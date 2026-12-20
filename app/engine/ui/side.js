@@ -5,7 +5,7 @@
 // В облике зверя это шторка облика: числа зверя из ядра (sheet.form), бросок идёт как у зверя; за себя — выйти из облика.
 
 import { ABILITIES, ABILITY_NAMES, SKILLS } from '../format/dict.js';
-import { signed, ABILITY_OF } from './words.js';
+import { signed, ABILITY_OF, roman } from './words.js';
 import { el, btn, modeRow, rerollOffer, diceText, armedRolls } from './tabs/parts.js';
 import { rollInfo } from '../core/rolls.js';
 import { inspReroll } from '../core/derive.js';
@@ -16,7 +16,7 @@ import { abilityTexts, skillTexts, ROLLS_FOOT } from '../../texts/ru/rolls.js';
 import { ruleTips } from '../../texts/ru/rules.js';
 import { hasDesc } from './desc.js';
 import { resPipsEl } from './res.js';
-import { askNeed, concAsk, rollAt } from './tabs/fight.js';
+import { askNeed, concAsk, rollAt, costSign } from './tabs/fight.js';
 
 /** Мягкие переносы в длинных словах: в узкой кнопке «Проница-тельность» встаёт в две строки, а не вылезает. */
 const SOFT = {
@@ -59,7 +59,8 @@ function cheapSlot(sheet, lvl) {
 
 /**
  * @typedef {{id: string, n: string, when: string, left?: number, max?: number, now: boolean, item: boolean, res?: string,
- *   kind: 'act'|'spell'|'portent', spell?: string, lvl?: number, cmd?: any, nums?: number[], conc?: boolean, on?: boolean, lack?: string}} RollAct
+ *   kind: 'act'|'spell'|'portent', spell?: string, lvl?: number, cmd?: any, nums?: number[], conc?: boolean, on?: boolean, lack?: string,
+ *   cost?: string, free?: string}} RollAct  cost — цена хода (рамка плитки), free — запас бесплатного раза заклинания
  */
 
 /**
@@ -82,10 +83,12 @@ export function rollActs(rules, sheet, hero) {
     const def = rules.acts?.get?.(a.id)?.a;
     // auto — само, без нажатия; special — многодневное (изучить книгу): это не усиление броска
     if (!def || def.cost === 'auto' || def.cost === 'special') continue;
-    const res = sheet.res?.[a.res || a.id];
+    // запас — свой (a.res) или тот, которым платит умение (Везунчик: pay очко удачи); раньше брался только свой, и у Везунчика запаса не было видно
+    const resId = a.res || /** @type {any[]} */ (def.pay || a.pay || []).find((p) => p?.res)?.res || a.id;
+    const res = sheet.res?.[resId];
     const item = a.src?.kind === 'item';
     const n = (item ? a.src.n : def.n) || def.n || a.src?.n || a.id;
-    const base = { id: a.id, n, left: res?.left, max: res?.max, item, res: res ? a.res || a.id : undefined };
+    const base = { id: a.id, n, left: res?.left, max: res?.max, item, res: res ? resId : undefined, cost: def.cost };
     // Знамение школы Прорицания: своё число вместо к20 следующего броска
     if (def.hook === 'portent' && a.id === 'portent-self') {
       out.push({ ...base, kind: 'portent', when: 'к броску', now: true, nums: [...(st.dice?.portent || [])] });
@@ -103,6 +106,8 @@ export function rollActs(rules, sheet, hero) {
     if (seen.has(sp.id)) continue;
     const rec = rules.spells?.get?.(sp.id);
     if (!rec || !helpsOwnRoll(rec.eff)) continue;
+    // «только на других» (Охраняющая связь: +1 к спасброскам получает тот, кого связали, а не заклинатель) — своему броску не помогает
+    if (rec.tgt?.self === false) continue;
     seen.add(sp.id);
     const mine = (sheet.spells || []).filter((/** @type {any} */ x) => x.id === sp.id);
     const free = mine.find((/** @type {any} */ x) => x.how === 'innate' && (!x.res || sheet.res?.[x.res]?.left > 0));
@@ -113,7 +118,7 @@ export function rollActs(rules, sheet, hero) {
     if (free?.res && rec.lvl) Object.assign(cmd, { via: 'res', res: free.res });
     else if (slot) cmd.slot = slot;
     const lack = rec.lvl && !free && !slot ? 'нет ячеек' : undefined;
-    out.push({ id: 'spell:' + rec.id, n: rec.n, kind: 'spell', spell: rec.id, lvl: rec.lvl, when: 'к броску', now: true, item: false, cmd, conc: !!(rec.eff?.conc || rec.conc), on: on.has(rec.id), lack });
+    out.push({ id: 'spell:' + rec.id, n: rec.n, kind: 'spell', spell: rec.id, lvl: rec.lvl, when: 'к броску', now: true, item: false, cmd, conc: !!(rec.eff?.conc || rec.conc), on: on.has(rec.id), lack, cost: rec.time, free: free?.res });
   }
   // уже действует и помогает броскам, а кнопки нет: зелье выпито (вещи в сумке больше нет), заклинание наложил союзник
   for (const a of st.act || []) {
@@ -133,6 +138,17 @@ function spellPrice(a) {
   const c = a.cmd || {};
   const what = !a.lvl ? 'заговор' : c.via === 'res' ? 'бесплатно' : c.slot ? `ячейка ${['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'][c.slot]}` : '';
   return [what, a.conc ? 'концентрация' : ''].filter(Boolean).join(' · ');
+}
+
+/**
+ * Цена заклинания для плитки: круг уже виден римской цифрой у имени, поэтому ячейка пишется, только если по нажатию
+ * уйдёт ячейка выше круга; бесплатный раз — запас знаками у имени. Остаётся то, чего у имени нет: концентрация.
+ * @param {RollAct} a
+ */
+function spellCost(a) {
+  const c = a.cmd || {};
+  const up = a.lvl && c.slot && c.slot > a.lvl ? `ячейкой ${roman(c.slot)}` : '';
+  return [up, a.conc ? 'концентрация' : ''].filter(Boolean).join(' · ');
 }
 
 const AB_GEN = /** @type {Record<string, string>} */ ({ str: 'Силы', dex: 'Ловкости', con: 'Телосложения', int: 'Интеллекта', wis: 'Мудрости', cha: 'Харизмы' });
@@ -167,6 +183,18 @@ function boostText(ctx, a) {
   const price = a.kind === 'spell' ? spellPrice(a) : '';
   const main = (note || words).replace(/^./, (c) => c.toUpperCase()).replace(/([^.])$/, '$1.');
   return [main, price ? `Цена: ${price}.` : ''].filter(Boolean).join(' ');
+}
+
+/**
+ * Что даёт усиление — коротко, для второй строки плитки: первое изменение броска словами («преимущество на спасброски»),
+ * у Знамения и «после броска» — своё. Полный текст — в окне по нажатию (boostText).
+ * @param {any} ctx @param {RollAct} a
+ */
+function boostGist(ctx, a) {
+  if (a.kind === 'portent' || !a.now) return '';
+  const rec = a.spell ? ctx.rules.spells.get(a.spell) : ctx.rules.acts?.get?.(a.id)?.a;
+  const w = [...new Set(effMods(rec?.eff).filter((m) => NOW_MOD.test(String(m.k))).map(modWords).filter(Boolean))];
+  return w[0] || '';
 }
 
 /**
@@ -582,52 +610,61 @@ export function mountSide(app, ctx) {
         },
       });
       const armedIds = new Map(armedRolls(ctx).map((x) => [x.id, x]));
+      /**
+       * Плитка усиления в общем виде плиток «Боя» и правой шторки (Алексей 2026-12-20: «во всех окнах так»):
+       * имя, запас знаками у имени, ниже короткая строка «что даёт», рамка цветом цены хода (знак costSign внутри кнопки
+       * красит рамку через res.css). Раньше здесь были свои овальные кнопки: только у «после броска» была вторая строка и запас.
+       * @param {typeof acts[number]} a @param {string} cls доп. класс состояния @param {() => void} tap @param {string} hint
+       */
+      const card = (a, cls, tap, hint) => {
+        const b = btn('ft-card side-act' + (cls ? ' ' + cls : ''), tap);
+        b.dataset.act = a.id;
+        const n = el('span', 'ft-card-n');
+        const sign = costSign(a.cost || '');
+        if (sign) n.append(sign);
+        if (a.kind === 'spell' && a.lvl) n.append(el('i', 'tk-lvl', roman(a.lvl)));
+        n.append(el('span', 'ft-card-nm', a.n));
+        // запас: свой у умения или бесплатный раз заклинания — знаками, как на «Бое»
+        const rid = a.res || a.free;
+        const rr = rid ? ctx.sheet.res?.[rid] : null;
+        if (rr && rid) n.append(resPipsEl(rid, rr));
+        b.append(n);
+        if (hint) b.append(el('span', 'ft-card-h', hint));
+        return b;
+      };
       /** @param {string} title @param {typeof acts} list */
       const group = (title, list) => {
         if (!list.length) return;
-        const g = el('div', 'side-pills');
+        const g = el('div', 'side-pills side-cards');
         for (const a of list) {
-          const left = a.left !== undefined ? `${a.left}${a.max ? ` из ${a.max}` : ''}` : '';
           const rr = a.res ? ctx.sheet.res?.[a.res] : null;
+          const left = !rr && a.left !== undefined ? `осталось ${a.left}${a.max ? ` из ${a.max}` : ''}` : '';
+          const spent = rr && !rr.left ? 'потрачено, вернётся после отдыха' : '';
+          const gist = boostGist(ctx, a);
           const armedAct = a.now && a.kind !== 'spell' ? (ctx.hero.state?.act || []).find((/** @type {any} */ x) => x.id === a.id && x.left === 'roll') : null;
           if (armedAct || (a.now && armedIds.has(a.id))) {
             // включено на следующий бросок: нажатие отменяет, использование (очко, число знамения) возвращается
-            const b = btn('side-act is-armed', () => readBoost(a, { go: 'Отключить', run: () => fire({ t: 'act.end', id: a.id }) }));
-            b.dataset.act = a.id;
-            b.setAttribute('aria-pressed', 'true');
             const v = armedAct?.opts?.v;
-            b.append(el('b', '', a.n), el('span', '', v !== undefined ? `к20 = ${v} · отменить` : 'включено · отменить'));
+            const b = card(a, 'is-armed', () => readBoost(a, { go: 'Отключить', run: () => fire({ t: 'act.end', id: a.id }) }),
+              v !== undefined ? `к20 = ${v} · отменить` : 'включено · отменить');
+            b.setAttribute('aria-pressed', 'true');
             g.append(b);
           } else if (a.kind === 'portent') {
-            // Знамение: каждое число — своя кнопка; нажатие ставит его вместо к20 следующего броска
-            const p = btn('side-act is-nums', () => readBoost(a, { nums: a.nums || [] }));
-            p.dataset.act = a.id;
-            p.append(el('b', '', a.n));
-            if (!a.nums?.length) p.append(el('span', '', 'после долгого отдыха'));
-            else p.append(el('span', 'side-nums', a.nums.join(' · ')));
-            g.append(p);
+            // Знамение: числа видны на плитке; нажатие — окно, там каждое число своей кнопкой
+            g.append(card(a, 'is-nums', () => readBoost(a, { nums: a.nums || [] }), a.nums?.length ? `числа: ${a.nums.join(' · ')}` : 'числа будут после долгого отдыха'));
           } else if (a.now && (a.on || (a.kind === 'act' && (ctx.hero.state?.act || []).some((/** @type {any} */ x) => x.id === a.id)))) {
             // уже действует (выпито зелье, наложено заклинание): видно, что работает; нажатие — описание
-            const p = btn('side-act is-on', () => readBoost(a));
-            p.dataset.act = a.id;
-            p.append(el('b', '', a.n), el('span', '', 'действует'));
-            g.append(p);
+            g.append(card(a, 'is-on', () => readBoost(a), ['действует', gist].filter(Boolean).join(' · ')));
           } else if (a.now) {
-            const b = btn('side-act', () => readBoost(a, { go: 'Включить', run: () => (a.kind === 'spell' ? cast(a.cmd) : fire(a.cmd)), why: a.lack || (a.left === 0 ? 'Запас кончился.' : '') }));
-            b.dataset.act = a.id;
-            b.append(el('b', '', a.n));
-            if (a.kind === 'spell') b.append(el('span', '', a.lack || spellPrice(a)));
-            else if (rr && a.res) b.append(resPipsEl(a.res, rr));
-            else if (left) b.append(el('span', '', left));
-            if (a.left === 0 || a.lack) b.classList.add('is-empty');
+            const hint = a.kind === 'spell' ? [gist, a.lack || spellCost(a)].filter(Boolean).join(' · ') : spent || [gist, left].filter(Boolean).join(' · ');
+            const b = card(a, '', () => readBoost(a, { go: 'Включить', run: () => (a.kind === 'spell' ? cast(a.cmd) : fire(a.cmd)), why: a.lack || (a.left === 0 ? 'Запас кончился.' : '') }), hint);
+            if (a.left === 0 || a.lack) b.classList.add('is-empty', 'is-spent');
             g.append(b);
           } else {
             // применяется только к уже выпавшему: нажатие говорит, что сделать (бросить), оно само появится под броском
-            const p = btn('side-act is-info', () => readBoost(a));
-            p.dataset.act = a.id;
-            p.append(el('b', '', a.n), el('span', '', `${a.when}${left && !rr ? ` · ${left}` : ''}`));
-            if (rr && a.res) p.append(resPipsEl(a.res, rr));
-            g.append(p);
+            const b = card(a, 'is-info', () => readBoost(a), spent || [a.when, left].filter(Boolean).join(' · '));
+            if (spent) b.classList.add('is-spent');
+            g.append(b);
           }
         }
         boost.append(el('div', 'side-lab', title), g);

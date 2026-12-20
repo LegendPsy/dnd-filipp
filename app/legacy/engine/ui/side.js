@@ -1,7 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/side.js
 import { ABILITIES, ABILITY_NAMES, SKILLS } from '../format/dict.js';
-import { signed, ABILITY_OF } from './words.js';
+import { signed, ABILITY_OF, roman } from './words.js';
 import { el, btn, modeRow, rerollOffer, diceText, armedRolls } from './tabs/parts.js';
 import { rollInfo } from '../core/rolls.js';
 import { inspReroll } from '../core/derive.js';
@@ -12,7 +12,7 @@ import { abilityTexts, skillTexts, ROLLS_FOOT } from '../../texts/ru/rolls.js';
 import { ruleTips } from '../../texts/ru/rules.js';
 import { hasDesc } from './desc.js';
 import { resPipsEl } from './res.js';
-import { askNeed, concAsk, rollAt } from './tabs/fight.js';
+import { askNeed, concAsk, rollAt, costSign } from './tabs/fight.js';
 const SOFT = {
     Проницательность: 'Проница\u00ADтельность', Внимательность: 'Внима\u00ADтельность', Телосложение: 'Тело\u00ADсложение',
     Запугивание: 'Запуги\u00ADвание', Выступление: 'Высту\u00ADпление', Акробатика: 'Акроба\u00ADтика', Спасбросок: 'Спас\u00ADбросок',
@@ -37,7 +37,7 @@ function cheapSlot(sheet, lvl) {
     return s.length ? Math.min(...s) : undefined;
 }
 export function rollActs(rules, sheet, hero) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z;
     const out = [];
     const st = (hero === null || hero === void 0 ? void 0 : hero.state) || {};
     const on = new Set((st.act || []).map((a) => a.id));
@@ -45,16 +45,17 @@ export function rollActs(rules, sheet, hero) {
         const def = (_c = (_b = (_a = rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a;
         if (!def || def.cost === 'auto' || def.cost === 'special')
             continue;
-        const res = (_d = sheet.res) === null || _d === void 0 ? void 0 : _d[a.res || a.id];
-        const item = ((_e = a.src) === null || _e === void 0 ? void 0 : _e.kind) === 'item';
-        const n = (item ? a.src.n : def.n) || def.n || ((_f = a.src) === null || _f === void 0 ? void 0 : _f.n) || a.id;
-        const base = { id: a.id, n, left: res === null || res === void 0 ? void 0 : res.left, max: res === null || res === void 0 ? void 0 : res.max, item, res: res ? a.res || a.id : undefined };
+        const resId = a.res || ((_d = (def.pay || a.pay || []).find((p) => p === null || p === void 0 ? void 0 : p.res)) === null || _d === void 0 ? void 0 : _d.res) || a.id;
+        const res = (_e = sheet.res) === null || _e === void 0 ? void 0 : _e[resId];
+        const item = ((_f = a.src) === null || _f === void 0 ? void 0 : _f.kind) === 'item';
+        const n = (item ? a.src.n : def.n) || def.n || ((_g = a.src) === null || _g === void 0 ? void 0 : _g.n) || a.id;
+        const base = { id: a.id, n, left: res === null || res === void 0 ? void 0 : res.left, max: res === null || res === void 0 ? void 0 : res.max, item, res: res ? resId : undefined, cost: def.cost };
         if (def.hook === 'portent' && a.id === 'portent-self') {
-            out.push({ ...base, kind: 'portent', when: 'к броску', now: true, nums: [...(((_g = st.dice) === null || _g === void 0 ? void 0 : _g.portent) || [])] });
+            out.push({ ...base, kind: 'portent', when: 'к броску', now: true, nums: [...(((_h = st.dice) === null || _h === void 0 ? void 0 : _h.portent) || [])] });
             continue;
         }
         const nowMod = helpsOwnRoll(def.eff);
-        const when = ([]).concat((_h = def.when) !== null && _h !== void 0 ? _h : []).find((w) => ROLL_WHEN.includes(w));
+        const when = ([]).concat((_j = def.when) !== null && _j !== void 0 ? _j : []).find((w) => ROLL_WHEN.includes(w));
         const after = !!when && (def.hook === 'reroll-fail' || AFTER_ROLL.has(def.hook));
         if (!(nowMod && !when) && !after)
             continue;
@@ -64,8 +65,10 @@ export function rollActs(rules, sheet, hero) {
     for (const sp of sheet.spells || []) {
         if (seen.has(sp.id))
             continue;
-        const rec = (_k = (_j = rules.spells) === null || _j === void 0 ? void 0 : _j.get) === null || _k === void 0 ? void 0 : _k.call(_j, sp.id);
+        const rec = (_l = (_k = rules.spells) === null || _k === void 0 ? void 0 : _k.get) === null || _l === void 0 ? void 0 : _l.call(_k, sp.id);
         if (!rec || !helpsOwnRoll(rec.eff))
+            continue;
+        if (((_m = rec.tgt) === null || _m === void 0 ? void 0 : _m.self) === false)
             continue;
         seen.add(sp.id);
         const mine = (sheet.spells || []).filter((x) => x.id === sp.id);
@@ -78,18 +81,18 @@ export function rollActs(rules, sheet, hero) {
         else if (slot)
             cmd.slot = slot;
         const lack = rec.lvl && !free && !slot ? 'нет ячеек' : undefined;
-        out.push({ id: 'spell:' + rec.id, n: rec.n, kind: 'spell', spell: rec.id, lvl: rec.lvl, when: 'к броску', now: true, item: false, cmd, conc: !!(((_l = rec.eff) === null || _l === void 0 ? void 0 : _l.conc) || rec.conc), on: on.has(rec.id), lack });
+        out.push({ id: 'spell:' + rec.id, n: rec.n, kind: 'spell', spell: rec.id, lvl: rec.lvl, when: 'к броску', now: true, item: false, cmd, conc: !!(((_o = rec.eff) === null || _o === void 0 ? void 0 : _o.conc) || rec.conc), on: on.has(rec.id), lack, cost: rec.time, free: free === null || free === void 0 ? void 0 : free.res });
     }
     for (const a of st.act || []) {
         if (a.left === 'roll' || out.some((x) => x.id === a.id || x.spell === a.id))
             continue;
-        const spell = a.src === 'spell' || (a.src === 'other' && a.spell) ? (_o = (_m = rules.spells) === null || _m === void 0 ? void 0 : _m.get) === null || _o === void 0 ? void 0 : _o.call(_m, a.spell || a.id) : undefined;
-        const r = spell ? undefined : (_q = (_p = rules.acts) === null || _p === void 0 ? void 0 : _p.get) === null || _q === void 0 ? void 0 : _q.call(_p, a.id);
-        const eff = spell ? spell.eff : (_r = r === null || r === void 0 ? void 0 : r.a) === null || _r === void 0 ? void 0 : _r.eff;
+        const spell = a.src === 'spell' || (a.src === 'other' && a.spell) ? (_q = (_p = rules.spells) === null || _p === void 0 ? void 0 : _p.get) === null || _q === void 0 ? void 0 : _q.call(_p, a.spell || a.id) : undefined;
+        const r = spell ? undefined : (_s = (_r = rules.acts) === null || _r === void 0 ? void 0 : _r.get) === null || _s === void 0 ? void 0 : _s.call(_r, a.id);
+        const eff = spell ? spell.eff : (_t = r === null || r === void 0 ? void 0 : r.a) === null || _t === void 0 ? void 0 : _t.eff;
         if (!helpsOwnRoll(eff))
             continue;
-        const n = (spell === null || spell === void 0 ? void 0 : spell.n) || (((_s = r === null || r === void 0 ? void 0 : r.owner) === null || _s === void 0 ? void 0 : _s.kind) === 'item' ? (_v = (_u = (_t = rules.items) === null || _t === void 0 ? void 0 : _t.get) === null || _u === void 0 ? void 0 : _u.call(_t, r.owner.id)) === null || _v === void 0 ? void 0 : _v.n : (_w = r === null || r === void 0 ? void 0 : r.a) === null || _w === void 0 ? void 0 : _w.n) || a.id;
-        out.push({ id: a.id, n, kind: spell ? 'spell' : 'act', spell: spell === null || spell === void 0 ? void 0 : spell.id, when: 'к броску', now: true, item: ((_x = r === null || r === void 0 ? void 0 : r.owner) === null || _x === void 0 ? void 0 : _x.kind) === 'item', on: true });
+        const n = (spell === null || spell === void 0 ? void 0 : spell.n) || (((_u = r === null || r === void 0 ? void 0 : r.owner) === null || _u === void 0 ? void 0 : _u.kind) === 'item' ? (_x = (_w = (_v = rules.items) === null || _v === void 0 ? void 0 : _v.get) === null || _w === void 0 ? void 0 : _w.call(_v, r.owner.id)) === null || _x === void 0 ? void 0 : _x.n : (_y = r === null || r === void 0 ? void 0 : r.a) === null || _y === void 0 ? void 0 : _y.n) || a.id;
+        out.push({ id: a.id, n, kind: spell ? 'spell' : 'act', spell: spell === null || spell === void 0 ? void 0 : spell.id, when: 'к броску', now: true, item: ((_z = r === null || r === void 0 ? void 0 : r.owner) === null || _z === void 0 ? void 0 : _z.kind) === 'item', on: true });
     }
     return out;
 }
@@ -97,6 +100,11 @@ function spellPrice(a) {
     const c = a.cmd || {};
     const what = !a.lvl ? 'заговор' : c.via === 'res' ? 'бесплатно' : c.slot ? `ячейка ${['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'][c.slot]}` : '';
     return [what, a.conc ? 'концентрация' : ''].filter(Boolean).join(' · ');
+}
+function spellCost(a) {
+    const c = a.cmd || {};
+    const up = a.lvl && c.slot && c.slot > a.lvl ? `ячейкой ${roman(c.slot)}` : '';
+    return [up, a.conc ? 'концентрация' : ''].filter(Boolean).join(' · ');
 }
 const AB_GEN = ({ str: 'Силы', dex: 'Ловкости', con: 'Телосложения', int: 'Интеллекта', wis: 'Мудрости', cha: 'Харизмы' });
 function modWords(m) {
@@ -139,6 +147,14 @@ function boostText(ctx, a) {
     const price = a.kind === 'spell' ? spellPrice(a) : '';
     const main = (note || words).replace(/^./, (c) => c.toUpperCase()).replace(/([^.])$/, '$1.');
     return [main, price ? `Цена: ${price}.` : ''].filter(Boolean).join(' ');
+}
+function boostGist(ctx, a) {
+    var _a, _b, _c;
+    if (a.kind === 'portent' || !a.now)
+        return '';
+    const rec = a.spell ? ctx.rules.spells.get(a.spell) : (_c = (_b = (_a = ctx.rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a;
+    const w = [...new Set(effMods(rec === null || rec === void 0 ? void 0 : rec.eff).filter((m) => NOW_MOD.test(String(m.k))).map(modWords).filter(Boolean))];
+    return w[0] || '';
 }
 export function mountSide(app, ctx) {
     const layer = el('div', 'side-layer');
@@ -542,60 +558,61 @@ export function mountSide(app, ctx) {
                 },
             });
             const armedIds = new Map(armedRolls(ctx).map((x) => [x.id, x]));
+            const card = (a, cls, tap, hint) => {
+                var _a;
+                const b = btn('ft-card side-act' + (cls ? ' ' + cls : ''), tap);
+                b.dataset.act = a.id;
+                const n = el('span', 'ft-card-n');
+                const sign = costSign(a.cost || '');
+                if (sign)
+                    n.append(sign);
+                if (a.kind === 'spell' && a.lvl)
+                    n.append(el('i', 'tk-lvl', roman(a.lvl)));
+                n.append(el('span', 'ft-card-nm', a.n));
+                const rid = a.res || a.free;
+                const rr = rid ? (_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a[rid] : null;
+                if (rr && rid)
+                    n.append(resPipsEl(rid, rr));
+                b.append(n);
+                if (hint)
+                    b.append(el('span', 'ft-card-h', hint));
+                return b;
+            };
             const group = (title, list) => {
                 var _a, _b, _c, _d, _e;
                 if (!list.length)
                     return;
-                const g = el('div', 'side-pills');
+                const g = el('div', 'side-pills side-cards');
                 for (const a of list) {
-                    const left = a.left !== undefined ? `${a.left}${a.max ? ` из ${a.max}` : ''}` : '';
                     const rr = a.res ? (_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a[a.res] : null;
+                    const left = !rr && a.left !== undefined ? `осталось ${a.left}${a.max ? ` из ${a.max}` : ''}` : '';
+                    const spent = rr && !rr.left ? 'потрачено, вернётся после отдыха' : '';
+                    const gist = boostGist(ctx, a);
                     const armedAct = a.now && a.kind !== 'spell' ? (((_b = ctx.hero.state) === null || _b === void 0 ? void 0 : _b.act) || []).find((x) => x.id === a.id && x.left === 'roll') : null;
                     if (armedAct || (a.now && armedIds.has(a.id))) {
-                        const b = btn('side-act is-armed', () => readBoost(a, { go: 'Отключить', run: () => fire({ t: 'act.end', id: a.id }) }));
-                        b.dataset.act = a.id;
-                        b.setAttribute('aria-pressed', 'true');
                         const v = (_c = armedAct === null || armedAct === void 0 ? void 0 : armedAct.opts) === null || _c === void 0 ? void 0 : _c.v;
-                        b.append(el('b', '', a.n), el('span', '', v !== undefined ? `к20 = ${v} · отменить` : 'включено · отменить'));
+                        const b = card(a, 'is-armed', () => readBoost(a, { go: 'Отключить', run: () => fire({ t: 'act.end', id: a.id }) }), v !== undefined ? `к20 = ${v} · отменить` : 'включено · отменить');
+                        b.setAttribute('aria-pressed', 'true');
                         g.append(b);
                     }
                     else if (a.kind === 'portent') {
-                        const p = btn('side-act is-nums', () => readBoost(a, { nums: a.nums || [] }));
-                        p.dataset.act = a.id;
-                        p.append(el('b', '', a.n));
-                        if (!((_d = a.nums) === null || _d === void 0 ? void 0 : _d.length))
-                            p.append(el('span', '', 'после долгого отдыха'));
-                        else
-                            p.append(el('span', 'side-nums', a.nums.join(' · ')));
-                        g.append(p);
+                        g.append(card(a, 'is-nums', () => readBoost(a, { nums: a.nums || [] }), ((_d = a.nums) === null || _d === void 0 ? void 0 : _d.length) ? `числа: ${a.nums.join(' · ')}` : 'числа будут после долгого отдыха'));
                     }
                     else if (a.now && (a.on || (a.kind === 'act' && (((_e = ctx.hero.state) === null || _e === void 0 ? void 0 : _e.act) || []).some((x) => x.id === a.id)))) {
-                        const p = btn('side-act is-on', () => readBoost(a));
-                        p.dataset.act = a.id;
-                        p.append(el('b', '', a.n), el('span', '', 'действует'));
-                        g.append(p);
+                        g.append(card(a, 'is-on', () => readBoost(a), ['действует', gist].filter(Boolean).join(' · ')));
                     }
                     else if (a.now) {
-                        const b = btn('side-act', () => readBoost(a, { go: 'Включить', run: () => (a.kind === 'spell' ? cast(a.cmd) : fire(a.cmd)), why: a.lack || (a.left === 0 ? 'Запас кончился.' : '') }));
-                        b.dataset.act = a.id;
-                        b.append(el('b', '', a.n));
-                        if (a.kind === 'spell')
-                            b.append(el('span', '', a.lack || spellPrice(a)));
-                        else if (rr && a.res)
-                            b.append(resPipsEl(a.res, rr));
-                        else if (left)
-                            b.append(el('span', '', left));
+                        const hint = a.kind === 'spell' ? [gist, a.lack || spellCost(a)].filter(Boolean).join(' · ') : spent || [gist, left].filter(Boolean).join(' · ');
+                        const b = card(a, '', () => readBoost(a, { go: 'Включить', run: () => (a.kind === 'spell' ? cast(a.cmd) : fire(a.cmd)), why: a.lack || (a.left === 0 ? 'Запас кончился.' : '') }), hint);
                         if (a.left === 0 || a.lack)
-                            b.classList.add('is-empty');
+                            b.classList.add('is-empty', 'is-spent');
                         g.append(b);
                     }
                     else {
-                        const p = btn('side-act is-info', () => readBoost(a));
-                        p.dataset.act = a.id;
-                        p.append(el('b', '', a.n), el('span', '', `${a.when}${left && !rr ? ` · ${left}` : ''}`));
-                        if (rr && a.res)
-                            p.append(resPipsEl(a.res, rr));
-                        g.append(p);
+                        const b = card(a, 'is-info', () => readBoost(a), spent || [a.when, left].filter(Boolean).join(' · '));
+                        if (spent)
+                            b.classList.add('is-spent');
+                        g.append(b);
                     }
                 }
                 boost.append(el('div', 'side-lab', title), g);
