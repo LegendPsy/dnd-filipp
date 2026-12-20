@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tabs/ac.js
-import { resPipsEl } from '../res.js';
+import { resPipsEl, SPENT_WORDS } from '../res.js';
 import { BASIC_ACTS } from '../../format/dict.js';
 import { acUps } from '../../core/acups.js';
 import { signed, roman } from '../words.js';
@@ -113,7 +113,7 @@ function hintOf(ctx, u) {
         u.kind === 'spell' ? (u.lvl ? `${roman(u.lvl)} круг` : 'заговор') : '',
         w || '',
         u.conc ? 'концентрация' : '',
-        r && !r.left ? 'потрачено, вернётся после отдыха' : '',
+        r && !r.left ? SPENT_WORDS : '',
         u.note || '',
     ].filter(Boolean).join(' · ');
 }

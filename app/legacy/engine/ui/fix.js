@@ -2,7 +2,7 @@
 // Исходник: engine/ui/fix.js
 import { el, btn } from './tabs/parts.js';
 import { roman } from './words.js';
-import { resPipsEl } from './res.js';
+import { resPipsEl, leftOf } from './res.js';
 function stepRow(ctx, label, v, send, out, again, id) {
     var _a;
     const row = el('div', 'fx-row');
@@ -15,7 +15,7 @@ function stepRow(ctx, label, v, send, out, again, id) {
     plus.setAttribute('aria-label', `${label}: вернуть одну`);
     plus.disabled = v.used <= 0;
     const mid = el('span', 'fx-mid');
-    mid.append(el('b', '', label), el('span', '', ` осталось ${v.left} из ${v.max}`));
+    mid.append(el('b', '', label), el('span', '', ` ${leftOf(v.left, v.max)}`));
     if (id && ((_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a[id]))
         mid.append(resPipsEl(id, ctx.sheet.res[id]));
     row.append(minus, mid, plus);

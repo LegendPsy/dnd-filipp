@@ -15,7 +15,7 @@ import { formNow } from './form.js';
 import { abilityTexts, skillTexts, ROLLS_FOOT } from '../../texts/ru/rolls.js';
 import { ruleTips } from '../../texts/ru/rules.js';
 import { hasDesc } from './desc.js';
-import { resPipsEl } from './res.js';
+import { resPipsEl, leftOf, SPENT_WORDS } from './res.js';
 import { askNeed, concAsk, rollAt, costSign } from './tabs/fight.js';
 
 /** Мягкие переносы в длинных словах: в узкой кнопке «Проница-тельность» встаёт в две строки, а не вылезает. */
@@ -638,8 +638,8 @@ export function mountSide(app, ctx) {
         const g = el('div', 'side-pills side-cards');
         for (const a of list) {
           const rr = a.res ? ctx.sheet.res?.[a.res] : null;
-          const left = !rr && a.left !== undefined ? `осталось ${a.left}${a.max ? ` из ${a.max}` : ''}` : '';
-          const spent = rr && !rr.left ? 'потрачено, вернётся после отдыха' : '';
+          const left = !rr && a.left !== undefined ? leftOf(a.left, a.max) : '';
+          const spent = rr && !rr.left ? SPENT_WORDS : '';
           const gist = boostGist(ctx, a);
           const armedAct = a.now && a.kind !== 'spell' ? (ctx.hero.state?.act || []).find((/** @type {any} */ x) => x.id === a.id && x.left === 'roll') : null;
           if (armedAct || (a.now && armedIds.has(a.id))) {
