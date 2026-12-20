@@ -11,7 +11,7 @@ export function uniform(n, src = cryptoSource) {
         throw new Error(`Нельзя бросить кубик с ${n} гранями`);
     const limit = 2 ** 32 - (2 ** 32 % n);
     for (;;) {
-        const x = src() >>> 0;
+        const x = src(n) >>> 0;
         if (x < limit)
             return x % n;
     }
