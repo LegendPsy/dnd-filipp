@@ -801,6 +801,12 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 /* Окно «Действием/Бонусным/Реакцией на «Бое»» (Алексей 2026-12-19): сверху копия поля «Боя» (та же рамка и знак),
    ниже всё, что можно поставить, теми же плитками. Плитка внутри клетки не нажимается — нажатие и перетаскивание
    ведёт клетка. Подрагивание только в режиме замены (как вкладки при перестановке, tab-wiggle). */
+/* Окно выбора выше обычной шторки (до имени героя, Алексей 2026-12-20); поле с местами закреплено, листается только список */
+.drawer:has(.ft-pick) { max-height: calc(100% - var(--safe-t, 0px) - 76px); }
+.drawer-body.ft-pick { display: flex; flex-direction: column; overflow: hidden; }
+.drawer-body.ft-pick > * { flex: none; }
+.drawer-body.ft-pick > .ft-pick-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; }
+.ft-pick-scroll > .ft-h3 { margin-top: 0; }
 .ft-pick .ft-pick-wrap { flex: none; display: block; }
 .ft-pick .ft-pick-wrap > .ft-fields { display: block; padding: 8px 0 0 8px; }
 .ft-pick .ft-pick-field { margin: 4px 0 12px; }
