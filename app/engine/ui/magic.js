@@ -20,6 +20,7 @@ import { formNow } from './form.js';
 import { roman, spellFacts } from './words.js';
 import { openPinned, actLabel, COST_WORDS } from './tabs/fight.js';
 import { tile, costSign, spendsSelf } from './tile.js';
+import { markPlace } from './place.js';
 import { resClass, resLook } from './res.js';
 import { featureText } from '../../texts/ru/describe.js';
 import { nameOf, itemSheet } from './tabs/bag.js';
@@ -692,7 +693,7 @@ export function mountMagic(app, ctx, opt = {}) {
     const mk = (g, cont) => {
       const gb = el('div', 'mg-group');
       if (g.head) { const hd = g.head(); if (cont) hd.classList.add('is-cont'); gb.append(hd); }
-      const grid = el('div', `mg-grid ${g.grid}`);
+      const grid = markPlace(el('div', `mg-grid ${g.grid}`), `right.${sec.key}`);
       gb.append(grid);
       page.el.append(gb);
       return { gb, grid };
