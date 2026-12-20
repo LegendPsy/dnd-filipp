@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '906459fe3fef';
+const VERSION = 'd3d155f2ad7d';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -60,7 +60,7 @@ const FILES = {
  "engine/core/apply.js": "b59268d4ed5460fb",
  "engine/core/ctx.js": "9e73e2886e99e74a",
  "engine/core/derive.js": "e5d72e0df14e692a",
- "engine/core/dice.js": "118a118257861784",
+ "engine/core/dice.js": "4082cb13b1c1a325",
  "engine/core/foes.js": "3348a94a2a07c076",
  "engine/core/gather.js": "e3fd2aa2d94ad42e",
  "engine/core/gifts.js": "a319009fd942df85",
@@ -97,11 +97,11 @@ const FILES = {
  "engine/shell/boot.js": "56668fdf28b38192",
  "engine/shell/fresh.js": "40b970b88a8f8f05",
  "engine/shell/loader.js": "f6a7f6bbd1e8ecdc",
- "engine/shell/loadmap.js": "89881ed72a18c96c",
+ "engine/shell/loadmap.js": "f62321097f5223d5",
  "engine/shell/route.js": "ed66c128083e3931",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "9bb02f131039cc9a",
+ "engine/shell/version.js": "2503811caccdd3bb",
  "engine/shell/viewport.js": "a5ef5dbeae9e2791",
  "engine/store/cloud.js": "6fe9aca6c3368667",
  "engine/store/local.js": "1c8d19e038da1983",
@@ -143,9 +143,9 @@ const FILES = {
  "engine/ui/roll-explain.js": "bd2337777afbaf55",
  "engine/ui/roll-meaning.js": "c61ea262e04a3b93",
  "engine/ui/samples.js": "3a5d96087fff2736",
- "engine/ui/sheet.css": "e8d9ad63fb7887c7",
- "engine/ui/sheet.js": "9b615bebd3368fa5",
- "engine/ui/side.js": "bf799d34a53fdd0f",
+ "engine/ui/sheet.css": "e97d52d9072962b2",
+ "engine/ui/sheet.js": "25cc00e124030be1",
+ "engine/ui/side.js": "a2511cc08fb1f8f8",
  "engine/ui/skin.js": "a50c4e3f539fb1c4",
  "engine/ui/surge.js": "a62a1307beb99c3e",
  "engine/ui/swipe.js": "51ad05a0482ee9f5",
@@ -164,7 +164,7 @@ const FILES = {
  "engine/ui/tabs/top.js": "e4896660d8d58216",
  "engine/ui/tips.js": "38f4ab87bb32f6b9",
  "engine/ui/tray-boost.js": "3c0b426c8c4783c7",
- "engine/ui/tray.js": "c82eb9c9e8b7bcbc",
+ "engine/ui/tray.js": "11439053cad6917a",
  "engine/ui/who-edit.js": "c4c0109fb5e0913b",
  "engine/ui/windows.css": "092a32703099411b",
  "engine/ui/words.js": "021f69a23893f9af",
