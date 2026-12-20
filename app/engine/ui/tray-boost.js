@@ -132,6 +132,9 @@ export function boostModel(rules, spec) {
     if (armed.has(a.id) || spec.on.some((x) => x.key === 'act:' + a.id || x.key.startsWith('act:' + a.id + ':'))) continue;
     const def = rules.acts?.get?.(a.id)?.a;
     if (!def || def.cost === 'auto' || def.cost === 'special') continue;
+    // то, что делают на отдыхе (вливания изобретателя: «после продолжительного отдыха»), перед броском не применить.
+    // Алексей 2026-12-20, снимок: у спасброска пять плиток «Вливание: … +1» (Душа изобретения: +1 за настроенную вещь)
+    if (/** @type {string[]} */ ([]).concat(def.when ?? []).some((w) => REST_WHEN.test(w))) continue;
     // эффект — свой или заклинания, которое умение накладывает (монах Тени: «Бесследное передвижение» за ци)
     if (!def.eff && !def.spell) continue;
     if (def.hook === 'reroll-fail' || AFTER_ROLL.has(def.hook)) continue;
@@ -323,6 +326,9 @@ export function boostModel(rules, spec) {
 }
 
 /** Какое событие ядра (offers) отвечает за бросок после того, как кубики легли. */
+/** Слова «когда» умений, которые применяют только на отдыхе: к броску в лотке не предлагаются. */
+export const REST_WHEN = /^rest-(long|short)$/;
+
 export const AFTER_EVENT = /** @type {Record<string, 'fail-check'|'fail-save'>} */ ({ check: 'fail-check', skill: 'fail-check', init: 'fail-check', save: 'fail-save', death: 'fail-save', conc: 'fail-save' });
 
 /**
