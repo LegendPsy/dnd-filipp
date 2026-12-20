@@ -22,6 +22,8 @@ jobs:
         with:
           fetch-depth: 0
       - run: node app/tools/guard-pr.js origin/${{ github.base_ref }}
+      - name: Штамп версии не коммитится в PR
+        run: node app/tools/guard-stamp.js origin/${{ github.base_ref }}
 
   # Проверки приложения идут в три шага:
   #  1) штамп и типы (быстро) и список частей тестов;
@@ -47,8 +49,10 @@ jobs:
           cache: npm
           cache-dependency-path: app/package-lock.json
       - run: npm ci
-      - name: Штамп версии не устарел
-        run: npm run check:stamp
+      # Штамп (sw.js, version.js, loadmap.js, legacy/) в PR не коммитится: его собирает здесь
+      # сама проверка, а в main его докладывает workflow «Штамп версии» (.github/workflows/stamp.yml).
+      - name: Собрать штамп версии
+        run: npm run stamp
       - name: Типы
         run: npm run types
       - name: Части тестов
@@ -75,6 +79,8 @@ jobs:
           cache: npm
           cache-dependency-path: app/package-lock.json
       - run: npm ci
+      - name: Собрать штамп версии
+        run: npm run stamp
       - name: Браузер для проверок
         run: npx playwright install --with-deps chromium
       - name: Тесты
