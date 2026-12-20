@@ -721,14 +721,15 @@ export const COMMANDS = {
   'slot.set': { n: 'поправить ячейки вручную', f: { lvl: 'int', used: 'int' } },
   // magic — удар магический (волшебное оружие, заклинание); weapon — урон от атаки оружием.
   // Нужны только когда у героя есть сопротивление «немагическому» или «атакам оружием»: без них ядро спросит (need).
-  'hp.damage': { n: 'меня ранили', f: { n: 'int', type: 'dmg?', crit: 'bool?', magic: 'bool?', weapon: 'bool?', dex: 'str?', dodge: 'bool?' } },
+  // adv, insp, yes — для спасброска концентрации, если урон его вызовет (слово мастера, вдохновение, «Да» в лотке)
+  'hp.damage': { n: 'меня ранили', f: { n: 'int', type: 'dmg?', crit: 'bool?', magic: 'bool?', weapon: 'bool?', dex: 'str?', dodge: 'bool?', adv: 'int?', insp: 'bool?', yes: 'list?' } },
   'hp.heal': { n: 'меня вылечили', f: { n: 'int' } },
   'hp.temp': { n: 'временные хиты', f: { n: 'int' } },
   'death.stable': { n: 'стабилизировали (Медицина, «Уход за умирающим»)', f: {} },
   'death.revive': { n: 'меня воскресил мастер', f: { n: 'int?' } },
   'conc.drop': { n: 'прекратить концентрацию', f: {} },
   // мастер просит спасбросок концентрации без урона (волна, землетрясение): Сл по умолчанию 10
-  'conc.check': { n: 'спасбросок концентрации по просьбе мастера', f: { dc: 'int?' } },
+  'conc.check': { n: 'спасбросок концентрации по просьбе мастера', f: { dc: 'int?', adv: 'int?', insp: 'bool?', yes: 'list?' } },
   'act.end': { n: 'закончить действующий эффект', f: { id: 'id' } },
   // by — кто наложил (очаровал, испугал, схватил); far — источник страха вне поля зрения; n — сколько ступеней истощения
   'cond.on': { n: 'состояние наложено', f: { id: 'cond', src: 'str?', dur: 'str?', by: 'str?', far: 'bool?', n: 'int?' } },
@@ -870,7 +871,7 @@ export const EVENTS = {
   // of — чей бросок (заклинание, оружие, навык); re — это переброс броска id; fail — провал сам по правилам; ok — успех против Сл.
   // parts — из чего сложен mod [{n: имя, v: число}] (прибавки костями — в plus); why — чьё преимущество и помеха {adv, dis, no: [имена]};
   // min — наименьшее на к20 («Надёжный талант»); luck — Везунчик (ещё к20); fate — к20 заменён Знамением; max — урон по максимуму
-  roll: { n: 'брошены кости', f: { kind: 'str', dice: 'list', mod: 'int', total: 'int', adv: 'int?', crit: 'bool?', fumble: 'bool?', tags: 'list?', id: 'str?', of: 'str?', re: 'bool?', fail: 'bool?', ok: 'bool?', dc: 'int?', plus: 'list?', parts: 'list?', why: 'obj?', min: 'int?', luck: 'bool?', fate: 'bool?', max: 'bool?' } },
+  roll: { n: 'брошены кости', f: { kind: 'str', dice: 'list', mod: 'int', total: 'int', adv: 'int?', crit: 'bool?', fumble: 'bool?', tags: 'list?', id: 'str?', of: 'str?', re: 'bool?', fail: 'bool?', ok: 'bool?', dc: 'int?', plus: 'list?', parts: 'list?', why: 'obj?', min: 'int?', luck: 'bool?', fate: 'bool?', max: 'bool?', sum: 'str?' } },
   'hp.hit': { n: 'получен урон', f: { n: 'int', type: 'dmg?', crit: 'bool?', res: 'str?' } },
   'hp.heal': { n: 'хиты восстановлены', f: { n: 'int' } },
   'hp.temp': { n: 'временные хиты', f: { n: 'int' } },

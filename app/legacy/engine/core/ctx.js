@@ -149,6 +149,7 @@ export class Ctx {
             fail: e.fail || undefined, ok: e.ok, dc: e.dc, plus: (_a = e.plus) === null || _a === void 0 ? void 0 : _a.map((x) => ({ ...x })),
             parts: (_b = e.parts) === null || _b === void 0 ? void 0 : _b.map((x) => ({ ...x })), why: e.why ? structuredClone(e.why) : undefined,
             min: e.min || undefined, luck: e.luck || undefined, fate: e.fate || undefined, max: e.max || undefined,
+            sum: e.sum || undefined,
         });
     }
     d20(q, o = {}) {

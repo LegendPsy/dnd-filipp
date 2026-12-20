@@ -1,0 +1,251 @@
+// СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
+// Исходник: engine/ui/tile.js
+import { DAMAGE, CONDITIONS, CREATURE_TYPES } from '../format/dict.js';
+import { SPELL_GIST } from '../../texts/ru/spells/gist.js';
+import { evaluate } from '../format/formula.js';
+import { tierOf } from '../core/derive.js';
+import { castWays } from '../core/gather.js';
+import { roman, spellFacts } from './words.js';
+import { el, btn } from './tabs/parts.js';
+import { dice } from './tabs/bag.js';
+import { spellCost, spellReady } from './tabs/charges.js';
+import { resKind, costPips, resPipsEl } from './res.js';
+import { markHead } from './marks.js';
+import { effWords } from './side.js';
+export const COST_WORDS = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция', free: 'без траты действия' };
+export const dmgWord = (t) => (DAMAGE[(t)] || '').toLowerCase();
+export function turnState(ctx) {
+    var _a;
+    const t = (_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.turn;
+    if (!t)
+        return null;
+    const u = t.used || {};
+    return {
+        round: t.round || 0, me: !!t.me, init: t.init,
+        action: t.me && (u.action || 0) < 1 + (u.extra || 0),
+        bonus: t.me && !u.bonus,
+        reaction: !u.reaction,
+        extra: u.extra || 0,
+    };
+}
+export function costOpen(ctx, cost) {
+    const ts = turnState(ctx);
+    if (!ts)
+        return true;
+    if (cost === 'action')
+        return ts.action;
+    if (cost === 'bonus')
+        return ts.bonus;
+    if (cost === 'reaction')
+        return ts.reaction;
+    return true;
+}
+export function costSign(cost) {
+    const k = { action: 'action', bonus: 'bonus', reaction: 'reaction' }[cost];
+    if (!k)
+        return null;
+    const s = el('i', 'cost cost-' + k);
+    s.setAttribute('aria-label', COST_WORDS[cost]);
+    s.title = COST_WORDS[cost];
+    return s;
+}
+export const POINTS_FOR_SLOT = ({ 1: 2, 2: 3, 3: 5, 4: 6, 5: 7 });
+export function spellLack(ctx, rec, sp) {
+    var _a, _b, _c, _d, _e;
+    if (!(rec === null || rec === void 0 ? void 0 : rec.lvl))
+        return null;
+    const s = ctx.sheet;
+    const all = (s.spells || []).filter((x) => x.id === rec.id);
+    const mine = all.length ? all : sp ? [sp] : [];
+    if (!mine.length)
+        return null;
+    const inFight = !!((_b = (_a = ctx.hero) === null || _a === void 0 ? void 0 : _a.state) === null || _b === void 0 ? void 0 : _b.turn);
+    if (castWays(s, ctx.rules, rec.id).some((w) => w.ok && !(w.via === 'ritual' && inFight)))
+        return null;
+    const bySlot = mine.some((x) => x.how !== 'innate' || x.slots);
+    if (!bySlot)
+        return { n: 'Бесплатный раз уже потрачен. Он вернётся после долгого отдыха на «Персонаже».', go: 'rest.long' };
+    const top = Math.max(0, ...(s.slots || []).filter((y) => y.max > 0).map((y) => y.lvl), ((_c = s.pact) === null || _c === void 0 ? void 0 : _c.lvl) || 0);
+    const pts = (_d = s.res) === null || _d === void 0 ? void 0 : _d['sorcery-points'];
+    const need = POINTS_FOR_SLOT[rec.lvl];
+    const make = need && pts && pts.left >= need && (s.acts || []).some((a) => a.id === 'points-to-slot');
+    const back = ((_e = s.pact) === null || _e === void 0 ? void 0 : _e.max) && !(s.slots || []).some((y) => y.max > 0) ? 'после короткого или долгого отдыха' : 'после долгого отдыха';
+    return {
+        n: `Ячеек ${roman(rec.lvl)} круга${rec.lvl < top ? ' и выше' : ''} не осталось. `
+            + (make ? `Сделайте ячейку из ${need} единиц чародейства бонусным действием или дождитесь отдыха: ячейки вернутся ${back}.` : `Ячейки вернутся ${back} на «Персонаже».`),
+        go: make ? 'slot.make' : 'rest.long',
+    };
+}
+export function gistDice(f, slot, lvl) {
+    var _a;
+    const out = [];
+    for (const m of String(f).matchAll(/(\(([^()]*)\)|\d+)d(\d+)/g)) {
+        let n = 0;
+        try {
+            n = evaluate((_a = m[2]) !== null && _a !== void 0 ? _a : m[1], { slot, lvl, clvl: lvl, tier: tierOf(lvl) });
+        }
+        catch (_b) {
+            continue;
+        }
+        if (n > 0)
+            out.push(`${n}к${m[3]}`);
+    }
+    return out.join(' + ');
+}
+export function spellGist(ctx, rec) {
+    var _a;
+    const slot = rec.lvl || 0, lvl = ctx.sheet.lvl || 1;
+    if (rec.dmg) {
+        const list = Array.isArray(rec.dmg) ? rec.dmg : [{ d: rec.dmg, t: rec.t }];
+        const p = list.map((x) => { const d = gistDice(x.d, slot, lvl); return d ? `${d}${x.t && x.t !== 'roll' ? ' ' + dmgWord(x.t) : ' урона'}` : ''; }).filter(Boolean);
+        if (p.length)
+            return p.join(' + ');
+    }
+    if (rec.heal) {
+        const d = gistDice(rec.heal, slot, lvl);
+        return d ? `лечение ${d}` : 'лечение';
+    }
+    const cond = [].concat(rec.cond || [])[0];
+    if (cond) {
+        const c = CONDITIONS[(cond.id || cond)];
+        if (c)
+            return c.toLowerCase();
+    }
+    if (rec.summon)
+        return [whoComes(ctx, rec.summon) || 'призыв', rec.conc ? 'концентрация' : ''].filter(Boolean).join(' · ');
+    const tags = rec.tags || [];
+    if (tags.includes('teleport'))
+        return 'перемещение';
+    const mods = ((_a = rec.eff) === null || _a === void 0 ? void 0 : _a.mods) || [];
+    const ac = mods.find((m) => m.k === 'ac');
+    if (ac)
+        return `защита: КД +${ac.v}`;
+    if (mods.some((m) => /^(atk|save)/.test(m.k)))
+        return 'усиление бросков';
+    if (SPELL_GIST[rec.id])
+        return SPELL_GIST[rec.id];
+    if (rec.note)
+        return String(rec.note).split(/[;.]/)[0];
+    return '';
+}
+export const actN = (a) => { var _a; return (itemVerb(a) ? a.src.n : a.n || ((_a = a.src) === null || _a === void 0 ? void 0 : _a.n) || a.id); };
+export function itemVerb(a) {
+    var _a;
+    return (a === null || a === void 0 ? void 0 : a.item) && !a.spell && ((_a = a.src) === null || _a === void 0 ? void 0 : _a.kind) === 'item' && a.src.n && /^(Выпить|Прочесть|Использовать|Применить|Съесть|Нанести)$/.test(a.n || '') ? a.n : '';
+}
+export function actHint(ctx, a) {
+    var _a, _b, _c;
+    if (a.item && a.spell) {
+        const ch = (_a = ctx.sheet.charges) === null || _a === void 0 ? void 0 : _a[a.item];
+        return [(_b = a.src) === null || _b === void 0 ? void 0 : _b.n, spellCost(ctx, a).replace(/ · осталось .*/, ''), ch ? `осталось ${ch.left}` : ''].filter(Boolean).join(' · ');
+    }
+    const r = a.res ? (_c = ctx.sheet.res) === null || _c === void 0 ? void 0 : _c[a.res] : null;
+    if (r)
+        return r.left ? '' : 'потрачено, вернётся после отдыха';
+    const pay = (a.pay || [])[0];
+    if ((pay === null || pay === void 0 ? void 0 : pay.res) === 'sorcery-points')
+        return 'за единицы чародейства';
+    if ((pay === null || pay === void 0 ? void 0 : pay.slot) !== undefined)
+        return 'за ячейку';
+    return COST_WORDS[a.cost] || '';
+}
+export function whoComes(ctx, sum) {
+    var _a, _b, _c, _d, _e;
+    const list = (sum === null || sum === void 0 ? void 0 : sum.creature) ? [].concat(sum.creature) : (sum === null || sum === void 0 ? void 0 : sum.by) ? sum.by.flatMap((r) => [].concat(r.creature)) : [];
+    if (list.length === 1)
+        return (((_d = (_c = (_b = (_a = ctx.rules) === null || _a === void 0 ? void 0 : _a.creatures) === null || _b === void 0 ? void 0 : _b.get) === null || _c === void 0 ? void 0 : _c.call(_b, list[0])) === null || _d === void 0 ? void 0 : _d.n) || '').toLowerCase();
+    if (list.length > 1)
+        return `на выбор из ${list.length}`;
+    const types = ((_e = sum === null || sum === void 0 ? void 0 : sum.from) === null || _e === void 0 ? void 0 : _e.type) ? [].concat(sum.from.type) : [];
+    if (types.length)
+        return types.map((t) => (CREATURE_TYPES[(t)] || '').toLowerCase()).join(', ') + ' на выбор';
+    return '';
+}
+export const SPENT_WORDS = 'потрачено, вернётся после отдыха';
+export function tileRes(ctx, a) {
+    var _a, _b, _c;
+    const res = ctx.sheet.res || {};
+    if (a.res && res[a.res])
+        return { id: a.res, r: res[a.res] };
+    const def = (_c = (_b = (_a = ctx.rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a;
+    for (const p of (a.pay || (def === null || def === void 0 ? void 0 : def.pay) || [])) {
+        if (!(p === null || p === void 0 ? void 0 : p.res) || !res[p.res])
+            continue;
+        return typeof p.n === 'number' ? { id: p.res, r: res[p.res], price: p.n } : { id: p.res, r: res[p.res] };
+    }
+    return null;
+}
+export function actGist(ctx, a) {
+    var _a, _b, _c, _d, _e;
+    const def = (_c = (_b = (_a = ctx.rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a;
+    const verb = itemVerb(a);
+    if (verb)
+        return [verb.toLowerCase(), a.heal ? `лечение ${dice(a.heal)}` : effWords((_d = def === null || def === void 0 ? void 0 : def.eff) !== null && _d !== void 0 ? _d : a.eff)[0] || ''].filter(Boolean).join(' · ');
+    if (def === null || def === void 0 ? void 0 : def.summon) {
+        const who = whoComes(ctx, def.summon);
+        if (who && who !== String(a.n || '').toLowerCase())
+            return who;
+    }
+    const sp = a.spell ? ctx.rules.spells.get(a.spell) : null;
+    const g = sp ? spellGist(ctx, sp) : '';
+    if (g)
+        return g;
+    if (a.item && a.spell)
+        return actHint(ctx, a);
+    const own = tileRes(ctx, a);
+    if (own && own.price === undefined && !own.r.left)
+        return SPENT_WORDS;
+    const w = effWords((_e = def === null || def === void 0 ? void 0 : def.eff) !== null && _e !== void 0 ? _e : a.eff)[0];
+    if (w)
+        return w;
+    if (own && own.price === undefined)
+        return COST_WORDS[a.cost] || '';
+    return actHint(ctx, a);
+}
+export function tileOf(ctx, x) {
+    var _a, _b, _c, _d, _e, _f;
+    if (x.kind === 'spell') {
+        const rec = x.rec;
+        const cost = (_b = (_a = x.cost) !== null && _a !== void 0 ? _a : rec.time) !== null && _b !== void 0 ? _b : '';
+        const far = (_d = (_c = ctx.sheet.attacks) === null || _c === void 0 ? void 0 : _c.find((a) => a.with === rec.id)) === null || _d === void 0 ? void 0 : _d.far;
+        const f = spellFacts(rec, far);
+        return {
+            kind: 'spell', id: rec.id, n: rec.n, lvl: rec.lvl || 0, cost,
+            gist: spellGist(ctx, rec) || (rec.dur === 'inst' ? f.range : f.dur) || '',
+            res: null,
+            spent: !costOpen(ctx, cost) || !!spellLack(ctx, rec, x.sp),
+        };
+    }
+    const a = x.act;
+    const cost = (_f = (_e = x.cost) !== null && _e !== void 0 ? _e : a.cost) !== null && _f !== void 0 ? _f : '';
+    const res = tileRes(ctx, a);
+    const out = (!!res && res.price === undefined && !res.r.left) || (!!res && res.price !== undefined && res.r.left < res.price)
+        || (!!a.item && !!a.spell && !spellReady(ctx, a));
+    return { kind: 'act', id: a.id, n: actN(a), lvl: 0, cost, gist: actGist(ctx, a), res, spent: out || !costOpen(ctx, cost) };
+}
+export function tileEl(t, onTap, o = {}) {
+    var _a, _b;
+    const b = btn('ft-card' + (o.cls ? ' ' + o.cls : ''), onTap);
+    b.dataset.tile = t.kind;
+    b.dataset[t.kind] = t.id;
+    const n = el('span', 'ft-card-n');
+    const sign = costSign(t.cost);
+    if (sign)
+        n.append(sign);
+    if (t.lvl)
+        n.append(el('i', 'tk-lvl', roman(t.lvl)));
+    n.append(el('span', 'ft-card-nm', t.n));
+    if (t.res) {
+        const cp = t.res.price === undefined ? resPipsEl(t.res.id, t.res.r) : costPips(resKind(t.res.id), t.res.price, undefined, t.res.id, (_a = t.res.r) === null || _a === void 0 ? void 0 : _a.src);
+        if (cp)
+            n.append(cp);
+    }
+    const words = (_b = o.state) !== null && _b !== void 0 ? _b : [t.gist, o.note].filter(Boolean).join(' · ');
+    const h = el('span', 'ft-card-h', words);
+    markHead(h);
+    b.append(n, h);
+    if (t.spent && !o.lit)
+        b.classList.add('is-spent');
+    return b;
+}
+export const tile = (ctx, x, onTap, o) => tileEl(tileOf(ctx, x), onTap, o);

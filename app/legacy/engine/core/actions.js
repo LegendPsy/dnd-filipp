@@ -625,6 +625,8 @@ export const HOOK_RUN = {
             if (!e || e.nat === undefined)
                 c.no('none', 'Такого броска к20 в журнале нет');
             const when = ([]).concat((_c = a.when) !== null && _c !== void 0 ? _c : []);
+            if (a.kinds && !a.kinds.includes(e.kind))
+                c.no('not-this', `«${a.n || a.id}» — только к броску атаки`);
             const isCheck = e.kind === 'check' || e.kind === 'skill';
             const isSave = e.kind === 'save' || e.kind === 'conc';
             const fits = (when.includes('fail-save') && isSave && e.ok !== true) || (when.includes('fail-check') && isCheck && e.ok !== true)
@@ -2230,6 +2232,14 @@ function multiCount(c, form) {
     }
     return Math.max(1, n);
 }
+export function advFrom(c, cmd) {
+    var _b;
+    const adv = [(_b = cmd === null || cmd === void 0 ? void 0 : cmd.adv) !== null && _b !== void 0 ? _b : 0];
+    if (cmd === null || cmd === void 0 ? void 0 : cmd.insp)
+        adv.push(inspAdv(c));
+    const advBy = [...((cmd === null || cmd === void 0 ? void 0 : cmd.adv) ? [{ d: cmd.adv, n: 'слово мастера' }] : []), ...((cmd === null || cmd === void 0 ? void 0 : cmd.insp) && adv[1] ? [{ d: adv[1], n: 'вдохновение' }] : [])];
+    return { adv, advBy };
+}
 export function inspAdv(c) {
     var _b, _c;
     const st = c.st;
@@ -2242,6 +2252,15 @@ export function inspAdv(c) {
     return 1;
 }
 const ROLL_FIX_HOOKS = new Set(['reroll-fail', 'lucky', 'add-to-roll', 'roll-pass', 'roll-twenty', 'portent']);
+export function anyRollOk(raw) {
+    var _b;
+    return !!(raw === null || raw === void 0 ? void 0 : raw.anyRoll) || ([]).concat((_b = raw === null || raw === void 0 ? void 0 : raw.when) !== null && _b !== void 0 ? _b : []).flatMap((w) => w.split(',')).includes('other-roll');
+}
+function ownRollOnly(raw, e, name) {
+    if (!(e === null || e === void 0 ? void 0 : e.sum) || anyRollOk(raw))
+        return null;
+    return `«${name}» — только к своему броску. К броску призванного подходит то, что меняет бросок другого существа`;
+}
 function onDeathRoll(c, raw, opts) {
     if (!ROLL_FIX_HOOKS.has(raw.hook))
         return false;
@@ -2264,6 +2283,9 @@ export function rerollFits(c, id, e) {
     const name = raw.n || ((_f = (_e = c.sheet().acts.find((x) => x.id === id)) === null || _e === void 0 ? void 0 : _e.src) === null || _f === void 0 ? void 0 : _f.n) || id;
     if (!whens.length)
         return null;
+    const own = ownRollOnly(raw, e, name);
+    if (own)
+        return own;
     if (!whens.some((w) => (REROLL_KINDS[w] || [e.kind]).includes(e.kind)))
         return `«${name}» к такому броску не подходит`;
     if (whens.includes('spell-miss') && !whens.includes('miss') && !c.rules.spells.has(e.of))
@@ -2288,6 +2310,11 @@ export function use(c, cmd) {
     const owner = { cls: (_e = view === null || view === void 0 ? void 0 : view.src) === null || _e === void 0 ? void 0 : _e.cls };
     if (raw.cost === 'auto' && !c.hit)
         c.no('auto', `«${name}» срабатывает само, нажимать не нужно`);
+    if (ROLL_FIX_HOOKS.has(raw.hook) && opts.roll !== undefined) {
+        const own = ownRollOnly(raw, (c.h.log || []).find((x) => x.id === opts.roll), name);
+        if (own)
+            c.no('not-this', own);
+    }
     const asAtk = !!((c).asAtk);
     if ((view === null || view === void 0 ? void 0 : view.row) && !asAtk)
         c.no('as-attack', `«${name}» — это атака: бросьте к20 в её шторке атаки, урон — после «Попал»`, { go: 'attack' });
