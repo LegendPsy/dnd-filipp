@@ -1389,9 +1389,18 @@ function nowSheet(ctx, note) {
         // мастер просит спасбросок концентрации без урона (волна, землетрясение): Сл 10
         if (a.conc && st.conc?.id === a.id) {
           const ask = btn('ft-chip', () => {
-            const r = ctx.play({ t: 'conc.check' });
-            const e = r.no ? null : logOf(ctx, r.out.conc?.roll);
-            again(r.no ? r.no.n : r.out.conc?.ok ? `Концентрация удержана (спасбросок ${e?.total ?? ''}, нужно ${r.out.conc.dc}).` : `Концентрация прервана (спасбросок ${e?.total ?? ''}, нужно ${r.out.conc?.dc}).`);
+            /** @type {any} */
+            let first;
+            // итог — по броску в журнале: в лотке к нему могли применить вдохновение, Везунчик, «считать успехом»
+            const say1 = (/** @type {any} */ r) => {
+              if (r.cancelled) { again(''); return; }
+              if (r.no) { again(r.no.n); return; }
+              if (r.out?.conc) first = r;
+              const c = first.out.conc;
+              const e = logOf(ctx, c.roll);
+              again((e ? e.ok : c.ok) ? `Концентрация удержана (спасбросок ${e?.total ?? ''}, нужно ${c.dc}).` : `Концентрация прервана (спасбросок ${e?.total ?? ''}, нужно ${c.dc}).`);
+            };
+            say1(ctx.play({ t: 'conc.check' }, say1));
           });
           ask.textContent = 'Мастер просит спасбросок';
           card.append(ask);
@@ -1922,29 +1931,48 @@ function hurtPart(ctx, box, done) {
     const n = Number(inp.value);
     if (!Number.isInteger(n) || n <= 0) { out.textContent = 'Впишите, сколько урона назвал мастер.'; inp.focus(); return; }
     const cmd = { t: 'hp.damage', n, ...(type ? { type } : {}), ...(dex ? { dex } : {}), ...(dodge ? { dodge: true } : {}), ...extra };
-    const r = ctx.play(cmd);
+    // спасбросок концентрации лежит в лотке: к нему применили что-то до броска или после (вдохновение, Везунчик) — итог
+    // в окне тот же, что в лотке; «Отменить бросок» вернул героя до урона — окно снова ждёт урон
+    /** @type {any} */
+    let first;
+    let closed = false;
+    const r = ctx.play(cmd, (r2) => {
+      if (r2.cancelled) { if (!closed) hpSheet(ctx, 'hurt'); else ctx.redraw(); return; }
+      if (r2.no) return;
+      // бросок прошёл заново (урон тоже): новый итог; поменяли только кубик — итог урона прежний
+      if (r2.out?.taken !== undefined) first = r2;
+      ctx.redraw();
+      if (!closed) shown(first);
+    });
     if (r.no) {
       if (r.no.need) { askNeed(ctx, out, r.no, cmd, (c2) => send({ ...extra, [r.no.need.field]: c2[r.no.need.field] })); return; }
       out.textContent = r.no.n;
       return;
     }
+    first = r;
     ctx.redraw();
-    const sh = ctx.sheet;
-    const parts = [`Получено ${r.out.taken ?? n}.`];
-    if (dodge) parts.push('Уклонение: урон вдвое.');
-    else if (dex) { if ((r.out.taken ?? n) === 0) parts.push('Спасбросок удался: урона нет.'); }
-    else if (r.out.def) parts.push(defenseWords(ctx.sheet, r.out.def, 'after'));
-    else if ((r.out.taken ?? n) < n) parts.push('Часть урона поглотили временные хиты.');
-    // урон записан как есть, отвечать нечем: окно закрывается само (проверка 2026-12-18), хиты видны в шапке;
-    // итог спасброска концентрации показал лоток. Защита, уклонение, временные хиты — остаёмся и объясняем
-    const plain = parts.length === 1;
-    if (r.out.conc) parts.push(r.out.conc.ok ? `Концентрация удержана (спасбросок ${logOf(ctx, r.out.conc.roll)?.total ?? ''}, нужно ${r.out.conc.dc}).` : `Концентрация прервана (спасбросок ${logOf(ctx, r.out.conc.roll)?.total ?? ''}, нужно ${r.out.conc.dc}).`);
-    // на нуле объяснение спасбросков от смерти уже в самой вкладке «При смерти» — второй раз не пишем
-    const after = offers(ctx.hero, { t: 'damage', n: r.out.taken ?? n, ...(type ? { type } : {}) }, ctx.rules);
-    // хиты на нуле: Сила перед смертью, Некротическая оболочка, Пылающее возрождение (само — уже сработало)
-    if (sh.hp.cur <= 0) after.list.push(...offers(ctx.hero, { t: 'zero' }, ctx.rules).list.filter((/** @type {any} */ o) => !o.auto));
-    if (plain && sh.hp.cur > 0 && !after.list.some((/** @type {any} */ o) => o.can)) { ctx.drawer.hide(); return; }
-    hpSheet(ctx, sh.hp.cur > 0 ? 'hurt' : 'death', { note: parts.join(' '), after: after.list.length ? { list: after.list, title: 'Можно ответить сейчас' } : undefined });
+    shown(r);
+    /** @param {any} r */
+    function shown(r) {
+      const sh = ctx.sheet;
+      const parts = [`Получено ${r.out.taken ?? n}.`];
+      if (dodge) parts.push('Уклонение: урон вдвое.');
+      else if (dex) { if ((r.out.taken ?? n) === 0) parts.push('Спасбросок удался: урона нет.'); }
+      else if (r.out.def) parts.push(defenseWords(ctx.sheet, r.out.def, 'after'));
+      else if ((r.out.taken ?? n) < n) parts.push('Часть урона поглотили временные хиты.');
+      // урон записан как есть, отвечать нечем: окно закрывается само (проверка 2026-12-18), хиты видны в шапке;
+      // итог спасброска концентрации показал лоток. Защита, уклонение, временные хиты — остаёмся и объясняем
+      const plain = parts.length === 1;
+      // удержана ли — по самому броску в журнале: после Везунчика или «считать успехом» он уже другой
+      const ce = r.out.conc ? logOf(ctx, r.out.conc.roll) : null;
+      if (r.out.conc) parts.push((ce ? ce.ok : r.out.conc.ok) ? `Концентрация удержана (спасбросок ${ce?.total ?? ''}, нужно ${r.out.conc.dc}).` : `Концентрация прервана (спасбросок ${ce?.total ?? ''}, нужно ${r.out.conc.dc}).`);
+      // на нуле объяснение спасбросков от смерти уже в самой вкладке «При смерти» — второй раз не пишем
+      const after = offers(ctx.hero, { t: 'damage', n: r.out.taken ?? n, ...(type ? { type } : {}) }, ctx.rules);
+      // хиты на нуле: Сила перед смертью, Некротическая оболочка, Пылающее возрождение (само — уже сработало)
+      if (sh.hp.cur <= 0) after.list.push(...offers(ctx.hero, { t: 'zero' }, ctx.rules).list.filter((/** @type {any} */ o) => !o.auto));
+      if (plain && sh.hp.cur > 0 && !after.list.some((/** @type {any} */ o) => o.can)) { closed = true; ctx.drawer.hide(); return; }
+      hpSheet(ctx, sh.hp.cur > 0 ? 'hurt' : 'death', { note: parts.join(' '), after: after.list.length ? { list: after.list, title: 'Можно ответить сейчас' } : undefined });
+    }
   };
   tipRow(ctx, box, ['res', 'temp', 'conc', 'zero']);
   const go = btn('go', () => send());

@@ -519,7 +519,7 @@ function looseSave(c, s) {
   const mod = x.saves?.[ab] ?? Math.floor(((x.ab?.[ab] ?? 10) - 10) / 2);
   const r = rollD20({ adv: 0 }, c.src);
   /** @type {any} */
-  const e = { kind: 'save', dice: r.dice.map((v) => ({ d: 20, v })), mod, adv: 0, of: s.id, tags: [s.uid], dc: numOf(c, s, 'spell.dc') };
+  const e = { kind: 'save', dice: r.dice.map((v) => ({ d: 20, v })), mod, adv: 0, of: s.id, tags: [s.uid], sum: s.uid, dc: numOf(c, s, 'spell.dc') };
   d20Total(e);
   c.logRoll(e);
   c.out.looseSave = { uid: s.uid, roll: e.id, ok: e.ok };
@@ -631,7 +631,7 @@ function sumSave(c, s, x, ab, dc, o) {
   const how = up && down ? 0 : up ? 1 : down ? -1 : 0;
   const r = rollD20({ adv: how }, c.src);
   /** @type {any} */
-  const e = { kind: 'save', dice: r.dice.map((v) => ({ d: 20, v })), mod, adv: how, of: s.id, tags: [s.uid, ab] };
+  const e = { kind: 'save', dice: r.dice.map((v) => ({ d: 20, v })), mod, adv: how, of: s.id, tags: [s.uid, ab], sum: s.uid };
   if (dc !== undefined) e.dc = dc;
   d20Total(e);
   if (auto) {
@@ -688,7 +688,7 @@ export function summonCheck(c, cmd) {
   const how = up && down ? 0 : up ? 1 : down ? -1 : 0;
   const r = rollD20({ adv: how }, c.src);
   /** @type {any} */
-  const e = { kind: 'check', dice: r.dice.map((v) => ({ d: 20, v })), mod, adv: how, of: s.id, tags: [s.uid, skill ?? ab] };
+  const e = { kind: 'check', dice: r.dice.map((v) => ({ d: 20, v })), mod, adv: how, of: s.id, tags: [s.uid, skill ?? ab], sum: s.uid };
   if (cmd.dc !== undefined) e.dc = cmd.dc;
   d20Total(e);
   c.logRoll(e);
@@ -1189,7 +1189,7 @@ export function summonAttack(c, cmd) {
   const r = rollD20({ adv: how }, c.src);
   for (const u of used) if ((c.st.act || []).includes(u)) endAct(c, u);
   /** @type {any} */
-  const e = { kind: 'attack', dice: r.dice.map((v) => ({ d: 20, v })), mod: hit, adv: how, crit20: 20, of: a.id, tags: [s.uid] };
+  const e = { kind: 'attack', dice: r.dice.map((v) => ({ d: 20, v })), mod: hit, adv: how, crit20: 20, of: a.id, tags: [s.uid], sum: s.uid };
   d20Total(e);
   c.logRoll(e);
   /** @type {any} */
