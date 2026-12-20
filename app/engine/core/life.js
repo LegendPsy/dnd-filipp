@@ -94,6 +94,20 @@ function concRoll(c, dc) {
  * @param {Ctx} c @param {any} e запись броска из журнала
  */
 export function concAfterRoll(c, e) {
+  // то же для спасброска от смерти (Везунчик, переброс, кость союзника, Знамение): итог решается заново от счёта до броска
+  if (e?.then?.k === 'death') {
+    const st0 = c.st;
+    const unc = (st0.cond || []).some((/** @type {any} */ x) => x.id === 'unconscious');
+    if (st0.hp.cur > 0) {
+      // прошлый бросок был 20 и поднял героя: вернуть как было до него
+      st0.hp.cur = 0;
+      if (!unc) st0.cond = [...(st0.cond || []), { id: 'unconscious', src: 'zero' }];
+    }
+    st0.death = { ...e.then.before.death };
+    c.dirty();
+    deathOutcome(c, e.nat, e.total, !!e.fail);
+    return;
+  }
   if (e?.then?.k !== 'conc') return;
   const st = c.st;
   if (!e.then.lost && !e.ok) e.then.lost = breakConc(c, 'damage');
@@ -401,14 +415,17 @@ function die(c, why) {
 
 // ——— спасброски от смерти ———
 
-/** roll.death: к20 без характеристики; 10+ успех, 1 — два провала, 20 — 1 хит. @param {Ctx} c */
-export function deathSave(c) {
+/**
+ * roll.death: к20 без характеристики; 10+ успех, 1 — два провала, 20 — 1 хит.
+ * @param {Ctx} c @param {{adv?: number|number[], advBy?: Array<{d: number, n: string}>, yes?: string[]}} [o] слово мастера, вдохновение
+ */
+export function deathSave(c, o = {}) {
   const st = c.st;
   if (st.death?.dead) c.no('dead', 'Герой мёртв: вернуть его может только мастер. Если это ошибка нажатия, отмените последний шаг');
   if ((st.hp.cur ?? 1) > 0) c.no('awake', 'Герой в сознании: спасброски от смерти не нужны');
   if (st.death?.stable) c.no('stable', 'Герой стабилизирован: бросать не нужно. Вылечите его, чтобы очнулся', { go: 'hp.heal' });
   const before = { death: { ...(st.death || { ok: 0, fail: 0 }) } };
-  const e = c.d20({ kind: 'death' });
+  const e = c.d20({ kind: 'death' }, o);
   e.then = { k: 'death', before };
   deathOutcome(c, e.nat ?? 0, e.total, !!e.fail);
 }
