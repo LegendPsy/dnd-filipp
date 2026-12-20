@@ -19,6 +19,10 @@
 .sheet .tab.is-on::after { display: none; }
 .sheet .tab-ic { width: clamp(20px, 6.2vw, 28px); height: clamp(20px, 6.2vw, 28px); }
 .sheet .tab-n { display: block; font: 500 max(11px, calc(clamp(8px, 2.35vw, 10.5px) * var(--tab-fit, 1)))/1.1 var(--f-text); letter-spacing: -.02em; white-space: nowrap; }
+/* вкладка-монетка (Персонаж ↔ Отыгрыш, Предметы ↔ Экипировка): плитка одна, ширина по длинной из двух сторон —
+   при перевороте соседи не сдвигаются; невидимая вторая подпись в той же клетке держит место */
+.sheet .tab.is-coin .tab-n { display: grid; justify-items: center; }
+.sheet .tab.is-coin .tab-n::after { content: attr(data-alt); grid-area: 1 / 1; visibility: hidden; height: 0; }
 /* ── Кнопки и карточки на бумаге: тонкая рамка тушью, без стекла ── */
 /* ── «Персонаж»: шапка страницы ── */
 .char { gap: var(--gap); --f-text: var(--f-win-text); --f-num: var(--f-win-num); }

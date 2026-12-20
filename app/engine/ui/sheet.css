@@ -646,6 +646,10 @@ button.mk-cnd {
 .sheet .set-status[data-st='waiting'] .set-dot { background: #e8c47e; }
 .sheet .set-status[data-st='none'] .set-dot { background: rgba(255, 236, 200, .45); }
 .sheet .set-btn { display: block; width: 100%; appearance: none; min-height: 48px; border-radius: 999px; border: var(--frame); background: none; color: var(--c-ink); font: 700 16px/1.2 var(--f-text); text-align: center; padding: 8px 16px; }
+.sheet .set-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+.sheet .set-pick-b { padding: 8px 6px; }
+.sheet .set-pick-b.is-on { border-color: var(--c-accent); color: var(--c-tab-on, var(--c-ink)); background: rgba(243, 217, 164, .12); }
+.sheet .set-say { margin: 6px 0 0; font: 400 15px/1.4 var(--f-text); color: var(--c-ink-soft); }
 .sheet .set-link { font: 400 13px/1.35 var(--f-text); color: var(--c-ink-soft); word-break: break-all; user-select: all; -webkit-user-select: all; }
 .sheet .set-code { padding: 10px 8px; border: 1px dashed rgba(255, 236, 200, .35); border-radius: 12px; font: 600 18px/1.4 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .04em; text-align: center; color: var(--c-ink); user-select: all; -webkit-user-select: all; }
 

@@ -134,7 +134,7 @@ test('бой: ход, цели, атака заклинанием, меня ра
   assert.ok(await page.locator('.ft-turn-coin.is-me').count(), 'монета хода: мечи горят');
   assert.equal(await page.textContent('.tab[data-tab="fight"] .tab-n'), 'В бою');
   assert.ok(await page.locator('.tab[data-tab="fight"].is-war').count(), 'вкладка в бою своего вида');
-  assert.ok(!(await page.isVisible('.tab[data-tab="talk"]')), 'в бою «Отыгрыш» уходит');
+  assert.equal(await page.getAttribute('.tab[data-tab="char"]', 'data-face'), 'char', 'в бою «Отыгрыш» уходит: монетка лежит «Персонажем»');
   assert.ok(!(await page.isVisible('.drawer-layer')), 'шторка не открывается');
   assert.ok(!(await page.isVisible('.tray-layer')), 'лоток не бросал инициативу');
   await page.screenshot({ path: join(OUT_DIR, 'fight-war-tab.png') });
@@ -142,7 +142,7 @@ test('бой: ход, цели, атака заклинанием, меня ра
   await page.tap('.tab[data-tab="fight"]');
   assert.match(String(await page.textContent('.ft-round')), /Бой закончен.*↶ вернёт/);
   assert.ok(await page.evaluate(() => { const h = /** @type {HTMLElement} */ (document.querySelector('.ft-round')); return h.scrollWidth <= h.clientWidth + 1; }), '«Бой закончен · ↶ вернёт» целиком');
-  assert.ok(await page.isVisible('.tab[data-tab="talk"]'), 'вне боя «Отыгрыш» вернулся');
+  assert.ok(await page.isVisible('.tab[data-tab="char"]'), 'вне боя «Персонаж» на месте');
   assert.equal(await page.locator('.tab[data-tab="fight"].is-war').count(), 0);
   // кнопка «Начать бой» на экране — то же, что второе нажатие на вкладку
   assert.equal(await page.locator('.ft-start.is-wide').count(), 0, 'рядом со строкой «Бой закончен» кнопка уже');

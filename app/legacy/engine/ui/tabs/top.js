@@ -137,6 +137,8 @@ export function settingsSheet(ctx) {
             const save = ctx.save;
             if (save)
                 box.append(saveBlock(save));
+            if (ctx.setCoins)
+                box.append(tabsBlock(ctx));
             const who = btn('menu-go set-who', () => whoEditSheet(ctx));
             who.textContent = 'Имя и портрет';
             const out = btn('menu-go set-home', () => ctx.home());
@@ -144,6 +146,33 @@ export function settingsSheet(ctx) {
             box.append(who, out);
         },
     });
+}
+function tabsBlock(ctx) {
+    const wrap = el('div', 'set-tabs');
+    wrap.append(el('h3', 'set-h', 'Вкладки внизу'));
+    const row = el('div', 'set-pick');
+    const opts = [
+        [true, 'Монетками', '«Персонаж» и «Предметы» двусторонние: нажмите ещё раз, и вкладка перевернётся на «Отыгрыш» или «Экипировку».'],
+        [false, 'Все сразу', 'Каждый раздел своей вкладкой, все видны внизу.'],
+    ];
+    const hint = el('p', 'set-say');
+    const paint = () => {
+        for (const b of ([...row.children])) {
+            const on = (b.dataset.v === '1') === !!ctx.coins;
+            b.classList.toggle('is-on', on);
+            b.setAttribute('aria-pressed', String(on));
+        }
+        hint.textContent = (opts.find((o) => o[0] === !!ctx.coins) || opts[0])[2];
+    };
+    for (const [v, n] of opts) {
+        const b = btn('set-btn set-pick-b', () => { ctx.setCoins(v); paint(); });
+        b.dataset.v = v ? '1' : '0';
+        b.textContent = n;
+        row.append(b);
+    }
+    paint();
+    wrap.append(row, hint);
+    return wrap;
 }
 function saveBlock(save) {
     const wrap = el('div', 'set-save');
