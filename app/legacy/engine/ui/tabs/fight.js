@@ -22,9 +22,9 @@ import { el, btn, say, sayMarked, modeRow, heroPic, rerollOffer, fitLabels, soft
 import { castFlow, castWords, spellCost, spellReady } from './charges.js';
 import { formNow, formRow, creatureChooser } from '../form.js';
 import { tipRow } from '../tips.js';
+import { condSheet } from './character.js';
 import { descLink, descOf, actRef, nameNode, onName, srcLinks, srcRef, hasDesc, originBox, actOrigin } from '../desc.js';
 import { acSheet } from './ac.js';
-import { pinsRow, pinsSheet } from '../pins.js';
 import { icon, lineIcon } from '../icons.js';
 import { resKind, resLook, costPips, resPipsEl } from '../res.js';
 import { dmgMark, markHead } from '../marks.js';
@@ -56,7 +56,6 @@ export const BASIC_TEXT = {
     'cover-three': 'Вы на три четверти за преградой: бойница, толстый ствол дерева. +5 к классу доспеха и спасброскам Ловкости, но только против атак и эффектов с противоположной стороны преграды.',
 };
 export function mountFight(pane, ctx) {
-    var _a;
     const box = el('div', 'fight ft-new');
     if (formNow(ctx))
         box.classList.add('is-form');
@@ -68,8 +67,6 @@ export function mountFight(pane, ctx) {
         main.append(down);
         box.classList.add('is-down');
     }
-    if ((((_a = ctx.hero.prefs) === null || _a === void 0 ? void 0 : _a.pins) || []).length)
-        main.append(pinsRow(ctx, 'ft-pins'));
     const fr = formRow(ctx);
     if (fr)
         main.append(fr);
@@ -83,7 +80,6 @@ export function mountFight(pane, ctx) {
         box.dataset.hl = ctx.ui.hl;
 }
 function topRow(ctx) {
-    var _a;
     const ts = turnState(ctx);
     const prev = ctx.ui.coins || (ctx.ui.coins = {});
     const row = el('div', 'ft-top3');
@@ -93,23 +89,12 @@ function topRow(ctx) {
         start.append(icon('tab-fight', 'ft-swords'), el('span', 'ft-start-t', 'Начать бой'));
         start.setAttribute('aria-label', 'Начать бой: лист начнёт считать ход');
         const said = now || roundLine(ctx, ts);
-        const star = (((_a = ctx.hero.prefs) === null || _a === void 0 ? void 0 : _a.pins) || []).length ? null : btn('ft-pin-add', () => pinsSheet(ctx));
-        if (star) {
-            star.append(el('span', 'ft-pin-add-ic', '☆'));
-            star.setAttribute('aria-label', 'Закрепить любимое');
-            star.title = 'Закрепить любимое';
-            row.classList.add('has-star');
-        }
         if (!now && !said.textContent) {
             start.classList.add('is-wide');
             row.append(actsBtn(ctx), start);
-            if (star)
-                row.append(star);
             return row;
         }
         row.append(actsBtn(ctx), start, said);
-        if (star)
-            row.append(star);
         return row;
     }
     row.append(actsBtn(ctx), turnCoin(ctx, ts, prev), now || roundLine(ctx, ts));
@@ -610,22 +595,19 @@ function clsBlock(ctx, acts) {
     field.append(mark, head, grid);
     const all = acts.map((a) => ({ key: `act:${a.id}`, cost: a.cost, rank: 0, n: actN(a), g: groupOf(a), ref: actRef(ctx, a), make: () => clsChip(ctx, a, groupOf(a) === 'own') }));
     const p = pickedOf(ctx, 'cls', all);
-    const order = ['own', ...[...users.keys()].filter((id) => { var _a; return (((_a = users.get(id)) === null || _a === void 0 ? void 0 : _a.length) || 0) > 1; }), 'none'];
+    const order = ['own', 'none', ...[...users.keys()].filter((id) => { var _a; return (((_a = users.get(id)) === null || _a === void 0 ? void 0 : _a.length) || 0) > 1; })];
     const rank = (x) => order.indexOf(x.g || 'none');
     const items = p.items.map((x, i) => ({ x, i })).sort((a, b) => rank(a.x) - rank(b.x) || a.i - b.i).map((y) => y.x);
-    const many = new Set(items.map((x) => x.g)).size > 1;
     const groupHead = (g) => {
-        if ((g === 'own' || g === 'none') && !many)
-            return null;
         const r = s.res[g];
-        const h = el('div', r ? 'ft-cls-g is-pool' : 'ft-cls-g');
-        const nm = el('span', 'ft-cls-gn', g === 'own' ? 'Свой запас' : g === 'none' ? 'Без запаса' : r.n || g);
-        const ref = r ? srcRef(ctx, r.src) : undefined;
+        if (!r || g === 'own' || g === 'none')
+            return null;
+        const h = el('div', 'ft-cls-g is-pool');
+        const nm = el('span', 'ft-cls-gn', r.n || g);
+        const ref = srcRef(ctx, r.src);
         if (ref && hasDesc(ctx, ref))
             nm.dataset.desc = ref;
         h.append(nm);
-        if (g === 'own' || g === 'none')
-            return h;
         h.dataset.res = g;
         h.setAttribute('aria-label', `${r.n || g}: осталось ${r.left} из ${r.max}`);
         h.append(resPips(r.left, r.max, resLook(g, r.src), 6));
@@ -4241,13 +4223,25 @@ function readyNow(ctx) {
     return (((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.act) || []).find((a) => a.id === 'ready' && a.src === 'basic') || null;
 }
 function footRow(ctx) {
+    var _a;
     const row = el('div', 'row ft-foot');
     const m = btn('ft-basic ft-onme has-ic', () => othersSheet(ctx, () => nowSheet(ctx)));
     m.append(lineIcon('act-on-me', 'ft-basic-ic'));
     const mt = el('span', 'ft-basic-t');
     mt.append(el('span', 'ft-basic-n', 'На меня наложили…'), el('span', 'ft-basic-h', 'Благословение, Вдохновение барда'));
     m.append(mt, el('span', 'ft-basic-more', '›'));
-    row.append(m);
+    const on = [...(((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.cond) || []).map((c) => CONDITIONS[c.id]), ctx.sheet.exh ? `Истощение ${ctx.sheet.exh}` : ''].filter(Boolean);
+    const c = btn('ft-basic ft-cond has-ic', () => condSheet(ctx));
+    c.append(lineIcon('cond', 'ft-basic-ic'));
+    const ct = el('span', 'ft-basic-t');
+    ct.append(el('span', 'ft-basic-n', 'Состояния'));
+    if (on.length) {
+        c.classList.add('has-on');
+        ct.append(el('span', 'ft-basic-h is-on', on.join(', ')));
+    }
+    c.append(ct, el('span', 'ft-basic-more', '›'));
+    row.append(m, c);
+    row.classList.add('is-two');
     row.style.setProperty('--ft-foot-n', String(row.children.length));
     return row;
 }
@@ -4844,10 +4838,11 @@ function wholeWords(grid) {
     }
     fitHints(grid);
 }
+const flowOf = (x) => (x.g === 'own' || x.g === 'none' || !x.g ? '' : x.g);
 function groupRows(items, n) {
     let rows = 0, run = 0;
     for (let i = 0; i < n; i++) {
-        run = i && items[i - 1].g === items[i].g ? run + 1 : 1;
+        run = i && flowOf(items[i - 1]) === flowOf(items[i]) ? run + 1 : 1;
         if (run % 2 === 1)
             rows++;
     }
@@ -4868,7 +4863,7 @@ export function fitFields(side, f, ui) {
         if (b.head) {
             for (let i = 0; i < shown; i++) {
                 const g = b.items[i].g || 'none';
-                if (!i || b.items[i - 1].g !== g) {
+                if (!i || flowOf(b.items[i - 1]) !== flowOf(b.items[i])) {
                     const h = b.head(g);
                     if (h)
                         b.grid.append(h);

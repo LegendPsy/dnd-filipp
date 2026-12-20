@@ -27,9 +27,9 @@ import { el, btn, say, sayMarked, modeRow, heroPic, rerollOffer, fitLabels, soft
 import { castFlow, castWords, spellCost, spellReady } from './charges.js';
 import { formNow, formRow, creatureChooser } from '../form.js';
 import { tipRow } from '../tips.js';
+import { condSheet } from './character.js';
 import { descLink, descOf, actRef, nameNode, onName, srcLinks, srcRef, hasDesc, originBox, actOrigin } from '../desc.js';
 import { acSheet } from './ac.js';
-import { pinsRow, pinsSheet } from '../pins.js';
 import { icon, lineIcon } from '../icons.js';
 import { resKind, resLook, costPips, resPipsEl } from '../res.js';
 import { dmgMark, markHead } from '../marks.js';
@@ -86,9 +86,7 @@ export function mountFight(pane, ctx) {
   main.append(topRow(ctx));
   const down = downRow(ctx);
   if (down) { main.append(down); box.classList.add('is-down'); }
-  // любимое (идея 1): строка «Любимое» живёт только здесь (Алексей 2026-12-19: на «Персонаже» закреплять нечего);
-  // пока ничего не закреплено, строки нет — закрепить можно звёздочкой справа от «Начать бой» (topRow), ряд плиток не теряется
-  if ((ctx.hero.prefs?.pins || []).length) main.append(pinsRow(ctx, 'ft-pins'));
+  // «Любимого» на «Бое» нет (Алексей 2026-12-20: звёздочку и строку убрать целиком, место отдано полю)
   const fr = formRow(ctx);
   if (fr) main.append(fr);
   const side = el('div', 'ft-side ft-fields');
@@ -117,17 +115,8 @@ function topRow(ctx) {
     start.setAttribute('aria-label', 'Начать бой: лист начнёт считать ход');
     // справа то, что действует, или тихая строка «Бой закончен · ↶ вернёт» / «Отменено: …»; нечего сказать — кнопка шире
     const said = now || roundLine(ctx, ts);
-    // ничего не закреплено: звёздочка «Закрепить любимое» в конце ряда (строки «Любимое» на «Персонаже» больше нет, 2026-12-19)
-    const star = (ctx.hero.prefs?.pins || []).length ? null : btn('ft-pin-add', () => pinsSheet(ctx));
-    if (star) {
-      star.append(el('span', 'ft-pin-add-ic', '☆'));
-      star.setAttribute('aria-label', 'Закрепить любимое');
-      star.title = 'Закрепить любимое';
-      row.classList.add('has-star');
-    }
-    if (!now && !said.textContent) { start.classList.add('is-wide'); row.append(actsBtn(ctx), start); if (star) row.append(star); return row; }
+    if (!now && !said.textContent) { start.classList.add('is-wide'); row.append(actsBtn(ctx), start); return row; }
     row.append(actsBtn(ctx), start, said);
-    if (star) row.append(star);
     return row;
   }
   row.append(actsBtn(ctx), turnCoin(ctx, ts, prev), now || roundLine(ctx, ts));
@@ -614,8 +603,9 @@ function slotBar(ctx) {
  * Второе дыхание, расовое). Знак класса в углу — выбор, что держать здесь, когда умений больше, чем мест.
  * Раскладка по схеме В (Алексей 2026-12-19, одно правило для всех классов): ячейки ушли полосой над заклинаниями (slotBar),
  * здесь только запасы класса и расы, и каждый запас стоит заголовком над своими плитками («Ци · 20/20», под ним все умения
- * за ци). Запас, который тратит одно умение, живёт внутри его плитки (группа «Свой запас» первой); умения без запаса —
- * последней группой «Без запаса». Плитки по 2 в ряд, нечётная последняя в группе — на всю ширину. Нет умений — блока нет.
+ * за ци). Запас, который тратит одно умение, живёт внутри его плитки. Плитки со своим запасом и без запаса идут первыми
+ * одним потоком, без подписей и без пустых мест (Алексей 2026-12-20: «4-я ячейка рядом с Везунчиком не занимается»),
+ * за ними группы общих запасов, каждая с заголовком и с нового ряда. Плитки по 2 в ряд. Нет умений — блока нет.
  * @param {any} ctx @param {any[]} acts @returns {Field | null}
  */
 function clsBlock(ctx, acts) {
@@ -649,23 +639,21 @@ function clsBlock(ctx, acts) {
   /** @type {FieldItem[]} */
   const all = acts.map((a) => ({ key: `act:${a.id}`, cost: a.cost, rank: 0, n: actN(a), g: groupOf(a), ref: actRef(ctx, a), make: () => clsChip(ctx, a, groupOf(a) === 'own') }));
   const p = pickedOf(ctx, 'cls', all);
-  // порядок групп: свой запас, общие запасы (как встретились), без запаса; внутри группы — порядок списка или выбора игрока
-  const order = ['own', ...[...users.keys()].filter((id) => (users.get(id)?.length || 0) > 1), 'none'];
+  // порядок: свой запас и без запаса одним потоком, потом общие запасы (как встретились); внутри — порядок списка или выбора игрока
+  const order = ['own', 'none', ...[...users.keys()].filter((id) => (users.get(id)?.length || 0) > 1)];
   const rank = (/** @type {FieldItem} */ x) => order.indexOf(x.g || 'none');
   const items = p.items.map((x, i) => ({ x, i })).sort((a, b) => rank(a.x) - rank(b.x) || a.i - b.i).map((y) => y.x);
-  // подписи «Свой запас» и «Без запаса» нужны, только когда групп больше одной; заголовок общего запаса — всегда (на нём остаток)
-  const many = new Set(items.map((x) => x.g)).size > 1;
+  // заголовок только у общего запаса (на нём остаток); своё и без запаса — без подписи, плитки встают вплотную
   /** @param {string} g */
   const groupHead = (g) => {
-    if ((g === 'own' || g === 'none') && !many) return null;
     const r = s.res[g];
-    const h = el('div', r ? 'ft-cls-g is-pool' : 'ft-cls-g');
-    const nm = el('span', 'ft-cls-gn', g === 'own' ? 'Свой запас' : g === 'none' ? 'Без запаса' : r.n || g);
+    if (!r || g === 'own' || g === 'none') return null;
+    const h = el('div', 'ft-cls-g is-pool');
+    const nm = el('span', 'ft-cls-gn', r.n || g);
     // название запаса открывает его описание (как названия в шторках); строка заголовка — подпись, не кнопка
-    const ref = r ? srcRef(ctx, r.src) : undefined;
+    const ref = srcRef(ctx, r.src);
     if (ref && hasDesc(ctx, ref)) nm.dataset.desc = ref;
     h.append(nm);
-    if (g === 'own' || g === 'none') return h;
     h.dataset.res = g;
     h.setAttribute('aria-label', `${r.n || g}: осталось ${r.left} из ${r.max}`);
     h.append(resPips(r.left, r.max, resLook(g, r.src), 6));
@@ -4276,7 +4264,7 @@ function readyNow(ctx) {
   return (ctx.hero.state?.act || []).find((/** @type {any} */ a) => a.id === 'ready' && a.src === 'basic') || null;
 }
 
-/** Нижняя строка: одна кнопка «Общие действия» — все общие действия боя, реакции и подготовка. */
+/** Нижняя строка в две кнопки: «На меня наложили…» и «Состояния» (Алексей 2026-12-20). */
 function footRow(ctx) {
   // «Действия» стоят под портретом (actsBtn, Алексей 2026-12-13), внизу — только «На меня наложили…»
   const row = el('div', 'row ft-foot');
@@ -4286,7 +4274,17 @@ function footRow(ctx) {
   const mt = el('span', 'ft-basic-t');
   mt.append(el('span', 'ft-basic-n', 'На меня наложили…'), el('span', 'ft-basic-h', 'Благословение, Вдохновение барда'));
   m.append(mt, el('span', 'ft-basic-more', '›'));
-  row.append(m);
+  // рядом «Состояния», та же шторка, что на «Персонаже» (Алексей 2026-12-20: мастер сказал «у вас испуг» или
+  // «окаменение» без чужого заклинания — отметить сразу с «Боя»). Включённые видны строкой под названием.
+  const on = [...(ctx.hero.state?.cond || []).map((/** @type {any} */ c) => CONDITIONS[c.id]), ctx.sheet.exh ? `Истощение ${ctx.sheet.exh}` : ''].filter(Boolean);
+  const c = btn('ft-basic ft-cond has-ic', () => condSheet(ctx));
+  c.append(lineIcon('cond', 'ft-basic-ic'));
+  const ct = el('span', 'ft-basic-t');
+  ct.append(el('span', 'ft-basic-n', 'Состояния'));
+  if (on.length) { c.classList.add('has-on'); ct.append(el('span', 'ft-basic-h is-on', on.join(', '))); }
+  c.append(ct, el('span', 'ft-basic-more', '›'));
+  row.append(m, c);
+  row.classList.add('is-two');
   row.style.setProperty('--ft-foot-n', String(row.children.length));
   return row;
 }
@@ -4860,11 +4858,14 @@ function wholeWords(grid) {
   fitHints(grid);
 }
 
-/** Рядов плиток у первых n плиток по группам (по 2 в ряд, каждая группа с нового ряда). @param {FieldItem[]} items @param {number} n */
+/** Поток ряда: общий запас — своя группа с нового ряда; своё и без запаса — один поток. @param {FieldItem} x */
+const flowOf = (x) => (x.g === 'own' || x.g === 'none' || !x.g ? '' : x.g);
+
+/** Рядов плиток у первых n плиток по группам (по 2 в ряд, каждая группа общего запаса с нового ряда). @param {FieldItem[]} items @param {number} n */
 function groupRows(items, n) {
   let rows = 0, run = 0;
   for (let i = 0; i < n; i++) {
-    run = i && items[i - 1].g === items[i].g ? run + 1 : 1;
+    run = i && flowOf(items[i - 1]) === flowOf(items[i]) ? run + 1 : 1;
     if (run % 2 === 1) rows++;
   }
   return rows;
@@ -4900,7 +4901,7 @@ export function fitFields(side, f, ui) {
       // по группам (блок класса, схема В): заголовок группы на всю ширину, плитки по своим колонкам
       for (let i = 0; i < shown; i++) {
         const g = b.items[i].g || 'none';
-        if (!i || b.items[i - 1].g !== g) { const h = b.head(g); if (h) b.grid.append(h); }
+        if (!i || flowOf(b.items[i - 1]) !== flowOf(b.items[i])) { const h = b.head(g); if (h) b.grid.append(h); }
         // одиночная плитка группы остаётся в свою колонку (Алексей 2026-12-19: «почему Везунчик занимает два столбика»)
         b.grid.append(b.items[i].make());
       }

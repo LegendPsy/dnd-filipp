@@ -1,5 +1,5 @@
-// Удобства по образцу Foundry (2026-12-12) на экране: строка «Любимое», история бросков, «На меня наложили…»,
-// защита в «Меня ранили», вместилища в «Предметах», подсказки правил. Все 18 навыков видны и с шестью любимыми.
+// Удобства по образцу Foundry (2026-12-12) на экране: «Любимого» на «Бое» нет (2026-12-20), история бросков, «На меня наложили…»,
+// защита в «Меня ранили», вместилища в «Предметах», подсказки правил. «Бой» не уходит за край.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
@@ -19,7 +19,7 @@ after(async () => {
   await server?.close();
 });
 
-/** «Бой» с шестью плитками любимого: лист не уходит за край (любимое с 2026-12-19 только на «Бое»). @param {import('playwright').Page} page */
+/** «Бой» не уходит за край. @param {import('playwright').Page} page */
 const fits = (page) => page.evaluate(() => {
   /** @type {string[]} */
   const bad = [];
@@ -34,36 +34,27 @@ const fits = (page) => page.evaluate(() => {
   return bad;
 });
 
-/** Закрепить из шторки «Любимое» по подписи. @param {import('playwright').Page} page @param {string[]} names */
-async function pin(page, names) {
-  await page.locator('.pin-add, .ft-pin-add').first().click();
-  for (const n of names) {
-    await page.locator('.pins-pick .ft-chip', { hasText: new RegExp(`^${n}$`) }).first().click();
-    await page.locator('.pins-pick .ft-chip.is-on', { hasText: new RegExp(`^${n}$`) }).first().waitFor();
-  }
-  await page.locator('.drawer-close').click();
-  await page.waitForTimeout(350);
-}
-
 for (const ph of PHONES) {
-  test(`любимое: ${ph.name} — шесть плиток наверху, экран не прокручивается, плитка открывает своё`, async () => {
+  test(`«Любимого» на «Бое» нет: ${ph.name} — ни звёздочки у «Начать бой», ни строки, экран не прокручивается`, async () => {
     const ctx = await browser.newContext({ ...ph.options, hasTouch: true });
     const page = await ctx.newPage();
     const errors = watchErrors(page);
     await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
     await waitReady(page);
-    assert.equal(await page.locator('.ft-top3 .ft-pin-add').count(), 1, 'ничего не закреплено: звёздочка «Закрепить любимое» в верхнем ряду');
-    await pin(page, ['Скрытность', 'Кинжал', 'Спасбросок Ловкости', 'Восприятие', 'Атлетика', 'Убеждение']);
-    await page.waitForTimeout(250);
-    assert.equal(await page.locator('.ft-pins .pin:not(.pin-add)').count(), 6);
+    // Алексей 2026-12-20: звёздочку «Закрепить любимое» и строку любимого с «Боя» убрать целиком, место отдано полю
+    assert.equal(await page.locator('.ft-pin-add, .pin-add, .ft-pins').count(), 0, 'на «Бое» нет звёздочки и строки «Любимое»');
+    assert.equal(await page.locator('.ft-top3.has-star').count(), 0);
+    // «Начать бой» занимает место звёздочки: правый край кнопки у правого края ряда
+    const gap = await page.evaluate(() => {
+      const row = /** @type {Element} */ (document.querySelector('.ft-top3')).getBoundingClientRect();
+      const st = /** @type {Element} */ (document.querySelector('.ft-top3 .ft-start')).getBoundingClientRect();
+      return row.right - st.right;
+    });
+    assert.ok(gap < 4, `«Начать бой» до правого края ряда (зазор ${gap.toFixed(1)})`);
     await page.waitForTimeout(300);
     assert.deepEqual(await fits(page), []);
     assert.equal(await page.locator('.ch-pins, .char .pins').count(), 0, 'на «Персонаже» любимого нет (Алексей 2026-12-19)');
-    await page.screenshot({ path: join(OUT_DIR, `foundry-pins-${ph.name.replace(/\W+/g, '-')}.png`) });
-    // плитка навыка — шторка броска с этим навыком
-    await page.locator('.ft-pins .pin[data-pin="skill:stealth"]').click();
-    await page.locator('.drawer .roll').first().waitFor();
-    assert.match(await page.locator('.drawer').innerText(), /Скрытность/);
+    await page.screenshot({ path: join(OUT_DIR, `foundry-no-pins-${ph.name.replace(/\W+/g, '-')}.png`) });
     assert.deepEqual(errors, []);
     await ctx.close();
   });
@@ -76,13 +67,10 @@ test('история бросков: бросок навыка попадает 
   const errors = watchErrors(page);
   await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
   await waitReady(page);
-  // бросок из закреплённой плитки (на «Персонаже» бросков больше нет): шторка навыка с подсказкой правила
-  await pin(page, ['Скрытность']);
-  await page.locator('.ft-pins .pin[data-pin="skill:stealth"]').click();
-  await page.locator('.drawer .roll', { hasText: 'Скрытность' }).click();
-  // подсказка правила под бросками
-  await page.locator('.drawer .tip-link', { hasText: 'Преимущество и помеха' }).click();
-  assert.match(await page.locator('.drawer').innerText(), /два к20/);
+  // подсказка правила внизу шторки «Меня ранили» (строки «Любимое» на «Бое» больше нет, 2026-12-20)
+  await page.locator('.vit-hp').click();
+  await page.locator('.drawer .tip-link', { hasText: 'Сопротивление, иммунитет, уязвимость' }).click();
+  assert.match(await page.locator('.drawer').innerText(), /округление вниз/);
   await page.locator('.drawer-close').click();
   await page.waitForTimeout(350);
   // «История» открывается из окна бросков (в шторке бросков её нет): включаем окно, бросаем из левой шторки
