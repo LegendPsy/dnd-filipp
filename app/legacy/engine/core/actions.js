@@ -1287,9 +1287,11 @@ export function cast(c, cmd) {
         if (cmd.one && rep > 1) {
             st.rays = { spell: rec.id, left: rep, n: rep, ...(slot ? { slot } : {}) };
         }
-        else
+        else {
+            const adv = cmd.adv ? { adv: cmd.adv, advBy: [{ d: cmd.adv, n: 'слово мастера' }] } : {};
             for (let i = 0; i < rep; i++)
-                rolls.push(c.d20({ kind: 'attack', attack: row }, { of: rec.id }).id);
+                rolls.push(c.d20({ kind: 'attack', attack: row }, { of: rec.id, ...adv }).id);
+        }
         if (maxDmg)
             c.out.maxNext = true;
     }

@@ -5,8 +5,8 @@
 
 import { evaluate } from '../../format/formula.js';
 import { plural, roman } from '../words.js';
-import { el, btn } from './parts.js';
-import { costPips } from '../res.js';
+import { el, btn, useBtn } from './parts.js';
+import { costPips, resPipsEl } from '../res.js';
 import { askNeed, noLine, rollsLine, concAsk, saveWords, actRollWords, actSheet } from './fight.js';
 
 /** Когда возвращается, словами. @type {Record<string, string>} */
@@ -41,6 +41,15 @@ export function spellCost(ctx, a) {
     return `${r.max === 1 ? 'раз' : `${r.max} ${plural(r.max, 'раз', 'раза', 'раз')}`} ${when}${p?.res ? ' на всё вместе' : ''} · осталось ${r.left}`;
   }
   return 'сколько угодно';
+}
+
+/** Значок траты для кнопки использования: заряды вещи знаками или знаки своего запаса; тратиться нечему — null. @param {any} ctx @param {any} a */
+export function spendMarkOf(ctx, a) {
+  const p = (a.pay || [])[0];
+  if (p?.charges !== undefined && p.charges !== 'n') return costPips('charge', Number(p.charges));
+  const id = a.res ?? p?.res;
+  const r = ctx.sheet.res?.[id];
+  return r ? resPipsEl(id, r) : null;
 }
 
 /** Хватает ли сейчас, чтобы наложить. @param {any} ctx @param {any} a */
@@ -119,10 +128,7 @@ export function castFlow(ctx, a, out, done) {
     out.append(wrap);
     return;
   }
-  const go = btn('ft-chip ft-chip-go', () => send({ t: 'use', act: a.id }));
-  go.textContent = 'Наложить';
-  if (!spellReady(ctx, a)) go.classList.add('is-spent');
-  out.append(go);
+  out.append(useBtn(() => send({ t: 'use', act: a.id }), { mark: spendMarkOf(ctx, a), spent: !spellReady(ctx, a), say: spellCost(ctx, a) }));
 }
 
 /**
@@ -233,7 +239,7 @@ export function chargeBlock(ctx, it, again) {
       const sv = saveWords(ctx, a);
       if (sv) card.append(el('p', 'drawer-foot act-save', sv));
       let swapOk = false;
-      const go = btn('ft-chip ft-chip-go', () => {
+      const go = useBtn(() => {
         // проверка героя или атаки за цену вещи — в шторке умения, там кнопки бросков
         if (raw.check || raw.grant) { actSheet(ctx, a); return; }
         const cmd = { t: 'use', act: a.id };
@@ -241,9 +247,7 @@ export function chargeBlock(ctx, it, again) {
         const r = ctx.play(cmd);
         if (r.no) { noLine(ctx, out, r.no, again); return; }
         after(r, [`${a.n}: сделано.${actRollWords(ctx, r)}`, a.save ? saveWords(ctx, a, r) : '', lastWords(r.out?.last)].filter(Boolean).join(' '));
-      });
-      go.textContent = raw.check ? 'Бросить проверку' : 'Использовать';
-      if (!spellReady(ctx, a)) go.classList.add('is-spent');
+      }, { mark: spendMarkOf(ctx, a), spent: !spellReady(ctx, a), say: spellCost(ctx, a) });
       card.append(go);
       box.append(card);
     }

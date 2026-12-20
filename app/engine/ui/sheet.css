@@ -1628,3 +1628,14 @@ button.mk-name {
 /* подписи-пояснения «действие / реакция / бесплатно» над «Общими действиями»: вид прежний, зона нажатия 44 точки по высоте */
 .ft-legend-i.mk-desc { position: relative; padding-top: 3px; padding-bottom: 3px; }
 .ft-legend-i.mk-desc::after { content: ''; position: absolute; inset: -3px -2px -24px; } /* вверх некуда: край прокрутки окна */
+
+/* КНОПКА ИСПОЛЬЗОВАНИЯ — одна на всё приложение (parts.js useBtn): слово по середине, справа значок того,
+   что потратится. Значок на тёмной подложке: камешки запасов цветные и на золоте кнопки пропали бы. */
+/* три колонки: слово всегда ровно по середине, со значком и без — кнопка выглядит одинаково */
+.go.use-btn { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; min-height: 48px; padding: 8px 10px; }
+.use-btn-t { grid-column: 2; text-align: center; }
+.use-btn-mark { grid-column: 3; justify-self: end; display: inline-flex; align-items: center; gap: 3px; padding: 5px 8px; border-radius: 999px; background: rgba(12, 10, 16, .55); color: var(--c-ink); font: 600 13px/1 var(--f-text); }
+.use-btn-mark .rs-left, .use-btn-mark .rs-cost { display: inline-flex; align-items: center; gap: 3px; }
+.use-btn-mark .pip { margin: 0; }
+.go.use-btn.is-spent { opacity: .5; }
+.drawer-acts > .go.use-btn { flex: 1 1 100%; }

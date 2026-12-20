@@ -23,7 +23,7 @@ import { SPELL_GIST } from '../../../texts/ru/spells/gist.js';
 import { actText } from '../../../texts/ru/describe.js';
 import { signed, plural, roman, spellFacts, span, SPAN_WORDS } from '../words.js';
 import { PROPS, dice } from './bag.js';
-import { el, btn, say, sayMarked, modeRow, heroPic, rerollOffer, fitLabels, soft, warnNote } from './parts.js';
+import { el, btn, useBtn, say, sayMarked, modeRow, heroPic, rerollOffer, fitLabels, soft, warnNote } from './parts.js';
 import { castFlow, castWords, spellCost, spellReady } from './charges.js';
 import { formNow, formRow, creatureChooser } from '../form.js';
 import { tipRow } from '../tips.js';
@@ -326,8 +326,7 @@ function pickSheet(ctx, k, note, want, fav = false) {
         if (d?.text) sayMarked(box, d.text, { self: x.ref });
         else box.append(el('p', 'drawer-foot', 'Подробности — в окне плитки на «Бое»: «Использовать» откроет его.'));
         const row = el('div', 'ft-pick-acts');
-        const use = btn('go', () => { ctx.drawer.hide(); x.make().click(); });
-        use.textContent = 'Использовать';
+        const use = useBtn(() => { ctx.drawer.hide(); x.make().click(); });
         const keep = isOn
           ? btn('go go-2', () => { ctx.drawer.back(); remove(x.key); })
           : btn('go go-2', () => { ctx.drawer.back(); pickSheet(ctx, k, undefined, x.key, true); });
@@ -2884,7 +2883,7 @@ function hitStep(ctx, flow, a, base) {
     redo();
   }));
   const out = el('div', 'ft-note');
-  const go = btn('go', () => {
+  const fire = () => {
     const foe = pickedFoe(ctx);
     // вдохновение по книге (включено на «Персонаже»): преимущество на этот бросок, вдохновение уходит
     const insp = ctx.ui.insp && !inspReroll(ctx.hero, ctx.rules) ? { insp: true } : {};
@@ -2904,9 +2903,9 @@ function hitStep(ctx, flow, a, base) {
     hitResult(ctx, flow, a, base, roll);
     // черта Страж: попадание провоцированной атакой останавливает цель
     if (r.out.sentinel) flow.insertBefore(el('p', 'ft-note', 'Страж: если попали, скорость цели 0 до конца этого хода.'), flow.children[1] || null);
-  });
-  go.textContent = `Бросить атаку ${signed(a.hit - (base.power ? 5 : 0))}`;
-  flow.append(go, out);
+  };
+  // одна кнопка использования (Алексей 2026-12-20): бросок одним нажатием, режим — переключателем над ней
+  flow.append(useBtn(fire, { say: `бросок атаки ${signed(a.hit - (base.power ? 5 : 0))}` }), out);
 }
 
 /**
@@ -3200,7 +3199,7 @@ function spellStep(ctx, flow, a, rec, sp, mode = {}) {
       a.rep && dmg.length > 1 ? 'Каждый снаряд — своей цели или одной, как решите.' : ''].filter(Boolean).join(' ')));
     if (surge) flow.append(surgeAsk(ctx));
     reveal(flow);
-  }, multi ? () => (ctx.ui.rayHit === 'one' ? { one: true } : {}) : undefined, mode);
+  }, multi ? () => (ctx.ui.rayHit === 'one' ? { one: true } : {}) : undefined, { ...mode, roll: a.hit !== undefined && !mode.prep });
 }
 
 /**
@@ -3607,8 +3606,9 @@ function withPicked(cmd, p) {
  * Кнопки «наложить»: заговор — одна; заклинание круга — по одной на каждый круг с ячейками; раз до отдыха — своя.
  * @param {any} ctx @param {HTMLElement} box @param {any} rec @param {any} sp @param {(r: any, cmd: any) => void} done
  * @param {() => any} [more] поля, которые добавить к команде в миг нажатия (лучи «по одному»)
- * @param {{held?: boolean, prep?: string}} [mode] held — выпустить подготовленное (ячейка уже потрачена);
- *   prep — подготовить по условию: ячейка сейчас, цели — потом, при выпуске
+ * @param {{held?: boolean, prep?: string, roll?: boolean}} [mode] held — выпустить подготовленное (ячейка уже потрачена);
+ *   prep — подготовить по условию: ячейка сейчас, цели — потом, при выпуске;
+ *   roll — у заклинания бросок атаки: режим броска (помеха, преимущество) из переключателя уходит в команду
  */
 export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
   const wrap = el('div', 'tk-cast');
@@ -3652,13 +3652,14 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
   }
   // метамагия и умения «к заклинанию» (Перегрузка, Построение заклинаний): отметить до кнопки «Наложить»
   const picks = mode.held ? null : withChips(ctx, pre, rec);
-  box.append(pre, wrap, out);
-  /** @param {string} label @param {any} cmd */
-  const add = (label, cmd) => {
-    const go = btn('go', () => send(cmd));
-    go.textContent = label;
-    wrap.append(go);
-  };
+  // всё, что выбирают до наложения, живёт только в окошке: в шторке одна кнопка «Использовать»
+  box.append(wrap, out);
+  /** Кнопка использования без выбора круга (заговор, «выпустить» подготовленное): ячейка не тратится — значка нет.
+   *  Есть что выбрать до наложения (цели, фамильяр, метамагия) — сначала шаг окошка. @param {any} cmd */
+  const add = (cmd) => wrap.append(useBtn(() => {
+    if (!pre.childElementCount) { send(cmd); return; }
+    card = notice(wrap, { title: `${mode.prep ? 'Подготовить' : 'Наложить'} «${rec.n}»`, body: pre, yes: mode.prep ? 'Подготовить' : 'Наложить', onYes: () => send(cmd), onNo: () => { card = null; } });
+  }, { label: mode.prep ? 'Подготовить' : undefined }));
   let swapOk = false; // смену концентрации уже подтвердили — повторный вопрос ядра не спрашивает снова
   const send = (/** @type {any} */ c1) => {
     const cx = picks ? withPicked(c1, picks()) : c1;
@@ -3669,7 +3670,9 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
     const c = by && c00.opts?.by === undefined ? { ...c00, opts: { ...(c00.opts || {}), by } } : c00;
     const foe = pickedFoe(ctx);
     const eff = rec.eff?.foe;
-    const cmd = eff && foe && !c.opts?.foe ? { ...c, opts: { ...(c.opts || {}), foe } } : c;
+    const c2 = eff && foe && !c.opts?.foe ? { ...c, opts: { ...(c.opts || {}), foe } } : c;
+    // бросок атаки заклинания: помеха или преимущество из окошка
+    const cmd = mode.roll && ctx.adv && c2.adv === undefined ? { ...c2, adv: ctx.adv } : c2;
     // заклинание вещью (посох, палочка): ядру — кнопка вещи, опции заклинания внутри
     const r = ctx.play(cmd.act ? { t: 'use', act: cmd.act, opts: { spell: cmd.opts } } : cmd);
     if (r.no) {
@@ -3687,8 +3690,7 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
   /** выбор в окошке «Чем наложить»: следующий вопрос — тем же окошком, иначе оно уезжает @param {any} cmd */
   const choose = (cmd) => { if (card) card.run(() => send(cmd)); else send(cmd); };
   // выпустить подготовленное: одна кнопка, ячейка уже потрачена
-  if (mode.held) { add('Выпустить заклинание', { t: 'cast', spell: rec.id, held: true }); return; }
-  const verb = mode.prep ? 'Подготовить' : 'Наложить';
+  if (mode.held) { add({ t: 'cast', spell: rec.id, held: true }); return; }
   // ЧЕМ НАЛОЖИТЬ (Алексей 2026-12-15): каждый способ — своя плитка-кнопка со значком того, что тратится.
   // Способы берутся из общего списка ядра castWays (engine/core/gather.js) — тот же список видит вся программа,
   // поэтому здесь не теряются бесплатный раз от черты или расы, ячейка договора, единицы чародейства, посох и ритуал.
@@ -3702,7 +3704,7 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
     // другая цена, до которой герой ещё не дорос (с 6 уровня), — не способ
     && !(w.via === 'alt' && !w.ok && (w.left ?? 0) >= (w.price ?? 1)));
   if (!rec.lvl) {
-    if (ways.length || sp) add(verb, ways.find((w) => w.via === 'free')?.cmd || { t: 'cast', spell: rec.id });
+    if (ways.length || sp) add(ways.find((w) => w.via === 'free')?.cmd || { t: 'cast', spell: rec.id });
   } else {
     const pick = el('div', 'slot-pick');
     pick.append(el('p', 'slot-pick-t', mode.prep ? 'У вашего героя: чем подготовить' : 'У вашего героя: чем наложить'));
@@ -3782,15 +3784,26 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
     for (const w of waysOf('ritual')) way(el('i', 'way-inf', '◷'), w.n === 'ритуалом' ? 'Ритуалом' : 'Ритуалом из книги', 'Без ячейки, но на 10 минут дольше.', w.cmd);
     // нечем наложить совсем (всё потрачено): блока нет, ниже строка «что сделать»
     // ПРОБА (Алексей 2026-12-20): в шторке одна кнопка «Использовать», выбор круга и все вопросы — во всплывающем окошке
+    /** Значок на кнопке: что потратится. Есть ячейки — знак ячейки (круг выбирается в окошке); иначе единственный способ — его знаки. */
+    const spendMark = () => {
+      if (ok.some((/** @type {any} */ x) => x.left)) { const m = el('i', 'pip rs rs-slot'); return m; }
+      const live = ways.filter((w) => w.ok && w.via !== 'slot');
+      if (live.length !== 1) return null;
+      const w = live[0];
+      const r = w.res ? sh.res?.[w.res] : null;
+      if (w.via === 'res' && r) return resPipsEl(/** @type {string} */ (w.res), r);
+      if (w.via === 'pact') return resPipsEl(/** @type {string} */ (w.res), { left: w.left ?? 0, max: w.max ?? 0 });
+      if (w.via === 'act' && w.price) return costPips('charge', w.price);
+      if (w.via === 'alt' && w.price) return costPips(resKind(w.res || ''), w.price, undefined, w.res, r?.src);
+      return null;
+    };
     if (ways.some((w) => w.ok && (w.via !== 'slot' || ok.some((/** @type {any} */ x) => x.left)))) {
-      const use = btn('go', () => {
+      wrap.append(useBtn(() => {
         const body = el('div', 'app-notice-pick');
         pick.querySelector('.slot-pick-t')?.remove();
         body.append(pre, pick);
         card = notice(wrap, { title: `${mode.prep ? 'Чем подготовить' : 'Чем наложить'} «${rec.n}»?`, body, onNo: () => { card = null; } });
-      });
-      use.textContent = mode.prep ? 'Подготовить' : 'Использовать';
-      wrap.append(use);
+      }, { label: mode.prep ? 'Подготовить' : undefined, mark: spendMark(), say: 'потратится ячейка или запас, выбор в окошке' }));
     }
   }
   if (!wrap.childElementCount) {
@@ -4112,9 +4125,8 @@ export function actSheet(ctx, a, note, done) {
       // выпала строка таблицы с кнопкой (Палочка чудес: «Огненный шар») — сразу её кнопка, заряд уже потрачен
       const next = done ? tableNext(ctx, done) : null;
       if (next) {
-        const b = btn('go', () => actSheet(ctx, next));
-        b.textContent = `${actN(next)}: наложить (заряд уже потрачен)`;
-        top.append(b);
+        // заряд уже потрачен — значка траты нет
+        top.append(el('p', 'drawer-foot', `Выпало: «${actN(next)}». Заряд уже потрачен.`), useBtn(() => actSheet(ctx, next)));
         return;
       }
       // СРАБАТЫВАЕТ САМО (Алексей 2026-12-19): кнопки нет, только пометка, когда это случится
@@ -4130,23 +4142,12 @@ export function actSheet(ctx, a, note, done) {
         box.append(el('p', 'drawer-foot act-with', 'Отмечается на самом заклинании: откройте заклинание и включите это умение над кнопками «Наложить». Цена спишется вместе с заклинанием.'));
         return;
       }
-      const label = def.grant ? 'Использовать и атаковать' : 'Использовать';
-      // ЧТО ПОТРАТИТСЯ (Алексей 2026-12-15): кнопка со значком запаса и словами — это запас, сколько осталось,
-      // сколько уйдёт за нажатие и когда вернётся. Понятно с первого взгляда, без додумывания.
+      // ЧТО ПОТРАТИТСЯ (Алексей 2026-12-20): одна кнопка использования, справа знаки запаса (сколько осталось).
+      // Тратиться нечему — знаков нет. Потраченный запас не гасим: нажатие покажет, что сделать (вернуть отдыхом).
       const costs = spendOf(ctx, a);
-      if (costs.length) {
-        const c = costs[0];
-        const tail = costs.slice(1).map((x) => ` · и ещё ${x.n} из «${x.r.n || 'запаса'}»`).join('');
-        const tile = useTile(resPipsEl(c.id, c.r), label,
-          c.r.left ? `Запас «${c.r.n || actN(a)}»: осталось ${c.r.left} из ${c.r.max}, уйдёт ${c.n}${tail}. ${backWords(c.r)}` : `Запас «${c.r.n || actN(a)}» потрачен. ${backWords(c.r)}`,
-          () => send({ t: 'use', act: a.id }));
-        // потраченный запас не гасим: нажатие покажет, что сделать (вернуть отдыхом)
-        top.append(tile, out);
-        return;
-      }
-      const go = btn('go', () => send({ t: 'use', act: a.id }));
-      go.textContent = label;
-      top.append(go, out);
+      const c = costs[0];
+      const spendSay = c ? (c.r.left ? `запас «${c.r.n || actN(a)}», осталось ${c.r.left} из ${c.r.max}, уйдёт ${c.n}` : `запас «${c.r.n || actN(a)}» потрачен`) : undefined;
+      top.append(useBtn(() => send({ t: 'use', act: a.id }), { mark: c ? resPipsEl(c.id, c.r) : null, spent: !!c && !c.r.left, say: spendSay }), out);
     },
   });
 }
@@ -4563,9 +4564,9 @@ function basicRow(ctx, a, on) {
       ctx.redraw();
       basicSheet(ctx, basicDone(a, r));
     };
-    const go = btn('go', () => send({ t: 'use', act: a.id }));
-    go.textContent = BASIC_GO[a.id] || a.n;
-    body.append(go);
+    // что сделает нажатие — словами над кнопкой; сама кнопка общая (Алексей 2026-12-20)
+    if (BASIC_GO[a.id]) body.append(el('p', 'drawer-foot ft-bact-what', BASIC_GO[a.id]));
+    body.append(useBtn(() => send({ t: 'use', act: a.id })));
     // предмет выбирается в сумке: зелья, свитки и вещи с кнопкой тратят свою цену сами
     if (a.id === 'use-object') {
       const bag = btn('go go-2', () => { ctx.drawer.hide(); ctx.go('bag'); });

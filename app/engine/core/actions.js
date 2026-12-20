@@ -1283,7 +1283,11 @@ export function cast(c, cmd) {
     // несколько лучей «по одному» (Палящий луч, Мистический заряд): атаки бросаются потом командой attack {ray: true}
     if (cmd.one && rep > 1) {
       st.rays = { spell: rec.id, left: rep, n: rep, ...(slot ? { slot } : {}) };
-    } else for (let i = 0; i < rep; i++) rolls.push(c.d20({ kind: 'attack', attack: row }, { of: rec.id }).id);
+    } else {
+      // помеха или преимущество, выбранные игроком в окошке «Как бросать атаку?» (cmd.adv), — как у оружия
+      const adv = cmd.adv ? { adv: cmd.adv, advBy: [{ d: cmd.adv, n: 'слово мастера' }] } : {};
+      for (let i = 0; i < rep; i++) rolls.push(c.d20({ kind: 'attack', attack: row }, { of: rec.id, ...adv }).id);
+    }
     if (maxDmg) c.out.maxNext = true; // урон после попадания (attack mode 'dmg') будет по максимуму
   } else if (rec.dmg && rec.hook !== 'absorb-elements' && rec.zone !== true) {
     for (let i = 0; i < rep; i++) for (let k = 0; k < rec.dmg.length; k++) rolls.push(spellDamage(c, rec, entry, slot, opts, i, k, false, maxDmg, rolls).id);

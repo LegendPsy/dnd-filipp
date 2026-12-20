@@ -63,7 +63,7 @@ for (const [w, h] of [[390, 844], [360, 640]]) {
       await page.locator('.drawer-close').first().click();
     }
     await page.locator('.ft-card', { hasText: 'Атака в бешенстве' }).first().click();
-    const go = page.locator('.drawer :is(.go, .way-tile)', { hasText: 'Использовать и атаковать' });
+    const go = page.locator('.drawer :is(.go, .way-tile)', { hasText: 'Использовать' });
     await fits(go, w);
     await go.click();
     const atk = page.locator('.drawer .act-atks .ft-card', { hasText: 'Секира' });

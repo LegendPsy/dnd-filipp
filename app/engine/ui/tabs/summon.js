@@ -12,7 +12,8 @@ import { spellTexts } from '../../../texts/ru/spells/index.js';
 import { actText } from '../../../texts/ru/describe.js';
 import { descLink, srcRef, originBox, actOrigin } from '../desc.js';
 import { signed, roman, spellFacts } from '../words.js';
-import { el, btn, say, sayMarked, vals } from './parts.js';
+import { el, btn, useBtn, say, sayMarked, vals } from './parts.js';
+import { spendMarkOf, spellReady } from './charges.js';
 import { dice } from './bag.js';
 import { dmgMark, condMark } from '../marks.js';
 import { beingTop } from './top.js';
@@ -895,9 +896,7 @@ function callActSheet(ctx, a) {
         ctx.redraw();
         afterCall(ctx, r, a.n);
       };
-      const go = btn('go', () => send({ t: 'use', act: a.id }));
-      go.textContent = 'Призвать';
-      actsOf(box).append(go, out);
+      actsOf(box).append(useBtn(() => send({ t: 'use', act: a.id }), { mark: spendMarkOf(ctx, a), spent: !spellReady(ctx, a) }), out);
     },
   });
 }

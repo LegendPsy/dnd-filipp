@@ -58,7 +58,7 @@ for (const ph of [PHONES[0], PHONES[2]]) {
     const card = page.locator('.ft-fields .ft-card[data-atk]').first();
     await card.click(); taps++;
     // 2: «Бросить атаку»
-    await page.locator('.drawer .go', { hasText: 'Бросить атаку' }).click(); taps++;
+    await page.locator('.drawer .ft-flow > .use-btn').click(); taps++;
     // пока кубик в руке, число в шторке под лотком спрятано (раньше читалось под затемнением до броска)
     await page.locator('.tray-layer.is-open').waitFor();
     assert.equal(await page.locator('.drawer .ft-roll-v').evaluate((n) => getComputedStyle(n).visibility), 'hidden');
@@ -110,7 +110,7 @@ test('Скрытая атака добавляется к урону в том �
   await page.goto(server.appUrl + 'stand/sheet/?hero=swash&tab=fight');
   await waitReady(page);
   await page.locator('.ft-fields .ft-card[data-atk]').first().click();
-  await page.locator('.drawer .go', { hasText: 'Бросить атаку' }).click();
+  await page.locator('.drawer .ft-flow > .use-btn').click();
   await throwDice(page);
   await page.locator('.tray-foot-ask .tray-foot-b', { hasText: 'Попал' }).click();
   // урон готовится в лотке: что кидается и что можно добавить, с ценой
@@ -144,7 +144,7 @@ test('«Мимо» в лотке: лоток уходит, в шторке «М�
   await page.goto(server.appUrl + 'stand/sheet/?hero=berserk&tab=fight');
   await waitReady(page);
   await page.locator('.ft-fields .ft-card[data-atk]').first().click();
-  await page.locator('.drawer .go', { hasText: 'Бросить атаку' }).click();
+  await page.locator('.drawer .ft-flow > .use-btn').click();
   await throwDice(page);
   await page.waitForTimeout(3500);
   assert.ok(await page.locator('.tray-layer.is-open').count(), 'ждёт ответа — лоток на месте');

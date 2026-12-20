@@ -307,7 +307,7 @@ test('бой: концентрация — строка с кольцами, с�
   // новое с концентрацией: сначала вопрос, «Оставить» ничего не меняет
   const guide = page.locator('.ft-fields .ft-card', { hasText: 'Указание' });
   if (await guide.count()) await guide.click(); else await tapInMagic(page, 'Указание');
-  await page.locator('.drawer .go', { hasText: 'Наложить' }).click();
+  await page.locator('.drawer .tk-cast > .use-btn').click();
   // вопрос — во всплывающем окошке поверх шторки (Алексей 2026-12-20)
   const ask = page.locator(`${NOTICE} .ft-conc-ask`);
   await ask.waitFor();
@@ -317,7 +317,7 @@ test('бой: концентрация — строка с кольцами, с�
   await page.locator('.app-notice').waitFor({ state: 'detached' });
   assert.match(await page.locator('.ft-now').innerText(), /Призыв духа зверя/);
   // «Сменить» — новое держится, старое закончилось
-  await page.locator('.drawer .go', { hasText: 'Наложить' }).click();
+  await page.locator('.drawer .tk-cast > .use-btn').click();
   await page.locator(NOTICE).locator('.go', { hasText: 'Сменить на' }).click();
   // «Указание» касанием на одно существо: на кого — себе (следующий шаг того же окошка)
   await page.locator(NOTICE).locator('.ft-chip', { hasText: 'На себя' }).click();

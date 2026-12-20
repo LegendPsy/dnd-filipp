@@ -7,7 +7,7 @@ import { castOf } from '../../format/hero.js';
 import { sellPrice, priceHint } from '../../core/things.js';
 import { icon, lineIcon } from '../icons.js';
 import { coins, costWords, num, pounds, plural, roman, span, COIN_WORDS } from '../words.js';
-import { el, btn, say, sayMarked } from './parts.js';
+import { el, btn, useBtn, say, sayMarked } from './parts.js';
 import { holdToPin, askNeed, noLine, concAsk, saveWords, actSheet, actRollWords } from './fight.js';
 import { loadOf } from '../../core/load.js';
 import { tipRow } from '../tips.js';
@@ -684,7 +684,7 @@ function usedWords(ctx, a, r) {
     return bits.join(' ') || 'Готово.';
 }
 function useBlock(ctx, box, it, rec, show, out) {
-    var _a, _b, _c, _d, _e;
+    var _a, _b, _c;
     const all = (ctx.sheet.acts || []).filter((a) => a.item === it.uid && !a.spell);
     const auto = all.filter((a) => { var _a; const r = ((_a = ctx.rules.acts.get(a.id)) === null || _a === void 0 ? void 0 : _a.a) || a; return r.when || r.cost === 'auto'; });
     const acts = all.filter((a) => !auto.includes(a));
@@ -711,7 +711,8 @@ function useBlock(ctx, box, it, rec, show, out) {
         const sv = saveWords(ctx, a);
         if (sv)
             wrap.append(el('p', 'drawer-foot act-save', sv));
-        const go = btn('go', () => {
+        const left = a.res !== undefined ? (_c = ctx.sheet.res) === null || _c === void 0 ? void 0 : _c[a.res] : null;
+        const go = useBtn(() => {
             if (raw.check || raw.grant) {
                 actSheet(ctx, a);
                 return;
@@ -736,18 +737,11 @@ function useBlock(ctx, box, it, rec, show, out) {
                 show();
             };
             send({ t: 'use', act: a.id });
-        });
+        }, { mark: left ? resPipsEl(a.res, left) : null, spent: !!left && !left.left, say: left ? `${a.n || 'применений'}: осталось ${left.left} из ${left.max}` : undefined });
         go.dataset.act = a.id;
-        go.textContent = a.n || 'Использовать';
-        if (a.res !== undefined && ((_d = (_c = ctx.sheet.res) === null || _c === void 0 ? void 0 : _c[a.res]) === null || _d === void 0 ? void 0 : _d.left) === 0)
-            go.classList.add('is-spent');
+        if (a.n && acts.length > 1)
+            top.append(el('p', 'drawer-foot bg-use-n', a.n));
         top.append(go);
-        const left = a.res !== undefined ? (_e = ctx.sheet.res) === null || _e === void 0 ? void 0 : _e[a.res] : null;
-        if (left) {
-            const p = el('p', 'drawer-foot bg-use-left', `${a.n || 'Применений'}: осталось ${left.left} из ${left.max}.`);
-            p.append(resPipsEl(a.res, left));
-            top.append(p);
-        }
     }
     if (wrap.childNodes.length)
         box.append(wrap);

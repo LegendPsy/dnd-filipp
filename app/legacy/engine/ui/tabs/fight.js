@@ -18,7 +18,7 @@ import { SPELL_GIST } from '../../../texts/ru/spells/gist.js';
 import { actText } from '../../../texts/ru/describe.js';
 import { signed, plural, roman, spellFacts, span, SPAN_WORDS } from '../words.js';
 import { PROPS, dice } from './bag.js';
-import { el, btn, say, sayMarked, modeRow, heroPic, rerollOffer, fitLabels, soft, warnNote } from './parts.js';
+import { el, btn, useBtn, say, sayMarked, modeRow, heroPic, rerollOffer, fitLabels, soft, warnNote } from './parts.js';
 import { castFlow, castWords, spellCost, spellReady } from './charges.js';
 import { formNow, formRow, creatureChooser } from '../form.js';
 import { tipRow } from '../tips.js';
@@ -257,8 +257,7 @@ function pickSheet(ctx, k, note, want, fav = false) {
                 else
                     box.append(el('p', 'drawer-foot', 'Подробности — в окне плитки на «Бое»: «Использовать» откроет его.'));
                 const row = el('div', 'ft-pick-acts');
-                const use = btn('go', () => { ctx.drawer.hide(); x.make().click(); });
-                use.textContent = 'Использовать';
+                const use = useBtn(() => { ctx.drawer.hide(); x.make().click(); });
                 const keep = isOn
                     ? btn('go go-2', () => { ctx.drawer.back(); remove(x.key); })
                     : btn('go go-2', () => { ctx.drawer.back(); pickSheet(ctx, k, undefined, x.key, true); });
@@ -2844,7 +2843,7 @@ function hitStep(ctx, flow, a, base) {
             redo();
         }));
     const out = el('div', 'ft-note');
-    const go = btn('go', () => {
+    const fire = () => {
         var _a;
         const foe = pickedFoe(ctx);
         const insp = ctx.ui.insp && !inspReroll(ctx.hero, ctx.rules) ? { insp: true } : {};
@@ -2869,9 +2868,8 @@ function hitStep(ctx, flow, a, base) {
         hitResult(ctx, flow, a, base, roll);
         if (r.out.sentinel)
             flow.insertBefore(el('p', 'ft-note', 'Страж: если попали, скорость цели 0 до конца этого хода.'), flow.children[1] || null);
-    });
-    go.textContent = `Бросить атаку ${signed(a.hit - (base.power ? 5 : 0))}`;
-    flow.append(go, out);
+    };
+    flow.append(useBtn(fire, { say: `бросок атаки ${signed(a.hit - (base.power ? 5 : 0))}` }), out);
 }
 function toggleCard(title, note, on, set) {
     let v = on;
@@ -3158,7 +3156,7 @@ function spellStep(ctx, flow, a, rec, sp, mode = {}) {
         if (surge)
             flow.append(surgeAsk(ctx));
         reveal(flow);
-    }, multi ? () => (ctx.ui.rayHit === 'one' ? { one: true } : {}) : undefined, mode);
+    }, multi ? () => (ctx.ui.rayHit === 'one' ? { one: true } : {}) : undefined, { ...mode, roll: a.hit !== undefined && !mode.prep });
 }
 function wayRow(ctx, key, label, redo) {
     const wrap = el('div', 'ft-way');
@@ -3599,12 +3597,14 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
         pre.append(row);
     }
     const picks = mode.held ? null : withChips(ctx, pre, rec);
-    box.append(pre, wrap, out);
-    const add = (label, cmd) => {
-        const go = btn('go', () => send(cmd));
-        go.textContent = label;
-        wrap.append(go);
-    };
+    box.append(wrap, out);
+    const add = (cmd) => wrap.append(useBtn(() => {
+        if (!pre.childElementCount) {
+            send(cmd);
+            return;
+        }
+        card = notice(wrap, { title: `${mode.prep ? 'Подготовить' : 'Наложить'} «${rec.n}»`, body: pre, yes: mode.prep ? 'Подготовить' : 'Наложить', onYes: () => send(cmd), onNo: () => { card = null; } });
+    }, { label: mode.prep ? 'Подготовить' : undefined }));
     let swapOk = false;
     const send = (c1) => {
         var _a, _b, _c, _d, _e;
@@ -3616,7 +3616,8 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
         const c = by && ((_b = c00.opts) === null || _b === void 0 ? void 0 : _b.by) === undefined ? { ...c00, opts: { ...(c00.opts || {}), by } } : c00;
         const foe = pickedFoe(ctx);
         const eff = (_c = rec.eff) === null || _c === void 0 ? void 0 : _c.foe;
-        const cmd = eff && foe && !((_d = c.opts) === null || _d === void 0 ? void 0 : _d.foe) ? { ...c, opts: { ...(c.opts || {}), foe } } : c;
+        const c2 = eff && foe && !((_d = c.opts) === null || _d === void 0 ? void 0 : _d.foe) ? { ...c, opts: { ...(c.opts || {}), foe } } : c;
+        const cmd = mode.roll && ctx.adv && c2.adv === undefined ? { ...c2, adv: ctx.adv } : c2;
         const r = ctx.play(cmd.act ? { t: 'use', act: cmd.act, opts: { spell: cmd.opts } } : cmd);
         if (r.no) {
             if (r.no.need) {
@@ -3642,10 +3643,9 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
     else
         send(cmd); };
     if (mode.held) {
-        add('Выпустить заклинание', { t: 'cast', spell: rec.id, held: true });
+        add({ t: 'cast', spell: rec.id, held: true });
         return;
     }
-    const verb = mode.prep ? 'Подготовить' : 'Наложить';
     const sh = ctx.sheet;
     const inFight = !!((_c = ctx.hero.state) === null || _c === void 0 ? void 0 : _c.turn);
     const ways = castWays(sh, ctx.rules, rec.id).filter((w) => {
@@ -3656,7 +3656,7 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
     });
     if (!rec.lvl) {
         if (ways.length || sp)
-            add(verb, ((_d = ways.find((w) => w.via === 'free')) === null || _d === void 0 ? void 0 : _d.cmd) || { t: 'cast', spell: rec.id });
+            add(((_d = ways.find((w) => w.via === 'free')) === null || _d === void 0 ? void 0 : _d.cmd) || { t: 'cast', spell: rec.id });
     }
     else {
         const pick = el('div', 'slot-pick');
@@ -3738,16 +3738,35 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
         }
         for (const w of waysOf('ritual'))
             way(el('i', 'way-inf', '◷'), w.n === 'ритуалом' ? 'Ритуалом' : 'Ритуалом из книги', 'Без ячейки, но на 10 минут дольше.', w.cmd);
+        const spendMark = () => {
+            var _a, _b, _c;
+            if (ok.some((x) => x.left)) {
+                const m = el('i', 'pip rs rs-slot');
+                return m;
+            }
+            const live = ways.filter((w) => w.ok && w.via !== 'slot');
+            if (live.length !== 1)
+                return null;
+            const w = live[0];
+            const r = w.res ? (_a = sh.res) === null || _a === void 0 ? void 0 : _a[w.res] : null;
+            if (w.via === 'res' && r)
+                return resPipsEl((w.res), r);
+            if (w.via === 'pact')
+                return resPipsEl((w.res), { left: (_b = w.left) !== null && _b !== void 0 ? _b : 0, max: (_c = w.max) !== null && _c !== void 0 ? _c : 0 });
+            if (w.via === 'act' && w.price)
+                return costPips('charge', w.price);
+            if (w.via === 'alt' && w.price)
+                return costPips(resKind(w.res || ''), w.price, undefined, w.res, r === null || r === void 0 ? void 0 : r.src);
+            return null;
+        };
         if (ways.some((w) => w.ok && (w.via !== 'slot' || ok.some((x) => x.left)))) {
-            const use = btn('go', () => {
+            wrap.append(useBtn(() => {
                 var _a;
                 const body = el('div', 'app-notice-pick');
                 (_a = pick.querySelector('.slot-pick-t')) === null || _a === void 0 ? void 0 : _a.remove();
                 body.append(pre, pick);
                 card = notice(wrap, { title: `${mode.prep ? 'Чем подготовить' : 'Чем наложить'} «${rec.n}»?`, body, onNo: () => { card = null; } });
-            });
-            use.textContent = mode.prep ? 'Подготовить' : 'Использовать';
-            wrap.append(use);
+            }, { label: mode.prep ? 'Подготовить' : undefined, mark: spendMark(), say: 'потратится ячейка или запас, выбор в окошке' }));
         }
     }
     if (!wrap.childElementCount) {
@@ -4073,9 +4092,7 @@ export function actSheet(ctx, a, note, done) {
             };
             const next = done ? tableNext(ctx, done) : null;
             if (next) {
-                const b = btn('go', () => actSheet(ctx, next));
-                b.textContent = `${actN(next)}: наложить (заряд уже потрачен)`;
-                top.append(b);
+                top.append(el('p', 'drawer-foot', `Выпало: «${actN(next)}». Заряд уже потрачен.`), useBtn(() => actSheet(ctx, next)));
                 return;
             }
             if (def.cost === 'auto' || a.cost === 'auto') {
@@ -4092,18 +4109,10 @@ export function actSheet(ctx, a, note, done) {
                 box.append(el('p', 'drawer-foot act-with', 'Отмечается на самом заклинании: откройте заклинание и включите это умение над кнопками «Наложить». Цена спишется вместе с заклинанием.'));
                 return;
             }
-            const label = def.grant ? 'Использовать и атаковать' : 'Использовать';
             const costs = spendOf(ctx, a);
-            if (costs.length) {
-                const c = costs[0];
-                const tail = costs.slice(1).map((x) => ` · и ещё ${x.n} из «${x.r.n || 'запаса'}»`).join('');
-                const tile = useTile(resPipsEl(c.id, c.r), label, c.r.left ? `Запас «${c.r.n || actN(a)}»: осталось ${c.r.left} из ${c.r.max}, уйдёт ${c.n}${tail}. ${backWords(c.r)}` : `Запас «${c.r.n || actN(a)}» потрачен. ${backWords(c.r)}`, () => send({ t: 'use', act: a.id }));
-                top.append(tile, out);
-                return;
-            }
-            const go = btn('go', () => send({ t: 'use', act: a.id }));
-            go.textContent = label;
-            top.append(go, out);
+            const c = costs[0];
+            const spendSay = c ? (c.r.left ? `запас «${c.r.n || actN(a)}», осталось ${c.r.left} из ${c.r.max}, уйдёт ${c.n}` : `запас «${c.r.n || actN(a)}» потрачен`) : undefined;
+            top.append(useBtn(() => send({ t: 'use', act: a.id }), { mark: c ? resPipsEl(c.id, c.r) : null, spent: !!c && !c.r.left, say: spendSay }), out);
         },
     });
 }
@@ -4498,9 +4507,9 @@ function basicRow(ctx, a, on) {
             ctx.redraw();
             basicSheet(ctx, basicDone(a, r));
         };
-        const go = btn('go', () => send({ t: 'use', act: a.id }));
-        go.textContent = BASIC_GO[a.id] || a.n;
-        body.append(go);
+        if (BASIC_GO[a.id])
+            body.append(el('p', 'drawer-foot ft-bact-what', BASIC_GO[a.id]));
+        body.append(useBtn(() => send({ t: 'use', act: a.id })));
         if (a.id === 'use-object') {
             const bag = btn('go go-2', () => { ctx.drawer.hide(); ctx.go('bag'); });
             bag.textContent = 'Открыть сумку';

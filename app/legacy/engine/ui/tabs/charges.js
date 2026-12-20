@@ -2,8 +2,8 @@
 // Исходник: engine/ui/tabs/charges.js
 import { evaluate } from '../../format/formula.js';
 import { plural, roman } from '../words.js';
-import { el, btn } from './parts.js';
-import { costPips } from '../res.js';
+import { el, btn, useBtn } from './parts.js';
+import { costPips, resPipsEl } from '../res.js';
 import { askNeed, noLine, rollsLine, concAsk, saveWords, actRollWords, actSheet } from './fight.js';
 const BACK = { dawn: 'на рассвете', dusk: 'на закате', short: 'после короткого отдыха', long: 'после продолжительного отдыха', never: 'не возвращается' };
 const COST_WORDS = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция', free: 'без траты действия' };
@@ -26,6 +26,15 @@ export function spellCost(ctx, a) {
         return `${r.max === 1 ? 'раз' : `${r.max} ${plural(r.max, 'раз', 'раза', 'раз')}`} ${when}${(p === null || p === void 0 ? void 0 : p.res) ? ' на всё вместе' : ''} · осталось ${r.left}`;
     }
     return 'сколько угодно';
+}
+export function spendMarkOf(ctx, a) {
+    var _a, _b;
+    const p = (a.pay || [])[0];
+    if ((p === null || p === void 0 ? void 0 : p.charges) !== undefined && p.charges !== 'n')
+        return costPips('charge', Number(p.charges));
+    const id = (_a = a.res) !== null && _a !== void 0 ? _a : p === null || p === void 0 ? void 0 : p.res;
+    const r = (_b = ctx.sheet.res) === null || _b === void 0 ? void 0 : _b[id];
+    return r ? resPipsEl(id, r) : null;
 }
 export function spellReady(ctx, a) {
     var _a, _b, _c, _d, _e;
@@ -109,11 +118,7 @@ export function castFlow(ctx, a, out, done) {
         out.append(wrap);
         return;
     }
-    const go = btn('ft-chip ft-chip-go', () => send({ t: 'use', act: a.id }));
-    go.textContent = 'Наложить';
-    if (!spellReady(ctx, a))
-        go.classList.add('is-spent');
-    out.append(go);
+    out.append(useBtn(() => send({ t: 'use', act: a.id }), { mark: spendMarkOf(ctx, a), spent: !spellReady(ctx, a), say: spellCost(ctx, a) }));
 }
 function lastRule0(ctx, last) {
     if (!(last === null || last === void 0 ? void 0 : last.length))
@@ -229,7 +234,7 @@ export function chargeBlock(ctx, it, again) {
             if (sv)
                 card.append(el('p', 'drawer-foot act-save', sv));
             let swapOk = false;
-            const go = btn('ft-chip ft-chip-go', () => {
+            const go = useBtn(() => {
                 var _a;
                 if (raw.check || raw.grant) {
                     actSheet(ctx, a);
@@ -244,10 +249,7 @@ export function chargeBlock(ctx, it, again) {
                     return;
                 }
                 after(r, [`${a.n}: сделано.${actRollWords(ctx, r)}`, a.save ? saveWords(ctx, a, r) : '', lastWords((_a = r.out) === null || _a === void 0 ? void 0 : _a.last)].filter(Boolean).join(' '));
-            });
-            go.textContent = raw.check ? 'Бросить проверку' : 'Использовать';
-            if (!spellReady(ctx, a))
-                go.classList.add('is-spent');
+            }, { mark: spendMarkOf(ctx, a), spent: !spellReady(ctx, a), say: spellCost(ctx, a) });
             card.append(go);
             box.append(card);
         }

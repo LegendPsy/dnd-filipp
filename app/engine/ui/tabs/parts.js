@@ -27,6 +27,32 @@ export function btn(cls, onTap) {
 }
 
 /**
+ * КНОПКА ИСПОЛЬЗОВАНИЯ — одна на всё приложение (Алексей 2026-12-20: «везде кнопка использования разная —
+ * нужен один формат, который везде используется»). Заклинания, умения, вещи, заряды берут только её.
+ * Места у неё закреплены: слово «Использовать» (у подготовки по условию — «Подготовить») и справа значок того,
+ * что потратится нажатием (ячейка, заряды, свой запас умения). Тратиться нечему — значка нет, кнопка та же.
+ * Всё остальное (круг, помеха или преимущество, на кого, смена концентрации) спрашивает окошко по шагам.
+ * @param {(e: MouseEvent) => void} onTap
+ * @param {{mark?: Element|null, label?: string, spent?: boolean, off?: boolean, say?: string}} [o]
+ *   mark — значок траты; spent — запас уже потрачен (кнопка тише, нажатие покажет, что сделать);
+ *   say — что потратится словами, для чтения с экрана
+ */
+export function useBtn(onTap, o = {}) {
+  const b = btn('go use-btn', onTap);
+  b.append(el('span', 'use-btn-t', o.label || 'Использовать'));
+  if (o.mark) {
+    const m = el('span', 'use-btn-mark');
+    m.setAttribute('aria-hidden', 'true');
+    m.append(o.mark);
+    b.append(m);
+  }
+  if (o.say) b.setAttribute('aria-label', `${o.label || 'Использовать'}: ${o.say}`);
+  if (o.spent) b.classList.add('is-spent');
+  if (o.off) b.disabled = true;
+  return b;
+}
+
+/**
  * Предупреждение, которое должно броситься в глаза (Алексей 2026-12-19: «красное — стоп, обрати внимание»): рамка
  * с красной чертой слева и красным кружком «!», слова — что сделать. Тот же вид у записки отказа с кнопкой (.fix).
  * Стиль .warn в sheet.css. @param {string} text @returns {HTMLElement}
@@ -282,6 +308,22 @@ export function armedRolls(ctx) {
 }
 
 /**
+ * Выбрать режим броска. Своё «преимущество на следующий бросок» включено, а выбран другой режим — передумал:
+ * снять его (использование возвращается).
+ * @param {any} ctx @param {number} v
+ */
+export function setMode(ctx, v) {
+  const armed = armedRolls(ctx);
+  const auto = armed.reduce((s, a) => (a.adv && !s ? a.adv : s), 0);
+  if (auto > 0 && v < 1) {
+    let did = false;
+    for (const a of armed.filter((x) => x.own && x.adv > 0)) did = !ctx.play({ t: 'act.end', id: a.id }).no || did;
+    if (did) ctx.redraw();
+  }
+  ctx.setAdv(v);
+}
+
+/**
  * Режим броска (общий для всего листа): обычный, преимущество, помеха. Ставится в шторке броска.
  * Включено умение «на следующий бросок» (Поток хаоса): «Преимущество» горит само, под переключателем — что включено
  * и «Отменить»; выбор другого режима тоже отменяет его (использование возвращается).
@@ -304,9 +346,7 @@ export function modeRow(ctx, redo, o = {}) {
   // по шкале: хуже — обычно — лучше (образец «Дневника странника»)
   for (const [v, n] of /** @type {[number, string][]} */ ([[-1, 'Помеха'], [0, 'Обычный'], [1, 'Преимущество']])) {
     const b = btn('mode-b' + (v > 0 ? ' mode-adv' : v < 0 ? ' mode-dis' : ''), () => {
-      // своё «преимущество на следующий бросок» включено, а выбран другой режим — передумал: снять
-      if (auto > 0 && v < 1) drop((a) => a.own && a.adv > 0);
-      ctx.setAdv(v);
+      setMode(ctx, v);
       redo();
     });
     b.textContent = n;
