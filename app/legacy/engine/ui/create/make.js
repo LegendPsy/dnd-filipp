@@ -141,12 +141,6 @@ export function mountCreate(root, opts) {
         reset.textContent = resetArmed ? 'Нажмите ещё раз: всё выбранное сотрётся' : 'Начать заново';
         reset.classList.toggle('is-armed', resetArmed);
         const top = el('div', 'mk-top');
-        if (opts.onMenu) {
-            const menu = btn('mk-menu', () => { var _a; save(); (_a = opts.onMenu) === null || _a === void 0 ? void 0 : _a.call(opts); });
-            menu.textContent = '← В меню';
-            menu.title = 'Выбор сохранится: в меню будет «Продолжить создание героя»';
-            top.append(menu);
-        }
         top.append(el('span', 'mk-where', q ? `Шаг ${at + 1} из ${steps.length} · ${(_a = STEPS.find((s) => s.id === q.step)) === null || _a === void 0 ? void 0 : _a.n}` : 'Всё готово'), reset);
         const title = el('h1', 'mk-q', q ? ((_b = STEPS.find((s) => s.id === q.step)) === null || _b === void 0 ? void 0 : _b.q) : 'Ваш герой');
         head.append(row, top, title);

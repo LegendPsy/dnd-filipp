@@ -428,7 +428,7 @@ function looseSave(c, s) {
     const ab = rule.save;
     const mod = (_b = (_a = x.saves) === null || _a === void 0 ? void 0 : _a[ab]) !== null && _b !== void 0 ? _b : Math.floor((((_d = (_c = x.ab) === null || _c === void 0 ? void 0 : _c[ab]) !== null && _d !== void 0 ? _d : 10) - 10) / 2);
     const r = rollD20({ adv: 0 }, c.src);
-    const e = { kind: 'save', dice: r.dice.map((v) => ({ d: 20, v })), mod, adv: 0, of: s.id, tags: [s.uid], dc: numOf(c, s, 'spell.dc') };
+    const e = { kind: 'save', dice: r.dice.map((v) => ({ d: 20, v })), mod, adv: 0, of: s.id, tags: [s.uid], sum: s.uid, dc: numOf(c, s, 'spell.dc') };
     d20Total(e);
     c.logRoll(e);
     c.out.looseSave = { uid: s.uid, roll: e.id, ok: e.ok };
@@ -524,7 +524,7 @@ function sumSave(c, s, x, ab, dc, o) {
     const down = adv.some((v) => v < 0);
     const how = up && down ? 0 : up ? 1 : down ? -1 : 0;
     const r = rollD20({ adv: how }, c.src);
-    const e = { kind: 'save', dice: r.dice.map((v) => ({ d: 20, v })), mod, adv: how, of: s.id, tags: [s.uid, ab] };
+    const e = { kind: 'save', dice: r.dice.map((v) => ({ d: 20, v })), mod, adv: how, of: s.id, tags: [s.uid, ab], sum: s.uid };
     if (dc !== undefined)
         e.dc = dc;
     d20Total(e);
@@ -578,7 +578,7 @@ export function summonCheck(c, cmd) {
     const down = adv.some((v) => v < 0);
     const how = up && down ? 0 : up ? 1 : down ? -1 : 0;
     const r = rollD20({ adv: how }, c.src);
-    const e = { kind: 'check', dice: r.dice.map((v) => ({ d: 20, v })), mod, adv: how, of: s.id, tags: [s.uid, skill !== null && skill !== void 0 ? skill : ab] };
+    const e = { kind: 'check', dice: r.dice.map((v) => ({ d: 20, v })), mod, adv: how, of: s.id, tags: [s.uid, skill !== null && skill !== void 0 ? skill : ab], sum: s.uid };
     if (cmd.dc !== undefined)
         e.dc = cmd.dc;
     d20Total(e);
@@ -1101,7 +1101,7 @@ export function summonAttack(c, cmd) {
     for (const u of used)
         if ((c.st.act || []).includes(u))
             endAct(c, u);
-    const e = { kind: 'attack', dice: r.dice.map((v) => ({ d: 20, v })), mod: hit, adv: how, crit20: 20, of: a.id, tags: [s.uid] };
+    const e = { kind: 'attack', dice: r.dice.map((v) => ({ d: 20, v })), mod: hit, adv: how, crit20: 20, of: a.id, tags: [s.uid], sum: s.uid };
     d20Total(e);
     c.logRoll(e);
     const out = { roll: e.id, total: e.total, crit: !!e.crit, fumble: !!e.fumble, with: a.id, uid: s.uid };

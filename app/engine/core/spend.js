@@ -89,6 +89,8 @@ export function effSpend(c, cmd) {
   const log = c.h.log || [];
   const e = log.find((/** @type {any} */ x) => x.id === cmd.roll);
   if (!e || e.fail) c.no('none', 'Такого броска в журнале нет. Сделайте бросок, потом прибавьте');
+  // кость дали герою (Вдохновение барда, Указание на него): к броску призванного она не идёт
+  if (e.sum) c.no('not-this', `«${name}» дали вам: она прибавляется к вашему броску, а не к броску призванного`);
   const mods = spendMods(rec.eff, e, c.sheet());
   if (!mods.length) c.no('not-this', `«${name}» к такому броску не прибавляется`);
   const old = e.total;

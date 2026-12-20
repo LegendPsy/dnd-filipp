@@ -217,8 +217,28 @@ function sumSheet(ctx, uid, st = {}) {
  * @param {any} ctx @param {HTMLElement} out @param {any} cmd @param {(r: any) => void} done @param {() => void} again
  */
 function sumPlay(ctx, out, cmd, done, again) {
+  /** Итог броска — по самому броску в журнале: в лотке к нему могли применить Знамение, Проблеск гениальности… @param {any} r0 */
+  const fresh = (r0) => {
+    const o = structuredClone(r0.out || {});
+    const logE = (/** @type {string} */ id) => (ctx.hero.log || []).find((/** @type {any} */ x) => x.id === id);
+    for (const k of ['save', 'check']) {
+      const e = o[k]?.roll ? logE(o[k].roll) : null;
+      if (e) { o[k].total = e.total; if (e.ok !== undefined) o[k].ok = !!e.ok; }
+    }
+    const e = o.roll && o.total !== undefined ? logE(o.roll) : null;
+    if (e) { o.total = e.total; o.crit = !!e.crit; o.fumble = !!e.fumble; }
+    return { ...r0, out: o };
+  };
   const send = (/** @type {any} */ c) => {
-    const r = ctx.play(c);
+    /** @type {any} */
+    let first;
+    const r = ctx.play(c, (r2) => {
+      if (r2.cancelled) { ctx.redraw(); again(); return; }
+      if (r2.no || !first) return;
+      ctx.redraw();
+      done(fresh(first));
+    });
+    if (!r.no) first = r;
     if (r.no) {
       if (r.no.need) { askNeed(ctx, out, r.no, c, send); return; }
       /** @type {Record<string, [string, () => void]>} */
