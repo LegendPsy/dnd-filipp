@@ -97,7 +97,10 @@ for (const phone of PHONES) {
     await page.waitForSelector('.drawer-layer.is-open');
     assert.equal(await page.locator('.gq-place').count(), 7);
     assert.match(await page.textContent('.gq-place[data-place="worn:clothes"]') || '', /Одежда, отличная/);
-    assert.match(await page.textContent('.gq-place[data-place="wrists"]') || '', /Наручи.*ничего/);
+    // три вида строки: надето, есть что надеть, нечего надеть (последнюю не нажать)
+    assert.ok(await page.$('.gq-place.is-on[data-place="worn:clothes"] .gq-mark'), 'надето — с отметкой');
+    assert.match(await page.textContent('.gq-place[data-place="wrists"]') || '', /Наручи.*в сумке нечего надеть/);
+    assert.equal(await page.$eval('.gq-place[data-place="wrists"]', (e) => e.tagName), 'DIV');
     await page.screenshot({ path: join(OUT_DIR, `gear-kind-${phone.file}.png`) });
     assert.deepEqual(errors, []);
     await ctx.close();
@@ -237,8 +240,8 @@ for (const [h, body, kind, note] of /** @type {Array<[string, string, string, Re
     await page.evaluate(() => document.fonts.ready);
     assert.equal(await page.$eval('.gq-fig', (e) => /** @type {HTMLElement} */ (e).dataset.body), body);
     assert.deepEqual(await overflow(page), []);
-    // надетое светится точками: плащ, обувь, кольцо, руки
-    assert.ok(await page.locator('.gq-dot').count() >= 5);
+    // только силуэт тела: отметок надетого на образе нет (Алексей 2026-12-20)
+    assert.equal(await page.locator('.gq-fig circle').count(), 0);
     await page.screenshot({ path: join(OUT_DIR, `gear-body-${h}.png`) });
     await page.click(`[data-kind="${kind}"]`);
     await page.waitForSelector('.drawer-layer.is-open');

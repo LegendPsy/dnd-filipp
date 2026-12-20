@@ -127,7 +127,7 @@ test('тексты вещей: на «Экипировке» у надетой �
   for (const kind of ['clothes', 'jewel', 'bags', 'protect']) {
     await page.click(`[data-kind="${kind}"]`);
     await page.waitForSelector('.drawer-layer.is-open');
-    const ids = await page.$$eval('.gq-place:not(:has(.gq-put))', (els) => els.map((e) => /** @type {HTMLElement} */ (e).dataset.place));
+    const ids = await page.$$eval('.gq-place.is-on', (els) => els.map((e) => /** @type {HTMLElement} */ (e).dataset.place));
     for (const card of ids) {
       await page.click(`.gq-place[data-place="${card}"]`);
       await page.waitForSelector('.gr-held, .gr-pick');

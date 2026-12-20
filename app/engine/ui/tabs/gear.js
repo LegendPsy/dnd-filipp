@@ -2,7 +2,7 @@
 // Вариант А «Образ в центре, виды вещей вокруг» (Алексей 2026-12-19): места не по частям тела (у кентавра копыта,
 // у тортла панцирь), а по видам вещей: Оружие (руки), Защита, Одежда, Украшения, Сумки. Пустых мест «Сапоги»
 // на экране нет: плитка вида показывает только надетое, разновидности — в шторке вида. Образ рисуется кодом
-// по телу расы (человек, малый рост, кентавр, панцирь, крылья) и потом может смениться картинкой игрока.
+// по телу расы (человек, малый рост, кентавр, панцирь, крылья), только силуэт без отметок; потом может смениться картинкой игрока.
 // Экран не растёт от размера сумки: длинный список «Наготове» листается сам.
 // Нажатие на место сначала показывает, что там и что можно взять; взять, надеть, снять — кнопками из шторки.
 // Экран ничего не решает сам: куда что кладётся и что из этого следует, считает ядро (item.wear, item.off, derive).
@@ -341,19 +341,26 @@ function kindTile(ctx, kind) {
  * @param {any} ctx @param {string} kind @param {HTMLElement} list
  */
 function kindRows(ctx, kind, list) {
+  // три вида строки (Алексей 2026-12-20): надето — яркая плашка с отметкой; пусто, но в сумке есть что надеть —
+  // пунктир и «надеть · N»; пусто и надеть нечего — тусклая строка без нажатия
   for (const [card, what] of KIND[kind].rows) {
     const here = card === 'off' ? at(ctx, 'shield') : hereOf(ctx, card);
     // у тортла вместо доспеха панцирь: звать надевать доспех незачем
     const shell = card === 'armor' && !here.length && bodyOf(ctx).shell;
-    const r = btn('gr-pick-r gq-place', () => placeSheet(ctx, card));
-    r.dataset.place = card === 'off' ? 'shield' : card;
+    const slot = card === 'off' ? 'shield' : card;
+    const can = (ctx.hero.bag?.items || []).filter((/** @type {any} */ x) => !here.includes(x) && (card === 'off' ? placesOf(ctx, x).includes('shield') : target(placesOf(ctx, x), card, ctx, x)));
+    const state = here.length ? 'is-on' : shell || !can.length ? 'is-nothing' : 'is-can';
+    const r = state === 'is-nothing' ? el('div', 'gr-pick-r gq-place is-nothing') : btn(`gr-pick-r gq-place ${state}`, () => placeSheet(ctx, card));
+    r.dataset.place = slot;
     if (here.some((/** @type {any} */ x) => troubleOf(ctx, x))) r.classList.add('is-warn');
     const t = el('span', 'gr-pick-t');
     const n = card === 'off' ? 'Щит' : card === 'armor' ? 'Доспех' : PLACES[card].n;
     t.append(el('small', 'gr-pick-h', shell ? `${n} · на панцирь не надевается` : what ? `${n} · ${what}` : n),
-      el('span', 'gr-pick-n' + (here.length || shell ? '' : ' is-none'), shell ? 'Панцирь' : here.length ? here.map((/** @type {any} */ x) => nameOf(ctx, x)).join(', ') : 'ничего'));
+      el('span', 'gr-pick-n', shell ? 'Панцирь' : here.length ? here.map((/** @type {any} */ x) => nameOf(ctx, x)).join(', ')
+        : can.length ? 'пусто' : 'в сумке нечего надеть'));
     r.append(t);
-    if (!here.length && !shell) r.append(el('span', 'gq-put', 'надеть'));
+    if (state === 'is-on') r.append(el('span', 'gq-mark', 'надето'));
+    else if (state === 'is-can') r.append(el('span', 'gq-put', `надеть · ${can.length}`));
     list.append(r);
   }
 }
@@ -430,18 +437,6 @@ function raceNotes(ctx, kind) {
   return out;
 }
 
-/** Точки на образе: где светится надетая вещь. viewBox у человека 0 0 100 210, у кентавра 0 0 150 210. @type {Record<string, Record<string, [number, number]>>} */
-const DOTS = {
-  human: {
-    head: [50, 14], neck: [50, 36], cloak: [64, 43], armor: [50, 62], clothes: [43, 78], belt: [50, 96],
-    wrists: [27, 84], hands: [24, 96], ring: [77, 99], main: [21, 104], off: [79, 104], feet: [41, 199], bags: [64, 100],
-  },
-  horse: {
-    head: [34, 14], neck: [34, 34], cloak: [46, 41], armor: [34, 56], clothes: [28, 70], belt: [34, 80],
-    wrists: [14, 76], hands: [12, 87], ring: [57, 88], main: [10, 94], off: [58, 94], feet: [39, 199], bags: [96, 84],
-  },
-};
-
 /** Силуэт: светлые линии, без тёмных пятен. @param {ReturnType<typeof bodyOf>} b */
 function silhouette(b) {
   const wing = b.wings ? (b.horse
@@ -465,29 +460,17 @@ function silhouette(b) {
     + `<path class="${b.hooves ? 'gq-hoof' : 'gq-foot'}" d="M35 194 h12 v6 h-12 Z M53 194 h12 v6 h-12 Z"/>`;
 }
 
-/** Образ героя в центре: силуэт по телу расы, светлые точки там, где что-то надето, Класс доспеха у ног. @param {any} ctx */
+/** Образ героя в центре: только силуэт тела расы (Алексей 2026-12-20: «просто силуэт», без отметок надетого), Класс доспеха у ног. @param {any} ctx */
 function figure(ctx) {
   const b = bodyOf(ctx);
   const shape = b.horse ? 'horse' : 'human';
-  const pts = DOTS[shape];
-  /** @type {Set<string>} */
-  const on = new Set();
-  for (const it of ctx.hero.bag?.items || []) {
-    if (it.eq === undefined) continue;
-    if (['main', 'both'].includes(it.eq)) on.add('main');
-    if (['off', 'shield', 'both'].includes(it.eq)) on.add('off');
-    if (it.eq === 'ring1' || it.eq === 'ring2') on.add('ring');
-    else if (it.eq === 'worn') { const k = wornKind(recOf(ctx, it)); on.add(k === 'jewel' ? 'neck' : k); }
-    else if (pts[it.eq]) on.add(it.eq);
-  }
-  const dots = [...on].filter((k) => pts[k]).map((k) => `<circle class="gq-dot" cx="${pts[k][0]}" cy="${pts[k][1]}" r="3"/>`).join('');
   // малый рост: тот же образ ниже ростом, стоит на том же полу
   const w = shape === 'horse' ? 150 : 100;
   const g = b.small ? `<g transform="translate(${w * 0.13} ${210 * 0.26}) scale(.74)">` : '<g>';
   const box = el('div', 'gq-fig');
   box.dataset.body = [shape, b.small && 'small', b.shell && 'shell', b.wings && 'wings'].filter(Boolean).join(' ');
   const pic = el('span', 'gq-pic');
-  pic.innerHTML = `<svg viewBox="0 0 ${w} 210" role="img" aria-label="Образ героя${b.n ? ': ' + b.n.replace(/[<>"&]/g, '') : ''}">${g}<g class="gq-body">${silhouette(b)}</g>${dots}</g></svg>`;
+  pic.innerHTML = `<svg viewBox="0 0 ${w} 210" role="img" aria-label="Образ героя${b.n ? ': ' + b.n.replace(/[<>"&]/g, '') : ''}">${g}<g class="gq-body">${silhouette(b)}</g></g></svg>`;
   box.append(pic, acTile(ctx));
   return box;
 }
