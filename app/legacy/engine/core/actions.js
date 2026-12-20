@@ -630,6 +630,9 @@ export const HOOK_RUN = {
             const fits = (when.includes('fail-save') && isSave && e.ok !== true) || (when.includes('fail-check') && isCheck && e.ok !== true)
                 || ((when.includes('check') || when.includes('check-or-save')) && isCheck) || ((when.includes('save') || when.includes('check-or-save')) && isSave)
                 || ((when.includes('miss') || when.includes('attack')) && e.kind === 'attack') || when.includes('other-roll');
+            const only = String(a.if || '').split(' & ').map((t) => t.trim()).filter((t) => t.startsWith('with:')).flatMap((t) => t.slice(5).split('|'));
+            if (only.length && e.kind === 'attack' && !only.includes(e.of))
+                c.no('not-this', `«${a.n || a.id}» — только к атаке «${only.map((id) => { var _b, _c, _e; return ((_b = c.sheet().acts.find((x) => x.id === id)) === null || _b === void 0 ? void 0 : _b.n) || ((_e = (_c = c.rules.acts.get(id)) === null || _c === void 0 ? void 0 : _c.a) === null || _e === void 0 ? void 0 : _e.n) || id; }).join('» или «')}»`);
             if (!fits)
                 c.no('not-this', when.includes('fail-save') ? 'Это умение — к проваленному спасброску или промаху атакой' : 'Это умение к такому броску не подходит');
         },
