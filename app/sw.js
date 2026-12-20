@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '633cda3eb10d';
+const VERSION = 'b2e646b576e3';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -62,7 +62,7 @@ const FILES = {
  "engine/core/derive.js": "e5d72e0df14e692a",
  "engine/core/dice.js": "4082cb13b1c1a325",
  "engine/core/foes.js": "3348a94a2a07c076",
- "engine/core/gather.js": "e3fd2aa2d94ad42e",
+ "engine/core/gather.js": "3c8d321fdcd1cdc8",
  "engine/core/gifts.js": "a319009fd942df85",
  "engine/core/go.js": "ee299fc35e76dd73",
  "engine/core/journal.js": "1dd58ca1f87a3e6b",
@@ -97,11 +97,11 @@ const FILES = {
  "engine/shell/boot.js": "56668fdf28b38192",
  "engine/shell/fresh.js": "40b970b88a8f8f05",
  "engine/shell/loader.js": "f6a7f6bbd1e8ecdc",
- "engine/shell/loadmap.js": "a08a425c676aae17",
+ "engine/shell/loadmap.js": "927227daa28ec5cb",
  "engine/shell/route.js": "ed66c128083e3931",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "545648bda85cef01",
+ "engine/shell/version.js": "4b829e0474ceacb4",
  "engine/shell/viewport.js": "a5ef5dbeae9e2791",
  "engine/store/cloud.js": "6fe9aca6c3368667",
  "engine/store/local.js": "1c8d19e038da1983",
@@ -155,14 +155,14 @@ const FILES = {
  "engine/ui/tabs/character.js": "6bcac3baa71227ab",
  "engine/ui/tabs/charges.js": "8761e5f5484d10a7",
  "engine/ui/tabs/field.js": "cfbb6f2711fdf0ae",
- "engine/ui/tabs/fight.js": "e03296ca78775e08",
+ "engine/ui/tabs/fight.js": "201793b2d64ec673",
  "engine/ui/tabs/gear.js": "59ba2678b90b1b8b",
  "engine/ui/tabs/help.js": "0842b6a0251b54e1",
  "engine/ui/tabs/parts.js": "6b7a8809aace26fe",
  "engine/ui/tabs/summon.js": "893f96903d6e3c9e",
  "engine/ui/tabs/talk.js": "b5aa700f808cac6c",
  "engine/ui/tabs/top.js": "6d623bb01ecb630b",
- "engine/ui/tile.js": "953cc8f187baa409",
+ "engine/ui/tile.js": "efc07f6a67a31bcc",
  "engine/ui/tips.js": "38f4ab87bb32f6b9",
  "engine/ui/tray-boost.js": "80d70a83a1ef0c1b",
  "engine/ui/tray.js": "c33055c751e05c38",

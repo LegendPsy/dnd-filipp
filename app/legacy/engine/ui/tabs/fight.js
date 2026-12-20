@@ -34,7 +34,7 @@ import { tierOf, inspReroll } from '../../core/derive.js';
 import { raceGlyph } from '../race-signs.js';
 import { classGlyph } from '../class-signs.js';
 import { actsOf } from '../drawer.js';
-import { COST_WORDS, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, actN, itemVerb, actHint, tile, tileEl } from '../tile.js';
+import { COST_WORDS, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, actN, itemVerb, actHint, tile, tileEl, tilePay, payMarks } from '../tile.js';
 export { COST_WORDS, dmgWord, costOpen, costSign, spellLack, spellGist } from '../tile.js';
 const dd = (d) => dice(d);
 export const AB_SAVE = { str: 'Силы', dex: 'Ловкости', con: 'Телосложения', int: 'Интеллекта', wis: 'Мудрости', cha: 'Харизмы' };
@@ -648,8 +648,10 @@ function clsChip(ctx, a, inTile = false) {
         if (cp)
             n.append(cp);
     }
+    const pay = tilePay(ctx, a);
+    n.append(...payMarks(pay));
     b.append(n);
-    if ((own && !own.left) || !costOpen(ctx, a.cost))
+    if ((own && !own.left) || pay.some((p) => p.off) || !costOpen(ctx, a.cost))
         b.classList.add('is-spent');
     return b;
 }
