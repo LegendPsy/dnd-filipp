@@ -47,7 +47,8 @@ test('у всех героев каждая трата умения и бесп�
       const t = tileOf(ctx, { kind: 'act', act: a });
       for (const s of sp) {
         const want = SHOWS[/** @type {keyof typeof SHOWS} */ (s.k)];
-        const ok = want === 'res' ? !!t.res : (t.pay || []).some((p) => p.kind === want);
+        // заряды вещи плитка может показать остатком (как в шапке вещи в правой шторке) — тоже видно
+        const ok = want === 'res' ? !!t.res : (t.pay || []).some((p) => p.kind === want) || (want === 'charge' && t.res?.id === 'item-charges');
         if (!ok) miss.add(`${a.id}: трата «${s.k}» не видна на плитке (${tag})`);
       }
       // у умения с несколькими запасами плитка показывает первый; остальные — в описании
