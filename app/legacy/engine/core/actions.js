@@ -919,7 +919,7 @@ function durBySlot(eff, slot) {
     return best;
 }
 export function cast(c, cmd) {
-    var _b, _c, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _y, _z, _0, _1, _2, _3, _4, _5, _6, _7, _8, _9, _10, _11, _12, _13, _14, _15, _16, _17, _18, _19, _20, _21, _22, _23, _24, _25, _26, _27, _28, _29, _30, _31, _32, _33, _34, _35, _36, _37, _38, _39;
+    var _b, _c, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _y, _z, _0, _1, _2, _3, _4, _5, _6, _7, _8, _9, _10, _11, _12, _13, _14, _15, _16, _17, _18, _19, _20, _21, _22, _23, _24, _25, _26, _27, _28, _29, _30, _31, _32, _33, _34, _35, _36, _37, _38, _39, _40;
     if (cmd.held)
         return castHeld(c, cmd);
     const rules = c.rules;
@@ -1285,9 +1285,14 @@ export function cast(c, cmd) {
         if (cmd.one && rep > 1) {
             st.rays = { spell: rec.id, left: rep, n: rep, ...(slot ? { slot } : {}) };
         }
-        else
-            for (let i = 0; i < rep; i++)
-                rolls.push(c.d20({ kind: 'attack', attack: row }, { of: rec.id }).id);
+        else {
+            const insp = cmd.insp ? inspAdv(c) : 0;
+            for (let i = 0; i < rep; i++) {
+                const adv = [(_31 = cmd.adv) !== null && _31 !== void 0 ? _31 : 0, ...(i === 0 && insp ? [insp] : [])];
+                const advBy = [...(cmd.adv ? [{ d: cmd.adv, n: 'слово мастера' }] : []), ...(i === 0 && insp ? [{ d: insp, n: 'вдохновение' }] : [])];
+                rolls.push(c.d20({ kind: 'attack', attack: row }, { of: rec.id, adv, advBy, yes: cmd.yes }).id);
+            }
+        }
         if (maxDmg)
             c.out.maxNext = true;
     }
@@ -1308,7 +1313,7 @@ export function cast(c, cmd) {
             healBy(c, e.total);
         if (allies.length)
             c.out.allyHeal = allies.map((id) => ({ ally: id, n: healAlly(c, id, e.total) }));
-        healTo(e, opts.self ? (_31 = c.out.healed) !== null && _31 !== void 0 ? _31 : 0 : undefined, c.out.allyHeal);
+        healTo(e, opts.self ? (_32 = c.out.healed) !== null && _32 !== void 0 ? _32 : 0 : undefined, c.out.allyHeal);
         const back = sum('heal.back');
         if (back && !opts.self) {
             healBy(c, back);
@@ -1332,13 +1337,13 @@ export function cast(c, cmd) {
     const auto = [];
     if (!surge) {
         for (const view of sh.acts) {
-            const raw = (_32 = rules.acts.get(view.id)) === null || _32 === void 0 ? void 0 : _32.a;
-            if (!raw || raw.cost !== 'auto' || !([]).concat((_33 = raw.when) !== null && _33 !== void 0 ? _33 : []).includes('cast') || view.ok === false || !fits(raw.if))
+            const raw = (_33 = rules.acts.get(view.id)) === null || _33 === void 0 ? void 0 : _33.a;
+            if (!raw || raw.cost !== 'auto' || !([]).concat((_34 = raw.when) !== null && _34 !== void 0 ? _34 : []).includes('cast') || view.ok === false || !fits(raw.if))
                 continue;
             c.emit('use', { act: raw.id });
             for (const d of raw.dmg || []) {
-                const t = Array.isArray(d.t) ? (d.t.includes((_34 = opts.type) !== null && _34 !== void 0 ? _34 : oneType) ? ((_35 = opts.type) !== null && _35 !== void 0 ? _35 : oneType) : (_36 = d.t.find((x) => types.includes(x))) !== null && _36 !== void 0 ? _36 : d.t[0]) : c.subst()(d.t);
-                rolls.push(c.dice(d.d, { kind: 'dmg', of: raw.id, tags: [t], owner: { cls: (_37 = view.src) === null || _37 === void 0 ? void 0 : _37.cls } }).id);
+                const t = Array.isArray(d.t) ? (d.t.includes((_35 = opts.type) !== null && _35 !== void 0 ? _35 : oneType) ? ((_36 = opts.type) !== null && _36 !== void 0 ? _36 : oneType) : (_37 = d.t.find((x) => types.includes(x))) !== null && _37 !== void 0 ? _37 : d.t[0]) : c.subst()(d.t);
+                rolls.push(c.dice(d.d, { kind: 'dmg', of: raw.id, tags: [t], owner: { cls: (_38 = view.src) === null || _38 === void 0 ? void 0 : _38.cls } }).id);
             }
             auto.push(raw.id);
         }
@@ -1354,7 +1359,7 @@ export function cast(c, cmd) {
         endOn(c, 'cast-save', undefined, idle);
     if (rec.dmg && !rec.atk)
         endOn(c, 'cast-dmg', undefined, idle);
-    const out = { spell: rec.id, slot, via, rolls, alter: alters.length ? alters.map(({ from, ...a }) => a) : undefined, dc: entry === null || entry === void 0 ? void 0 : entry.dc, save: (_38 = rec.save) === null || _38 === void 0 ? void 0 : _38.ab };
+    const out = { spell: rec.id, slot, via, rolls, alter: alters.length ? alters.map(({ from, ...a }) => a) : undefined, dc: entry === null || entry === void 0 ? void 0 : entry.dc, save: (_39 = rec.save) === null || _39 === void 0 ? void 0 : _39.ab };
     if (auto.length)
         out.auto = auto;
     if (rec.grant && !ready)
@@ -1363,7 +1368,7 @@ export function cast(c, cmd) {
         out.rays = st.rays.n;
     if (maxDmg)
         out.max = true;
-    if (!surge && rec.lvl >= 1 && (entry === null || entry === void 0 ? void 0 : entry.cls) === 'sorcerer' && ((_39 = sh.hooks) === null || _39 === void 0 ? void 0 : _39['wild-surge']))
+    if (!surge && rec.lvl >= 1 && (entry === null || entry === void 0 ? void 0 : entry.cls) === 'sorcerer' && ((_40 = sh.hooks) === null || _40 === void 0 ? void 0 : _40['wild-surge']))
         out.surgeAsk = true;
     c.out.cast = out;
 }

@@ -3145,6 +3145,17 @@ function wayRow(ctx, key, label, redo) {
  */
 function raysStep(ctx, flow, base, n, rolls, surge) {
   const list = rolls.slice();
+  /** К лучу, пока мастер не ответил (Везунчик после броска, Направляемый удар): в лотке «Можно ещё». @param {any} roll @param {string} [foe] */
+  const more = (roll, foe) => {
+    if (roll && !roll.fumble) ctx.trayMore?.(roll.id, () => attackItems(ctx, { t: 'attack', with: base.with, roll: roll.id, ...(foe ? { foe } : {}) }));
+  };
+  // все сразу: лоток держит все лучи — к каждому свои пункты, с номером луча
+  if (list.length > 1) {
+    const foe = pickedFoe(ctx);
+    const first = list.find((x) => x && !x.fumble);
+    if (first) ctx.trayMore?.(first.id, () => list.flatMap((x, i) => (!x || x.fumble ? [] : attackItems(ctx, { t: 'attack', with: base.with, roll: x.id, ...(foe ? { foe } : {}) })
+      .map((it) => ({ ...it, key: `${it.key}@${i + 1}`, n: `${it.n} · луч ${i + 1}` })))));
+  }
   /** @type {Set<number>} */
   const hit = new Set();
   list.forEach((x, i) => { if (x?.crit) hit.add(i); });
@@ -3178,12 +3189,27 @@ function raysStep(ctx, flow, base, n, rolls, surge) {
       if (fl) flow.append(el('p', 'drawer-foot', fl));
       const go = btn('go', () => {
         const foe = pickedFoe(ctx);
-        const r = ctx.play({ t: 'attack', ...base, ray: true, ...(ctx.adv ? { adv: ctx.adv } : {}), ...(foe ? { foe } : {}) });
+        const k = list.length;
+        // луч — атака заклинанием: в лотке до броска вдохновение, Везунчик, Знамение (бросок заново), после — «Можно ещё»
+        const r = ctx.play({ t: 'attack', ...base, ray: true, ...(ctx.adv ? { adv: ctx.adv } : {}), ...(foe ? { foe } : {}) }, (r2) => {
+          ctx.redraw();
+          if (r2.cancelled) {
+            list.splice(k, 1);
+            hit.delete(k);
+          } else {
+            const now = logOf(ctx, r2.out?.attack?.roll ?? r2.out?.roll ?? list[k]?.id);
+            list[k] = now;
+            if (now?.crit) hit.add(k); else if (now?.fumble) hit.delete(k);
+            more(now, foe);
+          }
+          draw();
+        });
         if (r.no) { noLine(ctx, out, r.no, draw); return; }
         ctx.redraw();
         const roll = logOf(ctx, r.out.attack?.roll);
         if (roll?.crit) hit.add(list.length);
         list.push(roll);
+        more(roll, foe);
         draw();
       });
       go.textContent = `Бросить луч ${list.length + 1} из ${n}`;
@@ -3575,19 +3601,32 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
     const foe = pickedFoe(ctx);
     const eff = rec.eff?.foe;
     const cmd = eff && foe && !c.opts?.foe ? { ...c, opts: { ...(c.opts || {}), foe } } : c;
-    // заклинание вещью (посох, палочка): ядру — кнопка вещи, опции заклинания внутри
-    const r = ctx.play(cmd.act ? { t: 'use', act: cmd.act, opts: { spell: cmd.opts } } : cmd);
+    /** @type {any} последнее накладывание: «Можно ещё» в лотке поменяло его бросок — шторка перерисовывается по нему */
+    let last = null;
+    const finish = (/** @type {any} */ r1) => {
+      last = r1;
+      // заклинание наложено, кубик решил, сколько придёт (Призыв низших демонов): теперь — кого
+      if (r1.out?.ask) { wrap.replaceChildren(); askThen(ctx, out, r1.out.ask, done); return; }
+      done(r1, cmd);
+      // под итогом урона или лечения — умения, которые меняют этот бросок (Разрушительный гнев, Усиленное лечение)
+      if (!mode.prep) for (const ev of castEvents(ctx, r1)) afterRolls(ctx, box, ev);
+    };
+    // заклинание вещью (посох, палочка): ядру — кнопка вещи, опции заклинания внутри.
+    // В лотке к броску заклинания применили что-то до броска (вдохновение, Везунчик, Усиленное заклинание) — заклинание
+    // наложено заново: итог новый; после броска (Везунчик к лучу) — тот же бросок изменён: итог по журналу
+    const r = ctx.play(cmd.act ? { t: 'use', act: cmd.act, opts: { spell: cmd.opts } } : cmd, (r2) => {
+      ctx.redraw();
+      if (r2.cancelled) { ctx.drawer.hide(); return; }
+      if (r2.out?.cast) finish(r2);
+      else if (last) finish(last);
+    });
     if (r.no) {
       if (r.no.need) { askNeed(ctx, out, r.no, cmd, send); return; }
       noLine(ctx, out, r.no, () => {});
       return;
     }
     ctx.redraw();
-    // заклинание наложено, кубик решил, сколько придёт (Призыв низших демонов): теперь — кого
-    if (r.out?.ask) { wrap.replaceChildren(); askThen(ctx, out, r.out.ask, done); return; }
-    done(r, cmd);
-    // под итогом урона или лечения — умения, которые меняют этот бросок (Разрушительный гнев, Усиленное лечение)
-    if (!mode.prep) for (const ev of castEvents(ctx, r)) afterRolls(ctx, box, ev);
+    finish(r);
   };
   // выпустить подготовленное: одна кнопка, ячейка уже потрачена
   if (mode.held) { add('Выпустить заклинание', { t: 'cast', spell: rec.id, held: true }); return; }

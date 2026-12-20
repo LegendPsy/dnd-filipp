@@ -3113,7 +3113,20 @@ function wayRow(ctx, key, label, redo) {
     return wrap;
 }
 function raysStep(ctx, flow, base, n, rolls, surge) {
+    var _a;
     const list = rolls.slice();
+    const more = (roll, foe) => {
+        var _a;
+        if (roll && !roll.fumble)
+            (_a = ctx.trayMore) === null || _a === void 0 ? void 0 : _a.call(ctx, roll.id, () => attackItems(ctx, { t: 'attack', with: base.with, roll: roll.id, ...(foe ? { foe } : {}) }));
+    };
+    if (list.length > 1) {
+        const foe = pickedFoe(ctx);
+        const first = list.find((x) => x && !x.fumble);
+        if (first)
+            (_a = ctx.trayMore) === null || _a === void 0 ? void 0 : _a.call(ctx, first.id, () => list.flatMap((x, i) => (!x || x.fumble ? [] : attackItems(ctx, { t: 'attack', with: base.with, roll: x.id, ...(foe ? { foe } : {}) })
+                .map((it) => ({ ...it, key: `${it.key}@${i + 1}`, n: `${it.n} · луч ${i + 1}` })))));
+    }
     const hit = new Set();
     list.forEach((x, i) => { if (x === null || x === void 0 ? void 0 : x.crit)
         hit.add(i); });
@@ -3159,7 +3172,25 @@ function raysStep(ctx, flow, base, n, rolls, surge) {
             const go = btn('go', () => {
                 var _a;
                 const foe = pickedFoe(ctx);
-                const r = ctx.play({ t: 'attack', ...base, ray: true, ...(ctx.adv ? { adv: ctx.adv } : {}), ...(foe ? { foe } : {}) });
+                const k = list.length;
+                const r = ctx.play({ t: 'attack', ...base, ray: true, ...(ctx.adv ? { adv: ctx.adv } : {}), ...(foe ? { foe } : {}) }, (r2) => {
+                    var _a, _b, _c, _d, _e, _f;
+                    ctx.redraw();
+                    if (r2.cancelled) {
+                        list.splice(k, 1);
+                        hit.delete(k);
+                    }
+                    else {
+                        const now = logOf(ctx, (_e = (_c = (_b = (_a = r2.out) === null || _a === void 0 ? void 0 : _a.attack) === null || _b === void 0 ? void 0 : _b.roll) !== null && _c !== void 0 ? _c : (_d = r2.out) === null || _d === void 0 ? void 0 : _d.roll) !== null && _e !== void 0 ? _e : (_f = list[k]) === null || _f === void 0 ? void 0 : _f.id);
+                        list[k] = now;
+                        if (now === null || now === void 0 ? void 0 : now.crit)
+                            hit.add(k);
+                        else if (now === null || now === void 0 ? void 0 : now.fumble)
+                            hit.delete(k);
+                        more(now, foe);
+                    }
+                    draw();
+                });
                 if (r.no) {
                     noLine(ctx, out, r.no, draw);
                     return;
@@ -3169,6 +3200,7 @@ function raysStep(ctx, flow, base, n, rolls, surge) {
                 if (roll === null || roll === void 0 ? void 0 : roll.crit)
                     hit.add(list.length);
                 list.push(roll);
+                more(roll, foe);
                 draw();
             });
             go.textContent = `Бросить луч ${list.length + 1} из ${n}`;
@@ -3537,7 +3569,7 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
     };
     let swapOk = false;
     const send = (c1) => {
-        var _a, _b, _c, _d, _e;
+        var _a, _b, _c, _d;
         const cx = picks ? withPicked(c1, picks()) : c1;
         const c0 = more ? { ...cx, ...more() } : mode.prep ? { ...cx, ready: mode.prep } : cx;
         if (!swapOk && concAsk(ctx, out, c0, () => { swapOk = true; send(c1); }))
@@ -3547,7 +3579,32 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
         const foe = pickedFoe(ctx);
         const eff = (_c = rec.eff) === null || _c === void 0 ? void 0 : _c.foe;
         const cmd = eff && foe && !((_d = c.opts) === null || _d === void 0 ? void 0 : _d.foe) ? { ...c, opts: { ...(c.opts || {}), foe } } : c;
-        const r = ctx.play(cmd.act ? { t: 'use', act: cmd.act, opts: { spell: cmd.opts } } : cmd);
+        let last = null;
+        const finish = (r1) => {
+            var _a;
+            last = r1;
+            if ((_a = r1.out) === null || _a === void 0 ? void 0 : _a.ask) {
+                wrap.replaceChildren();
+                askThen(ctx, out, r1.out.ask, done);
+                return;
+            }
+            done(r1, cmd);
+            if (!mode.prep)
+                for (const ev of castEvents(ctx, r1))
+                    afterRolls(ctx, box, ev);
+        };
+        const r = ctx.play(cmd.act ? { t: 'use', act: cmd.act, opts: { spell: cmd.opts } } : cmd, (r2) => {
+            var _a;
+            ctx.redraw();
+            if (r2.cancelled) {
+                ctx.drawer.hide();
+                return;
+            }
+            if ((_a = r2.out) === null || _a === void 0 ? void 0 : _a.cast)
+                finish(r2);
+            else if (last)
+                finish(last);
+        });
         if (r.no) {
             if (r.no.need) {
                 askNeed(ctx, out, r.no, cmd, send);
@@ -3557,15 +3614,7 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
             return;
         }
         ctx.redraw();
-        if ((_e = r.out) === null || _e === void 0 ? void 0 : _e.ask) {
-            wrap.replaceChildren();
-            askThen(ctx, out, r.out.ask, done);
-            return;
-        }
-        done(r, cmd);
-        if (!mode.prep)
-            for (const ev of castEvents(ctx, r))
-                afterRolls(ctx, box, ev);
+        finish(r);
     };
     if (mode.held) {
         add('Выпустить заклинание', { t: 'cast', spell: rec.id, held: true });
