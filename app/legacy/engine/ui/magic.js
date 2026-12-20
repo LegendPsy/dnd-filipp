@@ -3,17 +3,23 @@
 import { el, btn, say, sayMarked } from './tabs/parts.js';
 import { formNow } from './form.js';
 import { roman, spellFacts } from './words.js';
-import { openPinned, actLabel, COST_WORDS } from './tabs/fight.js';
-import { tile, costSign, spendsSelf } from './tile.js';
-import { resClass, resLook } from './res.js';
+import { openPinned, actLabel, costSign, spellLack, isAuto, autoMark, COST_WORDS } from './tabs/fight.js';
+import { resKind, resClass, resLook, costPips } from './res.js';
+import { raceGlyph } from './race-signs.js';
 import { featureText } from '../../texts/ru/describe.js';
 import { nameOf, itemSheet } from './tabs/bag.js';
 import { tabIcon } from './magic-tabs.js';
 import { PACT_RES } from '../core/derive.js';
+import { castWays } from '../core/gather.js';
 import { spellTexts } from '../../texts/ru/spells/index.js';
 import { srcRef, hasDesc, onName, originBox, descSheet } from './desc.js';
 import { originOfFeat } from './origin.js';
 const CHOICE_FEAT = /^(asi|spellcasting(-.+)?|.+-extra-spells|sorcerous-origin|arcane-tradition|divine-domain|druid-circle|otherworldly-patron|.+-archetype|primal-path|bard-college|monastic-tradition|sacred-oath|ranger-archetype|roguish-archetype|martial-archetype|artificer-specialist|fighting-style|metamagic|eldritch-invocations|pact-boon)$/;
+const ACT_HINT = ({
+    'lucky-pre': 'заранее', 'lucky-roll': 'после броска', 'lucky-foe': 'по вам атакуют', 'portent': 'любой бросок', 'portent-self': 'свой бросок',
+});
+let dupNames = new Set();
+const drawerLabel = (a) => (dupNames.has(actLabel(a)) && ACT_HINT[a.id] ? `${actLabel(a)}: ${ACT_HINT[a.id]}` : actLabel(a));
 export const LAYOUTS = [
     { id: 'kind', n: 'По видам', s: 'Умения, заклинания по кругам, книга, предметы, особенности — каждый вид своим разделом. Ленты внизу у всех героев одинаковые.' },
     { id: 'dense', n: 'Плотно', s: 'Все виды одним разделом подряд, без пустых мест. Листов меньше всего, листать почти не нужно.' },
@@ -156,6 +162,14 @@ export function magicOf(ctx) {
 function byKind(ctx, m) {
     var _a, _b;
     const out = [];
+    const seenN = new Set();
+    dupNames = new Set();
+    for (const a of [...m.pools.flatMap((p) => p.acts.map((x) => x.a)), ...m.solo]) {
+        const n = actLabel(a);
+        if (seenN.has(n))
+            dupNames.add(n);
+        seenN.add(n);
+    }
     const actGroups = [];
     for (const p of m.pools)
         actGroups.push({ grid: 'mg-one', tiles: [poolCard(ctx, p)] });
@@ -225,7 +239,7 @@ function circleGroups(ctx, m, list) {
     return groups;
 }
 function poolCard(ctx, p) {
-    var _a, _b, _c, _d;
+    var _a, _b, _c, _d, _e, _f;
     const card = el('section', 'mg-pool');
     const ref = p.acts.length ? undefined : srcRef(ctx, (_b = (_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a[p.id]) === null || _b === void 0 ? void 0 : _b.src);
     const h = ref && hasDesc(ctx, ref) ? btn('mg-pool-h is-read', () => descSheet(ctx, ref)) : el('div', 'mg-pool-h');
@@ -233,18 +247,120 @@ function poolCard(ctx, p) {
     card.append(h);
     if (p.acts.length) {
         const list = el('div', 'mg-pool-acts');
-        for (const { a } of (p.acts))
-            list.append(tile(ctx, { kind: 'act', act: a, head: p.id }, () => openPinned(ctx, { k: 'act', id: a.id }), { cls: 'mg-chip' }));
+        for (const { a, price, per } of (p.acts)) {
+            const b = btn('mg-chip', () => openPinned(ctx, { k: 'act', id: a.id }));
+            b.dataset.act = a.id;
+            const auto = isAuto(ctx, a);
+            const c = auto ? null : costSign(a.cost);
+            if (c)
+                b.append(c);
+            b.append(el('span', '', drawerLabel(a)));
+            if (auto) {
+                b.classList.add('is-auto');
+                b.append(autoMark());
+            }
+            const cp = price || per ? costPips(resKind(p.id), price || 1, per || undefined, p.id, (_f = (_e = ctx.sheet.res) === null || _e === void 0 ? void 0 : _e[p.id]) === null || _f === void 0 ? void 0 : _f.src) : null;
+            if (cp)
+                b.append(cp);
+            list.append(b);
+        }
         card.append(list);
     }
     return card;
 }
-function actRow(ctx, a) {
-    return tile(ctx, { kind: 'act', act: a }, (e) => { if (onName(e))
-        return; openPinned(ctx, { k: 'act', id: a.id }) || ctx.drawer.show({ title: actLabel(a), body: (box) => say(box, a.note || '') }); }, { cls: 'mg-act' });
+function srcName(ctx, src) {
+    const ref = srcRef(ctx, src);
+    if (!ref || !hasDesc(ctx, ref))
+        return document.createTextNode((src === null || src === void 0 ? void 0 : src.n) || '');
+    const w = el('span', 'desc-link src-link', src.n || '');
+    w.setAttribute('role', 'button');
+    w.tabIndex = 0;
+    w.dataset.desc = ref;
+    return w;
+}
+function actRow(ctx, a, from) {
+    var _a, _b, _c, _d, _e;
+    const b = btn('mg-act', (e) => { if (onName(e))
+        return; openPinned(ctx, { k: 'act', id: a.id }) || ctx.drawer.show({ title: actLabel(a), body: (box) => say(box, a.note || '') }); });
+    b.dataset.act = a.id;
+    const auto = isAuto(ctx, a);
+    const c = auto ? null : costSign(a.cost);
+    b.append(c || el('i', 'cost cost-free'));
+    if (auto)
+        b.classList.add('is-auto');
+    const t = el('span', 'mg-act-t');
+    const item = ((_a = a.src) === null || _a === void 0 ? void 0 : _a.kind) === 'item';
+    t.append(el('b', '', item && a.spell ? (((_b = ctx.rules.spells.get(a.spell)) === null || _b === void 0 ? void 0 : _b.n) || actLabel(a)) : drawerLabel(a)));
+    if (from && item) {
+        const it = spendsSelf(a) ? (((_c = ctx.hero.bag) === null || _c === void 0 ? void 0 : _c.items) || []).find((x) => x.uid === (a.item || a.src.uid)) : undefined;
+        const sm = el('small', '');
+        sm.append(srcName(ctx, a.src), it ? ` · ${(_d = it.n) !== null && _d !== void 0 ? _d : 1}` : '');
+        t.append(sm);
+    }
+    b.append(t);
+    const r = (_e = ctx.sheet.res) === null || _e === void 0 ? void 0 : _e[a.res || a.id];
+    if (r)
+        b.append(pips(r.left, r.max, 'pip-stone ' + resLook(a.res || a.id, r.src)));
+    if (auto)
+        b.append(autoMark());
+    return b;
 }
 function spellTile(ctx, x) {
-    return tile(ctx, { kind: 'spell', rec: x.rec, sp: x.sp, srcs: x.srcs }, () => openPinned(ctx, { k: 'spell', id: x.rec.id }), { cls: 'mg-sp' });
+    var _a, _b, _c;
+    const { rec, sp } = x;
+    const b = btn('mg-sp', () => openPinned(ctx, { k: 'spell', id: rec.id }));
+    b.dataset.spell = rec.id;
+    const h = el('span', 'mg-sp-h');
+    const c = costSign(rec.time);
+    if (c) {
+        c.classList.add('mg-sp-c');
+        b.classList.add('has-c');
+        b.append(c);
+    }
+    h.append(el('b', 'mg-sp-n', rec.n));
+    const srcs = ((_a = x.srcs) === null || _a === void 0 ? void 0 : _a.length) ? x.srcs : [sp];
+    const marks = el('span', 'mg-sp-m');
+    if (rec.lvl) {
+        const byCell = castWays(ctx.sheet, ctx.rules, rec.id).filter((w) => w.via === 'slot' || w.via === 'pact');
+        if (byCell.length) {
+            const on = byCell.some((w) => w.ok);
+            const m = el('i', 'mg-mk mg-mk-slot' + (on ? ' is-on' : ''));
+            m.append(el('i', 'pip rs rs-slot' + (on ? '' : ' is-spent')));
+            m.title = on ? 'Можно ячейкой' : 'Ячеек этого круга не осталось';
+            marks.append(m);
+        }
+        for (const s of srcs.filter((y) => y.how === 'innate' && y.res)) {
+            const r = (_b = ctx.sheet.res) === null || _b === void 0 ? void 0 : _b[s.res];
+            if (!r)
+                continue;
+            if (s.from === 'race') {
+                const m = el('i', 'mg-mk mg-mk-race' + (r.left > 0 ? ' is-on' : ''));
+                m.innerHTML = raceGlyph((_c = ctx.hero.build) === null || _c === void 0 ? void 0 : _c.race);
+                m.title = r.left > 0 ? 'Бесплатный раз от расы' : 'Бесплатный раз потрачен';
+                marks.append(m);
+            }
+            else
+                marks.append(pips(r.left, r.max, 'pip-stone ' + resLook(s.res, r.src)));
+        }
+    }
+    b.append(h);
+    if (spellLack(ctx, rec, sp))
+        b.classList.add('is-spent');
+    if (marks.childElementCount) {
+        b.classList.add('has-m');
+        b.append(marks);
+    }
+    const words = [];
+    if (!c)
+        words.push(spellFacts(rec).time || '');
+    if (rec.conc)
+        words.push('концентрация');
+    if (rec.ritual)
+        words.push('ритуал');
+    const w = words.filter(Boolean).join(' · ');
+    if (w)
+        b.append(el('span', 'mg-sp-t', w));
+    return b;
 }
 function bookRow(ctx, b, lvl) {
     const { rec } = b;
@@ -278,16 +394,34 @@ function bookSheet(ctx, rec) {
         },
     });
 }
+export const spendsSelf = (a) => (a.pay || []).some((p) => p.item !== undefined);
 export function nameCount(n, q) {
     const b = el('b', '', n);
     if (q !== undefined)
         b.append(el('span', 'mg-q', ` · ${q}`));
     return b;
 }
+const itemActName = (ctx, a) => { var _a; return (a.spell ? (((_a = ctx.rules.spells.get(a.spell)) === null || _a === void 0 ? void 0 : _a.n) || actLabel(a)) : actLabel(a)); };
 function itemCard(ctx, x) {
     if (x.acts.length === 1) {
         const a = x.acts[0];
-        return tile(ctx, { kind: 'act', act: a }, () => openPinned(ctx, { k: 'act', id: a.id }) || itemSheet(ctx, x.uid), { cls: 'mg-item-one' });
+        const t = btn('mg-item mg-item-one', () => openPinned(ctx, { k: 'act', id: a.id }) || itemSheet(ctx, x.uid));
+        t.dataset.act = a.id;
+        const c = costSign(a.cost);
+        if (c)
+            t.append(c);
+        const body = el('span', 'mg-item-t');
+        const h = el('span', 'mg-item-h');
+        h.append(nameCount(x.n.replace(/(\d) (круг)/g, '$1\u00a0$2'), x.q));
+        body.append(h);
+        const an = itemActName(ctx, a);
+        const same = an.toLowerCase().replace(/ё/g, 'е') === x.n.toLowerCase().replace(/ё/g, 'е');
+        if (!same)
+            body.append(el('small', 'mg-item-a', an));
+        if (x.ch)
+            body.append(pips(x.ch.left, x.ch.max, 'pip-gem ' + resClass('charge')));
+        t.append(body);
+        return t;
     }
     const card = el('section', 'mg-item mg-item-many');
     const h = btn('mg-item-h', () => itemSheet(ctx, x.uid));
@@ -296,13 +430,20 @@ function itemCard(ctx, x) {
         h.append(pips(x.ch.left, x.ch.max, 'pip-gem ' + resClass('charge')));
     card.append(h);
     const list = el('div', 'mg-pool-acts');
-    for (const a of x.acts)
-        list.append(tile(ctx, { kind: 'act', act: a, head: x.uid }, () => openPinned(ctx, { k: 'act', id: a.id }) || itemSheet(ctx, x.uid), { cls: 'mg-chip' }));
+    for (const a of x.acts) {
+        const b = btn('mg-chip', () => openPinned(ctx, { k: 'act', id: a.id }) || itemSheet(ctx, x.uid));
+        b.dataset.act = a.id;
+        const c = costSign(a.cost);
+        if (c)
+            b.append(c);
+        b.append(el('span', '', itemActName(ctx, a)));
+        list.append(b);
+    }
     card.append(list);
     return card;
 }
 function featChip(ctx, f) {
-    return tile(ctx, { kind: 'feat', f }, () => {
+    const b = btn('mg-ft', () => {
         const t = f.beast && f.note ? ({ s: f.note }) : featureText(f);
         const og = f.beast ? null : originOfFeat(ctx, f);
         ctx.drawer.show({ title: f.n, sub: f.beast ? 'особенность облика, работает сама' : `${(og === null || og === void 0 ? void 0 : og.kind) || 'умение'} · работает само`, body: (box) => { const o = originBox(ctx, og || undefined, f.n); if (o)
@@ -313,7 +454,12 @@ function featChip(ctx, f) {
             else if (f.note)
                 say(box, f.note); if (t === null || t === void 0 ? void 0 : t.up)
                 sayMarked(box, t.up); } });
-    }, { cls: 'mg-ft' + (f.beast ? ' is-beast' : '') });
+    });
+    b.dataset.feat = f.id;
+    if (f.beast)
+        b.classList.add('is-beast');
+    b.textContent = f.n;
+    return b;
 }
 export function mountMagic(app, ctx, opt = {}) {
     const kv = opt.kv || sessionStorage;
