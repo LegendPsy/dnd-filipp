@@ -35,7 +35,7 @@ const CHOICE_FEAT = /^(asi|spellcasting(-.+)?|.+-extra-spells|sorcerous-origin|a
 
 /** Два умения с одним именем в шторке различаются подписью (шаг 6 доделки): Везунчик до и после броска, Знамение на любой и на свой бросок. */
 const ACT_HINT = /** @type {Record<string, string>} */ ({
-  'lucky-pre': 'заранее', 'lucky-roll': 'перебросить', 'portent': 'любой бросок', 'portent-self': 'свой бросок',
+  'lucky-pre': 'заранее', 'lucky-roll': 'после броска', 'lucky-foe': 'по вам атакуют', 'portent': 'любой бросок', 'portent-self': 'свой бросок',
 });
 /** Имена, что в шторке встречаются дважды (собирается в byKind). @type {Set<string>} */
 let dupNames = new Set();

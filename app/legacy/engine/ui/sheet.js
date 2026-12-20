@@ -14,7 +14,7 @@ import { mountParty } from './party.js';
 import { mountSwipe } from './swipe.js';
 import { mountMagic, gearIcon } from './magic.js';
 import { mountTray } from './tray.js';
-import { boostModel, rollQuery, yesOf, afterItems } from './tray-boost.js';
+import { boostModel, rollQuery, yesOf, afterItems, AFTER_EVENT } from './tray-boost.js';
 import { historySheet } from './history.js';
 import { enablePress } from './press.js';
 import { mountCharacter } from './tabs/character.js';
@@ -236,6 +236,7 @@ export function mountSheet(root, opts) {
                     if (hasDice(r.events))
                         sessAdd(r.events);
                     tray.show(r.events || [], spec, cancelRoll, same && hasDice(r.events));
+                    moreByDefault(r.events || []);
                 }
                 app.dispatchEvent(new CustomEvent('app-played', { detail: { cmd } }));
             }
@@ -440,6 +441,11 @@ export function mountSheet(root, opts) {
             draw();
         }
     }
+    function moreByDefault(events) {
+        const e = events.find((x) => { var _a; return x.t === 'roll' && !x.re && ((_a = x.dice) === null || _a === void 0 ? void 0 : _a.length) && AFTER_EVENT[x.kind]; });
+        if (e)
+            tray.more(e.id, () => afterItems(ctx, e.id, AFTER_EVENT[e.kind]));
+    }
     function redoRoll(spec, change) {
         var _a, _b;
         if (j !== spec.after)
@@ -491,6 +497,7 @@ export function mountSheet(root, opts) {
         if (pending)
             pending.after = j;
         tray.show(r.events || [], { ...spec, on, adv, after: j, redo: true }, undefined, !!memo);
+        moreByDefault(r.events || []);
         if (spec.onRedo)
             spec.onRedo(r);
         else
