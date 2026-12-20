@@ -412,10 +412,17 @@ export function mountTray(app, opts = {}) {
     if (moreThrow) {
       for (const e of re) {
         const old = was.get(e.id);
+        const n0 = fresh.length;
         e.dice.forEach((/** @type {any} */ d, /** @type {number} */ i) => {
           const o = old?.dice?.[i];
-          if (!o || o.v !== d.v || o.d !== d.d) fresh.push({ sides: d.d, value: Math.abs(d.v) });
+          if (!o || o.v !== d.v || o.d !== d.d || o.was !== d.was) fresh.push({ sides: d.d, value: Math.abs(d.v) });
         });
+        // переброс выпал тем же числом (8 → 8): кубик всё равно бросили заново — он падает в лоток, а не молча
+        // остаётся прежним (иначе «Бросьте новый к20» не появляется и итог не обновляется)
+        if (fresh.length === n0 && (e.re || 0) > (old?.re || 0)) {
+          const d = e.dice.find((/** @type {any} */ x) => x.was !== undefined) || e.dice[0];
+          if (d) fresh.push({ sides: d.d, value: Math.abs(d.v) });
+        }
         // кость прибавки к к20 (Вдохновение барда, Острые слова) — в plus
         for (const p of (e.plus || []).slice(old?.plus?.length || 0)) if (p.d) fresh.push({ sides: p.d, value: p.v });
       }
