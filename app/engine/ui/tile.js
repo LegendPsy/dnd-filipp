@@ -243,6 +243,17 @@ export function tilePay(ctx, a) {
   return out;
 }
 
+/**
+ * Трата ячейки заклинанием (Алексей 2026-12-20: «на плитке не видно ячейки, которую она тратит»): по общему списку
+ * способов ядра (castWays), ячейка или ячейка договора; заговор ячейку не тратит.
+ * @param {any} ctx @param {any} rec @returns {ReturnType<typeof tilePay>}
+ */
+export function spellPay(ctx, rec) {
+  if (!rec?.lvl) return [];
+  const cell = castWays(ctx.sheet, ctx.rules, rec.id).filter((w) => w.via === 'slot' || w.via === 'pact');
+  return cell.length ? [{ kind: 'slot', n: 1, off: !cell.some((w) => w.ok) }] : [];
+}
+
 /** Знаки трат «не запас» для плитки. @param {ReturnType<typeof tilePay>} pay @returns {HTMLElement[]} */
 export function payMarks(pay) {
   /** @type {HTMLElement[]} */
@@ -333,6 +344,8 @@ function tileWhat(ctx, x) {
       gist: spellGist(ctx, rec) || (rec.dur === 'inst' ? f.range : f.dur) || '',
       // бесплатный раз до отдыха (раса, черта) — запасом у имени; ячейку показывает круг (римская цифра)
       res: free, race,
+      // ячейкой — тот же знак ячейки, что у умений (payMarks): горит — есть ячейка этого круга, тускло — нет
+      pay: spellPay(ctx, rec),
       spent: !costOpen(ctx, cost) || !!spellLack(ctx, rec, x.sp),
       // концентрация и ритуал — новое знание о заклинании, ставятся после смысла
       more: [rec.conc ? 'концентрация' : '', rec.ritual ? 'ритуал' : ''].filter(Boolean),

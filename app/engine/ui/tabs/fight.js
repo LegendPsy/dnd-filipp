@@ -39,7 +39,7 @@ import { tierOf, inspReroll } from '../../core/derive.js';
 import { raceGlyph } from '../race-signs.js';
 import { classGlyph } from '../class-signs.js';
 import { actsOf } from '../drawer.js';
-import { COST_WORDS, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, actN, itemVerb, actHint, tile, tileEl, tilePay, payMarks, isAuto, autoMark } from '../tile.js';
+import { COST_WORDS, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, actN, itemVerb, actHint, tile, tileEl, tilePay, payMarks, spellPay, isAuto, autoMark } from '../tile.js';
 export { COST_WORDS, dmgWord, costOpen, costSign, spellLack, spellGist, isAuto, autoMark } from '../tile.js';
 
 /** «1d8 + 2» → «1к8 + 2». @param {string} d */
@@ -2447,6 +2447,8 @@ function atkCard(ctx, a) {
   const lie = a.away ? awayLike(ctx, a).length : 0;
   const b = tileEl({
     kind: 'atk', id: a.uid || a.with, lvl: a.kind === 'spell' ? a.lvl || 0 : 0, cost, res: null,
+    // заклинание-атака тратит ячейку — тот же знак, что на любой плитке заклинания (spellPay)
+    pay: a.kind === 'spell' ? spellPay(ctx, ctx.rules.spells.get(a.with)) : [],
     n: a.kind === 'unarmed' ? 'Удар без оружия' : a.n || ctx.rules.spells.get(a.with)?.n || a.with,
     // вторая строка — только урон: сколько костей какого вида (попадание и Сл — в шторке атаки; Алексей 2026-12-14)
     gist: a.away ? `лежит${lie > 1 ? ` ${lie} шт.` : ''}: поднять` : atkDmg(a) || atkLine(a),

@@ -745,6 +745,11 @@ button.mk-cnd {
 /* подпись не влезла даже короткой (fitHints) — строки нет, смысл в шторке */
 .ft-card-h.is-gone { display: none; }
 .ft-card.is-spent, .ft-basic.is-spent { opacity: .5; }
+/* трата не из запаса (ячейка, заряды, кости хитов: payMarks) — камешком в правом верхнем углу плитки, а не в строке имени:
+   иначе длинное имя переносится и на «Бое» теряется ряд плиток (Алексей 2026-12-20: трата видна везде, ряды не теряем) */
+.ft-card { position: relative; }
+.ft-card .ft-card-n > .rs-cost[data-pay] { position: absolute; top: 4px; right: 4px; margin: 0; gap: 1px; }
+.ft-card .ft-card-n > .rs-cost[data-pay] .pip { width: 7px; height: 7px; }
 /* бесплатный раз от расы (вариант А, Алексей 2026-12-13): знак расы у имени; горит — можно, выгравирован — потрачен */
 .tk-mk { display: block; line-height: 0; font-style: normal; color: #1a171e; filter: drop-shadow(0 1px 0 rgba(255, 255, 255, .14)) drop-shadow(0 -1px 0 rgba(0, 0, 0, .6)); }
 .tk-mk svg { display: block; width: 15px; height: 15px; }

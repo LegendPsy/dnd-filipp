@@ -209,6 +209,12 @@ export function tilePay(ctx, a) {
     }
     return out;
 }
+export function spellPay(ctx, rec) {
+    if (!(rec === null || rec === void 0 ? void 0 : rec.lvl))
+        return [];
+    const cell = castWays(ctx.sheet, ctx.rules, rec.id).filter((w) => w.via === 'slot' || w.via === 'pact');
+    return cell.length ? [{ kind: 'slot', n: 1, off: !cell.some((w) => w.ok) }] : [];
+}
 export function payMarks(pay) {
     const out = [];
     for (const p of pay) {
@@ -279,6 +285,7 @@ function tileWhat(ctx, x) {
             kind: 'spell', id: rec.id, n: rec.n, lvl: rec.lvl || 0, cost,
             gist: spellGist(ctx, rec) || (rec.dur === 'inst' ? f.range : f.dur) || '',
             res: free, race,
+            pay: spellPay(ctx, rec),
             spent: !costOpen(ctx, cost) || !!spellLack(ctx, rec, x.sp),
             more: [rec.conc ? 'концентрация' : '', rec.ritual ? 'ритуал' : ''].filter(Boolean),
         };
