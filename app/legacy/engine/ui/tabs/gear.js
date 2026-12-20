@@ -292,19 +292,26 @@ function kindTile(ctx, kind) {
     return b;
 }
 function kindRows(ctx, kind, list) {
+    var _a;
     for (const [card, what] of KIND[kind].rows) {
         const here = card === 'off' ? at(ctx, 'shield') : hereOf(ctx, card);
         const shell = card === 'armor' && !here.length && bodyOf(ctx).shell;
-        const r = btn('gr-pick-r gq-place', () => placeSheet(ctx, card));
-        r.dataset.place = card === 'off' ? 'shield' : card;
+        const slot = card === 'off' ? 'shield' : card;
+        const can = (((_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.items) || []).filter((x) => !here.includes(x) && (card === 'off' ? placesOf(ctx, x).includes('shield') : target(placesOf(ctx, x), card, ctx, x)));
+        const state = here.length ? 'is-on' : shell || !can.length ? 'is-nothing' : 'is-can';
+        const r = state === 'is-nothing' ? el('div', 'gr-pick-r gq-place is-nothing') : btn(`gr-pick-r gq-place ${state}`, () => placeSheet(ctx, card));
+        r.dataset.place = slot;
         if (here.some((x) => troubleOf(ctx, x)))
             r.classList.add('is-warn');
         const t = el('span', 'gr-pick-t');
         const n = card === 'off' ? 'Щит' : card === 'armor' ? 'Доспех' : PLACES[card].n;
-        t.append(el('small', 'gr-pick-h', shell ? `${n} · на панцирь не надевается` : what ? `${n} · ${what}` : n), el('span', 'gr-pick-n' + (here.length || shell ? '' : ' is-none'), shell ? 'Панцирь' : here.length ? here.map((x) => nameOf(ctx, x)).join(', ') : 'ничего'));
+        t.append(el('small', 'gr-pick-h', shell ? `${n} · на панцирь не надевается` : what ? `${n} · ${what}` : n), el('span', 'gr-pick-n', shell ? 'Панцирь' : here.length ? here.map((x) => nameOf(ctx, x)).join(', ')
+            : can.length ? 'пусто' : 'в сумке нечего надеть'));
         r.append(t);
-        if (!here.length && !shell)
-            r.append(el('span', 'gq-put', 'надеть'));
+        if (state === 'is-on')
+            r.append(el('span', 'gq-mark', 'надето'));
+        else if (state === 'is-can')
+            r.append(el('span', 'gq-put', `надеть · ${can.length}`));
         list.append(r);
     }
 }
@@ -371,16 +378,6 @@ function raceNotes(ctx, kind) {
         out.push('Тело кентавра: доспех и щит носят как обычно, волшебный доспех сам подстраивается под тело.');
     return out;
 }
-const DOTS = {
-    human: {
-        head: [50, 14], neck: [50, 36], cloak: [64, 43], armor: [50, 62], clothes: [43, 78], belt: [50, 96],
-        wrists: [27, 84], hands: [24, 96], ring: [77, 99], main: [21, 104], off: [79, 104], feet: [41, 199], bags: [64, 100],
-    },
-    horse: {
-        head: [34, 14], neck: [34, 34], cloak: [46, 41], armor: [34, 56], clothes: [28, 70], belt: [34, 80],
-        wrists: [14, 76], hands: [12, 87], ring: [57, 88], main: [10, 94], off: [58, 94], feet: [39, 199], bags: [96, 84],
-    },
-};
 function silhouette(b) {
     const wing = b.wings ? (b.horse
         ? '<path class="gq-wing" d="M44 42 C64 18 84 14 98 20 C86 30 74 44 62 60 Z"/>'
@@ -403,34 +400,14 @@ function silhouette(b) {
         + `<path class="${b.hooves ? 'gq-hoof' : 'gq-foot'}" d="M35 194 h12 v6 h-12 Z M53 194 h12 v6 h-12 Z"/>`;
 }
 function figure(ctx) {
-    var _a;
     const b = bodyOf(ctx);
     const shape = b.horse ? 'horse' : 'human';
-    const pts = DOTS[shape];
-    const on = new Set();
-    for (const it of ((_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.items) || []) {
-        if (it.eq === undefined)
-            continue;
-        if (['main', 'both'].includes(it.eq))
-            on.add('main');
-        if (['off', 'shield', 'both'].includes(it.eq))
-            on.add('off');
-        if (it.eq === 'ring1' || it.eq === 'ring2')
-            on.add('ring');
-        else if (it.eq === 'worn') {
-            const k = wornKind(recOf(ctx, it));
-            on.add(k === 'jewel' ? 'neck' : k);
-        }
-        else if (pts[it.eq])
-            on.add(it.eq);
-    }
-    const dots = [...on].filter((k) => pts[k]).map((k) => `<circle class="gq-dot" cx="${pts[k][0]}" cy="${pts[k][1]}" r="3"/>`).join('');
     const w = shape === 'horse' ? 150 : 100;
     const g = b.small ? `<g transform="translate(${w * 0.13} ${210 * 0.26}) scale(.74)">` : '<g>';
     const box = el('div', 'gq-fig');
     box.dataset.body = [shape, b.small && 'small', b.shell && 'shell', b.wings && 'wings'].filter(Boolean).join(' ');
     const pic = el('span', 'gq-pic');
-    pic.innerHTML = `<svg viewBox="0 0 ${w} 210" role="img" aria-label="Образ героя${b.n ? ': ' + b.n.replace(/[<>"&]/g, '') : ''}">${g}<g class="gq-body">${silhouette(b)}</g>${dots}</g></svg>`;
+    pic.innerHTML = `<svg viewBox="0 0 ${w} 210" role="img" aria-label="Образ героя${b.n ? ': ' + b.n.replace(/[<>"&]/g, '') : ''}">${g}<g class="gq-body">${silhouette(b)}</g></g></svg>`;
     box.append(pic, acTile(ctx));
     return box;
 }
