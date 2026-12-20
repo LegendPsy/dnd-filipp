@@ -39,8 +39,8 @@ import { tierOf, inspReroll } from '../../core/derive.js';
 import { raceGlyph } from '../race-signs.js';
 import { classGlyph } from '../class-signs.js';
 import { actsOf } from '../drawer.js';
-import { COST_WORDS, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, actN, itemVerb, actHint, tile, tileEl, tilePay, payMarks } from '../tile.js';
-export { COST_WORDS, dmgWord, costOpen, costSign, spellLack, spellGist } from '../tile.js';
+import { COST_WORDS, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, actN, itemVerb, actHint, tile, tileEl, tilePay, payMarks, isAuto, autoMark } from '../tile.js';
+export { COST_WORDS, dmgWord, costOpen, costSign, spellLack, spellGist, isAuto, autoMark } from '../tile.js';
 
 /** «1d8 + 2» → «1к8 + 2». @param {string} d */
 const dd = (d) => dice(d);
@@ -705,15 +705,7 @@ function secondWhy(ctx) {
   return secondWhyCore(/** @type {any} */ ({ st: ctx.hero.state || {}, sheet: () => ctx.sheet }));
 }
 
-/** Умение срабатывает само (cost 'auto'): нажимать нечего, ядро откажет «нажимать не нужно». @param {any} ctx @param {any} a */
-export const isAuto = (ctx, a) => (ctx.rules.acts?.get?.(a.id)?.a || a).cost === 'auto';
-
-/** Пометка «само» на плитке умения вместо знака цены (Алексей 2026-12-19: не кнопкой). */
-export function autoMark() {
-  const m = el('em', 'auto-mark', 'само');
-  m.title = 'Срабатывает само, нажимать не нужно';
-  return m;
-}
+// isAuto, autoMark живут в tile.js (плитка решает «само» одна на все окна)
 
 /**
  * Когда умение «само» срабатывает, словами: «Срабатывает само: вы попали атакой по существу.»

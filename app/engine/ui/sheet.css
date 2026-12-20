@@ -745,6 +745,10 @@ button.mk-cnd {
 /* подпись не влезла даже короткой (fitHints) — строки нет, смысл в шторке */
 .ft-card-h.is-gone { display: none; }
 .ft-card.is-spent, .ft-basic.is-spent { opacity: .5; }
+/* бесплатный раз от расы (вариант А, Алексей 2026-12-13): знак расы у имени; горит — можно, выгравирован — потрачен */
+.tk-mk { display: block; line-height: 0; font-style: normal; color: #1a171e; filter: drop-shadow(0 1px 0 rgba(255, 255, 255, .14)) drop-shadow(0 -1px 0 rgba(0, 0, 0, .6)); }
+.tk-mk svg { display: block; width: 15px; height: 15px; }
+.tk-mk.is-on { color: var(--c-accent); filter: drop-shadow(0 0 3px color-mix(in srgb, var(--c-accent) 55%, transparent)); }
 .ft-card.is-off .ft-card-h { color: var(--c-warn); }
 .ft-more-b { align-items: center; text-align: center !important; border-style: dashed; background: none; box-shadow: none; }
 .ft-more-b .ft-card-h { color: var(--c-accent); }
@@ -1593,7 +1597,7 @@ button.mk-name {
 /* СРАБАТЫВАЕТ САМО (Алексей 2026-12-19): умение без нажатия не похоже на кнопку — пунктирная рамка без заливки
    и тихая пометка «само» вместо знака цены; в шторке умения вместо «Использовать» — строка, когда оно сработает */
 .sheet .is-auto { background: none !important; border-style: dashed !important; box-shadow: none !important; }
-.auto-mark, .sheet .mg-chip em.auto-mark {
+.auto-mark, .sheet .ft-card em.auto-mark {
   flex: none; display: inline-block; padding: 2px 6px; border: 1px dashed currentColor; border-radius: 999px; background: none;
   font: 600 11px/1.1 var(--f-text); font-style: normal; color: var(--c-ink-soft); white-space: nowrap;
 }

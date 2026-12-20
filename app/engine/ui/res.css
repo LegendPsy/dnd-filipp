@@ -28,7 +28,6 @@
 .pip.rs-insp { clip-path: none; background: var(--rs-insp); -webkit-mask: var(--rs-m-flame) center / contain no-repeat; mask: var(--rs-m-flame) center / contain no-repeat; }
 .pip.rs.is-spent { opacity: .26; }
 /* «можно ячейкой» на плитке заклинания — та же ячейка-квадратик (без гнезда, Алексей 2026-12-14); потрачено — тускло */
-.mg-mk-slot, .mg-mk-slot.is-on { filter: none; }
 /* круг заклинания (Алексей 2026-12-13): римская цифра — того же синего цвета и той же подачи, что ячейки:
    синяя цифра в тонкой синей рамке везде (плитки «Боя», строка ячеек, шапки кругов в шторке, «Отыгрыш») */
 .tk-lvl, .tk-slot b, .skin-glass .talk .tk-lvl, .skin-diary .talk .tk-lvl, .talk .tk-lvl {
@@ -46,8 +45,6 @@
 .fight .ft-gem[aria-pressed="true"] .ft-face { outline: 2.5px solid var(--hl-c, var(--c-gem, #f3d9a4)); outline-offset: 2px; }
 .fight .ft-gem .ft-face { border-radius: 50%; }
 .fight .ft-gem[data-gem="bonus"] { --hl-c: var(--cost-bon); } .fight .ft-gem[data-gem="reaction"] { --hl-c: var(--cost-rea); }
-/* нечем наложить заклинание (нет ячеек нужного круга) — плитка в шторке гаснет, как карточка «Боя» */
-.mg-sp.is-spent { opacity: .5; }
 .fight[data-hl] .ft-card.is-spent:is(:has(.cost-action), :has(.cost-bonus), :has(.cost-reaction)) { opacity: .55; }
 /* КРАЙ КНОПКИ ЦВЕТОМ ЦЕНЫ ХОДА (Алексей 2026-12-14, выбрана «рамка целиком»): ромба, треугольника и молнии на кнопках
    больше нет — вся рамка кнопки окрашена: золото — действие, оранжевый — бонусное, аметист — реакция (была голубой; голубое/бирюзовое — ячейки).
@@ -60,7 +57,6 @@ button:not(.ft-gem):has(.cost-bonus) { --cost-e: var(--cost-bon); }
 button:not(.ft-gem):has(.cost-reaction) { --cost-e: var(--cost-rea); }
 button:not(.ft-gem):is(:has(.cost-action), :has(.cost-bonus), :has(.cost-reaction)) { border: 1.5px solid var(--cost-e) !important; }
 button:not(.ft-gem) .cost:not(.cost-free) { display: none !important; }
-.mg-sp.has-c { padding-left: 12px; }
 /* в тексте описаний: слово «действием» / «бонусным действием» / «реакцией» в тонкой рамке того же цвета */
 .mk-ta, .mk-tb, .mk-tr { border: 1px solid var(--cost-e); border-radius: 4px; padding: 0 3px; }
 .mk-ta { --cost-e: var(--cost-act); } .mk-tb { --cost-e: var(--cost-bon); } .mk-tr { --cost-e: var(--cost-rea); }
@@ -74,12 +70,10 @@ button:not(.ft-gem) .cost:not(.cost-free) { display: none !important; }
 .tk-slots { column-gap: 9px; } .tk-slots .tk-slot { gap: 4px; }
 /* НЕ ТРАТИТ ХОД (Алексей 2026-12-14, выбран «без знака»): пустого кружка нет, обычная бесцветная рамка —
    раз цвет рамки и есть цена хода, бесцветная значит «ход не тратит» (двойную отверг: заговоров много) */
-.mg-act > .cost-free { display: none !important; }
 /* ЦЕНА В ЗАПАСЕ ЗНАКАМИ (Алексей 2026-12-14): «тратит 2 единицы» — две звёздочки того же вида, что у героя */
 .rs-cost { display: inline-flex; align-items: center; gap: 2px; margin-left: 4px; vertical-align: -1px; flex: none; }
 .rs-cost .pip { width: 9px; height: 9px; display: inline-block; }
 .rs-cost[data-per]::after { content: attr(data-per); font: 600 11px/1 var(--f-text); color: var(--c-ink-soft); margin-left: 3px; white-space: nowrap; }
-.mg-chip .rs-cost { margin-left: auto; }
 /* СВОЙ ЗНАЧОК У КАЖДОГО ЗАПАСА (Алексей 2026-12-15): ЗНАЧОК = КАКОЙ ЗАПАС, ЦВЕТ = ОТКУДА. Рисунок — маской (--rs-m),
    цвет — круглый переход: середина --rs-a (подкласс или класс) к краю --rs-b. Рисунок и цвета ставит res.js (rs-k<номер>).
    Свечение не мигает; потрачено — тот же знак тускло. Рисунку нужен размер: камешек со значком не мельче 13 точек. */
@@ -89,12 +83,8 @@ button:not(.ft-gem) .cost:not(.cost-free) { display: none !important; }
   width: 13px; height: 13px; }
 .rs-cost .pip.rs.rs-ic { width: 12px; height: 12px; }
 .char .pip.rs.rs-ic { width: 11px; height: 11px; }
-.mg-sp-m .mg-pips .pip.rs.rs-ic { width: 11px; height: 11px; }
 .char .pips.is-many:has(.rs-ic) { grid-template-columns: repeat(var(--cols), 9px); }
 .char .pips.is-many .pip.rs.rs-ic { width: 9px; height: 9px; }
-/* значки крупнее старых камешков: в узкой плитке шторки камешки не теснят имя умения, а переносятся вторым рядом */
-.mg-act > .mg-pips:has(.rs-ic) { flex: none; max-width: 40%; justify-content: flex-end; gap: 2px; }
-.mg-act > .mg-pips .pip.rs.rs-ic { width: 12px; height: 12px; }
 /* «осталось N из M» значками (resPipsEl): в подписях, строках правки, лотке, левой шторке */
 .rs-left { display: inline-flex; align-items: center; gap: 2px; flex-wrap: wrap; vertical-align: -2px; margin-left: 4px; flex: none; }
 .rs-left .pip { display: inline-block; width: 10px; height: 10px; }

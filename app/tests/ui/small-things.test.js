@@ -45,7 +45,8 @@ for (const ph of PHONES) {
     await page.locator('.mg-layer.is-open').waitFor();
     await page.waitForTimeout(400);
     // умения: имена в шторке не повторяются
-    const names = await page.$$eval('.mg-layer.is-open .mg-sec:nth-child(1) .mg-act-t b, .mg-layer.is-open .mg-chip > span:not(.mg-pips)', (xs) => xs.map((x) => (x.textContent || '').trim()).filter(Boolean));
+    // общая плитка: одноимённые кнопки («Знамение») различает подпись — смотрим имя вместе с подписью
+    const names = await page.$$eval('.mg-layer.is-open .mg-sec:nth-child(1) .ft-card', (xs) => xs.map((x) => [x.querySelector('.ft-card-nm')?.textContent, x.querySelector('.ft-card-h')?.textContent].filter(Boolean).join(' · ').trim()).filter(Boolean));
     assert.ok(names.length > 3, 'умения есть');
     assert.deepEqual(names.filter((n, i) => names.indexOf(n) !== i), [], 'одинаковых имён нет: ' + names.join(' | '));
     // книга: закладки листов друг на друга не наезжают

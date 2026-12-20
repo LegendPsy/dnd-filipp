@@ -34,8 +34,8 @@ import { tierOf, inspReroll } from '../../core/derive.js';
 import { raceGlyph } from '../race-signs.js';
 import { classGlyph } from '../class-signs.js';
 import { actsOf } from '../drawer.js';
-import { COST_WORDS, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, actN, itemVerb, actHint, tile, tileEl, tilePay, payMarks } from '../tile.js';
-export { COST_WORDS, dmgWord, costOpen, costSign, spellLack, spellGist } from '../tile.js';
+import { COST_WORDS, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, actN, itemVerb, actHint, tile, tileEl, tilePay, payMarks, isAuto, autoMark } from '../tile.js';
+export { COST_WORDS, dmgWord, costOpen, costSign, spellLack, spellGist, isAuto, autoMark } from '../tile.js';
 const dd = (d) => dice(d);
 export const AB_SAVE = { str: 'Силы', dex: 'Ловкости', con: 'Телосложения', int: 'Интеллекта', wis: 'Мудрости', cha: 'Харизмы' };
 export const BASIC_TEXT = {
@@ -657,12 +657,6 @@ function clsChip(ctx, a, inTile = false) {
 }
 function secondWhy(ctx) {
     return secondWhyCore(({ st: ctx.hero.state || {}, sheet: () => ctx.sheet }));
-}
-export const isAuto = (ctx, a) => { var _a, _b, _c; return (((_c = (_b = (_a = ctx.rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a) || a).cost === 'auto'; };
-export function autoMark() {
-    const m = el('em', 'auto-mark', 'само');
-    m.title = 'Срабатывает само, нажимать не нужно';
-    return m;
 }
 export function autoWords(ctx, a) {
     var _a, _b, _c, _d;

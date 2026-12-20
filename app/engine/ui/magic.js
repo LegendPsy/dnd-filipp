@@ -18,14 +18,13 @@
 import { el, btn, say, sayMarked } from './tabs/parts.js';
 import { formNow } from './form.js';
 import { roman, spellFacts } from './words.js';
-import { openPinned, actLabel, costSign, spellLack, isAuto, autoMark, COST_WORDS } from './tabs/fight.js';
-import { resKind, resClass, resLook, costPips } from './res.js';
-import { raceGlyph } from './race-signs.js';
+import { openPinned, actLabel, COST_WORDS } from './tabs/fight.js';
+import { tile, costSign, spendsSelf } from './tile.js';
+import { resClass, resLook } from './res.js';
 import { featureText } from '../../texts/ru/describe.js';
 import { nameOf, itemSheet } from './tabs/bag.js';
 import { tabIcon } from './magic-tabs.js';
 import { PACT_RES } from '../core/derive.js';
-import { castWays } from '../core/gather.js';
 import { spellTexts } from '../../texts/ru/spells/index.js';
 import { srcRef, hasDesc, onName, originBox, descSheet } from './desc.js';
 import { originOfFeat } from './origin.js';
@@ -34,14 +33,6 @@ import { originOfFeat } from './origin.js';
 const CHOICE_FEAT = /^(asi|spellcasting(-.+)?|.+-extra-spells|sorcerous-origin|arcane-tradition|divine-domain|druid-circle|otherworldly-patron|.+-archetype|primal-path|bard-college|monastic-tradition|sacred-oath|ranger-archetype|roguish-archetype|martial-archetype|artificer-specialist|fighting-style|metamagic|eldritch-invocations|pact-boon)$/;
 
 /** Два умения с одним именем в шторке различаются подписью (шаг 6 доделки): Везунчик до и после броска, Знамение на любой и на свой бросок. */
-const ACT_HINT = /** @type {Record<string, string>} */ ({
-  'lucky-pre': 'заранее', 'lucky-roll': 'после броска', 'lucky-foe': 'по вам атакуют', 'portent': 'любой бросок', 'portent-self': 'свой бросок',
-});
-/** Имена, что в шторке встречаются дважды (собирается в byKind). @type {Set<string>} */
-let dupNames = new Set();
-/** Имя умения для шторки: у одноимённых — с подписью. @param {any} a */
-const drawerLabel = (a) => (dupNames.has(actLabel(a)) && ACT_HINT[a.id] ? `${actLabel(a)}: ${ACT_HINT[a.id]}` : actLabel(a));
-
 /** Раскладки на выбор: как называются и что дают. */
 export const LAYOUTS = [
   { id: 'kind', n: 'По видам', s: 'Умения, заклинания по кругам, книга, предметы, особенности — каждый вид своим разделом. Ленты внизу у всех героев одинаковые.' },
@@ -203,13 +194,6 @@ export function magicOf(ctx) {
 function byKind(ctx, m) {
   /** @type {Section[]} */
   const out = [];
-  const seenN = new Set();
-  dupNames = new Set();
-  for (const a of [...m.pools.flatMap((p) => p.acts.map((/** @type {any} */ x) => x.a)), ...m.solo]) {
-    const n = actLabel(a);
-    if (seenN.has(n)) dupNames.add(n);
-    seenN.add(n);
-  }
   const actGroups = [];
   for (const p of m.pools) actGroups.push({ grid: 'mg-one', tiles: [poolCard(ctx, p)] });
   // умения без общего запаса: по классам, у каждого класса шапка с его именем; умения расы и черт — без шапки, в конце
@@ -287,112 +271,22 @@ function poolCard(ctx, p) {
   card.append(h);
   if (p.acts.length) {
     const list = el('div', 'mg-pool-acts');
-    for (const { a, price, per } of /** @type {any[]} */ (p.acts)) {
-      const b = btn('mg-chip', () => openPinned(ctx, { k: 'act', id: a.id }));
-      b.dataset.act = a.id;
-      const auto = isAuto(ctx, a);
-      const c = auto ? null : costSign(a.cost);
-      if (c) b.append(c);
-      b.append(el('span', '', drawerLabel(a)));
-      // срабатывает само: пометка вместо цены, плитка открывает только описание
-      if (auto) { b.classList.add('is-auto'); b.append(autoMark()); }
-      // цена знаками самого запаса, а не цифрой (Алексей 2026-12-14)
-      const cp = price || per ? costPips(resKind(p.id), price || 1, per || undefined, p.id, ctx.sheet.res?.[p.id]?.src) : null;
-      if (cp) b.append(cp);
-      list.append(b);
-    }
+    // умения запаса — общей плиткой (tile.js); остаток запаса в шапке, на плитке только цена знаками
+    for (const { a } of /** @type {any[]} */ (p.acts)) list.append(tile(ctx, { kind: 'act', act: a, head: p.id }, () => openPinned(ctx, { k: 'act', id: a.id }), { cls: 'mg-chip' }));
     card.append(list);
   }
   return card;
 }
 
-/** Имя источника внутри кнопки: нажимаемое слово (кнопка-хозяин пропускает нажатие, onName). @param {any} ctx @param {any} src */
-function srcName(ctx, src) {
-  const ref = srcRef(ctx, src);
-  if (!ref || !hasDesc(ctx, ref)) return document.createTextNode(src?.n || '');
-  const w = el('span', 'desc-link src-link', src.n || '');
-  w.setAttribute('role', 'button');
-  w.tabIndex = 0;
-  w.dataset.desc = ref;
-  return w;
+/** Умение без общего запаса: общая плитка (tile.js). @param {any} ctx @param {any} a */
+function actRow(ctx, a) {
+  return tile(ctx, { kind: 'act', act: a }, (e) => { if (onName(e)) return; openPinned(ctx, { k: 'act', id: a.id }) || ctx.drawer.show({ title: actLabel(a), body: (box) => say(box, a.note || '') }); }, { cls: 'mg-act' });
 }
 
-/** Строка умения: цена, имя, свой счётчик. @param {any} ctx @param {any} a @param {boolean} [from] подписать, откуда */
-function actRow(ctx, a, from) {
-  const b = btn('mg-act', (e) => { if (onName(e)) return; openPinned(ctx, { k: 'act', id: a.id }) || ctx.drawer.show({ title: actLabel(a), body: (box) => say(box, a.note || '') }); });
-  b.dataset.act = a.id;
-  const auto = isAuto(ctx, a);
-  const c = auto ? null : costSign(a.cost);
-  b.append(c || el('i', 'cost cost-free'));
-  if (auto) b.classList.add('is-auto');
-  const t = el('span', 'mg-act-t');
-  const item = a.src?.kind === 'item';
-  t.append(el('b', '', item && a.spell ? (ctx.rules.spells.get(a.spell)?.n || actLabel(a)) : drawerLabel(a)));
-  if (from && item) {
-    const it = spendsSelf(a) ? (ctx.hero.bag?.items || []).find((/** @type {any} */ x) => x.uid === (a.item || a.src.uid)) : undefined;
-    // вещь-источник нажимается сама: её описание (Алексей 2026-12-18)
-    const sm = el('small', '');
-    sm.append(srcName(ctx, a.src), it ? ` · ${it.n ?? 1}` : '');
-    t.append(sm);
-  }
-  b.append(t);
-  const r = ctx.sheet.res?.[a.res || a.id];
-  if (r) b.append(pips(r.left, r.max, 'pip-stone ' + resLook(a.res || a.id, r.src)));
-  if (auto) b.append(autoMark());
-  return b;
-}
-
-/** Плитка заклинания: имя, цена знаком, концентрация, ритуал, раз до отдыха. @param {any} ctx @param {{rec: any, sp: any, srcs?: any[]}} x */
+/** Плитка заклинания: общая плитка (tile.js) — смысл, концентрация, ритуал, «откуда наложить». @param {any} ctx @param {{rec: any, sp: any, srcs?: any[]}} x */
 function spellTile(ctx, x) {
-  const { rec, sp } = x;
-  const b = btn('mg-sp', () => openPinned(ctx, { k: 'spell', id: rec.id }));
-  b.dataset.spell = rec.id;
-  // знак цены и имя одной строкой; вторая строка — только если есть что сказать (концентрация, ритуал)
-  const h = el('span', 'mg-sp-h');
-  const c = costSign(rec.time);
-  // знак цены — по центру плитки по высоте, как и знаки справа (Алексей 2026-12-13)
-  if (c) { c.classList.add('mg-sp-c'); b.classList.add('has-c'); b.append(c); }
-  h.append(el('b', 'mg-sp-n', rec.n));
-  // откуда можно наложить (Алексей 2026-12-13, вариант А): знак расы — бесплатный раз, квадратик ячейки — ячейкой.
-  // Горит — можно потратить, выгравировано — потрачено. Свои разы не от расы (черта, подкласс) — камешками, как раньше.
-  const srcs = x.srcs?.length ? x.srcs : [sp];
-  const marks = el('span', 'mg-sp-m');
-  if (rec.lvl) {
-    // ячейкой: наложить можно или нет — по общему списку способов ядра (castWays), как на «Бое»
-    const byCell = castWays(ctx.sheet, ctx.rules, rec.id).filter((w) => w.via === 'slot' || w.via === 'pact');
-    if (byCell.length) {
-      const on = byCell.some((w) => w.ok);
-      const m = el('i', 'mg-mk mg-mk-slot' + (on ? ' is-on' : ''));
-      // знак — та же ячейка, что в шапке круга (Алексей 2026-12-14: кружок вокруг путал)
-      m.append(el('i', 'pip rs rs-slot' + (on ? '' : ' is-spent')));
-      m.title = on ? 'Можно ячейкой' : 'Ячеек этого круга не осталось';
-      marks.append(m);
-    }
-    for (const s of srcs.filter((/** @type {any} */ y) => y.how === 'innate' && y.res)) {
-      const r = ctx.sheet.res?.[s.res];
-      if (!r) continue;
-      if (s.from === 'race') {
-        const m = el('i', 'mg-mk mg-mk-race' + (r.left > 0 ? ' is-on' : ''));
-        m.innerHTML = raceGlyph(ctx.hero.build?.race);
-        m.title = r.left > 0 ? 'Бесплатный раз от расы' : 'Бесплатный раз потрачен';
-        marks.append(m);
-      } else marks.append(pips(r.left, r.max, 'pip-stone ' + resLook(s.res, r.src)));
-    }
-  }
-  b.append(h);
-  // нечем наложить — плитка гаснет (Алексей 2026-12-13); нажатие откроет шторку, там «что сделать»
-  if (spellLack(ctx, rec, sp)) b.classList.add('is-spent');
-  // знаки — по центру плитки по высоте, даже когда есть вторая строка (Алексей 2026-12-13)
-  if (marks.childElementCount) { b.classList.add('has-m'); b.append(marks); }
-  const words = [];
-  if (!c) words.push(spellFacts(rec).time || '');
-  if (rec.conc) words.push('концентрация');
-  if (rec.ritual) words.push('ритуал');
-  const w = words.filter(Boolean).join(' · ');
-  if (w) b.append(el('span', 'mg-sp-t', w));
-  return b;
+  return tile(ctx, { kind: 'spell', rec: x.rec, sp: x.sp, srcs: x.srcs }, () => openPinned(ctx, { k: 'spell', id: x.rec.id }), { cls: 'mg-sp' });
 }
-
 
 /** Строка книги: имя, ритуал. @param {any} ctx @param {{rec: any}} b @param {boolean} [lvl] показать круг */
 function bookRow(ctx, b, lvl) {
@@ -422,8 +316,6 @@ function bookSheet(ctx, rec) {
   });
 }
 
-/** Кнопка тратит штуку самой вещи (зелье, свиток, болт). @param {any} a */
-export const spendsSelf = (a) => (a.pay || []).some((/** @type {any} */ p) => p.item !== undefined);
 
 /** Имя вещи и сколько штук: «Арбалетные болты · 19». @param {string} n @param {number} [q] */
 export function nameCount(n, q) {
@@ -432,8 +324,6 @@ export function nameCount(n, q) {
   return b;
 }
 
-/** Подпись кнопки вещи: заклинание из вещи — его имя. @param {any} ctx @param {any} a */
-const itemActName = (ctx, a) => (a.spell ? (ctx.rules.spells.get(a.spell)?.n || actLabel(a)) : actLabel(a));
 
 /**
  * Вещь плиткой (Алексей 2026-12-19: «всё в 2 столбика аккуратной плиткой»): у вещи с одной кнопкой одна плитка —
@@ -442,24 +332,10 @@ const itemActName = (ctx, a) => (a.spell ? (ctx.rules.spells.get(a.spell)?.n || 
  * @param {any} ctx @param {{uid: string, n: string, acts: any[], ch?: any, q?: number}} x
  */
 function itemCard(ctx, x) {
+  // одна кнопка — общая плитка: имя вещи и число штук, что делает кнопка — подписью, если не повторяет имя
   if (x.acts.length === 1) {
     const a = x.acts[0];
-    const t = btn('mg-item mg-item-one', () => openPinned(ctx, { k: 'act', id: a.id }) || itemSheet(ctx, x.uid));
-    t.dataset.act = a.id;
-    const c = costSign(a.cost);
-    if (c) t.append(c);
-    const body = el('span', 'mg-item-t');
-    const h = el('span', 'mg-item-h');
-    // «(1 круг)» не рвётся по строкам
-    h.append(nameCount(x.n.replace(/(\d) (круг)/g, '$1\u00a0$2'), x.q));
-    body.append(h);
-    const an = itemActName(ctx, a);
-    const same = an.toLowerCase().replace(/ё/g, 'е') === x.n.toLowerCase().replace(/ё/g, 'е');
-    if (!same) body.append(el('small', 'mg-item-a', an));
-    // заряды строкой под именем: справа они теснили имя в узкой плитке
-    if (x.ch) body.append(pips(x.ch.left, x.ch.max, 'pip-gem ' + resClass('charge')));
-    t.append(body);
-    return t;
+    return tile(ctx, { kind: 'act', act: a }, () => openPinned(ctx, { k: 'act', id: a.id }) || itemSheet(ctx, x.uid), { cls: 'mg-item-one' });
   }
   const card = el('section', 'mg-item mg-item-many');
   const h = btn('mg-item-h', () => itemSheet(ctx, x.uid));
@@ -467,30 +343,20 @@ function itemCard(ctx, x) {
   if (x.ch) h.append(pips(x.ch.left, x.ch.max, 'pip-gem ' + resClass('charge')));
   card.append(h);
   const list = el('div', 'mg-pool-acts');
-  for (const a of x.acts) {
-    const b = btn('mg-chip', () => openPinned(ctx, { k: 'act', id: a.id }) || itemSheet(ctx, x.uid));
-    b.dataset.act = a.id;
-    const c = costSign(a.cost);
-    if (c) b.append(c);
-    b.append(el('span', '', itemActName(ctx, a)));
-    list.append(b);
-  }
+  // под шапкой вещи — кнопки общей плиткой, имя вещи и заряды не повторяются
+  for (const a of x.acts) list.append(tile(ctx, { kind: 'act', act: a, head: x.uid }, () => openPinned(ctx, { k: 'act', id: a.id }) || itemSheet(ctx, x.uid), { cls: 'mg-chip' }));
   card.append(list);
   return card;
 }
 
 /** Особенность без кнопки: имя; нажатие — что даёт. @param {any} ctx @param {any} f */
 function featChip(ctx, f) {
-  const b = btn('mg-ft', () => {
+  return tile(ctx, { kind: 'feat', f }, () => {
     const t = f.beast && f.note ? /** @type {{s: string, f?: string, up?: string}} */ ({ s: f.note }) : featureText(f);
     // откуда это у героя: вид, цепочка «Фирболг → …», когда получено (облик зверя — своё, у зверя)
     const og = f.beast ? null : originOfFeat(ctx, f);
     ctx.drawer.show({ title: f.n, sub: f.beast ? 'особенность облика, работает сама' : `${og?.kind || 'умение'} · работает само`, body: (box) => { const o = originBox(ctx, og || undefined, f.n); if (o) box.append(o); if (t?.f) sayMarked(box, t.f); else if (t?.s) sayMarked(box, t.s); else if (f.note) say(box, f.note); if (t?.up) sayMarked(box, t.up); } });
-  });
-  b.dataset.feat = f.id;
-  if (f.beast) b.classList.add('is-beast');
-  b.textContent = f.n;
-  return b;
+  }, { cls: 'mg-ft' + (f.beast ? ' is-beast' : '') });
 }
 
 /**

@@ -92,9 +92,12 @@ test('знаки ресурсов: у каждого вида запаса св�
   await page.goto(server.appUrl + 'stand/sheet/?tab=fight&hero=berserk');
   await waitReady(page);
   await tapInMagic(page, 'Безрассудная атака').catch(() => {});
-  const free = await page.$$eval('.mg-act:has(> .cost-free)', (bs) => bs.map((b) => getComputedStyle(/** @type {Element} */ (b.querySelector('.cost-free'))).display));
+  // общая плитка (tile.js): у умения, не тратящего ход, знака цены нет вовсе — ни кружка, ни цветной рамки
+  const free = await page.$$eval('.mg .ft-card[data-tile="act"]:not(:has(.cost))', (bs) => bs.map((b) => getComputedStyle(b).borderTopColor));
   assert.ok(free.length > 0, 'есть умения, которые не тратят ход');
-  for (const d of free) assert.equal(d, 'none', 'не тратит ход — пустого кружка нет, рамка обычная');
+  assert.equal(await page.locator('.mg .cost-free').count(), 0, 'не тратит ход — пустого кружка нет');
+  const actC = await page.evaluate(() => { const b = document.querySelector('.mg .ft-card:has(.cost-action)'); return b ? getComputedStyle(b).borderTopColor : ''; });
+  for (const c of free) assert.notEqual(c, actC, 'не тратит ход — рамка обычная, не цвета действия');
   assert.deepEqual(errors, []);
   await ctx.close();
 });
