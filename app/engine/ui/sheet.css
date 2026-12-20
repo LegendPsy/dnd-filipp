@@ -729,6 +729,25 @@ button.mk-cnd {
 .ft-conc-t b { font: 600 14px/1.2 var(--f-text); color: var(--c-ink); }
 .ft-conc-t span { font: 400 12px/1.2 var(--f-text); color: var(--c-ink-soft); }
 .ft-conc-arrow { text-align: center; color: var(--c-ink-soft); font: 400 13px/1 var(--f-text); }
+/* Окошко-уведомление поверх шторки (concAsk → notice): опускается сверху с лёгким весом, ждёт выбора */
+.app-notice { position: absolute; inset: 0; z-index: 25; display: flex; align-items: flex-start; justify-content: center;
+  padding: calc(var(--safe-t, 0px) + 10px) 10px 10px; background: rgba(8, 6, 12, 0); transition: background .22s ease-out; }
+.app-notice.is-on { background: rgba(8, 6, 12, .45); }
+.app-notice.is-off { background: rgba(8, 6, 12, 0); transition-duration: .18s; }
+.app-notice-card { box-sizing: border-box; width: 100%; max-width: 440px; display: grid; gap: 8px; padding: 14px 14px 12px;
+  border: 1px solid var(--c-line-strong); border-radius: 16px; background: #221e29; box-shadow: 0 14px 34px rgba(0, 0, 0, .55);
+  transform: translateY(calc(-100% - 40px)); }
+.app-notice.is-on .app-notice-card { transform: none; transition: transform .34s cubic-bezier(.25, 1.25, .45, 1); }
+.app-notice.is-off .app-notice-card { transform: translateY(calc(-100% - 40px)); transition: transform .18s cubic-bezier(.5, 0, .8, .4); }
+.app-notice-card.is-nudge { animation: app-notice-nudge .22s ease-out; }
+@keyframes app-notice-nudge { 30% { translate: 0 4px; } 100% { translate: 0 0; } }
+.app-notice-in { display: grid; gap: 8px; }
+.app-notice-card { overflow: hidden; }
+.app-notice-pick { display: grid; gap: 6px; }
+.app-notice-q { font: 600 17px/1.25 var(--f-text); color: var(--c-ink); }
+.app-notice-card .ft-conc-ask { margin-top: 0; }
+.app-notice-card .drawer-foot { margin: 2px 0 4px; }
+@media (prefers-reduced-motion: reduce) { .app-notice-card, .app-notice.is-on .app-notice-card { transition: none; } }
 
 .ft-block { flex: none; display: flex; flex-direction: column; gap: 6px; min-height: 0; }
 .ft-bhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 16px; }
