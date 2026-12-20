@@ -12,7 +12,7 @@ import { castOf } from '../../format/hero.js';
 import { sellPrice, priceHint } from '../../core/things.js';
 import { icon, lineIcon } from '../icons.js';
 import { coins, costWords, num, pounds, plural, roman, span, COIN_WORDS } from '../words.js';
-import { el, btn, say, sayMarked } from './parts.js';
+import { el, btn, useBtn, say, sayMarked } from './parts.js';
 import { holdToPin, askNeed, noLine, concAsk, saveWords, actSheet, actRollWords } from './fight.js';
 import { loadOf } from '../../core/load.js';
 import { tipRow } from '../tips.js';
@@ -739,7 +739,8 @@ function useBlock(ctx, box, it, rec, show, out) {
     } else if (raw.note) say(wrap, raw.note[0].toUpperCase() + raw.note.slice(1) + (/[.!?]$/.test(raw.note) ? '' : '.'));
     const sv = saveWords(ctx, a);
     if (sv) wrap.append(el('p', 'drawer-foot act-save', sv));
-    const go = btn('go', () => {
+    const left = a.res !== undefined ? ctx.sheet.res?.[a.res] : null;
+    const go = useBtn(() => {
       // проверка героя или атаки за цену вещи — в шторке умения, там кнопки бросков
       if (raw.check || raw.grant) { actSheet(ctx, a); return; }
       let swapOk = false; // смену концентрации уже подтвердили — второй раз не спрашивать
@@ -758,13 +759,11 @@ function useBlock(ctx, box, it, rec, show, out) {
         show();
       };
       send({ t: 'use', act: a.id });
-    });
+    }, { mark: left ? resPipsEl(a.res, left) : null, spent: !!left && !left.left, say: left ? `${a.n || 'применений'}: ${leftOf(left.left, left.max)}` : undefined });
     go.dataset.act = a.id;
-    go.textContent = a.n || 'Использовать';
-    if (a.res !== undefined && ctx.sheet.res?.[a.res]?.left === 0) go.classList.add('is-spent');
+    // что делает кнопка — словами над ней (у вещи может быть несколько свойств), сама кнопка всегда одна и та же
+    if (a.n && acts.length > 1) top.append(el('p', 'drawer-foot bg-use-n', a.n));
     top.append(go);
-    const left = a.res !== undefined ? ctx.sheet.res?.[a.res] : null;
-    if (left) { const p = el('p', 'drawer-foot bg-use-left', `${a.n || 'Применений'}: ${leftOf(left.left, left.max)}.`); p.append(resPipsEl(a.res, left)); top.append(p); }
   }
   if (wrap.childNodes.length) box.append(wrap);
 }

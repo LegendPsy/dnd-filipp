@@ -46,7 +46,7 @@ test('щит КД: список того, что поднимает КД, укр
 
   await page.click('.drawer .ac-up[data-up="basic:cover-half"]');
   await drawer(page, 'Укрытие наполовину');
-  await page.click('.drawer .go:has-text("Встать за укрытие")');
+  await page.click('.drawer .use-btn');
   await drawer(page, 'Класс доспеха');
   assert.match(await page.locator('.drawer-sub').textContent() || '', /14/);
   assert.match(await page.locator('.vit-ac').textContent() || '', /14/);

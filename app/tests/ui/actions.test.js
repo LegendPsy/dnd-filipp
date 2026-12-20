@@ -67,7 +67,9 @@ test('Действия: подготовить заклинание, выпус�
   const spell = String(await first.getAttribute('data-spell'));
   await first.tap();
   await page.screenshot({ path: join(OUT_DIR, 'actions-2-ready.png') });
-  await page.locator('.drawer .ft-bact[data-basic="ready"] .tk-cast :is(.go, .way-tile, .slot-tile:not(:disabled))').first().tap();
+  await page.locator('.drawer .ft-bact[data-basic="ready"] .tk-cast .use-btn').tap();
+  // метамагия по желанию — шагом всплывающего окошка (Алексей 2026-12-20), там же «Подготовить»
+  await page.locator('.app-notice:not(.is-off) .go:not(.go-2)').tap();
   // шторка показывает подготовленное первым; на кнопке «Действия» — условие
   assert.match(String(await page.textContent('.drawer .ft-ready')), /орки войдут в дверь/);
   assert.equal(await sideways(page), false);
@@ -83,7 +85,7 @@ test('Действия: подготовить заклинание, выпус�
   await page.screenshot({ path: join(OUT_DIR, 'actions-3-wait.png') });
   await page.tap('.drawer .ft-ready .ft-chip-go');
   assert.match(String(await page.textContent('.drawer-sub, .drawer')), /подготовленное заклинание/);
-  const release = page.locator('.drawer .go:has-text("Выпустить заклинание")');
+  const release = page.locator('.drawer .tk-cast > .use-btn');
   await release.tap();
   assert.equal(await page.locator('.ft-gem[data-gem="reaction"].is-spent').count(), 1, 'реакция потрачена');
   await closeDrawer(page);
@@ -96,7 +98,7 @@ test('Действия: подготовить заклинание, выпус�
   assert.match(String(await page.textContent('.drawer .ft-bact[data-basic="opportunity"] .ft-note')), /Реакция уже потрачена/);
   await page.tap('.drawer .ft-bact[data-basic="opportunity"] .ft-chip[data-atk="unarmed"]');
   assert.match(String(await page.textContent('.drawer')), /провоцированная атака/);
-  await page.tap('.drawer .go:has-text("Бросить атаку")');
+  await page.tap('.drawer .ft-flow > .use-btn');
   assert.match(String(await page.textContent('.drawer .ft-note')), /Реакция уже потрачена/);
   assert.deepEqual(errors, []);
   await ctx.close();

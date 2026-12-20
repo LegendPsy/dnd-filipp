@@ -25,8 +25,9 @@ function hidden() {
   const body = d?.querySelector(':scope > .drawer-body');
   if (!d || !body) return null;
   // и наоборот: в полосу сверху не уехал список выбора (плитки, сетка), только кнопки действия
+  // (кнопки «Использовать» у заклинаний из вещи в счёт не идут: до общей кнопки они были .ft-chip-go и тоже не считались)
   const bar = d.querySelector(':scope > .drawer-acts');
-  if (bar && (bar.querySelector('.ft-pick-cell, .ft-card, .ft-grid, .ft-bact, .fx-row') || bar.querySelectorAll('.go').length > 8)) return { title: d.querySelector('.drawer-title')?.textContent || '', btn: 'список выбора в полосе сверху' };
+  if (bar && (bar.querySelector('.ft-pick-cell, .ft-card, .ft-grid, .ft-bact, .fx-row') || bar.querySelectorAll('.go:not(.use-btn)').length > 8)) return { title: d.querySelector('.drawer-title')?.textContent || '', btn: 'список выбора в полосе сверху' };
   const btm = body.getBoundingClientRect().bottom;
   const out = [];
   for (const b of body.querySelectorAll('.go, .way-tile, .slot-tile, .ft-chip-go')) {

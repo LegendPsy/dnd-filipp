@@ -29,7 +29,7 @@ test('заклинание из кольца при чужой концентр�
   await waitReady(page);
   await page.click('[data-kind="jewel"]');
   await page.click('.gq-place[data-place="ring1"]');
-  await page.locator('.ch-spell .ft-chip-go, .ch-spell .ft-chip', { hasText: 'Наложить' }).first().click();
+  await page.locator('.ch-spell .use-btn').first().click();
   // вопрос — во всплывающем окошке поверх шторки (Алексей 2026-12-20)
   await page.locator(NOTICE).waitFor();
   const ask = await page.locator(NOTICE).innerText();
@@ -39,7 +39,7 @@ test('заклинание из кольца при чужой концентр�
   await page.click(`${NOTICE} .go-2`);
   await page.locator('.app-notice').waitFor({ state: 'detached' });
   assert.match(await page.locator('.drawer').innerText(), /Заряды: 3 из 3/);
-  await page.locator('.ch-spell .ft-chip', { hasText: 'Наложить' }).first().click();
+  await page.locator('.ch-spell .use-btn').first().click();
   await page.locator(`${NOTICE} .go:not(.go-2)`).click();
   // «Героизм» из кольца (1 круг, одна цель): на кого — себе, следующим шагом того же окошка
   await page.locator(NOTICE).locator('.ft-chip', { hasText: 'На себя' }).click();

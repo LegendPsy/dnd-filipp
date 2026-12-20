@@ -78,7 +78,7 @@ for (const file of ['iphone-se', 'iphone-15']) {
     assert.match(body, /20 футов, до 60 футов с помехой/);
     assert.match(body, /лежит там, куда упало/);
     await shot('2-metnut');
-    await page.tap('.drawer .go:has-text("Бросить атаку")');
+    await page.tap('.drawer .ft-flow > .use-btn');
     await tray();
     await page.tap('.drawer .go:has-text("Мимо")');
     await tray();

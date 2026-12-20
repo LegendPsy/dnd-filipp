@@ -33,7 +33,7 @@ test('Тембель: у медведя-тотема видно, что это, 
   const rage = page.locator('.drawer-layer.is-open .drawer').last();
   await rage.locator('.desc-origin').waitFor();
   assert.equal((await rage.locator('.desc-origin').innerText()).replace(/\s+/g, ' ').trim(), 'Умение класса Варвар → Ярость Получено на 1 уровне варвара.');
-  await rage.locator('.way-tile', { hasText: 'Использовать' }).click();
+  await rage.locator('.use-btn').click();
   await page.click('.drawer-close');
   await page.waitForSelector('.drawer-layer[hidden]', { state: 'attached' });
   await page.click('.tab[data-tab="char"]');

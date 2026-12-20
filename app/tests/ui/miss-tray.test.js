@@ -47,7 +47,7 @@ test('«Мимо» в лотке: лоток остаётся, Мастер ду
     await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
     await waitReady(page);
     await page.locator('.ft-fields .ft-card[data-atk]').first().click();
-    await page.locator('.drawer .go', { hasText: 'Бросить атаку' }).click();
+    await page.locator('.drawer .ft-flow > .use-btn').click();
     await page.locator('.tray-layer.is-open').waitFor();
     await throwDice(page);
     if (await miss.count()) break;
