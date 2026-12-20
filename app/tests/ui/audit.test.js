@@ -39,6 +39,8 @@ test('заклинание из кольца при чужой концентр�
   assert.match(await page.locator('.drawer').innerText(), /Заряды: 3 из 3/);
   await page.locator('.ch-spell .ft-chip', { hasText: 'Наложить' }).first().click();
   await page.locator('.ft-conc-ask .go:not(.go-2)').click();
+  // «Героизм» из кольца (1 круг, одна цель): на кого — себе
+  await page.locator('.drawer .ft-chip', { hasText: 'На себя' }).click();
   await page.waitForTimeout(300);
   assert.match(await page.locator('.drawer').innerText(), /Героизм: наложено/);
   assert.deepEqual(errors, []);
