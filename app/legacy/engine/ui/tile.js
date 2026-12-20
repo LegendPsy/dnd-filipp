@@ -150,13 +150,13 @@ export function actHint(ctx, a) {
     return COST_WORDS[a.cost] || '';
 }
 export function whoComes(ctx, sum) {
-    var _a, _b;
+    var _a, _b, _c, _d;
     const list = (sum === null || sum === void 0 ? void 0 : sum.creature) ? [].concat(sum.creature) : (sum === null || sum === void 0 ? void 0 : sum.by) ? sum.by.flatMap((r) => [].concat(r.creature)) : [];
     if (list.length === 1)
-        return (((_a = ctx.rules.creatures.get(list[0])) === null || _a === void 0 ? void 0 : _a.n) || '').toLowerCase();
+        return (((_c = (_b = (_a = ctx.rules.creatures) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, list[0])) === null || _c === void 0 ? void 0 : _c.n) || '').toLowerCase();
     if (list.length > 1)
         return `на выбор из ${list.length}`;
-    const types = ((_b = sum === null || sum === void 0 ? void 0 : sum.from) === null || _b === void 0 ? void 0 : _b.type) ? [].concat(sum.from.type) : [];
+    const types = ((_d = sum === null || sum === void 0 ? void 0 : sum.from) === null || _d === void 0 ? void 0 : _d.type) ? [].concat(sum.from.type) : [];
     if (types.length)
         return types.map((t) => (CREATURE_TYPES[(t)] || '').toLowerCase()).join(', ') + ' на выбор';
     return '';
