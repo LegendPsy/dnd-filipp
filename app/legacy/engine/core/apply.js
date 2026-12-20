@@ -56,7 +56,10 @@ function rollInit(c, cmd) {
     var _a;
     const f = formOf(c);
     const sh = c.sheet();
-    const e = c.d20({ kind: 'init' }, { adv: (_a = cmd.adv) !== null && _a !== void 0 ? _a : 0, advBy: advByOf({ adv: cmd.adv }, []), of: 'init', yes: cmd.yes, mod: f ? f.mod.dex + (sh.init - sh.mod.dex) : undefined });
+    const adv = [(_a = cmd.adv) !== null && _a !== void 0 ? _a : 0];
+    if (cmd.insp)
+        adv.push(act.inspAdv(c));
+    const e = c.d20({ kind: 'init' }, { adv, advBy: advByOf(cmd, adv), of: 'init', yes: cmd.yes, mod: f ? f.mod.dex + (sh.init - sh.mod.dex) : undefined });
     if (c.st.turn)
         c.st.turn = { ...c.st.turn, init: e.total };
     time.recharge(c, ['init']);
@@ -73,7 +76,7 @@ function rollFree(c, cmd) {
     c.out.roll = e.id;
 }
 function reroll(c, cmd) {
-    var _a, _b, _c, _d;
+    var _a, _b;
     const log = c.h.log || [];
     const e = log.find((x) => x.id === cmd.roll);
     if (!e)
@@ -119,6 +122,7 @@ function reroll(c, cmd) {
     const adv = isD20 && cmd.via !== 'insp' && ((_b = (_a = c.rules.acts.get(cmd.via)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.advReroll);
     const nv = adv ? Math.max(rollDie(old.d, c.src), rollDie(old.d, c.src)) : rollDie(old.d, c.src);
     e.dice[i] = { d: old.d, v: nv, was: old.v };
+    delete e.take;
     e.re = (e.re || 0) + 1;
     if (isD20)
         d20Total(e);
@@ -128,29 +132,39 @@ function reroll(c, cmd) {
     }
     c.emitRoll(e, true);
     c.out.roll = e.id;
-    if (((_c = e.then) === null || _c === void 0 ? void 0 : _c.k) === 'conc') {
-        life.concAfterRoll(c, e);
-    }
-    else if (((_d = e.then) === null || _d === void 0 ? void 0 : _d.k) === 'death') {
-        const st = c.st;
-        const b = e.then.before;
-        const unc = (st.cond || []).some((x) => x.id === 'unconscious');
-        if (st.hp.cur > 0) {
-            st.hp.cur = 0;
-            if (!unc)
-                st.cond = [...(st.cond || []), { id: 'unconscious', src: 'zero' }];
-        }
-        st.death = { ...b.death };
-        c.dirty();
-        life.deathOutcome(c, e.nat, e.total, !!e.fail);
-    }
+    life.concAfterRoll(c, e);
+    c.h.log = [...log];
+}
+function rollTake(c, cmd) {
+    const log = c.h.log || [];
+    const e = log.find((x) => x.id === cmd.roll);
+    if (!e || e.nat === undefined)
+        c.no('none', 'Такого броска к20 в журнале нет');
+    if (!e.luck || e.dice.length < 2)
+        c.no('not-this', 'Выбрать к20 можно у броска с Везунчиком: сначала потратьте очко удачи');
+    if (e.then && log[log.length - 1] !== e)
+        c.no('late', 'Выбрать к20 можно было только сразу после броска');
+    if (!(Number.isInteger(cmd.die) && cmd.die >= 0 && cmd.die < e.dice.length))
+        c.no('bad', 'Такого кубика в броске нет');
+    e.take = cmd.die;
+    e.re = (e.re || 0) + 1;
+    d20Total(e);
+    c.emitRoll(e, true);
+    c.out.roll = e.id;
+    life.concAfterRoll(c, e);
     c.h.log = [...log];
 }
 const RUN = {
     'roll.check': rollCheck,
     'roll.save': rollSave,
     'roll.init': rollInit,
-    'roll.death': (c) => life.deathSave(c),
+    'roll.death': (c, cmd) => {
+        var _a;
+        const adv = [(_a = cmd.adv) !== null && _a !== void 0 ? _a : 0];
+        if (cmd.insp)
+            adv.push(act.inspAdv(c));
+        life.deathSave(c, { adv, advBy: advByOf(cmd, adv), yes: cmd.yes });
+    },
     'roll.free': rollFree,
     attack: act.attack,
     cast: act.cast,
@@ -158,6 +172,7 @@ const RUN = {
     'ready.go': (c) => act.readyGo(c),
     use: act.use,
     reroll,
+    'roll.take': rollTake,
     'res.set': things.resSet,
     'slot.set': things.slotSet,
     'hp.damage': life.damage,

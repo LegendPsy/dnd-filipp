@@ -15,7 +15,7 @@ import { srcRef, hasDesc, onName, originBox, descSheet } from './desc.js';
 import { originOfFeat } from './origin.js';
 const CHOICE_FEAT = /^(asi|spellcasting(-.+)?|.+-extra-spells|sorcerous-origin|arcane-tradition|divine-domain|druid-circle|otherworldly-patron|.+-archetype|primal-path|bard-college|monastic-tradition|sacred-oath|ranger-archetype|roguish-archetype|martial-archetype|artificer-specialist|fighting-style|metamagic|eldritch-invocations|pact-boon)$/;
 const ACT_HINT = ({
-    'lucky-pre': 'заранее', 'lucky-roll': 'перебросить', 'portent': 'любой бросок', 'portent-self': 'свой бросок',
+    'lucky-pre': 'заранее', 'lucky-roll': 'после броска', 'lucky-foe': 'по вам атакуют', 'portent': 'любой бросок', 'portent-self': 'свой бросок',
 });
 let dupNames = new Set();
 const drawerLabel = (a) => (dupNames.has(actLabel(a)) && ACT_HINT[a.id] ? `${actLabel(a)}: ${ACT_HINT[a.id]}` : actLabel(a));
