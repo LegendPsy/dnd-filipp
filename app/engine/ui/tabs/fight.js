@@ -113,9 +113,14 @@ function topRow(ctx) {
     const start = btn('ft-start', () => toggleFight(ctx));
     start.append(icon('tab-fight', 'ft-swords'), el('span', 'ft-start-t', 'Начать бой'));
     start.setAttribute('aria-label', 'Начать бой: лист начнёт считать ход');
-    // справа то, что действует, или тихая строка «Бой закончен · ↶ вернёт» / «Отменено: …»; нечего сказать — кнопка шире
-    const said = now || roundLine(ctx, ts);
-    if (!now && !said.textContent) { start.classList.add('is-wide'); row.append(actsBtn(ctx), start); return row; }
+    // «Начать бой» — квадратная кнопка на месте монеты хода (Алексей 2026-12-20: «маленькая квадратная, а не огромная»);
+    // справа в том же ряду то, что действует («Держу: …», состояния), или тихая строка «Бой закончен · ↶ вернёт»;
+    // нечего сказать — тихая кнопка «Ничего не действует» (там же объяснено, что появится)
+    let said = now || roundLine(ctx, ts);
+    if (!now && !said.textContent) {
+      said = btn('tile ft-now is-empty', () => nowSheet(ctx));
+      said.append(el('span', 'ft-now-v', 'Ничего не действует'));
+    }
     row.append(actsBtn(ctx), start, said);
     return row;
   }

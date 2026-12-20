@@ -88,11 +88,10 @@ function topRow(ctx) {
         const start = btn('ft-start', () => toggleFight(ctx));
         start.append(icon('tab-fight', 'ft-swords'), el('span', 'ft-start-t', 'Начать бой'));
         start.setAttribute('aria-label', 'Начать бой: лист начнёт считать ход');
-        const said = now || roundLine(ctx, ts);
+        let said = now || roundLine(ctx, ts);
         if (!now && !said.textContent) {
-            start.classList.add('is-wide');
-            row.append(actsBtn(ctx), start);
-            return row;
+            said = btn('tile ft-now is-empty', () => nowSheet(ctx));
+            said.append(el('span', 'ft-now-v', 'Ничего не действует'));
         }
         row.append(actsBtn(ctx), start, said);
         return row;

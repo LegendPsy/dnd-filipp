@@ -44,13 +44,13 @@ for (const ph of PHONES) {
     // Алексей 2026-12-20: звёздочку «Закрепить любимое» и строку любимого с «Боя» убрать целиком, место отдано полю
     assert.equal(await page.locator('.ft-pin-add, .pin-add, .ft-pins').count(), 0, 'на «Бое» нет звёздочки и строки «Любимое»');
     assert.equal(await page.locator('.ft-top3.has-star').count(), 0);
-    // «Начать бой» занимает место звёздочки: правый край кнопки у правого края ряда
+    // на месте звёздочки — кнопка «Ничего не действует» / «Держу: …» до правого края ряда
     const gap = await page.evaluate(() => {
       const row = /** @type {Element} */ (document.querySelector('.ft-top3')).getBoundingClientRect();
-      const st = /** @type {Element} */ (document.querySelector('.ft-top3 .ft-start')).getBoundingClientRect();
-      return row.right - st.right;
+      const nw = /** @type {Element} */ (document.querySelector('.ft-top3 .ft-now')).getBoundingClientRect();
+      return row.right - nw.right;
     });
-    assert.ok(gap < 4, `«Начать бой» до правого края ряда (зазор ${gap.toFixed(1)})`);
+    assert.ok(gap < 4, `справа в ряду кнопка того, что действует, до края (зазор ${gap.toFixed(1)})`);
     await page.waitForTimeout(300);
     assert.deepEqual(await fits(page), []);
     assert.equal(await page.locator('.ch-pins, .char .pins').count(), 0, 'на «Персонаже» любимого нет (Алексей 2026-12-19)');
@@ -107,7 +107,7 @@ test('бой: «На меня наложили» Благословение и �
   await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
   await waitReady(page);
   // ничего не действует — строки «Действует» нет, вход в «На меня наложили» — своя кнопка внизу «Боя»
-  assert.equal(await page.locator('.ft-now').count(), 0);
+  assert.equal(await page.locator('.ft-now:not(.is-empty)').count(), 0);
   await page.locator('.ft-onme').click();
   await page.locator('.drawer .ft-bact[data-onme="bless"] .ft-bact-h').click();
   await page.locator('.drawer .ft-onme-d .ft-input').fill('Жрец');
