@@ -52,16 +52,20 @@ test('имена вещей кампании не совпадают с друг
   }
 });
 
-test('поиск: без названия вещей кампании нет ни в списке, ни в фильтрах; по названию находятся', () => {
+test('поиск: без названия вещей кампании нет ни в списке, ни в фильтрах; только по полному названию', () => {
   const idx = findIndex(rules.items);
   assert.ok(!findItems(idx, {}).some((x) => x.r.book === 'adv-g'));
   assert.ok(!findItems(idx, { cat: 'art' }).some((x) => x.r.book === 'adv-g'));
   assert.deepEqual(findItems(idx, { book: 'adv-g' }), []);
   const hit = (/** @type {string} */ q) => findItems(idx, { q }).map((x) => x.r.id);
-  assert.ok(hit('рубиновой подвеской').includes('advg-ruby-necklace'));
-  assert.ok(hit('свиток огненный шар').includes('advg-scroll-fireball'));
-  assert.ok(hit('чёрной бархатной').includes('advg-black-velvet-spellbook'));
-  assert.ok(hit('волчок').includes('advg-trinket-4'));
+  assert.ok(hit('Золотое ожерелье с рубиновой подвеской').includes('advg-ruby-necklace'));
+  assert.ok(hit('свиток заклинания: огненный шар').includes('advg-scroll-fireball'));
+  assert.ok(hit('Книга заклинаний в чёрной бархатной обложке').includes('advg-black-velvet-spellbook'));
+  assert.ok(hit('Волчок с четырьмя вырезанными лицами: весёлым, грустным, гневным и мёртвым').includes('advg-trinket-4'));
+  // часть названия ничего не открывает
+  assert.ok(!hit('рубиновой подвеской').includes('advg-ruby-necklace'));
+  assert.ok(!hit('золотое ожерелье с рубиновой').includes('advg-ruby-necklace'));
+  assert.ok(!hit('волчок').includes('advg-trinket-4'));
 });
 
 test('клады: камни, украшения и предметы искусства продаются за полную цену, цена из книги', () => {

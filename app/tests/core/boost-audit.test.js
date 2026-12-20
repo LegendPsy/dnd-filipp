@@ -10,8 +10,9 @@ import { makeRules } from '../../engine/format/check.js';
 import { derive } from '../../engine/core/derive.js';
 import { rollInfo } from '../../engine/core/rolls.js';
 import { ABILITIES, SKILLS } from '../../engine/format/dict.js';
-import { helpsOwnRoll, rollActs } from '../../engine/ui/side.js';
+import { helpsOwnRoll, rollActs, ownEff } from '../../engine/ui/side.js';
 import { WIZ20 } from '../../samples/wiz20.js';
+import { walk } from '../rules/helpers.js';
 
 const rules = makeRules(rules2014());
 const base = structuredClone(WIZ20);
@@ -42,9 +43,11 @@ const better = (a) => {
 test('каждое заклинание, которое улучшает свой бросок, сборщик шторки узнаёт', () => {
   const miss = [];
   for (const sp of rules.spells.values()) {
-    if (!sp.eff || sp.eff.them) continue;
-    const ways = sp.eff.pick ? sp.eff.pick.map((/** @type {any} */ p) => p.id) : [undefined];
-    if (ways.some((way) => better({ id: sp.id, src: 'spell', opts: { self: true, ...(way ? { way } : {}) } })) && !helpsOwnRoll(sp.eff)) miss.push(`${sp.id} ${sp.n}`);
+    // эффект на самого заклинателя: свой eff или записанный «для того, на кого наложили» (Бесследное передвижение)
+    const eff = ownEff(sp);
+    if (!eff || eff.them) continue;
+    const ways = eff.pick ? eff.pick.map((/** @type {any} */ p) => p.id) : [undefined];
+    if (ways.some((way) => better({ id: sp.id, src: 'spell', opts: { self: true, ...(way ? { way } : {}) } })) && !helpsOwnRoll(eff)) miss.push(`${sp.id} ${sp.n}`);
   }
   assert.deepEqual(miss, [], 'заклинания помогают броску, но в «Усилениях бросков» их бы не было');
 });
@@ -69,4 +72,13 @@ test('тестовый волшебник 20 уровня: в шторке Зн�
 test('проверка полноты не пустая: она видит, что Указание, Благословение, Поток хаоса и Зелье героизма помогают', () => {
   for (const id of ['guidance', 'bless', 'haste']) assert.ok(better({ id, src: 'spell', opts: { self: true } }), id);
   for (const id of ['tides-of-chaos', 'potion-of-heroism-use', 'lucky-pre']) assert.ok(better({ id, src: 'item', opts: { self: true } }), id);
+});
+
+test('умение, которое накладывает заклинание, тоже в шторке: Теневые искусства монаха дают Бесследное передвижение', () => {
+  /** @type {any} */
+  let found;
+  walk('way-of-shadow', rules2014(), (/** @type {number} */ lvl, /** @type {any} */ h) => { if (lvl === 5) found = structuredClone(h); }, 'monk');
+  assert.ok(found, 'монах Тени собран');
+  const ids = rollActs(rules, derive(found, rules), found).filter((a) => a.now).map((a) => a.id);
+  assert.ok(ids.includes('shadow-arts-pass-without-trace'), ids.join(', '));
 });

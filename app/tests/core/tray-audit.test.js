@@ -24,7 +24,7 @@ import { rollInfo } from '../../engine/core/rolls.js';
 import { journal, play } from '../../engine/core/journal.js';
 import { AFTER_ROLL } from '../../engine/core/offers.js';
 import { anyRollOk } from '../../engine/core/actions.js';
-import { boostModel, afterItems, attackItems, afterWill, AFTER_EVENT, withOn } from '../../engine/ui/tray-boost.js';
+import { boostModel, afterItems, attackItems, afterWill, AFTER_EVENT, REST_WHEN, withOn } from '../../engine/ui/tray-boost.js';
 import { ABILITIES, SKILLS } from '../../engine/format/dict.js';
 import { walk } from '../rules/helpers.js';
 import { WIZ20 } from '../../samples/wiz20.js';
@@ -86,6 +86,9 @@ function rollsOf(sh) {
   ];
 }
 
+/** дело отдыха: умение со словом rest-long / rest-short в when */
+const isRest = (/** @type {any} */ def) => /** @type {string[]} */ ([]).concat(def?.when ?? []).some((w) => REST_WHEN.test(w));
+
 /**
  * Что ОБЯЗАНО быть в лотке до броска: каждое умение, вещь и заклинание героя применяется на копии (со всеми ответами
  * на вопрос ядра); стал бросок лучше, а сам бросок после этого ещё можно сделать — ключ этого пункта.
@@ -112,6 +115,8 @@ function mustOffer(j0, rolls) {
     const def = rules.acts.get(a.id)?.a;
     if (!def || def.cost === 'auto' || def.cost === 'special' || armed.has(a.id)) continue;
     if (def.hook === 'reroll-fail' || AFTER_ROLL.has(def.hook)) continue;
+    // дела отдыха (вливания изобретателя) перед броском не применить: лоток их не предлагает
+    if (isRest(def)) continue;
     for (const jj of tryAll(j0, { t: 'use', act: a.id })) note(jj, 'act:' + a.id);
   }
   const seen = new Set();
@@ -146,6 +151,7 @@ test('до броска: всё, что улучшает бросок, лото�
     const sh = derive(hero, rules);
     const rolls = rollsOf(sh);
     const want = mustOffer(j0, rolls);
+    const rest = (sh.acts || []).filter((/** @type {any} */ x) => isRest(rules.acts.get(x.id)?.a)).map((/** @type {any} */ x) => x.id);
     // всегда: по спасброску, инициатива, атака; остальные — где есть что искать
     rolls.forEach(([cmd, q], k) => {
       const must = want.get(k);
@@ -157,6 +163,7 @@ test('до броска: всё, что улучшает бросок, лото�
       const m = boostModel(rules, { cmd, base: j0, on: [] });
       assert.ok(m, `${tag}: у броска ${q.kind} нет зоны усилений`);
       const keys = m.items.map((/** @type {any} */ x) => x.key);
+      for (const id of rest) if (keys.some((/** @type {string} */ x) => x === 'act:' + id || x.startsWith('act:' + id + ':'))) miss.push(`${tag} ${q.kind}: дело отдыха ${id} предложено перед броском`);
       for (const key of must || []) if (!keys.some((/** @type {string} */ x) => x === key || x.startsWith(key + ':'))) miss.push(`${tag} ${q.kind}${q.ab ? ' ' + q.ab : ''}${q.skill ? ' ' + q.skill : ''}: нет ${key}`);
       // у мастера вдохновение — переброс после броска (правило стола): до броска его нет
       if (!sh.inspReroll && !m.items.some((/** @type {any} */ x) => x.key === 'insp')) miss.push(`${tag} ${q.kind}: нет вдохновения`);
