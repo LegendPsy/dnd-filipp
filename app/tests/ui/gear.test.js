@@ -97,7 +97,10 @@ for (const phone of PHONES) {
     await page.waitForSelector('.drawer-layer.is-open');
     assert.equal(await page.locator('.gq-place').count(), 7);
     assert.match(await page.textContent('.gq-place[data-place="worn:clothes"]') || '', /Одежда, отличная/);
-    assert.match(await page.textContent('.gq-place[data-place="wrists"]') || '', /Наручи.*ничего/);
+    // три вида строки: надето, есть что надеть, нечего надеть (последнюю не нажать)
+    assert.ok(await page.$('.gq-place.is-on[data-place="worn:clothes"] .gq-mark'), 'надето — с отметкой');
+    assert.match(await page.textContent('.gq-place[data-place="wrists"]') || '', /Наручи.*в сумке нечего надеть/);
+    assert.equal(await page.$eval('.gq-place[data-place="wrists"]', (e) => e.tagName), 'DIV');
     await page.screenshot({ path: join(OUT_DIR, `gear-kind-${phone.file}.png`) });
     assert.deepEqual(errors, []);
     await ctx.close();

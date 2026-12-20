@@ -341,19 +341,26 @@ function kindTile(ctx, kind) {
  * @param {any} ctx @param {string} kind @param {HTMLElement} list
  */
 function kindRows(ctx, kind, list) {
+  // три вида строки (Алексей 2026-12-20): надето — яркая плашка с отметкой; пусто, но в сумке есть что надеть —
+  // пунктир и «надеть · N»; пусто и надеть нечего — тусклая строка без нажатия
   for (const [card, what] of KIND[kind].rows) {
     const here = card === 'off' ? at(ctx, 'shield') : hereOf(ctx, card);
     // у тортла вместо доспеха панцирь: звать надевать доспех незачем
     const shell = card === 'armor' && !here.length && bodyOf(ctx).shell;
-    const r = btn('gr-pick-r gq-place', () => placeSheet(ctx, card));
-    r.dataset.place = card === 'off' ? 'shield' : card;
+    const slot = card === 'off' ? 'shield' : card;
+    const can = (ctx.hero.bag?.items || []).filter((/** @type {any} */ x) => !here.includes(x) && (card === 'off' ? placesOf(ctx, x).includes('shield') : target(placesOf(ctx, x), card, ctx, x)));
+    const state = here.length ? 'is-on' : shell || !can.length ? 'is-nothing' : 'is-can';
+    const r = state === 'is-nothing' ? el('div', 'gr-pick-r gq-place is-nothing') : btn(`gr-pick-r gq-place ${state}`, () => placeSheet(ctx, card));
+    r.dataset.place = slot;
     if (here.some((/** @type {any} */ x) => troubleOf(ctx, x))) r.classList.add('is-warn');
     const t = el('span', 'gr-pick-t');
     const n = card === 'off' ? 'Щит' : card === 'armor' ? 'Доспех' : PLACES[card].n;
     t.append(el('small', 'gr-pick-h', shell ? `${n} · на панцирь не надевается` : what ? `${n} · ${what}` : n),
-      el('span', 'gr-pick-n' + (here.length || shell ? '' : ' is-none'), shell ? 'Панцирь' : here.length ? here.map((/** @type {any} */ x) => nameOf(ctx, x)).join(', ') : 'ничего'));
+      el('span', 'gr-pick-n', shell ? 'Панцирь' : here.length ? here.map((/** @type {any} */ x) => nameOf(ctx, x)).join(', ')
+        : can.length ? 'пусто' : 'в сумке нечего надеть'));
     r.append(t);
-    if (!here.length && !shell) r.append(el('span', 'gq-put', 'надеть'));
+    if (state === 'is-on') r.append(el('span', 'gq-mark', 'надето'));
+    else if (state === 'is-can') r.append(el('span', 'gq-put', `надеть · ${can.length}`));
     list.append(r);
   }
 }
