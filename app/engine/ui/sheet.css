@@ -1196,24 +1196,21 @@ button.mk-cnd {
 .is-p2 .side-go i { transform: rotate(225deg); margin-top: 4px; }
 .side-lab { margin-top: 2px; font: 500 12px/1.1 var(--f-text); color: var(--c-ink-soft); }
 .side-pills { display: flex; flex-wrap: wrap; gap: 6px; }
-.side-act {
-  appearance: none; display: inline-flex; align-items: center; gap: 8px; min-height: 34px; padding: 4px 6px 4px 12px; border-radius: 999px;
-  border: 1px solid var(--boost-line, rgba(243, 217, 164, .40)); background: var(--card-bg); color: var(--c-ink); font: inherit; text-align: left;
-}
-.side-act:not(:has(span)) { padding-right: 12px; }
-.side-act b { font: 600 13.5px/1.1 var(--f-text); }
-.side-act span { font: 600 11.5px/1 var(--f-text); color: var(--c-accent); padding: 4px 7px; border-radius: 999px; background: var(--mode-on-bg); }
-.side-act.is-info { flex-direction: column; align-items: flex-start; gap: 1px; padding: 4px 10px; border-radius: 12px; border-style: dashed; background: none; }
-.side-act.is-info span { padding: 0; background: none; color: var(--c-ink-soft); font-weight: 400; font-size: 12px; }
-.side-act.is-read { cursor: pointer; } .side-act.is-read b { text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: .22em; }
-.side-act:disabled, .side-act.is-empty { opacity: .5; }
+/* Усиления бросков — плитки общего вида «Боя» (.ft-card): имя и запас, ниже «что даёт», рамка цветом цены хода.
+   Две колонки; длинное имя и подпись переносятся, а не режутся (Алексей 2026-12-20). */
+.side-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.side-act.ft-card { min-height: 50px; padding: 6px 10px; font: inherit; }
+.side-act .ft-card-n { flex-wrap: wrap; row-gap: 4px; font: 500 14px/1.15 var(--f-text); }
+.side-act .ft-card-nm { flex: 1 1 55%; min-width: 0; overflow-wrap: normal; hyphens: manual; }
+.side-act .ft-card-n > :not(.ft-card-nm) { flex: none; }
+.side-act .ft-card-h { font: 400 12px/1.2 var(--f-text); }
+.side-act.is-read { cursor: pointer; }
+.side-act:disabled { opacity: .5; }
 /* «i» усилений — как у блоков характеристик; Знамение — числа кнопками; уже действует — ровно, без рамки-кнопки */
 .side-boost { position: relative; }
 .side-boost > .side-i { top: -6px; right: -4px; }
-.side-act.is-nums { gap: 6px; padding-right: 6px; }
 .side-num { appearance: none; min-width: 34px; height: 28px; padding: 0 8px; border-radius: 999px; border: 1px solid var(--side-i-line, rgba(239, 231, 216, .35)); background: var(--mode-on-bg); color: var(--c-ink); font: 700 14px/1 var(--f-text); }
-.side-act.is-on { border-style: solid; background: none; cursor: pointer; }
-.side-act.is-on span { background: none; color: var(--c-ink-soft); }
+.side-act.is-on .ft-card-h { color: var(--c-accent); }
 @media (prefers-reduced-motion: reduce) { .side, .side-dim { transition: none; } }
 
 /* Окно бросков: 3D-лоток поверх листа (engine/ui/tray.js) */
@@ -1340,7 +1337,7 @@ button.tb-after-r { appearance: none; padding: 2px 0; border: 0; background: non
 }
 .tray-zone .tb-ask-yes.is-on { border-color: #7fc48a; background: rgba(90, 170, 105, .32); }
 .tray-zone .tb-ask-yes.is-dis.is-on { border-color: #e08a7c; background: rgba(200, 80, 66, .3); }
-.tb-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.tb-list { flex: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .tray-zone .tb-item {
   appearance: none; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 44px; min-width: 0;
   padding: 5px 8px; border: 1px solid rgba(241, 228, 200, .35); border-radius: 9px; background: rgba(255, 255, 255, .05);
@@ -1489,7 +1486,8 @@ button.mk-name {
 .side-top .mode-x { min-height: 24px; padding: 2px 8px; font-size: 11.5px; }
 /* Бросок пойдёт с преимуществом, помехой или костью (Ярость, Благословение, доспех без владения): знак у числа */
 /* знак мелко справа сверху от числа, как степень: ▲ преимущество, ▼ помеха, +к4 кость */
-.side-act.is-armed { border-style: solid; border-width: 2px; background: var(--mode-on-bg); }
+.side-act.is-armed { border-width: 2px; background: var(--mode-on-bg); }
+.side-act.is-armed .ft-card-h { color: var(--c-accent); }
 /* Имя умения, которое включило режим (Поток хаоса), — мелко под словом в самой кнопке */
 .mode-b.is-auto { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
 .mode-by { display: block; font: 500 11px/1 var(--f-text); color: var(--c-ink-soft); white-space: nowrap; }
