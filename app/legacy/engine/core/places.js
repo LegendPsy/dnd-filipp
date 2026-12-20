@@ -3,6 +3,7 @@
 import { grantFits } from './actions.js';
 export const SIDE_PLACES = ['side.acts', 'side.spells', 'side.items', 'side.later'];
 export const TRAY_PLACES = ['tray.before', 'tray.more'];
+export const RIGHT_PLACES = ['right.acts', 'right.spells', 'right.book', 'right.items', 'right.feats'];
 export const FIGHT_PLACES = ['fight.action', 'fight.bonus', 'fight.reaction', 'fight.class'];
 const formOf = (hero, sheet) => { var _a; return (((_a = hero.state) === null || _a === void 0 ? void 0 : _a.form) && sheet.form && !sheet.form.missing ? sheet.form : null); };
 export function fightSpell(rec) {
