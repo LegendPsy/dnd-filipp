@@ -1365,10 +1365,24 @@ function nowSheet(ctx, note) {
                 card.append(t, end);
                 if (a.conc && ((_g = st.conc) === null || _g === void 0 ? void 0 : _g.id) === a.id) {
                     const ask = btn('ft-chip', () => {
-                        var _a, _b, _c, _d, _e;
-                        const r = ctx.play({ t: 'conc.check' });
-                        const e = r.no ? null : logOf(ctx, (_a = r.out.conc) === null || _a === void 0 ? void 0 : _a.roll);
-                        again(r.no ? r.no.n : ((_b = r.out.conc) === null || _b === void 0 ? void 0 : _b.ok) ? `Концентрация удержана (спасбросок ${(_c = e === null || e === void 0 ? void 0 : e.total) !== null && _c !== void 0 ? _c : ''}, нужно ${r.out.conc.dc}).` : `Концентрация прервана (спасбросок ${(_d = e === null || e === void 0 ? void 0 : e.total) !== null && _d !== void 0 ? _d : ''}, нужно ${(_e = r.out.conc) === null || _e === void 0 ? void 0 : _e.dc}).`);
+                        let first;
+                        const say1 = (r) => {
+                            var _a, _b, _c;
+                            if (r.cancelled) {
+                                again('');
+                                return;
+                            }
+                            if (r.no) {
+                                again(r.no.n);
+                                return;
+                            }
+                            if ((_a = r.out) === null || _a === void 0 ? void 0 : _a.conc)
+                                first = r;
+                            const c = first.out.conc;
+                            const e = logOf(ctx, c.roll);
+                            again((e ? e.ok : c.ok) ? `Концентрация удержана (спасбросок ${(_b = e === null || e === void 0 ? void 0 : e.total) !== null && _b !== void 0 ? _b : ''}, нужно ${c.dc}).` : `Концентрация прервана (спасбросок ${(_c = e === null || e === void 0 ? void 0 : e.total) !== null && _c !== void 0 ? _c : ''}, нужно ${c.dc}).`);
+                        };
+                        say1(ctx.play({ t: 'conc.check' }, say1));
                     });
                     ask.textContent = 'Мастер просит спасбросок';
                     card.append(ask);
@@ -1894,7 +1908,6 @@ function hurtPart(ctx, box, done) {
     }
     const out = el('p', 'ft-note');
     const send = (extra = {}) => {
-        var _a, _b, _c, _d, _e, _f, _g, _h;
         const n = Number(inp.value);
         if (!Number.isInteger(n) || n <= 0) {
             out.textContent = 'Впишите, сколько урона назвал мастер.';
@@ -1902,7 +1915,25 @@ function hurtPart(ctx, box, done) {
             return;
         }
         const cmd = { t: 'hp.damage', n, ...(type ? { type } : {}), ...(dex ? { dex } : {}), ...(dodge ? { dodge: true } : {}), ...extra };
-        const r = ctx.play(cmd);
+        let first;
+        let closed = false;
+        const r = ctx.play(cmd, (r2) => {
+            var _a;
+            if (r2.cancelled) {
+                if (!closed)
+                    hpSheet(ctx, 'hurt');
+                else
+                    ctx.redraw();
+                return;
+            }
+            if (r2.no)
+                return;
+            if (((_a = r2.out) === null || _a === void 0 ? void 0 : _a.taken) !== undefined)
+                first = r2;
+            ctx.redraw();
+            if (!closed)
+                shown(first);
+        });
         if (r.no) {
             if (r.no.need) {
                 askNeed(ctx, out, r.no, cmd, (c2) => send({ ...extra, [r.no.need.field]: c2[r.no.need.field] }));
@@ -1911,30 +1942,37 @@ function hurtPart(ctx, box, done) {
             out.textContent = r.no.n;
             return;
         }
+        first = r;
         ctx.redraw();
-        const sh = ctx.sheet;
-        const parts = [`Получено ${(_a = r.out.taken) !== null && _a !== void 0 ? _a : n}.`];
-        if (dodge)
-            parts.push('Уклонение: урон вдвое.');
-        else if (dex) {
-            if (((_b = r.out.taken) !== null && _b !== void 0 ? _b : n) === 0)
-                parts.push('Спасбросок удался: урона нет.');
+        shown(r);
+        function shown(r) {
+            var _a, _b, _c, _d, _e, _f;
+            const sh = ctx.sheet;
+            const parts = [`Получено ${(_a = r.out.taken) !== null && _a !== void 0 ? _a : n}.`];
+            if (dodge)
+                parts.push('Уклонение: урон вдвое.');
+            else if (dex) {
+                if (((_b = r.out.taken) !== null && _b !== void 0 ? _b : n) === 0)
+                    parts.push('Спасбросок удался: урона нет.');
+            }
+            else if (r.out.def)
+                parts.push(defenseWords(ctx.sheet, r.out.def, 'after'));
+            else if (((_c = r.out.taken) !== null && _c !== void 0 ? _c : n) < n)
+                parts.push('Часть урона поглотили временные хиты.');
+            const plain = parts.length === 1;
+            const ce = r.out.conc ? logOf(ctx, r.out.conc.roll) : null;
+            if (r.out.conc)
+                parts.push((ce ? ce.ok : r.out.conc.ok) ? `Концентрация удержана (спасбросок ${(_d = ce === null || ce === void 0 ? void 0 : ce.total) !== null && _d !== void 0 ? _d : ''}, нужно ${r.out.conc.dc}).` : `Концентрация прервана (спасбросок ${(_e = ce === null || ce === void 0 ? void 0 : ce.total) !== null && _e !== void 0 ? _e : ''}, нужно ${r.out.conc.dc}).`);
+            const after = offers(ctx.hero, { t: 'damage', n: (_f = r.out.taken) !== null && _f !== void 0 ? _f : n, ...(type ? { type } : {}) }, ctx.rules);
+            if (sh.hp.cur <= 0)
+                after.list.push(...offers(ctx.hero, { t: 'zero' }, ctx.rules).list.filter((o) => !o.auto));
+            if (plain && sh.hp.cur > 0 && !after.list.some((o) => o.can)) {
+                closed = true;
+                ctx.drawer.hide();
+                return;
+            }
+            hpSheet(ctx, sh.hp.cur > 0 ? 'hurt' : 'death', { note: parts.join(' '), after: after.list.length ? { list: after.list, title: 'Можно ответить сейчас' } : undefined });
         }
-        else if (r.out.def)
-            parts.push(defenseWords(ctx.sheet, r.out.def, 'after'));
-        else if (((_c = r.out.taken) !== null && _c !== void 0 ? _c : n) < n)
-            parts.push('Часть урона поглотили временные хиты.');
-        const plain = parts.length === 1;
-        if (r.out.conc)
-            parts.push(r.out.conc.ok ? `Концентрация удержана (спасбросок ${(_e = (_d = logOf(ctx, r.out.conc.roll)) === null || _d === void 0 ? void 0 : _d.total) !== null && _e !== void 0 ? _e : ''}, нужно ${r.out.conc.dc}).` : `Концентрация прервана (спасбросок ${(_g = (_f = logOf(ctx, r.out.conc.roll)) === null || _f === void 0 ? void 0 : _f.total) !== null && _g !== void 0 ? _g : ''}, нужно ${r.out.conc.dc}).`);
-        const after = offers(ctx.hero, { t: 'damage', n: (_h = r.out.taken) !== null && _h !== void 0 ? _h : n, ...(type ? { type } : {}) }, ctx.rules);
-        if (sh.hp.cur <= 0)
-            after.list.push(...offers(ctx.hero, { t: 'zero' }, ctx.rules).list.filter((o) => !o.auto));
-        if (plain && sh.hp.cur > 0 && !after.list.some((o) => o.can)) {
-            ctx.drawer.hide();
-            return;
-        }
-        hpSheet(ctx, sh.hp.cur > 0 ? 'hurt' : 'death', { note: parts.join(' '), after: after.list.length ? { list: after.list, title: 'Можно ответить сейчас' } : undefined });
     };
     tipRow(ctx, box, ['res', 'temp', 'conc', 'zero']);
     const go = btn('go', () => send());

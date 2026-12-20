@@ -2,7 +2,7 @@
 // Исходник: engine/core/life.js
 import * as D from '../format/dict.js';
 import { actRec } from './ctx.js';
-import { addAct, wayOf, spellFormPick, spellFormEnter } from './actions.js';
+import { addAct, wayOf, spellFormPick, spellFormEnter, advFrom } from './actions.js';
 import { summonsGone } from './summons.js';
 import { foesEffGone } from './foes.js';
 import { GIFTS, giftName } from './gifts.js';
@@ -37,11 +37,11 @@ function formGone(c, ids) {
     c.emit('form.out', { over: 0 });
     c.dirty();
 }
-export function concCheck(c, dmg) {
+export function concCheck(c, dmg, cmd) {
     const st = c.st;
     if (!st.conc || dmg <= 0)
         return;
-    concRoll(c, Math.max(10, Math.floor(dmg / 2)));
+    concRoll(c, Math.max(10, Math.floor(dmg / 2)), cmd);
 }
 export function concAsk(c, cmd) {
     var _a;
@@ -50,13 +50,14 @@ export function concAsk(c, cmd) {
     const dc = (_a = cmd.dc) !== null && _a !== void 0 ? _a : 10;
     if (!(Number.isInteger(dc) && dc >= 1))
         c.no('bad', 'Сложность — целое число от 1');
-    concRoll(c, dc);
+    concRoll(c, dc, cmd);
 }
-function concRoll(c, dc) {
+function concRoll(c, dc, cmd = {}) {
     const st = c.st;
     const sh = c.sheet();
     const form = sh.form && !sh.form.missing ? sh.form : null;
-    const e = c.d20({ kind: 'conc' }, { dc, of: st.conc.id, mod: form ? form.saves.con.v : undefined, yes: ['vs:concentration'] });
+    const { adv, advBy } = advFrom(c, cmd);
+    const e = c.d20({ kind: 'conc' }, { dc, adv, advBy, of: st.conc.id, mod: form ? form.saves.con.v : undefined, yes: ['vs:concentration', ...(cmd.yes || [])] });
     c.emit('conc.check', { dc, ok: !!e.ok });
     if (!e.ok)
         e.then = { k: 'conc', lost: breakConc(c, 'damage') };
@@ -164,7 +165,7 @@ export function damage(c, cmd) {
         rest -= b;
         if (f.hp.cur > 0) {
             c.dirty();
-            concCheck(c, n);
+            concCheck(c, n, cmd);
             return;
         }
         const via = st.form.via;
@@ -174,13 +175,13 @@ export function damage(c, cmd) {
         if (((_b = st.conc) === null || _b === void 0 ? void 0 : _b.id) === via)
             breakConc(c, 'form');
         if (rest <= 0) {
-            concCheck(c, n);
+            concCheck(c, n, cmd);
             return;
         }
     }
     hurt(c, rest, !!cmd.crit, { type, taken: n });
     if (st.hp.cur > 0)
-        concCheck(c, n);
+        concCheck(c, n, cmd);
 }
 function halved(c, sh, cmd) {
     var _a, _b, _c;

@@ -18,7 +18,7 @@ import { tipOf } from './tips.js';
 import { condsText } from '../core/when.js';
 import { spendable, spendName } from '../core/spend.js';
 import { GIFTS } from '../format/dict.js';
-const KIND_OF = ({ 'roll.check': 'check', 'roll.save': 'save', 'roll.init': 'init', 'roll.death': 'death', attack: 'attack' });
+const KIND_OF = ({ 'roll.check': 'check', 'roll.save': 'save', 'roll.init': 'init', 'roll.death': 'death', attack: 'attack', 'hp.damage': 'conc', 'conc.check': 'conc' });
 export function rollQuery(cmd, sheet) {
     var _a, _b;
     const k = KIND_OF[cmd === null || cmd === void 0 ? void 0 : cmd.t];
@@ -28,6 +28,8 @@ export function rollQuery(cmd, sheet) {
         return cmd.skill ? { kind: 'skill', skill: cmd.skill, ab: cmd.ab } : { kind: 'check', ab: cmd.ab };
     if (k === 'save')
         return { kind: 'save', ab: cmd.ab };
+    if (k === 'conc')
+        return { kind: 'conc', yes: ['vs:concentration'] };
     if (k === 'attack') {
         if (cmd.ray || cmd.rays)
             return null;
@@ -53,7 +55,7 @@ export function boostModel(rules, spec) {
     if (q0.kind === 'dmg')
         return dmgModel(rules, spec, q0, sh0);
     const yes = yesOf(spec.on, spec.cmd);
-    const q = yes.length ? { ...q0, yes } : q0;
+    const q = yes.length ? { ...q0, yes: [...(q0.yes || []), ...yes] } : q0;
     let jj = spec.base;
     for (const it of spec.on)
         for (const p of it.pre || []) {
@@ -74,7 +76,7 @@ export function boostModel(rules, spec) {
     };
     const items = [];
     const inspAny = !!sh.inspReroll;
-    if (!inspAny && ((_a = sh.insp) !== null && _a !== void 0 ? _a : 0) > 0 && ['check', 'skill', 'save', 'attack', 'init', 'death'].includes(q.kind) && !spec.cmd.insp && !patch.insp) {
+    if (!inspAny && ((_a = sh.insp) !== null && _a !== void 0 ? _a : 0) > 0 && ['check', 'skill', 'save', 'attack', 'init', 'death', 'conc'].includes(q.kind) && !spec.cmd.insp && !patch.insp) {
         items.push({ key: 'insp', n: 'Вдохновение', what: 'преимущество', left: String(sh.insp), cost: ['вдохновение'], text: ruleTips.insp.f || ruleTips.insp.s, patch: { insp: true } });
     }
     const armed = new Set((((_b = hero.state) === null || _b === void 0 ? void 0 : _b.act) || []).map((a) => a.id));

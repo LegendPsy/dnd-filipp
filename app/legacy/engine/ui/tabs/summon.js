@@ -194,8 +194,41 @@ function sumSheet(ctx, uid, st = {}) {
     });
 }
 function sumPlay(ctx, out, cmd, done, again) {
+    const fresh = (r0) => {
+        var _a;
+        const o = structuredClone(r0.out || {});
+        const logE = (id) => (ctx.hero.log || []).find((x) => x.id === id);
+        for (const k of ['save', 'check']) {
+            const e = ((_a = o[k]) === null || _a === void 0 ? void 0 : _a.roll) ? logE(o[k].roll) : null;
+            if (e) {
+                o[k].total = e.total;
+                if (e.ok !== undefined)
+                    o[k].ok = !!e.ok;
+            }
+        }
+        const e = o.roll && o.total !== undefined ? logE(o.roll) : null;
+        if (e) {
+            o.total = e.total;
+            o.crit = !!e.crit;
+            o.fumble = !!e.fumble;
+        }
+        return { ...r0, out: o };
+    };
     const send = (c) => {
-        const r = ctx.play(c);
+        let first;
+        const r = ctx.play(c, (r2) => {
+            if (r2.cancelled) {
+                ctx.redraw();
+                again();
+                return;
+            }
+            if (r2.no || !first)
+                return;
+            ctx.redraw();
+            done(fresh(first));
+        });
+        if (!r.no)
+            first = r;
         if (r.no) {
             if (r.no.need) {
                 askNeed(ctx, out, r.no, c, send);
