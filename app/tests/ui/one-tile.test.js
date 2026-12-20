@@ -44,6 +44,26 @@ test('плитку собирает только tile.js; долг окон не
   assert.deepEqual(found, DEBT, 'плитка собрана руками: берите tile()/tileEl() из engine/ui/tile.js; убрали место — уменьшите ДОЛГ');
 });
 
+/**
+ * «Можно ли наложить сейчас» решает только ядро (castWays из engine/core/gather.js): окно само ячейки не смотрит,
+ * иначе «Бой», правая и левая шторки гасят плитку по-разному. Признак: проверка «осталась ячейка» прямо в окне.
+ * ДОЛГ тут пуст; новое место — проверка падает.
+ */
+const OWN_SLOTS = /slots[^;\n]*\.left\s*>\s*0|pact\??\.left\s*>\s*0/g;
+/** @type {Record<string, number>} */
+const DEBT_WAYS = {};
+
+test('«можно ли наложить» окна берут из castWays, ячейки сами не смотрят', () => {
+  /** @type {Record<string, number>} */
+  const found = {};
+  for (const f of files(UI)) {
+    if (f === 'tile.js') continue;
+    const n = (readFileSync(join(UI, f), 'utf8').match(OWN_SLOTS) || []).length;
+    if (n) found[f] = n;
+  }
+  assert.deepEqual(found, DEBT_WAYS, 'ячейки смотрит окно само: спросите castWays(sheet, rules, id) и смотрите на way.ok');
+});
+
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
 before(async () => { server = await startServer(); browser = await launch(); });

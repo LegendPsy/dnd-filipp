@@ -11,6 +11,7 @@ import { rollInfo } from '../core/rolls.js';
 import { inspReroll } from '../core/derive.js';
 import { explainTap } from './roll-explain.js';
 import { AFTER_ROLL } from '../core/offers.js';
+import { castWays } from '../core/gather.js';
 import { formNow } from './form.js';
 import { abilityTexts, skillTexts, ROLLS_FOOT } from '../../texts/ru/rolls.js';
 import { ruleTips } from '../../texts/ru/rules.js';
@@ -51,11 +52,11 @@ export function helpsOwnRoll(eff) {
   return effMods(eff).some((m) => typeof m.k === 'string' && NOW_MOD.test(m.k) && !NOT_NOW.test(m.k) && !String(m.v ?? '').trim().startsWith('-'));
 }
 
-/** Ячейка, которой заклинание наложится по нажатию: самая дешёвая из подходящих. @param {any} sheet @param {number} lvl */
-function cheapSlot(sheet, lvl) {
-  const s = (sheet.slots || []).filter((/** @type {any} */ y) => y.lvl >= lvl && y.left > 0).map((/** @type {any} */ y) => y.lvl);
-  return s.length ? Math.min(...s) : undefined;
-}
+/** Способ, которым заклинание накладывается на себя по нажатию: сначала бесплатное, потом ячейка (самая дешёвая), договор, за единицы. @param {import('../core/gather.js').CastWay[]} ways */
+const selfWay = (ways) => {
+  const rank = /** @type {Record<string, number>} */ ({ free: 0, res: 1, slot: 2, pact: 3, alt: 4 });
+  return ways.filter((w) => w.ok && w.via in rank).sort((a, b) => rank[a.via] - rank[b.via])[0];
+};
 
 /**
  * @typedef {{id: string, n: string, when: string, left?: number, max?: number, now: boolean, item: boolean, res?: string,
@@ -109,15 +110,12 @@ export function rollActs(rules, sheet, hero) {
     // «только на других» (Охраняющая связь: +1 к спасброскам получает тот, кого связали, а не заклинатель) — своему броску не помогает
     if (rec.tgt?.self === false) continue;
     seen.add(sp.id);
-    const mine = (sheet.spells || []).filter((/** @type {any} */ x) => x.id === sp.id);
-    const free = mine.find((/** @type {any} */ x) => x.how === 'innate' && (!x.res || sheet.res?.[x.res]?.left > 0));
-    const bySlot = mine.some((/** @type {any} */ x) => x.how !== 'innate');
-    const slot = rec.lvl && !free && bySlot ? cheapSlot(sheet, rec.lvl) : undefined;
+    // чем накладывается — из общего списка способов ядра (castWays), как на «Бое» и в правой шторке
+    const way = selfWay(castWays(sheet, rules, rec.id));
     /** @type {any} */
-    const cmd = { t: 'cast', spell: rec.id, opts: { self: true } };
-    if (free?.res && rec.lvl) Object.assign(cmd, { via: 'res', res: free.res });
-    else if (slot) cmd.slot = slot;
-    const lack = rec.lvl && !free && !slot ? 'нет ячеек' : undefined;
+    const cmd = way ? { ...way.cmd, opts: { self: true } } : { t: 'cast', spell: rec.id, opts: { self: true } };
+    const free = way?.via === 'res' ? way : undefined;
+    const lack = rec.lvl && !way ? 'нет ячеек' : undefined;
     out.push({ id: 'spell:' + rec.id, n: rec.n, kind: 'spell', spell: rec.id, lvl: rec.lvl, when: 'к броску', now: true, item: false, cmd, conc: !!(rec.eff?.conc || rec.conc), on: on.has(rec.id), lack, cost: rec.time, free: free?.res });
   }
   // уже действует и помогает броскам, а кнопки нет: зелье выпито (вещи в сумке больше нет), заклинание наложил союзник
