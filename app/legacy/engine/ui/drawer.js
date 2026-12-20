@@ -283,6 +283,7 @@ export function createDrawer(host) {
         p.sec.style.height = '';
         p.lock = '';
         p.body.replaceChildren();
+        p.body.className = 'drawer-body';
         p.acts.replaceChildren();
         p.body.scrollTop = 0;
         spec.body(p.body);

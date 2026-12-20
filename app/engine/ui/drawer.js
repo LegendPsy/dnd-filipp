@@ -337,6 +337,7 @@ export function createDrawer(host) {
     p.sec.style.height = ''; // новое содержимое — своя высота
     p.lock = '';
     p.body.replaceChildren();
+    p.body.className = 'drawer-body'; // классы прошлой страницы (окно выбора, КД…) не переходят на новую
     p.acts.replaceChildren();
     p.body.scrollTop = 0;
     spec.body(p.body);
