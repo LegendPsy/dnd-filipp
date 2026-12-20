@@ -1456,14 +1456,16 @@ function onMeTags(sp) {
 }
 const fold = (t) => String(t || '').toLowerCase().replace(/ё/g, 'е');
 export function holdToPin(b, fn) {
-    let t = 0, x0 = 0, y0 = 0;
+    let t = 0, x0 = 0, y0 = 0, id = -1;
     const stop = () => { clearTimeout(t); t = 0; };
-    b.addEventListener('pointerdown', (e) => { x0 = e.clientX; y0 = e.clientY; stop(); t = window.setTimeout(() => { t = 0; fn(); }, 480); });
-    b.addEventListener('pointermove', (e) => { if (t && Math.hypot(e.clientX - x0, e.clientY - y0) > 10)
+    const mine = (e) => { if (e.pointerId === id)
+        stop(); };
+    b.addEventListener('pointerdown', (e) => { x0 = e.clientX; y0 = e.clientY; id = e.pointerId; stop(); t = window.setTimeout(() => { t = 0; fn(); }, 480); });
+    b.addEventListener('pointermove', (e) => { if (t && e.pointerId === id && Math.hypot(e.clientX - x0, e.clientY - y0) > 10)
         stop(); });
-    b.addEventListener('pointerup', stop);
-    b.addEventListener('pointercancel', stop);
-    b.addEventListener('pointerleave', stop);
+    b.addEventListener('pointerup', mine);
+    b.addEventListener('pointercancel', mine);
+    b.addEventListener('pointerleave', mine);
     b.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 function onMeRec(ctx, id) {
