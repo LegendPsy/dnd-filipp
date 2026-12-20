@@ -39,7 +39,7 @@ import { tierOf, inspReroll } from '../../core/derive.js';
 import { raceGlyph } from '../race-signs.js';
 import { classGlyph } from '../class-signs.js';
 import { actsOf } from '../drawer.js';
-import { COST_WORDS, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, actN, itemVerb, actHint, tile, tileEl } from '../tile.js';
+import { COST_WORDS, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, actN, itemVerb, actHint, tile, tileEl, tilePay, payMarks } from '../tile.js';
 export { COST_WORDS, dmgWord, costOpen, costSign, spellLack, spellGist } from '../tile.js';
 
 /** «1d8 + 2» → «1к8 + 2». @param {string} d */
@@ -690,8 +690,11 @@ function clsChip(ctx, a, inTile = false) {
     const cp = pay ? costPips(resKind(pay.res), pay.n, undefined, pay.res, ctx.sheet.res?.[pay.res]?.src) : null;
     if (cp) n.append(cp);
   }
+  // траты «не запас» (ячейка заклинаний, заряды, кости хитов) — из общего списка трат ядра, как у общей плитки
+  const pay = tilePay(ctx, a);
+  n.append(...payMarks(pay));
   b.append(n);
-  if ((own && !own.left) || !costOpen(ctx, a.cost)) b.classList.add('is-spent');
+  if ((own && !own.left) || pay.some((p) => p.off) || !costOpen(ctx, a.cost)) b.classList.add('is-spent');
   return b;
 }
 
