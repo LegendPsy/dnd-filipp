@@ -71,6 +71,7 @@ export function growSheet(ctx, note) {
           growSheet(ctx, `${s.lvl} уровень отменён.`);
         });
         let armed = false;
+        down.dataset.stay = ''; // отмена уровня — не использование: остаётся внизу
         down.textContent = `Отменить ${s.lvl} уровень (${ctx.rules.classes.get(last.cls)?.n || last.cls})`;
         box.append(down);
       }
