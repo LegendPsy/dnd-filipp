@@ -79,7 +79,7 @@ export const artificer = {
         { id: 'tool-expertise', n: 'Компетентность во владении инструментами', en: 'Tool Expertise', mods: tools.map((t) => ({ k: `tool.exp.${t.id}` })), note: 'ядро прибавляет только к инструментам, которыми владеете' },
         {
             id: 'flash-of-genius', n: 'Проблеск гениальности', en: 'Flash of Genius',
-            acts: [{ id: 'flash-of-genius', n: 'Проблеск гениальности', roll: 'max(1, mod.int)', hook: 'add-to-roll', cost: 'reaction', when: 'check-or-save', use: { n: 'max(1, mod.int)', on: 'long' }, range: 30, note: 'к броску прибавляется модификатор Интеллекта' }],
+            acts: [{ id: 'flash-of-genius', n: 'Проблеск гениальности', roll: 'max(1, mod.int)', hook: 'add-to-roll', cost: 'reaction', when: 'check-or-save', use: { n: 'max(1, mod.int)', on: 'long' }, range: 30, anyRoll: true, note: 'к броску прибавляется модификатор Интеллекта' }],
         },
         { id: 'magic-item-adept', n: 'Эксперт в обращении с магическими предметами', en: 'Magic Item Adept', mods: [{ k: 'x.attune', v: 4 }], note: 'обычную и необычную волшебную вещь создаёте за четверть времени и половину золота' },
         {
