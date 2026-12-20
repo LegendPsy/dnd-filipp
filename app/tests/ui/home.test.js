@@ -23,6 +23,37 @@ after(async () => {
 /** @param {import('playwright').Page} page */
 const kindOf = (page) => page.evaluate(() => /** @type {HTMLElement | null} */ (document.querySelector('.mk-body'))?.dataset.kind);
 
+test('создание: на каждом шаге «В меню» возвращает на главную, черновик сохранён', async () => {
+  const ctx = await browser.newContext(PHONES[0].options);
+  await ctx.route(/supabase\.co/, (r) => r.abort());
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl);
+  assert.equal(await waitReady(page), '1');
+  assert.equal(await page.locator('.home-go').textContent(), 'Создать героя');
+  assert.equal(await page.locator('.home-row:not(.is-test) .home-hero').count(), 0, 'своих героев нет');
+  await page.locator('.home-go').click();
+  await page.waitForURL(/make=1/);
+  await waitReady(page);
+  for (let k = 0; k < 4; k++) {
+    assert.equal(await page.locator('.mk-menu').isVisible(), true, `шаг ${k}: кнопка «В меню» видна`);
+    const r = await page.locator('.mk-menu').boundingBox();
+    assert.ok(r && r.x >= 0 && r.x + r.width <= (PHONES[0].options.viewport?.width ?? 360), 'кнопка целиком на экране');
+    if (await page.locator('.mk-next').isDisabled()) await page.locator('.mk-opt:not(.is-off) .mk-pick').first().click();
+    await page.locator('.mk-next').click();
+  }
+  await page.locator('.mk-menu').click();
+  await page.waitForURL((u) => !/make=1/.test(u.search));
+  await waitReady(page);
+  assert.equal(await page.locator('.home-go').textContent(), 'Продолжить создание героя');
+  await page.locator('.home-go').click();
+  await page.waitForURL(/make=1/);
+  await waitReady(page);
+  assert.equal(await page.locator('.mk-menu').isVisible(), true, 'вернулись на то же место, кнопка на месте');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test('главная: создать героя, он сохранён и открывается из списка', async () => {
   const ctx = await browser.newContext(PHONES[1].options);
   await ctx.route(/supabase\.co/, (r) => r.abort());
