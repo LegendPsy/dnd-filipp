@@ -33,10 +33,11 @@ const IMG = new URL('../../skins/diary/img/', import.meta.url).href;
  * бросил, появился результат, и перед тем, как закрыть окно… А потом, когда уже закрылся лоток с кубом, уже не надо
  * больше ничего»): Везунчик, переброс, кость к итогу, Знамение. Итог пересчитывается на поле лотка (again), новый
  * кубик (переброс, Везунчик, кость умения) бросает палец; после закрытия лотка ничего не предлагается.
- * @param {{history?: () => void, boost?: {model: (spec: any) => any, apply: (spec: any, change: any) => any, play?: (cmd: any) => any}}} [opts]
+ * «Назад» (back) — вернуться до броска с теми же кубиками; done — окно бросков закончено (закрыто после броска).
+ * @param {{history?: () => void, back?: () => void, done?: () => void, boost?: {model: (spec: any) => any, apply: (spec: any, change: any) => any, play?: (cmd: any) => any}}} [opts]
  *   history — открыть историю бросков (кнопка под итогом); boost — что применимо к броску и как применить (sheet.js),
  *   play — сделать шаг «после броска» (ядро; его ответ придёт сюда же через again)
- * @returns {{show: (events: any[], spec?: any, cancel?: () => void) => void, close: () => void, ask: (list: {n: string, main?: boolean, go: () => void}[] | null) => void,
+ * @returns {{show: (events: any[], spec?: any, cancel?: () => void, same?: boolean) => void, close: () => void, ask: (list: {n: string, main?: boolean, go: () => void}[] | null) => void,
  *   more: (roll: string, list: () => any[], stay?: boolean) => boolean, again: (events: any[]) => boolean, readonly isOpen: boolean}}
  */
 export function mountTray(app, opts = {}) {
@@ -72,7 +73,15 @@ export function mountTray(app, opts = {}) {
   const askRow = document.createElement('div');
   askRow.className = 'tray-foot-ask';
   askRow.hidden = true;
-  foot.append(footB, askRow);
+  // «Назад», когда кубики легли (Алексей 2026-12-20: «ой, я забыл сделать с преимуществом»): лист возвращается к тому,
+  // что было до броска, но кубики уже брошены — следующий бросок ляжет теми же числами (sheet.js backRoll), это не переброс
+  const backB = document.createElement('button');
+  backB.type = 'button';
+  backB.className = 'tray-foot-back';
+  backB.textContent = 'Назад';
+  backB.setAttribute('aria-label', 'Назад: вернуться до броска, выпавшие кубики останутся теми же');
+  backB.hidden = true;
+  foot.append(backB, footB, askRow);
   box.append(stage, zone, foot);
   if (opts.boost) box.classList.add('has-zone');
   layer.append(dim, box);
@@ -123,6 +132,8 @@ export function mountTray(app, opts = {}) {
     const asking = st === 'close' && !!answers?.length;
     footB.hidden = asking;
     askRow.hidden = !asking;
+    backB.hidden = st !== 'close' || !opts.back;
+    foot.classList.toggle('has-back', !backB.hidden);
     askRow.replaceChildren();
     if (!asking) return;
     for (const a of /** @type {any[]} */ (answers)) {
@@ -138,11 +149,17 @@ export function mountTray(app, opts = {}) {
         a.go();
         // ответ начал новый бросок — рука вносит кубики в этот же лоток; нет — лоток уходит, число в шторку.
         // «Мимо» с умениями «после промаха» (more … stay) оставляет лоток: их кнопки в зоне, внизу светлое «Закрыть»
-        if (turn === t0 && open && keep) { keep = false; footSet('close'); } else if (turn === t0 && open) { flyRows(); close(true); }
+        if (turn === t0 && open && keep) { keep = false; footSet('close'); } else if (turn === t0 && open) { flyRows(); close(true); opts.done?.(); }
       });
       askRow.append(b);
     }
   };
+  backB.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    if (!open || !landed) return;
+    close();
+    opts.back?.();
+  });
   footB.addEventListener('click', (ev) => {
     ev.stopPropagation();
     if (footB.dataset.st === 'close') { leave(); return; }
@@ -192,6 +209,7 @@ export function mountTray(app, opts = {}) {
     if (!open || !landed) return;
     flyRows();
     close(true);
+    opts.done?.();
   }
 
   /** Числа строк итога переезжают на свои места в шторке (если они там есть и видны). */
@@ -268,8 +286,9 @@ export function mountTray(app, opts = {}) {
   /**
    * @param {any[]} events @param {any} [spec] бросок для зоны усилений (sheet.js), повтор — spec.redo
    * @param {() => void} [cancel] отменить бросок (до броска); при повторе остаётся прежняя
+   * @param {boolean} [same] бросок после «Назад»: кубики лягут теми же числами, что легли до него
    */
-  function show(events, spec, cancel) {
+  function show(events, spec, cancel, same = false) {
     const rolls = events.filter((e) => e.t === 'roll' && e.dice?.length);
     // проверки экранов жмут броски подряд: там окно бросков выключено (tests/helpers/browser.js)
     if (!rolls.length || broken || /** @type {any} */ (globalThis).APP_TRAY_OFF) return;
@@ -319,7 +338,7 @@ export function mountTray(app, opts = {}) {
     sum.replaceChildren();
     sum.classList.remove('is-shown');
     box.querySelector('.tray-hist')?.remove();
-    hint.textContent = 'Смахните кубики пальцем или просто нажмите';
+    hint.textContent = same ? 'Кубики те же, что до «Назад»: лягут так же. Смахните или нажмите' : 'Смахните кубики пальцем или просто нажмите';
     layer.hidden = false;
     if (!open) {
       open = true;
@@ -412,10 +431,17 @@ export function mountTray(app, opts = {}) {
     if (moreThrow) {
       for (const e of re) {
         const old = was.get(e.id);
+        const n0 = fresh.length;
         e.dice.forEach((/** @type {any} */ d, /** @type {number} */ i) => {
           const o = old?.dice?.[i];
-          if (!o || o.v !== d.v || o.d !== d.d) fresh.push({ sides: d.d, value: Math.abs(d.v) });
+          if (!o || o.v !== d.v || o.d !== d.d || o.was !== d.was) fresh.push({ sides: d.d, value: Math.abs(d.v) });
         });
+        // переброс выпал тем же числом (8 → 8): кубик всё равно бросили заново — он падает в лоток, а не молча
+        // остаётся прежним (иначе «Бросьте новый к20» не появляется и итог не обновляется)
+        if (fresh.length === n0 && (e.re || 0) > (old?.re || 0)) {
+          const d = e.dice.find((/** @type {any} */ x) => x.was !== undefined) || e.dice[0];
+          if (d) fresh.push({ sides: d.d, value: Math.abs(d.v) });
+        }
         // кость прибавки к к20 (Вдохновение барда, Острые слова) — в plus
         for (const p of (e.plus || []).slice(old?.plus?.length || 0)) if (p.d) fresh.push({ sides: p.d, value: p.v });
       }

@@ -3,6 +3,7 @@
 import { skinClass } from './skin.js';
 import { derive } from '../core/derive.js';
 import { journal, play } from '../core/journal.js';
+import { cryptoSource } from '../core/dice.js';
 import { mountRefuse } from './refuse.js';
 import { icon } from './icons.js';
 import { createDrawer } from './drawer.js';
@@ -30,16 +31,19 @@ import { fitLabels } from './tabs/parts.js';
 import { mountTabOrder } from './tab-order.js';
 export const TABS = [
     { id: 'char', n: 'Персонаж', icon: 'tab-char', mount: mountCharacter, top: helpTop('char') },
-    { id: 'talk', n: 'Отыгрыш', icon: 'tab-talk', mount: mountTalk, calm: true, top: helpTop('talk') },
+    { id: 'talk', n: 'Отыгрыш', icon: 'tab-talk', mount: mountTalk, calm: true, top: helpTop('talk'), back: 'char' },
     { id: 'fight', n: 'Бой', icon: 'tab-fight', mount: mountFight, top: fightTop },
     { id: 'field', n: 'Поле боя', icon: 'tab-field', mount: mountField, fight: true, archived: true },
     { id: 'bag', n: 'Предметы', icon: 'tab-bag', mount: mountBag, top: helpTop('bag') },
     { id: 'summon', n: 'Призванные', icon: 'tab-summon', mount: mountSummon, sum: true, top: helpTop('summon') },
-    { id: 'gear', n: 'Экипировка', icon: 'tab-gear', mount: mountGear, top: helpTop('gear') },
+    { id: 'gear', n: 'Экипировка', icon: 'tab-gear', mount: mountGear, top: helpTop('gear'), back: 'bag' },
     { id: 'party', n: 'Партия', icon: 'tab-party', mount: (pane, ctx) => ctx.partyTab(pane), top: helpTop('party') },
 ];
+export const COINS_KEY = 'tab-coins';
+export const FLIPS = (Object.fromEntries(TABS.filter((t) => t.back).map((t) => [t.back, t.id])));
+export const slotOf = (id) => { var _a; return ((_a = TABS.find((t) => t.id === id)) === null || _a === void 0 ? void 0 : _a.back) || id; };
 export function mountSheet(root, opts) {
-    var _a, _b;
+    var _a, _b, _c;
     enablePress(document);
     const rules = opts.rules;
     let j = journal(opts.hero);
@@ -61,10 +65,19 @@ export function mountSheet(root, opts) {
     const drawer = createDrawer(app);
     const tray = mountTray(app, {
         history: () => historySheet(ctx),
+        back: () => backRoll(),
+        done: () => { memo = null; },
         boost: {
             model: (spec) => boostModel(rules, spec), apply: (spec, change) => redoRoll(spec, change),
             play: (cmd) => {
-                const r = ctx.play(cmd);
+                noMemo = true;
+                let r;
+                try {
+                    r = ctx.play(cmd);
+                }
+                finally {
+                    noMemo = false;
+                }
                 if (!r.no)
                     draw();
                 return r;
@@ -72,29 +85,113 @@ export function mountSheet(root, opts) {
         },
     });
     const tabBtns = {};
+    const face = {};
+    let modeKv = ((_a = opts.party) === null || _a === void 0 ? void 0 : _a.kv) || null;
+    if (!modeKv) {
+        try {
+            modeKv = globalThis.localStorage;
+        }
+        catch (_d) {
+            modeKv = null;
+        }
+    }
+    let coins = (() => { try {
+        return (modeKv === null || modeKv === void 0 ? void 0 : modeKv.getItem(COINS_KEY)) !== '0';
+    }
+    catch (_a) {
+        return true;
+    } })();
+    const slot = (id) => (coins ? slotOf(id) : id);
     for (const t of TABS) {
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'tab';
         b.dataset.tab = t.id;
-        b.setAttribute('aria-label', t.n);
         const lbl = document.createElement('span');
         lbl.className = 'tab-n';
-        lbl.textContent = t.n;
         b.append(icon(t.icon, 'tab-ic'), lbl);
+        if (FLIPS[t.id])
+            face[t.id] = slotOf(tab) === t.id ? tab : t.id;
+        showFace(b, t.id);
         b.addEventListener('click', () => {
-            if (tab !== t.id) {
-                tab = t.id;
+            if (slot(tab) !== t.id) {
+                tab = coins && FLIPS[t.id] ? face[t.id] : t.id;
                 draw();
                 return;
             }
             if (t.id === 'fight')
                 toggleFight(ctx);
+            else if (coins && FLIPS[t.id])
+                flipTab(b, t.id);
         });
         tabBtns[t.id] = b;
         bar.append(b);
     }
-    const tabOrder = mountTabOrder(app, bar, { ids: TABS.map((t) => t.id), kv: (_a = opts.party) === null || _a === void 0 ? void 0 : _a.kv });
+    function showFace(b, id) {
+        const t = (TABS.find((x) => x.id === id));
+        if (b.dataset.face === id)
+            return;
+        const had = !!b.dataset.face;
+        b.dataset.face = id;
+        (b.querySelector('.tab-ic')).replaceWith(icon(t.icon, 'tab-ic'));
+        (b.querySelector('.tab-n')).textContent = t.n;
+        const other = !b.classList.contains('is-coin') ? '' : FLIPS[b.dataset.tab || ''] === id ? b.dataset.tab : FLIPS[b.dataset.tab || ''];
+        const on = TABS.find((x) => x.id === other);
+        if (on)
+            (b.querySelector('.tab-n')).dataset.alt = on.n;
+        b.setAttribute('aria-label', on ? `${t.n}. Нажмите ещё раз, чтобы перевернуть на «${on.n}»` : t.n);
+        if (had)
+            requestAnimationFrame(() => refit());
+    }
+    function flipTab(b, slot) {
+        var _a;
+        const to = face[slot] === slot ? FLIPS[slot] : slot;
+        const target = TABS.find((x) => x.id === to);
+        if (!target || !shownTab(target, !!((_a = j.hero.state) === null || _a === void 0 ? void 0 : _a.turn))) {
+            wobble(b);
+            app.dispatchEvent(new CustomEvent('app-refused', { bubbles: true, detail: { cmd: { t: 'tab' },
+                    no: { n: `«${target === null || target === void 0 ? void 0 : target.n}» уходит, пока идёт бой, и вернётся, когда бой закончится.`, go: 'fight.end' } } }));
+            return;
+        }
+        face[slot] = to;
+        tab = to;
+        const dir = to === slot ? -1 : 1;
+        b.dataset.flip = '1';
+        draw();
+        const still = matchMedia('(prefers-reduced-motion: reduce)').matches || typeof b.animate !== 'function';
+        if (still) {
+            delete b.dataset.flip;
+            showFace(b, to);
+            return;
+        }
+        const P = 'perspective(260px)';
+        const up = b.animate([
+            { transform: `${P} translateY(0) rotateY(0deg)`, filter: 'brightness(1)' },
+            { transform: `${P} translateY(-7px) rotateY(${90 * dir}deg)`, filter: 'brightness(.74)' },
+        ], { duration: 120, easing: 'cubic-bezier(.25, .55, .55, 1)' });
+        up.onfinish = () => {
+            showFace(b, to);
+            const down = b.animate([
+                { transform: `${P} translateY(-7px) rotateY(${-90 * dir}deg)`, filter: 'brightness(.74)', offset: 0 },
+                { transform: `${P} translateY(0) rotateY(${9 * dir}deg)`, filter: 'brightness(1.04)', offset: .62, easing: 'cubic-bezier(.3, 1.4, .6, 1)' },
+                { transform: `${P} translateY(0) rotateY(0deg)`, filter: 'brightness(1)', offset: 1 },
+            ], { duration: 230, easing: 'cubic-bezier(.5, 0, .9, .6)' });
+            down.onfinish = down.oncancel = () => { delete b.dataset.flip; };
+        };
+        up.oncancel = () => { delete b.dataset.flip; showFace(b, to); };
+    }
+    function wobble(b) {
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches || typeof b.animate !== 'function')
+            return;
+        const P = 'perspective(260px)';
+        b.animate([
+            { transform: `${P} translateY(0) rotateY(0deg)` },
+            { transform: `${P} translateY(-4px) rotateY(34deg)`, offset: .4 },
+            { transform: `${P} translateY(0) rotateY(-6deg)`, offset: .8 },
+            { transform: `${P} translateY(0) rotateY(0deg)` },
+        ], { duration: 260, easing: 'ease-out' });
+    }
+    const tabOrder = mountTabOrder(app, bar, { ids: TABS.map((t) => t.id), kv: (_b = opts.party) === null || _b === void 0 ? void 0 : _b.kv });
     const refit = fitLabels(bar, '.tab-n', '--tab-fit', (n) => {
         const t = (n.parentElement);
         return t.hidden ? Infinity : t.clientWidth - 4;
@@ -113,7 +210,8 @@ export function mountSheet(root, opts) {
             var _a, _b;
             const before = j;
             const stepsBefore = steps;
-            const r = play(j, cmd, rules, { now: Date.now() });
+            const same = !!memo && !noMemo;
+            const r = play(j, cmd, rules, { now: Date.now(), src: srcOf() });
             if (!r.no) {
                 j = r.journal;
                 if (cmd.t === 'undo')
@@ -127,12 +225,17 @@ export function mountSheet(root, opts) {
                 if (cmd.t !== 'undo' && tray.again(r.events || [])) {
                     if (pending)
                         pending.after = j;
+                    sessAdd(r.events);
                     (_b = pending === null || pending === void 0 ? void 0 : pending.onRedo) === null || _b === void 0 ? void 0 : _b.call(pending, { ...r, events: (r.events || []).filter((e) => e.t !== 'roll' || e.re) });
                 }
                 else if (cmd.t !== 'undo') {
                     const spec = rollQuery(cmd, sheet) ? { cmd, base: before, steps: stepsBefore, after: j, on: [], onRedo } : null;
                     pending = { base: before, steps: stepsBefore, after: j, onRedo };
-                    tray.show(r.events || [], spec, cancelRoll);
+                    if (hasDice(r.events) && !tray.isOpen)
+                        sess = { base: before, steps: stepsBefore, onRedo, rolls: new Map() };
+                    if (hasDice(r.events))
+                        sessAdd(r.events);
+                    tray.show(r.events || [], spec, cancelRoll, same && hasDice(r.events));
                 }
                 app.dispatchEvent(new CustomEvent('app-played', { detail: { cmd } }));
             }
@@ -158,6 +261,20 @@ export function mountSheet(root, opts) {
         else
             magic.open(); },
         save: opts.save,
+        get coins() { return coins; },
+        setCoins(on) {
+            if (coins === on)
+                return;
+            coins = on;
+            try {
+                modeKv === null || modeKv === void 0 ? void 0 : modeKv.setItem(COINS_KEY, on ? '1' : '0');
+            }
+            catch (_a) { }
+            for (const id of Object.keys(FLIPS))
+                face[id] = slotOf(tab) === id ? tab : id;
+            draw();
+            requestAnimationFrame(() => refit());
+        },
         home: () => (opts.onHome ? opts.onHome() : location.assign(new URL('../../', import.meta.url).href)),
     };
     drawer.bind(ctx);
@@ -176,7 +293,7 @@ export function mountSheet(root, opts) {
     app.dataset.side = '1';
     const party = mountParty(app, ctx, opts.party);
     ctx.partyTab = (pane) => party.mountTab(pane);
-    const magic = mountMagic(app, ctx, { kv: (_b = opts.party) === null || _b === void 0 ? void 0 : _b.kv });
+    const magic = mountMagic(app, ctx, { kv: (_c = opts.party) === null || _c === void 0 ? void 0 : _c.kv });
     mountSwipe(app, { left: side, right: opts.right === 'party' ? party : magic, drawer });
     const shownTab = (t, inFight) => {
         var _a, _b, _c;
@@ -209,9 +326,31 @@ export function mountSheet(root, opts) {
         (tabBtns.fight.querySelector('.tab-n')).textContent = inFight ? 'В бою' : 'Бой';
         tabBtns.fight.setAttribute('aria-label', inFight ? 'Бой идёт: нажмите, чтобы закончить' : (tab === 'fight' ? 'Бой: нажмите, чтобы начать' : 'Бой'));
         for (const t of TABS) {
-            tabBtns[t.id].hidden = !shown(t);
-            tabBtns[t.id].classList.toggle('is-on', t.id === tab);
-            tabBtns[t.id].setAttribute('aria-current', t.id === tab ? 'page' : 'false');
+            const b = tabBtns[t.id];
+            if (!b)
+                continue;
+            b.hidden = !shown(t) || (coins && !!t.back);
+            b.classList.toggle('is-coin', coins && !!FLIPS[t.id]);
+            const on = slot(tab) === t.id;
+            b.classList.toggle('is-on', on);
+            b.setAttribute('aria-current', on ? 'page' : 'false');
+            if (!coins) {
+                if (!b.dataset.flip)
+                    showFace(b, t.id);
+            }
+            else if (FLIPS[t.id]) {
+                if (on)
+                    face[t.id] = tab;
+                const back = TABS.find((x) => x.id === FLIPS[t.id]);
+                if (face[t.id] !== t.id && back && !shown(back))
+                    face[t.id] = t.id;
+                if (!b.dataset.flip)
+                    showFace(b, face[t.id]);
+                const lbl = (b.querySelector('.tab-n'));
+                const alt = (TABS.find((x) => x.id === (b.dataset.face === t.id ? FLIPS[t.id] : t.id)) || t).n;
+                lbl.dataset.alt = alt;
+                b.setAttribute('aria-label', `${lbl.textContent}. Нажмите ещё раз, чтобы перевернуть на «${alt}»`);
+            }
         }
         if (seen !== shownSet) {
             if (shownSet)
@@ -231,6 +370,57 @@ export function mountSheet(root, opts) {
             drawSoon(pane, t.n);
     }
     let pending = null;
+    let memo = null;
+    let noMemo = false;
+    let sess = null;
+    const hasDice = (events) => (events || []).some((e) => { var _a; return e.t === 'roll' && ((_a = e.dice) === null || _a === void 0 ? void 0 : _a.length); });
+    const sessAdd = (events) => {
+        var _a;
+        for (const e of events || [])
+            if (sess && e.t === 'roll' && ((_a = e.dice) === null || _a === void 0 ? void 0 : _a.length))
+                sess.rolls.set(String(e.id), e);
+    };
+    const srcOf = () => {
+        if (!memo || noMemo)
+            return undefined;
+        const q = new Map(Object.entries(memo).map(([d, v]) => [Number(d), [...v]]));
+        return (n) => {
+            const a = n ? q.get(n) : undefined;
+            return (a === null || a === void 0 ? void 0 : a.length) ? (a.shift()) - 1 : cryptoSource();
+        };
+    };
+    function backRoll() {
+        var _a;
+        var _b, _c;
+        const s = sess;
+        sess = null;
+        pending = null;
+        if (!s)
+            return;
+        const m = {};
+        for (const e of s.rolls.values()) {
+            for (const d of [...(e.dice || []), ...(e.plus || [])]) {
+                if (!(d === null || d === void 0 ? void 0 : d.d) || !Number.isFinite(d.v))
+                    continue;
+                if (Number.isFinite(d.was))
+                    (m[_b = d.d] || (m[_b] = [])).push(Math.abs(d.was));
+                (m[_c = d.d] || (m[_c] = [])).push(Math.abs(d.v));
+            }
+        }
+        memo = Object.keys(m).length ? m : null;
+        j = s.base;
+        steps = s.steps;
+        sheet = derive(j.hero, rules);
+        (_a = opts.onStep) === null || _a === void 0 ? void 0 : _a.call(opts, j);
+        party === null || party === void 0 ? void 0 : party.touch();
+        magic === null || magic === void 0 ? void 0 : magic.refresh();
+        if (s.onRedo)
+            s.onRedo({ no: { n: 'Бросок отменён' }, events: [], out: {}, cancelled: true, back: true });
+        else {
+            drawer.hide();
+            draw();
+        }
+    }
     function cancelRoll() {
         var _a;
         const p = pending;
@@ -288,9 +478,10 @@ export function mountSheet(root, opts) {
             else
                 delete cmd2.adv;
         }
-        const r = play(jj, cmd2, rules, { now });
+        const r = play(jj, cmd2, rules, { now, src: srcOf() });
         if (r.no)
             return r;
+        sessAdd(r.events);
         j = r.journal;
         steps = [...spec.steps, ...pre, cmd2].slice(-j.past.length);
         sheet = derive(j.hero, rules);
@@ -299,7 +490,7 @@ export function mountSheet(root, opts) {
         magic === null || magic === void 0 ? void 0 : magic.refresh();
         if (pending)
             pending.after = j;
-        tray.show(r.events || [], { ...spec, on, adv, after: j, redo: true });
+        tray.show(r.events || [], { ...spec, on, adv, after: j, redo: true }, undefined, !!memo);
         if (spec.onRedo)
             spec.onRedo(r);
         else
