@@ -1,13 +1,14 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tabs/summon.js
-import { resPipsEl } from '../res.js';
+import { resPipsEl, leftOf } from '../res.js';
 import { explainTap } from '../roll-explain.js';
 import { CONDITIONS, BASIC_ACTS, SIZES, CREATURE_TYPES, LANGS, DAMAGE, ABILITY_NAMES, SKILLS } from '../../format/dict.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
 import { actText } from '../../../texts/ru/describe.js';
 import { descLink, srcRef, originBox, actOrigin } from '../desc.js';
 import { signed, roman, spellFacts } from '../words.js';
-import { el, btn, say, sayMarked, vals } from './parts.js';
+import { el, btn, useBtn, say, sayMarked, vals } from './parts.js';
+import { spendMarkOf, spellReady } from './charges.js';
 import { dice } from './bag.js';
 import { dmgMark, condMark } from '../marks.js';
 import { beingTop } from './top.js';
@@ -433,7 +434,7 @@ function useRow(ctx, x, a) {
     const facts = [
         a.save ? `спасбросок ${abWord(a.save.ab)}, Сл ${a.save.dc}${a.save.half ? ', при успехе половина' : ''}` : '',
         a.dmg ? dmgLine(a.dmg) : '', a.heal ? `лечит ${dice(a.heal)}` : '', a.thp ? `временные хиты ${dice(a.thp)}` : '',
-        a.left !== undefined ? `осталось ${a.left}` : '', a.recharge ? (a.recharge.ready ? `перезарядка ${a.recharge.at}–6` : `ждёт перезарядки ${a.recharge.at}–6`) : '',
+        a.left !== undefined ? leftOf(a.left) : '', a.recharge ? (a.recharge.ready ? `перезарядка ${a.recharge.at}–6` : `ждёт перезарядки ${a.recharge.at}–6`) : '',
     ].filter(Boolean);
     if (facts.length)
         row.append(el('p', 'drawer-text', facts.join(' · ')));
@@ -873,9 +874,7 @@ function callActSheet(ctx, a) {
                 ctx.redraw();
                 afterCall(ctx, r, a.n);
             };
-            const go = btn('go', () => send({ t: 'use', act: a.id }));
-            go.textContent = 'Призвать';
-            actsOf(box).append(go, out);
+            actsOf(box).append(useBtn(() => send({ t: 'use', act: a.id }), { mark: spendMarkOf(ctx, a), spent: !spellReady(ctx, a) }), out);
         },
     });
 }

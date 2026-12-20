@@ -1,6 +1,8 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/res.js
 import { ICON, GLYPH, COLORS } from './res-icons.js';
+export const leftOf = (left, max) => (max ? `осталось ${left} из ${max}` : `осталось ${left}`);
+export const SPENT_WORDS = 'потрачено, вернётся после отдыха';
 export function resKind(id = '') {
     if (id === 'sorcery-points')
         return 'sorc';
@@ -91,13 +93,13 @@ export function kindOfWords(t) {
         return 'ki';
     return '';
 }
-export function resPipsEl(id, r) {
+export function resPipsEl(id, r, many = 8) {
     const box = document.createElement('span');
     box.className = 'rs-left';
-    box.setAttribute('aria-label', `осталось ${r.left} из ${r.max}`);
+    box.setAttribute('aria-label', leftOf(r.left, r.max));
     const look = resLook(id, r.src);
     const pip = (spent) => { const p = document.createElement('i'); p.className = `pip ${look}${spent ? ' is-spent' : ''}`; return p; };
-    if (r.max > 8) {
+    if (r.max > many) {
         const n = document.createElement('b');
         n.textContent = `${r.left}/${r.max}`;
         box.append(pip(r.left <= 0), n);

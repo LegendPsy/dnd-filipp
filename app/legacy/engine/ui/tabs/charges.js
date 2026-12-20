@@ -2,8 +2,9 @@
 // Исходник: engine/ui/tabs/charges.js
 import { evaluate } from '../../format/formula.js';
 import { plural, roman } from '../words.js';
-import { el, btn } from './parts.js';
-import { costPips } from '../res.js';
+import { el, btn, useBtn } from './parts.js';
+import { costPips, resPipsEl, leftOf } from '../res.js';
+import { tileRes, tilePay, payMarks } from '../tile.js';
 import { askNeed, noLine, rollsLine, concAsk, saveWords, actRollWords, actSheet } from './fight.js';
 const BACK = { dawn: 'на рассвете', dusk: 'на закате', short: 'после короткого отдыха', long: 'после продолжительного отдыха', never: 'не возвращается' };
 const COST_WORDS = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция', free: 'без траты действия' };
@@ -23,9 +24,25 @@ export function spellCost(ctx, a) {
     if (r) {
         const on = [].concat(r.on || []);
         const when = on.includes('never') ? 'всего' : on.includes('dawn') ? 'до рассвета' : on.includes('short') ? 'до отдыха' : '';
-        return `${r.max === 1 ? 'раз' : `${r.max} ${plural(r.max, 'раз', 'раза', 'раз')}`} ${when}${(p === null || p === void 0 ? void 0 : p.res) ? ' на всё вместе' : ''} · осталось ${r.left}`;
+        return `${r.max === 1 ? 'раз' : `${r.max} ${plural(r.max, 'раз', 'раза', 'раз')}`} ${when}${(p === null || p === void 0 ? void 0 : p.res) ? ' на всё вместе' : ''} · ${leftOf(r.left)}`;
     }
     return 'сколько угодно';
+}
+export function spendMarkOf(ctx, a) {
+    var _a;
+    const parts = [];
+    const res = tileRes(ctx, a);
+    if (res) {
+        const m = res.price ? costPips('', res.price, undefined, res.id, (_a = res.r) === null || _a === void 0 ? void 0 : _a.src) : resPipsEl(res.id, res.r);
+        if (m)
+            parts.push(m);
+    }
+    parts.push(...payMarks(tilePay(ctx, a)));
+    if (parts.length < 2)
+        return parts[0] || null;
+    const box = el('span', 'use-btn-marks');
+    box.append(...parts);
+    return box;
 }
 export function spellReady(ctx, a) {
     var _a, _b, _c, _d, _e;
@@ -109,11 +126,7 @@ export function castFlow(ctx, a, out, done) {
         out.append(wrap);
         return;
     }
-    const go = btn('ft-chip ft-chip-go', () => send({ t: 'use', act: a.id }));
-    go.textContent = 'Наложить';
-    if (!spellReady(ctx, a))
-        go.classList.add('is-spent');
-    out.append(go);
+    out.append(useBtn(() => send({ t: 'use', act: a.id }), { mark: spendMarkOf(ctx, a), spent: !spellReady(ctx, a), say: spellCost(ctx, a) }));
 }
 function lastRule0(ctx, last) {
     if (!(last === null || last === void 0 ? void 0 : last.length))
@@ -199,6 +212,7 @@ export function chargeBlock(ctx, it, again) {
         for (const a of spells) {
             const sp = ctx.rules.spells.get(a.spell);
             const card = el('div', 'ch-spell');
+            card.dataset.stay = '';
             card.dataset.act = a.id;
             const h = el('div', 'ch-spell-h');
             const nm = el('span', 'ch-spell-n');
@@ -220,6 +234,7 @@ export function chargeBlock(ctx, it, again) {
         for (const a of props) {
             const raw = ((_e = ctx.rules.acts.get(a.id)) === null || _e === void 0 ? void 0 : _e.a) || a;
             const card = el('div', 'ch-spell');
+            card.dataset.stay = '';
             card.dataset.act = a.id;
             card.append(el('div', 'ch-spell-h', a.n));
             card.append(el('p', 'drawer-text ch-spell-f', [spellCost(ctx, a), COST_WORDS[raw.cost] || ''].filter(Boolean).join(' · ')));
@@ -229,7 +244,7 @@ export function chargeBlock(ctx, it, again) {
             if (sv)
                 card.append(el('p', 'drawer-foot act-save', sv));
             let swapOk = false;
-            const go = btn('ft-chip ft-chip-go', () => {
+            const go = useBtn(() => {
                 var _a;
                 if (raw.check || raw.grant) {
                     actSheet(ctx, a);
@@ -244,10 +259,7 @@ export function chargeBlock(ctx, it, again) {
                     return;
                 }
                 after(r, [`${a.n}: сделано.${actRollWords(ctx, r)}`, a.save ? saveWords(ctx, a, r) : '', lastWords((_a = r.out) === null || _a === void 0 ? void 0 : _a.last)].filter(Boolean).join(' '));
-            });
-            go.textContent = raw.check ? 'Бросить проверку' : 'Использовать';
-            if (!spellReady(ctx, a))
-                go.classList.add('is-spent');
+            }, { mark: spendMarkOf(ctx, a), spent: !spellReady(ctx, a), say: spellCost(ctx, a) });
             card.append(go);
             box.append(card);
         }

@@ -27,6 +27,7 @@ export function openMake(root) {
             }
             catch (_a) { }
         },
+        onMenu: () => location.assign(location.pathname),
         onDone: (hero) => {
             const s = createHero(hero, envOf());
             s.flush().catch(() => { });

@@ -28,6 +28,7 @@ mountCreate(root, {
         }
         catch (_a) { }
     },
+    onMenu: () => { document.documentElement.dataset.menu = '1'; },
     onDone: (hero) => {
         localStorage.removeItem(KEY);
         mountSheet(root, { hero, rules, tab: 'char' });

@@ -585,7 +585,7 @@ function heldBlock(ctx, it, run, named, again = () => { }, top = (null)) {
     textBlock(blk, it, rec);
     const chb = chargeBlock(ctx, it, again);
     if (chb)
-        (top || blk).append(chb);
+        (top && !chb.querySelector('.ch-spell') ? top : blk).append(chb);
     const acts = el('div', 'gr-acts');
     const can = placesOf(ctx, it);
     if ((rec === null || rec === void 0 ? void 0 : rec.weapon) && can.includes('both') && can.includes('main')) {

@@ -1,13 +1,13 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tabs/bag.js
-import { resPipsEl } from '../res.js';
+import { resPipsEl, leftOf } from '../res.js';
 import { bookBlock } from '../book.js';
 import { DAMAGE, COINS, BOOKS, CONDITIONS } from '../../format/dict.js';
 import { castOf } from '../../format/hero.js';
 import { sellPrice, priceHint } from '../../core/things.js';
 import { icon, lineIcon } from '../icons.js';
 import { coins, costWords, num, pounds, plural, roman, span, COIN_WORDS } from '../words.js';
-import { el, btn, say, sayMarked } from './parts.js';
+import { el, btn, useBtn, say, sayMarked } from './parts.js';
 import { holdToPin, askNeed, noLine, concAsk, saveWords, actSheet, actRollWords } from './fight.js';
 import { loadOf } from '../../core/load.js';
 import { tipRow } from '../tips.js';
@@ -684,7 +684,7 @@ function usedWords(ctx, a, r) {
     return bits.join(' ') || 'Готово.';
 }
 function useBlock(ctx, box, it, rec, show, out) {
-    var _a, _b, _c, _d, _e;
+    var _a, _b, _c;
     const all = (ctx.sheet.acts || []).filter((a) => a.item === it.uid && !a.spell);
     const auto = all.filter((a) => { var _a; const r = ((_a = ctx.rules.acts.get(a.id)) === null || _a === void 0 ? void 0 : _a.a) || a; return r.when || r.cost === 'auto'; });
     const acts = all.filter((a) => !auto.includes(a));
@@ -711,7 +711,8 @@ function useBlock(ctx, box, it, rec, show, out) {
         const sv = saveWords(ctx, a);
         if (sv)
             wrap.append(el('p', 'drawer-foot act-save', sv));
-        const go = btn('go', () => {
+        const left = a.res !== undefined ? (_c = ctx.sheet.res) === null || _c === void 0 ? void 0 : _c[a.res] : null;
+        const go = useBtn(() => {
             if (raw.check || raw.grant) {
                 actSheet(ctx, a);
                 return;
@@ -736,18 +737,11 @@ function useBlock(ctx, box, it, rec, show, out) {
                 show();
             };
             send({ t: 'use', act: a.id });
-        });
+        }, { mark: left ? resPipsEl(a.res, left) : null, spent: !!left && !left.left, say: left ? `${a.n || 'применений'}: ${leftOf(left.left, left.max)}` : undefined });
         go.dataset.act = a.id;
-        go.textContent = a.n || 'Использовать';
-        if (a.res !== undefined && ((_d = (_c = ctx.sheet.res) === null || _c === void 0 ? void 0 : _c[a.res]) === null || _d === void 0 ? void 0 : _d.left) === 0)
-            go.classList.add('is-spent');
+        if (a.n && acts.length > 1)
+            top.append(el('p', 'drawer-foot bg-use-n', a.n));
         top.append(go);
-        const left = a.res !== undefined ? (_e = ctx.sheet.res) === null || _e === void 0 ? void 0 : _e[a.res] : null;
-        if (left) {
-            const p = el('p', 'drawer-foot bg-use-left', `${a.n || 'Применений'}: осталось ${left.left} из ${left.max}.`);
-            p.append(resPipsEl(a.res, left));
-            top.append(p);
-        }
     }
     if (wrap.childNodes.length)
         box.append(wrap);
@@ -868,7 +862,7 @@ export function textBlock(box, it, rec) {
     }
     box.append(wrap);
 }
-export function itemSheet(ctx, uid) {
+export function itemSheet(ctx, uid, o = {}) {
     let first = true;
     const show = () => {
         var _a;
@@ -888,7 +882,8 @@ export function itemSheet(ctx, uid) {
         const rec = recOf(ctx, it);
         page({
             title: nameOf(ctx, it),
-            sub: [it.hid ? 'не изучено' : rec ? CAT_WORDS[rec.cat] : 'своя вещь', it.eq !== undefined ? SLOT_WORDS[it.eq] : '', it.cu ? 'проклята' : ''].filter(Boolean).join(' · '),
+            sub: o.ac ? `класс доспеха станет ${o.ac.ac}`
+                : [it.hid ? 'не изучено' : rec ? CAT_WORDS[rec.cat] : 'своя вещь', it.eq !== undefined ? SLOT_WORDS[it.eq] : '', it.cu ? 'проклята' : ''].filter(Boolean).join(' · '),
             body: (box) => {
                 var _a, _b, _c;
                 if (it.found)
@@ -903,6 +898,28 @@ export function itemSheet(ctx, uid) {
                 }
                 textBlock(box, it, rec);
                 const out = el('p', 'drawer-foot bg-out');
+                if (o.ac) {
+                    const w = o.ac, worn = it.eq !== undefined, name = nameOf(ctx, it);
+                    say(box, w.slot === 'shield' ? 'Щит берут в руку для щита действием; что было в этой руке, уйдёт в сумку.'
+                        : w.slot === 'armor' ? 'Доспех надевают несколько минут, поэтому в бою не успеть. Наденьте его до боя или после.'
+                            : worn ? 'Вещь уже надета. Чтобы она защищала, на неё нужно настроиться: это короткий отдых.'
+                                : w.attune ? 'Наденьте вещь и настройтесь на неё: настройка занимает короткий отдых, в бою не успеть.' : 'Наденьте вещь, и класс доспеха вырастет сам.');
+                    const ready = () => { var _a; return (_a = o.done) === null || _a === void 0 ? void 0 : _a.call(o, `«${name}»: готово. Класс доспеха ${ctx.sheet.ac}.`); };
+                    const run = (cmd, next) => {
+                        const r = ctx.play(cmd);
+                        if (r.no) {
+                            noLine(ctx, out, r.no, show);
+                            return;
+                        }
+                        ctx.redraw();
+                        next();
+                    };
+                    const go = btn('go', worn
+                        ? () => run({ t: 'item.attune', uid, on: true }, ready)
+                        : () => run({ t: 'item.wear', uid, slot: w.slot }, () => (w.attune ? show() : ready())));
+                    go.textContent = worn ? 'Настроиться' : w.slot === 'shield' ? 'Взять щит' : 'Надеть';
+                    box.append(go);
+                }
                 if (it.eq === undefined && (rec === null || rec === void 0 ? void 0 : rec.cat) !== 'pack') {
                     const cnt = el('div', 'bg-count');
                     cnt.append(el('span', 'bg-count-l', 'Сколько'));
@@ -941,7 +958,7 @@ export function itemSheet(ctx, uid) {
                     box.append(unpack);
                 }
                 if (it.eq !== undefined) {
-                    const off = btn('go go-soft', () => {
+                    const off = btn('go go-soft bg-off', () => {
                         const r = ctx.play({ t: 'item.off', uid });
                         if (r.no) {
                             out.textContent = r.no.n;
@@ -1326,15 +1343,15 @@ export function findItems(idx, f) {
     const price = PRICES.find((p) => p.id === f.price);
     const q = words.join(' ');
     const rank = (nm) => (nm === q ? 0 : nm.startsWith(q) ? 1 : words.every((w) => nm.split(/[\s(),:-]+/).some((x) => x.startsWith(w))) ? 2 : 3);
-    const hits = idx.filter(({ r, hay, cp }) => {
-        var _a, _b;
-        if (!words.length && HIDDEN_BOOKS.includes(r.book))
+    const hits = idx.filter(({ r, nm, hay, cp }) => {
+        var _a, _b, _c;
+        if (HIDDEN_BOOKS.includes(r.book) && (!q || (q !== nm && q !== normFind((_a = r.en) !== null && _a !== void 0 ? _a : ''))))
             return false;
         if (!want.has(r))
             return false;
-        if (f.rarity && ((_a = r.magic) === null || _a === void 0 ? void 0 : _a.rarity) !== f.rarity)
+        if (f.rarity && ((_b = r.magic) === null || _b === void 0 ? void 0 : _b.rarity) !== f.rarity)
             return false;
-        if (f.attune === 'yes' && !((_b = r.magic) === null || _b === void 0 ? void 0 : _b.attune))
+        if (f.attune === 'yes' && !((_c = r.magic) === null || _c === void 0 ? void 0 : _c.attune))
             return false;
         if (f.attune === 'no' && !(r.magic && !r.magic.attune))
             return false;
@@ -1374,7 +1391,7 @@ function addSheet(ctx, keep = false) {
     const shownN = findItems(idx, { q: '', cat: '', rarity: '', attune: '', book: '', price: '' }).length;
     ctx.drawer.show({
         title: 'Добавить вещь',
-        sub: `${num(shownN)} ${plural(shownN, 'вещь', 'вещи', 'вещей')} из правил${idx.length > shownN ? '; вещи из книги приключения находятся по названию' : ''}`,
+        sub: `${num(shownN)} ${plural(shownN, 'вещь', 'вещи', 'вещей')} из правил${idx.length > shownN ? '; вещи из книги приключения появятся, когда вы наберёте название целиком' : ''}`,
         body: (box) => {
             const top = el('div', 'bg-filters');
             const find = (el('input', 'bg-find'));
@@ -1464,7 +1481,7 @@ function addSheet(ctx, keep = false) {
             };
             find.addEventListener('input', () => { f.q = find.value; fill(true); });
             fill();
-            const own = el('div', 'bg-own');
+            const own = el('div', 'bg-own bg-own-add');
             own.append(el('span', 'tk-field-n', 'Нашли что-то или своя вещь: впишите, как она выглядит'));
             const name = (el('input', 'bg-find'));
             name.placeholder = 'Например, «шкатулка с кольцами»';

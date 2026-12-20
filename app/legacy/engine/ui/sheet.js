@@ -14,7 +14,7 @@ import { mountParty } from './party.js';
 import { mountSwipe } from './swipe.js';
 import { mountMagic, gearIcon } from './magic.js';
 import { mountTray } from './tray.js';
-import { boostModel, rollQuery, yesOf, afterItems, AFTER_EVENT } from './tray-boost.js';
+import { boostModel, rollQuery, withOn, afterItems, AFTER_EVENT } from './tray-boost.js';
 import { historySheet } from './history.js';
 import { enablePress } from './press.js';
 import { mountCharacter } from './tabs/character.js';
@@ -229,7 +229,8 @@ export function mountSheet(root, opts) {
                     (_b = pending === null || pending === void 0 ? void 0 : pending.onRedo) === null || _b === void 0 ? void 0 : _b.call(pending, { ...r, events: (r.events || []).filter((e) => e.t !== 'roll' || e.re) });
                 }
                 else if (cmd.t !== 'undo') {
-                    const spec = rollQuery(cmd, sheet) && rolled(cmd, r.events || []) ? { cmd, base: before, steps: stepsBefore, after: j, on: [], onRedo } : null;
+                    const kinds = (r.events || []).filter((e) => e.t === 'roll').map((e) => e.kind);
+                    const spec = rollQuery(cmd, sheet, kinds) && rolled(cmd, r.events || []) ? { cmd, base: before, steps: stepsBefore, after: j, on: [], onRedo, rolled: kinds } : null;
                     pending = { base: before, steps: stepsBefore, after: j, onRedo };
                     if (hasDice(r.events) && !tray.isOpen)
                         sess = { base: before, steps: stepsBefore, onRedo, rolls: new Map() };
@@ -476,15 +477,7 @@ export function mountSheet(root, opts) {
                 return rr;
             jj = rr.journal;
         }
-        const cmd2 = { ...spec.cmd, ...Object.assign({}, ...on.map((x) => x.patch || {})) };
-        const adds = [...(spec.cmd.add || []), ...on.flatMap((x) => { var _a; return ((_a = x.patch) === null || _a === void 0 ? void 0 : _a.add) || []; })];
-        if (adds.length)
-            cmd2.add = adds;
-        const yes = yesOf(on, spec.cmd);
-        if (yes.length)
-            cmd2.yes = yes;
-        else
-            delete cmd2.yes;
+        const cmd2 = withOn(spec.cmd, on);
         if (adv !== undefined) {
             if (adv)
                 cmd2.adv = adv;
