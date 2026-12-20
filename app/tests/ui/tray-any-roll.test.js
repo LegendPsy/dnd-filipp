@@ -134,12 +134,14 @@ test('лоток: спасбросок концентрации после ур�
   await page.locator('.tray-layer.is-open').waitFor();
   const zone = page.locator('.tray-zone');
   await zone.locator('.tb-list').first().waitFor();
-  const names = await zone.locator('.tb-list .tb-item-n').allInnerTexts();
+  const names = await zone.locator('.tb-list .ft-card-nm').allInnerTexts();
   assert.ok(names.includes('Вдохновение'), `вдохновение до броска концентрации: ${names.join(', ')}`);
-  for (const v of WIZ20.state.dice.portent) assert.ok(names.includes(`Знамение ${v}`), `Знамение ${v}: ${names.join(', ')}`);
+  // общая плитка: имя «Знамение», число — в словах плитки
+  const cards = await zone.locator('.tb-list .tb-item').allInnerTexts();
+  for (const v of WIZ20.state.dice.portent) assert.ok(cards.some((c) => c.includes('Знамение') && c.includes(`к20 станет ${v}`)), `Знамение ${v}: ${cards.join(' | ')}`);
   await page.screenshot({ path: join(OUT_DIR, 'tray-any-conc-1.png') });
   const v = WIZ20.state.dice.portent[0];
-  await zone.locator('.tb-item', { hasText: `Знамение ${v}` }).first().click();
+  await zone.locator('.tb-item', { hasText: `к20 станет ${v}` }).first().click();
   await zone.locator('.tb-apply').click();
   await throwDice(page);
   assert.match((await page.locator('.tray-sum-d').first().innerText()).replace(/\u00a0/g, ' '), new RegExp(`\\b${v}\\b`), 'к20 — число знамения');
@@ -164,7 +166,7 @@ test('лоток: бросок призванного — Проблеск ге�
   await throwDice(page);
   const more = page.locator('.tray-zone .tb-more');
   await more.waitFor();
-  const got = await more.locator('.tb-item-n').allInnerTexts();
+  const got = await more.locator('.ft-card-nm').allInnerTexts();
   assert.ok(got.some((n) => /Проблеск гениальности/.test(n)), `Проблеск гениальности: ${got.join(', ')}`);
   assert.ok(!got.some((n) => /Везунчик/.test(n)), `Везунчик к броску призванного не идёт: ${got.join(', ')}`);
   await page.screenshot({ path: join(OUT_DIR, 'tray-any-summon.png') });
