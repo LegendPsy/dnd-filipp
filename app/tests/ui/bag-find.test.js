@@ -48,11 +48,15 @@ test('фильтры: редкость, настройка, книга, цена
   assert.deepEqual(names, [...names].sort((a, b) => a.localeCompare(b, 'ru')));
 });
 
-test('вещи книги приключения мастера не видны в списках и фильтрах, находятся по названию', () => {
+test('вещи книги приключения мастера не видны в списках и фильтрах, появляются только при полном названии', () => {
   assert.deepEqual(findItems(idx, { book: 'adv-g' }), []);
   assert.ok(!findItems(idx, {}).some((x) => x.r.book === 'adv-g'));
   assert.ok(ids({ q: 'кровавое копьё' }).includes('blood-spear'));
   assert.ok(findItems(idx, { q: 'кровавое копьё', book: 'adv-g' }).length > 0);
+  // пока название не набрано целиком, вещь не видна ни по началу, ни по слову
+  assert.ok(!ids({ q: 'кровавое коп' }).includes('blood-spear'));
+  assert.ok(!ids({ q: 'копьё' }).includes('blood-spear'));
+  assert.ok(!findItems(idx, { q: 'кровавое' }).some((x) => x.r.book === 'adv-g'));
 });
 
 test('поиск: точное название и начало названия выше случайных совпадений', () => {

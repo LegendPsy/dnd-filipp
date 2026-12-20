@@ -5,7 +5,7 @@
 // Надеть и взять в руки — на вкладке «Экипировка» (tabs/gear.js).
 // Вещи берутся из правил (rules/2014/items); своя вещь — по названию.
 
-import { resPipsEl } from '../res.js';
+import { resPipsEl, leftOf } from '../res.js';
 import { bookBlock } from '../book.js';
 import { DAMAGE, COINS, BOOKS, CONDITIONS } from '../../format/dict.js';
 import { castOf } from '../../format/hero.js';
@@ -893,8 +893,13 @@ export function textBlock(box, it, rec) {
   box.append(wrap);
 }
 
-/** Шторка вещи: что это, число, кнопки. */
-export function itemSheet(ctx, uid) {
+/**
+ * Шторка вещи: что это, число, кнопки. Одно окно для сумки, экипировки и класса доспеха.
+ * o.ac — открыто из окна класса доспеха: строка «класс доспеха станет N» и кнопки «Надеть» / «Взять щит» / «Настроиться»
+ * ({ac, slot, attune}); o.done(text) — куда вернуться после надевания.
+ * @param {any} ctx @param {string} uid @param {{ac?: {ac: number | null, slot?: string, attune?: boolean}, done?: (text: string) => void}} [o]
+ */
+export function itemSheet(ctx, uid, o = {}) {
   // первый показ ложится поверх открытой шторки («Любимое» → вещь → «Назад»), обновления заменяют страницу
   let first = true;
   const show = () => {
@@ -912,7 +917,8 @@ export function itemSheet(ctx, uid) {
     const rec = recOf(ctx, it);
     page({
       title: nameOf(ctx, it),
-      sub: [it.hid ? 'не изучено' : rec ? CAT_WORDS[rec.cat] : 'своя вещь', it.eq !== undefined ? SLOT_WORDS[it.eq] : '', it.cu ? 'проклята' : ''].filter(Boolean).join(' · '),
+      sub: o.ac ? `класс доспеха станет ${o.ac.ac}`
+        : [it.hid ? 'не изучено' : rec ? CAT_WORDS[rec.cat] : 'своя вещь', it.eq !== undefined ? SLOT_WORDS[it.eq] : '', it.cu ? 'проклята' : ''].filter(Boolean).join(' · '),
       body: (box) => {
         if (it.found) say(box, `Нашли как «${it.found}».`);
         box.append(facts(ctx, it, rec));
@@ -923,6 +929,27 @@ export function itemSheet(ctx, uid) {
         }
         textBlock(box, it, rec);
         const out = el('p', 'drawer-foot bg-out');
+
+        // из окна класса доспеха: надеть или взять щит, настроиться
+        if (o.ac) {
+          const w = o.ac, worn = it.eq !== undefined, name = nameOf(ctx, it);
+          say(box, w.slot === 'shield' ? 'Щит берут в руку для щита действием; что было в этой руке, уйдёт в сумку.'
+            : w.slot === 'armor' ? 'Доспех надевают несколько минут, поэтому в бою не успеть. Наденьте его до боя или после.'
+              : worn ? 'Вещь уже надета. Чтобы она защищала, на неё нужно настроиться: это короткий отдых.'
+                : w.attune ? 'Наденьте вещь и настройтесь на неё: настройка занимает короткий отдых, в бою не успеть.' : 'Наденьте вещь, и класс доспеха вырастет сам.');
+          const ready = () => o.done?.(`«${name}»: готово. Класс доспеха ${ctx.sheet.ac}.`);
+          const run = (/** @type {any} */ cmd, /** @type {() => void} */ next) => {
+            const r = ctx.play(cmd);
+            if (r.no) { noLine(ctx, out, r.no, show); return; }
+            ctx.redraw();
+            next();
+          };
+          const go = btn('go', worn
+            ? () => run({ t: 'item.attune', uid, on: true }, ready)
+            : () => run({ t: 'item.wear', uid, slot: w.slot }, () => (w.attune ? show() : ready())));
+          go.textContent = worn ? 'Настроиться' : w.slot === 'shield' ? 'Взять щит' : 'Надеть';
+          box.append(go);
+        }
 
         // сколько штук
         if (it.eq === undefined && rec?.cat !== 'pack') {
@@ -1281,7 +1308,7 @@ const COLLATOR = new Intl.Collator('ru');
 let LAST_FIND = null;
 
 /**
- * Книги, чьи вещи не видны в списках и фильтрах (спойлеры мастера): находятся только по набранному названию.
+ * Книги, чьи вещи не видны в списках и фильтрах (спойлеры мастера): появляются, только когда название набрано целиком.
  * Чтобы показывать их везде, как остальные, сделайте список пустым.
  * @type {string[]}
  */
@@ -1333,8 +1360,9 @@ export function findItems(idx, f) {
   const q = words.join(' ');
   /** Точное название выше, потом начало названия, потом слово с начала, потом остальное; внутри — по алфавиту. */
   const rank = (/** @type {string} */ nm) => (nm === q ? 0 : nm.startsWith(q) ? 1 : words.every((w) => nm.split(/[\s(),:-]+/).some((x) => x.startsWith(w))) ? 2 : 3);
-  const hits = idx.filter(({ r, hay, cp }) => {
-    if (!words.length && HIDDEN_BOOKS.includes(r.book)) return false;
+  const hits = idx.filter(({ r, nm, hay, cp }) => {
+    // вещь из скрытой книги видна, только когда набрано её название целиком (ни одной лишней или недостающей буквы)
+    if (HIDDEN_BOOKS.includes(r.book) && (!q || (q !== nm && q !== normFind(r.en ?? '')))) return false;
     if (!want.has(r)) return false;
     if (f.rarity && r.magic?.rarity !== f.rarity) return false;
     if (f.attune === 'yes' && !r.magic?.attune) return false;
@@ -1374,7 +1402,7 @@ function addSheet(ctx, keep = false) {
   const shownN = findItems(idx, { q: '', cat: '', rarity: '', attune: '', book: '', price: '' }).length;
   ctx.drawer.show({
     title: 'Добавить вещь',
-    sub: `${num(shownN)} ${plural(shownN, 'вещь', 'вещи', 'вещей')} из правил${idx.length > shownN ? '; вещи из книги приключения находятся по названию' : ''}`,
+    sub: `${num(shownN)} ${plural(shownN, 'вещь', 'вещи', 'вещей')} из правил${idx.length > shownN ? '; вещи из книги приключения появятся, когда вы наберёте название целиком' : ''}`,
     body: (box) => {
       // сверху остаётся на месте только поиск и сколько нашлось: список под ним прокручивается
       const top = el('div', 'bg-filters');
