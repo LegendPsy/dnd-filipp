@@ -5,7 +5,6 @@ import { SPELL_GIST } from '../../texts/ru/spells/gist.js';
 import { evaluate } from '../format/formula.js';
 import { tierOf } from '../core/derive.js';
 import { castWays } from '../core/gather.js';
-import { poolUsers } from '../core/places.js';
 import { roman, spellFacts } from './words.js';
 import { el, btn } from './tabs/parts.js';
 import { dice } from './tabs/bag.js';
@@ -112,10 +111,8 @@ export function spellGist(ctx, rec) {
         if (c)
             return c.toLowerCase();
     }
-    if (rec.summon) {
-        const who = whoComes(ctx, rec.summon);
-        return [who && who !== String(rec.n || '').toLowerCase() ? who : 'призыв', rec.conc ? 'концентрация' : ''].filter(Boolean).join(' · ');
-    }
+    if (rec.summon)
+        return [whoComes(ctx, rec.summon) || 'призыв', rec.conc ? 'концентрация' : ''].filter(Boolean).join(' · ');
     const tags = rec.tags || [];
     if (tags.includes('teleport'))
         return 'перемещение';
@@ -168,24 +165,16 @@ export const SPENT_WORDS = 'потрачено, вернётся после от
 export function tileRes(ctx, a) {
     var _a, _b, _c;
     const res = ctx.sheet.res || {};
-    const def = (_c = (_b = (_a = ctx.rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a;
-    const pay = a.pay || (def === null || def === void 0 ? void 0 : def.pay) || [];
-    if (a.res && res[a.res] && !pay.some((p) => p.res === a.res))
+    if (a.res && res[a.res])
         return { id: a.res, r: res[a.res] };
-    const users = poolUsers(ctx.sheet, ctx.rules);
-    for (const p of pay) {
+    const def = (_c = (_b = (_a = ctx.rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a;
+    for (const p of (a.pay || (def === null || def === void 0 ? void 0 : def.pay) || [])) {
         if (!(p === null || p === void 0 ? void 0 : p.res) || !res[p.res])
             continue;
-        const u = users.get(p.res) || [];
-        if (u.length <= 1 && (!u.length || u[0].id === a.id))
-            return { id: p.res, r: res[p.res] };
-        if (typeof p.n === 'number')
-            return { id: p.res, r: res[p.res], price: p.n };
-        return null;
+        return typeof p.n === 'number' ? { id: p.res, r: res[p.res], price: p.n } : { id: p.res, r: res[p.res] };
     }
-    return a.res && res[a.res] ? { id: a.res, r: res[a.res] } : null;
+    return null;
 }
-const COST_ONLY = new Set([...Object.values(COST_WORDS), 'за единицы чародейства', 'за ячейку']);
 export function actGist(ctx, a) {
     var _a, _b, _c, _d, _e;
     const def = (_c = (_b = (_a = ctx.rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a;
@@ -209,8 +198,9 @@ export function actGist(ctx, a) {
     const w = effWords((_e = def === null || def === void 0 ? void 0 : def.eff) !== null && _e !== void 0 ? _e : a.eff)[0];
     if (w)
         return w;
-    const h = own && own.price === undefined ? '' : actHint(ctx, a);
-    return COST_ONLY.has(h) ? '' : h;
+    if (own && own.price === undefined)
+        return COST_WORDS[a.cost] || '';
+    return actHint(ctx, a);
 }
 export function tileOf(ctx, x) {
     var _a, _b, _c, _d, _e, _f;
@@ -246,16 +236,13 @@ export function tileEl(t, onTap, o = {}) {
         n.append(el('i', 'tk-lvl', roman(t.lvl)));
     n.append(el('span', 'ft-card-nm', t.n));
     if (t.res) {
-        const cp = t.res.price === undefined ? resPipsEl(t.res.id, t.res.r, 4) : costPips(resKind(t.res.id), t.res.price, undefined, t.res.id, (_a = t.res.r) === null || _a === void 0 ? void 0 : _a.src);
+        const cp = t.res.price === undefined ? resPipsEl(t.res.id, t.res.r) : costPips(resKind(t.res.id), t.res.price, undefined, t.res.id, (_a = t.res.r) === null || _a === void 0 ? void 0 : _a.src);
         if (cp)
             n.append(cp);
     }
     const words = (_b = o.state) !== null && _b !== void 0 ? _b : [t.gist, o.note].filter(Boolean).join(' · ');
     const h = el('span', 'ft-card-h', words);
-    if (!words)
-        h.classList.add('is-gone');
-    else
-        markHead(h);
+    markHead(h);
     b.append(n, h);
     if (t.spent && !o.lit)
         b.classList.add('is-spent');
