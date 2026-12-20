@@ -52,10 +52,10 @@ test('поле боя: только в бою, на месте «Общения�
   await page.goto(url);
   assert.equal(await waitReady(page), '1');
   // вне боя: «Общение» есть, «Поля боя» нет
-  assert.ok(await page.isVisible('.tab[data-tab="talk"]'));
+  assert.ok(await page.isVisible('.tab[data-tab="char"]'));
   assert.ok(!(await page.isVisible('.tab[data-tab="field"]')));
   await toField(page);
-  assert.ok(!(await page.isVisible('.tab[data-tab="talk"]')), 'в бою «Общение» уходит');
+  assert.equal(await page.getAttribute('.tab[data-tab="char"]', 'data-face'), 'char', 'в бою «Отыгрыш» уходит');
   // четыре гоблина по 7 хитов, КД 15
   await page.click('.fd-add >> nth=0');
   await page.click('.drawer .ft-chip:text-is("4")');
@@ -91,7 +91,7 @@ test('поле боя: только в бою, на месте «Общения�
   // бой кончился — снова «Общение», «Поля боя» нет
   await page.click('.tab[data-tab="fight"]');
   await page.click('.tab[data-tab="fight"]'); // второе нажатие на «Бой» заканчивает бой
-  assert.ok(await page.isVisible('.tab[data-tab="talk"]'));
+  assert.ok(await page.isVisible('.tab[data-tab="char"]'));
   assert.ok(!(await page.isVisible('.tab[data-tab="field"]')));
   assert.deepEqual(errors, []);
   await ctx.close();

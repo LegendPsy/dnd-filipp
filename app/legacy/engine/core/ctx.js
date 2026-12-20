@@ -393,8 +393,11 @@ function whyOf(info, o) {
 }
 export function d20Total(e) {
     const vals = e.dice.map((x) => x.v);
-    const pick = e.adv > 0 ? Math.max(...vals) : e.adv < 0 ? Math.min(...vals) : vals[0];
-    const at = vals.indexOf(pick);
+    const taken = e.luck && Number.isInteger(e.take) && e.take >= 0 && e.take < vals.length;
+    if (!taken)
+        delete e.take;
+    const pick = taken ? vals[e.take] : e.adv > 0 ? Math.max(...vals) : e.adv < 0 ? Math.min(...vals) : vals[0];
+    const at = taken ? e.take : vals.indexOf(pick);
     e.dice.forEach((x, i) => {
         if (i === at)
             delete x.off;
