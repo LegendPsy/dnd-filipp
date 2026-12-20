@@ -128,9 +128,9 @@ test('B: Ускорение на другом не меняет его лист;
 });
 
 test('КД без доспеха: лучший способ, не сумма (Доспехи мага и Драконья устойчивость)', () => {
-  const s = sheetOf('B', (h) => { h.state.act.push({ id: 'mage-armor', src: 'spell', slot: 1, left: '8 h' }); });
+  const s = sheetOf('B', (h) => { h.state.act.push({ id: 'mage-armor', src: 'spell', slot: 1, left: '8 h', opts: { self: true } }); });
   assert.equal(s.ac, 15, '13 + Лов 1 + кольцо 1 — Доспехи мага не добавляют сверху');
-  const a = sheetOf('A', (h) => { h.state.act = [{ id: 'mage-armor', src: 'spell', slot: 1, left: '8 h' }]; });
+  const a = sheetOf('A', (h) => { h.state.act = [{ id: 'mage-armor', src: 'spell', slot: 1, left: '8 h', opts: { self: true } }]; });
   assert.equal(a.ac, 15, 'Искра: 13 + Лов 2');
   const sh = sheetOf('A', (h) => { h.state.act = [{ id: 'shield', src: 'spell', slot: 1, left: '1 round' }]; });
   assert.equal(sh.ac, 17, 'заклинание «Щит»: +5');

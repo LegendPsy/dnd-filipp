@@ -5,7 +5,7 @@
 
 import { el, btn } from './tabs/parts.js';
 import { roman } from './words.js';
-import { resPipsEl } from './res.js';
+import { resPipsEl, leftOf } from './res.js';
 
 /**
  * Строка «−  осталось X из Y  +». −: потратить одну, +: вернуть одну.
@@ -24,7 +24,7 @@ function stepRow(ctx, label, v, send, out, again, id) {
   plus.setAttribute('aria-label', `${label}: вернуть одну`);
   plus.disabled = v.used <= 0;
   const mid = el('span', 'fx-mid');
-  mid.append(el('b', '', label), el('span', '', ` осталось ${v.left} из ${v.max}`));
+  mid.append(el('b', '', label), el('span', '', ` ${leftOf(v.left, v.max)}`));
   if (id && ctx.sheet.res?.[id]) mid.append(resPipsEl(id, ctx.sheet.res[id]));
   row.append(minus, mid, plus);
   /** @param {number} used */
