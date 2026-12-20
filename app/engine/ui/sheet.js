@@ -5,6 +5,7 @@
 import { skinClass } from './skin.js';
 import { derive } from '../core/derive.js';
 import { journal, play } from '../core/journal.js';
+import { cryptoSource } from '../core/dice.js';
 import { mountRefuse } from './refuse.js';
 import { icon } from './icons.js';
 import { createDrawer } from './drawer.js';
@@ -117,11 +118,21 @@ export function mountSheet(root, opts) {
   // от героя до броска, с умением (redoRoll)
   const tray = mountTray(app, {
     history: () => historySheet(ctx),
+    back: () => backRoll(),
+    // окно закрыто после броска: бросок окончательный, кубики до «Назад» больше не нужны
+    done: () => { memo = null; },
     boost: {
       model: (spec) => boostModel(rules, spec), apply: (spec, change) => redoRoll(spec, change),
       // «Можно ещё к этому броску» (кубики легли, лоток открыт): шаг ядра; итог лоток пересчитает сам (again)
+      // это новый кубик (переброс, Везунчик): он летит заново, кубики до «Назад» здесь не при чём
       play: (cmd) => {
-        const r = ctx.play(cmd);
+        noMemo = true;
+        let r;
+        try {
+          r = ctx.play(cmd);
+        } finally {
+          noMemo = false;
+        }
         if (!r.no) draw();
         return r;
       },
@@ -175,7 +186,8 @@ export function mountSheet(root, opts) {
     play(cmd, onRedo) {
       const before = j;
       const stepsBefore = steps;
-      const r = play(j, cmd, rules, { now: Date.now() });
+      const same = !!memo && !noMemo;
+      const r = play(j, cmd, rules, { now: Date.now(), src: srcOf() });
       if (!r.no) {
         j = r.journal;
         if (cmd.t === 'undo') steps = steps.slice(0, -1);
@@ -188,11 +200,15 @@ export function mountSheet(root, opts) {
           // поменялся бросок, что лежит в лотке (Везунчик, переброс, кость к итогу): лоток пересчитал итог у себя,
           // шторка под ним — тем же путём, что после применённого до броска (onRedo), чтобы под лотком ждало верное число
           if (pending) pending.after = j;
+          sessAdd(r.events);
           pending?.onRedo?.({ ...r, events: (r.events || []).filter((/** @type {any} */ e) => e.t !== 'roll' || e.re) });
         } else if (cmd.t !== 'undo') {
           const spec = rollQuery(cmd, sheet) ? { cmd, base: before, steps: stepsBefore, after: j, on: [], onRedo } : null;
           pending = { base: before, steps: stepsBefore, after: j, onRedo };
-          tray.show(r.events || [], spec, cancelRoll);
+          // окно бросков открывается этим броском — «Назад» вернёт лист сюда (атака, «Попал» и урон — одно окно)
+          if (hasDice(r.events) && !tray.isOpen) sess = { base: before, steps: stepsBefore, onRedo, rolls: new Map() };
+          if (hasDice(r.events)) sessAdd(r.events);
+          tray.show(r.events || [], spec, cancelRoll, same && hasDice(r.events));
         }
         app.dispatchEvent(new CustomEvent('app-played', { detail: { cmd } }));
       } else {
@@ -295,6 +311,61 @@ export function mountSheet(root, opts) {
   /** @type {{base: any, steps: any[], after: any, onRedo?: (r: any) => void} | null} последний бросок в лотке — для «Отменить бросок» */
   let pending = null;
 
+  // ——— «Назад» в окне бросков (Алексей 2026-12-20) ———
+  // «Если тебе уже выпало 7, ты нажимаешь назад… "Ой, я забыл сделать преимуществом". И ты снова кидаешь кубик, но уже
+  // с преимуществом, то один из твоих кубиков будет 7». Назад — не переброс: кубики уже на столе. Лист возвращается к тому,
+  // что было до броска, а выпавшие числа помнятся по виду кости и по порядку. Следующие броски (тот же или другой,
+  // атака и её урон) берут кость того же вида сначала из памяти, и только недостающие (второй к20 преимущества) честно
+  // бросаются заново. Память живёт, пока окно бросков не закрыли после броска («Закрыть», ответ «Мимо»).
+  // Переброс и Везунчик «после броска» — новый кубик: память им не даётся.
+  /** @type {Record<number, number[]> | null} выпавшие до «Назад»: грани → числа по порядку */
+  let memo = null;
+  let noMemo = false;
+  /** @type {{base: any, steps: any[], onRedo?: (r: any) => void, rolls: Map<string, any>} | null} окно бросков с его начала */
+  let sess = null;
+  /** @param {any[]} [events] */
+  const hasDice = (events) => (events || []).some((e) => e.t === 'roll' && e.dice?.length);
+  /** Броски, что легли в этом окне (повтор того же броска заменяет прежний). @param {any[]} [events] */
+  const sessAdd = (events) => {
+    for (const e of events || []) if (sess && e.t === 'roll' && e.dice?.length) sess.rolls.set(String(e.id), e);
+  };
+  /** Источник кубика для ядра: сначала кости из памяти «Назад», дальше честный crypto. */
+  const srcOf = () => {
+    if (!memo || noMemo) return undefined;
+    const q = new Map(Object.entries(memo).map(([d, v]) => [Number(d), [...v]]));
+    return (/** @type {number|undefined} */ n) => {
+      const a = n ? q.get(n) : undefined;
+      return a?.length ? /** @type {number} */ (a.shift()) - 1 : cryptoSource();
+    };
+  };
+
+  /** «Назад» в лотке, когда кубики легли: лист как до окна бросков, кубики запомнены. */
+  function backRoll() {
+    const s = sess;
+    sess = null;
+    pending = null;
+    if (!s) return;
+    /** @type {Record<number, number[]>} */
+    const m = {};
+    for (const e of s.rolls.values()) {
+      for (const d of [...(e.dice || []), ...(e.plus || [])]) {
+        if (!d?.d || !Number.isFinite(d.v)) continue;
+        // кость, переброшенная правилом самого броска (Сражение большим оружием), легла дважды: сначала прежнее число
+        if (Number.isFinite(d.was)) (m[d.d] ||= []).push(Math.abs(d.was));
+        (m[d.d] ||= []).push(Math.abs(d.v));
+      }
+    }
+    memo = Object.keys(m).length ? m : null;
+    j = s.base;
+    steps = s.steps;
+    sheet = derive(j.hero, rules);
+    opts.onStep?.(j);
+    party?.touch();
+    magic?.refresh();
+    if (s.onRedo) s.onRedo({ no: { n: 'Бросок отменён' }, events: [], out: {}, cancelled: true, back: true });
+    else { drawer.hide(); draw(); }
+  }
+
   /**
    * «Отменить бросок» в лотке, пока кубик в руке: лист возвращается к герою до нажатия (применённые умения
    * тоже не потрачены). Вызывающий получает итог-отказ «Бросок отменён» и перерисовывается; без него — шторка закрывается.
@@ -342,8 +413,9 @@ export function mountSheet(root, opts) {
       if (adv) cmd2.adv = adv;
       else delete cmd2.adv;
     }
-    const r = play(jj, cmd2, rules, { now });
+    const r = play(jj, cmd2, rules, { now, src: srcOf() });
     if (r.no) return r;
+    sessAdd(r.events);
     j = r.journal;
     steps = [...spec.steps, ...pre, cmd2].slice(-j.past.length);
     sheet = derive(j.hero, rules);
@@ -351,7 +423,7 @@ export function mountSheet(root, opts) {
     party?.touch();
     magic?.refresh();
     if (pending) pending.after = j;
-    tray.show(r.events || [], { ...spec, on, adv, after: j, redo: true });
+    tray.show(r.events || [], { ...spec, on, adv, after: j, redo: true }, undefined, !!memo);
     if (spec.onRedo) spec.onRedo(r);
     else draw();
     return r;

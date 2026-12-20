@@ -337,6 +337,8 @@ export function mountSide(app, ctx) {
             clearOut();
             for (const x of body.querySelectorAll('.is-rolled'))
                 x.classList.remove('is-rolled');
+            if (res.back)
+                return;
             if (res.no) {
                 result.append(el('span', 'roll-no', res.no.n));
                 float.classList.add('is-on');
