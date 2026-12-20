@@ -138,3 +138,20 @@ export async function tapInMagic(page, n) {
   await showMagic(loc);
   await loc.click();
 }
+
+/**
+ * Открыть вкладку листа нажатием внизу (Алексей 2026-12-20): «Отыгрыш» — обратная сторона «Персонажа»,
+ * «Экипировка» — «Предметов»; монетка открывается той стороной, на которой лежит, второе нажатие переворачивает.
+ * @param {import('playwright').Page} page @param {string} id
+ */
+export async function openTab(page, id) {
+  const now = () => page.getAttribute('.sheet[data-tab]', 'data-tab');
+  if (await now() === id) return; // уже открыта: нажатие на монетку перевернуло бы её
+  const own = page.locator(`.tabbar .tab[data-tab="${id}"]:not([hidden])`);
+  const slot = ({ talk: 'char', gear: 'bag' })[/** @type {'talk'|'gear'} */ (id)] || id;
+  const btn = (await own.count()) ? own : page.locator(`.tabbar .tab[data-tab="${slot}"]`);
+  await btn.click();
+  // открылась другая сторона монетки — второе нажатие её переворачивает (подпись меняется позже, смотрим на раздел)
+  if (await now() !== id) await btn.click();
+  await page.waitForFunction((id) => document.querySelector('.sheet[data-tab]')?.getAttribute('data-tab') === id, id);
+}

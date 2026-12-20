@@ -5,7 +5,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady, OUT_DIR } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady, OUT_DIR, openTab } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
@@ -53,7 +53,7 @@ for (const file of ['iphone-se', 'iphone-15']) {
     };
 
     // «Экипировка»: оружие наготове — секира, два топора, четыре копья
-    await page.click('.tab[data-tab="gear"]');
+    await openTab(page, 'gear');
     await page.waitForSelector('.gq-ready');
     assert.match(await page.textContent('.gq-ready .gq-title') || '', /Наготове к бою · 3/);
     assert.equal(await page.locator('.gq-ready .gq-row').count(), 3);
