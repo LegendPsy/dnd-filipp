@@ -6,7 +6,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady, OUT_DIR } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady, OUT_DIR, openTab } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
@@ -62,7 +62,7 @@ const take = async (page, place, uid) => {
 
 /** Положить вещь из правил в сумку через «Инвентарь» и вернуться. @param {import('playwright').Page} page @param {string} q @param {string} id */
 const put = async (page, q, id) => {
-  await page.click('.tab[data-tab="bag"]');
+  await openTab(page, 'bag');
   await page.click('.bg-add');
   await page.fill('.bg-find', q);
   await page.click(`.bg-pick-r[data-id="${id}"]`);
@@ -70,7 +70,7 @@ const put = async (page, q, id) => {
   await page.waitForFunction(() => /в сумке/.test(document.querySelector('.bg-out')?.textContent || ''));
   await page.click('.drawer-close');
   await page.waitForSelector('.drawer-layer[hidden]', { state: 'attached' });
-  await page.click('.tab[data-tab="gear"]');
+  await openTab(page, 'gear');
   await page.waitForSelector('.gear');
 };
 
