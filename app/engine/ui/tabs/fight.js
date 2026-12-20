@@ -1371,8 +1371,8 @@ export function concAsk(ctx, out, cmd, go, back) {
   const nw = st.conc ? concStarts(ctx, cmd) : '';
   if (!nw) return false;
   const old = concName(ctx);
-  out.replaceChildren();
-  const box = el('div', 'ft-conc-ask');
+  // то же заклинание ещё раз: не «сменить Паутину на Паутину», а наложить заново (прежняя закончится)
+  const same = old === nw;
   const row = (/** @type {string} */ n, /** @type {string} */ h, /** @type {string} */ cls) => {
     const r = el('div', `ft-conc-row ${cls}`);
     const t = el('div', 'ft-conc-t');
@@ -1380,21 +1380,88 @@ export function concAsk(ctx, out, cmd, go, back) {
     r.append(concRings(), t);
     return r;
   };
-  box.append(
-    el('b', 'ft-conc-q', 'Сменить концентрацию?'),
-    row(old, 'держите сейчас · закончится', 'is-old'),
-    el('div', 'ft-conc-arrow', '↓'),
-    row(nw, 'новое, тоже с концентрацией', 'is-new'),
-    el('p', 'drawer-foot', `Держать можно только одно. Сделаете «${nw}» — и «${old}» закончится.`),
-  );
-  const yes = btn('go', () => { out.replaceChildren(); go(); });
-  yes.textContent = `Сменить на «${nw}»`;
-  const no = btn('go go-2', () => { out.replaceChildren(); back?.(); });
-  no.textContent = `Оставить «${old}»`;
-  box.append(yes, no);
-  out.append(box);
-  box.scrollIntoView?.({ block: 'nearest' });
+  const body = el('div', 'ft-conc-ask');
+  if (same) {
+    body.append(
+      row(old, 'держите сейчас · закончится', 'is-old'),
+      el('p', 'drawer-foot', `Держать можно только одно. Наложите «${nw}» заново — прежняя закончится, новая начнётся с полной длительностью.`),
+    );
+  } else {
+    body.append(
+      row(old, 'держите сейчас · закончится', 'is-old'),
+      el('div', 'ft-conc-arrow', '↓'),
+      row(nw, 'новое, тоже с концентрацией', 'is-new'),
+      el('p', 'drawer-foot', `Держать можно только одно. Сделаете «${nw}» — и «${old}» закончится.`),
+    );
+  }
+  notice(out, {
+    title: same ? `Наложить «${nw}» заново?` : 'Сменить концентрацию?',
+    body,
+    yes: same ? 'Наложить заново' : `Сменить на «${nw}»`,
+    no: same ? 'Оставить прежнюю' : `Оставить «${old}»`,
+    onYes: go,
+    onNo: () => back?.(),
+  });
   return true;
+}
+
+/**
+ * Окошко-уведомление поверх шторки (Алексей 2026-12-20: «не ещё одна шторка, а просто как уведомление»):
+ * опускается сверху, ждёт выбора (само не уходит), описание в шторке под ним не сдвигается.
+ * Все вопросы одного действия идут в этом же окошке по шагам: круг → на кого → смена концентрации…
+ * Если from уже внутри окошка, оно не открывается второй раз, а меняет содержимое (следующий шаг).
+ * @param {HTMLElement} from элемент внутри шторки или окошка
+ * @param {{title: string, body: HTMLElement, yes?: string, no: string, onYes?: () => void, onNo?: () => void}} o
+ */
+export function notice(from, o) {
+  const open = /** @type {any} */ (from.closest('.app-notice-card'));
+  if (open?.step) { open.step(o); return open; }
+  const host = /** @type {HTMLElement} */ (from.closest('.drawer-layer, .side-layer')?.parentElement || document.body);
+  host.querySelector(':scope > .app-notice')?.remove();
+  const layer = el('div', 'app-notice');
+  const card = /** @type {any} */ (el('div', 'app-notice-card'));
+  card.setAttribute('role', 'alertdialog');
+  card.close = (/** @type {() => void} */ then = () => {}) => {
+    layer.classList.remove('is-on');
+    layer.classList.add('is-off');
+    // уходит вверх тем же путём; сразу после — выбранное действие
+    setTimeout(() => layer.remove(), 200);
+    then();
+  };
+  let first = true;
+  card.step = (/** @type {typeof o} */ s) => {
+    const h0 = first ? 0 : card.offsetHeight;
+    const inner = el('div', 'app-notice-in');
+    inner.append(el('b', 'app-notice-q', s.title), s.body);
+    if (s.yes) {
+      const yes = btn('go', () => (s.onYes || (() => card.close()))());
+      yes.textContent = s.yes;
+      inner.append(yes);
+    }
+    const no = btn('go go-2', () => card.close(s.onNo));
+    no.textContent = s.no;
+    inner.append(no);
+    card.replaceChildren(inner);
+    if (!first) {
+      // следующий шаг: окошко плавно меняет высоту, новое содержимое въезжает справа
+      const h1 = card.offsetHeight;
+      card.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: 220, easing: 'cubic-bezier(.3, 1.2, .5, 1)' });
+      inner.animate([{ opacity: 0, transform: 'translateX(18px)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'ease-out' });
+    }
+    first = false;
+  };
+  card.step(o);
+  layer.append(card);
+  // нажатие мимо окошка: оно чуть вздрагивает — ждёт ответа
+  layer.addEventListener('pointerdown', (e) => {
+    if (e.target !== layer) return;
+    card.classList.remove('is-nudge');
+    void card.offsetWidth;
+    card.classList.add('is-nudge');
+  });
+  host.append(layer);
+  requestAnimationFrame(() => layer.classList.add('is-on'));
+  return card;
 }
 
 /** Шторка «Действует»: закончить эффект, прекратить концентрацию, встать, снять состояние. @param {any} ctx @param {string} [note] */
@@ -3522,7 +3589,10 @@ function withPicked(cmd, p) {
  */
 export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
   const wrap = el('div', 'tk-cast');
-  const out = el('div', 'ft-note');
+  const home = el('div', 'ft-note');
+  let out = home;
+  /** @type {any} открытое окошко-уведомление с шагами этого действия */
+  let card = null;
   // заклинание касанием: передать через фамильяра (переключатель над кнопками)
   const fam = mode.prep ? null : touchFamiliar(ctx, rec);
   /** @type {string|undefined} */
@@ -3558,7 +3628,7 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
   }
   // метамагия и умения «к заклинанию» (Перегрузка, Построение заклинаний): отметить до кнопки «Наложить»
   const picks = mode.held ? null : withChips(ctx, box, rec);
-  box.append(wrap, out);
+  box.append(wrap, home);
   /** @param {string} label @param {any} cmd */
   const add = (label, cmd) => {
     const go = btn('go', () => send(cmd));
@@ -3570,6 +3640,7 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
     const cx = picks ? withPicked(c1, picks()) : c1;
     const c0 = more ? { ...cx, ...more() } : mode.prep ? { ...cx, ready: mode.prep } : cx;
     if (!swapOk && concAsk(ctx, out, c0, () => { swapOk = true; send(c1); })) return;
+
     const c00 = foes.length && c0.opts?.foes === undefined ? { ...c0, opts: { ...(c0.opts || {}), foes: [...foes] } } : c0;
     const c = by && c00.opts?.by === undefined ? { ...c00, opts: { ...(c00.opts || {}), by } } : c00;
     const foe = pickedFoe(ctx);
@@ -3578,10 +3649,20 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
     // заклинание вещью (посох, палочка): ядру — кнопка вещи, опции заклинания внутри
     const r = ctx.play(cmd.act ? { t: 'use', act: cmd.act, opts: { spell: cmd.opts } } : cmd);
     if (r.no) {
+      if (r.no.need && card) {
+        // следующий вопрос — тем же окошком: заголовок = вопрос ядра, ниже ответы кнопками
+        const ask = el('div', 'ft-note');
+        askNeed(ctx, ask, r.no, cmd, send);
+        ask.firstElementChild?.remove();
+        out = ask;
+        card.step({ title: r.no.n, body: ask, no: 'Отмена', onNo: () => { card = null; out = home; } });
+        return;
+      }
       if (r.no.need) { askNeed(ctx, out, r.no, cmd, send); return; }
       noLine(ctx, out, r.no, () => {});
       return;
     }
+    if (card) { card.close(); card = null; out = home; }
     ctx.redraw();
     // заклинание наложено, кубик решил, сколько придёт (Призыв низших демонов): теперь — кого
     if (r.out?.ask) { wrap.replaceChildren(); askThen(ctx, out, r.out.ask, done); return; }
@@ -3684,7 +3765,18 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
     // ритуалом: без ячейки, на 10 минут дольше (в бою не предлагается)
     for (const w of waysOf('ritual')) way(el('i', 'way-inf', '◷'), w.n === 'ритуалом' ? 'Ритуалом' : 'Ритуалом из книги', 'Без ячейки, но на 10 минут дольше.', w.cmd);
     // нечем наложить совсем (всё потрачено): блока нет, ниже строка «что сделать»
-    if (ways.some((w) => w.ok && (w.via !== 'slot' || ok.some((/** @type {any} */ x) => x.left)))) wrap.append(pick);
+    // ПРОБА (Алексей 2026-12-20): в шторке одна кнопка «Использовать», выбор круга и все вопросы — во всплывающем окошке
+    if (ways.some((w) => w.ok && (w.via !== 'slot' || ok.some((/** @type {any} */ x) => x.left)))) {
+      const use = btn('go', () => {
+        out = el('div', 'ft-note');
+        const body = el('div', 'app-notice-pick');
+        pick.querySelector('.slot-pick-t')?.remove();
+        body.append(pick, out);
+        card = notice(wrap, { title: `${mode.prep ? 'Чем подготовить' : 'Чем наложить'} «${rec.n}»?`, body, no: 'Отмена', onNo: () => { card = null; out = home; } });
+      });
+      use.textContent = mode.prep ? 'Подготовить' : 'Использовать';
+      wrap.append(use);
+    }
   }
   if (!wrap.childElementCount) {
     const resOnly = ways.length > 0 && ways.every((w) => w.via === 'res');
