@@ -28,8 +28,12 @@ import { condsText } from '../core/when.js';
 import { spendable, spendName } from '../core/spend.js';
 import { GIFTS } from '../format/dict.js';
 
-/** Броски к20, к которым можно что-то применить до броска. */
-const KIND_OF = /** @type {Record<string, string>} */ ({ 'roll.check': 'check', 'roll.save': 'save', 'roll.init': 'init', 'roll.death': 'death', attack: 'attack' });
+/**
+ * Броски к20, к которым можно что-то применить до броска. Спасбросок концентрации рождается из урона («Меня ранили»)
+ * или из просьбы мастера: это тоже спасбросок, и к нему всё то же, что к любому (вдохновение, Везунчик до броска,
+ * слово мастера); будет ли он вообще, решает sheet.js по событиям броска.
+ */
+const KIND_OF = /** @type {Record<string, string>} */ ({ 'roll.check': 'check', 'roll.save': 'save', 'roll.init': 'init', 'roll.death': 'death', attack: 'attack', 'hp.damage': 'conc', 'conc.check': 'conc' });
 
 /**
  * Какой это бросок для ядра (rollInfo), или null — к нему до броска ничего не применяется (кости хитов…).
@@ -52,6 +56,8 @@ export function rollQuery(cmd, sheet, rolled) {
   if (!k) return null;
   if (k === 'check') return cmd.skill ? { kind: 'skill', skill: cmd.skill, ab: cmd.ab } : { kind: 'check', ab: cmd.ab };
   if (k === 'save') return { kind: 'save', ab: cmd.ab };
+  // «против концентрации» (Песнь клинка) ядро считает подтверждённым само: лоток об этом не спрашивает
+  if (k === 'conc') return { kind: 'conc', yes: ['vs:concentration'] };
   if (k === 'attack') {
     // луч заклинания (Палящий луч «по одному») — та же атака заклинанием; урон попавших лучей (rays) — урон
     const a = sheet?.attacks?.find((/** @type {any} */ x) => x.uid === cmd.with) || sheet?.attacks?.find((/** @type {any} */ x) => x.with === cmd.with);
@@ -126,7 +132,7 @@ export function boostModel(rules, spec) {
   if (q0.kind === 'sdmg') return spellDmgModel(rules, spec, q0, sh0);
   // условия, на которые игрок уже ответил «Да» (бросок идёт с ними)
   const yes = yesOf(spec.on, spec.cmd);
-  const q = yes.length ? { ...q0, yes } : q0;
+  const q = yes.length ? { ...q0, yes: [...(q0.yes || []), ...yes] } : q0;
   // герой с уже применённым в лотке
   let jj = spec.base;
   for (const it of spec.on) for (const p of it.pre || []) {
@@ -153,7 +159,7 @@ export function boostModel(rules, spec) {
   // вдохновение по книге: преимущество к атаке, спасброску или проверке (по правилу мастера — переброс после броска)
   const inspAny = !!sh.inspReroll;
   // инициатива — проверка Ловкости, спасбросок от смерти — спасбросок: вдохновение к ним тоже (раньше лоток их пропускал)
-  if (!inspAny && (sh.insp ?? 0) > 0 && ['check', 'skill', 'save', 'attack', 'init', 'death'].includes(q.kind) && !spec.cmd.insp && !patch.insp) {
+  if (!inspAny && (sh.insp ?? 0) > 0 && ['check', 'skill', 'save', 'attack', 'init', 'death', 'conc'].includes(q.kind) && !spec.cmd.insp && !patch.insp) {
     items.push({ key: 'insp', n: 'Вдохновение', what: 'преимущество', left: String(sh.insp), cost: ['вдохновение'], text: ruleTips.insp.f || ruleTips.insp.s, patch: { insp: true } });
   }
 
@@ -961,7 +967,7 @@ function rollW(f) {
  * Тот же отбор, что был строкой под броском в шторке (parts.js rerollOffer).
  * После промаха атакой (t 'miss', extra {with, foe}): Мастер дуэлянт, Безошибочная точность, Фокусировка на цели, Самонаводящиеся
  * удары, Странствующая стрела и Охотничья ярость (then — открыть новый бросок атаки).
- * @param {any} ctx лист (sheet.js) @param {string} roll номер броска в журнале @param {'fail-save'|'fail-check'|'miss'} t
+ * @param {any} ctx лист (sheet.js) @param {string} roll номер броска в журнале @param {'fail-save'|'fail-check'|'miss'|'other-roll'} t
  * @param {Record<string, any>} [extra] @param {() => void} [then]
  * @returns {AfterItem[]}
  */

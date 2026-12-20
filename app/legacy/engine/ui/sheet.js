@@ -14,7 +14,7 @@ import { mountParty } from './party.js';
 import { mountSwipe } from './swipe.js';
 import { mountMagic, gearIcon } from './magic.js';
 import { mountTray } from './tray.js';
-import { boostModel, rollQuery, withOn, afterItems, AFTER_EVENT } from './tray-boost.js';
+import { boostModel, rollQuery, yesOf, afterItems, AFTER_EVENT } from './tray-boost.js';
 import { historySheet } from './history.js';
 import { enablePress } from './press.js';
 import { mountCharacter } from './tabs/character.js';
@@ -229,8 +229,7 @@ export function mountSheet(root, opts) {
                     (_b = pending === null || pending === void 0 ? void 0 : pending.onRedo) === null || _b === void 0 ? void 0 : _b.call(pending, { ...r, events: (r.events || []).filter((e) => e.t !== 'roll' || e.re) });
                 }
                 else if (cmd.t !== 'undo') {
-                    const rolled = (r.events || []).filter((e) => e.t === 'roll').map((e) => e.kind);
-                    const spec = rollQuery(cmd, sheet, rolled) ? { cmd, base: before, steps: stepsBefore, after: j, on: [], onRedo, rolled } : null;
+                    const spec = rollQuery(cmd, sheet) && rolled(cmd, r.events || []) ? { cmd, base: before, steps: stepsBefore, after: j, on: [], onRedo } : null;
                     pending = { base: before, steps: stepsBefore, after: j, onRedo };
                     if (hasDice(r.events) && !tray.isOpen)
                         sess = { base: before, steps: stepsBefore, onRedo, rolls: new Map() };
@@ -442,10 +441,17 @@ export function mountSheet(root, opts) {
             draw();
         }
     }
+    function rolled(cmd, events) {
+        var _a;
+        if (((_a = rollQuery(cmd, sheet)) === null || _a === void 0 ? void 0 : _a.kind) !== 'conc')
+            return true;
+        return events.some((x) => { var _a; return x.t === 'roll' && x.kind === 'conc' && ((_a = x.dice) === null || _a === void 0 ? void 0 : _a.length); });
+    }
     function moreByDefault(events) {
-        const e = events.find((x) => { var _a; return x.t === 'roll' && !x.re && ((_a = x.dice) === null || _a === void 0 ? void 0 : _a.length) && AFTER_EVENT[x.kind]; });
+        const t = (x) => AFTER_EVENT[x.kind] || (x.sum && x.kind === 'attack' ? 'other-roll' : undefined);
+        const e = events.find((x) => { var _a; return x.t === 'roll' && !x.re && ((_a = x.dice) === null || _a === void 0 ? void 0 : _a.length) && t(x); });
         if (e)
-            tray.more(e.id, () => afterItems(ctx, e.id, AFTER_EVENT[e.kind]));
+            tray.more(e.id, () => afterItems(ctx, e.id, t(e)));
     }
     function redoRoll(spec, change) {
         var _a, _b;
@@ -470,7 +476,15 @@ export function mountSheet(root, opts) {
                 return rr;
             jj = rr.journal;
         }
-        const cmd2 = withOn(spec.cmd, on);
+        const cmd2 = { ...spec.cmd, ...Object.assign({}, ...on.map((x) => x.patch || {})) };
+        const adds = [...(spec.cmd.add || []), ...on.flatMap((x) => { var _a; return ((_a = x.patch) === null || _a === void 0 ? void 0 : _a.add) || []; })];
+        if (adds.length)
+            cmd2.add = adds;
+        const yes = yesOf(on, spec.cmd);
+        if (yes.length)
+            cmd2.yes = yes;
+        else
+            delete cmd2.yes;
         if (adv !== undefined) {
             if (adv)
                 cmd2.adv = adv;

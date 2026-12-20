@@ -18,20 +18,9 @@ import { tipOf } from './tips.js';
 import { condsText } from '../core/when.js';
 import { spendable, spendName } from '../core/spend.js';
 import { GIFTS } from '../format/dict.js';
-const KIND_OF = ({ 'roll.check': 'check', 'roll.save': 'save', 'roll.init': 'init', 'roll.death': 'death', attack: 'attack' });
-export function rollQuery(cmd, sheet, rolled) {
-    var _a, _b, _c;
-    if ((cmd === null || cmd === void 0 ? void 0 : cmd.t) === 'cast') {
-        if (cmd.held || !Array.isArray(rolled))
-            return null;
-        if (rolled.includes('attack')) {
-            const a = ((_a = sheet === null || sheet === void 0 ? void 0 : sheet.attacks) === null || _a === void 0 ? void 0 : _a.find((x) => x.kind === 'spell' && x.with === cmd.spell)) || { kind: 'spell', with: cmd.spell, range: 'ranged', hit: 0 };
-            return { kind: 'attack', attack: a, cast: true };
-        }
-        if (rolled.includes('dmg'))
-            return { kind: 'sdmg', spell: cmd.spell };
-        return null;
-    }
+const KIND_OF = ({ 'roll.check': 'check', 'roll.save': 'save', 'roll.init': 'init', 'roll.death': 'death', attack: 'attack', 'hp.damage': 'conc', 'conc.check': 'conc' });
+export function rollQuery(cmd, sheet) {
+    var _a, _b;
     const k = KIND_OF[cmd === null || cmd === void 0 ? void 0 : cmd.t];
     if (!k)
         return null;
@@ -39,8 +28,12 @@ export function rollQuery(cmd, sheet, rolled) {
         return cmd.skill ? { kind: 'skill', skill: cmd.skill, ab: cmd.ab } : { kind: 'check', ab: cmd.ab };
     if (k === 'save')
         return { kind: 'save', ab: cmd.ab };
+    if (k === 'conc')
+        return { kind: 'conc', yes: ['vs:concentration'] };
     if (k === 'attack') {
-        const a = ((_b = sheet === null || sheet === void 0 ? void 0 : sheet.attacks) === null || _b === void 0 ? void 0 : _b.find((x) => x.uid === cmd.with)) || ((_c = sheet === null || sheet === void 0 ? void 0 : sheet.attacks) === null || _c === void 0 ? void 0 : _c.find((x) => x.with === cmd.with));
+        if (cmd.ray || cmd.rays)
+            return null;
+        const a = ((_a = sheet === null || sheet === void 0 ? void 0 : sheet.attacks) === null || _a === void 0 ? void 0 : _a.find((x) => x.uid === cmd.with)) || ((_b = sheet === null || sheet === void 0 ? void 0 : sheet.attacks) === null || _b === void 0 ? void 0 : _b.find((x) => x.with === cmd.with));
         if (cmd.mode === 'dmg' || cmd.mode === 'crit')
             return { kind: 'dmg', attack: a };
         if (cmd.mode && cmd.mode !== 'hit')
@@ -53,37 +46,16 @@ const NOS = (new WeakMap());
 export function yesOf(on, cmd) {
     return [...new Set([...((cmd === null || cmd === void 0 ? void 0 : cmd.yes) || []), ...on.flatMap((x) => { var _a; return ((_a = x.patch) === null || _a === void 0 ? void 0 : _a.yes) || []; })])];
 }
-export function withOn(cmd, on) {
-    var _a;
-    const out = { ...cmd, ...Object.assign({}, ...on.map((x) => x.patch || {})) };
-    const adds = [...(cmd.add || []), ...on.flatMap((x) => { var _a; return ((_a = x.patch) === null || _a === void 0 ? void 0 : _a.add) || []; })];
-    if (adds.length)
-        out.add = adds;
-    const meta = [...new Set([...(cmd.meta || []), ...on.flatMap((x) => { var _a; return ((_a = x.patch) === null || _a === void 0 ? void 0 : _a.meta) || []; })])];
-    if (meta.length)
-        out.meta = meta;
-    const wth = [...new Set([...(((_a = cmd.opts) === null || _a === void 0 ? void 0 : _a.with) || []), ...on.flatMap((x) => { var _a, _b; return ((_b = (_a = x.patch) === null || _a === void 0 ? void 0 : _a.opts) === null || _b === void 0 ? void 0 : _b.with) || []; })])];
-    if (cmd.opts || on.some((x) => { var _a; return (_a = x.patch) === null || _a === void 0 ? void 0 : _a.opts; }))
-        out.opts = { ...(cmd.opts || {}), ...Object.assign({}, ...on.map((x) => { var _a; return ((_a = x.patch) === null || _a === void 0 ? void 0 : _a.opts) || {}; })), ...(wth.length ? { with: wth } : {}) };
-    const yes = yesOf(on, cmd);
-    if (yes.length)
-        out.yes = yes;
-    else
-        delete out.yes;
-    return out;
-}
 export function boostModel(rules, spec) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _0, _1, _2, _3;
     const sh0 = derive(spec.base.hero, rules);
-    const q0 = rollQuery(spec.cmd, sh0, spec.rolled);
+    const q0 = rollQuery(spec.cmd, sh0);
     if (!q0)
         return null;
     if (q0.kind === 'dmg')
         return dmgModel(rules, spec, q0, sh0);
-    if (q0.kind === 'sdmg')
-        return spellDmgModel(rules, spec, q0, sh0);
     const yes = yesOf(spec.on, spec.cmd);
-    const q = yes.length ? { ...q0, yes } : q0;
+    const q = yes.length ? { ...q0, yes: [...(q0.yes || []), ...yes] } : q0;
     let jj = spec.base;
     for (const it of spec.on)
         for (const p of it.pre || []) {
@@ -104,7 +76,7 @@ export function boostModel(rules, spec) {
     };
     const items = [];
     const inspAny = !!sh.inspReroll;
-    if (!inspAny && ((_a = sh.insp) !== null && _a !== void 0 ? _a : 0) > 0 && ['check', 'skill', 'save', 'attack', 'init', 'death'].includes(q.kind) && !spec.cmd.insp && !patch.insp) {
+    if (!inspAny && ((_a = sh.insp) !== null && _a !== void 0 ? _a : 0) > 0 && ['check', 'skill', 'save', 'attack', 'init', 'death', 'conc'].includes(q.kind) && !spec.cmd.insp && !patch.insp) {
         items.push({ key: 'insp', n: 'Вдохновение', what: 'преимущество', left: String(sh.insp), cost: ['вдохновение'], text: ruleTips.insp.f || ruleTips.insp.s, patch: { insp: true } });
     }
     const armed = new Set((((_b = hero.state) === null || _b === void 0 ? void 0 : _b.act) || []).map((a) => a.id));
@@ -358,19 +330,19 @@ const diceLine = (e) => {
     return parts.join(e.mod < 0 && parts.length > 1 ? ' − ' : ' + ') || '0';
 };
 function dmgModel(rules, spec, q, sh0) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _o, _p, _q, _r, _s;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _o, _p, _q, _r;
     const hero = spec.base.hero;
     const cmd0 = spec.cmd;
     const onKeys = new Set(spec.on.map((x) => x.key));
     const adds0 = [...(cmd0.add || []), ...spec.on.flatMap((x) => { var _a; return ((_a = x.patch) === null || _a === void 0 ? void 0 : _a.add) || []; })];
-    const cur = withOn(cmd0, spec.on);
+    const cur = { ...cmd0, ...Object.assign({}, ...spec.on.map((x) => x.patch || {})), ...(adds0.length ? { add: adds0 } : {}) };
     const r0 = play(spec.base, cur, rules, {});
     const crit = cmd0.mode === 'crit';
     const o = offers(hero, { t: 'my-hit', with: cmd0.with, crit, ...(cmd0.foe ? { foe: cmd0.foe } : {}) }, rules);
     const wName = ((_a = q.attack) === null || _a === void 0 ? void 0 : _a.n) || ((_b = q.attack) === null || _b === void 0 ? void 0 : _b.name) || '';
     const lines = [];
     if (!r0.no) {
-        for (const e of (r0.events || []).filter((x) => x.t === 'roll' && !x.re)) {
+        for (const e of (r0.events || []).filter((x) => x.t === 'roll')) {
             const kind = (e.tags || []).map((t) => dmgW(t)).filter(Boolean).join(', ');
             lines.push(`${diceLine(e)}${kind ? ' ' + kind : ''}`);
         }
@@ -414,99 +386,10 @@ function dmgModel(rules, spec, q, sh0) {
             patch: { add: [x.cmd] },
         });
     }
-    if (((_r = q.attack) === null || _r === void 0 ? void 0 : _r.kind) === 'spell') {
-        for (const mm of ['empowered', 'transmuted']) {
-            if ((cur.meta || []).includes(mm) || [...onKeys].some((k) => k === 'meta:' + mm || k.startsWith(`meta:${mm}:`)))
-                continue;
-            items.push(...metaItem(rules, spec.base, cur, sh0, r0, 'mm-' + mm, { meta: [mm] }, nope));
-        }
-    }
-    if (((_s = q.attack) === null || _s === void 0 ? void 0 : _s.savage) && !cur.savage && !onKeys.has('savage')) {
+    if (((_r = q.attack) === null || _r === void 0 ? void 0 : _r.savage) && !cur.savage && !onKeys.has('savage')) {
         items.push({ key: 'savage', n: 'Дикий атакующий', what: 'кости оружия дважды, лучшее', text: 'Перебросить кости урона оружия и взять лучший результат. Раз в ход.', patch: { savage: true } });
     }
     return { kind: 'dmg', q, items, asks: [], no: new Set(), on: spec.on, adv: 0, eff: 0, by: [], armed: [], active: [], activeSrc: [], after: [], afterInfo: [], rules, sheet: sh0, lines, why, nope, wName, crit };
-}
-const DMG_ALTER = new Set(['dmg.reroll', 'dmg.max', 'dmg.type']);
-function metaItem(rules, base, cur, sh0, r0, id, patch, nope) {
-    var _a, _b, _c, _d, _e, _f, _g, _h;
-    const view = (sh0.acts || []).find((a) => a.id === id);
-    const def = (_c = (_b = (_a = rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, id)) === null || _c === void 0 ? void 0 : _c.a;
-    if (!view || !def)
-        return [];
-    const n = def.n || ((_d = view.src) === null || _d === void 0 ? void 0 : _d.n) || id;
-    const r1 = play(base, withOn(cur, [{ patch }]), rules, {});
-    if (r1.no) {
-        if (r1.no.code === 'need' && ((_e = r1.no.need) === null || _e === void 0 ? void 0 : _e.field) === 'to' && !patch.to && !((_f = patch.opts) === null || _f === void 0 ? void 0 : _f.to)) {
-            return (r1.no.need.from || []).flatMap((to) => metaItem(rules, base, cur, sh0, r0, id, cur.t === 'cast' ? { ...patch, opts: { ...(patch.opts || {}), to } } : { ...patch, to }, nope));
-        }
-        if (!['meta-if', 'meta-atk', 'with-if', 'none', 'meta-one', 'meta-dmg'].includes(r1.no.code))
-            nope.push({ n, no: r1.no.n });
-        return [];
-    }
-    const alter = (def.alter || []).find((a) => DMG_ALTER.has(a.k));
-    const t = actText(view);
-    const h0 = r0.no ? base.hero : r0.journal.hero;
-    const to = patch.to || ((_g = patch.opts) === null || _g === void 0 ? void 0 : _g.to);
-    const toW = to ? dmgW(to) : '';
-    return [{
-            key: (patch.meta ? 'meta:' : 'with:') + (((_h = patch.meta) === null || _h === void 0 ? void 0 : _h[0]) || id) + (to ? ':' + to : ''), n: to ? `${n}: ${toW}` : n,
-            what: (alter === null || alter === void 0 ? void 0 : alter.k) === 'dmg.max' ? 'урон по максимуму' : (alter === null || alter === void 0 ? void 0 : alter.k) === 'dmg.type' ? `вид урона станет: ${toW}` : 'перебросить меньшие кости урона',
-            cost: costOf({ cost: def.cost }, derive(h0, rules), derive(r1.journal.hero, rules), h0, r1.journal.hero, view.res || id),
-            text: t ? [t.s, t.f].filter(Boolean).filter((v, k, all) => all.indexOf(v) === k).join('\n') : def.note || '',
-            osrc: view.src,
-            patch,
-        }];
-}
-function spellDmgModel(rules, spec, q, sh0) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _o, _p, _q;
-    const rec = rules.spells.get(q.spell);
-    const onKeys = new Set(spec.on.map((x) => x.key));
-    const cur = withOn(spec.cmd, spec.on);
-    const r0 = play(spec.base, cur, rules, {});
-    const rolls = r0.no ? [] : (r0.events || []).filter((x) => x.t === 'roll' && x.kind === 'dmg' && !x.re);
-    const lines = [];
-    for (const e of rolls) {
-        const kind = (e.tags || []).map((t) => dmgW(t)).filter(Boolean).join(', ');
-        lines.push(`${diceLine(e)}${kind ? ' ' + kind : ''}`);
-    }
-    const c0 = r0.no ? {} : ((_a = r0.out) === null || _a === void 0 ? void 0 : _a.cast) || {};
-    const why = [];
-    if (c0.max)
-        why.push('урон по максимуму');
-    if (!r0.no && ((_b = r0.out) === null || _b === void 0 ? void 0 : _b.swap))
-        why.push(`вид урона: ${dmgW(r0.out.swap.to)} вместо «${dmgW(r0.out.swap.from)}»`);
-    for (const id of c0.auto || [])
-        why.push(((_f = (_e = (_d = (_c = rules.acts) === null || _c === void 0 ? void 0 : _c.get) === null || _d === void 0 ? void 0 : _d.call(_c, id)) === null || _e === void 0 ? void 0 : _e.a) === null || _f === void 0 ? void 0 : _f.n) || id);
-    const items = [];
-    const nope = [];
-    const seen = new Set();
-    for (const v of sh0.acts || []) {
-        const def = (_j = (_h = (_g = rules.acts) === null || _g === void 0 ? void 0 : _g.get) === null || _h === void 0 ? void 0 : _h.call(_g, v.id)) === null || _j === void 0 ? void 0 : _j.a;
-        if (seen.has(v.id) || !((def === null || def === void 0 ? void 0 : def.alter) || []).some((a) => DMG_ALTER.has(a.k)))
-            continue;
-        seen.add(v.id);
-        const meta = v.id.startsWith('mm-');
-        if (!meta && !([]).concat(def.when || []).includes('cast'))
-            continue;
-        const key = meta ? v.id.slice(3) : v.id;
-        const k0 = (meta ? 'meta:' : 'with:') + key;
-        if ([...onKeys].some((k) => k === k0 || k.startsWith(k0 + ':')) || (meta ? cur.meta || [] : ((_k = cur.opts) === null || _k === void 0 ? void 0 : _k.with) || []).includes(key))
-            continue;
-        items.push(...metaItem(rules, spec.base, cur, sh0, r0, v.id, meta ? { meta: [key] } : { opts: { with: [v.id] } }, nope));
-    }
-    const afterInfo = [];
-    if (!r0.no && rolls.length) {
-        const sh1 = derive(r0.journal.hero, rules);
-        for (const o of offers(r0.journal.hero, { t: 'my-dmg', rolls: rolls.map((e) => e.id), spell: q.spell, ...(c0.slot ? { slot: c0.slot } : {}) }, rules).list) {
-            if (o.auto || (!o.can && !o.need && ((_l = o.no) === null || _l === void 0 ? void 0 : _l.code) !== 'need') || afterInfo.some((x) => x.n === o.n))
-                continue;
-            const def = (_q = (_p = (_o = rules.acts) === null || _o === void 0 ? void 0 : _o.get) === null || _p === void 0 ? void 0 : _p.call(_o, o.id)) === null || _q === void 0 ? void 0 : _q.a;
-            const view = (sh1.acts || []).find((a) => a.id === o.id);
-            const t = view ? actText(view) : undefined;
-            afterInfo.push({ n: o.n, cost: payWords(def, sh1, (view === null || view === void 0 ? void 0 : view.res) || o.id).join(', '), text: t ? [t.f || t.s, t.up].filter(Boolean).join('\n') : (def === null || def === void 0 ? void 0 : def.note) || '', src: view === null || view === void 0 ? void 0 : view.src });
-        }
-    }
-    return { kind: 'dmg', q, items, asks: [], no: new Set(), on: spec.on, adv: 0, eff: 0, by: [], armed: [], active: [], activeSrc: [], after: afterInfo.map((x) => x.n), afterInfo, rules, sheet: sh0, lines, why, nope, wName: (rec === null || rec === void 0 ? void 0 : rec.n) || '', crit: false, spell: true };
 }
 const dmgW = (t) => ((DAMAGE)[t] || '').toLowerCase();
 const ECON = ({ action: 'действие', bonus: 'бонусное действие', reaction: 'реакция' });
@@ -679,12 +562,21 @@ export function drawBoost(zone, m, act) {
         p.append('Уже в броске: ', srcLinks(ZONE_CTX.get(zone) || { rules: m.rules }, active));
         zone.append(p);
     }
-    if (m.after.length)
-        zone.append(afterBox(m.afterInfo || m.after.map((x) => ({ n: x, cost: '', text: '', src: undefined }))));
+    if (m.after.length) {
+        const box = el('div', 'tb-after');
+        box.append(el('p', 'tb-after-h', 'После броска можно'));
+        for (const a of m.afterInfo || m.after.map((x) => ({ n: x, cost: '', text: '', src: undefined }))) {
+            const row = btn('tb-after-r', () => { const c0 = ZONE_CTX.get(zone) || { rules: m.rules, sheet: m.sheet }; read(zone, { title: a.n, sub: a.cost ? `после броска · тратит: ${a.cost}` : 'после броска', text: a.text || 'Предложит себя после броска.', origin: a.src ? actOrigin(c0, { src: a.src }, a.n) : undefined, kind: true }, m.rules); });
+            row.append(el('span', 'tb-after-n', a.n));
+            if (a.cost)
+                row.append(el('span', 'tb-item-c', 'тратит: ' + a.cost));
+            box.append(row);
+        }
+        zone.append(box);
+    }
     zone.append(out);
     function say(t) { out.textContent = t; }
     function drawDmg() {
-        var _a;
         const dm = (m);
         const head = el('div', 'tb-dmg');
         head.append(el('p', 'tb-mode-l', dm.crit ? 'Бросок урона крита' : 'Бросок урона'));
@@ -703,10 +595,10 @@ export function drawBoost(zone, m, act) {
         for (const it of dm.items)
             list.append(card(it, false));
         if (list.children.length) {
-            zone.append(el('p', 'tb-mode-l', dm.spell ? 'Можно изменить урон' : 'Можно добавить к урону'), list);
+            zone.append(el('p', 'tb-mode-l', 'Можно добавить к урону'), list);
         }
         else
-            zone.append(el('p', 'tb-calm', dm.spell ? 'Изменить этот урон сейчас нечем' : 'Добавить к этому урону сейчас нечего'));
+            zone.append(el('p', 'tb-calm', 'Добавить к этому урону сейчас нечего'));
         if (dm.nope.length) {
             const box = el('div', 'tb-after');
             box.append(el('p', 'tb-after-h', 'Сейчас нельзя'));
@@ -717,21 +609,7 @@ export function drawBoost(zone, m, act) {
             }
             zone.append(box);
         }
-        if ((_a = dm.afterInfo) === null || _a === void 0 ? void 0 : _a.length)
-            zone.append(afterBox(dm.afterInfo));
         zone.append(out);
-    }
-    function afterBox(list) {
-        const box = el('div', 'tb-after');
-        box.append(el('p', 'tb-after-h', 'После броска можно'));
-        for (const a of list) {
-            const row = btn('tb-after-r', () => { const c0 = ZONE_CTX.get(zone) || { rules: m === null || m === void 0 ? void 0 : m.rules, sheet: m === null || m === void 0 ? void 0 : m.sheet }; read(zone, { title: a.n, sub: a.cost ? `после броска · тратит: ${a.cost}` : 'после броска', text: a.text || 'Предложит себя после броска.', origin: a.src ? actOrigin(c0, { src: a.src }, a.n) : undefined, kind: true }, m === null || m === void 0 ? void 0 : m.rules); });
-            row.append(el('span', 'tb-after-n', a.n));
-            if (a.cost)
-                row.append(el('span', 'tb-item-c', 'тратит: ' + a.cost));
-            box.append(row);
-        }
-        return box;
     }
     function askRow(it, on) {
         const row = el('div', 'tb-ask' + (on ? ' is-yes' : ''));

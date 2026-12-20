@@ -300,9 +300,8 @@ export function mountSheet(root, opts) {
           sessAdd(r.events);
           pending?.onRedo?.({ ...r, events: (r.events || []).filter((/** @type {any} */ e) => e.t !== 'roll' || e.re) });
         } else if (cmd.t !== 'undo') {
-          // какие броски выпали: у заклинания по ним видно, атака это (лучи, Огненный снаряд) или урон (Огненный шар)
-          const rolled = (r.events || []).filter((/** @type {any} */ e) => e.t === 'roll').map((/** @type {any} */ e) => e.kind);
-          const spec = rollQuery(cmd, sheet, rolled) ? { cmd, base: before, steps: stepsBefore, after: j, on: [], onRedo, rolled } : null;
+          const kinds = (r.events || []).filter((/** @type {any} */ e) => e.t === 'roll').map((/** @type {any} */ e) => e.kind);
+          const spec = rollQuery(cmd, sheet, kinds) && rolled(cmd, r.events || []) ? { cmd, base: before, steps: stepsBefore, after: j, on: [], onRedo, rolled: kinds } : null;
           pending = { base: before, steps: stepsBefore, after: j, onRedo };
           // окно бросков открывается этим броском — «Назад» вернёт лист сюда (атака, «Попал» и урон — одно окно)
           if (hasDice(r.events) && !tray.isOpen) sess = { base: before, steps: stepsBefore, onRedo, rolls: new Map() };
@@ -512,6 +511,16 @@ export function mountSheet(root, opts) {
   }
 
   /**
+   * Был ли бросок, к которому лоток собирает усиления: урон («Меня ранили») даёт спасбросок концентрации, только если
+   * герой её держал и остался в сознании — иначе лотку нечего предлагать.
+   * @param {any} cmd @param {any[]} events
+   */
+  function rolled(cmd, events) {
+    if (rollQuery(cmd, sheet)?.kind !== 'conc') return true;
+    return events.some((x) => x.t === 'roll' && x.kind === 'conc' && x.dice?.length);
+  }
+
+  /**
    * Любой свой к20 в лотке (проверка, спасбросок, инициатива, спасбросок от смерти, концентрация), когда кубики легли,
    * получает «Можно ещё к этому броску» сам — что бы его ни бросило. Раньше об этом просил каждый экран отдельно
    * (ctx.trayMore), и те, кто не просил (инициатива, спасбросок от смерти, концентрация после урона), оставались без
@@ -519,8 +528,10 @@ export function mountSheet(root, opts) {
    * @param {any[]} events
    */
   function moreByDefault(events) {
-    const e = events.find((x) => x.t === 'roll' && !x.re && x.dice?.length && AFTER_EVENT[x.kind]);
-    if (e) tray.more(e.id, () => afterItems(ctx, e.id, AFTER_EVENT[e.kind]));
+    // бросок призванного (спасбросок, проверка, атака): ядро само отберёт то, что меняет бросок другого существа
+    const t = (/** @type {any} */ x) => AFTER_EVENT[x.kind] || (x.sum && x.kind === 'attack' ? 'other-roll' : undefined);
+    const e = events.find((x) => x.t === 'roll' && !x.re && x.dice?.length && t(x));
+    if (e) tray.more(e.id, () => afterItems(ctx, e.id, t(e)));
   }
 
   function redoRoll(spec, change) {

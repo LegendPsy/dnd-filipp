@@ -12,7 +12,7 @@
 
 import * as D from '../format/dict.js';
 import { Ctx, Refuse } from './ctx.js';
-import { cast, use } from './actions.js';
+import { cast, use, anyRollOk } from './actions.js';
 import { rulesOf } from './apply.js';
 import { whenFits, triggersOf, rowCtx, fitIf, condsText, foeMods, throwRow } from './when.js';
 import { foesOf, foeCtx, foeAdv } from './foes.js';
@@ -102,6 +102,11 @@ export function offers(hero, ev, rulesIn) {
   const trig = triggersOf(ev, ctx.atk);
   // проваленный спасбросок — это бросок концентрации: умения «только к концентрации» (Обостритель разума) к месту
   if (ev.t === 'fail-save' && ev.roll !== undefined && (hero.log || []).find((/** @type {any} */ x) => x.id === ev.roll)?.kind === 'conc') trig.add('fail-conc');
+  // бросок призванного: из умений героя к месту только то, что меняет бросок другого существа (Знамение, Подчинение
+  // удачи, Проблеск гениальности…); кости, данные герою, и его реакции-заклинания — не к этому броску
+  const evRoll = ev.roll !== undefined ? (hero.log || []).find((/** @type {any} */ x) => x.id === ev.roll) : undefined;
+  const sumRoll = !!evRoll?.sum;
+  if (sumRoll) trig.add('other-roll');
   if (castRec && ev.t === 'cast') {
     if (castRec.dmg) trig.add('cast-dmg');
     if (castRec.save) trig.add('cast-save');
@@ -139,6 +144,9 @@ export function offers(hero, ev, rulesIn) {
     if (seen.has(view.id)) continue;
     const raw = rules.acts.get(view.id)?.a || view;
     if (!whenFits(raw, trig)) continue;
+    if (sumRoll && !anyRollOk(raw)) continue;
+    // умение только к такому броску (Благословение бога войны — к атаке): к другому не показываем
+    if (raw.kinds && evRoll && !raw.kinds.includes(evRoll.kind)) continue;
     // после заклинания: то, что меняет само заклинание (alter: Построение заклинаний, Перегрузка), выбирают до него;
     // «само» уже сработало при накладывании
     if ((castRec || after) && raw.cost === 'auto') continue;
@@ -193,7 +201,7 @@ export function offers(hero, ev, rulesIn) {
   }
 
   // ——— кости, которые герой тратит сам (Вдохновение барда, Указание; eff.spend): к броску события, пока не объявлен итог ———
-  const spendRolls = ev.roll !== undefined ? [(hero.log || []).find((/** @type {any} */ x) => x.id === ev.roll)].filter(Boolean) : ev.t === 'my-dmg' ? rolled : [];
+  const spendRolls = sumRoll ? [] : ev.roll !== undefined ? [(hero.log || []).find((/** @type {any} */ x) => x.id === ev.roll)].filter(Boolean) : ev.t === 'my-dmg' ? rolled : [];
   for (const { a, rec } of spendRolls.length ? spendable(rules, base.st) : []) {
     const e = spendRolls.find((/** @type {any} */ x) => spendMods(rec.eff, x, sh).length);
     if (!e) continue;
@@ -208,7 +216,7 @@ export function offers(hero, ev, rulesIn) {
 
   // ——— заклинания-реакции героя (Щит, Поглощение стихий, Контрзаклинание…) ———
   const spellSeen = new Set();
-  for (const s of castRec || after ? [] : sh.spells) {
+  for (const s of castRec || after || sumRoll ? [] : sh.spells) {
     if (spellSeen.has(s.id)) continue;
     const rec = rules.spells.get(s.id);
     if (!rec || !whenFits(rec, trig)) continue;

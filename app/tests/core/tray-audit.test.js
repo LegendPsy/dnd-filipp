@@ -9,7 +9,11 @@
 //  • ПОСЛЕ броска: бросок делается, и каждое умение «после броска» (переброс, ещё к20, кость, «считать успехом»), которое
 //    ядро принимает к этому броску, обязано быть в «Можно ещё к этому броску» (afterItems / attackItems) и заранее
 //    названо в «После броска можно» (afterWill);
-//  • так для всех видов бросков: спасброски, проверки, навыки, инициатива, спасбросок от смерти, атака.
+//  • так для всех видов бросков: спасброски, проверки, навыки, инициатива, спасбросок от смерти, атака и спасбросок
+//    концентрации, который рождается из урона («Меня ранили»: до броска у него та же зона, что у любого спасброска);
+//  • броски призванных: после броска лоток предлагает ровно то, что по книге меняет бросок другого существа (Знамение,
+//    Проблеск гениальности, Подчинение удачи…), а умения «только к своему броску» (Везунчик, Алмазная душа) ядро к ним
+//    не принимает и лоток не показывает.
 // Герои: готовые (волшебник 20, изобретатель 20, чародей 5, Тембель) и каждый подкласс каждого класса на 11 и 20 уровне.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -19,6 +23,7 @@ import { derive } from '../../engine/core/derive.js';
 import { rollInfo } from '../../engine/core/rolls.js';
 import { journal, play } from '../../engine/core/journal.js';
 import { AFTER_ROLL } from '../../engine/core/offers.js';
+import { anyRollOk } from '../../engine/core/actions.js';
 import { boostModel, afterItems, attackItems, afterWill, AFTER_EVENT, withOn } from '../../engine/ui/tray-boost.js';
 import { ABILITIES, SKILLS } from '../../engine/format/dict.js';
 import { walk } from '../rules/helpers.js';
@@ -64,9 +69,15 @@ function tryAll(j, cmd) {
   return from.map((/** @type {any} */ v) => play(j, { ...cmd, opts: { ...(cmd.opts || {}), [need.field]: v && typeof v === 'object' ? v.id : v } }, rules, { src: () => 0 })).filter((x) => !x.no).map((x) => x.journal);
 }
 
+/** Концентрация героя для проверки: любое заклинание, держимое концентрацией (урон даст спасбросок). */
+const CONC = { id: 'bless', slot: 1 };
+/** Урон, после которого герой с концентрацией бросает её спасбросок (Сл 10), и вопрос ядру. */
+const CONC_ROLL = [{ t: 'hp.damage', n: 1 }, { kind: 'conc', yes: ['vs:concentration'] }];
+
 /** Броски героя: команда и вопрос ядру. @param {any} sh */
 function rollsOf(sh) {
   return [
+    ...(sh.conc ? [CONC_ROLL] : []),
     ...ABILITIES.map((ab) => [{ t: 'roll.save', ab }, { kind: 'save', ab }]),
     ...ABILITIES.map((ab) => [{ t: 'roll.check', ab }, { kind: 'check', ab }]),
     ...Object.keys(SKILLS).map((skill) => [{ t: 'roll.check', ab: /** @type {any} */ (SKILLS)[skill].ab, skill }, { kind: 'skill', skill, ab: /** @type {any} */ (SKILLS)[skill].ab }]),
@@ -130,7 +141,7 @@ test('до броска: всё, что улучшает бросок, лото�
   const broken = [];
   let offered = 0;
   for (const [tag, hero] of heroes()) {
-    hero.state = { ...(hero.state || {}), insp: 1 };
+    hero.state = { ...(hero.state || {}), insp: 1, conc: CONC };
     const j0 = journal(hero);
     const sh = derive(hero, rules);
     const rolls = rollsOf(sh);
@@ -138,7 +149,7 @@ test('до броска: всё, что улучшает бросок, лото�
     // всегда: по спасброску, инициатива, атака; остальные — где есть что искать
     rolls.forEach(([cmd, q], k) => {
       const must = want.get(k);
-      const always = k === 0 || q.kind === 'init' || q.kind === 'attack';
+      const always = k <= 1 || q.kind === 'init' || q.kind === 'attack' || q.kind === 'conc';
       if (!must && !always) return;
       // сам бросок сейчас невозможен (щит мешает арбалету, шипы — только в Ярости): лотка не будет
       const r0 = play(j0, cmd, rules, { src: () => 0 });
@@ -174,11 +185,12 @@ test('после броска: всё, что ядро принимает к э�
     const con = [{ t: 'roll.save', ab: 'con' }, { kind: 'save', ab: 'con' }];
     const list = [con, [{ t: 'roll.save', ab: 'wis' }, { kind: 'save', ab: 'wis' }], [{ t: 'roll.check', ab: 'str' }, { kind: 'check', ab: 'str' }],
       [{ t: 'roll.check', ab: 'dex', skill: 'stealth' }, { kind: 'skill', skill: 'stealth', ab: 'dex' }], [{ t: 'roll.init' }, { kind: 'init' }],
-      [{ t: 'roll.death' }, { kind: 'death' }],
+      [{ t: 'roll.death' }, { kind: 'death' }], CONC_ROLL,
       ...(sh0.attacks || []).slice(0, 2).map((/** @type {any} */ a) => [{ t: 'attack', with: a.uid ?? a.with, mode: 'hit' }, { kind: 'attack', attack: a }])];
     for (const [cmd, q] of list) {
       const hero = structuredClone(hero0);
       if (q.kind === 'death') hero.state = { ...hero.state, hp: { ...(hero.state?.hp || {}), cur: 0 } };
+      if (q.kind === 'conc') hero.state = { ...hero.state, conc: CONC };
       const j0 = journal(hero);
       const r = play(j0, cmd, rules, { src: () => 1 });
       if (r.no) continue;
@@ -326,4 +338,57 @@ test('заклинания: атака заклинанием и лучи — у
   assert.ok(atkSeen > 5 && raySeen > 0 && dmgSeen > 5 && metaSeen > 3, `проверка не пустая: атак ${atkSeen}, лучей ${raySeen}, урона ${dmgSeen}, метамагии ${metaSeen}`);
   assert.deepEqual([...new Set(miss)].slice(0, 40), [], 'заклинание бросает, а лоток не предлагает то, что ядро примет');
   assert.deepEqual([...new Set(broken)].slice(0, 40), [], 'лоток предлагает, а «Применить» получит отказ');
+});
+
+test('броски призванных: лоток предлагает только то, что меняет бросок другого существа, и всё такое, что ядро примет', () => {
+  /** @type {string[]} */
+  const miss = [];
+  /** @type {string[]} */
+  const wrong = [];
+  let rolled = 0;
+  let shownAll = 0;
+  for (const [tag, hero0] of heroes()) {
+    const hero = structuredClone(hero0);
+    // волк «Призыва животных»: числа его собственные, от заклинателя не зависят — подходит любому герою
+    hero.state = { ...(hero.state || {}), sum: [{ uid: 's1', id: 'wolf', via: 'conjure-animals', slot: 3, hp: { cur: 11, temp: 0 } }], insp: 1 };
+    const j0 = journal(hero);
+    const s = derive(hero, rules).sum[0];
+    assert.ok(s, `${tag}: волк на листе`);
+    const list = [{ t: 'summon.save', uid: s.uid, ab: 'wis' }, { t: 'summon.check', uid: s.uid, skill: 'perception' }, ...(s.attacks || []).slice(0, 1).map((/** @type {any} */ a) => ({ t: 'summon.attack', uid: s.uid, with: a.with }))];
+    for (const cmd of list) {
+      const r = play(j0, cmd, rules, { src: () => 1 });
+      if (r.no) { wrong.push(`${tag} ${cmd.t}: ${r.no.n}`); continue; }
+      const ev = (r.events || []).find((/** @type {any} */ e) => e.t === 'roll' && e.dice?.length);
+      if (!ev) continue;
+      rolled++;
+      assert.equal(ev.sum, s.uid, `${tag} ${cmd.t}: бросок помечен как бросок призванного`);
+      const h1 = r.journal.hero;
+      const ctx = { hero: h1, sheet: derive(h1, rules), rules };
+      const shown = afterItems(ctx, ev.id, /** @type {any} */ (AFTER_EVENT[ev.kind] || 'other-roll'));
+      shownAll += shown.length;
+      const keys = new Set(shown.map((/** @type {any} */ x) => String(x.key).split(':')[0]));
+      for (const k of keys) {
+        const def = rules.acts.get(k === 'spend' ? '' : k)?.a;
+        if (k === 'spend' || !anyRollOk(def)) wrong.push(`${tag} ${cmd.t}: «${def?.n || k}» к броску призванного не подходит по книге, а лоток предлагает`);
+      }
+      // вдохновение героя к броску призванного не идёт
+      if (!play(r.journal, { t: 'reroll', roll: ev.id, via: 'insp' }, rules, { src: () => 5 }).no) wrong.push(`${tag} ${cmd.t}: вдохновение героя перебрасывает бросок призванного`);
+      for (const a of ctx.sheet.acts || []) {
+        const def = rules.acts.get(a.id)?.a;
+        if (!def || def.cost === 'auto') continue;
+        const re = def.hook === 'reroll-fail';
+        if (!re && !AFTER_ROLL.has(def.hook)) continue;
+        const rr = play(r.journal, re ? { t: 'reroll', roll: ev.id, via: a.id } : { t: 'use', act: a.id, opts: { roll: ev.id } }, rules, { src: () => 5 });
+        if (rr.no) continue;
+        if (!anyRollOk(def)) wrong.push(`${tag} ${cmd.t}: ядро принимает «${def.n || a.id}» к броску призванного, а по книге оно только к своему`);
+        else if (!keys.has(a.id)) miss.push(`${tag} ${cmd.t}: ядро принимает «${def.n || a.id}», лоток после броска призванного не предлагает`);
+      }
+      // Знамение: каждое число к броску видимого существа
+      for (const v of new Set(h1.state?.dice?.portent || [])) if (!shown.some((/** @type {any} */ x) => x.key === 'portent:' + v)) miss.push(`${tag} ${cmd.t}: нет Знамения ${v}`);
+    }
+  }
+  assert.ok(rolled > 300, `проверка не пустая: бросков призванных ${rolled}`);
+  assert.ok(shownAll > 10, `проверка не пустая: предложений к броскам призванных ${shownAll}`);
+  assert.deepEqual([...new Set(wrong)].slice(0, 40), []);
+  assert.deepEqual([...new Set(miss)].slice(0, 40), []);
 });
