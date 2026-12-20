@@ -16,7 +16,8 @@ import { markHead } from './marks.js';
  * @typedef {{key: string, cost: string, rank: number, n: string, g?: string, ref?: string, make: () => HTMLElement}} PlaceItem
  * Место на экране: field — рамка места, grid — сетка плиток, items — что стоит (по порядку), all — всё, что можно поставить.
  * @typedef {{id: string, field: HTMLElement, grid: HTMLElement, cols: number, kind: string, items: PlaceItem[], all: PlaceItem[],
- *   picked: boolean, empty: string, rows?: number, shown?: number, head?: (g: string) => HTMLElement | null}} Place
+ *   picked: boolean, empty: string, rows?: number, shown?: number, head?: (g: string) => HTMLElement | null,
+ *   more?: () => void}} Place
  */
 
 /**
@@ -37,55 +38,44 @@ export function moreTile(n, onTap) {
 }
 
 /**
- * Карточки в блоках по высоте экрана: каждый блок получает столько рядов, сколько влезает (минимум один),
- * лишнее уходит в «ещё N · все ›». Пересчёт после загрузки шрифтов и при повороте экрана.
- * @param {HTMLElement} side @param {{block: HTMLElement, grid: HTMLElement, items: (() => HTMLElement)[], more: () => void, empty?: string}[]} blocks
+ * Места вкладки по высоте экрана («Призванные»): каждое место получает столько рядов, сколько влезает (минимум один),
+ * лишнее уходит в «ещё N · все ›» (place.more). Пересчёт после загрузки шрифтов и при повороте экрана.
+ * @param {HTMLElement} side @param {Place[]} places
  */
-export function fitBlocks(side, blocks) {
-  const fill = (/** @type {typeof blocks[number]} */ b, /** @type {number} */ cap) => {
-    b.grid.replaceChildren();
-    const n = b.items.length;
-    const shown = n > cap ? Math.max(0, cap - 1) : n;
-    for (let i = 0; i < shown; i++) b.grid.append(b.items[i]());
-    if (shown < n) {
-      b.grid.append(moreTile(n - shown, b.more));
-    }
-    if (!n) b.grid.append(el('p', 'ft-empty', b.empty || (b.block.classList.contains('ft-atk') ? 'Атак нет: возьмите оружие на «Экипировке».' : 'Заклинаний и умений для боя нет.')));
-  };
+export function fitPlaces(side, places) {
   const fit = () => {
     if (!side.isConnected) { removeEventListener('resize', fit); return; }
     const cols = 2;
     delete side.dataset.fit;
     side.style.removeProperty('--ft-grow');
     // сначала по одному ряду, чтобы узнать высоту карточки и заголовков
-    for (const b of blocks) fill(b, cols);
+    for (const b of places) fillPlace(b, 1);
     const card = /** @type {HTMLElement | null} */ (side.querySelector('.ft-card'));
     const rowH = (card?.offsetHeight || 52) + 6;
-    const free = side.clientHeight - blocks.reduce((s, b) => s + b.block.offsetHeight, 0) - 8 * (blocks.length - 1);
+    const free = side.clientHeight - places.reduce((s, b) => s + b.field.offsetHeight, 0) - 8 * (places.length - 1);
     let extra = Math.max(0, Math.floor(free / rowH));
-    // ряды делятся по нужде: сначала атаки, потом заклинания, по ряду по очереди
-    const rows = blocks.map(() => 1);
-    const need = blocks.map((b) => Math.ceil(b.items.length / cols));
+    // ряды делятся по нужде: по ряду по очереди
+    const rows = places.map(() => 1);
+    const need = places.map((b) => needRows(b));
     let moved = true;
     while (extra > 0 && moved) {
       moved = false;
-      for (let i = 0; i < blocks.length && extra > 0; i++) {
+      for (let i = 0; i < places.length && extra > 0; i++) {
         if (rows[i] < need[i]) { rows[i]++; extra--; moved = true; }
       }
     }
-    blocks.forEach((b, i) => fill(b, rows[i] * cols));
+    places.forEach((b, i) => fillPlace(b, rows[i]));
     // карточки бывают выше первой (длинное имя в две строки): пока колонка не влезает, убираем по ряду с конца
-    // мерим без растяжения: сумма блоков и промежутков влезает в колонку
-    const over = () => blocks.reduce((s, b) => s + b.block.offsetHeight, 0) + 8 * (blocks.length - 1) > side.clientHeight + 0.5;
-    // убираем ряд у того блока, где рядов больше всех (при равенстве с конца), чтобы оба остались хотя бы по два ряда
+    const over = () => places.reduce((s, b) => s + b.field.offsetHeight, 0) + 8 * (places.length - 1) > side.clientHeight + 0.5;
+    // убираем ряд у того места, где рядов больше всех (при равенстве с конца), чтобы остались хотя бы по два ряда
     while (over()) {
       let k = -1;
-      for (let i = blocks.length - 1; i >= 0; i--) if (rows[i] > 1 && (k < 0 || rows[i] > rows[k])) k = i;
+      for (let i = places.length - 1; i >= 0; i--) if (rows[i] > 1 && (k < 0 || rows[i] > rows[k])) k = i;
       if (k < 0) break;
-      rows[k]--; fill(blocks[k], rows[k] * cols);
+      rows[k]--; fillPlace(places[k], rows[k]);
     }
     // остаток высоты делится между рядами: карточки чуть выше (не больше чем на 24 точки), пустой полосы нет
-    const left = side.clientHeight - blocks.reduce((s, b) => s + b.block.offsetHeight, 0) - 8 * (blocks.length - 1);
+    const left = side.clientHeight - places.reduce((s, b) => s + b.field.offsetHeight, 0) - 8 * (places.length - 1);
     const n = rows.reduce((a, b) => a + b, 0);
     const grow = Math.max(0, Math.min(24, Math.floor((left - 1) / n)));
     if (grow) side.style.setProperty('--ft-grow', grow + 'px');
@@ -197,13 +187,15 @@ export function groupFit(items, rows) {
 
 /**
  * Заполнить место на rows рядов: плитки по порядку, группа с заголовком — с нового ряда; пустое место говорит своё слово.
+ * Есть place.more — лишнее уходит плиткой «ещё N · все ›» (место не прокручивается, а ряд отдан под неё).
  * Запоминает place.rows и place.shown (сколько плиток видно на самом деле).
  * @param {Place} b @param {number} rows
  */
 export function fillPlace(b, rows) {
   b.field.dataset.place = b.id;
   b.grid.replaceChildren();
-  const shown = b.head ? groupFit(b.items, rows) : Math.min(b.items.length, rows * b.cols);
+  const cap = rows * b.cols;
+  const shown = b.head ? groupFit(b.items, rows) : b.more && b.items.length > cap ? Math.max(0, cap - 1) : Math.min(b.items.length, cap);
   if (b.head) {
     // по группам (блок класса, схема В): заголовок группы на всю ширину, плитки по своим колонкам
     for (let i = 0; i < shown; i++) {
@@ -213,6 +205,7 @@ export function fillPlace(b, rows) {
       b.grid.append(b.items[i].make());
     }
   } else for (let i = 0; i < shown; i++) b.grid.append(b.items[i].make());
+  if (b.more && shown < b.items.length) b.grid.append(moreTile(b.items.length - shown, b.more));
   if (!b.items.length && b.empty) b.grid.append(el('p', 'ft-empty', b.empty));
   b.rows = rows;
   b.shown = shown;

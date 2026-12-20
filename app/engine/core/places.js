@@ -9,7 +9,7 @@ import { grantFits } from './actions.js';
  * Строка места: что стоит и чем это показать.
  * key — постоянное имя плитки (его помнит выбор игрока); place — имя места; rank — порядок внутри места;
  * g — группа блока класса: id общего запаса, 'own' (запас только этого умения) или 'none'.
- * @typedef {{key: string, place: string, kind: 'atk'|'spell'|'act'|'basic', cost: string, rank: number,
+ * @typedef {{key: string, place: string, kind: 'atk'|'spell'|'act'|'basic'|'sum', cost: string, rank: number,
  *   a?: any, rec?: any, sp?: any, act?: any, id?: string, g?: string}} PlaceRef
  * @typedef {{id: string, all: PlaceRef[], items: PlaceRef[], picked: boolean}} PlaceList
  */
@@ -21,6 +21,8 @@ export const SIDE_PLACES = ['side.acts', 'side.spells', 'side.items', 'side.late
 export const TRAY_PLACES = ['tray.before', 'tray.more'];
 /** Места правой шторки «Умения и магия»: по одному на раздел (умения, заклинания, книга, предметы, особенности); группы раздела лежат в его месте. */
 export const RIGHT_PLACES = ['right.acts', 'right.spells', 'right.book', 'right.items', 'right.feats'];
+/** Места «Призванных» сверху вниз: кто рядом, чем призвать. */
+export const SUM_PLACES = ['sum.near', 'sum.call'];
 export const FIGHT_PLACES = ['fight.action', 'fight.bonus', 'fight.reaction', 'fight.class'];
 
 /** Облик зверя сейчас (лист зверя), если герой в облике. @param {any} hero @param {any} sheet */
@@ -235,4 +237,38 @@ export function fightPlaces(hero, sheet, rules) {
   const rank = (/** @type {PlaceRef} */ x) => order.indexOf(x.g || 'none');
   const items = p.items.map((x, i) => ({ x, i })).sort((a, b) => rank(a.x) - rank(b.x) || a.i - b.i).map((y) => y.x);
   return { action, bonus, reaction, cls: { id: 'fight.class', all: cls, items, picked: p.picked }, pools };
+}
+
+/**
+ * Чем призвать: заклинания и умения героя с призывом, по кругу заклинания.
+ * @param {any} sheet @param {any} rules
+ * @returns {({kind: 'spell', rec: any, sp: any, cost: string} | {kind: 'act', act: any, cost: string})[]}
+ */
+export function callList(sheet, rules) {
+  /** @type {any[]} */
+  const out = [];
+  for (const sp of sheet.spells || []) {
+    const rec = rules.spells.get(sp.id);
+    if (rec?.summon && !out.some((y) => y.kind === 'spell' && y.rec.id === rec.id)) out.push({ kind: 'spell', rec, sp, cost: rec.time });
+  }
+  for (const a of sheet.acts || []) {
+    if (rules.acts.get(a.id)?.a?.summon) out.push({ kind: 'act', act: a, cost: a.cost });
+  }
+  return out.sort((p, q) => (p.rec?.lvl ?? 0) - (q.rec?.lvl ?? 0));
+}
+
+/**
+ * Места «Призванных»: sum.near — призванные рядом (карточка существа, не плитка умения), sum.call — чем призвать
+ * (общие плитки). Свой выбор игрока тут не стоит: что рядом и чем призвать, решает герой сам.
+ * @param {any} sheet @param {any} rules
+ * @returns {{near: PlaceList, call: PlaceList}}
+ */
+export function summonPlaces(sheet, rules) {
+  /** @type {PlaceRef[]} */
+  const near = (sheet.sum || []).map((/** @type {any} */ s) => ({ key: `sum:${s.uid}`, place: 'sum.near', kind: 'sum', cost: 'none', rank: 0, id: s.uid }));
+  /** @type {PlaceRef[]} */
+  const call = callList(sheet, rules).map((x) => (x.kind === 'spell'
+    ? { key: `spell:${x.rec.id}`, place: 'sum.call', kind: 'spell', cost: x.cost, rank: 0, rec: x.rec, sp: x.sp }
+    : { key: `act:${x.act.id}`, place: 'sum.call', kind: 'act', cost: x.cost, rank: 0, act: x.act }));
+  return { near: { id: 'sum.near', all: near, items: near, picked: false }, call: { id: 'sum.call', all: call, items: call, picked: false } };
 }
