@@ -959,7 +959,7 @@ export function itemSheet(ctx, uid) {
 
         // надетое: снять (надеть — на «Экипировке»)
         if (it.eq !== undefined) {
-          const off = btn('go go-soft', () => {
+          const off = btn('go go-soft bg-off', () => {
             const r = ctx.play({ t: 'item.off', uid });
             if (r.no) { out.textContent = r.no.n; return; }
             ctx.redraw(); show();
@@ -1471,7 +1471,7 @@ function addSheet(ctx, keep = false) {
       fill();
 
       // своя вещь
-      const own = el('div', 'bg-own');
+      const own = el('div', 'bg-own bg-own-add');
       own.append(el('span', 'tk-field-n', 'Нашли что-то или своя вещь: впишите, как она выглядит'));
       const name = /** @type {HTMLInputElement} */ (el('input', 'bg-find'));
       name.placeholder = 'Например, «шкатулка с кольцами»';
