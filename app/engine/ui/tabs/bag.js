@@ -5,7 +5,7 @@
 // Надеть и взять в руки — на вкладке «Экипировка» (tabs/gear.js).
 // Вещи берутся из правил (rules/2014/items); своя вещь — по названию.
 
-import { resPipsEl } from '../res.js';
+import { resPipsEl, leftOf } from '../res.js';
 import { bookBlock } from '../book.js';
 import { DAMAGE, COINS, BOOKS, CONDITIONS } from '../../format/dict.js';
 import { castOf } from '../../format/hero.js';
@@ -764,7 +764,7 @@ function useBlock(ctx, box, it, rec, show, out) {
     if (a.res !== undefined && ctx.sheet.res?.[a.res]?.left === 0) go.classList.add('is-spent');
     top.append(go);
     const left = a.res !== undefined ? ctx.sheet.res?.[a.res] : null;
-    if (left) { const p = el('p', 'drawer-foot bg-use-left', `${a.n || 'Применений'}: осталось ${left.left} из ${left.max}.`); p.append(resPipsEl(a.res, left)); top.append(p); }
+    if (left) { const p = el('p', 'drawer-foot bg-use-left', `${a.n || 'Применений'}: ${leftOf(left.left, left.max)}.`); p.append(resPipsEl(a.res, left)); top.append(p); }
   }
   if (wrap.childNodes.length) box.append(wrap);
 }

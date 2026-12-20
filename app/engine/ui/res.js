@@ -14,6 +14,12 @@
 
 import { ICON, GLYPH, COLORS } from './res-icons.js';
 
+/** Слова «осталось N из M» (без M — «осталось N»): единственное место этих слов в приложении. @param {number} left @param {number} [max] */
+export const leftOf = (left, max) => (max ? `осталось ${left} из ${max}` : `осталось ${left}`);
+
+/** Подпись потраченного запаса: единственное место этих слов. */
+export const SPENT_WORDS = 'потрачено, вернётся после отдыха';
+
 /** Вид запаса по его id в sheet.res. @param {string} [id] */
 export function resKind(id = '') {
   if (id === 'sorcery-points') return 'sorc';
@@ -126,7 +132,7 @@ export function kindOfWords(t) {
 export function resPipsEl(id, r) {
   const box = document.createElement('span');
   box.className = 'rs-left';
-  box.setAttribute('aria-label', `осталось ${r.left} из ${r.max}`);
+  box.setAttribute('aria-label', leftOf(r.left, r.max));
   const look = resLook(id, r.src);
   const pip = (/** @type {boolean} */ spent) => { const p = document.createElement('i'); p.className = `pip ${look}${spent ? ' is-spent' : ''}`; return p; };
   if (r.max > 8) {

@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tabs/bag.js
-import { resPipsEl } from '../res.js';
+import { resPipsEl, leftOf } from '../res.js';
 import { bookBlock } from '../book.js';
 import { DAMAGE, COINS, BOOKS, CONDITIONS } from '../../format/dict.js';
 import { castOf } from '../../format/hero.js';
@@ -744,7 +744,7 @@ function useBlock(ctx, box, it, rec, show, out) {
         top.append(go);
         const left = a.res !== undefined ? (_e = ctx.sheet.res) === null || _e === void 0 ? void 0 : _e[a.res] : null;
         if (left) {
-            const p = el('p', 'drawer-foot bg-use-left', `${a.n || 'Применений'}: осталось ${left.left} из ${left.max}.`);
+            const p = el('p', 'drawer-foot bg-use-left', `${a.n || 'Применений'}: ${leftOf(left.left, left.max)}.`);
             p.append(resPipsEl(a.res, left));
             top.append(p);
         }

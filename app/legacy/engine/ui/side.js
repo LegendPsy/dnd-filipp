@@ -11,7 +11,7 @@ import { formNow } from './form.js';
 import { abilityTexts, skillTexts, ROLLS_FOOT } from '../../texts/ru/rolls.js';
 import { ruleTips } from '../../texts/ru/rules.js';
 import { hasDesc } from './desc.js';
-import { resPipsEl } from './res.js';
+import { resPipsEl, leftOf, SPENT_WORDS } from './res.js';
 import { askNeed, concAsk, rollAt, costSign } from './tabs/fight.js';
 const SOFT = {
     Проницательность: 'Проница\u00ADтельность', Внимательность: 'Внима\u00ADтельность', Телосложение: 'Тело\u00ADсложение',
@@ -583,8 +583,8 @@ export function mountSide(app, ctx) {
                 const g = el('div', 'side-pills side-cards');
                 for (const a of list) {
                     const rr = a.res ? (_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a[a.res] : null;
-                    const left = !rr && a.left !== undefined ? `осталось ${a.left}${a.max ? ` из ${a.max}` : ''}` : '';
-                    const spent = rr && !rr.left ? 'потрачено, вернётся после отдыха' : '';
+                    const left = !rr && a.left !== undefined ? leftOf(a.left, a.max) : '';
+                    const spent = rr && !rr.left ? SPENT_WORDS : '';
                     const gist = boostGist(ctx, a);
                     const armedAct = a.now && a.kind !== 'spell' ? (((_b = ctx.hero.state) === null || _b === void 0 ? void 0 : _b.act) || []).find((x) => x.id === a.id && x.left === 'roll') : null;
                     if (armedAct || (a.now && armedIds.has(a.id))) {

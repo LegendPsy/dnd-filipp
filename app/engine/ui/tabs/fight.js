@@ -31,7 +31,7 @@ import { condSheet } from './character.js';
 import { descLink, descOf, actRef, nameNode, onName, srcLinks, srcRef, hasDesc, originBox, actOrigin } from '../desc.js';
 import { acSheet } from './ac.js';
 import { icon, lineIcon } from '../icons.js';
-import { resKind, resLook, costPips, resPipsEl } from '../res.js';
+import { resKind, resLook, costPips, resPipsEl, leftOf, SPENT_WORDS } from '../res.js';
 import { dmgMark, markHead } from '../marks.js';
 import { castWays } from '../../core/gather.js';
 import { evaluate } from '../../format/formula.js';
@@ -660,7 +660,7 @@ function clsBlock(ctx, acts) {
     if (ref && hasDesc(ctx, ref)) nm.dataset.desc = ref;
     h.append(nm);
     h.dataset.res = g;
-    h.setAttribute('aria-label', `${r.n || g}: осталось ${r.left} из ${r.max}`);
+    h.setAttribute('aria-label', `${r.n || g}: ${leftOf(r.left, r.max)}`);
     h.append(resPips(r.left, r.max, resLook(g, r.src), 6));
     return h;
   };
@@ -2038,7 +2038,7 @@ function careBlock(ctx, box, care, mode, out) {
     n.append(nameNode(x.n));
     t.append(n);
     const what = mode === 'heal' ? `лечение ${dd(x.heal)}` : `временные хиты ${dd(x.thp)}`;
-    const left = x.qty ? `в сумке ${x.qty}` : x.left ? `осталось ${x.left.n} из ${x.left.max}` : '';
+    const left = x.qty ? `в сумке ${x.qty}` : x.left ? leftOf(x.left.n, x.left.max) : '';
     t.append(el('span', '', [what, left].filter(Boolean).join(' · ')));
     card.append(t);
     const btns = el('div', 'hp-care-b');
@@ -3634,7 +3634,7 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
       const n = r.src?.n || w.from || '';
       const times = `раз${/** @type {string[]} */ ([]).concat(r.on || []).includes('short') ? '' : ' в день'}${FROM_KIND[r.src?.kind] ? ' ' + FROM_KIND[r.src?.kind] : ''}`;
       way(resPipsEl(/** @type {string} */ (w.res), r), titleOf('Своим запасом', n, r.src),
-        r.left ? `Ячейка заклинаний не тратится, тратится ${times}: осталось ${r.left} из ${r.max}. ${backWords(r)}`.trim()
+        r.left ? `Ячейка заклинаний не тратится, тратится ${times}: ${leftOf(r.left, r.max)}. ${backWords(r)}`.trim()
           : `Ячейка заклинаний не тратится, но ${times} уже потрачен. ${backWords(r)}`.trim(), w.cmd);
     }
     // ячейка договора (колдун): круг всегда круг договора, возвращается коротким отдыхом
@@ -3658,7 +3658,7 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
       for (const sl of ok) {
         const t = btn('slot-tile', () => send({ ...slotWay.cmd, slot: sl.lvl }));
         t.dataset.lvl = String(sl.lvl);
-        t.setAttribute('aria-label', `${mode.prep ? 'Подготовить ячейкой' : 'Ячейкой'} ${roman(sl.lvl)} круга, осталось ${sl.left} из ${sl.max}`);
+        t.setAttribute('aria-label', `${mode.prep ? 'Подготовить ячейкой' : 'Ячейкой'} ${roman(sl.lvl)} круга, ${leftOf(sl.left, sl.max)}`);
         if (!sl.left) t.disabled = true;
         const pips = el('span', 'pips');
         for (let i = 0; i < sl.max; i++) { const p = el('i', 'pip rs rs-slot'); if (i >= sl.left) p.classList.add('is-spent'); pips.append(p); }
@@ -3814,10 +3814,10 @@ function actHint(ctx, a) {
   // заклинание из вещи: чем платит и сколько осталось; имя вещи — первым
   if (a.item && a.spell) {
     const ch = ctx.sheet.charges?.[a.item];
-    return [a.src?.n, spellCost(ctx, a).replace(/ · осталось .*/, ''), ch ? `осталось ${ch.left}` : ''].filter(Boolean).join(' · ');
+    return [a.src?.n, spellCost(ctx, a).replace(/ · осталось .*/, ''), ch ? leftOf(ch.left) : ''].filter(Boolean).join(' · ');
   }
   const r = a.res ? ctx.sheet.res?.[a.res] : null;
-  if (r) return r.left ? '' : 'потрачено, вернётся после отдыха'; // сколько осталось — значками (resPipsEl)
+  if (r) return r.left ? '' : SPENT_WORDS; // сколько осталось — значками (resPipsEl)
   const pay = (a.pay || [])[0];
   if (pay?.res === 'sorcery-points') return 'за единицы чародейства';
   if (pay?.slot !== undefined) return 'за ячейку';
@@ -3849,7 +3849,7 @@ function moreCard(ctx, x) {
     const verb = itemVerb(x.act);
     const heal = x.act.heal ? `лечение ${dd(x.act.heal)}` : '';
     b.append(n, el('span', 'ft-card-h', verb ? [verb.toLowerCase(), heal].filter(Boolean).join(' · ')
-      : (sp && spellGist(ctx, sp)) || (r ? (r.left ? COST_WORDS[x.act.cost] || '' : 'потрачено, вернётся после отдыха') : actHint(ctx, x.act))));
+      : (sp && spellGist(ctx, sp)) || (r ? (r.left ? COST_WORDS[x.act.cost] || '' : SPENT_WORDS) : actHint(ctx, x.act))));
     if ((r && !r.left) || (x.act.item && x.act.spell && !spellReady(ctx, x.act))) b.classList.add('is-spent');
   }
   if (!costOpen(ctx, x.cost)) b.classList.add('is-spent');
@@ -4026,7 +4026,7 @@ export function actSheet(ctx, a, note, done) {
         const c = costs[0];
         const tail = costs.slice(1).map((x) => ` · и ещё ${x.n} из «${x.r.n || 'запаса'}»`).join('');
         const tile = useTile(resPipsEl(c.id, c.r), label,
-          c.r.left ? `Запас «${c.r.n || actN(a)}»: осталось ${c.r.left} из ${c.r.max}, уйдёт ${c.n}${tail}. ${backWords(c.r)}` : `Запас «${c.r.n || actN(a)}» потрачен. ${backWords(c.r)}`,
+          c.r.left ? `Запас «${c.r.n || actN(a)}»: ${leftOf(c.r.left, c.r.max)}, уйдёт ${c.n}${tail}. ${backWords(c.r)}` : `Запас «${c.r.n || actN(a)}» потрачен. ${backWords(c.r)}`,
           () => send({ t: 'use', act: a.id }));
         // потраченный запас не гасим: нажатие покажет, что сделать (вернуть отдыхом)
         top.append(tile, out);
@@ -4249,7 +4249,7 @@ function itemSpellSheet(ctx, a, note) {
       const facts = el('dl', 'tk-facts');
       const sv = rec.save ? (a.dc !== undefined ? `Сл ${a.dc} (вещи)` : 'Сл ваша') : '';
       const ch = ctx.sheet.charges?.[a.item];
-      for (const [k, v] of [['Из вещи', a.src?.n], ['Цена', spellCost(ctx, a)], ['Заряды', ch ? `осталось ${ch.left} из ${ch.max}` : ''], ['Спасбросок', sv], ['Атака', a.hit !== undefined ? `+${a.hit} (вещи)` : ''],
+      for (const [k, v] of [['Из вещи', a.src?.n], ['Цена', spellCost(ctx, a)], ['Заряды', ch ? leftOf(ch.left, ch.max) : ''], ['Спасбросок', sv], ['Атака', a.hit !== undefined ? `+${a.hit} (вещи)` : ''],
         ['Дальность', f.range], ['Длительность', f.dur]]) if (v) facts.append(el('dt', '', k), el('dd', '', v));
       box.append(facts);
       const t = spellTexts[rec.id];
