@@ -64,57 +64,20 @@
    одна плитка «имя · штук», нажатие сразу открывает действие; вещь с несколькими кнопками — во всю ширину */
 .mg-items .mg-item-many { grid-column: 1 / -1; }
 .mg-items .mg-item-many .mg-item-h b { font-size: 14.5px; }
-.mg-item.mg-item-one {
-  appearance: none; flex-direction: row; align-items: center; gap: 6px; min-height: 44px; min-width: 0; padding: 4px 8px;
-  border: var(--frame); border-radius: var(--r-card); background: var(--card-bg); color: var(--c-ink); font: inherit; text-align: left;
-}
-.mg-item-t { flex: 1; min-width: 0; display: grid; gap: 1px; }
-.mg-item-one .mg-item-h { display: block; }
-.mg-item-one .mg-item-h b { font: 600 13px/1.15 var(--f-text); color: var(--c-ink); overflow-wrap: break-word; }
-.mg-item-a { font: 400 11.5px/1.15 var(--f-text); color: var(--c-ink-soft); overflow-wrap: break-word; }
-.mg-item-t > .mg-pips { margin-top: 2px; }
 .mg-pool-acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
-/* умения запаса по два в строку, длинное имя переносится на вторую строку (Алексей 2026-12-13: место не тратить зря) */
-.mg-pool-acts .mg-chip { min-width: 0; min-height: 34px; padding: 3px 7px; gap: 5px; border-radius: var(--r-card); font-size: 12px; line-height: 1.12; }
-/* не выше двух строк, как плитка заклинания с концентрацией; не влезло — многоточие, полное имя в описании (Алексей 2026-12-13) */
-.mg-pool-acts .mg-chip > span:not(.mg-pips):not(.rs-cost) { flex: 1; min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.mg-chip {
-  appearance: none; display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 4px 10px;
-  border: var(--frame); border-radius: 999px; background: var(--card-bg); color: var(--c-ink); font: 500 13px/1.15 var(--f-text); text-align: left;
-}
-.mg-chip em { font: 700 11.5px/1 var(--f-text); font-style: normal; padding: 3px 6px; border-radius: 999px; background: var(--mode-on-bg); color: var(--c-accent); }
-
-/* умение строкой: знак цены, имя, свой счётчик */
-.mg-act {
-  appearance: none; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 10px;
-  border: var(--frame); border-radius: var(--r-card); background: var(--card-bg); color: var(--c-ink); font: inherit; text-align: left;
-}
-.mg-act-t { flex: 1; min-width: 0; display: grid; }
-.mg-act-t b { font: 600 14px/1.15 var(--f-text); }
-.mg-act-t small { font: 400 11.5px/1.15 var(--f-text); color: var(--c-ink-soft); }
+/* ПЛИТКИ — общая деталь tile.js (Алексей 2026-12-20: «плитка одна и так отображается везде»); здесь только размер
+   под лист шторки: две колонки, имя и подпись переносятся, без многоточий */
+.mg .ft-card { padding: 4px 8px; gap: 2px; border-radius: 3px; }
+.mg .ft-card-n { gap: 5px; font: 500 13px/1.15 var(--f-text); }
+.mg .ft-card-nm { flex: 1; overflow-wrap: break-word; }
+.mg .ft-card-h { font: 400 11.5px/1.15 var(--f-text); overflow-wrap: break-word; }
+.mg .ft-card-n > :not(.ft-card-nm) { flex: none; }
+.mg .ft-card .tk-q { font-weight: 600; color: var(--c-accent); white-space: nowrap; }
+/* умения запаса — плитки поменьше внутри карточки запаса */
+.mg-pool-acts .ft-card { padding: 3px 7px; }
 .cost-free { background: none; border: 1.5px solid var(--c-ink-soft); border-radius: 50%; box-sizing: border-box; opacity: .7; }
 
-/* плитка заклинания: знак цены и имя в одну строку (Алексей 2026-12-13); вторая строка — только концентрация/ритуал */
 .mg-sps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.mg-sp {
-  appearance: none; display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: 34px; min-width: 0; padding: 3px 7px;
-  border: var(--frame); border-radius: var(--r-card); background: var(--card-bg); color: var(--c-ink); font: inherit; text-align: left;
-}
-.mg-sp-h { display: flex; align-items: center; gap: 5px; min-width: 0; }
-.mg-sp-n { flex: 1; min-width: 0; font: 600 13px/1.12 var(--f-text); }
-/* откуда наложить (вариант А): знаки справа столбиком; горит — можно потратить, выгравировано — потрачено */
-.mg-sp { position: relative; }
-.mg-sp.has-m { padding-right: 25px; }
-.mg-sp.has-c { padding-left: 23px; }
-.mg-sp > .mg-sp-c { position: absolute; left: 7px; top: 50%; transform: translateY(-50%); }
-.mg-sp-m { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 2px; }
-.mg-sp-m .mg-pips { gap: 2px; } .mg-sp-m .mg-pips .pip { width: 7px; height: 7px; }
-.mg-mk { display: block; line-height: 0; font-style: normal; color: #1a171e; filter: drop-shadow(0 1px 0 rgba(255, 255, 255, .14)) drop-shadow(0 -1px 0 rgba(0, 0, 0, .6)); }
-.mg-mk svg { display: block; }
-.mg-mk-race svg { width: 15px; height: 15px; }
-.mg-mk-slot .pip { width: 9px; height: 9px; }
-.mg-mk.is-on { color: var(--c-accent); filter: drop-shadow(0 0 3px color-mix(in srgb, var(--c-accent) 55%, transparent)); }
-.mg-sp-t { font: 400 11.5px/1.1 var(--f-text); color: var(--c-ink-soft); }
 /* книга: строки потише; ритуал виден сразу */
 .mg-ch-book { color: var(--c-ink-soft); }
 .mg-bk {
@@ -127,11 +90,12 @@
 .mg-bk.is-ritual { color: var(--c-ink); border-style: solid; }
 .mg-bk-l { flex: none; font: var(--w-num) 11px/1 var(--f-num); font-style: normal; color: var(--c-accent); min-width: 16px; }
 
-/* особенности без кнопки */
-.mg-ft {
-  appearance: none; min-height: 34px; padding: 4px 11px; border: 1px dashed var(--side-ab-line, rgba(239, 231, 216, .22)); border-radius: 999px;
-  background: none; color: var(--c-ink); font: 500 13px/1.15 var(--f-text);
+/* особенности без кнопки: та же плитка, пунктирной пилюлей по ширине имени (работают сами, нажатие — описание) */
+.mg .ft-card.mg-ft {
+  display: inline-flex; min-height: 34px; padding: 4px 11px; border: 1px dashed var(--side-ab-line, rgba(239, 231, 216, .22)); border-radius: 999px;
+  background: none; box-shadow: none;
 }
+.mg .ft-card.mg-ft .ft-card-n { font: 500 13px/1.15 var(--f-text); }
 
 /* ЗАКЛАДКИ СНИЗУ (Алексей 2026-12-14: «справа неудобно»): от нижнего края листа свисают закладки со знаком листа
    вместо подписи (монета цены хода, ячейки, склянка, книга…). Открытая свисает ниже, закреплённая — с красной печатью.
@@ -273,11 +237,11 @@
 /* нажата: монета вдавлена (чуть меньше) и обведена своим цветом */
 .mg-fcoin[aria-pressed="true"] .mg-face { transform: scale(.92); outline: 2.5px solid var(--cost-e); outline-offset: 2px; }
 /* подсветка: тратит выбранное — ярко с рамкой своего цвета, остальное уходит в тень */
-.mg :is(.mg-chip, .mg-act, .mg-sp, .mg-bk, .mg-ft, .mg-item-one) { transition: opacity .18s ease, filter .18s ease; }
-.mg[data-hl] :is(.mg-chip, .mg-act, .mg-sp, .mg-bk, .mg-ft, .mg-item-one) { opacity: .3; filter: saturate(.35); }
-.mg[data-hl="action"] :is(.mg-chip, .mg-act, .mg-sp, .mg-item-one):has(.cost-action),
-.mg[data-hl="bonus"] :is(.mg-chip, .mg-act, .mg-sp, .mg-item-one):has(.cost-bonus),
-.mg[data-hl="reaction"] :is(.mg-chip, .mg-act, .mg-sp, .mg-item-one):has(.cost-reaction) { opacity: 1; filter: none; box-shadow: 0 0 0 1px var(--cost-e); }
+.mg :is(.ft-card, .mg-bk) { transition: opacity .18s ease, filter .18s ease; }
+.mg[data-hl] :is(.ft-card, .mg-bk) { opacity: .3; filter: saturate(.35); }
+.mg[data-hl="action"] .ft-card:has(.cost-action),
+.mg[data-hl="bonus"] .ft-card:has(.cost-bonus),
+.mg[data-hl="reaction"] .ft-card:has(.cost-reaction) { opacity: 1; filter: none; box-shadow: 0 0 0 1px var(--cost-e); }
 @media (prefers-reduced-motion: reduce) { .mg-coin-in.flip-to-back, .mg-coin-in.flip-to-front { animation: none; } .mg-fcoin .mg-face { transition: none; } }
 .mg-ph { padding-left: 46px; padding-right: 134px; min-height: 30px; align-items: center; }
 .mg-ph.is-next { padding-left: 0; padding-right: 0; }
@@ -291,14 +255,10 @@
 .mg-lay.is-on { background: var(--mode-on-bg); border: var(--frame-strong); }
 .mg-lay.is-on b::after { content: ' — сейчас'; font: 400 12.5px/1 var(--f-text); color: var(--c-accent); }
 /* «Свободно» вместе с особенностями: умения в две колонки, особенности чуть плотнее */
-.mg-acts2 .mg-act { min-height: 36px; gap: 6px; padding: 3px 8px; }
-.mg-acts2 .mg-act-t b { font-size: 13px; line-height: 1.12; }
 .mg-page:has(.mg-acts2) .mg-chips { gap: 5px; }
-.mg-page:has(.mg-acts2) .mg-ft { min-height: 32px; padding: 3px 10px; font-size: 12.5px; }
+.mg-page:has(.mg-acts2) .ft-card.mg-ft { min-height: 32px; padding: 3px 10px; }
 /* особенности облика зверя: тот же вид, кромка цвета акцента */
-.mg-ft.is-beast { border-style: solid; border-color: var(--c-accent); }
+.mg .ft-card.mg-ft.is-beast { border-style: solid; border-color: var(--c-accent); }
 /* умение со своим счётчиком внутри блока запаса (Поток хаоса): свой вид — без заливки, кромка цвета акцента,
    счётчик слева, чтобы сразу было видно: единицы запаса оно не тратит (Алексей 2026-12-13) */
 
-/* цена знаками занимает свою ширину, а не половину плитки: название не режется (обход 2026-12-19) */
-.mg-pool-acts .mg-chip > .rs-cost { flex: none; }

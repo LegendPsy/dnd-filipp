@@ -26,7 +26,7 @@ const swipe = (page, from, to) => page.evaluate(([a, b]) => {
 
 /** Открыть шторку заклинания: карточкой на «Бое», а если её там нет — из правой шторки. @param {import('playwright').Page} page @param {string} id */
 async function openSpell(page, id) {
-  const card = page.locator(`.ft-card[data-spell="${id}"]`).first();
+  const card = page.locator(`.fight .ft-card[data-spell="${id}"]`).first();
   if (await card.count()) { await card.click(); return; }
   await swipe(page, 335, 115);
   await page.locator('.mg-layer.is-open').waitFor();

@@ -75,7 +75,7 @@ for (const phone of [PHONES[0], PHONES[1]]) {
     await page.click('.tab[data-tab="fight"]');
     await page.waitForSelector('.ft-fields[data-fit="1"]', { state: 'attached' });
     // поместилась на «Бое» — с плитки; нет — из правой шторки (в поле действия плитки «ещё» нет)
-    const card = page.locator('.ft-card[data-act="wand-of-fireballs-cast-fireball"]');
+    const card = page.locator('.fight .ft-card[data-act="wand-of-fireballs-cast-fireball"]');
     if (await card.count()) await card.click();
     else await tapInMagic(page, { css: '[data-act="wand-of-fireballs-cast-fireball"]' });
     await page.waitForSelector('.drawer-layer.is-open');
