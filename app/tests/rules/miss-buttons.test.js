@@ -102,4 +102,10 @@ test('Самонаводящиеся удары: кнопка после про�
   assert.ok(blade?.can, `после промаха клинком кнопка есть: ${JSON.stringify(blade)}`);
   const sword = missed(h, 'ls').list.find((x) => x.id === 'homing-strikes');
   assert.ok(!sword?.can, 'после промаха мечом кнопки нет');
+  // и само ядро не принимает кость к броску другой атаки, даже если команда пришла по номеру броска
+  const m = missed(h, 'ls');
+  const r = apply(m.h, { t: 'use', act: 'homing-strikes', opts: { roll: m.roll } }, rules);
+  assert.equal(r.no?.code, 'not-this', JSON.stringify(r.no));
+  const b = missed(h, 'psychic-blade');
+  assert.equal(apply(b.h, { t: 'use', act: 'homing-strikes', opts: { roll: b.roll } }, rules).no, undefined);
 });
