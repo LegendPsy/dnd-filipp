@@ -237,8 +237,8 @@ for (const [h, body, kind, note] of /** @type {Array<[string, string, string, Re
     await page.evaluate(() => document.fonts.ready);
     assert.equal(await page.$eval('.gq-fig', (e) => /** @type {HTMLElement} */ (e).dataset.body), body);
     assert.deepEqual(await overflow(page), []);
-    // надетое светится точками: плащ, обувь, кольцо, руки
-    assert.ok(await page.locator('.gq-dot').count() >= 5);
+    // только силуэт тела: отметок надетого на образе нет (Алексей 2026-12-20)
+    assert.equal(await page.locator('.gq-fig circle').count(), 0);
     await page.screenshot({ path: join(OUT_DIR, `gear-body-${h}.png`) });
     await page.click(`[data-kind="${kind}"]`);
     await page.waitForSelector('.drawer-layer.is-open');
