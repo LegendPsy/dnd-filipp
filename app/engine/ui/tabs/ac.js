@@ -11,6 +11,7 @@ import { signed, roman } from '../words.js';
 import { el, btn, say } from './parts.js';
 import { costSign, costOpen, spellLack, spellSheet, actSheet, basicSheet, othersSheet, noLine, BASIC_TEXT } from './fight.js';
 import { acParts } from './gear.js';
+import { itemSheet } from './bag.js';
 import { formNow } from '../form.js';
 import { tipRow } from '../tips.js';
 import { descLink, srcRef } from '../desc.js';
@@ -182,7 +183,7 @@ function open(ctx, u) {
   if (u.act) { actSheet(ctx, u.act); return; }
   if (u.kind === 'basic') { coverSheet(ctx, u); return; }
   if (u.kind === 'hard' && u.id === 'dodge') { basicSheet(ctx, undefined, 'dodge'); return; }
-  if (u.kind === 'item') itemSheet(ctx, u);
+  if (u.kind === 'item') itemSheet(ctx, u.id, { ac: { ac: u.ac, slot: u.slot, attune: u.attune }, done: (t) => acSheet(ctx, t) });
 }
 
 /** Укрытие: что это и «Встать за укрытие» одним нажатием. @param {any} ctx @param {import('../../core/acups.js').AcUp} u */
@@ -202,38 +203,6 @@ function coverSheet(ctx, u) {
       });
       go.textContent = 'Встать за укрытие';
       box.append(go, out);
-    },
-  });
-}
-
-/** Вещь из сумки: надеть или взять щит, настроиться. @param {any} ctx @param {import('../../core/acups.js').AcUp} u */
-function itemSheet(ctx, u) {
-  ctx.drawer.push({
-    title: u.n, sub: `класс доспеха станет ${u.ac}`,
-    body: (box) => {
-      say(box, u.slot === 'shield' ? 'Щит берут в руку для щита действием; что было в этой руке, уйдёт в сумку.'
-        : u.slot === 'armor' ? 'Доспех надевают несколько минут, поэтому в бою не успеть. Наденьте его до боя или после.'
-          : u.worn ? 'Вещь уже надета. Чтобы она защищала, на неё нужно настроиться: это короткий отдых.'
-            : u.attune ? 'Наденьте вещь и настройтесь на неё: настройка занимает короткий отдых, в бою не успеть.' : 'Наденьте вещь, и класс доспеха вырастет сам.');
-      const out = el('div', 'ft-note');
-      /** @param {any} cmd @param {() => void} next */
-      const run = (cmd, next) => {
-        const r = ctx.play(cmd);
-        if (r.no) { noLine(ctx, out, r.no, () => itemSheet(ctx, u)); return; }
-        ctx.redraw();
-        next();
-      };
-      const attune = () => run({ t: 'item.attune', uid: u.id, on: true }, () => acSheet(ctx, `«${u.n}»: готово. Класс доспеха ${ctx.sheet.ac}.`));
-      if (!u.worn) {
-        const go = btn('go', () => run({ t: 'item.wear', uid: u.id, slot: u.slot }, () => (u.attune ? itemSheet(ctx, { ...u, worn: true }) : acSheet(ctx, `«${u.n}»: готово. Класс доспеха ${ctx.sheet.ac}.`))));
-        go.textContent = u.slot === 'shield' ? 'Взять щит' : 'Надеть';
-        box.append(go);
-      } else {
-        const go = btn('go', attune);
-        go.textContent = 'Настроиться';
-        box.append(go);
-      }
-      box.append(out);
     },
   });
 }
