@@ -330,6 +330,8 @@ export function mountSheet(root, opts) {
                     face[t.id] = t.id;
                 if (!b.dataset.flip)
                     showFace(b, face[t.id]);
+                const lbl = (b.querySelector('.tab-n'));
+                lbl.dataset.alt = (TABS.find((x) => x.id === (b.dataset.face === t.id ? FLIPS[t.id] : t.id)) || t).n;
             }
         }
         if (seen !== shownSet) {

@@ -391,6 +391,9 @@ export function mountSheet(root, opts) {
         const back = TABS.find((x) => x.id === FLIPS[t.id]);
         if (face[t.id] !== t.id && back && !shown(back)) face[t.id] = t.id;
         if (!b.dataset.flip) showFace(b, face[t.id]);
+        // невидимая вторая подпись держит ширину по длинной стороне (windows.css .is-coin)
+        const lbl = /** @type {HTMLElement} */ (b.querySelector('.tab-n'));
+        lbl.dataset.alt = (TABS.find((x) => x.id === (b.dataset.face === t.id ? FLIPS[t.id] : t.id)) || t).n;
       }
     }
     // вкладка появилась или ушла — плитки сменили ширину, подписи подбираются заново

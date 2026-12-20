@@ -55,8 +55,13 @@ test('вкладки-монетки: Персонаж ↔ Отыгрыш, Пре
   // «Предметы»: первое нажатие открывает сумку, второе — «Экипировку»
   await page.tap('.tab[data-tab="bag"]');
   assert.deepEqual(await state(page), { tab: 'bag', char: 'talk', bag: 'bag', label: 'Предметы' });
+  // соседи не сдвигаются: монетка шириной по длинной стороне («Экипировка»)
+  const lefts = () => page.locator('.tabbar .tab:not([hidden])').evaluateAll((bs) => bs.map((b) => Math.round(b.getBoundingClientRect().left)).join());
+  const before = await lefts();
   await page.tap('.tab[data-tab="bag"]');
+  assert.equal(await lefts(), before, 'в миг касания соседи на месте');
   await settle(page);
+  assert.equal(await lefts(), before, 'после переворота соседи на месте');
   assert.deepEqual(await state(page), { tab: 'gear', char: 'talk', bag: 'gear', label: 'Экипировка' });
   await page.waitForSelector('.gear');
   await page.screenshot({ path: join(OUT_DIR, 'tab-flip-gear.png') });
