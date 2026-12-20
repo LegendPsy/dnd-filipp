@@ -12,7 +12,7 @@
     "serve": "node tools/serve.js",
     "perf": "node tools/perf.js",
     "frames": "node tools/frames.js",
-    "check": "npm run check:stamp && npm run types && npm test"
+    "check": "npm run stamp && npm run types && npm test"
   },
   "devDependencies": {
     "@types/node": "22.20.7",
