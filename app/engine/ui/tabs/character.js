@@ -564,7 +564,7 @@ function exhRow(d, now, draw) {
  * Значок «i» в углу плитки открывает правило целиком (справка, «Назад» сюда). Отмеченное ядро пробует заранее
  * (cond-check.js): красный «!» — не включится (иммунитет и т.п.), золотой — что учесть; нажатие — шторка с объяснением.
  */
-function condSheet(ctx) {
+export function condSheet(ctx) {
   const ids = Object.keys(CONDITIONS).filter((id) => id !== 'exhaustion');
   const had = () => new Set((ctx.hero.state?.cond || []).map((/** @type {any} */ c) => c.id));
   const d = { on: had(), exh: ctx.hero.state?.exh || 0, last: '' };

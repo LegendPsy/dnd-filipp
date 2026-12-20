@@ -65,8 +65,10 @@ for (const phone of [...PHONES, { name: 'широкий экран', file: 'wide
     await settle(page);
     assert.deepEqual(await overflow(page), []);
     // главное видно сразу: ход, «+ враг», хиты, класс доспеха, атаки, заклинания, действия боя
-    // ничего не действует — строки «Действует» нет, её место отдано карточкам (выбор Алексея 2026-12-13)
-    assert.equal(await page.locator('.ft-now').count(), 0, 'пустой строки «Действует» нет');
+    // ничего не действует — отдельной строки «Действует» нет, её место отдано карточкам (выбор Алексея 2026-12-13);
+    // в верхнем ряду справа от квадрата «Начать бой» тихая кнопка «Ничего не действует» (2026-12-20), своего ряда у неё нет
+    assert.equal(await page.locator('.ft-now:not(.is-empty)').count(), 0, 'строки «Действует» нет');
+    assert.equal(new Set(await page.$$eval('.ft-top3 > *', (cs) => cs.map((c) => Math.round(c.getBoundingClientRect().top)))).size, 1, 'верхний ряд — один ряд');
     // вне боя вместо монеты хода — явная кнопка «Начать бой» (шаг 2 доделки, 2026-12-18)
     assert.equal(await page.locator('.ft-turn-coin').count(), 0, 'вне боя монеты хода нет');
     for (const sel of ['.ft-start', '.ft-help', '.ft-undo', '.vit-hp', '.vit-ac', '.ft-field[data-field="action"] .ft-card', '.ft-field[data-field="bonus"] .ft-card', '.ft-field[data-field="reaction"] .ft-card', '.ft-cls .ft-card', '.ft-basic']) {
@@ -125,7 +127,11 @@ test('бой: ход, цели, атака заклинанием, меня ра
 
   // Бой включается кнопкой «Начать бой» на экране (шаг 2 доделки, 2026-12-18) или вторым нажатием на вкладку «Бой»;
   // кубик не бросается, сразу «Раунд 1 · ваш ход»
-  assert.ok(await page.isVisible('.ft-start.is-wide'), 'вне боя на экране явная кнопка «Начать бой»');
+  assert.ok(await page.isVisible('.ft-start'), 'вне боя на экране явная кнопка «Начать бой»');
+  // квадратная (Алексей 2026-12-20), справа в том же ряду «Ничего не действует»
+  const sq = await page.locator('.ft-top3 .ft-start').boundingBox();
+  assert.ok(sq && Math.abs(sq.width - sq.height) < 2 && sq.width <= 61, `«Начать бой» квадратом (${sq?.width}×${sq?.height})`);
+  assert.equal(await page.locator('.ft-top3 .ft-now.is-empty', { hasText: 'Ничего не действует' }).count(), 1);
   assert.equal(await page.locator('.ft-round').count(), 0, 'пустой строки раунда вне боя нет');
   assert.equal(await page.textContent('.tab[data-tab="fight"] .tab-n'), 'Бой');
   await page.tap('.tab[data-tab="fight"]');
@@ -145,7 +151,6 @@ test('бой: ход, цели, атака заклинанием, меня ра
   assert.ok(await page.isVisible('.tab[data-tab="char"]'), 'вне боя «Персонаж» на месте');
   assert.equal(await page.locator('.tab[data-tab="fight"].is-war').count(), 0);
   // кнопка «Начать бой» на экране — то же, что второе нажатие на вкладку
-  assert.equal(await page.locator('.ft-start.is-wide').count(), 0, 'рядом со строкой «Бой закончен» кнопка уже');
   await page.tap('.ft-start');
   assert.match(String(await page.textContent('.ft-round')), /Раунд 1.*ваш ход/);
   assert.ok(await page.locator('.tab[data-tab="fight"].is-war').count(), '«Начать бой» включил бой');
