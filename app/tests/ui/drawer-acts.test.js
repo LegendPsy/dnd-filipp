@@ -16,7 +16,8 @@ after(async () => { await browser?.close(); await server?.close(); });
 /** [герой стенда, вкладка, на что нажать, какая кнопка должна стоять сверху] */
 const CASES = /** @type {[string, string, string, string][]} */ ([
   ['berserk', 'fight', 'Ярость', '.way-tile'],
-  ['', 'fight', 'Снаряд хаоса', '.slot-tile'],
+  // заклинание круга: одна «Использовать», круги — во всплывающем окошке (Алексей 2026-12-20)
+  ['', 'fight', 'Снаряд хаоса', '.tk-cast > .go'],
   ['hoard', 'fight', 'Посох силы', '.go'],
   ['hoard', 'bag', 'Зелье лечения', '.go'],
 ]);
@@ -61,6 +62,24 @@ for (const ph of PHONES) {
       assert.ok(r.still, `${r.title}: кнопка не уехала, когда текст долистали`);
       assert.equal(r.left, 0, `${r.title}: в тексте не осталось второй кнопки`);
     }
+    // описание, открытое из окна выбора «Действием на «Бое»» (снимок Алексея 2026-12-20, «Охраняющая связь»)
+    await page.goto(`${server.appUrl}stand/sheet/?tab=fight&hero=art20`);
+    await waitReady(page);
+    await page.locator('.ft-field[data-field="action"] .ft-fcoin').tap();
+    await page.locator('.drawer-layer.is-open .ft-pick-pool .ft-pick-cell').first().waitFor();
+    await page.waitForTimeout(300);
+    await page.locator('.drawer-layer.is-open .ft-pick-pool .ft-pick-cell').first().tap();
+    await page.waitForTimeout(500);
+    const pick = await page.evaluate(() => {
+      const d = /** @type {HTMLElement} */ (document.querySelector('.drawer'));
+      const use = /** @type {HTMLElement|null} */ (d.querySelector(':scope > .drawer-acts .ft-pick-acts .go'));
+      const back = d.querySelector(':scope > .drawer-body > .drawer-back');
+      const r = use?.getBoundingClientRect();
+      return { title: d.querySelector('.drawer-title')?.textContent, use: !!use, h: r ? Math.round(r.height) : 0, inView: r ? r.bottom <= innerHeight : false, back: !!back };
+    });
+    assert.ok(pick.use, `${pick.title}: «Использовать» в полосе сверху`);
+    assert.ok(pick.h >= 44 && pick.inView, `${pick.title}: кнопка видна и не ниже 44 (${pick.h})`);
+    assert.ok(pick.back, `${pick.title}: «Назад» осталось внизу текста`);
     assert.deepEqual(errors, []);
     await ctx.close();
   });

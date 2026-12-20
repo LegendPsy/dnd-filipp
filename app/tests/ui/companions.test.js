@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { startServer } from '../helpers/server.js';
 import { launch, watchErrors, waitReady, OUT_DIR } from '../helpers/browser.js';
+import { openUse, NOTICE } from '../helpers/notice.js';
 import { PHONES } from '../helpers/phones.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
@@ -103,15 +104,20 @@ test('фамильяр: без атак; карман; Лечение ран ч�
   await page.tap('.ft-tab[data-tab="fight"], .tab[data-tab="fight"]');
   await page.waitForSelector('.ft-side[data-fit="1"]', { state: 'attached' });
   await page.tap('.ft-card[data-spell="cure-wounds"]');
-  await page.tap('.drawer .ft-by');
-  assert.equal(await page.getAttribute('.drawer .ft-by', 'aria-pressed'), 'true');
+  // «через фамильяра» отмечается в окошке «Чем наложить» вместе с кругом (Алексей 2026-12-20)
+  await openUse(page, 'tap');
+  await page.tap(`${NOTICE} .ft-by`);
+  assert.equal(await page.getAttribute(`${NOTICE} .ft-by`, 'aria-pressed'), 'true');
   await page.screenshot({ path: join(OUT_DIR, 'companion-familiar-touch.png') });
-  await page.tap('.drawer .tk-cast :is(.go, .way-tile, .slot-tile:not(:disabled)) >> nth=0');
+  await page.tap(`${NOTICE} :is(.way-tile, .slot-tile:not(:disabled)) >> nth=0`);
+  await page.locator('.app-notice').waitFor({ state: 'detached' });
   if (await page.isVisible('.drawer-close')) await closeDrawer();
   // второй раз в этом раунде нельзя: реакция фамильяра потрачена — «что сделать» прямо в шторке
   await page.tap('.ft-card[data-spell="cure-wounds"]');
-  await page.tap('.drawer .ft-by');
-  await page.tap('.drawer .tk-cast :is(.go, .way-tile, .slot-tile:not(:disabled)) >> nth=0');
+  await openUse(page, 'tap');
+  await page.tap(`${NOTICE} .ft-by`);
+  await page.tap(`${NOTICE} :is(.way-tile, .slot-tile:not(:disabled)) >> nth=0`);
+  await page.locator('.app-notice').waitFor({ state: 'detached' });
   assert.match(String(await page.textContent('.drawer .ft-note')), /Реакция фамильяра уже потрачена/);
   assert.deepEqual(errors, []);
   await ctx.close();

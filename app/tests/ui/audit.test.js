@@ -6,6 +6,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
 import { launch, watchErrors, waitReady } from '../helpers/browser.js';
+import { NOTICE } from '../helpers/notice.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
@@ -29,18 +30,19 @@ test('заклинание из кольца при чужой концентр�
   await page.click('[data-kind="jewel"]');
   await page.click('.gq-place[data-place="ring1"]');
   await page.locator('.ch-spell .ft-chip-go, .ch-spell .ft-chip', { hasText: 'Наложить' }).first().click();
-  await page.locator('.ft-conc-ask').waitFor();
-  const ask = await page.locator('.ft-conc-ask').innerText();
+  // вопрос — во всплывающем окошке поверх шторки (Алексей 2026-12-20)
+  await page.locator(NOTICE).waitFor();
+  const ask = await page.locator(NOTICE).innerText();
   assert.match(ask, /Сменить концентрацию\?/);
   assert.match(ask, /Обнаружение магии/);
   assert.match(ask, /Героизм/);
-  await page.click('.ft-conc-ask .go-2');
-  await page.locator('.ft-conc-ask').waitFor({ state: 'detached' });
+  await page.click(`${NOTICE} .go-2`);
+  await page.locator('.app-notice').waitFor({ state: 'detached' });
   assert.match(await page.locator('.drawer').innerText(), /Заряды: 3 из 3/);
   await page.locator('.ch-spell .ft-chip', { hasText: 'Наложить' }).first().click();
-  await page.locator('.ft-conc-ask .go:not(.go-2)').click();
-  // «Героизм» из кольца (1 круг, одна цель): на кого — себе
-  await page.locator('.drawer .ft-chip', { hasText: 'На себя' }).click();
+  await page.locator(`${NOTICE} .go:not(.go-2)`).click();
+  // «Героизм» из кольца (1 круг, одна цель): на кого — себе, следующим шагом того же окошка
+  await page.locator(NOTICE).locator('.ft-chip', { hasText: 'На себя' }).click();
   await page.waitForTimeout(300);
   assert.match(await page.locator('.drawer').innerText(), /Героизм: наложено/);
   assert.deepEqual(errors, []);
