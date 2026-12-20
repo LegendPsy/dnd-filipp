@@ -348,7 +348,10 @@ button.mk-cnd {
 .drawer-acts:not(:has(> :not(:empty))), .dghost-acts:not(:has(> :not(:empty))) { display: none; }
 .drawer-acts > * { flex: 1 1 100%; min-width: 0; margin: 0; }
 .drawer-acts > .go { flex: 1 1 130px; }
-.drawer-acts .go { min-height: 44px; padding: 8px 10px; font-size: 15px !important; line-height: 1.15 !important; margin: 0; }
+/* важнее своих стилей ряда кнопок у шторки (ft-pick-acts 48 точек, отступ сверху): в полосе всё одной меры */
+.drawer-acts .go { min-height: 44px !important; padding: 6px 10px !important; font-size: 14px !important; line-height: 1.15 !important; margin: 0 !important; }
+.drawer-acts > * { margin-top: 0; }
+.drawer-acts .ft-pick-acts, .drawer-acts .ctl-row, .drawer-acts .rp-acts { margin: 0; gap: 6px; }
 .drawer-acts .drawer-text { margin: 0 0 4px; font-size: 13px; line-height: 1.3; color: var(--c-ink-soft); }
 .drawer-acts .ch-box .gr-acts { margin-bottom: 2px; }
 .drawer-acts .ft-note:empty, .drawer-acts .drawer-foot:empty { display: none; }
