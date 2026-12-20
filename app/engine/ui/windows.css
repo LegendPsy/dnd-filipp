@@ -1037,8 +1037,7 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 .drawer-close::after { content: ''; position: absolute; inset: -8px 0; }
 
 /* Обход 2026-12-19 (708 тестовых героев на 360 точках): нажимаемое не меньше 44 у любого героя, не только у героя стенда */
-.sheet :is(.mg-act, .mg-sp, .side-act, .fix-go.ft-chip) { min-height: 44px; }
-.sheet .mg-acts2 .mg-act { min-height: 44px; }
+.sheet :is(.side-act, .fix-go.ft-chip) { min-height: 44px; }
 .sheet button.tk-slots { min-width: 44px; }
 .ft-new .ft-top3 .ft-turn-coin { min-width: 44px; min-height: 44px; }
 .char .res-b { min-width: 44px; }
@@ -1055,9 +1054,9 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 /* название умения с запасом не рвётся посреди слова («Божестве-нное чувство»): значки запаса уходят под название */
 .sheet .ft-cls .ft-card.ft-cl .ft-card-n { flex-wrap: wrap; row-gap: 2px; }
 .sheet .ft-cls .ft-card.ft-cl .ft-card-nm { flex: 0 0 auto; min-width: 0; max-width: 100%; overflow-wrap: break-word; }
-/* в правой шторке название плитки запаса тоже не режется на полслове */
-.sheet .mg-pool-acts .mg-chip { flex-wrap: wrap; }
-.sheet .mg-pool-acts .mg-chip > span:not(.mg-pips):not(.rs-cost) { min-width: min-content; }
+/* в правой шторке название плитки тоже не режется на полслове: значки запаса уходят под название */
+.sheet .mg .ft-card-n { flex-wrap: wrap; row-gap: 2px; }
+.sheet .mg .ft-card-nm { flex: 1 0 auto; min-width: min-content; max-width: 100%; }
 /* длинное владение («Инструменты резчика по дереву») переносится, а не режется */
 .sheet .ch-profs .val { white-space: normal; overflow-wrap: break-word; }
 /* плашка «Действует» в верхнем ряду «Боя»: без концентрации пустое место под кольца не держим — слову нужна ширина

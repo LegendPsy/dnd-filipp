@@ -15,10 +15,11 @@ import { castWays, spendsOf } from '../core/gather.js';
 import { poolUsers } from '../core/places.js';
 import { roman, spellFacts } from './words.js';
 import { el, btn } from './tabs/parts.js';
-import { dice } from './tabs/bag.js';
+import { dice, nameOf } from './tabs/bag.js';
 import { spellCost, spellReady } from './tabs/charges.js';
 import { resKind, costPips, resPipsEl, leftOf, SPENT_WORDS } from './res.js';
 import { markHead } from './marks.js';
+import { raceGlyph } from './race-signs.js';
 import { effWords } from './side.js';
 
 /** Цена хода словами (знак рядом с названием). @type {Record<string,string>} */
@@ -160,7 +161,8 @@ export function actHint(ctx, a) {
   const pay = (a.pay || [])[0];
   if (pay?.res === 'sorcery-points') return 'за единицы чародейства';
   if (pay?.slot !== undefined) return 'за ячейку';
-  return COST_WORDS[a.cost] || '';
+  // слово цены хода подписью не ставим (Алексей 2026-12-20, вариант Б): цену показывает рамка
+  return '';
 }
 
 /** Кто придёт, коротко: «дух зверя», «звери». @param {any} ctx @param {any} sum */
@@ -173,6 +175,21 @@ export function whoComes(ctx, sum) {
   return '';
 }
 
+/** Одноимённые кнопки одного умения: когда какая. @type {Record<string, string>} */
+export const ACT_WHEN = {
+  'lucky-pre': 'заранее', 'lucky-roll': 'после броска', 'lucky-foe': 'по вам атакуют', 'portent': 'любой бросок', 'portent-self': 'свой бросок',
+};
+
+/** Умение срабатывает само (cost 'auto'): нажимать нечего, ядро откажет «нажимать не нужно». @param {any} ctx @param {any} a */
+export const isAuto = (ctx, a) => (ctx.rules.acts?.get?.(a.id)?.a || a).cost === 'auto';
+
+/** Пометка «само» на плитке умения вместо знака цены (Алексей 2026-12-19: не кнопкой). */
+export function autoMark() {
+  const m = el('em', 'auto-mark', 'само');
+  m.title = 'Срабатывает само, нажимать не нужно';
+  return m;
+}
+
 
 /**
  * Запас на плитке умения — одно правило на все окна, из общего списка трат ядра (spendsOf):
@@ -182,7 +199,7 @@ export function whoComes(ctx, sum) {
  *    осталось, показывает заголовок запаса над плитками; цена «сколько решите» (Наложение рук) — сколько осталось.
  * Кто чей запас тратит, считает ядро (core/places.js poolUsers).
  * @param {any} ctx @param {any} a
- * @returns {{id: string, r: any, price?: number} | null}
+ * @returns {{id: string, r: any, price?: number, per?: string} | null}
  */
 export function tileRes(ctx, a) {
   const def = ctx.rules.acts?.get?.(a.id)?.a;
@@ -197,7 +214,10 @@ export function tileRes(ctx, a) {
     if (u.length <= 1 && (!u.length || u[0].id === a.id)) return { id: s.id, r: s.r };
     // общий запас: число в цене написано явно — цена знаками; «сколько решите» — сколько осталось (трата видна всегда)
     const explicit = raw.some((p) => /** @type {string[]} */ ([]).concat(p?.res ?? []).includes(s.id) && typeof p.n === 'number');
-    return explicit && s.n !== null ? { id: s.id, r: s.r, price: s.n } : { id: s.id, r: s.r };
+    if (explicit && s.n !== null) return { id: s.id, r: s.r, price: s.n };
+    // «столько, какой круг» (Удвоенное заклинание): одна единица «за круг»
+    const perSlot = raw.some((p) => /** @type {string[]} */ ([]).concat(p?.res ?? []).includes(s.id) && typeof p.n === 'string' && /^max\(1,\s*slot\)$/.test(p.n));
+    return perSlot ? { id: s.id, r: s.r, price: 1, per: 'за круг' } : { id: s.id, r: s.r };
   }
   return null;
 }
@@ -233,6 +253,17 @@ export function tilePay(ctx, a) {
   return out;
 }
 
+/**
+ * Трата ячейки заклинанием (Алексей 2026-12-20: «на плитке не видно ячейки, которую она тратит»): по общему списку
+ * способов ядра (castWays), ячейка или ячейка договора; заговор ячейку не тратит.
+ * @param {any} ctx @param {any} rec @returns {ReturnType<typeof tilePay>}
+ */
+export function spellPay(ctx, rec) {
+  if (!rec?.lvl) return [];
+  const cell = castWays(ctx.sheet, ctx.rules, rec.id).filter((w) => w.via === 'slot' || w.via === 'pact');
+  return cell.length ? [{ kind: 'slot', n: 1, off: !cell.some((w) => w.ok) }] : [];
+}
+
 /** Знаки трат «не запас» для плитки. @param {ReturnType<typeof tilePay>} pay @returns {HTMLElement[]} */
 export function payMarks(pay) {
   /** @type {HTMLElement[]} */
@@ -255,9 +286,15 @@ export function payMarks(pay) {
  */
 export function actGist(ctx, a) {
   const def = ctx.rules.acts?.get?.(a.id)?.a;
+  // одноимённые умения одного источника (три кнопки «Везунчика»): чем они различаются
+  if (ACT_WHEN[a.id]) return ACT_WHEN[a.id];
   const verb = itemVerb(a);
   // вещь с кнопкой-глаголом: «выпить · лечение 2к4 + 2», «выпить · +к4 к спасброскам»
-  if (verb) return [verb.toLowerCase(), a.heal ? `лечение ${dice(a.heal)}` : effWords(def?.eff ?? a.eff)[0] || ''].filter(Boolean).join(' · ');
+  if (verb) {
+    const what = a.heal ? `лечение ${dice(a.heal)}` : effWords(def?.eff ?? a.eff)[0] || '';
+    // «использовать», «применить» одни нового не говорят (вариант Б); «выпить», «прочесть» говорят, что это за вещь
+    return [/^(Использовать|Применить)$/.test(verb) && !what ? '' : verb.toLowerCase(), what].filter(Boolean).join(' · ');
+  }
   // призыв: кто придёт (если это не само имя умения)
   if (def?.summon) { const who = whoComes(ctx, def.summon); if (who && who !== String(a.n || '').toLowerCase()) return who; }
   const sp = a.spell ? ctx.rules.spells.get(a.spell) : null;
@@ -268,43 +305,94 @@ export function actGist(ctx, a) {
   if (own && own.price === undefined && !own.r.left) return SPENT_WORDS;
   const w = effWords(def?.eff ?? a.eff)[0];
   if (w) return w;
-  const h = own && own.price === undefined ? '' : actHint(ctx, a);
-  return COST_ONLY.has(h) ? '' : h;
+  if (own && own.price === undefined) return '';
+  // подпись, повторяющая цену («за единицы чародейства», «за ячейку», цена хода), не ставится: цену показывают рамка и знаки запаса (вариант Б)
+  const h = actHint(ctx, a);
+  return COST_ONLY.has(h) || /^за /.test(h) ? '' : h;
 }
 
+/** Кнопка тратит штуку самой вещи (зелье, свиток, болт). @param {any} a */
+export const spendsSelf = (a) => (a.pay || []).some((/** @type {any} */ p) => p.item !== undefined);
+
 /**
- * @typedef {{kind: 'spell'|'act'|'atk'|'basic', id: string, n: string, lvl: number, cost: string, gist: string,
- *   res: {id: string, r: any, price?: number} | null, pay?: ReturnType<typeof tilePay>, spent: boolean}} Tile
+ * @typedef {{kind: 'spell'|'act'|'atk'|'basic'|'feat', id: string, n: string, lvl: number, cost: string, gist: string,
+ *   res: {id: string, r: any, price?: number, per?: string} | null, pay?: ReturnType<typeof tilePay>, spent: boolean,
+ *   auto?: boolean, q?: number, race?: string, more?: string[]}} Tile
  */
 
 /**
  * Что написано на плитке. Единственное место, где это решается.
+ * head — плитка стоит под шапкой своего хозяина (карточка запаса, карточка вещи): то, что шапка уже показывает
+ * (имя вещи, остаток запаса), на плитке не повторяется.
  * @param {any} ctx
- * @param {{kind: 'spell', rec: any, sp?: any, cost?: string} | {kind: 'act', act: any, cost?: string}} x
+ * @param {{kind: 'spell', rec: any, sp?: any, srcs?: any[], cost?: string} | {kind: 'act', act: any, cost?: string, head?: string} | {kind: 'feat', f: any}} x
  * @returns {Tile}
  */
 export function tileOf(ctx, x) {
+  const t = tileWhat(ctx, x);
+  // подпись, которая повторяет имя («Волшебная рука» · «волшебная рука»), нового не говорит (вариант Б)
+  if (t.gist && plain(t.gist) === plain(t.n)) t.gist = '';
+  return t;
+}
+
+/** Слово для сравнения: без регистра, ё = е. @param {string} w */
+const plain = (w) => String(w || '').toLowerCase().replace(/ё/g, 'е').trim();
+
+/** @param {any} ctx @param {Parameters<typeof tileOf>[1]} x @returns {Tile} */
+function tileWhat(ctx, x) {
+  if (x.kind === 'feat') return { kind: 'feat', id: x.f.id, n: x.f.n, lvl: 0, cost: '', gist: '', res: null, spent: false };
   if (x.kind === 'spell') {
     const rec = x.rec;
     const cost = x.cost ?? rec.time ?? '';
     const far = ctx.sheet.attacks?.find((/** @type {any} */ a) => a.with === rec.id)?.far;
     const f = spellFacts(rec, far);
+    const srcs = x.srcs?.length ? x.srcs : (ctx.sheet.spells || []).filter((/** @type {any} */ y) => y.id === rec.id);
+    const free = spellFreeRes(ctx, rec.id);
+    // бесплатный раз от расы — знаком расы (Алексей 2026-12-13, вариант А): горит — можно, выгравирован — потрачен
+    const race = free && srcs.some((/** @type {any} */ y) => y.res === free.id && y.from === 'race') ? ctx.hero.build?.race || 'human' : '';
     return {
       kind: 'spell', id: rec.id, n: rec.n, lvl: rec.lvl || 0, cost,
       // смысл одной строкой (урон, лечение, перемещение…); остальное — в описании
       gist: spellGist(ctx, rec) || (rec.dur === 'inst' ? f.range : f.dur) || '',
       // бесплатный раз до отдыха (раса, черта) — запасом у имени; ячейку показывает круг (римская цифра)
-      res: spellFreeRes(ctx, rec.id),
+      res: free, race,
+      // ячейкой — тот же знак ячейки, что у умений (payMarks): горит — есть ячейка этого круга, тускло — нет
+      pay: spellPay(ctx, rec),
       spent: !costOpen(ctx, cost) || !!spellLack(ctx, rec, x.sp),
+      // концентрация и ритуал — новое знание о заклинании, ставятся после смысла
+      more: [rec.conc ? 'концентрация' : '', rec.ritual ? 'ритуал' : ''].filter(Boolean),
     };
   }
   const a = x.act;
   const cost = x.cost ?? a.cost ?? '';
-  const res = tileRes(ctx, a);
+  const head = x.head || '';
+  let res = tileRes(ctx, a);
   const out = (!!res && res.price === undefined && !res.r.left) || (!!res && res.price !== undefined && res.r.left < res.price)
     || (!!a.item && !!a.spell && !spellReady(ctx, a));
-  const pay = tilePay(ctx, a);
-  return { kind: 'act', id: a.id, n: actN(a), lvl: 0, cost, gist: actGist(ctx, a), res, pay, spent: out || pay.some((p) => p.off) || !costOpen(ctx, cost) };
+  // остаток запаса уже в шапке карточки запаса — на плитке только цена
+  if (res && res.price === undefined && res.id === head) res = null;
+  const auto = isAuto(ctx, a);
+  let pay = tilePay(ctx, a);
+  const t = { kind: /** @type {const} */ ('act'), id: a.id, n: actN(a), lvl: 0, cost: auto ? '' : cost, gist: actGist(ctx, a), res, pay,
+    spent: out || pay.some((p) => p.off) || (!auto && !costOpen(ctx, cost)), auto };
+  // кнопка вещи: на плитке имя вещи (сколько штук — рядом), что делает кнопка — подписью
+  // (Алексей 2026-12-19: «Сапоги скорости» → «щёлкнуть каблуками»); под шапкой самой вещи — имя кнопки
+  const uid = a.src?.kind === 'item' && !a.spell ? a.item || a.src.uid : '';
+  if (uid) {
+    const it = (ctx.hero.bag?.items || []).find((/** @type {any} */ y) => y.uid === uid);
+    const itemN = it ? nameOf(ctx, it) : a.src.n || '';
+    if (it && spendsSelf(a)) t.q = it.n ?? 1;
+    const ch = ctx.sheet.charges?.[uid];
+    // заряды вещи: сколько осталось (как в шапке вещи); цену зарядами тогда не дублируем
+    if (!t.res && ch?.max && head !== uid) { t.res = { id: 'item-charges', r: ch }; t.pay = pay.filter((p) => p.kind !== 'charge'); }
+    if (head === uid) { t.n = a.n || itemN; t.q = undefined; }
+    else if (itemN && !itemVerb(a)) {
+      const verb = plain(a.n) === plain(itemN) ? '' : (a.n || '').toLowerCase();
+      t.n = itemN;
+      t.gist = [verb, t.gist && plain(t.gist) !== plain(a.n) ? t.gist : ''].filter(Boolean).join(' · ');
+    }
+  }
+  return t;
 }
 
 /**
@@ -324,18 +412,25 @@ export function tileEl(t, onTap, o = {}) {
   const sign = costSign(t.cost);
   if (sign) n.append(sign);
   if (t.lvl) n.append(el('i', 'tk-lvl', roman(t.lvl)));
-  n.append(el('span', 'ft-card-nm', t.n));
-  if (t.res) {
-    // на плитке в полэкрана рядом с именем больше четырёх знаков не помещается (Ярость 5 у варвара 14 уровня) — числом
-    const cp = t.res.price === undefined ? resPipsEl(t.res.id, t.res.r, 4) : costPips(resKind(t.res.id), t.res.price, undefined, t.res.id, t.res.r?.src);
+  const nm = el('span', 'ft-card-nm', t.n);
+  if (t.q !== undefined) nm.append(el('span', 'tk-q', ` · ${t.q}`));
+  n.append(nm);
+  if (t.auto) { b.classList.add('is-auto'); n.append(autoMark()); }
+  if (t.res && t.race) {
+    const m = el('i', 'tk-mk tk-mk-race' + (t.res.r.left > 0 ? ' is-on' : ''));
+    m.innerHTML = raceGlyph(t.race);
+    m.title = t.res.r.left > 0 ? 'Бесплатный раз от расы' : 'Бесплатный раз потрачен';
+    n.append(m);
+  } else if (t.res) {
+    // рядом с именем больше четырёх знаков не помещается (Ярость 5 у варвара 14 уровня) — числом
+    const cp = t.res.price === undefined ? resPipsEl(t.res.id, t.res.r, 4) : costPips(resKind(t.res.id), t.res.price, t.res.per, t.res.id, t.res.r?.src);
     if (cp) n.append(cp);
   }
   n.append(...payMarks(t.pay || []));
-  const words = o.state ?? [t.gist, o.note].filter(Boolean).join(' · ');
-  const h = el('span', 'ft-card-h', words);
-  // подписи нет — строки нет: плитка в одну строку (вариант Б)
-  if (!words) h.classList.add('is-gone');
-  else markHead(h);
+  // одинаковые слова не повторяются («концентрация» уже в смысле призыва)
+  const words = o.state ?? [...new Set([t.gist, ...(t.more || []), o.note].filter(Boolean).flatMap((w) => String(w).split(' · ')))].join(' · ');
+  const h = el('span', 'ft-card-h' + (words ? '' : ' is-gone'), words);
+  markHead(h);
   b.append(n, h);
   if (t.spent && !o.lit) b.classList.add('is-spent');
   return b;

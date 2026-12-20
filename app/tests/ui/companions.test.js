@@ -103,7 +103,7 @@ test('фамильяр: без атак; карман; Лечение ран ч�
   await fight();
   await page.tap('.ft-tab[data-tab="fight"], .tab[data-tab="fight"]');
   await page.waitForSelector('.ft-side[data-fit="1"]', { state: 'attached' });
-  await page.tap('.ft-card[data-spell="cure-wounds"]');
+  await page.tap('.fight .ft-card[data-spell="cure-wounds"]');
   // «через фамильяра» отмечается в окошке «Чем наложить» вместе с кругом (Алексей 2026-12-20)
   await openUse(page, 'tap');
   await page.tap(`${NOTICE} .ft-by`);
@@ -113,7 +113,7 @@ test('фамильяр: без атак; карман; Лечение ран ч�
   await page.locator('.app-notice').waitFor({ state: 'detached' });
   if (await page.isVisible('.drawer-close')) await closeDrawer();
   // второй раз в этом раунде нельзя: реакция фамильяра потрачена — «что сделать» прямо в шторке
-  await page.tap('.ft-card[data-spell="cure-wounds"]');
+  await page.tap('.fight .ft-card[data-spell="cure-wounds"]');
   await openUse(page, 'tap');
   await page.tap(`${NOTICE} .ft-by`);
   await page.tap(`${NOTICE} :is(.way-tile, .slot-tile:not(:disabled)) >> nth=0`);

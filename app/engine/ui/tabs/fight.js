@@ -40,8 +40,8 @@ import { classGlyph } from '../class-signs.js';
 import { actsOf } from '../drawer.js';
 import { fightPlaces, fightAttacks, fightMore, fightSpell, attackCost, heldWeapon, grantOk } from '../../core/places.js';
 import { fillPlace, needRows, fitBlocks, hintAlts, fitHints, wholeWords } from '../place.js';
-import { COST_WORDS, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, actN, itemVerb, actHint, tile, tileEl } from '../tile.js';
-export { COST_WORDS, dmgWord, costOpen, costSign, spellLack, spellGist } from '../tile.js';
+import { COST_WORDS, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, actN, itemVerb, actHint, tile, tileEl, tilePay, payMarks, spellPay, isAuto, autoMark } from '../tile.js';
+export { COST_WORDS, dmgWord, costOpen, costSign, spellLack, spellGist, isAuto, autoMark } from '../tile.js';
 
 /** «1d8 + 2» → «1к8 + 2». @param {string} d */
 const dd = (d) => dice(d);
@@ -658,15 +658,7 @@ function secondWhy(ctx) {
   return secondWhyCore(/** @type {any} */ ({ st: ctx.hero.state || {}, sheet: () => ctx.sheet }));
 }
 
-/** Умение срабатывает само (cost 'auto'): нажимать нечего, ядро откажет «нажимать не нужно». @param {any} ctx @param {any} a */
-export const isAuto = (ctx, a) => (ctx.rules.acts?.get?.(a.id)?.a || a).cost === 'auto';
-
-/** Пометка «само» на плитке умения вместо знака цены (Алексей 2026-12-19: не кнопкой). */
-export function autoMark() {
-  const m = el('em', 'auto-mark', 'само');
-  m.title = 'Срабатывает само, нажимать не нужно';
-  return m;
-}
+// isAuto, autoMark живут в tile.js (плитка решает «само» одна на все окна)
 
 /**
  * Когда умение «само» срабатывает, словами: «Срабатывает само: вы попали атакой по существу.»
@@ -2478,6 +2470,8 @@ function atkCard(ctx, a) {
   const lie = a.away ? awayLike(ctx, a).length : 0;
   const b = tileEl({
     kind: 'atk', id: a.uid || a.with, lvl: a.kind === 'spell' ? a.lvl || 0 : 0, cost, res: null,
+    // заклинание-атака тратит ячейку — тот же знак, что на любой плитке заклинания (spellPay)
+    pay: a.kind === 'spell' ? spellPay(ctx, ctx.rules.spells.get(a.with)) : [],
     n: a.kind === 'unarmed' ? 'Удар без оружия' : a.n || ctx.rules.spells.get(a.with)?.n || a.with,
     // вторая строка — только урон: сколько костей какого вида (попадание и Сл — в шторке атаки; Алексей 2026-12-14)
     gist: a.away ? `лежит${lie > 1 ? ` ${lie} шт.` : ''}: поднять` : atkDmg(a) || atkLine(a),

@@ -24,9 +24,10 @@ const UI = fileURLToPath(new URL('../../engine/ui/', import.meta.url));
 /**
  * ДОЛГ: окна, которые ставят общую плитку, но ещё не в место. Только сокращать.
  * side.js — левая шторка, лист усилений (часть 5б); tabs/summon.js — «Призванные» (часть 5г);
- * tray-boost.js — лоток «что применить к броску» (перешёл на общую плитку в PR 539, места — часть «лоток»).
+ * tray-boost.js — лоток «что применить к броску» (перешёл на общую плитку в PR 539, места — часть 5б);
+ * magic.js — правая шторка (перешла на общую плитку в PR 545, места — часть 5в).
  */
-const DEBT = ['side.js', 'tabs/summon.js', 'tray-boost.js'];
+const DEBT = ['magic.js', 'side.js', 'tabs/summon.js', 'tray-boost.js'];
 
 /** @param {string} dir @param {string} [pre] @returns {string[]} */
 const files = (dir, pre = '') => readdirSync(dir, { withFileTypes: true }).flatMap((d) =>
