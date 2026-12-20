@@ -70,6 +70,17 @@ test('лоток: инициатива — Знамение числом до б
   assert.equal(await inHand(page), 1, 'в руке один новый к20');
   await throwDice(page);
   assert.match((await page.locator('.tray-sum-d').first().innerText()).replace(/\u00a0/g, ' '), /не в счёт/);
+  // Везунчик по книге: к20 выбирает игрок. Лист взял больший; другой берётся пунктом «Взять к20: N»
+  const dice = await page.evaluate(() => /** @type {any} */ (window).APP_SHEET.journal.hero.log.findLast((/** @type {any} */ x) => x.kind === 'init').dice);
+  const take = more.locator('.tb-more-i', { hasText: 'Взять к20' });
+  assert.equal(dice.length, 2);
+  if (dice[0].v !== dice[1].v) {
+    const low = Math.min(dice[0].v, dice[1].v);
+    await take.first().click();
+    await zone.locator('.tb-apply').click();
+    await page.waitForFunction((v) => /** @type {any} */ (window).APP_SHEET.journal.hero.log.findLast((/** @type {any} */ x) => x.kind === 'init').nat === v, low, { timeout: 8000 });
+    await page.screenshot({ path: join(OUT_DIR, 'tray-any-init-3.png') });
+  }
   assert.deepEqual(errors, []);
   await ctx.close();
 });

@@ -879,7 +879,7 @@ export function afterItems(ctx, roll, t, extra = {}, then) {
         const tx = view ? actText(view) : undefined;
         const what = next ? 'ещё одна атака, бросок откроется следом'
             : re ? ((def === null || def === void 0 ? void 0 : def.advReroll) ? 'перебросить к20 с преимуществом, берётся лучший' : 'если провал: перебросить к20, берётся новый')
-                : hook === 'lucky' ? 'ещё к20, возьмётся лучший'
+                : hook === 'lucky' ? 'ещё к20: возьмётся больший, другой можно выбрать'
                     : hook === 'roll-pass' ? 'если провал: считать успехом'
                         : hook === 'roll-twenty' ? 'если провал: на к20 считать 20'
                             : `прибавить ${rollW(o.roll)}`;
@@ -903,6 +903,25 @@ export function afterItems(ctx, roll, t, extra = {}, then) {
             });
         }
     }
+    return out.concat(takeItems(ctx, roll));
+}
+export function takeItems(ctx, roll) {
+    var _a;
+    const e = (ctx.hero.log || []).find((x) => x.id === roll);
+    if (!(e === null || e === void 0 ? void 0 : e.luck) || !(((_a = e.dice) === null || _a === void 0 ? void 0 : _a.length) > 1))
+        return [];
+    const out = [];
+    const seen = new Set([e.nat]);
+    e.dice.forEach((d, i) => {
+        if (!d.off || seen.has(d.v))
+            return;
+        seen.add(d.v);
+        out.push({
+            key: `take:${i}:${e.re || 0}`, n: `Взять к20: ${d.v}`, what: `вместо ${e.nat}`, cost: [],
+            text: `Везунчик: вы сами выбираете, какой из к20 использовать. Сейчас взят ${e.nat}. Очко удачи уже потрачено, выбор ничего не стоит.`,
+            cmd: { t: 'roll.take', roll, die: i }, throw: false,
+        });
+    });
     return out;
 }
 function spendItem(ctx, o) {
@@ -929,14 +948,14 @@ export function attackItems(ctx, ev) {
         const rr = (_b = sh.res) === null || _b === void 0 ? void 0 : _b[rid];
         const tx = view ? actText(view) : undefined;
         const lucky = (def === null || def === void 0 ? void 0 : def.hook) === 'lucky';
-        const what = lucky ? 'ещё к20, возьмётся лучший' : x.roll ? `прибавить ${rollW(x.roll)}` : x.note || 'к этому броску атаки';
+        const what = lucky ? 'ещё к20: возьмётся больший, другой можно выбрать' : x.roll ? `прибавить ${rollW(x.roll)}` : x.note || 'к этому броску атаки';
         return {
             key: x.id + (x.cmd.slot ? ':' + x.cmd.slot : ''), n: x.n + (((_c = x.slots) === null || _c === void 0 ? void 0 : _c.length) ? `, ячейкой ${x.cmd.slot} круга` : ''), what,
             res: rr ? { id: rid, r: rr } : undefined, cost: payWords(def, sh, rid),
             text: tx ? [tx.f || tx.s, tx.up].filter(Boolean).join('\n') : (def === null || def === void 0 ? void 0 : def.note) || x.note || '', src: view === null || view === void 0 ? void 0 : view.src,
             cmd: x.cmd, throw: lucky || /d/.test(String((_d = x.roll) !== null && _d !== void 0 ? _d : '')),
         };
-    });
+    }).concat(ev.roll ? takeItems(ctx, ev.roll) : []);
 }
 export function drawAfter(zone, list, apply) {
     var _a;

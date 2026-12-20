@@ -660,7 +660,9 @@ export const HOOK_RUN = {
       const log = c.h.log || [];
       const e = log.find((/** @type {any} */ x) => x.id === opts.roll);
       e.dice.push({ d: 20, v: rollDie(20, c.src) });
-      // свой бросок: из всех к20 берётся наибольший (и при помехе — правило Везунчика)
+      // свой бросок: сразу берётся наибольший из всех к20 (и при помехе — правило Везунчика);
+      // по книге к20 выбирает игрок — другой берётся командой roll.take
+      delete e.take;
       e.adv = 1;
       e.luck = true;
       e.re = (e.re || 0) + 1;
@@ -710,6 +712,7 @@ export const HOOK_RUN = {
       const log = c.h.log || [];
       const e = log.find((/** @type {any} */ x) => x.id === opts.roll);
       e.dice = [{ d: 20, v: 20, was: e.nat }];
+      delete e.take;
       e.adv = 0;
       e.re = (e.re || 0) + 1;
       // 20 на к20 проверки — не критическое попадание; у атаки «промах становится попаданием» говорит итог

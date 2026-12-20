@@ -122,6 +122,7 @@ function reroll(c, cmd) {
     const adv = isD20 && cmd.via !== 'insp' && ((_b = (_a = c.rules.acts.get(cmd.via)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.advReroll);
     const nv = adv ? Math.max(rollDie(old.d, c.src), rollDie(old.d, c.src)) : rollDie(old.d, c.src);
     e.dice[i] = { d: old.d, v: nv, was: old.v };
+    delete e.take;
     e.re = (e.re || 0) + 1;
     if (isD20)
         d20Total(e);
@@ -129,6 +130,25 @@ function reroll(c, cmd) {
         const sum = e.dice.reduce((s, x) => s + (e.min && x.v < e.min ? e.min : x.v), 0);
         e.total = Math.max(0, sum + e.mod);
     }
+    c.emitRoll(e, true);
+    c.out.roll = e.id;
+    life.concAfterRoll(c, e);
+    c.h.log = [...log];
+}
+function rollTake(c, cmd) {
+    const log = c.h.log || [];
+    const e = log.find((x) => x.id === cmd.roll);
+    if (!e || e.nat === undefined)
+        c.no('none', 'Такого броска к20 в журнале нет');
+    if (!e.luck || e.dice.length < 2)
+        c.no('not-this', 'Выбрать к20 можно у броска с Везунчиком: сначала потратьте очко удачи');
+    if (e.then && log[log.length - 1] !== e)
+        c.no('late', 'Выбрать к20 можно было только сразу после броска');
+    if (!(Number.isInteger(cmd.die) && cmd.die >= 0 && cmd.die < e.dice.length))
+        c.no('bad', 'Такого кубика в броске нет');
+    e.take = cmd.die;
+    e.re = (e.re || 0) + 1;
+    d20Total(e);
     c.emitRoll(e, true);
     c.out.roll = e.id;
     life.concAfterRoll(c, e);
@@ -152,6 +172,7 @@ const RUN = {
     'ready.go': (c) => act.readyGo(c),
     use: act.use,
     reroll,
+    'roll.take': rollTake,
     'res.set': things.resSet,
     'slot.set': things.slotSet,
     'hp.damage': life.damage,
