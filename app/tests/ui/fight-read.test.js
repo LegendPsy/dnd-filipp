@@ -36,14 +36,14 @@ async function open(opts, hero) {
   return { page, errors };
 }
 
-/** Имена плиток, которые не видны целиком. @param {import('playwright').Page} page */
-const clipped = (page) => page.evaluate(() => [...document.querySelectorAll('.ft-side .ft-card-nm')]
+/** Имена плиток и «Держу: …» в верхнем ряду (2026-12-20: снова рядом с квадратом «Начать бой»), которые не видны целиком. @param {import('playwright').Page} page */
+const clipped = (page) => page.evaluate(() => [...document.querySelectorAll('.ft-side .ft-card-nm, .ft-top3 .ft-now-v')]
   .filter((e) => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1)
   .map((e) => e.textContent));
 
 for (const phone of PHONES) {
   test(`«Бой» читается: ${phone.name} — имена целиком у пяти героев`, async () => {
-    for (const hero of ['', 'stars', 'life', 'berserk', 'wiz20']) {
+    for (const hero of ['', 'stars', 'life', 'berserk', 'wiz20', 'druid']) {
       const { page, errors } = await open(phone.options, hero);
       assert.deepEqual(await clipped(page), [], `${hero || 'чародей'}: имена целиком`);
       // шрифт имени не меньше 11 точек (шаг 5 доделки), даже когда длинное слово ужато
