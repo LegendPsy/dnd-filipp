@@ -1270,13 +1270,15 @@ function concStarts(ctx, cmd) {
     }
     return '';
 }
-export function concAsk(ctx, out, cmd, go, _back) {
+export function concAsk(ctx, out, cmd, go, back) {
+    var _a;
     const st = ctx.hero.state || {};
     const nw = st.conc ? concStarts(ctx, cmd) : '';
     if (!nw)
         return false;
     const old = concName(ctx);
-    const same = old === nw;
+    out.replaceChildren();
+    const box = el('div', 'ft-conc-ask');
     const row = (n, h, cls) => {
         const r = el('div', `ft-conc-row ${cls}`);
         const t = el('div', 'ft-conc-t');
@@ -1284,89 +1286,15 @@ export function concAsk(ctx, out, cmd, go, _back) {
         r.append(concRings(), t);
         return r;
     };
-    const body = el('div', 'ft-conc-ask');
-    if (same) {
-        body.append(row(old, 'держите сейчас · закончится', 'is-old'), el('p', 'drawer-foot', `Держать можно только одно. Наложите «${nw}» заново — прежняя закончится, новая начнётся с полной длительностью.`));
-    }
-    else {
-        body.append(row(old, 'держите сейчас · закончится', 'is-old'), el('div', 'ft-conc-arrow', '↓'), row(nw, 'новое, тоже с концентрацией', 'is-new'), el('p', 'drawer-foot', `Держать можно только одно. Сделаете «${nw}» — и «${old}» закончится.`));
-    }
-    notice(out, {
-        title: same ? `Наложить «${nw}» заново?` : 'Сменить концентрацию?',
-        body,
-        yes: same ? 'Наложить заново' : `Сменить на «${nw}»`,
-        no: same ? 'Оставить прежнюю' : `Оставить «${old}»`,
-        onYes: go,
-    });
+    box.append(el('b', 'ft-conc-q', 'Сменить концентрацию?'), row(old, 'держите сейчас · закончится', 'is-old'), el('div', 'ft-conc-arrow', '↓'), row(nw, 'новое, тоже с концентрацией', 'is-new'), el('p', 'drawer-foot', `Держать можно только одно. Сделаете «${nw}» — и «${old}» закончится.`));
+    const yes = btn('go', () => { out.replaceChildren(); go(); });
+    yes.textContent = `Сменить на «${nw}»`;
+    const no = btn('go go-2', () => { out.replaceChildren(); back === null || back === void 0 ? void 0 : back(); });
+    no.textContent = `Оставить «${old}»`;
+    box.append(yes, no);
+    out.append(box);
+    (_a = box.scrollIntoView) === null || _a === void 0 ? void 0 : _a.call(box, { block: 'nearest' });
     return true;
-}
-export function notice(from, o) {
-    var _a, _b, _c;
-    const host = (((_a = from.closest('.app-notice')) === null || _a === void 0 ? void 0 : _a.parentElement)
-        || ((_b = from.closest('.drawer-layer, .side-layer, .tray-layer')) === null || _b === void 0 ? void 0 : _b.parentElement)
-        || ((_c = document.querySelector('.drawer-layer')) === null || _c === void 0 ? void 0 : _c.parentElement) || document.body);
-    const open = (host.querySelector(':scope > .app-notice:not(.is-off) > .app-notice-card'));
-    if (open === null || open === void 0 ? void 0 : open.step) {
-        open.step(o);
-        return open;
-    }
-    const layer = el('div', 'app-notice');
-    const card = (el('div', 'app-notice-card'));
-    card.setAttribute('role', 'alertdialog');
-    let gone = false;
-    card.close = (then = () => { }) => {
-        if (!gone) {
-            gone = true;
-            layer.classList.remove('is-on');
-            layer.classList.add('is-off');
-            setTimeout(() => layer.remove(), 200);
-        }
-        then();
-    };
-    let stepped = 0;
-    card.run = (fn) => {
-        const was = stepped;
-        fn();
-        if (stepped === was)
-            card.close();
-    };
-    card.step = (s) => {
-        var _a, _b;
-        const h0 = stepped ? card.offsetHeight : 0;
-        stepped++;
-        const inner = el('div', 'app-notice-in');
-        inner.append(el('b', 'app-notice-q', s.title), s.body);
-        if (s.yes) {
-            const yes = btn('go', () => card.run(s.onYes || (() => { })));
-            yes.textContent = s.yes;
-            inner.append(yes);
-        }
-        const no = btn('go go-2', () => card.close(s.onNo));
-        no.textContent = s.no || 'Отмена';
-        inner.append(no);
-        card.replaceChildren(inner);
-        if (h0) {
-            const h1 = card.offsetHeight;
-            (_a = card.animate) === null || _a === void 0 ? void 0 : _a.call(card, [{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: 220, easing: 'cubic-bezier(.3, 1.2, .5, 1)' });
-            (_b = inner.animate) === null || _b === void 0 ? void 0 : _b.call(inner, [{ opacity: 0, transform: 'translateX(18px)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'ease-out' });
-        }
-    };
-    card.step(o);
-    layer.append(card);
-    layer.addEventListener('pointerdown', (e) => {
-        if (e.target !== layer)
-            return;
-        card.classList.remove('is-nudge');
-        void card.offsetWidth;
-        card.classList.add('is-nudge');
-    });
-    layer.addEventListener('click', (e) => {
-        if (e.target instanceof Element && e.target.closest('[data-desc], [data-tip]'))
-            card.close();
-    });
-    host.append(layer);
-    requestAnimationFrame(() => layer.classList.add('is-on'));
-    return card;
 }
 function nowSheet(ctx, note) {
     const st = ctx.hero.state || {};
@@ -2291,23 +2219,10 @@ export function askNeed(ctx, out, no, cmd, retry) {
         return;
     }
     const wrap = el('div', 'ft-types');
-    const pop = !!out.isConnected && !!out.closest('.drawer-layer, .side-layer, .app-notice');
-    let card = null;
     for (const v of no.need.from || []) {
-        const b = btn('ft-chip', () => {
-            const c = withField(cmd, f, v);
-            if (card)
-                card.run(() => retry(c));
-            else
-                retry(c);
-        });
+        const b = btn('ft-chip', () => retry(withField(cmd, f, v)));
         b.textContent = (_b = (_a = no.need.words) === null || _a === void 0 ? void 0 : _a[v]) !== null && _b !== void 0 ? _b : needWord(ctx, f, v);
         wrap.append(b);
-    }
-    if (pop) {
-        out.replaceChildren();
-        card = notice(out, { title: no.n, body: wrap });
-        return;
     }
     out.append(wrap);
 }
@@ -3472,8 +3387,6 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o;
     const wrap = el('div', 'tk-cast');
     const out = el('div', 'ft-note');
-    const pre = el('div', 'app-notice-pre');
-    let card = null;
     const fam = mode.prep ? null : touchFamiliar(ctx, rec);
     let by;
     if (fam) {
@@ -3482,12 +3395,12 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
             chip.classList.toggle('is-on', on);
             chip.setAttribute('aria-pressed', String(on));
         });
-        pre.append(chip);
+        box.append(chip);
     }
     const foes = [];
     const alive = (((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.foes) || []).filter((f) => !f.down);
     if (rec.save && !rec.atk && !((_b = rec.eff) === null || _b === void 0 ? void 0 : _b.foe) && alive.length && !mode.prep) {
-        pre.append(el('p', 'drawer-foot', 'По кому? Отметьте цели: урон и состояния лягут на них сами.'));
+        box.append(el('p', 'drawer-foot', 'По кому? Отметьте цели: урон и состояния лягут на них сами.'));
         const row = el('div', 'ft-types');
         for (const f of alive) {
             const chip = btn('ft-chip', () => {
@@ -3504,10 +3417,10 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
             chip.setAttribute('aria-pressed', 'false');
             row.append(chip);
         }
-        pre.append(row);
+        box.append(row);
     }
-    const picks = mode.held ? null : withChips(ctx, pre, rec);
-    box.append(pre, wrap, out);
+    const picks = mode.held ? null : withChips(ctx, box, rec);
+    box.append(wrap, out);
     const add = (label, cmd) => {
         const go = btn('go', () => send(cmd));
         go.textContent = label;
@@ -3545,10 +3458,6 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
             for (const ev of castEvents(ctx, r))
                 afterRolls(ctx, box, ev);
     };
-    const choose = (cmd) => { if (card)
-        card.run(() => send(cmd));
-    else
-        send(cmd); };
     if (mode.held) {
         add('Выпустить заклинание', { t: 'cast', spell: rec.id, held: true });
         return;
@@ -3570,7 +3479,7 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
         const pick = el('div', 'slot-pick');
         pick.append(el('p', 'slot-pick-t', mode.prep ? 'У вашего героя: чем подготовить' : 'У вашего героя: чем наложить'));
         const way = (mark, t, sub, cmd, off) => pick.append(useTile(mark, t, sub, (e) => { if (!onName(e))
-            choose(cmd); }, off));
+            send(cmd); }, off));
         const titleOf = (lead, n, src) => {
             if (!n)
                 return lead;
@@ -3618,7 +3527,7 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
                 pick.append(el('p', 'slot-pick-t', 'Ячейкой заклинания'));
             const grid = el('div', 'slot-tiles');
             for (const sl of ok) {
-                const t = btn('slot-tile', () => choose({ ...slotWay.cmd, slot: sl.lvl }));
+                const t = btn('slot-tile', () => send({ ...slotWay.cmd, slot: sl.lvl }));
                 t.dataset.lvl = String(sl.lvl);
                 t.setAttribute('aria-label', `${mode.prep ? 'Подготовить ячейкой' : 'Ячейкой'} ${roman(sl.lvl)} круга, осталось ${sl.left} из ${sl.max}`);
                 if (!sl.left)
@@ -3646,17 +3555,8 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
         }
         for (const w of waysOf('ritual'))
             way(el('i', 'way-inf', '◷'), w.n === 'ритуалом' ? 'Ритуалом' : 'Ритуалом из книги', 'Без ячейки, но на 10 минут дольше.', w.cmd);
-        if (ways.some((w) => w.ok && (w.via !== 'slot' || ok.some((x) => x.left)))) {
-            const use = btn('go', () => {
-                var _a;
-                const body = el('div', 'app-notice-pick');
-                (_a = pick.querySelector('.slot-pick-t')) === null || _a === void 0 ? void 0 : _a.remove();
-                body.append(pre, pick);
-                card = notice(wrap, { title: `${mode.prep ? 'Чем подготовить' : 'Чем наложить'} «${rec.n}»?`, body, onNo: () => { card = null; } });
-            });
-            use.textContent = mode.prep ? 'Подготовить' : 'Использовать';
-            wrap.append(use);
-        }
+        if (ways.some((w) => w.ok && (w.via !== 'slot' || ok.some((x) => x.left))))
+            wrap.append(pick);
     }
     if (!wrap.childElementCount) {
         const resOnly = ways.length > 0 && ways.every((w) => w.via === 'res');
