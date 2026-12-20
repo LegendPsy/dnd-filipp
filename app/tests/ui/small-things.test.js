@@ -27,7 +27,7 @@ test('друидка Круга звёзд: «Направляющий снар�
   const errors = watchErrors(page);
   await page.goto(server.appUrl + 'stand/sheet/?hero=stars&tab=fight');
   assert.equal(await waitReady(page), '1');
-  const n = await page.locator('.ft-card[data-spell="guiding-bolt"], .ft-card:has-text("Направляющий снаряд")').count();
+  const n = await page.locator('.fight .ft-card[data-spell="guiding-bolt"], .fight .ft-card:has-text("Направляющий снаряд")').count();
   assert.equal(n, 1);
   assert.deepEqual(errors, []);
   await page.close();
