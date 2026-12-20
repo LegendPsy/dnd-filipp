@@ -16,7 +16,8 @@ after(async () => { await browser?.close(); await server?.close(); });
 /** [герой стенда, вкладка, на что нажать, какая кнопка должна стоять сверху] */
 const CASES = /** @type {[string, string, string, string][]} */ ([
   ['berserk', 'fight', 'Ярость', '.way-tile'],
-  ['', 'fight', 'Снаряд хаоса', '.slot-tile'],
+  // заклинание круга: одна «Использовать», круги — во всплывающем окошке (Алексей 2026-12-20)
+  ['', 'fight', 'Снаряд хаоса', '.tk-cast > .go'],
   ['hoard', 'fight', 'Посох силы', '.go'],
   ['hoard', 'bag', 'Зелье лечения', '.go'],
 ]);

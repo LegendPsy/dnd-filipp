@@ -6,6 +6,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
 import { launch, watchErrors, waitReady, showMagic, tapInMagic } from '../helpers/browser.js';
+import { openUse, NOTICE } from '../helpers/notice.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
@@ -35,11 +36,14 @@ for (const [w, h] of [[390, 844], [360, 640]]) {
     await waitReady(page);
     await page.locator('.ft-card', { hasText: 'Снаряд хаоса' }).first().click();
     const d = page.locator('.drawer');
-    const chip = d.locator('.ft-with .ft-chip[data-with="quickened"]');
+    // метамагия отмечается в окошке «Чем наложить» вместе с кругом (Алексей 2026-12-20)
+    await openUse(page);
+    const n = page.locator(NOTICE);
+    const chip = n.locator('.ft-with .ft-chip[data-with="quickened"]');
     await fits(chip, w);
     assert.match(await chip.textContent() || '', /Ускоренное заклинание · 2 единицы/);
     await chip.click();
-    await d.locator('.slot-tile[data-lvl="1"]').click();
+    await n.locator('.slot-tile[data-lvl="1"]').click();
     await d.locator('.act-with').waitFor();
     assert.match(await d.locator('.act-with').textContent() || '', /Ускоренное заклинание/);
     assert.deepEqual(errors, []);
@@ -78,9 +82,11 @@ test('волшебник Воплощения: Перегрузка — урон
   for (const k of [1, 2]) {
     await page.locator('.ft-card', { hasText: 'Волшебная стрела' }).first().click();
     const d = page.locator('.drawer');
-    const chip = d.locator('.ft-with .ft-chip[data-with="overchannel"]');
-    await chip.click();
-    await d.locator('.slot-tile[data-lvl="1"]').click();
+    await openUse(page);
+    const n = page.locator(NOTICE);
+    await n.locator('.ft-with .ft-chip[data-with="overchannel"]').click();
+    await n.locator('.slot-tile[data-lvl="1"]').click();
+    await page.locator('.app-notice').waitFor({ state: 'detached' });
     await d.locator('.act-with').waitFor();
     const t = await d.locator('.act-with').textContent() || '';
     assert.match(t, /Перегрузка: урон по максимуму/);

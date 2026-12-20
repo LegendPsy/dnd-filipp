@@ -730,7 +730,7 @@ button.mk-cnd {
 .ft-conc-t span { font: 400 12px/1.2 var(--f-text); color: var(--c-ink-soft); }
 .ft-conc-arrow { text-align: center; color: var(--c-ink-soft); font: 400 13px/1 var(--f-text); }
 /* Окошко-уведомление поверх шторки (concAsk → notice): опускается сверху с лёгким весом, ждёт выбора */
-.app-notice { position: absolute; inset: 0; z-index: 25; display: flex; align-items: flex-start; justify-content: center;
+.app-notice { position: absolute; inset: 0; z-index: 45; display: flex; align-items: flex-start; justify-content: center;
   padding: calc(var(--safe-t, 0px) + 10px) 10px 10px; background: rgba(8, 6, 12, 0); transition: background .22s ease-out; }
 .app-notice.is-on { background: rgba(8, 6, 12, .45); }
 .app-notice.is-off { background: rgba(8, 6, 12, 0); transition-duration: .18s; }
@@ -742,7 +742,7 @@ button.mk-cnd {
 .app-notice-card.is-nudge { animation: app-notice-nudge .22s ease-out; }
 @keyframes app-notice-nudge { 30% { translate: 0 4px; } 100% { translate: 0 0; } }
 .app-notice-in { display: grid; gap: 8px; }
-.app-notice-card { overflow: hidden; }
+.app-notice-card { overflow-y: auto; overscroll-behavior: contain; max-height: calc(100% - var(--safe-t, 0px) - 20px); }
 .app-notice-pick { display: grid; gap: 6px; }
 .app-notice-q { font: 600 17px/1.25 var(--f-text); color: var(--c-ink); }
 .app-notice-card .ft-conc-ask { margin-top: 0; }

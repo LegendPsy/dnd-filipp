@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { startServer } from '../helpers/server.js';
 import { launch, watchErrors, waitReady, OUT_DIR } from '../helpers/browser.js';
+import { NOTICE } from '../helpers/notice.js';
 import { PHONES } from '../helpers/phones.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
@@ -80,7 +81,8 @@ for (const ph of PHONES) {
     await tile(page, 'hex').click();
     assert.match(await page.locator('.drawer').innerText(), /помеха на проверки одной характеристики/);
     await page.locator('.drawer .go', { hasText: 'Наложено на меня' }).click();
-    await page.locator('.drawer .ft-chip', { hasText: 'Сила' }).click();
+    // вопрос «какая характеристика» — во всплывающем окошке (Алексей 2026-12-20)
+    await page.locator(NOTICE).locator('.ft-chip', { hasText: 'Сила' }).click();
     const card = page.locator('.drawer .ft-act', { hasText: 'Сглаз' }).first();
     await card.waitFor();
     assert.match(await card.innerText(), /выбрано: Сила/);
