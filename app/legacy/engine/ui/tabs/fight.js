@@ -34,7 +34,7 @@ import { tierOf, inspReroll } from '../../core/derive.js';
 import { raceGlyph } from '../race-signs.js';
 import { classGlyph } from '../class-signs.js';
 import { actsOf } from '../drawer.js';
-import { COST_WORDS, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, actN, itemVerb, actHint, tile } from '../tile.js';
+import { COST_WORDS, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, actN, itemVerb, actHint, tile, tileEl } from '../tile.js';
 export { COST_WORDS, dmgWord, costOpen, costSign, spellLack, spellGist } from '../tile.js';
 const dd = (d) => dice(d);
 export const AB_SAVE = { str: 'Силы', dex: 'Ловкости', con: 'Телосложения', int: 'Интеллекта', wis: 'Мудрости', cha: 'Харизмы' };
@@ -2399,25 +2399,13 @@ function attacksBlock(ctx) {
 function atkCard(ctx, a) {
     var _a;
     const cost = atkCost(ctx, a);
-    const b = btn('ft-card', () => atkSheet(ctx, a));
-    b.dataset.atk = a.uid || a.with;
-    const n = el('span', 'ft-card-n');
-    const sign = costSign(cost);
-    if (sign)
-        n.append(sign);
-    if (a.kind === 'spell' && a.lvl)
-        n.append(el('i', 'tk-lvl', roman(a.lvl)));
-    n.append(el('span', 'ft-card-nm', a.kind === 'unarmed' ? 'Удар без оружия' : a.n || ((_a = ctx.rules.spells.get(a.with)) === null || _a === void 0 ? void 0 : _a.n) || a.with));
     const lie = a.away ? awayLike(ctx, a).length : 0;
-    const h = el('span', 'ft-card-h', a.away ? `лежит${lie > 1 ? ` ${lie} шт.` : ''}: поднять` : atkDmg(a) || atkLine(a));
-    markHead(h);
-    b.append(n, h);
-    if (a.away)
-        b.classList.add('is-off');
-    if (!costOpen(ctx, cost) || twfWait(ctx, a))
-        b.classList.add('is-spent');
-    if (a.kind === 'spell' && spellLack(ctx, ctx.rules.spells.get(a.with)))
-        b.classList.add('is-spent');
+    const b = tileEl({
+        kind: 'atk', id: a.uid || a.with, lvl: a.kind === 'spell' ? a.lvl || 0 : 0, cost, res: null,
+        n: a.kind === 'unarmed' ? 'Удар без оружия' : a.n || ((_a = ctx.rules.spells.get(a.with)) === null || _a === void 0 ? void 0 : _a.n) || a.with,
+        gist: a.away ? `лежит${lie > 1 ? ` ${lie} шт.` : ''}: поднять` : atkDmg(a) || atkLine(a),
+        spent: !costOpen(ctx, cost) || twfWait(ctx, a) || (a.kind === 'spell' && !!spellLack(ctx, ctx.rules.spells.get(a.with))),
+    }, () => atkSheet(ctx, a), a.away ? { cls: 'is-off' } : {});
     return b;
 }
 function twfWait(ctx, a) {
@@ -3644,17 +3632,7 @@ function moreCard(ctx, x) {
     return tile(ctx, x, () => (x.kind === 'spell' ? spellSheet(ctx, x) : actSheet(ctx, x.act)));
 }
 function oppCard(ctx) {
-    const b = btn('ft-card', () => basicSheet(ctx, undefined, 'opportunity'));
-    b.dataset.basic = 'opportunity';
-    const n = el('span', 'ft-card-n');
-    const sign = costSign('reaction');
-    if (sign)
-        n.append(sign);
-    n.append(el('span', 'ft-card-nm', 'Провоцированная атака'));
-    b.append(n, el('span', 'ft-card-h', 'враг уходит от вас'));
-    if (!costOpen(ctx, 'reaction'))
-        b.classList.add('is-spent');
-    return b;
+    return tileEl({ kind: 'basic', id: 'opportunity', n: 'Провоцированная атака', lvl: 0, cost: 'reaction', gist: 'враг уходит от вас', res: null, spent: !costOpen(ctx, 'reaction') }, () => basicSheet(ctx, undefined, 'opportunity'));
 }
 const TRIG_SHORT = { hit: 'по вам попали', 'hit-melee': 'по вам попали', damage: 'вас ранили', 'damage-elemental': 'урон стихией', 'see-cast': 'враг колдует', 'magic-missile': 'в вас Волшебная стрела', attacked: 'вас атакуют', zero: 'хиты на нуле', 'fail-save': 'провал спасброска', save: 'враг заставил делать спасбросок', 'ally-hit': 'по союзнику попали', leave: 'враг уходит' };
 function moreAllSheet(ctx, list) {

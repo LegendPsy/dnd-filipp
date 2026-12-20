@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tile.js
-import { DAMAGE, CONDITIONS } from '../format/dict.js';
+import { DAMAGE, CONDITIONS, CREATURE_TYPES } from '../format/dict.js';
 import { SPELL_GIST } from '../../texts/ru/spells/gist.js';
 import { evaluate } from '../format/formula.js';
 import { tierOf } from '../core/derive.js';
@@ -116,7 +116,7 @@ export function spellGist(ctx, rec) {
             return c.toLowerCase();
     }
     if (rec.summon)
-        return 'призыв';
+        return [whoComes(ctx, rec.summon) || 'призыв', rec.conc ? 'концентрация' : ''].filter(Boolean).join(' · ');
     const tags = rec.tags || [];
     if (tags.includes('teleport'))
         return 'перемещение';
@@ -153,6 +153,18 @@ export function actHint(ctx, a) {
         return 'за ячейку';
     return COST_WORDS[a.cost] || '';
 }
+export function whoComes(ctx, sum) {
+    var _a, _b;
+    const list = (sum === null || sum === void 0 ? void 0 : sum.creature) ? [].concat(sum.creature) : (sum === null || sum === void 0 ? void 0 : sum.by) ? sum.by.flatMap((r) => [].concat(r.creature)) : [];
+    if (list.length === 1)
+        return (((_a = ctx.rules.creatures.get(list[0])) === null || _a === void 0 ? void 0 : _a.n) || '').toLowerCase();
+    if (list.length > 1)
+        return `на выбор из ${list.length}`;
+    const types = ((_b = sum === null || sum === void 0 ? void 0 : sum.from) === null || _b === void 0 ? void 0 : _b.type) ? [].concat(sum.from.type) : [];
+    if (types.length)
+        return types.map((t) => (CREATURE_TYPES[(t)] || '').toLowerCase()).join(', ') + ' на выбор';
+    return '';
+}
 export const SPENT_WORDS = 'потрачено, вернётся после отдыха';
 export function tileRes(ctx, a) {
     var _a, _b, _c;
@@ -173,6 +185,11 @@ export function actGist(ctx, a) {
     const verb = itemVerb(a);
     if (verb)
         return [verb.toLowerCase(), a.heal ? `лечение ${dice(a.heal)}` : effWords((_d = def === null || def === void 0 ? void 0 : def.eff) !== null && _d !== void 0 ? _d : a.eff)[0] || ''].filter(Boolean).join(' · ');
+    if (def === null || def === void 0 ? void 0 : def.summon) {
+        const who = whoComes(ctx, def.summon);
+        if (who && who !== String(a.n || '').toLowerCase())
+            return who;
+    }
     const sp = a.spell ? ctx.rules.spells.get(a.spell) : null;
     const g = sp ? spellGist(ctx, sp) : '';
     if (g)

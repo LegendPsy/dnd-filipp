@@ -18,15 +18,15 @@ const HAND = /'ft-card-nm'|btn\('(ft-card|mg-sp|mg-act|mg-item|mg-ft|tb-item)[ '
 
 /**
  * ДОЛГ: окно → сколько мест ещё собирает плитку само. Только уменьшать.
- * fight.js: атака, умение класса (схема В), «Провоцированная атака», «ещё N»; magic.js: правая шторка;
- * tray-boost.js: лоток; summon.js: призванные и призывы.
+ * fight.js: умение класса (схема В) и кнопка «ещё N»; magic.js: правая шторка;
+ * tray-boost.js: лоток; summon.js: карточка призванного существа (не заклинание и не умение).
  * @type {Record<string, number>}
  */
 const DEBT = {
-  'tabs/fight.js': 8,
+  'tabs/fight.js': 4,
   'magic.js': 4,
   'tray-boost.js': 2,
-  'tabs/summon.js': 5,
+  'tabs/summon.js': 2,
 };
 
 /** @param {string} dir @param {string} [pre] @returns {string[]} */

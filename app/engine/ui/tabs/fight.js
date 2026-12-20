@@ -39,7 +39,7 @@ import { tierOf, inspReroll } from '../../core/derive.js';
 import { raceGlyph } from '../race-signs.js';
 import { classGlyph } from '../class-signs.js';
 import { actsOf } from '../drawer.js';
-import { COST_WORDS, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, actN, itemVerb, actHint, tile } from '../tile.js';
+import { COST_WORDS, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, actN, itemVerb, actHint, tile, tileEl } from '../tile.js';
 export { COST_WORDS, dmgWord, costOpen, costSign, spellLack, spellGist } from '../tile.js';
 
 /** «1d8 + 2» → «1к8 + 2». @param {string} d */
@@ -2445,26 +2445,19 @@ function attacksBlock(ctx) {
   return { block, grid, items: list.map((a) => () => atkCard(ctx, a)), more: () => atkAllSheet(ctx, list) };
 }
 
-/** Карточка атаки. */
+/** Карточка атаки: общая плитка (tile.js), своё у атаки только содержание (урон второй строкой). */
 function atkCard(ctx, a) {
   const cost = atkCost(ctx, a);
-  const b = btn('ft-card', () => atkSheet(ctx, a));
-  b.dataset.atk = a.uid || a.with;
-  const n = el('span', 'ft-card-n');
-  const sign = costSign(cost);
-  if (sign) n.append(sign);
-  if (a.kind === 'spell' && a.lvl) n.append(el('i', 'tk-lvl', roman(a.lvl)));
-  n.append(el('span', 'ft-card-nm', a.kind === 'unarmed' ? 'Удар без оружия' : a.n || ctx.rules.spells.get(a.with)?.n || a.with));
-  // вторая строка — только урон: сколько костей какого вида (попадание и Сл — в шторке атаки; Алексей 2026-12-14)
   // наготове, но не в руке — тоже урон: в руку возьмётся само при атаке; брошенное лежит
   const lie = a.away ? awayLike(ctx, a).length : 0;
-  const h = el('span', 'ft-card-h', a.away ? `лежит${lie > 1 ? ` ${lie} шт.` : ''}: поднять` : atkDmg(a) || atkLine(a));
-  markHead(h);
-  b.append(n, h);
-  if (a.away) b.classList.add('is-off');
-  if (!costOpen(ctx, cost) || twfWait(ctx, a)) b.classList.add('is-spent');
-  // нечем наложить (ячеек нужного круга нет) — карточка гаснет; нажатие скажет, что сделать
-  if (a.kind === 'spell' && spellLack(ctx, ctx.rules.spells.get(a.with))) b.classList.add('is-spent');
+  const b = tileEl({
+    kind: 'atk', id: a.uid || a.with, lvl: a.kind === 'spell' ? a.lvl || 0 : 0, cost, res: null,
+    n: a.kind === 'unarmed' ? 'Удар без оружия' : a.n || ctx.rules.spells.get(a.with)?.n || a.with,
+    // вторая строка — только урон: сколько костей какого вида (попадание и Сл — в шторке атаки; Алексей 2026-12-14)
+    gist: a.away ? `лежит${lie > 1 ? ` ${lie} шт.` : ''}: поднять` : atkDmg(a) || atkLine(a),
+    // нечем наложить (ячеек нужного круга нет) — карточка гаснет; нажатие скажет, что сделать
+    spent: !costOpen(ctx, cost) || twfWait(ctx, a) || (a.kind === 'spell' && !!spellLack(ctx, ctx.rules.spells.get(a.with))),
+  }, () => atkSheet(ctx, a), a.away ? { cls: 'is-off' } : {});
   return b;
 }
 
@@ -3693,15 +3686,8 @@ function moreCard(ctx, x) {
 
 /** Плитка «Провоцированная атака» в пустом поле реакции: открывает её описание с кнопкой атаки (общие действия). @param {any} ctx */
 function oppCard(ctx) {
-  const b = btn('ft-card', () => basicSheet(ctx, undefined, 'opportunity'));
-  b.dataset.basic = 'opportunity';
-  const n = el('span', 'ft-card-n');
-  const sign = costSign('reaction');
-  if (sign) n.append(sign);
-  n.append(el('span', 'ft-card-nm', 'Провоцированная атака'));
-  b.append(n, el('span', 'ft-card-h', 'враг уходит от вас'));
-  if (!costOpen(ctx, 'reaction')) b.classList.add('is-spent');
-  return b;
+  return tileEl({ kind: 'basic', id: 'opportunity', n: 'Провоцированная атака', lvl: 0, cost: 'reaction', gist: 'враг уходит от вас', res: null, spent: !costOpen(ctx, 'reaction') },
+    () => basicSheet(ctx, undefined, 'opportunity'));
 }
 
 /** Когда берут реакцию, коротко. @type {Record<string,string>} */

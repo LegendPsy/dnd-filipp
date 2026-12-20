@@ -7,7 +7,7 @@
 // Здесь же общие слова и признаки плитки, которые раньше жили внутри «Боя» (fight.js): цена хода, короткая подпись,
 // «есть ли чем наложить».
 
-import { DAMAGE, CONDITIONS } from '../format/dict.js';
+import { DAMAGE, CONDITIONS, CREATURE_TYPES } from '../format/dict.js';
 import { SPELL_GIST } from '../../texts/ru/spells/gist.js';
 import { evaluate } from '../format/formula.js';
 import { tierOf } from '../core/derive.js';
@@ -120,7 +120,7 @@ export function spellGist(ctx, rec) {
   if (rec.heal) { const d = gistDice(rec.heal, slot, lvl); return d ? `лечение ${d}` : 'лечение'; }
   const cond = [].concat(rec.cond || [])[0];
   if (cond) { const c = CONDITIONS[/** @type {keyof typeof CONDITIONS} */ (cond.id || cond)]; if (c) return c.toLowerCase(); }
-  if (rec.summon) return 'призыв';
+  if (rec.summon) return [whoComes(ctx, rec.summon) || 'призыв', rec.conc ? 'концентрация' : ''].filter(Boolean).join(' · ');
   const tags = rec.tags || [];
   if (tags.includes('teleport')) return 'перемещение';
   const mods = rec.eff?.mods || [];
@@ -160,6 +160,16 @@ export function actHint(ctx, a) {
   return COST_WORDS[a.cost] || '';
 }
 
+/** Кто придёт, коротко: «дух зверя», «звери». @param {any} ctx @param {any} sum */
+export function whoComes(ctx, sum) {
+  const list = sum?.creature ? [].concat(sum.creature) : sum?.by ? sum.by.flatMap((/** @type {any} */ r) => [].concat(r.creature)) : [];
+  if (list.length === 1) return (ctx.rules.creatures.get(list[0])?.n || '').toLowerCase();
+  if (list.length > 1) return `на выбор из ${list.length}`;
+  const types = sum?.from?.type ? [].concat(sum.from.type) : [];
+  if (types.length) return types.map((t) => (CREATURE_TYPES[/** @type {keyof typeof CREATURE_TYPES} */ (t)] || '').toLowerCase()).join(', ') + ' на выбор';
+  return '';
+}
+
 /** Слова про потраченный запас: одни на все окна. */
 export const SPENT_WORDS = 'потрачено, вернётся после отдыха';
 
@@ -189,6 +199,8 @@ export function actGist(ctx, a) {
   const verb = itemVerb(a);
   // вещь с кнопкой-глаголом: «выпить · лечение 2к4 + 2», «выпить · +к4 к спасброскам»
   if (verb) return [verb.toLowerCase(), a.heal ? `лечение ${dice(a.heal)}` : effWords(def?.eff ?? a.eff)[0] || ''].filter(Boolean).join(' · ');
+  // призыв: кто придёт (если это не само имя умения)
+  if (def?.summon) { const who = whoComes(ctx, def.summon); if (who && who !== String(a.n || '').toLowerCase()) return who; }
   const sp = a.spell ? ctx.rules.spells.get(a.spell) : null;
   const g = sp ? spellGist(ctx, sp) : '';
   if (g) return g;
@@ -202,7 +214,7 @@ export function actGist(ctx, a) {
 }
 
 /**
- * @typedef {{kind: 'spell'|'act', id: string, n: string, lvl: number, cost: string, gist: string,
+ * @typedef {{kind: 'spell'|'act'|'atk'|'basic', id: string, n: string, lvl: number, cost: string, gist: string,
  *   res: {id: string, r: any, price?: number} | null, spent: boolean}} Tile
  */
 

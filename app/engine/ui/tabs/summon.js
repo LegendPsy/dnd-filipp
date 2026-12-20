@@ -21,6 +21,7 @@ import {
   logOf, d20Text, dmgWord, COST_WORDS, BASIC_TEXT, rollAt,
 } from './fight.js';
 import { actsOf } from '../drawer.js';
+import { tile, whoComes } from '../tile.js';
 
 /** Когда ходит призванный. @type {Record<string,string>} */
 const TURN_WORDS = {
@@ -780,41 +781,9 @@ function callBlock(ctx) {
   };
 }
 
-/** Кто придёт, коротко: «дух зверя», «звери». @param {any} ctx @param {any} sum */
-function whoComes(ctx, sum) {
-  const list = sum?.creature ? [].concat(sum.creature) : sum?.by ? sum.by.flatMap((/** @type {any} */ r) => [].concat(r.creature)) : [];
-  if (list.length === 1) return (ctx.rules.creatures.get(list[0])?.n || '').toLowerCase();
-  if (list.length > 1) return `на выбор из ${list.length}`;
-  const types = sum?.from?.type ? [].concat(sum.from.type) : [];
-  if (types.length) return types.map((t) => (CREATURE_TYPES[/** @type {keyof typeof CREATURE_TYPES} */ (t)] || '').toLowerCase()).join(', ') + ' на выбор';
-  return '';
-}
-
-/** Карточка призыва. @param {any} ctx @param {any} x */
+/** Карточка призыва: общая плитка (tile.js); подпись «кто придёт» даёт она же. @param {any} ctx @param {any} x */
 function callCard(ctx, x) {
-  const b = btn('ft-card', () => (x.kind === 'spell' ? callSpellSheet(ctx, x) : callActSheet(ctx, x.act)));
-  const n = el('span', 'ft-card-n');
-  const sign = costSign(x.cost);
-  if (sign) n.append(sign);
-  if (x.kind === 'spell') {
-    b.dataset.spell = x.rec.id;
-    if (x.rec.lvl) n.append(el('i', 'tk-lvl', roman(x.rec.lvl)));
-    n.append(el('span', 'ft-card-nm', x.rec.n));
-    b.append(n, el('span', 'ft-card-h', [whoComes(ctx, x.rec.summon), x.rec.conc ? 'концентрация' : ''].filter(Boolean).join(' · ')));
-  } else {
-    b.dataset.act = x.act.id;
-    n.append(el('span', 'ft-card-nm', x.act.n));
-    const r = x.act.res ? ctx.sheet.res?.[x.act.res] : null;
-    const pay = (x.act.pay || [])[0];
-    const pr = pay?.res ? ctx.sheet.res?.[pay.res] : null;
-    const left = r || pr;
-    const who = whoComes(ctx, ctx.rules.acts.get(x.act.id)?.a?.summon);
-    if (left) n.append(resPipsEl(r ? x.act.res : pay.res, left));
-    b.append(n, el('span', 'ft-card-h', who !== x.act.n.toLowerCase() ? who : ''));
-    if (left && !left.left) b.classList.add('is-spent');
-  }
-  if (!costOpen(ctx, x.cost)) b.classList.add('is-spent');
-  return b;
+  return tile(ctx, x, () => (x.kind === 'spell' ? callSpellSheet(ctx, x) : callActSheet(ctx, x.act)));
 }
 
 /** Все призывы (когда не влезли). */
