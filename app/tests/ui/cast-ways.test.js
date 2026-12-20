@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { startServer } from '../helpers/server.js';
 import { launch, watchErrors, waitReady, OUT_DIR } from '../helpers/browser.js';
+import { openUse, NOTICE } from '../helpers/notice.js';
 import { PHONES } from '../helpers/phones.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
@@ -34,7 +35,7 @@ async function openSpell(page, id) {
 }
 
 /** Подписи плиток «чем наложить» в верхней шторке. @param {import('playwright').Page} page */
-const tiles = (page) => page.locator('.drawer .tk-cast .way-tile b').allTextContents();
+const tiles = (page) => page.locator(`${NOTICE} .way-tile b`).allTextContents();
 
 test('волшебник 20: Огненный шар и Туманный шаг — все способы плитками, посох тратит свои заряды', async () => {
   const ph = PHONES[1];
@@ -46,42 +47,40 @@ test('волшебник 20: Огненный шар и Туманный шаг 
   await page.waitForTimeout(300);
 
   await openSpell(page, 'fireball');
-  await page.locator('.drawer .tk-cast .slot-pick').waitFor();
+  await openUse(page);
   const fb = await tiles(page);
   assert.ok(fb.some((t) => /^Своим запасом · Фирменное заклинание/.test(t)), fb.join(' | '));
   assert.ok(fb.includes('Посох силы'), fb.join(' | '));
-  assert.ok(await page.locator('.drawer .tk-cast .slot-tile[data-lvl="3"]').count() === 1);
-  await page.locator('.drawer .tk-cast').scrollIntoViewIfNeeded();
+  assert.ok(await page.locator(`${NOTICE} .slot-tile[data-lvl="3"]`).count() === 1);
   await page.screenshot({ path: join(OUT_DIR, 'cast-ways-fireball.png') });
-  await page.locator('.drawer .tk-cast .way-tile', { hasText: 'Посох силы' }).click();
-  await page.waitForTimeout(300);
+  await page.locator(`${NOTICE} .way-tile`, { hasText: 'Посох силы' }).click();
+  await page.locator('.app-notice').waitFor({ state: 'detached' });
   // наложено посохом: в шторке итог, ошибок «что сделать» нет; заново открыть — у посоха 15 зарядов из 20
   assert.equal(await page.locator('.drawer .ft-lack').count(), 0);
   await page.keyboard.press('Escape');
   await page.waitForTimeout(300);
   await openSpell(page, 'fireball');
-  await page.locator('.drawer .tk-cast .slot-pick').waitFor();
-  const staff = String(await page.locator('.drawer .tk-cast .way-tile', { hasText: 'Посох силы' }).textContent());
+  await openUse(page);
+  const staff = String(await page.locator(`${NOTICE} .way-tile`, { hasText: 'Посох силы' }).textContent());
   assert.match(staff, /Осталось 15 из 20/, staff);
   await page.keyboard.press('Escape');
 
   await page.goto(server.appUrl + 'stand/sheet/?tab=fight&hero=wiz20');
   await waitReady(page);
   await openSpell(page, 'misty-step');
-  await page.locator('.drawer .tk-cast .slot-pick').waitFor();
+  await openUse(page);
   const ms = await tiles(page);
   assert.ok(ms.some((t) => /^Без ячейки · Мастерство заклинателя/.test(t)), ms.join(' | '));
   // Алексей 2026-12-19: слова «Бесплатно» нет, сказано точно, что не тратится ячейка заклинаний; круг без усиления
-  const full = await page.locator('.drawer .tk-cast .way-tile').allTextContents();
+  const full = await page.locator(`${NOTICE} .way-tile`).allTextContents();
   assert.ok(full.some((t) => /^Своим запасом · Затронутый феями.*Ячейка заклинаний не тратится, тратится раз в день от черты/.test(t)), full.join(' | '));
   assert.ok(full.some((t) => /только II кругом: усилить нельзя/.test(t)), full.join(' | '));
   assert.ok(!full.some((t) => /Бесплатно|своим кругом/.test(t)), full.join(' | '));
-  await page.locator('.drawer .tk-cast').scrollIntoViewIfNeeded();
   await page.screenshot({ path: join(OUT_DIR, 'cast-ways-misty.png') });
   // «Затронутый феями» тоже нажимается
-  assert.equal(await page.locator('.drawer .tk-cast .way-tile [data-desc]', { hasText: 'Затронутый феями' }).count(), 1);
+  assert.equal(await page.locator(`${NOTICE} .way-tile [data-desc]`, { hasText: 'Затронутый феями' }).count(), 1);
   // нажатие на «Мастерство заклинателя» внутри плитки открывает описание умения, заклинание не накладывается
-  const mastery = page.locator('.drawer .tk-cast .way-tile [data-desc]', { hasText: 'Мастерство заклинателя' });
+  const mastery = page.locator(`${NOTICE} .way-tile [data-desc]`, { hasText: 'Мастерство заклинателя' });
   assert.equal(await mastery.count(), 1);
   await mastery.click();
   await page.waitForTimeout(400);

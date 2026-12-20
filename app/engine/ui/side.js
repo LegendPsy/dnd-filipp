@@ -550,7 +550,8 @@ export function mountSide(app, ctx) {
           clearOut();
           if (r.no.need) askNeed(ctx, result, r.no, cmd, (c2) => { clearOut(); fire(c2); });
           else result.append(el('span', 'roll-no', r.no.n));
-          float.classList.add('is-on');
+          // вопрос ушёл во всплывающее окошко — пустую плашку итога не показываем
+          if (result.childElementCount) float.classList.add('is-on');
           return;
         }
         played = true;
@@ -561,7 +562,8 @@ export function mountSide(app, ctx) {
       /** Заклинание с концентрацией, а герой уже держит другое: сначала спросить. @param {any} cmd */
       const cast = (cmd) => {
         clearOut();
-        if (concAsk(ctx, result, cmd, () => { clearOut(); fire(cmd); }, clearOut)) { float.classList.add('is-on'); return; }
+        // смена концентрации спрашивается всплывающим окошком
+        if (concAsk(ctx, result, cmd, () => { clearOut(); fire(cmd); })) return;
         fire(cmd);
       };
       /**
