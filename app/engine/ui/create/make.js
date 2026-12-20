@@ -2,7 +2,8 @@
 // Девять шагов, на экране всегда один вопрос. Экран ничего не решает сам: вопросы, варианты, советы и проверку даёт
 // механика создания (engine/create/create.js), экран только показывает вопрос и передаёт ответ.
 //
-//   mountCreate(root, { rules, quick, saved, onSave, onDone })
+//   mountCreate(root, { rules, quick, saved, onSave, onMenu, onDone })
+//     onMenu — кнопка «← В меню» на каждом шаге (черновик сохраняется перед выходом)
 //     saved  — {d, cur} из прошлого раза (черновик живёт на телефоне, перезагрузка ничего не теряет)
 //     onSave — вызывается после каждого ответа: {d, cur}
 //     onDone — готовая запись героя (problems пусто), её сохраняет store.createHero
@@ -49,7 +50,7 @@ const bookName = (b) => (b && /** @type {Record<string, {n: string}>} */ (D.BOOK
 
 /**
  * @param {HTMLElement} root
- * @param {{ rules: any, quick?: any, saved?: {d: any, cur: string}|null, onSave?: (s: {d: any, cur: string}) => void,
+ * @param {{ rules: any, quick?: any, saved?: {d: any, cur: string}|null, onSave?: (s: {d: any, cur: string}) => void, onMenu?: () => void,
  *           onDone: (hero: any) => void }} opts
  */
 export function mountCreate(root, opts) {
@@ -169,6 +170,12 @@ export function mountCreate(root, opts) {
     reset.textContent = resetArmed ? 'Нажмите ещё раз: всё выбранное сотрётся' : 'Начать заново';
     reset.classList.toggle('is-armed', resetArmed);
     const top = el('div', 'mk-top');
+    if (opts.onMenu) {
+      const menu = btn('mk-menu', () => { save(); opts.onMenu?.(); });
+      menu.textContent = '← В меню';
+      menu.title = 'Выбор сохранится: в меню будет «Продолжить создание героя»';
+      top.append(menu);
+    }
     top.append(el('span', 'mk-where', q ? `Шаг ${at + 1} из ${steps.length} · ${STEPS.find((s) => s.id === q.step)?.n}` : 'Всё готово'), reset);
 
     const title = el('h1', 'mk-q', q ? /** @type {string} */ (STEPS.find((s) => s.id === q.step)?.q) : 'Ваш герой');

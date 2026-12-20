@@ -705,13 +705,13 @@ export const COMMANDS = {
   //   само (Сглаз), — к каждому; out.rays — урон каждого. from — номер первого луча шага (урон по очереди: 1, 2…).
   // power — −5 к атаке и +10 к урону (строка атаки с power: Мастер большого оружия, Меткий стрелок); ставится и в бросок, и в урон.
   // savage — раз в ход кости урона оружия бросаются дважды, берётся больший итог (строка с savage: Дикий атакующий).
-  attack: { n: 'атака оружием, заклинанием или существом; add — добавки после попадания [{act, opts?}]', f: { with: 'id', mode: 'str?', adv: 'int?', tags: 'list?', slot: 'int?', type: 'dmg?', insp: 'bool?', vs: 'str?', meta: 'ids?', add: 'list?', foe: 'str?', ray: 'bool?', rays: 'list?', from: 'int?', power: 'bool?', savage: 'bool?', opp: 'bool?', ready: 'bool?', yes: 'list?', throw: 'bool?', off: 'bool?' } },
+  attack: { n: 'атака оружием, заклинанием или существом; add — добавки после попадания [{act, opts?}]', f: { with: 'id', mode: 'str?', adv: 'int?', tags: 'list?', slot: 'int?', type: 'dmg?', insp: 'bool?', vs: 'str?', meta: 'ids?', add: 'list?', foe: 'str?', ray: 'bool?', rays: 'list?', from: 'int?', power: 'bool?', savage: 'bool?', opp: 'bool?', ready: 'bool?', yes: 'list?', throw: 'bool?', off: 'bool?', to: 'dmg?' } },
   reroll: { n: 'перебросить кубик из журнала бросков (вдохновение, умение)', f: { roll: 'str', die: 'int?', via: 'str' } },
   'roll.take': { n: 'Везунчик: взять другой к20 этого броска (по книге к20 выбирает игрок)', f: { roll: 'str', die: 'int' } },
   // one — заклинание с несколькими лучами (Палящий луч): атаки не бросаются сразу, каждый луч — attack {ray: true}
   // ready — подготовить заклинание (Подготовка): условие словами; ячейка тратится сейчас, заклинание держится концентрацией.
   // held — выпустить подготовленное заклинание реакцией, когда условие случилось (ячейку не тратит, цели и броски — сейчас)
-  cast: { n: 'наложить заклинание', f: { spell: 'id', slot: 'int?', via: 'str?', meta: 'ids?', opts: 'obj?', one: 'bool?', ready: 'str?', held: 'bool?', res: 'str?' } },
+  cast: { n: 'наложить заклинание', f: { spell: 'id', slot: 'int?', via: 'str?', meta: 'ids?', opts: 'obj?', one: 'bool?', ready: 'str?', held: 'bool?', res: 'str?', adv: 'int?', insp: 'bool?', yes: 'list?' } },
   // Подготовка (действием): when — условие словами, what — attack | move | other (заклинание — cast {ready})
   ready: { n: 'подготовить действие', f: { when: 'str', what: 'str' } },
   // подготовленное перемещение или другое действие случилось (реакция); атака — attack {ready}, заклинание — cast {held}

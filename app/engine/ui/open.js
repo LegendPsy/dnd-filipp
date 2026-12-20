@@ -32,6 +32,7 @@ export function openMake(root) {
         localStorage.setItem(DRAFT_KEY, JSON.stringify(s));
       } catch { /* место кончилось: черновик живёт в памяти */ }
     },
+    onMenu: () => location.assign(location.pathname),
     onDone: (hero) => {
       const s = createHero(hero, envOf());
       s.flush().catch(() => {});

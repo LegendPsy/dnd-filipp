@@ -651,7 +651,8 @@ function heldBlock(ctx, it, run, named, again = () => {}, top = /** @type {HTMLE
   if (rec?.cat === 'focus') say(blk, FOCUS_WORDS[rec.focus] || '');
   textBlock(blk, it, rec);
   const chb = chargeBlock(ctx, it, again);
-  if (chb) (top || blk).append(chb);
+  // заряды с кнопками — наверх шторки; список заклинаний из вещи (у каждого своя кнопка) — на месте, в тексте
+  if (chb) (top && !chb.querySelector('.ch-spell') ? top : blk).append(chb);
 
   const acts = el('div', 'gr-acts');
   // универсальное оружие: одной или двумя руками

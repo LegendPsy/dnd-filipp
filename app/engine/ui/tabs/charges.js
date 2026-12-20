@@ -7,6 +7,7 @@ import { evaluate } from '../../format/formula.js';
 import { plural, roman } from '../words.js';
 import { el, btn, useBtn } from './parts.js';
 import { costPips, resPipsEl } from '../res.js';
+import { tileRes, tilePay, payMarks } from '../tile.js';
 import { askNeed, noLine, rollsLine, concAsk, saveWords, actRollWords, actSheet } from './fight.js';
 
 /** Когда возвращается, словами. @type {Record<string, string>} */
@@ -43,13 +44,24 @@ export function spellCost(ctx, a) {
   return 'сколько угодно';
 }
 
-/** Значок траты для кнопки использования: заряды вещи знаками или знаки своего запаса; тратиться нечему — null. @param {any} ctx @param {any} a */
+/**
+ * Значок траты для кнопки использования — из общего расчёта плитки (tile.js, ядро spendsOf), своего расчёта нет:
+ * свой запас — сколько осталось, плата из общего запаса — цена, ячейка, заряды, кости хитов — знаками.
+ * Тратиться нечему — null (кнопка без значка). @param {any} ctx @param {any} a @returns {HTMLElement|null}
+ */
 export function spendMarkOf(ctx, a) {
-  const p = (a.pay || [])[0];
-  if (p?.charges !== undefined && p.charges !== 'n') return costPips('charge', Number(p.charges));
-  const id = a.res ?? p?.res;
-  const r = ctx.sheet.res?.[id];
-  return r ? resPipsEl(id, r) : null;
+  /** @type {HTMLElement[]} */
+  const parts = [];
+  const res = tileRes(ctx, a);
+  if (res) {
+    const m = res.price ? costPips('', res.price, undefined, res.id, res.r?.src) : resPipsEl(res.id, res.r);
+    if (m) parts.push(m);
+  }
+  parts.push(...payMarks(tilePay(ctx, a)));
+  if (parts.length < 2) return parts[0] || null;
+  const box = el('span', 'use-btn-marks');
+  box.append(...parts);
+  return box;
 }
 
 /** Хватает ли сейчас, чтобы наложить. @param {any} ctx @param {any} a */
@@ -211,6 +223,8 @@ export function chargeBlock(ctx, it, again) {
     for (const a of spells) {
       const sp = ctx.rules.spells.get(a.spell);
       const card = el('div', 'ch-spell');
+      // список заклинаний и свойств вещи — у каждого своя кнопка на месте, наверх шторки не поднимается
+      card.dataset.stay = '';
       card.dataset.act = a.id;
       const h = el('div', 'ch-spell-h');
       const nm = el('span', 'ch-spell-n');
@@ -232,6 +246,8 @@ export function chargeBlock(ctx, it, again) {
     for (const a of props) {
       const raw = ctx.rules.acts.get(a.id)?.a || a;
       const card = el('div', 'ch-spell');
+      // список заклинаний и свойств вещи — у каждого своя кнопка на месте, наверх шторки не поднимается
+      card.dataset.stay = '';
       card.dataset.act = a.id;
       card.append(el('div', 'ch-spell-h', a.n));
       card.append(el('p', 'drawer-text ch-spell-f', [spellCost(ctx, a), COST_WORDS[raw.cost] || ''].filter(Boolean).join(' · ')));
