@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
 import { launch, watchErrors, waitReady, tapInMagic } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
+import { NOTICE, openUse } from '../helpers/notice.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
@@ -235,7 +236,8 @@ test('лоток: Палящий луч все сразу — Поток хао�
   if (await page.isVisible('.ft-fields .ft-card[data-atk="scorching-ray"]')) await page.tap('.ft-fields .ft-card[data-atk="scorching-ray"]');
   else await tapInMagic(page, 'Палящий луч');
   if (await page.isVisible('.drawer .mode-b[data-way="all"]')) await page.tap('.drawer .mode-b[data-way="all"]');
-  await page.tap('.drawer .slot-tile[data-lvl="2"]');
+  await openUse(page, 'tap');
+  await page.tap(`${NOTICE} .slot-tile[data-lvl="2"]`);
   await page.locator('.tray-layer.is-open').waitFor();
   await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY?.holding, null, { timeout: 8000 });
   const live = () => page.evaluate(() => /** @type {any} */ (window).APP_TRAY.dice.filter((/** @type {any} */ d) => d.state !== 'out').length);
