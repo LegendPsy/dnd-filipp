@@ -29,6 +29,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      # сборке legacy/ нужен typescript из зависимостей: без установки штамп падал после каждого вливания
+      - name: Поставить зависимости
+        working-directory: app
+        run: npm ci
       - name: Собрать штамп
         working-directory: app
         run: node tools/stamp.js
