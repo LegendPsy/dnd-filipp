@@ -161,7 +161,7 @@ export const warDomain = {
         },
         {
             id: 'war-gods-blessing', n: 'Божественный канал: Благословение бога войны', en: "Channel Divinity: War God's Blessing",
-            acts: [{ id: 'war-gods-blessing', n: 'Благословение бога войны', cost: 'reaction', when: 'other-roll', range: 30, pay: CHANNEL, roll: '10', hook: 'add-to-roll', note: 'только к броску атаки; после броска, пока не ясен итог' }],
+            acts: [{ id: 'war-gods-blessing', n: 'Благословение бога войны', cost: 'reaction', when: 'other-roll', range: 30, kinds: ['attack'], pay: CHANNEL, roll: '10', hook: 'add-to-roll', note: 'только к броску атаки; после броска, пока не ясен итог' }],
         },
         divineStrike('war', ['blunt', 'pierce', 'slash'], 'раз в свой ход, при попадании атакой оружием; вид урона — как у оружия'),
         { id: 'avatar-of-battle', n: 'Аватар битвы', en: 'Avatar of Battle', mods: ['blunt', 'pierce', 'slash'].map((t) => ({ k: `res.${t}`, if: 'vs:nonmagical' })) },
