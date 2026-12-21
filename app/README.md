@@ -1,6 +1,6 @@
 # Приложение D&D (папка `app/`)
 
-Новое приложение, с чистого листа. Сначала прочитай `docs/БИБЛИЯ.md`, потом `docs/ПЛАН-ДВИЖКА.md` (что где лежит: `docs/README.md`).
+Новое приложение, с чистого листа. Сначала прочитай `app/docs/БИБЛИЯ.md`, потом `app/docs/ПЛАН-ДВИЖКА.md` (что где лежит: `app/docs/README.md`).
 
 Адрес: https://legendpsy.github.io/dnd-filipp/app/ · стенд: https://legendpsy.github.io/dnd-filipp/app/stand/
 
