@@ -5,7 +5,7 @@
 // часы тоже (время в бою идёт ходами, вне боя — командами отдыха и «прошло время»).
 
 import * as D from '../format/dict.js';
-import { toDice, evaluate } from '../format/formula.js';
+import { toDice, evaluate, FormulaError } from '../format/formula.js';
 import { walkHero } from '../format/hero.js';
 import { Report } from '../format/check.js';
 import { derive, tierOf, attunedCount } from './derive.js';
@@ -280,6 +280,7 @@ export class Ctx {
       const f = String(this.subst()(x.f)).trim();
       const minus = f.startsWith('-');
       const plan = toDice(minus ? f.slice(1) : f, this.vars({}));
+      if (plan.floor !== undefined) throw new FormulaError('«не меньше N» бывает только у отдельного броска, не у прибавки к к20');
       for (const { n, d } of plan.dice) {
         const neg = minus !== n < 0;
         for (let i = 0; i < Math.abs(n); i++) out.push({ d, v: rollDie(d, this.src), n: x.src?.n || x.src?.id || '', of: x.src?.id || '', ...(neg ? { neg: true } : {}) });
@@ -365,7 +366,7 @@ export class Ctx {
       }
     }
     /** @type {any} */
-    const e = { kind: o.kind, dice: out, mod: plan.k + (o.plus || 0), total: Math.max(0, total), of: o.of, tags: o.tags, crit: o.crit || undefined, min: o.min };
+    const e = { kind: o.kind, dice: out, mod: plan.k + (o.plus || 0), total: Math.max(plan.floor ?? 0, total), of: o.of, tags: o.tags, crit: o.crit || undefined, min: o.min };
     if (o.max) e.max = true;
     // из чего прибавка: названное вызывающим (модификатор Силы, +10 мощного удара) или видное в формуле
     // («2d8 + mod.cha», «(slot)d8 + spell.mod»); остаток — числом из формулы

@@ -35,6 +35,20 @@ test('кубики с ростом: огненный шар, волшебная 
   assert.equal(showDice(toDice('1d10 + clvl', { clvl: 5 })), '1к10 + 5');
 });
 
+test('«не меньше N»: max(N, кубики) — кубики те же, нижняя граница отдельно', () => {
+  assert.deepEqual(toDice('max(1, 1d10 + mod.wis)', { 'mod.wis': 3 }), { dice: [{ n: 1, d: 10 }], k: 3, floor: 1 });
+  assert.deepEqual(toDice('max(1d10 + mod.wis, 1)', { 'mod.wis': -1 }), { dice: [{ n: 1, d: 10 }], k: -1, floor: 1 });
+  assert.deepEqual(toDice('max(pb, 2d4 - 1)', { pb: 3 }), { dice: [{ n: 2, d: 4 }], k: -1, floor: 3 });
+  assert.equal(showDice(toDice('max(1, 1d10 + mod.wis)', { 'mod.wis': 3 })), '1к10 + 3');
+  // без кубиков это обычное число, границы нет
+  assert.deepEqual(toDice('max(1, mod.int)', { 'mod.int': -1 }), { dice: [], k: 1 });
+  assert.deepEqual(toDice('1d10 + clvl', { clvl: 5 }), { dice: [{ n: 1, d: 10 }], k: 5 });
+  // всё остальное с кубиками внутри функции ядро по-прежнему не бросает молча
+  for (const f of ['max(1d4, 1d6)', '2 + max(1, 1d4)', 'max(1, 2, 1d6)', 'min(4, 1d6)', 'max(1, 1d4) + 1', 'floor(1d6 / 2)', 'max(1, max(2, 1d4))']) {
+    assert.throws(() => toDice(f, {}), FormulaError, f);
+  }
+});
+
 test('среднее по костям — как хиты в книге', () => {
   assert.equal(average('2d8 + 2', {}), 11);
   assert.equal(average('5d10 + 10', {}), 37);
