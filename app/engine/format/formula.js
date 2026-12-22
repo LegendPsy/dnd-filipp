@@ -313,12 +313,21 @@ export function evaluate(f, vars, roller) {
 /**
  * Формула как кубики плюс число: {dice:[{n,d}], k}. Для показа «2к6 + 4» и для броска ядром.
  * Работает, если кубики только складываются и вычитаются (как почти везде в правилах).
+ * Одно исключение, «не меньше N»: формула целиком вида max(N, кубики) — кубики те же, а итог броска не ниже floor
+ * («урон меньше на 1к10 + модификатор Мудрости, минимум на 1»).
  * @param {Node|string|number} f
  * @param {Lookup|Record<string,number>} vars
- * @returns {{dice: Array<{n:number, d:number}>, k:number}}
+ * @returns {{dice: Array<{n:number, d:number}>, k:number, floor?: number}}
  */
 export function toDice(f, vars) {
-  const n = typeof f === 'object' ? f : parse(f);
+  let n = typeof f === 'object' ? f : parse(f);
+  /** @type {number|undefined} */
+  let floor;
+  if (n.t === 'fn' && n.name === 'max' && n.args.length === 2 && hasDice(n.args[0]) !== hasDice(n.args[1])) {
+    const [a, b] = hasDice(n.args[0]) ? [n.args[0], n.args[1]] : [n.args[1], n.args[0]];
+    floor = evaluate(b, vars);
+    n = a;
+  }
   /** @param {Node} x @param {number} sign @param {{dice:Array<{n:number,d:number}>, k:number}} acc */
   const walk = (x, sign, acc) => {
     if (x.t === 'bin' && (x.op === '+' || x.op === '-')) {
@@ -340,7 +349,10 @@ export function toDice(f, vars) {
     }
     return acc;
   };
-  return walk(n, 1, { dice: [], k: 0 });
+  /** @type {{dice: Array<{n:number, d:number}>, k:number, floor?: number}} */
+  const out = walk(n, 1, { dice: [], k: 0 });
+  if (floor !== undefined) out.floor = floor;
+  return out;
 }
 
 /**

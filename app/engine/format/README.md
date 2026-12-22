@@ -10,7 +10,7 @@
 | Файл | Что делает |
 |---|---|
 | `dict.js` | словари: характеристики, навыки, 13 видов урона, состояния, школы, книги, ключи изменений `MODS`, условия `IF`, события `TRIGGERS`, переменные формул `VARS`, особые механики `HOOKS`, команды `COMMANDS` и события ядра `EVENTS`, таблицы книги (ячейки, бонус мастерства, покупка, опыт, ПО) |
-| `formula.js` | язык формул без `eval`: `parse`, `evaluate(f, vars, roller)`, `toDice`, `average`, `showDice`, `checkFormula` |
+| `formula.js` | язык формул без `eval`: `parse`, `evaluate(f, vars, roller)`, `toDice`, `average`, `showDice`, `checkFormula`. Бросок ядром (`toDice`): кубики только складываются и вычитаются; «не меньше N» пишется `max(N, кубики)` целиком на всю формулу (итог броска не ниже N). Другая запись с кубиками внутри функции — ошибка, её ловит `tests/rules/roll-formulas.test.js` |
 | `types.js` | типы JSDoc всех записей (`RulesBundle`, `ClassRec`, `Feature`, `Act`, `Grant`, `Choice`, `Spell`, `Item`, `Creature`, `Hero` …). Описание каждого поля — там |
 | `check.js` | `makeRules(bundle)` — индексы правил; `checkRules(bundle)` — список ошибок правил; `modRule(k)` — правило ключа изменения (ответ один на ключ, общий и только для чтения) |
 | `hero.js` | `checkHero(hero, rules)` — ошибки героя; `walkHero` — проход героя по уровням (что выбрано, чем владеет); ответ запоминается по сборке героя (build, house, books, state.book) и отдаётся копией, сам проход не от хитов и не от сумки; `heroPlan` — что выбирать на каждом уровне; `spellSlots`, `classSlots`, `maxSpellLvl` |

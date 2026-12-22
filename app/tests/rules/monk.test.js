@@ -6,6 +6,7 @@ import { checkRules, makeRules } from '../../engine/format/check.js';
 import { checkHero } from '../../engine/format/hero.js';
 import { derive } from '../../engine/core/derive.js';
 import { apply } from '../../engine/core/apply.js';
+import { offers } from '../../engine/core/offers.js';
 import { rules2014 } from '../../rules/2014/index.js';
 import { standInBundle, walk } from './helpers.js';
 
@@ -273,6 +274,37 @@ test('Путь астрального «я»: руки — безоружный 
   assert.equal(awake.ac, before.ac + 2);
   assert.equal(fist(awake).ab, 'wis');
   assert.ok(awake.acts.find((/** @type {any} */ a) => a.id === 'empowered-arms')?.ok !== false, 'тело при пробуждении');
+});
+
+test('Путь астрального «я»: Отражение энергии — 1к10 + Мудрость, но не меньше 1', () => {
+  // TCE, Body of the Astral Self, Deflect Energy: «reduce that damage by 1d10 + your Wisdom modifier (minimum reduction of 1)»
+  /** Что выпало на «Отражении энергии» при кости v и Мудрости wis. @param {number} wis @param {number} v */
+  const deflect = (wis, v) => {
+    const { hero } = at('way-of-the-astral-self', 11);
+    hero.build.base.wis = wis;
+    const mod = derive(hero, rules).mod.wis;
+    let h = run(hero, [{ t: 'use', act: 'arms-of-the-astral-self' }, { t: 'use', act: 'visage-of-the-astral-self' }, { t: 'hp.damage', n: 12, type: 'fire' }]).hero;
+    const sheet = derive(h, rules).acts.find((/** @type {any} */ a) => a.id === 'deflect-energy');
+    assert.equal(sheet.roll, mod ? `1d10 ${mod > 0 ? '+' : '-'} ${Math.abs(mod)}` : '1d10', 'кость видна в описании умения');
+    // тем же путём, что окно урона: ядро само предлагает ответ на урон огнём, окно шлёт его команду
+    const offer = offers(h, { t: 'damage', n: 12, type: 'fire' }, rules).list.find((/** @type {any} */ o) => o.id === 'deflect-energy');
+    assert.ok(offer?.can, 'после урона огнём «Отражение энергии» предложено');
+    assert.equal(offer.roll, sheet.roll);
+    assert.equal(offers(h, { t: 'damage', n: 12, type: 'slashing' }, rules).list.some((/** @type {any} */ o) => o.id === 'deflect-energy'), false, 'на рубящий урон не предлагается');
+    const r = run(h, [offer.cmd], [v]);
+    const e = r.events.find((/** @type {any} */ x) => x.t === 'roll' && x.of === 'deflect-energy');
+    assert.deepEqual(e.dice, [{ d: 10, v }]);
+    return { total: e.total, mod };
+  };
+  for (const v of [1, 4, 10]) {
+    const hi = deflect(20, v);
+    assert.ok(hi.mod > 0);
+    assert.equal(hi.total, v + hi.mod, `кость ${v}, Мудрость высокая`);
+    const lo = deflect(1, v);
+    assert.ok(lo.mod <= -3, `Мудрость 1: модификатор ${lo.mod}`);
+    assert.equal(lo.total, Math.max(1, v + lo.mod), `кость ${v}, Мудрость низкая`);
+  }
+  assert.equal(deflect(1, 1).total, 1, 'даже при худшем броске урон меньше на 1');
 });
 
 test('Путь восходящего дракона: Дыхание — по бонусу мастерства, дальше 2 ци; с 17 слепое зрение', () => {
