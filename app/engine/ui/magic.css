@@ -186,7 +186,7 @@
 /* «Плотно»: имя вида едет вместе с первой группой; лист без заголовка оставляет место шестерёнке */
 .mg-kindh { display: flex; flex-direction: column; gap: 6px; }
 .mg-page.is-bare > .mg-group:first-child .mg-ph.is-next { margin-top: 0; padding-top: 0; border-top: 0; padding-left: 46px; padding-right: 134px; }
-.mg-page.is-bare > .mg-group:first-child:not(:has(.mg-kindh)) { margin-top: 34px; }
+.mg-page.is-bare > .mg-group:first-child:not(.has-kindh) { margin-top: 34px; }
 
 @media (prefers-reduced-motion: reduce) { .mg, .mg-dim, .mg-tab, .mg-track, .mg-rt { transition: none; } }
 
@@ -228,7 +228,7 @@
 .mg-filters { position: absolute; z-index: 2; top: 0; right: calc(var(--safe-r) + 10px); display: flex; gap: 10px; }
 .mg-filters .mg-coin { position: relative; top: calc(var(--safe-t) + 5px); }
 /* у листа справа закладки листов — монеты стоят левее них */
-.mg:has(.mg-sec.has-r:not([inert])) .mg-filters { right: calc(var(--safe-r) + 36px); }
+.mg.is-rtabs .mg-filters { right: calc(var(--safe-r) + 36px); }
 .mg-fcoin[data-c="action"] { --cost-e: var(--cost-act); } .mg-fcoin[data-c="bonus"] { --cost-e: var(--cost-bon); } .mg-fcoin[data-c="reaction"] { --cost-e: var(--cost-rea); }
 .mg-fcoin .mg-face { box-shadow: inset 0 0 0 2px var(--cost-e); transition: transform .12s ease-out; }
 .mg .mg-filters button.mg-fcoin .cost.cost { width: 14px; height: 14px; display: block !important; }
@@ -255,8 +255,8 @@
 .mg-lay.is-on { background: var(--mode-on-bg); border: var(--frame-strong); }
 .mg-lay.is-on b::after { content: ' — сейчас'; font: 400 12.5px/1 var(--f-text); color: var(--c-accent); }
 /* «Свободно» вместе с особенностями: умения в две колонки, особенности чуть плотнее */
-.mg-page:has(.mg-acts2) .mg-chips { gap: 5px; }
-.mg-page:has(.mg-acts2) .ft-card.mg-ft { min-height: 32px; padding: 3px 10px; }
+.mg-page.has-acts2 .mg-chips { gap: 5px; }
+.mg-page.has-acts2 .ft-card.mg-ft { min-height: 32px; padding: 3px 10px; }
 /* особенности облика зверя: тот же вид, кромка цвета акцента */
 .mg .ft-card.mg-ft.is-beast { border-style: solid; border-color: var(--c-accent); }
 /* умение со своим счётчиком внутри блока запаса (Поток хаоса): свой вид — без заливки, кромка цвета акцента,
