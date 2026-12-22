@@ -93,11 +93,11 @@ test('машины GitHub: ни один файл и ни одна провер�
   const all = jobs();
   assert.deepEqual([...new Set(Object.values(all).flatMap((j) => j.files))].sort(), allTests());
   for (const [name, { files }] of Object.entries(all)) assert.ok(files.length > 0, `часть «${name}» пустая`);
-  for (const [name, patterns] of Object.entries(SLICES)) {
+  for (const [name, { file, patterns }] of Object.entries(SLICES)) {
     // последняя машина части пропускает ровно то, что взяли остальные
     const last = all[`${name}-${patterns.length + 1}`];
     assert.deepEqual(last.filter, patterns.map((re) => `--test-skip-pattern=${re}`));
-    patterns.forEach((re, i) => assert.deepEqual(all[`${name}-${i + 1}`].filter, [`--test-name-pattern=${re}`]));
+    patterns.forEach((re, i) => assert.deepEqual(all[`${name}-${i + 1}`], { files: [file], filter: [`--test-name-pattern=${re}`] }));
   }
 });
 

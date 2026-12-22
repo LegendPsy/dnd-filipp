@@ -67,16 +67,18 @@ export const REST = 'rest';
 const REST_JOBS = 3;
 
 /**
- * Долгая часть, где почти всё время в нескольких проверках одного файла, делится ПО НАЗВАНИЯМ проверок.
- * Каждый образец (регулярное выражение) получает свою машину, а ещё одна, последняя, берёт всё, что
- * не подошло ни под один образец. Поэтому новая или переименованная проверка потеряться не может.
- * @type {Record<string, string[]>}
+ * Долгая часть, где почти всё время в нескольких проверках одного файла (`file`), делится ПО НАЗВАНИЯМ проверок.
+ * Каждый образец (регулярное выражение) получает свою машину с этим файлом, а ещё одна, последняя, берёт все
+ * файлы части и всё, что не подошло ни под один образец. Поэтому новая или переименованная проверка не теряется.
+ * Файл без единой подходящей проверки давать машине НЕЛЬЗЯ: node запускает after раньше, чем закончился before,
+ * сервер остаётся открытым и часть висит до лимита времени.
+ * @type {Record<string, {file: string, patterns: string[]}>}
  */
 export const SLICES = {
   // два обхода нажатиями по 3,5–5,5 минуты и обходы вида (~5 минут вместе)
-  'ui-holes': ['ни нажатий в пустоту — чародей$', 'ни нажатий в пустоту — друидка$'],
+  'ui-holes': { file: 'tests/ui/refuse.test.js', patterns: ['ни нажатий в пустоту — чародей$', 'ни нажатий в пустоту — друидка$'] },
   // 5 героев, по двое сразу
-  'ui-acts': ['во всех шторках — (чародей|art20|berserk)$'],
+  'ui-acts': { file: 'tests/ui/sweep-acts.test.js', patterns: ['во всех шторках — (чародей|art20|berserk)$'] },
 };
 
 /** Все файлы проверок (tests/**\/*.test.js), пути от app/. @param {string} [dir] */
@@ -121,9 +123,10 @@ export function jobs(dir = APP) {
   /** @type {Record<string, {files: string[], filter: string[]}>} */
   const out = {};
   for (let i = 0; i < REST_JOBS; i++) out[`${REST}-${i + 1}`] = { files: parts[REST].filter((_, n) => n % REST_JOBS === i), filter: [] };
-  for (const [name, patterns] of Object.entries(SLICES)) {
+  for (const [name, { file, patterns }] of Object.entries(SLICES)) {
     const files = parts[name];
-    patterns.forEach((re, i) => { out[`${name}-${i + 1}`] = { files, filter: [`--test-name-pattern=${re}`] }; });
+    if (!files.includes(file)) throw new Error(`SLICES: в части «${name}» нет файла ${file}`);
+    patterns.forEach((re, i) => { out[`${name}-${i + 1}`] = { files: [file], filter: [`--test-name-pattern=${re}`] }; });
     out[`${name}-${patterns.length + 1}`] = { files, filter: patterns.map((re) => `--test-skip-pattern=${re}`) };
   }
   for (const [name, files] of Object.entries(parts)) if (name !== REST && !SLICES[name]) out[name] = { files, filter: [] };
