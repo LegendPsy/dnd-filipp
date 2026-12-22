@@ -337,9 +337,13 @@ export function apply(hero, cmd, rulesIn, env = {}) {
     throw err;
   }
   // герой после команды не хуже, чем был: новая ошибка записи — отказ
-  const before = new Set(checkHero(hero, rules));
-  const after = checkHero(c.h, rules).filter((e) => !before.has(e));
-  if (after.length) return { hero, events: [], out: {}, no: { code: 'invalid', n: `Так нельзя: ${after[0]}`, go: 'again' } };
+  // (прежние ошибки нужны, только когда после команды ошибки есть: обычно их нет, и героя «до» заново не проверяем)
+  const errs = checkHero(c.h, rules);
+  if (errs.length) {
+    const before = new Set(checkHero(hero, rules));
+    const after = errs.filter((e) => !before.has(e));
+    if (after.length) return { hero, events: [], out: {}, no: { code: 'invalid', n: `Так нельзя: ${after[0]}`, go: 'again' } };
+  }
   return { hero: c.h, events: c.events, out: c.out };
 }
 

@@ -119,6 +119,119 @@ export function alwaysPrepared(w, cls) {
  * @param {any} hero @param {Rules} rules @param {Report} r
  */
 export function walkHero(hero, rules, r) {
+  // Проход зависит только от того, как героя собрали (build), правил мастера (house), книг и вписанного в книгу заклинаний
+  // (state.book): хиты, ячейки и сумка его не меняют. А спрашивают его при каждом счёте листа и по нескольку раз на команду,
+  // поэтому ответ для той же сборки берётся готовым. Запомненное наружу не отдаётся: каждый получает свою копию.
+  const key = walkKey(hero);
+  if (key === null) return walkRaw(hero, rules, r);
+  let keep = walks.get(rules);
+  if (!keep) walks.set(rules, (keep = new Map()));
+  let hit = keep.get(key);
+  if (hit) {
+    // недавнее — в конец очереди: вытесняется то, о чём давно не спрашивали
+    keep.delete(key);
+    keep.set(key, hit);
+  } else {
+    /** @type {Array<[string, string]>} */
+    const adds = [];
+    /** @type {any} */
+    const note = { add: (/** @type {string} */ path, /** @type {string} */ msg) => void adds.push([path, msg]) };
+    let w;
+    try {
+      w = walkRaw(hero, rules, note);
+    } catch (err) {
+      // запись героя сломана настолько, что проход упал: ошибки до падения отдаём, как раньше, и ничего не запоминаем
+      for (const [path, msg] of adds) r.add(path, msg);
+      throw err;
+    }
+    // в итог попали куски самой записи героя (ответ на выбор не строкой — запись с ошибкой): такой итог не запоминаем
+    if (!plainWalk(w)) {
+      for (const [path, msg] of adds) r.add(path, msg);
+      return w;
+    }
+    hit = { w, adds };
+    keep.set(key, hit);
+    if (keep.size > WALKS_KEEP) keep.delete(/** @type {string} */ (keep.keys().next().value));
+  }
+  for (const [path, msg] of hit.adds) r.add(path, msg);
+  return copyWalk(hit.w);
+}
+
+/** Сколько разных сборок героя помнить на один набор правил (герой, его пробы на экранах создания и уровня). */
+const WALKS_KEEP = 32;
+/** Запомненные проходы: правила → (сборка героя → итог и ошибки). @type {WeakMap<object, Map<string, {w: ReturnType<typeof walkRaw>, adds: Array<[string, string]>}>>} */
+const walks = new WeakMap();
+
+/**
+ * Всё, от чего зависит проход героя, одной строкой. Строка различает и то, что JSON теряет или путает (undefined, NaN,
+ * пропуск в списке), чтобы разные сборки не дали одну строку. null — сборку строкой не назвать (не простые записи, кольцо):
+ * такой проход считается как раньше, без памяти.
+ * @param {any} hero
+ * @returns {string|null}
+ */
+function walkKey(hero) {
+  try {
+    return keyPart(hero.build) + keyPart(hero.house) + keyPart(hero.books) + keyPart(hero.state?.book);
+  } catch {
+    return null;
+  }
+}
+
+/** Значение строкой, по которой его можно однозначно восстановить. @param {any} v @returns {string} */
+function keyPart(v) {
+  switch (typeof v) {
+    case 'string': return 's' + v.length + ':' + v;
+    case 'number': return Number.isFinite(v) && (v !== 0 || 1 / v > 0) ? 'n' + v + ';' : 'N' + (v === 0 ? '-0' : v) + ';';
+    case 'boolean': return v ? 't' : 'f';
+    case 'undefined': return 'u';
+    case 'object': {
+      if (v === null) return 'z';
+      if (Array.isArray(v)) {
+        let s = '[';
+        for (let i = 0; i < v.length; i++) s += i in v ? keyPart(v[i]) : 'h';
+        return s + ']';
+      }
+      const proto = Object.getPrototypeOf(v);
+      if (proto !== Object.prototype && proto !== null) throw NOT_PLAIN;
+      let s = '{';
+      for (const k of Object.keys(v)) s += k.length + ':' + k + keyPart(v[k]);
+      return s + '}';
+    }
+    default: throw NOT_PLAIN;
+  }
+}
+const NOT_PLAIN = new Error('сборка героя не из простых записей');
+
+/** В итоге прохода нет ссылок на куски записи героя: выбранное и замены — простые значения. @param {ReturnType<typeof walkRaw>} w */
+function plainWalk(w) {
+  /** @param {any} x */
+  const plain = (x) => x === null || (typeof x !== 'object' && typeof x !== 'function');
+  for (const list of w.picked.values()) if (!list.every(plain)) return false;
+  for (const m of w.gswap.values()) for (const x of m.values()) if (!plain(x)) return false;
+  return true;
+}
+
+/**
+ * Копия итога прохода: списки и записи свои, а записи правил (умения, варианты) общие, как и были.
+ * @param {ReturnType<typeof walkRaw>} w
+ * @returns {ReturnType<typeof walkRaw>}
+ */
+function copyWalk(w) {
+  return {
+    scores: { ...w.scores },
+    levels: { ...w.levels },
+    subs: { ...w.subs },
+    owned: w.owned.map((o) => ({ ...o })),
+    picked: new Map([...w.picked].map(([k, v]) => [k, [...v]])),
+    feats: [...w.feats],
+    plan: w.plan.map((q) => q.map((d) => ({ ...d }))),
+    gswap: new Map([...w.gswap].map(([k, v]) => [k, new Map(v)])),
+    lvl: w.lvl,
+  };
+}
+
+/** Сам проход героя (без памяти). @param {any} hero @param {Rules} rules @param {Report} r */
+function walkRaw(hero, rules, r) {
   const b = hero.build || {};
   /** @param {string} o */
   const opt = (o) => hero.house?.opt?.[o] === true;
@@ -869,6 +982,18 @@ function abilities(r, b) {
   } else r.add('build.gen', "способ: 'buy', 'array', 'roll' или 'manual'");
 }
 
+/** Заклинания, у которых в эффекте есть действия со своим эффектом: список один на набор правил. @type {WeakMap<object, any[]>} */
+const effActs = new WeakMap();
+/** @param {Rules} rules @returns {any[]} */
+function effActSpells(rules) {
+  let list = effActs.get(rules);
+  if (!list) {
+    list = [...rules.spells.values()].filter((sp) => sp.eff?.acts?.some((/** @type {any} */ x) => x.eff));
+    effActs.set(rules, list);
+  }
+  return list;
+}
+
 /**
  * Текущее состояние: потраченное, состояния, концентрация, облик, призванные, подготовленные заклинания.
  * @param {Report} r @param {any} hero @param {Rules} rules @param {ReturnType<typeof walkHero>} w
@@ -938,7 +1063,7 @@ function state(r, hero, rules, w) {
   }
   for (const it of hero.bag?.items || []) scan(rules.items.get(it.id)?.acts);
   // действия внутри эффекта заклинания (Рывок «Поспешного отступления»): их свой эффект может пережить само заклинание до конца хода
-  for (const sp of rules.spells.values()) if (sp.eff?.acts?.some((/** @type {any} */ x) => x.eff)) scan(sp.eff.acts);
+  for (const sp of effActSpells(rules)) scan(sp.eff.acts);
   for (const [id, v] of Object.entries(s.res || {})) {
     if (!res.has(id)) r.add('state.res', `ресурса «${id}» у героя нет`);
     count(`state.res.${id}`, v);
@@ -1120,12 +1245,18 @@ function state(r, hero, rules, w) {
     const max = maxSpellLvl(cast, rules.classes.get(cid), k);
     const tce = hero.house?.opt?.tce === true;
     const fromLevels = new Set(bookOf(w, cid));
+    // что записано дважды: считаем один раз на список, а не поиском по списку у каждого заклинания (книга бывает в сотни строк)
+    /** @type {Set<any>} */
+    const once = new Set();
+    /** @type {Set<any>} */
+    const twice = new Set();
+    for (const id of list) if (id === id) (once.has(id) ? twice : once).add(id);
     for (const id of list) {
       const sp = rules.spells.get(id);
       if (!sp) r.add(p, `заклинания «${id}» нет`);
       else if (!sp.lists.includes(cast.list) && !(tce && sp.listsOpt?.includes(cast.list))) r.add(p, `«${id}» нет в списке «${cast.list}»`);
       else if (sp.lvl < 1 || sp.lvl > max) r.add(p, `«${id}» ${sp.lvl} круга, а переписать можно 1–${max}`);
-      if (list.indexOf(id) !== list.lastIndexOf(id) || fromLevels.has(id)) r.add(p, `«${id}» уже есть в книге`);
+      if (twice.has(id) || fromLevels.has(id)) r.add(p, `«${id}» уже есть в книге`);
     }
   }
   // подготовленные заклинания

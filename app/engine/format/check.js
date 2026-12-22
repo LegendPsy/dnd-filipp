@@ -211,8 +211,7 @@ function shape(r, path, o, need, may) {
     return false;
   }
   for (const k of need) if (o[k] === undefined) r.add(path, `нет поля «${k}»`);
-  const all = new Set([...need, ...may]);
-  for (const k of Object.keys(o)) if (!all.has(k)) r.add(path, `лишнее поле «${k}»`);
+  for (const k of Object.keys(o)) if (!need.includes(k) && !may.includes(k)) r.add(path, `лишнее поле «${k}»`);
   return true;
 }
 
@@ -290,27 +289,56 @@ function area(r, path, v, ctx) {
   }
 }
 
-/** Ключ изменения по словарю MODS. @param {string} k */
+/**
+ * Разобранный словарь MODS: образец режется на части один раз, а не при каждом вопросе.
+ * @type {Array<{parts: Array<string|{slot: string}>, op: string, n: string}>|null}
+ */
+let modPats = null;
+/** Ответы modRule по ключу: ключей немного (они из правил), а спрашивают их при каждом счёте листа. @type {Map<string, {op: string, n: string, slots: Record<string,string>}|null>} */
+const modRules = new Map();
+
+/**
+ * Ключ изменения по словарю MODS. Ответ один на ключ и общий для всех, кто спросил: его только читают (он заморожен).
+ * @param {string} k
+ * @returns {{op: string, n: string, slots: Record<string,string>}|null}
+ */
 export function modRule(k) {
-  for (const [pat, op, n] of D.MODS) {
-    const parts = pat.split('.');
-    const ks = k.split('.');
+  const hit = modRules.get(k);
+  if (hit !== undefined) return hit;
+  const rule = findModRule(k);
+  if (modRules.size >= 20000) modRules.clear();
+  modRules.set(k, rule);
+  return rule;
+}
+
+/** @param {string} k */
+function findModRule(k) {
+  modPats ??= D.MODS.map(([pat, op, n]) => ({
+    parts: pat.split('.').map((p) => {
+      const m = /^<([a-z]+)>$/.exec(p);
+      return m ? { slot: m[1] } : p;
+    }),
+    op,
+    n,
+  }));
+  const ks = k.split('.');
+  for (const { parts, op, n } of modPats) {
     if (parts.length !== ks.length) continue;
     /** @type {Record<string,string>} */
     const slots = {};
     let ok = true;
     for (let i = 0; i < parts.length && ok; i++) {
-      const m = /^<([a-z]+)>$/.exec(parts[i]);
-      if (!m) ok = parts[i] === ks[i];
+      const p = parts[i];
+      if (typeof p === 'string') ok = p === ks[i];
       else {
-        const dom = D.MOD_SLOTS[m[1]];
+        const dom = D.MOD_SLOTS[p.slot];
         if (dom === undefined) ok = false;
         else if (dom === null) ok = /^[a-z0-9_]+(?:-[a-z0-9_]+)*$/.test(ks[i]);
         else ok = dom.includes(ks[i]);
-        slots[m[1]] = ks[i];
+        slots[p.slot] = ks[i];
       }
     }
-    if (ok) return { op, n, slots };
+    if (ok) return Object.freeze({ op, n, slots: Object.freeze(slots) });
   }
   return null;
 }
