@@ -490,6 +490,7 @@ export function mountMagic(app, ctx, opt = {}) {
         }
     };
     function mark() {
+        var _a;
         const pin = (kv.getItem(pinKey()) || '').split(':')[0];
         tabs.querySelectorAll('.mg-tab').forEach((t, i) => {
             var _a;
@@ -514,6 +515,7 @@ export function mountMagic(app, ctx, opt = {}) {
             });
         }
         secs.forEach((s, i) => s.el.toggleAttribute('inert', i !== cur));
+        panel.classList.toggle('is-rtabs', !!((_a = secs[cur]) === null || _a === void 0 ? void 0 : _a.rtabs));
     }
     function sections() {
         const m = magicOf(ctx);
@@ -624,6 +626,7 @@ export function mountMagic(app, ctx, opt = {}) {
         };
         let page = newPage();
         const over = () => page.el.scrollHeight > page.el.clientHeight + 1;
+        const tune = (pg) => pg.el.classList.toggle('has-acts2', !!pg.el.querySelector('.mg-acts2'));
         const mk = (g, cont) => {
             const gb = el('div', 'mg-group');
             if (g.head) {
@@ -632,9 +635,12 @@ export function mountMagic(app, ctx, opt = {}) {
                     hd.classList.add('is-cont');
                 gb.append(hd);
             }
+            if (gb.querySelector('.mg-kindh'))
+                gb.classList.add('has-kindh');
             const grid = markPlace(el('div', `mg-grid ${g.grid}`), `right.${sec.key}`);
             gb.append(grid);
             page.el.append(gb);
+            tune(page);
             return { gb, grid };
         };
         const tagOn = (pg, tag) => { if (tag && !pg.tags.includes(tag))
@@ -649,8 +655,10 @@ export function mountMagic(app, ctx, opt = {}) {
             }
             if (page.el.querySelectorAll('.mg-group').length > 1) {
                 gb.remove();
+                tune(page);
                 page = newPage();
                 page.el.append(gb);
+                tune(page);
                 if (!over()) {
                     tagOn(page, tag);
                     return;
