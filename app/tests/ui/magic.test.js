@@ -5,6 +5,8 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { startServer } from '../helpers/server.js';
 import { launch, watchErrors, waitReady, showMagic, OUT_DIR } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
@@ -317,3 +319,63 @@ test('умения и магия: пустых карточек запаса н�
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+// ——— скорость без смены вида (2026-12-22) ———
+// Шторка раскладывает плитки по листам, вставляя их по одной и меряя лист. Пока в стилях стоял :has() на всю шторку
+// или на лист («у листа есть умения в две колонки», «у раздела есть закладки»), браузер после КАЖДОЙ плитки заново
+// обходил всю шторку: у волшебника 20 уровня она открывалась секундами. Теперь то же самое говорит класс, который
+// ставит сама шторка (magic.js: has-acts2, has-kindh, is-rtabs). Вид тот же; проверки ниже сторожат обе половины.
+
+test('умения и магия: в стилях шторки нет :has() на всю шторку, раздел, лист или группу', () => {
+  const css = readFileSync(fileURLToPath(new URL('../../engine/ui/magic.css', import.meta.url)), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  /** Большие коробки шторки: в каждой десятки и сотни плиток. */
+  const BIG = /\.(mg|mg-layer|mg-track|mg-sec|mg-body|mg-page|mg-group|mg-grid)(?![\w-])/;
+  const bad = [];
+  for (const m of css.matchAll(/([^{}]+)\{/g)) {
+    for (const sel of m[1].split(',')) {
+      // простой селектор, на котором висит :has(): всё от последнего пробела или знака связи до «:has(»
+      for (const h of sel.matchAll(/([^\s>+~]*):(?:not\(:)?has\(/g)) if (BIG.test(h[1])) bad.push(sel.trim());
+    }
+  }
+  assert.deepEqual(bad, [], ':has() на большой коробке шторки: поставьте класс из magic.js (как has-acts2), иначе каждая вставленная плитка заново обходит всю шторку');
+});
+
+for (const [hero, lay] of /** @type {Array<[string, string]>} */ ([['', 'kind'], ['', 'dense'], ['art20', 'kind'], ['art20', 'dense'], ['monk20', 'kind'], ['monk20', 'dense'], ['druid', 'dense'], ['wiz20', 'kind']])) {
+  test(`умения и магия: классы листа и группы стоят ровно там, где их поставил бы :has() — ${hero || 'чародей'}, ${lay}`, async () => {
+    const ph = PHONES[1];
+    const ctx = await browser.newContext({ ...ph.options, hasTouch: true });
+    const page = await ctx.newPage();
+    const errors = watchErrors(page);
+    await page.addInitScript((/** @type {string} */ l) => sessionStorage.setItem('magic-layout', l), lay);
+    await page.goto(server.appUrl + `stand/sheet/?tab=fight${hero ? `&hero=${hero}` : ''}`);
+    await waitReady(page);
+    await openMagic(page, ph.options.viewport?.width || 360);
+    const check = () => page.evaluate(() => {
+      /** @type {string[]} */
+      const bad = [];
+      const panel = /** @type {HTMLElement} */ (document.querySelector('.mg'));
+      const pages = [...panel.querySelectorAll('.mg-page')];
+      for (const [i, pg] of pages.entries()) {
+        if (pg.classList.contains('has-acts2') !== !!pg.querySelector('.mg-acts2')) bad.push(`лист ${i}: has-acts2`);
+        for (const [k, g] of [...pg.querySelectorAll('.mg-group')].entries()) {
+          if (g.classList.contains('has-kindh') !== !!g.querySelector('.mg-kindh')) bad.push(`лист ${i}, группа ${k}: has-kindh`);
+        }
+      }
+      if (panel.classList.contains('is-rtabs') !== !!panel.querySelector('.mg-sec.has-r:not([inert])')) bad.push('is-rtabs');
+      return { bad, pages: pages.length, secs: panel.querySelectorAll('.mg-sec').length };
+    });
+    const first = await check();
+    assert.deepEqual(first.bad, []);
+    assert.ok(first.pages >= 1);
+    // по каждому разделу (ленты снизу): закладки листов есть не у всех, монеты-фильтры встают по открытому
+    const tabs = page.locator('.mg-tab');
+    for (let i = 0; i < await tabs.count(); i++) {
+      await tabs.nth(i).tap();
+      await page.waitForTimeout(450);
+      assert.deepEqual((await check()).bad, [], `раздел ${i}`);
+    }
+    assert.deepEqual(await overflow(page), []);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  });
+}

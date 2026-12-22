@@ -583,6 +583,9 @@ export function mountMagic(app, ctx, opt = {}) {
     }
     // открытый раздел для проверок и чтения вслух
     secs.forEach((s, i) => s.el.toggleAttribute('inert', i !== cur));
+    // у открытого раздела справа закладки листов: монеты-фильтры стоят левее них (magic.css). Класс вместо :has() в стилях:
+    // с :has() браузер заново обходил всю шторку после каждой вставленной плитки
+    panel.classList.toggle('is-rtabs', !!secs[cur]?.rtabs);
   }
 
   /** Разделы по выбранной раскладке; «Плотно» — все виды одним разделом подряд. @returns {Section[]} */
@@ -689,13 +692,18 @@ export function mountMagic(app, ctx, opt = {}) {
     };
     let page = newPage();
     const over = () => page.el.scrollHeight > page.el.clientHeight + 1;
+    /** На листе есть умения в две колонки: особенности на нём чуть плотнее (magic.css). Зовётся после каждой смены групп листа. @param {Page} pg */
+    const tune = (pg) => pg.el.classList.toggle('has-acts2', !!pg.el.querySelector('.mg-acts2'));
     /** @param {Group} g @param {boolean} cont */
     const mk = (g, cont) => {
       const gb = el('div', 'mg-group');
       if (g.head) { const hd = g.head(); if (cont) hd.classList.add('is-cont'); gb.append(hd); }
+      // группа с именем вида («Плотно»): первой на листе без заголовка ей не нужен отступ под шестерёнку (magic.css)
+      if (gb.querySelector('.mg-kindh')) gb.classList.add('has-kindh');
       const grid = markPlace(el('div', `mg-grid ${g.grid}`), `right.${sec.key}`);
       gb.append(grid);
       page.el.append(gb);
+      tune(page);
       return { gb, grid };
     };
     /** @param {Page} pg @param {string} tag */
@@ -708,8 +716,10 @@ export function mountMagic(app, ctx, opt = {}) {
       // не влезла в остаток — целиком на новый лист
       if (page.el.querySelectorAll('.mg-group').length > 1) {
         gb.remove();
+        tune(page);
         page = newPage();
         page.el.append(gb);
+        tune(page);
         if (!over()) { tagOn(page, tag); return; }
       }
       // больше листа сама — по частям, каждая часть с нового листа
