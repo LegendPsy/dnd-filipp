@@ -38,16 +38,26 @@ jobs:
     timeout-minutes: 10
     outputs:
       parts: ${{ steps.parts.outputs.parts }}
+      docs: ${{ steps.docs.outputs.docs }}
     defaults:
       run:
         working-directory: app
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: app/package-lock.json
+      # PR, который меняет только app/docs/ и app/README.md, проходит штамп и типы, без браузерных проверок
+      - name: Только документы?
+        id: docs
+        if: github.event_name == 'pull_request'
+        run: |
+          docs=$(node tools/test-part.js --docs-only origin/${{ github.base_ref }})
+          echo "docs=$docs" >> "$GITHUB_OUTPUT"
       - run: npm ci
       # Штамп (sw.js, version.js, loadmap.js, legacy/) в PR не коммитится: его собирает здесь
       # сама проверка, а в main его докладывает workflow «Штамп версии» (.github/workflows/stamp.yml).
@@ -62,6 +72,7 @@ jobs:
   tests:
     name: Тесты (${{ matrix.part }})
     needs: prep
+    if: needs.prep.outputs.docs != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
@@ -105,6 +116,9 @@ jobs:
         env:
           PREP: ${{ needs.prep.result }}
           TESTS: ${{ needs.tests.result }}
+          DOCS: ${{ needs.prep.outputs.docs }}
         run: |
-          echo "Штамп и типы: $PREP; тесты: $TESTS"
-          test "$PREP" = success && test "$TESTS" = success
+          echo "Штамп и типы: $PREP; тесты: $TESTS; только документы: $DOCS"
+          want=success
+          if [ "$DOCS" = true ]; then want=skipped; fi
+          test "$PREP" = success && test "$TESTS" = "$want"

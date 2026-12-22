@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { APP_DIR, listAppFiles, fileHash, versionOf } from '../../tools/files.js';
 import { build } from '../../tools/stamp.js';
 import { checkMix } from '../../tools/guard-pr.js';
-import { allTests, split, REST } from '../../tools/test-part.js';
+import { allTests, split, jobs, docsOnly, SLICES, REST } from '../../tools/test-part.js';
 
 test('на телефон не уходят проверки, инструменты, описания и исходник sw', () => {
   const files = listAppFiles();
@@ -87,4 +87,22 @@ test('части проверок для GitHub: каждый файл пров�
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('машины GitHub: ни один файл и ни одна проверка не теряются при делении', () => {
+  const all = jobs();
+  assert.deepEqual([...new Set(Object.values(all).flatMap((j) => j.files))].sort(), allTests());
+  for (const [name, { files }] of Object.entries(all)) assert.ok(files.length > 0, `часть «${name}» пустая`);
+  for (const [name, { file, patterns }] of Object.entries(SLICES)) {
+    // последняя машина части пропускает ровно то, что взяли остальные
+    const last = all[`${name}-${patterns.length + 1}`];
+    assert.deepEqual(last.filter, patterns.map((re) => `--test-skip-pattern=${re}`));
+    patterns.forEach((re, i) => assert.deepEqual(all[`${name}-${i + 1}`], { files: [file], filter: [`--test-name-pattern=${re}`] }));
+  }
+});
+
+test('лёгкий прогон только для документов', () => {
+  assert.equal(docsOnly(['app/docs/README.md', 'app/README.md']), true);
+  for (const p of ['app/index.html', 'app/tests/sources/x.md', 'README.md', '.github/workflows/app.yml']) assert.equal(docsOnly(['app/docs/a.md', p]), false, p);
+  assert.equal(docsOnly([]), false);
 });
