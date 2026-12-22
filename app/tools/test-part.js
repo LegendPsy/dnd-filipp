@@ -5,6 +5,7 @@
 //   node tools/test-part.js --matrix   список частей для GitHub (JSON)
 //   node tools/test-part.js <часть>    запустить одну часть (как на GitHub)
 //   node tools/test-part.js --list     какие файлы в какой части
+//   node tools/test-part.js --docs-only origin/main   true, если в PR только документы
 //
 // Надёжность: всё, что не названо в PARTS, само попадает в часть «rest». Новый
 // файл проверок не может потеряться; файл из PARTS, которого больше нет, это
@@ -12,7 +13,7 @@
 // замеры скорости не делят процессор с другими проверками.
 import { readdirSync, existsSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const APP = fileURLToPath(new URL('..', import.meta.url));
@@ -34,10 +35,14 @@ export const PARTS = {
   // 3D-лоток бросков: настоящий WebGL на четырёх телефонах, ~3 минуты; в «rest» он вытеснял её за 15 минут
   // «Можно ещё к этому броску» в лотке (~15 секунд, 2026-12-19); умения «после промаха» в лотке (~10 секунд)
   // сверка «лоток показывает всё, что знает ядро» на 250 героях (~1 минута, 2026-12-20)
-  tray: ['tests/ui/tray.test.js', 'tests/ui/tray-boost.test.js', 'tests/ui/tray-more.test.js', 'tests/ui/miss-tray.test.js', 'tests/ui/tray-back.test.js', 'tests/ui/tray-any-roll.test.js', 'tests/core/tray-audit.test.js'],
+  // остальное лотка отдельно от самого лотка (2026-12-22: вместе до 8,5 минут)
+  'tray-more': ['tests/ui/tray-boost.test.js', 'tests/ui/tray-more.test.js', 'tests/ui/miss-tray.test.js', 'tests/ui/tray-back.test.js', 'tests/ui/tray-any-roll.test.js', 'tests/core/tray-audit.test.js'],
+  tray: ['tests/ui/tray.test.js'],
+  // создание, магия, плитки (отделено от ui-drawers 2026-12-22: вместе шли ~8 минут)
+  'ui-create': ['tests/ui/magic.test.js', 'tests/ui/create.test.js', 'tests/ui/one-tile.test.js', 'tests/ui/tile-spend.test.js'],
   // шторки, вкладки, создание: ~3 минуты; без них «rest» упирался в 15 минут (2026-12-13) ; значки запасов на всех экранах (~1 минута, 2026-12-15)
   // умения «само» пометкой у героев всех классов (~1,5 минуты, 2026-12-19)
-  'ui-drawers': ['tests/ui/auto-mark.test.js', 'tests/ui/res-everywhere.test.js', 'tests/ui/side.test.js', 'tests/ui/swipe-drag.test.js', 'tests/ui/tab-order.test.js', 'tests/ui/magic.test.js', 'tests/ui/create.test.js', 'tests/ui/one-tile.test.js', 'tests/ui/tile-spend.test.js'],
+  'ui-drawers': ['tests/ui/auto-mark.test.js', 'tests/ui/res-everywhere.test.js', 'tests/ui/side.test.js', 'tests/ui/swipe-drag.test.js', 'tests/ui/tab-order.test.js'],
   // экраны «Боя», сумки, хитов и обход всех экранов на латиницу (~2 минуты одна она): «rest» снова упирался в 15 минут (2026-12-14)
   // стенд, замер скорости, обновление, старые телефоны (~2 минуты): «rest» снова упирался в 15 минут (2026-12-15)
 // обход героев всех классов по экранам и нажатиям, отказы без молчания (~10 минут, 2026-12-19)
@@ -57,6 +62,22 @@ export const PARTS = {
   'ui-screens': ['tests/ui/no-latin.test.js', 'tests/ui/fight.test.js', 'tests/ui/fight-foot.test.js', 'tests/ui/bag.test.js', 'tests/ui/on-me.test.js', 'tests/ui/hp-sheet.test.js', 'tests/ui/actions.test.js'],
 };
 export const REST = 'rest';
+
+/** На столько машин делится «rest»: файлы раздаются по очереди. */
+const REST_JOBS = 3;
+
+/**
+ * Долгая часть, где почти всё время в нескольких проверках одного файла, делится ПО НАЗВАНИЯМ проверок.
+ * Каждый образец (регулярное выражение) получает свою машину, а ещё одна, последняя, берёт всё, что
+ * не подошло ни под один образец. Поэтому новая или переименованная проверка потеряться не может.
+ * @type {Record<string, string[]>}
+ */
+export const SLICES = {
+  // два обхода нажатиями по 3,5–5,5 минуты и обходы вида (~5 минут вместе)
+  'ui-holes': ['ни нажатий в пустоту — чародей$', 'ни нажатий в пустоту — друидка$'],
+  // 5 героев, по двое сразу
+  'ui-acts': ['во всех шторках — (чародей|art20|berserk)$'],
+};
 
 /** Все файлы проверок (tests/**\/*.test.js), пути от app/. @param {string} [dir] */
 export function allTests(dir = APP) {
@@ -90,21 +111,55 @@ export function split(dir = APP) {
   return { ...PARTS, [REST]: all.filter((f) => !named.includes(f)) };
 }
 
+/**
+ * Машины GitHub: имя, файлы и отбор проверок по названию. Долгие идут первыми.
+ * @param {string} [dir]
+ * @returns {Record<string, {files: string[], filter: string[]}>}
+ */
+export function jobs(dir = APP) {
+  const parts = split(dir);
+  /** @type {Record<string, {files: string[], filter: string[]}>} */
+  const out = {};
+  for (let i = 0; i < REST_JOBS; i++) out[`${REST}-${i + 1}`] = { files: parts[REST].filter((_, n) => n % REST_JOBS === i), filter: [] };
+  for (const [name, patterns] of Object.entries(SLICES)) {
+    const files = parts[name];
+    patterns.forEach((re, i) => { out[`${name}-${i + 1}`] = { files, filter: [`--test-name-pattern=${re}`] }; });
+    out[`${name}-${patterns.length + 1}`] = { files, filter: patterns.map((re) => `--test-skip-pattern=${re}`) };
+  }
+  for (const [name, files] of Object.entries(parts)) if (name !== REST && !SLICES[name]) out[name] = { files, filter: [] };
+  return out;
+}
+
+/**
+ * PR только с документами: браузерные проверки ему не нужны (ни одна проверка эти файлы не читает).
+ * Список нарочно узкий; пустой список документами не считается.
+ * @param {string[]} paths изменённые файлы от корня репозитория
+ */
+export function docsOnly(paths) {
+  return paths.length > 0 && paths.every((p) => p.startsWith('app/docs/') || p === 'app/README.md');
+}
+
 const isMain = process.argv[1] && import.meta.url === new URL('file://' + process.argv[1]).href;
 if (isMain) {
   const arg = process.argv[2];
-  const parts = split();
-  if (arg === '--matrix') {
-    console.log(JSON.stringify(Object.keys(parts)));
-  } else if (arg === '--list') {
-    for (const [name, files] of Object.entries(parts)) console.log(name + ':\n  ' + files.join('\n  '));
-  } else if (arg && parts[arg]) {
-    const files = parts[arg];
-    console.log(`Часть «${arg}»: ${files.length} файлов`);
-    const r = spawnSync(process.execPath, ['--test', '--test-concurrency=1', ...files], { cwd: APP, stdio: 'inherit' });
-    process.exit(r.status ?? 1);
+  if (arg === '--docs-only') {
+    // --no-renames: перенос кода в папку документов виден и как удаление кода
+    const out = execFileSync('git', ['-c', 'core.quotePath=false', 'diff', '--name-only', '--no-renames', `${process.argv[3] || 'origin/main'}...HEAD`], { encoding: 'utf8' });
+    console.log(docsOnly(out.split('\n').filter(Boolean)));
   } else {
-    console.error(`Нет такой части: ${arg ?? '(не указана)'}. Есть: ${Object.keys(parts).join(', ')}`);
-    process.exit(1);
+    const all = jobs();
+    if (arg === '--matrix') {
+      console.log(JSON.stringify(Object.keys(all)));
+    } else if (arg === '--list') {
+      for (const [name, { files, filter }] of Object.entries(all)) console.log([name + ':', ...filter, ...files].join('\n  '));
+    } else if (arg && all[arg]) {
+      const { files, filter } = all[arg];
+      console.log(`Часть «${arg}»: ${files.length} файлов ${filter.join(' ')}`);
+      const r = spawnSync(process.execPath, ['--test', '--test-concurrency=1', ...filter, ...files], { cwd: APP, stdio: 'inherit' });
+      process.exit(r.status ?? 1);
+    } else {
+      console.error(`Нет такой части: ${arg ?? '(не указана)'}. Есть: ${Object.keys(all).join(', ')}`);
+      process.exit(1);
+    }
   }
 }
