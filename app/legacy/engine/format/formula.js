@@ -292,7 +292,13 @@ export function evaluate(f, vars, roller) {
     return ev(n);
 }
 export function toDice(f, vars) {
-    const n = typeof f === 'object' ? f : parse(f);
+    let n = typeof f === 'object' ? f : parse(f);
+    let floor;
+    if (n.t === 'fn' && n.name === 'max' && n.args.length === 2 && hasDice(n.args[0]) !== hasDice(n.args[1])) {
+        const [a, b] = hasDice(n.args[0]) ? [n.args[0], n.args[1]] : [n.args[1], n.args[0]];
+        floor = evaluate(b, vars);
+        n = a;
+    }
     const walk = (x, sign, acc) => {
         if (x.t === 'bin' && (x.op === '+' || x.op === '-')) {
             walk(x.a, sign, acc);
@@ -319,7 +325,10 @@ export function toDice(f, vars) {
         }
         return acc;
     };
-    return walk(n, 1, { dice: [], k: 0 });
+    const out = walk(n, 1, { dice: [], k: 0 });
+    if (floor !== undefined)
+        out.floor = floor;
+    return out;
 }
 export function average(f, vars) {
     const { dice, k } = toDice(f, vars);

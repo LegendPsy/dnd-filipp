@@ -1,7 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/core/ctx.js
 import * as D from '../format/dict.js';
-import { toDice, evaluate } from '../format/formula.js';
+import { toDice, evaluate, FormulaError } from '../format/formula.js';
 import { walkHero } from '../format/hero.js';
 import { Report } from '../format/check.js';
 import { derive, tierOf, attunedCount } from './derive.js';
@@ -208,6 +208,8 @@ export class Ctx {
             const f = String(this.subst()(x.f)).trim();
             const minus = f.startsWith('-');
             const plan = toDice(minus ? f.slice(1) : f, this.vars({}));
+            if (plan.floor !== undefined)
+                throw new FormulaError('«не меньше N» бывает только у отдельного броска, не у прибавки к к20');
             for (const { n, d } of plan.dice) {
                 const neg = minus !== n < 0;
                 for (let i = 0; i < Math.abs(n); i++)
@@ -262,6 +264,7 @@ export class Ctx {
         }
     }
     dice(f, o) {
+        var _a;
         const plan = toDice(this.subst()(f), this.vars(o.owner, o.more));
         let dice = plan.dice.filter((q) => q.n);
         if (o.crit) {
@@ -285,7 +288,7 @@ export class Ctx {
                 total += sign * (o.min && v < o.min ? o.min : v);
             }
         }
-        const e = { kind: o.kind, dice: out, mod: plan.k + (o.plus || 0), total: Math.max(0, total), of: o.of, tags: o.tags, crit: o.crit || undefined, min: o.min };
+        const e = { kind: o.kind, dice: out, mod: plan.k + (o.plus || 0), total: Math.max((_a = plan.floor) !== null && _a !== void 0 ? _a : 0, total), of: o.of, tags: o.tags, crit: o.crit || undefined, min: o.min };
         if (o.max)
             e.max = true;
         const fromF = o.parts ? [] : [...String(f).matchAll(/\+\s*(spell\.mod|mod\.(str|dex|con|int|wis|cha))\b/g)].map((m) => {

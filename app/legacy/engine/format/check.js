@@ -205,9 +205,8 @@ function shape(r, path, o, need, may) {
     for (const k of need)
         if (o[k] === undefined)
             r.add(path, `нет поля «${k}»`);
-    const all = new Set([...need, ...may]);
     for (const k of Object.keys(o))
-        if (!all.has(k))
+        if (!need.includes(k) && !may.includes(k))
             r.add(path, `лишнее поле «${k}»`);
     return true;
 }
@@ -286,31 +285,50 @@ function area(r, path, v, ctx) {
                 r.add(`${path}.${k}`, 'ждал футы числом');
     }
 }
+let modPats = null;
+const modRules = new Map();
 export function modRule(k) {
-    for (const [pat, op, n] of D.MODS) {
-        const parts = pat.split('.');
-        const ks = k.split('.');
+    const hit = modRules.get(k);
+    if (hit !== undefined)
+        return hit;
+    const rule = findModRule(k);
+    if (modRules.size >= 20000)
+        modRules.clear();
+    modRules.set(k, rule);
+    return rule;
+}
+function findModRule(k) {
+    modPats !== null && modPats !== void 0 ? modPats : (modPats = D.MODS.map(([pat, op, n]) => ({
+        parts: pat.split('.').map((p) => {
+            const m = /^<([a-z]+)>$/.exec(p);
+            return m ? { slot: m[1] } : p;
+        }),
+        op,
+        n,
+    })));
+    const ks = k.split('.');
+    for (const { parts, op, n } of modPats) {
         if (parts.length !== ks.length)
             continue;
         const slots = {};
         let ok = true;
         for (let i = 0; i < parts.length && ok; i++) {
-            const m = /^<([a-z]+)>$/.exec(parts[i]);
-            if (!m)
-                ok = parts[i] === ks[i];
+            const p = parts[i];
+            if (typeof p === 'string')
+                ok = p === ks[i];
             else {
-                const dom = D.MOD_SLOTS[m[1]];
+                const dom = D.MOD_SLOTS[p.slot];
                 if (dom === undefined)
                     ok = false;
                 else if (dom === null)
                     ok = /^[a-z0-9_]+(?:-[a-z0-9_]+)*$/.test(ks[i]);
                 else
                     ok = dom.includes(ks[i]);
-                slots[m[1]] = ks[i];
+                slots[p.slot] = ks[i];
             }
         }
         if (ok)
-            return { op, n, slots };
+            return Object.freeze({ op, n, slots: Object.freeze(slots) });
     }
     return null;
 }
