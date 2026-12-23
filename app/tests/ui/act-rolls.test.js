@@ -59,11 +59,12 @@ for (const [w, h] of [[390, 844], [360, 640]]) {
     for (const n of ['Ярость', 'Бешенство']) {
       await page.locator('.ft-card', { hasText: n }).first().click();
       await page.locator('.drawer :is(.go, .way-tile)', { hasText: 'Использовать' }).click();
-      await page.locator('.drawer .ft-note', { hasText: 'готово' }).first().waitFor();
-      await page.locator('.drawer-close').first().click();
+      // применили — карточка закрылась сама (Алексей 2026-12-23)
+      await page.locator('.drawer-layer').waitFor({ state: 'hidden' });
     }
     await page.locator('.ft-card', { hasText: 'Атака в бешенстве' }).first().click();
-    const go = page.locator('.drawer :is(.go, .way-tile)', { hasText: 'Использовать' });
+    // кнопка называет следующий шаг, описание уходит, на его месте — чем бить (Алексей 2026-12-23)
+    const go = page.locator('.drawer .use-btn', { hasText: 'Выбрать, чем бить' });
     await fits(go, w);
     await go.click();
     const atk = page.locator('.drawer .act-atks .ft-card', { hasText: 'Секира' });

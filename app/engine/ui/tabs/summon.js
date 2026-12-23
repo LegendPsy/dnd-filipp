@@ -13,8 +13,8 @@ import { spendMarkOf, spellReady } from './charges.js';
 import { dice } from './bag.js';
 import { dmgMark, condMark } from '../marks.js';
 import {
-  askNeed, askThen, noLine, fixLine, castButtons, numField,
-  logOf, d20Text, useHead, dmgWord, COST_WORDS, rollAt, useMark, inWin, useTail,
+  askNeed, askThen, askOf, pickLabel, noLine, fixLine, castButtons, numField,
+  logOf, d20Text, useHead, dmgWord, COST_WORDS, rollAt, useMark, inWin, useTail, saveLine,
 } from './fight.js';
 import { actsOf } from '../drawer.js';
 import { tileOf, marksOf } from '../tile.js';
@@ -194,7 +194,7 @@ export function atkStart(ctx, flow, x, a, more) {
  */
 export function useNow(ctx, flow, x, n, steps, a) {
   if (!ctx.useOn?.()) return;
-  ctx.useFlow?.(flow, { name: `${x.name}: ${n}`, steps, ...(a ? { tile: useHead(tileOf(ctx, { kind: 'sum', s: x.s, a })) } : {}), after: () => sumSheet(ctx, x.s.uid, { mode: 'act' }) });
+  ctx.useFlow?.(flow, { name: `${x.name}: ${n}`, steps, ...(a ? { tile: useHead(tileOf(ctx, { kind: 'sum', s: x.s, a })) } : {}) });
 }
 
 /** Итог броска атаки и вопрос мастеру. @param {any} roll @param {any} at */
@@ -618,6 +618,7 @@ function callSpellSheet(ctx, x) {
     body: (box) => {
       const facts = el('dl', 'tk-facts');
       for (const [k, v] of [['Время', f.time], ['Дальность', f.range], ['Длительность', f.dur], ['Компоненты', f.comp]]) if (v) facts.append(el('dt', '', k), el('dd', '', v));
+      if (saveLine(rec, sp)) facts.append(el('dt', '', 'Спасбросок'), el('dd', '', saveLine(rec, sp)));
       box.append(facts);
       const t = spellTexts[rec.id];
       if (t?.f) sayMarked(box, t.f); else if (t?.s) sayMarked(box, t.s);
@@ -662,7 +663,10 @@ function callActSheet(ctx, a) {
         ctx.redraw();
         afterCall(ctx, r, a.n);
       };
-      actsOf(box).append(useBtn(() => send({ t: 'use', act: a.id }), { mark: spendMarkOf(ctx, a), spent: !spellReady(ctx, a) }), out);
+      const cmd = { t: 'use', act: a.id };
+      const { need } = askOf(ctx, cmd);
+      // выбор существа — своим окном на месте описания, как у «Дикого облика» (fight.js askNeed)
+      actsOf(box).append(useBtn(() => send(cmd), { label: pickLabel(need, a.n), mark: spendMarkOf(ctx, a), spent: !spellReady(ctx, a) }), out);
     },
   });
 }

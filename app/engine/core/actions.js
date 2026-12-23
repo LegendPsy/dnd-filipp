@@ -1176,6 +1176,16 @@ export function cast(c, cmd) {
       c.no('need-weapon', `«${rec.n}» бьёт рукопашным оружием: возьмите его в руку в «Экипировке»`, { go: 'item.wear' });
     }
   }
+  // заклинание на оружие в руке (Дубинка: дубинка или боевой посох): без такого оружия оно ни на что не ляжет
+  const only = ready ? [] : (rec.eff?.mods || []).filter((/** @type {any} */ m) => m.k === 'weapon.die' && String(m.if || '').startsWith('with:')).flatMap((/** @type {any} */ m) => m.if.slice(5).split('|'));
+  if (only.length && !(c.h.bag?.items || []).some((/** @type {any} */ x) => {
+    if (!['main', 'off', 'both'].includes(x.eq)) return false;
+    const of = c.rules.items.get(x.id)?.base?.of;
+    return only.includes(x.id) || only.includes(x.base) || (Array.isArray(of) && of.length === 1 && only.includes(of[0]));
+  })) {
+    const words = only.map((/** @type {string} */ id) => `«${c.rules.items.get(id)?.n || id}»`).join(' или ');
+    c.no('need-weapon', `«${rec.n}» ложится только на оружие в руке: ${words}. Возьмите его в руку в «Экипировке»`, { go: 'item.wear' });
+  }
   // время хода
   if (!c.viaAct && (via !== 'ritual' || cmd.quick)) c.spend(time, { spell: { lvl: rec.lvl, time } });
 

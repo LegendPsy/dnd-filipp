@@ -140,3 +140,15 @@ export async function openTab(page, id) {
   if (await now() !== id) await btn.click();
   await page.waitForFunction((id) => document.querySelector('.sheet[data-tab]')?.getAttribute('data-tab') === id, id);
 }
+
+/**
+ * Стать зверем с «Боя» так, как это делает игрок: плитка «Дикий облик» → «Использовать» → зверь из списка.
+ * @param {import('playwright').Page} page @param {string} creature @param {{find?: string}} [o]
+ */
+export async function beShape(page, creature, o = {}) {
+  await page.locator('.ft-cls .ft-card', { hasText: 'Дикий облик' }).first().click();
+  await page.locator('.drawer-layer.is-open .use-btn').click();
+  await page.locator('.fm-c').first().waitFor();
+  if (o.find) await page.fill('.gr-find', o.find);
+  await page.locator(`.fm-c[data-creature="${creature}"]`).click();
+}

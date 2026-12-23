@@ -10,8 +10,8 @@
 //  — «Отменить всё» возвращает потраченное, кубики после него ложатся теми же числами;
 //  — усиление броска окно не закрывает и чужих кубиков не трогает: у каждого луча свой кубик;
 //  — сверху та же плитка, что на «Бое»; всё помещается на всех телефонах;
-//  — так же идут дела призванных существ и вещи из сумки (зелье, палочка с зарядами): после конца лист существа или
-//    шторка вещи остаются на месте, а не закрываются.
+//  — так же идут дела призванных существ и вещи из сумки (зелье, палочка с зарядами): после «Готово»
+//    закрывается и шторка вещи (Алексей 2026-12-23), после «Отменить всё» она остаётся на месте.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
@@ -103,7 +103,7 @@ async function open(o = {}) {
 async function castRays(page, way = 'all') {
   const n = await lands(page);
   await page.locator('.ft-fields .ft-card[data-atk="scorching-ray"]').click();
-  if (way === 'one') await page.locator('.drawer .mode-b[data-way="one"]').click();
+  if (way === 'one') await page.locator('.drawer .mode-sw-b[data-mode="one"]').click();
   await page.locator('.drawer .ft-flow .use-btn').click();
   await page.locator(`${NOTICE} .slot-tile[data-lvl="2"]`).click();
   await page.locator('.r2-layer.is-open.is-use').waitFor();
@@ -478,7 +478,7 @@ test('призванное существо: атака в том же окне 
   await ctx.close();
 });
 
-test('вещи: зелье и палочка с зарядами в том же окне; «Отменить всё» возвращает вещь, шторка вещи остаётся', async () => {
+test('вещи: зелье и палочка с зарядами в том же окне; «Отменить всё» возвращает вещь, «Готово» закрывает всё', async () => {
   const { ctx, page, errors } = await open({ dice: 'mid', phone: PHONES[0] });
   /** @param {string} q @param {string} id */
   const addItem = async (q, id) => {
@@ -523,8 +523,7 @@ test('вещи: зелье и палочка с зарядами в том же 
   await page.locator('.r2-done').click();
   await gone();
   assert.equal(await potions(), 0);
-  assert.match(await page.locator('.drawer').last().innerText(), /Вы восстановили \d+ хит/, 'слова итога остались в шторке вещи');
-  await page.locator('.drawer-close').last().click();
+  // применили — закрылась и шторка вещи (Алексей 2026-12-23: «чтобы все после использования закрывались»)
   await page.waitForSelector('.drawer-layer', { state: 'hidden' });
 
   // палочка: взять в руку, настроиться, «Огненный шар» за 3 заряда
@@ -550,8 +549,10 @@ test('вещи: зелье и палочка с зарядами в том же 
   await fits(page, 'палочка');
   await page.locator('.r2-done').click();
   await gone();
+  await page.waitForSelector('.drawer-layer', { state: 'hidden' });
+  await page.click('[data-place="main"]');
+  await page.click('.gr-held .b2-it');
   await page.waitForFunction(() => /Заряды: 4 из 7/.test(document.querySelector('.ch-box')?.textContent || ''));
-  assert.match(await page.textContent('.ch-box .ft-note') || '', /Огненный шар: наложено, V круг/);
   // «Отменить всё» возвращает заряды
   n = await lands(page);
   await page.click('.ch-spell .ft-chip >> text=2 заряда · IV круг');

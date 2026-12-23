@@ -10,7 +10,7 @@ import { castOf } from '../../format/hero.js';
 import { sellPrice, priceHint } from '../../core/things.js';
 import { coins, costWords, num, pounds, plural, roman, span, COIN_WORDS } from '../words.js';
 import { el, btn, useBtn, say, sayMarked } from './parts.js';
-import { holdToPin, askNeed, noLine, concAsk, saveWords, actSheet, actRollWords, useHead, useOne, useOneDone, blowCmd, blowNext, blowSteps } from './fight.js';
+import { holdToPin, goLabel, askNeed, noLine, concAsk, saveWords, actSheet, actRollWords, useHead, useOne, useOneDone, blowCmd, blowNext, blowSteps } from './fight.js';
 import { loadOf } from '../../core/load.js';
 import { tipRow } from '../tips.js';
 import { itemText } from '../../../texts/ru/items/index.js';
@@ -519,22 +519,15 @@ function useBlock(ctx, box, it, rec, show, out, shown = false) {
       const send = (cmd) => {
         if (!swapOk && concAsk(ctx, out, cmd, () => { swapOk = true; send(cmd); })) return;
         // бросок вещи (зелье, масло, метательное) идёт в окне применения, итог словами встаёт там же;
-        // окно закрыли — шторка вещи рисуется заново, слова итога остаются пометкой, если применение не отменили
+        // «Отменить всё» — шторка вещи рисуется заново
         const name = rec?.n ?? it.name ?? 'Вещь';
-        let said = '';
         const flow = useOne(ctx, top, {
           name, tile: useHead(tileOf(ctx, { kind: 'act', act: a }), actRef(ctx, a) || ''), steps: blowSteps(ctx, a, cmd),
-          after: (how) => { if (how !== 'undo' && said) USED = { uid: it.uid, name, text: said }; show(); },
+          undone: show,
         });
-        const blow = /** @type {any} */ ({ end: (/** @type {any} */ r1) => { said = usedWords(ctx, a, r1); useOneDone(flow, said); } });
+        const blow = /** @type {any} */ ({ end: (/** @type {any} */ r1) => useOneDone(flow, usedWords(ctx, a, r1)) });
         /** итог встал в окне применения; бросок атаки сперва спросит «попал или мимо» @param {any} r1 */
-        const shown = (r1) => {
-          if (blowNext(ctx, flow, a, r1, blow)) { said = usedWords(ctx, a, r1); return true; }
-          const text = usedWords(ctx, a, r1);
-          if (!useOneDone(flow, text)) return false;
-          said = text;
-          return true;
-        };
+        const shown = (r1) => blowNext(ctx, flow, a, r1, blow) || useOneDone(flow, usedWords(ctx, a, r1));
         // в окне к броску что-то применили (преимущество словом мастера) или отменили его
         const r = ctx.play(blowCmd(ctx, a, cmd), (/** @type {any} */ r2) => {
           if (r2.cancelled) { ctx.drawer.hide(); ctx.redraw(); return; }
@@ -553,7 +546,7 @@ function useBlock(ctx, box, it, rec, show, out, shown = false) {
         show();
       };
       send({ t: 'use', act: a.id });
-    }, { mark: left ? resPipsEl(a.res, left) : null, spent: !!left && !left.left, say: left ? `${a.n || 'применений'}: ${leftOf(left.left, left.max)}` : undefined });
+    }, { label: goLabel(ctx, a, raw), mark: left ? resPipsEl(a.res, left) : null, spent: !!left && !left.left, say: left ? `${a.n || 'применений'}: ${leftOf(left.left, left.max)}` : undefined });
     go.dataset.act = a.id;
     // что делает кнопка — словами над ней (у вещи может быть несколько свойств), сама кнопка всегда одна и та же
     if (a.n && acts.length > 1) top.append(el('p', 'drawer-foot bg-use-n', a.n));

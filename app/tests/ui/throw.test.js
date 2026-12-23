@@ -65,8 +65,8 @@ for (const file of ['iphone-se', 'iphone-15']) {
 
     // ручной топор: «Метнуть» — дальность 20/60 и прибавка Силы
     await page.tap('.ft-card[data-atk="g2"]');
-    await page.waitForSelector('.drawer .ft-how');
-    await page.tap('.drawer .ft-how [data-how="throw"]');
+    await page.waitForSelector('.drawer .mode-sw');
+    await page.tap('.drawer .mode-sw [data-mode="throw"]');
     const body = await page.textContent('.drawer-body') || '';
     assert.match(body, /20 футов, до 60 футов с помехой/);
     assert.match(body, /лежит там, куда упало/);
@@ -78,7 +78,7 @@ for (const file of ['iphone-se', 'iphone-15']) {
     await twf.first().waitFor();
     await shot('3-vtoroj-rukoj');
     await twf.first().tap();
-    await page.waitForSelector('.drawer .ft-how');
+    await page.waitForSelector('.drawer .mode-sw');
     assert.match(await page.textContent('.drawer-body') || '', /без прибавки характеристики/);
     await close();
     // брошенный топор лежит: нажатие — «Поднять»
@@ -88,13 +88,13 @@ for (const file of ['iphone-se', 'iphone-15']) {
     await page.waitForSelector('.drawer .fix-go');
     await shot('4-podnyat');
     await page.tap('.drawer .fix-go');
-    await page.waitForSelector('.drawer .ft-how');
+    await page.waitForSelector('.drawer .mode-sw');
     await close();
 
     // секира: бросить как подручный предмет — 1к4, без бонуса мастерства
     await page.tap('.ft-card[data-atk="g1"]');
-    await page.waitForSelector('.drawer .ft-how');
-    await page.tap('.drawer .ft-how [data-how="throw"]');
+    await page.waitForSelector('.drawer .mode-sw');
+    await page.tap('.drawer .mode-sw [data-mode="throw"]');
     const big = await page.textContent('.drawer-body') || '';
     assert.match(big, /нет свойства «метательное»/);
     assert.match(big, /1к4/);

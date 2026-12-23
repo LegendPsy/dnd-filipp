@@ -225,7 +225,7 @@ test('окно броска: Палящий луч все сразу — Пот�
   await page.waitForTimeout(500);
   if (await page.isVisible('.ft-fields .ft-card[data-atk="scorching-ray"]')) await page.tap('.ft-fields .ft-card[data-atk="scorching-ray"]');
   else await tapInMagic(page, 'Палящий луч');
-  if (await page.isVisible('.drawer .mode-b[data-way="all"]')) await page.tap('.drawer .mode-b[data-way="all"]');
+  if (await page.isVisible('.drawer .mode-sw-b[data-mode="all"]')) await page.tap('.drawer .mode-sw-b[data-mode="all"]');
   await openUse(page, 'tap');
   await page.tap(`${NOTICE} .slot-tile[data-lvl="2"]`);
   await page.locator('.r2-layer.is-open').waitFor();
