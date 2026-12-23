@@ -2,17 +2,13 @@
 // Исходник: engine/ui/tabs/character.js
 import { ABILITY_NAMES, CONDITIONS, DAMAGE } from '../../format/dict.js';
 import { conditionTexts } from '../../../texts/ru/features/conditions.js';
-import { icon } from '../icons.js';
 import { signed, plural } from '../words.js';
-import { el, btn, say, sayMarked, vals, rollSheet, fitLabels } from './parts.js';
+import { el, btn, say, sayMarked, vals, rollSheet } from './parts.js';
 import { restLongFlow } from '../prep.js';
-import { inspSheet } from '../insp.js';
-import { surgeSheet, hasSurge } from '../surge.js';
 import { resFix, timeBlock } from '../fix.js';
 import { tipRow } from '../tips.js';
 import { dmgMark, condMark } from '../marks.js';
 import { walkHero } from '../../format/hero.js';
-import { resLook } from '../res.js';
 import { Report } from '../../format/check.js';
 import { nameNode, onName, fromLine } from '../desc.js';
 import { apply } from '../../core/apply.js';
@@ -20,84 +16,6 @@ import { noLine } from './fight.js';
 import { condCheck } from '../cond-check.js';
 import { formNow } from '../form.js';
 import { abilityTexts } from '../../../texts/ru/rolls.js';
-export function mountCharacter(pane, ctx) {
-    var _a, _b;
-    const s = ctx.sheet;
-    const grid = el('div', 'char');
-    pane.append(grid);
-    grid.append(vitRow(ctx));
-    grid.append(abilityRow(ctx));
-    grid.append(quietCard(ctx));
-    const res = el('div', 'row res');
-    const sc = (_a = s.spellcasting) === null || _a === void 0 ? void 0 : _a[0];
-    if (sc) {
-        const m = btn('chip mag', () => magSheet(ctx, sc));
-        for (const [n, v] of [['Сложность заклинаний', `${sc.dc}`], ['Атака заклинанием', signed(sc.atk)]]) {
-            const line = el('span', 'mag-l');
-            line.append(el('span', 'chip-l', n), el('b', 'chip-v', v));
-            m.append(line);
-        }
-        res.append(m);
-    }
-    const res2 = el('div', 'row res res-2');
-    if (res.lastChild)
-        res2.append((res.lastChild));
-    for (const r of resList(s, ctx.hero).filter((x) => x.id.startsWith('hd'))) {
-        const b = btn('res-b', () => resSheet(ctx, r.id));
-        b.dataset.res = r.id;
-        const t = el('div', 'res-t');
-        t.append(el('div', 'res-n', `Кости хитов к${r.id.slice(2)}`), pipsOf(r));
-        b.append(t);
-        res2.append(b);
-    }
-    for (const r of resList(s, ctx.hero).filter((x) => !x.id.startsWith('hd'))) {
-        const b = btn('res-b', () => (r.id === 'insp' ? inspSheet(ctx) : r.id === 'tides-of-chaos' && hasSurge(ctx) ? surgeSheet(ctx) : resSheet(ctx, r.id)));
-        b.dataset.res = r.id;
-        if (r.id === 'insp') {
-            b.classList.add('res-insp');
-            b.setAttribute('aria-label', `${r.n}: ${r.sub}`);
-            const star = el('i', 'pip pip-' + r.pip + ' ' + resLook(r.id) + ' res-star');
-            if (!r.left)
-                star.classList.add('is-spent');
-            b.append(star);
-            res.append(b);
-            continue;
-        }
-        b.append(icon(r.icon, 'res-ic'));
-        const t = el('div', 'res-t');
-        t.append(el('div', 'res-n', r.n), pipsOf(r));
-        b.append(t);
-        res.append(b);
-    }
-    let refit;
-    if (res.childElementCount + res2.childElementCount <= 4) {
-        const mag = res2.querySelector('.mag');
-        const back = [...res2.childNodes];
-        if (mag)
-            res.prepend(mag);
-        res.append(...res2.childNodes);
-        grid.append(res);
-        const split = () => {
-            if (!res.isConnected || res2.isConnected)
-                return;
-            const tight = [...(res.querySelectorAll('.res-n'))].some((n) => n.scrollWidth > n.clientWidth + 1);
-            if (!tight)
-                return;
-            res2.append(...back);
-            res.after(res2);
-            refit === null || refit === void 0 ? void 0 : refit();
-        };
-        requestAnimationFrame(split);
-        (_b = document.fonts) === null || _b === void 0 ? void 0 : _b.ready.then(() => requestAnimationFrame(split));
-    }
-    else
-        grid.append(res, res2);
-    refit = fitLabels(res, '.res-n', '--res-fit', (n) => n.clientWidth);
-    grid.append(profsCard(ctx));
-    const rest = el('div', 'row rest');
-    rest.append(restBtn(ctx), condBtn(ctx));
-    grid.append(rest);
-}
 export function magSheet(ctx, sc, more, part) {
     var _a, _b, _c;
     const s = ctx.sheet;
@@ -150,13 +68,6 @@ export function vitList(ctx) {
             }) },
     ];
 }
-function vitRow(ctx) {
-    const vit = el('div', 'vit');
-    for (const x of vitList(ctx))
-        vit.append(tile('vit-' + x.id, x.n, x.v, x.unit, () => x.open()));
-    fitLabels(vit, '.tile-l', '--tl-fit', (n) => (n.parentElement).clientWidth - 4);
-    return vit;
-}
 export function abilityList(ctx) {
     const s = ctx.sheet;
     const f = formNow(ctx);
@@ -177,30 +88,6 @@ export function abilityList(ctx) {
                 });
             } };
     });
-}
-function abilityRow(ctx) {
-    const row = el('div', 'vit ch-abs');
-    for (const x of abilityList(ctx)) {
-        const t = tile('ch-ab', x.n, `${x.v}`, '', () => x.open());
-        t.dataset.ab = x.a;
-        row.append(t);
-    }
-    fitLabels(row, '.tile-l', '--tl-fit', (n) => (n.parentElement).clientWidth - 4);
-    return row;
-}
-export function pipsOf(r) {
-    const pips = el('div', 'pips');
-    if (r.max > 10) {
-        pips.classList.add('is-many');
-        pips.style.setProperty('--cols', `${Math.ceil(r.max / 2)}`);
-    }
-    for (let i = 0; i < r.max; i++) {
-        const p = el('i', 'pip pip-' + r.pip + ' ' + resLook(r.id));
-        if (i >= r.left)
-            p.classList.add('is-spent');
-        pips.append(p);
-    }
-    return pips;
 }
 export function quietList(ctx) {
     var _a, _b, _c, _d;
@@ -241,21 +128,6 @@ export function defGroups(ctx) {
     group('Уязвимость', 'Уязвимость', 'Урон этих видов по вам удваивается.', (def.vuln || []).map((d) => ({ d, key: 'vuln.' + d })));
     return groups;
 }
-function quietCard(ctx) {
-    const box = el('section', 'ch-card ch-quiet');
-    box.append(el('h2', 'ch-h', 'Без броска'));
-    const list = el('div', 'ch-qgrid');
-    for (const q of quietList(ctx)) {
-        const b = btn('ch-q', () => ctx.drawer.show({ title: q.title, sub: q.v, body: (x) => say(x, q.text) }));
-        b.append(el('span', 'ch-q-n', q.n), el('i', 'ab-dot'), el('b', 'ch-q-v', q.v));
-        list.append(b);
-    }
-    for (const g of defGroups(ctx))
-        list.append(defTile(ctx, g));
-    evenRows(list);
-    box.append(list);
-    return box;
-}
 export const defName = (x) => (x.d ? DAMAGE[x.d] || x.d : CONDITIONS[(x.c)] || x.c || '');
 export function defTag(x, link = false) {
     const n = link ? nameNode(defName(x), 'val ch-qt') : null;
@@ -290,29 +162,6 @@ export function defSheet(ctx, g, more) {
             more === null || more === void 0 ? void 0 : more(x);
         },
     });
-}
-function defTile(ctx, g) {
-    const b = btn('ch-q is-all ch-qdef', () => defSheet(ctx, g));
-    b.dataset.def = g.n;
-    const tags = el('span', 'ch-q-v vals ch-qtags');
-    g.xs.forEach((v, i) => { tags.append(defTag(v)); if (i < g.xs.length - 1)
-        tags.append(el('span', 'val-sep', ', ')); });
-    b.append(el('span', 'ch-q-n', g.n), tags);
-    return b;
-}
-function evenRows(list) {
-    for (const w of ([...list.children].filter((c) => c.classList.contains('is-all')))) {
-        w.style.gridColumn = '1 / -1';
-        list.append(w);
-    }
-    const short = ([...list.children].filter((c) => !c.classList.contains('is-all')));
-    const rows = Math.ceil(short.length / 3);
-    let i = 0;
-    for (let r = 0; r < rows; r++) {
-        const k = Math.floor(short.length / rows) + (r < short.length % rows ? 1 : 0);
-        for (let j = 0; j < k; j++)
-            short[i++].style.gridColumn = `span ${6 / k}`;
-    }
 }
 const tail = (pas, v) => (pas - 10 - v ? `, прочее ${signed(pas - 10 - v)}` : '');
 export const SPEED_N = ({ fly: 'Полёт', swim: 'Плавание', climb: 'Лазание', burrow: 'Копание' });
@@ -351,27 +200,6 @@ export function profsSheet(ctx) {
             }
         },
     });
-}
-function profsCard(ctx) {
-    const b = btn('ch-card ch-profs', () => profsSheet(ctx));
-    b.append(el('h2', 'ch-h', 'Владения'));
-    for (const [n, v] of profGroups(ctx)) {
-        const r = el('div', 'ch-pr');
-        r.dataset.prof = n;
-        r.append(el('span', 'ch-pr-n', n), vals('ch-pr-v', v, 'нет', false));
-        b.append(r);
-    }
-    return b;
-}
-function tile(cls, label, value, unit, onTap) {
-    const b = btn('tile ' + cls, onTap);
-    b.append(el('span', 'tile-l', label));
-    const v = el('span', 'tile-v');
-    v.append(el('b', '', value));
-    if (unit)
-        v.append(el('small', '', unit));
-    b.append(v);
-    return b;
 }
 function chip(label, value, onTap) {
     const b = btn('chip', onTap);
@@ -540,24 +368,6 @@ export function restSheet(ctx, note) {
             tipRow(ctx, box, ['short', 'long']);
         },
     });
-}
-function restBtn(ctx) {
-    const b = btn('rest-b', () => restSheet(ctx));
-    b.append(icon('rest-long', 'rest-ic'), el('span', '', 'Отдых'));
-    return b;
-}
-function condBtn(ctx) {
-    var _a;
-    const s = ctx.sheet;
-    const on = (((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.cond) || []).map((c) => c.id);
-    const all = btn('cond-all', () => condSheet(ctx));
-    all.append(icon('cond', 'cond-ic'), el('span', 'cond-l', 'Состояния'));
-    const list = el('span', 'cond-on');
-    if (on.length || s.exh)
-        all.classList.add('has-on');
-    list.textContent = on.length || s.exh ? [...on.map((id) => CONDITIONS[id]), s.exh ? `Истощение ${s.exh}` : ''].filter(Boolean).join(', ') : 'нет';
-    all.append(list, el('span', 'cond-more', 'все ›'));
-    return all;
 }
 const EXH_STEPS = ['помеха на проверки характеристик', 'скорость вдвое меньше', 'помеха на атаки и спасброски', 'максимум хитов вдвое меньше', 'скорость 0', 'смерть'];
 function exhRow(d, now, draw) {

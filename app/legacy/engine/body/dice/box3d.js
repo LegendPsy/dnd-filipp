@@ -24,16 +24,14 @@ const HEFT = {
     d4: { shake: 0, dust: 0 },
 };
 export function createTray3d(canvas, opts = {}) {
-    var _a, _b, _c, _d, _e;
+    var _a, _b, _c;
     const gl = (canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true }));
     if (!gl)
         throw new Error('Нет WebGL2');
     const rand = (_a = opts.rand) !== null && _a !== void 0 ? _a : Math.random;
     const roll = (_b = opts.roll) !== null && _b !== void 0 ? _b : ((n) => rollDie(n));
     let tiltDeg = (_c = opts.tilt) !== null && _c !== void 0 ? _c : 0;
-    const open = !!opts.open;
-    const T = open ? 0 : ((_d = opts.rim) !== null && _d !== void 0 ? _d : 20);
-    let H = (_e = opts.height) !== null && _e !== void 0 ? _e : 40;
+    let H = 40;
     let W = 0;
     let Hh = 0;
     let dpr = 1;
@@ -57,7 +55,7 @@ export function createTray3d(canvas, opts = {}) {
   in vec3 vW; in vec3 vN; in vec2 vUv; in vec4 vL; in float vE;
   uniform sampler2D uTex; uniform sampler2DShadow uShadow;
   uniform int uMode; uniform vec3 uLight; uniform vec3 uEye; uniform vec3 uBase; uniform vec3 uInk;
-  uniform vec4 uArena; uniform float uTexel; uniform float uRimH; uniform float uShade;
+  uniform float uTexel; uniform float uShade;
   out vec4 o;
   float shadow(){
     vec3 p = vL.xyz / vL.w * 0.5 + 0.5;
@@ -73,20 +71,7 @@ export function createTray3d(canvas, opts = {}) {
     float sh = shadow();
     vec3 V = normalize(uEye - vW);
     vec3 Hv = normalize(uLight + V);
-    if (uMode == 0) {
-      // кожа дна и борта: матовая, тёплый свет лампы и тёплая тень
-      vec3 c = texture(uTex, vUv).rgb;
-      // у стенок дну меньше неба: мягкая полоса у бортов (не пятно под кубиком)
-      float ao = 1.0;
-      if (vW.z < 0.5) {
-        float e = min(min(vW.x - uArena.x, uArena.z - vW.x), min(vW.y - uArena.y, uArena.w - vW.y));
-        ao = mix(0.82, 1.0, smoothstep(0.0, uRimH * 0.9, e));
-      }
-      vec3 amb = vec3(0.50, 0.46, 0.42) * ao;
-      vec3 lit = vec3(1.0, 0.93, 0.80) * d * mix(0.4, 1.0, sh);
-      float sp = pow(max(dot(N, Hv), 0.0), 18.0) * 0.06 * sh;
-      o = vec4(c * (amb + lit * 0.75) + sp, 1.0);
-    } else if (uMode == 1) {
+    if (uMode == 1) {
       // кубик: аметистовое стекло, светлые тонкие рёбра ловят свет
       float fw = fwidth(vE);
       float edge = 1.0 - smoothstep(0.035, 0.035 + fw * 1.5, vE);
@@ -105,17 +90,9 @@ export function createTray3d(canvas, opts = {}) {
       vec3 col = uInk * (0.62 + 0.45 * d * mix(0.45, 1.0, sh));
       col += vec3(1.0, 0.95, 0.85) * pow(max(dot(N, Hv), 0.0), 40.0) * 0.4 * sh;
       o = vec4(col, a);
-    } else if (uMode == 4) {
-      // сцена без лотка: самой поверхности не рисуем (она под холстом: затемнённый лист), от кубика на ней только тень
-      o = vec4(0.0, 0.0, 0.0, (1.0 - sh) * uShade);
     } else {
-      // бронза уголков: металл, блик от лампы
-      vec4 t = texture(uTex, vUv);
-      if (t.a < 0.5) discard;
-      vec3 amb = vec3(0.48, 0.44, 0.40);
-      vec3 col = t.rgb * (amb + vec3(1.0, 0.93, 0.8) * d * mix(0.35, 1.0, sh) * 0.8);
-      col += vec3(1.0, 0.9, 0.7) * pow(max(dot(N, Hv), 0.0), 30.0) * 0.5 * sh;
-      o = vec4(col, 1.0);
+      // самой поверхности не рисуем (она под холстом: затемнённый лист), от кубика на ней только тень
+      o = vec4(0.0, 0.0, 0.0, (1.0 - sh) * uShade);
     }
   }`;
     const SVS = `#version 300 es
@@ -155,7 +132,7 @@ export function createTray3d(canvas, opts = {}) {
         gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 20, 12);
         gl.bindVertexArray(null);
         const sprog = link(gl, SVS, SFS);
-        const U = uniforms(gl, prog, ['uVP', 'uModel', 'uLVP', 'uNM', 'uTex', 'uShadow', 'uMode', 'uLight', 'uEye', 'uBase', 'uInk', 'uArena', 'uTexel', 'uRimH', 'uShade']);
+        const U = uniforms(gl, prog, ['uVP', 'uModel', 'uLVP', 'uNM', 'uTex', 'uShadow', 'uMode', 'uLight', 'uEye', 'uBase', 'uInk', 'uTexel', 'uShade']);
         const SU = uniforms(gl, sprog, ['uLVP', 'uModel']);
         const shTex = (gl.createTexture());
         gl.bindTexture(gl.TEXTURE_2D, shTex);
@@ -174,117 +151,11 @@ export function createTray3d(canvas, opts = {}) {
     }
     let { prog, dprog, DU, dustBuf, dustVao, sprog, U, SU, shTex, shFb, atlas } = initGL();
     const LIGHT = norm([-0.42, -0.5, 1.15]);
-    const tex = ({});
-    function initMaterials() {
-        var _a, _b, _c;
-        tex.floor = solidTex(gl, ((_a = opts.colors) === null || _a === void 0 ? void 0 : _a.floor) || [120, 82, 52, 255]);
-        tex.rim = solidTex(gl, ((_b = opts.colors) === null || _b === void 0 ? void 0 : _b.rim) || [96, 64, 40, 255]);
-        tex.corner = solidTex(gl, ((_c = opts.colors) === null || _c === void 0 ? void 0 : _c.corner) || [176, 128, 64, 255]);
-        return Promise.all((['floor', 'rim', 'corner']).map(async (k) => {
-            var _a;
-            const src = (_a = opts.tex) === null || _a === void 0 ? void 0 : _a[k];
-            if (!src)
-                return;
-            try {
-                const img = await loadImage(src);
-                tex[k] = imageTex(gl, img, k !== 'corner');
-                wake();
-            }
-            catch (_b) {
-            }
-        }));
-    }
-    const ready = initMaterials();
     let floorMesh = null;
-    let rimMesh = null;
-    let cornerMesh = null;
-    function buildTray() {
-        if (open) {
-            const q = [];
-            quad(q, [0, 0, 0], [W, 0, 0], [W, Hh, 0], [0, Hh, 0], [0, 0, 1], [0, 0], [1, 1]);
-            floorMesh = mesh(gl, q, floorMesh);
-            return;
-        }
-        const f = [];
-        const S = 260;
-        const fx0 = A.x0 - T;
-        const fy0 = A.y0 - T;
-        const fx1 = A.x1 + T;
-        const fy1 = A.y1 + T;
-        quad(f, [fx0, fy0, 0], [fx1, fy0, 0], [fx1, fy1, 0], [fx0, fy1, 0], [0, 0, 1], [fx0 / S, fy0 / S], [fx1 / S, fy1 / S]);
-        floorMesh = mesh(gl, f, floorMesh);
-        const rb = Math.min(7, H * 0.25);
-        const ro = Math.min(5, T * 0.3);
-        const prof = [];
-        prof.push([0, 0, -1, 0]);
-        prof.push([0, H - rb, -1, 0]);
-        for (let i = 1; i <= 5; i++) {
-            const a = (i / 5) * (Math.PI / 2);
-            prof.push([rb - Math.cos(a) * rb, H - rb + Math.sin(a) * rb, -Math.cos(a), Math.sin(a)]);
-        }
-        prof.push([T - ro, H, 0, 1]);
-        for (let i = 1; i <= 4; i++) {
-            const a = (i / 4) * (Math.PI / 2);
-            prof.push([T - ro + Math.sin(a) * ro, H - ro + Math.cos(a) * ro, Math.sin(a), Math.cos(a)]);
-        }
-        prof.push([T, 0, 1, 0]);
-        const sl = [0];
-        for (let i = 1; i < prof.length; i++)
-            sl.push(sl[i - 1] + Math.hypot(prof[i][0] - prof[i - 1][0], prof[i][1] - prof[i - 1][1]));
-        const tot = sl[sl.length - 1];
-        const uS = tot * 3;
-        const r = [];
-        const cx = (A.x0 + A.x1) / 2;
-        const cy = (A.y0 + A.y1) / 2;
-        const sides = [
-            [[cx, A.y0], [1, 0], [0, -1], A.x1 - A.x0],
-            [[cx, A.y1], [-1, 0], [0, 1], A.x1 - A.x0],
-            [[A.x0, cy], [0, -1], [-1, 0], A.y1 - A.y0],
-            [[A.x1, cy], [0, 1], [1, 0], A.y1 - A.y0],
-        ];
-        for (const [c, t, nrm, L] of sides) {
-            for (let i = 0; i + 1 < prof.length; i++) {
-                const p = prof[i];
-                const q = prof[i + 1];
-                const at = (pp, s) => {
-                    const half = L / 2 + pp[0];
-                    return [c[0] + nrm[0] * pp[0] + t[0] * half * s, c[1] + nrm[1] * pp[0] + t[1] * half * s, pp[1]];
-                };
-                const na = [nrm[0] * p[2], nrm[1] * p[2], p[3]];
-                const nb = [nrm[0] * q[2], nrm[1] * q[2], q[3]];
-                const va = 1 - sl[i] / tot;
-                const vb = 1 - sl[i + 1] / tot;
-                const ha = (L / 2 + p[0]) / uS;
-                const hb = (L / 2 + q[0]) / uS;
-                const a0 = at(p, -1);
-                const a1 = at(p, 1);
-                const b0 = at(q, -1);
-                const b1 = at(q, 1);
-                pushV(r, a0, na, [-ha, va]);
-                pushV(r, a1, na, [ha, va]);
-                pushV(r, b1, nb, [hb, vb]);
-                pushV(r, a0, na, [-ha, va]);
-                pushV(r, b1, nb, [hb, vb]);
-                pushV(r, b0, nb, [-hb, vb]);
-            }
-        }
-        rimMesh = mesh(gl, r, rimMesh);
-        const cn = [];
-        const z = H + 0.6;
-        const Q = (T + 1) / 0.27;
-        for (const [px, py, sx, sy] of [
-            [A.x0, A.y0, -1, -1],
-            [A.x1, A.y0, 1, -1],
-            [A.x1, A.y1, 1, 1],
-            [A.x0, A.y1, -1, 1],
-        ]) {
-            const ox = px + sx * (T + 0.5);
-            const oy = py + sy * (T + 0.5);
-            const ix = ox - sx * Q;
-            const iy = oy - sy * Q;
-            quad(cn, [ox, oy, z], [ix, oy, z], [ix, iy, z], [ox, iy, z], [0, 0, 1], [0, 0], [1, 1]);
-        }
-        cornerMesh = mesh(gl, cn, cornerMesh);
+    function buildFloor() {
+        const q = [];
+        quad(q, [0, 0, 0], [W, 0, 0], [W, Hh, 0], [0, Hh, 0], [0, 0, 1], [0, 0], [1, 1]);
+        floorMesh = mesh(gl, q, floorMesh);
     }
     const dieMesh = new Map();
     function meshFor(s) {
@@ -368,17 +239,12 @@ export function createTray3d(canvas, opts = {}) {
     let LVP = new Float32Array(16);
     let eye = [0, 0, 1];
     function camera() {
-        const cx = open ? W / 2 : (A.x0 + A.x1) / 2;
-        const cy = open ? Hh / 2 : (A.y0 + A.y1) / 2;
-        const top = open ? 0 : H;
+        const cx = W / 2;
+        const cy = Hh / 2;
         const th = (tiltDeg * Math.PI) / 180;
         const fov = (26 * Math.PI) / 180;
         const aspect = W / Hh;
-        const corners = [];
-        const frame = open ? [[0, 0], [W, 0], [W, Hh], [0, Hh]] : [[A.x0 - T, A.y0 - T], [A.x1 + T, A.y0 - T], [A.x1 + T, A.y1 + T], [A.x0 - T, A.y1 + T]];
-        for (const z of open ? [0] : [0, H])
-            for (const [x, y] of frame)
-                corners.push([x, y, z]);
+        const corners = [[0, 0, 0], [W, 0, 0], [W, Hh, 0], [0, Hh, 0]];
         let lo = 100;
         let hi = 20000;
         let best = null;
@@ -400,8 +266,6 @@ export function createTray3d(canvas, opts = {}) {
             const sy = -(y0 + y1) / 2;
             let ok = true;
             for (const p of corners) {
-                if (p[2] < top)
-                    continue;
                 const q = project(M, p);
                 if (Math.abs(q[0] + sx) > 0.998 || Math.abs(q[1] + sy) > 0.998)
                     ok = false;
@@ -421,7 +285,7 @@ export function createTray3d(canvas, opts = {}) {
         VP = mul4(best.P, best.V);
         invVP = invert4(VP);
         eye = best.e;
-        const R = (open ? Math.hypot(W, Hh) : Math.hypot(A.x1 - A.x0 + 2 * T, A.y1 - A.y0 + 2 * T)) / 2 + H + 20;
+        const R = Math.hypot(W, Hh) / 2 + H + 20;
         const le = [cx + LIGHT[0] * 2000, cy + LIGHT[1] * 2000, LIGHT[2] * 2000];
         const LV = lookAt(le, [cx, cy, 0], [0, 0, 1]);
         const LP = ortho(-R, R, -R, R, 2000 - R * 2, 2000 + R * 2);
@@ -443,17 +307,12 @@ export function createTray3d(canvas, opts = {}) {
     const flights = [];
     function r0() {
         var _a, _b;
-        if (open)
-            return clamp(W * ((_a = opts.size) !== null && _a !== void 0 ? _a : 0.125), 28, (_b = opts.sizeMax) !== null && _b !== void 0 ? _b : 52);
-        return clamp((A.x1 - A.x0) * 0.11, 26, 44);
+        return clamp(W * ((_a = opts.size) !== null && _a !== void 0 ? _a : 0.125), 28, (_b = opts.sizeMax) !== null && _b !== void 0 ? _b : 52);
     }
     function baseR(count) {
-        if (open)
-            return r0() * (count <= 1 ? 1 : count <= 3 ? 0.84 : count <= 6 ? 0.72 : count <= 10 ? 0.62 : 0.52);
-        const k = count <= 3 ? 1 : count <= 6 ? 0.84 : count <= 10 ? 0.72 : 0.6;
-        return r0() * k;
+        return r0() * (count <= 1 ? 1 : count <= 3 ? 0.84 : count <= 6 ? 0.72 : count <= 10 ? 0.62 : 0.52);
     }
-    const edgeY = () => (open ? Hh : A.y1 + T);
+    const edgeY = () => Hh;
     function randomQuat() {
         const u1 = rand();
         const u2 = rand() * 2 * Math.PI;
@@ -626,7 +485,7 @@ export function createTray3d(canvas, opts = {}) {
             const inRow = Math.min(perRow, list.length - row * perRow);
             const col = i - row * perRow;
             const x1 = clamp(cx + (col - (inRow - 1) / 2) * R0 * 2.5 + (rand() - 0.5) * R0 * 0.4, A.x0 + r, A.x1 - r);
-            const yb = Math.min(A.y1 - R0 * 1.9, A.y0 + (A.y1 - A.y0) * (open ? (_a = opts.home) !== null && _a !== void 0 ? _a : 0.76 : 0.76));
+            const yb = Math.min(A.y1 - R0 * 1.9, A.y0 + (A.y1 - A.y0) * ((_a = opts.home) !== null && _a !== void 0 ? _a : 0.76));
             const y1 = clamp(yb - (rows - 1 - row) * R0 * 2.4, A.y0 + r, A.y1 - r);
             const M0 = quatToMat(randomQuat());
             d.M = Float64Array.from(M0);
@@ -944,7 +803,7 @@ export function createTray3d(canvas, opts = {}) {
         }
         const travel = Math.max(120, Math.hypot((A.x0 + A.x1) / 2 - gx, (A.y0 + A.y1) / 2 - gy));
         const tap = sp < 150 || moved < 8;
-        if (open && tap && h.to) {
+        if (tap && h.to) {
             aimed(group, h.to, true).done.then(h.resolve);
             return;
         }
@@ -1122,9 +981,7 @@ export function createTray3d(canvas, opts = {}) {
     canvas.addEventListener('pointerup', up);
     canvas.addEventListener('pointercancel', up);
     function handZ(d) {
-        if (open)
-            return d.zRest + HAND_Z;
-        return Math.min(d.zRest + HAND_Z, H - d.r * 0.15);
+        return d.zRest + HAND_Z;
     }
     function release(g) {
         const d = g.d;
@@ -1328,8 +1185,7 @@ export function createTray3d(canvas, opts = {}) {
         jolt.x = jolt.y = jolt.z = jolt.vx = jolt.vy = jolt.vz = 0;
         jolt.on = false;
         dustN = 0;
-        if (open)
-            (_a = opts.jolt) === null || _a === void 0 ? void 0 : _a.call(opts, 0, 0, 0);
+        (_a = opts.jolt) === null || _a === void 0 ? void 0 : _a.call(opts, 0, 0, 0);
     }
     function step(dt, slice) {
         var _a;
@@ -1550,8 +1406,7 @@ export function createTray3d(canvas, opts = {}) {
             jolt.x = jolt.y = jolt.z = jolt.vx = jolt.vy = jolt.vz = 0;
             jolt.on = false;
         }
-        if (open)
-            (_a = opts.jolt) === null || _a === void 0 ? void 0 : _a.call(opts, jolt.x, jolt.y, jolt.z);
+        (_a = opts.jolt) === null || _a === void 0 ? void 0 : _a.call(opts, jolt.x, jolt.y, jolt.z);
         return true;
     }
     function stepDust(dt) {
@@ -1656,7 +1511,7 @@ export function createTray3d(canvas, opts = {}) {
     }
     function draw() {
         var _a;
-        if (lost || !floorMesh || (!open && (!rimMesh || !cornerMesh)))
+        if (lost || !floorMesh)
             return;
         gl.bindFramebuffer(gl.FRAMEBUFFER, shFb);
         gl.viewport(0, 0, SM, SM);
@@ -1673,8 +1528,6 @@ export function createTray3d(canvas, opts = {}) {
         TRAY[13] = jolt.y;
         TRAY[14] = jolt.z;
         gl.uniformMatrix4fv(SU.uModel, false, TRAY);
-        if (!open && rimMesh)
-            drawMesh(rimMesh);
         for (const d of dice) {
             if (d.state === 'wait')
                 continue;
@@ -1693,9 +1546,7 @@ export function createTray3d(canvas, opts = {}) {
         gl.uniformMatrix4fv(U.uLVP, false, LVP);
         gl.uniform3fv(U.uLight, LIGHT);
         gl.uniform3fv(U.uEye, eye);
-        gl.uniform4f(U.uArena, A.x0, A.y0, A.x1, A.y1);
         gl.uniform1f(U.uTexel, 1 / SM);
-        gl.uniform1f(U.uRimH, H);
         gl.activeTexture(gl.TEXTURE1);
         gl.bindTexture(gl.TEXTURE_2D, shTex);
         gl.uniform1i(U.uShadow, 1);
@@ -1703,26 +1554,14 @@ export function createTray3d(canvas, opts = {}) {
         gl.activeTexture(gl.TEXTURE0);
         gl.uniformMatrix4fv(U.uModel, false, TRAY);
         gl.uniformMatrix3fv(U.uNM, false, ID3);
-        if (open) {
-            const sb = shadowBox();
-            if (sb) {
-                gl.uniform1i(U.uMode, 4);
-                gl.uniform1f(U.uShade, (_a = opts.shade) !== null && _a !== void 0 ? _a : 0.5);
-                gl.enable(gl.SCISSOR_TEST);
-                gl.scissor(sb.x, sb.y, sb.w, sb.h);
-                drawMesh(floorMesh);
-                gl.disable(gl.SCISSOR_TEST);
-            }
-        }
-        else if (rimMesh && cornerMesh) {
-            gl.uniform1i(U.uMode, 0);
-            gl.bindTexture(gl.TEXTURE_2D, tex.floor);
+        const sb = shadowBox();
+        if (sb) {
+            gl.uniform1i(U.uMode, 4);
+            gl.uniform1f(U.uShade, (_a = opts.shade) !== null && _a !== void 0 ? _a : 0.5);
+            gl.enable(gl.SCISSOR_TEST);
+            gl.scissor(sb.x, sb.y, sb.w, sb.h);
             drawMesh(floorMesh);
-            gl.bindTexture(gl.TEXTURE_2D, tex.rim);
-            drawMesh(rimMesh);
-            gl.uniform1i(U.uMode, 3);
-            gl.bindTexture(gl.TEXTURE_2D, tex.corner);
-            drawMesh(cornerMesh);
+            gl.disable(gl.SCISSOR_TEST);
         }
         gl.uniform1i(U.uMode, 1);
         const pal = DEFAULT_PALETTE;
@@ -1743,10 +1582,7 @@ export function createTray3d(canvas, opts = {}) {
         gl.uniform3f(U.uInk, pal.ink[0] / 255, pal.ink[1] / 255, pal.ink[2] / 255);
         gl.bindTexture(gl.TEXTURE_2D, atlas.tex);
         gl.enable(gl.BLEND);
-        if (open)
-            gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-        else
-            gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
         gl.depthMask(false);
         for (const d of dice) {
             if (d.state === 'wait')
@@ -1805,20 +1641,17 @@ export function createTray3d(canvas, opts = {}) {
             canvas.width = cw;
         if (canvas.height !== ch)
             canvas.height = ch;
-        A.x0 = T;
-        A.y0 = T;
-        A.x1 = W - T;
-        A.y1 = Hh - T;
-        if (open)
-            A.y1 = Math.max(Hh * 0.28, Hh - Math.max(0, (_c = (_b = opts.bottom) === null || _b === void 0 ? void 0 : _b.call(opts)) !== null && _c !== void 0 ? _c : 0));
-        if (opts.height === undefined)
-            H = clamp(r0() * 1.5, 34, 64);
+        A.x0 = 0;
+        A.y0 = 0;
+        A.x1 = W;
+        A.y1 = Math.max(Hh * 0.28, Hh - Math.max(0, (_c = (_b = opts.bottom) === null || _b === void 0 ? void 0 : _b.call(opts)) !== null && _c !== void 0 ? _c : 0));
+        H = clamp(r0() * 1.5, 34, 64);
         const key = [W, Hh, dpr, A.y1, H, tiltDeg].join();
         if (key !== built) {
             camera();
             if (!lost) {
                 built = key;
-                buildTray();
+                buildFloor();
             }
         }
         if (wiped && dice.length)
@@ -1839,8 +1672,7 @@ export function createTray3d(canvas, opts = {}) {
         try {
             ({ prog, dprog, DU, dustBuf, dustVao, sprog, U, SU, shTex, shFb, atlas } = initGL());
             dieMesh.clear();
-            floorMesh = rimMesh = cornerMesh = null;
-            initMaterials();
+            floorMesh = null;
             lost = false;
             built = '';
             if (W >= 2)
@@ -1880,7 +1712,6 @@ export function createTray3d(canvas, opts = {}) {
         draw();
     }
     return {
-        ready,
         throw: throwDice,
         hold,
         gather,
@@ -1942,11 +1773,6 @@ export function createTray3d(canvas, opts = {}) {
             sizeWatch === null || sizeWatch === void 0 ? void 0 : sizeWatch.disconnect();
             lost = true;
             (_a = gl.getExtension('WEBGL_lose_context')) === null || _a === void 0 ? void 0 : _a.loseContext();
-        },
-        setTilt(deg) {
-            tiltDeg = deg;
-            camera();
-            wake();
         },
         advance(ms) {
             const n = Math.max(1, Math.round(ms / (1000 / 120)));
@@ -2027,12 +1853,6 @@ function mesh(gl, data, old) {
     gl.bindVertexArray(null);
     return { vao, n: data.length / 9, buf };
 }
-function solidTex(gl, rgba) {
-    const t = (gl.createTexture());
-    gl.bindTexture(gl.TEXTURE_2D, t);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(rgba));
-    return t;
-}
 function imageTex(gl, img, repeat) {
     const t = (gl.createTexture());
     gl.bindTexture(gl.TEXTURE_2D, t);
@@ -2048,14 +1868,6 @@ function imageTex(gl, img, repeat) {
     if (ext)
         gl.texParameterf(gl.TEXTURE_2D, ext.TEXTURE_MAX_ANISOTROPY_EXT, 4);
     return t;
-}
-function loadImage(src) {
-    return new Promise((res, rej) => {
-        const i = new Image();
-        i.onload = () => res(i);
-        i.onerror = rej;
-        i.src = src;
-    });
 }
 function norm(a) {
     const l = Math.hypot(a[0], a[1], a[2]) || 1;

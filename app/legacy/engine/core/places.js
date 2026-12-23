@@ -4,7 +4,7 @@ import { grantFits } from './actions.js';
 export const SIDE_PLACES = ['side.acts', 'side.spells', 'side.items', 'side.later'];
 export const TRAY_PLACES = ['tray.before', 'tray.more'];
 export const RIGHT_PLACES = ['right.acts', 'right.spells', 'right.book', 'right.items', 'right.feats'];
-export const SUM_PLACES = ['sum.near', 'sum.call'];
+export const SUM_PLACES = ['sum.do', 'sum.call'];
 export const FIGHT_PLACES = ['fight.action', 'fight.bonus', 'fight.reaction', 'fight.class'];
 const formOf = (hero, sheet) => { var _a; return (((_a = hero.state) === null || _a === void 0 ? void 0 : _a.form) && sheet.form && !sheet.form.missing ? sheet.form : null); };
 export function fightSpell(rec) {
@@ -190,9 +190,8 @@ export function callList(sheet, rules) {
     return out.sort((p, q) => { var _a, _b, _c, _d; return ((_b = (_a = p.rec) === null || _a === void 0 ? void 0 : _a.lvl) !== null && _b !== void 0 ? _b : 0) - ((_d = (_c = q.rec) === null || _c === void 0 ? void 0 : _c.lvl) !== null && _d !== void 0 ? _d : 0); });
 }
 export function summonPlaces(sheet, rules) {
-    const near = (sheet.sum || []).map((s) => ({ key: `sum:${s.uid}`, place: 'sum.near', kind: 'sum', cost: 'none', rank: 0, id: s.uid }));
     const call = callList(sheet, rules).map((x) => (x.kind === 'spell'
         ? { key: `spell:${x.rec.id}`, place: 'sum.call', kind: 'spell', cost: x.cost, rank: 0, rec: x.rec, sp: x.sp }
         : { key: `act:${x.act.id}`, place: 'sum.call', kind: 'act', cost: x.cost, rank: 0, act: x.act }));
-    return { near: { id: 'sum.near', all: near, items: near, picked: false }, call: { id: 'sum.call', all: call, items: call, picked: false } };
+    return { call: { id: 'sum.call', all: call, items: call, picked: false } };
 }

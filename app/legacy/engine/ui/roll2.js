@@ -541,7 +541,7 @@ export function mountRoll2(app, opts = {}) {
         const calm = !!(matchMedia === null || matchMedia === void 0 ? void 0 : matchMedia('(prefers-reduced-motion: reduce)').matches);
         try {
             t3 = createTray3d(cv, {
-                open: true, lock: true, tilt: 0,
+                lock: true, tilt: 0,
                 bottom: () => panel.offsetHeight,
                 home: 0.7,
                 jolt: (x, y, z) => { if (!calm)

@@ -266,16 +266,6 @@ export function placeAsk(layer, box) {
     const h = Math.min(box.scrollHeight + 2, room - low);
     layer.style.setProperty('--nb', `${Math.round(Math.max(low, Math.min(nb, room - h)))}px`);
 }
-export function clearCard(sec, body) {
-    for (const k of ['--cx', '--cw', '--ax'])
-        sec.style.removeProperty(k);
-    sec.style.top = '';
-    sec.style.bottom = '';
-    sec.style.maxHeight = '';
-    delete sec.dataset.side;
-    body.style.maxHeight = '';
-    body.classList.remove('is-clip', 'is-cut-top', 'is-cut-end');
-}
 export function spotAnchor(layer, st) {
     let spot = (layer.querySelector(':scope > .card-spot'));
     if (!st.anchor || st.side === 'free') {
