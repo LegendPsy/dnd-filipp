@@ -487,7 +487,17 @@ function uses(r, path, u, ctx) {
 
 /** @param {Report} r @param {string} path @param {any} e @param {Ctx} ctx */
 function effect(r, path, e, ctx) {
-  if (!shape(r, path, e, [], ['id', 'dur', 'rolled', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'alter', 'turn', 'cap', 'foe', 'durUp', 'stay', 'once', 'spend', 'pick', 'ask', 'them', 'foeAdv', 'hit', 'att'])) return;
+  if (!shape(r, path, e, [], ['id', 'dur', 'rolled', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'alter', 'turn', 'cap', 'foe', 'durUp', 'stay', 'once', 'spend', 'pick', 'ask', 'them', 'foeAdv', 'hit', 'att', 'weapon', 'types', 'from', 'condEnd'])) return;
+  // эффект на одном оружии: not 'magic' — только обычное, only — какое, other — можно и чужое
+  if (e.weapon !== undefined && shape(r, path + '.weapon', e.weapon, [], ['not', 'only', 'other'])) {
+    if (e.weapon.not !== undefined && e.weapon.not !== 'magic') r.add(path + '.weapon.not', "только 'magic'");
+    if (e.weapon.other !== undefined && e.weapon.other !== true) r.add(path + '.weapon.other', 'только true');
+    for (const id of e.weapon.only || []) ctx.later(() => { if (!ctx.rules.items.get(id)?.weapon) r.add(path + '.weapon.only', `оружия «${id}» нет`); });
+  }
+  // вид урона, который выбирают при накладывании на всё заклинание
+  if (e.types !== undefined) for (const t of e.types) oneOf(r, path + '.types', t, D.DAMAGE, 'вид урона');
+  if (e.from !== undefined && e.from !== 'next-turn') r.add(path + '.from', "только 'next-turn'");
+  if (e.condEnd !== undefined) trigger(r, path + '.condEnd', e.condEnd);
   // атаки героя по целям эффекта (opts.foe, opts.foes) — с преимуществом (Огонь фей); hit — эффект ложится на цель только при попадании (Направляющий снаряд)
   if (e.foeAdv !== undefined && e.foeAdv !== true) r.add(path + '.foeAdv', 'только true');
   if (e.hit !== undefined && e.hit !== true) r.add(path + '.hit', 'только true');
@@ -504,7 +514,8 @@ function effect(r, path, e, ctx) {
       const seen = new Set();
       e.pick.forEach((/** @type {any} */ w, /** @type {number} */ i) => {
         const p = `${path}.pick[${i}]`;
-        if (!shape(r, p, w, ['id', 'n'], ['mods', 'cond', 'note', 'turn'])) return;
+        if (!shape(r, p, w, ['id', 'n'], ['mods', 'cond', 'note', 'turn', 'thp'])) return;
+        if (w.thp !== undefined) num(r, p + '.thp', w.thp, ctx);
         if (w.turn !== undefined && shape(r, p + '.turn', w.turn, ['thp'], [])) num(r, p + '.turn.thp', w.turn.thp, ctx);
         for (const c of w.cond || []) oneOf(r, p + '.cond', c, D.CONDITIONS, 'состояние');
         if (!ID.test(w.id)) r.add(p + '.id', `id «${w.id}» не по форме`);
@@ -628,8 +639,11 @@ function doPart(r, path, o, ctx) {
     if (!Array.isArray(o.dmg) || !o.dmg.length) r.add(path + '.dmg', 'ждал список частей урона');
     else o.dmg.forEach((/** @type {any} */ d, /** @type {number} */ i) => {
       const p = `${path}.dmg[${i}]`;
-      if (!shape(r, p, d, ['d', 't'], ['apart', 'half'])) return;
+      if (!shape(r, p, d, ['d', 't'], ['apart', 'half', 'crit', 'up'])) return;
       num(r, p + '.d', d.d, ctx);
+      // урон критического попадания целиком, вместо двойных костей
+      if (d.up !== undefined && d.up !== true) r.add(p + '.up', 'только true: часть, которая появляется со старшей ячейки');
+      if (d.crit !== undefined) num(r, p + '.crit', d.crit, ctx);
       if (d.apart !== undefined && d.apart !== true && d.apart !== 'other') r.add(p + '.apart', 'true или other');
       if (d.half !== undefined && d.half !== true) r.add(p + '.half', 'только true');
       if (d.t === 'roll') { if (!o.hook) r.add(p, 'вид урона «roll» решает hook, а его нет'); return; }
@@ -724,7 +738,7 @@ function doPart(r, path, o, ctx) {
   if (o.hook !== undefined) oneOf(r, path + '.hook', o.hook, D.HOOKS, 'особая механика (dict.HOOKS)');
 }
 
-const ACT_FIELDS = ['id', 'n', 'bare', 'as', 'cost', 'when', 'at', 'pay', 'payAlt', 'use', 'if', 'combo', 'advReroll', 'recharge', 'multi', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'table', 'noConc', 'spellDur', 'anyRoll', 'kinds', ...DO_FIELDS, ...ATK_ROW_FIELDS];
+const ACT_FIELDS = ['id', 'n', 'bare', 'as', 'cost', 'when', 'at', 'pay', 'payAlt', 'use', 'if', 'combo', 'advReroll', 'recharge', 'multi', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'table', 'noConc', 'spellDur', 'anyRoll', 'kinds', 'critAt', ...DO_FIELDS, ...ATK_ROW_FIELDS];
 /** Что разрешает grant: какие атаки идут без своей цены хода (уже оплачены умением); thrown — метательным оружием (Быстрый бросок). */
 export const GRANT_ONLY = ['unarmed', 'weapon', 'melee', 'melee-weapon', 'ranged-weapon', 'thrown'];
 
@@ -807,9 +821,10 @@ function act(r, path, a, ctx) {
   if (a.multi !== undefined) {
     for (const m of a.multi) if (shape(r, path + '.multi', m, ['a', 'n'], [])) num(r, path + '.multi.n', m.n, ctx);
   }
+  if (a.critAt !== undefined && !(isInt(a.critAt) && a.critAt > 1 && a.critAt < 20 && a.atk)) r.add(path + '.critAt', 'крит с этого числа на к20: у атаки');
   // заряд на ближайшее попадание (кары, тред «Кары»): само, после попадания или промаха
   for (const k of ['next', 'after', 'swap', 'crit']) if (a[k] !== undefined && a[k] !== true) r.add(`${path}.${k}`, 'только true');
-  if (a.next && (a.cost !== 'auto' || !['my-hit', 'miss'].includes(a.when))) r.add(path + '.next', "заряд next — cost 'auto' и when 'my-hit' или 'miss'");
+  if (a.next && (!['auto', 'free'].includes(a.cost) || !['my-hit', 'miss'].includes(a.when))) r.add(path + '.next', "заряд next — cost 'auto' (сам) или 'free' (решает игрок) и when 'my-hit' или 'miss'");
   if (a.next && a.after) r.add(path, 'next и after вместе нельзя');
   // свиток заклинания: круг 0–9, платит штукой вещи
   if (a.store !== undefined) {
@@ -1324,7 +1339,7 @@ function backgroundRec(r, x, ctx) {
   (x.alt || []).forEach((/** @type {any} */ f, /** @type {number} */ i) => feature(r, `${path}.alt[${i}] ${f.id}`, f, ctx));
 }
 
-const SPELL_FIELDS = [...BASE, 'lvl', 'school', 'ritual', 'time', 'when', 'comp', 'mat', 'dur', 'conc', 'lists', 'listsOpt', 'where', 'zone', 'on', 'grant', 'twin', 'saveLater', 'later', ...DO_FIELDS];
+const SPELL_FIELDS = [...BASE, 'lvl', 'school', 'ritual', 'time', 'when', 'comp', 'mat', 'dur', 'conc', 'lists', 'listsOpt', 'where', 'zone', 'on', 'grant', 'twin', 'saveLater', 'later', 'durUp', 'freeAt', 'critAt', 'hurts', ...DO_FIELDS];
 
 /** Что заклинание делает с тем, на кого его наложили (rules/…/spells/on-me.js). */
 const ON_GO = ['heal', 'cure', 'revive'];
@@ -1359,10 +1374,11 @@ function spellRec(r, s, ctx) {
   // спасбросок не при накладывании, а позже, пока заклинание действует (для «заклинание вынуждает спасбросок»)
   if (s.saveLater !== undefined && (s.saveLater !== true || s.save)) r.add(path + '.saveLater', 'только true и без save');
   // что заклинание делает позже или вторым шагом и что ядро само не бросает: для сверки с книгой и для «вынуждает спасбросок»
-  if (s.later !== undefined && shape(r, path + '.later', s.later, [], ['save', 'dmg', 'atk'])) {
+  if (s.later !== undefined && shape(r, path + '.later', s.later, [], ['save', 'dmg', 'atk', 'heal'])) {
     const L = s.later;
     if (L.save !== undefined && !(L.save && [].concat(L.save.ab).every((/** @type {any} */ a) => D.ABILITIES.includes(a)))) r.add(path + '.later.save', 'save: { ab } — характеристика или список');
     if (L.dmg !== undefined && !(Array.isArray(L.dmg) && L.dmg.every((/** @type {any} */ d) => d && typeof d.d === 'string' && [].concat(d.t).every((/** @type {any} */ t) => t in D.DAMAGE)))) r.add(path + '.later.dmg', 'dmg: [{ d, t }]');
+    if (L.heal !== undefined && typeof L.heal !== 'string') r.add(path + '.later.heal', 'формула лечения');
     if (L.atk !== undefined && !['melee-spell', 'ranged-spell'].includes(L.atk)) r.add(path + '.later.atk', "'melee-spell' или 'ranged-spell'");
   }
   // область с уроном каждый ход: true — урон при входе и в начале хода (при накладывании не бросается); 'cast' — ещё и при накладывании
@@ -1382,6 +1398,17 @@ function spellRec(r, s, ctx) {
     }
   }
   dur(r, path + '.dur', s.dur);
+  // дольше старшей ячейкой; с какого круга ячейки концентрация не нужна
+  if (s.durUp !== undefined) for (const [k, v] of Object.entries(s.durUp)) {
+    if (!(isInt(Number(k)) && Number(k) > s.lvl && Number(k) <= 9)) r.add(path + '.durUp', 'круг ячейки выше круга заклинания');
+    dur(r, `${path}.durUp.${k}`, v);
+  }
+  if (s.freeAt !== undefined && !(s.conc && isInt(s.freeAt) && s.freeAt > s.lvl && s.freeAt <= 9)) r.add(path + '.freeAt', 'круг ячейки, у заклинания с концентрацией');
+  // урон самому заклинателю; give — во сколько раз больше хитов получит цель
+  if (s.hurts !== undefined && shape(r, path + '.hurts', s.hurts, ['d', 't'], ['give'])) {
+    num(r, path + '.hurts.d', s.hurts.d, ctx);
+    oneOf(r, path + '.hurts.t', s.hurts.t, D.DAMAGE, 'вид урона');
+  }
   if (s.conc !== undefined && s.conc !== true) r.add(path + '.conc', 'только true');
   if (s.conc && (s.dur === 'inst' || /^upto /.test(s.dur))) r.add(path, 'концентрация с мгновенной длительностью');
   if (!Array.isArray(s.lists)) r.add(path + '.lists', 'ждал список классов');

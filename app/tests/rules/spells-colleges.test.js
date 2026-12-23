@@ -7,9 +7,10 @@ import { toDice, showDice } from '../../engine/format/formula.js';
 import { rules2014 } from '../../rules/2014/index.js';
 import { backgrounds } from '../../rules/2014/backgrounds/index.js';
 import { COLLEGE_SPELLS } from './helpers.js';
+import { wholeSpell } from '../helpers/spell-book.js';
 
 const rules = makeRules(rules2014());
-const byId = (/** @type {string} */ id) => rules.spells.get(id);
+const byId = (/** @type {string} */ id) => wholeSpell(rules.spells.get(id));
 
 /** id → [круг, школа, время, дальность, компоненты, длительность, концентрация, ритуал, книга]. */
 const BOOK = {
@@ -65,7 +66,7 @@ test('факультеты: цифры урона и лечения', () => {
   assert.deepEqual(sg.dmg[0].t, ['rad', 'necro']);
   assert.deepEqual([sg.save.ab, sg.save.half, sg.area.shape, sg.area.size], ['wis', true, 'emanation', 15]);
   const fs = byId('flame-strike');
-  assert.deepEqual(fs.dmg.map((/** @type {any} */ d) => [d.d, d.t]), [['4d6', 'fire'], ['4d6', 'rad']]);
+  assert.deepEqual(fs.dmg.map((/** @type {any} */ d) => [d.d, d.t]), [['4d6', 'fire'], ['4d6', 'rad'], ['(slot-5)d6', ['fire', 'rad']]]);
   assert.deepEqual([fs.save.ab, fs.save.half, fs.area.shape, fs.area.size, fs.area.h], ['dex', true, 'cylinder', 10, 40]);
   assert.equal(dice(byId('aura-of-vitality').heal, {}), '2к6');
   assert.deepEqual(byId('aura-of-vitality').area, { shape: 'emanation', size: 30 });
@@ -78,7 +79,7 @@ test('факультеты: дорогие компоненты', () => {
   assert.deepEqual([byId('revivify').mat.gp, byId('revivify').mat.eat], [300, true]);
   assert.equal(byId('identify').mat.gp, 100);
   assert.equal(byId('borrowed-knowledge').mat.gp, 25);
-  assert.equal(byId('legend-lore').mat.gp, 450);
+  assert.equal(byId('legend-lore').mat.gp, 250);
 });
 
 /** Десять заклинаний факультета (по английской книге SCC). */

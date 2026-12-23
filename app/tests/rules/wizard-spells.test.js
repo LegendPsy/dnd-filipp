@@ -8,9 +8,10 @@ import { toDice, showDice, evaluate } from '../../engine/format/formula.js';
 import { rules2014 } from '../../rules/2014/index.js';
 import { spells } from '../../rules/2014/spells/index.js';
 import { WIZARD_SPELLS, WIZARD_IDS } from './helpers.js';
+import { wholeSpell } from '../helpers/spell-book.js';
 
 const rules = makeRules(rules2014());
-const byId = (/** @type {string} */ id) => rules.spells.get(id);
+const byId = (/** @type {string} */ id) => wholeSpell(rules.spells.get(id));
 const dice = (/** @type {string} */ f, /** @type {Record<string, number>} */ v) => showDice(toDice(f, v));
 
 test('100 заклинаний волшебника: по кругам 1, 6, 10, 17, 13, 13, 12, 9, 11, 8; все в его списке, без ошибок формата', () => {
@@ -55,15 +56,16 @@ test('спасброски, виды урона и цели', () => {
   assert.deepEqual(byId('frost-fingers').save, { ab: 'con', half: true });
   assert.equal(byId('frost-fingers').dmg[0].t, 'cold');
   assert.deepEqual(byId('frost-fingers').area, { shape: 'cone', size: 15 });
-  assert.deepEqual(byId('illusory-dragon').save, { ab: 'int', half: true });
-  assert.deepEqual(byId('illusory-dragon').area, { shape: 'cone', size: 60 });
+  assert.deepEqual(byId('illusory-dragon').save, { ab: 'wis' }, 'при появлении — страх');
+  assert.deepEqual(byId('illusory-dragon').eff.acts[0].save, { ab: 'int', half: true }, 'дыхание — потом');
+  assert.deepEqual(byId('illusory-dragon').eff.acts[0].area, { shape: 'cone', size: 60 });
   assert.equal(byId('melfs-acid-arrow').atk, 'ranged-spell');
   assert.equal(byId('steel-wind-strike').atk, 'melee-spell');
   assert.equal(byId('toll-the-dead').save.ab, 'wis');
   assert.equal(byId('negative-energy-flood').dmg[0].t, 'necro');
   assert.equal(byId('dawn').dmg[0].t, 'rad');
   // Выверенная стрела: три дротика и ещё один за каждый круг выше 1
-  assert.deepEqual([1, 2, 5].map((slot) => evaluate(byId('jims-magic-missile').tgt.n, { slot })), [3, 4, 7]);
+  assert.deepEqual([1, 2, 5].map((slot) => evaluate(byId('jims-magic-missile').rep, { slot })), [3, 4, 7]);
   // Внушение страха: одна цель и ещё одна за круг выше 1; Быстрые друзья: с 3 круга
   assert.deepEqual([1, 3].map((slot) => evaluate(byId('cause-fear').tgt.n, { slot })), [1, 3]);
   assert.deepEqual([3, 5].map((slot) => evaluate(byId('fast-friends').tgt.n, { slot })), [1, 3]);

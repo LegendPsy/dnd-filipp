@@ -7,12 +7,13 @@ import { toDice, showDice, evaluate } from '../../engine/format/formula.js';
 import { rules2014 } from '../../rules/2014/index.js';
 import { spells as allSpells } from '../../rules/2014/spells/index.js';
 import { WIZARD_IDS, CLERIC_IDS, WARLOCK_IDS, PALADIN_IDS, RANGER_IDS, BARD_IDS, ARTIFICER_IDS, ITEM_SPELL_IDS } from './helpers.js';
+import { wholeSpell } from '../helpers/spell-book.js';
 
 /** Волшебничьи (F3) проверяет wizard-spells.test.js. */
 const spells = allSpells.filter((s) => !WIZARD_IDS.includes(s.id) && !CLERIC_IDS.includes(s.id) && !WARLOCK_IDS.includes(s.id) && !PALADIN_IDS.includes(s.id) && !RANGER_IDS.includes(s.id) && !BARD_IDS.includes(s.id) && !ARTIFICER_IDS.includes(s.id) && !ITEM_SPELL_IDS.includes(s.id));
 
 const rules = makeRules(rules2014());
-const byId = (/** @type {string} */ id) => rules.spells.get(id);
+const byId = (/** @type {string} */ id) => wholeSpell(rules.spells.get(id));
 
 /** Урон заклинания: свой, у заряда «следующее попадание» или лишней костью эффекта (dmg.dice.*, тред Б4). @param {any} r */
 const dmgOf = (r) => r.dmg || r.eff?.acts?.find((/** @type {any} */ a) => a.next)?.dmg || (r.eff?.mods || []).filter((/** @type {any} */ m) => m.k.startsWith('dmg.dice.')).map((/** @type {any} */ m) => ({ d: m.v, t: m.t }));
@@ -127,12 +128,13 @@ test('спасброски: характеристика и половина у�
     eyebite: ['wis', false], disintegrate: ['dex', false], sunbeam: ['con', true], 'mental-prison': ['int', false], 'flesh-to-stone': ['con', false],
     'mass-suggestion': ['wis', false], scatter: ['wis', false], 'investiture-of-wind': ['con', true], 'investiture-of-stone': ['dex', false],
     'investiture-of-ice': ['con', true], 'investiture-of-flame': ['dex', true], 'finger-of-death': ['con', true], 'prismatic-spray': ['dex', true],
-    whirlwind: ['dex', true], 'fire-storm': ['dex', true], 'reverse-gravity': ['dex', false], 'plane-shift': ['cha', false],
+    whirlwind: ['dex', true], 'fire-storm': ['dex', true], 'reverse-gravity': ['dex', false],
     'draconic-transformation': ['dex', true], 'incendiary-cloud': ['dex', true], earthquake: ['dex', false], 'dominate-monster': ['wis', false],
     sunburst: ['con', true], 'abi-dalzims-horrid-wilting': ['con', true], 'meteor-swarm': ['dex', true], 'mass-polymorph': ['wis', false],
     'psychic-scream': ['int', true], 'melfs-minute-meteors': ['dex', true],
   };
   for (const [id, [ab, half]] of Object.entries(save)) assert.deepEqual([byId(id).save.ab, !!byId(id).save.half], [ab, half], id);
+  assert.deepEqual(byId('plane-shift').eff.acts[0].save, { ab: 'cha' }, 'изгнание касанием — потом, после атаки');
   // атаки заклинанием
   assert.equal(byId('vampiric-touch').atk, 'melee-spell');
   assert.equal(byId('crown-of-stars').atk, 'ranged-spell');
@@ -141,7 +143,7 @@ test('спасброски: характеристика и половина у�
   assert.equal(byId('bigbys-hand').atk, 'melee-spell');
   assert.equal(byId('blade-of-disaster').atk, 'melee-spell');
   // без спасброска и урона
-  for (const id of ['counterspell', 'fly', 'haste', 'dispel-magic', 'wish', 'time-stop', 'power-word-kill', 'power-word-pain']) assert.equal(byId(id).save, undefined, id);
+  for (const id of ['counterspell', 'fly', 'haste', 'dispel-magic', 'wish', 'time-stop', 'power-word-kill', 'power-word-pain']) assert.equal(rules.spells.get(id).save, undefined, id);
 });
 
 /** [время, дальность, компоненты, длительность, концентрация, ритуал] — по книге. */
@@ -199,7 +201,7 @@ test('платные материальные компоненты и что и�
     'fizbans-platinum-shield': { gp: 500 }, 'tashas-otherworldly-guise': { gp: 500 }, 'true-seeing': { gp: 25, eat: true },
     'draconic-transformation': { gp: 500 }, 'plane-shift': { gp: 250 }, gate: { gp: 5000 },
     nondetection: { gp: 25, eat: true }, // черты (E8)
-    revivify: { gp: 300, eat: true }, 'legend-lore': { gp: 450 }, // факультеты Стриксхейвена
+    revivify: { gp: 300, eat: true }, 'legend-lore': { gp: 250, eat: true }, // факультеты Стриксхейвена
   };
   const priced = spells.filter((s) => s.lvl >= 3 && s.mat).map((s) => s.id).sort();
   assert.deepEqual(priced, Object.keys(want).sort());

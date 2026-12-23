@@ -781,6 +781,11 @@ export function endOn(c, trigger, keep, idle) {
     // только что наложенное заклинание само себя не обрывает (Невидимость на себя кончается на следующем заклинании, не на этом)
     if (keep && a.id === keep && a.src === 'spell') continue;
     const rec = actRec(c.rules, a);
+    // само заклинание держится, а его состояние кончилось (Фальшивый двойник: вас снова видно, двойник остался)
+    if ([].concat(rec?.eff?.condEnd ?? []).includes(/** @type {never} */ (trigger)) && !a.opts?.bare) {
+      a.opts = { ...(a.opts || {}), bare: true };
+      c.dirty();
+    }
     const end = rec?.eff?.end;
     const list = Array.isArray(end) ? end : end ? [end] : [];
     if (!list.includes(trigger)) continue;

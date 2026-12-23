@@ -88,6 +88,10 @@ const BOOK = {
   'alchemists-fire-use': { item: true }, 'acid-vial-use': { item: true }, 'oil-flask-use': { item: true }, 'holy-water-use': { item: true },
   'alchemists-doom-use': { item: true }, 'boomerang-shield-l1': { item: true }, 'bracer-of-flying-daggers-b1': { item: true },
   'deck-of-wild-cards-b1': { item: true }, 'iron-bands-of-bilarro-b1': { item: true }, 'ring-of-the-ram-p1': { item: true },
+  // заклинания, которые держатся: удар или луч своим действием с прибавкой атаки заклинанием; Теневой клинок — оружие (фехтовальное, лёгкое, метательное)
+  ...Object.fromEntries(['flame-blade-hit', 'produce-flame-throw', 'vampiric-touch-more', 'crown-of-stars-shot', 'storm-sphere-bolt', 'wall-of-light-ray', 'wrath-of-nature-rock',
+    'blade-of-disaster-more', 'plane-shift-banish'].map((id) => [id, { item: true }])),
+  'shadow-blade-hit': { row: 'melee-weapon', cost: 'action', props: ['finesse', 'light', 'thrown'] },
   'tentacle-rod-b1': { item: true }, 'wand-of-viscid-globs-p1': { item: true }, 'magic-stone-throw': { item: true },
 };
 

@@ -62,7 +62,7 @@ function ctxOf(q) {
     const atk = new Set([a.range, a.kind === 'spell' || (a.kind === 'act' && a.spell) ? 'spell' : 'weapon']);
     if (a.kind === 'unarmed') atk.add('unarmed');
     if (a.thrown) atk.add('throw');
-    return { atk, ab: a.ab, weapon: new Set(a.props || []), prof: a.prof, spell: a.kind === 'spell', spellId: a.kind === 'spell' ? a.with : undefined, cls: a.cls, lvl: a.lvl, ...(a.with !== undefined && a.kind !== 'spell' ? { with: a.with } : {}), ...(q.ctx || {}) };
+    return { atk, ab: a.ab, weapon: new Set(a.props || []), prof: a.prof, spell: a.kind === 'spell', spellId: a.kind === 'spell' ? a.with : undefined, cls: a.cls, lvl: a.lvl, ...(a.with !== undefined && a.kind !== 'spell' ? { with: a.with } : {}), ...(a.uid !== undefined ? { uid: a.uid } : {}), ...(q.ctx || {}) };
   }
   if (q.kind === 'skill') return { ab: D.SKILLS[q.skill || '']?.ab, ...(q.ctx || {}) };
   if (q.kind === 'init') return { ab: 'dex', ...(q.ctx || {}) };

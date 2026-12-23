@@ -124,7 +124,7 @@ export const forms = {
     ],
     // свободная рука
     hands: [
-      'use-object', 'stabilize', 'grapple', 'magic-stone-throw',
+      'use-object', 'stabilize', 'grapple', 'magic-stone-throw', 'flame-blade-hit', 'shadow-blade-hit', 'produce-flame-throw', 'holy-weapon-burst',
       'deflect-missiles*', 'weapon-bond-*', 'psychic-blade*', 'man-disarming-attack', 'man-quick-toss', 'man-brace',
       'tavern-brawler-grab', 'stone-throw', 'mage-hand-legerdemain', 'spell-thief', 'minor-alchemy',
     ],

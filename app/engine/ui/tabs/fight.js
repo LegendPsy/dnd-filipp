@@ -2144,15 +2144,18 @@ function offerFacts(x) {
 /** Что выпало в ответе ядра: урон и броски одной строкой. @param {any} ctx @param {any} r */
 export function rollsLine(ctx, r) {
   const ids = [...(r.out?.cast?.rolls || []), ...(r.out?.dmg || [])];
-  const rolls = ids.map((/** @type {string} */ id) => logOf(ctx, id)).filter(Boolean);
-  if (!rolls.length) return '';
+  // урон себе (Передача жизни, Создание гомункула) — своими словами, а не «Урон»: цель его не получает
+  const hurt = r.out?.selfHurt?.t ? r.out.selfHurt : null;
+  const rolls = ids.filter((id) => id !== hurt?.roll).map((/** @type {string} */ id) => logOf(ctx, id)).filter(Boolean);
+  const own = hurt ? ` Вам ${hurt.n} урона, его не уменьшить; хиты уже уменьшены.${r.out.given ? ` Цель восстанавливает ${r.out.given}.` : ''}` : '';
+  if (!rolls.length) return own;
   // лечение и временные хиты — не урон: своими словами (раньше «Лечение ран» отвечало «Урон 9»)
   /** @param {(x: any) => boolean} f */
   const sum = (f) => rolls.filter(f).reduce((/** @type {number} */ a, /** @type {any} */ x) => a + x.total, 0);
   const heal = sum((x) => x.kind === 'heal');
   const thp = sum((x) => x.kind === 'thp');
   const total = sum((x) => x.kind !== 'attack' && x.kind !== 'heal' && x.kind !== 'thp');
-  return `${total ? ` Урон ${total}.` : ''}${heal ? ` Лечение ${heal}.` : ''}${thp ? ` Временные хиты ${thp}.` : ''}`;
+  return `${total ? ` Урон ${total}.` : ''}${heal ? ` Лечение ${heal}.` : ''}${thp ? ` Временные хиты ${thp}.` : ''}${own}`;
 }
 
 /**
@@ -2589,7 +2592,7 @@ export function atkSheet(ctx, a, mode = {}) {
         /** @param {string} k @param {string} v */
         const fact = (k, v) => { if (v) facts.append(el('dt', '', k), el('dd', '', v)); };
         if (x.hit !== undefined) fact('Попадание', `${signed(x.hit)} к к20`);
-        if (x.dc) fact('Спасбросок', `${AB_SAVE[x.save] || x.save}, Сл ${x.dc}${x.half ? ', при успехе половина' : ''}`);
+        if (x.dc) fact('Спасбросок', `${AB_SAVE[x.save] || x.save}, Сл ${x.dc}${x.half ? ', при успехе половина' : x.full ? ', урон и при успехе' : ''}`);
         if (x.dmg) fact('Урон', `${x.rep ? x.rep + ' × ' : ''}${dd(x.dmg)}${x.t && x.t !== 'roll' ? ' ' + dmgWord(x.t) : ''}${(x.extra || []).map((/** @type {any} */ e) => ` + ${dd(e.d)} ${dmgWord(e.t)} (${e.n || ''})`).join('')}`);
         if (a.kind === 'act') {
           if (thr || a.range === 'ranged') fact('Дальность', x.rng ? (x.rng[0] === x.rng[1] ? `${x.rng[0]} футов` : `${x.rng[0]} футов, до ${x.rng[1]} футов с помехой`) : '');
@@ -3128,7 +3131,7 @@ function spellStep(ctx, flow, a, rec, sp, mode = {}) {
       if (!win) flow.append(res);
     }
     flow.append(el('p', 'ft-note', [`${rec.n}: наложено${cmd.slot ? `, ячейка ${roman(cmd.slot)} круга` : ''}.`,
-      a.dc ? `Цели бросают спасбросок ${AB_SAVE[a.save] || a.save} против Сл ${a.dc}${a.half ? ': при успехе половина урона' : ''}.` : '',
+      a.dc ? `Цели бросают спасбросок ${AB_SAVE[a.save] || a.save} против Сл ${a.dc}${a.half ? ': при успехе половина урона' : a.full ? ': урон проходит и при успехе' : ''}.` : '',
       a.rep && dmg.length > 1 ? 'Каждый снаряд — своей цели или одной, как решите.' : ''].filter(Boolean).join(' ')));
     if (surge && !win) flow.append(surgeAsk(ctx, flow));
     useTail(ctx, flow, false);
@@ -3753,7 +3756,7 @@ function withWords(ctx, r, cmd) {
   if (!names.length) return '';
   const p = [`${names.join(', ')}${r.out?.cast?.max ? ': урон по максимуму' : ''}.`];
   const h = r.out?.selfHurt;
-  if (h) p.push(`${ctx.rules.acts.get(h.by)?.a?.n || h.by} ранила вас: ${h.n} некротического урона, сопротивление не помогает. Хиты уже уменьшены.`);
+  if (h && !h.t) p.push(`${ctx.rules.acts.get(h.by)?.a?.n || h.by} ранила вас: ${h.n} некротического урона, сопротивление не помогает. Хиты уже уменьшены.`);
   return p.join(' ');
 }
 

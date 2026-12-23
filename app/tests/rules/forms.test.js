@@ -40,7 +40,7 @@ test('список обликов: всё названное есть в пра�
 
 test('новый облик не пройдёт мимо списка: похожее по имени записано', () => {
   // не облик героя: название похоже, а меняется не он
-  const not = new Set(['infuse-replicate-hat-of-disguise', 'transmute-rock', 'mass-polymorph']);
+  const not = new Set(['infuse-replicate-hat-of-disguise', 'transmute-rock', 'mass-polymorph', 'plane-shift']);
   const re = /облик|облич|форма|form\b|shift|transform|polymorph|visage|guise|превращ|преображ|воплощ/i;
   const known = new Set([...F.looks, ...F.skins, ...not]);
   const miss = [];
@@ -58,7 +58,8 @@ test('умению нужны голос, руки или вещь — это з
   const fine = new Set(['starry-archer-shot', 'surge-49', 'surge-51', 'surge-61', 'bastion-of-law', 'bastion-of-law-ward', 'protective-field', 'runic-shield', 'bladesong', 'song-of-defense',
     'knowledge-of-the-ages', 'guardian-coil', 'armor-of-hexes', 'rebuke-the-violent', 'versatile-trickster', 'whispers-of-the-dead', 'spirit-shield', 'vengeful-ancestors',
     'sun-shield', 'hand-of-harm', 'hand-of-healing', 'hand-of-ultimate-mercy', 'arms-of-the-astral-self', 'visage-of-the-astral-self', 'empowered-arms', 'awakened-astral-self',
-    'healing-hands', 'demoralizing-strike', 'lightning-arrow-hit', 'lightning-arrow-miss', 'steel-defender-command', 'voice-of-authority']);
+    'healing-hands', 'demoralizing-strike', 'lightning-arrow-hit', 'lightning-arrow-miss', 'steel-defender-command', 'voice-of-authority',
+    'maximilians-earthen-grasp-crush', 'maximilians-earthen-grasp-reach', 'fire-shield-burn', 'armor-of-agathys-burn']);
   const re = /символ|инструмент|говор[ия]|произнес|слов[ао]|голос|поёт|песн|(^|[^а-я])рук(а|и|у|е|ой|ах|ами)([^а-я]|$)|книг|свит(ок|к)|посох|кинжал|меч([^а-я]|$)|щит([^а-я]|$)|доспех|арбалет|стрел[аы]([^а-я]|$)/i;
   const miss = [];
   for (const [id, x] of rules.acts) {

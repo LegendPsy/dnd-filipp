@@ -90,7 +90,7 @@ export function rowCtx(row) {
   const atk = new Set(['weapon', row.range].filter(Boolean));
   if (row.kind === 'unarmed') atk.add('unarmed');
   if (row.thrown) atk.add('throw');
-  return { full: true, atk, weapon: new Set(row.props || []), ab: row.ab, prof: !!row.prof, type: [row.t].flat(), spell: false, with: row.with, ...(row.base !== undefined ? { base: row.base } : {}) };
+  return { full: true, atk, weapon: new Set(row.props || []), ab: row.ab, prof: !!row.prof, type: [row.t].flat(), spell: false, with: row.with, ...(row.base !== undefined ? { base: row.base } : {}), ...(row.uid !== undefined ? { uid: row.uid } : {}) };
 }
 
 /** Какое поле RollCtx отвечает за слово условия (чтобы понять, знаем ли мы его). */

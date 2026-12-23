@@ -70,7 +70,7 @@ test('спасбросок и бросок атаки заклинанием: к
   for (const [s, x] of pairs) {
     const text = (x.desc.join(' ') + ' ' + (x.higher_level || []).join(' ')).toLowerCase();
     const srdSave = /saving throw/.test(text) && !SAVE_WORD_ONLY.has(s.id);
-    const ourSave = !!(s.save || s.saveLater) && !SAVE_OURS.has(s.id);
+    const ourSave = !!(s.save || s.saveLater || s.later?.save) && !SAVE_OURS.has(s.id);
     if (srdSave !== ourSave && !SAVE_OURS.has(s.id)) bad.push(`${s.id}: спасбросок по SRD ${srdSave ? 'есть' : 'нет'}, у нас ${ourSave ? 'есть' : 'нет'}`);
   }
   assert.deepEqual(bad, []);

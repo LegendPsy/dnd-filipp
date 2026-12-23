@@ -427,7 +427,7 @@ export function selfCare(hero, kind, rulesIn) {
   /** Пройдёт ли команда: да, или да с вопросом (need). @param {Refuse|null} r */
   const ok = (r) => !r || (r.code === 'need' && !!r.need && (r.need.from === undefined || r.need.from.length > 0));
   /** Заклинание годится себе: лечит или даёт временные хиты, не призыв, не облик, не область вокруг. @param {any} rec */
-  const fits = (rec) => !!rec && !!rec[field] && !rec.summon && !rec.form && !rec.zone && !rec.when && rec.tgt?.self !== 'no';
+  const fits = (rec) => !!rec && !!rec[field] && !rec.summon && !rec.form && !rec.zone && !rec.when && rec.tgt?.self !== false;
   const sub = base.subst();
   /** Кости формулы строкой для владельца и круга: '1d8 + 3'. @param {string} f @param {any} owner @param {any} [more] */
   const diceAt = (f, owner, more) => {
@@ -487,7 +487,7 @@ export function selfCare(hero, kind, rulesIn) {
     const fromSpell = !view[field] && !raw[field] && fits(rec);
     const how = view[field] ?? raw[field] ?? (fromSpell ? diceAt(rec[field], {}, { slot: view.slot ?? rec.lvl }) : undefined);
     if (!how) continue;
-    if (!raw[field] && raw.tgt?.self === 'no') continue;
+    if (!raw[field] && raw.tgt?.self === false) continue;
     seen.add(view.id);
     const cmd = { t: 'use', act: view.id, opts: { self: true } };
     if (!ok(dry((c) => use(c, cmd)))) continue;
