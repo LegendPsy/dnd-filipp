@@ -337,7 +337,7 @@ export {};
  * @typedef {Base & {
  *   size: string, type?: string, speed: Record<string, number>,
  *   asi?: Record<string, number>, langs?: string[], feats?: Feature[], choose?: Choice[],
- *   subs?: Array<Base & {asi?:Record<string,number>, speed?:Record<string,number>, langs?:string[], feats?:Feature[], choose?:Choice[]}>
+ *   subs?: Array<Base & {asi?:Record<string,number>, speed?:Record<string,number>, langs?:string[], langsNot?:string[], feats?:Feature[], choose?:Choice[]}>
  * }} Race
  */
 

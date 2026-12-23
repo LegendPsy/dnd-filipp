@@ -95,6 +95,8 @@ export async function crawl(page, open, o) {
   };
   // окна подгоняют подписи после показа (кадр, шрифт): читаем, когда два чтения подряд совпали
   const read = async () => {
+    // нажатие могло открыть страницу заново: на медленной машине её тела ещё нет
+    await page.waitForFunction(() => !!document.body);
     let was = '', g = await page.evaluate(readButtons, {});
     for (let i = 0; i < 8; i++) {
       const s = JSON.stringify(g);

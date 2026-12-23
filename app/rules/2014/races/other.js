@@ -2,7 +2,8 @@
 // сказочный (фэйри) и зайцегон (WBtW), дампир, ведьмовская кровь и возрождённый (VRGR), совлин (SCC), кендер (DSotDQ),
 // своё происхождение (TCE). Тред E2; сверено с dnd.su. Ряды «Маленький или Средний» решает игрок (parts.sizeChoice).
 
-import { dark, resist, skills, sp, once, plus, anyLang, except, flexPlus, sizeChoice } from './parts.js';
+import { skillOrToolPlain } from '../feats/parts.js';
+import { dark, resist, skills, sp, once, plus, anyLang, except, flexPlus, sizeChoice, wings } from './parts.js';
 
 const M = { size: 'medium', type: 'humanoid' };
 
@@ -24,7 +25,7 @@ export const gith = {
       ],
       choose: [
         anyLang('decadent-language'),
-        { id: 'decadent-skill', n: 'Навык или инструмент', from: { skills: 'any' } },
+        { ...skillOrToolPlain('decadent-skill', 1), n: 'Навык или инструмент' },
       ],
     },
     {
@@ -64,12 +65,12 @@ export const locathah = {
   id: 'locathah', n: 'Локата', en: 'Locathah', book: 'lr', ...M,
   speed: { walk: 30, swim: 30 }, asi: { str: 2, dex: 1 }, langs: ['common', 'aquan'],
   feats: [
-    { id: 'locathah-natural-armor', n: 'Природный доспех', en: 'Natural Armor', mods: [{ k: 'ac.calc', v: '12 + mod.dex' }], note: 'КД 12 + мод. Ловкости без доспеха или если он даёт меньше; щит прибавляется как обычно' },
+    { id: 'locathah-natural-armor', n: 'Природный доспех', en: 'Natural Armor', mods: [{ k: 'ac.natural', v: '12 + mod.dex' }], note: 'КД 12 + мод. Ловкости без доспеха или если он даёт меньше; щит прибавляется как обычно' },
     skills('observant-athletic', 'Наблюдательный и спортивный', 'Observant & Athletic', ['perception', 'athletics']),
     {
       id: 'leviathan-will', n: 'Воля Левиафана', en: 'Leviathan Will',
-      mods: [...['frightened', 'poisoned', 'charmed', 'stunned', 'paralyzed'].map((c) => ({ k: 'adv.save', if: `cond:${c}` })), { k: 'immune.sleep-magic' }],
-      note: 'преимущество на спасброски от состояний испуганный, отравленный, очарованный, ошеломлённый, парализованный и от усыпления',
+      mods: ['frightened', 'poison', 'charmed', 'stunned', 'paralyzed', 'sleep-magic'].map((t) => ({ k: 'adv.save', if: `vs:${t}` })),
+      note: 'преимущество на спасброски от испуга, отравления, очарования, ошеломления, паралича и усыпления',
     },
     { id: 'limited-amphibiousness', n: 'Частичная земноводность', en: 'Limited Amphibiousness', mods: [{ k: 'breathe.water' }], note: 'нужно погружаться в воду хотя бы раз в 4 часа, иначе вы начинаете задыхаться' },
   ],
@@ -82,13 +83,13 @@ export const tortle = {
   feats: [
     { id: 'tortle-claws', n: 'Когти', en: 'Claws', mods: [{ k: 'unarmed.die', v: 4 }, { k: 'unarmed.type.slash' }], note: 'безоружный удар когтями: рубящий урон 1к4 + мод. Силы' },
     { id: 'tortle-hold-breath', n: 'Задерживание дыхания', en: 'Hold Breath', note: 'можно не дышать 1 час' },
-    { id: 'tortle-natural-armor', n: 'Природный доспех', en: 'Natural Armor', mods: [{ k: 'ac.calc', v: '17' }], note: 'КД 17, Ловкость не учитывается; доспехи вам не помогают, щит работает как обычно' },
+    { id: 'tortle-natural-armor', n: 'Природный доспех', en: 'Natural Armor', mods: [{ k: 'ac.natural', v: '17' }, { k: 'ac.armor.none' }], note: 'КД 17, Ловкость не учитывается; доспехи вам не помогают, щит работает как обычно' },
     {
       id: 'shell-defense', n: 'Панцирная защита', en: 'Shell Defense',
       acts: [{
         id: 'shell-defense', cost: 'action',
         eff: { id: 'shell-defense', dur: 'disp', mods: [{ k: 'ac', v: 4 }, { k: 'adv.save-str' }, { k: 'adv.save-con' }, { k: 'dis.save-dex' }, { k: 'speed.mul', v: 0 }], cond: ['prone'] },
-        note: 'пока вы в панцире: лежите, скорость 0, нет реакций, единственное действие — бонусное, чтобы вылезти',
+        note: 'пока вы в панцире: лежите, скорость 0, нет реакций, единственное возможное действие — бонусным вылезти',
       }],
     },
     skills('survival-instinct', 'Инстинкт выживания', 'Survival Instinct', ['survival']),
@@ -146,13 +147,17 @@ export const warforged = {
   ],
 };
 
-/** Шифтер (ERLW): «смена формы» общая, бонусы каждой разновидности свои. @param {string} p @param {any[]} mods @param {string} note */
-const shifting = (p, mods, note) => ({
+/**
+ * Шифтер (ERLW): «смена формы» общая, бонусы каждой разновидности свои.
+ * @param {string} p @param {any[]} mods @param {string} note @param {{thp?: string, acts?: any[], then?: string}} [more] лишние временные хиты и действия, пока форма изменена
+ */
+const shifting = (p, mods, note, more = {}) => ({
   id: `${p}-shifting`, n: 'Смена формы', en: 'Shifting',
   acts: [{
-    id: `${p}-shifting`, cost: 'bonus', use: { n: 1, on: ['short', 'long'] }, thp: 'max(1, lvl + mod.con)',
-    eff: { id: `${p}-shifting`, dur: '1 min', mods },
-    note: `временные хиты, равные уровню + мод. Телосложения (минимум 1), на 1 минуту; ${note}`,
+    id: `${p}-shifting`, cost: 'bonus', use: { n: 1, on: ['short', 'long'] }, thp: `max(1, lvl + mod.con)${more.thp ? ` + ${more.thp}` : ''}`, tgt: { self: 'only' },
+    eff: { id: `${p}-shifting`, dur: '1 min', mods, ...(more.acts ? { acts: more.acts } : {}) },
+    ...(more.then ? { then: more.then } : {}),
+    note: `временные хиты, равные уровню + мод. Телосложения (минимум 1), на 1 минуту; ${note}; прекратить раньше можно бонусным действием`,
   }],
 });
 
@@ -166,28 +171,32 @@ export const shifter = {
       id: 'beasthide', n: 'Зверошкур', en: 'Beasthide', asi: { con: 2, str: 1 },
       feats: [
         skills('beasthide-tough', 'Крепкий', 'Tough', ['athletics']),
-        shifting('beasthide', [{ k: 'ac', v: 1 }], '+1 к КД, пока форма изменена; ещё 1к6 временных хитов'),
+        shifting('beasthide', [{ k: 'ac', v: 1 }], '+1 к КД, пока форма изменена; ещё 1к6 временных хитов', { thp: '1d6' }),
       ],
     },
     {
       id: 'longtooth', n: 'Длиннозуб', en: 'Longtooth', asi: { str: 2, dex: 1 },
       feats: [
         skills('longtooth-fierce', 'Жестокость', 'Fierce', ['intimidation']),
-        shifting('longtooth', [], 'пока форма изменена, бонусным действием безоружный удар клыками: колющий урон 1к6 + мод. Силы'),
+        shifting('longtooth', [], 'пока форма изменена, бонусным действием безоружный удар клыками: колющий урон 1к6 + мод. Силы; им же можно ударить в то же бонусное действие, что и сменить форму', {
+          acts: [{ id: 'longtooth-fangs', n: 'Удар клыками', cost: 'bonus', atk: 'melee-weapon', hit: 'pb + mod.str', dmg: [{ d: '1d6 + mod.str', t: 'pierce' }], note: 'безоружный удар клыками, пока форма изменена' }],
+          then: 'longtooth-fangs',
+        }),
       ],
     },
     {
       id: 'swiftstride', n: 'Быстроног', en: 'Swiftstride', asi: { dex: 2, cha: 1 },
       feats: [
         skills('swiftstride-graceful', 'Грация', 'Graceful', ['acrobatics']),
-        shifting('swiftstride', [{ k: 'speed.walk.add', v: 10 }], 'скорость ходьбы +10 футов; реакцией сдвинуться на 10 футов, когда враг заканчивает ход в 5 футах (без провоцированных атак)'),
+        shifting('swiftstride', [{ k: 'speed.walk.add', v: 10 }], 'скорость ходьбы +10 футов; реакцией сдвинуться на 10 футов, когда существо заканчивает ход в 5 футах (без провоцированных атак)', {
+          acts: [{ id: 'swiftstride-step', n: 'Отскок', cost: 'reaction', when: 'end-turn-near', note: 'существо закончило ход в 5 футах от вас: переместитесь до 10 футов без провоцированных атак' }],
+        }),
       ],
     },
     {
       id: 'wildhunt', n: 'Дикий охотник', en: 'Wildhunt', asi: { wis: 2, dex: 1 },
       feats: [
         skills('wildhunt-natural-tracker', 'Следопыт от природы', 'Natural Tracker', ['survival']),
-        { id: 'mark-the-scent', n: 'Помеченная цель', en: 'Mark the Scent', acts: [{ id: 'mark-the-scent', cost: 'bonus', range: 10, use: { n: 1, on: 'long' }, note: 'до конца отдыха: двойной бонус мастерства при выслеживании цели и вы знаете точное место цели, пока она в 60 милях' }] },
         shifting('wildhunt', [{ k: 'adv.check-wis' }], 'проверки Мудрости с преимуществом; существа в 30 футах не могут атаковать вас с преимуществом, пока вы дееспособны'),
       ],
     },
@@ -205,11 +214,11 @@ export const fairy = {
       choose: [{
         id: 'fairy-magic-ab', n: 'Заклинательная характеристика',
         from: { opts: ['int', 'wis', 'cha'].map((a) => ({
-          id: a, n: { int: 'Интеллект', wis: 'Мудрость', cha: 'Харизма' }[a], spells: [sp('druidcraft', a), once('faerie-fire', a, 3), once('enlarge-reduce', a, 5)],
+          id: a, n: { int: 'Интеллект', wis: 'Мудрость', cha: 'Харизма' }[a], spells: [sp('druidcraft', a), { ...once('faerie-fire', a, 3), slots: true }, { ...once('enlarge-reduce', a, 5), slots: true }],
         })) },
       }],
     },
-    { id: 'fairy-flight', n: 'Полёт', en: 'Flight', mods: [{ k: 'speed.fly', v: 'speed.walk' }], note: 'нельзя в среднем или тяжёлом доспехе' },
+    wings('fairy-flight', 'speed.walk'),
   ],
   choose: [anyLang('fairy-language')],
 };
@@ -224,7 +233,7 @@ export const harengon = {
     skills('leporine-senses', 'Длинные уши', 'Leporine Senses', ['perception']),
     {
       id: 'lucky-footwork', n: 'Сильные ноги', en: 'Lucky Footwork',
-      acts: [{ id: 'lucky-footwork', cost: 'reaction', when: 'fail-save', roll: '1d4', hook: 'add-to-roll', if: '!cond:prone', note: 'спасбросок Ловкости; нельзя, если вы сбиты с ног или скорость 0' }],
+      acts: [{ id: 'lucky-footwork', cost: 'reaction', when: 'fail-save', roll: '1d4', hook: 'add-to-roll', if: 'ab:dex & !cond:prone', note: 'только спасбросок Ловкости; нельзя, если вы сбиты с ног или скорость 0' }],
     },
     { id: 'rabbit-hop', n: 'Кроличий прыжок', en: 'Rabbit Hop', acts: [{ id: 'rabbit-hop', cost: 'bonus', use: { n: 'pb', on: 'long' }, note: 'прыжок на пятикратный бонус мастерства футов без провоцированных атак; нужна скорость больше 0; тратит часть движения не нужно' }] },
   ],
@@ -235,6 +244,7 @@ export const harengon = {
 const lineageBase = (p) => [flexPlus(`${p}-asi`), {
   id: `${p}-ancestral-legacy`, n: 'Наследие предков', en: 'Ancestral Legacy',
   note: 'если вы заменяете расу, можно сохранить навыки и скорости лазания, полёта и плавания прежней расы; иначе два навыка на выбор',
+  choose: [{ id: `${p}-skills`, n: 'Два навыка на выбор', from: { skills: 'any' }, count: 2 }],
 }];
 
 /** Дампир (VRGR). @type {any} */
@@ -270,7 +280,7 @@ export const hexblood = {
     dark('hexblood'),
     {
       id: 'eerie-token', n: 'Жуткий сувенир', en: 'Eerie Token',
-      acts: [{ id: 'eerie-token', cost: 'bonus', use: { n: 1, on: 'long' }, note: 'отделить прядь волос, ноготь или зуб; пока сувенир заряжен (до отдыха): мысленное послание (до 25 слов) тому, кто его держит, на расстоянии до 10 миль; действием видеть и слышать его глазами и ушами до конца вашего следующего хода' }],
+      acts: [{ id: 'eerie-token', cost: 'bonus', use: { n: 1, on: 'long' }, note: 'отделить прядь волос, ноготь или зуб; до продолжительного отдыха, пока сувенир не дальше 10 миль: действием послать мысленное послание (до 25 слов) тому, кто его держит, или действием войти в транс до 1 минуты и видеть и слышать от сувенира, будто вы там; в трансе вы слепы и глухи к тому, что вокруг вас, а после него сувенир безвредно разрушается' }],
     },
     {
       id: 'hex-magic', n: 'Ведьмовская магия', en: 'Hex Magic',
@@ -278,10 +288,10 @@ export const hexblood = {
         id: 'hex-magic-ab', n: 'Заклинательная характеристика',
         from: { opts: ['int', 'wis', 'cha'].map((a) => ({
           id: a, n: { int: 'Интеллект', wis: 'Мудрость', cha: 'Харизма' }[a],
-          spells: [sp('disguise-self', a, { at: 1, use: 'long' }), sp('hex', a, { at: 1, use: 'long' })],
+          spells: [{ ...once('disguise-self', a, 1), slots: true }, { ...once('hex', a, 1), slots: true }],
         })) },
       }],
-      note: 'можно ещё раз наложить каждое из этих заклинаний ячейкой заклинаний',
+      note: 'каждое без ячейки раз до продолжительного отдыха и сколько угодно раз ячейками',
     },
   ],
   choose: [sizeChoice('hexblood-size'), anyLang('hexblood-language')],
@@ -300,7 +310,7 @@ export const reborn = {
     },
     {
       id: 'knowledge-from-a-past-life', n: 'Знания из прошлой жизни', en: 'Knowledge from a Past Life',
-      acts: [{ id: 'knowledge-from-a-past-life', when: 'check', cost: 'free', use: { n: 'pb', on: 'long' }, roll: '1d6', hook: 'add-to-roll', note: 'проверка характеристики с навыком: бросить к6 сразу после к20 и прибавить' }],
+      acts: [{ id: 'knowledge-from-a-past-life', when: 'check', kinds: ['skill'], cost: 'free', use: { n: 'pb', on: 'long' }, roll: '1d6', hook: 'add-to-roll', note: 'проверка характеристики с навыком: бросить к6 сразу после к20 и прибавить' }],
     },
   ],
   choose: [sizeChoice('reborn-size'), anyLang('reborn-language')],
@@ -313,7 +323,7 @@ export const owlin = {
   feats: [
     flexPlus('owlin-asi'),
     dark('owlin', 120),
-    { id: 'owlin-flight', n: 'Полёт', en: 'Flight', mods: [{ k: 'speed.fly', v: 'speed.walk' }], note: 'нельзя в среднем или тяжёлом доспехе' },
+    wings('owlin-flight', 'speed.walk'),
     skills('silent-feathers', 'Тихие перья', 'Silent Feathers', ['stealth']),
   ],
   choose: [sizeChoice('owlin-size'), anyLang('owlin-language')],
@@ -325,10 +335,10 @@ export const kender = {
   speed: { walk: 30 }, langs: ['common'],
   feats: [
     flexPlus('kender-asi'),
-    { id: 'fearless', n: 'Бесстрашие', en: 'Fearless', mods: [{ k: 'adv.save', if: 'vs:frightened' }], acts: [{ id: 'fearless', cost: 'auto', use: { n: 1, on: 'long' }, note: 'проваленный спасбросок от испуга можно сделать успешным вместо провала' }] },
+    { id: 'fearless', n: 'Бесстрашие', en: 'Fearless', mods: [{ k: 'adv.save', if: 'vs:frightened' }], acts: [{ id: 'fearless', cost: 'free', when: 'fail-save', if: 'vs:frightened', hook: 'roll-pass', use: { n: 1, on: 'long' }, note: 'проваленный спасбросок от испуга становится успешным' }] },
     {
       id: 'taunt', n: 'Насмешка', en: 'Taunt',
-      acts: [{ id: 'taunt', cost: 'bonus', range: 60, use: { n: 'pb', on: 'long' }, save: { ab: 'wis', dc: '8 + pb + mod.int' }, note: 'цель с помехой на атаки по другим целям, кроме вас, до начала вашего следующего хода; Сл по Интеллекту, Мудрости или Харизме на ваш выбор' }],
+      acts: [{ id: 'taunt', cost: 'bonus', range: 60, use: { n: 'pb', on: 'long' }, save: { ab: 'wis', dc: '8 + pb + max(mod.int, mod.wis, mod.cha)' }, note: 'слышащее вас существо, которое вас понимает: провал — помеха на броски атаки по всем, кроме вас, до начала вашего следующего хода; Сл по лучшей из ваших Интеллекта, Мудрости и Харизмы' }],
     },
   ],
   choose: [

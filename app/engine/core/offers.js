@@ -106,6 +106,8 @@ export function offers(hero, ev, rulesIn) {
   // бросок призванного: из умений героя к месту только то, что меняет бросок другого существа (Знамение, Подчинение
   // удачи, Проблеск гениальности…); кости, данные герою, и его реакции-заклинания — не к этому броску
   const evRoll = ev.roll !== undefined ? (hero.log || []).find((/** @type {any} */ x) => x.id === ev.roll) : undefined;
+  // характеристика спасброска известна по броску: «Сильные ноги» зайцегона — только к Ловкости
+  if (evRoll?.kind === 'save' && !row && !castRec && D.ABILITIES.includes(evRoll.of)) ctx.ab = evRoll.of;
   const sumRoll = !!evRoll?.sum;
   if (sumRoll) trig.add('other-roll');
   if (castRec && ev.t === 'cast') {

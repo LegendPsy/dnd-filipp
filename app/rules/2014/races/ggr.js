@@ -1,16 +1,16 @@
 // Расы «Руководства Равники» (GGR), «Мифических одиссей Тероса» (MOT), «Приобретений» (AI), «Элементального зла» (EEPC) (тред E2).
 // Сверено с dnd.su. Варианты тех же рас из книги 2022 года («Мультивселенная Морденкайнена») сюда не входят.
 
-import { dark, resist, skills, sp, once, plus, anyLang, except } from './parts.js';
+import { dark, resist, skills, sp, once, plus, anyLang, except, wings } from './parts.js';
 
 const M = { size: 'medium', type: 'humanoid' };
 
 /** Элементальное зло (EEPC): аракокра. @type {any} */
 export const aarakocra = {
   id: 'aarakocra', n: 'Ааракокра', en: 'Aarakocra', book: 'eepc', ...M,
-  speed: { walk: 25, fly: 50 }, asi: { dex: 2, wis: 1 }, langs: ['common', 'auran', 'aarakocra'],
+  speed: { walk: 25 }, asi: { dex: 2, wis: 1 }, langs: ['common', 'auran', 'aarakocra'],
   feats: [
-    { id: 'flight', n: 'Полёт', en: 'Flight', note: 'полёт 50 футов, только пока вы не носите средний или тяжёлый доспех' },
+    wings('flight', 50),
     { id: 'talons', n: 'Когти', en: 'Talons', mods: [{ k: 'unarmed.die', v: 4 }, { k: 'unarmed.type.slash' }], note: 'безоружный удар когтями: рубящий урон 1к4' },
   ],
 };
@@ -61,7 +61,8 @@ export const vedalken = {
     { id: 'vedalken-dispassion', n: 'Бесстрастие ведалкенов', en: 'Vedalken Dispassion', mods: ['int', 'wis', 'cha'].map((a) => ({ k: `adv.save-${a}` })) },
     {
       id: 'tireless-precision', n: 'Неустанная скрупулёзность', en: 'Tireless Precision',
-      note: 'к4 к проверкам характеристики с выбранным навыком или инструментом',
+      mods: [{ k: 'skill.$tireless-skill', v: '1d4' }],
+      note: 'к4 к проверкам с выбранным навыком лист бросает сам; к проверке инструментом прибавьте к4 сами',
       choose: [
         { id: 'tireless-skill', n: 'Навык', from: { skills: ['performance', 'history', 'sleight', 'arcana', 'medicine', 'investigation'] } },
         { id: 'tireless-tool', n: 'Инструмент', from: { tools: 'any' } },
@@ -96,7 +97,7 @@ export const simicHybrid = {
           { id: 'manta-glide-5', n: 'Мантия ската', en: 'Manta Glide', note: 'при падении можно вычесть до 100 футов падения и сместиться на 2 фута вбок за каждый фут падения' },
           { id: 'nimble-climber-5', n: 'Проворный скалолаз', en: 'Nimble Climber', mods: [{ k: 'speed.climb', v: 'speed.walk' }] },
           { id: 'underwater-adaptation-5', n: 'Подводная адаптация', en: 'Underwater Adaptation', mods: [{ k: 'breathe.water' }, { k: 'speed.swim', v: 'speed.walk' }] },
-          { id: 'grappling-appendages', n: 'Хватательные придатки', en: 'Grappling Appendages', note: 'клешни или щупальца: безоружная атака 1к6 дробящего + Сила; после попадания бонусным действием можно схватить цель' },
+          { id: 'grappling-appendages', n: 'Хватательные придатки', en: 'Grappling Appendages', mods: [{ k: 'unarmed.die', v: 6 }, { k: 'unarmed.type.blunt' }], note: 'клешни или щупальца: безоружный удар 1к6 дробящего + Сила; сразу после попадания бонусным действием можно попытаться схватить цель; оружие, предметы и инструменты они не держат' },
           { id: 'carapace', n: 'Панцирь', en: 'Carapace', mods: [{ k: 'ac', v: 1, if: '!armor:heavy' }] },
           {
             id: 'acid-spit', n: 'Кислотный плевок', en: 'Acid Spit',
@@ -118,7 +119,7 @@ export const loxodon = {
   feats: [
     { id: 'loxodon-powerful-build', n: 'Крупное телосложение', en: 'Powerful Build', mods: [{ k: 'carry.mul', v: 2 }] },
     { id: 'loxodon-serenity', n: 'Спокойствие локсодонов', en: 'Loxodon Serenity', mods: [{ k: 'adv.save', if: 'vs:charmed' }, { k: 'adv.save', if: 'vs:frightened' }] },
-    { id: 'loxodon-natural-armor', n: 'Природный доспех', en: 'Natural Armor', mods: [{ k: 'ac.calc', v: '12 + mod.con' }], note: 'КД 12 + мод. Телосложения без доспеха или если он даёт меньше; щит прибавляется как обычно' },
+    { id: 'loxodon-natural-armor', n: 'Природный доспех', en: 'Natural Armor', mods: [{ k: 'ac.natural', v: '12 + mod.con' }], note: 'КД 12 + мод. Телосложения без доспеха или если он даёт меньше; щит прибавляется как обычно' },
     { id: 'trunk', n: 'Хобот', en: 'Trunk', note: 'хватает и поднимает вес до 5 × Сила фунтов, досягаемость 5 футов, можно дышать через него; оружие, щит, инструменты и соматические компоненты им недоступны' },
     { id: 'keen-smell', n: 'Обострённый нюх', en: 'Keen Smell', mods: [{ k: 'adv.skill-perception', if: 'sense:smell' }, { k: 'adv.skill-survival', if: 'sense:smell' }, { k: 'adv.skill-investigation', if: 'sense:smell' }] },
   ],
@@ -132,11 +133,11 @@ export const minotaur = {
     { id: 'horns', n: 'Рога', en: 'Horns', mods: [{ k: 'unarmed.die', v: 6 }, { k: 'unarmed.type.pierce' }], note: 'безоружный удар рогами: колющий урон 1к6 + мод. Силы' },
     {
       id: 'goring-rush', n: 'Пронзающий натиск', en: 'Goring Rush',
-      acts: [{ id: 'goring-rush', cost: 'bonus', note: 'сразу после Рывка, если вы переместились хотя бы на 20 футов: рукопашная атака рогами' }],
+      acts: [{ id: 'goring-rush', cost: 'bonus', atk: 'melee-weapon', hit: 'pb + mod.str', dmg: [{ d: '1d6 + mod.str', t: 'pierce' }], note: 'сразу после действия Рывок, если вы в этот ход переместились хотя бы на 20 футов: одна рукопашная атака рогами' }],
     },
     {
       id: 'hammering-horns', n: 'Сокрушительные рога', en: 'Hammering Horns',
-      acts: [{ id: 'hammering-horns', cost: 'bonus', range: 5, save: { ab: 'str', dc: '8 + pb + mod.str', full: true }, note: 'после попадания рукопашной атакой по существу не больше чем на размер больше вас: оттолкнуть на 10 футов при провале спасброска Силы' }],
+      acts: [{ id: 'hammering-horns', cost: 'bonus', when: 'my-hit', if: 'turn:own & atk:melee', range: 5, save: { ab: 'str', dc: '8 + pb + mod.str', full: true }, note: 'сразу после попадания рукопашной атакой действия Атака по существу не больше чем на размер больше вас: оттолкнуть на 10 футов при провале спасброска Силы' }],
     },
   ],
   choose: [{ id: 'imposing-presence', n: 'Впечатляющий вид', from: { skills: ['intimidation', 'persuasion'] } }],

@@ -68,10 +68,19 @@ export const skillOrTool = (id, count) => ({
   },
 });
 
-/** Владение оружием на выбор (Мастер оружия): все простые и воинские, кроме огнестрельного. @param {string} id @param {number} count */
-export const weaponPick = (id, count) => ({
+/**
+ * То же, но вариант зовётся самим навыком или инструментом: выбор, который раньше был «навык», читается и у старых героев (гитъянки).
+ * @param {string} id @param {number} count
+ */
+export const skillOrToolPlain = (id, count) => {
+  const c = skillOrTool(id, count);
+  return { ...c, from: { opts: c.from.opts.map((o) => ({ ...o, id: o.id.slice(id.length + 1) })) } };
+};
+
+/** Владение оружием на выбор (Мастер оружия): все простые и воинские, кроме огнестрельного. @param {string} id @param {number} count @param {string[]} [cats] */
+export const weaponPick = (id, count, cats = ['simple', 'martial']) => ({
   id, n: 'Оружие на выбор', count,
-  from: { opts: weapons.filter((w) => w.weapon && ['simple', 'martial'].includes(w.weapon.cat)).map((w) => ({ id: `${id}-${w.id}`, n: w.n, mods: [{ k: `prof.weapon.${w.id}` }] })) },
+  from: { opts: weapons.filter((w) => w.weapon && cats.includes(w.weapon.cat)).map((w) => ({ id: `${id}-${w.id}`, n: w.n, mods: [{ k: `prof.weapon.${w.id}` }] })) },
 });
 
 /**
