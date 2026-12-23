@@ -36,6 +36,7 @@ import { mountField } from './tabs/field.js';
 import { growSheet } from './grow.js';
 import { fitLabels, modeRefresh } from './tabs/parts.js';
 import { mountTabOrder } from './tab-order.js';
+import { mountBar2, flipBody, flipRev } from './tabbar2.js';
 
 /**
  * @typedef {Object} SheetCtx
@@ -276,6 +277,7 @@ export function mountSheet(root, opts) {
     const on = TABS.find((x) => x.id === other);
     if (on) /** @type {HTMLElement} */ (b.querySelector('.tab-n')).dataset.alt = on.n;
     b.setAttribute('aria-label', on ? `${t.n}. Нажмите ещё раз, чтобы перевернуть на «${on.n}»` : t.n);
+    if (had) bar2.side(b); // версия 2.0: из-за монетки выглядывает теперь другая сторона
     // подпись сменила длину («Предметы» → «Экипировка»): размер подписей подбирается заново
     if (had) requestAnimationFrame(() => refit());
   }
@@ -288,6 +290,7 @@ export function mountSheet(root, opts) {
    * миг под пальцем уже другая сторона. Плитка падает обратно (вниз быстрее, чем шла вверх: тяжесть), докручивается
    * на несколько градусов по инерции, ложится и возвращается ровно — та же плитка, та же точка, другой лицевой стороной.
    * Ничего не вспыхивает и не остаётся: монетка просто лежит другой стороной. Раздел открывается в миг касания.
+   * Версия 2.0: крутится сама монетка под значком, вкладка держится за лист (flipBody, tabbar2.js).
    * @param {HTMLButtonElement} b @param {string} slot
    */
   function flipTab(b, slot) {
@@ -307,14 +310,16 @@ export function mountSheet(root, opts) {
     draw();
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches || typeof b.animate !== 'function';
     if (still) { delete b.dataset.flip; showFace(b, to); return; }
-    const P = 'perspective(260px)';
-    const up = b.animate([
+    const P = isV2() ? 'perspective(120px)' : 'perspective(260px)';
+    const up = flipBody(b).animate([
       { transform: `${P} translateY(0) rotateY(0deg)`, filter: 'brightness(1)' },
       { transform: `${P} translateY(-7px) rotateY(${90 * dir}deg)`, filter: 'brightness(.74)' },
     ], { duration: 120, easing: 'cubic-bezier(.25, .55, .55, 1)' });
+    flipRev(b, 0, 90 * dir, 120);
     up.onfinish = () => {
       showFace(b, to);
-      const down = b.animate([
+      flipRev(b, -90 * dir, 0, 150);
+      const down = flipBody(b).animate([
         { transform: `${P} translateY(-7px) rotateY(${-90 * dir}deg)`, filter: 'brightness(.74)', offset: 0 },
         { transform: `${P} translateY(0) rotateY(${9 * dir}deg)`, filter: 'brightness(1.04)', offset: .62, easing: 'cubic-bezier(.3, 1.4, .6, 1)' },
         { transform: `${P} translateY(0) rotateY(0deg)`, filter: 'brightness(1)', offset: 1 },
@@ -327,8 +332,8 @@ export function mountSheet(root, opts) {
   /** Монетку толкнули, но переворачиваться ей некуда: приподнялась на ребро чуть-чуть и легла назад. @param {HTMLButtonElement} b */
   function wobble(b) {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches || typeof b.animate !== 'function') return;
-    const P = 'perspective(260px)';
-    b.animate([
+    const P = isV2() ? 'perspective(120px)' : 'perspective(260px)';
+    flipBody(b).animate([
       { transform: `${P} translateY(0) rotateY(0deg)` },
       { transform: `${P} translateY(-4px) rotateY(34deg)`, offset: .4 },
       { transform: `${P} translateY(0) rotateY(-6deg)`, offset: .8 },
@@ -337,7 +342,15 @@ export function mountSheet(root, opts) {
   }
 
   // порядок вкладок игрок меняет сам: удержал — правка, перетащил, удержал ещё раз — закрепил (tab-order.js)
-  const tabOrder = mountTabOrder(app, bar, { ids: TABS.map((t) => t.id), kv: opts.party?.kv });
+  const tabOrder = mountTabOrder(app, bar, { ids: TABS.map((t) => t.id), kv: opts.party?.kv, moved: () => bar2.edge() });
+  // версия 2.0 панели (tabbar2.js): постоянные места, слово у каждой вкладки, видна вторая сторона монетки;
+  // в нынешнем виде не делает ничего
+  const bar2 = mountBar2(app, bar, { other: (b) => {
+    const id = b.dataset.tab || '';
+    if (!coins || !FLIPS[id]) return null;
+    const t = TABS.find((x) => x.id === (b.dataset.face === id ? FLIPS[id] : id));
+    return t ? { n: t.n, icon: t.icon, off: !shownTab(t, !!j.hero.state?.turn) } : null;
+  } });
 
   // подписи вкладок одним размером: самая длинная («Призванные», «Экипировка») целиком внутри своей плитки
   const refit = fitLabels(bar, '.tab-n', '--tab-fit', (n) => {
@@ -557,6 +570,7 @@ export function mountSheet(root, opts) {
         b.setAttribute('aria-label', `${lbl.textContent}. Нажмите ещё раз, чтобы перевернуть на «${alt}»`);
       }
     }
+    bar2.paint();
     // вкладка появилась или ушла — плитки сменили ширину, подписи подбираются заново
     if (seen !== shownSet) { if (shownSet) requestAnimationFrame(refit); shownSet = seen; }
     const t = TABS.find((x) => x.id === tab) || TABS[0];
