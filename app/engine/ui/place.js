@@ -1,7 +1,7 @@
 // МЕСТО: закреплённая зона окна под плитки (Алексей 2026-12-20: «у каждого окна, шторки, вкладки закреплённые места:
 // здесь появляется вот это, здесь вот это, а заполняется по условиям»). Одна деталь на все окна, как плитка (tile.js):
 //  — что стоит в месте у этого героя, решает ядро (engine/core/places.js); экран даёт месту готовый список;
-//  — сколько плиток видно, решает место по замеру (fillPlace: ряды × колонки; группа с заголовком начинает новый ряд);
+//  — сколько плиток видно, решает место по замеру (fillPlace: ряды × колонки, плитки подряд, без пропусков);
 //  — имена и подписи плиток доводятся здесь же: имя целиком (wholeWords), подпись без обрезков (fitHints);
 //  — у места на экране есть имя data-place: по нему проверка tests/ui/places.test.js видит, что плитка лежит в месте,
 //    а места у всех героев стоят в одном порядке.
@@ -17,7 +17,7 @@ import { shortName, ITEM_SHORT } from '../../texts/ru/short-names.js';
  * @typedef {{key: string, cost: string, rank: number, n: string, g?: string, ref?: string, make: () => HTMLElement}} PlaceItem
  * Место на экране: field — рамка места, grid — сетка плиток, items — что стоит (по порядку), all — всё, что можно поставить.
  * @typedef {{id: string, field: HTMLElement, grid: HTMLElement, cols: number, kind: string, items: PlaceItem[], all: PlaceItem[],
- *   picked: boolean, empty: string, rows?: number, shown?: number, head?: (g: string) => HTMLElement | null,
+ *   picked: boolean, empty: string, rows?: number, shown?: number, top?: (shown: PlaceItem[]) => void,
  *   more?: () => void}} Place
  */
 
@@ -225,28 +225,10 @@ export function wholeWords(grid) {
   fitHints(grid);
 }
 
-/** Поток ряда: общий запас — своя группа с нового ряда; своё и без запаса — один поток. @param {PlaceItem} x */
-export const flowOf = (x) => (x.g === 'own' || x.g === 'none' || !x.g ? '' : x.g);
-
-/** Рядов плиток у первых n плиток по группам (по 2 в ряд, каждая группа общего запаса с нового ряда). @param {PlaceItem[]} items @param {number} n */
-export function groupRows(items, n) {
-  let rows = 0, run = 0;
-  for (let i = 0; i < n; i++) {
-    run = i && flowOf(items[i - 1]) === flowOf(items[i]) ? run + 1 : 1;
-    if (run % 2 === 1) rows++;
-  }
-  return rows;
-}
-
-/** Сколько первых плиток по группам влезает в rows рядов. @param {PlaceItem[]} items @param {number} rows */
-export function groupFit(items, rows) {
-  let n = 0;
-  while (n < items.length && groupRows(items, n + 1) <= rows) n++;
-  return n;
-}
-
 /**
- * Заполнить место на rows рядов: плитки по порядку, группа с заголовком — с нового ряда; пустое место говорит своё слово.
+ * Заполнить место на rows рядов: плитки подряд, ровно в своём порядке, без пропусков; пустое место говорит своё слово.
+ * Общие запасы (place.top) — полоской НАД плитками, а не заголовками между ними: заголовок начинал новый ряд, и место
+ * рядом с одиночной плиткой пустовало и не занималось (Алексей 2026-12-23).
  * Есть place.more — лишнее уходит плиткой «ещё N · все ›» (место не прокручивается, а ряд отдан под неё).
  * Запоминает place.rows и place.shown (сколько плиток видно на самом деле).
  * @param {Place} b @param {number} rows
@@ -255,16 +237,9 @@ export function fillPlace(b, rows) {
   b.field.dataset.place = b.id;
   b.grid.replaceChildren();
   const cap = rows * b.cols;
-  const shown = b.head ? groupFit(b.items, rows) : b.more && b.items.length > cap ? Math.max(0, cap - 1) : Math.min(b.items.length, cap);
-  if (b.head) {
-    // по группам (блок класса, схема В): заголовок группы на всю ширину, плитки по своим колонкам
-    for (let i = 0; i < shown; i++) {
-      const g = b.items[i].g || 'none';
-      if (!i || flowOf(b.items[i - 1]) !== flowOf(b.items[i])) { const h = b.head(g); if (h) b.grid.append(h); }
-      // одиночная плитка группы остаётся в свою колонку (Алексей 2026-12-19: «почему Везунчик занимает два столбика»)
-      b.grid.append(b.items[i].make());
-    }
-  } else for (let i = 0; i < shown; i++) b.grid.append(b.items[i].make());
+  const shown = b.more && b.items.length > cap ? Math.max(0, cap - 1) : Math.min(b.items.length, cap);
+  for (let i = 0; i < shown; i++) b.grid.append(b.items[i].make());
+  b.top?.(b.items.slice(0, shown));
   if (b.more && shown < b.items.length) b.grid.append(moreTile(b.items.length - shown, b.more));
   if (!b.items.length && b.empty) b.grid.append(el('p', 'ft-empty', b.empty));
   b.rows = rows;
@@ -273,4 +248,4 @@ export function fillPlace(b, rows) {
 }
 
 /** Сколько рядов нужно месту, чтобы показать всё (не меньше одного). @param {Place} b */
-export const needRows = (b) => Math.max(1, b.head ? groupRows(b.items, b.items.length) : Math.ceil(b.items.length / b.cols));
+export const needRows = (b) => Math.max(1, Math.ceil(b.items.length / b.cols));

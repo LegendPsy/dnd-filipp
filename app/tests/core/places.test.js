@@ -2,9 +2,10 @@
 // в каком месте «Боя», решает ядро (engine/core/places.js). У героев всех подклассов на 3, 11 и 20 уровнях:
 //  — мест всегда четыре и они названы одинаково (место не переезжает от героя к герою);
 //  — каждая плитка стоит ровно в одном месте, имя плитки (key) не повторяется;
-//  — в поле цены хода стоит только то, что стоит эту цену; у пустой реакции — «Провоцированная атака»;
+//  — в поле цены хода стоит только то, что стоит эту цену; «Провоцированную атаку» можно поставить всегда, а сама она
+//    встаёт у пустой реакции;
 //  — умение блока класса знает свою группу, группа общего запаса — это запас, за который платят несколько умений;
-//  — свой выбор игрока (fight.pick) стоит поверх и не теряет порядок.
+//  — свой выбор игрока (fight.pick) стоит поверх и не теряет порядок: в блоке класса тоже (по группам не пересобирается).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { rules2014 } from '../../rules/2014/index.js';
@@ -43,14 +44,16 @@ test('места «Боя»: одни и те же у всех героев, п�
         n++;
       }
       // без своего выбора место показывает всё по порядку
-      if (l.id !== 'fight.reaction' || l.all.length) assert.equal(l.items.length, l.all.length, tag);
+      if (l.id !== 'fight.reaction') assert.equal(l.items.length, l.all.length, tag);
     }
     for (const r of P.bonus.all) assert.equal(r.cost, 'bonus', `${tag}: ${r.key}`);
     for (const r of P.reaction.all) assert.equal(r.cost, 'reaction', `${tag}: ${r.key}`);
     for (const r of P.action.all) assert.ok(r.cost !== 'bonus' && r.cost !== 'reaction', `${tag}: ${r.key}`);
     // порядок внутри поля цены хода — по важности (rank не убывает)
     for (const l of [P.action, P.bonus, P.reaction]) for (let i = 1; i < l.all.length; i++) assert.ok(l.all[i - 1].rank <= l.all[i].rank, `${tag}: порядок ${l.id}`);
-    if (!P.reaction.all.length) assert.deepEqual(P.reaction.items.map((r) => r.key), ['basic:opportunity'], `${tag}: у пустой реакции стоит провоцированная атака`);
+    const own = P.reaction.all.map((r) => r.key).filter((k) => k !== 'basic:opportunity');
+    assert.equal(P.reaction.all.length, own.length + 1, `${tag}: провоцированную атаку можно поставить всегда`);
+    assert.deepEqual(P.reaction.items.map((r) => r.key), own.length ? own : ['basic:opportunity'], `${tag}: сама провоцированная атака стоит у пустой реакции`);
   });
   assert.ok(n > 2000, `плиток проверено: ${n}`);
 });
@@ -74,6 +77,19 @@ test('блок класса: группа общего запаса — запа
     }
   });
   assert.ok(pools > 50 && own > 100, `общих запасов ${pools}, своих ${own}`);
+});
+
+// Алексей 2026-12-23: «какие-то ячейки конфликтуют, какие-то занимают два места». Раньше блок класса пересобирал выбор
+// по группам общих запасов: плитка стояла не там, куда её поставили
+test('выбор игрока в каждом поле — ровно его порядок, у героев всех подклассов', () => {
+  everyHero((tag, hero, sheet) => {
+    const base = fightPlaces(hero, sheet, rules);
+    const all = { action: base.action, bonus: base.bonus, reaction: base.reaction, cls: base.cls };
+    // порядок, обратный тому, как поле заполняется само: группы запасов перемешаны
+    const fight = Object.fromEntries(Object.entries(all).map(([k, l]) => [k, l.all.map((r) => r.key).reverse()]));
+    const P = fightPlaces({ ...hero, prefs: { ...(hero.prefs || {}), fight } }, sheet, rules);
+    for (const [k, l] of Object.entries({ action: P.action, bonus: P.bonus, reaction: P.reaction, cls: P.cls })) assert.deepEqual(l.items.map((r) => r.key), fight[k], `${tag}: ${k}`);
+  });
 });
 
 test('свой выбор игрока стоит поверх: порядок его, пропавшее пропускается', () => {

@@ -41,7 +41,7 @@ const KIND = { ...ROLL_NAMES, attack: 'Попадание' };
 const D20 = new Set(['attack', 'save', 'check', 'skill', 'init', 'conc', 'death']);
 /** полёт числа на его место в листе; уход стекла (мс) */
 const FLY_MS = 420;
-const LEAVE_MS = 460;
+const LEAVE_MS = 260;
 
 /** Где палец нажал в последний раз (точка, из-под которой вылетает кубик). */
 let lastPt = /** @type {{x: number, y: number, t: number} | null} */ (null);
@@ -281,12 +281,14 @@ export function mountRoll2(app, opts = {}) {
     layer.classList.remove('is-open');
     // пока стекло уходит, лист под ним уже слушает палец
     layer.classList.add('is-leaving');
-    // рука сгребает кубики за нижний край экрана
-    t3?.gather();
+    // Рука сгребает кубики за нижний край экрана, пока уходит стекло: окна нет — кубиков нет. Что бы ни было
+    // с видеокартой, холст гаснет вслед за стеклом сам (is-gone в sheet.css): застывшего кадра поверх листа не останется
+    t3?.gather(0.22);
+    layer.classList.add('is-gone');
     setTimeout(() => {
       if (open) return;
       layer.hidden = true;
-      layer.classList.remove('is-leaving');
+      layer.classList.remove('is-leaving', 'is-gone');
       useClear();
       t3?.clear();
     }, LEAVE_MS);
@@ -610,6 +612,8 @@ export function mountRoll2(app, opts = {}) {
     });
   }
 
+  /** Новую сцену из-за пропавших цифр уже заводили. */
+  let reborn = false;
   /**
    * Сцена кубиков создаётся заранее (warm), самое позднее при первом броске, и живёт дальше. Телефон может отнять
    * у холста рисование (приложение долго было свёрнуто) и не вернуть: тогда к новому броску сцена заводится заново
@@ -617,7 +621,10 @@ export function mountRoll2(app, opts = {}) {
    */
   const scene = () => {
     unpark();
-    if (t3?.lost && !open) {
+    // цифры на гранях проверяются перед каждым броском. Не вернулись и после починки — новая сцена (один раз на страницу)
+    const bare = !!t3 && !t3.heal() && !reborn;
+    if (t3 && !open && (t3.lost || bare)) {
+      if (bare) reborn = true;
       t3.clear();
       t3.dispose();
       t3 = null;
@@ -887,7 +894,7 @@ export function mountRoll2(app, opts = {}) {
     title.textContent = (use && !tileBox.firstChild ? use.name : '') || opts.name?.(rolls[0]) || KIND[rolls[0].kind] || 'Бросок';
     zone.replaceChildren();
     zone.classList.remove('is-desc', 'has-why', 'is-landed');
-    layer.classList.remove('is-leaving');
+    layer.classList.remove('is-leaving', 'is-gone');
     if (!open) {
       open = true;
       requestAnimationFrame(() => requestAnimationFrame(() => { if (open) layer.classList.add('is-open'); }));

@@ -1307,10 +1307,13 @@ button.tb-after-r { appearance: none; padding: 2px 0; border: 0; background: non
 .r2-btn:active:not(:disabled) { transform: scale(.97); }
 /* кубики поверх всего: в полёте над панелью их видно; касаний холст не ловит (под ним кнопки) */
 .r2-cv { position: absolute; inset: 0; display: block; width: 100%; height: 100%; pointer-events: none; }
+/* окно закрыли: рука уносит кубики за край, пока тает стекло, а холст гаснет следом за ними сам, без участия видеокарты:
+   застывший кадр (рисовать нечем, телефон занят) не остаётся поверх листа */
+.r2-layer.is-gone .r2-cv { opacity: 0; transition: opacity .07s linear .15s; }
 @media (max-height: 700px) {
   .r2-panel { --r2-zone: clamp(150px, 30vh, 220px); }
 }
-@media (prefers-reduced-motion: reduce) { .r2-veil, .r2-pool, .r2-pool::before, .r2-pool::after, .r2-ui, .r2-btn { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .r2-veil, .r2-pool, .r2-pool::before, .r2-pool::after, .r2-ui, .r2-btn, .r2-layer.is-gone .r2-cv { transition: none; } }
 
 /* ── Окно применения (roll2.js): то же окно броска, но оно живёт от нажатия до конца применения.
    Сверху та же плитка, что нажали, строка шагов и крестик; в панели под зоной усилений стоит нынешний шаг

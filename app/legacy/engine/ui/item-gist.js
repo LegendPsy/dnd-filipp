@@ -85,8 +85,34 @@ export function itemTitle(ctx, it) {
     return sp ? sp.n : nameOf(ctx, it);
 }
 const WEAR = ['ring', 'wondrous', 'armor', 'shield'];
+function whatGives(rules, rec, baseId) {
+    var _a;
+    const use = ((rec === null || rec === void 0 ? void 0 : rec.acts) || []).find((a) => (a.pay || []).some((p) => p.item));
+    if (use) {
+        const w = useWords(use);
+        if (w)
+            return w;
+    }
+    if ((rec === null || rec === void 0 ? void 0 : rec.cat) === 'pack')
+        return `внутри ${rec.contains.length} ${plural(rec.contains.length, 'вещь', 'вещи', 'вещей')}`;
+    const base = baseId !== undefined ? rules === null || rules === void 0 ? void 0 : rules.items.get(baseId) : undefined;
+    const wp = (rec === null || rec === void 0 ? void 0 : rec.weapon) || (base === null || base === void 0 ? void 0 : base.weapon);
+    if (wp)
+        return `${dice(wp.d)} ${(DAMAGE[wp.t] || '').toLowerCase()}`;
+    const body = (rec === null || rec === void 0 ? void 0 : rec.armor) && rec.cat === 'armor' ? rec.armor : (base === null || base === void 0 ? void 0 : base.armor) && base.cat === 'armor' ? base.armor : null;
+    const more = ((_a = ((rec === null || rec === void 0 ? void 0 : rec.mods) || []).find((m) => m.k === 'ac' && typeof m.v === 'number' && !m.if)) === null || _a === void 0 ? void 0 : _a.v) || 0;
+    if (body)
+        return `КД ${body.ac + more}${body.dex === true ? ' + Ловкость' : body.dex ? ' + Ловкость · до 2' : ''}`;
+    const shield = (rec === null || rec === void 0 ? void 0 : rec.cat) === 'shield' && rec.armor ? rec.armor : (base === null || base === void 0 ? void 0 : base.cat) === 'shield' ? base.armor : null;
+    if (shield)
+        return `КД +${shield.ac + more}`;
+    return gainWords(rec).join(' · ');
+}
+export function recGist(rec) {
+    return whatGives(null, rec) || (['gear', 'wondrous'].includes(rec.cat) ? '' : CAT_WORDS[rec.cat] || '');
+}
 export function itemGist(ctx, it) {
-    var _a, _b, _c, _d, _e, _f;
+    var _a, _b, _c, _d, _e;
     if (it.hid)
         return it.mg === true ? 'не изучено · волшебная' : 'не изучено';
     const rec = recOf(ctx, it);
@@ -115,28 +141,9 @@ export function itemGist(ctx, it) {
     }
     if ((rec === null || rec === void 0 ? void 0 : rec.cat) === 'scroll' && it.sp !== undefined)
         return ['свиток', ((_e = /\(([^)]+)\)/.exec(rec.n)) === null || _e === void 0 ? void 0 : _e[1]) || ''].filter(Boolean).join(' · ');
-    const use = ((rec === null || rec === void 0 ? void 0 : rec.acts) || []).find((a) => (a.pay || []).some((p) => p.item));
-    if (use) {
-        const w = useWords(use);
-        if (w)
-            return w;
-    }
-    if ((rec === null || rec === void 0 ? void 0 : rec.cat) === 'pack')
-        return `внутри ${rec.contains.length} ${plural(rec.contains.length, 'вещь', 'вещи', 'вещей')}`;
-    const base = it.base !== undefined ? ctx.rules.items.get(it.base) : undefined;
-    const wp = (rec === null || rec === void 0 ? void 0 : rec.weapon) || (base === null || base === void 0 ? void 0 : base.weapon);
-    if (wp)
-        return `${dice(wp.d)} ${(DAMAGE[wp.t] || '').toLowerCase()}`;
-    const body = (rec === null || rec === void 0 ? void 0 : rec.armor) && rec.cat === 'armor' ? rec.armor : (base === null || base === void 0 ? void 0 : base.armor) && base.cat === 'armor' ? base.armor : null;
-    const more = ((_f = ((rec === null || rec === void 0 ? void 0 : rec.mods) || []).find((m) => m.k === 'ac' && typeof m.v === 'number' && !m.if)) === null || _f === void 0 ? void 0 : _f.v) || 0;
-    if (body)
-        return `КД ${body.ac + more}${body.dex === true ? ' + Ловкость' : body.dex ? ' + Ловкость · до 2' : ''}`;
-    const shield = (rec === null || rec === void 0 ? void 0 : rec.cat) === 'shield' && rec.armor ? rec.armor : (base === null || base === void 0 ? void 0 : base.cat) === 'shield' ? base.armor : null;
-    if (shield)
-        return `КД +${shield.ac + more}`;
-    const gain = gainWords(rec);
-    if (gain.length)
-        return gain.join(' · ');
+    const given = whatGives(ctx.rules, rec, it.base);
+    if (given)
+        return given;
     if (where)
         return where;
     if ((rec === null || rec === void 0 ? void 0 : rec.cat) === 'focus')

@@ -8,10 +8,10 @@ import { castWays, spendsOf } from '../core/gather.js';
 import { slotOwn } from '../core/ritual.js';
 import { poolUsers } from '../core/places.js';
 import { sumFree } from '../core/summons.js';
-import { roman, signed, spellFacts, plural } from './words.js';
+import { roman, signed, spellFacts, plural, costShort } from './words.js';
 import { el, btn } from './tabs/parts.js';
 import { dice, nameOf, recOf, iconOf } from './tabs/bag.js';
-import { itemGist, itemTitle } from './item-gist.js';
+import { itemGist, itemTitle, recGist } from './item-gist.js';
 import { spellCost, spellReady } from './tabs/charges.js';
 import { resKind, costPips, resPipsEl, leftOf, SPENT_WORDS, backWords, timesWords } from './res.js';
 import { srcRef, hasDesc } from './desc.js';
@@ -305,6 +305,10 @@ function tileWhat(ctx, x) {
             res: (ch === null || ch === void 0 ? void 0 : ch.max) ? { id: 'item-charges', r: ch } : null, pay: [], spent: false,
             q: ((_b = it.n) !== null && _b !== void 0 ? _b : 1) > 1 ? it.n : undefined, ic: iconOf(it, recOf(ctx, it)), att: !!it.att, worn: it.eq !== undefined, hid: !!it.hid,
         };
+    }
+    if (x.kind === 'ware') {
+        const r = x.rec;
+        return { kind: 'ware', id: r.id, n: r.n, lvl: 0, cost: '', gist: [recGist(r), costShort(r.cost)].filter(Boolean).join(' · '), res: null, pay: [], spent: false, ic: iconOf({}, r) };
     }
     if (x.kind === 'feat')
         return { kind: 'feat', id: x.f.id, n: x.f.n, lvl: 0, cost: '', gist: '', res: null, spent: false };

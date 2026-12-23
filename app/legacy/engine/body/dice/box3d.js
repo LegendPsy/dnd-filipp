@@ -85,7 +85,7 @@ export function createTray3d(canvas, opts = {}) {
       o = vec4(col, 1.0);
     } else if (uMode == 2) {
       // цифры: золотая краска на грани
-      float a = texture(uTex, vUv).a;
+      float a = texture(uTex, vUv).r;
       if (a < 0.02) discard;
       vec3 col = uInk * (0.62 + 0.45 * d * mix(0.45, 1.0, sh));
       col += vec3(1.0, 0.95, 0.85) * pow(max(dot(N, Hv), 0.0), 40.0) * 0.4 * sh;
@@ -204,35 +204,37 @@ export function createTray3d(canvas, opts = {}) {
         return m;
     }
     function buildAtlas() {
-        const texts = new Set();
-        for (const s of Object.values(SHAPES))
-            for (const l of s.labels)
-                texts.add(l.text + (l.mark ? '_' : ''));
-        const list = [...texts];
-        const C = 192;
-        const cols = 8;
-        const rows = Math.ceil(list.length / cols);
-        const cv = document.createElement('canvas');
-        cv.width = C * cols;
-        cv.height = C * rows;
-        const ctx = (cv.getContext('2d'));
-        ctx.font = DEFAULT_PALETTE.font.replace('64px', '128px');
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillStyle = '#fff';
-        const cells = new Map();
-        list.forEach((k, i) => {
-            const cx = (i % cols) * C + C / 2;
-            const cy = Math.floor(i / cols) * C + C / 2;
-            const mark = k.endsWith('_');
-            const t = mark ? k.slice(0, -1) : k;
-            ctx.fillText(t, cx, cy);
-            if (mark)
-                ctx.fillRect(cx - 30, cy + 60, 60, 10);
-            cells.set(k, { u0: (cx - C / 2) / cv.width, v0: (cy - C / 2) / cv.height, u1: (cx + C / 2) / cv.width, v1: (cy + C / 2) / cv.height });
-        });
-        const t = imageTex(gl, cv, false);
-        return { tex: t, cells, half: C / 4 };
+        const ink = inkSheet();
+        return { tex: inkTex(gl, ink), fb: gl.createFramebuffer(), cells: ink.cells, half: INK_CELL / 4, ok: ink.ok };
+    }
+    function inkThere() {
+        const c = (atlas.cells.get('8'));
+        const ink = inkSheet();
+        const n = INK_CELL / 4;
+        const px = new Uint8Array(n * n * 4);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, atlas.fb);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, atlas.tex, 2);
+        gl.readPixels(Math.round((c.u0 * ink.w) / 4), Math.round((c.v0 * ink.h) / 4), n, n, gl.RGBA, gl.UNSIGNED_BYTE, px);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        for (let i = 0; i < px.length; i += 4)
+            if (px[i] > 128)
+                return true;
+        return false;
+    }
+    function heal() {
+        if (gone || lost)
+            return true;
+        if (gl.isContextLost()) {
+            lost = true;
+            return true;
+        }
+        if (atlas.ok && inkThere())
+            return true;
+        gl.deleteTexture(atlas.tex);
+        gl.deleteFramebuffer(atlas.fb);
+        atlas = buildAtlas();
+        wake();
+        return atlas.ok && inkThere();
     }
     let VP = new Float32Array(16);
     let invVP = new Float32Array(16);
@@ -373,7 +375,7 @@ export function createTray3d(canvas, opts = {}) {
         dice.push(...made);
         return start(made, new Planner({ arena: { ...A }, dice: pd, obstacles: obstaclesFor(made) }), true);
     }
-    function gather() {
+    function gather(dur) {
         if (held) {
             for (const d of held.dice)
                 if (d.state === 'hand' || d.state === 'in')
@@ -392,8 +394,9 @@ export function createTray3d(canvas, opts = {}) {
                 continue;
             d.state = 'out';
             const ax = norm([rand() - 0.5, 1, rand() * 0.4]);
-            d.out = { t: 0, x0: d.x, y0: d.y, z0: d.z, x1: d.x + (rand() - 0.5) * 30, y1: edgeY() + d.r * 3 + 40, z1: H + d.r + 30, M0: Float64Array.from(d.M), ax };
+            d.out = { t: 0, x0: d.x, y0: d.y, z0: d.z, x1: d.x + (rand() - 0.5) * 30, y1: edgeY() + d.r * 3 + 40, z1: H + d.r + 30, M0: Float64Array.from(d.M), ax, dur };
         }
+        wake();
     }
     function place(list) {
         const todo = list.filter((p) => p.die.state === 'rest' && dice.includes(p.die));
@@ -1188,7 +1191,7 @@ export function createTray3d(canvas, opts = {}) {
         (_a = opts.jolt) === null || _a === void 0 ? void 0 : _a.call(opts, 0, 0, 0);
     }
     function step(dt, slice) {
-        var _a;
+        var _a, _b;
         clockMs += dt * 1000;
         let moving = false;
         for (const fl of flights.slice()) {
@@ -1286,7 +1289,7 @@ export function createTray3d(canvas, opts = {}) {
             }
             else if (d.state === 'out' && d.out) {
                 const o = d.out;
-                o.t += dt / 0.42;
+                o.t += dt / ((_b = o.dur) !== null && _b !== void 0 ? _b : 0.42);
                 const t = Math.min(1, o.t);
                 const e = t * t * (3 - 2 * t);
                 d.x = o.x0 + (o.x1 - o.x0) * e;
@@ -1683,6 +1686,13 @@ export function createTray3d(canvas, opts = {}) {
             console.error(err);
         }
     });
+    const onShown = () => {
+        if (document.visibilityState !== 'visible' || !dice.length)
+            return;
+        heal();
+        wake();
+    };
+    document.addEventListener('visibilitychange', onShown);
     function warm(w, h) {
         if (lost || dice.length || flights.length || held)
             return;
@@ -1759,6 +1769,7 @@ export function createTray3d(canvas, opts = {}) {
         },
         fit: resize,
         warm,
+        heal,
         get lost() {
             return lost;
         },
@@ -1771,6 +1782,7 @@ export function createTray3d(canvas, opts = {}) {
                 cancelAnimationFrame(raf);
             raf = 0;
             sizeWatch === null || sizeWatch === void 0 ? void 0 : sizeWatch.disconnect();
+            document.removeEventListener('visibilitychange', onShown);
             lost = true;
             (_a = gl.getExtension('WEBGL_lose_context')) === null || _a === void 0 ? void 0 : _a.loseContext();
         },
@@ -1853,17 +1865,90 @@ function mesh(gl, data, old) {
     gl.bindVertexArray(null);
     return { vao, n: data.length / 9, buf };
 }
-function imageTex(gl, img, repeat) {
+const INK_CELL = 192;
+let inkKept = null;
+function inkSheet() {
+    if (inkKept)
+        return inkKept;
+    const texts = new Set();
+    for (const s of Object.values(SHAPES))
+        for (const l of s.labels)
+            texts.add(l.text + (l.mark ? '_' : ''));
+    const list = [...texts];
+    const C = INK_CELL;
+    const cols = 8;
+    const w = C * cols;
+    const h = C * Math.ceil(list.length / cols);
+    const cv = document.createElement('canvas');
+    cv.width = w;
+    cv.height = h;
+    const ctx = cv.getContext('2d', { willReadFrequently: true });
+    if (ctx) {
+        ctx.font = DEFAULT_PALETTE.font.replace('64px', '128px');
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#fff';
+    }
+    const cells = new Map();
+    list.forEach((k, i) => {
+        const cx = (i % cols) * C + C / 2;
+        const cy = Math.floor(i / cols) * C + C / 2;
+        const mark = k.endsWith('_');
+        ctx === null || ctx === void 0 ? void 0 : ctx.fillText(mark ? k.slice(0, -1) : k, cx, cy);
+        if (mark)
+            ctx === null || ctx === void 0 ? void 0 : ctx.fillRect(cx - 30, cy + 60, 60, 10);
+        cells.set(k, { u0: (cx - C / 2) / w, v0: (cy - C / 2) / h, u1: (cx + C / 2) / w, v1: (cy + C / 2) / h });
+    });
+    const px = ctx === null || ctx === void 0 ? void 0 : ctx.getImageData(0, 0, w, h).data;
+    const top = new Uint8Array(w * h);
+    if (px)
+        for (let i = 0; i < top.length; i++)
+            top[i] = px[i * 4 + 3];
+    cv.width = cv.height = 0;
+    const ok = list.every((_, i) => {
+        const x0 = (i % cols) * C;
+        const y0 = Math.floor(i / cols) * C;
+        for (let y = y0; y < y0 + C; y++)
+            for (let x = x0; x < x0 + C; x++)
+                if (top[y * w + x] > 128)
+                    return true;
+        return false;
+    });
+    const levels = [top];
+    for (let a = w, b = h; a > 1 || b > 1;) {
+        const from = levels[levels.length - 1];
+        const na = Math.max(1, a >> 1);
+        const nb = Math.max(1, b >> 1);
+        const to = new Uint8Array(na * nb);
+        for (let y = 0; y < nb; y++) {
+            const r0 = Math.min(b - 1, y * 2) * a;
+            const r1 = Math.min(b - 1, y * 2 + 1) * a;
+            for (let x = 0; x < na; x++) {
+                const c0 = Math.min(a - 1, x * 2);
+                const c1 = Math.min(a - 1, x * 2 + 1);
+                to[y * na + x] = (from[r0 + c0] + from[r0 + c1] + from[r1 + c0] + from[r1 + c1] + 2) >> 2;
+            }
+        }
+        levels.push(to);
+        a = na;
+        b = nb;
+    }
+    const ink = { w, h, levels, cells, ok };
+    if (ok)
+        inkKept = ink;
+    return ink;
+}
+function inkTex(gl, ink) {
     const t = (gl.createTexture());
     gl.bindTexture(gl.TEXTURE_2D, t);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
-    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texStorage2D(gl.TEXTURE_2D, ink.levels.length, gl.R8, ink.w, ink.h);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    ink.levels.forEach((px, i) => gl.texSubImage2D(gl.TEXTURE_2D, i, 0, 0, Math.max(1, ink.w >> i), Math.max(1, ink.h >> i), gl.RED, gl.UNSIGNED_BYTE, px));
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    const w = repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE;
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, w);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, w);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     const ext = gl.getExtension('EXT_texture_filter_anisotropic');
     if (ext)
         gl.texParameterf(gl.TEXTURE_2D, ext.TEXTURE_MAX_ANISOTROPY_EXT, 4);

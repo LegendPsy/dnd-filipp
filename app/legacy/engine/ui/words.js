@@ -72,6 +72,10 @@ export function costWords(cost) {
     const m = /^([\d.]+) (cp|sp|ep|gp|pp)$/.exec(String(cost || ''));
     return m ? coins(Number(m[1]), m[2]) : '';
 }
+export function costShort(cost) {
+    const m = /^([\d.]+) (cp|sp|ep|gp|pp)$/.exec(String(cost || ''));
+    return m ? `${num(Number(m[1]))} ${{ cp: 'мм', sp: 'см', ep: 'эм', gp: 'зм', pp: 'пм' }[m[2]]}` : '';
+}
 export function num(n) {
     const r = Math.round(n * 100) / 100;
     return r.toLocaleString('ru-RU', { maximumFractionDigits: 2 }).replace(/ /g, ' ');
