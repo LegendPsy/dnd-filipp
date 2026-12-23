@@ -87,12 +87,16 @@ export function fitTiles(root) {
     const all = /** @type {string} */ (h.dataset.all);
     h.classList.add('is-2');
     h.classList.remove('is-gone');
+    let ok = false;
     for (const t of [all, ...hintAlts(all)]) {
       h.textContent = t;
       delete h.dataset.mk;
       markHead(h);
-      if (h.scrollHeight <= h.clientHeight + 1 && h.scrollWidth <= h.clientWidth + 0.5) break;
+      ok = h.scrollHeight <= h.clientHeight + 1 && h.scrollWidth <= h.clientWidth + 0.5;
+      if (ok) break;
     }
+    // и самое короткое не вошло: лучше без подписи, чем с обрезком (она целиком в описании)
+    if (!ok) { h.textContent = ''; h.classList.add('is-gone'); }
   }
 }
 
