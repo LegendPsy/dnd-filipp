@@ -1,0 +1,104 @@
+/* Вкладка «Призванные», версия 2.0 (engine/ui/tabs/summon2.js; замысел — в начале того файла).
+   Всё под корнем .sm2 и классами sm2-*: нынешняя вкладка (.summon без .sm2) не задета. Плитки — общая деталь (tile.js) размера
+   «Боя» (.ft-new, windows.css). Само ничего не движется, отклик только на нажатие (press.js). */
+
+.sm2 { --sm2-page: rgba(255, 255, 255, .032); --sm2-line: rgba(239, 231, 216, .15); --sm2-soft: rgba(239, 231, 216, .06); --f-text: var(--f-win-text); --f-num: var(--f-win-num); }
+.sm2 .sm2-side { display: flex; flex-direction: column; justify-content: flex-start; gap: 0; min-height: 0; }
+
+/* у .ft-basic слева место под знак облика; в 2.0 переходы без знака */
+.sm2 .ft-basic::before { display: none; }
+
+/* «Призвать»: переход, не действие — без рамки, со стрелкой, на месте «Общих действий» */
+.sheet .sm2 .ft-under > .sm2-call { flex-direction: row; align-items: center; gap: 5px; border: 1px solid transparent !important; border-radius: 999px; background: color-mix(in srgb, var(--c-ink) 6%, transparent); box-shadow: none; align-self: center; height: 44px; }
+.sm2-call .ft-basic-n { font-weight: 500; color: var(--c-ink-soft); }
+.sm2-go { font: 400 20px/1 var(--f-text); color: var(--c-ink-soft); }
+
+/* ── закладки: открытая из того же материала, что лист, и без черты между ними ── */
+.sm2-tabs { flex: none; display: flex; align-items: stretch; gap: 4px; padding: 0 10px; position: relative; z-index: 1; }
+.sheet .sm2-tab { appearance: none; box-sizing: border-box; flex: 1 1 0; min-width: 0; min-height: 46px; margin: 0; padding: 4px 7px 6px; display: flex; flex-direction: column; justify-content: space-between; gap: 4px; border: 1px solid transparent; border-bottom: 0; border-radius: 10px 10px 0 0; background: var(--sm2-soft); box-shadow: none; color: var(--c-ink-soft); text-align: left; }
+.sheet .sm2-tab.is-on { margin-bottom: -1px; padding-bottom: 7px; border-color: var(--sm2-line); background: #29242f; color: var(--c-ink); }
+.sm2-tab-t { flex: 1; display: flex; align-items: center; gap: 5px; min-width: 0; }
+.sm2-tab-n { flex: 1; min-width: 0; font: 500 12px/1.1 var(--f-text); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; hyphens: auto; }
+.sm2-tab-n b { font: 700 12px/1 var(--f-num); color: var(--c-accent); white-space: nowrap; }
+.sm2-tab .sm2-ic { flex: none; width: 18px; height: 18px; color: var(--c-accent); opacity: .7; }
+.sm2-tab.is-on .sm2-ic { opacity: 1; }
+.sm2-ic svg, .sm2-face svg { display: block; width: 100%; height: 100%; }
+.sm2-tab .cost { flex: none; }
+.sheet .sm2-tab.sm2-more { flex: 0 1 62px; justify-content: center; text-align: center; }
+.sm2-tab.sm2-more .sm2-tab-n { flex: none; }
+.sm2-tab.is-spent, .sm2-one.is-spent { opacity: .5; }
+/* в окне «Рядом с вами» закладка — обычная строка */
+.sheet .sm2-tab.sm2-wide { width: 100%; margin: 0 0 6px; border: 1px solid var(--sm2-line); border-radius: 8px; }
+
+/* полоса хитов закладки и места стаи */
+.sm2-bar { display: block; flex: none; height: 4px; border-radius: 99px; background: var(--hp-track, rgba(0, 0, 0, .4)); overflow: hidden; }
+.sm2-fill { display: block; height: 100%; border-radius: inherit; background: var(--c-hp, #d9694f); }
+
+/* ── лист ── */
+.sm2-page { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 8px 9px; border: 1px solid var(--sm2-line); border-radius: 12px; background: #29242f; box-sizing: border-box; }
+.sm2-page > * { flex: none; }
+
+/* стая: пять мест в ряд */
+.sm2-pack { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+.sheet .sm2-one { appearance: none; box-sizing: border-box; min-width: 0; min-height: 44px; margin: 0; padding: 4px 6px 6px; display: flex; flex-direction: column; justify-content: space-between; gap: 4px; border: 1px solid transparent; border-radius: 8px; background: var(--sm2-soft); box-shadow: none; color: var(--c-ink); }
+.sheet .sm2-one.is-on { border-color: var(--c-accent); background: var(--mode-on-bg); }
+.sm2-one-t { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.sm2-one small { font: 500 11px/1 var(--f-text); color: var(--c-ink-soft); }
+.sm2-one b { font: 700 15px/1 var(--f-num); }
+.sm2-one.has-cond small { color: var(--mk-dis); }
+.sheet .sm2-one.sm2-more { align-items: center; justify-content: center; font: 500 12px/1 var(--f-text); color: var(--c-ink-soft); }
+
+/* шапка существа: деталь героя, знак вместо портрета */
+.sm2 .sm2-head.hero-top { margin: 0; grid-template-columns: 72px minmax(0, 1fr); --heart: 48px; }
+.sm2 .sm2-head.hero-top .vit-hp { padding-bottom: 0 !important; }
+.sm2 .sm2-head.hero-top .ch-pic { height: 66px; min-height: 0; display: grid; place-items: center; }
+.sm2-face { display: block; width: 42px; height: 42px; color: var(--c-accent); opacity: .85; }
+.sm2 .sm2-head.hero-top .ch-right { padding-top: 0; align-content: start; }
+.sm2-who { min-width: 0; }
+.sm2-head .sm2-who { padding-right: 52px; }
+.sm2-head.is-made { display: flex; align-items: center; gap: 12px; }
+.sm2-head.is-made .sm2-who { padding-right: 0; }
+.sm2-name { margin: 0; font: 700 17px/1.1 var(--f-title); color: var(--c-ink); }
+.sm2-sub { margin: 2px 0 0; font: 400 11.5px/1.2 var(--f-text); color: var(--c-ink-soft); }
+
+/* что сейчас: слова слева, дело справа; ждёт вашего слова — тёплая черта слева */
+.sm2-now { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 10px; min-height: 44px; box-sizing: border-box; padding: 0 0 0 10px; border-left: 2px solid var(--sm2-line); }
+.sm2-now.is-ask { border-left-color: var(--c-accent); }
+.sm2-now p { margin: 0; font: 400 13px/1.25 var(--f-text); color: var(--c-ink); }
+.sm2-now .sm2-note { margin-bottom: 2px; color: var(--c-accent); }
+.sm2-now-b { display: flex; flex-wrap: wrap; gap: 6px; }
+.sm2-now.is-wide { grid-template-columns: minmax(0, 1fr); row-gap: 6px; }
+.sm2-now-b .go { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: auto; min-height: 44px; margin: 0; padding: 0 14px; border-radius: 12px; font: 600 13.5px/1.1 var(--f-text); }
+.sheet .sm2-now-b .go:not(.go-2) { background: linear-gradient(180deg, rgba(74, 176, 136, .62), rgba(34, 112, 86, .55)); border: 1px solid rgba(130, 226, 186, .62); color: #eefaf4 !important; box-shadow: none; }
+.sheet .sm2-now-b .go.go-2 { background: var(--sm2-soft); border: 1px solid var(--sm2-line); color: var(--c-ink); box-shadow: none; }
+.sm2-now-b .go.is-spent { opacity: .5; }
+.sm2-out:empty { display: none; }
+.sm2-out { grid-column: 1 / -1; }
+
+/* середина листа: дела, общие действия, особенности */
+.sm2-page > .sm2-mid { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 8px; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; }
+.sm2-mid::-webkit-scrollbar { display: none; }
+.sm2-mid > * { flex: none; }
+.sm2-mid.has-more { -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 24px), transparent); }
+.sm2-cap { margin: 0 0 -2px; font: 500 12px/1.2 var(--f-text); color: var(--c-ink-soft); }
+.sm2-acts.ft-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 8px; }
+.sm2-basic { display: flex; gap: 5px; }
+.sheet .sm2-ba { appearance: none; box-sizing: border-box; flex: 1 1 auto; min-width: 0; min-height: 44px; margin: 0; padding: 0 5px; border: 1px solid var(--sm2-line); border-radius: 8px; background: none; box-shadow: none; font: 500 clamp(11px, 3.15vw, 13px)/1 var(--f-text); color: var(--c-ink); }
+.sm2-ba.is-spent { opacity: .45; }
+/* особенность только читается: пунктир, как у пассивных плиток */
+.sheet .sm2-trait { appearance: none; box-sizing: border-box; width: 100%; min-height: 44px; margin: 0; padding: 6px 9px; display: block; border: 1px dashed var(--sm2-line); border-radius: 8px; background: none; box-shadow: none; text-align: left; color: var(--c-ink-soft); font: 400 12px/1.3 var(--f-text); }
+.sm2-trait b { display: block; font: 500 13px/1.2 var(--f-text); color: var(--c-ink); }
+.sm2-trait span { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+
+/* низ листа */
+.sm2 .sm2-foot { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; margin: 0; }
+.sheet .sm2 .sm2-foot > .ft-basic { min-width: 0; min-height: 44px; margin: 0; padding: 3px 6px; gap: 5px; display: flex; flex-direction: row; align-items: center; justify-content: center; }
+.sm2-foot .ft-basic-t { flex: 0 1 auto; min-width: 0; text-align: left; }
+.sm2-foot .ft-basic-n { font-size: clamp(12px, 3.5vw, 13px); white-space: nowrap; }
+.sm2-foot .ft-basic-h { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* окна */
+.sm2-near { margin: 4px 0; }
+.sm2-hit { margin-bottom: 8px; }
+/* «О существе»: шесть чисел по три в ряд — «спас +4» входит целиком */
+html[data-ui='2'] :is(.drawer, .dghost) .sm-abs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
