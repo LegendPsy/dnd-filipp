@@ -80,14 +80,22 @@ const el = (tag, cls, text) => {
  */
 
 /**
+ * Сцена кубиков, созданная на этой странице последней, и её холст. Лист собирают заново, когда герой пришёл новее
+ * с сервера: у нового листа своё окно бросков и своя сцена, а прежняя, чей холст убран со страницы, закрывается.
+ * @type {{t3: ReturnType<typeof createTray3d>, cv: HTMLCanvasElement} | null}
+ */
+let lastScene = null;
+
+/**
  * @param {HTMLElement} app корень листа (.sheet)
  * @param {{history?: () => void, back?: () => void, done?: () => void, rules?: any, name?: (e: any) => string,
  *   boost?: {model: (spec: any) => any, apply: (spec: any, change: any, kept?: any[]) => any, play?: (cmd: any) => any}}} [opts]
  *   как у лотка версии 1 (tray.js); name — как назвать бросок в заголовке; apply с третьим словом kept — применить
  *   к броску, чьи кубики уже лежат (они остаются теми же числами)
  * @returns {{show: (events: any[], spec?: any, cancel?: () => void, same?: boolean, useSpec?: UseSpec) => void, close: () => void, ask: (list: {n: string, main?: boolean, go: () => void}[] | null) => void,
- *   more: (roll: string, list: () => any[], stay?: boolean) => boolean, again: (events: any[]) => boolean, readonly isOpen: boolean,
+ *   more: (roll: string, list: () => any[], stay?: boolean) => boolean, again: (events: any[]) => boolean, warm: () => boolean, readonly isOpen: boolean,
  *   readonly useFlow: HTMLElement | null, useDock: () => HTMLElement | null, endUse: () => void}}
+ *   warm — приготовить сцену кубиков заранее, по шагу за вызов (true: осталось что готовить)
  */
 export function mountRoll2(app, opts = {}) {
   const layer = el('div', 'r2-layer');
@@ -130,7 +138,7 @@ export function mountRoll2(app, opts = {}) {
   const foot = el('div', 'r2-foot');
   panel.append(zone, dock, foot);
   ui.append(stage, panel);
-  const cv = /** @type {HTMLCanvasElement} */ (el('canvas', 'r2-cv'));
+  let cv = /** @type {HTMLCanvasElement} */ (el('canvas', 'r2-cv'));
   // вопрос «Применение не закончено» — поверх всего окна, и кубиков тоже
   const quit = el('div', 'r2-quit');
   quit.hidden = true;
@@ -570,9 +578,24 @@ export function mountRoll2(app, opts = {}) {
     });
   }
 
-  /** Сцена кубиков создаётся при первом броске и живёт дальше. */
+  /**
+   * Сцена кубиков создаётся заранее (warm), самое позднее при первом броске, и живёт дальше. Телефон может отнять
+   * у холста рисование (приложение долго было свёрнуто) и не вернуть: тогда к новому броску сцена заводится заново
+   * на новом холсте, иначе кубиков не было бы видно до перезагрузки страницы.
+   */
   const scene = () => {
+    unpark();
+    if (t3?.lost && !open) {
+      t3.clear();
+      t3.dispose();
+      t3 = null;
+      const fresh = /** @type {HTMLCanvasElement} */ (el('canvas', 'r2-cv'));
+      cv.replaceWith(fresh);
+      cv = fresh;
+      warmed = false;
+    }
     if (t3 || broken) return t3;
+    if (lastScene && !lastScene.cv.isConnected) lastScene.t3.dispose();
     const calm = !!matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     try {
       t3 = createTray3d(cv, {
@@ -588,10 +611,49 @@ export function mountRoll2(app, opts = {}) {
       layer.hidden = true;
       return null;
     }
+    lastScene = { t3, cv };
     // для проверок и записи видео: где кубики и что на них
     /** @type {any} */ (globalThis).APP_TRAY = t3;
     return t3;
   };
+
+  let warmed = false;
+  /** Стекло стоит за краем экрана, пока идёт подготовка (warm). */
+  let parked = false;
+  /** Вернуть стекло на место: подготовка кончилась или игрок уже бросает. */
+  const unpark = () => {
+    if (!parked) return;
+    parked = false;
+    layer.style.transform = '';
+  };
+  /**
+   * Подготовка заранее: лист зовёт сюда в свободную минуту после своего показа (sheet.js), по шагу за вызов.
+   * Шаг 1: сцена кубиков (программы видеокарты, картинка цифр, карта теней). Шаг 2: её первый кадр вхолостую
+   * (память холста во весь экран, сетки всех кубиков), стекло в это время за краем экрана. Раньше всё это делалось
+   * в миг первого нажатия на бросок, и первый бросок запинался. На экране подготовка ничего не меняет.
+   * @returns {boolean} осталось что готовить
+   */
+  function warm() {
+    if (open || broken || warmed || /** @type {any} */ (globalThis).APP_TRAY_OFF) return false;
+    if (!t3) return !!scene();
+    warmed = true;
+    // Стекло на два кадра получает размер и слой у браузера, оставаясь за левым краем экрана: так холст узнаёт свой
+    // размер, а браузер один раз заводит под него всё, что нужно для показа. На экране в эти два кадра ничего
+    // не меняется, пальцы стекло не ловит.
+    layer.classList.add('is-leaving');
+    layer.style.transform = 'translateX(-101%)';
+    parked = true;
+    layer.hidden = false;
+    const r = cv.getBoundingClientRect();
+    t3.warm(r.width, r.height);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (!parked) return;
+      unpark();
+      layer.hidden = true;
+      layer.classList.remove('is-leaving');
+    }));
+    return false;
+  }
 
   /** Кости бросков по порядку: кости броска, кости-прибавки к нему, кости умений «к итогу». @param {any[]} rolls */
   const unitsOf = (rolls) => rolls.map((e) => [
@@ -1039,7 +1101,7 @@ export function mountRoll2(app, opts = {}) {
   }
 
   const api = {
-    show, close, ask, more, again,
+    show, close, ask, more, again, warm,
     get isOpen() { return open; },
     /** узел шагов применения, которое сейчас идёт в окне */
     get useFlow() { return open && use ? use.flow : null; },

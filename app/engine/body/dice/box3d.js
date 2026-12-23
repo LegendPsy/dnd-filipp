@@ -290,62 +290,74 @@ export function createTray3d(canvas, opts = {}) {
     float a = (1.0 - smoothstep(0.15, 1.0, dot(q, q))) * vA;
     o = vec4(vec3(0.94, 0.90, 0.83), a);
   }`;
-  const prog = link(gl, VS, FS);
-  const dprog = link(gl, DVS, DFS);
-  const DU = uniforms(gl, dprog, ['uVP', 'uPx']);
-  const dustBuf = gl.createBuffer();
+  // ───────────── всё, что живёт в видеокарте ─────────────
+  // Создаётся при открытии и заново, когда видеокарта отняла у холста рисование и вернула его (айфон: приложение
+  // свернули и открыли снова). Раньше после такого кубики пропадали до перезагрузки страницы: бросок шёл вслепую,
+  // а итог ждал полёта, которого не видно.
   const dustData = new Float32Array(DUST_MAX * 5);
-  const dustVao = /** @type {WebGLVertexArrayObject} */ (gl.createVertexArray());
-  gl.bindVertexArray(dustVao);
-  gl.bindBuffer(gl.ARRAY_BUFFER, dustBuf);
-  gl.bufferData(gl.ARRAY_BUFFER, dustData.byteLength, gl.DYNAMIC_DRAW);
-  gl.enableVertexAttribArray(0);
-  gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 20, 0);
-  gl.enableVertexAttribArray(1);
-  gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 20, 12);
-  gl.bindVertexArray(null);
-  const sprog = link(gl, SVS, SFS);
-  const U = uniforms(gl, prog, ['uVP', 'uModel', 'uLVP', 'uNM', 'uTex', 'uShadow', 'uMode', 'uLight', 'uEye', 'uBase', 'uInk', 'uArena', 'uTexel', 'uRimH', 'uShade']);
-  const SU = uniforms(gl, sprog, ['uLVP', 'uModel']);
-
-  // ───────────── тень: карта глубины от лампы ─────────────
   const SM = 2048;
-  const shTex = /** @type {WebGLTexture} */ (gl.createTexture());
-  gl.bindTexture(gl.TEXTURE_2D, shTex);
-  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, SM, SM);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL);
-  const shFb = gl.createFramebuffer();
-  gl.bindFramebuffer(gl.FRAMEBUFFER, shFb);
-  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shTex, 0);
-  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  /** Программы, пыль и карта теней. */
+  function initGL() {
+    const prog = link(gl, VS, FS);
+    const dprog = link(gl, DVS, DFS);
+    const DU = uniforms(gl, dprog, ['uVP', 'uPx']);
+    const dustBuf = gl.createBuffer();
+    const dustVao = /** @type {WebGLVertexArrayObject} */ (gl.createVertexArray());
+    gl.bindVertexArray(dustVao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, dustBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, dustData.byteLength, gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 20, 0);
+    gl.enableVertexAttribArray(1);
+    gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 20, 12);
+    gl.bindVertexArray(null);
+    const sprog = link(gl, SVS, SFS);
+    const U = uniforms(gl, prog, ['uVP', 'uModel', 'uLVP', 'uNM', 'uTex', 'uShadow', 'uMode', 'uLight', 'uEye', 'uBase', 'uInk', 'uArena', 'uTexel', 'uRimH', 'uShade']);
+    const SU = uniforms(gl, sprog, ['uLVP', 'uModel']);
+    // тень: карта глубины от лампы
+    const shTex = /** @type {WebGLTexture} */ (gl.createTexture());
+    gl.bindTexture(gl.TEXTURE_2D, shTex);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, SM, SM);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL);
+    const shFb = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, shFb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shTex, 0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    return { prog, dprog, DU, dustBuf, dustVao, sprog, U, SU, shTex, shFb, atlas: buildAtlas() };
+  }
+  let { prog, dprog, DU, dustBuf, dustVao, sprog, U, SU, shTex, shFb, atlas } = initGL();
 
   /** Куда смотрит лампа (на лампу): сверху слева и чуть сверху экрана. */
   const LIGHT = norm([-0.42, -0.5, 1.15]);
 
   // ───────────── материалы ─────────────
-  const texFloor = solidTex(gl, opts.colors?.floor || [120, 82, 52, 255]);
-  const texRim = solidTex(gl, opts.colors?.rim || [96, 64, 40, 255]);
-  const texCorner = solidTex(gl, opts.colors?.corner || [176, 128, 64, 255]);
   /** @type {{floor: WebGLTexture, rim: WebGLTexture, corner: WebGLTexture}} */
-  const tex = { floor: texFloor, rim: texRim, corner: texCorner };
-  const ready = Promise.all(
-    /** @type {const} */ (['floor', 'rim', 'corner']).map(async (k) => {
-      const src = opts.tex?.[k];
-      if (!src) return;
-      try {
-        const img = await loadImage(src);
-        tex[k] = imageTex(gl, img, k !== 'corner');
-        wake();
-      } catch {
-        /* остаётся простой цвет */
-      }
-    }),
-  );
+  const tex = /** @type {any} */ ({});
+  /** Простые цвета сразу, картинки материалов — как загрузятся (и заново после возврата рисования). */
+  function initMaterials() {
+    tex.floor = solidTex(gl, opts.colors?.floor || [120, 82, 52, 255]);
+    tex.rim = solidTex(gl, opts.colors?.rim || [96, 64, 40, 255]);
+    tex.corner = solidTex(gl, opts.colors?.corner || [176, 128, 64, 255]);
+    return Promise.all(
+      /** @type {const} */ (['floor', 'rim', 'corner']).map(async (k) => {
+        const src = opts.tex?.[k];
+        if (!src) return;
+        try {
+          const img = await loadImage(src);
+          tex[k] = imageTex(gl, img, k !== 'corner');
+          wake();
+        } catch {
+          /* остаётся простой цвет */
+        }
+      }),
+    );
+  }
+  const ready = initMaterials();
 
   // ───────────── геометрия лотка ─────────────
   /** @type {{vao: WebGLVertexArrayObject, n: number}|null} */
@@ -457,7 +469,6 @@ export function createTray3d(canvas, opts = {}) {
   }
 
   // ───────────── геометрия кубиков ─────────────
-  const atlas = buildAtlas();
   /** @type {Map<string, {body: {vao: WebGLVertexArrayObject, n: number}, labels: {vao: WebGLVertexArrayObject, n: number}}>} */
   const dieMesh = new Map();
   /** @param {Shape} s */
@@ -1201,11 +1212,15 @@ export function createTray3d(canvas, opts = {}) {
       room = Math.min(room, Math.max(0, tx), Math.max(0, ty));
     }
     const z0 = group.reduce((m, d) => Math.max(m, d.z - d.zRest), 0);
-    for (let h = lift; ; h *= 0.75) {
+    // Подлёт ниже и ниже, пока полёт не уместится: от 150 px до 14 px это не больше девяти шагов. Счётчик шагов —
+    // страховка: с негодным числом (сцена ещё без размера) сравнения всегда ложны, и цикл без него крутился бы
+    // вечно, страница переставала бы отвечать.
+    for (let h = lift, n = 0; ; h *= 0.75, n++) {
       const vz = Math.sqrt(2 * GRAV * h);
       const fall = Math.sqrt(2 * GRAV * (h + z0));
       const T = (vz + fall) / GRAV;
       const sp = clamp(path / (0.2 + 0.0047 * h), 60, 1500);
+      if (n > 40 || Number.isNaN(h)) return { sp: 300, vz: 60 };
       if (sp * T <= room * AIR_ROOM || h < 14) {
         if (sp * T > room * AIR_ROOM) {
           // места совсем нет: как раньше, вдоль дна
@@ -1606,10 +1621,14 @@ export function createTray3d(canvas, opts = {}) {
   let raf = 0;
   let last = 0;
   let need = true;
+  /** Видеокарта отняла у холста рисование (см. «рисование отняли и вернули» внизу): рисовать нечем, пока не вернёт. */
+  let lost = false;
+  /** Сцену закрыли насовсем (dispose). */
+  let gone = false;
 
   function wake() {
     need = true;
-    if (opts.manual || raf) return;
+    if (opts.manual || raf || gone) return;
     last = performance.now();
     raf = requestAnimationFrame(loop);
   }
@@ -1619,10 +1638,61 @@ export function createTray3d(canvas, opts = {}) {
     raf = 0;
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
-    const moving = step(dt, 5);
-    if (moving || need) draw();
+    let moving = false;
+    try {
+      moving = step(dt, 5);
+      if (moving || need) draw();
+    } catch (err) {
+      // Сбой в шаге или рисовании не должен оставить бросок висеть: без этого кадры больше не шли, полёт не
+      // кончался, а окно броска ждало его вечно. Кубики встают туда, куда летели, ждущие получают ответ.
+      settleAll();
+      console.error(err);
+    }
     need = false;
     if (moving) raf = requestAnimationFrame(loop);
+  }
+
+  /** Всё, что летело или ехало, сразу на своём месте; все, кто ждал конца полёта или переноса, получают ответ. */
+  function settleAll() {
+    for (const fl of flights.splice(0)) {
+      // полёт ещё подбирался: досчитать, чтобы кубик лёг своей гранью вверх (число уже решено ядром)
+      try {
+        if (!fl.plan) fl.planner.work(Infinity);
+      } catch {
+        // плана нет: кубик останется, где был
+      }
+      const p = fl.plan || fl.planner.plan;
+      fl.dice.forEach((d, i) => {
+        if (d.fl !== fl) return;
+        if (p) {
+          const out = poseAt(p, i, p.sim.frames - 1);
+          d.x = out[0];
+          d.y = out[1];
+          d.z = out[2];
+          d.M = out.slice(3, 12);
+          d.zRest = d.z;
+        } else d.z = d.zRest;
+        d.state = 'rest';
+        d.fl = null;
+      });
+      fl.resolve(fl.dice);
+    }
+    for (const d of dice) {
+      if (d.state !== 'move' || !d.mv) continue;
+      const m = d.mv;
+      d.M = Float64Array.from(m.M0);
+      d.x = m.x1;
+      d.y = m.y1;
+      d.z = d.zRest = m.z0;
+      d.state = 'rest';
+      d.mv = null;
+      m.done();
+    }
+    dice = dice.filter((d) => d.state !== 'out');
+    jolt.x = jolt.y = jolt.z = jolt.vx = jolt.vy = jolt.vz = 0;
+    jolt.on = false;
+    dustN = 0;
+    if (open) opts.jolt?.(0, 0, 0);
   }
 
   /**
@@ -1946,7 +2016,7 @@ export function createTray3d(canvas, opts = {}) {
   }
 
   function draw() {
-    if (!floorMesh || (!open && (!rimMesh || !cornerMesh))) return;
+    if (lost || !floorMesh || (!open && (!rimMesh || !cornerMesh))) return;
     // 1. глубина от лампы
     gl.bindFramebuffer(gl.FRAMEBUFFER, shFb);
     gl.viewport(0, 0, SM, SM);
@@ -2084,11 +2154,22 @@ export function createTray3d(canvas, opts = {}) {
     // окно спрятано (display: none): размер ноль, лоток не перестраивается — иначе стенки схлопываются,
     // а кубики остаются где были (так кубик оказывался в верхнем левом углу)
     if (r.width < 2 || r.height < 2) return;
-    W = Math.max(1, r.width);
-    Hh = Math.max(1, r.height);
+    sizeTo(r.width, r.height);
+  }
+  /** Сцена под холст такого размера (css px). @param {number} w @param {number} h */
+  function sizeTo(w, h) {
+    W = Math.max(1, w);
+    Hh = Math.max(1, h);
     dpr = opts.dpr ?? Math.min(2, window.devicePixelRatio || 1);
-    canvas.width = Math.round(W * dpr);
-    canvas.height = Math.round(Hh * dpr);
+    // Размер холста трогаем, только когда он другой: каждое присваивание, даже тем же числом, заново выделяет
+    // память рисунка в видеокарте и стирает кадр. Окно бросков подстраивает сцену перед каждым броском (fit),
+    // так что раньше холст во весь экран пересоздавался на каждом броске, а потом ещё раз от наблюдателя размера,
+    // уже после рисования кадра: кадр уходил на экран пустым.
+    const cw = Math.round(W * dpr);
+    const ch = Math.round(Hh * dpr);
+    const wiped = canvas.width !== cw || canvas.height !== ch;
+    if (canvas.width !== cw) canvas.width = cw;
+    if (canvas.height !== ch) canvas.height = ch;
     // лоток во всё окно: внешний край бортов по краю окна
     A.x0 = T;
     A.y0 = T;
@@ -2097,12 +2178,85 @@ export function createTray3d(canvas, opts = {}) {
     // сцена без лотка: стенки — края экрана, снизу — верхняя кромка панели под полем (не выше 40% высоты)
     if (open) A.y1 = Math.max(Hh * 0.4, Hh - Math.max(0, opts.bottom?.() ?? 0));
     if (opts.height === undefined) H = clamp(r0() * 1.5, 34, 64);
-    buildTray();
-    camera();
+    // дно, борта и камера зависят только от этих чисел: те же числа — та же сцена, строить заново нечего
+    const key = [W, Hh, dpr, A.y1, H, tiltDeg].join();
+    if (key !== built) {
+      camera();
+      // сетки дна и бортов живут в видеокарте: пока рисование отнято, строить их негде (вернут — построятся)
+      if (!lost) {
+        built = key;
+        buildTray();
+      }
+    }
+    // холст другого размера пуст: кубики, что уже на нём, рисуются сразу, не дожидаясь следующего кадра
+    // (наблюдатель размера зовёт сюда после рисования кадра, и на экран уходил бы пустой холст: кубик мигал)
+    if (wiped && dice.length) draw();
     wake();
   }
+  /** Для каких размеров построены дно, борта и камера (sizeTo). */
+  let built = '';
   resize();
-  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => resize()).observe(canvas);
+  const sizeWatch = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => resize()) : null;
+  sizeWatch?.observe(canvas);
+
+  // ───────────── рисование отняли и вернули ─────────────
+  // Телефон вправе отнять у страницы видеокарту: приложение свернули надолго, не хватило памяти. Всё созданное в ней
+  // (программы, сетки, картинки) пропадает. Без этих двух слушателей кубики после такого не рисовались уже никогда,
+  // а бросок всё равно ждал полторы-две секунды невидимого полёта. Теперь: пока рисования нет, бросок идёт как шёл
+  // (числа считает ядро, полёт считает sim.js), а как только рисование вернули, всё создаётся заново и кубики видны.
+  canvas.addEventListener('webglcontextlost', (e) => {
+    // без этого браузер рисование не вернёт
+    e.preventDefault();
+    lost = true;
+  });
+  canvas.addEventListener('webglcontextrestored', () => {
+    if (gone) return;
+    try {
+      ({ prog, dprog, DU, dustBuf, dustVao, sprog, U, SU, shTex, shFb, atlas } = initGL());
+      dieMesh.clear();
+      floorMesh = rimMesh = cornerMesh = null;
+      initMaterials();
+      lost = false;
+      built = '';
+      if (W >= 2) sizeTo(W, Hh);
+    } catch (err) {
+      // вернуть не вышло: сцена остаётся без рисования, окно бросков на следующем броске заведёт новую (lost)
+      lost = true;
+      console.error(err);
+    }
+  });
+
+  /**
+   * Разогрев до первого броска. Окно бросков зовёт его заранее, пока холста на экране ещё нет. Всё, что иначе
+   * делалось бы в миг первого нажатия: память холста нужного размера, сетки всех видов кубиков и первый кадр,
+   * в котором работает каждая программа и каждая картинка (видеокарта собирает программу и берёт картинку при первом
+   * рисовании, а не при создании). На экране ничего не меняется: после разогрева холст пуст, как был.
+   * @param {number} [w] @param {number} [h]  каким холст будет на экране (css px), если сам он размера ещё не знает
+   */
+  function warm(w, h) {
+    if (lost || dice.length || flights.length || held) return;
+    if (W < 2 && w && h && w >= 2 && h >= 2) sizeTo(w, h);
+    if (!floorMesh) return;
+    const r = r0();
+    dice = Object.values(SHAPES).map((shape, i) => {
+      const d = makeDie(shape, 1, r * shape.size);
+      d.state = 'rest';
+      d.x = W * (0.2 + 0.2 * (i % 4));
+      d.y = Hh * (0.3 + 0.2 * Math.floor(i / 4));
+      d.z = d.zRest;
+      return d;
+    });
+    dust.fill(0, 0, DS);
+    dust.set([W / 2, Hh / 2, 2, 0, 0, 0, 0.1, 1, 2, 0.3]);
+    dustN = 1;
+    try {
+      draw();
+    } finally {
+      dice = [];
+      dustN = 0;
+    }
+    draw();
+  }
 
   return {
     ready,
@@ -2154,6 +2308,25 @@ export function createTray3d(canvas, opts = {}) {
     },
     /** Подстроиться под размер холста сейчас (окно только что показано). */
     fit: resize,
+    warm,
+    /** Рисования нет: видеокарта отняла его у холста и пока не вернула. */
+    get lost() {
+      return lost;
+    },
+    /**
+     * Сцена больше не нужна (лист собрали заново, её холст убран со страницы): кадры остановлены, память в видеокарте
+     * возвращена сразу. Без этого прежние сцены копились бы до уборки мусора, а телефон держит их немного: лишним
+     * он сам отнимает рисование.
+     */
+    dispose() {
+      if (gone) return;
+      gone = true;
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0;
+      sizeWatch?.disconnect();
+      lost = true;
+      gl.getExtension('WEBGL_lose_context')?.loseContext();
+    },
     /** @param {number} deg */
     setTilt(deg) {
       tiltDeg = deg;
@@ -2234,11 +2407,13 @@ function quad(out, a, b, c, d, n, uv0, uv1) {
 
 /**
  * @param {WebGL2RenderingContext} gl @param {number[]} data
- * @param {{vao: WebGLVertexArrayObject, n: number}|null} old
+ * @param {{vao: WebGLVertexArrayObject, n: number, buf?: WebGLBuffer|null}|null} old  прежняя сетка на этом месте
  */
 function mesh(gl, data, old) {
   const vao = old?.vao ?? /** @type {WebGLVertexArrayObject} */ (gl.createVertexArray());
   gl.bindVertexArray(vao);
+  // прежние точки этой сетки больше не нужны: память под них возвращается сразу, а не когда-нибудь
+  if (old?.buf) gl.deleteBuffer(old.buf);
   const buf = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, buf);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
@@ -2252,7 +2427,7 @@ function mesh(gl, data, old) {
   gl.enableVertexAttribArray(3);
   gl.vertexAttribPointer(3, 1, gl.FLOAT, false, st, 32);
   gl.bindVertexArray(null);
-  return { vao, n: data.length / 9 };
+  return { vao, n: data.length / 9, buf };
 }
 
 /** @param {WebGL2RenderingContext} gl @param {number[]} rgba */
