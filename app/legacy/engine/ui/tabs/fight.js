@@ -1138,7 +1138,7 @@ function deathPips(d) {
     }
     return p;
 }
-function actName(ctx, a) {
+export function actName(ctx, a) {
     var _a, _b, _c, _d, _e, _f, _g, _h;
     if (a.src === 'other')
         return a.spell ? ((_a = ctx.rules.spells.get(a.spell)) === null || _a === void 0 ? void 0 : _a.n) || a.spell : a.n || 'Эффект';
