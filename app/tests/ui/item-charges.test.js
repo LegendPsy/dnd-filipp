@@ -37,7 +37,7 @@ for (const phone of [PHONES[0], PHONES[1]]) {
     await page.waitForSelector('.b2');
     // положить палочку из правил
     await page.click('.b2-add');
-    await page.fill('.bg-find', 'палочка огненных шаров');
+    await page.fill('.bg-find', 'волшебная палочка огненных шаров');
     await page.click('.bg-pick-r[data-id="wand-of-fireballs"]');
     await page.click('.drawer .go.go-soft');
     await page.waitForFunction(() => /в сумке/.test(document.querySelector('.bg-out')?.textContent || ''));

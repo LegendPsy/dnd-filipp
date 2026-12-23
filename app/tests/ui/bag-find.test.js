@@ -1,75 +1,60 @@
-// «Добавить вещь» (этап И7): поиск по русскому и английскому имени, фильтры вид, редкость, настройка, книга, цена; быстрый список.
-//  — логика поиска на настоящих правилах (1600+ вещей) и скорость;
-//  — на телефоне: список порциями, счётчик, «Сбросить всё», «Назад» из вещи возвращает тот же список, страница не вылезает.
+// ЗАКОН НАХОДКИ (Алексей 2026-12-23, просил не раз): вещь из правил появляется, только когда её название введено целиком,
+// от начала до конца, буква в букву. Четыре буквы из пяти — ничего: ни похожих, ни списка, ни числа «найдено».
+//  — на всех вещах правил: ни начало названия, ни его хвост, ни слово из него вещь не открывают;
+//  — на телефоне, в обоих окнах, где вещь ищут («Добавить вещь» и «чем оказалась находка»): буква за буквой;
+//  — в коде: другого поиска вещей по правилам нет.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { makeRules } from '../../engine/format/check.js';
 import { rules2014 } from '../../rules/2014/index.js';
-import { findIndex, findItems, normFind } from '../../engine/ui/tabs/bag.js';
+import { findExact, normFind } from '../../engine/ui/tabs/bag.js';
 import { startServer } from '../helpers/server.js';
 import { launch, watchErrors, waitReady, OUT_DIR } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 
 const rules = makeRules(rules2014());
-const idx = findIndex(rules.items);
-/** @param {Parameters<typeof findItems>[1]} f */
-const ids = (f) => findItems(idx, f).map((x) => x.r.id);
+const all = /** @type {any[]} */ ([...rules.items.values()]);
+/** @param {string} q */
+const id = (q) => findExact(rules.items, q)?.id;
 
-test('поиск: русское и английское имя, «ё», апостроф, несколько слов в любом порядке', () => {
-  assert.ok(idx.length > 1600, `вещей ${idx.length}`);
-  assert.ok(ids({ q: 'кольцо защиты' }).includes('ring-of-protection'));
-  assert.ok(ids({ q: 'ring of protection' }).includes('ring-of-protection'));
-  assert.ok(ids({ q: 'PROTECTION ring' }).includes('ring-of-protection'));
-  assert.ok(ids({ q: 'верёвка шёлк' }).includes('silk-rope'));
-  assert.ok(ids({ q: 'верevка' }).length === 0);
-  assert.equal(normFind("Player’s Ёж"), 'players еж');
-  assert.deepEqual(ids({ q: 'zzzzzz' }), []);
+test('название целиком: по-русски и по-английски; регистр, «ё», пробелы по краям и кавычки телефона не мешают', () => {
+  assert.equal(id('Кольцо защиты'), 'ring-of-protection');
+  assert.equal(id('  кольцо   ЗАЩИТЫ '), 'ring-of-protection');
+  assert.equal(id('ring of protection'), 'ring-of-protection');
+  assert.equal(id('верёвка, шёлковая (50 футов)'), 'silk-rope');
+  assert.equal(id('веревка, шелковая (50 футов)'), 'silk-rope');
+  assert.equal(id('зачарованный набор "три дракона"'), all.find((r) => r.n === 'Зачарованный набор «Три дракона»').id);
+  assert.equal(normFind('Player’s Ёж'), 'players еж');
 });
 
-test('фильтры: редкость, настройка, книга, цена, вид; вместе и по отдельности', () => {
-  const leg = findItems(idx, { rarity: 'legendary' });
-  assert.ok(leg.length > 100 && leg.every((x) => x.r.magic?.rarity === 'legendary'));
-  const att = findItems(idx, { attune: 'yes' });
-  assert.ok(att.length > 600 && att.every((x) => x.r.magic?.attune));
-  const free = findItems(idx, { attune: 'no' });
-  assert.ok(free.length > 400 && free.every((x) => x.r.magic && !x.r.magic.attune));
-  assert.equal(att.length + free.length, findItems(idx, { cat: 'wonder' }).length);
-  const book = findItems(idx, { book: 'xge' });
-  assert.ok(book.length > 20 && book.every((x) => x.r.book === 'xge'));
-  assert.ok(ids({ price: 'p2' }).includes('rope-hempen') || ids({ price: 'p2' }).length > 10);
-  assert.ok(findItems(idx, { price: 'p1' }).every((x) => x.cp !== undefined && x.cp < 100));
-  assert.ok(findItems(idx, { price: 'none' }).every((x) => x.cp === undefined));
-  // всё вместе сужает
-  const both = ids({ rarity: 'rare', attune: 'yes', book: 'dmg', q: 'ring' });
-  assert.ok(both.length > 0 && both.length < ids({ q: 'ring' }).length);
-  // порядок по алфавиту русских имён
-  const names = findItems(idx, { cat: 'weapon' }).map((x) => x.r.n);
-  assert.deepEqual(names, [...names].sort((a, b) => a.localeCompare(b, 'ru')));
+test('часть названия не находит ничего: ни одна вещь правил не видна без последней или первой буквы и по слову', () => {
+  for (const q of ['', ' ', 'к', 'кольцо', 'кольцо защит', 'ольцо защиты', 'защиты кольцо', 'protection', 'ring of protectio', 'zzzz']) assert.equal(id(q), undefined, `«${q}»`);
+  /** @type {string[]} */
+  const seen = [];
+  for (const r of all) {
+    for (const n of [r.n, r.en].filter(Boolean)) {
+      // отрезок может сам быть полным именем другой вещи («Кинжал» и «Кинжал яда»), но своей вещи не открывает
+      for (const q of [n.slice(0, -1), n.slice(1), n.split(' ')[0], n.split(' ').slice(0, -1).join(' ')]) {
+        if (q.trim() && normFind(q).trim() !== normFind(n).trim() && id(q) === r.id) seen.push(`${r.id}: «${q}»`);
+      }
+    }
+  }
+  assert.deepEqual(seen, []);
 });
 
-test('вещи книги приключения мастера не видны в списках и фильтрах, появляются только при полном названии', () => {
-  assert.deepEqual(findItems(idx, { book: 'adv-g' }), []);
-  assert.ok(!findItems(idx, {}).some((x) => x.r.book === 'adv-g'));
-  assert.ok(ids({ q: 'кровавое копьё' }).includes('blood-spear'));
-  assert.ok(findItems(idx, { q: 'кровавое копьё', book: 'adv-g' }).length > 0);
-  // пока название не набрано целиком, вещь не видна ни по началу, ни по слову
-  assert.ok(!ids({ q: 'кровавое коп' }).includes('blood-spear'));
-  assert.ok(!ids({ q: 'копьё' }).includes('blood-spear'));
-  assert.ok(!findItems(idx, { q: 'кровавое' }).some((x) => x.r.book === 'adv-g'));
-});
-
-test('поиск: точное название и начало названия выше случайных совпадений', () => {
-  assert.equal(ids({ q: 'щит' })[0], 'shield');
-  assert.equal(ids({ q: 'рапира' })[0], 'rapier');
-});
-
-test('скорость: поиск по всем вещам укладывается в кадр', () => {
-  const qs = ['к', 'ring', 'зелье', 'посох', 'a', 'sword of', 'щит'];
-  const t0 = performance.now();
-  for (let i = 0; i < 100; i++) findItems(idx, { q: qs[i % qs.length], rarity: i % 3 ? '' : 'rare' });
-  const per = (performance.now() - t0) / 100;
-  assert.ok(per < 8, `один поиск ${per.toFixed(2)} мс`);
+test('в коде нет другого поиска вещей по правилам: перебор всех вещей с показом — только через findExact', () => {
+  const ui = fileURLToPath(new URL('../../engine/ui/', import.meta.url));
+  /** @param {string} dir @returns {string[]} */
+  const files = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? files(join(dir, d.name)) : d.name.endsWith('.js') ? [join(dir, d.name)] : []));
+  /** @type {string[]} */
+  const found = [];
+  for (const f of files(ui)) {
+    readFileSync(f, 'utf8').split('\n').forEach((l, i) => { if (/rules\??\.items\??\.values/.test(l) && !/\/\/ закон находки/.test(l)) found.push(`${f.slice(ui.length)}:${i + 1} ${l.trim()}`); });
+  }
+  assert.deepEqual(found, [], 'вещь из правил игрок находит только по названию целиком (bag.js findExact)');
 });
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
@@ -77,64 +62,71 @@ test('скорость: поиск по всем вещам укладывает
 before(async () => { server = await startServer(); browser = await launch(); });
 after(async () => { await browser?.close(); await server?.close(); });
 
+/** Что видно в открытой карточке. */
+const look = () => {
+  const d = /** @type {HTMLElement} */ (document.querySelector('.drawer'));
+  return { text: d.innerText, tiles: d.querySelectorAll('[data-tile="ware"]').length, h: Math.round(d.getBoundingClientRect().height), wide: /** @type {HTMLElement} */ (d.querySelector('.drawer-body')).scrollWidth > /** @type {HTMLElement} */ (d.querySelector('.drawer-body')).clientWidth + 1 };
+};
+
 for (const phone of PHONES) {
-  test(`добавить вещь: ${phone.name} — порции, фильтры, сброс, возврат с теми же условиями`, async () => {
+  test(`добавить вещь: ${phone.name} — буква за буквой пусто и одни и те же слова, с последней буквой плитка`, async () => {
     const ctx = await browser.newContext(phone.options);
     const page = await ctx.newPage();
     const errors = watchErrors(page);
     await page.goto(server.appUrl + 'stand/sheet/?tab=bag');
     assert.equal(await waitReady(page), '1');
-    await page.waitForSelector('.b2');
     await page.click('.b2-add');
-    await page.waitForSelector('.bg-pick-r');
-    const total = await page.evaluate(() => Number(document.querySelector('.bg-found')?.textContent?.replace(/\D/g, '')));
-    assert.ok(total > 1600, `найдено ${total}`);
-    // рисуется порция, а не 1600 строк
-    assert.equal(await page.locator('.bg-pick-r').count(), 40);
-    assert.equal(await page.locator('.bg-reset').isHidden(), true);
-    await page.click('.bg-more');
-    assert.equal(await page.locator('.bg-pick-r').count(), 80);
+    await page.waitForSelector('.bg-find');
+    await page.waitForTimeout(400);
+    const empty = await page.evaluate(look);
+    assert.equal(empty.tiles, 0);
+    assert.ok(!/\d{3}|найден/i.test(empty.text), `в пустом окне нет числа вещей: ${empty.text}`);
+    // инструкция: что попросить у мастера, что вписать, что это значит для мастера, и куда идти с вещью не из книги
+    for (const re of [/Попросите мастера сказать точное название вещи из книги, слово в слово/, /целиком, буква в букву/, /Мастеру:/, /Мастер придумал её сам\?/]) assert.match(empty.text, re);
+    assert.equal(empty.wide, false, 'окно шире экрана');
+    await page.screenshot({ path: join(OUT_DIR, `bag-add-${phone.name.replace(/\W+/g, '_')}.png`) });
 
-    // английское имя
-    await page.fill('.bg-find', 'cloak of protection');
-    await page.waitForSelector('.bg-pick-r[data-id="cloak-of-protection"]');
-    assert.match(await page.textContent('.bg-pick-r[data-id="cloak-of-protection"]') || '', /Cloak of Protection/);
-    // редкость и настройка: список выбора раскрывается кнопкой «Фильтры»
-    await page.fill('.bg-find', '');
-    assert.equal(await page.locator('.bg-sels').isHidden(), true);
-    await page.click('.bg-fbtn');
-    await page.selectOption('.bg-sel-s[data-key="rarity"]', 'legendary');
-    await page.selectOption('.bg-sel-s[data-key="attune"]', 'yes');
-    await page.selectOption('.bg-sel-s[data-key="book"]', 'dmg');
-    await page.waitForFunction(() => /Найдено/.test(document.querySelector('.bg-found')?.textContent || ''));
-    const some = await page.$$eval('.bg-pick-h', (a) => a.map((x) => x.textContent || ''));
-    assert.ok(some.length > 0 && some.every((t) => /легендарная/.test(t) && /настройка/.test(t)), some.slice(0, 3).join('|'));
-    assert.match(await page.textContent('.bg-fbtn') || '', /Фильтры · 3/);
-    await page.screenshot({ path: join(OUT_DIR, `bag-add-filters-${phone.name.replace(/\W+/g, '_')}.png`) });
+    const name = 'Кольцо защиты';
+    await page.focus('.bg-find');
+    for (const ch of name.slice(0, -1)) {
+      await page.keyboard.type(ch);
+      assert.deepEqual(await page.evaluate(look), empty, `«${await page.inputValue('.bg-find')}»: окно ничем не отличается от пустого`);
+    }
+    await page.keyboard.type(name.slice(-1));
+    await page.waitForSelector('.bg-pick-r[data-id="ring-of-protection"]');
+    const hit = await page.evaluate(look);
+    assert.equal(hit.tiles, 1);
+    assert.equal(hit.h, empty.h, 'окно не прыгает, когда появилась плитка');
+    // лишняя буква — снова пусто
+    await page.keyboard.type('й');
+    assert.deepEqual(await page.evaluate(look), empty);
+    await page.keyboard.press('Backspace');
 
-    // вещь и «Назад»: тот же список, те же условия
+    // вещь и «Назад»: название на месте, плитка тоже
     await page.click('.bg-pick-r');
     await page.waitForSelector('.drawer-up');
     await page.click('.drawer-up');
-    await page.waitForSelector('.bg-sel-s', { state: 'attached' });
-    assert.equal(await page.locator('.drawer-up').isVisible(), false);
-    assert.equal(await page.inputValue('.bg-sel-s[data-key="rarity"]'), 'legendary');
-    assert.equal(await page.inputValue('.bg-sel-s[data-key="book"]'), 'dmg');
+    await page.waitForSelector('.bg-pick-r[data-id="ring-of-protection"]');
+    assert.equal(await page.inputValue('.bg-find'), name);
 
-    // сбросить всё
-    await page.click('.bg-reset');
-    assert.equal(await page.inputValue('.bg-sel-s[data-key="rarity"]'), '');
-    assert.equal(await page.locator('.bg-pick-r').count(), 40);
+    // название, которого в правилах нет: своей вещью, и поле снова пустое
+    await page.fill('.bg-find', 'Кольцо защит');
+    await page.click('.bg-own .go:has-text("Неизученная")');
+    assert.match(await page.textContent('.bg-own .drawer-foot') || '', /«Кольцо защит» в сумке: не изучено/);
+    assert.equal(await page.inputValue('.bg-find'), '');
+    await page.click('.drawer-close');
+    await page.waitForSelector('.drawer-layer[hidden]', { state: 'attached' });
 
-    // ничего не нашлось
-    await page.fill('.bg-find', 'zzzzzzz');
-    assert.match(await page.textContent('.bg-found') || '', /Ничего не найдено/);
-    // верхняя часть не выходит за край
-    const bad = await page.evaluate(() => {
-      const d = document.querySelector('.drawer-body');
-      return d ? d.scrollWidth > d.clientWidth + 1 : true;
-    });
-    assert.equal(bad, false, 'шторка шире экрана');
+    // чем оказалась находка — тот же закон
+    await page.locator('.b2-it', { hasText: 'Кольцо защит' }).first().click();
+    await page.waitForSelector('.bg-study .bg-find');
+    for (const q of ['кольцо', 'кольцо защит']) {
+      await page.fill('.bg-study .bg-find', q);
+      assert.equal(await page.locator('.bg-study [data-tile="ware"]').count(), 0, `«${q}»`);
+    }
+    await page.fill('.bg-study .bg-find', 'кольцо защиты');
+    await page.click('.bg-study .bg-pick-r[data-id="ring-of-protection"]');
+    await page.waitForFunction(() => document.querySelector('.drawer-title')?.textContent === 'Кольцо защиты');
     assert.deepEqual(errors, []);
     await ctx.close();
   });

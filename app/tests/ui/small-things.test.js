@@ -57,18 +57,3 @@ for (const ph of PHONES) {
     await ctx.close();
   });
 }
-
-test('«Добавить вещь»: число в шапке то же, что «Найдено» под поиском', async () => {
-  const page = await browser.newPage({ viewport: { width: 375, height: 667 }, hasTouch: true });
-  const errors = watchErrors(page);
-  await page.goto(server.appUrl + 'stand/sheet/?tab=bag');
-  assert.equal(await waitReady(page), '1');
-  await page.click('.b2-add');
-  await page.locator('.bg-found').waitFor();
-  const found = ((await page.locator('.bg-found').textContent()) || '').replace(/\D/g, '');
-  const sub = ((await page.locator('.drawer-sub').first().textContent()) || '').replace(/\u00a0|\s/g, '');
-  assert.ok(found.length > 2, 'нашлось много');
-  assert.ok(sub.startsWith(found), `в шапке ${sub}, под поиском ${found}`);
-  assert.deepEqual(errors, []);
-  await page.close();
-});

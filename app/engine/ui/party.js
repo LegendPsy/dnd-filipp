@@ -6,6 +6,7 @@
 
 import { el, btn, say } from './tabs/parts.js';
 import { coins, num } from './words.js';
+import { findExact } from './tabs/bag.js';
 import { descNames } from './desc.js';
 import { normCode, showCode, cardOf, PARTY_KEY, PARTY_MAX } from '../store/party.js';
 
@@ -517,7 +518,7 @@ export function mountParty(app, ctx, link) {
         const go = btn('party-go', () => {
           const name = inp.value.trim();
           if (!name) { inp.focus(); return; }
-          const id = [...(ctx.rules.items?.values?.() || [])].find((/** @type {any} */ x) => x.n?.toLowerCase() === name.toLowerCase())?.id;
+          const id = findExact(ctx.rules.items, name)?.id;
           change({ stock: { k: id ?? 'n:' + name.toLowerCase(), ...(id ? { id } : {}), name, d: 1 }, note: `партия нашла: ${name}` });
         });
         go.textContent = 'Положить';

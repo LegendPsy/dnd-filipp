@@ -15,10 +15,10 @@ import { castWays, spendsOf } from '../core/gather.js';
 import { slotOwn } from '../core/ritual.js';
 import { poolUsers } from '../core/places.js';
 import { sumFree } from '../core/summons.js';
-import { roman, signed, spellFacts, plural } from './words.js';
+import { roman, signed, spellFacts, plural, costShort } from './words.js';
 import { el, btn } from './tabs/parts.js';
 import { dice, nameOf, recOf, iconOf } from './tabs/bag.js';
-import { itemGist, itemTitle } from './item-gist.js';
+import { itemGist, itemTitle, recGist } from './item-gist.js';
 import { spellCost, spellReady } from './tabs/charges.js';
 import { resKind, costPips, resPipsEl, leftOf, SPENT_WORDS, backWords, timesWords } from './res.js';
 import { srcRef, hasDesc } from './desc.js';
@@ -328,7 +328,7 @@ export function actGist(ctx, a) {
 export const spendsSelf = (a) => (a.pay || []).some((/** @type {any} */ p) => p.item !== undefined);
 
 /**
- * @typedef {{kind: 'spell'|'act'|'atk'|'basic'|'feat'|'sum'|'item', id: string, n: string, lvl: number, cost: string, gist: string,
+ * @typedef {{kind: 'spell'|'act'|'atk'|'basic'|'feat'|'sum'|'item'|'ware', id: string, n: string, lvl: number, cost: string, gist: string,
  *   res: {id: string, r: any, price?: number, per?: string} | null, pay?: ReturnType<typeof tilePay>, spent: boolean,
  *   auto?: boolean, q?: number, race?: string, more?: string[], conc?: boolean, also?: ReturnType<typeof tilePay>,
  *   ic?: string, att?: boolean, worn?: boolean, hid?: boolean}} Tile
@@ -342,8 +342,8 @@ export const spendsSelf = (a) => (a.pay || []).some((/** @type {any} */ p) => p.
  * head — плитка стоит под шапкой своего хозяина (карточка запаса, карточка вещи): то, что шапка уже показывает
  * (имя вещи, остаток запаса), на плитке не повторяется.
  * @param {any} ctx
- * @param {{kind: 'spell', rec: any, sp?: any, srcs?: any[], cost?: string} | {kind: 'act', act: any, cost?: string, head?: string} | {kind: 'feat', f: any} | {kind: 'book', rec: any} | {kind: 'item', it: any} | {kind: 'sum', s: any, a: any, basic?: boolean}} x
- *   sum — атака, действие или общее действие призванного (раздел «Призванные»)
+ * @param {{kind: 'spell', rec: any, sp?: any, srcs?: any[], cost?: string} | {kind: 'act', act: any, cost?: string, head?: string} | {kind: 'feat', f: any} | {kind: 'book', rec: any} | {kind: 'item', it: any} | {kind: 'sum', s: any, a: any, basic?: boolean} | {kind: 'ware', rec: any}} x
+ *   sum — атака, действие или общее действие призванного (раздел «Призванные»); ware — вещь из правил, ещё не героя («Добавить вещь»)
  * @returns {Tile}
  */
 export function tileOf(ctx, x) {
@@ -382,6 +382,11 @@ function tileWhat(ctx, x) {
       res: ch?.max ? { id: 'item-charges', r: ch } : null, pay: [], spent: false,
       q: (it.n ?? 1) > 1 ? it.n : undefined, ic: iconOf(it, recOf(ctx, it)), att: !!it.att, worn: it.eq !== undefined, hid: !!it.hid,
     };
+  }
+  if (x.kind === 'ware') {
+    // вещь из правил, ещё не героя: тот же значок вида, под именем что она даёт, цена последней
+    const r = x.rec;
+    return { kind: 'ware', id: r.id, n: r.n, lvl: 0, cost: '', gist: [recGist(r), costShort(r.cost)].filter(Boolean).join(' · '), res: null, pay: [], spent: false, ic: iconOf({}, r) };
   }
   if (x.kind === 'feat') return { kind: 'feat', id: x.f.id, n: x.f.n, lvl: 0, cost: '', gist: '', res: null, spent: false };
   if (x.kind === 'sum') {

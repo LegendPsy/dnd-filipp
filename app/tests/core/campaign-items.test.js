@@ -1,6 +1,6 @@
 // Вещи книги приключения мастера (этап И12): всё, что можно найти по книге, под нейтральным кодом adv-g.
 // Тайна мастера: ни английского имени, ни страницы, ни названия приключения, его мира, мест и жителей.
-// Поиск: в списках и фильтрах этих вещей нет, они находятся только по набранному названию.
+// Поиск: вещь находится только по названию, набранному целиком (закон для всех вещей: tests/ui/bag-find.test.js).
 // Свиток-находка уже несёт своё заклинание; книга заклинаний — список того, что в ней записано.
 // Тестовый герой — чародей 5 уровня (stand/sheet/fixture.js): Огненный шар в его списке, ячейки до 3 круга.
 import { test } from 'node:test';
@@ -9,7 +9,7 @@ import { rules2014 } from '../../rules/2014/index.js';
 import { makeRules } from '../../engine/format/check.js';
 import { checkHero } from '../../engine/format/hero.js';
 import { apply } from '../../engine/core/apply.js';
-import { findIndex, findItems } from '../../engine/ui/tabs/bag.js';
+import { findExact } from '../../engine/ui/tabs/bag.js';
 import { campaignItems } from '../../rules/2014/items/campaign.js';
 import { FIXTURE } from '../../stand/sheet/fixture.js';
 
@@ -52,12 +52,8 @@ test('имена вещей кампании не совпадают с друг
   }
 });
 
-test('поиск: без названия вещей кампании нет ни в списке, ни в фильтрах; только по полному названию', () => {
-  const idx = findIndex(rules.items);
-  assert.ok(!findItems(idx, {}).some((x) => x.r.book === 'adv-g'));
-  assert.ok(!findItems(idx, { cat: 'art' }).some((x) => x.r.book === 'adv-g'));
-  assert.deepEqual(findItems(idx, { book: 'adv-g' }), []);
-  const hit = (/** @type {string} */ q) => findItems(idx, { q }).map((x) => x.r.id);
+test('поиск: вещи кампании — только по полному названию', () => {
+  const hit = (/** @type {string} */ q) => [findExact(rules.items, q)?.id];
   assert.ok(hit('Золотое ожерелье с рубиновой подвеской').includes('advg-ruby-necklace'));
   assert.ok(hit('свиток заклинания: огненный шар').includes('advg-scroll-fireball'));
   assert.ok(hit('Книга заклинаний в чёрной бархатной обложке').includes('advg-black-velvet-spellbook'));
