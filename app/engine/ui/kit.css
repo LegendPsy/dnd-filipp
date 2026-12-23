@@ -4,6 +4,7 @@
    Файл подключён последним. ══ */
 
 html:root, html:root [class*='skin-'] {
+  --top-h: 47px; /* верхний ряд «Боя»: «Начать бой» и монета хода */
   --k-glass: color-mix(in srgb, var(--c-ink) 6%, transparent); --k-glass-on: rgba(243, 217, 164, .13); --k-line: color-mix(in srgb, var(--c-ink) 20%, transparent);
   --k-jade-bg: linear-gradient(180deg, rgba(74, 176, 136, .62), rgba(34, 112, 86, .55)); --k-jade-line: rgba(130, 226, 186, .62); --k-jade-ink: #f4fff9;
 }
@@ -51,10 +52,10 @@ html:root body .k-step:active:not(:disabled) { background: var(--k-glass-on); }
 /* «Начать бой»: квадрат на месте монеты хода (Алексей 2026-12-20: «маленькая квадратная, а не огромная») */
 html:root body .ft-start {
   appearance: none; box-sizing: border-box; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
-  width: clamp(48px, 13vw, 52px); height: auto; min-height: 0; aspect-ratio: 1; padding: 3px 2px; margin: 0;
+  width: var(--top-h); height: var(--top-h); min-height: 0; padding: 0; margin: 0; /* одной высоты с монетой хода: вход в бой не двигает поля */
   border: 1.5px solid var(--cost-act); border-radius: 10px; background: color-mix(in srgb, var(--cost-act) 22%, transparent); color: var(--c-ink);
 }
-.ft-start .ft-swords { width: 18px; height: 18px; flex: none; color: var(--cost-act); }
+.ft-start .ft-swords { width: 16px; height: 16px; flex: none; color: var(--cost-act); }
 .ft-start .ft-start-t { white-space: normal; width: min-content; text-align: center; font: 600 11px/1.05 var(--f-text); }
 
 /* плитка со значком: рамка — цена хода (золото — действие, лиловая — реакция, тонкая — бесплатно) или польза и вред */

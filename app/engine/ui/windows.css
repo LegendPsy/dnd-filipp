@@ -522,11 +522,12 @@
 /* ── новый «Бой» (Алексей 2026-12-14, макет «монеты в углах»): у действия, бонусного и реакции своё поле своего цвета,
    монета в левом верхнем углу поля, плитки всех полей одной ширины ровно друг под другом; внизу умения класса и расы.
    Правила подстройки под телефон — fitFields (fight.js). ── */
+/* верхний ряд одной высоты до боя и в бою (--top-h, kit.css): вход в бой не двигает поля и не меняет число плиток */
 .ft-new .ft-top3 { flex: none; display: grid; grid-template-columns: minmax(92px, 31%) auto minmax(0, 1fr); column-gap: 8px; align-items: center; }
 .ft-new .ft-top3 > .ft-basic { align-self: stretch; padding: 3px 4px; gap: 4px; justify-content: center; min-height: 44px; }
 .ft-new .ft-top3 .ft-basic-n { font-size: clamp(12px, 3.3vw, 14px); line-height: 1.1; text-align: center; }
 .ft-new .ft-top3 .ft-basic-h, .ft-new .ft-top3 .ft-basic-more { display: none; }
-.ft-new .ft-top3 .ft-turn-coin { width: clamp(40px, 12vw, 50px); }
+.ft-new .ft-top3 .ft-turn-coin { width: var(--top-h); }
 .ft-new .ft-top3 .ft-round { margin: 0; text-align: center; font: 500 clamp(12.5px, 3.6vw, 15px)/1.2 var(--f-text); color: var(--c-ink-soft); }
 .ft-new .ft-top3 .ft-round.is-me { color: var(--c-accent); }
 .ft-new .ft-top3 .ft-round:empty { display: block; }
@@ -643,6 +644,9 @@
 .ft-new .ft-top3 .ft-now .ft-conc-g { width: 20px; height: 20px; }
 .ft-new .ft-top3 .ft-now .ft-now-v { font-size: clamp(12px, 3.4vw, 14px); line-height: 1.1; -webkit-line-clamp: 3; line-clamp: 3; }
 .ft-new .ft-top3 .ft-now.is-empty::before { display: none; }
+/* «Держу» в три строки встаёт в ту же высоту ряда (--top-h) */
+.ft-new .ft-top3 .ft-now.is-conc { padding-block: 2px; min-height: var(--top-h); }
+.ft-new .ft-top3 .ft-now.is-conc .ft-now-v { font-size: 12.5px; line-height: 1.08; }
 .ft-new .ft-top3 .ft-now-v { white-space: normal; text-overflow: clip; }
 .ft-new .ft-fields .ft-card.is-break .ft-card-nm { overflow-wrap: anywhere; }
 /* «Имя и портрет» (Настройки): поле имени, портрет слева, кнопки справа */
