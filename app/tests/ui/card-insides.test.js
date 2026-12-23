@@ -190,7 +190,8 @@ test('в карточке нет золота: дело — нефрит, ост
     await page.locator('.drawer-close').tap();
     await page.waitForSelector('.drawer-layer[hidden]', { state: 'attached' });
   }
-  // окна с главной кнопкой: «Отдых» (кнопки дела компактные и по центру); вход — нижняя строка «Персонажа» 2.0 (character2.js)
+  // окна с главной кнопкой: «Отдых» (кнопка дела компактная, в строке названия у правого края, как «Закончить» в «Действует
+  // сейчас»); вход — нижняя строка «Персонажа» 2.0 (character2.js)
   await page.goto(`${server.appUrl}stand/sheet/?tab=char&hero=wiz20`);
   await waitReady(page);
   await page.locator('.p2-rest').tap();
@@ -201,14 +202,14 @@ test('в карточке нет золота: дело — нефрит, ост
     const body = /** @type {HTMLElement} */ (d.querySelector('.drawer-body')).getBoundingClientRect();
     return [...d.querySelectorAll('.go:not(.go-soft):not(.go-2)')].map((b) => {
       const r = b.getBoundingClientRect(), cs = getComputedStyle(b);
-      return { text: (b.textContent || '').trim(), w: r.width, h: r.height, mid: Math.abs((r.left + r.right) / 2 - (body.left + body.right) / 2), bodyW: body.width, bg: cs.backgroundImage };
+      return { text: (b.textContent || '').trim(), w: r.width, h: r.height, edge: Math.abs(r.right - /** @type {HTMLElement} */ (b.parentElement).getBoundingClientRect().right), bodyW: body.width, bg: cs.backgroundImage };
     });
   });
-  assert.ok(rest.length >= 2, 'у «Отдыха» две кнопки дела');
+  assert.ok(rest.length >= 2, 'у «Отдыха» по кнопке дела на каждый вид');
   for (const b of rest) {
     assert.match(b.bg, /74, 176, 136/, `«${b.text}» — нефрит`);
     assert.ok(b.w < b.bodyW * 0.75 && b.h >= MIN_TAP, `«${b.text}» компактная (${Math.round(b.w)} из ${Math.round(b.bodyW)})`);
-    assert.ok(b.mid < 2, `«${b.text}» стоит по центру`);
+    assert.ok(b.edge < 1, `«${b.text}» стоит ровно по правому краю строки`);
   }
   assert.deepEqual(errors, []);
   await ctx.close();

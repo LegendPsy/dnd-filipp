@@ -123,7 +123,7 @@ test('нет латиницы: включённый «Поток хаоса» в
   await page.locator('.ft-now').click();
   const act = page.locator('.ft-act').filter({ hasText: 'Поток хаоса' });
   await act.waitFor();
-  assert.match(await act.innerText(), /Поток хаоса[\s\S]*до следующего броска/);
+  assert.match(await act.innerText(), /Поток хаоса[\s\S]*до следующего броска/i);
   bad.push(...await latin(page, '«Действует сейчас»'));
   assert.deepEqual(errors, []);
   assert.deepEqual(bad, []);

@@ -29,7 +29,7 @@ function moveText(sp) {
 }
 
 /** «Осталось 2 ч» по state.form.left ('7200 s', '2 h', '9 min'). @param {any} ctx */
-function leftText(ctx) {
+export function leftText(ctx) {
   const left = String(ctx.hero.state?.form?.left || '');
   const m = /^(\d+(?:\.\d+)?) (\w+)$/.exec(left);
   if (!m) return '';

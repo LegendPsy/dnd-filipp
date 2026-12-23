@@ -62,14 +62,15 @@ test('книга: переписать заклинание за золото; �
   await page.close();
 });
 
-test('долгий отдых: подготовка заклинаний, не больше предела; подготовленное видно в бою', async () => {
+test('долгий отдых: заклинания сменить можно кнопкой, не больше предела; без неё отдых проходит сразу, передумать можно и после', async () => {
   const page = await browser.newPage({ viewport: { width: 360, height: 740 } });
   const errors = watchErrors(page);
   await page.goto(server.appUrl + 'stand/sheet/?hero=wizard');
   await waitReady(page);
   await page.click('.p2-rest');
   await drawer(page, 'Отдых');
-  await page.click('.rest-kind[data-rest="long"] .go');
+  await page.click('.rs-tile[data-rest="long"]');
+  await page.click('.rest-kind[data-rest="long"] .rest-prep .nw-b');
   await drawer(page, 'Подготовка заклинаний');
   const head = page.locator('.drawer .drawer-sub').last();
   const m = /(\d+) из (\d+)/.exec(await head.textContent() || '');
@@ -89,6 +90,26 @@ test('долгий отдых: подготовка заклинаний, не �
   await page.click('.drawer .go:has-text("Отдохнуть с этими заклинаниями")');
   await page.waitForTimeout(400);
   assert.equal(await page.locator('.drawer-layer.is-open').count(), 0, 'шторка закрылась');
+  const prep = () => page.evaluate(() => /** @type {any} */ (globalThis).APP_SHEET.journal.hero.state.prep.wizard);
+  const mine = await prep();
+
+  // отдых без смены: ничего не спрашивает, заклинания прежние
+  await page.click('.p2-rest');
+  await page.click('.rs-tile[data-rest="long"]');
+  await page.click('.rest-kind[data-rest="long"] .go');
+  await page.waitForTimeout(400);
+  assert.equal(await page.locator('.drawer-layer.is-open').count(), 0, 'отдых прошёл, окон нет');
+  assert.deepEqual(await prep(), mine);
+  // передумал: на «Отдыхе» подсказка, в окне одна кнопка «Сменить»
+  assert.match(await page.locator('.p2-rest').innerText(), /есть выбор/);
+  await page.click('.p2-rest');
+  assert.equal(await page.locator('.rest-prep').count(), 1);
+  await page.click('.rest-prep .nw-b');
+  await drawer(page, 'Подготовка заклинаний');
+  await page.locator('.pr-cls .gr-opt.is-on').first().click();
+  await page.click('.drawer .go:has-text("Готово")');
+  await page.waitForTimeout(400);
+  assert.equal((await prep()).length, mine.length - 1);
   assert.deepEqual(errors, []);
   await page.close();
 });

@@ -58,7 +58,7 @@ test('ячейки и ресурсы вручную, время вне боя', 
 
   await page.click('.p2-rest');
   await drawer(page, 'Отдых');
-  await page.click('.drawer .fx-spans .cond-b:has-text("10 минут")');
+  await page.click('.drawer .fx-spans .cond-b:has-text("10 мин")');
   await page.locator('.drawer .fx-time .gr-todo', { hasText: 'Прошло: 10 минут' }).waitFor();
   assert.deepEqual(errors, []);
   await page.close();

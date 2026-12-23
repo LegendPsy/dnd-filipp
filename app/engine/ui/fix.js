@@ -70,7 +70,7 @@ export function resFix(ctx, box, id, again) {
 }
 
 /** Сколько минут: кнопки. */
-const SPANS = [[1, '1 минута'], [10, '10 минут'], [60, '1 час'], [480, '8 часов']];
+const SPANS = /** @type {const} */ ([[1, '1 минута', '1 мин'], [10, '10 минут', '10 мин'], [60, '1 час', '1 час'], [480, '8 часов', '8 часов']]);
 
 /**
  * «Прошло время» в шторке отдыха: вне боя, заклинания и эффекты идут своим временем.
@@ -79,10 +79,10 @@ const SPANS = [[1, '1 минута'], [10, '10 минут'], [60, '1 час'], [
 export function timeBlock(ctx, box) {
   const part = el('div', 'fx-time');
   part.append(el('h3', 'rest-h', 'Прошло время'));
-  part.append(el('p', 'drawer-text', 'Без боя и без отдыха: дорога, разговор, поиски. Отметьте, сколько прошло, и действующие заклинания и эффекты кончатся вовремя.'));
+  part.append(el('p', 'fx-why', 'Дорога, разговор, поиски: заклинания и эффекты кончатся вовремя.'));
   const row = el('div', 'fx-spans');
   const out = el('p', 'gr-todo');
-  for (const [min, label] of SPANS) {
+  for (const [min, label, short] of SPANS) {
     const b = btn('cond-b', () => {
       const act = (ctx.hero.state?.act || []).length;
       const r = ctx.play({ t: 'time.pass', min });
@@ -91,7 +91,8 @@ export function timeBlock(ctx, box) {
       const gone = act - (ctx.hero.state?.act || []).length;
       out.textContent = `Прошло: ${label}.${gone > 0 ? ` Закончилось действующих эффектов: ${gone}.` : ''}`;
     });
-    b.textContent = String(label);
+    b.textContent = short;
+    b.setAttribute('aria-label', `Прошло: ${label}`);
     row.append(b);
   }
   part.append(row, out);

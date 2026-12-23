@@ -174,3 +174,26 @@ test('Острые слова к8: бард вычитает кость, ког�
   assert.ok(e.total < atk.total);
   assert.ok(!(s.hero.state.act || []).some((/** @type {any} */ x) => x.id === 'o-cutting-words'), 'после траты погасло');
 });
+
+test('Героизм: временные хиты в начале каждого хода лист даёт сам (от другого — по названному модификатору, свой — по своему)', () => {
+  const no = apply(hero(), { t: 'eff.add', spell: 'heroism' }, rules).no;
+  assert.equal(no?.need?.field, 'way');
+  assert.match(no.n, /модификатор/);
+  let h = ok(hero(), { t: 'eff.add', spell: 'heroism', way: 'm4' }).hero;
+  h = ok(h, { t: 'turn.start' }).hero;
+  assert.equal(h.state.hp.temp, 4);
+  h.state.hp.temp = 1;
+  h = ok(ok(h, { t: 'turn.end' }).hero, { t: 'turn.start' }).hero;
+  assert.equal(h.state.hp.temp, 4, 'каждый ход снова');
+  h.state.hp.temp = 9;
+  h = ok(ok(h, { t: 'turn.end' }).hero, { t: 'turn.start' }).hero;
+  assert.equal(h.state.hp.temp, 9, 'не складываются, остаётся большее');
+  // своё на себе: модификатор заклинательной характеристики
+  const mine = hero();
+  mine.state = { ...mine.state, conc: { id: 'heroism', slot: 1 }, act: [{ id: 'heroism', src: 'spell', slot: 1, left: '1 min', conc: true, opts: { self: true } }] };
+  assert.equal(ok(mine, { t: 'turn.start' }).hero.state.hp.temp, derive(mine, rules).spellcasting[0].mod);
+  // наложил на союзника: себе ничего
+  const ally = structuredClone(mine);
+  ally.state.act[0].opts = { self: false };
+  assert.equal(ok(ally, { t: 'turn.start' }).hero.state.hp.temp || 0, hero().state.hp.temp || 0);
+});
