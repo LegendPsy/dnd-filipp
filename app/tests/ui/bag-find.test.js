@@ -80,8 +80,9 @@ for (const phone of PHONES) {
     await page.waitForTimeout(400);
     const empty = await page.evaluate(look);
     assert.equal(empty.tiles, 0);
-    assert.ok(!/\d/.test(empty.text), `в пустом окне нет числа вещей: ${empty.text}`);
-    assert.match(empty.text, /целиком, буква в букву/);
+    assert.ok(!/\d{3}|найден/i.test(empty.text), `в пустом окне нет числа вещей: ${empty.text}`);
+    // инструкция: что попросить у мастера, что вписать, что это значит для мастера, и куда идти с вещью не из книги
+    for (const re of [/Попросите мастера сказать точное название вещи из книги, слово в слово/, /целиком, буква в букву/, /Мастеру:/, /Мастер придумал её сам\?/]) assert.match(empty.text, re);
     assert.equal(empty.wide, false, 'окно шире экрана');
     await page.screenshot({ path: join(OUT_DIR, `bag-add-${phone.name.replace(/\W+/g, '_')}.png`) });
 

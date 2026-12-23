@@ -1275,7 +1275,7 @@ export function findExact(items, q) {
 }
 
 /**
- * Поле «название целиком» и место под ним, где появляется плитка вещи. Пока название не совпало полностью, в месте одни
+ * Что попросить у мастера, поле «название целиком» и место под ним, где появляется плитка вещи. Пока название не совпало полностью, в месте одни
  * и те же слова, что бы ни было набрано: они не говорят, есть ли похожая вещь. Место одной высоты, окно не прыгает.
  * @param {any} ctx @param {string} place имя места (place.js) @param {(rec: any) => void} onPick
  * @returns {{el: HTMLElement, inp: HTMLInputElement}}
@@ -1293,7 +1293,12 @@ function exactFinder(ctx, place, onPick) {
   inp.spellcheck = false;
   look.append(lineIcon('act-search', 'b2-look-ic'), inp);
   const spot = markPlace(el('div', 'fx-spot ft-new'), place);
-  const words = el('p', 'fx-words', 'Введите название целиком, буква в букву, и вещь появится здесь. Можно по-английски.');
+  const words = el('p', 'fx-words', 'Вещь появится здесь, когда название совпадёт полностью.');
+  // инструкция игроку и мастеру (Алексей 2026-12-23: «чтобы игрок понимал, что ему делать… и мастер чтобы тоже понимал»)
+  const steps = el('ol', 'fx-steps');
+  steps.append(el('li', '', 'Попросите мастера сказать точное название вещи из книги, слово в слово.'), el('li', '', 'Впишите его сюда целиком, буква в букву.'));
+  const forDm = el('p', 'fx-dm');
+  forDm.append(el('b', '', 'Мастеру: '), 'приложение узнаёт вещь только по названию из книги, со всеми словами, запятыми и скобками. Например: «Верёвка, шёлковая (50 футов)». Если по-русски не сходится, назовите вещь по-английски.');
   /** @type {any} */
   let now;
   const draw = () => {
@@ -1308,7 +1313,7 @@ function exactFinder(ctx, place, onPick) {
   };
   inp.addEventListener('input', draw);
   draw();
-  wrap.append(look, spot);
+  wrap.append(steps, look, spot, forDm);
   return { el: wrap, inp };
 }
 
@@ -1323,7 +1328,9 @@ export function addSheet(ctx) {
     body: (box) => {
       const find = exactFinder(ctx, 'bag.found', (rec) => pickSheet(ctx, rec));
       const own = el('div', 'bg-own bg-own-add');
-      own.append(el('p', 'fx-own', 'Или положите с этим названием:'));
+      const head = el('h3', 'm2-h b2-h');
+      head.append(el('span', '', 'Вещи нет в книге'));
+      own.append(head, el('p', 'fx-own', 'Мастер придумал её сам? Впишите любое название в то же поле и нажмите «Своя вещь».'));
       const out = el('p', 'drawer-foot');
       /** @param {{hid?: true}} more @param {string} said */
       const put = (more, said) => {
@@ -1338,7 +1345,7 @@ export function addSheet(ctx) {
       };
       // обе кнопки тихие и равные: главное в окне — поле и плитка вещи
       const mine = btn('go go-soft', () => put({}, 'в сумке.'));
-      mine.append(el('b', '', 'Своя вещь'), el('small', '', 'её нет в правилах'));
+      mine.append(el('b', '', 'Своя вещь'), el('small', '', 'придумал мастер'));
       // находка: что это и сколько стоит, пока неизвестно
       const secret = btn('go go-soft', () => put({ hid: true }, 'в сумке: не изучено.'));
       secret.append(el('b', '', 'Неизученная'), el('small', '', 'что это, пока неясно'));
