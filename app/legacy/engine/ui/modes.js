@@ -46,5 +46,11 @@ export function modeSwitch(parts, now, set, o) {
     }
     show();
     wrap.append(row);
+    SHOW.set(wrap, (v) => { if (v !== cur) {
+        cur = v;
+        show();
+    } });
     return wrap;
 }
+const SHOW = new WeakMap();
+export const modeShow = (sw, v) => { var _a; return (_a = SHOW.get(sw)) === null || _a === void 0 ? void 0 : _a(v); };

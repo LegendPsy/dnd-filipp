@@ -4,6 +4,8 @@ import { LANGS, ABOUT, ALIGNMENTS } from '../../format/dict.js';
 import { backgroundTexts } from '../../../texts/ru/backgrounds/index.js';
 import { raceTexts } from '../../../texts/ru/races/index.js';
 import { el, btn, say } from './parts.js';
+import { modeSwitch, modeShow } from '../modes.js';
+import { softBtn } from '../kit.js';
 import { ALIGN_WHY, noteGroups, noteView } from './talk.js';
 import { strip, edgeMelt } from './character2.js';
 import { openPinned } from './fight.js';
@@ -92,7 +94,7 @@ function whoStrip(ctx) {
 }
 function langStrip(ctx) {
     const langs = (ctx.sheet.langs || []).map((id) => LANGS[id] || id);
-    const { b, tags } = strip('rl-langs', 'Языки', () => ctx.drawer.show({
+    const { b, tags } = strip('rl-langs', ctx.sheet.shows.voice ? 'Языки' : 'Языки: понимаете, но в облике не говорите', () => ctx.drawer.show({
         title: 'Языки', sub: langs.join(', '),
         body: (x) => say(x, 'На этих языках вы говорите, читаете и пишете. Чужую речь без общего языка поймёт только магия: например, заклинания «Понимание языков» и «Языки».'),
     }));
@@ -372,37 +374,30 @@ function noteForm(ctx, x) {
 }
 function navRow(ctx, top, notes) {
     var _a;
-    const row = el('div', 'p2-nav rl-nav');
-    const seg = el('div', 'rl-seg');
-    seg.setAttribute('role', 'group');
-    seg.setAttribute('aria-label', 'Докатить лист');
+    const row = el('div', 'rl-nav');
     const count = notes.querySelectorAll('.rl-row').length;
     const total = noteGroups(ctx.hero).reduce((n, g) => n + g.list.length, 0) || count;
     const calm = () => { var _a; return !!((_a = globalThis.matchMedia) === null || _a === void 0 ? void 0 : _a.call(globalThis, '(prefers-reduced-motion: reduce)').matches); };
     const at = () => notes.getBoundingClientRect().top - top.getBoundingClientRect().top + top.scrollTop;
     const roll = (y) => top.scrollTo({ top: y, behavior: calm() ? 'auto' : 'smooth' });
-    const role = btn('rl-seg-b', () => roll(0));
-    role.textContent = 'Роль';
-    const list = btn('rl-seg-b', () => roll(at()));
-    list.append('Записи');
-    if (total)
-        list.append(el('i', 'rl-seg-c', String(total)));
-    seg.append(role, list);
-    const add = btn('p2-go rl-add', () => ctx.drawer.show(noteForm(ctx, null)));
-    add.append(el('span', 'p2-go-t', '+ Запись'));
-    row.append(seg, add);
+    let aim = '';
+    const seg = modeSwitch([{ v: 'role', n: 'Роль' }, { v: 'notes', n: total ? `Записи ${total}` : 'Записи' }], 'role', (v) => { aim = v; roll(v === 'notes' ? at() : 0); }, { label: 'Что видно на листе', hide: true, key: 'talk' });
+    row.append(seg, softBtn('+ Запись', () => ctx.drawer.show(noteForm(ctx, null)), 'rl-add'));
     const seeking = () => !!notes.querySelector('.rl-find') && !!ctx.ui.noteFind;
     const spy = () => {
         const room = top.scrollHeight - top.clientHeight;
         if (!seeking())
             seg.hidden = room <= 2;
         const on = top.scrollTop > 2 && (at() - top.scrollTop < top.clientHeight * 0.4 || top.scrollTop >= room - 2);
-        for (const [b, is] of ([[role, !on], [list, on]])) {
-            b.classList.toggle('is-on', is);
-            b.setAttribute('aria-pressed', String(is));
-        }
+        const now = on ? 'notes' : 'role';
+        if (aim && aim !== now)
+            return;
+        aim = '';
+        modeShow(seg, now);
     };
     top.addEventListener('scroll', spy, { passive: true });
+    for (const e of ['touchstart', 'wheel'])
+        top.addEventListener(e, () => { aim = ''; }, { passive: true });
     if (typeof ResizeObserver === 'function')
         new ResizeObserver(() => { if (top.isConnected)
             spy(); }).observe(top);

@@ -5,7 +5,10 @@ import { walkHero, castOf, maxSpellLvl } from '../format/hero.js';
 import { Report } from '../format/check.js';
 import { cast } from './actions.js';
 import { attunedCount } from './derive.js';
+import { fitLevel, giveBack, levelState, putAside } from './level-fit.js';
+import { fightPrefs } from './places.js';
 import { restShort } from './time.js';
+import { isArm, isUse } from './ready.js';
 import { boxOf, boxContents, isInside, ownWeight, RIFT } from './load.js';
 function newUid(have, pre) {
     let n = 1;
@@ -90,6 +93,7 @@ export function itemAdd(c, cmd) {
             c.no('bad', 'Цена: 0 и больше');
         it.price = cmd.price;
     }
+    readyInit(c);
     bag.items.push(it);
     c.emit('item.add', { uid });
     if (it.id !== undefined && !it.hid && ((_e = curseOf(c.rules.items.get(it.id))) === null || _e === void 0 ? void 0 : _e.on) === 'carry')
@@ -188,6 +192,7 @@ export function itemUnpack(c, cmd) {
         c.no('bad', 'Разобрать можно только набор снаряжения');
     const packs = (_b = it.n) !== null && _b !== void 0 ? _b : 1;
     const bag = c.h.bag;
+    readyInit(c);
     bag.items = bag.items.filter((x) => x !== it);
     c.emit('item.drop', { uid: it.uid, n: packs });
     const uids = [];
@@ -250,7 +255,7 @@ export function itemWear(c, cmd) {
         curseLock(c, x, 'wear');
     for (const x of off) {
         delete x.eq;
-        if (isWeapon(c, x))
+        if (isArm(c.rules, x))
             x.rdy = true;
         c.emit('item.off', { uid: x.uid });
     }
@@ -277,11 +282,17 @@ export function itemOff(c, cmd) {
 }
 export function itemReady(c, cmd) {
     const it = itemOf(c, cmd.uid);
-    if (!isWeapon(c, it))
-        c.no('bad', 'К бою готовят оружие. Другие вещи берут в руки на «Экипировке»');
+    if (!isArm(c.rules, it) && !isUse(c.rules, it))
+        c.no('bad', 'К бою берут оружие, зелья, свитки и то, чем пользуются из сумки. Другие вещи надевают или берут в руку на «Экипировке»');
     readyInit(c);
-    if (cmd.on)
+    if (cmd.on) {
         it.rdy = true;
+        if (it.in !== undefined) {
+            const from = it.in;
+            delete it.in;
+            c.emit('item.put', { uid: it.uid, from });
+        }
+    }
     else {
         if (['main', 'off', 'both'].includes(it.eq)) {
             curseLock(c, it, 'wear');
@@ -293,20 +304,16 @@ export function itemReady(c, cmd) {
     c.emit('item.ready', { uid: it.uid, on: !!cmd.on });
     c.dirty();
 }
-export function isWeapon(c, it) {
-    var _a;
-    const rec = it.id !== undefined ? c.rules.items.get(it.id) : undefined;
-    const base = it.base !== undefined ? c.rules.items.get(it.base) : undefined;
-    return !!((_a = rec === null || rec === void 0 ? void 0 : rec.weapon) !== null && _a !== void 0 ? _a : base === null || base === void 0 ? void 0 : base.weapon);
-}
 export function readyInit(c) {
     var _a;
-    const ws = (((_a = c.h.bag) === null || _a === void 0 ? void 0 : _a.items) || []).filter((x) => isWeapon(c, x));
-    if (ws.some((x) => x.rdy !== undefined))
-        return;
-    for (const x of ws)
-        if (!x.eq)
-            x.rdy = true;
+    for (const kind of [isArm, isUse]) {
+        const list = (((_a = c.h.bag) === null || _a === void 0 ? void 0 : _a.items) || []).filter((x) => kind(c.rules, x));
+        if (list.some((x) => x.rdy !== undefined))
+            continue;
+        for (const x of list)
+            if (!x.eq)
+                x.rdy = true;
+    }
 }
 export function itemPick(c, cmd) {
     const it = itemOf(c, cmd.uid);
@@ -634,16 +641,54 @@ export function modeSet(c, cmd) {
     c.emit('mode', { mode: cmd.mode, opt: cmd.opt });
     c.dirty();
 }
+export function grownRoll(hero, lvl, cls, d) {
+    var _a;
+    const g = (_a = hero.prefs) === null || _a === void 0 ? void 0 : _a.grow;
+    if (g && g.lvl === lvl && g.cls === cls && g.d === d)
+        return g.v;
+    const log = hero.log || [];
+    for (let i = log.length - 1; i >= 0; i--)
+        if (log[i].kind === 'lvhp' && log[i].of === `level-${lvl}-${cls}`)
+            return log[i].total;
+    return null;
+}
+function keepRoll(c, g) {
+    const { grow: _was, ...prefs } = c.h.prefs || {};
+    if (g)
+        prefs.grow = g;
+    if (Object.keys(prefs).length)
+        c.h.prefs = prefs;
+    else
+        delete c.h.prefs;
+}
+export function levelRoll(c, cmd) {
+    var _a, _b;
+    const lvl = c.h.build.lv.length + 1;
+    if (lvl > 20)
+        c.no('max', 'Уровень 20 — последний');
+    if ((_b = (_a = c.h.house) === null || _a === void 0 ? void 0 : _a.rules) === null || _b === void 0 ? void 0 : _b.hp_avg)
+        c.no('hp-avg', 'Мастер велел брать среднее: кость хитов на новом уровне не бросают');
+    const cls = c.rules.classes.get(cmd.cls);
+    if (!cls)
+        c.no('bad', 'Такого класса нет');
+    const was = grownRoll(c.h, lvl, cls.id, cls.hd);
+    if (was)
+        c.no('rolled', `Кость хитов уже брошена: выпало ${was}. Второй раз за уровень её не бросают`);
+    const e = c.dice(`1d${cls.hd}`, { kind: 'lvhp', of: `level-${lvl}-${cls.id}` });
+    keepRoll(c, { lvl, cls: cls.id, d: cls.hd, v: e.total });
+    c.out.v = e.total;
+}
 export function levelUp(c, cmd) {
     const b = c.h.build;
     if (b.lv.length >= 20)
         c.no('max', 'Уровень 20 — последний');
-    const before = c.sheet().hp.max;
+    const before = c.sheet().hp.max, hp = c.st.hp.cur;
     b.lv = [...b.lv, cmd.entry];
     c.dirty();
-    const after = c.sheet().hp.max;
-    if (!c.st.form)
-        c.st.hp.cur = Math.max(0, c.st.hp.cur + after - before);
+    c.st.hp.cur = Math.max(0, hp + c.sheet().hp.max - before);
+    keepRoll(c, null);
+    giveBack(c, hp);
+    fitLevel(c);
     c.emit('level', { to: b.lv.length, cls: cmd.entry.cls });
 }
 export function levelDown(c) {
@@ -652,38 +697,17 @@ export function levelDown(c) {
     if (b.lv.length <= 1)
         c.no('min', 'Первый уровень отменить нельзя');
     const before = c.sheet().hp.max;
-    const gone = b.lv[b.lv.length - 1];
+    const was = levelState(c), lvl = b.lv.length;
+    const gone = b.lv[lvl - 1];
+    const hd = (_a = c.rules.classes.get(gone.cls)) === null || _a === void 0 ? void 0 : _a.hd;
+    keepRoll(c, typeof gone.hp === 'number' && hd ? { lvl, cls: gone.cls, d: hd, v: gone.hp } : null);
     b.lv = b.lv.slice(0, -1);
     c.dirty();
-    const sh = c.sheet();
-    const after = sh.hp.max;
+    const after = c.sheet().hp.max;
     const st = c.st;
-    st.hp.cur = Math.max(0, Math.min(after, st.hp.cur - (before - after)));
-    for (const [l, u] of Object.entries(((_a = st.slots) === null || _a === void 0 ? void 0 : _a.used) || {})) {
-        const s = sh.slots[Number(l) - 1];
-        const cap = s ? s.max + s.extra : 0;
-        if ((u) > cap) {
-            if (cap)
-                st.slots.used[l] = cap;
-            else
-                delete st.slots.used[l];
-        }
-    }
-    for (const [id, u] of Object.entries(st.res || {})) {
-        const r = sh.res[id];
-        if (!r)
-            delete st.res[id];
-        else if ((u) > r.max)
-            st.res[id] = r.max;
-    }
-    for (const [d, u] of Object.entries(st.hd || {})) {
-        const h = sh.hd[d];
-        if (!h)
-            delete st.hd[d];
-        else if ((u) > h.max)
-            st.hd[d] = h.max;
-    }
-    c.dirty();
+    st.hp.cur = Math.min(after, Math.max(Math.min(st.hp.cur, 1), st.hp.cur - (before - after)));
+    fitLevel(c);
+    putAside(c, was, lvl, before - after);
     c.emit('level', { to: b.lv.length, cls: gone.cls });
 }
 function payGold(c, gp) {
@@ -1048,12 +1072,25 @@ export function fightPick(c, cmd) {
     if (list.length > FIGHT_PICK_MAX)
         c.no('full', `В поле не больше ${FIGHT_PICK_MAX} плиток`);
     const prefs = { ...(c.h.prefs || {}) };
-    const fight = { ...(prefs.fight || {}) };
+    const look = c.sheet().look;
+    const fight = { ...fightPrefs(c.h, look) };
     if (auto)
         delete fight[cmd.field];
     else
         fight[cmd.field] = [...list];
-    if (Object.keys(fight).length)
+    const some = Object.keys(fight).length > 0;
+    if (look) {
+        const forms = { ...(prefs.forms || {}) };
+        if (some)
+            forms[look.key] = fight;
+        else
+            delete forms[look.key];
+        if (Object.keys(forms).length)
+            prefs.forms = forms;
+        else
+            delete prefs.forms;
+    }
+    else if (some)
         prefs.fight = fight;
     else
         delete prefs.fight;

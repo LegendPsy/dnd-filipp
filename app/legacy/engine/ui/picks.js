@@ -3,7 +3,7 @@
 import { el, btn } from './tabs/parts.js';
 import { lineIcon } from './icons.js';
 import { markHead } from './marks.js';
-import { markPlace, wholeWords, hintAlts } from './place.js';
+import { markPlace, wholeWords, hintAlts, itemAlts } from './place.js';
 import { tileEl, tileOf } from './tile.js';
 import { num } from './words.js';
 export const FIND_FROM = 14;
@@ -35,7 +35,7 @@ export function pickHead(title, n) {
 }
 export function fitTiles(root) {
     var _a;
-    const hints = ([...root.querySelectorAll('.pk-tray .ft-card-h')]);
+    const hints = ([...root.querySelectorAll(':is(.pk-tray, .is-roomy) .ft-card-h')]);
     for (const h of hints) {
         if (h.dataset.all === undefined)
             h.dataset.all = (_a = h.dataset.short) !== null && _a !== void 0 ? _a : (h.textContent || '');
@@ -67,6 +67,16 @@ export function fitTiles(root) {
             h.textContent = '';
             h.classList.add('is-gone');
         }
+    }
+    for (const h of hints.filter((x) => x.dataset.all && !x.textContent && x.closest('[data-tile="item"]'))) {
+        h.classList.remove('is-gone');
+        for (const t of itemAlts((h.dataset.all))) {
+            h.textContent = t;
+            if (h.scrollWidth <= h.clientWidth + 0.5)
+                break;
+            h.textContent = '';
+        }
+        h.classList.toggle('is-gone', !h.textContent);
     }
 }
 export function settle(root) {
@@ -160,7 +170,7 @@ export function pickList(id, picks, o = {}) {
     return o.rows ? wrap : settle(wrap);
 }
 export const lvlTitle = (lvl) => (lvl ? `${lvl} круг` : 'Заговоры');
-export function optionPicker(ctx, id, options, chosen, onTap, { top } = {}) {
+export function optionPicker(ctx, id, options, chosen, onTap, { top, high } = {}) {
     const words = (o) => (o.ok === false ? o.why : o.s || o.why) || '';
     const spell = (o) => (o.lvl !== undefined ? ctx.rules.spells.get(o.id) : undefined);
     const spells = options.length > 0 && options.every((o) => spell(o));
@@ -185,7 +195,7 @@ export function optionPicker(ctx, id, options, chosen, onTap, { top } = {}) {
         all.set(o.id, b);
         return { el: b, n: o.n, g: top && chosen.includes(o.id) ? 'top' : spells ? String(o.lvl) : no && split ? 'no' : '' };
     });
-    const lvls = [...new Set(options.map((o) => { var _a; return (_a = o.lvl) !== null && _a !== void 0 ? _a : 0; }))].sort((a, b) => a - b);
+    const lvls = [...new Set(options.map((o) => { var _a; return (_a = o.lvl) !== null && _a !== void 0 ? _a : 0; }))].sort((a, b) => (high ? b - a : a - b));
     return pickList(id, picks, { rows, findCls: 'gr-find', groups: [...(top ? [{ key: 'top', title: top }] : []),
             ...(spells ? lvls.map((l) => ({ key: String(l), title: lvlTitle(l) })) : [{ key: '' }, { key: 'no', title: 'Пока нельзя', fold: true }])] });
 }

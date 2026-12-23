@@ -9,7 +9,7 @@ export function gainWords(rec) {
     var _a, _b, _c, _d, _e;
     const mods = (rec === null || rec === void 0 ? void 0 : rec.mods) || [];
     const out = [];
-    const put = (w) => { if (w && !out.includes(w))
+    const put = (w) => { w = w.replace(/ ([+−]\d+)$/, '\u00A0$1'); if (w && !out.includes(w))
         out.push(w); };
     const get = (k) => mods.find((m) => m.k === k);
     const every = (re) => mods.map((m) => re.exec(String(m.k))).filter(Boolean).map((r) => (r)[1]);
@@ -59,6 +59,8 @@ export function gainWords(rec) {
         put('сопротивление урону');
     if (get('adv.save'))
         put('преимущество: спасброски');
+    if (get('dis.attacked'))
+        put('атаки по вам с помехой');
     if (get('adv.init'))
         put('преимущество: инициатива');
     for (const s of every(/^adv\.skill-([a-z]+)$/))
@@ -102,16 +104,39 @@ function whatGives(rules, rec, baseId) {
     const body = (rec === null || rec === void 0 ? void 0 : rec.armor) && rec.cat === 'armor' ? rec.armor : (base === null || base === void 0 ? void 0 : base.armor) && base.cat === 'armor' ? base.armor : null;
     const more = ((_a = ((rec === null || rec === void 0 ? void 0 : rec.mods) || []).find((m) => m.k === 'ac' && typeof m.v === 'number' && !m.if)) === null || _a === void 0 ? void 0 : _a.v) || 0;
     if (body)
-        return `КД ${body.ac + more}${body.dex === true ? ' + Ловкость' : body.dex ? ' + Ловкость · до 2' : ''}`;
+        return `КД ${body.ac + more}${body.dex ? ' + Ловкость' : ''}${body.stealth === 'dis' && !((rec === null || rec === void 0 ? void 0 : rec.mods) || []).some((m) => m.k === 'stealth.armor') ? ' · помеха Скрытности' : body.dex && body.dex !== true ? ' · до 2' : ''}`;
     const shield = (rec === null || rec === void 0 ? void 0 : rec.cat) === 'shield' && rec.armor ? rec.armor : (base === null || base === void 0 ? void 0 : base.cat) === 'shield' ? base.armor : null;
     if (shield)
         return `КД +${shield.ac + more}`;
     return gainWords(rec).join(' · ');
 }
+function doWords(rules, rec) {
+    const acts = ((rec === null || rec === void 0 ? void 0 : rec.acts) || []).filter((a) => !a.when && a.cost !== 'auto' && !(a.pay || []).some((p) => p.item));
+    const spells = [...new Set(acts.filter((a) => a.spell).map((a) => { var _a; return (_a = rules.spells.get(a.spell)) === null || _a === void 0 ? void 0 : _a.n; }).filter(Boolean))];
+    if (spells.length)
+        return spells.length === 1 ? `заклинание «${spells[0]}»` : `${spells.length} ${plural(spells.length, 'заклинание', 'заклинания', 'заклинаний')}`;
+    const own = acts.find((a) => a.n && !/^(Использовать|Применить)$/.test(a.n));
+    if (own === null || own === void 0 ? void 0 : own.heal)
+        return `лечит ${dice(own.heal)}`;
+    return own ? (own.n.length > 16 ? 'своё умение' : own.n) : '';
+}
+export function itemBad(ctx, it) {
+    const warn = ctx.sheet.warn || [];
+    if (it.hid)
+        return '';
+    if (warn.includes(`no-prof-armor:${it.uid}`))
+        return 'нет владения';
+    if (warn.includes(`heavy-armor-str:${it.uid}`))
+        return 'скорость −10';
+    return it.cu ? 'проклята' : '';
+}
 export function recGist(rec) {
     return whatGives(null, rec) || (['gear', 'wondrous'].includes(rec.cat) ? '' : CAT_WORDS[rec.cat] || '');
 }
 export function itemGist(ctx, it) {
+    return [itemBad(ctx, it), gistOf(ctx, it)].filter(Boolean).join(' · ');
+}
+function gistOf(ctx, it) {
     var _a, _b, _c, _d, _e;
     if (it.hid)
         return it.mg === true ? 'не изучено · волшебная' : 'не изучено';
@@ -132,7 +157,7 @@ export function itemGist(ctx, it) {
     if (atk === null || atk === void 0 ? void 0 : atk.away)
         return 'брошено · поднять';
     if (atk)
-        return `${dice(atk.dmg).replace(/ - /g, ' − ')} ${(DAMAGE[atk.t] || '').toLowerCase()}`;
+        return [`${dice(atk.dmg).replace(/ - /g, ' − ')} ${(DAMAGE[atk.t] || '').toLowerCase()}`, doWords(ctx.rules, rec)].filter(Boolean).join(' · ');
     if (rec === null || rec === void 0 ? void 0 : rec.box) {
         const b = loadOf(ctx.hero, ctx.rules).boxes[it.uid];
         if (b && (b.n || b.lb))
@@ -141,7 +166,7 @@ export function itemGist(ctx, it) {
     }
     if ((rec === null || rec === void 0 ? void 0 : rec.cat) === 'scroll' && it.sp !== undefined)
         return ['свиток', ((_e = /\(([^)]+)\)/.exec(rec.n)) === null || _e === void 0 ? void 0 : _e[1]) || ''].filter(Boolean).join(' · ');
-    const given = whatGives(ctx.rules, rec, it.base);
+    const given = [whatGives(ctx.rules, rec, it.base), doWords(ctx.rules, rec)].filter(Boolean).join(' · ');
     if (given)
         return given;
     if (where)

@@ -1,20 +1,15 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/core/places.js
 import { grantFits } from './actions.js';
+import { bodyBasic, wornAct } from './forms.js';
+import { fightSpell } from './ready.js';
+export { fightSpell };
 export const SIDE_PLACES = ['side.acts', 'side.spells', 'side.items', 'side.later'];
 export const TRAY_PLACES = ['tray.before', 'tray.more'];
 export const RIGHT_PLACES = ['right.acts', 'right.spells', 'right.book', 'right.items', 'right.feats'];
 export const SUM_PLACES = ['sum.action', 'sum.bonus', 'sum.reaction', 'sum.auto', 'sum.call'];
 export const FIGHT_PLACES = ['fight.action', 'fight.bonus', 'fight.reaction', 'fight.class'];
 const formOf = (hero, sheet) => { var _a; return (((_a = hero.state) === null || _a === void 0 ? void 0 : _a.form) && sheet.form && !sheet.form.missing ? sheet.form : null); };
-export function fightSpell(rec) {
-    var _a;
-    if (rec.where && !rec.where.includes('fight'))
-        return false;
-    if ((_a = rec.where) === null || _a === void 0 ? void 0 : _a.includes('fight'))
-        return true;
-    return !!(rec.eff || rec.heal || rec.cond || rec.summon || rec.atk || rec.dmg || rec.area) || rec.time === 'bonus' || rec.time === 'reaction';
-}
 export function heldWeapon(hero, a) {
     var _a;
     if (a.kind !== 'weapon')
@@ -45,13 +40,20 @@ export function attackCost(hero, rules, a) {
 }
 export function fightAttacks(hero, sheet) {
     const form = formOf(hero, sheet);
-    if (form)
-        return (form.attacks);
     const all = (sheet.attacks || []).filter((a) => (a.kind !== 'weapon' || a.ready || a.away) && !(a.kind === 'act' && a.ok === false));
-    const rank = (a) => (a.kind === 'weapon' ? (a.away ? 3 : heldWeapon(hero, a) ? 0 : 2) : a.kind === 'spell' || a.kind === 'act' ? 1 : 4);
+    if (form)
+        all.unshift(...form.attacks);
+    const rank = (a) => (a.kind === 'creature' ? -1 : a.kind === 'weapon' ? (a.away ? 3 : heldWeapon(hero, a) ? 0 : 2) : a.kind === 'spell' || a.kind === 'act' ? 1 : 4);
     const sorted = all.map((a, i) => ({ a, i })).sort((x, y) => rank(x.a) - rank(y.a) || (x.a.lvl || 0) - (y.a.lvl || 0) || x.i - y.i).map((x) => x.a);
     const seen = new Set();
+    const best = new Map();
+    const strong = (a) => (a.dc || a.hit || 0) + (a.cls ? 0.5 : 0);
+    for (const a of sorted)
+        if (a.kind === 'spell' && (!best.has(a.with) || strong(a) > strong(best.get(a.with))))
+            best.set(a.with, a);
     return sorted.filter((a) => {
+        if (a.kind === 'spell')
+            return best.get(a.with) === a;
         if (a.kind !== 'weapon')
             return true;
         const k = `${a.away ? 'away:' : ''}${a.with}`;
@@ -62,8 +64,8 @@ export function fightAttacks(hero, sheet) {
     });
 }
 const ammoAct = (rules, a) => { var _a, _b, _c, _d; return !!a.item && ((_d = (_b = (_a = rules.items) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, (_c = a.src) === null || _c === void 0 ? void 0 : _c.id)) === null || _d === void 0 ? void 0 : _d.cat) === 'ammo'; };
-export function fightMore(sheet, rules) {
-    var _a;
+export function fightMore(sheet, rules, hero = {}) {
+    var _a, _b;
     const inAtk = new Set((sheet.attacks || []).filter((a) => a.kind === 'spell').map((a) => a.with));
     const out = [];
     const seen = new Set();
@@ -77,12 +79,16 @@ export function fightMore(sheet, rules) {
         out.push({ kind: 'spell', rec, sp, cost: rec.time });
     }
     out.sort((x, y) => x.rec.lvl - y.rec.lvl || x.rec.n.localeCompare(y.rec.n, 'ru'));
-    for (const a of sheet.acts || []) {
-        if (((_a = a.src) === null || _a === void 0 ? void 0 : _a.kind) === 'option' || a.when || a.cost === 'auto' || !a.cost || seen.has(a.id))
+    for (const a of actsOnce(hero, sheet, rules)) {
+        if (((_a = a.src) === null || _a === void 0 ? void 0 : _a.kind) === 'option' || (a.when && ((_b = a.src) === null || _b === void 0 ? void 0 : _b.kind) !== 'creature') || a.cost === 'auto' || !a.cost || seen.has(a.id))
             continue;
         if (a.row)
             continue;
+        if (wornAct(sheet, a.id))
+            continue;
         if (a.item && a.ok === false)
+            continue;
+        if (a.stow)
             continue;
         if (ammoAct(rules, a))
             continue;
@@ -95,6 +101,45 @@ export function fightMore(sheet, rules) {
     }
     return out;
 }
+const isCls = (a) => { var _a; return !a.item && ((_a = a.src) === null || _a === void 0 ? void 0 : _a.kind) !== 'creature'; };
+export function actsOnce(hero, sheet, rules) {
+    var _a, _b, _c, _d, _e, _f, _g, _h;
+    const acts = (sheet.acts || []);
+    const hide = new Set();
+    for (const a of acts) {
+        const ways = actWays(sheet, rules, a);
+        if (ways.length < 2)
+            continue;
+        const t = (_a = hero.state) === null || _a === void 0 ? void 0 : _a.turn;
+        const face = ((t === null || t === void 0 ? void 0 : t.me) && ways.find((x) => { var _a; return !((_a = t.used) === null || _a === void 0 ? void 0 : _a[x.cost]); })) || ways[0];
+        for (const x of ways)
+            if (x !== face)
+                hide.add(x);
+    }
+    const byMode = new Map();
+    for (const a of acts) {
+        const m = /(?:^|& *)mode:([\w-]+)=([\w-]+)/.exec(String(((_e = (_d = (_c = (_b = rules.acts) === null || _b === void 0 ? void 0 : _b.get) === null || _c === void 0 ? void 0 : _c.call(_b, a.id)) === null || _d === void 0 ? void 0 : _d.a) === null || _e === void 0 ? void 0 : _e.if) || ''));
+        if (!m || !a.n)
+            continue;
+        const key = `${(_f = a.src) === null || _f === void 0 ? void 0 : _f.id}|${a.n}|${m[1]}`;
+        byMode.set(key, [...(byMode.get(key) || []), { a, on: ((_h = (_g = hero.state) === null || _g === void 0 ? void 0 : _g.modes) === null || _h === void 0 ? void 0 : _h[m[1]]) === m[2] }]);
+    }
+    for (const l of byMode.values()) {
+        const face = l.find((x) => x.on) || l[0];
+        for (const x of l)
+            if (x !== face)
+                hide.add(x.a);
+    }
+    return hide.size ? acts.filter((a) => !hide.has(a)) : acts;
+}
+export function actWays(sheet, rules, act) {
+    const as = (a) => { var _a, _b, _c, _d; return (_d = (_c = (_b = (_a = rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a) === null || _d === void 0 ? void 0 : _d.as; };
+    const base = as(act) || act.id;
+    const acts = (sheet.acts || []);
+    const fast = acts.filter((a) => as(a) === base);
+    const own = fast.length ? acts.find((a) => a.id === base) : null;
+    return own ? [...fast, own] : [act];
+}
 const USERS = new WeakMap();
 export function poolUsers(sheet, rules) {
     var _a;
@@ -103,7 +148,7 @@ export function poolUsers(sheet, rules) {
         return hit;
     const users = new Map();
     for (const x of fightMore(sheet, rules)) {
-        if (x.kind !== 'act' || x.act.item)
+        if (x.kind !== 'act' || !isCls(x.act))
             continue;
         for (const p of x.act.pay || []) {
             if (!p.res || !((_a = sheet.res) === null || _a === void 0 ? void 0 : _a[p.res]))
@@ -127,59 +172,81 @@ export function poolOf(sheet, rules, a) {
         return 'own';
     return a.res && ((_a = sheet.res) === null || _a === void 0 ? void 0 : _a[a.res]) ? 'own' : 'none';
 }
-function picked(hero, k, all, auto = all) {
-    var _a, _b;
-    const keys = (_b = (_a = hero.prefs) === null || _a === void 0 ? void 0 : _a.fight) === null || _b === void 0 ? void 0 : _b[k];
+export const fightPrefs = (hero, look) => { var _a, _b, _c; return (look ? (_b = (_a = hero.prefs) === null || _a === void 0 ? void 0 : _a.forms) === null || _b === void 0 ? void 0 : _b[look.key] : (_c = hero.prefs) === null || _c === void 0 ? void 0 : _c.fight) || {}; };
+function picked(keys, all, auto = all) {
     if (!keys)
         return { items: auto, picked: false };
-    const at = new Map(all.map((x) => [x.key, x]));
-    return { items: (keys.map((key) => at.get(key)).filter((x) => !!x)), picked: true };
+    const at = new Map(all.flatMap((x) => [x.key, ...(x.also || [])].map((key) => ([key, x]))));
+    return { items: ([...new Set(keys.map((key) => at.get(key)).filter((x) => !!x))]), picked: true };
 }
-function offForm(hero, rules, act) {
-    var _a, _b, _c, _d, _e;
-    if ((_a = hero.state) === null || _a === void 0 ? void 0 : _a.form)
-        return !!(act === null || act === void 0 ? void 0 : act.form);
-    return String(((_e = (_d = (_c = (_b = rules.acts) === null || _b === void 0 ? void 0 : _b.get) === null || _c === void 0 ? void 0 : _c.call(_b, act === null || act === void 0 ? void 0 : act.id)) === null || _d === void 0 ? void 0 : _d.a) === null || _e === void 0 ? void 0 : _e.if) || '').split('&').some((t) => t.trim() === 'form');
-}
+const asks = (rules, id, word) => {
+    var _a, _b;
+    const [k, v] = word.split(':');
+    return String(((_b = (_a = rules.acts.get(id)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.if) || '').split('&').some((t) => {
+        const [tk, tv] = t.trim().split(':');
+        return tk === k && (v === undefined || (tv || '').split('|').includes(v));
+    });
+};
 export function fightPlaces(hero, sheet, rules) {
+    const look = sheet.look || null;
+    const beast = !!look && !look.own;
+    const ofLook = (act) => { var _a; return !!act && (beast ? ((_a = act.src) === null || _a === void 0 ? void 0 : _a.kind) === 'creature' || asks(rules, act.id, 'form') : !!look && (act.from === look.id || asks(rules, act.id, `act:${look.key}`))); };
     const by = { action: [], bonus: [], reaction: [] };
     const put = (x) => {
         const k = x.cost === 'bonus' || x.cost === 'reaction' ? x.cost : 'action';
         by[k].push({ ...x, place: 'fight.' + k });
     };
     const atks = fightAttacks(hero, sheet);
-    const armed = atks.some((a) => a.kind === 'weapon' && heldWeapon(hero, a));
+    const armed = atks.some((a) => a.kind === 'creature' || (a.kind === 'weapon' && heldWeapon(hero, a)));
     const other = armed || atks.some((a) => a.kind === 'spell');
     const fist = (a) => ((!armed && /d/.test(a.dmg || '')) || (!other && !atks.some((x) => x.kind === 'weapon')) ? 0 : 4);
+    const byId = new Map((sheet.acts || []).map((x) => [x.id, x]));
     for (const a of atks) {
-        const rank = a.kind === 'weapon' ? (heldWeapon(hero, a) ? 0 : 5) : a.kind === 'spell' || a.kind === 'act' ? 1 : fist(a);
+        const rank = a.kind === 'creature' || (a.kind === 'act' && ofLook(byId.get(a.act))) ? -1 : a.kind === 'weapon' ? (heldWeapon(hero, a) ? 0 : 5) : a.kind === 'spell' || a.kind === 'act' ? 1 : fist(a);
         put({ key: `atk:${a.uid || a.with}`, kind: 'atk', cost: attackCost(hero, rules, a), rank, a });
     }
     const cls = [];
-    for (const x of fightMore(sheet, rules)) {
-        if (x.kind === 'act' && !x.act.item) {
-            cls.push({ key: `act:${x.act.id}`, place: 'fight.class', kind: 'act', cost: x.act.cost, rank: 0, act: x.act, g: poolOf(sheet, rules, x.act) });
+    for (const x of fightMore(sheet, rules, hero)) {
+        if (x.kind === 'act' && isCls(x.act)) {
+            const ways = actWays(sheet, rules, x.act);
+            cls.push({ key: `act:${(ways[ways.length - 1]).id}`, ...(ways.length > 1 ? { also: ways.map((a) => `act:${a.id}`) } : {}), place: 'fight.class', kind: 'act', cost: x.act.cost, rank: ofLook(x.act) ? -1 : 0, act: x.act, g: poolOf(sheet, rules, x.act) });
             continue;
         }
         if (x.kind === 'spell')
             put({ key: `spell:${x.rec.id}`, kind: 'spell', cost: x.cost, rank: 2, rec: x.rec, sp: x.sp });
         else
-            put({ key: `act:${x.act.id}`, kind: 'act', cost: x.cost, rank: 3, act: x.act });
+            put({ key: `act:${x.act.id}`, kind: 'act', cost: x.cost, rank: ofLook(x.act) ? -0.5 : 3, act: x.act });
     }
     for (const k of Object.keys(by))
         by[k].sort((x, y) => x.rank - y.rank);
     const own = by.reaction.slice();
-    by.reaction.push({ key: 'basic:opportunity', place: 'fight.reaction', kind: 'basic', id: 'opportunity', cost: 'reaction', rank: 9 });
-    const mk = (k, auto = by[k]) => ({ id: 'fight.' + k, all: by[k], ...picked(hero, k, by[k], auto) });
-    const action = mk('action'), bonus = mk('bonus'), reaction = mk('reaction', own.length ? own : by.reaction);
+    if (!bodyBasic(sheet.body, 'opportunity', rules))
+        by.reaction.push({ key: 'basic:opportunity', place: 'fight.reaction', kind: 'basic', id: 'opportunity', cost: 'reaction', rank: 9 });
     const users = poolUsers(sheet, rules);
     const pools = [...users.keys()].filter((id) => { var _a; return (((_a = users.get(id)) === null || _a === void 0 ? void 0 : _a.length) || 0) > 1; });
     const order = ['own', 'none', ...pools];
     const rank = (x) => order.indexOf(x.g || 'none');
     const body = (x) => { var _a; return (((_a = x.act) === null || _a === void 0 ? void 0 : _a.form) ? 0 : 1); };
-    const sorted = cls.map((x, i) => ({ x, i })).sort((a, b) => rank(a.x) - rank(b.x) || body(a.x) - body(b.x) || a.i - b.i).map((y) => y.x);
-    const auto = sorted.filter((x) => !offForm(hero, rules, x.act));
-    return { action, bonus, reaction, cls: { id: 'fight.class', all: sorted, ...picked(hero, 'cls', cls, auto) }, pools };
+    const auto = cls.map((x, i) => ({ x, i })).sort((a, b) => a.x.rank - b.x.rank || rank(a.x) - rank(b.x) || body(a.x) - body(b.x) || a.i - b.i).map((y) => y.x);
+    const can = beast ? auto : auto.filter((x) => !asks(rules, x.act.id, 'form'));
+    const f = {
+        action: { all: by.action, auto: by.action }, bonus: { all: by.bonus, auto: by.bonus },
+        reaction: { all: by.reaction, auto: own.length && !beast ? own : by.reaction }, cls: { all: auto, auto: can },
+    };
+    const base = fightPrefs(hero);
+    const mine = fightPrefs(hero, look);
+    const mk = (k) => {
+        const { all, auto: own1 } = f[k];
+        const id = k === 'cls' ? 'fight.class' : 'fight.' + k;
+        if (mine[k])
+            return { id, all, ...picked(mine[k], all), mine: true };
+        if (!look || beast)
+            return { id, all, ...picked(undefined, all, own1) };
+        const was = picked(base[k], all, own1);
+        const first = own1.filter((x) => x.rank < 0 && !was.items.includes(x));
+        return { id, all, items: [...first, ...was.items], picked: was.picked };
+    };
+    return { action: mk('action'), bonus: mk('bonus'), reaction: mk('reaction'), cls: mk('cls'), pools };
 }
 export function callList(sheet, rules) {
     var _a, _b;

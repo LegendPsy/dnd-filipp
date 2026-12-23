@@ -4,6 +4,7 @@ export const KEY = {
     hero: (id) => 'app-hero:' + id,
     prev: (id) => 'app-hero-prev:' + id,
     list: 'app-heroes',
+    grow: (id) => 'app-grow:' + id,
 };
 function parse(s) {
     if (s == null)
@@ -77,7 +78,7 @@ export function listLocal(kv) {
     }
 }
 export function removeLocal(kv, id) {
-    for (const k of [KEY.hero(id), KEY.prev(id)]) {
+    for (const k of [KEY.hero(id), KEY.prev(id), KEY.grow(id)]) {
         try {
             kv.removeItem(k);
         }

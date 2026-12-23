@@ -10,8 +10,9 @@ import { dice } from './bag.js';
 import { heroTop, sheetTop } from './top.js';
 import { costSign, costOpen, modeRow, COST_WORDS, BASIC_TEXT, useMark, inWin, coin, turnKey, roundLine, hpSheet, spellSheet, atkSheet, } from './fight.js';
 import { actsOf } from '../drawer.js';
-import { formNow } from '../form.js';
+import { formNow, multiCap } from '../form.js';
 import { tile } from '../tile.js';
+import { actTile, deedBtn, softBtn } from '../kit.js';
 import { markPlace, wholeWords } from '../place.js';
 import { beingGlyph } from '../being-signs.js';
 import { signed } from '../words.js';
@@ -19,7 +20,6 @@ import { sumList, leftWord, sumSheet, sumPlay, atkStart, useNow, useNote, abWord
 import { recallSheet } from './recall.js';
 import { footBtn, footRow, statesBtn } from '../foot.js';
 import { lineIcon } from '../icons.js';
-import { tabIcon } from '../magic-tabs.js';
 const PACK_MAX = 10;
 const TABS_MAX = 3;
 const inFight = (ctx) => { var _a; return !!((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.turn); };
@@ -59,9 +59,8 @@ export function summonHead(ctx, o) {
     pic.append(sign(s, 'sm2-face'));
     const beast = ((_a = ctx.rules.creatures.get(s.id)) === null || _a === void 0 ? void 0 : _a.type) === 'beast';
     const m = /^(.*?) \(([^)]*)\)( \d+)?$/.exec(x.name);
-    const info = () => (s.missing ? undefined : sumSheet(ctx, s.uid, { mode: 'info' }));
     return sheetTop(ctx, {
-        cls: 'sm2-head', pic, n: m ? m[1] + (m[3] || '') : x.name, say: `${x.name}: открыть «О существе»`, onName: info,
+        cls: 'sm2-head', pic, n: m ? m[1] + (m[3] || '') : x.name,
         sub: s.missing ? '' : cap([(m === null || m === void 0 ? void 0 : m[2]) || '', kindWord(ctx, s).toLowerCase(), speedWords(s)].filter(Boolean).join(' · ')),
         ac: s.noHarm || s.missing ? null : s.ac, onAc: () => acCard(ctx, x),
         hp: s.noHarm || s.missing ? null : {
@@ -215,7 +214,7 @@ function coinCard(ctx, x, k, back) {
     });
 }
 function fieldsOf(ctx, x) {
-    var _a;
+    var _a, _b;
     const s = x.s;
     const by = { action: [], bonus: [], reaction: [], auto: [] };
     for (const a of doings(s)) {
@@ -232,8 +231,9 @@ function fieldsOf(ctx, x) {
     const thing = s.noHarm || s.noCheck;
     if (by.action.length || !thing) {
         const f = costField(ctx, x, 'action', by.action);
-        if (s.multi && s.multi.list.reduce((k, m) => k + m.n, 0) > 1)
-            f.insertBefore(el('p', 'sm2-cap', multiWords(s)), f.querySelector('.ft-grid'));
+        const cap = multiCap((_a = s.multi) === null || _a === void 0 ? void 0 : _a.list, multiName(s));
+        if (cap)
+            f.insertBefore(cap, f.querySelector('.ft-grid'));
         if (!thing)
             f.append(basicRow(ctx, x));
         out.push(f);
@@ -249,7 +249,7 @@ function fieldsOf(ctx, x) {
         pair.append(costField(ctx, x, 'bonus', by.bonus, shared), costField(ctx, x, 'reaction', by.reaction, shared));
         out.push(pair);
     }
-    if (by.auto.length || ((_a = s.traits) === null || _a === void 0 ? void 0 : _a.length))
+    if (by.auto.length || ((_b = s.traits) === null || _b === void 0 ? void 0 : _b.length))
         out.push(traitField(ctx, x, by.auto));
     return out;
 }
@@ -497,7 +497,7 @@ function nowStrip(ctx, x, list, call) {
     const out = el('div', 'ft-note sm2-out');
     const row = el('div', 'sm2-now-b');
     for (const b of n.btns) {
-        const g = btn('go' + (b.soft ? ' go-2' : ''), b.go || (() => sumPlay(ctx, out, b.cmd, () => sumPick(ctx, x.s.uid, b.note), () => ctx.redraw())));
+        const g = (b.soft ? softBtn : deedBtn)('', b.go || (() => sumPlay(ctx, out, b.cmd, () => sumPick(ctx, x.s.uid, b.note), () => ctx.redraw())));
         const c = b.cost ? costSign(b.cost) : null;
         if (c)
             g.append(c);
@@ -517,23 +517,16 @@ function nowStrip(ctx, x, list, call) {
     sec.append(out);
     return sec;
 }
-function multiWords(s) {
-    const p = s.multi.list.map((m) => { var _a; return `${m.n > 1 ? `${m.n} × ` : ''}${((_a = doings(s).find((a) => { var _a; return ((_a = a.with) !== null && _a !== void 0 ? _a : a.id) === m.a; })) === null || _a === void 0 ? void 0 : _a.n) || m.a}`; });
-    return `За одно действие: ${p.join(' и ')}`;
-}
+const multiName = (s) => (id) => { var _a; return (_a = doings(s).find((a) => { var _a; return ((_a = a.with) !== null && _a !== void 0 ? _a : a.id) === id; })) === null || _a === void 0 ? void 0 : _a.n; };
 function basicRow(ctx, x) {
-    const row = el('div', 'sm2-basic');
+    const row = el('div', 'k-acts sm2-basic');
     row.setAttribute('aria-label', 'Общие действия');
+    const on = { fight: inFight(ctx), basic: true };
     for (const id of SUM_BASIC) {
         const a = BASIC_ACTS.find((b) => b.id === id);
         if (!a)
             continue;
-        const b = btn('sm2-ba', () => basicCard(ctx, x.s.uid, a));
-        b.textContent = a.n;
-        b.dataset.basic = id;
-        if (!sumFree(x.s, a, { fight: inFight(ctx), basic: true }))
-            b.classList.add('is-spent');
-        row.append(b);
+        row.append(actTile(a, () => basicCard(ctx, x.s.uid, a), { spent: !sumFree(x.s, a, on) }));
     }
     return row;
 }
@@ -548,7 +541,7 @@ function beingFoot(ctx, x) {
     const s = x.s;
     const as = (mode, b) => { b.dataset.mode = mode; return b; };
     const go = (mode) => () => sumSheet(ctx, s.uid, { mode });
-    const row = footRow(s.noHarm ? null : as('roll', footBtn('foot-roll', lineIcon('on-g-roll'), 'Броски', go('roll'))), s.noHarm ? null : as('cond', statesBtn((s.cond || []).map(condName), go('cond'))), as('info', footBtn('foot-info', tabIcon('book'), 'О существе', go('info'))));
+    const row = footRow(s.noHarm ? null : as('roll', footBtn('foot-roll', lineIcon('rolls'), 'Броски', go('roll'))), s.noHarm ? null : as('cond', statesBtn((s.cond || []).map(condName), go('cond'))), as('info', footBtn('foot-info', lineIcon('about'), 'О существе', go('info'))));
     row.classList.add('sm2-foot');
     return row;
 }
@@ -568,7 +561,7 @@ function doSheet(ctx, uid, key, note, react = false) {
     const s = x.s;
     const cost = a.cost;
     ctx.drawer.show({
-        title: a.n, sub: [x.name, COST_WORDS[cost] || (cost === 'auto' ? 'срабатывает само' : '')].filter(Boolean).join(' · '),
+        title: react ? 'Провоцированная атака' : a.n, sub: [react ? a.n : '', x.name, COST_WORDS[cost] || (cost === 'auto' ? 'срабатывает само' : '')].filter(Boolean).join(' · '),
         body: (box) => {
             var _a;
             if (note)
@@ -582,8 +575,9 @@ function doSheet(ctx, uid, key, note, react = false) {
                 box.append(el('p', 'drawer-text', cap(line)));
             if (a.note)
                 say(box, cap(a.note));
-            if (a.with !== undefined && a.inMulti && !react)
-                box.append(el('p', 'drawer-foot', `${multiWords(s)}. Каждая атака бросается отдельно.`));
+            const many = a.with !== undefined && a.inMulti && !react ? multiCap(s.multi.list, multiName(s)) : null;
+            if (many)
+                box.append(el('p', 'drawer-foot', `${many.textContent}. Каждая атака бросается отдельно.`));
             const flow = el('div', 'ft-flow');
             if (a.with !== undefined) {
                 const near = nearTrait(ctx, s);

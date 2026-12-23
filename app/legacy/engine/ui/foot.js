@@ -5,6 +5,7 @@ import { lineIcon } from './icons.js';
 import { tabIcon } from './magic-tabs.js';
 import { el, btn } from './tabs/parts.js';
 import { condSheet } from './tabs/character.js';
+import { othersSheet } from './tabs/fight.js';
 export function footBtn(cls, icon, name, tap, on = '') {
     const b = btn(`foot-b ${cls}`, tap);
     icon.classList.add('foot-ic');
@@ -28,6 +29,9 @@ export function condBtn(ctx) {
     var _a;
     const on = [...(((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.cond) || []).map((c) => CONDITIONS[c.id]), ctx.sheet.exh ? `Истощение ${ctx.sheet.exh}` : ''].filter(Boolean);
     return statesBtn(on, () => condSheet(ctx));
+}
+export function onMeBtn(ctx, done = () => { }) {
+    return footBtn('foot-onme', lineIcon('act-on-me'), 'На меня наложили…', () => othersSheet(ctx, done));
 }
 export function allBtn(ctx) {
     return ctx.openMagic ? footBtn('foot-all', tabIcon('book'), 'Все умения', () => ctx.openMagic()) : null;

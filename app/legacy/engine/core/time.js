@@ -3,7 +3,7 @@
 import { actRec, durSecs, durText } from './ctx.js';
 import { walkHero } from '../format/hero.js';
 import { Report } from '../format/check.js';
-import { breakConc, endAct, endOn, healBy, tempBy } from './life.js';
+import { breakConc, endAct, endOn, formOff, healBy, tempBy } from './life.js';
 import { surgeTurn } from './surge.js';
 import { foesAfterFight } from './foes.js';
 import { PACT_RES } from './derive.js';
@@ -41,8 +41,7 @@ export function tick(c, s) {
         if (left - s > 0)
             st.form.left = durText(left - s);
         else {
-            st.form = null;
-            c.emit('form.out', { over: 0 });
+            formOff(c);
         }
     }
     summonsTick(c, s);
@@ -50,7 +49,7 @@ export function tick(c, s) {
     c.dirty();
 }
 export function recharge(c, when) {
-    var _a, _b, _c, _d, _e, _f;
+    var _a, _b, _c, _d, _e, _f, _g;
     const sh = c.sheet();
     const st = c.st;
     st.res = st.res || {};
@@ -78,6 +77,8 @@ export function recharge(c, when) {
             delete st.res[r.id];
         c.emit('res.gain', { res: r.id, n: back });
     }
+    if (((_g = st.form) === null || _g === void 0 ? void 0 : _g.rc) && when.includes('short'))
+        delete st.form.rc;
     summonsRecharge(c, when);
     c.dirty();
 }
@@ -112,7 +113,7 @@ export function fightEnd(c) {
     c.dirty();
 }
 export function turnStart(c, cmd = {}) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t;
     const st = c.st;
     if (!st.turn)
         fightStart(c);
@@ -136,14 +137,21 @@ export function turnStart(c, cmd = {}) {
         tick(c, 6);
     endOn(c, 'turn-start');
     recharge(c, ['turn', 'each-turn', 'round']);
+    for (const id of [...(((_a = st.form) === null || _a === void 0 ? void 0 : _a.rc) || [])]) {
+        const e = c.dice('1d6', { kind: 'recharge', of: id });
+        if (e.total >= ((_d = (_c = (_b = c.rules.acts.get(id)) === null || _b === void 0 ? void 0 : _b.a) === null || _c === void 0 ? void 0 : _c.recharge) !== null && _d !== void 0 ? _d : 6))
+            st.form.rc = st.form.rc.filter((k) => k !== id);
+    }
+    if (((_e = st.form) === null || _e === void 0 ? void 0 : _e.rc) && !st.form.rc.length)
+        delete st.form.rc;
     summonsOnTurn(c, 'start');
     for (const a of [...(st.act || [])]) {
-        const eff = (_a = actRec(c.rules, a)) === null || _a === void 0 ? void 0 : _a.eff;
-        const t = (eff === null || eff === void 0 ? void 0 : eff.turn) || ((_c = (_b = eff === null || eff === void 0 ? void 0 : eff.pick) === null || _b === void 0 ? void 0 : _b.find((w) => { var _a; return w.id === ((_a = a.opts) === null || _a === void 0 ? void 0 : _a.way); })) === null || _c === void 0 ? void 0 : _c.turn);
+        const eff = (_f = actRec(c.rules, a)) === null || _f === void 0 ? void 0 : _f.eff;
+        const t = (eff === null || eff === void 0 ? void 0 : eff.turn) || ((_h = (_g = eff === null || eff === void 0 ? void 0 : eff.pick) === null || _g === void 0 ? void 0 : _g.find((w) => { var _a; return w.id === ((_a = a.opts) === null || _a === void 0 ? void 0 : _a.way); })) === null || _h === void 0 ? void 0 : _h.turn);
         if (!t || !(st.act || []).includes(a))
             continue;
-        if (t.thp !== undefined && (a.src === 'other' || ((_d = a.opts) === null || _d === void 0 ? void 0 : _d.self)) && !((_e = st.death) === null || _e === void 0 ? void 0 : _e.dead)) {
-            tempBy(c, c.num(t.thp, { kind: 'spell', id: a.id, cls: (_f = a.opts) === null || _f === void 0 ? void 0 : _f.cls }, { slot: a.slot }));
+        if (t.thp !== undefined && (a.src === 'other' || ((_j = a.opts) === null || _j === void 0 ? void 0 : _j.self)) && !((_k = st.death) === null || _k === void 0 ? void 0 : _k.dead)) {
+            tempBy(c, c.num(t.thp, { kind: 'spell', id: a.id, cls: (_l = a.opts) === null || _l === void 0 ? void 0 : _l.cls }, { slot: a.slot }));
         }
         if (t.heal !== undefined) {
             const e = c.dice(String(t.heal), { kind: 'heal', of: a.id });
@@ -152,8 +160,8 @@ export function turnStart(c, cmd = {}) {
         if (t.hook === 'wild-surge')
             surgeTurn(c);
     }
-    if (((_g = st.hp.cur) !== null && _g !== void 0 ? _g : 1) <= 0 && !st.form && !((_h = st.death) === null || _h === void 0 ? void 0 : _h.dead) && !((_j = st.death) === null || _j === void 0 ? void 0 : _j.stable) && c.sheet().flags.autoStable) {
-        st.death = { ok: (_l = (_k = st.death) === null || _k === void 0 ? void 0 : _k.ok) !== null && _l !== void 0 ? _l : 0, fail: (_o = (_m = st.death) === null || _m === void 0 ? void 0 : _m.fail) !== null && _o !== void 0 ? _o : 0, stable: true };
+    if (((_m = st.hp.cur) !== null && _m !== void 0 ? _m : 1) <= 0 && !st.form && !((_o = st.death) === null || _o === void 0 ? void 0 : _o.dead) && !((_p = st.death) === null || _p === void 0 ? void 0 : _p.stable) && c.sheet().flags.autoStable) {
+        st.death = { ok: (_r = (_q = st.death) === null || _q === void 0 ? void 0 : _q.ok) !== null && _r !== void 0 ? _r : 0, fail: (_t = (_s = st.death) === null || _s === void 0 ? void 0 : _s.fail) !== null && _t !== void 0 ? _t : 0, stable: true };
         c.emit('death.stable');
         c.dirty();
     }

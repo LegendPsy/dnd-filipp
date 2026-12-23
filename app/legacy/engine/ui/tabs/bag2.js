@@ -4,7 +4,9 @@ import { icon, lineIcon } from '../icons.js';
 import { num, pounds, plural } from '../words.js';
 import { el, btn } from './parts.js';
 import { tileOf, tileEl } from '../tile.js';
-import { markPlace, wholeWords } from '../place.js';
+import { fitTiles } from '../picks.js';
+import { coinEl } from '../kit.js';
+import { markPlace } from '../place.js';
 import { GROUPS, COLLATOR, shelfOf, carried, matches, rowName, moneySheet, loadSheet, compNeeds, compSheet, handSheet, addSheet, itemSheet, holdPinItem, } from './bag.js';
 const VIEW = { hero: '', q: '', top: 0 };
 const TAB = {
@@ -60,7 +62,7 @@ export function mountBag2(pane, ctx) {
             const sec = el('section', 'm2-sec b2-sec');
             sec.dataset.sec = s.key;
             sec.append(headEl(s));
-            const grid = markPlace(el('div', 'm2-grid'), `bag.${s.key}`);
+            const grid = markPlace(el('div', 'm2-grid is-roomy'), `bag.${s.key}`);
             for (const it of s.items) {
                 const b = tileEl(tileOf(ctx, { kind: 'item', it }), () => itemSheet(ctx, it.uid), { cls: 'b2-it' });
                 b.dataset.uid = it.uid;
@@ -82,7 +84,7 @@ export function mountBag2(pane, ctx) {
         else if (!all.length)
             list.append(el('p', 'b2-say', `В сумке нет «${q}». Если вещь новая, нажмите «Находка».`));
         drawTabs(!!q);
-        wholeWords(list);
+        fitTiles(list);
         list.scrollTop = VIEW.top;
         held = -1;
         spy();
@@ -155,11 +157,7 @@ function topRow(ctx) {
     for (const k of ['gp', 'pp', 'ep', 'sp', 'cp']) {
         if (k !== 'gp' && !money[k])
             continue;
-        const c = el('span', 'bg-cn bg-cn-' + k);
-        const t = el('span', 'bg-cn-t');
-        t.append(el('small', '', COIN_N[k]), el('b', '', num(money[k] || 0)));
-        c.append(el('i', 'bg-cn-ic'), t);
-        purse.append(c);
+        purse.append(coinEl(k, COIN_N[k], money[k] || 0));
     }
     const have = carried(ctx), max = ctx.sheet.carry;
     const load = btn('b2-cell b2-load', () => loadSheet(ctx));

@@ -2,7 +2,7 @@
 // Исходник: engine/ui/roll-meaning.js
 export const ROLL_NAMES = ({
     check: 'Проверка', save: 'Спасбросок', skill: 'Проверка', attack: 'Атака', dmg: 'Урон', heal: 'Лечение', init: 'Инициатива',
-    conc: 'Концентрация', death: 'Спасбросок от смерти', hd: 'Кость хитов', thp: 'Временные хиты', charges: 'Заряды',
+    conc: 'Концентрация', death: 'Спасбросок от смерти', hd: 'Кость хитов', lvhp: 'Хиты нового уровня', thp: 'Временные хиты', charges: 'Заряды',
     surge: 'К20 на волну дикой магии', 'surge-table': 'Таблица волн', recharge: 'Перезарядка',
 });
 export function rollMeaning(e, events) {
@@ -45,6 +45,8 @@ export function rollMeaning(e, events) {
             return 'Столько хитов лечит';
         case 'hd':
             return 'Столько хитов вернулось';
+        case 'lvhp':
+            return 'Телосложение прибавится само';
         case 'thp':
             return 'Столько временных хитов';
         case 'die':

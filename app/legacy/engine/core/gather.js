@@ -218,7 +218,7 @@ export function rollActs(rules, sheet, hero) {
         const res = (_e = sheet.res) === null || _e === void 0 ? void 0 : _e[resId];
         const item = ((_f = a.src) === null || _f === void 0 ? void 0 : _f.kind) === 'item';
         const n = (item ? a.src.n : def.n) || def.n || ((_g = a.src) === null || _g === void 0 ? void 0 : _g.n) || a.id;
-        const base = { id: a.id, n, left: res === null || res === void 0 ? void 0 : res.left, max: res === null || res === void 0 ? void 0 : res.max, item, res: res ? resId : undefined, cost: def.cost };
+        const base = { id: a.id, n, left: res === null || res === void 0 ? void 0 : res.left, max: res === null || res === void 0 ? void 0 : res.max, item, res: res ? resId : undefined, cost: def.cost, ...(a.no ? { no: a.no } : {}) };
         if (def.hook === 'portent' && a.id === 'portent-self') {
             out.push({ ...base, kind: 'portent', when: 'к броску', now: true, nums: [...(((_h = st.dice) === null || _h === void 0 ? void 0 : _h.portent) || [])] });
             continue;
@@ -244,7 +244,7 @@ export function rollActs(rules, sheet, hero) {
         const cmd = way ? { ...way.cmd, opts: { self: true } } : { t: 'cast', spell: rec.id, opts: { self: true } };
         const free = (way === null || way === void 0 ? void 0 : way.via) === 'res' ? way : undefined;
         const lack = rec.lvl && !way ? 'нет ячеек' : undefined;
-        out.push({ id: 'spell:' + rec.id, n: rec.n, kind: 'spell', spell: rec.id, lvl: rec.lvl, when: 'к броску', now: true, item: false, cmd, conc: !!(((_q = rec.eff) === null || _q === void 0 ? void 0 : _q.conc) || rec.conc), on: on.has(rec.id), lack, cost: rec.time, free: free === null || free === void 0 ? void 0 : free.res });
+        out.push({ id: 'spell:' + rec.id, n: rec.n, kind: 'spell', spell: rec.id, lvl: rec.lvl, when: 'к броску', now: true, item: false, cmd, conc: !!(((_q = rec.eff) === null || _q === void 0 ? void 0 : _q.conc) || rec.conc), on: on.has(rec.id), lack, cost: rec.time, free: free === null || free === void 0 ? void 0 : free.res, ...(sp.no && sheet.spells.every((x) => x.id !== sp.id || x.no) ? { no: sp.no } : {}) });
     }
     for (const a of st.act || []) {
         if (a.left === 'roll' || out.some((x) => x.id === a.id || x.spell === a.id))

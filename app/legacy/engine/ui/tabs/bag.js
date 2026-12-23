@@ -7,6 +7,7 @@ import { castOf } from '../../format/hero.js';
 import { sellPrice, priceHint } from '../../core/things.js';
 import { coins, costWords, num, pounds, plural, roman, span, COIN_WORDS } from '../words.js';
 import { el, btn, useBtn, say, sayMarked } from './parts.js';
+import { stepBtn, softBtn } from '../kit.js';
 import { holdToPin, goLabel, askNeed, noLine, concAsk, saveWords, actSheet, actRollWords, useHead, useOne, useOneDone, blowCmd, blowNext, blowSteps } from './fight.js';
 import { loadOf } from '../../core/load.js';
 import { tipRow } from '../tips.js';
@@ -17,7 +18,7 @@ import { markPlace, wholeWords } from '../place.js';
 import { lineIcon } from '../icons.js';
 import { pickList, setPicked } from '../picks.js';
 import { actsOf } from '../drawer.js';
-import { placesOf } from './gear.js';
+import { placesOf, placeSheet, placeOfWorn, gripOf, wornSay, battleList } from './gear.js';
 import { chargeBlock, itemSpells } from './charges.js';
 import { tryOn, tryLine } from '../tryon.js';
 export const GROUPS = [
@@ -201,16 +202,13 @@ export function moneySheet(ctx) {
                     n.append(el('b', '', num(have)), el('small', '', COIN_WORDS[k][2]));
                     row.append(n);
                     for (const d of [-10, -1, 1, 10]) {
-                        const b = btn('bg-step', () => {
+                        row.append(stepBtn(d, () => {
                             const r = ctx.play({ t: 'money.add', [k]: Math.max(d, -have) || d });
                             if (r.no)
                                 return;
                             ctx.redraw();
                             show();
-                        });
-                        b.textContent = d > 0 ? `+${d}` : `−${-d}`;
-                        b.disabled = d < 0 && have === 0;
-                        row.append(b);
+                        }, { num: true, off: d < 0 && have === 0 }));
                     }
                     rows.append(row);
                 }
@@ -312,21 +310,19 @@ export function compSheet(ctx) {
                     row.append(el('span', 'bg-crow-ok', ((_a = x.have.n) !== null && _a !== void 0 ? _a : 1) > 1 ? `в сумке: ${x.have.n}` : 'в сумке'));
                 else {
                     const acts = el('div', 'bg-crow-acts');
-                    const put = btn('bg-mini', () => { if (putComp(ctx, x.rec)) {
+                    const put = softBtn('Уже есть', () => { if (putComp(ctx, x.rec)) {
                         ctx.redraw();
                         show();
                     } });
-                    put.textContent = 'Положить';
                     const plan = compPlan(ctx, x.rec);
-                    const buy = btn('bg-mini bg-mini-gold', () => { if (buyComp(ctx, x.rec)) {
+                    const buy = softBtn(`Купить за ${coins(x.rec.mat.gp, 'gp')}`, () => { if (buyComp(ctx, x.rec)) {
                         ctx.redraw();
                         show();
                     } });
-                    buy.textContent = `Купить за ${coins(x.rec.mat.gp, 'gp')}`;
                     buy.disabled = !plan;
                     acts.append(put, buy);
                     if (!plan)
-                        acts.append(el('small', 'bg-crow-why', 'Денег не хватает: если компонент уже есть, нажмите «Положить».'));
+                        acts.append(el('small', 'bg-crow-why', 'Денег не хватает: если компонент уже есть, нажмите «Положить в сумку».'));
                     row.append(acts);
                 }
                 list.append(row);
@@ -712,7 +708,7 @@ function countPart(box, { ctx, it, rec, uid, show, out }) {
     const have = (_a = it.n) !== null && _a !== void 0 ? _a : 1;
     const step = (rec === null || rec === void 0 ? void 0 : rec.qty) && rec.qty > 1 ? Math.min(rec.qty, 10) : 1;
     for (const d of [-step, step]) {
-        const s = btn('bg-step', () => {
+        const s = stepBtn(d, () => {
             const r = ctx.play({ t: 'item.n', uid, n: have + d });
             if (r.no) {
                 out.textContent = r.no.n;
@@ -720,9 +716,7 @@ function countPart(box, { ctx, it, rec, uid, show, out }) {
             }
             ctx.redraw();
             show();
-        });
-        s.textContent = d > 0 ? `+${d}` : `−${-d}`;
-        s.disabled = have + d < 1;
+        }, { off: have + d < 1, say: d < 0 ? 'Меньше' : 'Больше' });
         if (d < 0)
             cnt.append(s, el('b', 'bg-count-v', num(have)));
         else
@@ -759,6 +753,29 @@ function offPart(box, { ctx, it, uid, show, out }, label = 'Снять и убр
     });
     off.textContent = label;
     box.append(off);
+}
+function swapPart(box, { ctx, it }) {
+    if (it.eq === undefined)
+        return;
+    box.append(softBtn('Заменить', () => placeSheet(ctx, placeOfWorn(ctx, it)), 'it-swap'));
+}
+function readyPart(box, { ctx, it, uid, show, out }) {
+    const x = it.eq === undefined ? battleList(ctx).find((y) => y.it.uid === uid) : undefined;
+    if (!x)
+        return;
+    const b = softBtn(x.on ? '✓ К бою' : 'К бою', () => {
+        const r = ctx.play({ t: 'item.ready', uid, on: !x.on });
+        if (r.no) {
+            noLine(ctx, out, r.no, show);
+            return;
+        }
+        ctx.redraw();
+        show();
+    }, 'it-ready');
+    b.classList.toggle('is-on', x.on);
+    b.setAttribute('aria-pressed', String(x.on));
+    b.setAttribute('aria-label', x.on ? 'К бою: убрать' : 'Взять к бою');
+    box.append(b);
 }
 function pinPart(box, { ctx, it, uid, show, out }, short = false) {
     var _a;
@@ -839,7 +856,10 @@ function careBar(state) {
                         state.open = '';
                 }
             sync();
-            if (row.childNodes.length)
+            const n = row.childNodes.length;
+            if (n > 4)
+                row.dataset.n = String(n % 3);
+            if (n)
                 box.append(wrap);
         },
     };
@@ -884,6 +904,8 @@ function wearPart(box, acts, { ctx, it, rec, uid, o, show, out }) {
         p.append(el('span', 'it-try-n', head), line);
         box.append(p);
     };
+    if (worn)
+        wornSay(box, ctx, it);
     if (worn && tune)
         say1('С настройкой:', tryLine(tryOn(ctx, uid)));
     for (const w of ways) {
@@ -891,6 +913,9 @@ function wearPart(box, acts, { ctx, it, rec, uid, o, show, out }) {
         say1(ways.length > 1 ? `Вместо ${gone(w)}:` : hand ? 'Если взять:' : 'Если надеть:', tryLine(w.t));
         put(takeWords(w.slot) + (gone(w) ? ` вместо ${gone(w)}` : ''), { t: 'item.wear', uid, slot: w.slot }, soft || ways.length > 1);
     }
+    const grip = gripOf(ctx, it);
+    if (grip)
+        put(grip.n, { t: 'item.wear', uid, slot: grip.slot }, true);
     if (tune)
         put('Настроиться', { t: 'item.attune', uid, on: true }, soft || !worn && ways.length > 0);
 }
@@ -947,7 +972,9 @@ function bodyV2(box, P, care) {
     unpackPart(box, P);
     wearPart(box, actsOf(box), P);
     const bar = careBar(care);
-    offPart(bar.row, P, 'Снять');
+    offPart(bar.row, P, ['main', 'off', 'both', 'shield'].includes(it.eq) ? 'Убрать' : 'Снять');
+    swapPart(bar.row, P);
+    readyPart(bar.row, P);
     untunePart(bar.row, P);
     pinPart(bar.row, P, true);
     boxBlock(ctx, bar.fold('box', it.in !== undefined ? 'Достать' : 'В сумку'), it, rec, show, out, 'put');

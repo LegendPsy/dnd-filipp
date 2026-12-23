@@ -29,25 +29,35 @@ import { heroTop, settingsSheet } from './tabs/top.js';
 import { helpTop } from './tabs/help.js';
 import { mountSummon2, summonHead } from './tabs/summon2.js';
 import { mountField } from './tabs/field.js';
-import { growSheet } from './grow.js';
+import { mountLevel, levelBegun } from './level.js';
+import { pathSheet } from './path.js';
 import { fitLabels, modeRefresh } from './tabs/parts.js';
 import { mountTabOrder } from './tab-order.js';
+import { turnOver } from './turn-over.js';
+import { bodyThings } from './form.js';
 import { mountBar2, flipBody, flipRev } from './tabbar2.js';
+const things = (id, mount) => (pane, ctx) => {
+    const say = bodyThings(ctx, id);
+    if (say)
+        pane.append(say);
+    else
+        mount(pane, ctx);
+};
 export const TABS = [
-    { id: 'char', n: 'Персонаж', icon: 'tab-char', mount: mountCharacter2, top: helpTop('char') },
+    { id: 'char', n: 'Персонаж', icon: 'tab-char', mount: mountCharacter2, top: (ctx) => ({ ...helpTop('char')(ctx), plus: true }) },
     { id: 'talk', n: 'Отыгрыш', icon: 'tab-talk', mount: mountTalk2, calm: true, top: helpTop('talk'), back: 'char' },
     { id: 'fight', n: 'Бой', icon: 'tab-fight', mount: mountFight, top: fightTop },
     { id: 'field', n: 'Поле боя', icon: 'tab-field', mount: mountField, fight: true, archived: true },
-    { id: 'bag', n: 'Предметы', icon: 'tab-bag', mount: mountBag2, top: helpTop('bag') },
+    { id: 'bag', n: 'Предметы', icon: 'tab-bag', mount: things('bag', mountBag2), top: helpTop('bag') },
     { id: 'summon', n: 'Призванные', icon: 'tab-summon', mount: mountSummon2, sum: true, top: helpTop('summon'), head: summonHead },
-    { id: 'gear', n: 'Экипировка', icon: 'tab-gear', mount: mountGear2, top: helpTop('gear'), back: 'bag' },
+    { id: 'gear', n: 'Экипировка', icon: 'tab-gear', mount: things('gear', mountGear2), top: helpTop('gear'), back: 'bag' },
     { id: 'party', n: 'Партия', icon: 'tab-party', mount: (pane, ctx) => ctx.partyTab(pane), top: helpTop('party') },
 ];
 export const COINS_KEY = 'tab-coins';
 export const FLIPS = (Object.fromEntries(TABS.filter((t) => t.back).map((t) => [t.back, t.id])));
 export const slotOf = (id) => { var _a; return ((_a = TABS.find((t) => t.id === id)) === null || _a === void 0 ? void 0 : _a.back) || id; };
 export function mountSheet(root, opts) {
-    var _a, _b;
+    var _a, _b, _c;
     enablePress(document);
     const rules = opts.rules;
     let j = journal(opts.hero);
@@ -168,10 +178,11 @@ export function mountSheet(root, opts) {
         try {
             modeKv = globalThis.localStorage;
         }
-        catch (_c) {
+        catch (_d) {
             modeKv = null;
         }
     }
+    const growKv = ((_b = opts.party) === null || _b === void 0 ? void 0 : _b.readonly) ? null : modeKv;
     let coins = (() => { try {
         return (modeKv === null || modeKv === void 0 ? void 0 : modeKv.getItem(COINS_KEY)) !== '0';
     }
@@ -272,7 +283,7 @@ export function mountSheet(root, opts) {
             { transform: `${P} translateY(0) rotateY(0deg)` },
         ], { duration: 260, easing: 'ease-out' });
     }
-    const tabOrder = mountTabOrder(app, bar, { ids: TABS.map((t) => t.id), kv: (_b = opts.party) === null || _b === void 0 ? void 0 : _b.kv, moved: () => bar2.edge() });
+    const tabOrder = mountTabOrder(app, bar, { ids: TABS.map((t) => t.id), kv: (_c = opts.party) === null || _c === void 0 ? void 0 : _c.kv, moved: () => bar2.edge() });
     const bar2 = mountBar2(app, bar, { other: (b) => {
             var _a;
             const id = b.dataset.tab || '';
@@ -293,7 +304,6 @@ export function mountSheet(root, opts) {
             return;
         adv = v;
         modeRefresh(document);
-        app.dispatchEvent(new CustomEvent('app-adv', { bubbles: true, detail: { adv } }));
     };
     const ctx = {
         get sheet() { return sheet; },
@@ -393,7 +403,10 @@ export function mountSheet(root, opts) {
         ui,
         get lastCmd() { return j.past.length && steps.length ? steps[steps.length - 1] : null; },
         get canUndo() { return j.past.length > 0; },
-        grow: () => growSheet(ctx),
+        grow: (o) => pathSheet(ctx, '', o),
+        level: (from = null) => levelNow().open(from),
+        levelKeep: (entry) => levelNow().keep(entry),
+        levelBegun: () => { var _a; return !!(level === null || level === void 0 ? void 0 : level.begun()) || levelBegun(growKv, (_a = opts.save) === null || _a === void 0 ? void 0 : _a.id, j.hero, rules); },
         openMagic: () => { if (opts.right === 'party')
             ctx.go('fight');
         else
@@ -445,7 +458,9 @@ export function mountSheet(root, opts) {
         unprep: () => magicNow().unprep(),
         refresh: () => magic2 === null || magic2 === void 0 ? void 0 : magic2.refresh(),
     };
-    mountSwipe(app, { left: side, right: opts.right === 'party' ? party : magic, drawer });
+    let level = null;
+    const levelNow = () => { var _a; return (level || (level = mountLevel(app, ctx, { kv: growKv, id: (_a = opts.save) === null || _a === void 0 ? void 0 : _a.id }))); };
+    mountSwipe(app, { left: side, right: opts.right === 'party' ? party : magic, drawer: { get open() { return drawer.open || !!(level === null || level === void 0 ? void 0 : level.isOpen); } } });
     const shownTab = (t, inFight) => {
         var _a, _b, _c;
         return (!t.archived || !!opts.archive) && (inFight ? !t.calm : !t.fight)
@@ -457,23 +472,31 @@ export function mountSheet(root, opts) {
         const t = TABS.find((x) => x.id === tab);
         return t && shownTab(t, inFight) ? tab : 'fight';
     }
+    const over = turnOver(pane, () => !(roll2 === null || roll2 === void 0 ? void 0 : roll2.isOpen)
+        && !app.querySelector(':is(.drawer-layer, .side-layer, .mg-layer, .party-layer):not([hidden]), .app-notice:not(.is-off)'));
+    let lookShown;
     let shownSet = '';
     function draw() {
-        var _a;
+        var _a, _b;
         sheet = derive(j.hero, rules);
         if (hush) {
             late = true;
             return;
         }
         late = false;
+        const look = ((_a = sheet.look) === null || _a === void 0 ? void 0 : _a.key) || '';
+        const turn = lookShown !== undefined && lookShown !== look ? over.take(look ? 1 : -1) : null;
+        if (!turn)
+            over.settle();
+        lookShown = look;
         const own = ['char', 'talk', 'fight', 'field', 'summon', 'bag', 'gear', 'party'].includes(tabNow());
         if (own)
             head.replaceChildren();
         else {
-            drawHead(head, j.hero, sheet, rules, () => growSheet(ctx));
+            drawHead(head, j.hero, sheet, rules, () => ctx.grow());
             head.append(gearBtn());
         }
-        const inFight = !!((_a = j.hero.state) === null || _a === void 0 ? void 0 : _a.turn);
+        const inFight = !!((_b = j.hero.state) === null || _b === void 0 ? void 0 : _b.turn);
         const shown = (t) => shownTab(t, inFight);
         if (!shown(TABS.find((x) => x.id === tab)))
             tab = 'fight';
@@ -525,6 +548,14 @@ export function mountSheet(root, opts) {
             t.mount(pane, ctx);
         else
             drawSoon(pane, t.n);
+        if (turn) {
+            drawer.hide();
+            side.close();
+            magic.close();
+            party.close();
+            turn();
+        }
+        level === null || level === void 0 ? void 0 : level.refresh();
     }
     let pending = null;
     let memo = null;
@@ -838,7 +869,7 @@ export function mountSheet(root, opts) {
     return { redraw: draw, side, party, magic, tabOrder, get journal() { return j; } };
 }
 function drawHead(head, hero, sheet, rules, onLevel) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
     head.replaceChildren();
     const mono = document.createElement('div');
     mono.className = 'mono';
@@ -846,7 +877,7 @@ function drawHead(head, hero, sheet, rules, onLevel) {
     const txt = document.createElement('button');
     txt.type = 'button';
     txt.className = 'who';
-    txt.setAttribute('aria-label', `${((_b = hero.who) === null || _b === void 0 ? void 0 : _b.name) || 'Герой'}, ${sheet.lvl} уровень: открыть «Уровень»`);
+    txt.setAttribute('aria-label', `${((_b = hero.who) === null || _b === void 0 ? void 0 : _b.name) || 'Герой'}, ${sheet.lvl} уровень: открыть «Путь героя»`);
     txt.addEventListener('click', onLevel);
     const name = document.createElement('div');
     name.className = 'who-name';
@@ -865,8 +896,7 @@ function drawHead(head, hero, sheet, rules, onLevel) {
     }
     const line2 = document.createElement('div');
     line2.className = 'who-sub';
-    const form = ((_m = hero.state) === null || _m === void 0 ? void 0 : _m.form) ? (_p = (_o = rules.creatures) === null || _o === void 0 ? void 0 : _o.get) === null || _p === void 0 ? void 0 : _p.call(_o, hero.state.form.id) : null;
-    line2.append(lvl, ' · ' + parts.join(' · ') + (form ? ` · в облике: ${form.n}` : ''));
+    line2.append(lvl, ' · ' + parts.join(' · '));
     txt.append(name, line2);
     head.append(mono, txt);
 }

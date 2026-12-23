@@ -2,21 +2,22 @@
 // Исходник: engine/ui/side.js
 import { ABILITIES, ABILITY_NAMES, SKILLS } from '../format/dict.js';
 import { signed, ABILITY_OF, roman } from './words.js';
-import { el, btn, rerollOffer, diceText, armedRolls } from './tabs/parts.js';
+import { el, btn, rerollOffer, diceText, armedRolls, modeRow } from './tabs/parts.js';
 import { rollInfo } from '../core/rolls.js';
 import { inspReroll } from '../core/derive.js';
 import { explainTap } from './roll-explain.js';
 import { NOW_MOD, effMods, helpsOwnRoll, ownEff, rollActs } from '../core/gather.js';
 export { effMods, helpsOwnRoll, ownEff, rollActs };
-import { formNow } from './form.js';
+import { formNow, heroCtx, offSheet } from './form.js';
 import { abilityTexts, skillTexts, ROLLS_FOOT } from '../../texts/ru/rolls.js';
 import { ruleTips } from '../../texts/ru/rules.js';
 import { hasDesc } from './desc.js';
 import { askNeed, concAsk, rollAt } from './tabs/fight.js';
 import { tileOf, tileEl } from './tile.js';
+import { rollTile } from './kit.js';
 import { markPlace } from './place.js';
 import { sideWay } from './side-way.js';
-import { abilityOf, abilityBlock, blocksNote, modePair, rollSection, drawFoot, helpSheet, fit2 } from './side2.js';
+import { abilityOf, abilityBlock, blocksNote, rollSection, drawFoot, helpSheet, fit2 } from './side2.js';
 const SOFT = {
     Проницательность: 'Проница\u00ADтельность', Внимательность: 'Внима\u00ADтельность', Телосложение: 'Тело\u00ADсложение',
     Запугивание: 'Запуги\u00ADвание', Выступление: 'Высту\u00ADпление', Акробатика: 'Акроба\u00ADтика', Спасбросок: 'Спас\u00ADбросок',
@@ -168,7 +169,6 @@ export function mountSide(app, ctx) {
             layer.classList.add('is-open'); }));
     };
     dim.addEventListener('click', close);
-    app.addEventListener('app-adv', () => { var _a; (_a = body.querySelector('.s2-mode')) === null || _a === void 0 ? void 0 : _a.replaceWith(modePair(ctx, () => { draw(); layout(); })); });
     addEventListener('resize', () => { if (open)
         layout(); });
     body.addEventListener('scroll', () => lowMark(), { passive: true });
@@ -180,7 +180,7 @@ export function mountSide(app, ctx) {
     const layout = () => { fit2(body); lowMark(); panel.dataset.fit = '1'; };
     const keyOf = (cmd) => `${cmd.t}-${cmd.ab || ''}-${cmd.skill || ''}`;
     function draw() {
-        var _a, _b, _c, _d, _e, _f;
+        var _a, _b, _c, _d;
         const s = ctx.sheet;
         const f = formNow(ctx);
         const n = f ? f : s;
@@ -232,22 +232,15 @@ export function mountSide(app, ctx) {
             float.classList.add('is-on');
         };
         const rb = (cls, label, v, cmd, prof, out) => {
-            const b = btn('side-r ' + cls, () => roll(out || label, cmd, b));
+            const sub = !blocks && cmd.skill ? abilityOf(cmd.ab, ABILITY_NAMES[(cmd.ab)]) : null;
+            const b = rollTile(cls, label, v, (el) => roll(out || label, cmd, el), { prof, sub });
             b.dataset.k = keyOf(cmd);
-            const nm = el('span', 'side-r-n');
-            if (prof !== undefined)
-                nm.append(el('i', 'prof prof-' + String(prof).replace('.', '_')));
-            nm.append(el('span', 'side-r-t', soft(label)));
-            const val = el('b', 'side-r-v', signed(v));
             const m = autoMark(cmd);
             if (m) {
                 b.dataset.adv = String(m.adv);
                 if (m.why)
                     b.title = m.why;
             }
-            if (!blocks && cmd.skill)
-                b.append(abilityOf(cmd.ab, ABILITY_NAMES[(cmd.ab)]));
-            b.append(val, nm);
             return b;
         };
         const autoMark = (cmd) => {
@@ -277,7 +270,7 @@ export function mountSide(app, ctx) {
         };
         const init = f ? f.mod.dex + (s.init - s.mod.dex) : s.init;
         const top = el('div', 's2-top');
-        const initB = rb('is-init', 'Инициатива', init, { t: 'roll.init' });
+        const initB = rb('init', 'Инициатива', init, { t: 'roll.init' });
         const initInfo = () => info.show({
             title: 'Инициатива', sub: ruleTips.init.s,
             body: (box) => {
@@ -286,25 +279,25 @@ export function mountSide(app, ctx) {
                 box.append(infoRow('Бросить инициативу', '', initB, undefined, true));
             },
         });
-        top.append(initB, modePair(ctx, () => { draw(); layout(); }));
+        top.append(initB, modeRow(ctx, () => { draw(); layout(); }, { compact: true }));
         body.append(top);
         if (blocks && f)
-            body.append(blocksNote(f.n));
+            body.append(blocksNote(`в облике «${f.n}»`));
         const all2 = { chk: [], sv: [], sk: [], help: [{ n: 'Инициатива', sub: ruleTips.init.s, open: initInfo }] };
         for (const ab of ABILITIES) {
             const check = f ? f.mod[ab] + (((_b = (_a = s.checks) === null || _a === void 0 ? void 0 : _a[ab]) !== null && _b !== void 0 ? _b : s.mod[ab]) - s.mod[ab]) : (_d = (_c = s.checks) === null || _c === void 0 ? void 0 : _c[ab]) !== null && _d !== void 0 ? _d : s.mod[ab];
             const name = ABILITY_NAMES[ab];
-            const chk = rb('is-check', name, check, { t: 'roll.check', ab }, undefined, `Проверка: ${name}`);
+            const chk = rb('check', name, check, { t: 'roll.check', ab }, undefined, `Проверка: ${name}`);
             chk.setAttribute('aria-label', `Проверка: ${name} ${signed(check)}`);
             chk.dataset.score = String(n.scores[ab]);
-            const sv = rb('is-save', !blocks ? name : 'Спасбросок', n.saves[ab].v, { t: 'roll.save', ab }, n.saves[ab].prof ? 1 : 0, `Спасбросок: ${name}`);
+            const sv = rb('save', !blocks ? name : 'Спасбросок', n.saves[ab].v, { t: 'roll.save', ab }, n.saves[ab].prof ? 1 : 0, `Спасбросок: ${name}`);
             sv.setAttribute('aria-label', `Спасбросок: ${name} ${signed(n.saves[ab].v)}`);
             const skills = [];
             for (const [id, x] of Object.entries(SKILLS)) {
                 if (x.ab !== ab)
                     continue;
                 const k = n.skills[id];
-                const b = rb('is-skill', x.n, k.v, { t: 'roll.check', ab, skill: id }, k.prof);
+                const b = rb('skill', x.n, k.v, { t: 'roll.check', ab, skill: id }, k.prof);
                 b.dataset.skill = id;
                 b.setAttribute('aria-label', `${x.n} (${ABILITY_OF[ab]}) ${signed(k.v)}`);
                 skills.push(b);
@@ -334,10 +327,10 @@ export function mountSide(app, ctx) {
             all2.help.push({ n: name, sub: tx.lead, open: abInfo });
         }
         if (!blocks) {
-            body.append(rollSection('check', 'Характеристики', all2.chk, f === null || f === void 0 ? void 0 : f.n), rollSection('save', 'Спасброски', all2.sv), rollSection('skill', 'Навыки', all2.sk));
+            body.append(rollSection('check', 'Характеристики', all2.chk, f ? `в облике «${f.n}»` : ''), rollSection('save', 'Спасброски', all2.sv), rollSection('skill', 'Навыки', all2.sk));
         }
-        const poly = !!f && ((_f = (_e = ctx.rules.spells.get(f.via)) === null || _e === void 0 ? void 0 : _e.form) === null || _f === void 0 ? void 0 : _f.kind) === 'poly';
-        const all = poly ? [] : rollActs(ctx.rules, s, ctx.hero);
+        const mine = heroCtx(ctx);
+        const all = rollActs(ctx.rules, mine.sheet, ctx.hero);
         const nowN = new Set(all.filter((a) => a.now && a.kind === 'act').map((a) => a.n));
         const acts = all.filter((a) => a.now || !nowN.has(a.n));
         if (acts.length) {
@@ -405,13 +398,13 @@ export function mountSide(app, ctx) {
             const card = (a, cls, tap, w = {}) => {
                 var _a;
                 const rec = a.kind === 'spell' && a.spell ? ctx.rules.spells.get(a.spell) : null;
-                const act = rec ? null : (ctx.sheet.acts || []).find((x) => x.id === a.id);
+                const act = rec ? null : (mine.sheet.acts || []).find((x) => x.id === a.id);
                 const o = { cls: 'side-act' + (cls ? ' ' + cls : ''), lit: true, ...w };
-                const t = rec ? tileOf(ctx, { kind: 'spell', rec, cost: a.cost || '' })
-                    : act ? tileOf(ctx, { kind: 'act', act, cost: a.cost || '' })
+                const t = rec ? tileOf(mine, { kind: 'spell', rec, cost: a.cost || '' })
+                    : act ? tileOf(mine, { kind: 'act', act, cost: a.cost || '' })
                         : { kind: 'act', id: a.id, n: a.n, lvl: 0, cost: a.cost || '', gist: '', res: null, spent: false };
-                if (rec && a.free && ((_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a[a.free]))
-                    t.res = { id: a.free, r: ctx.sheet.res[a.free] };
+                if (rec && a.free && ((_a = mine.sheet.res) === null || _a === void 0 ? void 0 : _a[a.free]))
+                    t.res = { id: a.free, r: mine.sheet.res[a.free] };
                 const b = tileEl(t, tap, o);
                 b.dataset.act = a.id;
                 return b;
@@ -422,13 +415,17 @@ export function mountSide(app, ctx) {
                     return;
                 const g = markPlace(el('div', 'side-pills side-cards'), place);
                 for (const a of list) {
-                    const rr = a.res ? (_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a[a.res] : null;
+                    const rr = a.res ? (_a = mine.sheet.res) === null || _a === void 0 ? void 0 : _a[a.res] : null;
                     const spent = !!rr && !rr.left;
                     const armedAct = a.now && a.kind !== 'spell' ? (((_b = ctx.hero.state) === null || _b === void 0 ? void 0 : _b.act) || []).find((x) => x.id === a.id && x.left === 'roll') : null;
                     if (armedAct || (a.now && armedIds.has(a.id))) {
                         const v = (_c = armedAct === null || armedAct === void 0 ? void 0 : armedAct.opts) === null || _c === void 0 ? void 0 : _c.v;
                         const b = card(a, 'is-armed', () => readBoost(a, { go: 'Отключить', run: () => fire({ t: 'act.end', id: a.id }) }), { state: v !== undefined ? `к20 = ${v} · отменить` : 'включено · отменить' });
                         b.setAttribute('aria-pressed', 'true');
+                        g.append(b);
+                    }
+                    else if (a.no && a.no !== 'worn' && !a.on) {
+                        const b = card(a, 'is-spent', () => offSheet(ctx, mine, { no: a.no, n: a.n, refs: [a.spell ? `spell:${a.spell}` : `act:${a.id}`] }));
                         g.append(b);
                     }
                     else if (a.kind === 'portent') {

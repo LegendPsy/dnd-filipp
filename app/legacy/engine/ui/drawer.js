@@ -33,6 +33,11 @@ const plainText = (n) => {
     return t;
 };
 export function hoistActs(body, bar) {
+    const own = body.querySelector(':scope > [data-acts]');
+    if (own) {
+        bar.append(own);
+        return;
+    }
     if (body.querySelector('textarea, input:not([type="search"]):not([type="hidden"]), select'))
         return;
     const take = [];
@@ -262,12 +267,20 @@ export function createDrawer(host) {
         spotAnchor(layer, card);
     };
     const rise = (p) => {
+        var _a;
         if (swap)
             p.sec.dataset.swap = swap;
         else
             delete p.sec.dataset.swap;
         swap = '';
         layout();
+        if ((_a = p.spec) === null || _a === void 0 ? void 0 : _a.now) {
+            p.sec.style.transition = 'none';
+            p.sec.classList.add('is-in');
+            layout();
+            requestAnimationFrame(() => { p.sec.style.transition = ''; });
+            return;
+        }
         requestAnimationFrame(() => requestAnimationFrame(() => {
             if (!open || !pages.includes(p))
                 return;

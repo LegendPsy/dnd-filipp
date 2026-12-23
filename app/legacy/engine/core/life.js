@@ -33,9 +33,20 @@ function formGone(c, ids) {
     const st = c.st;
     if (!st.form || !ids.includes(st.form.via) || !c.rules.spells.get(st.form.via))
         return;
+    formOff(c);
+}
+export function formOff(c, over = 0) {
+    const st = c.st;
+    bodyResOff(c, st.form.id);
     st.form = null;
-    c.emit('form.out', { over: 0 });
+    c.emit('form.out', { over });
     c.dirty();
+}
+export function bodyResOff(c, id) {
+    const x = c.rules.creatures.get(id);
+    for (const a of [...((x === null || x === void 0 ? void 0 : x.actions) || []), ...((x === null || x === void 0 ? void 0 : x.bonus) || []), ...((x === null || x === void 0 ? void 0 : x.reactions) || [])])
+        if (a.use && c.st.res)
+            delete c.st.res[a.id];
 }
 export function concCheck(c, dmg, cmd) {
     const st = c.st;
@@ -169,9 +180,7 @@ export function damage(c, cmd) {
             return;
         }
         const via = st.form.via;
-        st.form = null;
-        c.emit('form.out', { over: rest });
-        c.dirty();
+        formOff(c, rest);
         if (((_b = st.conc) === null || _b === void 0 ? void 0 : _b.id) === via)
             breakConc(c, 'form');
         if (rest <= 0) {

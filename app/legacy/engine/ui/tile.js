@@ -11,7 +11,7 @@ import { sumFree } from '../core/summons.js';
 import { roman, signed, spellFacts, plural, costShort, num, MOVE_WORDS } from './words.js';
 import { el, btn } from './tabs/parts.js';
 import { dice, nameOf, recOf, iconOf } from './tabs/bag.js';
-import { itemGist, itemTitle, recGist } from './item-gist.js';
+import { itemGist, itemTitle, itemBad, recGist } from './item-gist.js';
 import { beingGlyph } from './being-signs.js';
 import { spellCost, spellReady } from './tabs/charges.js';
 import { resKind, costPips, resPipsEl, leftOf, SPENT_WORDS, backWords, timesWords } from './res.js';
@@ -170,6 +170,8 @@ export function whoComes(ctx, sum) {
     if (list.length > 1)
         return `на выбор из ${list.length}`;
     const types = ((_e = sum === null || sum === void 0 ? void 0 : sum.from) === null || _e === void 0 ? void 0 : _e.type) ? [].concat(sum.from.type) : [];
+    if (types.length > 2)
+        return 'существо на выбор';
     if (types.length)
         return types.map((t) => (CREATURE_TYPES[(t)] || '').toLowerCase()).join(', ') + ' на выбор';
     return '';
@@ -304,7 +306,7 @@ function tileWhat(ctx, x) {
         return {
             kind: 'item', id: it.uid, n: itemTitle(ctx, it), lvl: 0, cost: '', gist: itemGist(ctx, it),
             res: (ch === null || ch === void 0 ? void 0 : ch.max) ? { id: 'item-charges', r: ch } : null, pay: [], spent: false,
-            q: ((_b = it.n) !== null && _b !== void 0 ? _b : 1) > 1 ? it.n : undefined, ic: iconOf(it, recOf(ctx, it)), att: !!it.att, worn: it.eq !== undefined, hid: !!it.hid,
+            q: ((_b = it.n) !== null && _b !== void 0 ? _b : 1) > 1 ? it.n : undefined, ic: iconOf(it, recOf(ctx, it)), att: !!it.att, worn: it.eq !== undefined, hid: !!it.hid, bad: !!itemBad(ctx, it),
         };
     }
     if (x.kind === 'ware') {
@@ -560,6 +562,8 @@ export function tileEl(t, onTap, o = {}) {
         b.classList.add('is-worn');
     if (t.hid)
         b.classList.add('is-hid');
+    if (t.bad)
+        b.classList.add('is-bad');
     const words = (_b = o.state) !== null && _b !== void 0 ? _b : [...new Set([t.gist, ...(t.more || []), o.note].filter(Boolean).flatMap((w) => String(w).split(' · ')))].join(' · ');
     const h = el('span', 'ft-card-h' + (words ? '' : ' is-gone'), words);
     if (t.conc)

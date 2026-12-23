@@ -8,6 +8,7 @@ import { el } from './tabs/parts.js';
 import { dice } from './tabs/bag.js';
 const SPEED = ({ walk: 'скорость', fly: 'полёт', swim: 'плавание', climb: 'лазание', burrow: 'копание' });
 const SAVE = ({ str: 'спасбросок Силы', dex: 'спасбросок Ловкости', con: 'спасбросок Телосложения', int: 'спасбросок Интеллекта', wis: 'спасбросок Мудрости', cha: 'спасбросок Харизмы' });
+const NO_PROF = 'нет владения';
 function hitOf(sheet, uid) {
     const a = (sheet.attacks || []).find((x) => x.uid === uid && x.kind === 'weapon');
     return a ? { hit: a.hit, dmg: dice(a.dmg).replace(/ - /g, ' − '), t: (DAMAGE[a.t] || '').toLowerCase() } : null;
@@ -49,9 +50,10 @@ export function tryWords(t, off = []) {
     const say = (s) => [s.n, s.was ? `${s.was} → ${s.now}` : s.now].filter(Boolean).join(' ');
     const hit = t.hit.split(' · ').reverse().filter(Boolean);
     const bad = news.filter((s) => !s.up), good = news.filter((s) => s.up);
+    const no = bad.findIndex((s) => s.n === NO_PROF);
     return {
-        words: [...hit, ...good.map(say), ...kept.map((o) => `${o.n} ${o.was} как сейчас`), ...bad.map(say), t.tune ? 'после настройки' : ''].filter(Boolean).join(' · '),
-        dir: news.length ? (good.length && !bad.length ? 'up' : bad.length && !good.length ? 'low' : '') : '',
+        words: [...(no >= 0 ? bad.splice(no, 1).map(say) : []), ...hit, ...good.map(say), ...kept.map((o) => `${o.n} ${o.was} как сейчас`), ...bad.map(say), t.tune ? 'после настройки' : ''].filter(Boolean).join(' · '),
+        dir: no >= 0 ? 'low' : good.length && !bad.length ? 'up' : bad.length && !good.length ? 'low' : '',
     };
 }
 function diff(a, b, uid) {
@@ -83,7 +85,7 @@ function diff(a, b, uid) {
     if (quiet(a) !== quiet(b))
         out.push({ n: quiet(b) ? 'Скрытность с помехой' : 'Скрытность без помехи', was: '', now: '', up: !quiet(b) });
     if ((b.warn || []).includes(`no-prof-armor:${uid}`))
-        out.push({ n: 'вы этим не владеете', was: '', now: '', up: false });
+        out.push({ n: NO_PROF, was: '', now: '', up: false });
     return out;
 }
 export function tryLine(t) {

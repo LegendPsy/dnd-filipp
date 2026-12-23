@@ -160,7 +160,7 @@ function countIn(t) {
 }
 function span(cls, text, lead) {
     const s = document.createElement('span');
-    s.className = 'mk ' + cls;
+    s.className = 'mk ' + cls + (text.length > 30 ? ' mk-long' : '');
     if (lead)
         s.append(lead);
     s.append(text);

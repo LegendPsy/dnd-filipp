@@ -60,7 +60,7 @@ export function stateToken(t, s) {
             ok = t.vals.some((v) => s.wield.has(v));
             break;
         case 'form':
-            ok = s.form;
+            ok = !!s.form && t.vals.includes(String(s.form));
             break;
         case 'conc':
             ok = s.conc;

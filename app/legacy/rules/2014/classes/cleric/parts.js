@@ -12,7 +12,7 @@ export function divineStrike(dom, t, note) {
     return {
         id: `${dom}-strike`, n: 'Божественный удар', en: 'Divine Strike',
         choose: [{
-                id: `${dom}-strike-pick`, n: 'Удар 8 уровня',
+                id: `${dom}-strike-pick`, n: 'Какое умение взять',
                 from: {
                     opts: [
                         {
@@ -29,7 +29,7 @@ export function potentSpellcasting(dom) {
     return {
         id: `${dom}-potent`, n: 'Мощное колдовство', en: 'Potent Spellcasting',
         choose: [{
-                id: `${dom}-potent-pick`, n: 'Умение 8 уровня',
+                id: `${dom}-potent-pick`, n: 'Какое умение взять',
                 from: {
                     opts: [
                         { id: `${dom}-potent-spellcasting`, n: 'Мощное колдовство', en: 'Potent Spellcasting', mods: [{ k: 'dmg.spell', v: 'mod.wis', if: 'cls:cleric & cantrip' }] },

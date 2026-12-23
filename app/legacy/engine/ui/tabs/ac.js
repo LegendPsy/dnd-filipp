@@ -1,16 +1,19 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tabs/ac.js
-import { resPipsEl, SPENT_WORDS } from '../res.js';
 import { BASIC_ACTS } from '../../format/dict.js';
 import { acUps } from '../../core/acups.js';
-import { signed, roman } from '../words.js';
+import { signed } from '../words.js';
 import { el, btn, useBtn, say } from './parts.js';
-import { costSign, costOpen, spellLack, spellSheet, actSheet, basicSheet, othersSheet, noLine, BASIC_TEXT } from './fight.js';
+import { costSign, costOpen, spellSheet, actSheet, basicSheet, noLine, BASIC_TEXT } from './fight.js';
 import { acParts } from './gear.js';
 import { itemSheet } from './bag.js';
 import { formNow } from '../form.js';
 import { tipRow } from '../tips.js';
 import { descLink, srcRef } from '../desc.js';
+import { tile } from '../tile.js';
+import { wholeWords, markPlace } from '../place.js';
+import { actTile } from '../kit.js';
+import { footRow, onMeBtn } from '../foot.js';
 const GROUPS = [
     { k: 'reaction', n: 'Реакцией' },
     { k: 'free', n: 'Без траты действия' },
@@ -59,8 +62,7 @@ export function acSheet(ctx, note) {
                     if (!list.length)
                         continue;
                     const sec = group(box, g.n, g.k === 'out' ? '' : g.k);
-                    for (const u of list)
-                        sec.append(upRow(ctx, u));
+                    sec.append(...upTiles(ctx, list));
                 }
             }
             else if (!on.length)
@@ -69,7 +71,7 @@ export function acSheet(ctx, note) {
             if (when.length) {
                 const sec = group(box, 'Прибавится само, если');
                 for (const u of when) {
-                    const r = el('div', 'ac-up ac-when');
+                    const r = el('div', 'ac-when');
                     const t = el('span', 'ac-up-t');
                     t.append(descLink(ctx, u.n, srcRef(ctx, u.src), 'src-link'), el('span', '', u.note || ''));
                     r.append(t, el('span', 'ac-up-v ac-up-plus', u.plus ? signed(u.plus) : ''));
@@ -79,13 +81,9 @@ export function acSheet(ctx, note) {
             const hard = ups.filter((u) => u.kind === 'hard');
             if (hard.length) {
                 const sec = group(box, 'КД тот же, но попасть труднее');
-                for (const u of hard)
-                    sec.append(upRow(ctx, u));
+                sec.append(...upTiles(ctx, hard));
             }
-            const others = btn('go go-2', () => othersSheet(ctx, () => acSheet(ctx)));
-            others.textContent = 'На меня наложили…';
-            others.dataset.stay = '';
-            box.append(others);
+            box.append(footRow(onMeBtn(ctx, () => acSheet(ctx))));
             about(ctx, box);
         },
     });
@@ -106,43 +104,51 @@ function group(box, n, cost) {
     box.append(sec);
     return sec;
 }
-function hintOf(ctx, u) {
-    var _a, _b;
+function upWords(ctx, u) {
+    var _a;
     const w = [].concat((u.when) || []).map((x) => WHEN[x]).filter(Boolean)[0];
-    const r = ((_a = u.act) === null || _a === void 0 ? void 0 : _a.res) ? (_b = ctx.sheet.res) === null || _b === void 0 ? void 0 : _b[u.act.res] : null;
-    return [
-        u.kind === 'spell' ? (u.lvl ? `${roman(u.lvl)} круг` : 'заговор') : '',
-        w || '',
-        u.conc ? 'концентрация' : '',
-        r && !r.left ? SPENT_WORDS : '',
-        u.note || '',
-    ].filter(Boolean).join(' · ');
+    const box = el('span', 'ac-up-v');
+    const n = (_a = u.ac) !== null && _a !== void 0 ? _a : (u.plus ? ctx.sheet.ac + u.plus : null);
+    if (n !== null && n !== undefined)
+        box.append(el('b', '', `${n}`), el('small', '', u.ac !== null && u.ac !== undefined ? signed(n - ctx.sheet.ac) : 'на атаку'));
+    const t = [w || '', u.kind === 'basic' || u.kind === 'item' ? '' : u.note || ''].filter(Boolean).join(' · ');
+    if (t)
+        box.append(el('span', '', t));
+    return box;
 }
-function upRow(ctx, u) {
-    var _a, _b, _c, _d, _e;
-    const r = btn('ac-up', () => open(ctx, u));
-    r.dataset.up = `${u.kind}:${u.id}`;
-    const t = el('span', 'ac-up-t');
-    t.append(el('b', '', u.n), el('span', '', hintOf(ctx, u)));
-    const rr = ((_a = u.act) === null || _a === void 0 ? void 0 : _a.res) ? (_b = ctx.sheet.res) === null || _b === void 0 ? void 0 : _b[u.act.res] : null;
-    if (rr && ((_c = u.act) === null || _c === void 0 ? void 0 : _c.res))
-        t.append(resPipsEl(u.act.res, rr));
-    const v = el('span', 'ac-up-v');
-    if (u.ac !== null && u.ac !== undefined) {
-        v.append(el('b', '', `${u.ac}`), el('small', '', signed(u.ac - ctx.sheet.ac)));
-        r.setAttribute('aria-label', `${u.n}: класс доспеха станет ${u.ac}`);
+function upTiles(ctx, list) {
+    const out = [];
+    const basic = list.filter(isBasic), rest = list.filter((u) => !isBasic(u));
+    const cell = (u, t) => {
+        const c = el('div', 'ac-up');
+        c.dataset.up = `${u.kind}:${u.id}`;
+        c.append(t, upWords(ctx, u));
+        return c;
+    };
+    if (rest.length) {
+        const box = el('div', 'ft-new');
+        const grid = markPlace(el('div', 'm2-grid ac-ups'), 'ac.ups');
+        for (const u of rest)
+            grid.append(cell(u, tile(ctx, tileX(ctx, u), () => open(ctx, u))));
+        box.append(grid);
+        requestAnimationFrame(() => wholeWords(box));
+        out.push(box);
     }
-    else if (u.plus) {
-        v.append(el('b', '', `${ctx.sheet.ac + u.plus}`), el('small', '', 'на атаку'));
-        r.setAttribute('aria-label', `${u.n}: ${u.note || ''}`);
+    if (basic.length) {
+        const grid = el('div', 'k-acts ac-ups');
+        for (const u of basic)
+            grid.append(cell(u, actTile({ id: u.id, n: u.n }, () => open(ctx, u), { cost: u.id === 'dodge' ? 'action' : 'free', spent: u.id === 'dodge' && !costOpen(ctx, 'action') })));
+        out.push(grid);
     }
-    else
-        v.classList.add('is-none');
-    r.append(t, v, el('span', 'ft-bact-arrow', '›'));
-    const r0 = ((_d = u.act) === null || _d === void 0 ? void 0 : _d.res) ? (_e = ctx.sheet.res) === null || _e === void 0 ? void 0 : _e[u.act.res] : null;
-    if ((u.cost && u.cost !== 'out' && !costOpen(ctx, u.cost)) || (u.kind === 'spell' && u.sp && spellLack(ctx, ctx.rules.spells.get(u.id), u.sp)) || (r0 && !r0.left))
-        r.classList.add('is-spent');
-    return r;
+    return out;
+}
+const isBasic = (u) => u.kind === 'basic' || (u.kind === 'hard' && u.id === 'dodge');
+function tileX(ctx, u) {
+    if (u.kind === 'spell' || (u.kind === 'hard' && u.sp))
+        return { kind: 'spell', rec: ctx.rules.spells.get(u.id), sp: u.sp };
+    if (u.act)
+        return { kind: 'act', act: u.act };
+    return { kind: 'item', it: ctx.hero.bag.items.find((i) => i.uid === u.id) };
 }
 function onRow(ctx, u) {
     const r = el('div', 'ft-act ac-on');

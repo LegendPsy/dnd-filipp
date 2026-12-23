@@ -2,6 +2,7 @@
 // Исходник: engine/create/equip.js
 import { evaluate } from '../format/formula.js';
 import { rollDice, cryptoSource } from '../core/dice.js';
+import { isUse } from '../core/ready.js';
 export const CON_TOOLS = [
     'Десять запечатанных бутылочек с цветной жидкостью',
     'Набор утяжелённых костей',
@@ -161,7 +162,7 @@ export function handsFor(items, rules, cls) {
             take(off.it, 'off');
     }
     for (const x of items)
-        if (x.eq === undefined && ((_c = recOf(x)) === null || _c === void 0 ? void 0 : _c.cat) === 'weapon')
+        if (x.eq === undefined && (((_c = recOf(x)) === null || _c === void 0 ? void 0 : _c.cat) === 'weapon' || isUse(rules, x)))
             x.rdy = true;
     return items;
 }

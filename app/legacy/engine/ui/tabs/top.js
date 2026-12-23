@@ -3,19 +3,20 @@
 import { signed } from '../words.js';
 import { el, btn, say, heroPic, fitLabels } from './parts.js';
 import { undoBtn, hpSheet } from './fight.js';
-import { formNow } from '../form.js';
+import { formNow, formMark, formInfo, leftText } from '../form.js';
 import { acSheet } from './ac.js';
 import { gearIcon } from '../magic.js';
 import { whoEditSheet } from '../who-edit.js';
 import { rollWay, setRollWay } from '../roll-way.js';
 import { sideWay, setSideWay } from '../side-way.js';
-import { pawGlyph } from '../being-signs.js';
+import { beingGlyph } from '../being-signs.js';
+import { levelPlus } from '../level-sign.js';
 export function acWhy(s) {
     const what = { unarmored: 'без доспеха: 10 + Ловкость', armor: 'доспех', shield: 'щит' };
     return (s.acParts || []).map((p) => `${(what)[p.what] || p.n || p.what} ${p.v}`).join(', ') || `${s.ac}`;
 }
 export function sheetTop(ctx, v) {
-    const top = el('div', 'hero-top ch-top' + (v.cls ? ` ${v.cls}` : '') + (v.hp ? '' : ' no-hp'));
+    const top = el('div', 'hero-top ch-top' + (v.cls ? ` ${v.cls}` : '') + (v.hp ? '' : ' no-hp') + (v.mark ? ' has-mark' : ''));
     const pic = v.pic;
     const help = btn('ft-ic ft-help', v.help);
     help.setAttribute('aria-label', 'Справка');
@@ -26,9 +27,12 @@ export function sheetTop(ctx, v) {
     if (v.ac !== null && v.ac !== undefined)
         pic.append(acTile(v.ac, v.onAc || (() => { })));
     pic.append(undoBtn(ctx), help, gear);
+    if (v.plus)
+        pic.append(v.plus);
     const right = el('div', 'ch-right');
-    const who = btn('ch-who who', v.onName);
-    who.setAttribute('aria-label', v.say || v.n);
+    const who = v.onName ? btn('ch-who who', v.onName) : el('div', 'ch-who who');
+    if (v.onName)
+        who.setAttribute('aria-label', v.say || v.n);
     who.append(el('div', 'ch-name who-name', v.n));
     right.append(who);
     if (v.hp)
@@ -36,7 +40,7 @@ export function sheetTop(ctx, v) {
     else if (v.noHp)
         right.append(el('p', 'hp-none', v.noHp));
     if (v.sub) {
-        const sub = btn('ch-subb', v.onName);
+        const sub = v.onName ? btn('ch-subb', v.onName) : el('div', 'ch-subb');
         if (typeof v.sub === 'string')
             sub.append(el('div', 'ch-sub who-sub', v.sub));
         else
@@ -54,42 +58,42 @@ export function sheetTop(ctx, v) {
     return top;
 }
 export function heroTop(ctx, o = {}) {
-    var _a, _b, _c;
+    var _a, _b;
     const s = ctx.sheet;
     const form = formNow(ctx);
-    let pic;
+    const help = () => (o.help ? o.help() : topHelp(ctx));
+    const mark = formMark(ctx);
+    const onAc = () => acSheet(ctx);
+    const name = ((_a = ctx.hero.who) === null || _a === void 0 ? void 0 : _a.name) || 'Герой';
     if (form) {
-        pic = el('div', `ch-pic ft-beast bst-${((_b = (_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.form) === null || _b === void 0 ? void 0 : _b.id) || ''}`);
-        pic.append(el('span', 'ch-mono ft-beast-l', (form.n || '?').charAt(0).toUpperCase()));
+        const type = ((_b = ctx.rules.creatures.get(form.id)) === null || _b === void 0 ? void 0 : _b.type) || '';
+        const pic = el('div', 'ch-pic sm2-pic');
+        const face = el('i', 'sm2-face');
+        face.innerHTML = beingGlyph(form.id, type);
+        pic.append(face);
+        const hint = el('span', 'hp-hint is-me');
+        const me = heroPic(ctx);
+        me.classList.add('ft-me');
+        me.setAttribute('aria-hidden', 'true');
+        hint.append(me, `свои ${s.hp.cur} / ${s.hp.max}`);
+        return sheetTop(ctx, {
+            cls: 'is-form', pic, n: form.n, say: `${form.n}: ваш облик, открыть «Кто я сейчас»`, onName: () => formInfo(ctx),
+            sub: [name, leftText(ctx)].filter(Boolean).join(' · '),
+            ac: form.ac, onAc, mark, help,
+            hp: { cur: form.hp.cur, max: form.hp.max, temp: form.hp.temp, seal: type || 'beast', hint, zero: form.hp.cur <= 0,
+                say: `Хиты облика ${form.hp.cur} из ${form.hp.max}, свои ${s.hp.cur} из ${s.hp.max}: ранили или вылечили`, onTap: () => hpSheet(ctx, 'hurt') },
+        });
     }
-    else
-        pic = heroPic(ctx);
-    const n = ((_c = ctx.hero.who) === null || _c === void 0 ? void 0 : _c.name) || 'Герой';
-    const hp = form ? form.hp : s.hp;
     let hint = null;
-    if (hp.cur > 0) {
-        if (form) {
-            hint = el('span', 'hp-hint is-me');
-            const me = heroPic(ctx);
-            me.classList.add('ft-me');
-            me.setAttribute('aria-hidden', 'true');
-            hint.append(me, `свои ${s.hp.cur} / ${s.hp.max}`);
-        }
-    }
-    else {
+    if (s.hp.cur <= 0) {
         hint = el('span', 'hp-hint');
         hint.append(deathPips(s.death), ' спасбросок от смерти');
     }
     return sheetTop(ctx, {
-        cls: form ? 'is-form' : '',
-        pic, n,
-        say: `${n}, ${s.lvl} уровень: открыть «Уровень»`,
-        onName: () => ctx.grow(),
-        sub: whoLine(ctx),
-        ac: form ? form.ac : s.ac,
-        onAc: () => acSheet(ctx),
-        hp: { cur: hp.cur, max: hp.max, temp: hp.temp, word: form ? 'Хиты зверя' : 'Хиты', hint, zero: hp.cur <= 0, onTap: () => hpSheet(ctx, hp.cur > 0 ? 'hurt' : 'death') },
-        help: () => (o.help ? o.help() : topHelp(ctx)),
+        pic: heroPic(ctx), n: name, say: `${name}, ${s.lvl} уровень: открыть «Путь героя»`, onName: () => ctx.grow(), sub: whoLine(ctx),
+        plus: o.plus && s.lvl < 20 ? levelPlus(ctx) : null,
+        ac: s.ac, onAc, mark, help,
+        hp: { cur: s.hp.cur, max: s.hp.max, temp: s.hp.temp, hint, zero: s.hp.cur <= 0, onTap: () => hpSheet(ctx, s.hp.cur > 0 ? 'hurt' : 'death') },
     });
 }
 function acTile(v, onTap) {
@@ -137,7 +141,7 @@ function deathPips(d) {
     return p;
 }
 function whoLine(ctx) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
+    var _a, _b, _c, _d, _e, _f, _g, _h;
     const { hero, sheet, rules } = ctx;
     const parts = [];
     const race = (_b = (_a = rules.races) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, (_c = hero.build) === null || _c === void 0 ? void 0 : _c.race);
@@ -149,8 +153,7 @@ function whoLine(ctx) {
         parts.push([c === null || c === void 0 ? void 0 : c.n, sub === null || sub === void 0 ? void 0 : sub.n].filter(Boolean).join(', '));
     }
     const line = el('div', 'ch-sub who-sub');
-    const form = ((_j = hero.state) === null || _j === void 0 ? void 0 : _j.form) ? (_l = (_k = rules.creatures) === null || _k === void 0 ? void 0 : _k.get) === null || _l === void 0 ? void 0 : _l.call(_k, hero.state.form.id) : null;
-    line.append(el('span', 'who-lvl', `${sheet.lvl} уровень`), ' · ' + parts.join(' · ') + (form ? ` · в облике: ${form.n}` : ''));
+    line.append(el('span', 'who-lvl', `${sheet.lvl} уровень`), ' · ' + parts.join(' · '));
     return line;
 }
 export const codeGroups = (id) => (id.match(/.{1,4}/g) || []).join(' ');
@@ -334,7 +337,7 @@ function topHelp(ctx) {
             say(box, `Щит на углу портрета — класс доспеха ${ctx.sheet.ac}. Нажмите, чтобы узнать, из чего он сложен и что у вас может его поднять: заклинания, укрытие, щит, умения.`);
             say(box, 'Шестерёнка на левом верхнем углу открывает настройки: там видно, сохранён ли герой на сервере, ссылка и код, чтобы открыть его на другом телефоне, смена имени и портрета и выход в начальное меню.');
             say(box, 'Стрелка «↶» на левом нижнем углу одним нажатием возвращает последний шаг. Выпавшее на кубиках не отменяется: кубик честный.');
-            say(box, `Имя открывает «Уровень»: там растёт герой (сейчас ${ctx.sheet.lvl}, бонус мастерства ${signed(ctx.sheet.pb)}).`);
+            say(box, `Имя открывает «Путь героя»: что дал каждый уровень (сейчас ${ctx.sheet.lvl}, бонус мастерства ${signed(ctx.sheet.pb)}). Золотой плюс на портрете «Персонажа» берёт следующий.`);
         },
     });
 }
@@ -344,9 +347,9 @@ export function hpSeal(hp, kind) {
     i.style.setProperty('--hp-fill', `${Math.round(f * 100)}%`);
     if (hp.cur <= 0)
         i.classList.add('is-empty');
-    if (kind === 'beast') {
+    if (kind) {
         i.classList.add('is-beast');
-        i.innerHTML = pawGlyph();
+        i.innerHTML = beingGlyph('', kind);
     }
     return i;
 }

@@ -10,7 +10,9 @@ import { markHead } from '../marks.js';
 import { srcRef, descLink } from '../desc.js';
 import { featuresAt } from '../../format/hero.js';
 import { naturalSlot, wornKind, kindAt, SLOT_KIND } from '../../core/wear.js';
+import { usesOf } from '../../core/ready.js';
 import { tryOn, tryOff, tryLine, tryWords } from '../tryon.js';
+import { softBtn } from '../kit.js';
 import { tileOf, tileEl } from '../tile.js';
 import { itemNames } from '../place.js';
 import { ITEM_SHORT } from '../../../texts/ru/short-names.js';
@@ -108,29 +110,6 @@ export function target(can, card, ctx, it) {
             return s;
     return undefined;
 }
-function attackLine(ctx, it) {
-    const a = (ctx.sheet.attacks || []).find((x) => x.uid === it.uid);
-    if (!a)
-        return '';
-    return `атака ${signed(a.hit)} · ${dice(a.dmg).replace(/ - /g, ' − ')} ${(DAMAGE[a.t] || '').toLowerCase()}`;
-}
-function hintOf(ctx, it) {
-    const rec = recOf(ctx, it);
-    const atk = attackLine(ctx, it);
-    if (atk)
-        return atk;
-    if ((rec === null || rec === void 0 ? void 0 : rec.cat) === 'shield' && rec.armor)
-        return `Класс Доспеха +${rec.armor.ac}`;
-    if ((rec === null || rec === void 0 ? void 0 : rec.cat) === 'armor') {
-        const a = rec.armor;
-        return `Класс Доспеха ${a.ac}${a.dex === true ? ' + Ловкость' : a.dex ? ' + Ловкость, не больше 2' : ''}`;
-    }
-    if ((rec === null || rec === void 0 ? void 0 : rec.cat) === 'focus')
-        return 'вместо компонентов без цены';
-    if (!rec)
-        return 'своя вещь';
-    return CAT_WORDS[rec.cat] || '';
-}
 export function troubleOf(ctx, it) {
     var _a, _b;
     const warn = ctx.sheet.warn || [];
@@ -163,100 +142,94 @@ export function readyGroups(ctx) {
     }
     return [...by.values()].sort((x, y) => Number(y.held) - Number(x.held));
 }
-export const KIND = {
-    protect: { n: 'Защита', rows: [['armor', 'лёгкий, средний или тяжёлый'], ['off', 'щит держат во второй руке']] },
-    clothes: {
-        n: 'Одежда',
-        rows: [
-            ['head', 'шлем, шляпа, корона, очки'], ['cloak', 'накидка, плащ-крылья'], ['hands', 'рукавицы, обмотки'],
-            ['wrists', ''], ['belt', ''], ['feet', 'сапоги, туфли, подковы'], ['worn:clothes', 'сколько угодно'],
-        ],
-    },
-    jewel: { n: 'Украшения', rows: [['neck', 'талисман, медальон'], ['ring1', 'на одну руку'], ['ring2', 'на другую руку'], ['worn:jewel', 'брошь, серьги, татуировка']] },
-    bags: { n: 'Сумки', rows: [['worn:bags', 'рюкзак, колчан, мешочек и всё, что носят при себе · сколько угодно']] },
-};
-const ORDER = ['armor', 'shield', 'cloak', 'feet', 'head', 'hands', 'wrists', 'belt', 'neck', 'ring1', 'ring2', 'worn'];
-export function wornOf(ctx, kind) {
+const KIND = { protect: 'Доспехи', clothes: 'Одежда', jewel: 'Украшения', bags: 'Прочее' };
+const ORDER = ['armor', 'cloak', 'neck', 'ring1', 'ring2', 'wrists', 'hands', 'head', 'belt', 'feet', 'worn'];
+export function gives(ctx, it) {
+    var _a, _b;
+    const rec = recOf(ctx, it);
+    return !rec || !!it.hid || !!(rec.magic || rec.armor || rec.focus || ((_a = rec.mods) === null || _a === void 0 ? void 0 : _a.length) || ((_b = rec.acts) === null || _b === void 0 ? void 0 : _b.length));
+}
+export function wornOf(ctx) {
     var _a;
-    const items = (((_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.items) || []).filter((x) => x.eq !== undefined && kindAt(x.eq, recOf(ctx, x)) === kind);
-    return items.sort((a, b) => ORDER.indexOf(a.eq) - ORDER.indexOf(b.eq));
+    return (((_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.items) || []).filter((x) => ORDER.includes(x.eq))
+        .sort((a, b) => Number(gives(ctx, b)) - Number(gives(ctx, a)) || ORDER.indexOf(a.eq) - ORDER.indexOf(b.eq));
 }
-export function slotEl(onTap, id, cap, n, h, q = 0) {
-    const b = onTap ? btn('g2-slot', onTap) : el('div', 'g2-slot');
-    const top = el('span', 'g2-cap');
-    top.append(el('span', '', cap));
-    if (q > 1)
-        top.append(el('b', 'g2-q', num(q)));
-    const nm = el('span', 'g2-n', n);
-    nm.dataset.full = n;
-    b.append(top, nm);
-    if (h)
-        b.append(el('span', 'g2-h', h));
-    b.dataset[KIND[id] ? 'kind' : 'place'] = id;
-    b.setAttribute('aria-label', [cap, n, h].filter(Boolean).join(', '));
-    return b;
-}
-export function fitSlot(s) {
-    const nm = (s.querySelector('.g2-n'));
-    const h = (s.querySelector('.g2-h'));
-    const full = nm.dataset.full || '';
-    nm.style.removeProperty('font-size');
-    nm.textContent = full;
-    const cut = () => nm.scrollWidth > nm.clientWidth + 0.5 || nm.scrollHeight > nm.clientHeight + 3;
-    const names = [full, ITEM_SHORT[full] || full.replace(/^Волшебная палочка(?= )/, 'Палочка'), ...itemNames(full)];
-    for (const n of names) {
-        nm.style.removeProperty('font-size');
-        nm.textContent = n;
-        if (cut())
-            nm.textContent = softBreaks(n);
-        for (const size of [12.5, 12, 11.5, 11]) {
-            if (!cut())
-                break;
-            nm.style.fontSize = `${size}px`;
+export function wearable(ctx) {
+    var _a;
+    const shell = bodyOf(ctx).shell;
+    const out = [];
+    for (const it of ((_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.items) || []) {
+        if (it.eq !== undefined)
+            continue;
+        const rec = recOf(ctx, it);
+        if (!rec) {
+            out.push({ it, g: 'own', slots: ['worn'] });
+            continue;
         }
-        if (!cut())
-            break;
+        if (['carried', 'held'].includes(rec.when))
+            continue;
+        const slots = placesOf(ctx, it).filter((s) => !HAND_SLOTS.includes(s) || s === 'armor');
+        if (!slots.length || (shell && slots[0] === 'armor'))
+            continue;
+        out.push({ it, g: gives(ctx, it) ? kindAt(slots[0], rec) : 'plain', slots });
     }
-    if (h)
-        h.classList.toggle('is-gone', nm.offsetHeight > 20);
+    return out;
 }
-function kindSlots(ctx, kind) {
-    return KIND[kind].rows.map(([card, what]) => {
-        var _a;
-        const here = card === 'off' ? at(ctx, 'shield') : hereOf(ctx, card);
-        const shell = card === 'armor' && !here.length && bodyOf(ctx).shell;
-        const slot = card === 'off' ? 'shield' : card;
-        const can = (((_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.items) || []).filter((x) => !here.includes(x) && (card === 'off' ? placesOf(ctx, x).includes('shield') : target(placesOf(ctx, x), card, ctx, x)));
-        const state = here.length ? 'is-on' : shell || !can.length ? 'is-nothing' : 'is-can';
-        const bad = here.map((x) => troubleOf(ctx, x)).find(Boolean);
-        const n = card === 'off' ? 'Щит' : card === 'armor' ? 'Доспех' : card === 'neck' ? 'Амулет, ожерелье' : PLACES[card].n;
-        const r = slotEl(state === 'is-nothing' ? null : () => placeSheet(ctx, card), slot, n, shell ? 'Панцирь' : here.length ? nameOf(ctx, here[0]) : can.length ? 'пусто' : 'нечего надеть', shell ? 'доспех не надевается' : bad ? bad.short : here.length > 1 ? `и ещё ${here.length - 1}` : here.length ? wornHint(ctx, here[0]) : can.length ? `надеть · ${can.length}` : what, here.length);
-        r.classList.add('gq-place', state);
-        r.classList.toggle('is-warn', !!bad);
-        return r;
-    });
+export function placeOfWorn(ctx, it) {
+    if (it.eq === 'both')
+        return 'main';
+    if (it.eq === 'shield')
+        return 'off';
+    return it.eq === 'worn' ? `worn:${wornKind(recOf(ctx, it))}` : it.eq;
 }
-const wornHint = (ctx, it) => tileOf(ctx, { kind: 'item', it }).gist.split(' · ')[0];
-export function kindSheet(ctx, kind) {
-    const n = wornOf(ctx, kind).length;
-    ctx.drawer.show({
-        title: KIND[kind].n,
-        sub: kind === 'bags' ? `при себе ${n}` : kind === 'protect' ? `надето ${n}` : `надето ${n} · одна вещь каждого вида`,
+export function wearSheet(ctx) {
+    const show = () => ctx.drawer.show({
+        title: 'Надеть', sub: 'что есть в сумке',
         body: (box) => {
-            const slots = kindSlots(ctx, kind);
-            const list = tray(`gear.${kind}`, slots);
-            box.append(list);
-            const fit = () => { if (list.isConnected)
-                slots.forEach(fitSlot); };
-            requestAnimationFrame(fit);
-            if (document.fonts.status !== 'loaded')
-                document.fonts.ready.then(fit);
-            for (const t of raceNotes(ctx, kind))
+            const out = el('p', 'drawer-foot gr-out');
+            const list = wearable(ctx);
+            const nm = (uid) => nameOf(ctx, ctx.hero.bag.items.find((y) => y.uid === uid));
+            const picks = list.sort((a, b) => COLLATOR.compare(nameOf(ctx, a.it), nameOf(ctx, b.it))).map(({ it, g, slots }) => {
+                var _a;
+                const ways = slots.map((slot) => ({ slot, t: tryOn(ctx, it.uid, slot) }));
+                const way = ways.find((x) => x.t && !x.t.off.length) || ways[0];
+                const w = tryWords(way.t);
+                const off = ((_a = way.t) === null || _a === void 0 ? void 0 : _a.off) || [];
+                const pick = off.length > 0 && ways.length > 1;
+                const state = pick ? 'места заняты: выбрать' : [w.words || (g === 'own' || g === 'plain' ? '' : gainWords(recOf(ctx, it)).join(' · ')), off.length ? `вместо «${off.map(nm).join('», «')}»` : ''].filter(Boolean).join(' · ');
+                const t = tileEl(tileOf(ctx, { kind: 'item', it }), () => {
+                    if (pick) {
+                        itemSheet(ctx, it.uid);
+                        return;
+                    }
+                    const r = ctx.play({ t: 'item.wear', uid: it.uid, slot: way.slot });
+                    if (r.no) {
+                        out.textContent = r.no.n;
+                        out.scrollIntoView({ block: 'nearest' });
+                        return;
+                    }
+                    ctx.redraw();
+                    show();
+                }, { cls: `gr-pick-r${w.dir && !pick ? ` is-${w.dir}` : ''}`, ...(state ? { state } : {}) });
+                t.dataset.uid = it.uid;
+                return { el: t, n: nameOf(ctx, it), g };
+            });
+            box.append(out);
+            if (picks.length) {
+                const some = picks.some((p) => KIND[p.g]);
+                box.append(pickList('gear.wear', picks, { findCls: 'gr-find', groups: [
+                        ...Object.entries(KIND).map(([key, title]) => ({ key, title })),
+                        { key: 'plain', title: 'Обычные вещи', fold: some }, { key: 'own', title: 'Свои вещи', fold: some || picks.some((p) => p.g === 'plain') },
+                    ] }));
+            }
+            else
+                say(box, 'В сумке нет вещей, которые надевают. Новую вещь кладут в сумку на вкладке «Предметы» кнопкой «Находка».');
+            for (const t of raceNotes(ctx))
                 box.append(el('p', 'gq-race', t));
-            if (kind === 'clothes' || kind === 'jewel')
-                say(box, RULE_ONE);
+            say(box, RULE_ONE);
         },
     });
+    show();
 }
 const RULE_ONE = 'Одна вещь каждого вида: одна обувь, один плащ, один головной убор, одни перчатки, одни наручи, одно ожерелье, два кольца. Одежды, украшений вроде брошей и сумок сколько угодно. Волшебная вещь, которую носят, почти всегда сама подстраивается под размер и сложение носящего.';
 export function bodyOf(ctx) {
@@ -277,53 +250,20 @@ export function bodyOf(ctx) {
         forged: id === 'warforged',
     };
 }
-function raceNotes(ctx, kind) {
+function raceNotes(ctx) {
     const b = bodyOf(ctx);
     const out = [];
-    if (kind === 'clothes' && b.hooves)
+    if (b.hooves)
         out.push(`Обувь: у ${b.horse ? 'кентавра' : 'сатира'} копыта, обычная обувь не надевается. Волшебная обувь сама подстраивается под тело, её носят как обычно.`);
-    if (kind === 'protect' && b.shell)
+    if (b.shell)
         out.push('Панцирь: Класс доспеха 17, Ловкость не прибавляется. Доспех на панцирь не надевается и не помогает, щит работает как обычно.');
-    if (kind === 'protect' && b.forged)
+    if (b.forged)
         out.push('Встроенная защита: доспех встраивается в тело за 1 час и снимается так же; против вашей воли его не снять, пока вы живы. Класс доспеха +1.');
-    if (kind === 'protect' && b.wings)
+    if (b.wings)
         out.push('Крылья: в среднем или тяжёлом доспехе летать нельзя. В лёгком доспехе и со щитом летать можно.');
-    if (kind === 'protect' && b.horse)
+    if (b.horse)
         out.push('Тело кентавра: доспех и щит носят как обычно, волшебный доспех сам подстраивается под тело.');
     return out;
-}
-function silhouette(b) {
-    const wing = b.wings ? (b.horse
-        ? '<path class="gq-wing" d="M44 42 C64 18 84 14 98 20 C86 30 74 44 62 60 Z"/>'
-        : '<path class="gq-wing" d="M38 44 C20 20 6 22 2 30 C12 40 20 58 30 72 Z"/><path class="gq-wing" d="M62 44 C80 20 94 22 98 30 C88 40 80 58 70 72 Z"/>') : '';
-    if (b.horse) {
-        return `${wing}<ellipse cx="34" cy="19" rx="9" ry="11"/><path d="M30 29 h8 v6 h-8 Z"/>`
-            + '<path d="M21 38 C28 34 40 34 47 38 L49 76 C40 80 28 80 19 76 Z"/>'
-            + '<path d="M21 39 C16 56 13 72 11 89 L17 91 C19 76 22 62 26 52 Z"/><path d="M47 39 C52 56 55 72 57 89 L51 91 C49 76 46 62 42 52 Z"/>'
-            + '<path d="M19 74 C20 66 32 64 48 68 L118 70 C134 70 140 84 138 100 C136 116 126 122 112 122 L40 122 C26 122 18 110 18 96 Z"/>'
-            + '<path d="M28 118 L31 194 L38 194 L40 120 Z"/><path d="M44 120 L45 194 L52 194 L53 120 Z"/>'
-            + '<path d="M104 120 L106 194 L113 194 L114 120 Z"/><path d="M120 118 L124 194 L131 194 L130 116 Z"/>'
-            + '<path d="M138 86 C148 100 148 124 142 138 L138 136 C142 122 141 104 135 94 Z"/>'
-            + '<path class="gq-hoof" d="M30 194 h9 v6 h-9 Z M44 194 h9 v6 h-9 Z M105 194 h9 v6 h-9 Z M123 194 h9 v6 h-9 Z"/>';
-    }
-    const shell = b.shell ? '<ellipse class="gq-shell" cx="50" cy="70" rx="24" ry="33"/>' : '';
-    return `${wing}${shell}<ellipse cx="50" cy="20" rx="10" ry="12"/><path d="M46 31 h8 v7 h-8 Z"/>`
-        + '<path d="M34 40 C42 36 58 36 66 40 L70 96 C58 101 42 101 30 96 Z"/>'
-        + '<path d="M33 42 C27 60 23 78 21 97 L28 99 C30 82 33 66 38 54 Z"/><path d="M67 42 C73 60 77 78 79 97 L72 99 C70 82 67 66 62 54 Z"/>'
-        + '<path d="M33 98 L36 194 L47 194 L49 102 Z"/><path d="M67 98 L64 194 L53 194 L51 102 Z"/>'
-        + `<path class="${b.hooves ? 'gq-hoof' : 'gq-foot'}" d="M35 194 h12 v6 h-12 Z M53 194 h12 v6 h-12 Z"/>`;
-}
-export function figurePic(ctx) {
-    const b = bodyOf(ctx);
-    const shape = b.horse ? 'horse' : 'human';
-    const w = shape === 'horse' ? 150 : 100;
-    const g = b.small ? `<g transform="translate(${w * 0.13} ${210 * 0.26}) scale(.74)">` : '<g>';
-    const box = el('div', 'gq-fig');
-    box.dataset.body = [shape, b.small && 'small', b.shell && 'shell', b.wings && 'wings'].filter(Boolean).join(' ');
-    const pic = el('span', 'gq-pic');
-    pic.innerHTML = `<svg viewBox="0 0 ${w} 210" role="img" aria-label="Образ героя${b.n ? ': ' + b.n.replace(/[<>"&]/g, '') : ''}">${g}<g class="gq-body">${silhouette(b)}</g></g></svg>`;
-    box.append(pic);
-    return box;
 }
 export function acParts(ctx) {
     var _a, _b, _c, _d, _e;
@@ -349,15 +289,6 @@ export function acParts(ctx) {
             out.push([name || 'Ещё', signed(p.v), ref]);
     }
     return out;
-}
-export function shortHint(ctx, it) {
-    const a = (ctx.sheet.attacks || []).find((x) => x.uid === it.uid);
-    if (a)
-        return dice(a.dmg).replace(/ - /g, ' − ');
-    const rec = recOf(ctx, it);
-    if ((rec === null || rec === void 0 ? void 0 : rec.cat) === 'shield' && rec.armor)
-        return `КД +${rec.armor.ac}`;
-    return hintOf(ctx, it);
 }
 function placeWords(card) {
     if (card === 'main')
@@ -464,12 +395,9 @@ function heldBlock(ctx, it, run, off) {
     b.textContent = ['main', 'off', 'both', 'shield'].includes(it.eq) ? 'Убрать в сумку' : 'Снять в сумку';
     const g = tray('gear.held', [tileEl(tileOf(ctx, { kind: 'item', it }), () => itemSheet(ctx, it.uid), { cls: 'b2-it' }), b]);
     g.classList.add('pk-held', 'gr-acts');
-    const can = placesOf(ctx, it);
-    if ((rec === null || rec === void 0 ? void 0 : rec.weapon) && can.includes('both') && can.includes('main')) {
-        const two = it.eq === 'both';
-        const sw = btn('go go-soft gr-grip', () => run({ t: 'item.wear', uid: it.uid, slot: two ? 'main' : 'both' }));
-        sw.textContent = two ? `Взять одной рукой (${dice(rec.weapon.d)})` : `Взять двумя руками (${dice(rec.weapon.vers)})`;
-        g.append(sw);
+    const grip = gripOf(ctx, it);
+    if (grip) {
+        g.append(softBtn(grip.n, () => run({ t: 'item.wear', uid: it.uid, slot: grip.slot }), 'gr-grip'));
     }
     if (((_a = rec === null || rec === void 0 ? void 0 : rec.magic) === null || _a === void 0 ? void 0 : _a.attune) && !it.att) {
         const att = btn('go go-soft', () => run({ t: 'item.attune', uid: it.uid, on: true }));
@@ -489,27 +417,49 @@ function heldBlock(ctx, it, run, off) {
         base.append(el('span', '', 'Если убрать:'), line);
     if (base.childNodes.length)
         blk.append(base);
+    handSay(blk, row);
+    return blk;
+}
+function handSay(blk, row) {
     if ((row === null || row === void 0 ? void 0 : row.hand) === 'off')
         blk.append(el('p', 'drawer-text gr-twf', `Бой двумя оружиями: после атаки основной рукой этим оружием можно ударить бонусным действием${row.offNoMod ? ', к урону без прибавки характеристики' : ''}.`));
     else if (row === null || row === void 0 ? void 0 : row.twfNo)
         blk.append(el('p', 'drawer-text gr-twf', row.twfNo));
-    return blk;
+}
+export function gripOf(ctx, it) {
+    var _a;
+    const rec = recOf(ctx, it), can = placesOf(ctx, it);
+    if (!((_a = rec === null || rec === void 0 ? void 0 : rec.weapon) === null || _a === void 0 ? void 0 : _a.vers) || !['main', 'both'].includes(it.eq) || !can.includes('both') || !can.includes('main'))
+        return null;
+    return it.eq === 'both' ? { n: `Взять одной рукой (${dice(rec.weapon.d)})`, slot: 'main' } : { n: `Взять двумя руками (${dice(rec.weapon.vers)})`, slot: 'both' };
+}
+export function wornSay(box, ctx, it) {
+    const bad = troubleOf(ctx, it);
+    if (bad)
+        box.append(el('p', 'drawer-text gr-bad', bad.text));
+    handSay(box, (ctx.sheet.attacks || []).find((a) => a.uid === it.uid));
+}
+export function battleList(ctx) {
+    var _a;
+    const items = ((_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.items) || [];
+    const arms = (ctx.sheet.attacks || []).filter((a) => a.kind === 'weapon')
+        .map((a) => ({ it: items.find((x) => x.uid === a.uid), on: !!(a.ready || a.away), arm: a }));
+    return [...arms, ...usesOf(ctx.hero, ctx.rules).filter((x) => !x.it.hid && (x.it.eq === undefined || ['main', 'off', 'both'].includes(x.it.eq)))].filter((x) => x.it);
 }
 export function readySheet(ctx) {
     const show = () => ctx.drawer.show({
-        title: 'Оружие наготове', sub: 'что показывать на «Бое»',
+        title: 'К бою', sub: 'что показывать на «Бое»',
         body: (box) => {
-            say(box, 'Отметьте оружие, которым будете биться. На «Бое» оно всё видно: ударить, метнуть, ударить второй рукой. В руку оно берётся само при атаке, менять оружие ход не тратит.');
+            const list = battleList(ctx);
             const out = el('p', 'drawer-foot gr-out');
-            const ws = (ctx.sheet.attacks || []).filter((a) => a.kind === 'weapon');
-            if (!ws.length)
-                say(box, 'Оружия в сумке нет. Добавьте его на вкладке «Предметы».');
-            const picks = ws.map((a) => {
-                var _a;
-                const on = !!(a.ready || a.away);
-                const it = (((_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.items) || []).find((x) => x.uid === a.uid);
+            if (!list.length) {
+                say(box, 'В сумке нет оружия, зелий и свитков. Новую вещь кладут в сумку на вкладке «Предметы» кнопкой «Находка».');
+                return;
+            }
+            say(box, 'Отметьте то, что пригодится в бою. Остальное лежит в сумке и на «Бое» не мешает. Оружие берётся в руку само при атаке, менять его ход не тратит.');
+            const picks = list.map(({ it, on, arm }) => {
                 const t = tileEl(tileOf(ctx, { kind: 'item', it }), () => {
-                    const res = ctx.play({ t: 'item.ready', uid: a.uid, on: !on });
+                    const res = ctx.play({ t: 'item.ready', uid: it.uid, on: !on });
                     if (res.no) {
                         out.textContent = res.no.n;
                         out.scrollIntoView({ block: 'nearest' });
@@ -517,17 +467,49 @@ export function readySheet(ctx) {
                     }
                     ctx.redraw();
                     show();
-                }, { cls: 'gr-rdy-r', ...(a.away ? { state: 'брошено, лежит' } : { note: a.eq ? SLOT_WORDS[a.eq] : a.throw && !a.throw.impro ? `метнуть ${a.throw.rng[0]}/${a.throw.rng[1]}` : '' }) });
-                t.dataset.uid = a.uid;
+                }, { cls: 'gr-rdy-r', ...((arm === null || arm === void 0 ? void 0 : arm.away) ? { state: 'брошено, лежит' } : { note: it.eq ? SLOT_WORDS[it.eq] : (arm === null || arm === void 0 ? void 0 : arm.throw) && !arm.throw.impro ? `метнуть ${arm.throw.rng[0]}/${arm.throw.rng[1]}` : '' }) });
+                t.dataset.uid = it.uid;
                 setPicked(t, on);
-                return { el: t, n: a.n };
+                return { el: t, n: nameOf(ctx, it), g: arm ? 'arms' : 'uses' };
             });
-            if (ws.length)
-                box.append(pickList('gear.ready', picks));
-            box.append(out);
+            box.append(out, pickList('gear.ready', picks, { findCls: 'gr-find', groups: [{ key: 'arms', title: 'Оружие' }, { key: 'uses', title: 'Зелья, свитки и прочее' }] }));
         },
     });
     show();
+}
+export function slotEl(onTap, cap, n) {
+    const b = onTap ? btn('g2-slot', onTap) : el('div', 'g2-slot');
+    b.append(el('span', 'g2-cap', cap));
+    if (n) {
+        const nm = el('span', 'g2-n', n);
+        nm.dataset.full = n;
+        b.append(nm);
+    }
+    b.setAttribute('aria-label', [n, cap].filter(Boolean).join(', '));
+    return b;
+}
+export function fitSlot(s) {
+    const nm = (s.querySelector('.g2-n'));
+    if (!nm)
+        return;
+    const full = nm.dataset.full || '';
+    nm.style.removeProperty('font-size');
+    nm.textContent = full;
+    const cut = () => nm.scrollWidth > nm.clientWidth + 0.5 || nm.scrollHeight > nm.clientHeight + 3;
+    const names = [full, ITEM_SHORT[full] || full.replace(/^Волшебная палочка(?= )/, 'Палочка'), ...itemNames(full)];
+    for (const n of names) {
+        nm.style.removeProperty('font-size');
+        nm.textContent = n;
+        if (cut())
+            nm.textContent = softBreaks(n);
+        for (const size of [12.5, 12, 11.5, 11]) {
+            if (!cut())
+                break;
+            nm.style.fontSize = `${size}px`;
+        }
+        if (!cut())
+            break;
+    }
 }
 const ATT_WORDS = ({ 3: 'три вещи', 4: 'четыре вещи', 5: 'пять вещей', 6: 'шесть вещей' });
 export function attuneLimit(ctx) {

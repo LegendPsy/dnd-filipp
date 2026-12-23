@@ -5,13 +5,16 @@ import { formNow } from './form.js';
 import { roman, spellFacts } from './words.js';
 import { spellSheet } from './tabs/fight.js';
 import { castWays } from '../core/gather.js';
+import { actsOnce } from '../core/places.js';
 import { spendsSelf } from './tile.js';
 import { resClass } from './res.js';
 import { featureText } from '../../texts/ru/describe.js';
 import { nameOf } from './tabs/bag.js';
+import { wornAct } from '../core/forms.js';
 import { PACT_RES } from '../core/derive.js';
 import { spellTexts } from '../../texts/ru/spells/index.js';
 import { originBox } from './desc.js';
+import { actsOf } from './drawer.js';
 import { originOfFeat } from './origin.js';
 const CHOICE_FEAT = /^(asi|spellcasting(-.+)?|.+-extra-spells|sorcerous-origin|arcane-tradition|divine-domain|druid-circle|otherworldly-patron|.+-archetype|primal-path|bard-college|monastic-tradition|sacred-oath|ranger-archetype|roguish-archetype|martial-archetype|artificer-specialist|fighting-style|metamagic|eldritch-invocations|pact-boon)$/;
 export function gearIcon() {
@@ -42,10 +45,11 @@ export function pips(left, max, kind = 'pip-stone ' + resClass('pool')) {
     return box;
 }
 export function magicOf(ctx) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
     const s = ctx.sheet;
     const rules = ctx.rules;
-    const acts = (s.acts || []);
+    const acts = actsOnce(ctx.hero, { ...s, acts: (s.acts || []).filter((a) => !wornAct(s, a.id)) }, rules);
+    const whole = !!s.bookNo;
     const own = new Set(acts.map((a) => a.res || a.id));
     const spellRes = new Set((s.spells || []).map((x) => x.res).filter(Boolean));
     const pools = new Map();
@@ -96,34 +100,28 @@ export function magicOf(ctx) {
         for (const id of (list)) {
             const rec = rules.spells.get(id);
             if (rec && !spells.has(id) && !book.some((b) => b.rec.id === id))
-                book.push({ rec, cls });
+                book.push({ rec, cls, ...(rec.ritual && whole ? { no: s.bookNo(rec, cls) } : {}) });
         }
     }
     book.sort((a, b) => a.rec.lvl - b.rec.lvl || a.rec.n.localeCompare(b.rec.n, 'ru'));
     const srcIds = new Set(acts.map((a) => { var _a; return (_a = a.src) === null || _a === void 0 ? void 0 : _a.id; }));
-    const feats = (s.feats || []).filter((f) => !srcIds.has(f.id) && !CHOICE_FEAT.test(f.id) && f.kind !== 'option');
+    const feats = (s.feats || []).filter((f) => (whole || !f.no) && !srcIds.has(f.id) && !CHOICE_FEAT.test(f.id) && f.kind !== 'option');
     const out = {
         pools: [...pools.values()], solo, items: [...items.values()], book, feats,
         spells: [...spells.values()].sort((a, b) => a.rec.lvl - b.rec.lvl || a.rec.n.localeCompare(b.rec.n, 'ru')),
         slots: (s.slots || []).filter((x) => x.max > 0), pact: s.pact,
         form: null,
     };
+    if (s.body) {
+        out.pools = out.pools.filter((p) => p.acts.length);
+        if (!s.shows.spells)
+            out.book = [];
+    }
     const f = formNow(ctx);
     if (!f)
         return out;
-    const poly = ((_m = (_l = rules.spells.get(f.via)) === null || _l === void 0 ? void 0 : _l.form) === null || _m === void 0 ? void 0 : _m.kind) === 'poly';
-    out.form = { n: f.n, poly, cast: !!((_o = s.flags) === null || _o === void 0 ? void 0 : _o.castForm) && !poly };
-    if (!out.form.cast) {
-        out.spells = [];
-        out.book = [];
-    }
-    if (poly) {
-        out.pools = [];
-        out.solo = [];
-        out.feats = [];
-        out.items = [];
-    }
-    const beast = (((_p = rules.creatures.get(f.id)) === null || _p === void 0 ? void 0 : _p.traits) || []).map((t) => ({ id: t.id, n: t.n, note: t.note, beast: true }));
+    out.form = { n: f.n };
+    const beast = (((_l = rules.creatures.get(f.id)) === null || _l === void 0 ? void 0 : _l.traits) || []).map((t) => ({ id: t.id, n: t.n, note: t.note, beast: true }));
     out.feats = [...beast, ...out.feats];
     return out;
 }
@@ -153,10 +151,10 @@ export function bookSheet(ctx, rec) {
         },
     });
 }
-export function featSheet(ctx, f) {
+export function featSheet(ctx, f, act) {
     const t = f.beast && f.note ? ({ s: f.note }) : featureText(f);
     const og = f.beast ? null : originOfFeat(ctx, f);
-    ctx.drawer.show({ title: f.n, sub: f.beast ? 'особенность облика, работает сама' : `${(og === null || og === void 0 ? void 0 : og.kind) || 'умение'} · работает само`, body: (box) => { const o = originBox(ctx, og || undefined, f.n); if (o)
+    ctx.drawer.show({ title: f.n, sub: f.beast ? 'особенность облика, работает сама' : `${(og === null || og === void 0 ? void 0 : og.kind) || 'умение'} · работает само`, body: (box) => { act === null || act === void 0 ? void 0 : act(actsOf(box)); const o = originBox(ctx, og || undefined, f.n); if (o)
             box.append(o); if (t === null || t === void 0 ? void 0 : t.f)
             sayMarked(box, t.f);
         else if (t === null || t === void 0 ? void 0 : t.s)

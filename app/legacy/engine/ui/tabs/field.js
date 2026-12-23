@@ -6,6 +6,7 @@ import { allyView } from '../../core/allies.js';
 import { roman, signed } from '../words.js';
 import { dice } from './bag.js';
 import { el, btn, say } from './parts.js';
+import { modeSwitch } from '../modes.js';
 import { AB_SAVE, COST_WORDS, askNeed, costSign, dmgWord, noLine, numField } from './fight.js';
 import { dmgMark, condMark } from '../marks.js';
 const COUNTS = [1, 2, 3, 4, 5, 6, 8, 10];
@@ -141,16 +142,7 @@ function addFoesSheet(ctx, st = {}) {
             box.append(nums);
             const rows = [];
             if (count > 1) {
-                const seg = el('div', 'row mode ft-seg');
-                seg.style.gridTemplateColumns = '1fr 1fr';
-                for (const [v, n] of ([[true, 'Все одинаковые'], [false, 'Все разные']])) {
-                    const b = btn('mode-b', () => addFoesSheet(ctx, { count, same: v }));
-                    b.textContent = n;
-                    if (v === same)
-                        b.classList.add('is-on');
-                    seg.append(b);
-                }
-                box.append(seg);
+                box.append(modeSwitch([{ v: true, n: 'Все одинаковые' }, { v: false, n: 'Все разные' }], same, (v) => addFoesSheet(ctx, { count, same: v }), { label: 'Какие враги', hide: true, key: 'same' }));
             }
             const lines = same ? 1 : count;
             for (let i = 0; i < lines; i++) {

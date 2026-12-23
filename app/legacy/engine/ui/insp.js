@@ -53,7 +53,7 @@ export function inspSheet(ctx, note) {
             }
             if (any) {
                 box.append(el('h3', 'gr-h', 'Перебросить кубик'));
-                const log = [...(ctx.hero.log || [])].reverse().filter((e) => { var _a; return ((_a = e.dice) === null || _a === void 0 ? void 0 : _a.length) && e.kind !== 'hd'; }).slice(0, 6);
+                const log = [...(ctx.hero.log || [])].reverse().filter((e) => { var _a; return ((_a = e.dice) === null || _a === void 0 ? void 0 : _a.length) && e.kind !== 'hd' && e.kind !== 'lvhp'; }).slice(0, 6);
                 if (!log.length)
                     box.append(el('p', 'pr-always', 'Бросков пока не было: бросьте, потом возвращайся сюда.'));
                 const list = el('div', 'pk-rows');

@@ -14,6 +14,7 @@ import { featureText, actText, anyText } from '../../texts/ru/describe.js';
 import { spellFacts, roman } from './words.js';
 import { setDescIndex } from './marks.js';
 import { sayMarked } from './tabs/parts.js';
+import { actsOf } from './drawer.js';
 import { BASIC_TEXT } from './tabs/fight.js';
 import { originOfRef, originOfSrc, originNode, optRec, subRaceName } from './origin.js';
 const full = (t) => (t ? [t.f || t.s || '', t.up || ''].filter(Boolean) : []);
@@ -164,7 +165,7 @@ function descRaw(ctx, ref) {
     }
 }
 export const hasDesc = (ctx, ref) => !!ref && !!descOf(ctx, ref);
-export function descSheet(ctx, ref) {
+export function descSheet(ctx, ref, act) {
     const d = descOf(ctx, ref);
     if (!d)
         return;
@@ -173,6 +174,7 @@ export function descSheet(ctx, ref) {
         body: (box) => {
             var _a;
             box.dataset.desc0 = ref;
+            act === null || act === void 0 ? void 0 : act(actsOf(box));
             const o = originBox(ctx, d.origin, d.title);
             if (o)
                 box.append(o);

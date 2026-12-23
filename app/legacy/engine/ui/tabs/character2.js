@@ -3,7 +3,7 @@
 import { CONDITIONS } from '../../format/dict.js';
 import { signed, ABILITY_OF } from '../words.js';
 import { lineIcon } from '../icons.js';
-import { footRow, footBtn, condBtn, allBtn } from '../foot.js';
+import { footRow, footBtn, condBtn } from '../foot.js';
 import { el, btn, say } from './parts.js';
 import { shortStock } from '../../../texts/ru/short-names.js';
 import { resLook, resPipsEl, leftOf } from '../res.js';
@@ -38,13 +38,14 @@ export function mountCharacter2(pane, ctx) {
     }
     const cap = el('h2', 'p2-cap', 'Без броска');
     top.append(abs, vit, cap, pas);
-    const casts = (s.spellcasting || []);
+    const casts = (s.shows.spells ? s.spellcasting || [] : []);
     for (const sc of casts)
         top.append(spellRow(ctx, calm, sc, casts.length > 1));
     for (const g of defGroups(ctx))
         top.append(defStrip(ctx, calm, g));
     top.append(bodyStrip(ctx, calm, quiet.filter((x) => x.kind !== 'pas')));
-    top.append(profsStrip(ctx));
+    if (s.shows.gear)
+        top.append(profsStrip(ctx));
     now.append(stocks(ctx), navRow(ctx));
     edgeMelt(top);
 }
@@ -59,10 +60,10 @@ export function edgeMelt(top) {
 function calmSheet(ctx) {
     var _a, _b;
     const st = ctx.hero.state || {};
-    if (!(((_a = st.cond) === null || _a === void 0 ? void 0 : _a.length) || st.exh || ((_b = st.act) === null || _b === void 0 ? void 0 : _b.length) || st.form))
+    if (!(((_a = st.cond) === null || _a === void 0 ? void 0 : _a.length) || st.exh || ((_b = st.act) === null || _b === void 0 ? void 0 : _b.length)))
         return null;
     try {
-        return derive({ ...ctx.hero, state: { ...st, cond: [], exh: 0, act: [], form: null, conc: null } }, ctx.rules);
+        return derive({ ...ctx.hero, state: { ...st, cond: [], exh: 0, act: [], conc: null } }, ctx.rules);
     }
     catch (_c) {
         return null;
@@ -116,8 +117,6 @@ function whoChanges(ctx, key) {
     if (st.exh)
         without({ ...st, exh: 0 }, CONDITIONS.exhaustion);
     (st.act || []).forEach((a, i) => without({ ...st, act: st.act.filter((_x, j) => j !== i) }, actName(ctx, a)));
-    if (st.form)
-        without({ ...st, form: null }, 'Облик зверя');
     return out;
 }
 function changedNote(ctx, box, key, chg, show = String) {
@@ -247,6 +246,8 @@ export function stockList(ctx) {
         const on = ([]).concat(r.on || []);
         if (!on.some((x) => x === 'short' || x === 'long' || x === 'dawn'))
             continue;
+        if (s.body && !(s.acts || []).some((a) => (a.res || a.id) === id || (a.pay || []).some((p) => ([]).concat(p.res || []).includes(id))))
+            continue;
         if (((_a = r.src) === null || _a === void 0 ? void 0 : _a.kind) === 'item' || id === PACT_RES || ((_c = (_b = ctx.rules.spells) === null || _b === void 0 ? void 0 : _b.has) === null || _c === void 0 ? void 0 : _c.call(_b, id.split('@')[0])))
             continue;
         const known = base.some((x) => x.id === id);
@@ -357,5 +358,5 @@ function navRow(ctx) {
     const rest = footBtn('foot-rest', lineIcon('rest-long'), 'Отдых', () => restSheet(ctx), restOpen(ctx) ? 'есть выбор' : '');
     if (restOpen(ctx))
         rest.setAttribute('aria-label', ctx.hero.state.prepOpen ? 'Отдых: можно сменить заклинания на день' : 'Отдых: можно сменить выбор');
-    return footRow(rest, condBtn(ctx), allBtn(ctx));
+    return footRow(rest, condBtn(ctx));
 }

@@ -48,7 +48,7 @@ export const ranger = {
         {
             id: 'ranger-favored-enemy', n: 'Избранный враг', en: 'Favored Enemy',
             choose: [{
-                    id: 'ranger-favored-enemy-pick', n: 'Умение 1 уровня',
+                    id: 'ranger-favored-enemy-pick', n: 'Какое умение взять',
                     from: {
                         opts: [
                             {
@@ -75,7 +75,7 @@ export const ranger = {
         {
             id: 'ranger-explorer', n: 'Исследователь природы', en: 'Natural Explorer',
             choose: [{
-                    id: 'ranger-explorer-pick', n: 'Умение 1 уровня',
+                    id: 'ranger-explorer-pick', n: 'Какое умение взять',
                     from: {
                         opts: [
                             {
@@ -119,7 +119,7 @@ export const ranger = {
         {
             id: 'ranger-awareness', n: 'Первозданная осведомлённость', en: 'Primeval Awareness',
             choose: [{
-                    id: 'ranger-awareness-pick', n: 'Умение 3 уровня',
+                    id: 'ranger-awareness-pick', n: 'Какое умение взять',
                     from: {
                         opts: [
                             {
@@ -150,7 +150,7 @@ export const ranger = {
         {
             id: 'ranger-hide', n: 'Маскировка на виду', en: 'Hide in Plain Sight',
             choose: [{
-                    id: 'ranger-hide-pick', n: 'Умение 10 уровня',
+                    id: 'ranger-hide-pick', n: 'Какое умение взять',
                     from: {
                         opts: [
                             {

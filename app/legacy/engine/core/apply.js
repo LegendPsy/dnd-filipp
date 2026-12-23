@@ -99,6 +99,8 @@ function reroll(c, cmd) {
         c.no('bad', 'Такого кубика в броске нет');
     if (e.kind === 'hd')
         c.no('hd', 'Кости хитов отдыха не перебрасываются');
+    if (e.kind === 'lvhp')
+        c.no('hd', 'Кость хитов нового уровня не перебрасывается');
     if (cmd.via === 'insp') {
         const st = c.st;
         if (e.sum)
@@ -222,6 +224,7 @@ const RUN = {
     'book.copy': things.bookCopy,
     'form.enter': act.formEnter,
     'form.leave': (c) => act.formLeave(c),
+    'form.gear': act.formGear,
     'summon.add': sum.summonAdd,
     'summon.end': sum.summonEnd,
     'summon.hurt': sum.summonHurt,
@@ -236,6 +239,7 @@ const RUN = {
     'summon.ride': sum.summonRide,
     'summon.away': sum.summonAway,
     'summon.loose': sum.summonLoose,
+    'level.roll': things.levelRoll,
     'level.up': things.levelUp,
     'level.down': (c) => things.levelDown(c),
     'insp.set': things.inspSet,

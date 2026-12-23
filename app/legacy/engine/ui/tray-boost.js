@@ -8,6 +8,7 @@ import { AFTER_ROLL, offers } from '../core/offers.js';
 import { actText } from '../../texts/ru/describe.js';
 import { ruleTips } from '../../texts/ru/rules.js';
 import { el, btn } from './tabs/parts.js';
+import { advSwitch } from './kit.js';
 import { plural } from './words.js';
 import { RECHARGE_NAMES, DAMAGE } from '../format/dict.js';
 import { rollOffers, REST_WHEN } from '../core/gather.js';
@@ -641,7 +642,7 @@ function whatOf(a, b) {
     return out.join(', ') || 'меняет бросок';
 }
 export function drawBoost(zone, m, act) {
-    var _a, _b;
+    var _a;
     const again = act.again || (() => drawBoost(zone, m, act));
     if (m) {
         readLinks(zone, m.rules);
@@ -659,35 +660,15 @@ export function drawBoost(zone, m, act) {
         drawDmg();
         return;
     }
-    const mode = el('div', 'tb-mode');
-    mode.setAttribute('role', 'radiogroup');
-    mode.setAttribute('aria-label', 'Мастер сказал');
     const eff = (_a = m.eff) !== null && _a !== void 0 ? _a : m.adv;
-    for (const [v, n] of ([[-1, 'Помеха'], [0, 'Обычно'], [1, 'Преимущество']])) {
-        const b = btn('tb-mode-b' + (v > 0 ? ' is-adv' : v < 0 ? ' is-dis' : ''), () => {
-            if (eff === v && m.adv === v)
-                return;
-            const clash = (d) => !!d && d !== v;
-            const drop = m.on.filter((it) => clash(it.dir)).map((it) => it.key);
-            const end = (m.armed || []).filter((a) => clash(a.dir)).map((a) => a.id);
-            const no = act.mode(v, { drop, end });
-            if (no)
-                say(no);
-        });
-        b.setAttribute('role', 'radio');
-        b.setAttribute('aria-checked', String(eff === v));
-        if (eff === v)
-            b.classList.add('is-on');
-        if (eff === v && v !== 0 && m.adv !== v && ((_b = m.by) === null || _b === void 0 ? void 0 : _b.length)) {
-            b.classList.add('is-auto');
-            const tag = el('small', 'tb-mode-by', m.by[0] + (m.by.length > 1 ? ` +${m.by.length - 1}` : ''));
-            tag.title = m.by.join(', ');
-            b.append(el('span', 'tb-mode-n', n), tag);
-        }
-        else
-            b.textContent = n;
-        mode.append(b);
-    }
+    const mode = advSwitch({ on: eff, by: eff && m.adv !== eff ? m.by : [] }, (v) => {
+        const clash = (d) => !!d && d !== v;
+        const drop = m.on.filter((it) => clash(it.dir)).map((it) => it.key);
+        const end = (m.armed || []).filter((a) => clash(a.dir)).map((a) => a.id);
+        const no = act.mode(v, { drop, end });
+        if (no)
+            say(no);
+    });
     zone.append(el('p', 'tb-mode-l', 'Мастер сказал'), mode);
     const asksOn = m.on.filter((it) => it.ask);
     const asksNew = (m.asks || []).filter((it) => { var _a; return !((_a = m.no) === null || _a === void 0 ? void 0 : _a.has(it.key)); });

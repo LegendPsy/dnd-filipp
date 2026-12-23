@@ -1,7 +1,8 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/prep.js
 import { prepPlan } from '../create/prep.js';
-import { el, btn, say } from './tabs/parts.js';
+import { el, say } from './tabs/parts.js';
+import { deedBtn } from './kit.js';
 import { optionPicker } from './picks.js';
 export function prepSheet(ctx, { rest = false, done }) {
     const plan = prepPlan(ctx.hero, ctx.rules);
@@ -41,9 +42,7 @@ export function prepSheet(ctx, { rest = false, done }) {
                 }
                 box.append(part);
             }
-            const go = btn('go', () => done(ctx.play({ t: rest ? 'rest.long' : 'prep.set', prep: pick })));
-            go.textContent = rest ? 'Отдохнуть с этими заклинаниями' : 'Готово';
-            box.append(go);
+            box.append(deedBtn(rest ? 'Отдохнуть с этими заклинаниями' : 'Готово', () => done(ctx.play({ t: rest ? 'rest.long' : 'prep.set', prep: pick }))));
         },
     });
 }

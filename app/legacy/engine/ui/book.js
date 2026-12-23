@@ -2,8 +2,7 @@
 // Исходник: engine/ui/book.js
 import { castOf, maxSpellLvl } from '../format/hero.js';
 import { el, btn, say } from './tabs/parts.js';
-import { optionList } from './grow.js';
-import { pickRow, setPicked } from './picks.js';
+import { optionPicker, pickRow, setPicked } from './picks.js';
 function bookClasses(ctx) {
     const sh = ctx.sheet;
     return (sh.spellcasting || []).filter((sc) => { var _a; return sc.kind === 'book' && ((_a = sh.book) === null || _a === void 0 ? void 0 : _a[sc.cls]); });
@@ -99,7 +98,7 @@ function copySheet(ctx, sc, back) {
             setPicked(freeB, false);
             const freeBox = el('div', 'pk-rows');
             freeBox.append(freeB);
-            box.append(optionList(ctx, list.map((s) => {
+            box.append(optionPicker(ctx, 'pick.opt', list.map((s) => {
                 const c = costOf(ctx, s);
                 return { id: s.id, n: s.n, ok: true, lvl: s.lvl, say: `${c.gp} зм · ${hours(c.h)}` };
             }), [], (id) => {

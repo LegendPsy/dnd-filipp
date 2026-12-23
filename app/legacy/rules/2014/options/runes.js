@@ -2,7 +2,7 @@
 // Исходник: rules/2014/options/runes.js
 const DC = '8 + pb + mod.con';
 const USE = { n: 'step(lvl.fighter, 3:1, 15:2)', on: 'short' };
-const rune = (id, n, en, body) => ({ id, n, en, book: 'tce', page: 44, opt: 'tce', grp: 'rune', ...body });
+const rune = (id, n, en, body) => ({ id, n, en, book: 'tce', page: 44, grp: 'rune', ...body });
 export const runes = [
     rune('cloud-rune', 'Руна облака', 'Cloud Rune', {
         mods: [{ k: 'adv.skill-sleight' }, { k: 'adv.skill-deception' }],

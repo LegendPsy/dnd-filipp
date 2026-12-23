@@ -5,10 +5,11 @@ import { markInto, markText } from '../marks.js';
 import { signed } from '../words.js';
 import { offers, AFTER_ROLL } from '../../core/offers.js';
 import { tipRow } from '../tips.js';
-import { nameNode, descLink, actRef } from '../desc.js';
+import { nameNode, descLink, descSheet, actRef } from '../desc.js';
 import { actRec } from '../../core/ctx.js';
 import { inspReroll } from '../../core/derive.js';
 import { explainTap } from '../roll-explain.js';
+import { advSwitch } from '../kit.js';
 export function el(tag, cls, text) {
     const e = document.createElement(tag);
     if (cls)
@@ -312,64 +313,35 @@ export function modeRefresh(root) {
 }
 export function modeRow(ctx, redo, o = {}) {
     const wrap = el('div', 'mode-wrap');
-    const mode = el('div', 'row mode ft-mode');
-    mode.setAttribute('role', 'radiogroup');
     const armed = armedRolls(ctx);
     const auto = armed.reduce((s, a) => (a.adv && !s ? a.adv : s), 0);
-    const drop = (which) => {
-        let did = false;
-        for (const a of armed.filter(which))
-            did = !ctx.play({ t: 'act.end', id: a.id }).no || did;
-        if (did)
-            ctx.redraw();
-    };
-    for (const [v, n] of ([[-1, 'Помеха'], [0, 'Обычный'], [1, 'Преимущество']])) {
-        const b = btn('mode-b' + (v > 0 ? ' mode-adv' : v < 0 ? ' mode-dis' : ''), () => {
-            setMode(ctx, v);
-            redo();
-        });
-        b.textContent = n;
-        b.setAttribute('role', 'radio');
-        const by = armed.filter((a) => a.adv === v && v !== 0);
-        const on = ctx.adv ? ctx.adv === v : auto ? auto === v : v === 0;
-        b.setAttribute('aria-checked', String(on));
-        if (on)
-            b.classList.add('is-on');
-        if (on && auto === v && v !== 0 && !ctx.adv) {
-            b.classList.add('is-auto');
-            if (o.compact) {
-                const names = by.map((a) => a.n);
-                const tag = el('small', 'mode-by', names[0] + (names.length > 1 ? ` +${names.length - 1}` : ''));
-                tag.title = names.join(', ');
-                b.textContent = '';
-                const word = el('span', 'mode-n', n);
-                b.append(word, tag);
-                requestAnimationFrame(() => {
-                    let px = parseFloat(getComputedStyle(word).fontSize) || 12;
-                    while (word.scrollWidth > word.clientWidth + 0.5 && px > 8) {
-                        px -= 0.5;
-                        word.style.fontSize = px + 'px';
-                    }
-                });
-            }
+    const on = ctx.adv || auto;
+    const by = armed.filter((a) => a.adv === on);
+    wrap.append(advSwitch({ on, by: ctx.adv ? [] : by.map((a) => a.n) }, (v) => {
+        if (!v && on && !ctx.adv && !by.some((a) => a.own)) {
+            const a = by.find((x) => x.ref);
+            wrap.replaceWith(modeRow(ctx, redo, o));
+            if (a === null || a === void 0 ? void 0 : a.ref)
+                descSheet(ctx, a.ref);
+            return;
         }
-        mode.append(b);
-    }
-    wrap.append(mode);
+        setMode(ctx, v);
+        redo();
+    }));
     MODE_MAKE.set(wrap, () => modeRow(ctx, redo, o));
-    if (o.compact)
-        return wrap;
-    for (const a of armed) {
-        const line = el('div', 'mode-armed');
-        line.dataset.act = a.id;
-        line.append(descLink(ctx, a.n, a.ref), el('span', '', a.what));
-        if (a.own) {
-            const x = btn('mode-x', () => { drop((y) => y.id === a.id); redo(); });
-            x.textContent = 'Отменить';
-            line.append(x);
+    if (!o.compact)
+        for (const a of armed.filter((x) => !x.adv)) {
+            const line = el('div', 'mode-armed');
+            line.dataset.act = a.id;
+            line.append(descLink(ctx, a.n, a.ref), el('span', '', a.what));
+            if (a.own) {
+                const x = btn('mode-x', () => { if (!ctx.play({ t: 'act.end', id: a.id }).no)
+                    ctx.redraw(); redo(); });
+                x.textContent = 'Отменить';
+                line.append(x);
+            }
+            wrap.append(line);
         }
-        wrap.append(line);
-    }
     return wrap;
 }
 export function heroPic(ctx) {

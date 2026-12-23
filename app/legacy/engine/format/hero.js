@@ -60,6 +60,20 @@ export function bookOf(w, cls, state) {
         out.add(id);
     return [...out];
 }
+export function prepLimit(rules, w, cid) {
+    var _a;
+    try {
+        return evaluate((_a = castOf(rules, cid, w.subs[cid])) === null || _a === void 0 ? void 0 : _a.prep, (name) => {
+            if (name === 'clvl')
+                return w.levels[cid];
+            const m = /^mod\.(.+)$/.exec(name);
+            return m ? Math.floor((w.scores[m[1]] - 10) / 2) : name === 'lvl' ? w.lvl : undefined;
+        });
+    }
+    catch (_b) {
+        return null;
+    }
+}
 export function alwaysPrepared(w, cls) {
     const out = [];
     for (const o of w.owned) {
@@ -201,7 +215,7 @@ function walkRaw(hero, rules, r) {
     const gswap = new Map();
     let charLvl = 0;
     const swapGrant = (p, sw, cls, k) => {
-        const o = owned.find((x) => x.id === sw.c && (x.kind === 'class' || x.kind === 'subclass'));
+        const o = owned.find((x) => x.id === sw.c && (x.kind === 'class' || x.kind === 'subclass' || (x.kind === 'option' && (x.f.spells || []).some((g) => g.swap))));
         if (!o)
             return false;
         const gs = (o.f.spells || []).filter((g) => g.swap);
@@ -543,14 +557,14 @@ function walkRaw(hero, rules, r) {
             if (keys.length !== f.asi.n || !keys.every((k) => f.asi.from.includes(k) && ab[k] === 1))
                 r.add(path, `черта «${f.id}»: +1 к ${f.asi.n} из ${f.asi.from.join(', ')} (ab)`);
             else {
-                addScores(path, ab);
+                addScores(path, ab, 20, true);
                 picked.set(f.id, keys);
             }
         }
         else if (ab !== undefined)
             r.add(path, `черта «${f.id}» не увеличивает характеристики`);
     };
-    const addScores = (path, ab, cap = 20) => {
+    const addScores = (path, ab, cap = 20, soft = false) => {
         if (!isObj(ab))
             return r.add(path, 'ждал {характеристика: прибавка}');
         for (const [k, v] of Object.entries(ab)) {
@@ -558,7 +572,7 @@ function walkRaw(hero, rules, r) {
                 r.add(path, `«${k}: ${v}» — не характеристика или не число`);
                 continue;
             }
-            if (scores[k] + v > cap)
+            if (scores[k] + v > cap && !soft)
                 r.add(path, `${D.ABILITY_NAMES[k]} стала бы ${scores[k] + v}, а выше ${cap} нельзя`);
             scores[k] = Math.min(cap, scores[k] + v);
         }
@@ -664,7 +678,7 @@ function walkRaw(hero, rules, r) {
     if (lv.length > 20)
         r.add('build.lv', 'уровней больше 20');
     lv.forEach((e, i) => {
-        var _a, _b, _c, _d, _e, _f, _g;
+        var _a, _b, _c, _d, _e, _f, _g, _h, _j;
         if (i === 1)
             flushPre();
         const path = `build.lv[${i}]`;
@@ -738,9 +752,6 @@ function walkRaw(hero, rules, r) {
         }
         const picks = isObj(e.picks) ? e.picks : {};
         const used = resolve(path + '.picks', q, picks, { cls: e.cls, k, kind: 'level' });
-        for (const key of Object.keys(picks))
-            if (!used.has(key))
-                r.add(`${path}.picks.${key}`, 'лишний ответ: такого выбора на этом уровне нет');
         plan.push(q);
         const swapped = new Set();
         for (const [j, sw] of (Array.isArray(e.swap) ? e.swap : []).entries()) {
@@ -761,7 +772,7 @@ function walkRaw(hero, rules, r) {
             const c = ch.c;
             const owner = ch.owner;
             const ways = Array.isArray(c.swap) ? c.swap : c.swap ? [c.swap] : [];
-            const own = owner.cls === e.cls;
+            const own = owner.kind === 'feat' || (owner.cls || ((_g = owned.find((x) => x.kind === 'option' && x.id === owner.id)) === null || _g === void 0 ? void 0 : _g.cls)) === e.cls;
             const hasAsi = own && q.some((d) => d.asi);
             const ok = (ways.includes('level') && own) ||
                 (ways.includes('learn') && own && q.some((d) => d.id === sw.c)) ||
@@ -780,11 +791,26 @@ function walkRaw(hero, rules, r) {
             picked.set(sw.c, [...had.filter((x) => x !== sw.out), sw.in]);
             const oldOpt = owned.findIndex((o) => o.kind === 'option' && o.id === sw.out && o.ch === sw.c);
             if (oldOpt >= 0)
-                owned.splice(oldOpt, 1);
-            const rec = c.from.grp ? rules.options.get(sw.in) : (_g = c.from.opts) === null || _g === void 0 ? void 0 : _g.find((o) => o.id === sw.in);
-            if (rec)
-                owned.push({ f: rec, kind: 'option', id: rec.id, cls: e.cls, k0: k, ch: sw.c });
+                for (const x of owned.splice(oldOpt, 1))
+                    for (const c1 of x.f.choose || [])
+                        picked.delete(c1.id);
+            const rec = c.from.grp ? rules.options.get(sw.in) : (_h = c.from.opts) === null || _h === void 0 ? void 0 : _h.find((o) => o.id === sw.in);
+            if (!rec)
+                continue;
+            owned.push({ f: rec, kind: 'option', id: rec.id, cls: e.cls, k0: k, ch: sw.c });
+            const more = [];
+            for (const c1 of rec.choose || []) {
+                const n = ((_j = picked.get(c1.id)) === null || _j === void 0 ? void 0 : _j.length) ? 0 : dueCount(c1, k, k, true, e.cls);
+                if (n > 0)
+                    more.push({ id: c1.id, n, from: c1.from, cls: e.cls, k });
+            }
+            for (const id of resolve(path + '.picks', more, picks, { cls: e.cls, k, kind: 'level' }))
+                used.add(id);
+            q.push(...more);
         }
+        for (const key of Object.keys(picks))
+            if (!used.has(key))
+                r.add(`${path}.picks.${key}`, 'лишний ответ: такого выбора на этом уровне нет');
     });
     flushPre();
     for (const [j, g] of (Array.isArray(b.gain) ? b.gain : []).entries()) {
@@ -884,7 +910,7 @@ export function heroPlan(hero, rules) {
     return walkHero(hero, rules, new Report()).plan;
 }
 export function checkHero(hero, rules) {
-    var _a, _b, _c, _d, _e, _f;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j;
     const r = new Report();
     if (!shape(r, 'hero', hero, ['fmt', 'id', 'edition', 'books', 'who', 'build', 'state', 'bag'], ['prefs', 'house', 'over', 'log', 'camp']))
         return r.errs;
@@ -951,21 +977,44 @@ export function checkHero(hero, rules) {
         if (!Array.isArray(ids) || ids.length > 18 || ids.some((x) => typeof x !== 'string' || !x))
             r.add('hero.prefs.onMe', 'свои плитки «На меня наложили» — список до 18 id');
     }
-    if (((_e = hero.prefs) === null || _e === void 0 ? void 0 : _e.fight) !== undefined) {
-        const f = hero.prefs.fight;
+    const fightSet = (at, f) => {
         if (!isObj(f))
-            r.add('hero.prefs.fight', 'плитки «Боя» — запись по полям');
+            r.add(at, 'плитки «Боя» — запись по полям');
         else
             for (const [k, ids] of Object.entries(f)) {
                 if (!['action', 'bonus', 'reaction', 'cls'].includes(k))
-                    r.add(`hero.prefs.fight.${k}`, 'поле: action, bonus, reaction, cls');
+                    r.add(`${at}.${k}`, 'поле: action, bonus, reaction, cls');
                 else if (!Array.isArray(ids) || ids.length > 24 || ids.some((x) => typeof x !== 'string' || !x))
-                    r.add(`hero.prefs.fight.${k}`, 'список до 24 ключей плиток');
+                    r.add(`${at}.${k}`, 'список до 24 ключей плиток');
             }
+    };
+    if (((_e = hero.prefs) === null || _e === void 0 ? void 0 : _e.fight) !== undefined)
+        fightSet('hero.prefs.fight', hero.prefs.fight);
+    if (((_f = hero.prefs) === null || _f === void 0 ? void 0 : _f.forms) !== undefined) {
+        const forms = hero.prefs.forms;
+        if (!isObj(forms))
+            r.add('hero.prefs.forms', 'наборы плиток по обликам — запись');
+        else
+            for (const [id, f] of Object.entries(forms)) {
+                if (!rules.creatures.has(id) && !rules.forms.looks.includes(id))
+                    r.add(`hero.prefs.forms.${id}`, 'облика с таким именем нет');
+                else
+                    fightSet(`hero.prefs.forms.${id}`, f);
+            }
+    }
+    if (((_g = hero.prefs) === null || _g === void 0 ? void 0 : _g.grow) !== undefined) {
+        const g = hero.prefs.grow;
+        if (!isObj(g) || !isInt(g.lvl) || !isInt(g.d) || !isInt(g.v) || typeof g.cls !== 'string' || g.v < 1 || g.v > g.d)
+            r.add('hero.prefs.grow', 'кость хитов нового уровня: {lvl, cls, d, v}');
+    }
+    if (((_h = hero.prefs) === null || _h === void 0 ? void 0 : _h.back) !== undefined) {
+        const back = hero.prefs.back;
+        if (!Array.isArray(back) || back.length > 20 || back.some((x) => !isObj(x) || !isInt(x.lvl) || x.lvl < 2 || x.lvl > 21))
+            r.add('hero.prefs.back', 'отложенное до нового уровня: список {lvl, …}');
     }
     if (hero.prefs !== undefined && !isObj(hero.prefs))
         r.add('hero.prefs', 'привычки — запись');
-    else if (((_f = hero.prefs) === null || _f === void 0 ? void 0 : _f.pins) !== undefined) {
+    else if (((_j = hero.prefs) === null || _j === void 0 ? void 0 : _j.pins) !== undefined) {
         const pins = hero.prefs.pins;
         if (!Array.isArray(pins) || pins.length > 6)
             r.add('hero.prefs.pins', 'любимые — список до 6');
@@ -1091,6 +1140,9 @@ function state(r, hero, rules, w) {
         scan((_h = rules.items.get(it.id)) === null || _h === void 0 ? void 0 : _h.acts);
     for (const sp of effActSpells(rules))
         scan(sp.eff.acts);
+    const body = s.form ? rules.creatures.get(s.form.id) : undefined;
+    for (const k of ['actions', 'bonus', 'reactions'])
+        scan(body === null || body === void 0 ? void 0 : body[k]);
     for (const [id, v] of Object.entries(s.res || {})) {
         if (!res.has(id))
             r.add('state.res', `ресурса «${id}» у героя нет`);
@@ -1280,9 +1332,13 @@ function state(r, hero, rules, w) {
             r.add('state.surge.rolls', 'одно или два выпавших на кости таблицы');
         }
     }
-    if (s.form != null && shape(r, 'state.form', s.form, ['id', 'via', 'hp'], ['left', 'by'])) {
+    if (s.form != null && shape(r, 'state.form', s.form, ['id', 'via', 'hp'], ['left', 'by', 'gear', 'rc'])) {
         if (!rules.creatures.has(s.form.id))
             r.add('state.form', `существа «${s.form.id}» нет`);
+        if (s.form.gear !== undefined && s.form.gear !== 'on' && s.form.gear !== 'melt')
+            r.add('state.form.gear', 'on (надето) или melt (слилось)');
+        if (s.form.rc !== undefined && !(Array.isArray(s.form.rc) && s.form.rc.every((x) => rules.acts.has(x))))
+            r.add('state.form.rc', 'список действий существа, что перезаряжаются');
         if (!acts.has(s.form.via) && !rules.spells.has(s.form.via))
             r.add('state.form.via', `«${s.form.via}» — у героя нет такого умения или заклинания`);
         hpOk('state.form.hp', s.form.hp);
@@ -1408,19 +1464,7 @@ function state(r, hero, rules, w) {
         }
         const always = new Set(alwaysPrepared(w, cid));
         const own = list.filter((id) => !always.has(id));
-        const lim = (() => {
-            try {
-                return evaluate(cast.prep, (name) => {
-                    if (name === 'clvl')
-                        return k;
-                    const m = /^mod\.(.+)$/.exec(name);
-                    return m ? Math.floor((w.scores[m[1]] - 10) / 2) : name === 'lvl' ? w.lvl : undefined;
-                });
-            }
-            catch (_a) {
-                return null;
-            }
-        })();
+        const lim = prepLimit(rules, w, cid);
         if (lim !== null && own.length > lim)
             r.add(p, `подготовлено ${own.length}, а можно ${lim}`);
     }

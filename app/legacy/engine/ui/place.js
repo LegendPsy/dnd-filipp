@@ -86,7 +86,16 @@ export function hintAlts(t) {
     const parts = s.split(' · ');
     for (let i = parts.length - 1; i > 0; i--)
         add(parts.slice(0, i).join(' · '));
+    add(parts[0].replace(/^преимущество: (.+)$/, '$1 ▲').replace(/^(сопротивление|иммунитет): .+$/, '$1').replace(/^заклинание «.+»$/, '1 заклинание').replace('атаки по вам с помехой', 'труднее задеть'));
     return out;
+}
+const ABBR = ({ Сила: 'Сил', Ловкость: 'Лов', Телосложение: 'Тел', Интеллект: 'Инт', Мудрость: 'Мдр', Харизма: 'Хар' });
+const SHORTER = { сопротивление: '½ урона', 'дыхание в воде': 'под водой', 'атаки по вам с помехой': 'помеха врагу' };
+export function itemAlts(t) {
+    const s = t.split(' · ')[0].replace(/\s+/g, ' ');
+    const cut = s.replace(/(Сила|Ловкость|Телосложение|Интеллект|Мудрость|Харизма)/, (m) => ABBR[m]).replace(' без доспеха', '').replace('дыхание под водой', 'дыхание в воде')
+        .replace(/^(сопротивление|иммунитет):? .+$/, '$1').replace(/^(места заняты): .+$/, '$1').replace(/^преимущество: .+$/, 'навык ▲');
+    return [cut, SHORTER[cut] || '', /^[А-ЯЁ][а-яё]+ [а-яё ]+$/.test(cut) ? 'своё умение' : ''].filter(Boolean);
 }
 export function shortHint(h) {
     if (h.dataset.short === undefined || !h.closest('.ft-new'))

@@ -12,6 +12,7 @@ import { tabIcon } from './magic-tabs.js';
 import { srcRef, hasDesc, onName, descSheet } from './desc.js';
 import { openStock } from './tabs/character2.js';
 import { originOfFeat } from './origin.js';
+import { heroCtx, offSheet } from './form.js';
 const TAB_WORDS = ({ acts: 'Умения', spells: 'Заклинания', book: 'Книга', items: 'Предметы', feats: 'Особенности' });
 const SRC_KIND = { class: 'класс', common: 'класс', subclass: 'подкласс', race: 'раса', bg: 'предыстория', feat: 'черта', option: 'выбор' };
 const COST_ACC = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакцию' };
@@ -31,23 +32,30 @@ export function featSrc(ctx, f, form) {
 }
 export function magicSections(ctx) {
     var _a, _b, _c, _d, _e, _f;
-    const m = magicOf(ctx);
-    const s = ctx.sheet;
+    const h = heroCtx(ctx);
+    const m = magicOf(h);
+    const s = h.sheet;
+    const shut = (no, o, c) => (!no ? c : {
+        ...c, tap: (e) => { if (!onName(e))
+            offSheet(ctx, h, { no, ...o }); },
+        ...(no === 'worn' ? { state: 'действует' } : { lit: false, t: { ...c.t, spent: true } }),
+    });
+    const actInfo = (a) => { var _a, _b; return ({ n: actLabel(a), refs: a.spell && a.item ? [`spell:${a.spell}`, `item:${(_a = a.src) === null || _a === void 0 ? void 0 : _a.id}`] : [`act:${a.id}`, ...(a.item ? [`item:${(_b = a.src) === null || _b === void 0 ? void 0 : _b.id}`] : [])], note: a.note }); };
     const out = [];
-    const actCell = (a, head) => ({
-        t: tileOf(ctx, { kind: 'act', act: a, head }), cls: 'm2-act',
+    const actCell = (a, head) => shut(a.no, actInfo(a), {
+        t: tileOf(h, { kind: 'act', act: a, head }), cls: 'm2-act',
         tap: (e) => { if (onName(e))
             return; openPinned(ctx, { k: 'act', id: a.id }) || ctx.drawer.show({ title: actLabel(a), body: (box) => say(box, a.note || '') }); },
     });
     const acts = [];
     for (const p of m.pools) {
         const src = (_b = (_a = s.res) === null || _a === void 0 ? void 0 : _a[p.id]) === null || _b === void 0 ? void 0 : _b.src;
-        const ref = p.acts.length ? undefined : srcRef(ctx, src);
+        const ref = p.acts.length ? undefined : srcRef(h, src);
         acts.push({
             key: `pool:${p.id}`,
             head: {
                 n: p.n, res: () => pips(p.left, p.max, 'pip-stone ' + resLook(p.id, src)),
-                ...(ref && hasDesc(ctx, ref) ? { open: () => descSheet(ctx, ref) } : { open: () => openStock(ctx, p.id), quiet: true }),
+                ...(ref && hasDesc(h, ref) ? { open: () => descSheet(h, ref) } : { open: () => openStock(ctx, p.id), quiet: true }),
             },
             cells: p.acts.map((x) => actCell(x.a, p.id)),
         });
@@ -90,8 +98,8 @@ export function magicSections(ctx) {
                 head: lvl
                     ? { n: 'круг', lvl, ...(slot ? { res: () => pips(slot.left, slot.max, 'pip-gem ' + resClass('slot')), ...slotsRead } : {}) }
                     : { n: 'Заговоры', small: 'без ячеек' },
-                cells: m.spells.filter((x) => x.rec.lvl === lvl).map((x) => ({
-                    t: tileOf(ctx, { kind: 'spell', rec: x.rec, sp: x.sp, srcs: x.srcs }), cls: 'm2-sp',
+                cells: m.spells.filter((x) => x.rec.lvl === lvl).map((x) => shut(x.srcs.every((y) => y.no) && x.sp.no, { n: x.rec.n, refs: [`spell:${x.rec.id}`] }, {
+                    t: tileOf(h, { kind: 'spell', rec: x.rec, sp: x.srcs.find((y) => !y.no) || x.sp, srcs: x.srcs }), cls: 'm2-sp',
                     tap: () => { openPinned(ctx, { k: 'spell', id: x.rec.id }); },
                 })),
             });
@@ -112,14 +120,14 @@ export function magicSections(ctx) {
         if (one.length) {
             groups.push({ key: 'items', cells: one.map((x) => {
                     const a = x.acts[0];
-                    return { t: tileOf(ctx, { kind: 'act', act: a }), cls: 'm2-item', tap: () => { openPinned(ctx, { k: 'act', id: a.id }) || itemSheet(ctx, x.uid); } };
+                    return shut(a.no, actInfo(a), { t: tileOf(h, { kind: 'act', act: a }), cls: 'm2-item', tap: () => { openPinned(ctx, { k: 'act', id: a.id }) || itemSheet(ctx, x.uid); } });
                 }) });
         }
         for (const x of m.items.filter((y) => y.acts.length > 1)) {
             groups.push({
                 key: `item:${x.uid}`,
                 head: { n: x.q !== undefined ? `${x.n} · ${x.q}` : x.n, res: x.ch ? () => pips(x.ch.left, x.ch.max, 'pip-gem ' + resClass('charge')) : undefined, open: () => itemSheet(ctx, x.uid) },
-                cells: x.acts.map((a) => ({ t: tileOf(ctx, { kind: 'act', act: a, head: x.uid }), cls: 'm2-item', tap: () => { openPinned(ctx, { k: 'act', id: a.id }) || itemSheet(ctx, x.uid); } })),
+                cells: x.acts.map((a) => shut(a.no, actInfo(a), { t: tileOf(h, { kind: 'act', act: a, head: x.uid }), cls: 'm2-item', tap: () => { openPinned(ctx, { k: 'act', id: a.id }) || itemSheet(ctx, x.uid); } })),
             });
         }
         out.push({ key: 'items', title: 'Предметы', tab: TAB_WORDS.items, groups });
@@ -129,14 +137,14 @@ export function magicSections(ctx) {
                     key: 'feats',
                     cells: m.feats.map((f) => {
                         var _a;
-                        const src = featSrc(ctx, f, ((_a = m.form) === null || _a === void 0 ? void 0 : _a.n) || '');
-                        return { t: tileOf(ctx, { kind: 'feat', f }), cls: 'm2-ft is-auto', note: src.n, alt: src.alt, lit: true, tap: () => featSheet(ctx, f) };
+                        const src = featSrc(h, f, ((_a = m.form) === null || _a === void 0 ? void 0 : _a.n) || '');
+                        return shut(f.no, { n: f.n, f }, { t: tileOf(h, { kind: 'feat', f }), cls: 'm2-ft is-auto', note: src.n, alt: src.alt, lit: true, tap: () => featSheet(h, f) });
                     }),
                 }] });
     }
     if (m.book.length) {
         const groups = [];
-        const cell = (b) => ({ t: tileOf(ctx, { kind: 'book', rec: b.rec }), cls: 'm2-bk', tap: () => bookSheet(ctx, b.rec) });
+        const cell = (b) => shut(b.no, { n: b.rec.n, refs: [`spell:${b.rec.id}`] }, { t: tileOf(h, { kind: 'book', rec: b.rec }), cls: 'm2-bk', tap: () => bookSheet(ctx, b.rec) });
         const rits = m.book.filter((b) => b.rec.ritual);
         const rest = m.book.filter((b) => !b.rec.ritual);
         if (rits.length)
@@ -329,13 +337,13 @@ export function mountMagic2(app, ctx) {
         return row;
     }
     function build() {
-        const { sections, form } = magicSections(ctx);
+        const { sections } = magicSections(ctx);
         const list = hl ? onlyCost(sections, hl) : sections;
         body.replaceChildren();
         secs = [];
         const says = [];
-        if (form)
-            says.push(`В облике: ${form.n}.`, form.poly ? 'Свои умения и заклинания вернутся вместе с вашим обликом.' : form.cast ? '' : 'Заклинания вернутся вместе с вашим обликом.');
+        if (ctx.sheet.body && !hl && sections.some((x) => x.groups.some((g) => g.cells.some((c) => c.lit === false))))
+            says.push(`Сейчас вы «${ctx.sheet.body.n}». Тусклое вернётся, когда снимете облик.`);
         if (hl && !list.length)
             says.push(`Нет ничего, что тратит ${COST_ACC[hl]}. Нажмите монету ещё раз, и вернётся всё.`);
         else if (!list.length)
@@ -357,7 +365,7 @@ export function mountMagic2(app, ctx) {
                 if (g.cells.length) {
                     const grid = markPlace(el('div', 'm2-grid'), `right.${sec.key}`);
                     for (const c of g.cells) {
-                        const b = tileEl(c.t, c.tap, { cls: c.cls, note: c.note, lit: c.lit });
+                        const b = tileEl(c.t, c.tap, { cls: c.cls, note: c.note, lit: c.lit, ...(c.state ? { state: c.state } : {}) });
                         if (c.alt)
                             b.dataset.alt = c.alt;
                         cells.set(b, c);
