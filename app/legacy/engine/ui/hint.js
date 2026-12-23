@@ -54,9 +54,16 @@ export function closeHint() {
     cur = null;
     c.off();
     c.at.classList.remove('is-hint-on');
-    c.node.classList.remove('is-in');
-    c.node.classList.add('is-out');
-    setTimeout(() => c.node.remove(), 170);
+    const node = c.node;
+    node.classList.remove('is-in');
+    node.classList.add('is-out');
+    if (getComputedStyle(node).animationName === 'none') {
+        node.remove();
+        return;
+    }
+    node.addEventListener('animationend', (e) => { if (e.target === node)
+        node.remove(); });
+    setTimeout(() => node.remove(), 230);
 }
 export const hintOpen = () => !!cur;
 export function showHint(host, at, d) {
