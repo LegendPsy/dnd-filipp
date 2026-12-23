@@ -14,12 +14,19 @@
 .is-won .lv-m-g { opacity: 1; }
 .is-won .lv-m-n { fill: #3a2410; }
 
-/* знак на портрете: на нижнем крае посередине, между «Назад» и щитом; нажимается 44 на 44 */
+/* знак на портрете: у нижнего края посередине, между «Назад» и щитом. Зона пальца 44 на 44 книзу сужается, как сам ромб:
+   прямоугольная отнимала бы у «Назад» и у щита их 44 точки. Весь видимый знак лежит в своей зоне */
 .hero-top .lv-plus {
-  appearance: none; position: absolute; z-index: 1; left: calc(50% - 25px); bottom: -6px; width: 44px; height: 44px; min-width: 0; min-height: 0; margin: 0; padding: 2px;
-  border: 0; border-radius: 12px; background: none; box-shadow: none;
+  appearance: none; position: absolute; z-index: 3; left: calc(50% - 26px); bottom: 0; width: 44px; height: 44px; min-width: 0; min-height: 0; margin: 0; padding: 3px 2px 0;
+  border: 0; border-radius: 12px; background: none; box-shadow: none; pointer-events: none;
 }
+.hero-top .lv-plus::before { content: ''; position: absolute; inset: 0; clip-path: polygon(0 0, 100% 0, 100% 45%, 56% 100%, 44% 100%, 0 45%); pointer-events: auto; }
 .hero-top .lv-plus .lv-m { filter: drop-shadow(0 1.5px 2px rgba(0, 0, 0, .65)); }
+/* узкий телефон: портрет меньше, поэтому и знак чуть меньше — иначе троим не хватает места под палец */
+@media (max-width: 345px) {
+  .hero-top .lv-plus .lv-m { width: 34px; height: 34px; margin: 0 auto; }
+  .hero-top .lv-plus::before { inset: -5px 0 4px; clip-path: polygon(0 0, 100% 0, 100% 18px, 54% 100%, 46% 100%, 0 18px); }
+}
 
 /* ── ОКНО ── */
 .lv-layer { position: absolute; inset: 0; z-index: 19; overflow: hidden; }
@@ -86,6 +93,8 @@
 .lv-body.has-more { --more: 26px; }
 .lv-body:has(.lv-jump) { --up: 0px; }
 .lv-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; align-content: start; }
+/* окно шире карточки, а плитка та же: лишнее место делится поровну слева, между колонками и справа */
+.lv-page .pk-tray { justify-content: space-evenly; padding-inline: 0; }
 .lv-page > .pk-h { margin: 5px 0 -2px; }
 .lv-page > .pk-h:first-child { margin-top: 0; }
 .lv-note { margin: 0; font: 400 13px/1.38 var(--f-text); color: var(--c-ink-soft); }

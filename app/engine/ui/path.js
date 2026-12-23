@@ -89,7 +89,7 @@ export function pathSheet(ctx, note) {
         who.append(pickRow(c?.n || cls, '', () => descSheet(ctx, 'cls:' + cls), { side: `${k} уровень ›` }));
         if (sub) who.append(pickRow(sub.n, '', () => descSheet(ctx, 'sub:' + sub.id), { side: `${c?.sub.n || ''} ›` }));
       }
-      const rules = pickRow('Правила мастера', rulesText(ctx), () => rulesSheet(ctx, () => { const t = rules.querySelector('.pk-row-t span'); if (t) t.textContent = rulesText(ctx); }), { side: '›' });
+      const rules = pickRow('Правила мастера', rulesText(ctx), () => rulesSheet(ctx), { side: '›' });
       rules.dataset.rules = '';
       who.append(rules);
       const h = pickHead('Уровни');
@@ -205,8 +205,8 @@ const rulesText = (ctx) => {
   return on.length ? `Включено: ${on.join(', ')}.` : 'Черты, второй класс, хиты.';
 };
 
-/** Правила мастера: строка включается и выключается нажатием. @param {any} ctx @param {() => void} changed @param {string} [note] */
-function rulesSheet(ctx, changed, note) {
+/** Правила мастера: строка включается и выключается нажатием. @param {any} ctx @param {string} [note] */
+function rulesSheet(ctx, note) {
   ctx.drawer.push({
     title: 'Правила мастера', sub: 'что разрешено за вашим столом',
     body: (/** @type {HTMLElement} */ box) => {
@@ -216,8 +216,8 @@ function rulesSheet(ctx, changed, note) {
         const on = isOn(ctx, r);
         const b = pickRow(r.n, r.s, () => {
           const res = ctx.play({ t: 'house.set', [r.kind]: r.k, on: !on });
-          if (!res.no) { ctx.redraw(); changed(); }
-          rulesSheet(ctx, changed, res.no?.n);
+          if (!res.no) ctx.redraw();
+          rulesSheet(ctx, res.no?.n);
         }, { cls: 'gr-rule', side: on ? 'включено' : 'выключено' });
         b.dataset.rule = r.k;
         setPicked(b, on);
