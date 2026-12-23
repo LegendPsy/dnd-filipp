@@ -139,6 +139,8 @@ export function rollToken(t, c) {
     return t.neg ? !ok : ok;
 }
 export function fitsRoll(e, c = {}) {
+    if (e.uid !== undefined && c.uid !== e.uid)
+        return false;
     return e.roll.every((raw) => rollToken(parseToken(raw), c));
 }
 export function splitIf(cond, s, sub) {
@@ -192,7 +194,7 @@ export class ModBag {
             this.byKey.set(e.k, [e]);
     }
     get(k, c, hpOk) {
-        return (this.byKey.get(k) || []).filter((e) => (c ? fitsRoll(e, c) : e.roll.length === 0) && (!hpOk || hpOk(e)));
+        return (this.byKey.get(k) || []).filter((e) => (c ? fitsRoll(e, c) : e.roll.length === 0 && e.uid === undefined) && (!hpOk || hpOk(e)));
     }
     keys(prefix) {
         return [...this.byKey.keys()].filter((k) => k.startsWith(prefix));
@@ -220,5 +222,5 @@ export function toEntry(m, src, s, sub) {
     const v = sub(m.v);
     if (v === null)
         return null;
-    return { k, v, op: rule.op, src, roll: parts.roll, ask: parts.ask, hp: parts.hp, once: m.once, if: m.if, ...(m.t !== undefined ? { t: m.t } : {}) };
+    return { k, v, op: rule.op, src, roll: parts.roll, ask: parts.ask, hp: parts.hp, once: m.once, if: m.if, ...(m.t !== undefined ? { t: m.t } : {}), ...((src === null || src === void 0 ? void 0 : src.onUid) !== undefined ? { uid: src.onUid } : {}) };
 }

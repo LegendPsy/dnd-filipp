@@ -2068,16 +2068,18 @@ function offerFacts(x) {
     return p.join(' · ');
 }
 export function rollsLine(ctx, r) {
-    var _a, _b, _c;
+    var _a, _b, _c, _d, _e;
     const ids = [...(((_b = (_a = r.out) === null || _a === void 0 ? void 0 : _a.cast) === null || _b === void 0 ? void 0 : _b.rolls) || []), ...(((_c = r.out) === null || _c === void 0 ? void 0 : _c.dmg) || [])];
-    const rolls = ids.map((id) => logOf(ctx, id)).filter(Boolean);
+    const hurt = ((_e = (_d = r.out) === null || _d === void 0 ? void 0 : _d.selfHurt) === null || _e === void 0 ? void 0 : _e.t) ? r.out.selfHurt : null;
+    const rolls = ids.filter((id) => id !== (hurt === null || hurt === void 0 ? void 0 : hurt.roll)).map((id) => logOf(ctx, id)).filter(Boolean);
+    const own = hurt ? ` Вам ${hurt.n} урона, его не уменьшить; хиты уже уменьшены.${r.out.given ? ` Цель восстанавливает ${r.out.given}.` : ''}` : '';
     if (!rolls.length)
-        return '';
+        return own;
     const sum = (f) => rolls.filter(f).reduce((a, x) => a + x.total, 0);
     const heal = sum((x) => x.kind === 'heal');
     const thp = sum((x) => x.kind === 'thp');
     const total = sum((x) => x.kind !== 'attack' && x.kind !== 'heal' && x.kind !== 'thp');
-    return `${total ? ` Урон ${total}.` : ''}${heal ? ` Лечение ${heal}.` : ''}${thp ? ` Временные хиты ${thp}.` : ''}`;
+    return `${total ? ` Урон ${total}.` : ''}${heal ? ` Лечение ${heal}.` : ''}${thp ? ` Временные хиты ${thp}.` : ''}${own}`;
 }
 export function askNeed(ctx, out, no, cmd, retry) {
     var _a, _b, _c, _d, _e, _f;
@@ -2460,7 +2462,7 @@ export function atkSheet(ctx, a, mode = {}) {
                 if (x.hit !== undefined)
                     fact('Попадание', `${signed(x.hit)} к к20`);
                 if (x.dc)
-                    fact('Спасбросок', `${AB_SAVE[x.save] || x.save}, Сл ${x.dc}${x.half ? ', при успехе половина' : ''}`);
+                    fact('Спасбросок', `${AB_SAVE[x.save] || x.save}, Сл ${x.dc}${x.half ? ', при успехе половина' : x.full ? ', урон и при успехе' : ''}`);
                 if (x.dmg)
                     fact('Урон', `${x.rep ? x.rep + ' × ' : ''}${dd(x.dmg)}${x.t && x.t !== 'roll' ? ' ' + dmgWord(x.t) : ''}${(x.extra || []).map((e) => ` + ${dd(e.d)} ${dmgWord(e.t)} (${e.n || ''})`).join('')}`);
                 if (a.kind === 'act') {
@@ -3010,7 +3012,7 @@ function spellStep(ctx, flow, a, rec, sp, mode = {}) {
                 flow.append(res);
         }
         flow.append(el('p', 'ft-note', [`${rec.n}: наложено${cmd.slot ? `, ячейка ${roman(cmd.slot)} круга` : ''}.`,
-            a.dc ? `Цели бросают спасбросок ${AB_SAVE[a.save] || a.save} против Сл ${a.dc}${a.half ? ': при успехе половина урона' : ''}.` : '',
+            a.dc ? `Цели бросают спасбросок ${AB_SAVE[a.save] || a.save} против Сл ${a.dc}${a.half ? ': при успехе половина урона' : a.full ? ': урон проходит и при успехе' : ''}.` : '',
             a.rep && dmg.length > 1 ? 'Каждый снаряд — своей цели или одной, как решите.' : ''].filter(Boolean).join(' ')));
         if (surge && !win)
             flow.append(surgeAsk(ctx, flow));
@@ -3611,7 +3613,7 @@ function withWords(ctx, r, cmd) {
         return '';
     const p = [`${names.join(', ')}${((_c = (_b = r.out) === null || _b === void 0 ? void 0 : _b.cast) === null || _c === void 0 ? void 0 : _c.max) ? ': урон по максимуму' : ''}.`];
     const h = (_d = r.out) === null || _d === void 0 ? void 0 : _d.selfHurt;
-    if (h)
+    if (h && !h.t)
         p.push(`${((_f = (_e = ctx.rules.acts.get(h.by)) === null || _e === void 0 ? void 0 : _e.a) === null || _f === void 0 ? void 0 : _f.n) || h.by} ранила вас: ${h.n} некротического урона, сопротивление не помогает. Хиты уже уменьшены.`);
     return p.join(' ');
 }

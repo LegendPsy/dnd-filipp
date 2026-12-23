@@ -8,6 +8,7 @@ export const forms = {
     kinds: {
         wild: { self: true, mind: true, gear: 'ask', gearOn: false, hold: false, hands: 'creature', voice: 'no', cast: 'flag', list: 'druid' },
         poly: { self: false, mind: false, gear: 'melt', gearOn: false, hold: false, hands: 'no', voice: 'no', cast: 'no' },
+        shapes: { self: false, mind: true, gear: 'melt', gearOn: false, hold: false, hands: 'no', voice: 'no', cast: 'no' },
         shape: { self: true, mind: true, gear: 'ask', gearOn: true, hold: true, hands: 'creature', voice: 'creature', cast: 'yes' },
     },
     looks: [
@@ -20,7 +21,7 @@ export const forms = {
         'beasthide-shifting', 'longtooth-shifting', 'swiftstride-shifting', 'wildhunt-shifting',
         'radiant-soul', 'radiant-consumption', 'necrotic-shroud',
         'alter-self', 'gaseous-form', 'guardian-of-nature', 'tashas-otherworldly-guise', 'tensers-transformation',
-        'draconic-transformation', 'investiture-of-flame', 'investiture-of-ice', 'investiture-of-stone', 'investiture-of-wind',
+        'wind-walk-cloud', 'draconic-transformation', 'investiture-of-flame', 'investiture-of-ice', 'investiture-of-stone', 'investiture-of-wind',
         'potion-of-gaseous-form-use', 'potion-of-aqueous-form-use', 'potion-of-dragons-majesty-use',
     ],
     one: [
@@ -67,7 +68,7 @@ export const forms = {
             'spiritual-focus',
         ],
         hands: [
-            'use-object', 'stabilize', 'grapple', 'magic-stone-throw',
+            'use-object', 'stabilize', 'grapple', 'magic-stone-throw', 'flame-blade-hit', 'shadow-blade-hit', 'produce-flame-throw', 'holy-weapon-burst',
             'deflect-missiles*', 'weapon-bond-*', 'psychic-blade*', 'man-disarming-attack', 'man-quick-toss', 'man-brace',
             'tavern-brawler-grab', 'stone-throw', 'mage-hand-legerdemain', 'spell-thief', 'minor-alchemy',
         ],

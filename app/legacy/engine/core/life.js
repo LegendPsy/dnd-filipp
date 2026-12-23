@@ -663,14 +663,18 @@ export function concDrop(c) {
     breakConc(c, 'drop');
 }
 export function endOn(c, trigger, keep, idle) {
-    var _a;
+    var _a, _b, _c, _d;
     for (const a of [...(c.st.act || [])]) {
         if (idle === null || idle === void 0 ? void 0 : idle.has(a.id))
             continue;
         if (keep && a.id === keep && a.src === 'spell')
             continue;
         const rec = actRec(c.rules, a);
-        const end = (_a = rec === null || rec === void 0 ? void 0 : rec.eff) === null || _a === void 0 ? void 0 : _a.end;
+        if ([].concat((_b = (_a = rec === null || rec === void 0 ? void 0 : rec.eff) === null || _a === void 0 ? void 0 : _a.condEnd) !== null && _b !== void 0 ? _b : []).includes((trigger)) && !((_c = a.opts) === null || _c === void 0 ? void 0 : _c.bare)) {
+            a.opts = { ...(a.opts || {}), bare: true };
+            c.dirty();
+        }
+        const end = (_d = rec === null || rec === void 0 ? void 0 : rec.eff) === null || _d === void 0 ? void 0 : _d.end;
         const list = Array.isArray(end) ? end : end ? [end] : [];
         if (!list.includes(trigger))
             continue;

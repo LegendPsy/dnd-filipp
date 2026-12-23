@@ -31,7 +31,7 @@ function ctxOf(q) {
             atk.add('unarmed');
         if (a.thrown)
             atk.add('throw');
-        return { atk, ab: a.ab, weapon: new Set(a.props || []), prof: a.prof, spell: a.kind === 'spell', spellId: a.kind === 'spell' ? a.with : undefined, cls: a.cls, lvl: a.lvl, ...(a.with !== undefined && a.kind !== 'spell' ? { with: a.with } : {}), ...(q.ctx || {}) };
+        return { atk, ab: a.ab, weapon: new Set(a.props || []), prof: a.prof, spell: a.kind === 'spell', spellId: a.kind === 'spell' ? a.with : undefined, cls: a.cls, lvl: a.lvl, ...(a.with !== undefined && a.kind !== 'spell' ? { with: a.with } : {}), ...(a.uid !== undefined ? { uid: a.uid } : {}), ...(q.ctx || {}) };
     }
     if (q.kind === 'skill')
         return { ab: (_a = D.SKILLS[q.skill || '']) === null || _a === void 0 ? void 0 : _a.ab, ...(q.ctx || {}) };

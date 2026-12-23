@@ -1,7 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: rules/2014/spells/twin.js
 export const twin = {
-    alarm: false, 'animate-dead': false, 'animate-objects': false, 'antipathy-sympathy': false, 'arcane-eye': false, 'arcane-gate': false,
+    alarm: false, 'animal-shapes': false, 'wind-walk': false, 'bones-of-the-earth': false, 'druid-grove': false, 'animate-dead': false, 'animate-objects': false, 'antipathy-sympathy': false, 'arcane-eye': false, 'arcane-gate': false,
     'arcane-lock': false, 'bigbys-hand': false, 'blade-of-disaster': false, catapult: false, ceremony: false, clairvoyance: false,
     clone: false, 'conjure-animals': false, 'conjure-celestial': false, 'conjure-elemental': false, 'conjure-fey': false,
     'conjure-minor-elementals': false, 'conjure-woodland-beings': false, 'continual-flame': false, 'control-flames': false,

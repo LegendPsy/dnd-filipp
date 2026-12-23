@@ -2,7 +2,7 @@
 // Исходник: engine/create/levelup.js
 import * as D from '../format/dict.js';
 import { makeRules } from '../format/check.js';
-import { walkHero, checkHero, castOf, maxSpellLvl } from '../format/hero.js';
+import { walkHero, checkHero, castOf, maxSpellLvl, sharedSwap } from '../format/hero.js';
 import { derive } from '../core/derive.js';
 import { grownRoll } from '../core/things.js';
 import { cryptoSource } from '../core/dice.js';
@@ -476,9 +476,14 @@ export function leveler(rules) {
                 continue;
             const map = w0.gswap.get(o.id) || new Map();
             const now = gs.map((g) => { var _a; return (_a = map.get(g.id)) !== null && _a !== void 0 ? _a : g.id; });
-            put(o.id, o.f.n, { spells: {} }, now, (outId) => {
+            put(o.id, gs.some((g) => g.swap.with) ? `${o.f.n} (вместо обычной замены)` : o.f.n, { spells: {} }, now, (outId) => {
                 var _a;
                 const g = gs[now.indexOf(outId)] || gs[0];
+                if (g.swap.with) {
+                    const know = new Set(before(hero).spells.map((s) => s.id));
+                    return candidates(hero, dr, { id: o.id, n: 1, from: { spells: { lists: g.swap.lists, lvl: 'slot' } }, cls: dr.cls, k })
+                        .filter((c) => !now.includes(c.id)).map((c) => ({ ...c, ok: !know.has(c.id), ...(know.has(c.id) ? { why: 'уже знаете' } : {}) }));
+                }
                 const lvl = (_a = R.spells.get(outId)) === null || _a === void 0 ? void 0 : _a.lvl;
                 const tce = opt(hero, 'tce');
                 const know = new Set(before(hero).spells.map((s) => s.id));
@@ -602,8 +607,13 @@ export function leveler(rules) {
         }
         if (id.startsWith('swap:')) {
             const key = id.slice(5);
-            if (v && (v.out || v.in))
+            if (v && (v.out || v.in)) {
                 t.swap[key] = { out: v.out, in: v.in };
+                const own = was(hero).owned;
+                for (const other of Object.keys(t.swap))
+                    if (sharedSwap(R, key, own) === other || sharedSwap(R, other, own) === key)
+                        delete t.swap[other];
+            }
             else
                 delete t.swap[key];
             return prune(hero, t);

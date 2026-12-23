@@ -511,8 +511,24 @@ function uses(r, path, u, ctx) {
     recharge(r, path + '.on', u.on);
 }
 function effect(r, path, e, ctx) {
-    if (!shape(r, path, e, [], ['id', 'dur', 'rolled', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'alter', 'turn', 'cap', 'foe', 'durUp', 'stay', 'once', 'spend', 'pick', 'ask', 'them', 'foeAdv', 'hit', 'att']))
+    if (!shape(r, path, e, [], ['id', 'dur', 'rolled', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'alter', 'turn', 'cap', 'foe', 'durUp', 'stay', 'once', 'spend', 'pick', 'ask', 'them', 'foeAdv', 'hit', 'att', 'weapon', 'types', 'from', 'condEnd']))
         return;
+    if (e.weapon !== undefined && shape(r, path + '.weapon', e.weapon, [], ['not', 'only', 'other'])) {
+        if (e.weapon.not !== undefined && e.weapon.not !== 'magic')
+            r.add(path + '.weapon.not', "только 'magic'");
+        if (e.weapon.other !== undefined && e.weapon.other !== true)
+            r.add(path + '.weapon.other', 'только true');
+        for (const id of e.weapon.only || [])
+            ctx.later(() => { var _a; if (!((_a = ctx.rules.items.get(id)) === null || _a === void 0 ? void 0 : _a.weapon))
+                r.add(path + '.weapon.only', `оружия «${id}» нет`); });
+    }
+    if (e.types !== undefined)
+        for (const t of e.types)
+            oneOf(r, path + '.types', t, D.DAMAGE, 'вид урона');
+    if (e.from !== undefined && e.from !== 'next-turn')
+        r.add(path + '.from', "только 'next-turn'");
+    if (e.condEnd !== undefined)
+        trigger(r, path + '.condEnd', e.condEnd);
     if (e.foeAdv !== undefined && e.foeAdv !== true)
         r.add(path + '.foeAdv', 'только true');
     if (e.hit !== undefined && e.hit !== true)
@@ -530,8 +546,10 @@ function effect(r, path, e, ctx) {
             const seen = new Set();
             e.pick.forEach((w, i) => {
                 const p = `${path}.pick[${i}]`;
-                if (!shape(r, p, w, ['id', 'n'], ['mods', 'cond', 'note', 'turn']))
+                if (!shape(r, p, w, ['id', 'n'], ['mods', 'cond', 'note', 'turn', 'thp']))
                     return;
+                if (w.thp !== undefined)
+                    num(r, p + '.thp', w.thp, ctx);
                 if (w.turn !== undefined && shape(r, p + '.turn', w.turn, ['thp'], []))
                     num(r, p + '.turn.thp', w.turn.thp, ctx);
                 for (const c of w.cond || [])
@@ -683,9 +701,13 @@ function doPart(r, path, o, ctx) {
         else
             o.dmg.forEach((d, i) => {
                 const p = `${path}.dmg[${i}]`;
-                if (!shape(r, p, d, ['d', 't'], ['apart', 'half']))
+                if (!shape(r, p, d, ['d', 't'], ['apart', 'half', 'crit', 'up']))
                     return;
                 num(r, p + '.d', d.d, ctx);
+                if (d.up !== undefined && d.up !== true)
+                    r.add(p + '.up', 'только true: часть, которая появляется со старшей ячейки');
+                if (d.crit !== undefined)
+                    num(r, p + '.crit', d.crit, ctx);
                 if (d.apart !== undefined && d.apart !== true && d.apart !== 'other')
                     r.add(p + '.apart', 'true или other');
                 if (d.half !== undefined && d.half !== true)
@@ -813,10 +835,12 @@ function doPart(r, path, o, ctx) {
         tags(r, path + '.summon', s.tags);
     }
     if (o.form !== undefined && shape(r, path + '.form', o.form, ['kind', 'from', 'cr'], ['fly', 'swim', 'hours'])) {
-        oneOf(r, path + '.form.kind', o.form.kind, ['wild', 'poly', 'shape'], 'вид облика');
-        if (shape(r, path + '.form.from', o.form.from, [], ['type', 'only', 'not'])) {
+        oneOf(r, path + '.form.kind', o.form.kind, ['wild', 'poly', 'shape', 'shapes'], 'вид облика');
+        if (shape(r, path + '.form.from', o.form.from, [], ['type', 'only', 'not', 'notSize'])) {
             if (o.form.from.type !== undefined)
                 oneOf(r, path + '.form.from.type', o.form.from.type, D.CREATURE_TYPES, 'вид существа');
+            for (const t of o.form.from.notSize || [])
+                oneOf(r, path + '.form.from.notSize', t, D.SIZES, 'размер');
             for (const t of o.form.from.not || [])
                 oneOf(r, path + '.form.from.not', t, D.CREATURE_TYPES, 'вид существа');
             for (const c of o.form.from.only || [])
@@ -840,7 +864,7 @@ function doPart(r, path, o, ctx) {
     if (o.hook !== undefined)
         oneOf(r, path + '.hook', o.hook, D.HOOKS, 'особая механика (dict.HOOKS)');
 }
-const ACT_FIELDS = ['id', 'n', 'bare', 'as', 'cost', 'when', 'at', 'pay', 'payAlt', 'use', 'if', 'combo', 'advReroll', 'recharge', 'multi', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'table', 'noConc', 'spellDur', 'anyRoll', 'kinds', ...DO_FIELDS, ...ATK_ROW_FIELDS];
+const ACT_FIELDS = ['id', 'n', 'bare', 'as', 'cost', 'when', 'at', 'pay', 'payAlt', 'use', 'if', 'combo', 'advReroll', 'recharge', 'multi', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'table', 'noConc', 'spellDur', 'anyRoll', 'kinds', 'critAt', ...DO_FIELDS, ...ATK_ROW_FIELDS];
 export const GRANT_ONLY = ['unarmed', 'weapon', 'melee', 'melee-weapon', 'ranged-weapon', 'thrown'];
 function act(r, path, a, ctx) {
     var _a;
@@ -958,11 +982,13 @@ function act(r, path, a, ctx) {
             if (shape(r, path + '.multi', m, ['a', 'n'], []))
                 num(r, path + '.multi.n', m.n, ctx);
     }
+    if (a.critAt !== undefined && !(isInt(a.critAt) && a.critAt > 1 && a.critAt < 20 && a.atk))
+        r.add(path + '.critAt', 'крит с этого числа на к20: у атаки');
     for (const k of ['next', 'after', 'swap', 'crit'])
         if (a[k] !== undefined && a[k] !== true)
             r.add(`${path}.${k}`, 'только true');
-    if (a.next && (a.cost !== 'auto' || !['my-hit', 'miss'].includes(a.when)))
-        r.add(path + '.next', "заряд next — cost 'auto' и when 'my-hit' или 'miss'");
+    if (a.next && (!['auto', 'free'].includes(a.cost) || !['my-hit', 'miss'].includes(a.when)))
+        r.add(path + '.next', "заряд next — cost 'auto' (сам) или 'free' (решает игрок) и when 'my-hit' или 'miss'");
     if (a.next && a.after)
         r.add(path, 'next и after вместе нельзя');
     if (a.store !== undefined) {
@@ -1022,7 +1048,10 @@ function grant(r, path, g, ctx) {
         alters(r, path + '.alter', g.alter, ctx);
     if (g.swap !== undefined && g.how !== 'known' && g.how !== 'prepared')
         r.add(path + '.swap', 'заменять можно только известное или подготовленное заклинание');
-    if (g.swap !== undefined && shape(r, path + '.swap', g.swap, [], ['schools', 'lists'])) {
+    if (g.swap !== undefined && shape(r, path + '.swap', g.swap, [], ['schools', 'lists', 'with'])) {
+        if (g.swap.with !== undefined)
+            ctx.later(() => { if (!ctx.rules.choices.has(g.swap.with))
+                r.add(path + '.swap.with', `выбора «${g.swap.with}» нет`); });
         for (const s of g.swap.schools || [])
             oneOf(r, path + '.swap.schools', s, D.SCHOOLS, 'школа');
         for (const s of g.swap.lists || [])
@@ -1628,7 +1657,7 @@ function backgroundRec(r, x, ctx) {
     (x.feats || []).forEach((f, i) => feature(r, `${path}.feats[${i}] ${f.id}`, f, ctx));
     (x.alt || []).forEach((f, i) => feature(r, `${path}.alt[${i}] ${f.id}`, f, ctx));
 }
-const SPELL_FIELDS = [...BASE, 'lvl', 'school', 'ritual', 'time', 'when', 'comp', 'mat', 'dur', 'conc', 'lists', 'listsOpt', 'where', 'zone', 'on', 'grant', 'twin', 'saveLater', 'later', ...DO_FIELDS];
+const SPELL_FIELDS = [...BASE, 'lvl', 'school', 'ritual', 'time', 'when', 'comp', 'mat', 'dur', 'conc', 'lists', 'listsOpt', 'where', 'zone', 'on', 'grant', 'twin', 'saveLater', 'later', 'durUp', 'freeAt', 'critAt', 'hurts', ...DO_FIELDS];
 const ON_GO = ['heal', 'cure', 'revive'];
 function onMeRec(r, path, o, ctx) {
     if ((o === null || o === void 0 ? void 0 : o.skip) === true) {
@@ -1672,12 +1701,14 @@ function spellRec(r, s, ctx) {
         r.add(path + '.ritual', 'только true');
     if (s.saveLater !== undefined && (s.saveLater !== true || s.save))
         r.add(path + '.saveLater', 'только true и без save');
-    if (s.later !== undefined && shape(r, path + '.later', s.later, [], ['save', 'dmg', 'atk'])) {
+    if (s.later !== undefined && shape(r, path + '.later', s.later, [], ['save', 'dmg', 'atk', 'heal'])) {
         const L = s.later;
         if (L.save !== undefined && !(L.save && [].concat(L.save.ab).every((a) => D.ABILITIES.includes(a))))
             r.add(path + '.later.save', 'save: { ab } — характеристика или список');
         if (L.dmg !== undefined && !(Array.isArray(L.dmg) && L.dmg.every((d) => d && typeof d.d === 'string' && [].concat(d.t).every((t) => t in D.DAMAGE))))
             r.add(path + '.later.dmg', 'dmg: [{ d, t }]');
+        if (L.heal !== undefined && typeof L.heal !== 'string')
+            r.add(path + '.later.heal', 'формула лечения');
         if (L.atk !== undefined && !['melee-spell', 'ranged-spell'].includes(L.atk))
             r.add(path + '.later.atk', "'melee-spell' или 'ranged-spell'");
     }
@@ -1707,6 +1738,18 @@ function spellRec(r, s, ctx) {
         }
     }
     dur(r, path + '.dur', s.dur);
+    if (s.durUp !== undefined)
+        for (const [k, v] of Object.entries(s.durUp)) {
+            if (!(isInt(Number(k)) && Number(k) > s.lvl && Number(k) <= 9))
+                r.add(path + '.durUp', 'круг ячейки выше круга заклинания');
+            dur(r, `${path}.durUp.${k}`, v);
+        }
+    if (s.freeAt !== undefined && !(s.conc && isInt(s.freeAt) && s.freeAt > s.lvl && s.freeAt <= 9))
+        r.add(path + '.freeAt', 'круг ячейки, у заклинания с концентрацией');
+    if (s.hurts !== undefined && shape(r, path + '.hurts', s.hurts, ['d', 't'], ['give'])) {
+        num(r, path + '.hurts.d', s.hurts.d, ctx);
+        oneOf(r, path + '.hurts.t', s.hurts.t, D.DAMAGE, 'вид урона');
+    }
     if (s.conc !== undefined && s.conc !== true)
         r.add(path + '.conc', 'только true');
     if (s.conc && (s.dur === 'inst' || /^upto /.test(s.dur)))

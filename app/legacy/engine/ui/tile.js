@@ -104,7 +104,7 @@ export function gistDice(f, slot, lvl) {
     return out.join(' + ');
 }
 export function spellGist(ctx, rec) {
-    var _a;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
     const slot = rec.lvl || 0, lvl = ctx.sheet.lvl || 1;
     if (rec.dmg) {
         const list = Array.isArray(rec.dmg) ? rec.dmg : [{ d: rec.dmg, t: rec.t }];
@@ -137,6 +137,18 @@ export function spellGist(ctx, rec) {
         return 'усиление бросков';
     if (SPELL_GIST[rec.id])
         return SPELL_GIST[rec.id];
+    const later = ((_c = (_b = rec.later) === null || _b === void 0 ? void 0 : _b.dmg) === null || _c === void 0 ? void 0 : _c[0]) || ((_g = (_f = (_e = (_d = rec.eff) === null || _d === void 0 ? void 0 : _d.acts) === null || _e === void 0 ? void 0 : _e.find((a) => a.dmg)) === null || _f === void 0 ? void 0 : _f.dmg) === null || _g === void 0 ? void 0 : _g[0]) || rec.hurts;
+    if (later) {
+        const d = gistDice(later.d, slot, lvl);
+        if (d)
+            return typeof later.t === 'string' && !rec.hurts ? `${d} ${dmgWord(later.t)}` : `${d} урона`;
+    }
+    const heal = ((_h = rec.later) === null || _h === void 0 ? void 0 : _h.heal) || ((_l = (_k = (_j = rec.eff) === null || _j === void 0 ? void 0 : _j.acts) === null || _k === void 0 ? void 0 : _k.find((a) => a.heal)) === null || _l === void 0 ? void 0 : _l.heal);
+    if (heal) {
+        const d = gistDice(heal, slot, lvl);
+        if (d)
+            return `лечение ${d}`;
+    }
     if (rec.note)
         return String(rec.note).split(/[;.]/)[0];
     return '';

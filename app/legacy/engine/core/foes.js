@@ -479,7 +479,7 @@ export function foesApply(c, rec, plan, rolls) {
     if (Object.keys(by).length) {
         const to = [];
         for (const id of plan.ids) {
-            const ok = plan.ok.includes(id);
+            const ok = plan.ok.includes(id) && !rec.save.full;
             if (ok && !rec.save.half)
                 continue;
             delete c.out.hurt;

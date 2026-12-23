@@ -246,7 +246,9 @@ function walkRaw(hero, rules, r) {
             r.add(p, `заклинания «${sw.in}» нет`);
         else {
             useRec(p, s);
-            if (out && s.lvl !== out.lvl)
+            if (g.swap.with)
+                validPick(p, { id: sw.c, n: 1, from: { spells: { lists: g.swap.lists, lvl: 'slot' } }, cls, k }, sw.in);
+            else if (out && s.lvl !== out.lvl)
                 r.add(p, `«${sw.in}» ${s.lvl} круга, а менять можно только на ${out.lvl} круг`);
             if (g.swap.schools && !g.swap.schools.includes(s.school))
                 r.add(p, `«${sw.in}» не той школы (можно: ${g.swap.schools.join(', ')})`);
@@ -1588,4 +1590,10 @@ function bag(r, hero, rules, attMax = 3) {
         else if (!(isInt(v) && v >= 0))
             r.add(`bag.money.${k}`, 'целое не меньше 0');
     }
+}
+export function sharedSwap(rules, c, owned) {
+    var _a, _b;
+    if (rules.choices.has(c))
+        return undefined;
+    return (_b = (((_a = owned.find((x) => x.id === c)) === null || _a === void 0 ? void 0 : _a.f.spells) || []).find((g) => { var _a; return (_a = g.swap) === null || _a === void 0 ? void 0 : _a.with; })) === null || _b === void 0 ? void 0 : _b.swap.with;
 }

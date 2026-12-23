@@ -352,7 +352,7 @@ export function selfCare(hero, kind, rulesIn) {
         }
     };
     const ok = (r) => !r || (r.code === 'need' && !!r.need && (r.need.from === undefined || r.need.from.length > 0));
-    const fits = (rec) => { var _a; return !!rec && !!rec[field] && !rec.summon && !rec.form && !rec.zone && !rec.when && ((_a = rec.tgt) === null || _a === void 0 ? void 0 : _a.self) !== 'no'; };
+    const fits = (rec) => { var _a; return !!rec && !!rec[field] && !rec.summon && !rec.form && !rec.zone && !rec.when && ((_a = rec.tgt) === null || _a === void 0 ? void 0 : _a.self) !== false; };
     const sub = base.subst();
     const diceAt = (f, owner, more) => {
         try {
@@ -416,7 +416,7 @@ export function selfCare(hero, kind, rulesIn) {
         const how = (_f = (_e = view[field]) !== null && _e !== void 0 ? _e : raw[field]) !== null && _f !== void 0 ? _f : (fromSpell ? diceAt(rec[field], {}, { slot: (_g = view.slot) !== null && _g !== void 0 ? _g : rec.lvl }) : undefined);
         if (!how)
             continue;
-        if (!raw[field] && ((_h = raw.tgt) === null || _h === void 0 ? void 0 : _h.self) === 'no')
+        if (!raw[field] && ((_h = raw.tgt) === null || _h === void 0 ? void 0 : _h.self) === false)
             continue;
         seen.add(view.id);
         const cmd = { t: 'use', act: view.id, opts: { self: true } };

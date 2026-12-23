@@ -18,7 +18,7 @@ export const divineSoul = {
             mods: [{ k: 'pool.sorcerer-cantrips', v: 'cleric' }, { k: 'pool.sorcerer-spells', v: 'cleric' }],
             choose: [{
                     id: 'divine-affinity', n: 'Склонность',
-                    from: { opts: AFFINITY.map(([id, n, en, spell]) => ({ id, n, en, spells: [{ id: spell, how: 'known', cls: SORC, swap: { lists: ['cleric'] } }] })) },
+                    from: { opts: AFFINITY.map(([id, n, en, spell]) => ({ id, n, en, spells: [{ id: spell, how: 'known', cls: SORC, swap: { lists: ['cleric'], with: 'sorcerer-spells' } }] })) },
                 }],
         },
         {
