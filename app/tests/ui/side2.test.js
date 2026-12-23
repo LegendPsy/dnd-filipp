@@ -1,0 +1,218 @@
+// Левая шторка «Все броски» в версии 2.0 (engine/ui/side2.js; Алексей 2026-12-23: «плитки не наши… вкладки с плитками
+// навыков конфликтуют»):
+//  — 31 бросок плитками одного размера, все на первом экране без прокрутки на любом телефоне;
+//  — плитка усиления ровно того же размера, что на «Бое»;
+//  — у героев всех 13 классов на 1, 11 и 20 уровне ничего не обрезано и не наезжает, всё нажимается пальцем;
+//  — режим броска: нажатие включает, второе гасит; усиление «на следующий бросок» зажигает его само;
+//  — итог броска встаёт внизу и не закрывает ни режим, ни плитки; «Что это?» объясняет и бросает;
+//  — облик зверя назван, инициатива на своём месте; нынешний вид не затронут.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { startServer } from '../helpers/server.js';
+import { launch, watchErrors, waitReady } from '../helpers/browser.js';
+import { PHONES } from '../helpers/phones.js';
+import { scanTouch, MIN_FONT, MIN_TAP } from '../helpers/touch.js';
+import { scanLook } from '../helpers/sweep.js';
+import { walk } from '../rules/helpers.js';
+import { rules2014 } from '../../rules/2014/index.js';
+
+/** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
+/** @type {import('playwright').Browser} */ let browser;
+/** @type {import('playwright').Browser} */ let browserNow;
+
+before(async () => {
+  server = await startServer();
+  browser = await launch({ ui: '2' });
+  browserNow = await launch({ ui: '1' });
+});
+after(async () => {
+  await browser?.close();
+  await browserNow?.close();
+  await server?.close();
+});
+
+/** Открыть шторку жестом у героя стенда. @param {import('playwright').Browser} b @param {typeof PHONES[number]} ph @param {{hero?: string, own?: any}} [o] */
+async function openSide(b, ph, o = {}) {
+  const ctx = await b.newContext({ ...ph.options, hasTouch: true });
+  if (o.own) await ctx.addInitScript((h) => { /** @type {any} */ (globalThis).APP_STAND_HERO = h; }, o.own);
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl + 'stand/sheet/?tab=fight' + (o.hero ? `&hero=${o.hero}` : ''));
+  await waitReady(page);
+  await swipeOpen(page);
+  return { ctx, page, errors };
+}
+
+/** @param {import('playwright').Page} page */
+async function swipeOpen(page) {
+  await page.evaluate(() => {
+    const t = /** @type {Element} */ (document.elementFromPoint(100, 400));
+    const at = (/** @type {number} */ x) => new Touch({ identifier: 1, target: t, clientX: x, clientY: 400 });
+    t.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [at(100)], changedTouches: [at(100)] }));
+    t.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [at(300)] }));
+  });
+  await page.locator('.side-layer.is-open').waitFor();
+  await page.waitForTimeout(350);
+}
+
+/** Что не так с бросками: размеры, первый экран, наезды имени на число. @param {import('playwright').Page} page */
+const rolls = (page) => page.evaluate(() => {
+  const size = (/** @type {Element} */ e) => { const r = e.getBoundingClientRect(); return `${r.width.toFixed(1)}×${r.height.toFixed(1)}`; };
+  const all = [...document.querySelectorAll('.side2 .side-r')];
+  const view = /** @type {Element} */ (document.querySelector('.side-body')).getBoundingClientRect();
+  const fight = document.querySelector('.fight .ft-fields .ft-card[data-tile]');
+  const boosts = [...document.querySelectorAll('.side2 .side-act')];
+  const text = (/** @type {Element} */ n) => { const r = document.createRange(); r.selectNodeContents(n); return [...r.getClientRects()]; };
+  return {
+    n: all.length,
+    sizes: [...new Set(all.map(size))],
+    below: all.filter((b) => b.getBoundingClientRect().bottom > view.bottom + 0.5).map((b) => b.textContent),
+    fight: fight ? size(fight) : '',
+    boosts: [...new Set(boosts.map(size))],
+    cross: all.filter((b) => {
+      const v = text(/** @type {Element} */ (b.querySelector('.side-r-v')))[0];
+      const box = b.getBoundingClientRect();
+      const t = /** @type {HTMLElement} */ (b.querySelector('.side-r-t'));
+      const h = b.querySelector('.side-r-h');
+      return text(t).some((r) => r.right > box.right - 1) || t.getBoundingClientRect().bottom > /** @type {Element} */ (b.querySelector('.side-r-v')).getBoundingClientRect().top + 1 || t.scrollHeight > t.clientHeight + 3
+        || (!!h && (h.scrollWidth > h.clientWidth + 0.5 || text(h).some((r) => r.right > v.left)));
+    }).map((b) => b.textContent),
+  };
+});
+
+test('герои всех классов на 1, 11 и 20 уровне: одна плитка, все броски на первом экране, ничего не обрезано', async () => {
+  const bundle = rules2014();
+  /** @type {string[]} */
+  const bad = [];
+  let n = 0;
+  for (const cls of bundle.classes) {
+    const subs = bundle.subclasses.filter((/** @type {any} */ s) => s.cls === cls.id);
+    /** @type {Map<number, any>} */
+    const heroes = new Map();
+    walk(subs[1 % subs.length].id, bundle, (l, hero) => { if ([1, 11, 20].includes(l)) heroes.set(l, { ...structuredClone(hero), who: { name: 'Герой' } }); }, cls.id);
+    for (const [lvl, own] of heroes) {
+      const ph = PHONES[(n += 1) % PHONES.length];
+      const who = `${cls.n} ${lvl}, ${ph.name}`;
+      const { ctx, page, errors } = await openSide(browser, ph, { own });
+      // каждый третий герой — широким шрифтом, как на сборке GitHub и на части Android
+      if (n % 3 === 0) {
+        await page.addStyleTag({ content: '*{font-family:"DejaVu Sans","Verdana" !important}' });
+        await page.evaluate(() => dispatchEvent(new Event('resize')));
+        await page.waitForTimeout(80);
+      }
+      const r = await rolls(page);
+      if (r.n !== 31) bad.push(`${who}: бросков ${r.n}`);
+      if (r.sizes.length !== 1) bad.push(`${who}: плитки разного размера ${r.sizes.join(', ')}`);
+      if (r.below.length) bad.push(`${who}: не на первом экране ${r.below.join(', ')}`);
+      if (r.cross.length) bad.push(`${who}: название и число мешают друг другу: ${r.cross.join(', ')}`);
+      if (r.boosts.length > 1 || (r.boosts.length && r.fight && r.boosts[0] !== r.fight)) bad.push(`${who}: усиления ${r.boosts.join(', ')}, на «Бое» ${r.fight}`);
+      /** @type {Set<string>} */
+      const seen = new Set();
+      for (const top of [0, 9999]) {
+        await page.evaluate((y) => { /** @type {HTMLElement} */ (document.querySelector('.side-body')).scrollTop = y; }, top);
+        for (const x of [...await page.evaluate(scanLook), ...await page.evaluate(scanTouch, { minFont: MIN_FONT, minTap: MIN_TAP })]) {
+          const k = `${x.kind} ${x.sel} «${x.text}» ${x.v}`;
+          if (!seen.has(k)) { seen.add(k); bad.push(`${who}: ${k}`); }
+        }
+      }
+      for (const e of errors) bad.push(`${who}: ${e}`);
+      await ctx.close();
+    }
+  }
+  assert.deepEqual(bad, []);
+});
+
+test('режим броска: нажатие включает, второе гасит; виды бросков различаются; кружков «i» нет', async () => {
+  const { ctx, page, errors } = await openSide(browser, PHONES[0]);
+  const adv = page.locator('.s2-mode .mode-adv');
+  assert.equal(await page.locator('.s2-mode .mode-b').count(), 2, 'две кнопки: «Обычный» — это когда не горит ни одна');
+  assert.equal(await page.locator('.s2-mode .is-on').count(), 0);
+  await adv.click();
+  assert.equal(await adv.getAttribute('aria-pressed'), 'true');
+  await page.locator('.side-r[data-skill="stealth"]').click();
+  assert.match(await page.locator('.side-out-d').innerText(), /\d+.*\d+/, 'бросок с преимуществом: два кубика');
+  const lit = page.locator('.s2-mode .is-on');
+  if (await lit.count()) await lit.click();
+  assert.equal(await page.locator('.s2-mode .is-on').count(), 0, 'второе нажатие гасит');
+  assert.deepEqual(await page.$$eval('.s2-sec', (ss) => ss.map((s) => [/** @type {HTMLElement} */ (s).dataset.sec, s.querySelectorAll('.side-r').length])), [['check', 6], ['save', 6], ['skill', 18]]);
+  assert.equal(await page.locator('.side .side-i').count(), 0);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('итог броска внизу: режим и плитки открыты', async () => {
+  for (const ph of PHONES) {
+    const { ctx, page } = await openSide(browser, ph);
+    await page.locator('.side-r.is-save[data-k="roll.save-dex-"]').click();
+    assert.equal(await page.locator('.side-out-n').innerText(), 'Спасбросок: Ловкость');
+    const hid = await page.evaluate(() => {
+      const f = /** @type {Element} */ (document.querySelector('.side-float')).getBoundingClientRect();
+      return [...document.querySelectorAll('.side2 :is(.side-r, .mode-b)')].filter((b) => b.getBoundingClientRect().bottom > f.top + 0.5).map((b) => b.textContent);
+    });
+    assert.deepEqual(hid, [], `${ph.name}: итог ничего не закрывает`);
+    await ctx.close();
+  }
+});
+
+test('усиление: «Усиления» докатывают, плитка открывает окно, включённое видно наверху и внизу и снимается', async () => {
+  const { ctx, page, errors } = await openSide(browser, PHONES[0]);
+  await page.locator('.s2-boosts').click();
+  await page.waitForTimeout(600);
+  assert.equal(await page.locator('.side.is-low').count(), 1, 'внизу теперь «К броскам»');
+  await page.locator('.side-act', { hasText: 'Поток хаоса' }).click();
+  await page.locator('.si-do').click();
+  await page.waitForTimeout(300);
+  await page.locator('.s2-boosts').click();
+  await page.waitForTimeout(600);
+  assert.match(await page.locator('.s2-boosts').innerText(), /включено/);
+  assert.match(await page.locator('.s2-mode .mode-adv.is-on').innerText(), /Поток хаоса/);
+  await page.locator('.s2-mode .mode-adv').click();
+  assert.equal(await page.locator('.s2-mode .is-on').count(), 0, 'нажатие сняло усиление');
+  assert.doesNotMatch(await page.locator('.s2-boosts').innerText(), /включено/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('«Что это?»: разделы и знаки словами, строка открывает характеристику, оттуда можно бросить', async () => {
+  const { ctx, page, errors } = await openSide(browser, PHONES[1]);
+  await page.locator('.s2-help').click();
+  assert.equal(await page.locator('.s2-row').count(), 7, 'инициатива и шесть характеристик');
+  await page.locator('.s2-row', { hasText: 'Ловкость' }).last().click();
+  await page.waitForTimeout(400);
+  await page.getByRole('button', { name: /Бросить: Скрытность/ }).click();
+  assert.equal(await page.locator('.side-out-n').innerText(), 'Скрытность');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('облик зверя: зверь назван у раздела, числа его, все броски на первом экране', async () => {
+  for (const ph of [PHONES[0], PHONES[2]]) {
+    const { ctx, page, errors } = await openSide(browser, ph, { hero: 'druid' });
+    const str = page.locator('[data-sec="check"] .is-check').first();
+    const before = await str.getAttribute('data-score');
+    await page.mouse.click(ph.options.viewport ? ph.options.viewport.width - 10 : 350, 300);
+    await page.waitForTimeout(400);
+    await page.click('.fm-go');
+    await page.fill('.gr-find', 'медведь');
+    await page.click('.fm-c[data-creature="black-bear"]');
+    await page.click('.drawer-close');
+    await page.waitForTimeout(500);
+    await swipeOpen(page);
+    assert.equal(await page.locator('.s2-h-note').innerText(), 'Чёрный медведь');
+    assert.equal(await str.getAttribute('data-score'), '15');
+    assert.notEqual(before, '15');
+    const r = await rolls(page);
+    assert.deepEqual([r.n, r.sizes.length, r.below, r.cross], [31, 1, [], []]);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }
+});
+
+test('нынешний вид не затронут: блоки характеристик, три режима, нижней полосы нет', async () => {
+  const { ctx, page } = await openSide(browserNow, PHONES[0]);
+  assert.equal(await page.locator('.side.side2').count(), 0);
+  assert.equal(await page.locator('.side-ab').count(), 6);
+  assert.equal(await page.locator('.side-top .mode-b').count(), 3);
+  assert.equal(await page.locator('.s2-foot').isVisible(), false);
+  await ctx.close();
+});
