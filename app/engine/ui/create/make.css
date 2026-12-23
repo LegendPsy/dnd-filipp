@@ -116,11 +116,6 @@
 .mk-ab-v { font: var(--w-num) 28px/1.05 var(--f-num); color: var(--c-accent); min-width: 2ch; text-align: center; }
 .mk-ab-f { font: 400 12.5px/1.2 var(--f-text); color: var(--c-ink-soft); text-align: center; }
 .mk-ab-ctl { display: flex; align-items: center; gap: 10px; }
-.make .mk-step-b {
-  appearance: none; width: 40px; height: 40px; border-radius: 50%;
-  border: var(--frame-strong); background: rgba(0, 0, 0, .2);
-  color: var(--c-accent); font: 600 22px/1 var(--f-text);
-}
 
 .mk-rolls { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; }
 .mk-roll { display: flex; align-items: center; gap: 4px; }

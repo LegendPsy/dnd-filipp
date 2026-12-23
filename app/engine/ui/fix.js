@@ -4,6 +4,7 @@
 // заклинания и эффекты кончаются своим временем. Экран ничего не считает, только просит ядро.
 
 import { el, btn } from './tabs/parts.js';
+import { stepBtn } from './kit.js';
 import { roman } from './words.js';
 import { resPipsEl, leftOf } from './res.js';
 
@@ -15,14 +16,8 @@ import { resPipsEl, leftOf } from './res.js';
  */
 function stepRow(ctx, label, v, send, out, again, id) {
   const row = el('div', 'fx-row');
-  const minus = btn('cond-b fx-b', () => go(v.used + 1));
-  minus.textContent = '−';
-  minus.setAttribute('aria-label', label ? `${label}: потратить одну` : 'Потратить одну');
-  minus.disabled = v.left <= 0;
-  const plus = btn('cond-b fx-b', () => go(v.used - 1));
-  plus.textContent = '+';
-  plus.setAttribute('aria-label', label ? `${label}: вернуть одну` : 'Вернуть одну');
-  plus.disabled = v.used <= 0;
+  const minus = stepBtn(-1, () => go(v.used + 1), { off: v.left <= 0, say: label ? `${label}: потратить одну` : 'Потратить одну' });
+  const plus = stepBtn(1, () => go(v.used - 1), { off: v.used <= 0, say: label ? `${label}: вернуть одну` : 'Вернуть одну' });
   const mid = el('span', 'fx-mid');
   mid.append(el('b', '', label), el('span', '', ` ${leftOf(v.left, v.max)}`));
   if (id && ctx.sheet.res?.[id]) mid.append(resPipsEl(id, ctx.sheet.res[id]));

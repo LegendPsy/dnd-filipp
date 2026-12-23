@@ -8,7 +8,8 @@
 //   остальное         — просто уходит.
 // Проверка: tests/ui/summon2.test.js.
 
-import { el, btn, say } from './parts.js';
+import { el, say } from './parts.js';
+import { deedBtn, softBtn } from '../kit.js';
 import { actsOf } from '../drawer.js';
 import { costSign, costOpen } from './fight.js';
 import { sumList, sumPlay } from './summon.js';
@@ -117,7 +118,7 @@ export function recallSheet(ctx, uid) {
       const list = el('div', 'sm2-ways');
       for (const w of p.ways) {
         const cost = fight ? w.cost : undefined;
-        const b = btn('go' + (w.soft ? ' go-2' : ''), () => sumPlay(ctx, out, w.cmd, () => sumPick(ctx, w.cmd.t === 'summon.away' ? uid : '', w.done), () => ctx.redraw()));
+        const b = (w.soft ? softBtn : deedBtn)('', () => sumPlay(ctx, out, w.cmd, () => sumPick(ctx, w.cmd.t === 'summon.away' ? uid : '', w.done), () => ctx.redraw()));
         const c = cost ? costSign(cost) : null;
         if (c) b.append(c);
         b.append(el('span', '', w.n));

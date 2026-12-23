@@ -35,10 +35,10 @@ test('ячейки и ресурсы вручную, время вне боя', 
   const row = page.locator('.drawer .fx-row').first();
   const before = await row.locator('.fx-mid').textContent() || '';
   const [, left, max] = /осталось (\d+) из (\d+)/.exec(before) || [];
-  await row.locator('.fx-b').first().click();
+  await row.locator('.k-step').first().click();
   await page.waitForTimeout(350);
   assert.match(await page.locator('.drawer .fx-row').first().locator('.fx-mid').textContent() || '', new RegExp(`осталось ${Number(left) - 1} из ${max}`));
-  await page.locator('.drawer .fx-row').first().locator('.fx-b').last().click();
+  await page.locator('.drawer .fx-row').first().locator('.k-step').last().click();
   await page.waitForTimeout(350);
   assert.match(await page.locator('.drawer .fx-row').first().locator('.fx-mid').textContent() || '', new RegExp(`осталось ${left} из ${max}`));
   await page.click('.drawer-close');
@@ -50,7 +50,7 @@ test('ячейки и ресурсы вручную, время вне боя', 
   await drawer(page, 'Единицы чародейства');
   const sp = await page.locator('.drawer .fx-mid').textContent() || '';
   const n = Number((/осталось (\d+)/.exec(sp) || [])[1]);
-  await page.locator('.drawer .fx-b').first().click();
+  await page.locator('.drawer .k-step').first().click();
   await page.waitForTimeout(350);
   assert.match(await page.locator('.drawer .fx-mid').textContent() || '', new RegExp(`осталось ${n - 1} из`));
   await page.click('.drawer-close');

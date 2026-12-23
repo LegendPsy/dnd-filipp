@@ -77,8 +77,8 @@ test('«Сколько потратить?» из ста: шаги вместо 
   await page.locator('.drawer .use-btn:visible, .drawer .go:visible').first().click();
   await page.locator('.nq-row').waitFor();
   assert.ok(await page.locator('.app-notice .ft-chip').count() <= 2);
-  await page.locator('.nq-row .bg-step', { hasText: '+10' }).click();
-  await page.locator('.nq-row .bg-step', { hasText: '+1' }).first().click();
+  await page.locator('.nq-row .k-step', { hasText: '+10' }).click();
+  await page.locator('.nq-row .k-step', { hasText: '+1' }).first().click();
   assert.equal(await page.locator('.nq-n').innerText(), '12');
   assert.equal(await page.locator('.cq-main').innerText(), 'Потратить 12');
   await page.locator('.cq .ft-chip', { hasText: 'Всё' }).click();

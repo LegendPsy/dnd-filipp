@@ -29,7 +29,7 @@ for (const ph of [PHONES[0], PHONES[1]]) {
   test(`скимитар: переключатель меняет числа, кнопка одна и называет дело — ${ph.name}`, async () => {
     const { ctx, page, errors } = await sheet(ph, DRUID14);
     await page.locator('.ft-card[data-tile="atk"], .ft-card[data-atk]', { hasText: 'Скимитар' }).first().click();
-    const sw = page.locator('.drawer .mode-sw');
+    const sw = page.locator('.drawer .mode-sw[data-modes="how"]');
     await sw.waitFor();
     await page.waitForTimeout(400);
     const go = page.locator('.drawer .use-btn');
@@ -49,10 +49,11 @@ for (const ph of [PHONES[0], PHONES[1]]) {
     const m = await page.evaluate(() => {
       const box = (/** @type {Element|null} */ e) => /** @type {Element} */ (e).getBoundingClientRect();
       const d = /** @type {Element} */ (document.querySelector('.drawer.is-in'));
-      const on = d.querySelectorAll('.mode-sw-b[aria-checked="true"]');
+      const own = /** @type {Element} */ (d.querySelector('.mode-sw[data-modes="how"]'));
+      const on = own.querySelectorAll('.mode-sw-b[aria-checked="true"]');
       return {
-        on: on.length, sw: box(d.querySelector('.mode-sw')).bottom, go: box(d.querySelector('.use-btn')).top,
-        taps: [...d.querySelectorAll('.mode-sw-b')].map((b) => ({ h: box(b).height, w: box(b).width, cut: b.scrollWidth > b.clientWidth + 1, font: parseFloat(getComputedStyle(b).fontSize) })),
+        on: on.length, sw: box(own).bottom, go: box(d.querySelector('.use-btn')).top,
+        taps: [...own.querySelectorAll('.mode-sw-b')].map((b) => ({ h: box(b).height, w: box(b).width, cut: b.scrollWidth > b.clientWidth + 1, font: parseFloat(getComputedStyle(b).fontSize) })),
       };
     });
     assert.equal(m.on, 1);

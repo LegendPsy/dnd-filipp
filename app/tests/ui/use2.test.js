@@ -168,7 +168,7 @@ test('«Палящий луч»: от нажатия до урона одно о
   await tileOn.click();
   // в карточке одна кнопка использования; преимущество и помеху выбирают в окне у кубика, а не здесь
   assert.equal(await page.locator('.drawer .use-btn').count(), 1);
-  assert.equal(await page.locator('.drawer .mode-adv, .drawer .mode-dis').count(), 0, 'ряда «Помеха / Преимущество» в карточке нет: он в окне');
+  assert.equal(await page.locator('.drawer [data-modes="adv"]').count(), 0, 'ряда «Помеха / Преимущество» в карточке нет: он в окне');
   await page.locator('.drawer-close').click();
   await page.waitForSelector('.drawer-layer', { state: 'hidden' });
 

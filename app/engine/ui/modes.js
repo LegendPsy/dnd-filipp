@@ -65,5 +65,12 @@ export function modeSwitch(parts, now, set, o) {
   }
   show();
   wrap.append(row);
+  SHOW.set(wrap, (v) => { if (v !== cur) { cur = v; show(); } });
   return wrap;
 }
+
+/** @type {WeakMap<HTMLElement, (v: any) => void>} */
+const SHOW = new WeakMap();
+
+/** Передвинуть пластинку без нажатия: лист докрутили рукой, и под глазами уже другая часть. @param {HTMLElement} sw @param {any} v */
+export const modeShow = (sw, v) => SHOW.get(sw)?.(v);

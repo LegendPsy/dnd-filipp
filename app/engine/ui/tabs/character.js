@@ -5,6 +5,7 @@ import { ABILITY_NAMES, CONDITIONS, DAMAGE } from '../../format/dict.js';
 import { conditionTexts } from '../../../texts/ru/features/conditions.js';
 import { signed, plural } from '../words.js';
 import { el, btn, say, sayMarked, vals, rollSheet } from './parts.js';
+import { condTile } from '../kit.js';
 import { resFix } from '../fix.js';
 import { dmgMark, condMark } from '../marks.js';
 import { walkHero } from '../../format/hero.js';
@@ -413,7 +414,9 @@ export function condSheet(ctx) {
         for (const id of ids) {
           const n = chk.notes[id];
           const held = !!n?.held && !d.on.has(id);
-          const t = btn('cond-tile', (e) => {
+          const on = d.on.has(id) || held;
+          // отметка отличается от того, что на герое сейчас: плитка помечена, пока не нажали «Применить»
+          const t = condTile(id, (e) => {
             if (onName(e)) return;
             // «!» или плитка, которая держится от другого состояния, — объяснение, а не отметка
             if (n && (held || (e.target instanceof Element && e.target.closest('.cond-tile-w')))) { why(id, n); return; }
@@ -421,31 +424,7 @@ export function condSheet(ctx) {
             d.last = id;
             out.replaceChildren();
             draw();
-          });
-          t.dataset.cond = id;
-          const on = d.on.has(id) || held;
-          t.setAttribute('aria-pressed', String(on));
-          if (on) t.classList.add('is-on');
-          if (held) t.classList.add('is-held');
-          // отметка отличается от того, что на герое сейчас: плитка помечена, пока не нажали «Применить»
-          if (d.on.has(id) !== now.has(id)) t.classList.add('is-changed');
-          if (n?.no) t.classList.add('is-no');
-          t.append(el('b', 'cond-tile-n', CONDITIONS[id]));
-          if (n && (d.on.has(id) || held)) {
-            const w = el('span', `cond-tile-w${n.no ? ' is-no' : ''}`, '!');
-            w.setAttribute('role', 'button');
-            w.setAttribute('aria-label', n.no ? `Не включится: ${CONDITIONS[id]}` : `Что учесть: ${CONDITIONS[id]}`);
-            w.dataset.small = 'знак на плитке, своя зона нажатия 44 точки';
-            t.append(w);
-            grid.append(t);
-            continue; // правило целиком открывается из объяснения под «!»: второй знак на плитке не нужен
-          }
-          const i = condMark(el('span', 'mk-desc cond-tile-i', 'i'));
-          i.dataset.tip = id;
-          i.setAttribute('role', 'button');
-          i.setAttribute('aria-label', `Правило: ${CONDITIONS[id]}`);
-          i.dataset.small = 'значок правила на плитке, своя зона нажатия 44 точки';
-          t.append(i);
+          }, { on, held, changed: d.on.has(id) !== now.has(id), no: !!n?.no, warn: !!n && on });
           grid.append(t);
         }
         const ln = d.last && chk.notes[d.last];

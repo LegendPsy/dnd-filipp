@@ -74,7 +74,7 @@ export const circleOfTheMoon = {
       // Дикий облик бонусным действием; в облике бонусным действием ячейка → 1к8 хитов за каждый круг ячейки.
       id: 'combat-wild-shape', n: 'Боевой дикий облик', en: 'Combat Wild Shape',
       acts: [
-        { id: 'wild-shape-bonus', n: 'Дикий облик бонусным действием', cost: 'bonus', pay: [{ res: 'wild-shape' }], form: WILD_FORM, hook: 'wild-shape' },
+        { id: 'wild-shape-bonus', n: 'Дикий облик', as: 'wild-shape', cost: 'bonus', pay: [{ res: 'wild-shape' }], form: WILD_FORM, hook: 'wild-shape' },
         { id: 'moon-heal', n: 'Лечение ячейкой в облике', cost: 'bonus', if: 'form:wild', pay: [{ slot: 'any' }], tgt: { self: 'only' }, heal: '(slot)d8' },
       ],
     },

@@ -242,7 +242,7 @@ test('своё тело с новыми силами («Звёздный обл�
 });
 
 test('Круг Луны: облик действием, бонусным действием и облик элементаля открываются со своих плиток', async () => {
-  for (const [name, some] of /** @type {[RegExp, RegExp][]} */ ([[/^Дикий облик$/, /Опасность/], [/^Дикий облик бонусным действием$|^Дикий облик: быстрый$/, /Опасность/], [/^Облик элементаля$/, /Элементаль|элементаль/]])) {
+  for (const [name, some, way] of /** @type {[RegExp, RegExp, string][]} */ ([[/^Дикий облик$/, /Опасность/, 'Действием'], [/^Дикий облик$/, /Опасность/, 'Бонусным'], [/^Облик элементаля$/, /Элементаль|элементаль/, '']])) {
     const { ctx, page, errors } = await open(DRUID14);
     assert.equal(await page.locator('.ft-cls .ft-card', { hasText: 'Лечение ячейкой в облике' }).count(), 0, 'в своём теле это умение места не занимает');
     // на «Бое» стоит столько, сколько влезло; все умения класса открывает знак класса
@@ -250,6 +250,8 @@ test('Круг Луны: облик действием, бонусным дей�
     const card = page.locator('.drawer-layer.is-open .ft-pick-cell, .drawer-layer.is-open .ft-pick-scroll .ft-card').filter({ has: page.locator('.ft-card-nm', { hasText: name }) }).first();
     await card.click();
     await page.locator('.drawer-layer.is-open .use-btn', { hasText: 'Открыть карточку' }).click();
+    // одно умение — одна плитка: чем превратиться, выбирают переключателем внутри (Алексей 2026-12-23)
+    if (way) await page.locator('.drawer-layer.is-open .mode-sw[data-modes="way"] .mode-sw-b', { hasText: way }).click();
     await page.locator('.drawer-layer.is-open .use-btn', { hasText: 'Выбрать облик' }).click();
     await page.locator('.fm-c').first().waitFor();
     assert.match(await page.locator('.fm-out').innerText(), some, String(name));

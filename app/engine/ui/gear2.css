@@ -10,8 +10,8 @@
 /* зона кнопки заголовка (44) выходит вверх: у первого блока над ней нужно место */
 .sheet .g2 .m2-sec.g2-sec:has(.b2-edit) { padding-top: 17px; }
 .g2-sec .pk, .g2-sec .pk-sec { gap: 0; }
-/* свёрнутая строка сразу под лотком */
-.sheet .g2-sec .pk-fold { margin-bottom: -8px; }
+/* свёрнутая строка в конце блока высотой 44 (под палец): воздух под ней уже есть, следующему блоку свой не нужен */
+.sheet .g2 .m2-sec.g2-sec:has(.pk-fold[aria-expanded='false']) + .m2-sec.g2-sec:not(:has(.b2-edit)) { padding-top: 2px; }
 /* подписи рук: верхний ряд лотка */
 .g2-hand { height: 13px; margin: -2px 0 -3px; padding-left: 2px; font: 400 11px/13px var(--f-text); color: var(--c-ink-soft); white-space: nowrap; }
 .sheet .g2-free { flex-direction: column; gap: 1px; }

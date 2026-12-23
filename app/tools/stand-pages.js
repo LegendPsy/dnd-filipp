@@ -195,6 +195,7 @@ export const STAND_PAGES = /** @type {Record<string, string>} */ ({
   <link rel="stylesheet" href="../../engine/ui/level.css">
   <link rel="stylesheet" href="../../engine/ui/res.css">
   <link rel="stylesheet" href="../../skins/diary/skin.css">
+  <link rel="stylesheet" href="../../engine/ui/kit.css">
   <script src="../../engine/shell/loadmap.js"></script>
   <script src="../../engine/shell/loader.js"></script>
   <script src="../../engine/shell/start.js" data-main="stand/sheet/main.js"></script>
@@ -220,6 +221,7 @@ export const STAND_PAGES = /** @type {Record<string, string>} */ ({
   <link rel="stylesheet" href="../../skins/glass/skin.css">
   <link rel="stylesheet" href="../../skins/diary/skin.css">
   <link rel="stylesheet" href="../../engine/ui/create/make.css">
+  <link rel="stylesheet" href="../../engine/ui/kit.css">
   <script src="../../engine/shell/loadmap.js"></script>
   <script src="../../engine/shell/loader.js"></script>
   <script src="../../engine/shell/start.js" data-main="stand/create/main.js"></script>

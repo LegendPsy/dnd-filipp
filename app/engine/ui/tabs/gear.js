@@ -16,6 +16,7 @@ import { featuresAt } from '../../format/hero.js';
 import { naturalSlot, wornKind, kindAt, SLOT_KIND } from '../../core/wear.js';
 import { usesOf } from '../../core/ready.js';
 import { tryOn, tryOff, tryLine, tryWords } from '../tryon.js';
+import { softBtn } from '../kit.js';
 import { tileOf, tileEl } from '../tile.js';
 import { itemNames } from '../place.js';
 import { ITEM_SHORT } from '../../../texts/ru/short-names.js';
@@ -436,9 +437,7 @@ function heldBlock(ctx, it, run, off) {
   g.classList.add('pk-held', 'gr-acts');
   const grip = gripOf(ctx, it);
   if (grip) {
-    const sw = btn('go go-soft gr-grip', () => run({ t: 'item.wear', uid: it.uid, slot: grip.slot }));
-    sw.textContent = grip.n;
-    g.append(sw);
+    g.append(softBtn(grip.n, () => run({ t: 'item.wear', uid: it.uid, slot: grip.slot }), 'gr-grip'));
   }
   if (rec?.magic?.attune && !it.att) {
     const att = btn('go go-soft', () => run({ t: 'item.attune', uid: it.uid, on: true }));

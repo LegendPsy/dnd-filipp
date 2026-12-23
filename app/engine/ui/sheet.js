@@ -419,7 +419,6 @@ export function mountSheet(root, opts) {
     if (adv === v) return;
     adv = v;
     modeRefresh(document);
-    app.dispatchEvent(new CustomEvent('app-adv', { bubbles: true, detail: { adv } }));
   };
 
   /** @type {SheetCtx} */
