@@ -50,6 +50,14 @@ for (const ph of PHONES) {
       }
       const [bar] = await boxes(page, '.ft-slotbar');
       if (bar) for (const c of await boxes(page, '.ft-field > .ft-fcoin')) assert.ok(c.t >= bar.b - 0.5, `${at}: монета поля заходит на полосу ячеек`);
+      if (tab === 'fight') {
+        const [col] = await boxes(page, '.ft-fields');
+        const [top] = await boxes(page, '.ft-top3');
+        for (const c of await boxes(page, '.ft-fields .ft-fcoin')) {
+          assert.ok(c.t >= col.t && c.l >= col.l, `${at}: монета поля срезана краем колонки`);
+          assert.ok(c.t - top.b >= 1.5, `${at}: монета поля до верхнего ряда ${c.t - top.b}`);
+        }
+      }
       if (tab === 'char') {
         const cells = await boxes(page, '.p2-grid:first-child > .p2-cell');
         const foot = await boxes(page, FOOT.char);

@@ -274,6 +274,9 @@ for (const hero of ['', 'wiz20', 'monk20', 'art20', 'druid']) {
 test('знак концентрации один и тот же на плитке, в шапке и тексте описания и в строке «Держу»', async () => {
   // друидка стенда держит «Призыв духа зверя»: строка «Держу» есть сразу
   const { ctx, page, errors } = await open(v2, 'druid');
+  // на экране 760 ряд с её плиткой-концентрацией не помещается: берём высоту настоящего телефона
+  await page.setViewportSize({ width: W, height: 844 });
+  await page.locator('.fight .ft-card.has-conc').first().waitFor();
   /** Рисунок и цвет знака без размера. @param {Element} e */
   const conc = (e) => { const cs = getComputedStyle(e); return [e.innerHTML.replace(/ class="[^"]*"/g, ''), cs.stroke, cs.fill, e.getAttribute('viewBox')].join('|'); };
   const held = await page.locator('.fight .ft-now.is-conc .ft-conc-g svg').evaluate(conc);
