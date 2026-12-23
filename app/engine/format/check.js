@@ -872,7 +872,9 @@ function grant(r, path, g, ctx) {
   if (g.if !== undefined) cond(r, path + '.if', g.if, ctx);
   if (g.alter !== undefined) alters(r, path + '.alter', g.alter, ctx);
   if (g.swap !== undefined && g.how !== 'known' && g.how !== 'prepared') r.add(path + '.swap', 'заменять можно только известное или подготовленное заклинание');
-  if (g.swap !== undefined && shape(r, path + '.swap', g.swap, [], ['schools', 'lists'])) {
+  if (g.swap !== undefined && shape(r, path + '.swap', g.swap, [], ['schools', 'lists', 'with'])) {
+    // with — это не отдельная замена, а та же, что у выбора класса («Божественная душа»): за уровень что-то одно
+    if (g.swap.with !== undefined) ctx.later(() => { if (!ctx.rules.choices.has(g.swap.with)) r.add(path + '.swap.with', `выбора «${g.swap.with}» нет`); });
     for (const s of g.swap.schools || []) oneOf(r, path + '.swap.schools', s, D.SCHOOLS, 'школа');
     for (const s of g.swap.lists || []) oneOf(r, path + '.swap.lists', s, D.CLASS_IDS, 'список класса');
   }

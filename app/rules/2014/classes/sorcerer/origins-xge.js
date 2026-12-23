@@ -22,12 +22,13 @@ export const divineSoul = {
   feats: [
     {
       // Новые заговоры и заклинания чародея можно брать и из списка жреца (они становятся заклинаниями чародея).
-      // Склонность даёт ещё одно заклинание вне лимита; заменить его можно только заклинанием жреца.
+      // Склонность даёт ещё одно заклинание вне лимита; заменить его можно только заклинанием жреца
+      // и только обычной заменой чародея (with): одна замена за уровень на всё, круг — любой, на который есть ячейки.
       id: 'divine-magic', n: 'Божественная магия', en: 'Divine Magic',
       mods: [{ k: 'pool.sorcerer-cantrips', v: 'cleric' }, { k: 'pool.sorcerer-spells', v: 'cleric' }],
       choose: [{
         id: 'divine-affinity', n: 'Склонность',
-        from: { opts: AFFINITY.map(([id, n, en, spell]) => ({ id, n, en, spells: [{ id: spell, how: 'known', cls: SORC, swap: { lists: ['cleric'] } }] })) },
+        from: { opts: AFFINITY.map(([id, n, en, spell]) => ({ id, n, en, spells: [{ id: spell, how: 'known', cls: SORC, swap: { lists: ['cleric'], with: 'sorcerer-spells' } }] })) },
       }],
     },
     {

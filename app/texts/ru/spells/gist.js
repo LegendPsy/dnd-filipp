@@ -270,5 +270,5 @@ export const SPELL_GIST = {
   'animal-shapes': 'отряд в зверей',
   snare: 'ловушка-петля',
   'investiture-of-stone': 'каменная кожа',
-  'holy-aura': 'защита всем рядом',
+  'holy-aura': 'защита рядом',
 };

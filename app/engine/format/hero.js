@@ -331,7 +331,9 @@ function walkRaw(hero, rules, r) {
     if (!s) r.add(p, `заклинания «${sw.in}» нет`);
     else {
       useRec(p, s);
-      if (out && s.lvl !== out.lvl) r.add(p, `«${sw.in}» ${s.lvl} круга, а менять можно только на ${out.lvl} круг`);
+      // замена общая с обычной (with): круг любой, на который есть ячейки, а не тот же
+      if (g.swap.with) validPick(p, { id: sw.c, n: 1, from: { spells: { lists: g.swap.lists, lvl: 'slot' } }, cls, k }, sw.in);
+      else if (out && s.lvl !== out.lvl) r.add(p, `«${sw.in}» ${s.lvl} круга, а менять можно только на ${out.lvl} круг`);
       if (g.swap.schools && !g.swap.schools.includes(s.school)) r.add(p, `«${sw.in}» не той школы (можно: ${g.swap.schools.join(', ')})`);
       const lists = g.swap.lists;
       const onList = !lists || s.lists.some((/** @type {string} */ l) => lists.includes(l)) || (opt('tce') && (s.listsOpt || []).some((/** @type {string} */ l) => lists.includes(l)));
@@ -803,6 +805,7 @@ function walkRaw(hero, rules, r) {
     // замены
     /** @type {Set<string>} */
     const swapped = new Set();
+    // общую замену (Grant.swap.with) не даёт взять дважды само окно уровня: старых героев из-за неё не бракуем
     for (const [j, sw] of (Array.isArray(e.swap) ? e.swap : []).entries()) {
       const p = `${path}.swap[${j}]`;
       if (!shape(r, p, sw, ['c', 'out', 'in'], [])) continue;
@@ -1461,4 +1464,14 @@ function bag(r, hero, rules, attMax = 3) {
     if (!(k in D.COINS)) r.add('bag.money', `монеты «${k}» нет: cp, sp, ep, gp, pp`);
     else if (!(isInt(v) && v >= 0)) r.add(`bag.money.${k}`, 'целое не меньше 0');
   }
+}
+
+/**
+ * Замена заклинания умения, которая тратит обычную замену класса (Grant.swap.with, «Божественная душа»): id того выбора.
+ * @param {any} rules @param {string} c id умения или варианта @param {any[]} owned
+ * @returns {string|undefined}
+ */
+export function sharedSwap(rules, c, owned) {
+  if (rules.choices.has(c)) return undefined;
+  return (owned.find((x) => x.id === c)?.f.spells || []).find((/** @type {any} */ g) => g.swap?.with)?.swap.with;
 }

@@ -12,9 +12,9 @@ import { C, newHero as make } from '../helpers/new-hero.js';
 const R = C.rules;
 const L = leveler(R);
 
-/** Черновик со всеми обязательными ответами. want — чего хотим от вопроса, остальное первое, что годится. @param {any} hero @param {string} cls @param {Record<string, any>} [want] */
-function fill(hero, cls, want = {}) {
-  let dr = L.start(hero, cls);
+/** Черновик со всеми обязательными ответами. want — чего хотим от вопроса, остальное первое, что годится. @param {any} hero @param {string} cls @param {Record<string, any>} [want] @param {any} [start] */
+function fill(hero, cls, want = {}, start = L.start(hero, cls)) {
+  let dr = start;
   for (let i = 0; i < 40; i++) {
     const q = L.questions(hero, dr).find((x) => x.need && !x.done);
     if (!q) return dr;
@@ -260,4 +260,22 @@ test('шаг черты: «сделан» всегда да или нет, а в
   const inner = L.questions(h, dr).filter((q) => q.kind === 'pick' && q.id !== 'magic-initiate-class');
   assert.ok(inner.length >= 2);
   for (const q of inner) assert.equal(q.src?.n, 'Посвящённый в магию', `${q.id}: от какой черты`);
+});
+
+test('Божественная душа: заклинание склонности меняют обычной заменой — одна на уровень, круг любой доступный', () => {
+  let s = to(make('sorcerer', { sub: 'divine-soul' }), 'sorcerer', 4);
+  let dr = L.start(s, 'sorcerer');
+  const swaps = L.questions(s, dr).filter((q) => q.kind === 'swap');
+  const aff = /** @type {any} */ (swaps.find((q) => /вместо обычной замены/.test(q.title)));
+  const plain = /** @type {any} */ (swaps.find((q) => q.id === 'swap:sorcerer-spells'));
+  assert.ok(aff && plain);
+  dr = L.answer(s, dr, plain.id, { out: plain.from[0].id });
+  dr = L.answer(s, dr, aff.id, { out: aff.from[0].id });
+  assert.equal(ask(s, dr, plain.id).value, null, 'выбрали склонность — обычная замена снята');
+  const opts = ask(s, dr, aff.id).options.filter((/** @type {any} */ o) => o.ok);
+  assert.ok(opts.every((/** @type {any} */ o) => R.spells.get(o.id).lists.includes('cleric') || R.spells.get(o.id).listsOpt?.includes('cleric')));
+  assert.ok(opts.some((/** @type {any} */ o) => o.lvl === 2 || R.spells.get(o.id).lvl === 2), 'не только тот же круг');
+  dr = L.answer(s, dr, aff.id, { out: aff.from[0].id, in: 'spiritual-weapon' });
+  s = take(s, fill(s, 'sorcerer', {}, dr));
+  assert.ok(derive(s, R).spells.some((/** @type {any} */ x) => x.id === 'spiritual-weapon'));
 });
