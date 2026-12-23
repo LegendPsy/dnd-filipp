@@ -92,8 +92,15 @@ jobs:
       - run: npm ci
       - name: Собрать штамп версии
         run: npm run stamp
+      # Установка браузера иногда обрывается на стороне сервера пакетов (ошибка 100): тогда пробуем ещё раз.
+      # Только установка: сами проверки не повторяются.
       - name: Браузер для проверок
-        run: npx playwright install --with-deps chromium
+        run: |
+          npx playwright install --with-deps chromium && exit 0
+          echo "::warning::Браузер не установился с первого раза, пробуем ещё"
+          sleep 30
+          sudo apt-get update || true
+          npx playwright install --with-deps chromium
       - name: Тесты
         run: node tools/test-part.js ${{ matrix.part }}
       - name: Снимки экранов
