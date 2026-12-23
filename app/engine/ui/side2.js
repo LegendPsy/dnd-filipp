@@ -16,6 +16,9 @@
 //  4. НИЗ ШТОРКИ. Вместо кружков «i», лежавших поверх плиток, одна кнопка «Что это?»; рядом переход «Усиления».
 //     Итог броска встаёт на место этой полосы и не закрывает ни режим, ни плитки.
 //  5. ОБЫЧНАЯ ПРОКРУТКА, как в правой шторке: усиления лежат ниже бросков. Все броски — на первом экране.
+//  6. ПОРЯДОК НА ВЫБОР (Алексей 2026-12-23, side-way.js): «По видам», как в пункте 2, или «Блоками», как в
+//     прежней шторке: блок характеристики — проверка, спасбросок и её навыки. Плитки, места и низ шторки те же. Рядов
+//     тогда двенадцать, поэтому на низком экране плитка бросков ниже (fitRows), зато все броски по-прежнему на первом.
 
 import { el, btn, armedRolls, setMode } from './tabs/parts.js';
 import { wholeWords } from './place.js';
@@ -110,16 +113,50 @@ export function drawFoot(foot, o) {
 }
 
 /**
- * Окно «Что это?»: что значат разделы и знаки; ниже строки, каждая открывает описание характеристики с её навыками.
- * @param {any} ctx @param {(spec: any) => void} show @param {{ n: string, sub: string, open: () => void }[]} rows
+ * Блок характеристики (порядок «Блоками»): проверка, спасбросок и навыки на общей подложке.
+ * @param {string} ab @param {string} name @param {HTMLElement[]} tiles
  */
-export function helpSheet(ctx, show, rows) {
+export function abilityBlock(ab, name, tiles) {
+  const g = el('section', 's2-grid s2-block');
+  g.dataset.ab = ab;
+  g.setAttribute('aria-label', name);
+  g.append(...tiles);
+  return g;
+}
+
+/** Чьи это броски в облике зверя: строка над блоками. @param {string} n */
+export function blocksNote(n) {
+  const h = el('h3', 's2-h s2-blocks-h');
+  h.append(el('span', '', 'Броски зверя'), el('small', 's2-h-note', n));
+  return h;
+}
+
+/**
+ * Блоками рядов тринадцать: высота плитки бросков одна на весь лист, такая, чтобы вошли все (не ниже 42 — щели вокруг
+ * добавляют зоне пальца до 44 — и не выше плитки «Боя»).
+ * @param {HTMLElement} body
+ */
+function fitRows(body) {
+  body.style.removeProperty('--roll-h');
+  const last = /** @type {HTMLElement | null} */ ([...body.querySelectorAll('.s2-block')].pop() || null);
+  const tile = body.querySelector('.side-r');
+  if (!last || !tile) return;
+  const h = tile.getBoundingClientRect().height;
+  const rest = last.offsetTop + last.offsetHeight - 13 * h;
+  body.style.setProperty('--roll-h', `${Math.max(42, Math.min(h, Math.floor((body.clientHeight - rest - 2) / 13 * 4) / 4))}px`);
+}
+
+/**
+ * Окно «Что это?»: что значат разделы и знаки; ниже строки, каждая открывает описание характеристики с её навыками.
+ * @param {(spec: any) => void} show @param {{ n: string, sub: string, open: () => void }[]} rows @param {boolean} blocks порядок «Блоками»
+ */
+export function helpSheet(show, rows, blocks) {
   show({
     title: 'Как читать броски', sub: 'Нажмите плитку, и кубик полетит.',
     body: (/** @type {HTMLElement} */ box) => {
       for (const [n, t] of HELP) {
         const p = el('p', 's2-say');
-        p.append(el('b', '', `${n}.`), ' ', t);
+        p.append(el('b', '', `${n}.`), ' ', blocks && n === 'Навык' ? 'Дело, которому учатся. Лежит в блоке той характеристики, от которой считается.' : t);
         box.append(p);
       }
       const list = el('div', 's2-rows');
@@ -138,6 +175,7 @@ export function helpSheet(ctx, show, rows) {
  * @param {HTMLElement} body
  */
 export function fit2(body) {
+  fitRows(body);
   const all = /** @type {NodeListOf<HTMLElement>} */ (body.querySelectorAll('.side-r-t'));
   const cut = (/** @type {HTMLElement} */ t) => t.scrollWidth > t.clientWidth + 0.5 || t.scrollHeight > t.clientHeight + 2;
   /** @param {HTMLElement} t @param {number} min */
