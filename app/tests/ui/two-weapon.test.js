@@ -43,11 +43,11 @@ test('два кинжала: стопка делится на две руки, �
   };
 
   // кинжал из стопки в основную руку; второй кинжал остаётся в сумке и берётся во вторую
-  await page.click('[data-place="main"]');
+  await page.click('[data-hand="main"]');
   await page.click('.gr-pick-r[data-uid="t3"]');
   await page.waitForSelector('.gr-held[data-uid="t3"]');
   await close();
-  await page.click('[data-place="off"]');
+  await page.click('[data-hand="off"]');
   await page.waitForSelector('.drawer-layer.is-open');
   const rest = await page.$$eval('.gr-pick-r', (els) => els.map((e) => /** @type {HTMLElement} */ (e)).find((e) => e.dataset.uid !== 't3' && /Кинжал/.test(e.textContent || ''))?.dataset.uid);
   assert.ok(rest && rest !== 't3', 'второй кинжал — отдельной строкой');
@@ -55,8 +55,8 @@ test('два кинжала: стопка делится на две руки, �
   await page.waitForSelector(`.gr-held[data-uid="${rest}"]`);
   assert.match(await page.textContent('.gr-twf') || '', /бонусным действием/);
   await close();
-  assert.match(await page.textContent('[data-place="main"]') || '', /Кинжал/);
-  assert.match(await page.textContent('[data-place="off"]') || '', /Кинжал/);
+  assert.match(await page.textContent('[data-hand="main"]') || '', /Кинжал/);
+  assert.match(await page.textContent('[data-hand="off"]') || '', /Кинжал/);
 
   // бой, мой ход
   await page.click('.tab[data-tab="fight"]');

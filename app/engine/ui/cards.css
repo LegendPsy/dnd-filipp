@@ -255,6 +255,10 @@ html:root :is(.drawer, .dghost) .it-care .it-care-row > button {
   border: 1px solid var(--k-line); border-radius: 12px; background: var(--k-glass); box-shadow: none;
   color: var(--c-ink) !important; font: 500 14px/1.1 var(--f-text) !important; white-space: nowrap;
 }
+/* кнопок больше четырёх: по три в ряд, последние ряды по две — одиноких кнопок во всю ширину нет */
+html:root .it-care-row[data-n] { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+html:root .it-care-row[data-n] > button { grid-column: span 2; }
+html:root .it-care-row[data-n='2'] > button:nth-last-child(-n + 2), html:root .it-care-row[data-n='1'] > button:nth-last-child(-n + 4) { grid-column: span 3; }
 html:root .it-care-f::after { content: ''; flex: none; width: 6px; height: 6px; margin-top: -3px; border: solid var(--c-ink-soft); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); transition: transform .14s ease; }
 html:root .it-care-f.is-on::after { margin-top: 3px; transform: rotate(-135deg); border-color: currentColor; }
 html:root :is(.drawer, .dghost) .it-care .it-care-row > button.is-on { border-color: rgba(243, 217, 164, .6); background: var(--k-glass-on); color: var(--c-accent) !important; }

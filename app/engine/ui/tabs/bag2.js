@@ -21,7 +21,8 @@ import { icon, lineIcon } from '../icons.js';
 import { num, pounds, plural } from '../words.js';
 import { el, btn } from './parts.js';
 import { tileOf, tileEl } from '../tile.js';
-import { markPlace, wholeWords } from '../place.js';
+import { fitTiles } from '../picks.js';
+import { markPlace } from '../place.js';
 import {
   GROUPS, COLLATOR, shelfOf, carried, matches, rowName, moneySheet, loadSheet, compNeeds, compSheet, handSheet, addSheet, itemSheet, holdPinItem,
 } from './bag.js';
@@ -98,7 +99,7 @@ export function mountBag2(pane, ctx) {
       const sec = el('section', 'm2-sec b2-sec');
       sec.dataset.sec = s.key;
       sec.append(headEl(s));
-      const grid = markPlace(el('div', 'm2-grid'), `bag.${s.key}`);
+      const grid = markPlace(el('div', 'm2-grid is-roomy'), `bag.${s.key}`);
       for (const it of s.items) {
         const b = tileEl(tileOf(ctx, { kind: 'item', it }), () => itemSheet(ctx, it.uid), { cls: 'b2-it' });
         b.dataset.uid = it.uid;
@@ -118,7 +119,8 @@ export function mountBag2(pane, ctx) {
     if (!items.length) list.append(el('p', 'b2-say', 'Сумка пуста. Нажмите «Находка», чтобы положить в неё вещь.'));
     else if (!all.length) list.append(el('p', 'b2-say', `В сумке нет «${q}». Если вещь новая, нажмите «Находка».`));
     drawTabs(!!q);
-    wholeWords(list);
+    // подпись вещи та же, что на «Экипировке»: имя в одну строку — подписи достаётся вторая (picks.js)
+    fitTiles(list);
     list.scrollTop = VIEW.top;
     held = -1;
     spy();
