@@ -31,6 +31,12 @@
 .nw-tile.is-two .nw-g { flex: 0 1 auto; min-width: 0; }
 .nw-tile.is-two .nw-l { flex: none; }
 .nw-tile.is-two .nw-g + .nw-l::before { content: '· '; }
+.nw-tile.is-long .nw-t { display: block; font: 400 11.5px/1.2 var(--f-text); }
+.nw-tile.is-long .nw-n { display: block; }
+.nw-tile.is-long :is(.nw-g, .nw-l) { white-space: normal; }
+.nw-tile.is-long .nw-g + .nw-l::before { content: ' · '; }
+.nw-tile.no-left .nw-l, .nw-tile.no-gist .nw-g { display: none; }
+.nw-tile.no-gist .nw-g + .nw-l::before { content: none; }
 
 /* про выбранную: без рамки и без больших кнопок (Алексей: «громоздко, тяжеловесно»); все в одной ячейке, видна одна,
    поэтому окно не меняет высоту при переключении */

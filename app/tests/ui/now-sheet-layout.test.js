@@ -89,6 +89,22 @@ for (const phone of PHONES) {
   });
 }
 
+test('«Действует сейчас»: длинная польза входит в плитку целиком, у призыва видно, кто пришёл', async () => {
+  const phone = /** @type {any} */ (PHONES.find((p) => p.file === 'galaxy-s8'));
+  const hero = withActs(DRUID14, [{ t: 'cond.on', id: 'prone' }]);
+  hero.state.act = ['rage', 'patient-defense', 'holy-nimbus', 'watchers-will'].map((id) => ({ id, src: 'act', left: '1 min' }));
+  hero.state.act.push({ id: 'summon-beast', src: 'spell', left: '1 h' });
+  const { ctx, page } = await open(browser, phone, hero);
+  const out = await page.evaluate(() => [...document.querySelectorAll('.nw-tile')].filter((t) => {
+    const w = /** @type {Element} */ (t.querySelector('.nw-t')), a = w.getBoundingClientRect(), b = t.getBoundingClientRect();
+    return a.top < b.top || a.bottom > b.bottom || [...t.querySelectorAll('.nw-g, .nw-l')].some((x) => x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).whiteSpace === 'nowrap');
+  }).map((t) => t.textContent));
+  assert.deepEqual(out, []);
+  assert.doesNotMatch(String(await page.locator('.nw-groups').textContent()), /на выбор|концентрация/);
+  assert.equal(await page.locator('.nw-tile').count(), 6);
+  await ctx.close();
+});
+
 test('«Действует сейчас»: одно действующее — сразу панель без плитки; про концентрацию молчит; двух кнопок «Боя» нет', async () => {
   const phone = /** @type {any} */ (PHONES.find((p) => p.file === 'iphone-14'));
   const { ctx, page, errors } = await open(browser, phone, withActs(SORC5, [{ t: 'cast', spell: 'shield', slot: 1 }]));

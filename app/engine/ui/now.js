@@ -44,6 +44,37 @@ const EXH_SHORT = ['помеха проверкам', 'скорость попо
 /** К чему прибавляется кость или число частых даров. @type {Record<string, string>} */
 const GIVE_TO = { 'aura-of-protection': 'к спасброскам', 'flash-of-genius': 'к броску', 'emboldening-bond': 'к броску' };
 
+/**
+ * Подпись плитки для уже действующего: «на выбор» выбирали при накладывании, концентрацию говорит группа «Держу»,
+ * длинные слова короче; полные — в панели. @param {string} s
+ */
+const gistShort = (s) => s.replace(/^защита: /, '').replace(/(^| · )концентрация$/, '').replace(/^.*на выбор( из \d+)?$/, '')
+  .replace(/^преимущество на /, 'преим. на ').replace(/ая энергия/g, 'ая');
+
+/**
+ * Длинная польза на плитке не обрезается: при имени в одну строку встаёт в две вместе со сроком, при имени в две —
+ * одна из двух строк уходит, она есть в панели. @param {HTMLElement} t
+ */
+function longGist(t) {
+  const g = /** @type {HTMLElement | null} */ (t.querySelector('.nw-g'));
+  const cut = () => !!g && g.scrollWidth > g.clientWidth;
+  if (!cut()) return;
+  if (t.classList.contains('is-two')) {
+    t.classList.add('no-left');
+    if (cut()) { t.classList.remove('no-left'); t.classList.add('no-gist'); }
+    return;
+  }
+  t.classList.add('is-long');
+  if (/** @type {HTMLElement} */ (t.querySelector('.nw-t')).offsetHeight > t.clientHeight - 6) t.classList.add('no-left');
+}
+
+/** Кто пришёл по этому призыву: «дух зверя». @param {any} ctx @param {string} id */
+function cameWords(ctx, id) {
+  const came = (ctx.hero.state?.sum || []).filter((/** @type {any} */ s) => s.via === id || String(s.via).endsWith(`:${id}`));
+  const n = came.length ? String(ctx.rules.creatures?.get?.(came[0].id)?.n || '').toLowerCase() : '';
+  return n && came.length > 1 ? `${n} × ${came.length}` : n;
+}
+
 /** Запись state.act → плитка и панель. @param {any} ctx @param {any} a @returns {NowItem} */
 function actItem(ctx, a) {
   const st = ctx.hero.state || {};
@@ -64,7 +95,7 @@ function actItem(ctx, a) {
   const give = gift && (a.die || a.num) ? `${gift.sign === -1 ? '−' : '+'}${a.die ? 'к' : ''}${a.die || a.num}` : '';
   const gist = give ? `${give}${GIVE_TO[id] ? ` ${GIVE_TO[id]}` : ''}` : other
     ? [ONME_SHORT[id] || words[0] || (gift ? giftShort(gift) : sp ? onMeTagShort(sp) : ''), way].filter(Boolean).join(': ').replace(' 1 хар.', '')
-    : (sp ? spellGist(ctx, sp).replace(/^защита: /, '') : words[0]) || words[0] || '';
+    : cameWords(ctx, a.id) || (sp ? spellGist(ctx, sp) : words[0]) || words[0] || '';
   const what = other ? (sp ? onMeNote(sp) : gift?.note || '')
     : sp ? (spellTexts[spell]?.s || sp.note || words.join('; ')).replace(/^(Реакция|Действие|Бонусное действие|Бонусным действием): /, '')
       : words.join('; ') || rec?.note || (a.src === 'act' ? actText(a.id)?.s : '') || '';
@@ -72,7 +103,7 @@ function actItem(ctx, a) {
   const it = {
     key: `act:${a.id}`, grp, n, ref: actRef(ctx, a), conc: !!a.conc,
     ic: ONME_ICON[id] || ONME_GROUPS.find((g) => g.k === k)?.ic || 'act-on-me',
-    gist: gist.toLowerCase() === n.toLowerCase() ? '' : gist, left: leftShort(a.left), what,
+    gist: gist.toLowerCase() === n.toLowerCase() ? '' : gistShort(gist), left: leftShort(a.left), what,
     facts: [leftShort(a.left) ? leftWords(a.left) : '', foe ? `на цели «${foe}»` : '', way ? `выбрано: ${way}` : '', give ? `прибавка ${give}`.replace('прибавка −', 'вычесть ') : '',
       other ? (a.by ? `наложил ${a.by}` : 'наложил другой') : '', a.held ? 'концентрацию держит он' : ''].filter(Boolean),
     acts: [{
@@ -249,7 +280,10 @@ export function nowSheet(ctx, note) {
         // имя в две строки: польза и срок встают одной строкой, плитки остаются одного размера
         if (list.length > 1) {
           fitLabels(groups, '.nw-n', '--nw-fit', (x) => {
-            x.closest('.nw-tile')?.classList.toggle('is-two', x.offsetHeight > 1.7 * parseFloat(getComputedStyle(x).lineHeight));
+            const t = /** @type {HTMLElement} */ (x.closest('.nw-tile'));
+            t.classList.remove('is-long', 'no-left', 'no-gist');
+            t.classList.toggle('is-two', x.offsetHeight > 1.7 * parseFloat(getComputedStyle(x).lineHeight));
+            longGist(t);
             return /** @type {HTMLElement} */ (x.parentElement).clientWidth;
           });
         }
