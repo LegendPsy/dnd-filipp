@@ -253,7 +253,7 @@ test('бой: Палящий луч — лучи по одному, отмети
 
   // по одному: ячейка тратится, лучи бросаются по кнопке, после каждого — вопрос «Попал / Мимо», заранее не отмечено
   await open();
-  await page.tap('.drawer .mode-b[data-way="one"]');
+  await page.tap('.drawer .mode-sw-b[data-mode="one"]');
   await openUse(page, 'tap');
   await page.tap(`${NOTICE} .slot-tile[data-lvl="2"]`);
   assert.match(String(await page.textContent('.drawer .ft-h3')), /брошено 0 из 3/);
@@ -276,7 +276,7 @@ test('бой: Палящий луч — лучи по одному, отмети
 
   // все сразу (выбор запомнился «по одному» — переключаем): три броска сразу, все попали, урон разом
   await open();
-  await page.tap('.drawer .mode-b[data-way="all"]');
+  await page.tap('.drawer .mode-sw-b[data-mode="all"]');
   await openUse(page, 'tap');
   await page.tap(`${NOTICE} .slot-tile[data-lvl="2"]`);
   assert.equal(await page.locator('.drawer .ft-ray').count(), 3);

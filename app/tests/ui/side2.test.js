@@ -9,7 +9,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady, beShape } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 import { scanTouch, MIN_FONT, MIN_TAP } from '../helpers/touch.js';
 import { scanLook } from '../helpers/sweep.js';
@@ -216,10 +216,7 @@ for (const side of ['kinds', 'blocks']) test(`облик зверя (${side}): �
     const before = await str.getAttribute('data-score');
     await page.mouse.click(ph.options.viewport ? ph.options.viewport.width - 10 : 350, 300);
     await page.waitForTimeout(400);
-    await page.click('.fm-go');
-    await page.fill('.gr-find', 'медведь');
-    await page.click('.fm-c[data-creature="black-bear"]');
-    await page.click('.drawer-close');
+    await beShape(page, 'black-bear', { find: 'медведь' });
     await page.waitForTimeout(500);
     await swipeOpen(page);
     assert.equal(await page.locator('.s2-h-note').innerText(), 'Чёрный медведь');

@@ -137,5 +137,29 @@ test('Восемь заклинаний вещей теперь в правил�
   assert.ok(rules.items.get('staff-of-the-woodlands').acts.some((/** @type {any} */ a) => a.spell === 'wall-of-thorns'));
   assert.ok(rules.items.get('tidecaller-trident').acts.some((/** @type {any} */ a) => a.spell === 'tsunami'));
   const sh = rules.spells.get('shillelagh');
-  assert.deepEqual(sh.eff.mods, [{ k: 'weapon.ab', v: 'spell.mod' }, { k: 'weapon.die', v: 8 }]);
+  assert.deepEqual(sh.eff.mods, [{ k: 'weapon.ab', v: 'spell.mod', if: 'with:club|quarterstaff' }, { k: 'weapon.die', v: 8, if: 'with:club|quarterstaff' }]);
+});
+
+test('Дубинка (PHB 275) ложится только на дубинку или боевой посох в руке: скимитар остаётся 1к6 от своей характеристики', async () => {
+  const { DRUID14 } = await import('../../samples/druid14.js');
+  const druid = structuredClone(DRUID14.hero || DRUID14);
+  const before = derive(druid, rules).attacks.find((/** @type {any} */ a) => a.with === 'scimitar');
+  // посоха в руке нет — отказ до траты действия, с дорогой в «Экипировку»
+  const no = apply(druid, { t: 'cast', spell: 'shillelagh' }, rules, { src: () => 0 });
+  assert.equal(no.no?.code, 'need-weapon');
+  assert.equal(no.no?.go, 'item.wear');
+  assert.match(no.no?.n || '', /«Боевой посох»/);
+  // посох в руке, скимитар рядом: заклинание меняет только посох
+  const put2 = apply(druid, { t: 'item.add', id: 'quarterstaff' }, rules, { src: () => 0 }).hero;
+  const staff = put2.bag.items.find((/** @type {any} */ x) => x.id === 'quarterstaff');
+  for (const x of put2.bag.items) if (['main', 'off', 'both', 'shield'].includes(x.eq)) x.eq = x.id === 'scimitar' ? 'off' : undefined;
+  staff.eq = 'main';
+  const r = apply(put2, { t: 'cast', spell: 'shillelagh' }, rules, { src: () => 0 });
+  assert.equal(r.no, undefined, JSON.stringify(r.no));
+  const at = (/** @type {any} */ h, /** @type {string} */ id) => derive(h, rules).attacks.find((/** @type {any} */ a) => a.with === id);
+  assert.match(JSON.stringify(at(r.hero, 'quarterstaff').dmg), /d8/);
+  assert.equal(at(r.hero, 'quarterstaff').ab, 'spell');
+  const sc = at(r.hero, 'scimitar');
+  assert.match(JSON.stringify(sc.dmg), /d6/);
+  assert.equal(sc.hit, before.hit);
 });

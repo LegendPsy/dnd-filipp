@@ -266,7 +266,10 @@ export function fightPlaces(hero, sheet, rules) {
   const pools = [...users.keys()].filter((id) => (users.get(id)?.length || 0) > 1);
   const order = ['own', 'none', ...pools];
   const rank = (/** @type {PlaceRef} */ x) => order.indexOf(x.g || 'none');
-  const auto = cls.map((x, i) => ({ x, i })).sort((a, b) => a.x.rank - b.x.rank || rank(a.x) - rank(b.x) || a.i - b.i).map((y) => y.x);
+  // в группе запаса сначала то, что меняет само тело: у Круга Луны «Дикий облик» и «быстрый» бонусным действием
+  // стоят раньше «Дикого спутника»
+  const body = (/** @type {PlaceRef} */ x) => (x.act?.form ? 0 : 1);
+  const auto = cls.map((x, i) => ({ x, i })).sort((a, b) => a.x.rank - b.x.rank || rank(a.x) - rank(b.x) || body(a.x) - body(b.x) || a.i - b.i).map((y) => y.x);
   // чего в своём теле не сделать («Лечение ячейкой в облике»), само не встаёт: место занимает то, что можно нажать
   const can = beast ? auto : auto.filter((x) => !asks(rules, x.act.id, 'form'));
 

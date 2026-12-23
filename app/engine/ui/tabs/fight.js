@@ -24,7 +24,9 @@ import { signed, plural, roman, minsWords, spellFacts, span, SPAN_WORDS } from '
 import { PROPS, dice } from './bag.js';
 import { el, btn, useBtn, say, sayMarked, modeRow, heroPic, rerollOffer, fitLabels, soft, warnNote, scrollNear } from './parts.js';
 import { castFlow, castWords, spellCost, spellReady, spendMarkOf } from './charges.js';
-import { formNow, formRow, creatureChooser } from '../form.js';
+import { formNow, formRow, creatureChooser, creatureSheet, enterSheet } from '../form.js';
+import { modeSwitch } from '../modes.js';
+import { dressFacts } from '../cards.js';
 import { tipRow } from '../tips.js';
 import { condSheet } from './character.js';
 import { descLink, descOf, actRef, nameNode, onName, srcLinks, srcRef, hasDesc, originBox, actOrigin } from '../desc.js';
@@ -307,9 +309,9 @@ function pickSheet(ctx, k, note, want, fav = false) {
         look.inert = true;
         box.append(look);
         if (d?.text) sayMarked(box, d.text, { self: x.ref });
-        else box.append(el('p', 'drawer-foot', 'Подробности — в окне плитки на «Бое»: «Использовать» откроет его.'));
+        else box.append(el('p', 'drawer-foot', 'Подробности — в окне плитки на «Бое»: кнопка ниже откроет его.'));
         const row = el('div', 'ft-pick-acts');
-        const use = useBtn(() => { ctx.drawer.hide(); x.make().click(); });
+        const use = useBtn(() => { ctx.drawer.hide(); x.make().click(); }, { label: 'Открыть карточку' });
         const keep = isOn
           ? btn('go go-2', () => { ctx.drawer.back(); remove(x.key); })
           : btn('go go-2', () => { ctx.drawer.back(); pickSheet(ctx, k, undefined, x.key, true); });
@@ -1233,6 +1235,25 @@ function concName(ctx) {
   return actName(ctx, concAct || { id: st.conc.id, src: st.conc.src || 'spell' });
 }
 
+/** Спасбросок цели словами: «Телосложения, Сл 15»; у заклинания без спасброска — ''. @param {any} rec @param {any} sp */
+export function saveLine(rec, sp) {
+  const ab = rec?.save?.ab;
+  if (!ab || sp?.dc === undefined) return '';
+  return `${[].concat(ab).map((/** @type {string} */ x) => AB_SAVE[/** @type {keyof typeof AB_SAVE} */ (x)] || x).join(' или ')}, Сл ${sp.dc}`;
+}
+
+/** Сл спасброска того, что держится концентрацией: карточка закрылась, а цели бросают каждый ход. @param {any} ctx */
+function heldDc(ctx) {
+  const st = ctx.hero.state || {};
+  if (!st.conc) return '';
+  const act = (st.act || []).find((/** @type {any} */ a) => a.conc) || st.conc;
+  if (act.src === 'other') return '';
+  const id = act.spell || act.id;
+  const rec = ctx.rules.spells.get(id);
+  const sp = (ctx.sheet.spells || []).find((/** @type {any} */ x) => x.id === id && x.dc !== undefined);
+  return rec?.save && sp ? `Сл ${sp.dc}` : '';
+}
+
 /** Строка «Действует»: концентрация (кольца дышат), эффекты на себе и на целях, состояния.
  * Ничего не действует — строки нет (null). @returns {HTMLElement | null} */
 function nowTile(ctx) {
@@ -1246,6 +1267,8 @@ function nowTile(ctx) {
   if (st.conc) {
     b.classList.add('is-conc');
     b.append(concRings(), el('span', 'ft-now-v', soft(`Держу: ${names[0]}`)));
+    const dc = heldDc(ctx);
+    if (dc) b.append(el('span', 'ft-now-dc', dc));
   } else {
     b.append(el('span', 'tile-l', 'Действует'), el('span', 'ft-now-v', soft(names[0])));
   }
@@ -2318,8 +2341,11 @@ export function askNeed(ctx, out, no, cmd, retry) {
   out.replaceChildren(el('span', '', no.n));
   const f = no.need.field;
   // существо (облик зверя, призыв): длинный список — с поиском, опасностью, хитами и движением
-  if (f === 'creature' && (no.need.from || []).length > 6) {
-    creatureChooser(ctx, out, no.need.from, (id) => retry(withField(cmd, f, id)));
+  if (manyBeings(no.need)) {
+    const box = el('div', '');
+    box.dataset.more = ''; // выбор ещё впереди: карточка не закрывается (sheet.js cardWaits)
+    out.append(box);
+    creatureChooser(ctx, box, no.need.from, (id) => { box.remove(); retry(withField(cmd, f, id)); });
     return;
   }
   const wrap = el('div', 'ft-types');
@@ -2341,6 +2367,46 @@ export function askNeed(ctx, out, no, cmd, retry) {
     return;
   }
   out.append(wrap);
+}
+
+/** Выбор существа из длинного списка (поиск, опасность, хиты), а не кнопками. @param {any} need */
+export const manyBeings = (need) => need?.field === 'creature' && (need.from || []).length > 6;
+
+/**
+ * Вопрос, который ядро задаст на эту команду, или null. Ничего не тратит и не бросает: команда идёт по копии героя.
+ * @param {any} ctx @param {any} cmd @returns {{no: any, need: any}}
+ */
+export function askOf(ctx, cmd) {
+  const no = apply(ctx.hero, cmd, ctx.rules, { src: () => 0 }).no || null;
+  return { no, need: no?.need || null };
+}
+
+/**
+ * Слово на кнопке, если нажатие ещё не дело, а выбор (Алексей 2026-12-23, «Дикий облик»: «сейчас эта кнопка
+ * „Использовать“, а должна быть „Выбрать облик“»): что придётся выбрать. Выбирать нечего — undefined, кнопка прежняя.
+ * @param {any} need вопрос ядра (askOf) @returns {string|undefined}
+ */
+export function pickLabel(need) {
+  if (!need) return undefined;
+  const f = String(need.field);
+  if (f === 'creature') return 'Выбрать существо';
+  if (f === 'comp') return 'Выбрать компонент';
+  if (f === 'roll') return 'Выбрать бросок';
+  if (f === 'slot' || f === 'slots') return 'Выбрать ячейку';
+  if (f === 'self' || f.endsWith('.self')) return 'Выбрать, на кого';
+  if (f === 'foe' || f.startsWith('saves.')) return 'Выбрать цель';
+  if (f === 'scroll') return 'Выбрать заклинание';
+  const n = String(need.n || 'вариант').split(/[:,(]/)[0].trim();
+  const low = n[0].toLowerCase() + n.slice(1);
+  return `Выбрать${/^(сколько|на кого|что)/.test(low) ? ',' : ''} ${low}`;
+}
+
+/**
+ * Слово на кнопке свойства вещи: проверку и атаку за цену вещи бросают в карточке умения, туда кнопка и ведёт;
+ * ядро спросит — что выбрать; иначе прежнее «Использовать». @param {any} ctx @param {any} a @param {any} [raw] запись умения
+ */
+export function goLabel(ctx, a, raw) {
+  return raw?.check ? 'К проверке' : raw?.grant ? 'К атаке' : pickLabel(askOf(ctx, { t: 'use', act: a.id }).need);
 }
 
 /** Поле ответа: в саму команду, если оно у неё есть, иначе в opts. @param {any} cmd @param {string} f @param {any} v */
@@ -2638,13 +2704,17 @@ function atkSheet(ctx, a, mode = {}) {
     body: (box) => {
       // как бить и кнопки броска — сверху под названием (полоса действий шторки), описание листается под ними
       const top = actsOf(box);
+      // режим («вблизи / броском») стоит под названием и остаётся на месте: под ним меняются только числа и слова
+      const sw = canThrow ? howRow(a, how, (k) => { how = k; (ctx.ui.how = ctx.ui.how || {})[a.uid] = k; draw(); dressFacts(info); })
+        : rec?.atk && rec.rep !== undefined ? rayRow(ctx) : null;
+      const info = el('div', 'atk-info');
+      box.replaceChildren(...(sw ? [sw] : []), info);
       const draw = () => {
-        box.replaceChildren();
+        info.replaceChildren();
         top.replaceChildren();
-        if (a.kind === 'weapon' && a.away) return awayPart(ctx, box, a, mode);
+        if (a.kind === 'weapon' && a.away) return awayPart(ctx, info, a, mode);
         const thr = how === 'throw';
         const x = thr ? { ...a, ...a.throw, range: 'ranged', extra: a.throw.extra } : a;
-        if (canThrow) top.append(howRow(a, how, (k) => { how = k; (ctx.ui.how = ctx.ui.how || {})[a.uid] = k; draw(); }));
         const facts = el('dl', 'tk-facts');
         /** @param {string} k @param {string} v */
         const fact = (k, v) => { if (v) facts.append(el('dt', '', k), el('dd', '', v)); };
@@ -2666,21 +2736,21 @@ function atkSheet(ctx, a, mode = {}) {
           const f = spellFacts(rec, ctx.sheet.attacks?.find((/** @type {any} */ y) => y.with === rec.id)?.far);
           fact('Время', f.time); fact('Дальность', f.range); fact('Длительность', f.dur); fact('Компоненты', f.comp);
         }
-        box.append(facts);
-        if (thr && a.kind === 'weapon') box.append(el('p', 'drawer-foot', throwWords(ctx, a)));
-        else if (a.kind === 'weapon' && !held(ctx, a)) box.append(el('p', 'drawer-foot', `«${name}» возьмётся в руку само при атаке: менять оружие ход не тратит.`));
+        info.append(facts);
+        if (thr && a.kind === 'weapon') info.append(el('p', 'drawer-foot', throwWords(ctx, a)));
+        else if (a.kind === 'weapon' && !held(ctx, a)) info.append(el('p', 'drawer-foot', `«${name}» возьмётся в руку само при атаке: менять оружие ход не тратит.`));
         // умение-атака: его описание (своё или заметка), откуда оно
         if (a.kind === 'act') {
           const view = (ctx.sheet.acts || []).find((/** @type {any} */ v) => v.id === a.act);
           const t = view ? actText(view) : null;
-          if (t?.f) sayMarked(box, t.f); else if (t?.s) sayMarked(box, t.s); else if (view?.note || ctx.rules.acts?.get?.(a.act)?.a?.note) say(box, view?.note || ctx.rules.acts.get(a.act).a.note);
+          if (t?.f) sayMarked(info, t.f); else if (t?.s) sayMarked(info, t.s); else if (view?.note || ctx.rules.acts?.get?.(a.act)?.a?.note) say(info, view?.note || ctx.rules.acts.get(a.act).a.note);
         }
         if (rec) {
           const t = spellTexts[rec.id];
-          if (t?.f) sayMarked(box, t.f); else if (t?.s) sayMarked(box, t.s);
-          if (t?.up) sayMarked(box, t.up);
+          if (t?.f) sayMarked(info, t.f); else if (t?.s) sayMarked(info, t.s);
+          if (t?.up) sayMarked(info, t.up);
         }
-        if (a.twfNo && !mode.off) box.append(el('p', 'drawer-foot', a.twfNo));
+        if (a.twfNo && !mode.off) info.append(el('p', 'drawer-foot', a.twfNo));
         const flow = el('div', 'ft-flow');
         top.append(flow);
         // с первого броска шаги переезжают в окно применения и живут там до конца (sheet.js useFlow)
@@ -2709,18 +2779,14 @@ function atkSheet(ctx, a, mode = {}) {
   });
 }
 
-/** «Ударить / Метнуть» вверху шторки оружия. @param {any} a @param {string} how @param {(k: string) => void} set */
+/** Как бить оружием: режим вверху карточки. Ничего не начинает, само дело — кнопка внизу (hitWord). @param {any} a @param {string} how @param {(k: string) => void} set */
 function howRow(a, how, set) {
-  const row = el('div', 'ft-types ft-how');
-  for (const [k, n] of [['hit', a.range === 'ranged' ? 'Выстрелить' : 'Ударить вблизи'], ['throw', a.throw.impro ? 'Бросить как подручный предмет' : 'Метнуть']]) {
-    const b = btn('ft-chip', () => set(k));
-    b.dataset.how = k;
-    b.textContent = n;
-    b.classList.toggle('is-on', how === k);
-    b.setAttribute('aria-pressed', String(how === k));
-    row.append(b);
-  }
-  return row;
+  return modeSwitch([{ v: 'hit', n: a.range === 'ranged' ? 'Выстрелом' : 'Вблизи' }, { v: 'throw', n: 'Броском' }], how, set, { label: 'Как бить', key: 'how' });
+}
+
+/** Что случится от нажатия, словом на кнопке. @param {any} a строка атаки @param {{throw?: boolean, [k: string]: any}} base */
+function hitWord(a, base) {
+  return base.throw ? 'Бросить' : a.range === 'ranged' ? 'Выстрелить' : 'Ударить';
 }
 
 /** Что значит бросок этим оружием — словами, без догадок игрока. @param {any} ctx @param {any} a */
@@ -2805,7 +2871,7 @@ function hitStep(ctx, flow, a, base) {
     if (r.out.sentinel) flow.insertBefore(el('p', 'ft-note', 'Страж: если попали, скорость цели 0 до конца этого хода.'), flow.children[1] || null);
   };
   // одна кнопка использования (Алексей 2026-12-20): бросок одним нажатием, режим — переключателем над ней
-  flow.append(useBtn(fire, { say: `бросок атаки ${signed(a.hit - (base.power ? 5 : 0))}` }), out);
+  flow.append(useBtn(fire, { label: hitWord(a, base), say: `бросок атаки ${signed(a.hit - (base.power ? 5 : 0))}` }), out);
 }
 
 /**
@@ -3158,7 +3224,6 @@ function spellStep(ctx, flow, a, rec, sp, mode = {}) {
   if (fl) flow.append(el('p', 'drawer-foot', fl));
   // несколько лучей (Палящий луч, Мистический заряд): бросать попадания все сразу или по одному
   const multi = !!rec.atk && rec.rep !== undefined;
-  if (multi) flow.append(wayRow(ctx, 'rayHit', 'Броски попадания', redo));
   /** Ответы мастера по лучам этого накладывания: бросок изменили умением — у нетронутых лучей ответ остаётся. @type {RaySaid | undefined} */
   let raysSaid;
   castButtons(ctx, flow, rec, sp, (r, cmd, again) => {
@@ -3201,28 +3266,9 @@ function spellStep(ctx, flow, a, rec, sp, mode = {}) {
   }, multi ? () => (ctx.ui.rayHit === 'one' ? { one: true } : {}) : undefined, { ...mode, roll: a.hit !== undefined && !mode.prep });
 }
 
-/**
- * Выбор из двух «Все сразу / По одному» (броски попадания лучей); помнится между шторками.
- * @param {any} ctx @param {string} key @param {string} label @param {() => void} redo
- */
-function wayRow(ctx, key, label, redo) {
-  const wrap = el('div', 'ft-way');
-  wrap.append(el('span', 'ft-way-t', label));
-  const row = el('div', 'row mode ft-mode');
-  row.setAttribute('role', 'radiogroup');
-  row.setAttribute('aria-label', label);
-  const cur = ctx.ui[key] === 'one' ? 'one' : 'all';
-  for (const [v, n] of [['all', 'Все сразу'], ['one', 'По одному']]) {
-    const b = btn('mode-b', () => { ctx.ui[key] = v; redo(); });
-    b.textContent = n;
-    b.dataset.way = v;
-    b.setAttribute('role', 'radio');
-    b.setAttribute('aria-checked', String(cur === v));
-    if (cur === v) b.classList.add('is-on');
-    row.append(b);
-  }
-  wrap.append(row);
-  return wrap;
+/** Броски попадания лучей: «Все сразу / По одному»; помнится между шторками. @param {any} ctx */
+function rayRow(ctx) {
+  return modeSwitch([{ v: 'all', n: 'Все сразу' }, { v: 'one', n: 'По одному' }], ctx.ui.rayHit === 'one' ? 'one' : 'all', (v) => { ctx.ui.rayHit = v; }, { label: 'Лучи бросать', key: 'rays' });
 }
 
 /** @typedef {{list: any[], said: Map<number, boolean>}} RaySaid броски лучей и ответы мастера по ним */
@@ -3525,7 +3571,7 @@ function raysDmg(ctx, flow, base, hits, way) {
  * узел для окна применения. Его кладут в карточку и называют в миг нажатия, прямо перед ctx.play:
  * бросок с кубиками перенесёт узел в окно. После конца применения окно под ним рисуется заново (info.after).
  * Показ бросков выключен — null.
- * @param {any} ctx @param {HTMLElement} host где узел постоит в карточке @param {{name: string, tile?: () => (HTMLElement|null), steps?: string[], after?: (how: 'done'|'undo') => void}} info
+ * @param {any} ctx @param {HTMLElement} host где узел постоит в карточке @param {{name: string, tile?: () => (HTMLElement|null), steps?: string[], undone?: () => void}} info
  */
 export function useOne(ctx, host, info) {
   if (!ctx.useOn?.()) return null;
@@ -4263,6 +4309,7 @@ export function spellSheet(ctx, x, mode = {}) {
     body: (box) => {
       const facts = el('dl', 'tk-facts');
       for (const [k, v] of [['Время', f.time], ['Дальность', f.range], ['Длительность', f.dur], ['Компоненты', f.comp]]) if (v) facts.append(el('dt', '', k), el('dd', '', v));
+      if (saveLine(rec, sp)) facts.append(el('dt', '', 'Спасбросок'), el('dd', '', saveLine(rec, sp)));
       if (rec.when) facts.append(el('dt', '', 'Когда'), el('dd', '', [].concat(rec.when).map((/** @type {string} */ w) => TRIG_SHORT[w]).filter(Boolean).join(', ')));
       box.append(facts);
       const t = spellTexts[rec.id];
@@ -4325,7 +4372,7 @@ export function actSheet(ctx, a, note, done) {
       const top = actsOf(box);
       // атака оплачена: дальше — выбрать, чем бить; вторая кнопка «Использовать» тут только запутает
       if (done && actAfter(ctx, top, a, done)) return;
-      const out = el('div', 'ft-note');
+      let out = el('div', 'ft-note');
       // шаги умения одним узлом — с первого броска он переезжает в окно и живёт там
       // до конца
       const flow = ctx.useOn?.() ? el('div', 'ft-flow') : null;
@@ -4364,7 +4411,9 @@ export function actSheet(ctx, a, note, done) {
       const next = done ? tableNext(ctx, done) : null;
       if (next) {
         // заряд уже потрачен — значка траты нет
-        top.append(el('p', 'drawer-foot', `Выпало: «${actN(next)}». Заряд уже потрачен.`), useBtn(() => actSheet(ctx, next)));
+        const go = useBtn(() => actSheet(ctx, next), { label: `Открыть «${actN(next)}»` });
+        go.dataset.more = '';
+        top.append(el('p', 'drawer-foot', `Выпало: «${actN(next)}». Заряд уже потрачен.`), go);
         return;
       }
       // СРАБАТЫВАЕТ САМО (Алексей 2026-12-19): кнопки нет, только пометка, когда это случится
@@ -4385,7 +4434,15 @@ export function actSheet(ctx, a, note, done) {
       const costs = spendOf(ctx, a);
       const c = costs[0];
       const spendSay = c ? (c.r.left ? `запас «${c.r.n || actN(a)}», ${leftOf(c.r.left, c.r.max)}, уйдёт ${c.n}` : `запас «${c.r.n || actN(a)}» потрачен`) : undefined;
-      host.append(useBtn(() => send({ t: 'use', act: a.id }), { mark: spendMarkOf(ctx, a), spent: !!c && !c.r.left, say: spendSay }), out);
+      const cmd = { t: 'use', act: a.id };
+      const { need } = askOf(ctx, cmd);
+      const go = () => {
+        // длинный выбор существа — своим окном: описание закрывается, на его месте список
+        if (!manyBeings(need)) { send(cmd); return; }
+        if (a.form) { enterSheet(ctx, a, need.from); return; }
+        creatureSheet(ctx, { title: actN(a), text: need.n === 'Существо' ? '' : need.n, from: need.from, pick: (id, o) => { out = o; send(withField(cmd, 'creature', id)); } });
+      };
+      host.append(useBtn(go, { label: a.form ? 'Выбрать облик' : pickLabel(need), mark: spendMarkOf(ctx, a), spent: !!c && !c.r.left, say: spendSay }), out);
     },
   });
 }
@@ -4408,7 +4465,7 @@ function actDone(ctx, flow, a, say, r) {
   if (what) flow.append(el('p', 'drawer-foot act-what', what));
   const next = tableNext(ctx, r);
   if (next) {
-    flow.append(el('p', 'drawer-foot', `Выпало: «${actN(next)}». Заряд уже потрачен.`), useBtn(() => actSheet(ctx, next), { label: `Использовать «${actN(next)}»` }));
+    flow.append(el('p', 'drawer-foot', `Выпало: «${actN(next)}». Заряд уже потрачен.`), useBtn(() => actSheet(ctx, next), { label: `Открыть «${actN(next)}»` }));
     return;
   }
   actAfter(ctx, flow, a, r);
@@ -4503,6 +4560,7 @@ function actAfter(ctx, box, a, r) {
   if (then) {
     box.append(el('p', 'drawer-foot', 'Атака этим же действием уже оплачена:'));
     const list = el('div', 'tk-list act-atks');
+    list.dataset.more = '';
     list.append(atkCard(ctx, then));
     box.append(list);
     return true;
@@ -4522,6 +4580,7 @@ function grantAtks(ctx, box, g) {
   const n = ctx.hero.state?.turn?.used?.grant?.n ?? g.n;
   box.append(el('p', 'drawer-foot', n > 1 ? `Оплачено атак: ${n}. Выберите, чем бить:` : 'Атака оплачена. Выберите, чем бить:'));
   const list = el('div', 'tk-list act-atks');
+  list.dataset.more = '';
   for (const x of fit) list.append(atkCard(ctx, x));
   box.append(list);
   return true;
