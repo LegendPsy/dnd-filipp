@@ -6,7 +6,7 @@ import { el, btn, useBtn } from './parts.js';
 import { costPips, resPipsEl, leftOf } from '../res.js';
 import { tileRes, tilePay, payMarks, tileOf } from '../tile.js';
 import { actRef } from '../desc.js';
-import { askNeed, noLine, rollsLine, concAsk, saveWords, actRollWords, actSheet, useMark, inWin, useHead, useOne, useOneDone, blowCmd, blowNext, blowSteps } from './fight.js';
+import { goLabel, askNeed, noLine, rollsLine, concAsk, saveWords, actRollWords, actSheet, useMark, inWin, useHead, useOne, useOneDone, blowCmd, blowNext, blowSteps } from './fight.js';
 const BACK = { dawn: 'на рассвете', dusk: 'на закате', short: 'после короткого отдыха', long: 'после продолжительного отдыха', never: 'не возвращается' };
 const COST_WORDS = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция', free: 'без траты действия' };
 export const chargesWord = (n) => `${n} ${plural(n, 'заряд', 'заряда', 'зарядов')}`;
@@ -141,7 +141,7 @@ export function castFlow(ctx, a, out, done, use) {
         out.append(wrap);
         return;
     }
-    out.append(useBtn(() => send({ t: 'use', act: a.id }), { mark: spendMarkOf(ctx, a), spent: !spellReady(ctx, a), say: spellCost(ctx, a) }));
+    out.append(useBtn(() => send({ t: 'use', act: a.id }), { label: goLabel(ctx, a), mark: spendMarkOf(ctx, a), spent: !spellReady(ctx, a), say: spellCost(ctx, a) }));
 }
 function lastRule0(ctx, last) {
     if (!(last === null || last === void 0 ? void 0 : last.length))
@@ -176,11 +176,6 @@ export function chargeBlock(ctx, it, again) {
     const after = (r, text) => {
         NOTE = { uid: it.uid, text };
         ctx.redraw();
-        again();
-    };
-    const back = (said) => (how) => {
-        if (how !== 'undo' && said())
-            NOTE = { uid: it.uid, text: said() };
         again();
     };
     if (ch) {
@@ -243,17 +238,14 @@ export function chargeBlock(ctx, it, again) {
             const facts = [spellCost(ctx, a), a.dc !== undefined ? `Сл ${a.dc}` : (sp === null || sp === void 0 ? void 0 : sp.save) ? 'Сл ваша' : '', a.hit !== undefined ? `атака +${a.hit}` : ''].filter(Boolean).join(' · ');
             card.append(h, el('p', 'drawer-text ch-spell-f', facts));
             const flow = el('div', 'ch-flow');
-            let said = '';
             const blow = ({ end: () => { } });
             castFlow(ctx, a, flow, (r) => {
                 const text = castWords(ctx, a, r);
                 if (blowNext(ctx, flow, a, r, blow)) {
-                    said = text;
                     ctx.redraw();
                     return;
                 }
                 if (inWin(flow)) {
-                    said = text;
                     flow.replaceChildren(el('p', 'ft-note', text));
                     useMark(flow, false);
                     ctx.redraw();
@@ -265,7 +257,7 @@ export function chargeBlock(ctx, it, again) {
                 if (!((_a = ctx.useOn) === null || _a === void 0 ? void 0 : _a.call(ctx)))
                     return;
                 useMark(flow, true);
-                (_b = ctx.useFlow) === null || _b === void 0 ? void 0 : _b.call(ctx, flow, { name: a.n, tile: useHead(tileOf(ctx, { kind: 'act', act: a }), 'spell:' + a.spell), steps: blowSteps(ctx, a), after: back(() => said) });
+                (_b = ctx.useFlow) === null || _b === void 0 ? void 0 : _b.call(ctx, flow, { name: a.n, tile: useHead(tileOf(ctx, { kind: 'act', act: a }), 'spell:' + a.spell), steps: blowSteps(ctx, a), undone: again });
             });
             card.append(flow);
             box.append(card);
@@ -295,21 +287,13 @@ export function chargeBlock(ctx, it, again) {
                 const cmd = { t: 'use', act: a.id };
                 if (!swapOk && concAsk(ctx, out, cmd, () => { swapOk = true; go.click(); }))
                     return;
-                let said = '';
                 const last = { w: '' };
                 const words = (r) => [`${a.n}: сделано.${actRollWords(ctx, r)}`, a.save ? saveWords(ctx, a, r) : '', last.w].filter(Boolean).join(' ');
-                const blow = ({ end: (r) => { said = words(r); useOneDone(flow, said); } });
+                const blow = ({ end: (r) => { useOneDone(flow, words(r)); } });
                 const shown = (r) => {
                     var _a;
                     last.w = lastWords((_a = r.out) === null || _a === void 0 ? void 0 : _a.last) || last.w;
-                    if (blowNext(ctx, flow, a, r, blow)) {
-                        said = words(r);
-                        return true;
-                    }
-                    if (!useOneDone(flow, words(r)))
-                        return false;
-                    said = words(r);
-                    return true;
+                    return blowNext(ctx, flow, a, r, blow) || useOneDone(flow, words(r));
                 };
                 const redone = (r2) => {
                     var _a;
@@ -322,7 +306,7 @@ export function chargeBlock(ctx, it, again) {
                         shown(r2);
                     ctx.redraw();
                 };
-                const flow = useOne(ctx, card, { name: a.n, tile: useHead(tileOf(ctx, { kind: 'act', act: a }), actRef(ctx, a) || ''), steps: blowSteps(ctx, a), after: back(() => said) });
+                const flow = useOne(ctx, card, { name: a.n, tile: useHead(tileOf(ctx, { kind: 'act', act: a }), actRef(ctx, a) || ''), steps: blowSteps(ctx, a), undone: again });
                 const r = ctx.play(blowCmd(ctx, a, cmd), redone);
                 if (r.no) {
                     useOneDone(flow);
@@ -334,7 +318,7 @@ export function chargeBlock(ctx, it, again) {
                     return;
                 }
                 after(r, words(r));
-            }, { mark: spendMarkOf(ctx, a), spent: !spellReady(ctx, a), say: spellCost(ctx, a) });
+            }, { label: goLabel(ctx, a, raw), mark: spendMarkOf(ctx, a), spent: !spellReady(ctx, a), say: spellCost(ctx, a) });
             card.append(go);
             box.append(card);
         }

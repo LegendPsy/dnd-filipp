@@ -1,5 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/drawer.js
+import { upLine } from './up-line.js';
 import { plop, plopOff } from './plop.js';
 import { markHead, markLive } from './marks.js';
 import { resPipsEl } from './res.js';
@@ -8,12 +9,13 @@ import { descSheet } from './desc.js';
 import { watchTaps, tapAnchor, cardState, placeCard, dressFacts, dressMarks, spotAnchor, clearSpot, growFrom, edgeFade } from './cards.js';
 import { wordHint, closeHint } from './hint.js';
 const LEAVE_MS = 220;
+const STEP_MS = 1200;
 export function actsOf(box) {
     const sec = box.closest('.drawer, .dghost');
     const bar = sec && (sec.querySelector(':scope > .drawer-acts, :scope > .dghost-acts'));
     return bar || box;
 }
-export const STAY = '.bg-drop, .bg-pin, .bg-more, .bg-curse-tell, .bg-curse, .bg-price, .bg-sell, .bg-off, .bg-own-add, .gr-acts, .cond-exh-pm, .ft-pick-wrap, .ft-grid, .ft-bact, .fx-row, [data-stay]';
+export const STAY = '.pk, .bg-drop, .bg-pin, .bg-more, .bg-curse-tell, .bg-curse, .bg-price, .bg-sell, .bg-off, .bg-own-add, .gr-acts, .cond-exh-pm, .ft-pick-wrap, .ft-grid, .ft-bact, .fx-row, [data-stay]';
 const ACT_BTN = 'button, [role="button"]:not([data-desc]):not([data-tip])';
 const ACT_TEXT = 48;
 const DESC_TEXT = 80;
@@ -79,6 +81,9 @@ export function createDrawer(host) {
     let card = cardState(null);
     let swap = '';
     const top = () => pages[pages.length - 1];
+    let tapped = { page: undefined, hero: null, at: 0 };
+    layer.addEventListener('click', () => { tapped = { page: top(), hero: owner === null || owner === void 0 ? void 0 : owner.hero, at: Date.now() }; }, true);
+    const isStep = () => !!tapped.page && tapped.page === top() && tapped.hero === (owner === null || owner === void 0 ? void 0 : owner.hero) && Date.now() - tapped.at < STEP_MS;
     const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => layout()) : null;
     const mkPage = () => {
         const sec = document.createElement('section');
@@ -102,11 +107,8 @@ export function createDrawer(host) {
         marks.className = 'drawer-marks';
         marks.hidden = true;
         titles.append(marks);
-        const up = document.createElement('button');
-        up.type = 'button';
-        up.className = 'drawer-up';
+        const { b: up, say: upSay } = upLine('drawer-up', () => api.back());
         up.hidden = true;
-        up.addEventListener('click', () => api.back());
         titles.prepend(up);
         const more = document.createElement('button');
         more.type = 'button';
@@ -120,7 +122,7 @@ export function createDrawer(host) {
         body.className = 'drawer-body';
         sec.append(head, acts, body, more);
         body.addEventListener('scroll', () => edgeFade(body), { passive: true });
-        const page = { sec, title, sub, body, acts, close, parts: [sec, head, title, sub, close, acts, body, up, more, marks], spec: null, markBody: markLive(body), saved: null, top: 0, lock: '', up, more, marks };
+        const page = { sec, title, sub, body, acts, close, parts: [sec, head, title, sub, close, acts, body, up, more, marks], spec: null, markBody: markLive(body), saved: null, top: 0, lock: '', up, upSay, more, marks, hero: null, place: null };
         close.addEventListener('click', hide);
         body.addEventListener('input', (e) => {
             const t = e.target;
@@ -155,11 +157,11 @@ export function createDrawer(host) {
     const sink = (p) => {
         if (p.saved || p.sec.classList.contains('dghost'))
             return;
+        p.top = p.body.scrollTop;
         rename(p, true);
         setTimeout(() => {
             if (p.saved || !p.sec.classList.contains('dghost') || !pages.includes(p))
                 return;
-            p.top = p.body.scrollTop;
             p.saved = [...p.body.childNodes];
             p.lock = p.sec.style.height;
             p.sec.style.height = '';
@@ -177,8 +179,7 @@ export function createDrawer(host) {
             p.body.replaceChildren(...saved);
         }
         rename(p, false);
-        if (saved)
-            p.body.scrollTop = p.top;
+        p.body.scrollTop = p.top;
     };
     const drop = (p) => {
         ro === null || ro === void 0 ? void 0 : ro.unobserve(p.sec);
@@ -214,6 +215,7 @@ export function createDrawer(host) {
         if (spec.cls)
             p.sec.classList.add(spec.cls);
         p.spec = spec;
+        p.hero = owner === null || owner === void 0 ? void 0 : owner.hero;
         p.title.textContent = spec.title;
         p.sub.textContent = spec.sub || '';
         p.sub.hidden = !spec.sub && !spec.pips;
@@ -237,7 +239,7 @@ export function createDrawer(host) {
         p.body.scrollTop = 0;
     };
     const layout = () => {
-        var _a, _b;
+        var _a;
         const t = top();
         if (!t)
             return;
@@ -253,8 +255,8 @@ export function createDrawer(host) {
         }
         const prev = pages[pages.length - 2];
         t.up.hidden = !prev;
-        t.up.textContent = ((_a = prev === null || prev === void 0 ? void 0 : prev.spec) === null || _a === void 0 ? void 0 : _a.title) || 'Назад';
-        t.up.setAttribute('aria-label', `Назад: ${((_b = prev === null || prev === void 0 ? void 0 : prev.spec) === null || _b === void 0 ? void 0 : _b.title) || ''}`);
+        if (prev)
+            t.upSay(((_a = prev.spec) === null || _a === void 0 ? void 0 : _a.title) || 'Назад');
         placeCard(layer, t.sec, t.body, t.more, card);
         edgeFade(t.body);
         spotAnchor(layer, card);
@@ -299,11 +301,27 @@ export function createDrawer(host) {
         } }, LEAVE_MS + 80);
     }
     dim.addEventListener('click', hide);
-    function goTo(i) {
+    const freshen = (p) => {
+        if (!p.spec || p.hero === (owner === null || owner === void 0 ? void 0 : owner.hero))
+            return;
+        if ([...p.body.querySelectorAll('input, textarea')].some((n) => (n).value !== (n).defaultValue))
+            return;
+        const y = p.top;
+        render(p, p.spec);
+        p.body.scrollTop = y;
+    };
+    function goTo(i, again) {
         closeHint();
         while (pages.length > i + 1)
             drop((pages.pop()));
         const t = top();
+        if (t.place)
+            Object.assign(card, t.place);
+        t.place = null;
+        if (!again) {
+            lift(t);
+            freshen(t);
+        }
         t.sec.dataset.swap = 'back';
         t.sec.classList.remove('is-in');
         layout();
@@ -313,6 +331,11 @@ export function createDrawer(host) {
     let watcher = null;
     const api = {
         show(spec) {
+            var _a;
+            if (open && isStep() && ((_a = top().spec) === null || _a === void 0 ? void 0 : _a.title) !== spec.title && !pages.some((p) => { var _a; return ((_a = p.spec) === null || _a === void 0 ? void 0 : _a.title) === spec.title; })) {
+                api.push(spec);
+                return;
+            }
             closeHint();
             watcher === null || watcher === void 0 ? void 0 : watcher('show');
             if (!open) {
@@ -326,7 +349,7 @@ export function createDrawer(host) {
             }
             const at = pages.slice(0, -1).findIndex((p) => { var _a; return ((_a = p.spec) === null || _a === void 0 ? void 0 : _a.title) === spec.title; });
             if (at >= 0)
-                goTo(at);
+                goTo(at, true);
             let p = top();
             const fresh = !p;
             if (!p) {
@@ -344,13 +367,14 @@ export function createDrawer(host) {
         push(spec) {
             var _a;
             const t = top();
-            if (!open || !t || ((_a = t.spec) === null || _a === void 0 ? void 0 : _a.title) === spec.title || pages.some((p) => { var _a; return ((_a = p.spec) === null || _a === void 0 ? void 0 : _a.title) === spec.title; })) {
+            if (!open || !t || ((_a = t.spec) === null || _a === void 0 ? void 0 : _a.title) === spec.title || (!spec.read && pages.some((p) => { var _a; return ((_a = p.spec) === null || _a === void 0 ? void 0 : _a.title) === spec.title; }))) {
                 api.show(spec);
                 return;
             }
             closeHint();
             watcher === null || watcher === void 0 ? void 0 : watcher('push');
             sink(t);
+            t.place = { side: card.side, full: card.full, top: card.top };
             const p = mkPage();
             pages.push(p);
             render(p, spec);

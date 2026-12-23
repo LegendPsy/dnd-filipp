@@ -169,7 +169,7 @@ export function descSheet(ctx, ref) {
     if (!d)
         return;
     ctx.drawer.push({
-        title: d.title, sub: d.sub,
+        title: d.title, sub: d.sub, read: true,
         body: (box) => {
             var _a;
             box.dataset.desc0 = ref;

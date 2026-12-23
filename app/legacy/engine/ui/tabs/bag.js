@@ -7,7 +7,7 @@ import { castOf } from '../../format/hero.js';
 import { sellPrice, priceHint } from '../../core/things.js';
 import { coins, costWords, num, pounds, plural, roman, span, COIN_WORDS } from '../words.js';
 import { el, btn, useBtn, say, sayMarked } from './parts.js';
-import { holdToPin, askNeed, noLine, concAsk, saveWords, actSheet, actRollWords, useHead, useOne, useOneDone, blowCmd, blowNext, blowSteps } from './fight.js';
+import { holdToPin, goLabel, askNeed, noLine, concAsk, saveWords, actSheet, actRollWords, useHead, useOne, useOneDone, blowCmd, blowNext, blowSteps } from './fight.js';
 import { loadOf } from '../../core/load.js';
 import { tipRow } from '../tips.js';
 import { itemText } from '../../../texts/ru/items/index.js';
@@ -15,6 +15,7 @@ import { descLink, actRef } from '../desc.js';
 import { tileOf, tileEl } from '../tile.js';
 import { markPlace, wholeWords } from '../place.js';
 import { lineIcon } from '../icons.js';
+import { pickList, setPicked } from '../picks.js';
 import { actsOf } from '../drawer.js';
 import { placesOf } from './gear.js';
 import { chargeBlock, itemSpells } from './charges.js';
@@ -116,31 +117,24 @@ export function handSheet(ctx) {
             const pins = ((_a = ctx.hero.prefs) === null || _a === void 0 ? void 0 : _a.pins) || [];
             say(box, 'Нажмите на вещь, и она встанет на первую полку «Предметов». Закрепить можно до шести. Нажмите ещё раз, чтобы убрать.');
             const out = el('p', 'ft-note');
-            const items = ((_b = ctx.hero.bag) === null || _b === void 0 ? void 0 : _b.items) || [];
-            for (const g of GROUPS) {
-                const mine = items.filter((it) => shelfOf(ctx, it) === g.id).sort((a, b) => COLLATOR.compare(rowName(ctx, a), rowName(ctx, b)));
-                if (!mine.length)
-                    continue;
-                box.append(el('h3', 'ft-h3', g.n));
-                const wrap = el('div', 'ft-types bg-hand-pick');
-                for (const it of mine) {
-                    const on = pins.some((p) => p.k === 'item' && p.id === it.uid);
-                    const b = btn('ft-chip', () => {
-                        const r = ctx.play({ t: 'pin', k: 'item', id: it.uid, on: !on });
-                        if (r.no) {
-                            out.textContent = r.no.n;
-                            return;
-                        }
-                        ctx.redraw();
-                        handSheet(ctx);
-                    });
-                    b.dataset.uid = it.uid;
-                    b.classList.toggle('is-on', on);
-                    b.textContent = rowName(ctx, it);
-                    wrap.append(b);
-                }
-                box.append(wrap);
-            }
+            const items = [...(((_b = ctx.hero.bag) === null || _b === void 0 ? void 0 : _b.items) || [])].sort((a, b) => COLLATOR.compare(rowName(ctx, a), rowName(ctx, b)));
+            const picks = items.map((it) => {
+                const on = pins.some((p) => p.k === 'item' && p.id === it.uid);
+                const t = tileEl(tileOf(ctx, { kind: 'item', it }), () => {
+                    const r = ctx.play({ t: 'pin', k: 'item', id: it.uid, on: !on });
+                    if (r.no) {
+                        out.textContent = r.no.n;
+                        out.scrollIntoView({ block: 'nearest' });
+                        return;
+                    }
+                    ctx.redraw();
+                    handSheet(ctx);
+                }, { cls: 'bg-hand-r' });
+                t.dataset.uid = it.uid;
+                setPicked(t, on);
+                return { el: t, n: rowName(ctx, it), g: on ? 'top' : shelfOf(ctx, it) };
+            });
+            box.append(pickList('bag.hand', picks, { findCls: 'gr-find', groups: [{ key: 'top', title: 'Закреплены' }, ...GROUPS.map((g) => ({ key: g.id, title: g.n }))] }));
             box.append(out);
         },
     });
@@ -288,14 +282,23 @@ export function compNeeds(ctx) {
     }
     return [...seen.values()].sort((a, b) => a.rec.lvl - b.rec.lvl || a.rec.n.localeCompare(b.rec.n, 'ru'));
 }
-function compWords(rec) {
+export function compWords(rec) {
     return `${rec.mat.what ? rec.mat.what[0].toUpperCase() + rec.mat.what.slice(1) : 'Компонент'} не дешевле ${coins(rec.mat.gp, 'gp')}`;
+}
+export function putComp(ctx, rec) {
+    const w = rec.mat.what;
+    return !ctx.play({ t: 'item.add', name: w ? w[0].toUpperCase() + w.slice(1) : `Компонент для «${rec.n}»`, comp: rec.id }).no;
+}
+export const compPlan = (ctx, rec) => { var _a; return payPlan(((_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.money) || {}, rec.mat.gp * 100); };
+export function buyComp(ctx, rec) {
+    const plan = compPlan(ctx, rec);
+    return !!plan && !ctx.play({ t: 'money.add', ...plan }).no && putComp(ctx, rec);
 }
 export function compSheet(ctx) {
     const show = () => ctx.drawer.show({
         title: 'Компоненты заклинаний',
         body: (box) => {
-            var _a, _b;
+            var _a;
             say(box, 'Компонент с ценой должен лежать в сумке. Золото за каждое наложение не списывается; вещь пропадает, только если заклинание её расходует.');
             const list = el('div', 'bg-clist');
             for (const x of compNeeds(ctx)) {
@@ -309,22 +312,16 @@ export function compSheet(ctx) {
                     row.append(el('span', 'bg-crow-ok', ((_a = x.have.n) !== null && _a !== void 0 ? _a : 1) > 1 ? `в сумке: ${x.have.n}` : 'в сумке'));
                 else {
                     const acts = el('div', 'bg-crow-acts');
-                    const name = x.rec.mat.what ? x.rec.mat.what[0].toUpperCase() + x.rec.mat.what.slice(1) : `Компонент для «${x.rec.n}»`;
-                    const put = btn('bg-mini', () => { if (!ctx.play({ t: 'item.add', name, comp: x.rec.id }).no) {
+                    const put = btn('bg-mini', () => { if (putComp(ctx, x.rec)) {
                         ctx.redraw();
                         show();
                     } });
                     put.textContent = 'Положить';
-                    const plan = payPlan(((_b = ctx.hero.bag) === null || _b === void 0 ? void 0 : _b.money) || {}, x.rec.mat.gp * 100);
-                    const buy = btn('bg-mini bg-mini-gold', () => {
-                        if (!plan)
-                            return;
-                        if (ctx.play({ t: 'money.add', ...plan }).no)
-                            return;
-                        ctx.play({ t: 'item.add', name, comp: x.rec.id });
+                    const plan = compPlan(ctx, x.rec);
+                    const buy = btn('bg-mini bg-mini-gold', () => { if (buyComp(ctx, x.rec)) {
                         ctx.redraw();
                         show();
-                    });
+                    } });
                     buy.textContent = `Купить за ${coins(x.rec.mat.gp, 'gp')}`;
                     buy.disabled = !plan;
                     acts.append(put, buy);
@@ -489,24 +486,12 @@ function useBlock(ctx, box, it, rec, show, out, shown = false) {
                 if (!swapOk && concAsk(ctx, out, cmd, () => { swapOk = true; send(cmd); }))
                     return;
                 const name = (_b = (_a = rec === null || rec === void 0 ? void 0 : rec.n) !== null && _a !== void 0 ? _a : it.name) !== null && _b !== void 0 ? _b : 'Вещь';
-                let said = '';
                 const flow = useOne(ctx, top, {
                     name, tile: useHead(tileOf(ctx, { kind: 'act', act: a }), actRef(ctx, a) || ''), steps: blowSteps(ctx, a, cmd),
-                    after: (how) => { if (how !== 'undo' && said)
-                        USED = { uid: it.uid, name, text: said }; show(); },
+                    undone: show,
                 });
-                const blow = ({ end: (r1) => { said = usedWords(ctx, a, r1); useOneDone(flow, said); } });
-                const shown = (r1) => {
-                    if (blowNext(ctx, flow, a, r1, blow)) {
-                        said = usedWords(ctx, a, r1);
-                        return true;
-                    }
-                    const text = usedWords(ctx, a, r1);
-                    if (!useOneDone(flow, text))
-                        return false;
-                    said = text;
-                    return true;
-                };
+                const blow = ({ end: (r1) => useOneDone(flow, usedWords(ctx, a, r1)) });
+                const shown = (r1) => blowNext(ctx, flow, a, r1, blow) || useOneDone(flow, usedWords(ctx, a, r1));
                 const r = ctx.play(blowCmd(ctx, a, cmd), (r2) => {
                     var _a;
                     if (r2.cancelled) {
@@ -536,7 +521,7 @@ function useBlock(ctx, box, it, rec, show, out, shown = false) {
                 show();
             };
             send({ t: 'use', act: a.id });
-        }, { mark: left ? resPipsEl(a.res, left) : null, spent: !!left && !left.left, say: left ? `${a.n || 'применений'}: ${leftOf(left.left, left.max)}` : undefined });
+        }, { label: goLabel(ctx, a, raw), mark: left ? resPipsEl(a.res, left) : null, spent: !!left && !left.left, say: left ? `${a.n || 'применений'}: ${leftOf(left.left, left.max)}` : undefined });
         go.dataset.act = a.id;
         if (a.n && acts.length > 1)
             top.append(el('p', 'drawer-foot bg-use-n', a.n));
@@ -551,35 +536,23 @@ function scrollPicker(ctx, wrap, it, raw, show, out) {
     say(wrap, 'Это решает мастер или находка. Читать свиток можно, только если заклинание есть в списке вашего класса.');
     const lists = new Set((ctx.sheet.spellcasting || []).map((x) => { var _a, _b; return (_b = castOf(ctx.rules, x.cls, (_a = ctx.sheet.subs) === null || _a === void 0 ? void 0 : _a[x.cls])) === null || _b === void 0 ? void 0 : _b.list; }).filter(Boolean));
     const mine = ([...ctx.rules.spells.values()]).filter((s) => s.lvl === lvl && s.lists.some((l) => lists.has(l))).sort((a, b) => a.n.localeCompare(b.n, 'ru'));
-    const find = (el('input', 'bg-find'));
-    find.type = 'search';
-    find.placeholder = 'Название заклинания';
-    find.setAttribute('aria-label', 'Заклинание на свитке');
-    const list = el('div', 'bg-pick bg-pick-short');
-    const draw = () => {
-        list.replaceChildren();
-        const words = find.value.toLowerCase().replace(/ё/g, 'е').split(/\s+/).filter(Boolean);
-        const found = mine.filter((s) => words.every((w) => s.n.toLowerCase().replace(/ё/g, 'е').includes(w)));
-        for (const s of found.slice(0, 40)) {
-            const row = btn('bg-pick-r', () => {
-                const r = ctx.play({ t: 'item.write', uid: it.uid, spell: s.id });
-                if (r.no) {
-                    out.textContent = r.no.n;
-                    return;
-                }
-                ctx.redraw();
-                show();
-            });
-            row.dataset.id = s.id;
-            row.append(el('span', 'bg-pick-n', s.n));
-            list.append(row);
-        }
-        if (!found.length)
-            list.append(el('p', 'drawer-text', mine.length ? 'Такого заклинания в ваших списках нет.' : 'В списках ваших классов заклинаний этого круга нет: этот свиток вам не прочесть.'));
-    };
-    find.addEventListener('input', draw);
-    draw();
-    wrap.append(find, list);
+    if (!mine.length) {
+        wrap.append(el('p', 'drawer-text', 'В списках ваших классов заклинаний этого круга нет: этот свиток вам не прочесть.'));
+        return;
+    }
+    wrap.append(pickList('bag.scroll', mine.map((s) => {
+        const t = tileEl(tileOf(ctx, { kind: 'book', rec: s }), () => {
+            const r = ctx.play({ t: 'item.write', uid: it.uid, spell: s.id });
+            if (r.no) {
+                out.textContent = r.no.n;
+                return;
+            }
+            ctx.redraw();
+            show();
+        }, { cls: 'bg-pick-r', lit: true });
+        t.dataset.id = s.id;
+        return { el: t, n: s.n };
+    }), { find: 'Название заклинания', findCls: 'bg-find', none: 'Такого заклинания в ваших списках нет.' }));
 }
 const UNCURSE = [['spell', 'Снято «Снятием проклятия»'], ['wish', 'Снято «Исполнением желаний»'], ['dm', 'Мастер сказал: снято']];
 const LOCK_WORDS = { attune: 'снять настройку', wear: 'снять вещь с себя', part: 'выбросить, продать или отдать вещь' };
@@ -1142,10 +1115,14 @@ function studyBlock(ctx, box, it, rec, show, out) {
     }
     wrap.append(how, el('span', 'tk-field-n', 'Что сказал мастер: чем она оказалась?'));
     const study = (cmd) => {
-        var _a, _b, _c;
+        var _a, _b, _c, _d, _e;
         const extra = (_b = (_a = HOW.find((x) => x[0] === mode)) === null || _a === void 0 ? void 0 : _a[2]) !== null && _b !== void 0 ? _b : { how: mode };
         const pearl = extra.by === 'me' ? (((_c = ctx.hero.bag) === null || _c === void 0 ? void 0 : _c.items) || []).find((x) => x.id === 'pearl' || x.comp === 'identify') : undefined;
         const r = ctx.play({ t: 'item.study', uid: it.uid, ...extra, ...(pearl ? { comp: pearl.uid } : {}), ...cmd });
+        if (((_e = (_d = r.no) === null || _d === void 0 ? void 0 : _d.need) === null || _e === void 0 ? void 0 : _e.field) === 'comp') {
+            askNeed(ctx, out, r.no, { t: 'item.study', ...cmd }, study);
+            return;
+        }
         if (r.no) {
             out.textContent = r.no.n;
             return;
@@ -1271,6 +1248,12 @@ export function findExact(items, q) {
     }
     return names.get(wholeName(q));
 }
+function wareTile(ctx, r, onTap) {
+    var _a;
+    const t = tileEl(tileOf(ctx, { kind: 'ware', rec: r }), onTap, { cls: 'bg-pick-r', ...(((_a = r.magic) === null || _a === void 0 ? void 0 : _a.attune) ? { note: 'настройка' } : {}) });
+    t.dataset.id = r.id;
+    return t;
+}
 function exactFinder(ctx, place, onPick) {
     const wrap = el('div', 'fx');
     const look = el('label', 'b2-look');
@@ -1299,8 +1282,7 @@ function exactFinder(ctx, place, onPick) {
             spot.replaceChildren(words);
             return;
         }
-        const t = tileEl(tileOf(ctx, { kind: 'ware', rec }), () => onPick(rec), { cls: 'bg-pick-r' });
-        t.dataset.id = rec.id;
+        const t = wareTile(ctx, rec, () => onPick(rec));
         spot.replaceChildren(t);
         requestAnimationFrame(() => { if (t.isConnected)
             wholeWords(spot); });
@@ -1410,14 +1392,8 @@ function baseSheet(ctx, rec) {
         sub: 'из чего она?',
         body: (box) => {
             say(box, `Это волшебная вещь поверх обычной: ${{ weapon: 'выберите оружие', armor: 'выберите доспех', shield: 'это щит', ammo: 'выберите боеприпасы', focus: 'выберите фокусировку' }[(rec.base.cat)] || 'выберите основу'}.`);
-            const list = el('div', 'bg-pick');
-            for (const b of of.sort((a, c) => a.n.localeCompare(c.n, 'ru'))) {
-                const row = btn('bg-pick-r', () => pickSheet(ctx, rec, b.id));
-                row.dataset.id = b.id;
-                row.append(el('span', 'bg-pick-n', b.n), el('small', 'bg-pick-h', CAT_WORDS[b.cat] || ''));
-                list.append(row);
-            }
-            box.append(list);
+            of.sort((a, c) => a.n.localeCompare(c.n, 'ru'));
+            box.append(pickList('bag.base', of.map((b) => ({ el: wareTile(ctx, b, () => pickSheet(ctx, rec, b.id)), n: b.n })), { findCls: 'bg-find' }));
         },
     });
 }

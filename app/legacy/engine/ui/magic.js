@@ -137,6 +137,7 @@ export function bookSheet(ctx, rec) {
     ctx.drawer.show({
         title: rec.n, sub: [`${roman(rec.lvl)} круг`, 'в книге, не подготовлено', rec.conc ? 'концентрация' : ''].filter(Boolean).join(' · '),
         body: (box) => {
+            var _a;
             const facts = el('dl', 'tk-facts');
             for (const [k, v] of [['Время', f.time], ['Дальность', f.range], ['Длительность', f.dur], ['Компоненты', f.comp]])
                 if (v)
@@ -148,7 +149,7 @@ export function bookSheet(ctx, rec) {
                 sayMarked(box, t.s);
             if (t === null || t === void 0 ? void 0 : t.up)
                 sayMarked(box, t.up);
-            say(box, 'Подготовить его можно после продолжительного отдыха.');
+            say(box, ((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.prepOpen) ? 'Его ещё можно подготовить: «Персонаж», «Отдых», «Сменить».' : 'Подготовить его можно после долгого отдыха.');
         },
     });
 }

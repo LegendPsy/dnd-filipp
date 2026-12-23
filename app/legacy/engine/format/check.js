@@ -510,7 +510,7 @@ function uses(r, path, u, ctx) {
     recharge(r, path + '.on', u.on);
 }
 function effect(r, path, e, ctx) {
-    if (!shape(r, path, e, [], ['id', 'dur', 'rolled', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'alter', 'turn', 'cap', 'foe', 'durUp', 'stay', 'once', 'spend', 'pick', 'them', 'foeAdv', 'hit', 'att']))
+    if (!shape(r, path, e, [], ['id', 'dur', 'rolled', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'alter', 'turn', 'cap', 'foe', 'durUp', 'stay', 'once', 'spend', 'pick', 'ask', 'them', 'foeAdv', 'hit', 'att']))
         return;
     if (e.foeAdv !== undefined && e.foeAdv !== true)
         r.add(path + '.foeAdv', 'только true');
@@ -529,8 +529,10 @@ function effect(r, path, e, ctx) {
             const seen = new Set();
             e.pick.forEach((w, i) => {
                 const p = `${path}.pick[${i}]`;
-                if (!shape(r, p, w, ['id', 'n'], ['mods', 'cond', 'note']))
+                if (!shape(r, p, w, ['id', 'n'], ['mods', 'cond', 'note', 'turn']))
                     return;
+                if (w.turn !== undefined && shape(r, p + '.turn', w.turn, ['thp'], []))
+                    num(r, p + '.turn.thp', w.turn.thp, ctx);
                 for (const c of w.cond || [])
                     oneOf(r, p + '.cond', c, D.CONDITIONS, 'состояние');
                 if (!ID.test(w.id))
@@ -593,9 +595,11 @@ function effect(r, path, e, ctx) {
     }
     if (e.alter !== undefined)
         alters(r, path + '.alter', e.alter, ctx);
-    if (e.turn !== undefined && shape(r, path + '.turn', e.turn, [], ['heal', 'hook'])) {
+    if (e.turn !== undefined && shape(r, path + '.turn', e.turn, [], ['heal', 'thp', 'hook'])) {
         if (e.turn.heal !== undefined)
             num(r, path + '.turn.heal', e.turn.heal, ctx);
+        if (e.turn.thp !== undefined)
+            num(r, path + '.turn.thp', e.turn.thp, ctx);
         if (e.turn.hook !== undefined)
             oneOf(r, path + '.turn.hook', e.turn.hook, D.HOOKS, 'особая механика (dict.HOOKS)');
     }

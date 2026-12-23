@@ -54,14 +54,14 @@ export function resFix(ctx, box, id, again) {
     const out = el('p', 'gr-todo');
     box.append(el('h3', 'gr-h', 'Поправить вручную'), stepRow(ctx, '', { left: r.left, max: r.max, used: r.used }, (used) => ctx.play({ t: 'res.set', res: id, used }), out, again, id), out);
 }
-const SPANS = [[1, '1 минута'], [10, '10 минут'], [60, '1 час'], [480, '8 часов']];
+const SPANS = ([[1, '1 минута', '1 мин'], [10, '10 минут', '10 мин'], [60, '1 час', '1 час'], [480, '8 часов', '8 часов']]);
 export function timeBlock(ctx, box) {
     const part = el('div', 'fx-time');
     part.append(el('h3', 'rest-h', 'Прошло время'));
-    part.append(el('p', 'drawer-text', 'Без боя и без отдыха: дорога, разговор, поиски. Отметьте, сколько прошло, и действующие заклинания и эффекты кончатся вовремя.'));
+    part.append(el('p', 'fx-why', 'Дорога, разговор, поиски: заклинания и эффекты кончатся вовремя.'));
     const row = el('div', 'fx-spans');
     const out = el('p', 'gr-todo');
-    for (const [min, label] of SPANS) {
+    for (const [min, label, short] of SPANS) {
         const b = btn('cond-b', () => {
             var _a, _b;
             const act = (((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.act) || []).length;
@@ -74,7 +74,8 @@ export function timeBlock(ctx, box) {
             const gone = act - (((_b = ctx.hero.state) === null || _b === void 0 ? void 0 : _b.act) || []).length;
             out.textContent = `Прошло: ${label}.${gone > 0 ? ` Закончилось действующих эффектов: ${gone}.` : ''}`;
         });
-        b.textContent = String(label);
+        b.textContent = short;
+        b.setAttribute('aria-label', `Прошло: ${label}`);
         row.append(b);
     }
     part.append(row, out);

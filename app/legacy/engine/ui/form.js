@@ -1,9 +1,10 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/form.js
-import { resPipsEl } from './res.js';
 import { ABILITY_NAMES, ABILITIES } from '../format/dict.js';
 import { el, btn, say } from './tabs/parts.js';
-import { signed, plural } from './words.js';
+import { signed, plural, MOVE_WORDS } from './words.js';
+import { tileOf, tileEl } from './tile.js';
+import { pickList } from './picks.js';
 export function formNow(ctx) {
     var _a;
     const f = ctx.sheet.form;
@@ -15,10 +16,9 @@ export function crText(cr) {
     return cr === 0.125 ? '1/8' : cr === 0.25 ? '1/4' : cr === 0.5 ? '1/2' : String(cr);
 }
 function moveText(sp) {
-    const w = { walk: 'ходит', swim: 'плавает', fly: 'летает', climb: 'лазает', burrow: 'копает' };
-    return Object.entries(sp || {}).filter(([, v]) => typeof v === 'number' && v > 0).map(([k, v]) => `${(w)[k] || k} ${v}`).join(', ');
+    return Object.entries(sp || {}).filter(([, v]) => typeof v === 'number' && v > 0).map(([k, v]) => `${MOVE_WORDS[k] || k} ${v}`).join(', ');
 }
-function leftText(ctx) {
+export function leftText(ctx) {
     var _a, _b;
     const left = String(((_b = (_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.form) === null || _b === void 0 ? void 0 : _b.left) || '');
     const m = /^(\d+(?:\.\d+)?) (\w+)$/.exec(left);
@@ -35,20 +35,9 @@ function leftText(ctx) {
     return `осталось ${r} ${plural(r, 'раунд', 'раунда', 'раундов')}`;
 }
 export function formRow(ctx) {
-    var _a, _b, _c, _d, _e;
     const f = formNow(ctx);
-    if (!f) {
-        const act = (ctx.sheet.acts || []).find((a) => a.form);
-        if (!act)
-            return null;
-        const r = (_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a[((_c = (_b = act.pay) === null || _b === void 0 ? void 0 : _b[0]) === null || _c === void 0 ? void 0 : _c.res) || act.id];
-        const b = btn('fm-row fm-go', () => enterSheet(ctx, act));
-        b.append(el('b', 'fm-n', `${act.n}: стать зверем`));
-        if (r)
-            b.append(resPipsEl(((_e = (_d = act.pay) === null || _d === void 0 ? void 0 : _d[0]) === null || _e === void 0 ? void 0 : _e.res) || act.id, r));
-        b.append(el('span', 'fm-h', '›'));
-        return b;
-    }
+    if (!f)
+        return null;
     const b = btn('fm-row', () => formSheet(ctx));
     b.append(el('b', 'fm-n', `В облике: ${f.n}`), el('span', 'fm-h', [leftText(ctx), 'свой облик ›'].filter(Boolean).join(' · ')));
     return b;
@@ -99,67 +88,48 @@ export function formSheet(ctx, note) {
         },
     });
 }
-export function enterSheet(ctx, act) {
-    var _a, _b, _c, _d, _e;
-    const r = (_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a[((_c = (_b = act.pay) === null || _b === void 0 ? void 0 : _b[0]) === null || _c === void 0 ? void 0 : _c.res) || act.id];
-    const fm = act.form || {};
+export function creatureSheet(ctx, o) {
     ctx.drawer.show({
-        title: act.n, pips: r ? { id: ((_e = (_d = act.pay) === null || _d === void 0 ? void 0 : _d[0]) === null || _e === void 0 ? void 0 : _e.res) || act.id, r } : null,
+        title: o.title, pips: o.pips || null,
         body: (box) => {
-            var _a;
-            const limits = [`опасность до ${crText(fm.cr)}`, fm.swim ? 'можно плавающих' : 'без плавающих', fm.fly ? 'можно летающих' : 'без летающих'];
-            if (fm.hours)
-                limits.push(`на ${fm.hours} ${plural(fm.hours, 'час', 'часа', 'часов')}`);
-            say(box, `Стать зверем, которого вы видели: ${limits.join(', ')}. ${((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.turn) ? 'В бою это действие.' : ''}`.trim());
-            const out = el('div', 'fm-out');
-            box.append(out);
-            const ask = ctx.play({ t: 'use', act: act.id });
-            if (!ask.no) {
-                ctx.redraw();
-                formSheet(ctx);
+            if (o.text)
+                say(box, o.text);
+            const out = el('div', 'ft-note');
+            const list = el('div', 'fm-out');
+            box.append(out, list);
+            creatureChooser(ctx, list, o.from, (id) => o.pick(id, out));
+        },
+    });
+}
+export function enterSheet(ctx, act, from) {
+    var _a, _b, _c, _d, _e, _f, _g;
+    const res = ((_b = (_a = act.pay) === null || _a === void 0 ? void 0 : _a[0]) === null || _b === void 0 ? void 0 : _b.res) || act.id;
+    const r = (_c = ctx.sheet.res) === null || _c === void 0 ? void 0 : _c[res];
+    const fm = act.form || {};
+    const hours = fm.hours ? `на ${fm.hours} ${plural(fm.hours, 'час', 'часа', 'часов')}` : '';
+    const only = (_g = (_f = (_e = (_d = ctx.rules.acts.get(act.id)) === null || _d === void 0 ? void 0 : _d.a) === null || _e === void 0 ? void 0 : _e.form) === null || _f === void 0 ? void 0 : _f.from) === null || _g === void 0 ? void 0 : _g.only;
+    const limits = only ? [hours] : [`опасность до ${crText(fm.cr)}`, fm.swim ? 'можно плавающих' : 'без плавающих', fm.fly ? 'можно летающих' : 'без летающих', hours];
+    creatureSheet(ctx, {
+        title: act.n, pips: r ? { id: res, r } : null, from,
+        text: `${only ? 'Стать элементалем' : 'Стать зверем, которого вы видели'}: ${limits.filter(Boolean).join(', ')}.`,
+        pick: (id, out) => {
+            const r1 = ctx.play({ t: 'form.enter', via: act.id, creature: id });
+            if (r1.no) {
+                out.replaceChildren(el('p', 'gr-todo', r1.no.n));
                 return;
             }
-            if (!ask.no.need) {
-                out.append(el('p', 'gr-todo', ask.no.n));
-                return;
-            }
-            creatureChooser(ctx, out, ask.no.need.from, (id) => {
-                var _a;
-                const res = ctx.play({ t: 'form.enter', via: act.id, creature: id });
-                if (res.no) {
-                    out.replaceChildren(el('p', 'gr-todo', res.no.n));
-                    return;
-                }
-                ctx.redraw();
-                formSheet(ctx, `Вы — ${((_a = ctx.rules.creatures.get(id)) === null || _a === void 0 ? void 0 : _a.n) || id}.`);
-            });
+            ctx.redraw();
+            ctx.drawer.hide();
         },
     });
 }
 export function creatureChooser(ctx, out, ids, pick) {
-    var _a;
     const recs = ids.map((id) => ctx.rules.creatures.get(id)).filter(Boolean)
         .sort((a, b) => { var _a, _b; return ((_a = b.cr) !== null && _a !== void 0 ? _a : 0) - ((_b = a.cr) !== null && _b !== void 0 ? _b : 0) || String(a.n).localeCompare(String(b.n), 'ru'); });
-    const find = (el('input', 'gr-find'));
-    find.type = 'search';
-    find.placeholder = 'Найти по названию';
-    find.setAttribute('aria-label', 'Найти по названию');
-    const list = el('div', 'gr-list fm-list');
-    const rows = [];
-    for (const c of recs) {
-        const b = btn('cond-b gr-opt fm-c', () => pick(c.id));
-        b.dataset.creature = c.id;
-        const hp = (_a = c.hpAvg) !== null && _a !== void 0 ? _a : '?';
-        b.append(el('b', '', c.n), el('span', '', `опасность ${crText(c.cr)} · хиты ${hp} · КД ${typeof c.ac === 'number' ? c.ac : '?'} · ${moveText(c.speed)}`));
-        rows.push({ b, n: String(c.n).toLowerCase() });
-        list.append(b);
-    }
-    find.addEventListener('input', () => {
-        const t = find.value.trim().toLowerCase().replace(/ё/g, 'е');
-        for (const r of rows)
-            r.b.hidden = !!t && !r.n.replace(/ё/g, 'е').includes(t);
+    const picks = recs.map((c) => {
+        const t = tileEl(tileOf(ctx, { kind: 'being', c }), () => pick(c.id), { cls: 'gr-opt fm-c' });
+        t.dataset.creature = c.id;
+        return { el: t, n: c.n, g: crText(c.cr) };
     });
-    if (recs.length >= 8)
-        out.append(find);
-    out.append(list);
+    out.append(pickList('being.pick', picks, { findCls: 'gr-find', groups: [...new Set(picks.map((p) => p.g))].map((g) => ({ key: g, title: `Опасность ${g}` })) }));
 }

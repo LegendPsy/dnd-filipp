@@ -2,7 +2,7 @@
 // Исходник: engine/core/go.js
 export const GO_KNOWN = [
     'turn.start', 'turn.end', 'fight.start', 'fight.end', 'fight', 'attack',
-    'rest.short', 'rest.long', 'char', 'mode.set', 'grow', 'talk',
+    'rest.short', 'rest.long', 'char', 'mode.set', 'prep.set', 'grow', 'talk',
     'hp.heal', 'hp.damage', 'roll.death', 'cond', 'form.leave', 'form.take', 'conc', 'onme',
     'cast', 'slot', 'slot.make', 'surge',
     'bag', 'item.add', 'item.wear', 'item.off', 'money.add',
@@ -61,7 +61,7 @@ export function goFor(code, cmd, st = {}) {
         return 'onme';
     if (t.startsWith('form.'))
         return t === 'form.leave' ? 'again' : 'form.take';
-    if (t.startsWith('rest.') || t === 'time.pass' || t === 'res.set' || t === 'insp.set' || t === 'house.set' || t === 'mode.set')
+    if (t.startsWith('rest.') || t === 'time.pass' || t === 'res.set' || t === 'insp.set' || t === 'house.set' || t === 'mode.set' || t === 'prep.set')
         return 'char';
     if (t.startsWith('level.'))
         return 'grow';

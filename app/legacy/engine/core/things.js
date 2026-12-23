@@ -611,7 +611,7 @@ export function modeSet(c, cmd) {
     else if (now !== undefined && m.change) {
         const lvl = o.cls ? (_b = w.levels[o.cls]) !== null && _b !== void 0 ? _b : 0 : Object.values(w.levels).reduce((s, k) => s + (k), 0);
         if (m.change.at && lvl < m.change.at)
-            c.no('later', `Сменить можно после продолжительного отдыха (так — с ${m.change.at} уровня)`, { go: 'rest.long' });
+            c.no('later', `Сменить можно после долгого отдыха (так — с ${m.change.at} уровня)`, { go: 'rest.long' });
         c.spend(m.change.cost);
         const sh = c.sheet();
         for (const p of m.change.pay || []) {
@@ -629,7 +629,7 @@ export function modeSet(c, cmd) {
             c.st.turn.used.mode = `${cmd.mode}=${cmd.opt}`;
     }
     else if (now !== undefined)
-        c.no('rest', m.set === 'short' ? 'Сменить можно после короткого или продолжительного отдыха' : 'Сменить можно после продолжительного отдыха', { go: m.set === 'short' ? 'rest.short' : 'rest.long' });
+        c.no('rest', m.set === 'short' ? 'Сменить можно после короткого или долгого отдыха' : 'Сменить можно после долгого отдыха', { go: m.set === 'short' ? 'rest.short' : 'rest.long' });
     c.st.modes = { ...(c.st.modes || {}), [cmd.mode]: cmd.opt };
     c.emit('mode', { mode: cmd.mode, opt: cmd.opt });
     c.dirty();

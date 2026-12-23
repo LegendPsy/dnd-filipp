@@ -4,14 +4,11 @@ import { ABILITY_NAMES, CONDITIONS, DAMAGE } from '../../format/dict.js';
 import { conditionTexts } from '../../../texts/ru/features/conditions.js';
 import { signed, plural } from '../words.js';
 import { el, btn, say, sayMarked, vals, rollSheet } from './parts.js';
-import { restLongFlow } from '../prep.js';
-import { resFix, timeBlock } from '../fix.js';
-import { tipRow } from '../tips.js';
+import { resFix } from '../fix.js';
 import { dmgMark, condMark } from '../marks.js';
 import { walkHero } from '../../format/hero.js';
 import { Report } from '../../format/check.js';
 import { nameNode, onName, fromLine } from '../desc.js';
-import { apply } from '../../core/apply.js';
 import { noLine } from './fight.js';
 import { condCheck } from '../cond-check.js';
 import { formNow } from '../form.js';
@@ -235,10 +232,6 @@ export function resList(s, hero) {
             : 'Даёт мастер. Можно бросить с преимуществом один бросок атаки, проверку или спасбросок.' });
     return out;
 }
-const RESTS = [
-    { kind: 'short', n: 'Короткий отдых', go: 'Отдохнуть час', text: 'Не меньше часа покоя. Можно бросить кости хитов и вылечиться: кость + Телосложение за каждую.' },
-    { kind: 'long', n: 'Долгий отдых', go: 'Отдохнуть ночь', text: 'Не меньше 8 часов. Хиты полностью, вернётся половина костей хитов (не меньше одной), ячейки заклинаний и умения «до долгого отдыха».' },
-];
 export function modesBlock(ctx, box) {
     const w = walkHero(ctx.hero, ctx.rules, new Report());
     const list = w.owned.flatMap((o) => o.f.modes || []);
@@ -256,7 +249,7 @@ export function modesBlock(ctx, box) {
             const open = now === undefined || (st.modesOpen || []).includes(m.id);
             const part = el('div', 'rest-mode');
             part.dataset.mode = m.id;
-            const when = m.set === 'short' ? 'после короткого или продолжительного отдыха' : 'после продолжительного отдыха';
+            const when = m.set === 'short' ? 'после короткого или долгого отдыха' : 'после долгого отдыха';
             part.append(el('b', '', m.n));
             say(part, now === undefined ? 'Ещё не выбрано: выберите, иначе умения, которые от этого зависят, не работают.'
                 : open ? `Можно выбрать заново (меняется ${when}).` : `Меняется ${when}${m.change ? ` или умением «${m.change.n}»` : ''}.`);
@@ -285,91 +278,7 @@ export function modesBlock(ctx, box) {
     draw();
     box.append(wrap);
 }
-function hdPick(ctx, set) {
-    var _a, _b;
-    const s = ctx.sheet;
-    const left = Object.entries(s.hd || {}).map(([d, h]) => ({ d: Number(d), n: (h).max - (h).used })).filter((x) => x.n > 0).sort((a, b) => b.d - a.d);
-    const have = left.reduce((k, x) => k + x.n, 0);
-    let n = 0;
-    if (!have)
-        return { node: el('p', 'gr-note rest-hd-no', 'Костей хитов не осталось: вернутся после долгого отдыха.'), n: () => 0 };
-    const row = el('div', 'fx-row rest-hd');
-    const minus = btn('cond-b fx-b', () => step(-1));
-    minus.textContent = '−';
-    minus.setAttribute('aria-label', 'Бросить на одну кость хитов меньше');
-    const plus = btn('cond-b fx-b', () => step(1));
-    plus.textContent = '+';
-    plus.setAttribute('aria-label', 'Бросить на одну кость хитов больше');
-    const mid = el('span', 'fx-mid');
-    const num = el('b', '');
-    mid.append(num, el('small', 'rest-hd-of', `${left.map((x) => `${x.n}к${x.d}`).join(', ')} в запасе, к каждой ${signed((_b = (_a = s.mod) === null || _a === void 0 ? void 0 : _a.con) !== null && _b !== void 0 ? _b : 0)}`));
-    row.append(minus, mid, plus);
-    const step = (d) => {
-        n = Math.max(0, Math.min(have, n + d));
-        num.textContent = n ? `Костей хитов: ${n}` : 'Костей хитов: не бросать';
-        minus.disabled = !n;
-        plus.disabled = n >= have;
-        if (d)
-            set(n);
-    };
-    step(0);
-    return { node: row, n: () => n };
-}
-export function restSheet(ctx, note) {
-    const again = (kind, no) => restSheet(ctx, kind ? { kind, no } : undefined);
-    ctx.drawer.show({
-        title: 'Отдых', body: (box) => {
-            for (const r of RESTS) {
-                const part = el('div', 'rest-kind');
-                part.dataset.rest = r.kind;
-                const rh = el('h3', 'rest-h');
-                rh.append(nameNode(r.n));
-                part.append(rh);
-                sayMarked(part, r.text);
-                const out = el('div', 'ft-note rest-no');
-                const after = (res) => {
-                    var _a, _b;
-                    if (res.no) {
-                        ctx.redraw();
-                        again(r.kind, res.no);
-                        return;
-                    }
-                    ctx.drawer.hide();
-                    if (!res.no)
-                        ctx.redraw();
-                    if (!res.no && ((_b = (_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.modesOpen) === null || _b === void 0 ? void 0 : _b.length))
-                        ctx.drawer.show({ title: 'После отдыха', body: (box2) => modesBlock(ctx, box2) });
-                };
-                const hd = r.kind === 'short' ? hdPick(ctx, (n) => { go.textContent = n ? `Отдохнуть час и бросить ${n} ${plural(n, 'кость', 'кости', 'костей')} хитов` : r.go; }) : null;
-                const go = btn('go', () => {
-                    var _a, _b;
-                    if (r.kind !== 'short') {
-                        restLongFlow(ctx, after);
-                        return;
-                    }
-                    const n = (hd === null || hd === void 0 ? void 0 : hd.n()) || 0;
-                    const res = ctx.play({ t: 'rest.short', ...(n ? { hd: n } : {}) }, () => ctx.redraw());
-                    after(res);
-                    if ((_a = res.out) === null || _a === void 0 ? void 0 : _a.rested)
-                        (_b = ctx.trayTotal) === null || _b === void 0 ? void 0 : _b.call(ctx, { total: res.out.rested.healed });
-                });
-                go.textContent = r.go;
-                const no = ((note === null || note === void 0 ? void 0 : note.kind) === r.kind && note.no) || apply(ctx.hero, { t: r.kind === 'short' ? 'rest.short' : 'rest.long' }, ctx.rules).no;
-                if (no && ['fight', 'zero', 'dead'].includes(no.code)) {
-                    noLine(ctx, out, no, () => again());
-                    part.append(out);
-                }
-                else
-                    part.append(...(hd ? [hd.node] : []), go, out);
-                box.append(part);
-            }
-            modesBlock(ctx, box);
-            timeBlock(ctx, box);
-            tipRow(ctx, box, ['short', 'long']);
-        },
-    });
-}
-const EXH_STEPS = ['помеха на проверки характеристик', 'скорость вдвое меньше', 'помеха на атаки и спасброски', 'максимум хитов вдвое меньше', 'скорость 0', 'смерть'];
+export const EXH_STEPS = ['помеха на проверки характеристик', 'скорость вдвое меньше', 'помеха на атаки и спасброски', 'максимум хитов вдвое меньше', 'скорость 0', 'смерть'];
 function exhRow(d, now, draw) {
     const n = d.exh;
     const row = el('div', `cond-b cond-exh${n ? ' is-on' : ''}`);
@@ -466,14 +375,16 @@ export function condSheet(ctx) {
                         const w = el('span', `cond-tile-w${n.no ? ' is-no' : ''}`, '!');
                         w.setAttribute('role', 'button');
                         w.setAttribute('aria-label', n.no ? `Не включится: ${CONDITIONS[id]}` : `Что учесть: ${CONDITIONS[id]}`);
-                        w.dataset.small = 'знак в углу плитки, своя зона нажатия 44 точки';
+                        w.dataset.small = 'знак на плитке, своя зона нажатия 44 точки';
                         t.append(w);
+                        grid.append(t);
+                        continue;
                     }
                     const i = condMark(el('span', 'mk-desc cond-tile-i', 'i'));
                     i.dataset.tip = id;
                     i.setAttribute('role', 'button');
                     i.setAttribute('aria-label', `Правило: ${CONDITIONS[id]}`);
-                    i.dataset.small = 'значок правила в углу плитки, вся плитка нажимается';
+                    i.dataset.small = 'значок правила на плитке, своя зона нажатия 44 точки';
                     t.append(i);
                     grid.append(t);
                 }

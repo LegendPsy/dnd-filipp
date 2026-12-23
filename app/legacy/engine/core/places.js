@@ -4,7 +4,7 @@ import { grantFits } from './actions.js';
 export const SIDE_PLACES = ['side.acts', 'side.spells', 'side.items', 'side.later'];
 export const TRAY_PLACES = ['tray.before', 'tray.more'];
 export const RIGHT_PLACES = ['right.acts', 'right.spells', 'right.book', 'right.items', 'right.feats'];
-export const SUM_PLACES = ['sum.do', 'sum.call'];
+export const SUM_PLACES = ['sum.action', 'sum.bonus', 'sum.reaction', 'sum.auto', 'sum.call'];
 export const FIGHT_PLACES = ['fight.action', 'fight.bonus', 'fight.reaction', 'fight.class'];
 const formOf = (hero, sheet) => { var _a; return (((_a = hero.state) === null || _a === void 0 ? void 0 : _a.form) && sheet.form && !sheet.form.missing ? sheet.form : null); };
 export function fightSpell(rec) {
@@ -135,6 +135,12 @@ function picked(hero, k, all, auto = all) {
     const at = new Map(all.map((x) => [x.key, x]));
     return { items: (keys.map((key) => at.get(key)).filter((x) => !!x)), picked: true };
 }
+function offForm(hero, rules, act) {
+    var _a, _b, _c, _d, _e;
+    if ((_a = hero.state) === null || _a === void 0 ? void 0 : _a.form)
+        return !!(act === null || act === void 0 ? void 0 : act.form);
+    return String(((_e = (_d = (_c = (_b = rules.acts) === null || _b === void 0 ? void 0 : _b.get) === null || _c === void 0 ? void 0 : _c.call(_b, act === null || act === void 0 ? void 0 : act.id)) === null || _d === void 0 ? void 0 : _d.a) === null || _e === void 0 ? void 0 : _e.if) || '').split('&').some((t) => t.trim() === 'form');
+}
 export function fightPlaces(hero, sheet, rules) {
     const by = { action: [], bonus: [], reaction: [] };
     const put = (x) => {
@@ -170,8 +176,10 @@ export function fightPlaces(hero, sheet, rules) {
     const pools = [...users.keys()].filter((id) => { var _a; return (((_a = users.get(id)) === null || _a === void 0 ? void 0 : _a.length) || 0) > 1; });
     const order = ['own', 'none', ...pools];
     const rank = (x) => order.indexOf(x.g || 'none');
-    const auto = cls.map((x, i) => ({ x, i })).sort((a, b) => rank(a.x) - rank(b.x) || a.i - b.i).map((y) => y.x);
-    return { action, bonus, reaction, cls: { id: 'fight.class', all: auto, ...picked(hero, 'cls', cls, auto) }, pools };
+    const body = (x) => { var _a; return (((_a = x.act) === null || _a === void 0 ? void 0 : _a.form) ? 0 : 1); };
+    const sorted = cls.map((x, i) => ({ x, i })).sort((a, b) => rank(a.x) - rank(b.x) || body(a.x) - body(b.x) || a.i - b.i).map((y) => y.x);
+    const auto = sorted.filter((x) => !offForm(hero, rules, x.act));
+    return { action, bonus, reaction, cls: { id: 'fight.class', all: sorted, ...picked(hero, 'cls', cls, auto) }, pools };
 }
 export function callList(sheet, rules) {
     var _a, _b;

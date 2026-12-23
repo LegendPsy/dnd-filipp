@@ -604,7 +604,7 @@ export const COMMANDS = {
     'form.enter': { n: 'принять облик', f: { creature: 'id', via: 'id' } },
     'form.leave': { n: 'вернуть свой облик', f: {} },
     'summon.add': { n: 'призвать', f: { creature: 'id?', n: 'int?', via: 'id', slot: 'int?', pick: 'obj?', opts: 'obj?' } },
-    'summon.end': { n: 'призванный ушёл', f: { uid: 'str' } },
+    'summon.end': { n: 'призванный ушёл', f: { uid: 'str', act: 'bool?', all: 'bool?' } },
     'summon.hurt': { n: 'призванного ранили', f: { uid: 'str', n: 'int', type: 'dmg?', magic: 'bool?', crit: 'bool?', melee: 'bool?' } },
     'summon.save': { n: 'спасбросок призванного', f: { uid: 'str', ab: 'str', dc: 'int?', magic: 'bool?', adv: 'int?' } },
     'summon.check': { n: 'проверка призванного', f: { uid: 'str', skill: 'str?', ab: 'str?', sense: 'str?', dc: 'int?', adv: 'int?' } },
@@ -614,7 +614,7 @@ export const COMMANDS = {
     'summon.use': { n: 'действие призванного', f: { uid: 'str', act: 'id', type: 'dmg?' } },
     'summon.order': { n: 'приказ призванному', f: { uid: 'str', how: 'str?' } },
     'summon.ride': { n: 'верхом на скакуне', f: { uid: 'str', off: 'bool?' } },
-    'summon.away': { n: 'фамильяр в кармане', f: { uid: 'str', off: 'bool?' } },
+    'summon.away': { n: 'фамильяр спрятан', f: { uid: 'str', off: 'bool?' } },
     'summon.turn': { n: 'ход призванных со своей инициативой', f: { uid: 'str' } },
     'summon.loose': { n: 'призванный вне контроля', f: { uid: 'str', off: 'bool?' } },
     'level.up': { n: 'новый уровень', f: { entry: 'obj' } },
@@ -625,6 +625,7 @@ export const COMMANDS = {
     'who.set': { n: 'имя или портрет героя', f: { name: 'str?', portrait: 'str?' } },
     'note.set': { n: 'своя запись игрока', f: { id: 'str?', cat: 'str', n: 'str', text: 'str', old: 'bool?' } },
     'note.del': { n: 'удалить свою запись', f: { id: 'str' } },
+    'prep.set': { n: 'подготовить заклинания', f: { prep: 'obj' } },
     'mode.set': { n: 'выбрать режим (фаза луны …)', f: { mode: 'id', opt: 'id' } },
     surge: { n: 'волна дикой магии: мастер попросил бросок', f: { how: 'str?', step: 'bool?' } },
     'surge.pick': { n: 'волна дикой магии: выбрать бросок и доиграть строку', f: { roll: 'int', opts: 'obj?' } },
@@ -687,7 +688,7 @@ export const EVENTS = {
     'summon.cond': { n: 'состояние призванного', f: { uid: 'str', id: 'cond', on: 'bool' } },
     'summon.order': { n: 'приказ призванному', f: { uid: 'str', how: 'str?' } },
     'summon.ride': { n: 'верхом на скакуне', f: { uid: 'str', on: 'bool' } },
-    'summon.away': { n: 'фамильяр в кармане', f: { uid: 'str', on: 'bool' } },
+    'summon.away': { n: 'фамильяр спрятан', f: { uid: 'str', on: 'bool' } },
     'summon.touch': { n: 'заклинание через фамильяра', f: { uid: 'str', spell: 'id' } },
     'summon.turn': { n: 'ход призванных', f: { uid: 'str' } },
     'summon.loose': { n: 'призванный вне контроля', f: { uid: 'str', on: 'bool' } },
@@ -743,7 +744,7 @@ export const EVENTS = {
 export const SUMMON_TURNS = { 'after-me': 'сразу после вас', 'own-init': 'своя инициатива', 'my-turn': 'в ваш ход' };
 export const SUMMON_ORDERS = { none: 'слушается сам', bonus: 'приказ бонусным действием', action: 'приказ действием' };
 export const SUMMON_KINDS = {
-    familiar: 'фамильяр: сам не атакует, передаёт заклинания касанием, прячется в карман',
+    familiar: 'фамильяр: сам не атакует, передаёт заклинания касанием, прячется на время',
     steed: 'скакун: на нём можно ехать верхом',
     companion: 'спутник класса',
 };

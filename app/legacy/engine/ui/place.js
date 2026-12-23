@@ -72,6 +72,8 @@ export function hintAlts(t) {
     let s = t.replace(/(некротическ|психическ)([а-яё]*)\s+энерги[а-яё]*/gi, '$1$2').replace(/(силов[а-яё]*)\s+пол(?:е|ем|я)(?![а-яё])/gi, '$1')
         .replace(/электричеств(?:ом|о)(?![а-яё])/gi, (m) => (/ом$/i.test(m) ? 'молнией' : 'молния'));
     add(s);
+    s = s.replace(/^сопротивление: /, 'защита: ');
+    add(s);
     s = s.replace(/(Сл \d+) [А-ЯЁ][а-яё]+/g, '$1');
     add(s);
     const bare = s.replace(HINT_TYPES, '').replace(/\s+/g, ' ').replace(/\s+(·|\+)\s*$/, '').trim();
