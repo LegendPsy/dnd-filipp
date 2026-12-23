@@ -77,7 +77,7 @@ export const totemWarrior = {
     feats: [
         {
             id: 'spirit-seeker', n: 'Искатель духов', en: 'Spirit Seeker',
-            spells: [{ id: 'beast-sense', how: 'innate', cls: BARBARIAN, ab: 'wis' }, { id: 'speak-with-animals', how: 'innate', cls: BARBARIAN, ab: 'wis' }],
+            spells: [{ id: 'beast-sense', how: 'innate', cls: BARBARIAN, ab: 'wis', ritual: 'only' }, { id: 'speak-with-animals', how: 'innate', cls: BARBARIAN, ab: 'wis', ritual: 'only' }],
             note: 'оба заклинания — только ритуалом',
         },
         {
@@ -88,7 +88,7 @@ export const totemWarrior = {
         { id: 'aspect-of-the-beast', n: 'Аспект зверя', en: 'Aspect of the Beast', choose: [{ id: 'aspect-pick', n: 'Аспект зверя', from: { opts: ASPECT } }] },
         {
             id: 'spirit-walker', n: 'Гуляющий с духами', en: 'Spirit Walker',
-            spells: [{ id: 'commune-with-nature', how: 'innate', cls: BARBARIAN, ab: 'wis' }],
+            spells: [{ id: 'commune-with-nature', how: 'innate', cls: BARBARIAN, ab: 'wis', ritual: 'only' }],
             note: 'только ритуалом; дух тотемного зверя приносит ответы',
         },
         { id: 'totemic-attunement', n: 'Гармония тотема', en: 'Totemic Attunement', choose: [{ id: 'attunement-pick', n: 'Гармония тотема', from: { opts: ATTUNEMENT } }] },

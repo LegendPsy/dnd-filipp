@@ -16,6 +16,10 @@ export function plural(n, one, few, many) {
 export const ABILITY_OF = {
     str: 'Силы', dex: 'Ловкости', con: 'Телосложения', int: 'Интеллекта', wis: 'Мудрости', cha: 'Харизмы',
 };
+export function minsWords(mins) {
+    const h = Math.floor(mins / 60), m = mins % 60;
+    return [h ? `${h} ${plural(h, 'час', 'часа', 'часов')}` : '', m ? `${m} ${plural(m, 'минута', 'минуты', 'минут')}` : ''].filter(Boolean).join(' ');
+}
 export function roman(n) {
     return ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'][n] || String(n);
 }
