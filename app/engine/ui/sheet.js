@@ -3,7 +3,7 @@
 // Вкладки внизу значками на телефоне; на широком экране сверху с подписями.
 
 import { skinClass } from './skin.js';
-import { paintUiVer } from './ver.js';
+import { paintUiVer, isV2 } from './ver.js';
 import { derive } from '../core/derive.js';
 import { journal, play } from '../core/journal.js';
 import { cryptoSource } from '../core/dice.js';
@@ -17,8 +17,9 @@ import { mountParty } from './party.js';
 import { mountSwipe } from './swipe.js';
 import { mountMagic, gearIcon } from './magic.js';
 import { mountTray } from './tray.js';
+import { mountRoll2 } from './roll2.js';
 import { boostModel, rollQuery, withOn, afterItems, AFTER_EVENT } from './tray-boost.js';
-import { historySheet } from './history.js';
+import { historySheet, historyName } from './history.js';
 import { enablePress } from './press.js';
 import { mountCharacter } from './tabs/character.js';
 import { mountTalk } from './tabs/talk.js';
@@ -130,7 +131,16 @@ export function mountSheet(root, opts) {
   // «История бросков» в табличке итога лотка открывает шторку истории (ctx появится ниже)
   // Снизу лотка — что можно применить к этому броску, пока кубик в руке (tray-boost.js); применить = бросок заново
   // от героя до броска, с умением (redoRoll)
-  const tray = mountTray(app, {
+  /** Как назвать бросок в заголовке «Броска на листе»: «Проверка: Атлетика», «Секира: попадание», «Секира: урон». @param {any} e */
+  const rollTitle = (e) => {
+    const base = historyName(ctx, e);
+    if (base.includes(':') || !e.of) return base;
+    const n = (sheet.attacks || []).find((/** @type {any} */ a) => a.uid === e.of || a.with === e.of)?.n;
+    if (!n) return base;
+    return e.kind === 'attack' ? `${n}: попадание` : e.kind === 'dmg' ? `${n}: урон` : `${base}: ${n}`;
+  };
+  /** @type {NonNullable<Parameters<typeof mountTray>[1]>} */
+  const rollOpts = {
     history: () => historySheet(ctx),
     back: () => backRoll(),
     // окно закрыто после броска: бросок окончательный, кубики до «Назад» больше не нужны
@@ -151,7 +161,23 @@ export function mountSheet(root, opts) {
         return r;
       },
     },
-  });
+  };
+  const tray = mountTray(app, rollOpts);
+  // Версия 2.0 («Настройки» → «Вид приложения»): вместо лотка бросок идёт прямо на лист (roll2.js). Обе подачи живут
+  // рядом; какую открыть, решается в момент броска, а начатый бросок доигрывается там, где начат. Новая подача
+  // создаётся при первом своём броске: пока игрок в версии 1, от неё в листе нет ничего.
+  /** @type {ReturnType<typeof mountRoll2> | null} */
+  let roll2 = null;
+  const rollWin = () => {
+    if (roll2?.isOpen) return roll2;
+    if (tray.isOpen || !isV2()) return tray;
+    roll2 ||= mountRoll2(app, {
+      ...rollOpts, rules, name: rollTitle,
+      // третье слово — кубики уже лежат на листе: они остаются теми же числами (redoRoll)
+      boost: { .../** @type {NonNullable<typeof rollOpts.boost>} */ (rollOpts.boost), apply: (spec, change, kept) => redoRoll(spec, change, kept) },
+    });
+    return roll2;
+  };
 
   /** @type {Record<string, HTMLButtonElement>} */
   const tabBtns = {};
@@ -295,7 +321,8 @@ export function mountSheet(root, opts) {
         opts.onStep?.(j);
         party?.touch();
         magic?.refresh();
-        if (cmd.t !== 'undo' && tray.again(r.events || [])) {
+        const win = rollWin();
+        if (cmd.t !== 'undo' && win.again(r.events || [])) {
           // поменялся бросок, что лежит в лотке (Везунчик, переброс, кость к итогу): лоток пересчитал итог у себя,
           // шторка под ним — тем же путём, что после применённого до броска (onRedo), чтобы под лотком ждало верное число
           if (pending) pending.after = j;
@@ -306,9 +333,9 @@ export function mountSheet(root, opts) {
           const spec = rollQuery(cmd, sheet, kinds) && rolled(cmd, r.events || []) ? { cmd, base: before, steps: stepsBefore, after: j, on: [], onRedo, rolled: kinds } : null;
           pending = { base: before, steps: stepsBefore, after: j, onRedo };
           // окно бросков открывается этим броском — «Назад» вернёт лист сюда (атака, «Попал» и урон — одно окно)
-          if (hasDice(r.events) && !tray.isOpen) sess = { base: before, steps: stepsBefore, onRedo, rolls: new Map() };
+          if (hasDice(r.events) && !win.isOpen) sess = { base: before, steps: stepsBefore, onRedo, rolls: new Map(), kept: [] };
           if (hasDice(r.events)) sessAdd(r.events);
-          tray.show(r.events || [], spec, cancelRoll, same && hasDice(r.events));
+          win.show(r.events || [], spec, cancelRoll, same && hasDice(r.events));
           moreByDefault(r.events || []);
         }
         app.dispatchEvent(new CustomEvent('app-played', { detail: { cmd } }));
@@ -318,8 +345,8 @@ export function mountSheet(root, opts) {
       }
       return r;
     },
-    trayAsk: (list) => tray.ask(list),
-    trayMore: (roll, t, stay) => tray.more(roll, typeof t === 'function' ? t : () => afterItems(ctx, roll, t), stay),
+    trayAsk: (list) => rollWin().ask(list),
+    trayMore: (roll, t, stay) => rollWin().more(roll, typeof t === 'function' ? t : () => afterItems(ctx, roll, t), stay),
     redraw: () => draw(),
     go(id) { if (TABS.some((t) => t.id === id)) { tab = id; drawer.hide(); draw(); } },
     ui,
@@ -449,7 +476,11 @@ export function mountSheet(root, opts) {
   /** @type {Record<number, number[]> | null} выпавшие до «Назад»: грани → числа по порядку */
   let memo = null;
   let noMemo = false;
-  /** @type {{base: any, steps: any[], onRedo?: (r: any) => void, rolls: Map<string, any>} | null} окно бросков с его начала */
+  /**
+   * Окно бросков с его начала. kept — броски, к которым что-то применяли, когда их кубики уже лежали (версия 2.0):
+   * все числа, что у такого броска выпадали (и те, что потом убрали), чтобы убранный кубик не вернулся другим числом.
+   * @type {{base: any, steps: any[], onRedo?: (r: any) => void, rolls: Map<string, any>, kept: {ids: Set<string>, seen: Record<number, number[]>}[]} | null}
+   */
   let sess = null;
   /** @param {any[]} [events] */
   const hasDice = (events) => (events || []).some((e) => e.t === 'roll' && e.dice?.length);
@@ -457,14 +488,34 @@ export function mountSheet(root, opts) {
   const sessAdd = (events) => {
     for (const e of events || []) if (sess && e.t === 'roll' && e.dice?.length) sess.rolls.set(String(e.id), e);
   };
-  /** Источник кубика для ядра: сначала кости из памяти «Назад», дальше честный crypto. */
-  const srcOf = () => {
-    if (!memo || noMemo) return undefined;
-    const q = new Map(Object.entries(memo).map(([d, v]) => [Number(d), [...v]]));
+  /** Источник кубика для ядра: сначала кости из памяти (грани → числа по порядку), дальше честный crypto. @param {Record<number, number[]>} m */
+  const srcFrom = (m) => {
+    const q = new Map(Object.entries(m).map(([d, v]) => [Number(d), [...v]]));
     return (/** @type {number|undefined} */ n) => {
       const a = n ? q.get(n) : undefined;
       return a?.length ? /** @type {number} */ (a.shift()) - 1 : cryptoSource();
     };
+  };
+  /** Источник кубика для ядра: сначала кости из памяти «Назад», дальше честный crypto. */
+  const srcOf = () => (!memo || noMemo ? undefined : srcFrom(memo));
+  /**
+   * Числа, что выпали в бросках: грани → числа в том порядке, в каком их брало ядро.
+   * @param {Iterable<any>} rolls @param {Record<number, number[]>} [m]
+   */
+  const diceMemo = (rolls, m = {}) => {
+    for (const e of rolls) {
+      for (const d of [...(e.dice || []), ...(e.plus || [])]) {
+        if (!d?.d || !Number.isFinite(d.v)) continue;
+        // кость, переброшенная правилом самого броска (Сражение большим оружием), легла дважды: сначала прежнее число
+        if (Number.isFinite(d.was)) (m[d.d] ||= []).push(Math.abs(d.was));
+        (m[d.d] ||= []).push(Math.abs(d.v));
+      }
+    }
+    return m;
+  };
+  /** Бросок с лежащими кубиками помнит все свои числа: новые дописываются, прежние не пропадают. @param {Record<number, number[]>} seen @param {Record<number, number[]>} now */
+  const seenAdd = (seen, now) => {
+    for (const d of Object.keys(now).map(Number)) if (now[d].length > (seen[d]?.length || 0)) seen[d] = now[d];
   };
 
   /** «Назад» в лотке, когда кубики легли: лист как до окна бросков, кубики запомнены. */
@@ -475,13 +526,14 @@ export function mountSheet(root, opts) {
     if (!s) return;
     /** @type {Record<number, number[]>} */
     const m = {};
+    const done = new Set();
     for (const e of s.rolls.values()) {
-      for (const d of [...(e.dice || []), ...(e.plus || [])]) {
-        if (!d?.d || !Number.isFinite(d.v)) continue;
-        // кость, переброшенная правилом самого броска (Сражение большим оружием), легла дважды: сначала прежнее число
-        if (Number.isFinite(d.was)) (m[d.d] ||= []).push(Math.abs(d.was));
-        (m[d.d] ||= []).push(Math.abs(d.v));
-      }
+      // бросок, к которому применяли что-то при лежащих кубиках: в память идут все его числа разом (и убранные)
+      const g = s.kept.find((k) => k.ids.has(String(e.id)));
+      if (!g) { diceMemo([e], m); continue; }
+      if (done.has(g)) continue;
+      done.add(g);
+      for (const d of Object.keys(g.seen).map(Number)) (m[d] ||= []).push(...g.seen[d]);
     }
     memo = Object.keys(m).length ? m : null;
     j = s.base;
@@ -533,10 +585,15 @@ export function mountSheet(root, opts) {
     // бросок призванного (спасбросок, проверка, атака): ядро само отберёт то, что меняет бросок другого существа
     const t = (/** @type {any} */ x) => AFTER_EVENT[x.kind] || (x.sum && x.kind === 'attack' ? 'other-roll' : undefined);
     const e = events.find((x) => x.t === 'roll' && !x.re && x.dice?.length && t(x));
-    if (e) tray.more(e.id, () => afterItems(ctx, e.id, t(e)));
+    if (e) rollWin().more(e.id, () => afterItems(ctx, e.id, t(e)));
   }
 
-  function redoRoll(spec, change) {
+  /**
+   * @param {any} spec @param {any} change
+   * @param {any[]} [kept] версия 2.0: кубики этих бросков уже лежат на листе. Это не переброс: они остаются теми же
+   *   числами (ядро берёт кости сначала из выпавших, по виду кости и по порядку), бросаются только недостающие
+   */
+  function redoRoll(spec, change, kept) {
     if (j !== spec.after) return { no: { n: 'Бросок уже ушёл' } };
     let on = spec.on;
     if (change.add) on = [...on, change.add];
@@ -559,8 +616,23 @@ export function mountSheet(root, opts) {
       if (adv) cmd2.adv = adv;
       else delete cmd2.adv;
     }
-    const r = play(jj, cmd2, rules, { now, src: srcOf() });
+    /** @type {{ids: Set<string>, seen: Record<number, number[]>} | undefined} */
+    let lot;
+    if (kept) {
+      /** @type {{ids: Set<string>, seen: Record<number, number[]>}} */
+      const l = spec.kept || { ids: new Set(), seen: {} };
+      for (const e of kept) l.ids.add(String(e.id));
+      seenAdd(l.seen, diceMemo(kept));
+      lot = l;
+    }
+    const r = play(jj, cmd2, rules, { now, src: lot ? srcFrom(lot.seen) : srcOf() });
     if (r.no) return r;
+    if (lot) {
+      const got = (r.events || []).filter((/** @type {any} */ e) => e.t === 'roll' && e.dice?.length);
+      for (const e of got) lot.ids.add(String(e.id));
+      seenAdd(lot.seen, diceMemo(got));
+      if (sess && !sess.kept.includes(lot)) sess.kept.push(lot);
+    }
     sessAdd(r.events);
     j = r.journal;
     steps = [...spec.steps, ...pre, cmd2].slice(-j.past.length);
@@ -569,7 +641,7 @@ export function mountSheet(root, opts) {
     party?.touch();
     magic?.refresh();
     if (pending) pending.after = j;
-    tray.show(r.events || [], { ...spec, on, adv, after: j, redo: true }, undefined, !!memo);
+    rollWin().show(r.events || [], { ...spec, on, adv, after: j, redo: true, kept: lot }, undefined, !!memo);
     moreByDefault(r.events || []);
     if (spec.onRedo) spec.onRedo(r);
     else draw();

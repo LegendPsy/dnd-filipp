@@ -38,6 +38,8 @@ export const PARTS = {
   // остальное лотка отдельно от самого лотка (2026-12-22: вместе до 8,5 минут)
   'tray-more': ['tests/ui/tray-boost.test.js', 'tests/ui/tray-more.test.js', 'tests/ui/miss-tray.test.js', 'tests/ui/tray-back.test.js', 'tests/ui/tray-any-roll.test.js', 'tests/core/tray-audit.test.js'],
   tray: ['tests/ui/tray.test.js'],
+  // «Бросок на листе» версии 2.0: настоящий WebGL, оба режима броска на четырёх телефонах (~1–3 минуты, 2026-12-23)
+  roll2: ['tests/ui/roll2.test.js'],
   // создание, магия, плитки (отделено от ui-drawers 2026-12-22: вместе шли ~8 минут)
   'ui-create': ['tests/ui/magic.test.js', 'tests/ui/create.test.js', 'tests/ui/one-tile.test.js', 'tests/ui/tile-spend.test.js'],
   // шторки, вкладки, создание: ~3 минуты; без них «rest» упирался в 15 минут (2026-12-13) ; значки запасов на всех экранах (~1 минута, 2026-12-15)
