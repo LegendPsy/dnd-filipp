@@ -829,6 +829,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     const q = s.q;
     if (s.kind === 'new') return 'Выберите хиты';
     if (!q) return 'Сделайте выбор';
+    if (q.bad) return s.kind === 'asi' ? 'Выберите другую черту' : 'Выберите другое';
     if (s.plus && !s.plus.done && answerOf(s).length) return 'Выберите характеристику';
     if (s.kind === 'asi') {
       if (byFeat) return 'Выберите черту';
@@ -856,7 +857,8 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     dock.append(box);
     // «+1 к чему»: черта, которая ещё и поднимает характеристику
     if (s.plus) dock.append(plusRow(s.plus));
-    dock.append(sayBox(q, words, have.length ? '' : 'Нажмите на вариант: здесь будет сказано, что он даёт.'));
+    // начатый выбор больше не годится (заклинание с тех пор переписали в книгу): это сказано сразу, не дожидаясь нажатия
+    dock.append(sayBox(q, words || q.bad || '', have.length ? '' : 'Нажмите на вариант: здесь будет сказано, что он даёт.'));
     fitTiles(box);
     settle(box);
   }

@@ -8,9 +8,9 @@ import { leveler } from '../../engine/create/levelup.js';
 import { prepPlan } from '../../engine/create/prep.js';
 import { apply } from '../../engine/core/apply.js';
 import { derive } from '../../engine/core/derive.js';
-import { checkHero, walkHero, castOf, maxSpellLvl } from '../../engine/format/hero.js';
+import { checkHero, walkHero, castOf, maxSpellLvl, prepLimit } from '../../engine/format/hero.js';
 import { Report } from '../../engine/format/check.js';
-import { C, newHero, nextLevel } from '../helpers/new-hero.js';
+import { C, newHero, nextLevel, grownHero } from '../helpers/new-hero.js';
 
 const R = C.rules;
 const L = leveler(R);
@@ -52,11 +52,7 @@ function worn(hero) {
 }
 
 /** Герой подкласса на уровне n. @param {any} sub @param {number} n */
-function heroAt(sub, n) {
-  let h = newHero(sub.cls, { sub: sub.id });
-  while (h.build.lv.length < n) h = run(h, { t: 'level.up', entry: nextLevel(L, h, sub).entry });
-  return h;
-}
+const heroAt = (sub, n) => grownHero(L, sub, n);
 /** @param {string} id */
 const sub = (id) => R.subclasses.get(id);
 /** То, что должно совпасть после «отменить и взять снова»: сам герой и всё его состояние. @param {any} h */
@@ -128,6 +124,19 @@ test('волшебник: переписанное из свитка новым 
   const bad = /** @type {any} */ (L.questions(copied, L.start(copied, 'wizard', began)).find((x) => x.id === 'wizard-spellbook'));
   assert.equal(bad.done, false);
   assert.match(bad.bad, /уже в вашей книге: выберите другое/);
+});
+
+test('вещь поднимает характеристику заклинаний: уровень и так отменяется, подготовленное возвращается', () => {
+  for (const [id, cls, item, eq] of [['life-domain', 'cleric', 'ioun-stone-insight', 'worn'], ['school-of-evocation', 'wizard', 'headband-of-intellect', 'head']]) {
+    const s = sub(id), h = structuredClone(heroAt(s, 5));
+    h.bag.items.push({ uid: 'up1', id: item, att: true, eq });
+    const plan = prepPlan(h, R)[0], n = /** @type {number} */ (prepLimit(R, walkHero(h, R, new Report()), cls));
+    assert.ok(plan.max > n, `${item} поднимает лимит на листе`);
+    const full = run(h, { t: 'rest.long', prep: { [cls]: plan.options.slice(0, n).map((x) => x.id) } });
+    const back = run(full, { t: 'level.down' });
+    assert.ok(back.state.prep[cls].length < n);
+    assert.deepEqual(run(back, { t: 'level.up', entry: full.build.lv.at(-1) }).state.prep[cls], full.state.prep[cls]);
+  }
 });
 
 test('в книге уже всё, что бывает: уровень всё равно берётся', () => {
