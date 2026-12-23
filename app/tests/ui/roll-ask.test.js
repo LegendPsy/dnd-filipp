@@ -134,7 +134,7 @@ for (const roll of /** @type {('auto'|'self')[]} */ (['auto', 'self'])) {
 
   test(`${mode}: свиток со «Снарядом хаоса» — вид урона после броска, дубль даёт ещё одну атаку`, async () => {
     const { ctx, page, errors } = await open(roll, { tab: 'bag', hero: holding({ id: 'spell-scroll-1st-level', sp: 'chaos-bolt' }) });
-    await page.locator('.bg-it').first().click();
+    await page.locator('.b2-it').first().click();
     await rolls(page, roll, 'атака', () => page.locator('.drawer .use-btn').first().click());
     assert.deepEqual(await foot(page), ['Попал', 'Мимо']);
     await feed(page, [4, 4, 2]);
@@ -150,7 +150,7 @@ for (const roll of /** @type {('auto'|'self')[]} */ (['auto', 'self'])) {
 
 test('флакон кислоты: сначала атака и вопрос, урона до «Попал» нет; крит бросает кости дважды', async () => {
   const { ctx, page, errors } = await open('self', { tab: 'bag', hero: holding({ id: 'acid-vial', n: 2 }) });
-  await page.locator('.bg-it').first().click();
+  await page.locator('.b2-it').first().click();
   await feed(page, [19]);
   await rolls(page, 'self', 'бросок флакона', () => page.locator('.drawer .use-btn').first().click());
   assert.match(await page.locator('.r2-track').innerText(), /Попадание[\s\S]*Урон/);
@@ -166,7 +166,7 @@ test('флакон кислоты: сначала атака и вопрос, у
 
 test('масло: у урона нет кубиков — число встаёт само; «Мимо» заканчивает без урона', async () => {
   const { ctx, page, errors } = await open('auto', { tab: 'bag', hero: holding({ id: 'oil-flask', n: 3 }) });
-  await page.locator('.bg-it').first().click();
+  await page.locator('.b2-it').first().click();
   await rolls(page, 'auto', 'бросок фляги', () => page.locator('.drawer .use-btn').first().click());
   await press(page, 'Попал');
   await page.waitForFunction(() => /^5\s*Назовите урон/.test(/** @type {HTMLElement} */ (document.querySelector('.r2-res')).innerText));

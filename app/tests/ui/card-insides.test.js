@@ -36,7 +36,7 @@ async function openSheet(ph, tab, hero = 'wiz20', b = browser) {
 
 /** Открыть вещь из списка «Предметов». @param {import('playwright').Page} page @param {string} name */
 async function openItem(page, name) {
-  const row = page.locator('.bg-it', { hasText: name }).first();
+  const row = page.locator('.b2-it', { hasText: name }).first();
   await row.scrollIntoViewIfNeeded();
   await row.tap();
   await page.waitForSelector('.drawer.is-in');
@@ -137,10 +137,10 @@ test('строка ухода делает то же, что прежние кн
   assert.match(await drop.textContent() || '', /Точно выбросить все 5\?/);
   await drop.tap();
   await page.waitForSelector('.drawer-layer[hidden]', { state: 'attached' });
-  assert.equal(await page.locator('.bg-it', { hasText: /^Зелье лечения/ }).count(), 0, 'зелья в сумке больше нет');
+  assert.equal(await page.locator('.b2-it', { hasText: /^Зелье лечения/ }).count(), 0, 'зелья в сумке больше нет');
 
   // цена и продажа: книга продаётся за половину, деньги ложатся в кошелёк
-  const money0 = Number((await page.textContent('.bg-money b'))?.replace(/\s/g, ''));
+  const money0 = Number((await page.textContent('.b2-money b'))?.replace(/\s/g, ''));
   await openItem(page, 'Книга заклинаний');
   await fold(page, 'price');
   const sell = page.locator('.it-care-p[data-care="price"] .bg-sell .go:not(.go-soft)');
@@ -148,11 +148,11 @@ test('строка ухода делает то же, что прежние кн
   await sell.tap();
   await sell.tap();
   await page.waitForSelector('.drawer-layer[hidden]', { state: 'attached' });
-  await page.waitForFunction((m) => Number(document.querySelector('.bg-money b')?.textContent?.replace(/\s/g, '')) === m + 25, money0);
+  await page.waitForFunction((m) => Number(document.querySelector('.b2-money b')?.textContent?.replace(/\s/g, '')) === m + 25, money0);
 
   // проклятие: тихая кнопка в «Ещё»; сработало — предупреждение встаёт под описанием, выше счёта и ухода
   await openItem(page, 'Кольцо защиты');
-  assert.deepEqual((await itemInfo(page)).btns.map((b) => b.text), ['Снять', '☆ Под рукой', 'Цена', 'Ещё'], 'надетая вещь: «Снять» на первом месте, во вместилище её не убирают');
+  assert.deepEqual((await itemInfo(page)).btns.map((b) => b.text), ['Снять', 'Снять настройку', '☆ Под рукой', 'Цена', 'Ещё'], 'надетая вещь: «Снять» на первом месте, за ним настройка, во вместилище её не убирают');
   await fold(page, 'more');
   await page.locator('.it-care-p[data-care="more"] .bg-curse-tell').tap();
   await page.waitForSelector('.drawer-body > .bg-curse');
@@ -218,7 +218,8 @@ test('в карточке нет золота: дело — нефрит, ост
 
 test('длинное значение факта стоит строкой под плашками; край прокрутки тает', async () => {
   const { ctx, page, errors } = await openSheet(IPHONE, 'bag');
-  await openItem(page, 'Посох силы');
+  // на посох ещё не настроены: перечень его заклинаний — строкой в цифрах (у работающей вещи они ниже, с кнопками)
+  await openItem(page, 'Посох огня');
   const f = await page.evaluate(() => {
     const dl = /** @type {HTMLElement} */ (document.querySelector('.drawer .tk-facts'));
     const w = dl.getBoundingClientRect().width;
@@ -236,7 +237,7 @@ test('длинное значение факта стоит строкой по�
   await page.waitForSelector('.drawer-layer[hidden]', { state: 'attached' });
 
   // длинное окно («Положить находку»): сверху край целый, после прокрутки тает; внизу тает, пока есть что листать
-  await page.locator('.bg-add').tap();
+  await page.locator('.b2-add').tap();
   await page.waitForSelector('.drawer.is-in');
   await page.waitForTimeout(300);
   const edge = () => page.evaluate(() => { const b = /** @type {HTMLElement} */ (document.querySelector('.drawer > .drawer-body')); return { top: b.classList.contains('is-cut-top'), end: b.classList.contains('is-cut-end'), mask: getComputedStyle(b).maskImage || getComputedStyle(b).webkitMaskImage }; });
