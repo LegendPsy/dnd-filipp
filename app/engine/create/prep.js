@@ -3,7 +3,7 @@
 // Всегда подготовленные (домен, клятва, круг) в лимит не входят и показываются отдельно.
 // Сам выбор отдаётся ядру командой rest.long {prep: {класс: [id…]}}; правильность проверяет checkHero.
 
-import { walkHero, castOf, maxSpellLvl, bookOf, alwaysPrepared } from '../format/hero.js';
+import { walkHero, castOf, maxSpellLvl, bookOf, alwaysPrepared, onClassList } from '../format/hero.js';
 import { derive } from '../core/derive.js';
 import { campaignOf, campAllows } from './campaign.js';
 
@@ -33,7 +33,7 @@ export function prepPlan(hero, rules) {
     const isBook = cast.kind === 'book';
     const pool = isBook
       ? bookOf(w, sc.cls, st).map((id) => rules.spells.get(id)).filter(Boolean)
-      : [...rules.spells.values()].filter((s) => s.lists?.includes(cast.list) || (tce && s.listsOpt?.includes(cast.list)));
+      : [...rules.spells.values()].filter((s) => onClassList(s, cast.list, tce, sc.adds));
     const books = Array.isArray(hero.books) ? hero.books : null;
     const options = pool
       .filter((/** @type {any} */ s) => s.lvl >= 1 && s.lvl <= top && !always.has(s.id) && (isBook || ((!books || !s.book || books.includes(s.book)) && campAllows(camp, s))))

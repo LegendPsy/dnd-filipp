@@ -2,7 +2,7 @@
 // Живёт там, где лежит сама вещь: в шторке книги заклинаний и свитка во вкладке «Инвентарь».
 // Экран ничего не считает: цена и проверка — ядро (book.copy), список — правила класса и то, что уже в книге.
 
-import { castOf, maxSpellLvl } from '../format/hero.js';
+import { castOf, maxSpellLvl, onClassList } from '../format/hero.js';
 import { el, btn, say } from './tabs/parts.js';
 import { optionPicker, pickRow, setPicked } from './picks.js';
 
@@ -29,7 +29,7 @@ function copyable(ctx, sc) {
   const tce = ctx.hero.house?.opt?.tce === true;
   const books = Array.isArray(ctx.hero.books) ? ctx.hero.books : null;
   return /** @type {any[]} */ ([...ctx.rules.spells.values()])
-    .filter((s) => s.lvl >= 1 && s.lvl <= max && !have.has(s.id) && (s.lists?.includes(cast.list) || (tce && s.listsOpt?.includes(cast.list))) && (!books || !s.book || books.includes(s.book)))
+    .filter((s) => s.lvl >= 1 && s.lvl <= max && !have.has(s.id) && onClassList(s, cast.list, tce, sc.adds) && (!books || !s.book || books.includes(s.book)))
     .sort((a, b) => a.lvl - b.lvl || String(a.n).localeCompare(String(b.n), 'ru'));
 }
 

@@ -6,7 +6,7 @@
 // «прошло время». Эффект с отсчётом кончается, когда время вышло; состояние с длительностью — тоже.
 
 import { actRec, durSecs, durText } from './ctx.js';
-import { walkHero } from '../format/hero.js';
+import { walkHero, alwaysPrepared } from '../format/hero.js';
 import { Report } from '../format/check.js';
 import { breakConc, endAct, endOn, formOff, healBy, tempBy } from './life.js';
 import { surgeTurn } from './surge.js';
@@ -283,12 +283,31 @@ function openModes(c, kinds) {
 const DAY_BEGINS = ['fight.start', 'turn.start', 'rest.short', 'time.pass'];
 
 /**
+ * Выбор подготовленного не больше предела на листе (с вещами: обруч интеллекта, камни Йоун, гримуар). Тот же список,
+ * что уже готов, проходит всегда: вещь могли снять, а подготовленное держится до новой подготовки.
+ * @param {Ctx} c @param {Record<string, string[]>} prep
+ */
+function prepFits(c, prep) {
+  const sh = c.sheet(), w = walkHero(c.h, c.rules, new Report());
+  for (const [cid, list] of Object.entries(prep)) {
+    const max = sh.spellcasting.find((/** @type {any} */ x) => x.cls === cid)?.prep?.max;
+    if (max === undefined || !Array.isArray(list)) continue;
+    const was = new Set(c.st.prep?.[cid] || []);
+    if (list.length === was.size && list.every((id) => was.has(id))) continue;
+    const always = new Set(alwaysPrepared(w, cid));
+    const n = list.filter((id) => !always.has(id)).length;
+    if (n > max) c.no('prep-max', `${c.rules.classes.get(cid)?.n}: подготовить можно ${max}, а выбрано ${n}. Снимите ${n - max}`, { go: 'prep.set' });
+  }
+}
+
+/**
  * prep.set {prep}: сменить подготовленные заклинания после долгого отдыха. По правилам список меняют, закончив отдых,
  * поэтому можно передумать, пока день не начался: до боя, потраченной ячейки, короткого отдыха и отмеченного времени.
  * @param {Ctx} c @param {any} cmd
  */
 export function prepSet(c, cmd) {
   if (!c.st.prepOpen) c.no('rest', 'Сменить подготовленные заклинания можно после долгого отдыха', { go: 'rest.long' });
+  prepFits(c, cmd.prep);
   c.st.prep = { ...(c.st.prep || {}), ...cmd.prep };
   c.dirty();
 }
@@ -348,6 +367,7 @@ export function restLong(c, cmd) {
     c.emit('charge.gain', { uid: it.uid, n });
   }
   st.death = { ok: 0, fail: 0 };
+  if (cmd.prep) prepFits(c, cmd.prep);
   if (cmd.prep) st.prep = { ...(st.prep || {}), ...cmd.prep };
   // отдых не спрашивает про заклинания: остаются прежние, а сменить их можно, пока день не начался (prepSet)
   if (sh.spellcasting.some((/** @type {any} */ x) => x.prep)) st.prepOpen = true;

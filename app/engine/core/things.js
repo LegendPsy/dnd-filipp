@@ -3,7 +3,7 @@
 // Подробные экраны этого (инвентарь C5, повышение уровня C6, призыв C7) строятся поверх этих команд.
 
 import * as D from '../format/dict.js';
-import { walkHero, castOf, maxSpellLvl } from '../format/hero.js';
+import { walkHero, castOf, maxSpellLvl, onClassList } from '../format/hero.js';
 import { Report } from '../format/check.js';
 import { cast } from './actions.js';
 import { attunedCount } from './derive.js';
@@ -692,7 +692,7 @@ export function levelUp(c, cmd) {
   keepRoll(c, null);
   // этот уровень уже был и его отменили: отложенное тогда возвращается
   giveBack(c, hp);
-  fitLevel(c);
+  fitLevel(c, true);
   c.emit('level', { to: b.lv.length, cls: cmd.entry.cls });
 }
 
@@ -775,7 +775,7 @@ export function bookCopy(c, cmd) {
   if (!rec) c.no('unknown', 'Такого заклинания нет в правилах');
   const cast = castOf(c.rules, sc.cls, sh.subs[sc.cls]);
   const tce = c.h.house?.opt?.tce === true;
-  if (!rec.lists.includes(cast.list) && !(tce && rec.listsOpt?.includes(cast.list))) c.no('not-list', `«${rec.n}» не из списка заклинаний класса: в книгу его не записать`);
+  if (!onClassList(rec, cast.list, tce, sc.adds)) c.no('not-list', `«${rec.n}» не из списка заклинаний класса: в книгу его не записать`);
   if (rec.lvl < 1) c.no('cantrip', 'Заговоры в книгу не пишут: их знают наизусть. Новый заговор приходит с уровнем');
   const max = maxSpellLvl(cast, c.rules.classes.get(sc.cls), sh.levels[sc.cls]);
   if (rec.lvl > max) c.no('too-high', `«${rec.n}» ${rec.lvl} круга, а сейчас можно переписать до ${max}. Сохраните свиток до нового уровня`);

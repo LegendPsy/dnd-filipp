@@ -8,7 +8,7 @@
 import { compFor } from './comp.js';
 import * as D from '../format/dict.js';
 import { average } from '../format/formula.js';
-import { castOf } from '../format/hero.js';
+import { castOf, onClassList } from '../format/hero.js';
 import { slotOwn, ritualOf, quickRitual, longCast, QUICK_RITUAL } from './ritual.js';
 import { actRec, d20Total, durSecs, durText } from './ctx.js';
 import { PACT_RES, attunedCount, inspReroll } from './derive.js';
@@ -1008,7 +1008,7 @@ export function cast(c, cmd) {
       const prepNow = c.st.prepOpen ? 'Его ещё можно подготовить: день не начался' : 'Подготовьте его после долгого отдыха';
       const prepGo = c.st.prepOpen ? 'prep.set' : 'rest.long';
       if (bookCls) c.no('not-prepared', `«${rec.n}» в книге, но не подготовлено. ${prepNow}${rec.ritual ? ' или наложите ритуалом' : ''}`, { go: prepGo });
-      const prepCls = sh.spellcasting.find((/** @type {any} */ x) => x.prep && rec.lists.includes(castOf(rules, x.cls, sh.subs[x.cls])?.list));
+      const prepCls = sh.spellcasting.find((/** @type {any} */ x) => x.prep && onClassList(rec, castOf(rules, x.cls, sh.subs[x.cls])?.list, c.h.house?.opt?.tce === true, x.adds));
       if (prepCls && sh.book?.[prepCls.cls] && rec.lvl > 0) c.no('not-in-book', `«${rec.n}» нет в книге заклинаний. Перепишите его в книгу, потом подготовьте`, { go: 'book.copy' });
       if (prepCls && rec.lvl > 0) c.no('not-prepared', `«${rec.n}» не подготовлено. ${prepNow}`, { go: prepGo });
       c.no('not-known', `«${rec.n}» нет среди заклинаний героя`);
@@ -2772,7 +2772,7 @@ function scrollPlan(c, raw, view, opts) {
   }
   const rec = rules.spells.get(id);
   if (!rec || rec.lvl !== raw.scroll) c.no('bad', raw.scroll ? `На этом свитке заклинание ${raw.scroll} круга` : 'На этом свитке заговор');
-  const mine = sh.spellcasting.filter((/** @type {any} */ x) => rec.lists.includes(castOf(rules, x.cls, sh.subs[x.cls])?.list));
+  const mine = sh.spellcasting.filter((/** @type {any} */ x) => onClassList(rec, castOf(rules, x.cls, sh.subs[x.cls])?.list, c.h.house?.opt?.tce === true, x.adds));
   if (!mine.length) c.no('unreadable', `«${rec.n}» нет в списках заклинаний ваших классов: для вас это нечитаемая шифровка. Отдайте свиток тому, чей это список`);
   return { rec, mine };
 }

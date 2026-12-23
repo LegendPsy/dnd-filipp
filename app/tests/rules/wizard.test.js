@@ -119,9 +119,8 @@ test('подготовка: только из книги и не больше И
   const stranger = ['tst-2-1', 'tst-2-2', 'tst-2-3', 'tst-2-4', 'tst-2-5', 'tst-2-6', 'tst-2-7', 'tst-2-8'].find((id) => !inBook.includes(id));
   notInBook.state.prep = { wizard: [stranger] };
   assert.ok(checkHero(notInBook, rules).some((e) => /нет в книге/.test(e)));
-  const many = structuredClone(hero);
-  many.state.prep = { wizard: inBook.slice(0, 7) };
-  assert.ok(checkHero(many, rules).some((e) => /подготовлено 7, а можно 6/.test(e)));
+  const many = apply({ ...hero, state: { ...hero.state, prepOpen: true } }, { t: 'prep.set', prep: { wizard: inBook.slice(0, 7) } }, rules);
+  assert.match(many.no?.n || '', /подготовить можно 6, а выбрано 7\. Снимите 1/);
 });
 
 test('накладывание: подготовленное — ячейкой; из книги без подготовки — отказ с тем, что сделать', () => {

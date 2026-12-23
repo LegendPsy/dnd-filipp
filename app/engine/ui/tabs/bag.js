@@ -6,7 +6,7 @@
 import { resPipsEl, leftOf } from '../res.js';
 import { bookBlock } from '../book.js';
 import { DAMAGE, COINS, BOOKS, CONDITIONS } from '../../format/dict.js';
-import { castOf } from '../../format/hero.js';
+import { castOf, onClassList } from '../../format/hero.js';
 import { sellPrice, priceHint } from '../../core/things.js';
 import { coins, costWords, num, pounds, plural, roman, span, COIN_WORDS } from '../words.js';
 import { el, btn, useBtn, say, sayMarked } from './parts.js';
@@ -561,8 +561,9 @@ function scrollPicker(ctx, wrap, it, raw, show, out) {
   const lvl = raw.scroll;
   wrap.append(el('span', 'tk-field-n', lvl ? `Какое заклинание ${roman(lvl)} круга записано на свитке?` : 'Какой заговор записан на свитке?'));
   say(wrap, 'Это решает мастер или находка. Читать свиток можно, только если заклинание есть в списке вашего класса.');
-  const lists = new Set((ctx.sheet.spellcasting || []).map((/** @type {any} */ x) => castOf(ctx.rules, x.cls, ctx.sheet.subs?.[x.cls])?.list).filter(Boolean));
-  const mine = /** @type {any[]} */ ([...ctx.rules.spells.values()]).filter((s) => s.lvl === lvl && s.lists.some((/** @type {string} */ l) => lists.has(l))).sort((a, b) => a.n.localeCompare(b.n, 'ru'));
+  const tce = ctx.hero.house?.opt?.tce === true;
+  const lists = (ctx.sheet.spellcasting || []).map((/** @type {any} */ x) => [castOf(ctx.rules, x.cls, ctx.sheet.subs?.[x.cls])?.list, x.adds]).filter((/** @type {any[]} */ x) => x[0]);
+  const mine = /** @type {any[]} */ ([...ctx.rules.spells.values()]).filter((s) => s.lvl === lvl && lists.some((/** @type {any[]} */ [l, adds]) => onClassList(s, l, tce, adds))).sort((a, b) => a.n.localeCompare(b.n, 'ru'));
   if (!mine.length) { wrap.append(el('p', 'drawer-text', 'В списках ваших классов заклинаний этого круга нет: этот свиток вам не прочесть.')); return; }
   wrap.append(pickList('bag.scroll', mine.map((s) => {
     const t = tileEl(tileOf(ctx, { kind: 'book', rec: s }), () => {
