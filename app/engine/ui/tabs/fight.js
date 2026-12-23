@@ -1339,8 +1339,8 @@ export function notice(from, o) {
       gone = true;
       layer.classList.remove('is-on');
       layer.classList.add('is-off');
-      // уходит вверх тем же путём, каким пришло
-      setTimeout(() => layer.remove(), 200);
+      // уходит тем же путём, каким пришло (в версии 2.0 — за то же время, что карточка: cards.css, --leave)
+      setTimeout(() => layer.remove(), isV2() ? 280 : 200);
     }
     then();
   };

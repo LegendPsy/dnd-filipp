@@ -79,7 +79,7 @@ export function closeHint() {
   c.at.classList.remove('is-hint-on');
   c.node.classList.remove('is-in');
   c.node.classList.add('is-out');
-  setTimeout(() => c.node.remove(), 130);
+  setTimeout(() => c.node.remove(), 170);
 }
 
 /** Открыта ли подсказка. */
