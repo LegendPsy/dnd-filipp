@@ -1,32 +1,39 @@
-// Вкладка «Призванные», «Лист существа» (Алексей 2026-12-23: «нужно разработать усовершенствованную версию 2.0 раздела
-// призванных»). Окна и шаги атаки — tabs/summon.js.
+// Вкладка «Призванные» — БОЕВОЙ ЛИСТ СУЩЕСТВА (Алексей 2026-12-23: «там должна быть шапка призванного существа… не окно,
+// а лист, боевой лист вот этого существа»). Окна и шаги атаки — tabs/summon.js.
 //
-// ЗАМЫСЕЛ. Раньше вкладка была списком карточек, а всё дело жило в окне существа с пятью разделами и прокруткой: атака
-// волка — это карточка, раздел, прокрутка, кнопка. Теперь ЛИСТ СУЩЕСТВА СТОИТ ПРЯМО НА ВКЛАДКЕ, как «Бой» у героя:
-//   ЗАКЛАДКИ   — кто рядом, по одной на вид («Волк ×8»), с общей полосой хитов; открытая закладка — край самого листа.
-//                Один призванный — закладок нет, лист сразу его;
-//   СТАЯ       — одинаковых зверей переключает ряд мест под закладками: номер, хиты, полоса. Сходивший погашен;
-//   ШАПКА      — та же деталь, что у героя: знак существа, щит КД, хиты сердцем (нажал — «Ранили», «Вылечили»);
+// ЗАМЫСЕЛ. Открыл вкладку — и держишь в руках лист зверя, а не свой. Тот же порядок, что на «Бое» у героя, поэтому
+// учиться заново нечему:
+//   ШАПКА      — общая деталь листа (top.js sheetTop), но описывает она существо: знак, имя, кто это и скорости, щит
+//                КД, хиты сердцем (у зверя сердце со следом лапы). Единственное исключение из «шапка героя везде»;
+//   РЯД ПОД НЕЙ — слева «Отозвать существо» (всегда на виду, на месте «Общих действий»), посередине «Начать бой» или
+//                монета хода, справа хозяин: его хиты и раунд, нажал — «Ранили» и «Вылечили» хозяина;
+//   ЗАКЛАДКИ   — кто рядом, по одной на вид («Волк ×8»), с общей полосой хитов; там же «+ Призвать» (вид один —
+//                закладок нет, «+ Призвать» в строке «что сейчас»). Одинаковых зверей переключает ряд мест стаи: номер,
+//                хиты, полоса. Сходивший погашен;
 //   ЧТО СЕЙЧАС — одна строка: ждёт ли приказа, чей ход, верхом ли; рядом кнопка того, что можно сделать, и её цена;
-//   ДЕЛА       — атаки и действия общими плитками размера «Боя» (tile.js, вид sum), горит то, что можно прямо сейчас;
-//                ниже общие действия (Уклонение, Рывок…) и особенности, которые работают сами;
-//   НИЗ        — «Броски», «Состояния», «О существе»: переходы, на одном месте у любого существа.
-// «Призвать» — под портретом героя (на «Бое» там «Общие действия»): место постоянное, лист существа она не двигает.
+//   ПОЛЯ       — действие, бонусное, реакция: те же рамки с монетой, что на «Бое», но монеты ЕГО (потратил он, а не вы);
+//   ПАССИВНЫЕ  — то, что работает само: пунктир, целиком словами; тесно — имена плитками, текст по нажатию;
+//   НИЗ        — «Броски», «Состояния», «О существе».
+// ВСЁ О ПРИЗЫВЕ ЖИВЁТ ТОЛЬКО ЗДЕСЬ (Алексей 2026-12-23): на остальных листах от призыва остаётся лишь то, что потратил
+// сам герой (ячейка, запас, действие) и концентрация. Касание фамильяра — плитка «Передать касание» на его листе, а не
+// переключатель в каждом заклинании героя.
 // Нажатие на плитку сначала описывает дело, бросок — кнопкой в карточке, дальше всё идёт в окне применения.
-// Ядро знает больше, чем спрашивал прежний вид: «союзник рядом с целью» (Тактика стаи) и «разбежался» (Натиск, Прыжок
-// на добычу) теперь спрашиваются там, где они меняют бросок.
-// Ничего не движется само. Окна и шаги атаки общие с нынешним видом (summon.js), здесь только раскладка.
-// Стили: engine/ui/summon2.css. Знаки существ: engine/ui/being-signs.js. Проверка: tests/ui/summon2.test.js.
+// Ничего не движется само. Стили: engine/ui/summon2.css. Знаки существ: engine/ui/being-signs.js.
+// Проверка: tests/ui/summon2.test.js.
 
-import { BASIC_ACTS, CONDITIONS } from '../../format/dict.js';
+import { BASIC_ACTS, CONDITIONS, CREATURE_TYPES } from '../../format/dict.js';
 import { summonPlaces } from '../../core/places.js';
+import { castWays } from '../../core/gather.js';
 import { sumFree } from '../../core/summons.js';
 import { leftOf } from '../res.js';
-import { el, btn, useBtn, say } from './parts.js';
+import { el, btn, useBtn, say, heroPic } from './parts.js';
 import { dice } from './bag.js';
-import { beingTop } from './top.js';
-import { fightCoins, costSign, costOpen, modeRow, COST_WORDS, BASIC_TEXT, useMark, inWin } from './fight.js';
+import { heroTop, sheetTop } from './top.js';
+import {
+  costSign, costOpen, modeRow, COST_WORDS, BASIC_TEXT, useMark, inWin, coin, turnKey, roundLine, hpSheet, spellSheet, atkSheet,
+} from './fight.js';
 import { actsOf } from '../drawer.js';
+import { formNow } from '../form.js';
 import { tile } from '../tile.js';
 import { markPlace, wholeWords } from '../place.js';
 import { beingGlyph } from '../being-signs.js';
@@ -34,6 +41,7 @@ import { signed } from '../words.js';
 import {
   sumList, leftWord, sumSheet, sumPlay, atkStart, useNow, useNote, abWord, callSheet, dmgLine, SUM_BASIC, speedList,
 } from './summon.js';
+import { recallSheet } from './recall.js';
 
 /** @typedef {{s: any, name: string}} Being */
 
@@ -65,11 +73,16 @@ function current(ctx, list) {
   return x;
 }
 
+/** Фамильяр без права атаковать: его атак на листе нет. @param {any} s */
+const mute = (s) => s.kind === 'familiar' && !s.chain && !s.invest;
+
 /** Всё, что он может сделать сам: атаки (фамильяр без права атаковать их не показывает) и действия. @param {any} s */
 function doings(s) {
-  const mute = s.kind === 'familiar' && !s.chain && !s.invest;
-  return [...(mute ? [] : s.attacks || []), ...(s.acts || [])];
+  return [...(mute(s) ? [] : s.attacks || []), ...(s.acts || [])];
 }
+
+/** Какой частью своего хода он это делает: атака фамильяра Договора цепи — реакцией. @param {any} s @param {any} a */
+const costOf = (s, a) => (a.with !== undefined && s.kind === 'familiar' && (s.atkOk ? s.atkOk === 'react' : !s.invest) ? 'reaction' : a.cost ?? 'action');
 
 /** Его ход идёт, а действие уже потрачено до конца. @param {any} ctx @param {any} s */
 function acted(ctx, s) {
@@ -81,6 +94,53 @@ function acted(ctx, s) {
 const waits = (ctx, s) => !!ctx.hero.state?.turn?.me && s.order !== 'none' && !s.ordered && !s.loose && !s.away;
 
 /**
+ * Шапка вкладки: само существо. Никого нет — шапка героя, как везде.
+ * @param {any} ctx @param {{help?: () => void}} o
+ */
+export function summonHead(ctx, o) {
+  const list = sumList(ctx);
+  if (!list.length) return heroTop(ctx, o);
+  const x = current(ctx, list);
+  const s = x.s;
+  const pic = el('div', 'ch-pic sm2-pic');
+  pic.append(sign(s, 'sm2-face'));
+  const beast = ctx.rules.creatures.get(s.id)?.type === 'beast';
+  // «Дух аберрации (многоглазый) 2»: уточнение уходит в строку ниже, иначе имя мельчает
+  const m = /^(.*?) \(([^)]*)\)( \d+)?$/.exec(x.name);
+  const info = () => (s.missing ? undefined : sumSheet(ctx, s.uid, { mode: 'info' }));
+  return sheetTop(ctx, {
+    cls: 'sm2-head', pic, n: m ? m[1] + (m[3] || '') : x.name, say: `${x.name}: открыть «О существе»`, onName: info,
+    sub: s.missing ? '' : cap([m?.[2] || '', kindWord(ctx, s).toLowerCase(), speedWords(s)].filter(Boolean).join(' · ')),
+    ac: s.noHarm || s.missing ? null : s.ac, onAc: () => acCard(ctx, x),
+    hp: s.noHarm || s.missing ? null : {
+      cur: s.hp.cur, max: s.hp.max, temp: s.hp.temp, seal: beast ? 'beast' : '', zero: s.hp.cur <= 0,
+      say: `${x.name}: хиты ${s.hp.cur} из ${s.hp.max}. Ранили или вылечили`, onTap: () => sumSheet(ctx, s.uid, { mode: 'hp' }),
+    },
+    noHp: s.missing ? '' : 'Ранить нельзя',
+    help: () => o.help?.(),
+  });
+}
+
+/** Кто это одним словом. @param {any} ctx @param {any} s */
+function kindWord(ctx, s) {
+  const own = { familiar: 'Фамильяр', steed: 'Скакун', companion: 'Спутник' }[/** @type {'familiar'} */ (s.kind)];
+  if (own) return own;
+  if (s.made) return ctx.rules.spells.has(s.via) ? 'Создание заклинания' : 'Создание умения';
+  return CREATURE_TYPES[/** @type {keyof typeof CREATURE_TYPES} */ (s.type)] || '';
+}
+
+/** Окно щита: что значит число (из чего оно сложено, у существа решать нечего). @param {any} ctx @param {Being} x */
+function acCard(ctx, x) {
+  ctx.drawer.show({
+    title: `Класс доспеха ${x.s.ac}`, sub: x.name,
+    body: (box) => {
+      if (x.s.acNote) say(box, `Откуда: ${x.s.acNote}.`);
+      say(box, `По нему попадают, если бросок атаки ${x.s.ac} или больше. Назовите это число мастеру, когда атакуют его, а не вас.`);
+    },
+  });
+}
+
+/**
  * @param {HTMLElement} pane
  * @param {import('../sheet.js').SheetCtx} ctx
  */
@@ -88,57 +148,196 @@ export function mountSummon2(pane, ctx) {
   const box = el('div', 'fight summon ft-new sm2');
   pane.append(box);
   const main = el('div', 'ft-main');
-  const coins = fightCoins(ctx, false);
-  const call = callBtn(ctx);
-  if (call) coins.firstElementChild?.replaceWith(call);
-  main.append(coins);
-  const side = el('div', 'ft-side sm2-side');
-  box.append(main, side);
-  if (ctx.ui.hl) box.dataset.hl = ctx.ui.hl;
-  side.dataset.fit = '1';
-
+  const mid = el('div', 'ft-side ft-fields sm2-mid');
+  box.append(main, mid);
   const list = sumList(ctx);
-  if (!list.length) { side.append(el('p', 'ft-empty', 'Рядом никого нет. Призвать можно заклинанием или умением.')); return; }
+  const call = callBtn(ctx);
+  if (!list.length) {
+    mid.append(el('p', 'ft-empty', 'Рядом никого нет. Призвать можно заклинанием или умением.'));
+    if (call) main.append(rosterRow([], call));
+    return;
+  }
   const x = current(ctx, list);
   const s = x.s;
+  box.dataset.uid = s.uid;
   const groups = groupsOf(list);
   const mates = list.filter((y) => y.s.id === s.id);
 
-  if (groups.length > 1) side.append(tabsRow(ctx, groups, s.id));
-  const page = el('section', 'sm2-page');
-  page.dataset.uid = s.uid;
-  if (groups.length > 1) page.classList.add('has-tabs');
-  side.append(page);
-  if (mates.length > 1) page.append(packRow(ctx, mates, s.uid));
-  page.append(headOf(ctx, x));
-  if (s.missing) { page.append(el('p', 'drawer-text', 'Этого существа нет в правилах приложения. Его можно только отпустить.'), endMissing(ctx, x)); return; }
-  page.append(nowStrip(ctx, x, list));
+  main.append(topRow(ctx, x));
+  // «+ Призвать» — в конце ряда, пока там есть место (две закладки); иначе в строке «что сейчас»
+  const inRow = groups.length === 2;
+  if (groups.length > 1) main.append(rosterRow(tabsOf(ctx, groups, s.id, TABS_MAX), inRow ? call : null));
+  if (mates.length > 1) main.append(packRow(ctx, mates, s.uid));
+  if (s.missing) { mid.append(el('p', 'drawer-text', 'Этого существа нет в правилах приложения. Его можно только отозвать.')); return; }
+  // один вид рядом — закладка повторяла бы шапку: ряда нет
+  main.append(nowStrip(ctx, x, list, inRow ? null : call));
+  mid.append(...fieldsOf(ctx, x));
+  box.append(footRow(ctx, x));
 
-  const mid = el('div', 'sm2-mid');
-  page.append(mid);
-  const acts = doings(s);
-  if (s.multi && s.multi.list.reduce((/** @type {number} */ k, /** @type {any} */ m) => k + m.n, 0) > 1) mid.append(el('p', 'sm2-cap', multiWords(s)));
-  if (acts.length) {
-    const grid = markPlace(el('div', 'ft-grid sm2-acts'), 'sum.do');
-    for (const a of acts) grid.append(tile(ctx, { kind: 'sum', s, a }, () => doSheet(ctx, s.uid, a.with ?? a.id)));
-    mid.append(grid);
-    requestAnimationFrame(() => wholeWords(grid));
-    document.fonts?.ready.then(() => requestAnimationFrame(() => { if (grid.isConnected) wholeWords(grid); }));
-  }
-  // создание заклинания без хитов (Божественное оружие, Страж веры) не уклоняется и не помогает: общих действий у него нет
-  if (!s.noHarm) mid.append(basicRow(ctx, x));
-  for (const t of s.traits || []) mid.append(traitRow(ctx, x, t));
-  page.append(footRow(ctx, x));
-
-  // не вошло (низкий телефон, много особенностей): листается середина, шапка и низ стоят; край тает, пока есть что ниже
+  for (const grid of /** @type {NodeListOf<HTMLElement>} */ (mid.querySelectorAll('.ft-grid'))) requestAnimationFrame(() => wholeWords(grid));
+  // не вошло — особенности становятся плитками с именами (текст по нажатию); и так не вошло (низкий телефон) — листается
+  // середина, а шапка, «Отозвать» и низ стоят; край тает, пока есть что ниже
+  const over = () => mid.scrollHeight - mid.clientHeight > 2;
+  const traits = mid.querySelector('.sm2-traits');
   const more = () => mid.classList.toggle('has-more', mid.scrollHeight - mid.scrollTop - mid.clientHeight > 2);
+  const fit = () => {
+    if (!mid.isConnected) return;
+    traits?.classList.remove('is-names');
+    if (over()) traits?.classList.add('is-names');
+    // после броска или урона лист рисуется заново: середина остаётся там, где её оставили (у того же существа)
+    if (ctx.ui.sumTopOf === s.id && ctx.ui.sumTop) mid.scrollTop = ctx.ui.sumTop; else ctx.ui.sumTop = 0;
+    ctx.ui.sumTopOf = s.id;
+    mid.dataset.fit = '1';
+    more();
+  };
+  fit();
   mid.addEventListener('scroll', () => { more(); ctx.ui.sumTop = mid.scrollTop; }, { passive: true });
-  // после броска или урона лист рисуется заново: середина остаётся там, где её оставили (у того же существа)
-  if (ctx.ui.sumTopOf === s.id && ctx.ui.sumTop) mid.scrollTop = ctx.ui.sumTop;
-  else ctx.ui.sumTop = 0;
-  ctx.ui.sumTopOf = s.id;
-  requestAnimationFrame(more);
-  document.fonts?.ready.then(() => requestAnimationFrame(more));
+  requestAnimationFrame(fit);
+  document.fonts?.ready.then(() => requestAnimationFrame(() => {
+    if (!mid.isConnected) return;
+    for (const grid of /** @type {NodeListOf<HTMLElement>} */ (mid.querySelectorAll('.ft-grid'))) wholeWords(grid);
+    fit();
+  }));
+}
+
+// ——— ряд под шапкой: отозвать, ход, хозяин ———
+
+/** @param {any} ctx @param {Being} x */
+function topRow(ctx, x) {
+  const row = el('div', 'ft-top3 sm2-top');
+  const back = btn('ft-basic sm2-recall', () => recallSheet(ctx, x.s.uid));
+  back.append(el('span', 'ft-basic-n', 'Отозвать существо'), el('span', 'ft-basic-more', '›'));
+  row.append(back, turnKey(ctx), ownerChip(ctx));
+  return row;
+}
+
+/** Хозяин: лицо, его хиты и раунд. Единственное место вкладки, где речь о герое. @param {any} ctx */
+function ownerChip(ctx) {
+  const hp = formNow(ctx)?.hp || ctx.sheet.hp;
+  const b = btn('sm2-me', () => hpSheet(ctx, hp.cur > 0 ? 'hurt' : 'death'));
+  const face = heroPic(ctx);
+  face.classList.add('ft-me');
+  const t = el('span', 'sm2-me-t');
+  const line = el('span', 'sm2-me-hp', 'Вы: хиты ');
+  line.append(el('b', '', `${hp.cur}`), ` / ${hp.max}`);
+  t.append(line);
+  const r = roundLine(ctx, ctx.hero.state?.turn);
+  if (r.textContent) t.append(el('span', `sm2-me-r${r.classList.contains('is-me') ? ' is-me' : ''}`, r.textContent));
+  b.setAttribute('aria-label', `Вы: хиты ${hp.cur} из ${hp.max}. Ранили или вылечили вас`);
+  b.append(face, t);
+  return b;
+}
+
+// ——— поля: действие, бонусное, реакция, особенности ———
+
+/** Слова монет существа. @type {Record<string, string>} */
+const COIN_WORDS = { action: 'Действие', bonus: 'Бонусное действие', reaction: 'Реакция' };
+
+/**
+ * Поле одной части ЕГО хода: рамка и монета те же, что на «Бое». Монета перевёрнута — он это потратил.
+ * @param {any} ctx @param {Being} x @param {'action'|'bonus'|'reaction'} k @param {HTMLElement[]} tiles @param {boolean} [solo]
+ */
+function costField(ctx, x, k, tiles, solo) {
+  const s = x.s;
+  const field = el('section', `ft-field is-${k}`);
+  field.dataset.field = k;
+  const back = inFight(ctx) && (k === 'action' ? acted(ctx, s) : !!s.used?.[k]);
+  const all = ctx.ui.sumCoins || (ctx.ui.sumCoins = {});
+  const c = coin(all[s.uid] || (all[s.uid] = {}), k, back, () => coinCard(ctx, x, k, back), costSign(k), costSign(k));
+  c.classList.add('ft-fcoin');
+  c.setAttribute('aria-label', `${COIN_WORDS[k]} существа: ${back ? 'потрачено' : 'есть'}`);
+  field.append(c);
+  if (tiles.length) {
+    const grid = markPlace(el('div', 'ft-grid sm2-acts' + (solo ? ' is-solo' : '')), `sum.${k}`);
+    grid.append(...tiles);
+    field.append(grid);
+  } else if (k !== 'action') {
+    field.classList.add('is-empty');
+    field.append(el('p', 'ft-empty', k === 'bonus' ? 'Бонусных действий нет' : 'Реакций нет'));
+  }
+  return field;
+}
+
+/** Что такое монета на его листе. @param {any} ctx @param {Being} x @param {string} k @param {boolean} back */
+function coinCard(ctx, x, k, back) {
+  /** @type {Record<string, string>} */
+  const T = {
+    action: 'Одно действие в его ход: атака, умение или общее действие.',
+    bonus: 'Одно бонусное действие в его ход, только если оно у него есть.',
+    reaction: 'Одна реакция до начала его следующего хода: ответить на чужое действие.',
+  };
+  ctx.drawer.show({
+    title: COIN_WORDS[k], sub: x.name,
+    body: (box) => {
+      say(box, `${T[k]} Это его часть хода, вашу она не тратит.`);
+      say(box, back ? 'Уже потрачено. Вернётся в начале его следующего хода.' : 'Не потрачено.');
+    },
+  });
+}
+
+/** Все поля листа. @param {any} ctx @param {Being} x @returns {HTMLElement[]} */
+function fieldsOf(ctx, x) {
+  const s = x.s;
+  /** @type {Record<string, HTMLElement[]>} */
+  const by = { action: [], bonus: [], reaction: [], auto: [] };
+  for (const a of doings(s)) {
+    const cost = costOf(s, a);
+    (by[cost] || by.action).push(tile(ctx, { kind: 'sum', s, a: { ...a, cost } }, () => doSheet(ctx, s.uid, a.with ?? a.id)));
+  }
+  const hits = oppAttacks(s);
+  if (hits.length) by.reaction.push(noteTile(ctx, x, 'Провоцированная атака', 'враг уходит от него', { ...hits[0], cost: 'reaction' }, () => oppSheet(ctx, s.uid)));
+  if (s.kind === 'familiar' && touchSpells(ctx).length) {
+    by.reaction.push(noteTile(ctx, x, 'Передать касание', 'ваше заклинание', { id: 'touch', cost: 'reaction' }, () => touchSheet(ctx, s.uid)));
+  }
+  /** @type {HTMLElement[]} */
+  const out = [];
+  // создание заклинания без хитов (Божественное оружие, Страж веры) и эхо сами не уклоняются и не помогают: общих
+  // действий у них нет, а пустые поля ничего не говорят — стоит только то, что есть
+  const thing = s.noHarm || s.noCheck;
+  if (by.action.length || !thing) {
+    const f = costField(ctx, x, 'action', by.action);
+    if (s.multi && s.multi.list.reduce((/** @type {number} */ k, /** @type {any} */ m) => k + m.n, 0) > 1) f.insertBefore(el('p', 'sm2-cap', multiWords(s)), f.querySelector('.ft-grid'));
+    if (!thing) f.append(basicRow(ctx, x));
+    out.push(f);
+  }
+  if (thing) {
+    for (const k of /** @type {('bonus'|'reaction')[]} */ (['bonus', 'reaction'])) if (by[k].length) out.push(costField(ctx, x, k, by[k]));
+  } else {
+    const shared = by.bonus.length <= 1 && by.reaction.length <= 1;
+    const pair = el('div', 'ft-pair' + (shared ? ' is-shared' : ''));
+    pair.append(costField(ctx, x, 'bonus', by.bonus, shared), costField(ctx, x, 'reaction', by.reaction, shared));
+    out.push(pair);
+  }
+  if (by.auto.length || s.traits?.length) out.push(traitField(ctx, x, by.auto));
+  return out;
+}
+
+/** Плитка дела со своей подписью (провоцированная атака, касание): вид общий. @param {any} ctx @param {Being} x @param {string} n @param {string} gist @param {any} a @param {() => void} go */
+function noteTile(ctx, x, n, gist, a, go) {
+  return tile(ctx, { kind: 'sum', s: x.s, a: { ...a, n }, gist }, go);
+}
+
+/** Чем он ударит уходящего врага: атаки вблизи. Фамильяр не атакует, под седлом ходит ваш ход. @param {any} s @returns {any[]} */
+const oppAttacks = (s) => (s.noHarm || s.noCheck || s.kind === 'familiar' || s.ride ? [] : (s.attacks || []).filter((/** @type {any} */ a) => a.range === 'melee' && (a.cost ?? 'action') === 'action'));
+
+/** Особенности: работают сами, поэтому не плитки дел, а пунктир с текстом. @param {any} ctx @param {Being} x @param {HTMLElement[]} auto */
+function traitField(ctx, x, auto) {
+  const f = el('section', 'ft-cls sm2-traits');
+  f.dataset.field = 'traits';
+  const mark = el('span', 'ft-cls-mark');
+  mark.append(sign(x.s, 'ft-fan'));
+  const head = el('div', 'ft-cls-h');
+  head.append(el('h2', 'ft-cls-t', 'Пассивные способности'));
+  f.append(mark, head);
+  if (auto.length) {
+    const g = markPlace(el('div', 'ft-grid sm2-acts'), 'sum.auto');
+    g.append(...auto);
+    f.append(g);
+  }
+  const list = el('div', 'sm2-tlist');
+  for (const t of x.s.traits || []) list.append(traitRow(ctx, x, t));
+  if (list.children.length) f.append(list);
+  return f;
 }
 
 // ——— кто рядом ———
@@ -169,24 +368,35 @@ function sign(s, cls) {
   return i;
 }
 
-/** Закладки: по одной на вид существа. @param {any} ctx @param {Being[][]} groups @param {string} id */
-function tabsRow(ctx, groups, id) {
+/** Ряд закладок и «+ Призвать» в конце. @param {HTMLElement[]} tabs @param {HTMLElement | null} call */
+function rosterRow(tabs, call) {
   const row = el('div', 'sm2-tabs');
-  row.setAttribute('role', 'tablist');
+  if (tabs.length) {
+    const l = el('div', 'sm2-tabl');
+    l.setAttribute('role', 'tablist');
+    l.append(...tabs);
+    row.append(l);
+  }
+  if (call) row.append(call);
+  return row;
+}
+
+/** Закладки: по одной на вид существа. @param {any} ctx @param {Being[][]} groups @param {string} id @param {number} max @returns {HTMLElement[]} */
+function tabsOf(ctx, groups, id, max) {
   // открытая закладка всегда видна, даже если она за «ещё»
   let show = groups;
-  if (groups.length > TABS_MAX) {
-    show = groups.slice(0, TABS_MAX - 1);
+  if (groups.length > max) {
+    show = groups.slice(0, max - 1);
     const on = groups.find((g) => g[0].s.id === id);
     if (on && !show.includes(on)) show[show.length - 1] = on;
   }
-  for (const g of show) row.append(tabOf(ctx, g, g[0].s.id === id));
+  const out = show.map((g) => tabOf(ctx, g, g[0].s.id === id));
   if (show.length < groups.length) {
     const m = btn('sm2-tab sm2-more', () => allSheet(ctx, groups));
     m.append(el('span', 'sm2-tab-n', `ещё ${groups.length - show.length} ›`));
-    row.append(m);
+    out.push(m);
   }
-  return row;
+  return out;
 }
 
 /** @param {any} ctx @param {Being[]} g @param {boolean} on */
@@ -272,36 +482,13 @@ function allSheet(ctx, groups) {
 /** Состояния словами. @param {any} s */
 const condWords = (s) => s.cond.map((/** @type {string} */ k) => (CONDITIONS[/** @type {keyof typeof CONDITIONS} */ (k)] || k).toLowerCase()).join(', ');
 
-/** «Скорость 30, полёт 60, парит». @param {any} s */
+/** «скорость 30, полёт 60, парит». @param {any} s */
 const speedWords = (s) => {
   const l = speedList(s).filter((v) => v !== '0');
   if (!l.length) return '';
-  // по земле не ходит (акула, квиппер): «Плавание 40», а не «Скорость плавание 40»
-  return `${/^\d/.test(l[0]) ? `Скорость ${l.join(', ')}` : cap(l.join(', '))}${s.speed.hover ? ', парит' : ''}`;
+  // по земле не ходит (акула, квиппер): «плавание 40», а не «скорость плавание 40»
+  return `${/^\d/.test(l[0]) ? 'скорость ' : ''}${l.join(', ')}${s.speed.hover ? ', парит' : ''}`;
 };
-
-/** Шапка: знак, имя, КД щитом, хиты сердцем — деталь общая с героем (top.js beingTop). @param {any} ctx @param {Being} x */
-function headOf(ctx, x) {
-  const s = x.s;
-  if (s.noHarm || s.missing) {
-    const h = el('div', 'sm2-head is-made');
-    h.append(sign(s, 'sm2-face'), whoOf(x, s.missing ? '' : 'Создание заклинания: ранить его нельзя'));
-    return h;
-  }
-  const h = beingTop({ id: s.id, n: x.name, hp: s.hp, ac: s.ac }, () => sumSheet(ctx, s.uid, { mode: 'hp' }));
-  h.classList.add('sm2-head');
-  h.querySelector('.ft-beast-l')?.replaceWith(sign(s, 'sm2-face'));
-  h.querySelector('.ch-right')?.prepend(whoOf(x, speedWords(s)));
-  return h;
-}
-
-/** Имя и строка под ним. @param {Being} x @param {string} sub */
-function whoOf(x, sub) {
-  const w = el('div', 'sm2-who');
-  w.append(el('h2', 'sm2-name', x.name));
-  if (sub) w.append(el('p', 'sm2-sub', sub));
-  return w;
-}
 
 /**
  * Кнопка строки «что сейчас»: дело одним нажатием, цена хода знаком. Отказ ядра («что сделать») встаёт под строкой.
@@ -309,7 +496,7 @@ function whoOf(x, sub) {
  */
 
 /**
- * Что с ним сейчас и что можно сделать (приказ, его ход, верхом, карман). Одна строка слов: главное, а не всё подряд.
+ * Что с ним сейчас и что можно сделать (приказ, его ход, верхом). Одна строка слов: главное, а не всё подряд.
  * @param {any} ctx @param {Being} x @param {Being[]} list @returns {{text: string, ask?: boolean, btns: NowBtn[]}}
  */
 function nowOf(ctx, x, list) {
@@ -319,25 +506,26 @@ function nowOf(ctx, x, list) {
   const me = !!ctx.hero.state?.turn?.me;
   /** @type {NowBtn[]} */
   const btns = [];
-  if (s.away) return { text: 'В кармане: его не ранить и не увидеть.', btns: [{ label: 'Позвать', cost: fight ? 'action' : null, cmd: { t: 'summon.away', uid, off: true } }] };
+  if (s.away) return { text: 'Спрятан в другом месте: его не видно и не ранить. Вернётся рядом с вами.', btns: [{ label: 'Позвать обратно', cost: fight ? 'action' : null, cmd: { t: 'summon.away', uid, off: true } }] };
   if (s.free) return { text: `Вне контроля, пробудет ещё ${leftWord(s.left)}. Что он делает, решает мастер.`, btns };
   if (s.wild) return { text: 'Власть кончилась: он больше не слушается. Что он делает, решает мастер.', btns };
   if (s.loose) return { text: 'Вне контроля: приказов не слушается. Что он делает, решает мастер.', btns };
-  // фамильяр: карман и право атаковать; скакун: верхом
+  // фамильяр: право атаковать; скакун: верхом
   /** @type {NowBtn[]} */
   const own = [];
   if (s.kind === 'familiar') {
     if (s.chain) own.push({ label: s.atkOk ? 'Приказ отдан' : 'Атаковать вместо вас', off: !!s.atkOk, cmd: { t: 'summon.order', uid, how: 'forgo' } });
     if (s.invest && !s.atkOk) own.push({ label: 'Приказать атаковать', cost: 'bonus', cmd: { t: 'summon.order', uid, how: 'bonus' } });
-    own.push({ label: 'В карман', soft: true, cost: fight ? 'action' : null, cmd: { t: 'summon.away', uid } });
   }
   if (s.ride) return { text: 'Вы верхом. Он ходит в ваш ход: только Рывок, Отход или Уклонение.', btns: [{ label: 'Спешиться', soft: true, cmd: { t: 'summon.ride', uid, off: true } }] };
   if (s.kind === 'steed' || s.mount) own.push({ label: 'Сесть верхом', soft: true, cmd: { t: 'summon.ride', uid }, note: 'Вы верхом. Сесть или слезть стоит половину вашей скорости.' });
   const tail = s.ctrl ? ` Власть ещё ${leftWord(s.ctrl)}.` : '';
   const costBy = s.order === 'bonus' ? 'бонусным действием' : 'действием';
 
+  // создание заклинания (Божественное оружие) уклоняться не умеет
+  const idle = s.noHarm ? 'ничего не делает' : 'только уклоняется';
   if (s.order !== 'none') {
-    if (!fight) return { text: `В бою ему приказывают ${costBy}, без приказа он только уклоняется.${tail}`, btns: own };
+    if (!fight) return { text: `В бою ему приказывают ${costBy}, без приказа ${idle}.${tail}`, btns: own };
     if (me) {
       if (s.ordered) return { text: s.turn === 'my-turn' ? 'Приказ отдан: действует сейчас.' : 'Приказ отдан: сделает, когда вы закончите ход.', btns: own };
       btns.push({ label: 'Приказать', cost: s.order, cmd: { t: 'summon.order', uid } });
@@ -345,9 +533,9 @@ function nowOf(ctx, x, list) {
       if (s.kind === 'companion' && s.order === 'action' && (ctx.sheet.feats || []).some((/** @type {any} */ f) => f.id === 'exceptional-training')) {
         btns.push({ label: 'Рывок, Отход, Помощь', soft: true, cost: 'bonus', cmd: { t: 'summon.order', uid, how: 'bonus' } });
       }
-      return { text: 'Ждёт приказа. Без него только уклоняется.', ask: true, btns: [...btns, ...own] };
+      return { text: `Ждёт приказа. Без него ${idle}.`, ask: true, btns: [...btns, ...own] };
     }
-    if (s.on && !s.go) return { text: 'Приказа не было: в этот ход только уклоняется.', btns: own };
+    if (s.on && !s.go) return { text: `Приказа не было: в этот ход ${idle}.`, btns: own };
   }
   if (fight && s.on) {
     if (!acted(ctx, s)) return { text: `Его ход: действуйте за него.${tail}`, ask: true, btns: own };
@@ -363,8 +551,8 @@ function nowOf(ctx, x, list) {
   return { text: `${me ? 'Ходит сразу после вас: закончите свой ход.' : 'В бою ходит сразу после вас.'}${tail}`, btns: own };
 }
 
-/** Строка «что сейчас». @param {any} ctx @param {Being} x @param {Being[]} list */
-function nowStrip(ctx, x, list) {
+/** Строка «что сейчас». @param {any} ctx @param {Being} x @param {Being[]} list @param {HTMLElement | null} call «+ Призвать», если в ряду закладок ей нет места */
+function nowStrip(ctx, x, list, call) {
   const n = nowOf(ctx, x, list);
   const note = ctx.ui.sumNote || '';
   ctx.ui.sumNote = '';
@@ -384,8 +572,9 @@ function nowStrip(ctx, x, list) {
     if (b.cmd) g.dataset.cmd = b.cmd.t + (b.cmd.how ? `:${b.cmd.how}` : '');
     row.append(g);
   }
-  if (n.btns.length) sec.append(row);
-  if (n.btns.length > 1) sec.classList.add('is-wide');
+  if (call) row.append(call);
+  if (row.children.length) sec.append(row);
+  if (row.children.length > 1) sec.classList.add('is-wide');
   sec.append(out);
   return sec;
 }
@@ -414,7 +603,7 @@ function basicRow(ctx, x) {
 
 /** Особенность: работает сама, на листе видно имя и суть, целиком — по нажатию. @param {any} ctx @param {Being} x @param {any} t */
 function traitRow(ctx, x, t) {
-  const b = btn('sm2-trait', () => ctx.drawer.show({ title: t.n, sub: `${x.name} · особенность`, body: (box) => { say(box, cap(t.note || '')); box.append(el('p', 'drawer-foot', 'Работает само, действие не тратится.')); } }));
+  const b = btn('sm2-trait', () => ctx.drawer.show({ title: t.n, sub: `${x.name} · особенность`, body: (/** @type {HTMLElement} */ box) => { say(box, cap(t.note || '')); box.append(el('p', 'drawer-foot', 'Работает само, действие не тратится.')); } }));
   b.append(el('b', '', t.n), el('span', '', cap(t.note || '')));
   b.dataset.trait = t.id;
   return b;
@@ -441,13 +630,6 @@ function footRow(ctx, x) {
   return row;
 }
 
-/** Существа нет в правилах: только отпустить. @param {any} ctx @param {Being} x */
-function endMissing(ctx, x) {
-  const b = btn('go go-2', () => { ctx.play({ t: 'summon.end', uid: x.s.uid }); ctx.redraw(); });
-  b.textContent = 'Отпустить';
-  return b;
-}
-
 // ——— карточка дела ———
 
 /** Есть ли у существа преимущество от союзника рядом с целью (Тактика стаи). @param {any} ctx @param {any} s @returns {string} имя особенности */
@@ -456,13 +638,14 @@ function nearTrait(ctx, s) {
   return t?.n || '';
 }
 
-/** Карточка атаки или действия призванного: что это, условия, бросок. @param {any} ctx @param {string} uid @param {string} key @param {string} [note] */
-function doSheet(ctx, uid, key, note) {
+/** Карточка атаки или действия призванного: что это, условия, бросок. @param {any} ctx @param {string} uid @param {string} key @param {string} [note] @param {boolean} [react] атака реакцией: враг уходит */
+function doSheet(ctx, uid, key, note, react = false) {
   const x = sumList(ctx).find((y) => y.s.uid === uid);
-  const a = x && doings(x.s).find((/** @type {any} */ y) => (y.with ?? y.id) === key);
+  const a0 = x && doings(x.s).find((/** @type {any} */ y) => (y.with ?? y.id) === key);
+  const a = x && a0 ? { ...a0, cost: react ? 'reaction' : costOf(x.s, a0) } : null;
   if (!x || !a) { sumPick(ctx, uid, note); return; }
   const s = x.s;
-  const cost = a.cost ?? 'action';
+  const cost = a.cost;
   ctx.drawer.show({
     title: a.n, sub: [x.name, COST_WORDS[cost] || (cost === 'auto' ? 'срабатывает само' : '')].filter(Boolean).join(' · '),
     body: (box) => {
@@ -474,7 +657,7 @@ function doSheet(ctx, uid, key, note) {
       const line = facts.filter(Boolean).join(' · ');
       if (line) box.append(el('p', 'drawer-text', cap(line)));
       if (a.note) say(box, cap(a.note));
-      if (a.with !== undefined && a.inMulti) box.append(el('p', 'drawer-foot', `${multiWords(s)}. Каждая атака бросается отдельно.`));
+      if (a.with !== undefined && a.inMulti && !react) box.append(el('p', 'drawer-foot', `${multiWords(s)}. Каждая атака бросается отдельно.`));
       const flow = el('div', 'ft-flow');
       if (a.with !== undefined) {
         const near = nearTrait(ctx, s);
@@ -487,7 +670,7 @@ function doSheet(ctx, uid, key, note) {
           box.append(b, el('p', 'drawer-foot', `${near}: тогда бросок с преимуществом. Отметьте до броска.`));
         }
         // преимущество и помеху выбирают у кубика («Мастер сказал»); без окна применения — здесь
-        if (!ctx.useOn?.()) box.append(modeRow(ctx, () => doSheet(ctx, uid, key)));
+        if (!ctx.useOn?.()) box.append(modeRow(ctx, () => doSheet(ctx, uid, key, undefined, react)));
         actsOf(box).append(flow);
         atkStart(ctx, flow, x, a, () => (near ? { near: on } : {}));
         return;
@@ -502,6 +685,56 @@ function doSheet(ctx, uid, key, note) {
         }, () => doSheet(ctx, uid, key));
       }, { spent: !sumFree(s, a, { fight: inFight(ctx) }) });
       actsOf(box).append(go, out, flow);
+    },
+  });
+}
+
+/** Провоцированная атака: враг уходит от него, он бьёт реакцией. Одна атака вблизи — сразу её карточка. @param {any} ctx @param {string} uid */
+function oppSheet(ctx, uid) {
+  const x = sumList(ctx).find((y) => y.s.uid === uid);
+  const hits = x ? oppAttacks(x.s) : [];
+  if (!x || !hits.length) { sumPick(ctx, uid); return; }
+  const why = 'Враг, которого он видит, уходит из его досягаемости: он бьёт один раз реакцией, приказ не нужен.';
+  if (hits.length === 1) { doSheet(ctx, uid, hits[0].with, why, true); return; }
+  ctx.drawer.show({
+    title: 'Провоцированная атака', sub: `${x.name} · ${COST_WORDS.reaction}`,
+    body: (box) => {
+      say(box, `${why} Чем ударить?`);
+      const g = el('div', 'ft-grid sm2-acts');
+      for (const a of hits) g.append(tile(ctx, { kind: 'sum', s: x.s, a: { ...a, cost: 'reaction' } }, () => doSheet(ctx, uid, a.with, why, true)));
+      box.append(g);
+      requestAnimationFrame(() => wholeWords(g));
+    },
+  });
+}
+
+/** Заклинания героя с дальностью «касание», которые он сейчас знает: их передаёт фамильяр. @param {any} ctx @returns {{rec: any, sp: any}[]} */
+function touchSpells(ctx) {
+  /** @type {Map<string, {rec: any, sp: any}>} */
+  const m = new Map();
+  for (const sp of ctx.sheet.spells || []) {
+    const rec = ctx.rules.spells.get(sp.id);
+    if (rec?.range === 'touch' && !m.has(sp.id) && castWays(ctx.sheet, ctx.rules, sp.id).length) m.set(sp.id, { rec, sp });
+  }
+  return [...m.values()].sort((a, b) => (a.rec.lvl || 0) - (b.rec.lvl || 0) || a.rec.n.localeCompare(b.rec.n));
+}
+
+/** «Передать касание»: какое ваше заклинание он донесёт. @param {any} ctx @param {string} uid */
+function touchSheet(ctx, uid) {
+  const x = sumList(ctx).find((y) => y.s.uid === uid);
+  if (!x) { sumPick(ctx, uid); return; }
+  const by = { uid, n: x.name };
+  ctx.drawer.show({
+    title: 'Передать касание', sub: `${x.name} · ${COST_WORDS.reaction}`, cls: 'ft-new',
+    body: (box) => {
+      say(box, 'Вы накладываете заклинание касанием, а дотрагивается за вас фамильяр. Он тратит свою реакцию и должен быть не дальше 100 футов от вас. Ячейка и действие ваши, бросок атаки тоже ваш.');
+      const g = el('div', 'ft-grid sm2-acts');
+      for (const { rec, sp } of touchSpells(ctx)) {
+        const a = (ctx.sheet.attacks || []).find((/** @type {any} */ y) => y.kind === 'spell' && y.with === rec.id);
+        g.append(tile(ctx, { kind: 'spell', rec, sp, cost: rec.time }, () => (a ? atkSheet(ctx, a, { by }) : spellSheet(ctx, { rec, sp }, { by }))));
+      }
+      box.append(g);
+      requestAnimationFrame(() => wholeWords(g));
     },
   });
 }
@@ -532,13 +765,13 @@ function basicCard(ctx, uid, a) {
 
 // ——— призвать ещё ———
 
-/** Переход «Призвать» под портретом героя. @param {any} ctx */
+/** «+ Призвать» в конце ряда закладок. @param {any} ctx */
 function callBtn(ctx) {
   const items = summonPlaces(ctx.sheet, ctx.rules).call.items;
   if (!items.length) return null;
   /** @type {any[]} */
   const list = items.map((r) => (r.kind === 'spell' ? { kind: 'spell', rec: r.rec, sp: r.sp, cost: r.cost } : { kind: 'act', act: r.act, cost: r.cost }));
-  const b = btn('ft-basic sm2-call', () => ctx.drawer.show({
+  const b = btn('sm2-call', () => ctx.drawer.show({
     title: 'Призвать', sub: 'заклинания и умения призыва', cls: 'ft-new',
     body: (box) => {
       const g = markPlace(el('div', 'ft-grid sm2-acts'), 'sum.call');
@@ -547,6 +780,6 @@ function callBtn(ctx) {
       requestAnimationFrame(() => wholeWords(g));
     },
   }));
-  b.append(el('span', 'ft-basic-n', 'Призвать'), el('span', 'sm2-go', '›'));
+  b.append(el('b', '', '+'), el('span', '', 'Призвать'));
   return b;
 }

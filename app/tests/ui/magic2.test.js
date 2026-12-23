@@ -294,3 +294,20 @@ test('запас без кнопок не висит пустым: у групп
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+test('заголовок с запасом или ячейками нажимается: то же окно, что на «Персонаже», и правило ячеек; вид обычного заголовка', async () => {
+  const { ctx, page, errors } = await sheet(browser, PHONES[0]);
+  await openByPill(page);
+  const pool = page.locator('.m2-group[data-group="pool:sorcery-points"] button.m2-gh.is-quiet');
+  assert.equal(await pool.locator('.m2-gh-go').count(), 0, 'без стрелки и лишних кнопок');
+  await pool.click();
+  await page.locator('.drawer-layer.is-open .drawer', { hasText: 'новые ячейки заклинаний' }).first().waitFor();
+  await page.keyboard.press('Escape');
+  await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
+  await waitReady(page);
+  await openByPill(page);
+  await page.locator('.m2-group[data-group="c1"] button.m2-gh.is-quiet .m2-well').click();
+  await page.locator('.drawer-layer.is-open .drawer', { hasText: 'тратит ячейку не ниже своего круга' }).first().waitFor();
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});

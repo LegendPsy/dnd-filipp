@@ -258,7 +258,7 @@ export function createDrawer(host) {
     const done = () => { if (!gone) { gone = true; sec.remove(); } };
     // движения нет (телефон просит без движения): снять сразу
     if (getComputedStyle(sec).animationName === 'none') { done(); return; }
-    plop(layer, sec); // сомкнулась: щель стягивается в точку, и от неё расходится круг
+    plop(layer, sec); // сомкнулась: щель стягивается в точку
     sec.addEventListener('animationend', (e) => { if (e.target === sec) done(); });
     setTimeout(done, LEAVE_MS + 60);
   };

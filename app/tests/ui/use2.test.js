@@ -437,7 +437,7 @@ test('призванное существо: атака в том же окне 
   const { ctx, page, errors } = await open({ hero: 'druid', dice: 'mid', phone: PHONES[0] });
   await openTab(page, 'summon');
   // лист существа стоит на вкладке: плитка атаки открывает карточку, бросок из неё
-  const tile = page.locator('.sm2-page[data-uid="s1"] .sm2-acts .ft-card').first();
+  const tile = page.locator('.sm2[data-uid="s1"] .sm2-acts .ft-card').first();
   const go = page.locator('.drawer .ft-flow .go');
   await tile.click();
   await go.waitFor();

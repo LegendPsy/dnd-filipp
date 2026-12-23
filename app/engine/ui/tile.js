@@ -342,7 +342,7 @@ export const spendsSelf = (a) => (a.pay || []).some((/** @type {any} */ p) => p.
  * head — плитка стоит под шапкой своего хозяина (карточка запаса, карточка вещи): то, что шапка уже показывает
  * (имя вещи, остаток запаса), на плитке не повторяется.
  * @param {any} ctx
- * @param {{kind: 'spell', rec: any, sp?: any, srcs?: any[], cost?: string} | {kind: 'act', act: any, cost?: string, head?: string} | {kind: 'feat', f: any} | {kind: 'book', rec: any} | {kind: 'item', it: any} | {kind: 'sum', s: any, a: any, basic?: boolean}} x
+ * @param {{kind: 'spell', rec: any, sp?: any, srcs?: any[], cost?: string} | {kind: 'act', act: any, cost?: string, head?: string} | {kind: 'feat', f: any} | {kind: 'book', rec: any} | {kind: 'item', it: any} | {kind: 'sum', s: any, a: any, basic?: boolean, gist?: string}} x
  *   sum — атака, действие или общее действие призванного (раздел «Призванные»)
  * @returns {Tile}
  */
@@ -386,7 +386,7 @@ function tileWhat(ctx, x) {
   if (x.kind === 'feat') return { kind: 'feat', id: x.f.id, n: x.f.n, lvl: 0, cost: '', gist: '', res: null, spent: false };
   if (x.kind === 'sum') {
     const cost = x.a.cost ?? 'action';
-    return { kind: 'sum', id: x.a.with ?? x.a.id, n: x.a.n, lvl: 0, cost: cost === 'auto' ? '' : cost, gist: x.basic ? '' : sumGist(x.a), res: null,
+    return { kind: 'sum', id: x.a.with ?? x.a.id, n: x.a.n, lvl: 0, cost: cost === 'auto' ? '' : cost, gist: x.gist ?? (x.basic ? '' : sumGist(x.a)), res: null,
       spent: !sumFree(x.s, x.a, { fight: !!ctx.hero.state?.turn, basic: x.basic }) };
   }
   if (x.kind === 'book') {
