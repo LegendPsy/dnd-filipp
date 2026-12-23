@@ -5,15 +5,17 @@
 // должны быть одинаковые»). Код: engine/ui/roll2.js (окно), engine/ui/sheet.js (память кубиков, «Отменить всё»),
 // engine/ui/tabs/fight.js (шаги атаки, лучей, заклинаний и умений).
 //  — от нажатия до урона одно окно: оно ни разу не закрывается, карточка под ним не нужна;
-//  — у каждого дела на экране одна кнопка; «Готово» одно и появляется только в конце;
+//  — у каждого дела на экране одна кнопка; «Готово» одно и появляется только в конце (рядом «Отменить всё»: нажали не то);
 //  — закрыть незаконченное нельзя молча: вопрос «Продолжить / Отменить всё / Оборвать здесь»;
 //  — «Отменить всё» возвращает потраченное, кубики после него ложатся теми же числами;
 //  — усиление броска окно не закрывает и чужих кубиков не трогает: у каждого луча свой кубик;
-//  — сверху та же плитка, что на «Бое»; всё помещается на всех телефонах.
+//  — сверху та же плитка, что на «Бое»; всё помещается на всех телефонах;
+//  — так же идут дела призванных существ и вещи из сумки (зелье, палочка с зарядами): после конца лист существа или
+//    шторка вещи остаются на месте, а не закрываются.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady, openTab } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 import { NOTICE } from '../helpers/notice.js';
 
@@ -121,7 +123,7 @@ async function fits(page, at) {
     return {
       vw: innerWidth, vh: innerHeight,
       head: box(q('.r2-head')), panel: box(q('.r2-panel')), foot: box(q('.r2-foot')), dock: box(q('.r2-dock')), zone: box(q('.r2-zone')),
-      tile: box(q('.r2-tile .ft-card')),
+      tile: q('.r2-tile .ft-card') ? box(q('.r2-tile .ft-card')) : box(q('.r2-title')),
       res: box(q('.r2-res')), rows: [...document.querySelectorAll('.r2-row')].map(box),
       taps: [...document.querySelectorAll('.r2-foot .r2-btn, .r2-x, .r2-dock button, .r2-quit-b')].filter(shown).map((b) => ({ ...box(b), n: (b.textContent || b.className).trim().slice(0, 24) })),
       small: [...document.querySelectorAll('.r2-stage *, .r2-dock *, .r2-foot *, .r2-quit *')].filter((n) => n.children.length === 0 && (n.textContent || '').trim() && shown(n) && parseFloat(getComputedStyle(n).fontSize) < 11).map((n) => (n.textContent || '').trim().slice(0, 20)),
@@ -129,7 +131,8 @@ async function fits(page, at) {
       quit: quit.hidden ? null : box(q('.r2-quit-card')),
     };
   });
-  assert.ok(m.tile.left >= 0 && m.tile.right <= m.vw + 1 && m.tile.h >= 44, `${at}: плитка в шапке целиком на экране`);
+  assert.ok(m.tile.left >= 0 && m.tile.right <= m.vw + 1 && m.tile.h >= 14, `${at}: плитка (или имя дела) в шапке целиком на экране`);
+  assert.ok(m.tile.bottom <= m.head.bottom + 1, `${at}: шапка не вылезает за свою строку`);
   assert.ok(m.head.bottom <= m.panel.top, `${at}: шапка выше панели`);
   for (const r of m.rows) assert.ok(r.top >= m.head.bottom - 1 && r.bottom <= m.panel.top + 1 && r.left >= 0 && r.right <= m.vw + 1, `${at}: строка броска между шапкой и панелью (${Math.round(r.top)}…${Math.round(r.bottom)}, панель с ${Math.round(m.panel.top)})`);
   if (!m.rows.length) assert.ok(m.res.bottom <= m.panel.top + 1, `${at}: итог не заходит на панель`);
@@ -205,7 +208,7 @@ test('«Палящий луч»: от нажатия до урона одно о
   assert.equal(await page.locator('.r2-track-s.is-done').count(), 2, 'оба шага пройдены');
   assert.equal(await page.locator('.r2-row').count(), 2, 'урон двух попавших лучей');
   assert.equal((await page.locator('.r2-total-l').innerText()).trim(), 'Всего');
-  assert.deepEqual(await foot(page), ['Готово'], 'в конце одна кнопка');
+  assert.deepEqual(await foot(page), ['Отменить всё', 'Готово'], 'в конце закрывает одна кнопка; рядом «Отменить всё» на случай, если нажали не то');
   assert.equal(await page.locator('.r2-x').isHidden(), true, 'крестика рядом с «Готово» нет: закрывает одна кнопка');
   assert.equal(await page.evaluate(() => /** @type {any} */ (window).USE_CLOSED), 0, 'окно ни разу не закрывалось по пути');
   await fits(page, 'урон');
@@ -313,7 +316,7 @@ test('удар оружием, «Бросаю сам»: попадание и у
   await throwDice(page);
   await landed(page, n);
   assert.match(await page.locator('.r2-mean').innerText(), /урон/i);
-  assert.deepEqual(await foot(page), ['Готово']);
+  assert.deepEqual(await foot(page), ['Отменить всё', 'Готово']);
   await fits(page, 'урон');
   await page.locator('.r2-done').click();
   await allClosed(page);
@@ -345,7 +348,7 @@ test('«Мимо» заканчивает применение сразу; кр�
   await o.page.locator('.r2-foot .r2-step').click();
   await landed(o.page, n);
   assert.equal((await diceValues(o.page)).length, 4, 'кости урона крита удвоены: 4к12');
-  assert.deepEqual(await foot(o.page), ['Готово']);
+  assert.deepEqual(await foot(o.page), ['Отменить всё', 'Готово']);
   await fits(o.page, 'урон крита');
   assert.deepEqual(o.errors, []);
   await o.ctx.close();
@@ -354,6 +357,8 @@ test('«Мимо» заканчивает применение сразу; кр�
 test('умение с кубиком и заклинание без атаки: итог в том же окне, одна кнопка «Готово»', async () => {
   // «Второе дыхание» воина
   let o = await open({ hero: 'tortle', dice: 'mid' });
+  const state = () => o.page.evaluate(() => JSON.stringify(/** @type {any} */ (window).APP_SHEET.journal.hero.state));
+  const fresh = await state();
   let n = await lands(o.page);
   await o.page.locator('.fight .ft-card[data-act="second-wind"]').click();
   await o.page.locator('.drawer .use-btn').click();
@@ -361,9 +366,20 @@ test('умение с кубиком и заклинание без атаки: 
   await landed(o.page, n);
   assert.match(await o.page.locator('.r2-tile .ft-card-nm').innerText(), /Второе дыхание/);
   assert.match(await o.page.locator('.r2-dock').innerText(), /Второе дыхание: готово\. Лечение \d+/);
-  assert.deepEqual(await foot(o.page), ['Готово']);
+  assert.deepEqual(await foot(o.page), ['Отменить всё', 'Готово']);
   assert.equal(await o.page.locator('.r2-x').isHidden(), true);
   await fits(o.page, 'умение');
+  // нажали не то: «Отменить всё» в конце возвращает потраченное, как «Назад» у простого броска
+  const spent = await state();
+  assert.notEqual(spent, fresh, '«Второе дыхание» потрачено');
+  await o.page.locator('.r2-undo').click();
+  await allClosed(o.page);
+  assert.equal(await state(), fresh, 'лист как до применения: «Второе дыхание» вернулось');
+  n = await lands(o.page);
+  await o.page.locator('.fight .ft-card[data-act="second-wind"]').click();
+  await o.page.locator('.drawer .use-btn').click();
+  await landed(o.page, n);
+  assert.equal(await state(), spent, 'то же применение дало тот же итог: кубики запомнены');
   await o.page.locator('.r2-done').click();
   await allClosed(o.page);
   assert.deepEqual(o.errors, []);
@@ -380,7 +396,7 @@ test('умение с кубиком и заклинание без атаки: 
   const say = await o.page.locator('.r2-dock').innerText();
   assert.match(say, /Лечение ран: наложено, ячейка I круга\. Лечение \d+/);
   assert.doesNotMatch(say, /Урон/);
-  assert.deepEqual(await foot(o.page), ['Готово']);
+  assert.deepEqual(await foot(o.page), ['Отменить всё', 'Готово']);
   await fits(o.page, 'заклинание');
   await o.page.locator('.r2-done').click();
   await allClosed(o.page);
@@ -406,4 +422,126 @@ test('окно применения помещается на всех теле�
     assert.deepEqual(errors, [], phone.file);
     await ctx.close();
   }
+});
+
+test('призванное существо: атака в том же окне применения; после конца лист существа остаётся на месте', async () => {
+  const { ctx, page, errors } = await open({ hero: 'druid', dice: 'mid', phone: PHONES[0] });
+  await openTab(page, 'summon');
+  await page.locator('.sm-card[data-uid="s1"]').click();
+  const go = page.locator('.drawer .sm-atk >> nth=0 >> .go');
+  await go.waitFor();
+  assert.equal(await page.locator('.drawer .ft-mode').count(), 0, 'ряда «Помеха / Преимущество» в листе существа нет: он в окне');
+  let n = await lands(page);
+  await go.click();
+  await page.locator('.r2-layer.is-open.is-use').waitFor();
+  await landed(page, n);
+  // плитки у дела существа нет: сверху кто и что делает, рядом шаги
+  assert.match(await page.locator('.r2-title').innerText(), /Дух зверя[\s\S]*: Растерзание/);
+  assert.equal(await page.locator('.r2-track-s.is-on').innerText(), 'Попадание');
+  assert.deepEqual(await foot(page), ['Попал', 'Мимо']);
+  assert.equal(await page.locator('.r2-layer .ft-roll-v').count(), 0, 'второго числа в панели нет: оно под кубиком');
+  await fits(page, 'существо, попадание');
+  n = await lands(page);
+  await page.locator('.r2-foot .r2-step', { hasText: 'Попал' }).click();
+  await landed(page, n);
+  assert.match(await page.locator('.r2-mean').innerText(), /урон/i);
+  assert.deepEqual(await foot(page), ['Отменить всё', 'Готово']);
+  await fits(page, 'существо, урон');
+  await page.locator('.r2-done').click();
+  await page.waitForFunction(() => /** @type {HTMLElement} */ (document.querySelector('.r2-layer')).hidden, null, { timeout: 15000 });
+  // лист существа не закрылся: у него бывает несколько атак за ход, кнопка атаки снова на месте
+  await go.waitFor();
+  assert.match(await go.innerText(), /Бросить атаку/);
+
+  // «Мимо» — уже ответ: окно уходит само, лист существа на месте
+  n = await lands(page);
+  await go.click();
+  await landed(page, n);
+  await page.locator('.r2-foot .r2-step', { hasText: 'Мимо' }).click();
+  await page.waitForFunction(() => /** @type {HTMLElement} */ (document.querySelector('.r2-layer')).hidden, null, { timeout: 15000 });
+  await go.waitFor();
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('вещи: зелье и палочка с зарядами в том же окне; «Отменить всё» возвращает вещь, шторка вещи остаётся', async () => {
+  const { ctx, page, errors } = await open({ dice: 'mid', phone: PHONES[0] });
+  /** @param {string} q @param {string} id */
+  const addItem = async (q, id) => {
+    await page.click('.bg-add');
+    await page.fill('.bg-find', q);
+    await page.click(`.bg-pick-r[data-id="${id}"]`);
+    await page.click('.drawer .go.go-soft');
+    await page.waitForFunction(() => /в сумке/.test(document.querySelector('.bg-out')?.textContent || ''));
+    await page.locator('.drawer-close').last().click();
+    await page.waitForSelector('.drawer-layer', { state: 'hidden' });
+  };
+  const potions = () => page.evaluate(() => (/** @type {any} */ (window).APP_SHEET.journal.hero.bag.items || []).filter((/** @type {any} */ x) => x.id === 'potion-of-healing').reduce((/** @type {number} */ s, /** @type {any} */ x) => s + (x.n || 1), 0));
+  const gone = () => page.waitForFunction(() => /** @type {HTMLElement} */ (document.querySelector('.r2-layer')).hidden, null, { timeout: 15000 });
+  await openTab(page, 'bag');
+  await addItem('зелье лечения', 'potion-of-healing');
+  await addItem('палочка огненных шаров', 'wand-of-fireballs');
+
+  // зелье: сверху плитка вещи, итог словами в панели, внизу «Отменить всё» и «Готово»
+  await page.click('.bg-it >> text=Зелье лечения');
+  const drink = page.locator('.drawer [data-act="potion-of-healing-use"]');
+  let n = await lands(page);
+  await drink.click();
+  await page.locator('.r2-layer.is-open.is-use').waitFor();
+  await landed(page, n);
+  assert.match(await page.locator('.r2-tile .ft-card-nm').innerText(), /Зелье лечения/);
+  const said = await page.locator('.r2-dock').innerText();
+  assert.match(said, /Вы восстановили \d+ хит/);
+  assert.deepEqual(await foot(page), ['Отменить всё', 'Готово']);
+  assert.equal(await potions(), 0);
+  await fits(page, 'зелье');
+  // выпили не то: зелье вернулось, шторка вещи на месте и без пометки «восстановили»
+  await page.locator('.r2-undo').click();
+  await gone();
+  assert.equal(await potions(), 1, 'зелье вернулось в сумку');
+  await drink.waitFor();
+  assert.doesNotMatch(await page.locator('.drawer').last().innerText(), /Вы восстановили/);
+  // снова: кубики легли теми же числами
+  n = await lands(page);
+  await drink.click();
+  await landed(page, n);
+  assert.equal(await page.locator('.r2-dock').innerText(), said, 'после «Отменить всё» кубики те же');
+  await page.locator('.r2-done').click();
+  await gone();
+  assert.equal(await potions(), 0);
+  assert.match(await page.locator('.drawer').last().innerText(), /Вы восстановили \d+ хит/, 'слова итога остались в шторке вещи');
+  await page.locator('.drawer-close').last().click();
+  await page.waitForSelector('.drawer-layer', { state: 'hidden' });
+
+  // палочка: взять в руку, настроиться, «Огненный шар» за 3 заряда
+  await openTab(page, 'gear');
+  await page.waitForSelector('.gear');
+  await page.click('[data-place="main"]');
+  await page.waitForSelector('.drawer-layer.is-open');
+  const uid = await page.$eval('.gr-pick-r >> text=огненных шаров', (e) => /** @type {HTMLElement} */ (e.closest('.gr-pick-r')).dataset.uid);
+  await page.click(`.gr-pick-r[data-uid="${uid}"]`);
+  await page.waitForSelector(`.gr-held[data-uid="${uid}"]`);
+  await page.click('.gr-held .go >> text=Настроиться');
+  await page.waitForSelector('.ch-spell');
+  n = await lands(page);
+  await page.click('.ch-spell .ft-chip >> text=3 заряда · V круг');
+  await page.locator('.r2-layer.is-open.is-use').waitFor();
+  await landed(page, n);
+  assert.match(await page.locator('.r2-tile .ft-card-nm').innerText(), /Огненный шар/);
+  assert.match(await page.locator('.r2-dock').innerText(), /Огненный шар: наложено, V круг, Сл 15\. Урон \d+\./);
+  assert.deepEqual(await foot(page), ['Отменить всё', 'Готово']);
+  await fits(page, 'палочка');
+  await page.locator('.r2-done').click();
+  await gone();
+  await page.waitForFunction(() => /Заряды: 4 из 7/.test(document.querySelector('.ch-box')?.textContent || ''));
+  assert.match(await page.textContent('.ch-box .ft-note') || '', /Огненный шар: наложено, V круг/);
+  // «Отменить всё» возвращает заряды
+  n = await lands(page);
+  await page.click('.ch-spell .ft-chip >> text=2 заряда · IV круг');
+  await landed(page, n);
+  await page.locator('.r2-undo').click();
+  await gone();
+  await page.waitForFunction(() => /Заряды: 4 из 7/.test(document.querySelector('.ch-box')?.textContent || ''));
+  assert.deepEqual(errors, []);
+  await ctx.close();
 });

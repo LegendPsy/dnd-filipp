@@ -3361,12 +3361,41 @@ function raysDmg(ctx, flow, base, hits, way) {
 }
 
 /**
+ * Одношаговое применение из окна со многими делами (вещь из сумки, свойство вещи на зарядах, заклинание из вещи):
+ * узел для окна применения версии 2.0. Его кладут в карточку и называют в миг нажатия, прямо перед ctx.play:
+ * бросок с кубиками перенесёт узел в окно. После конца применения окно под ним рисуется заново (info.after).
+ * Нынешний вид или показ бросков выключен — null.
+ * @param {any} ctx @param {HTMLElement} host где узел постоит в карточке @param {{name: string, tile?: () => (HTMLElement|null), after?: (how: 'done'|'undo') => void}} info
+ */
+export function useOne(ctx, host, info) {
+  if (!ctx.useOn?.()) return null;
+  const flow = el('div', 'ft-flow');
+  host.append(flow);
+  useMark(flow, true);
+  ctx.useFlow?.(flow, info);
+  return flow;
+}
+
+/**
+ * Итог одношагового применения. Бросок открыл окно применения — слова итога встают в его панели (true), внизу
+ * «Готово». Окна нет (кубиков не было, отказ) — узел не понадобился и убран (false): итог показывает сама карточка.
+ * @param {HTMLElement|null} flow @param {string} [text]
+ */
+export function useOneDone(flow, text) {
+  if (!flow) return false;
+  if (!inWin(flow)) { flow.remove(); return false; }
+  flow.replaceChildren(...(text ? [el('p', 'ft-note', text)] : []));
+  useMark(flow, false);
+  return true;
+}
+
+/**
  * Конец применения в окне 2.0 (шаги стоят в его панели). Отложенный вопрос о волне дикой магии встаёт здесь, а не
  * посреди шагов. Если сказать больше нечего (plain: «Мимо» уже ответ игрока) и шаг ничего не предлагает, окно и
  * карточка закрываются сами — лишнее «Готово» не нужно. Иначе внизу окна стоит «Готово».
  * @param {any} ctx @param {HTMLElement} flow @param {boolean} plain
  */
-function useTail(ctx, flow, plain) {
+export function useTail(ctx, flow, plain) {
   if (!inWin(flow)) return;
   if (flow.dataset.surge) {
     delete flow.dataset.surge;

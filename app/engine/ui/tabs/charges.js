@@ -7,8 +7,9 @@ import { evaluate } from '../../format/formula.js';
 import { plural, roman } from '../words.js';
 import { el, btn, useBtn } from './parts.js';
 import { costPips, resPipsEl, leftOf } from '../res.js';
-import { tileRes, tilePay, payMarks } from '../tile.js';
-import { askNeed, noLine, rollsLine, concAsk, saveWords, actRollWords, actSheet } from './fight.js';
+import { tileRes, tilePay, payMarks, tileOf } from '../tile.js';
+import { actRef } from '../desc.js';
+import { askNeed, noLine, rollsLine, concAsk, saveWords, actRollWords, actSheet, useMark, inWin, useHead, useOne, useOneDone } from './fight.js';
 
 /** Когда возвращается, словами. @type {Record<string, string>} */
 const BACK = { dawn: 'на рассвете', dusk: 'на закате', short: 'после короткого отдыха', long: 'после продолжительного отдыха', never: 'не возвращается' };
@@ -102,8 +103,10 @@ export function castWords(ctx, a, r) {
  * Кнопки наложения: одна «Наложить» или по кнопке на каждое число зарядов с кругом. Вопросы самого заклинания
  * (на кого, какой вид урона) — кнопками следом; нельзя — «что сделать».
  * @param {any} ctx @param {any} a действие вещи из листа @param {HTMLElement} out @param {(r: any) => void} done
+ * @param {() => void} [use] зовётся прямо перед командой: окно со многими заклинаниями называет здесь свой узел шагов
+ *   для окна применения версии 2.0 (ctx.useFlow)
  */
-export function castFlow(ctx, a, out, done) {
+export function castFlow(ctx, a, out, done, use) {
   const rec = ctx.rules.spells.get(a.spell);
   const lvl = rec?.lvl ?? 0;
   /** ответ на вопрос заклинания уходит в opts.spell, число зарядов — в opts.n @param {any} cmd */
@@ -114,11 +117,12 @@ export function castFlow(ctx, a, out, done) {
   let swapOk = false; // смену концентрации уже подтвердили — второй раз не спрашивать
   /** @param {any} cmd */
   const send = (cmd) => {
-    if (!swapOk && concAsk(ctx, out, cmd, () => { swapOk = true; send(cmd); }, () => castFlow(ctx, a, out, done))) return;
+    if (!swapOk && concAsk(ctx, out, cmd, () => { swapOk = true; send(cmd); }, () => castFlow(ctx, a, out, done, use))) return;
+    use?.();
     const r = ctx.play(cmd);
     if (r.no) {
       if (r.no.need && r.no.need.field !== 'n') { askNeed(ctx, out, r.no, cmd, (c2) => send(fix(c2))); return; }
-      noLine(ctx, out, r.no, () => castFlow(ctx, a, out, done));
+      noLine(ctx, out, r.no, () => castFlow(ctx, a, out, done, use));
       return;
     }
     done(r);
@@ -189,6 +193,15 @@ export function chargeBlock(ctx, it, again) {
     ctx.redraw();
     again();
   };
+  /**
+   * Версия 2.0: бросок заклинания или свойства вещи идёт в окне применения, итог словами встаёт там же. Окно закрыли —
+   * шторка вещи рисуется заново; слова итога остаются пометкой, если применение не отменили.
+   * @param {() => string} said
+   */
+  const back = (said) => (/** @type {'done'|'undo'} */ how) => {
+    if (how !== 'undo' && said()) NOTE = { uid: it.uid, text: said() };
+    again();
+  };
   if (ch) {
     const head = el('div', 'ch-head');
     head.append(el('b', 'ch-n', `Заряды: ${ch.left} из ${ch.max}`));
@@ -234,7 +247,22 @@ export function chargeBlock(ctx, it, again) {
       const facts = [spellCost(ctx, a), a.dc !== undefined ? `Сл ${a.dc}` : sp?.save ? 'Сл ваша' : '', a.hit !== undefined ? `атака +${a.hit}` : ''].filter(Boolean).join(' · ');
       card.append(h, el('p', 'drawer-text ch-spell-f', facts));
       const flow = el('div', 'ch-flow');
-      castFlow(ctx, a, flow, (r) => after(r, castWords(ctx, a, r)));
+      let said = '';
+      castFlow(ctx, a, flow, (r) => {
+        const text = castWords(ctx, a, r);
+        if (inWin(flow)) {
+          said = text;
+          flow.replaceChildren(el('p', 'ft-note', text));
+          useMark(flow, false);
+          ctx.redraw();
+          return;
+        }
+        after(r, text);
+      }, () => {
+        if (!ctx.useOn?.()) return;
+        useMark(flow, true);
+        ctx.useFlow?.(flow, { name: a.n, tile: useHead(tileOf(ctx, { kind: 'act', act: a }), 'spell:' + a.spell), after: back(() => said) });
+      });
       card.append(flow);
       box.append(card);
     }
@@ -260,9 +288,13 @@ export function chargeBlock(ctx, it, again) {
         if (raw.check || raw.grant) { actSheet(ctx, a); return; }
         const cmd = { t: 'use', act: a.id };
         if (!swapOk && concAsk(ctx, out, cmd, () => { swapOk = true; go.click(); })) return;
+        let said = '';
+        const flow = useOne(ctx, card, { name: a.n, tile: useHead(tileOf(ctx, { kind: 'act', act: a }), actRef(ctx, a) || ''), after: back(() => said) });
         const r = ctx.play(cmd);
-        if (r.no) { noLine(ctx, out, r.no, again); return; }
-        after(r, [`${a.n}: сделано.${actRollWords(ctx, r)}`, a.save ? saveWords(ctx, a, r) : '', lastWords(r.out?.last)].filter(Boolean).join(' '));
+        if (r.no) { useOneDone(flow); noLine(ctx, out, r.no, again); return; }
+        const text = [`${a.n}: сделано.${actRollWords(ctx, r)}`, a.save ? saveWords(ctx, a, r) : '', lastWords(r.out?.last)].filter(Boolean).join(' ');
+        if (useOneDone(flow, text)) { said = text; ctx.redraw(); return; }
+        after(r, text);
       }, { mark: spendMarkOf(ctx, a), spent: !spellReady(ctx, a), say: spellCost(ctx, a) });
       card.append(go);
       box.append(card);

@@ -357,6 +357,14 @@ export function mountRoll2(app, opts = {}) {
       foot.append(b);
     }
     if (!pend) {
+      // применение дошло до конца. Нажали не то (не то зелье, не та ячейка) — «Отменить всё» рядом с «Готово»:
+      // лист как до применения, кубики запомнены (то же, что «Назад» у простого броска)
+      if (use.undo) {
+        const u = button('r2-btn r2-undo', 'Отменить всё', () => { if (foot.dataset.st !== 'wait') useEnd('undo'); });
+        u.setAttribute('aria-label', 'Отменить всё: как будто не нажимали, потраченное вернётся, кубики лягут теми же числами');
+        u.disabled = wait;
+        foot.append(u);
+      }
       const b = button('r2-btn r2-done is-main', 'Готово', () => { if (landed || foot.dataset.st !== 'wait') useEnd('done'); });
       b.disabled = wait;
       foot.append(b);
@@ -805,7 +813,8 @@ export function mountRoll2(app, opts = {}) {
     undo = cancel || null;
     cur = spec || null;
     clearRes();
-    title.textContent = opts.name?.(rolls[0]) || KIND[rolls[0].kind] || 'Бросок';
+    // окно применения без плитки (атака призванного): сверху что применяют, а не название отдельного броска
+    title.textContent = (use && !tileBox.firstChild ? use.name : '') || opts.name?.(rolls[0]) || KIND[rolls[0].kind] || 'Бросок';
     zone.replaceChildren();
     zone.classList.remove('is-desc', 'has-why', 'is-landed');
     layer.classList.remove('is-leaving');

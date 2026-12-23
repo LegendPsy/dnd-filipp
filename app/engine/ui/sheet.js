@@ -47,7 +47,7 @@ import { mountTabOrder } from './tab-order.js';
  * @property {(cmd: any, onRedo?: (r: any) => void) => {events: any[], out: any, no?: any}} play   шаг игры через ядро;
  *   onRedo — к броску в лотке применили умение до броска, бросок прошёл заново: показать новый итог
  * @property {(list: {n: string, main?: boolean, go: () => void}[] | null) => void} trayAsk  что спросить в лотке после броска
- * @property {(flow: HTMLElement, info: {name: string, tile?: () => (HTMLElement|null), steps?: string[]}) => void} useFlow  узел шагов применения карточки (окно применения версии 2.0)
+ * @property {(flow: HTMLElement, info: {name: string, tile?: () => (HTMLElement|null), steps?: string[], after?: (how: 'done'|'undo') => void}) => void} useFlow  узел шагов применения карточки (окно применения версии 2.0)
  * @property {() => (HTMLElement|null)} useDock  место шагов в открытом окне применения
  * @property {() => boolean} useOn  версия 2.0 с окном применения: броски из карточек с шагами идут в окно
  * @property {() => void} useClose  применение кончилось само (ответ «Мимо»): окно и карточка под ним уходят без «Готово»
@@ -203,16 +203,21 @@ export function mountSheet(root, opts) {
 
   // ОКНО ПРИМЕНЕНИЯ (версия 2.0, замысел в roll2.js): бросок из карточки с шагами применения переносит эти шаги
   // в окно броска, и оно живёт до конца применения. Карточка регистрирует свой узел шагов (ctx.useFlow).
-  /** @type {WeakMap<HTMLElement, {name: string, tile?: () => (HTMLElement|null), steps?: string[]}>} */
+  // after — применение началось из окна со многими делами (лист существа, шторка вещи): после конца окно под ним не
+  // закрывается, а рисуется заново (без after карточка одного умения закрывается вместе с окном применения)
+  /** @type {WeakMap<HTMLElement, {name: string, tile?: () => (HTMLElement|null), steps?: string[], after?: (how: 'done'|'undo') => void}>} */
   const useInfo = new WeakMap();
+  /** Узел шагов, названный последним: в окне со многими делами (атаки существа, свойства вещи) его называют в миг нажатия. @type {HTMLElement | null} */
+  let useLast = null;
   /** Применение, которое идёт сейчас: узел шагов и лист до его первой команды (для «Отменить всё»). @type {{flow: HTMLElement, base: any, steps: any[], adv0?: number} | null} */
   let useRun = null;
   /** Команды, с которых начинается применение. */
-  const USE_CMDS = new Set(['cast', 'use', 'attack']);
+  const USE_CMDS = new Set(['cast', 'use', 'attack', 'summon.attack', 'summon.use']);
   /** Узел шагов, из которого сейчас играют: тот, что уже в окне, иначе шаги открытой карточки. */
   const useFlowNow = () => {
     if (!isV2() || /** @type {any} */ (globalThis).APP_TRAY_OFF || tray.isOpen) return null;
     if (roll2?.useFlow) return roll2.useFlow;
+    if (useLast?.isConnected && useLast.closest('.drawer-layer .drawer') && useInfo.has(useLast)) return useLast;
     const f = app.querySelector('.drawer-layer .drawer [data-use-flow]');
     return f instanceof HTMLElement && useInfo.has(f) ? f : null;
   };
@@ -420,16 +425,17 @@ export function mountSheet(root, opts) {
       return r;
     },
     // карточка с шагами применения называет свой узел шагов: бросок из неё откроет окно применения (версия 2.0)
-    useFlow(flow, info) { useInfo.set(flow, info); flow.dataset.useFlow = '1'; },
+    useFlow(flow, info) { useInfo.set(flow, info); flow.dataset.useFlow = '1'; useLast = flow; },
     // место шагов в окне применения, если оно сейчас открыто (умение дорисовывает свой итог туда)
     useDock: () => roll2?.useDock() || null,
     useOn: () => isV2() && !(/** @type {any} */ (globalThis).APP_TRAY_OFF),
     useClose() {
       if (!roll2?.useFlow) return;
+      const after = useInfo.get(roll2.useFlow)?.after;
       memo = null;
       roll2.endUse();
       useRun = null;
-      drawer.hide();
+      if (after) after('done'); else drawer.hide();
     },
     trayAsk: (list) => rollWin().ask(list),
     trayMore: (roll, t, stay) => rollWin().more(roll, typeof t === 'function' ? t : () => afterItems(ctx, roll, t), stay),
@@ -768,14 +774,20 @@ export function mountSheet(root, opts) {
       party?.touch();
       magic?.refresh();
     }
+    const after = u ? useInfo.get(u.flow)?.after : undefined;
+    if (after) { draw(); after('undo'); return; }
     drawer.hide();
     draw();
   }
 
-  /** Применение закончено («Готово») или оборвано: карточка под окном больше не нужна. */
+  /**
+   * Применение закончено («Готово») или оборвано: карточка под окном больше не нужна. Началось из окна со многими
+   * делами (лист существа, шторка вещи) — это окно рисуется заново (after).
+   */
   function useDone() {
+    const after = useRun ? useInfo.get(useRun.flow)?.after : undefined;
     useRun = null;
-    drawer.hide();
+    if (after) after('done'); else drawer.hide();
   }
 
   function backRoll() {

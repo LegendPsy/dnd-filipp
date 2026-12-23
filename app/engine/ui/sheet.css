@@ -1516,6 +1516,9 @@ button.tb-after-r { appearance: none; padding: 2px 0; border: 0; background: non
 .r2-tile { flex: 0 1 172px; min-width: 0; }
 .r2-tile[hidden], .r2-track[hidden], .r2-x[hidden], .r2-dock[hidden], .r2-quit[hidden] { display: none; }
 .r2-tile .ft-card { width: 100%; margin: 0; }
+/* у дела без плитки (атака призванного) на её месте имя: кто и что делает, до двух строк; шаги не сжимаются */
+.r2-layer.is-use .r2-title { flex: 1 1 172px; min-width: 0; padding: 0 0 0 4px; font-size: 15px; text-align: left; text-wrap: pretty; overflow-wrap: break-word; }
+.r2-layer.is-use .r2-title:not([hidden]) ~ .r2-track { flex: 0 0 auto; flex-wrap: nowrap; }
 .r2-track { flex: 1 1 auto; min-width: 0; margin: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 6px; font: 600 12px/1.15 var(--f-win-text, var(--f-text)); }
 .r2-track-s { opacity: .5; }
 .r2-track-s.is-on { opacity: 1; color: #fbf1dc; }
