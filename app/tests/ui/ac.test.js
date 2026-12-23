@@ -47,9 +47,12 @@ test('щит КД: список того, что поднимает КД, укр
   await page.click('.drawer .ac-up[data-up="basic:cover-half"]');
   await drawer(page, 'Укрытие наполовину');
   await page.click('.drawer .use-btn');
+  // применили — закрылось всё, через что шли (Алексей 2026-12-23); новое число видно на щите, а в окне — отметка
+  await page.locator('.drawer-layer').waitFor({ state: 'hidden' });
+  assert.match(await page.locator('.vit-ac').textContent() || '', /14/);
+  await page.click('.vit-ac');
   await drawer(page, 'Класс доспеха');
   assert.match(await page.locator('.drawer-sub').textContent() || '', /14/);
-  assert.match(await page.locator('.vit-ac').textContent() || '', /14/);
   assert.match(await page.locator('.drawer .ac-on').textContent() || '', /Укрытие наполовину/);
   await page.screenshot({ path: join(OUT_DIR, 'ac-cover-on.png') });
   await page.click('.drawer .ac-on .ft-chip');
