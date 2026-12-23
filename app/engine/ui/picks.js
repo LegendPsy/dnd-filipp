@@ -139,8 +139,10 @@ export function pickList(id, picks, o = {}) {
   none.hidden = true;
   /** @type {Array<{sec: HTMLElement, mine: Pick[], open: (on: boolean) => void, fold: boolean, on: boolean}>} */
   const secs = [];
+  /** @type {HTMLElement | null} */
+  let seek = null;
   if (o.find !== false && picks.length >= (o.findFrom || FIND_FROM)) {
-    wrap.append(findBox(o.find || 'Найти по названию', (v) => {
+    const look = findBox(o.find || 'Найти по названию', (v) => {
       const words = plain(v).split(/\s+/).filter(Boolean);
       let any = false;
       for (const s of secs) {
@@ -155,7 +157,10 @@ export function pickList(id, picks, o = {}) {
         if (s.fold) s.open(words.length ? true : s.on);
       }
       none.hidden = any;
-    }, { cls: o.findCls }).el);
+    }, { cls: o.findCls });
+    wrap.append(look.el);
+    // всё свёрнуто — искать пока негде: поле появится вместе со списком
+    if (groups.every((g) => g.fold)) { look.el.hidden = true; seek = look.el; }
   }
   for (const g of groups) {
     const mine = picks.filter((x) => (x.g || '') === g.key);
@@ -166,7 +171,7 @@ export function pickList(id, picks, o = {}) {
     list.append(...mine.map((x) => x.el));
     const s = { sec, mine, fold: !!g.fold, on: !g.fold, open: (/** @type {boolean} */ _on) => {} };
     if (g.fold && g.title) {
-      const b = btn('pk-fold', () => { s.on = !s.on; s.open(s.on); });
+      const b = btn('pk-fold', () => { s.on = !s.on; s.open(s.on); if (seek) seek.hidden = !s.on; });
       b.append(el('span', '', g.title), el('span', 'm2-well b2-count', num(mine.length)), el('i', 'pk-fold-v'));
       s.open = (on) => {
         const was = list.hidden;

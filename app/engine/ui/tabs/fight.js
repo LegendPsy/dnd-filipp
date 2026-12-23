@@ -25,6 +25,7 @@ import { PROPS, dice } from './bag.js';
 import { el, btn, useBtn, say, sayMarked, modeRow, heroPic, rerollOffer, fitLabels, soft, warnNote, scrollNear } from './parts.js';
 import { castFlow, castWords, spellCost, spellReady, spendMarkOf } from './charges.js';
 import { formNow, formRow, creatureChooser } from '../form.js';
+import { compAsk, numAsk, isLongNum } from '../asks.js';
 import { tipRow } from '../tips.js';
 import { condSheet } from './character.js';
 import { descLink, descOf, actRef, nameNode, onName, srcLinks, srcRef, hasDesc, originBox, actOrigin } from '../desc.js';
@@ -2315,6 +2316,9 @@ export function askNeed(ctx, out, no, cmd, retry) {
     creatureChooser(ctx, out, no.need.from, (id) => retry(withField(cmd, f, id)));
     return;
   }
+  // компонент с ценой: только подходящее из сумки, остальное за отдельной строкой (engine/ui/asks.js)
+  if (f === 'comp') { compAsk(ctx, out, no.need, (v) => retry(v === undefined ? cmd : withField(cmd, f, v))); return; }
+  if (isLongNum(no.need)) { numAsk(ctx, out, no, (v) => retry(withField(cmd, f, v))); return; }
   const wrap = el('div', 'ft-types');
   // вопрос действия — во всплывающем окошке (Алексей 2026-12-20), ответ кнопкой; в шторке ничего не сдвигается
   const pop = !!out.isConnected && !!out.closest('.drawer-layer, .side-layer, .app-notice');
@@ -2360,7 +2364,6 @@ function needWord(ctx, f, v) {
   if (f === 'as') return CREATURE_TYPES[/** @type {keyof typeof CREATURE_TYPES} */ (v)] || String(v);
   if (f === 'slot') return `${roman(v)} круг`;
   if (f === 'skill') return SKILLS[/** @type {keyof typeof SKILLS} */ (v)]?.n || String(v);
-  if (f === 'comp') return (ctx.hero.bag?.items || []).find((/** @type {any} */ x) => x.uid === v)?.name || ctx.rules.items.get((ctx.hero.bag?.items || []).find((/** @type {any} */ x) => x.uid === v)?.id)?.n || String(v);
   return String(v);
 }
 

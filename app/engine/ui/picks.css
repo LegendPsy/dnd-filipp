@@ -74,3 +74,18 @@
 .sheet .g2-slot.gq-place.is-nothing { background: none; border-color: transparent; }
 .sheet .g2-slot.gq-place.is-nothing .g2-n { color: var(--c-ink-soft); font-weight: 400; }
 .sheet .g2-slot.gq-place.is-warn { border-color: var(--c-warn); }
+
+/* ОКОШКО «НУЖЕН КОМПОНЕНТ» (asks.js) */
+.cq { display: grid; gap: 10px; min-width: 0; }
+.cq > p { margin: 0; }
+.cq-main[hidden] { display: none !important; }
+.cq-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.cq-acts > :nth-child(3) { grid-column: 1 / -1; }
+.cq-acts:empty { display: none; }
+.sheet .cq-way { display: grid; gap: 1px; width: 100%; min-height: 48px; padding: 6px 12px; text-align: center; }
+.cq-way b { font: 600 15px/1.2 var(--f-text); }
+.cq-way small { font: 400 12px/1.2 var(--f-text); color: var(--c-ink-soft); }
+.nq-row { display: grid; grid-template-columns: 1fr 1fr 1.4fr 1fr 1fr; gap: 6px; align-items: center; }
+.sheet .nq-row .bg-step { width: 100%; min-width: 0; }
+.nq-n { text-align: center; font: 600 28px/1 var(--f-head, var(--f-text)); color: var(--c-accent); }
+.cq-acts > :only-child { grid-column: 1 / -1; }

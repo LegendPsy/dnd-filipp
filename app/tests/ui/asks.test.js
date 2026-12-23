@@ -1,0 +1,88 @@
+// Окошки-вопросы с длинным выбором (engine/ui/asks.js; Алексей 2026-12-23: «неудобное громоздкое окно»):
+//  — «Нужен компонент»: вся сумка не вываливается; подходящего нет — купить, положить или мастер разрешил;
+//    чужая вещь — только через свёрнутую строку и кнопку с её именем (что тратится, проверяет tests/core/apply.test.js);
+//  — «Сколько потратить?» из сотни: число набирают шагами.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { startServer } from '../helpers/server.js';
+import { launch, watchErrors, waitReady } from '../helpers/browser.js';
+import { PHONES } from '../helpers/phones.js';
+import { standInBundle, walk } from '../rules/helpers.js';
+
+/** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
+/** @type {import('playwright').Browser} */ let browser;
+before(async () => {
+  server = await startServer();
+  browser = await launch();
+});
+after(async () => {
+  await browser?.close();
+  await server?.close();
+});
+
+/** @param {string} url @param {any} [hero] */
+async function open(url, hero) {
+  const ctx = await browser.newContext({ ...PHONES[0].options, hasTouch: true });
+  ctx.setDefaultTimeout(8000);
+  if (hero) await ctx.addInitScript((h) => { /** @type {any} */ (globalThis).APP_STAND_HERO = h; }, hero);
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl + 'stand/sheet/?' + url);
+  await waitReady(page);
+  return { page, errors, done: () => ctx.close() };
+}
+
+/** «Поиск фамильяра» из книги до вопроса о компоненте. @param {import('playwright').Page} page */
+async function toComp(page) {
+  await page.click('.ft-foot .ft-allmg');
+  await page.locator('.mg2 .ft-card', { hasText: 'Поиск фамильяра' }).first().click();
+  await page.locator('.drawer .use-btn:visible, .drawer .go:visible').first().click();
+  for (let i = 0; i < 8 && !await page.locator('.cq').count(); i++) {
+    await page.waitForTimeout(400);
+    const ask = page.locator('.app-notice.is-on:not(.is-off)');
+    if (await ask.count()) await ask.locator('.ft-chip, .go:not(.go-2)').first().click();
+    else if (await page.locator('.drawer [data-creature]').count()) await page.locator('.drawer [data-creature]').first().click();
+  }
+  await page.locator('.cq').waitFor();
+  await page.waitForTimeout(400);
+}
+
+test('«Нужен компонент»: сумка свёрнута, чужая вещь названа по имени, с купленным заклинание идёт дальше', async () => {
+  const { page, errors, done } = await open('tab=fight&hero=hoard');
+  await toComp(page);
+  assert.match(await page.locator('.app-notice-q').innerText(), /Нужен компонент: уголь, благовония и травы не дешевле 10/);
+  assert.equal(await page.locator('.cq .ft-card:visible').count(), 0, 'сумка на виду');
+  const box = await page.locator('.app-notice-card').boundingBox();
+  assert.ok(box && box.height < 480, `окошко высотой ${box?.height}`);
+  assert.ok(!await page.locator('.cq-main').isVisible(), 'тратить пока нечего');
+  await page.click('.cq .pk-fold');
+  await page.locator('.cq .ft-card:visible').first().click();
+  assert.match(await page.locator('.cq-main').innerText(), /^Потратить «.+»/);
+  await page.locator('.cq-way[data-way="buy"]').click();
+  await page.waitForTimeout(500);
+  assert.equal(await page.locator('.cq').count(), 0, 'вопрос закрылся, заклинание пошло дальше');
+  assert.deepEqual(errors, []);
+  await done();
+});
+
+test('«Сколько потратить?» из ста: шаги вместо ста кнопок', async () => {
+  const bundle = standInBundle();
+  /** @type {any} */
+  let h = null;
+  walk(bundle.subclasses.find((/** @type {any} */ s) => s.cls === 'paladin').id, bundle, (l, x) => { if (l === 20) h = structuredClone(x); }, 'paladin');
+  const { page, errors, done } = await open('tab=fight', h);
+  await page.click('.ft-foot .ft-allmg');
+  await page.locator('.mg2 .ft-card', { hasText: /Наложение рук.*лечение/s }).first().click();
+  await page.waitForTimeout(400);
+  await page.locator('.drawer .use-btn:visible, .drawer .go:visible').first().click();
+  await page.locator('.nq-row').waitFor();
+  assert.ok(await page.locator('.app-notice .ft-chip').count() <= 2);
+  await page.locator('.nq-row .bg-step', { hasText: '+10' }).click();
+  await page.locator('.nq-row .bg-step', { hasText: '+1' }).first().click();
+  assert.equal(await page.locator('.nq-n').innerText(), '12');
+  assert.equal(await page.locator('.cq-main').innerText(), 'Потратить 12');
+  await page.locator('.cq .ft-chip', { hasText: 'Всё' }).click();
+  assert.equal(await page.locator('.cq-main').innerText(), 'Потратить 100');
+  assert.deepEqual(errors, []);
+  await done();
+});

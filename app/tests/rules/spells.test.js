@@ -164,8 +164,8 @@ test('платные и особые материальные компонент
   assert.deepEqual(byId('booming-blade').mat, { gp: 0.1 });
   assert.deepEqual(byId('green-flame-blade').mat, { gp: 0.1 });
   // заклинания рас: золотая пыль и соты с нефритом расходуются
-  assert.deepEqual(byId('arcane-lock').mat, { gp: 25, eat: true });
-  assert.deepEqual(byId('magic-mouth').mat, { gp: 10, eat: true });
+  assert.deepEqual(byId('arcane-lock').mat, { gp: 25, eat: true, what: 'золотая пыль' });
+  assert.deepEqual(byId('magic-mouth').mat, { gp: 10, eat: true, what: 'кусочек пчелиных сот и нефритовая пыль' });
   // остальные заклинания 0–2 круга без цены в книге
   const priced = spells.filter((s) => s.lvl <= 2 && s.mat).map((s) => s.id).sort();
   assert.deepEqual(priced, ['arcane-lock', 'augury', 'booming-blade', 'borrowed-knowledge', 'chromatic-orb', 'find-familiar', 'green-flame-blade', 'identify', 'magic-mouth']);
@@ -264,7 +264,7 @@ test('заклинания других классов, нужные черта�
   // «Котёл Таши» добавляет: Гадание друиду и волшебнику, Приказ барду
   assert.deepEqual(byId('augury').listsOpt, ['druid', 'wizard']);
   assert.deepEqual(byId('command').listsOpt, ['bard']);
-  assert.deepEqual(byId('augury').mat, { gp: 25 });
-  assert.deepEqual(byId('nondetection').mat, { gp: 25, eat: true });
-  assert.deepEqual(byId('find-familiar').mat, { gp: 10, eat: true });
+  assert.deepEqual(byId('augury').mat, { gp: 25, what: 'гадальные палочки, кости или другие знаки' });
+  assert.deepEqual(byId('nondetection').mat, { gp: 25, eat: true, what: 'алмазная пыль' });
+  assert.deepEqual(byId('find-familiar').mat, { gp: 10, eat: true, what: 'уголь, благовония и травы' });
 });

@@ -326,8 +326,23 @@ export function compNeeds(ctx) {
 }
 
 /** Что за компонент словами: «алмаз не дешевле 50 золотых». @param {any} rec */
-function compWords(rec) {
+export function compWords(rec) {
   return `${rec.mat.what ? rec.mat.what[0].toUpperCase() + rec.mat.what.slice(1) : 'Компонент'} не дешевле ${coins(rec.mat.gp, 'gp')}`;
+}
+
+/** Положить компонент в сумку: вещь сама помнит, для какого она заклинания. @param {any} ctx @param {any} rec */
+export function putComp(ctx, rec) {
+  const w = rec.mat.what;
+  return !ctx.play({ t: 'item.add', name: w ? w[0].toUpperCase() + w.slice(1) : `Компонент для «${rec.n}»`, comp: rec.id }).no;
+}
+
+/** Какими монетами заплатить за компонент; нет — денег не хватает. @param {any} ctx @param {any} rec */
+export const compPlan = (ctx, rec) => payPlan(ctx.hero.bag?.money || {}, rec.mat.gp * 100);
+
+/** Купить компонент: золото списано, вещь в сумке. @param {any} ctx @param {any} rec */
+export function buyComp(ctx, rec) {
+  const plan = compPlan(ctx, rec);
+  return !!plan && !ctx.play({ t: 'money.add', ...plan }).no && putComp(ctx, rec);
 }
 
 /** Шторка компонентов: по заклинанию — что нужно, есть ли, тратится ли; «Положить в сумку» и «Купить». */
@@ -348,16 +363,10 @@ export function compSheet(ctx) {
         if (x.have) row.append(el('span', 'bg-crow-ok', (x.have.n ?? 1) > 1 ? `в сумке: ${x.have.n}` : 'в сумке'));
         else {
           const acts = el('div', 'bg-crow-acts');
-          const name = x.rec.mat.what ? x.rec.mat.what[0].toUpperCase() + x.rec.mat.what.slice(1) : `Компонент для «${x.rec.n}»`;
-          const put = btn('bg-mini', () => { if (!ctx.play({ t: 'item.add', name, comp: x.rec.id }).no) { ctx.redraw(); show(); } });
+          const put = btn('bg-mini', () => { if (putComp(ctx, x.rec)) { ctx.redraw(); show(); } });
           put.textContent = 'Положить';
-          const plan = payPlan(ctx.hero.bag?.money || {}, x.rec.mat.gp * 100);
-          const buy = btn('bg-mini bg-mini-gold', () => {
-            if (!plan) return;
-            if (ctx.play({ t: 'money.add', ...plan }).no) return;
-            ctx.play({ t: 'item.add', name, comp: x.rec.id });
-            ctx.redraw(); show();
-          });
+          const plan = compPlan(ctx, x.rec);
+          const buy = btn('bg-mini bg-mini-gold', () => { if (buyComp(ctx, x.rec)) { ctx.redraw(); show(); } });
           buy.textContent = `Купить за ${coins(x.rec.mat.gp, 'gp')}`;
           buy.disabled = !plan;
           acts.append(put, buy);
@@ -1139,6 +1148,8 @@ function studyBlock(ctx, box, it, rec, show, out) {
     // жемчужина для «Опознания»: берём из сумки сами, иначе ядро спросит
     const pearl = extra.by === 'me' ? (ctx.hero.bag?.items || []).find((/** @type {any} */ x) => x.id === 'pearl' || x.comp === 'identify') : undefined;
     const r = ctx.play({ t: 'item.study', uid: it.uid, ...extra, ...(pearl ? { comp: pearl.uid } : {}), ...cmd });
+    // «Опознание» спросит компонент: ответ в окошке, и изучение идёт дальше
+    if (r.no?.need?.field === 'comp') { askNeed(ctx, out, r.no, { t: 'item.study', ...cmd }, study); return; }
     if (r.no) { out.textContent = r.no.n; return; }
     ctx.redraw(); show();
   };
