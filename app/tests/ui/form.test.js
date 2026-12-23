@@ -1,6 +1,7 @@
-// ОБЛИК НА ЛИСТЕ (Алексей 2026-12-23): принял облик — окна закрылись, лист перевернулся, и весь лист стал листом облика:
-// шапка, звериное сердце, поля «Боя», все вкладки и обе шторки. Чего в этом теле нельзя, того нигде нет. Снимается малым
+// ОБЛИК НА ЛИСТЕ (Алексей 2026-12-23): принял облик — окна закрылись, лист перевернулся, и лист стал листом облика:
+// шапка, звериное сердце, поля «Боя» и все вкладки. Чего в этом теле нельзя, того на вкладках нет. Снимается малым
 // знаком в шапке, с последствиями и согласием; при любом выходе лист переворачивается обратно.
+// Боковые шторки остаются шторками героя: состав тот же, что без облика, а чего нельзя, то тускло и ведёт к «Снять облик».
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
@@ -151,7 +152,27 @@ const BODIES = /** @type {[string, any, string, string][]} */ ([
   ['волшебник 20, мамонт превращением', WIZ20, 'mammoth', 'polymorph'],
   ['волшебник 20, воздушный мирмидон', WIZ20, 'air-myrmidon', 'shapechange'],
 ]);
-for (const [name, base, id, via] of BODIES) test(`весь лист становится листом облика: ${name}`, async () => {
+/** Плитки открытой шторки: имя и тусклая ли (умение, которым облик и принят, вместо этого говорит «действует»). @param {import('playwright').Page} page @param {string} at @returns {Promise<{n: string, dim: boolean}[]>} */
+const tilesOf = (page, at) => page.$$eval(`${at} .ft-card`, (l) => l.map((x) => ({ n: (x.querySelector('.ft-card-nm')?.textContent || '').replace(/\u00ad/g, ''), dim: x.classList.contains('is-spent') || x.querySelector('.ft-card-h')?.textContent === 'действует' })));
+/** Обе шторки по очереди: look зовётся на каждой открытой. @param {import('playwright').Page} page @param {number} w @param {(at: string) => Promise<void>} look */
+async function sides(page, w, look) {
+  await openTab(page, 'fight');
+  await page.waitForTimeout(300);
+  await swipe(page, 60, w - 20);
+  const left = await tilesOf(page, '.side-body');
+  await look('левая шторка');
+  await page.keyboard.press('Escape');
+  await page.mouse.click(w - 8, 300);
+  await page.waitForTimeout(450);
+  await page.click('.foot-all');
+  await page.locator('.mg2-layer.is-open').waitFor();
+  await page.waitForTimeout(400);
+  const right = await tilesOf(page, '.mg2-body');
+  await look('правая шторка');
+  return { left, right };
+}
+
+for (const [name, base, id, via] of BODIES) test(`вкладки становятся листом облика, шторки остаются шторками героя: ${name}`, async () => {
   const hero = shaped(base, id, via);
   const s = /** @type {any} */ (derive(hero, rules));
   const being = /** @type {any} */ (rules.creatures.get(id)).n;
@@ -159,7 +180,7 @@ for (const [name, base, id, via] of BODIES) test(`весь лист станов
   const names = new Set([...s.acts.filter((/** @type {any} */ a) => a.ok !== false), ...s.attacks, ...s.feats.filter((/** @type {any} */ f) => !f.no), ...s.spells.flatMap((/** @type {any} */ b) => b.list || [])].map((x) => x.n));
   const eyes = Object.keys(s.form.senses).some((k) => k.startsWith('dark')) ? ['Тёмное зрение'] : []; // у самого существа оно своё
   const gone = [...new Set([...s.off, ...s.feats.filter((/** @type {any} */ f) => f.no)].map((/** @type {any} */ x) => x.n))].filter((n) => n && !names.has(n) && !eyes.includes(n));
-  if (via !== 'shapechange') assert.ok(gone.length > 3, 'есть что прятать');
+  if (via !== 'shapechange') assert.ok(gone.length > 3, 'есть что прятать на вкладках');
   for (const [w, h] of [[390, 844], [360, 640]]) {
     const { ctx, page, errors } = await open(hero, { w, h });
     const look = async (/** @type {string} */ at) => {
@@ -178,18 +199,31 @@ for (const [name, base, id, via] of BODIES) test(`весь лист станов
         assert.match(await page.locator('.p2-abs .p2-cell').first().innerText(), new RegExp(`Сила\\s+${s.form.scores.str}\\b`), 'Сила существа');
       }
     }
-    await openTab(page, 'fight');
-    await page.waitForTimeout(300);
-    await swipe(page, 60, w - 20);
-    assert.equal(await page.locator('.s2-h-note').innerText(), being);
-    await look('левая шторка');
-    await page.keyboard.press('Escape');
-    await page.mouse.click(w - 8, 300);
-    await page.waitForTimeout(450);
-    await page.click('.foot-all');
-    await page.locator('.mg2-layer.is-open').waitFor();
-    await page.waitForTimeout(400);
-    await look('правая шторка');
+    // шторки: состав тот же, что у героя без облика; нельзя — тускло
+    const self = await open(base, { w, h });
+    const mine = await sides(self.page, w, async () => {});
+    await self.ctx.close();
+    const now = await sides(page, w, async (at) => {
+      if (at === 'левая шторка') assert.equal((await page.locator('.s2-h-note').innerText()).replace(/\u00a0/g, ' '), `в облике «${being}»`);
+      assert.deepEqual([...await page.evaluate(scanLook), ...await badTouch(page)], [], `${w}, ${at}: ничего не обрезано и не наезжает`);
+    });
+    const names2 = (/** @type {{n: string}[]} */ l) => l.map((x) => x.n);
+    assert.deepEqual(names2(now.left), names2(mine.left), `${w}: в левой шторке всё, что было`);
+    assert.deepEqual(names2(now.right), names2(mine.right), `${w}: в правой шторке всё, что было`);
+    const cant = new Set(gone);
+    assert.deepEqual([...now.left, ...now.right].filter((x) => cant.has(x.n) && !x.dim).map((x) => x.n), [], `${w}: чего в облике нельзя, то тускло`);
+    // тусклая плитка говорит, что сделать, и ведёт к окну снятия облика
+    const dead = now.right.find((x) => cant.has(x.n) && x.dim);
+    if (dead) {
+      await page.locator('.mg2-body .ft-card.is-spent').filter({ has: page.locator('.ft-card-nm', { hasText: dead.n }) }).first().click();
+      const fix = page.locator('.drawer-layer.is-open .fix');
+      assert.match(await fix.innerText(), /[Сс]нимите/, dead.n);
+      assert.equal(await page.locator('.drawer-layer.is-open .use-btn').count(), 0, 'две кнопки об одном не стоят');
+      await fix.locator('.fix-go', { hasText: 'Снять облик' }).click();
+      await page.locator('.drawer-title', { hasText: 'Снять облик?' }).waitFor();
+      await page.locator('.drawer-layer.is-open .go').click();
+      await page.locator('.fm-off').waitFor({ state: 'detached' });
+    }
     assert.deepEqual(errors, []);
     await ctx.close();
   }

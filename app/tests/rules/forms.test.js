@@ -12,7 +12,7 @@ import { checkHero } from '../../engine/format/hero.js';
 import { BASIC_ACTS } from '../../engine/format/dict.js';
 import { derive } from '../../engine/core/derive.js';
 import { fightPlaces } from '../../engine/core/places.js';
-import { needOf } from '../../engine/core/forms.js';
+import { heroSheet, heroWords, needOf } from '../../engine/core/forms.js';
 import { journal, play } from '../../engine/core/journal.js';
 import { DRUID14 } from '../../samples/druid14.js';
 import { WIZ20 } from '../../samples/wiz20.js';
@@ -140,6 +140,38 @@ test('что лист показывает в облике — то ядро и 
   assert.ok(tiles > 500 && denied > 2000, `проверка не пустая: плиток ${tiles}, запретов ${denied}`);
   assert.deepEqual(shown.slice(0, 20), [], 'на «Бое» стоит то, чего в облике нельзя');
   assert.deepEqual(quiet.slice(0, 20), [], 'в облике этого нельзя, а ядро не отказало «верните облик»');
+});
+
+test('шторки в облике: состав героя весь, как без облика; чего нельзя, то помечено и названо словами', () => {
+  /** @type {string[]} */
+  const bad = [];
+  let shut = 0;
+  for (const [tag, hero] of heroes()) {
+    const sh = /** @type {any} */ (derive(hero, rules));
+    // то же своё тело: без чужого тела и без запрещающего эффекта
+    const self = /** @type {any} */ (derive({ ...hero, state: { ...hero.state, form: undefined, act: (hero.state.act || []).filter((/** @type {any} */ a) => !F.looks.includes(a.id)) } }, rules));
+    const own = heroSheet(sh, rules);
+    const off = new Set(sh.off.map((/** @type {any} */ x) => `${x.kind}:${x.id}`));
+    const ids = (/** @type {any[]} */ l) => new Set(l.map((x) => x.id));
+    for (const k of ['acts', 'spells', 'feats']) {
+      const has = ids(own[k]);
+      for (const id of ids(self[k])) if (!has.has(id)) bad.push(`${tag}: из шторки пропало ${k} ${id}`);
+    }
+    for (const a of own.acts) if (a.src?.kind === 'creature') bad.push(`${tag}: действие существа ${a.id}: его место на «Бое»`);
+    const live = new Set([...sh.acts.map((/** @type {any} */ a) => `act:${a.id}`), ...sh.spells.map((/** @type {any} */ s) => `spell:${s.id}`)]);
+    for (const [kind, l] of /** @type {[string, any[]][]} */ ([['act', own.acts], ['spell', own.spells]])) {
+      for (const x of l) {
+        const key = `${kind}:${x.id}`;
+        if (!x.no && !live.has(key)) bad.push(`${tag}: ${key} в облике нельзя, а в шторке не помечено`);
+        if (x.no && x.no !== 'worn' && live.has(key) && !off.has(key)) bad.push(`${tag}: ${key} в облике можно, а в шторке помечено ${x.no}`);
+        if (!x.no) continue;
+        shut++;
+        if (!/сним[аи]|снимете/i.test(heroWords(sh, x.no, x.n || x.id))) bad.push(`${tag}: ${key} (${x.no}) не говорит, что сделать`);
+      }
+    }
+  }
+  assert.ok(shut > 2000, `проверка не пустая: помечено ${shut}`);
+  assert.deepEqual(bad.slice(0, 20), []);
 });
 
 /** @param {any} h @param {any} form */

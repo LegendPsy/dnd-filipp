@@ -2,7 +2,8 @@
 // (инициатива, проверки, спасброски, навыки) и умения, которые меняют броски. Свайп влево (или нажатие мимо) закрывает.
 // Сам жест общий для обеих шторок: engine/ui/swipe.js.
 // Языков-ручек нет: шторка выезжает из корешка дневника, её правый край — тот же кожаный корешок.
-// В облике зверя это шторка облика: числа зверя из ядра (sheet.form), бросок идёт как у зверя; за себя — выйти из облика.
+// В облике это по-прежнему шторка героя (Алексей 2026-12-23: «чтобы это всегда было в доступе то, что в твоём персонаже»):
+// состав тот же, а числа честные: чужое тело меняет проверки, спасброски и навыки (sheet.form), и бросок идёт с ними.
 
 import { ABILITIES, ABILITY_NAMES, SKILLS } from '../format/dict.js';
 import { signed, ABILITY_OF, roman } from './words.js';
@@ -13,7 +14,7 @@ import { explainTap } from './roll-explain.js';
 import { NOW_MOD, effMods, helpsOwnRoll, ownEff, rollActs } from '../core/gather.js';
 /** @typedef {import('../core/gather.js').RollAct} RollAct */
 export { effMods, helpsOwnRoll, ownEff, rollActs };
-import { formNow } from './form.js';
+import { formNow, heroCtx, offSheet } from './form.js';
 import { abilityTexts, skillTexts, ROLLS_FOOT } from '../../texts/ru/rolls.js';
 import { ruleTips } from '../../texts/ru/rules.js';
 import { hasDesc } from './desc.js';
@@ -302,7 +303,7 @@ export function mountSide(app, ctx) {
     });
     top.append(initB, modeRow(ctx, () => { draw(); layout(); }, { compact: true }));
     body.append(top);
-    if (blocks && f) body.append(blocksNote(f.n));
+    if (blocks && f) body.append(blocksNote(`в облике «${f.n}»`));
     /** Плитки по видам броска и строки окна «Что это?». @type {{chk: HTMLElement[], sv: HTMLElement[], sk: HTMLElement[], help: {n: string, sub: string, open: () => void}[]}} */
     const all2 = { chk: [], sv: [], sk: [], help: [{ n: 'Инициатива', sub: ruleTips.init.s, open: initInfo }] };
 
@@ -343,12 +344,13 @@ export function mountSide(app, ctx) {
       all2.help.push({ n: name, sub: tx.lead, open: abInfo });
     }
     if (!blocks) {
-      body.append(rollSection('check', 'Характеристики', all2.chk, f?.n), rollSection('save', 'Спасброски', all2.sv), rollSection('skill', 'Навыки', all2.sk));
+      body.append(rollSection('check', 'Характеристики', all2.chk, f ? `в облике «${f.n}»` : ''), rollSection('save', 'Спасброски', all2.sv), rollSection('skill', 'Навыки', all2.sk));
     }
 
     // усиления бросков: свой вид; «сейчас» — кнопкой, «после провала» — пунктиром, предложат себя сами под броском
-    // чего облик не умеет, того в листе уже нет (core/forms.js)
-    const all = rollActs(ctx.rules, s, ctx.hero);
+    // состав героя и в облике (form.js heroCtx): чего в этом теле нельзя, то на своём месте, но тусклое
+    const mine = heroCtx(ctx);
+    const all = rollActs(ctx.rules, mine.sheet, ctx.hero);
     // «после броска» с тем же запасом, что у кнопки «сейчас» (Везунчик: очко удачи и до, и после броска) — одной кнопкой
     const nowN = new Set(all.filter((a) => a.now && a.kind === 'act').map((a) => a.n));
     const acts = all.filter((a) => a.now || !nowN.has(a.n));
@@ -424,15 +426,15 @@ export function mountSide(app, ctx) {
        */
       const card = (a, cls, tap, w = {}) => {
         const rec = a.kind === 'spell' && a.spell ? ctx.rules.spells.get(a.spell) : null;
-        const act = rec ? null : (ctx.sheet.acts || []).find((/** @type {any} */ x) => x.id === a.id);
+        const act = rec ? null : (mine.sheet.acts || []).find((/** @type {any} */ x) => x.id === a.id);
         const o = { cls: 'side-act' + (cls ? ' ' + cls : ''), lit: true, ...w };
         /** @type {import('./tile.js').Tile} */
-        const t = rec ? tileOf(ctx, { kind: 'spell', rec, cost: a.cost || '' })
-          : act ? tileOf(ctx, { kind: 'act', act, cost: a.cost || '' })
+        const t = rec ? tileOf(mine, { kind: 'spell', rec, cost: a.cost || '' })
+          : act ? tileOf(mine, { kind: 'act', act, cost: a.cost || '' })
             // уже действует, а кнопки у героя нет (зелье выпито, наложил союзник): имя и состояние
             : { kind: 'act', id: a.id, n: a.n, lvl: 0, cost: a.cost || '', gist: '', res: null, spent: false };
         // бесплатный раз заклинания — запасом у имени
-        if (rec && a.free && ctx.sheet.res?.[a.free]) t.res = { id: a.free, r: ctx.sheet.res[a.free] };
+        if (rec && a.free && mine.sheet.res?.[a.free]) t.res = { id: a.free, r: mine.sheet.res[a.free] };
         const b = tileEl(t, tap, o);
         b.dataset.act = a.id;
         return b;
@@ -442,7 +444,7 @@ export function mountSide(app, ctx) {
         if (!list.length) return;
         const g = markPlace(el('div', 'side-pills side-cards'), place);
         for (const a of list) {
-          const rr = a.res ? ctx.sheet.res?.[a.res] : null;
+          const rr = a.res ? mine.sheet.res?.[a.res] : null;
           const spent = !!rr && !rr.left;
           const armedAct = a.now && a.kind !== 'spell' ? (ctx.hero.state?.act || []).find((/** @type {any} */ x) => x.id === a.id && x.left === 'roll') : null;
           if (armedAct || (a.now && armedIds.has(a.id))) {
@@ -451,6 +453,10 @@ export function mountSide(app, ctx) {
             const b = card(a, 'is-armed', () => readBoost(a, { go: 'Отключить', run: () => fire({ t: 'act.end', id: a.id }) }),
               { state: v !== undefined ? `к20 = ${v} · отменить` : 'включено · отменить' });
             b.setAttribute('aria-pressed', 'true');
+            g.append(b);
+          } else if (a.no && a.no !== 'worn' && !a.on) {
+            // в этом облике нельзя: то же окно, что в правой шторке, — описание и «Снять облик»
+            const b = card(a, 'is-spent', () => offSheet(ctx, mine, { no: a.no, n: a.n, refs: [a.spell ? `spell:${a.spell}` : `act:${a.id}`] }));
             g.append(b);
           } else if (a.kind === 'portent') {
             // Знамение: числа видны на плитке; нажатие — окно, там каждое число своей кнопкой

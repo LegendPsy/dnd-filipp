@@ -864,6 +864,10 @@
 .fm-then { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 12px; margin: 2px 0 12px; }
 .fm-then dt { font: 400 13px/1.35 var(--f-text); color: var(--c-ink-soft); }
 .fm-then dd { margin: 0; font: 400 15px/1.35 var(--f-text); color: var(--c-ink); }
+.fm-traits { margin: 14px 0 6px; font: var(--w-title) 16px/1.2 var(--f-title); color: var(--c-accent); }
+.fm-trait + .fm-trait { margin-top: 10px; }
+.fm-trait b { font: 600 15px/1.35 var(--f-text); color: var(--c-ink); }
+.fm-trait .drawer-text { margin: 2px 0 0; }
 .fm-things { display: grid; align-content: start; gap: 12px; padding-top: 12px; overflow-y: auto; min-height: 0; }
 .fm-where { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 12px; background: var(--groove-bg, rgba(0, 0, 0, .26)); }
 .fm-where-i { flex: none; width: 34px; height: 34px; color: var(--c-accent); opacity: .85; }

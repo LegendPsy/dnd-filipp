@@ -283,7 +283,7 @@ const selfWay = (ways) => {
 /**
  * @typedef {{id: string, n: string, when: string, left?: number, max?: number, now: boolean, item: boolean, res?: string,
  *   kind: 'act'|'spell'|'portent', spell?: string, lvl?: number, cmd?: any, nums?: number[], conc?: boolean, on?: boolean, lack?: string,
- *   cost?: string, free?: string}} RollAct  cost — цена хода (рамка плитки), free — запас бесплатного раза заклинания
+ *   cost?: string, free?: string, no?: string}} RollAct  cost — цена хода (рамка плитки), free — запас бесплатного раза заклинания;
  */
 
 /**
@@ -311,7 +311,8 @@ export function rollActs(rules, sheet, hero) {
     const res = sheet.res?.[resId];
     const item = a.src?.kind === 'item';
     const n = (item ? a.src.n : def.n) || def.n || a.src?.n || a.id;
-    const base = { id: a.id, n, left: res?.left, max: res?.max, item, res: res ? resId : undefined, cost: def.cost };
+    // no — в этом облике нельзя: пометка есть только в листе шторок (forms.js heroSheet)
+    const base = { id: a.id, n, left: res?.left, max: res?.max, item, res: res ? resId : undefined, cost: def.cost, ...(a.no ? { no: a.no } : {}) };
     // Знамение школы Прорицания: своё число вместо к20 следующего броска
     if (def.hook === 'portent' && a.id === 'portent-self') {
       out.push({ ...base, kind: 'portent', when: 'к броску', now: true, nums: [...(st.dice?.portent || [])] });
@@ -339,7 +340,7 @@ export function rollActs(rules, sheet, hero) {
     const cmd = way ? { ...way.cmd, opts: { self: true } } : { t: 'cast', spell: rec.id, opts: { self: true } };
     const free = way?.via === 'res' ? way : undefined;
     const lack = rec.lvl && !way ? 'нет ячеек' : undefined;
-    out.push({ id: 'spell:' + rec.id, n: rec.n, kind: 'spell', spell: rec.id, lvl: rec.lvl, when: 'к броску', now: true, item: false, cmd, conc: !!(rec.eff?.conc || rec.conc), on: on.has(rec.id), lack, cost: rec.time, free: free?.res });
+    out.push({ id: 'spell:' + rec.id, n: rec.n, kind: 'spell', spell: rec.id, lvl: rec.lvl, when: 'к броску', now: true, item: false, cmd, conc: !!(rec.eff?.conc || rec.conc), on: on.has(rec.id), lack, cost: rec.time, free: free?.res, ...(sp.no && sheet.spells.every((/** @type {any} */ x) => x.id !== sp.id || x.no) ? { no: sp.no } : {}) });
   }
   // уже действует и помогает броскам, а кнопки нет: зелье выпито (вещи в сумке больше нет), заклинание наложил союзник
   for (const a of st.act || []) {

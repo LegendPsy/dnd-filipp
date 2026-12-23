@@ -1576,6 +1576,13 @@ export function derive(hero, rulesIn, opt = {}) {
     /** @param {Entry} e */
     hpOk,
   };
+  // лист без облика: шторки показывают весь набор героя и в облике (forms.js heroSheet). Для чужого тела он посчитан выше;
+  // облако и подобные — своё тело под запретом эффекта, лист без него считается, только когда его спросят
+  let bare = home;
+  Object.defineProperty(sheet, 'home', { get: () => {
+    if (!bare && body) bare = derive({ ...hero, state: { ...st, act: (st.act || []).filter((/** @type {any} */ a) => a.id !== look?.id) } }, rules, opt);
+    return bare;
+  } });
   for (const s of ['perception', 'investigation', 'insight']) sheet.passive[s] = passiveOf(sheet, s, sum(`passive.${s}`));
 
   // ——— облик ———

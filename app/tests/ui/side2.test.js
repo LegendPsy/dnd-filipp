@@ -219,7 +219,7 @@ for (const side of ['kinds', 'blocks']) test(`облик зверя (${side}): �
     await beShape(page, 'black-bear', { find: 'медведь' });
     await page.waitForTimeout(500);
     await swipeOpen(page);
-    assert.equal(await page.locator('.s2-h-note').innerText(), 'Чёрный медведь');
+    assert.equal((await page.locator('.s2-h-note').innerText()).replace(/\u00a0/g, ' '), 'в облике «Чёрный медведь»');
     assert.equal(await str.getAttribute('data-score'), '15');
     assert.notEqual(before, '15');
     const r = await rolls(page);
