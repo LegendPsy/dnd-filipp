@@ -3304,7 +3304,28 @@ function raysDmg(ctx, flow, base, hits, way) {
     if (win)
         (_a = (box.querySelector('button.go'))) === null || _a === void 0 ? void 0 : _a.click();
 }
-function useTail(ctx, flow, plain) {
+export function useOne(ctx, host, info) {
+    var _a, _b;
+    if (!((_a = ctx.useOn) === null || _a === void 0 ? void 0 : _a.call(ctx)))
+        return null;
+    const flow = el('div', 'ft-flow');
+    host.append(flow);
+    useMark(flow, true);
+    (_b = ctx.useFlow) === null || _b === void 0 ? void 0 : _b.call(ctx, flow, info);
+    return flow;
+}
+export function useOneDone(flow, text) {
+    if (!flow)
+        return false;
+    if (!inWin(flow)) {
+        flow.remove();
+        return false;
+    }
+    flow.replaceChildren(...(text ? [el('p', 'ft-note', text)] : []));
+    useMark(flow, false);
+    return true;
+}
+export function useTail(ctx, flow, plain) {
     var _a;
     if (!inWin(flow))
         return;

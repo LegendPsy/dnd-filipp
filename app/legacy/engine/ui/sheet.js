@@ -124,13 +124,16 @@ export function mountSheet(root, opts) {
         idle(step);
     }
     const useInfo = new WeakMap();
+    let useLast = null;
     let useRun = null;
-    const USE_CMDS = new Set(['cast', 'use', 'attack']);
+    const USE_CMDS = new Set(['cast', 'use', 'attack', 'summon.attack', 'summon.use']);
     const useFlowNow = () => {
         if (!isV2() || (globalThis).APP_TRAY_OFF || tray.isOpen)
             return null;
         if (roll2 === null || roll2 === void 0 ? void 0 : roll2.useFlow)
             return roll2.useFlow;
+        if ((useLast === null || useLast === void 0 ? void 0 : useLast.isConnected) && useLast.closest('.drawer-layer .drawer') && useInfo.has(useLast))
+            return useLast;
         const f = app.querySelector('.drawer-layer .drawer [data-use-flow]');
         return f instanceof HTMLElement && useInfo.has(f) ? f : null;
     };
@@ -323,16 +326,21 @@ export function mountSheet(root, opts) {
             }
             return r;
         },
-        useFlow(flow, info) { useInfo.set(flow, info); flow.dataset.useFlow = '1'; },
+        useFlow(flow, info) { useInfo.set(flow, info); flow.dataset.useFlow = '1'; useLast = flow; },
         useDock: () => (roll2 === null || roll2 === void 0 ? void 0 : roll2.useDock()) || null,
         useOn: () => isV2() && !((globalThis).APP_TRAY_OFF),
         useClose() {
+            var _a;
             if (!(roll2 === null || roll2 === void 0 ? void 0 : roll2.useFlow))
                 return;
+            const after = (_a = useInfo.get(roll2.useFlow)) === null || _a === void 0 ? void 0 : _a.after;
             memo = null;
             roll2.endUse();
             useRun = null;
-            drawer.hide();
+            if (after)
+                after('done');
+            else
+                drawer.hide();
         },
         trayAsk: (list) => rollWin().ask(list),
         trayMore: (roll, t, stay) => rollWin().more(roll, typeof t === 'function' ? t : () => afterItems(ctx, roll, t), stay),
@@ -625,7 +633,7 @@ export function mountSheet(root, opts) {
     }
     const memoOf = (s) => factsJoin(memo, s.facts);
     function useUndo() {
-        var _a, _b;
+        var _a, _b, _c;
         const u = useRun;
         const s = sess;
         useRun = null;
@@ -641,12 +649,23 @@ export function mountSheet(root, opts) {
             party === null || party === void 0 ? void 0 : party.touch();
             magic === null || magic === void 0 ? void 0 : magic.refresh();
         }
+        const after = u ? (_c = useInfo.get(u.flow)) === null || _c === void 0 ? void 0 : _c.after : undefined;
+        if (after) {
+            draw();
+            after('undo');
+            return;
+        }
         drawer.hide();
         draw();
     }
     function useDone() {
+        var _a;
+        const after = useRun ? (_a = useInfo.get(useRun.flow)) === null || _a === void 0 ? void 0 : _a.after : undefined;
         useRun = null;
-        drawer.hide();
+        if (after)
+            after('done');
+        else
+            drawer.hide();
     }
     function backRoll() {
         var _a, _b;

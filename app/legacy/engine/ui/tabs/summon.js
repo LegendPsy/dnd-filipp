@@ -12,7 +12,7 @@ import { spendMarkOf, spellReady } from './charges.js';
 import { dice } from './bag.js';
 import { dmgMark, condMark } from '../marks.js';
 import { beingTop } from './top.js';
-import { fightCoins, askNeed, askThen, noLine, fixLine, modeRow, costSign, costOpen, castButtons, numField, logOf, d20Text, dmgWord, COST_WORDS, BASIC_TEXT, rollAt, } from './fight.js';
+import { fightCoins, askNeed, askThen, noLine, fixLine, modeRow, costSign, costOpen, castButtons, numField, logOf, d20Text, dmgWord, COST_WORDS, BASIC_TEXT, rollAt, useMark, inWin, useTail, } from './fight.js';
 import { actsOf } from '../drawer.js';
 import { tile, whoComes, marksOf } from '../tile.js';
 import { fitPlaces } from '../place.js';
@@ -279,7 +279,7 @@ function sumRolls(ctx, ids) {
 const byWords = (by) => Object.entries(by).map(([t, v]) => `${dmgWord(t) || 'урон'} ${v}`).join(', ');
 const dmgLine = (dmg) => (dmg || []).map((d) => `${dice(d.d)}${d.t && d.t !== 'roll' ? ' ' + dmgWord(d.t) : ''}`).join(' + ');
 function actPart(ctx, box, x) {
-    var _a, _b, _c, _d, _e, _f;
+    var _a, _b, _c, _d, _e, _f, _g;
     const s = x.s;
     const again = (note) => sumSheet(ctx, s.uid, { mode: 'act', note });
     const turn = el('div', 'sm-turn');
@@ -327,7 +327,8 @@ function actPart(ctx, box, x) {
             const parts = s.multi.list.map((m) => { var _a; return `${m.n} × ${((_a = s.attacks.find((a) => a.with === m.a)) === null || _a === void 0 ? void 0 : _a.n) || m.a}`; });
             box.append(el('p', 'drawer-foot', `${s.multi.n}: за одно действие ${parts.join(', ')}. Бросайте каждую атаку отдельно.`));
         }
-        box.append(modeRow(ctx, () => sumSheet(ctx, s.uid, { mode: 'act' })));
+        if (!((_g = ctx.useOn) === null || _g === void 0 ? void 0 : _g.call(ctx)))
+            box.append(modeRow(ctx, () => sumSheet(ctx, s.uid, { mode: 'act' })));
         for (const a of s.attacks)
             box.append(atkRow(ctx, x, a));
     }
@@ -370,25 +371,43 @@ function atkRow(ctx, x, a) {
     const start = () => {
         var _a;
         flow.replaceChildren();
+        useMark(flow, true, 0);
         const out = el('div', 'ft-note');
-        const go = btn('go', () => sumPlay(ctx, out, { t: 'summon.attack', uid: x.s.uid, with: a.with, ...(ctx.adv ? { adv: ctx.adv } : {}), ...(a.cost === 'reaction' ? { react: true } : {}) }, (r) => { var _a; return hitResult(ctx, flow, x, a, logOf(ctx, (_a = r.out.attack) === null || _a === void 0 ? void 0 : _a.roll), r.out.attack); }, start));
+        const go = btn('go', () => {
+            useNow(ctx, flow, x, a.n, ['Попадание', 'Урон']);
+            sumPlay(ctx, out, { t: 'summon.attack', uid: x.s.uid, with: a.with, ...(ctx.adv ? { adv: ctx.adv } : {}), ...(a.cost === 'reaction' ? { react: true } : {}) }, (r) => { var _a; return hitResult(ctx, flow, x, a, logOf(ctx, (_a = r.out.attack) === null || _a === void 0 ? void 0 : _a.roll), r.out.attack); }, start);
+        });
         go.textContent = `Бросить атаку ${signed((_a = a.hit) !== null && _a !== void 0 ? _a : 0)}`;
         flow.append(go, out);
     };
     start();
     return row;
 }
+function useNow(ctx, flow, x, n, steps) {
+    var _a, _b;
+    if (!((_a = ctx.useOn) === null || _a === void 0 ? void 0 : _a.call(ctx)))
+        return;
+    (_b = ctx.useFlow) === null || _b === void 0 ? void 0 : _b.call(ctx, flow, { name: `${x.name}: ${n}`, steps, after: () => sumSheet(ctx, x.s.uid, { mode: 'act' }) });
+}
 function hitResult(ctx, flow, x, a, roll, at) {
     var _a, _b, _c, _d;
     flow.replaceChildren();
-    const res = el('div', 'ft-roll');
-    res.append(rollAt(el('b', 'ft-roll-v', `${(_b = (_a = at === null || at === void 0 ? void 0 : at.total) !== null && _a !== void 0 ? _a : roll === null || roll === void 0 ? void 0 : roll.total) !== null && _b !== void 0 ? _b : '?'}`), roll === null || roll === void 0 ? void 0 : roll.id), roll ? explainTap(ctx, el('span', '', `к20: ${d20Text(roll)} ${signed(roll.mod)}`), roll) : el('span', '', ''));
-    flow.append(res);
+    useMark(flow, true, 0);
+    const win = inWin(flow);
+    if (!win) {
+        const res = el('div', 'ft-roll');
+        res.append(rollAt(el('b', 'ft-roll-v', `${(_b = (_a = at === null || at === void 0 ? void 0 : at.total) !== null && _a !== void 0 ? _a : roll === null || roll === void 0 ? void 0 : roll.total) !== null && _b !== void 0 ? _b : '?'}`), roll === null || roll === void 0 ? void 0 : roll.id), roll ? explainTap(ctx, el('span', '', `к20: ${d20Text(roll)} ${signed(roll.mod)}`), roll) : el('span', '', ''));
+        flow.append(res);
+    }
     const dmgGo = (crit) => {
         const out = el('div', 'ft-note');
+        useMark(flow, true, 1);
         sumPlay(ctx, out, { t: 'summon.attack', uid: x.s.uid, with: a.with, mode: crit ? 'crit' : 'dmg' }, (r) => {
             const sum = sumRolls(ctx, r.out.rolls);
             flow.replaceChildren();
+            useMark(flow, false, 1);
+            if (inWin(flow))
+                return;
             const d = el('div', 'ft-roll');
             d.append(rollAt(el('b', 'ft-roll-v', `${sum.total}`), r.out.rolls), el('span', '', byWords(sum.by)));
             flow.append(d, el('p', 'drawer-foot', 'Назовите урон мастеру.'));
@@ -396,21 +415,27 @@ function hitResult(ctx, flow, x, a, roll, at) {
         flow.append(out);
     };
     if (at === null || at === void 0 ? void 0 : at.crit) {
-        flow.append(el('p', 'ft-note', '20 на кубике: критическое попадание. Кости урона бросаются дважды.'));
+        if (!win)
+            flow.append(el('p', 'ft-note', '20 на кубике: критическое попадание. Кости урона бросаются дважды.'));
         const c = btn('go', () => dmgGo(true));
         c.textContent = 'Бросить урон крита';
         flow.append(c);
         (_c = ctx.trayAsk) === null || _c === void 0 ? void 0 : _c.call(ctx, [{ n: 'Бросить урон крита', main: true, go: () => c.click() }]);
         return;
     }
-    flow.append(el('p', 'ft-note', (at === null || at === void 0 ? void 0 : at.fumble) ? '1 на кубике: промах, что бы ни было.' : 'Назовите число мастеру. Что он скажет?'));
+    if (!win)
+        flow.append(el('p', 'ft-note', (at === null || at === void 0 ? void 0 : at.fumble) ? '1 на кубике: промах, что бы ни было.' : 'Назовите число мастеру. Что он скажет?'));
     const two = el('div', 'ft-two');
     if (!(at === null || at === void 0 ? void 0 : at.fumble)) {
         const hit = btn('go', () => dmgGo(false));
         hit.textContent = 'Попал';
         two.append(hit);
     }
-    const miss = btn('go go-2', () => flow.replaceChildren(el('p', 'ft-note', 'Мимо.')));
+    const miss = btn('go go-2', () => {
+        flow.replaceChildren(el('p', 'ft-note', 'Мимо.'));
+        useMark(flow, false);
+        useTail(ctx, flow, true);
+    });
     miss.textContent = 'Мимо';
     two.append(miss);
     flow.append(two);
@@ -419,6 +444,7 @@ function hitResult(ctx, flow, x, a, roll, at) {
         (_d = ctx.trayAsk) === null || _d === void 0 ? void 0 : _d.call(ctx, [{ n: 'Попал', main: true, go: () => hitB.click() }, { n: 'Мимо', go: () => miss.click() }]);
 }
 function useRow(ctx, x, a) {
+    var _a;
     const row = el('div', 'ft-bact sm-use');
     row.dataset.act = a.id;
     const head = el('div', 'ft-bact-h');
@@ -430,9 +456,21 @@ function useRow(ctx, x, a) {
     head.append(n);
     const out = el('div', 'ft-note');
     const spent = (a.left !== undefined && a.left <= 0) || (a.recharge && !a.recharge.ready);
-    const go = btn('ft-chip ft-chip-go', () => sumPlay(ctx, out, { t: 'summon.use', uid: x.s.uid, act: a.id }, (r) => {
-        sumSheet(ctx, x.s.uid, { mode: 'act', note: useNote(ctx, a, r.out.use) });
-    }, () => { }));
+    const flow = ((_a = ctx.useOn) === null || _a === void 0 ? void 0 : _a.call(ctx)) ? el('div', 'ft-flow') : null;
+    const go = btn('ft-chip ft-chip-go', () => {
+        if (flow) {
+            useMark(flow, true);
+            useNow(ctx, flow, x, a.n);
+        }
+        sumPlay(ctx, out, { t: 'summon.use', uid: x.s.uid, act: a.id }, (r) => {
+            if (flow && inWin(flow)) {
+                flow.replaceChildren(el('p', 'ft-note', useNote(ctx, a, r.out.use)));
+                useMark(flow, false);
+                return;
+            }
+            sumSheet(ctx, x.s.uid, { mode: 'act', note: useNote(ctx, a, r.out.use) });
+        }, () => { });
+    });
     go.textContent = 'Сделать';
     if (spent)
         go.classList.add('is-spent');
@@ -448,6 +486,8 @@ function useRow(ctx, x, a) {
     if (a.note)
         row.append(el('p', 'drawer-foot', a.note));
     row.append(out);
+    if (flow)
+        row.append(flow);
     return row;
 }
 function useNote(ctx, a, u) {

@@ -272,6 +272,13 @@ export function mountRoll2(app, opts = {}) {
             foot.append(b);
         }
         if (!pend) {
+            if (use.undo) {
+                const u = button('r2-btn r2-undo', 'Отменить всё', () => { if (foot.dataset.st !== 'wait')
+                    useEnd('undo'); });
+                u.setAttribute('aria-label', 'Отменить всё: как будто не нажимали, потраченное вернётся, кубики лягут теми же числами');
+                u.disabled = wait;
+                foot.append(u);
+            }
             const b = button('r2-btn r2-done is-main', 'Готово', () => { if (landed || foot.dataset.st !== 'wait')
                 useEnd('done'); });
             b.disabled = wait;
@@ -701,7 +708,7 @@ export function mountRoll2(app, opts = {}) {
         undo = cancel || null;
         cur = spec || null;
         clearRes();
-        title.textContent = ((_a = opts.name) === null || _a === void 0 ? void 0 : _a.call(opts, rolls[0])) || KIND[rolls[0].kind] || 'Бросок';
+        title.textContent = (use && !tileBox.firstChild ? use.name : '') || ((_a = opts.name) === null || _a === void 0 ? void 0 : _a.call(opts, rolls[0])) || KIND[rolls[0].kind] || 'Бросок';
         zone.replaceChildren();
         zone.classList.remove('is-desc', 'has-why', 'is-landed');
         layer.classList.remove('is-leaving');

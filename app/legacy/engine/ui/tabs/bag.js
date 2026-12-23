@@ -8,11 +8,12 @@ import { sellPrice, priceHint } from '../../core/things.js';
 import { icon, lineIcon } from '../icons.js';
 import { coins, costWords, num, pounds, plural, roman, span, COIN_WORDS } from '../words.js';
 import { el, btn, useBtn, say, sayMarked } from './parts.js';
-import { holdToPin, askNeed, noLine, concAsk, saveWords, actSheet, actRollWords } from './fight.js';
+import { holdToPin, askNeed, noLine, concAsk, saveWords, actSheet, actRollWords, useHead, useOne, useOneDone } from './fight.js';
 import { loadOf } from '../../core/load.js';
 import { tipRow } from '../tips.js';
 import { itemText } from '../../../texts/ru/items/index.js';
-import { descLink } from '../desc.js';
+import { descLink, actRef } from '../desc.js';
+import { tileOf } from '../tile.js';
 import { actsOf } from '../drawer.js';
 import { isV2 } from '../ver.js';
 const GROUPS = [
@@ -723,8 +724,16 @@ function useBlock(ctx, box, it, rec, show, out) {
                 var _a, _b;
                 if (!swapOk && concAsk(ctx, out, cmd, () => { swapOk = true; send(cmd); }))
                     return;
+                const name = (_b = (_a = rec === null || rec === void 0 ? void 0 : rec.n) !== null && _a !== void 0 ? _a : it.name) !== null && _b !== void 0 ? _b : 'Вещь';
+                let said = '';
+                const flow = useOne(ctx, top, {
+                    name, tile: useHead(tileOf(ctx, { kind: 'act', act: a }), actRef(ctx, a) || ''),
+                    after: (how) => { if (how !== 'undo' && said)
+                        USED = { uid: it.uid, name, text: said }; show(); },
+                });
                 const r = ctx.play(cmd);
                 if (r.no) {
+                    useOneDone(flow);
                     if (r.no.need) {
                         askNeed(ctx, out, r.no, cmd, send);
                         return;
@@ -733,7 +742,12 @@ function useBlock(ctx, box, it, rec, show, out) {
                     return;
                 }
                 const text = usedWords(ctx, a, r);
-                USED = { uid: it.uid, name: (_b = (_a = rec === null || rec === void 0 ? void 0 : rec.n) !== null && _a !== void 0 ? _a : it.name) !== null && _b !== void 0 ? _b : 'Вещь', text };
+                if (useOneDone(flow, text)) {
+                    said = text;
+                    ctx.redraw();
+                    return;
+                }
+                USED = { uid: it.uid, name, text };
                 ctx.redraw();
                 show();
             };
