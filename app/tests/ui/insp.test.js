@@ -77,9 +77,11 @@ test('по книге: «С вдохновением» — следующая п
   await page.goto(server.appUrl + 'stand/sheet/');
   await waitReady(page);
   await page.click('.who');
-  await drawer(page, 'Уровень');
+  await drawer(page, 'Путь героя');
+  await page.click('[data-rules]');
+  await drawer(page, 'Правила мастера');
   await page.click('.gr-rule:has-text("Вдохновение")');
-  await drawer(page, 'Уровень');
+  await drawer(page, 'Правила мастера');
   await page.click('.drawer-close');
   await page.waitForTimeout(350);
   await page.click('.p2-st[data-res="insp"]');

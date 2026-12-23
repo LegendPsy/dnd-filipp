@@ -15,6 +15,7 @@ import { whoEditSheet } from '../who-edit.js';
 import { rollWay, setRollWay } from '../roll-way.js';
 import { sideWay, setSideWay } from '../side-way.js';
 import { pawGlyph } from '../being-signs.js';
+import { levelPlus } from '../level-sign.js';
 
 /** Из чего сложен класс доспеха. @param {any} s */
 export function acWhy(s) {
@@ -37,6 +38,7 @@ export function acWhy(s) {
  * @property {TopHp | null} [hp] хиты; null — ранить нельзя, вместо полосы строка noHp
  * @property {string} [noHp]
  * @property {() => void} help справка «?»
+ * @property {HTMLElement | null} [plus] знак нового уровня на нижнем крае портрета (Алексей 2026-12-23: «размести её в окне персонаж»)
  * @property {HTMLElement | null} [mark] малый знак рядом с именем (снять облик): место от 44 точек, рисует хозяин описания
  */
 /**
@@ -60,6 +62,7 @@ export function sheetTop(ctx, v) {
   gear.append(gearIcon());
   if (v.ac !== null && v.ac !== undefined) pic.append(acTile(v.ac, v.onAc || (() => {})));
   pic.append(undoBtn(ctx), help, gear);
+  if (v.plus) pic.append(v.plus);
 
   const right = el('div', 'ch-right');
   const who = btn('ch-who who', v.onName);
@@ -86,7 +89,8 @@ export function sheetTop(ctx, v) {
 /**
  * Шапка героя (в облике зверя — зверь на месте портрета, его хиты и класс доспеха).
  * @param {any} ctx
- * @param {{ help?: () => void }} [o] help — справка вкладки по «?» (нет — общая справка шапки)
+ * @param {{ help?: () => void, plus?: boolean }} [o] help — справка вкладки по «?» (нет — общая справка шапки);
+ *   plus — со знаком нового уровня («Персонаж»); в облике и на 20 уровне его нет
  */
 export function heroTop(ctx, o = {}) {
   const s = ctx.sheet;
@@ -116,9 +120,10 @@ export function heroTop(ctx, o = {}) {
   return sheetTop(ctx, {
     cls: form ? 'is-form' : '',
     pic, n,
-    say: `${n}, ${s.lvl} уровень: открыть «Уровень»`,
+    say: `${n}, ${s.lvl} уровень: открыть «Путь героя»`,
     onName: () => ctx.grow(),
     sub: whoLine(ctx),
+    plus: o.plus && !form && s.lvl < 20 ? levelPlus(ctx) : null,
     ac: form ? form.ac : s.ac,
     // окно «Класс доспеха»: откуда число и всё, что может его поднять (Алексей 2026-12-13)
     onAc: () => acSheet(ctx),
@@ -171,7 +176,7 @@ function deathPips(d) {
   return p;
 }
 
-/** «5 уровень · Тифлинг · Чародей, Дикая магия»: уровень отдельным словом (его меняет «Уровень»). @param {any} ctx */
+/** «5 уровень · Тифлинг · Чародей, Дикая магия»: уровень отдельным словом (его меняет окно уровня). @param {any} ctx */
 function whoLine(ctx) {
   const { hero, sheet, rules } = ctx;
   const parts = [];
@@ -408,7 +413,7 @@ function topHelp(ctx) {
       say(box, `Щит на углу портрета — класс доспеха ${ctx.sheet.ac}. Нажмите, чтобы узнать, из чего он сложен и что у вас может его поднять: заклинания, укрытие, щит, умения.`);
       say(box, 'Шестерёнка на левом верхнем углу открывает настройки: там видно, сохранён ли герой на сервере, ссылка и код, чтобы открыть его на другом телефоне, смена имени и портрета и выход в начальное меню.');
       say(box, 'Стрелка «↶» на левом нижнем углу одним нажатием возвращает последний шаг. Выпавшее на кубиках не отменяется: кубик честный.');
-      say(box, `Имя открывает «Уровень»: там растёт герой (сейчас ${ctx.sheet.lvl}, бонус мастерства ${signed(ctx.sheet.pb)}).`);
+      say(box, `Имя открывает «Путь героя»: что дал каждый уровень (сейчас ${ctx.sheet.lvl}, бонус мастерства ${signed(ctx.sheet.pb)}). Золотой плюс на портрете «Персонажа» берёт следующий.`);
     },
   });
 }

@@ -129,6 +129,7 @@ function reroll(c, cmd) {
   }
   if (!(Number.isInteger(i) && i >= 0 && i < e.dice.length)) c.no('bad', 'Такого кубика в броске нет');
   if (e.kind === 'hd') c.no('hd', 'Кости хитов отдыха не перебрасываются');
+  if (e.kind === 'lvhp') c.no('hd', 'Кость хитов нового уровня не перебрасывается');
   if (cmd.via === 'insp') {
     const st = c.st;
     // вдохновение — герою: бросок призванного им не перебросить
@@ -268,6 +269,7 @@ const RUN = {
   'summon.ride': sum.summonRide,
   'summon.away': sum.summonAway,
   'summon.loose': sum.summonLoose,
+  'level.roll': things.levelRoll,
   'level.up': things.levelUp,
   'level.down': (c) => things.levelDown(c),
   'insp.set': things.inspSet,

@@ -31,7 +31,8 @@ import { heroTop, settingsSheet } from './tabs/top.js';
 import { helpTop } from './tabs/help.js';
 import { mountSummon2, summonHead } from './tabs/summon2.js';
 import { mountField } from './tabs/field.js';
-import { growSheet } from './grow.js';
+import { mountLevel, levelBegun } from './level.js';
+import { pathSheet } from './path.js';
 import { fitLabels, modeRefresh } from './tabs/parts.js';
 import { mountTabOrder } from './tab-order.js';
 import { mountBar2, flipBody, flipRev } from './tabbar2.js';
@@ -64,7 +65,10 @@ import { mountBar2, flipBody, flipRev } from './tabbar2.js';
  * @property {Record<string, any>} ui         выбор экрана между перерисовками (цель боя), не герой
  * @property {any} lastCmd    последний шаг, который можно отменить (null — неизвестен или отменять нечего)
  * @property {boolean} canUndo
- * @property {() => void} grow            шторка «Уровень» (нажатие на имя)
+ * @property {() => void} grow            «Путь героя» (нажатие на имя)
+ * @property {(from?: HTMLElement | null) => void} level  окно нового уровня (плюс на портрете); from — знак, из которого оно раскроется
+ * @property {() => boolean} levelBegun  новый уровень начат и не закончен
+ * @property {(entry: any) => void} levelKeep  отменённый уровень становится начатым: его выборы не теряются
  * @property {() => void} home           выйти в начальное меню (шторка «Настройки»)
  * @property {import('./tabs/top.js').SaveInfo} [save]  где сохранён герой, ссылка и код переноса (шторка «Настройки»)
  * @property {(pane: HTMLElement) => void} [partyTab]  нарисовать вкладку «Партия»
@@ -87,7 +91,7 @@ import { mountBar2, flipBody, flipRev } from './tabbar2.js';
 // «Предметы» ↔ «Экипировка». Монетка лежит той стороной, на которую упала, пока её снова не перевернут (flipTab).
 /** @type {{id: string, n: string, icon: string, mount: (pane: HTMLElement, ctx: any) => void, top?: (ctx: any) => {help?: () => void}, head?: (ctx: any, o: {help?: () => void}) => HTMLElement, calm?: boolean, fight?: boolean, archived?: boolean, sum?: boolean, back?: string}[]} */
 export const TABS = [
-  { id: 'char', n: 'Персонаж', icon: 'tab-char', mount: mountCharacter2, top: helpTop('char') },
+  { id: 'char', n: 'Персонаж', icon: 'tab-char', mount: mountCharacter2, top: (ctx) => ({ ...helpTop('char')(ctx), plus: true }) },
   { id: 'talk', n: 'Отыгрыш', icon: 'tab-talk', mount: mountTalk2, calm: true, top: helpTop('talk'), back: 'char' },
   { id: 'fight', n: 'Бой', icon: 'tab-fight', mount: mountFight, top: fightTop },
   { id: 'field', n: 'Поле боя', icon: 'tab-field', mount: mountField, fight: true, archived: true },
@@ -273,6 +277,8 @@ export function mountSheet(root, opts) {
   /** @type {any} */
   let modeKv = opts.party?.kv || null;
   if (!modeKv) { try { modeKv = globalThis.localStorage; } catch { modeKv = null; } }
+  // «Просто посмотреть»: нажатия не сохраняются, начатый уровень тоже
+  const growKv = opts.party?.readonly ? null : modeKv;
   let coins = (() => { try { return modeKv?.getItem(COINS_KEY) !== '0'; } catch { return true; } })();
   /** На какой кнопке сейчас живёт вкладка. @param {string} id */
   const slot = (id) => (coins ? slotOf(id) : id);
@@ -498,7 +504,10 @@ export function mountSheet(root, opts) {
     ui,
     get lastCmd() { return j.past.length && steps.length ? steps[steps.length - 1] : null; },
     get canUndo() { return j.past.length > 0; },
-    grow: () => growSheet(ctx),
+    grow: () => pathSheet(ctx),
+    level: (from = null) => levelNow().open(from),
+    levelKeep: (entry) => levelNow().keep(entry),
+    levelBegun: () => !!level?.begun() || levelBegun(growKv, opts.save?.id, j.hero, rules),
     // кнопка «Открыть заклинания» у отказа: правая шторка с магией (на стенде с «Партией» справа — вкладка «Бой»)
     openMagic: () => { if (opts.right === 'party') ctx.go('fight'); else magic.open(); },
     // «Выйти в начальное меню» из шторки «Настройки» (шестерёнка на портрете): в приложении копия уходит на сервер,
@@ -551,7 +560,12 @@ export function mountSheet(root, opts) {
     unprep: () => magicNow().unprep(),
     refresh: () => magic2?.refresh(),
   };
-  mountSwipe(app, { left: side, right: opts.right === 'party' ? party : magic, drawer });
+  // окно нового уровня (level.js): строится при первой надобности; начатый уровень помнит устройство
+  /** @type {ReturnType<typeof mountLevel> | null} */
+  let level = null;
+  const levelNow = () => (level ||= mountLevel(app, ctx, { kv: growKv, id: opts.save?.id }));
+  // поверх карточки и окна уровня боковые шторки не открываются
+  mountSwipe(app, { left: side, right: opts.right === 'party' ? party : magic, drawer: { get open() { return drawer.open || !!level?.isOpen; } } });
 
   /** Видна ли вкладка: по бою, архиву и призванным. @param {any} t @param {boolean} inFight */
   const shownTab = (t, inFight) => (!t.archived || !!opts.archive) && (inFight ? !t.calm : !t.fight)
@@ -573,7 +587,7 @@ export function mountSheet(root, opts) {
     const own = ['char', 'talk', 'fight', 'field', 'summon', 'bag', 'gear', 'party'].includes(tabNow());
     if (own) head.replaceChildren();
     else {
-      drawHead(head, j.hero, sheet, rules, () => growSheet(ctx));
+      drawHead(head, j.hero, sheet, rules, () => ctx.grow());
       head.append(gearBtn());
     }
     // бой идёт — без «Общения»; призванных нет — без «Призванных»; открытая вкладка, которая ушла, сменяется «Боем»
@@ -618,6 +632,7 @@ export function mountSheet(root, opts) {
     if (t.top) pane.append((t.head || heroTop)(ctx, t.top(ctx)));
     if (t.mount) t.mount(pane, ctx);
     else drawSoon(pane, t.n);
+    level?.refresh();
   }
 
   /** «Герои»: на главную и удаление героя (удаляет только второе нажатие). */
@@ -973,7 +988,7 @@ export function mountSheet(root, opts) {
 }
 
 /**
- * Шапка: монограмма (портрет пойдёт фоном), имя, уровень, раса и класс. Нажатие на имя и уровень — шторка «Уровень».
+ * Шапка: монограмма (портрет пойдёт фоном), имя, уровень, раса и класс. Нажатие на имя и уровень — карточка «Путь героя».
  * @param {HTMLElement} head @param {any} hero @param {any} sheet @param {any} rules @param {() => void} onLevel
  */
 function drawHead(head, hero, sheet, rules, onLevel) {
@@ -985,7 +1000,7 @@ function drawHead(head, hero, sheet, rules, onLevel) {
   const txt = document.createElement('button');
   txt.type = 'button';
   txt.className = 'who';
-  txt.setAttribute('aria-label', `${hero.who?.name || 'Герой'}, ${sheet.lvl} уровень: открыть «Уровень»`);
+  txt.setAttribute('aria-label', `${hero.who?.name || 'Герой'}, ${sheet.lvl} уровень: открыть «Путь героя»`);
   txt.addEventListener('click', onLevel);
   const name = document.createElement('div');
   name.className = 'who-name';

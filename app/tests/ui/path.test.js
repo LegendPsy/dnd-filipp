@@ -1,0 +1,150 @@
+// «Путь героя» (engine/ui/path.js): карточка по нажатию на имя героя.
+//  1. Лестница: все прожитые уровни сверху вниз, у каждого — что дал и что выбрали; ступень открывается целиком.
+//  2. Дальше и назад: «Взять» открывает окно уровня, «Отменить» — вторым нажатием, «Оставить» — передумал.
+//     Отменённый уровень не пропадает: окно уровня открывается с прежними выборами.
+//  3. Правила мастера включаются здесь же, и лист их слушается.
+//  4. 20 уровень, два класса, узкий телефон: всё влезло, под палец, ничего не наезжает.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { join } from 'node:path';
+import { startServer } from '../helpers/server.js';
+import { launch, watchErrors, waitReady, OUT_DIR } from '../helpers/browser.js';
+import { levelAt, walkLevel, lookAt } from '../helpers/level.js';
+import { walk } from '../rules/helpers.js';
+import { rules2014 } from '../../rules/2014/index.js';
+
+/** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
+/** @type {import('playwright').Browser} */ let browser;
+const bundle = rules2014();
+
+before(async () => { server = await startServer(); browser = await launch(); });
+after(async () => { await browser?.close(); await server?.close(); });
+
+/** Герой подкласса на уровне lvl. @param {string} cls @param {string} sub @param {number} lvl */
+function heroAt(cls, sub, lvl) {
+  /** @type {any} */
+  let h = null;
+  walk(sub, bundle, (l, x) => { if (l === lvl) h = structuredClone(x); }, cls);
+  h.who = { name: 'Проба' };
+  return h;
+}
+
+/** Стенд с этим героем и открытым «Путём». @param {any} hero @param {{w?: number, h?: number}} [o] */
+async function path(hero, o = {}) {
+  const ctx = await browser.newContext({ viewport: { width: o.w || 390, height: o.h || 760 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+  ctx.setDefaultTimeout(6000);
+  if (hero) await ctx.addInitScript((h) => { /** @type {any} */ (globalThis).APP_STAND_HERO = h; }, hero);
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl + 'stand/sheet/?tab=char');
+  assert.equal(await waitReady(page), '1');
+  await page.locator('.hero-top .who-name').click();
+  await page.locator('.drawer-title', { hasText: 'Путь героя' }).waitFor();
+  await page.waitForTimeout(300);
+  return { ctx, page, errors };
+}
+/** @param {import('playwright').Page} page @returns {Promise<any>} */
+const heroNow = (page) => page.evaluate(() => /** @type {any} */ (globalThis).APP_SHEET.journal.hero);
+
+test('лестница: ступени сверху вниз, что дала и что выбрали; ступень открывается, «Назад» возвращает', async () => {
+  const { ctx, page, errors } = await path(null);
+  const rows = page.locator('.pt-row');
+  assert.equal(await rows.count(), 5);
+  assert.deepEqual(await rows.evaluateAll((xs) => xs.map((x) => Number(/** @type {HTMLElement} */ (x).dataset.lvl))), [5, 4, 3, 2, 1], 'нынешний уровень сверху');
+  assert.match(await rows.first().getAttribute('class') || '', /is-now/);
+  assert.doesNotMatch(await page.locator('.drawer').innerText(), /undefined|NaN|\[object|[a-z]+-[a-z]+/, 'внутренних имён на экране нет');
+  await page.screenshot({ path: join(OUT_DIR, 'path-1.png') });
+  await page.locator('.pt-row[data-lvl="3"]').click();
+  await page.locator('.drawer-title', { hasText: '3 уровень' }).waitFor();
+  assert.match(await page.locator('.drawer').innerText(), /Хиты/);
+  // выбранное тогда стоит плиткой и открывается описанием
+  await page.locator('.drawer .ft-card').first().click();
+  await page.waitForTimeout(350);
+  await page.locator('.drawer-back, .drawer [aria-label^="Назад"]').first().click();
+  await page.locator('.drawer-title', { hasText: '3 уровень' }).waitFor();
+  await page.locator('.drawer-back, .drawer [aria-label^="Назад"]').first().click();
+  await page.locator('.drawer-title', { hasText: 'Путь героя' }).waitFor();
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('назад и снова вперёд: отмена вторым нажатием, «Оставить» — передумал, прежние выборы стоят', async () => {
+  const { ctx, page, errors } = await path(null);
+  const last = (await heroNow(page)).build.lv[4];
+  const down = page.locator('.pt-down'), keep = page.locator('.pt-keep'), go = page.locator('.pt-acts .lv-go');
+  assert.equal(await keep.isVisible(), false);
+  await down.click();
+  assert.match(await down.innerText(), /Точно отменить/);
+  assert.equal((await heroNow(page)).build.lv.length, 5, 'первое нажатие ещё ничего не меняет');
+  assert.equal(await go.isVisible(), false, 'на это время рядом только «Оставить»');
+  await keep.click();
+  assert.equal(await go.isVisible(), true);
+  await down.click();
+  await down.click();
+  await page.locator('.pt-note').waitFor();
+  assert.match(await page.locator('.pt-note').innerText(), /5 уровень отменён\. Ваши выборы сохранены/);
+  assert.equal((await heroNow(page)).build.lv.length, 4);
+  assert.equal(await page.locator('.pt-row').count(), 4);
+  await go.click();
+  await page.locator('.lv-layer.is-open').waitFor();
+  assert.equal((await levelAt(page)).wait, false, 'выборы отменённого уровня стоят');
+  assert.equal((await walkLevel(page)).no, '');
+  assert.deepEqual((await heroNow(page)).build.lv[4], last, 'уровень вернулся точь-в-точь');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('правила мастера: строка включает и выключает правило, окно уровня его слушается', async () => {
+  const { ctx, page, errors } = await path(null);
+  await page.locator('[data-rules]').click();
+  await page.locator('.drawer-title', { hasText: 'Правила мастера' }).waitFor();
+  assert.ok(await page.locator('.gr-rule').count() >= 5);
+  const avg = page.locator('.gr-rule[data-rule="hp_avg"]');
+  assert.match(await avg.innerText(), /выключено/);
+  await avg.click();
+  assert.match(await avg.innerText(), /включено/);
+  assert.equal((await heroNow(page)).house.rules.hp_avg, true);
+  await page.locator('.drawer-back, .drawer [aria-label^="Назад"]').first().click();
+  assert.match(await page.locator('[data-rules]').innerText(), /Включено:.*хиты только средние/);
+  await page.locator('.pt-acts .lv-go').click();
+  await page.locator('.lv-layer.is-open').waitFor();
+  // бросать нельзя: хиты уже стоят, выбирать нечего
+  const at = await levelAt(page);
+  assert.equal(at.kind, 'new');
+  assert.equal(at.wait, false);
+  assert.match(await page.locator('.lv-hp').innerText(), /→/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('20 уровень, два класса, узкий телефон: всё влезло и нажимается', async () => {
+  const two = heroAt('fighter', 'battle-master', 5);
+  const wl = heroAt('warlock', 'fiend', 3);
+  two.build.lv.push(...wl.build.lv.map((/** @type {any} */ e) => ({ ...e, hp: e.hp === 'max' ? 'avg' : e.hp })));
+  two.house = { ...two.house, opt: { ...two.house?.opt, multi: true } };
+  Object.assign(two.build.base, { str: 15, cha: 15 });
+  for (const [name, hero, w, h] of /** @type {Array<[string, any, number, number]>} */ ([
+    ['маг 20 уровня', heroAt('wizard', 'school-of-evocation', 20), 390, 760],
+    ['воин и колдун', two, 360, 740],
+    ['монах, узкий телефон', heroAt('monk', 'way-of-the-open-hand', 11), 320, 568],
+  ])) {
+    const { ctx, page, errors } = await path(hero, { w, h });
+    const n = hero.build.lv.length;
+    assert.equal(await page.locator('.pt-row').count(), n, name);
+    assert.equal(await page.locator('.pt-acts .lv-go').count(), n < 20 ? 1 : 0, name);
+    if (name === 'воин и колдун') assert.match(await page.locator('.pt-row[data-lvl="6"]').innerText(), /Колдун, 1 уровень/);
+    assert.deepEqual(await lookAt(page, '.drawer-body'), [], name);
+    const line = await page.locator('.pt-acts > .go:visible').evaluateAll((xs) => xs.map((x) => ({ t: /** @type {HTMLElement} */ (x).innerText, over: x.scrollWidth - x.clientWidth })));
+    for (const x of line) assert.ok(x.over <= 0, `${name}: «${x.t}» не влезло`);
+    for (const at of [n, Math.ceil(n / 2), 1]) {
+      await page.locator(`.pt-row[data-lvl="${at}"]`).click();
+      await page.locator('.drawer-title', { hasText: `${at} уровень` }).waitFor();
+      await page.waitForTimeout(250);
+      assert.deepEqual(await lookAt(page, '.drawer-body'), [], `${name}: ступень ${at}`);
+      await page.locator('.drawer-back, .drawer [aria-label^="Назад"]').first().click();
+      await page.locator('.drawer-title', { hasText: 'Путь героя' }).waitFor();
+    }
+    assert.deepEqual(errors, [], name);
+    await ctx.close();
+  }
+});

@@ -6,6 +6,7 @@
 //                       «есть то, чего сервер ещё не видел», время записи
 //   app-hero-prev:<id>  прошлая удачная запись: если основная испортилась, герой берётся отсюда
 //   app-heroes          список героев на этом телефоне [{id, name, at}]
+//   app-grow:<id>       начатый и не законченный новый уровень (окно engine/ui/level.js): выборы не теряются
 //
 // Хранилище передаётся снаружи (window.localStorage или подделка в проверках).
 
@@ -24,6 +25,7 @@ export const KEY = {
   hero: (/** @type {string} */ id) => 'app-hero:' + id,
   prev: (/** @type {string} */ id) => 'app-hero-prev:' + id,
   list: 'app-heroes',
+  grow: (/** @type {string} */ id) => 'app-grow:' + id,
 };
 
 /** @param {string | null} s */
@@ -115,7 +117,7 @@ export function listLocal(kv) {
  * @param {KV} kv @param {string} id
  */
 export function removeLocal(kv, id) {
-  for (const k of [KEY.hero(id), KEY.prev(id)]) {
+  for (const k of [KEY.hero(id), KEY.prev(id), KEY.grow(id)]) {
     try {
       kv.removeItem(k);
     } catch {}
