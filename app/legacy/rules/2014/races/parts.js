@@ -28,10 +28,26 @@ export const d4 = (id, n, en, note, skills) => ({
 });
 export const plus = (id, n, from = AB6) => ({ id, n: 'Увеличение характеристик на выбор', en: 'Ability Score Increase', asi: { from, n } });
 export const anyLang = (id, count = 1) => ({ id, n: count > 1 ? 'Языки на выбор' : 'Язык на выбор', from: { langs: ('any') }, count });
-export const markSpells = (id, n) => ({
+export const MARKS = {
+    warding: ['alarm', 'armor-of-agathys', 'arcane-lock', 'knock', 'glyph-of-warding', 'magic-circle', 'leomunds-secret-chest', 'mordenkainens-faithful-hound', 'antilife-shell'],
+    shadow: ['disguise-self', 'silent-image', 'darkness', 'pass-without-trace', 'clairvoyance', 'major-image', 'greater-invisibility', 'hallucinatory-terrain', 'mislead'],
+    detection: ['detect-evil-and-good', 'detect-poison-and-disease', 'detect-thoughts', 'find-traps', 'clairvoyance', 'nondetection', 'arcane-eye', 'divination', 'legend-lore'],
+    storm: ['feather-fall', 'fog-cloud', 'gust-of-wind', 'levitate', 'sleet-storm', 'wind-wall', 'conjure-minor-elementals', 'control-water', 'conjure-elemental'],
+    finding: ['faerie-fire', 'longstrider', 'locate-animals-or-plants', 'locate-object', 'clairvoyance', 'speak-with-plants', 'divination', 'locate-creature', 'commune-with-nature'],
+    healing: ['cure-wounds', 'healing-word', 'lesser-restoration', 'prayer-of-healing', 'aura-of-vitality', 'mass-healing-word', 'aura-of-purity', 'aura-of-life', 'greater-restoration'],
+    hospitality: ['goodberry', 'sleep', 'aid', 'calm-emotions', 'create-food-and-water', 'leomunds-tiny-hut', 'aura-of-purity', 'mordenkainens-private-sanctum', 'hallow'],
+    handling: ['animal-friendship', 'speak-with-animals', 'beast-sense', 'calm-emotions', 'beacon-of-hope', 'conjure-animals', 'aura-of-life', 'dominate-beast', 'awaken'],
+    making: ['identify', 'tensers-floating-disk', 'continual-flame', 'magic-weapon', 'conjure-barrage', 'elemental-weapon', 'fabricate', 'stone-shape', 'creation'],
+    passage: ['expeditious-retreat', 'jump', 'misty-step', 'pass-without-trace', 'blink', 'phantom-steed', 'dimension-door', 'freedom-of-movement', 'teleportation-circle'],
+    sentinel: ['compelled-duel', 'shield-of-faith', 'warding-bond', 'zone-of-truth', 'counterspell', 'protection-from-energy', 'death-ward', 'guardian-of-faith', 'bigbys-hand'],
+    scribing: ['comprehend-languages', 'illusory-script', 'animal-messenger', 'silence', 'sending', 'tongues', 'arcane-eye', 'confusion', 'dream'],
+};
+export const markSpells = (id, n, mark) => ({
     id, n: `Заклинания метки (${n})`, en: 'Spells of the Mark',
-    note: 'если есть «Использование заклинаний» или «Магия договора», заклинания метки добавляются в список класса; таблица метки — в книге Эберрона (ждёт тредов классов)',
+    spells: MARKS[mark].map((s) => ({ id: s, how: 'list' })),
+    note: 'если вы умеете накладывать заклинания, заклинания метки входят в список вашего класса: их можно выучить или подготовить, как остальные',
 });
+export const wings = (id, v) => ({ id, n: 'Полёт', en: 'Flight', mods: [{ k: 'speed.fly', v, if: '!armor:medium|heavy' }], note: 'пока на вас нет среднего или тяжёлого доспеха' });
 export const flexPlus = (id) => ({ id, n: 'Увеличение характеристик на выбор', en: 'Ability Score Increase', asi: { from: AB6, n: 3, flex: true } });
 export const sizeChoice = (id) => ({
     id, n: 'Размер',

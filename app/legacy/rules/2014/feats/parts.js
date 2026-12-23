@@ -34,8 +34,12 @@ export const skillOrTool = (id, count) => ({
         ],
     },
 });
-export const weaponPick = (id, count) => ({
+export const skillOrToolPlain = (id, count) => {
+    const c = skillOrTool(id, count);
+    return { ...c, from: { opts: c.from.opts.map((o) => ({ ...o, id: o.id.slice(id.length + 1) })) } };
+};
+export const weaponPick = (id, count, cats = ['simple', 'martial']) => ({
     id, n: 'Оружие на выбор', count,
-    from: { opts: weapons.filter((w) => w.weapon && ['simple', 'martial'].includes(w.weapon.cat)).map((w) => ({ id: `${id}-${w.id}`, n: w.n, mods: [{ k: `prof.weapon.${w.id}` }] })) },
+    from: { opts: weapons.filter((w) => w.weapon && cats.includes(w.weapon.cat)).map((w) => ({ id: `${id}-${w.id}`, n: w.n, mods: [{ k: `prof.weapon.${w.id}` }] })) },
 });
 export const pbUses = (id, cost, more = {}) => ({ id, cost, use: { n: 'pb', on: 'long' }, ...more });

@@ -2,7 +2,7 @@
 // Исходник: engine/create/create.js
 import * as D from '../format/dict.js';
 import { makeRules, eachFeature } from '../format/check.js';
-import { walkHero, heroPlan, checkHero, castOf, maxSpellLvl } from '../format/hero.js';
+import { walkHero, heroPlan, checkHero, castOf, maxSpellLvl, raceLangs } from '../format/hero.js';
 import { derive } from '../core/derive.js';
 import { cryptoSource } from '../core/dice.js';
 import { STEPS } from './steps.js';
@@ -147,7 +147,7 @@ export function creator(bundle, opt = {}) {
         const race = dr.race ? rules.races.get(dr.race) : null;
         const rsub = (_a = race === null || race === void 0 ? void 0 : race.subs) === null || _a === void 0 ? void 0 : _a.find((s) => s.id === dr.rsub);
         const bg = dr.bg ? rules.backgrounds.get(dr.bg) : null;
-        for (const l of [...((race === null || race === void 0 ? void 0 : race.langs) || []), ...((rsub === null || rsub === void 0 ? void 0 : rsub.langs) || [])])
+        for (const l of raceLangs(race, rsub))
             had.set(l, `уже знаете: ${race.n}`);
         for (const l of (bg === null || bg === void 0 ? void 0 : bg.langs) || [])
             had.set(l, `уже знаете: ${bg.n}`);

@@ -877,7 +877,7 @@ function rollW(f) {
     return /^\d+$/.test(s) ? `+${s}` : s || 'кость';
 }
 export function afterItems(ctx, roll, t, extra = {}, then) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
     const out = [];
     const sh = ctx.sheet;
     for (const o of offers(ctx.hero, { t, roll, ...extra }, ctx.rules).list) {
@@ -897,26 +897,29 @@ export function afterItems(ctx, roll, t, extra = {}, then) {
         const rr = (_e = sh.res) === null || _e === void 0 ? void 0 : _e[rid];
         const view = (sh.acts || []).find((x) => x.id === o.id);
         const tx = view ? actText(view) : undefined;
+        const nums = hook === 'add-to-roll' && ((_f = o.need) === null || _f === void 0 ? void 0 : _f.field) === 'n' ? (o.need.from) : [undefined];
         const what = next ? 'ещё одна атака, бросок откроется следом'
             : re ? ((def === null || def === void 0 ? void 0 : def.advReroll) ? 'перебросить к20 с преимуществом, берётся лучший' : 'если провал: перебросить к20, берётся новый')
                 : hook === 'lucky' ? 'ещё к20, берётся больший'
                     : hook === 'roll-pass' ? 'если провал: считать успехом'
                         : hook === 'roll-twenty' ? 'если провал: на к20 считать 20'
                             : `прибавить ${rollW(o.roll)}`;
-        out.push({
-            key: o.id, n: o.n, what, res: rr ? { id: rid, r: rr } : undefined, cost: payWords(def, sh, rid),
-            text: tx ? [tx.f || tx.s, tx.up].filter(Boolean).join('\n') : (def === null || def === void 0 ? void 0 : def.note) || '', src: view === null || view === void 0 ? void 0 : view.src,
-            cmd: re ? { t: 'reroll', roll, via: o.id } : next ? { t: 'use', act: o.id, ...(((_f = o.cmd) === null || _f === void 0 ? void 0 : _f.opts) ? { opts: o.cmd.opts } : {}) } : o.cmd,
-            ...(next ? { then } : {}),
-            tile: view ? tileOf(ctx, { kind: 'act', act: view }) : undefined,
-            throw: re || hook === 'lucky' || (hook === 'add-to-roll' && /d/.test(String((_g = o.roll) !== null && _g !== void 0 ? _g : ''))),
-        });
+        for (const v of nums)
+            out.push({
+                key: v === undefined ? o.id : `${o.id}:${v}`, n: v === undefined ? o.n : `${o.n} +${v}`, what: v === undefined ? what : `прибавить ${v}`, res: rr ? { id: rid, r: rr } : undefined, cost: payWords(def, sh, rid),
+                text: tx ? [tx.f || tx.s, tx.up].filter(Boolean).join('\n') : (def === null || def === void 0 ? void 0 : def.note) || '', src: view === null || view === void 0 ? void 0 : view.src,
+                cmd: re ? { t: 'reroll', roll, via: o.id } : next ? { t: 'use', act: o.id, ...(((_g = o.cmd) === null || _g === void 0 ? void 0 : _g.opts) ? { opts: o.cmd.opts } : {}) } : { t: 'use', ...o.cmd, ...(v === undefined ? {} : { opts: { ...(_h = o.cmd) === null || _h === void 0 ? void 0 : _h.opts, n: v } }) },
+                ...(v === undefined ? {} : { way: String(v) }),
+                ...(next ? { then } : {}),
+                tile: view ? tileOf(ctx, { kind: 'act', act: view }) : undefined,
+                throw: re || hook === 'lucky' || (hook === 'add-to-roll' && /d/.test(String((_j = o.roll) !== null && _j !== void 0 ? _j : ''))),
+            });
     }
     const e = (ctx.hero.log || []).find((x) => x.id === roll);
     const view = (sh.acts || []).find((a) => a.id === 'portent');
     if (e && e.nat !== undefined && view) {
         const tx = actText(view);
-        for (const v of [...new Set((((_j = (_h = ctx.hero.state) === null || _h === void 0 ? void 0 : _h.dice) === null || _j === void 0 ? void 0 : _j.portent) || []))]) {
+        for (const v of [...new Set((((_l = (_k = ctx.hero.state) === null || _k === void 0 ? void 0 : _k.dice) === null || _l === void 0 ? void 0 : _l.portent) || []))]) {
             out.push({
                 key: 'portent:' + v, n: `Знамение ${v}`, what: `к20 станет ${v}`, cost: ['число знамения'],
                 text: tx ? [tx.f || tx.s, tx.up].filter(Boolean).join('\n') : '', src: view.src,

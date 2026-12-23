@@ -53,6 +53,8 @@ export function offers(hero, ev, rulesIn) {
     if (ev.t === 'fail-save' && ev.roll !== undefined && ((_a = (hero.log || []).find((x) => x.id === ev.roll)) === null || _a === void 0 ? void 0 : _a.kind) === 'conc')
         trig.add('fail-conc');
     const evRoll = ev.roll !== undefined ? (hero.log || []).find((x) => x.id === ev.roll) : undefined;
+    if ((evRoll === null || evRoll === void 0 ? void 0 : evRoll.kind) === 'save' && !row && !castRec && D.ABILITIES.includes(evRoll.of))
+        ctx.ab = evRoll.of;
     const sumRoll = !!(evRoll === null || evRoll === void 0 ? void 0 : evRoll.sum);
     if (sumRoll)
         trig.add('other-roll');

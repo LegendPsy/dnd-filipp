@@ -72,6 +72,7 @@ export function onClassList(s, list, tce, adds) {
     var _a, _b;
     return !!(((_a = s.lists) === null || _a === void 0 ? void 0 : _a.includes(list)) || (tce && ((_b = s.listsOpt) === null || _b === void 0 ? void 0 : _b.includes(list))) || adds.has(s.id));
 }
+export const raceLangs = (race, sub) => [...new Set([...((race === null || race === void 0 ? void 0 : race.langs) || []), ...((sub === null || sub === void 0 ? void 0 : sub.langs) || [])])].filter((l) => { var _a; return !((_a = sub === null || sub === void 0 ? void 0 : sub.langsNot) === null || _a === void 0 ? void 0 : _a.includes(l)); });
 const PREP_TOP = { score: 30, more: 3 };
 export function prepLimit(rules, w, cid) {
     var _a;

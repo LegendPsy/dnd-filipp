@@ -138,7 +138,7 @@ export function rollSheet(ctx, spec) {
     });
 }
 export function rerollOffer(ctx, box, roll, t = 'fail-save') {
-    var _a, _b, _c, _d, _e, _f, _g;
+    var _a, _b, _c, _d, _e, _f, _g, _h;
     box.replaceChildren();
     if ((_a = ctx.trayMore) === null || _a === void 0 ? void 0 : _a.call(ctx, roll, t))
         return;
@@ -167,25 +167,28 @@ export function rerollOffer(ctx, box, roll, t = 'fail-save') {
         const rid = ((_f = (ctx.sheet.acts || []).find((a) => a.id === o.id)) === null || _f === void 0 ? void 0 : _f.res) || o.id;
         const rr = (_g = ctx.sheet.res) === null || _g === void 0 ? void 0 : _g[rid];
         const more = '';
-        const b = btn('cond-b rr-go', () => {
-            const r = ctx.play(re ? { t: 'reroll', roll, via: o.id } : o.cmd);
-            if (r.no) {
-                b.replaceWith(el('p', 'roll-no', r.no.n));
-                return;
-            }
-            const e = (ctx.hero.log || []).find((x) => x.id === roll);
-            ctx.redraw();
-            const now = e ? `${e.total}${e.pass ? ', успех' : ''} (${diceText(e)})` : '';
-            b.replaceWith(el('p', 'gr-note', re ? `${o.n}: новый бросок ${now}. Берётся он, даже если хуже.` : `${o.n}: теперь ${now}.`));
-        });
-        b.textContent = re ? `Провалили? ${o.n}: перебросить${more}`
-            : hook === 'lucky' ? `${o.n}: ещё к20, возьмётся больший${more}`
-                : hook === 'roll-pass' ? `Провалили? ${o.n}: считать успехом${more}`
-                    : hook === 'roll-twenty' ? `Провалили? ${o.n}: на к20 считать 20${more}`
-                        : `${o.n}: прибавить ${rollWord(o.roll)}${more}`;
-        if (rr)
-            b.append(resPipsEl(rid, rr));
-        box.append(b);
+        for (const v of hook === 'add-to-roll' && ((_h = o.need) === null || _h === void 0 ? void 0 : _h.field) === 'n' ? (o.need.from) : [undefined]) {
+            const b = btn('cond-b rr-go', () => {
+                var _a;
+                const r = ctx.play(re ? { t: 'reroll', roll, via: o.id } : v === undefined ? o.cmd : { ...o.cmd, opts: { ...(_a = o.cmd) === null || _a === void 0 ? void 0 : _a.opts, n: v } });
+                if (r.no) {
+                    b.replaceWith(el('p', 'roll-no', r.no.n));
+                    return;
+                }
+                const e = (ctx.hero.log || []).find((x) => x.id === roll);
+                ctx.redraw();
+                const now = e ? `${e.total}${e.pass ? ', успех' : ''} (${diceText(e)})` : '';
+                b.replaceWith(el('p', 'gr-note', re ? `${o.n}: новый бросок ${now}. Берётся он, даже если хуже.` : `${o.n}: теперь ${now}.`));
+            });
+            b.textContent = re ? `Провалили? ${o.n}: перебросить${more}`
+                : hook === 'lucky' ? `${o.n}: ещё к20, возьмётся больший${more}`
+                    : hook === 'roll-pass' ? `Провалили? ${o.n}: считать успехом${more}`
+                        : hook === 'roll-twenty' ? `Провалили? ${o.n}: на к20 считать 20${more}`
+                            : `${o.n}: прибавить ${v !== null && v !== void 0 ? v : rollWord(o.roll)}${more}`;
+            if (rr)
+                b.append(resPipsEl(rid, rr));
+            box.append(b);
+        }
     }
     portentOffer(ctx, box, roll);
 }

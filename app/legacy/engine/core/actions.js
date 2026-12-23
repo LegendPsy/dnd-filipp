@@ -633,7 +633,7 @@ export const HOOK_RUN = {
                 c.no('none', 'Такого броска к20 в журнале нет');
             const when = ([]).concat((_c = a.when) !== null && _c !== void 0 ? _c : []);
             if (a.kinds && !a.kinds.includes(e.kind))
-                c.no('not-this', `«${a.n || a.id}» — только к броску атаки`);
+                c.no('not-this', `«${a.n || a.id}» — только ${a.kinds.includes('attack') ? 'к броску атаки' : 'к проверке навыка'}`);
             const isCheck = e.kind === 'check' || e.kind === 'skill';
             const isSave = e.kind === 'save' || e.kind === 'conc';
             const fits = (when.includes('fail-save') && isSave && e.ok !== true) || (when.includes('fail-check') && isCheck && e.ok !== true)
@@ -2576,6 +2576,8 @@ export function use(c, cmd) {
     }
     if (((_3 = raw.grant) === null || _3 === void 0 ? void 0 : _3.n) === 'n' && !(Number.isInteger(opts.n) && opts.n >= 1))
         c.no('need', 'Сколько целей атакуете?', { need: { field: 'n', n: 'Сколько целей', from: range(1, 8) } });
+    if (raw.upTo && !(Number.isInteger(opts.n) && opts.n >= 1 && opts.n <= raw.upTo.n))
+        c.no('need', raw.upTo.ask, { need: { field: 'n', n: raw.upTo.ask, from: range(1, raw.upTo.n) } });
     const sameBonus = raw.cost === 'bonus' && c.fight && st.turn.me && ((_4 = st.turn.used) === null || _4 === void 0 ? void 0 : _4.mode) && raw.if === `mode:${st.turn.used.mode}`;
     if (sameBonus)
         delete st.turn.used.mode;

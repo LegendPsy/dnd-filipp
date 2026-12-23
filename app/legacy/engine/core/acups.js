@@ -3,7 +3,7 @@
 import * as D from '../format/dict.js';
 import { derive } from './derive.js';
 import { naturalSlot } from './wear.js';
-const AC_KEYS = new Set(['ac', 'ac.calc', 'ac.min']);
+const AC_KEYS = new Set(['ac', 'ac.calc', 'ac.natural', 'ac.min']);
 const HARD_KEYS = new Set(['dis.attacked']);
 const hasKey = (mods, keys) => (mods || []).some((m) => m && typeof m.k === 'string' && keys.has(m.k));
 const effAc = (eff) => !!eff && (hasKey(eff.mods, AC_KEYS) || (eff.pick || []).some((p) => hasKey(p.mods, AC_KEYS)));

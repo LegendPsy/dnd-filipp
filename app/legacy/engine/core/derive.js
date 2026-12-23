@@ -3,7 +3,7 @@
 import * as D from '../format/dict.js';
 import { evaluate, toDice, average, FormulaError } from '../format/formula.js';
 import { makeRules, Report } from '../format/check.js';
-import { walkHero, spellSlots, castOf, bookOf, alwaysPrepared, classAdds } from '../format/hero.js';
+import { walkHero, spellSlots, castOf, bookOf, alwaysPrepared, classAdds, raceLangs } from '../format/hero.js';
 import { isDiceF } from './rolls.js';
 import { otherRec, onMeEff } from './onme.js';
 import { bodyOf, castBody, bodySpell, bodyAct, bodyFeat, bodyMods, bodyShows, lookOf } from './forms.js';
@@ -512,7 +512,7 @@ export function derive(hero, rulesIn, opt = {}) {
         const [, kind, what] = k.split('.');
         (kind === 'armor' ? profArmor : kind === 'weapon' ? profWeapon : tools).add(what);
     }
-    const langs = new Set([...((race === null || race === void 0 ? void 0 : race.langs) || []), ...((sub === null || sub === void 0 ? void 0 : sub.langs) || [])]);
+    const langs = new Set(raceLangs(race, sub));
     const skillProf = new Set((bg === null || bg === void 0 ? void 0 : bg.skills) || []);
     for (const [cid, list] of w.picked) {
         const from = (_20 = (_19 = rules.choices.get(cid)) === null || _19 === void 0 ? void 0 : _19.c) === null || _20 === void 0 ? void 0 : _20.from;
@@ -712,7 +712,21 @@ export function derive(hero, rulesIn, opt = {}) {
         var _a, _b;
         const parts = [];
         let base;
-        if (armorIt) {
+        let natural = null;
+        for (const e of bc ? [] : bag.get('ac.natural', undefined, hpOk)) {
+            const v = val(e);
+            if (!natural || v > natural.v)
+                natural = { v, src: e.src };
+        }
+        const own = armorIt ? why('ac').filter((x) => { var _a; return ((_a = x.src) === null || _a === void 0 ? void 0 : _a.uid) === armorIt.it.uid; }) : [];
+        const worn = () => {
+            var _a;
+            const a = armorIt.armor;
+            const cap = typeof a.dex === 'number' && a.cat === 'medium' ? Math.max(a.dex, (_a = most('ac.dex.medium')) !== null && _a !== void 0 ? _a : 0) : a.dex;
+            return a.ac + (cap === true ? mod.dex : typeof cap === 'number' ? Math.min(mod.dex, cap) : 0) + own.reduce((s, x) => s + x.v, 0);
+        };
+        const skin = !!armorIt && !!natural && (flag('ac.armor.none') || natural.v > worn());
+        if (armorIt && !skin) {
             const a = armorIt.armor;
             const cap = typeof a.dex === 'number' && a.cat === 'medium' ? Math.max(a.dex, (_a = most('ac.dex.medium')) !== null && _a !== void 0 ? _a : 0) : a.dex;
             const dex = cap === true ? mod.dex : typeof cap === 'number' ? Math.min(mod.dex, cap) : 0;
@@ -725,12 +739,16 @@ export function derive(hero, rulesIn, opt = {}) {
             const hide = bc ? (typeof bc.ac === 'number' ? bc.ac : (_b = calc(bc.ac, { kind: 'creature', id: bc.id })) !== null && _b !== void 0 ? _b : 10) : undefined;
             base = hide !== null && hide !== void 0 ? hide : 10 + mod.dex;
             let best = null;
-            for (const e of bag.get('ac.calc', undefined, hpOk)) {
+            for (const e of skin ? [] : bag.get('ac.calc', undefined, hpOk)) {
                 const v = val(e);
                 if (v > base) {
                     base = v;
                     best = e;
                 }
+            }
+            if (natural && natural.v > base) {
+                base = natural.v;
+                best = natural;
             }
             parts.push(best ? { what: 'calc', v: base, src: best.src } : { what: hide === undefined ? 'unarmored' : 'hide', v: base });
         }
@@ -740,6 +758,8 @@ export function derive(hero, rulesIn, opt = {}) {
             parts.push({ what: 'shield', v: shieldIt.armor.ac, src: { uid: shieldIt.it.uid, id: shieldIt.it.id } });
         }
         for (const x of why('ac')) {
+            if (skin && own.some((y) => y.src === x.src))
+                continue;
             v += x.v;
             parts.push({ what: 'mod', v: x.v, src: x.src });
         }

@@ -864,7 +864,7 @@ function doPart(r, path, o, ctx) {
     if (o.hook !== undefined)
         oneOf(r, path + '.hook', o.hook, D.HOOKS, 'особая механика (dict.HOOKS)');
 }
-const ACT_FIELDS = ['id', 'n', 'bare', 'as', 'cost', 'when', 'at', 'pay', 'payAlt', 'use', 'if', 'combo', 'advReroll', 'recharge', 'multi', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'table', 'noConc', 'spellDur', 'anyRoll', 'kinds', 'critAt', ...DO_FIELDS, ...ATK_ROW_FIELDS];
+const ACT_FIELDS = ['id', 'n', 'bare', 'as', 'cost', 'when', 'at', 'pay', 'payAlt', 'use', 'if', 'combo', 'advReroll', 'recharge', 'multi', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'table', 'noConc', 'spellDur', 'anyRoll', 'kinds', 'upTo', 'critAt', ...DO_FIELDS, ...ATK_ROW_FIELDS];
 export const GRANT_ONLY = ['unarmed', 'weapon', 'melee', 'melee-weapon', 'ranged-weapon', 'thrown'];
 function act(r, path, a, ctx) {
     var _a;
@@ -1008,6 +1008,10 @@ function act(r, path, a, ctx) {
     }
     if (a.swap && !a.next)
         r.add(path + '.swap', 'swap — только у заряда next');
+    if (a.upTo !== undefined && shape(r, path + '.upTo', a.upTo, ['n', 'ask'], [])) {
+        if (!(isInt(a.upTo.n) && a.upTo.n > 0) || typeof a.upTo.ask !== 'string' || a.roll !== 'n')
+            r.add(path + '.upTo', "n — целое больше 0, ask — вопрос, и roll: 'n'");
+    }
     tags(r, path, a.tags);
     doPart(r, path, a, ctx);
 }
@@ -1370,6 +1374,9 @@ class Ctx {
                 if (miss.length)
                     r.add(path, `у вариантов ${miss.join(', ')} выбора «${cid}» нет поля data.${field}`);
             }
+            else if (Array.isArray(from.skills) && !field) {
+                vals.push(...from.skills);
+            }
             else if (from.dmg !== undefined && !field) {
                 const lists = typeof from.dmg === 'string' ? this.expand(r, path, from.dmg) : [from.dmg];
                 for (const l of lists)
@@ -1632,8 +1639,11 @@ function raceRec(r, x, ctx) {
     body(x, path);
     (x.subs || []).forEach((s, i) => {
         const p = `${path}.subs[${i}] ${s.id}`;
-        if (!shape(r, p, s, ['id', 'n'], [...BASE, 'asi', 'speed', 'langs', 'feats', 'choose']))
+        if (!shape(r, p, s, ['id', 'n'], [...BASE, 'asi', 'speed', 'langs', 'langsNot', 'feats', 'choose']))
             return;
+        for (const l of s.langsNot || [])
+            if (!(x.langs || []).includes(l))
+                r.add(p + '.langsNot', `языка «${l}» у расы и так нет`);
         base(r, p, s);
         body(s, p);
     });
