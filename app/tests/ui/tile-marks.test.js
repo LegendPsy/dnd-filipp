@@ -377,7 +377,11 @@ test('версия 2.0: потратили запас — знак в описа
   // остаток у шапки больше не повторяется значком без слов
   assert.equal(await page.locator('.drawer-sub .rs-left').count(), 0);
   await page.locator('.drawer-acts .use-btn').tap();
-  await page.waitForTimeout(500);
+  // применили — карточка закрылась сама (Алексей 2026-12-23); открываем её снова
+  await page.locator('.drawer-layer').waitFor({ state: 'hidden' });
+  await tile.tap();
+  await page.locator('.drawer.is-in').waitFor();
+  await page.waitForTimeout(350);
   const after = page.locator('.drawer-marks .card-mk[data-k="left"]');
   assert.match((await after.textContent()) || '', /потрачено/);
   assert.equal(await after.locator('.pip.is-spent').count(), 1);
