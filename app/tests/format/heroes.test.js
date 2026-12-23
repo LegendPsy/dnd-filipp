@@ -209,7 +209,7 @@ broken('истощение больше 6', 'C', (h) => { h.state.exh = 7; }, /�
 broken('истощение как состояние', 'C', (h) => { h.state.cond.push({ id: 'exhaustion' }); }, /истощение — state\.exh/);
 broken('концентрация без эффекта', 'B', (h) => { h.state.act = []; }, /концентрация есть, а действующего эффекта/);
 broken('облик через чужое умение', 'D', (h) => { h.state.form.via = 'action-surge'; }, /нет такого умения или заклинания/);
-broken('подготовлено больше, чем можно', 'D', (h) => { h.state.prep.druid.push('thunderwave'); }, /подготовлено 10, а можно 9/);
+broken('подготовлено больше, чем бывает с любой вещью', 'D', (h) => { h.state.prep.druid = Array(40).fill('thunderwave'); }, /подготовлено \d+, а больше \d+ не бывает/);
 broken('подготовлено чужое заклинание', 'D', (h) => { h.state.prep.druid[0] = 'fireball'; }, /«fireball» нет в списке «druid»/);
 broken('подготовлено выше круга', 'D', (h) => { h.state.prep.druid[0] = 'wall-of-fire'; }, /4 круга, а готовить можно 1–3/);
 broken('чародей не готовит заклинания', 'A', (h) => { h.state.prep = { sorcerer: ['shield'] }; }, /нет такого готовящего класса/);

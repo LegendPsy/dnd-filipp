@@ -8,7 +8,7 @@ import { leveler } from '../../engine/create/levelup.js';
 import { prepPlan } from '../../engine/create/prep.js';
 import { apply } from '../../engine/core/apply.js';
 import { derive } from '../../engine/core/derive.js';
-import { checkHero, walkHero, castOf, maxSpellLvl, prepLimit } from '../../engine/format/hero.js';
+import { checkHero, walkHero, castOf, maxSpellLvl } from '../../engine/format/hero.js';
 import { Report } from '../../engine/format/check.js';
 import { C, newHero, nextLevel, grownHero } from '../helpers/new-hero.js';
 
@@ -130,8 +130,8 @@ test('вещь поднимает характеристику заклинан�
   for (const [id, cls, item, eq] of [['life-domain', 'cleric', 'ioun-stone-insight', 'worn'], ['school-of-evocation', 'wizard', 'headband-of-intellect', 'head']]) {
     const s = sub(id), h = structuredClone(heroAt(s, 5));
     h.bag.items.push({ uid: 'up1', id: item, att: true, eq });
-    const plan = prepPlan(h, R)[0], n = /** @type {number} */ (prepLimit(R, walkHero(h, R, new Report()), cls));
-    assert.ok(plan.max > n, `${item} поднимает лимит на листе`);
+    const plan = prepPlan(h, R)[0], n = plan.max;
+    assert.ok(n > prepPlan(heroAt(s, 5), R)[0].max, `${item} поднимает предел`);
     const full = run(h, { t: 'rest.long', prep: { [cls]: plan.options.slice(0, n).map((x) => x.id) } });
     const back = run(full, { t: 'level.down' });
     assert.ok(back.state.prep[cls].length < n);

@@ -8,7 +8,7 @@
 // снял настройку), остаётся как он поменял. Только переписанное в книгу возвращается всегда: за него платили золотом.
 // Проверка: tests/create/level-state.test.js (отменить и взять снова = тот же герой, у всех подклассов на всех уровнях).
 
-import { walkHero, castOf, maxSpellLvl, bookOf, alwaysPrepared, prepLimit } from '../format/hero.js';
+import { walkHero, castOf, maxSpellLvl, bookOf, alwaysPrepared, classAdds, onClassList } from '../format/hero.js';
 import { attunedCount } from './derive.js';
 import { endAct } from './life.js';
 import { summonEnd } from './summons.js';
@@ -78,8 +78,8 @@ function fitActs(c, w) {
   if (st.modesOpen && !st.modesOpen.length) delete st.modesOpen;
 }
 
-/** Книга заклинаний и подготовленное: только то, что можно на этом уровне. @param {Ctx} c @param {any} w */
-function fitSpells(c, w) {
+/** Книга заклинаний и подготовленное: только то, что можно на этом уровне. @param {Ctx} c @param {any} w @param {boolean} up уровень взят: число подготовленных не урезаем */
+function fitSpells(c, w, up) {
   const st = c.st, R = c.rules;
   const casts = (/** @type {string} */ cid) => (w.levels[cid] ? castOf(R, cid, w.subs[cid]) : null);
   const top = (/** @type {string} */ cid, /** @type {any} */ cast) => maxSpellLvl(cast, R.classes.get(cid), w.levels[cid]);
@@ -99,13 +99,14 @@ function fitSpells(c, w) {
     const book = cast.kind === 'book' ? new Set(bookOf(w, cid, st)) : null;
     const tce = c.h.house?.opt?.tce === true;
     const always = new Set(alwaysPrepared(w, cid));
-    // вещь может поднять лимит на листе (повязка интеллекта), а запись проверяют без вещей: берём меньшее
-    const lim = Math.min(c.sheet().spellcasting.find((/** @type {any} */ x) => x.cls === cid)?.prep?.max ?? 0, prepLimit(R, w, cid) ?? Infinity);
+    const adds = classAdds(w.owned, cast.list);
+    // новый уровень готового не отнимает, даже если вещь, с которой готовили, уже сняли: предел отмеряют при подготовке
+    const lim = up ? Infinity : c.sheet().spellcasting.find((/** @type {any} */ x) => x.cls === cid)?.prep?.max ?? 0;
     let n = 0;
     st.prep[cid] = /** @type {string[]} */ (list).filter((id) => {
       const sp = R.spells.get(id);
       if (!sp || sp.lvl < 1 || sp.lvl > max) return false;
-      if (book ? !book.has(id) : !sp.lists?.includes(cast.list) && !(tce && sp.listsOpt?.includes(cast.list))) return false;
+      if (book ? !book.has(id) : !onClassList(sp, cast.list, tce, adds)) return false;
       return always.has(id) || ++n <= lim;
     });
   }
@@ -122,12 +123,12 @@ function fitAttune(c) {
   }
 }
 
-/** Убрать из состояния то, чего у героя с этим уровнем нет. @param {Ctx} c */
-export function fitLevel(c) {
+/** Убрать из состояния то, чего у героя с этим уровнем нет. @param {Ctx} c @param {boolean} [up] уровень взят, а не отменён */
+export function fitLevel(c, up = false) {
   const w = walkHero(c.h, c.rules, quiet);
   fitActs(c, w);
   c.dirty();
-  fitSpells(c, w);
+  fitSpells(c, w, up);
   fitAttune(c);
   c.dirty();
   fitSpent(c);

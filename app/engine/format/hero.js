@@ -83,16 +83,38 @@ export function bookOf(w, cls, state) {
 }
 
 /**
- * Сколько заклинаний готовит класс по уровню и характеристикам героя, без вещей: так считает проверка записи.
+ * Заклинания, которые умения добавляют в список класса (Grant.how 'list': предыстория из академии, покровитель колдуна).
+ * @param {Owned[]} owned @param {string} list список заклинаний класса @returns {Set<string>}
+ */
+export function classAdds(owned, list) {
+  /** @type {Set<string>} */
+  const out = new Set();
+  for (const o of owned) for (const g of o.f.spells || []) if (g.how === 'list' && (!g.cls || g.cls === list)) out.add(g.id);
+  return out;
+}
+
+/**
+ * Есть ли заклинание в списке класса: само, расширенным списком (правило стола tce) или добавлено умением.
+ * @param {any} s запись заклинания @param {string} list @param {boolean} tce @param {Set<string>} adds classAdds
+ * @returns {boolean}
+ */
+export function onClassList(s, list, tce, adds) {
+  return !!(s.lists?.includes(list) || (tce && s.listsOpt?.includes(list)) || adds.has(s.id));
+}
+
+/** Больше этого не поднимет никакая вещь: характеристика 30 и гримуар на +3. */
+const PREP_TOP = { score: 30, more: 3 };
+
+/**
+ * Сколько заклинаний класс может держать подготовленными при любых вещах. Точный предел (с вещами) считает лист (derive.js,
+ * sc.prep.max), и ядро сверяет с ним сам выбор (time.js, prepFits). Запись строже проверять нельзя: число заклинаний
+ * отмеряют, когда готовят (PHB 2014, «Подготовка и накладывание заклинаний»), и после снятой вещи они остаются до новой подготовки.
  * @param {Rules} rules @param {any} w walkHero @param {string} cid @returns {number|null} null — формулы нет
  */
 export function prepLimit(rules, w, cid) {
   try {
-    return evaluate(castOf(rules, cid, w.subs[cid])?.prep, (name) => {
-      if (name === 'clvl') return w.levels[cid];
-      const m = /^mod\.(.+)$/.exec(name);
-      return m ? Math.floor((w.scores[m[1]] - 10) / 2) : name === 'lvl' ? w.lvl : undefined;
-    });
+    return evaluate(castOf(rules, cid, w.subs[cid])?.prep, (name) =>
+      name === 'clvl' ? w.levels[cid] : name.startsWith('mod.') ? Math.floor((PREP_TOP.score - 10) / 2) : name === 'lvl' ? w.lvl : undefined) + PREP_TOP.more;
   } catch {
     return null;
   }
@@ -1308,6 +1330,7 @@ function state(r, hero, rules, w) {
     const max = maxSpellLvl(cast, rules.classes.get(cid), k);
     const tce = hero.house?.opt?.tce === true;
     const fromLevels = new Set(bookOf(w, cid));
+    const adds = classAdds(w.owned, cast.list);
     // что записано дважды: считаем один раз на список, а не поиском по списку у каждого заклинания (книга бывает в сотни строк)
     /** @type {Set<any>} */
     const once = new Set();
@@ -1317,7 +1340,7 @@ function state(r, hero, rules, w) {
     for (const id of list) {
       const sp = rules.spells.get(id);
       if (!sp) r.add(p, `заклинания «${id}» нет`);
-      else if (!sp.lists.includes(cast.list) && !(tce && sp.listsOpt?.includes(cast.list))) r.add(p, `«${id}» нет в списке «${cast.list}»`);
+      else if (!onClassList(sp, cast.list, tce, adds)) r.add(p, `«${id}» нет в списке «${cast.list}»`);
       else if (sp.lvl < 1 || sp.lvl > max) r.add(p, `«${id}» ${sp.lvl} круга, а переписать можно 1–${max}`);
       if (twice.has(id) || fromLevels.has(id)) r.add(p, `«${id}» уже есть в книге`);
     }
@@ -1340,6 +1363,7 @@ function state(r, hero, rules, w) {
     const tce = hero.house?.opt?.tce === true;
     // волшебник готовит только из своей книги заклинаний (умения кладут туда и не из списка класса: «Нежить в услужении»)
     const book = cast.kind === 'book' ? new Set(bookOf(w, cid, s)) : null;
+    const adds = classAdds(w.owned, cast.list);
     for (const id of list) {
       const sp = rules.spells.get(id);
       if (book) {
@@ -1347,14 +1371,14 @@ function state(r, hero, rules, w) {
         else if (!book.has(id)) r.add(p, `«${id}» нет в книге заклинаний: сначала перепишите его (book.copy)`);
         else if (sp.lvl < 1 || sp.lvl > max) r.add(p, `«${id}» ${sp.lvl} круга, а готовить можно 1–${max}`);
       } else if (!sp) r.add(p, `заклинания «${id}» нет`);
-      else if (!sp.lists.includes(cast.list) && !(tce && sp.listsOpt?.includes(cast.list))) r.add(p, `«${id}» нет в списке «${cast.list}»`);
+      else if (!onClassList(sp, cast.list, tce, adds)) r.add(p, `«${id}» нет в списке «${cast.list}»`);
       else if (sp.lvl < 1 || sp.lvl > max) r.add(p, `«${id}» ${sp.lvl} круга, а готовить можно 1–${max}`);
       if (list.indexOf(id) !== list.lastIndexOf(id)) r.add(p, `«${id}» дважды`);
     }
     const always = new Set(alwaysPrepared(w, cid));
     const own = list.filter((/** @type {string} */ id) => !always.has(id));
     const lim = prepLimit(rules, w, cid);
-    if (lim !== null && own.length > lim) r.add(p, `подготовлено ${own.length}, а можно ${lim}`);
+    if (lim !== null && own.length > lim) r.add(p, `подготовлено ${own.length}, а больше ${lim} не бывает ни с какой вещью`);
   }
 }
 
