@@ -653,6 +653,8 @@ button.mk-cnd {
 .sheet .set-pick-b { padding: 8px 6px; }
 .sheet .set-pick-b.is-on { border-color: var(--c-accent); color: var(--c-tab-on, var(--c-ink)); background: rgba(243, 217, 164, .12); }
 .sheet .set-say { margin: 6px 0 0; font: 400 15px/1.4 var(--f-text); color: var(--c-ink-soft); }
+/* «Вид приложения»: нынешний или «Версия 2.0» (tabs/top.js verBlock, engine/ui/ver.js) */
+.sheet .set-ver { margin-bottom: 12px; }
 .sheet .set-link { font: 400 13px/1.35 var(--f-text); color: var(--c-ink-soft); word-break: break-all; user-select: all; -webkit-user-select: all; }
 .sheet .set-code { padding: 10px 8px; border: 1px dashed rgba(255, 236, 200, .35); border-radius: 12px; font: 600 18px/1.4 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .04em; text-align: center; color: var(--c-ink); user-select: all; -webkit-user-select: all; }
 

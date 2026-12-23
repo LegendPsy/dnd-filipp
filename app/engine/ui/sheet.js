@@ -3,6 +3,7 @@
 // Вкладки внизу значками на телефоне; на широком экране сверху с подписями.
 
 import { skinClass } from './skin.js';
+import { paintUiVer } from './ver.js';
 import { derive } from '../core/derive.js';
 import { journal, play } from '../core/journal.js';
 import { cryptoSource } from '../core/dice.js';
@@ -103,6 +104,7 @@ export const slotOf = (id) => TABS.find((t) => t.id === id)?.back || id;
  */
 export function mountSheet(root, opts) {
   enablePress(document);
+  paintUiVer(); // версия вида («Настройки» → «Вид приложения»): признак на корне страницы для CSS
   const rules = opts.rules;
   let j = journal(opts.hero);
   let adv = 0;

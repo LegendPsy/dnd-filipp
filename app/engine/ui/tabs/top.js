@@ -12,6 +12,7 @@ import { formNow } from '../form.js';
 import { acSheet } from './ac.js';
 import { gearIcon } from '../magic.js';
 import { whoEditSheet } from '../who-edit.js';
+import { uiVer, setUiVer } from '../ver.js';
 
 /** Из чего сложен класс доспеха. @param {any} s */
 export function acWhy(s) {
@@ -173,6 +174,7 @@ export function settingsSheet(ctx) {
       /** @type {SaveInfo | undefined} */
       const save = ctx.save;
       if (save) box.append(saveBlock(save));
+      box.append(verBlock(ctx));
       if (ctx.setCoins) box.append(tabsBlock(ctx));
       const who = btn('menu-go set-who', () => whoEditSheet(ctx));
       who.textContent = 'Имя и портрет';
@@ -181,6 +183,46 @@ export function settingsSheet(ctx) {
       box.append(who, out);
     },
   });
+}
+
+/**
+ * Вид приложения (Алексей 2026-12-23): нынешний или «Версия 2.0». Обе версии живут рядом, нынешняя не удаляется;
+ * выбор помнит устройство (engine/ui/ver.js). После выбора открытая вкладка перерисовывается сразу.
+ * @param {any} ctx
+ */
+function verBlock(ctx) {
+  const wrap = el('div', 'set-ver');
+  wrap.append(el('h3', 'set-h', 'Вид приложения'));
+  const row = el('div', 'set-pick');
+  /** @type {[import('../ver.js').UiVer, string, string][]} */
+  const opts = [
+    ['1', 'Нынешний', 'Приложение выглядит и работает, как раньше.'],
+    ['2', 'Версия 2.0', 'Новый вид приложения. Его части появляются по мере готовности. Вернуться к нынешнему можно здесь же в любой момент.'],
+  ];
+  const hint = el('p', 'set-say');
+  const paint = () => {
+    const v = uiVer();
+    for (const b of /** @type {HTMLElement[]} */ ([...row.children])) {
+      const on = b.dataset.v === v;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-pressed', String(on));
+    }
+    hint.textContent = (opts.find((o) => o[0] === v) || opts[0])[2];
+  };
+  for (const [v, n] of opts) {
+    const b = btn('set-btn set-pick-b set-ver-b', () => {
+      if (uiVer() === v) return;
+      setUiVer(v);
+      paint();
+      ctx.redraw?.();
+    });
+    b.dataset.v = v;
+    b.textContent = n;
+    row.append(b);
+  }
+  paint();
+  wrap.append(row, hint);
+  return wrap;
 }
 
 /**
