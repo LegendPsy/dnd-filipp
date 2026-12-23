@@ -107,10 +107,20 @@ export function sayMarked(box, text, o) {
  *   mode — режим броска строкой в шторке; more — что ещё показать под бросками
  */
 export function rollSheet(ctx, spec) {
-  const mode = [ctx.adv === 1 ? 'с преимуществом' : ctx.adv === -1 ? 'с помехой' : '', ctx.ui.insp && !inspReroll(ctx.hero, ctx.rules) ? 'с вдохновением' : ''].filter(Boolean).join(', ');
+  const subOf = () => {
+    const mode = [ctx.adv === 1 ? 'с преимуществом' : ctx.adv === -1 ? 'с помехой' : '', ctx.ui.insp && !inspReroll(ctx.hero, ctx.rules) ? 'с вдохновением' : ''].filter(Boolean).join(', ');
+    return [spec.sub, mode].filter(Boolean).join(' · ');
+  };
   ctx.drawer.show({
-    title: spec.title, sub: [spec.sub, mode].filter(Boolean).join(' · '),
+    title: spec.title, sub: subOf(),
     body: (box) => {
+      // режим, выбранный рукой, действует на один бросок: бросок прошёл (или отменён) — слова в шапке окна те, что сейчас
+      const subFix = () => {
+        const head = /** @type {HTMLElement|null} */ (box.closest('.drawer')?.querySelector('.drawer-sub'));
+        if (!head) return;
+        head.textContent = subOf();
+        head.hidden = !head.textContent;
+      };
       if (spec.mode) box.append(modeRow(ctx, () => rollSheet(ctx, spec)));
       if (spec.text) say(box, spec.text);
       const list = el('div', 'rolls');
@@ -119,8 +129,9 @@ export function rollSheet(ctx, spec) {
           // вдохновение по книге (включено в шторке «Вдохновение»): преимущество на проверку или спасбросок, вдохновение уходит
           const insp = ctx.ui.insp && !inspReroll(ctx.hero, ctx.rules) && (r.cmd.t === 'roll.check' || r.cmd.t === 'roll.save') ? { insp: true } : {};
           // в лотке к броску применили умение до броска — бросок прошёл заново: итог в строке тот же
-          const res = ctx.play({ ...r.cmd, ...(ctx.adv ? { adv: ctx.adv } : {}), ...insp }, (r2) => shown(r2));
+          const res = ctx.play({ ...r.cmd, ...(ctx.adv ? { adv: ctx.adv } : {}), ...insp }, (r2) => { subFix(); shown(r2); });
           if (!res.no && insp.insp) { ctx.ui.insp = false; ctx.redraw(); }
+          subFix();
           shown(res);
         });
         /** @param {any} res */
@@ -323,8 +334,26 @@ export function setMode(ctx, v) {
   ctx.setAdv(v);
 }
 
+/** @type {WeakMap<Element, () => HTMLElement>} как нарисовать этот ряд режима заново */
+const MODE_MAKE = new WeakMap();
+
+/**
+ * Режим броска сменился сам: выбранные рукой преимущество или помеха действуют на один бросок и после него возвращаются
+ * на «Обычный» (Алексей 2026-12-23); бросок отменили — режим вернулся. Ряды режима, что сейчас на экране, показывают
+ * новый. Зовёт лист (sheet.js), окнам ничего делать не надо.
+ * @param {ParentNode} root
+ */
+export function modeRefresh(root) {
+  for (const w of root.querySelectorAll('.mode-wrap')) {
+    const make = MODE_MAKE.get(w);
+    if (make) w.replaceWith(make());
+  }
+}
+
 /**
  * Режим броска (общий для всего листа): обычный, преимущество, помеха. Ставится в шторке броска.
+ * Выбор рукой — на один бросок: после броска режим сам возвращается на «Обычный» (sheet.js, ctx.play). Преимущество
+ * или помеху от состояния, заклинания или включённого умения считает ядро: они держатся, пока действует причина.
  * Включено умение «на следующий бросок» (Поток хаоса): «Преимущество» горит само, под переключателем — что включено
  * и «Отменить»; выбор другого режима тоже отменяет его (использование возвращается).
  * compact (левая шторка, где каждая точка высоты на счету): без строки под переключателем — имя умения мелко
@@ -376,6 +405,7 @@ export function modeRow(ctx, redo, o = {}) {
     mode.append(b);
   }
   wrap.append(mode);
+  MODE_MAKE.set(wrap, () => modeRow(ctx, redo, o));
   if (o.compact) return wrap;
   for (const a of armed) {
     const line = el('div', 'mode-armed');

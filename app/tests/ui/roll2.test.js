@@ -5,7 +5,8 @@
 //    кубику: он остаётся тем же числом, докидывается только недостающий;
 //  — «Бросаю сам»: кубик ждёт в руке, до броска числа не видно; нажали или смахнули — летит;
 //  — честность: выключить и снова включить преимущество нельзя ради другого числа, второй кубик вернётся тем же;
-//  — атака: «Попал / Мимо» в том же окне, урон там же, «Готово» — число переезжает в шторку;
+//  — атака: «Попал / Мимо» в том же окне, урон там же, «Готово» закрывает и окно, и карточку (окно применения,
+//    подробно tests/ui/use2.test.js);
 //  — крит золотой, 1 на кубике красная; всё помещается на маленьком телефоне;
 //  — нынешний вид не тронут: без «Версии 2.0» бросок идёт в лоток, как раньше.
 import { test, before, after } from 'node:test';
@@ -98,7 +99,7 @@ async function fits(page, at) {
       vw: innerWidth, vh: innerHeight,
       res: box('.r2-res'), panel: box('.r2-panel'), head: box('.r2-head'), foot: box('.r2-foot'),
       titleCut: title.scrollWidth > title.clientWidth + 1,
-      btns: [...document.querySelectorAll('.r2-foot .r2-btn, .r2-hist')].map((b) => { const r = b.getBoundingClientRect(); return { h: r.height, w: r.width, left: r.left, right: r.right }; }),
+      btns: [...document.querySelectorAll('.r2-foot .r2-btn, .r2-hist')].filter((b) => !(/** @type {HTMLElement} */ (b).hidden)).map((b) => { const r = b.getBoundingClientRect(); return { h: r.height, w: r.width, left: r.left, right: r.right }; }),
       rows: [...document.querySelectorAll('.r2-row')].map((b) => { const r = b.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right }; }),
       small: [...document.querySelectorAll('.r2-stage *, .r2-foot *')].filter((n) => n.children.length === 0 && (n.textContent || '').trim() && parseFloat(getComputedStyle(n).fontSize) < 11).length,
       dice: /** @type {any} */ (window).APP_TRAY.dice.map((/** @type {any} */ d) => ({ x: d.x, y: d.y, r: d.r })),
@@ -202,34 +203,33 @@ test('«Бросаю сам»: кубик ждёт в руке, числа до 
   // кубик в руке: итога нет ни в окне, ни в шторке под ним; бросок можно отменить
   await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY?.holding, null, { timeout: 8000 });
   assert.equal(await page.locator('.r2-res.is-shown').count(), 0, 'до броска числа нет');
-  assert.equal(await page.locator('.drawer .ft-roll-v').evaluate((x) => getComputedStyle(x).visibility), 'hidden');
+  assert.equal(await page.locator('.r2-layer .ft-roll-v').count(), 0, 'и в шаге под кубиком числа нет');
   assert.match(await page.locator('.r2-foot').innerText(), /Отменить бросок/);
   assert.match(await page.locator('.r2-hint').innerText(), /Смахните/);
   await throwDice(page);
   await landed(page, n);
-  assert.match(await page.locator('.r2-title').innerText(), /Секира: попадание/);
+  // атака из карточки идёт в окне применения: вместо названия броска сверху плитка и строка шагов
+  assert.match(await page.locator('.r2-tile .ft-card-nm').innerText(), /Секира/);
+  assert.equal(await page.locator('.r2-track-s.is-on').innerText(), 'Попадание');
   assert.match(await page.locator('.r2-mean').innerText(), /мастеру/);
-  assert.deepEqual(await page.locator('.r2-foot .r2-ans').allInnerTexts(), ['Попал', 'Мимо']);
+  assert.deepEqual(await page.locator('.r2-foot .r2-step').allInnerTexts(), ['Попал', 'Мимо']);
   await fits(page, 'атака');
 
   // «Попал»: кубик урона в руке в том же окне
   n = await lands(page);
-  await page.locator('.r2-foot .r2-ans', { hasText: 'Попал' }).click();
+  await page.locator('.r2-foot .r2-step', { hasText: 'Попал' }).click();
   await throwDice(page);
   await landed(page, n);
-  assert.match(await page.locator('.r2-title').innerText(), /Секира: урон/);
+  assert.equal(await page.locator('.r2-track-s.is-done').count(), 2, 'шаги «Попадание» и «Урон» пройдены');
   const d = await dice(page);
   assert.deepEqual(d.map((x) => x.id), ['d12'], 'к20 атаки убран, лежит кубик урона');
   assert.equal(d[0].shown, d[0].value);
-  const dmg = (await page.locator('.r2-total').innerText()).trim();
   await fits(page, 'урон');
 
-  // «Готово»: число переезжает в шторку, окно уходит
-  const flown = await page.evaluate(() => /** @type {any} */ (window).APP_TRAY_FLOWN || 0);
+  // «Готово»: применение закончено — уходят и окно, и карточка под ним
   await page.locator('.r2-done').click();
   await page.waitForFunction(() => /** @type {HTMLElement} */ (document.querySelector('.r2-layer')).hidden, null, { timeout: 15000 });
-  assert.equal(await page.evaluate(() => /** @type {any} */ (window).APP_TRAY_FLOWN || 0), flown + 1, 'число перелетело в шторку');
-  assert.match(await page.locator('.drawer').last().innerText(), new RegExp(`\\b${dmg}\\b`));
+  await page.waitForSelector('.drawer-layer', { state: 'hidden' });
   assert.deepEqual(errors, []);
   await ctx.close();
 });
@@ -250,7 +250,7 @@ test('крит золотой и сразу зовёт бросить урон �
       assert.match(await page.locator('.r2-total').getAttribute('class') || '', /is-crit/);
       assert.match(await page.locator('.r2-mean').innerText(), /Критическое попадание/);
       n = await lands(page);
-      await page.locator('.r2-foot .r2-ans', { hasText: 'Бросить урон крита' }).click();
+      await page.locator('.r2-foot .r2-step', { hasText: 'Бросить урон крита' }).click();
       await landed(page, n);
       assert.equal((await dice(page)).length, 4, 'кости урона крита удвоены: 4к12');
       await fits(page, 'урон крита');
@@ -258,7 +258,7 @@ test('крит золотой и сразу зовёт бросить урон �
       assert.match(await page.locator('.r2-pool').getAttribute('class') || '', /is-red/);
       assert.match(await page.locator('.r2-total').getAttribute('class') || '', /is-fumble/);
       assert.match(await page.locator('.r2-mean').innerText(), /промах/);
-      assert.equal(await page.locator('.r2-foot .r2-ans').count(), 0, 'спрашивать «Попал» незачем');
+      assert.deepEqual(await page.locator('.r2-foot .r2-btn').allInnerTexts(), ['Мимо'], 'спрашивать «Попал» незачем');
       await fits(page, 'промах');
     }
     assert.deepEqual(errors, []);
@@ -277,7 +277,7 @@ test('добавка к урону после броска: лежащий ку�
   await attack(page);
   await landed(page, n);
   n = await lands(page);
-  await page.locator('.r2-foot .r2-ans', { hasText: 'Попал' }).click();
+  await page.locator('.r2-foot .r2-step', { hasText: 'Попал' }).click();
   await landed(page, n);
   let d = await dice(page);
   assert.deepEqual(d.map((x) => x.id), ['d8']);
@@ -303,10 +303,10 @@ test('добавка к урону после броска: лежащий ку�
   assert.equal(Number(await page.locator('.r2-total').innerText()), before + d6.reduce((a, x) => a + x.value, 0));
   await fits(page, 'урон со скрытой атакой');
 
-  const flown = await page.evaluate(() => /** @type {any} */ (window).APP_TRAY_FLOWN || 0);
+  assert.equal(await page.locator('.r2-layer.is-open.is-use').count(), 1, 'добавка к урону окно применения не закрыла');
   await page.locator('.r2-done').click();
   await page.waitForFunction(() => /** @type {HTMLElement} */ (document.querySelector('.r2-layer')).hidden, null, { timeout: 15000 });
-  assert.ok(await page.evaluate(() => /** @type {any} */ (window).APP_TRAY_FLOWN || 0) > flown, 'числа перелетели в шторку');
+  await page.waitForSelector('.drawer-layer', { state: 'hidden' });
   assert.deepEqual(errors, []);
   await ctx.close();
 });
@@ -347,6 +347,111 @@ test('«Можно ещё к этому броску» и «Назад»: пер
   d = await dice(page);
   assert.deepEqual(d.map((x) => x.value), [first], 'после «Назад» кубик лёг тем же числом');
   assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('переброс выпал тем же числом: кубик всё равно бросают заново, а не молча оставляют прежний', async () => {
+  const ctx = await browser.newContext({ ...PHONES[0].options, hasTouch: true });
+  await fixDice(ctx, 'crit');
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl + 'stand/sheet/?tab=talk&ui=2&roll=self');
+  await waitReady(page);
+  let n = await lands(page);
+  await rollSkill(page, 'athletics');
+  await page.locator('.r2-layer.is-open').waitFor();
+  await throwDice(page);
+  await landed(page, n);
+  assert.deepEqual((await dice(page)).map((x) => x.value), [20]);
+  // переброс: выпадет снова 20 — новый кубик всё равно ждёт в руке, старый рука забрала
+  n = await lands(page);
+  await page.locator('.r2-zone .tb-more .tb-item').first().click();
+  await page.locator('.r2-zone .tb-apply').click();
+  assert.match(await page.locator('.r2-hint').innerText(), /новый кубик/);
+  await throwDice(page);
+  await landed(page, n);
+  assert.deepEqual((await dice(page)).map((x) => x.value), [20], 'на листе один к20: новый');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('преимущество, выбранное рукой, на один бросок: бросил — режим сам стал «Обычный»; отменил бросок — режим остался', async () => {
+  const ctx = await browser.newContext({ ...PHONES[0].options, hasTouch: true });
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl + 'stand/sheet/?tab=talk&ui=2&roll=self');
+  await waitReady(page);
+  const on = async () => (await page.locator('.side-top .mode-b.is-on').innerText()).split('\n')[0];
+  const inHand = () => page.evaluate(() => /** @type {any} */ (window).APP_TRAY.dice.filter((/** @type {any} */ d) => d.state === 'hand').length);
+  // левая шторка: «Преимущество», потом бросок — в руке два к20
+  await page.evaluate(() => {
+    const t = /** @type {Element} */ (document.elementFromPoint(40, 400));
+    const at = (/** @type {number} */ x) => new Touch({ identifier: 1, target: t, clientX: x, clientY: 400 });
+    t.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [at(40)], changedTouches: [at(40)] }));
+    t.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [at(260)] }));
+  });
+  await page.locator('.side-layer.is-open').waitFor();
+  await page.locator('.side-top .mode-b', { hasText: 'Преимущество' }).click();
+  assert.equal(await on(), 'Преимущество');
+  await page.locator('.side-r[data-skill="athletics"]').click();
+  await page.locator('.r2-layer.is-open').waitFor();
+  await page.waitForFunction(() => {
+    const t = /** @type {any} */ (window).APP_TRAY;
+    return t?.holding && t.dice.some((/** @type {any} */ d) => d.state === 'hand') && !t.dice.some((/** @type {any} */ d) => d.state === 'in');
+  }, null, { timeout: 15000 });
+  assert.equal(await inHand(), 2);
+  // кубики в руке, броска ещё не было: «Отменить бросок» возвращает всё, и режим тоже
+  await page.locator('.r2-foot .r2-cancel').click();
+  await page.waitForFunction(() => /** @type {HTMLElement} */ (document.querySelector('.r2-layer')).hidden, null, { timeout: 15000 });
+  assert.equal(await on(), 'Преимущество', 'бросок отменён — преимущество никуда не делось');
+  // бросили: режим отработал и сам вернулся на «Обычный»
+  const n = await lands(page);
+  await page.locator('.side-r[data-skill="athletics"]').click();
+  await page.locator('.r2-layer.is-open').waitFor();
+  await throwDice(page);
+  await landed(page, n);
+  assert.equal((await dice(page)).length, 2, 'бросок с преимуществом: два к20');
+  assert.equal(await on(), 'Обычный', 'после броска режим сам вернулся на «Обычный»');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('пока кубик летит, кнопки ждут; кубики не смогли нарисоваться — итог всё равно виден, окно не зависает', async () => {
+  const ctx = await browser.newContext({ ...PHONES[0].options, hasTouch: true });
+  await fixDice(ctx, 'mid');
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl + 'stand/sheet/?hero=berserk&tab=fight&ui=2&roll=auto');
+  await waitReady(page);
+  let n = await lands(page);
+  await attack(page);
+  // кубик в полёте: кнопки внизу стоят, но ждут (яркая кнопка, которая не отвечает, читается как зависание)
+  await page.locator('.r2-layer.is-open').waitFor();
+  const flying = await page.evaluate(() => ({
+    landed: !!document.querySelector('.r2-res.is-shown'),
+    off: [...document.querySelectorAll('.r2-foot .r2-btn')].map((b) => /** @type {HTMLButtonElement} */ (b).disabled),
+  }));
+  if (!flying.landed) assert.ok(flying.off.length > 0 && flying.off.every(Boolean), 'пока кубик летит, все кнопки внизу ждут');
+  await landed(page, n);
+  assert.deepEqual(await page.locator('.r2-foot .r2-btn').evaluateAll((a) => a.map((b) => /** @type {HTMLButtonElement} */ (b).disabled)), [false, false]);
+
+  // сцена кубиков отказала тремя способами: исключение, отказ, пустой ответ. Числа посчитаны ядром — итог показан
+  for (const how of ['throw', 'reject', 'empty']) {
+    await page.evaluate((how) => {
+      const t = /** @type {any} */ (window).APP_TRAY;
+      t.toss = how === 'throw' ? () => { throw new Error('сцена упала'); }
+        : how === 'reject' ? () => ({ done: Promise.reject(new Error('сцена упала')) })
+          : () => ({ done: Promise.resolve([]) });
+    }, how);
+    n = await lands(page);
+    await page.locator('.r2-foot .r2-step', { hasText: 'Мимо' }).click();
+    await page.waitForFunction(() => /** @type {HTMLElement} */ (document.querySelector('.r2-layer')).hidden, null, { timeout: 15000 });
+    await attack(page);
+    await landed(page, n);
+    assert.match((await page.locator('.r2-total').innerText()).trim(), /^\d+$/, `${how}: итог виден`);
+    assert.deepEqual(await page.locator('.r2-foot .r2-btn').evaluateAll((a) => a.map((b) => (b.textContent || '') + (/** @type {HTMLButtonElement} */ (b).disabled ? ' ждёт' : ''))), ['Попал', 'Мимо'], `${how}: кнопки отвечают`);
+  }
+  assert.deepEqual(errors.filter((e) => !/сцена упала/.test(e)), []);
   await ctx.close();
 });
 

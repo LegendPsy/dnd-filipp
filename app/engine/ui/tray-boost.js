@@ -959,10 +959,20 @@ function readLinks(zone, rules) {
     const t = e.target instanceof Element ? /** @type {HTMLElement|null} */ (e.target.closest('[data-tip], [data-desc]')) : null;
     if (!t) return;
     e.stopPropagation();
-    const ref = t.dataset.tip ? 'cond:' + t.dataset.tip : String(t.dataset.desc);
-    const d = descOf(ZONE_CTX.get(zone) || { rules }, ref) || (t.dataset.tip && tipOf(t.dataset.tip) ? { title: /** @type {any} */ (tipOf(t.dataset.tip)).n, sub: '', text: /** @type {any} */ (tipOf(t.dataset.tip)).f } : undefined);
-    if (d) read(zone, { title: d.title, sub: d.sub, text: d.text, ref, origin: 'origin' in d ? d.origin : undefined }, rules);
+    readLink(zone, t, rules);
   });
+}
+
+/**
+ * Описание нажатого названия (data-desc) или состояния (data-tip) — в зоне окна бросков, «Назад» возвращает зону как была.
+ * Так же открываются названия из шагов окна применения (roll2.js): карточка под окном не трогается.
+ * @param {HTMLElement} zone @param {HTMLElement} t нажатый узел @param {any} rules @returns {boolean} нашлось ли описание
+ */
+export function readLink(zone, t, rules) {
+  const ref = t.dataset.tip ? 'cond:' + t.dataset.tip : String(t.dataset.desc);
+  const d = descOf(ZONE_CTX.get(zone) || { rules }, ref) || (t.dataset.tip && tipOf(t.dataset.tip) ? { title: /** @type {any} */ (tipOf(t.dataset.tip)).n, sub: '', text: /** @type {any} */ (tipOf(t.dataset.tip)).f } : undefined);
+  if (d) read(zone, { title: d.title, sub: d.sub, text: d.text, ref, origin: 'origin' in d ? d.origin : undefined }, rules);
+  return !!d;
 }
 
 /** к4, +5 — что прибавит умение. @param {any} f */
