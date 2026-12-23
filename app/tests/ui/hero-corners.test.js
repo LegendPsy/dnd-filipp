@@ -5,7 +5,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady, OUT_DIR } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady, OUT_DIR, beShape } from '../helpers/browser.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
@@ -70,10 +70,7 @@ test('углы портрета: шестерёнка, «?», отмена, щи
     // облик зверя: свой портрет медальоном у своих хитов, не на углу
     await page.click('.tabbar .tab[data-tab="fight"]');
     await page.waitForTimeout(150);
-    await page.click('.fm-go');
-    await page.fill('.gr-find', 'медведь');
-    await page.click('.fm-c[data-creature="black-bear"]');
-    await page.click('.drawer-close');
+    await beShape(page, 'black-bear', { find: 'медведь' });
     await page.waitForTimeout(400);
     await corners(page, `${vp.width}: облик зверя`);
     assert.equal(await page.locator('.hero-top .ch-pic .ft-me').count(), 0, 'медальон не на портрете');
