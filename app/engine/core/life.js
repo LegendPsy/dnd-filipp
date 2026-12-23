@@ -49,9 +49,26 @@ export function breakConc(c, why) {
 function formGone(c, ids) {
   const st = c.st;
   if (!st.form || !ids.includes(st.form.via) || !c.rules.spells.get(st.form.via)) return;
+  formOff(c);
+}
+
+/**
+ * Своё тело возвращается: одно место на все выходы из облика (сам, хиты существа кончились, вышло время, упала
+ * концентрация). Запас действий существа (Чернильное облако) уходит вместе с ним.
+ * @param {Ctx} c @param {number} [over] сколько урона перешло на своё тело
+ */
+export function formOff(c, over = 0) {
+  const st = c.st;
+  bodyResOff(c, st.form.id);
   st.form = null;
-  c.emit('form.out', { over: 0 });
+  c.emit('form.out', { over });
   c.dirty();
+}
+
+/** Запас действий существа — заново: у нового тела он полный, у ушедшего его нет. @param {Ctx} c @param {string} id */
+export function bodyResOff(c, id) {
+  const x = c.rules.creatures.get(id);
+  for (const a of [...(x?.actions || []), ...(x?.bonus || []), ...(x?.reactions || [])]) if (a.use && c.st.res) delete c.st.res[a.id];
 }
 
 /**
@@ -210,9 +227,7 @@ export function damage(c, cmd) {
       return;
     }
     const via = st.form.via;
-    st.form = null;
-    c.emit('form.out', { over: rest });
-    c.dirty();
+    formOff(c, rest);
     // облик заклинания кончился на 0 хитов — заклинание кончается тоже (Превращение)
     if (st.conc?.id === via) breakConc(c, 'form');
     if (rest <= 0) {
@@ -827,7 +842,7 @@ export function effAdd(c, cmd) {
   if (raw?.form && raw.range !== 'self') {
     spellFormPick(c, raw, cmd.creature);
     spellFormEnter(c, raw, cmd.creature);
-    // облик наложил другой: концентрацию держит он (кончилась — «Вернуть свой облик»)
+    // облик наложил другой: концентрацию держит он (кончилась — «Снять облик»)
     c.st.form.by = n0 || 'другой';
     return;
   }

@@ -271,7 +271,8 @@ export function mountMagic2(app, ctx) {
   panel.setAttribute('aria-label', 'Умения и магия');
   const main = el('div', 'mg2-main');
   const top = el('header', 'mg2-top');
-  top.append(el('h2', 'mg2-title', 'Умения и магия'));
+  const title = el('h2', 'mg2-title', 'Умения и магия');
+  top.append(title);
   /*
    * Монеты цены хода (их вид выбрал Алексей 2026-12-19): нажал — монета вдавлена и обведена своим цветом, на листе
    * осталось только то, что тратит эту часть хода; ещё раз — лист как был. Без таймеров и мигания.
@@ -413,14 +414,14 @@ export function mountMagic2(app, ctx) {
 
   /** Собрать лист заново: разделы, группы, плитки. Прокрутку не трогает. */
   function build() {
-    const { sections, form } = magicSections(ctx);
+    const { sections } = magicSections(ctx);
+    // нечего накладывать (облик) — и в заголовке слова о магии нет
+    title.textContent = ctx.sheet.body && !sections.some((x) => x.key === 'spells' || x.key === 'book') ? 'Умения' : 'Умения и магия';
     const list = hl ? onlyCost(sections, hl) : sections;
     body.replaceChildren();
     secs = [];
     /** @type {string[]} */
     const says = [];
-    // в облике: чей это лист и что вернётся вместе со своим обликом
-    if (form) says.push(`В облике: ${form.n}.`, form.poly ? 'Свои умения и заклинания вернутся вместе с вашим обликом.' : form.cast ? '' : 'Заклинания вернутся вместе с вашим обликом.');
     if (hl && !list.length) says.push(`Нет ничего, что тратит ${COST_ACC[hl]}. Нажмите монету ещё раз, и вернётся всё.`);
     else if (!list.length) says.push('У героя пока нет заклинаний и умений с кнопкой. Они появятся здесь сами, когда герой их получит.');
     const line = says.filter(Boolean).join(' ');

@@ -942,12 +942,22 @@ export function checkHero(hero, rules) {
     const ids = hero.prefs.onMe;
     if (!Array.isArray(ids) || ids.length > 18 || ids.some((x) => typeof x !== 'string' || !x)) r.add('hero.prefs.onMe', 'свои плитки «На меня наложили» — список до 18 id');
   }
-  if (hero.prefs?.fight !== undefined) {
-    const f = hero.prefs.fight;
-    if (!isObj(f)) r.add('hero.prefs.fight', 'плитки «Боя» — запись по полям');
+  /** Набор плиток «Боя» по полям. @param {string} at @param {any} f */
+  const fightSet = (at, f) => {
+    if (!isObj(f)) r.add(at, 'плитки «Боя» — запись по полям');
     else for (const [k, ids] of Object.entries(f)) {
-      if (!['action', 'bonus', 'reaction', 'cls'].includes(k)) r.add(`hero.prefs.fight.${k}`, 'поле: action, bonus, reaction, cls');
-      else if (!Array.isArray(ids) || ids.length > 24 || ids.some((x) => typeof x !== 'string' || !x)) r.add(`hero.prefs.fight.${k}`, 'список до 24 ключей плиток');
+      if (!['action', 'bonus', 'reaction', 'cls'].includes(k)) r.add(`${at}.${k}`, 'поле: action, bonus, reaction, cls');
+      else if (!Array.isArray(ids) || ids.length > 24 || ids.some((x) => typeof x !== 'string' || !x)) r.add(`${at}.${k}`, 'список до 24 ключей плиток');
+    }
+  };
+  if (hero.prefs?.fight !== undefined) fightSet('hero.prefs.fight', hero.prefs.fight);
+  // у каждого облика свой набор: существо или облик своего тела
+  if (hero.prefs?.forms !== undefined) {
+    const forms = hero.prefs.forms;
+    if (!isObj(forms)) r.add('hero.prefs.forms', 'наборы плиток по обликам — запись');
+    else for (const [id, f] of Object.entries(forms)) {
+      if (!rules.creatures.has(id) && !rules.forms.looks.includes(id)) r.add(`hero.prefs.forms.${id}`, 'облика с таким именем нет');
+      else fightSet(`hero.prefs.forms.${id}`, f);
     }
   }
   if (hero.prefs !== undefined && !isObj(hero.prefs)) r.add('hero.prefs', 'привычки — запись');
@@ -1064,6 +1074,9 @@ function state(r, hero, rules, w) {
   for (const it of hero.bag?.items || []) scan(rules.items.get(it.id)?.acts);
   // действия внутри эффекта заклинания (Рывок «Поспешного отступления»): их свой эффект может пережить само заклинание до конца хода
   for (const sp of effActSpells(rules)) scan(sp.eff.acts);
+  // действия тела, чей облик принят (Чернильное облако осьминога)
+  const body = s.form ? rules.creatures.get(s.form.id) : undefined;
+  for (const k of ['actions', 'bonus', 'reactions']) scan(body?.[k]);
   for (const [id, v] of Object.entries(s.res || {})) {
     if (!res.has(id)) r.add('state.res', `ресурса «${id}» у героя нет`);
     count(`state.res.${id}`, v);
@@ -1199,8 +1212,10 @@ function state(r, hero, rules, w) {
       r.add('state.surge.rolls', 'одно или два выпавших на кости таблицы');
     }
   }
-  if (s.form != null && shape(r, 'state.form', s.form, ['id', 'via', 'hp'], ['left', 'by'])) {
+  if (s.form != null && shape(r, 'state.form', s.form, ['id', 'via', 'hp'], ['left', 'by', 'gear', 'rc'])) {
     if (!rules.creatures.has(s.form.id)) r.add('state.form', `существа «${s.form.id}» нет`);
+    if (s.form.gear !== undefined && s.form.gear !== 'on' && s.form.gear !== 'melt') r.add('state.form.gear', 'on (надето) или melt (слилось)');
+    if (s.form.rc !== undefined && !(Array.isArray(s.form.rc) && s.form.rc.every((/** @type {any} */ x) => rules.acts.has(x)))) r.add('state.form.rc', 'список действий существа, что перезаряжаются');
     if (!acts.has(s.form.via) && !rules.spells.has(s.form.via)) r.add('state.form.via', `«${s.form.via}» — у героя нет такого умения или заклинания`);
     hpOk('state.form.hp', s.form.hp);
   }

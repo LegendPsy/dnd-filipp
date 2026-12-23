@@ -1,13 +1,22 @@
-// Облик зверя на «Бою» (волна 1): друидка стенда. плитка «Дикий облик» → «Использовать» → список ядра с поиском → облик:
-// хиты и класс доспеха зверя, атаки зверя, полоса «В облике», шторка зверя, «Вернуть свой облик». Ошибок нет.
+// ОБЛИК НА ЛИСТЕ (Алексей 2026-12-23): принял облик — окна закрылись, лист перевернулся, и весь лист стал листом облика:
+// шапка, звериное сердце, поля «Боя», все вкладки и обе шторки. Чего в этом теле нельзя, того нигде нет. Снимается малым
+// знаком в шапке, с последствиями и согласием; при любом выходе лист переворачивается обратно.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady, OUT_DIR } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady, OUT_DIR, beShape, leaveShape, turned, openTab } from '../helpers/browser.js';
+import { scanLook } from '../helpers/sweep.js';
+import { badTouch } from '../helpers/touch.js';
+import { rules2014 } from '../../rules/2014/index.js';
+import { makeRules } from '../../engine/format/check.js';
+import { derive } from '../../engine/core/derive.js';
+import { DRUID14 } from '../../samples/druid14.js';
+import { WIZ20 } from '../../samples/wiz20.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
+const rules = makeRules(rules2014());
 
 before(async () => {
   server = await startServer();
@@ -18,66 +27,235 @@ after(async () => {
   await server?.close();
 });
 
-test('Дикий облик: стать волком, бить укусом, урон по зверю, вернуть свой облик', async () => {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+/** Герой уже в облике. @param {any} hero @param {string} id @param {string} via */
+function shaped(hero, id, via, hp = 0) {
+  const h = structuredClone(hero);
+  h.state = { ...h.state, form: { id, via, hp: { cur: hp || 60, temp: 0 }, left: '1 h' }, ...(rules.spells.has(via) ? { conc: { id: via } } : {}) };
+  return h;
+}
+
+/**
+ * Лист героя на телефоне. @param {any} hero
+ * @param {{tab?: string, w?: number, h?: number, calm?: boolean}} [o]
+ */
+async function open(hero, o = {}) {
+  const ctx = await browser.newContext({ viewport: { width: o.w || 390, height: o.h || 844 }, hasTouch: true, isMobile: true, reducedMotion: o.calm ? 'reduce' : 'no-preference' });
+  await ctx.addInitScript((h) => { /** @type {any} */ (globalThis).APP_STAND_HERO = h; }, hero);
+  const page = await ctx.newPage();
   const errors = watchErrors(page);
-  await page.goto(server.appUrl + 'stand/sheet/?hero=druid&tab=fight');
+  await page.goto(server.appUrl + `stand/sheet/?tab=${o.tab || 'fight'}`);
   await waitReady(page);
-  // вход один: плитка умения. Строки «стать зверем» над плитками нет (два входа в одно дело на одном экране)
-  assert.equal(await page.locator('.fm-row').count(), 0, 'в своём теле строки облика нет');
-  await page.locator('.ft-cls .ft-card', { hasText: 'Дикий облик' }).first().click();
-  await page.locator('.drawer-title', { hasText: 'Дикий облик' }).waitFor();
-  await page.locator('.drawer-layer.is-open .use-btn').click();
-  await page.locator('.fm-c').first().waitFor();
-  const all = await page.locator('.fm-c').count();
-  assert.ok(all > 10, 'звери на выбор');
-  assert.equal(await page.locator('.fm-c:has-text("летает")').count(), 0, 'на 5 уровне летающих нет');
-  await page.fill('.gr-find', 'волк');
-  await page.locator('.fm-c[data-creature="wolf"]').click();
-  await page.locator('.fm-row', { hasText: 'В облике: Волк' }).waitFor();
-  await page.waitForTimeout(500);
-  assert.match(await page.locator('.vit-hp').textContent() || '', /Хиты зверя.*11/);
+  if (!o.tab || o.tab === 'fight') await page.locator('.ft-fields[data-fit="1"]').waitFor();
+  return { ctx, page, errors };
+}
+
+/** Записать, как лист переворачивался: какая сторона уходила и что лежало на листе в первый миг. @param {import('playwright').Page} page */
+const watchTurn = (page) => page.evaluate(() => {
+  const w = /** @type {any} */ (globalThis);
+  w.turns = [];
+  const pane = /** @type {HTMLElement} */ (document.querySelector('.sheet-pane'));
+  new MutationObserver(() => {
+    const t = pane.dataset.turn;
+    if (t !== 'up' && t !== 'down') return;
+    const side = t === 'up' ? document.querySelector('.is-old-side') : pane;
+    w.turns.push({ t, n: side?.querySelector('.ch-name')?.textContent, open: document.querySelectorAll('.drawer-layer.is-open, .mg2-layer.is-open, .side-layer.is-open').length });
+  }).observe(pane, { attributes: true, attributeFilter: ['data-turn'] });
+});
+/** @param {import('playwright').Page} page */
+const turnsOf = (page) => page.evaluate(() => /** @type {any} */ (globalThis).turns);
+
+/** Плитки четырёх полей «Боя». @param {import('playwright').Page} page @returns {Promise<string[]>} */
+const fields = (page) => page.$$eval('.sheet-pane .ft-fields .ft-card-nm', (l) => l.map((x) => (x.textContent || '').replace(/\u00ad/g, '')));
+
+/** Провести пальцем по листу. @param {import('playwright').Page} page @param {number} x0 @param {number} x1 */
+async function swipe(page, x0, x1) {
+  const cdp = await page.context().newCDPSession(page);
+  const y = 420;
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x0, y }] });
+  for (let i = 1; i <= 8; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x0 + ((x1 - x0) * i) / 8, y }] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await page.waitForTimeout(450);
+}
+
+test('Дикий облик: лист переворачивается в волка и обратно, у каждой стороны свои плитки', async () => {
+  const { ctx, page, errors } = await open(DRUID14);
+  assert.equal(await page.locator('.fm-off').count(), 0, 'в своём теле снимать нечего');
+  const mine = await fields(page);
+  await watchTurn(page);
+  await beShape(page, 'wolf', { find: 'волк' });
+  assert.deepEqual(await turnsOf(page), [{ t: 'up', n: 'Тестовый друид', open: 0 }, { t: 'down', n: 'Волк', open: 0 }], 'окна закрылись, ушёл герой, лёг волк');
+  assert.equal(await page.locator('.vit-hp.is-beast, .hero-top.is-form .vit-hp').count(), 1);
+  assert.match(await page.locator('.vit-hp').textContent() || '', /11/);
   assert.match(await page.locator('.vit-ac').textContent() || '', /13/);
-  const atk = await page.locator('.ft-field[data-field="action"] .ft-card').allTextContents();
-  assert.ok(atk.some((t) => /Укус/.test(t)), 'атака зверя');
+  assert.match(await page.locator('.hero-top .hp-hint').textContent() || '', /свои/);
+  const wolf = await fields(page);
+  assert.ok(wolf.includes('Укус'), 'атака волка');
+  assert.equal(await page.locator('.ft-fields .sm2-cap').count(), 0, 'волк бьёт один раз');
+  assert.notDeepEqual(wolf, mine);
   await page.screenshot({ path: join(OUT_DIR, 'form-1-wolf.png') });
 
-  await page.click('.fm-row');
-  await page.locator('.drawer-title', { hasText: 'Волк' }).waitFor();
-  assert.match(await page.locator('.drawer-body').innerText(), /Хиты зверя\s+11 из 11/);
-  await page.locator('.drawer .go:has-text("Вернуть свой облик")').click();
-  await page.waitForTimeout(400);
-  assert.equal(await page.locator('.fm-row').count(), 0, 'вернулась в своё тело: строки облика нет');
-  assert.match(await page.locator('.vit-hp').textContent() || '', /^Хиты/);
+  // окно: последствия и согласие; закрыл — ничего не случилось
+  await page.locator('.hero-top .fm-off').click();
+  await page.locator('.drawer-title', { hasText: 'Снять облик?' }).waitFor();
+  const words = await page.locator('.drawer-layer.is-open .drawer').innerText();
+  for (const re of [/Хиты\s+Станут вашими: \d+ из \d+/, /Вернётся\s+Заклинания, умения, вещи/, /Чтобы превратиться снова/]) assert.match(words, re);
+  assert.equal(await page.locator('.drawer-layer.is-open .go').count(), 1, 'согласие одно, «нет» — закрыть окно');
+  await page.waitForTimeout(350);
+  await page.screenshot({ path: join(OUT_DIR, 'form-2-ask.png') });
+  await page.click('.drawer-close');
+  await page.locator('.drawer-layer').waitFor({ state: 'hidden' });
+  assert.equal(await page.locator('.fm-off').count(), 1, 'передумал — облик на месте');
+
+  await page.evaluate(() => { /** @type {any} */ (globalThis).turns.length = 0; });
+  await leaveShape(page);
+  assert.deepEqual((await turnsOf(page)).map((/** @type {any} */ x) => x.n), ['Волк', 'Тестовый друид']);
+  assert.deepEqual(await fields(page), mine, 'вернулись свои плитки');
   assert.deepEqual(errors, []);
-  await page.close();
+  await ctx.close();
+});
+
+test('лист переворачивается обратно при любом выходе: хиты облика кончились, шаг отменили', async () => {
+  const { ctx, page, errors } = await open(shaped(DRUID14, 'giant-scorpion', 'wild-shape', 3));
+  await watchTurn(page);
+  await page.click('.vit-hp');
+  await page.locator('.drawer-layer.is-open').waitFor();
+  await page.locator('.drawer-layer.is-open .ft-input-n').fill('10');
+  await page.locator('.drawer-layer.is-open .hp-pane .go').first().click();
+  await page.locator('.fm-off').waitFor({ state: 'detached' });
+  await turned(page);
+  assert.deepEqual((await turnsOf(page)).map((/** @type {any} */ x) => x.n), ['Гигантский скорпион', 'Тестовый друид'], 'облик не выдержал удара');
+  assert.equal(await page.locator('.drawer-layer.is-open').count(), 0);
+  await page.click('.hero-top .ft-undo');
+  await page.locator('.fm-off').waitFor();
+  await turned(page);
+  assert.equal((await turnsOf(page)).at(-1).n, 'Гигантский скорпион', 'отменили — снова скорпион');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('«меньше движения»: лист просто уже другой', async () => {
+  const { ctx, page, errors } = await open(shaped(DRUID14, 'giant-scorpion', 'wild-shape'), { calm: true });
+  await watchTurn(page);
+  await leaveShape(page);
+  assert.deepEqual(await turnsOf(page), []);
+  assert.equal(await page.locator('.ch-name').textContent(), 'Тестовый друид');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+// чужое тело по трём разным правилам: Дикий облик (ум свой, без заклинаний), Превращение (всё чужое), Изменение формы
+// (умения и заклинания с собой); и дикий облик 18 уровня, где друид уже колдует
+const BODIES = /** @type {[string, any, string, string][]} */ ([
+  ['друид 14, скорпион', DRUID14, 'giant-scorpion', 'wild-shape'],
+  ['друид 14, огненный элементаль', DRUID14, 'fire-elemental', 'elemental-wild-shape'],
+  ['волшебник 20, мамонт превращением', WIZ20, 'mammoth', 'polymorph'],
+  ['волшебник 20, воздушный мирмидон', WIZ20, 'air-myrmidon', 'shapechange'],
+]);
+for (const [name, base, id, via] of BODIES) test(`весь лист становится листом облика: ${name}`, async () => {
+  const hero = shaped(base, id, via);
+  const s = /** @type {any} */ (derive(hero, rules));
+  const being = /** @type {any} */ (rules.creatures.get(id)).n;
+  /** Чего в этом теле нельзя, поимённо: заклинания, умения, вещи и пассивные умения. */
+  const names = new Set([...s.acts.filter((/** @type {any} */ a) => a.ok !== false), ...s.attacks, ...s.feats.filter((/** @type {any} */ f) => !f.no), ...s.spells.flatMap((/** @type {any} */ b) => b.list || [])].map((x) => x.n));
+  const eyes = Object.keys(s.form.senses).some((k) => k.startsWith('dark')) ? ['Тёмное зрение'] : []; // у самого существа оно своё
+  const gone = [...new Set([...s.off, ...s.feats.filter((/** @type {any} */ f) => f.no)].map((/** @type {any} */ x) => x.n))].filter((n) => n && !names.has(n) && !eyes.includes(n));
+  if (via !== 'shapechange') assert.ok(gone.length > 3, 'есть что прятать');
+  for (const [w, h] of [[390, 844], [360, 640]]) {
+    const { ctx, page, errors } = await open(hero, { w, h });
+    const look = async (/** @type {string} */ at) => {
+      const lines = new Set((await page.locator('.sheet').innerText()).replace(/\u00ad/g, '').split('\n').map((x) => x.trim()));
+      assert.deepEqual(gone.filter((n) => lines.has(n)), [], `${w}, ${at}: на листе то, чего в облике нельзя`);
+      assert.deepEqual([...await page.evaluate(scanLook), ...await badTouch(page)], [], `${w}, ${at}: ничего не обрезано и не наезжает`);
+    };
+    for (const tab of ['fight', 'char', 'talk', 'bag', 'gear']) {
+      await openTab(page, tab);
+      await page.waitForTimeout(350);
+      assert.equal((await page.locator('.sheet-pane .ch-name').textContent())?.replace(/\u00ad/g, ''), being, `${tab}: в шапке существо`);
+      assert.equal(await page.locator('.hero-top .fm-off').count(), 1, `${tab}: снять облик можно отсюда`);
+      await look(tab);
+      if (tab === 'fight' && id === 'giant-scorpion') assert.equal((await page.locator('.ft-field[data-field="action"] .sm2-cap').innerText()).replace(/\u00a0/g, ' '), 'За одно действие: 2 × Клешня и Жало');
+      if (tab === 'char') {
+        assert.match(await page.locator('.p2-abs .p2-cell').first().innerText(), new RegExp(`Сила\\s+${s.form.scores.str}\\b`), 'Сила существа');
+      }
+    }
+    await openTab(page, 'fight');
+    await page.waitForTimeout(300);
+    await swipe(page, 60, w - 20);
+    assert.equal(await page.locator('.s2-h-note').innerText(), being);
+    await look('левая шторка');
+    await page.keyboard.press('Escape');
+    await page.mouse.click(w - 8, 300);
+    await page.waitForTimeout(450);
+    await page.click('.foot-all');
+    await page.locator('.mg2-layer.is-open').waitFor();
+    await page.waitForTimeout(400);
+    await look('правая шторка');
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }
+});
+
+test('вещи в диком облике: слились с телом или надеты — выбор на «Экипировке», «Предметы» говорят, где вещи', async () => {
+  const { ctx, page, errors } = await open(shaped(DRUID14, 'ape', 'wild-shape'), { tab: 'gear' });
+  assert.match(await page.locator('.fm-where').innerText(), /слились с телом/i);
+  assert.ok(await page.locator('.fm-where-i svg > *').count() > 0, 'знак нарисован');
+  assert.equal(await page.locator('.g2-slot').count(), 0, 'мест, на которых ничего нельзя, нет');
+  await page.locator('.fm-things .msw-b, .fm-things button', { hasText: 'Надеты' }).click();
+  await page.locator('.fm-worn .ft-card').first().waitFor();
+  assert.match(await page.locator('.fm-where').innerText(), /Надетое работает само/);
+  await page.screenshot({ path: join(OUT_DIR, 'form-3-worn.png') });
+  await openTab(page, 'bag');
+  assert.match(await page.locator('.fm-where').innerText(), /Сумка на вас/);
+  assert.equal(await page.locator('.b2-it').count(), 0);
+  await leaveShape(page);
+  assert.ok(await page.locator('.b2-it').count() > 0, 'в своём теле вещи снова в сумке');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('своё тело с новыми силами («Звёздный облик»): лист переворачивается, лицо и хиты свои, знак тот же', async () => {
+  for (const [w, h] of [[390, 844], [360, 640]]) {
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true });
+    const page = await ctx.newPage();
+    const errors = watchErrors(page);
+    await page.goto(server.appUrl + 'stand/sheet/?hero=stars&tab=fight');
+    await waitReady(page);
+    await page.locator('.ft-fields[data-fit="1"]').waitFor();
+    const mine = await fields(page), who = await page.locator('.ch-name').textContent();
+    await watchTurn(page);
+    await page.locator('.ft-cls .ft-card', { hasText: 'Звёздный облик' }).first().click();
+    await page.locator('.drawer-layer.is-open .use-btn').click();
+    await page.locator('.fm-off').first().waitFor();
+    await turned(page);
+    assert.equal((await turnsOf(page)).length, 2, 'перевернулся один раз');
+    assert.equal(await page.locator('.ch-name').textContent(), who);
+    // низ рамки сердца пустой: само остриё кончается раньше
+    const heart = await page.locator('.hero-top .hs-heart, .hero-top .vit-heart, .hero-top .hp-seal').first().boundingBox();
+    const off = await page.locator('.hero-top .fm-off').boundingBox();
+    assert.ok(heart && off && off.y >= heart.y + heart.height - 8, `${w}: знак под сердцем, а не на нём`);
+    assert.deepEqual([...await page.evaluate(scanLook), ...await badTouch(page)], [], `${w}: ничего не наезжает`);
+    await leaveShape(page);
+    assert.deepEqual(await fields(page), mine);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }
 });
 
 test('Круг Луны: облик действием, бонусным действием и облик элементаля открываются со своих плиток', async () => {
-  const { DRUID14 } = await import('../../samples/druid14.js');
-  for (const [name, some] of /** @type {[RegExp, RegExp][]} */ ([[/^Дикий облик$/, /опасность/i], [/^Дикий облик: быстрый$/, /опасность/i], [/^Облик элементаля$/, /Элементаль|элементаль/]])) {
-    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
-    await ctx.addInitScript((h) => { /** @type {any} */ (globalThis).APP_STAND_HERO = h; }, DRUID14);
-    const page = await ctx.newPage();
-    const errors = watchErrors(page);
-    await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
-    await waitReady(page);
-    await page.locator('.ft-fields[data-fit="1"]').waitFor();
+  for (const [name, some] of /** @type {[RegExp, RegExp][]} */ ([[/^Дикий облик$/, /Опасность/], [/^Дикий облик бонусным действием$|^Дикий облик: быстрый$/, /Опасность/], [/^Облик элементаля$/, /Элементаль|элементаль/]])) {
+    const { ctx, page, errors } = await open(DRUID14);
     assert.equal(await page.locator('.ft-cls .ft-card', { hasText: 'Лечение ячейкой в облике' }).count(), 0, 'в своём теле это умение места не занимает');
     // на «Бое» стоит столько, сколько влезло; все умения класса открывает знак класса
     await page.click('.ft-cls-mark');
-    const cell = page.locator('.drawer-layer.is-open .ft-pick-cell').filter({ has: page.locator('.ft-card-n, .ft-n, b', { hasText: name }) }).first();
-    await cell.click();
-    await page.locator('.drawer .use-btn', { hasText: 'Открыть карточку' }).click();
-    await page.locator('.drawer-title', { hasText: /облик/i }).waitFor();
-    // кнопка называет следующий шаг, описание уходит, на его месте — выбор зверя (Алексей 2026-12-23)
+    const card = page.locator('.drawer-layer.is-open .ft-pick-cell, .drawer-layer.is-open .ft-pick-scroll .ft-card').filter({ has: page.locator('.ft-card-nm', { hasText: name }) }).first();
+    await card.click();
+    await page.locator('.drawer-layer.is-open .use-btn', { hasText: 'Открыть карточку' }).click();
     await page.locator('.drawer-layer.is-open .use-btn', { hasText: 'Выбрать облик' }).click();
     await page.locator('.fm-c').first().waitFor();
-    assert.match(await page.locator('.drawer .fm-out').innerText(), some, String(name));
+    assert.match(await page.locator('.fm-out').innerText(), some, String(name));
     await page.locator('.fm-c').first().click();
-    await page.locator('.fm-row', { hasText: 'В облике:' }).waitFor();
-    // превратились — ни выбора зверя, ни описания под ним не осталось
-    await page.locator('.drawer-layer').waitFor({ state: 'hidden' });
+    await page.locator('.fm-off').first().waitFor();
+    await turned(page);
     assert.deepEqual(errors, []);
     await ctx.close();
   }

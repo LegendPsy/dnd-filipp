@@ -139,7 +139,7 @@ function whoStrip(ctx) {
 /** Языки метками; в карточке — что значит знать язык. @param {any} ctx */
 function langStrip(ctx) {
   const langs = (ctx.sheet.langs || []).map((/** @type {string} */ id) => LANGS[id] || id);
-  const { b, tags } = strip('rl-langs', 'Языки', () => ctx.drawer.show({
+  const { b, tags } = strip('rl-langs', ctx.sheet.shows.voice ? 'Языки' : 'Языки: понимаете, но в облике не говорите', () => ctx.drawer.show({
     title: 'Языки', sub: langs.join(', '),
     body: (/** @type {HTMLElement} */ x) => say(x, 'На этих языках вы говорите, читаете и пишете. Чужую речь без общего языка поймёт только магия: например, заклинания «Понимание языков» и «Языки».'),
   }));

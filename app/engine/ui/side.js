@@ -354,9 +354,8 @@ export function mountSide(app, ctx) {
     }
 
     // усиления бросков: свой вид; «сейчас» — кнопкой, «после провала» — пунктиром, предложат себя сами под броском
-    // Превращение и Истинный полиморф: свои умения уходят до возвращения облика
-    const poly = !!f && ctx.rules.spells.get(f.via)?.form?.kind === 'poly';
-    const all = poly ? [] : rollActs(ctx.rules, s, ctx.hero);
+    // чего облик не умеет, того в листе уже нет (core/forms.js)
+    const all = rollActs(ctx.rules, s, ctx.hero);
     // «после броска» с тем же запасом, что у кнопки «сейчас» (Везунчик: очко удачи и до, и после броска) — одной кнопкой
     const nowN = new Set(all.filter((a) => a.now && a.kind === 'act').map((a) => a.n));
     const acts = all.filter((a) => a.now || !nowN.has(a.n));

@@ -24,7 +24,7 @@ import { signed, plural, roman, minsWords, spellFacts, span, SPAN_WORDS } from '
 import { PROPS, dice } from './bag.js';
 import { el, btn, useBtn, say, sayMarked, modeRow, heroPic, rerollOffer, fitLabels, soft, warnNote, scrollNear } from './parts.js';
 import { castFlow, castWords, spellCost, spellReady, spendMarkOf } from './charges.js';
-import { formNow, formRow, creatureChooser, creatureSheet, enterSheet } from '../form.js';
+import { formNow, creatureChooser, creatureSheet, enterSheet, leaveSheet, multiCap } from '../form.js';
 import { compAsk, numAsk, isLongNum } from '../asks.js';
 import { modeSwitch } from '../modes.js';
 import { dressFacts } from '../cards.js';
@@ -92,8 +92,6 @@ export function mountFight(pane, ctx) {
   const down = downRow(ctx);
   if (down) { main.append(down); box.classList.add('is-down'); }
   // «Любимого» на «Бое» нет (Алексей 2026-12-20: звёздочку и строку убрать целиком, место отдано полю)
-  const fr = formRow(ctx);
-  if (fr) main.append(fr);
   const side = el('div', 'ft-side ft-fields');
   const f = fieldsOf(ctx);
   // ячейки заклинаний одной полосой над всеми блоками (схема В, Алексей 2026-12-19)
@@ -190,12 +188,17 @@ function fieldsOf(ctx) {
     return { key: r.key, cost: r.cost, rank: r.rank, n: actN(r.act), g: r.g, ref: actRef(ctx, r.act), make: () => (r.place === 'fight.class' ? clsChip(ctx, r.act) : moreCard(ctx, { kind: 'act', act: r.act, cost: r.cost })) };
   };
   /** @param {import('../../core/places.js').PlaceList} l */
-  const list = (l) => ({ id: l.id, all: l.all.map(item), items: l.items.map(item), picked: l.picked });
+  // mine — набор выбран для того вида, в каком герой сейчас: у облика он свой, и «Само» возвращает только его
+  const list = (l) => ({ id: l.id, all: l.all.map(item), items: l.items.map(item), picked: l.picked, mine: ctx.sheet.look ? !!l.mine : l.picked });
   const acts = P.cls.all.map((r) => r.act);
   const ts = turnState(ctx);
   const prev = ctx.ui.coins || (ctx.ui.coins = {});
   const mk = (/** @type {'action'|'bonus'|'reaction'} */ k) => costField(ctx, k, list(P[k]), ts, prev);
   const action = mk('action'), bonus = mk('bonus'), reaction = mk('reaction');
+  // в облике действие бьёт так, как бьёт это существо
+  const body = formNow(ctx);
+  const cap = body && multiCap(body.multi, (id) => (ctx.rules.creatures.get(body.id)?.actions || []).find((/** @type {any} */ a) => a.id === id)?.n);
+  if (cap) action.field.insertBefore(cap, action.grid);
   // бонусное и реакция делят строку, если у каждого не больше одной плитки (Алексей 2026-12-14); иначе — каждое своей строкой
   const shared = bonus.items.length <= 1 && reaction.items.length <= 1;
   const pair = el('div', shared ? 'ft-pair is-shared' : 'ft-pair');
@@ -224,7 +227,7 @@ function fieldCoin(ctx, k, back, prev) {
 /**
  * Поле одной цены хода: тонкая рамка и лёгкая заливка своего цвета, монета в левом верхнем углу, плитки в сетке.
  * Пустое поле остаётся маленьким — монета видна всегда: по ней видно, потрачено ли.
- * @param {any} ctx @param {string} k @param {{id: string, all: FieldItem[], items: FieldItem[], picked: boolean}} l @param {any} ts @param {Record<string,string>} prev @returns {Field}
+ * @param {any} ctx @param {string} k @param {{id: string, all: FieldItem[], items: FieldItem[], picked: boolean, mine: boolean}} l @param {any} ts @param {Record<string,string>} prev @returns {Field}
  */
 function costField(ctx, k, l, ts, prev) {
   const field = el('section', `ft-field is-${k}`);
@@ -234,7 +237,7 @@ function costField(ctx, k, l, ts, prev) {
   field.append(fieldCoin(ctx, k, back, prev), grid);
   field.dataset.place = l.id;
   if (!l.items.length) field.classList.add('is-empty');
-  return { id: l.id, field, grid, cols: 2, kind: k, items: l.items, all: l.all, picked: l.picked, empty: k === 'action' ? 'Атак нет: возьмите оружие на «Экипировке».' : 'нет' };
+  return { id: l.id, field, grid, cols: 2, kind: k, items: l.items, all: l.all, picked: l.picked, mine: l.mine, empty: k === 'action' ? 'Атак нет: возьмите оружие на «Экипировке».' : 'нет' };
 }
 
 /**
@@ -329,7 +332,7 @@ function pickSheet(ctx, k, note, want, fav = false) {
   };
 
   ctx.drawer.show({
-    title: `${FIELD_WORDS[k]} на «Бое»`, sub: `на «Бое» ${on.length} из ${fld.all.length}`,
+    title: `${FIELD_WORDS[k]} на «Бое»`, sub: `на «Бое» ${on.length} из ${fld.all.length}${ctx.sheet.look ? ` · набор облика «${ctx.sheet.look.n}»` : ''}`,
     body: (box) => {
       box.classList.add('ft-pick');
       if (wantIt && fav) {
@@ -403,7 +406,7 @@ function pickSheet(ctx, k, note, want, fav = false) {
         list.append(c);
       }
       scroll.append(wrap(list));
-      if (fld.picked) {
+      if (fld.mine) {
         const reset = btn('go go-2', () => save(undefined));
         reset.textContent = 'Само: заполнять по порядку';
         scroll.append(reset);
@@ -568,6 +571,8 @@ function clsTitle(ctx) {
  */
 function slotBar(ctx) {
   const s = ctx.sheet;
+  // в облике, где ячейки тратить не на что, полосы нет: место плиткам
+  if (!s.shows.slots) return null;
   /** @type {Map<number, {max: number, left: number, pact?: boolean}>} */
   const by = new Map();
   for (const x of s.slots || []) if (x.max > 0) by.set(x.lvl, { max: x.max, left: x.left });
@@ -598,7 +603,7 @@ function slotBar(ctx) {
  * начинал новый ряд, и рядом с одиночной плиткой оставалось место, которое нельзя было занять (Алексей 2026-12-23:
  * «ставятся на одно место, но занимают два»). Теперь плитки стоят подряд по 2, ровно в том порядке, как их поставил игрок.
  * Нет умений — блока нет. Что в блоке и в каком порядке, решает ядро (core/places.js: fightPlaces → cls, pools).
- * @param {any} ctx @param {{id: string, all: FieldItem[], items: FieldItem[], picked: boolean}} l @param {string[]} pools @returns {Field | null}
+ * @param {any} ctx @param {{id: string, all: FieldItem[], items: FieldItem[], picked: boolean, mine: boolean}} l @param {string[]} pools @returns {Field | null}
  */
 function clsBlock(ctx, l, pools) {
   const s = ctx.sheet;
@@ -642,7 +647,7 @@ function clsBlock(ctx, l, pools) {
     strip.hidden = !strip.childElementCount;
     strip.classList.toggle('is-two', strip.childElementCount > 1);
   };
-  return { id: l.id, field, grid, cols: 2, kind: 'cls', items: l.items, all: l.all, picked: l.picked, empty: '', top };
+  return { id: l.id, field, grid, cols: 2, kind: 'cls', items: l.items, all: l.all, picked: l.picked, mine: l.mine, empty: '', top };
 }
 
 /** Камешки запаса: больше many (8) — числом. @param {number} left @param {number} max @param {string} look классы знака (resLook) @param {number} [many] */
@@ -2411,7 +2416,7 @@ export function noLine(ctx, out, no, again) {
     'hp.heal': ['Открыть «Хиты»: лечение', () => hpSheet(ctx, 'heal')],
     'hp.damage': ['Открыть «Меня ранили»', () => hpSheet(ctx, 'hurt')],
     'roll.death': ['Открыть спасброски от смерти', () => hpSheet(ctx, 'death')],
-    'form.leave': ['Вернуть свой облик', () => { const r = ctx.play({ t: 'form.leave' }); if (r.no) { out.replaceChildren(el('span', '', r.no.n)); return; } ctx.redraw(); again(); }],
+    'form.leave': ['Снять облик', () => leaveSheet(ctx)],
     foe: ['Открыть цели боя', () => allFoesSheet(ctx)],
     'foe.add': ['Открыть цели боя', () => allFoesSheet(ctx)],
     party: ['Открыть «Партию»', () => ctx.go('party')],

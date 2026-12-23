@@ -205,7 +205,7 @@ function countIn(t) {
 /** @param {string} cls @param {string} text @param {Node} [lead] */
 function span(cls, text, lead) {
   const s = document.createElement('span');
-  s.className = 'mk ' + cls;
+  s.className = 'mk ' + cls + (text.length > 34 ? ' is-long' : ''); // длинное переносится, а не уходит за край окна
   if (lead) s.append(lead);
   s.append(text);
   return s;

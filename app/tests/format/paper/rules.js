@@ -9,6 +9,7 @@ import { spells } from './spells.js';
 import { items, creatures } from './things.js';
 import { moreSorcererSubclasses, moreSpells } from './sorcerer-books.js';
 import { play } from '../../../rules/2014/play.js';
+import { forms } from '../../../rules/2014/forms.js';
 import { rules2014 } from '../../../rules/2014/index.js';
 
 /** Настоящая запись главнее бумажной с тем же id (бумажной остаётся только та, которой в rules/2014 нет). @param {any[]} paper @param {any[]} real */
@@ -25,5 +26,6 @@ export function paperRules() {
     subclasses: [...subclasses, ...moreSorcererSubclasses],
     spells: realFirst([...spells, ...moreSpells], real.spells),
     play,
+    forms,
   });
 }

@@ -357,12 +357,8 @@
 .ft-me-hp { position: absolute; left: 50%; bottom: -12px; transform: translateX(-50%); white-space: nowrap; padding: 1px 4px; border-radius: 2px; font: 600 11px/1.1 var(--f-num); }
 .fight.is-form { position: relative; }
 .fight.is-form::after { content: ''; position: absolute; right: -6px; top: 30%; width: 44px; height: 90px; pointer-events: none; transform: rotate(-12deg); }
-.fight .fm-row { border-radius: 3px; }
 .ft-head .ft-beast[class*="bst-"] .ft-beast-l { font-size: 40px; margin: 0; }
 .bst-allosaurus .ft-beast-l, .bst-ankylosaurus .ft-beast-l, .bst-baboon .ft-beast-l, .bst-badger .ft-beast-l, .bst-polar-bear .ft-beast-l, .bst-warhorse .ft-beast-l, .bst-brontosaurus .ft-beast-l, .bst-camel .ft-beast-l, .bst-water-elemental .ft-beast-l, .bst-air-elemental .ft-beast-l, .bst-raven .ft-beast-l, .bst-giant-shark .ft-beast-l, .bst-giant-toad .ft-beast-l, .bst-giant-centipede .ft-beast-l, .bst-giant-wasp .ft-beast-l, .bst-giant-fire-beetle .ft-beast-l, .bst-giant-wolf-spider .ft-beast-l, .bst-hyena .ft-beast-l, .bst-vulture .ft-beast-l, .bst-riding-horse .ft-beast-l, .bst-earth-elemental .ft-beast-l, .bst-quipper .ft-beast-l, .bst-quetzalcoatlus .ft-beast-l, .bst-goat .ft-beast-l, .bst-killer-whale .ft-beast-l, .bst-cat .ft-beast-l, .bst-crab .ft-beast-l, .bst-blood-hawk .ft-beast-l, .bst-stirge .ft-beast-l, .bst-crocodile .ft-beast-l, .bst-rat .ft-beast-l, .bst-weasel .ft-beast-l, .bst-lion .ft-beast-l, .bst-flying-snake .ft-beast-l, .bst-bat .ft-beast-l, .bst-elk .ft-beast-l, .bst-dire-wolf .ft-beast-l, .bst-frog .ft-beast-l, .bst-mammoth .ft-beast-l, .bst-mastiff .ft-beast-l, .bst-sea-horse .ft-beast-l, .bst-mule .ft-beast-l, .bst-rhinoceros .ft-beast-l, .bst-deer .ft-beast-l, .bst-eagle .ft-beast-l, .bst-octopus .ft-beast-l, .bst-hunter-shark .ft-beast-l, .bst-panther .ft-beast-l, .bst-spider .ft-beast-l, .bst-cave-bear .ft-beast-l, .bst-plesiosaurus .ft-beast-l, .bst-pony .ft-beast-l, .bst-pteranodon .ft-beast-l, .bst-reef-shark .ft-beast-l, .bst-saber-toothed-tiger .ft-beast-l, .bst-scorpion .ft-beast-l, .bst-elephant .ft-beast-l, .bst-owl .ft-beast-l, .bst-stegosaurus .ft-beast-l, .bst-tiger .ft-beast-l, .bst-axe-beak .ft-beast-l, .bst-triceratops .ft-beast-l, .bst-aurochs .ft-beast-l, .bst-constrictor-snake .ft-beast-l, .bst-draft-horse .ft-beast-l, .bst-ape .ft-beast-l, .bst-black-bear .ft-beast-l, .bst-jackal .ft-beast-l, .bst-hawk .ft-beast-l, .bst-lizard .ft-beast-l { visibility: hidden; }
-.fight .fm-row { min-height: 34px; padding: 3px 10px; }
-.fight .fm-n { white-space: normal; overflow: visible; text-overflow: clip; font: 600 13.5px/1.15 var(--f-text); }
-.fight .fm-h { font: 400 11.5px/1.15 var(--f-text); }
 /* ── Главная (engine/ui/home.js): страница дневника на столе, записи героев с медальоном, «Создать героя» сургучом ── */
 .home-title { margin: 0; padding: 8px 40px 10px; font: 700 clamp(22px, 6.6vw, 28px)/1.1 var(--f-home, Georgia), Georgia, serif; text-align: center; }
 /* крестик удаления отодвинут от имени (2026-12-18): случайно не нажать вместо героя */
@@ -702,7 +698,7 @@
 /* ── Под палец (отчёт проверки 2026-12-18, шаг 5): нажимаемое не меньше 44 точек, текст не мельче 11 (проверка tests/ui/touch.test.js).
    Что крупное по виду, растёт само (min-height); что мелкое по виду (значки, «?», «i»), получает невидимую зону ::after вокруг себя —
    вид не меняется, палец попадает. Узкая высота экрана (@media выше) не отменяет: правила ниже идут последними. ── */
-.sheet :is(.tile:not(.vit-ac):not(.vit-hp), .pin, .chip, .bg-it, .ft-card, .ft-basic, .fm-row, .side-r, .mode-b, .party-tag, .tk-slots) { min-height: 44px; }
+.sheet :is(.tile:not(.vit-ac):not(.vit-hp), .pin, .chip, .bg-it, .ft-card, .ft-basic, .side-r, .mode-b, .party-tag, .tk-slots) { min-height: 44px; }
 
 .sheet .tk-slots { align-items: center; align-content: center; }
 .hero-top .ch-who { min-height: 44px; display: flex; align-items: center; position: relative; z-index: 1; margin-top: -10px; margin-bottom: -12px; } /* нижние 8 точек зоны над пустым верхом плашки хитов */
@@ -771,8 +767,6 @@
 /* запас двузначным числом («17/17») помещается в свою кнопку */
 .sheet .ft-cls-pool .ft-pips { flex-wrap: nowrap; white-space: nowrap; }
 .sheet .ft-cls-pool { width: auto; flex: none; padding-left: 2px; padding-right: 2px; }
-/* полоса «В облике: …»: слова по середине высоты, а не прижаты к верху */
-.fight .fm-row { align-items: center; }
 
 /* плашка «Действует» в верхнем ряду «Боя»: без концентрации пустое место под кольца не держим — слову нужна ширина
    («Бессознательный» рвался посреди слова; обход 2026-12-19). Длинное слово переносится по слогу (parts.js soft). */
@@ -882,3 +876,28 @@
 .hero-top .hp-none { margin: 4px 0 6px; padding: 0; font: 400 12.5px/1.25 var(--f-text); color: var(--c-ink-soft); }
 .hero-top .ch-right { position: relative; }
 .hero-top .top-mark { position: absolute; right: 0; bottom: 0; min-width: 44px; min-height: 44px; z-index: 2; }
+
+/* ── Облик на листе (form.js): знак «снять» под сердцем, окно последствий, вещи, слитые с телом ── */
+.hero-top.has-mark .ch-subb { padding-right: 54px; }
+/* шапка своего тела: строки «свои хиты» нет, и знак встал бы на сердце — место под ним оставляет строка героя */
+.hero-top.has-mark:not(.is-form) .ch-subb { min-height: 56px; align-content: end; }
+.fm-off { appearance: none; box-sizing: border-box; width: 48px; height: 46px; padding: 3px 0 4px; display: grid; justify-items: center; align-content: center; gap: 1px;
+  border: 1px solid var(--c-line, rgba(239, 231, 216, .28)); border-radius: 10px; background: rgba(255, 255, 255, .05); color: var(--c-accent); font: inherit; }
+.fm-off-i { display: block; width: 24px; height: 24px; }
+.fm-off-i svg { display: block; width: 100%; height: 100%; }
+.fm-off-n { font: 500 11px/1.1 var(--f-text); color: var(--c-ink); }
+.fm-then { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 12px; margin: 2px 0 12px; }
+.fm-then dt { font: 400 13px/1.35 var(--f-text); color: var(--c-ink-soft); }
+.fm-then dd { margin: 0; font: 400 15px/1.35 var(--f-text); color: var(--c-ink); }
+.fm-things { display: grid; align-content: start; gap: 12px; padding-top: 12px; overflow-y: auto; min-height: 0; }
+.fm-where { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 12px; background: var(--groove-bg, rgba(0, 0, 0, .26)); }
+.fm-where-i { flex: none; width: 34px; height: 34px; color: var(--c-accent); opacity: .85; }
+.fm-where-i svg { display: block; width: 100%; height: 100%; }
+.fm-where-t b { font: 600 16px/1.2 var(--f-text); color: var(--c-ink); }
+.fm-where-t p { margin: 4px 0 0; font: 400 14px/1.35 var(--f-text); color: var(--c-ink-soft); }
+.fm-worn { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+
+/* лист переворачивается (turn-over.js): слепок старой стороны лежит точно на листе и при повороте проходит над вкладками */
+.sheet > .sheet-pane.is-old-side { z-index: 6; position: relative; }
+.sheet > .sheet-pane[data-turn='down'] { z-index: 6; position: relative; }
+.sheet > .sheet-pane { grid-column: 1; }

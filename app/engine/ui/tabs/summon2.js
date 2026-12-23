@@ -33,7 +33,7 @@ import {
   costSign, costOpen, modeRow, COST_WORDS, BASIC_TEXT, useMark, inWin, coin, turnKey, roundLine, hpSheet, spellSheet, atkSheet,
 } from './fight.js';
 import { actsOf } from '../drawer.js';
-import { formNow } from '../form.js';
+import { formNow, multiCap } from '../form.js';
 import { tile } from '../tile.js';
 import { markPlace, wholeWords } from '../place.js';
 import { beingGlyph } from '../being-signs.js';
@@ -299,7 +299,8 @@ function fieldsOf(ctx, x) {
   const thing = s.noHarm || s.noCheck;
   if (by.action.length || !thing) {
     const f = costField(ctx, x, 'action', by.action);
-    if (s.multi && s.multi.list.reduce((/** @type {number} */ k, /** @type {any} */ m) => k + m.n, 0) > 1) f.insertBefore(el('p', 'sm2-cap', multiWords(s)), f.querySelector('.ft-grid'));
+    const cap = multiCap(s.multi?.list, multiName(s));
+    if (cap) f.insertBefore(cap, f.querySelector('.ft-grid'));
     if (!thing) f.append(basicRow(ctx, x));
     out.push(f);
   }
@@ -584,11 +585,8 @@ function nowStrip(ctx, x, list, call) {
   return sec;
 }
 
-/** «Мультиатака за одно действие: 2 × Когти, Укус». @param {any} s */
-function multiWords(s) {
-  const p = s.multi.list.map((/** @type {any} */ m) => `${m.n > 1 ? `${m.n} × ` : ''}${doings(s).find((/** @type {any} */ a) => (a.with ?? a.id) === m.a)?.n || m.a}`);
-  return `За одно действие: ${p.join(' и ')}`;
-}
+/** Имя атаки из состава мультиатаки. @param {any} s @returns {(id: string) => string|undefined} */
+const multiName = (s) => (id) => doings(s).find((/** @type {any} */ a) => (a.with ?? a.id) === id)?.n;
 
 /** Общие действия одним рядом. @param {any} ctx @param {Being} x */
 function basicRow(ctx, x) {
@@ -658,7 +656,7 @@ function doSheet(ctx, uid, key, note, react = false) {
       const line = facts.filter(Boolean).join(' · ');
       if (line) box.append(el('p', 'drawer-text', cap(line)));
       if (a.note) say(box, cap(a.note));
-      if (a.with !== undefined && a.inMulti && !react) box.append(el('p', 'drawer-foot', `${multiWords(s)}. Каждая атака бросается отдельно.`));
+      if (a.with !== undefined && a.inMulti && !react) box.append(el('p', 'drawer-foot', `${multiCap(s.multi.list, multiName(s))?.textContent}. Каждая атака бросается отдельно.`));
       const flow = el('div', 'ft-flow');
       if (a.with !== undefined) {
         const near = nearTrait(ctx, s);
