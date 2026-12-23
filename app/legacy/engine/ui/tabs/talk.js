@@ -4,7 +4,7 @@ import { LANGS, ABOUT, ALIGNMENTS } from '../../format/dict.js';
 import { backgroundTexts } from '../../../texts/ru/backgrounds/index.js';
 import { raceTexts } from '../../../texts/ru/races/index.js';
 import { el, btn, say, sayMarked, vals } from './parts.js';
-const ALIGN_WHY = ({
+export const ALIGN_WHY = ({
     lg: 'Держит слово, чтит закон и помогает тем, кто в беде.',
     ng: 'Делает добро, как умеет, без оглядки на правила.',
     cg: 'Делает добро по совести, а приказы и законы ему не указ.',
@@ -66,7 +66,7 @@ export function mountTalk(pane, ctx) {
     box.append(lg);
     box.append(notesCard(ctx));
 }
-const OLD_CAT = 'Заметки';
+export const OLD_CAT = 'Заметки';
 const OLD_N = 'Прежние заметки';
 export function noteGroups(hero) {
     var _a, _b, _c;
@@ -123,7 +123,7 @@ function plain(box, text) {
     const p = el('p', 'drawer-text rp-note-t', text);
     box.append(p);
 }
-function noteView(ctx, x) {
+export function noteView(ctx, x, onEdit = () => noteEdit(ctx, x, x.cat, true)) {
     ctx.drawer.show({
         title: x.n, sub: x.cat,
         body: (box) => {
@@ -134,7 +134,7 @@ function noteView(ctx, x) {
             if (x.old)
                 box.append(el('p', 'drawer-foot', 'Это ваши заметки из прежнего поля. Нажмите «Изменить», чтобы дать им своё название и категорию.'));
             const row = el('div', 'rp-acts');
-            const edit = btn('go', () => noteEdit(ctx, x, x.cat, true));
+            const edit = btn('go', onEdit);
             edit.textContent = 'Изменить';
             const out = el('p', 'drawer-foot');
             const del = btn('go rp-del', () => {

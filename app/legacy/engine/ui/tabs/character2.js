@@ -15,7 +15,6 @@ import { derive, PACT_RES } from '../../core/derive.js';
 import { actName, backWords } from './fight.js';
 import { vitList, abilityList, quietList, defGroups, defTag, defName, profGroups, magSheet, defSheet, profsSheet, restSheet, condSheet, resSheet, resList, } from './character.js';
 export function mountCharacter2(pane, ctx) {
-    var _a;
     const s = ctx.sheet;
     const calm = calmSheet(ctx);
     const root = el('div', 'p2');
@@ -45,10 +44,15 @@ export function mountCharacter2(pane, ctx) {
     top.append(bodyStrip(ctx, calm, quiet.filter((x) => x.kind !== 'pas')));
     top.append(profsStrip(ctx));
     now.append(stocks(ctx), navRow(ctx));
-    const more = () => top.classList.toggle('has-more', top.scrollHeight - top.scrollTop - top.clientHeight > 2);
+    edgeMelt(top);
+}
+export function edgeMelt(top) {
+    var _a;
+    const more = () => { top.classList.toggle('has-more', top.scrollHeight - top.scrollTop - top.clientHeight > 2); };
     top.addEventListener('scroll', more, { passive: true });
     requestAnimationFrame(more);
     (_a = document.fonts) === null || _a === void 0 ? void 0 : _a.ready.then(() => requestAnimationFrame(more));
+    return more;
 }
 function calmSheet(ctx) {
     var _a, _b;
@@ -157,7 +161,7 @@ function spellRow(ctx, calm, sc, many) {
     row.append(head, cell(ctx, calm, { k: 'dc.' + sc.cls, n: 'Сложность', v: `${sc.dc}`, open: (more) => magSheet(ctx, sc, more, 'dc') }), cell(ctx, calm, { k: 'atk.' + sc.cls, n: 'Атака', v: signed(sc.atk), open: (more) => magSheet(ctx, sc, more, 'atk') }));
     return row;
 }
-function strip(cls, cap, onTap) {
+export function strip(cls, cap, onTap) {
     const b = btn('p2-strip ' + cls, onTap);
     b.append(el('span', 'p2-sl', cap));
     const tags = el('span', 'p2-tags');

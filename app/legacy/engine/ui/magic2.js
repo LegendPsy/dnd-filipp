@@ -15,7 +15,7 @@ const TAB_WORDS = ({ acts: 'Умения', spells: 'Заклинания', book:
 const SRC_KIND = { class: 'класс', common: 'класс', subclass: 'подкласс', race: 'раса', bg: 'предыстория', feat: 'черта', option: 'выбор' };
 const COST_ACC = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакцию' };
 const LEFT_AT = new Map();
-function featSrc(ctx, f, form) {
+export function featSrc(ctx, f, form) {
     var _a;
     if (f.beast)
         return { n: form || 'облик', alt: 'облик' };
@@ -149,6 +149,26 @@ export function magicSections(ctx) {
 export function onlyCost(list, cost) {
     return list.map((sec) => ({ ...sec, note: '', groups: sec.groups.map((g) => ({ ...g, cells: g.cells.filter((c) => c.t.cost === cost) })).filter((g) => g.cells.length) }))
         .filter((sec) => sec.groups.length);
+}
+export function fitCells(body) {
+    for (const h of (body.querySelectorAll('.ft-card-h[data-short]')))
+        shortHint(h);
+    const tight = [];
+    for (const b of (body.querySelectorAll('.ft-card[data-tile]'))) {
+        const nm = (b.querySelector('.ft-card-nm'));
+        const h = (b.querySelector('.ft-card-h'));
+        if ((nm && (nm.scrollWidth > nm.clientWidth + 0.5 || nm.scrollHeight > nm.clientHeight + 3)) || (h && h.scrollWidth > h.clientWidth + 0.5))
+            tight.push(b);
+    }
+    for (const b of tight)
+        wholeWords(b);
+    for (const b of tight) {
+        const h = (b.querySelector('.ft-card-h.is-gone'));
+        if (!h || !b.dataset.alt)
+            continue;
+        h.textContent = b.dataset.alt;
+        h.classList.remove('is-gone');
+    }
 }
 export function mountMagic2(app, ctx) {
     const layer = el('div', 'mg-layer mg2-layer');
@@ -347,31 +367,11 @@ export function mountMagic2(app, ctx) {
         }
         if (hl && list.length)
             body.append(el('p', 'm2-say is-foot', `Здесь только то, что тратит ${COST_ACC[hl]}. Нажмите монету ещё раз, и вернётся всё.`));
-        fit();
+        fitCells(body);
         drawTabs(sections);
         if (cur >= secs.length)
             cur = Math.max(0, secs.length - 1);
         mark();
-    }
-    function fit() {
-        for (const h of (body.querySelectorAll('.ft-card-h[data-short]')))
-            shortHint(h);
-        const tight = [];
-        for (const b of (body.querySelectorAll('.ft-card[data-tile]'))) {
-            const nm = (b.querySelector('.ft-card-nm'));
-            const h = (b.querySelector('.ft-card-h'));
-            if ((nm && (nm.scrollWidth > nm.clientWidth + 0.5 || nm.scrollHeight > nm.clientHeight + 3)) || (h && h.scrollWidth > h.clientWidth + 0.5))
-                tight.push(b);
-        }
-        for (const b of tight)
-            wholeWords(b);
-        for (const b of tight) {
-            const h = (b.querySelector('.ft-card-h.is-gone'));
-            if (!h || !b.dataset.alt)
-                continue;
-            h.textContent = b.dataset.alt;
-            h.classList.remove('is-gone');
-        }
     }
     function drawTabs(all) {
         tabs.replaceChildren();

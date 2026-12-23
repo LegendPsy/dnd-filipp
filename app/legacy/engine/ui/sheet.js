@@ -24,6 +24,7 @@ import { rollWay } from './roll-way.js';
 import { enablePress } from './press.js';
 import { mountCharacter } from './tabs/character.js';
 import { mountCharacter2 } from './tabs/character2.js';
+import { mountTalk2 } from './tabs/talk2.js';
 import { mountTalk } from './tabs/talk.js';
 import { mountBag } from './tabs/bag.js';
 import { mountBag2 } from './tabs/bag2.js';
@@ -40,7 +41,7 @@ import { mountTabOrder } from './tab-order.js';
 import { mountBar2, flipBody, flipRev } from './tabbar2.js';
 export const TABS = [
     { id: 'char', n: 'Персонаж', icon: 'tab-char', mount: (pane, ctx) => (isV2() ? mountCharacter2(pane, ctx) : mountCharacter(pane, ctx)), top: helpTop('char') },
-    { id: 'talk', n: 'Отыгрыш', icon: 'tab-talk', mount: mountTalk, calm: true, top: helpTop('talk'), back: 'char' },
+    { id: 'talk', n: 'Отыгрыш', icon: 'tab-talk', mount: (pane, ctx) => (isV2() ? mountTalk2(pane, ctx) : mountTalk(pane, ctx)), calm: true, top: helpTop('talk'), back: 'char' },
     { id: 'fight', n: 'Бой', icon: 'tab-fight', mount: mountFight, top: fightTop },
     { id: 'field', n: 'Поле боя', icon: 'tab-field', mount: mountField, fight: true, archived: true },
     { id: 'bag', n: 'Предметы', icon: 'tab-bag', mount: (pane, ctx) => (isV2() ? mountBag2(pane, ctx) : mountBag(pane, ctx)), top: helpTop('bag') },
