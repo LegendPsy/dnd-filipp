@@ -20,7 +20,7 @@ const PH = PHONES[1]; // iPhone SE: самый низкий экран, прят
 /** В открытой шторке: кнопки использования ниже видимой части текста. */
 function hidden() {
   // тот же список, что STAY в engine/ui/drawer.js
-  const STAY = '.drawer-up, .bg-drop, .bg-pin, .bg-more, .bg-curse-tell, .bg-curse, .bg-price, .bg-sell, .bg-off, .bg-own-add, .gr-acts, .cond-exh-pm, .ft-pick-wrap, .ft-grid, .ft-bact, .fx-row, [data-stay]';
+  const STAY = '.drawer-up, .pk, .bg-drop, .bg-pin, .bg-more, .bg-curse-tell, .bg-curse, .bg-price, .bg-sell, .bg-off, .bg-own-add, .gr-acts, .cond-exh-pm, .ft-pick-wrap, .ft-grid, .ft-bact, .fx-row, [data-stay]';
   const d = document.querySelector('.drawer');
   const body = d?.querySelector(':scope > .drawer-body');
   if (!d || !body) return null;

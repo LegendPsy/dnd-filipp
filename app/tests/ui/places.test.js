@@ -36,7 +36,7 @@ test('окно с общей плиткой кладёт её в место; д�
     if (f === 'tile.js' || f === 'place.js') continue;
     const src = readFileSync(join(UI, f), 'utf8');
     const takes = /import \{[^}]*\btile(El)?\b[^}]*\} from '(\.\.?\/)+tile\.js'/.test(src);
-    if (takes && !/dataset\.place\b|\bfillPlace\b|\bfitPlaces\b|\bmarkPlace\b/.test(src)) found.push(f);
+    if (takes && !/dataset\.place\b|\bfillPlace\b|\bfitPlaces\b|\bmarkPlace\b|\bpickList\(|\btray\(/.test(src)) found.push(f);
   }
   assert.deepEqual(found.sort(), [...DEBT].sort(), 'плитки без места: дайте окну места (engine/ui/place.js); перевели окно — уберите его из ДОЛГА');
 });

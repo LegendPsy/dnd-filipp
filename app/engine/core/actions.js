@@ -2988,7 +2988,7 @@ function ifGo(c, cond) {
  */
 function formPick(c, raw, view, id) {
   const f = view?.form || {};
-  const ok = (/** @type {any} */ x) => x.type === (raw.form.from?.type ?? x.type) && (x.cr ?? 0) <= (f.cr ?? 0) &&
+  const ok = (/** @type {any} */ x) => x.type === (raw.form.from?.type ?? x.type) && x.cr !== null && (x.cr ?? 0) <= (f.cr ?? 0) &&
     (f.swim || !x.speed?.swim) && (f.fly || !x.speed?.fly) && (!raw.form.from?.only || raw.form.from.only.includes(x.id));
   if (!id) {
     const from = [...c.rules.creatures.values()].filter(ok).map((/** @type {any} */ x) => x.id);
@@ -2997,6 +2997,7 @@ function formPick(c, raw, view, id) {
   const x = c.rules.creatures.get(id);
   if (!x) c.no('none', 'Такого существа нет в правилах');
   if (x.type !== (raw.form.from?.type ?? x.type)) c.no('form-type', 'Этот облик — только зверь');
+  if (x.cr === null) c.no('form-type', `«${x.n}» — призванное существо, а не зверь, которого можно увидеть`);
   if ((x.cr ?? 0) > (f.cr ?? 0)) c.no('form-cr', `«${x.n}» слишком сильный: можно с показателем опасности до ${f.cr}`);
   if (x.speed?.swim && !f.swim) c.no('form-swim', 'Зверя с плаванием можно с 4 уровня');
   if (x.speed?.fly && !f.fly) c.no('form-fly', 'Зверя с полётом можно с 8 уровня');
@@ -3027,12 +3028,13 @@ export function spellFormPick(c, rec, id) {
   const fits = (/** @type {any} */ x) => (!f.from?.type || x.type === f.from.type) && !(f.from?.not || []).includes(x.type) && (!f.from?.only || f.from.only.includes(x.id));
   const what = f.from?.type ? (D.CREATURE_TYPES[f.from.type] || 'существо').toLowerCase() : 'существо';
   if (!id) {
-    const from = [...c.rules.creatures.values()].filter((x) => fits(x) && (x.cr ?? 0) <= max).map((x) => x.id);
+    const from = [...c.rules.creatures.values()].filter((x) => fits(x) && x.cr !== null && (x.cr ?? 0) <= max).map((x) => x.id);
     c.no('need', 'В кого превратиться?', { need: { field: 'creature', n: `${what[0].toUpperCase()}${what.slice(1)} с показателем опасности до ${max}`, from } });
   }
   const x = c.rules.creatures.get(id);
   if (!x) c.no('none', 'Такого существа нет в правилах');
   if (!fits(x)) c.no('form-type', f.from?.type ? `«${rec.n}» превращает только в такой вид: ${what}` : `«${rec.n}» не превращает в ${(D.CREATURE_TYPES[x.type] || x.type).toLowerCase()}`);
+  if (x.cr === null) c.no('form-type', `«${x.n}» — призванное существо без показателя опасности: в него не превратиться`);
   if ((x.cr ?? 0) > max) c.no('form-cr', `«${x.n}» слишком сильный: можно с показателем опасности до ${max} (ваш уровень)`);
 }
 

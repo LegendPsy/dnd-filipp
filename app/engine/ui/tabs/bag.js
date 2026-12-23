@@ -18,6 +18,7 @@ import { descLink, actRef } from '../desc.js';
 import { tileOf, tileEl } from '../tile.js';
 import { markPlace, wholeWords } from '../place.js';
 import { lineIcon } from '../icons.js';
+import { pickList, setPicked } from '../picks.js';
 import { actsOf } from '../drawer.js';
 import { placesOf } from './gear.js';
 import { chargeBlock, itemSpells } from './charges.js';
@@ -150,27 +151,20 @@ export function handSheet(ctx) {
       say(box, 'Нажмите на вещь, и она встанет на первую полку «Предметов». Закрепить можно до шести. Нажмите ещё раз, чтобы убрать.');
       const out = el('p', 'ft-note');
       /** @type {any[]} */
-      const items = ctx.hero.bag?.items || [];
-      for (const g of GROUPS) {
-        const mine = items.filter((it) => shelfOf(ctx, it) === g.id).sort((a, b) => COLLATOR.compare(rowName(ctx, a), rowName(ctx, b)));
-        if (!mine.length) continue;
-        box.append(el('h3', 'ft-h3', g.n));
-        const wrap = el('div', 'ft-types bg-hand-pick');
-        for (const it of mine) {
-          const on = pins.some((p) => p.k === 'item' && p.id === it.uid);
-          const b = btn('ft-chip', () => {
-            const r = ctx.play({ t: 'pin', k: 'item', id: it.uid, on: !on });
-            if (r.no) { out.textContent = r.no.n; return; }
-            ctx.redraw();
-            handSheet(ctx);
-          });
-          b.dataset.uid = it.uid;
-          b.classList.toggle('is-on', on);
-          b.textContent = rowName(ctx, it);
-          wrap.append(b);
-        }
-        box.append(wrap);
-      }
+      const items = [...(ctx.hero.bag?.items || [])].sort((a, b) => COLLATOR.compare(rowName(ctx, a), rowName(ctx, b)));
+      const picks = items.map((it) => {
+        const on = pins.some((p) => p.k === 'item' && p.id === it.uid);
+        const t = tileEl(tileOf(ctx, { kind: 'item', it }), () => {
+          const r = ctx.play({ t: 'pin', k: 'item', id: it.uid, on: !on });
+          if (r.no) { out.textContent = r.no.n; out.scrollIntoView({ block: 'nearest' }); return; }
+          ctx.redraw();
+          handSheet(ctx);
+        }, { cls: 'bg-hand-r' });
+        t.dataset.uid = it.uid;
+        setPicked(t, on);
+        return { el: t, n: rowName(ctx, it), g: on ? 'top' : shelfOf(ctx, it) };
+      });
+      box.append(pickList('bag.hand', picks, { findCls: 'gr-find', groups: [{ key: 'top', title: 'Закреплены' }, ...GROUPS.map((g) => ({ key: g.id, title: g.n }))] }));
       box.append(out);
     },
   });
@@ -570,31 +564,17 @@ function scrollPicker(ctx, wrap, it, raw, show, out) {
   say(wrap, 'Это решает мастер или находка. Читать свиток можно, только если заклинание есть в списке вашего класса.');
   const lists = new Set((ctx.sheet.spellcasting || []).map((/** @type {any} */ x) => castOf(ctx.rules, x.cls, ctx.sheet.subs?.[x.cls])?.list).filter(Boolean));
   const mine = /** @type {any[]} */ ([...ctx.rules.spells.values()]).filter((s) => s.lvl === lvl && s.lists.some((/** @type {string} */ l) => lists.has(l))).sort((a, b) => a.n.localeCompare(b.n, 'ru'));
-  const find = /** @type {HTMLInputElement} */ (el('input', 'bg-find'));
-  find.type = 'search';
-  find.placeholder = 'Название заклинания';
-  find.setAttribute('aria-label', 'Заклинание на свитке');
-  const list = el('div', 'bg-pick bg-pick-short');
-  const draw = () => {
-    list.replaceChildren();
-    const words = find.value.toLowerCase().replace(/ё/g, 'е').split(/\s+/).filter(Boolean);
-    const found = mine.filter((s) => words.every((w) => s.n.toLowerCase().replace(/ё/g, 'е').includes(w)));
-    for (const s of found.slice(0, 40)) {
-      const row = btn('bg-pick-r', () => {
-        const r = ctx.play({ t: 'item.write', uid: it.uid, spell: s.id });
-        if (r.no) { out.textContent = r.no.n; return; }
-        ctx.redraw();
-        show();
-      });
-      row.dataset.id = s.id;
-      row.append(el('span', 'bg-pick-n', s.n));
-      list.append(row);
-    }
-    if (!found.length) list.append(el('p', 'drawer-text', mine.length ? 'Такого заклинания в ваших списках нет.' : 'В списках ваших классов заклинаний этого круга нет: этот свиток вам не прочесть.'));
-  };
-  find.addEventListener('input', draw);
-  draw();
-  wrap.append(find, list);
+  if (!mine.length) { wrap.append(el('p', 'drawer-text', 'В списках ваших классов заклинаний этого круга нет: этот свиток вам не прочесть.')); return; }
+  wrap.append(pickList('bag.scroll', mine.map((s) => {
+    const t = tileEl(tileOf(ctx, { kind: 'book', rec: s }), () => {
+      const r = ctx.play({ t: 'item.write', uid: it.uid, spell: s.id });
+      if (r.no) { out.textContent = r.no.n; return; }
+      ctx.redraw();
+      show();
+    }, { cls: 'bg-pick-r', lit: true });
+    t.dataset.id = s.id;
+    return { el: t, n: s.n };
+  }), { find: 'Название заклинания', findCls: 'bg-find', none: 'Такого заклинания в ваших списках нет.' }));
 }
 
 /** Чем снимают проклятие: команда item.uncurse {how}. */
@@ -1274,6 +1254,13 @@ export function findExact(items, q) {
   return names.get(wholeName(q));
 }
 
+/** Вещь из правил плиткой: что даёт и цена. @param {any} ctx @param {any} r @param {() => void} onTap */
+function wareTile(ctx, r, onTap) {
+  const t = tileEl(tileOf(ctx, { kind: 'ware', rec: r }), onTap, { cls: 'bg-pick-r', ...(r.magic?.attune ? { note: 'настройка' } : {}) });
+  t.dataset.id = r.id;
+  return t;
+}
+
 /**
  * Что попросить у мастера, поле «название целиком» и место под ним, где появляется плитка вещи. Пока название не совпало полностью, в месте одни
  * и те же слова, что бы ни было набрано: они не говорят, есть ли похожая вещь. Место одной высоты, окно не прыгает.
@@ -1306,8 +1293,7 @@ function exactFinder(ctx, place, onPick) {
     if (rec === now && spot.childNodes.length) return;
     now = rec;
     if (!rec) { spot.replaceChildren(words); return; }
-    const t = tileEl(tileOf(ctx, { kind: 'ware', rec }), () => onPick(rec), { cls: 'bg-pick-r' });
-    t.dataset.id = rec.id;
+    const t = wareTile(ctx, rec, () => onPick(rec));
     spot.replaceChildren(t);
     requestAnimationFrame(() => { if (t.isConnected) wholeWords(spot); });
   };
@@ -1412,14 +1398,8 @@ function baseSheet(ctx, rec) {
     sub: 'из чего она?',
     body: (box) => {
       say(box, `Это волшебная вещь поверх обычной: ${{ weapon: 'выберите оружие', armor: 'выберите доспех', shield: 'это щит', ammo: 'выберите боеприпасы', focus: 'выберите фокусировку' }[/** @type {'weapon'} */ (rec.base.cat)] || 'выберите основу'}.`);
-      const list = el('div', 'bg-pick');
-      for (const b of of.sort((/** @type {any} */ a, /** @type {any} */ c) => a.n.localeCompare(c.n, 'ru'))) {
-        const row = btn('bg-pick-r', () => pickSheet(ctx, rec, b.id));
-        row.dataset.id = b.id;
-        row.append(el('span', 'bg-pick-n', b.n), el('small', 'bg-pick-h', CAT_WORDS[b.cat] || ''));
-        list.append(row);
-      }
-      box.append(list);
+      of.sort((/** @type {any} */ a, /** @type {any} */ c) => a.n.localeCompare(c.n, 'ru'));
+      box.append(pickList('bag.base', of.map((/** @type {any} */ b) => ({ el: wareTile(ctx, b, () => pickSheet(ctx, rec, b.id)), n: b.n })), { findCls: 'bg-find' }));
     },
   });
 }

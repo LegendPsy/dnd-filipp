@@ -102,6 +102,9 @@ export function costShort(cost) {
   return m ? `${num(Number(m[1]))} ${{ cp: 'мм', sp: 'см', ep: 'эм', gp: 'зм', pp: 'пм' }[m[2]]}` : '';
 }
 
+/** Чем существо двигается. @type {Record<string, string>} */
+export const MOVE_WORDS = { fly: 'летает', swim: 'плавает', walk: 'ходит', climb: 'лазает', burrow: 'копает' };
+
 /** Число по-русски: десятичная запятая, тонкий пробел в тысячах. @param {number} n */
 export function num(n) {
   const r = Math.round(n * 100) / 100;

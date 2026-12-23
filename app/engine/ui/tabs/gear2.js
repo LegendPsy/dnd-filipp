@@ -18,12 +18,11 @@
 
 import { el, btn } from './parts.js';
 import { tileOf, tileEl, attSign } from '../tile.js';
-import { markPlace, wholeWords, itemNames } from '../place.js';
-import { ITEM_SHORT } from '../../../texts/ru/short-names.js';
+import { markPlace, wholeWords } from '../place.js';
 import { num } from '../words.js';
-import { nameOf, recOf, itemSheet, softBreaks } from './bag.js';
+import { nameOf, recOf, itemSheet } from './bag.js';
 import {
-  PLACES, KIND, at, hereOf, target, placesOf, wornOf, bodyOf, figurePic, troubleOf, shortHint, placeSheet, kindSheet, readyGroups, readySheet, attuneLimit, attuneSheet,
+  PLACES, KIND, at, hereOf, target, placesOf, wornOf, bodyOf, figurePic, troubleOf, shortHint, placeSheet, kindSheet, readyGroups, readySheet, attuneLimit, attuneSheet, slotEl, fitSlot,
 } from './gear.js';
 
 /** Место листа: держится, пока открыт тот же герой. */
@@ -71,25 +70,6 @@ function dollEl(ctx) {
   for (const k of ['clothes', 'jewel', 'bags']) right.append(kindSlot(ctx, k));
   doll.append(left, figurePic(ctx), right);
   return doll;
-}
-
-/**
- * Место у образа: подпись, что там, что оно даёт.
- * @param {(() => void) | null} onTap @param {string} id @param {string} cap подпись места @param {string} n имя вещи или «Свободна»
- * @param {string} h третья строка @param {number} [q] сколько надето
- */
-function slotEl(onTap, id, cap, n, h, q = 0) {
-  const b = onTap ? btn('g2-slot', onTap) : el('div', 'g2-slot');
-  const top = el('span', 'g2-cap');
-  top.append(el('span', '', cap));
-  if (q > 1) top.append(el('b', 'g2-q', num(q)));
-  const nm = el('span', 'g2-n', n);
-  nm.dataset.full = n;
-  b.append(top, nm);
-  if (h) b.append(el('span', 'g2-h', h));
-  b.dataset[id === 'main' || id === 'off' ? 'place' : 'kind'] = id;
-  b.setAttribute('aria-label', [cap, n, h].filter(Boolean).join(', '));
-  return b;
 }
 
 /** Что не так с вещью, в три слога; что с этим делать — в окне места. */
@@ -141,29 +121,6 @@ function kindSlot(ctx, kind) {
 function canWear(ctx, kind) {
   return (ctx.hero.bag?.items || []).filter((/** @type {any} */ x) => x.eq === undefined && KIND[kind].rows.some(([card]) => (
     card === 'off' ? placesOf(ctx, x).includes('shield') : !(card === 'armor' && bodyOf(ctx).shell) && target(placesOf(ctx, x), card, ctx, x)))).length;
-}
-
-/**
- * Имя вещи на месте при том же размере места: сначала перенос по слогу и шрифт на точку-две меньше, потом короткое имя
- * (целиком оно в окне места). Имя в две строки занимает и третью (что даёт — в окне по нажатию).
- * @param {HTMLElement} s
- */
-function fitSlot(s) {
-  const nm = /** @type {HTMLElement} */ (s.querySelector('.g2-n'));
-  const h = /** @type {HTMLElement | null} */ (s.querySelector('.g2-h'));
-  const full = nm.dataset.full || '';
-  nm.style.removeProperty('font-size');
-  nm.textContent = full;
-  const cut = () => nm.scrollWidth > nm.clientWidth + 0.5 || nm.scrollHeight > nm.clientHeight + 3;
-  const names = [full, ITEM_SHORT[full] || full.replace(/^Волшебная палочка(?= )/, 'Палочка'), ...itemNames(full)];
-  for (const n of names) {
-    nm.style.removeProperty('font-size');
-    nm.textContent = n;
-    if (cut()) nm.textContent = softBreaks(n);
-    for (const size of [12.5, 12, 11.5, 11]) { if (!cut()) break; nm.style.fontSize = `${size}px`; }
-    if (!cut()) break;
-  }
-  if (h) h.classList.toggle('is-gone', nm.offsetHeight > 20);
 }
 
 // ——— лотки ———

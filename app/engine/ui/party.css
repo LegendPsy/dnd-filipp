@@ -129,12 +129,6 @@
   appearance: none; min-height: 44px; border-radius: 999px; border: 1px dashed var(--c-line-strong); background: none;
   color: var(--c-ink); font: 600 14px/1.2 var(--f-text);
 }
-.party-pick { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
-.party-pick-b {
-  appearance: none; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 12px;
-  border-radius: var(--r-card); border: var(--frame); background: var(--card-bg); color: var(--c-ink); font: 500 14.5px/1.2 var(--f-text); text-align: left;
-}
-.party-pick-b small { flex: none; font: 400 12.5px/1 var(--f-text); color: var(--c-ink-soft); }
 
 /* журнал */
 .party-log { gap: 3px; padding: 0 2px; }
