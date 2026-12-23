@@ -20,6 +20,23 @@ export const leftOf = (left, max) => (max ? `осталось ${left} из ${max
 /** Подпись потраченного запаса: единственное место этих слов. */
 export const SPENT_WORDS = 'потрачено, вернётся после отдыха';
 
+/** Когда запас вернётся, словами. @param {any} r */
+export function backWords(r) {
+  const on = [].concat(r?.on || []);
+  if (on.includes('short')) return 'Вернётся после короткого или долгого отдыха.';
+  if (on.includes('long') || on.includes('dawn')) return 'Вернётся после долгого отдыха.';
+  return '';
+}
+
+/** Откуда бесплатный раз, словами. @type {Record<string, string>} */
+export const FROM_KIND = { feat: 'от черты', race: 'от расы', item: 'от вещи', background: 'от предыстории', class: 'от умения класса', subclass: 'от умения класса' };
+
+/**
+ * «Раз в день от расы», «раз от черты»: бесплатный раз словами (запас, что возвращается коротким отдыхом, «в день» не зовётся).
+ * @param {any} r запись запаса (on — когда вернётся, src — откуда)
+ */
+export const timesWords = (r) => `раз${/** @type {string[]} */ ([]).concat(r?.on || []).includes('short') ? '' : ' в день'}${FROM_KIND[r?.src?.kind] ? ' ' + FROM_KIND[r.src.kind] : ''}`;
+
 /** Вид запаса по его id в sheet.res. @param {string} [id] */
 export function resKind(id = '') {
   if (id === 'sorcery-points') return 'sorc';

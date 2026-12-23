@@ -13,12 +13,13 @@ import { evaluate } from '../format/formula.js';
 import { tierOf } from '../core/derive.js';
 import { castWays, spendsOf } from '../core/gather.js';
 import { poolUsers } from '../core/places.js';
-import { roman, spellFacts } from './words.js';
+import { roman, spellFacts, plural } from './words.js';
 import { el, btn } from './tabs/parts.js';
 import { dice, nameOf } from './tabs/bag.js';
 import { spellCost, spellReady } from './tabs/charges.js';
-import { resKind, costPips, resPipsEl, leftOf, SPENT_WORDS } from './res.js';
-import { markHead } from './marks.js';
+import { resKind, costPips, resPipsEl, leftOf, SPENT_WORDS, backWords, timesWords } from './res.js';
+import { srcRef, hasDesc } from './desc.js';
+import { markHead, concSign } from './marks.js';
 import { raceGlyph } from './race-signs.js';
 import { effWords } from './side.js';
 
@@ -320,7 +321,8 @@ export const spendsSelf = (a) => (a.pay || []).some((/** @type {any} */ p) => p.
 /**
  * @typedef {{kind: 'spell'|'act'|'atk'|'basic'|'feat', id: string, n: string, lvl: number, cost: string, gist: string,
  *   res: {id: string, r: any, price?: number, per?: string} | null, pay?: ReturnType<typeof tilePay>, spent: boolean,
- *   auto?: boolean, q?: number, race?: string, more?: string[], conc?: boolean}} Tile
+ *   auto?: boolean, q?: number, race?: string, more?: string[], conc?: boolean, also?: ReturnType<typeof tilePay>}} Tile
+ *   also — траты, которых на этой плитке не видно (их место занял остаток зарядов вещи), но описание о них говорит
  */
 
 /**
@@ -385,6 +387,7 @@ function tileWhat(ctx, x) {
   if (res && res.price === undefined && res.id === head) res = null;
   const auto = isAuto(ctx, a);
   let pay = tilePay(ctx, a);
+  /** @type {Tile} */
   const t = { kind: /** @type {const} */ ('act'), id: a.id, n: actN(a), lvl: 0, cost: auto ? '' : cost, gist: auto ? SRC_WORDS[a.src?.kind] || '' : actGist(ctx, a), res, pay,
     spent: out || pay.some((p) => p.off) || (!auto && !costOpen(ctx, cost)), auto };
   // кнопка вещи: на плитке имя вещи (сколько штук — рядом), что делает кнопка — подписью
@@ -396,7 +399,8 @@ function tileWhat(ctx, x) {
     if (it && spendsSelf(a)) t.q = it.n ?? 1;
     const ch = ctx.sheet.charges?.[uid];
     // заряды вещи: сколько осталось (как в шапке вещи); цену зарядами тогда не дублируем
-    if (!t.res && ch?.max && head !== uid) { t.res = { id: 'item-charges', r: ch }; t.pay = pay.filter((p) => p.kind !== 'charge'); }
+    // (цена зарядами остаётся в also: плитка её не рисует, а описание говорит и остаток, и цену — tileMarks)
+    if (!t.res && ch?.max && head !== uid) { t.res = { id: 'item-charges', r: ch }; t.pay = pay.filter((p) => p.kind !== 'charge'); t.also = pay.filter((p) => p.kind === 'charge'); }
     if (head === uid) { t.n = a.n || itemN; t.q = undefined; }
     else if (itemN && !itemVerb(a)) {
       const verb = plain(a.n) === plain(itemN) ? '' : (a.n || '').toLowerCase();
@@ -406,6 +410,132 @@ function tileWhat(ctx, x) {
   }
   return t;
 }
+
+/**
+ * Знак бесплатного раза от расы: горит — раз ещё есть, выгравирован — потрачен. Один на плитку, строку знаков
+ * в описании и кнопку «Использовать» версии 2.0.
+ * @param {string} race @param {boolean} on
+ */
+export function raceSign(race, on) {
+  const m = el('i', 'tk-mk tk-mk-race' + (on ? ' is-on' : ''));
+  m.innerHTML = raceGlyph(race || '');
+  m.title = on ? 'Бесплатный раз от расы' : 'Бесплатный раз потрачен';
+  return m;
+}
+/** @param {Tile} t */
+const raceMark = (t) => raceSign(t.race || '', !!t.res && t.res.r.left > 0);
+
+/** Правило, которое объясняет запас целиком («Подробнее» в подсказке знака). @type {Record<string, string>} */
+const RES_RULE = { sorc: 'rule:sorc', hd: 'rule:hd', charge: 'rule:charges', insp: 'rule:insp' };
+
+/**
+ * @typedef {{k: 'race'|'left'|'price'|'slot'|'charge'|'hd', mark: () => HTMLElement|null, say: string, title: string, text: string, more?: string}} TileMark
+ * k — какой знак; mark — собрать его самого, как на плитке; say — что он значит, коротко; title и text — подсказка
+ * по нажатию; more — что открыть по «Подробнее» (ссылка справки: правило или источник запаса).
+ */
+
+/**
+ * ЗНАКИ ПЛИТКИ СЛОВАМИ (Алексей 2026-12-23: «если на плитке есть какой-нибудь значок… то в описании должно быть
+ * тоже упоминание этого значка с разъяснением, что этот значок означает, как… с той же концентрацией. И так везде»).
+ * Единственное место, где сказано, что значит каждый знак запаса и траты: описание ставит их строкой под названием
+ * (версия 2.0, engine/ui/cards.js dressMarks) — тот же знак, рядом слова, по нажатию подсказка.
+ * Круг, цена хода и концентрация стоят строкой выше (шапка описания, marks.js).
+ * Новый знак на плитке (tileEl) обязан появиться и здесь: проверка tests/ui/tile-marks.test.js сверяет плитку с описанием.
+ * @param {any} ctx @param {Tile} t
+ * @returns {TileMark[]}
+ */
+export function tileMarks(ctx, t) {
+  /** @type {TileMark[]} */
+  const out = [];
+  const r = t.res?.r;
+  let free = false;
+  if (t.res && r) {
+    const back = backWords(r);
+    const ref = r.src ? srcRef(ctx, r.src) : undefined;
+    const src = ref && hasDesc(ctx, ref) ? ref : undefined;
+    const kind = resKind(t.res.id);
+    const rule = RES_RULE[kind] || (t.res.id === 'ki' ? 'rule:ki' : undefined);
+    const name = r.n || r.src?.n || '';
+    /** Остаток знаками, как на плитке; число при знаке («5/5») здесь не нужно: его говорят слова рядом. */
+    const left = () => { const m = resPipsEl(/** @type {any} */ (t.res).id, r, 4); m.querySelector('b')?.remove(); return m; };
+    const price = /** @type {number} */ (t.res.price);
+    const lead = name && plain(name) !== plain(t.n) ? `${name}: ` : '';
+    if (t.kind === 'spell') {
+      // бесплатный раз заклинания (раса, черта, умение): ячейка не тратится; от расы — знаком расы
+      free = true;
+      const times = timesWords(r);
+      out.push({
+        k: t.race ? 'race' : 'left', mark: t.race ? () => raceMark(t) : left,
+        say: r.left > 0 ? `без ячейки: ${times}` : `${times} потрачен`,
+        title: r.src?.n || (t.race ? 'Знак расы' : 'Раз без ячейки'),
+        text: [r.left > 0 ? `Ячейка заклинаний не тратится, тратится ${times}: ${leftOf(r.left, r.max)}.` : `Ячейка заклинаний не тратится, но ${times} уже потрачен.`,
+          back, 'Знак горит, пока раз есть, и гаснет, когда потрачен.'].filter(Boolean).join(' '),
+        more: src,
+      });
+    } else if (t.res.price === undefined) {
+      // свой запас умения или вещи: сколько осталось
+      const charge = kind === 'charge';
+      out.push({
+        k: 'left', mark: left,
+        say: r.left > 0 ? `${charge ? 'заряды: ' : lead}${leftOf(r.left, r.max)}` : (charge ? 'заряды кончились' : `${lead}${SPENT_WORDS}`),
+        title: charge ? 'Заряды вещи' : name || t.n,
+        text: [charge ? `Заряды этой вещи: ${leftOf(r.left, r.max)}.` : `Запас этого умения: ${leftOf(r.left, r.max)}.`,
+          // больше трёх знаков на плитку не входит: там один знак и число
+          r.max > 3 ? 'На плитке один знак и число рядом: столько осталось.' : 'Знак горит: запас есть. Погас: потрачен.', back].filter(Boolean).join(' '),
+        more: rule || src,
+      });
+    } else {
+      // цена в общем запасе (ци, единицы чародейства): столько знаков, сколько уйдёт
+      const id = t.res.id, per = t.res.per;
+      // больше шести знаков плитка не рисует (costPips): тогда и объяснять нечего
+      if (per || (price >= 1 && price <= 6)) out.push({
+        k: 'price', mark: () => costPips(kind, price, per, id, r.src),
+        say: `${t.res.per ? `цена: 1 ${t.res.per}` : `цена: ${t.res.price}`}${name ? ` из запаса «${name}»` : ''}`,
+        title: name || 'Цена из запаса',
+        text: [per ? `Одно применение стоит по одному знаку ${per} заклинания.` : `Одно применение стоит ${price} из этого запаса: столько знаков и нарисовано.`,
+          `В запасе сейчас: ${leftOf(r.left, r.max)}.`, back].filter(Boolean).join(' '),
+        more: rule || src,
+      });
+    }
+  }
+  for (const p of [...(t.pay || []), ...(t.also || [])]) {
+    const mark = () => payMarks([p])[0] || null;
+    if (p.kind === 'slot') {
+      const lvl = t.lvl ? ` ${roman(t.lvl)} круга${t.lvl < 9 ? ' или выше' : ''}` : ' заклинаний';
+      out.push({
+        k: 'slot', mark,
+        say: p.off ? (t.lvl ? `ячеек ${roman(t.lvl)} круга${t.lvl < 9 ? ' и выше' : ''} не осталось` : 'ячеек не осталось') : `${free ? 'или ячейку' : 'тратит ячейку'}${lvl}`,
+        title: 'Ячейка заклинаний',
+        text: p.off ? 'Квадратик погас: подходящих ячеек не осталось. Ячейки возвращает отдых.'
+          : `Квадратик горит: подходящая ячейка есть${free ? ', ею можно наложить и после того, как свой раз потрачен' : ''}. Она потратится, когда вы нажмёте «Использовать».`,
+        more: 'rule:slots',
+      });
+    } else if (p.kind === 'charge') {
+      out.push({
+        k: 'charge', mark,
+        say: p.off ? 'зарядов не хватает' : `тратит ${p.n > 1 ? `${p.n} ${plural(p.n, 'заряд', 'заряда', 'зарядов')}` : 'заряд'} вещи`,
+        title: 'Заряды вещи',
+        text: p.off ? 'Знак погас: зарядов вещи не хватает. Когда они вернутся, сказано в описании вещи.' : 'Столько зарядов вещи уйдёт за один раз. Сколько осталось, видно у самой вещи.',
+        more: 'rule:charges',
+      });
+    } else {
+      out.push({
+        k: 'hd', mark,
+        say: `тратит ${p.n > 1 ? `${p.n} ${plural(p.n, 'кость', 'кости', 'костей')}` : 'кость'} хитов`,
+        title: 'Кости хитов',
+        text: 'Столько костей хитов уйдёт за один раз. Кости хитов возвращает долгий отдых.',
+        more: 'rule:hd',
+      });
+    }
+  }
+  return out;
+}
+
+/**
+ * Знаки плитки заклинания или умения словами — сразу из того же, из чего собирается плитка.
+ * @param {any} ctx @param {Parameters<typeof tileOf>[1]} x
+ */
+export const marksOf = (ctx, x) => tileMarks(ctx, tileOf(ctx, x));
 
 /**
  * Места знаков ресурса (Алексей 2026-12-23): первый ровно по центру правого края, второй над ним, третий под ним.
@@ -444,14 +574,11 @@ export function tileEl(t, onTap, o = {}) {
   n.append(nm);
   if (t.auto) b.classList.add('is-auto');
   // концентрация — знаком под кругом (на «Бое»; в других окнах пока словом в подписи, знак там скрыт)
-  if (t.conc) { const c = el('i', 'ft-conc'); c.title = 'Концентрация'; n.insertBefore(c, nm); b.classList.add('has-conc'); }
+  if (t.conc) { const c = el('i', 'ft-conc'); c.title = 'Концентрация'; c.append(concSign()); n.insertBefore(c, nm); b.classList.add('has-conc'); if (!t.lvl) b.classList.add('conc-solo'); }
   // место ресурса: на «Бое» справа по центру (placeMarks), в других окнах — подряд за именем (.ft-res — display: contents)
   const res = el('span', 'ft-res');
   if (t.res && t.race) {
-    const m = el('i', 'tk-mk tk-mk-race' + (t.res.r.left > 0 ? ' is-on' : ''));
-    m.innerHTML = raceGlyph(t.race);
-    m.title = t.res.r.left > 0 ? 'Бесплатный раз от расы' : 'Бесплатный раз потрачен';
-    res.append(m);
+    res.append(raceMark(t));
   } else if (t.res) {
     // рядом с именем больше четырёх знаков не помещается (Ярость 5 у варвара 14 уровня) — числом
     const cp = t.res.price === undefined ? resPipsEl(t.res.id, t.res.r, 4) : costPips(resKind(t.res.id), t.res.price, t.res.per, t.res.id, t.res.r?.src);

@@ -86,6 +86,8 @@
   border: 0; background: var(--card-bg); box-shadow: var(--card-shadow); border-radius: var(--r-card);
 }
 .skin-glass .go, .skin-glass .menu-go { background: var(--go-bg); color: var(--go-ink); border-radius: 12px; }
+/* тихая кнопка остаётся тихой: без этого правило выше красило её фон, а слова оставались цвета текста и не читались */
+.skin-glass .go.go-soft { background: none; }
 /* монета: круг, фиолетовое стекло, латунный ободок, число с засечками */
 .skin-glass .ab-score, .skin-glass .talk .tk-row-v, .skin-glass .fd-atk-hit {
   border-radius: 50%; background: var(--coin-bg); box-shadow: var(--coin-ring);

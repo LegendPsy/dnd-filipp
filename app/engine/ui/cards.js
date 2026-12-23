@@ -37,6 +37,8 @@ const GLANCE_MIN = 236;
 const CLIP_MIN = 112;
 /** Сколько места под текстом занимает «Читать целиком»: она стоит поверх растаявших строк, почти ничего. */
 const MORE_H = 4;
+/** Значение факта длиннее этого — уже не плашка, а строка во всю ширину (на узком телефоне плашка заняла бы две строки). */
+const FACT_LONG = 38;
 /** Сколько живёт память о нажатии: дольше — карточку открыло не оно. */
 const TAP_AGE = 1200;
 
@@ -165,7 +167,10 @@ export function dressFacts(sec) {
         cell.append(n);
       } else if (cell) {
         cell.append(n);
-        if (said.has(String(n.textContent || '').trim().toLowerCase())) cell.hidden = true;
+        const said1 = String(n.textContent || '').trim();
+        if (said.has(said1.toLowerCase())) cell.hidden = true;
+        // длинное значение в плашку не влезает: строкой во всю ширину, под плашками
+        if (said1.length > FACT_LONG) cell.classList.add('is-long');
       }
     }
   }
@@ -271,6 +276,64 @@ export function growFrom(sec, from) {
   );
 }
 
+/**
+ * ЗНАКИ ПЛИТКИ В ОПИСАНИИ (Алексей 2026-12-23: «если на плитке есть значок… в описании должно быть тоже упоминание
+ * этого значка с разъяснением… как с той же концентрацией»): строки под шапкой карточки, по одной на знак. В каждой
+ * тот же знак, что на плитке, и рядом слова, что он значит; нажатие отвечает подсказкой у слова (hint.js). Что
+ * значит знак, решает одно место — tileMarks (engine/ui/tile.js).
+ * @param {HTMLElement} box строка знаков в шапке карточки
+ * @param {import('./tile.js').TileMark[]} [list]
+ */
+export function dressMarks(box, list = []) {
+  box.replaceChildren();
+  let n = 0;
+  for (const m of list) {
+    const mark = m.mark();
+    if (!mark) continue;
+    n += 1;
+    const b = document.createElement('span');
+    b.className = 'card-mk';
+    b.setAttribute('role', 'button');
+    b.tabIndex = 0;
+    b.dataset.k = m.k;
+    b.dataset.hintT = m.title;
+    b.dataset.hintX = m.text;
+    if (m.more) b.dataset.hintMore = m.more;
+    const sign = document.createElement('span');
+    sign.className = 'card-mk-i';
+    sign.setAttribute('aria-hidden', 'true');
+    sign.append(mark);
+    // знак не отрывается от своего первого слова при переносе строки
+    const [first, ...rest] = m.say.split(' ');
+    const head = document.createElement('span');
+    head.className = 'card-mk-h';
+    const w1 = document.createElement('span');
+    w1.className = 'card-mk-w';
+    w1.textContent = first;
+    head.append(sign, w1);
+    b.append(head);
+    if (rest.length) {
+      const w2 = document.createElement('span');
+      w2.className = 'card-mk-w';
+      w2.textContent = ' ' + rest.join(' ');
+      b.append(w2);
+    }
+    box.append(b);
+  }
+  box.hidden = !n;
+}
+
+/**
+ * Край прокрутки: если текст карточки уходит под название или под кнопки дела, край тает (cards.css), а не режет
+ * строку по живому. Зовётся при прокрутке и после раскладки. @param {HTMLElement} body
+ */
+export function edgeFade(body) {
+  const top = body.scrollTop > 1;
+  const end = body.scrollHeight - body.clientHeight - body.scrollTop > 1;
+  if (body.classList.contains('is-cut-top') !== top) body.classList.toggle('is-cut-top', top);
+  if (body.classList.contains('is-cut-end') !== end) body.classList.toggle('is-cut-end', end);
+}
+
 /** Отступы вопроса от краёв экрана. */
 const ASK_EDGE = 10;
 
@@ -303,7 +366,7 @@ export function clearCard(sec, body) {
   sec.style.top = ''; sec.style.bottom = ''; sec.style.maxHeight = '';
   delete sec.dataset.side;
   body.style.maxHeight = '';
-  body.classList.remove('is-clip');
+  body.classList.remove('is-clip', 'is-cut-top', 'is-cut-end');
 }
 
 /**

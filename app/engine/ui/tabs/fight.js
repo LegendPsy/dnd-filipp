@@ -30,8 +30,8 @@ import { condSheet } from './character.js';
 import { descLink, descOf, actRef, nameNode, onName, srcLinks, srcRef, hasDesc, originBox, actOrigin } from '../desc.js';
 import { acSheet } from './ac.js';
 import { icon, lineIcon } from '../icons.js';
-import { resKind, resLook, costPips, resPipsEl, leftOf, SPENT_WORDS } from '../res.js';
-import { dmgMark, markHead } from '../marks.js';
+import { resKind, resLook, costPips, resPipsEl, leftOf, SPENT_WORDS, backWords, timesWords } from '../res.js';
+import { dmgMark, markHead, concSign } from '../marks.js';
 import { castWays } from '../../core/gather.js';
 import { evaluate } from '../../format/formula.js';
 import { tierOf, inspReroll } from '../../core/derive.js';
@@ -43,7 +43,7 @@ import { tabIcon } from '../magic-tabs.js';
 import { placeAsk } from '../cards.js';
 import { fightPlaces, fightAttacks, fightMore, fightSpell, attackCost, heldWeapon, grantOk } from '../../core/places.js';
 import { fillPlace, needRows, fitPlaces, hintAlts, fitHints, wholeWords } from '../place.js';
-import { COST_WORDS, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, actN, itemVerb, actHint, tile, tileOf, tileEl, tilePay, payMarks, spellPay, isAuto, autoMark } from '../tile.js';
+import { COST_WORDS, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, actN, itemVerb, actHint, tile, tileOf, tileEl, tilePay, payMarks, isAuto, autoMark, marksOf, raceSign } from '../tile.js';
 export { COST_WORDS, dmgWord, costOpen, costSign, spellLack, spellGist, isAuto, autoMark } from '../tile.js';
 
 /** «1d8 + 2» → «1к8 + 2». @param {string} d */
@@ -1205,11 +1205,16 @@ export function actName(ctx, a) {
   return ctx.sheet.acts.find((/** @type {any} */ x) => x.id === a.id)?.n || ctx.rules.acts.get(a.id)?.a?.n || a.id;
 }
 
-/** Три кольца концентрации, которые медленно дышат (один тихий живой элемент, без мигания). */
+/**
+ * Знак концентрации в строке «Держу»: тот же рисунок и цвет, что на плитке и в описании (marks.js concSign); здесь он
+ * ещё и медленно дышит кольцами (один тихий живой элемент, без мигания): заклинание держится прямо сейчас.
+ */
 function concRings() {
   const r = el('span', 'ft-conc-g');
   r.setAttribute('aria-hidden', 'true');
-  r.innerHTML = '<svg viewBox="0 0 24 24"><circle class="r1" cx="12" cy="12" r="8.5"/><circle class="r2" cx="12" cy="12" r="4.5"/><circle class="r3" cx="12" cy="12" r="1.2"/></svg>';
+  const g = concSign();
+  [...g.children].forEach((c, i) => c.setAttribute('class', `r${i + 1}`));
+  r.append(g);
   return r;
 }
 
@@ -2481,10 +2486,14 @@ function atkTile(ctx, a) {
   const cost = atkCost(ctx, a);
   // наготове, но не в руке — тоже урон: в руку возьмётся само при атаке; брошенное лежит
   const lie = a.away ? awayLike(ctx, a).length : 0;
+  // заклинание-атака несёт те же знаки, что плитка этого заклинания в любом другом окне (tile.js): ячейку и бесплатный
+  // раз от расы или черты. Раньше бесплатный раз здесь терялся: у «Адского возмездия» тифлинга в правой шторке стояли
+  // рога, а на «Бое» их не было (одно умение — одинаковая плитка везде)
+  const rec = a.kind === 'spell' ? ctx.rules.spells.get(a.with) : null;
+  const st = rec ? tileOf(ctx, { kind: 'spell', rec, sp: ctx.sheet.spells.find((/** @type {any} */ x) => x.id === a.with) }) : null;
   return /** @type {any} */ ({
-    kind: 'atk', id: a.uid || a.with, lvl: a.kind === 'spell' ? a.lvl || 0 : 0, cost, res: null,
-    // заклинание-атака тратит ячейку — тот же знак, что на любой плитке заклинания (spellPay)
-    pay: a.kind === 'spell' ? spellPay(ctx, ctx.rules.spells.get(a.with)) : [],
+    kind: 'atk', id: a.uid || a.with, lvl: a.kind === 'spell' ? a.lvl || 0 : 0, cost, res: st?.res || null, race: st?.race,
+    pay: st?.pay || [],
     conc: a.kind === 'spell' && !!ctx.rules.spells.get(a.with)?.conc,
     n: a.kind === 'unarmed' ? 'Удар без оружия' : a.n || ctx.rules.spells.get(a.with)?.n || a.with,
     // вторая строка — только урон: сколько костей какого вида (попадание и Сл — в шторке атаки; Алексей 2026-12-14)
@@ -2598,8 +2607,11 @@ function atkSheet(ctx, a, mode = {}) {
   ].filter(Boolean).join(' · ');
   /** как бьём оружием: вблизи (hit) или бросок (throw); метательное по умолчанию — как выбрали в прошлый раз */
   let how = canThrow && ctx.ui.how?.[a.uid] === 'throw' ? 'throw' : 'hit';
+  // знаки плитки словами: у заклинания-атаки и умения-атаки те же, что на их плитке
+  const asAct = a.kind === 'act' ? (ctx.sheet.acts || []).find((/** @type {any} */ x) => x.id === a.act) : null;
+  const marks = mode.held || mode.opp || mode.ready ? [] : rec && sp ? marksOf(ctx, { kind: 'spell', rec, sp }) : asAct ? marksOf(ctx, { kind: 'act', act: asAct }) : [];
   ctx.drawer.push({
-    title: name, sub,
+    title: name, sub, marks,
     body: (box) => {
       // как бить и кнопки броска — сверху под названием (полоса действий шторки), описание листается под ними
       const top = actsOf(box);
@@ -3725,7 +3737,7 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
       const r = sh.res?.[/** @type {string} */ (w.res)];
       if (!r) continue;
       const n = r.src?.n || w.from || '';
-      const times = `раз${/** @type {string[]} */ ([]).concat(r.on || []).includes('short') ? '' : ' в день'}${FROM_KIND[r.src?.kind] ? ' ' + FROM_KIND[r.src?.kind] : ''}`;
+      const times = timesWords(r);
       way(resPipsEl(/** @type {string} */ (w.res), r), titleOf('Своим запасом', n, r.src),
         r.left ? `Ячейка заклинаний не тратится, тратится ${times}: ${leftOf(r.left, r.max)}. ${backWords(r)}`.trim()
           : `Ячейка заклинаний не тратится, но ${times} уже потрачен. ${backWords(r)}`.trim(), w.cmd);
@@ -3780,6 +3792,8 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
       if (live.length !== 1) return null;
       const w = live[0];
       const r = w.res ? sh.res?.[w.res] : null;
+      // версия 2.0: раз от расы — тем же знаком расы, что на плитке и в строке знаков описания (одна вещь — один знак)
+      if (w.via === 'res' && r && isV2() && r.src?.kind === 'race') return raceSign(ctx.hero.build?.race || 'human', r.left > 0);
       if (w.via === 'res' && r) return resPipsEl(/** @type {string} */ (w.res), r);
       if (w.via === 'pact') return resPipsEl(/** @type {string} */ (w.res), { left: w.left ?? 0, max: w.max ?? 0 });
       if (w.via === 'act' && w.price) return costPips('charge', w.price);
@@ -3894,8 +3908,6 @@ function moreAllSheet(ctx, list) {
   });
 }
 
-/** Откуда бесплатный раз, словами для подписи плитки. @type {Record<string, string>} */
-const FROM_KIND = { feat: 'от черты', race: 'от расы', item: 'от вещи', background: 'от предыстории', class: 'от умения класса', subclass: 'от умения класса' };
 
 /**
  * Плитка-кнопка «чем платим»: слева значок того, что тратится, справа что это и когда вернётся (Алексей 2026-12-15).
@@ -3912,13 +3924,8 @@ export function useTile(mark, t, sub, onTap, off) {
   return b;
 }
 
-/** Когда запас вернётся, словами. @param {any} r */
-export function backWords(r) {
-  const on = [].concat(r.on || []);
-  if (on.includes('short')) return 'Вернётся после короткого или долгого отдыха.';
-  if (on.includes('long') || on.includes('dawn')) return 'Вернётся после долгого отдыха.';
-  return '';
-}
+// слова «когда запас вернётся» и «раз в день от расы» живут в engine/ui/res.js (их же берёт строка знаков плитки, tile.js)
+export { backWords };
 
 /** Что тратит умение из запасов героя: [{id, r, n}] (свой счётчик умения и цена в общем запасе). @param {any} ctx @param {any} a */
 function spendOf(ctx, a) {
@@ -3939,6 +3946,8 @@ export function spellSheet(ctx, x, mode = {}) {
   const f = spellFacts(rec, ctx.sheet.attacks?.find((/** @type {any} */ a) => a.with === rec.id)?.far);
   ctx.drawer.push({
     title: rec.n, sub: [mode.held ? 'подготовленное заклинание' : '', rec.lvl ? `${roman(rec.lvl)} круг` : 'заговор', mode.held ? COST_WORDS.reaction : COST_WORDS[rec.time] || f.time, rec.conc ? 'концентрация' : ''].filter(Boolean).join(' · '),
+    // знаки плитки словами (подготовленное уже оплачено: его знаки траты здесь были бы неправдой)
+    marks: mode.held ? [] : marksOf(ctx, { kind: 'spell', rec, sp, srcs: x.srcs }),
     body: (box) => {
       const facts = el('dl', 'tk-facts');
       for (const [k, v] of [['Время', f.time], ['Дальность', f.range], ['Длительность', f.dur], ['Компоненты', f.comp]]) if (v) facts.append(el('dt', '', k), el('dd', '', v));
@@ -3985,6 +3994,7 @@ export function actSheet(ctx, a, note, done) {
   ctx.drawer.push({
     title: actN(a), sub: [...new Set([COST_WORDS[a.cost] || '', actHint(ctx, a)])].filter(Boolean).join(' · '),
     pips: a.res && ctx.sheet.res?.[a.res] && !(a.item && a.spell) ? { id: a.res, r: ctx.sheet.res[a.res] } : null,
+    marks: marksOf(ctx, { kind: 'act', act: a }),
     body: (box) => {
       if (note) box.append(el('p', 'ft-note', note));
       // откуда умение (Алексей 2026-12-19): вид, «Варвар → …», на каком уровне — до текста, родители нажимаются
@@ -4291,6 +4301,7 @@ function itemSpellSheet(ctx, a, note) {
   const f = spellFacts(rec, ctx.sheet.attacks?.find((/** @type {any} */ a) => a.with === rec.id)?.far);
   ctx.drawer.push({
     title: a.n, sub: [a.src?.n, COST_WORDS[a.cost] || f.time].filter(Boolean).join(' · '),
+    marks: marksOf(ctx, { kind: 'act', act: a }),
     body: (box) => {
       if (note) box.append(el('p', 'ft-note', note));
       const facts = el('dl', 'tk-facts');

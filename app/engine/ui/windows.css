@@ -1106,7 +1106,11 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 .sheet .ft-new .ft-card[data-tile] .tk-lvl { position: absolute; left: 4px; top: 50%; width: 19px; box-sizing: border-box; padding: 2px 0; font-size: 11px; letter-spacing: -.3px; text-align: center; translate: 0 -50%; }
 .sheet .ft-new .ft-card.has-conc .tk-lvl { top: calc(50% - 9px); }
 .ft-conc { display: none; }
-.ft-new .ft-card[data-tile] .ft-conc { display: block; position: absolute; left: 7px; top: calc(50% + 10px); width: 13px; height: 13px; translate: 0 -50%; color: var(--c-conc, #8fd0ff); border-radius: 50%; border: 1.5px solid currentColor; box-sizing: border-box; background: radial-gradient(circle, currentColor 0 2px, transparent 2.6px); }
+/* знак концентрации: тот же рисунок и цвет, что в описании и в строке «Держу» (marks.js concSign). Под кругом; у заговора
+   круга нет, и знак встаёт по центру своей колонки, а не висит под пустым местом */
+.ft-new .ft-card[data-tile] .ft-conc { display: block; position: absolute; left: 7px; top: calc(50% + 10px); width: 13px; height: 13px; translate: 0 -50%; color: var(--mk-time); }
+.ft-new .ft-card[data-tile].conc-solo .ft-conc { top: 50%; }
+.ft-conc .mk-g { display: block; width: 100%; height: 100%; margin: 0; }
 .ft-new .ft-card:not(.has-conc) .ft-conc { display: none; }
 .ft-new .ft-card[data-tile] .ft-res, .ft-new .ft-card[data-tile] .ft-res > :is(.rs-left, .rs-cost) { display: contents; }
 .ft-new .ft-card[data-tile] .ft-res :is(.pip, .tk-mk) { position: absolute; right: 10.5px; top: 50%; margin: 0; translate: 50% -50%; }

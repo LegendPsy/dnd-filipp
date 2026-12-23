@@ -31,11 +31,12 @@ import { resPipsEl } from './res.js';
 import { tipSheet } from './tips.js';
 import { descSheet } from './desc.js';
 import { isV2, onUiVer } from './ver.js';
-import { watchTaps, tapAnchor, cardState, placeCard, clearCard, dressFacts, spotAnchor, clearSpot, growFrom } from './cards.js';
+import { watchTaps, tapAnchor, cardState, placeCard, clearCard, dressFacts, dressMarks, spotAnchor, clearSpot, growFrom, edgeFade } from './cards.js';
 import { wordHint, closeHint } from './hint.js';
 
 /**
- * @typedef {{ title: string, sub?: string, pips?: {id: string, r: any}|null, cls?: string, body: (box: HTMLElement) => void }} DrawerSpec  cls — свой класс карточки (например, высокая шторка описаний над левой шторкой)
+ * @typedef {{ title: string, sub?: string, pips?: {id: string, r: any}|null, cls?: string, marks?: import('./tile.js').TileMark[], body: (box: HTMLElement) => void }} DrawerSpec  cls — свой класс карточки (например, высокая шторка описаний над левой шторкой);
+ *   marks — знаки плитки этой вещи словами (tile.js tileMarks): версия 2.0 ставит их строкой под шапкой
  */
 
 /**
@@ -202,7 +203,7 @@ export function createDrawer(host) {
 
   /**
    * @typedef {{ sec: HTMLElement, title: HTMLElement, sub: HTMLElement, body: HTMLElement, acts: HTMLElement, close: HTMLElement, parts: HTMLElement[], spec: DrawerSpec|null,
-   *   markBody: () => void, saved: Node[]|null, top: number, lock: string, up?: HTMLButtonElement, more?: HTMLButtonElement }} Page
+   *   markBody: () => void, saved: Node[]|null, top: number, lock: string, up?: HTMLButtonElement, more?: HTMLButtonElement, marks?: HTMLElement }} Page
    */
   /** Стопка: последняя — верхняя (открытая). @type {Page[]} */
   const pages = [];
@@ -243,7 +244,13 @@ export function createDrawer(host) {
     head.append(titles, close);
     /** @type {HTMLButtonElement|undefined} */ let up;
     /** @type {HTMLButtonElement|undefined} */ let more;
+    /** @type {HTMLElement|undefined} */ let marks;
     if (isV2()) {
+      // знаки плитки словами: строка под шапкой (тот же знак, что на плитке, и что он значит)
+      marks = document.createElement('div');
+      marks.className = 'drawer-marks';
+      marks.hidden = true;
+      titles.append(marks);
       // «‹ откуда пришли» над названием: ровно шаг назад
       up = document.createElement('button');
       up.type = 'button';
@@ -272,8 +279,10 @@ export function createDrawer(host) {
     shade.className = 'drawer-shade';
     sec.append(grip, head, acts, body, shade);
     if (more) body.after(more);
+    // версия 2.0: край прокрутки тает (текст уходит под название и под кнопки мягко)
+    body.addEventListener('scroll', () => { if (isV2()) edgeFade(body); }, { passive: true });
     /** @type {Page} */
-    const page = { sec, title, sub, body, acts, close, parts: [sec, grip, head, title, sub, close, acts, body, ...(up && more ? [up, more] : [])], spec: null, markBody: markLive(body), saved: null, top: 0, lock: '', up, more };
+    const page = { sec, title, sub, body, acts, close, parts: [sec, grip, head, title, sub, close, acts, body, ...(up && more && marks ? [up, more, marks] : [])], spec: null, markBody: markLive(body), saved: null, top: 0, lock: '', up, more, marks };
 
     close.addEventListener('click', hide);
     // Только «На меня наложили» (Алексей 2026-12-14; другие шторки с поиском не трогать). Поиск не меняет высоту карточки ни вниз, ни вверх (Алексей 2026-12-14: «не только не уменьшаться, но и не увеличиваться»): с первой буквы
@@ -320,7 +329,7 @@ export function createDrawer(host) {
     // состояние или другое название в тексте: нажатие открывает его описание поверх, «Назад» — ровно эта страница
     // слушает вся карточка, а не только текст: подзаголовок шторки («заговор · действие») тоже размечен (обход 2026-12-19)
     sec.addEventListener('click', (e) => {
-      const t = e.target instanceof Element ? /** @type {HTMLElement|null} */ (e.target.closest('[data-tip], [data-desc]')) : null;
+      const t = e.target instanceof Element ? /** @type {HTMLElement|null} */ (e.target.closest('[data-tip], [data-desc], [data-hint-t]')) : null;
       if (!t) return;
       // версия 2.0: слово-правило отвечает подсказкой у самого слова; название вещи — следующей страницей карточки
       if (isV2() && wordHint(owner || { drawer: api }, host, t)) return;
@@ -437,6 +446,7 @@ export function createDrawer(host) {
     p.title.textContent = spec.title;
     p.sub.textContent = spec.sub || '';
     p.sub.hidden = !spec.sub && !spec.pips;
+    if (p.marks) p.marks.hidden = true;
     delete p.sub.dataset.mk;
     p.sec.style.height = ''; // новое содержимое — своя высота
     p.lock = '';
@@ -449,7 +459,10 @@ export function createDrawer(host) {
     if (isV2()) dressFacts(p.sec); // версия 2.0: факты плашками
     backBtn(p);
     markHead(p.sub);
-    if (spec.pips) p.sub.append(resPipsEl(spec.pips.id, spec.pips.r)); // остаток запаса значками, не словами
+    // версия 2.0: знаки плитки стоят своей строкой и со словами; остаток запаса у шапки тогда не повторяется
+    const said = !!p.marks && !!spec.marks?.some((m) => m.k === 'left');
+    if (p.marks) dressMarks(p.marks, spec.marks);
+    if (spec.pips && !said) p.sub.append(resPipsEl(spec.pips.id, spec.pips.r)); // остаток запаса значками, не словами
     p.markBody();
     p.body.scrollTop = 0;
   };
@@ -520,6 +533,7 @@ export function createDrawer(host) {
       t.up.setAttribute('aria-label', `Назад: ${prev?.spec?.title || ''}`);
     }
     if (t.more) placeCard(layer, t.sec, t.body, t.more, card);
+    edgeFade(t.body);
     spotAnchor(layer, card);
   };
 

@@ -43,10 +43,15 @@ export function essence(text) {
 
 /**
  * Что сказать подсказкой про слово. Вещь (не правило) или нечего сказать — null: откроется карточка.
- * @param {any} ctx @param {HTMLElement} t слово с data-tip или data-desc
+ * @param {any} ctx @param {HTMLElement} t слово с data-tip или data-desc (или знак плитки с data-hint-t)
  * @returns {{ title: string, text: string, more: (() => void)|null }|null}
  */
 export function hintOf(ctx, t) {
+  // знак плитки в описании (cards.js dressMarks): слова подсказки лежат на нём самом, «Подробнее» — правило или источник
+  if (t.dataset.hintT) {
+    const more = t.dataset.hintMore;
+    return { title: t.dataset.hintT, text: t.dataset.hintX || '', more: more ? () => descSheet(ctx, more) : null };
+  }
   const key = t.dataset.tip;
   if (key) {
     const tip = tipOf(key);

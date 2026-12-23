@@ -19,6 +19,7 @@ import { tipRow } from '../tips.js';
 import { itemText } from '../../../texts/ru/items/index.js';
 import { descLink } from '../desc.js';
 import { actsOf } from '../drawer.js';
+import { isV2 } from '../ver.js';
 
 /**
  * Полки (вариант А «Полки с фильтром», 2026-12-18): вещь лежит на полке своего вида, надетое — там же, с золотой точкой.
@@ -902,6 +903,8 @@ export function textBlock(box, it, rec) {
 export function itemSheet(ctx, uid, o = {}) {
   // первый показ ложится поверх открытой шторки («Любимое» → вещь → «Назад»), обновления заменяют страницу
   let first = true;
+  // версия 2.0: какая часть строки ухода раскрыта (переживает перерисовку после нажатия)
+  const care = { open: '' };
   const show = () => {
     const page = first ? ctx.drawer.push : ctx.drawer.show;
     first = false;
@@ -920,115 +923,24 @@ export function itemSheet(ctx, uid, o = {}) {
       sub: o.ac ? `класс доспеха станет ${o.ac.ac}`
         : [it.hid ? 'не изучено' : rec ? CAT_WORDS[rec.cat] : 'своя вещь', it.eq !== undefined ? SLOT_WORDS[it.eq] : '', it.cu ? 'проклята' : ''].filter(Boolean).join(' · '),
       body: (box) => {
-        if (it.found) say(box, `Нашли как «${it.found}».`);
-        box.append(facts(ctx, it, rec));
-        if (rec?.cat === 'focus') say(box, FOCUS_WORDS[rec.focus] || '');
-        if (it.comp !== undefined) {
-          const sp = ctx.rules.spells.get(it.comp);
-          if (sp) say(box, `Компонент для заклинания «${sp.n}»: заклинание возьмёт его из сумки само. ${sp.mat.eat ? 'Заклинание его расходует.' : 'Заклинание его не тратит.'}`);
-        }
-        textBlock(box, it, rec);
+        // что ответили кнопки — в полосе действий, где его видно при любой прокрутке
         const out = el('p', 'drawer-foot bg-out');
-
-        // из окна класса доспеха: надеть или взять щит, настроиться
-        if (o.ac) {
-          const w = o.ac, worn = it.eq !== undefined, name = nameOf(ctx, it);
-          say(box, w.slot === 'shield' ? 'Щит берут в руку для щита действием; что было в этой руке, уйдёт в сумку.'
-            : w.slot === 'armor' ? 'Доспех надевают несколько минут, поэтому в бою не успеть. Наденьте его до боя или после.'
-              : worn ? 'Вещь уже надета. Чтобы она защищала, на неё нужно настроиться: это короткий отдых.'
-                : w.attune ? 'Наденьте вещь и настройтесь на неё: настройка занимает короткий отдых, в бою не успеть.' : 'Наденьте вещь, и класс доспеха вырастет сам.');
-          const ready = () => o.done?.(`«${name}»: готово. Класс доспеха ${ctx.sheet.ac}.`);
-          const run = (/** @type {any} */ cmd, /** @type {() => void} */ next) => {
-            const r = ctx.play(cmd);
-            if (r.no) { noLine(ctx, out, r.no, show); return; }
-            ctx.redraw();
-            next();
-          };
-          const go = btn('go', worn
-            ? () => run({ t: 'item.attune', uid, on: true }, ready)
-            : () => run({ t: 'item.wear', uid, slot: w.slot }, () => (w.attune ? show() : ready())));
-          go.textContent = worn ? 'Настроиться' : w.slot === 'shield' ? 'Взять щит' : 'Надеть';
-          box.append(go);
-        }
-
-        // сколько штук
-        if (it.eq === undefined && rec?.cat !== 'pack') {
-          const cnt = el('div', 'bg-count');
-          cnt.append(el('span', 'bg-count-l', 'Сколько'));
-          const have = it.n ?? 1;
-          const step = rec?.qty && rec.qty > 1 ? Math.min(rec.qty, 10) : 1;
-          for (const d of [-step, step]) {
-            const s = btn('bg-step', () => {
-              const r = ctx.play({ t: 'item.n', uid, n: have + d });
-              if (r.no) { out.textContent = r.no.n; return; }
-              ctx.redraw(); show();
-            });
-            s.textContent = d > 0 ? `+${d}` : `−${-d}`;
-            s.disabled = have + d < 1;
-            if (d < 0) cnt.append(s, el('b', 'bg-count-v', num(have)));
-            else cnt.append(s);
-          }
-          box.append(cnt);
-        }
-
-        // набор: разобрать на вещи
-        if (rec?.cat === 'pack') {
-          const unpack = btn('go', () => {
-            const r = ctx.play({ t: 'item.unpack', uid });
-            if (r.no) { out.textContent = r.no.n; return; }
-            ctx.redraw();
-            ctx.drawer.hide();
-          });
-          unpack.textContent = 'Разобрать набор на вещи';
-          box.append(unpack);
-        }
-
-        // надетое: снять (надеть — на «Экипировке»)
-        if (it.eq !== undefined) {
-          const off = btn('go go-soft bg-off', () => {
-            const r = ctx.play({ t: 'item.off', uid });
-            if (r.no) { out.textContent = r.no.n; return; }
-            ctx.redraw(); show();
-          });
-          off.textContent = 'Снять и убрать в сумку';
-          box.append(off);
-        }
-
-        // под рукой: закрепить сверху «Предметов» и в «Любимом»
-        if (!it.hid) {
-          const on = (ctx.hero.prefs?.pins || []).some((/** @type {any} */ p) => p.k === 'item' && p.id === uid);
-          const pin = btn('go go-soft bg-pin', () => {
-            const r = ctx.play({ t: 'pin', k: 'item', id: uid, on: !on });
-            if (r.no) { out.textContent = r.no.n; return; }
-            ctx.redraw(); show();
-          });
-          pin.classList.toggle('is-on', on);
-          pin.textContent = on ? '★ Под рукой: убрать' : '☆ Закрепить под рукой';
-          box.append(pin);
-        }
-
+        /** @type {ItemParts} */
+        const P = { ctx, it, rec, uid, o, show, out };
+        if (isV2()) { bodyV2(box, P, care); return; }
+        aboutPart(box, P);
+        acPart(box, P, box);
+        countPart(box, P);
+        unpackPart(box, P);
+        offPart(box, P);
+        pinPart(box, P);
         boxBlock(ctx, box, it, rec, show, out);
         if (!it.hid) curseBlock(ctx, box, it, rec, show, out);
         if (!it.hid) useBlock(ctx, box, it, rec, show, out);
         if (!it.hid) bookBlock(ctx, box, it, rec, show, out);
         if (it.hid) studyBlock(ctx, box, it, rec, show, out);
         priceBlock(ctx, box, it, show, out);
-
-        // выбросить: второе нажатие подтверждает
-        const drop = btn('go go-soft bg-drop', () => {
-          if (!drop.classList.contains('is-sure')) {
-            drop.classList.add('is-sure');
-            drop.textContent = (it.n ?? 1) > 1 ? `Точно выбросить все ${num(it.n)}? Нажмите ещё раз` : 'Точно выбросить? Нажмите ещё раз';
-            return;
-          }
-          const r = ctx.play({ t: 'item.drop', uid });
-          if (r.no) { out.textContent = r.no.n; return; }
-          ctx.redraw();
-          ctx.drawer.hide();
-        });
-        drop.textContent = (it.n ?? 1) > 1 ? 'Выбросить все' : 'Выбросить';
-        box.append(drop);
-        // что ответили кнопки — сверху, где его видно при любой прокрутке
+        dropPart(box, P);
         actsOf(box).append(out);
       },
     });
@@ -1037,10 +949,209 @@ export function itemSheet(ctx, uid, o = {}) {
 }
 
 /**
- * Вместилища (идея 8 из сравнения с Foundry): что внутри и сколько влезает; положить вещь в рюкзак или сумку хранения, достать.
- * @param {any} ctx @param {HTMLElement} box @param {any} it @param {any} rec @param {() => void} show @param {HTMLElement} out
+ * Части шторки вещи. Нынешний вид и версия 2.0 собирают шторку из одних и тех же частей, только в разном порядке
+ * (версия 2.0 — bodyV2).
+ * @typedef {{ ctx: any, it: any, rec: any, uid: string, o: {ac?: {ac: number | null, slot?: string, attune?: boolean}, done?: (text: string) => void}, show: () => void, out: HTMLElement }} ItemParts
  */
-function boxBlock(ctx, box, it, rec, show, out) {
+
+/** Что это: как нашли, цифры, для чего, свой текст. @param {HTMLElement} box @param {ItemParts} P */
+function aboutPart(box, { ctx, it, rec }) {
+  if (it.found) say(box, `Нашли как «${it.found}».`);
+  box.append(facts(ctx, it, rec));
+  if (rec?.cat === 'focus') say(box, FOCUS_WORDS[rec.focus] || '');
+  if (it.comp !== undefined) {
+    const sp = ctx.rules.spells.get(it.comp);
+    if (sp) say(box, `Компонент для заклинания «${sp.n}»: заклинание возьмёт его из сумки само. ${sp.mat.eat ? 'Заклинание его расходует.' : 'Заклинание его не тратит.'}`);
+  }
+  textBlock(box, it, rec);
+}
+
+/** Из окна класса доспеха: надеть или взять щит, настроиться. Кнопка ложится в go. @param {HTMLElement} box @param {ItemParts} P @param {HTMLElement} go */
+function acPart(box, { ctx, it, uid, o, show, out }, go) {
+  if (!o.ac) return;
+  const w = o.ac, worn = it.eq !== undefined, name = nameOf(ctx, it);
+  say(box, w.slot === 'shield' ? 'Щит берут в руку для щита действием; что было в этой руке, уйдёт в сумку.'
+    : w.slot === 'armor' ? 'Доспех надевают несколько минут, поэтому в бою не успеть. Наденьте его до боя или после.'
+      : worn ? 'Вещь уже надета. Чтобы она защищала, на неё нужно настроиться: это короткий отдых.'
+        : w.attune ? 'Наденьте вещь и настройтесь на неё: настройка занимает короткий отдых, в бою не успеть.' : 'Наденьте вещь, и класс доспеха вырастет сам.');
+  const ready = () => o.done?.(`«${name}»: готово. Класс доспеха ${ctx.sheet.ac}.`);
+  const run = (/** @type {any} */ cmd, /** @type {() => void} */ next) => {
+    const r = ctx.play(cmd);
+    if (r.no) { noLine(ctx, out, r.no, show); return; }
+    ctx.redraw();
+    next();
+  };
+  const b = btn('go', worn
+    ? () => run({ t: 'item.attune', uid, on: true }, ready)
+    : () => run({ t: 'item.wear', uid, slot: w.slot }, () => (w.attune ? show() : ready())));
+  b.textContent = worn ? 'Настроиться' : w.slot === 'shield' ? 'Взять щит' : 'Надеть';
+  go.append(b);
+}
+
+/** Сколько штук. @param {HTMLElement} box @param {ItemParts} P */
+function countPart(box, { ctx, it, rec, uid, show, out }) {
+  if (it.eq !== undefined || rec?.cat === 'pack') return;
+  const cnt = el('div', 'bg-count');
+  cnt.append(el('span', 'bg-count-l', 'Сколько'));
+  const have = it.n ?? 1;
+  const step = rec?.qty && rec.qty > 1 ? Math.min(rec.qty, 10) : 1;
+  for (const d of [-step, step]) {
+    const s = btn('bg-step', () => {
+      const r = ctx.play({ t: 'item.n', uid, n: have + d });
+      if (r.no) { out.textContent = r.no.n; return; }
+      ctx.redraw(); show();
+    });
+    s.textContent = d > 0 ? `+${d}` : `−${-d}`;
+    s.disabled = have + d < 1;
+    if (d < 0) cnt.append(s, el('b', 'bg-count-v', num(have)));
+    else cnt.append(s);
+  }
+  box.append(cnt);
+}
+
+/** Набор: разобрать на вещи. @param {HTMLElement} box @param {ItemParts} P */
+function unpackPart(box, { ctx, rec, uid, out }) {
+  if (rec?.cat !== 'pack') return;
+  const unpack = btn('go', () => {
+    const r = ctx.play({ t: 'item.unpack', uid });
+    if (r.no) { out.textContent = r.no.n; return; }
+    ctx.redraw();
+    ctx.drawer.hide();
+  });
+  unpack.textContent = 'Разобрать набор на вещи';
+  box.append(unpack);
+}
+
+/** Надетое: снять (надеть — на «Экипировке»). @param {HTMLElement} box @param {ItemParts} P @param {string} [label] */
+function offPart(box, { ctx, it, uid, show, out }, label = 'Снять и убрать в сумку') {
+  if (it.eq === undefined) return;
+  const off = btn('go go-soft bg-off', () => {
+    const r = ctx.play({ t: 'item.off', uid });
+    if (r.no) { out.textContent = r.no.n; return; }
+    ctx.redraw(); show();
+  });
+  off.textContent = label;
+  box.append(off);
+}
+
+/** Под рукой: закрепить сверху «Предметов» и в «Любимом». short — короткая подпись (строка ухода версии 2.0). @param {HTMLElement} box @param {ItemParts} P @param {boolean} [short] */
+function pinPart(box, { ctx, it, uid, show, out }, short = false) {
+  if (it.hid) return;
+  const on = (ctx.hero.prefs?.pins || []).some((/** @type {any} */ p) => p.k === 'item' && p.id === uid);
+  const pin = btn('go go-soft bg-pin', () => {
+    const r = ctx.play({ t: 'pin', k: 'item', id: uid, on: !on });
+    if (r.no) { out.textContent = r.no.n; return; }
+    ctx.redraw(); show();
+  });
+  pin.classList.toggle('is-on', on);
+  pin.textContent = short ? (on ? '★ Под рукой' : '☆ Под рукой') : on ? '★ Под рукой: убрать' : '☆ Закрепить под рукой';
+  if (short) {
+    pin.setAttribute('aria-pressed', String(on));
+    pin.setAttribute('aria-label', on ? 'Под рукой: убрать' : 'Закрепить под рукой');
+  }
+  box.append(pin);
+}
+
+/** Выбросить: второе нажатие подтверждает. @param {HTMLElement} box @param {ItemParts} P */
+function dropPart(box, { ctx, it, uid, out }) {
+  const drop = btn('go go-soft bg-drop', () => {
+    if (!drop.classList.contains('is-sure')) {
+      drop.classList.add('is-sure');
+      drop.textContent = (it.n ?? 1) > 1 ? `Точно выбросить все ${num(it.n)}? Нажмите ещё раз` : 'Точно выбросить? Нажмите ещё раз';
+      return;
+    }
+    const r = ctx.play({ t: 'item.drop', uid });
+    if (r.no) { out.textContent = r.no.n; return; }
+    ctx.redraw();
+    ctx.drawer.hide();
+  });
+  drop.textContent = (it.n ?? 1) > 1 ? 'Выбросить все' : 'Выбросить';
+  box.append(drop);
+}
+
+/**
+ * ВЕРСИЯ 2.0: СТРОКА УХОДА ЗА ВЕЩЬЮ (Алексей 2026-12-23, снимок «Зелья лечения»: «внутри тоже нужно навести порядок…
+ * прям очень некрасиво» — под текстом зелья стояли стеной «Закрепить под рукой», «Положить во вместилище», «Мастер
+ * говорит: вещь проклята», «Цена и продажа» с двумя абзацами и полем, «Выбросить все», и до «Использовать» было
+ * не добраться глазами). Всё, что вещью не пользуется, а ухаживает за ней, собрано в одну строку тихих кнопок с
+ * постоянными местами: «Снять» · «Под рукой» · «В сумку» (лежит во вместилище — «Достать») · «Цена» · «Ещё». Первые две делают дело сразу; остальные
+ * раскрывают свою часть прямо под строкой (второе нажатие сворачивает), раскрыта всегда одна.
+ * @param {{ open: string }} state какая часть раскрыта (живёт, пока открыта шторка вещи)
+ */
+function careBar(state) {
+  const wrap = el('div', 'it-care');
+  wrap.dataset.stay = '1';
+  const row = el('div', 'it-care-row');
+  const panels = el('div', 'it-care-panels');
+  wrap.append(row, panels);
+  /** @type {Array<{ id: string, b: HTMLButtonElement, p: HTMLElement }>} */
+  const folds = [];
+  const sync = () => {
+    for (const f of folds) {
+      const on = state.open === f.id;
+      f.b.classList.toggle('is-on', on);
+      f.b.setAttribute('aria-expanded', String(on));
+      f.p.hidden = !on;
+    }
+  };
+  return {
+    wrap, row,
+    /** Кнопка, раскрывающая свою часть под строкой. @param {string} id @param {string} label @returns {HTMLElement} куда складывать часть */
+    fold(id, label) {
+      const p = el('div', 'it-care-p');
+      p.dataset.care = id;
+      const b = btn('it-care-f', () => { state.open = state.open === id ? '' : id; sync(); });
+      b.dataset.care = id;
+      b.textContent = label;
+      row.append(b);
+      panels.append(p);
+      folds.push({ id, b, p });
+      return p;
+    },
+    /** Строка собрана: пустые части уходят вместе со своей кнопкой. @param {HTMLElement} box */
+    mount(box) {
+      for (const f of folds) if (!f.p.childNodes.length) { f.b.remove(); f.p.remove(); if (state.open === f.id) state.open = ''; }
+      sync();
+      if (row.childNodes.length) box.append(wrap);
+    },
+  };
+}
+
+/**
+ * ВЕРСИЯ 2.0: порядок в карточке вещи. Сверху вниз: что это (цифры плашками, текст) → что с ней сейчас (сработавшее
+ * проклятие, что внутри, пояснения к использованию, книга, изучение находки) → счёт → строка ухода (careBar).
+ * Кнопка дела («Использовать», «Надеть») стоит на нижнем краю карточки. Части те же, что в нынешнем виде.
+ * @param {HTMLElement} box @param {ItemParts} P @param {{ open: string }} care
+ */
+function bodyV2(box, P, care) {
+  const { ctx, it, rec, show, out } = P;
+  aboutPart(box, P);
+  if (!it.hid && it.cu) curseBlock(ctx, box, it, rec, show, out);
+  boxBlock(ctx, box, it, rec, show, out, null);
+  if (!it.hid) useBlock(ctx, box, it, rec, show, out);
+  if (!it.hid) bookBlock(ctx, box, it, rec, show, out);
+  if (it.hid) studyBlock(ctx, box, it, rec, show, out);
+  acPart(box, P, actsOf(box));
+  countPart(box, P);
+  unpackPart(box, P);
+  const bar = careBar(care);
+  offPart(bar.row, P, 'Снять');
+  pinPart(bar.row, P, true);
+  boxBlock(ctx, bar.fold('box', it.in !== undefined ? 'Достать' : 'В сумку'), it, rec, show, out, 'put');
+  priceBlock(ctx, bar.fold('price', 'Цена'), it, show, out);
+  const more = bar.fold('more', 'Ещё');
+  if (!it.hid && !it.cu) curseBlock(ctx, more, it, rec, show, out);
+  dropPart(more, P);
+  bar.mount(box);
+  actsOf(box).append(out);
+}
+
+/**
+ * Вместилища (идея 8 из сравнения с Foundry): что внутри и сколько влезает; положить вещь в рюкзак или сумку хранения, достать.
+ * part (версия 2.0 делит блок на два места): не задано — всё подряд; null — только «что внутри»; 'put' — только «куда убрать».
+ * @param {any} ctx @param {HTMLElement} box @param {any} it @param {any} rec @param {() => void} show @param {HTMLElement} out @param {'put'|null} [part]
+ */
+function boxBlock(ctx, box, it, rec, show, out, part) {
   /** @type {any[]} */
   const items = ctx.hero.bag?.items || [];
   const load = loadOf(ctx.hero, ctx.rules);
@@ -1051,7 +1162,7 @@ function boxBlock(ctx, box, it, rec, show, out) {
     ctx.redraw(); show();
   };
   // само вместилище: сколько внутри
-  if (rec?.box) {
+  if (rec?.box && part !== 'put') {
     const b = load.boxes[it.uid];
     const cap = rec.box.n !== undefined ? `влезает ${num(rec.box.n)} ${plural(rec.box.n, 'штука', 'штуки', 'штук')}${rec.box.cat?.includes('ammo') ? ' боеприпасов' : ''}`
       : rec.box.lb !== undefined ? `влезает ${pounds(rec.box.lb)}` : '';
@@ -1059,7 +1170,7 @@ function boxBlock(ctx, box, it, rec, show, out) {
     say(box, [cap && `Вместилище: ${cap}${rec.box.vol ? ` (${rec.box.vol})` : ''}.`, `Сейчас ${inside}.`, rec.box.fixed ? 'Весит всегда одинаково: что внутри, веса не прибавляет.' : ''].filter(Boolean).join(' '));
     if (b?.over) say(box, 'Положено больше, чем влезает: выньте что-нибудь.');
   }
-  if (it.eq !== undefined) return;
+  if (it.eq !== undefined || part === null) return;
   const row = el('div', 'ft-types bg-boxes');
   if (it.in !== undefined) {
     const from = items.find((x) => x.uid === it.in);
@@ -1074,7 +1185,8 @@ function boxBlock(ctx, box, it, rec, show, out) {
     row.append(b);
   }
   if (row.children.length) {
-    box.append(el('h3', 'ft-h3', it.in !== undefined ? 'Где лежит' : 'Положить во вместилище'), row);
+    if (part === 'put') box.append(row); // версия 2.0: название части уже стоит на кнопке строки ухода
+    else box.append(el('h3', 'ft-h3', it.in !== undefined ? 'Где лежит' : 'Положить во вместилище'), row);
     tipRow(ctx, box, ['box']);
   }
 }
@@ -1514,7 +1626,8 @@ function addSheet(ctx, keep = false) {
       });
       put.textContent = 'Положить свою вещь';
       // находка: что это и сколько стоит, пока неизвестно
-      const findIt = btn('go', () => {
+      // (версия 2.0: обе кнопки своей вещи тихие и равные: главное в этом окне — список выше, а не эта форма)
+      const findIt = btn(isV2() ? 'go go-soft' : 'go', () => {
         const r = ctx.play({ t: 'item.add', name: name.value.trim(), hid: true });
         if (r.no) { out.textContent = r.no.n; return; }
         out.textContent = `«${name.value.trim()}» в сумке: не изучено.`;
