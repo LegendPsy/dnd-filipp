@@ -29,7 +29,7 @@ import { beingTop } from './top.js';
 import { fightCoins, costSign, costOpen, modeRow, COST_WORDS, BASIC_TEXT, useMark, inWin } from './fight.js';
 import { actsOf } from '../drawer.js';
 import { tile } from '../tile.js';
-import { wholeWords } from '../place.js';
+import { markPlace, wholeWords } from '../place.js';
 import { beingGlyph } from '../being-signs.js';
 import { signed } from '../words.js';
 import {
@@ -120,7 +120,7 @@ export function mountSummon2(pane, ctx) {
   const acts = doings(s);
   if (s.multi && s.multi.list.reduce((/** @type {number} */ k, /** @type {any} */ m) => k + m.n, 0) > 1) mid.append(el('p', 'sm2-cap', multiWords(s)));
   if (acts.length) {
-    const grid = el('div', 'ft-grid sm2-acts');
+    const grid = markPlace(el('div', 'ft-grid sm2-acts'), 'sum.do');
     for (const a of acts) grid.append(tile(ctx, { kind: 'sum', s, a }, () => doSheet(ctx, s.uid, a.with ?? a.id)));
     mid.append(grid);
     requestAnimationFrame(() => wholeWords(grid));
@@ -541,7 +541,7 @@ function callBtn(ctx) {
   const b = btn('ft-basic sm2-call', () => ctx.drawer.show({
     title: 'Призвать', sub: 'заклинания и умения призыва', cls: 'ft-new',
     body: (box) => {
-      const g = el('div', 'ft-grid sm2-acts');
+      const g = markPlace(el('div', 'ft-grid sm2-acts'), 'sum.call');
       for (const c of list) g.append(callCard(ctx, c));
       box.append(g);
       requestAnimationFrame(() => wholeWords(g));
