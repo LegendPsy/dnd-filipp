@@ -326,7 +326,7 @@ test('«Можно ещё к этому броску» и «Назад»: пер
 
   // «Волшебное указание»: переброс к20, прежний кубик убран, новый ждёт в руке
   n = await lands(page);
-  await page.locator('.r2-zone .tb-more .tb-item').first().click();
+  await page.locator('.r2-zone .tb-more-i').first().click();
   await page.locator('.r2-zone .tb-apply').click();
   assert.match(await page.locator('.r2-hint').innerText(), /новый кубик/);
   await throwDice(page);
@@ -365,7 +365,7 @@ test('переброс выпал тем же числом: кубик всё р
   assert.deepEqual((await dice(page)).map((x) => x.value), [20]);
   // переброс: выпадет снова 20 — новый кубик всё равно ждёт в руке, старый рука забрала
   n = await lands(page);
-  await page.locator('.r2-zone .tb-more .tb-item').first().click();
+  await page.locator('.r2-zone .tb-more-i').first().click();
   await page.locator('.r2-zone .tb-apply').click();
   assert.match(await page.locator('.r2-hint').innerText(), /новый кубик/);
   await throwDice(page);
@@ -675,4 +675,61 @@ test('лист собрали заново: прежняя сцена кубик
   assert.deepEqual(m, { oldClosed: true, fresh: true, freshLost: false, canvases: 1 });
   assert.deepEqual(errors, []);
   await ctx.close();
+});
+
+test('нижнему полю две трети экрана; плитки те же, что на «Бое»: один размер, та же подпись; одно дело — одна плитка', async () => {
+  // Алексей 2026-12-23: «поле для броска можно сузить в пользу нижнего поля… везде плитки шли одинаковые, если мы
+  // об одной и той же говорим»; «не должно быть так, что две кнопки на экране делают одно и то же» (два «Везунчика»)
+  for (const phone of PHONES) {
+    const ctx = await browser.newContext({ ...phone.options, hasTouch: true });
+    await fixDice(ctx, 'mid');
+    const page = await ctx.newPage();
+    const errors = watchErrors(page);
+    await page.goto(server.appUrl + 'stand/sheet/?tab=fight&ui=2&roll=auto&hero=art20');
+    await waitReady(page);
+    const luckOnFight = await page.locator('.fight .ft-card', { hasText: 'Везунчик' }).first().evaluate((b) => ({ h: /** @type {HTMLElement} */ (b).offsetHeight, res: b.querySelector('.ft-res')?.innerHTML }));
+    let n = await lands(page);
+    await rollSkill(page, 'athletics');
+    await landed(page, n);
+    const at = phone.name;
+    await fits(page, at);
+    const look = () => page.evaluate(() => {
+      const zone = /** @type {HTMLElement} */ (document.querySelector('.r2-zone'));
+      const z = zone.getBoundingClientRect();
+      return {
+        top: /** @type {Element} */ (document.querySelector('.r2-panel')).getBoundingClientRect().top / innerHeight,
+        tiles: [.../** @type {NodeListOf<HTMLElement>} */ (zone.querySelectorAll('.tb-item'))].map((b) => ({
+          n: b.querySelector('.ft-card-nm')?.textContent || '', h: b.offsetHeight, w: b.offsetWidth, seen: b.getBoundingClientRect().bottom <= z.bottom + 1,
+          cut: [...b.querySelectorAll('.ft-card-nm, .ft-card-h')].some((x) => x.scrollWidth > x.clientWidth + 1), res: b.querySelector('.ft-res')?.innerHTML,
+        })),
+      };
+    });
+    const m = await look();
+    assert.ok(m.top <= 0.4, `${at}: нижнее поле начинается не ниже 40% экрана (${m.top})`);
+    assert.ok(m.tiles.length >= 4, `${at}: плитки на месте`);
+    for (const t of m.tiles) {
+      assert.equal(t.h, luckOnFight.h, `${at}: «${t.n}» того же размера, что на «Бое»`);
+      assert.equal(t.w, m.tiles[0].w, `${at}: все плитки одной ширины`);
+      assert.ok(t.seen, `${at}: «${t.n}» видна целиком, кнопки её не режут`);
+      assert.equal(t.cut, false, `${at}: «${t.n}» без обрезков`);
+    }
+    const names = m.tiles.map((t) => t.n);
+    assert.equal(new Set(names).size, names.length, `${at}: одинаковых плиток нет (${names.join(', ')})`);
+    assert.equal(m.tiles.find((t) => t.n === 'Везунчик')?.res, luckOnFight.res, `${at}: запас «Везунчика» нарисован как на «Бое»`);
+
+    // «Назад» из описания: плитки «после броска» никуда не делись; применённое второй раз не предлагается
+    await page.locator('.r2-zone .tb-item', { hasText: 'Везунчик' }).click();
+    await page.locator('.r2-zone .tb-back').click();
+    assert.deepEqual((await look()).tiles.map((t) => t.n), names, `${at}: после «Назад» плитки те же`);
+    n = await lands(page);
+    await page.locator('.r2-zone .tb-item', { hasText: 'Везунчик' }).click();
+    await page.locator('.r2-zone .tb-apply').click();
+    await landed(page, n);
+    assert.equal((await dice(page)).length, 2, `${at}: Везунчик докинул один к20`);
+    assert.equal((await look()).tiles.filter((t) => t.n === 'Везунчик').length, 1);
+    assert.match(await page.locator('.r2-zone .tb-item.is-on').innerText(), /Везунчик[\s\S]*применено/);
+    await fits(page, `${at}, с Везунчиком`);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }
 });
