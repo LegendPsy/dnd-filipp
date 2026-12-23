@@ -31,9 +31,12 @@ import { heroTop, settingsSheet } from './tabs/top.js';
 import { helpTop } from './tabs/help.js';
 import { mountSummon2, summonHead } from './tabs/summon2.js';
 import { mountField } from './tabs/field.js';
-import { growSheet } from './grow.js';
+import { mountLevel, levelBegun } from './level.js';
+import { pathSheet } from './path.js';
 import { fitLabels, modeRefresh } from './tabs/parts.js';
 import { mountTabOrder } from './tab-order.js';
+import { turnOver } from './turn-over.js';
+import { bodyThings } from './form.js';
 import { mountBar2, flipBody, flipRev } from './tabbar2.js';
 
 /**
@@ -64,7 +67,10 @@ import { mountBar2, flipBody, flipRev } from './tabbar2.js';
  * @property {Record<string, any>} ui         выбор экрана между перерисовками (цель боя), не герой
  * @property {any} lastCmd    последний шаг, который можно отменить (null — неизвестен или отменять нечего)
  * @property {boolean} canUndo
- * @property {() => void} grow            шторка «Уровень» (нажатие на имя)
+ * @property {(o?: {now?: boolean}) => void} grow  «Путь героя» (нажатие на имя); now — сразу на месте, без выезда
+ * @property {(from?: HTMLElement | null) => void} level  окно нового уровня (плюс на портрете); from — знак, из которого оно раскроется
+ * @property {() => boolean} levelBegun  новый уровень начат и не закончен
+ * @property {(entry: any) => void} levelKeep  отменённый уровень становится начатым: его выборы не теряются
  * @property {() => void} home           выйти в начальное меню (шторка «Настройки»)
  * @property {import('./tabs/top.js').SaveInfo} [save]  где сохранён герой, ссылка и код переноса (шторка «Настройки»)
  * @property {(pane: HTMLElement) => void} [partyTab]  нарисовать вкладку «Партия»
@@ -85,15 +91,23 @@ import { mountBar2, flipBody, flipRev } from './tabbar2.js';
 // back — обратная сторона монетки (Алексей 2026-12-20): своей кнопки внизу у вкладки нет, она на обороте вкладки back.
 // Открыт «Персонаж» — нажал его ещё раз: вкладка переворачивается, как монетка, и открывается «Отыгрыш»; так же
 // «Предметы» ↔ «Экипировка». Монетка лежит той стороной, на которую упала, пока её снова не перевернут (flipTab).
+/**
+ * Вкладка вещей: в облике, где вещами не пользуются, вместо полок и мест — где вещи сейчас (form.js bodyThings).
+ * @param {'bag'|'gear'} id @param {(pane: HTMLElement, ctx: any) => void} mount
+ */
+const things = (id, mount) => (/** @type {HTMLElement} */ pane, /** @type {any} */ ctx) => {
+  const say = bodyThings(ctx, id);
+  if (say) pane.append(say); else mount(pane, ctx);
+};
 /** @type {{id: string, n: string, icon: string, mount: (pane: HTMLElement, ctx: any) => void, top?: (ctx: any) => {help?: () => void}, head?: (ctx: any, o: {help?: () => void}) => HTMLElement, calm?: boolean, fight?: boolean, archived?: boolean, sum?: boolean, back?: string}[]} */
 export const TABS = [
-  { id: 'char', n: 'Персонаж', icon: 'tab-char', mount: mountCharacter2, top: helpTop('char') },
+  { id: 'char', n: 'Персонаж', icon: 'tab-char', mount: mountCharacter2, top: (ctx) => ({ ...helpTop('char')(ctx), plus: true }) },
   { id: 'talk', n: 'Отыгрыш', icon: 'tab-talk', mount: mountTalk2, calm: true, top: helpTop('talk'), back: 'char' },
   { id: 'fight', n: 'Бой', icon: 'tab-fight', mount: mountFight, top: fightTop },
   { id: 'field', n: 'Поле боя', icon: 'tab-field', mount: mountField, fight: true, archived: true },
-  { id: 'bag', n: 'Предметы', icon: 'tab-bag', mount: mountBag2, top: helpTop('bag') },
+  { id: 'bag', n: 'Предметы', icon: 'tab-bag', mount: things('bag', mountBag2), top: helpTop('bag') },
   { id: 'summon', n: 'Призванные', icon: 'tab-summon', mount: mountSummon2, sum: true, top: helpTop('summon'), head: summonHead },
-  { id: 'gear', n: 'Экипировка', icon: 'tab-gear', mount: mountGear2, top: helpTop('gear'), back: 'bag' },
+  { id: 'gear', n: 'Экипировка', icon: 'tab-gear', mount: things('gear', mountGear2), top: helpTop('gear'), back: 'bag' },
   // «Партия» отдельной вкладкой внизу (Алексей 2026-12-13): своя команда с хитами, казна, общие запасы; видна и в бою
   { id: 'party', n: 'Партия', icon: 'tab-party', mount: (/** @type {HTMLElement} */ pane, /** @type {any} */ ctx) => ctx.partyTab(pane), top: helpTop('party') },
 ];
@@ -273,6 +287,8 @@ export function mountSheet(root, opts) {
   /** @type {any} */
   let modeKv = opts.party?.kv || null;
   if (!modeKv) { try { modeKv = globalThis.localStorage; } catch { modeKv = null; } }
+  // «Просто посмотреть»: нажатия не сохраняются, начатый уровень тоже
+  const growKv = opts.party?.readonly ? null : modeKv;
   let coins = (() => { try { return modeKv?.getItem(COINS_KEY) !== '0'; } catch { return true; } })();
   /** На какой кнопке сейчас живёт вкладка. @param {string} id */
   const slot = (id) => (coins ? slotOf(id) : id);
@@ -403,7 +419,6 @@ export function mountSheet(root, opts) {
     if (adv === v) return;
     adv = v;
     modeRefresh(document);
-    app.dispatchEvent(new CustomEvent('app-adv', { bubbles: true, detail: { adv } }));
   };
 
   /** @type {SheetCtx} */
@@ -498,7 +513,10 @@ export function mountSheet(root, opts) {
     ui,
     get lastCmd() { return j.past.length && steps.length ? steps[steps.length - 1] : null; },
     get canUndo() { return j.past.length > 0; },
-    grow: () => growSheet(ctx),
+    grow: (o) => pathSheet(ctx, '', o),
+    level: (from = null) => levelNow().open(from),
+    levelKeep: (entry) => levelNow().keep(entry),
+    levelBegun: () => !!level?.begun() || levelBegun(growKv, opts.save?.id, j.hero, rules),
     // кнопка «Открыть заклинания» у отказа: правая шторка с магией (на стенде с «Партией» справа — вкладка «Бой»)
     openMagic: () => { if (opts.right === 'party') ctx.go('fight'); else magic.open(); },
     // «Выйти в начальное меню» из шторки «Настройки» (шестерёнка на портрете): в приложении копия уходит на сервер,
@@ -551,7 +569,12 @@ export function mountSheet(root, opts) {
     unprep: () => magicNow().unprep(),
     refresh: () => magic2?.refresh(),
   };
-  mountSwipe(app, { left: side, right: opts.right === 'party' ? party : magic, drawer });
+  // окно нового уровня (level.js): строится при первой надобности; начатый уровень помнит устройство
+  /** @type {ReturnType<typeof mountLevel> | null} */
+  let level = null;
+  const levelNow = () => (level ||= mountLevel(app, ctx, { kv: growKv, id: opts.save?.id }));
+  // поверх карточки и окна уровня боковые шторки не открываются
+  mountSwipe(app, { left: side, right: opts.right === 'party' ? party : magic, drawer: { get open() { return drawer.open || !!level?.isOpen; } } });
 
   /** Видна ли вкладка: по бою, архиву и призванным. @param {any} t @param {boolean} inFight */
   const shownTab = (t, inFight) => (!t.archived || !!opts.archive) && (inFight ? !t.calm : !t.fight)
@@ -564,16 +587,27 @@ export function mountSheet(root, opts) {
     return t && shownTab(t, inFight) ? tab : 'fight';
   }
 
+  // облик принят или снят — лист переворачивается другой стороной (turn-over.js). Место одно на все выходы из облика: сам
+  // снял, хиты существа кончились, вышло время, «отменить» — все они меняют sheet.look, а он сравнивается здесь
+  const over = turnOver(pane, () => !roll2?.isOpen
+    && !app.querySelector(':is(.drawer-layer, .side-layer, .mg-layer, .party-layer):not([hidden]), .app-notice:not(.is-off)'));
+  /** Чей лист показан: ключ облика, '' — свой; undefined — ещё ничей. @type {string | undefined} */
+  let lookShown;
+
   let shownSet = '';
   function draw() {
     sheet = derive(j.hero, rules);
     if (hush) { late = true; return; }
     late = false;
+    const look = sheet.look?.key || '';
+    const turn = lookShown !== undefined && lookShown !== look ? over.take(look ? 1 : -1) : null;
+    if (!turn) over.settle();
+    lookShown = look;
     // «Персонаж» и «Общение» рисуют свою шапку страницы (портрет, имя), общая там не нужна
     const own = ['char', 'talk', 'fight', 'field', 'summon', 'bag', 'gear', 'party'].includes(tabNow());
     if (own) head.replaceChildren();
     else {
-      drawHead(head, j.hero, sheet, rules, () => growSheet(ctx));
+      drawHead(head, j.hero, sheet, rules, () => ctx.grow());
       head.append(gearBtn());
     }
     // бой идёт — без «Общения»; призванных нет — без «Призванных»; открытая вкладка, которая ушла, сменяется «Боем»
@@ -618,6 +652,15 @@ export function mountSheet(root, opts) {
     if (t.top) pane.append((t.head || heroTop)(ctx, t.top(ctx)));
     if (t.mount) t.mount(pane, ctx);
     else drawSoon(pane, t.n);
+    if (turn) {
+      // сначала закрываются все окна: переворачивается чистый лист
+      drawer.hide();
+      side.close();
+      magic.close();
+      party.close();
+      turn();
+    }
+    level?.refresh();
   }
 
   /** «Герои»: на главную и удаление героя (удаляет только второе нажатие). */
@@ -973,7 +1016,7 @@ export function mountSheet(root, opts) {
 }
 
 /**
- * Шапка: монограмма (портрет пойдёт фоном), имя, уровень, раса и класс. Нажатие на имя и уровень — шторка «Уровень».
+ * Шапка: монограмма (портрет пойдёт фоном), имя, уровень, раса и класс. Нажатие на имя и уровень — карточка «Путь героя».
  * @param {HTMLElement} head @param {any} hero @param {any} sheet @param {any} rules @param {() => void} onLevel
  */
 function drawHead(head, hero, sheet, rules, onLevel) {
@@ -985,7 +1028,7 @@ function drawHead(head, hero, sheet, rules, onLevel) {
   const txt = document.createElement('button');
   txt.type = 'button';
   txt.className = 'who';
-  txt.setAttribute('aria-label', `${hero.who?.name || 'Герой'}, ${sheet.lvl} уровень: открыть «Уровень»`);
+  txt.setAttribute('aria-label', `${hero.who?.name || 'Герой'}, ${sheet.lvl} уровень: открыть «Путь героя»`);
   txt.addEventListener('click', onLevel);
   const name = document.createElement('div');
   name.className = 'who-name';
@@ -1004,8 +1047,7 @@ function drawHead(head, hero, sheet, rules, onLevel) {
   }
   const line2 = document.createElement('div');
   line2.className = 'who-sub';
-  const form = hero.state?.form ? rules.creatures?.get?.(hero.state.form.id) : null;
-  line2.append(lvl, ' · ' + parts.join(' · ') + (form ? ` · в облике: ${form.n}` : ''));
+  line2.append(lvl, ' · ' + parts.join(' · '));
   txt.append(name, line2);
   head.append(mono, txt);
 }

@@ -112,8 +112,7 @@ test('числа одного размера и на одних местах у 
 
 test('две кнопки не делают одно и то же: у каждого числа своё окно', { timeout: 120000 }, async () => {
   const { page, errs, close } = await openChar(browser, sorc());
-  // «Все умения» открывает не окно, а правую шторку
-  const all = page.locator('.p2 button:not(.foot-all)');
+  const all = page.locator('.p2 button');
   const count = await all.count();
   /** @type {Map<string, string>} */ const seen = new Map();
   for (let i = 0; i < count; i++) {

@@ -105,15 +105,15 @@ html:root .drawer-acts, html:root .dghost-acts {
 }
 
 /* крестик вместо слова «Закрыть»: круг 32, нажимается 44 */
-html:root .drawer-close, html:root .dghost-close {
+html:root .drawer-close, html:root .dghost-close, html:root .lv-x {
   position: relative; width: 44px; height: 44px; min-width: 44px; margin: -8px -10px -4px 0; padding: 0; border: 0; border-radius: 50%;
   background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, .07) 0 16px, transparent 16.5px); font-size: 0 !important;
 }
-html:root :is(.drawer-close, .dghost-close)::before, html:root :is(.drawer-close, .dghost-close)::after {
+html:root :is(.drawer-close, .dghost-close, .lv-x)::before, html:root :is(.drawer-close, .dghost-close, .lv-x)::after {
   content: ''; position: absolute; left: 50%; top: 50%; width: 13px; height: 1.6px; margin: -.8px 0 0 -6.5px; border-radius: 1px; background: var(--c-ink-soft);
 }
-html:root :is(.drawer-close, .dghost-close)::before { transform: rotate(45deg); }
-html:root :is(.drawer-close, .dghost-close)::after { transform: rotate(-45deg); }
+html:root :is(.drawer-close, .dghost-close, .lv-x)::before { transform: rotate(45deg); }
+html:root :is(.drawer-close, .dghost-close, .lv-x)::after { transform: rotate(-45deg); }
 
 /* «‹ откуда пришли»: шаг назад над названием, одна на карточки и окно броска (up-line.js) */
 html:root .up-line {
@@ -195,55 +195,19 @@ html:root :is(.drawer-sub, .dghost-sub) .mk-lvl .tk-lvl { display: inline-block;
    2. Текст сверху, кнопки снизу: что это и что делает читается подряд, без кнопок между абзацами.
    3. Уход за вещью (под рукой, куда убрать, цена, выбросить) — одной строкой тихих кнопок (tabs/bag.js careBar).
    4. Край прокрутки тает: текст уходит под название и под кнопки дела мягко, а не обрезается по живому.
-   Те же три веса у кнопок окошка-вопроса у кнопки (.app-notice-card: «Наложить» — дело, «Отмена» — тихая). ══ */
-html:root :is(.drawer, .dghost, .app-notice-card) {
-  --k-glass: rgba(255, 255, 255, .055); --k-glass-on: rgba(243, 217, 164, .13); --k-line: rgba(239, 231, 216, .2);
-  --k-jade-bg: linear-gradient(180deg, rgba(74, 176, 136, .62), rgba(34, 112, 86, .55)); --k-jade-line: rgba(130, 226, 186, .62); --k-jade-ink: #f4fff9;
-}
-
-/* 1. ДЕЛО */
-html:root :is(.drawer, .dghost, .app-notice-card) .go:not(.go-soft):not(.go-2):not(.use-btn),
-html:root :is(.drawer, .dghost) .bg-mini-gold {
-  border: 1px solid var(--k-jade-line); border-radius: 14px; background: var(--k-jade-bg);
-  box-shadow: inset 0 1px 0 rgba(214, 255, 236, .3), 0 3px 10px rgba(0, 0, 0, .35);
-  color: var(--k-jade-ink) !important;
-}
-html:root :is(.drawer, .dghost, .app-notice-card) .go:not(.go-soft):not(.go-2):not(.use-btn) { min-height: 44px; padding: 8px 18px; font: 600 15px/1.15 var(--f-text) !important; }
-/* компактная и по центру, как «Использовать» на нижнем краю; в ряду с другими кнопками или полем делит ряд как делила */
-html:root :is(.drawer, .dghost, .app-notice-card) .go:not(.go-soft):not(.go-2):not(.use-btn) {
-  display: flex; align-items: center; justify-content: center; width: fit-content; min-width: min(178px, 100%); max-width: 100%; margin-inline: auto; justify-self: center;
-}
-html:root :is(.drawer-acts, .dghost-acts) > .go:not(.go-soft):not(.go-2):not(.use-btn) { flex: 0 1 auto; }
-html:root :is(.drawer, .dghost) :is(.ctl-row, .ft-pick-acts, .rp-acts, .we-btns, .ft-two, .bg-count, .nw-h) > .go:not(.go-soft):not(.go-2):not(.use-btn) { min-width: 0; margin-inline: 0; }
+   Те же три веса у кнопок окошка-вопроса у кнопки (.app-notice-card: «Наложить» — дело, «Отмена» — тихая) и на любой
+   вкладке: сам вид трёх весов — в kit.css, один на всё приложение. ══ */
 /* нижняя полоса: подпись над кнопкой дела стоит по центру, как сама кнопка; у «липкой» строки окна своего фона нет */
 html:root :is(.drawer-acts, .dghost-acts) > :is(p, .drawer-foot, .ft-note), html:root :is(.drawer-acts, .dghost-acts) .cond-sum { text-align: center; }
 html:root :is(.drawer-acts, .dghost-acts) .ft-sticky { position: static; padding: 0; background: none; }
 html:root :is(.drawer-acts, .dghost-acts) .cond-sum { margin: 0 2px 6px; }
 /* кнопка внутри своей строки нижней полосы: серединой её ставят поля. justify-self у обычного блока понимает только Chrome,
    на айфоне «Применить» стояла слева (Алексей 2026-12-23, снимок окна «Состояния») */
-html:root :is(.drawer-acts, .dghost-acts) > :not(.ctl-row, .ft-pick-acts, .rp-acts, .we-btns, .ft-two, .bg-count) > .go:not(.go-soft):not(.go-2):not(.use-btn) { margin-inline: auto !important; }
+html:root :is(.drawer-acts, .dghost-acts) > :not(.ctl-row, .ft-pick-acts, .rp-acts, .we-btns, .ft-two, .bg-count, .pt-acts) > .go:not(.go-soft):not(.go-2):not(.use-btn) { margin-inline: auto !important; }
 /* «Настройки»: переходы («Имя и портрет», «Выйти в начальное меню») — тихие, это не дело */
 html:root :is(.drawer, .dghost) .menu-go {
   min-height: 44px; border: 1px solid var(--k-line); border-radius: 12px; background: var(--k-glass); color: var(--c-ink); font: 500 15px/1.15 var(--f-text);
 }
-html:root :is(.drawer, .dghost, .app-notice-card) .go.is-armed, html:root :is(.drawer, .dghost, .app-notice-card) .go.is-sure:not(.go-soft) {
-  border-color: rgba(255, 170, 150, .6); background: var(--c-warn); color: #fff6f2 !important;
-}
-/* ТИХАЯ */
-html:root :is(.drawer, .dghost, .app-notice-card) .go.go-soft {
-  min-height: 44px; padding: 8px 14px; border: 1px solid var(--k-line); border-radius: 12px; background: var(--k-glass); box-shadow: none;
-  color: var(--c-ink) !important; font: 500 15px/1.15 var(--f-text) !important;
-}
-html:root :is(.drawer, .dghost, .app-notice-card) .go.go-2 {
-  min-height: 44px; padding: 8px 14px; border: 1px solid var(--k-line) !important; border-radius: 12px; background: var(--k-glass) !important; box-shadow: none;
-  font: 500 15px/1.15 var(--f-text) !important;
-}
-html:root :is(.drawer, .dghost) .go.go-soft.is-on { border-color: rgba(243, 217, 164, .6); background: var(--k-glass-on); color: var(--c-accent) !important; }
-/* ОПАСНАЯ */
-html:root :is(.drawer, .dghost) .go.bg-drop { color: #f0a394 !important; }
-html:root :is(.drawer, .dghost) .go.bg-drop.is-sure { border-color: rgba(255, 170, 150, .6); background: var(--c-warn); color: #fff6f2 !important; }
-/* счёт штук: те же тихие стёкла */
-html:root :is(.drawer, .dghost) .bg-step { border: 1px solid var(--k-line); border-radius: 12px; background: var(--k-glass); }
 html:root :is(.drawer, .dghost) .bg-count { margin: 10px 0 0; }
 
 /* 2. блоки под текстом: одна мера отступов и одна тонкая черта */
@@ -261,6 +225,10 @@ html:root :is(.drawer, .dghost) .it-care .it-care-row > button {
   border: 1px solid var(--k-line); border-radius: 12px; background: var(--k-glass); box-shadow: none;
   color: var(--c-ink) !important; font: 500 14px/1.1 var(--f-text) !important; white-space: nowrap;
 }
+/* кнопок больше четырёх: по три в ряд, последние ряды по две — одиноких кнопок во всю ширину нет */
+html:root .it-care-row[data-n] { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+html:root .it-care-row[data-n] > button { grid-column: span 2; }
+html:root .it-care-row[data-n='2'] > button:nth-last-child(-n + 2), html:root .it-care-row[data-n='1'] > button:nth-last-child(-n + 4) { grid-column: span 3; }
 html:root .it-care-f::after { content: ''; flex: none; width: 6px; height: 6px; margin-top: -3px; border: solid var(--c-ink-soft); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); transition: transform .14s ease; }
 html:root .it-care-f.is-on::after { margin-top: 3px; transform: rotate(-135deg); border-color: currentColor; }
 html:root :is(.drawer, .dghost) .it-care .it-care-row > button.is-on { border-color: rgba(243, 217, 164, .6); background: var(--k-glass-on); color: var(--c-accent) !important; }

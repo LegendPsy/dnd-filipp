@@ -36,6 +36,7 @@ import { feats } from './feats/index.js';
 import { creatures } from './creatures/index.js';
 import { campaigns } from './campaigns.js';
 import { play } from './play.js';
+import { forms } from './forms.js';
 
 /**
  * Набор правил 2014. Проверка — checkRules из engine/format/check.js, индексы — makeRules.
@@ -57,5 +58,6 @@ export function rules2014() {
     conditions: [...conditions],
     campaigns: [...campaigns],
     play,
+    forms,
   });
 }

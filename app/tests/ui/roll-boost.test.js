@@ -98,11 +98,11 @@ test('окно броска: «Мастер сказал» добавляет и
   const { ctx, page, errors } = await open(ph);
   await rollFromSide(page, 'athletics');
   assert.ok((await trayDice(page)).every((/** @type {any} */ d) => d.state === 'hand'));
-  // «Мастер сказал: преимущество» — в руке второй к20; «Обычно» — снова один
+  // «Мастер сказал: преимущество» — в руке второй к20; второе нажатие — снова один
   const inHand = () => page.evaluate(() => /** @type {any} */ (window).APP_TRAY.dice.filter((/** @type {any} */ d) => d.state !== 'out').length);
-  await page.locator('.tb-mode-b.is-adv').click();
+  await page.locator('.r2-layer .mode-sw-b[data-mode="1"]').click();
   await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY.dice.filter((/** @type {any} */ d) => d.state !== 'out').length === 2, null, { timeout: 5000 });
-  await page.locator('.tb-mode-b:not(.is-adv):not(.is-dis)').click();
+  await page.locator('.r2-layer .mode-sw-b.is-on').click();
   await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY.dice.filter((/** @type {any} */ d) => d.state !== 'out').length === 1, null, { timeout: 5000 });
   assert.equal(await inHand(), 1);
   // урон и прочие броски не к20: в зоне одна строка
@@ -137,23 +137,23 @@ test('окно броска: «После броска можно» — назв
   await ctx.close();
 });
 
-test('окно броска: применил Поток хаоса — «Мастер сказал» сам горит «Преимущество» с именем умения; «Обычно» снимает его', async () => {
+test('окно броска: применил Поток хаоса — «Мастер сказал» сам горит «Преимущество» с именем умения; второе нажатие снимает его', async () => {
   const { ctx, page, errors } = await open(PHONES[0]);
   await rollFromSide(page, 'insight');
-  assert.equal(await page.locator('.tb-mode-b.is-on').innerText(), 'Обычно');
+  assert.equal(await page.locator('.r2-layer .mode-sw-b.is-on').count(), 0);
   await page.locator('.tb-item[data-key="act:tides-of-chaos"]').click();
   await page.locator('.tb-apply').click();
   await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY.dice.filter((/** @type {any} */ d) => d.state !== 'out').length === 2, null, { timeout: 5000 });
   // горит то, с чем бросок пойдёт на самом деле (Алексей 2026-12-14: «включил поток хаоса, а на преимущество не переключилось»)
-  await page.locator('.tb-mode-b.is-adv.is-on.is-auto').waitFor();
-  assert.match(await page.locator('.tb-mode-b.is-on .tb-mode-by').innerText(), /Поток хаоса/);
+  await page.locator('.r2-layer .mode-sw-b[data-mode="1"].is-on:has(.mode-sw-by)').waitFor();
+  assert.match(await page.locator('.r2-layer .mode-sw-b.is-on .mode-sw-by').innerText(), /Поток хаоса/);
   // имя умения не вылезает за кнопку
-  const fits = await page.locator('.tb-mode-b.is-on').evaluate((b) => [...b.children].every((k) => k.getBoundingClientRect().right <= b.getBoundingClientRect().right + 1));
+  const fits = await page.locator('.r2-layer .mode-sw-b.is-on').evaluate((b) => [...b.children].every((k) => k.getBoundingClientRect().right <= b.getBoundingClientRect().right + 1));
   assert.ok(fits, 'имя внутри кнопки');
-  // «Обычно» — передумал: умение снято (вернулось), в руке снова один к20
-  await page.locator('.tb-mode-b:not(.is-adv):not(.is-dis)').click();
+  // второе нажатие — передумал: умение снято (вернулось), в руке снова один к20
+  await page.locator('.r2-layer .mode-sw-b.is-on').click();
   await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY.dice.filter((/** @type {any} */ d) => d.state !== 'out').length === 1, null, { timeout: 5000 });
-  assert.equal(await page.locator('.tb-mode-b.is-on').innerText(), 'Обычно');
+  assert.equal(await page.locator('.r2-layer .mode-sw-b.is-on').count(), 0);
   assert.equal(await page.locator('.tb-item[data-key="act:tides-of-chaos"] .rs-left').getAttribute('aria-label'), 'осталось 1 из 1');
   assert.deepEqual(errors, []);
   await ctx.close();
@@ -169,8 +169,8 @@ test('окно броска: Поток хаоса включён заранее
   await page.locator('.side-act.is-armed[data-act="tides-of-chaos"]').first().waitFor();
   await page.locator('.side-r[data-skill="insight"]').click();
   await inHand(page);
-  await page.locator('.tb-mode-b.is-adv.is-on').waitFor();
-  assert.match(await page.locator('.tb-mode-b.is-on').innerText(), /Преимущество[\s\S]*Поток хаоса/);
+  await page.locator('.r2-layer .mode-sw-b[data-mode="1"].is-on').waitFor();
+  assert.match(await page.locator('.r2-layer .mode-sw-b.is-on').innerText(), /Преимущество[\s\S]*Поток хаоса/);
   assert.deepEqual(errors, []);
   await ctx.close();
 });
@@ -202,7 +202,7 @@ test('окно броска: волшебник 20 — Мантия архима
   await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY.dice.filter((/** @type {any} */ d) => d.state !== 'out').length === 2, null, { timeout: 5000 });
   const on = page.locator('.tb-ask.is-yes');
   assert.match(await on.innerText(), /Мантия архимага/);
-  assert.equal(await page.locator('.tb-mode-b.is-on').getAttribute('class').then((c) => /is-adv/.test(String(c))), true, 'горит «Преимущество»');
+  assert.equal(await page.locator('.r2-layer .mode-sw-b.is-on').getAttribute('data-mode'), '1', 'горит «Преимущество»');
   // «Нет» снимает: снова один к20
   await on.locator('.tb-ask-no').click();
   await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY.dice.filter((/** @type {any} */ d) => d.state !== 'out').length === 1, null, { timeout: 5000 });

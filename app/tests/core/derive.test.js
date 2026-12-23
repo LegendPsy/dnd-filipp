@@ -32,7 +32,8 @@ const sorted = (a) => [...a].sort();
 for (const key of /** @type {const} */ (['A', 'B', 'C', 'D'])) {
   const want = /** @type {any} */ (expected)[key];
   test(`${key} (${want.name}): лист как посчитано руками`, () => {
-    const s = sheetOf(key);
+    // герой D записан в облике медведя: здесь его своё тело, облик — отдельной проверкой ниже
+    const s = sheetOf(key, (h) => { if (h.state.form) h.state.form = null; });
     assert.deepEqual(s.problems, [], 'всё посчиталось без ошибок');
     assert.deepEqual(s.scores, want.scores, 'характеристики');
     assert.deepEqual(s.mod, want.mods, 'модификаторы');
@@ -205,7 +206,11 @@ test('D: друид в облике бурого медведя — тело з�
   assert.equal(f.saves.wis.v, 7, 'владение спасброском Мудрости своё');
   assert.equal(f.saves.str.v, 4, 'Сила медведя');
   assert.equal(s.hp.max, 38, 'свои хиты не меняются');
-  const wild = s.acts.find((/** @type {any} */ a) => a.id === 'wild-shape-bonus').form;
+  // весь лист — лист облика: числа наверху те же, своё ждёт в own
+  assert.deepEqual([s.ac, s.speed, s.scores], [f.ac, f.speed, f.scores]);
+  assert.deepEqual([s.own.hp.max, s.own.scores.con, s.own.speed.walk], [38, 14, 35]);
+  const back = sheetOf('D', (/** @type {any} */ h) => { h.state.form = null; });
+  const wild = back.acts.find((/** @type {any} */ a) => a.id === 'wild-shape-bonus').form;
   assert.deepEqual({ cr: wild.cr, swim: wild.swim, fly: wild.fly, hours: wild.hours }, expected.D.wild);
   assert.equal(s.acts.find((/** @type {any} */ a) => a.id === 'moon-heal').heal, '1d8', 'лечение ячейкой: числа для 1 круга');
 });
@@ -248,7 +253,7 @@ test('бессознательный: недееспособен, лежит, С
 });
 
 test('схвачен: скорость 0', () => {
-  assert.deepEqual(sheetOf('D', (h) => { h.state.cond = [{ id: 'grappled' }]; }).speed, { walk: 0 });
+  assert.deepEqual(sheetOf('D', (h) => { h.state.form = null; h.state.cond = [{ id: 'grappled' }]; }).speed, { walk: 0 });
 });
 
 test('истощение складывается по ступеням', () => {

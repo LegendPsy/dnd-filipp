@@ -151,4 +151,19 @@ export async function beShape(page, creature, o = {}) {
   await page.locator('.fm-c').first().waitFor();
   if (o.find) await page.fill('.gr-find', o.find);
   await page.locator(`.fm-c[data-creature="${creature}"]`).click();
+  await page.locator('.fm-off').first().waitFor();
+  await turned(page);
+}
+
+/** Лист перевернулся и лежит: старой стороны нет, окна закрыты. @param {import('playwright').Page} page */
+export async function turned(page) {
+  await page.waitForFunction(() => !document.querySelector('.is-old-side') && !(/** @type {HTMLElement} */ (document.querySelector('.sheet-pane')).dataset.turn));
+}
+
+/** Снять облик так, как это делает игрок: знак в шапке, «Да, снять облик». @param {import('playwright').Page} page */
+export async function leaveShape(page) {
+  await page.locator('.hero-top .fm-off').click();
+  await page.locator('.drawer-layer.is-open .go', { hasText: 'Да, снять облик' }).click();
+  await page.locator('.fm-off').waitFor({ state: 'detached' });
+  await turned(page);
 }

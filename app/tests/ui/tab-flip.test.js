@@ -77,7 +77,7 @@ test('вкладки-монетки: Персонаж ↔ Отыгрыш, Пре
   await page.tap('.tab[data-tab="bag"]');
   await page.click('.hero-top .ft-help');
   await page.locator('.drawer-title', { hasText: 'Экипировка' }).waitFor();
-  assert.match(String(await page.textContent('.drawer')), /Вернуться к сумке: нажмите вкладку внизу ещё раз/);
+  assert.match(String(await page.textContent('.drawer')), /лежит в сумке: нажмите вкладку внизу ещё раз/);
   await page.click('.drawer-close');
   await page.waitForSelector('.drawer-layer[hidden]', { state: 'attached' });
 

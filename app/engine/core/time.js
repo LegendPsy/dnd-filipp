@@ -8,7 +8,7 @@
 import { actRec, durSecs, durText } from './ctx.js';
 import { walkHero } from '../format/hero.js';
 import { Report } from '../format/check.js';
-import { breakConc, endAct, endOn, healBy, tempBy } from './life.js';
+import { breakConc, endAct, endOn, formOff, healBy, tempBy } from './life.js';
 import { surgeTurn } from './surge.js';
 import { foesAfterFight } from './foes.js';
 import { PACT_RES } from './derive.js';
@@ -47,8 +47,7 @@ export function tick(c, s) {
     const left = /** @type {number} */ (durSecs(st.form.left));
     if (left - s > 0) st.form.left = durText(left - s);
     else {
-      st.form = null;
-      c.emit('form.out', { over: 0 });
+      formOff(c);
     }
   }
   summonsTick(c, s);
@@ -83,6 +82,8 @@ export function recharge(c, when) {
     else delete st.res[r.id];
     c.emit('res.gain', { res: r.id, n: back });
   }
+  // перезарядка действий тела облика (Вихрь, 4–6): отдых возвращает её без броска
+  if (st.form?.rc && when.includes('short')) delete st.form.rc;
   summonsRecharge(c, when);
   c.dirty();
 }
@@ -151,6 +152,12 @@ export function turnStart(c, cmd = {}) {
   if (st.turn.round > 1) tick(c, 6);
   endOn(c, 'turn-start');
   recharge(c, ['turn', 'each-turn', 'round']);
+  // Вихрь и подобное в чужом теле: к6 в начале своего хода, на 4–6 (или как у действия) снова готово
+  for (const id of [...(st.form?.rc || [])]) {
+    const e = c.dice('1d6', { kind: 'recharge', of: id });
+    if (e.total >= (c.rules.acts.get(id)?.a?.recharge ?? 6)) st.form.rc = st.form.rc.filter((/** @type {string} */ k) => k !== id);
+  }
+  if (st.form?.rc && !st.form.rc.length) delete st.form.rc;
   summonsOnTurn(c, 'start');
   // что случается в начале хода, пока эффект идёт: лечение, снова волна дикой магии
   for (const a of [...(st.act || [])]) {

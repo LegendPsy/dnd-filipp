@@ -4,14 +4,19 @@
 // План: /mnt/project-files/движок/ПЛАН-ШАБЛОНОВ-ОКОН.md. Первым сюда переехал «Бой» (поля по цене хода и блок класса).
 
 import { grantFits } from './actions.js';
+import { bodyBasic, wornAct } from './forms.js';
+import { fightSpell } from './ready.js';
+
+export { fightSpell };
 
 /**
  * Строка места: что стоит и чем это показать.
  * key — постоянное имя плитки (его помнит выбор игрока); place — имя места; rank — порядок внутри места;
  * g — группа блока класса: id общего запаса, 'own' (запас только этого умения) или 'none'.
  * @typedef {{key: string, place: string, kind: 'atk'|'spell'|'act'|'basic'|'sum', cost: string, rank: number,
- *   a?: any, rec?: any, sp?: any, act?: any, id?: string, g?: string}} PlaceRef
- * @typedef {{id: string, all: PlaceRef[], items: PlaceRef[], picked: boolean}} PlaceList
+ *   a?: any, rec?: any, sp?: any, act?: any, id?: string, g?: string, also?: string[]}} PlaceRef
+ * picked — стоит то, что игрок выбрал сам; mine — выбрал именно для нынешнего облика (без облика то же, что picked).
+ * @typedef {{id: string, all: PlaceRef[], items: PlaceRef[], picked: boolean, mine?: boolean}} PlaceList
  */
 
 /** Имена мест «Боя» сверху вниз. Порядок закреплён: у любого героя места стоят так. */
@@ -27,17 +32,6 @@ export const FIGHT_PLACES = ['fight.action', 'fight.bonus', 'fight.reaction', 'f
 
 /** Облик зверя сейчас (лист зверя), если герой в облике. @param {any} hero @param {any} sheet */
 const formOf = (hero, sheet) => (hero.state?.form && sheet.form && !sheet.form.missing ? sheet.form : null);
-
-/**
- * Заклинание нужно в бою: что-то делает (урон, эффект, спасбросок, лечение, состояние) или идёт бонусным действием
- * и реакцией. @param {any} rec
- */
-export function fightSpell(rec) {
-  if (rec.where && !rec.where.includes('fight')) return false;
-  if (rec.where?.includes('fight')) return true;
-  // спасбросок сам по себе не значит бой (Свет: спасбросок, если предмет держит враг)
-  return !!(rec.eff || rec.heal || rec.cond || rec.summon || rec.atk || rec.dmg || rec.area) || rec.time === 'bonus' || rec.time === 'reaction';
-}
 
 /** Оружие в руках? @param {any} hero @param {any} a строка атаки */
 export function heldWeapon(hero, a) {
@@ -72,19 +66,26 @@ export function attackCost(hero, rules, a) {
 
 /** Атаки по порядку: оружие в руках, заклинания, оружие не в руках, удар без оружия. @param {any} hero @param {any} sheet */
 export function fightAttacks(hero, sheet) {
-  // в облике зверя — атаки зверя (оружие не держат, заклинаний не накладывают)
+  // в чужом теле первыми — атаки этого тела; чего в нём нельзя, в листе уже нет (core/forms.js)
   const form = formOf(hero, sheet);
-  if (form) return /** @type {any[]} */ (form.attacks);
   // оружие — только наготове («Экипировка» — список подготовленного, Алексей 2026-12-18) и брошенное (поднять)
   // умение-атака (Психический клинок, когти в облике зверя, Звёздная стрела) — пока его условие выполнено (Ярость, облик)
   /** @type {any[]} */
   const all = (sheet.attacks || []).filter((/** @type {any} */ a) => (a.kind !== 'weapon' || a.ready || a.away) && !(a.kind === 'act' && a.ok === false));
-  const rank = (/** @type {any} */ a) => (a.kind === 'weapon' ? (a.away ? 3 : heldWeapon(hero, a) ? 0 : 2) : a.kind === 'spell' || a.kind === 'act' ? 1 : 4);
+  if (form) all.unshift(...form.attacks);
+  const rank = (/** @type {any} */ a) => (a.kind === 'creature' ? -1 : a.kind === 'weapon' ? (a.away ? 3 : heldWeapon(hero, a) ? 0 : 2) : a.kind === 'spell' || a.kind === 'act' ? 1 : 4);
   const sorted = all.map((a, i) => ({ a, i })).sort((x, y) => rank(x.a) - rank(y.a) || (x.a.lvl || 0) - (y.a.lvl || 0) || x.i - y.i).map((x) => x.a);
   // одно и то же оружие одной карточкой: топор в руке и запасной наготове — карточка того, что в руке;
   // брошенные одного вида — одной карточкой «лежит»
   const seen = new Set();
+  // одно заклинание одной плиткой: «Адское возмездие» и от расы, и от класса — это одно дело; берём тот вход, где
+  // попадание или сложность выше (Алексей 2026-12-23: одно и то же дело не показывать двумя кнопками)
+  /** @type {Map<string, any>} */
+  const best = new Map();
+  const strong = (/** @type {any} */ a) => (a.dc || a.hit || 0) + (a.cls ? 0.5 : 0);
+  for (const a of sorted) if (a.kind === 'spell' && (!best.has(a.with) || strong(a) > strong(best.get(a.with)))) best.set(a.with, a);
   return sorted.filter((a) => {
+    if (a.kind === 'spell') return best.get(a.with) === a;
     if (a.kind !== 'weapon') return true;
     const k = `${a.away ? 'away:' : ''}${a.with}`;
     if (seen.has(k) && !(a.eq && !a.away)) return false;
@@ -98,10 +99,10 @@ const ammoAct = (rules, a) => !!a.item && rules.items?.get?.(a.src?.id)?.cat ===
 
 /**
  * Заклинания боя без атаки и умения с ценой хода (то, что нажимают в бою, кроме атак).
- * @param {any} sheet @param {any} rules
+ * @param {any} sheet @param {any} rules @param {any} [hero] чем сейчас можно платить за дело с двумя ценами хода (actsOnce)
  * @returns {({kind: 'spell', rec: any, sp: any, cost: string} | {kind: 'act', act: any, cost: string})[]}
  */
-export function fightMore(sheet, rules) {
+export function fightMore(sheet, rules, hero = {}) {
   const inAtk = new Set((sheet.attacks || []).filter((/** @type {any} */ a) => a.kind === 'spell').map((/** @type {any} */ a) => a.with));
   /** @type {any[]} */
   const out = [];
@@ -114,13 +115,17 @@ export function fightMore(sheet, rules) {
     out.push({ kind: 'spell', rec, sp, cost: rec.time });
   }
   out.sort((x, y) => x.rec.lvl - y.rec.lvl || x.rec.n.localeCompare(y.rec.n, 'ru'));
-  for (const a of sheet.acts || []) {
+  for (const a of actsOnce(hero, sheet, rules)) {
     // метамагия выбирается при накладывании; «когда случится» — ядро предложит само после события; «само» — не нажимается
-    if (a.src?.kind === 'option' || a.when || a.cost === 'auto' || !a.cost || seen.has(a.id)) continue;
+    // (действия тела, чей облик принят, на виду всегда: Чернильное облако осьминога)
+    if (a.src?.kind === 'option' || (a.when && a.src?.kind !== 'creature') || a.cost === 'auto' || !a.cost || seen.has(a.id)) continue;
     // умение-атака — карточкой среди атак
     if (a.row) continue;
+    if (wornAct(sheet, a.id)) continue;
     // кнопка вещи, которую открывает другая (заклинание, выпавшее Палочке чудес), — только пока открыта
     if (a.item && a.ok === false) continue;
+    // зелье или свиток, которые не взяли к бою («Экипировка», ready.js): лежат в сумке, на «Бое» их нет
+    if (a.stow) continue;
     // боеприпасы тратит атака оружием — карточки «Использовать» без имени на «Бое» нет (шаг 2 доделки)
     if (ammoAct(rules, a)) continue;
     if (!['action', 'bonus', 'reaction', 'free'].includes(a.cost)) continue;
@@ -130,6 +135,54 @@ export function fightMore(sheet, rules) {
     out.push({ kind: 'act', act: a, cost: a.cost });
   }
   return out;
+}
+
+/** Умение блока класса (класс, раса, черта), а не кнопка вещи и не действие тела облика. @param {any} a */
+const isCls = (a) => !a.item && a.src?.kind !== 'creature';
+/**
+ * ОДНО ДЕЛО — ОДНА ПЛИТКА (Алексей 2026-12-23). Умение с полем as делает то же самое, что другое умение героя, только за
+ * другую цену хода: «Дикий облик» Круга Луны бонусным действием. Списки берут умения отсюда, а не из sheet.acts: стоит
+ * одно, то, чем сейчас можно (сначала as: оно дешевле), второе выбирают в карточке (actWays).
+ * @param {any} hero @param {any} sheet @param {any} rules @returns {any[]}
+ */
+export function actsOnce(hero, sheet, rules) {
+  const acts = /** @type {any[]} */ (sheet.acts || []);
+  const hide = new Set();
+  for (const a of acts) {
+    const ways = actWays(sheet, rules, a);
+    if (ways.length < 2) continue;
+    const t = hero.state?.turn;
+    const face = (t?.me && ways.find((x) => !t.used?.[x.cost])) || ways[0];
+    for (const x of ways) if (x !== face) hide.add(x);
+  }
+  // одно умение, которое в каждом режиме действует по-своему («Лунные дары»: фаза луны), стоит одной плиткой: та, чей
+  // режим сейчас выбран; ни один не выбран — первая
+  /** @type {Map<string, {a: any, on: boolean}[]>} */
+  const byMode = new Map();
+  for (const a of acts) {
+    const m = /(?:^|& *)mode:([\w-]+)=([\w-]+)/.exec(String(rules.acts?.get?.(a.id)?.a?.if || ''));
+    if (!m || !a.n) continue;
+    const key = `${a.src?.id}|${a.n}|${m[1]}`;
+    byMode.set(key, [...(byMode.get(key) || []), { a, on: hero.state?.modes?.[m[1]] === m[2] }]);
+  }
+  for (const l of byMode.values()) {
+    const face = l.find((x) => x.on) || l[0];
+    for (const x of l) if (x !== face) hide.add(x.a);
+  }
+  return hide.size ? acts.filter((a) => !hide.has(a)) : acts;
+}
+
+/**
+ * Чем делается то же самое дело: умение и его пара по полю as. Одно — пары нет.
+ * @param {any} sheet @param {any} rules @param {any} act @returns {any[]}
+ */
+export function actWays(sheet, rules, act) {
+  const as = (/** @type {any} */ a) => rules.acts?.get?.(a.id)?.a?.as;
+  const base = as(act) || act.id;
+  const acts = /** @type {any[]} */ (sheet.acts || []);
+  const fast = acts.filter((a) => as(a) === base);
+  const own = fast.length ? acts.find((a) => a.id === base) : null;
+  return own ? [...fast, own] : [act];
 }
 
 /** @type {WeakMap<object, Map<string, any[]>>} */
@@ -148,7 +201,7 @@ export function poolUsers(sheet, rules) {
   /** @type {Map<string, any[]>} */
   const users = new Map();
   for (const x of fightMore(sheet, rules)) {
-    if (x.kind !== 'act' || x.act.item) continue;
+    if (x.kind !== 'act' || !isCls(x.act)) continue;
     for (const p of x.act.pay || []) {
       if (!p.res || !sheet.res?.[p.res]) continue;
       const u = users.get(p.res) || [];
@@ -174,26 +227,34 @@ export function poolOf(sheet, rules, a) {
 }
 
 /**
- * Свой выбор игрока поверх списка «само»: выбранные по порядку (пропавшие пропускаются).
- * @param {any} hero @param {string} k ключ поля в prefs.fight (action, bonus, reaction, cls) @param {PlaceRef[]} all
- * @param {PlaceRef[]} [auto] что стоит само, пока игрок не выбирал (обычно всё)
+ * Свои наборы плиток «Боя»: prefs.fight — у своего тела, prefs.forms[облик] — у каждого облика отдельно (Алексей
+ * 2026-12-23: «для облика должно быть свой набор… в следующий раз предоставляется то заполнение, которое он в прошлый
+ * раз для себя сделал»). Облик — sheet.look (core/forms.js): существо или облик своего тела.
+ * @param {any} hero @param {any} [look] @returns {Record<string, string[]>}
  */
-function picked(hero, k, all, auto = all) {
-  /** @type {string[] | undefined} */
-  const keys = hero.prefs?.fight?.[k];
-  if (!keys) return { items: auto, picked: false };
-  const at = new Map(all.map((x) => [x.key, x]));
-  return { items: /** @type {PlaceRef[]} */ (keys.map((key) => at.get(key)).filter((x) => !!x)), picked: true };
-}
+export const fightPrefs = (hero, look) => (look ? hero.prefs?.forms?.[look.key] : hero.prefs?.fight) || {};
 
 /**
- * Умение не для нынешнего тела: только в облике зверя, а герой в своём, или принять облик, а герой уже зверь.
- * @param {any} hero @param {any} rules @param {any} act умение листа
+ * Выбор игрока поверх списка «само»: выбранные по порядку (пропавшие пропускаются).
+ * @param {string[]|undefined} keys что выбрал игрок @param {PlaceRef[]} all
+ * @param {PlaceRef[]} [auto] что стоит само, пока игрок не выбирал (обычно всё)
+ * @returns {{items: PlaceRef[], picked: boolean}}
  */
-function offForm(hero, rules, act) {
-  if (hero.state?.form) return !!act?.form;
-  return String(rules.acts?.get?.(act?.id)?.a?.if || '').split('&').some((t) => t.trim() === 'form');
+function picked(keys, all, auto = all) {
+  if (!keys) return { items: auto, picked: false };
+  // also — прежние имена той же плитки: выбор игрока не пропадает, когда два дела стали одним
+  const at = new Map(all.flatMap((x) => [x.key, ...(x.also || [])].map((key) => /** @type {const} */ ([key, x]))));
+  return { items: /** @type {PlaceRef[]} */ ([...new Set(keys.map((key) => at.get(key)).filter((x) => !!x))]), picked: true };
 }
+
+/** Условие умения называет это слово состояния: form, act:rage. @param {any} rules @param {string} id умение @param {string} word */
+const asks = (rules, id, word) => {
+  const [k, v] = word.split(':');
+  return String(rules.acts.get(id)?.a?.if || '').split('&').some((t) => {
+    const [tk, tv] = t.trim().split(':');
+    return tk === k && (v === undefined || (tv || '').split('|').includes(v));
+  });
+};
 
 /**
  * Места «Боя» и что в них стоит у этого героя сейчас.
@@ -202,10 +263,18 @@ function offForm(hero, rules, act) {
  * Порядок внутри места: чем бьют чаще — первым (оружие в руках, атаки заклинаниями и умениями, заклинания боя, вещи;
  * удар без оружия и оружие не в руках — в конце). Свой выбор игрока (fight.pick) стоит поверх.
  * «Провоцированная атака» есть у каждого героя: сама встаёт у пустой реакции, поставить её можно всегда.
+ *
+ * ОБЛИК (sheet.look) — свой набор мест. Чужое тело: атаки существа, его особые действия и реакции с провоцированной
+ * атакой, потом то своё, что в нём осталось (недоступного в листе нет). Своё тело с новыми силами (Звёздный облик):
+ * первыми действия самого облика, дальше — прежний набор героя. Вышел из облика — стоит то, что было до него.
  * @param {any} hero @param {any} sheet @param {any} rules
  * @returns {{action: PlaceList, bonus: PlaceList, reaction: PlaceList, cls: PlaceList, pools: string[]}}
  */
 export function fightPlaces(hero, sheet, rules) {
+  const look = sheet.look || null;
+  const beast = !!look && !look.own;
+  /** Действие самого облика: дано его эффектом или работает только в нём. @param {any} act */
+  const ofLook = (act) => !!act && (beast ? act.src?.kind === 'creature' || asks(rules, act.id, 'form') : !!look && (act.from === look.id || asks(rules, act.id, `act:${look.key}`)));
   /** @type {Record<string, PlaceRef[]>} */
   const by = { action: [], bonus: [], reaction: [] };
   const put = (/** @type {Omit<PlaceRef, 'place'>} */ x) => {
@@ -213,31 +282,33 @@ export function fightPlaces(hero, sheet, rules) {
     by[k].push({ ...x, place: 'fight.' + k });
   };
   const atks = fightAttacks(hero, sheet);
-  const armed = atks.some((a) => a.kind === 'weapon' && heldWeapon(hero, a));
+  const armed = atks.some((a) => a.kind === 'creature' || (a.kind === 'weapon' && heldWeapon(hero, a)));
   const other = armed || atks.some((a) => a.kind === 'spell');
   // удар без оружия первым только у монаха без оружия в руках (кость Боевых искусств) или когда больше бить нечем;
-  // у героя с оружием (пусть и не в руках) или магией — после них (шаг 2 доделки: у жреца с булавой был первым)
+  // у героя с оружием (пусть и не в руках), магией или зубами зверя — после них (шаг 2 доделки: у жреца с булавой был первым)
   const fist = (/** @type {any} */ a) => ((!armed && /d/.test(a.dmg || '')) || (!other && !atks.some((x) => x.kind === 'weapon')) ? 0 : 4);
+  const byId = new Map((sheet.acts || []).map((/** @type {any} */ x) => [x.id, x]));
   for (const a of atks) {
-    const rank = a.kind === 'weapon' ? (heldWeapon(hero, a) ? 0 : 5) : a.kind === 'spell' || a.kind === 'act' ? 1 : fist(a);
+    const rank = a.kind === 'creature' || (a.kind === 'act' && ofLook(byId.get(a.act))) ? -1 : a.kind === 'weapon' ? (heldWeapon(hero, a) ? 0 : 5) : a.kind === 'spell' || a.kind === 'act' ? 1 : fist(a);
     put({ key: `atk:${a.uid || a.with}`, kind: 'atk', cost: attackCost(hero, rules, a), rank, a });
   }
   /** @type {PlaceRef[]} */
   const cls = [];
-  for (const x of fightMore(sheet, rules)) {
-    if (x.kind === 'act' && !x.act.item) {
-      cls.push({ key: `act:${x.act.id}`, place: 'fight.class', kind: 'act', cost: x.act.cost, rank: 0, act: x.act, g: poolOf(sheet, rules, x.act) });
+  for (const x of fightMore(sheet, rules, hero)) {
+    if (x.kind === 'act' && isCls(x.act)) {
+      const ways = actWays(sheet, rules, x.act);
+      cls.push({ key: `act:${/** @type {any} */ (ways[ways.length - 1]).id}`, ...(ways.length > 1 ? { also: ways.map((a) => `act:${a.id}`) } : {}), place: 'fight.class', kind: 'act', cost: x.act.cost, rank: ofLook(x.act) ? -1 : 0, act: x.act, g: poolOf(sheet, rules, x.act) });
       continue;
     }
     if (x.kind === 'spell') put({ key: `spell:${x.rec.id}`, kind: 'spell', cost: x.cost, rank: 2, rec: x.rec, sp: x.sp });
-    else put({ key: `act:${x.act.id}`, kind: 'act', cost: x.cost, rank: 3, act: x.act });
+    else put({ key: `act:${x.act.id}`, kind: 'act', cost: x.cost, rank: ofLook(x.act) ? -0.5 : 3, act: x.act });
   }
   for (const k of Object.keys(by)) by[k].sort((x, y) => x.rank - y.rank);
-  // «Провоцированная атака» есть у каждого героя: её всегда можно поставить; сама она встаёт, только если больше нечем
+  // «Провоцированная атака» есть у каждого героя: её всегда можно поставить; сама она встаёт, если больше нечем, и у
+  // зверя рядом с его реакцией. Облаку атаковать нечем — нет и её
   const own = by.reaction.slice();
-  by.reaction.push({ key: 'basic:opportunity', place: 'fight.reaction', kind: 'basic', id: 'opportunity', cost: 'reaction', rank: 9 });
-  const mk = (/** @type {string} */ k, auto = by[k]) => ({ id: 'fight.' + k, all: by[k], ...picked(hero, k, by[k], auto) });
-  const action = mk('action'), bonus = mk('bonus'), reaction = mk('reaction', own.length ? own : by.reaction);
+  if (!bodyBasic(sheet.body, 'opportunity', rules)) by.reaction.push({ key: 'basic:opportunity', place: 'fight.reaction', kind: 'basic', id: 'opportunity', cost: 'reaction', rank: 9 });
+
   // блок класса «само»: свой запас и без запаса, потом общие запасы (как встретились). Выбрал игрок — ровно его порядок:
   // плитка стоит там, куда её поставили (Алексей 2026-12-23: «какие-то конфликтуют»; раньше выбор пересобирали по группам)
   const users = poolUsers(sheet, rules);
@@ -247,11 +318,29 @@ export function fightPlaces(hero, sheet, rules) {
   // в группе запаса сначала то, что меняет само тело: у Круга Луны «Дикий облик» и «быстрый» бонусным действием
   // стоят раньше «Дикого спутника»
   const body = (/** @type {PlaceRef} */ x) => (x.act?.form ? 0 : 1);
-  const sorted = cls.map((x, i) => ({ x, i })).sort((a, b) => rank(a.x) - rank(b.x) || body(a.x) - body(b.x) || a.i - b.i).map((y) => y.x);
-  // чего в нынешнем теле не сделать, само места не занимает: «Лечение ячейкой в облике» у друида в своём теле, сам «Дикий
-  // облик» у зверя (на невысоком телефоне бесполезная плитка вытесняла нужную). Выбрал игрок сам — стоит, как выбрал
-  const auto = sorted.filter((x) => !offForm(hero, rules, x.act));
-  return { action, bonus, reaction, cls: { id: 'fight.class', all: sorted, ...picked(hero, 'cls', cls, auto) }, pools };
+  const auto = cls.map((x, i) => ({ x, i })).sort((a, b) => a.x.rank - b.x.rank || rank(a.x) - rank(b.x) || body(a.x) - body(b.x) || a.i - b.i).map((y) => y.x);
+  // чего в своём теле не сделать («Лечение ячейкой в облике»), само не встаёт: место занимает то, что можно нажать
+  const can = beast ? auto : auto.filter((x) => !asks(rules, x.act.id, 'form'));
+
+  /** @type {Record<string, {all: PlaceRef[], auto: PlaceRef[]}>} */
+  const f = {
+    action: { all: by.action, auto: by.action }, bonus: { all: by.bonus, auto: by.bonus },
+    reaction: { all: by.reaction, auto: own.length && !beast ? own : by.reaction }, cls: { all: auto, auto: can },
+  };
+  const base = fightPrefs(hero);
+  const mine = fightPrefs(hero, look);
+  /** @param {string} k @returns {PlaceList} */
+  const mk = (k) => {
+    const { all, auto: own1 } = f[k];
+    const id = k === 'cls' ? 'fight.class' : 'fight.' + k;
+    if (mine[k]) return { id, all, ...picked(mine[k], all), mine: true };
+    if (!look || beast) return { id, all, ...picked(undefined, all, own1) };
+    // свой облик без своего набора: действия облика, за ними то, что герой держит всегда
+    const was = picked(base[k], all, own1);
+    const first = own1.filter((x) => x.rank < 0 && !was.items.includes(x));
+    return { id, all, items: [...first, ...was.items], picked: was.picked };
+  };
+  return { action: mk('action'), bonus: mk('bonus'), reaction: mk('reaction'), cls: mk('cls'), pools };
 }
 
 /**

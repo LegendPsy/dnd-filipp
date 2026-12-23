@@ -34,7 +34,7 @@ const openHp = async (page, hero) => {
 };
 /** @param {import('playwright').Page} page @param {string} name */
 const tab = async (page, name) => {
-  await page.locator(`.drawer .mode-b:text-is("${name}")`).click();
+  await page.locator(`.drawer .mode-sw-b:has-text("${name}")`).click();
   await page.waitForTimeout(350);
 };
 /** Высота шторки и место главной кнопки. @param {import('playwright').Page} page */
@@ -74,28 +74,44 @@ test('окно хитов: лечение для себя — только с р
   const errors = watchErrors(page);
   await openHp(page, 'life');
   await tab(page, 'Вылечили');
-  const rows = () => page.locator('.drawer [data-care]').evaluateAll((es) => es.map((e) => /** @type {HTMLElement} */ (e).dataset.care));
+  // предложения — те же плитки, что на «Бое»; нажатие открывает ту же карточку, применили — окна закрылись
+  const rows = () => page.locator('.drawer [data-can]').evaluateAll((es) => es.map((e) => /** @type {HTMLElement} */ (e).dataset.can));
+  /** @param {string} id @param {string} name вкладка окна хитов */
+  const use = async (id, name) => {
+    if (!await page.isVisible('.drawer .mode-sw[data-modes="hp"]')) { await page.locator('.vit-hp').first().click(); await page.waitForTimeout(300); await tab(page, name); }
+    const list = await rows();
+    if (!list.includes(id)) return list;
+    await page.locator(`.drawer [data-can="${id}"] .ft-card`).click();
+    await page.locator('.drawer .use-btn').first().click();
+    const slot = page.locator('.app-notice .slot-tile:not([disabled])').first();
+    if (id === 'cure-wounds') await slot.click();
+    await page.waitForFunction(() => !document.querySelector('.app-notice:not(.is-off)'), null, { timeout: 5000 });
+    await page.waitForTimeout(500);
+    // карточка с вопросом о ячейке в проверках без окна бросков остаётся с итогом: закрыть
+    if (await page.locator('.drawer-layer.is-open').count()) { await page.locator('.drawer-layer.is-open .drawer-close').click(); await page.waitForSelector('.drawer-layer', { state: 'hidden' }); }
+    return null;
+  };
   assert.deepEqual(await rows(), ['cure-wounds', 'healing-word', 'preserve-life', 'potion-of-healing-use', 'spell-scroll-1st-level-use']);
-  // зелье: два раза, потом строки нет
+  assert.match(await page.locator('.drawer [data-can="spell-scroll-1st-level-use"] .ft-can-w').innerText(), /Свиток: /, 'что за заклинание в свитке');
+  const cur = async () => Number(((await page.locator('.vit-hp').first().innerText()).match(/\d+/) || [0])[0]);
+  // зелье: два раза, потом плитки нет
   for (let i = 0; i < 2; i++) {
-    await page.locator('.drawer [data-care="potion-of-healing-use"] .ft-chip').click();
-    await page.waitForTimeout(200);
-    assert.match(await page.locator('.drawer .ft-note').first().textContent() || '', /Зелье лечения: \+\d+ хит/);
+    const was = await cur();
+    await use('potion-of-healing-use', 'Вылечили');
+    assert.ok(await cur() > was, 'зелье лечит');
   }
-  assert.ok(!(await rows()).includes('potion-of-healing-use'), 'зелий не осталось — строки нет');
   // ячейки: шесть «Лечений ран» (4 первого круга, 2 второго) — потом обоих заклинаний нет
-  for (let i = 0; i < 6; i++) {
-    await page.locator('.drawer [data-care="cure-wounds"] .ft-chip').first().click();
-    await page.waitForTimeout(150);
-  }
-  const left = await rows();
+  for (let i = 0; i < 6; i++) await use('cure-wounds', 'Вылечили');
+  const left = /** @type {string[]} */ (await use('cure-wounds', 'Вылечили'));
+  assert.ok(!left.includes('potion-of-healing-use'), 'зелий не осталось — плитки нет');
   assert.ok(!left.includes('cure-wounds') && !left.includes('healing-word'), `ячеек нет, а заклинания остались: ${left}`);
   assert.ok(left.includes('preserve-life'), '«Сохранение жизни» тратит канал, не ячейку');
   // временные хиты: зелье героизма даёт 10
   await tab(page, 'Временные');
   assert.deepEqual(await rows(), ['potion-of-heroism-use']);
-  await page.locator('.drawer [data-care="potion-of-heroism-use"] .ft-chip').click();
-  await page.waitForTimeout(200);
+  await use('potion-of-heroism-use', 'Временные');
+  await page.locator('.vit-hp').first().click();
+  await page.waitForTimeout(300);
   assert.match(await page.locator('.drawer-sub').textContent() || '', /временные 10/);
   assert.deepEqual(errors, []);
   await ctx.close();

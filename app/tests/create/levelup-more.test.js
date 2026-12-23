@@ -1,0 +1,263 @@
+// Повышение уровня: что игроку предлагают и что нет. Всё, что здесь проверено, раньше было ошибкой: колдуну не предлагали
+// заклинания покровителя, следопыту — язык, с которым уровень не взять, вору — навык, которым он не владеет.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { leveler } from '../../engine/create/levelup.js';
+import { apply } from '../../engine/core/apply.js';
+import { journal, play } from '../../engine/core/journal.js';
+import { derive } from '../../engine/core/derive.js';
+import { checkHero } from '../../engine/format/hero.js';
+import { C, newHero as make } from '../helpers/new-hero.js';
+
+const R = C.rules;
+const L = leveler(R);
+
+/** Черновик со всеми обязательными ответами. want — чего хотим от вопроса, остальное первое, что годится. @param {any} hero @param {string} cls @param {Record<string, any>} [want] */
+function fill(hero, cls, want = {}) {
+  let dr = L.start(hero, cls);
+  for (let i = 0; i < 40; i++) {
+    const q = L.questions(hero, dr).find((x) => x.need && !x.done);
+    if (!q) return dr;
+    const ok = q.options.filter((o) => o.ok);
+    /** @type {any} */
+    let v;
+    if (want[q.id] !== undefined) v = want[q.id];
+    else if (q.kind === 'hp') v = 'avg';
+    else if (q.kind === 'asi') {
+      const two = ok.find((o) => /** @type {number} */ (o.v) + 2 <= (q.cap?.[o.id] || 20));
+      v = { ab: two ? { [two.id]: 2 } : Object.fromEntries(ok.slice(0, 2).map((o) => [o.id, 1])) };
+    } else if (q.kind === 'plus') v = Object.fromEntries(ok.slice(0, q.n).map((o) => [o.id, 1]));
+    else v = q.n > 1 ? ok.slice(0, q.n).map((o) => o.id) : ok[0]?.id;
+    dr = L.answer(hero, dr, q.id, v);
+  }
+  throw new Error('вопросы не кончились');
+}
+/** Взять уровень через ядро. @param {any} hero @param {any} dr */
+function take(hero, dr) {
+  const { entry, problems } = L.finish(hero, dr);
+  assert.deepEqual(problems, [], 'запись уровня без ошибок');
+  const r = apply(hero, { t: 'level.up', entry }, R, {});
+  assert.equal(r.no, undefined, r.no?.n);
+  return r.hero;
+}
+/** Дорастить до уровня n. @param {any} hero @param {string} cls @param {number} n @param {Record<string, any>} [want] */
+function to(hero, cls, n, want) {
+  while (hero.build.lv.length < n) hero = take(hero, fill(hero, cls, want));
+  return hero;
+}
+/** @param {any} hero @param {any} dr @param {string} id */
+const ask = (hero, dr, id) => /** @type {any} */ (L.questions(hero, dr).find((q) => q.id === id));
+
+test('список класса с добавкой: колдуну предлагают заклинания покровителя, Божественной душе — список жреца', () => {
+  const w = make('warlock', { sub: 'fiend' });
+  const q = ask(w, L.start(w, 'warlock'), 'warlock-spells');
+  for (const id of ['burning-hands', 'command']) assert.ok(q.options.some((/** @type {any} */ o) => o.id === id && o.ok), `${id} от Исчадия`);
+  // взять можно по-настоящему: запись принимает ядро
+  const dr = fill(w, 'warlock', { 'warlock-spells': 'burning-hands' });
+  assert.ok(derive(take(w, dr), R).spells.some((/** @type {any} */ s) => s.id === 'burning-hands'));
+  // заклинания 2 круга от покровителя — только когда есть ячейка 2 круга
+  assert.ok(!q.options.some((/** @type {any} */ o) => o.id === 'scorching-ray'));
+
+  const s = make('sorcerer', { sub: 'divine-soul' });
+  const qs = ask(s, L.start(s, 'sorcerer'), 'sorcerer-spells');
+  for (const id of ['cure-wounds', 'bless', 'guiding-bolt']) assert.ok(qs.options.some((/** @type {any} */ o) => o.id === id && o.ok), `${id} из списка жреца`);
+});
+
+test('чем герой уже владеет, стоит со словами почему и не нажимается: языки, навыки, компетентность без владения', () => {
+  // следопыт 14 уровня: язык избранного врага — только новый
+  let r = make('ranger');
+  r = to(r, 'ranger', 13);
+  let dr = L.start(r, 'ranger');
+  const lang = ask(r, dr, 'favored-enemy-lang');
+  const knows = derive(r, R).langs;
+  for (const o of lang.options) assert.equal(o.ok, !knows.includes(o.id), `${o.n}: ${o.why || 'можно'}`);
+  assert.ok(lang.options.filter((/** @type {any} */ o) => !o.ok).every((/** @type {any} */ o) => /уже/.test(o.why)));
+  take(r, fill(r, 'ranger'));
+
+  // плут 6 уровня: компетентность — в том, чем владеет
+  const rogue = to(make('rogue'), 'rogue', 5);
+  dr = L.start(rogue, 'rogue');
+  const exp = ask(rogue, dr, 'rogue-expertise-pick');
+  const sh = derive(rogue, R);
+  const own = Object.entries(sh.skills).filter(([, v]) => v.prof === 1).map(([k]) => k);
+  assert.ok(exp.options.some((/** @type {any} */ o) => o.why === 'сначала нужно владение' && !o.ok));
+  assert.ok(exp.options.filter((/** @type {any} */ o) => o.ok).length <= own.length + 1, 'не больше навыков, чем владеет, и воровские инструменты');
+});
+
+test('вопрос, где вариант один, отвечает на себя сам: «Мощное колдовство» жреца, пока мастер не разрешил замену', () => {
+  const c = to(make('cleric', { sub: 'light-domain' }), 'cleric', 7);
+  const dr = L.start(c, 'cleric');
+  const q = ask(c, dr, 'light-potent-pick');
+  assert.equal(q.auto, true);
+  assert.equal(q.done, true);
+  assert.equal(dr.picks['light-potent-pick'], 'light-potent-spellcasting');
+  // мастер разрешил «Котёл Таши» — вопрос настоящий
+  const t = apply(c, { t: 'house.set', opt: 'tce', on: true }, R, {}).hero;
+  const q2 = ask(t, L.start(t, 'cleric'), 'light-potent-pick');
+  assert.equal(q2.auto, undefined);
+  assert.equal(q2.done, false);
+  assert.equal(q2.options.length, 2);
+});
+
+test('кость хитов на листе: бросок один на уровень, отмена шага и отмена уровня его не обнуляют', () => {
+  const hero = make('fighter');
+  let j = journal(hero);
+  const src = () => 7; // к10 → 8
+  const a = play(j, { t: 'level.roll', cls: 'fighter' }, R, { src });
+  assert.equal(a.no, undefined);
+  j = a.journal;
+  assert.equal(L.rolled(j.hero, 'fighter'), 8);
+  assert.equal(L.start(j.hero, 'fighter').hp, 8, 'закрыли окно и открыли снова — выпавшее ждёт');
+  const again = play(j, { t: 'level.roll', cls: 'fighter' }, R, { src: () => 9 });
+  assert.equal(again.no?.code, 'rolled');
+  assert.match(again.no?.n || '', /выпало 8/);
+  // «Отменить» на листе: шаг откатился, а выпавшее осталось — кубик не перебросить
+  const u = play(j, { t: 'undo' }, R).journal;
+  assert.equal(u.hero.prefs?.grow, undefined);
+  assert.equal(L.rolled(u.hero, 'fighter'), 8);
+  assert.equal(play(u, { t: 'level.roll', cls: 'fighter' }, R, { src: () => 9 }).no?.code, 'rolled');
+  // взяли уровень и отменили его: выбрать можно заново, а кость та же
+  const up = take(j.hero, fill(j.hero, 'fighter'));
+  assert.equal(up.build.lv[1].hp, 8);
+  assert.equal(up.prefs?.grow, undefined, 'взятый уровень кость забирает');
+  const down = apply(up, { t: 'level.down' }, R, {}).hero;
+  assert.equal(L.rolled(down, 'fighter'), 8);
+  assert.deepEqual(checkHero(down, R), []);
+  // мастер велел брать среднее — кость не бросают
+  const avg = apply(hero, { t: 'house.set', rule: 'hp_avg', on: true }, R, {}).hero;
+  assert.equal(apply(avg, { t: 'level.roll', cls: 'fighter' }, R, { src }).no?.code, 'hp-avg');
+});
+
+test('хиты «бросили за столом»: число от 1 до кости; выпавшее в приложении не теряется', () => {
+  const hero = make('fighter');
+  let dr = L.answer(hero, L.start(hero, 'fighter'), 'hp', 6);
+  assert.equal(dr.hp, 6);
+  assert.equal(dr.own, true);
+  assert.equal(L.answer(hero, dr, 'hp', 11).hp, 6, 'на к10 одиннадцать не выпадает');
+  assert.equal(L.answer(hero, dr, 'hp', 0).hp, 6);
+  dr = L.answer(hero, dr, 'hp', 'avg');
+  assert.equal(dr.hp, 'avg');
+  assert.equal(dr.own, undefined);
+});
+
+test('отменённый уровень возвращает свои выборы в черновик: подкласс, умения, заклинания', () => {
+  const w = make('wizard');
+  const dr = fill(w, 'wizard', { sub: 'school-of-divination', hp: 'avg' });
+  const up = take(w, dr);
+  const entry = up.build.lv[1];
+  const down = apply(up, { t: 'level.down' }, R, {}).hero;
+  const back = L.start(down, 'wizard', entry);
+  assert.equal(back.sub, 'school-of-divination');
+  assert.equal(back.hp, 'avg');
+  assert.deepEqual(back.picks['wizard-spellbook'], entry.picks['wizard-spellbook']);
+  assert.deepEqual(L.finish(down, back).problems, []);
+  // запись другого класса или другого уровня не подходит — черновик пустой
+  assert.equal(L.start(down, 'fighter', entry).sub, null);
+});
+
+test('сменили ответ — зависевшее от него уходит, а годное остаётся', () => {
+  let f = make('fighter', { house: { opt: { feats: true } } });
+  f = to(f, 'fighter', 3, { sub: 'battle-master' });
+  let dr = L.answer(f, L.start(f, 'fighter'), 'asi', { feat: 'magic-initiate' });
+  dr = L.answer(f, dr, 'magic-initiate-class', 'magic-initiate-wizard');
+  assert.ok(ask(f, dr, 'magic-initiate-wizard-cantrips'), 'черта спросила заговоры');
+  const two = ask(f, dr, 'magic-initiate-wizard-cantrips').options.slice(0, 2).map((/** @type {any} */ o) => o.id);
+  dr = L.answer(f, dr, 'magic-initiate-wizard-cantrips', two);
+  dr = L.answer(f, dr, 'magic-initiate-class', 'magic-initiate-druid');
+  assert.equal(dr.picks['magic-initiate-wizard-cantrips'], undefined, 'заговоры волшебника ушли вместе с классом');
+  dr = L.answer(f, dr, 'asi', { ab: { str: 2 } });
+  assert.equal(dr.picks['magic-initiate-class'], undefined, 'черты больше нет — и её вопросов тоже');
+});
+
+test('«что нового»: запасы, кости хитов, вторая атака, рост заговоров, круг заклинаний и умения расы', () => {
+  // чародей 4 → 5: бонус мастерства, третий круг, заговоры растут
+  let s = to(make('sorcerer', { sub: 'wild-magic' }), 'sorcerer', 4);
+  let g = /** @type {any} */ (L.diff(s, L.start(s, 'sorcerer')));
+  assert.deepEqual(g.pb, { from: 2, to: 3 });
+  assert.deepEqual(g.slots.map((/** @type {any} */ x) => [x.lvl, x.from, x.to]), [[3, 0, 2]]);
+  assert.ok(g.res.some((/** @type {any} */ r) => /sorcery/.test(r.id) && r.from === 4 && r.to === 5), 'единицы чародейства');
+  assert.deepEqual(g.hd, [{ d: 6, from: 4, to: 5 }]);
+  assert.deepEqual(g.cast[0].dc.to - g.cast[0].dc.from, 1);
+  // воин 5: две атаки
+  let f = to(make('fighter'), 'fighter', 4);
+  g = L.diff(f, L.start(f, 'fighter'));
+  assert.deepEqual(g.per, { from: 1, to: 2 });
+  assert.ok(g.feats.some((/** @type {any} */ x) => x.n === 'Дополнительная атака'));
+  // колдун 1 → 2: ячеек договора две
+  const w = make('warlock', { sub: 'fiend' });
+  g = L.diff(w, L.start(w, 'warlock'));
+  assert.deepEqual(g.pact, { n: { from: 1, to: 2 }, lvl: { from: 1, to: 1 } });
+  // тифлинг 2 → 3: «Адское возмездие» от крови, а не от класса
+  let t = to(make('fighter', { race: 'tiefling' }), 'fighter', 2);
+  g = L.diff(t, L.start(t, 'fighter'));
+  assert.ok(g.given.some((/** @type {any} */ x) => x.id === 'hellish-rebuke'), 'заклинание расы');
+});
+
+test('следствие одного ответа: «Харизма +2» поднимает сложность и атаку заклинаний, «Телосложение +2» — хиты задним числом', () => {
+  const s = to(make('sorcerer', { sub: 'wild-magic' }), 'sorcerer', 3);
+  const dr = L.start(s, 'sorcerer');
+  const cha = /** @type {any} */ (L.effect(s, dr, 'asi', { ab: { cha: 2 } }));
+  assert.deepEqual(cha.scores.map((/** @type {any} */ x) => [x.id, x.to - x.from]), [['cha', 2]]);
+  assert.equal(cha.cast[0].dc.to - cha.cast[0].dc.from, 1);
+  const con = /** @type {any} */ (L.effect(s, dr, 'asi', { ab: { con: 2 } }));
+  assert.equal(con.hp.to - con.hp.from, 4, 'по 1 за каждый из четырёх уровней');
+});
+
+test('слова об ошибке без путей записи и латиницы', () => {
+  const s = make('sorcerer');
+  const dr = L.start(s, 'sorcerer');
+  for (const p of L.finish(s, dr).problems) assert.ok(!/build\.|picks|[a-z]{3,}/.test(p), p);
+});
+
+test('черта с прибавкой, а характеристика уже 20: черту берут, прибавка пропадает (раньше уровень было не взять)', () => {
+  let h = make('fighter', { house: { opt: { feats: true } } });
+  for (let i = 0; i < 2; i++) h = take(h, fill(h, 'fighter'));
+  h = structuredClone(h);
+  h.build.base.cha = 20;
+  const was = derive(h, R).scores.cha;
+  assert.equal(was, 20);
+  let dr = L.answer(h, L.answer(h, L.start(h, 'fighter'), 'hp', 'avg'), 'asi', { feat: 'actor' });
+  const plus = L.questions(h, dr).find((q) => q.kind === 'plus');
+  assert.equal(plus?.done, true, 'выбирать не из чего: ответ поставлен сам');
+  assert.match(plus?.options[0].why || '', /уже 20/);
+  h = take(h, dr);
+  assert.equal(derive(h, R).scores.cha, 20, 'выше 20 не стало');
+  assert.ok(derive(h, R).feats.some((/** @type {any} */ f) => f.id === 'actor'), 'черта взята');
+
+  // «Устойчивый»: характеристику 20 выбирают ради владения спасброском, выбор обязан быть открыт
+  let g = make('wizard', { house: { opt: { feats: true } } });
+  for (let i = 0; i < 2; i++) g = take(g, fill(g, 'wizard'));
+  g = structuredClone(g);
+  g.build.base.con = 20;
+  dr = fill(g, 'wizard', { asi: { feat: 'resilient' }, 'plus:asi': { con: 1 } });
+  assert.equal(L.questions(g, dr).find((q) => q.kind === 'plus')?.options.find((o) => o.id === 'con')?.ok, true);
+  g = take(g, dr);
+  assert.equal(derive(g, R).scores.con, 20);
+  assert.equal(derive(g, R).saves.con.v, 5 + derive(g, R).pb, 'спасбросок Телосложения с бонусом мастерства');
+});
+
+test('увеличение характеристик по-прежнему не поднимает выше 20', () => {
+  let h = make('fighter');
+  for (let i = 0; i < 2; i++) h = take(h, fill(h, 'fighter'));
+  h = structuredClone(h);
+  h.build.base.cha = 19;
+  const dr = L.answer(h, L.answer(h, L.start(h, 'fighter'), 'hp', 'avg'), 'asi', { ab: { cha: 2 } });
+  assert.equal(L.questions(h, dr).find((q) => q.kind === 'asi')?.done, false);
+  assert.ok(L.finish(h, dr).problems.length);
+});
+
+test('шаг черты: «сделан» всегда да или нет, а выбор внутри черты помнит, от какой он черты', () => {
+  let h = make('fighter', { house: { opt: { feats: true } } });
+  for (let i = 0; i < 2; i++) h = take(h, fill(h, 'fighter'));
+  let dr = L.answer(h, L.start(h, 'fighter'), 'asi', { feat: 'resilient' });
+  for (const q of L.questions(h, dr)) assert.equal(typeof q.done, 'boolean', q.id);
+  assert.equal(L.questions(h, dr).find((q) => q.kind === 'plus')?.done, false, 'прибавка ещё не выбрана');
+  assert.ok(L.finish(h, L.answer(h, dr, 'hp', 'avg')).problems.length, 'без прибавки уровень не взять');
+  dr = L.answer(h, dr, 'asi', { feat: 'magic-initiate' });
+  const cls = L.questions(h, dr).find((q) => q.id === 'magic-initiate-class');
+  assert.equal(cls?.src?.n, 'Посвящённый в магию');
+  dr = L.answer(h, dr, 'magic-initiate-class', cls?.options[0].id);
+  const inner = L.questions(h, dr).filter((q) => q.kind === 'pick' && q.id !== 'magic-initiate-class');
+  assert.ok(inner.length >= 2);
+  for (const q of inner) assert.equal(q.src?.n, 'Посвящённый в магию', `${q.id}: от какой черты`);
+});

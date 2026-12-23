@@ -7,6 +7,8 @@
 // Эти данные накладываются поверх записей magic.js, gear.js, gear-more.js при сборке `items` (index.js): сборщик
 // волшебных вещей пересобирает magic.js, а этот файл остаётся в репозитории как есть.
 
+import { CLOUD } from '../forms.js';
+
 /** Цена всех расходников: одна штука вещи. */
 const ONE = [{ item: 1 }];
 
@@ -98,7 +100,7 @@ put('potion-of-advantage', drink('potion-of-advantage', { dur: '1 h' }, { note: 
 put('potion-of-animal-friendship', drink('potion-of-animal-friendship', { dur: '1 h' }, { note: 'час накладывайте «Дружбу с животными» (Сл 13) сколько угодно, без ячеек и компонентов' }));
 put('potion-of-aqueous-form', drink('potion-of-aqueous-form', {
   dur: '10 min',
-  mods: [{ k: 'speed.swim', v: 30 }, { k: 'adv.save-str' }, { k: 'adv.save-dex' }, { k: 'adv.save-con' }, { k: 'res.blunt', if: 'vs:nonmagical' }, { k: 'res.pierce', if: 'vs:nonmagical' }, { k: 'res.slash', if: 'vs:nonmagical' }],
+  mods: [{ k: 'no.attack' }, { k: 'no.cast' }, { k: 'no.speech' }, { k: 'no.item' }, { k: 'speed.only.swim', v: 30 }, { k: 'adv.save-str' }, { k: 'adv.save-dex' }, { k: 'adv.save-con' }, { k: 'res.blunt', if: 'vs:nonmagical' }, { k: 'res.pierce', if: 'vs:nonmagical' }, { k: 'res.slash', if: 'vs:nonmagical' }],
 }, { note: 'вы лужа воды: нельзя говорить, атаковать и накладывать заклинания; кончается при недееспособности или смерти' }));
 put('potion-of-clairvoyance', drink('potion-of-clairvoyance', { dur: '10 min' }, { note: 'действует «Ясновидение»: невидимый орган чувств в месте, которое вы знаете' }));
 put('potion-of-climbing', drink('potion-of-climbing', { dur: '1 h', mods: [{ k: 'speed.climb', v: 'speed.walk' }, { k: 'adv.skill-athletics', if: 'terrain:climb' }] }, { note: 'преимущество на проверки Атлетики, чтобы лазать' }));
@@ -117,7 +119,7 @@ put('potion-of-fire-breath', drink('potion-of-fire-breath', {
   acts: [{ id: 'potion-of-fire-breath-breathe', n: 'Дохнуть огнём', cost: 'bonus', range: 30, save: { ab: 'dex', dc: 13, half: true }, dmg: [{ d: '4d6', t: 'fire' }], note: 'не больше трёх раз; после третьего эффект кончается' }],
 }, { note: 'час можно бонусным действием дохнуть огнём на цель в 30 футах, не больше трёх раз' }));
 put('potion-of-flying', drink('potion-of-flying', { dur: '1 h', mods: [{ k: 'speed.fly', v: 'speed.walk' }, { k: 'hover' }] }, { note: 'если зелье кончилось в воздухе, вы падаете' }));
-put('potion-of-gaseous-form', drink('potion-of-gaseous-form', { dur: '1 h' }, { note: 'действует «Газообразная форма» без концентрации; кончить можно бонусным действием' }));
+put('potion-of-gaseous-form', drink('potion-of-gaseous-form', { dur: '1 h', mods: CLOUD }, { note: 'действует «Газообразная форма» без концентрации; кончить можно бонусным действием' }));
 put('potion-of-giant-size', drink('potion-of-giant-size', {
   dur: '24 h',
   mods: [{ k: 'size', v: 1 }, { k: 'ab.str.min', v: 25 }, { k: 'hp.max.mul', v: 2 }],

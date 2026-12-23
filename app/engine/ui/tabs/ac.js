@@ -4,17 +4,20 @@
 // заклинания, умения или вещи, где пункт применяется (ячейка, реакция, концентрация считаются там же, ядром).
 // Описание КД и правила укрытия — внизу. Без эффектов и всплывающих уведомлений.
 
-import { resPipsEl, SPENT_WORDS } from '../res.js';
 import { BASIC_ACTS } from '../../format/dict.js';
 import { acUps } from '../../core/acups.js';
-import { signed, roman } from '../words.js';
+import { signed } from '../words.js';
 import { el, btn, useBtn, say } from './parts.js';
-import { costSign, costOpen, spellLack, spellSheet, actSheet, basicSheet, othersSheet, noLine, BASIC_TEXT } from './fight.js';
+import { costSign, costOpen, spellSheet, actSheet, basicSheet, noLine, BASIC_TEXT } from './fight.js';
 import { acParts } from './gear.js';
 import { itemSheet } from './bag.js';
 import { formNow } from '../form.js';
 import { tipRow } from '../tips.js';
 import { descLink, srcRef } from '../desc.js';
+import { tile } from '../tile.js';
+import { wholeWords, markPlace } from '../place.js';
+import { actTile } from '../kit.js';
+import { footRow, onMeBtn } from '../foot.js';
 
 /** Группы по цене хода: реакция первой (по вам попали — решать сразу). */
 const GROUPS = [
@@ -67,14 +70,14 @@ export function acSheet(ctx, note) {
           const list = can.filter((u) => (u.cost || 'free') === g.k).sort((a, b) => (b.ac ?? s.ac + (b.plus || 0)) - (a.ac ?? s.ac + (a.plus || 0)));
           if (!list.length) continue;
           const sec = group(box, g.n, g.k === 'out' ? '' : g.k);
-          for (const u of list) sec.append(upRow(ctx, u));
+          sec.append(...upTiles(ctx, list));
         }
       } else if (!on.length) say(box, 'Сейчас у героя нет ничего, что поднимет класс доспеха. Укрытие, щит и заклинания защиты появятся здесь сами.');
       const when = ups.filter((u) => u.kind === 'when');
       if (when.length) {
         const sec = group(box, 'Прибавится само, если');
         for (const u of when) {
-          const r = el('div', 'ac-up ac-when');
+          const r = el('div', 'ac-when');
           const t = el('span', 'ac-up-t');
           t.append(descLink(ctx, u.n, srcRef(ctx, u.src), 'src-link'), el('span', '', u.note || ''));
           r.append(t, el('span', 'ac-up-v ac-up-plus', u.plus ? signed(u.plus) : ''));
@@ -84,12 +87,9 @@ export function acSheet(ctx, note) {
       const hard = ups.filter((u) => u.kind === 'hard');
       if (hard.length) {
         const sec = group(box, 'КД тот же, но попасть труднее');
-        for (const u of hard) sec.append(upRow(ctx, u));
+        sec.append(...upTiles(ctx, hard));
       }
-      const others = btn('go go-2', () => othersSheet(ctx, () => acSheet(ctx)));
-      others.textContent = 'На меня наложили…';
-      others.dataset.stay = ''; // переход к списку, не использование: остаётся под списком
-      box.append(others);
+      box.append(footRow(onMeBtn(ctx, () => acSheet(ctx)))); // тот же переход, что внизу «Боя»
       about(ctx, box);
     },
   });
@@ -114,40 +114,57 @@ function group(box, n, cost) {
   return sec;
 }
 
-/** Подпись под именем пункта. @param {any} ctx @param {import('../../core/acups.js').AcUp} u */
-function hintOf(ctx, u) {
+/**
+ * Подпись под плиткой: каким станет класс доспеха и при каком условии. На самой плитке этого нет: плитка заклинания,
+ * умения или общего действия одна и та же во всех окнах.
+ * @param {any} ctx @param {import('../../core/acups.js').AcUp} u
+ */
+function upWords(ctx, u) {
   const w = [].concat(/** @type {any} */ (u.when) || []).map((x) => WHEN[x]).filter(Boolean)[0];
-  const r = u.act?.res ? ctx.sheet.res?.[u.act.res] : null;
-  return [
-    u.kind === 'spell' ? (u.lvl ? `${roman(u.lvl)} круг` : 'заговор') : '',
-    w || '',
-    u.conc ? 'концентрация' : '',
-    r && !r.left ? SPENT_WORDS : '',
-    u.note || '',
-  ].filter(Boolean).join(' · ');
+  const box = el('span', 'ac-up-v');
+  const n = u.ac ?? (u.plus ? ctx.sheet.ac + u.plus : null);
+  if (n !== null && n !== undefined) box.append(el('b', '', `${n}`), el('small', '', u.ac !== null && u.ac !== undefined ? signed(n - ctx.sheet.ac) : 'на атаку'));
+  // у укрытия пример («низкая стена») уже в его описании; у вещи слова стоят на самой плитке
+  const t = [w || '', u.kind === 'basic' || u.kind === 'item' ? '' : u.note || ''].filter(Boolean).join(' · ');
+  if (t) box.append(el('span', '', t));
+  return box;
 }
 
-/** Пункт «можно сделать»: имя, подпись, каким станет КД. @param {any} ctx @param {import('../../core/acups.js').AcUp} u */
-function upRow(ctx, u) {
-  const r = btn('ac-up', () => open(ctx, u));
-  r.dataset.up = `${u.kind}:${u.id}`;
-  const t = el('span', 'ac-up-t');
-  t.append(el('b', '', u.n), el('span', '', hintOf(ctx, u)));
-  const rr = u.act?.res ? ctx.sheet.res?.[u.act.res] : null;
-  if (rr && u.act?.res) t.append(resPipsEl(u.act.res, rr));
-  const v = el('span', 'ac-up-v');
-  if (u.ac !== null && u.ac !== undefined) {
-    v.append(el('b', '', `${u.ac}`), el('small', '', signed(u.ac - ctx.sheet.ac)));
-    r.setAttribute('aria-label', `${u.n}: класс доспеха станет ${u.ac}`);
-  } else if (u.plus) {
-    v.append(el('b', '', `${ctx.sheet.ac + u.plus}`), el('small', '', 'на атаку'));
-    r.setAttribute('aria-label', `${u.n}: ${u.note || ''}`);
-  } else v.classList.add('is-none');
-  r.append(t, v, el('span', 'ft-bact-arrow', '›'));
-  // не хватает хода или ячейки — пункт тусклее, но нажимается: шторка скажет, что сделать
-  const r0 = u.act?.res ? ctx.sheet.res?.[u.act.res] : null;
-  if ((u.cost && u.cost !== 'out' && !costOpen(ctx, u.cost)) || (u.kind === 'spell' && u.sp && spellLack(ctx, ctx.rules.spells.get(u.id), u.sp)) || (r0 && !r0.left)) r.classList.add('is-spent');
-  return r;
+/** Пункты группы: общими плитками, под каждой — каким станет КД. @param {any} ctx @param {import('../../core/acups.js').AcUp[]} list @returns {HTMLElement[]} */
+function upTiles(ctx, list) {
+  const out = [];
+  const basic = list.filter(isBasic), rest = list.filter((u) => !isBasic(u));
+  /** @param {import('../../core/acups.js').AcUp} u @param {HTMLElement} t */
+  const cell = (u, t) => {
+    const c = el('div', 'ac-up');
+    c.dataset.up = `${u.kind}:${u.id}`;
+    c.append(t, upWords(ctx, u));
+    return c;
+  };
+  if (rest.length) {
+    const box = el('div', 'ft-new');
+    const grid = markPlace(el('div', 'm2-grid ac-ups'), 'ac.ups');
+    for (const u of rest) grid.append(cell(u, tile(ctx, tileX(ctx, u), () => open(ctx, u))));
+    box.append(grid);
+    requestAnimationFrame(() => wholeWords(box));
+    out.push(box);
+  }
+  if (basic.length) {
+    const grid = el('div', 'k-acts ac-ups');
+    for (const u of basic) grid.append(cell(u, actTile({ id: u.id, n: u.n }, () => open(ctx, u), { cost: u.id === 'dodge' ? 'action' : 'free', spent: u.id === 'dodge' && !costOpen(ctx, 'action') })));
+    out.push(grid);
+  }
+  return out;
+}
+
+/** Общее действие (укрытие, Уклонение)? @param {import('../../core/acups.js').AcUp} u */
+const isBasic = (u) => u.kind === 'basic' || (u.kind === 'hard' && u.id === 'dodge');
+
+/** Что за плитка у пункта: заклинание, умение или вещь. @param {any} ctx @param {import('../../core/acups.js').AcUp} u @returns {any} */
+function tileX(ctx, u) {
+  if (u.kind === 'spell' || (u.kind === 'hard' && u.sp)) return { kind: 'spell', rec: ctx.rules.spells.get(u.id), sp: u.sp };
+  if (u.act) return { kind: 'act', act: u.act };
+  return { kind: 'item', it: ctx.hero.bag.items.find((/** @type {any} */ i) => i.uid === u.id) };
 }
 
 /** Уже действует: имя и «Закончить». @param {any} ctx @param {import('../../core/acups.js').AcUp} u */

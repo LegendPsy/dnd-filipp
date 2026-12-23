@@ -5,7 +5,8 @@
 // Экран ничего не считает: из чего и сколько — engine/create/prep.js, запись — ядро (rest.long {prep} или prep.set).
 
 import { prepPlan } from '../create/prep.js';
-import { el, btn, say } from './tabs/parts.js';
+import { el, say } from './tabs/parts.js';
+import { deedBtn } from './kit.js';
 import { optionPicker } from './picks.js';
 
 /**
@@ -45,9 +46,7 @@ export function prepSheet(ctx, { rest = false, done }) {
         }
         box.append(part);
       }
-      const go = btn('go', () => done(ctx.play({ t: rest ? 'rest.long' : 'prep.set', prep: pick })));
-      go.textContent = rest ? 'Отдохнуть с этими заклинаниями' : 'Готово';
-      box.append(go);
+      box.append(deedBtn(rest ? 'Отдохнуть с этими заклинаниями' : 'Готово', () => done(ctx.play({ t: rest ? 'rest.long' : 'prep.set', prep: pick }))));
     },
   });
 }

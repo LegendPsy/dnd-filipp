@@ -57,11 +57,15 @@ export const PARTS = {
   // применили — карточка закрылась: умения пяти классов подряд; окна с режимами (~3 минуты, 2026-12-23)
   'use-close': ['tests/ui/use-close.test.js', 'tests/ui/modes.test.js'],
   'ui-holes': ['tests/ui/sweep.test.js', 'tests/ui/refuse.test.js'],
-  // обход окон, открытых с вкладок (~5 минут), и экранов вне листа: главная, создание, «Уровень» у 13 классов (~4 минуты, 2026-12-19)
+  // обход окон, открытых с вкладок (~5 минут), и экранов вне листа: главная, создание (~2 минуты, 2026-12-19)
   'ui-windows': ['tests/ui/sweep-drawers.test.js'],
   // «Назад» в каждом окне: обход всех переходов «окно из окна» у пяти героев (~3 минуты, 2026-12-23)
   'ui-back': ['tests/ui/window-back.test.js'],
   'ui-outside': ['tests/ui/sweep-screens.test.js'],
+  // новый уровень: плюс, окно, «Путь героя» и все 13 классов с 1 до 20 нажатиями (~2 минуты, 2026-12-23)
+  level: ['tests/ui/level.test.js', 'tests/ui/path.test.js', 'tests/ui/level-all.test.js'],
+  // одна кнопка — один вид: обход вкладок, шторок и окон, сверка вида и дел (~3–5 минут, 2026-12-23)
+  'same-buttons': ['tests/ui/same-buttons.test.js'],
   // кнопки использования сверху: обход всех шторок 5 героев на iPhone SE (~8–16 минут, 2026-12-20); в «rest» вытеснял её за 25 минут
   'ui-acts': ['tests/ui/sweep-acts.test.js'],
   'shell-perf': ['tests/body/perf.test.js', 'tests/body/stand.test.js', 'tests/body/dice-stand.test.js', 'tests/shell/update.test.js', 'tests/shell/old-phones.test.js'],

@@ -8,13 +8,16 @@ import { formNow } from './form.js';
 import { roman, spellFacts } from './words.js';
 import { spellSheet } from './tabs/fight.js';
 import { castWays } from '../core/gather.js';
+import { actsOnce } from '../core/places.js';
 import { spendsSelf } from './tile.js';
 import { resClass } from './res.js';
 import { featureText } from '../../texts/ru/describe.js';
 import { nameOf } from './tabs/bag.js';
+import { wornAct } from '../core/forms.js';
 import { PACT_RES } from '../core/derive.js';
 import { spellTexts } from '../../texts/ru/spells/index.js';
 import { originBox } from './desc.js';
+import { actsOf } from './drawer.js';
 import { originOfFeat } from './origin.js';
 
 /** Умения «выбора при росте» — сами ничего не делают, их суть уже разложена по другим умениям. */
@@ -57,7 +60,10 @@ export function pips(left, max, kind = 'pip-stone ' + resClass('pool')) {
 export function magicOf(ctx) {
   const s = ctx.sheet;
   const rules = ctx.rules;
-  const acts = /** @type {any[]} */ (s.acts || []);
+  // тело облика прячет своё умение, а одно дело двумя ценами хода стоит одной плиткой (places.js actsOnce)
+  const acts = actsOnce(ctx.hero, { ...s, acts: (s.acts || []).filter((/** @type {any} */ a) => !wornAct(s, a.id)) }, rules);
+  // лист шторок (forms.js heroSheet) держит и то, чего в облике нельзя: с пометкой no, на своём месте
+  const whole = !!s.bookNo;
   // запас — счётчик, который тратят несколько умений (единицы чародейства, ци); у самого умения его нет
   const own = new Set(acts.map((a) => a.res || a.id));
   const spellRes = new Set((s.spells || []).map((/** @type {any} */ x) => x.res).filter(Boolean));
@@ -111,34 +117,36 @@ export function magicOf(ctx) {
     spells.get(sp.id)?.srcs.push(sp);
   }
   // книга: записано, но сейчас не подготовлено
-  /** @type {Array<{rec: any, cls: string}>} */
+  /** @type {Array<{rec: any, cls: string, no?: string}>} */
   const book = [];
   for (const [cls, list] of Object.entries(s.book || {})) {
     for (const id of /** @type {string[]} */ (list)) {
       const rec = rules.spells.get(id);
-      if (rec && !spells.has(id) && !book.some((b) => b.rec.id === id)) book.push({ rec, cls });
+      if (rec && !spells.has(id) && !book.some((b) => b.rec.id === id)) book.push({ rec, cls, ...(rec.ritual && whole ? { no: s.bookNo(rec, cls) } : {}) });
     }
   }
   book.sort((a, b) => a.rec.lvl - b.rec.lvl || a.rec.n.localeCompare(b.rec.n, 'ru'));
   // особенности: умения без кнопки (Алексей 2026-12-13: последним листом — кому не надо, туда не листает)
   const srcIds = new Set(acts.map((a) => a.src?.id));
-  const feats = (s.feats || []).filter((/** @type {any} */ f) => !srcIds.has(f.id) && !CHOICE_FEAT.test(f.id) && f.kind !== 'option');
+  const feats = (s.feats || []).filter((/** @type {any} */ f) => (whole || !f.no) && !srcIds.has(f.id) && !CHOICE_FEAT.test(f.id) && f.kind !== 'option');
   const out = {
     pools: [...pools.values()], solo, items: [...items.values()], book, feats,
     spells: [...spells.values()].sort((a, b) => a.rec.lvl - b.rec.lvl || a.rec.n.localeCompare(b.rec.n, 'ru')),
     slots: (s.slots || []).filter((/** @type {any} */ x) => x.max > 0), pact: s.pact,
-    /** @type {{n: string, poly: boolean, cast: boolean} | null} */
+    /** @type {{n: string} | null} */
     form: null,
   };
-  // облик зверя (Алексей 2026-12-13: шторка под то, что доступно в облике). Дикий облик (PHB 2014): умения класса
-  // и расы остаются, заклинания не накладываются, пока нет «Заклинаний зверя» (флаг cast.form); особенности зверя
-  // добавляются. Превращение и Истинный полиморф: остаётся только существо, всё своё уходит до возвращения облика.
+  // вкладка в облике — только то, что это тело умеет (Алексей 2026-12-23: «если персонаж в облике чего-то не может, ему
+  // это не отображается»): умения, заклинания и вещи ядро убрало из листа само (core/forms.js), здесь уходят запас, который
+  // в этом теле тратить не на что, и книга, а особенности существа встают первыми. Шторка приходит сюда со своим листом
+  // (form.js heroCtx): он без облика, и состав у неё весь
+  if (s.body) {
+    out.pools = out.pools.filter((p) => p.acts.length);
+    if (!s.shows.spells) out.book = [];
+  }
   const f = formNow(ctx);
   if (!f) return out;
-  const poly = rules.spells.get(f.via)?.form?.kind === 'poly';
-  out.form = { n: f.n, poly, cast: !!s.flags?.castForm && !poly };
-  if (!out.form.cast) { out.spells = []; out.book = []; }
-  if (poly) { out.pools = []; out.solo = []; out.feats = []; out.items = []; }
+  out.form = { n: f.n };
   const beast = (rules.creatures.get(f.id)?.traits || []).map((/** @type {any} */ t) => ({ id: t.id, n: t.n, note: t.note, beast: true }));
   out.feats = [...beast, ...out.feats];
   return out;
@@ -170,11 +178,14 @@ export function bookSheet(ctx, rec) {
   });
 }
 
-/** Описание особенности без кнопки: что даёт и откуда она у героя. @param {any} ctx @param {any} f */
-export function featSheet(ctx, f) {
+/**
+ * Описание особенности без кнопки: что даёт и откуда она у героя.
+ * @param {any} ctx @param {any} f @param {(box: HTMLElement) => void} [act] что стоит под названием (offSheet, form.js)
+ */
+export function featSheet(ctx, f, act) {
   const t = f.beast && f.note ? /** @type {{s: string, f?: string, up?: string}} */ ({ s: f.note }) : featureText(f);
   // откуда это у героя: вид, цепочка «Фирболг → …», когда получено (облик зверя — своё, у зверя)
   const og = f.beast ? null : originOfFeat(ctx, f);
-  ctx.drawer.show({ title: f.n, sub: f.beast ? 'особенность облика, работает сама' : `${og?.kind || 'умение'} · работает само`, body: (box) => { const o = originBox(ctx, og || undefined, f.n); if (o) box.append(o); if (t?.f) sayMarked(box, t.f); else if (t?.s) sayMarked(box, t.s); else if (f.note) say(box, f.note); if (t?.up) sayMarked(box, t.up); } });
+  ctx.drawer.show({ title: f.n, sub: f.beast ? 'особенность облика, работает сама' : `${og?.kind || 'умение'} · работает само`, body: (box) => { act?.(actsOf(box)); const o = originBox(ctx, og || undefined, f.n); if (o) box.append(o); if (t?.f) sayMarked(box, t.f); else if (t?.s) sayMarked(box, t.s); else if (f.note) say(box, f.note); if (t?.up) sayMarked(box, t.up); } });
 }
 

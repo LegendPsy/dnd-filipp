@@ -75,7 +75,7 @@ for (const ph of [PHONES[0], PHONES[1]]) {
     assert.equal((await lastD20(page)).n, n0, 'бросок ушёл из журнала');
     // «Ой, забыл преимущество»: включить и бросить снова
     if (!(await page.locator('.side-layer.is-open').count())) await openSide(page);
-    await page.locator('.s2-mode .mode-b', { hasText: 'Преимущество' }).click();
+    await page.locator('.s2-top .mode-sw-b', { hasText: 'Преимущество' }).click();
     await page.locator(`.side-r[data-k="${key}"]`).click();
     await page.locator('.r2-layer.is-open').waitFor();
     assert.match(await page.locator('.r2-ui').innerText(), /те же/, 'сказано, что кубики те же');

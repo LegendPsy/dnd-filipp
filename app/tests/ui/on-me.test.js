@@ -117,7 +117,7 @@ test('«На меня наложили»: Лечение ран ведёт в «
   await page.locator('.drawer .ft-find').fill('лечение ран');
   await tile(page, 'cure-wounds').click();
   await page.locator('.drawer .go', { hasText: 'Вписать лечение' }).click();
-  await page.locator('.drawer .mode-b[aria-selected="true"]', { hasText: 'Вылечили' }).waitFor();
+  await page.locator('.drawer .mode-sw-b.is-on', { hasText: 'Вылечили' }).waitFor();
   assert.match(await page.locator('.drawer').innerText(), /Лечение ран: лечение/);
   assert.deepEqual(errors, []);
   await ctx.close();
@@ -168,9 +168,6 @@ test('«На меня наложили»: удержание закрепляе�
   assert.deepEqual(await move.evaluateAll((xs) => xs.map((x) => x.getAttribute('data-onme'))), ['water-breathing', 'haste', 'longstrider']);
   assert.equal(await page.locator('.drawer .ft-bact').count(), 18);
   assert.match(await page.locator('.drawer .ft-onme-hint').innerText(), /закреплённые/);
-  // подписи плиток ужимаются после кадра и загрузки шрифта (fitLabels ставит data-fit): мерить после этого,
-  // иначе на медленной машине (GitHub) мерится сетка с ещё не ужатыми подписями — «прокручивается на 24»
-  await page.locator('.drawer .ft-bgroups[data-fit="1"]').waitFor();
   const over = await page.evaluate(() => { const b = /** @type {HTMLElement} */ (document.querySelector('.drawer-body')); return b.scrollHeight - b.clientHeight; });
   // карточка листается пальцем; на самом низком телефоне за край уходит не больше одного ряда плиток
   assert.ok(over <= 44, `карточка прокручивается на ${over}`);
