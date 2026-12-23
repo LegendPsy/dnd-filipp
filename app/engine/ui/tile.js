@@ -12,6 +12,7 @@ import { SPELL_GIST } from '../../texts/ru/spells/gist.js';
 import { evaluate } from '../format/formula.js';
 import { tierOf } from '../core/derive.js';
 import { castWays, spendsOf } from '../core/gather.js';
+import { slotOwn } from '../core/ritual.js';
 import { poolUsers } from '../core/places.js';
 import { roman, spellFacts, plural } from './words.js';
 import { el, btn } from './tabs/parts.js';
@@ -66,6 +67,9 @@ export function costSign(cost) {
 /** Цена ячейки из единиц чародейства (Гибкое колдовство, 2014). */
 export const POINTS_FOR_SLOT = /** @type {Record<number, number>} */ ({ 1: 2, 2: 3, 3: 5, 4: 6, 5: 7 });
 
+/** Ритуал во время боя: что сделать. */
+export const RITUAL_WAIT = { n: 'Ритуал идёт на 10 минут дольше обычного: в бою не успеть. Проведите его, когда бой закончится.', go: 'fight.end' };
+
 /**
  * Есть ли чем наложить заклинание прямо сейчас (Алексей 2026-12-13: «ячеек 3 круга не осталось, а заклинание ещё светится»).
  * null — есть чем (любой способ из castWays: ячейка, договор, бесплатный раз, единицы, вещь); иначе {n, go}: что сделать, чтобы стало можно.
@@ -79,8 +83,11 @@ export function spellLack(ctx, rec, sp) {
   // есть чем по общему списку способов (бесплатный раз, ячейка, договор, единицы чародейства, вещь) — заклинание живое;
   // ритуал в бою не в счёт
   const inFight = !!ctx.hero?.state?.turn;
-  if (castWays(s, ctx.rules, rec.id).some((w) => w.ok && !(w.via === 'ritual' && inFight))) return null;
-  const bySlot = mine.some((/** @type {any} */ x) => x.how !== 'innate' || x.slots);
+  const ways = castWays(s, ctx.rules, rec.id);
+  if (ways.some((w) => w.ok && !(w.via === 'ritual' && !w.quick && inFight))) return null;
+  // только ритуалом (черта, тотемный воин), а идёт бой
+  if (ways.length && ways.every((w) => w.via === 'ritual')) return RITUAL_WAIT;
+  const bySlot = mine.some(slotOwn);
   if (!bySlot) return { n: 'Бесплатный раз уже потрачен. Он вернётся после долгого отдыха на «Персонаже».', go: 'rest.long' };
   const top = Math.max(0, ...(s.slots || []).filter((/** @type {any} */ y) => y.max > 0).map((/** @type {any} */ y) => y.lvl), s.pact?.lvl || 0);
   const pts = s.res?.['sorcery-points'];
@@ -348,15 +355,18 @@ function tileWhat(ctx, x) {
   if (x.kind === 'feat') return { kind: 'feat', id: x.f.id, n: x.f.n, lvl: 0, cost: '', gist: '', res: null, spent: false };
   if (x.kind === 'book') {
     // заклинание из книги, сейчас не подготовлено (правая шторка версии 2.0): та же плитка заклинания — круг, имя, смысл, —
-    // но наложить его нельзя, поэтому ни цены хода, ни ячейки на ней нет и она погашена; ритуал накладывается прямо из книги — горит
+    // но наложить его нельзя, поэтому ни цены хода, ни ячейки на ней нет и она погашена; ритуал проводится прямо из книги — горит,
+    // пока не идёт бой
     const rec = x.rec;
     const f = spellFacts(rec);
     return { kind: 'spell', id: rec.id, n: rec.n, lvl: rec.lvl || 0, cost: '', gist: spellGist(ctx, rec) || (rec.dur === 'inst' ? f.range : f.dur) || '',
-      res: null, pay: [], spent: !rec.ritual, conc: !!rec.conc, more: [rec.conc ? 'концентрация' : '', rec.ritual ? 'ритуал' : ''].filter(Boolean) };
+      res: null, pay: [], spent: !castWays(ctx.sheet, ctx.rules, rec.id).some((w) => w.ok && (w.quick || !ctx.hero?.state?.turn)), conc: !!rec.conc, more: [rec.conc ? 'концентрация' : '', rec.ritual ? 'ритуал' : ''].filter(Boolean) };
   }
   if (x.kind === 'spell') {
     const rec = x.rec;
-    const cost = x.cost ?? rec.time ?? '';
+    // только ритуалом (черта «Ритуальный заклинатель», тотемный воин): действие хода не тратится, монеты цены нет
+    const ways = rec.ritual ? castWays(ctx.sheet, ctx.rules, rec.id) : [];
+    const cost = ways.length && ways.every((w) => w.via === 'ritual') ? '' : x.cost ?? rec.time ?? '';
     const far = ctx.sheet.attacks?.find((/** @type {any} */ a) => a.with === rec.id)?.far;
     const f = spellFacts(rec, far);
     const srcs = x.srcs?.length ? x.srcs : (ctx.sheet.spells || []).filter((/** @type {any} */ y) => y.id === rec.id);
