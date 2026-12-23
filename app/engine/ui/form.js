@@ -199,7 +199,7 @@ export function bodyThings(ctx, tab) {
   }
   const plate = el('section', 'fm-where');
   const i = el('i', 'fm-where-i');
-  i.append(lineIcon('pack'));
+  i.append(lineIcon('tab-bag')); // тот же знак, что у вкладки «Предметы»
   plate.append(i);
   const on = worn ? (ctx.hero.bag?.items || []).filter((/** @type {any} */ x) => x.eq) : [];
   const t = el('div', 'fm-where-t');

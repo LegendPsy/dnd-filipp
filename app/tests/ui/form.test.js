@@ -90,6 +90,7 @@ test('Дикий облик: лист переворачивается в вол
   assert.match(await page.locator('.hero-top .hp-hint').textContent() || '', /свои/);
   const wolf = await fields(page);
   assert.ok(wolf.includes('Укус'), 'атака волка');
+  assert.equal(await page.locator('.ft-fields .sm2-cap').count(), 0, 'волк бьёт один раз');
   assert.notDeepEqual(wolf, mine);
   await page.screenshot({ path: join(OUT_DIR, 'form-1-wolf.png') });
 
@@ -172,6 +173,7 @@ for (const [name, base, id, via] of BODIES) test(`весь лист станов
       assert.equal((await page.locator('.sheet-pane .ch-name').textContent())?.replace(/\u00ad/g, ''), being, `${tab}: в шапке существо`);
       assert.equal(await page.locator('.hero-top .fm-off').count(), 1, `${tab}: снять облик можно отсюда`);
       await look(tab);
+      if (tab === 'fight' && id === 'giant-scorpion') assert.equal((await page.locator('.ft-field[data-field="action"] .sm2-cap').innerText()).replace(/\u00a0/g, ' '), 'За одно действие: 2 × Клешня и Жало');
       if (tab === 'char') {
         assert.match(await page.locator('.p2-abs .p2-cell').first().innerText(), new RegExp(`Сила\\s+${s.form.scores.str}\\b`), 'Сила существа');
       }
@@ -196,6 +198,7 @@ for (const [name, base, id, via] of BODIES) test(`весь лист станов
 test('вещи в диком облике: слились с телом или надеты — выбор на «Экипировке», «Предметы» говорят, где вещи', async () => {
   const { ctx, page, errors } = await open(shaped(DRUID14, 'ape', 'wild-shape'), { tab: 'gear' });
   assert.match(await page.locator('.fm-where').innerText(), /слились с телом/i);
+  assert.ok(await page.locator('.fm-where-i svg > *').count() > 0, 'знак нарисован');
   assert.equal(await page.locator('.g2-slot').count(), 0, 'мест, на которых ничего нельзя, нет');
   await page.locator('.fm-things .msw-b, .fm-things button', { hasText: 'Надеты' }).click();
   await page.locator('.fm-worn .ft-card').first().waitFor();
