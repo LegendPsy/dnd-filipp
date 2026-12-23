@@ -1,40 +1,119 @@
-// «Действует сейчас» (Алексей 2026-12-20, снимок с iPhone): кнопки «Прекратить» и «Мастер просит спасбросок» налезали
-// на название и подпись строки с концентрацией. Название и подпись на всю ширину сверху, кнопки своим рядом ниже.
+// Окно «Действует сейчас» заново (Алексей 2026-12-23: «выглядит плохо, прям плохо»): плитки одного размера, слева за вас,
+// справа против; снизу одна панель про выбранную, окно при переключении не меняет высоту; двух кнопок «Боя» здесь нет.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
 import { launch, watchErrors, waitReady } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 import { scanLook } from '../helpers/sweep.js';
+import { standRules } from '../../stand/sheet/rules.js';
+import { apply } from '../../engine/core/apply.js';
+import { DRUID14 } from '../../samples/druid14.js';
+import { SORC5 } from '../../samples/sorc5.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
 before(async () => { server = await startServer(); browser = await launch(); });
 after(async () => { await browser?.close(); await server?.close(); });
 
-for (const phone of PHONES.filter((p) => p.file === 'galaxy-s8' || p.file === 'iphone-14')) {
-  test(`«Действует сейчас»: кнопки строки ниже названия и подписи, на них не лежат — ${phone.name}`, async () => {
-    const ctx = await browser.newContext(phone.options);
-    const page = await ctx.newPage();
-    const errors = watchErrors(page);
-    await page.goto(server.appUrl + 'stand/sheet/?hero=conc&tab=fight');
-    assert.equal(await waitReady(page), '1');
-    await page.locator('.ft-now').first().click();
-    const card = page.locator('.drawer .ft-act').filter({ has: page.locator('.ft-chip', { hasText: 'Прекратить' }) }).first();
-    await card.waitFor();
-    const m = await card.evaluate((c) => {
-      const t = /** @type {Element} */ (c.querySelector('.ft-act-t')).getBoundingClientRect();
-      const w = c.getBoundingClientRect();
-      const chips = [...c.querySelectorAll('.ft-chip')].map((x) => x.getBoundingClientRect());
-      return { tw: t.width, cw: w.width, tb: t.bottom, tops: chips.map((r) => r.top), h: chips.map((r) => r.height), right: chips.map((r) => r.right), cr: w.right };
+
+/** Герой, на котором всё это действует. @param {any} hero @param {any[]} cmds */
+function withActs(hero, cmds) {
+  const rules = standRules();
+  let h = structuredClone(hero);
+  for (const c of cmds) {
+    const r = apply(h, c, rules);
+    assert.equal(r.no, undefined, `${c.t}: ${r.no?.n}`);
+    h = r.hero;
+  }
+  return h;
+}
+const MANY = [
+  { t: 'cast', spell: 'moonbeam', slot: 2 }, { t: 'eff.add', spell: 'heroism', way: 'm3' }, { t: 'eff.add', gift: 'bardic-inspiration', die: 8 },
+  { t: 'eff.add', gift: 'aura-of-protection', num: 3 }, { t: 'eff.add', spell: 'hex', way: 'str' }, { t: 'cond.on', id: 'restrained' }, { t: 'cond.on', id: 'prone' },
+  { t: 'exh.set', n: 2 },
+];
+
+/** @param {import('playwright').Browser} b @param {any} phone @param {any} hero */
+async function open(b, phone, hero) {
+  const ctx = await b.newContext(phone.options);
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.addInitScript((h) => { /** @type {any} */ (globalThis).APP_STAND_HERO = h; }, hero);
+  await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
+  assert.equal(await waitReady(page), '1');
+  await page.locator('.ft-now').first().click();
+  await page.locator('.drawer .nw').waitFor();
+  await page.waitForTimeout(400);
+  return { ctx, page, errors };
+}
+
+for (const phone of PHONES) {
+  test(`«Действует сейчас»: плитки ровные, панель меняется без скачка высоты — ${phone.name}`, async () => {
+    const { ctx, page, errors } = await open(browser, phone, withActs(DRUID14, MANY));
+    const size = () => page.locator('.drawer').evaluate((d) => Math.round(d.getBoundingClientRect().height));
+    const m = await page.evaluate(() => {
+      const box = (/** @type {Element} */ x) => x.getBoundingClientRect();
+      const tiles = [...document.querySelectorAll('.nw-tile')];
+      return {
+        n: tiles.length, w: [...new Set(tiles.map((t) => Math.round(box(t).width)))], h: [...new Set(tiles.map((t) => Math.round(box(t).height)))],
+        out: tiles.filter((t) => { const s = /** @type {Element} */ (t.querySelector('.nw-t')); return box(s).top < box(t).top || box(s).bottom > box(t).bottom + 0.5 || box(s).right > box(t).right; }).map((t) => t.textContent),
+        sides: [...document.querySelectorAll('.nw-side')].map((c) => [...c.querySelectorAll('.nw-gh')].map((x) => x.textContent)),
+      };
     });
-    assert.ok(m.tw >= m.cw - 1, `название и подпись на всю ширину (${m.tw} из ${m.cw})`);
-    for (const top of m.tops) assert.ok(top >= m.tb - 1, 'кнопка ниже подписи');
-    for (const h of m.h) assert.ok(h >= 44, `кнопка не ниже 44 (${h})`);
-    for (const r of m.right) assert.ok(r <= m.cr + 1, 'кнопка не вылезла за строку');
+    assert.equal(m.n, 8, 'видно всё, что действует, и истощение тоже');
+    assert.equal(m.w.length, 1, `ширина плиток одна: ${m.w}`);
+    assert.equal(m.h.length, 1, `высота плиток одна: ${m.h}`);
+    assert.deepEqual(m.out, [], 'слова не выходят за плитку');
+    assert.deepEqual(m.sides, [['Держу', 'Помогает'], ['Мешает']]);
+    const h0 = await size();
+    for (const key of ['act:o-heroism', 'cond:prone', 'exh', 'act:moonbeam']) {
+      await page.locator(`[data-now="${key}"]`).click();
+      assert.equal(await page.locator('.nw-tile[aria-pressed="true"]').count(), 1);
+      assert.equal(await page.locator('.nw-pane:not(.is-off)').count(), 1);
+      assert.equal(await size(), h0, `высота окна та же: ${key}`);
+      for (const b of await page.locator('.nw-pane:not(.is-off) .nw-b').all()) assert.ok(((await b.boundingBox())?.height || 0) >= 44, 'кнопка не ниже 44');
+    }
     const bad = (await page.evaluate(scanLook)).filter((x) => x.kind === 'overlap');
     assert.deepEqual(bad, [], 'блоки наехали друг на друга');
+    // действия — к выбранной: снять ступень, встать, закончить; остальное остаётся на месте
+    await page.locator('[data-now="exh"]').click();
+    await page.locator('.nw-pane:not(.is-off) .nw-b', { hasText: 'Снять ступень' }).click();
+    await page.locator('.nw-tile', { hasText: 'Истощение 1' }).waitFor();
+    await page.locator('[data-now="act:o-heroism"]').click();
+    await page.locator('.nw-pane:not(.is-off) .nw-b', { hasText: 'Закончить' }).click();
+    await page.locator('.nw .ft-note', { hasText: '«Героизм» закончилось.' }).waitFor();
+    assert.equal(await page.locator('.nw-tile').count(), 7);
     assert.deepEqual(errors, []);
     await ctx.close();
   });
 }
+
+test('«Действует сейчас»: длинная польза входит в плитку целиком, у призыва видно, кто пришёл', async () => {
+  const phone = /** @type {any} */ (PHONES.find((p) => p.file === 'galaxy-s8'));
+  const hero = withActs(DRUID14, [{ t: 'cond.on', id: 'prone' }]);
+  hero.state.act = ['rage', 'patient-defense', 'holy-nimbus', 'watchers-will'].map((id) => ({ id, src: 'act', left: '1 min' }));
+  hero.state.act.push({ id: 'summon-beast', src: 'spell', left: '1 h' });
+  const { ctx, page } = await open(browser, phone, hero);
+  const out = await page.evaluate(() => [...document.querySelectorAll('.nw-tile')].filter((t) => {
+    const w = /** @type {Element} */ (t.querySelector('.nw-t')), a = w.getBoundingClientRect(), b = t.getBoundingClientRect();
+    return a.top < b.top || a.bottom > b.bottom || [...t.querySelectorAll('.nw-g, .nw-l')].some((x) => x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).whiteSpace === 'nowrap');
+  }).map((t) => t.textContent));
+  assert.deepEqual(out, []);
+  assert.doesNotMatch(String(await page.locator('.nw-groups').textContent()), /на выбор|концентрация/);
+  assert.equal(await page.locator('.nw-tile').count(), 6);
+  await ctx.close();
+});
+
+test('«Действует сейчас»: одно действующее — сразу панель без плитки; про концентрацию молчит; двух кнопок «Боя» нет', async () => {
+  const phone = /** @type {any} */ (PHONES.find((p) => p.file === 'iphone-14'));
+  const { ctx, page, errors } = await open(browser, phone, withActs(SORC5, [{ t: 'cast', spell: 'shield', slot: 1 }]));
+  assert.equal(await page.locator('.nw-tile').count(), 0);
+  const text = await page.locator('.drawer').innerText();
+  assert.match(text, /Щит[\s\S]*1 раунд/);
+  assert.doesNotMatch(text, /онцентраци|На меня наложили|Все состояния/);
+  await page.locator('.nw-b', { hasText: 'Закончить' }).click();
+  await page.locator('.nw', { hasText: 'ничего не действует' }).waitFor();
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});

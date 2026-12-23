@@ -50,13 +50,17 @@ export const PARTS = {
   // правая шторка: герои всех классов на двух телефонах (~2 минуты, 2026-12-23)
   // нижняя панель вкладок (~20 секунд, 2026-12-23)
   // «Призванные»: лист каждого существа правил на узком телефоне (~1 минута, 2026-12-23)
-  'ui-drawers': ['tests/ui/auto-mark.test.js', 'tests/ui/res-everywhere.test.js', 'tests/ui/swipe-drag.test.js', 'tests/ui/tab-order.test.js', 'tests/ui/magic2.test.js', 'tests/ui/side2.test.js', 'tests/ui/tabbar2.test.js', 'tests/ui/summon2.test.js'],
+  'ui-drawers': ['tests/ui/auto-mark.test.js', 'tests/ui/res-everywhere.test.js', 'tests/ui/swipe-drag.test.js', 'tests/ui/tab-order.test.js', 'tests/ui/magic2.test.js', 'tests/ui/side2.test.js', 'tests/ui/tabbar2.test.js', 'tests/ui/gaps.test.js', 'tests/ui/summon2.test.js'],
   // экраны «Боя», сумки, хитов и обход всех экранов на латиницу (~2 минуты одна она): «rest» снова упирался в 15 минут (2026-12-14)
   // стенд, замер скорости, обновление, старые телефоны (~2 минуты): «rest» снова упирался в 15 минут (2026-12-15)
 // обход героев всех классов по экранам и нажатиям, отказы без молчания (~10 минут, 2026-12-19)
+  // применили — карточка закрылась: умения пяти классов подряд; окна с режимами (~3 минуты, 2026-12-23)
+  'use-close': ['tests/ui/use-close.test.js', 'tests/ui/modes.test.js'],
   'ui-holes': ['tests/ui/sweep.test.js', 'tests/ui/refuse.test.js'],
   // обход окон, открытых с вкладок (~5 минут), и экранов вне листа: главная, создание, «Уровень» у 13 классов (~4 минуты, 2026-12-19)
   'ui-windows': ['tests/ui/sweep-drawers.test.js'],
+  // «Назад» в каждом окне: обход всех переходов «окно из окна» у пяти героев (~3 минуты, 2026-12-23)
+  'ui-back': ['tests/ui/window-back.test.js'],
   'ui-outside': ['tests/ui/sweep-screens.test.js'],
   // кнопки использования сверху: обход всех шторок 5 героев на iPhone SE (~8–16 минут, 2026-12-20); в «rest» вытеснял её за 25 минут
   'ui-acts': ['tests/ui/sweep-acts.test.js'],

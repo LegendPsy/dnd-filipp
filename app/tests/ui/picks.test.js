@@ -24,12 +24,17 @@ after(async () => {
 /** Окна: адрес стенда, как открыть, не меньше скольких вариантов в нём. @type {Record<string, [string, (p: Page) => Promise<any>, number]>} */
 const WINDOWS = {
   'Основная рука': ['tab=gear&hero=hoard', (p) => p.click('.g2-slot[data-place="main"]'), 5],
+  Настройка: ['tab=gear&hero=hoard', (p) => p.click('.g2-full'), 3],
   'Наготове к бою': ['tab=gear&hero=hoard', (p) => p.click('text=изменить'), 1],
   'Под рукой': ['tab=bag&hero=hoard', (p) => p.click('.b2-edit'), 14],
-  'Дикий облик': ['tab=fight&hero=druid', (p) => p.locator('.fm-go').first().click(), 14],
+  'Дикий облик': ['tab=fight&hero=druid', async (p) => {
+    await p.locator('.ft-cls .ft-card', { hasText: 'Дикий облик' }).first().click();
+    await p.locator('.drawer-layer.is-open .use-btn', { hasText: 'Выбрать облик' }).click();
+  }, 14],
   'Подготовка заклинаний': ['tab=char&hero=druid', async (p) => {
-    await p.click('.p2-rest');
-    await p.locator('.drawer .rest-kind[data-rest="long"] .go').click();
+    await p.click('.foot-rest');
+    await p.click('.rs-tile[data-rest="long"]');
+    await p.click('.rest-prep .nw-b');
   }, 14],
   'Известные заклинания': ['', async (p) => {
     await p.click('.who');
@@ -38,8 +43,8 @@ const WINDOWS = {
   }, 14],
 };
 
-/** @param {string} name @param {any} phone */
-async function open(name, phone) {
+/** @param {string} name @param {any} phone @param {string} [font] широкий шрифт, как на машине проверок GitHub */
+async function open(name, phone, font = '') {
   const ctx = await browser.newContext({ ...phone.options, hasTouch: true });
   ctx.setDefaultTimeout(8000);
   const page = await ctx.newPage();
@@ -47,6 +52,7 @@ async function open(name, phone) {
   const [q, go] = WINDOWS[name];
   await page.goto(`${server.appUrl}stand/sheet/?${q}`);
   await waitReady(page);
+  if (font) await page.addStyleTag({ content: `*{font-family:"${font}","Verdana" !important}` });
   await go(page);
   await page.locator('.drawer .pk-tray .ft-card').first().waitFor();
   await page.waitForTimeout(450);
@@ -81,10 +87,10 @@ function scan() {
   return { n: cards.length, bad };
 }
 
-for (const phone of [PHONES[0], PHONES[2]]) {
-  test(`окна выбора: плитки одного размера, слова целиком (${phone.name})`, async () => {
+for (const [phone, font] of /** @type {Array<[any, string]>} */ ([[PHONES[0], ''], [PHONES[2], ''], [PHONES[2], 'DejaVu Sans'], [PHONES[0], 'DejaVu Sans']])) {
+  test(`окна выбора: плитки одного размера, слова целиком (${phone.name}${font && ', ' + font})`, async () => {
     for (const name of Object.keys(WINDOWS)) {
-      const { page, errors, done } = await open(name, phone);
+      const { page, errors, done } = await open(name, phone, font);
       const r = await page.evaluate(scan);
       assert.deepEqual(r.bad, [], name);
       assert.ok(r.n >= WINDOWS[name][2], `${name}: вариантов ${r.n}`);

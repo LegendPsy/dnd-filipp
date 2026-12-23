@@ -167,7 +167,7 @@ export function bookSheet(ctx, rec) {
       box.append(facts);
       if (t?.f) sayMarked(box, t.f); else if (t?.s) sayMarked(box, t.s);
       if (t?.up) sayMarked(box, t.up);
-      say(box, 'Подготовить его можно после продолжительного отдыха.');
+      say(box, ctx.hero.state?.prepOpen ? 'Его ещё можно подготовить: «Персонаж», «Отдых», «Сменить».' : 'Подготовить его можно после долгого отдыха.');
     },
   });
 }

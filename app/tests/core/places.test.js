@@ -43,9 +43,9 @@ test('места «Боя»: одни и те же у всех героев, п�
         seen.add(r.key);
         n++;
       }
-      // без своего выбора место показывает всё по порядку; чего в своём теле не сделать (только в облике), само не встаёт
-      const only = l.all.filter((r) => /(^|& *)form\b/.test(rules.acts.get(r.act?.id)?.a?.if || ''));
-      if (l.id !== 'fight.reaction') assert.deepEqual(l.items, l.all.filter((r) => !only.includes(r)), tag);
+      // без своего выбора место показывает всё по порядку, кроме того, что в нынешнем теле невозможно («Лечение ячейкой в облике»)
+      const off = l.all.filter((r) => /(^|&)\s*form\s*(&|$)/.test(String(rules.acts.get(r.act?.id)?.a?.if || '')));
+      if (l.id !== 'fight.reaction') assert.deepEqual(l.items.map((r) => r.key), l.all.filter((r) => !off.includes(r)).map((r) => r.key), tag);
     }
     for (const r of P.bonus.all) assert.equal(r.cost, 'bonus', `${tag}: ${r.key}`);
     for (const r of P.reaction.all) assert.equal(r.cost, 'reaction', `${tag}: ${r.key}`);

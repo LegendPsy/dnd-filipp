@@ -487,7 +487,7 @@ function uses(r, path, u, ctx) {
 
 /** @param {Report} r @param {string} path @param {any} e @param {Ctx} ctx */
 function effect(r, path, e, ctx) {
-  if (!shape(r, path, e, [], ['id', 'dur', 'rolled', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'alter', 'turn', 'cap', 'foe', 'durUp', 'stay', 'once', 'spend', 'pick', 'them', 'foeAdv', 'hit', 'att'])) return;
+  if (!shape(r, path, e, [], ['id', 'dur', 'rolled', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'alter', 'turn', 'cap', 'foe', 'durUp', 'stay', 'once', 'spend', 'pick', 'ask', 'them', 'foeAdv', 'hit', 'att'])) return;
   // атаки героя по целям эффекта (opts.foe, opts.foes) — с преимуществом (Огонь фей); hit — эффект ложится на цель только при попадании (Направляющий снаряд)
   if (e.foeAdv !== undefined && e.foeAdv !== true) r.add(path + '.foeAdv', 'только true');
   if (e.hit !== undefined && e.hit !== true) r.add(path + '.hit', 'только true');
@@ -504,7 +504,8 @@ function effect(r, path, e, ctx) {
       const seen = new Set();
       e.pick.forEach((/** @type {any} */ w, /** @type {number} */ i) => {
         const p = `${path}.pick[${i}]`;
-        if (!shape(r, p, w, ['id', 'n'], ['mods', 'cond', 'note'])) return;
+        if (!shape(r, p, w, ['id', 'n'], ['mods', 'cond', 'note', 'turn'])) return;
+        if (w.turn !== undefined && shape(r, p + '.turn', w.turn, ['thp'], [])) num(r, p + '.turn.thp', w.turn.thp, ctx);
         for (const c of w.cond || []) oneOf(r, p + '.cond', c, D.CONDITIONS, 'состояние');
         if (!ID.test(w.id)) r.add(p + '.id', `id «${w.id}» не по форме`);
         if (seen.has(w.id)) r.add(p + '.id', `вариант «${w.id}» повторяется`);
@@ -550,8 +551,9 @@ function effect(r, path, e, ctx) {
   // как меняются заклинания героя, пока эффект идёт (с end 'cast-dmg' / 'cast-save' — только следующее подходящее)
   if (e.alter !== undefined) alters(r, path + '.alter', e.alter, ctx);
   // что случается в начале каждого вашего хода, пока эффект идёт
-  if (e.turn !== undefined && shape(r, path + '.turn', e.turn, [], ['heal', 'hook'])) {
+  if (e.turn !== undefined && shape(r, path + '.turn', e.turn, [], ['heal', 'thp', 'hook'])) {
     if (e.turn.heal !== undefined) num(r, path + '.turn.heal', e.turn.heal, ctx);
+    if (e.turn.thp !== undefined) num(r, path + '.turn.thp', e.turn.thp, ctx);
     if (e.turn.hook !== undefined) oneOf(r, path + '.turn.hook', e.turn.hook, D.HOOKS, 'особая механика (dict.HOOKS)');
   }
 }

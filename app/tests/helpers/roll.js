@@ -25,5 +25,6 @@ export async function throwDice(page) {
 
 /** Окно броска ушло. @param {import('playwright').Page} page */
 export async function rollGone(page) {
-  await page.waitForFunction(() => /** @type {HTMLElement} */ (document.querySelector('.r2-layer')).hidden, null, { timeout: 15000 });
+  // стекло и кубики уходят за 0,26 с, число переезжает на своё место в листе за 0,42 с: до этого место в листе спрятано
+  await page.waitForFunction(() => /** @type {HTMLElement} */ (document.querySelector('.r2-layer')).hidden && !document.querySelector('.tray-fly'), null, { timeout: 15000 });
 }

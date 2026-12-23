@@ -230,22 +230,12 @@
 .fight .ft-card-h { font: 400 11.5px/1.2 var(--f-text); }
 .fight .ft-more-b { border-style: dashed; }
 .fight .ft-more-b .ft-card-nm { font: 500 13.5px/1.1 var(--f-text); }
-/* низ: «Действия боя» на всю ширину, «Закончить ход» (красная) */
-.fight .ft-foot { display: grid; grid-template-columns: repeat(var(--ft-foot-n, 1), minmax(0, 1fr)); gap: 6px; }
 .fight .ft-basic { border-radius: 3px; min-height: 40px; padding: 4px 8px; gap: 6px; }
 .fight .ft-basic > .cost { display: none; }
 .fight .ft-basic::before { content: ''; flex: none; width: 24px; height: 24px; }
 .fight .ft-basic-n { font: 600 13px/1.1 var(--f-text); }
 .fight .ft-basic-h { font: 400 11px/1.2 var(--f-text); }
 .fight .ft-end { justify-content: center; }
-.fight .ft-foot.is-two .ft-basic-h, .fight .ft-foot.is-two .ft-basic-more { display: none; }
-.fight .ft-foot.is-two .ft-basic { min-width: 0; padding: 3px 5px; gap: 4px; }
-.fight .ft-foot.is-two .ft-basic::before { width: 20px; height: 20px; }
-.fight .ft-foot.is-two .ft-basic-ic { width: 20px; height: 20px; }
-.fight .ft-foot.is-two .ft-basic-n { font-size: clamp(11px, 3.3vw, 13px); line-height: 1.05; overflow-wrap: anywhere; }
-/* «Состояния» рядом с «На меня наложили…» (2026-12-20): включённые состояния строкой под названием, золотой рамкой */
-.fight .ft-foot.is-two .ft-basic-h.is-on { display: block; color: var(--c-accent); }
-.fight .ft-foot .ft-cond.has-on { border-color: var(--c-accent); }
 @media (max-height: 700px) {
   .ft-head .ch-pic { min-height: 88px; }
   .fight .ft-gem { width: 40px; }
@@ -569,23 +559,23 @@
 .ft-new .ft-top3 .ft-now-dc { flex: none; margin-left: auto; font: 500 12px/1.1 var(--f-text); color: var(--c-ink); white-space: nowrap; }
 .ft-new .ft-top3 .ft-now-dc + .ft-now-h { margin-left: 0; }
 
-.ft-new .ft-fields { --fpl: 8px; --fpr: 7px; --fg: 7px; gap: 10px; padding: 9px 0 0 9px; }
+.ft-new .ft-fields { --fpl: 8px; --fpr: 7px; --fg: 7px; gap: 8px; padding: 5px 0 0 9px; } /* промежутки взвешены против поля листа внизу: на айфоне 402×874 ни один ряд плиток не пропадает */
 /* плитки всех полей одной ширины и ровно друг под другом: промежуток между колонками = отступы двух полей, их рамки и щель между ними */
-.ft-new .ft-fields .ft-grid { column-gap: calc(var(--fpl) + var(--fpr) + var(--fg) + 2px); row-gap: 5px; }
-.ft-field { --fc: var(--cost-act); position: relative; flex: none; display: flex; flex-direction: column; min-width: 0; padding: 12px var(--fpr) 6px var(--fpl); border: 1px solid color-mix(in srgb, var(--fc) 42%, transparent); border-radius: 14px; background: color-mix(in srgb, var(--fc) 6%, transparent); }
+.ft-new .ft-fields .ft-grid { column-gap: calc(var(--fpl) + var(--fpr) + var(--fg) + 2px); row-gap: 4px; }
+.ft-field { --fc: var(--cost-act); position: relative; flex: none; display: flex; flex-direction: column; min-width: 0; padding: 11px var(--fpr) 5px var(--fpl); border: 1px solid color-mix(in srgb, var(--fc) 42%, transparent); border-radius: 14px; background: color-mix(in srgb, var(--fc) 6%, transparent); }
 .ft-field.is-bonus { --fc: var(--cost-bon); }
 .ft-field.is-reaction { --fc: var(--cost-rea); }
 .fight .ft-gem.ft-fcoin { position: absolute; left: -10px; top: -10px; width: 26px; z-index: 1; }
 .ft-field.is-empty { padding-top: 6px; padding-bottom: 6px; min-height: 37px; justify-content: center; }
 .ft-field.is-empty .ft-grid { display: block; }
 .ft-field.is-empty .ft-empty { padding-left: 16px; font-size: 12.5px; line-height: 1.2; opacity: .8; }
-.ft-pair { flex: none; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.ft-pair { flex: none; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .ft-pair.is-shared { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--fg); }
 .ft-pair.is-shared .ft-grid { grid-template-columns: minmax(0, 1fr); }
 .ft-pair, .ft-cls { --ft-grow: 0px; }
 
 .ft-cls { position: relative; flex: none; display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 4px var(--fpr) 6px var(--fpl); border: 1px solid var(--c-line); border-radius: 14px; background: color-mix(in srgb, var(--c-ink) 3%, transparent); }
-.ft-cls-h { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 8px; min-height: 22px; padding: 0 4px 0 42px; }
+.ft-cls-h { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 8px; min-height: 22px; padding: 0 4px 0 25px; }
 .ft-cls.is-tight .ft-cls-t { display: none; }
 .ft-cls-t { margin: 0; min-width: 0; font: var(--w-title) clamp(14px, 4vw, 16px)/1.15 var(--f-title); letter-spacing: var(--ls-title); color: var(--c-ink); }
 .ft-cls-res { display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap; justify-content: flex-end; margin-left: auto; }
@@ -597,11 +587,8 @@
 .ft-pips small { font: 400 11px/1 var(--f-text); color: var(--c-ink-soft); }
 .ft-new .ft-cls .ft-more-b { border-radius: 999px; flex-direction: row; gap: 6px; }
 @media (max-height: 700px) {
-  .ft-new .ft-fields { gap: 8px; }
-  .ft-new .ft-pair:not(.is-shared) { gap: 8px; }
-  .ft-new .ft-fields .ft-grid { row-gap: 4px; }
   .ft-cls { gap: 4px; padding-top: 3px; padding-bottom: 5px; }
-  .ft-field { padding-top: 10px; padding-bottom: 4px; }
+  .ft-field { padding-top: 10px; padding-bottom: 3px; }
 }
 /* строка раунда переносится, а не вылезает («Бой закончен · ↶ вернёт» на узком телефоне) */
 .ft-new .ft-top3 .ft-round { white-space: normal; overflow-wrap: anywhere; }
@@ -612,10 +599,10 @@
 /* плитки «Боя»: имя ЦЕЛИКОМ, при нужде в две строки, ниже смысл одной строкой (Алексей 2026-12-18, вид А «имя в две строки»;
    было 2026-12-14: имя в одну строку многоточием). Слово не рвётся: не влезает одно слово — fitFields уменьшает шрифт этой плитки. */
 .ft-new .ft-fields .ft-card-h .mk { white-space: nowrap; }
-.sheet .ft-cls-mark { position: absolute; left: -6px; top: -16px; width: 56px; height: 44px; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+.sheet .ft-cls-mark { position: absolute; left: -12px; top: -16px; width: 38px; height: 44px; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; }
 /* один знак класса в углу: скруглённый квадрат с выделкой монеты хода — матовый переход, тонкий обод цвета чернил,
    знак приглушённый, как на монете; стоит на углу блока, как монеты (Алексей 2026-12-15: «чётче и ярче монет, а должны быть похожи») */
-.ft-fan { position: absolute; left: -2px; top: 8px; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 8px;
+.ft-fan { position: absolute; left: 4px; top: 7px; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 8px;
   color: color-mix(in srgb, var(--c-ink) 72%, transparent);
   background: var(--coin-bg, radial-gradient(circle at 36% 30%, #554868, #2e2639 72%));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-ink) 30%, transparent), inset 0 1px 0 rgba(255, 244, 220, .12), 0 2px 4px rgba(0, 0, 0, .4); }
@@ -634,6 +621,7 @@
 .ft-pick .ft-pick-wrap { flex: none; display: block; }
 .ft-pick .ft-pick-wrap > .ft-fields { display: block; padding: 8px 0 0 8px; }
 .ft-pick .ft-pick-field { margin: 4px 0 12px; }
+.ft-pick .ft-pick-field.is-cls { margin-top: 8px; padding-top: 24px; } /* знак класса больше монеты: первая плитка начинается под ним */
 .ft-pick .ft-pick-mark { pointer-events: none; }
 .ft-pick-slots, .ft-pick-pool { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap, 6px); }
 .ft-pick-pool { margin: 6px 0 12px; }
@@ -716,7 +704,7 @@
 .hero-top .ch-who { min-height: 44px; display: flex; align-items: center; position: relative; z-index: 1; margin-top: -10px; margin-bottom: -12px; } /* нижние 8 точек зоны над пустым верхом плашки хитов */
 /* строка героя: 44 точек высотой, наползает на пустой низ кнопки хитов (под ним место для сердца), вид тот же */
 .hero-top .ch-subb { position: relative; z-index: 1; min-height: 44px; margin-top: calc(var(--heart) * -.3); display: flex; align-items: center; }
-.fight .ft-gem.ft-fcoin { left: -8px; top: -9px; } /* на углу рамки: круг первой плитки не закрыт, зона нажатия не вылезает за лист */
+.fight .ft-gem.ft-fcoin { left: -9px; top: -11px; width: 24px; } /* на углу рамки: между монетой и углом первой плитки 2 точки, зона нажатия не вылезает за лист */
 .sheet .ft-cls-res > .ft-cls-pool, .sheet .ft-cls-pool { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
 .sheet :is(.ft-ic, .ft-fcoin, .mg-gear, .vit-ac)::after {
   content: ''; position: absolute; inset: -16px -11px -11px; /* ≤ 37 точек сам + по 11 с каждой стороны ≥ 44, даже если сосед отнимет часть */
@@ -737,7 +725,15 @@
 /* блок умений класса: строки по 44 точки стоят вплотную, чтобы «Бой» вмещал столько же рядов плиток, сколько раньше */
 .ft-cls { gap: 2px; }
 
-.sheet .sheet-pane { padding-bottom: 0; }
+/* ── ПОЛЕ ЛИСТА (Алексей 2026-12-23: «слишком близко… наслоение… размеры не высчитаны»): от края листа до содержимого своё
+   расстояние с каждой стороны (--page-*), кнопки нижней строки не стоят на краю листа и на ярлычке открытой вкладки.
+   «Предметы», «Экипировка» и «Партия» листаются до самого края, их нижнее поле внутри прокрутки.
+   Круги на углах портрета выступают на 4 точки: между ними и следующим рядом остаётся --head-gap. Проверка tests/ui/gaps.test.js. ── */
+.sheet { --head-gap: 5px; }
+.sheet .sheet-pane { padding-top: var(--page-t, 4px); padding-bottom: 0; }
+.sheet .sheet-pane:is([data-tab='char'], [data-tab='talk'], [data-tab='fight'], [data-tab='field'], [data-tab='summon']) { padding-bottom: var(--page-b, 0px); }
+.sheet .sheet-pane > .hero-top { margin-bottom: var(--head-gap); }
+@media (max-height: 700px) { .sheet { --page-t: 6px !important; --page-b: 8px !important; --head-gap: 4px; } }
 /* ячейки и запас класса в одной строке (на двух строках по 44 точки блок съедал ряд плиток) */
 .sheet .ft-cls-res { flex-wrap: nowrap; gap: 4px 6px; }
 .sheet .ft-cls-res .tk-slots { flex-wrap: nowrap; gap: 4px 8px; min-width: 0; flex-shrink: 1; }
@@ -771,7 +767,6 @@
 /* запас двузначным числом («17/17») помещается в свою кнопку */
 .sheet .ft-cls-pool .ft-pips { flex-wrap: nowrap; white-space: nowrap; }
 .sheet .ft-cls-pool { width: auto; flex: none; padding-left: 2px; padding-right: 2px; }
-/* строка «Дикий облик: стать зверем»: слова по середине высоты, а не прижаты к верху */
 
 /* плашка «Действует» в верхнем ряду «Боя»: без концентрации пустое место под кольца не держим — слову нужна ширина
    («Бессознательный» рвался посреди слова; обход 2026-12-19). Длинное слово переносится по слогу (parts.js soft). */
@@ -809,12 +804,17 @@
 .ft-cls.is-tight { padding-top: 2px; padding-bottom: 4px; }
 /* тесный экран (fitFields, .ft-fields.is-tight): промежутки между блоками «Боя» меньше — полю действия хватает двух рядов
    даже с полосой ячеек и на сборке с широким шрифтом */
-.ft-new .ft-fields.is-tight, .ft-new .ft-fields.is-tight .ft-pair { gap: 8px; }
-.sheet .ft-fields.is-tight button.tk-slots.ft-slotbar { margin-bottom: 0; }
-.sheet .ft-fields.is-tight button.tk-slots.ft-slotbar { height: 32px; min-height: 32px; padding-top: 2px; padding-bottom: 2px; position: relative; overflow: visible; }
+.ft-new .ft-fields.is-tight, .ft-new .ft-fields.is-tight .ft-pair { gap: 7px; }
+/* полоса ячеек первая: монета поля стоит под ней, место для монеты нужно между ними, а не над полосой */
+/* полосы нет, первым стоит поле: монета выступает над ним на 11 точек, место ей берём из промежутка сверху, иначе колонка её срежет */
+.sheet .ft-new .ft-fields:not(:has(> .ft-slotbar)) { padding-top: 13px; margin-top: -6px; }
+.sheet .ft-new .ft-fields:has(> .ft-slotbar) { padding-top: 0; }
+.sheet .ft-new .ft-fields.is-tight:has(> .ft-slotbar) { padding-top: 3px; }
+.sheet .ft-new .ft-fields > button.tk-slots.ft-slotbar { margin-bottom: 3px; }
+.sheet .ft-fields.is-tight button.tk-slots.ft-slotbar { margin-bottom: 4px; height: 32px; min-height: 32px; padding-top: 2px; padding-bottom: 2px; position: relative; overflow: visible; }
 .ft-fields.is-tight .ft-slotbar .tk-slot .pips { grid-template-columns: repeat(4, 6px); gap: 2px; min-height: 6px; }
 .ft-fields.is-tight .ft-slotbar .tk-slot .pip { width: 6px; height: 6px; }
-.sheet .ft-fields.is-tight button.ft-slotbar::after { content: ''; position: absolute; left: 0; right: 0; top: -8px; bottom: -8px; }
+.sheet .ft-fields.is-tight button.ft-slotbar::after { content: ''; position: absolute; left: 0; right: 0; top: -3px; bottom: -12px; }
 
 /* «Держу: …» снова в одном ряду с «Начать бой» (Алексей 2026-12-20): «Начать бой» стал квадратом, звезды нет — места хватает */
 

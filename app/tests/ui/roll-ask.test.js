@@ -172,6 +172,9 @@ test('масло: у урона нет кубиков — число встаё�
   await page.waitForFunction(() => /^5\s*Назовите урон/.test(/** @type {HTMLElement} */ (document.querySelector('.r2-res')).innerText));
   await press(page, 'Готово');
   await page.waitForFunction(() => /** @type {HTMLElement} */ (document.querySelector('.r2-layer')).hidden);
+  // применили — закрылась и шторка вещи (Алексей 2026-12-23): вторую флягу берут заново
+  await page.locator('.drawer-layer').waitFor({ state: 'hidden' });
+  await page.locator('.b2-it').first().click();
   await rolls(page, 'auto', 'вторая фляга', () => page.locator('.drawer .use-btn').first().click());
   await press(page, 'Мимо');
   await page.waitForFunction(() => /** @type {HTMLElement} */ (document.querySelector('.r2-layer')).hidden);
@@ -193,7 +196,8 @@ test('короткий отдых: кости хитов бросаются в �
   };
   await rest();
   const go = page.locator('.drawer .rest-kind[data-rest="short"] .go');
-  assert.equal(await go.innerText(), 'Отдохнуть час и бросить 2 кости хитов');
+  assert.equal(await go.innerText(), 'Отдохнуть час');
+  assert.equal(await page.locator('.rest-hd-n').innerText(), '2', 'сколько костей бросить, видно между «−» и «+»');
   const box = /** @type {{width: number, height: number}} */ (await page.locator('.rest-hd .fx-b').last().boundingBox());
   assert.ok(box.width >= 44 && box.height >= 44, 'кнопка «+» не меньше 44 точек');
   await go.click();

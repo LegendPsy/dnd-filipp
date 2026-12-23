@@ -50,7 +50,7 @@ const SCENES = [
   ...['char', 'fight', 'bag', 'gear'].map((t) => /** @type {[string, string]} */ ([`друидка, вкладка ${t}`, `hero=druid&tab=${t}`])),
   ['большая сумка', 'hero=hoard&tab=bag'],
   ['окно «Состояния»', 'tab=char', async (page) => {
-    await page.tap('.p2-cond');
+    await page.tap('.foot-cond');
     await page.locator('.cond-tiles').waitFor();
     await page.tap('.cond-tile[data-cond="poisoned"]');
     await page.waitForTimeout(350);

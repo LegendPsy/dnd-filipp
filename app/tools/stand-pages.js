@@ -179,12 +179,14 @@ export const STAND_PAGES = /** @type {Record<string, string>} */ ({
   <link rel="stylesheet" href="../../engine/ui/cards.css">
   <link rel="stylesheet" href="../../engine/ui/modes.css">
   <link rel="stylesheet" href="../../engine/ui/char2.css">
+  <link rel="stylesheet" href="../../engine/ui/foot.css">
   <link rel="stylesheet" href="../../engine/ui/talk2.css">
   <link rel="stylesheet" href="../../engine/ui/summon2.css">
   <link rel="stylesheet" href="../../skins/glass/skin.css">
   <link rel="stylesheet" href="../../engine/ui/party.css">
   <link rel="stylesheet" href="../../engine/ui/magic.css">
   <link rel="stylesheet" href="../../engine/ui/magic2.css">
+  <link rel="stylesheet" href="../../engine/ui/now.css">
   <link rel="stylesheet" href="../../engine/ui/side2.css">
   <link rel="stylesheet" href="../../engine/ui/tabbar2.css">
   <link rel="stylesheet" href="../../engine/ui/bag2.css">

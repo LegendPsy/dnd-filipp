@@ -36,7 +36,7 @@ const overflow = (page) => page.evaluate(() => {
   const doc = document.documentElement;
   if (doc.scrollHeight > innerHeight + 1 || doc.scrollWidth > innerWidth + 1) bad.push('страница');
   // «Персонаж» на низком телефоне листается вверх-вниз внутри листа (.p2-top); низ с «Отдыхом» и «Состояниями» стоит на месте
-  for (const e of document.querySelectorAll('.sheet-pane, .p2, .p2-now, .tile, .p2-st, .p2-rest, .p2-cond, .tab')) {
+  for (const e of document.querySelectorAll('.sheet-pane, .p2, .p2-now, .tile, .p2-st, .foot-b, .tab')) {
     if (!e.matches('.ft-ic, .ft-fcoin, .ft-cls-pool, .vit-ac, .tab') && (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1)) bad.push(`${e.className} ${/** @type {HTMLElement} */ (e).dataset.ab || ''} ширина ${e.scrollWidth}/${e.clientWidth} высота ${e.scrollHeight}/${e.clientHeight}`);
     const r = e.getBoundingClientRect();
     if (r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5) bad.push('за краем: ' + e.className);
@@ -139,7 +139,7 @@ test('лист: число сначала объясняет, «Партия» �
   await page.waitForSelector('.p2-profs');
 
   // Состояния плитками: отметка — черновик, на героя идёт только по «Применить»
-  await page.tap('.p2-cond');
+  await page.tap('.foot-cond');
   await page.tap('.cond-tile[data-cond="paralyzed"]');
   await page.tap('.cond-tile[data-cond="poisoned"]');
   assert.equal(await page.textContent('.p2-cell[data-k="speed"] .p2-n'), '30');
@@ -149,16 +149,16 @@ test('лист: число сначала объясняет, «Партия» �
   await page.tap('.cond-apply');
   await page.waitForSelector('.drawer-layer', { state: 'hidden' });
   assert.equal(await page.textContent('.p2-cell[data-k="speed"] .p2-n'), '0');
-  assert.match(String(await page.textContent('.p2-cond .p2-go-h')), /Парализованный, Отравленный/);
+  assert.match(String(await page.getAttribute('.foot-cond', 'aria-label')), /Парализованный, Отравленный/);
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   assert.deepEqual(await overflow(page), []);
   // закрыли без «Применить» — ничего не поменялось
-  await page.tap('.p2-cond');
+  await page.tap('.foot-cond');
   await page.tap('.cond-tile[data-cond="poisoned"]');
   await page.tap('.drawer-close');
   await page.waitForSelector('.drawer-layer', { state: 'hidden' });
-  assert.match(String(await page.textContent('.p2-cond .p2-go-h')), /Отравленный/);
-  await page.tap('.p2-cond');
+  assert.match(String(await page.getAttribute('.foot-cond', 'aria-label')), /Отравленный/);
+  await page.tap('.foot-cond');
   assert.equal(await page.getAttribute('.cond-tile[data-cond="poisoned"]', 'aria-pressed'), 'true');
   await page.tap('.cond-tile[data-cond="poisoned"]');
   await page.tap('.cond-tile[data-cond="paralyzed"]');
@@ -166,13 +166,22 @@ test('лист: число сначала объясняет, «Партия» �
   await page.tap('.cond-apply');
   await page.waitForSelector('.drawer-layer', { state: 'hidden' });
   assert.equal(await page.textContent('.p2-cell[data-k="speed"] .p2-n'), '30');
-  assert.equal(await page.locator('.p2-cond .p2-go-h').count(), 0, 'состояний нет — на кнопке только её имя');
+  assert.equal(await page.locator('.foot-cond .foot-on').count(), 0, 'состояний нет — на кнопке только её имя');
 
-  // Отдых: одна кнопка, в шторке оба вида с описанием и своей кнопкой
-  await page.tap('.p2-rest');
+  // Отдых: сверху две плитки, под ними только выбранный вид с одной кнопкой; высота окна при выборе не меняется
+  await page.tap('.foot-rest');
   await page.waitForSelector('.drawer-layer.is-open');
   assert.deepEqual(await page.$$eval('.rest-kind', (els) => els.map((e) => [e.querySelector('.rest-h')?.textContent, e.querySelector('.go')?.textContent])),
     [['Короткий отдых', 'Отдохнуть час'], ['Долгий отдых', 'Отдохнуть ночь']]);
+  await page.waitForTimeout(400);
+  const rest = () => page.evaluate(() => ({
+    go: [...document.querySelectorAll('.drawer .go')].filter((b) => getComputedStyle(b).visibility !== 'hidden').map((b) => b.textContent),
+    h: document.querySelector('.drawer')?.getBoundingClientRect().height,
+  }));
+  const short = await rest();
+  assert.deepEqual(short.go, ['Отдохнуть час'], 'видна одна кнопка дела');
+  await page.tap('.rs-tile[data-rest="long"]');
+  assert.deepEqual(await rest(), { go: ['Отдохнуть ночь'], h: short.h });
   assert.deepEqual(errors, []);
   await ctx.close();
 });

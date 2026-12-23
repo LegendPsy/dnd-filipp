@@ -25,10 +25,13 @@ import { PROPS, dice } from './bag.js';
 import { el, btn, useBtn, say, sayMarked, modeRow, heroPic, rerollOffer, fitLabels, soft, warnNote, scrollNear } from './parts.js';
 import { castFlow, castWords, spellCost, spellReady, spendMarkOf } from './charges.js';
 import { formNow, creatureChooser, creatureSheet, enterSheet, leaveSheet } from '../form.js';
+import { compAsk, numAsk, isLongNum } from '../asks.js';
 import { modeSwitch } from '../modes.js';
 import { dressFacts } from '../cards.js';
 import { tipRow } from '../tips.js';
-import { condSheet } from './character.js';
+import { nowSheet } from '../now.js';
+import { prepSheet } from '../prep.js';
+import { footRow, footBtn, condBtn, allBtn } from '../foot.js';
 import { descLink, descOf, actRef, nameNode, onName, srcLinks, srcRef, hasDesc, originBox, actOrigin } from '../desc.js';
 import { acSheet } from './ac.js';
 import { icon, lineIcon } from '../icons.js';
@@ -41,7 +44,6 @@ import { tierOf, inspReroll } from '../../core/derive.js';
 import { raceGlyph } from '../race-signs.js';
 import { classGlyph } from '../class-signs.js';
 import { actsOf } from '../drawer.js';
-import { tabIcon } from '../magic-tabs.js';
 import { placeAsk } from '../cards.js';
 import { shortStock } from '../../../texts/ru/short-names.js';
 import { fightPlaces, fightAttacks, fightMore, fightSpell, attackCost, heldWeapon, grantOk } from '../../core/places.js';
@@ -95,7 +97,7 @@ export function mountFight(pane, ctx) {
   // ячейки заклинаний одной полосой над всеми блоками (схема В, Алексей 2026-12-19)
   const bar = slotBar(ctx);
   side.append(...(bar ? [bar] : []), f.action.field, f.pair, ...(f.cls ? [f.cls.field] : []));
-  box.append(main, side, footRow(ctx));
+  box.append(main, side, fightFoot(ctx));
   // Сколько плиток влезает, решает высота экрана (fitFields): лишние уходят в «ещё N · все ›». Страница не прокручивается.
   fitFields(side, f, ctx.ui);
 }
@@ -326,7 +328,7 @@ function pickSheet(ctx, k, note, want, fav = false) {
   };
 
   ctx.drawer.show({
-    title: `${FIELD_WORDS[k]} на «Бое»`, sub: `на «Бое» ${on.length} из ${fld.all.length}`,
+    title: `${FIELD_WORDS[k]} на «Бое»`, sub: `на «Бое» ${on.length} из ${fld.all.length}${ctx.sheet.look ? ` · набор облика «${ctx.sheet.look.n}»` : ''}`,
     body: (box) => {
       box.classList.add('ft-pick');
       if (wantIt && fav) {
@@ -1185,7 +1187,7 @@ export function actName(ctx, a) {
  * Знак концентрации в строке «Держу»: тот же рисунок и цвет, что на плитке и в описании (marks.js concSign); здесь он
  * ещё и медленно дышит кольцами (один тихий живой элемент, без мигания): заклинание держится прямо сейчас.
  */
-function concRings() {
+export function concRings() {
   const r = el('span', 'ft-conc-g');
   r.setAttribute('aria-hidden', 'true');
   const g = concSign();
@@ -1228,6 +1230,7 @@ function nowTile(ctx) {
   /** @type {any[]} */
   const acts = st.act || [];
   const conds = (st.cond || []).map((/** @type {any} */ c) => CONDITIONS[/** @type {keyof typeof CONDITIONS} */ (c.id)]).filter(Boolean);
+  if (st.exh) conds.push(`${CONDITIONS.exhaustion} ${st.exh}`);
   const names = [...(st.conc ? [concName(ctx)] : []), ...acts.filter((a) => !a.conc).map((a) => actName(ctx, a)), ...conds];
   if (!names.length) return null;
   const b = btn('tile ft-now', () => nowSheet(ctx));
@@ -1405,100 +1408,11 @@ export function notice(from, o) {
   return card;
 }
 
-/** Шторка «Действует»: закончить эффект, прекратить концентрацию, встать, снять состояние. @param {any} ctx @param {string} [note] */
-function nowSheet(ctx, note) {
-  const st = ctx.hero.state || {};
-  const again = (/** @type {string} */ n) => { ctx.redraw(); nowSheet(ctx, n); };
-  ctx.drawer.show({
-    title: 'Действует сейчас',
-    body: (box) => {
-      if (note) box.append(el('p', 'ft-note', note));
-      /** @type {any[]} */
-      const acts = st.act || [];
-      if (!acts.length && !(st.cond || []).length) say(box, 'Сейчас на вас ничего не действует. Заклинания с длительностью и состояния появятся здесь.');
-      if (st.conc) say(box, 'Концентрация: одно заклинание за раз. Получили урон — лист сам бросит спасбросок Телосложения (Сл 10 или половина урона, если больше). Новое заклинание с концентрацией сменит старое: лист сначала спросит.');
-      for (const a of acts) {
-        const card = el('div', 'ft-act');
-        const foe = a.opts?.foe ? (st.foes || []).find((/** @type {any} */ f) => f.id === a.opts.foe)?.n : '';
-        const t = el('div', 'ft-act-t');
-        const wayN = a.src === 'other' && a.opts?.way && a.spell ? onMeEff(ctx.rules.spells.get(a.spell)).pick?.find((/** @type {any} */ w) => w.id === a.opts.way)?.n : '';
-        const other = a.src === 'other' ? [wayN ? `выбрано: ${wayN}` : '', a.by ? `наложил ${a.by}` : 'наложил другой', a.held ? 'концентрацию держит он' : ''] : [];
-        // название нажимается: полное описание отдельной страницей, «Назад» сюда (Алексей 2026-12-14)
-        t.append(descLink(ctx, actName(ctx, a), actRef(ctx, a)), el('span', '', [...other, a.conc ? 'концентрация' : '', a.left ? leftWords(a.left) : '', foe ? `на цели «${foe}»` : ''].filter(Boolean).join(' · ')));
-        // что это делает с вами — словами (то, что лист не считает сам, тоже видно)
-        if (a.src === 'other' && (a.spell || a.gift)) {
-          const what = a.spell ? onMeNote(ctx.rules.spells.get(a.spell)) : /** @type {any} */ (GIFTS)[a.gift]?.note;
-          if (what) t.append(el('small', 'ft-other-what', what));
-        }
-        const end = btn('ft-chip', () => {
-          const r = ctx.play(a.conc ? { t: 'conc.drop' } : { t: 'act.end', id: a.id });
-          again(r.no ? r.no.n : `«${actName(ctx, a)}» закончилось.`);
-        });
-        end.textContent = a.conc ? 'Прекратить' : 'Закончить';
-        card.append(t, end);
-        // мастер просит спасбросок концентрации без урона (волна, землетрясение): Сл 10
-        if (a.conc && st.conc?.id === a.id) {
-          const ask = btn('ft-chip', () => {
-            /** @type {any} */
-            let first;
-            // итог — по броску в журнале: в лотке к нему могли применить вдохновение, Везунчик, «считать успехом»
-            const say1 = (/** @type {any} */ r) => {
-              if (r.cancelled) { again(''); return; }
-              if (r.no) { again(r.no.n); return; }
-              if (r.out?.conc) first = r;
-              const c = first.out.conc;
-              const e = logOf(ctx, c.roll);
-              again((e ? e.ok : c.ok) ? `Концентрация удержана (спасбросок ${e?.total ?? ''}, нужно ${c.dc}).` : `Концентрация прервана (спасбросок ${e?.total ?? ''}, нужно ${c.dc}).`);
-            };
-            say1(ctx.play({ t: 'conc.check' }, say1));
-          });
-          ask.textContent = 'Мастер просит спасбросок';
-          card.append(ask);
-        }
-        box.append(card);
-        // своя область с уроном (Лунный луч, Духовные стражи): существо вошло в неё или начало там ход
-        const zrec = a.src === 'spell' ? ctx.rules.spells.get(a.id) : undefined;
-        if (zrec?.zone) box.append(zoneRow(ctx, zrec, again));
-      }
-      for (const c of st.cond || []) {
-        const card = el('div', 'ft-act');
-        const t = el('div', 'ft-act-t');
-        t.append(descLink(ctx, CONDITIONS[/** @type {keyof typeof CONDITIONS} */ (c.id)] || c.id, 'cond:' + c.id), el('span', '', 'состояние'));
-        card.append(t);
-        if (c.id === 'prone') {
-          const up = btn('ft-chip', () => {
-            const r = ctx.play({ t: 'stand' });
-            again(r.no ? r.no.n : `Вы встали: ушло ${r.out.move ?? 'полскорости'} футов передвижения.`);
-          });
-          up.textContent = 'Встать';
-          card.append(up);
-        }
-        if (c.src !== 'zero') {
-          const off = btn('ft-chip', () => {
-            const r = ctx.play({ t: 'cond.off', id: c.id });
-            again(r.no ? r.no.n : 'Снято.');
-          });
-          off.textContent = 'Снять';
-          card.append(off);
-        }
-        box.append(card);
-      }
-      // эффект от другого (идея 4): Благословение от жреца, Щит веры от паладина — цифры листа поменяются сами
-      const add = btn('go go-2', () => othersSheet(ctx, () => nowSheet(ctx)));
-      add.textContent = 'На меня наложили…';
-      const all = btn('go go-2', () => ctx.go('char'));
-      all.textContent = 'Все состояния — на «Персонаже»';
-      box.append(add, all);
-      tipRow(ctx, box, ['conc']);
-    },
-  });
-}
-
 /**
  * Урон своей области: кто-то вошёл в неё впервые за ход или начал там ход. Ячейка и ход не тратятся.
  * @param {any} ctx @param {any} rec @param {(n: string) => void} again
  */
-function zoneRow(ctx, rec, again) {
+export function zoneRow(ctx, rec, again) {
   const z = el('div', 'ft-zone');
   z.append(el('span', '', 'Кто-то вошёл в область или начал в ней ход'));
   /** @param {string} [save] */
@@ -1674,13 +1588,13 @@ export function othersSheet(ctx, back) {
 }
 
 /** Короткая подпись дара без своей: лечение, временные хиты или чей (класс). @param {any} g */
-function giftShort(g) {
+export function giftShort(g) {
   if (g.go) return g.go === 'temp' ? 'врем. хиты' : 'лечение';
   return String(g.who).split(' ')[0];
 }
 
 /** Короткая подпись найденного заклинания без своей: состояние или срок. @param {any} sp */
-function onMeTagShort(sp) {
+export function onMeTagShort(sp) {
   const go = sp.on?.go;
   if (go) return go === 'heal' ? 'лечение' : go === 'cure' ? 'снимает' : 'к жизни';
   const t = onMeTags(sp);
@@ -1753,7 +1667,7 @@ function onMeDetail(ctx, r, back) {
 }
 
 /** «осталось 1 час» или срок-слово без «осталось» («до следующего броска»). @param {string} t */
-const leftWords = (t) => (SPAN_WORDS[t] ? SPAN_WORDS[t] : `осталось ${span(t)}`);
+export const leftWords = (t) => (SPAN_WORDS[t] ? SPAN_WORDS[t] : `осталось ${span(t)}`);
 
 // ——— меня ранили, вылечили, спасброски от смерти ———
 
@@ -2307,7 +2221,22 @@ export function rollsLine(ctx, r) {
 export function askNeed(ctx, out, no, cmd, retry) {
   out.replaceChildren(el('span', '', no.n));
   const f = no.need.field;
-  // существо (облик зверя, призыв): длинный список — с поиском, опасностью, хитами и движением
+  // существо (облик зверя, призыв) — своим окном: описание закрывается, на его месте выбор (Алексей 2026-12-23, «Дикий
+  // облик» и «Дикий спутник»: «это окно закрывается, открывается новое окно»). Выбрали — дело сделано, закрылось и оно
+  if (f === 'creature' && out.isConnected && out.closest('.drawer-layer')) {
+    const flow = /** @type {HTMLElement|null} */ (out.closest('[data-use-flow]'));
+    const of = ctx.rules.spells.get(cmd.spell)?.n || (cmd.act && (ctx.sheet.acts.find((/** @type {any} */ x) => x.id === cmd.act)?.n || ctx.rules.acts.get(cmd.act)?.a?.n));
+    creatureSheet(ctx, { title: of || no.n, text: of && no.n !== of && no.need.n !== 'Существо' ? no.n : '', from: no.need.from, pick: (id, slot) => {
+      // отказ и следующий вопрос отвечают уже здесь
+      out.replaceChildren();
+      slot.replaceChildren(out);
+      retry(withField(cmd, f, id));
+      // дело не кончено (волна дикой магии, оплаченная атака): шаги карточки переезжают на место списка
+      if (slot.isConnected && flow && !flow.isConnected && (flow.matches('[data-more]') || flow.querySelector('[data-more]'))) slot.parentElement?.replaceChildren(flow);
+    } });
+    return;
+  }
+  // вне карточки (окно броска): длинный список — с поиском, опасностью, хитами и движением
   if (manyBeings(no.need)) {
     const box = el('div', '');
     box.dataset.more = ''; // выбор ещё впереди: карточка не закрывается (sheet.js cardWaits)
@@ -2315,6 +2244,9 @@ export function askNeed(ctx, out, no, cmd, retry) {
     creatureChooser(ctx, box, no.need.from, (id) => { box.remove(); retry(withField(cmd, f, id)); });
     return;
   }
+  // компонент с ценой: только подходящее из сумки, остальное за отдельной строкой (engine/ui/asks.js)
+  if (f === 'comp') { compAsk(ctx, out, no.need, (v) => retry(v === undefined ? cmd : withField(cmd, f, v))); return; }
+  if (isLongNum(no.need)) { numAsk(ctx, out, no, (v) => retry(withField(cmd, f, v))); return; }
   const wrap = el('div', 'ft-types');
   // вопрос действия — во всплывающем окошке (Алексей 2026-12-20), ответ кнопкой; в шторке ничего не сдвигается
   const pop = !!out.isConnected && !!out.closest('.drawer-layer, .side-layer, .app-notice');
@@ -2337,7 +2269,7 @@ export function askNeed(ctx, out, no, cmd, retry) {
 }
 
 /** Выбор существа из длинного списка (поиск, опасность, хиты), а не кнопками. @param {any} need */
-export const manyBeings = (need) => need?.field === 'creature' && (need.from || []).length > 6;
+const manyBeings = (need) => need?.field === 'creature' && (need.from || []).length > 6;
 
 /**
  * Вопрос, который ядро задаст на эту команду, или null. Ничего не тратит и не бросает: команда идёт по копии героя.
@@ -2351,12 +2283,13 @@ export function askOf(ctx, cmd) {
 /**
  * Слово на кнопке, если нажатие ещё не дело, а выбор (Алексей 2026-12-23, «Дикий облик»: «сейчас эта кнопка
  * „Использовать“, а должна быть „Выбрать облик“»): что придётся выбрать. Выбирать нечего — undefined, кнопка прежняя.
- * @param {any} need вопрос ядра (askOf) @returns {string|undefined}
+ * @param {any} need вопрос ядра (askOf) @param {string} [of] чьё это: «Дикий спутник» — «Выбрать спутника»
+ * @returns {string|undefined}
  */
-export function pickLabel(need) {
+export function pickLabel(need, of) {
   if (!need) return undefined;
   const f = String(need.field);
-  if (f === 'creature') return 'Выбрать существо';
+  if (f === 'creature') return beingLabel(of);
   if (f === 'comp') return 'Выбрать компонент';
   if (f === 'roll') return 'Выбрать бросок';
   if (f === 'slot' || f === 'slots') return 'Выбрать ячейку';
@@ -2368,12 +2301,40 @@ export function pickLabel(need) {
   return `Выбрать${/^(сколько|на кого|что)/.test(low) ? ',' : ''} ${low}`;
 }
 
+/** Умение оплатит атаку: выбирать, чем бить, или бить одним. @param {any} ctx @param {{only: string}|undefined} g */
+function grantLabel(ctx, g) {
+  if (!g) return undefined;
+  const n = attackList(ctx).filter((x) => held(ctx, x) && x.kind !== 'spell' && grantOk(g.only, x)).length;
+  return n > 1 ? 'Выбрать, чем бить' : n ? 'К удару' : undefined;
+}
+
+/** Кого выбирают, своим словом. @param {string} [of] название умения или заклинания */
+function beingLabel(of) {
+  if (/спутник/i.test(of || '')) return 'Выбрать спутника';
+  if (/фамильяр/i.test(of || '')) return 'Выбрать фамильяра';
+  if (/скакун/i.test(of || '')) return 'Выбрать скакуна';
+  return 'Выбрать, кого призвать';
+}
+
+/**
+ * Заклинание, где главное — выбор: призыв на выбор, облик на себя, удар оружием (Громовой клинок). Слово на его кнопке, иначе undefined.
+ * @param {any} rec
+ */
+export function spellPick(rec) {
+  if (rec?.form) return rec.range === 'self' ? 'Выбрать облик' : undefined;
+  if (rec?.grant) return 'Выбрать, чем бить';
+  const s = rec?.summon;
+  if (!s) return undefined;
+  const n = s.from ? 2 : [].concat(s.creature || [], ...(s.by || []).map((/** @type {any} */ b) => b.creature)).length;
+  return n > 1 ? beingLabel(rec.n) : undefined;
+}
+
 /**
  * Слово на кнопке свойства вещи: проверку и атаку за цену вещи бросают в карточке умения, туда кнопка и ведёт;
  * ядро спросит — что выбрать; иначе прежнее «Использовать». @param {any} ctx @param {any} a @param {any} [raw] запись умения
  */
 export function goLabel(ctx, a, raw) {
-  return raw?.check ? 'К проверке' : raw?.grant ? 'К атаке' : pickLabel(askOf(ctx, { t: 'use', act: a.id }).need);
+  return raw?.check ? 'К проверке' : raw?.grant ? 'К атаке' : pickLabel(askOf(ctx, { t: 'use', act: a.id }).need, a.n);
 }
 
 /** Поле ответа: в саму команду, если оно у неё есть, иначе в opts. @param {any} cmd @param {string} f @param {any} v */
@@ -2400,7 +2361,6 @@ function needWord(ctx, f, v) {
   if (f === 'as') return CREATURE_TYPES[/** @type {keyof typeof CREATURE_TYPES} */ (v)] || String(v);
   if (f === 'slot') return `${roman(v)} круг`;
   if (f === 'skill') return SKILLS[/** @type {keyof typeof SKILLS} */ (v)]?.n || String(v);
-  if (f === 'comp') return (ctx.hero.bag?.items || []).find((/** @type {any} */ x) => x.uid === v)?.name || ctx.rules.items.get((ctx.hero.bag?.items || []).find((/** @type {any} */ x) => x.uid === v)?.id)?.n || String(v);
   return String(v);
 }
 
@@ -2433,6 +2393,7 @@ export function noLine(ctx, out, no, again) {
     'money.add': ['Открыть «Предметы»: деньги', () => ctx.go('bag')],
     'rest.long': ['Открыть «Персонаж»: отдых', () => ctx.go('char')],
     'rest.short': ['Открыть «Персонаж»: отдых', () => ctx.go('char')],
+    'prep.set': ['Выбрать заклинания', () => prepSheet(ctx, { done: () => { ctx.redraw(); ctx.drawer.hide(); } })],
     'mode.set': ['Открыть «Персонаж»: отдых и выбор', () => ctx.go('char')],
     char: ['Открыть «Персонаж»', () => ctx.go('char')],
     talk: ['Открыть «Отыгрыш»', () => ctx.go(ctx.hero.state?.turn ? 'char' : 'talk')],
@@ -2443,7 +2404,8 @@ export function noLine(ctx, out, no, again) {
     cast: ['Открыть заклинания', () => { ctx.drawer.hide(); ctx.openMagic?.(); }],
     surge: ['Открыть «Волну дикой магии»', () => surgeSheet(ctx)],
     cond: ['Открыть «Персонаж»: состояния', () => ctx.go('char')],
-    onme: ['Открыть «Действует сейчас»', () => nowSheet(ctx)],
+    // эффекта уже нет: отметить заново можно только там, где его накладывают
+    onme: ['Открыть «На меня наложили»', () => othersSheet(ctx, () => nowSheet(ctx))],
     conc: ['Закончить концентрацию', () => step({ t: 'conc.drop' })],
     // бой двумя оружиями: сначала атака основной рукой
     attack: ['Атаковать основной рукой', () => { const m = (ctx.sheet.attacks || []).find((/** @type {any} */ a) => a.twfMain); if (m) atkSheet(ctx, m); else ctx.go('fight'); }],
@@ -3939,7 +3901,7 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
   const add = (cmd) => wrap.append(useBtn(() => {
     if (!pre.childElementCount) { send(cmd); return; }
     card = notice(wrap, { title: `${mode.prep ? 'Подготовить' : 'Наложить'} «${rec.n}»`, body: pre, yes: mode.prep ? 'Подготовить' : 'Наложить', onYes: () => send(cmd), onNo: () => { card = null; } });
-  }, { label: mode.prep ? 'Подготовить' : undefined }));
+  }, { label: mode.prep ? 'Подготовить' : spellPick(rec) }));
   let swapOk = false; // смену концентрации уже подтвердили — повторный вопрос ядра не спрашивает снова
   const send = (/** @type {any} */ c1) => {
     const cx = picks ? withPicked(c1, picks()) : c1;
@@ -4111,7 +4073,7 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
         pick.querySelector('.slot-pick-t')?.remove();
         body.append(pre, pick);
         card = notice(wrap, { title: `${mode.prep ? 'Чем подготовить' : 'Чем наложить'} «${rec.n}»?`, body, onNo: () => { card = null; } });
-      }, { label: mode.prep ? 'Подготовить' : undefined, mark: rite ? null : spendMark(), say: rite ? 'провести ритуал, ячейка не тратится' : 'потратится ячейка или запас, выбор в окошке' }));
+      }, { label: mode.prep ? 'Подготовить' : spellPick(rec), mark: rite ? null : spendMark(), say: rite ? 'провести ритуал, ячейка не тратится' : 'потратится ячейка или запас, выбор в окошке' }));
     }
   }
   const all = wrap.childElementCount || !inFight ? [] : castWays(sh, ctx.rules, rec.id);
@@ -4276,7 +4238,9 @@ export function spellSheet(ctx, x, mode = {}) {
         // в окне применения вопрос о волне встаёт последним (useTail)
         if (r.out.cast?.surgeAsk) { if (inWin(flow)) flow.dataset.surge = '1'; else flow.append(surgeAsk(ctx, flow)); }
         // заклинание-удар (Громовой клинок, Клинок зелёного пламени): атака оружием входит в накладывание — сразу кнопками
-        if (r.out.cast?.grant) grantAtks(ctx, flow, r.out.cast.grant);
+        const g = r.out.cast?.grant;
+        if (g && !inWin(flow) && !flow.querySelector('[data-more]') && paidSheet(ctx, rec.n, `${rec.n}: ${how}.`, (b) => grantAtks(ctx, b, g))) return;
+        if (g) grantAtks(ctx, flow, g);
         useTail(ctx, flow, false);
       }, undefined, mode);
     },
@@ -4313,7 +4277,7 @@ export function actSheet(ctx, a, note, done) {
       const top = actsOf(box);
       // атака оплачена: дальше — выбрать, чем бить; вторая кнопка «Использовать» тут только запутает
       if (done && actAfter(ctx, top, a, done)) return;
-      let out = el('div', 'ft-note');
+      const out = el('div', 'ft-note');
       // шаги умения одним узлом — с первого броска он переезжает в окно и живёт там
       // до конца
       const flow = ctx.useOn?.() ? el('div', 'ft-flow') : null;
@@ -4346,7 +4310,10 @@ export function actSheet(ctx, a, note, done) {
         if (then) { then(r); return; }
         // бросок умения открыл окно применения: итог встаёт в нём же, карточка под окном не открывается заново
         if (flow && inWin(flow)) { shown(r); return; }
-        actSheet(ctx, a, `${actN(a)}: готово.${actRollWords(ctx, r)}`, r);
+        const said = `${actN(a)}: готово.${actRollWords(ctx, r)}`;
+        // оплачена атака — чем бить, выбирают своим окном: описание закрылось
+        if (paidSheet(ctx, actN(a), said, (b) => actAfter(ctx, b, a, r))) return;
+        actSheet(ctx, a, said, r);
       };
       // выпала строка таблицы с кнопкой (Палочка чудес: «Огненный шар») — сразу её кнопка, заряд уже потрачен
       const next = done ? tableNext(ctx, done) : null;
@@ -4378,12 +4345,10 @@ export function actSheet(ctx, a, note, done) {
       const cmd = { t: 'use', act: a.id };
       const { need } = askOf(ctx, cmd);
       const go = () => {
-        // длинный выбор существа — своим окном: описание закрывается, на его месте список
-        if (!manyBeings(need)) { send(cmd); return; }
-        if (a.form) { enterSheet(ctx, a, need.from); return; }
-        creatureSheet(ctx, { title: actN(a), text: need.n === 'Существо' ? '' : need.n, from: need.from, pick: (id, o) => { out = o; send(withField(cmd, 'creature', id)); } });
+        // облик — своим окном: описание закрывается, на его месте список; прочих существ так же спросит askNeed
+        if (a.form && need?.field === 'creature') enterSheet(ctx, a, need.from); else send(cmd);
       };
-      host.append(useBtn(go, { label: a.form ? 'Выбрать облик' : pickLabel(need), mark: spendMarkOf(ctx, a), spent: !!c && !c.r.left, say: spendSay }), out);
+      host.append(useBtn(go, { label: a.form ? 'Выбрать облик' : pickLabel(need, actN(a)) || grantLabel(ctx, def.grant), mark: spendMarkOf(ctx, a), spent: !!c && !c.r.left, say: spendSay }), out);
     },
   });
 }
@@ -4509,6 +4474,17 @@ function actAfter(ctx, box, a, r) {
   const g = r.out?.grant || (!ctx.hero.state?.turn && def?.grant);
   if (!g) return false;
   return grantAtks(ctx, box, g);
+}
+
+/**
+ * Окно «чем бить»: умение или заклинание уже применено, описание закрылось, на его месте оплаченные атаки
+ * (Алексей 2026-12-23: описание не разрастается, выбор — своим окном). Выбирать нечего — false, окна нет.
+ * @param {any} ctx @param {string} title @param {string} note что сделано @param {(box: HTMLElement) => boolean} fill
+ */
+function paidSheet(ctx, title, note, fill) {
+  if (!fill(el('div', ''))) return false;
+  ctx.drawer.show({ title, body: (/** @type {HTMLElement} */ box) => { box.append(el('p', 'ft-note', note)); fill(box); } });
+  return true;
 }
 
 /**
@@ -4668,40 +4644,11 @@ function readyNow(ctx) {
   return (ctx.hero.state?.act || []).find((/** @type {any} */ a) => a.id === 'ready' && a.src === 'basic') || null;
 }
 
-/** Нижняя строка в две кнопки: «На меня наложили…» и «Состояния» (Алексей 2026-12-20). */
-function footRow(ctx) {
-  // «Действия» стоят под портретом (actsBtn, Алексей 2026-12-13), внизу — только «На меня наложили…»
-  const row = el('div', 'row ft-foot');
-  // «На меня наложили…» (Алексей 2026-12-13: вместо «Случилось рядом»): чужое заклинание или дар, цифры листа меняются сами
-  const m = btn('ft-basic ft-onme has-ic', () => othersSheet(ctx, () => nowSheet(ctx)));
-  m.append(lineIcon('act-on-me', 'ft-basic-ic'));
-  const mt = el('span', 'ft-basic-t');
-  mt.append(el('span', 'ft-basic-n', 'На меня наложили…'), el('span', 'ft-basic-h', 'Благословение, Вдохновение барда'));
-  m.append(mt, el('span', 'ft-basic-more', '›'));
-  // рядом «Состояния», та же шторка, что на «Персонаже» (Алексей 2026-12-20: мастер сказал «у вас испуг» или
-  // «окаменение» без чужого заклинания — отметить сразу с «Боя»). Включённые видны строкой под названием.
-  const on = [...(ctx.hero.state?.cond || []).map((/** @type {any} */ c) => CONDITIONS[c.id]), ctx.sheet.exh ? `Истощение ${ctx.sheet.exh}` : ''].filter(Boolean);
-  const c = btn('ft-basic ft-cond has-ic', () => condSheet(ctx));
-  c.append(lineIcon('cond', 'ft-basic-ic'));
-  const ct = el('span', 'ft-basic-t');
-  ct.append(el('span', 'ft-basic-n', 'Состояния'));
-  if (on.length) { c.classList.add('has-on'); ct.append(el('span', 'ft-basic-h is-on', on.join(', '))); }
-  c.append(ct, el('span', 'ft-basic-more', '›'));
-  row.append(m, c);
-  row.classList.add('is-two');
-  // вход в правую шторку «Умения и магия» виден (одним жестом её не находили) — magic2.js, пункт 5. Такой же переход, как два соседних: без рамки плитки.
-  if (ctx.openMagic) {
-    const a = btn('ft-basic ft-allmg has-ic', () => ctx.openMagic());
-    const ic = tabIcon('book');
-    ic.classList.add('ft-basic-ic');
-    const at = el('span', 'ft-basic-t');
-    at.append(el('span', 'ft-basic-n', 'Все умения'));
-    a.append(ic, at, el('span', 'ft-basic-more', '›'));
-    row.append(a);
-    row.classList.add('is-three');
-  }
-  row.style.setProperty('--ft-foot-n', String(row.children.length));
-  return row;
+/** Нижний ряд: переходы общей деталью (foot.js), те же «Состояния» и «Все умения», что на «Персонаже». @param {any} ctx */
+function fightFoot(ctx) {
+  // «Действия» стоят под портретом (actsBtn, Алексей 2026-12-13). «На меня наложили…» (Алексей 2026-12-13: вместо
+  // «Случилось рядом»): чужое заклинание или дар, цифры листа меняются сами
+  return footRow(footBtn('foot-onme', lineIcon('act-on-me'), 'На меня наложили…', () => othersSheet(ctx, () => nowSheet(ctx))), condBtn(ctx), allBtn(ctx));
 }
 
 /** Кнопка «Общие действия» (без значка: мечи — знак монеты хода): все общие действия боя в одной шторке. @param {any} ctx */

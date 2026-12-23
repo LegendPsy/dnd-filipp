@@ -630,6 +630,131 @@ test('телефон отнял у страницы рисование: брос
   await ctx.close();
 });
 
+/** Стереть цифры в видеокарте: так телефон возвращает картинку пустой. Нужен wipeable(ctx) до загрузки. @param {import('playwright').Page} page */
+const wipeInk = (page) => page.evaluate(() => {
+  const w = /** @type {any} */ (window);
+  const { gl, tex, put } = w.__ink;
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  for (const [lv, wd, ht] of put) w.__put.call(gl, gl.TEXTURE_2D, lv, 0, 0, wd, ht, gl.RED, gl.UNSIGNED_BYTE, new Uint8Array(wd * ht));
+});
+
+/** Запомнить, куда страница кладёт картинку цифр. @param {import('playwright').BrowserContext} ctx */
+const wipeable = (ctx) => ctx.addInitScript(() => {
+  const w = /** @type {any} */ (window);
+  const P = WebGL2RenderingContext.prototype;
+  w.__put = P.texSubImage2D;
+  P.texSubImage2D = /** @type {any} */ (function (/** @type {any[]} */ ...a) {
+    const gl = /** @type {any} */ (this);
+    const tex = gl.getParameter(gl.TEXTURE_BINDING_2D);
+    if (w.__ink?.tex !== tex) w.__ink = { gl, tex, put: [] };
+    w.__ink.put.push([a[1], a[4], a[5]]);
+    return w.__put.apply(gl, a);
+  });
+});
+
+/** Сколько точек холста цвета краски цифр (золото: красного заметно больше, чем синего, и точка светлая). @param {import('playwright').Page} page */
+const goldDots = (page) => page.evaluate(() => {
+  const cv = /** @type {HTMLCanvasElement} */ (document.querySelector('.r2-cv'));
+  const gl = /** @type {WebGL2RenderingContext} */ (cv.getContext('webgl2'));
+  /** @type {any} */ (window).APP_TRAY.draw();
+  const px = new Uint8Array(cv.width * cv.height * 4);
+  gl.readPixels(0, 0, cv.width, cv.height, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  let n = 0;
+  for (let i = 0; i < px.length; i += 4) if (px[i] > 200 && px[i] > px[i + 2] + 25) n++;
+  return n;
+});
+
+test('цифры на гранях пропали в видеокарте: возвращаются к следующему броску и когда приложение развернули', async () => {
+  // Снимок Алексея с айфона 2026-12-23: «что-то случилось с кубиками, они перестали отображать цифры» —
+  // кубики нарисованы, итог 40 посчитан, а грани голые
+  const ctx = await browser.newContext({ ...SE.options, hasTouch: true });
+  await fixDice(ctx, 'mid');
+  await wipeable(ctx);
+  // и второй путь к голым граням: холст, на котором рисуют цифры, при подготовке отдал пустоту
+  await ctx.addInitScript(() => {
+    const w = /** @type {any} */ (window);
+    w.__mute = true;
+    const real = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (/** @type {any[]} */ ...a) { if (!w.__mute) real.apply(this, /** @type {any} */ (a)); };
+  });
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl + 'stand/sheet/?tab=talk&roll=auto');
+  await waitReady(page);
+  await page.waitForFunction(() => !!(/** @type {any} */ (window).APP_TRAY) && /** @type {HTMLCanvasElement} */ (document.querySelector('.r2-cv')).width > 300, null, { timeout: 15000 });
+  await page.evaluate(() => { /** @type {any} */ (window).__mute = false; });
+  let n = await lands(page);
+  await rollSkill(page, 'athletics');
+  await landed(page, n);
+  const good = await goldDots(page);
+  await wipeInk(page);
+  const bare = await goldDots(page);
+  assert.ok(good > bare + 60, `цифры видны, хотя при подготовке картинка вышла пустой (${good} против ${bare} без цифр)`);
+
+  // приложение развернули: кубики лежат на открытом окне, цифры возвращаются без нового броска
+  await page.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); });
+  assert.ok(await goldDots(page) > bare + 60, 'цифры вернулись, когда приложение развернули');
+
+  // пропали между бросками
+  await done(page);
+  await wipeInk(page);
+  n = await lands(page);
+  await rollSkillAgain(page);
+  await landed(page, n);
+  const again = await goldDots(page);
+  assert.ok(again > bare + 60, `новый бросок с цифрами (${again})`);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('окно закрыли: кубики уходят вместе со стеклом, а не висят над листом; рисовать нечем — холст гаснет сам', async () => {
+  // Алексей 2026-12-23: «после закрытия окна бросков все еще остаются на экране кубики… как будто что-то зависло»
+  const ctx = await browser.newContext({ ...SE.options, hasTouch: true });
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl + 'stand/sheet/?tab=talk&roll=auto');
+  await waitReady(page);
+  let n = await lands(page);
+  await rollSkill(page, 'athletics');
+  await landed(page, n);
+  // кубик лежит, кадры уснули: именно тогда рука за ним и не приходила
+  await page.waitForTimeout(700);
+  const went = await page.evaluate(() => new Promise((ok) => {
+    const t = /** @type {any} */ (window).APP_TRAY;
+    const layer = /** @type {HTMLElement} */ (document.querySelector('.r2-layer'));
+    const y0 = t.dice[0].y;
+    let far = 0;
+    const f = () => {
+      if (layer.hidden) { ok({ far, left: t.dice.length }); return; }
+      far = Math.max(far, t.dice.length ? t.dice[0].y - y0 : innerHeight);
+      requestAnimationFrame(f);
+    };
+    /** @type {HTMLElement} */ (document.querySelector('.r2-done')).click();
+    requestAnimationFrame(f);
+  }));
+  assert.ok(/** @type {any} */ (went).far > 60, `кубик поехал вниз, пока стекло уходит (${/** @type {any} */ (went).far})`);
+  assert.equal(/** @type {any} */ (went).left, 0);
+
+  n = await lands(page);
+  await rollSkillAgain(page);
+  await landed(page, n);
+  // рисование отняли: последний кадр застыл на холсте
+  await page.evaluate(() => /** @type {any} */ (/** @type {HTMLCanvasElement} */ (document.querySelector('.r2-cv')).getContext('webgl2')).getExtension('WEBGL_lose_context').loseContext());
+  await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY.lost, null, { timeout: 15000 });
+  const seen = await page.evaluate(() => {
+    const cv = /** @type {HTMLElement} */ (document.querySelector('.r2-cv'));
+    /** @type {HTMLElement} */ (document.querySelector('.r2-done')).click();
+    getComputedStyle(cv).opacity;
+    for (const a of cv.getAnimations()) a.finish();
+    return getComputedStyle(cv).opacity;
+  });
+  assert.equal(seen, '0', 'застывший кадр погас вместе со стеклом');
+  await page.waitForFunction(() => /** @type {HTMLElement} */ (document.querySelector('.r2-layer')).hidden, null, { timeout: 15000 });
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test('лист собрали заново: прежняя сцена кубиков закрыта, память видеокарты не копится', async () => {
   const ctx = await browser.newContext({ ...SE.options, hasTouch: true });
   const page = await ctx.newPage();

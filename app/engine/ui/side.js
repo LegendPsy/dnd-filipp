@@ -284,7 +284,7 @@ export function mountSide(app, ctx) {
      * @param {number} [prof] @param {boolean} [main]
      */
     const infoRow = (n, text, src, prof, main) => {
-      const r = el('div', 'si-row' + (main ? ' is-main' : ''));
+      const r = el('div', 'si-row' + (main ? ' is-main' : '') + (text ? '' : ' is-solo'));
       const nm = el('div', 'si-n');
       if (prof !== undefined) nm.append(el('i', 'prof prof-' + String(prof).replace('.', '_')));
       nm.append(el('span', '', n));
