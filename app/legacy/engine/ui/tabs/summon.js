@@ -12,22 +12,29 @@ import { spendMarkOf, spellReady } from './charges.js';
 import { dice } from './bag.js';
 import { dmgMark, condMark } from '../marks.js';
 import { beingTop } from './top.js';
-import { fightCoins, askNeed, askThen, noLine, fixLine, modeRow, costSign, costOpen, castButtons, numField, logOf, d20Text, dmgWord, COST_WORDS, BASIC_TEXT, rollAt, useMark, inWin, useTail, } from './fight.js';
+import { fightCoins, askNeed, askThen, noLine, fixLine, modeRow, costSign, costOpen, castButtons, numField, logOf, d20Text, useHead, dmgWord, COST_WORDS, BASIC_TEXT, rollAt, useMark, inWin, useTail, } from './fight.js';
 import { actsOf } from '../drawer.js';
-import { tile, whoComes, marksOf } from '../tile.js';
+import { tile, tileOf, marksOf } from '../tile.js';
 import { fitPlaces } from '../place.js';
 import { summonPlaces } from '../../core/places.js';
+import { isV2 } from '../ver.js';
+import { mountSummon2, sumPick } from './summon2.js';
 const TURN_WORDS = {
     'after-me': 'ходит сразу после вас',
     'own-init': 'ходит в свою очередь инициативы',
     'my-turn': 'действует в ваш ход',
 };
-const TURN_SHORT = { 'after-me': 'ходит после вас', 'own-init': 'своя очередь', 'my-turn': 'в ваш ход' };
-const ORDER_WORDS = { none: 'слушается сам', bonus: 'приказ бонусным действием', action: 'приказ действием' };
-const SUM_BASIC = ['dodge', 'dash', 'disengage', 'help', 'hide'];
+export const TURN_SHORT = { 'after-me': 'ходит после вас', 'own-init': 'своя очередь', 'my-turn': 'в ваш ход' };
+export const ORDER_WORDS = { none: 'слушается сам', bonus: 'приказ бонусным действием', action: 'приказ действием' };
+export const SUM_BASIC = ['dodge', 'dash', 'disengage', 'help', 'hide'];
 const SPEED_WORDS = { walk: '', fly: 'полёт', swim: 'плавание', climb: 'лазание', burrow: 'копание' };
+export const speedList = (s) => Object.entries(s.speed || {}).filter(([k]) => k !== 'hover').map(([k, v]) => `${SPEED_WORDS[k] ? SPEED_WORDS[k] + ' ' : ''}${v}`);
 const SENSE_WORDS = { darkvision: 'тёмное зрение', blindsight: 'слепое зрение', tremorsense: 'чувство вибрации', truesight: 'истинное зрение' };
 export function mountSummon(pane, ctx) {
+    if (isV2()) {
+        mountSummon2(pane, ctx);
+        return;
+    }
     const box = el('div', 'fight summon');
     pane.append(box);
     const main = el('div', 'ft-main');
@@ -42,7 +49,7 @@ export function mountSummon(pane, ctx) {
     if (ctx.ui.hl)
         box.dataset.hl = ctx.ui.hl;
 }
-function sumList(ctx) {
+export function sumList(ctx) {
     const all = ctx.sheet.sum || [];
     const seen = {};
     const many = (id) => all.filter((x) => x.id === id).length > 1;
@@ -93,7 +100,7 @@ function sumState(ctx, s) {
         return `власть ещё ${leftWord(s.ctrl)}`;
     return TURN_SHORT[s.turn] || '';
 }
-function leftWord(left) {
+export function leftWord(left) {
     const m = /^(\d+) (round|min|h|d)$/.exec(String(left || ''));
     if (!m)
         return '';
@@ -148,7 +155,7 @@ function nearAllSheet(ctx, list) {
         },
     });
 }
-function sumSheet(ctx, uid, st = {}) {
+export function sumSheet(ctx, uid, st = {}) {
     var _a, _b, _c, _d;
     const x = sumList(ctx).find((y) => y.s.uid === uid);
     if (!x) {
@@ -158,7 +165,32 @@ function sumSheet(ctx, uid, st = {}) {
     }
     const s = x.s;
     const mode = st.mode || 'act';
+    if (isV2() && (mode === 'act' || s.missing)) {
+        sumPick(ctx, uid, st.note);
+        return;
+    }
     const via = ((_a = ctx.rules.spells.get(s.via)) === null || _a === void 0 ? void 0 : _a.n) || ((_b = ctx.sheet.acts.find((a) => a.id === s.via)) === null || _b === void 0 ? void 0 : _b.n) || ((_d = (_c = ctx.rules.acts.get(s.via)) === null || _c === void 0 ? void 0 : _c.a) === null || _d === void 0 ? void 0 : _d.n) || '';
+    if (isV2()) {
+        ctx.drawer.show({
+            title: { roll: 'Броски', hp: 'Хиты', cond: 'Состояния', info: 'О существе' }[(mode)], sub: x.name,
+            body: (box) => {
+                if (st.note)
+                    box.append(el('p', 'ft-note sm-note', st.note));
+                if (mode === 'roll')
+                    rollPart(ctx, box, x, st);
+                else if (mode === 'hp')
+                    hpPart(ctx, box, x);
+                else if (mode === 'cond')
+                    condPart(ctx, box, x);
+                else {
+                    infoPart(ctx, box, x);
+                    loosePart(ctx, box, x);
+                    endPart(ctx, box, x);
+                }
+            },
+        });
+        return;
+    }
     ctx.drawer.show({
         title: x.name,
         sub: [`хиты ${s.hp.cur} из ${s.hp.max}${s.hp.temp ? `, временные ${s.hp.temp}` : ''}`, `КД ${s.ac}`, via && `${via}${s.slot ? `, ${roman(s.slot)} круг` : ''}`].filter(Boolean).join(' · '),
@@ -202,7 +234,7 @@ function sumSheet(ctx, uid, st = {}) {
         },
     });
 }
-function sumPlay(ctx, out, cmd, done, again) {
+export function sumPlay(ctx, out, cmd, done, again) {
     const fresh = (r0) => {
         var _a;
         const o = structuredClone(r0.out || {});
@@ -262,7 +294,7 @@ function sumPlay(ctx, out, cmd, done, again) {
     };
     send(cmd);
 }
-function sumRolls(ctx, ids) {
+export function sumRolls(ctx, ids) {
     var _a;
     const by = {};
     let total = 0;
@@ -276,8 +308,8 @@ function sumRolls(ctx, ids) {
     }
     return { total, by };
 }
-const byWords = (by) => Object.entries(by).map(([t, v]) => `${dmgWord(t) || 'урон'} ${v}`).join(', ');
-const dmgLine = (dmg) => (dmg || []).map((d) => `${dice(d.d)}${d.t && d.t !== 'roll' ? ' ' + dmgWord(d.t) : ''}`).join(' + ');
+export const byWords = (by) => Object.entries(by).map(([t, v]) => `${dmgWord(t) || 'урон'} ${v}`).join(', ');
+export const dmgLine = (dmg) => (dmg || []).map((d) => `${dice(d.d)}${d.t && d.t !== 'roll' ? ' ' + dmgWord(d.t) : ''}`).join(' + ');
 function actPart(ctx, box, x) {
     var _a, _b, _c, _d, _e, _f, _g;
     const s = x.s;
@@ -324,7 +356,7 @@ function actPart(ctx, box, x) {
     if (s.attacks.length && !s.ride && !(s.kind === 'familiar' && !s.chain && !s.invest)) {
         box.append(el('h3', 'ft-h3', 'Атаки'));
         if (s.multi && s.multi.list.reduce((k, m) => k + m.n, 0) > 1) {
-            const parts = s.multi.list.map((m) => { var _a; return `${m.n} × ${((_a = s.attacks.find((a) => a.with === m.a)) === null || _a === void 0 ? void 0 : _a.n) || m.a}`; });
+            const parts = s.multi.list.map((m) => { var _a; return `${m.n} × ${((_a = [...s.attacks, ...(s.acts || [])].find((a) => { var _a; return ((_a = a.with) !== null && _a !== void 0 ? _a : a.id) === m.a; })) === null || _a === void 0 ? void 0 : _a.n) || m.a}`; });
             box.append(el('p', 'drawer-foot', `${s.multi.n}: за одно действие ${parts.join(', ')}. Бросайте каждую атаку отдельно.`));
         }
         if (!((_g = ctx.useOn) === null || _g === void 0 ? void 0 : _g.call(ctx)))
@@ -368,26 +400,29 @@ function atkRow(ctx, x, a) {
         row.append(el('p', 'drawer-foot', a.note));
     const flow = el('div', 'ft-flow');
     row.append(flow);
+    atkStart(ctx, flow, x, a);
+    return row;
+}
+export function atkStart(ctx, flow, x, a, more) {
     const start = () => {
         var _a;
         flow.replaceChildren();
         useMark(flow, true, 0);
         const out = el('div', 'ft-note');
         const go = btn('go', () => {
-            useNow(ctx, flow, x, a.n, ['Попадание', 'Урон']);
-            sumPlay(ctx, out, { t: 'summon.attack', uid: x.s.uid, with: a.with, ...(ctx.adv ? { adv: ctx.adv } : {}), ...(a.cost === 'reaction' ? { react: true } : {}) }, (r) => { var _a; return hitResult(ctx, flow, x, a, logOf(ctx, (_a = r.out.attack) === null || _a === void 0 ? void 0 : _a.roll), r.out.attack); }, start);
+            useNow(ctx, flow, x, a.n, ['Попадание', 'Урон'], a);
+            sumPlay(ctx, out, { t: 'summon.attack', uid: x.s.uid, with: a.with, ...(ctx.adv ? { adv: ctx.adv } : {}), ...(a.cost === 'reaction' ? { react: true } : {}), ...((more === null || more === void 0 ? void 0 : more()) || {}) }, (r) => { var _a; return hitResult(ctx, flow, x, a, logOf(ctx, (_a = r.out.attack) === null || _a === void 0 ? void 0 : _a.roll), r.out.attack); }, start);
         });
         go.textContent = `Бросить атаку ${signed((_a = a.hit) !== null && _a !== void 0 ? _a : 0)}`;
         flow.append(go, out);
     };
     start();
-    return row;
 }
-function useNow(ctx, flow, x, n, steps) {
+export function useNow(ctx, flow, x, n, steps, a) {
     var _a, _b;
     if (!((_a = ctx.useOn) === null || _a === void 0 ? void 0 : _a.call(ctx)))
         return;
-    (_b = ctx.useFlow) === null || _b === void 0 ? void 0 : _b.call(ctx, flow, { name: `${x.name}: ${n}`, steps, after: () => sumSheet(ctx, x.s.uid, { mode: 'act' }) });
+    (_b = ctx.useFlow) === null || _b === void 0 ? void 0 : _b.call(ctx, flow, { name: `${x.name}: ${n}`, steps, ...(a ? { tile: useHead(tileOf(ctx, { kind: 'sum', s: x.s, a })) } : {}), after: () => sumSheet(ctx, x.s.uid, { mode: 'act' }) });
 }
 function hitResult(ctx, flow, x, a, roll, at) {
     var _a, _b, _c, _d;
@@ -399,27 +434,40 @@ function hitResult(ctx, flow, x, a, roll, at) {
         res.append(rollAt(el('b', 'ft-roll-v', `${(_b = (_a = at === null || at === void 0 ? void 0 : at.total) !== null && _a !== void 0 ? _a : roll === null || roll === void 0 ? void 0 : roll.total) !== null && _b !== void 0 ? _b : '?'}`), roll === null || roll === void 0 ? void 0 : roll.id), roll ? explainTap(ctx, el('span', '', `к20: ${d20Text(roll)} ${signed(roll.mod)}`), roll) : el('span', '', ''));
         flow.append(res);
     }
-    const dmgGo = (crit) => {
+    const dmgGo = (crit, charge = false) => {
         const out = el('div', 'ft-note');
         useMark(flow, true, 1);
-        sumPlay(ctx, out, { t: 'summon.attack', uid: x.s.uid, with: a.with, mode: crit ? 'crit' : 'dmg' }, (r) => {
+        sumPlay(ctx, out, { t: 'summon.attack', uid: x.s.uid, with: a.with, mode: crit ? 'crit' : 'dmg', ...(charge ? { charge: true } : {}) }, (r) => {
             const sum = sumRolls(ctx, r.out.rolls);
             flow.replaceChildren();
             useMark(flow, false, 1);
-            if (inWin(flow))
+            const ran = charge ? chargeNote(r.out.charge) : '';
+            if (inWin(flow)) {
+                if (ran)
+                    flow.append(el('p', 'ft-note', ran));
                 return;
+            }
             const d = el('div', 'ft-roll');
             d.append(rollAt(el('b', 'ft-roll-v', `${sum.total}`), r.out.rolls), el('span', '', byWords(sum.by)));
             flow.append(d, el('p', 'drawer-foot', 'Назовите урон мастеру.'));
+            if (ran)
+                flow.append(el('p', 'ft-note', ran));
         }, () => { });
         flow.append(out);
     };
+    const run = isV2() && (at === null || at === void 0 ? void 0 : at.charge) ? (crit) => {
+        const b = btn('go go-2', () => dmgGo(crit, true));
+        b.textContent = `${crit ? 'Урон крита' : 'Попал'} с разбега ${at.charge} футов`;
+        return b;
+    } : null;
     if (at === null || at === void 0 ? void 0 : at.crit) {
         if (!win)
             flow.append(el('p', 'ft-note', '20 на кубике: критическое попадание. Кости урона бросаются дважды.'));
         const c = btn('go', () => dmgGo(true));
         c.textContent = 'Бросить урон крита';
         flow.append(c);
+        if (run)
+            flow.append(run(true));
         (_c = ctx.trayAsk) === null || _c === void 0 ? void 0 : _c.call(ctx, [{ n: 'Бросить урон крита', main: true, go: () => c.click() }]);
         return;
     }
@@ -431,6 +479,8 @@ function hitResult(ctx, flow, x, a, roll, at) {
         hit.textContent = 'Попал';
         two.append(hit);
     }
+    if (run && !(at === null || at === void 0 ? void 0 : at.fumble))
+        flow.append(run(false));
     const miss = btn('go go-2', () => {
         flow.replaceChildren(el('p', 'ft-note', 'Мимо.'));
         useMark(flow, false);
@@ -442,6 +492,13 @@ function hitResult(ctx, flow, x, a, roll, at) {
     const hitB = (two.querySelector('.go:not(.go-2)'));
     if (hitB)
         (_d = ctx.trayAsk) === null || _d === void 0 ? void 0 : _d.call(ctx, [{ n: 'Попал', main: true, go: () => hitB.click() }, { n: 'Мимо', go: () => miss.click() }]);
+}
+function chargeNote(o) {
+    if (!o)
+        return '';
+    const cond = o.cond ? (CONDITIONS[(([]).concat(o.cond)[0])] || '').toLowerCase() : '';
+    const bonus = o.bonus ? 'Цель сбита с ног — он может сразу ударить её ещё раз бонусным действием.' : '';
+    return [o.save ? `С разбега: цель делает спасбросок ${abWord(o.save)}, Сл ${o.dc}${cond ? `. Провал — она ${cond}` : ''}.` : '', bonus].filter(Boolean).join(' ');
 }
 function useRow(ctx, x, a) {
     var _a;
@@ -490,7 +547,7 @@ function useRow(ctx, x, a) {
         row.append(flow);
     return row;
 }
-function useNote(ctx, a, u) {
+export function useNote(ctx, a, u) {
     var _a, _b, _c, _d, _e;
     if (!u)
         return `${a.n}: готово.`;
@@ -558,7 +615,7 @@ function companionMore(ctx, box, out, x, again) {
         box.append(stepBtn(ctx, out, `Рывок, Отход или Помощь · ${COST_WORDS.bonus}`, 'bonus', { t: 'summon.order', uid: s.uid, how: 'bonus' }, 'Приказ отдан: спутник бежит, отходит или помогает. Выберите ниже в «Общих действиях».', again, 'go go-2'));
     }
 }
-function abWord(ab) {
+export function abWord(ab) {
     return { str: 'Силы', dex: 'Ловкости', con: 'Телосложения', int: 'Интеллекта', wis: 'Мудрости', cha: 'Харизмы' }[ab] || ab;
 }
 const cap = (t) => (t ? t[0].toUpperCase() + t.slice(1) : t);
@@ -572,7 +629,9 @@ function hpPart(ctx, box, x) {
     const again = (note) => sumSheet(ctx, s.uid, { mode: 'hp', note });
     const nm = ((_a = s.props) === null || _a === void 0 ? void 0 : _a.nm) ? (s.props.nm.t || ['blunt', 'pierce', 'slash']) : [];
     const kinds = [...new Set([...s.res, ...s.imm, ...s.vuln, ...nm])].filter((t) => DAMAGE[(t)]);
-    const hurt = numField('Ранили на');
+    const v2 = isV2();
+    const hurt = numField(v2 ? 'Сколько хитов' : 'Ранили на');
+    const pack = v2 && !nm.length ? packPart(ctx, box, x) : null;
     box.append(hurt.lab);
     let type;
     if (kinds.length) {
@@ -599,6 +658,11 @@ function hpPart(ctx, box, x) {
             out.textContent = 'Впишите, сколько урона.';
             return;
         }
+        if (pack && pack.others().length) {
+            const note = pack.hurt(n, type);
+            sumSheet(ctx, s.uid, { note });
+            return;
+        }
         sumPlay(ctx, out, { t: 'summon.hurt', uid: s.uid, n, ...(type ? { type } : {}) }, (r) => {
             var _a;
             const hp = r.events.find((e) => e.t === 'summon.hp');
@@ -606,23 +670,75 @@ function hpPart(ctx, box, x) {
             const how = { res: 'сопротивление, вдвое меньше', imm: 'иммунитет, урона нет', vuln: 'уязвимость, вдвое больше' }[(hp === null || hp === void 0 ? void 0 : hp.res)] || '';
             const got = hp ? -hp.n : n;
             const note = `Урон ${got}${how ? ` (${how})` : ''}.${gone ? ` Хиты на нуле: ${x.name} исчезает.` : ` Осталось ${(_a = hp === null || hp === void 0 ? void 0 : hp.cur) !== null && _a !== void 0 ? _a : '?'} хитов.`}`;
-            sumSheet(ctx, s.uid, { mode: 'hp', note });
+            sumSheet(ctx, s.uid, { mode: v2 ? 'act' : 'hp', note });
         }, () => again(''));
     });
-    go.textContent = 'Записать урон';
-    box.append(go);
-    const heal = numField('Вылечили на');
-    box.append(heal.lab);
+    go.textContent = v2 ? 'Ранили' : 'Записать урон';
+    const heal = v2 ? hurt : numField('Вылечили на');
+    if (!v2)
+        box.append(go, heal.lab);
     const hgo = btn('go go-2', () => {
         const n = Math.floor(Number(heal.inp.value));
         if (!(n > 0)) {
             out.textContent = 'Впишите, сколько лечения.';
             return;
         }
-        sumPlay(ctx, out, { t: 'summon.heal', uid: s.uid, n }, () => { var _a, _b; return again(`Вылечили. Хиты: ${(_b = (_a = (ctx.sheet.sum || []).find((y) => y.uid === s.uid)) === null || _a === void 0 ? void 0 : _a.hp.cur) !== null && _b !== void 0 ? _b : '?'} из ${s.hp.max}.`); }, () => again(''));
+        sumPlay(ctx, out, { t: 'summon.heal', uid: s.uid, n }, () => { var _a, _b; return (v2 ? (t) => sumSheet(ctx, s.uid, { note: t }) : again)(`Вылечили. Хиты: ${(_b = (_a = (ctx.sheet.sum || []).find((y) => y.uid === s.uid)) === null || _a === void 0 ? void 0 : _a.hp.cur) !== null && _b !== void 0 ? _b : '?'} из ${s.hp.max}.`); }, () => again(''));
     });
-    hgo.textContent = 'Записать лечение';
-    box.append(hgo, out);
+    hgo.textContent = v2 ? 'Вылечили' : 'Записать лечение';
+    if (v2) {
+        const two = el('div', 'ft-two');
+        two.append(go, hgo);
+        box.append(two, out);
+    }
+    else
+        box.append(hgo, out);
+}
+function packPart(ctx, box, x) {
+    const all = sumList(ctx).filter((y) => y.s.id === x.s.id && (y.s.uid === x.s.uid || !y.s.away));
+    if (all.length < 2)
+        return null;
+    const mates = all.filter((y) => y.s.uid !== x.s.uid);
+    const on = new Set();
+    const wrap = el('div', 'ft-types sm2-hit');
+    for (const y of all) {
+        if (y.s.uid === x.s.uid) {
+            wrap.append(el('span', 'ft-chip is-on', x.name));
+            continue;
+        }
+        const b = btn('ft-chip', () => {
+            if (on.has(y.s.uid))
+                on.delete(y.s.uid);
+            else
+                on.add(y.s.uid);
+            b.classList.toggle('is-on', on.has(y.s.uid));
+            b.setAttribute('aria-pressed', String(on.has(y.s.uid)));
+        });
+        b.dataset.uid = y.s.uid;
+        b.setAttribute('aria-pressed', 'false');
+        b.textContent = y.name;
+        wrap.append(b);
+    }
+    box.append(el('p', 'tk-field-n', 'Кого задело тем же уроном'), wrap);
+    return {
+        others: () => [...on],
+        hurt: (n, type) => {
+            const hit = [x, ...mates.filter((y) => on.has(y.s.uid))];
+            const gone = [];
+            let got = n;
+            for (const y of hit) {
+                const r = ctx.play({ t: 'summon.hurt', uid: y.s.uid, n, ...(type ? { type } : {}) });
+                if (r.no)
+                    continue;
+                const hp = r.events.find((e) => e.t === 'summon.hp');
+                if (hp === null || hp === void 0 ? void 0 : hp.res)
+                    got = -hp.n;
+                if (r.events.some((e) => e.t === 'summon.out'))
+                    gone.push(y.name);
+            }
+            return `Урон ${got}: ${hit.map((y) => y.name).join(', ')}.${gone.length ? ` ${gone.length > 1 ? 'Исчезли' : 'Исчез'}: ${gone.join(', ')}.` : ''}`;
+        },
+    };
 }
 const SENSE_BY = { smell: 'на нюх', hear: 'на слух', sight: 'на зрение' };
 function rollPart(ctx, box, x, st) {
@@ -721,7 +837,7 @@ function resWords(s) {
 }
 function condPart(ctx, box, x) {
     const s = x.s;
-    say(box, 'Отметьте, что с ним сделали: ядро учтёт это в его бросках (Сбитый с ног атакует с помехой, Ошеломлённый не действует). Снять — нажать ещё раз.');
+    say(box, 'Отметьте, что с ним сделали: приложение учтёт это в его бросках (Сбитый с ног атакует с помехой, Ошеломлённый не действует). Снять — нажать ещё раз.');
     const wrap = el('div', 'ft-types');
     const out = el('div', 'ft-note');
     for (const [k, n] of Object.entries(CONDITIONS)) {
@@ -742,7 +858,7 @@ function condPart(ctx, box, x) {
     box.append(wrap, out);
 }
 function infoPart(ctx, box, x) {
-    var _a, _b, _c, _d, _e, _f, _g, _h;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j;
     const s = x.s;
     const facts = el('dl', 'tk-facts');
     const fact = (k, v) => { if (v)
@@ -765,7 +881,7 @@ function infoPart(ctx, box, x) {
     if (s.wild)
         fact('Власть', 'кончилась: он больше не слушается, но остаётся');
     fact('Класс доспеха', `${s.ac}${s.acNote ? ` (${s.acNote})` : ''}`);
-    fact('Скорость', Object.entries(s.speed || {}).map(([k, v]) => `${SPEED_WORDS[k] ? SPEED_WORDS[k] + ' ' : ''}${v} футов`).join(', '));
+    fact('Скорость', speedList(s).map((v) => `${v} футов`).join(', ') + (((_e = s.speed) === null || _e === void 0 ? void 0 : _e.hover) ? ', парит' : ''));
     fact('Кто это', { familiar: 'фамильяр', steed: 'скакун', companion: 'спутник' }[(s.kind)] || '');
     fact('Ход', cap(TURN_WORDS[s.turn] || ''));
     fact('Приказ', cap(ORDER_WORDS[s.order] || ''));
@@ -777,7 +893,7 @@ function infoPart(ctx, box, x) {
     const ab = el('div', 'sm-abs');
     for (const [k, n] of [['str', 'Сил'], ['dex', 'Лов'], ['con', 'Тел'], ['int', 'Инт'], ['wis', 'Мдр'], ['cha', 'Хар']]) {
         const c = el('div', 'sm-ab');
-        c.append(el('span', 'sm-ab-n', n), el('b', '', `${(_f = (_e = s.scores) === null || _e === void 0 ? void 0 : _e[k]) !== null && _f !== void 0 ? _f : '—'}`), el('small', '', `спас ${signed((_h = (_g = s.saves) === null || _g === void 0 ? void 0 : _g[k]) !== null && _h !== void 0 ? _h : 0)}`));
+        c.append(el('span', 'sm-ab-n', n), el('b', '', `${(_g = (_f = s.scores) === null || _f === void 0 ? void 0 : _f[k]) !== null && _g !== void 0 ? _g : '—'}`), el('small', '', `спас ${signed((_j = (_h = s.saves) === null || _h === void 0 ? void 0 : _h[k]) !== null && _j !== void 0 ? _j : 0)}`));
         ab.append(c);
     }
     box.append(ab);
@@ -787,13 +903,30 @@ function infoPart(ctx, box, x) {
         box.append(p);
     }
 }
+function loosePart(ctx, box, x) {
+    var _a, _b, _c, _d, _e, _f;
+    const s = x.s;
+    const loose = (_c = (_b = (_a = ctx.rules.spells.get(s.via)) === null || _a === void 0 ? void 0 : _a.summon) === null || _b === void 0 ? void 0 : _b.loose) !== null && _c !== void 0 ? _c : (_f = (_e = (_d = ctx.rules.acts.get(s.via)) === null || _d === void 0 ? void 0 : _d.a) === null || _e === void 0 ? void 0 : _e.summon) === null || _f === void 0 ? void 0 : _f.loose;
+    if (s.loose || !(loose === null || loose === void 0 ? void 0 : loose.cmd))
+        return;
+    const out = el('div', 'ft-note');
+    const b = btn('go go-2', () => sumPlay(ctx, out, { t: 'summon.loose', uid: s.uid }, () => sumSheet(ctx, s.uid, { note: 'Отмечено: он больше не обязан слушаться.' }), () => sumSheet(ctx, s.uid, { mode: 'info' })));
+    b.textContent = 'Проверка Харизмы провалена';
+    box.append(el('p', 'drawer-foot', 'Приказ против его желаний: ваша Харизма (Обман, Запугивание или Убеждение) против его Мудрости (Проницательность). Проиграли — нажмите.'), b, out);
+}
 function endPart(ctx, box, x) {
     const out = el('div', 'ft-note');
     const b = btn('go go-2 sm-end', () => sumPlay(ctx, out, { t: 'summon.end', uid: x.s.uid }, () => {
+        if (isV2()) {
+            sumPick(ctx, '', `${x.name}: ушёл. Ошиблись — «Отменить» вверху.`);
+            return;
+        }
         ctx.drawer.show({ title: x.name, sub: 'ушёл', body: (bx) => say(bx, `${x.name} уходит. Если это была ошибка, нажмите «Отменить» вверху экрана.`) });
     }, () => { }));
     b.textContent = 'Отпустить';
-    box.append(el('h3', 'ft-h3', 'Конец'), b, out);
+    if (!isV2())
+        box.append(el('h3', 'ft-h3', 'Конец'));
+    box.append(b, out);
 }
 function callPlace(ctx, pl) {
     const block = el('section', 'ft-block sm-call');
@@ -809,7 +942,7 @@ function callPlace(ctx, pl) {
         empty: 'Заклинаний и умений призыва у героя нет.',
     };
 }
-function callCard(ctx, x) {
+export function callCard(ctx, x) {
     return tile(ctx, x, () => (x.kind === 'spell' ? callSpellSheet(ctx, x) : callActSheet(ctx, x.act)));
 }
 function callAllSheet(ctx, list) {
@@ -837,7 +970,7 @@ function afterCall(ctx, r, name) {
     const uid = (_d = (_c = r.out) === null || _c === void 0 ? void 0 : _c.uids) === null || _d === void 0 ? void 0 : _d[0];
     const n = ((_f = (_e = r.out) === null || _e === void 0 ? void 0 : _e.uids) === null || _f === void 0 ? void 0 : _f.length) || 0;
     if (uid)
-        sumSheet(ctx, uid, { note: `${name}: ${n > 1 ? `пришли ${n}, у каждого своя карточка` : 'пришёл'}.` });
+        sumSheet(ctx, uid, { note: `${name}: ${n > 1 ? `пришли ${n}, у каждого ${isV2() ? 'свои хиты' : 'своя карточка'}` : 'пришёл'}.` });
     else
         ctx.drawer.hide();
 }
@@ -845,7 +978,7 @@ function callSpellSheet(ctx, x) {
     var _a, _b;
     const { rec, sp } = x;
     const f = spellFacts(rec, (_b = (_a = ctx.sheet.attacks) === null || _a === void 0 ? void 0 : _a.find((a) => a.with === rec.id)) === null || _b === void 0 ? void 0 : _b.far);
-    ctx.drawer.show({
+    ctx.drawer[isV2() ? 'push' : 'show']({
         title: rec.n, sub: [rec.lvl ? `${roman(rec.lvl)} круг` : 'заговор', COST_WORDS[rec.time] || f.time, rec.conc ? 'концентрация' : ''].filter(Boolean).join(' · '),
         marks: marksOf(ctx, { kind: 'spell', rec, sp }),
         body: (box) => {
@@ -881,7 +1014,7 @@ function callSpellSheet(ctx, x) {
 }
 function callActSheet(ctx, a) {
     const t = actText(a);
-    ctx.drawer.show({
+    ctx.drawer[isV2() ? 'push' : 'show']({
         title: a.n, sub: COST_WORDS[a.cost] || '',
         marks: marksOf(ctx, { kind: 'act', act: a }),
         body: (box) => {
