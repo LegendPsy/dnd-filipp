@@ -53,7 +53,7 @@ test('истощение: ступень отмечается в шторке «
   const errors = watchErrors(page);
   await page.goto(server.appUrl + 'stand/sheet/');
   await waitReady(page);
-  await page.click('.p2-cond');
+  await page.click('.foot-cond');
   await page.locator('.cond-exh').waitFor();
   await page.click('.cond-exh .ft-chip-go');
   await page.locator('.cond-exh.is-on').waitFor();
@@ -63,13 +63,13 @@ test('истощение: ступень отмечается в шторке «
   assert.match(await page.locator('.cond-sum').innerText(), /Истощение: 0 → 2/);
   await page.click('.cond-apply');
   await page.locator('.drawer-layer').waitFor({ state: 'hidden' });
-  assert.match(await page.locator('.p2-cond .p2-go-h').innerText(), /Истощение 2/);
-  await page.click('.p2-cond');
+  assert.match(await page.locator('.foot-cond .foot-on').innerText(), /Истощение 2/);
+  await page.click('.foot-cond');
   await page.click('.cond-exh .ft-chip:not(.ft-chip-go)');
   assert.match(await page.locator('.cond-exh').innerText(), /1 из 6/);
   await page.click('.cond-apply');
   await page.locator('.drawer-layer').waitFor({ state: 'hidden' });
-  assert.match(await page.locator('.p2-cond .p2-go-h').innerText(), /Истощение 1/);
+  assert.match(await page.locator('.foot-cond .foot-on').innerText(), /Истощение 1/);
   assert.deepEqual(errors, []);
 });
 
@@ -80,7 +80,7 @@ test('Знамение Круга звёзд: выбор в «Отдыхе», п
   await waitReady(page);
   await page.goto(server.appUrl + 'stand/sheet/?hero=stars');
   await waitReady(page);
-  await page.click('.p2-rest');
+  await page.click('.foot-rest');
   const mode = page.locator('.rest-mode[data-mode="cosmic-omen"]');
   await mode.waitFor();
   assert.match(await mode.innerText(), /Ещё не выбрано/);
@@ -94,8 +94,8 @@ test('Знамение Круга звёзд: выбор в «Отдыхе», п
   await page.click('.rest-kind[data-rest="long"] .go');
   await page.waitForTimeout(400);
   assert.equal(await page.locator('.drawer-layer.is-open').count(), 0, 'отдых прошёл, окон нет');
-  assert.match(await page.locator('.p2-rest').innerText(), /есть выбор/);
-  await page.click('.p2-rest');
+  assert.match(await page.locator('.foot-rest').innerText(), /есть выбор/);
+  await page.click('.foot-rest');
   await page.locator('.rest-mode[data-mode="cosmic-omen"] .ft-chip', { hasText: 'Горе' }).click();
   await page.locator('.rest-mode[data-mode="cosmic-omen"] .ft-chip.is-on', { hasText: 'Горе' }).waitFor();
   assert.deepEqual(errors, []);
@@ -106,7 +106,7 @@ test('«Состояния»: красный «!» у состояния, к к�
   const errors = watchErrors(page);
   await page.goto(server.appUrl + 'stand/sheet/');
   await waitReady(page);
-  await page.click('.p2-cond');
+  await page.click('.foot-cond');
   await page.click('.cond-tile[data-cond="petrified"]');
   await page.click('.cond-tile[data-cond="poisoned"]');
   await page.locator('.cond-tile[data-cond="poisoned"] .cond-tile-w.is-no').waitFor();

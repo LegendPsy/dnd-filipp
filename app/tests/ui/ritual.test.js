@@ -34,7 +34,7 @@ async function openBook(hero, spell) {
   const errors = watchErrors(page);
   await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
   await waitReady(page);
-  await page.locator('.ft-foot .ft-allmg').click();
+  await page.locator('.foot-all').click();
   await page.locator('.mg-layer.is-open').waitFor();
   await page.waitForTimeout(400);
   const row = page.locator(`.m2-bk[data-spell="${spell}"]`);

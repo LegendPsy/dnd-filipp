@@ -194,7 +194,7 @@ test('в карточке нет золота: дело — нефрит, ост
   // сейчас»); вход — нижняя строка «Персонажа» 2.0 (character2.js)
   await page.goto(`${server.appUrl}stand/sheet/?tab=char&hero=wiz20`);
   await waitReady(page);
-  await page.locator('.p2-rest').tap();
+  await page.locator('.foot-rest').tap();
   await page.waitForSelector('.drawer.is-in');
   await page.waitForTimeout(350); // карточка выдвинулась: мерить можно
   const rest = await page.evaluate(() => {

@@ -48,7 +48,7 @@ async function standHero(name) {
 test('отдых в бою: записка «что сделать» вместо кнопок, «Бой закончился» возвращает отдых', async () => {
   const h = play(await standHero(''), [{ t: 'turn.start' }]);
   const page = await sheet('tab=char', h);
-  await page.tap('.p2-rest');
+  await page.tap('.foot-rest');
   await page.tap('.rs-tile[data-rest="long"]');
   const long = page.locator('.rest-kind[data-rest="long"]');
   await long.locator('.fix').waitFor();
@@ -86,7 +86,7 @@ test('отказ простыми словами получает кнопку �
   const h = await standHero('');
   const turn = play(h, [{ t: 'turn.start' }]).state.turn;
   const page = await sheet('tab=char', h);
-  await page.tap('.p2-rest');
+  await page.tap('.foot-rest');
   // бой начался, пока окно открыто (в бою «Прошло время» в окне нет: его кнопка была бы второй такой же)
   await page.evaluate((t) => { /** @type {any} */ (globalThis).APP_SHEET.journal.hero.state.turn = t; }, turn);
   await page.locator('.fx-spans .cond-b').first().tap();

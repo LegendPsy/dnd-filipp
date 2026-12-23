@@ -40,7 +40,7 @@ for (const ph of PHONES) {
     const errors = watchErrors(page);
     await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
     await waitReady(page);
-    await page.locator('.ft-onme').click();
+    await page.locator('.foot-onme').click();
     await page.locator('.drawer .ft-find').waitFor();
     await page.waitForTimeout(400); // шторка доехала
     assert.match(await page.locator('.drawer .ft-onme-hint').innerText(), /самое частое.*поиском.*удержите/);
@@ -109,7 +109,7 @@ test('«На меня наложили»: Лечение ран ведёт в «
   const errors = watchErrors(page);
   await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
   await waitReady(page);
-  await page.locator('.ft-onme').click();
+  await page.locator('.foot-onme').click();
   await tile(page, 'bless').click();
   await page.locator('.drawer .go', { hasText: 'Наложено на меня' }).click();
   await again(page);
@@ -129,7 +129,7 @@ test('«На меня наложили»: поиск по классу «пал�
   const errors = watchErrors(page);
   await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
   await waitReady(page);
-  await page.locator('.ft-onme').click();
+  await page.locator('.foot-onme').click();
   await page.locator('.drawer .ft-find').fill('паладин');
   await tile(page, 'aura-of-protection').click();
   assert.match(await page.locator('.drawer').innerText(), /модификатор его Харизмы/);
@@ -158,7 +158,7 @@ test('«На меня наложили»: удержание закрепляе�
   const errors = watchErrors(page);
   await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
   await waitReady(page);
-  await page.locator('.ft-onme').click();
+  await page.locator('.foot-onme').click();
   await page.locator('.drawer .ft-find').fill('подводн');
   await hold(page, 'water-breathing');
   assert.equal(await page.locator('.drawer .ft-bact[data-onme="water-breathing"].is-pin .ft-onme-pin').count(), 1, 'значок закреплённой');

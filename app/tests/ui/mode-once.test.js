@@ -134,7 +134,7 @@ test('окно броска с листа и карточка атаки: реж
 
 test('помеха от состояния держится, пока состояние действует: рукой её никто не выбирал', async () => {
   const { ctx, page, errors } = await open('?tab=char');
-  await page.tap('.p2-cond');
+  await page.tap('.foot-cond');
   await page.tap('.cond-tile[data-cond="poisoned"]');
   await page.tap('.cond-apply');
   await page.locator('.drawer-close').last().click().catch(() => {});

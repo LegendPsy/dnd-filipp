@@ -28,7 +28,7 @@ const WINDOWS = {
   'Под рукой': ['tab=bag&hero=hoard', (p) => p.click('.b2-edit'), 14],
   'Дикий облик': ['tab=fight&hero=druid', (p) => p.locator('.fm-go').first().click(), 14],
   'Подготовка заклинаний': ['tab=char&hero=druid', async (p) => {
-    await p.click('.p2-rest');
+    await p.click('.foot-rest');
     await p.locator('.drawer .rest-kind[data-rest="long"] .go').click();
   }, 14],
   'Известные заклинания': ['', async (p) => {

@@ -29,9 +29,9 @@ import { compAsk, numAsk, isLongNum } from '../asks.js';
 import { modeSwitch } from '../modes.js';
 import { dressFacts } from '../cards.js';
 import { tipRow } from '../tips.js';
-import { condSheet } from './character.js';
 import { nowSheet } from '../now.js';
 import { prepSheet } from '../prep.js';
+import { footRow, footBtn, condBtn, allBtn } from '../foot.js';
 import { descLink, descOf, actRef, nameNode, onName, srcLinks, srcRef, hasDesc, originBox, actOrigin } from '../desc.js';
 import { acSheet } from './ac.js';
 import { icon, lineIcon } from '../icons.js';
@@ -44,7 +44,6 @@ import { tierOf, inspReroll } from '../../core/derive.js';
 import { raceGlyph } from '../race-signs.js';
 import { classGlyph } from '../class-signs.js';
 import { actsOf } from '../drawer.js';
-import { tabIcon } from '../magic-tabs.js';
 import { placeAsk } from '../cards.js';
 import { shortStock } from '../../../texts/ru/short-names.js';
 import { fightPlaces, fightAttacks, fightMore, fightSpell, attackCost, heldWeapon, grantOk } from '../../core/places.js';
@@ -100,7 +99,7 @@ export function mountFight(pane, ctx) {
   // ячейки заклинаний одной полосой над всеми блоками (схема В, Алексей 2026-12-19)
   const bar = slotBar(ctx);
   side.append(...(bar ? [bar] : []), f.action.field, f.pair, ...(f.cls ? [f.cls.field] : []));
-  box.append(main, side, footRow(ctx));
+  box.append(main, side, fightFoot(ctx));
   // Сколько плиток влезает, решает высота экрана (fitFields): лишние уходят в «ещё N · все ›». Страница не прокручивается.
   fitFields(side, f, ctx.ui);
 }
@@ -4644,40 +4643,11 @@ function readyNow(ctx) {
   return (ctx.hero.state?.act || []).find((/** @type {any} */ a) => a.id === 'ready' && a.src === 'basic') || null;
 }
 
-/** Нижняя строка в две кнопки: «На меня наложили…» и «Состояния» (Алексей 2026-12-20). */
-function footRow(ctx) {
-  // «Действия» стоят под портретом (actsBtn, Алексей 2026-12-13), внизу — только «На меня наложили…»
-  const row = el('div', 'row ft-foot');
-  // «На меня наложили…» (Алексей 2026-12-13: вместо «Случилось рядом»): чужое заклинание или дар, цифры листа меняются сами
-  const m = btn('ft-basic ft-onme has-ic', () => othersSheet(ctx, () => nowSheet(ctx)));
-  m.append(lineIcon('act-on-me', 'ft-basic-ic'));
-  const mt = el('span', 'ft-basic-t');
-  mt.append(el('span', 'ft-basic-n', 'На меня наложили…'), el('span', 'ft-basic-h', 'Благословение, Вдохновение барда'));
-  m.append(mt, el('span', 'ft-basic-more', '›'));
-  // рядом «Состояния», та же шторка, что на «Персонаже» (Алексей 2026-12-20: мастер сказал «у вас испуг» или
-  // «окаменение» без чужого заклинания — отметить сразу с «Боя»). Включённые видны строкой под названием.
-  const on = [...(ctx.hero.state?.cond || []).map((/** @type {any} */ c) => CONDITIONS[c.id]), ctx.sheet.exh ? `Истощение ${ctx.sheet.exh}` : ''].filter(Boolean);
-  const c = btn('ft-basic ft-cond has-ic', () => condSheet(ctx));
-  c.append(lineIcon('cond', 'ft-basic-ic'));
-  const ct = el('span', 'ft-basic-t');
-  ct.append(el('span', 'ft-basic-n', 'Состояния'));
-  if (on.length) { c.classList.add('has-on'); ct.append(el('span', 'ft-basic-h is-on', on.join(', '))); }
-  c.append(ct, el('span', 'ft-basic-more', '›'));
-  row.append(m, c);
-  row.classList.add('is-two');
-  // вход в правую шторку «Умения и магия» виден (одним жестом её не находили) — magic2.js, пункт 5. Такой же переход, как два соседних: без рамки плитки.
-  if (ctx.openMagic) {
-    const a = btn('ft-basic ft-allmg has-ic', () => ctx.openMagic());
-    const ic = tabIcon('book');
-    ic.classList.add('ft-basic-ic');
-    const at = el('span', 'ft-basic-t');
-    at.append(el('span', 'ft-basic-n', 'Все умения'));
-    a.append(ic, at, el('span', 'ft-basic-more', '›'));
-    row.append(a);
-    row.classList.add('is-three');
-  }
-  row.style.setProperty('--ft-foot-n', String(row.children.length));
-  return row;
+/** Нижний ряд: переходы общей деталью (foot.js), те же «Состояния» и «Все умения», что на «Персонаже». @param {any} ctx */
+function fightFoot(ctx) {
+  // «Действия» стоят под портретом (actsBtn, Алексей 2026-12-13). «На меня наложили…» (Алексей 2026-12-13: вместо
+  // «Случилось рядом»): чужое заклинание или дар, цифры листа меняются сами
+  return footRow(footBtn('foot-onme', lineIcon('act-on-me'), 'На меня наложили…', () => othersSheet(ctx, () => nowSheet(ctx))), condBtn(ctx), allBtn(ctx));
 }
 
 /** Кнопка «Общие действия» (без значка: мечи — знак монеты хода): все общие действия боя в одной шторке. @param {any} ctx */
