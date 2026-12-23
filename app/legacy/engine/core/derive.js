@@ -3,7 +3,7 @@
 import * as D from '../format/dict.js';
 import { evaluate, toDice, average, FormulaError } from '../format/formula.js';
 import { makeRules, Report } from '../format/check.js';
-import { walkHero, spellSlots, castOf, bookOf, alwaysPrepared } from '../format/hero.js';
+import { walkHero, spellSlots, castOf, bookOf, alwaysPrepared, classAdds } from '../format/hero.js';
 import { isDiceF } from './rolls.js';
 import { otherRec, onMeEff } from './onme.js';
 import { bodyOf, castBody, bodySpell, bodyAct, bodyFeat, bodyMods, bodyShows, lookOf } from './forms.js';
@@ -765,6 +765,7 @@ export function derive(hero, rulesIn, opt = {}) {
             }
         }
         const cast = castOf(rules, sc.cls, w.subs[sc.cls]);
+        sc.adds = cast ? classAdds(owned, cast.list) : new Set();
         if (cast === null || cast === void 0 ? void 0 : cast.prep) {
             const always = new Set(alwaysPrepared(w, sc.cls));
             const list = ((_40 = st.prep) === null || _40 === void 0 ? void 0 : _40[sc.cls]) || [];

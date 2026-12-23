@@ -309,7 +309,7 @@ export function apply(hero, cmd, rulesIn, env = {}) {
         const before = new Set(checkHero(hero, rules));
         const after = errs.filter((e) => !before.has(e));
         if (after.length)
-            return { hero, events: [], out: {}, no: { code: 'invalid', n: `Так нельзя: ${after[0]}`, go: 'again' } };
+            return { hero, events: [], out: {}, no: { code: 'invalid', n: `Так нельзя: ${after[0].replace(/^[\w.[\]-]+: /, '')}`, go: 'again' } };
     }
     return { hero: c.h, events: c.events, out: c.out };
 }

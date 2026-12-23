@@ -1,7 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/core/time.js
 import { actRec, durSecs, durText } from './ctx.js';
-import { walkHero } from '../format/hero.js';
+import { walkHero, alwaysPrepared } from '../format/hero.js';
 import { Report } from '../format/check.js';
 import { breakConc, endAct, endOn, formOff, healBy, tempBy } from './life.js';
 import { surgeTurn } from './surge.js';
@@ -253,9 +253,26 @@ function openModes(c, kinds) {
     c.st.modesOpen = [...new Set([...(c.st.modesOpen || []), ...ids])];
 }
 const DAY_BEGINS = ['fight.start', 'turn.start', 'rest.short', 'time.pass'];
+function prepFits(c, prep) {
+    var _a, _b, _c, _d;
+    const sh = c.sheet(), w = walkHero(c.h, c.rules, new Report());
+    for (const [cid, list] of Object.entries(prep)) {
+        const max = (_b = (_a = sh.spellcasting.find((x) => x.cls === cid)) === null || _a === void 0 ? void 0 : _a.prep) === null || _b === void 0 ? void 0 : _b.max;
+        if (max === undefined || !Array.isArray(list))
+            continue;
+        const was = new Set(((_c = c.st.prep) === null || _c === void 0 ? void 0 : _c[cid]) || []);
+        if (list.length === was.size && list.every((id) => was.has(id)))
+            continue;
+        const always = new Set(alwaysPrepared(w, cid));
+        const n = list.filter((id) => !always.has(id)).length;
+        if (n > max)
+            c.no('prep-max', `${(_d = c.rules.classes.get(cid)) === null || _d === void 0 ? void 0 : _d.n}: подготовить можно ${max}, а выбрано ${n}. Снимите ${n - max}`, { go: 'prep.set' });
+    }
+}
 export function prepSet(c, cmd) {
     if (!c.st.prepOpen)
         c.no('rest', 'Сменить подготовленные заклинания можно после долгого отдыха', { go: 'rest.long' });
+    prepFits(c, cmd.prep);
     c.st.prep = { ...(c.st.prep || {}), ...cmd.prep };
     c.dirty();
 }
@@ -309,6 +326,8 @@ export function restLong(c, cmd) {
         c.emit('charge.gain', { uid: it.uid, n });
     }
     st.death = { ok: 0, fail: 0 };
+    if (cmd.prep)
+        prepFits(c, cmd.prep);
     if (cmd.prep)
         st.prep = { ...(st.prep || {}), ...cmd.prep };
     if (sh.spellcasting.some((x) => x.prep))

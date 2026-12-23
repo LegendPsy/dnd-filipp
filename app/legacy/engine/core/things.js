@@ -1,7 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/core/things.js
 import * as D from '../format/dict.js';
-import { walkHero, castOf, maxSpellLvl } from '../format/hero.js';
+import { walkHero, castOf, maxSpellLvl, onClassList } from '../format/hero.js';
 import { Report } from '../format/check.js';
 import { cast } from './actions.js';
 import { attunedCount } from './derive.js';
@@ -688,7 +688,7 @@ export function levelUp(c, cmd) {
     c.st.hp.cur = Math.max(0, hp + c.sheet().hp.max - before);
     keepRoll(c, null);
     giveBack(c, hp);
-    fitLevel(c);
+    fitLevel(c, true);
     c.emit('level', { to: b.lv.length, cls: cmd.entry.cls });
 }
 export function levelDown(c) {
@@ -744,7 +744,7 @@ function payGold(c, gp) {
     c.emit('money', delta);
 }
 export function bookCopy(c, cmd) {
-    var _a, _b, _c, _d;
+    var _a, _b, _c;
     const scrollIt = cmd.uid !== undefined ? itemOf(c, cmd.uid) : null;
     if (scrollIt && scrollIt.sp !== cmd.spell)
         c.no('bad', 'На этом свитке записано другое заклинание');
@@ -762,7 +762,7 @@ export function bookCopy(c, cmd) {
         c.no('unknown', 'Такого заклинания нет в правилах');
     const cast = castOf(c.rules, sc.cls, sh.subs[sc.cls]);
     const tce = ((_b = (_a = c.h.house) === null || _a === void 0 ? void 0 : _a.opt) === null || _b === void 0 ? void 0 : _b.tce) === true;
-    if (!rec.lists.includes(cast.list) && !(tce && ((_c = rec.listsOpt) === null || _c === void 0 ? void 0 : _c.includes(cast.list))))
+    if (!onClassList(rec, cast.list, tce, sc.adds))
         c.no('not-list', `«${rec.n}» не из списка заклинаний класса: в книгу его не записать`);
     if (rec.lvl < 1)
         c.no('cantrip', 'Заговоры в книгу не пишут: их знают наизусть. Новый заговор приходит с уровнем');
@@ -784,7 +784,7 @@ export function bookCopy(c, cmd) {
     }
     if (ok) {
         const st = c.st;
-        st.book = { ...(st.book || {}), [sc.cls]: [...(((_d = st.book) === null || _d === void 0 ? void 0 : _d[sc.cls]) || []), rec.id] };
+        st.book = { ...(st.book || {}), [sc.cls]: [...(((_c = st.book) === null || _c === void 0 ? void 0 : _c[sc.cls]) || []), rec.id] };
     }
     c.emit('book.copy', { spell: rec.id, ok, gp, h });
     if (scrollIt)

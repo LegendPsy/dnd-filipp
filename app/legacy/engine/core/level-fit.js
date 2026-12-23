@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/core/level-fit.js
-import { walkHero, castOf, maxSpellLvl, bookOf, alwaysPrepared, prepLimit } from '../format/hero.js';
+import { walkHero, castOf, maxSpellLvl, bookOf, alwaysPrepared, classAdds, onClassList } from '../format/hero.js';
 import { attunedCount } from './derive.js';
 import { endAct } from './life.js';
 import { summonEnd } from './summons.js';
@@ -83,8 +83,8 @@ function fitActs(c, w) {
     if (st.modesOpen && !st.modesOpen.length)
         delete st.modesOpen;
 }
-function fitSpells(c, w) {
-    var _a, _b, _c, _d, _e, _f;
+function fitSpells(c, w, up) {
+    var _a, _b, _c, _d, _e;
     const st = c.st, R = c.rules;
     const casts = (cid) => (w.levels[cid] ? castOf(R, cid, w.subs[cid]) : null);
     const top = (cid, cast) => maxSpellLvl(cast, R.classes.get(cid), w.levels[cid]);
@@ -111,14 +111,14 @@ function fitSpells(c, w) {
         const book = cast.kind === 'book' ? new Set(bookOf(w, cid, st)) : null;
         const tce = ((_b = (_a = c.h.house) === null || _a === void 0 ? void 0 : _a.opt) === null || _b === void 0 ? void 0 : _b.tce) === true;
         const always = new Set(alwaysPrepared(w, cid));
-        const lim = Math.min((_e = (_d = (_c = c.sheet().spellcasting.find((x) => x.cls === cid)) === null || _c === void 0 ? void 0 : _c.prep) === null || _d === void 0 ? void 0 : _d.max) !== null && _e !== void 0 ? _e : 0, (_f = prepLimit(R, w, cid)) !== null && _f !== void 0 ? _f : Infinity);
+        const adds = classAdds(w.owned, cast.list);
+        const lim = up ? Infinity : (_e = (_d = (_c = c.sheet().spellcasting.find((x) => x.cls === cid)) === null || _c === void 0 ? void 0 : _c.prep) === null || _d === void 0 ? void 0 : _d.max) !== null && _e !== void 0 ? _e : 0;
         let n = 0;
         st.prep[cid] = (list).filter((id) => {
-            var _a, _b;
             const sp = R.spells.get(id);
             if (!sp || sp.lvl < 1 || sp.lvl > max)
                 return false;
-            if (book ? !book.has(id) : !((_a = sp.lists) === null || _a === void 0 ? void 0 : _a.includes(cast.list)) && !(tce && ((_b = sp.listsOpt) === null || _b === void 0 ? void 0 : _b.includes(cast.list))))
+            if (book ? !book.has(id) : !onClassList(sp, cast.list, tce, adds))
                 return false;
             return always.has(id) || ++n <= lim;
         });
@@ -134,11 +134,11 @@ function fitAttune(c) {
         c.emit('item.attune', { uid: it.uid, on: false });
     }
 }
-export function fitLevel(c) {
+export function fitLevel(c, up = false) {
     const w = walkHero(c.h, c.rules, quiet);
     fitActs(c, w);
     c.dirty();
-    fitSpells(c, w);
+    fitSpells(c, w, up);
     fitAttune(c);
     c.dirty();
     fitSpent(c);

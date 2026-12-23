@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/create/prep.js
-import { walkHero, castOf, maxSpellLvl, bookOf, alwaysPrepared } from '../format/hero.js';
+import { walkHero, castOf, maxSpellLvl, bookOf, alwaysPrepared, onClassList } from '../format/hero.js';
 import { derive } from '../core/derive.js';
 import { campaignOf, campAllows } from './campaign.js';
 const quiet = { add() { }, errs: [] };
@@ -23,7 +23,7 @@ export function prepPlan(hero, rules) {
         const isBook = cast.kind === 'book';
         const pool = isBook
             ? bookOf(w, sc.cls, st).map((id) => rules.spells.get(id)).filter(Boolean)
-            : [...rules.spells.values()].filter((s) => { var _a, _b; return ((_a = s.lists) === null || _a === void 0 ? void 0 : _a.includes(cast.list)) || (tce && ((_b = s.listsOpt) === null || _b === void 0 ? void 0 : _b.includes(cast.list))); });
+            : [...rules.spells.values()].filter((s) => onClassList(s, cast.list, tce, sc.adds));
         const books = Array.isArray(hero.books) ? hero.books : null;
         const options = pool
             .filter((s) => s.lvl >= 1 && s.lvl <= top && !always.has(s.id) && (isBook || ((!books || !s.book || books.includes(s.book)) && campAllows(camp, s))))

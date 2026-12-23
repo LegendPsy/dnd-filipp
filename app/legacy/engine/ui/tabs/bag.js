@@ -3,7 +3,7 @@
 import { resPipsEl, leftOf } from '../res.js';
 import { bookBlock } from '../book.js';
 import { DAMAGE, COINS, BOOKS, CONDITIONS } from '../../format/dict.js';
-import { castOf } from '../../format/hero.js';
+import { castOf, onClassList } from '../../format/hero.js';
 import { sellPrice, priceHint } from '../../core/things.js';
 import { coins, costWords, num, pounds, plural, roman, span, COIN_WORDS } from '../words.js';
 import { el, btn, useBtn, say, sayMarked } from './parts.js';
@@ -527,11 +527,13 @@ function useBlock(ctx, box, it, rec, show, out, shown = false) {
         box.append(wrap);
 }
 function scrollPicker(ctx, wrap, it, raw, show, out) {
+    var _a, _b;
     const lvl = raw.scroll;
     wrap.append(el('span', 'tk-field-n', lvl ? `Какое заклинание ${roman(lvl)} круга записано на свитке?` : 'Какой заговор записан на свитке?'));
     say(wrap, 'Это решает мастер или находка. Читать свиток можно, только если заклинание есть в списке вашего класса.');
-    const lists = new Set((ctx.sheet.spellcasting || []).map((x) => { var _a, _b; return (_b = castOf(ctx.rules, x.cls, (_a = ctx.sheet.subs) === null || _a === void 0 ? void 0 : _a[x.cls])) === null || _b === void 0 ? void 0 : _b.list; }).filter(Boolean));
-    const mine = ([...ctx.rules.spells.values()]).filter((s) => s.lvl === lvl && s.lists.some((l) => lists.has(l))).sort((a, b) => a.n.localeCompare(b.n, 'ru'));
+    const tce = ((_b = (_a = ctx.hero.house) === null || _a === void 0 ? void 0 : _a.opt) === null || _b === void 0 ? void 0 : _b.tce) === true;
+    const lists = (ctx.sheet.spellcasting || []).map((x) => { var _a, _b; return [(_b = castOf(ctx.rules, x.cls, (_a = ctx.sheet.subs) === null || _a === void 0 ? void 0 : _a[x.cls])) === null || _b === void 0 ? void 0 : _b.list, x.adds]; }).filter((x) => x[0]);
+    const mine = ([...ctx.rules.spells.values()]).filter((s) => s.lvl === lvl && lists.some(([l, adds]) => onClassList(s, l, tce, adds))).sort((a, b) => a.n.localeCompare(b.n, 'ru'));
     if (!mine.length) {
         wrap.append(el('p', 'drawer-text', 'В списках ваших классов заклинаний этого круга нет: этот свиток вам не прочесть.'));
         return;

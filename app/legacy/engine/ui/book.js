@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/book.js
-import { castOf, maxSpellLvl } from '../format/hero.js';
+import { castOf, maxSpellLvl, onClassList } from '../format/hero.js';
 import { el, btn, say } from './tabs/parts.js';
 import { optionPicker, pickRow, setPicked } from './picks.js';
 function bookClasses(ctx) {
@@ -21,7 +21,7 @@ function copyable(ctx, sc) {
     const tce = ((_c = (_b = ctx.hero.house) === null || _b === void 0 ? void 0 : _b.opt) === null || _c === void 0 ? void 0 : _c.tce) === true;
     const books = Array.isArray(ctx.hero.books) ? ctx.hero.books : null;
     return ([...ctx.rules.spells.values()])
-        .filter((s) => { var _a, _b; return s.lvl >= 1 && s.lvl <= max && !have.has(s.id) && (((_a = s.lists) === null || _a === void 0 ? void 0 : _a.includes(cast.list)) || (tce && ((_b = s.listsOpt) === null || _b === void 0 ? void 0 : _b.includes(cast.list)))) && (!books || !s.book || books.includes(s.book)); })
+        .filter((s) => s.lvl >= 1 && s.lvl <= max && !have.has(s.id) && onClassList(s, cast.list, tce, sc.adds) && (!books || !s.book || books.includes(s.book)))
         .sort((a, b) => a.lvl - b.lvl || String(a.n).localeCompare(String(b.n), 'ru'));
 }
 export function bookBlock(ctx, box, it, rec, show, out) {

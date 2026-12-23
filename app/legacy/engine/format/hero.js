@@ -60,15 +60,23 @@ export function bookOf(w, cls, state) {
         out.add(id);
     return [...out];
 }
+export function classAdds(owned, list) {
+    const out = new Set();
+    for (const o of owned)
+        for (const g of o.f.spells || [])
+            if (g.how === 'list' && (!g.cls || g.cls === list))
+                out.add(g.id);
+    return out;
+}
+export function onClassList(s, list, tce, adds) {
+    var _a, _b;
+    return !!(((_a = s.lists) === null || _a === void 0 ? void 0 : _a.includes(list)) || (tce && ((_b = s.listsOpt) === null || _b === void 0 ? void 0 : _b.includes(list))) || adds.has(s.id));
+}
+const PREP_TOP = { score: 30, more: 3 };
 export function prepLimit(rules, w, cid) {
     var _a;
     try {
-        return evaluate((_a = castOf(rules, cid, w.subs[cid])) === null || _a === void 0 ? void 0 : _a.prep, (name) => {
-            if (name === 'clvl')
-                return w.levels[cid];
-            const m = /^mod\.(.+)$/.exec(name);
-            return m ? Math.floor((w.scores[m[1]] - 10) / 2) : name === 'lvl' ? w.lvl : undefined;
-        });
+        return evaluate((_a = castOf(rules, cid, w.subs[cid])) === null || _a === void 0 ? void 0 : _a.prep, (name) => name === 'clvl' ? w.levels[cid] : name.startsWith('mod.') ? Math.floor((PREP_TOP.score - 10) / 2) : name === 'lvl' ? w.lvl : undefined) + PREP_TOP.more;
     }
     catch (_b) {
         return null;
@@ -1067,7 +1075,7 @@ function effActSpells(rules) {
     return list;
 }
 function state(r, hero, rules, w) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v;
     const s = hero.state;
     if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'act', 'death', 'insp', 'form', 'sum', 'sumRoll', 'turn', 'prep', 'prepOpen', 'modes', 'modesOpen', 'surge', 'book', 'dice', 'foes', 'rays', 'blow', 'shot', 'allies']))
         return;
@@ -1410,6 +1418,7 @@ function state(r, hero, rules, w) {
         const max = maxSpellLvl(cast, rules.classes.get(cid), k);
         const tce = ((_t = (_s = hero.house) === null || _s === void 0 ? void 0 : _s.opt) === null || _t === void 0 ? void 0 : _t.tce) === true;
         const fromLevels = new Set(bookOf(w, cid));
+        const adds = classAdds(w.owned, cast.list);
         const once = new Set();
         const twice = new Set();
         for (const id of list)
@@ -1419,7 +1428,7 @@ function state(r, hero, rules, w) {
             const sp = rules.spells.get(id);
             if (!sp)
                 r.add(p, `заклинания «${id}» нет`);
-            else if (!sp.lists.includes(cast.list) && !(tce && ((_u = sp.listsOpt) === null || _u === void 0 ? void 0 : _u.includes(cast.list))))
+            else if (!onClassList(sp, cast.list, tce, adds))
                 r.add(p, `«${id}» нет в списке «${cast.list}»`);
             else if (sp.lvl < 1 || sp.lvl > max)
                 r.add(p, `«${id}» ${sp.lvl} круга, а переписать можно 1–${max}`);
@@ -1441,8 +1450,9 @@ function state(r, hero, rules, w) {
             continue;
         }
         const max = maxSpellLvl(cast, cls, k);
-        const tce = ((_w = (_v = hero.house) === null || _v === void 0 ? void 0 : _v.opt) === null || _w === void 0 ? void 0 : _w.tce) === true;
+        const tce = ((_v = (_u = hero.house) === null || _u === void 0 ? void 0 : _u.opt) === null || _v === void 0 ? void 0 : _v.tce) === true;
         const book = cast.kind === 'book' ? new Set(bookOf(w, cid, s)) : null;
+        const adds = classAdds(w.owned, cast.list);
         for (const id of list) {
             const sp = rules.spells.get(id);
             if (book) {
@@ -1455,7 +1465,7 @@ function state(r, hero, rules, w) {
             }
             else if (!sp)
                 r.add(p, `заклинания «${id}» нет`);
-            else if (!sp.lists.includes(cast.list) && !(tce && ((_x = sp.listsOpt) === null || _x === void 0 ? void 0 : _x.includes(cast.list))))
+            else if (!onClassList(sp, cast.list, tce, adds))
                 r.add(p, `«${id}» нет в списке «${cast.list}»`);
             else if (sp.lvl < 1 || sp.lvl > max)
                 r.add(p, `«${id}» ${sp.lvl} круга, а готовить можно 1–${max}`);
@@ -1466,7 +1476,7 @@ function state(r, hero, rules, w) {
         const own = list.filter((id) => !always.has(id));
         const lim = prepLimit(rules, w, cid);
         if (lim !== null && own.length > lim)
-            r.add(p, `подготовлено ${own.length}, а можно ${lim}`);
+            r.add(p, `подготовлено ${own.length}, а больше ${lim} не бывает ни с какой вещью`);
     }
 }
 function attuneMax(rules, w) {
