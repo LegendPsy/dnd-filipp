@@ -13,7 +13,7 @@ import { slotOwn, ritualOf, quickRitual, longCast, QUICK_RITUAL } from './ritual
 import { actRec, d20Total, durSecs, durText } from './ctx.js';
 import { PACT_RES, attunedCount, inspReroll } from './derive.js';
 import { bodyResOff, breakConc, concAfterRoll, condOff, damage, endAct, endOn, formOff, healBy, tempBy } from './life.js';
-import { bodyBasic, bodyGo, bodySpell, bodyWords } from './forms.js';
+import { BODY_GO, bodyBasic, bodySpell, bodyWords } from './forms.js';
 import { summonPlan, summonCast, touchBy } from './summons.js';
 import { rollDie } from './dice.js';
 import { rowCtx, triggersOf, whenFits, fitIf, condsText, foeMods, throwRow } from './when.js';
@@ -953,7 +953,7 @@ export function cast(c, cmd) {
   // тело облика (core/forms.js): заклинание вещи и умения уже проверено в use, волна дикой магии срабатывает сама
   if (sh.body && !c.viaAct && !sh.spells.some((/** @type {any} */ s) => s.id === rec.id)) {
     const why = sh.off.find((/** @type {any} */ x) => x.kind === 'spell' && x.id === rec.id)?.why || bodySpell(sh.body, rec);
-    if (why) c.no('form', bodyWords(why, sh.body, rec.n), { go: bodyGo(sh.body) });
+    if (why) c.no('form', bodyWords(why, sh.body, rec.n), { go: BODY_GO });
   }
   if (sh.no.cast) {
     // откуда запрет: доспех без владения — снять его; Ярость и подобное — дождаться конца эффекта
@@ -1861,7 +1861,7 @@ export function attack(c, cmd) {
     const x = (c.h.bag?.items || []).find((/** @type {any} */ y) => y.uid === cmd.with || y.id === cmd.with);
     const why = sh.off.find((/** @type {any} */ y) => y.id === cmd.with || (x && y.kind === 'attack' && y.id === x.uid))?.why;
     const n = x ? x.name || c.rules.items.get(x.id ?? x.base)?.n : c.rules.acts.get(cmd.with)?.a?.n || c.rules.spells.get(cmd.with)?.n;
-    if (why) c.no('form', bodyWords(why, sh.body, n || 'эта атака'), { go: bodyGo(sh.body) });
+    if (why) c.no('form', bodyWords(why, sh.body, n || 'эта атака'), { go: BODY_GO });
   }
   if (!row) c.no('none', 'Такой атаки у героя нет. Возьмите оружие в руки', { go: 'item.wear' });
   // цель боя: по ней решаются отметки (Сглаз, Клятва вражды); её имя — для «очарованный не бьёт очаровавшего»
@@ -2485,7 +2485,7 @@ export function use(c, cmd) {
   if (sh.body && !view) {
     const why = basic ? bodyBasic(sh.body, basic.id, c.rules) : sh.off.find((/** @type {any} */ x) => x.kind === 'act' && x.id === cmd.act)?.why;
     const g = c.rules.acts.get(cmd.act);
-    if (why) c.no('form', bodyWords(why, sh.body, basic?.n || g?.a?.n || c.rules.spells.get(g?.a?.spell)?.n || c.rules.items.get(g?.owner?.id)?.n || cmd.act), { go: bodyGo(sh.body) });
+    if (why) c.no('form', bodyWords(why, sh.body, basic?.n || g?.a?.n || c.rules.spells.get(g?.a?.spell)?.n || c.rules.items.get(g?.owner?.id)?.n || cmd.act), { go: BODY_GO });
   }
   if (!view && !basic) c.no('none', 'Такого умения у героя нет');
   if (view?.recharge && !view.recharge.ready) c.no('recharge', `«${view.n}» ещё не готово: в начале вашего хода бросается к6, на ${view.recharge.at}–6 оно вернётся. Короткий отдых возвращает его сразу`);

@@ -1,21 +1,28 @@
 // Облик на экранах: Дикий облик, Превращение и любой облик ядра (state.form), и облики своего тела (sheet.look.own).
-// Весь лист в облике — лист облика (Алексей 2026-12-23): шапку рисует top.js, числа и плитки приходят из ядра уже
+// Лист в облике — лист облика (Алексей 2026-12-23): шапку рисует top.js, числа и плитки приходят из ядра уже
 // от его тела, здесь знак «снять» с окном последствий, окно «кто я сейчас» и вкладки вещей, которых в облике нет.
+// Боковые шторки — исключение (Алексей в тот же день: «шторки — это прям такой оплот твоего понимания, что происходит»):
+// они остаются шторками героя, со всем его набором (heroCtx), а чего в облике нельзя, то тускло и ведёт сюда (offSheet).
 // Стать зверем: плитка умения («Дикий облик») открывает описание, в нём кнопка «Выбрать облик»: описание закрывается,
 // открывается окно выбора (enterSheet). Тем же окном выбирают существо для «Дикого спутника» (creatureSheet).
 // Выбор зверя — список с поиском по имени, показателем опасности, хитами и движением (вопрос ядра need: creature).
 // Экран ничего не считает: облик ведёт ядро (form.enter через умение, form.leave), лист зверя — derive (sheet.form).
 
 import { CREATURE_TYPES, SIZES } from '../format/dict.js';
-import { el, btn, say } from './tabs/parts.js';
+import { el, btn, say, sayMarked } from './tabs/parts.js';
 import { plural, MOVE_WORDS } from './words.js';
 import { tileOf, tileEl, costSign, costOpen } from './tile.js';
 import { pickList } from './picks.js';
 import { hideGlyph } from './being-signs.js';
 import { actsOf } from './drawer.js';
+import { leftOf } from './res.js';
 import { modeSwitch } from './modes.js';
 import { lineIcon } from './icons.js';
 import { itemSheet } from './tabs/bag.js';
+import { noLine } from './tabs/fight.js';
+import { descSheet, hasDesc } from './desc.js';
+import { featSheet } from './magic.js';
+import { BODY_GO, heroSheet, heroWords } from '../core/forms.js';
 
 /** Облик сейчас (лист зверя), если он есть. @param {any} ctx */
 export function formNow(ctx) {
@@ -113,7 +120,7 @@ export function leavePlan(ctx) {
   if (st.conc?.id === f.via) rows.push({ k: 'Концентрация', v: `Закончится: ею держится «${via.n}».` });
   rows.push({ k: 'Вернётся', v: [s.off.some((/** @type {any} */ x) => x.kind === 'spell') ? 'заклинания' : '', 'умения', s.shows.gear ? '' : 'вещи', 'ваши плитки на «Бое»'].filter(Boolean).join(', ').replace(/^./, (c) => c.toUpperCase()) + '.' });
   const again = via.spell ? `Чтобы превратиться снова, «${via.n}» придётся наложить ещё раз.`
-    : via.left ? (via.left.left > 0 ? `Чтобы превратиться снова, потратите ещё один «${via.n}»: осталось ${via.left.left} из ${via.left.max}.` : `Превратиться снова не выйдет до отдыха: «${via.n}» потрачен весь.`)
+    : via.left ? (via.left.left > 0 ? `Чтобы превратиться снова, потратите ещё один «${via.n}»: ${leftOf(via.left.left, via.left.max)}.` : `Превратиться снова не выйдет до отдыха: «${via.n}» потрачен весь.`)
       : 'То, что вы потратили на облик, не вернётся.';
   return { n: f.n, rows, cmd: { t: 'form.leave' }, ...(via.spell ? {} : { cost: 'bonus' }), again };
 }
@@ -151,8 +158,36 @@ export function leaveSheet(ctx) {
 }
 
 /**
- * Кто я сейчас: окно по имени облика в шапке. Чем принят, сколько ещё держится, кто под обликом. Числа тела здесь не
- * повторяются: ими занят весь лист.
+ * Экран глазами самого героя: тот же ctx, а лист — без облика, с пометками, чего сейчас нельзя (core/forms.js
+ * heroSheet). По нему боковые шторки собирают состав; нажатия на доступное идут обычным ctx. Облика нет — тот же ctx.
+ * @param {any} ctx @returns {any}
+ */
+export function heroCtx(ctx) {
+  const own = heroSheet(ctx.sheet, ctx.rules);
+  return own === ctx.sheet ? ctx : Object.create(ctx, { sheet: { value: own } });
+}
+
+/**
+ * Плитка шторки, которую в этом облике не применить: описание целиком, а под названием — почему и кнопка «Снять облик».
+ * @param {any} ctx @param {any} h heroCtx(ctx)
+ * @param {{no: any, n: string, refs?: string[], f?: any, note?: string}} o no — причина из листа; refs — где искать
+ *   описание, по порядку; f — особенность без кнопки
+ */
+export function offSheet(ctx, h, o) {
+  const act = (/** @type {HTMLElement} */ box) => {
+    const out = el('div', 'ft-note ft-lack');
+    noLine(ctx, out, { n: heroWords(ctx.sheet, o.no, o.n), go: BODY_GO }, () => {});
+    box.append(out);
+  };
+  if (o.f) { featSheet(h, o.f, act); return; }
+  const ref = (o.refs || []).find((r) => hasDesc(h, r));
+  if (ref) { descSheet(h, ref, act); return; }
+  ctx.drawer.show({ title: o.n, body: (/** @type {HTMLElement} */ box) => { act(actsOf(box)); if (o.note) say(box, o.note); } });
+}
+
+/**
+ * Кто я сейчас: окно по имени облика в шапке. Чем принят, сколько ещё держится, кто под обликом и что умеет само тело
+ * (острый нюх, тактика стаи). Числа тела здесь не повторяются: ими занят весь лист.
  * @param {any} ctx
  */
 export function formInfo(ctx) {
@@ -172,9 +207,19 @@ export function formInfo(ctx) {
       row('Под обликом', `${ctx.hero.who?.name || 'Герой'}: хиты ${ctx.sheet.hp.cur} из ${ctx.sheet.hp.max}, класс доспеха ${own.ac ?? '—'}`);
       box.append(list);
       say(box, f.kind === 'poly'
-        ? 'Сейчас весь лист показывает это существо: его характеристики, ум, спасброски и атаки. Свои умения, заклинания и вещи вернутся вместе с вашим телом.'
-        : 'Сейчас весь лист показывает этот облик. Сила, Ловкость и Телосложение его; Интеллект, Мудрость, Харизма и ваши владения остались с вами. Здесь только то, что в этом теле можно.');
+        ? 'Вкладки сейчас показывают это существо: его характеристики, ум, спасброски и атаки. Боковые шторки по-прежнему ваши: умения, заклинания и вещи стоят там тусклыми и вернутся вместе с вашим телом.'
+        : 'Вкладки сейчас показывают этот облик и то, что в этом теле можно. Сила, Ловкость и Телосложение его; Интеллект, Мудрость, Харизма и ваши владения остались с вами. Боковые шторки по-прежнему ваши: чего в этом теле нельзя, там тускло.');
       say(box, 'Урон сначала снимает хиты облика. Когда они кончатся, облик спадёт сам, а лишний урон перейдёт на ваши хиты.');
+      const traits = (c?.traits || []).filter((/** @type {any} */ t) => t.n && t.note);
+      if (traits.length) {
+        box.append(el('h3', 'fm-traits', 'Особенности облика'));
+        for (const t of traits) {
+          const d = el('div', 'fm-trait');
+          d.append(el('b', '', t.n));
+          sayMarked(d, t.note);
+          box.append(d);
+        }
+      }
     },
   });
 }

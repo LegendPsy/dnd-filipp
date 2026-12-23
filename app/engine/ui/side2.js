@@ -93,10 +93,10 @@ export function abilityBlock(ab, name, tiles) {
   return g;
 }
 
-/** Чьи это броски в облике зверя: строка над блоками. @param {string} n */
+/** Чьё тело сейчас меняет числа: строка над блоками. @param {string} n */
 export function blocksNote(n) {
   const h = el('h3', 's2-h s2-blocks-h');
-  h.append(el('span', '', 'Броски зверя'), el('small', 's2-h-note', n));
+  h.append(el('span', '', 'Броски'), el('small', 's2-h-note', n));
   return h;
 }
 

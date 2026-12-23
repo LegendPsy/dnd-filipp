@@ -253,27 +253,33 @@ test('вход «Все умения» на «Бое» открывает, по�
   await ctx.close();
 });
 
-test('облик зверя: заклинаний нет, особенности зверя есть; вышла из облика — всё вернулось', async () => {
+test('облик зверя: шторка остаётся шторкой героя, а чего в облике нельзя, то тускло; вышла из облика — всё ярко', async () => {
+  // Алексей 2026-12-23: «на шторке оставим друидские… чтобы это всегда было в доступе то, что в твоём персонаже»
   const { ctx, page, errors } = await sheet(browser, PHONES[1], { hero: 'druid' });
   const shut = async () => { await swipe(page, 60, 300); await page.waitForTimeout(450); };
-  const spells = page.locator('.mg2 .ft-card[data-tile="spell"]');
+  const names = () => page.$$eval('.mg2 .ft-card .ft-card-nm', (l) => l.map((x) => x.textContent));
+  const spells = page.locator('.mg2 .ft-card[data-tile="spell"]'), dim = page.locator('.mg2 .ft-card[data-tile="spell"].is-spent');
   await openByPill(page);
-  const before = await spells.count();
-  assert.ok(before > 0, 'у друида есть заклинания');
+  const before = await names(), bright = await dim.count();
+  assert.ok(await spells.count() > 0, 'у друида есть заклинания');
+  assert.equal(await page.locator('.mg2 .m2-say').count(), 0);
   await shut();
   await beShape(page, 'black-bear', { find: 'медведь' });
   await page.waitForSelector('.drawer-layer', { state: 'hidden' });
   await openByPill(page);
-  assert.equal(await spells.count(), 0, 'в Диком облике заклинания не накладываются');
-  assert.doesNotMatch(await page.locator('.mg2-layer').innerText(), /заклинани/i, 'о том, чего в облике нет, шторка не говорит');
-  assert.equal(await page.locator('.mg2-title').innerText(), 'Умения');
-  assert.ok(await page.locator('.mg2 .ft-card[data-tile="feat"]', { hasText: 'Чёрный медведь' }).count() > 0, 'особенности зверя подписаны обликом');
-  assert.ok(await page.locator('.mg2 .ft-card[data-tile="act"]').count() > 0, 'умения класса остаются');
+  assert.deepEqual(await names(), before, 'всё на своих местах, действий и особенностей зверя среди них нет');
+  assert.equal(await dim.count(), await spells.count(), 'в Диком облике заклинания не накладываются');
+  assert.match(await page.locator('.mg2 .m2-say').innerText(), /Чёрный медведь.*вернётся/, 'сказано, почему тускло');
   await shut();
+  // особенности зверя — в окне по его имени
+  await page.locator('.hero-top .ch-name').click();
+  await page.locator('.drawer-layer.is-open .fm-trait').first().waitFor();
+  await page.click('.drawer-close');
+  await page.waitForSelector('.drawer-layer', { state: 'hidden' });
   await leaveShape(page);
   await openByPill(page);
-  assert.equal(await spells.count(), before);
-  assert.equal(await page.locator('.mg2 .ft-card', { hasText: 'Чёрный медведь' }).count(), 0);
+  assert.deepEqual(await names(), before);
+  assert.equal(await dim.count(), bright);
   assert.deepEqual(errors, []);
   await ctx.close();
 });

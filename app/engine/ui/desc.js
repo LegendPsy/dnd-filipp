@@ -26,6 +26,7 @@ import { featureText, actText, anyText } from '../../texts/ru/describe.js';
 import { spellFacts, roman } from './words.js';
 import { setDescIndex } from './marks.js';
 import { sayMarked } from './tabs/parts.js';
+import { actsOf } from './drawer.js';
 import { BASIC_TEXT } from './tabs/fight.js';
 import { originOfRef, originOfSrc, originNode, optRec, subRaceName } from './origin.js';
 
@@ -190,14 +191,16 @@ export const hasDesc = (ctx, ref) => !!ref && !!descOf(ctx, ref);
 /**
  * Страница описания поверх открытой (drawer.push): «Назад» вернёт ровно туда, где нажали.
  * @param {any} ctx @param {string} ref
+ * @param {(box: HTMLElement) => void} [act] что стоит под названием, если отсюда что-то делают (offSheet, form.js)
  */
-export function descSheet(ctx, ref) {
+export function descSheet(ctx, ref, act) {
   const d = descOf(ctx, ref);
   if (!d) return;
   ctx.drawer.push({
     title: d.title, sub: d.sub, read: true,
     body: (/** @type {HTMLElement} */ box) => {
       box.dataset.desc0 = ref;
+      act?.(actsOf(box));
       const o = originBox(ctx, d.origin, d.title);
       if (o) box.append(o);
       if (d.facts?.length) {

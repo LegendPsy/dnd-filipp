@@ -15,8 +15,9 @@ import { splitIf } from './mods.js';
  *  no, list (только класса list, материальные компоненты mat: no — нельзя, free — дешёвые можно не иметь), yes; atk — можно атаковать.
  * @typedef {{kind: string, key: string, n: string, via?: string, c?: any, self: boolean, mind: boolean, gear: boolean, hold: boolean,
  *   ask: boolean, hands: boolean, voice: boolean, body: boolean, cast: string, list?: string, mat?: string, atk: boolean}} Body
- * Почему в этом теле нельзя: cast, list, mat, voice, gear, hands, body, self, atk.
- * @typedef {'cast'|'list'|'mat'|'voice'|'gear'|'hands'|'body'|'self'|'atk'} BodyNo
+ * Почему в этом теле нельзя: cast, list, mat, voice, gear, hands, body, self, atk; form — другой облик поверх этого;
+ * worn — это умение и дало нынешний облик (только в листе шторок, heroSheet).
+ * @typedef {'cast'|'list'|'mat'|'voice'|'gear'|'hands'|'body'|'self'|'atk'|'form'|'worn'} BodyNo
  */
 
 /**
@@ -103,7 +104,7 @@ export function bodyAct(body, a, owner, rules, sctx, o = {}) {
   // только бросить камень рукой или прочесть вслух новое тело должно уметь
   if (o.from) return lacks(body, needOf(rules, a.id));
   // уже в чужом теле: принять другое — сначала вернуться в своё
-  if (a.form && body.kind !== 'own') return 'self';
+  if (a.form && body.kind !== 'own') return 'form';
   if (owner?.kind === 'item') return body.hold ? (a.spell && body.cast === 'no' ? 'cast' : '') : 'gear';
   if (!body.self) return 'self';
   // «в диком облике» — а тело чужое по-другому (Изменение формы)
@@ -198,7 +199,7 @@ export function bodyMods(c) {
  * Почему нельзя — словами «что сделать» (отказ команды). @param {BodyNo} why @param {Body} body @param {string} n имя умения или заклинания
  */
 export function bodyWords(why, body, n) {
-  const back = body.kind === 'own' ? 'Сначала закончите этот эффект' : 'Сначала снимите облик';
+  const back = 'Сначала снимите облик';
   const who = body.kind === 'own' ? `Пока действует «${body.n || 'этот облик'}»` : `В облике «${body.n}»`;
   switch (why) {
     case 'cast': return `${who} заклинания не накладываются. ${back}`;
@@ -209,12 +210,14 @@ export function bodyWords(why, body, n) {
     case 'hands': return `${who} нет рук, а «${n}» без них не сделать. ${back}`;
     case 'body': return `«${n}» — это ваше тело, а сейчас вы «${body.n}». ${back}`;
     case 'atk': return `${who} атаковать нельзя. ${back}`;
-    default: return `${who} своих умений нет. ${back}`;
+    case 'form': return `Вы уже «${body.n}». Чтобы принять другой облик, сначала снимите этот`;
+    // своих умений нет только в Превращении; в прочих обликах не работает одно это
+    default: return body.self ? `${who} «${n}» не работает. ${back}` : `${who} своих умений нет. ${back}`;
   }
 }
 
-/** Куда вести отказ: вернуть облик или закончить эффект. @param {Body} body */
-export const bodyGo = (body) => (body.kind === 'own' ? `act:${body.key}` : 'form.leave');
+/** Куда вести отказ: окно «Снять облик?» одно и для чужого тела, и для своего под запретом эффекта (ui/form.js leavePlan). */
+export const BODY_GO = 'form.leave';
 
 /** Умение, которым принят нынешний облик: он уже на герое, повторять нечего, и плитки у него нет. @param {any} sheet @param {string} id */
 export const wornAct = (sheet, id) => !!sheet.look?.own && sheet.look.id === id;
@@ -234,4 +237,50 @@ export function lookOf(hero, rules, selfEff) {
     if (id) return { key: id, n: e.rec?.n ?? rules.spells.get(id)?.n ?? rules.acts.get(id)?.a?.n ?? id, own: true, id: e.a.id };
   }
   return null;
+}
+
+/**
+ * ЛИСТ ШТОРОК (Алексей 2026-12-23: «на шторке оставим друидские… чтобы это всегда было в доступе то, что в твоём
+ * персонаже; если облик влияет на спасброски, на характеристики, это всё отражается»). Состав тот же, что без облика:
+ * умения, заклинания, вещи и особенности героя. Что в этом теле можно, берётся из нынешнего листа, с его числами; чего
+ * нельзя, стоит на своём месте с пометкой no (BodyNo). Действий самого существа здесь нет: они на «Бое».
+ * @param {any} s лист (derive) @param {any} rules @returns {any} облика нет — тот же лист
+ */
+export function heroSheet(s, rules) {
+  const base = (/** @type {string|undefined} */ id) => (id && rules.acts.get(id)?.a?.as) || id;
+  const via = base(s.look?.own ? s.look.id : s.body?.via);
+  /** @param {any} a */
+  const worn = (a) => (via && base(a.id) === via && !a.from ? { ...a, no: 'worn' } : a);
+  if (!s.home) return s.look?.own ? { ...s, look: null, acts: s.acts.map(worn) } : s;
+  const h = heroSheet(s.home, rules);
+  /** @param {string} kind @param {string} id @returns {BodyNo} */
+  const why = (kind, id) => s.off.find((/** @type {any} */ x) => x.kind === kind && x.id === id)?.why || 'self';
+  /** Состав home, а сама запись — нынешняя, если она в этом теле есть. @param {any[]} list @param {any[]} now @param {(x: any) => string} key @param {(x: any) => BodyNo} no */
+  const mix = (list, now, key, no) => {
+    const at = new Map(now.map((x) => [key(x), x]));
+    return list.map((x) => { const y = at.get(key(x)); return y ? { ...y, ...(x.no ? { no: x.no } : {}) } : { ...x, no: no(x) }; });
+  };
+  const actKey = (/** @type {any} */ a) => `${a.id}|${a.item || ''}`;
+  const acts = mix(h.acts, s.acts, actKey, (a) => why('act', a.id));
+  const had = new Set(acts.map(actKey));
+  const spells = mix(h.spells, s.spells, (x) => `${x.id}|${x.cls || ''}|${x.res || ''}`, (x) => why('spell', x.id));
+  const feats = new Map(s.feats.map((/** @type {any} */ f) => [`${f.id}|${f.from}`, f.no]));
+  return {
+    ...h,
+    // умение, которое ждёт облика («Лечение ячейкой в облике»), в своём теле не показано, а сейчас доступно
+    acts: [...acts, ...s.acts.filter((/** @type {any} */ a) => a.src?.kind !== 'creature' && !had.has(actKey(a)))].map(worn),
+    spells,
+    feats: h.feats.map((/** @type {any} */ f) => { const no = feats.get(`${f.id}|${f.from}`); return no ? { ...f, no } : f; }),
+    attacks: mix(h.attacks, s.attacks, (a) => `${a.kind}|${a.uid || a.with || a.act}`, () => 'self'),
+    // сложность и атака заклинаний: можно накладывать — нынешние, нельзя — те, что вернутся
+    spellcasting: s.spells.length ? s.spellcasting : h.spellcasting,
+    /** Почему в этом теле нельзя записи книги (ритуал). @param {any} rec @param {string} cls */
+    bookNo: (rec, cls) => bodySpell(s.body, rec, { cls }),
+  };
+}
+
+/** Слова для записи листа шторок с пометкой no. @param {any} s нынешний лист @param {BodyNo} why @param {string} n имя @returns {string} */
+export function heroWords(s, why, n) {
+  if (why === 'worn' || !s.body) return `«${n}» уже действует: вы «${s.look?.n || s.body?.n}». Начать заново можно, когда снимете облик`;
+  return bodyWords(why, s.body, n);
 }

@@ -44,11 +44,12 @@ import { tabIcon } from './magic-tabs.js';
 import { srcRef, hasDesc, onName, descSheet } from './desc.js';
 import { openStock } from './tabs/character2.js';
 import { originOfFeat } from './origin.js';
+import { heroCtx, offSheet } from './form.js';
 
 /** @typedef {import('./tile.js').Tile} Tile */
 /**
  * Плитка листа: что на ней (tile.js), что делает нажатие, класс и добавка окна.
- * @typedef {{t: Tile, tap: (e: Event) => void, cls: string, note?: string, lit?: boolean, alt?: string}} Cell
+ * @typedef {{t: Tile, tap: (e: Event) => void, cls: string, note?: string, lit?: boolean, alt?: string, state?: string}} Cell
  * Группа: заголовок словами (имя, круг, остаток в желобке, тихая приписка; open — заголовок сам открывает описание;
  * quiet — нажимается, но выглядит как обычный заголовок: ни стрелки, ни новой высоты) и плитки.
  * @typedef {{n: string, lvl?: number, res?: () => HTMLElement, small?: string, open?: () => void, quiet?: boolean}} Head
@@ -88,13 +89,25 @@ export function featSrc(ctx, f, form) {
  * @param {any} ctx @returns {{sections: Section[], form: ReturnType<typeof magicOf>['form']}}
  */
 export function magicSections(ctx) {
-  const m = magicOf(ctx);
-  const s = ctx.sheet;
+  // шторка — оплот героя: состав тот же и в облике (form.js heroCtx); доступное жмётся обычным ctx
+  const h = heroCtx(ctx);
+  const m = magicOf(h);
+  const s = h.sheet;
+  /**
+   * Чего в этом облике нельзя: плитка на своём месте, но тусклая, нажатие — описание и «Снять облик».
+   * @param {any} no причина из листа (нет — плитка как есть) @param {Omit<Parameters<typeof offSheet>[2], 'no'>} o @param {Cell} c @returns {Cell}
+   */
+  const shut = (no, o, c) => (!no ? c : {
+    ...c, tap: (e) => { if (!onName(e)) offSheet(ctx, h, { no, ...o }); },
+    ...(no === 'worn' ? { state: 'действует' } : { lit: false, t: { ...c.t, spent: true } }),
+  });
+  /** @param {any} a */
+  const actInfo = (a) => ({ n: actLabel(a), refs: a.spell && a.item ? [`spell:${a.spell}`, `item:${a.src?.id}`] : [`act:${a.id}`, ...(a.item ? [`item:${a.src?.id}`] : [])], note: a.note });
   /** @type {Section[]} */
   const out = [];
   /** @param {any} a @param {string} [head] @returns {Cell} */
-  const actCell = (a, head) => ({
-    t: tileOf(ctx, { kind: 'act', act: a, head }), cls: 'm2-act',
+  const actCell = (a, head) => shut(a.no, actInfo(a), {
+    t: tileOf(h, { kind: 'act', act: a, head }), cls: 'm2-act',
     tap: (e) => { if (onName(e)) return; openPinned(ctx, { k: 'act', id: a.id }) || ctx.drawer.show({ title: actLabel(a), body: (/** @type {HTMLElement} */ box) => say(box, a.note || '') }); },
   });
 
@@ -103,13 +116,13 @@ export function magicSections(ctx) {
   const acts = [];
   for (const p of m.pools) {
     const src = s.res?.[p.id]?.src;
-    const ref = p.acts.length ? undefined : srcRef(ctx, src);
+    const ref = p.acts.length ? undefined : srcRef(h, src);
     acts.push({
       key: `pool:${p.id}`,
       head: {
         n: p.n, res: () => pips(p.left, p.max, 'pip-stone ' + resLook(p.id, src)),
         // запас без кнопок читает своё умение; запас с кнопками — то же окно, что место запаса на «Персонаже»
-        ...(ref && hasDesc(ctx, ref) ? { open: () => descSheet(ctx, ref) } : { open: () => openStock(ctx, p.id), quiet: true }),
+        ...(ref && hasDesc(h, ref) ? { open: () => descSheet(h, ref) } : { open: () => openStock(ctx, p.id), quiet: true }),
       },
       cells: p.acts.map((/** @type {any} */ x) => actCell(x.a, p.id)),
     });
@@ -154,8 +167,8 @@ export function magicSections(ctx) {
         head: lvl
           ? { n: 'круг', lvl, ...(slot ? { res: () => pips(slot.left, slot.max, 'pip-gem ' + resClass('slot')), ...slotsRead } : {}) }
           : { n: 'Заговоры', small: 'без ячеек' },
-        cells: m.spells.filter((x) => x.rec.lvl === lvl).map((x) => ({
-          t: tileOf(ctx, { kind: 'spell', rec: x.rec, sp: x.sp, srcs: x.srcs }), cls: 'm2-sp',
+        cells: m.spells.filter((x) => x.rec.lvl === lvl).map((x) => shut(x.srcs.every((y) => y.no) && x.sp.no, { n: x.rec.n, refs: [`spell:${x.rec.id}`] }, {
+          t: tileOf(h, { kind: 'spell', rec: x.rec, sp: x.srcs.find((y) => !y.no) || x.sp, srcs: x.srcs }), cls: 'm2-sp',
           tap: () => { openPinned(ctx, { k: 'spell', id: x.rec.id }); },
         })),
       });
@@ -176,14 +189,14 @@ export function magicSections(ctx) {
     if (one.length) {
       groups.push({ key: 'items', cells: one.map((x) => {
         const a = x.acts[0];
-        return { t: tileOf(ctx, { kind: 'act', act: a }), cls: 'm2-item', tap: () => { openPinned(ctx, { k: 'act', id: a.id }) || itemSheet(ctx, x.uid); } };
+        return shut(a.no, actInfo(a), { t: tileOf(h, { kind: 'act', act: a }), cls: 'm2-item', tap: () => { openPinned(ctx, { k: 'act', id: a.id }) || itemSheet(ctx, x.uid); } });
       }) });
     }
     for (const x of m.items.filter((y) => y.acts.length > 1)) {
       groups.push({
         key: `item:${x.uid}`,
         head: { n: x.q !== undefined ? `${x.n} · ${x.q}` : x.n, res: x.ch ? () => pips(x.ch.left, x.ch.max, 'pip-gem ' + resClass('charge')) : undefined, open: () => itemSheet(ctx, x.uid) },
-        cells: x.acts.map((/** @type {any} */ a) => ({ t: tileOf(ctx, { kind: 'act', act: a, head: x.uid }), cls: 'm2-item', tap: () => { openPinned(ctx, { k: 'act', id: a.id }) || itemSheet(ctx, x.uid); } })),
+        cells: x.acts.map((/** @type {any} */ a) => shut(a.no, actInfo(a), { t: tileOf(h, { kind: 'act', act: a, head: x.uid }), cls: 'm2-item', tap: () => { openPinned(ctx, { k: 'act', id: a.id }) || itemSheet(ctx, x.uid); } })),
       });
     }
     out.push({ key: 'items', title: 'Предметы', tab: TAB_WORDS.items, groups });
@@ -194,8 +207,8 @@ export function magicSections(ctx) {
     out.push({ key: 'feats', title: 'Особенности', tab: TAB_WORDS.feats, note: 'Работают сами, без кнопки.', groups: [{
       key: 'feats',
       cells: m.feats.map((/** @type {any} */ f) => {
-        const src = featSrc(ctx, f, m.form?.n || '');
-        return { t: tileOf(ctx, { kind: 'feat', f }), cls: 'm2-ft is-auto', note: src.n, alt: src.alt, lit: true, tap: () => featSheet(ctx, f) };
+        const src = featSrc(h, f, m.form?.n || '');
+        return shut(f.no, { n: f.n, f }, { t: tileOf(h, { kind: 'feat', f }), cls: 'm2-ft is-auto', note: src.n, alt: src.alt, lit: true, tap: () => featSheet(h, f) });
       }),
     }] });
   }
@@ -204,8 +217,8 @@ export function magicSections(ctx) {
   if (m.book.length) {
     /** @type {Group[]} */
     const groups = [];
-    /** @param {{rec: any}} b */
-    const cell = (b) => ({ t: tileOf(ctx, { kind: 'book', rec: b.rec }), cls: 'm2-bk', tap: () => bookSheet(ctx, b.rec) });
+    /** @param {{rec: any, no?: string}} b */
+    const cell = (b) => shut(b.no, { n: b.rec.n, refs: [`spell:${b.rec.id}`] }, { t: tileOf(h, { kind: 'book', rec: b.rec }), cls: 'm2-bk', tap: () => bookSheet(ctx, b.rec) });
     // ритуалы — первыми: из всей книги только их можно провести, не готовя, и искать их по кругам среди сотни записей незачем
     const rits = m.book.filter((b) => b.rec.ritual);
     const rest = m.book.filter((b) => !b.rec.ritual);
@@ -271,8 +284,7 @@ export function mountMagic2(app, ctx) {
   panel.setAttribute('aria-label', 'Умения и магия');
   const main = el('div', 'mg2-main');
   const top = el('header', 'mg2-top');
-  const title = el('h2', 'mg2-title', 'Умения и магия');
-  top.append(title);
+  top.append(el('h2', 'mg2-title', 'Умения и магия'));
   /*
    * Монеты цены хода (их вид выбрал Алексей 2026-12-19): нажал — монета вдавлена и обведена своим цветом, на листе
    * осталось только то, что тратит эту часть хода; ещё раз — лист как был. Без таймеров и мигания.
@@ -415,13 +427,13 @@ export function mountMagic2(app, ctx) {
   /** Собрать лист заново: разделы, группы, плитки. Прокрутку не трогает. */
   function build() {
     const { sections } = magicSections(ctx);
-    // нечего накладывать (облик) — и в заголовке слова о магии нет
-    title.textContent = ctx.sheet.body && !sections.some((x) => x.key === 'spells' || x.key === 'book') ? 'Умения' : 'Умения и магия';
     const list = hl ? onlyCost(sections, hl) : sections;
     body.replaceChildren();
     secs = [];
     /** @type {string[]} */
     const says = [];
+    // шторка героя в облике: почему часть плиток тусклая и как их вернуть
+    if (ctx.sheet.body && !hl && sections.some((x) => x.groups.some((g) => g.cells.some((c) => c.lit === false)))) says.push(`Сейчас вы «${ctx.sheet.body.n}». Тусклое вернётся, когда снимете облик.`);
     if (hl && !list.length) says.push(`Нет ничего, что тратит ${COST_ACC[hl]}. Нажмите монету ещё раз, и вернётся всё.`);
     else if (!list.length) says.push('У героя пока нет заклинаний и умений с кнопкой. Они появятся здесь сами, когда герой их получит.');
     const line = says.filter(Boolean).join(' ');
@@ -438,7 +450,7 @@ export function mountMagic2(app, ctx) {
         if (g.cells.length) {
           const grid = markPlace(el('div', 'm2-grid'), `right.${sec.key}`);
           for (const c of g.cells) {
-            const b = tileEl(c.t, c.tap, { cls: c.cls, note: c.note, lit: c.lit });
+            const b = tileEl(c.t, c.tap, { cls: c.cls, note: c.note, lit: c.lit, ...(c.state ? { state: c.state } : {}) });
             if (c.alt) b.dataset.alt = c.alt;
             cells.set(b, c);
             grid.append(b);
