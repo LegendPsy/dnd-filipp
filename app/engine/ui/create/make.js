@@ -16,6 +16,7 @@ import { GEN, buyCost } from '../../create/scores.js';
 import { createDrawer } from '../drawer.js';
 import { enablePress } from '../press.js';
 import { el, btn, sayMarked } from '../tabs/parts.js';
+import { stepBtn } from '../kit.js';
 import { signed, plural } from '../words.js';
 import { shrink } from '../portrait.js';
 import { raceTexts, raceFeatText } from '../../../texts/ru/races/index.js';
@@ -493,12 +494,9 @@ export function mountCreate(root, opts) {
           if (buy) { const cst = buyCost(next); if (cst === null || cst > D.POINT_BUY_TOTAL) return; }
           put('scores', next);
         };
-        const minus = btn('mk-step-b', () => step(-1));
-        minus.textContent = '−';
-        minus.setAttribute('aria-label', `${D.ABILITY_NAMES[/** @type {keyof typeof D.ABILITY_NAMES} */ (a)]} меньше`);
-        const plusB = btn('mk-step-b', () => step(1));
-        plusB.textContent = '+';
-        plusB.setAttribute('aria-label', `${D.ABILITY_NAMES[/** @type {keyof typeof D.ABILITY_NAMES} */ (a)]} больше`);
+        const abN = D.ABILITY_NAMES[/** @type {keyof typeof D.ABILITY_NAMES} */ (a)];
+        const minus = stepBtn(-1, () => step(-1), { say: `${abN} меньше` });
+        const plusB = stepBtn(1, () => step(1), { say: `${abN} больше` });
         const ctl = el('div', 'mk-ab-ctl');
         ctl.append(minus, num, plusB);
         tile.append(name, ctl, fx);

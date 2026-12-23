@@ -16,6 +16,8 @@ import { dice } from './tabs/bag.js';
 const SPEED = /** @type {Record<string, string>} */ ({ walk: 'скорость', fly: 'полёт', swim: 'плавание', climb: 'лазание', burrow: 'копание' });
 const SAVE = /** @type {Record<string, string>} */ ({ str: 'спасбросок Силы', dex: 'спасбросок Ловкости', con: 'спасбросок Телосложения', int: 'спасбросок Интеллекта', wis: 'спасбросок Мудрости', cha: 'спасбросок Харизмы' });
 
+const NO_PROF = 'нет владения';
+
 /** Атака этой вещью словами: «1к8 + 3 рубящий». @param {any} sheet @param {string} uid */
 function hitOf(sheet, uid) {
   const a = (sheet.attacks || []).find((/** @type {any} */ x) => x.uid === uid && x.kind === 'weapon');
@@ -74,9 +76,11 @@ export function tryWords(t, off = []) {
   // урон первым: он главное, а при тесноте с конца отпадает меньшее
   const hit = t.hit.split(' · ').reverse().filter(Boolean);
   const bad = news.filter((s) => !s.up), good = news.filter((s) => s.up);
+  // без владения вещь мешает всему герою: об этом раньше чисел, конец строки может не войти
+  const no = bad.findIndex((s) => s.n === NO_PROF);
   return {
-    words: [...hit, ...good.map(say), ...kept.map((o) => `${o.n} ${o.was} как сейчас`), ...bad.map(say), t.tune ? 'после настройки' : ''].filter(Boolean).join(' · '),
-    dir: news.length ? (good.length && !bad.length ? 'up' : bad.length && !good.length ? 'low' : '') : '',
+    words: [...(no >= 0 ? bad.splice(no, 1).map(say) : []), ...hit, ...good.map(say), ...kept.map((o) => `${o.n} ${o.was} как сейчас`), ...bad.map(say), t.tune ? 'после настройки' : ''].filter(Boolean).join(' · '),
+    dir: no >= 0 ? 'low' : good.length && !bad.length ? 'up' : bad.length && !good.length ? 'low' : '',
   };
 }
 
@@ -104,7 +108,7 @@ function diff(a, b, uid) {
   });
   const quiet = (/** @type {any} */ s) => s.changes.get('dis.skill-stealth', undefined, s.hpOk).length > 0;
   if (quiet(a) !== quiet(b)) out.push({ n: quiet(b) ? 'Скрытность с помехой' : 'Скрытность без помехи', was: '', now: '', up: !quiet(b) });
-  if ((b.warn || []).includes(`no-prof-armor:${uid}`)) out.push({ n: 'вы этим не владеете', was: '', now: '', up: false });
+  if ((b.warn || []).includes(`no-prof-armor:${uid}`)) out.push({ n: NO_PROF, was: '', now: '', up: false });
   return out;
 }
 

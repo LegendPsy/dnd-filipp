@@ -113,7 +113,7 @@ export function parseToken(raw) {
  * @property {'none'|'light'|'medium'|'heavy'} armor
  * @property {boolean} shield
  * @property {Set<string>} wield     melee, ranged, one, two, none
- * @property {boolean} form
+ * @property {string} [form] чужое тело: wild, poly, shape (core/forms.js); нет — своё
  * @property {boolean} conc
  * @property {Set<string>} cond
  * @property {Set<string>} act       id действующих эффектов
@@ -137,7 +137,7 @@ export function stateToken(t, s) {
       break;
     case 'shield': ok = s.shield; break;
     case 'wield': ok = t.vals.some((v) => s.wield.has(v)); break;
-    case 'form': ok = s.form; break;
+    case 'form': ok = !!s.form && t.vals.includes(String(s.form)); break;
     case 'conc': ok = s.conc; break;
     case 'cond': ok = t.vals.some((v) => s.cond.has(v)); break;
     case 'act': ok = t.vals.some((v) => s.act.has(v)); break;

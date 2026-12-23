@@ -4,6 +4,7 @@
 
 import { evaluate } from '../format/formula.js';
 import { rollDice, cryptoSource } from '../core/dice.js';
+import { isUse } from '../core/ready.js';
 
 /** Инструменты шарлатана («Книга игрока»): вещи без записи в правилах, своими словами. */
 export const CON_TOOLS = [
@@ -191,6 +192,7 @@ export function handsFor(items, rules, cls) {
     if (off) take(off.it, 'off');
   }
   // всё остальное оружие из стартового набора — наготове (Алексей 2026-12-18): «Бой» показывает его и берёт в руку сам
-  for (const x of items) if (x.eq === undefined && recOf(x)?.cat === 'weapon') x.rdy = true;
+  // и то, чем пользуются прямо из сумки: зелья, масло, алхимический огонь (core/ready.js)
+  for (const x of items) if (x.eq === undefined && (recOf(x)?.cat === 'weapon' || isUse(rules, x))) x.rdy = true;
   return items;
 }

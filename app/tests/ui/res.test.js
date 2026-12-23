@@ -165,9 +165,9 @@ test('нет ячеек нужного круга: заклинание гасн
   await page.locator('.drawer-layer.is-open').waitFor();
   const row = page.locator('.drawer .fx-row').nth(2);
   assert.match(await row.locator('.fx-mid').textContent() || '', /осталось 2 из 2/);
-  await row.locator('.fx-b').first().click();
+  await row.locator('.k-step').first().click();
   await page.waitForTimeout(250);
-  await page.locator('.drawer .fx-row').nth(2).locator('.fx-b').first().click();
+  await page.locator('.drawer .fx-row').nth(2).locator('.k-step').first().click();
   await page.waitForTimeout(250);
   await page.click('.drawer-close');
   await page.waitForTimeout(400);

@@ -76,7 +76,7 @@ test('четыре телефона: характер виден, низ на э
         return {
           ways: [...document.querySelectorAll('.rl-way')].map((e) => { const r = e.getBoundingClientRect(); return { b: r.bottom, h: Math.round(r.height), w: Math.round(r.width) }; }),
           add: box('.rl-add'), bar: box('.tabbar'), top: box('.rl-top'), rolls: top.scrollHeight - top.clientHeight > 2,
-          seg: !(/** @type {HTMLElement} */ (document.querySelector('.rl-seg')).hidden), wide: document.documentElement.scrollWidth - innerWidth,
+          seg: !(/** @type {HTMLElement} */ (document.querySelector('.rl-nav > .mode-sw')).hidden), wide: document.documentElement.scrollWidth - innerWidth,
         };
       });
       const at = `${tag}, ${ph.name}`;
@@ -89,11 +89,11 @@ test('четыре телефона: характер виден, низ на э
       assert.equal(g.seg, g.rolls, `переключатель ровно тогда, когда лист листается — ${at}`);
       assert.ok(g.wide <= 0, at);
       if (g.rolls) {
-        const on = () => page.locator('.rl-seg-b.is-on').innerText();
+        const on = () => page.locator('.rl-nav .mode-sw-b.is-on').innerText();
         assert.match(await on(), /Роль/, at);
-        await page.locator('.rl-seg-b').nth(1).tap();
-        await page.waitForFunction(() => /Записи/.test(document.querySelector('.rl-seg-b.is-on')?.textContent || ''));
-        await page.locator('.rl-seg-b').nth(0).tap();
+        await page.locator('.rl-nav .mode-sw-b').nth(1).tap();
+        await page.waitForFunction(() => /Записи/.test(document.querySelector('.rl-nav .mode-sw-b.is-on')?.textContent || ''));
+        await page.locator('.rl-nav .mode-sw-b').nth(0).tap();
         await page.waitForFunction(() => document.querySelector('.rl-top')?.scrollTop === 0);
         assert.match(await on(), /Роль/, at);
       }
@@ -104,7 +104,7 @@ test('четыре телефона: характер виден, низ на э
 
 test('две кнопки не делают одно и то же: у каждой своё окно', { timeout: 120000 }, async () => {
   const { page, errs, close } = await openTalk(browser, full());
-  const sel = '.rl button:not(.rl-seg-b)';
+  const sel = '.rl button:not(.mode-sw-b)';
   const count = await page.locator(sel).count();
   /** @type {Set<string>} */ const seen = new Set();
   for (let i = 0; i < count; i++) {

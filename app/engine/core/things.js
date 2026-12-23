@@ -7,7 +7,9 @@ import { walkHero, castOf, maxSpellLvl } from '../format/hero.js';
 import { Report } from '../format/check.js';
 import { cast } from './actions.js';
 import { attunedCount } from './derive.js';
+import { fightPrefs } from './places.js';
 import { restShort } from './time.js';
+import { isArm, isUse } from './ready.js';
 import { boxOf, boxContents, isInside, ownWeight, RIFT } from './load.js';
 
 /** @typedef {import('./ctx.js').Ctx} Ctx */
@@ -99,6 +101,8 @@ export function itemAdd(c, cmd) {
     if (!(cmd.price >= 0)) c.no('bad', 'Цена: 0 и больше');
     it.price = cmd.price;
   }
+  // новая вещь к бою сама не встаёт: то, что было на «Бое», остаётся там отметками (ready.js)
+  readyInit(c);
   bag.items.push(it);
   c.emit('item.add', { uid });
   // проклятие «при себе» (камень неудачи) действует сразу, как вещь у героя — если он уже знает, что это за вещь
@@ -191,6 +195,7 @@ export function itemUnpack(c, cmd) {
   if (rec?.cat !== 'pack' || !rec.contains?.length) c.no('bad', 'Разобрать можно только набор снаряжения');
   const packs = it.n ?? 1;
   const bag = c.h.bag;
+  readyInit(c);
   bag.items = bag.items.filter((/** @type {any} */ x) => x !== it);
   c.emit('item.drop', { uid: it.uid, n: packs });
   /** @type {string[]} */
@@ -254,7 +259,7 @@ export function itemWear(c, cmd) {
   for (const x of off) {
     delete x.eq;
     // оружие, ушедшее из рук, остаётся подготовленным к бою: «Бой» по-прежнему его показывает
-    if (isWeapon(c, x)) x.rdy = true;
+    if (isArm(c.rules, x)) x.rdy = true;
     c.emit('item.off', { uid: x.uid });
   }
   it.eq = cmd.slot;
@@ -279,17 +284,23 @@ export function itemOff(c, cmd) {
 }
 
 /**
- * item.ready {uid, on}: оружие подготовлено к бою (Алексей 2026-12-18: «Экипировка» — что у меня наготове, а не что в руках).
- * Подготовленного может быть сколько угодно; «Бой» показывает его и при атаке берёт в руку сам, без траты хода.
- * Убрать из подготовленного — и из рук тоже.
+ * item.ready {uid, on}: взять к бою или убрать из боя (ready.js): оружие и вещи, которыми пользуются из сумки.
+ * Взятого может быть сколько угодно; оружие «Бой» при атаке берёт в руку сам, без траты хода. Лежало в рюкзаке — достаётся.
+ * Убрать из боя — и из рук тоже.
  * @param {Ctx} c @param {any} cmd
  */
 export function itemReady(c, cmd) {
   const it = itemOf(c, cmd.uid);
-  if (!isWeapon(c, it)) c.no('bad', 'К бою готовят оружие. Другие вещи берут в руки на «Экипировке»');
+  if (!isArm(c.rules, it) && !isUse(c.rules, it)) c.no('bad', 'К бою берут оружие, зелья, свитки и то, чем пользуются из сумки. Другие вещи надевают или берут в руку на «Экипировке»');
   readyInit(c);
-  if (cmd.on) it.rdy = true;
-  else {
+  if (cmd.on) {
+    it.rdy = true;
+    if (it.in !== undefined) {
+      const from = it.in;
+      delete it.in;
+      c.emit('item.put', { uid: it.uid, from });
+    }
+  } else {
     if (['main', 'off', 'both'].includes(it.eq)) {
       curseLock(c, it, 'wear');
       delete it.eq;
@@ -302,25 +313,16 @@ export function itemReady(c, cmd) {
 }
 
 /**
- * Вещь бьёт как оружие — так же, как считает derive (itemRec): цифры оружия у самой вещи или у её основы.
- * Посох силы, посох магов — волшебные вещи, но бьют как боевой посох: их тоже готовят к бою.
- * @param {Ctx} c @param {any} it
- */
-export function isWeapon(c, it) {
-  const rec = it.id !== undefined ? c.rules.items.get(it.id) : undefined;
-  const base = it.base !== undefined ? c.rules.items.get(it.base) : undefined;
-  return !!(rec?.weapon ?? base?.weapon);
-}
-
-/**
- * Герой из времени до списка подготовленного (ни у одного оружия нет rdy): «Бой» показывал всё оружие — так и записать,
- * прежде чем что-то менять. Дальше новое оружие (находки) наготове только по отметке.
+ * Герой, у которого вещи этого вида ещё не отмечали (оружие; вещи из сумки): на «Бое» было видно всё, так и записать,
+ * прежде чем что-то менять. Дальше новая вещь (находка) к бою только по отметке.
  * @param {Ctx} c
  */
 export function readyInit(c) {
-  const ws = (c.h.bag?.items || []).filter((/** @type {any} */ x) => isWeapon(c, x));
-  if (ws.some((/** @type {any} */ x) => x.rdy !== undefined)) return;
-  for (const x of ws) if (!x.eq) x.rdy = true;
+  for (const kind of [isArm, isUse]) {
+    const list = (c.h.bag?.items || []).filter((/** @type {any} */ x) => kind(c.rules, x));
+    if (list.some((/** @type {any} */ x) => x.rdy !== undefined)) continue;
+    for (const x of list) if (!x.eq) x.rdy = true;
+  }
 }
 
 /** item.pick {uid}: поднять брошенное оружие — оно снова наготове (в руку возьмётся при атаке). @param {Ctx} c @param {any} cmd */
@@ -639,6 +641,42 @@ export function modeSet(c, cmd) {
 // призванные — в summons.js (summon.add, summon.end и остальные команды призванных)
 
 /**
+ * Кость хитов нового уровня, если её уже бросили. Кубик честный: за уровень его бросают один раз, поэтому выпавшее лежит
+ * в записи героя (prefs.grow), пока уровень не взят, а после отмены шага — в журнале бросков (он не откатывается).
+ * @param {any} hero @param {number} lvl уровень героя, который берут @param {string} cls @param {number} d кость хитов класса
+ * @returns {number | null}
+ */
+export function grownRoll(hero, lvl, cls, d) {
+  const g = hero.prefs?.grow;
+  if (g && g.lvl === lvl && g.cls === cls && g.d === d) return g.v;
+  const log = hero.log || [];
+  for (let i = log.length - 1; i >= 0; i--) if (log[i].kind === 'lvhp' && log[i].of === `level-${lvl}-${cls}`) return log[i].total;
+  return null;
+}
+
+/** Запомнить или забыть кость хитов нового уровня. @param {Ctx} c @param {{lvl: number, cls: string, d: number, v: number} | null} g */
+function keepRoll(c, g) {
+  const { grow: _was, ...prefs } = c.h.prefs || {};
+  if (g) prefs.grow = g;
+  if (Object.keys(prefs).length) c.h.prefs = prefs;
+  else delete c.h.prefs;
+}
+
+/** level.roll {cls}: бросить кость хитов нового уровня в классе cls. Второй раз за уровень её не бросают. @param {Ctx} c @param {any} cmd */
+export function levelRoll(c, cmd) {
+  const lvl = c.h.build.lv.length + 1;
+  if (lvl > 20) c.no('max', 'Уровень 20 — последний');
+  if (c.h.house?.rules?.hp_avg) c.no('hp-avg', 'Мастер велел брать среднее: кость хитов на новом уровне не бросают');
+  const cls = c.rules.classes.get(cmd.cls);
+  if (!cls) c.no('bad', 'Такого класса нет');
+  const was = grownRoll(c.h, lvl, cls.id, cls.hd);
+  if (was) c.no('rolled', `Кость хитов уже брошена: выпало ${was}. Второй раз за уровень её не бросают`);
+  const e = c.dice(`1d${cls.hd}`, { kind: 'lvhp', of: `level-${lvl}-${cls.id}` });
+  keepRoll(c, { lvl, cls: cls.id, d: cls.hd, v: e.total });
+  c.out.v = e.total;
+}
+
+/**
  * level.up {entry}: новый уровень (запись уровня формата A3). Хиты прибавляются на разницу максимума.
  * Правильность выборов проверяет общая проверка героя в apply.
  * @param {Ctx} c @param {any} cmd
@@ -651,6 +689,7 @@ export function levelUp(c, cmd) {
   c.dirty();
   const after = c.sheet().hp.max;
   if (!c.st.form) c.st.hp.cur = Math.max(0, c.st.hp.cur + after - before);
+  keepRoll(c, null);
   c.emit('level', { to: b.lv.length, cls: cmd.entry.cls });
 }
 
@@ -660,6 +699,9 @@ export function levelDown(c) {
   if (b.lv.length <= 1) c.no('min', 'Первый уровень отменить нельзя');
   const before = c.sheet().hp.max;
   const gone = b.lv[b.lv.length - 1];
+  // уровень отменили, чтобы выбрать заново: выпавшее на кости хитов остаётся тем же
+  const hd = c.rules.classes.get(gone.cls)?.hd;
+  keepRoll(c, typeof gone.hp === 'number' && hd ? { lvl: b.lv.length, cls: gone.cls, d: hd, v: gone.hp } : null);
   b.lv = b.lv.slice(0, -1);
   c.dirty();
   const sh = c.sheet();
@@ -1050,7 +1092,8 @@ export const FIGHT_PICK_MAX = 24;
 
 /**
  * Свой набор плиток поля «Боя»: list — ключи плиток по порядку («atk:fire-bolt», «spell:shield», «act:rage»);
- * пустой список или без list — поле снова заполняется само. Привычка героя: prefs.fight[field].
+ * без list — поле снова заполняется само. Привычка героя: prefs.fight[field]; в облике — prefs.forms[облик][field],
+ * у каждого облика свой набор (core/places.js fightPrefs).
  * @param {any} c @param {{field: string, list?: string[]}} cmd
  */
 export function fightPick(c, cmd) {
@@ -1062,10 +1105,18 @@ export function fightPick(c, cmd) {
   if (new Set(list).size !== list.length) c.no('bad', 'Плитка в списке дважды');
   if (list.length > FIGHT_PICK_MAX) c.no('full', `В поле не больше ${FIGHT_PICK_MAX} плиток`);
   const prefs = { ...(c.h.prefs || {}) };
-  const fight = { ...(prefs.fight || {}) };
+  const look = c.sheet().look;
+  const fight = { ...fightPrefs(c.h, look) };
   if (auto) delete fight[cmd.field];
   else fight[cmd.field] = [...list];
-  if (Object.keys(fight).length) prefs.fight = fight;
+  const some = Object.keys(fight).length > 0;
+  if (look) {
+    const forms = { ...(prefs.forms || {}) };
+    if (some) forms[look.key] = fight;
+    else delete forms[look.key];
+    if (Object.keys(forms).length) prefs.forms = forms;
+    else delete prefs.forms;
+  } else if (some) prefs.fight = fight;
   else delete prefs.fight;
   if (Object.keys(prefs).length) c.h.prefs = prefs;
   else delete c.h.prefs;

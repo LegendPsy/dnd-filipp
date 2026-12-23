@@ -7,6 +7,7 @@
 // Что подходит, решает ядро (core/comp.js). Проверка tests/ui/asks.test.js.
 
 import { el, btn, say } from './tabs/parts.js';
+import { stepBtn, deedBtn, softBtn } from './kit.js';
 import { notice } from './tabs/fight.js';
 import { compWords, compPlan, buyComp, putComp, rowName } from './tabs/bag.js';
 import { tileEl, tileOf } from './tile.js';
@@ -43,11 +44,11 @@ export function compAsk(ctx, out, need, go) {
   say(body, `${fit.length ? '' : 'В сумке его нет. '}${rec.mat.eat ? 'Заклинание его расходует: после наложения нужен новый.' : 'Заклинание его не тратит: он остаётся у вас.'}`);
   if (fit.length) body.append(pickList('comp.fit', fit.map(tile)));
 
-  const main = btn('go cq-main', () => { const v = sel; if (v !== undefined) run(() => go(v)); });
+  const main = deedBtn('', () => { const v = sel; if (v !== undefined) run(() => go(v)); }, 'cq-main');
   const acts = el('div', 'cq-acts');
   /** @param {string} n @param {string} s @param {() => void} fn @param {string} act */
   const way = (n, s, fn, act) => {
-    const b = btn('go go-soft cq-way', fn);
+    const b = softBtn('', fn, 'cq-way');
     b.dataset.way = act;
     b.append(el('b', '', n), el('small', '', s));
     acts.append(b);
@@ -101,7 +102,7 @@ export function numAsk(ctx, out, no, go) {
   const row = el('div', 'nq-row');
   const val = el('b', 'nq-n');
   val.setAttribute('aria-live', 'polite');
-  const main = btn('go cq-main', () => { if (card) card.run(() => go(v)); else go(v); });
+  const main = deedBtn('', () => { if (card) card.run(() => go(v)); else go(v); }, 'cq-main');
   /** @type {Array<[HTMLButtonElement, number]>} */
   const steps = [];
   const draw = () => {
@@ -111,8 +112,7 @@ export function numAsk(ctx, out, no, go) {
   };
   for (const d of [-10, -1, 0, 1, 10]) {
     if (!d) { row.append(val); continue; }
-    const b = /** @type {HTMLButtonElement} */ (btn('bg-step', () => { v = Math.max(lo, Math.min(hi, v + d)); draw(); }));
-    b.textContent = d > 0 ? `+${d}` : `−${-d}`;
+    const b = stepBtn(d, () => { v = Math.max(lo, Math.min(hi, v + d)); draw(); }, { num: true, say: d > 0 ? `Больше на ${d}` : `Меньше на ${-d}` });
     steps.push([b, d]);
     row.append(b);
   }

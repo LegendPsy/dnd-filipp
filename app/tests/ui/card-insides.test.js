@@ -77,9 +77,9 @@ for (const ph of PHONES) {
     assert.ok(c.facts < c.text && c.text < c.count && c.count < c.care, `порядок: цифры → текст → счёт → уход (${[c.facts, c.text, c.count, c.care].map(Math.round)})`);
     assert.ok(c.use && c.use.top > c.care, '«Использовать» стоит под всем, на нижнем краю');
     assert.equal(c.textAfterCare, 0, 'под строкой ухода текста описания нет');
-    // строка ухода: постоянные места, одна строка на любом телефоне, всё под палец
-    assert.deepEqual(c.btns.map((b) => b.text), ['☆ Под рукой', 'В сумку', 'Цена', 'Ещё']);
-    assert.equal(new Set(c.btns.map((b) => b.top)).size, 1, `кнопки ухода стоят в одну строку (${c.btns.map((b) => b.top)})`);
+    // ряд ухода: постоянные места, до четырёх кнопок одна строка, больше — ровно по три; всё под палец
+    assert.deepEqual(c.btns.map((b) => b.text), ['✓ К бою', '☆ Под рукой', 'В сумку', 'Цена', 'Ещё']);
+    assert.deepEqual(c.btns.map((b) => c.btns.filter((x) => x.top === b.top).length), [3, 3, 3, 2, 2], `кнопки ухода стоят ровными рядами (${c.btns.map((b) => b.top)})`);
     for (const b of c.btns) assert.ok(b.h >= MIN_TAP && b.w >= MIN_TAP, `«${b.text}» под палец (${b.w}×${b.h})`);
     assert.deepEqual(c.open, [], 'пока не нажали, ничего не раскрыто');
     // зелье — короткая карточка: ей хватает места рядом со своей строкой, экран под ней виден
@@ -110,7 +110,7 @@ test('части строки ухода раскрываются по одно�
   await page.waitForFunction(() => document.querySelector('.drawer .it-care-row .bg-pin')?.classList.contains('is-on'));
   c = await itemInfo(page);
   assert.deepEqual(c.open, ['more']);
-  assert.equal(c.btns[0].text, '★ Под рукой');
+  assert.ok(c.btns.some((b) => b.text === '★ Под рукой'));
   assert.equal(await page.locator('.it-care-row .bg-pin').getAttribute('aria-pressed'), 'true');
   await fold(page, 'more');
   assert.deepEqual((await itemInfo(page)).open, [], 'второе нажатие сворачивает');
@@ -150,7 +150,7 @@ test('строка ухода делает то же, что прежние кн
 
   // проклятие: тихая кнопка в «Ещё»; сработало — предупреждение встаёт под описанием, выше счёта и ухода
   await openItem(page, 'Кольцо защиты');
-  assert.deepEqual((await itemInfo(page)).btns.map((b) => b.text), ['Снять', 'Снять настройку', '☆ Под рукой', 'Цена', 'Ещё'], 'надетая вещь: «Снять» на первом месте, за ним настройка, во вместилище её не убирают');
+  assert.deepEqual((await itemInfo(page)).btns.map((b) => b.text), ['Снять', 'Заменить', 'Снять настройку', '☆ Под рукой', 'Цена', 'Ещё'], 'надетая вещь: «Снять» на первом месте, за ним настройка, во вместилище её не убирают');
   await fold(page, 'more');
   await page.locator('.it-care-p[data-care="more"] .bg-curse-tell').tap();
   await page.waitForSelector('.drawer-body > .bg-curse');
@@ -170,7 +170,7 @@ test('в карточке нет золота: дело — нефрит, ост
   /** Все кнопки открытой карточки: фон, цвет слов и насколько слова отличаются от фона. */
   const paint = () => page.evaluate(() => {
     const lum = (/** @type {string} */ c) => { const [r = 0, g = 0, b = 0] = (c.match(/[\d.]+/g) || []).map(Number); return (0.299 * r + 0.587 * g + 0.114 * b) / 255; };
-    return [...document.querySelectorAll('.drawer :is(.go, .menu-go, .bg-step, .it-care-row > button)')].filter((b) => (/** @type {HTMLElement} */ (b)).offsetParent).map((b) => {
+    return [...document.querySelectorAll('.drawer :is(.go, .menu-go, .k-step, .it-care-row > button)')].filter((b) => (/** @type {HTMLElement} */ (b)).offsetParent).map((b) => {
       const cs = getComputedStyle(b);
       return { text: (b.textContent || '').trim().slice(0, 30), main: b.matches('.go:not(.go-soft):not(.go-2)'), bg: cs.backgroundImage + ' ' + cs.backgroundColor, ink: lum(cs.color) };
     });

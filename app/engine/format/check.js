@@ -167,6 +167,8 @@ export function makeRules(b) {
     conditions: byId(b.conditions),
     campaigns: byId(b.campaigns),
     play: b.play,
+    // облики: правил без этой записи нет (наборы для проверок обходятся пустой)
+    forms: b.forms ?? { kinds: {}, looks: [], skins: [], needs: {}, casts: [], handed: [] },
     choices: choices.map,
     choiceDup: choices.dup,
     features,
@@ -722,7 +724,7 @@ function doPart(r, path, o, ctx) {
   if (o.hook !== undefined) oneOf(r, path + '.hook', o.hook, D.HOOKS, 'особая механика (dict.HOOKS)');
 }
 
-const ACT_FIELDS = ['id', 'n', 'bare', 'cost', 'when', 'at', 'pay', 'payAlt', 'use', 'if', 'combo', 'advReroll', 'recharge', 'multi', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'table', 'noConc', 'spellDur', 'anyRoll', 'kinds', ...DO_FIELDS, ...ATK_ROW_FIELDS];
+const ACT_FIELDS = ['id', 'n', 'bare', 'as', 'cost', 'when', 'at', 'pay', 'payAlt', 'use', 'if', 'combo', 'advReroll', 'recharge', 'multi', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'table', 'noConc', 'spellDur', 'anyRoll', 'kinds', ...DO_FIELDS, ...ATK_ROW_FIELDS];
 /** Что разрешает grant: какие атаки идут без своей цены хода (уже оплачены умением); thrown — метательным оружием (Быстрый бросок). */
 export const GRANT_ONLY = ['unarmed', 'weapon', 'melee', 'melee-weapon', 'ranged-weapon', 'thrown'];
 
@@ -778,6 +780,7 @@ function act(r, path, a, ctx) {
   if (a.cost === 'reaction' && a.when === undefined) r.add(path, 'у реакции должно быть when: на что она');
   if (a.when !== undefined) trigger(r, path + '.when', a.when);
   if (a.at !== undefined && !(isInt(a.at) && a.at >= 1 && a.at <= 20)) r.add(path + '.at', 'уровень 1–20');
+  if (a.as !== undefined && (!ID.test(String(a.as)) || a.as === a.id)) r.add(path + '.as', 'id умения, которое делает то же самое за другую цену хода');
   if (a.pay !== undefined) costs(r, path + '.pay', a.pay, ctx);
   if (a.payAlt !== undefined) costs(r, path + '.payAlt', a.payAlt, ctx);
   if (a.use !== undefined) uses(r, path + '.use', a.use, ctx);
@@ -1693,6 +1696,41 @@ function playRec(r, p) {
   val('play', p, PLAY_SHAPE);
 }
 
+/** Что вписывается в запись облика (rules/<год>/forms.js): ядро (core/forms.js) знает только эти слова. */
+export const FORM_SHAPE = {
+  self: 'bool', mind: 'bool', gear: ['ask', 'melt'], gearOn: 'bool', hold: 'bool', hands: ['no', 'creature'],
+  voice: ['yes', 'no', 'creature'], cast: ['yes', 'no', 'flag'],
+};
+const FORM_NEEDS = ['voice', 'gear', 'hands', 'body'];
+/** Чего может не хватать умению без кнопки: то же и ещё заклинаний или самого превращения. */
+const FORM_PASSIVE = [...FORM_NEEDS, 'cast', 'self'];
+
+/**
+ * Проверка записи обликов: слова и главное — каждый облик, которым принимают чужое тело (form у умения или
+ * заклинания), имеет свой вид. Новый облик без вида правил не пройдёт. Названное в списках (looks, needs…) ищет в полном
+ * наборе tests/rules/forms.test.js: в наборе для проверки одного класса чужих умений нет.
+ * @param {Report} r @param {any} f @param {any} rules
+ */
+function formsRec(r, f, rules) {
+  if (!shape(r, 'forms', f, ['kinds', 'looks', 'skins', 'needs', 'casts', 'handed'], ['passive', 'one'])) return;
+  for (const [id, k] of Object.entries(f.kinds)) {
+    if (!shape(r, `forms.kinds.${id}`, k, Object.keys(FORM_SHAPE), ['list'])) continue;
+    for (const [w, want] of Object.entries(FORM_SHAPE)) {
+      const v = /** @type {any} */ (k)[w];
+      if (want === 'bool' ? typeof v !== 'boolean' : !want.includes(v)) r.add(`forms.kinds.${id}.${w}`, `«${v}» ядро не понимает`);
+    }
+  }
+  for (const w of ['looks', 'skins', 'casts', 'handed']) if (!Array.isArray(f[w]) || new Set(f[w]).size !== f[w].length) r.add(`forms.${w}`, 'ждал список id без повторов');
+  for (const g of f.one || []) for (const id of g) if (!f.looks.includes(id)) r.add('forms.one', `«${id}» нет среди looks`);
+  for (const w of Object.keys(f.needs)) if (!FORM_NEEDS.includes(w)) r.add(`forms.needs.${w}`, 'ядро такого не понимает');
+  for (const w of Object.keys(f.passive || {})) if (!FORM_PASSIVE.includes(w)) r.add(`forms.passive.${w}`, 'ядро такого не понимает');
+  const own = (/** @type {string} */ at, /** @type {any} */ form) => {
+    if (form && !f.kinds[form.kind]) r.add(at, `облик вида «${form.kind}» не описан в forms.kinds`);
+  };
+  for (const s of rules.spells.values()) own(`spell ${s.id}.form`, s.form);
+  for (const [id, x] of rules.acts) own(`act ${id}.form`, x.a.form);
+}
+
 /**
  * Проверяет все правила. Пустой список — всё хорошо.
  * @param {import('./types.js').RulesBundle & {common?: any[]}} bundle
@@ -1704,6 +1742,7 @@ export function checkRules(bundle) {
   const ctx = new Ctx(rules);
   if (bundle.edition !== '2014') r.add('rules', 'редакция только 2014');
   playRec(r, bundle.play);
+  formsRec(r, bundle.forms, rules);
   for (const id of rules.choiceDup) r.add('rules', `выбор «${id}» объявлен дважды (id выбора уникален во всех правилах)`);
   // id внутри каждого вида уникальны
   for (const kind of ['classes', 'subclasses', 'races', 'backgrounds', 'feats', 'options', 'common', 'spells', 'items', 'creatures', 'conditions']) {

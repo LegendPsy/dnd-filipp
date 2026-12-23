@@ -122,17 +122,17 @@ for (const side of ['kinds', 'blocks']) test(`${side === 'blocks' ? 'по хар
 
 test('режим броска: нажатие включает, второе гасит; виды бросков различаются; кружков «i» нет', async () => {
   const { ctx, page, errors } = await openSide(browser, PHONES[0]);
-  const adv = page.locator('.s2-mode .mode-adv');
-  assert.equal(await page.locator('.s2-mode .mode-b').count(), 2, 'две кнопки: «Обычный» — это когда не горит ни одна');
-  assert.equal(await page.locator('.s2-mode .is-on').count(), 0);
+  const adv = page.locator('.s2-top .mode-sw-b[data-mode="1"]');
+  assert.equal(await page.locator('.s2-top .mode-sw-b').count(), 2, 'две кнопки: «Обычный» — это когда не горит ни одна');
+  assert.equal(await page.locator('.s2-top .mode-sw-b.is-on').count(), 0);
   await adv.click();
   assert.equal(await adv.getAttribute('aria-pressed'), 'true');
   await page.locator('.side-r[data-skill="stealth"]').click();
   assert.match(await page.locator('.side-out-d').innerText(), /\d+.*\d+/, 'бросок с преимуществом: два кубика');
-  assert.equal(await page.locator('.s2-mode .is-on').count(), 0, 'режим действует на один бросок и гаснет сам');
+  assert.equal(await page.locator('.s2-top .mode-sw-b.is-on').count(), 0, 'режим действует на один бросок и гаснет сам');
   await adv.click();
   await adv.click();
-  assert.equal(await page.locator('.s2-mode .is-on').count(), 0, 'второе нажатие гасит');
+  assert.equal(await page.locator('.s2-top .mode-sw-b.is-on').count(), 0, 'второе нажатие гасит');
   assert.deepEqual(await page.$$eval('.s2-sec', (ss) => ss.map((s) => [/** @type {HTMLElement} */ (s).dataset.sec, s.querySelectorAll('.side-r').length])), [['check', 6], ['save', 6], ['skill', 18]]);
   assert.equal(await page.locator('.side .side-i').count(), 0);
   assert.deepEqual(errors, []);
@@ -146,7 +146,7 @@ test('итог броска внизу: режим и плитки открыт�
     assert.equal(await page.locator('.side-out-n').innerText(), 'Спасбросок: Ловкость');
     const hid = await page.evaluate(() => {
       const f = /** @type {Element} */ (document.querySelector('.side-float')).getBoundingClientRect();
-      return [...document.querySelectorAll('.side2 :is(.side-r, .mode-b)')].filter((b) => b.getBoundingClientRect().bottom > f.top + 0.5).map((b) => b.textContent);
+      return [...document.querySelectorAll('.side2 :is(.side-r, .mode-sw-b)')].filter((b) => b.getBoundingClientRect().bottom > f.top + 0.5).map((b) => b.textContent);
     });
     assert.deepEqual(hid, [], `${ph.name}: итог ничего не закрывает`);
     await ctx.close();
@@ -174,10 +174,10 @@ test('усиление: «Усиления» докатывают, плитка 
   await page.locator('.s2-boosts').click();
   await page.waitForTimeout(600);
   assert.match(await page.locator('.s2-boosts').innerText(), /включено/);
-  assert.match(await page.locator('.s2-mode .mode-adv.is-on').innerText(), /Поток хаоса/);
+  assert.match(await page.locator('.s2-top .mode-sw-b[data-mode="1"].is-on').innerText(), /Поток хаоса/);
   assert.equal(await page.locator('.side-r[data-adv="1"]').count(), 31, 'у каждого броска знак преимущества');
-  await page.locator('.s2-mode .mode-adv').click();
-  assert.equal(await page.locator('.s2-mode .is-on').count(), 0, 'нажатие сняло усиление');
+  await page.locator('.s2-top .mode-sw-b[data-mode="1"]').click();
+  assert.equal(await page.locator('.s2-top .mode-sw-b.is-on').count(), 0, 'нажатие сняло усиление');
   assert.doesNotMatch(await page.locator('.s2-boosts').innerText(), /включено/);
   assert.equal(await left(), 'осталось 1 из 1', 'передумал — использование вернулось');
   // включил и бросил: два к20, усиление потрачено, режим погас
@@ -190,7 +190,7 @@ test('усиление: «Усиления» докатывают, плитка 
   await page.waitForTimeout(600);
   await page.locator('.side-r[data-skill="stealth"]').click();
   assert.match(await page.locator('.side-out-d').innerText(), /не в счёт/, 'бросили два к20');
-  assert.equal(await page.locator('.s2-mode .is-on').count(), 0);
+  assert.equal(await page.locator('.s2-top .mode-sw-b.is-on').count(), 0);
   assert.equal(await page.locator('.side-r[data-adv="1"]').count(), 0);
   assert.equal(await left(), 'осталось 0 из 1');
   assert.deepEqual(errors, []);

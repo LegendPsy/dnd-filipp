@@ -127,7 +127,7 @@ test('стая: место каждого, атака, «Дальше», уро�
     await tap(page, '.drawer .sm2-hit button', 0);
     await tap(page, '.drawer .sm2-hit button', 1);
     await page.locator('.drawer input').first().fill('3');
-    await page.locator('.drawer .go', { hasText: 'Ранили' }).evaluate((/** @type {HTMLElement} */ e) => e.click());
+    await page.locator('.drawer .go', { hasText: 'Записать урон' }).evaluate((/** @type {HTMLElement} */ e) => e.click());
     await page.waitForFunction(() => /Урон 3/.test(document.querySelector('.sm2-now')?.textContent || ''));
     const now = await hits();
     assert.equal(was.filter((n, i) => now[i] === n - 3).length, 3, `трое ранены на 3: ${was} → ${now}`);

@@ -51,7 +51,7 @@ for (const ph of PHONES) {
     assert.equal(await page.locator('.party-m.is-me').count(), 1);
     assert.match(await page.locator('.party-code').innerText(), /K7M-4PX/);
     assert.match(await page.locator('.party-m.is-down').innerText(), /Бессознательный/);
-    assert.equal(await page.locator('.party-it').count(), 4);
+    assert.equal(await page.locator('.party-stock .ft-card').count(), 4);
     // ничего не торчит вбок, кнопки не меньше пальца
     assert.equal(await page.locator('.party-body').evaluate((e) => e.scrollWidth <= e.clientWidth + 1), true);
     const small = await page.$$eval('.party-body button', (bs) => bs.filter((b) => b.getBoundingClientRect().height < 40).map((b) => b.textContent));
@@ -86,11 +86,11 @@ test('партия: казна — монеты из своего кошельк
   await page.locator('.party-money').click();
   await page.locator('.party-coin-row[data-coin="gp"]').waitFor();
   await page.screenshot({ path: join(OUT_DIR, 'party-money.png') });
-  await page.locator('.party-coin-row[data-coin="gp"] .party-step', { hasText: '+1' }).first().click();
+  await page.locator('.party-coin-row[data-coin="gp"] .k-step', { hasText: '+1' }).first().click();
   await page.waitForFunction(() => /** @type {any} */ (document.querySelector('.party-coin-row[data-coin="gp"] b'))?.textContent === '138');
   await page.locator('.drawer-close').click();
   await page.waitForTimeout(300);
-  assert.equal(await page.locator('.party-coin-gp b').innerText(), '138');
+  assert.equal(await page.locator('.party-money .bg-cn-gp b').innerText(), '138');
   // кошелёк героя похудел на одну золотую (лист под шторкой перерисован)
   await swipe(page, 60, 300);
   await page.waitForTimeout(350);
@@ -98,8 +98,8 @@ test('партия: казна — монеты из своего кошельк
   // «Нашли или потратили»: только казна
   await swipe(page, 380, 120);
   await page.locator('.party-money').click();
-  await page.locator('.party-mode-b', { hasText: 'Нашли' }).click();
-  await page.locator('.party-coin-row[data-coin="gp"] .party-step', { hasText: '+10' }).click();
+  await page.locator('[data-modes="money"] .mode-sw-b', { hasText: 'Нашли' }).click();
+  await page.locator('.party-coin-row[data-coin="gp"] .k-step', { hasText: '+10' }).click();
   await page.waitForFunction(() => /** @type {any} */ (document.querySelector('.party-coin-row[data-coin="gp"] b'))?.textContent === '148');
   await page.locator('.drawer-close').click();
   await swipe(page, 60, 300);
@@ -117,8 +117,10 @@ test('партия: «Взять себе» — зелье уходит из з�
   const errors = watchErrors(page);
   await open(page, 'tab=char');
   await swipe(page, 330, 80);
-  await page.locator('.party-it[data-k="potion-of-healing"] .party-take').click();
-  await page.waitForFunction(() => /× 2/.test(/** @type {any} */ (document.querySelector('.party-it[data-k="potion-of-healing"]'))?.textContent));
+  // запас — та же плитка вещи, что в сумке; «Взять себе» в её карточке
+  await page.locator('.party-stock [data-k="potion-of-healing"]').click();
+  await page.locator('.drawer .go', { hasText: 'Взять себе' }).click();
+  await page.waitForFunction(() => /· 2/.test(/** @type {any} */ (document.querySelector('.party-stock [data-k="potion-of-healing"]'))?.textContent));
   // в сумке героя появилось зелье
   await swipe(page, 60, 300);
   await page.locator('.tab[data-tab="bag"]').click();
@@ -127,8 +129,8 @@ test('партия: «Взять себе» — зелье уходит из з�
   // положить из своей сумки обратно
   await swipe(page, 330, 80);
   await page.locator('.party-add').click();
-  await page.locator('.party-pick-b', { hasText: 'Зелье лечения' }).first().click();
-  await page.waitForFunction(() => /× 3/.test(/** @type {any} */ (document.querySelector('.party-it[data-k="potion-of-healing"]'))?.textContent));
+  await page.locator('.drawer .party-pick-b', { hasText: 'Зелье лечения' }).first().click();
+  await page.waitForFunction(() => /· 3/.test(/** @type {any} */ (document.querySelector('.party-stock [data-k="potion-of-healing"]'))?.textContent));
   assert.deepEqual(errors, []);
   await ctx.close();
 });
@@ -164,7 +166,6 @@ test('партия: нет связи — понятная строка; «Пр�
   await open(page, 'tab=char&party=view');
   await swipe(page, 350, 100);
   await page.locator('.party-m').first().waitFor();
-  assert.equal(await page.locator('.party-take').count(), 0);
   assert.equal(await page.locator('.party-add').count(), 0);
   assert.match(await page.locator('.party-body').innerText(), /Вы просто смотрите лист/);
   assert.deepEqual(errors, []);

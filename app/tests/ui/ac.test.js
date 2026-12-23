@@ -35,7 +35,7 @@ test('щит КД: список того, что поднимает КД, укр
   await waitReady(page);
   await page.click('.vit-ac');
   await drawer(page, 'Класс доспеха');
-  const rows = await page.locator('.drawer .ac-up').allTextContents();
+  const rows = await page.locator('.drawer .ac-up').allTextContents().then((l) => l.map((t) => t.replace(/\u00ad/g, '')));
   assert.ok(rows.some((t) => /Щит/.test(t) && /17/.test(t)), `Щит со «станет 17»: ${rows.join(' | ')}`);
   assert.ok(rows.some((t) => /Укрытие наполовину/.test(t) && /14/.test(t)));
   assert.ok(rows.some((t) => /Укрытие на три четверти/.test(t) && /17/.test(t)));
@@ -44,7 +44,7 @@ test('щит КД: список того, что поднимает КД, укр
   assert.match(await page.locator('.drawer .ac-group .ft-bgroup-h').first().textContent() || '', /Реакцией/);
   await page.screenshot({ path: join(OUT_DIR, 'ac-list.png') });
 
-  await page.click('.drawer .ac-up[data-up="basic:cover-half"]');
+  await page.click('.drawer .ac-up[data-up="basic:cover-half"] button');
   await drawer(page, 'Укрытие наполовину');
   await page.click('.drawer .use-btn');
   // применили — закрылось всё, через что шли (Алексей 2026-12-23); новое число видно на щите, а в окне — отметка
@@ -59,7 +59,7 @@ test('щит КД: список того, что поднимает КД, укр
   await drawer(page, 'Класс доспеха');
   assert.match(await page.locator('.vit-ac').textContent() || '', /12/);
 
-  await page.click('.drawer .ac-up[data-up="spell:shield"]');
+  await page.click('.drawer .ac-up[data-up="spell:shield"] button');
   await drawer(page, 'Щит');
   assert.ok(await page.locator('.drawer .go').count() > 0, 'кнопки наложения');
   assert.deepEqual(errors, []);

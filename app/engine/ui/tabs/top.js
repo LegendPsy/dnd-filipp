@@ -8,13 +8,14 @@
 import { signed } from '../words.js';
 import { el, btn, say, heroPic, fitLabels } from './parts.js';
 import { undoBtn, hpSheet } from './fight.js';
-import { formNow } from '../form.js';
+import { formNow, formMark, formInfo, leftText } from '../form.js';
 import { acSheet } from './ac.js';
 import { gearIcon } from '../magic.js';
 import { whoEditSheet } from '../who-edit.js';
 import { rollWay, setRollWay } from '../roll-way.js';
 import { sideWay, setSideWay } from '../side-way.js';
-import { pawGlyph } from '../being-signs.js';
+import { beingGlyph } from '../being-signs.js';
+import { levelPlus } from '../level-sign.js';
 
 /** Из чего сложен класс доспеха. @param {any} s */
 export function acWhy(s) {
@@ -29,7 +30,7 @@ export function acWhy(s) {
  * @property {string} [cls] свой класс шапки
  * @property {HTMLElement} pic портрет (рисунок или знак); углы портрета шапка ставит сама
  * @property {string} n имя крупно
- * @property {() => void} onName нажатие на имя и строку под хитами
+ * @property {() => void} [onName] нажатие на имя и строку под хитами (нет — строки просто читаются)
  * @property {string} [say] что откроет имя (для чтеца экрана)
  * @property {HTMLElement | string} [sub] мелкая строка под хитами
  * @property {number | null} [ac] класс доспеха на щите; null — щита нет
@@ -37,11 +38,12 @@ export function acWhy(s) {
  * @property {TopHp | null} [hp] хиты; null — ранить нельзя, вместо полосы строка noHp
  * @property {string} [noHp]
  * @property {() => void} help справка «?»
+ * @property {HTMLElement | null} [plus] знак нового уровня на нижнем крае портрета (Алексей 2026-12-23: «размести её в окне персонаж»)
  * @property {HTMLElement | null} [mark] малый знак рядом с именем (снять облик): место от 44 точек, рисует хозяин описания
  */
 /**
- * Хиты в шапке. seal — вид сердца: 'beast' — звериное, со следом лапы (облик зверя и призванный зверь).
- * @typedef {{cur: number, max: number, temp?: number, word?: string, seal?: 'beast' | '', say?: string, hint?: HTMLElement | null, zero?: boolean, onTap: () => void}} TopHp
+ * Хиты в шапке. seal — вид существа, чьё это сердце: на нём стоит его знак ('beast' — след лапы); пусто — сердце героя.
+ * @typedef {{cur: number, max: number, temp?: number, word?: string, seal?: string, say?: string, hint?: HTMLElement | null, zero?: boolean, onTap: () => void}} TopHp
  */
 
 /**
@@ -49,7 +51,7 @@ export function acWhy(s) {
  * @param {any} ctx @param {TopView} v
  */
 export function sheetTop(ctx, v) {
-  const top = el('div', 'hero-top ch-top' + (v.cls ? ` ${v.cls}` : '') + (v.hp ? '' : ' no-hp'));
+  const top = el('div', 'hero-top ch-top' + (v.cls ? ` ${v.cls}` : '') + (v.hp ? '' : ' no-hp') + (v.mark ? ' has-mark' : ''));
   const pic = v.pic;
   const help = btn('ft-ic ft-help', v.help);
   help.setAttribute('aria-label', 'Справка');
@@ -60,17 +62,19 @@ export function sheetTop(ctx, v) {
   gear.append(gearIcon());
   if (v.ac !== null && v.ac !== undefined) pic.append(acTile(v.ac, v.onAc || (() => {})));
   pic.append(undoBtn(ctx), help, gear);
+  if (v.plus) pic.append(v.plus);
 
   const right = el('div', 'ch-right');
-  const who = btn('ch-who who', v.onName);
-  who.setAttribute('aria-label', v.say || v.n);
+  // имя нажимается, только когда ему есть что открыть
+  const who = v.onName ? btn('ch-who who', v.onName) : el('div', 'ch-who who');
+  if (v.onName) who.setAttribute('aria-label', v.say || v.n);
   who.append(el('div', 'ch-name who-name', v.n));
   right.append(who);
   if (v.hp) right.append(hpPlate(v.hp));
   else if (v.noHp) right.append(el('p', 'hp-none', v.noHp));
   if (v.sub) {
     // мелкая строка под полосой хитов (Алексей 2026-12-13), нажатие — то же, что у имени
-    const sub = btn('ch-subb', v.onName);
+    const sub = v.onName ? btn('ch-subb', v.onName) : el('div', 'ch-subb');
     if (typeof v.sub === 'string') sub.append(el('div', 'ch-sub who-sub', v.sub)); else sub.append(v.sub);
     right.append(sub);
   }
@@ -84,46 +88,52 @@ export function sheetTop(ctx, v) {
 }
 
 /**
- * Шапка героя (в облике зверя — зверь на месте портрета, его хиты и класс доспеха).
+ * Шапка героя. В чужом теле (зверь, элементаль, дракон) наверху само это тело: его знак, имя, хиты, сердце и класс
+ * доспеха; герой — мелкой строкой, свои хиты маленьким медальоном (Алексей 2026-12-23: «другой портрет, другое ХП,
+ * вместо сердечка звериное сердечко»). Под сердцем — знак «снять облик», он же у обликов своего тела.
  * @param {any} ctx
- * @param {{ help?: () => void }} [o] help — справка вкладки по «?» (нет — общая справка шапки)
+ * @param {{ help?: () => void, plus?: boolean }} [o] help — справка вкладки по «?» (нет — общая справка шапки);
+ *   plus — со знаком нового уровня («Персонаж»); в облике и на 20 уровне его нет
  */
 export function heroTop(ctx, o = {}) {
   const s = ctx.sheet;
   const form = formNow(ctx);
-  let pic;
+  const help = () => (o.help ? o.help() : topHelp(ctx));
+  const mark = formMark(ctx);
+  // окно «Класс доспеха»: откуда число и всё, что может его поднять (Алексей 2026-12-13)
+  const onAc = () => acSheet(ctx);
+  const name = ctx.hero.who?.name || 'Герой';
   if (form) {
-    pic = el('div', `ch-pic ft-beast bst-${ctx.hero.state?.form?.id || ''}`);
-    pic.append(el('span', 'ch-mono ft-beast-l', (form.n || '?').charAt(0).toUpperCase()));
-  } else pic = heroPic(ctx);
-  const n = ctx.hero.who?.name || 'Герой';
-  const hp = form ? form.hp : s.hp;
-  // подпись под полосой только когда есть что сказать: свои хиты в облике зверя, спасброски от смерти на нуле
+    const type = ctx.rules.creatures.get(form.id)?.type || '';
+    const pic = el('div', 'ch-pic sm2-pic');
+    const face = el('i', 'sm2-face');
+    face.innerHTML = beingGlyph(form.id, type);
+    pic.append(face);
+    // свои хиты: они ждут под обликом, и лишний урон перейдёт на них
+    const hint = el('span', 'hp-hint is-me');
+    const me = heroPic(ctx);
+    me.classList.add('ft-me');
+    me.setAttribute('aria-hidden', 'true');
+    hint.append(me, `свои ${s.hp.cur} / ${s.hp.max}`);
+    return sheetTop(ctx, {
+      cls: 'is-form', pic, n: form.n, say: `${form.n}: ваш облик, открыть «Кто я сейчас»`, onName: () => formInfo(ctx),
+      sub: [name, leftText(ctx)].filter(Boolean).join(' · '),
+      ac: form.ac, onAc, mark, help,
+      hp: { cur: form.hp.cur, max: form.hp.max, temp: form.hp.temp, seal: type || 'beast', hint, zero: form.hp.cur <= 0,
+        say: `Хиты облика ${form.hp.cur} из ${form.hp.max}, свои ${s.hp.cur} из ${s.hp.max}: ранили или вылечили`, onTap: () => hpSheet(ctx, 'hurt') },
+    });
+  }
+  // подпись под полосой только когда есть что сказать: спасброски от смерти на нуле
   let hint = null;
-  if (hp.cur > 0) {
-    if (form) {
-      // свои хиты в облике: маленький медальон своего портрета и число (раньше медальон стоял на углу портрета)
-      hint = el('span', 'hp-hint is-me');
-      const me = heroPic(ctx);
-      me.classList.add('ft-me');
-      me.setAttribute('aria-hidden', 'true');
-      hint.append(me, `свои ${s.hp.cur} / ${s.hp.max}`);
-    }
-  } else {
+  if (s.hp.cur <= 0) {
     hint = el('span', 'hp-hint');
     hint.append(deathPips(s.death), ' спасбросок от смерти');
   }
   return sheetTop(ctx, {
-    cls: form ? 'is-form' : '',
-    pic, n,
-    say: `${n}, ${s.lvl} уровень: открыть «Уровень»`,
-    onName: () => ctx.grow(),
-    sub: whoLine(ctx),
-    ac: form ? form.ac : s.ac,
-    // окно «Класс доспеха»: откуда число и всё, что может его поднять (Алексей 2026-12-13)
-    onAc: () => acSheet(ctx),
-    hp: { cur: hp.cur, max: hp.max, temp: hp.temp, word: form ? 'Хиты зверя' : 'Хиты', hint, zero: hp.cur <= 0, onTap: () => hpSheet(ctx, hp.cur > 0 ? 'hurt' : 'death') },
-    help: () => (o.help ? o.help() : topHelp(ctx)),
+    pic: heroPic(ctx), n: name, say: `${name}, ${s.lvl} уровень: открыть «Путь героя»`, onName: () => ctx.grow(), sub: whoLine(ctx),
+    plus: o.plus && s.lvl < 20 ? levelPlus(ctx) : null,
+    ac: s.ac, onAc, mark, help,
+    hp: { cur: s.hp.cur, max: s.hp.max, temp: s.hp.temp, hint, zero: s.hp.cur <= 0, onTap: () => hpSheet(ctx, s.hp.cur > 0 ? 'hurt' : 'death') },
   });
 }
 
@@ -171,7 +181,7 @@ function deathPips(d) {
   return p;
 }
 
-/** «5 уровень · Тифлинг · Чародей, Дикая магия»: уровень отдельным словом (его меняет «Уровень»). @param {any} ctx */
+/** «5 уровень · Тифлинг · Чародей, Дикая магия»: уровень отдельным словом (его меняет окно уровня). @param {any} ctx */
 function whoLine(ctx) {
   const { hero, sheet, rules } = ctx;
   const parts = [];
@@ -183,8 +193,7 @@ function whoLine(ctx) {
     parts.push([c?.n, sub?.n].filter(Boolean).join(', '));
   }
   const line = el('div', 'ch-sub who-sub');
-  const form = hero.state?.form ? rules.creatures?.get?.(hero.state.form.id) : null;
-  line.append(el('span', 'who-lvl', `${sheet.lvl} уровень`), ' · ' + parts.join(' · ') + (form ? ` · в облике: ${form.n}` : ''));
+  line.append(el('span', 'who-lvl', `${sheet.lvl} уровень`), ' · ' + parts.join(' · '));
   return line;
 }
 
@@ -408,7 +417,7 @@ function topHelp(ctx) {
       say(box, `Щит на углу портрета — класс доспеха ${ctx.sheet.ac}. Нажмите, чтобы узнать, из чего он сложен и что у вас может его поднять: заклинания, укрытие, щит, умения.`);
       say(box, 'Шестерёнка на левом верхнем углу открывает настройки: там видно, сохранён ли герой на сервере, ссылка и код, чтобы открыть его на другом телефоне, смена имени и портрета и выход в начальное меню.');
       say(box, 'Стрелка «↶» на левом нижнем углу одним нажатием возвращает последний шаг. Выпавшее на кубиках не отменяется: кубик честный.');
-      say(box, `Имя открывает «Уровень»: там растёт герой (сейчас ${ctx.sheet.lvl}, бонус мастерства ${signed(ctx.sheet.pb)}).`);
+      say(box, `Имя открывает «Путь героя»: что дал каждый уровень (сейчас ${ctx.sheet.lvl}, бонус мастерства ${signed(ctx.sheet.pb)}). Золотой плюс на портрете «Персонажа» берёт следующий.`);
     },
   });
 }
@@ -416,14 +425,15 @@ function topHelp(ctx) {
 /**
  * Сердце хитов наполняется по хитам (Алексей 2026-12-18, шаг 2 доделки: было одинаковым при 10, 1 и 0): уровень
  * снизу вверх — доля хитов (--hp-fill), выше уровня сердце бледное. Ноль — пустое.
- * Звериное (beast) — то же сердце со следом лапы: по нему видно, что ранят зверя, а не героя.
- * @param {{cur: number, max: number}} hp @param {'beast' | ''} [kind]
+ * У облика и призванного — то же сердце со знаком их вида (у зверя след лапы): по нему видно, что ранят не героя.
+ * @param {{cur: number, max: number}} hp @param {string} [kind] вид существа
  */
 export function hpSeal(hp, kind) {
   const i = el('i', 'hp-seal');
   const f = hp.max > 0 ? Math.max(0, Math.min(1, hp.cur / hp.max)) : 1;
   i.style.setProperty('--hp-fill', `${Math.round(f * 100)}%`);
   if (hp.cur <= 0) i.classList.add('is-empty');
-  if (kind === 'beast') { i.classList.add('is-beast'); i.innerHTML = pawGlyph(); }
+  // сердце облика или призванного: у зверя след лапы, у прочих знак их вида
+  if (kind) { i.classList.add('is-beast'); i.innerHTML = beingGlyph('', kind); }
   return i;
 }

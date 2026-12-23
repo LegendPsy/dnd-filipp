@@ -142,8 +142,9 @@ test('Схваченный: скорость 0, остальное как был
   assert.equal(r.sheet.form.speed.walk, 0, 'и у медведя');
   assert.equal(attackedInfo(r.sheet).adv, 0);
   const off = run(r.hero, [{ t: 'cond.off', id: 'grappled' }]).sheet;
-  assert.equal(off.speed.walk, 35);
   assert.equal(off.form.speed.walk, 40);
+  assert.equal(off.speed.walk, 40, 'лист в облике — лист медведя');
+  assert.equal(off.own.speed.walk, 35, 'своя скорость ждёт возвращения');
 });
 
 test('Опутанный: скорость 0, атаки по нему с преимуществом, свои с помехой, спасбросок Ловкости с помехой', () => {

@@ -12,6 +12,7 @@ import { apply } from '../core/apply.js';
 import { derive } from '../core/derive.js';
 import { signed, roman } from './words.js';
 import { el, btn } from './tabs/parts.js';
+import { stepBtn, softBtn, deedBtn } from './kit.js';
 import { actName, noLine } from './tabs/fight.js';
 import { modesBlock } from './tabs/character.js';
 import { nameNode } from './desc.js';
@@ -73,12 +74,8 @@ function hdPick(ctx) {
   let n = 0;
   if (!have) return { node: el('p', 'rs-line rest-hd-no', 'Костей хитов не осталось: вернутся после долгого отдыха.'), n: () => 0 };
   const row = el('div', 'fx-row rest-hd');
-  const minus = btn('cond-b fx-b', () => step(-1));
-  minus.textContent = '−';
-  minus.setAttribute('aria-label', 'Бросить на одну кость хитов меньше');
-  const plus = btn('cond-b fx-b', () => step(1));
-  plus.textContent = '+';
-  plus.setAttribute('aria-label', 'Бросить на одну кость хитов больше');
+  const minus = stepBtn(-1, () => step(-1), { say: 'Бросить на одну кость хитов меньше' });
+  const plus = stepBtn(1, () => step(1), { say: 'Бросить на одну кость хитов больше' });
   const t = el('span', 'rest-hd-t');
   t.append(el('b', '', 'Кости хитов'), el('small', 'rest-hd-of', `есть ${left.map((x) => `${x.n}к${x.d}`).join(', ')}, к каждой ${signed(s.mod?.con ?? 0)}`));
   const num = el('b', 'rest-hd-n');
@@ -150,8 +147,7 @@ function prepRow(ctx, rest, done) {
   const t = el('span', 'rest-hd-t');
   const have = prepPlan(ctx.hero, ctx.rules).map((p) => `${p.have.length} из ${p.max}`).join(', ');
   t.append(el('b', '', 'Заклинания на день'), el('small', 'rest-hd-of', rest ? `останутся прежние, ${have}` : `${have}, сменить можно до боя, первой ячейки и короткого отдыха`));
-  const b = btn('nw-b', () => prepSheet(ctx, { rest, done }));
-  b.textContent = 'Сменить';
+  const b = softBtn('Сменить', () => prepSheet(ctx, { rest, done }), 'nw-b');
   b.setAttribute('aria-label', 'Сменить заклинания на день');
   row.append(t, b);
   return row;
@@ -193,7 +189,7 @@ function restPane(ctx, r, no0, again) {
     ctx.drawer.hide();
   };
   if (r.kind === 'long' && !ctx.hero.state?.prepOpen && ctx.sheet.spellcasting.some((/** @type {any} */ x) => x.prep)) pane.append(prepRow(ctx, true, after));
-  const go = btn('go', () => {
+  const go = deedBtn(r.go, () => {
     if (r.kind !== 'short') { after(ctx.play({ t: 'rest.long' })); return; }
     const n = hd?.n() || 0;
     // в «Бросаю сам» бросок можно отменить: отдыха тогда не было, лист как до нажатия
@@ -201,7 +197,6 @@ function restPane(ctx, r, no0, again) {
     after(res);
     if (res.out?.rested) ctx.trayTotal?.({ total: res.out.rested.healed });
   });
-  go.textContent = r.go;
   h.append(go);
   // прочий отказ (не «бой» и не «0 хитов»): слова под строкой
   if (no) { const out = el('div', 'ft-note rest-no'); noLine(ctx, out, no, () => again()); pane.append(out); }

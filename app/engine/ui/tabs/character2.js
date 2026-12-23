@@ -66,13 +66,15 @@ export function mountCharacter2(pane, ctx) {
   top.append(abs, vit, cap, pas);
 
   // ряд заклинаний: у кого они есть; у двух классов заклинателей — два ряда, каждый подписан своим классом
-  const casts = /** @type {any[]} */ (s.spellcasting || []);
+  // в облике, где колдовать нельзя, их нет; держится своё заклинание — сложность ещё нужна
+  const casts = /** @type {any[]} */ (s.shows.spells ? s.spellcasting || [] : []);
   for (const sc of casts) top.append(spellRow(ctx, calm, sc, casts.length > 1));
 
   // ——— строки сведений: что есть не у каждого ———
   for (const g of defGroups(ctx)) top.append(defStrip(ctx, calm, g));
   top.append(bodyStrip(ctx, calm, quiet.filter((x) => x.kind !== 'pas')));
-  top.append(profsStrip(ctx));
+  // чем владеете: в облике без рук ни оружия, ни инструментов не взять
+  if (s.shows.gear) top.append(profsStrip(ctx));
 
   // ——— что со мной сейчас: запасы, отдых, состояния ———
   now.append(stocks(ctx), navRow(ctx));
@@ -95,14 +97,15 @@ export function edgeMelt(top) {
 // ——— «сейчас изменено» ———
 
 /**
- * Лист того же героя «в покое»: без состояний, истощения, действующих эффектов и облика. С ним сравниваются числа,
+ * Лист того же героя «в покое»: без состояний, истощения и действующих эффектов. Облик остаётся: его числа — это числа
+ * листа, а не отклонение от своих. С ним сравниваются числа,
  * чтобы показать, что сдвинуто прямо сейчас. Временного нет — null (сравнивать не с чем, второй счёт листа не нужен).
  * @param {any} ctx @returns {any | null}
  */
 function calmSheet(ctx) {
   const st = ctx.hero.state || {};
-  if (!(st.cond?.length || st.exh || st.act?.length || st.form)) return null;
-  try { return derive({ ...ctx.hero, state: { ...st, cond: [], exh: 0, act: [], form: null, conc: null } }, ctx.rules); } catch { return null; }
+  if (!(st.cond?.length || st.exh || st.act?.length)) return null;
+  try { return derive({ ...ctx.hero, state: { ...st, cond: [], exh: 0, act: [], conc: null } }, ctx.rules); } catch { return null; }
 }
 
 /**
@@ -157,7 +160,6 @@ function whoChanges(ctx, key) {
   (st.cond || []).forEach((/** @type {any} */ c, /** @type {number} */ i) => without({ ...st, cond: st.cond.filter((/** @type {any} */ _x, /** @type {number} */ j) => j !== i) }, CONDITIONS[c.id] || c.id));
   if (st.exh) without({ ...st, exh: 0 }, CONDITIONS.exhaustion);
   (st.act || []).forEach((/** @type {any} */ a, /** @type {number} */ i) => without({ ...st, act: st.act.filter((/** @type {any} */ _x, /** @type {number} */ j) => j !== i) }, actName(ctx, a)));
-  if (st.form) without({ ...st, form: null }, 'Облик зверя');
   return out;
 }
 
@@ -334,6 +336,8 @@ export function stockList(ctx) {
   for (const [id, r] of Object.entries(/** @type {Record<string, any>} */ (s.res || {}))) {
     const on = /** @type {string[]} */ ([]).concat(r.on || []);
     if (!on.some((x) => x === 'short' || x === 'long' || x === 'dawn')) continue;
+    // в облике — только то, что это тело может потратить
+    if (s.body && !(s.acts || []).some((/** @type {any} */ a) => (a.res || a.id) === id || (a.pay || []).some((/** @type {any} */ p) => /** @type {string[]} */ ([]).concat(p.res || []).includes(id)))) continue;
     if (r.src?.kind === 'item' || id === PACT_RES || ctx.rules.spells?.has?.(id.split('@')[0])) continue;
     const known = base.some((x) => x.id === id);
     out.push({ id, n: r.n || r.src?.n || 'Запас', left: r.left, max: r.max, src: r.src,

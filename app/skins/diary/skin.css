@@ -94,8 +94,6 @@
 /* ── «Общение» (образец 2-общение-итог): шапка с портретом и режимом броска, навыки реестром
    с восковыми печатями и рисунками, магия строками, языки и характер ── */
 .skin-diary .tk-top-r .ch-name { color: var(--c-ink); }
-.skin-diary .mode { border: 1px solid rgba(80, 52, 28, .4); background: rgba(255, 248, 228, .3); }
-.skin-diary .mode-b.is-on { background: var(--mode-on-bg); }
 .skin-diary .talk .tk-skills { background: none; box-shadow: none; }
 .skin-diary .talk .tk-row { background: var(--card-bg); box-shadow: var(--card-shadow); }
 .skin-diary .talk .tk-row-v { background: url('img/seal.webp') center / contain no-repeat; color: #fbecd5; text-shadow: 0 1px 1px rgba(40, 8, 4, .7); filter: drop-shadow(0 1px 1px rgba(60, 15, 8, .35)); }
@@ -180,7 +178,6 @@
 .skin-diary .fd-atk-hit { background: url('img/seal.webp') center / contain no-repeat; color: #fbecd5; text-shadow: 0 1px 1px rgba(40, 8, 4, .7); }
 /* ── шторка снизу: лист бумаги ── */
 .skin-diary .drawer, .skin-diary .dghost { background: linear-gradient(180deg, rgba(250, 238, 214, .5), rgba(232, 212, 176, .5)), url('img/paper.webp') center / 300px auto, #e8d6b4; }
-.skin-diary .mode-b.is-on { color: var(--mode-on-ink) !important; }
 /* ── Широкий экран (≥820): стол без картинки, страница дневника по центру (ширина телефона), вкладки над ней ── */
 @media (min-width: 820px) {
   .skin-diary::before { left: 0; width: 100%; height: 100%; background: radial-gradient(60% 80% at 50% 40%, #4a3322, #23170f); }
@@ -384,7 +381,6 @@
 .sheet.make-diary .mk-ab-b, .sheet.make-diary .mk-ab:has(.mk-ab-ctl) { border-radius: 3px; border: 1px solid rgba(80, 52, 28, .36); background: linear-gradient(180deg, rgba(255, 249, 232, .72), rgba(238, 222, 190, .62)); }
 .sheet.make-diary .mk-ab.is-on .mk-ab-b { border: 1.5px solid #8b2a1e; }
 .sheet.make-diary .mk-ab-v { color: #8b2a1e; }
-.sheet.make-diary .mk-step-b { background: rgba(255, 249, 232, .6); border: 1px solid rgba(80, 52, 28, .5); color: #8b2a1e; }
 .sheet.make-diary .mk-die { border-radius: 3px; border: 1px solid rgba(80, 52, 28, .5); background: rgba(255, 249, 232, .75); }
 .sheet.make-diary .mk-card { border-radius: 3px; border: 1px solid rgba(80, 52, 28, .4); background: linear-gradient(180deg, rgba(255, 249, 232, .72), rgba(238, 222, 190, .62)); box-shadow: 0 1px 2px rgba(60, 35, 15, .18); }
 .sheet.make-diary .mk-card-ab { border-radius: 3px; background: rgba(255, 249, 232, .55); }
