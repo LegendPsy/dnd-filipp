@@ -111,6 +111,7 @@
 .lv-cell-n { font: 500 11.5px/1.14 var(--f-text); color: var(--c-ink-soft); }
 .lv-v { display: inline-flex; align-items: baseline; justify-content: center; gap: 4px; white-space: nowrap; font: 600 17px/1 var(--f-num); }
 .lv-was { font-size: .84em; color: var(--c-ink-soft); }
+.lv-cell:not(.is-wide) .lv-v.is-long { font-size: 14px; gap: 3px; }
 .lv-arr { font: 400 max(.72em, 11px)/1 var(--f-text); color: var(--c-ink-soft); }
 .lv-v b { font-weight: 600; }
 .lv-v .is-up { color: var(--mk-adv); }

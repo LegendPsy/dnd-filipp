@@ -290,7 +290,8 @@ export function flyTo(layer, src, slot) {
   const box = layer.getBoundingClientRect();
   const a = src.getBoundingClientRect(), b = slot.getBoundingClientRect();
   if (!b.width) return;
-  const g = el('div', 'lv-go-tile pk-tray');
+  // тот же лоток, что в списке и в гнезде: вид плитки задаёт он (.ft-new), без него двойник другого размера
+  const g = el('div', 'lv-go-tile pk-tray ft-new');
   const twin = /** @type {HTMLElement} */ (slot.cloneNode(true));
   g.append(twin);
   Object.assign(g.style, { left: `${b.left - box.left}px`, top: `${b.top - box.top}px`, width: `${b.width}px`, height: `${b.height}px` });

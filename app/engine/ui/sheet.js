@@ -65,7 +65,7 @@ import { mountBar2, flipBody, flipRev } from './tabbar2.js';
  * @property {Record<string, any>} ui         выбор экрана между перерисовками (цель боя), не герой
  * @property {any} lastCmd    последний шаг, который можно отменить (null — неизвестен или отменять нечего)
  * @property {boolean} canUndo
- * @property {() => void} grow            «Путь героя» (нажатие на имя)
+ * @property {(o?: {now?: boolean}) => void} grow  «Путь героя» (нажатие на имя); now — сразу на месте, без выезда
  * @property {(from?: HTMLElement | null) => void} level  окно нового уровня (плюс на портрете); from — знак, из которого оно раскроется
  * @property {() => boolean} levelBegun  новый уровень начат и не закончен
  * @property {(entry: any) => void} levelKeep  отменённый уровень становится начатым: его выборы не теряются
@@ -504,7 +504,7 @@ export function mountSheet(root, opts) {
     ui,
     get lastCmd() { return j.past.length && steps.length ? steps[steps.length - 1] : null; },
     get canUndo() { return j.past.length > 0; },
-    grow: () => pathSheet(ctx),
+    grow: (o) => pathSheet(ctx, '', o),
     level: (from = null) => levelNow().open(from),
     levelKeep: (entry) => levelNow().keep(entry),
     levelBegun: () => !!level?.begun() || levelBegun(growKv, opts.save?.id, j.hero, rules),

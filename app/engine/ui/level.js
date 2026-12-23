@@ -35,6 +35,7 @@ import { optionPicker, pickRow, pickHead, setPicked, settle, tray, fitTiles } fr
 import { tileOf, tileEl } from './tile.js';
 import { modeSwitch } from './modes.js';
 import { descSheet, hasDesc } from './desc.js';
+import { anchorNext } from './cards.js';
 import { medal, plusSign } from './level-sign.js';
 import { takeFx, openFx, shutFx, flyTo, nudge } from './level-fx.js';
 import { gainCells, gainPower, gainTags, gainFeats, newCircle, effectChips, stepWords, optionRef } from './level-words.js';
@@ -124,6 +125,8 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
   let mem = null;
   /** Откуда открыли: туда же окно и закроется. @type {HTMLElement | null} */
   let from = null;
+  /** Открыли кнопкой «Пути героя»: закрыл, не взяв уровень, — карточка снова на месте. */
+  let card = false;
   let busy = false;
 
   const key = id ? KEY.grow(id) : '';
@@ -313,7 +316,9 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     const c = tap ? btn('lv-cell', tap) : el('div', 'lv-cell');
     if (g.wide) c.classList.add('is-wide');
     c.dataset.k = g.k;
-    c.append(el('span', 'lv-cell-n', g.n), wasNow(g));
+    const v = wasNow(g);
+    v.classList.toggle('is-long', g.from.length + g.to.length > 8); // «13к10 → 14к10»: на телефоне с широкими буквами в треть ряда не входит
+    c.append(el('span', 'lv-cell-n', g.n), v);
     return c;
   }
   /** «5 → 6». @param {{from: string, to: string, up: boolean}} g */
@@ -608,20 +613,13 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
           for (const f of names(/** @type {string[]} */ (ids))) {
             const ft = featureText(/** @type {any} */ ({ id: f.id, kind: 'subclass', from: sid, cls: rec.cls }));
             const ref = `cf:${sid}:${f.id}`;
-            list.append(pickRow(f.n, ft?.s || '', () => { if (hasDesc(ctx, ref)) ctx.drawer.push(descSpec(ref)); }, { side: `${k} уровень` }));
+            list.append(pickRow(f.n, ft?.s || '', () => descSheet(ctx, ref), { side: `${k} уровень` }));
           }
         }
         x.append(list);
       },
     });
   }
-  /** Описание следующей страницей карточки. @param {string} ref */
-  const descSpec = (ref) => {
-    /** @type {any} */
-    let spec = null;
-    descSheet({ ...ctx, rules: ctx.rules, get sheet() { return ctx.sheet; }, get hero() { return ctx.hero; }, drawer: { show: (/** @type {any} */ x) => { spec = x; }, push: (/** @type {any} */ x) => { spec = x; }, get title() { return ''; }, open: false } }, ref);
-    return spec;
-  };
 
   // ——— характеристики или черта ———
   /** Главные характеристики класса: от чего он колдует и что просит от совместителя. */
@@ -1059,6 +1057,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
   function show(src = null) {
     if (open || busy) return;
     if (hero().build.lv.length >= 20) { ctx.grow(); return; }
+    card = !!src?.closest('.drawer-layer');
     ctx.drawer.hide();
     lvl = need();
     const own = Object.keys(ctx.sheet.levels || {});
@@ -1089,20 +1088,31 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     ctx.drawer.hide();
     layer.classList.remove('is-open');
     ctx.redraw(); // подпись знака: «продолжить»
-    const to = from?.isConnected ? from : /** @type {HTMLElement | null} */ (app.querySelector('.lv-plus') || app.querySelector('.hero-top .ch-pic'));
-    shutFx({ layer, win, to, still: still(), done: () => { if (!open) { layer.hidden = true; from = null; } } });
+    const to = (card && backToPath()) || (from?.isConnected ? from : /** @type {HTMLElement | null} */ (app.querySelector('.lv-plus') || app.querySelector('.hero-top .ch-pic')));
+    layer.classList.toggle('is-lift', card); // поверх карточки, пока стягивается в неё
+    shutFx({ layer, win, to, still: still(), done: () => { if (!open) { layer.hidden = true; from = null; } layer.classList.remove('is-lift'); } });
+  }
+  /**
+   * Из любого окна возвращаются туда, откуда пришли: «Путь героя» встаёт на место под окном, и окно стягивается в ту же
+   * кнопку, из которой выросло. @returns {HTMLElement | null}
+   */
+  function backToPath() {
+    const who = app.querySelector('.hero-top .who');
+    if (who) anchorNext(who);
+    ctx.grow({ now: true }); // под окном её не видно: сразу на место, чтобы кнопка стояла там, куда окно придёт
+    const b = /** @type {HTMLElement | null} */ (app.querySelector('.drawer .lv-go'));
+    const sign = /** @type {HTMLElement | null} */ (b?.querySelector('.lv-m') || null);
+    return sign?.getBoundingClientRect().width ? sign : b;
   }
 
   /** Лист перерисовался: кость брошена или бросок отменён, мастер сменил правило, уровень отменили. */
   function refresh() {
     if (!open) return;
     if (need() !== lvl) { open = false; layer.hidden = true; return; }
-    const feat = byFeat;
     dr = L.start(hero(), dr.cls, dr);
     steps = stepsNow();
     save();
     render();
-    if (feat !== byFeat) byFeat = feat;
   }
 
   return { open: show, close, refresh, keep, begun: () => answered(saved()), get isOpen() { return open || busy; } };

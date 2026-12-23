@@ -1,10 +1,11 @@
 // Новый уровень (engine/ui/level.js): плюс на портрете «Персонажа» и окно, которое он раскрывает.
-//  1. Знак: только на «Персонаже», на портрете, под палец, далеко от сердца; на 20 уровне и на других вкладках его нет.
+//  1. Знак: только на «Персонаже», на портрете, под палец, далеко от сердца; на 20 уровне, в облике зверя и на других вкладках его нет.
 //  2. Чародей 5 → 6: хиты, заклинание в гнездо, итог «было → стало», «Взять»; лист вырос, плюс готов к следующему.
 //  3. Закрыл посередине, перезагрузил приложение — выборы на месте; «Назад» после взятия тоже их не теряет.
 //  4. Замена по желанию, черта (и при характеристике 20), второй класс, число с настоящей кости, кубик в окне бросков.
 //  5. Лишнее не влезает: гнёзда говорят, что сделать. Выбирать не из чего — кнопка ведёт туда, где это поправить.
-//  6. Движение: после взятия на экране не остаётся ничего лишнего; просят без движения — уровень берётся сразу.
+//  6. Движение: плитка летит в гнездо такой же, какой лежала; после взятия на экране не остаётся ничего лишнего; просят без
+//     движения — уровень берётся сразу.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
@@ -14,6 +15,7 @@ import { openLevel, walkLevel, levelAt } from '../helpers/level.js';
 import { rollGone } from '../helpers/roll.js';
 import { walk } from '../rules/helpers.js';
 import { rules2014 } from '../../rules/2014/index.js';
+import { apply } from '../../engine/core/apply.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
@@ -70,6 +72,15 @@ test('знак: на портрете «Персонажа», под палец,
   }
   assert.deepEqual(errors, []);
   await ctx.close();
+
+  const wolf = apply(heroAt('druid', 'circle-of-the-moon', 4), { t: 'form.enter', creature: 'wolf', via: 'wild-shape-bonus' }, bundle);
+  assert.equal(wolf.hero?.state?.form?.id, 'wolf');
+  const beast = await stand(wolf.hero);
+  assert.equal(await beast.page.locator('.lv-plus').count(), 0, 'в облике на портрете зверь: знака уровня на нём нет');
+  await beast.page.locator('.hero-top .who-name').click();
+  await beast.page.locator('.pt-acts .lv-go').waitFor(); // а уровень взять можно и так: через имя
+  assert.deepEqual(beast.errors, []);
+  await beast.ctx.close();
 
   const top = await stand(heroAt('fighter', 'champion', 20));
   assert.equal(await top.page.locator('.lv-plus').count(), 0, 'на 20 уровне расти некуда');
@@ -137,6 +148,34 @@ test('чародей 5 → 6: хиты, заклинание в гнездо, и
   assert.match(await page.locator('.lv-plus').getAttribute('aria-label') || '', /Взять 7 уровень/);
   assert.equal(await page.locator('.lv-plus .lv-m-plus').count(), 1, 'на знаке снова плюс');
   assert.equal(was.build.lv.length, 5);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('плитка летит в гнездо такой же, какой лежала в списке; долетела — лишнего на экране нет', async () => {
+  const { ctx, page, errors } = await stand(null, { calm: false });
+  await openLevel(page);
+  await page.locator('.lv-two .ft-card').first().click();
+  await go(page);
+  await page.waitForFunction(() => /** @type {HTMLElement} */ (document.querySelector('.lv-page')).dataset.kind === 'pick');
+  /** Размер плитки и её слов. @param {string} css */
+  const look = (css) => page.evaluate((css) => {
+    const n = /** @type {HTMLElement} */ (document.querySelector(css));
+    const px = (/** @type {string} */ s) => { const x = n.querySelector(s); return x ? getComputedStyle(x).fontSize : ''; };
+    return { w: Math.round(n.offsetWidth), h: Math.round(n.offsetHeight), name: px('.ft-card-nm'), gist: px('.ft-card-h') };
+  }, css);
+  // взяли плитку и остановили полёт на полпути
+  await page.evaluate(() => {
+    const b = /** @type {HTMLElement[]} */ ([...document.querySelectorAll('.lv-page [data-id]:not(:disabled)')])[2];
+    b.click();
+    for (const a of document.querySelector('.lv-go-tile')?.getAnimations() || []) { a.pause(); a.currentTime = 90; }
+  });
+  const twin = await look('.lv-go-tile > .ft-card');
+  assert.deepEqual(twin, await look('.lv-page .ft-card.is-on'), 'в полёте та же плитка, что в списке');
+  await page.evaluate(() => { for (const a of document.querySelector('.lv-go-tile')?.getAnimations() || []) a.play(); });
+  await page.locator('.lv-go-tile').waitFor({ state: 'detached' });
+  await page.locator('.lv-slots > .ft-card').waitFor({ state: 'visible' });
+  assert.deepEqual(twin, await look('.lv-slots > .ft-card'), 'в гнезде она же');
   assert.deepEqual(errors, []);
   await ctx.close();
 });
@@ -317,7 +356,7 @@ test('выбирать не из чего (Фирменное заклинани
   await ctx.close();
 });
 
-test('кость хитов летит в окне бросков; среднее после броска — только вторым нажатием', { timeout: 90000 }, async () => {
+test('кость хитов летит в окне бросков; «Назад» там отменяет бросок; среднее после броска — только вторым нажатием', { timeout: 90000 }, async () => {
   const b = await launch({ tray: true });
   try {
     const { ctx, page, errors } = await stand(null, { b, calm: false });
@@ -326,7 +365,17 @@ test('кость хитов летит в окне бросков; средне�
     await page.locator('.r2-layer.is-open').waitFor();
     // пока кубик летит, число в окне уровня не подсказано
     assert.equal(await page.evaluate(() => { const n = document.querySelector('.lv-two .lv-num'); return n ? getComputedStyle(n).visibility : 'hidden'; }), 'hidden');
-    await page.locator('.r2-layer .go, .r2-layer button').filter({ hasText: 'Готово' }).and(page.locator(':not([disabled])')).click({ timeout: 25000 });
+    const rollBtn = (/** @type {string} */ t) => page.locator('.r2-layer .go, .r2-layer button').filter({ hasText: t }).and(page.locator(':not([disabled])'));
+    // отменил бросок: хиты снова не выбраны, кость ждёт
+    await rollBtn('Готово').waitFor({ timeout: 25000 });
+    await rollBtn('Назад').click();
+    await rollGone(page);
+    assert.match(await page.locator('.lv-two .ft-card').nth(1).innerText(), /Бросить к6/);
+    assert.match(await page.locator('.lv-hp').innerText(), /\?/);
+    assert.equal((await levelAt(page)).wait, true, 'хиты ещё не выбраны');
+    await page.locator('.lv-two .ft-card').nth(1).click();
+    await page.locator('.r2-layer.is-open').waitFor();
+    await rollBtn('Готово').click({ timeout: 25000 });
     await rollGone(page);
     const roll = (await page.locator('.lv-two .ft-card').nth(1).innerText()).match(/Выпало: (\d)/);
     assert.ok(roll, 'выпавшее стоит на плитке');

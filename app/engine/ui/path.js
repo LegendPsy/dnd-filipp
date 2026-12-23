@@ -75,12 +75,15 @@ function hpText(ctx, s) {
   return `${v} (${how} к${die})${con ? ` ${con > 0 ? '+' : '−'} ${Math.abs(con)} от Телосложения` : ''}`;
 }
 
-/** @param {any} ctx @param {string} [note] строка сверху: что только что случилось или что помешало */
-export function pathSheet(ctx, note) {
+/**
+ * @param {any} ctx @param {string} [note] строка сверху: что только что случилось или что помешало
+ * @param {{now?: boolean}} [o] now — сразу на месте (карточка ждёт под окном уровня, пока оно в неё стягивается)
+ */
+export function pathSheet(ctx, note, o = {}) {
   const s = ctx.sheet, lv = ctx.hero.build.lv;
   const next = s.lvl + 1;
   ctx.drawer.show({
-    title: 'Путь героя', sub: `${s.lvl} уровень`,
+    title: 'Путь героя', sub: `${s.lvl} уровень`, now: o.now,
     body: (/** @type {HTMLElement} */ box) => {
       if (note) { const p = el('p', 'pt-note', note); p.setAttribute('role', 'status'); box.append(p); }
       const who = el('div', 'pk-rows');

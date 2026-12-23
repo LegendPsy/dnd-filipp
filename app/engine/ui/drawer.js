@@ -25,9 +25,10 @@ import { watchTaps, tapAnchor, cardState, placeCard, dressFacts, dressMarks, spo
 import { wordHint, closeHint } from './hint.js';
 
 /**
- * @typedef {{ title: string, sub?: string, pips?: {id: string, r: any}|null, cls?: string, marks?: import('./tile.js').TileMark[], read?: boolean, body: (box: HTMLElement) => void }} DrawerSpec  cls — свой класс карточки (например, описания над левой шторкой);
+ * @typedef {{ title: string, sub?: string, pips?: {id: string, r: any}|null, cls?: string, marks?: import('./tile.js').TileMark[], read?: boolean, now?: boolean, body: (box: HTMLElement) => void }} DrawerSpec  cls — свой класс карточки (например, описания над левой шторкой);
  *   marks — знаки плитки этой вещи словами (tile.js tileMarks): стоят строкой под шапкой;
- *   read — справка (правило, описание): прочитали по кругу А → Б → А — «Назад» ведёт к Б
+ *   read — справка (правило, описание): прочитали по кругу А → Б → А — «Назад» ведёт к Б;
+ *   now — без выезда, сразу на своём месте: карточку кладут под окно, которое сейчас сойдёт (окно уровня, level.js)
  */
 
 /**
@@ -335,6 +336,13 @@ export function createDrawer(host) {
     if (swap) p.sec.dataset.swap = swap; else delete p.sec.dataset.swap;
     swap = '';
     layout();
+    if (p.spec?.now) {
+      p.sec.style.transition = 'none';
+      p.sec.classList.add('is-in');
+      layout();
+      requestAnimationFrame(() => { p.sec.style.transition = ''; });
+      return;
+    }
     requestAnimationFrame(() => requestAnimationFrame(() => {
       if (!open || !pages.includes(p)) return;
       p.sec.classList.add('is-in');

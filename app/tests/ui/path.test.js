@@ -1,7 +1,7 @@
 // «Путь героя» (engine/ui/path.js): карточка по нажатию на имя героя.
 //  1. Лестница: все прожитые уровни сверху вниз, у каждого — что дал и что выбрали; ступень открывается целиком.
 //  2. Дальше и назад: «Взять» открывает окно уровня, «Отменить» — вторым нажатием, «Оставить» — передумал.
-//     Отменённый уровень не пропадает: окно уровня открывается с прежними выборами.
+//     Отменённый уровень не пропадает: окно уровня открывается с прежними выборами. Закрыл окно, не взяв, — снова «Путь героя».
 //  3. Правила мастера включаются здесь же, и лист их слушается.
 //  4. 20 уровень, два класса, узкий телефон: всё влезло, под палец, ничего не наезжает.
 import { test, before, after } from 'node:test';
@@ -29,9 +29,9 @@ function heroAt(cls, sub, lvl) {
   return h;
 }
 
-/** Стенд с этим героем и открытым «Путём». @param {any} hero @param {{w?: number, h?: number}} [o] */
+/** Стенд с этим героем и открытым «Путём». @param {any} hero @param {{w?: number, h?: number, calm?: boolean}} [o] calm: false — с движением */
 async function path(hero, o = {}) {
-  const ctx = await browser.newContext({ viewport: { width: o.w || 390, height: o.h || 760 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+  const ctx = await browser.newContext({ viewport: { width: o.w || 390, height: o.h || 760 }, hasTouch: true, isMobile: true, reducedMotion: o.calm === false ? 'no-preference' : 'reduce' });
   ctx.setDefaultTimeout(6000);
   if (hero) await ctx.addInitScript((h) => { /** @type {any} */ (globalThis).APP_STAND_HERO = h; }, hero);
   const page = await ctx.newPage();
@@ -92,6 +92,26 @@ test('назад и снова вперёд: отмена вторым нажа�
   assert.deepEqual((await heroNow(page)).build.lv[4], last, 'уровень вернулся точь-в-точь');
   assert.deepEqual(errors, []);
   await ctx.close();
+});
+
+test('окно уровня, открытое отсюда, закрывается сюда же; начатое помнится', async () => {
+  for (const calm of [true, false]) {
+    const { ctx, page, errors } = await path(null, { calm });
+    await page.locator('.pt-acts .lv-go').click();
+    await page.locator('.lv-layer.is-open .lv-page').waitFor();
+    await page.locator('.drawer').waitFor({ state: 'detached' }); // под окном карточки нет
+    await page.locator('.lv-two .ft-card').first().click();
+    await page.waitForTimeout(calm ? 50 : 500);
+    await page.locator('.lv-x').click();
+    await page.locator('.lv-layer').waitFor({ state: 'hidden' });
+    await page.locator('.drawer-title', { hasText: 'Путь героя' }).waitFor();
+    assert.equal(await page.locator('.lv-rim, .lv-face').count(), 0);
+    await page.locator('.pt-acts .lv-go').click();
+    await page.locator('.lv-layer.is-open .lv-page').waitFor();
+    assert.equal(await page.locator('.lv-two .ft-card.is-on').count(), 1, 'хиты уже выбраны');
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }
 });
 
 test('правила мастера: строка включает и выключает правило, окно уровня его слушается', async () => {
