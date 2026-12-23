@@ -118,20 +118,27 @@ export function hintAlts(t) {
 }
 
 /**
+ * У плитки одного размера концентрация стоит знаком под кругом: словом в подписи она не повторяется (tile.js кладёт
+ * подпись без этого слова в data-short). Замеров нет: окну с сотнями плиток (правая шторка 2.0) можно позвать это
+ * для всех подписей разом, до раскладки. @param {HTMLElement} h подпись плитки (.ft-card-h)
+ */
+export function shortHint(h) {
+  if (h.dataset.short === undefined || !h.closest('.ft-new')) return;
+  h.textContent = h.dataset.short;
+  delete h.dataset.short;
+  h.classList.toggle('is-gone', !h.textContent);
+  delete h.dataset.mk;
+  markHead(h);
+}
+
+/**
  * Подписи плиток без обрезков (Алексей 2026-12-19, вид «Короткая подпись»): не влезла целиком — короче тем же смыслом
  * (hintAlts), не влез и короткий вариант — строки нет, смысл в шторке по нажатию. Многоточий в подписях не бывает.
  * @param {HTMLElement} grid
  */
 export function fitHints(grid) {
   for (const h of /** @type {NodeListOf<HTMLElement>} */ (grid.querySelectorAll('.ft-card-h'))) {
-    // у плитки «Боя» концентрация знаком под кругом: словом в подписи не повторяется
-    if (h.dataset.short !== undefined && h.closest('.ft-new')) {
-      h.textContent = h.dataset.short;
-      delete h.dataset.short;
-      h.classList.toggle('is-gone', !h.textContent);
-      delete h.dataset.mk;
-      markHead(h);
-    }
+    shortHint(h);
     const cut = () => h.scrollWidth > h.clientWidth + 0.5;
     if (!h.textContent?.trim() || !cut()) continue;
     const alts = hintAlts(h.textContent.replace(/\s+/g, ' ').trim());
