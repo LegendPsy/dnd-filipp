@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = 'a9db5baf7236';
+const VERSION = '0463096498e6';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -98,11 +98,11 @@ const FILES = {
  "engine/shell/boot.js": "56668fdf28b38192",
  "engine/shell/fresh.js": "40b970b88a8f8f05",
  "engine/shell/loader.js": "f6a7f6bbd1e8ecdc",
- "engine/shell/loadmap.js": "91b291fc86f3839d",
+ "engine/shell/loadmap.js": "754449a08acc9f9b",
  "engine/shell/route.js": "ed66c128083e3931",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "0467cb055a669b82",
+ "engine/shell/version.js": "636907e97587592a",
  "engine/shell/viewport.js": "a5ef5dbeae9e2791",
  "engine/store/cloud.js": "6fe9aca6c3368667",
  "engine/store/local.js": "1c8d19e038da1983",
@@ -145,8 +145,8 @@ const FILES = {
  "engine/ui/roll-explain.js": "7501cef101a411ac",
  "engine/ui/roll-meaning.js": "c61ea262e04a3b93",
  "engine/ui/samples.js": "3a5d96087fff2736",
- "engine/ui/sheet.css": "2196fc30982c4ce3",
- "engine/ui/sheet.js": "a8d353943ec87595",
+ "engine/ui/sheet.css": "1d4e147fbe9a0016",
+ "engine/ui/sheet.js": "585584ca07fff174",
  "engine/ui/side.js": "7e68e0f6ba881d9c",
  "engine/ui/skin.js": "a50c4e3f539fb1c4",
  "engine/ui/surge.js": "a62a1307beb99c3e",
@@ -163,11 +163,12 @@ const FILES = {
  "engine/ui/tabs/parts.js": "3168268917070829",
  "engine/ui/tabs/summon.js": "48a827cbedf4879c",
  "engine/ui/tabs/talk.js": "b5aa700f808cac6c",
- "engine/ui/tabs/top.js": "6d623bb01ecb630b",
+ "engine/ui/tabs/top.js": "de6d54001f7b5470",
  "engine/ui/tile.js": "77fb3cdbe30d70d8",
  "engine/ui/tips.js": "38f4ab87bb32f6b9",
  "engine/ui/tray-boost.js": "b748e7c9fa1e4ec4",
  "engine/ui/tray.js": "c33055c751e05c38",
+ "engine/ui/ver.js": "2892d1b3fd16fe76",
  "engine/ui/who-edit.js": "c4c0109fb5e0913b",
  "engine/ui/windows.css": "c32817f45d022246",
  "engine/ui/words.js": "021f69a23893f9af",

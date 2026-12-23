@@ -1,6 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/sheet.js
 import { skinClass } from './skin.js';
+import { paintUiVer } from './ver.js';
 import { derive } from '../core/derive.js';
 import { journal, play } from '../core/journal.js';
 import { cryptoSource } from '../core/dice.js';
@@ -45,6 +46,7 @@ export const slotOf = (id) => { var _a; return ((_a = TABS.find((t) => t.id === 
 export function mountSheet(root, opts) {
     var _a, _b, _c;
     enablePress(document);
+    paintUiVer();
     const rules = opts.rules;
     let j = journal(opts.hero);
     let adv = 0;

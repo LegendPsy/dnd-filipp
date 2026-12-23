@@ -7,6 +7,7 @@ import { formNow } from '../form.js';
 import { acSheet } from './ac.js';
 import { gearIcon } from '../magic.js';
 import { whoEditSheet } from '../who-edit.js';
+import { uiVer, setUiVer } from '../ver.js';
 export function acWhy(s) {
     const what = { unarmored: 'без доспеха: 10 + Ловкость', armor: 'доспех', shield: 'щит' };
     return (s.acParts || []).map((p) => `${(what)[p.what] || p.n || p.what} ${p.v}`).join(', ') || `${s.ac}`;
@@ -137,6 +138,7 @@ export function settingsSheet(ctx) {
             const save = ctx.save;
             if (save)
                 box.append(saveBlock(save));
+            box.append(verBlock(ctx));
             if (ctx.setCoins)
                 box.append(tabsBlock(ctx));
             const who = btn('menu-go set-who', () => whoEditSheet(ctx));
@@ -146,6 +148,41 @@ export function settingsSheet(ctx) {
             box.append(who, out);
         },
     });
+}
+function verBlock(ctx) {
+    const wrap = el('div', 'set-ver');
+    wrap.append(el('h3', 'set-h', 'Вид приложения'));
+    const row = el('div', 'set-pick');
+    const opts = [
+        ['1', 'Нынешний', 'Приложение выглядит и работает, как раньше.'],
+        ['2', 'Версия 2.0', 'Новый вид приложения. Его части появляются по мере готовности. Вернуться к нынешнему можно здесь же в любой момент.'],
+    ];
+    const hint = el('p', 'set-say');
+    const paint = () => {
+        const v = uiVer();
+        for (const b of ([...row.children])) {
+            const on = b.dataset.v === v;
+            b.classList.toggle('is-on', on);
+            b.setAttribute('aria-pressed', String(on));
+        }
+        hint.textContent = (opts.find((o) => o[0] === v) || opts[0])[2];
+    };
+    for (const [v, n] of opts) {
+        const b = btn('set-btn set-pick-b set-ver-b', () => {
+            var _a;
+            if (uiVer() === v)
+                return;
+            setUiVer(v);
+            paint();
+            (_a = ctx.redraw) === null || _a === void 0 ? void 0 : _a.call(ctx);
+        });
+        b.dataset.v = v;
+        b.textContent = n;
+        row.append(b);
+    }
+    paint();
+    wrap.append(row, hint);
+    return wrap;
 }
 function tabsBlock(ctx) {
     const wrap = el('div', 'set-tabs');
