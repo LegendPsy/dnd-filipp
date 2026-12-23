@@ -224,6 +224,18 @@ export function diceText(ev) {
     const plus = (ev.plus || []).map((p) => `${p.n || 'кость'} ${p.neg ? '−' : '+'}${p.v}`);
     return `к20: ${used.join(', ')}${off.length ? ` (${off.join(', ')} не в счёт)` : ''}${plus.length ? `; ${plus.join(', ')}` : ''}`;
 }
+export function scrollNear(e) {
+    for (let p = e.parentElement; p && !p.classList.contains('sheet'); p = p.parentElement) {
+        if (p.scrollHeight <= p.clientHeight + 1 || !/auto|scroll/.test(getComputedStyle(p).overflowY))
+            continue;
+        const a = e.getBoundingClientRect(), b = p.getBoundingClientRect();
+        if (a.bottom > b.bottom)
+            p.scrollTop += Math.min(a.bottom - b.bottom, a.top - b.top);
+        else if (a.top < b.top)
+            p.scrollTop -= b.top - a.top;
+        return;
+    }
+}
 export function fitLabels(box, sel, name, room) {
     var _a, _b;
     const fit = () => {

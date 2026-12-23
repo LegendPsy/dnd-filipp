@@ -34,6 +34,7 @@ import { mountField } from './tabs/field.js';
 import { growSheet } from './grow.js';
 import { fitLabels, modeRefresh } from './tabs/parts.js';
 import { mountTabOrder } from './tab-order.js';
+import { mountBar2, flipBody, flipRev } from './tabbar2.js';
 export const TABS = [
     { id: 'char', n: 'Персонаж', icon: 'tab-char', mount: (pane, ctx) => (isV2() ? mountCharacter2(pane, ctx) : mountCharacter(pane, ctx)), top: helpTop('char') },
     { id: 'talk', n: 'Отыгрыш', icon: 'tab-talk', mount: mountTalk, calm: true, top: helpTop('talk'), back: 'char' },
@@ -200,6 +201,8 @@ export function mountSheet(root, opts) {
             (b.querySelector('.tab-n')).dataset.alt = on.n;
         b.setAttribute('aria-label', on ? `${t.n}. Нажмите ещё раз, чтобы перевернуть на «${on.n}»` : t.n);
         if (had)
+            bar2.side(b);
+        if (had)
             requestAnimationFrame(() => refit());
     }
     function flipTab(b, slot) {
@@ -223,14 +226,16 @@ export function mountSheet(root, opts) {
             showFace(b, to);
             return;
         }
-        const P = 'perspective(260px)';
-        const up = b.animate([
+        const P = isV2() ? 'perspective(120px)' : 'perspective(260px)';
+        const up = flipBody(b).animate([
             { transform: `${P} translateY(0) rotateY(0deg)`, filter: 'brightness(1)' },
             { transform: `${P} translateY(-7px) rotateY(${90 * dir}deg)`, filter: 'brightness(.74)' },
         ], { duration: 120, easing: 'cubic-bezier(.25, .55, .55, 1)' });
+        flipRev(b, 0, 90 * dir, 120);
         up.onfinish = () => {
             showFace(b, to);
-            const down = b.animate([
+            flipRev(b, -90 * dir, 0, 150);
+            const down = flipBody(b).animate([
                 { transform: `${P} translateY(-7px) rotateY(${-90 * dir}deg)`, filter: 'brightness(.74)', offset: 0 },
                 { transform: `${P} translateY(0) rotateY(${9 * dir}deg)`, filter: 'brightness(1.04)', offset: .62, easing: 'cubic-bezier(.3, 1.4, .6, 1)' },
                 { transform: `${P} translateY(0) rotateY(0deg)`, filter: 'brightness(1)', offset: 1 },
@@ -242,15 +247,23 @@ export function mountSheet(root, opts) {
     function wobble(b) {
         if (matchMedia('(prefers-reduced-motion: reduce)').matches || typeof b.animate !== 'function')
             return;
-        const P = 'perspective(260px)';
-        b.animate([
+        const P = isV2() ? 'perspective(120px)' : 'perspective(260px)';
+        flipBody(b).animate([
             { transform: `${P} translateY(0) rotateY(0deg)` },
             { transform: `${P} translateY(-4px) rotateY(34deg)`, offset: .4 },
             { transform: `${P} translateY(0) rotateY(-6deg)`, offset: .8 },
             { transform: `${P} translateY(0) rotateY(0deg)` },
         ], { duration: 260, easing: 'ease-out' });
     }
-    const tabOrder = mountTabOrder(app, bar, { ids: TABS.map((t) => t.id), kv: (_b = opts.party) === null || _b === void 0 ? void 0 : _b.kv });
+    const tabOrder = mountTabOrder(app, bar, { ids: TABS.map((t) => t.id), kv: (_b = opts.party) === null || _b === void 0 ? void 0 : _b.kv, moved: () => bar2.edge() });
+    const bar2 = mountBar2(app, bar, { other: (b) => {
+            var _a;
+            const id = b.dataset.tab || '';
+            if (!coins || !FLIPS[id])
+                return null;
+            const t = TABS.find((x) => x.id === (b.dataset.face === id ? FLIPS[id] : id));
+            return t ? { n: t.n, icon: t.icon, off: !shownTab(t, !!((_a = j.hero.state) === null || _a === void 0 ? void 0 : _a.turn)) } : null;
+        } });
     const refit = fitLabels(bar, '.tab-n', '--tab-fit', (n) => {
         const t = (n.parentElement);
         return t.hidden ? Infinity : t.clientWidth - 4;
@@ -465,6 +478,7 @@ export function mountSheet(root, opts) {
                 b.setAttribute('aria-label', `${lbl.textContent}. Нажмите ещё раз, чтобы перевернуть на «${alt}»`);
             }
         }
+        bar2.paint();
         if (seen !== shownSet) {
             if (shownSet)
                 requestAnimationFrame(refit);
