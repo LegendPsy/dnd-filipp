@@ -158,12 +158,12 @@ export function scanLook() {
     }
     return false;
   };
-  // видимая часть строки: то, что срезала рамка предка (overflow не visible), глаз не видит
+  // видимая часть строки: то, что срезала рамка самого блока или предка (overflow не visible, line-clamp), глаз не видит
   const cut = (r, e) => {
     let { left, right, top, bottom } = r;
-    // своя рамка тоже режет: строка за «…» (line-clamp) лежит в разметке, но на экране её нет
     for (let p = e; p && p !== document.body; p = p.parentElement) {
       const s = getComputedStyle(p);
+      if (s.display === 'inline') continue; // у строчного overflow не режет
       if (s.overflowX === 'visible' && s.overflowY === 'visible') continue;
       const q = p.getBoundingClientRect();
       if (s.overflowX !== 'visible') { left = Math.max(left, q.left); right = Math.min(right, q.right); }

@@ -1,0 +1,62 @@
+/* Вкладка «Отыгрыш», версия 2.0 (engine/ui/tabs/talk2.js; замысел — в начале того файла).
+   Вторая сторона «Персонажа»: корень несёт и его класс .p2, поэтому лист, строки сведений, подписи с чертой и нижние
+   переходы — те же детали (char2.css), плитка умения — та же, что на «Бое» (.ft-new, windows.css). Здесь только своё:
+   места характера, журнал строками и переключатель внизу. Нынешняя вкладка (.talk) этими правилами не задета. */
+
+/* ── характер: четыре места 2×2; пара в ряду одной высоты, пустая пара занимает одну строку ── */
+.rl-ways { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+.sheet .rl-way { justify-content: flex-start; padding: 6px 9px 7px; }
+/* слова игрока — главное на вкладке: крупнее и ярче подписи; видно до пяти строк, «…» говорит, что в карточке есть ещё */
+.rl-way-t { width: 100%; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; line-clamp: 5; font: 400 13px/1.32 var(--f-text); color: var(--c-ink); white-space: pre-line; }
+.rl-way.is-empty .rl-way-t { color: var(--c-accent); }
+
+/* ── пригодится вне боя: плитки правой шторки под подписью с чертой ── */
+.rl-help { display: grid; gap: 6px; }
+.rl-help .p2-cap { margin: 1px 0 0; }
+.rl-help .m2-grid { gap: 5px; }
+
+/* ── записи: журнал строками ── */
+.rl-notes { display: grid; align-content: start; gap: 8px; padding-bottom: 10px; }
+.rl-h { margin: 4px 0 0; }
+.sheet .rl-find { min-height: 44px; padding: 8px 12px; border-radius: 10px; }
+.rl-cats { display: grid; gap: 10px; }
+.rl-cat { display: grid; gap: 5px; min-width: 0; }
+.rl-cat-h { margin: 0; font-size: 12.5px; line-height: 1.15; color: var(--c-ink); overflow-wrap: anywhere; }
+.rl-cat-c { font: 400 11.5px/1 var(--f-text); font-style: normal; color: var(--c-ink-soft); margin-left: -3px; }
+/* строки лежат на одном листке: общая рамка, между строками тонкая черта */
+.rl-rows { display: grid; min-width: 0; border: 1px solid var(--p2-line); border-radius: 8px; background: var(--p2-fill); overflow: hidden; }
+.sheet .rl-row {
+  appearance: none; position: relative; box-sizing: border-box; width: 100%; min-width: 0; min-height: 44px; margin: 0; padding: 6px 10px;
+  display: flex; flex-direction: column; justify-content: center; gap: 3px;
+  border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--c-ink); text-align: left;
+}
+.sheet .rl-row + .rl-row { border-top: 1px solid var(--p2-line); }
+.rl-row-n { font: 600 13.5px/1.18 var(--f-text); overflow-wrap: anywhere; }
+/* начало текста: одна строка, «…» — дальше в карточке */
+.rl-row-t { width: 100%; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; font: 400 12.5px/1.25 var(--f-text); color: var(--c-ink-soft); }
+/* только что записано: ровная черта слева, пока экран не нарисуют снова */
+.rl-row.is-fresh::before { content: ''; position: absolute; left: 0; top: 7px; bottom: 7px; width: 3px; border-radius: 0 3px 3px 0; background: var(--c-accent); }
+.rl-none { margin: 0; font: 400 13px/1.35 var(--f-text); color: var(--c-ink-soft); }
+
+/* ── низ: переключатель в тёмном желобке и «+ Запись» ── */
+.rl-nav { flex: none; grid-template-columns: minmax(0, 1fr) auto; }
+.rl-seg { display: grid; grid-template-columns: 1fr 1.25fr; min-width: 0; border-radius: 999px; background: var(--groove-bg, rgba(0, 0, 0, .26)); box-shadow: inset 0 1px 3px var(--groove-in, rgba(0, 0, 0, .5)); }
+.rl-seg[hidden] { display: none; }
+.sheet .rl-seg-b { appearance: none; min-width: 0; height: 44px; margin: 0; padding: 0 8px; border: 1px solid transparent; border-radius: 999px; background: none; box-shadow: none; color: var(--c-ink-soft); font: 500 14px/1.1 var(--f-text); text-align: center; white-space: nowrap; }
+.sheet .rl-seg-b.is-on { border-color: var(--p2-line); background: color-mix(in srgb, var(--c-ink) 12%, transparent); color: var(--c-ink); }
+.rl-seg-c { margin-left: 6px; font: 600 12px/1 var(--f-num); font-style: normal; color: var(--c-accent); }
+.sheet .rl-add { justify-content: center; padding: 2px 18px; border-color: color-mix(in srgb, var(--c-accent) 38%, transparent); color: var(--c-accent); }
+.rl-add .p2-go-t { flex: none; }
+.rl-seg[hidden] + .rl-add { grid-column: 1 / -1; }
+
+/* ── карточки: поле характера и запись ── */
+.rl-ask { margin: 0 0 10px; padding: 0 0 0 16px; font: 400 14px/1.35 var(--f-text); color: var(--c-ink-soft); }
+.rl-ask li + li { margin-top: 4px; }
+.rl-ta { min-height: 112px; }
+.rl-acts { grid-template-columns: auto; justify-content: center; }
+.rl-form [hidden] { display: none; }
+.rl-form .rp-cat-chips { gap: 6px; }
+.rl-draft { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0; font: 400 13px/1.3 var(--f-text); color: var(--c-ink-soft); }
+.drawer .rl-anew { appearance: none; flex: none; min-height: 44px; padding: 0 4px; border: 0; background: none; box-shadow: none; color: var(--c-accent); font: 600 13px/1.1 var(--f-text); }
+/* удаление — опасная кнопка: красным текстом, заливка только на втором нажатии (порядок внутри карточек, cards.css) */
+html[data-ui='2'] .drawer .rp-del:not(.is-ask) { color: #f0a394 !important; }

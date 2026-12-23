@@ -73,7 +73,7 @@ const LEFT_AT = new Map();
  * @param {any} ctx @param {any} f @param {string} form имя облика (для особенностей зверя)
  * @returns {{n: string, alt: string}} n — что написать, alt — короткое слово, если имя в плитку не вошло
  */
-function featSrc(ctx, f, form) {
+export function featSrc(ctx, f, form) {
   if (f.beast) return { n: form || 'облик', alt: 'облик' };
   const alt = SRC_KIND[f.kind] || 'умение';
   if (f.kind === 'feat') return { n: alt, alt };
@@ -225,6 +225,32 @@ export function magicSections(ctx) {
 export function onlyCost(list, cost) {
   return list.map((sec) => ({ ...sec, note: '', groups: sec.groups.map((g) => ({ ...g, cells: g.cells.filter((c) => c.t.cost === cost) })).filter((g) => g.cells.length) }))
     .filter((sec) => sec.groups.length);
+}
+
+/**
+ * Имена и подписи целиком при том же размере плитки (place.js). Сначала правки без замеров (концентрация знаком,
+ * слово из подписи уходит), потом один замер всех плиток, потом подгонка только тех, у кого не вошло: у волшебника
+ * с книгой в триста заклинаний это десяток плиток, а не триста перекладок листа. Общая с «Отыгрышем» 2.0 (tabs/talk2.js).
+ * @param {HTMLElement} body
+ */
+export function fitCells(body) {
+  for (const h of /** @type {NodeListOf<HTMLElement>} */ (body.querySelectorAll('.ft-card-h[data-short]'))) shortHint(h);
+  /** @type {HTMLElement[]} */
+  const tight = [];
+  for (const b of /** @type {NodeListOf<HTMLElement>} */ (body.querySelectorAll('.ft-card[data-tile]'))) {
+    const nm = /** @type {HTMLElement | null} */ (b.querySelector('.ft-card-nm'));
+    const h = /** @type {HTMLElement | null} */ (b.querySelector('.ft-card-h'));
+    if ((nm && (nm.scrollWidth > nm.clientWidth + 0.5 || nm.scrollHeight > nm.clientHeight + 3)) || (h && h.scrollWidth > h.clientWidth + 0.5)) tight.push(b);
+  }
+  for (const b of tight) wholeWords(b);
+  // источник особенности не вошёл в плитку именем («Путь тотемного воина») — коротким словом («подкласс»): без подписи
+  // особенность не отличить от умения с кнопкой
+  for (const b of tight) {
+    const h = /** @type {HTMLElement | null} */ (b.querySelector('.ft-card-h.is-gone'));
+    if (!h || !b.dataset.alt) continue;
+    h.textContent = b.dataset.alt;
+    h.classList.remove('is-gone');
+  }
 }
 
 /**
@@ -420,35 +446,10 @@ export function mountMagic2(app, ctx) {
     }
     // что отобрано и как вернуть всё, сказано под отобранным: над ним строка сдвигала бы лист при каждом нажатии монеты
     if (hl && list.length) body.append(el('p', 'm2-say is-foot', `Здесь только то, что тратит ${COST_ACC[hl]}. Нажмите монету ещё раз, и вернётся всё.`));
-    fit();
+    fitCells(body);
     drawTabs(sections);
     if (cur >= secs.length) cur = Math.max(0, secs.length - 1);
     mark();
-  }
-
-  /**
-   * Имена и подписи целиком при том же размере плитки (place.js). Сначала правки без замеров (концентрация знаком,
-   * слово из подписи уходит), потом один замер всех плиток, потом подгонка только тех, у кого не вошло: у волшебника
-   * с книгой в триста заклинаний это десяток плиток, а не триста перекладок листа.
-   */
-  function fit() {
-    for (const h of /** @type {NodeListOf<HTMLElement>} */ (body.querySelectorAll('.ft-card-h[data-short]'))) shortHint(h);
-    /** @type {HTMLElement[]} */
-    const tight = [];
-    for (const b of /** @type {NodeListOf<HTMLElement>} */ (body.querySelectorAll('.ft-card[data-tile]'))) {
-      const nm = /** @type {HTMLElement | null} */ (b.querySelector('.ft-card-nm'));
-      const h = /** @type {HTMLElement | null} */ (b.querySelector('.ft-card-h'));
-      if ((nm && (nm.scrollWidth > nm.clientWidth + 0.5 || nm.scrollHeight > nm.clientHeight + 3)) || (h && h.scrollWidth > h.clientWidth + 0.5)) tight.push(b);
-    }
-    for (const b of tight) wholeWords(b);
-    // источник особенности не вошёл в плитку именем («Путь тотемного воина») — коротким словом («подкласс»): без подписи
-    // особенность не отличить от умения с кнопкой
-    for (const b of tight) {
-      const h = /** @type {HTMLElement | null} */ (b.querySelector('.ft-card-h.is-gone'));
-      if (!h || !b.dataset.alt) continue;
-      h.textContent = b.dataset.alt;
-      h.classList.remove('is-gone');
-    }
   }
 
   /**

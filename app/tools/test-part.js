@@ -44,6 +44,8 @@ export const PARTS = {
   roll2: ['tests/ui/roll2.test.js', 'tests/ui/use2.test.js', 'tests/ui/ritual.test.js', 'tests/ui/roll-ask.test.js'],
   // «Персонаж» версии 2.0: герои всех 13 классов на трёх уровнях, покой и бой с состояниями (~5 минут, 2026-12-23)
   char2: ['tests/ui/char2.test.js', 'tests/ui/bag2.test.js', 'tests/ui/gear2.test.js'],
+  // «Отыгрыш» версии 2.0: все расы и предыстории, герои всех классов (~3 минуты, 2026-12-23)
+  talk2: ['tests/ui/talk2.test.js'],
   // создание, магия, плитки (отделено от ui-drawers 2026-12-22: вместе шли ~8 минут)
   'ui-create': ['tests/ui/magic.test.js', 'tests/ui/create.test.js', 'tests/ui/one-tile.test.js', 'tests/ui/tile-size.test.js', 'tests/ui/tile-spend.test.js'],
   // шторки, вкладки, создание: ~3 минуты; без них «rest» упирался в 15 минут (2026-12-13) ; значки запасов на всех экранах (~1 минута, 2026-12-15)
