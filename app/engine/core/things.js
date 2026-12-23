@@ -7,6 +7,7 @@ import { walkHero, castOf, maxSpellLvl } from '../format/hero.js';
 import { Report } from '../format/check.js';
 import { cast } from './actions.js';
 import { attunedCount } from './derive.js';
+import { fitLevel, giveBack, levelState, putAside } from './level-fit.js';
 import { restShort } from './time.js';
 import { boxOf, boxContents, isInside, ownWeight, RIFT } from './load.js';
 
@@ -682,50 +683,39 @@ export function levelRoll(c, cmd) {
 export function levelUp(c, cmd) {
   const b = c.h.build;
   if (b.lv.length >= 20) c.no('max', 'Уровень 20 — последний');
-  const before = c.sheet().hp.max;
+  const before = c.sheet().hp.max, hp = c.st.hp.cur;
   b.lv = [...b.lv, cmd.entry];
   c.dirty();
-  const after = c.sheet().hp.max;
-  if (!c.st.form) c.st.hp.cur = Math.max(0, c.st.hp.cur + after - before);
+  c.st.hp.cur = Math.max(0, hp + c.sheet().hp.max - before);
   keepRoll(c, null);
+  // этот уровень уже был и его отменили: отложенное тогда возвращается
+  giveBack(c, hp);
+  fitLevel(c);
   c.emit('level', { to: b.lv.length, cls: cmd.entry.cls });
 }
 
-/** level.down: отменить последний уровень. @param {Ctx} c */
+/**
+ * level.down: отменить последний уровень. Состояние подгоняется под прежний уровень (level-fit.js); что не поместилось,
+ * ждёт в записи героя, пока уровень не возьмут снова.
+ * @param {Ctx} c
+ */
 export function levelDown(c) {
   const b = c.h.build;
   if (b.lv.length <= 1) c.no('min', 'Первый уровень отменить нельзя');
   const before = c.sheet().hp.max;
-  const gone = b.lv[b.lv.length - 1];
+  const was = levelState(c), lvl = b.lv.length;
+  const gone = b.lv[lvl - 1];
   // уровень отменили, чтобы выбрать заново: выпавшее на кости хитов остаётся тем же
   const hd = c.rules.classes.get(gone.cls)?.hd;
-  keepRoll(c, typeof gone.hp === 'number' && hd ? { lvl: b.lv.length, cls: gone.cls, d: hd, v: gone.hp } : null);
+  keepRoll(c, typeof gone.hp === 'number' && hd ? { lvl, cls: gone.cls, d: hd, v: gone.hp } : null);
   b.lv = b.lv.slice(0, -1);
   c.dirty();
-  const sh = c.sheet();
-  const after = sh.hp.max;
+  const after = c.sheet().hp.max;
   const st = c.st;
-  st.hp.cur = Math.max(0, Math.min(after, st.hp.cur - (before - after)));
-  // потраченное не больше, чем теперь есть
-  for (const [l, u] of Object.entries(st.slots?.used || {})) {
-    const s = sh.slots[Number(l) - 1];
-    const cap = s ? s.max + s.extra : 0;
-    if (/** @type {number} */ (u) > cap) {
-      if (cap) st.slots.used[l] = cap;
-      else delete st.slots.used[l];
-    }
-  }
-  for (const [id, u] of Object.entries(st.res || {})) {
-    const r = sh.res[id];
-    if (!r) delete st.res[id];
-    else if (/** @type {number} */ (u) > r.max) st.res[id] = r.max;
-  }
-  for (const [d, u] of Object.entries(st.hd || {})) {
-    const h = sh.hd[d];
-    if (!h) delete st.hd[d];
-    else if (/** @type {number} */ (u) > h.max) st.hd[d] = h.max;
-  }
-  c.dirty();
+  // раненый герой от отмены уровня без сознания не падает: один хит остаётся
+  st.hp.cur = Math.min(after, Math.max(Math.min(st.hp.cur, 1), st.hp.cur - (before - after)));
+  fitLevel(c);
+  putAside(c, was, lvl, before - after);
   c.emit('level', { to: b.lv.length, cls: gone.cls });
 }
 

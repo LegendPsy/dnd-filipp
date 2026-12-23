@@ -786,6 +786,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     else if (s.kind === 'asi' && !byFeat) asiDock(s, words);
     else if (s.kind === 'swap') swapDock(s, words);
     else if (s.kind === 'pick' || s.kind === 'sub' || s.kind === 'asi') slotDock(s, words);
+    else if (words) dock.append(stopLine(words)); // «Взять» не вышло: на итоге гнёзд нет, слова встают над кнопкой
     dock.append(acts(s));
   }
 
@@ -890,9 +891,16 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     }
     return row;
   }
+  /** Почему не вышло и что сделать. @param {string} words */
+  function stopLine(words) {
+    const p = el('p', 'lv-say is-stop', words);
+    p.setAttribute('role', 'status');
+    return p;
+  }
+
   /** Слова под гнёздами: что это; нажатие открывает целиком. @param {Question} q @param {string} words @param {string} hint */
   function sayBox(q, words, hint) {
-    if (words) { const p = el('p', 'lv-say is-stop', words); p.setAttribute('role', 'status'); return p; }
+    if (words) return stopLine(words);
     const oid = look;
     const t = oid ? textOf(q, oid) : null;
     if (!oid || (!t && !hasDesc(ctx, refOf(q, oid)))) return el('p', 'lv-say', hint || ' ');
@@ -1033,11 +1041,12 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
       const s = steps.find((x) => problems[0].startsWith(x.title));
       if (s && s.id !== at) go(s.id);
       drawDock(problems[0] + '.');
+      nudge(dock);
       return;
     }
     const g = L.diff(hero(), dr);
     const r = ctx.play({ t: 'level.up', entry });
-    if (r.no) { dock.prepend(el('p', 'lv-say is-stop', r.no.n)); nudge(dock); return; }
+    if (r.no) { drawDock(r.no.code === 'invalid' ? 'Ответы не сходятся с правилами. Нажмите «Выбрать всё заново».' : r.no.n); nudge(dock); return; }
     busy = true;
     open = false;
     const plusNow = () => /** @type {HTMLElement | null} */ (app.querySelector('.lv-plus'));

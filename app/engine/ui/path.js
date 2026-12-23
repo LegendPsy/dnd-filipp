@@ -140,10 +140,17 @@ function downBtns(ctx, go) {
     if (r.no) { pathSheet(ctx, r.no.n); return; }
     ctx.levelKeep?.(last);
     ctx.redraw();
-    pathSheet(ctx, `${was} уровень отменён. Ваши выборы сохранены: возьмите его снова, и они уже будут стоять.`);
+    pathSheet(ctx, `${was} уровень отменён. Ваши выборы сохранены: возьмите его снова, и они уже будут стоять.${asideWords(ctx, was)}`);
   });
   ask(false);
   return [b, keep];
+}
+
+/** Что с уровнем не поместилось и ждёт его (prefs.back, core/level-fit.js) — игроку, иначе он решит, что оно пропало. @param {any} ctx @param {number} lvl */
+function asideWords(ctx, lvl) {
+  const x = (ctx.hero.prefs?.back || []).find((/** @type {any} */ b) => b.lvl === lvl);
+  const what = [x?.parts?.prep && 'подготовленные заклинания', x?.book && 'переписанное в книгу', x?.att && 'настройка на вещи'].filter(Boolean);
+  return what.length ? ` С ним вернётся и то, на что сейчас не хватает уровня: ${what.join(', ')}.` : '';
 }
 
 /** Ступень: ромб, что дала, что выбрано. @param {any} ctx @param {Stair} x */

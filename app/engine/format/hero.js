@@ -968,6 +968,11 @@ export function checkHero(hero, rules) {
     const g = hero.prefs.grow;
     if (!isObj(g) || !isInt(g.lvl) || !isInt(g.d) || !isInt(g.v) || typeof g.cls !== 'string' || g.v < 1 || g.v > g.d) r.add('hero.prefs.grow', 'кость хитов нового уровня: {lvl, cls, d, v}');
   }
+  if (hero.prefs?.back !== undefined) {
+    // отменённые уровни: что из состояния ждёт, когда уровень возьмут снова (core/level-fit.js)
+    const back = hero.prefs.back;
+    if (!Array.isArray(back) || back.length > 20 || back.some((/** @type {any} */ x) => !isObj(x) || !isInt(x.lvl) || x.lvl < 2 || x.lvl > 21)) r.add('hero.prefs.back', 'отложенное до нового уровня: список {lvl, …}');
+  }
   if (hero.prefs !== undefined && !isObj(hero.prefs)) r.add('hero.prefs', 'привычки — запись');
   else if (hero.prefs?.pins !== undefined) {
     const pins = hero.prefs.pins;

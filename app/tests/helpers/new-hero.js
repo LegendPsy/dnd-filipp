@@ -33,3 +33,37 @@ export function newHero(cls, o = {}) {
   if (problems.length) throw new Error(`герой не собрался: ${problems.join('; ')}`);
   return hero;
 }
+
+/** Ответ на вопрос нового уровня: то, чего хотим, иначе первое, что годится. @param {any} q @param {string} sub @returns {any} пусто — отвечать нечем */
+export function reply(q, sub) {
+  const ok = q.options.filter((/** @type {any} */ o) => o.ok);
+  if (q.kind === 'hp') return 'avg';
+  if (q.kind === 'sub') return ok.some((/** @type {any} */ o) => o.id === sub) ? sub : ok[0]?.id;
+  if (q.kind === 'asi') {
+    const two = ok.find((/** @type {any} */ o) => o.v + 2 <= (q.cap?.[o.id] || 20));
+    return ok.length ? { ab: two ? { [two.id]: 2 } : Object.fromEntries(ok.slice(0, 2).map((/** @type {any} */ o) => [o.id, 1])) } : undefined;
+  }
+  if (q.kind === 'plus') return ok.length >= q.n ? Object.fromEntries(ok.slice(0, q.n).map((/** @type {any} */ o) => [o.id, 1])) : undefined;
+  if (ok.length < q.n) return undefined;
+  // заклинания — самого высокого круга: иначе у волшебника к 18 уровню в книге нет ни одного заклинания 2 круга, и «Мастерству заклинателя» брать нечего
+  if (ok[0]?.lvl !== undefined) ok.sort((/** @type {any} */ a, /** @type {any} */ b) => b.lvl - a.lvl);
+  return q.n > 1 ? ok.slice(0, q.n).map((/** @type {any} */ o) => o.id) : ok[0].id;
+}
+
+/**
+ * Запись следующего уровня, собранная ответами на вопросы по одному, как в окне уровня.
+ * @param {any} L leveler(rules) @param {any} hero @param {{id: string, cls: string}} sub @returns {{entry?: any, no?: string}} no — где тупик
+ */
+export function nextLevel(L, hero, sub) {
+  let d = L.start(hero, sub.cls);
+  for (let i = 0; ; i++) {
+    const q = L.questions(hero, d).find((/** @type {any} */ x) => x.need && !x.done);
+    if (!q) break;
+    if (i > 40) return { no: `вопросы не кончаются, «${q.title}»` };
+    const v = reply(q, sub.id);
+    if (v === undefined) return { no: `«${q.title}» — выбирать не из чего, нужно ${q.n}` };
+    d = L.answer(hero, d, q.id, v);
+  }
+  const { entry, problems } = L.finish(hero, d);
+  return problems.length ? { no: problems.join('; ') } : { entry };
+}

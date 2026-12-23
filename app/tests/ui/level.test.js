@@ -77,10 +77,11 @@ test('знак: на портрете «Персонажа», под палец,
   assert.equal(wolf.hero?.state?.form?.id, 'wolf');
   const beast = await stand(wolf.hero);
   assert.equal(await beast.page.locator('.lv-plus').count(), 0, 'в облике на портрете зверь: знака уровня на нём нет');
-  await beast.page.locator('.hero-top .who-name').click();
-  await beast.page.locator('.pt-acts .lv-go').waitFor(); // а уровень взять можно и так: через имя
   assert.deepEqual(beast.errors, []);
   await beast.ctx.close();
+  const back = await stand(apply(wolf.hero, { t: 'form.leave' }, bundle).hero);
+  assert.equal(await back.page.locator('.lv-plus').count(), 1, 'вернул свой облик — знак на месте');
+  await back.ctx.close();
 
   const top = await stand(heroAt('fighter', 'champion', 20));
   assert.equal(await top.page.locator('.lv-plus').count(), 0, 'на 20 уровне расти некуда');

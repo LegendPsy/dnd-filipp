@@ -361,6 +361,9 @@ export function leveler(rules) {
       candidates(hero, dr, { id: c.id, from: c.from, cls: d.cls, k: d.k }).length < (c.count ?? 1));
   };
 
+  /** Что волшебник уже переписал в книгу сам — для выбора, который туда же и кладёт. @param {any} hero @param {LevelDraft} dr @param {any} d @returns {Set<string>} */
+  const inBook = (hero, dr, d) => new Set(R.choices.get(d.id)?.c.how === 'book' ? hero.state?.book?.[d.cls || dr.cls] || [] : []);
+
   /** Варианты выбора: что годится, что уже есть и почему нельзя. @param {any} hero @param {LevelDraft} dr @param {any} d @returns {Option[]} */
   const optionsOf = (hero, dr, d) => {
     const cands = candidates(hero, dr, d);
@@ -374,15 +377,19 @@ export function leveler(rules) {
     const no = useless(hero, dr, d, cands);
     // взятое этим же выбором раньше: заклинаний таких в списке нет, а навык, язык или приём стоит со словами почему
     const had = (/** @type {string} */ id) => !f.spells && !!bad.get(id)?.includes('уже выбрано');
-    const good = cands.filter((/** @type {any} */ c) => !bad.has(c.id) || had(c.id));
+    let good = cands.filter((/** @type {any} */ c) => !bad.has(c.id) || had(c.id));
+    // переписанное из свитка уже в книге: в списке новых ему делать нечего (если только в книге не всё, что бывает)
+    const book = inBook(hero, dr, d);
+    const fresh = good.filter((/** @type {any} */ c) => !book.has(c.id));
+    if (fresh.length >= d.n) good = fresh;
     // полезных не осталось (герой знает все языки): дубль не запрещён книгой, выбирать есть из чего
     const lack = good.filter((/** @type {any} */ c) => !no.has(c.id) && !had(c.id)).length < d.n;
     const know = f.spells ? new Set((after(hero, without(dr, d.id)) || before(hero)).spells?.map((/** @type {any} */ x) => x.id)) : null;
     return good.map((/** @type {any} */ c) => {
       /** @type {Option} */
       const o = { ...c, ok: true };
-      const why = had(c.id) ? 'уже взято' : no.get(c.id);
-      if (why) { o.why = why; if (!lack || had(c.id)) o.ok = false; }
+      const why = had(c.id) ? 'уже взято' : book.has(c.id) ? 'уже в книге' : no.get(c.id);
+      if (why) { o.why = why; if (!(lack || book.has(c.id)) || had(c.id)) o.ok = false; }
       // заклинание уже есть от расы, черты или другого класса: взять можно, но игрок должен это знать
       else if (know?.has(c.id)) o.why = 'у вас уже есть';
       if (o.ok && deadEnd(hero, dr, d, c.id)) { o.ok = false; o.why = 'сейчас выбирать не из чего'; }
@@ -405,6 +412,10 @@ export function leveler(rules) {
       const e = mine.find((x) => x.includes(`«${id}»`) && !x.includes(': +1 к'));
       if (e) return human(d, id, e);
     }
+    // выбор начали, а потом то же заклинание переписали из свитка: в списке его больше нет, в книге оно уже есть
+    const book = inBook(hero, dr, d);
+    const twice = book.size ? have.find((id) => book.has(id)) : undefined;
+    if (twice && optionsOf(hero, { ...dr, picks: { ...dr.picks, [d.id]: undefined } }, d).every((o) => !book.has(o.id))) return `«${nameOf(d.from, twice)}» уже в вашей книге: выберите другое.`;
     return undefined;
   };
   /** Слова формата → слова для игрока: без путей записи и имён полей. @param {any} d @param {string} id @param {string} e */
@@ -767,7 +778,8 @@ export function leveler(rules) {
     if (left.length) return { entry, problems: left.map((x) => `${x.title}: ${x.todo || 'выберите ответ'}`) };
     const old = new Set(checkHero(hero, R));
     const here = `build.lv[${hero.build.lv.length}]`;
-    const errs = checkHero(withLevel(hero, dr), R).filter((e) => e.startsWith(here) || !old.has(e));
+    // смотрим на саму запись: состояние (подготовленное, книгу, действующее) под новый уровень подгонит ядро (core/level-fit.js)
+    const errs = checkHero(withLevel(hero, dr), R).filter((e) => e.startsWith(here) || (e.startsWith('build') && !old.has(e)));
     return { entry, problems: errs.map((e) => {
       // на экран не попадают пути записи: «build.lv[13].picks…» → какой ответ поменять
       const at = /\.picks\.([\w-]+)/.exec(e)?.[1];
