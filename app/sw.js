@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '6c2c5b3a43fd';
+const VERSION = 'e980f35d89c4';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -99,11 +99,11 @@ const FILES = {
  "engine/shell/boot.js": "56668fdf28b38192",
  "engine/shell/fresh.js": "40b970b88a8f8f05",
  "engine/shell/loader.js": "f6a7f6bbd1e8ecdc",
- "engine/shell/loadmap.js": "5f067e75b3f52900",
+ "engine/shell/loadmap.js": "928993c3da144427",
  "engine/shell/route.js": "ed66c128083e3931",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "b1b506119e2b49d2",
+ "engine/shell/version.js": "2943ea29710fd460",
  "engine/shell/viewport.js": "a5ef5dbeae9e2791",
  "engine/store/cloud.js": "6fe9aca6c3368667",
  "engine/store/local.js": "1c8d19e038da1983",
@@ -153,7 +153,7 @@ const FILES = {
  "engine/ui/roll-meaning.js": "c61ea262e04a3b93",
  "engine/ui/roll-way.js": "ca1f9367f2e7d82d",
  "engine/ui/roll2.js": "0a36ac9a8ee370e4",
- "engine/ui/samples.js": "3a5d96087fff2736",
+ "engine/ui/samples.js": "a7dc5aaeb2de20b6",
  "engine/ui/sheet.css": "cf3e174bf9e1dbed",
  "engine/ui/sheet.js": "bece83d772bfed34",
  "engine/ui/side-way.js": "591bda5493429b94",
@@ -343,6 +343,7 @@ const FILES = {
  "rules/2014/spells/on-me.js": "0d21326f36a7879c",
  "rules/2014/spells/twin.js": "472e874de54046fe",
  "samples/art20.js": "bb5682cd531d53c9",
+ "samples/druid14.js": "050affb9edd0394b",
  "samples/sorc5.js": "e5bf0a747d9ed98a",
  "samples/tembel.js": "b4e8093b2960f902",
  "samples/wiz20.js": "6d720156c423d7be",
