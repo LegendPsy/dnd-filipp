@@ -2876,6 +2876,7 @@ function hitResult(ctx, flow, a, base, roll, afterMiss) {
     }
     flow.replaceChildren(el('p', 'ft-note', note));
     useMark(flow, false);
+    ctx.trayMean?.('Мимо');
     // после промаха, пока ход не пошёл дальше: переброс («Ищущее заклинание» — только атака заклинанием, «Безошибочная
     // точность») и прибавка к этому броску (Удача, Сосредоточенное прицеливание, Любимчик богов)
     const hookOf = (/** @type {any} */ x) => ctx.rules.acts.get(x.id)?.a?.hook;
@@ -2996,11 +2997,13 @@ function dmgStep(ctx, flow, a, base, crit, quick) {
   go.textContent = crit ? 'Бросить урон крита' : 'Бросить урон';
   flow.append(go, out);
   reveal(flow);
+  // Урон без кубиков (кулак: 1 + Сила): лежать в лотке нечему, поэтому есть что добавить (приём, кара) — выбор здесь, до урона
+  const flat = !/d/.test(String(a.dmg ?? 'd'));
   // «Попал» в лотке: урон сразу в тот же лоток, добавки (кары, Скрытая атака, Дикий атакующий) выбираются там же,
   // пока кубики в руке (Алексей 2026-12-19: «чтобы не было промежуточного момента, что лоток закрывается и открывается»).
   // Без лотка (проверки экранов) — как раньше: есть что выбрать — выбор в шторке
   const tray = !(/** @type {any} */ (globalThis).APP_TRAY_OFF);
-  if (quick && (tray || (!a.savage && !o.list.some((x) => x.can && !x.auto)))) go.click();
+  if (quick && ((tray && !flat) || (!a.savage && !o.list.some((x) => x.can && !x.auto)))) go.click();
 }
 
 /**
@@ -3040,18 +3043,58 @@ function addPicker(flow, o) {
   return chosen;
 }
 
+/** Прибавки к урону по отмеченной цели, у которых нет кубика (Проклятие: + бонус мастерства), словами. @param {any} ctx @param {any} r */
+const plusWords = (ctx, r) => (r.out.plus || []).map((/** @type {any} */ x) => `ещё ${x.n} · ${ctx.rules.acts.get(x.from)?.a?.n || ctx.rules.spells.get(x.from)?.n || 'по отмеченной цели'}`).join(', ');
+
+/** Заметка умения предложением: «Провал — сбита с ног.» @param {string|undefined} note */
+const noteLine = (note) => (note ? `${note.charAt(0).toUpperCase()}${note.slice(1)}${/[.!?]$/.test(note) ? '' : '.'}` : '');
+
+/**
+ * Что сказать мастеру о добавках к удару (приём, особый выстрел, кара, яд на клинке): спасбросок цели со Сл и что решает
+ * провал; урон, который в сумму удара не входит (Град шипов, Широкий удар). Без этого приём бросал кость урона, а о
+ * спасброске цели окно молчало.
+ * @param {any} ctx @param {any} r ответ ядра на урон @returns {string[]}
+ */
+function addLines(ctx, r) {
+  const apart = new Set(r.out.apart?.rolls || []);
+  /** @type {string[]} */
+  const out = [];
+  for (const x of r.out.adds || []) {
+    const own = (x.rolls || []).filter((/** @type {string} */ id) => apart.has(id));
+    if (!x.save && !own.length) continue;
+    const view = (ctx.sheet.acts || []).find((/** @type {any} */ a) => a.id === x.act);
+    const def = ctx.rules.acts.get(x.act)?.a || view || {};
+    const spell = ctx.rules.spells.get(view?.src?.id) || ctx.rules.spells.get(String(x.act).replace(/-hit$/, ''));
+    const n = own.reduce((/** @type {number} */ k, /** @type {string} */ id) => k + (logOf(ctx, id)?.total || 0), 0);
+    const kind = own.length ? dmgWord(logOf(ctx, own[0])?.tags?.[0]) : '';
+    out.push([
+      `${def.n || view?.n || spell?.n || 'Добавка'}.`,
+      own.length ? `Отдельно ${n} (${kind || 'урон'}), в сумму удара не входит.` : '',
+      x.save ? saveWords(ctx, { save: x.save }, { out: { use: { rolls: x.rolls, save: x.save } } }) : '',
+      noteLine(def.note || spell?.note),
+    ].filter(Boolean).join(' '));
+  }
+  return out;
+}
+
 /** Итог урона: сумма и по видам; отдельный урон (Град шипов) отдельной строкой. @param {any} r */
 function dmgResult(ctx, flow, r) {
   flow.replaceChildren();
   useMark(flow, false, 1);
   const win = inWin(flow);
   const sum = r.out.sum || { total: 0, by: {} };
+  /** @type {any[]} */
+  const rolls = (r.events || []).filter((/** @type {any} */ e) => e.t === 'roll');
   const res = el('div', 'ft-roll');
-  res.append(rollAt(el('b', 'ft-roll-v', `${sum.total}`), (r.events || []).filter((/** @type {any} */ e) => e.t === 'roll').map((/** @type {any} */ e) => e.id)), el('span', '', byWords(sum.by)));
-  // в окне применения сумма и виды урона стоят на стекле у кубиков
+  res.append(rollAt(el('b', 'ft-roll-v', `${sum.total}`), rolls.map((e) => e.id)), el('span', '', byWords(sum.by)));
+  // в окне применения сумма и виды урона стоят на стекле у кубиков; ни одного кубика — число встаёт туда само
   if (!win) flow.append(res);
-  if (r.out.chaos) flow.append(el('p', 'drawer-foot', `Снаряд хаоса: вид урона выбран из выпавшего (${r.out.chaos.types.map(dmgWord).join(' или ')})${r.out.chaos.leap ? '. Выпал дубль: снаряд перескакивает на новую цель' : ''}.`));
-  if (r.out.apart?.total) flow.append(el('p', 'ft-note', `Отдельно: ${r.out.apart.total} (${byWords(r.out.apart.by)}) — по цели и тем, кто рядом, со спасброском.`));
+  else if (!rolls.some((e) => e.dice?.length)) ctx.trayFlat?.(sum.total, `Назовите урон мастеру: ${byWords(sum.by) || sum.total}`, rolls[0]);
+  else ctx.trayTotal?.({ total: sum.total, apart: r.out.apart?.rolls, plus: plusWords(ctx, r) });
+  // Снаряд хаоса: вид урона — по одной из двух к8, какой из двух, выбирает игрок
+  const kinds = (r.out.chaos?.types || []).map((/** @type {string} */ t) => dmgWord(t));
+  if (kinds.length) flow.append(el('p', 'ft-note', kinds.length > 1 ? `Вид урона решили к8: ${kinds.join(' или ')}. Выберите один и назовите мастеру.` : `Вид урона решили к8: ${kinds[0]}.`));
+  for (const t of addLines(ctx, r)) flow.append(el('p', 'ft-note', t));
   for (const x of r.out.adds || []) if (x.spent === 'stay') flow.append(el('p', 'drawer-foot', `${ctx.rules.spells.get(x.act)?.n || ctx.rules.acts.get(x.act)?.a?.n || x.act}: эффект остаётся на цели.`));
   if (!win) flow.append(el('p', 'drawer-foot', 'Назовите урон мастеру.'));
   reveal(flow);
@@ -4210,6 +4253,13 @@ function actDone(ctx, flow, a, say, r) {
   useMark(flow, false);
   const sv = saveWords(ctx, a, r);
   if (sv) flow.append(el('p', 'drawer-foot act-save', sv));
+  // «Выпало 7» само по себе ничего не говорит: рядом, что с этим числом делать (карточка с описанием осталась под окном)
+  const def = ctx.rules.acts?.get?.(a.id)?.a;
+  const rolls = /** @type {string[]} */ (r.out?.use?.rolls || []).map((id) => logOf(ctx, id)).filter(Boolean);
+  const dice = rolls.filter((/** @type {any} */ e) => e.kind === 'die');
+  if (dice.length > 1) ctx.trayNames?.(Object.fromEntries(dice.map((/** @type {any} */ e, /** @type {number} */ i) => [e.id, `Кубик ${i + 1}`])));
+  const what = (dice.length && !def?.table) || sv ? noteLine(def?.note || a.note) : '';
+  if (what) flow.append(el('p', 'drawer-foot act-what', what));
   const next = tableNext(ctx, r);
   if (next) {
     flow.append(el('p', 'drawer-foot', `Выпало: «${actN(next)}». Заряд уже потрачен.`), useBtn(() => actSheet(ctx, next), { label: `Использовать «${actN(next)}»` }));
@@ -4291,7 +4341,7 @@ export function saveWords(ctx, a, done) {
   // full — урон проходит и при успехе, спасбросок решает только остальное (Дрожащая ладонь: провал — 0 хитов)
   const fail = s.fail ? ` Провалила — ${s.fail}.` : '';
   if (!dmg) return head + (s.half ? ' При успехе урон вдвое меньше.' : '') + fail + ' Назовите Сл мастеру.';
-  if (s.full) return s.fail ? `${head}${fail} Спаслась — ${dmg} урона.` : `${head} Урон ${dmg} проходит в любом случае, провал добавляет то, что в описании.`;
+  if (s.full) return s.fail ? `${head}${fail} Спаслась — ${dmg} урона.` : `${head} Урон ${dmg} проходит в любом случае, спасбросок решает остальное.`;
   return `${head} Провалила — ${dmg} урона${s.fail ? ` и ${s.fail}` : ''}, спаслась — ${s.half ? Math.floor(dmg / 2) : 0}.`;
 }
 

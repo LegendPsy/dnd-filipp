@@ -53,6 +53,9 @@ import { mountTabOrder } from './tab-order.js';
  * @property {() => boolean} useOn  версия 2.0 с окном применения: броски из карточек с шагами идут в окно
  * @property {() => void} useClose  применение кончилось само (ответ «Мимо»): окно и карточка под ним уходят без «Готово»
  * @property {(map: Record<string, string>) => void} [trayNames]  чей бросок среди нескольких: номер → «Луч 2» (окно версии 2.0)
+ * @property {(o: {total: number, apart?: string[], plus?: string}) => void} [trayTotal]  итог урона по ядру: что из брошенного в сумму не идёт
+ * @property {(v: number, mean: string, e?: any) => boolean} [trayFlat]  урон без кубиков (кулак) встаёт на стекло на место прежних кубиков
+ * @property {(text: string) => void} [trayMean]  что значит бросок после ответа мастера («Мимо»): вопрос с экрана уходит
  * @property {(roll: string, t: 'fail-save'|'fail-check'|(() => any[]), stay?: boolean) => boolean} [trayMore]  что ещё можно с броском — в лотке, пока
  *   он открыт (Везунчик, переброс…; список или вид броска); false — лоток закрыт или в нём не этот бросок
  *   (кнопки вместо «Закрыть», Алексей 2026-12-18: «Попал / Мимо» прямо в лотке); зовут сразу после play
@@ -457,6 +460,9 @@ export function mountSheet(root, opts) {
     },
     trayAsk: (list) => rollWin().ask(list),
     trayNames: (map) => { if (roll2?.isOpen) roll2.names(map); },
+    trayTotal: (o) => { if (roll2?.isOpen) roll2.total(o); },
+    trayFlat: (v, mean, e) => !!roll2?.isOpen && roll2.flat(v, mean, e),
+    trayMean: (text) => { if (roll2?.isOpen) roll2.mean(text); },
     trayMore: (roll, t, stay) => rollWin().more(roll, typeof t === 'function' ? t : () => afterItems(ctx, roll, t), stay),
     redraw: () => draw(),
     go(id) { if (TABS.some((t) => t.id === id)) { tab = id; drawer.hide(); draw(); } },

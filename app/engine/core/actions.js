@@ -1666,7 +1666,10 @@ function spellDamage(c, rec, entry, slot, opts, i, k, crit, max = false, sink = 
     e.tags = kinds;
     const ev = [...c.events].reverse().find((x) => x.t === 'roll' && x.id === e.id);
     if (ev) ev.tags = kinds;
-    c.out.chaos = { types: kinds, leap: d8.length === 2 && d8[0] === d8[1] };
+    const leap = d8.length === 2 && d8[0] === d8[1];
+    c.out.chaos = { types: kinds, leap };
+    // дубль: снаряд перескакивает, ещё одна атака по другой цели уже оплачена (бросается как следующий луч)
+    if (leap && c.st) c.st.rays = { spell: rec.id, left: 1, n: 2, ...(slot ? { slot } : {}) };
   }
   return e;
 }
@@ -2168,6 +2171,8 @@ function afterHit(c, row, crit, ids, add = [], foe, ev = 'my-hit') {
   const adds = [];
   /** @type {string[]} */
   const apart = [];
+  /** @type {Set<string>} урон не цели удара, а другому существу (Широкий удар) */
+  const others = new Set();
   /** @type {Set<string>} */
   const halves = new Set();
   let swap = false;
@@ -2200,7 +2205,10 @@ function afterHit(c, row, crit, ids, add = [], foe, ev = 'my-hit') {
     const dmgRolls = u.rolls.filter((/** @type {string} */ id) => (c.h.log || []).find((/** @type {any} */ e) => e.id === id)?.kind === 'dmg');
     dmgRolls.forEach((/** @type {string} */ id, /** @type {number} */ i) => {
       const part = (raw.dmg || [])[i] || {};
-      if (part.apart) apart.push(id);
+      if (part.apart) {
+        apart.push(id);
+        if (part.apart === 'other') others.add(id);
+      }
       else {
         ids.push(id);
         if (part.half) halves.add(id);
@@ -2271,11 +2279,15 @@ function afterHit(c, row, crit, ids, add = [], foe, ev = 'my-hit') {
     c.out.apart = { rolls: apart, total: atotal, by: aby };
   }
   // цель боя с хитами (Поле боя): урон удара отнимается сам, с её сопротивлениями; отдельный урон (Град шипов) — тоже по ней
-  if (foe && (total > 0 || c.out.apart)) {
+  const near = apart.filter((id) => !others.has(id));
+  if (foe && (total > 0 || near.length)) {
     const all = { ...by };
-    for (const [t, v] of Object.entries(c.out.apart?.by || {})) all[t] = (all[t] || 0) + Number(v);
+    for (const id of near) {
+      const e = (c.h.log || []).find((/** @type {any} */ x) => x.id === id);
+      if (e) all[e.tags?.[0] ?? 'none'] = (all[e.tags?.[0] ?? 'none'] || 0) + e.total;
+    }
     hurtFoe(c, foe, all);
-    markTo(c, [...ids, ...apart], [{ id: foe }]);
+    markTo(c, [...ids, ...near], [{ id: foe }]);
   }
 }
 

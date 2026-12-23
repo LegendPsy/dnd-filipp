@@ -526,8 +526,10 @@ function dmgModel(rules, spec, q, sh0) {
   /** @type {string[]} что кидается: строка на бросок */
   const lines = [];
   if (!r0.no) {
+    // Снаряд хаоса: вид урона решают сами кубики, а здесь они брошены понарошку — настоящий вид покажет бросок
+    const byDice = !!r0.out?.chaos;
     for (const e of (r0.events || []).filter((/** @type {any} */ x) => x.t === 'roll' && !x.re)) {
-      const kind = (e.tags || []).map((/** @type {string} */ t) => dmgW(t)).filter(Boolean).join(', ');
+      const kind = byDice ? '· вид урона решат к8' : (e.tags || []).map((/** @type {string} */ t) => dmgW(t)).filter(Boolean).join(', ');
       lines.push(`${diceLine(e)}${kind ? ' ' + kind : ''}`);
     }
   }

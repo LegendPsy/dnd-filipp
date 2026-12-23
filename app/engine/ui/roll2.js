@@ -172,6 +172,8 @@ export function mountRoll2(app, opts = {}) {
   let lying = /** @type {any[]} */ ([]);
   /** чей это бросок среди нескольких (урон луча 1 и луча 3): номер броска → имя, его даёт шаг (names) */
   let nameOf = /** @type {Record<string, string>} */ ({});
+  /** итог урона по ядру: что из брошенного в сумму не идёт (total) @type {{total: number, apart?: string[], plus?: string} | null} */
+  let sumOf = null;
   /** кости умений «к итогу» (свой бросок рядом с изменённым): номер броска → кости */
   let extra = /** @type {Map<string, {sides: number, value: number}[]>} */ (new Map());
   /** бросок уже изменён «после броска» (Везунчик, переброс): применить то, что до броска, больше нельзя */
@@ -875,6 +877,7 @@ export function mountRoll2(app, opts = {}) {
     moreUsed = new Set();
     extra = new Map();
     nameOf = {};
+    sumOf = null;
     curRolls = rolls;
     curGroups = [];
     undo = cancel || null;
@@ -1087,6 +1090,7 @@ export function mountRoll2(app, opts = {}) {
         if (m) res.append(el('span', 'r2-mean is-all', m));
       }
     }
+    drawTotal();
     res.classList.add('is-shown');
     // место не уместилось над панелью (бросков очень много): кубик остаётся, где лёг
     s.fit();
@@ -1097,8 +1101,86 @@ export function mountRoll2(app, opts = {}) {
   /** Имя строки, когда бросков несколько: вид урона или броска, у лучей — ещё и какой это луч. @param {any} e @param {boolean} many все броски — урон */
   function rowName(e, many) {
     const what = (many && e.tags?.[0] ? String(/** @type {any} */ (DAMAGE)[e.tags[0]] || '') : '') || KIND[e.kind] || 'Кость';
-    const own = nameOf[String(e.id)];
-    return own ? `${own}, ${what.charAt(0).toLowerCase()}${what.slice(1)}` : what;
+    const away = many && (sumOf?.apart || []).includes(String(e.id)) ? ', отдельно' : '';
+    let own = nameOf[String(e.id)];
+    // просто кость (Знамение: три к20 подряд): хватает имени, слово «кость» ничего не добавляет
+    if (own && !KIND[e.kind]) return own;
+    // два броска одного вида урона (меч и приём, две кары): чей второй, говорит имя умения
+    if (!own && many && curRolls.some((x) => x !== e && x.tags?.[0] === e.tags?.[0])) own = opts.rules?.acts?.get?.(e.of)?.a?.n || '';
+    return (own ? `${own}, ${what.charAt(0).toLowerCase()}${what.slice(1)}` : what) + away;
+  }
+
+  /**
+   * Итог урона по ядру (зовут сразу после ctx.play, как ask): отдельный урон (Град шипов, Широкий удар) в сумму удара не
+   * идёт, у Стрелы-молнии при промахе идёт половина, Проклятие прибавляет без кубика. Мастеру называют именно этот итог.
+   * @param {{total: number, apart?: string[], plus?: string}} o
+   */
+  function total(o) {
+    if (!open) return;
+    sumOf = o;
+    if (landed) drawTotal();
+  }
+
+  /** Поправить итог на стекле по ядру: «Всего», строки отдельного урона. */
+  function drawTotal() {
+    const o = sumOf;
+    if (!o || !curRolls.length || !curRolls.every((e) => e.kind === 'dmg')) return;
+    for (const row of /** @type {HTMLElement[]} */ ([...field.querySelectorAll('.r2-row')])) {
+      const e = curRolls.find((x) => String(x.id) === row.dataset.ids);
+      const n = row.querySelector('.r2-row-n');
+      if (e && n) n.textContent = rowName(e, true);
+    }
+    const all = res.querySelector('.r2-total');
+    if (!all) return;
+    if (curRolls.length > 1) all.textContent = String(o.total);
+    else if (o.total !== curRolls[0].total && !(o.apart || []).includes(String(curRolls[0].id))) {
+      res.querySelector('.r2-all')?.remove();
+      res.append(el('span', 'r2-all', `Всего ${o.total}${o.plus ? `: ${o.plus}` : ''}`));
+    }
+  }
+
+  /**
+   * Урон без единого кубика (кулак: 1 + Сила): прежние кубики рука убирает, число встаёт крупно на их место — иначе
+   * на стекле остаётся бросок попадания с вопросом «попали или нет», и сколько урона, не видно нигде.
+   * @param {number} v @param {string} text что значит число @param {any} [e] запись броска из журнала (из чего сложено)
+   * @returns {boolean} встало ли (окно применения открыто)
+   */
+  function flat(v, text, e) {
+    if (!open || !use || !t3 || broken) return false;
+    turn++;
+    landed = true;
+    part = false;
+    undo = null;
+    moreFn = null;
+    cur = null;
+    quietSet(false);
+    t3.drop(lying);
+    lying = [];
+    curRolls = [];
+    curGroups = [];
+    sumOf = null;
+    clearRes();
+    field.style.minHeight = '';
+    stage.classList.remove('is-rows');
+    hint.textContent = '';
+    const line = el('div', 'r2-line');
+    line.append(el('b', 'r2-total r2-v', String(v)), el('span', 'r2-mean', text));
+    res.append(line);
+    if (e) res.append(sumLine(e));
+    res.classList.add('is-shown');
+    zone.replaceChildren(el('p', 'tb-calm', 'Кубиков у этого урона нет: число всегда одно'));
+    zone.classList.remove('is-desc', 'has-why');
+    zone.classList.add('is-landed');
+    footSet('close');
+    t3.fit();
+    return true;
+  }
+
+  /** Мастер ответил: вопрос «попали или нет» под числом сменяется ответом. @param {string} text */
+  function mean(text) {
+    if (!open || !landed) return;
+    const m = res.querySelector('.r2-mean');
+    if (m) m.textContent = text;
   }
 
   /** Чей это бросок среди нескольких (зовут сразу после ctx.play, как ask). @param {Record<string, string>} map номер броска → «Луч 2» */
@@ -1208,7 +1290,7 @@ export function mountRoll2(app, opts = {}) {
   }
 
   const api = {
-    show, close, ask, names, more, again, warm,
+    show, close, ask, names, total, flat, mean, more, again, warm,
     get isOpen() { return open; },
     /** узел шагов применения, которое сейчас идёт в окне */
     get useFlow() { return open && use ? use.flow : null; },
