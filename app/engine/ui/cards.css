@@ -330,9 +330,8 @@ html:root .card-hint[data-side='down'] .card-hint-tail { bottom: auto; top: -8px
 /* слово, у которого открыта подсказка */
 html:root .is-hint-on { background: rgba(243, 217, 164, .2); box-shadow: 0 0 0 3px rgba(243, 217, 164, .2); border-radius: 4px; }
 
-/* ── «бульк» в конце схлопывания карточки (plop.js): щель стянулась в точку, от точки разошёлся один круг.
-   Слой над карточкой, но под окном броска ── */
-html:root .card-plop { --t0: calc(var(--leave) - .012s); --t1: calc(var(--t0) + .11s); position: absolute; z-index: 23; width: 0; height: 0; pointer-events: none; }
+/* ── конец схлопывания карточки (plop.js): щель стягивается в точку. Слой над карточкой, но под окном броска ── */
+html:root .card-plop { --t0: calc(var(--leave) - .012s); position: absolute; z-index: 23; width: 0; height: 0; pointer-events: none; }
 .card-plop i { position: absolute; display: block; }
 .card-plop-slit {
   left: calc(var(--w) / -2); top: -1px; width: var(--w); height: 2px; border-radius: 1px; opacity: 0;
@@ -344,11 +343,6 @@ html:root .card-plop { --t0: calc(var(--leave) - .012s); --t1: calc(var(--t0) + 
   85% { opacity: 1; transform: scale(.016, 3); }
   100% { opacity: 1; transform: scale(0, 0); }
 }
-.card-plop-ring {
-  left: -23px; top: -23px; width: 46px; height: 46px; box-sizing: border-box; border: 2px solid #f3d9a4; border-radius: 50%; opacity: 0;
-  animation: plop-ring .38s linear var(--t1) forwards;
-}
-@keyframes plop-ring { 0% { opacity: 1; transform: scale(.12); animation-timing-function: cubic-bezier(.2, .6, .5, 1); } 40% { opacity: .75; transform: scale(.68); } 100% { opacity: 0; transform: scale(1); } }
 
 @media (prefers-reduced-motion: reduce) {
   html:root .drawer, html:root .dghost, html:root .card-hint, html:root .card-spot,

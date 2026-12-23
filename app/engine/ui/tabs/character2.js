@@ -341,6 +341,12 @@ export function stockList(ctx) {
   return out;
 }
 
+/** Открыть окно запаса по id — то же, что по нажатию на его место на «Персонаже». @param {any} ctx @param {string} id */
+export function openStock(ctx, id) {
+  const r = stockList(ctx).find((x) => x.id === id);
+  if (r) r.open(ctx); else stockSheet(ctx, id);
+}
+
 /** Окно запаса: сколько осталось, когда вернётся, какое умение его даёт, правка вручную. @param {any} ctx @param {string} id */
 function stockSheet(ctx, id) {
   const r = ctx.sheet.res?.[id];

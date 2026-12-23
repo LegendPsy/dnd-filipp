@@ -10,6 +10,7 @@ import { roman, signed } from './words.js';
 import { itemSheet } from './tabs/bag.js';
 import { tabIcon } from './magic-tabs.js';
 import { srcRef, hasDesc, onName, descSheet } from './desc.js';
+import { openStock } from './tabs/character2.js';
 import { originOfFeat } from './origin.js';
 const TAB_WORDS = ({ acts: 'Умения', spells: 'Заклинания', book: 'Книга', items: 'Предметы', feats: 'Особенности' });
 const SRC_KIND = { class: 'класс', common: 'класс', subclass: 'подкласс', race: 'раса', bg: 'предыстория', feat: 'черта', option: 'выбор' };
@@ -44,7 +45,10 @@ export function magicSections(ctx) {
         const ref = p.acts.length ? undefined : srcRef(ctx, src);
         acts.push({
             key: `pool:${p.id}`,
-            head: { n: p.n, res: () => pips(p.left, p.max, 'pip-stone ' + resLook(p.id, src)), open: ref && hasDesc(ctx, ref) ? () => descSheet(ctx, ref) : undefined },
+            head: {
+                n: p.n, res: () => pips(p.left, p.max, 'pip-stone ' + resLook(p.id, src)),
+                ...(ref && hasDesc(ctx, ref) ? { open: () => descSheet(ctx, ref) } : { open: () => openStock(ctx, p.id), quiet: true }),
+            },
             cells: p.acts.map((x) => actCell(x.a, p.id)),
         });
     }
@@ -76,14 +80,15 @@ export function magicSections(ctx) {
     if (m.spells.length) {
         const groups = [];
         const pact = ((_f = m.pact) === null || _f === void 0 ? void 0 : _f.n) > 0 ? m.pact : null;
+        const slotsRead = { open: () => descSheet(ctx, 'rule:slots'), quiet: true };
         if (pact)
-            groups.push({ key: 'pact', head: { n: 'Ячейки договора', small: `${roman(pact.lvl)} круга`, res: () => pips(pact.left, pact.n, 'pip-gem ' + resClass('slot')) }, cells: [] });
+            groups.push({ key: 'pact', head: { n: 'Ячейки договора', small: `${roman(pact.lvl)} круга`, res: () => pips(pact.left, pact.n, 'pip-gem ' + resClass('slot')), ...slotsRead }, cells: [] });
         for (const lvl of [...new Set(m.spells.map((x) => x.rec.lvl))]) {
             const slot = m.slots.find((x) => x.lvl === lvl);
             groups.push({
                 key: `c${lvl}`,
                 head: lvl
-                    ? { n: 'круг', lvl, res: slot ? () => pips(slot.left, slot.max, 'pip-gem ' + resClass('slot')) : undefined }
+                    ? { n: 'круг', lvl, ...(slot ? { res: () => pips(slot.left, slot.max, 'pip-gem ' + resClass('slot')), ...slotsRead } : {}) }
                     : { n: 'Заговоры', small: 'без ячеек' },
                 cells: m.spells.filter((x) => x.rec.lvl === lvl).map((x) => ({
                     t: tileOf(ctx, { kind: 'spell', rec: x.rec, sp: x.sp, srcs: x.srcs }), cls: 'm2-sp',
@@ -305,7 +310,7 @@ export function mountMagic2(app, ctx) {
     const hid = () => String(ctx.hero.id || 'hero');
     function headEl(h) {
         var _a;
-        const row = h.open ? btn('m2-gh is-open', h.open) : el('div', 'm2-gh');
+        const row = h.open ? btn(h.quiet ? 'm2-gh is-quiet' : 'm2-gh is-open', h.open) : el('div', 'm2-gh');
         const n = el('span', 'm2-gh-n');
         if (h.lvl)
             n.append(el('i', 'tk-lvl', roman(h.lvl)), ' ');
@@ -319,7 +324,7 @@ export function mountMagic2(app, ctx) {
             well.append(res);
             row.append(well);
         }
-        if (h.open)
+        if (h.open && !h.quiet)
             row.append(el('span', 'm2-gh-go', '›'));
         return row;
     }
