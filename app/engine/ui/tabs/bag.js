@@ -21,12 +21,15 @@ import { descLink, actRef } from '../desc.js';
 import { tileOf } from '../tile.js';
 import { actsOf } from '../drawer.js';
 import { isV2 } from '../ver.js';
+import { placesOf } from './gear.js';
+import { chargeBlock, itemSpells } from './charges.js';
+import { tryOn, tryLine } from '../tryon.js';
 
 /**
  * Полки (вариант А «Полки с фильтром», 2026-12-18): вещь лежит на полке своего вида, надетое — там же, с золотой точкой.
  * Когда вещей много, сверху вкладки полок с числом вещей и лупа: одним нажатием остаётся нужное.
  */
-const GROUPS = [
+export const GROUPS = [
   { id: 'use', n: 'Расходное', c: 'Расходное' },
   { id: 'magic', n: 'Волшебное', c: 'Волшебное' },
   { id: 'arms', n: 'Оружие и доспехи', c: 'Оружие' },
@@ -193,8 +196,9 @@ export function softBreaks(text) {
  * переключает prefs.pins, короткое нажатие открывает шторку как раньше. Отклик: значок булавки на строке и плитка
  * наверху, на вещи один раз светлое кольцо; лимит полон — записка «что сделать» со кнопкой «Открыть «Под рукой»».
  * @param {HTMLElement} b @param {any} ctx @param {string} uid
+ * @param {() => void} [draw] своя перерисовка вместо обычной (сумка версии 2.0: вещь сама переезжает на новое место)
  */
-function holdPinItem(b, ctx, uid) {
+export function holdPinItem(b, ctx, uid, draw) {
   let held = false;
   b.addEventListener('pointerdown', () => { held = false; });
   b.addEventListener('click', (e) => { if (held) { held = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
@@ -214,6 +218,7 @@ function holdPinItem(b, ctx, uid) {
       });
       return;
     }
+    if (draw) { draw(); return; }
     const sc = document.querySelector('.bg-scroll');
     const at = sc ? /** @type {HTMLElement} */ (sc).scrollTop : 0;
     ctx.redraw();
@@ -266,7 +271,7 @@ function handRow(ctx, many) {
 }
 
 /** Шторка «Под рукой»: вещи сумки кнопками по полкам; нажатие закрепляет, повторное убирает. */
-function handSheet(ctx) {
+export function handSheet(ctx) {
   ctx.drawer.show({
     title: 'Под рукой',
     sub: 'закреплённые вещи',
@@ -336,7 +341,7 @@ export function carried(ctx) {
 }
 
 /** На какой полке вещь. Не изученная находка — в «Ценностях и находках»: что это, пока неизвестно. @param {any} ctx @param {any} it */
-function shelfOf(ctx, it) {
+export function shelfOf(ctx, it) {
   if (it.hid) return 'treasure';
   const rec = recOf(ctx, it);
   const cat = rec?.cat;
@@ -352,7 +357,7 @@ function shelfOf(ctx, it) {
 // ——— деньги ———
 
 /** Деньги в медных. @param {Record<string, number>} money */
-const inCopper = (money) => Object.entries(money || {}).reduce((s, [k, v]) => s + v * (/** @type {any} */ (COINS)[k] || 0), 0);
+export const inCopper = (money) => Object.entries(money || {}).reduce((s, [k, v]) => s + v * (/** @type {any} */ (COINS)[k] || 0), 0);
 
 /** Плитка «Деньги»: монеты, которые есть (золото всегда); все пять меняются в шторке. */
 function moneyTile(ctx) {
@@ -374,7 +379,7 @@ function moneyTile(ctx) {
 }
 
 /** Шторка денег: пять монет, у каждой «−» и «+» по одной и по десять; сумма в золоте. */
-function moneySheet(ctx) {
+export function moneySheet(ctx) {
   const show = () => ctx.drawer.show({
     title: 'Деньги',
     sub: `всего на ${num(inCopper(ctx.hero.bag?.money) / 100)} в золоте`,
@@ -445,19 +450,26 @@ function costCopper(cost) {
 
 // ——— груз ———
 
-/** Плитка «Груз»: сколько несёте и сколько можно, тонкая полоска. */
-function loadTile(ctx) {
+/** Окно «Груз»: сколько можно нести и что считается в вес. @param {any} ctx */
+export function loadSheet(ctx) {
   const have = carried(ctx);
   const max = ctx.sheet.carry;
-  const b = btn('bg-sum bg-load', () => ctx.drawer.show({
+  ctx.drawer.show({
     title: 'Груз', sub: `${pounds(have)} из ${pounds(max)}`,
-    body: (box) => {
+    body: (/** @type {HTMLElement} */ box) => {
       say(box, `Нести можно до ${pounds(max)}: это Сила × 15. Больше нести нельзя. Толкать, тащить волоком или поднимать можно вдвое больше, ${pounds(max * 2)}, но, пока везёте больше, чем можете нести, скорость падает до 5 футов.`);
       say(box, 'Считается вес всех вещей в списке, и надетых тоже, и монет: пятьдесят штук весят фунт. Свои вещи веса не имеют: если вещь тяжёлая, скажите мастеру.');
       say(box, 'Что лежит в сумке хранения или другом волшебном вместилище, веса не прибавляет: такое вместилище весит всегда одинаково.');
       tipRow(ctx, box, ['carry', 'box']);
     },
-  }));
+  });
+}
+
+/** Плитка «Груз»: сколько несёте и сколько можно, тонкая полоска. */
+function loadTile(ctx) {
+  const have = carried(ctx);
+  const max = ctx.sheet.carry;
+  const b = btn('bg-sum bg-load', () => loadSheet(ctx));
   if (have > max) b.classList.add('is-over');
   b.append(el('span', 'bg-sum-l', 'Груз'));
   const v = el('span', 'bg-sum-v');
@@ -474,7 +486,7 @@ function loadTile(ctx) {
 // ——— компоненты заклинаний (правило мастера: компонент с ценой — вещь в сумке) ———
 
 /** Заклинания героя с компонентом дороже 1 золотой: что нужно и есть ли в сумке. @param {any} ctx */
-function compNeeds(ctx) {
+export function compNeeds(ctx) {
   /** @type {Map<string, any>} */
   const seen = new Map();
   for (const sp of ctx.sheet.spells || []) {
@@ -506,7 +518,7 @@ function compTile(ctx, need) {
 }
 
 /** Шторка компонентов: по заклинанию — что нужно, есть ли, тратится ли; «Положить в сумку» и «Купить». */
-function compSheet(ctx) {
+export function compSheet(ctx) {
   const show = () => ctx.drawer.show({
     title: 'Компоненты заклинаний',
     body: (box) => {
@@ -550,7 +562,7 @@ function compSheet(ctx) {
 // ——— список ———
 
 /** Подходит ли вещь под поиск: по названию, подписи и английскому имени. @param {any} ctx @param {any} it @param {string} q */
-function matches(ctx, it, q) {
+export function matches(ctx, it, q) {
   const rec = recOf(ctx, it);
   const hay = normFind([rowName(ctx, it), tagOf(ctx, it, rec), it.hid ? '' : rec?.en || ''].join(' '));
   return normFind(q).split(/\s+/).filter(Boolean).every((w) => hay.includes(w));
@@ -597,7 +609,7 @@ function fillList(ctx, scroll) {
 }
 
 /** Название в списке: у свитка сразу его заклинание («Свиток: Огненный шар»), круг — подписью. @param {any} ctx @param {any} it */
-function rowName(ctx, it) {
+export function rowName(ctx, it) {
   const rec = recOf(ctx, it);
   if (!it.hid && rec?.cat === 'scroll' && it.sp !== undefined) {
     const sp = ctx.rules.spells.get(it.sp);
@@ -633,7 +645,7 @@ function itemRow(ctx, it) {
 }
 
 /** Какой общий значок у вещи. @param {any} it @param {any} rec */
-function iconOf(it, rec) {
+export function iconOf(it, rec) {
   if (it.hid) return 'chest';
   if (!rec) return 'pack';
   if (rec.weapon && rec.cat !== 'staff') return rec.weapon.range && rec.weapon.range !== 'melee' ? 'bow' : 'sword';
@@ -715,8 +727,9 @@ function usedWords(ctx, a, r) {
  * Расходник: кнопка «Выпить», «Прочесть», «Бросить»… Штука уходит из сумки, эффект ложится на героя сам (ядро: use).
  * На свитке заклинания сначала выбирают, какое заклинание на нём записано.
  * @param {any} ctx @param {HTMLElement} box @param {any} it @param {any} rec @param {() => void} show @param {HTMLElement} out
+ * @param {boolean} [shown] свойства вещи с кнопками уже стоят выше (chargePart): здесь только строка про «Бой»
  */
-function useBlock(ctx, box, it, rec, show, out) {
+function useBlock(ctx, box, it, rec, show, out, shown = false) {
   const all = (ctx.sheet.acts || []).filter((/** @type {any} */ a) => a.item === it.uid && !a.spell);
   // свойства «по событию» (удар посохом с зарядом, реакция кольца) экран «Бой» предложит сам, когда событие случится
   const auto = all.filter((/** @type {any} */ a) => { const r = ctx.rules.acts.get(a.id)?.a || a; return r.when || r.cost === 'auto'; });
@@ -725,7 +738,7 @@ function useBlock(ctx, box, it, rec, show, out) {
     const names = [...new Set(auto.map((/** @type {any} */ a) => (ctx.rules.acts.get(a.id)?.a || a).n.replace(/: \d.*$/, '')))];
     say(box, `${names.map((n) => `«${n}»`).join(', ')}: экран «Бой» предложит ${names.length > 1 ? 'их' : 'это'} сам, когда придёт время (после попадания или в ответ на событие).`);
   }
-  if (!acts.length) return;
+  if (!acts.length || shown) return;
   const wrap = el('div', 'bg-own bg-use');
   // кнопки использования — сверху под названием (полоса действий шторки); пояснения остаются в тексте
   const top = actsOf(box);
@@ -1141,6 +1154,88 @@ function careBar(state) {
   };
 }
 
+/** Какими словами вещь берут на место. @param {string} slot */
+const takeWords = (slot) => (/** @type {Record<string, string>} */ ({ main: 'Взять в руку', off: 'Взять во вторую руку', both: 'Взять в обе руки', shield: 'Взять щит' })[slot] || 'Надеть');
+
+/**
+ * ВЕРСИЯ 2.0: надеть вещь или взять её в руку прямо из карточки, настроиться на неё. Над кнопкой примерка (tryon.js): что
+ * изменится в числах героя. Место занято — кнопка сразу говорит, что уйдёт в сумку («Надеть вместо «Кираса»»); мест
+ * несколько (две руки, два кольца) — по кнопке на каждое.
+ * @param {HTMLElement} box @param {HTMLElement} acts полоса действий карточки @param {ItemParts} P
+ */
+function wearPart(box, acts, { ctx, it, rec, uid, o, show, out }) {
+  if (o.ac || it.hid || !rec) return;
+  const run = (/** @type {any} */ cmd) => {
+    const r = ctx.play(cmd);
+    if (r.no) { noLine(ctx, out, r.no, show); return; }
+    ctx.redraw();
+    show();
+  };
+  // дело у карточки одно: есть «Использовать» — надевание тише
+  const soft = !!acts.querySelector('.use-btn, .go:not(.go-soft)');
+  const put = (/** @type {string} */ label, /** @type {any} */ cmd, /** @type {boolean} */ quiet) => {
+    const b = btn(quiet ? 'go go-soft it-wear' : 'go it-wear', () => run(cmd));
+    b.textContent = label;
+    acts.append(b);
+  };
+  const tune = !!rec.magic?.attune && !it.att;
+  const worn = it.eq !== undefined;
+  const can = worn || ['ammo', 'pack', 'potion', 'scroll', 'gear', 'tool'].includes(rec.cat) && !placesOf(ctx, it).some((s) => !['main', 'off'].includes(s)) ? [] : placesOf(ctx, it);
+  const fits = can.map((slot) => ({ slot, t: tryOn(ctx, uid, slot) }));
+  const free = fits.find((x) => x.t && !x.t.off.length);
+  /** @type {typeof fits} */
+  const ways = [];
+  if (free) ways.push(free);
+  else for (const x of fits) if (!ways.some((w) => String(w.t?.off) === String(x.t?.off))) ways.push(x);
+  const gone = (/** @type {typeof fits[0]} */ w) => (w.t?.off || []).map((id) => (ctx.hero.bag?.items || []).find((/** @type {any} */ x) => x.uid === id)).filter(Boolean).map((x) => `«${nameOf(ctx, x)}»`).join(' и ');
+  const say1 = (/** @type {string} */ head, /** @type {HTMLElement | null} */ line) => {
+    if (!line) return;
+    const p = el('div', 'it-try');
+    p.append(el('span', 'it-try-n', head), line);
+    box.append(p);
+  };
+  if (worn && tune) say1('С настройкой:', tryLine(tryOn(ctx, uid)));
+  for (const w of ways) {
+    const hand = ['main', 'off', 'both', 'shield'].includes(w.slot);
+    // мест несколько — у каждого своя примерка: вместо одного кольца уйдёт защита, вместо другого нет
+    say1(ways.length > 1 ? `Вместо ${gone(w)}:` : hand ? 'Если взять:' : 'Если надеть:', tryLine(w.t));
+    put(takeWords(w.slot) + (gone(w) ? ` вместо ${gone(w)}` : ''), { t: 'item.wear', uid, slot: w.slot }, soft || ways.length > 1);
+  }
+  if (tune) put('Настроиться', { t: 'item.attune', uid, on: true }, soft || !worn && ways.length > 0);
+}
+
+/** Версия 2.0: снять настройку — в строке ухода. @param {HTMLElement} box @param {ItemParts} P */
+function untunePart(box, { ctx, it, uid, show, out }) {
+  if (!it.att) return;
+  const b = btn('go go-soft it-untune', () => {
+    const r = ctx.play({ t: 'item.attune', uid, on: false });
+    if (r.no) { noLine(ctx, out, r.no, show); return; }
+    ctx.redraw(); show();
+  });
+  b.textContent = 'Снять настройку';
+  box.append(b);
+}
+
+/**
+ * Версия 2.0: заряды, заклинания и свойства вещи на зарядах — в её карточке. Карточка одна, откуда ни открыть: из
+ * сумки, из окна места на «Экипировке», из «Любимого» (в нынешнем виде это стоит только в окне места). Вещь ещё не
+ * работает (не настроены, не в руке, не надета) — строка, что сделать; кнопка для этого внизу карточки.
+ * @param {HTMLElement} box @param {ItemParts} P @returns {boolean} свойства вещи уже показаны здесь: второй раз их кнопки не ставить
+ */
+function chargePart(box, { ctx, it, rec, show }) {
+  const charged = !!ctx.sheet.charges?.[it.uid] || itemSpells(ctx, it.uid).length > 0;
+  const idle = !!rec?.magic && !!rec.acts?.length && !(ctx.sheet.acts || []).some((/** @type {any} */ a) => a.item === it.uid);
+  if (!charged && !idle) return false;
+  const b = chargeBlock(ctx, it, show);
+  if (!b) return false;
+  b.dataset.stay = '';
+  // одно и то же дважды не говорим: где стоит живой счёт зарядов и сами заклинания, строки о них в цифрах вещи лишние
+  const told = [ctx.sheet.charges?.[it.uid] && 'Заряды', b.querySelector('.ch-spell') && 'Заклинания'];
+  for (const dt of box.querySelectorAll('.tk-facts > dt')) if (told.includes(dt.textContent || '')) { dt.nextElementSibling?.remove(); dt.remove(); }
+  box.append(b);
+  return charged;
+}
+
 /**
  * ВЕРСИЯ 2.0: порядок в карточке вещи. Сверху вниз: что это (цифры плашками, текст) → что с ней сейчас (сработавшее
  * проклятие, что внутри, пояснения к использованию, книга, изучение находки) → счёт → строка ухода (careBar).
@@ -1152,14 +1247,19 @@ function bodyV2(box, P, care) {
   aboutPart(box, P);
   if (!it.hid && it.cu) curseBlock(ctx, box, it, rec, show, out);
   boxBlock(ctx, box, it, rec, show, out, null);
-  if (!it.hid) useBlock(ctx, box, it, rec, show, out);
+  if (!it.hid) {
+    const charged = chargePart(box, P);
+    useBlock(ctx, box, it, rec, show, out, charged);
+  }
   if (!it.hid) bookBlock(ctx, box, it, rec, show, out);
   if (it.hid) studyBlock(ctx, box, it, rec, show, out);
   acPart(box, P, actsOf(box));
   countPart(box, P);
   unpackPart(box, P);
+  wearPart(box, actsOf(box), P);
   const bar = careBar(care);
   offPart(bar.row, P, 'Снять');
+  untunePart(bar.row, P);
   pinPart(bar.row, P, true);
   boxBlock(ctx, bar.fold('box', it.in !== undefined ? 'Достать' : 'В сумку'), it, rec, show, out, 'put');
   priceBlock(ctx, bar.fold('price', 'Цена'), it, show, out);
@@ -1438,7 +1538,7 @@ const ADD_CATS = [
 /** Строка поиска: без регистра, «ё» как «е», апостроф не мешает («Player's» и «players» одно и то же). @param {string} s */
 export const normFind = (s) => String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/[’'`]/g, '');
 
-const COLLATOR = new Intl.Collator('ru');
+export const COLLATOR = new Intl.Collator('ru');
 
 /** Условия последнего поиска (addSheet с keep). @type {{q: string, cat: string, rarity: string, attune: string, book: string, price: string} | null} */
 let LAST_FIND = null;
@@ -1528,7 +1628,7 @@ function pickHint(ctx, r, q) {
 }
 
 /** Шторка «Добавить вещь»: поиск по русскому и английскому имени, вид, редкость, настройка, книга, цена, своя вещь. */
-function addSheet(ctx, keep = false) {
+export function addSheet(ctx, keep = false) {
   // keep — те же условия поиска, что в прошлый раз; новое открытие начинает с чистого
   // (из вещи «Назад» возвращает сам список как был: шторка откладывает его целиком)
   const f = keep && LAST_FIND ? { ...LAST_FIND } : { q: '', cat: '', rarity: '', attune: '', book: '', price: '' };

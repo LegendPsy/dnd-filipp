@@ -482,7 +482,7 @@ test('вещи: зелье и палочка с зарядами в том же 
   const { ctx, page, errors } = await open({ dice: 'mid', phone: PHONES[0] });
   /** @param {string} q @param {string} id */
   const addItem = async (q, id) => {
-    await page.click('.bg-add');
+    await page.click('.b2-add');
     await page.fill('.bg-find', q);
     await page.click(`.bg-pick-r[data-id="${id}"]`);
     await page.click('.drawer .go.go-soft');
@@ -497,7 +497,7 @@ test('вещи: зелье и палочка с зарядами в том же 
   await addItem('палочка огненных шаров', 'wand-of-fireballs');
 
   // зелье: сверху плитка вещи, итог словами в панели, внизу «Отменить всё» и «Готово»
-  await page.click('.bg-it >> text=Зелье лечения');
+  await page.click('.b2-it >> text=Зелье лечения');
   const drink = page.locator('.drawer [data-act="potion-of-healing-use"]');
   let n = await lands(page);
   await drink.click();
@@ -536,6 +536,9 @@ test('вещи: зелье и палочка с зарядами в том же 
   await page.click(`.gr-pick-r[data-uid="${uid}"]`);
   await page.waitForSelector(`.gr-held[data-uid="${uid}"]`);
   await page.click('.gr-held .go >> text=Настроиться');
+  await page.waitForFunction(() => !/Настроиться/.test(document.querySelector('.gr-held .gr-acts')?.textContent || 'Настроиться'));
+  // версия 2.0: заряды и заклинания вещи — в её карточке, по нажатию на плитку в окне места
+  await page.click('.gr-held .b2-it');
   await page.waitForSelector('.ch-spell');
   n = await lands(page);
   await page.click('.ch-spell .ft-chip >> text=3 заряда · V круг');

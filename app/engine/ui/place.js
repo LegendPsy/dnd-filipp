@@ -10,7 +10,7 @@
 
 import { el, btn, soft } from './tabs/parts.js';
 import { markHead } from './marks.js';
-import { shortName } from '../../texts/ru/short-names.js';
+import { shortName, ITEM_SHORT } from '../../texts/ru/short-names.js';
 
 /**
  * Плитка места: key — постоянное имя (его помнит выбор игрока), g — группа (общий запас), make — готовая плитка.
@@ -153,11 +153,23 @@ export function fitHints(grid) {
   }
 }
 
+/**
+ * Имя вещи короче и короче, по смысловым границам: «Верёвочное ожерелье с четырьмя высохшими пальцами эльфа» →
+ * «Верёвочное ожерелье», а не обрывок посреди слов.
+ * @param {string} n @returns {string[]}
+ */
+export function itemNames(n) {
+  const at = [...n.matchAll(/[,:(]|\s(?:с|со|из|в|во|на|без|для|под|к|от|о|и|или|как|размером|весом|изображающ[а-яё]*)(?=\s)/g)].map((m) => /** @type {number} */ (m.index));
+  return at.reverse().map((i) => n.slice(0, i).trim()).filter((x) => x.length > 3);
+}
+
 export function wholeWords(grid) {
   for (const nm of /** @type {NodeListOf<HTMLElement>} */ (grid.querySelectorAll('.ft-card-nm'))) {
     nm.style.removeProperty('font-size');
     nm.closest('.ft-card')?.classList.remove('is-snug', 'is-break');
     // по высоте с запасом: у плотных строк хвостики букв («у», «р») торчат на точку, это не обрезанная строка (та выше 12)
+    // плитка вещи меряется заново со своего полного имени (телефон повернули)
+    if (nm.dataset.full && nm.firstChild?.nodeType === 3) /** @type {Text} */ (nm.firstChild).data = nm.dataset.full;
     const cut = () => nm.scrollWidth > nm.clientWidth + 0.5 || nm.scrollHeight > nm.clientHeight + 3;
     if (!cut()) continue;
     const shrink = (/** @type {number} */ min) => {
@@ -168,6 +180,10 @@ export function wholeWords(grid) {
     // короткое имя для плитки «Боя»; полное — в описании по нажатию
     const short = nm.closest('.ft-new') && shortName(nm.textContent || '');
     if (short) { nm.title = nm.textContent || ''; nm.textContent = short; }
+    // плитка вещи: значок уже говорит, что палочка волшебная; имя живёт первым узлом, за ним может стоять число штук
+    const own = nm.closest('.has-ic') && nm.firstChild?.nodeType === 3 ? /** @type {Text} */ (nm.firstChild) : null;
+    const full = nm.dataset.full || own?.data || '';
+    if (own) { nm.dataset.full = full; own.data = ITEM_SHORT[full] || full.replace(/^Волшебная палочка(?= )/, 'Палочка'); }
     if (!cut() || shrink(12)) continue;
     // длинное слово («Контрзаклинание») переносится по слогу с чёрточкой обычным шрифтом
     nm.style.removeProperty('font-size');
@@ -177,7 +193,18 @@ export function wholeWords(grid) {
     nm.style.removeProperty('font-size');
     nm.closest('.ft-card')?.classList.add('is-snug');
     // совсем крайний случай (шрифт телефона шире нашего): слово переносится где придётся, но не обрезается
-    if (!shrink(11)) nm.closest('.ft-card')?.classList.add('is-break');
+    if (shrink(11)) continue;
+    // безделушка с именем в целую фразу: хвост уходит по смысловым границам, целиком имя в карточке вещи
+    if (own) {
+      nm.title = full;
+      for (const x of itemNames(full)) {
+        nm.style.removeProperty('font-size');
+        own.data = soft(x);
+        if (!cut() || shrink(12)) break;
+      }
+      if (!cut()) continue;
+    }
+    nm.closest('.ft-card')?.classList.add('is-break');
   }
   fitHints(grid);
 }
