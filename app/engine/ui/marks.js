@@ -15,6 +15,7 @@ import { conditionTexts } from '../../texts/ru/features/conditions.js';
 import { ruleTips } from '../../texts/ru/rules.js';
 import { damageTexts } from '../../texts/ru/words.js';
 import { costPips, kindOfWords } from './res.js';
+import { isV2 } from './ver.js';
 
 // Справка по нажатию (desc.js, 2026-12-14): «Название в кавычках», у которого есть описание, нажимается.
 // Словарь «название → ссылка» даёт лист при открытии (bindDesc); без него кавычки остаются простым текстом.
@@ -536,6 +537,18 @@ function markHeadLine(s, link) {
     if (/^действие$/i.test(part.trim())) { f.append(headLink(span('mk-time mk-ta', part, costGlyph('action')), link && 'action')); return; }
     if (/^реакция$/i.test(part.trim())) { f.append(headLink(span('mk-time mk-tr', part, costGlyph('reaction')), link && 'reaction')); return; }
     if (/^концентрация$/i.test(part.trim())) { f.append(headLink(span('mk-dur mk-conc', part, glyph('conc')), link && 'conc')); return; }
+    // версия 2.0: круг в шапке описания — тем же знаком, что на плитке (римская цифра в рамке), и словом «круг» рядом
+    const lvl = link && isV2() ? /^([IVX]+)\sкруг$/.exec(part.trim()) : null;
+    if (lvl) {
+      const box = document.createElement('i');
+      box.className = 'tk-lvl';
+      box.textContent = lvl[1];
+      const w = span('mk-lvl', ' круг');
+      w.prepend(box);
+      w.setAttribute('aria-label', part.trim());
+      f.append(headLink(w, 'slots'));
+      return;
+    }
     f.append(markText(part, { head: true, link }));
   });
   return f;

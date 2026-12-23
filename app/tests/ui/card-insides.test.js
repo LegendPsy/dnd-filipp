@@ -171,7 +171,7 @@ test('в карточке нет золота: дело — нефрит, ост
   const { ctx, page, errors } = await openSheet(IPHONE, 'bag');
   /** Все кнопки открытой карточки: фон, цвет слов и насколько слова отличаются от фона. */
   const paint = () => page.evaluate(() => {
-    const lum = (/** @type {string} */ c) => { const m = c.match(/[\d.]+/g) || []; return (0.299 * +m[0] + 0.587 * +m[1] + 0.114 * +m[2]) / 255; };
+    const lum = (/** @type {string} */ c) => { const [r = 0, g = 0, b = 0] = (c.match(/[\d.]+/g) || []).map(Number); return (0.299 * r + 0.587 * g + 0.114 * b) / 255; };
     return [...document.querySelectorAll('.drawer :is(.go, .menu-go, .bg-step, .it-care-row > button)')].filter((b) => (/** @type {HTMLElement} */ (b)).offsetParent).map((b) => {
       const cs = getComputedStyle(b);
       return { text: (b.textContent || '').trim().slice(0, 30), main: b.matches('.go:not(.go-soft):not(.go-2)'), bg: cs.backgroundImage + ' ' + cs.backgroundColor, ink: lum(cs.color) };
@@ -260,7 +260,7 @@ test('нынешний вид: тихая кнопка на стекле сно�
   await page.waitForSelector('.drawer.is-in');
   const v = await page.evaluate(() => {
     const d = /** @type {HTMLElement} */ (document.querySelector('.drawer'));
-    const lum = (/** @type {string} */ c) => { const m = c.match(/[\d.]+/g) || []; return (0.299 * +m[0] + 0.587 * +m[1] + 0.114 * +m[2]) / 255; };
+    const lum = (/** @type {string} */ c) => { const [r = 0, g = 0, b = 0] = (c.match(/[\d.]+/g) || []).map(Number); return (0.299 * r + 0.587 * g + 0.114 * b) / 255; };
     return {
       soft: [...d.querySelectorAll('.go.go-soft')].map((b) => { const cs = getComputedStyle(b); return { text: (b.textContent || '').trim(), bg: cs.backgroundImage, ink: lum(cs.color) }; }),
       order: [...d.querySelectorAll('.drawer-body > *')].map((n) => (typeof n.className === 'string' ? n.className : '').split(' ').filter((c) => /^(tk-facts|bg-text|bg-count|bg-pin|bg-boxes|bg-curse-tell|bg-sell|bg-drop)$/.test(c))[0]).filter(Boolean),

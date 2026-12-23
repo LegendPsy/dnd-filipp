@@ -22,7 +22,7 @@ import {
   logOf, d20Text, dmgWord, COST_WORDS, BASIC_TEXT, rollAt,
 } from './fight.js';
 import { actsOf } from '../drawer.js';
-import { tile, whoComes } from '../tile.js';
+import { tile, whoComes, marksOf } from '../tile.js';
 import { fitPlaces } from '../place.js';
 import { summonPlaces } from '../../core/places.js';
 
@@ -834,6 +834,7 @@ function callSpellSheet(ctx, x) {
   const f = spellFacts(rec, ctx.sheet.attacks?.find((/** @type {any} */ a) => a.with === rec.id)?.far);
   ctx.drawer.show({
     title: rec.n, sub: [rec.lvl ? `${roman(rec.lvl)} круг` : 'заговор', COST_WORDS[rec.time] || f.time, rec.conc ? 'концентрация' : ''].filter(Boolean).join(' · '),
+    marks: marksOf(ctx, { kind: 'spell', rec, sp }),
     body: (box) => {
       const facts = el('dl', 'tk-facts');
       for (const [k, v] of [['Время', f.time], ['Дальность', f.range], ['Длительность', f.dur], ['Компоненты', f.comp]]) if (v) facts.append(el('dt', '', k), el('dd', '', v));
@@ -864,6 +865,7 @@ function callActSheet(ctx, a) {
   const t = actText(a);
   ctx.drawer.show({
     title: a.n, sub: COST_WORDS[a.cost] || '',
+    marks: marksOf(ctx, { kind: 'act', act: a }),
     body: (box) => {
       const og = originBox(ctx, actOrigin(ctx, a), a.n, true);
       if (og) box.append(og);

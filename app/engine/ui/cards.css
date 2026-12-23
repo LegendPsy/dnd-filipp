@@ -127,6 +127,26 @@ html[data-ui='2'] :is(.drawer, .dghost) .go.use-btn {
 html[data-ui='2'] :is(.drawer, .dghost) .go.use-btn .use-btn-t { color: #f4fff9; }
 html[data-ui='2'] :is(.drawer, .dghost) .go.use-btn .use-btn-mark { background: none; padding: 0 0 0 10px; border-left: 1px solid rgba(214, 255, 236, .34); border-radius: 0; min-height: 18px; }
 
+/* ══ ЗНАКИ ПЛИТКИ В ОПИСАНИИ (Алексей 2026-12-23: «если на плитке есть значок… в описании должно быть тоже упоминание
+   этого значка с разъяснением… как с той же концентрацией. И так везде»). Строка под шапкой: тот же знак, что на
+   плитке, рядом слова; нажатие отвечает подсказкой у слова. Что значит знак, решает tile.js tileMarks. ══ */
+html[data-ui='2'] :is(.drawer-marks, .dghost-marks) { margin-top: 3px; font: 400 14px/1.7 var(--f-text); color: var(--c-ink-soft); }
+html[data-ui='2'] :is(.drawer-marks, .dghost-marks)[hidden] { display: none; }
+html[data-ui='2'] .card-mk { cursor: pointer; border-radius: 4px; -webkit-tap-highlight-color: transparent; }
+/* по одному знаку на строку: звено остаётся словом в строке текста (нажимается как слово-правило), строку рвёт перенос */
+html[data-ui='2'] .card-mk:not(:last-child)::after { content: '\A'; white-space: pre; }
+html[data-ui='2'] .card-mk-i { display: inline-flex; align-items: center; justify-content: center; min-width: 16px; height: 16px; margin-right: 6px; vertical-align: -3px; }
+html[data-ui='2'] .card-mk-i > * { margin: 0; vertical-align: 0; }
+html[data-ui='2'] .card-mk-i :is(.rs-left, .rs-cost) { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 3px; margin: 0; }
+html[data-ui='2'] .card-mk-i .pip, html[data-ui='2'] .card-mk-i .pip.rs.rs-ic { width: 13px; height: 13px; }
+html[data-ui='2'] .card-mk-i .rs-left b { font: 600 13px/1 var(--f-num, inherit); color: var(--c-ink); }
+html[data-ui='2'] .card-mk-i .tk-mk svg { width: 16px; height: 16px; }
+html[data-ui='2'] .card-mk-h { white-space: nowrap; }
+html[data-ui='2'] .card-mk-w { text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: .22em; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); }
+html[data-ui='2'] .card-mk[data-k='race'] .card-mk-w, html[data-ui='2'] .card-mk[data-k='left'] .card-mk-w { color: var(--c-ink); }
+/* круг в шапке: та же рамка с римской цифрой, что на плитке */
+html[data-ui='2'] :is(.drawer-sub, .dghost-sub) .mk-lvl .tk-lvl { display: inline-block; margin-right: 1px; vertical-align: 1px; }
+
 /* ══ ПОРЯДОК ВНУТРИ КАРТОЧКИ (Алексей 2026-12-23: «решение подачи понравилось, но то, что внутри, оставляет желать
    лучшего… внутри тоже нужно навести порядок»). Правила для содержимого любой карточки версии 2.0:
    1. Кнопки трёх весов, все стеклянные, золота в карточке нет:

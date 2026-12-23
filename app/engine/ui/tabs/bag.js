@@ -1626,7 +1626,8 @@ function addSheet(ctx, keep = false) {
       });
       put.textContent = 'Положить свою вещь';
       // находка: что это и сколько стоит, пока неизвестно
-      const findIt = btn('go', () => {
+      // (версия 2.0: обе кнопки своей вещи тихие и равные: главное в этом окне — список выше, а не эта форма)
+      const findIt = btn(isV2() ? 'go go-soft' : 'go', () => {
         const r = ctx.play({ t: 'item.add', name: name.value.trim(), hid: true });
         if (r.no) { out.textContent = r.no.n; return; }
         out.textContent = `«${name.value.trim()}» в сумке: не изучено.`;

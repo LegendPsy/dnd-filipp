@@ -277,6 +277,53 @@ export function growFrom(sec, from) {
 }
 
 /**
+ * ЗНАКИ ПЛИТКИ В ОПИСАНИИ (Алексей 2026-12-23: «если на плитке есть значок… в описании должно быть тоже упоминание
+ * этого значка с разъяснением… как с той же концентрацией»): строки под шапкой карточки, по одной на знак. В каждой
+ * тот же знак, что на плитке, и рядом слова, что он значит; нажатие отвечает подсказкой у слова (hint.js). Что
+ * значит знак, решает одно место — tileMarks (engine/ui/tile.js).
+ * @param {HTMLElement} box строка знаков в шапке карточки
+ * @param {import('./tile.js').TileMark[]} [list]
+ */
+export function dressMarks(box, list = []) {
+  box.replaceChildren();
+  let n = 0;
+  for (const m of list) {
+    const mark = m.mark();
+    if (!mark) continue;
+    n += 1;
+    const b = document.createElement('span');
+    b.className = 'card-mk';
+    b.setAttribute('role', 'button');
+    b.tabIndex = 0;
+    b.dataset.k = m.k;
+    b.dataset.hintT = m.title;
+    b.dataset.hintX = m.text;
+    if (m.more) b.dataset.hintMore = m.more;
+    const sign = document.createElement('span');
+    sign.className = 'card-mk-i';
+    sign.setAttribute('aria-hidden', 'true');
+    sign.append(mark);
+    // знак не отрывается от своего первого слова при переносе строки
+    const [first, ...rest] = m.say.split(' ');
+    const head = document.createElement('span');
+    head.className = 'card-mk-h';
+    const w1 = document.createElement('span');
+    w1.className = 'card-mk-w';
+    w1.textContent = first;
+    head.append(sign, w1);
+    b.append(head);
+    if (rest.length) {
+      const w2 = document.createElement('span');
+      w2.className = 'card-mk-w';
+      w2.textContent = ' ' + rest.join(' ');
+      b.append(w2);
+    }
+    box.append(b);
+  }
+  box.hidden = !n;
+}
+
+/**
  * Край прокрутки: если текст карточки уходит под название или под кнопки дела, край тает (cards.css), а не режет
  * строку по живому. Зовётся при прокрутке и после раскладки. @param {HTMLElement} body
  */
