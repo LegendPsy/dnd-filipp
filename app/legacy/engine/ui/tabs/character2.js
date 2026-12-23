@@ -253,6 +253,13 @@ export function stockList(ctx) {
     }
     return out;
 }
+export function openStock(ctx, id) {
+    const r = stockList(ctx).find((x) => x.id === id);
+    if (r)
+        r.open(ctx);
+    else
+        stockSheet(ctx, id);
+}
 function stockSheet(ctx, id) {
     var _a, _b;
     const r = (_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a[id];

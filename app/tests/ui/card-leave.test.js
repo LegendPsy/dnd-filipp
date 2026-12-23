@@ -15,8 +15,8 @@
 //  — пять раз подряд — как первый; при «меньше движения» в системе карточка просто убирается;
 //  — вопрос у кнопки («Наложить …») и подсказка у слова смыкаются так же, к своей середине; кнопки вопроса тех же
 //    трёх весов, золота нет;
-//  — в конце «бульк»: щель стягивается в точку посередине карточки, от точки расходится один круг и сходит на нет;
-//    нажатиям не мешает, новая карточка убирает его сразу; у подсказки, вопроса и без движения его нет;
+//  — в конце щель стягивается в точку посередине карточки, и всё: ни круга, ни искр (2026-12-23: «оно отвлекает»);
+//    нажатиям не мешает, новая карточка убирает её сразу; у подсказки, вопроса и без движения её нет.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
@@ -273,7 +273,7 @@ test('версия 2.0: подсказка у слова смыкается та
   assert.match(go.cls, /is-out/);
   assert.doesNotMatch(go.cls, /is-in/);
   assert.deepEqual(go.moves, [['hint-shut', HINT_LEAVE]]);
-  assert.equal(await page.locator('.card-plop').count(), 0, 'у подсказки круга нет');
+  assert.equal(await page.locator('.card-plop').count(), 0, 'у подсказки щели нет');
   // у подсказки хвостик к слову торчит за край на 11 точек: створки трогаются от него
   await checkShut(page, '.card-hint.is-out', go.rect, { pad: -11 });
   await page.locator('.card-hint').waitFor({ state: 'detached' });
@@ -365,7 +365,7 @@ test('версия 2.0: вопрос у кнопки — «Наложить» н
     };
   });
   assert.deepEqual(off.moves, [['card-shut', LEAVE]]);
-  assert.equal(await page.locator('.card-plop').count(), 0, 'у вопроса круга нет');
+  assert.equal(await page.locator('.card-plop').count(), 0, 'у вопроса щели нет');
   await checkShut(page, '.app-notice.is-off .app-notice-card', off.rect);
   await page.locator('.app-notice').waitFor({ state: 'detached' });
   assert.equal(await page.locator('.drawer.is-in').count(), 1, 'карточка под вопросом осталась');
@@ -373,7 +373,7 @@ test('версия 2.0: вопрос у кнопки — «Наложить» н
   await ctx.close();
 });
 
-test('версия 2.0, «бульк»: щель в точку посередине карточки, от неё один круг; сам снимается, нажатиям не мешает', async () => {
+test('версия 2.0, конец схлопывания: щель стягивается в точку посередине карточки, без круга; снимается сама, нажатиям не мешает', async () => {
   const { ctx, page, errors } = await open(v2);
   await card(page, BOLT);
   const got = await page.evaluate(() => {
@@ -383,28 +383,25 @@ test('версия 2.0, «бульк»: щель в точку посереди�
     const n = /** @type {HTMLElement} */ (document.querySelector('.card-plop'));
     const all = n.getAnimations({ subtree: true });
     const slit = /** @type {HTMLElement} */ (n.querySelector('.card-plop-slit'));
-    const ring = /** @type {HTMLElement} */ (n.querySelector('.card-plop-ring'));
     const at = (/** @type {number} */ t) => {
       for (const a of all) { a.pause(); a.currentTime = t; }
       const s = slit.getBoundingClientRect();
-      const o = ring.getBoundingClientRect();
-      return { slit: s.width, slitOn: Number(getComputedStyle(slit).opacity), ring: o.width, ringOn: Number(getComputedStyle(ring).opacity), dx: o.left + o.width / 2 - (r.left + r.width / 2), dy: o.top + o.height / 2 - (r.top + r.height / 2) };
+      return { slit: s.width, slitOn: Number(getComputedStyle(slit).opacity), dx: s.left + s.width / 2 - (r.left + r.width / 2), dy: s.top + s.height / 2 - (r.top + r.height / 2) };
     };
-    const out = { w: r.width, parts: n.children.length, pe: getComputedStyle(n).pointerEvents, seen: [100, 212, 290, 345, 450, 690].map(at) };
+    const out = { w: r.width, parts: n.children.length, pe: getComputedStyle(n).pointerEvents, seen: [100, 212, 290, 337].map(at) };
     for (const a of all) a.play();
     return out;
   });
-  const [closing, shut, narrow, plop, wide, end] = got.seen;
-  assert.equal(got.parts, 2, 'щель и круг, больше ничего');
+  const [closing, shut, narrow, dot] = got.seen;
+  assert.equal(got.parts, 1, 'одна щель, больше ничего');
   assert.equal(got.pe, 'none');
-  assert.ok(closing.slitOn === 0 && closing.ringOn === 0, 'пока створки идут, поверх текста ничего нет');
+  assert.ok(closing.slitOn === 0, 'пока створки идут, поверх текста ничего нет');
   assert.ok(shut.slitOn > 0.5 && Math.abs(shut.slit - got.w) < 4, `створки сомкнулись: щель во всю ширину (${shut.slit})`);
-  assert.ok(narrow.slit < got.w * 0.6 && narrow.ringOn === 0, `щель стягивается, круга ещё нет (${narrow.slit})`);
-  assert.ok(plop.slit < 2 && plop.ringOn > 0.5, 'щель ушла в точку, круг пошёл');
-  assert.ok(wide.ring > plop.ring && wide.ringOn < plop.ringOn && end.ringOn < 0.1, 'круг расходится и слабеет до нуля');
-  assert.ok(Math.abs(plop.dx) < 1 && Math.abs(plop.dy) < 1, 'круг ровно в середине карточки');
+  assert.ok(narrow.slit < got.w * 0.6, `щель стягивается (${narrow.slit})`);
+  assert.ok(dot.slit < 2, `щель ушла в точку (${dot.slit})`);
+  assert.ok(Math.abs(narrow.dx) < 1 && Math.abs(narrow.dy) < 1, 'точка ровно в середине карточки');
   await page.locator('.card-plop').waitFor({ state: 'detached' });
-  // новая карточка сразу после закрытия: недоигранного круга поверх неё нет
+  // новая карточка сразу после закрытия: недоигранной щели поверх неё нет
   await card(page, BOLT);
   await page.evaluate((sel) => {
     /** @type {HTMLElement} */ (document.querySelector('.drawer-close')).click();
