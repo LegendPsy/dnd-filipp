@@ -11,14 +11,12 @@
 
 import { createTray3d } from '../body/dice/box3d.js';
 import { drawBoost, drawBoostDone, drawAfter } from './tray-boost.js';
-import { rollMeaning } from './roll-meaning.js';
+import { rollMeaning, ROLL_NAMES } from './roll-meaning.js';
 import { explainRoll, explainShort } from './roll-explain.js';
 import { DAMAGE } from '../format/dict.js';
 
-const KIND = /** @type {Record<string, string>} */ ({
-  attack: 'Попадание', dmg: 'Урон', save: 'Спасбросок', check: 'Проверка', skill: 'Проверка', heal: 'Лечение',
-  init: 'Инициатива', death: 'Спасбросок от смерти', hd: 'Кость хитов', thp: 'Временные хиты', conc: 'Концентрация',
-});
+/** В окне броска атака названа шагом: «Попадание», потом «Урон». */
+const KIND = { ...ROLL_NAMES, attack: 'Попадание' };
 /** полёт числа в шторку; спуск лотка (мс) */
 const FLY_MS = 420;
 const SINK_MS = 460;

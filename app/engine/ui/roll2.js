@@ -31,15 +31,13 @@
 import { createTray3d } from '../body/dice/box3d.js';
 import { shapeFor, splitD100, SHAPES } from '../body/dice/shapes.js';
 import { drawBoost, drawBoostDone, drawAfter, pairAfter, read, readLink } from './tray-boost.js';
-import { rollMeaning } from './roll-meaning.js';
+import { rollMeaning, ROLL_NAMES } from './roll-meaning.js';
 import { explainRoll, explainShort } from './roll-explain.js';
 import { DAMAGE } from '../format/dict.js';
 import { rollWay } from './roll-way.js';
 
-const KIND = /** @type {Record<string, string>} */ ({
-  attack: 'Попадание', dmg: 'Урон', save: 'Спасбросок', check: 'Проверка', skill: 'Проверка', heal: 'Лечение',
-  init: 'Инициатива', death: 'Спасбросок от смерти', hd: 'Кость хитов', thp: 'Временные хиты', conc: 'Концентрация',
-});
+/** В окне броска атака названа шагом: «Попадание», потом «Урон». */
+const KIND = { ...ROLL_NAMES, attack: 'Попадание' };
 /** Броски к20 с выбором кубика: у них двадцатка и единица на кубике значат своё. */
 const D20 = new Set(['attack', 'save', 'check', 'skill', 'init', 'conc', 'death']);
 /** полёт числа на его место в листе; уход стекла (мс) */
@@ -88,12 +86,14 @@ let lastScene = null;
 
 /**
  * @param {HTMLElement} app корень листа (.sheet)
- * @param {{history?: () => void, back?: () => void, done?: () => void, rules?: any, name?: (e: any) => string,
+ * @param {{history?: () => void, back?: () => void, done?: () => void, quiet?: (on: boolean, use: boolean) => void, rules?: any, name?: (e: any) => string,
  *   boost?: {model: (spec: any) => any, apply: (spec: any, change: any, kept?: any[]) => any, play?: (cmd: any) => any}}} [opts]
- *   как у лотка версии 1 (tray.js); name — как назвать бросок в заголовке; apply с третьим словом kept — применить
+ *   как у лотка версии 1 (tray.js); quiet — кубик ещё не лёг (true) или уже лёг (false): лист под окном до этого молчит об итоге
+ *   (второе слово — идёт применение: карточка под окном отдала свои шаги сюда); name — как назвать бросок в заголовке; apply с третьим словом kept — применить
  *   к броску, чьи кубики уже лежат (они остаются теми же числами)
  * @returns {{show: (events: any[], spec?: any, cancel?: () => void, same?: boolean, useSpec?: UseSpec) => void, close: () => void, ask: (list: {n: string, main?: boolean, go: () => void}[] | null) => void,
- *   more: (roll: string, list: () => any[], stay?: boolean) => boolean, again: (events: any[]) => boolean, warm: () => boolean, readonly isOpen: boolean,
+ *   total: (o: {total: number, apart?: string[], plus?: string}) => void, flat: (v: number, text: string, e?: any) => boolean, mean: (text: string) => void,
+ *   names: (map: Record<string, string>) => void, more: (roll: string, list: () => any[], stay?: boolean) => boolean, again: (events: any[]) => boolean, warm: () => boolean, readonly isOpen: boolean,
  *   readonly useFlow: HTMLElement | null, useDock: () => HTMLElement | null, endUse: () => void}}
  *   warm — приготовить сцену кубиков заранее, по шагу за вызов (true: осталось что готовить)
  */
@@ -171,6 +171,10 @@ export function mountRoll2(app, opts = {}) {
   let curGroups = /** @type {any[][]} */ ([]);
   /** кубики, что лежат на листе */
   let lying = /** @type {any[]} */ ([]);
+  /** чей это бросок среди нескольких (урон луча 1 и луча 3): номер броска → имя, его даёт шаг (names) */
+  let nameOf = /** @type {Record<string, string>} */ ({});
+  /** итог урона по ядру: что из брошенного в сумму не идёт (total) @type {{total: number, apart?: string[], plus?: string} | null} */
+  let sumOf = null;
   /** кости умений «к итогу» (свой бросок рядом с изменённым): номер броска → кости */
   let extra = /** @type {Map<string, {sides: number, value: number}[]>} */ (new Map());
   /** бросок уже изменён «после броска» (Везунчик, переброс): применить то, что до броска, больше нельзя */
@@ -192,6 +196,21 @@ export function mountRoll2(app, opts = {}) {
     queueMicrotask(() => { footQ = false; if (use && open) { useFoot(); useTrack(); } });
   };
   const mo = typeof MutationObserver === 'function' ? new MutationObserver(footSoon) : null;
+
+  /**
+   * КУБИК ЕЩЁ НЕ ЛЁГ — ИТОГА НЕ ВИДНО НИГДЕ (Алексей 2026-12-23, «бросаю сам»: «там уже отображается результат броска
+   * и показывает, что это мимо, хотя я ещё даже не бросил… это ужасно плохо»). Ядро бросает первым, и шаг применения
+   * со словами итога уже нарисован. Поэтому, пока кубик в руке или летит, шаг в панели и его кнопки спрятаны (is-wait),
+   * а лист под стеклом молчит (opts.quiet: карточка под окном спрятана, вкладка не перерисована). Лёг — всё встаёт сразу.
+   * @param {boolean} on
+   */
+  const quietSet = (on) => {
+    if (layer.classList.contains('is-wait') === on) return;
+    layer.classList.toggle('is-wait', on);
+    // «бросаю сам»: кубик в руке сколько угодно, пустого места под шаг в панели нет
+    layer.classList.toggle('is-self', on && rollWay() === 'self');
+    opts.quiet?.(on, !!use);
+  };
 
   /** @param {string} cls @param {string} text @param {() => void} go */
   const button = (cls, text, go) => {
@@ -253,6 +272,7 @@ export function mountRoll2(app, opts = {}) {
     if (!open) return;
     open = false;
     turn++;
+    quietSet(false);
     hideSt.textContent = '';
     answers = null;
     // применение ушло вместе с окном; его шаги видны, пока стекло уходит, и убираются со стеклом (useClear)
@@ -302,7 +322,7 @@ export function mountRoll2(app, opts = {}) {
     title.hidden = !!t;
     if (t) tileBox.replaceChildren(t);
     answers = null;
-    mo?.observe(dock, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'disabled', 'hidden', 'data-pend', 'data-step'] });
+    mo?.observe(dock, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'disabled', 'hidden', 'data-pend', 'data-step', 'data-step-more'] });
     useTrack();
   }
 
@@ -338,6 +358,7 @@ export function mountRoll2(app, opts = {}) {
         zone.replaceChildren();
         zone.classList.remove('is-desc', 'has-why', 'is-landed');
         foot.dataset.st = 'close';
+        quietSet(false);
         u();
         if (use && open) useFoot();
       });
@@ -374,10 +395,12 @@ export function mountRoll2(app, opts = {}) {
 
   /** Строка шагов под плиткой: где мы в применении. Не нажимается. */
   function useTrack() {
-    const steps = use?.steps || [];
+    // шаг, которого не было в начале (волна дикой магии после заклинания): его называет сам узел шагов
+    const more = /** @type {HTMLElement|null} */ (dock.querySelector('[data-step-more]'))?.dataset.stepMore;
+    const steps = [...(use?.steps || []), ...(more ? [more] : [])];
     track.hidden = steps.length < 2;
     if (track.hidden) return;
-    const at = Number(/** @type {HTMLElement|null} */ (dock.querySelector('[data-step]'))?.dataset.step || 0);
+    const at = Math.min(steps.length - 1, Number(/** @type {HTMLElement|null} */ (dock.querySelector('[data-step]'))?.dataset.step || 0));
     const done = !usePend() && foot.dataset.st === 'close';
     track.replaceChildren();
     steps.forEach((n, i) => {
@@ -732,6 +755,7 @@ export function mountRoll2(app, opts = {}) {
     }
     const my = ++turn;
     landed = false;
+    quietSet(true);
     clearRes();
     roomFor(rolls);
     // поле стало выше или ниже — нижняя стенка кубиков переезжает вместе с кромкой панели
@@ -846,12 +870,15 @@ export function mountRoll2(app, opts = {}) {
     // новый бросок
     const my = ++turn;
     landed = false;
+    quietSet(true);
     moved = false;
     part = false;
     answers = null;
     moreFn = null;
     moreUsed = new Set();
     extra = new Map();
+    nameOf = {};
+    sumOf = null;
     curRolls = rolls;
     curGroups = [];
     undo = cancel || null;
@@ -905,6 +932,7 @@ export function mountRoll2(app, opts = {}) {
   function afterLand(my, rolls, groups) {
     if (my !== turn || !t3) return;
     landed = true;
+    quietSet(false);
     part = false;
     // сколько раз кубики легли: проверка ждёт именно новый итог, а не прежний (как APP_TRAY_FLOWN у перелётов)
     /** @type {any} */ (globalThis).APP_ROLL2_LANDS = (/** @type {any} */ (globalThis).APP_ROLL2_LANDS || 0) + 1;
@@ -1011,8 +1039,9 @@ export function mountRoll2(app, opts = {}) {
       if (m) line.append(el('span', 'r2-mean', m));
       res.append(line, sumLine(e));
     } else {
-      // несколько бросков урона (оружие и кара, Скрытая атака): под ними общий итог — его и называть мастеру
-      const many = rolls.every((e) => e.kind === 'dmg');
+      // несколько бросков урона (оружие и кара, Скрытая атака): под ними общий итог — его и называть мастеру;
+      // так же кости хитов на отдыхе и лечение несколькими костями
+      const many = sums(rolls);
       field.classList.add('is-rows');
       field.style.height = 'auto';
       const two = pairs(rolls);
@@ -1034,8 +1063,7 @@ export function mountRoll2(app, opts = {}) {
         t.setAttribute('aria-label', `Откуда ${e.total}`);
         t.addEventListener('click', (ev) => { ev.stopPropagation(); why(e); });
         const h = el('span', 'r2-row-h');
-        const kindW = many && e.tags?.[0] ? String(/** @type {any} */ (DAMAGE)[e.tags[0]] || '') : '';
-        const name = kindW || KIND[e.kind] || '';
+        const name = rowName(e, many);
         if (name && !two) h.append(el('span', 'r2-row-n', name));
         h.append(el('b', 'r2-v', String(e.total)));
         t.append(h);
@@ -1064,11 +1092,119 @@ export function mountRoll2(app, opts = {}) {
         if (m) res.append(el('span', 'r2-mean is-all', m));
       }
     }
+    drawTotal();
     res.classList.add('is-shown');
     // место не уместилось над панелью (бросков очень много): кубик остаётся, где лёг
     s.fit();
     const inn = s.inner();
     return spots.filter((p) => p.sy < inn.y1 - 8);
+  }
+
+  /** Броски, у которых важна сумма, а не каждый сам по себе: урон, лечение, кости хитов. @param {any[]} rolls */
+  const sums = (rolls) => ['dmg', 'heal', 'hd'].some((k) => rolls.every((e) => e.kind === k));
+
+  /** Имя строки, когда бросков несколько: вид урона или броска, у лучей — ещё и какой это луч. @param {any} e @param {boolean} many все броски — урон */
+  function rowName(e, many) {
+    const what = (many && e.tags?.[0] ? String(/** @type {any} */ (DAMAGE)[e.tags[0]] || '') : '') || KIND[e.kind] || 'Кость';
+    const away = many && (sumOf?.apart || []).includes(String(e.id)) ? ', отдельно' : '';
+    let own = nameOf[String(e.id)];
+    // просто кость (Знамение: три к20 подряд): какая по счёту, слово «кость» ничего не добавляет
+    if (!KIND[e.kind]) return own || (curRolls.length > 1 ? `Кубик ${curRolls.findIndex((x) => x.id === e.id) + 1}` : what);
+    // два броска одного вида урона (меч и приём, две кары): чей второй, говорит имя умения
+    if (!own && many && curRolls.some((x) => x !== e && x.tags?.[0] === e.tags?.[0])) own = opts.rules?.acts?.get?.(e.of)?.a?.n || '';
+    return (own ? `${own}, ${what.charAt(0).toLowerCase()}${what.slice(1)}` : what) + away;
+  }
+
+  /**
+   * Итог урона по ядру (зовут сразу после ctx.play, как ask): отдельный урон (Град шипов, Широкий удар) в сумму удара не
+   * идёт, у Стрелы-молнии при промахе идёт половина, Проклятие прибавляет без кубика. Мастеру называют именно этот итог.
+   * @param {{total: number, apart?: string[], plus?: string}} o
+   */
+  function total(o) {
+    if (!open) return;
+    sumOf = o;
+    if (landed) drawTotal();
+  }
+
+  /** Поправить итог на стекле по ядру: «Всего», строки отдельного урона. */
+  function drawTotal() {
+    const o = sumOf;
+    if (!o || !curRolls.length || !sums(curRolls)) return;
+    for (const row of /** @type {HTMLElement[]} */ ([...field.querySelectorAll('.r2-row')])) {
+      const e = curRolls.find((x) => String(x.id) === row.dataset.ids);
+      const n = row.querySelector('.r2-row-n');
+      if (e && n) n.textContent = rowName(e, true);
+    }
+    const all = res.querySelector('.r2-total');
+    if (!all) return;
+    if (curRolls.length > 1) all.textContent = String(o.total);
+    else if (o.total !== curRolls[0].total && !(o.apart || []).includes(String(curRolls[0].id))) {
+      res.querySelector('.r2-all')?.remove();
+      res.append(el('span', 'r2-all', `Всего ${o.total}${o.plus ? `: ${o.plus}` : ''}`));
+    }
+  }
+
+  /**
+   * Урон без единого кубика (кулак: 1 + Сила): прежние кубики рука убирает, число встаёт крупно на их место — иначе
+   * на стекле остаётся бросок попадания с вопросом «попали или нет», и сколько урона, не видно нигде.
+   * @param {number} v @param {string} text что значит число @param {any} [e] запись броска из журнала (из чего сложено)
+   * @returns {boolean} встало ли (окно применения открыто)
+   */
+  function flat(v, text, e) {
+    if (!open || !use || !t3 || broken) return false;
+    turn++;
+    landed = true;
+    part = false;
+    undo = null;
+    moreFn = null;
+    cur = null;
+    quietSet(false);
+    t3.drop(lying);
+    lying = [];
+    curRolls = [];
+    curGroups = [];
+    sumOf = null;
+    clearRes();
+    field.style.minHeight = '';
+    stage.classList.remove('is-rows');
+    hint.textContent = '';
+    const line = el('div', 'r2-line');
+    line.append(el('b', 'r2-total r2-v', String(v)), el('span', 'r2-mean', text));
+    res.append(line);
+    if (e) {
+      const from = sumLine(e);
+      // «0 + 1 = 1»: нуля от кубиков в сумме нет, кубиков не было
+      const l = from.querySelector('.r2-sum-l');
+      if (l) l.textContent = (l.textContent || '').replace(/^0\s*\+\s*/, '');
+      res.append(from);
+    }
+    res.classList.add('is-shown');
+    zone.replaceChildren(el('p', 'tb-calm', 'Кубиков у этого урона нет: число всегда одно'));
+    zone.classList.remove('is-desc', 'has-why');
+    zone.classList.add('is-landed');
+    footSet('close');
+    t3.fit();
+    return true;
+  }
+
+  /** Мастер ответил: вопрос «попали или нет» под числом сменяется ответом. @param {string} text */
+  function mean(text) {
+    if (!open || !landed) return;
+    const m = res.querySelector('.r2-mean');
+    if (m) m.textContent = text;
+  }
+
+  /** Чей это бросок среди нескольких (зовут сразу после ctx.play, как ask). @param {Record<string, string>} map номер броска → «Луч 2» */
+  function names(map) {
+    if (!open) return;
+    nameOf = map;
+    if (!landed) return;
+    const many = sums(curRolls);
+    for (const row of /** @type {HTMLElement[]} */ ([...field.querySelectorAll('.r2-row')])) {
+      const e = curRolls.find((x) => String(x.id) === row.dataset.ids);
+      const n = row.querySelector('.r2-row-n');
+      if (e && n) n.textContent = rowName(e, many);
+    }
   }
 
   /** Из чего сложен итог, одной-двумя строками; нажатие — «Откуда число» целиком на панели. @param {any} e */
@@ -1084,7 +1220,10 @@ export function mountRoll2(app, opts = {}) {
       const by = e.luck ? 'Везунчик' : e.adv > 0 ? 'преимущество' : e.adv < 0 ? 'помеха' : '';
       b.append(el('span', 'r2-sum-d', `к20: ${e.dice.map((/** @type {any} */ d) => d.v).join(' и ')}${by ? ` · ${by}` : ''}, в счёт ${on?.v ?? e.nat ?? ''}`));
     }
-    b.append(el('span', 'r2-sum-l', sum || diceLine(e)));
+    // «13» под числом 13 ничего не объясняет (разные кости без прибавок): тогда по кубикам, «к8, к6: 5 + 5 + 3»
+    // ноль без кубиков (кулак слабого героя: 1 + Сила −1) раскладывать не на что: строки нет, «Откуда число» — нажатием
+    const line = sum && sum !== String(e.total) ? sum : e.dice.length ? diceLine(e) : '';
+    b.append(el('span', 'r2-sum-l', line || 'откуда число'));
     b.addEventListener('click', (ev) => { ev.stopPropagation(); why(e); });
     return b;
   }
@@ -1165,7 +1304,7 @@ export function mountRoll2(app, opts = {}) {
   }
 
   const api = {
-    show, close, ask, more, again, warm,
+    show, close, ask, names, total, flat, mean, more, again, warm,
     get isOpen() { return open; },
     /** узел шагов применения, которое сейчас идёт в окне */
     get useFlow() { return open && use ? use.flow : null; },

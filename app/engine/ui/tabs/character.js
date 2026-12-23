@@ -563,6 +563,41 @@ export function modesBlock(ctx, box) {
 }
 
 /**
+ * Сколько костей хитов бросить на коротком отдыхе. Раньше окно только обещало «можно бросить кости хитов», а бросить их
+ * было негде (2026-12-23). Большие кости тратятся первыми, их кидают в том же окне бросков.
+ * @param {any} ctx @param {(n: number) => void} set выбрали другое число
+ * @returns {{node: HTMLElement, n: () => number}}
+ */
+function hdPick(ctx, set) {
+  const s = ctx.sheet;
+  const left = Object.entries(s.hd || {}).map(([d, h]) => ({ d: Number(d), n: /** @type {any} */ (h).max - /** @type {any} */ (h).used })).filter((x) => x.n > 0).sort((a, b) => b.d - a.d);
+  const have = left.reduce((k, x) => k + x.n, 0);
+  let n = 0;
+  if (!have) return { node: el('p', 'gr-note rest-hd-no', 'Костей хитов не осталось: вернутся после долгого отдыха.'), n: () => 0 };
+  const row = el('div', 'fx-row rest-hd');
+  const minus = btn('cond-b fx-b', () => step(-1));
+  minus.textContent = '−';
+  minus.setAttribute('aria-label', 'Бросить на одну кость хитов меньше');
+  const plus = btn('cond-b fx-b', () => step(1));
+  plus.textContent = '+';
+  plus.setAttribute('aria-label', 'Бросить на одну кость хитов больше');
+  const mid = el('span', 'fx-mid');
+  const num = el('b', '');
+  mid.append(num, el('small', 'rest-hd-of', `${left.map((x) => `${x.n}к${x.d}`).join(', ')} в запасе, к каждой ${signed(s.mod?.con ?? 0)}`));
+  row.append(minus, mid, plus);
+  /** @param {number} d */
+  const step = (d) => {
+    n = Math.max(0, Math.min(have, n + d));
+    num.textContent = n ? `Костей хитов: ${n}` : 'Костей хитов: не бросать';
+    minus.disabled = !n;
+    plus.disabled = n >= have;
+    if (d) set(n);
+  };
+  step(0);
+  return { node: row, n: () => n };
+}
+
+/**
  * Окно «Отдых»: оба вида, сначала описание, сам отдых — кнопкой под ним. Его же открывает версия 2.0.
  * @param {any} ctx @param {{kind: string, no: any}} [note] отказ ядра на этот вид отдыха
  */
@@ -587,11 +622,19 @@ export function restSheet(ctx, note) {
           // отдых открыл режимы (Фаза луны, Знамение…): сразу спросить, что выбрать
           if (!res.no && ctx.hero.state?.modesOpen?.length) ctx.drawer.show({ title: 'После отдыха', body: (/** @type {HTMLElement} */ box2) => modesBlock(ctx, box2) });
         };
-        const go = btn('go', () => (r.kind === 'short' ? after(ctx.play({ t: 'rest.short' })) : restLongFlow(ctx, after)));
+        const hd = r.kind === 'short' ? hdPick(ctx, (n) => { go.textContent = n ? `Отдохнуть час и бросить ${n} ${plural(n, 'кость', 'кости', 'костей')} хитов` : r.go; }) : null;
+        const go = btn('go', () => {
+          if (r.kind !== 'short') { restLongFlow(ctx, after); return; }
+          const n = hd?.n() || 0;
+          // в «Бросаю сам» бросок можно отменить: отдыха тогда не было, лист как до нажатия
+          const res = ctx.play({ t: 'rest.short', ...(n ? { hd: n } : {}) }, () => ctx.redraw());
+          after(res);
+          if (res.out?.rested) ctx.trayTotal?.({ total: res.out.rested.healed });
+        });
         go.textContent = r.go;
         // отдых невозможен уже сейчас — говорим до нажатия (проба шага без записи: ядро отвечает, лист не меняется)
         const no = (note?.kind === r.kind && note.no) || apply(ctx.hero, { t: r.kind === 'short' ? 'rest.short' : 'rest.long' }, ctx.rules).no;
-        if (no && ['fight', 'zero', 'dead'].includes(no.code)) { noLine(ctx, out, no, () => again()); part.append(out); } else part.append(go, out);
+        if (no && ['fight', 'zero', 'dead'].includes(no.code)) { noLine(ctx, out, no, () => again()); part.append(out); } else part.append(...(hd ? [hd.node] : []), go, out);
         box.append(part);
       }
       modesBlock(ctx, box);

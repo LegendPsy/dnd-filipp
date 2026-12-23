@@ -71,6 +71,9 @@ async function throwDice(page) {
 /** Числа кубиков на листе по порядку. @param {import('playwright').Page} page @returns {Promise<number[]>} */
 const diceValues = (page) => page.evaluate(() => /** @type {any} */ (window).APP_TRAY.dice.map((/** @type {any} */ d) => d.value));
 
+/** Ответ мастера про луч. @param {import('playwright').Page} page @param {number} k @param {boolean} hit */
+const say = (page, k, hit) => page.locator(`.r2-dock .ft-ray[data-ray="${k}"] [data-hit="${hit ? 1 : 0}"]`).click();
+
 /** Подписи кнопок внизу окна. @param {import('playwright').Page} page */
 const foot = (page) => page.locator('.r2-foot .r2-btn').allInnerTexts();
 
@@ -176,19 +179,24 @@ test('«Палящий луч»: от нажатия до урона одно о
   assert.equal(await top.locator('.ft-card-h').innerText(), fightTile.h, 'подпись плитки та же, что на «Бое»');
   assert.match(await page.locator('.r2-track').innerText(), /Попадание[\s\S]*Урон/);
   assert.equal(await page.locator('.r2-track-s.is-on').innerText(), 'Попадание');
-  // три луча, у каждого свой ответ; внизу одно дело — «Все мимо»; «Готово» и «Назад» нет, пока не закончено
+  // три луча; пока мастер не сказал, ни у одного ответа нет (Алексей 2026-12-23: «сразу отмечено мимо… никто не спрашивал»)
   assert.equal(await page.locator('.r2-row').count(), 3);
-  assert.deepEqual(await page.locator('.r2-dock .ft-ray').allInnerTexts().then((t) => t.map((x) => x.replace(/\s+/g, ' '))), ['Луч 1: 18 мимо', 'Луч 2: 19 мимо', 'Луч 3: 20 мимо']);
-  assert.deepEqual(await foot(page), ['Все мимо']);
+  assert.deepEqual(await page.locator('.r2-dock .ft-ray').allInnerTexts().then((t) => t.map((x) => x.replace(/\s+/g, ' '))), ['Луч 1: 18 Попал Мимо', 'Луч 2: 19 Попал Мимо', 'Луч 3: 20 Попал Мимо']);
+  assert.equal(await page.locator('.r2-dock .ft-ray-b.is-on').count(), 0, 'заранее ничего не отмечено');
+  assert.match(await page.locator('.r2-dock').innerText(), /Что сказал мастер про каждый луч\?/);
+  assert.deepEqual(await foot(page), ['Попали все', 'Все мимо']);
   assert.equal(await page.locator('.r2-x').isVisible(), true, 'крестик есть, пока применение не закончено');
   // карточка под окном не нажимается: всё применение здесь
   assert.equal(await page.evaluate(() => !!document.elementFromPoint(innerWidth - 30, innerHeight / 2)?.closest('.r2-layer')), true);
   await fits(page, 'лучи');
 
-  // попали первый и третий
-  await page.locator('.r2-dock .ft-ray[data-ray="1"]').click();
-  await page.locator('.r2-dock .ft-ray[data-ray="3"]').click();
-  assert.match(await page.locator('.r2-dock .ft-ray[data-ray="1"]').innerText(), /попал/);
+  // попали первый и третий: к урону ведут ответы, а пока одного не хватает, внизу сказано, какого
+  await say(page, 1, true);
+  assert.deepEqual(await foot(page), ['Остальные попали', 'Остальные мимо']);
+  await say(page, 2, false);
+  assert.deepEqual(await foot(page), ['Ответьте про луч 3']);
+  await say(page, 3, true);
+  assert.deepEqual(await page.locator('.r2-dock .ft-ray-b.is-on').allInnerTexts(), ['Попал', 'Мимо', 'Попал']);
   assert.deepEqual(await foot(page), ['Урон 2 лучей разом', 'Урон по очереди']);
   await fits(page, 'лучи отмечены');
 
@@ -409,8 +417,9 @@ test('окно применения помещается на всех теле�
     const { ctx, page, errors } = await open({ dice: 'mid', phone });
     await castRays(page);
     await fits(page, `${phone.file}, лучи`);
-    await page.locator('.r2-dock .ft-ray[data-ray="2"]').click();
-    await page.locator('.r2-dock .ft-ray[data-ray="3"]').click();
+    await say(page, 1, false);
+    await say(page, 2, true);
+    await say(page, 3, true);
     await fits(page, `${phone.file}, отмечены`);
     await page.locator('.r2-x').click();
     await fits(page, `${phone.file}, вопрос`);

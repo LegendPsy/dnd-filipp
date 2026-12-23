@@ -111,6 +111,8 @@ export function fightEnd(c) {
   if (!c.st.turn) c.no('none', 'Боя сейчас нет');
   c.st.turn = null;
   delete c.st.rays; // лучи, которые не бросили, сгорают вместе с ходом
+  delete c.st.shot;
+  delete c.st.blow; // и урон удара вещью, до которого не дошли
   endOn(c, 'turn-end');
   endOn(c, 'turn-start');
   for (const a of [...(c.st.act || [])]) if (a.left === 'next-turn-end') endAct(c, a);
@@ -189,6 +191,8 @@ export function turnEnd(c) {
   st.turn = { ...st.turn, me: false, used: st.turn.used?.reaction ? { reaction: 1 } : {} };
   delete st.turn.surp; // первый ход прошёл: внезапность кончилась, реакция снова есть
   delete st.rays; // лучи, которые не бросили, сгорают вместе с ходом
+  delete st.shot;
+  delete st.blow;
   endOn(c, 'turn-end');
   // «до конца вашего следующего хода»: кончается в конце хода, начатого после эффекта
   for (const a of [...(st.act || [])]) if (a.left === 'next-turn-end' && round > (a.opts?.r ?? -1)) endAct(c, a);
@@ -240,7 +244,10 @@ export function restShort(c, cmd) {
       need--;
     }
   }
-  if (want) healBy(c, healed);
+  if (want) {
+    healBy(c, healed);
+    c.out.rested = { hd: want, healed };
+  }
   recharge(c, ['short', 'rest-short']);
   openModes(c, ['short']);
   c.emit('rest', { kind: 'short' });

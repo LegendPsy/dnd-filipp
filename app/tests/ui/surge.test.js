@@ -33,6 +33,9 @@ test('волна: к20 по просьбе мастера, на «1» — стр
   for (let i = 0; i < 200 && !surged; i++) {
     if (await page.locator('.drawer .gr-h', { hasText: 'к100' }).count()) { surged = true; break; }
     if (await page.locator('.drawer .sg-card').count()) { surged = true; break; }
+    // единица: сначала сказано, что волна случилась, строку таблицы бросают отдельной кнопкой (2026-12-23)
+    const due = page.locator('.drawer .go', { hasText: 'Бросить к100' });
+    if (await due.count()) { await due.click(); surged = true; break; }
     await page.click('.drawer .go:has-text("Мастер снова попросил к20")');
   }
   assert.ok(surged, 'за 200 бросков «1» выпала хоть раз');

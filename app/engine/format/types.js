@@ -111,8 +111,9 @@ export {};
  * @typedef {Object} Damage
  * @property {Formula} d
  * @property {string|string[]} t  вид урона; массив — на выбор; 'roll' — решает бросок (hook); 'weapon' — как у оружия
- * @property {true} [apart]      у добавки после попадания: отдельный урон, не часть удара (Град шипов — цель и всё вокруг
- *                              со спасброском): на крите не удваивается и в сумму удара не входит
+ * @property {true|'other'} [apart] у добавки после попадания: отдельный урон, не часть удара (Град шипов — цель и всё вокруг
+ *                              со спасброском): на крите не удваивается и в сумму удара не входит; other — его получает
+ *                              не цель удара, а другое существо (Широкий удар): хиты цели он не трогает
  * @property {true} [half]       в сумму удара идёт половина выпавшего (Стрела-молния при промахе)
  */
 
@@ -504,6 +505,8 @@ export {};
  * @property {Record<string, Id[]>} [book]          заклинания, переписанные в книгу заклинаний класса (свитки, чужие книги; команда book.copy)
  * @property {Record<string, Id>} [modes]
  * @property {Array<{id:string, n:string, down?:true}>} [foes]  цели боя (тред Б3): имя и «у цели 0 хитов»; хитов врагов не ведём
+ * @property {{act:string, n:number, more:{slot?:number, n?:number, die?:number}, type?:string}} [blow]  удар вещью по шагам: атака брошена, урон ждёт «Попал» (use {mode: 'dmg'})
+ * @property {{spell:string, slot:number, own:{cls?:string, ab?:string, dc?:number, atk?:number, fixed?:boolean}}} [shot]  атака заклинания, наложенного вещью (свиток): её урон ещё не бросили
  * @property {{spell:string, left:number, n:number, slot?:number}} [rays]  лучи заклинания «по одному» (Палящий луч), которые ещё не бросили: left из n
  */
 

@@ -1000,7 +1000,7 @@ function effActSpells(rules) {
  */
 function state(r, hero, rules, w) {
   const s = hero.state;
-  if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'act', 'death', 'insp', 'form', 'sum', 'sumRoll', 'turn', 'prep', 'modes', 'modesOpen', 'surge', 'book', 'dice', 'foes', 'rays', 'allies'])) return;
+  if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'act', 'death', 'insp', 'form', 'sum', 'sumRoll', 'turn', 'prep', 'modes', 'modesOpen', 'surge', 'book', 'dice', 'foes', 'rays', 'blow', 'shot', 'allies'])) return;
   // заранее брошенные кости умений (Знамение): {id умения: [числа к20]}
   for (const [k, v] of Object.entries(s.dice || {})) if (!Array.isArray(v) || !v.every((x) => isInt(x) && x >= 1 && x <= 20)) r.add(`state.dice.${k}`, 'ждал список чисел 1–20');
   /** @param {string} p @param {any} hp */
@@ -1095,6 +1095,14 @@ function state(r, hero, rules, w) {
   }
   // цели боя (тред Б3): {id: f1…, n: имя, down?: у цели 0 хитов}; отметка эффекта (act[].opts.foe) — только на цель из списка
   const foeIds = new Set();
+  if (s.blow !== undefined) {
+    const y = s.blow;
+    if (!y || typeof y !== 'object' || typeof y.act !== 'string' || !Number.isInteger(y.n) || y.n < 1 || !y.more || typeof y.more !== 'object') r.add('state.blow', 'ждал {act, n, more}: удар вещью, чей урон ещё не бросили');
+  }
+  if (s.shot !== undefined) {
+    const y = s.shot;
+    if (!y || typeof y !== 'object' || typeof y.spell !== 'string' || !Number.isInteger(y.slot) || !y.own || typeof y.own !== 'object') r.add('state.shot', 'ждал {spell, slot, own}: атака заклинания, наложенного вещью');
+  }
   if (s.rays !== undefined) {
     const y = s.rays;
     if (!y || typeof y !== 'object' || typeof y.spell !== 'string' || !Number.isInteger(y.left) || !Number.isInteger(y.n) || y.left < 1 || y.left > y.n) r.add('state.rays', 'ждал {spell, left, n}: лучи заклинания, которые ещё не бросили');
@@ -1182,11 +1190,11 @@ function state(r, hero, rules, w) {
     if (!(isInt(s.death.ok) && s.death.ok >= 0 && s.death.ok <= 3 && isInt(s.death.fail) && s.death.fail >= 0 && s.death.fail <= 3)) r.add('state.death', 'успехи и провалы 0–3');
   }
   if (s.insp !== undefined) count('state.insp', s.insp);
-  // волна дикой магии ждёт выбора: выпавшее на к100 (одно или два при «Контролируемом хаосе»)
-  if (s.surge != null && shape(r, 'state.surge', s.surge, ['table', 'rolls'], ['again'])) {
+  // волна дикой магии ждёт выбора: выпавшее на к100 (одно или два при «Контролируемом хаосе»); due — ждёт самого броска к100
+  if (s.surge != null && shape(r, 'state.surge', s.surge, ['table', 'rolls'], ['again', 'due'])) {
     const t = rules.tables.get(s.surge.table)?.t;
     if (!t) r.add('state.surge.table', `таблицы «${s.surge.table}» нет`);
-    if (!Array.isArray(s.surge.rolls) || !s.surge.rolls.length || s.surge.rolls.length > 2 || !s.surge.rolls.every((/** @type {any} */ v) => isInt(v) && v >= 1 && v <= (t?.die ?? 100))) {
+    if (!Array.isArray(s.surge.rolls) || (!s.surge.rolls.length && s.surge.due !== true) || s.surge.rolls.length > 2 || !s.surge.rolls.every((/** @type {any} */ v) => isInt(v) && v >= 1 && v <= (t?.die ?? 100))) {
       r.add('state.surge.rolls', 'одно или два выпавших на кости таблицы');
     }
   }

@@ -1290,8 +1290,9 @@ export function cast(c, cmd) {
   const rolls = [];
   // прошлые лучи, которые не успели бросить, уходят вместе с новым заклинанием
   delete st.rays;
+  if (rec.atk) delete st.shot;
   if (rec.atk) {
-    const fixedRow = entry?.fixed && entry.atk !== undefined ? { kind: 'spell', with: rec.id, range: rec.atk.startsWith('melee') ? 'melee' : 'ranged', hit: entry.atk, crit: sh.critSpell ?? 20, lvl: rec.lvl } : null;
+    const fixedRow = entry?.fixed && entry.atk !== undefined ? { kind: 'spell', with: rec.id, range: rec.atk.startsWith('melee') ? 'melee' : 'ranged', hit: entry.atk, crit: sh.critSpell ?? 20, lvl: rec.lvl, fixed: true } : null;
     const row = fixedRow || sh.attacks.find((/** @type {any} */ a) => a.kind === 'spell' && a.with === rec.id) ||
       { kind: 'spell', with: rec.id, range: rec.atk.startsWith('melee') ? 'melee' : 'ranged', hit: c.num('spell.atk', owner), crit: sh.critSpell ?? 20, cls: entry?.cls, lvl: rec.lvl };
     // несколько лучей «по одному» (Палящий луч, Мистический заряд): атаки бросаются потом командой attack {ray: true}
@@ -1306,6 +1307,12 @@ export function cast(c, cmd) {
         const advBy = [...(cmd.adv ? [{ d: cmd.adv, n: 'слово мастера' }] : []), ...(i === 0 && insp ? [{ d: insp, n: 'вдохновение' }] : [])];
         rolls.push(c.d20({ kind: 'attack', attack: row }, { of: rec.id, adv, advBy, yes: cmd.yes }).id);
       }
+    }
+    // заклинание вещи (свиток, диадема): его атаки нет в списке героя — запоминается, чем и каким кругом наложено,
+    // чтобы урон после «Попал» шёл той же командой attack (раньше до урона свитка «Палящий луч» было не дойти)
+    if (c.viaAct) {
+      const { cls, ab, dc, atk, fixed } = entry || {};
+      st.shot = { spell: rec.id, slot: slot ?? rec.lvl, own: JSON.parse(JSON.stringify({ cls, ab, dc, atk: row.hit ?? atk, fixed })) };
     }
     if (maxDmg) c.out.maxNext = true; // урон после попадания (attack mode 'dmg') будет по максимуму
   } else if (rec.dmg && rec.hook !== 'absorb-elements' && rec.zone !== true) {
@@ -1382,7 +1389,7 @@ export function cast(c, cmd) {
   if (st.rays) out.rays = st.rays.n;
   if (maxDmg) out.max = true;
   // волна дикой магии: мастер может попросить к20 (заклинание чародея 1 круга и выше, раз в ход)
-  if (!surge && rec.lvl >= 1 && entry?.cls === 'sorcerer' && sh.hooks?.['wild-surge']) out.surgeAsk = true;
+  if (!surge && rec.lvl >= 1 && entry?.cls === 'sorcerer' && sh.hooks?.['wild-surge'] && !(c.fight && st.turn?.used?.surge)) out.surgeAsk = true;
   c.out.cast = out;
 }
 
@@ -1666,7 +1673,10 @@ function spellDamage(c, rec, entry, slot, opts, i, k, crit, max = false, sink = 
     e.tags = kinds;
     const ev = [...c.events].reverse().find((x) => x.t === 'roll' && x.id === e.id);
     if (ev) ev.tags = kinds;
-    c.out.chaos = { types: kinds, leap: d8.length === 2 && d8[0] === d8[1] };
+    const leap = d8.length === 2 && d8[0] === d8[1];
+    c.out.chaos = { types: kinds, leap };
+    // дубль: снаряд перескакивает, ещё одна атака по другой цели уже оплачена (бросается как следующий луч)
+    if (leap && c.st) c.st.rays = { spell: rec.id, left: 1, n: 2, ...(slot ? { slot } : {}) };
   }
   return e;
 }
@@ -1818,6 +1828,8 @@ export function attack(c, cmd) {
   const form = st.form && sh.form && !sh.form.missing ? sh.form : null;
   /** @type {any} */
   let row = form ? form.attacks.find((/** @type {any} */ a) => a.with === cmd.with) : null;
+  // луч и урон заклинания, наложенного вещью: со Сл и атакой вещи, даже если герой знает это заклинание сам
+  if (!row && sh.shot?.with === cmd.with && (mode !== 'hit' || cmd.ray)) row = sh.shot;
   if (!row) row = sh.attacks.find((/** @type {any} */ a) => a.uid === cmd.with) || sh.attacks.find((/** @type {any} */ a) => a.with === cmd.with);
   if (!row) c.no('none', 'Такой атаки у героя нет. Возьмите оружие в руки', { go: 'item.wear' });
   if (form && row.kind === 'weapon') c.no('form', 'В облике зверя оружие не держат: атакуйте как зверь');
@@ -2035,8 +2047,9 @@ export function attack(c, cmd) {
   }
   if (row.kind === 'spell') {
     const rec = c.rules.spells.get(row.with);
-    const entry = sh.spells.find((/** @type {any} */ s) => s.id === row.with && s.cls === row.cls) || sh.spells.find((/** @type {any} */ s) => s.id === row.with);
-    const slot = cmd.slot ?? rec.lvl;
+    const shot = row === sh.shot;
+    const entry = shot ? { id: row.with, ...row.own } : sh.spells.find((/** @type {any} */ s) => s.id === row.with && s.cls === row.cls) || sh.spells.find((/** @type {any} */ s) => s.id === row.with);
+    const slot = cmd.slot ?? (shot ? row.slot : rec.lvl);
     // волна дикой магии: урон следующего заклинания по максимуму
     const max = (st.act || []).some((/** @type {any} */ a) => (actRec(c.rules, a)?.eff?.alter || []).some((/** @type {any} */ al) => al.k === 'dmg.max'));
     /** @type {string[]} */
@@ -2168,6 +2181,8 @@ function afterHit(c, row, crit, ids, add = [], foe, ev = 'my-hit') {
   const adds = [];
   /** @type {string[]} */
   const apart = [];
+  /** @type {Set<string>} урон не цели удара, а другому существу (Широкий удар) */
+  const others = new Set();
   /** @type {Set<string>} */
   const halves = new Set();
   let swap = false;
@@ -2200,7 +2215,10 @@ function afterHit(c, row, crit, ids, add = [], foe, ev = 'my-hit') {
     const dmgRolls = u.rolls.filter((/** @type {string} */ id) => (c.h.log || []).find((/** @type {any} */ e) => e.id === id)?.kind === 'dmg');
     dmgRolls.forEach((/** @type {string} */ id, /** @type {number} */ i) => {
       const part = (raw.dmg || [])[i] || {};
-      if (part.apart) apart.push(id);
+      if (part.apart) {
+        apart.push(id);
+        if (part.apart === 'other') others.add(id);
+      }
       else {
         ids.push(id);
         if (part.half) halves.add(id);
@@ -2271,11 +2289,15 @@ function afterHit(c, row, crit, ids, add = [], foe, ev = 'my-hit') {
     c.out.apart = { rolls: apart, total: atotal, by: aby };
   }
   // цель боя с хитами (Поле боя): урон удара отнимается сам, с её сопротивлениями; отдельный урон (Град шипов) — тоже по ней
-  if (foe && (total > 0 || c.out.apart)) {
+  const near = apart.filter((id) => !others.has(id));
+  if (foe && (total > 0 || near.length)) {
     const all = { ...by };
-    for (const [t, v] of Object.entries(c.out.apart?.by || {})) all[t] = (all[t] || 0) + Number(v);
+    for (const id of near) {
+      const e = (c.h.log || []).find((/** @type {any} */ x) => x.id === id);
+      if (e) all[e.tags?.[0] ?? 'none'] = (all[e.tags?.[0] ?? 'none'] || 0) + e.total;
+    }
     hurtFoe(c, foe, all);
-    markTo(c, [...ids, ...apart], [{ id: foe }]);
+    markTo(c, [...ids, ...near], [{ id: foe }]);
   }
 }
 
@@ -2418,9 +2440,12 @@ export function rerollFits(c, id, e) {
 /**
  * use {act, opts?}: умение класса, расы, вещи, вариант (метамагия отдельно — в cast) или общее действие боя (Уклонение…).
  * opts: n (сколько потратить), slot (ячейка), alt (заплатить другим способом), self, creature (облик), type, spell (опции заклинания).
+ * mode — удар вещью по шагам, как обычная атака (Алексей 2026-12-23: «не спрашивали, попал я или не попал»): 'hit' платит
+ * цену и бросает только атаки, 'dmg' — урон попавших (hits: по элементу на попадание, true — крит). Без mode — всё разом.
  * @param {Ctx} c @param {any} cmd
  */
 export function use(c, cmd) {
+  if (cmd.mode === 'dmg') { blowDmg(c, cmd); return; }
   const sh = c.sheet();
   const st = c.st;
   const opts = cmd.opts || {};
@@ -2547,17 +2572,28 @@ export function use(c, cmd) {
   const rolls = [];
   // бросок атаки вещью (зелье, склянка, граната бросается): бонус из hit, дальняя атака
   // несколько атак одним нажатием (rep: Щупальце-жезл — три щупальца, Два луча сияющего солнца): у каждой свой урон
-  const atkN = raw.atk && raw.hit !== undefined && raw.rep !== undefined ? Math.max(1, c.num(raw.rep, owner, more)) : 1;
-  if (raw.atk && raw.hit !== undefined && !asAtk) {
+  const blow = !!raw.atk && raw.hit !== undefined && !asAtk;
+  const byStep = blow && cmd.mode === 'hit';
+  const atkN = blow && raw.rep !== undefined ? Math.max(1, c.num(raw.rep, owner, more)) : 1;
+  // умение между атакой и уроном (Везунчик к этому же броску) шаги не рвёт: память сменяет только новый удар вещью
+  if (blow) delete st.blow;
+  /** крит каждой атаки: кости её урона бросаются дважды @type {boolean[]} */
+  const crits = [];
+  if (blow) {
     const range = raw.atk.startsWith('melee') ? 'melee' : 'ranged';
-    const row = { kind: 'item', with: raw.id, range, hit: c.num(raw.hit, owner, more), crit: sh.crit };
+    // из чего бонус («мастерство + Ловкость»): под кубиком он назван словами; у вещи со своим числом (+9) — «бонус вещи»
+    const abs = [...new Set([...String(raw.hit).matchAll(/\bmod\.(str|dex|con|int|wis|cha)\b/g)].map((m) => m[1]))];
+    const row = { kind: 'item', with: raw.id, range, hit: c.num(raw.hit, owner, more), crit: sh.crit, ...(abs.length === 1 ? { ab: abs[0] } : {}), ...(/\bpb\b/.test(String(raw.hit)) ? { prof: true } : {}) };
     for (let i = 0; i < atkN; i++) {
-      const e = c.d20({ kind: 'attack', attack: row }, { of: raw.id, adv: opts.adv });
+      // слово мастера и вдохновение по книге — у первого броска тратится, действует на него же (как у лучей)
+      const e = c.d20({ kind: 'attack', attack: row }, { of: raw.id, yes: cmd.yes, ...(byStep ? advFrom(c, i ? { adv: cmd.adv } : cmd) : { adv: opts.adv }) });
       rolls.push(e.id);
+      crits.push(!!e.crit);
       const one = { roll: e.id, total: e.total, crit: !!e.crit, fumble: !!e.fumble };
       if (!i) c.out.attack = one;
       if (atkN > 1) (c.out.attacks = c.out.attacks || []).push(one);
     }
+    if (byStep) st.blow = { act: raw.id, n: atkN, more, ...(typeof opts.type === 'string' ? { type: opts.type } : {}) };
   }
   if (raw.heal) {
     const e = c.dice(raw.heal, { kind: 'heal', of: raw.id, owner, more });
@@ -2576,14 +2612,14 @@ export function use(c, cmd) {
     for (const id of uAllies) tempAlly(c, id, e.total);
   }
   // умение-атака (Психический клинок): урон — после «попал», командой attack
-  if (!asAtk) for (let i = 0; i < atkN; i++) for (const d of raw.dmg || []) {
+  if (!asAtk && !byStep) for (let i = 0; i < atkN; i++) for (const d of raw.dmg || []) {
     let t = Array.isArray(d.t) ? (d.t.includes(opts.type) ? opts.type : undefined) : c.subst()(d.t);
     // добавка после попадания: урон «как у оружия» — вид урона этой атаки; на крите кости удваиваются (PHB гл. 9)
     if (t === 'weapon' && c.hit?.t) t = c.hit.t;
     // отдельный урон (Град шипов вокруг цели) на крите не удваивается
-    rolls.push(c.dice(d.d, { kind: 'dmg', of: raw.id, tags: t ? [t] : undefined, owner, more, crit: (c.hit?.crit && !d.apart) || undefined }).id);
+    rolls.push(c.dice(d.d, { kind: 'dmg', of: raw.id, tags: t ? [t] : undefined, owner, more, crit: ((c.hit?.crit || crits[i]) && !d.apart) || undefined }).id);
   }
-  if (raw.roll) rolls.push(c.dice(raw.roll, { kind: 'die', of: raw.id, owner, more }).id);
+  if (raw.roll && !byStep) rolls.push(c.dice(raw.roll, { kind: 'die', of: raw.id, owner, more }).id);
   // снимает состояния: болезнь и яд (эликсир здоровья), истощение целиком (зелье живучести)
   if (raw.cure && uAllies.length) c.out.allyCured = uAllies.map((id) => ({ ally: id, ids: cureAlly(c, id, raw.cure) }));
   else if (raw.cure) c.out.cured = cureConds(c, raw.cure);
@@ -2632,15 +2668,17 @@ export function use(c, cmd) {
   // переброс костей лечения из журнала («Усиленное лечение»)
   if ((raw.alter || []).some((/** @type {any} */ a) => a.k === 'heal.reroll')) rerollHeal(c, opts);
   if (raw.form) enterForm(c, raw, view, opts.creature);
+  // преимущество словом мастера, вдохновение и ответы из окна броска — к броскам атаки самого заклинания
+  const said = { ...(cmd.adv ? { adv: cmd.adv } : {}), ...(cmd.insp ? { insp: true } : {}), ...(cmd.yes ? { yes: cmd.yes } : {}) };
   if (raw.spell) {
     // заклинание из вещи: своя Сл и атака вещи (dc, hit), иначе — героя
     // вещь может держать заклинание без концентрации (noConc) и со своей длительностью (spellDur): «Стена огня на минуту без концентрации»
     c.viaAct = { slot: raw.slot !== undefined ? c.num(raw.slot, owner, more) : undefined, ab: raw.ab, item: view?.item, dc: raw.dc, atk: raw.hit, noConc: raw.noConc, dur: raw.spellDur };
-    cast(c, { t: 'cast', spell: raw.spell, opts: opts.spell });
+    cast(c, { t: 'cast', spell: raw.spell, opts: opts.spell, ...said });
     c.viaAct = null;
   }
-  if (scroll) scrollRun(c, raw, scroll, view, opts);
-  if (stored) storeRun(c, raw, stored, view, opts);
+  if (scroll) scrollRun(c, raw, scroll, view, opts, said);
+  if (stored) storeRun(c, raw, stored, view, opts, said);
   hook?.run?.(c, raw, opts, paid);
   if (raw.next && pool) spendCharge(c, pool);
   if (c.lastOf) {
@@ -2649,6 +2687,31 @@ export function use(c, cmd) {
     lastCharge(c, uid);
   }
   c.out.use = { act: raw.id, rolls, save: view?.save, also: also.length ? also.map((x) => x.raw.id) : undefined };
+}
+
+/**
+ * Урон удара вещью после «Попал» (use {mode: 'dmg'}): цена уже уплачена шагом 'hit', он же запомнил числа цены (st.blow).
+ * Кость самой вещи (масть карты) бросается вместе с уроном.
+ * @param {Ctx} c @param {any} cmd {act, hits: boolean[]} по элементу на попадание, true — крит
+ */
+function blowDmg(c, cmd) {
+  const b = c.st.blow;
+  if (!b || b.act !== cmd.act) c.no('no-blow', 'Сначала бросьте атаку этой вещью', { go: 'act:' + cmd.act });
+  const view = c.sheet().acts.find((/** @type {any} */ a) => a.id === cmd.act);
+  /** @type {any} */
+  const raw = c.rules.acts.get(cmd.act)?.a;
+  const hits = Array.isArray(cmd.hits) && cmd.hits.length ? cmd.hits.slice(0, b.n) : [false];
+  const owner = { cls: view?.src?.cls };
+  delete c.st.blow;
+  /** @type {string[]} */
+  const rolls = [];
+  for (const crit of hits) for (const d of raw.dmg || []) {
+    const t = Array.isArray(d.t) ? (d.t.includes(b.type) ? b.type : undefined) : c.subst()(d.t);
+    rolls.push(c.dice(d.d, { kind: 'dmg', of: raw.id, tags: t ? [t] : undefined, owner, more: b.more, crit: (crit && !d.apart) || undefined }).id);
+  }
+  if (raw.roll) rolls.push(c.dice(raw.roll, { kind: 'die', of: raw.id, owner, more: b.more }).id);
+  c.out.use = { act: raw.id, rolls, save: view?.save };
+  c.dirty();
 }
 
 /** Сл спасброска и бонус атаки заклинания со свитка по кругу свитка (DMG, «Spell Scrolls»). */
@@ -2679,9 +2742,9 @@ function scrollPlan(c, raw, view, opts) {
 /**
  * Прочитать свиток: заклинание выше своих ячеек — проверка характеристики Сл 10 + круг (провал: заклинание исчезло, свиток сгорел);
  * иначе заклинание накладывается без ячейки, компонентов и цены, со Сл и атакой свитка. Свиток уже потрачен ценой.
- * @param {Ctx} c @param {any} raw @param {{rec:any, mine:any[]}} plan @param {any} view @param {any} opts
+ * @param {Ctx} c @param {any} raw @param {{rec:any, mine:any[]}} plan @param {any} view @param {any} opts @param {any} said преимущество и ответы из окна броска
  */
-function scrollRun(c, raw, plan, view, opts) {
+function scrollRun(c, raw, plan, view, opts, said) {
   const sh = c.sheet();
   const { rec } = plan;
   const top = Math.max(0, ...sh.slots.filter((/** @type {any} */ s) => s.max > 0).map((/** @type {any} */ s) => s.lvl), sh.pact?.n ? sh.pact.lvl : 0);
@@ -2701,7 +2764,7 @@ function scrollRun(c, raw, plan, view, opts) {
   }
   c.viaAct = { slot: rec.lvl, item: view?.item, dc: SCROLL_DC[rec.lvl], atk: SCROLL_ATK[rec.lvl], scroll: true };
   try {
-    cast(c, { t: 'cast', spell: rec.id, opts: opts.spell });
+    cast(c, { t: 'cast', spell: rec.id, opts: opts.spell, ...said });
   } finally {
     c.viaAct = null;
   }
@@ -2734,9 +2797,9 @@ function storePlan(c, raw, view, opts) {
  * Наложить заклинание из вещи: без ячейки и без компонентов; Сл и атака — вещи (dc, hit), иначе героя.
  * store.check — круг выше ваших ячеек: проверка заклинательной характеристики Сл 10 + круг, провал — заклинание пропало (самоцвет).
  * После накладывания заклинание уходит из вещи (it.sp стирается); store.keep — остаётся (вещь накладывает его снова).
- * @param {Ctx} c @param {any} raw @param {{rec:any, it:any}} plan @param {any} view @param {any} opts
+ * @param {Ctx} c @param {any} raw @param {{rec:any, it:any}} plan @param {any} view @param {any} opts @param {any} said преимущество и ответы из окна броска
  */
-function storeRun(c, raw, plan, view, opts) {
+function storeRun(c, raw, plan, view, opts, said) {
   const sh = c.sheet();
   const { rec, it } = plan;
   /** @type {any} */
@@ -2765,7 +2828,7 @@ function storeRun(c, raw, plan, view, opts) {
   }
   c.viaAct = { slot: rec.lvl, item: view?.item, dc: raw.dc, atk: raw.hit, scroll: true };
   try {
-    cast(c, { t: 'cast', spell: rec.id, opts: opts.spell });
+    cast(c, { t: 'cast', spell: rec.id, opts: opts.spell, ...said });
   } finally {
     c.viaAct = null;
   }
