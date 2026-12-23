@@ -16,7 +16,8 @@ import { el, btn } from './tabs/parts.js';
 import { pickRow, pickHead, setPicked, settle, tray } from './picks.js';
 import { tileOf, tileEl } from './tile.js';
 import { descSheet, hasDesc } from './desc.js';
-import { medal, plusSign } from './level-sign.js';
+import { deedBtn, softBtn, riskBtn } from './kit.js';
+import { medal, takeWords } from './level-sign.js';
 import { featRef, stepWords, optionRef } from './level-words.js';
 import { levelerOf } from './level.js';
 
@@ -107,8 +108,7 @@ export function pathSheet(ctx, note, o = {}) {
       // дальше и назад: обе кнопки рядом, внизу карточки и всегда на виду, какой бы длинной ни была лестница
       const acts = el('div', 'pt-acts');
       acts.dataset.acts = '';
-      const go = s.lvl < 20 ? btn('go lv-go', () => ctx.level(go?.querySelector('.lv-m'))) : null;
-      go?.append(plusSign('lv-go-s'), `Взять ${next} уровень`);
+      const go = s.lvl < 20 ? takeWords(deedBtn('', () => ctx.level(go?.querySelector('.lv-m')), 'lv-go'), next) : null;
       if (lv.length > 1) acts.append(...downBtns(ctx, go));
       if (go) acts.append(go);
       box.append(acts);
@@ -131,19 +131,25 @@ function downBtns(ctx, go) {
     keep.hidden = !on;
     if (go) go.hidden = on;
   };
-  const keep = btn('go go-soft pt-keep', () => ask(false));
-  keep.textContent = 'Оставить';
-  const b = btn('go go-soft pt-down', () => {
+  const keep = softBtn('Оставить', () => ask(false), 'pt-keep');
+  const b = riskBtn('', () => {
     if (!sure) { ask(true); return; }
     const last = ctx.hero.build.lv[ctx.hero.build.lv.length - 1];
     const r = ctx.play({ t: 'level.down' });
     if (r.no) { pathSheet(ctx, r.no.n); return; }
     ctx.levelKeep?.(last);
     ctx.redraw();
-    pathSheet(ctx, `${was} уровень отменён. Ваши выборы сохранены: возьмите его снова, и они уже будут стоять.`);
-  });
+    pathSheet(ctx, `${was} уровень отменён. Ваши выборы сохранены: возьмите его снова, и они уже будут стоять.${asideWords(ctx, was)}`);
+  }, 'pt-down');
   ask(false);
   return [b, keep];
+}
+
+/** Что с уровнем не поместилось и ждёт его (prefs.back, core/level-fit.js) — игроку, иначе он решит, что оно пропало. @param {any} ctx @param {number} lvl */
+function asideWords(ctx, lvl) {
+  const x = (ctx.hero.prefs?.back || []).find((/** @type {any} */ b) => b.lvl === lvl);
+  const what = [x?.parts?.prep && 'подготовленные заклинания', x?.book && 'переписанное в книгу', x?.att && 'настройка на вещи'].filter(Boolean);
+  return what.length ? ` С ним вернётся и то, на что сейчас не хватает уровня: ${what.join(', ')}.` : '';
 }
 
 /** Ступень: ромб, что дала, что выбрано. @param {any} ctx @param {Stair} x */
@@ -181,10 +187,12 @@ function stairSheet(ctx, x) {
         }
         box.append(pickHead(x.feats.length > 1 ? 'Новые умения' : 'Новое умение'), rows);
       }
+      // заклинание, которое у героя сейчас есть, выглядит как на «Бое»; ждущее в книге или уже заменённое — как в книге
+      const has = new Set((ctx.sheet.spells || []).map((/** @type {any} */ s) => s.id));
       for (const p of x.picks) {
         const t = tray('path.' + p.id, p.xs.map((v) => {
           const rec = v.spell ? ctx.rules.spells.get(v.id) : null;
-          return tileEl(tileOf(ctx, rec ? { kind: 'book', rec } : { kind: 'opt', id: v.id, n: v.n, gist: '' }), () => { if (hasDesc(ctx, v.ref)) descSheet(ctx, v.ref); }, { lit: true });
+          return tileEl(tileOf(ctx, rec ? { kind: has.has(v.id) ? 'spell' : 'book', rec } : { kind: 'opt', id: v.id, n: v.n, gist: '' }), () => { if (hasDesc(ctx, v.ref)) descSheet(ctx, v.ref); }, { lit: true });
         }));
         box.append(pickHead(p.n), t);
         settle(t);

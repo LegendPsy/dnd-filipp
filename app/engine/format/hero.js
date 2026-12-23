@@ -83,6 +83,22 @@ export function bookOf(w, cls, state) {
 }
 
 /**
+ * Сколько заклинаний готовит класс по уровню и характеристикам героя, без вещей: так считает проверка записи.
+ * @param {Rules} rules @param {any} w walkHero @param {string} cid @returns {number|null} null — формулы нет
+ */
+export function prepLimit(rules, w, cid) {
+  try {
+    return evaluate(castOf(rules, cid, w.subs[cid])?.prep, (name) => {
+      if (name === 'clvl') return w.levels[cid];
+      const m = /^mod\.(.+)$/.exec(name);
+      return m ? Math.floor((w.scores[m[1]] - 10) / 2) : name === 'lvl' ? w.lvl : undefined;
+    });
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Всегда подготовленные заклинания класса: не входят в лимит подготовки (Grant.how 'prepared'; выбор how 'prepared' — «Фирменные заклинания»).
  * @param {{owned:Owned[], picked:Map<string,string[]>}} w @param {string} cls
  * @returns {string[]}
@@ -978,6 +994,11 @@ export function checkHero(hero, rules) {
     const g = hero.prefs.grow;
     if (!isObj(g) || !isInt(g.lvl) || !isInt(g.d) || !isInt(g.v) || typeof g.cls !== 'string' || g.v < 1 || g.v > g.d) r.add('hero.prefs.grow', 'кость хитов нового уровня: {lvl, cls, d, v}');
   }
+  if (hero.prefs?.back !== undefined) {
+    // отменённые уровни: что из состояния ждёт, когда уровень возьмут снова (core/level-fit.js)
+    const back = hero.prefs.back;
+    if (!Array.isArray(back) || back.length > 20 || back.some((/** @type {any} */ x) => !isObj(x) || !isInt(x.lvl) || x.lvl < 2 || x.lvl > 21)) r.add('hero.prefs.back', 'отложенное до нового уровня: список {lvl, …}');
+  }
   if (hero.prefs !== undefined && !isObj(hero.prefs)) r.add('hero.prefs', 'привычки — запись');
   else if (hero.prefs?.pins !== undefined) {
     const pins = hero.prefs.pins;
@@ -1332,17 +1353,7 @@ function state(r, hero, rules, w) {
     }
     const always = new Set(alwaysPrepared(w, cid));
     const own = list.filter((/** @type {string} */ id) => !always.has(id));
-    const lim = (() => {
-      try {
-        return evaluate(cast.prep, (name) => {
-          if (name === 'clvl') return k;
-          const m = /^mod\.(.+)$/.exec(name);
-          return m ? Math.floor((w.scores[m[1]] - 10) / 2) : name === 'lvl' ? w.lvl : undefined;
-        });
-      } catch {
-        return null;
-      }
-    })();
+    const lim = prepLimit(rules, w, cid);
     if (lim !== null && own.length > lim) r.add(p, `подготовлено ${own.length}, а можно ${lim}`);
   }
 }

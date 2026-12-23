@@ -69,6 +69,15 @@ export function medal(n, o = {}) {
 }
 
 /**
+ * Слова кнопки «Взять N уровень»: одни и те же в окне уровня и в «Пути героя».
+ * @template {HTMLElement} T @param {T} b @param {number} lvl @returns {T}
+ */
+export function takeWords(b, lvl) {
+  b.append(plusSign('lv-go-s'), `Взять ${lvl} уровень`);
+  return b;
+}
+
+/**
  * Плюс на портрете («Персонаж»): открывает окно нового уровня. Начатый и не законченный уровень кнопка помнит.
  * @param {any} ctx
  */

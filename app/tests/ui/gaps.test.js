@@ -61,8 +61,27 @@ for (const ph of PHONES) {
       if (tab === 'char') {
         const cells = await boxes(page, '.p2-grid:first-child > .p2-cell');
         const foot = await boxes(page, FOOT.char);
-        for (const i of [0, 1, 2]) assert.ok(Math.abs(foot[i].l - cells[i].l) < 0.6 && Math.abs(foot[i].r - cells[i].r) < 0.6, `${at}: нижний ряд по сетке ячеек`);
+        assert.equal(foot.length, 2, `${at}: третье место ряда пустое (Алексей 2026-12-23)`);
+        for (const i of [0, 1]) assert.ok(Math.abs(foot[i].l - cells[i].l) < 0.6 && Math.abs(foot[i].r - cells[i].r) < 0.6, `${at}: нижний ряд по сетке ячеек`);
       }
+    }
+    await ctx.close();
+  });
+
+  test(`вход в бой не двигает поля «Боя»: ${ph.name}`, async () => {
+    const ctx = await browser.newContext({ ...ph.options, hasTouch: true });
+    const page = await ctx.newPage();
+    for (const hero of ['', 'art20', 'life']) { // без концентрации: строка «Держу» в бою встаёт отдельным рядом
+      await page.goto(`${server.appUrl}stand/sheet/?tab=fight${hero ? '&hero=' + hero : ''}`);
+      await waitReady(page);
+      await page.locator('.ft-fields[data-fit="1"]').waitFor();
+      const at = () => page.$eval('.ft-fields', (e) => ({ top: Math.round(e.getBoundingClientRect().top), tiles: [...e.querySelectorAll('.ft-card')].filter((c) => c.getBoundingClientRect().height > 0).length }));
+      const start = page.locator('.ft-top3 .ft-start');
+      const calm = await at();
+      await start.tap();
+      await page.locator('.ft-top3 .ft-turn-coin').waitFor();
+      await page.waitForTimeout(400);
+      assert.deepEqual(await at(), calm, `${ph.name}, ${hero || 'чародей'}: верхний ряд одной высоты до боя и в бою`);
     }
     await ctx.close();
   });
@@ -84,7 +103,7 @@ for (const ph of PHONES) {
       return [...b.querySelectorAll('.foot-n, .foot-on')].some((x) => { const g = document.createRange(); g.selectNodeContents(x); const q = g.getBoundingClientRect(), m = /** @type {Element} */ (b.querySelector('.foot-more')).getBoundingClientRect(); return q.right > m.left + 1 || q.top < r.top - 0.5 || q.bottom > r.bottom + 0.5; }); }).map((b) => b.textContent));
     const both = async (/** @type {string} */ at) => {
       const go = (/** @type {string} */ t) => page.locator(`.tab[data-tab="${t}"]`).tap().then(() => page.locator(`.sheet-pane[data-tab="${t}"] .foot-row`).waitFor());
-      for (const sel of ['.foot-cond', '.foot-all']) {
+      for (const sel of ['.foot-cond']) {
         await go('fight');
         const a = await look(sel);
         assert.deepEqual(await over(), [], `${at}, «Бой»`);

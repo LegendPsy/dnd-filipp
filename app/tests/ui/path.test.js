@@ -12,6 +12,9 @@ import { launch, watchErrors, waitReady, OUT_DIR } from '../helpers/browser.js';
 import { levelAt, walkLevel, lookAt } from '../helpers/level.js';
 import { walk } from '../rules/helpers.js';
 import { rules2014 } from '../../rules/2014/index.js';
+import { leveler } from '../../engine/create/levelup.js';
+import { prepPlan } from '../../engine/create/prep.js';
+import { C, grownHero } from '../helpers/new-hero.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
@@ -90,6 +93,26 @@ test('назад и снова вперёд: отмена вторым нажа�
   assert.equal((await levelAt(page)).wait, false, 'выборы отменённого уровня стоят');
   assert.equal((await walkLevel(page)).no, '');
   assert.deepEqual((await heroNow(page)).build.lv[4], last, 'уровень вернулся точь-в-точь');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('подготовил заклинания до отказа: уровень всё равно отменяется, карточка говорит, что вернётся с ним, и оно возвращается', async () => {
+  const hero = grownHero(leveler(C.rules), /** @type {any} */ (C.rules.subclasses.get('life-domain')), 5);
+  const plan = prepPlan(hero, C.rules)[0];
+  hero.state.prep = { cleric: plan.options.slice(-plan.max).map((x) => x.id) };
+  const { ctx, page, errors } = await path(hero);
+  await page.locator('.pt-down').click();
+  await page.locator('.pt-down').click();
+  await page.locator('.pt-note').waitFor();
+  assert.match(await page.locator('.pt-note').innerText(), /5 уровень отменён\. .*С ним вернётся и то, на что сейчас не хватает уровня: подготовленные заклинания/s);
+  const less = await heroNow(page);
+  assert.equal(less.build.lv.length, 4);
+  assert.ok(less.state.prep.cleric.length < plan.max, 'лишнее отложено');
+  await page.locator('.pt-acts .lv-go').click();
+  await page.locator('.lv-layer.is-open').waitFor();
+  assert.equal((await walkLevel(page)).no, '');
+  assert.deepEqual((await heroNow(page)).state.prep, hero.state.prep, 'подготовленное вернулось');
   assert.deepEqual(errors, []);
   await ctx.close();
 });
