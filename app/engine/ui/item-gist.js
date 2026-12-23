@@ -1,0 +1,128 @@
+// ПОДПИСЬ ПЛИТКИ ВЕЩИ (версия 2.0, tile.js kind 'item'): одна короткая строка — что вещь даёт этому герою.
+// Одна вещь — одна и та же плитка везде (Алексей 2026-12-23): в сумке, «Под рукой», на «Экипировке», в ряду «Настройка».
+// Поэтому подпись зависит только от самой вещи, а не от места, где плитка стоит.
+// Урон оружия — посчитанный ядром для этого героя (как на «Бое»), прибавки волшебных вещей — из записи вещи (mods):
+// руками слова ни к одной вещи не написаны, новая вещь подпишется сама.
+
+import { ABILITY_NAMES, SKILLS, DAMAGE } from '../format/dict.js';
+import { loadOf } from '../core/load.js';
+import { num, plural, span } from './words.js';
+import { recOf, nameOf, dice, SLOT_WORDS, CAT_WORDS } from './tabs/bag.js';
+
+/** Прибавка числом: «+1», «−2»; у формул слов нет. @param {any} v */
+const plus = (v) => (typeof v === 'number' && v ? (v > 0 ? `+${v}` : `−${-v}`) : '');
+
+/**
+ * Что вещь даёт, пока она на герое, словами плитки: «КД +1 · спасброски +1», «Сила 19», «сопротивление: огонь».
+ * Самое важное впереди: что не вошло в плитку, отпадает с конца (place.js hintAlts), полностью — в описании.
+ * @param {any} rec запись правил
+ * @returns {string[]}
+ */
+export function gainWords(rec) {
+  /** @type {any[]} */
+  const mods = rec?.mods || [];
+  /** @type {string[]} */
+  const out = [];
+  const put = (/** @type {string} */ w) => { if (w && !out.includes(w)) out.push(w); };
+  const get = (/** @type {string} */ k) => mods.find((m) => m.k === k);
+  const every = (/** @type {RegExp} */ re) => mods.map((m) => re.exec(String(m.k))).filter(Boolean).map((r) => /** @type {RegExpExecArray} */ (r)[1]);
+  const bare = (/** @type {any} */ m) => (/armor:none/.test(m?.if || '') ? ' без доспеха' : '');
+  const ac = get('ac');
+  const all = get('save.all');
+  if (plus(ac?.v)) put(`КД ${plus(ac.v)}${bare(ac)}`);
+  const calc = /^(\d+)( \+ mod\.dex)?$/.exec(String(get('ac.calc')?.v ?? ''));
+  if (calc) put(`КД ${calc[1]}${calc[2] ? ' + Ловкость' : ''}`);
+  if (plus(all?.v)) put(`спасброски ${plus(all.v)}`);
+  for (const m of mods) {
+    const to = /^ab\.([a-z]+)\.min$/.exec(m.k);
+    if (to && typeof m.v === 'number') put(`${ABILITY_NAMES[to[1]]} ${m.v}`);
+    const by = /^ab\.([a-z]+)$/.exec(m.k);
+    if (by && plus(m.v)) put(`${ABILITY_NAMES[by[1]]} ${plus(m.v)}`);
+  }
+  const sp = get('spell.atk') || get('spell.dc');
+  if (plus(sp?.v)) put(`заклинания ${plus(sp.v)}`);
+  if (plus(get('atk.weapon')?.v)) put(`попадание ${plus(get('atk.weapon').v)}`);
+  if (plus(get('dmg.weapon')?.v)) put(`урон ${plus(get('dmg.weapon').v)}`);
+  if (get('speed.fly')) put('полёт');
+  if (plus(get('speed.walk.add')?.v)) put(`скорость ${plus(get('speed.walk.add').v)}`);
+  if (get('speed.climb')) put('лазание');
+  if (get('breathe.water')) put('дыхание под водой');
+  else if (get('speed.swim')) put('плавание');
+  const imm = every(/^imm\.([a-z]+)$/).filter((t) => DAMAGE[t]), res = every(/^res\.([a-z]+)$/);
+  if (imm.length === 1) put(`иммунитет: ${DAMAGE[imm[0]].toLowerCase()}`);
+  else if (imm.length) put('иммунитет к урону');
+  if (res.length === 1 && DAMAGE[res[0]]) put(`сопротивление: ${DAMAGE[res[0]].toLowerCase()}`);
+  else if (res.length) put('сопротивление урону');
+  if (get('adv.save')) put('преимущество: спасброски');
+  if (get('adv.init')) put('преимущество: инициатива');
+  for (const s of every(/^adv\.skill-([a-z]+)$/)) if (/** @type {any} */ (SKILLS)[s]) put(`преимущество: ${/** @type {any} */ (SKILLS)[s].n}`);
+  if (get('sense.darkvision') || get('sense.darkvision.or')) put('тёмное зрение');
+  return out;
+}
+
+/**
+ * Что даст расходник: «лечит 2к4 + 2», «1к4 огонь», «полёт · 1 час», «действует 1 час». @param {any} a действие вещи
+ * @returns {string}
+ */
+function useWords(a) {
+  if (a.heal) return `лечит ${dice(a.heal)}`;
+  const d = [].concat(a.dmg || [])[0];
+  if (d?.d) return `${dice(d.d)} ${(DAMAGE[d.t] || '').toLowerCase()}`.trim();
+  const long = /^\d+ (min|h|d|round)$/.test(String(a.eff?.dur || '')) ? span(a.eff.dur) : '';
+  const what = /^\d+$/.test(String(a.thp ?? '')) ? `${a.thp} временных хитов` : gainWords(a.eff)[0] || '';
+  // «сопротивление: огонь» — уже целая строка: срок к ней не входит, он в описании
+  return what.includes(':') ? what : what ? [what, long].filter(Boolean).join(' · ') : long && `действует ${long}`;
+}
+
+/** Имя на плитке: у свитка — само заклинание (что это свиток, говорят значок и подпись). @param {any} ctx @param {any} it */
+export function itemTitle(ctx, it) {
+  const sp = !it.hid && it.sp !== undefined && recOf(ctx, it)?.cat === 'scroll' ? ctx.rules.spells.get(it.sp) : null;
+  return sp ? sp.n : nameOf(ctx, it);
+}
+
+/** Вещи, что действуют, только когда надеты. */
+const WEAR = ['ring', 'wondrous', 'armor', 'shield'];
+
+/**
+ * Одна строка под именем вещи. Порядок — от того, что мешает вещи работать, к тому, что она даёт, потом где она.
+ * @param {any} ctx @param {any} it
+ */
+export function itemGist(ctx, it) {
+  if (it.hid) return it.mg === true ? 'не изучено · волшебная' : 'не изучено';
+  const rec = recOf(ctx, it);
+  const where = it.eq !== undefined ? SLOT_WORDS[it.eq] || 'надето' : '';
+  if (rec?.magic?.attune && !it.att) return 'нужна настройка';
+  if (it.att && !where && WEAR.includes(rec?.cat)) return 'не надето';
+  if (it.comp !== undefined) return `для «${ctx.rules.spells.get(it.comp)?.n ?? it.comp}»`;
+  const atk = (ctx.sheet.attacks || []).find((/** @type {any} */ a) => a.uid === it.uid && a.kind === 'weapon');
+  if (atk?.away) return 'брошено · поднять';
+  if (atk) return `${dice(atk.dmg).replace(/ - /g, ' − ')} ${(DAMAGE[atk.t] || '').toLowerCase()}`;
+  if (rec?.box) {
+    const b = loadOf(ctx.hero, ctx.rules).boxes[it.uid];
+    if (b && (b.n || b.lb)) return b.capN !== undefined ? `внутри ${num(b.n)} из ${num(b.capN)}` : `внутри ${num(b.n)} ${plural(b.n, 'вещь', 'вещи', 'вещей')}`;
+    return 'вместилище';
+  }
+  if (it.in !== undefined) {
+    const box = (ctx.hero.bag?.items || []).find((/** @type {any} */ x) => x.uid === it.in);
+    if (box) return `в «${nameOf(ctx, box)}»`;
+  }
+  if (rec?.cat === 'scroll' && it.sp !== undefined) return ['свиток', /\(([^)]+)\)/.exec(rec.n)?.[1] || ''].filter(Boolean).join(' · ');
+  const use = (rec?.acts || []).find((/** @type {any} */ a) => (a.pay || []).some((/** @type {any} */ p) => p.item));
+  if (use) { const w = useWords(use); if (w) return w; }
+  if (rec?.cat === 'pack') return `внутри ${rec.contains.length} ${plural(rec.contains.length, 'вещь', 'вещи', 'вещей')}`;
+  // у волшебного оружия и доспеха основа своя («Доспех +1» на кирасе): цифры от основы, прибавка вещи сверху
+  const base = it.base !== undefined ? ctx.rules.items.get(it.base) : undefined;
+  const wp = rec?.weapon || base?.weapon;
+  if (wp) return `${dice(wp.d)} ${(DAMAGE[wp.t] || '').toLowerCase()}`;
+  const body = rec?.armor && rec.cat === 'armor' ? rec.armor : base?.armor && base.cat === 'armor' ? base.armor : null;
+  const more = (rec?.mods || []).find((/** @type {any} */ m) => m.k === 'ac' && typeof m.v === 'number' && !m.if)?.v || 0;
+  if (body) return `КД ${body.ac + more}${body.dex === true ? ' + Ловкость' : body.dex ? ' + Ловкость · до 2' : ''}`;
+  const shield = rec?.cat === 'shield' && rec.armor ? rec.armor : base?.cat === 'shield' ? base.armor : null;
+  if (shield) return `КД +${shield.ac + more}`;
+  const gain = gainWords(rec);
+  if (gain.length) return gain.join(' · ');
+  if (where) return where;
+  if (rec?.cat === 'focus') return 'фокусировка';
+  if (!rec) return 'своя вещь';
+  return rec.cat === 'gear' ? '' : CAT_WORDS[rec.cat] || '';
+}

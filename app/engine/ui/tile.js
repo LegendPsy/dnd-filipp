@@ -16,7 +16,8 @@ import { slotOwn } from '../core/ritual.js';
 import { poolUsers } from '../core/places.js';
 import { roman, spellFacts, plural } from './words.js';
 import { el, btn } from './tabs/parts.js';
-import { dice, nameOf } from './tabs/bag.js';
+import { dice, nameOf, recOf, iconOf } from './tabs/bag.js';
+import { itemGist, itemTitle } from './item-gist.js';
 import { spellCost, spellReady } from './tabs/charges.js';
 import { resKind, costPips, resPipsEl, leftOf, SPENT_WORDS, backWords, timesWords } from './res.js';
 import { srcRef, hasDesc } from './desc.js';
@@ -326,10 +327,13 @@ export function actGist(ctx, a) {
 export const spendsSelf = (a) => (a.pay || []).some((/** @type {any} */ p) => p.item !== undefined);
 
 /**
- * @typedef {{kind: 'spell'|'act'|'atk'|'basic'|'feat', id: string, n: string, lvl: number, cost: string, gist: string,
+ * @typedef {{kind: 'spell'|'act'|'atk'|'basic'|'feat'|'item', id: string, n: string, lvl: number, cost: string, gist: string,
  *   res: {id: string, r: any, price?: number, per?: string} | null, pay?: ReturnType<typeof tilePay>, spent: boolean,
- *   auto?: boolean, q?: number, race?: string, more?: string[], conc?: boolean, also?: ReturnType<typeof tilePay>}} Tile
- *   also — траты, которых на этой плитке не видно (их место занял остаток зарядов вещи), но описание о них говорит
+ *   auto?: boolean, q?: number, race?: string, more?: string[], conc?: boolean, also?: ReturnType<typeof tilePay>,
+ *   ic?: string, att?: boolean, worn?: boolean, hid?: boolean}} Tile
+ *   also — траты, которых на этой плитке не видно (их место занял остаток зарядов вещи), но описание о них говорит;
+ *   у плитки вещи (kind 'item'): ic — общий значок её вида (один на все мечи, один на все зелья), att — на вещь настроились,
+ *   worn — надета или в руке, hid — находка ещё не изучена
  */
 
 /**
@@ -337,7 +341,7 @@ export const spendsSelf = (a) => (a.pay || []).some((/** @type {any} */ p) => p.
  * head — плитка стоит под шапкой своего хозяина (карточка запаса, карточка вещи): то, что шапка уже показывает
  * (имя вещи, остаток запаса), на плитке не повторяется.
  * @param {any} ctx
- * @param {{kind: 'spell', rec: any, sp?: any, srcs?: any[], cost?: string} | {kind: 'act', act: any, cost?: string, head?: string} | {kind: 'feat', f: any} | {kind: 'book', rec: any}} x
+ * @param {{kind: 'spell', rec: any, sp?: any, srcs?: any[], cost?: string} | {kind: 'act', act: any, cost?: string, head?: string} | {kind: 'feat', f: any} | {kind: 'book', rec: any} | {kind: 'item', it: any}} x
  * @returns {Tile}
  */
 export function tileOf(ctx, x) {
@@ -352,6 +356,17 @@ const plain = (w) => String(w || '').toLowerCase().replace(/ё/g, 'е').trim();
 
 /** @param {any} ctx @param {Parameters<typeof tileOf>[1]} x @returns {Tile} */
 function tileWhat(ctx, x) {
+  if (x.kind === 'item') {
+    // сама вещь (версия 2.0: «Предметы» и «Экипировка»): значок её вида, имя и сколько штук, под именем — что она даёт
+    // или где она сейчас (itemGist), справа заряды и знак настройки. Одна вещь — одна плитка в сумке и на герое
+    const it = x.it;
+    const ch = !it.hid ? ctx.sheet.charges?.[it.uid] : undefined;
+    return {
+      kind: 'item', id: it.uid, n: itemTitle(ctx, it), lvl: 0, cost: '', gist: itemGist(ctx, it),
+      res: ch?.max ? { id: 'item-charges', r: ch } : null, pay: [], spent: false,
+      q: (it.n ?? 1) > 1 ? it.n : undefined, ic: iconOf(it, recOf(ctx, it)), att: !!it.att, worn: it.eq !== undefined, hid: !!it.hid,
+    };
+  }
   if (x.kind === 'feat') return { kind: 'feat', id: x.f.id, n: x.f.n, lvl: 0, cost: '', gist: '', res: null, spent: false };
   if (x.kind === 'book') {
     // заклинание из книги, сейчас не подготовлено (правая шторка версии 2.0): та же плитка заклинания — круг, имя, смысл, —
@@ -548,6 +563,20 @@ export function tileMarks(ctx, t) {
 export const marksOf = (ctx, x) => tileMarks(ctx, tileOf(ctx, x));
 
 /**
+ * Знак «на вещь настроились»: ромб (тот же, что в ряду «Настройка»). На плитке вещи стоит на месте знаков трат.
+ * @param {boolean} [on] горит (настроено) или пустой (место свободно)
+ */
+export function attSign(on = true) {
+  const w = el('span', 'rs-cost tk-att');
+  w.dataset.pay = 'att';
+  const m = el('i', 'tk-mk tk-mk-att' + (on ? ' is-on' : ''));
+  m.title = on ? 'Настроено' : 'Свободно';
+  m.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.6 14.4 8 8 14.4 1.6 8Z" fill="currentColor"/></svg>';
+  w.append(m);
+  return w;
+}
+
+/**
  * Места знаков ресурса (Алексей 2026-12-23): первый ровно по центру правого края, второй над ним, третий под ним.
  * Больше трёх по высоте плитки не входит: один знак по центру и число под ним. Сами знаки не меняются, им даётся место.
  * @param {HTMLElement} res @param {Tile} t
@@ -581,6 +610,8 @@ export function tileEl(t, onTap, o = {}) {
   if (t.lvl) n.append(el('i', 'tk-lvl', roman(t.lvl)));
   const nm = el('span', 'ft-card-nm', t.n);
   if (t.q !== undefined) nm.append(el('span', 'tk-q', ` · ${t.q}`));
+  // вещь: общий значок вида стоит в левой колонке, на месте круга заклинания
+  if (t.ic) { n.append(el('i', 'ft-kind bg-ic it-' + t.ic)); b.classList.add('has-ic'); }
   n.append(nm);
   if (t.auto) b.classList.add('is-auto');
   // концентрация — знаком под кругом (на «Бое»; в других окнах пока словом в подписи, знак там скрыт)
@@ -595,8 +626,12 @@ export function tileEl(t, onTap, o = {}) {
     if (cp) res.append(cp);
   }
   res.append(...payMarks(t.pay || []));
+  // на вещь настроились: ромб настройки тем же местом, что знаки трат (тот же ромб, что в ряду «Настройка» на «Экипировке»)
+  if (t.att) res.append(attSign());
   if (res.childNodes.length) { placeMarks(res, t); n.append(res); b.classList.add('has-res'); }
-  if (t.lvl || t.conc) b.classList.add('has-lvl');
+  if (t.lvl || t.conc || t.ic) b.classList.add('has-lvl');
+  if (t.worn) b.classList.add('is-worn');
+  if (t.hid) b.classList.add('is-hid');
   // одинаковые слова не повторяются («концентрация» уже в смысле призыва)
   const words = o.state ?? [...new Set([t.gist, ...(t.more || []), o.note].filter(Boolean).flatMap((w) => String(w).split(' · ')))].join(' · ');
   const h = el('span', 'ft-card-h' + (words ? '' : ' is-gone'), words);
