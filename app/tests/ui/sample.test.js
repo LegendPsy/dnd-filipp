@@ -14,6 +14,7 @@ import { derive } from '../../engine/core/derive.js';
 import { WIZ20 } from '../../samples/wiz20.js';
 import { TEMBEL } from '../../samples/tembel.js';
 import { SORC5 } from '../../samples/sorc5.js';
+import { DRUID14 } from '../../samples/druid14.js';
 import { ART20 } from '../../samples/art20.js';
 import { SAMPLES } from '../../engine/ui/samples.js';
 import { heroLine, mainClass } from '../../engine/ui/home.js';
@@ -61,6 +62,16 @@ test('тестовый чародей: 5 уровень, проверка пра
   assert.equal(SORC5.build.lv[0].sub, 'wild-magic');
   const s = derive(SORC5, rules);
   assert.equal(s.hp.cur, s.hp.max);
+});
+
+test('тестовый друид: 14 уровень, проверка правил чистая, хиты полные, Круг Луны', () => {
+  const rules = makeRules(rules2014());
+  assert.deepEqual(checkHero(DRUID14, rules), []);
+  assert.equal(DRUID14.build.lv.length, 14);
+  assert.equal(DRUID14.build.lv[1].sub, 'circle-of-the-moon');
+  const s = derive(DRUID14, rules);
+  assert.equal(s.hp.cur, s.hp.max);
+  assert.equal(s.scores.wis, 20);
 });
 
 test('тестовый изобретатель: 20 уровень, проверка правил чистая, хиты полные, Боевой кузнец, 12 вливаний', () => {
