@@ -71,7 +71,7 @@ for (const ph of [PHONES[1], PHONES[3]]) {
           const free = await place.evaluate((c) => c.classList.contains('is-free'));
           await place.evaluate((c) => /** @type {HTMLElement} */ (c).click());
           await page.waitForTimeout(300);
-          if (free && k !== 'cls') assert.equal(await page.locator('.drawer-layer.is-open .warn').count(), 0, `${k}: свободное место в окне правда встаёт на «Бой»`);
+          if (free) assert.equal(await page.locator('.drawer-layer.is-open .warn').count(), 0, `${k}: свободное место в окне правда встаёт на «Бой»`);
           n = await both(page, k);
           assert.equal(n.inWin, n.onScreen, `${k}: после добавления в окне с номером столько же, сколько на «Бое»`);
           if (await page.locator('.drawer-layer.is-open .warn').count()) {

@@ -41,6 +41,7 @@ import { classGlyph } from '../class-signs.js';
 import { actsOf } from '../drawer.js';
 import { tabIcon } from '../magic-tabs.js';
 import { placeAsk } from '../cards.js';
+import { shortStock } from '../../../texts/ru/short-names.js';
 import { fightPlaces, fightAttacks, fightMore, fightSpell, attackCost, heldWeapon, grantOk } from '../../core/places.js';
 import { fillPlace, needRows, fitPlaces, hintAlts, fitHints, wholeWords } from '../place.js';
 import { COST_WORDS, RITUAL_WAIT, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, actN, itemVerb, actHint, tile, tileOf, tileEl, tilePay, payMarks, isAuto, autoMark, marksOf, raceSign } from '../tile.js';
@@ -234,8 +235,9 @@ function costField(ctx, k, l, ts, prev) {
  * Удержал и повёл — плитка поднимается и едет за пальцем: на место в поле (занятое — меняются местами), из поля
  * в список — уходит с «Боя». «Сделать избранным» — плитки поля подрагивают, как значки iPhone при перестановке
  * (только в этом режиме), нажатие на плитку поля отдаёт её место новой.
- * Мест в окне столько, сколько поле ПОКАЗЫВАЕТ на этом телефоне (ctx.ui.shown; Алексей: «выбрано 4, а показано 3»):
- * не поместилось — шаг отменяется, красная записка «что сделать».
+ * Мест в окне столько, сколько поле МОЖЕТ показать на этом телефоне (ctx.ui.room; Алексей: «выбрано 4, а показано 3»):
+ * свободное место в окне правда занимается, плитка берёт ровно одно место и стоит там, куда её положили. Всё занято —
+ * окно говорит, сколько помещается; если плитка всё же не видна, шаг отменяется, красная записка «что сделать».
  * Выбор помнит герой (команда ядра fight.pick); «Само» — поле снова заполняется само.
  *
  * Физический сценарий перетаскивания (скилл physical-truth-effects; отклик интерфейса, без эффектов урона):
@@ -263,10 +265,10 @@ function pickSheet(ctx, k, note, want, fav = false) {
   const byKey = new Map(fld.all.map((x) => [x.key, x]));
   const wantIt = want ? byKey.get(want) : undefined;
   const pool = fld.all.filter((x) => !on.includes(x.key));
-  // мест в поле окна: сколько поле держит на «Бое» (блок класса с группами — сколько видно, и одно свободное)
-  const slots = k === 'cls'
-    ? Math.max(1, on.length + (pool.length ? 1 : 0))
-    : Math.max(1, Math.min(fld.all.length, Math.max(on.length, ctx.ui.room?.[k] ?? ctx.ui.cap?.[k] ?? 0, PICK_BASE[k] || 0)));
+  // мест в поле окна: сколько поле может показать на этом телефоне (ui.room, одно правило для всех четырёх полей)
+  const slots = Math.max(1, Math.min(fld.all.length, Math.max(on.length, ctx.ui.room?.[k] ?? 0)));
+  // свободных мест нет, а поставить ещё есть что: сказать, сколько помещается и что делать
+  const full = pool.length > 0 && on.length >= slots;
   const save = (/** @type {string[] | undefined} */ list, /** @type {FieldItem | undefined} */ add = undefined) => {
     const r = ctx.play(list ? { t: 'fight.pick', field: k, list } : { t: 'fight.pick', field: k });
     if (r.no) { pickSheet(ctx, k, r.no.n); return; }
@@ -329,7 +331,7 @@ function pickSheet(ctx, k, note, want, fav = false) {
         ask.append(no);
         box.append(ask);
       } else if (note) box.append(warnNote(note));
-      else box.append(el('p', 'drawer-foot', 'Нажмите на плитку — описание. Удержите и перетащите — поставить на нужное место.'));
+      else box.append(el('p', 'drawer-foot', `Нажмите на плитку — описание. Удержите и перетащите — поставить на нужное место.${full ? ` Все места заняты: на этом телефоне сюда ${plural(slots, 'помещается', 'помещаются', 'помещается')} ${slots}. Новую плитку положите на ту, которую она заменит.` : ''}`));
 
       // поле — копия поля «Боя»: та же рамка, тот же знак в углу (без нажатия)
       const field = el('section', k === 'cls' ? 'ft-field is-cls ft-pick-field' : `ft-field is-${k} ft-pick-field`);
@@ -415,10 +417,6 @@ function pickSheet(ctx, k, note, want, fav = false) {
   });
 }
 
-/** Бонусному и реакции окно всегда предлагает 2 места: в общей строке поле держит одну плитку, но со второй строка
- * делится и вторая встаёт (не встала — записка). Действию — сколько поле может показать (ui.room). @type {Record<string, number>} */
-const PICK_BASE = { bonus: 2, reaction: 2 };
-
 const DRAG_HOLD = 300; // мс неподвижного касания до подъёма плитки (короче — это нажатие или прокрутка)
 const DRAG_SLOP = 8; // точек: сдвинулся раньше — это прокрутка окна, не перетаскивание
 
@@ -440,7 +438,8 @@ function dragCells(box, field, list, tap, drop) {
     const h = document.elementFromPoint(x, y);
     if (!h) return null;
     const c = /** @type {HTMLElement | null} */ (h.closest('.ft-pick-slots .ft-pick-cell'));
-    if (c && field.contains(c)) return c;
+    // плитки стоят подряд: над любым свободным местом отвечает то, куда плитка встанет, — первое свободное
+    if (c && field.contains(c)) return c.classList.contains('is-free') ? /** @type {HTMLElement} */ (field.querySelector('.ft-pick-cell.is-free')) : c;
     // мимо мест поля, но в окне ниже поля — в список (уходит с «Боя»): список длинный и может быть за краем экрана
     if (list.contains(h) || (box.contains(h) && !field.contains(h) && y > field.getBoundingClientRect().bottom)) return list;
     return null;
@@ -585,12 +584,11 @@ function slotBar(ctx) {
 /**
  * Блок класса и расы внизу «Боя»: умения, которыми герой управляет собой (Поток хаоса, ячейки ↔ единицы, Ярость,
  * Второе дыхание, расовое). Знак класса в углу — выбор, что держать здесь, когда умений больше, чем мест.
- * Раскладка по схеме В (Алексей 2026-12-19, одно правило для всех классов): ячейки ушли полосой над заклинаниями (slotBar),
- * здесь только запасы класса и расы, и каждый запас стоит заголовком над своими плитками («Ци · 20/20», под ним все умения
- * за ци). Запас, который тратит одно умение, живёт внутри его плитки. Плитки со своим запасом и без запаса идут первыми
- * одним потоком, без подписей и без пустых мест (Алексей 2026-12-20: «4-я ячейка рядом с Везунчиком не занимается»),
- * за ними группы общих запасов, каждая с заголовком и с нового ряда. Плитки по 2 в ряд. Нет умений — блока нет.
- * Что в блоке, в каких группах и в каком порядке, решает ядро (core/places.js: fightPlaces → cls, pools).
+ * Ячейки стоят полосой над заклинаниями (slotBar), здесь только запасы класса и расы. Запас, который тратит одно умение,
+ * живёт внутри его плитки. Общий запас («Ци · 20/20») — полоской над плитками; раньше он был заголовком между плитками,
+ * начинал новый ряд, и рядом с одиночной плиткой оставалось место, которое нельзя было занять (Алексей 2026-12-23:
+ * «ставятся на одно место, но занимают два»). Теперь плитки стоят подряд по 2, ровно в том порядке, как их поставил игрок.
+ * Нет умений — блока нет. Что в блоке и в каком порядке, решает ядро (core/places.js: fightPlaces → cls, pools).
  * @param {any} ctx @param {{id: string, all: FieldItem[], items: FieldItem[], picked: boolean}} l @param {string[]} pools @returns {Field | null}
  */
 function clsBlock(ctx, l, pools) {
@@ -611,13 +609,15 @@ function clsBlock(ctx, l, pools) {
   const card = (/** @type {string} */ k, /** @type {string} */ svg) => { const c = el('span', `ft-fan is-${k}`); c.innerHTML = svg || raceGlyph(undefined); return c; };
   mark.append(card('cls', classGlyph(Object.keys(s.levels || {})[0])));
   field.append(mark, head, grid);
-  // заголовок только у общего запаса (на нём остаток); своё и без запаса — без подписи, плитки встают вплотную
-  /** @param {string} g */
-  const groupHead = (g) => {
+  // общие запасы (их у героя не больше двух) — одной полоской над плитками: на ней остаток, на плитке — цена тем же знаком.
+  // Свой запас одного умения живёт в его плитке
+  const strip = el('div', 'ft-cls-gs');
+  head.after(strip);
+  /** @param {string} g @param {number} _ @param {string[]} two сколько полосок в строке: две — имя короткое */
+  const poolHead = (g, _, two) => {
     const r = s.res[g];
-    if (!r || !pools.includes(g)) return null;
     const h = el('div', 'ft-cls-g is-pool');
-    const nm = el('span', 'ft-cls-gn', r.n || g);
+    const nm = el('span', 'ft-cls-gn', (two.length > 1 && shortStock(r.n || '')) || r.n || g);
     // название запаса открывает его описание (как названия в шторках); строка заголовка — подпись, не кнопка
     const ref = srcRef(ctx, r.src);
     if (ref && hasDesc(ctx, ref)) nm.dataset.desc = ref;
@@ -627,7 +627,13 @@ function clsBlock(ctx, l, pools) {
     h.append(resPips(r.left, r.max, resLook(g, r.src), 6));
     return h;
   };
-  return { id: l.id, field, grid, cols: 2, kind: 'cls', items: l.items, all: l.all, picked: l.picked, empty: '', head: groupHead };
+  /** Полоска: запасы тех плиток, что видны. @param {FieldItem[]} shown */
+  const top = (shown) => {
+    strip.replaceChildren(...pools.filter((g) => s.res[g] && shown.some((x) => x.g === g)).map(poolHead));
+    strip.hidden = !strip.childElementCount;
+    strip.classList.toggle('is-two', strip.childElementCount > 1);
+  };
+  return { id: l.id, field, grid, cols: 2, kind: 'cls', items: l.items, all: l.all, picked: l.picked, empty: '', top };
 }
 
 /** Камешки запаса: больше many (8) — числом. @param {number} left @param {number} max @param {string} look классы знака (resLook) @param {number} [many] */
@@ -5128,22 +5134,33 @@ function readyCard(ctx, rd) {
 /**
  * Подстройка «Боя» под любой телефон и любой лист (Алексей 2026-12-14). Плитки сеткой по 2 (у бонусного и реакции
  * в общей строке — по 1), каждая ровно в две строки. Плитки «ещё N» нет: что не влезло — выбирается монетой поля.
- *  1. основа: действию 3 ряда (6 плиток), бонусному и реакции по ряду (по 2), блоку класса — всё остальное;
- *  2. не влезло — блок класса уступает по ряду (не меньше одного), потом действие (до двух рядов, потом до одного);
- *  3. место осталось — сначала ещё ряд действию (+2 плитки), потом бонусному, потом реакции, и так по кругу,
+ *  1. основа: выбранному игроком — столько рядов, сколько он поставил; что заполняется само: действию 3 ряда (6 плиток),
+ *     бонусному и реакции по ряду, блоку класса — всё остальное;
+ *  2. не влезло — уступает то, что заполнено САМО: блок класса до одного ряда, потом действие до двух, потом уходит
+ *     шапка блока класса; выбор игрока уступает последним (раньше само заполненное действие вытесняло то, что игрок
+ *     поставил в блок класса: Алексей 2026-12-23 «какие-то конфликтуют»);
+ *  3. место осталось — сначала ещё ряд действию (+2 плитки), потом бонусному, потом реакции, блоку класса, и так по кругу,
  *     пока есть что показать;
  *  4. плитки не растут: плиток мало — поле сжимается, свободное место остаётся внизу; длинное имя — в две строки (wholeWords).
- * Сколько мест вышло у поля, помнит ctx.ui.cap — его показывает окно монеты. Пересчёт после шрифтов и при повороте.
+ * Сколько плиток видно, помнит ui.shown; сколько поле МОЖЕТ показать, если остальные само заполненные потеснятся, — ui.room:
+ * столько мест предлагает окно монеты. Пересчёт после шрифтов и при повороте.
  * @param {HTMLElement} side
- * @param {{action: Field, bonus: Field, reaction: Field, shared: boolean, cls: Field | null}} f
+ * @param {{action: Field, bonus: Field, reaction: Field, pair?: HTMLElement, shared: boolean, cls: Field | null}} f
  * @param {any} [ui] ctx.ui — сколько мест у каждого поля
  */
 export function fitFields(side, f, ui) {
+  const cls = f.cls;
   /** @type {Field[]} */
-  const blocks = [f.action, f.bonus, f.reaction, ...(f.cls ? [f.cls] : [])];
+  const blocks = [f.action, f.bonus, f.reaction, ...(cls ? [cls] : [])];
   const fill = fillPlace;
   const need = needRows;
   const over = () => side.scrollHeight > side.clientHeight + 0.5;
+  const rowsOf = (/** @type {Field} */ b) => b.rows || 1;
+  /** Меньше этого поле не уступает другим: выбранное игроком — всё, само заполненное — действие 2 ряда, прочие один. @param {Field} b */
+  const floor = (b) => (b.picked ? need(b) : Math.min(need(b), b === f.action ? 2 : 1));
+  /** Уступить по ряду, пока не влезет. @param {Field | null} b @param {number} min */
+  const yieldTo = (b, min) => { while (b && over() && rowsOf(b) > min) fill(b, rowsOf(b) - 1); };
+  const tight = (/** @type {boolean} */ on) => { side.classList.toggle('is-tight', on); cls?.field.classList.toggle('is-tight', on); };
   /** Ещё ряд блоку, если есть что показать и влезает. @param {Field} b */
   const more = (b) => {
     if ((b.rows || 0) >= need(b)) return false;
@@ -5155,45 +5172,75 @@ export function fitFields(side, f, ui) {
     if (!side.isConnected) { removeEventListener('resize', fit); return; }
     delete side.dataset.fit;
     side.style.removeProperty('--ft-grow');
-    fill(f.action, Math.min(3, need(f.action)));
-    fill(f.bonus, 1);
-    fill(f.reaction, 1);
-    if (f.cls) {
-      fill(f.cls, need(f.cls));
-      // название «Класс и раса» видно всегда (Алексей 2026-12-14); запасы не влезли в строку — уходят строкой ниже
-      f.cls.field.classList.remove('is-tight');
-    }
-    side.classList.remove('is-tight');
-    // не влезло: блок класса по ряду до одного, потом действие до двух рядов, потом до одного
-    const cls = f.cls;
-    if (cls) {
-      while (over() && (cls.rows || 1) > 1) fill(cls, (cls.rows || 1) - 1);
-    }
-    while (over() && (f.action.rows || 1) > 2) fill(f.action, (f.action.rows || 1) - 1);
-    // тесно: шапка блока класса уходит, полоса ячеек становится ниже (камешки одной строкой) — поле действия держит два ряда
-    if (over() && !side.classList.contains('is-tight')) { side.classList.add('is-tight'); f.cls?.field.classList.add('is-tight'); }
-    while (over() && (f.action.rows || 1) > 1) fill(f.action, (f.action.rows || 1) - 1);
-    // место осталось: ряд действию, потом бонусному и реакции (если не делят строку), по кругу
-    const order = f.shared ? [f.action] : [f.action, f.bonus, f.reaction];
+    fill(f.action, f.action.picked ? need(f.action) : Math.min(3, need(f.action)));
+    for (const b of [f.bonus, f.reaction]) fill(b, b.picked ? need(b) : 1);
+    if (cls) fill(cls, need(cls));
+    tight(false);
+    // не влезло: сначала уступает то, что заполнено само
+    if (cls && !cls.picked) yieldTo(cls, floor(cls));
+    if (!f.action.picked) yieldTo(f.action, floor(f.action));
+    // тесно: шапка блока класса уходит, полоса ячеек становится ниже (камешки одной строкой) — поля держат свои ряды
+    if (over()) tight(true);
+    // совсем тесно (другой телефон, поворот): уступает и выбор игрока, окно монеты скажет, что не поместилось
+    if (cls) yieldTo(cls, 1);
+    yieldTo(f.reaction, 1);
+    yieldTo(f.bonus, 1);
+    yieldTo(f.action, 1);
+    // место осталось: ряд действию, потом бонусному и реакции (если не делят строку), потом блоку класса, по кругу
+    const order = [f.action, ...(f.shared ? [] : [f.bonus, f.reaction]), ...(cls ? [cls] : [])];
     let grew = true;
     while (grew) { grew = false; for (const b of order) if (more(b)) grew = true; }
     // плитки не растут в высоту (Алексей 2026-12-14): плиток мало — поле меньше, остаток места просто свободен
     if (ui) {
-      ui.cap = Object.fromEntries(blocks.map((b) => [b.kind, (b.rows || 1) * b.cols]));
-      // сколько плиток поле показало на самом деле (у блока класса группы начинают новый ряд — мест меньше рядов × 2):
-      // по этому числу окно выбора не даёт выбрать больше, чем видно
+      // сколько плиток поле показало на самом деле: по этому числу окно выбора не даёт выбрать больше, чем видно
       ui.shown = Object.fromEntries(blocks.map((b) => [b.kind, b.shown || 0]));
-      // сколько плиток поле могло бы показать: свои ряды и ещё ряд, если внизу колонки на него хватает места
-      // (окно выбора предлагает ровно столько мест — свободное место в окне правда встанет на «Бой»)
-      const bottom = Math.max(0, ...[...side.children].map((c) => c.getBoundingClientRect().bottom));
-      const spare = side.getBoundingClientRect().bottom - bottom;
-      ui.room = Object.fromEntries(blocks.map((b) => {
-        const c = b.grid.querySelector('.ft-card');
-        const rh = c ? c.getBoundingClientRect().height + 6 : 52;
-        return [b.kind, (b.rows || 1) * b.cols + (spare >= rh ? b.cols : 0)];
-      }));
+      ui.room = roomOf();
     }
     side.dataset.fit = '1';
+  };
+  /**
+   * Сколько плиток поле может показать, если остальные поля потеснятся до своего (floor). Считается по высоте, без
+   * перерисовки: примерить каждому полю n плиток и сложить высоту всех полей в самом тесном виде.
+   * Окно выбора предлагает ровно столько мест: «свободно» в окне значит, что плитка правда встанет на «Бой».
+   * @returns {Record<string, number>}
+   */
+  const roomOf = () => {
+    const was = side.classList.contains('is-tight');
+    tight(true);
+    const h = (/** @type {Element | null | undefined} */ x) => x?.getBoundingClientRect().height || 0;
+    const gap = (/** @type {Element} */ x) => parseFloat(getComputedStyle(x).rowGap) || 0;
+    const g = gap(f.action.grid), tile = h(side.querySelector('.ft-field .ft-card, .ft-cls .ft-card')) || 51;
+    /** Высота n плиток в cols колонок. @param {number} n @param {number} cols */
+    const rowsH = (n, cols) => (n ? Math.ceil(n / cols) * (tile + g) - g : 0);
+    // рамка и отступы поля без плиток: по любому полю, где плитки уже стоят
+    const some = [f.action, f.bonus, f.reaction].find((b) => b.shown);
+    const pad = some ? h(some.field) - rowsH(some.shown || 0, some.cols) : 16;
+    // блок класса меряем с полосками всех своих общих запасов: новая плитка может вызвать ту, которой сейчас нет
+    const now = h(cls?.field);
+    cls?.top?.(cls.all);
+    const clsPad = cls ? h(cls.field) - rowsH(cls.shown || 0, cls.cols) : 0;
+    cls?.top?.(cls.items.slice(0, cls.shown || 0));
+    const fieldH = (/** @type {number} */ n, cols = 2) => (n ? pad + rowsH(n, cols) : EMPTY_FIELD);
+    const pair = f.pair || f.bonus.field, line = gap(side);
+    const box = getComputedStyle(side), kids = [...side.children];
+    const all = kids.length ? kids[kids.length - 1].getBoundingClientRect().bottom - kids[0].getBoundingClientRect().top : 0;
+    /** Высота, которая достаётся полям (полоса ячеек и промежутки вычтены). */
+    const free = side.clientHeight - parseFloat(box.paddingTop) - parseFloat(box.paddingBottom) - (all - h(f.action.field) - h(pair) - now) + 0.5;
+    tight(was);
+    return Object.fromEntries(blocks.map((b) => {
+      const fits = (/** @type {number} */ n) => {
+        // остальные: выбранное и своё наименьшее; поле, которое игрок опустошил, держит место хотя бы под одну плитку
+        const min = (/** @type {Field} */ x) => Math.max(x.items.length, x.all.length ? 1 : 0);
+        const of = (/** @type {Field} */ x) => (x === b ? n : Math.min(min(x), floor(x) * x.cols));
+        const nb = b === f.bonus ? n : min(f.bonus), nr = b === f.reaction ? n : min(f.reaction);
+        // бонусное и реакция делят строку, пока у каждого не больше одной плитки (fieldsOf)
+        const two = nb <= 1 && nr <= 1 ? Math.max(fieldH(nb, 1), fieldH(nr, 1)) : fieldH(of(f.bonus)) + fieldH(of(f.reaction)) + line;
+        return fieldH(of(f.action)) + two + (cls ? clsPad + rowsH(of(cls), cls.cols) : 0) <= free;
+      };
+      let n = Math.max(1, b.shown || 0);
+      while (n < b.all.length && fits(n + 1)) n++;
+      return [b.kind, n];
+    }));
   };
   // сразу, если колонка уже на странице (перерисовка после хода не показывает пустых полей ни кадра), и ещё раз после кадра
   if (side.isConnected) fit();
@@ -5201,6 +5248,9 @@ export function fitFields(side, f, ui) {
   document.fonts?.ready?.then(() => requestAnimationFrame(fit));
   addEventListener('resize', fit);
 }
+
+/** Высота пустого поля (windows.css: .ft-field.is-empty). */
+const EMPTY_FIELD = 37;
 
 /**
  * Открыть закреплённое наверху листа (идея 1): шторку атаки, заклинания или умения, как с карточки «Боя».
