@@ -229,7 +229,7 @@ export function createTray3d(canvas, opts = {}) {
       o = vec4(col, 1.0);
     } else if (uMode == 2) {
       // цифры: золотая краска на грани
-      float a = texture(uTex, vUv).a;
+      float a = texture(uTex, vUv).r;
       if (a < 0.02) discard;
       vec3 col = uInk * (0.62 + 0.45 * d * mix(0.45, 1.0, sh));
       col += vec3(1.0, 0.95, 0.85) * pow(max(dot(N, Hv), 0.0), 40.0) * 0.4 * sh;
@@ -367,34 +367,45 @@ export function createTray3d(canvas, opts = {}) {
     return m;
   }
 
+  /** Цифры в видеокарте: картинка из inkSheet() вместе с её уменьшенными копиями. */
   function buildAtlas() {
-    const texts = new Set();
-    for (const s of Object.values(SHAPES)) for (const l of s.labels) texts.add(l.text + (l.mark ? '_' : ''));
-    const list = [...texts];
-    const C = 192; // клетка, px (шрифт 128 px = два «64-пикселя» draw.js)
-    const cols = 8;
-    const rows = Math.ceil(list.length / cols);
-    const cv = document.createElement('canvas');
-    cv.width = C * cols;
-    cv.height = C * rows;
-    const ctx = /** @type {CanvasRenderingContext2D} */ (cv.getContext('2d'));
-    ctx.font = DEFAULT_PALETTE.font.replace('64px', '128px');
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#fff';
-    /** @type {Map<string, {u0: number, v0: number, u1: number, v1: number}>} */
-    const cells = new Map();
-    list.forEach((k, i) => {
-      const cx = (i % cols) * C + C / 2;
-      const cy = Math.floor(i / cols) * C + C / 2;
-      const mark = k.endsWith('_');
-      const t = mark ? k.slice(0, -1) : k;
-      ctx.fillText(t, cx, cy);
-      if (mark) ctx.fillRect(cx - 30, cy + 60, 60, 10);
-      cells.set(k, { u0: (cx - C / 2) / cv.width, v0: (cy - C / 2) / cv.height, u1: (cx + C / 2) / cv.width, v1: (cy + C / 2) / cv.height });
-    });
-    const t = imageTex(gl, cv, false);
-    return { tex: t, cells, half: C / 4 };
+    const ink = inkSheet();
+    return { tex: inkTex(gl, ink), fb: gl.createFramebuffer(), cells: ink.cells, half: INK_CELL / 4, ok: ink.ok };
+  }
+
+  /** Лежат ли цифры в видеокарте на самом деле: читаем оттуда клетку с восьмёркой (уменьшенную, 48 × 48). */
+  function inkThere() {
+    const c = /** @type {{u0: number, v0: number}} */ (atlas.cells.get('8'));
+    const ink = inkSheet();
+    const n = INK_CELL / 4;
+    const px = new Uint8Array(n * n * 4);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, atlas.fb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, atlas.tex, 2);
+    gl.readPixels(Math.round((c.u0 * ink.w) / 4), Math.round((c.v0 * ink.h) / 4), n, n, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    for (let i = 0; i < px.length; i += 4) if (px[i] > 128) return true;
+    return false;
+  }
+
+  /**
+   * Проверить цифры и вернуть, если пропали. Телефон может вернуть странице видеокарту, но с пустой картинкой цифр:
+   * кубики рисуются, а грани голые (снимок Алексея с айфона 2026-12-23, «перестали отображать цифры»). Окно бросков
+   * зовёт сюда перед каждым броском, сцена сама — когда приложение развернули.
+   * @returns {boolean} false: цифр нет и после починки, нужна новая сцена
+   */
+  function heal() {
+    if (gone || lost) return true;
+    // видеокарту уже отняли, а сообщение об этом ещё не пришло
+    if (gl.isContextLost()) {
+      lost = true;
+      return true;
+    }
+    if (atlas.ok && inkThere()) return true;
+    gl.deleteTexture(atlas.tex);
+    gl.deleteFramebuffer(atlas.fb);
+    atlas = buildAtlas();
+    wake();
+    return atlas.ok && inkThere();
   }
 
   // ───────────── камера ─────────────
@@ -572,8 +583,11 @@ export function createTray3d(canvas, opts = {}) {
     return start(made, new Planner({ arena: { ...A }, dice: pd, obstacles: obstaclesFor(made) }), true);
   }
 
-  /** Рука сгребает лежащие кубики через ближний борт к себе. */
-  function gather() {
+  /**
+   * Рука сгребает лежащие кубики через ближний борт к себе.
+   * @param {number} [dur] за сколько секунд (окно закрыли: кубики уходят вместе со стеклом, быстрее обычного)
+   */
+  function gather(dur) {
     if (held) {
       // прежние кубики в руке так и не брошены: рука уносит их обратно через ближний борт
       for (const d of held.dice) if (d.state === 'hand' || d.state === 'in') d.state = 'rest';
@@ -592,8 +606,11 @@ export function createTray3d(canvas, opts = {}) {
       if (d.state !== 'rest') continue;
       d.state = 'out';
       const ax = norm([rand() - 0.5, 1, rand() * 0.4]);
-      d.out = { t: 0, x0: d.x, y0: d.y, z0: d.z, x1: d.x + (rand() - 0.5) * 30, y1: edgeY() + d.r * 3 + 40, z1: H + d.r + 30, M0: Float64Array.from(d.M), ax };
+      d.out = { t: 0, x0: d.x, y0: d.y, z0: d.z, x1: d.x + (rand() - 0.5) * 30, y1: edgeY() + d.r * 3 + 40, z1: H + d.r + 30, M0: Float64Array.from(d.M), ax, dur };
     }
+    // Лежащие кубики спят, кадры не идут. Без этой строки рука за ними не приходила: окно закрывали, стекло таяло,
+    // а кубики висели на прежних местах поверх листа (Алексей 2026-12-23: «как будто что-то зависло»).
+    wake();
   }
 
   /**
@@ -1627,7 +1644,7 @@ export function createTray3d(canvas, opts = {}) {
         moving = true;
       } else if (d.state === 'out' && d.out) {
         const o = d.out;
-        o.t += dt / 0.42;
+        o.t += dt / (o.dur ?? 0.42);
         const t = Math.min(1, o.t);
         const e = t * t * (3 - 2 * t);
         d.x = o.x0 + (o.x1 - o.x0) * e;
@@ -2047,6 +2064,15 @@ export function createTray3d(canvas, opts = {}) {
     }
   });
 
+  // Приложение развернули: пока оно было свёрнуто, телефон мог забрать у видеокарты что угодно. Кубики на открытом
+  // окне проверяются и рисуются заново, не дожидаясь следующего броска.
+  const onShown = () => {
+    if (document.visibilityState !== 'visible' || !dice.length) return;
+    heal();
+    wake();
+  };
+  document.addEventListener('visibilitychange', onShown);
+
   /**
    * Разогрев до первого броска. Окно бросков зовёт его заранее, пока холста на экране ещё нет. Всё, что иначе
    * делалось бы в миг первого нажатия: память холста нужного размера, сетки всех видов кубиков и первый кадр,
@@ -2131,6 +2157,7 @@ export function createTray3d(canvas, opts = {}) {
     /** Подстроиться под размер холста сейчас (окно только что показано). */
     fit: resize,
     warm,
+    heal,
     /** Рисования нет: видеокарта отняла его у холста и пока не вернула. */
     get lost() {
       return lost;
@@ -2146,6 +2173,7 @@ export function createTray3d(canvas, opts = {}) {
       if (raf) cancelAnimationFrame(raf);
       raf = 0;
       sizeWatch?.disconnect();
+      document.removeEventListener('visibilitychange', onShown);
       lost = true;
       gl.getExtension('WEBGL_lose_context')?.loseContext();
     },
@@ -2246,18 +2274,99 @@ function mesh(gl, data, old) {
   return { vao, n: data.length / 9, buf };
 }
 
-/** @param {WebGL2RenderingContext} gl @param {TexImageSource} img @param {boolean} repeat */
-function imageTex(gl, img, repeat) {
+// ───────────── картинка цифр ─────────────
+
+/** Клетка одной цифры, px (шрифт 128 px = два «64-пикселя» draw.js). */
+const INK_CELL = 192;
+/** @typedef {{w: number, h: number, levels: Uint8Array[], cells: Map<string, {u0: number, v0: number, u1: number, v1: number}>, ok: boolean}} Ink */
+/** @type {Ink | null} */
+let inkKept = null;
+
+/**
+ * Все цифры граней одной картинкой, в обычной памяти: густота краски 0–255 и уменьшенные вдвое, вчетверо… копии.
+ * Рисуется один раз на страницу и хранится. Раньше картинку рисовали заново при каждом возврате видеокарты и отдавали
+ * ей прямо с холста; на айфоне холст в этот миг сам живёт в видеокарте и может отдать пустоту — тогда кубики
+ * оставались без цифр до перезагрузки страницы. Пустая картинка не запоминается: следующий бросок нарисует её снова.
+ * @returns {Ink}
+ */
+function inkSheet() {
+  if (inkKept) return inkKept;
+  const texts = new Set();
+  for (const s of Object.values(SHAPES)) for (const l of s.labels) texts.add(l.text + (l.mark ? '_' : ''));
+  const list = [...texts];
+  const C = INK_CELL;
+  const cols = 8;
+  const w = C * cols;
+  const h = C * Math.ceil(list.length / cols);
+  const cv = document.createElement('canvas');
+  cv.width = w;
+  cv.height = h;
+  // willReadFrequently: холст в обычной памяти, а не в видеокарте. Холста может не быть совсем (памяти нет)
+  const ctx = cv.getContext('2d', { willReadFrequently: true });
+  if (ctx) {
+    ctx.font = DEFAULT_PALETTE.font.replace('64px', '128px');
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#fff';
+  }
+  /** @type {Ink['cells']} */
+  const cells = new Map();
+  list.forEach((k, i) => {
+    const cx = (i % cols) * C + C / 2;
+    const cy = Math.floor(i / cols) * C + C / 2;
+    const mark = k.endsWith('_');
+    ctx?.fillText(mark ? k.slice(0, -1) : k, cx, cy);
+    if (mark) ctx?.fillRect(cx - 30, cy + 60, 60, 10);
+    cells.set(k, { u0: (cx - C / 2) / w, v0: (cy - C / 2) / h, u1: (cx + C / 2) / w, v1: (cy + C / 2) / h });
+  });
+  const px = ctx?.getImageData(0, 0, w, h).data;
+  const top = new Uint8Array(w * h);
+  if (px) for (let i = 0; i < top.length; i++) top[i] = px[i * 4 + 3];
+  // холст отдал — память айфону нужнее: он держит на странице ограниченный запас холстов
+  cv.width = cv.height = 0;
+  // краска есть в каждой клетке
+  const ok = list.every((_, i) => {
+    const x0 = (i % cols) * C;
+    const y0 = Math.floor(i / cols) * C;
+    for (let y = y0; y < y0 + C; y++) for (let x = x0; x < x0 + C; x++) if (top[y * w + x] > 128) return true;
+    return false;
+  });
+  const levels = [top];
+  for (let a = w, b = h; a > 1 || b > 1; ) {
+    const from = levels[levels.length - 1];
+    const na = Math.max(1, a >> 1);
+    const nb = Math.max(1, b >> 1);
+    const to = new Uint8Array(na * nb);
+    for (let y = 0; y < nb; y++) {
+      const r0 = Math.min(b - 1, y * 2) * a;
+      const r1 = Math.min(b - 1, y * 2 + 1) * a;
+      for (let x = 0; x < na; x++) {
+        const c0 = Math.min(a - 1, x * 2);
+        const c1 = Math.min(a - 1, x * 2 + 1);
+        to[y * na + x] = (from[r0 + c0] + from[r0 + c1] + from[r1 + c0] + from[r1 + c1] + 2) >> 2;
+      }
+    }
+    levels.push(to);
+    a = na;
+    b = nb;
+  }
+  const ink = { w, h, levels, cells, ok };
+  if (ok) inkKept = ink;
+  return ink;
+}
+
+/** @param {WebGL2RenderingContext} gl @param {Ink} ink */
+function inkTex(gl, ink) {
   const t = /** @type {WebGLTexture} */ (gl.createTexture());
   gl.bindTexture(gl.TEXTURE_2D, t);
-  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
-  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texStorage2D(gl.TEXTURE_2D, ink.levels.length, gl.R8, ink.w, ink.h);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  ink.levels.forEach((px, i) => gl.texSubImage2D(gl.TEXTURE_2D, i, 0, 0, Math.max(1, ink.w >> i), Math.max(1, ink.h >> i), gl.RED, gl.UNSIGNED_BYTE, px));
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-  const w = repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE;
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, w);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, w);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   const ext = gl.getExtension('EXT_texture_filter_anisotropic');
   if (ext) gl.texParameterf(gl.TEXTURE_2D, ext.TEXTURE_MAX_ANISOTROPY_EXT, 4);
   return t;
