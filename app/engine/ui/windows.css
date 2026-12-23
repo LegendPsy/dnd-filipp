@@ -809,16 +809,21 @@
 .ft-slotbar .tk-slot .pip { width: 8px; height: 8px; }
 .ft-slotbar .tk-slot.is-none b { color: color-mix(in srgb, var(--c-ink) 30%, transparent); border-color: color-mix(in srgb, var(--c-ink) 16%, transparent); }
 .ft-cls-h { justify-content: flex-start; }
-.ft-cls-g { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; min-height: 16px; margin: 0 0 -3px; padding: 0 2px 1px; border-bottom: 1px solid var(--c-line); }
+/* общие запасы класса — одной полоской над плитками (их не больше двух: делят строку по длине имени) */
+.ft-cls-gs { display: flex; gap: var(--gap, 6px); }
+.ft-cls-gs[hidden] { display: none; }
+/* два запаса рядом (паладин, друид Снов и Пастыря): имя мельче, у числа только остаток — обе полоски в одну строку */
+.ft-cls-gs.is-two .ft-cls-g { gap: 5px; }
+.ft-cls-gs.is-two .ft-cls-gn { font-size: 11px; }
+.ft-cls-gs.is-two .ft-pips small { display: none; }
+.ft-cls-g { flex: 1 1 auto; display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 16px; padding: 0 2px 1px; border-bottom: 1px solid var(--c-line); }
 .ft-cls-gn { flex: 1 1 auto; min-width: 0; font: 500 12px/1.1 var(--f-text); color: var(--c-ink-soft); }
 .ft-cls-g .ft-pips { margin-left: auto; }
 .ft-cls-g .ft-pips .pip { width: 9px; height: 9px; }
-.ft-cls-g + .ft-cls-g { display: none; }
 /* тесный экран (fitFields, is-tight): названия блока нет — шапка только под знак класса; заголовок общего запаса остаётся
    (на нём остаток). Имя первой плитки не сдвигаем: знак стоит на углу рамки, а сдвиг обрезал длинные имена
    («Магическое восстановление», 2026-12-20, когда подписи «Свой запас / Без запаса» ушли) */
 .ft-cls.is-tight .ft-cls-h { min-height: 4px; }
-.ft-cls.is-tight .ft-cls-grid > .ft-cls-g:first-child { padding-left: 22px; }
 .ft-cls.is-tight { padding-top: 2px; padding-bottom: 4px; }
 /* тесный экран (fitFields, .ft-fields.is-tight): промежутки между блоками «Боя» меньше — полю действия хватает двух рядов
    даже с полосой ячеек и на сборке с широким шрифтом */
@@ -879,3 +884,5 @@
 .sheet .fight.ft-new :is(.ft-top3, .ft-foot) > .ft-basic .ft-basic-more::after { content: '›'; font: 400 20px/1 var(--f-text); }
 .sheet .fight.ft-new button.tk-slots.ft-slotbar, .sheet .ft-new .ft-cls-g { border-color: transparent !important; background: var(--groove-bg, rgba(0, 0, 0, .26)) !important; box-shadow: inset 0 1px 3px var(--groove-in, rgba(0, 0, 0, .5)) !important; }
 .ft-new .ft-cls-g { border: 0; border-radius: 8px; margin: 0; padding: 1px 8px; }
+.ft-new .ft-cls-gs.is-two .ft-cls-g { padding-right: 6px; padding-left: 6px; }
+.ft-new .ft-cls.is-tight .ft-cls-g:first-child { padding-left: 26px; }
