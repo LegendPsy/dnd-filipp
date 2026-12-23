@@ -2760,7 +2760,7 @@ function foeLine(ctx) {
 
 /**
  * Оружие: бросок атаки → мастер говорит «попал» или «мимо».
- * @param {any} ctx @param {HTMLElement} flow @param {any} a @param {{with: string, slot?: number, power?: boolean, opp?: boolean, ready?: boolean}} base
+ * @param {any} ctx @param {HTMLElement} flow @param {any} a @param {{with: string, slot?: number, power?: boolean, opp?: boolean, ready?: boolean, blow?: (hits: boolean[]) => void}} base
  */
 function hitStep(ctx, flow, a, base) {
   flow.replaceChildren();
@@ -2876,6 +2876,7 @@ function hitResult(ctx, flow, a, base, roll, afterMiss) {
     }
     flow.replaceChildren(el('p', 'ft-note', note));
     useMark(flow, false);
+    ctx.trayMean?.('Мимо');
     // после промаха, пока ход не пошёл дальше: переброс («Ищущее заклинание» — только атака заклинанием, «Безошибочная
     // точность») и прибавка к этому броску (Удача, Сосредоточенное прицеливание, Любимчик богов)
     const hookOf = (/** @type {any} */ x) => ctx.rules.acts.get(x.id)?.a?.hook;
@@ -2953,13 +2954,17 @@ function byWords(by) {
 /**
  * После попадания: что можно добавить (кары, Скрытая атака, приёмы) и урон одним броском.
  * quick — после «Попал»: если выбирать нечего (ни кар, ни приёмов, ни Дикого атакующего), урон бросается сразу.
- * @param {any} ctx @param {HTMLElement} flow @param {any} a @param {{with: string, slot?: number, power?: boolean, opp?: boolean, ready?: boolean}} base @param {boolean} crit
+ * @param {any} ctx @param {HTMLElement} flow @param {any} a @param {{with: string, slot?: number, power?: boolean, opp?: boolean, ready?: boolean, leap?: boolean, blow?: (hits: boolean[]) => void}} base0 @param {boolean} crit
  * @param {boolean} [quick]
  */
-function dmgStep(ctx, flow, a, base, crit, quick) {
+function dmgStep(ctx, flow, a, base0, crit, quick) {
+  // удар самой вещью (алхимический огонь): урон бросает её же команда
+  if (base0.blow) { base0.blow([crit]); return; }
   flow.replaceChildren();
   useMark(flow, true, 1);
-  const foe = pickedFoe(ctx);
+  // перескочивший снаряд бьёт другую цель: отмеченной на «Поле боя» его урон не идёт
+  const { leap, ...base } = base0;
+  const foe = leap ? undefined : pickedFoe(ctx);
   const o = offers(ctx.hero, { t: 'my-hit', with: base.with, crit, ...(foe ? { foe } : {}) }, ctx.rules);
   const chosen = addPicker(flow, o);
   // Дикий атакующий: раз в ход кости урона оружия дважды, берётся лучшее
@@ -2971,6 +2976,7 @@ function dmgStep(ctx, flow, a, base, crit, quick) {
     const cmd = { t: 'attack', ...base, mode: crit ? 'crit' : 'dmg', ...(foe ? { foe } : {}), ...(add.length ? { add } : {}), ...(savage ? { savage: true } : {}) };
     const shown = (/** @type {any} */ r) => {
       dmgResult(ctx, flow, r);
+      if (r.out.chaos?.leap) flow.append(leapAsk(ctx, flow, a, base));
       afterRolls(ctx, flow, dmgEvent(ctx, base, r.out.dmg));
       if (!base.opp && !base.ready) twfNext(ctx, flow, a);
       useTail(ctx, flow, false);
@@ -2980,12 +2986,12 @@ function dmgStep(ctx, flow, a, base, crit, quick) {
       const r = ctx.play(c, (/** @type {any} */ r2) => {
         ctx.redraw();
         // «Отменить бросок» в лотке: урона не было — снова выбор в шторке
-        if (r2.cancelled) { dmgStep(ctx, flow, a, base, crit); return; }
+        if (r2.cancelled) { dmgStep(ctx, flow, a, base0, crit); return; }
         shown(r2);
       });
       if (r.no) {
         if (r.no.need) { askNeed(ctx, out, r.no, c, send); return; }
-        noLine(ctx, out, r.no, () => dmgStep(ctx, flow, a, base, crit));
+        noLine(ctx, out, r.no, () => dmgStep(ctx, flow, a, base0, crit));
         return;
       }
       ctx.redraw();
@@ -2996,11 +3002,13 @@ function dmgStep(ctx, flow, a, base, crit, quick) {
   go.textContent = crit ? 'Бросить урон крита' : 'Бросить урон';
   flow.append(go, out);
   reveal(flow);
+  // Урон без кубиков (кулак: 1 + Сила): лежать в лотке нечему, поэтому есть что добавить (приём, кара) — выбор здесь, до урона
+  const flat = !/d/.test(String(a.dmg ?? 'd'));
   // «Попал» в лотке: урон сразу в тот же лоток, добавки (кары, Скрытая атака, Дикий атакующий) выбираются там же,
   // пока кубики в руке (Алексей 2026-12-19: «чтобы не было промежуточного момента, что лоток закрывается и открывается»).
   // Без лотка (проверки экранов) — как раньше: есть что выбрать — выбор в шторке
   const tray = !(/** @type {any} */ (globalThis).APP_TRAY_OFF);
-  if (quick && (tray || (!a.savage && !o.list.some((x) => x.can && !x.auto)))) go.click();
+  if (quick && ((tray && !flat) || (!a.savage && !o.list.some((x) => x.can && !x.auto)))) go.click();
 }
 
 /**
@@ -3040,18 +3048,89 @@ function addPicker(flow, o) {
   return chosen;
 }
 
+/** «: дробящий, огонь» — виды урона без чисел. @param {Record<string, number>} by */
+const kindsOf = (by) => { const w = Object.keys(by || {}).map((t) => dmgWord(t)).filter(Boolean); return w.length ? `: ${w.join(', ')}` : ''; };
+
+/**
+ * Снаряд хаоса, на двух к8 выпало одно число: снаряд перескакивает на другое существо в 30 футах — новая атака и новый
+ * урон, ячейка уже заплачена. Кнопка бросает эту атаку в том же окне; цель на «Поле боя» другая, поэтому не передаётся.
+ * @param {any} ctx @param {HTMLElement} flow @param {any} a @param {any} base
+ */
+function leapAsk(ctx, flow, a, base) {
+  const box = el('div', 'ft-leap');
+  const out = el('div', 'ft-note');
+  const next = { with: base.with, ...(base.slot ? { slot: base.slot } : {}), leap: true };
+  const go = btn('cond-b sg-go', () => {
+    const was = [...flow.childNodes];
+    const r = ctx.play({ t: 'attack', with: next.with, ...(next.slot ? { slot: next.slot } : {}), ray: true, ...(ctx.adv ? { adv: ctx.adv } : {}) }, (/** @type {any} */ r2) => {
+      ctx.redraw();
+      // «Отменить бросок»: снаряд ещё не перескочил — снова итог урона с этой кнопкой
+      if (r2.cancelled) { flow.replaceChildren(...was); useMark(flow, false, 1); return; }
+      hitResult(ctx, flow, a, next, logOf(ctx, r2.out.attack?.roll ?? r2.out.roll));
+    });
+    if (r.no) { noLine(ctx, out, r.no, () => out.replaceChildren()); return; }
+    ctx.redraw();
+    // вопрос про волну дикой магии ещё не отвечен — он вернётся в самом конце
+    if (was.some((x) => /** @type {Element} */ (x).classList?.contains('sg-ask'))) flow.dataset.surge = '1';
+    hitResult(ctx, flow, a, next, logOf(ctx, r.out.attack?.roll));
+  });
+  go.textContent = 'Бросить атаку по новой цели';
+  box.append(el('p', 'ft-note', 'На двух к8 одно число: снаряд перескакивает на другое существо в 30 футах от цели. Мастер назовёт кого.'), go, out);
+  return box;
+}
+
+/** Прибавки к урону по отмеченной цели, у которых нет кубика (Проклятие: + бонус мастерства), словами. @param {any} ctx @param {any} r */
+const plusWords = (ctx, r) => (r.out.plus || []).map((/** @type {any} */ x) => `ещё ${x.n} · ${ctx.rules.acts.get(x.from)?.a?.n || ctx.rules.spells.get(x.from)?.n || 'по отмеченной цели'}`).join(', ');
+
+/** Заметка умения предложением: «Провал — сбита с ног.» @param {string|undefined} note */
+const noteLine = (note) => (note ? `${note.charAt(0).toUpperCase()}${note.slice(1)}${/[.!?]$/.test(note) ? '' : '.'}` : '');
+
+/**
+ * Что сказать мастеру о добавках к удару (приём, особый выстрел, кара, яд на клинке): спасбросок цели со Сл и что решает
+ * провал; урон, который в сумму удара не входит (Град шипов, Широкий удар). Без этого приём бросал кость урона, а о
+ * спасброске цели окно молчало.
+ * @param {any} ctx @param {any} r ответ ядра на урон @returns {string[]}
+ */
+function addLines(ctx, r) {
+  const apart = new Set(r.out.apart?.rolls || []);
+  /** @type {string[]} */
+  const out = [];
+  for (const x of r.out.adds || []) {
+    const own = (x.rolls || []).filter((/** @type {string} */ id) => apart.has(id));
+    if (!x.save && !own.length) continue;
+    const view = (ctx.sheet.acts || []).find((/** @type {any} */ a) => a.id === x.act);
+    const def = ctx.rules.acts.get(x.act)?.a || view || {};
+    const spell = ctx.rules.spells.get(view?.src?.id) || ctx.rules.spells.get(String(x.act).replace(/-hit$/, ''));
+    const n = own.reduce((/** @type {number} */ k, /** @type {string} */ id) => k + (logOf(ctx, id)?.total || 0), 0);
+    const kind = own.length ? dmgWord(logOf(ctx, own[0])?.tags?.[0]) : '';
+    out.push([
+      `${def.n || view?.n || spell?.n || 'Добавка'}.`,
+      own.length ? `Отдельно ${n} (${kind || 'урон'}), в сумму удара не входит.` : '',
+      x.save ? saveWords(ctx, { save: x.save }, { out: { use: { rolls: x.rolls, save: x.save } } }) : '',
+      noteLine(def.note || spell?.note),
+    ].filter(Boolean).join(' '));
+  }
+  return out;
+}
+
 /** Итог урона: сумма и по видам; отдельный урон (Град шипов) отдельной строкой. @param {any} r */
 function dmgResult(ctx, flow, r) {
   flow.replaceChildren();
   useMark(flow, false, 1);
   const win = inWin(flow);
   const sum = r.out.sum || { total: 0, by: {} };
+  /** @type {any[]} */
+  const rolls = (r.events || []).filter((/** @type {any} */ e) => e.t === 'roll');
   const res = el('div', 'ft-roll');
-  res.append(rollAt(el('b', 'ft-roll-v', `${sum.total}`), (r.events || []).filter((/** @type {any} */ e) => e.t === 'roll').map((/** @type {any} */ e) => e.id)), el('span', '', byWords(sum.by)));
-  // в окне применения сумма и виды урона стоят на стекле у кубиков
+  res.append(rollAt(el('b', 'ft-roll-v', `${sum.total}`), rolls.map((e) => e.id)), el('span', '', byWords(sum.by)));
+  // в окне применения сумма и виды урона стоят на стекле у кубиков; ни одного кубика — число встаёт туда само
   if (!win) flow.append(res);
-  if (r.out.chaos) flow.append(el('p', 'drawer-foot', `Снаряд хаоса: вид урона выбран из выпавшего (${r.out.chaos.types.map(dmgWord).join(' или ')})${r.out.chaos.leap ? '. Выпал дубль: снаряд перескакивает на новую цель' : ''}.`));
-  if (r.out.apart?.total) flow.append(el('p', 'ft-note', `Отдельно: ${r.out.apart.total} (${byWords(r.out.apart.by)}) — по цели и тем, кто рядом, со спасброском.`));
+  else if (!rolls.some((e) => e.dice?.length)) ctx.trayFlat?.(sum.total, `Назовите урон мастеру${kindsOf(sum.by)}`, rolls[0]);
+  else ctx.trayTotal?.({ total: sum.total, apart: r.out.apart?.rolls, plus: plusWords(ctx, r) });
+  // Снаряд хаоса: вид урона — по одной из двух к8, какой из двух, выбирает игрок
+  const kinds = (r.out.chaos?.types || []).map((/** @type {string} */ t) => dmgWord(t));
+  if (kinds.length) flow.append(el('p', 'ft-note', kinds.length > 1 ? `Вид урона решили к8: ${kinds.join(' или ')}. Выберите один и назовите мастеру.` : `Вид урона решили к8: ${kinds[0]}.`));
+  for (const t of addLines(ctx, r)) flow.append(el('p', 'ft-note', t));
   for (const x of r.out.adds || []) if (x.spent === 'stay') flow.append(el('p', 'drawer-foot', `${ctx.rules.spells.get(x.act)?.n || ctx.rules.acts.get(x.act)?.a?.n || x.act}: эффект остаётся на цели.`));
   if (!win) flow.append(el('p', 'drawer-foot', 'Назовите урон мастеру.'));
   reveal(flow);
@@ -3073,7 +3152,9 @@ function spellStep(ctx, flow, a, rec, sp, mode = {}) {
   // несколько лучей (Палящий луч, Мистический заряд): бросать попадания все сразу или по одному
   const multi = !!rec.atk && rec.rep !== undefined;
   if (multi) flow.append(wayRow(ctx, 'rayHit', 'Броски попадания', redo));
-  castButtons(ctx, flow, rec, sp, (r, cmd) => {
+  /** Ответы мастера по лучам этого накладывания: бросок изменили умением — у нетронутых лучей ответ остаётся. @type {RaySaid | undefined} */
+  let raysSaid;
+  castButtons(ctx, flow, rec, sp, (r, cmd, again) => {
     const ids = r.out.cast?.rolls || [];
     const atkRolls = ids.map((/** @type {string} */ id) => logOf(ctx, id)).filter((/** @type {any} */ x) => x?.kind === 'attack');
     const atkRoll = atkRolls[0];
@@ -3083,14 +3164,14 @@ function spellStep(ctx, flow, a, rec, sp, mode = {}) {
     const n = r.out.cast?.rays || atkRolls.length;
     const ww = withWords(ctx, r, cmd);
     if (n > 1) {
-      raysStep(ctx, flow, { with: rec.id, ...(cmd.slot ? { slot: cmd.slot } : {}) }, n, atkRolls, surge);
+      raysSaid = raysStep(ctx, flow, { with: rec.id, ...(cmd.slot ? { slot: cmd.slot } : {}) }, n, atkRolls, surge, again ? raysSaid : undefined);
       if (ww) flow.append(el('p', 'ft-note act-with', ww));
       return;
     }
     if (atkRoll) {
       hitResult(ctx, flow, a, { with: rec.id, ...(cmd.slot ? { slot: cmd.slot } : {}) }, atkRoll);
       if (ww) flow.append(el('p', 'ft-note act-with', ww));
-      if (surge && !inWin(flow)) flow.append(surgeAsk(ctx));
+      if (surge && !inWin(flow)) flow.append(surgeAsk(ctx, flow));
       return;
     }
     flow.replaceChildren();
@@ -3107,7 +3188,7 @@ function spellStep(ctx, flow, a, rec, sp, mode = {}) {
     flow.append(el('p', 'ft-note', [`${rec.n}: наложено${cmd.slot ? `, ячейка ${roman(cmd.slot)} круга` : ''}.`,
       a.dc ? `Цели бросают спасбросок ${AB_SAVE[a.save] || a.save} против Сл ${a.dc}${a.half ? ': при успехе половина урона' : ''}.` : '',
       a.rep && dmg.length > 1 ? 'Каждый снаряд — своей цели или одной, как решите.' : ''].filter(Boolean).join(' ')));
-    if (surge && !win) flow.append(surgeAsk(ctx));
+    if (surge && !win) flow.append(surgeAsk(ctx, flow));
     useTail(ctx, flow, false);
     reveal(flow);
   }, multi ? () => (ctx.ui.rayHit === 'one' ? { one: true } : {}) : undefined, { ...mode, roll: a.hit !== undefined && !mode.prep });
@@ -3137,13 +3218,54 @@ function wayRow(ctx, key, label, redo) {
   return wrap;
 }
 
+/** @typedef {{list: any[], said: Map<number, boolean>}} RaySaid броски лучей и ответы мастера по ним */
+
 /**
- * Лучи заклинания: брошенные попадания списком, игрок отмечает попавшие (крит попал сам, 1 на кубике — мимо);
+ * Луч и ответ мастера по нему (Алексей 2026-12-23: «сразу отмечено мимо, хотя я ничего не выбирал… у меня не
+ * спрашивали, попал я или не попал»): число и две кнопки «Попал / Мимо», как у одиночной атаки. Заранее не отмечено
+ * ничего. 20 и 1 на кубике решают сами: вместо кнопок слово.
+ * @param {any} ctx @param {number} i @param {any} roll @param {boolean|undefined} ans ответ: попал, мимо или ещё не сказали
+ * @param {(v: boolean) => void} set @param {boolean} win карточка стоит в окне применения: число и кубик уже на стекле
+ * @param {string} [one] чей это бросок: «Луч» или «Атака» (три щупальца жезла)
+ */
+function rayCard(ctx, i, roll, ans, set, win, one = 'Луч') {
+  const card = el('div', 'ft-ray');
+  card.dataset.ray = String(i + 1);
+  card.setAttribute('role', 'group');
+  card.setAttribute('aria-label', `${one} ${i + 1}: ${roll?.total ?? '?'}`);
+  const t = el('div', 'ft-ray-t');
+  t.append(el('b', '', `${one} ${i + 1}: ${roll?.total ?? '?'}`));
+  if (!win && roll) t.append(explainTap(ctx, el('span', '', `к20: ${d20Text(roll)} ${signed(roll.mod)}`), roll));
+  card.append(t);
+  if (roll?.crit || roll?.fumble) {
+    card.classList.add(roll.crit ? 'is-auto' : 'is-no');
+    card.append(el('span', 'ft-ray-auto', roll.crit ? (win ? 'Крит' : '20 на кубике: крит, кости урона вдвое') : (win ? '1: мимо' : '1 на кубике: мимо, что бы ни было')));
+    return card;
+  }
+  const row = el('div', 'ft-ray-a');
+  for (const [v, n] of /** @type {[boolean, string][]} */ ([[true, 'Попал'], [false, 'Мимо']])) {
+    const b = btn('ft-ray-b', () => set(v));
+    b.dataset.hit = v ? '1' : '0';
+    b.textContent = n;
+    b.classList.toggle('is-on', ans === v);
+    b.setAttribute('aria-pressed', String(ans === v));
+    row.append(b);
+  }
+  card.append(row);
+  return card;
+}
+
+/**
+ * Лучи заклинания: у каждого брошенного луча свой ответ мастера (rayCard), урон идёт, когда ответ есть у всех;
  * «по одному» — кнопка следующего луча, перед ним можно сменить преимущество. Потом урон попавших.
  * @param {any} ctx @param {HTMLElement} flow @param {{with: string, slot?: number, power?: boolean}} base @param {number} n сколько лучей
  * @param {any[]} rolls уже брошенные атаки (все сразу — все) @param {boolean} surge
+ * @param {RaySaid} [was] ответы до того, как бросок изменили: остаются у лучей, чьё число не поменялось
+ * @param {(hits: boolean[]) => void} [blow] это не лучи, а несколько атак вещи одним нажатием (три щупальца жезла):
+ *   урон попавших бросает команда вещи (true — крит)
+ * @returns {RaySaid}
  */
-function raysStep(ctx, flow, base, n, rolls, surge) {
+function raysStep(ctx, flow, base, n, rolls, surge, was, blow) {
   const list = rolls.slice();
   useMark(flow, true, 0);
   /** К лучу, пока мастер не ответил (Везунчик после броска, Направляемый удар): в лотке «Можно ещё». @param {any} roll @param {string} [foe] */
@@ -3155,48 +3277,35 @@ function raysStep(ctx, flow, base, n, rolls, surge) {
     const foe = pickedFoe(ctx);
     const first = list.find((x) => x && !x.fumble);
     if (first) ctx.trayMore?.(first.id, () => list.flatMap((x, i) => (!x || x.fumble ? [] : attackItems(ctx, { t: 'attack', with: base.with, roll: x.id, ...(foe ? { foe } : {}) })
-      .map((it) => ({ ...it, key: `${it.key}@${i + 1}`, n: `${it.n} · луч ${i + 1}` })))));
+      .map((it) => ({ ...it, key: `${it.key}@${i + 1}`, n: `${it.n} · ${blow ? 'атака' : 'луч'} ${i + 1}` })))));
   }
-  /** @type {Set<number>} */
-  const hit = new Set();
-  list.forEach((x, i) => { if (x?.crit) hit.add(i); });
+  /** Ответ мастера по лучам: номер → попал; ещё не сказали — номера нет. @type {Map<number, boolean>} */
+  const said = new Map([...(was?.said || [])].filter(([i]) => list[i] && list[i].total === was?.list[i]?.total));
+  /** 20 и 1 на кубике мастеру решать не надо. @param {number} i */
+  const auto = (i) => !!(list[i]?.crit || list[i]?.fumble);
+  const isHit = (/** @type {number} */ i) => !!list[i]?.crit || (!list[i]?.fumble && said.get(i) === true);
   const out = el('div', 'ft-note');
   const draw = () => {
     flow.replaceChildren();
     useMark(flow, true, 0);
-    // в окне применения числа лучей стоят на стекле у кубиков: здесь только ответ мастера по каждому, отметками в ряд
+    // в окне применения числа лучей стоят на стекле у кубиков: здесь только вопрос и ответ мастера по каждому
     const win = inWin(flow);
-    if (!win) flow.append(el('h3', 'ft-h3', list.length < n ? `Лучи: брошено ${list.length} из ${n}` : `Лучи: ${n}`));
-    const rays = win ? el('div', 'ft-rays') : flow;
-    if (win && list.length) flow.append(rays);
-    list.forEach((roll, i) => {
-      const st = el('span', 'ft-ray-s');
-      const word = () => { st.textContent = roll?.crit ? 'крит' : roll?.fumble ? '1: мимо' : hit.has(i) ? 'попал' : 'мимо'; };
-      const card = btn('ft-offer ft-add-o ft-ray', () => {
-        if (roll?.crit || roll?.fumble) return;
-        if (hit.has(i)) hit.delete(i); else hit.add(i);
-        card.classList.toggle('is-on', hit.has(i));
-        card.setAttribute('aria-pressed', String(hit.has(i)));
-        word();
+    if (!win && !blow) flow.append(el('h3', 'ft-h3', list.length < n ? `Лучи: брошено ${list.length} из ${n}` : `Лучи: ${n}`));
+    if (list.length) {
+      const free = list.some((_, i) => !auto(i));
+      if (free) flow.append(el('p', 'ft-note ft-ray-q', list.length > 1 ? `Что сказал мастер про ${blow ? 'каждую атаку' : 'каждый луч'}?` : 'Что сказал мастер?'));
+      const rays = el('div', 'ft-rays');
+      list.forEach((roll, i) => rays.append(rayCard(ctx, i, roll, said.get(i), (v) => {
+        said.set(i, v);
+        for (const b of rays.querySelectorAll(`[data-ray="${i + 1}"] .ft-ray-b`)) {
+          const on = /** @type {HTMLElement} */ (b).dataset.hit === (v ? '1' : '0');
+          b.classList.toggle('is-on', on);
+          b.setAttribute('aria-pressed', String(on));
+        }
         drawGo();
-      });
-      card.dataset.ray = String(i + 1);
-      card.setAttribute('aria-pressed', String(hit.has(i)));
-      if (hit.has(i)) card.classList.add('is-on');
-      if (roll?.crit) card.classList.add('is-auto');
-      if (roll?.fumble) card.classList.add('is-no');
-      const t = el('span', 'ft-offer-t');
-      if (win) {
-        word();
-        t.append(el('b', '', `Луч ${i + 1}: ${roll?.total ?? '?'}`), st);
-      } else {
-        t.append(el('b', '', `Луч ${i + 1}: ${roll?.total ?? '?'}`), roll ? explainTap(ctx, el('span', '', `к20: ${d20Text(roll)} ${signed(roll.mod)}`), roll) : el('span', '', ''));
-        if (roll?.crit) t.append(el('span', 'ft-ask', '20 на кубике: критическое попадание, кости урона вдвое.'));
-        if (roll?.fumble) t.append(el('span', 'ft-no', '1 на кубике: мимо, что бы ни было.'));
-      }
-      card.append(el('i', 'ft-tick'), t);
-      rays.append(card);
-    });
+      }, win, blow ? 'Атака' : 'Луч')));
+      flow.append(rays);
+    }
     if (list.length < n) {
       if (!ctx.useOn?.()) flow.append(modeRow(ctx, draw));
       const fl = foeLine(ctx);
@@ -3209,11 +3318,12 @@ function raysStep(ctx, flow, base, n, rolls, surge) {
           ctx.redraw();
           if (r2.cancelled) {
             list.splice(k, 1);
-            hit.delete(k);
+            said.delete(k);
           } else {
             const now = logOf(ctx, r2.out?.attack?.roll ?? r2.out?.roll ?? list[k]?.id);
+            // число стало другим — мастер отвечает заново
+            if (now?.total !== list[k]?.total) said.delete(k);
             list[k] = now;
-            if (now?.crit) hit.add(k); else if (now?.fumble) hit.delete(k);
             more(now, foe);
           }
           draw();
@@ -3221,7 +3331,6 @@ function raysStep(ctx, flow, base, n, rolls, surge) {
         if (r.no) { noLine(ctx, out, r.no, draw); return; }
         ctx.redraw();
         const roll = logOf(ctx, r.out.attack?.roll);
-        if (roll?.crit) hit.add(list.length);
         list.push(roll);
         more(roll, foe);
         draw();
@@ -3229,42 +3338,67 @@ function raysStep(ctx, flow, base, n, rolls, surge) {
       go.textContent = `Бросить луч ${list.length + 1} из ${n}`;
       flow.append(go);
     }
-    if (list.length && !win) flow.append(el('p', 'ft-note', list.length < n ? 'Назовите число мастеру и отметьте луч, если он попал.' : 'Назовите числа мастеру и отметьте лучи, которые попали.'));
     flow.append(goBox, out);
-    if (surge && !win) flow.append(surgeAsk(ctx));
+    if (surge && !win) flow.append(surgeAsk(ctx, flow));
     drawGo();
     reveal(flow);
   };
   const goBox = el('div', 'ft-ray-go');
+  /** Все лучи мимо: урона не будет, применение кончилось. */
+  const noHits = () => {
+    flow.replaceChildren(el('p', 'ft-note', blow ? 'Все атаки мимо.' : 'Все лучи мимо.'));
+    useMark(flow, false);
+    useTail(ctx, flow, true);
+  };
+  /** Кнопки под лучами: пока ответа нет — ответ сразу по всем; ответили по каждому — урон попавших. */
   const drawGo = () => {
     goBox.replaceChildren();
     if (list.length < n) return;
-    const hits = [...hit].sort((x, y) => x - y);
-    if (!hits.length) {
-      const miss = btn('go go-2', () => {
-        flow.replaceChildren(el('p', 'ft-note', 'Все лучи мимо.'));
-        useMark(flow, false);
-        useTail(ctx, flow, true);
-      });
-      miss.textContent = 'Все мимо';
-      goBox.append(miss);
+    const row = el('div', 'ft-two');
+    /** @param {string} cls @param {string} text @param {() => void} f */
+    const add = (cls, text, f) => {
+      const b = btn(cls, f);
+      b.textContent = text;
+      row.append(b);
+    };
+    const open = list.map((_, i) => i).filter((i) => !auto(i) && !said.has(i));
+    goBox.append(row);
+    if (open.length) {
+      // «Попали все» отвечает за все лучи без ответа разом; часть уже отмечена (или крит) — за остальные
+      const rest = open.length < n;
+      if (open.length > 1 || !rest) {
+        add('go', rest ? 'Остальные попали' : 'Попали все', () => { for (const i of open) said.set(i, true); draw(); });
+        add('go go-2', rest ? 'Остальные мимо' : 'Все мимо', () => {
+          for (const i of open) said.set(i, false);
+          if (list.some((_, i) => isHit(i))) draw(); else noHits();
+        });
+      } else add('go is-wait', `Ответьте про ${blow ? 'атаку' : 'луч'} ${open[0] + 1}`, () => {});
+      const w = row.querySelector('.is-wait');
+      if (w) /** @type {HTMLButtonElement} */ (w).disabled = true;
+      row.classList.toggle('ft-two', !w);
       return;
     }
-    const row = el('div', 'ft-two');
-    const all = btn('go', () => raysDmg(ctx, flow, base, hits.map((i) => ({ i, crit: !!list[i]?.crit })), 'all'));
-    all.textContent = hits.length > 1 ? `Урон ${hits.length} лучей разом` : 'Урон луча';
-    row.append(all);
-    if (hits.length > 1) {
-      const one = btn('go go-2', () => raysDmg(ctx, flow, base, hits.map((i) => ({ i, crit: !!list[i]?.crit })), 'one'));
-      one.textContent = 'Урон по очереди';
-      row.append(one);
-    } else row.classList.remove('ft-two');
-    goBox.append(row);
+    const hits = list.map((_, i) => i).filter(isHit);
+    if (!hits.length) {
+      add('go', 'Все мимо: закончить', noHits);
+      row.classList.remove('ft-two');
+      return;
+    }
+    if (blow) {
+      add('go', 'Бросить урон', () => blow(hits.map((i) => !!list[i]?.crit)));
+      row.classList.remove('ft-two');
+      return;
+    }
+    const dmg = (/** @type {'all'|'one'} */ way) => raysDmg(ctx, flow, base, hits.map((i) => ({ i, crit: !!list[i]?.crit })), way);
+    add('go', hits.length > 1 ? `Урон ${hits.length} лучей разом` : `Урон луча ${hits[0] + 1}`, () => dmg('all'));
+    if (hits.length > 1) add('go go-2', 'Урон по очереди', () => dmg('one'));
+    else row.classList.remove('ft-two');
   };
   draw();
   // окно применения, лучи по одному: ячейка уже потрачена, поэтому первый луч летит сразу — применение с первого
   // же шага идёт в окне, где его нельзя закрыть молча
   if (ctx.useOn?.() && !list.length) /** @type {HTMLElement|null} */ (flow.querySelector('button.go'))?.click();
+  return { list, said };
 }
 
 /**
@@ -3305,6 +3439,8 @@ function raysDmg(ctx, flow, base, hits, way) {
       });
     }
   };
+  /** На стекле у каждой строки урона видно, какой это луч: мастер спросит, по кому сколько. @param {any} r @param {Array<{i: number, crit: boolean}>} part */
+  const nameRays = (r, part) => ctx.trayNames?.(Object.fromEntries((r.out.rays || []).flatMap((/** @type {any} */ x, /** @type {number} */ k) => (x.rolls || []).map((/** @type {string} */ id) => [id, `Луч ${part[k].i + 1}`]))));
   const pick = () => o.list.filter((x) => chosen.has(x.id)).map((x) => x.cmd);
   /** @param {number} from @param {number} count */
   const roll = (from, count) => {
@@ -3318,7 +3454,7 @@ function raysDmg(ctx, flow, base, hits, way) {
         // «Отменить бросок» («бросаю сам»): этого урона не было — снова кнопка броска
         if (r2.cancelled) parts.length = at;
         // к кубикам урона применили умение: бросок прошёл заново, итог новый
-        else parts[at] = { r: r2, part };
+        else { parts[at] = { r: r2, part }; nameRays(r2, part); }
         sumUp();
         show();
       });
@@ -3331,6 +3467,7 @@ function raysDmg(ctx, flow, base, hits, way) {
       // добавки выбраны и потрачены: переключатели больше не нужны
       for (const e of flow.querySelectorAll('.ft-add-o, .ft-h3, .drawer-foot')) e.remove();
       parts[at] = { r, part };
+      nameRays(r, part);
       sumUp();
       out.replaceChildren();
       show();
@@ -3381,7 +3518,7 @@ function raysDmg(ctx, flow, base, hits, way) {
  * узел для окна применения версии 2.0. Его кладут в карточку и называют в миг нажатия, прямо перед ctx.play:
  * бросок с кубиками перенесёт узел в окно. После конца применения окно под ним рисуется заново (info.after).
  * Нынешний вид или показ бросков выключен — null.
- * @param {any} ctx @param {HTMLElement} host где узел постоит в карточке @param {{name: string, tile?: () => (HTMLElement|null), after?: (how: 'done'|'undo') => void}} info
+ * @param {any} ctx @param {HTMLElement} host где узел постоит в карточке @param {{name: string, tile?: () => (HTMLElement|null), steps?: string[], after?: (how: 'done'|'undo') => void}} info
  */
 export function useOne(ctx, host, info) {
   if (!ctx.useOn?.()) return null;
@@ -3405,6 +3542,100 @@ export function useOneDone(flow, text) {
   return true;
 }
 
+// ——— дело вещи с броском атаки ———
+// Свиток «Палящий луч», диадема, алхимический огонь, щит-бумеранг, щупальца жезла. Раньше такая вещь бросала атаку и
+// урон разом (или урона не давала вовсе), а «попал или мимо» никто не спрашивал. В окне применения версии 2.0 теперь те
+// же два шага, что у обычной атаки: бросок атаки → ответ мастера → урон (Алексей 2026-12-23: «везде в других местах тоже
+// найти, тоже исправить»).
+
+/** Удар самой вещью: бросок атаки есть, а строки атаки на листе нет. @param {any} ctx @param {any} a @returns {any} */
+function blowDef(ctx, a) {
+  const d = ctx.rules.acts?.get?.(a.id)?.a;
+  return d?.atk && d.hit !== undefined && !a.row && !d.spell ? d : null;
+}
+
+/** Заклинание, которое наложит вещь: своё, записанное на свитке или названное при чтении. @param {any} ctx @param {any} a @param {any} [cmd] @returns {any} */
+function blowSpell(ctx, a, cmd) {
+  const d = ctx.rules.acts?.get?.(a.id)?.a;
+  const sp = d?.scroll !== undefined || d?.store ? (ctx.hero.bag?.items || []).find((/** @type {any} */ x) => x.uid === a.item)?.sp : undefined;
+  return ctx.rules.spells.get(a.spell ?? d?.spell ?? cmd?.opts?.scroll ?? sp) || null;
+}
+
+/**
+ * Шаги строки «Попадание — Урон» для дела вещи; без броска атаки — нет.
+ * @param {any} ctx @param {any} a @param {any} [cmd] @returns {string[]|undefined}
+ */
+export function blowSteps(ctx, a, cmd) {
+  const d = blowDef(ctx, a);
+  const sp = d ? null : blowSpell(ctx, a, cmd);
+  if (!d && !sp?.atk) return undefined;
+  return (d || sp).dmg ? ['Попадание', 'Урон'] : undefined;
+}
+
+/**
+ * Команда дела вещи для окна применения: удар вещью — по шагам, к броску атаки — «Мастер сказал» и вдохновение.
+ * @param {any} ctx @param {any} a @param {any} cmd
+ */
+export function blowCmd(ctx, a, cmd) {
+  if (!ctx.useOn?.() || cmd.t !== 'use' || cmd.mode) return cmd;
+  const d = blowDef(ctx, a);
+  if (!d && !blowSpell(ctx, a, cmd)?.atk) return cmd;
+  const insp = ctx.ui.insp && !inspReroll(ctx.hero, ctx.rules);
+  return { ...cmd, ...(d ? { mode: 'hit' } : {}), ...(ctx.adv ? { adv: ctx.adv } : {}), ...(insp ? { insp: true } : {}) };
+}
+
+/**
+ * Дело вещи бросило атаку в окне применения: спросить «попал или мимо», потом урон. Другое дело — false, итог
+ * показывает сама карточка. Бросок изменили в окне (преимущество, Везунчик) — зовут снова с тем же o.
+ * @param {any} ctx @param {HTMLElement|null} flow @param {any} a @param {any} r ответ ядра
+ * @param {{end: (r: any) => void, ids?: string[], rays?: RaySaid, cast?: any}} o end — итог после урона; остальное — память шага
+ */
+export function blowNext(ctx, flow, a, r, o) {
+  if (!flow || !inWin(flow)) return false;
+  if (r.out?.cast) {
+    o.cast = r.out.cast;
+    o.ids = (r.out.cast.rolls || []).filter((/** @type {string} */ id) => logOf(ctx, id)?.kind === 'attack');
+  } else if (r.out?.attack) o.ids = (r.out.attacks || [r.out.attack]).map((/** @type {any} */ x) => x.roll);
+  if (!o.ids?.length || (!o.cast && !blowDef(ctx, a))) return false;
+  ctx.ui.insp = false;
+  const rolls = o.ids.map((id) => logOf(ctx, id));
+  if (o.cast) {
+    const base = { with: o.cast.spell, ...(o.cast.slot ? { slot: o.cast.slot } : {}) };
+    if (rolls.length > 1) o.rays = raysStep(ctx, flow, base, rolls.length, rolls, false, o.rays);
+    else hitResult(ctx, flow, ctx.sheet.shot || { with: o.cast.spell, kind: 'spell' }, base, rolls[0]);
+    return true;
+  }
+  const def = blowDef(ctx, a);
+  /** @param {boolean[]} hits попавшие, true — крит */
+  const blow = (hits) => {
+    // урона у вещи нет (железные ленты): «Попал» — уже итог, что делать с целью, скажет её описание
+    if (!def.dmg && !def.roll) { ctx.trayMean?.('Попал'); o.end({ ...r, out: { use: { act: a.id, rolls: [] } } }); return; }
+    useMark(flow, true, 1);
+    /** @param {any} r2 */
+    const shown = (r2) => {
+      const ids = /** @type {string[]} */ (r2.out?.use?.rolls || []);
+      const dmg = ids.map((id) => logOf(ctx, id)).filter((/** @type {any} */ e) => e?.kind === 'dmg');
+      if (hits.length > 1) ctx.trayNames?.(Object.fromEntries(dmg.map((/** @type {any} */ e, /** @type {number} */ i) => [e.id, `Атака ${Math.floor(i / (dmg.length / hits.length)) + 1}`])));
+      if (dmg.length && !dmg.some((/** @type {any} */ e) => e.dice?.length)) ctx.trayFlat?.(dmg.reduce((/** @type {number} */ n, /** @type {any} */ e) => n + e.total, 0), 'Назовите урон мастеру', dmg[0]);
+      o.end(r2);
+      useTail(ctx, flow, false);
+    };
+    const r1 = ctx.play({ t: 'use', act: a.id, mode: 'dmg', hits }, (/** @type {any} */ r2) => {
+      ctx.redraw();
+      // «Отменить бросок», пока кубики урона в руке: снова вопрос «попал или мимо»
+      if (r2.cancelled) { blowNext(ctx, flow, a, r, o); return; }
+      if (r2.out?.use) shown(r2);
+    });
+    if (r1.no) { noLine(ctx, flow, r1.no, () => blowNext(ctx, flow, a, r, o)); return; }
+    ctx.redraw();
+    shown(r1);
+  };
+  const base = { with: a.id, blow };
+  if (rolls.length > 1) o.rays = raysStep(ctx, flow, base, rolls.length, rolls, false, o.rays, blow);
+  else hitResult(ctx, flow, a, base, rolls[0]);
+  return true;
+}
+
 /**
  * Конец применения в окне 2.0 (шаги стоят в его панели). Отложенный вопрос о волне дикой магии встаёт здесь, а не
  * посреди шагов. Если сказать больше нечего (plain: «Мимо» уже ответ игрока) и шаг ничего не предлагает, окно и
@@ -3415,7 +3646,7 @@ export function useTail(ctx, flow, plain) {
   if (!inWin(flow)) return;
   if (flow.dataset.surge) {
     delete flow.dataset.surge;
-    flow.append(surgeAsk(ctx));
+    flow.append(surgeAsk(ctx, flow));
     return;
   }
   if (plain && !flow.querySelector('button')) ctx.useClose?.();
@@ -3640,7 +3871,7 @@ function withPicked(cmd, p) {
 
 /**
  * Кнопки «наложить»: заговор — одна; заклинание круга — по одной на каждый круг с ячейками; раз до отдыха — своя.
- * @param {any} ctx @param {HTMLElement} box @param {any} rec @param {any} sp @param {(r: any, cmd: any) => void} done
+ * @param {any} ctx @param {HTMLElement} box @param {any} rec @param {any} sp @param {(r: any, cmd: any, again?: boolean) => void} done again — тот же бросок, изменённый умением
  * @param {() => any} [more] поля, которые добавить к команде в миг нажатия (лучи «по одному»)
  * @param {{held?: boolean, prep?: string, roll?: boolean, book?: boolean}} [mode] held — выпустить подготовленное (ячейка уже потрачена);
  *   prep — подготовить по условию: ячейка сейчас, цели — потом, при выпуске;
@@ -3712,11 +3943,11 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
     const cmd = mode.roll && ctx.adv && c2.adv === undefined ? { ...c2, adv: ctx.adv } : c2;
     /** @type {any} последнее накладывание: «Можно ещё» в лотке поменяло его бросок — шторка перерисовывается по нему */
     let last = null;
-    const finish = (/** @type {any} */ r1) => {
+    const finish = (/** @type {any} */ r1, again = false) => {
       last = r1;
       // заклинание наложено, кубик решил, сколько придёт (Призыв низших демонов): теперь — кого
       if (r1.out?.ask) { wrap.replaceChildren(); askThen(ctx, out, r1.out.ask, done); return; }
-      done(r1, cmd);
+      done(r1, cmd, again);
       // под итогом урона или лечения — умения, которые меняют этот бросок (Разрушительный гнев, Усиленное лечение)
       if (!mode.prep) for (const ev of castEvents(ctx, r1)) afterRolls(ctx, box, ev);
     };
@@ -3726,8 +3957,8 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
     const r = ctx.play(cmd.act ? { t: 'use', act: cmd.act, opts: { spell: cmd.opts } } : cmd, (r2) => {
       ctx.redraw();
       if (r2.cancelled) { ctx.drawer.hide(); return; }
-      if (r2.out?.cast) finish(r2);
-      else if (last) finish(last);
+      if (r2.out?.cast) finish(r2, true);
+      else if (last) finish(last, true);
     });
     if (r.no) {
       if (r.no.need) { askNeed(ctx, out, r.no, cmd, send); return; }
@@ -4048,7 +4279,7 @@ export function spellSheet(ctx, x, mode = {}) {
         flow.replaceChildren(el('p', 'ft-note', `${rec.n}: ${how}.${rollsLine(ctx, r)}`));
         useMark(flow, false);
         // в окне применения вопрос о волне встаёт последним (useTail)
-        if (r.out.cast?.surgeAsk) { if (inWin(flow)) flow.dataset.surge = '1'; else flow.append(surgeAsk(ctx)); }
+        if (r.out.cast?.surgeAsk) { if (inWin(flow)) flow.dataset.surge = '1'; else flow.append(surgeAsk(ctx, flow)); }
         // заклинание-удар (Громовой клинок, Клинок зелёного пламени): атака оружием входит в накладывание — сразу кнопками
         if (r.out.cast?.grant) grantAtks(ctx, flow, r.out.cast.grant);
         useTail(ctx, flow, false);
@@ -4094,17 +4325,19 @@ export function actSheet(ctx, a, note, done) {
       const host = flow || top;
       if (flow) {
         top.append(flow);
-        ctx.useFlow?.(flow, { name: actN(a), tile: useHead(tileOf(ctx, { kind: 'act', act: a }), actRef(ctx, a)) });
+        ctx.useFlow?.(flow, { name: actN(a), tile: useHead(tileOf(ctx, { kind: 'act', act: a }), actRef(ctx, a)), steps: blowSteps(ctx, a) });
         useMark(flow, true);
       }
+      /** память шагов «попал или мимо» у дела с броском атаки */
+      const blow = /** @type {any} */ ({ end: (/** @type {any} */ r1) => actDone(ctx, /** @type {HTMLElement} */ (flow), a, `${actN(a)}: готово.${actRollWords(ctx, r1)}`, r1) });
       let swapOk = false;
       /** @param {any} c @param {(r: any) => void} [then] */
       const send = (c, then) => {
         if (!swapOk && concAsk(ctx, out, c, () => { swapOk = true; send(c, then); })) return;
         /** @param {any} r1 */
-        const shown = (r1) => actDone(ctx, /** @type {HTMLElement} */ (flow), a, `${actN(a)}: готово.${actRollWords(ctx, r1)}`, r1);
+        const shown = (r1) => { if (!blowNext(ctx, flow, a, r1, blow)) blow.end(r1); };
         // к броску умения в окне применили что-то из панели: бросок прошёл заново — итог в окне новый
-        const r = ctx.play(c, flow && !then ? (r2) => {
+        const r = ctx.play(then ? c : blowCmd(ctx, a, c), flow && !then ? (r2) => {
           ctx.redraw();
           if (r2.cancelled) { ctx.drawer.hide(); return; }
           if (inWin(flow)) shown(r2);
@@ -4160,6 +4393,12 @@ function actDone(ctx, flow, a, say, r) {
   useMark(flow, false);
   const sv = saveWords(ctx, a, r);
   if (sv) flow.append(el('p', 'drawer-foot act-save', sv));
+  // «Выпало 7» само по себе ничего не говорит: рядом, что с этим числом делать (карточка с описанием осталась под окном)
+  const def = ctx.rules.acts?.get?.(a.id)?.a;
+  const rolls = /** @type {string[]} */ (r.out?.use?.rolls || []).map((id) => logOf(ctx, id)).filter(Boolean);
+  const dice = rolls.filter((/** @type {any} */ e) => e.kind === 'die');
+  const what = (dice.length && !def?.table) || sv ? noteLine(def?.note || a.note) : '';
+  if (what) flow.append(el('p', 'drawer-foot act-what', what));
   const next = tableNext(ctx, r);
   if (next) {
     flow.append(el('p', 'drawer-foot', `Выпало: «${actN(next)}». Заряд уже потрачен.`), useBtn(() => actSheet(ctx, next), { label: `Использовать «${actN(next)}»` }));
@@ -4241,7 +4480,7 @@ export function saveWords(ctx, a, done) {
   // full — урон проходит и при успехе, спасбросок решает только остальное (Дрожащая ладонь: провал — 0 хитов)
   const fail = s.fail ? ` Провалила — ${s.fail}.` : '';
   if (!dmg) return head + (s.half ? ' При успехе урон вдвое меньше.' : '') + fail + ' Назовите Сл мастеру.';
-  if (s.full) return s.fail ? `${head}${fail} Спаслась — ${dmg} урона.` : `${head} Урон ${dmg} проходит в любом случае, провал добавляет то, что в описании.`;
+  if (s.full) return s.fail ? `${head}${fail} Спаслась — ${dmg} урона.` : `${head} Урон ${dmg} проходит в любом случае, спасбросок решает остальное.`;
   return `${head} Провалила — ${dmg} урона${s.fail ? ` и ${s.fail}` : ''}, спаслась — ${s.half ? Math.floor(dmg / 2) : 0}.`;
 }
 
@@ -4397,11 +4636,13 @@ function itemSpellSheet(ctx, a, note) {
       if (flow) {
         flow.append(out);
         actsOf(box).append(flow);
-        ctx.useFlow?.(flow, { name: a.n, tile: useHead(tileOf(ctx, { kind: 'act', act: a }), 'spell:' + rec.id) });
+        ctx.useFlow?.(flow, { name: a.n, tile: useHead(tileOf(ctx, { kind: 'act', act: a }), 'spell:' + rec.id), steps: blowSteps(ctx, a) });
         useMark(flow, true);
       } else actsOf(box).append(out);
+      const blow = /** @type {any} */ ({ end: () => {} });
       castFlow(ctx, a, out, (r) => {
         ctx.redraw();
+        if (blowNext(ctx, flow, a, r, blow)) return;
         if (flow && inWin(flow)) {
           flow.replaceChildren(el('p', 'ft-note', castWords(ctx, a, r)));
           useMark(flow, false);

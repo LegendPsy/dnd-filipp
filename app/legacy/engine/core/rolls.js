@@ -158,7 +158,7 @@ export function rollInfo(sheet, q) {
 }
 const AB_OF = ({ str: 'Силы', dex: 'Ловкости', con: 'Телосложения', int: 'Интеллекта', wis: 'Мудрости', cha: 'Харизмы' });
 export function modParts(sheet, q, info) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x;
     const bag = sheet.changes;
     const ctx = ctxOf(q);
     const out = [];
@@ -222,7 +222,8 @@ export function modParts(sheet, q, info) {
     }
     const rest = info.mod - out.reduce((s, x) => s + x.v, 0);
     if (rest) {
-        const n = q.kind === 'attack' && ((_u = q.attack) === null || _u === void 0 ? void 0 : _u.kind) === 'weapon' && ((_v = q.attack) === null || _v === void 0 ? void 0 : _v.n) ? `бонус самого оружия «${q.attack.n}»` : 'другие прибавки листа';
+        const n = q.kind === 'attack' && ((_u = q.attack) === null || _u === void 0 ? void 0 : _u.kind) === 'weapon' && ((_v = q.attack) === null || _v === void 0 ? void 0 : _v.n) ? `бонус самого оружия «${q.attack.n}»`
+            : q.kind === 'attack' && (((_w = q.attack) === null || _w === void 0 ? void 0 : _w.kind) === 'item' || ((_x = q.attack) === null || _x === void 0 ? void 0 : _x.fixed)) ? 'бонус атаки самой вещи' : 'другие прибавки листа';
         out.push({ n, v: rest });
     }
     return out;

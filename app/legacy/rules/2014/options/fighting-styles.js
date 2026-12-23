@@ -12,7 +12,7 @@ export const fightingStyles = [
         mods: [{ k: 'dmg.reroll', v: 2, if: 'atk:melee & weapon:two-handed|versatile & wield:two' }],
     }),
     style('protection', 'Защита', 'Protection', {
-        acts: [{ id: 'protection', n: 'Защита', cost: 'reaction', when: 'ally-attacked', if: 'shield', note: 'атакующий бросает с помехой; цель — не ты, в 5 футах от тебя, ты её видишь' }],
+        acts: [{ id: 'protection', n: 'Защита', cost: 'reaction', when: 'ally-attacked', if: 'shield', note: 'атакующий бросает с помехой; цель — не вы, в 5 футах от вас, вы её видите' }],
     }),
     style('two-weapon-fighting', 'Сражение двумя оружиями', 'Two-Weapon Fighting', { mods: [{ k: 'dmg.offhand.mod' }] }),
     style('blind-fighting', 'Слепой бой', 'Blind Fighting', { mods: [{ k: 'sense.blindsight', v: 10 }] }, { book: 'tce', page: 41 }),
@@ -28,7 +28,7 @@ export const fightingStyles = [
     }, { book: 'tce', page: 42 }),
     style('unarmed-fighting', 'Рукопашный бой', 'Unarmed Fighting', {
         mods: [{ k: 'unarmed.die', v: 6 }, { k: 'unarmed.die', v: 8, if: 'wield:none & !shield' }],
-        acts: [{ id: 'unarmed-fighting-grapple', n: 'Сдавить схваченного', cost: 'free', when: 'turn-start', dmg: [{ d: '1d4', t: 'blunt' }], note: 'одно существо, которое ты держишь в захвате' }],
+        acts: [{ id: 'unarmed-fighting-grapple', n: 'Сдавить схваченного', cost: 'free', when: 'turn-start', dmg: [{ d: '1d4', t: 'blunt' }], note: 'одно существо, которое вы держите в захвате' }],
     }, { book: 'tce', page: 42 }),
     style('blessed-warrior', 'Благословенный воин', 'Blessed Warrior', {
         choose: [{ id: 'blessed-warrior-cantrips', n: 'Два заговора жреца', from: { spells: { lists: ['cleric'], lvl: [0] } }, count: 2, ab: 'cha', swap: 'level' }],

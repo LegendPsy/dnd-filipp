@@ -1020,7 +1020,7 @@ function effActSpells(rules) {
 function state(r, hero, rules, w) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x;
     const s = hero.state;
-    if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'act', 'death', 'insp', 'form', 'sum', 'sumRoll', 'turn', 'prep', 'modes', 'modesOpen', 'surge', 'book', 'dice', 'foes', 'rays', 'allies']))
+    if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'act', 'death', 'insp', 'form', 'sum', 'sumRoll', 'turn', 'prep', 'modes', 'modesOpen', 'surge', 'book', 'dice', 'foes', 'rays', 'blow', 'shot', 'allies']))
         return;
     for (const [k, v] of Object.entries(s.dice || {}))
         if (!Array.isArray(v) || !v.every((x) => isInt(x) && x >= 1 && x <= 20))
@@ -1126,6 +1126,16 @@ function state(r, hero, rules, w) {
             r.add('state.conc.slot', 'круг 1–9');
     }
     const foeIds = new Set();
+    if (s.blow !== undefined) {
+        const y = s.blow;
+        if (!y || typeof y !== 'object' || typeof y.act !== 'string' || !Number.isInteger(y.n) || y.n < 1 || !y.more || typeof y.more !== 'object')
+            r.add('state.blow', 'ждал {act, n, more}: удар вещью, чей урон ещё не бросили');
+    }
+    if (s.shot !== undefined) {
+        const y = s.shot;
+        if (!y || typeof y !== 'object' || typeof y.spell !== 'string' || !Number.isInteger(y.slot) || !y.own || typeof y.own !== 'object')
+            r.add('state.shot', 'ждал {spell, slot, own}: атака заклинания, наложенного вещью');
+    }
     if (s.rays !== undefined) {
         const y = s.rays;
         if (!y || typeof y !== 'object' || typeof y.spell !== 'string' || !Number.isInteger(y.left) || !Number.isInteger(y.n) || y.left < 1 || y.left > y.n)
@@ -1260,11 +1270,11 @@ function state(r, hero, rules, w) {
     }
     if (s.insp !== undefined)
         count('state.insp', s.insp);
-    if (s.surge != null && shape(r, 'state.surge', s.surge, ['table', 'rolls'], ['again'])) {
+    if (s.surge != null && shape(r, 'state.surge', s.surge, ['table', 'rolls'], ['again', 'due'])) {
         const t = (_r = rules.tables.get(s.surge.table)) === null || _r === void 0 ? void 0 : _r.t;
         if (!t)
             r.add('state.surge.table', `таблицы «${s.surge.table}» нет`);
-        if (!Array.isArray(s.surge.rolls) || !s.surge.rolls.length || s.surge.rolls.length > 2 || !s.surge.rolls.every((v) => { var _a; return isInt(v) && v >= 1 && v <= ((_a = t === null || t === void 0 ? void 0 : t.die) !== null && _a !== void 0 ? _a : 100); })) {
+        if (!Array.isArray(s.surge.rolls) || (!s.surge.rolls.length && s.surge.due !== true) || s.surge.rolls.length > 2 || !s.surge.rolls.every((v) => { var _a; return isInt(v) && v >= 1 && v <= ((_a = t === null || t === void 0 ? void 0 : t.die) !== null && _a !== void 0 ? _a : 100); })) {
             r.add('state.surge.rolls', 'одно или два выпавших на кости таблицы');
         }
     }

@@ -14,13 +14,22 @@ function tableOf(c) {
 const rowOf = (t, v) => t.rows.find((r) => v >= r.lo && v <= r.hi);
 const needsN = (row) => typeof row.heal === 'string' && /\bn\b/.test(row.heal);
 export function surge(c, cmd) {
-    var _a, _b;
+    var _a, _b, _c, _d;
     const how = (_a = cmd.how) !== null && _a !== void 0 ? _a : 'd20';
-    if (how !== 'd20' && how !== 'table')
+    if (how !== 'd20' && how !== 'table' && how !== 'due')
         c.no('bad', 'Выберите, что бросать: к20 на волну или таблицу волны');
     if ((_b = c.st.death) === null || _b === void 0 ? void 0 : _b.dead)
         c.no('dead', 'Герой мёртв: вернуть его может только мастер. Если это ошибка нажатия, отмените последний шаг');
     const t = tableOf(c);
+    if (how === 'due') {
+        if (!((_c = c.st.surge) === null || _c === void 0 ? void 0 : _c.due))
+            c.no('none', 'Волна не ждёт броска по таблице. К20 на волну просит мастер', { go: 'surge' });
+        delete c.st.surge;
+        rollTable(c, t, false);
+        return;
+    }
+    if ((_d = c.st.surge) === null || _d === void 0 ? void 0 : _d.due)
+        c.no('wait', 'Волна уже случилась: бросьте к100 по таблице', { go: 'surge' });
     if (c.st.surge)
         c.no('wait', 'Прошлая волна ждёт: выберите, какой бросок взять', { go: 'surge.pick' });
     if (how === 'table') {
@@ -38,8 +47,15 @@ export function surge(c, cmd) {
     }
     const e = c.dice('1d20', { kind: 'surge', of: 'wild-magic-surge' });
     c.out.surge = { d20: e.total, roll: e.id };
-    if (e.total === 1)
+    if (e.total !== 1)
+        return;
+    if (!cmd.step) {
         rollTable(c, t, false);
+        return;
+    }
+    c.st.surge = { table: t.id, rolls: [], due: true };
+    c.out.surge.due = true;
+    c.dirty();
 }
 export function surgeTurn(c) {
     var _a, _b;
@@ -76,8 +92,8 @@ function rollTable(c, t, again) {
 export function pick(c, cmd) {
     var _a;
     const w = c.st.surge;
-    if (!w)
-        c.no('none', 'Волна не ждёт выбора. Бросок просит мастер', { go: 'surge' });
+    if (!w || w.due)
+        c.no('none', w ? 'Сначала бросьте к100 по таблице волн' : 'Волна не ждёт выбора. Бросок просит мастер', { go: 'surge' });
     if (!w.rolls.includes(cmd.roll))
         c.no('bad', `Выбрать можно из выпавшего: ${w.rolls.join(' или ')}`);
     const t = (_a = c.rules.tables.get(w.table)) === null || _a === void 0 ? void 0 : _a.t;

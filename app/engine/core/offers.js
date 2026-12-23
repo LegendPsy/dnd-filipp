@@ -50,6 +50,7 @@ import { spendable, spendMods, spendName, effSpend } from './spend.js';
  */
 export function attackRow(sh, st, id) {
   if (!id) return null;
+  if (sh.shot?.with === id) return sh.shot;
   const form = st.form && sh.form && !sh.form.missing ? sh.form : null;
   return (form && form.attacks.find((/** @type {any} */ a) => a.with === id))
     || sh.attacks.find((/** @type {any} */ a) => a.uid === id) || sh.attacks.find((/** @type {any} */ a) => a.with === id) || null;

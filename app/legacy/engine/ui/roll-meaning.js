@@ -1,5 +1,10 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/roll-meaning.js
+export const ROLL_NAMES = ({
+    check: 'Проверка', save: 'Спасбросок', skill: 'Проверка', attack: 'Атака', dmg: 'Урон', heal: 'Лечение', init: 'Инициатива',
+    conc: 'Концентрация', death: 'Спасбросок от смерти', hd: 'Кость хитов', thp: 'Временные хиты', charges: 'Заряды',
+    surge: 'К20 на волну дикой магии', 'surge-table': 'Таблица волн', recharge: 'Перезарядка',
+});
 export function rollMeaning(e, events) {
     var _a, _b, _c, _d, _e;
     const after = events.slice(events.indexOf(e) + 1);
@@ -36,10 +41,22 @@ export function rollMeaning(e, events) {
             return 'Назовите мастеру: это ваша инициатива';
         case 'dmg':
             return 'Назовите урон мастеру';
+        case 'heal':
+            return 'Столько хитов лечит';
+        case 'hd':
+            return 'Столько хитов вернулось';
+        case 'thp':
+            return 'Столько временных хитов';
+        case 'die':
+            return e.of === 'portent-roll' || e.of === 'portent' ? 'Запомнено: подставите вместо любого к20' : '';
+        case 'surge':
+            return e.total === 1 ? 'Единица: волна дикой магии' : 'Волны нет: она только на единице';
     }
     if (e.fail)
         return 'Провал сам, без броска';
     if (e.dc !== undefined && e.ok !== undefined)
         return `Сл ${e.dc}: ${e.ok ? 'успех' : 'провал'}`;
+    if (e.kind === 'check' || e.kind === 'skill' || e.kind === 'save')
+        return 'Назовите число мастеру';
     return '';
 }

@@ -9,7 +9,7 @@ import { el, btn, useBtn } from './parts.js';
 import { costPips, resPipsEl, leftOf } from '../res.js';
 import { tileRes, tilePay, payMarks, tileOf } from '../tile.js';
 import { actRef } from '../desc.js';
-import { askNeed, noLine, rollsLine, concAsk, saveWords, actRollWords, actSheet, useMark, inWin, useHead, useOne, useOneDone } from './fight.js';
+import { askNeed, noLine, rollsLine, concAsk, saveWords, actRollWords, actSheet, useMark, inWin, useHead, useOne, useOneDone, blowCmd, blowNext, blowSteps } from './fight.js';
 
 /** Когда возвращается, словами. @type {Record<string, string>} */
 const BACK = { dawn: 'на рассвете', dusk: 'на закате', short: 'после короткого отдыха', long: 'после продолжительного отдыха', never: 'не возвращается' };
@@ -119,7 +119,15 @@ export function castFlow(ctx, a, out, done, use) {
   const send = (cmd) => {
     if (!swapOk && concAsk(ctx, out, cmd, () => { swapOk = true; send(cmd); }, () => castFlow(ctx, a, out, done, use))) return;
     use?.();
-    const r = ctx.play(cmd);
+    /** @type {any} */
+    let last;
+    // в окне к броску применили что-то (преимущество словом мастера, Усиленное заклинание): итог новый
+    const r = ctx.play(blowCmd(ctx, a, cmd), (/** @type {any} */ r2) => {
+      if (r2.cancelled) { ctx.drawer.hide(); ctx.redraw(); return; }
+      if (r2.out?.cast) last = r2;
+      if (last) done(last);
+    });
+    last = r;
     if (r.no) {
       if (r.no.need && r.no.need.field !== 'n') { askNeed(ctx, out, r.no, cmd, (c2) => send(fix(c2))); return; }
       noLine(ctx, out, r.no, () => castFlow(ctx, a, out, done, use));
@@ -248,8 +256,10 @@ export function chargeBlock(ctx, it, again) {
       card.append(h, el('p', 'drawer-text ch-spell-f', facts));
       const flow = el('div', 'ch-flow');
       let said = '';
+      const blow = /** @type {any} */ ({ end: () => {} });
       castFlow(ctx, a, flow, (r) => {
         const text = castWords(ctx, a, r);
+        if (blowNext(ctx, flow, a, r, blow)) { said = text; ctx.redraw(); return; }
         if (inWin(flow)) {
           said = text;
           flow.replaceChildren(el('p', 'ft-note', text));
@@ -261,7 +271,7 @@ export function chargeBlock(ctx, it, again) {
       }, () => {
         if (!ctx.useOn?.()) return;
         useMark(flow, true);
-        ctx.useFlow?.(flow, { name: a.n, tile: useHead(tileOf(ctx, { kind: 'act', act: a }), 'spell:' + a.spell), after: back(() => said) });
+        ctx.useFlow?.(flow, { name: a.n, tile: useHead(tileOf(ctx, { kind: 'act', act: a }), 'spell:' + a.spell), steps: blowSteps(ctx, a), after: back(() => said) });
       });
       card.append(flow);
       box.append(card);
@@ -289,12 +299,30 @@ export function chargeBlock(ctx, it, again) {
         const cmd = { t: 'use', act: a.id };
         if (!swapOk && concAsk(ctx, out, cmd, () => { swapOk = true; go.click(); })) return;
         let said = '';
-        const flow = useOne(ctx, card, { name: a.n, tile: useHead(tileOf(ctx, { kind: 'act', act: a }), actRef(ctx, a) || ''), after: back(() => said) });
-        const r = ctx.play(cmd);
+        const last = { w: '' };
+        /** @param {any} r */
+        const words = (r) => [`${a.n}: сделано.${actRollWords(ctx, r)}`, a.save ? saveWords(ctx, a, r) : '', last.w].filter(Boolean).join(' ');
+        const blow = /** @type {any} */ ({ end: (/** @type {any} */ r) => { said = words(r); useOneDone(flow, said); } });
+        /** итог встал в окне применения; удар вещью сперва спросит «попал или мимо» @param {any} r */
+        const shown = (r) => {
+          last.w = lastWords(r.out?.last) || last.w;
+          if (blowNext(ctx, flow, a, r, blow)) { said = words(r); return true; }
+          if (!useOneDone(flow, words(r))) return false;
+          said = words(r);
+          return true;
+        };
+        /** в окне к броску что-то применили или отменили его @param {any} r2 */
+        const redone = (r2) => {
+          if (r2.cancelled) { ctx.drawer.hide(); ctx.redraw(); return; }
+          if (r2.out?.use || blow.ids) shown(r2);
+          ctx.redraw();
+        };
+        /** @type {HTMLElement|null} */
+        const flow = useOne(ctx, card, { name: a.n, tile: useHead(tileOf(ctx, { kind: 'act', act: a }), actRef(ctx, a) || ''), steps: blowSteps(ctx, a), after: back(() => said) });
+        const r = ctx.play(blowCmd(ctx, a, cmd), redone);
         if (r.no) { useOneDone(flow); noLine(ctx, out, r.no, again); return; }
-        const text = [`${a.n}: сделано.${actRollWords(ctx, r)}`, a.save ? saveWords(ctx, a, r) : '', lastWords(r.out?.last)].filter(Boolean).join(' ');
-        if (useOneDone(flow, text)) { said = text; ctx.redraw(); return; }
-        after(r, text);
+        if (shown(r)) { ctx.redraw(); return; }
+        after(r, words(r));
       }, { mark: spendMarkOf(ctx, a), spent: !spellReady(ctx, a), say: spellCost(ctx, a) });
       card.append(go);
       box.append(card);

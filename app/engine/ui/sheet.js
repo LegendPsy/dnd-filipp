@@ -22,6 +22,7 @@ import { mountTray } from './tray.js';
 import { mountRoll2 } from './roll2.js';
 import { boostModel, rollQuery, withOn, afterItems, AFTER_EVENT } from './tray-boost.js';
 import { historySheet, historyName } from './history.js';
+import { rollWay } from './roll-way.js';
 import { enablePress } from './press.js';
 import { mountCharacter } from './tabs/character.js';
 import { mountCharacter2 } from './tabs/character2.js';
@@ -52,6 +53,10 @@ import { mountBar2, flipBody, flipRev } from './tabbar2.js';
  * @property {() => (HTMLElement|null)} useDock  место шагов в открытом окне применения
  * @property {() => boolean} useOn  версия 2.0 с окном применения: броски из карточек с шагами идут в окно
  * @property {() => void} useClose  применение кончилось само (ответ «Мимо»): окно и карточка под ним уходят без «Готово»
+ * @property {(map: Record<string, string>) => void} [trayNames]  чей бросок среди нескольких: номер → «Луч 2» (окно версии 2.0)
+ * @property {(o: {total: number, apart?: string[], plus?: string}) => void} [trayTotal]  итог урона по ядру: что из брошенного в сумму не идёт
+ * @property {(v: number, mean: string, e?: any) => boolean} [trayFlat]  урон без кубиков (кулак) встаёт на стекло на место прежних кубиков
+ * @property {(text: string) => void} [trayMean]  что значит бросок после ответа мастера («Мимо»): вопрос с экрана уходит
  * @property {(roll: string, t: 'fail-save'|'fail-check'|(() => any[]), stay?: boolean) => boolean} [trayMore]  что ещё можно с броском — в лотке, пока
  *   он открыт (Везунчик, переброс…; список или вид броска); false — лоток закрыт или в нём не этот бросок
  *   (кнопки вместо «Закрыть», Алексей 2026-12-18: «Попал / Мимо» прямо в лотке); зовут сразу после play
@@ -172,6 +177,22 @@ export function mountSheet(root, opts) {
     },
   };
   const tray = mountTray(app, rollOpts);
+  /**
+   * КУБИК ЕЩЁ НЕ ЛЁГ — ЛИСТ МОЛЧИТ (версия 2.0; Алексей 2026-12-23: «уже отображается результат броска… хотя я ещё даже
+   * не бросил»). Ядро бросает первым: хиты, счёт спасбросков от смерти, слова «Волны нет» уже известны, и под тёмным
+   * стеклом их можно прочесть. Поэтому до падения кубика слова карточки под окном и плашки итога спрятаны (sheet.css
+   * .is-rolling), а в режиме «бросаю сам», где кубик ждёт в руке сколько угодно, вкладка не перерисовывается: draw()
+   * только запоминает, что должен (late), и рисует, когда кубик лёг.
+   */
+  let hush = false;
+  let late = false;
+  /** @param {boolean} on @param {boolean} use */
+  function quiet(on, use) {
+    hush = on && rollWay() === 'self';
+    app.classList.toggle('is-rolling', on && !use);
+    // лист рисуется следом за итогом, а не в одном кадре с ним: кубик лёг без запинки
+    if (!on && late) requestAnimationFrame(() => setTimeout(() => { if (late && !hush) draw(); }));
+  }
   // Версия 2.0 («Настройки» → «Вид приложения»): вместо лотка бросок идёт прямо на лист (roll2.js). Обе подачи живут
   // рядом; какую открыть, решается в момент броска, а начатый бросок доигрывается там, где начат. Новая подача
   // создаётся при первом своём броске: пока игрок в версии 1, от неё в листе нет ничего.
@@ -181,7 +202,7 @@ export function mountSheet(root, opts) {
     if (roll2?.isOpen) return roll2;
     if (tray.isOpen || !isV2()) return tray;
     roll2 ||= mountRoll2(app, {
-      ...rollOpts, rules, name: rollTitle,
+      ...rollOpts, rules, name: rollTitle, quiet,
       // третье слово — кубики уже лежат на листе: они остаются теми же числами (redoRoll)
       boost: { .../** @type {NonNullable<typeof rollOpts.boost>} */ (rollOpts.boost), apply: (spec, change, kept) => redoRoll(spec, change, kept) },
     });
@@ -413,7 +434,7 @@ export function mountSheet(root, opts) {
           pending?.onRedo?.({ ...r, events: (r.events || []).filter((/** @type {any} */ e) => e.t !== 'roll' || e.re) });
         } else if (cmd.t !== 'undo') {
           const kinds = (r.events || []).filter((/** @type {any} */ e) => e.t === 'roll').map((/** @type {any} */ e) => e.kind);
-          const spec = rollQuery(cmd, sheet, kinds) && rolled(cmd, r.events || []) ? { cmd, base: before, steps: stepsBefore, after: j, on: [], onRedo, rolled: kinds, ord0 } : null;
+          const spec = rollQuery(cmd, sheet, kinds, rules) && rolled(cmd, r.events || []) ? { cmd, base: before, steps: stepsBefore, after: j, on: [], onRedo, rolled: kinds, ord0 } : null;
           pending = { base: before, steps: stepsBefore, after: j, onRedo, ord0, made: [], adv0 };
           // окно бросков открывается этим броском — «Назад» вернёт лист сюда (атака, «Попал» и урон — одно окно)
           if (hasDice(r.events) && !win.isOpen) sess = { base: before, steps: stepsBefore, onRedo, facts: new Map(), ord: new Map(), ids: new Map(), adv0 };
@@ -451,6 +472,10 @@ export function mountSheet(root, opts) {
       if (after) after('done'); else drawer.hide();
     },
     trayAsk: (list) => rollWin().ask(list),
+    trayNames: (map) => { if (roll2?.isOpen) roll2.names(map); },
+    trayTotal: (o) => { if (roll2?.isOpen) roll2.total(o); },
+    trayFlat: (v, mean, e) => !!roll2?.isOpen && roll2.flat(v, mean, e),
+    trayMean: (text) => { if (roll2?.isOpen) roll2.mean(text); },
     trayMore: (roll, t, stay) => rollWin().more(roll, typeof t === 'function' ? t : () => afterItems(ctx, roll, t), stay),
     redraw: () => draw(),
     go(id) { if (TABS.some((t) => t.id === id)) { tab = id; drawer.hide(); draw(); } },
@@ -532,6 +557,8 @@ export function mountSheet(root, opts) {
   let shownSet = '';
   function draw() {
     sheet = derive(j.hero, rules);
+    if (hush) { late = true; return; }
+    late = false;
     // «Персонаж» и «Общение» рисуют свою шапку страницы (портрет, имя), общая там не нужна
     const own = ['char', 'talk', 'fight', 'field', 'summon', 'bag', 'gear', 'party'].includes(tabNow());
     if (own) head.replaceChildren();

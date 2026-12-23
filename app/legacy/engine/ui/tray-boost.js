@@ -19,8 +19,8 @@ import { condsText } from '../core/when.js';
 import { spendable, spendName } from '../core/spend.js';
 import { GIFTS } from '../format/dict.js';
 const KIND_OF = ({ 'roll.check': 'check', 'roll.save': 'save', 'roll.init': 'init', 'roll.death': 'death', attack: 'attack', 'hp.damage': 'conc', 'conc.check': 'conc' });
-export function rollQuery(cmd, sheet, rolled) {
-    var _a, _b, _c;
+export function rollQuery(cmd, sheet, rolled, rules) {
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _o, _p, _q, _r, _s, _t, _u, _v;
     if ((cmd === null || cmd === void 0 ? void 0 : cmd.t) === 'cast') {
         if (cmd.held || !Array.isArray(rolled))
             return null;
@@ -32,6 +32,14 @@ export function rollQuery(cmd, sheet, rolled) {
             return { kind: 'sdmg', spell: cmd.spell };
         return null;
     }
+    if ((cmd === null || cmd === void 0 ? void 0 : cmd.t) === 'use' && cmd.mode === 'hit') {
+        const a = (_d = (_c = (_b = rules === null || rules === void 0 ? void 0 : rules.acts) === null || _b === void 0 ? void 0 : _b.get) === null || _c === void 0 ? void 0 : _c.call(_b, cmd.act)) === null || _d === void 0 ? void 0 : _d.a;
+        return { kind: 'attack', attack: { kind: 'item', with: cmd.act, range: String(a === null || a === void 0 ? void 0 : a.atk).startsWith('melee') ? 'melee' : 'ranged', hit: 0 } };
+    }
+    if ((cmd === null || cmd === void 0 ? void 0 : cmd.t) === 'use' && !cmd.mode && (rolled === null || rolled === void 0 ? void 0 : rolled.includes('attack'))) {
+        const id = (_p = (_l = (_j = (_h = (_g = (_f = (_e = rules === null || rules === void 0 ? void 0 : rules.acts) === null || _e === void 0 ? void 0 : _e.get) === null || _f === void 0 ? void 0 : _f.call(_e, cmd.act)) === null || _g === void 0 ? void 0 : _g.a) === null || _h === void 0 ? void 0 : _h.spell) !== null && _j !== void 0 ? _j : (_k = cmd.opts) === null || _k === void 0 ? void 0 : _k.scroll) !== null && _l !== void 0 ? _l : (_o = sheet === null || sheet === void 0 ? void 0 : sheet.shot) === null || _o === void 0 ? void 0 : _o.with) !== null && _p !== void 0 ? _p : '';
+        return { kind: 'attack', attack: { kind: 'spell', with: id, range: String((_s = (_r = (_q = rules === null || rules === void 0 ? void 0 : rules.spells) === null || _q === void 0 ? void 0 : _q.get) === null || _r === void 0 ? void 0 : _r.call(_q, id)) === null || _s === void 0 ? void 0 : _s.atk).startsWith('melee') ? 'melee' : 'ranged', hit: 0 }, cast: true };
+    }
     const k = KIND_OF[cmd === null || cmd === void 0 ? void 0 : cmd.t];
     if (!k)
         return null;
@@ -42,7 +50,7 @@ export function rollQuery(cmd, sheet, rolled) {
     if (k === 'conc')
         return { kind: 'conc', yes: ['vs:concentration'] };
     if (k === 'attack') {
-        const a = ((_b = sheet === null || sheet === void 0 ? void 0 : sheet.attacks) === null || _b === void 0 ? void 0 : _b.find((x) => x.uid === cmd.with)) || ((_c = sheet === null || sheet === void 0 ? void 0 : sheet.attacks) === null || _c === void 0 ? void 0 : _c.find((x) => x.with === cmd.with));
+        const a = ((_t = sheet === null || sheet === void 0 ? void 0 : sheet.shot) === null || _t === void 0 ? void 0 : _t.with) === cmd.with ? sheet.shot : ((_u = sheet === null || sheet === void 0 ? void 0 : sheet.attacks) === null || _u === void 0 ? void 0 : _u.find((x) => x.uid === cmd.with)) || ((_v = sheet === null || sheet === void 0 ? void 0 : sheet.attacks) === null || _v === void 0 ? void 0 : _v.find((x) => x.with === cmd.with));
         if (cmd.mode === 'dmg' || cmd.mode === 'crit')
             return { kind: 'dmg', attack: a };
         if (cmd.mode && cmd.mode !== 'hit')
@@ -77,7 +85,7 @@ export function withOn(cmd, on) {
 export function boostModel(rules, spec) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _0;
     const sh0 = derive(spec.base.hero, rules);
-    const q0 = rollQuery(spec.cmd, sh0, spec.rolled);
+    const q0 = rollQuery(spec.cmd, sh0, spec.rolled, rules);
     if (!q0)
         return null;
     if (q0.kind === 'dmg')
@@ -396,7 +404,7 @@ const diceLine = (e) => {
     return parts.join(e.mod < 0 && parts.length > 1 ? ' − ' : ' + ') || '0';
 };
 function dmgModel(rules, spec, q, sh0) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _o, _p, _q, _r, _s;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _o, _p, _q, _r, _s, _t;
     const hero = spec.base.hero;
     const cmd0 = spec.cmd;
     const onKeys = new Set(spec.on.map((x) => x.key));
@@ -408,8 +416,9 @@ function dmgModel(rules, spec, q, sh0) {
     const wName = ((_a = q.attack) === null || _a === void 0 ? void 0 : _a.n) || ((_b = q.attack) === null || _b === void 0 ? void 0 : _b.name) || '';
     const lines = [];
     if (!r0.no) {
+        const byDice = !!((_c = r0.out) === null || _c === void 0 ? void 0 : _c.chaos);
         for (const e of (r0.events || []).filter((x) => x.t === 'roll' && !x.re)) {
-            const kind = (e.tags || []).map((t) => dmgW(t)).filter(Boolean).join(', ');
+            const kind = byDice ? '· вид урона решат к8' : (e.tags || []).map((t) => dmgW(t)).filter(Boolean).join(', ');
             lines.push(`${diceLine(e)}${kind ? ' ' + kind : ''}`);
         }
     }
@@ -431,7 +440,7 @@ function dmgModel(rules, spec, q, sh0) {
         if (x.auto || onKeys.has('add:' + x.id) || done.has(JSON.stringify(x.cmd)))
             continue;
         if (!x.can) {
-            if ((_c = x.no) === null || _c === void 0 ? void 0 : _c.n)
+            if ((_d = x.no) === null || _d === void 0 ? void 0 : _d.n)
                 nope.push({ n: x.n, no: x.no.n });
             continue;
         }
@@ -440,26 +449,26 @@ function dmgModel(rules, spec, q, sh0) {
             nope.push({ n: x.n, no: r1.no.n });
             continue;
         }
-        const def = ((_g = (_e = (_d = rules.acts) === null || _d === void 0 ? void 0 : _d.get) === null || _e === void 0 ? void 0 : _e.call(_d, (_f = x.cmd) === null || _f === void 0 ? void 0 : _f.act)) === null || _g === void 0 ? void 0 : _g.a) || ((_j = (_h = rules.spells) === null || _h === void 0 ? void 0 : _h.get) === null || _j === void 0 ? void 0 : _j.call(_h, (_k = x.cmd) === null || _k === void 0 ? void 0 : _k.act)) || {};
-        const t = actText({ id: ((_l = x.cmd) === null || _l === void 0 ? void 0 : _l.act) || x.id });
-        const what = [((_o = x.dmg) === null || _o === void 0 ? void 0 : _o.length) ? x.dmg.map((d) => `+${String(d.d).replace(/^1d/, 'к').replace(/(\d+)d/, '$1к')} ${dmgW(d.t)}`.trim()).join(', ') : '', x.save ? 'цель делает спасбросок' : ''].filter(Boolean).join(' · ');
+        const def = ((_h = (_f = (_e = rules.acts) === null || _e === void 0 ? void 0 : _e.get) === null || _f === void 0 ? void 0 : _f.call(_e, (_g = x.cmd) === null || _g === void 0 ? void 0 : _g.act)) === null || _h === void 0 ? void 0 : _h.a) || ((_k = (_j = rules.spells) === null || _j === void 0 ? void 0 : _j.get) === null || _k === void 0 ? void 0 : _k.call(_j, (_l = x.cmd) === null || _l === void 0 ? void 0 : _l.act)) || {};
+        const t = actText({ id: ((_o = x.cmd) === null || _o === void 0 ? void 0 : _o.act) || x.id });
+        const what = [((_p = x.dmg) === null || _p === void 0 ? void 0 : _p.length) ? x.dmg.map((d) => `+${String(d.d).replace(/^1d/, 'к').replace(/(\d+)d/, '$1к')} ${dmgW(d.t)}`.trim()).join(', ') : '', x.save ? 'цель делает спасбросок' : ''].filter(Boolean).join(' · ');
         items.push({
             key: 'add:' + x.id,
             n: x.n,
             what: what || 'добавка к урону',
-            cost: costOf({ cost: x.cost || def.cost }, sh1, derive(r1.journal.hero, rules), r0.no ? hero : r0.journal.hero, r1.journal.hero, ((_p = x.cmd) === null || _p === void 0 ? void 0 : _p.act) || x.id),
-            text: [x.note ? `Когда можно: ${x.note}.` : '', ((_q = x.ask) === null || _q === void 0 ? void 0 : _q.length) ? `Только если ${x.ask.join('; ')}.` : '', t ? [t.s, t.f].filter(Boolean).filter((v, k, all) => all.indexOf(v) === k).join('\n') : (def.note || '')].filter(Boolean).join('\n'),
+            cost: costOf({ cost: x.cost || def.cost }, sh1, derive(r1.journal.hero, rules), r0.no ? hero : r0.journal.hero, r1.journal.hero, ((_q = x.cmd) === null || _q === void 0 ? void 0 : _q.act) || x.id),
+            text: [x.note ? `Когда можно: ${x.note}.` : '', ((_r = x.ask) === null || _r === void 0 ? void 0 : _r.length) ? `Только если ${x.ask.join('; ')}.` : '', t ? [t.s, t.f].filter(Boolean).filter((v, k, all) => all.indexOf(v) === k).join('\n') : (def.note || '')].filter(Boolean).join('\n'),
             patch: { add: [x.cmd] },
         });
     }
-    if (((_r = q.attack) === null || _r === void 0 ? void 0 : _r.kind) === 'spell') {
+    if (((_s = q.attack) === null || _s === void 0 ? void 0 : _s.kind) === 'spell') {
         for (const mm of ['empowered', 'transmuted']) {
             if ((cur.meta || []).includes(mm) || [...onKeys].some((k) => k === 'meta:' + mm || k.startsWith(`meta:${mm}:`)))
                 continue;
             items.push(...metaItem(rules, spec.base, cur, sh0, r0, 'mm-' + mm, { meta: [mm] }, nope));
         }
     }
-    if (((_s = q.attack) === null || _s === void 0 ? void 0 : _s.savage) && !cur.savage && !onKeys.has('savage')) {
+    if (((_t = q.attack) === null || _t === void 0 ? void 0 : _t.savage) && !cur.savage && !onKeys.has('savage')) {
         items.push({ key: 'savage', n: 'Дикий атакующий', what: 'кости оружия дважды, лучшее', text: 'Перебросить кости урона оружия и взять лучший результат. Раз в ход.', patch: { savage: true } });
     }
     return { kind: 'dmg', q, items, asks: [], no: new Set(), on: spec.on, adv: 0, eff: 0, by: [], armed: [], active: [], activeSrc: [], after: [], afterInfo: [], rules, sheet: sh0, lines, why, nope, wName, crit };

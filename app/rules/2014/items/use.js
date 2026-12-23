@@ -38,8 +38,8 @@ const SCROLLS = {
 const PROTECT = { aberrations: 'аберраций', beasts: 'зверей', celestials: 'небожителей', elementals: 'элементалей', fey: 'фей', fiends: 'исчадий', plants: 'растений', undead: 'нежити' };
 
 /** Яд на оружие: следующее попадание добавляет урон и спасбросок цели. @param {string} id @param {number} dc @param {string} d @param {string} when */
-const coat = (id, dc, d, when = '1 min') => act(id, 'Нанести на оружие', {
-  eff: { dur: when, acts: [{ id: `${id}-hit`, n: 'Яд на оружии', cost: 'auto', when: 'my-hit', next: true, if: 'atk:weapon', save: { ab: 'con', dc }, dmg: [{ d, t: 'poi' }] }] },
+const coat = (id, dc, d, half = false, when = '1 min') => act(id, 'Нанести на оружие', {
+  eff: { dur: when, acts: [{ id: `${id}-hit`, n: 'Яд на оружии', cost: 'auto', when: 'my-hit', next: true, if: 'atk:weapon', save: { ab: 'con', dc, ...(half ? { half: true } : {}) }, dmg: [{ d, t: 'poi' }] }] },
 });
 
 /** Боеприпас +N: заряжаете им дальнобойное оружие, следующая атака получает +N к броску и к урону. @param {string} id @param {number} n */
@@ -170,9 +170,9 @@ put('scroll-of-the-comet', act('scroll-of-the-comet', 'Прочесть', {
 
 // ——— яды и склянки ———
 put('basic-poison', coat('basic-poison', 10, '1d4'));
-put('serpent-venom', coat('serpent-venom', 11, '3d6'));
-put('wyvern-poison', coat('wyvern-poison', 15, '7d6'));
-put('purple-worm-poison', coat('purple-worm-poison', 19, '12d6'));
+put('serpent-venom', coat('serpent-venom', 11, '3d6', true));
+put('wyvern-poison', coat('wyvern-poison', 15, '7d6', true));
+put('purple-worm-poison', coat('purple-worm-poison', 19, '12d6', true));
 put('drow-poison', act('drow-poison', 'Нанести на оружие', {
   eff: { dur: '1 min', acts: [{ id: 'drow-poison-hit', n: 'Яд дроу на оружии', cost: 'auto', when: 'my-hit', next: true, if: 'atk:weapon', save: { ab: 'con', dc: 13 }, note: 'провал: отравлен на час; провал на 5 и больше — ещё и без сознания, пока отравлен, проснётся от урона или если его растрясти действием' }] },
 }));
