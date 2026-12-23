@@ -436,16 +436,18 @@ test('окно применения помещается на всех теле�
 test('призванное существо: атака в том же окне применения; после конца лист существа остаётся на месте', async () => {
   const { ctx, page, errors } = await open({ hero: 'druid', dice: 'mid', phone: PHONES[0] });
   await openTab(page, 'summon');
-  await page.locator('.sm-card[data-uid="s1"]').click();
-  const go = page.locator('.drawer .sm-atk >> nth=0 >> .go');
+  // лист существа стоит на вкладке: плитка атаки открывает карточку, бросок из неё
+  const tile = page.locator('.sm2-page[data-uid="s1"] .sm2-acts .ft-card').first();
+  const go = page.locator('.drawer .ft-flow .go');
+  await tile.click();
   await go.waitFor();
-  assert.equal(await page.locator('.drawer .ft-mode').count(), 0, 'ряда «Помеха / Преимущество» в листе существа нет: он в окне');
+  assert.equal(await page.locator('.drawer .ft-mode').count(), 0, 'ряда «Помеха / Преимущество» в карточке нет: он в окне');
   let n = await lands(page);
   await go.click();
   await page.locator('.r2-layer.is-open.is-use').waitFor();
   await landed(page, n);
-  // плитки у дела существа нет: сверху кто и что делает, рядом шаги
-  assert.match(await page.locator('.r2-title').innerText(), /Дух зверя[\s\S]*: Растерзание/);
+  // сверху та же плитка, что нажали на листе, рядом шаги
+  assert.match(await page.locator('.r2-layer .ft-card').first().innerText(), /Растерзание/);
   assert.equal(await page.locator('.r2-track-s.is-on').innerText(), 'Попадание');
   assert.deepEqual(await foot(page), ['Попал', 'Мимо']);
   assert.equal(await page.locator('.r2-layer .ft-roll-v').count(), 0, 'второго числа в панели нет: оно под кубиком');
@@ -458,7 +460,9 @@ test('призванное существо: атака в том же окне 
   await fits(page, 'существо, урон');
   await page.locator('.r2-done').click();
   await page.waitForFunction(() => /** @type {HTMLElement} */ (document.querySelector('.r2-layer')).hidden, null, { timeout: 15000 });
-  // лист существа не закрылся: у него бывает несколько атак за ход, кнопка атаки снова на месте
+  // тот же лист существа на вкладке, карточка ушла: у него бывает несколько атак за ход, плитка снова на месте
+  await page.waitForSelector('.drawer-layer', { state: 'hidden' });
+  await tile.click();
   await go.waitFor();
   assert.match(await go.innerText(), /Бросить атаку/);
 
@@ -468,7 +472,8 @@ test('призванное существо: атака в том же окне 
   await landed(page, n);
   await page.locator('.r2-foot .r2-step', { hasText: 'Мимо' }).click();
   await page.waitForFunction(() => /** @type {HTMLElement} */ (document.querySelector('.r2-layer')).hidden, null, { timeout: 15000 });
-  await go.waitFor();
+  await tile.waitFor();
+  assert.equal(await tile.isVisible(), true);
   assert.deepEqual(errors, []);
   await ctx.close();
 });

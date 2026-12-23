@@ -7,7 +7,8 @@ import { tierOf } from '../core/derive.js';
 import { castWays, spendsOf } from '../core/gather.js';
 import { slotOwn } from '../core/ritual.js';
 import { poolUsers } from '../core/places.js';
-import { roman, spellFacts, plural } from './words.js';
+import { sumFree } from '../core/summons.js';
+import { roman, signed, spellFacts, plural } from './words.js';
 import { el, btn } from './tabs/parts.js';
 import { dice, nameOf } from './tabs/bag.js';
 import { spellCost, spellReady } from './tabs/charges.js';
@@ -281,10 +282,27 @@ export function tileOf(ctx, x) {
     return t;
 }
 const plain = (w) => String(w || '').toLowerCase().replace(/ё/g, 'е').trim();
+export function sumGist(a) {
+    const k = (d) => String(d).replace(/d/g, 'к').replace(/\s*\+\s*/g, ' + ');
+    if (a.recharge && !a.recharge.ready)
+        return `ждёт ${a.recharge.at}–6 на к6`;
+    if (a.left !== undefined && a.left <= 0)
+        return 'кончилось до отдыха';
+    const dmg = (a.dmg || []).map((d) => `${k(d.d)}${d.t && d.t !== 'roll' ? ` ${dmgWord(d.t)}` : ''}`).join(' + ');
+    if (a.with !== undefined)
+        return [a.hit === null || a.hit === undefined ? '' : signed(a.hit), dmg].filter(Boolean).join(' · ');
+    return [dmg, a.heal ? `лечит ${k(a.heal)}` : '', a.thp ? `${k(a.thp)} врем. хитов` : '', a.save ? `Сл ${a.save.dc}` : '',
+        a.left !== undefined ? `осталось ${a.left}` : ''].filter(Boolean).join(' · ') || (a.cost === 'auto' ? 'срабатывает само' : '');
+}
 function tileWhat(ctx, x) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r;
     if (x.kind === 'feat')
         return { kind: 'feat', id: x.f.id, n: x.f.n, lvl: 0, cost: '', gist: '', res: null, spent: false };
+    if (x.kind === 'sum') {
+        const cost = (_a = x.a.cost) !== null && _a !== void 0 ? _a : 'action';
+        return { kind: 'sum', id: (_b = x.a.with) !== null && _b !== void 0 ? _b : x.a.id, n: x.a.n, lvl: 0, cost: cost === 'auto' ? '' : cost, gist: x.basic ? '' : sumGist(x.a), res: null,
+            spent: !sumFree(x.s, x.a, { fight: !!((_c = ctx.hero.state) === null || _c === void 0 ? void 0 : _c.turn), basic: x.basic }) };
+    }
     if (x.kind === 'book') {
         const rec = x.rec;
         const f = spellFacts(rec);
@@ -294,12 +312,12 @@ function tileWhat(ctx, x) {
     if (x.kind === 'spell') {
         const rec = x.rec;
         const ways = rec.ritual ? castWays(ctx.sheet, ctx.rules, rec.id) : [];
-        const cost = ways.length && ways.every((w) => w.via === 'ritual') ? '' : (_b = (_a = x.cost) !== null && _a !== void 0 ? _a : rec.time) !== null && _b !== void 0 ? _b : '';
-        const far = (_d = (_c = ctx.sheet.attacks) === null || _c === void 0 ? void 0 : _c.find((a) => a.with === rec.id)) === null || _d === void 0 ? void 0 : _d.far;
+        const cost = ways.length && ways.every((w) => w.via === 'ritual') ? '' : (_e = (_d = x.cost) !== null && _d !== void 0 ? _d : rec.time) !== null && _e !== void 0 ? _e : '';
+        const far = (_g = (_f = ctx.sheet.attacks) === null || _f === void 0 ? void 0 : _f.find((a) => a.with === rec.id)) === null || _g === void 0 ? void 0 : _g.far;
         const f = spellFacts(rec, far);
-        const srcs = ((_e = x.srcs) === null || _e === void 0 ? void 0 : _e.length) ? x.srcs : (ctx.sheet.spells || []).filter((y) => y.id === rec.id);
+        const srcs = ((_h = x.srcs) === null || _h === void 0 ? void 0 : _h.length) ? x.srcs : (ctx.sheet.spells || []).filter((y) => y.id === rec.id);
         const free = spellFreeRes(ctx, rec.id);
-        const race = free && srcs.some((y) => y.res === free.id && y.from === 'race') ? ((_f = ctx.hero.build) === null || _f === void 0 ? void 0 : _f.race) || 'human' : '';
+        const race = free && srcs.some((y) => y.res === free.id && y.from === 'race') ? ((_j = ctx.hero.build) === null || _j === void 0 ? void 0 : _j.race) || 'human' : '';
         return {
             kind: 'spell', id: rec.id, n: rec.n, lvl: rec.lvl || 0, cost,
             gist: spellGist(ctx, rec) || (rec.dur === 'inst' ? f.range : f.dur) || '',
@@ -311,7 +329,7 @@ function tileWhat(ctx, x) {
         };
     }
     const a = x.act;
-    const cost = (_h = (_g = x.cost) !== null && _g !== void 0 ? _g : a.cost) !== null && _h !== void 0 ? _h : '';
+    const cost = (_l = (_k = x.cost) !== null && _k !== void 0 ? _k : a.cost) !== null && _l !== void 0 ? _l : '';
     const head = x.head || '';
     let res = tileRes(ctx, a);
     const out = (!!res && res.price === undefined && !res.r.left) || (!!res && res.price !== undefined && res.r.left < res.price)
@@ -320,15 +338,15 @@ function tileWhat(ctx, x) {
         res = null;
     const auto = isAuto(ctx, a);
     let pay = tilePay(ctx, a);
-    const t = { kind: ('act'), id: a.id, n: actN(a), lvl: 0, cost: auto ? '' : cost, gist: auto ? SRC_WORDS[(_j = a.src) === null || _j === void 0 ? void 0 : _j.kind] || '' : actGist(ctx, a), res, pay,
+    const t = { kind: ('act'), id: a.id, n: actN(a), lvl: 0, cost: auto ? '' : cost, gist: auto ? SRC_WORDS[(_m = a.src) === null || _m === void 0 ? void 0 : _m.kind] || '' : actGist(ctx, a), res, pay,
         spent: out || pay.some((p) => p.off) || (!auto && !costOpen(ctx, cost)), auto };
-    const uid = ((_k = a.src) === null || _k === void 0 ? void 0 : _k.kind) === 'item' && !a.spell ? a.item || a.src.uid : '';
+    const uid = ((_o = a.src) === null || _o === void 0 ? void 0 : _o.kind) === 'item' && !a.spell ? a.item || a.src.uid : '';
     if (uid) {
-        const it = (((_l = ctx.hero.bag) === null || _l === void 0 ? void 0 : _l.items) || []).find((y) => y.uid === uid);
+        const it = (((_p = ctx.hero.bag) === null || _p === void 0 ? void 0 : _p.items) || []).find((y) => y.uid === uid);
         const itemN = it ? nameOf(ctx, it) : a.src.n || '';
         if (it && spendsSelf(a))
-            t.q = (_m = it.n) !== null && _m !== void 0 ? _m : 1;
-        const ch = (_o = ctx.sheet.charges) === null || _o === void 0 ? void 0 : _o[uid];
+            t.q = (_q = it.n) !== null && _q !== void 0 ? _q : 1;
+        const ch = (_r = ctx.sheet.charges) === null || _r === void 0 ? void 0 : _r[uid];
         if (!t.res && (ch === null || ch === void 0 ? void 0 : ch.max) && head !== uid) {
             t.res = { id: 'item-charges', r: ch };
             t.pay = pay.filter((p) => p.kind !== 'charge');

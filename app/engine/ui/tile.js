@@ -14,7 +14,8 @@ import { tierOf } from '../core/derive.js';
 import { castWays, spendsOf } from '../core/gather.js';
 import { slotOwn } from '../core/ritual.js';
 import { poolUsers } from '../core/places.js';
-import { roman, spellFacts, plural } from './words.js';
+import { sumFree } from '../core/summons.js';
+import { roman, signed, spellFacts, plural } from './words.js';
 import { el, btn } from './tabs/parts.js';
 import { dice, nameOf } from './tabs/bag.js';
 import { spellCost, spellReady } from './tabs/charges.js';
@@ -326,7 +327,7 @@ export function actGist(ctx, a) {
 export const spendsSelf = (a) => (a.pay || []).some((/** @type {any} */ p) => p.item !== undefined);
 
 /**
- * @typedef {{kind: 'spell'|'act'|'atk'|'basic'|'feat', id: string, n: string, lvl: number, cost: string, gist: string,
+ * @typedef {{kind: 'spell'|'act'|'atk'|'basic'|'feat'|'sum', id: string, n: string, lvl: number, cost: string, gist: string,
  *   res: {id: string, r: any, price?: number, per?: string} | null, pay?: ReturnType<typeof tilePay>, spent: boolean,
  *   auto?: boolean, q?: number, race?: string, more?: string[], conc?: boolean, also?: ReturnType<typeof tilePay>}} Tile
  *   also — траты, которых на этой плитке не видно (их место занял остаток зарядов вещи), но описание о них говорит
@@ -337,7 +338,8 @@ export const spendsSelf = (a) => (a.pay || []).some((/** @type {any} */ p) => p.
  * head — плитка стоит под шапкой своего хозяина (карточка запаса, карточка вещи): то, что шапка уже показывает
  * (имя вещи, остаток запаса), на плитке не повторяется.
  * @param {any} ctx
- * @param {{kind: 'spell', rec: any, sp?: any, srcs?: any[], cost?: string} | {kind: 'act', act: any, cost?: string, head?: string} | {kind: 'feat', f: any} | {kind: 'book', rec: any}} x
+ * @param {{kind: 'spell', rec: any, sp?: any, srcs?: any[], cost?: string} | {kind: 'act', act: any, cost?: string, head?: string} | {kind: 'feat', f: any} | {kind: 'book', rec: any} | {kind: 'sum', s: any, a: any, basic?: boolean}} x
+ *   sum — атака, действие или общее действие призванного (раздел «Призванные» версии 2.0)
  * @returns {Tile}
  */
 export function tileOf(ctx, x) {
@@ -350,9 +352,28 @@ export function tileOf(ctx, x) {
 /** Слово для сравнения: без регистра, ё = е. @param {string} w */
 const plain = (w) => String(w || '').toLowerCase().replace(/ё/g, 'е').trim();
 
+/**
+ * Подпись дела призванного: у атаки попадание и урон (их бросают сразу), у действия — урон со сложностью, лечение,
+ * временные хиты; ждёт перезарядки или кончилось — сказано это. @param {any} a строка sheet.sum[].attacks или .acts
+ */
+export function sumGist(a) {
+  const k = (/** @type {any} */ d) => String(d).replace(/d/g, 'к').replace(/\s*\+\s*/g, ' + ');
+  if (a.recharge && !a.recharge.ready) return `ждёт ${a.recharge.at}–6 на к6`;
+  if (a.left !== undefined && a.left <= 0) return 'кончилось до отдыха';
+  const dmg = (a.dmg || []).map((/** @type {any} */ d) => `${k(d.d)}${d.t && d.t !== 'roll' ? ` ${dmgWord(d.t)}` : ''}`).join(' + ');
+  if (a.with !== undefined) return [a.hit === null || a.hit === undefined ? '' : signed(a.hit), dmg].filter(Boolean).join(' · ');
+  return [dmg, a.heal ? `лечит ${k(a.heal)}` : '', a.thp ? `${k(a.thp)} врем. хитов` : '', a.save ? `Сл ${a.save.dc}` : '',
+    a.left !== undefined ? `осталось ${a.left}` : ''].filter(Boolean).join(' · ') || (a.cost === 'auto' ? 'срабатывает само' : '');
+}
+
 /** @param {any} ctx @param {Parameters<typeof tileOf>[1]} x @returns {Tile} */
 function tileWhat(ctx, x) {
   if (x.kind === 'feat') return { kind: 'feat', id: x.f.id, n: x.f.n, lvl: 0, cost: '', gist: '', res: null, spent: false };
+  if (x.kind === 'sum') {
+    const cost = x.a.cost ?? 'action';
+    return { kind: 'sum', id: x.a.with ?? x.a.id, n: x.a.n, lvl: 0, cost: cost === 'auto' ? '' : cost, gist: x.basic ? '' : sumGist(x.a), res: null,
+      spent: !sumFree(x.s, x.a, { fight: !!ctx.hero.state?.turn, basic: x.basic }) };
+  }
   if (x.kind === 'book') {
     // заклинание из книги, сейчас не подготовлено (правая шторка версии 2.0): та же плитка заклинания — круг, имя, смысл, —
     // но наложить его нельзя, поэтому ни цены хода, ни ячейки на ней нет и она погашена; ритуал проводится прямо из книги — горит,

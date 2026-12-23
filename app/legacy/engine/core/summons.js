@@ -951,6 +951,46 @@ function spendSum(c, s, x, a, o) {
         c.no('no-action', `Действие «${name}» уже потрачено`);
     u.action = 1;
 }
+export function sumFree(s, a, o) {
+    var _a, _b, _c;
+    const id = (_a = a.with) !== null && _a !== void 0 ? _a : a.id;
+    const atk = a.with !== undefined;
+    if (s.missing || s.away || (s.cond || []).some((k) => NO_ACT.includes(k)))
+        return false;
+    if (a.left !== undefined && a.left <= 0)
+        return false;
+    if (a.recharge && !a.recharge.ready)
+        return false;
+    if (atk && s.kind === 'familiar' && !s.atkOk)
+        return false;
+    const react = atk && s.kind === 'familiar' && s.atkOk === 'react';
+    if (s.ride && !react && !(o.basic && ['dash', 'disengage', 'dodge'].includes(id)))
+        return false;
+    if (!o.fight)
+        return true;
+    const u = s.used || {};
+    const cost = react ? 'reaction' : (_b = a.cost) !== null && _b !== void 0 ? _b : 'action';
+    if (cost === 'auto')
+        return true;
+    if (cost === 'reaction')
+        return !u.reaction;
+    if (!s.on)
+        return false;
+    const dodge = !!o.basic && id === 'dodge';
+    if (s.order !== 'none' && !s.go && !dodge)
+        return false;
+    if (s.go && s.lim === 'move' && !(o.basic && ['dash', 'disengage', 'help', 'dodge'].includes(id)))
+        return false;
+    if (s.go && s.lim === 'attack' && !atk && !dodge)
+        return false;
+    if (cost === 'bonus')
+        return !u.bonus;
+    if (!u.action)
+        return true;
+    const n = o.basic ? 0 : s.multi ? ((_c = s.multi.list.find((m) => m.a === id)) === null || _c === void 0 ? void 0 : _c.n) || 0 : atk ? s.fury || 0 : 0;
+    const done = u.atk || {};
+    return n > 0 && Object.keys(done).length > 0 && (done[id] || 0) < n;
+}
 function payUses(c, s, a) {
     var _a;
     if (a.recharge) {
