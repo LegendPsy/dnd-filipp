@@ -56,7 +56,7 @@ test('вкладки-монетки: Персонаж ↔ Отыгрыш, Пре
   await page.tap('.tab[data-tab="bag"]');
   assert.deepEqual(await state(page), { tab: 'bag', char: 'talk', bag: 'bag', label: 'Предметы' });
   // соседи не сдвигаются: монетка шириной по длинной стороне («Экипировка»)
-  const lefts = () => page.locator('.tabbar .tab:not([hidden])').evaluateAll((bs) => bs.map((b) => Math.round(b.getBoundingClientRect().left)).join());
+  const lefts = () => page.locator('.tabbar .tab:not([hidden])').evaluateAll((bs) => bs.map((b) => /** @type {HTMLElement} */ (b).offsetLeft).join()); // место в ряду: пружина нажатия (scale) его не меняет
   const before = await lefts();
   await page.tap('.tab[data-tab="bag"]');
   assert.equal(await lefts(), before, 'в миг касания соседи на месте');

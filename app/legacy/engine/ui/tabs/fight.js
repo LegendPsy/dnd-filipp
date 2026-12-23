@@ -17,7 +17,7 @@ import { SPELL_GIST } from '../../../texts/ru/spells/gist.js';
 import { actText } from '../../../texts/ru/describe.js';
 import { signed, plural, roman, minsWords, spellFacts, span, SPAN_WORDS } from '../words.js';
 import { PROPS, dice } from './bag.js';
-import { el, btn, useBtn, say, sayMarked, modeRow, heroPic, rerollOffer, fitLabels, soft, warnNote } from './parts.js';
+import { el, btn, useBtn, say, sayMarked, modeRow, heroPic, rerollOffer, fitLabels, soft, warnNote, scrollNear } from './parts.js';
 import { castFlow, castWords, spellCost, spellReady, spendMarkOf } from './charges.js';
 import { formNow, formRow, creatureChooser } from '../form.js';
 import { tipRow } from '../tips.js';
@@ -2393,7 +2393,7 @@ export function fixLine(out, say, label, fn) {
     box.append(el('span', 'fix-say', say), b);
     out.replaceChildren(box);
     requestAnimationFrame(() => { if (box.isConnected)
-        box.scrollIntoView({ block: 'nearest' }); });
+        scrollNear(box); });
 }
 function atkLine(a) {
     const p = [];
@@ -2855,7 +2855,8 @@ export function rollAt(node, ids) {
     return node;
 }
 function reveal(flow) {
-    requestAnimationFrame(() => { var _a, _b; return (_b = (_a = flow.lastElementChild) === null || _a === void 0 ? void 0 : _a.scrollIntoView) === null || _b === void 0 ? void 0 : _b.call(_a, { block: 'nearest' }); });
+    requestAnimationFrame(() => { if (flow.lastElementChild)
+        scrollNear(flow.lastElementChild); });
 }
 function byWords(by) {
     return Object.entries(by || {}).map(([t, v]) => `${dmgWord(t) || 'урон'} ${v}`).join(', ');

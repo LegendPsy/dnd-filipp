@@ -256,6 +256,22 @@ export function diceText(ev) {
 
 
 /**
+ * Докрутить до детали то окно, в котором она лежит (шторку, карточку, вкладку). Сам лист не двигается: обычный
+ * scrollIntoView, пока шторка ещё за нижним краем, прокручивал весь лист, и в версии 2.0 он так и оставался сдвинутым
+ * вверх, а вкладки уходили со своего места (найдено 2026-12-23 на отказе монетки в бою).
+ * @param {Element} e
+ */
+export function scrollNear(e) {
+  for (let p = e.parentElement; p && !p.classList.contains('sheet'); p = p.parentElement) {
+    if (p.scrollHeight <= p.clientHeight + 1 || !/auto|scroll/.test(getComputedStyle(p).overflowY)) continue;
+    const a = e.getBoundingClientRect(), b = p.getBoundingClientRect();
+    if (a.bottom > b.bottom) p.scrollTop += Math.min(a.bottom - b.bottom, a.top - b.top);
+    else if (a.top < b.top) p.scrollTop -= b.top - a.top;
+    return;
+  }
+}
+
+/**
  * Подписи одним размером во всём наборе: если самая длинная не влезает в своё место, все чуть уменьшаются
  * (слова не режем и не переносим). Множитель пишется в переменную `name` на `box` (0–1), `box.dataset.fit = '1'`,
  * когда подобрано с настоящим шрифтом. Пересчёт при повороте экрана и после загрузки шрифта.

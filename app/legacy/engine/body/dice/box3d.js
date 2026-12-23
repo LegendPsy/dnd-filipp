@@ -1810,7 +1810,7 @@ export function createTray3d(canvas, opts = {}) {
         A.x1 = W - T;
         A.y1 = Hh - T;
         if (open)
-            A.y1 = Math.max(Hh * 0.4, Hh - Math.max(0, (_c = (_b = opts.bottom) === null || _b === void 0 ? void 0 : _b.call(opts)) !== null && _c !== void 0 ? _c : 0));
+            A.y1 = Math.max(Hh * 0.28, Hh - Math.max(0, (_c = (_b = opts.bottom) === null || _b === void 0 ? void 0 : _b.call(opts)) !== null && _c !== void 0 ? _c : 0));
         if (opts.height === undefined)
             H = clamp(r0() * 1.5, 34, 64);
         const key = [W, Hh, dpr, A.y1, H, tiltDeg].join();
@@ -1889,6 +1889,7 @@ export function createTray3d(canvas, opts = {}) {
         drop,
         tone,
         scale,
+        sizeFor: baseR,
         finger: { down: fingerDown, move: fingerMove, up: fingerUp },
         look(d) {
             const c = worldToScreen([d.x, d.y, d.z]);
