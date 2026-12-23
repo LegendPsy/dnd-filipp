@@ -1,8 +1,8 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/roll2.js
 import { createTray3d } from '../body/dice/box3d.js';
-import { shapeFor, splitD100 } from '../body/dice/shapes.js';
-import { drawBoost, drawBoostDone, drawAfter, read, readLink } from './tray-boost.js';
+import { shapeFor, splitD100, SHAPES } from '../body/dice/shapes.js';
+import { drawBoost, drawBoostDone, drawAfter, pairAfter, read, readLink } from './tray-boost.js';
 import { rollMeaning } from './roll-meaning.js';
 import { explainRoll, explainShort } from './roll-explain.js';
 import { DAMAGE } from '../format/dict.js';
@@ -56,7 +56,7 @@ export function mountRoll2(app, opts = {}) {
     const hint = el('p', 'r2-hint');
     stage.append(head, field, res, hint);
     const panel = el('div', 'r2-panel');
-    const zone = el('section', 'tray-zone r2-zone');
+    const zone = el('section', 'tray-zone r2-zone ft-new');
     zone.setAttribute('aria-label', 'Что можно применить к броску');
     const dock = el('section', 'r2-dock');
     dock.setAttribute('aria-label', 'Шаг применения');
@@ -431,10 +431,10 @@ export function mountRoll2(app, opts = {}) {
             return { sx: lastPt.x - c.left, sy: lastPt.y - c.top };
         return { sx: c.width / 2, sy: c.height - 24 };
     };
-    const aim = () => {
+    const aim = (one = false) => {
         const c = cv.getBoundingClientRect();
         const f = field.getBoundingClientRect();
-        return { sx: f.left + f.width / 2 - c.left, sy: f.top + f.height / 2 - c.top, rx: Math.max(24, Math.min(f.width, 440) / 2 - 62), ry: Math.max(14, f.height / 2 - 54) };
+        return { sx: f.left + f.width / 2 - c.left, sy: f.top + f.height / 2 - c.top, rx: Math.max(24, Math.min(Math.min(f.width, 440) / 2 - 62, one ? 56 : Infinity)), ry: Math.max(14, f.height / 2 - 54) };
     };
     const applyNow = (change) => {
         var _a, _b;
@@ -453,38 +453,42 @@ export function mountRoll2(app, opts = {}) {
         const r = (_b = opts.boost) === null || _b === void 0 ? void 0 : _b.apply(cur, change);
         return (r === null || r === void 0 ? void 0 : r.no) ? r.no.n : undefined;
     };
-    const drawZone = () => {
+    const drawZone = (after = []) => {
         if (!opts.boost)
-            return;
+            return after;
         try {
             model = cur ? opts.boost.model(cur) : null;
         }
         catch (_a) {
             model = null;
         }
+        const rest = pairAfter(model, after);
         drawBoost(zone, model, {
             apply: (it) => applyNow({ add: it }),
             drop: (key) => applyNow({ drop: key }),
             mode: (v, o) => applyNow({ adv: v, drop: o === null || o === void 0 ? void 0 : o.drop, end: o === null || o === void 0 ? void 0 : o.end }),
+            again: () => { if (landed)
+                drawLanded();
+            else
+                drawZone(); },
         });
+        return rest;
     };
     function drawLanded() {
         if (!opts.boost)
             return;
-        if (moved)
-            drawBoostDone(zone, model);
-        else
-            drawZone();
-        zone.classList.add('is-landed');
-        if (!moreFn)
-            return;
         let list = ([]);
         try {
-            list = moreFn().filter((it) => !moreUsed.has(it.key));
+            list = ((moreFn === null || moreFn === void 0 ? void 0 : moreFn()) || []).filter((it) => !moreUsed.has(it.key));
         }
         catch (_a) {
             list = [];
         }
+        if (moved)
+            drawBoostDone(zone, model);
+        else
+            list = drawZone(list);
+        zone.classList.add('is-landed');
         drawAfter(zone, list, (it) => {
             var _a, _b;
             if (!open || !landed)
@@ -633,6 +637,9 @@ export function mountRoll2(app, opts = {}) {
         const my = ++turn;
         landed = false;
         clearRes();
+        roomFor(rolls);
+        s.fit();
+        pool.style.top = `${aim().sy}px`;
         const self = rollWay() === 'self';
         const go = { dice: fresh, from: fromPoint(), to: aim() };
         const done = (got) => {
@@ -655,6 +662,34 @@ export function mountRoll2(app, opts = {}) {
             await3(my, () => s.toss({ ...go, keep: true }), done, bare);
         }
     }
+    const roomFor = (rolls) => {
+        const s = (t3);
+        const sets = unitsOf(rolls).map((us) => us.flatMap((u) => (u.sides === 100 ? ['d10t', 'd10u'] : [shapeFor(u.sides).id])));
+        const R = s.sizeFor(sets.flat().length);
+        const fw = Math.min(field.clientWidth, 440);
+        const rows = rolls.length > 1;
+        const two = pairs(rolls);
+        let h = 0;
+        let half = 0;
+        let lines = 0;
+        for (const set of sets) {
+            const step = Math.max(8, ...set.map((id) => { const f = SHAPES[id]; return R * f.size * (f.rCol || 1); })) * 2.05 + 6;
+            const k = Math.ceil(set.length / Math.max(1, Math.floor((rows ? fw * 0.5 : fw) / step))) || 1;
+            const row = Math.max(rows ? 50 : 0, k * step);
+            if (two && set.length === 1) {
+                half = 1 - half;
+                if (!half)
+                    continue;
+            }
+            else
+                half = 0;
+            h += row;
+            lines++;
+        }
+        stage.classList.toggle('is-rows', rows);
+        field.style.minHeight = rows ? `${Math.ceil(h + 12 + 6 * (lines - 1))}px` : h + 8 > field.clientHeight ? `${Math.ceil(h + 8)}px` : '';
+    };
+    const pairs = (rolls) => rolls.length > 2 && rolls.every((e) => e.kind === 'attack');
     const clearRes = () => {
         res.replaceChildren();
         res.classList.remove('is-shown');
@@ -717,12 +752,13 @@ export function mountRoll2(app, opts = {}) {
             requestAnimationFrame(() => requestAnimationFrame(() => { if (open)
                 layer.classList.add('is-open'); }));
         }
+        roomFor(rolls);
         s.fit();
-        const to = aim();
+        const dice = unitsOf(rolls).flat();
+        const to = aim(dice.length === 1);
         pool.style.top = `${to.sy}px`;
         s.gather();
         lying = [];
-        const dice = unitsOf(rolls).flat();
         const self = rollWay() === 'self';
         const done = (got) => {
             if (my !== turn || !got.length)
@@ -838,21 +874,23 @@ export function mountRoll2(app, opts = {}) {
             const total = el('b', 'r2-total r2-v' + (e.crit ? ' is-crit' : e.fumble ? ' is-fumble' : ''), String(e.total));
             if (e.id)
                 total.dataset.ids = e.id;
-            res.append(total);
+            const line = el('div', 'r2-line');
+            line.append(total);
             const m = rollMeaning(e, evs);
             if (m)
-                res.append(el('span', 'r2-mean', m));
-            res.append(sumLine(e));
+                line.append(el('span', 'r2-mean', m));
+            res.append(line, sumLine(e));
         }
         else {
             const many = rolls.every((e) => e.kind === 'dmg');
             field.classList.add('is-rows');
             field.style.height = 'auto';
-            const list = el('div', 'r2-rows');
+            const two = pairs(rolls);
+            const list = el('div', 'r2-rows' + (two ? ' is-two' : ''));
             const rows = rolls.map((e, i) => {
                 var _a;
                 const g = groups[i] || [];
-                const row = el('div', 'r2-row');
+                const row = el('div', 'r2-row' + (two && g.length > 1 ? ' is-wide' : ''));
                 if (e.id)
                     row.dataset.ids = e.id;
                 const step = stepOf(g);
@@ -869,32 +907,41 @@ export function mountRoll2(app, opts = {}) {
                 const h = el('span', 'r2-row-h');
                 const kindW = many && ((_a = e.tags) === null || _a === void 0 ? void 0 : _a[0]) ? String((DAMAGE)[e.tags[0]] || '') : '';
                 const name = kindW || KIND[e.kind] || '';
-                if (name)
+                if (name && !two)
                     h.append(el('span', 'r2-row-n', name));
                 h.append(el('b', 'r2-v', String(e.total)));
                 t.append(h);
                 const m = rollMeaning(e, evs);
-                if (m && !many && !rolls.slice(i + 1).some((x) => rollMeaning(x, evs) === m))
+                if (m && !many && !two && !rolls.slice(i + 1).some((x) => rollMeaning(x, evs) === m))
                     t.append(el('span', 'r2-row-m', m));
                 t.append(el('small', 'r2-row-d', diceLine(e)));
                 row.append(slot, t);
                 list.append(row);
                 return { g, slot, step, per };
             });
-            const wide = Math.max(...rows.map((r) => r.per * r.step));
-            for (const r of rows)
+            const even = two ? rows.filter((r) => r.g.length < 2) : rows;
+            const wide = Math.max(...even.map((r) => r.per * r.step));
+            for (const r of even)
                 r.slot.style.width = `${wide}px`;
             field.append(list);
             for (const r of rows)
                 grid(r.g, r.slot.getBoundingClientRect(), r.step, r.per);
             if (many) {
-                res.append(el('span', 'r2-total-l', 'Всего'), el('b', 'r2-total', String(rolls.reduce((a, e) => a + e.total, 0))));
+                const line = el('div', 'r2-line');
+                line.append(el('span', 'r2-total-l', 'Всего'), el('b', 'r2-total', String(rolls.reduce((a, e) => a + e.total, 0))));
+                res.append(line);
                 const m = rollMeaning(rolls[rolls.length - 1], evs);
                 if (m)
-                    res.append(el('span', 'r2-mean', m));
+                    line.append(el('span', 'r2-mean', m));
+            }
+            else if (two) {
+                const m = rollMeaning(rolls[rolls.length - 1], evs);
+                if (m)
+                    res.append(el('span', 'r2-mean is-all', m));
             }
         }
         res.classList.add('is-shown');
+        s.fit();
         const inn = s.inner();
         return spots.filter((p) => p.sy < inn.y1 - 8);
     }

@@ -11,7 +11,7 @@ import { plural } from './words.js';
 import { RECHARGE_NAMES, DAMAGE } from '../format/dict.js';
 import { rollOffers, REST_WHEN } from '../core/gather.js';
 import { tileOf, tileEl, COST_WORDS } from './tile.js';
-import { markPlace } from './place.js';
+import { markPlace, wholeWords } from './place.js';
 import { markInto } from './marks.js';
 import { descOf, srcLinks, originBox, actOrigin } from './desc.js';
 import { tipOf } from './tips.js';
@@ -293,6 +293,8 @@ export function boostModel(rules, spec) {
 }
 function trayTile(it, onTap, o = {}) {
     var _a, _b;
+    if (o.same)
+        return sameTile(it, onTap, o);
     const t = it.tile ? { ...it.tile } : { kind: 'basic', id: it.key, n: it.n, lvl: 0, cost: '', gist: '', res: null, spent: false };
     if (o.on)
         Object.assign(t, { cost: '', res: null });
@@ -302,6 +304,28 @@ function trayTile(it, onTap, o = {}) {
     const b = tileEl(t, onTap, { cls: 'tb-item' + (o.cls ? ' ' + o.cls : '') + (o.on ? ' is-on' : ''), state: words.filter(Boolean).join(' · '), lit: true });
     b.dataset.key = it.key;
     return b;
+}
+function sameTile(it, onTap, o) {
+    const t = it.tile || { kind: 'basic', id: it.key, n: it.n, lvl: 0, cost: '', gist: '', res: null, spent: false };
+    const num = /^\d+$/.test(it.way || '');
+    const state = o.on ? 'применено' : num || !t.gist ? it.what : undefined;
+    const b = tileEl(t, onTap, { cls: 'tb-item' + (o.cls ? ' ' + o.cls : '') + (o.on ? ' is-on' : ''), state, note: num ? undefined : it.way, lit: true });
+    b.dataset.key = it.key;
+    return b;
+}
+export function pairAfter(m, list) {
+    if (!m)
+        return list;
+    return list.filter((a) => {
+        if (m.on.some((x) => !x.ask && x.n === a.n))
+            return false;
+        const i = m.items.findIndex((x) => x.n === a.n);
+        if (i < 0)
+            return true;
+        const x = m.items[i];
+        m.items[i] = { ...x, what: a.what, text: a.text || x.text, tile: x.tile && a.tile ? { ...x.tile, gist: a.tile.gist } : x.tile || a.tile };
+        return false;
+    });
 }
 export { REST_WHEN };
 export const AFTER_EVENT = ({ check: 'fail-check', skill: 'fail-check', init: 'fail-check', save: 'fail-save', death: 'fail-save', conc: 'fail-save' });
@@ -622,6 +646,8 @@ function whatOf(a, b) {
 }
 export function drawBoost(zone, m, act) {
     var _a, _b;
+    const same = zone.classList.contains('ft-new');
+    const again = act.again || (() => drawBoost(zone, m, act));
     if (m) {
         readLinks(zone, m.rules);
         ZONE_CTX.set(zone, { rules: m.rules, sheet: m.sheet });
@@ -696,6 +722,8 @@ export function drawBoost(zone, m, act) {
     if (m.after.length)
         zone.append(afterBox(m.afterInfo || m.after.map((x) => ({ n: x, cost: '', text: '', src: undefined }))));
     zone.append(out);
+    if (same)
+        wholeWords(zone);
     function say(t) { out.textContent = t; }
     function drawDmg() {
         var _a;
@@ -734,6 +762,8 @@ export function drawBoost(zone, m, act) {
         if ((_a = dm.afterInfo) === null || _a === void 0 ? void 0 : _a.length)
             zone.append(afterBox(dm.afterInfo));
         zone.append(out);
+        if (same)
+            wholeWords(zone);
     }
     function afterBox(list) {
         const box = el('div', 'tb-after tb-later');
@@ -775,14 +805,14 @@ export function drawBoost(zone, m, act) {
                 return;
             }
             (_a = m === null || m === void 0 ? void 0 : m.no) === null || _a === void 0 ? void 0 : _a.add(it.key);
-            drawBoost(zone, m, act);
+            again();
         });
         nope.textContent = 'Нет';
         row.append(t, yes, nope);
         return row;
     }
     function card(it, on) {
-        const b = trayTile(it, () => desc(it, on), { on });
+        const b = trayTile(it, () => desc(it, on), { on, same });
         return b;
     }
     function desc(it, on) {
@@ -801,7 +831,7 @@ export function drawBoost(zone, m, act) {
         markInto(body, String(it.text || ''));
         const row = el('div', 'tb-desc-go');
         const no = el('p', 'tb-no');
-        const back = btn('tb-back', () => drawBoost(zone, m, act));
+        const back = btn('tb-back', again);
         back.textContent = 'Назад';
         const go = btn('tb-apply', () => {
             const r = on ? act.drop(it.key) : act.apply(it);
@@ -978,6 +1008,21 @@ export function drawAfter(zone, list, apply) {
     (_a = zone.querySelector('.tb-more')) === null || _a === void 0 ? void 0 : _a.remove();
     if (!list.length)
         return;
+    if (zone.classList.contains('ft-new')) {
+        let grid = (zone.querySelector('.tb-list'));
+        if (!grid) {
+            grid = markPlace(el('div', 'tb-list'), 'tray.more');
+            const calm = zone.querySelector('.tb-calm');
+            if (calm)
+                calm.replaceWith(grid);
+            else
+                zone.append(grid);
+        }
+        for (const it of list)
+            grid.append(trayTile(it, () => desc(it), { cls: 'tb-more-i', same: true }));
+        wholeWords(zone);
+        return;
+    }
     const box = el('div', 'tb-more');
     box.append(el('p', 'tb-mode-l', 'Можно ещё к этому броску'));
     const grid = markPlace(el('div', 'tb-list'), 'tray.more');
