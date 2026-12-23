@@ -20,13 +20,11 @@ export function plop(layer, sec) {
     n.style.setProperty('--w', `${b.width}px`);
     const slit = document.createElement('i');
     slit.className = 'card-plop-slit';
-    const ring = document.createElement('i');
-    ring.className = 'card-plop-ring';
-    n.append(slit, ring);
+    n.append(slit);
     host.append(n);
     cur = n;
     const off = () => { if (cur === n)
         cur = null; n.remove(); };
-    ring.addEventListener('animationend', off);
-    setTimeout(off, 1000);
+    slit.addEventListener('animationend', off);
+    setTimeout(off, 600);
 }
