@@ -22,7 +22,8 @@ import { askNeed, concAsk, rollAt } from './tabs/fight.js';
 import { tileOf, tileEl } from './tile.js';
 import { markPlace } from './place.js';
 import { isV2 } from './ver.js';
-import { abilityOf, modePair, rollSection, drawFoot, helpSheet, fit2 } from './side2.js';
+import { sideWay } from './side-way.js';
+import { abilityOf, abilityBlock, blocksNote, modePair, rollSection, drawFoot, helpSheet, fit2 } from './side2.js';
 
 /** Мягкие переносы в длинных словах: в узкой кнопке «Проница-тельность» встаёт в две строки, а не вылезает. */
 const SOFT = {
@@ -251,7 +252,10 @@ export function mountSide(app, ctx) {
     const n = f ? f : s;
     panel.classList.toggle('is-form', !!f);
     v2 = isV2();
+    // 2.0: порядок бросков выбирает игрок (side-way.js)
+    const blocks = v2 && sideWay() === 'blocks';
     panel.classList.toggle('side2', v2);
+    panel.classList.toggle('is-blocks', blocks);
     body.classList.toggle('ft-new', v2);
     if (v2) { panel.classList.remove('is-two'); body.classList.remove('is-p2'); delete panel.dataset.pages; }
     // перерисовка после включённого усиления: лист 2.0 остаётся там, где его читали
@@ -330,7 +334,7 @@ export function mountSide(app, ctx) {
       const m = autoMark(cmd);
       if (m) { b.dataset.adv = String(m.adv); if (m.why) b.title = m.why; }
       // 2.0: под названием навыка — его характеристика
-      if (v2 && cmd.skill) b.append(abilityOf(cmd.ab, ABILITY_NAMES[/** @type {keyof typeof ABILITY_NAMES} */ (cmd.ab)]));
+      if (v2 && !blocks && cmd.skill) b.append(abilityOf(cmd.ab, ABILITY_NAMES[/** @type {keyof typeof ABILITY_NAMES} */ (cmd.ab)]));
       // число идёт первым: оно прижато вправо-вниз, название обтекает его (вторая строка короче на ширину числа)
       b.append(val, nm);
       return b;
@@ -387,6 +391,7 @@ export function mountSide(app, ctx) {
       top.className = 's2-top';
       top.append(initB, modePair(ctx, () => { draw(); layout(); }));
       body.append(top);
+      if (blocks && f) body.append(blocksNote(f.n));
     } else {
       const initW = el('span', 'side-init');
       initW.append(initB, infoBtn('Что такое инициатива', initInfo));
@@ -406,7 +411,7 @@ export function mountSide(app, ctx) {
       chk.setAttribute('aria-label', `Проверка: ${name} ${signed(check)}`);
       chk.dataset.score = String(n.scores[ab]);
       grid.append(chk);
-      const sv = rb('is-save', v2 ? name : 'Спасбросок', n.saves[ab].v, { t: 'roll.save', ab }, n.saves[ab].prof ? 1 : 0, `Спасбросок: ${name}`);
+      const sv = rb('is-save', v2 && !blocks ? name : 'Спасбросок', n.saves[ab].v, { t: 'roll.save', ab }, n.saves[ab].prof ? 1 : 0, `Спасбросок: ${name}`);
       sv.setAttribute('aria-label', `Спасбросок: ${name} ${signed(n.saves[ab].v)}`);
       grid.append(sv);
       /** @type {HTMLElement[]} */
@@ -441,14 +446,15 @@ export function mountSide(app, ctx) {
         },
       });
       if (v2) {
-        all2.chk.push(chk); all2.sv.push(sv); all2.sk.push(...skills);
+        if (blocks) body.append(abilityBlock(ab, name, [chk, sv, ...skills]));
+        else { all2.chk.push(chk); all2.sv.push(sv); all2.sk.push(...skills); }
         all2.help.push({ n: name, sub: tx.lead, open: abInfo });
         continue;
       }
       box.append(infoBtn(`Что значит ${name}`, abInfo));
       p1.append(box);
     }
-    if (v2) {
+    if (v2 && !blocks) {
       body.append(rollSection('check', 'Характеристики', all2.chk, f?.n), rollSection('save', 'Спасброски', all2.sv), rollSection('skill', 'Навыки', all2.sk));
     }
 
@@ -619,7 +625,7 @@ export function mountSide(app, ctx) {
           const b = /** @type {HTMLElement} */ (body.querySelector('.side-boost'));
           body.scrollTo({ top: panel.classList.contains('is-low') ? 0 : b.offsetTop - 8, behavior: 'smooth' });
         },
-        help: () => helpSheet(ctx, (spec) => info.show(spec), all2.help.map((r) => ({ ...r, open: r.open }))),
+        help: () => helpSheet((spec) => info.show(spec), all2.help, blocks),
       });
       if (at) body.scrollTop = at;
     }
