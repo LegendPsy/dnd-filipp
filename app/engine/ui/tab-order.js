@@ -47,7 +47,7 @@ export function placeVisible(full, visible) {
 /**
  * @param {HTMLElement} app корень листа
  * @param {HTMLElement} bar полоса вкладок (кнопки .tab с data-tab)
- * @param {{ids: string[], kv?: Kv | null}} o
+ * @param {{ids: string[], kv?: Kv | null, moved?: () => void}} o moved — вкладки легли в новом порядке
  */
 export function mountTabOrder(app, bar, o) {
   /** @type {Kv | null} */
@@ -158,6 +158,7 @@ export function mountTabOrder(app, bar, o) {
       for (const b of vis) { b.style.transition = 'none'; b.style.translate = ''; b.classList.remove('is-shift', 'is-settle'); }
       full = placeVisible(full, order.map((b) => /** @type {string} */ (b.dataset.tab)));
       apply();
+      o.moved?.();
       try { kv?.setItem(KEY, JSON.stringify(full)); } catch { /* хранилище закрыто */ }
       void bar.offsetWidth;
       for (const b of vis) b.style.transition = '';
