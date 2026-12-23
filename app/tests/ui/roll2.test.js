@@ -518,3 +518,161 @@ test('нынешний вид не тронут: без «Версии 2.0» б�
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+// ───────────── без запинок и зависаний (Алексей 2026-12-23: «много фризов, наслоений, зависаний») ─────────────
+
+/**
+ * Сколько точек холста кубиков закрашено прямо сейчас (кадр рисуется заново и читается в тот же миг).
+ * @param {import('playwright').Page} page
+ */
+const inked = (page) => page.evaluate(() => {
+  const cv = /** @type {HTMLCanvasElement} */ (document.querySelector('.r2-cv'));
+  const gl = /** @type {WebGL2RenderingContext} */ (cv.getContext('webgl2'));
+  /** @type {any} */ (window).APP_TRAY.draw();
+  const px = new Uint8Array(cv.width * cv.height * 4);
+  gl.readPixels(0, 0, cv.width, cv.height, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  let n = 0;
+  for (let i = 3; i < px.length; i += 4) if (px[i] > 0) n++;
+  return n;
+});
+
+/** «Готово» и дождаться, пока окно уйдёт. @param {import('playwright').Page} page */
+async function done(page) {
+  await page.locator('.r2-done').click();
+  await page.waitForFunction(() => /** @type {HTMLElement} */ (document.querySelector('.r2-layer')).hidden, null, { timeout: 15000 });
+}
+
+/** Тот же навык ещё раз (левая шторка осталась открытой или её надо открыть заново). @param {import('playwright').Page} page */
+async function rollSkillAgain(page) {
+  if (await page.locator('.side-layer.is-open').count()) await page.locator('.side-r[data-skill="athletics"]').click();
+  else await rollSkill(page, 'athletics');
+  await page.locator('.r2-layer.is-open').waitFor();
+}
+
+test('сцена кубиков готова до первого броска; холст от броска к броску не пересоздаётся', async () => {
+  const ctx = await browser.newContext({ ...SE.options, hasTouch: true });
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl + 'stand/sheet/?tab=talk&ui=2&roll=auto');
+  await waitReady(page);
+  // лист показан, броска ещё не было: сцена уже создана, холст уже своего размера (у нового холста он 300×150)
+  await page.waitForFunction(() => {
+    const cv = /** @type {HTMLCanvasElement|null} */ (document.querySelector('.r2-cv'));
+    return !!(/** @type {any} */ (window).APP_TRAY) && !!cv && cv.width > 300 && cv.height > 150;
+  }, null, { timeout: 15000 });
+  await page.waitForFunction(() => /** @type {HTMLElement} */ (document.querySelector('.r2-layer')).hidden, null, { timeout: 15000 });
+  assert.equal(await inked(page), 0, 'после подготовки холст пуст');
+  await page.evaluate(() => {
+    const w = /** @type {any} */ (window);
+    const cv = /** @type {HTMLCanvasElement} */ (document.querySelector('.r2-cv'));
+    w.__scene = w.APP_TRAY;
+    w.__resized = 0;
+    for (const k of ['width', 'height']) {
+      const d = /** @type {PropertyDescriptor} */ (Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, k));
+      Object.defineProperty(cv, k, { get() { return d.get?.call(this); }, set(v) { w.__resized++; d.set?.call(this, v); } });
+    }
+  });
+
+  let n = await lands(page);
+  await rollSkill(page, 'athletics');
+  await page.locator('.r2-layer.is-open').waitFor();
+  await landed(page, n);
+  assert.ok(await inked(page) > 0, 'кубик нарисован');
+  const first = await dice(page);
+  assert.equal(first[0].shown, first[0].value);
+  await done(page);
+
+  n = await lands(page);
+  await rollSkillAgain(page);
+  await landed(page, n);
+  assert.ok(await inked(page) > 0, 'кубик второго броска нарисован');
+  const m = await page.evaluate(() => {
+    const w = /** @type {any} */ (window);
+    return { same: w.APP_TRAY === w.__scene, resized: w.__resized };
+  });
+  assert.equal(m.same, true, 'сцена та же, что была готова до первого броска');
+  assert.equal(m.resized, 0, 'размер холста не трогали: его память в видеокарте не выделялась заново');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('телефон отнял у страницы рисование: бросок доходит до итога, кубики возвращаются', async () => {
+  const ctx = await browser.newContext({ ...SE.options, hasTouch: true });
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl + 'stand/sheet/?tab=talk&ui=2&roll=auto');
+  await waitReady(page);
+  let n = await lands(page);
+  await rollSkill(page, 'athletics');
+  await page.locator('.r2-layer.is-open').waitFor();
+  await landed(page, n);
+
+  // рисование отнято, пока окно открыто (на айфоне так бывает, когда приложение долго было свёрнуто)
+  const lose = () => page.evaluate(() => {
+    const cv = /** @type {HTMLCanvasElement} */ (document.querySelector('.r2-cv'));
+    const w = /** @type {any} */ (window);
+    w.__lose = /** @type {WebGL2RenderingContext} */ (cv.getContext('webgl2')).getExtension('WEBGL_lose_context');
+    w.__lose.loseContext();
+  });
+  await lose();
+  await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY.lost, null, { timeout: 15000 });
+  n = await lands(page);
+  await page.locator('.r2-zone .tb-mode-b.is-adv').click();
+  await landed(page, n);
+  const d = await dice(page);
+  assert.equal(d.length, 2, 'второй кубик брошен и лёг, хотя рисовать было нечем');
+  assert.ok(d.every((x) => x.shown === x.value && x.state === 'rest'), 'кубики лежат своими числами');
+  assert.match(await page.locator('.r2-sum-d').innerText(), /преимущество/, 'итог посчитан и показан');
+
+  // рисование вернули: те же кубики снова на холсте
+  await page.evaluate(() => /** @type {any} */ (window).__lose.restoreContext());
+  await page.waitForFunction(() => !(/** @type {any} */ (window).APP_TRAY.lost), null, { timeout: 15000 });
+  assert.ok(await inked(page) > 0, 'после возврата рисования кубики видны');
+
+  // отнято и не возвращено: к следующему броску сцена заводится заново, кубик виден
+  await lose();
+  await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY.lost, null, { timeout: 15000 });
+  await done(page);
+  await page.evaluate(() => { /** @type {any} */ (window).__old = /** @type {any} */ (window).APP_TRAY; });
+  n = await lands(page);
+  await rollSkillAgain(page);
+  await landed(page, n);
+  const fresh = await page.evaluate(() => {
+    const w = /** @type {any} */ (window);
+    return { other: w.APP_TRAY !== w.__old, lost: w.APP_TRAY.lost, canvases: document.querySelectorAll('.r2-cv').length };
+  });
+  assert.deepEqual(fresh, { other: true, lost: false, canvases: 1 }, 'новая сцена на новом холсте, старого холста нет');
+  assert.ok(await inked(page) > 0, 'кубик нового броска виден');
+  assert.equal((await dice(page))[0].shown, (await dice(page))[0].value);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('лист собрали заново: прежняя сцена кубиков закрыта, память видеокарты не копится', async () => {
+  const ctx = await browser.newContext({ ...SE.options, hasTouch: true });
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl + 'stand/sheet/?tab=talk&ui=2&roll=auto');
+  await waitReady(page);
+  await page.waitForFunction(() => {
+    const l = /** @type {HTMLElement|null} */ (document.querySelector('.r2-layer'));
+    const cv = /** @type {HTMLCanvasElement|null} */ (document.querySelector('.r2-cv'));
+    return !!(/** @type {any} */ (window).APP_TRAY) && !!l && l.hidden && !!cv && cv.width > 300;
+  }, null, { timeout: 15000 });
+  // как при приходе героя с сервера: окно прежнего листа убрано со страницы, у нового листа своё окно
+  const m = await page.evaluate(async (url) => {
+    const w = /** @type {any} */ (window);
+    const old = w.APP_TRAY;
+    /** @type {HTMLElement} */ (document.querySelector('.r2-layer')).remove();
+    const { mountRoll2 } = await import(url);
+    const box = document.createElement('div');
+    box.style.cssText = 'position:fixed;inset:0';
+    document.body.append(box);
+    const win = mountRoll2(box, {});
+    while (win.warm());
+    return { oldClosed: old.lost, fresh: w.APP_TRAY !== old, freshLost: w.APP_TRAY.lost, canvases: document.querySelectorAll('.r2-cv').length };
+  }, server.appUrl + 'engine/ui/roll2.js');
+  assert.deepEqual(m, { oldClosed: true, fresh: true, freshLost: false, canvases: 1 });
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
