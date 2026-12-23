@@ -3,6 +3,7 @@
 // Источники: SRD 5.1 (app/srd/5.1) и английские оригиналы XGE, TCE, SCAG, FTD, AI; в кавычках короткие цитаты.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { apply } from '../../engine/core/apply.js';
 import { derive } from '../../engine/core/derive.js';
 import { allSpellsSorcerer } from './meta-helpers.js';
@@ -238,7 +239,7 @@ test('Небесный огонь: старшая ячейка добавляе�
 test('каждое действие каждого заклинания нажимается', () => {
   let n = 0;
   for (const s of /** @type {any[]} */ ([...rules.spells.values()])) {
-    if (!s.eff?.acts || ['booming-blade', 'green-flame-blade', 'magic-stone', 'glyph-of-warding', 'snare'].includes(s.id)) continue;
+    if (!s.eff?.acts || ['booming-blade', 'green-flame-blade', 'magic-stone', 'glyph-of-warding', 'snare', 'wind-walk'].includes(s.id)) continue;
     const c = go(inFight(), { t: 'cast', spell: s.id, slot: s.lvl || undefined });
     const h = nextTurn(c.hero);
     const sh = derive(h, rules);
@@ -249,4 +250,53 @@ test('каждое действие каждого заклинания нажи
     }
   }
   assert.ok(n >= 45, `нажато ${n}`);
+});
+
+// ——— полнота списков и заклинания друида, которых не было ———
+
+test('списки заклинаний восьми классов SRD 5.1 целиком есть в приложении', () => {
+  const dir = new URL('../../srd/5.1/', import.meta.url);
+  const text = fs.readdirSync(dir).filter((f) => f.endsWith('.md')).map((f) => fs.readFileSync(new URL(f, dir), 'utf8')).join('\n');
+  const flat = (/** @type {string} */ x) => x.toLowerCase().replace(/’/g, "'");
+  const by = new Map(/** @type {any[]} */ ([...rules.spells.values()]).map((s) => [flat(s.en), s]));
+  let seen = 0;
+  for (const [, cls, body] of text.matchAll(/### (Bard|Cleric|Druid|Paladin|Ranger|Sorcerer|Warlock|Wizard) Spells\n([\s\S]*?)(?=\n### |\n## )/g)) {
+    const names = body.split('\n').map((l) => flat(l.replace(/^[-*]\s*/, '').replace(/[_*]/g, '').trim())).filter((l) => l && !l.startsWith('#') && !/level|cantrip/.test(l));
+    assert.ok(names.length > 25, cls);
+    assert.deepEqual(names.filter((n) => !by.get(n)?.lists.includes(cls.toLowerCase())), [], `${cls}: нет в списке`);
+    seen++;
+  }
+  assert.equal(seen, 8);
+});
+
+test('Водоворот, Буря возмездия, Кости земли: что бросается сразу, а что потом', () => {
+  const kinds = (/** @type {string} */ id) => { const s = spell(id); const r = go(inFight(), { t: 'cast', spell: id, slot: s.lvl }); return rolls(r, r.out.cast.rolls || []).map((/** @type {any} */ e) => e.tags?.[0]); };
+  assert.deepEqual(kinds('maelstrom'), [], '«any creature that starts its turn there»');
+  assert.deepEqual(kinds('storm-of-vengeance'), ['snd']);
+  assert.deepEqual(kinds('bones-of-the-earth'), [], 'урон только если столбу помешал потолок');
+  assert.deepEqual(spell('storm-of-vengeance').eff.acts.map((/** @type {any} */ a) => a.dmg[0].d), ['1d6', '10d6', '2d6', '1d6']);
+});
+
+test('Путешествие с ветром: облаком 300 футов полёта, без атак и заклинаний; Животные облики: Большой и меньше, до 4', () => {
+  let h = go(structuredClone(hero), { t: 'cast', spell: 'wind-walk', slot: 6 }).hero;
+  assert.notEqual(derive(h, rules).speed.fly, 300);
+  h = go(h, { t: 'use', act: 'wind-walk-cloud' }).hero;
+  assert.equal(derive(h, rules).speed.fly, 300);
+  assert.ok(apply(h, { t: 'cast', spell: 'fire-bolt' }, rules, { src }).no, 'облаком не колдуют');
+  const need = apply(structuredClone(hero), { t: 'cast', spell: 'animal-shapes', slot: 8, opts: { self: true } }, rules, { src }).no?.need;
+  const list = need.from.map((/** @type {string} */ id) => /** @type {any} */ (rules.creatures.get(id)));
+  assert.ok(list.length > 20);
+  assert.ok(list.every((/** @type {any} */ x) => x.type === 'beast' && x.cr <= 4 && !['huge', 'gargantuan'].includes(x.size)));
+  const b = go(structuredClone(hero), { t: 'cast', spell: 'animal-shapes', slot: 8, opts: { self: true, creature: 'brown-bear' } }).hero;
+  const sh = derive(b, rules), was = derive(hero, rules);
+  assert.equal(sh.mod.cha, was.mod.cha, 'Харизма своя');
+  assert.notEqual(sh.mod.str, was.mod.str, 'Сила зверя');
+});
+
+test('Первородный страж: пять сопротивлений, реакцией неуязвимость к одному', () => {
+  const h = go(inFight(), { t: 'cast', spell: 'primordial-ward', slot: 6 }).hero;
+  for (const t of ['acid', 'cold', 'fire', 'elec', 'snd']) assert.ok(derive(h, rules).changes.has?.(`res.${t}`) ?? derive(h, rules).changes.get(`res.${t}`).length, t);
+  const im = go(h, { t: 'use', act: 'primordial-ward-fire' }).hero;
+  assert.ok(derive(im, rules).changes.get('imm.fire').length);
+  assert.equal(derive(im, rules).changes.get('imm.cold').length, 0);
 });

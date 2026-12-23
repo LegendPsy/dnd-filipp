@@ -3142,8 +3142,8 @@ export function spellFormPick(c, rec, id) {
   if (c.st.form) c.no('form', 'Герой уже в облике. Сначала снимите облик', { go: 'form.leave' });
   const f = rec.form;
   const max = Number(c.num(f.cr, { kind: 'spell', id: rec.id })) || 0;
-  const fits = (/** @type {any} */ x) => (!f.from?.type || x.type === f.from.type) && !(f.from?.not || []).includes(x.type) && (!f.from?.only || f.from.only.includes(x.id));
-  const what = f.from?.type ? (D.CREATURE_TYPES[f.from.type] || 'существо').toLowerCase() : 'существо';
+  const fits = (/** @type {any} */ x) => (!f.from?.type || x.type === f.from.type) && !(f.from?.not || []).includes(x.type) && !(f.from?.notSize || []).includes(x.size) && (!f.from?.only || f.from.only.includes(x.id));
+  const what = `${f.from?.type ? (D.CREATURE_TYPES[f.from.type] || 'существо').toLowerCase() : 'существо'}${f.from?.notSize ? ' Большого размера или меньше' : ''}`;
   if (!id) {
     const from = [...c.rules.creatures.values()].filter((x) => fits(x) && x.cr !== null && (x.cr ?? 0) <= max).map((x) => x.id);
     c.no('need', 'В кого превратиться?', { need: { field: 'creature', n: `${what[0].toUpperCase()}${what.slice(1)} с показателем опасности до ${max}`, from } });
@@ -3152,7 +3152,7 @@ export function spellFormPick(c, rec, id) {
   if (!x) c.no('none', 'Такого существа нет в правилах');
   if (!fits(x)) c.no('form-type', f.from?.type ? `«${rec.n}» превращает только в такой вид: ${what}` : `«${rec.n}» не превращает в ${(D.CREATURE_TYPES[x.type] || x.type).toLowerCase()}`);
   if (x.cr === null) c.no('form-type', `«${x.n}» бывает только призванным, в него не превращаются. Выберите другого`);
-  if ((x.cr ?? 0) > max) c.no('form-cr', `«${x.n}» слишком сильный: можно с показателем опасности до ${max} (ваш уровень)`);
+  if ((x.cr ?? 0) > max) c.no('form-cr', `«${x.n}» слишком сильный: можно с показателем опасности до ${max}${f.cr === 'lvl' ? ' (ваш уровень)' : ''}`);
 }
 
 /** @param {Ctx} c @param {any} rec @param {string} id */

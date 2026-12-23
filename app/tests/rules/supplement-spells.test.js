@@ -52,8 +52,8 @@ const deep = (o, acc) => {
 /** @param {any} d */
 const durOf = (d) => String(d).replace(/^upto /, '');
 
-test('база дополнений: 187 заклинаний, у каждого ссылка на источник и цитата', () => {
-  assert.equal(BASE.length, 187);
+test('база дополнений: 192 заклинаний, у каждого ссылка на источник и цитата', () => {
+  assert.equal(BASE.length, 192);
   for (const b of BASE) {
     assert.ok(OURS.has(b.id), `${b.id}: нет в приложении`);
     assert.ok(b.quote && b.quote.en, `${b.id}: нет цитаты оригинала`);

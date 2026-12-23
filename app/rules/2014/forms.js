@@ -30,6 +30,8 @@ export const forms = {
     wild: { self: true, mind: true, gear: 'ask', gearOn: false, hold: false, hands: 'creature', voice: 'no', cast: 'flag', list: 'druid' },
     // SRD 5.1, «Polymorph», «True Polymorph»: вся статистика существа, снаряжение сливается
     poly: { self: false, mind: false, gear: 'melt', gearOn: false, hold: false, hands: 'no', voice: 'no', cast: 'no' },
+    // SRD 5.1, «Animal Shapes»: числа зверя, но свои Интеллект, Мудрость и Харизма; вещи сливаются с телом
+    shapes: { self: false, mind: true, gear: 'melt', gearOn: false, hold: false, hands: 'no', voice: 'no', cast: 'no' },
     // SRD 5.1, «Shapechange»: ум и умения свои, снаряжение по выбору, речь — если существо говорит
     shape: { self: true, mind: true, gear: 'ask', gearOn: true, hold: true, hands: 'creature', voice: 'creature', cast: 'yes' },
   },
@@ -57,7 +59,7 @@ export const forms = {
     'radiant-soul', 'radiant-consumption', 'necrotic-shroud',
     // заклинания
     'alter-self', 'gaseous-form', 'guardian-of-nature', 'tashas-otherworldly-guise', 'tensers-transformation',
-    'draconic-transformation', 'investiture-of-flame', 'investiture-of-ice', 'investiture-of-stone', 'investiture-of-wind',
+    'wind-walk-cloud', 'draconic-transformation', 'investiture-of-flame', 'investiture-of-ice', 'investiture-of-stone', 'investiture-of-wind',
     // вещи
     'potion-of-gaseous-form-use', 'potion-of-aqueous-form-use', 'potion-of-dragons-majesty-use',
   ],

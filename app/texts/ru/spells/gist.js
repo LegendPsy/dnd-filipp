@@ -262,4 +262,13 @@ export const SPELL_GIST = {
   'true-polymorph': 'превратить',
   'power-word-heal': 'все хиты',
   'true-resurrection': 'воскресить',
+  'reincarnate': 'новое тело',
+  'wind-walk': 'облако, полёт',
+  'bones-of-the-earth': 'столбы из земли',
+  'druid-grove': 'охрана рощи',
+  'primordial-ward': 'защита от стихий',
+  'animal-shapes': 'отряд в зверей',
+  snare: 'ловушка-петля',
+  'investiture-of-stone': 'каменная кожа',
+  'holy-aura': 'защита всем рядом',
 };

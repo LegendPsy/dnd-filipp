@@ -134,8 +134,10 @@ export const ARTIFICER_IDS = Object.values(ARTIFICER_SPELLS).flat();
 
 /** Заклинания, внесённые тредом проклятых и особых вещей (И9): их накладывают вещи, а в правилах их не было. */
 export const ITEM_SPELLS = { 0: ['shillelagh'], 2: ['fortunes-favor'], 3: ['pulse-wave'], 4: ['giant-insect', 'gravity-sinkhole'], 6: ['wall-of-thorns', 'transport-via-plants'], 8: ['tsunami'] };
-/** Все id из ITEM_SPELLS. */
-export const ITEM_SPELL_IDS = Object.values(ITEM_SPELLS).flat();
+/** Заклинания друида, которых не хватало (сверка заклинаний, 2026-12-24): проверка в spell-targets.test.js. */
+export const DRUID_SPELLS = { 0: ['primal-savagery'], 5: ['reincarnate', 'maelstrom'], 6: ['wind-walk', 'bones-of-the-earth', 'druid-grove', 'primordial-ward'], 8: ['animal-shapes'], 9: ['storm-of-vengeance'] };
+/** Все id из ITEM_SPELLS и DRUID_SPELLS. */
+export const ITEM_SPELL_IDS = [...Object.values(ITEM_SPELLS), ...Object.values(DRUID_SPELLS)].flat();
 
 /** Заглушки заклинаний друида из DRUID_SPELLS_LATER. */
 export function druidLaterSpells() {

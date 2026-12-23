@@ -11,7 +11,7 @@
 /** @type {Record<string, boolean>} */
 export const twin = {
   // цель не существо: предмет, место, область, труп, призванный дух, свой эффект без цели
-  alarm: false, 'animate-dead': false, 'animate-objects': false, 'antipathy-sympathy': false, 'arcane-eye': false, 'arcane-gate': false,
+  alarm: false, 'animal-shapes': false, 'wind-walk': false, 'bones-of-the-earth': false, 'druid-grove': false, 'animate-dead': false, 'animate-objects': false, 'antipathy-sympathy': false, 'arcane-eye': false, 'arcane-gate': false,
   'arcane-lock': false, 'bigbys-hand': false, 'blade-of-disaster': false, catapult: false, ceremony: false, clairvoyance: false,
   clone: false, 'conjure-animals': false, 'conjure-celestial': false, 'conjure-elemental': false, 'conjure-fey': false,
   'conjure-minor-elementals': false, 'conjure-woodland-beings': false, 'continual-flame': false, 'control-flames': false,

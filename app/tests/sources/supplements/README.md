@@ -18,7 +18,7 @@
 
 ## Файлы
 
-`spells.json` — 187 заклинаний. Поля как в данных приложения:
+`spells.json` — 192 заклинания. Поля как в данных приложения:
 `lvl`, `school`, `time` (`action`/`bonus`/`reaction`/`1 min`…), `when` (условие реакции),
 `range` (футы числом, `self`, `touch`, `sight`…), `comp`, `matCost`/`matConsumed`, `ritual`,
 `dur`, `conc`, `atk` (`melee-spell`, `ranged-spell`; `weapon-melee` — атака оружием как часть
@@ -42,7 +42,7 @@
 
 ## Проверки
 
-- `tests/rules/supplement-spells.test.js` — каждое из 187 заклинаний приложения против оригинала.
+- `tests/rules/supplement-spells.test.js` — каждое из 192 заклинания приложения против оригинала.
   Известные отличия в `KNOWN`: `ok` — у нас верно (с объяснением), `todo` — данные неполны,
   ждут починки.
 - `tests/rules/supplement-base.test.js` — база цела: каждая запись есть в приложении,
