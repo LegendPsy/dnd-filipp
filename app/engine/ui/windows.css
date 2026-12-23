@@ -1098,7 +1098,10 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 .sheet .ft-new .ft-card.has-res { padding-right: 19px; }
 .ft-new .ft-card[data-tile] .ft-card-n { display: contents; }
 .ft-new .ft-card[data-tile] .ft-card-nm { flex: none; min-width: 0; max-width: 100%; font: 500 13px/1.1 var(--f-text); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: manual; }
-.ft-new .ft-card[data-tile] .ft-card-h { flex: none; min-width: 0; font: 400 11px/1.15 var(--f-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* подпись подгоняет place.js (fitHints): многоточий в подписях не бывает. Обрезка без многоточия: на экране с нечётной
+   шириной (375, 393) место подписи дробное, и подпись длиннее его на долю точки получала «…» вместо последних букв
+   («спасброски ле…»), а замер в целых точках этого не видел */
+.ft-new .ft-card[data-tile] .ft-card-h { flex: none; min-width: 0; font: 400 11px/1.15 var(--f-text); white-space: nowrap; overflow: hidden; text-overflow: clip; }
 .ft-new .ft-card[data-tile] .ft-card-h .mk { white-space: nowrap; }
 .sheet .ft-new .ft-card[data-tile] .tk-lvl { position: absolute; left: 4px; top: 50%; width: 19px; box-sizing: border-box; padding: 2px 0; font-size: 11px; letter-spacing: -.3px; text-align: center; translate: 0 -50%; }
 .sheet .ft-new .ft-card.has-conc .tk-lvl { top: calc(50% - 9px); }

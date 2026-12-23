@@ -18,15 +18,21 @@ const rules = standRules();
 const SPELLS = [...rules.spells.values()].map((x) => x.n);
 const ACTS = [...new Set([...rules.acts.values()].map((v) => v.a).filter((a) => a?.n && a.cost && a.cost !== 'auto').map((a) => a.n))];
 
+// особенности без кнопки: их плитки стоят в правой шторке версии 2.0
+const FEATS = [...rules.features.values()].map((/** @type {any} */ x) => x.f?.n).filter(Boolean);
+
 test('короткие имена: полное есть в правилах, короткое короче и не совпадает с чужим', () => {
   const all = new Set([...SPELLS, ...ACTS]);
+  // имя особенности тоже может получить короткое; с чужим именем сверяются только кнопки: короткое имя кнопки
+  // нередко совпадает с именем особенности, которая её дала («Создать стального защитника» → «Стальной защитник»)
+  const known = new Set([...all, ...FEATS]);
   const plain = (/** @type {string} */ s) => s.replace(/\u00ad/g, '');
   const bad = [];
   /** @type {Map<string, string>} */
   const seen = new Map();
   for (const [full, short] of Object.entries(SHORT)) {
     const s = plain(short);
-    if (!all.has(full) && !all.has('Вливание: ' + full)) bad.push(`${full}: такого имени в правилах нет`);
+    if (!known.has(full) && !all.has('Вливание: ' + full)) bad.push(`${full}: такого имени в правилах нет`);
     if (s.length >= full.length) bad.push(`${full}: «${s}» не короче`);
     if (all.has(s)) bad.push(`${full}: «${s}» — имя другого умения или заклинания`);
     if (seen.has(s)) bad.push(`${full}: «${s}» уже у «${seen.get(s)}»`);

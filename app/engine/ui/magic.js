@@ -77,7 +77,7 @@ function layoutIcon(id) {
 }
 
 /** Камешки запаса: до 10 — камешками, больше — числом. @param {number} left @param {number} max @param {string} [kind] */
-function pips(left, max, kind = 'pip-stone ' + resClass('pool')) {
+export function pips(left, max, kind = 'pip-stone ' + resClass('pool')) {
   const box = el('span', 'mg-pips');
   if (max > 10) {
     box.append(el('b', 'mg-num', `${left}`), el('span', 'mg-of', ` из ${max}`));
@@ -301,7 +301,7 @@ function bookRow(ctx, b, lvl) {
 }
 
 /** Описание заклинания из книги (не подготовлено). @param {any} ctx @param {any} rec */
-function bookSheet(ctx, rec) {
+export function bookSheet(ctx, rec) {
   const f = spellFacts(rec);
   const t = spellTexts[rec.id];
   ctx.drawer.show({
@@ -350,14 +350,17 @@ function itemCard(ctx, x) {
   return card;
 }
 
+/** Описание особенности без кнопки: что даёт и откуда она у героя. @param {any} ctx @param {any} f */
+export function featSheet(ctx, f) {
+  const t = f.beast && f.note ? /** @type {{s: string, f?: string, up?: string}} */ ({ s: f.note }) : featureText(f);
+  // откуда это у героя: вид, цепочка «Фирболг → …», когда получено (облик зверя — своё, у зверя)
+  const og = f.beast ? null : originOfFeat(ctx, f);
+  ctx.drawer.show({ title: f.n, sub: f.beast ? 'особенность облика, работает сама' : `${og?.kind || 'умение'} · работает само`, body: (box) => { const o = originBox(ctx, og || undefined, f.n); if (o) box.append(o); if (t?.f) sayMarked(box, t.f); else if (t?.s) sayMarked(box, t.s); else if (f.note) say(box, f.note); if (t?.up) sayMarked(box, t.up); } });
+}
+
 /** Особенность без кнопки: имя; нажатие — что даёт. @param {any} ctx @param {any} f */
 function featChip(ctx, f) {
-  return tile(ctx, { kind: 'feat', f }, () => {
-    const t = f.beast && f.note ? /** @type {{s: string, f?: string, up?: string}} */ ({ s: f.note }) : featureText(f);
-    // откуда это у героя: вид, цепочка «Фирболг → …», когда получено (облик зверя — своё, у зверя)
-    const og = f.beast ? null : originOfFeat(ctx, f);
-    ctx.drawer.show({ title: f.n, sub: f.beast ? 'особенность облика, работает сама' : `${og?.kind || 'умение'} · работает само`, body: (box) => { const o = originBox(ctx, og || undefined, f.n); if (o) box.append(o); if (t?.f) sayMarked(box, t.f); else if (t?.s) sayMarked(box, t.s); else if (f.note) say(box, f.note); if (t?.up) sayMarked(box, t.up); } });
-  }, { cls: 'mg-ft' + (f.beast ? ' is-beast' : '') });
+  return tile(ctx, { kind: 'feat', f }, () => featSheet(ctx, f), { cls: 'mg-ft' + (f.beast ? ' is-beast' : '') });
 }
 
 /**
