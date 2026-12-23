@@ -421,7 +421,7 @@ export function mountSheet(root, opts) {
           pending?.onRedo?.({ ...r, events: (r.events || []).filter((/** @type {any} */ e) => e.t !== 'roll' || e.re) });
         } else if (cmd.t !== 'undo') {
           const kinds = (r.events || []).filter((/** @type {any} */ e) => e.t === 'roll').map((/** @type {any} */ e) => e.kind);
-          const spec = rollQuery(cmd, sheet, kinds) && rolled(cmd, r.events || []) ? { cmd, base: before, steps: stepsBefore, after: j, on: [], onRedo, rolled: kinds, ord0 } : null;
+          const spec = rollQuery(cmd, sheet, kinds, rules) && rolled(cmd, r.events || []) ? { cmd, base: before, steps: stepsBefore, after: j, on: [], onRedo, rolled: kinds, ord0 } : null;
           pending = { base: before, steps: stepsBefore, after: j, onRedo, ord0, made: [], adv0 };
           // окно бросков открывается этим броском — «Назад» вернёт лист сюда (атака, «Попал» и урон — одно окно)
           if (hasDice(r.events) && !win.isOpen) sess = { base: before, steps: stepsBefore, onRedo, facts: new Map(), ord: new Map(), ids: new Map(), adv0 };

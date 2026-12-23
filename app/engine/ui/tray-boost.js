@@ -39,9 +39,9 @@ const KIND_OF = /** @type {Record<string, string>} */ ({ 'roll.check': 'check', 
  * Какой это бросок для ядра (rollInfo), или null — к нему до броска ничего не применяется (кости хитов…).
  * Заклинание (cast) само ничего не говорит о броске: что выпало, решают его броски (rolled — виды бросков из событий):
  * атака заклинанием (Огненный снаряд, Палящий луч «все сразу») — как атака, урон без атаки (Огненный шар) — урон заклинания.
- * @param {any} cmd @param {any} [sheet] @param {string[]} [rolled] @returns {any}
+ * @param {any} cmd @param {any} [sheet] @param {string[]} [rolled] @param {any} [rules] @returns {any}
  */
-export function rollQuery(cmd, sheet, rolled) {
+export function rollQuery(cmd, sheet, rolled, rules) {
   if (cmd?.t === 'cast') {
     // выпустить подготовленное — ячейка и выбор уже сделаны при подготовке
     if (cmd.held || !Array.isArray(rolled)) return null;
@@ -52,6 +52,16 @@ export function rollQuery(cmd, sheet, rolled) {
     if (rolled.includes('dmg')) return { kind: 'sdmg', spell: cmd.spell };
     return null;
   }
+  // удар вещью по шагам (алхимический огонь, щит-бумеранг): бросок атаки — как у обычной атаки
+  if (cmd?.t === 'use' && cmd.mode === 'hit') {
+    const a = rules?.acts?.get?.(cmd.act)?.a;
+    return { kind: 'attack', attack: { kind: 'item', with: cmd.act, range: String(a?.atk).startsWith('melee') ? 'melee' : 'ranged', hit: 0 } };
+  }
+  // заклинание из вещи с броском атаки (свиток «Палящий луч», диадема)
+  if (cmd?.t === 'use' && !cmd.mode && rolled?.includes('attack')) {
+    const id = rules?.acts?.get?.(cmd.act)?.a?.spell ?? cmd.opts?.scroll ?? sheet?.shot?.with ?? '';
+    return { kind: 'attack', attack: { kind: 'spell', with: id, range: String(rules?.spells?.get?.(id)?.atk).startsWith('melee') ? 'melee' : 'ranged', hit: 0 }, cast: true };
+  }
   const k = KIND_OF[cmd?.t];
   if (!k) return null;
   if (k === 'check') return cmd.skill ? { kind: 'skill', skill: cmd.skill, ab: cmd.ab } : { kind: 'check', ab: cmd.ab };
@@ -60,7 +70,7 @@ export function rollQuery(cmd, sheet, rolled) {
   if (k === 'conc') return { kind: 'conc', yes: ['vs:concentration'] };
   if (k === 'attack') {
     // луч заклинания (Палящий луч «по одному») — та же атака заклинанием; урон попавших лучей (rays) — урон
-    const a = sheet?.attacks?.find((/** @type {any} */ x) => x.uid === cmd.with) || sheet?.attacks?.find((/** @type {any} */ x) => x.with === cmd.with);
+    const a = sheet?.shot?.with === cmd.with ? sheet.shot : sheet?.attacks?.find((/** @type {any} */ x) => x.uid === cmd.with) || sheet?.attacks?.find((/** @type {any} */ x) => x.with === cmd.with);
     // урон после «Попал» (Алексей 2026-12-19): готовится в том же лотке — что кидается и почему, что можно добавить
     if (cmd.mode === 'dmg' || cmd.mode === 'crit') return { kind: 'dmg', attack: a };
     if (cmd.mode && cmd.mode !== 'hit') return null;
@@ -128,7 +138,7 @@ export function withOn(cmd, on) {
  */
 export function boostModel(rules, spec) {
   const sh0 = derive(spec.base.hero, rules);
-  const q0 = rollQuery(spec.cmd, sh0, spec.rolled);
+  const q0 = rollQuery(spec.cmd, sh0, spec.rolled, rules);
   if (!q0) return null;
   if (q0.kind === 'dmg') return dmgModel(rules, spec, q0, sh0);
   if (q0.kind === 'sdmg') return spellDmgModel(rules, spec, q0, sh0);

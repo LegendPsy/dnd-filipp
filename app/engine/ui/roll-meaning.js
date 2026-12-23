@@ -41,10 +41,20 @@ export function rollMeaning(e, events) {
       return 'Назовите мастеру: это ваша инициатива';
     case 'dmg':
       return 'Назовите урон мастеру';
+    case 'heal':
+      return 'Столько хитов лечит';
+    case 'hd':
+      return 'Столько хитов вернулось';
+    case 'thp':
+      return 'Столько временных хитов';
+    case 'die':
+      return e.of === 'portent-roll' || e.of === 'portent' ? 'Запомнено: подставите вместо любого к20' : '';
     case 'surge':
       return e.total === 1 ? 'Единица: волна дикой магии' : 'Волны нет: она только на единице';
   }
   if (e.fail) return 'Провал сам, без броска';
   if (e.dc !== undefined && e.ok !== undefined) return `Сл ${e.dc}: ${e.ok ? 'успех' : 'провал'}`;
+  // проверка и спасбросок без известной Сл: удалось ли, решает мастер
+  if (e.kind === 'check' || e.kind === 'skill' || e.kind === 'save') return 'Назовите число мастеру';
   return '';
 }

@@ -92,6 +92,7 @@ let lastScene = null;
  *   (второе слово — идёт применение: карточка под окном отдала свои шаги сюда); name — как назвать бросок в заголовке; apply с третьим словом kept — применить
  *   к броску, чьи кубики уже лежат (они остаются теми же числами)
  * @returns {{show: (events: any[], spec?: any, cancel?: () => void, same?: boolean, useSpec?: UseSpec) => void, close: () => void, ask: (list: {n: string, main?: boolean, go: () => void}[] | null) => void,
+ *   total: (o: {total: number, apart?: string[], plus?: string}) => void, flat: (v: number, text: string, e?: any) => boolean, mean: (text: string) => void,
  *   names: (map: Record<string, string>) => void, more: (roll: string, list: () => any[], stay?: boolean) => boolean, again: (events: any[]) => boolean, warm: () => boolean, readonly isOpen: boolean,
  *   readonly useFlow: HTMLElement | null, useDock: () => HTMLElement | null, endUse: () => void}}
  *   warm — приготовить сцену кубиков заранее, по шагу за вызов (true: осталось что готовить)
@@ -1038,8 +1039,9 @@ export function mountRoll2(app, opts = {}) {
       if (m) line.append(el('span', 'r2-mean', m));
       res.append(line, sumLine(e));
     } else {
-      // несколько бросков урона (оружие и кара, Скрытая атака): под ними общий итог — его и называть мастеру
-      const many = rolls.every((e) => e.kind === 'dmg');
+      // несколько бросков урона (оружие и кара, Скрытая атака): под ними общий итог — его и называть мастеру;
+      // так же кости хитов на отдыхе и лечение несколькими костями
+      const many = sums(rolls);
       field.classList.add('is-rows');
       field.style.height = 'auto';
       const two = pairs(rolls);
@@ -1098,13 +1100,16 @@ export function mountRoll2(app, opts = {}) {
     return spots.filter((p) => p.sy < inn.y1 - 8);
   }
 
+  /** Броски, у которых важна сумма, а не каждый сам по себе: урон, лечение, кости хитов. @param {any[]} rolls */
+  const sums = (rolls) => ['dmg', 'heal', 'hd'].some((k) => rolls.every((e) => e.kind === k));
+
   /** Имя строки, когда бросков несколько: вид урона или броска, у лучей — ещё и какой это луч. @param {any} e @param {boolean} many все броски — урон */
   function rowName(e, many) {
     const what = (many && e.tags?.[0] ? String(/** @type {any} */ (DAMAGE)[e.tags[0]] || '') : '') || KIND[e.kind] || 'Кость';
     const away = many && (sumOf?.apart || []).includes(String(e.id)) ? ', отдельно' : '';
     let own = nameOf[String(e.id)];
-    // просто кость (Знамение: три к20 подряд): хватает имени, слово «кость» ничего не добавляет
-    if (own && !KIND[e.kind]) return own;
+    // просто кость (Знамение: три к20 подряд): какая по счёту, слово «кость» ничего не добавляет
+    if (!KIND[e.kind]) return own || (curRolls.length > 1 ? `Кубик ${curRolls.findIndex((x) => x.id === e.id) + 1}` : what);
     // два броска одного вида урона (меч и приём, две кары): чей второй, говорит имя умения
     if (!own && many && curRolls.some((x) => x !== e && x.tags?.[0] === e.tags?.[0])) own = opts.rules?.acts?.get?.(e.of)?.a?.n || '';
     return (own ? `${own}, ${what.charAt(0).toLowerCase()}${what.slice(1)}` : what) + away;
@@ -1124,7 +1129,7 @@ export function mountRoll2(app, opts = {}) {
   /** Поправить итог на стекле по ядру: «Всего», строки отдельного урона. */
   function drawTotal() {
     const o = sumOf;
-    if (!o || !curRolls.length || !curRolls.every((e) => e.kind === 'dmg')) return;
+    if (!o || !curRolls.length || !sums(curRolls)) return;
     for (const row of /** @type {HTMLElement[]} */ ([...field.querySelectorAll('.r2-row')])) {
       const e = curRolls.find((x) => String(x.id) === row.dataset.ids);
       const n = row.querySelector('.r2-row-n');
@@ -1166,7 +1171,13 @@ export function mountRoll2(app, opts = {}) {
     const line = el('div', 'r2-line');
     line.append(el('b', 'r2-total r2-v', String(v)), el('span', 'r2-mean', text));
     res.append(line);
-    if (e) res.append(sumLine(e));
+    if (e) {
+      const from = sumLine(e);
+      // «0 + 1 = 1»: нуля от кубиков в сумме нет, кубиков не было
+      const l = from.querySelector('.r2-sum-l');
+      if (l) l.textContent = (l.textContent || '').replace(/^0\s*\+\s*/, '');
+      res.append(from);
+    }
     res.classList.add('is-shown');
     zone.replaceChildren(el('p', 'tb-calm', 'Кубиков у этого урона нет: число всегда одно'));
     zone.classList.remove('is-desc', 'has-why');
@@ -1188,7 +1199,7 @@ export function mountRoll2(app, opts = {}) {
     if (!open) return;
     nameOf = map;
     if (!landed) return;
-    const many = curRolls.every((e) => e.kind === 'dmg');
+    const many = sums(curRolls);
     for (const row of /** @type {HTMLElement[]} */ ([...field.querySelectorAll('.r2-row')])) {
       const e = curRolls.find((x) => String(x.id) === row.dataset.ids);
       const n = row.querySelector('.r2-row-n');
@@ -1209,7 +1220,10 @@ export function mountRoll2(app, opts = {}) {
       const by = e.luck ? 'Везунчик' : e.adv > 0 ? 'преимущество' : e.adv < 0 ? 'помеха' : '';
       b.append(el('span', 'r2-sum-d', `к20: ${e.dice.map((/** @type {any} */ d) => d.v).join(' и ')}${by ? ` · ${by}` : ''}, в счёт ${on?.v ?? e.nat ?? ''}`));
     }
-    b.append(el('span', 'r2-sum-l', sum || diceLine(e)));
+    // «13» под числом 13 ничего не объясняет (разные кости без прибавок): тогда по кубикам, «к8, к6: 5 + 5 + 3»
+    // ноль без кубиков (кулак слабого героя: 1 + Сила −1) раскладывать не на что: строки нет, «Откуда число» — нажатием
+    const line = sum && sum !== String(e.total) ? sum : e.dice.length ? diceLine(e) : '';
+    b.append(el('span', 'r2-sum-l', line || 'откуда число'));
     b.addEventListener('click', (ev) => { ev.stopPropagation(); why(e); });
     return b;
   }

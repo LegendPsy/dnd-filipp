@@ -1076,6 +1076,8 @@ button.mk-cnd {
 .sheet .fx-b { min-height: 44px; text-align: center; font-size: 1.2em; }
 .fx-b:disabled { opacity: .35; }
 .fx-mid { text-align: center; }
+.rest-hd { margin: 10px 0; }
+.rest-hd-of { display: block; font-size: 13px; opacity: .8; }
 .fx-spans { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
 .sheet .fx-spans .cond-b { text-align: center; }
 .fx-time { margin-top: 14px; }

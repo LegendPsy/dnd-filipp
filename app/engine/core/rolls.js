@@ -232,7 +232,8 @@ export function modParts(sheet, q, info) {
   // остаток: своё у оружия (+1 волшебного оружия) или то, что лист сложил, а здесь не назвалось
   const rest = info.mod - out.reduce((s, x) => s + x.v, 0);
   if (rest) {
-    const n = q.kind === 'attack' && q.attack?.kind === 'weapon' && q.attack?.n ? `бонус самого оружия «${q.attack.n}»` : 'другие прибавки листа';
+    const n = q.kind === 'attack' && q.attack?.kind === 'weapon' && q.attack?.n ? `бонус самого оружия «${q.attack.n}»`
+      : q.kind === 'attack' && (q.attack?.kind === 'item' || q.attack?.fixed) ? 'бонус атаки самой вещи' : 'другие прибавки листа';
     out.push({ n, v: rest });
   }
   return out;

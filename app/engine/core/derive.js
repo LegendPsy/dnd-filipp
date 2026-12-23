@@ -1132,13 +1132,18 @@ export function derive(hero, rulesIn, opt = {}) {
   const ctxOf = (s, rec) => ({ spell: true, spellId: s.id, cls: s.cls, lvl: rec.lvl, school: rec.school });
   // одно заклинание от одного класса — одна атака (Направляющий снаряд круга Звёзд записан дважды: готовится и «даром»)
   const atkSeen = new Set();
-  for (const s of spellList) {
+  // атака заклинания, наложенного вещью (свиток, диадема): в списке атак героя её нет, она одна и до конца применения
+  const shotNow = hero.state?.shot;
+  /** @type {any} */
+  let shot;
+  for (const s of /** @type {any[]} */ ([...spellList, ...(shotNow ? [{ ...shotNow.own, id: shotNow.spell, shot: true }] : [])])) {
     const rec = rules.spells.get(s.id);
     if (!rec || !(rec.atk || rec.dmg)) continue;
-    if (atkSeen.has(`${s.id}|${s.cls}`)) continue;
+    if (!s.shot && atkSeen.has(`${s.id}|${s.cls}`)) continue;
     atkSeen.add(`${s.id}|${s.cls}`);
-    const ow = /** @type {Owner} */ ({ kind: 'spell', id: s.id, cls: s.cls, slot: rec.lvl || undefined });
-    const more = { slot: rec.lvl, tier: tierOf(lvl) };
+    const at = s.shot ? shotNow.slot : rec.lvl;
+    const ow = /** @type {Owner} */ ({ kind: 'spell', id: s.id, cls: s.cls, slot: at || undefined });
+    const more = { slot: at, tier: tierOf(lvl) };
     const range = rec.atk ? (rec.atk.startsWith('melee') ? 'melee' : 'ranged') : undefined;
     const has = new Set([rec.save && 'save', rec.atk && 'atk', rec.dmg && 'dmg', rec.heal && 'heal', rec.conc && 'conc', rec.range === 'touch' && 'touch'].filter(Boolean));
     const rep = rec.rep !== undefined ? calc(rec.rep, ow, more) : null;
@@ -1150,7 +1155,7 @@ export function derive(hero, rulesIn, opt = {}) {
       const plus = keys.flatMap((k) => bag.get(`dmg.${k}`, ctx, hpOk)).filter((e) => !(e.once === 'cast' && rep && rep > 1)).reduce((acc, e) => acc + val(e), 0);
       return { d: dice(d.d, ow, more, plus), t };
     });
-    attacks.push({
+    const row = {
       with: s.id, kind: 'spell', cls: s.cls, lvl: rec.lvl, range,
       hit: rec.atk ? s.atk : undefined,
       dc: rec.save ? s.dc : undefined, save: rec.save?.ab, half: rec.save?.half || (rec.lvl === 0 && rec.save && rec.dmg && flag('save.half.cantrip')) || undefined,
@@ -1159,7 +1164,9 @@ export function derive(hero, rulesIn, opt = {}) {
       t: dmg.length === 1 ? dmg[0].t : dmg.map((/** @type {any} */ d) => d.t),
       rep: rep ?? undefined,
       crit: rec.atk ? critOf({ spell: true, spellId: s.id, cls: s.cls, lvl: rec.lvl, school: rec.school, atk: new Set(range ? ['spell', range] : ['spell']), weapon: new Set() }) : undefined,
-    });
+    };
+    if (s.shot) shot = { ...row, slot: at, own: shotNow.own };
+    else attacks.push(row);
   }
   const attacksPerAction = Math.max(1, most('attacks') ?? 1);
 
@@ -1456,6 +1463,8 @@ export function derive(hero, rulesIn, opt = {}) {
   if (st.form) sheet.form = formSheet(sheet, st.form, rules, { calc, dice, sum, flag, most, mul, varsFor, sctx, subst, bag });
   // Изменение формы: в облике заклинания можно накладывать заклинания
   if (st.form && rules.spells.get(st.form.via)?.form?.kind === 'shape') sheet.flags.castForm = true;
+
+  if (shot) sheet.shot = shot;
 
   // ——— призванные ———
   /** @type {any[]} */

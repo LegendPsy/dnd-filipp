@@ -26,7 +26,7 @@ export const fightingStyles = [
   }),
   // реакцией помеха атаке по другому существу в 5 футах от тебя; нужен щит
   style('protection', 'Защита', 'Protection', {
-    acts: [{ id: 'protection', n: 'Защита', cost: 'reaction', when: 'ally-attacked', if: 'shield', note: 'атакующий бросает с помехой; цель — не ты, в 5 футах от тебя, ты её видишь' }],
+    acts: [{ id: 'protection', n: 'Защита', cost: 'reaction', when: 'ally-attacked', if: 'shield', note: 'атакующий бросает с помехой; цель — не вы, в 5 футах от вас, вы её видите' }],
   }),
   // сражение двумя оружиями: к урону второй атаки прибавляется модификатор характеристики
   style('two-weapon-fighting', 'Сражение двумя оружиями', 'Two-Weapon Fighting', { mods: [{ k: 'dmg.offhand.mod' }] }),
@@ -49,7 +49,7 @@ export const fightingStyles = [
   // безоружный удар 1к6 + Сила; без оружия и щита в руках — 1к8; в начале своего хода 1к4 дробящего схваченному тобой существу
   style('unarmed-fighting', 'Рукопашный бой', 'Unarmed Fighting', {
     mods: [{ k: 'unarmed.die', v: 6 }, { k: 'unarmed.die', v: 8, if: 'wield:none & !shield' }],
-    acts: [{ id: 'unarmed-fighting-grapple', n: 'Сдавить схваченного', cost: 'free', when: 'turn-start', dmg: [{ d: '1d4', t: 'blunt' }], note: 'одно существо, которое ты держишь в захвате' }],
+    acts: [{ id: 'unarmed-fighting-grapple', n: 'Сдавить схваченного', cost: 'free', when: 'turn-start', dmg: [{ d: '1d4', t: 'blunt' }], note: 'одно существо, которое вы держите в захвате' }],
   }, { book: 'tce', page: 42 }),
   // паладин, «Котёл Таши» (стр. 53): два заговора жреца; для вас это заклинания паладина, базовая характеристика — Харизма;
   // на каждом новом уровне паладина один можно заменить другим заговором жреца

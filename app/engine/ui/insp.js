@@ -7,14 +7,22 @@ import { el, btn, say } from './tabs/parts.js';
 import { inspReroll } from '../core/derive.js';
 import { ROLL_NAMES } from './roll-meaning.js';
 
+/** Чего спасбросок или проверка: «Силы», «Ловкости». */
+const AB_OF = { str: 'Силы', dex: 'Ловкости', con: 'Телосложения', int: 'Интеллекта', wis: 'Мудрости', cha: 'Харизмы' };
+
 /** Чей бросок словами: навык, характеристика, заклинание, умение, вещь. @param {any} ctx @param {any} e */
 export function rollName(ctx, e) {
   const of = e.of;
-  const name = (of && (SKILLS[/** @type {keyof typeof SKILLS} */ (of)]?.n || ABILITY_NAMES[of] || ctx.rules.spells.get(of)?.n || ctx.rules.acts?.get?.(of)?.a?.n
+  // вещь, которая тратится целиком (зелье, свиток): «Лечение: Зелье лечения», а не «Лечение: Выпить»
+  const act = of ? ctx.rules.acts?.get?.(of) : null;
+  const used = act?.owner?.kind === 'item' && (act.a?.pay || []).some((/** @type {any} */ p) => p.item) ? ctx.rules.items.get(act.owner.id)?.n : '';
+  const name = used || (of && (SKILLS[/** @type {keyof typeof SKILLS} */ (of)]?.n || ABILITY_NAMES[of] || ctx.rules.spells.get(of)?.n || ctx.rules.acts?.get?.(of)?.a?.n
     || (ctx.hero.bag?.items || []).find((/** @type {any} */ x) => x.uid === of)?.name
     || ctx.rules.items.get((ctx.hero.bag?.items || []).find((/** @type {any} */ x) => x.uid === of)?.id)?.n
     || ctx.rules.creatures?.get?.(of)?.n)) || '';
-  return [ROLL_NAMES[e.kind] || 'Бросок', name].filter(Boolean).join(': ');
+  // спасбросок или проверка существа: чего именно (Силы, Ловкости), а не только чей
+  const ab = (e.kind === 'save' || e.kind === 'check') && e.ab && of !== e.ab ? AB_OF[e.ab] || '' : '';
+  return [[ROLL_NAMES[e.kind] || 'Бросок', ab].filter(Boolean).join(' '), name].filter(Boolean).join(': ');
 }
 
 /** «к20: 7 (15 не в счёт) = 12». @param {any} e */
