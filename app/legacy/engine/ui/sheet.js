@@ -5,7 +5,7 @@ import { paintUiVer, isV2, onUiVer } from './ver.js';
 import { wordHint } from './hint.js';
 import { derive } from '../core/derive.js';
 import { journal, play } from '../core/journal.js';
-import { cryptoSource } from '../core/dice.js';
+import { cryptoSource, uniform } from '../core/dice.js';
 import { mountRefuse } from './refuse.js';
 import { icon } from './icons.js';
 import { createDrawer } from './drawer.js';
@@ -22,6 +22,7 @@ import { boostModel, rollQuery, withOn, afterItems, AFTER_EVENT } from './tray-b
 import { historySheet, historyName } from './history.js';
 import { enablePress } from './press.js';
 import { mountCharacter } from './tabs/character.js';
+import { mountCharacter2 } from './tabs/character2.js';
 import { mountTalk } from './tabs/talk.js';
 import { mountBag } from './tabs/bag.js';
 import { mountGear } from './tabs/gear.js';
@@ -31,10 +32,10 @@ import { helpTop } from './tabs/help.js';
 import { mountSummon } from './tabs/summon.js';
 import { mountField } from './tabs/field.js';
 import { growSheet } from './grow.js';
-import { fitLabels } from './tabs/parts.js';
+import { fitLabels, modeRefresh } from './tabs/parts.js';
 import { mountTabOrder } from './tab-order.js';
 export const TABS = [
-    { id: 'char', n: 'Персонаж', icon: 'tab-char', mount: mountCharacter, top: helpTop('char') },
+    { id: 'char', n: 'Персонаж', icon: 'tab-char', mount: (pane, ctx) => (isV2() ? mountCharacter2(pane, ctx) : mountCharacter(pane, ctx)), top: helpTop('char') },
     { id: 'talk', n: 'Отыгрыш', icon: 'tab-talk', mount: mountTalk, calm: true, top: helpTop('talk'), back: 'char' },
     { id: 'fight', n: 'Бой', icon: 'tab-fight', mount: mountFight, top: fightTop },
     { id: 'field', n: 'Поле боя', icon: 'tab-field', mount: mountField, fight: true, archived: true },
@@ -112,6 +113,23 @@ export function mountSheet(root, opts) {
         }));
         return roll2;
     };
+    const useInfo = new WeakMap();
+    let useRun = null;
+    const USE_CMDS = new Set(['cast', 'use', 'attack']);
+    const useFlowNow = () => {
+        if (!isV2() || (globalThis).APP_TRAY_OFF || tray.isOpen)
+            return null;
+        if (roll2 === null || roll2 === void 0 ? void 0 : roll2.useFlow)
+            return roll2.useFlow;
+        const f = app.querySelector('.drawer-layer .drawer [data-use-flow]');
+        return f instanceof HTMLElement && useInfo.has(f) ? f : null;
+    };
+    const useSpecOf = (flow) => ({ flow, ...(useInfo.get(flow)), undo: useUndo, done: useDone });
+    drawer.watch((what) => {
+        roll2 === null || roll2 === void 0 ? void 0 : roll2.endUse();
+        if (what === 'hide')
+            useRun = null;
+    });
     const tabBtns = {};
     const face = {};
     let modeKv = ((_a = opts.party) === null || _a === void 0 ? void 0 : _a.kv) || null;
@@ -227,6 +245,13 @@ export function mountSheet(root, opts) {
     let sheet = derive(j.hero, rules);
     let steps = [];
     const ui = {};
+    const advAuto = (v) => {
+        if (adv === v)
+            return;
+        adv = v;
+        modeRefresh(document);
+        app.dispatchEvent(new CustomEvent('app-adv', { bubbles: true, detail: { adv } }));
+    };
     const ctx = {
         get sheet() { return sheet; },
         get hero() { return j.hero; },
@@ -239,8 +264,15 @@ export function mountSheet(root, opts) {
             const before = j;
             const stepsBefore = steps;
             const same = !!memo && !noMemo;
-            const r = play(j, cmd, rules, { now: Date.now(), src: srcOf() });
+            const flowEl = useFlowNow();
+            const cont = ((roll2 === null || roll2 === void 0 ? void 0 : roll2.isOpen) || tray.isOpen) && sess ? sess : null;
+            const adv0 = adv;
+            const ord0 = cont ? cont.ord : new Map();
+            const now = Date.now();
+            const r = noMemo ? play(j, cmd, rules, { now }) : playKnown(j, cmd, factsJoin(memo, cont === null || cont === void 0 ? void 0 : cont.facts), ord0, now);
             if (!r.no) {
+                if (flowEl && USE_CMDS.has(cmd.t) && (useRun === null || useRun === void 0 ? void 0 : useRun.flow) !== flowEl)
+                    useRun = { flow: flowEl, base: before, steps: stepsBefore, adv0 };
                 j = r.journal;
                 if (cmd.t === 'undo')
                     steps = steps.slice(0, -1);
@@ -254,18 +286,24 @@ export function mountSheet(root, opts) {
                 if (cmd.t !== 'undo' && win.again(r.events || [])) {
                     if (pending)
                         pending.after = j;
-                    sessAdd(r.events);
+                    if (sess)
+                        sess.ord = factsPut(sess, r.events, sess.ord, true).ord;
                     (_b = pending === null || pending === void 0 ? void 0 : pending.onRedo) === null || _b === void 0 ? void 0 : _b.call(pending, { ...r, events: (r.events || []).filter((e) => e.t !== 'roll' || e.re) });
                 }
                 else if (cmd.t !== 'undo') {
                     const kinds = (r.events || []).filter((e) => e.t === 'roll').map((e) => e.kind);
-                    const spec = rollQuery(cmd, sheet, kinds) && rolled(cmd, r.events || []) ? { cmd, base: before, steps: stepsBefore, after: j, on: [], onRedo, rolled: kinds } : null;
-                    pending = { base: before, steps: stepsBefore, after: j, onRedo };
+                    const spec = rollQuery(cmd, sheet, kinds) && rolled(cmd, r.events || []) ? { cmd, base: before, steps: stepsBefore, after: j, on: [], onRedo, rolled: kinds, ord0 } : null;
+                    pending = { base: before, steps: stepsBefore, after: j, onRedo, ord0, made: [], adv0 };
                     if (hasDice(r.events) && !win.isOpen)
-                        sess = { base: before, steps: stepsBefore, onRedo, rolls: new Map(), kept: [] };
-                    if (hasDice(r.events))
-                        sessAdd(r.events);
-                    win.show(r.events || [], spec, cancelRoll, same && hasDice(r.events));
+                        sess = { base: before, steps: stepsBefore, onRedo, facts: new Map(), ord: new Map(), ids: new Map(), adv0 };
+                    if (adv && cmd.adv !== undefined && (r.events || []).some((e) => { var _a; return e.t === 'roll' && !e.re && ((_a = e.dice) === null || _a === void 0 ? void 0 : _a.some((d) => d.d === 20)); }))
+                        advAuto(0);
+                    if (hasDice(r.events) && sess) {
+                        const put = factsPut(sess, r.events, ord0, true);
+                        sess.ord = put.ord;
+                        pending.made = put.made;
+                    }
+                    win.show(r.events || [], spec, cancelRoll, same && hasDice(r.events), flowEl && (useRun === null || useRun === void 0 ? void 0 : useRun.flow) === flowEl && hasDice(r.events) ? useSpecOf(flowEl) : undefined);
                     moreByDefault(r.events || []);
                 }
                 app.dispatchEvent(new CustomEvent('app-played', { detail: { cmd } }));
@@ -274,6 +312,17 @@ export function mountSheet(root, opts) {
                 app.dispatchEvent(new CustomEvent('app-refused', { bubbles: true, detail: { cmd, no: r.no } }));
             }
             return r;
+        },
+        useFlow(flow, info) { useInfo.set(flow, info); flow.dataset.useFlow = '1'; },
+        useDock: () => (roll2 === null || roll2 === void 0 ? void 0 : roll2.useDock()) || null,
+        useOn: () => isV2() && !((globalThis).APP_TRAY_OFF),
+        useClose() {
+            if (!(roll2 === null || roll2 === void 0 ? void 0 : roll2.useFlow))
+                return;
+            memo = null;
+            roll2.endUse();
+            useRun = null;
+            drawer.hide();
         },
         trayAsk: (list) => rollWin().ask(list),
         trayMore: (roll, t, stay) => rollWin().more(roll, typeof t === 'function' ? t : () => afterItems(ctx, roll, t), stay),
@@ -420,12 +469,6 @@ export function mountSheet(root, opts) {
     let noMemo = false;
     let sess = null;
     const hasDice = (events) => (events || []).some((e) => { var _a; return e.t === 'roll' && ((_a = e.dice) === null || _a === void 0 ? void 0 : _a.length); });
-    const sessAdd = (events) => {
-        var _a;
-        for (const e of events || [])
-            if (sess && e.t === 'roll' && ((_a = e.dice) === null || _a === void 0 ? void 0 : _a.length))
-                sess.rolls.set(String(e.id), e);
-    };
     const srcFrom = (m) => {
         const q = new Map(Object.entries(m).map(([d, v]) => [Number(d), [...v]]));
         return (n) => {
@@ -433,52 +476,181 @@ export function mountSheet(root, opts) {
             return (a === null || a === void 0 ? void 0 : a.length) ? (a.shift()) - 1 : cryptoSource();
         };
     };
-    const srcOf = () => (!memo || noMemo ? undefined : srcFrom(memo));
-    const diceMemo = (rolls, m = {}) => {
-        var _a, _b;
-        for (const e of rolls) {
-            for (const d of [...(e.dice || []), ...(e.plus || [])]) {
-                if (!(d === null || d === void 0 ? void 0 : d.d) || !Number.isFinite(d.v))
-                    continue;
-                if (Number.isFinite(d.was))
-                    (m[_a = d.d] || (m[_a] = [])).push(Math.abs(d.was));
-                (m[_b = d.d] || (m[_b] = [])).push(Math.abs(d.v));
+    const rollKey = (e) => `${e.kind || ''}|${e.of || ''}|${(e.tags || []).join(',')}`;
+    const drawsOf = (e) => {
+        const out = [];
+        for (const x of [...(e.dice || []), ...(e.plus || [])]) {
+            if (!(x === null || x === void 0 ? void 0 : x.d) || !Number.isFinite(x.v))
+                continue;
+            if (Number.isFinite(x.was))
+                out.push({ d: x.d, v: Math.abs(x.was) });
+            out.push({ d: x.d, v: Math.abs(x.v) });
+        }
+        return out;
+    };
+    const namesOf = (events, ord0) => {
+        const c = new Map();
+        return (events || []).filter((e) => { var _a; return e.t === 'roll' && ((_a = e.dice) === null || _a === void 0 ? void 0 : _a.length); }).map((e) => {
+            if (e.re)
+                return { e, name: null };
+            const k = rollKey(e);
+            const i = (ord0.get(k) || 0) + (c.get(k) || 0);
+            c.set(k, (c.get(k) || 0) + 1);
+            return { e, name: `${k}|#${i}` };
+        });
+    };
+    const factsJoin = (a, b) => {
+        var _a;
+        if (!(a === null || a === void 0 ? void 0 : a.size))
+            return (b === null || b === void 0 ? void 0 : b.size) ? b : null;
+        if (!(b === null || b === void 0 ? void 0 : b.size))
+            return a;
+        const m = new Map(a);
+        for (const [k, v] of b) {
+            const was = m.get(k);
+            if (!was) {
+                m.set(k, v);
+                continue;
             }
+            const u = { ...was };
+            for (const d of Object.keys(v).map(Number))
+                if (!(((_a = u[d]) === null || _a === void 0 ? void 0 : _a.length) > v[d].length))
+                    u[d] = v[d];
+            m.set(k, u);
         }
         return m;
     };
-    const seenAdd = (seen, now) => {
+    const factsPut = (s, events, ord0, merge) => {
         var _a;
-        for (const d of Object.keys(now).map(Number))
-            if (now[d].length > (((_a = seen[d]) === null || _a === void 0 ? void 0 : _a.length) || 0))
-                seen[d] = now[d];
+        var _b;
+        const ord = new Map(ord0);
+        const made = [];
+        for (const { e, name } of namesOf(events, ord0)) {
+            const nm = name || s.ids.get(String(e.id));
+            if (!nm)
+                continue;
+            if (name) {
+                s.ids.set(String(e.id), name);
+                made.push(name);
+                const k = rollKey(e);
+                ord.set(k, (ord.get(k) || 0) + 1);
+            }
+            const now = {};
+            for (const x of drawsOf(e))
+                (now[_b = x.d] || (now[_b] = [])).push(x.v);
+            const was = merge || !name ? s.facts.get(nm) : undefined;
+            if (was)
+                for (const d of Object.keys(was).map(Number))
+                    if (!(((_a = now[d]) === null || _a === void 0 ? void 0 : _a.length) >= was[d].length))
+                        now[d] = was[d];
+            s.facts.set(nm, now);
+        }
+        return { ord, made };
     };
-    function backRoll() {
+    function playKnown(jj, cmd, known, ord0, now) {
         var _a;
+        if (!(known === null || known === void 0 ? void 0 : known.size))
+            return play(jj, cmd, rules, { now });
+        const feed = [];
+        let r = null;
+        for (let n = 0; n < 400; n++) {
+            let i = 0;
+            r = play(jj, cmd, rules, {
+                now,
+                src: (sides) => {
+                    if (!sides)
+                        return cryptoSource();
+                    let f = feed[i];
+                    if (!f || f.d !== sides) {
+                        feed.length = i;
+                        f = feed[i] = { d: sides, v: 1 + uniform(sides) };
+                    }
+                    i++;
+                    return f.v - 1;
+                },
+            });
+            if (r.no)
+                return r;
+            let pos = 0;
+            let fix = null;
+            let lost = false;
+            scan: for (const { e, name } of namesOf(r.events, ord0)) {
+                if (!name) {
+                    lost = true;
+                    break;
+                }
+                const facts = known.get(name);
+                const at = {};
+                for (const x of drawsOf(e)) {
+                    const f = feed[pos];
+                    if (!f || f.d !== x.d || f.v !== x.v) {
+                        lost = true;
+                        break scan;
+                    }
+                    const want = (_a = facts === null || facts === void 0 ? void 0 : facts[x.d]) === null || _a === void 0 ? void 0 : _a[at[x.d] || 0];
+                    at[x.d] = (at[x.d] || 0) + 1;
+                    if (want !== undefined && want !== x.v) {
+                        fix = { at: pos, d: x.d, v: want };
+                        break scan;
+                    }
+                    pos++;
+                }
+            }
+            if (lost) {
+                const flat = {};
+                for (const { name } of namesOf(r.events, ord0)) {
+                    const f = name ? known.get(name) : undefined;
+                    if (f)
+                        for (const d of Object.keys(f).map(Number))
+                            (flat[d] || (flat[d] = [])).push(...f[d]);
+                }
+                return play(jj, cmd, rules, { now, src: srcFrom(flat) });
+            }
+            if (!fix)
+                return r;
+            feed.length = fix.at;
+            feed[fix.at] = { d: fix.d, v: fix.v };
+        }
+        return r;
+    }
+    const memoOf = (s) => factsJoin(memo, s.facts);
+    function useUndo() {
+        var _a, _b;
+        const u = useRun;
+        const s = sess;
+        useRun = null;
+        sess = null;
+        pending = null;
+        if (u) {
+            memo = s ? memoOf(s) : null;
+            j = u.base;
+            steps = u.steps;
+            sheet = derive(j.hero, rules);
+            advAuto((_a = u.adv0) !== null && _a !== void 0 ? _a : adv);
+            (_b = opts.onStep) === null || _b === void 0 ? void 0 : _b.call(opts, j);
+            party === null || party === void 0 ? void 0 : party.touch();
+            magic === null || magic === void 0 ? void 0 : magic.refresh();
+        }
+        drawer.hide();
+        draw();
+    }
+    function useDone() {
+        useRun = null;
+        drawer.hide();
+    }
+    function backRoll() {
+        var _a, _b;
         const s = sess;
         sess = null;
         pending = null;
         if (!s)
             return;
-        const m = {};
-        const done = new Set();
-        for (const e of s.rolls.values()) {
-            const g = s.kept.find((k) => k.ids.has(String(e.id)));
-            if (!g) {
-                diceMemo([e], m);
-                continue;
-            }
-            if (done.has(g))
-                continue;
-            done.add(g);
-            for (const d of Object.keys(g.seen).map(Number))
-                (m[d] || (m[d] = [])).push(...g.seen[d]);
-        }
-        memo = Object.keys(m).length ? m : null;
+        memo = memoOf(s);
         j = s.base;
         steps = s.steps;
         sheet = derive(j.hero, rules);
-        (_a = opts.onStep) === null || _a === void 0 ? void 0 : _a.call(opts, j);
+        advAuto((_a = s.adv0) !== null && _a !== void 0 ? _a : adv);
+        (_b = opts.onStep) === null || _b === void 0 ? void 0 : _b.call(opts, j);
         party === null || party === void 0 ? void 0 : party.touch();
         magic === null || magic === void 0 ? void 0 : magic.refresh();
         if (s.onRedo)
@@ -489,15 +661,22 @@ export function mountSheet(root, opts) {
         }
     }
     function cancelRoll() {
-        var _a;
+        var _a, _b;
         const p = pending;
         pending = null;
         if (!p || j !== p.after)
             return;
+        if (sess) {
+            for (const n of p.made || [])
+                sess.facts.delete(n);
+            if (p.ord0)
+                sess.ord = p.ord0;
+        }
         j = p.base;
         steps = p.steps;
         sheet = derive(j.hero, rules);
-        (_a = opts.onStep) === null || _a === void 0 ? void 0 : _a.call(opts, j);
+        advAuto((_a = p.adv0) !== null && _a !== void 0 ? _a : adv);
+        (_b = opts.onStep) === null || _b === void 0 ? void 0 : _b.call(opts, j);
         party === null || party === void 0 ? void 0 : party.touch();
         magic === null || magic === void 0 ? void 0 : magic.refresh();
         if (p.onRedo)
@@ -549,26 +728,19 @@ export function mountSheet(root, opts) {
             else
                 delete cmd2.adv;
         }
-        let lot;
-        if (kept) {
-            const l = spec.kept || { ids: new Set(), seen: {} };
-            for (const e of kept)
-                l.ids.add(String(e.id));
-            seenAdd(l.seen, diceMemo(kept));
-            lot = l;
-        }
-        const r = play(jj, cmd2, rules, { now, src: lot ? srcFrom(lot.seen) : srcOf() });
+        const ord0 = spec.ord0 || new Map();
+        const r = playKnown(jj, cmd2, kept ? factsJoin(memo, sess === null || sess === void 0 ? void 0 : sess.facts) : memo, ord0, now);
         if (r.no)
             return r;
-        if (lot) {
-            const got = (r.events || []).filter((e) => { var _a; return e.t === 'roll' && ((_a = e.dice) === null || _a === void 0 ? void 0 : _a.length); });
-            for (const e of got)
-                lot.ids.add(String(e.id));
-            seenAdd(lot.seen, diceMemo(got));
-            if (sess && !sess.kept.includes(lot))
-                sess.kept.push(lot);
+        if (sess) {
+            if (!kept)
+                for (const n of (pending === null || pending === void 0 ? void 0 : pending.made) || [])
+                    sess.facts.delete(n);
+            const put = factsPut(sess, r.events, ord0, !!kept);
+            sess.ord = put.ord;
+            if (pending)
+                pending.made = put.made;
         }
-        sessAdd(r.events);
         j = r.journal;
         steps = [...spec.steps, ...pre, cmd2].slice(-j.past.length);
         sheet = derive(j.hero, rules);
@@ -577,7 +749,7 @@ export function mountSheet(root, opts) {
         magic === null || magic === void 0 ? void 0 : magic.refresh();
         if (pending)
             pending.after = j;
-        rollWin().show(r.events || [], { ...spec, on, adv, after: j, redo: true, kept: lot }, undefined, !!memo);
+        rollWin().show(r.events || [], { ...spec, on, adv, after: j, redo: true }, undefined, !!memo);
         moreByDefault(r.events || []);
         if (spec.onRedo)
             spec.onRedo(r);

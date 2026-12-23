@@ -30,7 +30,7 @@
 
 import { createTray3d } from '../body/dice/box3d.js';
 import { shapeFor, splitD100 } from '../body/dice/shapes.js';
-import { drawBoost, drawBoostDone, drawAfter, read } from './tray-boost.js';
+import { drawBoost, drawBoostDone, drawAfter, read, readLink } from './tray-boost.js';
 import { rollMeaning } from './roll-meaning.js';
 import { explainRoll, explainShort } from './roll-explain.js';
 import { DAMAGE } from '../format/dict.js';
@@ -61,13 +61,33 @@ const el = (tag, cls, text) => {
 };
 
 /**
+ * ОКНО ПРИМЕНЕНИЯ (Алексей 2026-12-23: «когда я начинаю использовать что-то, например заклинание Палящий луч, то всё
+ * должно постоянно на одном экране сохранять всё, что связано с этим заклинанием, не должно выходить с экрана на экран
+ * туда-сюда… не должно быть так, что ты можешь закрыть случайно окно процесса применения… нужно предупредить, что
+ * сейчас всё оборвётся, вы уверены?… не должно быть так, что две кнопки на экране делают одно и то же»).
+ * Бросок, сделанный из карточки умения, заклинания или атаки, превращает это окно в окно применения: узел шагов
+ * (flow) переезжает из карточки в панель под кубиками и живёт здесь до конца — попадание, ответ мастера, урон,
+ * всё, что можно применить по пути. Окно не закрывается между шагами. Внизу только кнопки нынешнего шага (их даёт
+ * сам шаг: каждая его кнопка .go встаёт вниз, в панели её двойника нет); «Готово» появляется, когда шаг больше
+ * ничего не ждёт. Пока применение не закончено, сверху крестик: он сначала спрашивает.
+ * @typedef {object} UseSpec
+ * @property {HTMLElement} flow узел шагов: в нём кнопки шага (класс go); пока шаг ждёт ответа, на узле метка pend, номер шага в метке step
+ * @property {string} name что применяют
+ * @property {() => (HTMLElement | null)} [tile] та же плитка, что на листе
+ * @property {string[]} [steps] названия шагов («Попадание», «Урон»)
+ * @property {() => void} [undo] ответ «Отменить всё»: лист как до применения (кубики запомнены)
+ * @property {() => void} [done] применение закончено или оборвано: закрыть карточку под окном
+ */
+
+/**
  * @param {HTMLElement} app корень листа (.sheet)
  * @param {{history?: () => void, back?: () => void, done?: () => void, rules?: any, name?: (e: any) => string,
  *   boost?: {model: (spec: any) => any, apply: (spec: any, change: any, kept?: any[]) => any, play?: (cmd: any) => any}}} [opts]
  *   как у лотка версии 1 (tray.js); name — как назвать бросок в заголовке; apply с третьим словом kept — применить
  *   к броску, чьи кубики уже лежат (они остаются теми же числами)
- * @returns {{show: (events: any[], spec?: any, cancel?: () => void, same?: boolean) => void, close: () => void, ask: (list: {n: string, main?: boolean, go: () => void}[] | null) => void,
- *   more: (roll: string, list: () => any[], stay?: boolean) => boolean, again: (events: any[]) => boolean, readonly isOpen: boolean}}
+ * @returns {{show: (events: any[], spec?: any, cancel?: () => void, same?: boolean, useSpec?: UseSpec) => void, close: () => void, ask: (list: {n: string, main?: boolean, go: () => void}[] | null) => void,
+ *   more: (roll: string, list: () => any[], stay?: boolean) => boolean, again: (events: any[]) => boolean, readonly isOpen: boolean,
+ *   readonly useFlow: HTMLElement | null, useDock: () => HTMLElement | null, endUse: () => void}}
  */
 export function mountRoll2(app, opts = {}) {
   const layer = el('div', 'r2-layer');
@@ -84,7 +104,16 @@ export function mountRoll2(app, opts = {}) {
   histB.type = 'button';
   histB.setAttribute('aria-label', 'История бросков');
   histB.hidden = true;
-  head.append(title, histB);
+  // окно применения: вместо названия — та же плитка, что везде (tile.js), рядом строка шагов, справа крестик
+  const tileBox = el('div', 'r2-tile ft-new');
+  tileBox.hidden = true;
+  const xB = /** @type {HTMLButtonElement} */ (el('button', 'r2-x'));
+  xB.type = 'button';
+  xB.setAttribute('aria-label', 'Закрыть: применение не закончено, сначала спросим');
+  xB.hidden = true;
+  const track = el('p', 'r2-track');
+  track.hidden = true;
+  head.append(title, tileBox, track, histB, xB);
   const field = el('div', 'r2-field');
   const res = el('div', 'r2-res');
   res.setAttribute('aria-live', 'polite');
@@ -94,11 +123,18 @@ export function mountRoll2(app, opts = {}) {
   // зона «что применить к броску» — та же, что под лотком версии 1 (её плитки и слова рисует tray-boost.js)
   const zone = el('section', 'tray-zone r2-zone');
   zone.setAttribute('aria-label', 'Что можно применить к броску');
+  // место шагов применения (окно применения): сюда переезжает узел шагов из карточки и живёт до конца применения
+  const dock = el('section', 'r2-dock');
+  dock.setAttribute('aria-label', 'Шаг применения');
+  dock.hidden = true;
   const foot = el('div', 'r2-foot');
-  panel.append(zone, foot);
+  panel.append(zone, dock, foot);
   ui.append(stage, panel);
   const cv = /** @type {HTMLCanvasElement} */ (el('canvas', 'r2-cv'));
-  layer.append(veil, pool, ui, cv);
+  // вопрос «Применение не закончено» — поверх всего окна, и кубиков тоже
+  const quit = el('div', 'r2-quit');
+  quit.hidden = true;
+  layer.append(veil, pool, ui, cv, quit);
   // пока бросок на стекле, его число в листе под ним спрятано; уходя, число переезжает туда (flyRows)
   const hideSt = document.createElement('style');
   /** @param {any[]} rolls */
@@ -138,6 +174,16 @@ export function mountRoll2(app, opts = {}) {
   let moreUsed = /** @type {Set<string>} */ (new Set());
   let answers = /** @type {null | {n: string, main?: boolean, go: () => void}[]} */ (null);
   let keep = false;
+  /** идёт применение: окно не закрывается между шагами (UseSpec) */
+  let use = /** @type {UseSpec | null} */ (null);
+  /** шаг поменялся (нарисовал другие кнопки, ждёт или перестал ждать) — низ окна собирается заново */
+  let footQ = false;
+  const footSoon = () => {
+    if (footQ) return;
+    footQ = true;
+    queueMicrotask(() => { footQ = false; if (use && open) { useFoot(); useTrack(); } });
+  };
+  const mo = typeof MutationObserver === 'function' ? new MutationObserver(footSoon) : null;
 
   /** @param {string} cls @param {string} text @param {() => void} go */
   const button = (cls, text, go) => {
@@ -154,6 +200,7 @@ export function mountRoll2(app, opts = {}) {
    */
   const footSet = (st) => {
     foot.dataset.st = st;
+    if (use) { useFoot(); useTrack(); return; }
     foot.replaceChildren();
     histB.hidden = st !== 'close' || !opts.history;
     if (st === 'cancel') {
@@ -177,11 +224,8 @@ export function mountRoll2(app, opts = {}) {
       b.setAttribute('aria-label', 'Назад: вернуться до броска, выпавшие кубики останутся теми же');
       foot.append(b);
     }
-    if (!answers?.length) {
-      foot.append(button('r2-btn r2-done is-main', 'Готово', leave));
-      return;
-    }
-    for (const a of answers) {
+    if (!answers?.length) foot.append(button('r2-btn r2-done is-main', 'Готово', leave));
+    for (const a of answers || []) {
       foot.append(button('r2-btn r2-ans' + (a.main ? ' is-main' : ''), a.n, () => {
         const t0 = turn;
         answers = null;
@@ -192,6 +236,7 @@ export function mountRoll2(app, opts = {}) {
         if (turn === t0 && open && keep) { keep = false; footSet('close'); } else if (turn === t0 && open) { flyRows(); close(); opts.done?.(); }
       }));
     }
+    // пока кубик летит, кнопки ждут и выглядят ждущими: яркая кнопка, которая не отвечает, читается как зависание
     if (st === 'wait') for (const b of /** @type {HTMLButtonElement[]} */ ([...foot.children])) b.disabled = true;
   };
   histB.addEventListener('click', (ev) => { ev.stopPropagation(); close(); opts.history?.(); });
@@ -202,6 +247,10 @@ export function mountRoll2(app, opts = {}) {
     turn++;
     hideSt.textContent = '';
     answers = null;
+    // применение ушло вместе с окном; его шаги видны, пока стекло уходит, и убираются со стеклом (useClear)
+    use = null;
+    mo?.disconnect();
+    quit.hidden = true;
     layer.classList.remove('is-open');
     // пока стекло уходит, лист под ним уже слушает палец
     layer.classList.add('is-leaving');
@@ -211,9 +260,162 @@ export function mountRoll2(app, opts = {}) {
       if (open) return;
       layer.hidden = true;
       layer.classList.remove('is-leaving');
+      useClear();
       t3?.clear();
     }, LEAVE_MS);
   };
+
+  // ───────────── окно применения ─────────────
+  /** Убрать следы прошлого применения из окна (окно закрыто или открывается обычным броском). */
+  function useClear() {
+    if (use) return;
+    layer.classList.remove('is-use');
+    dock.replaceChildren();
+    dock.hidden = true;
+    tileBox.replaceChildren();
+    tileBox.hidden = true;
+    title.hidden = false;
+    xB.hidden = true;
+    track.hidden = true;
+    quit.hidden = true;
+  }
+
+  /** Бросок начал применение (или продолжает его): узел шагов переезжает в панель. @param {UseSpec} spec */
+  function useStart(spec) {
+    if (use?.flow === spec.flow) return;
+    use = null;
+    useClear();
+    use = spec;
+    layer.classList.add('is-use');
+    dock.hidden = false;
+    dock.replaceChildren(spec.flow);
+    const t = spec.tile?.() || null;
+    tileBox.hidden = !t;
+    title.hidden = !!t;
+    if (t) tileBox.replaceChildren(t);
+    answers = null;
+    mo?.observe(dock, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'disabled', 'hidden', 'data-pend', 'data-step'] });
+    useTrack();
+  }
+
+  /** Шаг ещё ждёт ответа или броска: закрыть окно сейчас значило бы оборвать применение. */
+  const usePend = () => !!dock.querySelector('[data-pend="1"]');
+
+  /**
+   * Низ окна применения. Кнопки нынешнего шага — те самые, что шаг нарисовал у себя (.go): в панели они спрятаны,
+   * внизу стоят их двойники, нажатие передаётся настоящей кнопке. Так у каждого дела на экране ровно одна кнопка.
+   * Шаг ничего не ждёт — «Готово». Кубик в руке («бросаю сам») — «Отменить бросок»: отменяет только этот бросок.
+   */
+  function useFoot() {
+    if (!use) return;
+    const st = foot.dataset.st;
+    foot.replaceChildren();
+    histB.hidden = true;
+    const pend = usePend();
+    // крестик нужен, пока применение не закончено. Кубик в руке — выход один, «Отменить бросок» (второй такой же не нужен)
+    xB.hidden = st === 'cancel' || (!pend && st === 'close');
+    if (st === 'cancel') {
+      const b = button('r2-btn r2-cancel', 'Отменить бросок', () => {
+        if (!t3?.holding || landed || !undo) return;
+        const u = undo;
+        undo = null;
+        // посреди применения окно остаётся: рука уносит кубики, шаг снова ждёт в панели
+        turn++;
+        t3.gather();
+        lying = [];
+        curRolls = [];
+        cur = null;
+        clearRes();
+        hint.textContent = 'Бросок отменён';
+        zone.replaceChildren();
+        zone.classList.remove('is-desc', 'has-why', 'is-landed');
+        foot.dataset.st = 'close';
+        u();
+        if (use && open) useFoot();
+      });
+      b.disabled = !undo;
+      foot.append(b);
+      return;
+    }
+    const wait = st === 'wait';
+    const gos = /** @type {HTMLButtonElement[]} */ ([...dock.querySelectorAll('button.go, button.use-go')]).filter((g) => !g.closest('[hidden]'));
+    for (const g of gos) {
+      const main = pend && !g.classList.contains('go-2') && g === gos.find((x) => !x.classList.contains('go-2'));
+      const b = button('r2-btn r2-step' + (main ? ' is-main' : ''), (g.querySelector('.use-btn-t') || g).textContent || '', () => {
+        if (foot.dataset.st === 'wait' || !g.isConnected) return;
+        g.click();
+      });
+      b.disabled = wait || g.disabled;
+      foot.append(b);
+    }
+    if (!pend) {
+      const b = button('r2-btn r2-done is-main', 'Готово', () => { if (landed || foot.dataset.st !== 'wait') useEnd('done'); });
+      b.disabled = wait;
+      foot.append(b);
+    }
+    foot.classList.toggle('is-many', foot.children.length > 2);
+  }
+
+  /** Строка шагов под плиткой: где мы в применении. Не нажимается. */
+  function useTrack() {
+    const steps = use?.steps || [];
+    track.hidden = steps.length < 2;
+    if (track.hidden) return;
+    const at = Number(/** @type {HTMLElement|null} */ (dock.querySelector('[data-step]'))?.dataset.step || 0);
+    const done = !usePend() && foot.dataset.st === 'close';
+    track.replaceChildren();
+    steps.forEach((n, i) => {
+      if (i) track.append(el('i', 'r2-track-sep'));
+      track.append(el('span', 'r2-track-s' + (i === at && !done ? ' is-on' : i < at || done ? ' is-done' : ''), n));
+    });
+    track.setAttribute('aria-label', `Шаг ${Math.min(at + 1, steps.length)} из ${steps.length}: ${steps[Math.min(at, steps.length - 1)]}`);
+  }
+
+  /**
+   * Применение кончилось. done — дошли до конца («Готово»); drop — оборвали здесь (потраченное не вернётся);
+   * undo — отменили всё (лист как до применения).
+   * @param {'done'|'drop'|'undo'} how
+   */
+  function useEnd(how) {
+    const u = use;
+    if (!u || !open) return;
+    close();
+    if (how === 'undo') { u.undo?.(); return; }
+    opts.done?.();
+    u.done?.();
+  }
+
+  /** Крестик, пока применение не закончено: окно не закрывается молча — сначала вопрос, что сделать. */
+  function quitAsk() {
+    if (!use || !open) return;
+    const card = el('div', 'r2-quit-card');
+    card.setAttribute('role', 'alertdialog');
+    card.setAttribute('aria-label', 'Применение не закончено');
+    card.append(el('b', 'r2-quit-t', 'Применение не закончено'), el('p', 'r2-quit-p', `Вы закрываете «${use.name}», не дойдя до конца. Что сделать?`));
+    /** @param {string} cls @param {string} n @param {string} sub @param {() => void} go */
+    const opt = (cls, n, sub, go) => {
+      const b = button('r2-quit-b ' + cls, '', go);
+      b.append(el('b', '', n));
+      if (sub) b.append(el('small', '', sub));
+      card.append(b);
+    };
+    opt('is-main r2-quit-stay', 'Продолжить применение', '', () => { quit.hidden = true; });
+    if (use.undo) opt('r2-quit-undo', 'Отменить всё', 'Как будто не нажимали: потраченное вернётся, кубики лягут теми же числами', () => useEnd('undo'));
+    opt('r2-quit-drop', 'Оборвать здесь', 'Потраченное не вернётся, остальное брошено не будет', () => useEnd('drop'));
+    quit.replaceChildren(card);
+    quit.hidden = false;
+  }
+  xB.addEventListener('click', (ev) => { ev.stopPropagation(); quitAsk(); });
+  // название в шаге или на плитке нажали: описание открывается здесь же, в панели, а не карточкой под окном
+  for (const box of [dock, tileBox]) {
+    box.addEventListener('click', (e) => {
+      const t = e.target instanceof Element ? /** @type {HTMLElement|null} */ (e.target.closest('[data-tip], [data-desc]')) : null;
+      if (!t || !use) return;
+      e.stopPropagation();
+      e.preventDefault();
+      readLink(zone, t, opts.rules);
+    }, true);
+  }
 
   /** «Готово»: число переезжает на своё место в листе, кубики и стекло уходят. */
   function leave() {
@@ -405,6 +607,21 @@ export function mountRoll2(app, opts = {}) {
   };
 
   /**
+   * Дождаться кубиков от сцены. Сцена не смогла их показать (сбой отрисовки, исключение, пустой ответ без нового
+   * броска) — итог всё равно показывается: числа посчитаны ядром, и окно не остаётся открытым навсегда с ждущими кнопками.
+   * @param {number} my @param {() => {done: Promise<any[]>}} start бросить или взять в руку
+   * @param {(got: any[]) => void} done кубики легли @param {() => void} bare показать итог без новых кубиков
+   */
+  function await3(my, start, done, bare) {
+    const fail = () => { if (my === turn && open && !landed) bare(); };
+    try {
+      start().done.then((got) => { if (my !== turn) return; if (got.length) done(got); else fail(); }, fail);
+    } catch {
+      fail();
+    }
+  }
+
+  /**
    * На листе должны лежать кубики этих бросков. Те, что уже лежат с нужным числом, остаются; лишние рука убирает;
    * недостающие падают (режим «сразу результат») или ждут в руке (режим «бросаю сам»).
    * @param {any[]} rolls @param {{roll: number, die: number} | null} [force] эту кость бросить заново, даже если число то же
@@ -451,6 +668,7 @@ export function mountRoll2(app, opts = {}) {
       if (my !== turn || !got.length) return;
       afterLand(my, rolls, groupsOf(got));
     };
+    const bare = () => afterLand(my, rolls, groupsOf([]));
     if (self) {
       // прежние кубики лежат и видны: новый ждёт в руке, отменить и применить ещё что-то до его броска нельзя
       part = true;
@@ -458,11 +676,11 @@ export function mountRoll2(app, opts = {}) {
       hint.textContent = fresh.length > 1 ? 'Смахните новые кубики пальцем или просто нажмите' : 'Смахните новый кубик пальцем или просто нажмите';
       zone.replaceChildren(el('p', 'tb-calm', fresh.length > 1 ? 'Бросьте новые кубики' : `Бросьте новый к${fresh[0].sides}`));
       zone.classList.remove('is-desc', 'has-why', 'is-landed');
-      s.hold({ ...go, stay: true }).done.then(done);
+      await3(my, () => s.hold({ ...go, stay: true }), done, bare);
     } else {
       footSet('wait');
       hint.textContent = '';
-      s.toss({ ...go, keep: true }).done.then(done);
+      await3(my, () => s.toss({ ...go, keep: true }), done, bare);
     }
   }
 
@@ -479,14 +697,17 @@ export function mountRoll2(app, opts = {}) {
    * @param {any[]} events @param {any} [spec] бросок для панели (sheet.js), повтор — spec.redo
    * @param {() => void} [cancel] отменить бросок (пока кубик в руке)
    * @param {boolean} [same] бросок после «Назад»: кубики лягут теми же числами, что легли до него
+   * @param {UseSpec} [useSpec] бросок идёт из карточки с шагами применения: окно становится окном применения
    */
-  function show(events, spec, cancel, same = false) {
+  function show(events, spec, cancel, same = false, useSpec) {
     const rolls = events.filter((e) => e.t === 'roll' && e.dice?.length);
     // проверки экранов жмут броски подряд: там показ бросков выключен (tests/helpers/browser.js)
     if (!rolls.length || broken || /** @type {any} */ (globalThis).APP_TRAY_OFF) return;
     layer.hidden = false;
     const s = scene();
     if (!s) return;
+    if (useSpec) useStart(useSpec);
+    else if (!use && !open) useClear();
     evs = events;
     hideNums(rolls);
     // к ещё не брошенному кубику применили умение: та же горсть в руке, новые числа, лишние и новые кубики рукой
@@ -496,11 +717,10 @@ export function mountRoll2(app, opts = {}) {
       curRolls = rolls;
       drawZone();
       const dice = unitsOf(rolls).flat();
-      s.hold({ dice, keep: true }).done.then((got) => {
-        if (my !== turn || !got.length) return;
+      await3(my, () => s.hold({ dice, keep: true }), (got) => {
         let k = 0;
         afterLand(my, rolls, unitsOf(rolls).map((us) => us.flatMap((u) => got.slice(k, (k += u.sides === 100 ? 2 : 1)))));
-      });
+      }, () => afterLand(my, rolls, rolls.map(() => [])));
       return;
     }
     // к лежащему броску применили то, что «до броска» (преимущество от мастера, умение, ответ «Да»): кубики остаются
@@ -546,18 +766,19 @@ export function mountRoll2(app, opts = {}) {
       let k = 0;
       afterLand(my, rolls, unitsOf(rolls).map((us) => us.flatMap((u) => got.slice(k, (k += u.sides === 100 ? 2 : 1)))));
     };
+    const bare = () => afterLand(my, rolls, rolls.map(() => []));
     if (self) {
       footSet('cancel');
       drawZone();
       hint.textContent = same ? 'Кубики те же, что до «Назад»: лягут так же. Смахните или нажмите' : dice.length > 1 ? 'Смахните кубики пальцем или просто нажмите' : 'Смахните кубик пальцем или просто нажмите';
-      s.hold({ dice, from: fromPoint(), to, stay: true }).done.then(done);
+      await3(my, () => s.hold({ dice, from: fromPoint(), to, stay: true }), done, bare);
     } else {
       // панель и кнопки стоят на местах сразу; нажимаются, когда кубик ляжет
       footSet('wait');
       drawZone();
       zone.classList.add('is-landed');
       hint.textContent = same ? 'Кубики те же, что до «Назад»' : '';
-      s.toss({ dice, from: fromPoint(), to, keep: true }).done.then(done);
+      await3(my, () => s.toss({ dice, from: fromPoint(), to, keep: true }), done, bare);
     }
   }
 
@@ -788,8 +1009,14 @@ export function mountRoll2(app, opts = {}) {
     for (const e of re) {
       const old = was.get(e.id);
       const sig = (/** @type {any} */ x) => JSON.stringify([(x?.dice || []).map((/** @type {any} */ d) => [d.d, d.v, d.was]), (x?.plus || []).map((/** @type {any} */ p) => [p.d, p.v])]);
-      if (!own.length && sig(e) === sig(old) && (e.re || 0) > (old?.re || 0)) {
-        const n = e.dice.findIndex((/** @type {any} */ x) => x.was !== undefined);
+      if (own.length || (e.re || 0) <= (old?.re || 0)) continue;
+      // первый переброс тем же числом: кость та же, число то же, но у неё появилось «было» — её бросили заново
+      const same = e.dice.findIndex((/** @type {any} */ x, /** @type {number} */ i) => {
+        const o = old?.dice?.[i];
+        return !!o && x.was !== undefined && o.d === x.d && o.v === x.v && o.was !== x.was;
+      });
+      if (same >= 0 || sig(e) === sig(old)) {
+        const n = same >= 0 ? same : e.dice.findIndex((/** @type {any} */ x) => x.was !== undefined);
         force = { roll: rolls.indexOf(e), die: Math.max(0, n) };
         break;
       }
@@ -804,12 +1031,23 @@ export function mountRoll2(app, opts = {}) {
    */
   function ask(list) {
     if (!open) return;
+    // окно применения: кнопки ответа уже стоят внизу — их дал сам шаг (useFoot), вторые такие же не нужны
+    if (use) return;
     answers = list?.length ? list : null;
     if (landed) footSet('close');
     else if (foot.dataset.st === 'wait') footSet('wait');
   }
 
-  const api = { show, close, ask, more, again, get isOpen() { return open; } };
+  const api = {
+    show, close, ask, more, again,
+    get isOpen() { return open; },
+    /** узел шагов применения, которое сейчас идёт в окне */
+    get useFlow() { return open && use ? use.flow : null; },
+    /** место шагов в панели, если идёт применение (умение дорисовывает итог сюда) */
+    useDock: () => (open && use ? dock : null),
+    /** применение ушло на другую карточку или карточку закрыли: окно уходит без вопросов */
+    endUse: () => { if (use) close(); },
+  };
   // для проверок и записи видео: показать бросок без листа
   /** @type {any} */ (globalThis).APP_TRAY_WIN = api;
   return api;

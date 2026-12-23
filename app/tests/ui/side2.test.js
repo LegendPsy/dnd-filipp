@@ -131,8 +131,9 @@ test('режим броска: нажатие включает, второе г�
   assert.equal(await adv.getAttribute('aria-pressed'), 'true');
   await page.locator('.side-r[data-skill="stealth"]').click();
   assert.match(await page.locator('.side-out-d').innerText(), /\d+.*\d+/, 'бросок с преимуществом: два кубика');
-  const lit = page.locator('.s2-mode .is-on');
-  if (await lit.count()) await lit.click();
+  assert.equal(await page.locator('.s2-mode .is-on').count(), 0, 'режим действует на один бросок и гаснет сам');
+  await adv.click();
+  await adv.click();
   assert.equal(await page.locator('.s2-mode .is-on').count(), 0, 'второе нажатие гасит');
   assert.deepEqual(await page.$$eval('.s2-sec', (ss) => ss.map((s) => [/** @type {HTMLElement} */ (s).dataset.sec, s.querySelectorAll('.side-r').length])), [['check', 6], ['save', 6], ['skill', 18]]);
   assert.equal(await page.locator('.side .side-i').count(), 0);

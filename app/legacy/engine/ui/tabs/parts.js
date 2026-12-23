@@ -72,11 +72,22 @@ export function sayMarked(box, text, o) {
     markInto(box, text, o);
 }
 export function rollSheet(ctx, spec) {
-    const mode = [ctx.adv === 1 ? 'с преимуществом' : ctx.adv === -1 ? 'с помехой' : '', ctx.ui.insp && !inspReroll(ctx.hero, ctx.rules) ? 'с вдохновением' : ''].filter(Boolean).join(', ');
+    const subOf = () => {
+        const mode = [ctx.adv === 1 ? 'с преимуществом' : ctx.adv === -1 ? 'с помехой' : '', ctx.ui.insp && !inspReroll(ctx.hero, ctx.rules) ? 'с вдохновением' : ''].filter(Boolean).join(', ');
+        return [spec.sub, mode].filter(Boolean).join(' · ');
+    };
     ctx.drawer.show({
-        title: spec.title, sub: [spec.sub, mode].filter(Boolean).join(' · '),
+        title: spec.title, sub: subOf(),
         body: (box) => {
             var _a;
+            const subFix = () => {
+                var _a;
+                const head = ((_a = box.closest('.drawer')) === null || _a === void 0 ? void 0 : _a.querySelector('.drawer-sub'));
+                if (!head)
+                    return;
+                head.textContent = subOf();
+                head.hidden = !head.textContent;
+            };
             if (spec.mode)
                 box.append(modeRow(ctx, () => rollSheet(ctx, spec)));
             if (spec.text)
@@ -85,11 +96,12 @@ export function rollSheet(ctx, spec) {
             for (const r of spec.rows) {
                 const b = btn('roll', () => {
                     const insp = ctx.ui.insp && !inspReroll(ctx.hero, ctx.rules) && (r.cmd.t === 'roll.check' || r.cmd.t === 'roll.save') ? { insp: true } : {};
-                    const res = ctx.play({ ...r.cmd, ...(ctx.adv ? { adv: ctx.adv } : {}), ...insp }, (r2) => shown(r2));
+                    const res = ctx.play({ ...r.cmd, ...(ctx.adv ? { adv: ctx.adv } : {}), ...insp }, (r2) => { subFix(); shown(r2); });
                     if (!res.no && insp.insp) {
                         ctx.ui.insp = false;
                         ctx.redraw();
                     }
+                    subFix();
                     shown(res);
                 });
                 const shown = (res) => {
@@ -278,6 +290,14 @@ export function setMode(ctx, v) {
     }
     ctx.setAdv(v);
 }
+const MODE_MAKE = new WeakMap();
+export function modeRefresh(root) {
+    for (const w of root.querySelectorAll('.mode-wrap')) {
+        const make = MODE_MAKE.get(w);
+        if (make)
+            w.replaceWith(make());
+    }
+}
 export function modeRow(ctx, redo, o = {}) {
     const wrap = el('div', 'mode-wrap');
     const mode = el('div', 'row mode ft-mode');
@@ -324,6 +344,7 @@ export function modeRow(ctx, redo, o = {}) {
         mode.append(b);
     }
     wrap.append(mode);
+    MODE_MAKE.set(wrap, () => modeRow(ctx, redo, o));
     if (o.compact)
         return wrap;
     for (const a of armed) {

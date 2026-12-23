@@ -7,7 +7,7 @@ import { paintUiVer, isV2, onUiVer } from './ver.js';
 import { wordHint } from './hint.js';
 import { derive } from '../core/derive.js';
 import { journal, play } from '../core/journal.js';
-import { cryptoSource } from '../core/dice.js';
+import { cryptoSource, uniform } from '../core/dice.js';
 import { mountRefuse } from './refuse.js';
 import { icon } from './icons.js';
 import { createDrawer } from './drawer.js';
@@ -24,6 +24,7 @@ import { boostModel, rollQuery, withOn, afterItems, AFTER_EVENT } from './tray-b
 import { historySheet, historyName } from './history.js';
 import { enablePress } from './press.js';
 import { mountCharacter } from './tabs/character.js';
+import { mountCharacter2 } from './tabs/character2.js';
 import { mountTalk } from './tabs/talk.js';
 import { mountBag } from './tabs/bag.js';
 import { mountGear } from './tabs/gear.js';
@@ -33,7 +34,7 @@ import { helpTop } from './tabs/help.js';
 import { mountSummon } from './tabs/summon.js';
 import { mountField } from './tabs/field.js';
 import { growSheet } from './grow.js';
-import { fitLabels } from './tabs/parts.js';
+import { fitLabels, modeRefresh } from './tabs/parts.js';
 import { mountTabOrder } from './tab-order.js';
 
 /**
@@ -46,6 +47,10 @@ import { mountTabOrder } from './tab-order.js';
  * @property {(cmd: any, onRedo?: (r: any) => void) => {events: any[], out: any, no?: any}} play   шаг игры через ядро;
  *   onRedo — к броску в лотке применили умение до броска, бросок прошёл заново: показать новый итог
  * @property {(list: {n: string, main?: boolean, go: () => void}[] | null) => void} trayAsk  что спросить в лотке после броска
+ * @property {(flow: HTMLElement, info: {name: string, tile?: () => (HTMLElement|null), steps?: string[]}) => void} useFlow  узел шагов применения карточки (окно применения версии 2.0)
+ * @property {() => (HTMLElement|null)} useDock  место шагов в открытом окне применения
+ * @property {() => boolean} useOn  версия 2.0 с окном применения: броски из карточек с шагами идут в окно
+ * @property {() => void} useClose  применение кончилось само (ответ «Мимо»): окно и карточка под ним уходят без «Готово»
  * @property {(roll: string, t: 'fail-save'|'fail-check'|(() => any[]), stay?: boolean) => boolean} [trayMore]  что ещё можно с броском — в лотке, пока
  *   он открыт (Везунчик, переброс…; список или вид броска); false — лоток закрыт или в нём не этот бросок
  *   (кнопки вместо «Закрыть», Алексей 2026-12-18: «Попал / Мимо» прямо в лотке); зовут сразу после play
@@ -78,7 +83,8 @@ import { mountTabOrder } from './tab-order.js';
 // «Предметы» ↔ «Экипировка». Монетка лежит той стороной, на которую упала, пока её снова не перевернут (flipTab).
 /** @type {{id: string, n: string, icon: string, mount: (pane: HTMLElement, ctx: any) => void, top?: (ctx: any) => {help?: () => void}, calm?: boolean, fight?: boolean, archived?: boolean, sum?: boolean, back?: string}[]} */
 export const TABS = [
-  { id: 'char', n: 'Персонаж', icon: 'tab-char', mount: mountCharacter, top: helpTop('char') },
+  // версия 2.0 (ver.js): у «Персонажа» своя раскладка; какая из двух — решается в момент показа вкладки
+  { id: 'char', n: 'Персонаж', icon: 'tab-char', mount: (pane, ctx) => (isV2() ? mountCharacter2(pane, ctx) : mountCharacter(pane, ctx)), top: helpTop('char') },
   { id: 'talk', n: 'Отыгрыш', icon: 'tab-talk', mount: mountTalk, calm: true, top: helpTop('talk'), back: 'char' },
   { id: 'fight', n: 'Бой', icon: 'tab-fight', mount: mountFight, top: fightTop },
   { id: 'field', n: 'Поле боя', icon: 'tab-field', mount: mountField, fight: true, archived: true },
@@ -180,6 +186,30 @@ export function mountSheet(root, opts) {
     });
     return roll2;
   };
+
+  // ОКНО ПРИМЕНЕНИЯ (версия 2.0, замысел в roll2.js): бросок из карточки с шагами применения переносит эти шаги
+  // в окно броска, и оно живёт до конца применения. Карточка регистрирует свой узел шагов (ctx.useFlow).
+  /** @type {WeakMap<HTMLElement, {name: string, tile?: () => (HTMLElement|null), steps?: string[]}>} */
+  const useInfo = new WeakMap();
+  /** Применение, которое идёт сейчас: узел шагов и лист до его первой команды (для «Отменить всё»). @type {{flow: HTMLElement, base: any, steps: any[], adv0?: number} | null} */
+  let useRun = null;
+  /** Команды, с которых начинается применение. */
+  const USE_CMDS = new Set(['cast', 'use', 'attack']);
+  /** Узел шагов, из которого сейчас играют: тот, что уже в окне, иначе шаги открытой карточки. */
+  const useFlowNow = () => {
+    if (!isV2() || /** @type {any} */ (globalThis).APP_TRAY_OFF || tray.isOpen) return null;
+    if (roll2?.useFlow) return roll2.useFlow;
+    const f = app.querySelector('.drawer-layer .drawer [data-use-flow]');
+    return f instanceof HTMLElement && useInfo.has(f) ? f : null;
+  };
+  /** @param {HTMLElement} flow @returns {import('./roll2.js').UseSpec} */
+  const useSpecOf = (flow) => ({ flow, .../** @type {{name: string}} */ (useInfo.get(flow)), undo: useUndo, done: useDone });
+  // карточка под окном применения сменилась или закрылась (шаг открыл другую карточку, отказ увёл на другую вкладку,
+  // бросок отменён): применение ушло вместе с ней — окно уходит без вопросов
+  drawer.watch((what) => {
+    roll2?.endUse();
+    if (what === 'hide') useRun = null;
+  });
 
   /** @type {Record<string, HTMLButtonElement>} */
   const tabBtns = {};
@@ -302,6 +332,17 @@ export function mountSheet(root, opts) {
   let steps = [];
   /** @type {Record<string, any>} */
   const ui = {};
+  /**
+   * Режим броска сменился сам (бросок с ним прошёл, отменён или возвращён): ряды режима на экране показывают новый,
+   * лист целиком не перерисовывается. @param {number} v
+   */
+  const advAuto = (v) => {
+    if (adv === v) return;
+    adv = v;
+    modeRefresh(document);
+    app.dispatchEvent(new CustomEvent('app-adv', { bubbles: true, detail: { adv } }));
+  };
+
   /** @type {SheetCtx} */
   const ctx = {
     get sheet() { return sheet; },
@@ -314,8 +355,16 @@ export function mountSheet(root, opts) {
       const before = j;
       const stepsBefore = steps;
       const same = !!memo && !noMemo;
-      const r = play(j, cmd, rules, { now: Date.now(), src: srcOf() });
+      const flowEl = useFlowNow();
+      // окно бросков открыто: команда продолжает его (атака, «Попал», урон; лучи по одному) — счёт бросков идёт дальше
+      const cont = (roll2?.isOpen || tray.isOpen) && sess ? sess : null;
+      const adv0 = adv;
+      const ord0 = cont ? cont.ord : new Map();
+      const now = Date.now();
+      const r = noMemo ? play(j, cmd, rules, { now }) : playKnown(j, cmd, factsJoin(memo, cont?.facts), ord0, now);
       if (!r.no) {
+        // первая команда из карточки с шагами начинает применение: «Отменить всё» вернёт лист сюда
+        if (flowEl && USE_CMDS.has(cmd.t) && useRun?.flow !== flowEl) useRun = { flow: flowEl, base: before, steps: stepsBefore, adv0 };
         j = r.journal;
         if (cmd.t === 'undo') steps = steps.slice(0, -1);
         else steps = [...steps, cmd].slice(-j.past.length);
@@ -328,16 +377,25 @@ export function mountSheet(root, opts) {
           // поменялся бросок, что лежит в лотке (Везунчик, переброс, кость к итогу): лоток пересчитал итог у себя,
           // шторка под ним — тем же путём, что после применённого до броска (onRedo), чтобы под лотком ждало верное число
           if (pending) pending.after = j;
-          sessAdd(r.events);
+          if (sess) sess.ord = factsPut(sess, r.events, sess.ord, true).ord;
           pending?.onRedo?.({ ...r, events: (r.events || []).filter((/** @type {any} */ e) => e.t !== 'roll' || e.re) });
         } else if (cmd.t !== 'undo') {
           const kinds = (r.events || []).filter((/** @type {any} */ e) => e.t === 'roll').map((/** @type {any} */ e) => e.kind);
-          const spec = rollQuery(cmd, sheet, kinds) && rolled(cmd, r.events || []) ? { cmd, base: before, steps: stepsBefore, after: j, on: [], onRedo, rolled: kinds } : null;
-          pending = { base: before, steps: stepsBefore, after: j, onRedo };
+          const spec = rollQuery(cmd, sheet, kinds) && rolled(cmd, r.events || []) ? { cmd, base: before, steps: stepsBefore, after: j, on: [], onRedo, rolled: kinds, ord0 } : null;
+          pending = { base: before, steps: stepsBefore, after: j, onRedo, ord0, made: [], adv0 };
           // окно бросков открывается этим броском — «Назад» вернёт лист сюда (атака, «Попал» и урон — одно окно)
-          if (hasDice(r.events) && !win.isOpen) sess = { base: before, steps: stepsBefore, onRedo, rolls: new Map(), kept: [] };
-          if (hasDice(r.events)) sessAdd(r.events);
-          win.show(r.events || [], spec, cancelRoll, same && hasDice(r.events));
+          if (hasDice(r.events) && !win.isOpen) sess = { base: before, steps: stepsBefore, onRedo, facts: new Map(), ord: new Map(), ids: new Map(), adv0 };
+          // выбранные рукой преимущество или помеха действуют на один бросок (Алексей 2026-12-23: «оно само потом на
+          // обычную не возвращается после броска, так плохо»): к20 брошен с этим режимом — режим вернулся на «Обычный».
+          // Режим от состояния или включённого умения считает ядро, его это не касается. Бросок отменили или вернули
+          // «Назад» — режим тот же, что был до него (cancelRoll, backRoll, useUndo).
+          if (adv && cmd.adv !== undefined && (r.events || []).some((/** @type {any} */ e) => e.t === 'roll' && !e.re && e.dice?.some((/** @type {any} */ d) => d.d === 20))) advAuto(0);
+          if (hasDice(r.events) && sess) {
+            const put = factsPut(sess, r.events, ord0, true);
+            sess.ord = put.ord;
+            pending.made = put.made;
+          }
+          win.show(r.events || [], spec, cancelRoll, same && hasDice(r.events), flowEl && useRun?.flow === flowEl && hasDice(r.events) ? useSpecOf(flowEl) : undefined);
           moreByDefault(r.events || []);
         }
         app.dispatchEvent(new CustomEvent('app-played', { detail: { cmd } }));
@@ -346,6 +404,18 @@ export function mountSheet(root, opts) {
         app.dispatchEvent(new CustomEvent('app-refused', { bubbles: true, detail: { cmd, no: r.no } }));
       }
       return r;
+    },
+    // карточка с шагами применения называет свой узел шагов: бросок из неё откроет окно применения (версия 2.0)
+    useFlow(flow, info) { useInfo.set(flow, info); flow.dataset.useFlow = '1'; },
+    // место шагов в окне применения, если оно сейчас открыто (умение дорисовывает свой итог туда)
+    useDock: () => roll2?.useDock() || null,
+    useOn: () => isV2() && !(/** @type {any} */ (globalThis).APP_TRAY_OFF),
+    useClose() {
+      if (!roll2?.useFlow) return;
+      memo = null;
+      roll2.endUse();
+      useRun = null;
+      drawer.hide();
     },
     trayAsk: (list) => rollWin().ask(list),
     trayMore: (roll, t, stay) => rollWin().more(roll, typeof t === 'function' ? t : () => afterItems(ctx, roll, t), stay),
@@ -485,31 +555,35 @@ export function mountSheet(root, opts) {
    * лист возвращается к герою до броска, применённое тратится, бросок идёт заново (число никто не видел).
    * @param {any} spec бросок лотка @param {{add?: any, drop?: string, adv?: number}} change
    */
-  /** @type {{base: any, steps: any[], after: any, onRedo?: (r: any) => void} | null} последний бросок в лотке — для «Отменить бросок» */
+  /** @type {{base: any, steps: any[], after: any, onRedo?: (r: any) => void, ord0?: Map<string, number>, made?: string[], adv0?: number} | null} последний бросок в лотке — для «Отменить бросок» (ord0, made — его место в памяти кубиков) */
   let pending = null;
 
-  // ——— «Назад» в окне бросков (Алексей 2026-12-20) ———
+  // ——— «Назад» в окне бросков (Алексей 2026-12-20) и память кубиков ———
   // «Если тебе уже выпало 7, ты нажимаешь назад… "Ой, я забыл сделать преимуществом". И ты снова кидаешь кубик, но уже
   // с преимуществом, то один из твоих кубиков будет 7». Назад — не переброс: кубики уже на столе. Лист возвращается к тому,
-  // что было до броска, а выпавшие числа помнятся по виду кости и по порядку. Следующие броски (тот же или другой,
-  // атака и её урон) берут кость того же вида сначала из памяти, и только недостающие (второй к20 преимущества) честно
-  // бросаются заново. Память живёт, пока окно бросков не закрыли после броска («Закрыть», ответ «Мимо»).
-  // Переброс и Везунчик «после броска» — новый кубик: память им не даётся.
-  /** @type {Record<number, number[]> | null} выпавшие до «Назад»: грани → числа по порядку */
+  // что было до броска, а выпавшие числа помнятся.
+  //
+  // Кубик, который уже видели на столе, — факт, и принадлежит он СВОЕМУ броску: «второй луч», «урон первого удара».
+  // Бросок узнаётся по виду (попадание или урон, чем бросали, вид урона) и по счёту среди таких же с начала окна бросков.
+  // Раньше числа помнились просто по виду кости подряд, и преимущество к первому лучу забирало себе кубик второго, а
+  // третий луч оставался без кубика и бросался заново: числа на столе менялись у бросков, которых никто не трогал
+  // (найдено 2026-12-23 на «Палящем луче» с «Потоком хаоса»). Теперь: недостающий кубик броска честно новый, чужой не берётся;
+  // убранный кубик возвращается тем же числом своему же броску.
+  // Память живёт, пока окно бросков не закрыли после броска («Готово», ответ «Мимо»). Переброс и Везунчик «после броска» —
+  // новый кубик: память им не даётся.
+  /** @typedef {Map<string, Record<number, number[]>>} Facts бросок («attack|scorching-ray|#1») → грани → числа по порядку */
+  /** @type {Facts | null} числа, что лежали на столе до «Назад» или «Отменить всё» */
   let memo = null;
   let noMemo = false;
   /**
-   * Окно бросков с его начала. kept — броски, к которым что-то применяли, когда их кубики уже лежали (версия 2.0):
-   * все числа, что у такого броска выпадали (и те, что потом убрали), чтобы убранный кубик не вернулся другим числом.
-   * @type {{base: any, steps: any[], onRedo?: (r: any) => void, rolls: Map<string, any>, kept: {ids: Set<string>, seen: Record<number, number[]>}[]} | null}
+   * Окно бросков с его начала: facts — числа каждого его броска (и те, что потом убрали: убранный кубик не вернётся
+   * другим числом); ord — сколько бросков каждого вида уже было; ids — номер броска в журнале → его имя в facts.
+   * @typedef {{base: any, steps: any[], onRedo?: (r: any) => void, facts: Facts, ord: Map<string, number>, ids: Map<string, string>, adv0?: number}} Sess
    */
+  /** @type {Sess | null} */
   let sess = null;
   /** @param {any[]} [events] */
   const hasDice = (events) => (events || []).some((e) => e.t === 'roll' && e.dice?.length);
-  /** Броски, что легли в этом окне (повтор того же броска заменяет прежний). @param {any[]} [events] */
-  const sessAdd = (events) => {
-    for (const e of events || []) if (sess && e.t === 'roll' && e.dice?.length) sess.rolls.set(String(e.id), e);
-  };
   /** Источник кубика для ядра: сначала кости из памяти (грани → числа по порядку), дальше честный crypto. @param {Record<number, number[]>} m */
   const srcFrom = (m) => {
     const q = new Map(Object.entries(m).map(([d, v]) => [Number(d), [...v]]));
@@ -518,49 +592,188 @@ export function mountSheet(root, opts) {
       return a?.length ? /** @type {number} */ (a.shift()) - 1 : cryptoSource();
     };
   };
-  /** Источник кубика для ядра: сначала кости из памяти «Назад», дальше честный crypto. */
-  const srcOf = () => (!memo || noMemo ? undefined : srcFrom(memo));
+  /** Вид броска: такие же броски различаются счётом. @param {any} e */
+  const rollKey = (e) => `${e.kind || ''}|${e.of || ''}|${(e.tags || []).join(',')}`;
   /**
-   * Числа, что выпали в бросках: грани → числа в том порядке, в каком их брало ядро.
-   * @param {Iterable<any>} rolls @param {Record<number, number[]>} [m]
+   * Числа одного броска в том порядке, в каком их брало ядро. Кость, переброшенная правилом самого броска (Сражение
+   * большим оружием), легла дважды: сначала прежнее число. @param {any} e @returns {{d: number, v: number}[]}
    */
-  const diceMemo = (rolls, m = {}) => {
-    for (const e of rolls) {
-      for (const d of [...(e.dice || []), ...(e.plus || [])]) {
-        if (!d?.d || !Number.isFinite(d.v)) continue;
-        // кость, переброшенная правилом самого броска (Сражение большим оружием), легла дважды: сначала прежнее число
-        if (Number.isFinite(d.was)) (m[d.d] ||= []).push(Math.abs(d.was));
-        (m[d.d] ||= []).push(Math.abs(d.v));
-      }
+  const drawsOf = (e) => {
+    /** @type {{d: number, v: number}[]} */
+    const out = [];
+    for (const x of [...(e.dice || []), ...(e.plus || [])]) {
+      if (!x?.d || !Number.isFinite(x.v)) continue;
+      if (Number.isFinite(x.was)) out.push({ d: x.d, v: Math.abs(x.was) });
+      out.push({ d: x.d, v: Math.abs(x.v) });
+    }
+    return out;
+  };
+  /**
+   * Имена бросков команды по порядку событий; счёт начинается с ord0 (сколько таких уже было в окне до команды).
+   * Изменённый бросок (re: Везунчик, переброс) нового имени не получает. @param {any[]|undefined} events @param {Map<string, number>} ord0
+   * @returns {{e: any, name: string|null}[]}
+   */
+  const namesOf = (events, ord0) => {
+    const c = new Map();
+    return (events || []).filter((e) => e.t === 'roll' && e.dice?.length).map((e) => {
+      if (e.re) return { e, name: null };
+      const k = rollKey(e);
+      const i = (ord0.get(k) || 0) + (c.get(k) || 0);
+      c.set(k, (c.get(k) || 0) + 1);
+      return { e, name: `${k}|#${i}` };
+    });
+  };
+  /** Две памяти вместе: у каждого броска по каждой кости остаётся более длинный ряд чисел. @param {Facts|null|undefined} a @param {Facts|null|undefined} b @returns {Facts|null} */
+  const factsJoin = (a, b) => {
+    if (!a?.size) return b?.size ? b : null;
+    if (!b?.size) return a;
+    /** @type {Facts} */
+    const m = new Map(a);
+    for (const [k, v] of b) {
+      const was = m.get(k);
+      if (!was) { m.set(k, v); continue; }
+      const u = { ...was };
+      for (const d of Object.keys(v).map(Number)) if (!(u[d]?.length > v[d].length)) u[d] = v[d];
+      m.set(k, u);
     }
     return m;
   };
-  /** Бросок с лежащими кубиками помнит все свои числа: новые дописываются, прежние не пропадают. @param {Record<number, number[]>} seen @param {Record<number, number[]>} now */
-  const seenAdd = (seen, now) => {
-    for (const d of Object.keys(now).map(Number)) if (now[d].length > (seen[d]?.length || 0)) seen[d] = now[d];
+  /**
+   * Записать числа брошенного в память окна. merge — числа уже видели (кубики лежат): прежние числа броска не пропадают,
+   * новые дописываются. @param {Sess} s @param {any[]|undefined} events @param {Map<string, number>} ord0
+   * @param {boolean} merge @returns {{ord: Map<string, number>, made: string[]}} счёт бросков после команды и имена её бросков
+   */
+  const factsPut = (s, events, ord0, merge) => {
+    const ord = new Map(ord0);
+    /** @type {string[]} */
+    const made = [];
+    for (const { e, name } of namesOf(events, ord0)) {
+      const nm = name || s.ids.get(String(e.id));
+      if (!nm) continue;
+      if (name) {
+        s.ids.set(String(e.id), name);
+        made.push(name);
+        const k = rollKey(e);
+        ord.set(k, (ord.get(k) || 0) + 1);
+      }
+      /** @type {Record<number, number[]>} */
+      const now = {};
+      for (const x of drawsOf(e)) (now[x.d] ||= []).push(x.v);
+      const was = merge || !name ? s.facts.get(nm) : undefined;
+      if (was) for (const d of Object.keys(was).map(Number)) if (!(now[d]?.length >= was[d].length)) now[d] = was[d];
+      s.facts.set(nm, now);
+    }
+    return { ord, made };
   };
+  /**
+   * Сыграть команду так, чтобы уже виденные кубики легли теми же числами у СВОИХ бросков, а недостающие были честно
+   * новыми. Ядро просит числа по одному и не говорит, для какого броска. Поэтому команда играется пробно: по её событиям
+   * видно, какому броску какое число досталось, и первое же число, что разошлось с фактом, заменяется фактом, после чего
+   * проба повторяется. Новые числа ни по какому признаку не отбираются: заменяется только то, что уже лежало на столе.
+   * @param {any} jj @param {any} cmd @param {Facts|null} known @param {Map<string, number>} ord0 @param {number} now
+   */
+  function playKnown(jj, cmd, known, ord0, now) {
+    if (!known?.size) return play(jj, cmd, rules, { now });
+    /** @type {{d: number, v: number}[]} числа по порядку, как их просит ядро */
+    const feed = [];
+    /** @type {any} */
+    let r = null;
+    for (let n = 0; n < 400; n++) {
+      let i = 0;
+      r = play(jj, cmd, rules, {
+        now,
+        src: (/** @type {number|undefined} */ sides) => {
+          if (!sides) return cryptoSource();
+          let f = feed[i];
+          if (!f || f.d !== sides) {
+            feed.length = i;
+            f = feed[i] = { d: sides, v: 1 + uniform(sides) };
+          }
+          i++;
+          return f.v - 1;
+        },
+      });
+      if (r.no) return r;
+      // какое число какому броску досталось
+      let pos = 0;
+      /** @type {{at: number, d: number, v: number} | null} */
+      let fix = null;
+      let lost = false;
+      scan: for (const { e, name } of namesOf(r.events, ord0)) {
+        if (!name) { lost = true; break; }
+        const facts = known.get(name);
+        /** @type {Record<number, number>} */
+        const at = {};
+        for (const x of drawsOf(e)) {
+          const f = feed[pos];
+          if (!f || f.d !== x.d || f.v !== x.v) { lost = true; break scan; }
+          const want = facts?.[x.d]?.[at[x.d] || 0];
+          at[x.d] = (at[x.d] || 0) + 1;
+          if (want !== undefined && want !== x.v) { fix = { at: pos, d: x.d, v: want }; break scan; }
+          pos++;
+        }
+      }
+      if (lost) {
+        // порядок чисел не тот, что видно по событиям (редкий бросок со своим порядком): по-старому, по виду кости подряд
+        /** @type {Record<number, number[]>} */
+        const flat = {};
+        for (const { name } of namesOf(r.events, ord0)) {
+          const f = name ? known.get(name) : undefined;
+          if (f) for (const d of Object.keys(f).map(Number)) (flat[d] ||= []).push(...f[d]);
+        }
+        return play(jj, cmd, rules, { now, src: srcFrom(flat) });
+      }
+      if (!fix) return r;
+      feed.length = fix.at;
+      feed[fix.at] = { d: fix.d, v: fix.v };
+    }
+    return r;
+  }
 
   /** «Назад» в лотке, когда кубики легли: лист как до окна бросков, кубики запомнены. */
+  /** Все числа, что легли в окне бросков: память для повторного броска после «Назад» и «Отменить всё». @param {Sess} s */
+  const memoOf = (s) => factsJoin(memo, s.facts);
+
+  /**
+   * «Отменить всё» в окне применения (версия 2.0): лист как до первой команды применения — ячейка, запас и действие
+   * вернулись. Кубики уже были на столе: их числа помнятся, тот же бросок ляжет так же (как после «Назад»).
+   */
+  function useUndo() {
+    const u = useRun;
+    const s = sess;
+    useRun = null;
+    sess = null;
+    pending = null;
+    if (u) {
+      memo = s ? memoOf(s) : null;
+      j = u.base;
+      steps = u.steps;
+      sheet = derive(j.hero, rules);
+      advAuto(u.adv0 ?? adv);
+      opts.onStep?.(j);
+      party?.touch();
+      magic?.refresh();
+    }
+    drawer.hide();
+    draw();
+  }
+
+  /** Применение закончено («Готово») или оборвано: карточка под окном больше не нужна. */
+  function useDone() {
+    useRun = null;
+    drawer.hide();
+  }
+
   function backRoll() {
     const s = sess;
     sess = null;
     pending = null;
     if (!s) return;
-    /** @type {Record<number, number[]>} */
-    const m = {};
-    const done = new Set();
-    for (const e of s.rolls.values()) {
-      // бросок, к которому применяли что-то при лежащих кубиках: в память идут все его числа разом (и убранные)
-      const g = s.kept.find((k) => k.ids.has(String(e.id)));
-      if (!g) { diceMemo([e], m); continue; }
-      if (done.has(g)) continue;
-      done.add(g);
-      for (const d of Object.keys(g.seen).map(Number)) (m[d] ||= []).push(...g.seen[d]);
-    }
-    memo = Object.keys(m).length ? m : null;
+    memo = memoOf(s);
     j = s.base;
     steps = s.steps;
     sheet = derive(j.hero, rules);
+    advAuto(s.adv0 ?? adv);
     opts.onStep?.(j);
     party?.touch();
     magic?.refresh();
@@ -576,9 +789,15 @@ export function mountSheet(root, opts) {
     const p = pending;
     pending = null;
     if (!p || j !== p.after) return;
+    // кубики были в руке, чисел никто не видел: в память окна они не идут, счёт бросков возвращается
+    if (sess) {
+      for (const n of p.made || []) sess.facts.delete(n);
+      if (p.ord0) sess.ord = p.ord0;
+    }
     j = p.base;
     steps = p.steps;
     sheet = derive(j.hero, rules);
+    advAuto(p.adv0 ?? adv);
     opts.onStep?.(j);
     party?.touch();
     magic?.refresh();
@@ -638,24 +857,17 @@ export function mountSheet(root, opts) {
       if (adv) cmd2.adv = adv;
       else delete cmd2.adv;
     }
-    /** @type {{ids: Set<string>, seen: Record<number, number[]>} | undefined} */
-    let lot;
-    if (kept) {
-      /** @type {{ids: Set<string>, seen: Record<number, number[]>}} */
-      const l = spec.kept || { ids: new Set(), seen: {} };
-      for (const e of kept) l.ids.add(String(e.id));
-      seenAdd(l.seen, diceMemo(kept));
-      lot = l;
-    }
-    const r = play(jj, cmd2, rules, { now, src: lot ? srcFrom(lot.seen) : srcOf() });
+    // кубики лежат (версия 2.0) — их числа уже факты своих бросков; кубики в руке — чисел никто не видел, в счёт идёт
+    // только память до «Назад»
+    const ord0 = spec.ord0 || new Map();
+    const r = playKnown(jj, cmd2, kept ? factsJoin(memo, sess?.facts) : memo, ord0, now);
     if (r.no) return r;
-    if (lot) {
-      const got = (r.events || []).filter((/** @type {any} */ e) => e.t === 'roll' && e.dice?.length);
-      for (const e of got) lot.ids.add(String(e.id));
-      seenAdd(lot.seen, diceMemo(got));
-      if (sess && !sess.kept.includes(lot)) sess.kept.push(lot);
+    if (sess) {
+      if (!kept) for (const n of pending?.made || []) sess.facts.delete(n);
+      const put = factsPut(sess, r.events, ord0, !!kept);
+      sess.ord = put.ord;
+      if (pending) pending.made = put.made;
     }
-    sessAdd(r.events);
     j = r.journal;
     steps = [...spec.steps, ...pre, cmd2].slice(-j.past.length);
     sheet = derive(j.hero, rules);
@@ -663,7 +875,7 @@ export function mountSheet(root, opts) {
     party?.touch();
     magic?.refresh();
     if (pending) pending.after = j;
-    rollWin().show(r.events || [], { ...spec, on, adv, after: j, redo: true, kept: lot }, undefined, !!memo);
+    rollWin().show(r.events || [], { ...spec, on, adv, after: j, redo: true }, undefined, !!memo);
     moreByDefault(r.events || []);
     if (spec.onRedo) spec.onRedo(r);
     else draw();

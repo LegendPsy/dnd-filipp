@@ -39,7 +39,10 @@ export const PARTS = {
   'tray-more': ['tests/ui/tray-boost.test.js', 'tests/ui/tray-more.test.js', 'tests/ui/miss-tray.test.js', 'tests/ui/tray-back.test.js', 'tests/ui/tray-any-roll.test.js', 'tests/core/tray-audit.test.js'],
   tray: ['tests/ui/tray.test.js'],
   // «Бросок на листе» версии 2.0: настоящий WebGL, оба режима броска на четырёх телефонах (~1–3 минуты, 2026-12-23)
-  roll2: ['tests/ui/roll2.test.js'],
+  // окно применения 2.0 (от нажатия до урона одно окно): тот же WebGL, ~2 минуты (2026-12-23)
+  roll2: ['tests/ui/roll2.test.js', 'tests/ui/use2.test.js'],
+  // «Персонаж» версии 2.0: герои всех 13 классов на трёх уровнях, покой и бой с состояниями (~5 минут, 2026-12-23)
+  char2: ['tests/ui/char2.test.js'],
   // создание, магия, плитки (отделено от ui-drawers 2026-12-22: вместе шли ~8 минут)
   'ui-create': ['tests/ui/magic.test.js', 'tests/ui/create.test.js', 'tests/ui/one-tile.test.js', 'tests/ui/tile-size.test.js', 'tests/ui/tile-spend.test.js'],
   // шторки, вкладки, создание: ~3 минуты; без них «rest» упирался в 15 минут (2026-12-13) ; значки запасов на всех экранах (~1 минута, 2026-12-15)
@@ -58,7 +61,7 @@ export const PARTS = {
   'shell-perf': ['tests/body/perf.test.js', 'tests/body/stand.test.js', 'tests/body/dice-stand.test.js', 'tests/shell/update.test.js', 'tests/shell/old-phones.test.js'],
   // палец и ряды на всех телефонах, атака в 5 касаний, «Экипировка» и метание, справка, шторки (~4 минуты):
   // «rest» дошёл до 14,5 минуты на main и упёрся в 15 с новой «Экипировкой» (2026-12-19)
-  'ui-sheet': ['tests/ui/touch.test.js', 'tests/ui/attack-quick.test.js', 'tests/ui/rows.test.js', 'tests/ui/gear.test.js', 'tests/ui/throw.test.js', 'tests/ui/two-weapon.test.js', 'tests/ui/tab-help.test.js', 'tests/ui/drawer-pull.test.js'],
+  'ui-sheet': ['tests/ui/touch.test.js', 'tests/ui/attack-quick.test.js', 'tests/ui/rows.test.js', 'tests/ui/gear.test.js', 'tests/ui/throw.test.js', 'tests/ui/two-weapon.test.js', 'tests/ui/tab-help.test.js', 'tests/ui/drawer-pull.test.js', 'tests/ui/mode-once.test.js'],
   // окна выбора «на Бое»: выбрано = показано у 4 героев на 2 телефонах, окно с запасами (~2 минуты):
   // «rest» на main шёл 12,5–14 минут и упёрся в 15 с этой проверкой (2026-12-19)
   'ui-pick': ['tests/ui/pick-shown.test.js', 'tests/ui/res.test.js', 'tests/ui/pick-drag.test.js', 'tests/ui/places.test.js'],

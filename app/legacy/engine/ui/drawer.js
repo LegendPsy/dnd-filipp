@@ -485,6 +485,7 @@ export function createDrawer(host) {
             pages.length = 0;
             return;
         }
+        watcher === null || watcher === void 0 ? void 0 : watcher('hide');
         open = false;
         layer.classList.remove('is-open', 'has-stack');
         for (const p of pages)
@@ -527,9 +528,11 @@ export function createDrawer(host) {
         clearTimeout(hideTimer);
         layer.hidden = true;
     });
+    let watcher = null;
     const api = {
         show(spec) {
             closeHint();
+            watcher === null || watcher === void 0 ? void 0 : watcher('show');
             if (!open) {
                 for (const p of pages)
                     p.sec.remove();
@@ -565,6 +568,7 @@ export function createDrawer(host) {
                 return;
             }
             closeHint();
+            watcher === null || watcher === void 0 ? void 0 : watcher('push');
             sink(t);
             const p = mkPage();
             pages.push(p);
@@ -578,8 +582,10 @@ export function createDrawer(host) {
                 hide();
                 return;
             }
+            watcher === null || watcher === void 0 ? void 0 : watcher('back');
             goTo(pages.length - 2);
         },
+        watch(fn) { watcher = fn; },
         goTo(i) { if (i >= 0 && i < pages.length - 1)
             goTo(i); },
         bind(ctx) { owner = ctx; },

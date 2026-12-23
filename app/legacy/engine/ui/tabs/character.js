@@ -31,15 +31,7 @@ export function mountCharacter(pane, ctx) {
     const res = el('div', 'row res');
     const sc = (_a = s.spellcasting) === null || _a === void 0 ? void 0 : _a[0];
     if (sc) {
-        const m = btn('chip mag', () => ctx.drawer.show({
-            title: 'Заклинания', sub: `сложность ${sc.dc} · атака ${signed(sc.atk)}`,
-            body: (b) => {
-                b.append(el('h3', 'rest-h', 'Сложность заклинаний'));
-                say(b, `Столько цель должна выбросить на спасброске, чтобы устоять перед вашим заклинанием.\nОткуда: 8 + бонус мастерства ${s.pb} + ${ABILITY_NAMES[sc.ab]} ${signed(sc.mod)}.`);
-                b.append(el('h3', 'rest-h', 'Атака заклинанием'));
-                say(b, `Прибавка к к20, когда заклинание бьёт атакой.\nОткуда: бонус мастерства ${s.pb} + ${ABILITY_NAMES[sc.ab]} ${signed(sc.mod)}.`);
-            },
-        }));
+        const m = btn('chip mag', () => magSheet(ctx, sc));
         for (const [n, v] of [['Сложность заклинаний', `${sc.dc}`], ['Атака заклинанием', signed(sc.atk)]]) {
             const line = el('span', 'mag-l');
             line.append(el('span', 'chip-l', n), el('b', 'chip-v', v));
@@ -106,50 +98,91 @@ export function mountCharacter(pane, ctx) {
     rest.append(restBtn(ctx), condBtn(ctx));
     grid.append(rest);
 }
-function vitRow(ctx) {
+export function magSheet(ctx, sc, more, part) {
+    var _a, _b, _c;
     const s = ctx.sheet;
-    const vit = el('div', 'vit');
-    vit.append(tile('vit-init', 'Инициатива', signed(s.init), '', () => rollSheet(ctx, {
-        title: 'Инициатива', sub: signed(s.init),
-        text: 'В начале боя каждый бросает к20 с этой прибавкой: у кого больше, тот ходит раньше. Это проверка Ловкости.',
-        rows: [{ n: 'Бросить инициативу', v: s.init, cmd: { t: 'roll.init' } }],
-    })), tile('vit-speed', 'Скорость', `${s.speed.walk}`, plural(s.speed.walk, 'фут', 'фута', 'футов'), () => ctx.drawer.show({
-        title: 'Скорость', sub: `${s.speed.walk} ${plural(s.speed.walk, 'фут', 'фута', 'футов')}`,
+    const dc = `Столько цель должна выбросить на спасброске, чтобы устоять перед вашим заклинанием.\nОткуда: 8 + бонус мастерства ${s.pb} + ${ABILITY_NAMES[sc.ab]} ${signed(sc.mod)}.`;
+    const atk = `Прибавка к к20, когда заклинание бьёт атакой.\nОткуда: бонус мастерства ${s.pb} + ${ABILITY_NAMES[sc.ab]} ${signed(sc.mod)}.`;
+    if (part) {
+        const cls = (s.spellcasting || []).length > 1 ? ((_c = (_b = (_a = ctx.rules.classes) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, sc.cls)) === null || _c === void 0 ? void 0 : _c.n) || '' : '';
+        const v = part === 'dc' ? `${sc.dc}` : signed(sc.atk);
+        ctx.drawer.show({
+            title: part === 'dc' ? 'Сложность заклинаний' : 'Атака заклинанием', sub: cls ? `${cls} · ${v}` : v,
+            body: (b) => { say(b, part === 'dc' ? dc : atk); more === null || more === void 0 ? void 0 : more(b); },
+        });
+        return;
+    }
+    ctx.drawer.show({
+        title: 'Заклинания', sub: `сложность ${sc.dc} · атака ${signed(sc.atk)}`,
         body: (b) => {
-            say(b, 'Столько футов вы можете пройти за свой ход. Рывок удваивает путь на этот ход.');
-            if ((s.warn || []).some((w) => w.startsWith('heavy-armor-str:'))) {
-                const p = el('p', 'fix', 'Сейчас скорость меньше на 10 футов: для вашего тяжёлого доспеха не хватает Силы. Наденьте доспех полегче на вкладке «Экипировка», и скорость вернётся.');
-                p.dataset.why = 'speed-armor';
-                b.append(p);
-            }
+            b.append(el('h3', 'rest-h', 'Сложность заклинаний'));
+            say(b, dc);
+            b.append(el('h3', 'rest-h', 'Атака заклинанием'));
+            say(b, atk);
+            more === null || more === void 0 ? void 0 : more(b);
         },
-    })), tile('vit-pb', 'Бонус мастерства', signed(s.pb), '', () => ctx.drawer.show({
-        title: 'Бонус мастерства', sub: signed(s.pb),
-        body: (b) => say(b, 'Прибавляется ко всему, чем вы владеете: навыкам, спасброскам, оружию и заклинаниям. Растёт с уровнем.'),
-    })));
+    });
+}
+export function vitList(ctx) {
+    const s = ctx.sheet;
+    return [
+        { id: 'init', n: 'Инициатива', v: signed(s.init), unit: '', open: (more) => rollSheet(ctx, {
+                title: 'Инициатива', sub: signed(s.init),
+                text: 'В начале боя каждый бросает к20 с этой прибавкой: у кого больше, тот ходит раньше. Это проверка Ловкости.',
+                rows: [{ n: 'Бросить инициативу', v: s.init, cmd: { t: 'roll.init' } }],
+                more,
+            }) },
+        { id: 'speed', n: 'Скорость', v: `${s.speed.walk}`, unit: plural(s.speed.walk, 'фут', 'фута', 'футов'), open: (more) => ctx.drawer.show({
+                title: 'Скорость', sub: `${s.speed.walk} ${plural(s.speed.walk, 'фут', 'фута', 'футов')}`,
+                body: (b) => {
+                    say(b, 'Столько футов вы можете пройти за свой ход. Рывок удваивает путь на этот ход.');
+                    if ((s.warn || []).some((w) => w.startsWith('heavy-armor-str:'))) {
+                        const p = el('p', 'fix', 'Сейчас скорость меньше на 10 футов: для вашего тяжёлого доспеха не хватает Силы. Наденьте доспех полегче на вкладке «Экипировка», и скорость вернётся.');
+                        p.dataset.why = 'speed-armor';
+                        b.append(p);
+                    }
+                    more === null || more === void 0 ? void 0 : more(b);
+                },
+            }) },
+        { id: 'pb', n: 'Бонус мастерства', v: signed(s.pb), unit: '', open: (more) => ctx.drawer.show({
+                title: 'Бонус мастерства', sub: signed(s.pb),
+                body: (b) => { say(b, 'Прибавляется ко всему, чем вы владеете: навыкам, спасброскам, оружию и заклинаниям. Растёт с уровнем.'); more === null || more === void 0 ? void 0 : more(b); },
+            }) },
+    ];
+}
+function vitRow(ctx) {
+    const vit = el('div', 'vit');
+    for (const x of vitList(ctx))
+        vit.append(tile('vit-' + x.id, x.n, x.v, x.unit, () => x.open()));
     fitLabels(vit, '.tile-l', '--tl-fit', (n) => (n.parentElement).clientWidth - 4);
     return vit;
 }
-function abilityRow(ctx) {
-    var _a, _b, _c, _d, _e, _f, _g, _h;
+export function abilityList(ctx) {
     const s = ctx.sheet;
     const f = formNow(ctx);
     const n = f || s;
-    const row = el('div', 'vit ch-abs');
-    for (const a of ['str', 'dex', 'con', 'int', 'wis', 'cha']) {
+    return ['str', 'dex', 'con', 'int', 'wis', 'cha'].map((a) => {
+        var _a, _b, _c, _d, _e, _f, _g, _h;
         const v = (_b = (_a = n.scores) === null || _a === void 0 ? void 0 : _a[a]) !== null && _b !== void 0 ? _b : 10;
         const m = (_d = (_c = n.mod) === null || _c === void 0 ? void 0 : _c[a]) !== null && _d !== void 0 ? _d : Math.floor((v - 10) / 2);
         const check = f ? f.mod[a] + (((_f = (_e = s.checks) === null || _e === void 0 ? void 0 : _e[a]) !== null && _f !== void 0 ? _f : s.mod[a]) - s.mod[a]) : (_h = (_g = s.checks) === null || _g === void 0 ? void 0 : _g[a]) !== null && _h !== void 0 ? _h : m;
         const name = ABILITY_NAMES[a];
-        const t = tile('ch-ab', name, `${v}`, '', () => {
-            var _a;
-            return rollSheet(ctx, {
-                title: name, sub: `${v} · прибавка ${signed(m)}`,
-                text: `${((_a = abilityTexts[a]) === null || _a === void 0 ? void 0 : _a.lead) || ''}\nЗначение ${v} даёт прибавку ${signed(m)} к броскам этой характеристики: (${v} − 10) ÷ 2, с округлением вниз. Все броски с прибавками есть в левой шторке.`,
-                rows: [{ n: `Проверка: ${name}`, v: check, cmd: { t: 'roll.check', ab: a } }],
-            });
-        });
-        t.dataset.ab = a;
+        return { a, n: name, v, m, open: (more) => {
+                var _a;
+                return rollSheet(ctx, {
+                    title: name, sub: `${v} · прибавка ${signed(m)}`,
+                    text: `${((_a = abilityTexts[a]) === null || _a === void 0 ? void 0 : _a.lead) || ''}\nЗначение ${v} даёт прибавку ${signed(m)} к броскам этой характеристики: (${v} − 10) ÷ 2, с округлением вниз. Все броски с прибавками есть в левой шторке.`,
+                    rows: [{ n: `Проверка: ${name}`, v: check, cmd: { t: 'roll.check', ab: a } }],
+                    more,
+                });
+            } };
+    });
+}
+function abilityRow(ctx) {
+    const row = el('div', 'vit ch-abs');
+    for (const x of abilityList(ctx)) {
+        const t = tile('ch-ab', x.n, `${x.v}`, '', () => x.open());
+        t.dataset.ab = x.a;
         row.append(t);
     }
     fitLabels(row, '.tile-l', '--tl-fit', (n) => (n.parentElement).clientWidth - 4);
@@ -169,32 +202,34 @@ export function pipsOf(r) {
     }
     return pips;
 }
-function quietCard(ctx) {
+export function quietList(ctx) {
     var _a, _b, _c, _d;
     const s = ctx.sheet;
-    const box = el('section', 'ch-card ch-quiet');
-    box.append(el('h2', 'ch-h', 'Без броска'));
-    const list = el('div', 'ch-qgrid');
-    const add = (n, v, title, text, dmg, srcs) => {
-        const b = btn('ch-q', () => ctx.drawer.show({ title, sub: v, body: (x) => { say(x, text); const f = fromLine(ctx, srcs || []); if (f)
-                x.append(f); } }));
-        const val = el('b', 'ch-q-v', v);
-        b.append(el('span', 'ch-q-n', n), el('i', 'ab-dot'), val);
-        if (dmg)
-            dmgMark(val, dmg);
-        list.append(b);
-        return b;
-    };
-    add('Восприятие', `${s.passive.perception}`, 'Пассивное восприятие', `Замечаете без броска: спрятавшегося врага, ловушку, тихие шаги. Мастер сравнивает с этим числом Скрытность противника.\nОткуда: 10 + Восприятие ${signed(s.skills.perception.v)}${tail(s.passive.perception, s.skills.perception.v)}.`);
-    add('Чутьё на ложь', `${s.passive.insight}`, 'Пассивная проницательность', `Когда вы не ищете ложь нарочно, мастер сравнивает с этим числом Обман собеседника: если его Обман ниже, вы замечаете неладное.\nОткуда: 10 + Проницательность ${signed(s.skills.insight.v)}${tail(s.passive.insight, s.skills.insight.v)}.`);
-    add('Анализ', `${s.passive.investigation}`, 'Пассивный анализ', `Замечаете без броска: тайник, подделку, след механизма.\nОткуда: 10 + Анализ ${signed(s.skills.investigation.v)}${tail(s.passive.investigation, s.skills.investigation.v)}.`);
+    const out = [];
+    out.push({ id: 'pas.perception', kind: 'pas', n: 'Восприятие', v: `${s.passive.perception}`, title: 'Пассивное восприятие',
+        text: `Замечаете без броска: спрятавшегося врага, ловушку, тихие шаги. Мастер сравнивает с этим числом Скрытность противника.\nОткуда: 10 + Восприятие ${signed(s.skills.perception.v)}${tail(s.passive.perception, s.skills.perception.v)}.` });
+    out.push({ id: 'pas.insight', kind: 'pas', n: 'Чутьё на ложь', v: `${s.passive.insight}`, title: 'Пассивная проницательность',
+        text: `Когда вы не ищете ложь нарочно, мастер сравнивает с этим числом Обман собеседника: если его Обман ниже, вы замечаете неладное.\nОткуда: 10 + Проницательность ${signed(s.skills.insight.v)}${tail(s.passive.insight, s.skills.insight.v)}.` });
+    out.push({ id: 'pas.investigation', kind: 'pas', n: 'Анализ', v: `${s.passive.investigation}`, title: 'Пассивный анализ',
+        text: `Замечаете без броска: тайник, подделку, след механизма.\nОткуда: 10 + Анализ ${signed(s.skills.investigation.v)}${tail(s.passive.investigation, s.skills.investigation.v)}.` });
     for (const [k, v] of Object.entries(s.senses || {})) {
         const n = SENSES[k];
         if (!n || !v)
             continue;
-        add(n, `${v} фт`, n, `${SENSE_TEXT[k]} Дальность ${v} ${plural(v, 'фут', 'фута', 'футов')}.`);
+        out.push({ id: 'sense.' + k, kind: 'sense', n, v: `${v} фт`, title: n, text: `${SENSE_TEXT[k]} Дальность ${v} ${plural(v, 'фут', 'фута', 'футов')}.` });
     }
-    const def = s.defense || {};
+    for (const [k, v] of Object.entries(s.speed || {})) {
+        if (k === 'walk' || !SPEED_N[k] || !v)
+            continue;
+        out.push({ id: 'speed.' + k, kind: 'speed', n: SPEED_N[k], v: `${v} фт`, title: `Скорость: ${SPEED_N[k].toLowerCase()}`, text: `${SPEED_TEXT[k]} За ход до ${v} ${plural(v, 'фута', 'футов', 'футов')}.` });
+    }
+    if (s.carry)
+        out.push({ id: 'carry', kind: 'carry', n: 'Несёте до', v: `${s.carry} ${plural(s.carry, 'фунт', 'фунта', 'фунтов')}`, title: 'Грузоподъёмность',
+            text: `Столько фунтов вы можете нести без помех. Сколько уже несёте, видно на вкладке «Предметы».\nСчитается так: Сила ${(_b = (_a = s.scores) === null || _a === void 0 ? void 0 : _a.str) !== null && _b !== void 0 ? _b : ''} × 15${s.carry !== ((_d = (_c = s.scores) === null || _c === void 0 ? void 0 : _c.str) !== null && _d !== void 0 ? _d : 0) * 15 ? ', с поправкой на размер и умения' : ''}.` });
+    return out;
+}
+export function defGroups(ctx) {
+    const def = ctx.sheet.defense || {};
     const groups = [];
     const group = (n, what, text, xs) => { if (xs.length)
         groups.push({ n, what, text, xs }); };
@@ -204,21 +239,25 @@ function quietCard(ctx) {
         ...(def.cimm || []).map((c) => ({ c, key: 'cimm.' + c })),
     ]);
     group('Уязвимость', 'Уязвимость', 'Урон этих видов по вам удваивается.', (def.vuln || []).map((d) => ({ d, key: 'vuln.' + d })));
-    for (const [k, v] of Object.entries(s.speed || {})) {
-        if (k === 'walk' || !SPEED_N[k] || !v)
-            continue;
-        add(SPEED_N[k], `${v} фт`, `Скорость: ${SPEED_N[k].toLowerCase()}`, `${SPEED_TEXT[k]} За ход до ${v} ${plural(v, 'фута', 'футов', 'футов')}.`);
+    return groups;
+}
+function quietCard(ctx) {
+    const box = el('section', 'ch-card ch-quiet');
+    box.append(el('h2', 'ch-h', 'Без броска'));
+    const list = el('div', 'ch-qgrid');
+    for (const q of quietList(ctx)) {
+        const b = btn('ch-q', () => ctx.drawer.show({ title: q.title, sub: q.v, body: (x) => say(x, q.text) }));
+        b.append(el('span', 'ch-q-n', q.n), el('i', 'ab-dot'), el('b', 'ch-q-v', q.v));
+        list.append(b);
     }
-    if (s.carry)
-        add('Несёте до', `${s.carry} ${plural(s.carry, 'фунт', 'фунта', 'фунтов')}`, 'Грузоподъёмность', `Столько фунтов вы можете нести без помех. Сколько уже несёте, видно на вкладке «Предметы».\nСчитается так: Сила ${(_b = (_a = s.scores) === null || _a === void 0 ? void 0 : _a.str) !== null && _b !== void 0 ? _b : ''} × 15${s.carry !== ((_d = (_c = s.scores) === null || _c === void 0 ? void 0 : _c.str) !== null && _d !== void 0 ? _d : 0) * 15 ? ', с поправкой на размер и умения' : ''}.`);
-    for (const g of groups)
+    for (const g of defGroups(ctx))
         list.append(defTile(ctx, g));
     evenRows(list);
     box.append(list);
     return box;
 }
-const defName = (x) => (x.d ? DAMAGE[x.d] || x.d : CONDITIONS[(x.c)] || x.c || '');
-function defTag(x, link = false) {
+export const defName = (x) => (x.d ? DAMAGE[x.d] || x.d : CONDITIONS[(x.c)] || x.c || '');
+export function defTag(x, link = false) {
     const n = link ? nameNode(defName(x), 'val ch-qt') : null;
     const t = n instanceof HTMLElement ? n : el('span', 'val ch-qt', defName(x));
     if (x.d)
@@ -227,10 +266,10 @@ function defTag(x, link = false) {
         condMark(t);
     return t;
 }
-function defTile(ctx, g) {
+export function defSheet(ctx, g, more) {
     var _a;
     const src = ((_a = ctx.sheet.defense) === null || _a === void 0 ? void 0 : _a.src) || {};
-    const b = btn('ch-q is-all ch-qdef', () => ctx.drawer.show({
+    ctx.drawer.show({
         title: g.what,
         body: (x) => {
             say(x, g.text);
@@ -248,8 +287,12 @@ function defTile(ctx, g) {
                 if (f)
                     x.append(f);
             }
+            more === null || more === void 0 ? void 0 : more(x);
         },
-    }));
+    });
+}
+function defTile(ctx, g) {
+    const b = btn('ch-q is-all ch-qdef', () => defSheet(ctx, g));
     b.dataset.def = g.n;
     const tags = el('span', 'ch-q-v vals ch-qtags');
     g.xs.forEach((v, i) => { tags.append(defTag(v)); if (i < g.xs.length - 1)
@@ -272,42 +315,47 @@ function evenRows(list) {
     }
 }
 const tail = (pas, v) => (pas - 10 - v ? `, прочее ${signed(pas - 10 - v)}` : '');
-const SPEED_N = ({ fly: 'Полёт', swim: 'Плавание', climb: 'Лазание', burrow: 'Копание' });
-const SPEED_TEXT = ({
+export const SPEED_N = ({ fly: 'Полёт', swim: 'Плавание', climb: 'Лазание', burrow: 'Копание' });
+export const SPEED_TEXT = ({
     fly: 'Летаете с этой скоростью.',
     swim: 'Плывёте с этой скоростью, без лишней траты движения в воде.',
     climb: 'Лазаете с этой скоростью, без лишней траты движения.',
     burrow: 'Прокапываете ход в земле с этой скоростью.',
 });
-const SENSES = ({ darkvision: 'Тёмное зрение', blindsight: 'Слепое зрение', tremorsense: 'Чувство вибрации', truesight: 'Истинное зрение' });
-const SENSE_TEXT = ({
+export const SENSES = ({ darkvision: 'Тёмное зрение', blindsight: 'Слепое зрение', tremorsense: 'Чувство вибрации', truesight: 'Истинное зрение' });
+export const SENSE_TEXT = ({
     darkvision: 'Тусклый свет для вас как яркий, а тьма как тусклый свет. Цвета в темноте не различаете, только оттенки серого.',
     blindsight: 'Чувствуете всё вокруг, не глядя: невидимость и темнота не мешают.',
     tremorsense: 'Чувствуете дрожь земли: замечаете всех, кто касается той же поверхности.',
     truesight: 'Видите в любой темноте, видите невидимое, замечаете иллюзии и истинный облик.',
 });
-const PROF_CAT = ({ light: 'Лёгкие доспехи', medium: 'Средние доспехи', heavy: 'Тяжёлые доспехи', shield: 'Щиты', simple: 'Простое оружие', martial: 'Воинское оружие' });
-function profsCard(ctx) {
+export const PROF_CAT = ({ light: 'Лёгкие доспехи', medium: 'Средние доспехи', heavy: 'Тяжёлые доспехи', shield: 'Щиты', simple: 'Простое оружие', martial: 'Воинское оружие' });
+export function profGroups(ctx) {
     var _a, _b, _c;
     const s = ctx.sheet;
     const name = (id) => { var _a, _b, _c; return PROF_CAT[id] || ((_c = (_b = (_a = ctx.rules.items) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, id)) === null || _c === void 0 ? void 0 : _c.n) || id; };
-    const groups = ([
+    return [
         ['Инструменты', (((_a = s.prof) === null || _a === void 0 ? void 0 : _a.tools) || []).map(name), 'К проверке с этим инструментом прибавляется бонус мастерства.'],
         ['Оружие', (((_b = s.prof) === null || _b === void 0 ? void 0 : _b.weapons) || []).map(name), 'К атаке этим оружием прибавляется бонус мастерства.'],
         ['Доспехи', (((_c = s.prof) === null || _c === void 0 ? void 0 : _c.armor) || []).map(name), 'В этих доспехах нет помехи на броски и можно колдовать.'],
-    ]);
-    const b = btn('ch-card ch-profs', () => ctx.drawer.show({
+    ];
+}
+export function profsSheet(ctx) {
+    ctx.drawer.show({
         title: 'Владения',
         body: (x) => {
-            for (const [n, v, t] of groups) {
+            for (const [n, v, t] of profGroups(ctx)) {
                 x.append(el('h3', 'rest-h', n));
                 x.append(vals('drawer-vals', v));
                 x.append(el('p', 'drawer-foot', t));
             }
         },
-    }));
+    });
+}
+function profsCard(ctx) {
+    const b = btn('ch-card ch-profs', () => profsSheet(ctx));
     b.append(el('h2', 'ch-h', 'Владения'));
-    for (const [n, v] of groups) {
+    for (const [n, v] of profGroups(ctx)) {
         const r = el('div', 'ch-pr');
         r.dataset.prof = n;
         r.append(el('span', 'ch-pr-n', n), vals('ch-pr-v', v, 'нет', false));
@@ -409,9 +457,9 @@ export function modesBlock(ctx, box) {
     draw();
     box.append(wrap);
 }
-function restBtn(ctx) {
-    const again = (kind, no) => open(kind ? { kind, no } : undefined);
-    const open = (note) => ctx.drawer.show({
+export function restSheet(ctx, note) {
+    const again = (kind, no) => restSheet(ctx, kind ? { kind, no } : undefined);
+    ctx.drawer.show({
         title: 'Отдых', body: (box) => {
             for (const r of RESTS) {
                 const part = el('div', 'rest-kind');
@@ -450,7 +498,9 @@ function restBtn(ctx) {
             tipRow(ctx, box, ['short', 'long']);
         },
     });
-    const b = btn('rest-b', () => open());
+}
+function restBtn(ctx) {
+    const b = btn('rest-b', () => restSheet(ctx));
     b.append(icon('rest-long', 'rest-ic'), el('span', '', 'Отдых'));
     return b;
 }
