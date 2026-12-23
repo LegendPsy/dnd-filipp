@@ -64,6 +64,7 @@ function rowBlock(ctx, box, s) {
  */
 export function surgeAsk(ctx, flow) {
   const box = el('div', 'sg-ask');
+  box.dataset.more = ''; // карточка ждёт ответа (sheet.js cardWaits)
   const b = btn('cond-b sg-go', () => (flow ? surgeRoll(ctx, { flow, box, ask: b }, { t: 'surge', how: 'd20', step: true }) : surgeSheet(ctx)));
   b.textContent = 'Мастер попросил к20 на волну: бросить';
   box.append(b);
