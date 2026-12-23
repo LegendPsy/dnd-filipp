@@ -67,6 +67,24 @@ for (const ph of PHONES) {
     await ctx.close();
   });
 
+  test(`вход в бой не двигает поля «Боя»: ${ph.name}`, async () => {
+    const ctx = await browser.newContext({ ...ph.options, hasTouch: true });
+    const page = await ctx.newPage();
+    for (const hero of ['', 'art20', 'life']) { // без концентрации: строка «Держу» в бою встаёт отдельным рядом
+      await page.goto(`${server.appUrl}stand/sheet/?tab=fight${hero ? '&hero=' + hero : ''}`);
+      await waitReady(page);
+      await page.locator('.ft-fields[data-fit="1"]').waitFor();
+      const at = () => page.$eval('.ft-fields', (e) => ({ top: Math.round(e.getBoundingClientRect().top), tiles: [...e.querySelectorAll('.ft-card')].filter((c) => c.getBoundingClientRect().height > 0).length }));
+      const start = page.locator('.ft-top3 .ft-start');
+      const calm = await at();
+      await start.tap();
+      await page.locator('.ft-top3 .ft-turn-coin').waitFor();
+      await page.waitForTimeout(400);
+      assert.deepEqual(await at(), calm, `${ph.name}, ${hero || 'чародей'}: верхний ряд одной высоты до боя и в бою`);
+    }
+    await ctx.close();
+  });
+
   test(`одна кнопка — один вид: ${ph.name}`, async () => {
     const ctx = await browser.newContext({ ...ph.options, hasTouch: true });
     const page = await ctx.newPage();
