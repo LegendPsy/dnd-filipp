@@ -526,14 +526,16 @@ export function condSheet(ctx) {
             const w = el('span', `cond-tile-w${n.no ? ' is-no' : ''}`, '!');
             w.setAttribute('role', 'button');
             w.setAttribute('aria-label', n.no ? `Не включится: ${CONDITIONS[id]}` : `Что учесть: ${CONDITIONS[id]}`);
-            w.dataset.small = 'знак в углу плитки, своя зона нажатия 44 точки';
+            w.dataset.small = 'знак на плитке, своя зона нажатия 44 точки';
             t.append(w);
+            grid.append(t);
+            continue; // правило целиком открывается из объяснения под «!»: второй знак на плитке не нужен
           }
           const i = condMark(el('span', 'mk-desc cond-tile-i', 'i'));
           i.dataset.tip = id;
           i.setAttribute('role', 'button');
           i.setAttribute('aria-label', `Правило: ${CONDITIONS[id]}`);
-          i.dataset.small = 'значок правила в углу плитки, вся плитка нажимается';
+          i.dataset.small = 'значок правила на плитке, своя зона нажатия 44 точки';
           t.append(i);
           grid.append(t);
         }

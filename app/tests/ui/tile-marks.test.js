@@ -119,7 +119,7 @@ async function open(b, hero) {
 
 /** Открыть правую шторку версии 2.0 «Умения и магия» (magic2.js: один лист) входом с «Боя». @param {import('playwright').Page} page */
 async function openMagic(page) {
-  await page.locator('.ft-foot .ft-allmg').tap();
+  await page.locator('.foot-all').tap();
   await page.locator('.mg2-layer.is-open').waitFor();
   // шторка ещё въезжает: нажатие по плитке в этот миг заставило бы браузер проверки прокрутить лист вбок
   await page.waitForTimeout(450);

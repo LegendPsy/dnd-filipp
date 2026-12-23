@@ -67,7 +67,7 @@ test('долгий отдых: подготовка заклинаний, не �
   const errors = watchErrors(page);
   await page.goto(server.appUrl + 'stand/sheet/?hero=wizard');
   await waitReady(page);
-  await page.click('.p2-rest');
+  await page.click('.foot-rest');
   await drawer(page, 'Отдых');
   await page.click('.rest-kind[data-rest="long"] .go');
   await drawer(page, 'Подготовка заклинаний');

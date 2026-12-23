@@ -95,6 +95,9 @@ html:root .drawer-head, html:root .dghost-head { order: 0; margin-bottom: 8px; g
 html:root .drawer-head > div, html:root .dghost-head > div { min-width: 0; flex: 1 1 auto; }
 html:root .drawer-title, html:root .dghost-title { font-size: 21px; line-height: 1.12; }
 html:root .drawer-body, html:root .dghost-body { order: 1; flex: 1 1 auto; }
+/* прокрутка режет всё, что вышло за её край: рамку выбора вокруг плиток, обводку нажатого, тень (Алексей 2026-12-23: справа у
+   «Можно поставить» не было стороны рамки). Край прокрутки отодвинут к краю карточки, содержимое стоит где стояло. */
+html:root :is(.drawer-body, .dghost-body, .ft-pick-scroll) { margin-inline: -10px; padding-inline: 10px; }
 html:root :is(.drawer-more, .dghost-more) { order: 2; }
 html:root .drawer-acts, html:root .dghost-acts {
   order: 3; margin: 8px 0 0; padding: 10px 0 0; border-bottom: 0; border-top: 1px solid var(--c-line);
@@ -216,6 +219,9 @@ html:root :is(.drawer, .dghost) :is(.ctl-row, .ft-pick-acts, .rp-acts, .we-btns,
 html:root :is(.drawer-acts, .dghost-acts) > :is(p, .drawer-foot, .ft-note), html:root :is(.drawer-acts, .dghost-acts) .cond-sum { text-align: center; }
 html:root :is(.drawer-acts, .dghost-acts) .ft-sticky { position: static; padding: 0; background: none; }
 html:root :is(.drawer-acts, .dghost-acts) .cond-sum { margin: 0 2px 6px; }
+/* кнопка внутри своей строки нижней полосы: серединой её ставят поля. justify-self у обычного блока понимает только Chrome,
+   на айфоне «Применить» стояла слева (Алексей 2026-12-23, снимок окна «Состояния») */
+html:root :is(.drawer-acts, .dghost-acts) > :not(.ctl-row, .ft-pick-acts, .rp-acts, .we-btns, .ft-two, .bg-count) > .go:not(.go-soft):not(.go-2):not(.use-btn) { margin-inline: auto !important; }
 /* «Настройки»: переходы («Имя и портрет», «Выйти в начальное меню») — тихие, это не дело */
 html:root :is(.drawer, .dghost) .menu-go {
   min-height: 44px; border: 1px solid var(--k-line); border-radius: 12px; background: var(--k-glass); color: var(--c-ink); font: 500 15px/1.15 var(--f-text);
