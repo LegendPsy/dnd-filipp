@@ -328,7 +328,7 @@ export const spendsSelf = (a) => (a.pay || []).some((/** @type {any} */ p) => p.
  * head — плитка стоит под шапкой своего хозяина (карточка запаса, карточка вещи): то, что шапка уже показывает
  * (имя вещи, остаток запаса), на плитке не повторяется.
  * @param {any} ctx
- * @param {{kind: 'spell', rec: any, sp?: any, srcs?: any[], cost?: string} | {kind: 'act', act: any, cost?: string, head?: string} | {kind: 'feat', f: any}} x
+ * @param {{kind: 'spell', rec: any, sp?: any, srcs?: any[], cost?: string} | {kind: 'act', act: any, cost?: string, head?: string} | {kind: 'feat', f: any} | {kind: 'book', rec: any}} x
  * @returns {Tile}
  */
 export function tileOf(ctx, x) {
@@ -344,6 +344,14 @@ const plain = (w) => String(w || '').toLowerCase().replace(/ё/g, 'е').trim();
 /** @param {any} ctx @param {Parameters<typeof tileOf>[1]} x @returns {Tile} */
 function tileWhat(ctx, x) {
   if (x.kind === 'feat') return { kind: 'feat', id: x.f.id, n: x.f.n, lvl: 0, cost: '', gist: '', res: null, spent: false };
+  if (x.kind === 'book') {
+    // заклинание из книги, сейчас не подготовлено (правая шторка версии 2.0): та же плитка заклинания — круг, имя, смысл, —
+    // но наложить его нельзя, поэтому ни цены хода, ни ячейки на ней нет и она погашена; ритуал накладывается прямо из книги — горит
+    const rec = x.rec;
+    const f = spellFacts(rec);
+    return { kind: 'spell', id: rec.id, n: rec.n, lvl: rec.lvl || 0, cost: '', gist: spellGist(ctx, rec) || (rec.dur === 'inst' ? f.range : f.dur) || '',
+      res: null, pay: [], spent: !rec.ritual, conc: !!rec.conc, more: [rec.conc ? 'концентрация' : '', rec.ritual ? 'ритуал' : ''].filter(Boolean) };
+  }
   if (x.kind === 'spell') {
     const rec = x.rec;
     const cost = x.cost ?? rec.time ?? '';

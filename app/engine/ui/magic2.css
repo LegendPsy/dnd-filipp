@@ -1,0 +1,106 @@
+/* ── ВЕРСИЯ 2.0 правой шторки «Умения и магия» (engine/ui/magic2.js; замысел в шапке того файла) ──
+   Один лист с обычной прокруткой. Плитка та же, что на «Бое»: её размер и места задаёт windows.css (.ft-new), здесь
+   только лист вокруг неё. Ширина шторки = экран без полосы в 44 точки слева (в эту полосу видно лист, нажатие по ней
+   закрывает шторку); корешок 6, поля листа по 13, промежуток колонок 10: плитка выходит той же ширины, что на «Бое»
+   ((экран − 86) / 2), проверка tests/ui/magic2.test.js. Нынешняя шторка (magic.css) этим файлом не затрагивается:
+   у панели свой класс .mg2, общий с ней только слой (.mg-layer, .mg-dim) и монеты (.mg-coin, .mg-face). */
+.mg2 {
+  position: absolute; top: 0; bottom: 0; right: 0; width: min(calc(100vw - 44px), 430px);
+  transform: translateX(104%); transition: transform .26s cubic-bezier(.2, .9, .3, 1);
+  display: flex; background: var(--drawer-bg); box-shadow: -8px 0 26px rgba(0, 0, 0, .45);
+}
+/* за краем экрана шторка продолжается: упор при тяге дальше (swipe.js) не открывает щель */
+.mg2::after { content: ''; position: absolute; top: 0; bottom: 0; left: 100%; width: 40px; background: inherit; pointer-events: none; }
+.mg-layer.is-open .mg2 { transform: none; }
+/* корешок: кромка, за которую шторку ведёт палец; посередине риска-хват */
+.mg2-spine { position: relative; flex: none; width: 6px; }
+.mg2-spine::after { content: ''; position: absolute; left: 2px; top: calc(50% - 22px); width: 2px; height: 44px; border-radius: 2px; background: var(--c-ink-soft); opacity: .35; }
+.mg2-main { flex: 1; min-width: 0; height: 100%; min-height: 0; display: flex; flex-direction: column; }
+
+/* шапка: слово окна и три монеты цены хода (зона нажатия монеты 44: 36 + по 5 с каждой стороны, промежуток 10) */
+.mg2-top { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: calc(var(--safe-t) + 5px) calc(var(--safe-r) + 13px) 5px 13px; }
+.mg2-title { margin: 0; min-width: 0; font: var(--w-title) 17px/1.15 var(--f-title); color: var(--c-ink); }
+.mg2-filters { flex: none; display: flex; gap: 10px; }
+.mg2-filters .mg-coin { position: relative; top: auto; }
+.mg2-filters button.mg-fcoin .cost.cost { width: 14px; height: 14px; display: block !important; }
+/* общая рамка «цвет = цена хода» у кнопок здесь не нужна: обод нарисован на самой монете */
+.mg2 .mg2-filters button.mg-fcoin { border: 0 !important; }
+
+/* лист: катится под пальцем; полосы прокрутки нет, чтобы плитка не теряла ширину */
+.mg2-body {
+  flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  scrollbar-width: none; padding: 2px calc(var(--safe-r) + 13px) 22px 13px;
+  /* разделы меряют своё место от листа (magic2.js go, spy) */
+  position: relative;
+}
+.mg2-body::-webkit-scrollbar { display: none; }
+.m2-say.is-foot { margin-top: 16px; }
+.m2-say { margin: 4px 0 2px; font: 400 13px/1.3 var(--f-text); color: var(--c-ink-soft); }
+.m2-sec { margin: 0; padding-top: 12px; }
+.m2-sec:first-of-type { padding-top: 2px; }
+/* заголовок раздела: слово и тонкая линейка до края листа */
+.m2-h { display: flex; align-items: center; gap: 10px; margin: 0 0 2px; font: var(--w-title) 18px/1.2 var(--f-title); color: var(--c-accent); }
+.m2-h::after { content: ''; flex: 1; height: 1px; background: var(--side-ab-line, rgba(239, 231, 216, .16)); }
+.m2-note { margin: 0 0 2px; font: 400 12.5px/1.3 var(--f-text); color: var(--c-ink-soft); }
+.m2-group { margin-top: 7px; }
+/* заголовок группы: имя запаса или круг, справа остаток в тёмном желобке (как запас на «Бое») */
+/* длинное имя и длинный ряд знаков вместе в строку не входят: желобок уходит на вторую строку, к правому краю */
+.m2-gh { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 7px; min-height: 26px; margin: 0 0 4px; font: 600 13.5px/1.15 var(--f-text); color: var(--c-ink); text-align: left; }
+button.m2-gh { appearance: none; width: 100%; min-height: 44px; margin-bottom: 0; padding: 0; border: 0; background: none; cursor: pointer; }
+.m2-gh-n { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.m2-gh .tk-lvl { min-width: 19px; box-sizing: border-box; padding: 2px 3px; font-size: 11px; text-align: center; }
+.m2-gh-s { flex: none; font: 400 12px/1.15 var(--f-text); color: var(--c-ink-soft); }
+.m2-well { flex: none; display: flex; align-items: center; margin-left: auto; min-height: 20px; padding: 2px 8px; border-radius: 8px; background: var(--groove-bg, rgba(0, 0, 0, .26)); box-shadow: inset 0 1px 3px var(--groove-in, rgba(0, 0, 0, .5)); }
+.m2-well .mg-pips { flex-wrap: nowrap; gap: 4px; }
+.m2-well .mg-num { font: 600 13px/1 var(--f-num); color: var(--c-ink); }
+.m2-well .mg-of { font: 400 12px/1 var(--f-text); color: var(--c-ink-soft); white-space: pre; }
+.m2-gh-go { flex: none; font: 400 20px/1 var(--f-text); color: var(--c-ink-soft); }
+.m2-gh .m2-well + .m2-gh-go { margin-left: 0; }
+.m2-gh > .m2-gh-go:nth-child(2), .m2-gh > .m2-gh-s + .m2-gh-go { margin-left: auto; }
+/* плитки: две равные колонки; сами плитки — общая деталь (tile.js) одного размера (.ft-new, windows.css) */
+.m2-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 10px; }
+/* запись книги: не подготовлена — потише; ритуал можно наложить прямо из книги, он горит как обычная плитка */
+.mg2 .ft-card.m2-bk.is-spent { opacity: .62; }
+/* число штук в имени вещи («Зелье лечения · 3») */
+.mg2 .ft-card .tk-q { font-weight: 600; color: var(--c-accent); white-space: nowrap; }
+/* монета отбора, первый такт (magic2.js setHl): что не тратит выбранную часть хода, уходит в тень там, где лежит */
+.mg2-body .is-out { opacity: .12; transition: opacity .14s ease-out; }
+.mg2-body .is-out .is-out { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .mg2-body .is-out { transition: none; } }
+
+/* ЛЕНТЫ РАЗДЕЛОВ (вид выбрал Алексей 2026-12-14: тканевые ленты с вырезом «ласточкин хвост»): значок и слово.
+   Открытая лента свисает ниже и светлее. Слова у всех, когда входят в ряд; иначе слово только у открытой. */
+.mg2-tabs { display: none; }
+.mg2.has-tabs .mg2-tabs {
+  flex: none; height: calc(var(--safe-b) + 66px); box-sizing: border-box; display: flex; justify-content: center; align-items: flex-start; gap: 4px;
+  padding: 0 calc(var(--safe-r) + 6px) var(--safe-b) 6px; border-top: 1px solid var(--side-ab-line, rgba(239, 231, 216, .14));
+}
+.m2-tab {
+  appearance: none; position: relative; flex: 0 0 auto; box-sizing: border-box; min-width: 46px; height: 52px; padding: 6px 5px 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px;
+  border: 0; color: var(--c-ink-soft); font: inherit;
+  background: linear-gradient(90deg, rgba(0, 0, 0, .22), transparent 22%, transparent 78%, rgba(0, 0, 0, .22)), linear-gradient(180deg, #3b3349, #2d2739);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 8px), 0 100%);
+  transition: height .16s ease;
+}
+.m2-tab.is-on {
+  height: 61px; color: var(--c-ink);
+  background: linear-gradient(90deg, rgba(0, 0, 0, .2), transparent 22%, transparent 78%, rgba(0, 0, 0, .2)), linear-gradient(180deg, #5a4a66, #43384f);
+}
+/* при отборе монетой: в разделе нечего отбирать — его лента в тени */
+.m2-tab.is-out { opacity: .3; transition: opacity .14s ease-out, height .16s ease; }
+.m2-tab-ic { flex: none; display: grid; place-items: center; width: 22px; height: 22px; }
+.m2-tab-ic svg { display: block; width: 21px; height: 21px; }
+.m2-tab:not(.is-on) .m2-tab-ic { opacity: .62; }
+.m2-tab-n { display: none; font: 500 11px/1.1 var(--f-text); white-space: nowrap; }
+.mg2-tabs.is-words .m2-tab-n, .m2-tab.is-on .m2-tab-n { display: block; }
+.m2-tab.is-on .m2-tab-n { color: var(--c-accent); }
+@media (prefers-reduced-motion: reduce) { .mg2, .m2-tab { transition: none; } }
+
+/* вход на «Бое» (tabs/fight.js): третий переход «Все умения» рядом с «На меня наложили…» и «Состояния».
+   Три перехода в ряд: значки и поля чуть меньше, слова те же. */
+.fight .ft-foot.is-three { gap: 5px; }
+.fight .ft-foot.is-three .ft-basic { padding: 3px 4px; gap: 3px; }
+.fight .ft-foot.is-three .ft-basic-ic { width: 18px; height: 18px; }
+.fight .ft-foot.is-three .ft-basic-n { font-size: clamp(11px, 3.1vw, 13px); overflow-wrap: normal; }
+.ft-basic-ic.mg-ic svg { width: 100%; height: 100%; }
