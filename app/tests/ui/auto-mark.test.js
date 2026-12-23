@@ -50,7 +50,8 @@ function scanAuto(auto) {
   return [...document.querySelectorAll('[data-act]')].filter((e) => A.has(/** @type {HTMLElement} */ (e).dataset.act || '')).map((e) => {
     const x = /** @type {HTMLElement} */ (e);
     const why = [];
-    if (!x.querySelector('.auto-mark')) why.push('нет пометки «само»');
+    if (x.querySelector('.auto-mark')) why.push('пометка «само» вместо источника');
+    if (!x.querySelector('.ft-card-h')?.textContent) why.push('нет источника (раса, класс, черта…)');
     if (!x.classList.contains('is-auto')) why.push('выглядит кнопкой (нет is-auto)');
     if (x.querySelector('.cost-action, .cost-bonus, .cost-reaction')) why.push('знак цены хода');
     return { act: x.dataset.act, cls: x.className.split(' ')[0], why };
