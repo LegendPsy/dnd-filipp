@@ -172,6 +172,9 @@ test('масло: у урона нет кубиков — число встаё�
   await page.waitForFunction(() => /^5\s*Назовите урон/.test(/** @type {HTMLElement} */ (document.querySelector('.r2-res')).innerText));
   await press(page, 'Готово');
   await page.waitForFunction(() => /** @type {HTMLElement} */ (document.querySelector('.r2-layer')).hidden);
+  // применили — закрылась и шторка вещи (Алексей 2026-12-23): вторую флягу берут заново
+  await page.locator('.drawer-layer').waitFor({ state: 'hidden' });
+  await page.locator('.b2-it').first().click();
   await rolls(page, 'auto', 'вторая фляга', () => page.locator('.drawer .use-btn').first().click());
   await press(page, 'Мимо');
   await page.waitForFunction(() => /** @type {HTMLElement} */ (document.querySelector('.r2-layer')).hidden);

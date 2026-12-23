@@ -66,14 +66,18 @@ test('Круг Луны: облик действием, бонусным дей�
     assert.equal(await page.locator('.ft-cls .ft-card', { hasText: 'Лечение ячейкой в облике' }).count(), 0, 'в своём теле это умение места не занимает');
     // на «Бое» стоит столько, сколько влезло; все умения класса открывает знак класса
     await page.click('.ft-cls-mark');
-    const card = page.locator('.drawer-layer.is-open .ft-card').filter({ has: page.locator('.ft-card-n, .ft-n, b', { hasText: name }) }).first();
-    await card.click();
-    await page.locator('.drawer-title', { hasText: name }).waitFor();
-    await page.locator('.drawer-layer.is-open .use-btn').click();
+    const cell = page.locator('.drawer-layer.is-open .ft-pick-cell').filter({ has: page.locator('.ft-card-n, .ft-n, b', { hasText: name }) }).first();
+    await cell.click();
+    await page.locator('.drawer .use-btn', { hasText: 'Открыть карточку' }).click();
+    await page.locator('.drawer-title', { hasText: /облик/i }).waitFor();
+    // кнопка называет следующий шаг, описание уходит, на его месте — выбор зверя (Алексей 2026-12-23)
+    await page.locator('.drawer-layer.is-open .use-btn', { hasText: 'Выбрать облик' }).click();
     await page.locator('.fm-c').first().waitFor();
     assert.match(await page.locator('.fm-list').innerText(), some, String(name));
     await page.locator('.fm-c').first().click();
     await page.locator('.fm-row', { hasText: 'В облике:' }).waitFor();
+    // превратились — ни выбора зверя, ни описания под ним не осталось
+    await page.locator('.drawer-layer').waitFor({ state: 'hidden' });
     assert.deepEqual(errors, []);
     await ctx.close();
   }

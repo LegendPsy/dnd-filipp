@@ -58,7 +58,11 @@ test('ритуал из книги проводится, ячейка цела',
   await shot(page, 'ask');
   await page.locator(`${NOTICE} .go`, { hasText: 'Провести ритуал' }).click();
   await page.locator('.app-notice').waitFor({ state: 'detached' });
-  assert.match(await page.locator('.drawer .ft-flow').innerText(), /ритуал проведён за 10 минут, ячейка не потрачена/);
+  // провели — карточка закрылась сама (Алексей 2026-12-23), слуга призван, ячейки целы
+  await page.locator('.drawer-layer').waitFor({ state: 'hidden' });
+  const st = await page.evaluate(() => /** @type {any} */ (window).APP_SHEET.journal.hero.state);
+  assert.equal(st.sum?.length, 1);
+  assert.deepEqual(Object.values(st.slots || {}).filter(Boolean), []);
   await shot(page, 'done');
   assert.deepEqual(errors, []);
   await ctx.close();

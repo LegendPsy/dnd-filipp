@@ -13,11 +13,10 @@ import { spendMarkOf, spellReady } from './charges.js';
 import { dice } from './bag.js';
 import { dmgMark, condMark } from '../marks.js';
 import {
-  askNeed, askThen, askOf, pickLabel, manyBeings, noLine, fixLine, castButtons, numField,
+  askNeed, askThen, askOf, pickLabel, noLine, fixLine, castButtons, numField,
   logOf, d20Text, useHead, dmgWord, COST_WORDS, rollAt, useMark, inWin, useTail, saveLine,
 } from './fight.js';
 import { actsOf } from '../drawer.js';
-import { creatureSheet } from '../form.js';
 import { tileOf, marksOf } from '../tile.js';
 import { sumPick } from './summon2.js';
 
@@ -653,7 +652,7 @@ function callActSheet(ctx, a) {
       if (og) box.append(og);
       if (t?.f) sayMarked(box, t.f); else if (t?.s) sayMarked(box, t.s); else if (a.note) say(box, a.note);
       if (t?.up) sayMarked(box, t.up);
-      let out = el('div', 'ft-note');
+      const out = el('div', 'ft-note');
       const send = (/** @type {any} */ c) => {
         const r = ctx.play(c);
         if (r.no) {
@@ -666,12 +665,8 @@ function callActSheet(ctx, a) {
       };
       const cmd = { t: 'use', act: a.id };
       const { need } = askOf(ctx, cmd);
-      // выбор существа — своим окном на месте описания, как у «Дикого облика» (fight.js actSheet)
-      const go = () => {
-        if (!manyBeings(need)) { send(cmd); return; }
-        creatureSheet(ctx, { title: a.n, from: need.from, pick: (id, o) => { out = o; send({ ...cmd, opts: { creature: id } }); } });
-      };
-      actsOf(box).append(useBtn(go, { label: pickLabel(need), mark: spendMarkOf(ctx, a), spent: !spellReady(ctx, a) }), out);
+      // выбор существа — своим окном на месте описания, как у «Дикого облика» (fight.js askNeed)
+      actsOf(box).append(useBtn(() => send(cmd), { label: pickLabel(need, a.n), mark: spendMarkOf(ctx, a), spent: !spellReady(ctx, a) }), out);
     },
   });
 }
