@@ -19,7 +19,7 @@ import { dice, nameOf } from './tabs/bag.js';
 import { spellCost, spellReady } from './tabs/charges.js';
 import { resKind, costPips, resPipsEl, leftOf, SPENT_WORDS, backWords, timesWords } from './res.js';
 import { srcRef, hasDesc } from './desc.js';
-import { markHead } from './marks.js';
+import { markHead, concSign } from './marks.js';
 import { raceGlyph } from './race-signs.js';
 import { effWords } from './side.js';
 
@@ -574,7 +574,7 @@ export function tileEl(t, onTap, o = {}) {
   n.append(nm);
   if (t.auto) b.classList.add('is-auto');
   // концентрация — знаком под кругом (на «Бое»; в других окнах пока словом в подписи, знак там скрыт)
-  if (t.conc) { const c = el('i', 'ft-conc'); c.title = 'Концентрация'; n.insertBefore(c, nm); b.classList.add('has-conc'); }
+  if (t.conc) { const c = el('i', 'ft-conc'); c.title = 'Концентрация'; c.append(concSign()); n.insertBefore(c, nm); b.classList.add('has-conc'); if (!t.lvl) b.classList.add('conc-solo'); }
   // место ресурса: на «Бое» справа по центру (placeMarks), в других окнах — подряд за именем (.ft-res — display: contents)
   const res = el('span', 'ft-res');
   if (t.res && t.race) {

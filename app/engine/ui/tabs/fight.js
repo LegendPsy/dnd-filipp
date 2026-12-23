@@ -31,7 +31,7 @@ import { descLink, descOf, actRef, nameNode, onName, srcLinks, srcRef, hasDesc, 
 import { acSheet } from './ac.js';
 import { icon, lineIcon } from '../icons.js';
 import { resKind, resLook, costPips, resPipsEl, leftOf, SPENT_WORDS, backWords, timesWords } from '../res.js';
-import { dmgMark, markHead } from '../marks.js';
+import { dmgMark, markHead, concSign } from '../marks.js';
 import { castWays } from '../../core/gather.js';
 import { evaluate } from '../../format/formula.js';
 import { tierOf, inspReroll } from '../../core/derive.js';
@@ -43,7 +43,7 @@ import { tabIcon } from '../magic-tabs.js';
 import { placeAsk } from '../cards.js';
 import { fightPlaces, fightAttacks, fightMore, fightSpell, attackCost, heldWeapon, grantOk } from '../../core/places.js';
 import { fillPlace, needRows, fitPlaces, hintAlts, fitHints, wholeWords } from '../place.js';
-import { COST_WORDS, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, actN, itemVerb, actHint, tile, tileOf, tileEl, tilePay, payMarks, spellPay, isAuto, autoMark, marksOf, raceSign } from '../tile.js';
+import { COST_WORDS, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, actN, itemVerb, actHint, tile, tileOf, tileEl, tilePay, payMarks, isAuto, autoMark, marksOf, raceSign } from '../tile.js';
 export { COST_WORDS, dmgWord, costOpen, costSign, spellLack, spellGist, isAuto, autoMark } from '../tile.js';
 
 /** «1d8 + 2» → «1к8 + 2». @param {string} d */
@@ -1205,11 +1205,16 @@ export function actName(ctx, a) {
   return ctx.sheet.acts.find((/** @type {any} */ x) => x.id === a.id)?.n || ctx.rules.acts.get(a.id)?.a?.n || a.id;
 }
 
-/** Три кольца концентрации, которые медленно дышат (один тихий живой элемент, без мигания). */
+/**
+ * Знак концентрации в строке «Держу»: тот же рисунок и цвет, что на плитке и в описании (marks.js concSign); здесь он
+ * ещё и медленно дышит кольцами (один тихий живой элемент, без мигания): заклинание держится прямо сейчас.
+ */
 function concRings() {
   const r = el('span', 'ft-conc-g');
   r.setAttribute('aria-hidden', 'true');
-  r.innerHTML = '<svg viewBox="0 0 24 24"><circle class="r1" cx="12" cy="12" r="8.5"/><circle class="r2" cx="12" cy="12" r="4.5"/><circle class="r3" cx="12" cy="12" r="1.2"/></svg>';
+  const g = concSign();
+  [...g.children].forEach((c, i) => c.setAttribute('class', `r${i + 1}`));
+  r.append(g);
   return r;
 }
 
@@ -2481,10 +2486,14 @@ function atkTile(ctx, a) {
   const cost = atkCost(ctx, a);
   // наготове, но не в руке — тоже урон: в руку возьмётся само при атаке; брошенное лежит
   const lie = a.away ? awayLike(ctx, a).length : 0;
+  // заклинание-атака несёт те же знаки, что плитка этого заклинания в любом другом окне (tile.js): ячейку и бесплатный
+  // раз от расы или черты. Раньше бесплатный раз здесь терялся: у «Адского возмездия» тифлинга в правой шторке стояли
+  // рога, а на «Бое» их не было (одно умение — одинаковая плитка везде)
+  const rec = a.kind === 'spell' ? ctx.rules.spells.get(a.with) : null;
+  const st = rec ? tileOf(ctx, { kind: 'spell', rec, sp: ctx.sheet.spells.find((/** @type {any} */ x) => x.id === a.with) }) : null;
   return /** @type {any} */ ({
-    kind: 'atk', id: a.uid || a.with, lvl: a.kind === 'spell' ? a.lvl || 0 : 0, cost, res: null,
-    // заклинание-атака тратит ячейку — тот же знак, что на любой плитке заклинания (spellPay)
-    pay: a.kind === 'spell' ? spellPay(ctx, ctx.rules.spells.get(a.with)) : [],
+    kind: 'atk', id: a.uid || a.with, lvl: a.kind === 'spell' ? a.lvl || 0 : 0, cost, res: st?.res || null, race: st?.race,
+    pay: st?.pay || [],
     conc: a.kind === 'spell' && !!ctx.rules.spells.get(a.with)?.conc,
     n: a.kind === 'unarmed' ? 'Удар без оружия' : a.n || ctx.rules.spells.get(a.with)?.n || a.with,
     // вторая строка — только урон: сколько костей какого вида (попадание и Сл — в шторке атаки; Алексей 2026-12-14)

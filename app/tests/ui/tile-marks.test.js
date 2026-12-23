@@ -121,25 +121,57 @@ async function open(b, hero) {
   return { ctx, page, errors };
 }
 
-/** Открыть правую шторку (умения и заклинания). @param {import('playwright').Page} page */
+/** Открыть правую шторку версии 2.0 «Умения и магия» (magic2.js: один лист) входом с «Боя». @param {import('playwright').Page} page */
 async function openMagic(page) {
-  await page.evaluate(([x0, x1, y0]) => {
-    const t = /** @type {Element} */ (document.elementFromPoint(/** @type {number} */ (x0), /** @type {number} */ (y0)));
-    const at = (/** @type {number} */ x) => new Touch({ identifier: 1, target: t, clientX: x, clientY: /** @type {number} */ (y0) });
-    t.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [at(/** @type {number} */ (x0))], changedTouches: [at(/** @type {number} */ (x0))] }));
-    t.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [at(/** @type {number} */ (x1))] }));
-  }, [W - 40, W - 260, 400]);
-  await page.locator('.mg-layer.is-open').waitFor();
-  // шторка ещё въезжает: нажатие по её ленте в этот миг заставило бы браузер проверки прокрутить лист вбок
+  await page.locator('.ft-foot .ft-allmg').tap();
+  await page.locator('.mg2-layer.is-open').waitFor();
+  // шторка ещё въезжает: нажатие по плитке в этот миг заставило бы браузер проверки прокрутить лист вбок
   await page.waitForTimeout(450);
 }
 
-/** Открыть раздел правой шторки (лента снизу); нажатие по уже открытой ленте закрепило бы её. @param {import('playwright').Page} page @param {number} k */
-async function goSec(page, k) {
-  const t = page.locator('.mg-tab:visible').nth(k);
-  if (await t.evaluate((e) => e.classList.contains('is-on'))) return;
-  await t.tap();
-  await page.waitForTimeout(400);
+/**
+ * Как знак выглядит: рисунок и цвет (размер у плитки и у описания свой, он в сверку не входит). Выполняется в странице.
+ * Камешек запаса красит не цвет текста, а своя картинка: у него сверяем её.
+ * @param {Element} e
+ */
+function lookOf(e) {
+  const cs = getComputedStyle(e);
+  const svg = e.tagName.toLowerCase() === 'svg';
+  const pip = e.classList.contains('pip');
+  return [
+    e.tagName.toLowerCase(), String(e.getAttribute('class') || '').replace(/\s+/g, ' ').trim(),
+    svg ? e.innerHTML.replace(/ class="[^"]*"/g, '') : e.children.length ? '' : e.textContent,
+    svg ? `${cs.stroke} ${cs.strokeWidth}` : '',
+    pip ? [cs.backgroundImage, cs.webkitMaskImage || cs.maskImage, cs.filter].join(' ').slice(0, 240) : cs.color,
+    cs.backgroundColor, cs.borderTopStyle === 'none' ? '' : cs.borderTopColor, cs.opacity, cs.boxShadow === 'none' ? '' : cs.boxShadow,
+  ].join('|');
+}
+
+/** Где какой знак стоит: на плитке и в описании. */
+const AT = {
+  tile: { lvl: '.tk-lvl', conc: '.ft-conc svg, .ft-card-h .mk-conc svg', race: '.tk-mk-race, .tk-mk-race svg', left: '.ft-res > .rs-left .pip', price: '.ft-res > .rs-cost:not([data-pay]) .pip', pay: '.ft-res > [data-pay] > *' },
+  card: { lvl: '.drawer-sub .tk-lvl', conc: '.drawer-sub .mk-conc svg', race: '.card-mk[data-k=race] .tk-mk-race, .card-mk[data-k=race] .tk-mk-race svg', left: '.card-mk[data-k=left] .card-mk-i .pip', price: '.card-mk[data-k=price] .card-mk-i .pip', pay: '.card-mk:is([data-k=slot], [data-k=charge], [data-k=hd]) .card-mk-i > * > *' },
+};
+
+/**
+ * Цена хода: на плитке это цвет рамки, в описании рамка у слова («действие», «бонусное действие», «реакция»).
+ * Цвет один и тот же. Выполняется в странице. @param {Element} root @param {boolean} card
+ */
+function costColor(root, card) {
+  if (card) {
+    const m = root.querySelector('.drawer-sub .mk-time:is(.mk-ta, .mk-tb, .mk-tr)');
+    return m ? getComputedStyle(m).borderTopColor : '';
+  }
+  return root.querySelector('.ft-card-n > .cost') && !root.matches('.is-spent, .is-off, [disabled]') ? getComputedStyle(root).borderTopColor : '';
+}
+
+/** Знаки внутри корня: какие есть и как выглядят (выполняется в странице). @param {Element} root @param {[Record<string, string>, string]} a */
+function signsIn(root, [at, lookSrc]) {
+  const look = /** @type {(e: Element) => string} */ ((0, eval)(`(${lookSrc})`));
+  /** @type {Record<string, string[]>} */
+  const out = {};
+  for (const [k, sel] of Object.entries(at)) out[k] = [...new Set([...root.querySelectorAll(sel)].map(look))].sort();
+  return out;
 }
 
 /** Знаки на плитке (выполняется в странице). @param {Element} b */
@@ -152,7 +184,8 @@ function tileSigns(b) {
   if (b.querySelector('.ft-res > .rs-left')) m.push('left');
   if (b.querySelector('.ft-res > .rs-cost:not([data-pay])')) m.push('price');
   for (const r of b.querySelectorAll('.ft-res > [data-pay]')) m.push(/** @type {HTMLElement} */ (r).dataset.pay || '');
-  return { n: b.querySelector('.ft-card-nm')?.textContent || '', m };
+  // плитка под шапкой вещи или запаса: остаток стоит в шапке над ней (желобок), на самой плитке его нет
+  return { n: b.querySelector('.ft-card-nm')?.textContent || '', m, headRes: !!b.closest('.m2-group')?.querySelector('.m2-gh .m2-well') };
 }
 
 /** Что карточка говорит о знаках (выполняется в странице). */
@@ -173,17 +206,29 @@ function cardSigns() {
 
 /**
  * Обойти плитки со знаками внутри scope: нажать каждую и сверить карточку.
+ *  — каждый знак плитки стоит в описании (и ничего сверх плитки описание не рисует);
+ *  — знак в описании тот же, что на плитке: рисунок и цвет (снимок Алексея 2026-12-23: концентрация на плитке была
+ *    голубым кольцом с точкой, в описании зеленоватым двойным кольцом).
  * @param {import('playwright').Page} page @param {string} scope @param {string} where @param {string[]} miss
  */
 async function sweep(page, scope, where, miss) {
-  // в правой шторке открыт один раздел; остальные лежат рядом за краем (inert) и пальцу недоступны
   const sel = `${scope} .ft-card[data-tile]:visible:not([inert] *)`;
   const n = await page.locator(sel).count();
   let seen = 0;
+  /** @type {Map<string, number>} */
+  const book = new Map();
   for (let i = 0; i < n; i++) {
     const t = page.locator(sel).nth(i);
     const info = await t.evaluate(tileSigns);
     if (!info.m.length) continue;
+    // записи книги заклинаний (у волшебника 20 уровня их 285) одного вида: по две на каждый набор знаков
+    if (await t.evaluate((b) => b.classList.contains('m2-bk'))) {
+      const k = info.m.join();
+      book.set(k, (book.get(k) || 0) + 1);
+      if ((book.get(k) || 0) > 2) continue;
+    }
+    const drawn = await t.evaluate(signsIn, /** @type {[Record<string, string>, string]} */ ([AT.tile, lookOf.toString()]));
+    const frame = await t.evaluate(costColor, false);
     await t.scrollIntoViewIfNeeded();
     await t.tap();
     await page.locator('.drawer.is-in').waitFor();
@@ -193,7 +238,21 @@ async function sweep(page, scope, where, miss) {
     else {
       const lost = info.m.filter((k) => (k === 'lvl' ? !card.lvl : k === 'conc' ? !card.conc : !card.ks.includes(k)));
       if (lost.length) miss.push(`${where} «${info.n}» → «${card.title}»: на плитке [${info.m}], в описании нет [${lost}]`);
+      // сверх плитки описание говорит только цену зарядами: на плитке её место занято остатком зарядов (tile.js, also)
+      // и остаток, когда он стоит в шапке вещи над плиткой
+      const extra = card.ks.filter((k) => !info.m.includes(k) && !(k === 'charge' && info.m.includes('left')) && !(k === 'left' && info.headRes));
+      if (extra.length) miss.push(`${where} «${info.n}» → «${card.title}»: в описании знак [${extra}], которого на плитке нет`);
       if (!card.whole) miss.push(`${where} «${info.n}»: у знака в описании нет самого знака или слов`);
+      const said = await page.locator('.drawer').evaluate(signsIn, /** @type {[Record<string, string>, string]} */ ([AT.card, lookOf.toString()]));
+      const box = await page.locator('.drawer').evaluate(costColor, true);
+      if (frame && box && frame !== box) miss.push(`${where} «${info.n}»: цена хода на плитке ${frame}, в описании ${box}`);
+      for (const k of Object.keys(drawn)) {
+        const a = drawn[k] || [];
+        const b = said[k] || [];
+        // цена зарядами (also) есть только в описании: сверять не с чем
+        if (!a.length || !b.length) continue;
+        if (a.join('\n') !== b.join('\n')) miss.push(`${where} «${info.n}»: знак «${k}» на плитке и в описании разный\n  плитка:   ${a.join('\n            ')}\n  описание: ${b.join('\n            ')}`);
+      }
     }
     await page.locator('.drawer-close').tap();
     await page.locator('.drawer-layer').waitFor({ state: 'hidden' });
@@ -202,17 +261,13 @@ async function sweep(page, scope, where, miss) {
 }
 
 for (const hero of ['', 'wiz20', 'monk20', 'art20', 'druid']) {
-  test(`версия 2.0, ${hero || 'чародей 5'}: каждый знак плитки «Боя» и правой шторки стоит в описании со словами`, async () => {
+  test(`версия 2.0, ${hero || 'чародей 5'}: каждый знак плитки «Боя» и правой шторки стоит в описании тем же рисунком и цветом, со словами`, async () => {
     const { ctx, page, errors } = await open(v2, hero);
     /** @type {string[]} */
     const miss = [];
     let seen = await sweep(page, '.fight', 'бой', miss);
     await openMagic(page);
-    const tabs = await page.locator('.mg-tab:visible').count();
-    for (let k = 0; k < Math.max(1, tabs); k++) {
-      if (tabs) await goSec(page, k);
-      seen += await sweep(page, '.mg-layer', `правая шторка, раздел ${k + 1}`, miss);
-    }
+    seen += await sweep(page, '.mg2', 'правая шторка', miss);
     assert.ok(seen >= 8, `плиток со знаками проверено: ${seen}`);
     assert.deepEqual(miss.slice(0, 20), []);
     assert.deepEqual(errors, []);
@@ -220,14 +275,59 @@ for (const hero of ['', 'wiz20', 'monk20', 'art20', 'druid']) {
   });
 }
 
+for (const ui of ['2', '1']) {
+  test(`знак концентрации один и тот же на плитке, в шапке и тексте описания и в строке «Держу» (${ui === '2' ? 'версия 2.0' : 'нынешний вид'})`, async () => {
+    // друидка стенда держит «Призыв духа зверя»: строка «Держу» есть сразу
+    const { ctx, page, errors } = await open(ui === '2' ? v2 : v1, 'druid');
+    /** Рисунок и цвет знака без размера. @param {Element} e */
+    const conc = (e) => { const cs = getComputedStyle(e); return [e.innerHTML.replace(/ class="[^"]*"/g, ''), cs.stroke, cs.fill, e.getAttribute('viewBox')].join('|'); };
+    const held = await page.locator('.fight .ft-now.is-conc .ft-conc-g svg').evaluate(conc);
+    const tile = page.locator('.fight .ft-card.has-conc').first();
+    assert.equal(await tile.count(), 1, 'на «Бое» есть плитка с концентрацией');
+    const onTile = await tile.locator('.ft-conc svg').evaluate(conc);
+    assert.equal(onTile, held, 'плитка и «Держу»: один знак');
+    await tile.scrollIntoViewIfNeeded();
+    await tile.tap();
+    await page.locator('.drawer.is-in').waitFor();
+    const inHead = await page.locator('.drawer-sub .mk-conc svg').first().evaluate(conc);
+    assert.equal(inHead, onTile, 'шапка описания и плитка: один знак');
+    const inText = page.locator('.drawer-body .mk-conc svg');
+    if (await inText.count()) assert.equal(await inText.first().evaluate(conc), onTile, 'текст описания и плитка: один знак');
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  });
+}
+
+test('знак концентрации на плитке: под кругом, а у заговора (круга нет) по центру своей колонки', async () => {
+  // изобретатель 20: «Указание» — заговор с концентрацией (снимок Алексея 2026-12-23)
+  const { ctx, page, errors } = await open(v2, 'art20');
+  // на «Бое» мест мало, заговор туда входит не на всяком экране: смотрим и лист правой шторки, плитка там та же
+  await openMagic(page);
+  const geo = await page.evaluate(() => [...document.querySelectorAll('.ft-new .ft-card.has-conc')].filter((b) => b.getBoundingClientRect().width > 0).map((b) => {
+    const r = b.getBoundingClientRect();
+    const c = /** @type {Element} */ (b.querySelector('.ft-conc')).getBoundingClientRect();
+    const l = b.querySelector('.tk-lvl')?.getBoundingClientRect();
+    return { n: b.querySelector('.ft-card-nm')?.textContent || '', solo: b.classList.contains('conc-solo'), mid: r.top + r.height / 2, cMid: c.top + c.height / 2, cTop: c.top, cBottom: c.bottom, bottom: r.bottom, lvlBottom: l ? l.bottom : null, w: c.width };
+  }));
+  const solo = geo.filter((g) => g.solo);
+  assert.ok(solo.length >= 1 && geo.length > solo.length, `у изобретателя есть и заговор с концентрацией, и заклинание круга (${solo.length} из ${geo.length})`);
+  for (const g of geo) {
+    assert.ok(g.w >= 12, `«${g.n}»: знак виден`);
+    assert.ok(g.cBottom <= g.bottom, `«${g.n}»: знак внутри плитки`);
+    if (g.solo) assert.ok(Math.abs(g.cMid - g.mid) <= 1, `«${g.n}»: круга нет, знак по центру (${JSON.stringify(g)})`);
+    else assert.ok(g.lvlBottom !== null && g.cTop >= g.lvlBottom - 1, `«${g.n}»: знак под кругом (${JSON.stringify(g)})`);
+  }
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test('версия 2.0: знак расы объяснён словами, нажатие отвечает подсказкой, «Подробнее» ведёт к умению расы', async () => {
   const { ctx, page, errors } = await open(v2, '');
   await openMagic(page);
-  // лист заклинаний: там «Тьма» тифлинга (раз в день от расы, без ячейки) — пример Алексея
-  const tabs = await page.locator('.mg-tab:visible').count();
-  const tile = page.locator('.mg-layer .ft-card[data-spell="darkness"]:visible:not([inert] *)');
-  for (let k = 0; k < tabs && !(await tile.count()); k++) await goSec(page, k);
+  // «Тьма» тифлинга (раз в день от расы, без ячейки) — пример Алексея
+  const tile = page.locator('.mg2 .ft-card[data-spell="darkness"]');
   assert.equal(await tile.count(), 1, 'плитка «Тьма» есть в правой шторке');
+  await tile.scrollIntoViewIfNeeded();
   assert.equal(await tile.locator('.tk-mk-race').count(), 1, 'на плитке знак расы');
   await tile.tap();
   await page.locator('.drawer.is-in').waitFor();

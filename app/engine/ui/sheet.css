@@ -721,8 +721,9 @@ button.mk-cnd {
 .fight .ft-now.is-conc { box-shadow: inset 0 0 14px color-mix(in srgb, var(--c-accent) 10%, transparent); }
 .fight .ft-now.is-conc .ft-now-v { color: var(--c-ink); font-weight: 500; }
 .fight .ft-now-h { padding: 2px 7px; border: 1px solid var(--c-line); border-radius: 9px; }
-.ft-conc-g { flex: none; display: inline-block; width: 24px; height: 24px; color: var(--c-accent); }
-.ft-conc-g svg { display: block; width: 100%; height: 100%; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.6; }
+/* знак концентрации один на всё приложение (marks.js concSign): тот же рисунок и цвет, что на плитке и в описании */
+.ft-conc-g { flex: none; display: inline-block; width: 24px; height: 24px; color: var(--mk-time); }
+.ft-conc-g svg { display: block; width: 100%; height: 100%; margin: 0; overflow: visible; }
 .ft-conc-g .r3 { fill: currentColor; }
 .ft-conc-g .r1, .ft-conc-g .r2 { transform-origin: 12px 12px; animation: ft-conc-in 4.6s ease-in-out infinite alternate; }
 .ft-conc-g .r2 { animation-name: ft-conc-out; }
