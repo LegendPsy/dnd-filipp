@@ -31,7 +31,7 @@ const first = (s) => plain(s.split('\n')[0]).slice(0, 30);
 
 /** Найти вещь в «Добавить вещь» и положить в сумку. @param {import('playwright').Page} page @param {string} q @param {string} id */
 async function put(page, q, id) {
-  await page.click('.bg-add');
+  await page.click('.b2-add');
   await page.fill('.bg-find', q);
   await page.click(`.bg-pick-r[data-id="${id}"]`);
   await page.waitForSelector(`.bg-text[data-text="${id}"]`);
@@ -48,13 +48,13 @@ test('тексты вещей: короткий целиком, длинный �
   const errors = watchErrors(page);
   await page.goto(server.appUrl + 'stand/sheet/?tab=bag');
   await waitReady(page);
-  await page.waitForSelector('.bag');
+  await page.waitForSelector('.b2');
 
   // кольцо защиты: текст короткий, виден целиком уже в шторке поиска
   const ring = /** @type {any} */ (itemText('ring-of-protection'));
   const pick = await put(page, 'кольцо защиты', 'ring-of-protection');
   assert.ok(pick.includes(first(ring.f)), 'в шторке поиска свой текст');
-  await page.click('.bg-it >> text=Кольцо защиты');
+  await page.locator('.b2-it', { hasText: 'Кольцо защиты' }).first().click();
   await page.waitForSelector('.bg-text[data-text="ring-of-protection"]');
   assert.ok((await page.textContent('.bg-text') || '').includes('+1 ко всем спасброскам'));
   assert.equal(await page.$('.bg-text-more'), null, 'короткий текст без «Читать полностью»');
@@ -64,7 +64,7 @@ test('тексты вещей: короткий целиком, длинный �
   const bag = /** @type {any} */ (itemText('bag-of-holding'));
   assert.ok(bag.f.length > 420);
   await put(page, 'сумка хранения', 'bag-of-holding');
-  await page.click('.bg-it >> text=Сумка хранения');
+  await page.locator('.b2-it', { hasText: 'Сумка хранения' }).first().click();
   await page.waitForSelector('.bg-text .bg-text-more');
   assert.ok((await page.textContent('.bg-text') || '').includes(first(bag.s)));
   await page.click('.bg-text .bg-text-more');
@@ -83,14 +83,14 @@ test('тексты вещей: находка без текста до изуч�
   const errors = watchErrors(page);
   await page.goto(server.appUrl + 'stand/sheet/?tab=bag');
   await waitReady(page);
-  await page.waitForSelector('.bag');
+  await page.waitForSelector('.b2');
 
   // находка: не изучено, текста нет
-  await page.click('.bg-add');
+  await page.click('.b2-add');
   await page.fill('.bg-own .bg-find', 'Странные очки');
-  await page.click('.bg-own .go:not(.go-soft)');
+  await page.click('.bg-own .go:has-text("неизученную")');
   await page.click('.drawer-close');
-  await page.click('.bg-it >> text=Странные очки');
+  await page.locator('.b2-it', { hasText: 'Странные очки' }).first().click();
   await page.waitForSelector('.bg-study');
   assert.equal(await page.$('.bg-text'), null, 'у не изученной вещи текста нет');
 
@@ -105,6 +105,7 @@ test('тексты вещей: находка без текста до изуч�
   assert.equal(await page.$('.bg-curse'), null);
 
   // мастер объявил проклятие: его текст виден
+  await page.click('.it-care-f[data-care="more"]');
   await page.click('.bg-curse-tell');
   await page.waitForSelector('.bg-curse');
   body = await page.textContent('.bg-curse') || '';
@@ -121,20 +122,16 @@ test('тексты вещей: на «Экипировке» у надетой �
   const errors = watchErrors(page);
   await page.goto(server.appUrl + 'stand/sheet/?tab=gear');
   await waitReady(page);
-  await page.waitForSelector('.gq-kind');
-  // первая занятая разновидность вида с вещью из правил (вид → шторка вида → место)
+  await page.waitForSelector('.g2-slot');
+  // первая вещь на «Экипировке» с текстом из правил: место → его окно; плитка лотка → карточка вещи
   let shown = false;
-  for (const kind of ['clothes', 'jewel', 'bags', 'protect']) {
-    await page.click(`[data-kind="${kind}"]`);
+  const n = await page.locator('.g2-slot, .g2-tray .b2-it').count();
+  for (let i = 0; i < n && !shown; i++) {
+    await page.locator('.g2-slot, .g2-tray .b2-it').nth(i).click();
     await page.waitForSelector('.drawer-layer.is-open');
-    const ids = await page.$$eval('.gq-place.is-on', (els) => els.map((e) => /** @type {HTMLElement} */ (e).dataset.place));
-    for (const card of ids) {
-      await page.click(`.gq-place[data-place="${card}"]`);
-      await page.waitForSelector('.gr-held, .gr-pick');
-      if (await page.$('.gr-held .bg-text')) { shown = true; break; }
-      await page.locator('.drawer-back:visible').first().click();
-      await page.waitForSelector('.gq-place');
-    }
+    shown = await page.locator('.drawer .bg-text').count() > 0;
+    const inside = page.locator('.drawer .gq-place.is-on');
+    if (!shown && await inside.count()) { await inside.first().click(); await page.waitForTimeout(300); shown = await page.locator('.drawer .bg-text').count() > 0; }
     if (shown) break;
     await page.click('.drawer-close');
     await page.waitForSelector('.drawer-layer[hidden]', { state: 'attached' });

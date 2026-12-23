@@ -47,10 +47,10 @@ test('вкладки-монетки: Персонаж ↔ Отыгрыш, Пре
   // второе нажатие переворачивает: раздел открыт сразу, подпись сменится, когда плитка встанет ребром
   await page.tap('.tab[data-tab="char"]');
   assert.equal((await state(page)).tab, 'talk', 'Отыгрыш открылся в миг касания');
-  assert.ok(await page.evaluate(() => document.querySelector('.tab[data-tab="char"]')?.getAnimations().length), 'монетка крутится');
+  assert.ok(await page.evaluate(() => document.querySelector('.tab[data-tab="char"]')?.getAnimations({ subtree: true }).length), 'монетка крутится');
   await settle(page);
   assert.deepEqual(await state(page), { tab: 'talk', char: 'talk', bag: 'bag', label: 'Отыгрыш' });
-  assert.ok(await page.isVisible('.rp-cats, .tk-notes, .sheet-pane'), 'экран «Отыгрыша» на месте');
+  assert.ok(await page.isVisible('.rl'), 'экран «Отыгрыша» на месте');
 
   // «Предметы»: первое нажатие открывает сумку, второе — «Экипировку»
   await page.tap('.tab[data-tab="bag"]');
@@ -63,7 +63,7 @@ test('вкладки-монетки: Персонаж ↔ Отыгрыш, Пре
   await settle(page);
   assert.equal(await lefts(), before, 'после переворота соседи на месте');
   assert.deepEqual(await state(page), { tab: 'gear', char: 'talk', bag: 'gear', label: 'Экипировка' });
-  await page.waitForSelector('.gear');
+  await page.waitForSelector('.g2');
   await page.screenshot({ path: join(OUT_DIR, 'tab-flip-gear.png') });
 
   // монетка лежит той стороной, на которую упала: «Персонаж» внизу сейчас «Отыгрыш»
@@ -77,7 +77,7 @@ test('вкладки-монетки: Персонаж ↔ Отыгрыш, Пре
   await page.tap('.tab[data-tab="bag"]');
   await page.click('.hero-top .ft-help');
   await page.locator('.drawer-title', { hasText: 'Экипировка' }).waitFor();
-  assert.match(String(await page.textContent('.drawer')), /обратная сторона вкладки «Предметы»/);
+  assert.match(String(await page.textContent('.drawer')), /Вернуться к сумке: нажмите вкладку внизу ещё раз/);
   await page.click('.drawer-close');
   await page.waitForSelector('.drawer-layer[hidden]', { state: 'attached' });
 

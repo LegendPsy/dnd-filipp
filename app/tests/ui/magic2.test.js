@@ -6,7 +6,6 @@
 //  — ленты внизу докатывают лист до раздела, открытая лента идёт за листом;
 //  — монета цены хода оставляет на листе только то, что тратит эту часть хода; ещё раз — лист как был;
 //  — вход «Все умения» на «Бое» открывает, полоса листа слева закрывает, шторка помнит, где её оставили;
-//  — нынешний вид этим не затронут: без 2.0 входа на «Бое» нет и жест открывает прежнюю шторку.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
@@ -19,16 +18,13 @@ import { rules2014 } from '../../rules/2014/index.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
-/** @type {import('playwright').Browser} */ let browserNow;
 
 before(async () => {
   server = await startServer();
-  browser = await launch({ ui: '2' });
-  browserNow = await launch({ ui: '1' });
+  browser = await launch();
 });
 after(async () => {
   await browser?.close();
-  await browserNow?.close();
   await server?.close();
 });
 
@@ -257,26 +253,47 @@ test('вход «Все умения» на «Бое» открывает, по�
   await ctx.close();
 });
 
-test('нынешний вид не затронут: входа на «Бое» нет, жест открывает прежнюю шторку; 2.0 включается в «Настройках»', async () => {
-  const ph = PHONES[0];
-  const w = ph.options.viewport?.width || 360;
-  const { ctx, page, errors } = await sheet(browserNow, ph);
-  assert.equal(await page.locator('.ft-allmg').count(), 0);
-  assert.equal(await page.locator('.ft-foot .ft-basic').count(), 2);
-  await swipe(page, w - 40, w - 260);
-  await page.locator('.mg-layer.is-open .mg').waitFor();
-  assert.equal(await page.locator('.mg2').count(), 0, 'шторка 2.0 в нынешнем виде даже не строится');
-  assert.ok(await page.locator('.mg .mg-tab').count() > 1, 'ленты прежней шторки на месте');
-  await swipe(page, 120, 340);
-  await page.locator('.mg-layer').first().waitFor({ state: 'hidden' });
-
-  // переключили в «Настройках»: на «Бое» встал вход, он открывает шторку 2.0
-  await page.click('.hero-top .ft-gear');
-  await page.locator('.set-ver-b', { hasText: 'Версия 2.0' }).click();
-  await page.locator('.drawer-close').click();
-  await page.locator('.drawer-layer').waitFor({ state: 'hidden' });
+test('облик зверя: заклинаний нет, особенности зверя есть; вышла из облика — всё вернулось', async () => {
+  const { ctx, page, errors } = await sheet(browser, PHONES[1], { hero: 'druid' });
+  const shut = async () => { await swipe(page, 60, 300); await page.waitForTimeout(450); };
+  const spells = page.locator('.mg2 .ft-card[data-tile="spell"]');
   await openByPill(page);
-  assert.ok(await page.locator('.mg2 .ft-card[data-tile]').count() > 10);
+  const before = await spells.count();
+  assert.ok(before > 0, 'у друида есть заклинания');
+  await shut();
+  await page.click('.fm-go');
+  await page.fill('.gr-find', 'медведь');
+  await page.click('.fm-c[data-creature="black-bear"]');
+  await page.click('.drawer-close');
+  await page.waitForSelector('.drawer-layer', { state: 'hidden' });
+  await openByPill(page);
+  assert.equal(await spells.count(), 0, 'в Диком облике заклинания не накладываются');
+  assert.match(await page.locator('.mg2-body').innerText(), /В облике: Чёрный медведь\. Заклинания вернутся/);
+  assert.ok(await page.locator('.mg2 .ft-card[data-tile="feat"]', { hasText: 'Чёрный медведь' }).count() > 0, 'особенности зверя подписаны обликом');
+  assert.ok(await page.locator('.mg2 .ft-card[data-tile="act"]').count() > 0, 'умения класса остаются');
+  await shut();
+  await page.click('.fm-row');
+  await page.locator('.drawer-layer.is-open').waitFor();
+  await page.click('.drawer .go:has-text("Вернуть свой облик")');
+  await page.waitForSelector('.drawer-layer', { state: 'hidden' });
+  await openByPill(page);
+  assert.equal(await spells.count(), before);
+  assert.equal(await page.locator('.mg2 .ft-card', { hasText: 'Чёрный медведь' }).count(), 0);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('запас без кнопок не висит пустым: у группы есть плитки, иначе её заголовок сам открывает описание', async () => {
+  const { ctx, page, errors } = await sheet(browser, PHONES[0], { hero: 'art20' });
+  await openByPill(page);
+  const pools = await page.$$eval('.m2-group[data-group^="pool:"]', (gs) => gs.map((g) => ({
+    n: g.querySelector('.m2-gh-n')?.textContent || '', tiles: g.querySelectorAll('.ft-card').length, read: !!g.querySelector('button.m2-gh'),
+  })));
+  assert.ok(pools.length > 2, 'запасы есть');
+  for (const n of ['Внушение', 'Послание']) assert.ok(!pools.some((p) => p.n === n), `запаса «${n}» без кнопок нет`);
+  for (const p of pools) assert.ok(p.tiles || p.read, `«${p.n}»: есть плитки или описание`);
+  await page.locator('button.m2-gh', { hasText: 'Хранящий заклинания предмет' }).click();
+  await page.locator('.drawer-layer.is-open .drawer', { hasText: 'Хранящий заклинания предмет' }).first().waitFor();
   assert.deepEqual(errors, []);
   await ctx.close();
 });

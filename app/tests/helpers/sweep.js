@@ -17,10 +17,10 @@ export function initObs() {
   });
 }
 
-/** Верхний слой экрана (лоток, шторка, боковые шторки, вкладка) и всё нажимаемое в нём. */
+/** Верхний слой экрана (окно броска, шторка, боковые шторки, вкладка) и всё нажимаемое в нём. */
 export function listTaps(o) {
   const vis = (e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity > 0 && !e.closest('[hidden], [inert]'); };
-  const layers = [['tray', '.tray-layer.is-open'], ['drawer', '.drawer-layer.is-open'], ['side', '.side-layer.is-open'], ['magic', '.mg-layer.is-open'], ['party', '.party-layer.is-open']];
+  const layers = [['roll', '.r2-layer.is-open'], ['drawer', '.drawer-layer.is-open'], ['side', '.side-layer.is-open'], ['magic', '.mg-layer.is-open'], ['party', '.party-layer.is-open']];
   let scope = 'tab', root = document.querySelector('.sheet') || document.body;
   for (const [k, sel] of layers) { const all = [...document.querySelectorAll(sel)].filter(vis); if (all.length) { scope = k; root = all[all.length - 1]; if (k === 'drawer') { const ds = root.querySelectorAll('.drawer'); if (ds.length) root = ds[ds.length - 1]; } break; } }
   const TAP = 'button, a[href], [role=button], [role=tab], input:not([type=hidden]), select, textarea, summary, [tabindex="0"], [data-desc], [data-tip]';
@@ -38,7 +38,7 @@ export function listTaps(o) {
 /** Точка i-го нажимаемого верхнего слоя (с прокруткой к нему); счётчики обнуляются перед нажатием. */
 export function pointOf(i) {
   const vis = (e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity > 0 && !e.closest('[hidden], [inert]'); };
-  const layers = [['tray', '.tray-layer.is-open'], ['drawer', '.drawer-layer.is-open'], ['side', '.side-layer.is-open'], ['magic', '.mg-layer.is-open'], ['party', '.party-layer.is-open']];
+  const layers = [['roll', '.r2-layer.is-open'], ['drawer', '.drawer-layer.is-open'], ['side', '.side-layer.is-open'], ['magic', '.mg-layer.is-open'], ['party', '.party-layer.is-open']];
   let root = document.querySelector('.sheet') || document.body;
   for (const [k, sel] of layers) { const all = [...document.querySelectorAll(sel)].filter(vis); if (all.length) { root = all[all.length - 1]; if (k === 'drawer') { const ds = root.querySelectorAll('.drawer'); if (ds.length) root = ds[ds.length - 1]; } break; } }
   const TAP = 'button, a[href], [role=button], [role=tab], input:not([type=hidden]), select, textarea, summary, [tabindex="0"], [data-desc], [data-tip]';
@@ -149,6 +149,8 @@ export function scanLook() {
   // 1) содержимое вылезло из блока с потолком высоты, который не прокручивается и не обрезает;
   // 2) два соседних блока потока легли один на другой.
   const inFlow = (e) => { const s = getComputedStyle(e); return s.position !== 'absolute' && s.position !== 'fixed' && s.float === 'none' && s.display !== 'contents'; };
+  // прилипшая к низу кнопка («Записать урон») в части, которая прокручивается: строка под ней выезжает прокруткой, это не наезд
+  const stuck = (e) => { const p = e.parentElement; return getComputedStyle(e).position === 'sticky' && !!p && /auto|scroll/.test(getComputedStyle(p).overflowY) && p.scrollHeight > p.clientHeight + 1 && p.scrollTop + p.clientHeight < p.scrollHeight - 1; };
   const hasText = (e) => /\S/.test(e.textContent || '');
   // подпись только для чтения вслух (clip-path: inset(50%), clip: rect(0 0 0 0), коробка в 1 точку) глазу не видна
   const clipped = (e) => {
@@ -204,7 +206,7 @@ export function scanLook() {
       if (hit) push('overlap', name(e), e.textContent, `содержимое ${Math.round(low - r.top)} в ${Math.round(r.height)}, легло на ${name(hit)}`);
     }
     if (!inFlow(e)) continue;
-    const sibs = [...e.children].filter((c) => vis(c) && inFlow(c) && !/^(SVG|CANVAS)$/i.test(c.tagName) && hasText(c));
+    const sibs = [...e.children].filter((c) => vis(c) && inFlow(c) && !stuck(c) && !/^(SVG|CANVAS)$/i.test(c.tagName) && hasText(c));
     // сравниваются строки самого текста, а не рамки: рамка кнопки бывает шире буквы ради пальца (шапка героя)
     for (let i = 1; i < sibs.length; i += 1) {
       const ra = inkOf(sibs[i - 1]), rb = inkOf(sibs[i]);

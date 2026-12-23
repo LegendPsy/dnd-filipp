@@ -36,12 +36,12 @@ const rollDex = async (page) => {
   });
   await page.locator('.side-layer.is-open').waitFor();
   await page.waitForTimeout(300);
-  await page.locator('.side-ab[data-ab="dex"] .side-r.is-check').click();
+  await page.locator('.side-r.is-check[aria-label^="Проверка: Ловкость"]').click();
   await page.locator('.side-out-d').waitFor();
   const t = await page.locator('.side-out-d').textContent();
   await page.mouse.click(385, 30);
   await page.locator('.side-layer').waitFor({ state: 'hidden' });
-  await page.locator('.tray-layer').waitFor({ state: 'hidden' }).catch(() => {});
+  await page.locator('.r2-layer').waitFor({ state: 'hidden' }).catch(() => {});
   return t || '';
 };
 /** Страница телефона с касаниями. */
@@ -52,7 +52,7 @@ test('правило мастера: вдохновение перебрасыв
   const errors = watchErrors(page);
   await page.goto(server.appUrl + 'stand/sheet/');
   await waitReady(page);
-  await page.click('.res-b[data-res="insp"]');
+  await page.click('.p2-st[data-res="insp"]');
   await drawer(page, 'Вдохновение');
   await page.click('.drawer .go:has-text("Мастер дал вдохновение")');
   await drawer(page, 'Вдохновение');
@@ -60,7 +60,7 @@ test('правило мастера: вдохновение перебрасыв
   await page.click('.drawer-close');
   await page.waitForTimeout(350);
   await rollDex(page);
-  await page.click('.res-b[data-res="insp"]');
+  await page.click('.p2-st[data-res="insp"]');
   await drawer(page, 'Вдохновение');
   const row = page.locator('.gr-opt[data-roll]').first();
   assert.match(await row.textContent() || '', /Ловкость/);
@@ -82,7 +82,7 @@ test('по книге: «С вдохновением» — следующая п
   await drawer(page, 'Уровень');
   await page.click('.drawer-close');
   await page.waitForTimeout(350);
-  await page.click('.res-b[data-res="insp"]');
+  await page.click('.p2-st[data-res="insp"]');
   await drawer(page, 'Вдохновение');
   await page.click('.drawer .go:has-text("Мастер дал вдохновение")');
   await drawer(page, 'Вдохновение');
@@ -92,7 +92,7 @@ test('по книге: «С вдохновением» — следующая п
   await page.waitForTimeout(350);
   const dice = await rollDex(page);
   assert.match(dice, /не в счёт/, 'с вдохновением два к20');
-  assert.equal(await page.locator('.res-b[data-res="insp"] .pip.is-spent').count(), 1, 'вдохновение ушло');
+  assert.equal(await page.locator('.p2-st[data-res="insp"] .pip.is-spent').count(), 1, 'вдохновение ушло');
   assert.deepEqual(errors, []);
   await page.close();
 });

@@ -1,6 +1,5 @@
-// Полоса действий шторки (Алексей 2026-12-19: «неудобно, что кнопка „Использовать“ в самом низу скролла, лучше чтобы
-// она всегда была сверху вне зависимости от скролла, и тогда её можно делать не такой большой»).
-// Кнопки использования стоят под названием (drawer.js actsOf), текст листается под ними, а полоса стоит на месте.
+// Кнопка дела карточки всегда на виду и не уезжает с текстом (Алексей 2026-12-19: «неудобно, что кнопка „Использовать“
+// в самом низу скролла»). Стоит на нижнем краю карточки: сверху читают, внизу делают (Библия, «Порядок внутри карточки»).
 // Проверяется на всех четырёх телефонах: умение (Ярость), заклинание (ячейки), атака оружием, вещь в сумке.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -13,7 +12,7 @@ import { PHONES } from '../helpers/phones.js';
 before(async () => { server = await startServer(); browser = await launch(); });
 after(async () => { await browser?.close(); await server?.close(); });
 
-/** [герой стенда, вкладка, на что нажать, какая кнопка должна стоять сверху] */
+/** [герой стенда, вкладка, на что нажать, какая кнопка должна стоять в полосе дел] */
 const CASES = /** @type {[string, string, string, string][]} */ ([
   // одна кнопка использования на всё приложение (Алексей 2026-12-20): .use-btn, круги — во всплывающем окошке
   ['berserk', 'fight', 'Ярость', '.use-btn'],
@@ -23,7 +22,7 @@ const CASES = /** @type {[string, string, string, string][]} */ ([
 ]);
 
 for (const ph of PHONES) {
-  test(`кнопки действия сверху под названием и не уезжают с текстом: ${ph.name}`, async () => {
+  test(`кнопка дела на нижнем краю карточки и не уезжает с текстом: ${ph.name}`, async () => {
     const ctx = await browser.newContext({ ...ph.options, hasTouch: true });
     const page = await ctx.newPage();
     const errors = watchErrors(page);
@@ -40,7 +39,6 @@ for (const ph of PHONES) {
         const bar = /** @type {HTMLElement} */ (d.querySelector(':scope > .drawer-acts'));
         const body = /** @type {HTMLElement} */ (d.querySelector(':scope > .drawer-body'));
         const go = /** @type {HTMLElement|null} */ (bar.querySelector(sel));
-        const head = /** @type {HTMLElement} */ (d.querySelector('.drawer-head')).getBoundingClientRect();
         const before = go?.getBoundingClientRect();
         body.scrollTop = body.scrollHeight;
         const afterTop = go?.getBoundingClientRect().top;
@@ -49,7 +47,7 @@ for (const ph of PHONES) {
         return {
           title: d.querySelector('.drawer-title')?.textContent,
           has: !!go, h: before ? Math.round(before.height) : 0,
-          under: Math.round(bar.getBoundingClientRect().top - head.bottom),
+          low: Math.round(d.getBoundingClientRect().bottom - bar.getBoundingClientRect().bottom),
           inView: before ? before.bottom <= innerHeight : false,
           still: before && afterTop !== undefined ? Math.abs(afterTop - before.top) < 1 : false,
           scrolls: body.scrollHeight > body.clientHeight, left,
@@ -57,7 +55,7 @@ for (const ph of PHONES) {
       }, sel);
       assert.ok(r.has, `${r.title}: кнопка ${sel} в полосе действий`);
       assert.ok(r.h >= 44, `${r.title}: кнопка не ниже 44 точек (${r.h})`);
-      assert.ok(r.under >= 0 && r.under < 24, `${r.title}: полоса действий сразу под названием (${r.under})`);
+      assert.ok(r.low >= 0 && r.low < 24, `${r.title}: полоса дел на нижнем краю карточки (${r.low})`);
       assert.ok(r.inView, `${r.title}: кнопка видна без прокрутки`);
       assert.ok(r.still, `${r.title}: кнопка не уехала, когда текст долистали`);
       assert.equal(r.left, 0, `${r.title}: в тексте не осталось второй кнопки`);
@@ -73,13 +71,13 @@ for (const ph of PHONES) {
     const pick = await page.evaluate(() => {
       const d = /** @type {HTMLElement} */ (document.querySelector('.drawer'));
       const use = /** @type {HTMLElement|null} */ (d.querySelector(':scope > .drawer-acts .ft-pick-acts .go'));
-      const back = d.querySelector(':scope > .drawer-body > .drawer-back');
+      const back = d.querySelector('.drawer-up:not([hidden])');
       const r = use?.getBoundingClientRect();
       return { title: d.querySelector('.drawer-title')?.textContent, use: !!use, h: r ? Math.round(r.height) : 0, inView: r ? r.bottom <= innerHeight : false, back: !!back };
     });
-    assert.ok(pick.use, `${pick.title}: «Использовать» в полосе сверху`);
+    assert.ok(pick.use, `${pick.title}: «Использовать» в полосе дел`);
     assert.ok(pick.h >= 44 && pick.inView, `${pick.title}: кнопка видна и не ниже 44 (${pick.h})`);
-    assert.ok(pick.back, `${pick.title}: «Назад» осталось внизу текста`);
+    assert.ok(pick.back, `${pick.title}: «Назад» над названием`);
     assert.deepEqual(errors, []);
     await ctx.close();
   });

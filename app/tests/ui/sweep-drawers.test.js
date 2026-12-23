@@ -16,9 +16,8 @@ import { initObs, listTaps, pointOf, scanLook, ALLOW } from '../helpers/sweep.js
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
-/** Тот же обход в версии 2.0 (новая подача описаний: карточка у плитки, engine/ui/cards.js). @type {import('playwright').Browser} */ let browser2;
-before(async () => { server = await startServer(); browser = await launch(); browser2 = await launch({ ui: '2' }); });
-after(async () => { await browser?.close(); await browser2?.close(); await server?.close(); });
+before(async () => { server = await startServer(); browser = await launch(); });
+after(async () => { await browser?.close(); await server?.close(); });
 
 const PH = PHONES[0]; // Galaxy S8, 360 точек
 
@@ -28,7 +27,7 @@ const allowed = (x) => ALLOW.some(([k, re]) => k === x.kind && /** @type {RegExp
 /**
  * Все находки в окнах, открытых с вкладки.
  * @param {string} hero имя героя стенда @param {string} tab @param {number} per сколько деталей одного вида нажимать
- * @param {import('playwright').Browser} [br] браузер (по умолчанию — нынешний вид)
+ * @param {import('playwright').Browser} [br] браузер
  */
 async function sweepTab(hero, tab, per, br = browser) {
   /** @type {Map<string, string>} */
@@ -81,15 +80,3 @@ for (const [hero, n, tabs] of HEROES) {
     assert.deepEqual([...new Set(bad)], [], 'находки в окнах (почините или, если это решение, внесите в ALLOW с причиной)');
   });
 }
-
-// Версия 2.0 (Алексей 2026-12-23: новая подача описаний на выбор в «Настройках»): те же окна открываются карточкой
-// у нажатой плитки. Сканеры те же, исключения те же. Все герои в версии 2.0: APP_UI=2 node --test tests/ui/sweep-drawers.test.js
-test('в окнах версии 2.0 ничего не обрезано и всё под палец — чародей 5 уровня', { timeout: 600000 }, async () => {
-  /** @type {string[]} */
-  const bad = [];
-  let opened = 0;
-  const tabs = ['char', 'fight', 'bag'];
-  for (const tab of tabs) { const r = await sweepTab('', tab, 2, browser2); bad.push(...r.bad); opened += r.opened; }
-  assert.ok(opened >= tabs.length * 3, `обход открыл окна (${opened})`);
-  assert.deepEqual([...new Set(bad)], [], 'находки в окнах версии 2.0 (почините или, если это решение, внесите в ALLOW с причиной)');
-});

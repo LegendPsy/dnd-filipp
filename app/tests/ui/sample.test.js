@@ -163,7 +163,7 @@ test('тестовый волшебник на стенде: все вкладк
   await waitReady(page);
   await swipe(page, 350, 130);
   await page.locator('.mg-layer.is-open').waitFor();
-  const titles = await page.$$eval('.mg-page .mg-title', (hs) => hs.map((h) => h.textContent));
+  const titles = await page.$$eval('.mg2 .m2-sec .m2-h', (hs) => hs.map((h) => h.textContent));
   assert.ok(titles.includes('Книга заклинаний'));
   assert.ok(titles.includes('Предметы'));
   assert.deepEqual(errors, []);
@@ -174,14 +174,15 @@ test('настройка по пределу героя: изобретател�
   const errors = watchErrors(page);
   await page.goto(server.appUrl + 'stand/sheet/?hero=art20&tab=gear');
   await waitReady(page);
-  assert.equal(await page.locator('.gr-att').getAttribute('aria-label'), 'Настройка: 6 из 6');
-  assert.equal(await page.locator('.gr-att-p i').count(), 6);
-  await page.locator('.gr-att').click();
+  assert.equal(await page.locator('.g2-pips').getAttribute('aria-label'), 'занято 6 из 6');
+  assert.equal(await page.locator('.g2-pips > *').count(), 6);
+  // свободного гнезда нет — окно «Настройка» открывает желобок с ромбами
+  await page.locator('.g2-full').click();
   await page.locator('.att-from .desc-link', { hasText: 'Мастер в обращении с магическими предметами' }).waitFor();
   assert.match(await page.locator('.att-limit').textContent() || '', /шесть вещей/);
   await page.goto(server.appUrl + 'stand/sheet/?hero=wiz20&tab=gear');
   await waitReady(page);
-  assert.equal(await page.locator('.gr-att').getAttribute('aria-label'), 'Настройка: 3 из 3');
-  assert.equal(await page.locator('.gr-att-p i').count(), 3);
+  assert.equal(await page.locator('.g2-pips').getAttribute('aria-label'), 'занято 3 из 3');
+  assert.equal(await page.locator('.g2-pips > *').count(), 3);
   assert.deepEqual(errors, []);
 });

@@ -1,5 +1,6 @@
 // @ts-check
-// Настоящий 3D-лоток для бросков (просьба Алексея 2026-12-12).
+// Настоящие 3D-кубики для бросков (просьба Алексея 2026-12-12; сначала бросок шёл в кожаный лоток с бортами, с
+// 2026-12-23 — прямо на лист, engine/ui/roll2.js). «Доска» и «кожа» ниже — это сам лист под кубиком.
 //
 // Сценарий (шесть звеньев, скилл physical-truth-effects):
 //  • Причина: рука бросает кубики через ближний борт (кнопка) или палец
@@ -48,8 +49,8 @@
 //  • Последствие и возврат: кубик лежит у своей строки той же гранью вверх. Следующий
 //    бросок рука сгребает их как обычно.
 //
-// Сцена без лотка (версия 2.0, «Бросок на листе», Алексей 2026-12-23: нынешний лоток игрокам не понравился, бросок
-// старых листов Арадии и Филиппа нравится больше). Включается opts.open; лоток версии 1 от неё не меняется.
+// Поверхность броска («Бросок на листе», Алексей 2026-12-23: лоток игрокам не понравился, бросок старых листов
+// Арадии и Филиппа нравится больше).
 //  • Причина: палец нажал бросок на листе и ушёл с кнопки. Кубик был под пальцем: его видно с первого кадра там,
 //    где только что был палец, уже в движении (toss). В режиме «бросаю сам» рука сначала несёт его к месту
 //    броска (hold from), а бросает палец: смахом или нажатием.
@@ -119,24 +120,18 @@ const HEFT = {
 /**
  * @typedef {object} TrayOpts
  * @property {number} [tilt]        наклон камеры, градусы (0 — строго сверху)
- * @property {number} [rim]         толщина борта, px
- * @property {number} [height]      высота борта, px
- * @property {{floor?: string, rim?: string, corner?: string}} [tex]  картинки материалов
- * @property {{floor?: number[], rim?: number[], corner?: number[]}} [colors]  простые цвета материалов RGBA 0–255 (облик без картинок)
  * @property {number} [dpr]         чёткость (по умолчанию min(2, devicePixelRatio))
  * @property {() => number} [rand]
  * @property {boolean} [manual]     время ведёт снаружи (advance), без requestAnimationFrame
  * @property {(sides: number) => number} [roll]  значение от ядра (по умолчанию rollDie)
  * @property {boolean} [lock]      лист героя: лёгший кубик пальцем не берётся (его число уже решило ядро);
  *                                 палец бросает только кубики в руке (hold)
- * @property {boolean} [open]      сцена без лотка (версия 2.0): холст во весь экран, прозрачный; ни дна, ни бортов,
- *                                 от кубика на листе только тень; стенки физики — края экрана
- * @property {() => number} [bottom]  open: сколько px снизу холста занято панелью (её верхняя кромка — нижняя стенка)
- * @property {number} [home]       open: где рука держит горсть, доля высоты поля (по умолчанию 0,76)
- * @property {number} [size]       open: радиус одного кубика, доля ширины холста (по умолчанию 0,125)
- * @property {number} [sizeMax]    open: радиус одного кубика не больше, px (по умолчанию 52)
- * @property {number} [shade]      open: густота тени на листе, 0–1 (по умолчанию 0,5)
- * @property {(x: number, y: number, z: number) => void} [jolt]  open: лист вздрогнул от удара (смещение, px мира); нули — успокоился
+ * @property {() => number} [bottom]  сколько px снизу холста занято панелью (её верхняя кромка — нижняя стенка)
+ * @property {number} [home]       где рука держит горсть, доля высоты поля (по умолчанию 0,76)
+ * @property {number} [size]       радиус одного кубика, доля ширины холста (по умолчанию 0,125)
+ * @property {number} [sizeMax]    радиус одного кубика не больше, px (по умолчанию 52)
+ * @property {number} [shade]      густота тени на листе, 0–1 (по умолчанию 0,5)
+ * @property {(x: number, y: number, z: number) => void} [jolt]  лист вздрогнул от удара (смещение, px мира); нули — успокоился
  */
 
 /**
@@ -174,11 +169,8 @@ export function createTray3d(canvas, opts = {}) {
   const rand = opts.rand ?? Math.random;
   const roll = opts.roll ?? ((n) => rollDie(n));
   let tiltDeg = opts.tilt ?? 0;
-  /** сцена без лотка (версия 2.0): ни дна, ни бортов */
-  const open = !!opts.open;
-  const T = open ? 0 : (opts.rim ?? 20);
-  /** высота борта: чуть выше кубика, как у настоящего лотка (ставится по ширине в resize) */
-  let H = opts.height ?? 40;
+  /** с какой высоты рука держит и роняет кубики (ставится по ширине в resize) */
+  let H = 40;
 
   // ───────────── размеры ─────────────
   let W = 0;
@@ -207,7 +199,7 @@ export function createTray3d(canvas, opts = {}) {
   in vec3 vW; in vec3 vN; in vec2 vUv; in vec4 vL; in float vE;
   uniform sampler2D uTex; uniform sampler2DShadow uShadow;
   uniform int uMode; uniform vec3 uLight; uniform vec3 uEye; uniform vec3 uBase; uniform vec3 uInk;
-  uniform vec4 uArena; uniform float uTexel; uniform float uRimH; uniform float uShade;
+  uniform float uTexel; uniform float uShade;
   out vec4 o;
   float shadow(){
     vec3 p = vL.xyz / vL.w * 0.5 + 0.5;
@@ -223,20 +215,7 @@ export function createTray3d(canvas, opts = {}) {
     float sh = shadow();
     vec3 V = normalize(uEye - vW);
     vec3 Hv = normalize(uLight + V);
-    if (uMode == 0) {
-      // кожа дна и борта: матовая, тёплый свет лампы и тёплая тень
-      vec3 c = texture(uTex, vUv).rgb;
-      // у стенок дну меньше неба: мягкая полоса у бортов (не пятно под кубиком)
-      float ao = 1.0;
-      if (vW.z < 0.5) {
-        float e = min(min(vW.x - uArena.x, uArena.z - vW.x), min(vW.y - uArena.y, uArena.w - vW.y));
-        ao = mix(0.82, 1.0, smoothstep(0.0, uRimH * 0.9, e));
-      }
-      vec3 amb = vec3(0.50, 0.46, 0.42) * ao;
-      vec3 lit = vec3(1.0, 0.93, 0.80) * d * mix(0.4, 1.0, sh);
-      float sp = pow(max(dot(N, Hv), 0.0), 18.0) * 0.06 * sh;
-      o = vec4(c * (amb + lit * 0.75) + sp, 1.0);
-    } else if (uMode == 1) {
+    if (uMode == 1) {
       // кубик: аметистовое стекло, светлые тонкие рёбра ловят свет
       float fw = fwidth(vE);
       float edge = 1.0 - smoothstep(0.035, 0.035 + fw * 1.5, vE);
@@ -255,17 +234,9 @@ export function createTray3d(canvas, opts = {}) {
       vec3 col = uInk * (0.62 + 0.45 * d * mix(0.45, 1.0, sh));
       col += vec3(1.0, 0.95, 0.85) * pow(max(dot(N, Hv), 0.0), 40.0) * 0.4 * sh;
       o = vec4(col, a);
-    } else if (uMode == 4) {
-      // сцена без лотка: самой поверхности не рисуем (она под холстом: затемнённый лист), от кубика на ней только тень
-      o = vec4(0.0, 0.0, 0.0, (1.0 - sh) * uShade);
     } else {
-      // бронза уголков: металл, блик от лампы
-      vec4 t = texture(uTex, vUv);
-      if (t.a < 0.5) discard;
-      vec3 amb = vec3(0.48, 0.44, 0.40);
-      vec3 col = t.rgb * (amb + vec3(1.0, 0.93, 0.8) * d * mix(0.35, 1.0, sh) * 0.8);
-      col += vec3(1.0, 0.9, 0.7) * pow(max(dot(N, Hv), 0.0), 30.0) * 0.5 * sh;
-      o = vec4(col, 1.0);
+      // самой поверхности не рисуем (она под холстом: затемнённый лист), от кубика на ней только тень
+      o = vec4(0.0, 0.0, 0.0, (1.0 - sh) * uShade);
     }
   }`;
   const SVS = `#version 300 es
@@ -312,7 +283,7 @@ export function createTray3d(canvas, opts = {}) {
     gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 20, 12);
     gl.bindVertexArray(null);
     const sprog = link(gl, SVS, SFS);
-    const U = uniforms(gl, prog, ['uVP', 'uModel', 'uLVP', 'uNM', 'uTex', 'uShadow', 'uMode', 'uLight', 'uEye', 'uBase', 'uInk', 'uArena', 'uTexel', 'uRimH', 'uShade']);
+    const U = uniforms(gl, prog, ['uVP', 'uModel', 'uLVP', 'uNM', 'uTex', 'uShadow', 'uMode', 'uLight', 'uEye', 'uBase', 'uInk', 'uTexel', 'uShade']);
     const SU = uniforms(gl, sprog, ['uLVP', 'uModel']);
     // тень: карта глубины от лампы
     const shTex = /** @type {WebGLTexture} */ (gl.createTexture());
@@ -335,137 +306,15 @@ export function createTray3d(canvas, opts = {}) {
   /** Куда смотрит лампа (на лампу): сверху слева и чуть сверху экрана. */
   const LIGHT = norm([-0.42, -0.5, 1.15]);
 
-  // ───────────── материалы ─────────────
-  /** @type {{floor: WebGLTexture, rim: WebGLTexture, corner: WebGLTexture}} */
-  const tex = /** @type {any} */ ({});
-  /** Простые цвета сразу, картинки материалов — как загрузятся (и заново после возврата рисования). */
-  function initMaterials() {
-    tex.floor = solidTex(gl, opts.colors?.floor || [120, 82, 52, 255]);
-    tex.rim = solidTex(gl, opts.colors?.rim || [96, 64, 40, 255]);
-    tex.corner = solidTex(gl, opts.colors?.corner || [176, 128, 64, 255]);
-    return Promise.all(
-      /** @type {const} */ (['floor', 'rim', 'corner']).map(async (k) => {
-        const src = opts.tex?.[k];
-        if (!src) return;
-        try {
-          const img = await loadImage(src);
-          tex[k] = imageTex(gl, img, k !== 'corner');
-          wake();
-        } catch {
-          /* остаётся простой цвет */
-        }
-      }),
-    );
-  }
-  const ready = initMaterials();
-
-  // ───────────── геометрия лотка ─────────────
+  // ───────────── поверхность ─────────────
   /** @type {{vao: WebGLVertexArrayObject, n: number}|null} */
   let floorMesh = null;
-  /** @type {{vao: WebGLVertexArrayObject, n: number}|null} */
-  let rimMesh = null;
-  /** @type {{vao: WebGLVertexArrayObject, n: number}|null} */
-  let cornerMesh = null;
 
-  function buildTray() {
-    if (open) {
-      // сцена без лотка: «дно» во весь холст ловит только тень кубиков (uMode 4); бортов и уголков нет
-      const q = [];
-      quad(q, [0, 0, 0], [W, 0, 0], [W, Hh, 0], [0, Hh, 0], [0, 0, 1], [0, 0], [1, 1]);
-      floorMesh = mesh(gl, q, floorMesh);
-      return;
-    }
-    // дно шире внутренности: уходит под борта
-    const f = [];
-    const S = 260; // одна плитка кожи на столько px
-    const fx0 = A.x0 - T;
-    const fy0 = A.y0 - T;
-    const fx1 = A.x1 + T;
-    const fy1 = A.y1 + T;
-    quad(f, [fx0, fy0, 0], [fx1, fy0, 0], [fx1, fy1, 0], [fx0, fy1, 0], [0, 0, 1], [fx0 / S, fy0 / S], [fx1 / S, fy1 / S]);
-    floorMesh = mesh(gl, f, floorMesh);
-
-    // борта: профиль (внутрь лотка → наружу), вытянут вдоль стороны, углы на ус
-    const rb = Math.min(7, H * 0.25);
-    const ro = Math.min(5, T * 0.3);
-    /** @type {[number, number, number, number][]} d (от внутренней кромки наружу), z, нормаль d, нормаль z */
-    const prof = [];
-    prof.push([0, 0, -1, 0]);
-    prof.push([0, H - rb, -1, 0]);
-    for (let i = 1; i <= 5; i++) {
-      const a = (i / 5) * (Math.PI / 2);
-      prof.push([rb - Math.cos(a) * rb, H - rb + Math.sin(a) * rb, -Math.cos(a), Math.sin(a)]);
-    }
-    prof.push([T - ro, H, 0, 1]);
-    for (let i = 1; i <= 4; i++) {
-      const a = (i / 4) * (Math.PI / 2);
-      prof.push([T - ro + Math.sin(a) * ro, H - ro + Math.cos(a) * ro, Math.sin(a), Math.cos(a)]);
-    }
-    prof.push([T, 0, 1, 0]);
-    // длина профиля для текстуры
-    const sl = [0];
-    for (let i = 1; i < prof.length; i++) sl.push(sl[i - 1] + Math.hypot(prof[i][0] - prof[i - 1][0], prof[i][1] - prof[i - 1][1]));
-    const tot = sl[sl.length - 1];
-    const uS = tot * 3; // картинка борта 3:1
-    const r = [];
-    // стороны: [середина внутренней кромки, направление вдоль, направление наружу, длина внутренней кромки]
-    const cx = (A.x0 + A.x1) / 2;
-    const cy = (A.y0 + A.y1) / 2;
-    /** @type {[number[], number[], number[], number][]} */
-    const sides = [
-      [[cx, A.y0], [1, 0], [0, -1], A.x1 - A.x0],
-      [[cx, A.y1], [-1, 0], [0, 1], A.x1 - A.x0],
-      [[A.x0, cy], [0, -1], [-1, 0], A.y1 - A.y0],
-      [[A.x1, cy], [0, 1], [1, 0], A.y1 - A.y0],
-    ];
-    for (const [c, t, nrm, L] of sides) {
-      for (let i = 0; i + 1 < prof.length; i++) {
-        const p = prof[i];
-        const q = prof[i + 1];
-        /** @param {number[]} pp @param {number} s */
-        const at = (pp, s) => {
-          const half = L / 2 + pp[0];
-          return [c[0] + nrm[0] * pp[0] + t[0] * half * s, c[1] + nrm[1] * pp[0] + t[1] * half * s, pp[1]];
-        };
-        const na = [nrm[0] * p[2], nrm[1] * p[2], p[3]];
-        const nb = [nrm[0] * q[2], nrm[1] * q[2], q[3]];
-        const va = 1 - sl[i] / tot;
-        const vb = 1 - sl[i + 1] / tot;
-        const ha = (L / 2 + p[0]) / uS;
-        const hb = (L / 2 + q[0]) / uS;
-        const a0 = at(p, -1);
-        const a1 = at(p, 1);
-        const b0 = at(q, -1);
-        const b1 = at(q, 1);
-        pushV(r, a0, na, [-ha, va]);
-        pushV(r, a1, na, [ha, va]);
-        pushV(r, b1, nb, [hb, vb]);
-        pushV(r, a0, na, [-ha, va]);
-        pushV(r, b1, nb, [hb, vb]);
-        pushV(r, b0, nb, [-hb, vb]);
-      }
-    }
-    rimMesh = mesh(gl, r, rimMesh);
-
-    // бронзовые уголки: накладка на верх борта в каждом углу
-    const cn = [];
-    const z = H + 0.6;
-    // накладка-уголок: полоса бронзы в картинке ≈ 0,27 её ширины = толщина борта
-    const Q = (T + 1) / 0.27;
-    for (const [px, py, sx, sy] of [
-      [A.x0, A.y0, -1, -1],
-      [A.x1, A.y0, 1, -1],
-      [A.x1, A.y1, 1, 1],
-      [A.x0, A.y1, -1, 1],
-    ]) {
-      // внешний угол накладки на внешнем углу борта
-      const ox = px + sx * (T + 0.5);
-      const oy = py + sy * (T + 0.5);
-      const ix = ox - sx * Q;
-      const iy = oy - sy * Q;
-      quad(cn, [ox, oy, z], [ix, oy, z], [ix, iy, z], [ox, iy, z], [0, 0, 1], [0, 0], [1, 1]);
-    }
-    cornerMesh = mesh(gl, cn, cornerMesh);
+  /** Лист во весь холст: ловит только тень кубиков (uMode 4). */
+  function buildFloor() {
+    const q = [];
+    quad(q, [0, 0, 0], [W, 0, 0], [W, Hh, 0], [0, Hh, 0], [0, 0, 1], [0, 0], [1, 1]);
+    floorMesh = mesh(gl, q, floorMesh);
   }
 
   // ───────────── геометрия кубиков ─────────────
@@ -556,17 +405,14 @@ export function createTray3d(canvas, opts = {}) {
   let eye = [0, 0, 1];
 
   function camera() {
-    // сцена без лотка: в рамку окна ложится сам холст на высоте листа (поле физики может быть короче холста снизу)
-    const cx = open ? W / 2 : (A.x0 + A.x1) / 2;
-    const cy = open ? Hh / 2 : (A.y0 + A.y1) / 2;
-    const top = open ? 0 : H;
+    // в рамку окна ложится сам холст на высоте листа (поле физики может быть короче холста снизу)
+    const cx = W / 2;
+    const cy = Hh / 2;
     const th = (tiltDeg * Math.PI) / 180;
     const fov = (26 * Math.PI) / 180;
     const aspect = W / Hh;
-    // край лотка по верху бортов должен лечь в рамку окна; подбираем удаление
-    const corners = [];
-    const frame = open ? [[0, 0], [W, 0], [W, Hh], [0, Hh]] : [[A.x0 - T, A.y0 - T], [A.x1 + T, A.y0 - T], [A.x1 + T, A.y1 + T], [A.x0 - T, A.y1 + T]];
-    for (const z of open ? [0] : [0, H]) for (const [x, y] of frame) corners.push([x, y, z]);
+    // подбираем удаление: углы листа в рамку окна
+    const corners = [[0, 0, 0], [W, 0, 0], [W, Hh, 0], [0, Hh, 0]];
     let lo = 100;
     let hi = 20000;
     /** @type {{V: Float32Array, P: Float32Array, e: number[]}|null} */
@@ -578,7 +424,7 @@ export function createTray3d(canvas, opts = {}) {
       // x мира вправо, y мира вниз — отражаем ось x камеры
       const V = mul4(FLIPX, lookAt(e, [cx, cy, 0], [0, -1, 0]));
       const P = perspective(fov, aspect, D * 0.3, D * 2.5);
-      // сдвиг объектива: середина рамки по верху бортов в середину окна
+      // сдвиг объектива: середина рамки в середину окна
       const M = mul4(P, V);
       let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
       for (const p of corners) {
@@ -588,10 +434,9 @@ export function createTray3d(canvas, opts = {}) {
       }
       const sx = -(x0 + x1) / 2;
       const sy = -(y0 + y1) / 2;
-      // поместилось ли целиком (внешние края бортов чуть за рамкой — можно: их режет окно)
+      // поместилось ли целиком
       let ok = true;
       for (const p of corners) {
-        if (p[2] < top) continue;
         const q = project(M, p);
         if (Math.abs(q[0] + sx) > 0.998 || Math.abs(q[1] + sy) > 0.998) ok = false;
       }
@@ -607,8 +452,8 @@ export function createTray3d(canvas, opts = {}) {
     VP = mul4(best.P, best.V);
     invVP = invert4(VP);
     eye = best.e;
-    // лампа: прямоугольная проекция, накрывает весь лоток с бортами
-    const R = (open ? Math.hypot(W, Hh) : Math.hypot(A.x1 - A.x0 + 2 * T, A.y1 - A.y0 + 2 * T)) / 2 + H + 20;
+    // лампа: прямоугольная проекция, накрывает весь лист
+    const R = Math.hypot(W, Hh) / 2 + H + 20;
     const le = [cx + LIGHT[0] * 2000, cy + LIGHT[1] * 2000, LIGHT[2] * 2000];
     const LV = lookAt(le, [cx, cy, 0], [0, 0, 1]);
     const LP = ortho(-R, R, -R, R, 2000 - R * 2, 2000 + R * 2);
@@ -639,22 +484,18 @@ export function createTray3d(canvas, opts = {}) {
   /** @type {Flight3[]} */
   const flights = [];
 
-  /** Радиус одного кубика по ширине лотка. */
+  /** Радиус одного кубика по ширине холста. */
   function r0() {
-    // сцена без лотка: кубик крупнее (он один на весь экран), по ширине холста
-    if (open) return clamp(W * (opts.size ?? 0.125), 28, opts.sizeMax ?? 52);
-    return clamp((A.x1 - A.x0) * 0.11, 26, 44);
+    return clamp(W * (opts.size ?? 0.125), 28, opts.sizeMax ?? 52);
   }
 
   /** @param {number} count */
   function baseR(count) {
-    if (open) return r0() * (count <= 1 ? 1 : count <= 3 ? 0.84 : count <= 6 ? 0.72 : count <= 10 ? 0.62 : 0.52);
-    const k = count <= 3 ? 1 : count <= 6 ? 0.84 : count <= 10 ? 0.72 : 0.6;
-    return r0() * k;
+    return r0() * (count <= 1 ? 1 : count <= 3 ? 0.84 : count <= 6 ? 0.72 : count <= 10 ? 0.62 : 0.52);
   }
 
-  /** За каким краем рука прячет кубики: за ближним бортом лотка; у сцены без лотка — за нижним краем экрана. */
-  const edgeY = () => (open ? Hh : A.y1 + T);
+  /** За каким краем рука прячет кубики: за нижним краем экрана. */
+  const edgeY = () => Hh;
 
   function randomQuat() {
     const u1 = rand();
@@ -879,7 +720,7 @@ export function createTray3d(canvas, opts = {}) {
       // ровной горстью у ближнего борта, ряды не налезают друг на друга
       const x1 = clamp(cx + (col - (inRow - 1) / 2) * R0 * 2.5 + (rand() - 0.5) * R0 * 0.4, A.x0 + r, A.x1 - r);
       // нижний ряд горсти на трёх четвертях лотка по высоте, посередине (место, которое показал Алексей)
-      const yb = Math.min(A.y1 - R0 * 1.9, A.y0 + (A.y1 - A.y0) * (open ? opts.home ?? 0.76 : 0.76));
+      const yb = Math.min(A.y1 - R0 * 1.9, A.y0 + (A.y1 - A.y0) * (opts.home ?? 0.76));
       const y1 = clamp(yb - (rows - 1 - row) * R0 * 2.4, A.y0 + r, A.y1 - r);
       const M0 = quatToMat(randomQuat());
       d.M = Float64Array.from(M0);
@@ -982,7 +823,7 @@ export function createTray3d(canvas, opts = {}) {
     return { done };
   }
 
-  // ───────────── сцена без лотка: бросок с листа (версия 2.0) ─────────────
+  // ───────────── сцена без лотка: бросок с листа ─────────────
 
   /**
    * Прицельный бросок: кубики group (они уже стоят на своих местах над листом) летят по дуге к середине поля итога.
@@ -1264,7 +1105,7 @@ export function createTray3d(canvas, opts = {}) {
     // Тяжёлый бросок (Алексей 2026-12-12): нажатие подкидывает горсть вверх, смах — подлёт в сторону
     // смаха; весь путь (полёт + качение) по-прежнему кончается около середины лотка.
     const tap = sp < 150 || moved < 8;
-    if (open && tap && h.to) {
+    if (tap && h.to) {
       // сцена без лотка: нажал, не смахнув — рука бросает сама в поле итога (та же дуга, что у броска с листа)
       aimed(group, h.to, true).done.then(h.resolve);
       return;
@@ -1470,11 +1311,9 @@ export function createTray3d(canvas, opts = {}) {
   canvas.addEventListener('pointerup', up);
   canvas.addEventListener('pointercancel', up);
 
-  /** На какой высоте кубик в пальцах: приподнят, но ниже края бортов (иначе бросок ушёл бы через борт). @param {Die3} d */
+  /** На какой высоте кубик в пальцах: приподнят над листом. @param {Die3} d */
   function handZ(d) {
-    // у сцены без лотка бортов нет: рука держит кубик на своей высоте
-    if (open) return d.zRest + HAND_Z;
-    return Math.min(d.zRest + HAND_Z, H - d.r * 0.15);
+    return d.zRest + HAND_Z;
   }
 
   /** @param {{d: Die3, trail: {x: number, y: number, t: number}[]}} g */
@@ -1692,7 +1531,7 @@ export function createTray3d(canvas, opts = {}) {
     jolt.x = jolt.y = jolt.z = jolt.vx = jolt.vy = jolt.vz = 0;
     jolt.on = false;
     dustN = 0;
-    if (open) opts.jolt?.(0, 0, 0);
+    opts.jolt?.(0, 0, 0);
   }
 
   /**
@@ -1916,7 +1755,7 @@ export function createTray3d(canvas, opts = {}) {
       jolt.on = false;
     }
     // сцена без лотка: вздрагивает сам лист — экран сдвигает то, что на нём лежит
-    if (open) opts.jolt?.(jolt.x, jolt.y, jolt.z);
+    opts.jolt?.(jolt.x, jolt.y, jolt.z);
     return true;
   }
 
@@ -2016,7 +1855,7 @@ export function createTray3d(canvas, opts = {}) {
   }
 
   function draw() {
-    if (lost || !floorMesh || (!open && (!rimMesh || !cornerMesh))) return;
+    if (lost || !floorMesh) return;
     // 1. глубина от лампы
     gl.bindFramebuffer(gl.FRAMEBUFFER, shFb);
     gl.viewport(0, 0, SM, SM);
@@ -2034,7 +1873,6 @@ export function createTray3d(canvas, opts = {}) {
     TRAY[13] = jolt.y;
     TRAY[14] = jolt.z;
     gl.uniformMatrix4fv(SU.uModel, false, TRAY);
-    if (!open && rimMesh) drawMesh(rimMesh);
     for (const d of dice) {
       if (d.state === 'wait') continue; // ещё не в лотке: полёт подбирается
       dieModel(d);
@@ -2054,9 +1892,7 @@ export function createTray3d(canvas, opts = {}) {
     gl.uniformMatrix4fv(U.uLVP, false, LVP);
     gl.uniform3fv(U.uLight, LIGHT);
     gl.uniform3fv(U.uEye, eye);
-    gl.uniform4f(U.uArena, A.x0, A.y0, A.x1, A.y1);
     gl.uniform1f(U.uTexel, 1 / SM);
-    gl.uniform1f(U.uRimH, H);
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, shTex);
     gl.uniform1i(U.uShadow, 1);
@@ -2064,26 +1900,15 @@ export function createTray3d(canvas, opts = {}) {
     gl.activeTexture(gl.TEXTURE0);
     gl.uniformMatrix4fv(U.uModel, false, TRAY);
     gl.uniformMatrix3fv(U.uNM, false, ID3);
-    if (open) {
-      // сцена без лотка: на листе от кубиков только тень, и только там, где она может лечь
-      const sb = shadowBox();
-      if (sb) {
-        gl.uniform1i(U.uMode, 4);
-        gl.uniform1f(U.uShade, opts.shade ?? 0.5);
-        gl.enable(gl.SCISSOR_TEST);
-        gl.scissor(sb.x, sb.y, sb.w, sb.h);
-        drawMesh(floorMesh);
-        gl.disable(gl.SCISSOR_TEST);
-      }
-    } else if (rimMesh && cornerMesh) {
-      gl.uniform1i(U.uMode, 0);
-      gl.bindTexture(gl.TEXTURE_2D, tex.floor);
+    // на листе от кубиков только тень, и только там, где она может лечь
+    const sb = shadowBox();
+    if (sb) {
+      gl.uniform1i(U.uMode, 4);
+      gl.uniform1f(U.uShade, opts.shade ?? 0.5);
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(sb.x, sb.y, sb.w, sb.h);
       drawMesh(floorMesh);
-      gl.bindTexture(gl.TEXTURE_2D, tex.rim);
-      drawMesh(rimMesh);
-      gl.uniform1i(U.uMode, 3);
-      gl.bindTexture(gl.TEXTURE_2D, tex.corner);
-      drawMesh(cornerMesh);
+      gl.disable(gl.SCISSOR_TEST);
     }
     // кубики
     gl.uniform1i(U.uMode, 1);
@@ -2103,9 +1928,8 @@ export function createTray3d(canvas, opts = {}) {
     gl.uniform3f(U.uInk, pal.ink[0] / 255, pal.ink[1] / 255, pal.ink[2] / 255);
     gl.bindTexture(gl.TEXTURE_2D, atlas.tex);
     gl.enable(gl.BLEND);
-    // у сцены без лотка холст прозрачен: плотность точки считается отдельно, иначе края цифр и пыль просвечивали бы лист
-    if (open) gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    else gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    // холст прозрачен: плотность точки считается отдельно, иначе края цифр и пыль просвечивали бы лист
+    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.depthMask(false);
     for (const d of dice) {
       if (d.state === 'wait') continue; // ещё не в лотке: полёт подбирается
@@ -2170,14 +1994,12 @@ export function createTray3d(canvas, opts = {}) {
     const wiped = canvas.width !== cw || canvas.height !== ch;
     if (canvas.width !== cw) canvas.width = cw;
     if (canvas.height !== ch) canvas.height = ch;
-    // лоток во всё окно: внешний край бортов по краю окна
-    A.x0 = T;
-    A.y0 = T;
-    A.x1 = W - T;
-    A.y1 = Hh - T;
-    // сцена без лотка: стенки — края экрана, снизу — верхняя кромка панели под полем (не выше 28% высоты)
-    if (open) A.y1 = Math.max(Hh * 0.28, Hh - Math.max(0, opts.bottom?.() ?? 0));
-    if (opts.height === undefined) H = clamp(r0() * 1.5, 34, 64);
+    // стенки — края экрана, снизу — верхняя кромка панели под полем (не выше 28% высоты)
+    A.x0 = 0;
+    A.y0 = 0;
+    A.x1 = W;
+    A.y1 = Math.max(Hh * 0.28, Hh - Math.max(0, opts.bottom?.() ?? 0));
+    H = clamp(r0() * 1.5, 34, 64);
     // дно, борта и камера зависят только от этих чисел: те же числа — та же сцена, строить заново нечего
     const key = [W, Hh, dpr, A.y1, H, tiltDeg].join();
     if (key !== built) {
@@ -2185,7 +2007,7 @@ export function createTray3d(canvas, opts = {}) {
       // сетки дна и бортов живут в видеокарте: пока рисование отнято, строить их негде (вернут — построятся)
       if (!lost) {
         built = key;
-        buildTray();
+        buildFloor();
       }
     }
     // холст другого размера пуст: кубики, что уже на нём, рисуются сразу, не дожидаясь следующего кадра
@@ -2214,8 +2036,7 @@ export function createTray3d(canvas, opts = {}) {
     try {
       ({ prog, dprog, DU, dustBuf, dustVao, sprog, U, SU, shTex, shFb, atlas } = initGL());
       dieMesh.clear();
-      floorMesh = rimMesh = cornerMesh = null;
-      initMaterials();
+      floorMesh = null;
       lost = false;
       built = '';
       if (W >= 2) sizeTo(W, Hh);
@@ -2259,7 +2080,6 @@ export function createTray3d(canvas, opts = {}) {
   }
 
   return {
-    ready,
     throw: throwDice,
     hold,
     gather,
@@ -2328,12 +2148,6 @@ export function createTray3d(canvas, opts = {}) {
       sizeWatch?.disconnect();
       lost = true;
       gl.getExtension('WEBGL_lose_context')?.loseContext();
-    },
-    /** @param {number} deg */
-    setTilt(deg) {
-      tiltDeg = deg;
-      camera();
-      wake();
     },
     /** Шаг времени снаружи (manual): мс. */
     advance(ms) {
@@ -2432,14 +2246,6 @@ function mesh(gl, data, old) {
   return { vao, n: data.length / 9, buf };
 }
 
-/** @param {WebGL2RenderingContext} gl @param {number[]} rgba */
-function solidTex(gl, rgba) {
-  const t = /** @type {WebGLTexture} */ (gl.createTexture());
-  gl.bindTexture(gl.TEXTURE_2D, t);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(rgba));
-  return t;
-}
-
 /** @param {WebGL2RenderingContext} gl @param {TexImageSource} img @param {boolean} repeat */
 function imageTex(gl, img, repeat) {
   const t = /** @type {WebGLTexture} */ (gl.createTexture());
@@ -2455,16 +2261,6 @@ function imageTex(gl, img, repeat) {
   const ext = gl.getExtension('EXT_texture_filter_anisotropic');
   if (ext) gl.texParameterf(gl.TEXTURE_2D, ext.TEXTURE_MAX_ANISOTROPY_EXT, 4);
   return t;
-}
-
-/** @param {string} src @returns {Promise<HTMLImageElement>} */
-function loadImage(src) {
-  return new Promise((res, rej) => {
-    const i = new Image();
-    i.onload = () => res(i);
-    i.onerror = rej;
-    i.src = src;
-  });
 }
 
 // ───────────── матрицы (по столбцам, как в GL) ─────────────

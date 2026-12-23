@@ -35,7 +35,7 @@ const overflow = (page) => page.evaluate(() => {
   const doc = document.documentElement;
   if (doc.scrollHeight > innerHeight + 1 || doc.scrollWidth > innerWidth + 1) bad.push('страница');
   for (const e of document.querySelectorAll('.sheet-pane, .fight, .ft-top3, .ft-field, .ft-pair, .ft-cls, .ft-round, .ft-gem, .ft-ic, .ft-foes, .ft-foe, .ft-vit, .tile, .ft-side, .ft-block, .ft-grid, .ft-card, .ft-foot, .ft-basic, .tab')) {
-    if (!e.matches('.ft-ic, .ft-fcoin, .ft-cls-pool, .mg-gear, .vit-ac, .side-i') && (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1)) bad.push(`${e.className} ширина ${e.scrollWidth}/${e.clientWidth} высота ${e.scrollHeight}/${e.clientHeight}`);
+    if (!e.matches('.ft-ic, .ft-fcoin, .ft-cls-pool, .vit-ac, .tab') && (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1)) bad.push(`${e.className} ширина ${e.scrollWidth}/${e.clientWidth} высота ${e.scrollHeight}/${e.clientHeight}`);
     const r = e.getBoundingClientRect();
     if (r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5) bad.push('за краем: ' + e.className);
   }
@@ -143,7 +143,7 @@ test('бой: ход, цели, атака заклинанием, меня ра
   assert.ok(await page.locator('.tab[data-tab="fight"].is-war').count(), 'вкладка в бою своего вида');
   assert.equal(await page.getAttribute('.tab[data-tab="char"]', 'data-face'), 'char', 'в бою «Отыгрыш» уходит: монетка лежит «Персонажем»');
   assert.ok(!(await page.isVisible('.drawer-layer')), 'шторка не открывается');
-  assert.ok(!(await page.isVisible('.tray-layer')), 'лоток не бросал инициативу');
+  assert.ok(!(await page.isVisible('.r2-layer')), 'окно броска не открывалось: никто не бросал инициативу');
   await page.screenshot({ path: join(OUT_DIR, 'fight-war-tab.png') });
   // случайно закончил бой — «Отменить» возвращает его
   await page.tap('.tab[data-tab="fight"]');

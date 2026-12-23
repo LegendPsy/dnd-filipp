@@ -1,5 +1,5 @@
-/* ── ВЕРСИЯ 2.0 левой шторки «Все броски» (engine/ui/side2.js; замысел в шапке того файла) ──
-   Ширина, корешок и поля — как у правой шторки 2.0 (magic2.css), поэтому плитка усиления выходит той же ширины, что на
+/* ── Вид левой шторки «Все броски» (engine/ui/side2.js; замысел в шапке того файла) ──
+   Ширина, корешок и поля — как у правой шторки (magic2.css), поэтому плитка усиления выходит той же ширины, что на
    «Бое». Высота всех плиток — --tile-h (.ft-new, windows.css). Проверка tests/ui/side2.test.js. */
 .side.side2 { width: min(calc(100vw - 44px), 430px); display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) 6px; }
 .side2 > .side-body { grid-area: 1 / 1; display: block; padding: calc(var(--safe-t) + 4px) 13px 16px calc(var(--safe-l) + 13px); scrollbar-width: none; position: relative; }
@@ -98,8 +98,8 @@
 .s2-row-s { font: 400 12.5px/1.25 var(--f-text); color: var(--c-ink-soft); }
 
 /* кнопка дела в окне усиления: нефрит, как «Использовать» (выбор Алексея 2026-12-23) */
-html[data-ui='2'] .sheet .si-do {
+html:root .sheet .si-do {
   width: fit-content; min-width: 178px; min-height: 44px; padding: 6px 18px; text-align: center; border-radius: 12px; color: #effaf4;
   border: 1px solid var(--use-line, rgba(130, 226, 186, .62)); background: linear-gradient(180deg, rgba(74, 176, 136, .62), rgba(34, 112, 86, .55));
 }
-html[data-ui='2'] .sheet .si-acts:has(.si-do + .si-do) .si-do { min-width: 0; }
+html:root .sheet .si-acts:has(.si-do + .si-do) .si-do { min-width: 0; }

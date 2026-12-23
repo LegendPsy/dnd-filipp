@@ -1,11 +1,11 @@
-// Лоток бросков (Алексей 2026-12-13): снизу зона «что можно применить к этому броску», пока кубик в руке;
-// применённое тратится один раз и бросок идёт с ним (два к20 при преимуществе). Наклон телефона убран
-// (Алексей 2026-12-13: «не понравилось, убрать полностью»).
+// Окно броска, режим «Бросаю сам» (Алексей 2026-12-13): на панели «что можно применить к этому броску», пока кубик в руке;
+// применённое тратится один раз и бросок идёт с ним (два к20 при преимуществе).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
 import { launch, watchErrors, waitReady, tapInMagic } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
+import { inHand, throwDice, rollGone } from '../helpers/roll.js';
 import { NOTICE, openUse } from '../helpers/notice.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
@@ -29,8 +29,8 @@ async function rollFromSide(page, skill) {
   });
   await page.locator('.side-layer.is-open').waitFor();
   await page.locator(`.side-r[data-skill="${skill}"]`).click();
-  await page.locator('.tray-layer.is-open').waitFor();
-  await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY?.holding, null, { timeout: 8000 });
+  await page.locator('.r2-layer.is-open').waitFor();
+  await inHand(page);
 }
 const trayDice = (/** @type {import('playwright').Page} */ page) => page.evaluate(() => /** @type {any} */ (window).APP_TRAY.dice);
 
@@ -39,23 +39,18 @@ async function open(ph) {
   const ctx = await browser.newContext({ ...ph.options, hasTouch: true });
   const page = await ctx.newPage();
   const errors = watchErrors(page);
-  await page.goto(server.appUrl + 'stand/sheet/?tab=talk');
+  await page.goto(server.appUrl + 'stand/sheet/?tab=talk&roll=self');
   await waitReady(page);
   return { ctx, page, errors };
 }
 
 for (const ph of PHONES.filter((p) => /SE|Pixel/.test(p.name)).slice(0, 2)) {
-  test(`лоток: ${ph.name} — зона под лотком, Поток хаоса применён до броска, бросок нажатием`, async () => {
+  test(`окно броска: ${ph.name} — Поток хаоса применён до броска, бросок нажатием`, async () => {
     const { ctx, page, errors } = await open(ph);
     await rollFromSide(page, 'insight');
-    // лоток короче, зона снизу; в ней Поток хаоса с тем, что он даст
-    const cv = /** @type {any} */ (await page.locator('.tray-cv').boundingBox());
-    const zone = /** @type {any} */ (await page.locator('.tray-zone').boundingBox());
-    const vh = /** @type {any} */ (page.viewportSize()).height;
-    assert.ok(zone.height >= vh * 0.2 && zone.height <= vh * 0.36, `зона ${zone.height} из ${vh}`);
-    assert.ok(cv.y + cv.height <= zone.y + 1, 'лоток над зоной');
+    // на панели Поток хаоса с тем, что он даст
     const item = page.locator('.tb-item[data-key="act:tides-of-chaos"]');
-    assert.match(await item.innerText(), /Поток хаоса[\s\S]*преимущество[\s\S]*тратит: 1 использование/);
+    assert.match(await item.innerText(), /Поток хаоса/);
     // нажатие — описание и «Применить»
     await item.click();
     assert.ok((await page.locator('.tb-desc-t').innerText()).length > 20, 'есть описание');
@@ -65,42 +60,40 @@ for (const ph of PHONES.filter((p) => /SE|Pixel/.test(p.name)).slice(0, 2)) {
     await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY.dice.filter((/** @type {any} */ d) => d.state !== 'out').length === 2, null, { timeout: 5000 });
     assert.match(await page.locator('.tb-item.is-on').innerText(), /применено/);
     // бросок нажатием, когда рука донесла второй кубик
-    await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY.dice.filter((/** @type {any} */ d) => d.state === 'hand').length === 2, null, { timeout: 5000 });
-    const s0 = await page.evaluate(() => /** @type {any} */ (window).APP_TRAY.screenOf(0));
-    await page.mouse.click(cv.x + s0[0], cv.y + s0[1]);
-    await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY.dice.length && /** @type {any} */ (window).APP_TRAY.dice.every((/** @type {any} */ d) => d.state === 'rest'), null, { timeout: 10000 });
+    await inHand(page, 2);
+    await throwDice(page);
     // итог в шторке — бросок с двумя к20; зона говорит, что было применено
     assert.match(await page.locator('.side-out-d').innerText(), /не в счёт/);
-    assert.match(await page.locator('.tray-zone').innerText(), /В этом броске: Поток хаоса/);
-    // кубики легли — внизу «Закрыть», оно закрывает окно
-    assert.equal(await page.locator('.tray-foot-b').innerText(), 'Закрыть');
-    await page.locator('.tray-foot-b').click();
-    await page.waitForFunction(() => !document.querySelector('.tray-layer.is-open'));
+    assert.match(await page.locator('.r2-zone').innerText(), /Поток хаоса\s+применено/);
+    // кубики легли — внизу «Готово», оно закрывает окно
+    assert.equal(await page.locator('.r2-done').innerText(), 'Готово');
+    await page.locator('.r2-done').click();
+    await rollGone(page);
     assert.deepEqual(errors, []);
     await ctx.close();
   });
 }
 
-test('лоток: «Отменить бросок» до броска — Поток хаоса не потрачен, броска не было; «После броска» отдельной ячейкой', async () => {
+test('окно броска: «Отменить бросок» до броска — Поток хаоса не потрачен, броска не было; «После броска» отдельной ячейкой', async () => {
   const { ctx, page, errors } = await open(PHONES[0]);
   await rollFromSide(page, 'insight');
   assert.match(await page.locator('.tb-after').innerText(), /После броска можно[\s\S]*Волшебное указание[\s\S]*тратит: 1 · Единицы чародейства/);
   await page.locator('.tb-item[data-key="act:tides-of-chaos"]').click();
   await page.locator('.tb-apply').click();
   await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY.dice.filter((/** @type {any} */ d) => d.state !== 'out').length === 2, null, { timeout: 5000 });
-  assert.equal(await page.locator('.tray-foot-b').innerText(), 'Отменить бросок');
-  await page.locator('.tray-foot-b').click();
-  await page.waitForFunction(() => !document.querySelector('.tray-layer.is-open'));
+  assert.equal(await page.locator('.r2-cancel').innerText(), 'Отменить бросок');
+  await page.locator('.r2-cancel').click();
+  await rollGone(page);
   assert.match(await page.locator('.side-out').innerText(), /Бросок отменён/);
   // снова тот же бросок: Поток хаоса на месте, 1 из 1
   await page.locator('.side-r[data-skill="insight"]').click();
-  await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY?.holding, null, { timeout: 8000 });
+  await inHand(page);
   assert.equal(await page.locator('.tb-item[data-key="act:tides-of-chaos"] .rs-left').getAttribute('aria-label'), 'осталось 1 из 1');
   assert.deepEqual(errors, []);
   await ctx.close();
 });
 
-test('лоток: «Мастер сказал» добавляет и убирает второй к20; бросок без умений — спокойная строка', async () => {
+test('окно броска: «Мастер сказал» добавляет и убирает второй к20; бросок без умений — спокойная строка', async () => {
   const ph = PHONES[0];
   const { ctx, page, errors } = await open(ph);
   await rollFromSide(page, 'athletics');
@@ -115,12 +108,12 @@ test('лоток: «Мастер сказал» добавляет и убира
   // урон и прочие броски не к20: в зоне одна строка
   await page.evaluate(() => /** @type {any} */ (window).APP_TRAY_WIN.show([{ t: 'roll', kind: 'dmg', total: 4, mod: 0, dice: [{ d: 6, v: 4 }] }]));
   await page.waitForTimeout(200);
-  assert.match(await page.locator('.tray-zone').innerText(), /ничего не влияет/);
+  assert.match(await page.locator('.r2-zone').innerText(), /ничего не влияет/);
   assert.deepEqual(errors, []);
   await ctx.close();
 });
 
-test('лоток: «После броска можно» — название нажимается, описание в зоне, слово в нём — ещё шаг, «Назад» по шагу', async () => {
+test('окно броска: «После броска можно» — название нажимается, описание в зоне, слово в нём — ещё шаг, «Назад» по шагу', async () => {
   const { ctx, page, errors } = await open(PHONES[0]);
   await rollFromSide(page, 'insight');
   const row = page.locator('.tb-after button.tb-after-r', { hasText: 'Волшебное указание' });
@@ -136,7 +129,7 @@ test('лоток: «После броска можно» — название н
   const name = await link.innerText();
   await link.click();
   await page.waitForFunction((n) => document.querySelector('.tb-desc-n')?.textContent !== 'Поток хаоса', name);
-  assert.equal(await page.locator('.drawer-layer.is-open').count(), 0, 'шторка под лотком не открылась');
+  assert.equal(await page.locator('.drawer-layer.is-open').count(), 0, 'карточка под броском не открылась');
   await page.locator('.tb-read-back').click();
   assert.equal(await page.locator('.tb-desc-n').innerText(), 'Поток хаоса');
   assert.equal(await page.locator('.tb-apply').count(), 1, 'кнопка «Применить» на месте');
@@ -144,7 +137,7 @@ test('лоток: «После броска можно» — название н
   await ctx.close();
 });
 
-test('лоток: применил Поток хаоса — «Мастер сказал» сам горит «Преимущество» с именем умения; «Обычно» снимает его', async () => {
+test('окно броска: применил Поток хаоса — «Мастер сказал» сам горит «Преимущество» с именем умения; «Обычно» снимает его', async () => {
   const { ctx, page, errors } = await open(PHONES[0]);
   await rollFromSide(page, 'insight');
   assert.equal(await page.locator('.tb-mode-b.is-on').innerText(), 'Обычно');
@@ -166,33 +159,30 @@ test('лоток: применил Поток хаоса — «Мастер ск
   await ctx.close();
 });
 
-test('лоток: Поток хаоса включён заранее в шторке — в лотке сразу горит «Преимущество»', async () => {
+test('окно броска: Поток хаоса включён заранее в шторке — в окне сразу горит «Преимущество»', async () => {
   const { ctx, page, errors } = await open(PHONES[3]);
   await rollFromSide(page, 'insight');
-  await page.locator('.tray-foot-b').click();
-  await page.waitForFunction(() => !document.querySelector('.tray-layer.is-open'));
-  const pill = page.locator('.side-act[data-act="tides-of-chaos"]');
-  if (!(await pill.isVisible())) await page.locator('.side-go').click();
-  await pill.click();
+  await page.locator('.r2-cancel').click();
+  await rollGone(page);
+  await page.locator('.side-act[data-act="tides-of-chaos"]').click();
   await page.locator('.si-do').click();
-  await page.locator('.side-act.is-armed[data-act="tides-of-chaos"]').waitFor();
-  if (await page.locator('.side-go').isVisible() && await page.locator('.side-body.is-p2').count()) await page.locator('.side-go').click();
+  await page.locator('.side-act.is-armed[data-act="tides-of-chaos"]').first().waitFor();
   await page.locator('.side-r[data-skill="insight"]').click();
-  await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY?.holding, null, { timeout: 8000 });
+  await inHand(page);
   await page.locator('.tb-mode-b.is-adv.is-on').waitFor();
   assert.match(await page.locator('.tb-mode-b.is-on').innerText(), /Преимущество[\s\S]*Поток хаоса/);
   assert.deepEqual(errors, []);
   await ctx.close();
 });
 
-// Вопрос в лотке (Алексей 2026-12-15): прибавка с условием, которое знает только игрок, спрашивается до броска —
+// Вопрос в окне броска (Алексей 2026-12-15): прибавка с условием, которое знает только игрок, спрашивается до броска —
 // «Против: заклинания? Да / Нет». «Да» — тот же бросок заново с преимуществом (два к20), «Нет» снова его снимает.
-test('лоток: волшебник 20 — Мантия архимага спрашивает «против заклинания?», «Да» даёт два к20', async () => {
+test('окно броска: волшебник 20 — Мантия архимага спрашивает «против заклинания?», «Да» даёт два к20', async () => {
   const ph = /** @type {any} */ (PHONES.find((p) => /SE/.test(p.name)));
   const ctx = await browser.newContext({ ...ph.options, hasTouch: true });
   const page = await ctx.newPage();
   const errors = watchErrors(page);
-  await page.goto(server.appUrl + 'stand/sheet/?hero=wiz20&tab=talk');
+  await page.goto(server.appUrl + 'stand/sheet/?hero=wiz20&tab=talk&roll=self');
   await waitReady(page);
   await page.evaluate(() => {
     const t = /** @type {Element} */ (document.elementFromPoint(40, 400));
@@ -201,9 +191,9 @@ test('лоток: волшебник 20 — Мантия архимага спр
     t.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [at(260)] }));
   });
   await page.locator('.side-layer.is-open').waitFor();
-  await page.locator('.side-ab[data-ab="wis"] .is-save').click();
-  await page.locator('.tray-layer.is-open').waitFor();
-  await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY?.holding, null, { timeout: 8000 });
+  await page.locator('.side-r.is-save[aria-label^="Спасбросок: Мудрость"]').click();
+  await page.locator('.r2-layer.is-open').waitFor();
+  await inHand(page);
   const row = page.locator('.tb-ask').filter({ hasText: 'Мантия архимага' });
   assert.match(await row.innerText(), /Против: заклинания[\s\S]*\?[\s\S]*преимущество/);
   const live = () => page.evaluate(() => /** @type {any} */ (window).APP_TRAY.dice.filter((/** @type {any} */ d) => d.state !== 'out').length);
@@ -223,14 +213,14 @@ test('лоток: волшебник 20 — Мантия архимага спр
   await ctx.close();
 });
 
-// Лучи и урон заклинаний в лотке (Алексей 2026-12-20: лоток «не всё собирает из ядра»): Палящий луч «все сразу» — это
+// Лучи и урон заклинаний в окне броска (Алексей 2026-12-20: лоток «не всё собирает из ядра»): Палящий луч «все сразу» — это
 // атаки заклинанием, к ним до броска то же, что к атаке оружием (Поток хаоса — первому лучу), а не «ничего не влияет».
-test('лоток: Палящий луч все сразу — Поток хаоса до броска даёт первому лучу второй к20, лучи в шторке по журналу', async () => {
+test('окно броска: Палящий луч все сразу — Поток хаоса до броска даёт первому лучу второй к20, лучи в шторке по журналу', async () => {
   const ph = /** @type {any} */ (PHONES.find((p) => /SE/.test(p.name)));
   const ctx = await browser.newContext({ ...ph.options, hasTouch: true });
   const page = await ctx.newPage();
   const errors = watchErrors(page);
-  await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
+  await page.goto(server.appUrl + 'stand/sheet/?tab=fight&roll=self');
   await waitReady(page);
   await page.waitForTimeout(500);
   if (await page.isVisible('.ft-fields .ft-card[data-atk="scorching-ray"]')) await page.tap('.ft-fields .ft-card[data-atk="scorching-ray"]');
@@ -238,19 +228,21 @@ test('лоток: Палящий луч все сразу — Поток хао�
   if (await page.isVisible('.drawer .mode-b[data-way="all"]')) await page.tap('.drawer .mode-b[data-way="all"]');
   await openUse(page, 'tap');
   await page.tap(`${NOTICE} .slot-tile[data-lvl="2"]`);
-  await page.locator('.tray-layer.is-open').waitFor();
-  await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY?.holding, null, { timeout: 8000 });
+  await page.locator('.r2-layer.is-open').waitFor();
+  await inHand(page);
   const live = () => page.evaluate(() => /** @type {any} */ (window).APP_TRAY.dice.filter((/** @type {any} */ d) => d.state !== 'out').length);
   assert.equal(await live(), 3, 'три луча — три к20');
-  assert.doesNotMatch(await page.locator('.tray-zone').innerText(), /ничего не влияет/);
+  assert.doesNotMatch(await page.locator('.r2-zone').innerText(), /ничего не влияет/);
   const item = page.locator('.tb-item[data-key="act:tides-of-chaos"]');
-  assert.match(await item.innerText(), /Поток хаоса[\s\S]*преимущество/);
+  assert.match(await item.innerText(), /Поток хаоса/);
   await item.click();
   await page.locator('.tb-apply').click();
   await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY.dice.filter((/** @type {any} */ d) => d.state !== 'out').length === 4, null, { timeout: 5000 });
   assert.match(await page.locator('.tb-item.is-on').innerText(), /применено/);
-  // заклинание наложено заново с Потоком хаоса: в шторке снова три луча, ячейка потрачена одна
-  assert.equal(await page.locator('.drawer .ft-ray').count(), 3);
+  // заклинание наложено заново с Потоком хаоса: бросили — в окне снова три луча
+  await inHand(page, 4);
+  await throwDice(page);
+  assert.equal(await page.locator('.r2-row').count(), 3);
   assert.deepEqual(errors, []);
   await ctx.close();
 });

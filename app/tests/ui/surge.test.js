@@ -23,12 +23,12 @@ test('волна: к20 по просьбе мастера, на «1» — стр
   const errors = watchErrors(page);
   await page.goto(server.appUrl + 'stand/sheet/');
   await waitReady(page);
-  await page.click('.res-b[data-res="tides-of-chaos"]');
+  await page.click('.p2-st[data-res="tides-of-chaos"]');
   await page.locator('.drawer-title', { hasText: 'Волна дикой магии' }).waitFor();
   await page.click('.drawer .go:has-text("Мастер попросил к20")');
-  const note = page.locator('.drawer .gr-note').first();
-  await note.waitFor();
-  assert.match(await note.textContent() || '', /к20: \d+/);
+  // выпала не единица — «к20: N. Волны нет»; единица сразу зовёт к таблице
+  await page.locator('.drawer .gr-note, .drawer .go:has-text("Бросить к100")').first().waitFor();
+  assert.match(await page.locator('.drawer-body').innerText(), /к20: \d+|к100/);
   let surged = false;
   for (let i = 0; i < 200 && !surged; i++) {
     if (await page.locator('.drawer .gr-h', { hasText: 'к100' }).count()) { surged = true; break; }

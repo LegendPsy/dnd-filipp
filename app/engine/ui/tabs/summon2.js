@@ -1,6 +1,5 @@
-// Вкладка «Призванные», версия 2.0 (Алексей 2026-12-23: «нужно разработать усовершенствованную версию 2.0 раздела
-// призванных»). Включается переключателем «Настройки» → «Вид приложения» (engine/ui/ver.js); нынешняя вкладка — tabs/summon.js,
-// она не меняется.
+// Вкладка «Призванные», «Лист существа» (Алексей 2026-12-23: «нужно разработать усовершенствованную версию 2.0 раздела
+// призванных»). Окна и шаги атаки — tabs/summon.js.
 //
 // ЗАМЫСЕЛ. Раньше вкладка была списком карточек, а всё дело жило в окне существа с пятью разделами и прокруткой: атака
 // волка — это карточка, раздел, прокрутка, кнопка. Теперь ЛИСТ СУЩЕСТВА СТОИТ ПРЯМО НА ВКЛАДКЕ, как «Бой» у героя:
@@ -33,7 +32,7 @@ import { markPlace, wholeWords } from '../place.js';
 import { beingGlyph } from '../being-signs.js';
 import { signed } from '../words.js';
 import {
-  sumList, leftWord, sumSheet, sumPlay, atkStart, useNow, useNote, abWord, callCard, dmgLine, SUM_BASIC, speedList,
+  sumList, leftWord, sumSheet, sumPlay, atkStart, useNow, useNote, abWord, callSheet, dmgLine, SUM_BASIC, speedList,
 } from './summon.js';
 
 /** @typedef {{s: any, name: string}} Being */
@@ -537,12 +536,13 @@ function basicCard(ctx, uid, a) {
 function callBtn(ctx) {
   const items = summonPlaces(ctx.sheet, ctx.rules).call.items;
   if (!items.length) return null;
+  /** @type {any[]} */
   const list = items.map((r) => (r.kind === 'spell' ? { kind: 'spell', rec: r.rec, sp: r.sp, cost: r.cost } : { kind: 'act', act: r.act, cost: r.cost }));
   const b = btn('ft-basic sm2-call', () => ctx.drawer.show({
     title: 'Призвать', sub: 'заклинания и умения призыва', cls: 'ft-new',
     body: (box) => {
       const g = markPlace(el('div', 'ft-grid sm2-acts'), 'sum.call');
-      for (const c of list) g.append(callCard(ctx, c));
+      for (const c of list) g.append(tile(ctx, c, () => callSheet(ctx, c))); // подпись «кто придёт» даёт сама плитка
       box.append(g);
       requestAnimationFrame(() => wholeWords(g));
     },

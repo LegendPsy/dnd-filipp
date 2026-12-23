@@ -3,7 +3,6 @@
 //  — имя любой вещи из правил входит в плитку целиком на самом узком телефоне;
 //  — каждая вещь на листе один раз; закладки докатывают, а не прячут; поиск ищет по всей сумке;
 //  — удержание переносит вещь «Под рукой» и обратно; «Надеть» и «Настроиться» есть в карточке, примерка говорит правду;
-//  — нынешний вид не затронут.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
@@ -16,7 +15,7 @@ import { rules2014 } from '../../rules/2014/index.js';
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
 
-before(async () => { server = await startServer(); browser = await launch({ ui: '2' }); });
+before(async () => { server = await startServer(); browser = await launch(); });
 after(async () => { await browser?.close(); await server?.close(); });
 
 /** @param {string} q @param {{ph?: typeof PHONES[number], own?: any, b?: import('playwright').Browser}} [o] */
@@ -172,7 +171,7 @@ test('карточка: надеть, примерка совпадает с т�
   await ctx.close();
 });
 
-test('пустая сумка говорит, что сделать; находку не примерить; нынешний вид прежний', async () => {
+test('пустая сумка говорит, что сделать; находку не примерить', async () => {
   const e = await open('tab=bag', { own: hero([]) });
   assert.match(await e.page.locator('.b2-say').innerText(), /Находка/);
   await e.ctx.close();
@@ -182,11 +181,6 @@ test('пустая сумка говорит, что сделать; наход�
   await h.page.waitForTimeout(350);
   assert.equal(await h.page.locator('.it-try, .it-wear').count(), 0);
   await h.ctx.close();
-  const b1 = await launch({ ui: '1' });
-  const n = await open('tab=bag&hero=hoard', { b: b1 });
-  assert.equal(await n.page.locator('.b2').count(), 0);
-  assert.ok(await n.page.locator('.bg-it').count() > 20);
-  await b1.close();
 });
 
 test('заряды и заклинания вещи — в её карточке, откуда ни открыть; кнопки не повторяются; ещё не работает — сказано, что сделать', async () => {

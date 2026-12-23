@@ -18,12 +18,9 @@ const HAND = /'ft-card-nm'|btn\('(ft-card|mg-sp|mg-act|mg-item|mg-ft|tb-item)[ '
 
 /**
  * ДОЛГ: окно → сколько мест ещё собирает плитку само. Только уменьшать.
- * summon.js: карточка призванного существа (не заклинание и не умение).
  * @type {Record<string, number>}
  */
-const DEBT = {
-  'tabs/summon.js': 2,
-};
+const DEBT = {};
 
 /** @param {string} dir @param {string} [pre] @returns {string[]} */
 const files = (dir, pre = '') => readdirSync(dir, { withFileTypes: true }).flatMap((d) =>

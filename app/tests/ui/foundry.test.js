@@ -23,11 +23,8 @@ after(async () => {
 const fits = (page) => page.evaluate(() => {
   /** @type {string[]} */
   const bad = [];
-  // листается только справочное «Языки и владения» (строки по 44 точки): всё остальное, с «Отдыхом», видно сразу
-  const paneBottom = /** @type {Element} */ (document.querySelector('.sheet-pane')).getBoundingClientRect().bottom;
-  const onlyProfs = [...document.querySelectorAll('.char > :not(.ch-profs)')].every((k) => k.getBoundingClientRect().bottom <= paneBottom + 0.5);
-  for (const e of document.querySelectorAll('.sheet-pane, .char, .char > *')) {
-    if (onlyProfs && e.matches('.sheet-pane, .char, .ch-profs')) continue;
+  // лист листается внутри себя (.p2-top), сам он и низ с «Отдыхом» стоят на месте
+  for (const e of document.querySelectorAll('.sheet-pane, .p2, .p2-now')) {
     if (e.scrollHeight > e.clientHeight + 1) bad.push('прокрутка: ' + e.className);
     if (e.getBoundingClientRect().bottom > innerHeight + 0.5) bad.push('за краем: ' + e.className);
   }
@@ -53,7 +50,7 @@ for (const ph of PHONES) {
     assert.ok(gap < 4, `справа в ряду кнопка того, что действует, до края (зазор ${gap.toFixed(1)})`);
     await page.waitForTimeout(300);
     assert.deepEqual(await fits(page), []);
-    assert.equal(await page.locator('.ch-pins, .char .pins').count(), 0, 'на «Персонаже» любимого нет (Алексей 2026-12-19)');
+    assert.equal(await page.locator('.p2 .pins, .p2 [data-pin]').count(), 0, 'на «Персонаже» любимого нет (Алексей 2026-12-19)');
     await page.screenshot({ path: join(OUT_DIR, `foundry-no-pins-${ph.name.replace(/\W+/g, '-')}.png`) });
     assert.deepEqual(errors, []);
     await ctx.close();
@@ -82,11 +79,10 @@ test('история бросков: бросок навыка попадает 
     t.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [at(260)] }));
   });
   await page.locator('.side-layer.is-open .side-r[data-skill="stealth"]').click();
-  // нажатие по лотку: рука бросает сама; кубик лёг — под окном кнопка «История бросков»
-  await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY?.dice.every((/** @type {any} */ d) => d.state === 'hand'), null, { timeout: 8000 });
-  await page.locator('.tray-cv').click();
-  await page.locator('.tray-sum.is-shown').waitFor({ timeout: 15000 });
-  await page.locator('.tray-hist').click();
+  // кубик летит сам; лёг — в окне броска кнопка «История»
+  await page.locator('.r2-res.is-shown').waitFor({ timeout: 15000 });
+  await page.waitForFunction(() => !(/** @type {any} */ (window).APP_TRAY.busy));
+  await page.locator('.r2-hist').click();
   await page.locator('.hist-r').first().waitFor();
   const first = await page.locator('.hist-r').first().innerText();
   assert.match(first, /Проверка: Скрытность/);
@@ -141,18 +137,22 @@ test('предметы: стрелы… кинжалы в рюкзак — ви�
   await page.goto(server.appUrl + 'stand/sheet/?tab=bag');
   await waitReady(page);
   // набор путешественника → разобрать: появится рюкзак
-  await page.locator('.bg-it', { hasText: 'Набор путешественника' }).click();
+  await page.locator('.b2-it', { hasText: 'Набор путешественника' }).click();
   await page.locator('.drawer .go', { hasText: 'Разобрать набор' }).click();
-  await page.locator('.bg-it', { hasText: 'Рюкзак' }).waitFor();
-  await page.locator('.bg-it', { hasText: 'Кинжал' }).click();
+  await page.locator('.b2-it', { hasText: 'Рюкзак' }).waitFor();
+  await page.locator('.b2-it', { hasText: 'Кинжал' }).click();
+  await page.locator('.drawer .it-care button', { hasText: 'В сумку' }).click();
   await page.locator('.drawer .ft-chip', { hasText: 'В «Рюкзак»' }).click();
   await page.locator('.drawer .ft-chip', { hasText: 'Достать из «Рюкзак»' }).waitFor();
   await page.locator('.drawer-close').click();
   await page.waitForTimeout(350);
-  const inside = page.locator('.bg-it.is-in', { hasText: 'Кинжал' });
+  const inside = page.locator('.b2-it', { hasText: 'Кинжал' });
   await inside.waitFor();
   assert.match(await inside.innerText(), /в «Рюкзак»/);
-  assert.match(await page.locator('.bg-it', { hasText: 'Рюкзак' }).first().innerText(), /внутри 2 фунта из 30 фунтов|внутри 2 фунта из 30/);
+  const pack = page.locator('.b2-it', { has: page.locator('.ft-card-nm', { hasText: /^Рюкзак/ }) });
+  assert.match(await pack.innerText(), /внутри \d+/);
+  await pack.click();
+  assert.match((await page.locator('.drawer-body').innerText()).replace(/\u00a0/g, ' '), /влезает 30 фунтов[\s\S]*Сейчас[\s\S]*2 фунта/);
   await page.screenshot({ path: join(OUT_DIR, 'foundry-bag.png') });
   assert.deepEqual(errors, []);
   await ctx.close();

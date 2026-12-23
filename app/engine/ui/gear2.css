@@ -1,4 +1,4 @@
-/* ── ВЕРСИЯ 2.0 «Экипировки» (engine/ui/tabs/gear2.js; замысел в шапке того файла) и «примерка» (tryon.js) ──
+/* ── Вид «Экипировки» (engine/ui/tabs/gear2.js; замысел в шапке того файла) и «примерка» (tryon.js) ──
    Места вокруг образа шириной (экран − 86) / 3, высотой с плитку; лотки — две плитки «Боя», поля и промежуток те же, что
    у полей «Боя» (поля 13, промежуток 24). Плитка вещи и пустое место описаны в bag2.css. Проверка tests/ui/gear2.test.js. */
 .gear.g2 { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 0; max-width: none; }
@@ -49,7 +49,7 @@
 .try-n, .try-to { color: var(--c-ink-soft); }
 .try-c.is-up :is(b, .try-a) { color: var(--mk-adv); }
 .try-c.is-low :is(b, .try-a) { color: var(--mk-dis); }
-.try-a { font: 400 9px/1 var(--f-text); }
+.try-a { font: 400 11px/1 var(--f-text); }
 .try-tune { color: var(--c-ink-soft); font-size: 12px; }
 .it-try { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin-top: 10px; }
 .it-try-n { font: 400 13px/1.25 var(--f-text); color: var(--c-ink-soft); }

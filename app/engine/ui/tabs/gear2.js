@@ -1,4 +1,4 @@
-// «ЭКИПИРОВКА» ВЕРСИИ 2.0 (2026-12-23; нынешний вид — tabs/gear.js, выбор в «Настройках», ver.js).
+// «ЭКИПИРОВКА» (2026-12-23). Окна мест — tabs/gear.js.
 //
 // ЗАМЫСЕЛ. Экран отвечает на три вопроса сверху вниз: что на мне, что работает от настройки, чем я бьюсь.
 //  • Образ героя в центре, вокруг него шесть мест: слева руки и защита, справа одежда, украшения, сумки (расклад выбрал
@@ -201,7 +201,14 @@ function attuneTray(ctx) {
     b.append(el('span', '', 'Настроиться'), el('small', '', `свободно ${max - on.length}`));
     tray.append(b);
   }
-  sec.append(headEl('Настройка', pips), tray);
+  /** @type {HTMLElement} */
+  let side = pips;
+  if (on.length >= max) { // свободного гнезда нет: окно «Настройка» (сколько можно и откуда предел) открывает сам желобок
+    side = btn('b2-edit g2-full', () => attuneSheet(ctx));
+    side.setAttribute('aria-label', `Настройка: занято ${on.length} из ${max}`);
+    side.append(pips, el('span', 'b2-edit-go', '›'));
+  }
+  sec.append(headEl('Настройка', side), tray);
   return sec;
 }
 

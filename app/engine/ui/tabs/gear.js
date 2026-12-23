@@ -1,24 +1,18 @@
-// Вкладка «Экипировка»: образ героя, вокруг виды вещей, ниже оружие наготове к бою.
-// Вариант А «Образ в центре, виды вещей вокруг» (Алексей 2026-12-19): места не по частям тела (у кентавра копыта,
-// у тортла панцирь), а по видам вещей: Оружие (руки), Защита, Одежда, Украшения, Сумки. Пустых мест «Сапоги»
-// на экране нет: плитка вида показывает только надетое, разновидности — в шторке вида. Образ рисуется кодом
-// по телу расы (человек, малый рост, кентавр, панцирь, крылья), только силуэт без отметок; потом может смениться картинкой игрока.
-// Экран не растёт от размера сумки: длинный список «Наготове» листается сам.
-// Нажатие на место сначала показывает, что там и что можно взять; взять, надеть, снять — кнопками из шторки.
+// Окна «Экипировки»: место на образе (что там, что можно взять), настройка на вещи. Сама вкладка — tabs/gear2.js.
+// Места не по частям тела (у кентавра копыта, у тортла панцирь), а по видам вещей: Оружие (руки), Защита, Одежда,
+// Украшения, Сумки (Алексей 2026-12-19).
+// Нажатие на место сначала показывает, что там и что можно взять; взять, надеть, снять — кнопками из окна.
 // Экран ничего не решает сам: куда что кладётся и что из этого следует, считает ядро (item.wear, item.off, derive).
 
 import { DAMAGE } from '../../format/dict.js';
 import { signed } from '../words.js';
 import { el, btn, say } from './parts.js';
-import { recOf, nameOf, facts, dice, textBlock, itemSheet, CAT_WORDS, FOCUS_WORDS, SLOT_WORDS } from './bag.js';
-import { chargeBlock, takeNote } from './charges.js';
+import { recOf, nameOf, dice, itemSheet, CAT_WORDS, SLOT_WORDS } from './bag.js';
+import { takeNote } from './charges.js';
 import { markHead } from '../marks.js';
-import { acSheet } from './ac.js';
 import { srcRef, descLink } from '../desc.js';
 import { featuresAt } from '../../format/hero.js';
 import { naturalSlot, wornKind, kindAt, SLOT_KIND } from '../../core/wear.js';
-import { actsOf } from '../drawer.js';
-import { isV2 } from '../ver.js';
 import { tryOn, tryLine } from '../tryon.js';
 import { tileOf, tileEl } from '../tile.js';
 import { wholeWords } from '../place.js';
@@ -170,34 +164,6 @@ export function troubleOf(ctx, it) {
   return null;
 }
 
-/**
- * @param {HTMLElement} pane
- * @param {import('../sheet.js').SheetCtx} ctx
- */
-export function mountGear(pane, ctx) {
-  // вариант А «Образ в центре» (выбор Алексея 2026-12-19): слева руки и защита, в центре образ героя и Класс доспеха,
-  // справа одежда, украшения, сумки; ниже — оружие наготове списком (на «Бое» видно только его).
-  const box = el('div', 'gear gq');
-  pane.append(box);
-  const top = el('section', 'gq-top gq-dollbox');
-  const doll = el('div', 'gq-doll');
-  const left = el('div', 'gq-col gq-col-l');
-  const both = at(ctx, 'both')[0];
-  left.append(placeCard(ctx, 'main', both ? 'gq-hand gq-tile gq-both' : 'gq-hand gq-tile', true));
-  if (!both) left.append(placeCard(ctx, 'off', 'gq-hand gq-tile', true));
-  left.append(kindTile(ctx, 'protect'));
-  const right = el('div', 'gq-col gq-col-r');
-  for (const k of ['clothes', 'jewel', 'bags']) right.append(kindTile(ctx, k));
-  doll.append(left, figure(ctx), right);
-  // под образом: настройка слева, «+ надеть» справа — кнопка всегда на виду, сколько бы ни было вещей
-  const under = el('div', 'gq-under');
-  const add = btn('gq-chip gq-chip-add', () => placesSheet(ctx));
-  add.textContent = '+ надеть';
-  under.append(attuneBtn(ctx), add);
-  top.append(doll, under);
-  box.append(top, readyBlock(ctx));
-}
-
 // ——— оружие наготове ———
 
 /**
@@ -219,68 +185,6 @@ export function readyGroups(ctx) {
   }
   // в руках — первыми
   return [...by.values()].sort((x, y) => Number(y.held) - Number(x.held));
-}
-
-/** Все виды оружия в сумке (по одному на вид). @param {any} ctx */
-const weaponKinds = (ctx) => new Set((ctx.sheet.attacks || []).filter((/** @type {any} */ a) => a.kind === 'weapon').map((/** @type {any} */ a) => a.with));
-
-/** Подпись строки оружия: урон, дистанция броска. @param {any} a */
-function weaponHint(a) {
-  return [
-    `${dice(a.dmg).replace(/ - /g, ' − ')} ${(DAMAGE[a.t] || '').toLowerCase()}`,
-    a.range === 'ranged' && a.rng ? `${a.rng[0]}/${a.rng[1]} футов` : '',
-    a.throw && !a.throw.impro ? `метнуть ${a.throw.rng[0]}/${a.throw.rng[1]}` : '',
-  ].filter(Boolean).join(' · ');
-}
-
-/** Блок «Наготове к бою»: список подготовленного оружия, отметка снимает, «+ Подготовить ещё». @param {any} ctx */
-function readyBlock(ctx) {
-  const sec = el('section', 'gq-sec gq-ready');
-  const groups = readyGroups(ctx);
-  const head = el('div', 'gq-head');
-  head.append(el('h2', 'gq-title', `Наготове к бою · ${groups.length}`), el('span', 'gq-note', 'на «Бое» только это'));
-  sec.append(head);
-  const list = el('div', 'gq-list');
-  const out = el('p', 'gq-out');
-  for (const g of groups) {
-    const row = el('div', 'gq-row');
-    row.dataset.with = g.a.with;
-    // отметка: снять с «Наготове» (вещь остаётся в сумке)
-    const tick = btn('gq-tick is-on', () => {
-      for (const uid of g.uids) {
-        const r = ctx.play({ t: 'item.ready', uid, on: false });
-        if (r.no) { out.textContent = r.no.n; return; }
-      }
-      ctx.redraw();
-    });
-    tick.setAttribute('aria-label', `Убрать из «Наготове»: ${g.a.n}`);
-    tick.setAttribute('aria-pressed', 'true');
-    // сама строка — описание вещи
-    const body = btn('gq-body', () => itemSheet(ctx, g.a.uid));
-    const t = el('span', 'gq-t');
-    t.append(el('b', 'gq-n', `${g.a.n}${g.n > 1 ? ` × ${g.n}` : ''}`), el('span', 'gq-h', weaponHint(g.a)));
-    body.append(t);
-    if (g.held) body.append(el('span', 'gq-badge', g.a.eq === 'both' ? 'в руках' : 'в руке'));
-    else if (g.away) body.append(el('span', 'gq-badge is-away', g.away === g.n ? 'брошено' : `брошено ${g.away}`));
-    row.append(tick, body);
-    list.append(row);
-  }
-  if (!groups.length) list.append(el('p', 'gq-empty', weaponKinds(ctx).size ? 'Ничего не подготовлено: на «Бое» атак оружием нет. Нажмите ниже и отметьте, чем будете биться.' : 'Оружия в сумке нет. Добавьте его на вкладке «Предметы».'));
-  sec.append(list);
-  const rest = weaponKinds(ctx).size - groups.length;
-  if (weaponKinds(ctx).size) {
-    const add = btn('gq-add gr-rdy', () => readySheet(ctx));
-    add.textContent = rest > 0 ? `+ Подготовить ещё · в сумке ${rest} ${plural(rest, 'вид', 'вида', 'видов')} оружия` : 'Всё оружие наготове · изменить';
-    sec.append(add);
-  }
-  sec.append(out);
-  return sec;
-}
-
-/** @param {number} n @param {string} one @param {string} few @param {string} many */
-function plural(n, one, few, many) {
-  const d = n % 10, h = n % 100;
-  return d === 1 && h !== 11 ? one : d >= 2 && d <= 4 && (h < 12 || h > 14) ? few : many;
 }
 
 // ——— виды вещей вокруг образа ———
@@ -306,38 +210,6 @@ const ORDER = ['armor', 'shield', 'cloak', 'feet', 'head', 'hands', 'wrists', 'b
 export function wornOf(ctx, kind) {
   const items = (ctx.hero.bag?.items || []).filter((/** @type {any} */ x) => x.eq !== undefined && kindAt(x.eq, recOf(ctx, x)) === kind);
   return items.sort((/** @type {any} */ a, /** @type {any} */ b) => ORDER.indexOf(a.eq) - ORDER.indexOf(b.eq));
-}
-
-/**
- * Плитка вида: подпись и сколько надето, первая вещь целиком, остальные числом. Пустая — «ничего»: нажмите, чтобы надеть.
- * @param {any} ctx @param {string} kind
- */
-function kindTile(ctx, kind) {
-  const list = wornOf(ctx, kind);
-  const body = bodyOf(ctx);
-  const b = btn('gr-card gq-tile gq-kind', () => kindSheet(ctx, kind));
-  b.dataset.kind = kind;
-  const head = el('span', 'gq-tl');
-  head.append(el('span', '', KIND[kind].n));
-  if (list.length) head.append(el('b', 'gq-tc', String(list.length)));
-  b.append(head);
-  const armor = list.find((/** @type {any} */ x) => x.eq === 'armor');
-  if (kind === 'protect' && !armor) {
-    // без доспеха: у тортла панцирь, у остальных так и сказано
-    b.append(el('span', 'gq-tn' + (body.shell ? '' : ' is-none'), body.shell ? 'Панцирь' : 'Без доспеха'));
-    if (list.length) b.append(el('span', 'gq-tm', 'щит в руке'));
-  } else if (list.length) {
-    b.append(el('span', 'gq-tn', nameOf(ctx, list[0])));
-    if (kind === 'protect' && list.length > 1) b.append(el('span', 'gq-tm', 'щит в руке'));
-    else if (list.length > 1) b.append(el('span', 'gq-tm', `и ещё ${list.length - 1}`));
-  } else {
-    b.append(el('span', 'gq-tn is-none', 'ничего'));
-  }
-  const bad = list.map((/** @type {any} */ x) => troubleOf(ctx, x)).find(Boolean);
-  if (bad) b.classList.add('is-warn');
-  if (list.some((/** @type {any} */ x) => x.att)) b.classList.add('is-att');
-  b.setAttribute('aria-label', `${KIND[kind].n}: ${list.length ? list.map((/** @type {any} */ x) => nameOf(ctx, x)).join(', ') : 'ничего'}${bad ? `, ${bad.short}` : ''}`);
-  return b;
 }
 
 /**
@@ -387,21 +259,6 @@ export function kindSheet(ctx, kind) {
 
 /** Правило книги мастера о ношении волшебных вещей, своими словами. */
 const RULE_ONE = 'Одна вещь каждого вида: одна обувь, один плащ, один головной убор, одни перчатки, одни наручи, одно ожерелье, два кольца. Одежды, украшений вроде брошей и сумок сколько угодно. Волшебная вещь, которую носят, почти всегда сама подстраивается под размер и сложение носящего.';
-
-/** Шторка «+ надеть»: все места по видам. @param {any} ctx */
-function placesSheet(ctx) {
-  ctx.drawer.show({
-    title: 'Надеть', sub: 'выберите место',
-    body: (box) => {
-      for (const kind of ['protect', 'clothes', 'jewel', 'bags']) {
-        box.append(el('h3', 'gr-ptitle', KIND[kind].n));
-        const list = el('div', 'gr-pick');
-        kindRows(ctx, kind, list);
-        box.append(list);
-      }
-    },
-  });
-}
 
 // ——— образ героя ———
 
@@ -479,13 +336,6 @@ export function figurePic(ctx) {
   return box;
 }
 
-/** Образ и Класс доспеха у ног. @param {any} ctx */
-function figure(ctx) {
-  const box = figurePic(ctx);
-  box.append(acTile(ctx));
-  return box;
-}
-
 // ——— класс доспеха ———
 
 /** Из чего сложен класс доспеха, по частям словами. @param {any} ctx */
@@ -508,48 +358,7 @@ export function acParts(ctx) {
   return out;
 }
 
-/** Плитка «Класс доспеха»: число крупно и строкой, из чего он. */
-function acTile(ctx) {
-  const s = ctx.sheet;
-  const parts = acParts(ctx);
-  const b = btn('gr-ac', () => acSheet(ctx));
-  b.append(el('span', 'gr-ac-l', 'Класс доспеха'), el('b', 'gr-ac-v', String(s.ac)));
-  b.append(el('span', 'gr-ac-h', parts.map(([k, v]) => `${k.toLowerCase()} ${v}`).join(', ')));
-  return b;
-}
-
 // ——— места ———
-
-/**
- * Карточка места: подпись, что там (название целиком), короткая подпись или «свободно».
- * @param {any} ctx @param {string} card main | off | armor | worn @param {string} [cls]
- * @param {boolean} [short] у образа: вместо строки атаки только урон, чтобы узкая плитка не росла
- */
-function placeCard(ctx, card, cls, short) {
-  const here = cardSlots(card).flatMap((s) => at(ctx, s));
-  const b = btn(`gr-card ${cls || ''}`.trim(), () => placeSheet(ctx, card));
-  b.dataset.place = card;
-  const label = card === 'main' && here[0]?.eq === 'both' ? PLACES.both.n : PLACES[card].n;
-  b.append(el('span', 'gr-card-l', label), el('i', 'gr-ic pl-' + (card === 'worn' ? 'worn' : card)));
-  if (!here.length) {
-    b.classList.add('is-empty');
-    b.append(el('span', 'gr-card-n', card === 'armor' ? 'Без доспеха' : card === 'worn' ? 'Ничего' : 'Свободна'),
-      el('span', 'gr-card-h', card === 'armor' ? 'нажмите, чтобы надеть' : card === 'worn' ? 'нажмите, чтобы надеть' : 'нажмите, чтобы взять'));
-    return b;
-  }
-  if (card === 'worn') {
-    b.append(el('span', 'gr-card-n', here.map((x) => nameOf(ctx, x)).join(', ')));
-    return b;
-  }
-  const it = here[0];
-  b.append(el('span', 'gr-card-n', nameOf(ctx, it)));
-  const bad = troubleOf(ctx, it);
-  if (bad) {
-    b.classList.add('is-warn');
-    b.append(el('span', 'gr-card-h', bad.short));
-  } else b.append(el('span', 'gr-card-h', short ? shortHint(ctx, it) : hintOf(ctx, it)));
-  return b;
-}
 
 /** Короткая подпись вещи в руке у образа: урон оружия «1к8 + 3», у щита «КД +2». @param {any} ctx @param {any} it */
 export function shortHint(ctx, it) {
@@ -599,8 +408,7 @@ export function placeSheet(ctx, card) {
         const gone = takeNote(undefined, here.map((/** @type {any} */ x) => x.uid));
         if (gone) box.append(el('p', 'ft-note', gone));
         if (!here.length) say(box, placeWords(card));
-        // одна вещь на месте: заряды, заклинания и свойства вещи — сверху под названием (полоса действий шторки)
-        for (const it of here) box.append(heldBlock(ctx, it, run, here.length > 1, show, here.length === 1 ? actsOf(box) : null));
+        for (const it of here) box.append(heldBlock(ctx, it, run));
 
         // что можно взять или надеть сюда
         const can = (ctx.hero.bag?.items || []).filter((/** @type {any} */ x) => !here.includes(x) && target(placesOf(ctx, x), card, ctx, x));
@@ -611,8 +419,8 @@ export function placeSheet(ctx, card) {
             const r = btn('gr-pick-r', () => run({ t: 'item.wear', uid: x.uid, slot: target(placesOf(ctx, x), card, ctx, x) }));
             r.dataset.uid = x.uid;
             const t = el('span', 'gr-pick-t');
-            // версия 2.0: примерка (tryon.js) — что изменится в числах героя, видно до того, как надели
-            const fit = isV2() ? tryOn(ctx, x.uid, target(placesOf(ctx, x), card, ctx, x)) : null;
+            // примерка (tryon.js) — что изменится в числах героя, видно до того, как надели
+            const fit = tryOn(ctx, x.uid, target(placesOf(ctx, x), card, ctx, x));
             t.append(el('span', 'gr-pick-n', nameOf(ctx, x)), el('small', 'gr-pick-h', [
               fit?.hit || hintFor(ctx, x, card),
               x.eq !== undefined ? `сейчас: ${(PLACES[x.eq]?.n || '').toLowerCase()}` : '',
@@ -645,21 +453,17 @@ function hintFor(ctx, it, card) {
 
 /**
  * Вещь, что сейчас на месте: цифры, атака, что не так, кнопки.
- * @param {any} ctx @param {any} it @param {(cmd: any) => boolean} run @param {boolean} named несколько вещей на месте: у каждой своё название
- * @param {() => void} [again] перерисовать шторку (после заряда или заклинания из вещи)
+ * @param {any} ctx @param {any} it @param {(cmd: any) => boolean} run
  */
-function heldBlock(ctx, it, run, named, again = () => {}, top = /** @type {HTMLElement|null} */ (null)) {
+function heldBlock(ctx, it, run) {
   const rec = recOf(ctx, it);
   const blk = el('div', 'gr-held');
   blk.dataset.uid = it.uid;
-  const v2 = isV2();
-  // версия 2.0: сама вещь — своей плиткой, всё о ней в карточке вещи по нажатию; здесь только место: держать, сменить, убрать
-  if (v2) {
-    const g = el('div', 'gr-held-t ft-new');
-    g.append(tileEl(tileOf(ctx, { kind: 'item', it }), () => itemSheet(ctx, it.uid), { cls: 'b2-it' }));
-    blk.append(g);
-    requestAnimationFrame(() => wholeWords(g));
-  } else if (named) blk.append(el('h3', 'gr-held-n', nameOf(ctx, it)));
+  // сама вещь — своей плиткой, всё о ней в карточке вещи по нажатию; здесь только место: держать, сменить, убрать
+  const g = el('div', 'gr-held-t ft-new');
+  g.append(tileEl(tileOf(ctx, { kind: 'item', it }), () => itemSheet(ctx, it.uid), { cls: 'b2-it' }));
+  blk.append(g);
+  requestAnimationFrame(() => wholeWords(g));
   const bad = troubleOf(ctx, it);
   if (bad) blk.append(el('p', 'drawer-text gr-bad', bad.text));
   const atk = attackLine(ctx, it);
@@ -669,14 +473,6 @@ function heldBlock(ctx, it, run, named, again = () => {}, top = /** @type {HTMLE
   const row = (ctx.sheet.attacks || []).find((/** @type {any} */ a) => a.uid === it.uid);
   if (row?.hand === 'off') blk.append(el('p', 'drawer-text gr-twf', `Бой двумя оружиями: после атаки основной рукой этим оружием можно ударить бонусным действием${row.offNoMod ? ', к урону без прибавки характеристики' : ''}.`));
   else if (row?.twfNo) blk.append(el('p', 'drawer-text gr-twf', row.twfNo));
-  if (!v2) {
-    blk.append(facts(ctx, it, rec));
-    if (rec?.cat === 'focus') say(blk, FOCUS_WORDS[rec.focus] || '');
-    textBlock(blk, it, rec);
-    const chb = chargeBlock(ctx, it, again);
-    // заряды с кнопками — наверх шторки; список заклинаний из вещи (у каждого своя кнопка) — на месте, в тексте
-    if (chb) (top && !chb.querySelector('.ch-spell') ? top : blk).append(chb);
-  }
 
   const acts = el('div', 'gr-acts');
   // универсальное оружие: одной или двумя руками
@@ -687,9 +483,9 @@ function heldBlock(ctx, it, run, named, again = () => {}, top = /** @type {HTMLE
     sw.textContent = two ? `Взять одной рукой (${dice(rec.weapon.d)})` : `Взять двумя руками (${dice(rec.weapon.vers)})`;
     acts.append(sw);
   }
-  if (rec?.magic?.attune && !(v2 && it.att)) {
-    const att = btn('go go-soft', () => run({ t: 'item.attune', uid: it.uid, on: !it.att }));
-    att.textContent = it.att ? 'Снять настройку' : 'Настроиться';
+  if (rec?.magic?.attune && !it.att) {
+    const att = btn('go go-soft', () => run({ t: 'item.attune', uid: it.uid, on: true }));
+    att.textContent = 'Настроиться';
     acts.append(att);
   }
   const off = btn('go go-soft gr-off', () => run({ t: 'item.off', uid: it.uid }));
@@ -761,7 +557,7 @@ export function attuneLimit(ctx) {
   return { max, src: null };
 }
 
-/** Окно «Настройка»: что это, предел и откуда он, на что настроено. Версия 2.0 — ещё и на что можно настроиться. @param {any} ctx */
+/** Окно «Настройка»: что это, предел и откуда он, на что настроено и на что ещё можно настроиться. @param {any} ctx */
 export function attuneSheet(ctx) {
   const items = ctx.hero.bag?.items || [];
   const on = items.filter((/** @type {any} */ x) => x.att);
@@ -769,7 +565,7 @@ export function attuneSheet(ctx) {
   ctx.drawer.show({
     title: 'Настройка', sub: `${on.length} из ${max}`,
     body: (/** @type {HTMLElement} */ box) => {
-      if (isV2()) attunePick(ctx, box);
+      attunePick(ctx, box);
       say(box, 'Некоторые волшебные вещи работают, только если на них настроиться: короткий отдых рядом с вещью. Снять настройку можно на вкладке вещи.');
       const lim = el('p', 'drawer-text att-limit');
       if (src) lim.append(`Обычно настроиться можно не больше чем на три вещи сразу. Вам можно на ${ATT_WORDS[max] || max + ' вещей'}.`);
@@ -791,7 +587,7 @@ export function attuneSheet(ctx) {
 }
 
 /**
- * Версия 2.0: вещи сумки, которым нужна настройка, — нажатие настраивает. Видно, что она даст («КД 15 → 16»).
+ * Вещи сумки, которым нужна настройка, — нажатие настраивает. Видно, что она даст («КД 15 → 16»).
  * @param {any} ctx @param {HTMLElement} box
  */
 function attunePick(ctx, box) {
@@ -818,16 +614,3 @@ function attunePick(ctx, box) {
   box.append(pick, out);
 }
 
-/** Кнопка «Настройка: 0 из 3» (из 4–6, если умение даёт больше). */
-function attuneBtn(ctx) {
-  const on = (ctx.hero.bag?.items || []).filter((/** @type {any} */ x) => x.att);
-  const { max } = attuneLimit(ctx);
-  const b = btn('gr-att', () => attuneSheet(ctx));
-  // в одном ряду с «Оружие наготове»: ромбы по пределу героя и так говорят «N из M», число словами — в подписи для чтения вслух
-  b.append(el('span', 'gr-att-n', 'Настройка'));
-  const pips = el('span', 'gr-att-p' + (max > 3 ? ' is-many' : ''));
-  for (let i = 0; i < max; i++) pips.append(el('i', i < on.length ? 'is-on' : ''));
-  b.append(pips);
-  b.setAttribute('aria-label', `Настройка: ${on.length} из ${max}`);
-  return b;
-}

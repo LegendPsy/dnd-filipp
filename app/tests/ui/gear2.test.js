@@ -2,7 +2,7 @@
 //  — шесть мест одного размера, плитки лотков размером с «Бой», ничего не обрезано и не наезжает (тела всех видов);
 //  — место открывает своё окно, примерка в нём равна тому, что выходит после нажатия;
 //  — настройка: ромбы по занятым местам, свободные гнёзда одной плиткой, нажатие настраивает;
-//  — примерка не меняет героя и не выдаёт скрытое проклятие; нынешний вид не затронут.
+//  — примерка не меняет героя и не выдаёт скрытое проклятие.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
@@ -14,7 +14,7 @@ import { scanLook } from '../helpers/sweep.js';
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
 
-before(async () => { server = await startServer(); browser = await launch({ ui: '2' }); });
+before(async () => { server = await startServer(); browser = await launch(); });
 after(async () => { await browser?.close(); await server?.close(); });
 
 /** @param {string} q @param {{ph?: typeof PHONES[number], own?: any, b?: import('playwright').Browser}} [o] */
@@ -135,15 +135,4 @@ test('плитка вещи на «Экипировке» и в «Предмет
   const bag = await read('bag'), gear = await read('gear');
   assert.ok(Object.keys(gear).length > 3);
   for (const [uid, t] of Object.entries(gear)) assert.equal(t, bag[uid]);
-});
-
-test('нынешний вид прежний', async () => {
-  const b1 = await launch({ ui: '1' });
-  const { page } = await open('tab=gear&hero=hoard', { b: b1 });
-  assert.equal(await page.locator('.g2').count(), 0);
-  assert.equal(await page.locator('.gq-doll .gr-ac').count(), 1);
-  await page.locator('.gq-doll [data-place="main"]').tap();
-  await page.waitForTimeout(400);
-  assert.equal(await page.locator('.try-row, .gr-held-t').count(), 0);
-  await b1.close();
 });

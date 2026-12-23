@@ -3,7 +3,6 @@
 // Вкладки внизу значками на телефоне; на широком экране сверху с подписями.
 
 import { skinClass } from './skin.js';
-import { paintUiVer, isV2, onUiVer } from './ver.js';
 import { wordHint } from './hint.js';
 import { derive } from '../core/derive.js';
 import { journal, play } from '../core/journal.js';
@@ -16,26 +15,21 @@ import { tipSheet } from './tips.js';
 import { mountSide } from './side.js';
 import { mountParty } from './party.js';
 import { mountSwipe } from './swipe.js';
-import { mountMagic, gearIcon } from './magic.js';
+import { gearIcon } from './magic.js';
 import { mountMagic2 } from './magic2.js';
-import { mountTray } from './tray.js';
 import { mountRoll2 } from './roll2.js';
 import { boostModel, rollQuery, withOn, afterItems, AFTER_EVENT } from './tray-boost.js';
 import { historySheet, historyName } from './history.js';
 import { rollWay } from './roll-way.js';
 import { enablePress } from './press.js';
-import { mountCharacter } from './tabs/character.js';
 import { mountCharacter2 } from './tabs/character2.js';
 import { mountTalk2 } from './tabs/talk2.js';
-import { mountTalk } from './tabs/talk.js';
-import { mountBag } from './tabs/bag.js';
 import { mountBag2 } from './tabs/bag2.js';
-import { mountGear } from './tabs/gear.js';
 import { mountGear2 } from './tabs/gear2.js';
 import { mountFight, toggleFight, fightTop } from './tabs/fight.js';
 import { heroTop, settingsSheet } from './tabs/top.js';
 import { helpTop } from './tabs/help.js';
-import { mountSummon } from './tabs/summon.js';
+import { mountSummon2 } from './tabs/summon2.js';
 import { mountField } from './tabs/field.js';
 import { growSheet } from './grow.js';
 import { fitLabels, modeRefresh } from './tabs/parts.js';
@@ -52,11 +46,11 @@ import { mountBar2, flipBody, flipRev } from './tabbar2.js';
  * @property {(cmd: any, onRedo?: (r: any) => void) => {events: any[], out: any, no?: any}} play   шаг игры через ядро;
  *   onRedo — к броску в лотке применили умение до броска, бросок прошёл заново: показать новый итог
  * @property {(list: {n: string, main?: boolean, go: () => void}[] | null) => void} trayAsk  что спросить в лотке после броска
- * @property {(flow: HTMLElement, info: {name: string, tile?: () => (HTMLElement|null), steps?: string[], after?: (how: 'done'|'undo') => void}) => void} useFlow  узел шагов применения карточки (окно применения версии 2.0)
+ * @property {(flow: HTMLElement, info: {name: string, tile?: () => (HTMLElement|null), steps?: string[], after?: (how: 'done'|'undo') => void}) => void} useFlow  узел шагов применения карточки (окно применения)
  * @property {() => (HTMLElement|null)} useDock  место шагов в открытом окне применения
- * @property {() => boolean} useOn  версия 2.0 с окном применения: броски из карточек с шагами идут в окно
+ * @property {() => boolean} useOn  окно применения есть: броски из карточек с шагами идут в окно
  * @property {() => void} useClose  применение кончилось само (ответ «Мимо»): окно и карточка под ним уходят без «Готово»
- * @property {(map: Record<string, string>) => void} [trayNames]  чей бросок среди нескольких: номер → «Луч 2» (окно версии 2.0)
+ * @property {(map: Record<string, string>) => void} [trayNames]  чей бросок среди нескольких: номер → «Луч 2»
  * @property {(o: {total: number, apart?: string[], plus?: string}) => void} [trayTotal]  итог урона по ядру: что из брошенного в сумму не идёт
  * @property {(v: number, mean: string, e?: any) => boolean} [trayFlat]  урон без кубиков (кулак) встаёт на стекло на место прежних кубиков
  * @property {(text: string) => void} [trayMean]  что значит бросок после ответа мастера («Мимо»): вопрос с экрана уходит
@@ -92,14 +86,13 @@ import { mountBar2, flipBody, flipRev } from './tabbar2.js';
 // «Предметы» ↔ «Экипировка». Монетка лежит той стороной, на которую упала, пока её снова не перевернут (flipTab).
 /** @type {{id: string, n: string, icon: string, mount: (pane: HTMLElement, ctx: any) => void, top?: (ctx: any) => {help?: () => void}, calm?: boolean, fight?: boolean, archived?: boolean, sum?: boolean, back?: string}[]} */
 export const TABS = [
-  // версия 2.0 (ver.js): у «Персонажа» и «Отыгрыша» своя раскладка; какая из двух — решается в момент показа вкладки
-  { id: 'char', n: 'Персонаж', icon: 'tab-char', mount: (pane, ctx) => (isV2() ? mountCharacter2(pane, ctx) : mountCharacter(pane, ctx)), top: helpTop('char') },
-  { id: 'talk', n: 'Отыгрыш', icon: 'tab-talk', mount: (pane, ctx) => (isV2() ? mountTalk2(pane, ctx) : mountTalk(pane, ctx)), calm: true, top: helpTop('talk'), back: 'char' },
+  { id: 'char', n: 'Персонаж', icon: 'tab-char', mount: mountCharacter2, top: helpTop('char') },
+  { id: 'talk', n: 'Отыгрыш', icon: 'tab-talk', mount: mountTalk2, calm: true, top: helpTop('talk'), back: 'char' },
   { id: 'fight', n: 'Бой', icon: 'tab-fight', mount: mountFight, top: fightTop },
   { id: 'field', n: 'Поле боя', icon: 'tab-field', mount: mountField, fight: true, archived: true },
-  { id: 'bag', n: 'Предметы', icon: 'tab-bag', mount: (pane, ctx) => (isV2() ? mountBag2(pane, ctx) : mountBag(pane, ctx)), top: helpTop('bag') },
-  { id: 'summon', n: 'Призванные', icon: 'tab-summon', mount: mountSummon, sum: true, top: helpTop('summon') },
-  { id: 'gear', n: 'Экипировка', icon: 'tab-gear', mount: (pane, ctx) => (isV2() ? mountGear2(pane, ctx) : mountGear(pane, ctx)), top: helpTop('gear'), back: 'bag' },
+  { id: 'bag', n: 'Предметы', icon: 'tab-bag', mount: mountBag2, top: helpTop('bag') },
+  { id: 'summon', n: 'Призванные', icon: 'tab-summon', mount: mountSummon2, sum: true, top: helpTop('summon') },
+  { id: 'gear', n: 'Экипировка', icon: 'tab-gear', mount: mountGear2, top: helpTop('gear'), back: 'bag' },
   // «Партия» отдельной вкладкой внизу (Алексей 2026-12-13): своя команда с хитами, казна, общие запасы; видна и в бою
   { id: 'party', n: 'Партия', icon: 'tab-party', mount: (/** @type {HTMLElement} */ pane, /** @type {any} */ ctx) => ctx.partyTab(pane), top: helpTop('party') },
 ];
@@ -122,7 +115,6 @@ export const slotOf = (id) => TABS.find((t) => t.id === id)?.back || id;
  */
 export function mountSheet(root, opts) {
   enablePress(document);
-  paintUiVer(); // версия вида («Настройки» → «Вид приложения»): признак на корне страницы для CSS
   const rules = opts.rules;
   let j = journal(opts.hero);
   let adv = 0;
@@ -156,14 +148,14 @@ export function mountSheet(root, opts) {
     if (!n) return base;
     return e.kind === 'attack' ? `${n}: попадание` : e.kind === 'dmg' ? `${n}: урон` : `${base}: ${n}`;
   };
-  /** @type {NonNullable<Parameters<typeof mountTray>[1]>} */
+  /** @type {NonNullable<Parameters<typeof mountRoll2>[1]>} */
   const rollOpts = {
     history: () => historySheet(ctx),
     back: () => backRoll(),
     // окно закрыто после броска: бросок окончательный, кубики до «Назад» больше не нужны
     done: () => { memo = null; },
     boost: {
-      model: (spec) => boostModel(rules, spec), apply: (spec, change) => redoRoll(spec, change),
+      model: (spec) => boostModel(rules, spec), apply: (spec, change, kept) => redoRoll(spec, change, kept),
       // «Можно ещё к этому броску» (кубики легли, лоток открыт): шаг ядра; итог лоток пересчитает сам (again)
       // это новый кубик (переброс, Везунчик): он летит заново, кубики до «Назад» здесь не при чём
       play: (cmd) => {
@@ -179,9 +171,8 @@ export function mountSheet(root, opts) {
       },
     },
   };
-  const tray = mountTray(app, rollOpts);
   /**
-   * КУБИК ЕЩЁ НЕ ЛЁГ — ЛИСТ МОЛЧИТ (версия 2.0; Алексей 2026-12-23: «уже отображается результат броска… хотя я ещё даже
+   * КУБИК ЕЩЁ НЕ ЛЁГ — ЛИСТ МОЛЧИТ (Алексей 2026-12-23: «уже отображается результат броска… хотя я ещё даже
    * не бросил»). Ядро бросает первым: хиты, счёт спасбросков от смерти, слова «Волны нет» уже известны, и под тёмным
    * стеклом их можно прочесть. Поэтому до падения кубика слова карточки под окном и плашки итога спрятаны (sheet.css
    * .is-rolling), а в режиме «бросаю сам», где кубик ждёт в руке сколько угодно, вкладка не перерисовывается: draw()
@@ -196,37 +187,25 @@ export function mountSheet(root, opts) {
     // лист рисуется следом за итогом, а не в одном кадре с ним: кубик лёг без запинки
     if (!on && late) requestAnimationFrame(() => setTimeout(() => { if (late && !hush) draw(); }));
   }
-  // Версия 2.0 («Настройки» → «Вид приложения»): вместо лотка бросок идёт прямо на лист (roll2.js). Обе подачи живут
-  // рядом; какую открыть, решается в момент броска, а начатый бросок доигрывается там, где начат. Новая подача
-  // создаётся при первом своём броске: пока игрок в версии 1, от неё в листе нет ничего.
+  // Бросок идёт прямо на лист (roll2.js); окно создаётся при первом своём броске или заранее, строкой ниже.
   /** @type {ReturnType<typeof mountRoll2> | null} */
   let roll2 = null;
-  const rollWin = () => {
-    if (roll2?.isOpen) return roll2;
-    if (tray.isOpen || !isV2()) return tray;
-    roll2 ||= mountRoll2(app, {
-      ...rollOpts, rules, name: rollTitle, quiet,
-      // третье слово — кубики уже лежат на листе: они остаются теми же числами (redoRoll)
-      boost: { .../** @type {NonNullable<typeof rollOpts.boost>} */ (rollOpts.boost), apply: (spec, change, kept) => redoRoll(spec, change, kept) },
-    });
-    return roll2;
-  };
-  // В версии 2.0 окно бросков и сцена кубиков готовятся заранее, в свободные минуты после показа листа, по шагу
+  const rollWin = () => (roll2 ||= mountRoll2(app, { ...rollOpts, rules, name: rollTitle, quiet }));
+  // Окно бросков и сцена кубиков готовятся заранее, в свободные минуты после показа листа, по шагу
   // за раз. Раньше всё это (программы видеокарты, картинка цифр, память холста во весь экран) делалось в миг первого
   // нажатия на бросок: первый бросок запинался на десятые доли секунды. Игрок нажал раньше — бросок идёт как шёл.
-  if (isV2() && !(/** @type {any} */ (globalThis).APP_TRAY_OFF)) {
+  if (!(/** @type {any} */ (globalThis).APP_TRAY_OFF)) {
     /** @param {() => void} f */
     const idle = (f) => ('requestIdleCallback' in globalThis ? requestIdleCallback(f, { timeout: 2000 }) : setTimeout(f, 300));
     const step = () => {
       // лист уже собрали заново (герой пришёл новее с сервера): этому готовить нечего
       if (!app.isConnected) return;
-      // пока открыт лоток версии 1 или игрок вернулся в неё, готовить тоже нечего
-      if (rollWin() === roll2 && roll2?.warm()) idle(step);
+      if (rollWin().warm()) idle(step);
     };
     idle(step);
   }
 
-  // ОКНО ПРИМЕНЕНИЯ (версия 2.0, замысел в roll2.js): бросок из карточки с шагами применения переносит эти шаги
+  // ОКНО ПРИМЕНЕНИЯ (замысел в roll2.js): бросок из карточки с шагами применения переносит эти шаги
   // в окно броска, и оно живёт до конца применения. Карточка регистрирует свой узел шагов (ctx.useFlow).
   // after — применение началось из окна со многими делами (лист существа, шторка вещи): после конца окно под ним не
   // закрывается, а рисуется заново (без after карточка одного умения закрывается вместе с окном применения)
@@ -240,7 +219,7 @@ export function mountSheet(root, opts) {
   const USE_CMDS = new Set(['cast', 'use', 'attack', 'summon.attack', 'summon.use']);
   /** Узел шагов, из которого сейчас играют: тот, что уже в окне, иначе шаги открытой карточки. */
   const useFlowNow = () => {
-    if (!isV2() || /** @type {any} */ (globalThis).APP_TRAY_OFF || tray.isOpen) return null;
+    if (/** @type {any} */ (globalThis).APP_TRAY_OFF) return null;
     if (roll2?.useFlow) return roll2.useFlow;
     if (useLast?.isConnected && useLast.closest('.drawer-layer .drawer') && useInfo.has(useLast)) return useLast;
     const f = app.querySelector('.drawer-layer .drawer [data-use-flow]');
@@ -301,7 +280,7 @@ export function mountSheet(root, opts) {
     const on = TABS.find((x) => x.id === other);
     if (on) /** @type {HTMLElement} */ (b.querySelector('.tab-n')).dataset.alt = on.n;
     b.setAttribute('aria-label', on ? `${t.n}. Нажмите ещё раз, чтобы перевернуть на «${on.n}»` : t.n);
-    if (had) bar2.side(b); // версия 2.0: из-за монетки выглядывает теперь другая сторона
+    if (had) bar2.side(b); // из-за монетки выглядывает теперь другая сторона
     // подпись сменила длину («Предметы» → «Экипировка»): размер подписей подбирается заново
     if (had) requestAnimationFrame(() => refit());
   }
@@ -314,7 +293,7 @@ export function mountSheet(root, opts) {
    * миг под пальцем уже другая сторона. Плитка падает обратно (вниз быстрее, чем шла вверх: тяжесть), докручивается
    * на несколько градусов по инерции, ложится и возвращается ровно — та же плитка, та же точка, другой лицевой стороной.
    * Ничего не вспыхивает и не остаётся: монетка просто лежит другой стороной. Раздел открывается в миг касания.
-   * Версия 2.0: крутится сама монетка под значком, вкладка держится за лист (flipBody, tabbar2.js).
+   * Крутится сама монетка под значком, вкладка держится за лист (flipBody, tabbar2.js).
    * @param {HTMLButtonElement} b @param {string} slot
    */
   function flipTab(b, slot) {
@@ -334,7 +313,7 @@ export function mountSheet(root, opts) {
     draw();
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches || typeof b.animate !== 'function';
     if (still) { delete b.dataset.flip; showFace(b, to); return; }
-    const P = isV2() ? 'perspective(120px)' : 'perspective(260px)';
+    const P = 'perspective(120px)';
     const up = flipBody(b).animate([
       { transform: `${P} translateY(0) rotateY(0deg)`, filter: 'brightness(1)' },
       { transform: `${P} translateY(-7px) rotateY(${90 * dir}deg)`, filter: 'brightness(.74)' },
@@ -356,7 +335,7 @@ export function mountSheet(root, opts) {
   /** Монетку толкнули, но переворачиваться ей некуда: приподнялась на ребро чуть-чуть и легла назад. @param {HTMLButtonElement} b */
   function wobble(b) {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches || typeof b.animate !== 'function') return;
-    const P = isV2() ? 'perspective(120px)' : 'perspective(260px)';
+    const P = 'perspective(120px)';
     flipBody(b).animate([
       { transform: `${P} translateY(0) rotateY(0deg)` },
       { transform: `${P} translateY(-4px) rotateY(34deg)`, offset: .4 },
@@ -367,8 +346,7 @@ export function mountSheet(root, opts) {
 
   // порядок вкладок игрок меняет сам: удержал — правка, перетащил, удержал ещё раз — закрепил (tab-order.js)
   const tabOrder = mountTabOrder(app, bar, { ids: TABS.map((t) => t.id), kv: opts.party?.kv, moved: () => bar2.edge() });
-  // версия 2.0 панели (tabbar2.js): постоянные места, слово у каждой вкладки, видна вторая сторона монетки;
-  // в нынешнем виде не делает ничего
+  // панель вкладок (tabbar2.js): постоянные места, слово у каждой вкладки, видна вторая сторона монетки
   const bar2 = mountBar2(app, bar, { other: (b) => {
     const id = b.dataset.tab || '';
     if (!coins || !FLIPS[id]) return null;
@@ -413,7 +391,7 @@ export function mountSheet(root, opts) {
       const same = !!memo && !noMemo;
       const flowEl = useFlowNow();
       // окно бросков открыто: команда продолжает его (атака, «Попал», урон; лучи по одному) — счёт бросков идёт дальше
-      const cont = (roll2?.isOpen || tray.isOpen) && sess ? sess : null;
+      const cont = roll2?.isOpen && sess ? sess : null;
       const adv0 = adv;
       const ord0 = cont ? cont.ord : new Map();
       const now = Date.now();
@@ -461,11 +439,11 @@ export function mountSheet(root, opts) {
       }
       return r;
     },
-    // карточка с шагами применения называет свой узел шагов: бросок из неё откроет окно применения (версия 2.0)
+    // карточка с шагами применения называет свой узел шагов: бросок из неё откроет окно применения
     useFlow(flow, info) { useInfo.set(flow, info); flow.dataset.useFlow = '1'; useLast = flow; },
     // место шагов в окне применения, если оно сейчас открыто (умение дорисовывает свой итог туда)
     useDock: () => roll2?.useDock() || null,
-    useOn: () => isV2() && !(/** @type {any} */ (globalThis).APP_TRAY_OFF),
+    useOn: () => !(/** @type {any} */ (globalThis).APP_TRAY_OFF),
     useClose() {
       if (!roll2?.useFlow) return;
       const after = useInfo.get(roll2.useFlow)?.after;
@@ -512,8 +490,8 @@ export function mountSheet(root, opts) {
   app.addEventListener('click', (e) => {
     const t = e.target instanceof Element ? /** @type {HTMLElement|null} */ (e.target.closest('[data-tip], [data-desc]')) : null;
     if (!t || t.closest('.drawer-layer')) return;
-    // версия 2.0: слово-правило отвечает подсказкой у самого слова, название вещи — карточкой от него (hint.js)
-    if (isV2() && !t.closest('.tray-layer, .card-hint') && wordHint(ctx, app, t)) return;
+    // слово-правило отвечает подсказкой у самого слова, название вещи — карточкой от него (hint.js)
+    if (!t.closest('.card-hint') && wordHint(ctx, app, t)) return;
     if (t.dataset.tip) tipSheet(ctx, t.dataset.tip);
     else if (t.dataset.desc) descSheet(ctx, t.dataset.desc);
   });
@@ -524,26 +502,20 @@ export function mountSheet(root, opts) {
   const party = mountParty(app, ctx, opts.party);
   // вкладка «Партия» внизу рисует то же, что шторка
   ctx.partyTab = (/** @type {HTMLElement} */ pane) => party.mountTab(pane);
-  // правая шторка «Умения и магия» (Алексей 2026-12-12): свайп влево; раскладку игрок выбирает шестерёнкой
-  const magic1 = mountMagic(app, ctx, { kv: opts.party?.kv });
-  // версия 2.0 шторки (magic2.js, выбор игрока в «Настройках»): строится при первой надобности; какая из двух
-  // отвечает, решается в миг показа. Нынешняя шторка остаётся как была.
+  // правая шторка «Умения и магия» (magic2.js): свайп влево; строится при первой надобности
   /** @type {ReturnType<typeof mountMagic2> | null} */
   let magic2 = null;
-  const magicNow = () => (isV2() ? (magic2 ||= mountMagic2(app, ctx)) : magic1);
+  const magicNow = () => (magic2 ||= mountMagic2(app, ctx));
   const magic = {
     open: () => magicNow().open(),
-    close: () => { magic1.close(); magic2?.close(); },
-    get isOpen() { return magic1.isOpen || !!magic2?.isOpen; },
+    close: () => magic2?.close(),
+    get isOpen() { return !!magic2?.isOpen; },
     get panel() { return magicNow().panel; },
     get dim() { return magicNow().dim; },
     prep: () => magicNow().prep(),
     unprep: () => magicNow().unprep(),
-    refresh: () => { magic1.refresh(); magic2?.refresh(); },
+    refresh: () => magic2?.refresh(),
   };
-  // переключили вид при открытой шторке: она уходит, следующая откроется уже в выбранном виде (вкладку перерисует
-  // само окно «Настроек», и на «Бое» встанет или уйдёт вход «Все умения»)
-  onUiVer(() => magic.close());
   mountSwipe(app, { left: side, right: opts.right === 'party' ? party : magic, drawer });
 
   /** Видна ли вкладка: по бою, архиву и призванным. @param {any} t @param {boolean} inFight */
@@ -799,7 +771,7 @@ export function mountSheet(root, opts) {
   const memoOf = (s) => factsJoin(memo, s.facts);
 
   /**
-   * «Отменить всё» в окне применения (версия 2.0): лист как до первой команды применения — ячейка, запас и действие
+   * «Отменить всё» в окне применения: лист как до первой команды применения — ячейка, запас и действие
    * вернулись. Кубики уже были на столе: их числа помнятся, тот же бросок ляжет так же (как после «Назад»).
    */
   function useUndo() {
@@ -901,7 +873,7 @@ export function mountSheet(root, opts) {
 
   /**
    * @param {any} spec @param {any} change
-   * @param {any[]} [kept] версия 2.0: кубики этих бросков уже лежат на листе. Это не переброс: они остаются теми же
+   * @param {any[]} [kept] кубики этих бросков уже лежат на листе. Это не переброс: они остаются теми же
    *   числами (ядро берёт кости сначала из выпавших, по виду кости и по порядку), бросаются только недостающие
    */
   function redoRoll(spec, change, kept) {
@@ -927,7 +899,7 @@ export function mountSheet(root, opts) {
       if (adv) cmd2.adv = adv;
       else delete cmd2.adv;
     }
-    // кубики лежат (версия 2.0) — их числа уже факты своих бросков; кубики в руке — чисел никто не видел, в счёт идёт
+    // кубики лежат — их числа уже факты своих бросков; кубики в руке — чисел никто не видел, в счёт идёт
     // только память до «Назад»
     const ord0 = spec.ord0 || new Map();
     const r = playKnown(jj, cmd2, kept ? factsJoin(memo, sess?.facts) : memo, ord0, now);

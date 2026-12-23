@@ -48,7 +48,7 @@ async function standHero(name) {
 test('отдых в бою: записка «что сделать» вместо кнопок, «Бой закончился» возвращает отдых', async () => {
   const h = play(await standHero(''), [{ t: 'turn.start' }]);
   const page = await sheet('tab=char', h);
-  await page.tap('.rest-b');
+  await page.tap('.p2-rest');
   const long = page.locator('.rest-kind[data-rest="long"]');
   await long.locator('.fix').waitFor();
   assert.match(await long.innerText(), /В бою не отдохнуть/);
@@ -83,11 +83,14 @@ test('отказ, который экран не показал, показыв�
 test('отказ простыми словами получает кнопку «что сделать» сам («Прошло время» в бою)', async () => {
   const h = play(await standHero(''), [{ t: 'turn.start' }]);
   const page = await sheet('tab=char', h);
-  await page.tap('.rest-b');
+  await page.tap('.p2-rest');
   await page.locator('.fx-spans .cond-b').first().tap();
   const fix = page.locator('.fx-time .fix');
   await fix.waitFor();
   assert.match(await fix.innerText(), /В бою время идёт ходами/);
+  // записка внизу длинного окна: окно само докручивается, кнопка видна целиком
+  const cut = await fix.locator('.fix-go').evaluate((b) => b.getBoundingClientRect().bottom - /** @type {Element} */ (b.closest('.drawer-body')).getBoundingClientRect().bottom);
+  assert.ok(cut <= 0, `кнопка записки ниже края окна на ${cut}`);
   assert.match(await fix.locator('.fix-go').innerText(), /Бой закончился/);
   await page.context().close();
 });

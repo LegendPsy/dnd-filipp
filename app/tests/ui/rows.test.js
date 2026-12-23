@@ -28,11 +28,13 @@ const SCENES = [
   ...['char', 'talk', 'fight', 'bag', 'gear', 'party'].map((t) => /** @type {[string, string]} */ ([`вкладка ${t}`, `tab=${t}`])),
   ...['char', 'fight', 'bag', 'gear'].map((t) => /** @type {[string, string]} */ ([`друидка, вкладка ${t}`, `hero=druid&tab=${t}`])),
   ['шторка вещи: цена и продажа', 'tab=bag', async (page) => {
-    await page.click('.bg-it >> text=Арбалетные болты');
+    await page.locator('.b2-it', { hasText: 'Арбалетные болты' }).first().click();
+    await page.locator('.it-care-f[data-care="price"]').click();
     await page.locator('.bg-price').waitFor();
   }],
   ['вещь без цены по книге', 'tab=bag', async (page) => {
-    await page.click('.bg-it >> text=Мешочек с компонентами');
+    await page.locator('.b2-it', { hasText: 'Мешочек с компонентами' }).first().click();
+    await page.locator('.it-care-f[data-care="price"]').click();
     await page.locator('.bg-price').waitFor();
   }],
   ['правая шторка', 'tab=fight', async (page, w) => {

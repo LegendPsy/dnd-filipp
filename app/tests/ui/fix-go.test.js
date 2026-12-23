@@ -4,7 +4,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady, OUT_DIR, showMagic } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady, OUT_DIR } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
@@ -29,8 +29,7 @@ for (const ph of [PHONES[1], PHONES[3]]) {
     });
     await page.locator('.mg-layer.is-open').waitFor();
     await page.waitForTimeout(400);
-    await showMagic(page.locator('.mg').getByText('Поток хаоса').first());
-    await page.locator('.mg').getByText('Поток хаоса').first().click();
+    await page.locator('.mg2').getByText('Поток хаоса').first().click();
     await page.locator('.drawer-layer.is-open').waitFor();
     await page.waitForTimeout(400);
     const use = page.locator('.drawer button', { hasText: 'Использовать' }).last();

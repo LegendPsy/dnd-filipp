@@ -5,7 +5,7 @@
 //  — у героев всех 13 классов на 1, 11 и 20 уровне ничего не обрезано и не наезжает, всё нажимается пальцем;
 //  — режим броска: нажатие включает, второе гасит; усиление «на следующий бросок» зажигает его само;
 //  — итог броска встаёт внизу и не закрывает ни режим, ни плитки; «Что это?» объясняет и бросает;
-//  — облик зверя назван, инициатива на своём месте; нынешний вид не затронут.
+//  — облик зверя назван, инициатива на своём месте.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
@@ -18,16 +18,13 @@ import { rules2014 } from '../../rules/2014/index.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
-/** @type {import('playwright').Browser} */ let browserNow;
 
 before(async () => {
   server = await startServer();
-  browser = await launch({ ui: '2' });
-  browserNow = await launch({ ui: '1' });
+  browser = await launch();
 });
 after(async () => {
   await browser?.close();
-  await browserNow?.close();
   await server?.close();
 });
 
@@ -161,16 +158,40 @@ test('усиление: «Усиления» докатывают, плитка 
   await page.locator('.s2-boosts').click();
   await page.waitForTimeout(600);
   assert.equal(await page.locator('.side.is-low').count(), 1, 'внизу теперь «К броскам»');
-  await page.locator('.side-act', { hasText: 'Поток хаоса' }).click();
+  const pill = page.locator('.side-act', { hasText: 'Поток хаоса' });
+  const left = () => pill.locator('.rs-left').getAttribute('aria-label');
+  // усиление сначала читается: «Закрыть» без последствий
+  await pill.click();
+  await page.locator('.side-info-sheet .si-do').waitFor();
+  await page.locator('.side-info-sheet .drawer-close').click();
+  await page.waitForFunction(() => !document.querySelector('.side-info-sheet'));
+  assert.equal(await page.locator('.side-act.is-armed').count(), 0, 'после «Закрыть» ничего не включилось');
+  assert.equal(await left(), 'осталось 1 из 1');
+  await pill.click();
   await page.locator('.si-do').click();
   await page.waitForTimeout(300);
   await page.locator('.s2-boosts').click();
   await page.waitForTimeout(600);
   assert.match(await page.locator('.s2-boosts').innerText(), /включено/);
   assert.match(await page.locator('.s2-mode .mode-adv.is-on').innerText(), /Поток хаоса/);
+  assert.equal(await page.locator('.side-r[data-adv="1"]').count(), 31, 'у каждого броска знак преимущества');
   await page.locator('.s2-mode .mode-adv').click();
   assert.equal(await page.locator('.s2-mode .is-on').count(), 0, 'нажатие сняло усиление');
   assert.doesNotMatch(await page.locator('.s2-boosts').innerText(), /включено/);
+  assert.equal(await left(), 'осталось 1 из 1', 'передумал — использование вернулось');
+  // включил и бросил: два к20, усиление потрачено, режим погас
+  await page.locator('.s2-boosts').click();
+  await page.waitForTimeout(600);
+  await pill.click();
+  await page.locator('.si-do').click();
+  await page.waitForTimeout(300);
+  await page.locator('.s2-boosts').click();
+  await page.waitForTimeout(600);
+  await page.locator('.side-r[data-skill="stealth"]').click();
+  assert.match(await page.locator('.side-out-d').innerText(), /не в счёт/, 'бросили два к20');
+  assert.equal(await page.locator('.s2-mode .is-on').count(), 0);
+  assert.equal(await page.locator('.side-r[data-adv="1"]').count(), 0);
+  assert.equal(await left(), 'осталось 0 из 1');
   assert.deepEqual(errors, []);
   await ctx.close();
 });
@@ -211,14 +232,12 @@ for (const side of ['kinds', 'blocks']) test(`облик зверя (${side}): �
 });
 
 test('порядок бросков выбирается в «Настройках» и переживает перезагрузку', async () => {
-  const ctx = await browserNow.newContext({ ...PHONES[1].options, hasTouch: true });
+  const ctx = await browser.newContext({ ...PHONES[1].options, hasTouch: true });
   const page = await ctx.newPage();
   const errors = watchErrors(page);
   await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
   await waitReady(page);
   await page.click('.hero-top .ft-gear');
-  assert.equal(await page.locator('.set-side').isHidden(), true, 'в нынешнем виде выбора нет');
-  await page.locator('.set-ver-b', { hasText: 'Версия 2.0' }).click();
   assert.equal(await page.getAttribute('.set-side-b[data-v="kinds"]', 'aria-pressed'), 'true');
   for (const b of await page.locator('.set-side-b').all()) {
     const r = /** @type {{height: number}} */ (await b.boundingBox());
@@ -243,13 +262,4 @@ test('порядок бросков выбирается в «Настройка
   await swipeOpen(p2);
   assert.equal(await p2.locator('.s2-block').count(), 6);
   await again.close();
-});
-
-test('нынешний вид не затронут: блоки характеристик, три режима, нижней полосы нет', async () => {
-  const { ctx, page } = await openSide(browserNow, PHONES[0]);
-  assert.equal(await page.locator('.side.side2').count(), 0);
-  assert.equal(await page.locator('.side-ab').count(), 6);
-  assert.equal(await page.locator('.side-top .mode-b').count(), 3);
-  assert.equal(await page.locator('.s2-foot').isVisible(), false);
-  await ctx.close();
 });

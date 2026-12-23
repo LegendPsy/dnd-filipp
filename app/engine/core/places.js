@@ -21,8 +21,8 @@ export const SIDE_PLACES = ['side.acts', 'side.spells', 'side.items', 'side.late
 export const TRAY_PLACES = ['tray.before', 'tray.more'];
 /** Места правой шторки «Умения и магия»: по одному на раздел (умения, заклинания, книга, предметы, особенности); группы раздела лежат в его месте. */
 export const RIGHT_PLACES = ['right.acts', 'right.spells', 'right.book', 'right.items', 'right.feats'];
-/** Места «Призванных» сверху вниз: кто рядом, чем призвать. */
-export const SUM_PLACES = ['sum.near', 'sum.call'];
+/** Места «Призванных»: что делает существо (на листе), чем призвать (окно «Призвать»). */
+export const SUM_PLACES = ['sum.do', 'sum.call'];
 export const FIGHT_PLACES = ['fight.action', 'fight.bonus', 'fight.reaction', 'fight.class'];
 
 /** Облик зверя сейчас (лист зверя), если герой в облике. @param {any} hero @param {any} sheet */
@@ -258,17 +258,14 @@ export function callList(sheet, rules) {
 }
 
 /**
- * Места «Призванных»: sum.near — призванные рядом (карточка существа, не плитка умения), sum.call — чем призвать
- * (общие плитки). Свой выбор игрока тут не стоит: что рядом и чем призвать, решает герой сам.
+ * Чем герой может призвать (окно «Призвать» у «Призванных»), общими плитками. Свой выбор игрока тут не стоит.
  * @param {any} sheet @param {any} rules
- * @returns {{near: PlaceList, call: PlaceList}}
+ * @returns {{call: PlaceList}}
  */
 export function summonPlaces(sheet, rules) {
-  /** @type {PlaceRef[]} */
-  const near = (sheet.sum || []).map((/** @type {any} */ s) => ({ key: `sum:${s.uid}`, place: 'sum.near', kind: 'sum', cost: 'none', rank: 0, id: s.uid }));
   /** @type {PlaceRef[]} */
   const call = callList(sheet, rules).map((x) => (x.kind === 'spell'
     ? { key: `spell:${x.rec.id}`, place: 'sum.call', kind: 'spell', cost: x.cost, rank: 0, rec: x.rec, sp: x.sp }
     : { key: `act:${x.act.id}`, place: 'sum.call', kind: 'act', cost: x.cost, rank: 0, act: x.act }));
-  return { near: { id: 'sum.near', all: near, items: near, picked: false }, call: { id: 'sum.call', all: call, items: call, picked: false } };
+  return { call: { id: 'sum.call', all: call, items: call, picked: false } };
 }

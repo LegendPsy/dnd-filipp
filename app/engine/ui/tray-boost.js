@@ -19,7 +19,7 @@ import { el, btn } from './tabs/parts.js';
 import { plural } from './words.js';
 import { RECHARGE_NAMES, DAMAGE } from '../format/dict.js';
 import { rollOffers, REST_WHEN } from '../core/gather.js';
-import { tileOf, tileEl, COST_WORDS } from './tile.js';
+import { tileOf, tileEl } from './tile.js';
 import { markPlace, wholeWords } from './place.js';
 import { markInto } from './marks.js';
 import { descOf, srcLinks, originBox, actOrigin } from './desc.js';
@@ -376,37 +376,14 @@ export function boostModel(rules, spec) {
 
 /** Какое событие ядра (offers) отвечает за бросок после того, как кубики легли. */
 /**
- * Плитка лотка — общая плитка приложения (tile.js), а не своя: имя, круг, цена хода и запас те же, что в «Бое»
- * и в левой шторке (Алексей 2026-12-20: «единая система плиток в разных контекстах»). Лоток добавляет только
- * слова своего окна: что умение даст ЭТОМУ броску, вариант («17»), что потратится. Пункт без умения
- * (вдохновение, «Взять к20») — простая плитка того же вида.
- * @param {{key: string, n: string, what: string, tile?: import('./tile.js').Tile, way?: string, cost?: string[]}} it
- * @param {(e: Event) => void} onTap @param {{on?: boolean, cls?: string, same?: boolean}} [o]
- */
-function trayTile(it, onTap, o = {}) {
-  if (o.same) return sameTile(it, onTap, o);
-  /** @type {import('./tile.js').Tile} */
-  const t = it.tile ? { ...it.tile } : { kind: 'basic', id: it.key, n: it.n, lvl: 0, cost: '', gist: '', res: null, spent: false };
-  // у применённого рамка зелёная: знака цены и запаса нет
-  if (o.on) Object.assign(t, { cost: '', res: null });
-  // что уже показано на плитке знаками (цена хода — знак и рамка, запас — его значки), словами не повторяется
-  const shown = [t.cost ? COST_WORDS[/** @type {keyof typeof COST_WORDS} */ (t.cost)] : '', t.res?.r?.n || ''].filter(Boolean).map((x) => x.toLowerCase());
-  const cost = (it.cost || []).filter((c) => !shown.some((x) => c.toLowerCase().includes(x)));
-  const words = [it.way, o.on ? `применено · ${it.what}` : it.what, cost.length ? (o.on ? 'потрачено: ' : 'тратит: ') + cost.join(', ') : ''];
-  const b = tileEl(t, onTap, { cls: 'tb-item' + (o.cls ? ' ' + o.cls : '') + (o.on ? ' is-on' : ''), state: words.filter(Boolean).join(' · '), lit: true });
-  b.dataset.key = it.key;
-  return b;
-}
-
-/**
- * Плитка окна бросков 2.0: ровно та же, что на «Бое» и в шторках — размер, места круга, концентрации и запаса, подпись
+ * Плитка окна бросков: ровно та же, что на «Бое» и в шторках — размер, места круга, концентрации и запаса, подпись
  * (Алексей 2026-12-23: «везде плитки шли одинаковые, если мы об одной и той же говорим»). Что умение даст этому броску
  * и что потратит, написано в описании по нажатию. Своё здесь только «применено» и вариант («Бычья сила»).
  * У пункта без общей плитки (вдохновение, «Взять к20») подпись — что он сделает.
  * @param {{key: string, n: string, what: string, tile?: import('./tile.js').Tile, way?: string}} it
- * @param {(e: Event) => void} onTap @param {{on?: boolean, cls?: string}} o
+ * @param {(e: Event) => void} onTap @param {{on?: boolean, cls?: string}} [o]
  */
-function sameTile(it, onTap, o) {
+function trayTile(it, onTap, o = {}) {
   /** @type {import('./tile.js').Tile} */
   const t = it.tile || { kind: 'basic', id: it.key, n: it.n, lvl: 0, cost: '', gist: '', res: null, spent: false };
   // вариант числом (Знамение 17) важнее общей подписи: плиток с одним именем бывает две
@@ -779,8 +756,6 @@ function whatOf(a, b) {
  *   каждый возвращает текст отказа, если не вышло; again — нарисовать зону заново целиком («Назад» из описания)
  */
 export function drawBoost(zone, m, act) {
-  // окно бросков 2.0: плитки общего размера (.ft-new, windows.css)
-  const same = zone.classList.contains('ft-new');
   const again = act.again || (() => drawBoost(zone, m, act));
   if (m) { readLinks(zone, m.rules); ZONE_CTX.set(zone, { rules: m.rules, sheet: m.sheet }); }
   zone.replaceChildren();
@@ -849,7 +824,7 @@ export function drawBoost(zone, m, act) {
   // строка нажимается: описание прямо в зоне лотка, «Назад» сюда же
   if (m.after.length) zone.append(afterBox(m.afterInfo || m.after.map((x) => ({ n: x, cost: '', text: '', src: undefined }))));
   zone.append(out);
-  if (same) wholeWords(zone);
+  wholeWords(zone);
 
   /** @param {string} t */
   function say(t) { out.textContent = t; }
@@ -883,12 +858,12 @@ export function drawBoost(zone, m, act) {
     }
     if (dm.afterInfo?.length) zone.append(afterBox(dm.afterInfo));
     zone.append(out);
-    if (same) wholeWords(zone);
+    wholeWords(zone);
   }
 
   /** Тихая ячейка «После броска можно»: строки нажимаются, описание в зоне лотка. @param {Array<{n: string, cost: string, text: string, src?: any}>} list */
   function afterBox(list) {
-    // tb-later: «Бросок на листе» (версия 2.0) прячет эту ячейку, когда кубики легли — там это уже плитки «Можно ещё»
+    // tb-later: «Бросок на листе» прячет эту ячейку, когда кубики легли — там это уже плитки «Можно ещё»
     const box = el('div', 'tb-after tb-later');
     box.append(el('p', 'tb-after-h', 'После броска можно'));
     for (const a of list) {
@@ -933,7 +908,7 @@ export function drawBoost(zone, m, act) {
 
   /** @param {BoostItem} it @param {boolean} on */
   function card(it, on) {
-    const b = trayTile(it, () => desc(it, on), { on, same });
+    const b = trayTile(it, () => desc(it, on), { on });
     return b;
   }
 
@@ -1184,31 +1159,17 @@ export function attackItems(ctx, ev) {
  * @param {HTMLElement} zone @param {AfterItem[]} list @param {(it: AfterItem) => string|undefined} apply текст отказа или ничего
  */
 export function drawAfter(zone, list, apply) {
-  zone.querySelector('.tb-more')?.remove();
   if (!list.length) return;
-  if (zone.classList.contains('ft-new')) {
-    // окно 2.0: всё, что можно применить к броску, — один список. Новые плитки встают в его конец: когда кубик лёг,
-    // то, что уже было на панели, не сдвигается
-    let grid = /** @type {HTMLElement | null} */ (zone.querySelector('.tb-list'));
-    if (!grid) {
-      grid = markPlace(el('div', 'tb-list'), 'tray.more');
-      const calm = zone.querySelector('.tb-calm');
-      if (calm) calm.replaceWith(grid); else zone.append(grid);
-    }
-    for (const it of list) grid.append(trayTile(it, () => desc(it), { cls: 'tb-more-i', same: true }));
-    wholeWords(zone);
-    return;
+  // всё, что можно применить к броску, — один список. Новые плитки встают в его конец: когда кубик лёг,
+  // то, что уже было на панели, не сдвигается
+  let grid = /** @type {HTMLElement | null} */ (zone.querySelector('.tb-list'));
+  if (!grid) {
+    grid = markPlace(el('div', 'tb-list'), 'tray.more');
+    const calm = zone.querySelector('.tb-calm');
+    if (calm) calm.replaceWith(grid); else zone.append(grid);
   }
-  const box = el('div', 'tb-more');
-  box.append(el('p', 'tb-mode-l', 'Можно ещё к этому броску'));
-  const grid = markPlace(el('div', 'tb-list'), 'tray.more');
-  for (const it of list) {
-    const b = trayTile(it, () => desc(it), { cls: 'tb-more-i' });
-    grid.append(b);
-  }
-  box.append(grid);
-  zone.prepend(box);
-  zone.scrollTop = 0;
+  for (const it of list) grid.append(trayTile(it, () => desc(it), { cls: 'tb-more-i' }));
+  wholeWords(zone);
 
   /** Описание и «Применить» прямо в зоне; «Назад» возвращает зону как была. @param {AfterItem} it */
   function desc(it) {

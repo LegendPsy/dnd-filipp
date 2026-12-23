@@ -64,8 +64,6 @@
 .skin-diary .char .ab-skl .prof, .skin-diary .ab-save .prof { background: transparent; }
 .skin-diary .char .ab-skl.is-prof .prof, .skin-diary .ab-save .prof { background: var(--c-accent); }
 .skin-diary .sk-ic { background: center / contain no-repeat; }
-/* пунктир-«отточие» между названием и прибавкой, как в реестре */
-.skin-diary .ab-dot { border-bottom: 1.5px dotted rgba(70, 45, 25, .38); }
 .skin-diary .char .ab-skl b, .skin-diary .ab-save b { color: var(--c-ink); }
 .skin-diary .char .ab-skl.is-prof b { color: var(--c-accent); }
 .skin-diary .char .ab-none { color: var(--c-ink-soft); }
@@ -91,8 +89,7 @@
 .skin-diary .char .chip-v { color: var(--c-accent); }
 .skin-diary .char .chip-l { color: var(--c-ink-soft); }
 .skin-diary .ab-hd { color: var(--c-ink); }
-.skin-diary .char .rest-b::before { background: url('img/rest-short.webp') center / contain no-repeat; }
-.skin-diary .char .cond-ic { color: var(--c-accent); }
+
 /* включённые состояния встают на место слова «Состояния»: значок остаётся, список виден целиком */
 /* ── «Общение» (образец 2-общение-итог): шапка с портретом и режимом броска, навыки реестром
    с восковыми печатями и рисунками, магия строками, языки и характер ── */
@@ -197,30 +194,19 @@
 @media (max-width: 379px) {
   .skin-diary { --page-l: 21px; }
 }
-/* ── Низкий экран (≤700): всё чуть плотнее ── */
-/* ── «Призванные»: шапка как у «Боя»; хиты существа — полоса в бронзовой рамке ── */
-.skin-diary .summon .sm-bar { background: var(--hp-track); box-shadow: inset 0 0 0 1.5px #7a5a33; }
-.skin-diary .summon .sm-bar .hp-fill { background: var(--c-hp); }
+
 /* ── «Предметы» (образец 6-предметы-итог): табличка, кошелёк монетами, «Положить находку» сургучом, вещи в два столбика ── */
 .skin-diary .bg-plaque { background: url('img/plaque.webp') center / 100% 100% no-repeat; color: var(--c-ink); }
-.skin-diary .bg-purse { background: url('img/purse.webp') center / contain no-repeat; }
+
 .skin-diary .bg-cn-ic { background: center / contain no-repeat; }
 .skin-diary .bg-cn-gp .bg-cn-ic { background-image: url('img/coin-gp.webp'); }
 .skin-diary .bg-cn-sp .bg-cn-ic { background-image: url('img/coin-sp.webp'); }
 .skin-diary .bg-cn-cp .bg-cn-ic { background-image: url('img/coin-cp.webp'); }
 .skin-diary .bg-cn-t small { color: var(--c-ink-soft); }
 .skin-diary .bg-cn-t b { color: var(--c-ink); }
-.skin-diary .bg-add { color: var(--c-ink) !important; }
-.skin-diary .bg-add-plus { background: url('img/seal-plus.webp') center / contain no-repeat; }
-.skin-diary .bg-load { background: none; box-shadow: none; }
-.skin-diary .bg-load .bg-sum-v b { color: var(--c-ink); }
-.skin-diary .bg-load .bg-bar { box-shadow: inset 0 0 0 1px #7a5a33; }
-.skin-diary .bg-gname { color: var(--c-ink); }
-.skin-diary .bg-gname::after { background: linear-gradient(90deg, rgba(80, 52, 28, .6), rgba(80, 52, 28, .1)); }
+
 .skin-diary .bg-ic { border: 1.5px solid rgba(60, 38, 20, .7); background: rgba(255, 248, 228, .4) center / 76% no-repeat; }
-.skin-diary .bg-it-q { border: 1.5px solid rgba(60, 38, 20, .7); color: var(--c-ink); }
-.skin-diary .bg-it.is-hid .bg-it-q { background: url('img/seal.webp') center / contain no-repeat; color: transparent; }
-.skin-diary .bg-it.is-hid .bg-it-q::after { color: #fbecd5; }
+
 .skin-diary .it-bow { background-image: url('img/it-bow.webp'); }
 .skin-diary .it-sword { background-image: url('img/it-sword.webp'); }
 .skin-diary .it-armor { background-image: url('img/it-armor.webp'); }
@@ -245,15 +231,12 @@
 /* ── «Экипировка» (образец 7-экипировка-А): фигура в рост посередине, места подписаны по бокам, щит КД на груди ── */
 .skin-diary .gr-plaque { background: url('img/plaque.webp') center / 100% 100% no-repeat; color: var(--c-ink); }
 .skin-diary .gr-fig.is-stock { background: url('img/figure.webp') center / contain no-repeat; }
-.skin-diary .gear .gr-ac { box-shadow: none; background: url('img/shield.webp') center / contain no-repeat; filter: drop-shadow(0 2px 3px rgba(30, 15, 5, .5)); }
-.skin-diary .gear .gr-ac-l { color: #e9dcc0; }
-.skin-diary .gear .gr-ac-v { color: #fff4de; }
+
 /* место: подпись, значок места гравюрой, что там */
-.skin-diary .gear .gr-card-l, .skin-diary .gear .gr-cell-l { color: var(--c-ink-soft); }
-.skin-diary .gear .gr-card-n, .skin-diary .gear .gr-cell-n { color: var(--c-ink); }
-.skin-diary .gear .is-empty .gr-card-n, .skin-diary .gear .is-empty .gr-cell-n { color: var(--c-ink-soft); }
-.skin-diary .gear .is-empty .gr-ic { opacity: .35; }
-.skin-diary .gr-ic { background: center / contain no-repeat; }
+.skin-diary .gear .gr-cell-l { color: var(--c-ink-soft); }
+.skin-diary .gear .gr-cell-n { color: var(--c-ink); }
+.skin-diary .gear .is-empty .gr-cell-n { color: var(--c-ink-soft); }
+
 .skin-diary .pl-head { background-image: url('img/pl-head.webp'); }
 .skin-diary .pl-neck { background-image: url('img/pl-neck.webp'); }
 .skin-diary .pl-armor { background-image: url('img/pl-armor.webp'); }
@@ -265,12 +248,8 @@
 .skin-diary .pl-belt { background-image: url('img/pl-belt.webp'); }
 .skin-diary .pl-feet { background-image: url('img/pl-feet.webp'); }
 .skin-diary .pl-worn { background-image: url('img/it-clothes.webp'); }
-/* настройка: три сургучные печати, пустая — бледный круг */
-.skin-diary .gr-att-n { color: var(--c-ink); }
 .skin-diary .gr-att-v { color: var(--c-ink); border-left: 1px solid rgba(80, 52, 28, .4); }
-.skin-diary .gr-att-p i { border: 1.5px solid rgba(80, 52, 28, .45); }
-.skin-diary .gr-att-p i.is-on { background: url('img/seal.webp') center / contain no-repeat; }
-.skin-diary .gear .gr-card.is-warn { border-color: var(--c-warn); }
+
 /* ── облик зверя на «Бою»: рисунок зверя вместо портрета, свой портрет медальоном со своими хитами, следы когтей ── */
 .skin-diary .ft-head .ft-beast { background-color: rgba(200, 175, 135, .3); background-position: center; background-size: cover; background-repeat: no-repeat; }
 .skin-diary .ft-head .ft-me { border: 2px solid #8a6a3c; box-shadow: 0 1px 3px rgba(30, 15, 5, .5); }
@@ -544,18 +523,12 @@
 .skin-diary .side-r, .skin-diary .side-act:not(.is-info) { background: linear-gradient(180deg, rgba(255, 249, 232, .72), rgba(238, 222, 190, .62)); border: 1px solid rgba(80, 52, 28, .36); }
 .skin-diary .side-r.is-rolled { border: 1.5px solid #8b2a1e; }
 .skin-diary .side-spine { width: 30px; }
-.skin-diary .side-ab { --side-ab-bg: rgba(255, 249, 232, .25); --side-ab-line: rgba(80, 52, 28, .25); }
+
 .skin-diary .side-boost { --boost-bg: rgba(255, 249, 232, .4); --boost-line: rgba(139, 42, 30, .5); --boost-glow: none; --boost-ink: #5a1a12; --boost-text-glow: none; --boost-bn-ink: #fbecd5; }
 .skin-diary .side-float { background: linear-gradient(180deg, rgba(255, 249, 232, .95), rgba(238, 222, 190, .95)); }
-.skin-diary .side-pic { box-shadow: 0 0 0 3px #8a6a3c, 0 0 0 4px rgba(40, 20, 5, .5); background-size: cover; }
+
 .skin-diary .side.is-form { background: linear-gradient(180deg, rgba(40, 28, 20, .2), rgba(40, 28, 20, .35)), url('img/paper.webp') center / 300px auto, #b9a27d; }
-.skin-diary .side.is-form .side-form { background: url('img/claws.webp') right 40px center / 24px auto no-repeat; }
-.skin-diary .side.is-form .side-sub { color: #8b2a1e; }
-/* Окно бросков: итог на бумажной табличке, подпись светлым по столу */
-.skin-diary .tray-sum { color: #3c2a1a; }
-.skin-diary .tray-sum-r { padding: 6px 18px 7px; background: url('img/plaque.webp') center / 100% 100% no-repeat; }
-.skin-diary .tray-sum-v { color: #2c1c10; }
-.skin-diary .tray-sum-d, .skin-diary .tray-sum-n { color: #5e4836; }
+
 .skin-diary .ic-line { display: none; }
 
 /* разметка важного на пергаменте: те же цвета видов, но тёмными чернилами */

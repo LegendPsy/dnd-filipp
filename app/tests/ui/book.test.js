@@ -34,7 +34,7 @@ test('книга: переписать заклинание за золото; �
   await page.goto(server.appUrl + 'stand/sheet/?hero=wizard&tab=bag');
   await waitReady(page);
 
-  await page.click(`.bg-it[data-uid="${uidOf('spellbook')}"]`);
+  await page.click(`.b2-it[data-uid="${uidOf('spellbook')}"]`);
   await drawer(page, 'Книга заклинаний');
   assert.match(await page.locator('.drawer-body').innerText(), /В книге 10 заклинаний/);
   await page.click('.drawer .go:has-text("Переписать заклинание")');
@@ -49,13 +49,13 @@ test('книга: переписать заклинание за золото; �
 
   await page.click('.drawer-close');
   await page.waitForTimeout(400);
-  await page.click(`.bg-it[data-uid="${uidOf('spell-scroll-1st-level')}"]`);
+  await page.click(`.b2-it[data-uid="${uidOf('spell-scroll-1st-level')}"]`);
   await page.locator('.drawer .go:has-text("Переписать в книгу")').click();
   await page.locator('.drawer-title', { hasText: /Переписано|Не вышло/ }).waitFor();
   await page.click('.drawer-close');
   await page.waitForTimeout(400);
-  assert.equal(await page.locator(`.bg-it[data-uid="${uidOf('spell-scroll-1st-level')}"]`).count(), 0, 'свиток ушёл');
-  await page.click(`.bg-it[data-uid="${uidOf('spellbook')}"]`);
+  assert.equal(await page.locator(`.b2-it[data-uid="${uidOf('spell-scroll-1st-level')}"]`).count(), 0, 'свиток ушёл');
+  await page.click(`.b2-it[data-uid="${uidOf('spellbook')}"]`);
   await drawer(page, 'Книга заклинаний');
   assert.match(await page.locator('.drawer-body').innerText(), /В книге 1[12] заклинани/);
   assert.deepEqual(errors, []);
@@ -67,7 +67,7 @@ test('долгий отдых: подготовка заклинаний, не �
   const errors = watchErrors(page);
   await page.goto(server.appUrl + 'stand/sheet/?hero=wizard');
   await waitReady(page);
-  await page.click('.rest-b');
+  await page.click('.p2-rest');
   await drawer(page, 'Отдых');
   await page.click('.rest-kind[data-rest="long"] .go');
   await drawer(page, 'Подготовка заклинаний');

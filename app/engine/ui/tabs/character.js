@@ -1,22 +1,15 @@
-// Вкладка «Персонаж» (этап C1–C2, новое наполнение 2026-12-12, вариант Д): тело героя на одном экране без прокрутки.
-// Броски (характеристики, спасброски, навыки) живут в левой шторке, умения и заклинания — в правой, поэтому здесь их нет:
-// шапка, «Без броска» (пассивные числа, чувства, сопротивления, уязвимости, другие скорости, грузоподъёмность),
-// ресурсы и кости хитов, владения (языки — на «Отыгрыше»),
-// полоса «Партии», отдых и состояния. Нажатие сначала показывает, что это и откуда цифра; действие кнопкой из шторки.
+// Окна «Персонажа»: заклинания, защиты, владения, отдых, состояния, «Уровень». Сама вкладка — tabs/character2.js.
+// Нажатие сначала показывает, что это и откуда цифра; действие — кнопкой из окна.
 
 import { ABILITY_NAMES, CONDITIONS, DAMAGE } from '../../format/dict.js';
 import { conditionTexts } from '../../../texts/ru/features/conditions.js';
-import { icon } from '../icons.js';
 import { signed, plural } from '../words.js';
-import { el, btn, say, sayMarked, vals, rollSheet, fitLabels } from './parts.js';
+import { el, btn, say, sayMarked, vals, rollSheet } from './parts.js';
 import { restLongFlow } from '../prep.js';
-import { inspSheet } from '../insp.js';
-import { surgeSheet, hasSurge } from '../surge.js';
 import { resFix, timeBlock } from '../fix.js';
 import { tipRow } from '../tips.js';
 import { dmgMark, condMark } from '../marks.js';
 import { walkHero } from '../../format/hero.js';
-import { resLook } from '../res.js';
 import { Report } from '../../format/check.js';
 import { nameNode, onName, fromLine } from '../desc.js';
 import { apply } from '../../core/apply.js';
@@ -26,107 +19,10 @@ import { formNow } from '../form.js';
 import { abilityTexts } from '../../../texts/ru/rolls.js';
 
 /**
- * @param {HTMLElement} pane
- * @param {import('../sheet.js').SheetCtx} ctx
- */
-export function mountCharacter(pane, ctx) {
-  const s = ctx.sheet;
-  const grid = el('div', 'char');
-  pane.append(grid);
-
-  // 1. Шапку героя рисует лист над вкладкой (tabs/top.js); под ней три плитки: инициатива, скорость, бонус мастерства.
-  grid.append(vitRow(ctx));
-  // 1б. Значения шести характеристик (Алексей 2026-12-19: прибавки в левой шторке, а самих чисел «сколько Силы» нигде нет).
-  grid.append(abilityRow(ctx));
-  // 2б. Любимого здесь нет (Алексей 2026-12-19: на «Персонаже» нет ничего, что стоило бы закреплять) — оно на «Бое».
-
-  // 3. Без броска: то, что мастер спрашивает, не прося бросать.
-  grid.append(quietCard(ctx));
-
-  // 4. Одна строка плашек: магия (сложность и атака заклинанием, только у заклинателей) и ресурсы
-  //    (единицы чародейства, поток хаоса, вдохновение). Кости хитов — в строке Телосложения.
-  const res = el('div', 'row res');
-  const sc = s.spellcasting?.[0];
-  if (sc) {
-    // сложность и атака заклинанием одной плашкой в две строки: число справа, подпись целиком
-    const m = btn('chip mag', () => magSheet(ctx, sc));
-    for (const [n, v] of [['Сложность заклинаний', `${sc.dc}`], ['Атака заклинанием', signed(sc.atk)]]) {
-      const line = el('span', 'mag-l');
-      line.append(el('span', 'chip-l', n), el('b', 'chip-v', v));
-      m.append(line);
-    }
-    res.append(m);
-  }
-  // вторая строка: магия и кости хитов (раньше кости жили у Телосложения)
-  const res2 = el('div', 'row res res-2');
-  if (res.lastChild) res2.append(/** @type {Node} */ (res.lastChild));
-  for (const r of resList(s, ctx.hero).filter((x) => x.id.startsWith('hd'))) {
-    const b = btn('res-b', () => resSheet(ctx, r.id));
-    b.dataset.res = r.id;
-    const t = el('div', 'res-t');
-    t.append(el('div', 'res-n', `Кости хитов к${r.id.slice(2)}`), pipsOf(r));
-    b.append(t);
-    res2.append(b);
-  }
-  for (const r of resList(s, ctx.hero).filter((x) => !x.id.startsWith('hd'))) {
-    const b = btn('res-b', () => (r.id === 'insp' ? inspSheet(ctx) : r.id === 'tides-of-chaos' && hasSurge(ctx) ? surgeSheet(ctx) : resSheet(ctx, r.id)));
-    b.dataset.res = r.id;
-    // Вдохновение (Алексей 2026-12-19): квадратная плитка без подписи, одна крупная падающая звезда; есть или нет — яркость
-    if (r.id === 'insp') {
-      b.classList.add('res-insp');
-      b.setAttribute('aria-label', `${r.n}: ${r.sub}`);
-      const star = el('i', 'pip pip-' + r.pip + ' ' + resLook(r.id) + ' res-star');
-      if (!r.left) star.classList.add('is-spent');
-      b.append(star);
-      res.append(b);
-      continue;
-    }
-    b.append(icon(r.icon, 'res-ic'));
-    const t = el('div', 'res-t');
-    t.append(el('div', 'res-n', r.n), pipsOf(r));
-    b.append(t);
-    res.append(b);
-  }
-  // мало плашек (у друида только вдохновение) — одна строка
-  /** @type {(() => void) | undefined} */
-  let refit;
-  if (res.childElementCount + res2.childElementCount <= 4) {
-    const mag = res2.querySelector('.mag');
-    const back = [...res2.childNodes];
-    if (mag) res.prepend(mag);
-    res.append(...res2.childNodes);
-    grid.append(res);
-    // одна строка, но самое длинное слово подписи не встаёт даже 11-м шрифтом («Вдохновение» рядом с магией и костями
-    // хитов 20 уровня наезжало на соседнюю плашку, 2026-12-19): магия и кости хитов возвращаются во вторую строку
-    const split = () => {
-      if (!res.isConnected || res2.isConnected) return;
-      const tight = [.../** @type {NodeListOf<HTMLElement>} */ (res.querySelectorAll('.res-n'))].some((n) => n.scrollWidth > n.clientWidth + 1);
-      if (!tight) return;
-      res2.append(...back);
-      res.after(res2);
-      refit?.();
-    };
-    requestAnimationFrame(split);
-    document.fonts?.ready.then(() => requestAnimationFrame(split));
-  }
-  else grid.append(res, res2);
-  // подписи ресурсов переносятся по словам; самое длинное слово («чародейства») целиком — иначе все чуть меньше
-  refit = fitLabels(res, '.res-n', '--res-fit', (n) => n.clientWidth);
-
-  // 4б. Владения (языки с 2026-12-18 — на «Отыгрыше»; «Партия» с 2026-12-13 — своя вкладка внизу).
-  grid.append(profsCard(ctx));
-
-  // 5. Отдых и состояния одной строкой.
-  const rest = el('div', 'row rest');
-  rest.append(restBtn(ctx), condBtn(ctx));
-  grid.append(rest);
-}
-
-/**
- * Окно «Заклинания»: сложность и атака заклинанием одного класса, из чего сложены. Его же открывает версия 2.0:
+ * Окно «Заклинания»: сложность и атака заклинанием одного класса, из чего сложены. Открывает
  * там у сложности и у атаки свои ячейки, и каждая открывает только своё (part), чтобы две кнопки не делали одно и то же.
  * @param {any} ctx @param {any} sc запись sheet.spellcasting @param {(box: HTMLElement) => void} [more] что дописать в конце окна
- * @param {'dc' | 'atk'} [part] только сложность или только атака; без него — обе, как в нынешнем виде
+ * @param {'dc' | 'atk'} [part] только сложность или только атака; без него — обе
  */
 export function magSheet(ctx, sc, more, part) {
   const s = ctx.sheet;
@@ -156,7 +52,7 @@ export function magSheet(ctx, sc, more, part) {
 
 /**
  * Инициатива, скорость и бонус мастерства: подпись, число и окно «что это и откуда». Один список на оба вида вкладки
- * (нынешний и версия 2.0): слова и окна не расходятся. open(more) — more дописывает своё в конец окна.
+ * : слова и окна не расходятся. open(more) — more дописывает своё в конец окна.
  * @param {any} ctx
  * @returns {{id: string, n: string, v: string, unit: string, open: (more?: (box: HTMLElement) => void) => void}[]}
  */
@@ -189,14 +85,6 @@ export function vitList(ctx) {
   ];
 }
 
-/** Три плитки под шапкой героя: инициатива, скорость, бонус мастерства. @param {any} ctx */
-function vitRow(ctx) {
-  const vit = el('div', 'vit');
-  for (const x of vitList(ctx)) vit.append(tile('vit-' + x.id, x.n, x.v, x.unit, () => x.open()));
-  fitLabels(vit, '.tile-l', '--tl-fit', (n) => /** @type {HTMLElement} */ (n.parentElement).clientWidth - 4);
-  return vit;
-}
-
 /**
  * Шесть характеристик: значение, прибавка и окно «что это» с проверкой. Один список на оба вида вкладки.
  * В облике зверя числа зверя, как в левой шторке.
@@ -219,35 +107,6 @@ export function abilityList(ctx) {
       more,
     }) };
   });
-}
-
-/**
- * Шесть характеристик значениями (Сила 18), две строки по три плитки, как плитки под шапкой. Прибавки и броски — в левой шторке;
- * нажатие — что это за характеристика, какая из значения прибавка, и проверка тут же.
- * @param {any} ctx
- */
-function abilityRow(ctx) {
-  const row = el('div', 'vit ch-abs');
-  for (const x of abilityList(ctx)) {
-    const t = tile('ch-ab', x.n, `${x.v}`, '', () => x.open());
-    t.dataset.ab = x.a;
-    row.append(t);
-  }
-  fitLabels(row, '.tile-l', '--tl-fit', (n) => /** @type {HTMLElement} */ (n.parentElement).clientWidth - 4);
-  return row;
-}
-
-/** Камешки ресурса: сколько осталось. @param {{pip: string, max: number, left: number, id?: string}} r */
-export function pipsOf(r) {
-  const pips = el('div', 'pips');
-  // больше десяти знаков (кости хитов на высоких уровнях) — в два ряда, иначе вылезают за плитку (айфон, 2026-12-14)
-  if (r.max > 10) { pips.classList.add('is-many'); pips.style.setProperty('--cols', `${Math.ceil(r.max / 2)}`); }
-  for (let i = 0; i < r.max; i++) {
-    const p = el('i', 'pip pip-' + r.pip + ' ' + resLook(r.id));
-    if (i >= r.left) p.classList.add('is-spent');
-    pips.append(p);
-  }
-  return pips;
 }
 
 /**
@@ -300,25 +159,6 @@ export function defGroups(ctx) {
   return groups;
 }
 
-/** «Без броска»: пассивные числа, чувства и сопротивления — их мастер спрашивает, не прося бросать. @param {any} ctx */
-function quietCard(ctx) {
-  const box = el('section', 'ch-card ch-quiet');
-  box.append(el('h2', 'ch-h', 'Без броска'));
-  const list = el('div', 'ch-qgrid');
-  for (const q of quietList(ctx)) {
-    const b = btn('ch-q', () => ctx.drawer.show({ title: q.title, sub: q.v, body: (x) => say(x, q.text) }));
-    b.append(el('span', 'ch-q-n', q.n), el('i', 'ab-dot'), el('b', 'ch-q-v', q.v));
-    list.append(b);
-  }
-  // сопротивления, иммунитеты, уязвимости (Алексей 2026-12-19): каждое имеющееся видно, полным названием, цветом и значком вида
-  // урона, как везде в приложении, — глаз привыкает и потом сразу находит. Одна плитка на всю ширину на каждый род защиты,
-  // внутри метки видов; нажатие — что это значит и откуда каждое. Сворачивания «всё, кроме …» больше нет.
-  for (const g of defGroups(ctx)) list.append(defTile(ctx, g));
-  evenRows(list);
-  box.append(list);
-  return box;
-}
-
 /** Имя метки защиты: вид урона или состояние. @param {{d?: string, c?: string}} x */
 export const defName = (x) => (x.d ? DAMAGE[x.d] || x.d : CONDITIONS[/** @type {string} */ (x.c)] || x.c || '');
 
@@ -335,7 +175,7 @@ export function defTag(x, link = false) {
 }
 
 /**
- * Окно рода защиты: что он значит и откуда каждый вид. Его же открывает версия 2.0.
+ * Окно рода защиты: что он значит и откуда каждый вид.
  * @param {any} ctx @param {{n: string, what: string, text: string, xs: Array<{d?: string, c?: string, key: string}>}} g
  * @param {(box: HTMLElement) => void} [more] что дописать в конце окна
  */
@@ -362,39 +202,6 @@ export function defSheet(ctx, g, more) {
       more?.(x);
     },
   });
-}
-
-/**
- * Плитка рода защиты во всю ширину «Без броска»: подпись и метки видов; нажатие — смысл и откуда каждое.
- * @param {any} ctx @param {{n: string, what: string, text: string, xs: Array<{d?: string, c?: string, key: string}>}} g
- */
-function defTile(ctx, g) {
-  const b = btn('ch-q is-all ch-qdef', () => defSheet(ctx, g));
-  b.dataset.def = g.n;
-  const tags = el('span', 'ch-q-v vals ch-qtags');
-  g.xs.forEach((v, i) => { tags.append(defTag(v)); if (i < g.xs.length - 1) tags.append(el('span', 'val-sep', ', ')); });
-  b.append(el('span', 'ch-q-n', g.n), tags);
-  return b;
-}
-
-/**
- * Ровные ряды «Без броска» (Алексей 2026-12-19: блок «несимметричный, глазу сложно»): ячейки по 3 в ряд, ряды поровну
- * (4 → 2+2, 5 → 3+2, 7 → 3+2+2), каждая ячейка тянется на всю долю ряда — пустых дыр и одиноких ячеек сбоку нет.
- * Длинная плашка («всё, кроме …») всегда последней, на всю ширину. Сетка из 6 колонок: 3 в ряд = по 2, 2 = по 3, 1 = 6.
- * @param {HTMLElement} list
- */
-function evenRows(list) {
-  for (const w of /** @type {HTMLElement[]} */ ([...list.children].filter((c) => c.classList.contains('is-all')))) {
-    w.style.gridColumn = '1 / -1';
-    list.append(w);
-  }
-  const short = /** @type {HTMLElement[]} */ ([...list.children].filter((c) => !c.classList.contains('is-all')));
-  const rows = Math.ceil(short.length / 3);
-  let i = 0;
-  for (let r = 0; r < rows; r++) {
-    const k = Math.floor(short.length / rows) + (r < short.length % rows ? 1 : 0);
-    for (let j = 0; j < k; j++) short[i++].style.gridColumn = `span ${6 / k}`;
-  }
 }
 
 /** Прибавка к пассивному числу сверх 10 + навык (например, наблюдательность). @param {number} pas @param {number} v */
@@ -436,7 +243,7 @@ export function profGroups(ctx) {
   ];
 }
 
-/** Окно «Владения»: списки целиком, каждое название нажимается. Его же открывает версия 2.0. @param {any} ctx */
+/** Окно «Владения»: списки целиком, каждое название нажимается. @param {any} ctx */
 export function profsSheet(ctx) {
   ctx.drawer.show({
     title: 'Владения',
@@ -448,30 +255,6 @@ export function profsSheet(ctx) {
       }
     },
   });
-}
-
-/** Владения: чем вы умеете пользоваться. Списки целиком, по нажатию — что значит владеть. Языки — на «Отыгрыше» (2026-12-18). @param {any} ctx */
-function profsCard(ctx) {
-  const b = btn('ch-card ch-profs', () => profsSheet(ctx));
-  b.append(el('h2', 'ch-h', 'Владения'));
-  for (const [n, v] of profGroups(ctx)) {
-    const r = el('div', 'ch-pr');
-    r.dataset.prof = n;
-    r.append(el('span', 'ch-pr-n', n), vals('ch-pr-v', v, 'нет', false));
-    b.append(r);
-  }
-  return b;
-}
-
-/** Плитка с подписью и числом. */
-function tile(cls, label, value, unit, onTap) {
-  const b = btn('tile ' + cls, onTap);
-  b.append(el('span', 'tile-l', label));
-  const v = el('span', 'tile-v');
-  v.append(el('b', '', value));
-  if (unit) v.append(el('small', '', unit));
-  b.append(v);
-  return b;
 }
 
 /** Короткая плашка «подпись число». */
@@ -598,7 +381,7 @@ function hdPick(ctx, set) {
 }
 
 /**
- * Окно «Отдых»: оба вида, сначала описание, сам отдых — кнопкой под ним. Его же открывает версия 2.0.
+ * Окно «Отдых»: оба вида, сначала описание, сам отдых — кнопкой под ним.
  * @param {any} ctx @param {{kind: string, no: any}} [note] отказ ядра на этот вид отдыха
  */
 export function restSheet(ctx, note) {
@@ -642,26 +425,6 @@ export function restSheet(ctx, note) {
       tipRow(ctx, box, ['short', 'long']);
     },
   });
-}
-
-/** Кнопка отдыха: открывает окно «Отдых». */
-function restBtn(ctx) {
-  const b = btn('rest-b', () => restSheet(ctx));
-  b.append(icon('rest-long', 'rest-ic'), el('span', '', 'Отдых'));
-  return b;
-}
-
-/** Кнопка состояний: включённые видны сразу, все — в шторке. */
-function condBtn(ctx) {
-  const s = ctx.sheet;
-  const on = (ctx.hero.state?.cond || []).map((c) => c.id);
-  const all = btn('cond-all', () => condSheet(ctx));
-  all.append(icon('cond', 'cond-ic'), el('span', 'cond-l', 'Состояния'));
-  const list = el('span', 'cond-on');
-  if (on.length || s.exh) all.classList.add('has-on');
-  list.textContent = on.length || s.exh ? [...on.map((id) => CONDITIONS[id]), s.exh ? `Истощение ${s.exh}` : ''].filter(Boolean).join(', ') : 'нет';
-  all.append(list, el('span', 'cond-more', 'все ›'));
-  return all;
 }
 
 /** Что даёт каждая ступень истощения (PHB): эффекты складываются. */

@@ -1,8 +1,7 @@
-// ВЕРСИЯ 2.0: новая подача описаний (engine/ui/cards.js, engine/ui/hint.js, ветка версии в engine/ui/drawer.js).
+// Подача описаний (engine/ui/cards.js, engine/ui/hint.js, engine/ui/drawer.js).
 // Алексей 2026-12-23: «все наши шторки и всплывающие шторки… людям не зашли… разработай новую систему подачи
-// описаний и разъяснений» — и влить её как версию 2.0 на выбор в «Настройках», нынешнюю не удаляя.
-// Здесь проверяется сама новая подача (три веса: подсказка у слова, карточка у плитки, длинное по «Читать целиком»)
-// и то, что нынешний вид при этом не тронут. Все остальные проверки приложения идут в нынешнем виде.
+// описаний и разъяснений».
+// Здесь проверяется сама новая подача (три веса: подсказка у слова, карточка у плитки, длинное по «Читать целиком»).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
@@ -12,7 +11,7 @@ import { scanTouch, MIN_FONT, MIN_TAP } from '../helpers/touch.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
-before(async () => { server = await startServer(); browser = await launch({ ui: '2' }); });
+before(async () => { server = await startServer(); browser = await launch(); });
 after(async () => { await browser?.close(); await server?.close(); });
 
 const IPHONE = PHONES.find((p) => p.file === 'iphone-14') ?? PHONES[0];
@@ -24,7 +23,6 @@ async function openSheet(ph, tab, hero = '') {
   const errors = watchErrors(page);
   await page.goto(`${server.appUrl}stand/sheet/?tab=${tab}${hero ? '&hero=' + hero : ''}`);
   assert.equal(await waitReady(page), '1');
-  assert.equal(await page.evaluate(() => document.documentElement.dataset.ui), '2', 'проверка идёт в версии 2.0');
   return { ctx, page, errors };
 }
 
@@ -236,28 +234,20 @@ test('окна с полями и списками открываются в с�
   }
 });
 
-test('игрок вернулся к нынешнему виду — окна снова открываются шторкой снизу', async () => {
-  const { ctx, page, errors } = await openSheet(IPHONE, 'fight');
+test('у кого раньше был включён прежний вид, тот открывает новый: карточка у плитки, переключателя в «Настройках» нет', async () => {
+  const ctx = await browser.newContext(IPHONE.options);
+  await ctx.addInitScript(() => localStorage.setItem('app-ui-ver', '1'));
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
+  await waitReady(page);
   await page.locator('[aria-label="Настройки"]').first().tap();
   await page.waitForSelector('.drawer.is-in');
-  await page.locator('.set-ver-b', { hasText: 'Нынешний' }).tap();
-  await page.waitForFunction(() => document.documentElement.dataset.ui === '1');
-  // настройки открылись заново уже в выбранном виде
-  await page.waitForSelector('.drawer.is-in');
-  assert.equal(await page.locator('.drawer-title').textContent(), 'Настройки');
-  assert.equal(await page.locator('.drawer').getAttribute('data-side'), null, 'это шторка, а не карточка');
-  assert.match(await page.locator('.drawer-close').textContent() || '', /Закрыть/);
+  assert.doesNotMatch(await page.locator('.drawer').innerText(), /Вид приложения|Нынешний|Версия 2/);
   await page.locator('.drawer-close').tap();
   await page.waitForFunction(() => /** @type {HTMLElement} */ (document.querySelector('.drawer-layer')).hidden);
   await tapTile(page, 'Огненный снаряд');
-  const r = await page.evaluate(() => {
-    const d = /** @type {HTMLElement} */ (document.querySelector('.drawer'));
-    const b = d.getBoundingClientRect();
-    return { side: d.dataset.side || '', bottom: Math.round(b.bottom), vh: innerHeight, spot: document.querySelectorAll('.card-spot').length, more: document.querySelectorAll('.drawer-more').length };
-  });
-  assert.equal(r.side, '');
-  assert.ok(Math.abs(r.bottom - r.vh) <= 1, 'шторка стоит на нижнем краю экрана');
-  assert.equal(r.spot + r.more, 0, 'от версии 2.0 ничего не осталось');
+  assert.ok(await page.locator('.drawer').getAttribute('data-side'), 'описание открылось карточкой у плитки');
   assert.deepEqual(errors, []);
   await ctx.close();
 });

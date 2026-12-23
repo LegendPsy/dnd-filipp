@@ -20,6 +20,12 @@ after(async () => {
 });
 
 const SE = PHONES.find((p) => p.file === 'iphone-se') ?? PHONES[0];
+/** Слово отвечает подсказкой у слова; «Подробнее» открывает страницу правила. @param {import('playwright').Page} page */
+const hintMore = async (page) => {
+  await page.locator('.card-hint.is-in').waitFor();
+  await page.waitForTimeout(350); // подсказка раскрылась
+  await page.locator('.card-hint.is-in .card-hint-more').click();
+};
 /** @param {import('playwright').Page} page */
 const title = (page) => page.textContent('.drawer-title');
 
@@ -52,13 +58,14 @@ test('«Действует сейчас»: название наложенног
   const conc = page.locator('.drawer-body [data-desc="rule:conc"]').first();
   if (await conc.count()) {
     await conc.click();
+    await hintMore(page);
     await page.waitForFunction(() => document.querySelector('.drawer-title')?.textContent === 'Концентрация');
     // на странице правила его собственное слово не нажимается (никуда не ведёт)
     assert.equal(await page.locator('.drawer-body [data-desc="rule:conc"]').count(), 0);
-    await page.tap('.drawer-back');
+    await page.tap('.drawer-up');
     assert.equal(await title(page), 'Благословение');
   }
-  await page.tap('.drawer-back');
+  await page.tap('.drawer-up');
   assert.equal(await title(page), 'Действует сейчас');
   // дальше «Назад» ведёт туда, откуда пришли в «Действует сейчас» (это уже не справка)
   assert.deepEqual(errors, []);
@@ -77,13 +84,15 @@ test('состояние на герое в «Действует сейчас» 
   const card = page.locator('.drawer .ft-act', { hasText: 'Парализованный' });
   await card.waitFor();
   await card.locator('.desc-link').click();
+  await hintMore(page);
   await page.waitForFunction(() => document.querySelector('.drawer-title')?.textContent === 'Парализованный');
   // в правиле «Парализованный» есть «недееспособный» — ещё шаг вглубь
   await page.locator('.drawer-body [data-tip="incapacitated"]').first().click();
+  await hintMore(page);
   await page.waitForFunction(() => document.querySelector('.drawer-title')?.textContent === 'Недееспособный');
-  await page.tap('.drawer-back');
+  await page.tap('.drawer-up');
   assert.equal(await title(page), 'Парализованный');
-  await page.tap('.drawer-back');
+  await page.tap('.drawer-up');
   assert.equal(await title(page), 'Действует сейчас');
   assert.deepEqual(errors, []);
   await ctx.close();

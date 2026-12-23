@@ -47,7 +47,7 @@ async function open(roll, o = {}) {
   const page = await ctx.newPage();
   page.setDefaultTimeout(15000);
   const errors = watchErrors(page);
-  await page.goto(`${server.appUrl}stand/sheet/?tab=fight&ui=2&roll=${roll}`);
+  await page.goto(`${server.appUrl}stand/sheet/?tab=fight&roll=${roll}`);
   await waitReady(page);
   if (o.tab) await openTab(page, o.tab);
   return { ctx, page, errors };

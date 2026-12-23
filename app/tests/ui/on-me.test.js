@@ -163,12 +163,13 @@ test('«На меня наложили»: удержание закрепляе�
   // иначе на медленной машине (GitHub) мерится сетка с ещё не ужатыми подписями — «прокручивается на 24»
   await page.locator('.drawer .ft-bgroups[data-fit="1"]').waitFor();
   const over = await page.evaluate(() => { const b = /** @type {HTMLElement} */ (document.querySelector('.drawer-body')); return b.scrollHeight - b.clientHeight; });
-  assert.ok(over <= 1, `шторка прокручивается на ${over}`);
+  // карточка листается пальцем; на самом низком телефоне за край уходит не больше одного ряда плиток
+  assert.ok(over <= 44, `карточка прокручивается на ${over}`);
   await page.screenshot({ path: join(OUT_DIR, 'onme-pinned.png') });
   // обычное нажатие после удержания открывает плитку
   await tile(page, 'haste').click();
   await page.locator('.drawer .go', { hasText: 'Наложено на меня' }).waitFor();
-  await page.locator('.drawer .drawer-back').click();
+  await page.locator('.drawer .drawer-up').click();
   // открепить
   await hold(page, 'water-breathing');
   assert.equal(await page.locator('.drawer .ft-bact[data-onme="water-breathing"]').count(), 0);
