@@ -11,8 +11,8 @@ const SCROLLS = {
     'spell-scroll-5th-level': 5, 'spell-scroll-6th-level': 6, 'spell-scroll-7th-level': 7, 'spell-scroll-8th-level': 8, 'spell-scroll-9th-level': 9,
 };
 const PROTECT = { aberrations: 'аберраций', beasts: 'зверей', celestials: 'небожителей', elementals: 'элементалей', fey: 'фей', fiends: 'исчадий', plants: 'растений', undead: 'нежити' };
-const coat = (id, dc, d, when = '1 min') => act(id, 'Нанести на оружие', {
-    eff: { dur: when, acts: [{ id: `${id}-hit`, n: 'Яд на оружии', cost: 'auto', when: 'my-hit', next: true, if: 'atk:weapon', save: { ab: 'con', dc }, dmg: [{ d, t: 'poi' }] }] },
+const coat = (id, dc, d, half = false, when = '1 min') => act(id, 'Нанести на оружие', {
+    eff: { dur: when, acts: [{ id: `${id}-hit`, n: 'Яд на оружии', cost: 'auto', when: 'my-hit', next: true, if: 'atk:weapon', save: { ab: 'con', dc, ...(half ? { half: true } : {}) }, dmg: [{ d, t: 'poi' }] }] },
 });
 const ammoPlus = (id, n) => act(id, 'Выстрелить', {
     cost: 'free',
@@ -122,9 +122,9 @@ put('scroll-of-the-comet', act('scroll-of-the-comet', 'Прочесть', {
     note: 'нужно быть под открытым небом, иначе свиток пропадает впустую; кратер глубиной 50 футов, постройки и ненадетые немагические вещи в нём уничтожены',
 }));
 put('basic-poison', coat('basic-poison', 10, '1d4'));
-put('serpent-venom', coat('serpent-venom', 11, '3d6'));
-put('wyvern-poison', coat('wyvern-poison', 15, '7d6'));
-put('purple-worm-poison', coat('purple-worm-poison', 19, '12d6'));
+put('serpent-venom', coat('serpent-venom', 11, '3d6', true));
+put('wyvern-poison', coat('wyvern-poison', 15, '7d6', true));
+put('purple-worm-poison', coat('purple-worm-poison', 19, '12d6', true));
 put('drow-poison', act('drow-poison', 'Нанести на оружие', {
     eff: { dur: '1 min', acts: [{ id: 'drow-poison-hit', n: 'Яд дроу на оружии', cost: 'auto', when: 'my-hit', next: true, if: 'atk:weapon', save: { ab: 'con', dc: 13 }, note: 'провал: отравлен на час; провал на 5 и больше — ещё и без сознания, пока отравлен, проснётся от урона или если его растрясти действием' }] },
 }));

@@ -3,18 +3,19 @@
 import { SKILLS, ABILITY_NAMES } from '../format/dict.js';
 import { el, btn, say } from './tabs/parts.js';
 import { inspReroll } from '../core/derive.js';
-const KIND = {
-    check: 'Проверка', save: 'Спасбросок', skill: 'Проверка', attack: 'Атака', dmg: 'Урон', heal: 'Лечение', init: 'Инициатива',
-    conc: 'Концентрация', death: 'Спасбросок от смерти', thp: 'Временные хиты', charges: 'Заряды',
-};
+import { ROLL_NAMES } from './roll-meaning.js';
+const AB_OF = { str: 'Силы', dex: 'Ловкости', con: 'Телосложения', int: 'Интеллекта', wis: 'Мудрости', cha: 'Харизмы' };
 export function rollName(ctx, e) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u;
     const of = e.of;
-    const name = (of && (((_a = SKILLS[(of)]) === null || _a === void 0 ? void 0 : _a.n) || ABILITY_NAMES[of] || ((_b = ctx.rules.spells.get(of)) === null || _b === void 0 ? void 0 : _b.n) || ((_f = (_e = (_d = (_c = ctx.rules.acts) === null || _c === void 0 ? void 0 : _c.get) === null || _d === void 0 ? void 0 : _d.call(_c, of)) === null || _e === void 0 ? void 0 : _e.a) === null || _f === void 0 ? void 0 : _f.n)
-        || ((_h = (((_g = ctx.hero.bag) === null || _g === void 0 ? void 0 : _g.items) || []).find((x) => x.uid === of)) === null || _h === void 0 ? void 0 : _h.name)
-        || ((_l = ctx.rules.items.get((_k = (((_j = ctx.hero.bag) === null || _j === void 0 ? void 0 : _j.items) || []).find((x) => x.uid === of)) === null || _k === void 0 ? void 0 : _k.id)) === null || _l === void 0 ? void 0 : _l.n)
-        || ((_p = (_o = (_m = ctx.rules.creatures) === null || _m === void 0 ? void 0 : _m.get) === null || _o === void 0 ? void 0 : _o.call(_m, of)) === null || _p === void 0 ? void 0 : _p.n))) || '';
-    return [KIND[e.kind] || 'Бросок', name].filter(Boolean).join(': ');
+    const act = of ? (_b = (_a = ctx.rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, of) : null;
+    const used = ((_c = act === null || act === void 0 ? void 0 : act.owner) === null || _c === void 0 ? void 0 : _c.kind) === 'item' && (((_d = act.a) === null || _d === void 0 ? void 0 : _d.pay) || []).some((p) => p.item) ? (_e = ctx.rules.items.get(act.owner.id)) === null || _e === void 0 ? void 0 : _e.n : '';
+    const name = used || (of && (((_f = SKILLS[(of)]) === null || _f === void 0 ? void 0 : _f.n) || ABILITY_NAMES[of] || ((_g = ctx.rules.spells.get(of)) === null || _g === void 0 ? void 0 : _g.n) || ((_l = (_k = (_j = (_h = ctx.rules.acts) === null || _h === void 0 ? void 0 : _h.get) === null || _j === void 0 ? void 0 : _j.call(_h, of)) === null || _k === void 0 ? void 0 : _k.a) === null || _l === void 0 ? void 0 : _l.n)
+        || ((_o = (((_m = ctx.hero.bag) === null || _m === void 0 ? void 0 : _m.items) || []).find((x) => x.uid === of)) === null || _o === void 0 ? void 0 : _o.name)
+        || ((_r = ctx.rules.items.get((_q = (((_p = ctx.hero.bag) === null || _p === void 0 ? void 0 : _p.items) || []).find((x) => x.uid === of)) === null || _q === void 0 ? void 0 : _q.id)) === null || _r === void 0 ? void 0 : _r.n)
+        || ((_u = (_t = (_s = ctx.rules.creatures) === null || _s === void 0 ? void 0 : _s.get) === null || _t === void 0 ? void 0 : _t.call(_s, of)) === null || _u === void 0 ? void 0 : _u.n))) || '';
+    const ab = (e.kind === 'save' || e.kind === 'check') && e.ab && of !== e.ab ? AB_OF[e.ab] || '' : '';
+    return [[ROLL_NAMES[e.kind] || 'Бросок', ab].filter(Boolean).join(' '), name].filter(Boolean).join(': ');
 }
 function diceLine(e) {
     const on = e.dice.filter((d) => !d.off).map((d) => `${d.v}${d.was !== undefined ? ` (было ${d.was})` : ''}`);

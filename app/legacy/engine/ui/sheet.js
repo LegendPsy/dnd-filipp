@@ -20,6 +20,7 @@ import { mountTray } from './tray.js';
 import { mountRoll2 } from './roll2.js';
 import { boostModel, rollQuery, withOn, afterItems, AFTER_EVENT } from './tray-boost.js';
 import { historySheet, historyName } from './history.js';
+import { rollWay } from './roll-way.js';
 import { enablePress } from './press.js';
 import { mountCharacter } from './tabs/character.js';
 import { mountCharacter2 } from './tabs/character2.js';
@@ -102,6 +103,15 @@ export function mountSheet(root, opts) {
         },
     };
     const tray = mountTray(app, rollOpts);
+    let hush = false;
+    let late = false;
+    function quiet(on, use) {
+        hush = on && rollWay() === 'self';
+        app.classList.toggle('is-rolling', on && !use);
+        if (!on && late)
+            requestAnimationFrame(() => setTimeout(() => { if (late && !hush)
+                draw(); }));
+    }
     let roll2 = null;
     const rollWin = () => {
         if (roll2 === null || roll2 === void 0 ? void 0 : roll2.isOpen)
@@ -109,7 +119,7 @@ export function mountSheet(root, opts) {
         if (tray.isOpen || !isV2())
             return tray;
         roll2 || (roll2 = mountRoll2(app, {
-            ...rollOpts, rules, name: rollTitle,
+            ...rollOpts, rules, name: rollTitle, quiet,
             boost: { ...(rollOpts.boost), apply: (spec, change, kept) => redoRoll(spec, change, kept) },
         }));
         return roll2;
@@ -318,7 +328,7 @@ export function mountSheet(root, opts) {
                 }
                 else if (cmd.t !== 'undo') {
                     const kinds = (r.events || []).filter((e) => e.t === 'roll').map((e) => e.kind);
-                    const spec = rollQuery(cmd, sheet, kinds) && rolled(cmd, r.events || []) ? { cmd, base: before, steps: stepsBefore, after: j, on: [], onRedo, rolled: kinds, ord0 } : null;
+                    const spec = rollQuery(cmd, sheet, kinds, rules) && rolled(cmd, r.events || []) ? { cmd, base: before, steps: stepsBefore, after: j, on: [], onRedo, rolled: kinds, ord0 } : null;
                     pending = { base: before, steps: stepsBefore, after: j, onRedo, ord0, made: [], adv0 };
                     if (hasDice(r.events) && !win.isOpen)
                         sess = { base: before, steps: stepsBefore, onRedo, facts: new Map(), ord: new Map(), ids: new Map(), adv0 };
@@ -356,6 +366,13 @@ export function mountSheet(root, opts) {
                 drawer.hide();
         },
         trayAsk: (list) => rollWin().ask(list),
+        trayNames: (map) => { if (roll2 === null || roll2 === void 0 ? void 0 : roll2.isOpen)
+            roll2.names(map); },
+        trayTotal: (o) => { if (roll2 === null || roll2 === void 0 ? void 0 : roll2.isOpen)
+            roll2.total(o); },
+        trayFlat: (v, mean, e) => !!(roll2 === null || roll2 === void 0 ? void 0 : roll2.isOpen) && roll2.flat(v, mean, e),
+        trayMean: (text) => { if (roll2 === null || roll2 === void 0 ? void 0 : roll2.isOpen)
+            roll2.mean(text); },
         trayMore: (roll, t, stay) => rollWin().more(roll, typeof t === 'function' ? t : () => afterItems(ctx, roll, t), stay),
         redraw: () => draw(),
         go(id) { if (TABS.some((t) => t.id === id)) {
@@ -436,6 +453,11 @@ export function mountSheet(root, opts) {
     function draw() {
         var _a;
         sheet = derive(j.hero, rules);
+        if (hush) {
+            late = true;
+            return;
+        }
+        late = false;
         const own = ['char', 'talk', 'fight', 'field', 'summon', 'bag', 'gear', 'party'].includes(tabNow());
         if (own)
             head.replaceChildren();

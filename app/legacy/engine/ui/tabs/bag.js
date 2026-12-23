@@ -8,7 +8,7 @@ import { sellPrice, priceHint } from '../../core/things.js';
 import { icon, lineIcon } from '../icons.js';
 import { coins, costWords, num, pounds, plural, roman, span, COIN_WORDS } from '../words.js';
 import { el, btn, useBtn, say, sayMarked } from './parts.js';
-import { holdToPin, askNeed, noLine, concAsk, saveWords, actSheet, actRollWords, useHead, useOne, useOneDone } from './fight.js';
+import { holdToPin, askNeed, noLine, concAsk, saveWords, actSheet, actRollWords, useHead, useOne, useOneDone, blowCmd, blowNext, blowSteps } from './fight.js';
 import { loadOf } from '../../core/load.js';
 import { tipRow } from '../tips.js';
 import { itemText } from '../../../texts/ru/items/index.js';
@@ -727,11 +727,33 @@ function useBlock(ctx, box, it, rec, show, out) {
                 const name = (_b = (_a = rec === null || rec === void 0 ? void 0 : rec.n) !== null && _a !== void 0 ? _a : it.name) !== null && _b !== void 0 ? _b : 'Вещь';
                 let said = '';
                 const flow = useOne(ctx, top, {
-                    name, tile: useHead(tileOf(ctx, { kind: 'act', act: a }), actRef(ctx, a) || ''),
+                    name, tile: useHead(tileOf(ctx, { kind: 'act', act: a }), actRef(ctx, a) || ''), steps: blowSteps(ctx, a, cmd),
                     after: (how) => { if (how !== 'undo' && said)
                         USED = { uid: it.uid, name, text: said }; show(); },
                 });
-                const r = ctx.play(cmd);
+                const blow = ({ end: (r1) => { said = usedWords(ctx, a, r1); useOneDone(flow, said); } });
+                const shown = (r1) => {
+                    if (blowNext(ctx, flow, a, r1, blow)) {
+                        said = usedWords(ctx, a, r1);
+                        return true;
+                    }
+                    const text = usedWords(ctx, a, r1);
+                    if (!useOneDone(flow, text))
+                        return false;
+                    said = text;
+                    return true;
+                };
+                const r = ctx.play(blowCmd(ctx, a, cmd), (r2) => {
+                    var _a;
+                    if (r2.cancelled) {
+                        ctx.drawer.hide();
+                        ctx.redraw();
+                        return;
+                    }
+                    if (((_a = r2.out) === null || _a === void 0 ? void 0 : _a.use) || blow.ids)
+                        shown(r2);
+                    ctx.redraw();
+                });
                 if (r.no) {
                     useOneDone(flow);
                     if (r.no.need) {
@@ -741,13 +763,11 @@ function useBlock(ctx, box, it, rec, show, out) {
                     noLine(ctx, out, r.no, show);
                     return;
                 }
-                const text = usedWords(ctx, a, r);
-                if (useOneDone(flow, text)) {
-                    said = text;
+                if (shown(r)) {
                     ctx.redraw();
                     return;
                 }
-                USED = { uid: it.uid, name, text };
+                USED = { uid: it.uid, name, text: usedWords(ctx, a, r) };
                 ctx.redraw();
                 show();
             };
