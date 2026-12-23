@@ -25,8 +25,8 @@ import { condSheet } from './character.js';
 import { descLink, descOf, actRef, nameNode, onName, srcLinks, srcRef, hasDesc, originBox, actOrigin } from '../desc.js';
 import { acSheet } from './ac.js';
 import { icon, lineIcon } from '../icons.js';
-import { resKind, resLook, costPips, resPipsEl, leftOf, SPENT_WORDS } from '../res.js';
-import { dmgMark, markHead } from '../marks.js';
+import { resKind, resLook, costPips, resPipsEl, leftOf, SPENT_WORDS, backWords, timesWords } from '../res.js';
+import { dmgMark, markHead, concSign } from '../marks.js';
 import { castWays } from '../../core/gather.js';
 import { evaluate } from '../../format/formula.js';
 import { tierOf, inspReroll } from '../../core/derive.js';
@@ -38,7 +38,7 @@ import { tabIcon } from '../magic-tabs.js';
 import { placeAsk } from '../cards.js';
 import { fightPlaces, fightAttacks, fightMore, fightSpell, attackCost, heldWeapon, grantOk } from '../../core/places.js';
 import { fillPlace, needRows, fitPlaces, hintAlts, fitHints, wholeWords } from '../place.js';
-import { COST_WORDS, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, actN, itemVerb, actHint, tile, tileOf, tileEl, tilePay, payMarks, spellPay, isAuto, autoMark } from '../tile.js';
+import { COST_WORDS, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, actN, itemVerb, actHint, tile, tileOf, tileEl, tilePay, payMarks, isAuto, autoMark, marksOf, raceSign } from '../tile.js';
 export { COST_WORDS, dmgWord, costOpen, costSign, spellLack, spellGist, isAuto, autoMark } from '../tile.js';
 const dd = (d) => dice(d);
 export const AB_SAVE = { str: 'Силы', dex: 'Ловкости', con: 'Телосложения', int: 'Интеллекта', wis: 'Мудрости', cha: 'Харизмы' };
@@ -1153,7 +1153,9 @@ export function actName(ctx, a) {
 function concRings() {
     const r = el('span', 'ft-conc-g');
     r.setAttribute('aria-hidden', 'true');
-    r.innerHTML = '<svg viewBox="0 0 24 24"><circle class="r1" cx="12" cy="12" r="8.5"/><circle class="r2" cx="12" cy="12" r="4.5"/><circle class="r3" cx="12" cy="12" r="1.2"/></svg>';
+    const g = concSign();
+    [...g.children].forEach((c, i) => c.setAttribute('class', `r${i + 1}`));
+    r.append(g);
     return r;
 }
 function concName(ctx) {
@@ -2422,9 +2424,11 @@ function atkTile(ctx, a) {
     var _a, _b;
     const cost = atkCost(ctx, a);
     const lie = a.away ? awayLike(ctx, a).length : 0;
+    const rec = a.kind === 'spell' ? ctx.rules.spells.get(a.with) : null;
+    const st = rec ? tileOf(ctx, { kind: 'spell', rec, sp: ctx.sheet.spells.find((x) => x.id === a.with) }) : null;
     return ({
-        kind: 'atk', id: a.uid || a.with, lvl: a.kind === 'spell' ? a.lvl || 0 : 0, cost, res: null,
-        pay: a.kind === 'spell' ? spellPay(ctx, ctx.rules.spells.get(a.with)) : [],
+        kind: 'atk', id: a.uid || a.with, lvl: a.kind === 'spell' ? a.lvl || 0 : 0, cost, res: (st === null || st === void 0 ? void 0 : st.res) || null, race: st === null || st === void 0 ? void 0 : st.race,
+        pay: (st === null || st === void 0 ? void 0 : st.pay) || [],
         conc: a.kind === 'spell' && !!((_a = ctx.rules.spells.get(a.with)) === null || _a === void 0 ? void 0 : _a.conc),
         n: a.kind === 'unarmed' ? 'Удар без оружия' : a.n || ((_b = ctx.rules.spells.get(a.with)) === null || _b === void 0 ? void 0 : _b.n) || a.with,
         gist: a.away ? `лежит${lie > 1 ? ` ${lie} шт.` : ''}: поднять` : atkDmg(a) || atkLine(a),
@@ -2505,8 +2509,10 @@ function atkSheet(ctx, a, mode = {}) {
         a.away ? '' : COST_WORDS[cost] || '', (rec === null || rec === void 0 ? void 0 : rec.conc) ? 'концентрация' : '',
     ].filter(Boolean).join(' · ');
     let how = canThrow && ((_a = ctx.ui.how) === null || _a === void 0 ? void 0 : _a[a.uid]) === 'throw' ? 'throw' : 'hit';
+    const asAct = a.kind === 'act' ? (ctx.sheet.acts || []).find((x) => x.id === a.act) : null;
+    const marks = mode.held || mode.opp || mode.ready ? [] : rec && sp ? marksOf(ctx, { kind: 'spell', rec, sp }) : asAct ? marksOf(ctx, { kind: 'act', act: asAct }) : [];
     ctx.drawer.push({
-        title: name, sub,
+        title: name, sub, marks,
         body: (box) => {
             const top = actsOf(box);
             const draw = () => {
@@ -3518,7 +3524,7 @@ function withPicked(cmd, p) {
     return c;
 }
 export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
     const wrap = el('div', 'tk-cast');
     const out = el('div', 'ft-note');
     const pre = el('div', 'app-notice-pre');
@@ -3666,15 +3672,15 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
             if (!r)
                 continue;
             const n = ((_g = r.src) === null || _g === void 0 ? void 0 : _g.n) || w.from || '';
-            const times = `раз${([]).concat(r.on || []).includes('short') ? '' : ' в день'}${FROM_KIND[(_h = r.src) === null || _h === void 0 ? void 0 : _h.kind] ? ' ' + FROM_KIND[(_j = r.src) === null || _j === void 0 ? void 0 : _j.kind] : ''}`;
+            const times = timesWords(r);
             way(resPipsEl((w.res), r), titleOf('Своим запасом', n, r.src), r.left ? `Ячейка заклинаний не тратится, тратится ${times}: ${leftOf(r.left, r.max)}. ${backWords(r)}`.trim()
                 : `Ячейка заклинаний не тратится, но ${times} уже потрачен. ${backWords(r)}`.trim(), w.cmd);
         }
         for (const w of waysOf('pact')) {
-            way(resPipsEl((w.res), { left: (_k = w.left) !== null && _k !== void 0 ? _k : 0, max: (_l = w.max) !== null && _l !== void 0 ? _l : 0 }), `Ячейкой договора · ${roman((_m = w.lvl) !== null && _m !== void 0 ? _m : rec.lvl)} круг`, w.left ? `Осталось ${w.left} из ${w.max}. Вернётся после короткого или долгого отдыха.` : 'Потрачено. Вернётся после короткого или долгого отдыха.', w.cmd);
+            way(resPipsEl((w.res), { left: (_h = w.left) !== null && _h !== void 0 ? _h : 0, max: (_j = w.max) !== null && _j !== void 0 ? _j : 0 }), `Ячейкой договора · ${roman((_k = w.lvl) !== null && _k !== void 0 ? _k : rec.lvl)} круг`, w.left ? `Осталось ${w.left} из ${w.max}. Вернётся после короткого или долгого отдыха.` : 'Потрачено. Вернётся после короткого или долгого отдыха.', w.cmd);
         }
         for (const w of waysOf('alt')) {
-            const r = w.res ? (_o = sh.res) === null || _o === void 0 ? void 0 : _o[w.res] : null;
+            const r = w.res ? (_l = sh.res) === null || _l === void 0 ? void 0 : _l[w.res] : null;
             const mark = (w.price && costPips(resKind(w.res || ''), w.price, undefined, w.res, r === null || r === void 0 ? void 0 : r.src)) || el('i', 'way-inf', '✦');
             const nw = String(w.n).replace(/^за /, '');
             way(mark, `Вместо ячейки · ${nw}`, `${w.price ? `Потратится ${w.price}. ` : ''}${r ? `Осталось ${r.left} из ${r.max}. ${backWords(r)}` : ''}${w.from ? ` Это даёт «${w.from}».` : ''}`.trim(), w.cmd);
@@ -3715,7 +3721,7 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
         for (const w of waysOf('ritual'))
             way(el('i', 'way-inf', '◷'), w.n === 'ритуалом' ? 'Ритуалом' : 'Ритуалом из книги', 'Без ячейки, но на 10 минут дольше.', w.cmd);
         const spendMark = () => {
-            var _a, _b, _c;
+            var _a, _b, _c, _d, _e;
             if (ok.some((x) => x.left)) {
                 const m = el('i', 'pip rs rs-slot');
                 return m;
@@ -3725,10 +3731,12 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
                 return null;
             const w = live[0];
             const r = w.res ? (_a = sh.res) === null || _a === void 0 ? void 0 : _a[w.res] : null;
+            if (w.via === 'res' && r && isV2() && ((_b = r.src) === null || _b === void 0 ? void 0 : _b.kind) === 'race')
+                return raceSign(((_c = ctx.hero.build) === null || _c === void 0 ? void 0 : _c.race) || 'human', r.left > 0);
             if (w.via === 'res' && r)
                 return resPipsEl((w.res), r);
             if (w.via === 'pact')
-                return resPipsEl((w.res), { left: (_b = w.left) !== null && _b !== void 0 ? _b : 0, max: (_c = w.max) !== null && _c !== void 0 ? _c : 0 });
+                return resPipsEl((w.res), { left: (_d = w.left) !== null && _d !== void 0 ? _d : 0, max: (_e = w.max) !== null && _e !== void 0 ? _e : 0 });
             if (w.via === 'act' && w.price)
                 return costPips('charge', w.price);
             if (w.via === 'alt' && w.price)
@@ -3829,7 +3837,6 @@ function moreAllSheet(ctx, list) {
         },
     });
 }
-const FROM_KIND = { feat: 'от черты', race: 'от расы', item: 'от вещи', background: 'от предыстории', class: 'от умения класса', subclass: 'от умения класса' };
 export function useTile(mark, t, sub, onTap, off) {
     const b = btn('way-tile', onTap);
     if (off)
@@ -3843,14 +3850,7 @@ export function useTile(mark, t, sub, onTap, off) {
     b.append(m, tx);
     return b;
 }
-export function backWords(r) {
-    const on = [].concat(r.on || []);
-    if (on.includes('short'))
-        return 'Вернётся после короткого или долгого отдыха.';
-    if (on.includes('long') || on.includes('dawn'))
-        return 'Вернётся после долгого отдыха.';
-    return '';
-}
+export { backWords };
 function spendOf(ctx, a) {
     const res = ctx.sheet.res || {};
     const out = [];
@@ -3869,6 +3869,7 @@ export function spellSheet(ctx, x, mode = {}) {
     const f = spellFacts(rec, (_b = (_a = ctx.sheet.attacks) === null || _a === void 0 ? void 0 : _a.find((a) => a.with === rec.id)) === null || _b === void 0 ? void 0 : _b.far);
     ctx.drawer.push({
         title: rec.n, sub: [mode.held ? 'подготовленное заклинание' : '', rec.lvl ? `${roman(rec.lvl)} круг` : 'заговор', mode.held ? COST_WORDS.reaction : COST_WORDS[rec.time] || f.time, rec.conc ? 'концентрация' : ''].filter(Boolean).join(' · '),
+        marks: mode.held ? [] : marksOf(ctx, { kind: 'spell', rec, sp, srcs: x.srcs }),
         body: (box) => {
             var _a, _b;
             const facts = el('dl', 'tk-facts');
@@ -3927,6 +3928,7 @@ export function actSheet(ctx, a, note, done) {
     ctx.drawer.push({
         title: actN(a), sub: [...new Set([COST_WORDS[a.cost] || '', actHint(ctx, a)])].filter(Boolean).join(' · '),
         pips: a.res && ((_d = ctx.sheet.res) === null || _d === void 0 ? void 0 : _d[a.res]) && !(a.item && a.spell) ? { id: a.res, r: ctx.sheet.res[a.res] } : null,
+        marks: marksOf(ctx, { kind: 'act', act: a }),
         body: (box) => {
             var _a, _b;
             if (note)
@@ -4220,6 +4222,7 @@ function itemSpellSheet(ctx, a, note) {
     const f = spellFacts(rec, (_b = (_a = ctx.sheet.attacks) === null || _a === void 0 ? void 0 : _a.find((a) => a.with === rec.id)) === null || _b === void 0 ? void 0 : _b.far);
     ctx.drawer.push({
         title: a.n, sub: [(_c = a.src) === null || _c === void 0 ? void 0 : _c.n, COST_WORDS[a.cost] || f.time].filter(Boolean).join(' · '),
+        marks: marksOf(ctx, { kind: 'act', act: a }),
         body: (box) => {
             var _a, _b, _c, _d;
             if (note)

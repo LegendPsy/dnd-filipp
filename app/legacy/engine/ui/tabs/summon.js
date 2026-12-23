@@ -14,7 +14,7 @@ import { dmgMark, condMark } from '../marks.js';
 import { beingTop } from './top.js';
 import { fightCoins, askNeed, askThen, noLine, fixLine, modeRow, costSign, costOpen, castButtons, numField, logOf, d20Text, dmgWord, COST_WORDS, BASIC_TEXT, rollAt, } from './fight.js';
 import { actsOf } from '../drawer.js';
-import { tile, whoComes } from '../tile.js';
+import { tile, whoComes, marksOf } from '../tile.js';
 import { fitPlaces } from '../place.js';
 import { summonPlaces } from '../../core/places.js';
 const TURN_WORDS = {
@@ -807,6 +807,7 @@ function callSpellSheet(ctx, x) {
     const f = spellFacts(rec, (_b = (_a = ctx.sheet.attacks) === null || _a === void 0 ? void 0 : _a.find((a) => a.with === rec.id)) === null || _b === void 0 ? void 0 : _b.far);
     ctx.drawer.show({
         title: rec.n, sub: [rec.lvl ? `${roman(rec.lvl)} круг` : 'заговор', COST_WORDS[rec.time] || f.time, rec.conc ? 'концентрация' : ''].filter(Boolean).join(' · '),
+        marks: marksOf(ctx, { kind: 'spell', rec, sp }),
         body: (box) => {
             var _a, _b, _c, _d;
             const facts = el('dl', 'tk-facts');
@@ -842,6 +843,7 @@ function callActSheet(ctx, a) {
     const t = actText(a);
     ctx.drawer.show({
         title: a.n, sub: COST_WORDS[a.cost] || '',
+        marks: marksOf(ctx, { kind: 'act', act: a }),
         body: (box) => {
             const og = originBox(ctx, actOrigin(ctx, a), a.n, true);
             if (og)

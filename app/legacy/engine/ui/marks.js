@@ -5,6 +5,7 @@ import { conditionTexts } from '../../texts/ru/features/conditions.js';
 import { ruleTips } from '../../texts/ru/rules.js';
 import { damageTexts } from '../../texts/ru/words.js';
 import { costPips, kindOfWords } from './res.js';
+import { isV2 } from './ver.js';
 let lookup = () => undefined;
 export function setDescIndex(fn) { lookup = fn; }
 const L = 'а-яёА-ЯЁ';
@@ -47,6 +48,7 @@ function glyph(id) {
     svg.innerHTML = SVG[id] || '';
     return svg;
 }
+export function concSign() { return glyph('conc'); }
 function costGlyph(k) {
     const i = document.createElement('i');
     i.className = 'cost cost-' + k;
@@ -480,6 +482,17 @@ function markHeadLine(s, link) {
         }
         if (/^концентрация$/i.test(part.trim())) {
             f.append(headLink(span('mk-dur mk-conc', part, glyph('conc')), link && 'conc'));
+            return;
+        }
+        const lvl = link && isV2() ? /^([IVX]+)\sкруг$/.exec(part.trim()) : null;
+        if (lvl) {
+            const box = document.createElement('i');
+            box.className = 'tk-lvl';
+            box.textContent = lvl[1];
+            const w = span('mk-lvl', ' круг');
+            w.prepend(box);
+            w.setAttribute('aria-label', part.trim());
+            f.append(headLink(w, 'slots'));
             return;
         }
         f.append(markText(part, { head: true, link }));

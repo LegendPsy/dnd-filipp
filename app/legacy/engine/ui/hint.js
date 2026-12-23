@@ -22,6 +22,10 @@ export function essence(text) {
 }
 export function hintOf(ctx, t) {
     var _a, _b;
+    if (t.dataset.hintT) {
+        const more = t.dataset.hintMore;
+        return { title: t.dataset.hintT, text: t.dataset.hintX || '', more: more ? () => descSheet(ctx, more) : null };
+    }
     const key = t.dataset.tip;
     if (key) {
         const tip = tipOf(key);

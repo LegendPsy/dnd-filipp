@@ -6,6 +6,7 @@ const MAX_W = 480;
 const GLANCE_MIN = 236;
 const CLIP_MIN = 112;
 const MORE_H = 4;
+const FACT_LONG = 38;
 const TAP_AGE = 1200;
 const TAP_SEL = 'button, [role="button"], [data-desc], [data-tip], [data-press], a[href], summary, label';
 const tap = { el: null, box: null, x: 0, y: 0, at: 0 };
@@ -101,8 +102,11 @@ export function dressFacts(sec) {
             }
             else if (cell) {
                 cell.append(n);
-                if (said.has(String(n.textContent || '').trim().toLowerCase()))
+                const said1 = String(n.textContent || '').trim();
+                if (said.has(said1.toLowerCase()))
                     cell.hidden = true;
+                if (said1.length > FACT_LONG)
+                    cell.classList.add('is-long');
             }
         }
     }
@@ -196,6 +200,53 @@ export function growFrom(sec, from) {
         return;
     sec.animate([{ maxHeight: `${from.height}px`, transform: `translateY(${from.top - to.top}px)` }, { maxHeight: `${to.height}px`, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2, .8, .25, 1)' });
 }
+export function dressMarks(box, list = []) {
+    box.replaceChildren();
+    let n = 0;
+    for (const m of list) {
+        const mark = m.mark();
+        if (!mark)
+            continue;
+        n += 1;
+        const b = document.createElement('span');
+        b.className = 'card-mk';
+        b.setAttribute('role', 'button');
+        b.tabIndex = 0;
+        b.dataset.k = m.k;
+        b.dataset.hintT = m.title;
+        b.dataset.hintX = m.text;
+        if (m.more)
+            b.dataset.hintMore = m.more;
+        const sign = document.createElement('span');
+        sign.className = 'card-mk-i';
+        sign.setAttribute('aria-hidden', 'true');
+        sign.append(mark);
+        const [first, ...rest] = m.say.split(' ');
+        const head = document.createElement('span');
+        head.className = 'card-mk-h';
+        const w1 = document.createElement('span');
+        w1.className = 'card-mk-w';
+        w1.textContent = first;
+        head.append(sign, w1);
+        b.append(head);
+        if (rest.length) {
+            const w2 = document.createElement('span');
+            w2.className = 'card-mk-w';
+            w2.textContent = ' ' + rest.join(' ');
+            b.append(w2);
+        }
+        box.append(b);
+    }
+    box.hidden = !n;
+}
+export function edgeFade(body) {
+    const top = body.scrollTop > 1;
+    const end = body.scrollHeight - body.clientHeight - body.scrollTop > 1;
+    if (body.classList.contains('is-cut-top') !== top)
+        body.classList.toggle('is-cut-top', top);
+    if (body.classList.contains('is-cut-end') !== end)
+        body.classList.toggle('is-cut-end', end);
+}
 const ASK_EDGE = 10;
 export function placeAsk(layer, box) {
     var _a;
@@ -223,7 +274,7 @@ export function clearCard(sec, body) {
     sec.style.maxHeight = '';
     delete sec.dataset.side;
     body.style.maxHeight = '';
-    body.classList.remove('is-clip');
+    body.classList.remove('is-clip', 'is-cut-top', 'is-cut-end');
 }
 export function spotAnchor(layer, st) {
     let spot = (layer.querySelector(':scope > .card-spot'));

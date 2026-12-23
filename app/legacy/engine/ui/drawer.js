@@ -5,7 +5,7 @@ import { resPipsEl } from './res.js';
 import { tipSheet } from './tips.js';
 import { descSheet } from './desc.js';
 import { isV2, onUiVer } from './ver.js';
-import { watchTaps, tapAnchor, cardState, placeCard, clearCard, dressFacts, spotAnchor, clearSpot, growFrom } from './cards.js';
+import { watchTaps, tapAnchor, cardState, placeCard, clearCard, dressFacts, dressMarks, spotAnchor, clearSpot, growFrom, edgeFade } from './cards.js';
 import { wordHint, closeHint } from './hint.js';
 const PEEK = 46;
 const NARROW = 0.045;
@@ -183,7 +183,12 @@ export function createDrawer(host) {
         head.append(titles, close);
         let up;
         let more;
+        let marks;
         if (isV2()) {
+            marks = document.createElement('div');
+            marks.className = 'drawer-marks';
+            marks.hidden = true;
+            titles.append(marks);
             up = document.createElement('button');
             up.type = 'button';
             up.className = 'drawer-up';
@@ -207,7 +212,9 @@ export function createDrawer(host) {
         sec.append(grip, head, acts, body, shade);
         if (more)
             body.after(more);
-        const page = { sec, title, sub, body, acts, close, parts: [sec, grip, head, title, sub, close, acts, body, ...(up && more ? [up, more] : [])], spec: null, markBody: markLive(body), saved: null, top: 0, lock: '', up, more };
+        body.addEventListener('scroll', () => { if (isV2())
+            edgeFade(body); }, { passive: true });
+        const page = { sec, title, sub, body, acts, close, parts: [sec, grip, head, title, sub, close, acts, body, ...(up && more && marks ? [up, more, marks] : [])], spec: null, markBody: markLive(body), saved: null, top: 0, lock: '', up, more, marks };
         close.addEventListener('click', hide);
         body.addEventListener('input', (e) => {
             const t = e.target;
@@ -255,7 +262,7 @@ export function createDrawer(host) {
         sec.addEventListener('pointerup', end);
         sec.addEventListener('pointercancel', end);
         sec.addEventListener('click', (e) => {
-            const t = e.target instanceof Element ? (e.target.closest('[data-tip], [data-desc]')) : null;
+            const t = e.target instanceof Element ? (e.target.closest('[data-tip], [data-desc], [data-hint-t]')) : null;
             if (!t)
                 return;
             if (isV2() && wordHint(owner || { drawer: api }, host, t))
@@ -362,7 +369,7 @@ export function createDrawer(host) {
         p.body.append(b);
     };
     const render = (p, spec) => {
-        var _a;
+        var _a, _b;
         if ((_a = p.spec) === null || _a === void 0 ? void 0 : _a.cls)
             p.sec.classList.remove(p.spec.cls);
         if (spec.cls)
@@ -371,6 +378,8 @@ export function createDrawer(host) {
         p.title.textContent = spec.title;
         p.sub.textContent = spec.sub || '';
         p.sub.hidden = !spec.sub && !spec.pips;
+        if (p.marks)
+            p.marks.hidden = true;
         delete p.sub.dataset.mk;
         p.sec.style.height = '';
         p.lock = '';
@@ -384,7 +393,10 @@ export function createDrawer(host) {
             dressFacts(p.sec);
         backBtn(p);
         markHead(p.sub);
-        if (spec.pips)
+        const said = !!p.marks && !!((_b = spec.marks) === null || _b === void 0 ? void 0 : _b.some((m) => m.k === 'left'));
+        if (p.marks)
+            dressMarks(p.marks, spec.marks);
+        if (spec.pips && !said)
             p.sub.append(resPipsEl(spec.pips.id, spec.pips.r));
         p.markBody();
         p.body.scrollTop = 0;
@@ -454,6 +466,7 @@ export function createDrawer(host) {
         }
         if (t.more)
             placeCard(layer, t.sec, t.body, t.more, card);
+        edgeFade(t.body);
         spotAnchor(layer, card);
     };
     const rise = (p) => {

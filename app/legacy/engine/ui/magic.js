@@ -7,6 +7,7 @@ import { openPinned, actLabel, COST_WORDS } from './tabs/fight.js';
 import { tile, costSign, spendsSelf } from './tile.js';
 import { markPlace } from './place.js';
 import { resClass, resLook } from './res.js';
+import { isV2 } from './ver.js';
 import { featureText } from '../../texts/ru/describe.js';
 import { nameOf, itemSheet } from './tabs/bag.js';
 import { tabIcon } from './magic-tabs.js';
@@ -262,7 +263,7 @@ export function bookSheet(ctx, rec) {
     const f = spellFacts(rec);
     const t = spellTexts[rec.id];
     ctx.drawer.show({
-        title: rec.n, sub: [`${roman(rec.lvl)} круг`, 'в книге, не подготовлено', rec.ritual ? 'ритуал' : ''].filter(Boolean).join(' · '),
+        title: rec.n, sub: [`${roman(rec.lvl)} круг`, 'в книге, не подготовлено', rec.conc && isV2() ? 'концентрация' : '', rec.ritual ? 'ритуал' : ''].filter(Boolean).join(' · '),
         body: (box) => {
             const facts = el('dl', 'tk-facts');
             for (const [k, v] of [['Время', f.time], ['Дальность', f.range], ['Длительность', f.dur], ['Компоненты', f.comp]])

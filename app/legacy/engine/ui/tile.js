@@ -6,12 +6,13 @@ import { evaluate } from '../format/formula.js';
 import { tierOf } from '../core/derive.js';
 import { castWays, spendsOf } from '../core/gather.js';
 import { poolUsers } from '../core/places.js';
-import { roman, spellFacts } from './words.js';
+import { roman, spellFacts, plural } from './words.js';
 import { el, btn } from './tabs/parts.js';
 import { dice, nameOf } from './tabs/bag.js';
 import { spellCost, spellReady } from './tabs/charges.js';
-import { resKind, costPips, resPipsEl, leftOf, SPENT_WORDS } from './res.js';
-import { markHead } from './marks.js';
+import { resKind, costPips, resPipsEl, leftOf, SPENT_WORDS, backWords, timesWords } from './res.js';
+import { srcRef, hasDesc } from './desc.js';
+import { markHead, concSign } from './marks.js';
 import { raceGlyph } from './race-signs.js';
 import { effWords } from './side.js';
 export const COST_WORDS = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция', free: 'без траты действия' };
@@ -325,6 +326,7 @@ function tileWhat(ctx, x) {
         if (!t.res && (ch === null || ch === void 0 ? void 0 : ch.max) && head !== uid) {
             t.res = { id: 'item-charges', r: ch };
             t.pay = pay.filter((p) => p.kind !== 'charge');
+            t.also = pay.filter((p) => p.kind === 'charge');
         }
         if (head === uid) {
             t.n = a.n || itemN;
@@ -338,6 +340,100 @@ function tileWhat(ctx, x) {
     }
     return t;
 }
+export function raceSign(race, on) {
+    const m = el('i', 'tk-mk tk-mk-race' + (on ? ' is-on' : ''));
+    m.innerHTML = raceGlyph(race || '');
+    m.title = on ? 'Бесплатный раз от расы' : 'Бесплатный раз потрачен';
+    return m;
+}
+const raceMark = (t) => raceSign(t.race || '', !!t.res && t.res.r.left > 0);
+const RES_RULE = { sorc: 'rule:sorc', hd: 'rule:hd', charge: 'rule:charges', insp: 'rule:insp' };
+export function tileMarks(ctx, t) {
+    var _a, _b, _c;
+    const out = [];
+    const r = (_a = t.res) === null || _a === void 0 ? void 0 : _a.r;
+    let free = false;
+    if (t.res && r) {
+        const back = backWords(r);
+        const ref = r.src ? srcRef(ctx, r.src) : undefined;
+        const src = ref && hasDesc(ctx, ref) ? ref : undefined;
+        const kind = resKind(t.res.id);
+        const rule = RES_RULE[kind] || (t.res.id === 'ki' ? 'rule:ki' : undefined);
+        const name = r.n || ((_b = r.src) === null || _b === void 0 ? void 0 : _b.n) || '';
+        const left = () => { var _a; const m = resPipsEl((t.res).id, r, 4); (_a = m.querySelector('b')) === null || _a === void 0 ? void 0 : _a.remove(); return m; };
+        const price = (t.res.price);
+        const lead = name && plain(name) !== plain(t.n) ? `${name}: ` : '';
+        if (t.kind === 'spell') {
+            free = true;
+            const times = timesWords(r);
+            out.push({
+                k: t.race ? 'race' : 'left', mark: t.race ? () => raceMark(t) : left,
+                say: r.left > 0 ? `без ячейки: ${times}` : `${times} потрачен`,
+                title: ((_c = r.src) === null || _c === void 0 ? void 0 : _c.n) || (t.race ? 'Знак расы' : 'Раз без ячейки'),
+                text: [r.left > 0 ? `Ячейка заклинаний не тратится, тратится ${times}: ${leftOf(r.left, r.max)}.` : `Ячейка заклинаний не тратится, но ${times} уже потрачен.`,
+                    back, 'Знак горит, пока раз есть, и гаснет, когда потрачен.'].filter(Boolean).join(' '),
+                more: src,
+            });
+        }
+        else if (t.res.price === undefined) {
+            const charge = kind === 'charge';
+            out.push({
+                k: 'left', mark: left,
+                say: r.left > 0 ? `${charge ? 'заряды: ' : lead}${leftOf(r.left, r.max)}` : (charge ? 'заряды кончились' : `${lead}${SPENT_WORDS}`),
+                title: charge ? 'Заряды вещи' : name || t.n,
+                text: [charge ? `Заряды этой вещи: ${leftOf(r.left, r.max)}.` : `Запас этого умения: ${leftOf(r.left, r.max)}.`,
+                    r.max > 3 ? 'На плитке один знак и число рядом: столько осталось.' : 'Знак горит: запас есть. Погас: потрачен.', back].filter(Boolean).join(' '),
+                more: rule || src,
+            });
+        }
+        else {
+            const id = t.res.id, per = t.res.per;
+            if (per || (price >= 1 && price <= 6))
+                out.push({
+                    k: 'price', mark: () => costPips(kind, price, per, id, r.src),
+                    say: `${t.res.per ? `цена: 1 ${t.res.per}` : `цена: ${t.res.price}`}${name ? ` из запаса «${name}»` : ''}`,
+                    title: name || 'Цена из запаса',
+                    text: [per ? `Одно применение стоит по одному знаку ${per} заклинания.` : `Одно применение стоит ${price} из этого запаса: столько знаков и нарисовано.`,
+                        `В запасе сейчас: ${leftOf(r.left, r.max)}.`, back].filter(Boolean).join(' '),
+                    more: rule || src,
+                });
+        }
+    }
+    for (const p of [...(t.pay || []), ...(t.also || [])]) {
+        const mark = () => payMarks([p])[0] || null;
+        if (p.kind === 'slot') {
+            const lvl = t.lvl ? ` ${roman(t.lvl)} круга${t.lvl < 9 ? ' или выше' : ''}` : ' заклинаний';
+            out.push({
+                k: 'slot', mark,
+                say: p.off ? (t.lvl ? `ячеек ${roman(t.lvl)} круга${t.lvl < 9 ? ' и выше' : ''} не осталось` : 'ячеек не осталось') : `${free ? 'или ячейку' : 'тратит ячейку'}${lvl}`,
+                title: 'Ячейка заклинаний',
+                text: p.off ? 'Квадратик погас: подходящих ячеек не осталось. Ячейки возвращает отдых.'
+                    : `Квадратик горит: подходящая ячейка есть${free ? ', ею можно наложить и после того, как свой раз потрачен' : ''}. Она потратится, когда вы нажмёте «Использовать».`,
+                more: 'rule:slots',
+            });
+        }
+        else if (p.kind === 'charge') {
+            out.push({
+                k: 'charge', mark,
+                say: p.off ? 'зарядов не хватает' : `тратит ${p.n > 1 ? `${p.n} ${plural(p.n, 'заряд', 'заряда', 'зарядов')}` : 'заряд'} вещи`,
+                title: 'Заряды вещи',
+                text: p.off ? 'Знак погас: зарядов вещи не хватает. Когда они вернутся, сказано в описании вещи.' : 'Столько зарядов вещи уйдёт за один раз. Сколько осталось, видно у самой вещи.',
+                more: 'rule:charges',
+            });
+        }
+        else {
+            out.push({
+                k: 'hd', mark,
+                say: `тратит ${p.n > 1 ? `${p.n} ${plural(p.n, 'кость', 'кости', 'костей')}` : 'кость'} хитов`,
+                title: 'Кости хитов',
+                text: 'Столько костей хитов уйдёт за один раз. Кости хитов возвращает долгий отдых.',
+                more: 'rule:hd',
+            });
+        }
+    }
+    return out;
+}
+export const marksOf = (ctx, x) => tileMarks(ctx, tileOf(ctx, x));
 function placeMarks(res, t) {
     const marks = ([...res.querySelectorAll('.pip, .tk-mk')]);
     const own = t.res && t.res.price === undefined ? t.res.r.left : null;
@@ -369,15 +465,15 @@ export function tileEl(t, onTap, o = {}) {
     if (t.conc) {
         const c = el('i', 'ft-conc');
         c.title = 'Концентрация';
+        c.append(concSign());
         n.insertBefore(c, nm);
         b.classList.add('has-conc');
+        if (!t.lvl)
+            b.classList.add('conc-solo');
     }
     const res = el('span', 'ft-res');
     if (t.res && t.race) {
-        const m = el('i', 'tk-mk tk-mk-race' + (t.res.r.left > 0 ? ' is-on' : ''));
-        m.innerHTML = raceGlyph(t.race);
-        m.title = t.res.r.left > 0 ? 'Бесплатный раз от расы' : 'Бесплатный раз потрачен';
-        res.append(m);
+        res.append(raceMark(t));
     }
     else if (t.res) {
         const cp = t.res.price === undefined ? resPipsEl(t.res.id, t.res.r, 4) : costPips(resKind(t.res.id), t.res.price, t.res.per, t.res.id, (_a = t.res.r) === null || _a === void 0 ? void 0 : _a.src);

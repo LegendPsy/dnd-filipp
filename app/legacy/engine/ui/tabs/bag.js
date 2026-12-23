@@ -14,6 +14,7 @@ import { tipRow } from '../tips.js';
 import { itemText } from '../../../texts/ru/items/index.js';
 import { descLink } from '../desc.js';
 import { actsOf } from '../drawer.js';
+import { isV2 } from '../ver.js';
 const GROUPS = [
     { id: 'use', n: 'Расходное', c: 'Расходное' },
     { id: 'magic', n: 'Волшебное', c: 'Волшебное' },
@@ -864,6 +865,7 @@ export function textBlock(box, it, rec) {
 }
 export function itemSheet(ctx, uid, o = {}) {
     let first = true;
+    const care = { open: '' };
     const show = () => {
         var _a;
         const page = first ? ctx.drawer.push : ctx.drawer.show;
@@ -885,106 +887,18 @@ export function itemSheet(ctx, uid, o = {}) {
             sub: o.ac ? `класс доспеха станет ${o.ac.ac}`
                 : [it.hid ? 'не изучено' : rec ? CAT_WORDS[rec.cat] : 'своя вещь', it.eq !== undefined ? SLOT_WORDS[it.eq] : '', it.cu ? 'проклята' : ''].filter(Boolean).join(' · '),
             body: (box) => {
-                var _a, _b, _c;
-                if (it.found)
-                    say(box, `Нашли как «${it.found}».`);
-                box.append(facts(ctx, it, rec));
-                if ((rec === null || rec === void 0 ? void 0 : rec.cat) === 'focus')
-                    say(box, FOCUS_WORDS[rec.focus] || '');
-                if (it.comp !== undefined) {
-                    const sp = ctx.rules.spells.get(it.comp);
-                    if (sp)
-                        say(box, `Компонент для заклинания «${sp.n}»: заклинание возьмёт его из сумки само. ${sp.mat.eat ? 'Заклинание его расходует.' : 'Заклинание его не тратит.'}`);
-                }
-                textBlock(box, it, rec);
                 const out = el('p', 'drawer-foot bg-out');
-                if (o.ac) {
-                    const w = o.ac, worn = it.eq !== undefined, name = nameOf(ctx, it);
-                    say(box, w.slot === 'shield' ? 'Щит берут в руку для щита действием; что было в этой руке, уйдёт в сумку.'
-                        : w.slot === 'armor' ? 'Доспех надевают несколько минут, поэтому в бою не успеть. Наденьте его до боя или после.'
-                            : worn ? 'Вещь уже надета. Чтобы она защищала, на неё нужно настроиться: это короткий отдых.'
-                                : w.attune ? 'Наденьте вещь и настройтесь на неё: настройка занимает короткий отдых, в бою не успеть.' : 'Наденьте вещь, и класс доспеха вырастет сам.');
-                    const ready = () => { var _a; return (_a = o.done) === null || _a === void 0 ? void 0 : _a.call(o, `«${name}»: готово. Класс доспеха ${ctx.sheet.ac}.`); };
-                    const run = (cmd, next) => {
-                        const r = ctx.play(cmd);
-                        if (r.no) {
-                            noLine(ctx, out, r.no, show);
-                            return;
-                        }
-                        ctx.redraw();
-                        next();
-                    };
-                    const go = btn('go', worn
-                        ? () => run({ t: 'item.attune', uid, on: true }, ready)
-                        : () => run({ t: 'item.wear', uid, slot: w.slot }, () => (w.attune ? show() : ready())));
-                    go.textContent = worn ? 'Настроиться' : w.slot === 'shield' ? 'Взять щит' : 'Надеть';
-                    box.append(go);
+                const P = { ctx, it, rec, uid, o, show, out };
+                if (isV2()) {
+                    bodyV2(box, P, care);
+                    return;
                 }
-                if (it.eq === undefined && (rec === null || rec === void 0 ? void 0 : rec.cat) !== 'pack') {
-                    const cnt = el('div', 'bg-count');
-                    cnt.append(el('span', 'bg-count-l', 'Сколько'));
-                    const have = (_a = it.n) !== null && _a !== void 0 ? _a : 1;
-                    const step = (rec === null || rec === void 0 ? void 0 : rec.qty) && rec.qty > 1 ? Math.min(rec.qty, 10) : 1;
-                    for (const d of [-step, step]) {
-                        const s = btn('bg-step', () => {
-                            const r = ctx.play({ t: 'item.n', uid, n: have + d });
-                            if (r.no) {
-                                out.textContent = r.no.n;
-                                return;
-                            }
-                            ctx.redraw();
-                            show();
-                        });
-                        s.textContent = d > 0 ? `+${d}` : `−${-d}`;
-                        s.disabled = have + d < 1;
-                        if (d < 0)
-                            cnt.append(s, el('b', 'bg-count-v', num(have)));
-                        else
-                            cnt.append(s);
-                    }
-                    box.append(cnt);
-                }
-                if ((rec === null || rec === void 0 ? void 0 : rec.cat) === 'pack') {
-                    const unpack = btn('go', () => {
-                        const r = ctx.play({ t: 'item.unpack', uid });
-                        if (r.no) {
-                            out.textContent = r.no.n;
-                            return;
-                        }
-                        ctx.redraw();
-                        ctx.drawer.hide();
-                    });
-                    unpack.textContent = 'Разобрать набор на вещи';
-                    box.append(unpack);
-                }
-                if (it.eq !== undefined) {
-                    const off = btn('go go-soft bg-off', () => {
-                        const r = ctx.play({ t: 'item.off', uid });
-                        if (r.no) {
-                            out.textContent = r.no.n;
-                            return;
-                        }
-                        ctx.redraw();
-                        show();
-                    });
-                    off.textContent = 'Снять и убрать в сумку';
-                    box.append(off);
-                }
-                if (!it.hid) {
-                    const on = (((_b = ctx.hero.prefs) === null || _b === void 0 ? void 0 : _b.pins) || []).some((p) => p.k === 'item' && p.id === uid);
-                    const pin = btn('go go-soft bg-pin', () => {
-                        const r = ctx.play({ t: 'pin', k: 'item', id: uid, on: !on });
-                        if (r.no) {
-                            out.textContent = r.no.n;
-                            return;
-                        }
-                        ctx.redraw();
-                        show();
-                    });
-                    pin.classList.toggle('is-on', on);
-                    pin.textContent = on ? '★ Под рукой: убрать' : '☆ Закрепить под рукой';
-                    box.append(pin);
-                }
+                aboutPart(box, P);
+                acPart(box, P, box);
+                countPart(box, P);
+                unpackPart(box, P);
+                offPart(box, P);
+                pinPart(box, P);
                 boxBlock(ctx, box, it, rec, show, out);
                 if (!it.hid)
                     curseBlock(ctx, box, it, rec, show, out);
@@ -995,30 +909,219 @@ export function itemSheet(ctx, uid, o = {}) {
                 if (it.hid)
                     studyBlock(ctx, box, it, rec, show, out);
                 priceBlock(ctx, box, it, show, out);
-                const drop = btn('go go-soft bg-drop', () => {
-                    var _a;
-                    if (!drop.classList.contains('is-sure')) {
-                        drop.classList.add('is-sure');
-                        drop.textContent = ((_a = it.n) !== null && _a !== void 0 ? _a : 1) > 1 ? `Точно выбросить все ${num(it.n)}? Нажмите ещё раз` : 'Точно выбросить? Нажмите ещё раз';
-                        return;
-                    }
-                    const r = ctx.play({ t: 'item.drop', uid });
-                    if (r.no) {
-                        out.textContent = r.no.n;
-                        return;
-                    }
-                    ctx.redraw();
-                    ctx.drawer.hide();
-                });
-                drop.textContent = ((_c = it.n) !== null && _c !== void 0 ? _c : 1) > 1 ? 'Выбросить все' : 'Выбросить';
-                box.append(drop);
+                dropPart(box, P);
                 actsOf(box).append(out);
             },
         });
     };
     show();
 }
-function boxBlock(ctx, box, it, rec, show, out) {
+function aboutPart(box, { ctx, it, rec }) {
+    if (it.found)
+        say(box, `Нашли как «${it.found}».`);
+    box.append(facts(ctx, it, rec));
+    if ((rec === null || rec === void 0 ? void 0 : rec.cat) === 'focus')
+        say(box, FOCUS_WORDS[rec.focus] || '');
+    if (it.comp !== undefined) {
+        const sp = ctx.rules.spells.get(it.comp);
+        if (sp)
+            say(box, `Компонент для заклинания «${sp.n}»: заклинание возьмёт его из сумки само. ${sp.mat.eat ? 'Заклинание его расходует.' : 'Заклинание его не тратит.'}`);
+    }
+    textBlock(box, it, rec);
+}
+function acPart(box, { ctx, it, uid, o, show, out }, go) {
+    if (!o.ac)
+        return;
+    const w = o.ac, worn = it.eq !== undefined, name = nameOf(ctx, it);
+    say(box, w.slot === 'shield' ? 'Щит берут в руку для щита действием; что было в этой руке, уйдёт в сумку.'
+        : w.slot === 'armor' ? 'Доспех надевают несколько минут, поэтому в бою не успеть. Наденьте его до боя или после.'
+            : worn ? 'Вещь уже надета. Чтобы она защищала, на неё нужно настроиться: это короткий отдых.'
+                : w.attune ? 'Наденьте вещь и настройтесь на неё: настройка занимает короткий отдых, в бою не успеть.' : 'Наденьте вещь, и класс доспеха вырастет сам.');
+    const ready = () => { var _a; return (_a = o.done) === null || _a === void 0 ? void 0 : _a.call(o, `«${name}»: готово. Класс доспеха ${ctx.sheet.ac}.`); };
+    const run = (cmd, next) => {
+        const r = ctx.play(cmd);
+        if (r.no) {
+            noLine(ctx, out, r.no, show);
+            return;
+        }
+        ctx.redraw();
+        next();
+    };
+    const b = btn('go', worn
+        ? () => run({ t: 'item.attune', uid, on: true }, ready)
+        : () => run({ t: 'item.wear', uid, slot: w.slot }, () => (w.attune ? show() : ready())));
+    b.textContent = worn ? 'Настроиться' : w.slot === 'shield' ? 'Взять щит' : 'Надеть';
+    go.append(b);
+}
+function countPart(box, { ctx, it, rec, uid, show, out }) {
+    var _a;
+    if (it.eq !== undefined || (rec === null || rec === void 0 ? void 0 : rec.cat) === 'pack')
+        return;
+    const cnt = el('div', 'bg-count');
+    cnt.append(el('span', 'bg-count-l', 'Сколько'));
+    const have = (_a = it.n) !== null && _a !== void 0 ? _a : 1;
+    const step = (rec === null || rec === void 0 ? void 0 : rec.qty) && rec.qty > 1 ? Math.min(rec.qty, 10) : 1;
+    for (const d of [-step, step]) {
+        const s = btn('bg-step', () => {
+            const r = ctx.play({ t: 'item.n', uid, n: have + d });
+            if (r.no) {
+                out.textContent = r.no.n;
+                return;
+            }
+            ctx.redraw();
+            show();
+        });
+        s.textContent = d > 0 ? `+${d}` : `−${-d}`;
+        s.disabled = have + d < 1;
+        if (d < 0)
+            cnt.append(s, el('b', 'bg-count-v', num(have)));
+        else
+            cnt.append(s);
+    }
+    box.append(cnt);
+}
+function unpackPart(box, { ctx, rec, uid, out }) {
+    if ((rec === null || rec === void 0 ? void 0 : rec.cat) !== 'pack')
+        return;
+    const unpack = btn('go', () => {
+        const r = ctx.play({ t: 'item.unpack', uid });
+        if (r.no) {
+            out.textContent = r.no.n;
+            return;
+        }
+        ctx.redraw();
+        ctx.drawer.hide();
+    });
+    unpack.textContent = 'Разобрать набор на вещи';
+    box.append(unpack);
+}
+function offPart(box, { ctx, it, uid, show, out }, label = 'Снять и убрать в сумку') {
+    if (it.eq === undefined)
+        return;
+    const off = btn('go go-soft bg-off', () => {
+        const r = ctx.play({ t: 'item.off', uid });
+        if (r.no) {
+            out.textContent = r.no.n;
+            return;
+        }
+        ctx.redraw();
+        show();
+    });
+    off.textContent = label;
+    box.append(off);
+}
+function pinPart(box, { ctx, it, uid, show, out }, short = false) {
+    var _a;
+    if (it.hid)
+        return;
+    const on = (((_a = ctx.hero.prefs) === null || _a === void 0 ? void 0 : _a.pins) || []).some((p) => p.k === 'item' && p.id === uid);
+    const pin = btn('go go-soft bg-pin', () => {
+        const r = ctx.play({ t: 'pin', k: 'item', id: uid, on: !on });
+        if (r.no) {
+            out.textContent = r.no.n;
+            return;
+        }
+        ctx.redraw();
+        show();
+    });
+    pin.classList.toggle('is-on', on);
+    pin.textContent = short ? (on ? '★ Под рукой' : '☆ Под рукой') : on ? '★ Под рукой: убрать' : '☆ Закрепить под рукой';
+    if (short) {
+        pin.setAttribute('aria-pressed', String(on));
+        pin.setAttribute('aria-label', on ? 'Под рукой: убрать' : 'Закрепить под рукой');
+    }
+    box.append(pin);
+}
+function dropPart(box, { ctx, it, uid, out }) {
+    var _a;
+    const drop = btn('go go-soft bg-drop', () => {
+        var _a;
+        if (!drop.classList.contains('is-sure')) {
+            drop.classList.add('is-sure');
+            drop.textContent = ((_a = it.n) !== null && _a !== void 0 ? _a : 1) > 1 ? `Точно выбросить все ${num(it.n)}? Нажмите ещё раз` : 'Точно выбросить? Нажмите ещё раз';
+            return;
+        }
+        const r = ctx.play({ t: 'item.drop', uid });
+        if (r.no) {
+            out.textContent = r.no.n;
+            return;
+        }
+        ctx.redraw();
+        ctx.drawer.hide();
+    });
+    drop.textContent = ((_a = it.n) !== null && _a !== void 0 ? _a : 1) > 1 ? 'Выбросить все' : 'Выбросить';
+    box.append(drop);
+}
+function careBar(state) {
+    const wrap = el('div', 'it-care');
+    wrap.dataset.stay = '1';
+    const row = el('div', 'it-care-row');
+    const panels = el('div', 'it-care-panels');
+    wrap.append(row, panels);
+    const folds = [];
+    const sync = () => {
+        for (const f of folds) {
+            const on = state.open === f.id;
+            f.b.classList.toggle('is-on', on);
+            f.b.setAttribute('aria-expanded', String(on));
+            f.p.hidden = !on;
+        }
+    };
+    return {
+        wrap, row,
+        fold(id, label) {
+            const p = el('div', 'it-care-p');
+            p.dataset.care = id;
+            const b = btn('it-care-f', () => { state.open = state.open === id ? '' : id; sync(); });
+            b.dataset.care = id;
+            b.textContent = label;
+            row.append(b);
+            panels.append(p);
+            folds.push({ id, b, p });
+            return p;
+        },
+        mount(box) {
+            for (const f of folds)
+                if (!f.p.childNodes.length) {
+                    f.b.remove();
+                    f.p.remove();
+                    if (state.open === f.id)
+                        state.open = '';
+                }
+            sync();
+            if (row.childNodes.length)
+                box.append(wrap);
+        },
+    };
+}
+function bodyV2(box, P, care) {
+    const { ctx, it, rec, show, out } = P;
+    aboutPart(box, P);
+    if (!it.hid && it.cu)
+        curseBlock(ctx, box, it, rec, show, out);
+    boxBlock(ctx, box, it, rec, show, out, null);
+    if (!it.hid)
+        useBlock(ctx, box, it, rec, show, out);
+    if (!it.hid)
+        bookBlock(ctx, box, it, rec, show, out);
+    if (it.hid)
+        studyBlock(ctx, box, it, rec, show, out);
+    acPart(box, P, actsOf(box));
+    countPart(box, P);
+    unpackPart(box, P);
+    const bar = careBar(care);
+    offPart(bar.row, P, 'Снять');
+    pinPart(bar.row, P, true);
+    boxBlock(ctx, bar.fold('box', it.in !== undefined ? 'Достать' : 'В сумку'), it, rec, show, out, 'put');
+    priceBlock(ctx, bar.fold('price', 'Цена'), it, show, out);
+    const more = bar.fold('more', 'Ещё');
+    if (!it.hid && !it.cu)
+        curseBlock(ctx, more, it, rec, show, out);
+    dropPart(more, P);
+    bar.mount(box);
+    actsOf(box).append(out);
+}
+function boxBlock(ctx, box, it, rec, show, out, part) {
     var _a, _b, _c;
     const items = ((_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.items) || [];
     const load = loadOf(ctx.hero, ctx.rules);
@@ -1031,7 +1134,7 @@ function boxBlock(ctx, box, it, rec, show, out) {
         ctx.redraw();
         show();
     };
-    if (rec === null || rec === void 0 ? void 0 : rec.box) {
+    if ((rec === null || rec === void 0 ? void 0 : rec.box) && part !== 'put') {
         const b = load.boxes[it.uid];
         const cap = rec.box.n !== undefined ? `влезает ${num(rec.box.n)} ${plural(rec.box.n, 'штука', 'штуки', 'штук')}${((_b = rec.box.cat) === null || _b === void 0 ? void 0 : _b.includes('ammo')) ? ' боеприпасов' : ''}`
             : rec.box.lb !== undefined ? `влезает ${pounds(rec.box.lb)}` : '';
@@ -1040,7 +1143,7 @@ function boxBlock(ctx, box, it, rec, show, out) {
         if (b === null || b === void 0 ? void 0 : b.over)
             say(box, 'Положено больше, чем влезает: выньте что-нибудь.');
     }
-    if (it.eq !== undefined)
+    if (it.eq !== undefined || part === null)
         return;
     const row = el('div', 'ft-types bg-boxes');
     if (it.in !== undefined) {
@@ -1057,7 +1160,10 @@ function boxBlock(ctx, box, it, rec, show, out) {
         row.append(b);
     }
     if (row.children.length) {
-        box.append(el('h3', 'ft-h3', it.in !== undefined ? 'Где лежит' : 'Положить во вместилище'), row);
+        if (part === 'put')
+            box.append(row);
+        else
+            box.append(el('h3', 'ft-h3', it.in !== undefined ? 'Где лежит' : 'Положить во вместилище'), row);
         tipRow(ctx, box, ['box']);
     }
 }
@@ -1499,7 +1605,7 @@ function addSheet(ctx, keep = false) {
                 ctx.redraw();
             });
             put.textContent = 'Положить свою вещь';
-            const findIt = btn('go', () => {
+            const findIt = btn(isV2() ? 'go go-soft' : 'go', () => {
                 const r = ctx.play({ t: 'item.add', name: name.value.trim(), hid: true });
                 if (r.no) {
                     out.textContent = r.no.n;
