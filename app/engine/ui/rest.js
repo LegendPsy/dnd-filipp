@@ -15,7 +15,8 @@ import { el, btn } from './tabs/parts.js';
 import { actName, noLine } from './tabs/fight.js';
 import { modesBlock } from './tabs/character.js';
 import { nameNode } from './desc.js';
-import { restLongFlow } from './prep.js';
+import { prepPlan } from '../create/prep.js';
+import { prepSheet } from './prep.js';
 import { timeBlock } from './fix.js';
 import { lineIcon } from './icons.js';
 
@@ -132,11 +133,28 @@ export function restSheet(ctx, note) {
       root.append(tiles, panes);
       box.append(root);
       pick(note?.kind || 'short');
+      if (ctx.hero.state?.prepOpen) root.append(prepRow(ctx, false, (res) => { ctx.redraw(); if (res.no) again('long', res.no); else ctx.drawer.hide(); }));
       modesBlock(ctx, box);
       // в бою и время, и отдых ждут одного: конца боя. Кнопка для этого уже есть в панели, второй такой же не нужно
       if (!ctx.hero.state?.turn) timeBlock(ctx, box);
     },
   });
+}
+
+/**
+ * «Заклинания на день» одной строкой: отдых про них не спрашивает, остаются прежние; сменить — кнопкой, по желанию.
+ * @param {any} ctx @param {boolean} rest до отдыха (выбор уйдёт вместе с ним) или уже после @param {(res: any) => void} done
+ */
+function prepRow(ctx, rest, done) {
+  const row = el('div', 'fx-row rest-prep');
+  const t = el('span', 'rest-hd-t');
+  const have = prepPlan(ctx.hero, ctx.rules).map((p) => `${p.have.length} из ${p.max}`).join(', ');
+  t.append(el('b', '', 'Заклинания на день'), el('small', 'rest-hd-of', rest ? `останутся прежние, ${have}` : `${have}, сменить можно до боя, первой ячейки и короткого отдыха`));
+  const b = btn('nw-b', () => prepSheet(ctx, { rest, done }));
+  b.textContent = 'Сменить';
+  b.setAttribute('aria-label', 'Сменить заклинания на день');
+  row.append(t, b);
+  return row;
 }
 
 /** Панель одного вида отдыха. @param {any} ctx @param {typeof RESTS[number]} r @param {any} no0 @param {(no?: any) => void} again */
@@ -170,12 +188,13 @@ function restPane(ctx, r, no0, again) {
   const after = (/** @type {any} */ res) => {
     ctx.redraw();
     if (res.no) { again(res.no); return; }
+    // ничего не спрашиваем: заклинания и выбор (Фаза луны, Знамение…) остаются прежними. Что их можно сменить,
+    // говорит кнопка «Отдых» на «Персонаже» (character2.js), сама смена — в этом же окне
     ctx.drawer.hide();
-    // отдых открыл режимы (Фаза луны, Знамение…): сразу спросить, что выбрать
-    if (ctx.hero.state?.modesOpen?.length) ctx.drawer.show({ title: 'После отдыха', body: (/** @type {HTMLElement} */ box2) => modesBlock(ctx, box2) });
   };
+  if (r.kind === 'long' && !ctx.hero.state?.prepOpen && ctx.sheet.spellcasting.some((/** @type {any} */ x) => x.prep)) pane.append(prepRow(ctx, true, after));
   const go = btn('go', () => {
-    if (r.kind !== 'short') { restLongFlow(ctx, after); return; }
+    if (r.kind !== 'short') { after(ctx.play({ t: 'rest.long' })); return; }
     const n = hd?.n() || 0;
     // в «Бросаю сам» бросок можно отменить: отдыха тогда не было, лист как до нажатия
     const res = ctx.play({ t: 'rest.short', ...(n ? { hd: n } : {}) }, () => ctx.redraw());

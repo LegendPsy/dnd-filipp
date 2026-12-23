@@ -995,10 +995,13 @@ export function cast(c, cmd) {
     const bookCls = rec.lvl > 0 ? sh.spellcasting.find((/** @type {any} */ x) => sh.book?.[x.cls]?.includes(rec.id)) : null;
     if (rit?.book) mine.push(rit.entry);
     if (!mine.length) {
-      if (bookCls) c.no('not-prepared', rec.ritual ? `«${rec.n}» в книге, но не подготовлено. Подготовьте его после продолжительного отдыха или наложите ритуалом` : `«${rec.n}» в книге, но не подготовлено. Подготовьте его после продолжительного отдыха`, { go: 'rest.long' });
+      // после долгого отдыха, пока день не начался, подготовить можно прямо сейчас
+      const prepNow = c.st.prepOpen ? 'Его ещё можно подготовить: день не начался' : 'Подготовьте его после долгого отдыха';
+      const prepGo = c.st.prepOpen ? 'prep.set' : 'rest.long';
+      if (bookCls) c.no('not-prepared', `«${rec.n}» в книге, но не подготовлено. ${prepNow}${rec.ritual ? ' или наложите ритуалом' : ''}`, { go: prepGo });
       const prepCls = sh.spellcasting.find((/** @type {any} */ x) => x.prep && rec.lists.includes(castOf(rules, x.cls, sh.subs[x.cls])?.list));
       if (prepCls && sh.book?.[prepCls.cls] && rec.lvl > 0) c.no('not-in-book', `«${rec.n}» нет в книге заклинаний. Перепишите его в книгу, потом подготовьте`, { go: 'book.copy' });
-      if (prepCls && rec.lvl > 0) c.no('not-prepared', `«${rec.n}» не подготовлено. Подготовьте его после продолжительного отдыха`, { go: 'rest.long' });
+      if (prepCls && rec.lvl > 0) c.no('not-prepared', `«${rec.n}» не подготовлено. ${prepNow}`, { go: prepGo });
       c.no('not-known', `«${rec.n}» нет среди заклинаний героя`);
     }
     // заклинание класса с магией договора (колдун) по умолчанию — ячейкой договора

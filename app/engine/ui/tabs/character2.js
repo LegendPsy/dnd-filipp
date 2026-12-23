@@ -456,7 +456,15 @@ const COND_SHOWN = 2;
 function navRow(ctx) {
   const row = el('div', 'p2-nav');
   const rest = btn('p2-go p2-rest', () => restSheet(ctx));
-  rest.append(lineIcon('rest-long', 'p2-go-ic'), el('span', 'p2-go-t', 'Отдых'), el('span', 'p2-go-more', '›'));
+  const rt = el('span', 'p2-go-t');
+  rt.append(el('span', 'p2-go-n', 'Отдых'));
+  rest.append(lineIcon('rest-long', 'p2-go-ic'), rt, el('span', 'p2-go-more', '›'));
+  // после отдыха ничего не спрашиваем, а тихо пишем здесь: выбор ещё открыт
+  if (ctx.hero.state?.prepOpen || ctx.hero.state?.modesOpen?.length) {
+    rest.classList.add('has-on');
+    rt.append(el('span', 'p2-go-h', 'есть выбор'));
+    rest.setAttribute('aria-label', ctx.hero.state.prepOpen ? 'Отдых: можно сменить заклинания на день' : 'Отдых: можно сменить выбор');
+  }
   const on = [...(ctx.hero.state?.cond || []).map((/** @type {any} */ c) => CONDITIONS[c.id]), ctx.sheet.exh ? `Истощение ${ctx.sheet.exh}` : ''].filter(Boolean);
   const cond = btn('p2-go p2-cond', () => condSheet(ctx));
   const ct = el('span', 'p2-go-t');

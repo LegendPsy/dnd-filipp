@@ -28,6 +28,7 @@ import { formNow, formRow, creatureChooser } from '../form.js';
 import { tipRow } from '../tips.js';
 import { condSheet } from './character.js';
 import { nowSheet } from '../now.js';
+import { prepSheet } from '../prep.js';
 import { descLink, descOf, actRef, nameNode, onName, srcLinks, srcRef, hasDesc, originBox, actOrigin } from '../desc.js';
 import { acSheet } from './ac.js';
 import { icon, lineIcon } from '../icons.js';
@@ -2306,6 +2307,7 @@ export function noLine(ctx, out, no, again) {
     'money.add': ['Открыть «Предметы»: деньги', () => ctx.go('bag')],
     'rest.long': ['Открыть «Персонаж»: отдых', () => ctx.go('char')],
     'rest.short': ['Открыть «Персонаж»: отдых', () => ctx.go('char')],
+    'prep.set': ['Выбрать заклинания', () => prepSheet(ctx, { done: () => { ctx.redraw(); ctx.drawer.hide(); } })],
     'mode.set': ['Открыть «Персонаж»: отдых и выбор', () => ctx.go('char')],
     char: ['Открыть «Персонаж»', () => ctx.go('char')],
     talk: ['Открыть «Отыгрыш»', () => ctx.go(ctx.hero.state?.turn ? 'char' : 'talk')],

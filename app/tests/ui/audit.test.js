@@ -73,7 +73,7 @@ test('истощение: ступень отмечается в шторке «
   assert.deepEqual(errors, []);
 });
 
-test('Знамение Круга звёзд: выбор в «Отдыхе», после долгого отдыха лист спрашивает снова', async () => {
+test('Знамение Круга звёзд: выбор в «Отдыхе», после долгого отдыха его снова можно сменить', async () => {
   const page = await phonePage();
   const errors = watchErrors(page);
   await page.goto(server.appUrl + 'stand/sheet/');
@@ -89,15 +89,13 @@ test('Знамение Круга звёзд: выбор в «Отдыхе», п
   // сменить без отдыха нельзя: лист говорит, что сделать
   await page.locator('.rest-mode[data-mode="cosmic-omen"] .ft-chip', { hasText: 'Горе' }).click();
   assert.match(await page.locator('.rest-modes .drawer-foot').innerText(), /после долгого отдыха/);
-  // долгий отдых: «После отдыха» с выбором
+  // долгий отдых ничего не спрашивает; что выбор открыт, пишет кнопка «Отдых», сам выбор в том же окне
   await page.click('.rs-tile[data-rest="long"]');
   await page.click('.rest-kind[data-rest="long"] .go');
-  const prep = page.locator('.drawer .go', { hasText: /Отдохнуть|Готово|Подготовить/ });
-  for (let i = 0; i < 3 && !(await page.locator('.drawer-title', { hasText: 'После отдыха' }).count()); i++) {
-    if (await prep.count()) await prep.first().click();
-    await page.waitForTimeout(400);
-  }
-  await page.locator('.drawer-title', { hasText: 'После отдыха' }).waitFor();
+  await page.waitForTimeout(400);
+  assert.equal(await page.locator('.drawer-layer.is-open').count(), 0, 'отдых прошёл, окон нет');
+  assert.match(await page.locator('.p2-rest').innerText(), /есть выбор/);
+  await page.click('.p2-rest');
   await page.locator('.rest-mode[data-mode="cosmic-omen"] .ft-chip', { hasText: 'Горе' }).click();
   await page.locator('.rest-mode[data-mode="cosmic-omen"] .ft-chip.is-on', { hasText: 'Горе' }).waitFor();
   assert.deepEqual(errors, []);

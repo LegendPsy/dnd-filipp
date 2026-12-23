@@ -101,7 +101,7 @@
 .p2-go-t { flex: 1; min-width: 0; display: grid; gap: 1px; font: 500 14px/1.1 var(--f-text); }
 .p2-rest .p2-go-t { padding-right: 6px; }
 /* состояния включены: слово «Состояния» становится подписью, названия включённых — главным, до двух строк */
-.p2-cond.has-on .p2-go-n { font: 500 11px/1.05 var(--f-text); }
+.p2-go.has-on .p2-go-n { font: 500 11px/1.05 var(--f-text); }
 .p2-go-h { font: 500 12px/1.08 var(--f-text); color: var(--c-accent); }
 .p2-go-more { flex: none; font: 400 20px/1 var(--f-text); color: var(--c-ink-soft); }
 /* состояние мешает шагу: та же ровная рамка, что у нынешней кнопки (refuse.js) */
