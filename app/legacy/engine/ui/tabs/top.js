@@ -9,6 +9,7 @@ import { gearIcon } from '../magic.js';
 import { whoEditSheet } from '../who-edit.js';
 import { uiVer, setUiVer, isV2, onUiVer } from '../ver.js';
 import { rollWay, setRollWay } from '../roll-way.js';
+import { sideWay, setSideWay } from '../side-way.js';
 export function acWhy(s) {
     const what = { unarmored: 'без доспеха: 10 + Ловкость', armor: 'доспех', shield: 'щит' };
     return (s.acParts || []).map((p) => `${(what)[p.what] || p.n || p.what} ${p.v}`).join(', ') || `${s.ac}`;
@@ -140,7 +141,7 @@ export function settingsSheet(ctx) {
             if (save)
                 box.append(saveBlock(save));
             box.append(verBlock(ctx));
-            box.append(rollBlock());
+            box.append(rollBlock(), sideBlock());
             if (ctx.setCoins)
                 box.append(tabsBlock(ctx));
             const who = btn('menu-go set-who', () => whoEditSheet(ctx));
@@ -206,6 +207,42 @@ function rollBlock() {
     };
     for (const [v, n] of opts) {
         const b = btn('set-btn set-pick-b set-roll-b', () => { setRollWay(v); paint(); });
+        b.dataset.v = v;
+        b.textContent = n;
+        row.append(b);
+    }
+    paint();
+    wrap.append(row, hint);
+    wrap.hidden = !isV2();
+    const off = onUiVer(() => {
+        if (!wrap.isConnected) {
+            off();
+            return;
+        }
+        wrap.hidden = !isV2();
+    });
+    return wrap;
+}
+function sideBlock() {
+    const wrap = el('div', 'set-side');
+    wrap.append(el('h3', 'set-h', 'Порядок бросков'));
+    const row = el('div', 'set-pick');
+    const opts = [
+        ['kinds', 'По видам', 'Левая шторка: сначала все характеристики, потом все спасброски, потом все навыки.'],
+        ['blocks', 'Блоками', 'Левая шторка: у каждой характеристики свой блок, в нём проверка, спасбросок и её навыки.'],
+    ];
+    const hint = el('p', 'set-say');
+    const paint = () => {
+        const v = sideWay();
+        for (const b of ([...row.children])) {
+            const on = b.dataset.v === v;
+            b.classList.toggle('is-on', on);
+            b.setAttribute('aria-pressed', String(on));
+        }
+        hint.textContent = (opts.find((o) => o[0] === v) || opts[0])[2];
+    };
+    for (const [v, n] of opts) {
+        const b = btn('set-btn set-pick-b set-side-b', () => { setSideWay(v); paint(); });
         b.dataset.v = v;
         b.textContent = n;
         row.append(b);

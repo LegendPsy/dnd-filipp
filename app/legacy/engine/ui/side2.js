@@ -75,13 +75,35 @@ export function drawFoot(foot, o) {
     q.append(el('span', 's2-go-t', 'Что это?'));
     foot.append(q);
 }
-export function helpSheet(ctx, show, rows) {
+export function abilityBlock(ab, name, tiles) {
+    const g = el('section', 's2-grid s2-block');
+    g.dataset.ab = ab;
+    g.setAttribute('aria-label', name);
+    g.append(...tiles);
+    return g;
+}
+export function blocksNote(n) {
+    const h = el('h3', 's2-h s2-blocks-h');
+    h.append(el('span', '', 'Броски зверя'), el('small', 's2-h-note', n));
+    return h;
+}
+function fitRows(body) {
+    body.style.removeProperty('--roll-h');
+    const last = ([...body.querySelectorAll('.s2-block')].pop() || null);
+    const tile = body.querySelector('.side-r');
+    if (!last || !tile)
+        return;
+    const h = tile.getBoundingClientRect().height;
+    const rest = last.offsetTop + last.offsetHeight - 13 * h;
+    body.style.setProperty('--roll-h', `${Math.max(42, Math.min(h, Math.floor((body.clientHeight - rest - 2) / 13 * 4) / 4))}px`);
+}
+export function helpSheet(show, rows, blocks) {
     show({
         title: 'Как читать броски', sub: 'Нажмите плитку, и кубик полетит.',
         body: (box) => {
             for (const [n, t] of HELP) {
                 const p = el('p', 's2-say');
-                p.append(el('b', '', `${n}.`), ' ', t);
+                p.append(el('b', '', `${n}.`), ' ', blocks && n === 'Навык' ? 'Дело, которому учатся. Лежит в блоке той характеристики, от которой считается.' : t);
                 box.append(p);
             }
             const list = el('div', 's2-rows');
@@ -96,6 +118,7 @@ export function helpSheet(ctx, show, rows) {
 }
 export function fit2(body) {
     var _a;
+    fitRows(body);
     const all = (body.querySelectorAll('.side-r-t'));
     const cut = (t) => t.scrollWidth > t.clientWidth + 0.5 || t.scrollHeight > t.clientHeight + 2;
     const shrink = (t, min) => {

@@ -99,7 +99,7 @@ export const totemWarrior = {
     {
       // «Чувства зверя» и «Разговор с животными» — только ритуалом.
       id: 'spirit-seeker', n: 'Искатель духов', en: 'Spirit Seeker',
-      spells: [{ id: 'beast-sense', how: 'innate', cls: BARBARIAN, ab: 'wis' }, { id: 'speak-with-animals', how: 'innate', cls: BARBARIAN, ab: 'wis' }],
+      spells: [{ id: 'beast-sense', how: 'innate', cls: BARBARIAN, ab: 'wis', ritual: 'only' }, { id: 'speak-with-animals', how: 'innate', cls: BARBARIAN, ab: 'wis', ritual: 'only' }],
       note: 'оба заклинания — только ритуалом',
     },
     {
@@ -111,7 +111,7 @@ export const totemWarrior = {
     {
       // «Общение с природой» — только ритуалом.
       id: 'spirit-walker', n: 'Гуляющий с духами', en: 'Spirit Walker',
-      spells: [{ id: 'commune-with-nature', how: 'innate', cls: BARBARIAN, ab: 'wis' }],
+      spells: [{ id: 'commune-with-nature', how: 'innate', cls: BARBARIAN, ab: 'wis', ritual: 'only' }],
       note: 'только ритуалом; дух тотемного зверя приносит ответы',
     },
     { id: 'totemic-attunement', n: 'Гармония тотема', en: 'Totemic Attunement', choose: [{ id: 'attunement-pick', n: 'Гармония тотема', from: { opts: ATTUNEMENT } }] },

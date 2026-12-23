@@ -1003,8 +1003,8 @@ function grant(r, path, g, ctx) {
         uses(r, path + '.use', g.use, ctx);
     if (g.payAlt !== undefined)
         costs(r, path + '.payAlt', g.payAlt, ctx);
-    if (g.ritual !== undefined && g.ritual !== true)
-        r.add(path + '.ritual', 'только true');
+    if (g.ritual !== undefined && g.ritual !== true && g.ritual !== 'only')
+        r.add(path + '.ritual', "true или 'only'");
     if (g.pact !== undefined && (g.pact !== true || g.use === undefined))
         r.add(path + '.pact', 'только true и вместе с use');
     if (g.slots !== undefined && (g.slots !== true || g.use === undefined))
@@ -1023,8 +1023,8 @@ function grant(r, path, g, ctx) {
     }
 }
 function choice(r, path, c, ctx) {
-    var _a, _b, _c;
-    if (!shape(r, path, c, ['id', 'from'], ['n', 'count', 'total', 'each', 'swap', 'opt', 'ab', 'use', 'how', 'slots']))
+    var _a, _b, _c, _d, _e;
+    if (!shape(r, path, c, ['id', 'from'], ['n', 'count', 'total', 'each', 'swap', 'opt', 'ab', 'use', 'how', 'slots', 'ritual']))
         return;
     if (c.n !== undefined && typeof c.n !== 'string')
         r.add(path + '.n', 'имя строкой');
@@ -1058,9 +1058,11 @@ function choice(r, path, c, ctx) {
         r.add(path, 'ab и use — только у выбора заклинаний');
     if (c.use !== undefined)
         uses(r, path + '.use', c.use, ctx);
+    if (c.ritual !== undefined && (c.ritual !== 'only' || !((_c = (_b = c.from) === null || _b === void 0 ? void 0 : _b.spells) === null || _c === void 0 ? void 0 : _c.ritual)))
+        r.add(path + '.ritual', "только 'only' и только у выбора ритуалов");
     if (c.how !== undefined) {
         oneOf(r, path + '.how', c.how, ['book', 'prepared', 'innate'], 'что станет с выбранными заклинаниями');
-        if (((_b = c.from) === null || _b === void 0 ? void 0 : _b.spells) === undefined)
+        if (((_d = c.from) === null || _d === void 0 ? void 0 : _d.spells) === undefined)
             r.add(path, 'how — только у выбора заклинаний');
         if (c.how === 'book' && c.use !== undefined)
             r.add(path, 'в книгу записывают без use');
@@ -1133,7 +1135,7 @@ function choice(r, path, c, ctx) {
                     if (!ctx.rules.feats.has(id))
                         r.add(p + '.feats', `черты «${id}» нет`);
             });
-        if (((_c = c.count) !== null && _c !== void 0 ? _c : 1) !== 1 || c.total !== undefined || c.each !== undefined)
+        if (((_e = c.count) !== null && _e !== void 0 ? _e : 1) !== 1 || c.total !== undefined || c.each !== undefined)
             r.add(path, 'черту выбирают по одной: count 1');
     }
     if (f.dmg !== undefined)

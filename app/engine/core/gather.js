@@ -9,6 +9,7 @@
 // на всех тестовых героях: если ядро научится новому, а здесь его нет, проверка краснеет.
 
 import { castOf } from '../format/hero.js';
+import { slotOwn, ritualOf, quickRitual, QUICK_RITUAL } from './ritual.js';
 import { rollKeys } from './rolls.js';
 import { PACT_RES } from './derive.js';
 import { AFTER_ROLL } from './offers.js';
@@ -28,6 +29,7 @@ import { onMeEff } from './onme.js';
  * @property {number} [max]
  * @property {number} [price]    сколько зарядов тратит вещь (или единиц за alt)
  * @property {number} [at]       alt: с какого уровня класса так можно платить
+ * @property {boolean} [quick]   ритуал за обычное время («Быстрый ритуал»): можно и в бою
  * @property {boolean} [ok]      можно прямо сейчас (есть ячейка, остался раз, хватает зарядов)
  */
 
@@ -55,7 +57,7 @@ export function castWays(sh, rules, id) {
   const out = [];
   const mine = (sh.spells || []).filter((/** @type {any} */ s) => s.id === id);
   // врождённое, которое можно и ячейкой героя (черта «Затронутый феями» по книге): поле slots
-  const classOwn = (/** @type {any} */ s) => s.how !== 'innate' || !!s.slots;
+  const classOwn = slotOwn;
   const pactOwn = (/** @type {any} */ s) => classOwn(s) && castOf(rules, s.cls, sh.subs?.[s.cls])?.slots === 'pact';
   if (rec.lvl === 0) {
     if (mine.length) out.push({ via: 'free', n: 'заговор, без ячейки', cmd: { t: 'cast', spell: id, via: 'free' }, ok: true });
@@ -75,7 +77,7 @@ export function castWays(sh, rules, id) {
         cmd: { t: 'cast', spell: id, via: 'pact' }, ok: sh.pact.left > 0 && sh.pact.lvl >= rec.lvl });
     }
     // без ячейки, сколько угодно (Мастерство заклинателя, умения «по желанию»)
-    const free = mine.find((/** @type {any} */ s) => s.how === 'innate' && !s.res);
+    const free = mine.find((/** @type {any} */ s) => s.how === 'innate' && !s.res && s.ritual !== 'only');
     if (free) out.push({ via: 'free', n: 'без ячейки', from: fromName(sh, free), lvl: free.slot ?? rec.lvl, cmd: { t: 'cast', spell: id, via: 'free' }, ok: true });
     // бесплатный раз до отдыха — у каждого источника свой счёт (раса и черта)
     for (const s of mine.filter((/** @type {any} */ x) => x.res)) {
@@ -96,12 +98,13 @@ export function castWays(sh, rules, id) {
         left: r?.left, max: r?.max, cmd: { t: 'cast', spell: id, via: 'alt' }, ok: (sh.levels?.[alt.cls] ?? 0) >= at && (!r || r.left >= (price ?? 1)) });
     }
   }
-  // ритуалом: класс накладывает ритуалы (известное или подготовленное), волшебник — прямо из книги
-  if (rec.ritual) {
-    const byCls = mine.some((/** @type {any} */ s) => classOwn(s) && (castOf(rules, s.cls, sh.subs?.[s.cls])?.ritual || s.ritual || (sh.flags?.ritualBook && s.cls)));
-    const bookCls = !mine.length && rec.lvl > 0 ? (sh.spellcasting || []).find((/** @type {any} */ x) => sh.book?.[x.cls]?.includes(id)) : null;
-    const byBook = !!bookCls && (castOf(rules, bookCls.cls, sh.subs?.[bookCls.cls])?.ritual === 'book' || !!sh.flags?.ritualBook);
-    if (byCls || byBook) out.push({ via: 'ritual', n: byBook ? 'ритуалом из книги' : 'ритуалом', cmd: { t: 'cast', spell: id, via: 'ritual' }, ok: true });
+  // ритуалом: класс накладывает ритуалы (известное или подготовленное), волшебник — прямо из книги (ritual.js)
+  const rit = ritualOf(sh, rules, rec);
+  if (rit) {
+    out.push({ via: 'ritual', n: rit.book ? 'ритуалом из книги' : 'ритуалом', cmd: { t: 'cast', spell: id, via: 'ritual' }, ok: true });
+    // «Быстрый ритуал» (Орден писцов): за обычное время, раз до продолжительного отдыха
+    const q = quickRitual(sh, rit);
+    if (q) out.push({ via: 'ritual', quick: true, n: 'быстрым ритуалом', from: q.src?.n, res: QUICK_RITUAL, left: q.left, max: q.max, cmd: { t: 'cast', spell: id, via: 'ritual', quick: true }, ok: q.left > 0 });
   }
   // вещью: посох, палочка, кольцо (кнопка вещи с этим заклинанием); заряды — у вещи
   for (const a of sh.acts || []) {

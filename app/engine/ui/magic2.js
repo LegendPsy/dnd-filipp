@@ -199,13 +199,19 @@ export function magicSections(ctx) {
   if (m.book.length) {
     /** @type {Group[]} */
     const groups = [];
-    for (const lvl of [...new Set(m.book.map((b) => b.rec.lvl))]) {
+    /** @param {{rec: any}} b */
+    const cell = (b) => ({ t: tileOf(ctx, { kind: 'book', rec: b.rec }), cls: 'm2-bk', tap: () => bookSheet(ctx, b.rec) });
+    // ритуалы — первыми: из всей книги только их можно провести, не готовя, и искать их по кругам среди сотни записей незачем
+    const rits = m.book.filter((b) => b.rec.ritual);
+    const rest = m.book.filter((b) => !b.rec.ritual);
+    if (rits.length) groups.push({ key: 'rituals', head: { n: 'Ритуалы', small: 'без подготовки и ячеек' }, cells: rits.map(cell) });
+    for (const lvl of [...new Set(rest.map((b) => b.rec.lvl))]) {
       groups.push({
         key: `b${lvl}`, head: lvl ? { n: 'круг', lvl } : { n: 'Заговоры' },
-        cells: m.book.filter((b) => b.rec.lvl === lvl).map((b) => ({ t: tileOf(ctx, { kind: 'book', rec: b.rec }), cls: 'm2-bk', tap: () => bookSheet(ctx, b.rec) })),
+        cells: rest.filter((b) => b.rec.lvl === lvl).map(cell),
       });
     }
-    out.push({ key: 'book', title: 'Книга заклинаний', tab: TAB_WORDS.book, note: `Записаны, но не подготовлены: ${m.book.length}. Ритуалы можно наложить прямо из книги.`, groups });
+    out.push({ key: 'book', title: 'Книга заклинаний', tab: TAB_WORDS.book, note: `Записаны, но не подготовлены: ${m.book.length}. Ритуалы можно провести прямо из книги, готовить их не нужно.`, groups });
   }
 
   return { sections: out, form: m.form };
