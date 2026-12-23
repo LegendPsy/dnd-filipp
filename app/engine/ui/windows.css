@@ -504,10 +504,6 @@
 .fight .ft-coinrow { flex: none; display: flex; flex-direction: column; gap: 2px; }
 .fight .ft-coinrow .ft-coins { width: min(100%, 300px); margin: 0 auto; }
 /* шапка призванного в его шторке: знак существа со щитом и хиты сердцем, без имени (оно заголовком шторки) */
-.drawer .hero-top.is-being { margin: 0 0 8px; }
-.hero-top.is-being .ch-pic { min-height: 0; height: calc(clamp(58px, 17.5vw, 70px) + 6px); }
-.hero-top.is-being .ch-right { padding-top: calc(var(--heart) * .4); }
-.hero-top.is-being .ft-beast-l { font-size: 34px; margin: 0; }
 /* щит КД не наезжает на полосу хитов и строку героя */
 .hero-top .ch-pic .vit-ac { right: -5px; }
 .hero-top .ch-right { padding-left: 4px; }
@@ -879,3 +875,11 @@
 .sheet .fight.ft-new :is(.ft-top3, .ft-foot) > .ft-basic .ft-basic-more::after { content: '›'; font: 400 20px/1 var(--f-text); }
 .sheet .fight.ft-new button.tk-slots.ft-slotbar, .sheet .ft-new .ft-cls-g { border-color: transparent !important; background: var(--groove-bg, rgba(0, 0, 0, .26)) !important; box-shadow: inset 0 1px 3px var(--groove-in, rgba(0, 0, 0, .5)) !important; }
 .ft-new .ft-cls-g { border: 0; border-radius: 8px; margin: 0; padding: 1px 8px; }
+
+/* шапка по описанию (tabs/top.js sheetTop): звериное сердце, место малого знака и строка «ранить нельзя» */
+.hp-seal.is-beast { display: grid; place-items: center; }
+.hp-seal.is-beast svg { width: 42%; height: 42%; margin-top: -6%; color: #6d2f34; }
+.hero-top.no-hp .ch-subb { margin-top: 0; min-height: 0; }
+.hero-top .hp-none { margin: 4px 0 6px; padding: 0; font: 400 12.5px/1.25 var(--f-text); color: var(--c-ink-soft); }
+.hero-top .ch-right { position: relative; }
+.hero-top .top-mark { position: absolute; right: 0; bottom: 0; min-width: 44px; min-height: 44px; z-index: 2; }

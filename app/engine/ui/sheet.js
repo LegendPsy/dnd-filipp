@@ -29,7 +29,7 @@ import { mountGear2 } from './tabs/gear2.js';
 import { mountFight, toggleFight, fightTop } from './tabs/fight.js';
 import { heroTop, settingsSheet } from './tabs/top.js';
 import { helpTop } from './tabs/help.js';
-import { mountSummon2 } from './tabs/summon2.js';
+import { mountSummon2, summonHead } from './tabs/summon2.js';
 import { mountField } from './tabs/field.js';
 import { growSheet } from './grow.js';
 import { fitLabels, modeRefresh } from './tabs/parts.js';
@@ -81,17 +81,18 @@ import { mountBar2, flipBody, flipRev } from './tabbar2.js';
 // top — что вкладка кладёт в общую шапку героя (tabs/top.js: портрет с кнопками по углам, имя, сердце хитов; Алексей 2026-12-13:
 // «наверху всегда одинаково, всё остальное пускай меняется»): шапка одна и та же, вкладка даёт только свою справку «?»
 // (Алексей 2026-12-14: «?» объясняет открытый раздел, а не шапку; тексты в tabs/help.js, у «Боя» — helpSheet в fight.js). Нет top — шапки нет (архивное «Поле боя»).
+// head — своя шапка вместо шапки героя: только «Призванные», там в шапке само существо (Алексей 2026-12-23).
 // back — обратная сторона монетки (Алексей 2026-12-20): своей кнопки внизу у вкладки нет, она на обороте вкладки back.
 // Открыт «Персонаж» — нажал его ещё раз: вкладка переворачивается, как монетка, и открывается «Отыгрыш»; так же
 // «Предметы» ↔ «Экипировка». Монетка лежит той стороной, на которую упала, пока её снова не перевернут (flipTab).
-/** @type {{id: string, n: string, icon: string, mount: (pane: HTMLElement, ctx: any) => void, top?: (ctx: any) => {help?: () => void}, calm?: boolean, fight?: boolean, archived?: boolean, sum?: boolean, back?: string}[]} */
+/** @type {{id: string, n: string, icon: string, mount: (pane: HTMLElement, ctx: any) => void, top?: (ctx: any) => {help?: () => void}, head?: (ctx: any, o: {help?: () => void}) => HTMLElement, calm?: boolean, fight?: boolean, archived?: boolean, sum?: boolean, back?: string}[]} */
 export const TABS = [
   { id: 'char', n: 'Персонаж', icon: 'tab-char', mount: mountCharacter2, top: helpTop('char') },
   { id: 'talk', n: 'Отыгрыш', icon: 'tab-talk', mount: mountTalk2, calm: true, top: helpTop('talk'), back: 'char' },
   { id: 'fight', n: 'Бой', icon: 'tab-fight', mount: mountFight, top: fightTop },
   { id: 'field', n: 'Поле боя', icon: 'tab-field', mount: mountField, fight: true, archived: true },
   { id: 'bag', n: 'Предметы', icon: 'tab-bag', mount: mountBag2, top: helpTop('bag') },
-  { id: 'summon', n: 'Призванные', icon: 'tab-summon', mount: mountSummon2, sum: true, top: helpTop('summon') },
+  { id: 'summon', n: 'Призванные', icon: 'tab-summon', mount: mountSummon2, sum: true, top: helpTop('summon'), head: summonHead },
   { id: 'gear', n: 'Экипировка', icon: 'tab-gear', mount: mountGear2, top: helpTop('gear'), back: 'bag' },
   // «Партия» отдельной вкладкой внизу (Алексей 2026-12-13): своя команда с хитами, казна, общие запасы; видна и в бою
   { id: 'party', n: 'Партия', icon: 'tab-party', mount: (/** @type {HTMLElement} */ pane, /** @type {any} */ ctx) => ctx.partyTab(pane), top: helpTop('party') },
@@ -580,7 +581,7 @@ export function mountSheet(root, opts) {
     app.dataset.tab = t.id;
     head.hidden = own;
     pane.replaceChildren();
-    if (t.top) pane.append(heroTop(ctx, t.top(ctx)));
+    if (t.top) pane.append((t.head || heroTop)(ctx, t.top(ctx)));
     if (t.mount) t.mount(pane, ctx);
     else drawSoon(pane, t.n);
   }

@@ -70,7 +70,7 @@ export function leftWord(left) {
 /** @typedef {'act'|'roll'|'hp'|'cond'|'info'} SumMode */
 
 /**
- * Окно призванного: одна часть его листа (броски, хиты, состояния, о существе); «Отпустить» — в последней.
+ * Окно призванного: одна часть его листа (броски, хиты, состояния, о существе). Отозвать — tabs/recall.js.
  * @param {any} ctx @param {string} uid @param {{mode?: SumMode, note?: string, adv?: number, magic?: boolean}} [st]
  */
 export function sumSheet(ctx, uid, st = {}) {
@@ -90,7 +90,7 @@ export function sumSheet(ctx, uid, st = {}) {
       if (mode === 'roll') rollPart(ctx, box, x, st);
       else if (mode === 'hp') hpPart(ctx, box, x);
       else if (mode === 'cond') condPart(ctx, box, x);
-      else { infoPart(ctx, box, x); loosePart(ctx, box, x); endPart(ctx, box, x); }
+      else { infoPart(ctx, box, x); loosePart(ctx, box, x); }
     },
   });
 }
@@ -479,6 +479,8 @@ function rollPart(ctx, box, x, st) {
   }
   if (keen.length) box.append(el('p', 'drawer-foot', `Острые чувства: Восприятие ${keen.map((k) => SENSE_BY[k] || k).join(' или ')} — с преимуществом.`));
   if (chips.children.length) box.append(chips);
+  // особенности, которые меняют его броски, а ядро само не знает, когда они в силе (маскировка под водой, стойкость нежити)
+  for (const t of s.traits || []) if (!t.prop && /преимуществ|помех/i.test(t.note || '') && !/острые/i.test(t.n)) box.append(el('p', 'drawer-foot sm-why', `${t.n}: ${t.note}.`));
   const checks = el('div', 'sm-rolls');
   for (const [ab, n] of Object.entries(ABILITY_NAMES)) {
     const b = btn('sm-roll', () => sumPlay(ctx, out, { t: 'summon.check', uid: s.uid, ab, ...advOpt }, (r) => {
@@ -574,16 +576,6 @@ function loosePart(ctx, box, x) {
   const b = btn('go go-2', () => sumPlay(ctx, out, { t: 'summon.loose', uid: s.uid }, () => sumSheet(ctx, s.uid, { note: 'Отмечено: он больше не обязан слушаться.' }), () => sumSheet(ctx, s.uid, { mode: 'info' })));
   b.textContent = 'Проверка Харизмы провалена';
   box.append(el('p', 'drawer-foot', 'Приказ против его желаний: ваша Харизма (Обман, Запугивание или Убеждение) против его Мудрости (Проницательность). Проиграли — нажмите.'), b, out);
-}
-
-/** «Отпустить»: призванный уходит (заклинание с концентрацией при этом не кончается само). @param {any} ctx @param {HTMLElement} box @param {{s:any,name:string}} x */
-function endPart(ctx, box, x) {
-  const out = el('div', 'ft-note');
-  const b = btn('go go-2 sm-end', () => sumPlay(ctx, out, { t: 'summon.end', uid: x.s.uid }, () => {
-    sumPick(ctx, '', `${x.name}: ушёл. Ошиблись — «Отменить» вверху.`);
-  }, () => {}));
-  b.textContent = 'Отпустить';
-  box.append(b, out);
 }
 
 // ——— чем призвать ———

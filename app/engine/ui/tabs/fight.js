@@ -97,7 +97,6 @@ export function mountFight(pane, ctx) {
   box.append(main, side, footRow(ctx));
   // Сколько плиток влезает, решает высота экрана (fitFields): лишние уходят в «ещё N · все ›». Страница не прокручивается.
   fitFields(side, f, ctx.ui);
-  if (ctx.ui.hl) box.dataset.hl = ctx.ui.hl;
 }
 
 // ——— поля по цене хода и блок класса ———
@@ -105,14 +104,10 @@ export function mountFight(pane, ctx) {
 /** Верхний ряд «Боя»: «Общие действия», монета хода, справа «Раунд N · ваш ход» или то, что держится и действует. @param {any} ctx */
 function topRow(ctx) {
   const ts = turnState(ctx);
-  const prev = ctx.ui.coins || (ctx.ui.coins = {});
   const row = el('div', 'ft-top3');
   const now = nowTile(ctx);
   // вне боя вместо тусклой монеты — явная кнопка «Начать бой» (Алексей 2026-12-18, шаг 2 доделки); в бою — монета хода
   if (!ts) {
-    const start = btn('ft-start', () => toggleFight(ctx));
-    start.append(icon('tab-fight', 'ft-swords'), el('span', 'ft-start-t', 'Начать бой'));
-    start.setAttribute('aria-label', 'Начать бой: лист начнёт считать ход');
     // «Начать бой» — квадратная кнопка на месте монеты хода (Алексей 2026-12-20: «маленькая квадратная, а не огромная»);
     // справа в том же ряду то, что действует («Держу: …», состояния), или тихая строка «Бой закончен · ↶ вернёт»;
     // нечего сказать — тихая кнопка «Ничего не действует» (там же объяснено, что появится)
@@ -121,11 +116,21 @@ function topRow(ctx) {
       said = btn('tile ft-now is-empty', () => nowSheet(ctx));
       said.append(el('span', 'ft-now-v', 'Ничего не действует'));
     }
-    row.append(actsBtn(ctx), start, said);
+    row.append(actsBtn(ctx), turnKey(ctx), said);
     return row;
   }
-  row.append(actsBtn(ctx), turnCoin(ctx, ts, prev), now || roundLine(ctx, ts));
+  row.append(actsBtn(ctx), turnKey(ctx), now || roundLine(ctx, ts));
   return row;
+}
+
+/** «Начать бой» квадратной кнопкой, а в бою на том же месте монета хода («Бой» и «Призванные»). @param {any} ctx */
+export function turnKey(ctx) {
+  const ts = turnState(ctx);
+  if (ts) return turnCoin(ctx, ts, ctx.ui.coins || (ctx.ui.coins = {}));
+  const start = btn('ft-start', () => toggleFight(ctx));
+  start.append(icon('tab-fight', 'ft-swords'), el('span', 'ft-start-t', 'Начать бой'));
+  start.setAttribute('aria-label', 'Начать бой: лист начнёт считать ход');
+  return start;
 }
 
 /**
@@ -677,44 +682,6 @@ export function autoWords(ctx, a) {
 /** Справка «?» в общей шапке героя на «Бое» и «Призванных». @param {any} ctx */
 export const fightTop = (ctx) => ({ help: () => helpSheet(ctx) });
 
-/** Под общей шапкой героя: четыре монеты в ряд (действие, бонусное, реакция и монета хода: мечи — ваш ход,
- * песочные часы — ожидание) и тихая строка раунда; слева под портретом «Действия». «Призванные» показывают то же.
- * @param {any} ctx @param {boolean} [acts] кнопка «Действия» под портретом */
-export function fightCoins(ctx, acts = true) {
-  const ts = turnState(ctx);
-  // монеты: лицо со знаком — можно; потрачено — монета переворачивается на сторону «потрачено» (знак выбит тускло)
-  const gems = el('div', 'ft-gems ft-coins');
-  const prev = ctx.ui.coins || (ctx.ui.coins = {});
-  for (const k of ['action', 'bonus', 'reaction']) {
-    const back = !!ts && !/** @type {any} */ (ts)[k];
-    // нажатие подсвечивает всё на экране, что тратит эту часть хода (Алексей 2026-12-13), ещё раз — снимает
-    const g = coin(prev, k, back, () => costLight(ctx, g, k), costSign(k), costSign(k));
-    g.setAttribute('aria-label', `${COST_WORDS[k]}: ${back ? 'потрачено' : 'есть'}. Нажмите — подсветить, что его тратит`);
-    g.setAttribute('aria-pressed', String(ctx.ui.hl === k));
-    gems.append(g);
-  }
-  gems.append(turnCoin(ctx, ts, prev));
-  const coins = el('div', 'ft-coinrow');
-  coins.append(gems, roundLine(ctx, ts));
-  // под портретом «Действия» узкой кнопкой (на «Бое»), под хитами монеты — те же две колонки, что у шапки
-  const row = el('div', 'ft-under');
-  row.append(acts ? actsBtn(ctx) : el('span', 'ft-under-gap'), coins);
-  return row;
-}
-
-/** Подсветка по цене хода: экран «Боя» (или «Призванных») выделяет карточки, которые тратят эту часть хода,
- * остальные отходят в тень. Помнится между перерисовками (ctx.ui.hl). @param {any} ctx @param {HTMLElement} g @param {string} k */
-function costLight(ctx, g, k) {
-  ctx.ui.hl = ctx.ui.hl === k ? '' : k;
-  const box = /** @type {HTMLElement | null} */ (g.closest('.fight'));
-  if (!box) return;
-  if (ctx.ui.hl) box.dataset.hl = ctx.ui.hl; else delete box.dataset.hl;
-  for (const c of box.querySelectorAll('.ft-gem[data-gem]')) {
-    const gem = /** @type {HTMLElement} */ (c);
-    if (gem.dataset.gem !== 'turn') gem.setAttribute('aria-pressed', String(gem.dataset.gem === ctx.ui.hl));
-  }
-}
-
 /*
  * Переворот монеты (physical-truth-effects). Причина: ход потратил действие (или вы закончили ход).
  * Носитель: сама монета. Контакт: палец поддевает край — монета подлетает к глазам, переворачивается
@@ -724,7 +691,7 @@ function costLight(ctx, g, k) {
  */
 /** @param {Record<string, string>} prev прошлые стороны монет @param {string} k @param {boolean} back
  *  @param {() => void} onTap @param {Node | null} front @param {Node | null} backFace */
-function coin(prev, k, back, onTap, front, backFace) {
+export function coin(prev, k, back, onTap, front, backFace) {
   const g = btn('ft-gem', onTap);
   g.dataset.gem = k;
   const side = back ? 'b' : 'f';
@@ -807,7 +774,7 @@ export function undoBtn(ctx) {
 }
 
 /** Тихая строка под монетами: раунд и чей ход; вне боя — как включить; после выхода и отмены — что случилось. @param {any} ctx @param {any} ts */
-function roundLine(ctx, ts) {
+export function roundLine(ctx, ts) {
   const line = el('p', 'ft-round');
   const undone = ctx.ui.undone;
   ctx.ui.undone = '';
@@ -2607,7 +2574,7 @@ export function useHead(t, ref) {
  * Состояние шагов живёт в замыкании, шторка перерисовывает только свою нижнюю часть.
  * @param {any} ctx @param {any} a
  */
-function atkSheet(ctx, a, mode = {}) {
+export function atkSheet(ctx, a, mode = {}) {
   const rec = a.kind === 'spell' ? ctx.rules.spells.get(a.with) : null;
   const sp = rec ? ctx.sheet.spells.find((/** @type {any} */ x) => x.id === rec.id) : null;
   // провоцированная, подготовленная атака и выпуск подготовленного заклинания — реакцией; вторая рука — бонусным
@@ -3873,7 +3840,7 @@ function withPicked(cmd, p) {
  * Кнопки «наложить»: заговор — одна; заклинание круга — по одной на каждый круг с ячейками; раз до отдыха — своя.
  * @param {any} ctx @param {HTMLElement} box @param {any} rec @param {any} sp @param {(r: any, cmd: any, again?: boolean) => void} done again — тот же бросок, изменённый умением
  * @param {() => any} [more] поля, которые добавить к команде в миг нажатия (лучи «по одному»)
- * @param {{held?: boolean, prep?: string, roll?: boolean, book?: boolean}} [mode] held — выпустить подготовленное (ячейка уже потрачена);
+ * @param {{held?: boolean, prep?: string, roll?: boolean, book?: boolean, by?: {uid: string, n: string}}} [mode] held — выпустить подготовленное (ячейка уже потрачена);
  *   prep — подготовить по условию: ячейка сейчас, цели — потом, при выпуске;
  *   book — заклинание из книги, не подготовлено (только ритуалом);
  *   roll — у заклинания бросок атаки: режим броска (помеха, преимущество) из переключателя уходит в команду
@@ -3885,18 +3852,10 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
   const pre = el('div', 'app-notice-pre');
   /** @type {any} открытое окошко-уведомление «Чем наложить» */
   let card = null;
-  // заклинание касанием: передать через фамильяра (переключатель над кнопками)
-  const fam = mode.prep ? null : touchFamiliar(ctx, rec);
+  // заклинание касанием передаёт фамильяр (плитка «Передать касание» на его листе, «Призванные»)
   /** @type {string|undefined} */
-  let by;
-  if (fam) {
-    const chip = byChip(fam, false, (on) => {
-      by = on ? fam.uid : undefined;
-      chip.classList.toggle('is-on', on);
-      chip.setAttribute('aria-pressed', String(on));
-    });
-    pre.append(chip);
-  }
+  const by = mode.by?.uid;
+  if (mode.by) pre.append(el('p', 'drawer-foot ft-by', `Касание передаёт ${mode.by.n}: он тратит свою реакцию и должен быть не дальше 100 футов от вас.`));
   // заклинание со спасброском по целям боя: выбрать, по кому (ядро спросит про каждую, спаслась ли)
   /** @type {string[]} */
   const foes = [];
@@ -4135,24 +4094,6 @@ export function askThen(ctx, out, ask, done) {
     done(r, c);
   };
   askNeed(ctx, out, { n: ask.n, need: ask.need }, ask.cmd, send);
-}
-
-/** Фамильяр рядом, который передаст заклинание с дальностью «касание». @param {any} ctx @param {any} rec */
-export function touchFamiliar(ctx, rec) {
-  if (!rec || rec.range !== 'touch') return null;
-  return (ctx.sheet.sum || []).find((/** @type {any} */ s) => s.kind === 'familiar' && !s.away) || null;
-}
-
-/**
- * Переключатель «Через фамильяра»: заклинание касанием передаёт он (его реакция, он в 100 футах от вас).
- * @param {any} fam @param {boolean} on @param {(on: boolean) => void} flip
- */
-function byChip(fam, on, flip) {
-  const b = btn('ft-chip ft-by', () => flip(b.getAttribute('aria-pressed') !== 'true'));
-  b.textContent = `Через фамильяра: ${fam.n} (его реакция)`;
-  b.setAttribute('aria-pressed', String(on));
-  if (on) b.classList.add('is-on');
-  return b;
 }
 
 // ——— заклинания и умения ———
