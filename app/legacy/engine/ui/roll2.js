@@ -25,6 +25,7 @@ const el = (tag, cls, text) => {
         n.textContent = text;
     return n;
 };
+let lastScene = null;
 export function mountRoll2(app, opts = {}) {
     const layer = el('div', 'r2-layer');
     layer.hidden = true;
@@ -63,7 +64,7 @@ export function mountRoll2(app, opts = {}) {
     const foot = el('div', 'r2-foot');
     panel.append(zone, dock, foot);
     ui.append(stage, panel);
-    const cv = (el('canvas', 'r2-cv'));
+    let cv = (el('canvas', 'r2-cv'));
     const quit = el('div', 'r2-quit');
     quit.hidden = true;
     layer.append(veil, pool, ui, cv, quit);
@@ -502,8 +503,20 @@ export function mountRoll2(app, opts = {}) {
         });
     }
     const scene = () => {
+        unpark();
+        if ((t3 === null || t3 === void 0 ? void 0 : t3.lost) && !open) {
+            t3.clear();
+            t3.dispose();
+            t3 = null;
+            const fresh = (el('canvas', 'r2-cv'));
+            cv.replaceWith(fresh);
+            cv = fresh;
+            warmed = false;
+        }
         if (t3 || broken)
             return t3;
+        if (lastScene && !lastScene.cv.isConnected)
+            lastScene.t3.dispose();
         const calm = !!(matchMedia === null || matchMedia === void 0 ? void 0 : matchMedia('(prefers-reduced-motion: reduce)').matches);
         try {
             t3 = createTray3d(cv, {
@@ -519,9 +532,39 @@ export function mountRoll2(app, opts = {}) {
             layer.hidden = true;
             return null;
         }
+        lastScene = { t3, cv };
         (globalThis).APP_TRAY = t3;
         return t3;
     };
+    let warmed = false;
+    let parked = false;
+    const unpark = () => {
+        if (!parked)
+            return;
+        parked = false;
+        layer.style.transform = '';
+    };
+    function warm() {
+        if (open || broken || warmed || (globalThis).APP_TRAY_OFF)
+            return false;
+        if (!t3)
+            return !!scene();
+        warmed = true;
+        layer.classList.add('is-leaving');
+        layer.style.transform = 'translateX(-101%)';
+        parked = true;
+        layer.hidden = false;
+        const r = cv.getBoundingClientRect();
+        t3.warm(r.width, r.height);
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+            if (!parked)
+                return;
+            unpark();
+            layer.hidden = true;
+            layer.classList.remove('is-leaving');
+        }));
+        return false;
+    }
     const unitsOf = (rolls) => rolls.map((e) => [
         ...e.dice.map((d) => ({ sides: d.d, value: Math.abs(d.v) })),
         ...(e.plus || []).filter((p) => p.d).map((p) => ({ sides: p.d, value: Math.abs(p.v) })),
@@ -930,7 +973,7 @@ export function mountRoll2(app, opts = {}) {
             footSet('wait');
     }
     const api = {
-        show, close, ask, more, again,
+        show, close, ask, more, again, warm,
         get isOpen() { return open; },
         get useFlow() { return open && use ? use.flow : null; },
         useDock: () => (open && use ? dock : null),

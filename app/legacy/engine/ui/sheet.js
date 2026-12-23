@@ -113,6 +113,16 @@ export function mountSheet(root, opts) {
         }));
         return roll2;
     };
+    if (isV2() && !((globalThis).APP_TRAY_OFF)) {
+        const idle = (f) => ('requestIdleCallback' in globalThis ? requestIdleCallback(f, { timeout: 2000 }) : setTimeout(f, 300));
+        const step = () => {
+            if (!app.isConnected)
+                return;
+            if (rollWin() === roll2 && (roll2 === null || roll2 === void 0 ? void 0 : roll2.warm()))
+                idle(step);
+        };
+        idle(step);
+    }
     const useInfo = new WeakMap();
     let useRun = null;
     const USE_CMDS = new Set(['cast', 'use', 'attack']);

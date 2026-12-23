@@ -24,7 +24,7 @@ const HEFT = {
     d4: { shake: 0, dust: 0 },
 };
 export function createTray3d(canvas, opts = {}) {
-    var _a, _b, _c, _d, _e, _f, _g, _h;
+    var _a, _b, _c, _d, _e;
     const gl = (canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true }));
     if (!gl)
         throw new Error('Нет WebGL2');
@@ -138,55 +138,63 @@ export function createTray3d(canvas, opts = {}) {
     float a = (1.0 - smoothstep(0.15, 1.0, dot(q, q))) * vA;
     o = vec4(vec3(0.94, 0.90, 0.83), a);
   }`;
-    const prog = link(gl, VS, FS);
-    const dprog = link(gl, DVS, DFS);
-    const DU = uniforms(gl, dprog, ['uVP', 'uPx']);
-    const dustBuf = gl.createBuffer();
     const dustData = new Float32Array(DUST_MAX * 5);
-    const dustVao = (gl.createVertexArray());
-    gl.bindVertexArray(dustVao);
-    gl.bindBuffer(gl.ARRAY_BUFFER, dustBuf);
-    gl.bufferData(gl.ARRAY_BUFFER, dustData.byteLength, gl.DYNAMIC_DRAW);
-    gl.enableVertexAttribArray(0);
-    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 20, 0);
-    gl.enableVertexAttribArray(1);
-    gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 20, 12);
-    gl.bindVertexArray(null);
-    const sprog = link(gl, SVS, SFS);
-    const U = uniforms(gl, prog, ['uVP', 'uModel', 'uLVP', 'uNM', 'uTex', 'uShadow', 'uMode', 'uLight', 'uEye', 'uBase', 'uInk', 'uArena', 'uTexel', 'uRimH', 'uShade']);
-    const SU = uniforms(gl, sprog, ['uLVP', 'uModel']);
     const SM = 2048;
-    const shTex = (gl.createTexture());
-    gl.bindTexture(gl.TEXTURE_2D, shTex);
-    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, SM, SM);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL);
-    const shFb = gl.createFramebuffer();
-    gl.bindFramebuffer(gl.FRAMEBUFFER, shFb);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shTex, 0);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    function initGL() {
+        const prog = link(gl, VS, FS);
+        const dprog = link(gl, DVS, DFS);
+        const DU = uniforms(gl, dprog, ['uVP', 'uPx']);
+        const dustBuf = gl.createBuffer();
+        const dustVao = (gl.createVertexArray());
+        gl.bindVertexArray(dustVao);
+        gl.bindBuffer(gl.ARRAY_BUFFER, dustBuf);
+        gl.bufferData(gl.ARRAY_BUFFER, dustData.byteLength, gl.DYNAMIC_DRAW);
+        gl.enableVertexAttribArray(0);
+        gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 20, 0);
+        gl.enableVertexAttribArray(1);
+        gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 20, 12);
+        gl.bindVertexArray(null);
+        const sprog = link(gl, SVS, SFS);
+        const U = uniforms(gl, prog, ['uVP', 'uModel', 'uLVP', 'uNM', 'uTex', 'uShadow', 'uMode', 'uLight', 'uEye', 'uBase', 'uInk', 'uArena', 'uTexel', 'uRimH', 'uShade']);
+        const SU = uniforms(gl, sprog, ['uLVP', 'uModel']);
+        const shTex = (gl.createTexture());
+        gl.bindTexture(gl.TEXTURE_2D, shTex);
+        gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, SM, SM);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL);
+        const shFb = gl.createFramebuffer();
+        gl.bindFramebuffer(gl.FRAMEBUFFER, shFb);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shTex, 0);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        return { prog, dprog, DU, dustBuf, dustVao, sprog, U, SU, shTex, shFb, atlas: buildAtlas() };
+    }
+    let { prog, dprog, DU, dustBuf, dustVao, sprog, U, SU, shTex, shFb, atlas } = initGL();
     const LIGHT = norm([-0.42, -0.5, 1.15]);
-    const texFloor = solidTex(gl, ((_f = opts.colors) === null || _f === void 0 ? void 0 : _f.floor) || [120, 82, 52, 255]);
-    const texRim = solidTex(gl, ((_g = opts.colors) === null || _g === void 0 ? void 0 : _g.rim) || [96, 64, 40, 255]);
-    const texCorner = solidTex(gl, ((_h = opts.colors) === null || _h === void 0 ? void 0 : _h.corner) || [176, 128, 64, 255]);
-    const tex = { floor: texFloor, rim: texRim, corner: texCorner };
-    const ready = Promise.all((['floor', 'rim', 'corner']).map(async (k) => {
-        var _a;
-        const src = (_a = opts.tex) === null || _a === void 0 ? void 0 : _a[k];
-        if (!src)
-            return;
-        try {
-            const img = await loadImage(src);
-            tex[k] = imageTex(gl, img, k !== 'corner');
-            wake();
-        }
-        catch (_b) {
-        }
-    }));
+    const tex = ({});
+    function initMaterials() {
+        var _a, _b, _c;
+        tex.floor = solidTex(gl, ((_a = opts.colors) === null || _a === void 0 ? void 0 : _a.floor) || [120, 82, 52, 255]);
+        tex.rim = solidTex(gl, ((_b = opts.colors) === null || _b === void 0 ? void 0 : _b.rim) || [96, 64, 40, 255]);
+        tex.corner = solidTex(gl, ((_c = opts.colors) === null || _c === void 0 ? void 0 : _c.corner) || [176, 128, 64, 255]);
+        return Promise.all((['floor', 'rim', 'corner']).map(async (k) => {
+            var _a;
+            const src = (_a = opts.tex) === null || _a === void 0 ? void 0 : _a[k];
+            if (!src)
+                return;
+            try {
+                const img = await loadImage(src);
+                tex[k] = imageTex(gl, img, k !== 'corner');
+                wake();
+            }
+            catch (_b) {
+            }
+        }));
+    }
+    const ready = initMaterials();
     let floorMesh = null;
     let rimMesh = null;
     let cornerMesh = null;
@@ -278,7 +286,6 @@ export function createTray3d(canvas, opts = {}) {
         }
         cornerMesh = mesh(gl, cn, cornerMesh);
     }
-    const atlas = buildAtlas();
     const dieMesh = new Map();
     function meshFor(s) {
         let m = dieMesh.get(s.id);
@@ -898,11 +905,13 @@ export function createTray3d(canvas, opts = {}) {
             room = Math.min(room, Math.max(0, tx), Math.max(0, ty));
         }
         const z0 = group.reduce((m, d) => Math.max(m, d.z - d.zRest), 0);
-        for (let h = lift;; h *= 0.75) {
+        for (let h = lift, n = 0;; h *= 0.75, n++) {
             const vz = Math.sqrt(2 * GRAV * h);
             const fall = Math.sqrt(2 * GRAV * (h + z0));
             const T = (vz + fall) / GRAV;
             const sp = clamp(path / (0.2 + 0.0047 * h), 60, 1500);
+            if (n > 40 || Number.isNaN(h))
+                return { sp: 300, vz: 60 };
             if (sp * T <= room * AIR_ROOM || h < 14) {
                 if (sp * T > room * AIR_ROOM) {
                     return { sp: clamp(path * 2.9, 120, 1300), vz: 60 };
@@ -1248,9 +1257,11 @@ export function createTray3d(canvas, opts = {}) {
     let raf = 0;
     let last = 0;
     let need = true;
+    let lost = false;
+    let gone = false;
     function wake() {
         need = true;
-        if (opts.manual || raf)
+        if (opts.manual || raf || gone)
             return;
         last = performance.now();
         raf = requestAnimationFrame(loop);
@@ -1259,12 +1270,66 @@ export function createTray3d(canvas, opts = {}) {
         raf = 0;
         const dt = Math.min(0.05, (now - last) / 1000);
         last = now;
-        const moving = step(dt, 5);
-        if (moving || need)
-            draw();
+        let moving = false;
+        try {
+            moving = step(dt, 5);
+            if (moving || need)
+                draw();
+        }
+        catch (err) {
+            settleAll();
+            console.error(err);
+        }
         need = false;
         if (moving)
             raf = requestAnimationFrame(loop);
+    }
+    function settleAll() {
+        var _a;
+        for (const fl of flights.splice(0)) {
+            try {
+                if (!fl.plan)
+                    fl.planner.work(Infinity);
+            }
+            catch (_b) {
+            }
+            const p = fl.plan || fl.planner.plan;
+            fl.dice.forEach((d, i) => {
+                if (d.fl !== fl)
+                    return;
+                if (p) {
+                    const out = poseAt(p, i, p.sim.frames - 1);
+                    d.x = out[0];
+                    d.y = out[1];
+                    d.z = out[2];
+                    d.M = out.slice(3, 12);
+                    d.zRest = d.z;
+                }
+                else
+                    d.z = d.zRest;
+                d.state = 'rest';
+                d.fl = null;
+            });
+            fl.resolve(fl.dice);
+        }
+        for (const d of dice) {
+            if (d.state !== 'move' || !d.mv)
+                continue;
+            const m = d.mv;
+            d.M = Float64Array.from(m.M0);
+            d.x = m.x1;
+            d.y = m.y1;
+            d.z = d.zRest = m.z0;
+            d.state = 'rest';
+            d.mv = null;
+            m.done();
+        }
+        dice = dice.filter((d) => d.state !== 'out');
+        jolt.x = jolt.y = jolt.z = jolt.vx = jolt.vy = jolt.vz = 0;
+        jolt.on = false;
+        dustN = 0;
+        if (open)
+            (_a = opts.jolt) === null || _a === void 0 ? void 0 : _a.call(opts, 0, 0, 0);
     }
     function step(dt, slice) {
         var _a;
@@ -1591,7 +1656,7 @@ export function createTray3d(canvas, opts = {}) {
     }
     function draw() {
         var _a;
-        if (!floorMesh || (!open && (!rimMesh || !cornerMesh)))
+        if (lost || !floorMesh || (!open && (!rimMesh || !cornerMesh)))
             return;
         gl.bindFramebuffer(gl.FRAMEBUFFER, shFb);
         gl.viewport(0, 0, SM, SM);
@@ -1723,15 +1788,23 @@ export function createTray3d(canvas, opts = {}) {
         gl.drawArrays(gl.TRIANGLES, 0, m.n);
     }
     function resize() {
-        var _a, _b, _c;
         const r = canvas.getBoundingClientRect();
         if (r.width < 2 || r.height < 2)
             return;
-        W = Math.max(1, r.width);
-        Hh = Math.max(1, r.height);
+        sizeTo(r.width, r.height);
+    }
+    function sizeTo(w, h) {
+        var _a, _b, _c;
+        W = Math.max(1, w);
+        Hh = Math.max(1, h);
         dpr = (_a = opts.dpr) !== null && _a !== void 0 ? _a : Math.min(2, window.devicePixelRatio || 1);
-        canvas.width = Math.round(W * dpr);
-        canvas.height = Math.round(Hh * dpr);
+        const cw = Math.round(W * dpr);
+        const ch = Math.round(Hh * dpr);
+        const wiped = canvas.width !== cw || canvas.height !== ch;
+        if (canvas.width !== cw)
+            canvas.width = cw;
+        if (canvas.height !== ch)
+            canvas.height = ch;
         A.x0 = T;
         A.y0 = T;
         A.x1 = W - T;
@@ -1740,13 +1813,72 @@ export function createTray3d(canvas, opts = {}) {
             A.y1 = Math.max(Hh * 0.4, Hh - Math.max(0, (_c = (_b = opts.bottom) === null || _b === void 0 ? void 0 : _b.call(opts)) !== null && _c !== void 0 ? _c : 0));
         if (opts.height === undefined)
             H = clamp(r0() * 1.5, 34, 64);
-        buildTray();
-        camera();
+        const key = [W, Hh, dpr, A.y1, H, tiltDeg].join();
+        if (key !== built) {
+            camera();
+            if (!lost) {
+                built = key;
+                buildTray();
+            }
+        }
+        if (wiped && dice.length)
+            draw();
         wake();
     }
+    let built = '';
     resize();
-    if (typeof ResizeObserver !== 'undefined')
-        new ResizeObserver(() => resize()).observe(canvas);
+    const sizeWatch = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => resize()) : null;
+    sizeWatch === null || sizeWatch === void 0 ? void 0 : sizeWatch.observe(canvas);
+    canvas.addEventListener('webglcontextlost', (e) => {
+        e.preventDefault();
+        lost = true;
+    });
+    canvas.addEventListener('webglcontextrestored', () => {
+        if (gone)
+            return;
+        try {
+            ({ prog, dprog, DU, dustBuf, dustVao, sprog, U, SU, shTex, shFb, atlas } = initGL());
+            dieMesh.clear();
+            floorMesh = rimMesh = cornerMesh = null;
+            initMaterials();
+            lost = false;
+            built = '';
+            if (W >= 2)
+                sizeTo(W, Hh);
+        }
+        catch (err) {
+            lost = true;
+            console.error(err);
+        }
+    });
+    function warm(w, h) {
+        if (lost || dice.length || flights.length || held)
+            return;
+        if (W < 2 && w && h && w >= 2 && h >= 2)
+            sizeTo(w, h);
+        if (!floorMesh)
+            return;
+        const r = r0();
+        dice = Object.values(SHAPES).map((shape, i) => {
+            const d = makeDie(shape, 1, r * shape.size);
+            d.state = 'rest';
+            d.x = W * (0.2 + 0.2 * (i % 4));
+            d.y = Hh * (0.3 + 0.2 * Math.floor(i / 4));
+            d.z = d.zRest;
+            return d;
+        });
+        dust.fill(0, 0, DS);
+        dust.set([W / 2, Hh / 2, 2, 0, 0, 0, 0.1, 1, 2, 0.3]);
+        dustN = 1;
+        try {
+            draw();
+        }
+        finally {
+            dice = [];
+            dustN = 0;
+        }
+        draw();
+    }
     return {
         ready,
         throw: throwDice,
@@ -1794,6 +1926,22 @@ export function createTray3d(canvas, opts = {}) {
             draw();
         },
         fit: resize,
+        warm,
+        get lost() {
+            return lost;
+        },
+        dispose() {
+            var _a;
+            if (gone)
+                return;
+            gone = true;
+            if (raf)
+                cancelAnimationFrame(raf);
+            raf = 0;
+            sizeWatch === null || sizeWatch === void 0 ? void 0 : sizeWatch.disconnect();
+            lost = true;
+            (_a = gl.getExtension('WEBGL_lose_context')) === null || _a === void 0 ? void 0 : _a.loseContext();
+        },
         setTilt(deg) {
             tiltDeg = deg;
             camera();
@@ -1861,6 +2009,8 @@ function mesh(gl, data, old) {
     var _a;
     const vao = (_a = old === null || old === void 0 ? void 0 : old.vao) !== null && _a !== void 0 ? _a : (gl.createVertexArray());
     gl.bindVertexArray(vao);
+    if (old === null || old === void 0 ? void 0 : old.buf)
+        gl.deleteBuffer(old.buf);
     const buf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
@@ -1874,7 +2024,7 @@ function mesh(gl, data, old) {
     gl.enableVertexAttribArray(3);
     gl.vertexAttribPointer(3, 1, gl.FLOAT, false, st, 32);
     gl.bindVertexArray(null);
-    return { vao, n: data.length / 9 };
+    return { vao, n: data.length / 9, buf };
 }
 function solidTex(gl, rgba) {
     const t = (gl.createTexture());
