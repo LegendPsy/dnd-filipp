@@ -25,20 +25,6 @@ after(async () => {
   await server?.close();
 });
 
-/** Что вылезает за край или прокручивается (шторка не в счёт). @param {import('playwright').Page} page */
-const overflow = (page) => page.evaluate(() => {
-  /** @type {string[]} */
-  const bad = [];
-  const doc = document.documentElement;
-  if (doc.scrollHeight > innerHeight + 1 || doc.scrollWidth > innerWidth + 1) bad.push('страница');
-  for (const e of document.querySelectorAll('.sheet-pane, .fight, .ft-top, .ft-round, .ft-gem, .ft-ic, .ft-vit, .tile, .ft-side, .ft-block, .ft-grid, .ft-card, .tab')) {
-    if (!e.matches('.ft-ic, .ft-fcoin, .ft-cls-pool, .mg-gear, .vit-ac, .side-i') && (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1)) bad.push(`${e.className} ширина ${e.scrollWidth}/${e.clientWidth} высота ${e.scrollHeight}/${e.clientHeight}`);
-    const r = e.getBoundingClientRect();
-    if (r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5) bad.push('за краем: ' + e.className);
-  }
-  return bad;
-});
-
 /** @param {import('playwright').Page} page */
 const settle = async (page) => {
   await page.waitForSelector('.ft-side[data-fit="1"]', { state: 'attached' });
@@ -46,28 +32,6 @@ const settle = async (page) => {
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   await page.waitForSelector('.ft-side[data-fit="1"]', { state: 'attached' });
 };
-
-for (const phone of [...PHONES, { name: 'широкий экран', file: 'wide', options: { viewport: { width: 1280, height: 800 } } }]) {
-  test(`призванные: ${phone.name} — всё на одном экране, без ошибок`, async () => {
-    const ctx = await browser.newContext(phone.options);
-    const page = await ctx.newPage();
-    const errors = watchErrors(page);
-    await page.goto(url);
-    assert.equal(await waitReady(page), '1');
-    await settle(page);
-    assert.deepEqual(await overflow(page), []);
-    for (const sel of ['.ft-turn-coin', '.vit-hp', '.sm-card[data-uid="s1"]', '.sm-card[data-uid="s2"]', '.sm-call .ft-card']) {
-      assert.ok(await page.isVisible(sel), `видно: ${sel}`);
-    }
-    assert.match(String(await page.textContent('.sm-card[data-uid="s1"]')), /Дух зверя.*30\/30.*КД 13/);
-    // Пылающий шар — заклинание круга Дикого огня, с волны 4 он тоже живёт как призванный
-    assert.equal(await page.locator('.sm-call .ft-card').count(), 5, 'Призыв зверя, Призыв животных, Пылающий шар, Дух дикого огня, Дикий спутник');
-    assert.equal(await page.locator('.sm-call .ft-card[data-spell="flaming-sphere"]').count(), 1);
-    await page.screenshot({ path: join(OUT_DIR, `summon-${phone.file}.png`) });
-    assert.deepEqual(errors, []);
-    await ctx.close();
-  });
-}
 
 test('призванные: атака, урон, состояние, приказ, отпустить — через ядро', async () => {
   const phone = PHONES.find((p) => p.file === 'iphone-se') ?? PHONES[0];
@@ -82,65 +46,65 @@ test('призванные: атака, урон, состояние, прика
     await page.waitForSelector('.drawer-layer', { state: 'hidden' });
   };
 
-  // Дух зверя (земля): Терзание +6 (Мудрость 15 → +2, мастерство +3, ещё +1? — как считает ядро), «Попал», урон
-  // «1» на кубике — промах без кнопки «Попал»: закрыть шторку и бросить заново (кубик настоящий)
+  const pick = (/** @type {string} */ id) => page.locator(`.sm2-tab[data-id="${id}"]`).tap();
+  const [beast, fire] = await page.evaluate(() => /** @type {any} */ (window).APP_SHEET.journal.hero.state.sum.map((/** @type {any} */ s) => s.id));
+  const now = () => page.locator('.sm2-now').innerText();
+
+  // Дух зверя: атака с листа, «Попал», урон. «1» на кубике — промах без кнопки «Попал»: закрыть и бросить заново
+  await pick(beast);
+  assert.match(await page.locator('.sm2-head').innerText(), /13[\s\S]*Дух зверя[\s\S]*30/);
   for (let tries = 0; ; tries++) {
-    await page.tap('.sm-card[data-uid="s1"]');
-    if (!tries) await page.screenshot({ path: join(OUT_DIR, 'summon-sheet-act.png') });
-    await page.tap('.drawer .sm-atk >> nth=0 >> .go');
-    const hit = Number(await page.textContent('.drawer .ft-roll-v'));
+    await page.locator('.sm2-acts .ft-card').first().tap();
+    await page.locator('.drawer .ft-flow .go').first().tap();
+    const hit = Number(await page.locator('.drawer .ft-roll-v').first().textContent());
     assert.ok(hit >= 1 && hit <= 30, `бросок атаки ${hit}`);
     if (!(await page.isVisible('.drawer .ft-note:has-text("1 на кубике")')) || tries > 8) break;
     await closeDrawer();
   }
   if (await page.isVisible('.drawer .go:has-text("Попал")')) await page.tap('.drawer .go:has-text("Попал")');
   else await page.tap('.drawer .go:has-text("Бросить урон крита")');
-  const dmg = Number(await page.textContent('.drawer .ft-roll-v'));
+  const dmg = Number(await page.locator('.drawer .ft-roll-v').first().textContent());
   assert.ok(dmg >= 4, `урон 1к8 + 4 + 2, выпало ${dmg}`);
+  await closeDrawer();
 
   // Хиты: ранили на 12 → 18 из 30, «Отменить» возвращает 30
-  await page.tap('.drawer .mode-b[data-mode="hp"]');
-  await page.fill('.drawer .ft-input-n >> nth=0', '12');
-  await page.tap('.drawer .go:has-text("Записать урон")');
-  assert.match(String(await page.textContent('.drawer .sm-note')), /Урон 12\. Осталось 18 хитов/);
-  await page.screenshot({ path: join(OUT_DIR, 'summon-sheet-hp.png') });
-  await closeDrawer();
-  assert.match(String(await page.textContent('.sm-card[data-uid="s1"]')), /18\/30/);
+  await page.locator('.sm2-head .vit-hp').tap();
+  await page.locator('.drawer input').first().fill('12');
+  await page.locator('.drawer .go', { hasText: 'Ранили' }).tap();
+  await page.waitForFunction(() => /Урон 12/.test(document.querySelector('.sm2-now')?.textContent || ''));
+  assert.match(await page.locator('.sm2-head .vit-hp').innerText(), /18/);
+  await page.waitForTimeout(400); // карточка после дела уходит сама
+  if (await page.isVisible('.drawer-close')) await closeDrawer();
   await page.tap('.ft-undo'); // одно нажатие возвращает шаг, как в листах Филиппа и Арадии
-  assert.match(String(await page.textContent('.sm-card[data-uid="s1"]')), /30\/30/);
+  assert.match(await page.locator('.sm2-head .vit-hp').innerText(), /30/);
 
-  // Состояние: «Сбитый с ног» видно на карточке
-  await page.tap('.sm-card[data-uid="s1"]');
-  await page.tap('.drawer .mode-b[data-mode="cond"]');
+  // Состояние: «Сбитый с ног» видно внизу листа
+  await page.tap('.sm2-foot [data-mode="cond"]');
   await page.tap('.drawer .ft-chip[data-cond="prone"]');
   assert.equal(await page.getAttribute('.drawer .ft-chip[data-cond="prone"]', 'aria-pressed'), 'true');
   await closeDrawer();
-  assert.match(String(await page.textContent('.sm-card[data-uid="s1"]')), /сбитый с ног/);
+  assert.match(await page.locator('.sm2-foot').innerText(), /сбитый с ног/i);
 
   // Бой: начать, мой ход; дух дикого огня ждёт приказа, приказ тратит бонусное действие
   // с «Призванных»: на «Бой», второе нажатие включает бой и ход, обратно
   await page.tap('.tab[data-tab="fight"]');
   await page.tap('.tab[data-tab="fight"]');
   await page.tap('.tab[data-tab="summon"]');
-  assert.match(String(await page.textContent('.sm-card[data-uid="s2"]')), /ждёт приказа/);
-  await page.tap('.sm-card[data-uid="s2"]');
-  await page.tap('.drawer .sm-turn .go');
-  assert.match(String(await page.textContent('.drawer .sm-note')), /Приказ отдан/);
-  await closeDrawer();
-  assert.equal(await page.locator('.ft-gem[data-gem="bonus"].is-spent').count(), 1);
-  assert.match(String(await page.textContent('.sm-card[data-uid="s2"]')), /приказ отдан/);
+  await pick(fire);
+  assert.match(await now(), /Ждёт приказа/);
+  await page.tap('.sm2-now .go[data-cmd="summon.order"]');
+  await page.waitForFunction(() => /Приказ отдан/.test(document.querySelector('.sm2-now')?.textContent || ''));
+  assert.equal(await page.evaluate(() => !!/** @type {any} */ (window).APP_SHEET.journal.hero.state.turn.used.bonus), true, 'бонусное действие потрачено');
 
-  // Отпустить духа дикого огня: карточка уходит
-  await page.tap('.sm-card[data-uid="s2"]');
-  await page.tap('.drawer .sm-end');
-  await closeDrawer();
-  assert.equal(await page.locator('.sm-card[data-uid="s2"]').count(), 0);
+  // Отпустить духа дикого огня: закладка уходит
+  const end = async () => { await page.tap('.sm2-foot [data-mode="info"]'); await page.locator('.drawer button', { hasText: 'Отпустить' }).last().tap(); await page.waitForTimeout(300); if (await page.isVisible('.drawer-close')) await closeDrawer(); };
+  await end();
+  assert.equal(await page.locator(`.sm2-tab[data-id="${fire}"]`).count(), 0);
+  assert.match(await page.locator('.sm2-name').innerText(), /Дух зверя/);
 
   // Отпустить последнего (дух зверя): вкладка «Призванные» убирается, открыт «Бой» (Алексей 2026-12-12)
   assert.equal(await page.isVisible('.tab[data-tab="summon"]'), true);
-  await page.tap('.sm-card[data-uid="s1"]');
-  await page.tap('.drawer .sm-end');
-  await closeDrawer();
+  await end();
   await page.waitForSelector('.tab[data-tab="summon"]', { state: 'hidden' });
   assert.equal(await page.getAttribute('.sheet-pane', 'data-tab'), 'fight');
   assert.equal(await page.getAttribute('.tab.is-on', 'data-tab'), 'fight');

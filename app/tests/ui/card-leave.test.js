@@ -17,7 +17,6 @@
 //    трёх весов, золота нет;
 //  — в конце «бульк»: щель стягивается в точку посередине карточки, от точки расходится один круг и сходит на нет;
 //    нажатиям не мешает, новая карточка убирает его сразу; у подсказки, вопроса и без движения его нет;
-//  — нынешний вид не затронут: там шторка падает, как падала.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
@@ -25,16 +24,13 @@ import { launch, waitReady } from '../helpers/browser.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let v2;
-/** @type {import('playwright').Browser} */ let v1;
 
 before(async () => {
   server = await startServer();
-  v2 = await launch({ ui: '2' });
-  v1 = await launch();
+  v2 = await launch();
 });
 after(async () => {
   await v2?.close();
-  await v1?.close();
   await server?.close();
 });
 
@@ -416,19 +412,6 @@ test('версия 2.0, «бульк»: щель в точку посереди�
   }, TIDES);
   assert.equal(await page.locator('.card-plop').count(), 0);
   await page.locator('.drawer.is-in').waitFor();
-  assert.deepEqual(errors, []);
-  await ctx.close();
-});
-
-test('нынешний вид не затронут: шторка падает, как падала', async () => {
-  const { ctx, page, errors } = await open(v1);
-  await card(page, BOLT);
-  const go = await page.evaluate(leaveNow, 'close');
-  assert.match(go.cls, /dghost/);
-  assert.match(go.cls, /is-out/);
-  assert.equal(go.inert, false);
-  assert.equal(await page.locator('.card-plop').count(), 0);
-  await page.locator('.drawer-layer').waitFor({ state: 'hidden' });
   assert.deepEqual(errors, []);
   await ctx.close();
 });

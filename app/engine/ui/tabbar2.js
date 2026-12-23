@@ -1,7 +1,7 @@
-// ВЕРСИЯ 2.0 нижней панели вкладок «Вкладки одного листа» (Алексей 2026-12-23: «…и нижнюю панельку, там где вот эти
-// вот наши вкладки сами»; вид придуман тредом без согласования картинок, выбирается в «Настройках» → «Вид приложения»).
+// Нижняя панель вкладок «Вкладки одного листа» (Алексей 2026-12-23: «…и нижнюю панельку, там где вот эти
+// вот наши вкладки сами»; вид придуман тредом).
 //
-// Что было не так в нынешней панели:
+// Что было не так в прежней панели:
 //   — открытая вкладка шире остальных: открыл другую, и все места внизу сдвинулись, палец не запоминает, где что;
 //   — слово есть только у открытой, остальные надо узнавать по значку;
 //   — «Отыгрыш» и «Экипировка» живут на обороте монеток, и внизу ничто об этом не говорит;
@@ -27,7 +27,6 @@
 //
 // Раскладка и облик: tabbar2.css. Проверка: tests/ui/tabbar2.test.js.
 import { icon } from './icons.js';
-import { isV2 } from './ver.js';
 
 /** Поля слова внутри вкладки, точек на обе стороны вместе. */
 const PAD = 6;
@@ -60,7 +59,7 @@ export function mountBar2(app, bar, o) {
   /** Маленький значок второй стороны за краем монетки. @param {HTMLElement} b */
   function side(b) {
     const old = /** @type {HTMLElement | null} */ (b.querySelector('.tab-rev'));
-    const t = isV2() ? o.other(b) : null;
+    const t = o.other(b);
     if (!t || t.off) { old?.remove(); return; }
     if (old?.dataset.icon === t.icon) return;
     const rev = document.createElement('span');
@@ -75,13 +74,13 @@ export function mountBar2(app, bar, o) {
   function edge() {
     const vis = shown();
     const i = vis.findIndex((b) => b.classList.contains('is-on'));
-    const at = !isV2() || i < 0 ? '' : (i === 0 ? 'l' : '') + (i === vis.length - 1 ? 'r' : '');
+    const at = i < 0 ? '' : (i === 0 ? 'l' : '') + (i === vis.length - 1 ? 'r' : '');
     if (at) app.dataset.tabEdge = at; else delete app.dataset.tabEdge;
   }
 
   /** Померить слова и выбрать раскладку. Мерка — те же слова тем же шрифтом: у каждого телефона он свой. */
   function names() {
-    if (!isV2() || !bar.isConnected) return;
+    if (!bar.isConnected) return;
     const vis = shown();
     const words = vis.map((b) => {
       const l = label(b);
@@ -115,16 +114,6 @@ export function mountBar2(app, bar, o) {
   /** После каждой перерисовки листа. */
   function paint() {
     const fight = /** @type {HTMLElement | null} */ (bar.querySelector('.tab[data-tab="fight"] .tab-n'));
-    if (!isV2()) {
-      // игрок вернулся к нынешнему виду: от 2.0 в панели не остаётся ничего
-      if (!('names' in bar.dataset)) return;
-      delete bar.dataset.names;
-      measured = '';
-      fight?.removeAttribute('data-alt');
-      for (const b of bar.querySelectorAll('.tab')) side(/** @type {HTMLElement} */ (b));
-      edge();
-      return;
-    }
     if (fight) fight.dataset.alt = 'В бою';
     for (const b of /** @type {NodeListOf<HTMLElement>} */ (bar.querySelectorAll('.tab'))) if (!b.dataset.flip) side(b);
     names();
@@ -142,15 +131,15 @@ export function mountBar2(app, bar, o) {
   return { paint, side, edge };
 }
 
-/** Что крутится при перевороте: в 2.0 сама монетка, в нынешнем виде вся плитка. @param {HTMLElement} b @returns {Element} */
-export const flipBody = (b) => (isV2() ? b.querySelector('.tab-ic') : null) || b;
+/** Что крутится при перевороте: сама монетка. @param {HTMLElement} b @returns {Element} */
+export const flipBody = (b) => b.querySelector('.tab-ic') || b;
 
 /**
- * Маленькая монетка второй стороны поворачивается вместе с большой (только 2.0).
+ * Маленькая монетка второй стороны поворачивается вместе с большой.
  * @param {HTMLElement} b @param {number} from градусы @param {number} to @param {number} ms
  */
 export function flipRev(b, from, to, ms) {
-  const rev = isV2() ? b.querySelector('.tab-rev') : null;
+  const rev = b.querySelector('.tab-rev');
   rev?.animate([{ transform: `perspective(120px) rotateY(${from}deg)` }, { transform: `perspective(120px) rotateY(${to}deg)` }],
     { duration: ms, easing: from ? 'cubic-bezier(.5, 0, .9, .6)' : 'cubic-bezier(.25, .55, .55, 1)' });
 }

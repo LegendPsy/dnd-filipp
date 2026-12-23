@@ -8,7 +8,6 @@
 //  — атака: «Попал / Мимо» в том же окне, урон там же, «Готово» закрывает и окно, и карточку (окно применения,
 //    подробно tests/ui/use2.test.js);
 //  — крит золотой, 1 на кубике красная; всё помещается на маленьком телефоне;
-//  — нынешний вид не тронут: без «Версии 2.0» бросок идёт в лоток, как раньше.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
@@ -128,7 +127,7 @@ test('«Сразу результат»: кубик летит сам; преи�
   const ctx = await browser.newContext({ ...SE.options, hasTouch: true });
   const page = await ctx.newPage();
   const errors = watchErrors(page);
-  await page.goto(server.appUrl + 'stand/sheet/?tab=talk&ui=2&roll=auto');
+  await page.goto(server.appUrl + 'stand/sheet/?tab=talk&roll=auto');
   await waitReady(page);
 
   let n = await lands(page);
@@ -195,7 +194,7 @@ test('«Бросаю сам»: кубик ждёт в руке, числа до 
   await fixDice(ctx, 'mid');
   const page = await ctx.newPage();
   const errors = watchErrors(page);
-  await page.goto(server.appUrl + 'stand/sheet/?hero=berserk&tab=fight&ui=2&roll=self');
+  await page.goto(server.appUrl + 'stand/sheet/?hero=berserk&tab=fight&roll=self');
   await waitReady(page);
 
   let n = await lands(page);
@@ -240,7 +239,7 @@ test('крит золотой и сразу зовёт бросить урон �
     await fixDice(ctx, how);
     const page = await ctx.newPage();
     const errors = watchErrors(page);
-    await page.goto(server.appUrl + 'stand/sheet/?hero=berserk&tab=fight&ui=2&roll=auto');
+    await page.goto(server.appUrl + 'stand/sheet/?hero=berserk&tab=fight&roll=auto');
     await waitReady(page);
     let n = await lands(page);
     await attack(page);
@@ -271,7 +270,7 @@ test('добавка к урону после броска: лежащий ку�
   await fixDice(ctx, 'mid');
   const page = await ctx.newPage();
   const errors = watchErrors(page);
-  await page.goto(server.appUrl + 'stand/sheet/?hero=swash&tab=fight&ui=2&roll=auto');
+  await page.goto(server.appUrl + 'stand/sheet/?hero=swash&tab=fight&roll=auto');
   await waitReady(page);
   let n = await lands(page);
   await attack(page);
@@ -315,7 +314,7 @@ test('«Можно ещё к этому броску» и «Назад»: пер
   const ctx = await browser.newContext({ ...PHONES[0].options, hasTouch: true });
   const page = await ctx.newPage();
   const errors = watchErrors(page);
-  await page.goto(server.appUrl + 'stand/sheet/?tab=talk&ui=2&roll=self');
+  await page.goto(server.appUrl + 'stand/sheet/?tab=talk&roll=self');
   await waitReady(page);
   let n = await lands(page);
   await rollSkill(page, 'athletics');
@@ -355,7 +354,7 @@ test('переброс выпал тем же числом: кубик всё р
   await fixDice(ctx, 'crit');
   const page = await ctx.newPage();
   const errors = watchErrors(page);
-  await page.goto(server.appUrl + 'stand/sheet/?tab=talk&ui=2&roll=self');
+  await page.goto(server.appUrl + 'stand/sheet/?tab=talk&roll=self');
   await waitReady(page);
   let n = await lands(page);
   await rollSkill(page, 'athletics');
@@ -379,7 +378,7 @@ test('преимущество, выбранное рукой, на один б�
   const ctx = await browser.newContext({ ...PHONES[0].options, hasTouch: true });
   const page = await ctx.newPage();
   const errors = watchErrors(page);
-  await page.goto(server.appUrl + 'stand/sheet/?tab=talk&ui=2&roll=self');
+  await page.goto(server.appUrl + 'stand/sheet/?tab=talk&roll=self');
   await waitReady(page);
   // в 2.0 «Обычного» нет (side2.js): не горит ни одна кнопка — бросок обычный
   const on = async () => (await page.locator('.s2-mode .mode-b.is-on').count() ? (await page.locator('.s2-mode .mode-b.is-on').innerText()).split('\n')[0] : 'Обычный');
@@ -422,7 +421,7 @@ test('пока кубик летит, кнопки ждут; кубики не �
   await fixDice(ctx, 'mid');
   const page = await ctx.newPage();
   const errors = watchErrors(page);
-  await page.goto(server.appUrl + 'stand/sheet/?hero=berserk&tab=fight&ui=2&roll=auto');
+  await page.goto(server.appUrl + 'stand/sheet/?hero=berserk&tab=fight&roll=auto');
   await waitReady(page);
   let n = await lands(page);
   await attack(page);
@@ -462,7 +461,7 @@ test('всё помещается на всех телефонах: провер
       const ctx = await browser.newContext({ ...phone.options, hasTouch: true });
       const page = await ctx.newPage();
       const errors = watchErrors(page);
-      await page.goto(server.appUrl + `stand/sheet/?tab=talk&ui=2&roll=${way}`);
+      await page.goto(server.appUrl + `stand/sheet/?tab=talk&roll=${way}`);
       await waitReady(page);
       const n = await lands(page);
       await rollSkill(page, 'athletics');
@@ -476,16 +475,14 @@ test('всё помещается на всех телефонах: провер
   }
 });
 
-test('«Настройки»: «Бросок кубика» виден только в «Версии 2.0», выбор помнит устройство', async () => {
+test('«Настройки»: «Бросок кубика» виден, выбор помнит устройство', async () => {
   const ctx = await browser.newContext(SE.options);
   const page = await ctx.newPage();
   const errors = watchErrors(page);
   await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
   await waitReady(page);
   await page.click('.hero-top .ft-gear');
-  assert.equal(await page.locator('.set-roll').isHidden(), true, 'в нынешнем виде выбора нет: бросок идёт в лоток');
-  await page.locator('.set-ver-b', { hasText: 'Версия 2.0' }).click();
-  assert.equal(await page.locator('.set-roll').isVisible(), true, 'блок появился сразу, как включили 2.0');
+  assert.equal(await page.locator('.set-roll').isVisible(), true);
   assert.equal(await page.getAttribute('.set-roll-b[data-v="auto"]', 'aria-pressed'), 'true', 'пока не выбрано: «Сразу результат»');
   for (const b of await page.locator('.set-roll-b').all()) {
     const r = /** @type {{width: number, height: number}} */ (await b.boundingBox());
@@ -500,21 +497,6 @@ test('«Настройки»: «Бросок кубика» виден толь�
   await waitReady(page);
   await page.click('.hero-top .ft-gear');
   assert.equal(await page.getAttribute('.set-roll-b[data-v="self"]', 'aria-pressed'), 'true', 'выбор пережил перезагрузку');
-  await page.locator('.set-ver-b', { hasText: 'Нынешний' }).click();
-  assert.equal(await page.locator('.set-roll').isHidden(), true);
-  assert.deepEqual(errors, []);
-  await ctx.close();
-});
-
-test('нынешний вид не тронут: без «Версии 2.0» бросок идёт в лоток', async () => {
-  const ctx = await browser.newContext({ ...SE.options, hasTouch: true });
-  const page = await ctx.newPage();
-  const errors = watchErrors(page);
-  await page.goto(server.appUrl + 'stand/sheet/?tab=talk');
-  await waitReady(page);
-  await rollSkill(page, 'athletics');
-  await page.locator('.tray-layer.is-open').waitFor();
-  assert.equal(await page.locator('.r2-layer').count(), 0, 'нового окна нет, пока 2.0 не включена');
   assert.deepEqual(errors, []);
   await ctx.close();
 });
@@ -553,7 +535,7 @@ test('сцена кубиков готова до первого броска; �
   const ctx = await browser.newContext({ ...SE.options, hasTouch: true });
   const page = await ctx.newPage();
   const errors = watchErrors(page);
-  await page.goto(server.appUrl + 'stand/sheet/?tab=talk&ui=2&roll=auto');
+  await page.goto(server.appUrl + 'stand/sheet/?tab=talk&roll=auto');
   await waitReady(page);
   // лист показан, броска ещё не было: сцена уже создана, холст уже своего размера (у нового холста он 300×150)
   await page.waitForFunction(() => {
@@ -600,7 +582,7 @@ test('телефон отнял у страницы рисование: брос
   const ctx = await browser.newContext({ ...SE.options, hasTouch: true });
   const page = await ctx.newPage();
   const errors = watchErrors(page);
-  await page.goto(server.appUrl + 'stand/sheet/?tab=talk&ui=2&roll=auto');
+  await page.goto(server.appUrl + 'stand/sheet/?tab=talk&roll=auto');
   await waitReady(page);
   let n = await lands(page);
   await rollSkill(page, 'athletics');
@@ -652,7 +634,7 @@ test('лист собрали заново: прежняя сцена кубик
   const ctx = await browser.newContext({ ...SE.options, hasTouch: true });
   const page = await ctx.newPage();
   const errors = watchErrors(page);
-  await page.goto(server.appUrl + 'stand/sheet/?tab=talk&ui=2&roll=auto');
+  await page.goto(server.appUrl + 'stand/sheet/?tab=talk&roll=auto');
   await waitReady(page);
   await page.waitForFunction(() => {
     const l = /** @type {HTMLElement|null} */ (document.querySelector('.r2-layer'));
@@ -685,7 +667,7 @@ test('нижнему полю две трети экрана; плитки те 
     await fixDice(ctx, 'mid');
     const page = await ctx.newPage();
     const errors = watchErrors(page);
-    await page.goto(server.appUrl + 'stand/sheet/?tab=fight&ui=2&roll=auto&hero=art20');
+    await page.goto(server.appUrl + 'stand/sheet/?tab=fight&roll=auto&hero=art20');
     await waitReady(page);
     const luckOnFight = await page.locator('.fight .ft-card', { hasText: 'Везунчик' }).first().evaluate((b) => ({ h: /** @type {HTMLElement} */ (b).offsetHeight, res: b.querySelector('.ft-res')?.innerHTML }));
     let n = await lands(page);
@@ -732,4 +714,56 @@ test('нижнему полю две трети экрана; плитки те 
     assert.deepEqual(errors, []);
     await ctx.close();
   }
+});
+
+test('горсть урона (8к6; к100, к4 и к20): каждый кубик ложится гранью ядра', async () => {
+  const ctx = await browser.newContext({ ...PHONES[0].options, hasTouch: true });
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl + 'stand/sheet/?tab=talk&roll=auto');
+  await waitReady(page);
+  const n = await lands(page);
+  await rollSkill(page, 'athletics');
+  await landed(page, n);
+  for (const set of [
+    [6, 6, 6, 6, 6, 6, 6, 6].map((s, i) => ({ sides: s, value: 1 + (i % 6) })),
+    [{ sides: 100, value: 37 }, { sides: 4, value: 4 }, { sides: 20, value: 20 }],
+  ]) {
+    await page.evaluate((dice) => { /** @type {any} */ (window).APP_TRAY.toss({ dice, from: { sx: innerWidth / 2, sy: innerHeight - 80 }, to: { sx: innerWidth / 2, sy: innerHeight * 0.3, rx: innerWidth * 0.4, ry: innerHeight * 0.18 } }); }, set);
+    await page.waitForFunction(() => {
+      const t = /** @type {any} */ (window).APP_TRAY;
+      return !t.busy && t.dice.every((/** @type {any} */ x) => x.state === 'rest');
+    }, null, { timeout: 30000 });
+    const lay = await dice(page);
+    assert.equal(lay.length, set.length + (set.some((d) => d.sides === 100) ? 1 : 0), 'прежние кубики убраны');
+    assert.ok(lay.every((d) => d.shown === d.value), JSON.stringify(lay));
+  }
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('«Откуда число»: кубик, каждая прибавка с именем, сложение = итогу; «История» объясняет так же', async () => {
+  // Алексей 2026-12-19: «выпало 9, а 3 не в счёт — почему? Плюс 17 — а откуда эти 17?»
+  const ctx = await browser.newContext({ ...PHONES[1].options, hasTouch: true });
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl + 'stand/sheet/?tab=talk&roll=auto');
+  await waitReady(page);
+  const n = await lands(page);
+  await rollSkill(page, 'athletics');
+  await landed(page, n);
+  const total = (await page.locator('.r2-total').innerText()).trim();
+  await page.locator('.r2-sum').click();
+  const why = (await page.locator('.r2-zone').innerText()).replace(/\u00a0/g, ' ');
+  assert.match(why, /к20: выпало \d+/);
+  assert.match(why, /модификатор Силы/, why);
+  assert.match(why, new RegExp(`Итого: .+ = ${total}$`, 'm'), why);
+  assert.ok(await page.evaluate(() => [...document.querySelectorAll('.r2-zone *')].every((e) => e.scrollWidth <= e.clientWidth + 1 || getComputedStyle(e).display === 'inline')), 'строки переносятся, а не уходят за край');
+  await page.locator('.r2-hist').click();
+  await page.locator('.hist-r').first().waitFor();
+  const hist = (await page.locator('.hist-r').first().innerText()).replace(/\u00a0/g, ' ');
+  assert.match(hist, /модификатор Силы/, hist);
+  assert.match(hist, /Итого: .+ = \d+/, hist);
+  assert.deepEqual(errors, []);
+  await ctx.close();
 });

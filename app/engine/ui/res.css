@@ -33,7 +33,7 @@
 .tk-lvl, .tk-slot b, .skin-glass .talk .tk-lvl, .skin-diary .talk .tk-lvl, .talk .tk-lvl {
   font: 600 12px/1 var(--f-num); font-style: normal; color: var(--rs-slot);
   border: 1px solid color-mix(in srgb, var(--rs-slot) 55%, transparent); border-radius: 4px; padding: 2px 4px; flex: none; }
-.mg-ch .tk-lvl { margin-right: -2px; }
+
 /* подсветка по цене хода (Алексей 2026-12-13): нажал монету действия/бонусного/реакции — карточки, которые её тратят,
    в рамке её цвета, остальные уходят в тень; ещё раз — как было. Ничего не мигает. */
 .fight[data-hl] :is(.ft-card, .pin, .ft-basic, .ft-offer) { transition: opacity .18s ease; }

@@ -36,9 +36,9 @@ test('два кинжала: стопка делится на две руки, �
   const errors = watchErrors(page);
   await page.goto(server.appUrl + 'stand/sheet/?tab=gear');
   assert.equal(await waitReady(page), '1');
-  await page.waitForSelector('.gear');
+  await page.waitForSelector('.g2');
   const close = async () => {
-    await page.click('.drawer-close');
+    await page.locator('.drawer-close').first().click();
     await page.waitForSelector('.drawer-layer[hidden]', { state: 'attached' });
   };
 

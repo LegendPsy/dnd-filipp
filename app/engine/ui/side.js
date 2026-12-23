@@ -6,12 +6,11 @@
 
 import { ABILITIES, ABILITY_NAMES, SKILLS } from '../format/dict.js';
 import { signed, ABILITY_OF, roman } from './words.js';
-import { el, btn, modeRow, rerollOffer, diceText, armedRolls } from './tabs/parts.js';
+import { el, btn, rerollOffer, diceText, armedRolls } from './tabs/parts.js';
 import { rollInfo } from '../core/rolls.js';
 import { inspReroll } from '../core/derive.js';
-import { onMeEff } from '../core/onme.js';
 import { explainTap } from './roll-explain.js';
-import { castWays, NOW_MOD, effMods, helpsOwnRoll, ownEff, rollActs } from '../core/gather.js';
+import { NOW_MOD, effMods, helpsOwnRoll, ownEff, rollActs } from '../core/gather.js';
 /** @typedef {import('../core/gather.js').RollAct} RollAct */
 export { effMods, helpsOwnRoll, ownEff, rollActs };
 import { formNow } from './form.js';
@@ -21,7 +20,6 @@ import { hasDesc } from './desc.js';
 import { askNeed, concAsk, rollAt } from './tabs/fight.js';
 import { tileOf, tileEl } from './tile.js';
 import { markPlace } from './place.js';
-import { isV2 } from './ver.js';
 import { sideWay } from './side-way.js';
 import { abilityOf, abilityBlock, blocksNote, modePair, rollSection, drawFoot, helpSheet, fit2 } from './side2.js';
 
@@ -91,11 +89,8 @@ export const effWords = (eff) => [...new Set(effMods(eff).filter((m) => NOW_MOD.
 
 /**
  * Подключить шторку к листу (слой; жест — swipe.js). Возвращает {open, close, get isOpen}.
- * Раскладка (Алексей 2026-12-12): всё помещается на экран без прокрутки. Наверху Инициатива и режим броска,
- * ниже шесть блоков характеристик (кнопка с названием — проверка, рядом спасбросок, под ними навыки; нечётный
- * последний навык во всю ширину блока). Усиления бросков — отдельный светящийся блок: влезает — под бросками,
- * не влезает — на второй странице той же шторки, а его шапка выглядывает снизу первой; страницы листаются
- * одним движением (прилипание прокрутки).
+ * Раскладка (side2.js): броски плитками одного размера, порядок выбирает игрок (side-way.js), усиления ниже бросков
+ * обычной прокруткой, внизу полоса переходов.
  * @param {HTMLElement} app корень листа (.sheet)
  * @param {any} ctx
  */
@@ -103,10 +98,10 @@ export function mountSide(app, ctx) {
   const layer = el('div', 'side-layer');
   layer.hidden = true;
   const dim = el('div', 'side-dim');
-  const panel = el('aside', 'side');
+  const panel = el('aside', 'side side2');
   panel.setAttribute('role', 'dialog');
   panel.setAttribute('aria-label', 'Все броски');
-  const body = el('div', 'side-body');
+  const body = el('div', 'side-body ft-new');
   // итог броска и предложения умений (переброс, кость): плашка поверх верха шторки, только после броска
   const float = el('div', 'side-float');
   const result = el('div', 'side-out');
@@ -117,11 +112,9 @@ export function mountSide(app, ctx) {
     if (/** @type {HTMLElement} */ (e.target).closest('button')) return;
     float.classList.remove('is-on');
   });
-  // версия 2.0 (side2.js): нижняя полоса с переходами; в нынешнем виде её нет
+  // нижняя полоса с переходами (side2.js)
   const foot = el('div', 's2-foot');
   panel.append(body, foot, float, el('i', 'side-spine'));
-  /** Вид решается в миг показа (draw): шторка, открытая в одном виде, в другой на ходу не переключается. */
-  let v2 = false;
   layer.append(dim, panel);
   app.append(layer);
   // «i» блока (Алексей 2026-12-13): шторка описаний листа поверх левой шторки, оттуда же можно бросить.
@@ -183,65 +176,18 @@ export function mountSide(app, ctx) {
     requestAnimationFrame(() => requestAnimationFrame(() => { if (open) layer.classList.add('is-open'); }));
   };
   dim.addEventListener('click', close);
-  // режим, выбранный рукой, действует на один бросок и гаснет сам (sheet.js шлёт app-adv): желобок 2.0 рисуется заново
-  app.addEventListener('app-adv', () => { if (v2) body.querySelector('.s2-mode')?.replaceWith(modePair(ctx, () => { draw(); layout(); })); });
+  // режим, выбранный рукой, действует на один бросок и гаснет сам (sheet.js шлёт app-adv): желобок рисуется заново
+  app.addEventListener('app-adv', () => { body.querySelector('.s2-mode')?.replaceWith(modePair(ctx, () => { draw(); layout(); })); });
   addEventListener('resize', () => { if (open) layout(); });
-  body.addEventListener('scroll', () => {
-    if (v2) lowMark();
-    else body.classList.toggle('is-p2', body.scrollTop > 40);
-  }, { passive: true });
-  /** 2.0: усиления доехали до середины листа или лист докатан — кнопка внизу ведёт обратно «К броскам». */
+  body.addEventListener('scroll', () => lowMark(), { passive: true });
+  /** Усиления доехали до середины листа или лист докатан — кнопка внизу ведёт обратно «К броскам». */
   const lowMark = () => {
     const b = /** @type {HTMLElement | null} */ (body.querySelector('.side-boost'));
     const low = !!b && body.scrollTop > 40 && (b.offsetTop - body.scrollTop < body.clientHeight / 2 || body.scrollTop + body.clientHeight >= body.scrollHeight - 2);
     panel.classList.toggle('is-low', low);
   };
 
-  /**
-   * Три кнопки в ряд (Алексей 2026-12-19: все броски на первом листе, кнопки под палец): название сверху, число справа внизу.
-   * Длинное название переносится по слогам (мягкий перенос) и уменьшается само, но не мельче 11 точек; слова не режем.
-   */
-  const fit = () => {
-    for (const b of /** @type {NodeListOf<HTMLElement>} */ (body.querySelectorAll('.side-r:not(.is-init)'))) {
-      const t = /** @type {HTMLElement} */ (b.querySelector('.side-r-t'));
-      t.style.fontSize = '';
-      b.classList.remove('is-wide');
-      const over = () => {
-        const r = b.getBoundingClientRect(), n = t.getBoundingClientRect();
-        return n.right > r.right - 2 || n.bottom > r.bottom - 1;
-      };
-      let px = parseFloat(getComputedStyle(t).fontSize);
-      while (over() && px > 11) { px -= 0.5; t.style.fontSize = px + 'px'; }
-      // не встало и мелким шрифтом — кнопка на две доли ряда, шрифт обычный
-      if (over()) { t.style.fontSize = ''; b.classList.add('is-wide'); }
-    }
-  };
-
-  /** Одна страница, если всё влезает; иначе две: усиления уезжают на вторую. */
-  const layout = () => {
-    if (v2) { fit2(body); lowMark(); panel.dataset.fit = '1'; return; }
-    const p1 = body.querySelector('.side-p1'), p2 = body.querySelector('.side-p2'), boost = body.querySelector('.side-boost');
-    panel.classList.remove('is-two');
-    body.classList.remove('is-p2');
-    body.scrollTop = 0;
-    // блоки, ушедшие на вторую страницу при прошлом замере (другой шрифт, поворот экрана), — обратно на первую
-    if (p1 && p2) for (const ab of [...p2.querySelectorAll(':scope > .side-ab')]) p1.append(ab);
-    if (boost && p1) p1.append(boost);
-    fit();
-    if (boost && p2 && body.scrollHeight > body.clientHeight + 1) {
-      panel.classList.add('is-two');
-      p2.append(boost);
-      fit();
-      // строки по 44 точки (шаг 5 доделки): блоки характеристик могут не встать на первую страницу, последние идут на вторую
-      const blocks = p1 ? [...p1.querySelectorAll('.side-ab')] : [];
-      while (p1 && blocks.length > 1 && p1.scrollHeight > p1.clientHeight + 1) {
-        p2.insertBefore(/** @type {Element} */ (blocks.pop()), p2.firstChild);
-        fit();
-      }
-    }
-    panel.dataset.pages = panel.classList.contains('is-two') ? '2' : '1';
-    panel.dataset.fit = '1';
-  };
+  const layout = () => { fit2(body); lowMark(); panel.dataset.fit = '1'; };
 
   /** Какой это бросок — чтобы найти его кнопку после перерисовки. @param {any} cmd */
   const keyOf = (cmd) => `${cmd.t}-${cmd.ab || ''}-${cmd.skill || ''}`;
@@ -251,30 +197,12 @@ export function mountSide(app, ctx) {
     const f = formNow(ctx);
     const n = f ? f : s;
     panel.classList.toggle('is-form', !!f);
-    v2 = isV2();
-    // 2.0: порядок бросков выбирает игрок (side-way.js)
-    const blocks = v2 && sideWay() === 'blocks';
-    panel.classList.toggle('side2', v2);
+    // порядок бросков выбирает игрок (side-way.js)
+    const blocks = sideWay() === 'blocks';
     panel.classList.toggle('is-blocks', blocks);
-    body.classList.toggle('ft-new', v2);
-    if (v2) { panel.classList.remove('is-two'); body.classList.remove('is-p2'); delete panel.dataset.pages; }
-    // перерисовка после включённого усиления: лист 2.0 остаётся там, где его читали
-    const at = v2 ? body.scrollTop : 0;
+    // перерисовка после включённого усиления: лист остаётся там, где его читали
+    const at = body.scrollTop;
     body.replaceChildren();
-    const p1 = el('div', 'side-page side-p1');
-    const p2 = el('div', 'side-page side-p2');
-    if (!v2) body.append(p1, p2);
-
-    // в облике зверя — имя облика в верхней строке: числа и броски зверя
-    /** @type {HTMLElement|null} */
-    let formHead = null;
-    if (f) {
-      const fh = formHead = el('div', 'side-form');
-      fh.append(el('i', `side-pic bst-${ctx.hero.state?.form?.id}`));
-      const t = el('div', 'side-t');
-      t.append(el('b', 'side-title', f.n), el('span', 'side-sub', 'броски зверя'));
-      fh.append(t);
-    }
 
     /** @param {string} name @param {any} cmd @param {HTMLElement} b */
     const roll = (name, cmd, b) => {
@@ -333,8 +261,8 @@ export function mountSide(app, ctx) {
       // ярко горит сам переключатель режима; здесь только пометка для подсказки и проверок
       const m = autoMark(cmd);
       if (m) { b.dataset.adv = String(m.adv); if (m.why) b.title = m.why; }
-      // 2.0: под названием навыка — его характеристика
-      if (v2 && !blocks && cmd.skill) b.append(abilityOf(cmd.ab, ABILITY_NAMES[/** @type {keyof typeof ABILITY_NAMES} */ (cmd.ab)]));
+      // под названием навыка — его характеристика
+      if (!blocks && cmd.skill) b.append(abilityOf(cmd.ab, ABILITY_NAMES[/** @type {keyof typeof ABILITY_NAMES} */ (cmd.ab)]));
       // число идёт первым: оно прижато вправо-вниз, название обтекает его (вторая строка короче на ширину числа)
       b.append(val, nm);
       return b;
@@ -350,13 +278,6 @@ export function mountSide(app, ctx) {
       return { adv: info.adv, text: [info.adv > 0 ? '▲' : info.adv < 0 ? '▼' : '', ...plus].filter(Boolean).join(' '), why: [...new Set(names)].join(', ') };
     };
 
-    /** Маленькое «i»: не бросает, а открывает описание. @param {string} label @param {() => void} fn */
-    const infoBtn = (label, fn) => {
-      const b = btn('side-i', fn);
-      b.textContent = 'i';
-      b.setAttribute('aria-label', label);
-      return b;
-    };
     /**
      * Строка шторки описаний: название, когда нужен бросок, и число — та же кнопка, что в шторке (бросает она).
      * @param {string} n @param {string} text @param {HTMLElement} src кнопка броска в шторке
@@ -377,7 +298,7 @@ export function mountSide(app, ctx) {
 
     // строка наверху: Инициатива одной кнопкой и режим броска
     const init = f ? f.mod.dex + (s.init - s.mod.dex) : s.init;
-    const top = el('div', 'side-top');
+    const top = el('div', 's2-top');
     const initB = rb('is-init', 'Инициатива', init, { t: 'roll.init' });
     const initInfo = () => info.show({
       title: 'Инициатива', sub: ruleTips.init.s,
@@ -386,34 +307,20 @@ export function mountSide(app, ctx) {
         box.append(infoRow('Бросить инициативу', '', initB, undefined, true));
       },
     });
-    // в облике зверя наверху имя зверя, а Инициатива встаёт в блок Ловкости на пустое место: все броски остаются на первой странице
-    if (v2) {
-      top.className = 's2-top';
-      top.append(initB, modePair(ctx, () => { draw(); layout(); }));
-      body.append(top);
-      if (blocks && f) body.append(blocksNote(f.n));
-    } else {
-      const initW = el('span', 'side-init');
-      initW.append(initB, infoBtn('Что такое инициатива', initInfo));
-      top.append(formHead || initW, modeRow(ctx, () => { draw(); layout(); }, { compact: true }));
-      p1.append(top);
-    }
-    /** 2.0: плитки по видам броска и строки окна «Что это?». @type {{chk: HTMLElement[], sv: HTMLElement[], sk: HTMLElement[], help: {n: string, sub: string, open: () => void}[]}} */
+    top.append(initB, modePair(ctx, () => { draw(); layout(); }));
+    body.append(top);
+    if (blocks && f) body.append(blocksNote(f.n));
+    /** Плитки по видам броска и строки окна «Что это?». @type {{chk: HTMLElement[], sv: HTMLElement[], sk: HTMLElement[], help: {n: string, sub: string, open: () => void}[]}} */
     const all2 = { chk: [], sv: [], sk: [], help: [{ n: 'Инициатива', sub: ruleTips.init.s, open: initInfo }] };
 
     for (const ab of ABILITIES) {
-      const box = el('section', 'side-ab');
-      box.dataset.ab = ab;
-      const grid = el('div', 'side-grid');
       const check = f ? f.mod[ab] + ((s.checks?.[ab] ?? s.mod[ab]) - s.mod[ab]) : s.checks?.[ab] ?? s.mod[ab];
       const name = ABILITY_NAMES[ab];
       const chk = rb('is-check', name, check, { t: 'roll.check', ab }, undefined, `Проверка: ${name}`);
       chk.setAttribute('aria-label', `Проверка: ${name} ${signed(check)}`);
       chk.dataset.score = String(n.scores[ab]);
-      grid.append(chk);
-      const sv = rb('is-save', v2 && !blocks ? name : 'Спасбросок', n.saves[ab].v, { t: 'roll.save', ab }, n.saves[ab].prof ? 1 : 0, `Спасбросок: ${name}`);
+      const sv = rb('is-save', !blocks ? name : 'Спасбросок', n.saves[ab].v, { t: 'roll.save', ab }, n.saves[ab].prof ? 1 : 0, `Спасбросок: ${name}`);
       sv.setAttribute('aria-label', `Спасбросок: ${name} ${signed(n.saves[ab].v)}`);
-      grid.append(sv);
       /** @type {HTMLElement[]} */
       const skills = [];
       for (const [id, x] of Object.entries(SKILLS)) {
@@ -423,14 +330,7 @@ export function mountSide(app, ctx) {
         b.dataset.skill = id;
         b.setAttribute('aria-label', `${x.n} (${ABILITY_OF[ab]}) ${signed(k.v)}`);
         skills.push(b);
-        grid.append(b);
       }
-      if (f && ab === 'dex' && !v2) grid.append(initB);
-      // свободное место делится между блоками по числу строк: кнопки ровно выше на любом телефоне
-      const rows = Math.ceil(grid.children.length / 3);
-      box.style.flexGrow = String(rows);
-      box.style.maxHeight = rows * 56 + 'px';
-      box.append(grid);
       const tx = abilityTexts[ab];
       const abInfo = () => info.show({
         title: `${name} ${n.scores[ab]}`, sub: tx.lead,
@@ -445,16 +345,11 @@ export function mountSide(app, ctx) {
           sb.append(el('p', 'si-foot', ROLLS_FOOT));
         },
       });
-      if (v2) {
-        if (blocks) body.append(abilityBlock(ab, name, [chk, sv, ...skills]));
-        else { all2.chk.push(chk); all2.sv.push(sv); all2.sk.push(...skills); }
-        all2.help.push({ n: name, sub: tx.lead, open: abInfo });
-        continue;
-      }
-      box.append(infoBtn(`Что значит ${name}`, abInfo));
-      p1.append(box);
+      if (blocks) body.append(abilityBlock(ab, name, [chk, sv, ...skills]));
+      else { all2.chk.push(chk); all2.sv.push(sv); all2.sk.push(...skills); }
+      all2.help.push({ n: name, sub: tx.lead, open: abInfo });
     }
-    if (v2 && !blocks) {
+    if (!blocks) {
       body.append(rollSection('check', 'Характеристики', all2.chk, f?.n), rollSection('save', 'Спасброски', all2.sv), rollSection('skill', 'Навыки', all2.sk));
     }
 
@@ -467,36 +362,10 @@ export function mountSide(app, ctx) {
     const acts = all.filter((a) => a.now || !nowN.has(a.n));
     if (acts.length) {
       const boost = el('section', 'side-boost');
-      const hd = el('div', 'side-bh');
       const nNow = acts.filter((a) => a.now).length;
-      const go = btn('side-go', () => {
-        const at2 = body.classList.contains('is-p2');
-        /** @type {HTMLElement} */ (body.querySelector(at2 ? '.side-p1' : '.side-p2')).scrollIntoView({ behavior: 'smooth' });
-      });
-      go.append(el('i', ''), el('span', 'side-go-1', 'Открыть'), el('span', 'side-go-2', 'Назад'));
-      if (!v2) hd.append(el('b', 'side-bt', 'Усиления бросков'), el('span', 'side-bn', String(acts.length)), go);
-      hd.addEventListener('click', (e) => {
-        if (/** @type {HTMLElement} */ (e.target).closest('button') || !panel.classList.contains('is-two') || body.classList.contains('is-p2')) return;
-        /** @type {HTMLElement} */ (body.querySelector('.side-p2')).scrollIntoView({ behavior: 'smooth' });
-      });
-      if (v2) { const h = el('h3', 's2-h'); h.append(el('span', '', 'Усиления бросков')); boost.append(h); } else boost.append(hd);
-      // описания отдельно (Алексей 2026-12-15: усиление включается нажатием, как бросок навыка; почитать — через «i»);
-      // в 2.0 списка нет: каждая плитка сама открывает своё описание
-      if (!v2) boost.append(infoBtn('Что делают усиления бросков', () => info.show({
-        title: 'Усиления бросков', sub: 'Нажатие на усиление сразу его включает. Ниже — что делает каждое; название открывает полное описание.',
-        body: (sb) => {
-          for (const a of acts) {
-            const r = el('div', 'si-row');
-            const nm = el('div', 'si-n');
-            const ref = a.spell ? 'spell:' + a.spell : 'act:' + a.id;
-            const t = el('span', hasDesc(ctx, ref) ? 'mk-desc' : '', a.n);
-            if (hasDesc(ctx, ref)) { t.dataset.desc = ref; t.setAttribute('role', 'button'); t.tabIndex = 0; }
-            nm.append(t);
-            r.append(nm, el('div', 'si-t', boostText(ctx, a)));
-            sb.append(r);
-          }
-        },
-      })));
+      const h = el('h3', 's2-h');
+      h.append(el('span', '', 'Усиления бросков'));
+      boost.append(h);
       /** Нажали: сыграть команду; нужен выбор (вариант заклинания) — кнопки выбора над шторкой. @param {any} cmd */
       const fire = (cmd) => {
         const r = ctx.play(cmd);
@@ -616,19 +485,17 @@ export function mountSide(app, ctx) {
       group('Предметы', acts.filter((a) => a.now && a.item), 'side.items');
       group('Сами предложат себя после броска', acts.filter((a) => !a.now), 'side.later');
       boost.dataset.now = String(nNow);
-      (v2 ? body : p1).append(boost);
+      body.append(boost);
     }
-    if (v2) {
-      drawFoot(foot, {
-        n: acts.length, on: armedRolls(ctx).filter((x) => x.own).length,
-        jump: () => {
-          const b = /** @type {HTMLElement} */ (body.querySelector('.side-boost'));
-          body.scrollTo({ top: panel.classList.contains('is-low') ? 0 : b.offsetTop - 8, behavior: 'smooth' });
-        },
-        help: () => helpSheet((spec) => info.show(spec), all2.help, blocks),
-      });
-      if (at) body.scrollTop = at;
-    }
+    drawFoot(foot, {
+      n: acts.length, on: armedRolls(ctx).filter((x) => x.own).length,
+      jump: () => {
+        const b = /** @type {HTMLElement} */ (body.querySelector('.side-boost'));
+        body.scrollTo({ top: panel.classList.contains('is-low') ? 0 : b.offsetTop - 8, behavior: 'smooth' });
+      },
+      help: () => helpSheet((spec) => info.show(spec), all2.help, blocks),
+    });
+    if (at) body.scrollTop = at;
   }
 
   return { open: show, close, get isOpen() { return open; }, panel, dim, prep, unprep };

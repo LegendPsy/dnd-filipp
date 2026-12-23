@@ -1,5 +1,4 @@
 // «Призванные» версии 2.0 (engine/ui/tabs/summon2.js, 2026-12-23): лист существа стоит прямо на вкладке.
-//  — нынешний вид без переключателя прежний (карточки, а не лист);
 //  — лист каждого существа правил на узком телефоне цел: ничего не обрезано, не мельче 11, под палец, низ на экране;
 //  — закладки по видам, стая рядом мест; «ещё N ›», когда не вошли;
 //  — приказ, атака, «Дальше», общий урон по стае, «Отпустить», «Призвать» — с самого листа;
@@ -18,7 +17,7 @@ import { DRUID } from '../../stand/sheet/druid.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
-before(async () => { server = await startServer(); browser = await launch({ ui: '2' }); });
+before(async () => { server = await startServer(); browser = await launch(); });
 after(async () => { await browser?.close(); await server?.close(); });
 
 const rules = makeRules(rules2014());
@@ -39,14 +38,14 @@ const wolves = () => run(DRUID, { t: 'cast', spell: 'conjure-animals', slot: 3, 
 
 /**
  * Вкладка «Призванные» на стенде.
- * @param {any} hero @param {(page: import('playwright').Page) => Promise<void>} go @param {{phone?: number, ui?: string}} [o]
+ * @param {any} hero @param {(page: import('playwright').Page) => Promise<void>} go @param {{phone?: number}} [o]
  */
-async function open(hero, go, { phone = 0, ui = '2' } = {}) {
+async function open(hero, go, { phone = 0 } = {}) {
   const context = await browser.newContext(PHONES[phone].options);
   await context.addInitScript((h) => { /** @type {any} */ (globalThis).APP_STAND_HERO = h; }, hero);
   const page = await context.newPage();
   const errors = watchErrors(page);
-  await page.goto(`${server.appUrl}stand/sheet/?tab=summon&ui=${ui}`);
+  await page.goto(`${server.appUrl}stand/sheet/?tab=summon`);
   await waitReady(page);
   await page.waitForSelector('.fight.summon');
   try { await go(page); assert.deepEqual(errors, []); } finally { await context.close(); }
@@ -55,13 +54,6 @@ async function open(hero, go, { phone = 0, ui = '2' } = {}) {
 const tap = async (page, sel, i = 0) => { const l = page.locator(sel).nth(i); await l.waitFor({ state: 'attached', timeout: 8000 }); await l.evaluate((/** @type {HTMLElement} */ e) => e.click()); };
 const uidOn = (/** @type {import('playwright').Page} */ page) => page.locator('.sm2-page').getAttribute('data-uid');
 const text = (/** @type {import('playwright').Page} */ page, /** @type {string} */ sel) => page.locator(sel).first().innerText();
-
-test('нынешний вид без переключателя прежний: карточки, листа на вкладке нет', async () => {
-  await open(structuredClone(DRUID), async (page) => {
-    assert.ok(await page.locator('.sm-card').count() >= 2, 'карточки существ');
-    assert.equal(await page.locator('.sm2, .sm2-page, .sm2-tab').count(), 0, 'от 2.0 ничего нет');
-  }, { ui: '1' });
-});
 
 test('лист каждого существа правил на узком телефоне: цел, читается, под палец', async () => {
   const ids = [...rules.creatures.keys()];

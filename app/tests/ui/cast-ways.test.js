@@ -28,10 +28,10 @@ const swipe = (page, from, to) => page.evaluate(([a, b]) => {
 async function openSpell(page, id) {
   const card = page.locator(`.fight .ft-card[data-spell="${id}"]`).first();
   if (await card.count()) { await card.click(); return; }
-  await swipe(page, 335, 115);
+  if (!await page.locator('.mg-layer.is-open').count()) await swipe(page, 335, 115);
   await page.locator('.mg-layer.is-open').waitFor();
   await page.waitForTimeout(300);
-  await page.evaluate((x) => /** @type {HTMLElement} */ (document.querySelector(`.mg-sp[data-spell="${x}"]`)).click(), id);
+  await page.locator(`.mg2 .ft-card[data-spell="${id}"]`).first().click();
 }
 
 /** Подписи плиток «чем наложить» в верхней шторке. @param {import('playwright').Page} page */
@@ -57,8 +57,8 @@ test('волшебник 20: Огненный шар и Туманный шаг 
   await page.locator('.app-notice').waitFor({ state: 'detached' });
   // наложено посохом: в шторке итог, ошибок «что сделать» нет; заново открыть — у посоха 15 зарядов из 20
   assert.equal(await page.locator('.drawer .ft-lack').count(), 0);
-  await page.keyboard.press('Escape');
-  await page.waitForTimeout(300);
+  await page.click('.drawer-close');
+  await page.waitForTimeout(400);
   await openSpell(page, 'fireball');
   await openUse(page);
   const staff = String(await page.locator(`${NOTICE} .way-tile`, { hasText: 'Посох силы' }).textContent());

@@ -32,28 +32,25 @@ export const PARTS = {
   'damage-dice': ['tests/body/damage-dice.test.js'],
   'dice-carry': ['tests/body/dice-carry.test.js'],
   'motes-stand': ['tests/body/motes-stand.test.js'],
-  // 3D-лоток бросков: настоящий WebGL на четырёх телефонах, ~3 минуты; в «rest» он вытеснял её за 15 минут
-  // «Можно ещё к этому броску» в лотке (~15 секунд, 2026-12-19); умения «после промаха» в лотке (~10 секунд)
-  // сверка «лоток показывает всё, что знает ядро» на 250 героях (~1 минута, 2026-12-20)
-  // остальное лотка отдельно от самого лотка (2026-12-22: вместе до 8,5 минут)
-  'tray-more': ['tests/ui/tray-boost.test.js', 'tests/ui/tray-more.test.js', 'tests/ui/miss-tray.test.js', 'tests/ui/tray-back.test.js', 'tests/ui/tray-any-roll.test.js', 'tests/core/tray-audit.test.js'],
-  tray: ['tests/ui/tray.test.js'],
-  // «Бросок на листе» версии 2.0: настоящий WebGL, оба режима броска на четырёх телефонах (~1–3 минуты, 2026-12-23)
-  // окно применения 2.0 (от нажатия до урона одно окно): тот же WebGL, ~2 минуты (2026-12-23)
+  // «Можно ещё к этому броску», умения «после промаха», «Назад», любой бросок: настоящий WebGL (~4 минуты)
+  // сверка «окно броска показывает всё, что знает ядро» на 250 героях (~1 минута, 2026-12-20)
+  'roll-more': ['tests/ui/roll-boost.test.js', 'tests/ui/roll-more.test.js', 'tests/ui/roll-miss.test.js', 'tests/ui/roll-back.test.js', 'tests/ui/roll-any.test.js', 'tests/core/tray-audit.test.js'],
+  // «Бросок на листе»: настоящий WebGL, оба режима броска на четырёх телефонах (~1–3 минуты, 2026-12-23)
+  // окно применения (от нажатия до урона одно окно): тот же WebGL, ~2 минуты (2026-12-23)
   // броски спрашивают «попал или мимо», в «Бросаю сам» до броска итога не видно (~1 минута, 2026-12-23)
   roll2: ['tests/ui/roll2.test.js', 'tests/ui/use2.test.js', 'tests/ui/ritual.test.js', 'tests/ui/roll-ask.test.js'],
-  // «Персонаж» версии 2.0: герои всех 13 классов на трёх уровнях, покой и бой с состояниями (~5 минут, 2026-12-23)
+  // «Персонаж»: герои всех 13 классов на трёх уровнях, покой и бой с состояниями (~5 минут, 2026-12-23)
   char2: ['tests/ui/char2.test.js', 'tests/ui/bag2.test.js', 'tests/ui/gear2.test.js'],
-  // «Отыгрыш» версии 2.0: все расы и предыстории, герои всех классов (~3 минуты, 2026-12-23)
+  // «Отыгрыш»: все расы и предыстории, герои всех классов (~3 минуты, 2026-12-23)
   talk2: ['tests/ui/talk2.test.js'],
   // создание, магия, плитки (отделено от ui-drawers 2026-12-22: вместе шли ~8 минут)
-  'ui-create': ['tests/ui/magic.test.js', 'tests/ui/create.test.js', 'tests/ui/one-tile.test.js', 'tests/ui/tile-size.test.js', 'tests/ui/tile-spend.test.js'],
+  'ui-create': ['tests/ui/create.test.js', 'tests/ui/one-tile.test.js', 'tests/ui/tile-size.test.js', 'tests/ui/tile-spend.test.js'],
   // шторки, вкладки, создание: ~3 минуты; без них «rest» упирался в 15 минут (2026-12-13) ; значки запасов на всех экранах (~1 минута, 2026-12-15)
   // умения «само» пометкой у героев всех классов (~1,5 минуты, 2026-12-19)
-  // правая шторка версии 2.0: герои всех классов на двух телефонах (~2 минуты, 2026-12-23)
-  // нижняя панель вкладок версии 2.0 (~20 секунд, 2026-12-23)
-  // «Призванные» версии 2.0: лист каждого существа правил на узком телефоне (~1 минута, 2026-12-23)
-  'ui-drawers': ['tests/ui/auto-mark.test.js', 'tests/ui/res-everywhere.test.js', 'tests/ui/side.test.js', 'tests/ui/swipe-drag.test.js', 'tests/ui/tab-order.test.js', 'tests/ui/magic2.test.js', 'tests/ui/side2.test.js', 'tests/ui/tabbar2.test.js', 'tests/ui/summon2.test.js'],
+  // правая шторка: герои всех классов на двух телефонах (~2 минуты, 2026-12-23)
+  // нижняя панель вкладок (~20 секунд, 2026-12-23)
+  // «Призванные»: лист каждого существа правил на узком телефоне (~1 минута, 2026-12-23)
+  'ui-drawers': ['tests/ui/auto-mark.test.js', 'tests/ui/res-everywhere.test.js', 'tests/ui/swipe-drag.test.js', 'tests/ui/tab-order.test.js', 'tests/ui/magic2.test.js', 'tests/ui/side2.test.js', 'tests/ui/tabbar2.test.js', 'tests/ui/summon2.test.js'],
   // экраны «Боя», сумки, хитов и обход всех экранов на латиницу (~2 минуты одна она): «rest» снова упирался в 15 минут (2026-12-14)
   // стенд, замер скорости, обновление, старые телефоны (~2 минуты): «rest» снова упирался в 15 минут (2026-12-15)
 // обход героев всех классов по экранам и нажатиям, отказы без молчания (~10 минут, 2026-12-19)
@@ -66,7 +63,7 @@ export const PARTS = {
   'shell-perf': ['tests/body/perf.test.js', 'tests/body/stand.test.js', 'tests/body/dice-stand.test.js', 'tests/shell/update.test.js', 'tests/shell/old-phones.test.js'],
   // палец и ряды на всех телефонах, атака в 5 касаний, «Экипировка» и метание, справка, шторки (~4 минуты):
   // «rest» дошёл до 14,5 минуты на main и упёрся в 15 с новой «Экипировкой» (2026-12-19)
-  'ui-sheet': ['tests/ui/touch.test.js', 'tests/ui/attack-quick.test.js', 'tests/ui/rows.test.js', 'tests/ui/gear.test.js', 'tests/ui/throw.test.js', 'tests/ui/two-weapon.test.js', 'tests/ui/tab-help.test.js', 'tests/ui/drawer-pull.test.js', 'tests/ui/mode-once.test.js'],
+  'ui-sheet': ['tests/ui/touch.test.js', 'tests/ui/attack-quick.test.js', 'tests/ui/rows.test.js', 'tests/ui/gear.test.js', 'tests/ui/throw.test.js', 'tests/ui/two-weapon.test.js', 'tests/ui/tab-help.test.js', 'tests/ui/mode-once.test.js'],
   // окна выбора «на Бое»: выбрано = показано у 4 героев на 2 телефонах, окно с запасами (~2 минуты):
   // «rest» на main шёл 12,5–14 минут и упёрся в 15 с этой проверкой (2026-12-19)
   'ui-pick': ['tests/ui/pick-shown.test.js', 'tests/ui/res.test.js', 'tests/ui/pick-drag.test.js', 'tests/ui/places.test.js'],

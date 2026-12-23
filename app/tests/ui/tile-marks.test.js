@@ -6,9 +6,8 @@
 //  1. Слова (без браузера): у героев всех подклассов на 3, 11 и 20 уровне и у волшебника 20 уровня каждый знак
 //     запаса и траты, который плитка рисует (tileOf: запас, знак расы, ячейка, заряды, кости хитов), имеет запись в
 //     tileMarks: короткие слова, подсказку и, если есть «Подробнее», ссылку, по которой справка что-то находит.
-//  2. Экран (версия 2.0): нажали плитку — в открывшейся карточке под шапкой стоят те же знаки со словами, круг в
-//     шапке той же рамкой, что на плитке, концентрация знаком; нажатие на знак отвечает подсказкой. Нынешний вид от
-//     этого не меняется: строки знаков в нём нет, шапка прежняя.
+//  2. Экран: нажали плитку — в открывшейся карточке под шапкой стоят те же знаки со словами, круг в
+//     шапке той же рамкой, что на плитке, концентрация знаком; нажатие на знак отвечает подсказкой.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { rules2014 } from '../../rules/2014/index.js';
@@ -95,15 +94,12 @@ let server;
 /** @type {import('playwright').Browser} */
 let v2;
 /** @type {import('playwright').Browser} */
-let v1;
 before(async () => {
   server = await startServer();
-  v2 = await launch({ ui: '2' });
-  v1 = await launch();
+  v2 = await launch();
 });
 after(async () => {
   await v2?.close();
-  await v1?.close();
   await server?.close();
 });
 
@@ -275,28 +271,26 @@ for (const hero of ['', 'wiz20', 'monk20', 'art20', 'druid']) {
   });
 }
 
-for (const ui of ['2', '1']) {
-  test(`знак концентрации один и тот же на плитке, в шапке и тексте описания и в строке «Держу» (${ui === '2' ? 'версия 2.0' : 'нынешний вид'})`, async () => {
-    // друидка стенда держит «Призыв духа зверя»: строка «Держу» есть сразу
-    const { ctx, page, errors } = await open(ui === '2' ? v2 : v1, 'druid');
-    /** Рисунок и цвет знака без размера. @param {Element} e */
-    const conc = (e) => { const cs = getComputedStyle(e); return [e.innerHTML.replace(/ class="[^"]*"/g, ''), cs.stroke, cs.fill, e.getAttribute('viewBox')].join('|'); };
-    const held = await page.locator('.fight .ft-now.is-conc .ft-conc-g svg').evaluate(conc);
-    const tile = page.locator('.fight .ft-card.has-conc').first();
-    assert.equal(await tile.count(), 1, 'на «Бое» есть плитка с концентрацией');
-    const onTile = await tile.locator('.ft-conc svg').evaluate(conc);
-    assert.equal(onTile, held, 'плитка и «Держу»: один знак');
-    await tile.scrollIntoViewIfNeeded();
-    await tile.tap();
-    await page.locator('.drawer.is-in').waitFor();
-    const inHead = await page.locator('.drawer-sub .mk-conc svg').first().evaluate(conc);
-    assert.equal(inHead, onTile, 'шапка описания и плитка: один знак');
-    const inText = page.locator('.drawer-body .mk-conc svg');
-    if (await inText.count()) assert.equal(await inText.first().evaluate(conc), onTile, 'текст описания и плитка: один знак');
-    assert.deepEqual(errors, []);
-    await ctx.close();
-  });
-}
+test('знак концентрации один и тот же на плитке, в шапке и тексте описания и в строке «Держу»', async () => {
+  // друидка стенда держит «Призыв духа зверя»: строка «Держу» есть сразу
+  const { ctx, page, errors } = await open(v2, 'druid');
+  /** Рисунок и цвет знака без размера. @param {Element} e */
+  const conc = (e) => { const cs = getComputedStyle(e); return [e.innerHTML.replace(/ class="[^"]*"/g, ''), cs.stroke, cs.fill, e.getAttribute('viewBox')].join('|'); };
+  const held = await page.locator('.fight .ft-now.is-conc .ft-conc-g svg').evaluate(conc);
+  const tile = page.locator('.fight .ft-card.has-conc').first();
+  assert.equal(await tile.count(), 1, 'на «Бое» есть плитка с концентрацией');
+  const onTile = await tile.locator('.ft-conc svg').evaluate(conc);
+  assert.equal(onTile, held, 'плитка и «Держу»: один знак');
+  await tile.scrollIntoViewIfNeeded();
+  await tile.tap();
+  await page.locator('.drawer.is-in').waitFor();
+  const inHead = await page.locator('.drawer-sub .mk-conc svg').first().evaluate(conc);
+  assert.equal(inHead, onTile, 'шапка описания и плитка: один знак');
+  const inText = page.locator('.drawer-body .mk-conc svg');
+  if (await inText.count()) assert.equal(await inText.first().evaluate(conc), onTile, 'текст описания и плитка: один знак');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
 
 test('знак концентрации на плитке: под кругом, а у заговора (круга нет) по центру своей колонки', async () => {
   // изобретатель 20: «Указание» — заговор с концентрацией (снимок Алексея 2026-12-23)
@@ -384,27 +378,6 @@ test('версия 2.0: потратили запас — знак в описа
   const after = page.locator('.drawer-marks .card-mk[data-k="left"]');
   assert.match((await after.textContent()) || '', /потрачено/);
   assert.equal(await after.locator('.pip.is-spent').count(), 1);
-  assert.deepEqual(errors, []);
-  await ctx.close();
-});
-
-test('нынешний вид не изменился: строки знаков нет, круг в шапке словами, остаток запаса у шапки значком', async () => {
-  const { ctx, page, errors } = await open(v1, '');
-  const spell = page.locator('.fight .ft-card[data-tile="spell"]').first();
-  await spell.scrollIntoViewIfNeeded();
-  await spell.tap();
-  await page.locator('.drawer.is-in').waitFor();
-  assert.equal(await page.locator('.drawer-marks, .card-mk').count(), 0);
-  assert.equal(await page.locator('.drawer-sub .tk-lvl').count(), 0);
-  assert.match((await page.locator('.drawer-sub').textContent()) || '', /^[IVX]+ круг · /);
-  await page.locator('.drawer-close').tap();
-  await page.locator('.drawer-layer').waitFor({ state: 'hidden' });
-  const act = page.locator('.fight .ft-card[data-act="tides-of-chaos"]');
-  await act.scrollIntoViewIfNeeded();
-  await act.tap();
-  await page.locator('.drawer.is-in').waitFor();
-  assert.equal(await page.locator('.drawer-sub .rs-left').count(), 1);
-  assert.equal(await page.locator('.drawer-marks, .card-mk').count(), 0);
   assert.deepEqual(errors, []);
   await ctx.close();
 });

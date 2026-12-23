@@ -89,33 +89,23 @@
 .char .ab-skl .prof, .ab-save .prof { flex: none; width: 5px; height: 5px; border: 0; border-radius: 50%; }
 .sk-ic { flex: none; width: 1.25em; height: 1em; }
 .ab-svn, .char .ab-skn { flex: none; }
-/* пунктир-«отточие» между названием и прибавкой, как в реестре */
-.ab-dot { flex: 1 1 0; min-width: 6px; align-self: flex-end; margin: 0 1px .3em; }
 .char .ab-skl b, .ab-save b { flex: none; font-weight: 600; }
 .char .ab-none { text-align: left; font-style: italic; }
 /* ── плашки (магия и ресурсы), отдых, состояния ── */
 .char .res { display: flex; gap: 4px; }
 .char .res > * { flex: 1 1 0; min-width: 0; }
-.char .res > .mag { flex: none; }
-.char .res-b, .char .chip { padding: 2px 6px; min-height: 30px; gap: 4px; }
-.char .mag { flex-direction: column; align-items: stretch; justify-content: center; gap: 1px; }
-.mag-l { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+
+.char .chip { padding: 2px 6px; min-height: 30px; gap: 4px; }
+
 .char .chip-v { font: 700 max(11px, clamp(10.5px, 3vw, 12px))/1.05 var(--f-num); }
 .char .chip-l { font: 500 max(11px, clamp(8px, 2.3vw, 9.5px))/1.08 var(--f-text); white-space: nowrap; }
-.char .res-ic { display: none; }
-.char .res-n { font: 500 max(11px, calc(clamp(8px, 2.3vw, 9.5px) * var(--res-fit, 1)))/1.08 var(--f-text); }
+
 .char .pips { gap: 2px; margin-top: 2px; flex-wrap: nowrap; }
 .char .pip { width: 7px; height: 7px; flex: none; }
 .ab-hd { display: flex; align-items: center; gap: 5px; font: 400 calc(var(--fs-skl) * var(--sk-fit, 1))/1.1 var(--f-text); white-space: nowrap; }
 .ab-hd .pips { margin: 0; flex-wrap: nowrap; }
 .char .rest { grid-template-columns: auto minmax(0, 1fr); gap: 6px; }
-.char .rest-b { min-height: 32px; padding: 3px 12px 3px 6px; font: 600 14px/1 var(--f-text); }
-.char .rest-ic { display: none; }
-.char .rest-b::before { content: ''; width: 34px; height: 26px; }
-.char .cond-all { min-height: 32px; padding: 3px 9px; }
-/* включённые состояния встают на место слова «Состояния»: значок остаётся, список виден целиком */
-.char .cond-all.has-on .cond-l { display: none; }
-.char .cond-on { line-height: 1.1; }
+
 /* ── «Общение» (образец 2-общение-итог): шапка с портретом и режимом броска, навыки реестром
    с восковыми печатями и рисунками, магия строками, языки и характер ── */
 .talk { --f-text: var(--f-win-text); --f-num: var(--f-win-num); gap: 5px; }
@@ -151,7 +141,7 @@
 .talk .tk-f { min-height: 44px; padding: 4px 8px; border-radius: 3px; }
 .talk .tk-f-ic { display: none; }
 .talk .tk-f::before { content: ''; flex: none; width: 34px; height: 34px; }
-.talk .tk-langs .tk-f-n::after { content: ':'; }
+
 /* характер — записка с сургучной печатью-деревом */
 .talk .tk-f-n { font: 700 13px/1.1 var(--f-title); }
 .talk .tk-f-v { font: 400 11px/1.2 var(--f-text); }
@@ -321,138 +311,42 @@
   .talk .tk-row-n { font-size: calc(14px * var(--tk-fit, 1)); }
   .tk-top .ch-pic { min-height: 52px; }
 }
-/* ── «Призванные»: шапка как у «Боя»; хиты существа — полоса в бронзовой рамке ── */
-.sheet .summon .sm-bar { position: relative; height: 10px; margin: 1px 0; border-radius: 1px; overflow: hidden; }
-.sheet .summon .sm-bar .hp-fill { position: absolute; inset: 2px auto 2px 2px; max-width: calc(100% - 4px); height: auto; border-radius: 0; }
-.sheet .summon .sm-hp b { font: 700 16px/1 var(--f-num); }
+
 /* ── «Предметы» (вариант А «Полки с фильтром», 2026-12-18): кошелёк и «Положить находку» одной строкой, груз полосой,
    вкладки полок с числом вещей и лупа (когда вещей много), вещи одной колонкой, заголовок полки липнет к верху ── */
 .bag { --f-text: var(--f-win-text); --f-num: var(--f-win-num); gap: 6px; }
-.bg-top { gap: 5px; }
-.sheet .bg-sums { display: flex; gap: 6px; }
-/* кошелёк и груз одной карточкой: монеты сверху, груз тонкой полосой под ними; у каждого своя шторка */
-.bg-purse-card { flex: 1; min-width: 0; display: grid; border-radius: 10px; background: var(--card-bg); box-shadow: var(--card-shadow); }
-.sheet .bg-purse-card .bg-money, .sheet .bg-purse-card .bg-load { background: none; box-shadow: none; border: 0; }
-.sheet .bg-money { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; padding: 5px 8px 2px; border-radius: 10px 10px 0 0; }
-.bg-purse { display: none; }
+
 .bg-cn { display: flex; align-items: center; gap: 4px; min-width: 0; flex: none; }
 .bg-cn-ic { flex: none; width: 18px; height: 18px; }
 .bg-cn-t { display: flex; align-items: baseline; gap: 4px; min-width: 0; }
 .bg-cn-t small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .bg-cn-t b { font: 700 16px/1 var(--f-num); white-space: nowrap; }
-.sheet .bg-add { flex: none; display: flex; align-items: center; gap: 6px; padding: 3px 10px 3px 4px; border-radius: 10px; min-height: 44px; max-width: 40%; font: 500 13px/1.1 var(--f-text) !important; }
-.sheet .bg-add-plus { flex: none; width: 32px; height: 32px; font-size: 0; }
-.sheet .bg-load { display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: 0 6px; padding: 2px 8px 5px; min-height: 22px; border-radius: 0 0 10px 10px; }
-.sheet .bg-load .bg-sum-l { text-transform: none; letter-spacing: 0; font-size: 12px; }
-.sheet .bg-load .bg-sum-v b { font: 600 13px/1 var(--f-num); }
-.sheet .bg-load .bg-sum-v small { font-size: 12px; }
-.sheet .bg-load .bg-bar { margin: 0; height: 4px; border-radius: 2px; }
-.sheet .bg-comp { min-height: 44px; padding: 4px 10px; }
-.sheet .bg-comp-t { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
-/* «Под рукой»: закреплённые вещи плитками в одну строку */
-.bg-hand { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
-.sheet .bg-hand-t, .sheet .bg-hand-add { appearance: none; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px; min-height: 52px; padding: 4px 2px 4px; border: var(--frame); border-radius: 10px; background: var(--card-bg); box-shadow: var(--card-shadow); color: var(--c-ink); }
+
+.sheet .bg-hand-t { appearance: none; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px; min-height: 52px; padding: 4px 2px 4px; border: var(--frame); border-radius: 10px; background: var(--card-bg); box-shadow: var(--card-shadow); color: var(--c-ink); }
 .bg-hand-t .bg-ic { width: 22px; height: 22px; }
-.bg-hand-n { font: 500 11.5px/1.15 var(--f-text); text-align: center; max-width: 100%; overflow: hidden; }
-.bg-hand-q { position: absolute; top: 3px; right: 5px; font: 600 12.5px/1 var(--f-num); color: var(--c-accent); }
-.sheet .bg-hand-add { justify-content: center; border-style: dashed; background: none; box-shadow: none; color: var(--c-ink-soft); }
-.bg-hand-star { font: 600 18px/1 var(--f-num); color: var(--c-accent); }
-.sheet .bg-hand-add.is-empty { flex-direction: row; gap: 8px; min-height: 44px; font: 500 13px/1.1 var(--f-text); }
+
 .bg-pin.is-on { border-color: var(--c-accent); color: var(--c-accent) !important; }
-/* поиск и вкладки полок: переносятся во вторую строку, вбок ничего не уезжает */
-.bg-shelves { flex: none; display: flex; flex-wrap: wrap; gap: 5px; }
-.bg-look { flex: 1 1 112px; display: flex; align-items: center; gap: 4px; min-height: 34px; padding: 0 4px 0 10px; border: var(--frame-strong); border-radius: 999px; background: var(--card-bg); color: var(--c-ink-soft); }
-.bg-look-ic { flex: none; width: 17px; height: 17px; }
-.bg-q { flex: 1; min-width: 0; width: 100%; border: 0; background: none; color: var(--c-ink); font: 400 16px/1.2 var(--f-text); padding: 6px 2px; outline: none; }
-.bg-look:focus-within { border-color: var(--c-accent); }
-.sheet .bg-shelf { appearance: none; flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 44px; padding: 4px 8px; border: var(--frame); border-radius: 999px; background: var(--mode-bg, transparent); color: var(--c-ink-soft); font: 500 13.5px/1.1 var(--f-text); white-space: nowrap; }
-.bg-shelf-q { font: 600 12.5px/1 var(--f-num); color: var(--c-ink-soft); }
-.bg-shelves:not(.has-q) .bg-shelf.is-on { background: var(--mode-on-bg); color: var(--mode-on-ink, var(--c-accent)); box-shadow: var(--mode-on-shadow); border-color: transparent; }
-.bg-shelves:not(.has-q) .bg-shelf.is-on .bg-shelf-q { color: inherit; }
-@media (max-width: 380px) { .bg-shelf-q { display: none; } }
+
 /* список: одна колонка строк; заголовок полки липнет к верху, пока листаешь её вещи */
 .sheet .bg-scroll { gap: 8px; }
-.sheet .bg-group { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; }
-.sheet .bg-gname { position: sticky; top: 0; z-index: 1; display: flex; align-items: baseline; gap: 6px; margin: 0; padding: 4px 2px 3px; background: var(--c-panel, #1e1b26); font: 700 15px/1.1 var(--f-title); text-transform: none; letter-spacing: 0; }
-.bg-gname-q { font: 400 12px/1 var(--f-text); color: var(--c-ink-soft); }
+
 .sheet .bg-it { gap: 9px; padding: 4px 10px 4px 6px; min-height: 44px; border-radius: 10px; justify-content: flex-start; text-align: left; }
 .bg-ic { flex: none; width: 30px; height: 30px; border-radius: 50%; }
-.sheet .bg-it-t { flex: 1; min-width: 0; }
-.sheet .bg-it-n { font: 500 15px/1.2 var(--f-text); overflow-wrap: break-word; }
-.sheet .bg-it-h { font: 400 12px/1.2 var(--f-text); }
-.sheet .bg-it.is-on .bg-it-h::before { content: ''; display: inline-block; width: 6px; height: 6px; margin: 0 5px 1px 0; border-radius: 50%; background: var(--c-accent); }
+
 .sheet .bg-it-w { display: none; }
-.sheet .bg-it-side { display: flex; align-items: center; gap: 8px; }
-.sheet .bg-it-side .rs-left { display: flex; align-items: center; gap: 3px; }
-.sheet .bg-it-side .rs-left b { font: 600 13px/1 var(--f-num); color: var(--c-ink-soft); }
-.sheet .bg-it-q { display: grid; place-items: center; min-width: 28px; height: 28px; padding: 0 4px; border-radius: 14px; font: 600 13px/1 var(--f-num); }
-.sheet .bg-it.is-hid .bg-it-q { border: 0; position: relative; }
-.sheet .bg-it.is-hid .bg-it-q::after { content: '?'; position: absolute; inset: 0; display: grid; place-items: center; font: 700 13px/1 var(--f-num); }
-/* широкий экран: вещи полки в две колонки */
-@media (min-width: 700px) {
-  .sheet .bg-group { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .sheet .bg-gname { grid-column: 1 / -1; }
-}
+
 /* ── «Экипировка», вариант А «Руки и список Наготове» (Алексей 2026-12-19): руки и КД сверху, оружие наготове списком,
    надетое плашками. Экран не растёт от сумки: длинный список «Наготове» листается сам, вбок ничего не уезжает ── */
 .gear { --f-text: var(--f-win-text); --f-num: var(--f-win-num); gap: 10px; }
-.gq-top { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; }
-.gq-top:has(.gq-both) { grid-template-columns: minmax(0, 1fr) auto; }
-.sheet .gear .gq-hand { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; padding: 8px 10px; min-height: 64px; min-width: 0; text-align: left; border-radius: 10px; overflow: hidden; }
-.sheet .gear .gq-hand .gr-ic { display: none; }
-.sheet .gear .gq-hand .gr-card-l { font: 400 12px/1.15 var(--f-text); color: var(--c-ink-soft); text-transform: none; letter-spacing: 0; }
-.sheet .gear .gq-hand .gr-card-n { font: 600 15px/1.2 var(--f-text); color: var(--c-ink); overflow-wrap: anywhere; hyphens: auto; }
-.sheet .gear .gq-hand .gr-card-h { display: block; font: 400 12px/1.2 var(--f-text); color: var(--c-ink-soft); }
-.sheet .gear .gq-hand.is-empty .gr-card-n { color: var(--c-ink-soft); font-weight: 400; }
-.sheet .gear .gq-hand.is-empty .gr-card-h { display: none; }
-.sheet .gear .gq-hand.is-warn .gr-card-h { color: var(--c-warn); }
-.sheet .gear .gq-top .gr-ac { position: static; transform: none; width: auto; min-width: 64px; max-width: 84px; aspect-ratio: auto; min-height: 64px; padding: 6px 10px !important; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 10px; }
-.sheet .gear .gq-top .gr-ac-l { font: 400 12px/1.1 var(--f-text); width: auto; text-align: center; text-transform: none; letter-spacing: 0; }
-.sheet .gear .gq-top .gr-ac-v { font: 700 28px/1 var(--f-num); color: var(--c-accent); }
-.sheet .gear .gr-ac-h { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-.gq-sec { display: flex; flex-direction: column; gap: 6px; min-height: 0; }
-.gq-ready { flex: 0 1 auto; }
+
 .gq-worn { flex: none; }
-.gq-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; }
-.gq-title { margin: 0; font: 600 15px/1.2 var(--f-text); color: var(--c-ink); }
-.gq-note { font: 400 12px/1.2 var(--f-text); color: var(--c-ink-soft); text-align: right; }
-.gq-list { flex: 0 1 auto; min-height: 112px; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 6px; }
-.gq-row { flex: none; display: flex; align-items: stretch; min-height: 52px; border: var(--frame); border-radius: 10px; background: var(--card-bg); }
-.sheet .gq-tick { flex: none; width: 48px; display: grid; place-items: center; padding: 0; border: 0; background: none; box-shadow: none; min-height: 44px; }
-.gq-tick::before { content: ''; width: 22px; height: 22px; border-radius: 6px; border: 1.5px solid var(--c-accent); }
-.gq-tick.is-on::before { background: var(--c-accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23201810' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 16px no-repeat; }
+
 .sheet .gq-body { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 0; border: 0; background: none; box-shadow: none; text-align: left; }
-.gq-t { flex: 1 1 auto; min-width: 0; display: grid; gap: 2px; }
-.gq-n { font: 600 15px/1.2 var(--f-text); color: var(--c-ink); overflow-wrap: anywhere; }
-.gq-h { font: 400 13px/1.25 var(--f-text); color: var(--c-ink-soft); }
-.gq-badge { flex: none; padding: 3px 8px; border: 1px solid var(--c-accent); border-radius: 7px; font: 400 12px/1.1 var(--f-text); color: var(--c-accent); }
-.gq-badge.is-away { border-color: var(--c-ink-soft); color: var(--c-ink-soft); }
-.gq-empty { margin: 0; font: 400 13px/1.35 var(--f-text); color: var(--c-ink-soft); }
-.sheet .gq-add { flex: none; min-height: 44px; padding: 8px 12px; border: 1.5px dashed var(--c-line-strong, rgba(239, 231, 216, .3)); border-radius: 10px; background: none; box-shadow: none; font: 400 14px/1.2 var(--f-text); color: var(--c-accent); }
-.gq-out:empty { display: none; }
-.gq-out { margin: 0; font: 400 13px/1.3 var(--f-text); color: var(--c-warn); }
+
 .gq-chips { display: flex; flex-wrap: wrap; gap: 6px; max-height: 100px; overflow-y: auto; overflow-x: hidden; }
-.sheet .gq-chip { min-height: 44px; padding: 6px 14px; border: 1px solid var(--c-line-strong, rgba(239, 231, 216, .3)); border-radius: 999px; background: none; box-shadow: none; font: 400 14px/1.2 var(--f-text); color: var(--c-ink); max-width: 100%; overflow-wrap: anywhere; text-align: left; }
-.sheet .gq-chip.is-att { border-color: var(--c-accent); }
-.sheet .gq-chip.is-warn { border-color: var(--c-warn); color: var(--c-warn); }
-.sheet .gq-chip.is-empty { border-style: dashed; color: var(--c-ink-soft); }
-.sheet .gq-chip-add { border-style: dashed; color: var(--c-accent); padding: 6px 12px; }
+
 .gq-hl { display: flex; align-items: center; gap: 10px; min-width: 0; }
-/* ── образ героя в центре, виды вещей плитками вокруг (вариант А, Алексей 2026-12-19) ── */
-.gq-dollbox { display: flex; flex-direction: column; gap: 6px; }
-.gq-doll { display: grid; grid-template-columns: minmax(0, 1fr) minmax(76px, .78fr) minmax(0, 1fr); gap: 6px; }
-.gq-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.gq-col > * { flex: 1 1 auto; }
-.sheet .gear .gq-tile { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 1px; padding: 6px 8px; min-height: 54px; min-width: 0; text-align: left; border-radius: 10px; overflow: hidden; }
-.sheet .gear .gq-hand.gq-tile .gr-card-n { font: 600 14px/1.15 var(--f-text); }
-.gq-tl { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; width: 100%; font: 400 12px/1.15 var(--f-text); color: var(--c-ink-soft); }
-.gq-tc { font: 600 12px/1 var(--f-num); color: var(--c-ink-soft); }
-.gq-tn { font: 600 14px/1.15 var(--f-text); color: var(--c-ink); overflow-wrap: anywhere; hyphens: auto; }
-.gq-tn.is-none { font-weight: 400; color: var(--c-ink-soft); }
-.gq-tm { font: 400 12px/1.15 var(--f-text); color: var(--c-ink-soft); }
-.sheet .gear .gq-tile.is-att { border-color: var(--c-accent); }
-.sheet .gear .gq-tile.is-warn { border-color: var(--c-warn); }
-.sheet .gear .gq-tile.is-warn .gq-tn { color: var(--c-warn); }
+
 .gq-fig { position: relative; min-width: 0; min-height: 150px; display: flex; align-items: flex-start; justify-content: center; padding-bottom: 30px; }
 .gq-pic { display: block; width: 100%; height: 100%; }
 .gq-pic svg { display: block; width: 100%; height: 100%; max-height: 220px; overflow: visible; }
@@ -460,12 +354,7 @@
 .gq-body > * { fill: rgba(255, 240, 215, .07); stroke: rgba(255, 240, 215, .42); stroke-width: 1.1; stroke-linejoin: round; }
 .gq-body .gq-wing, .gq-body .gq-shell { fill: rgba(255, 240, 215, .04); stroke-dasharray: 3 2; }
 .gq-body .gq-hoof { fill: rgba(255, 240, 215, .22); }
-.sheet .gear .gq-fig .gr-ac { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: 58px; height: 58px; min-height: 0; min-width: 0; aspect-ratio: auto; padding: 0 !important; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; border-radius: 50%; }
-.sheet .gear .gq-fig .gr-ac-l { font: 400 11px/1 var(--f-text); width: auto; text-align: center; text-transform: none; letter-spacing: 0; }
-.sheet .gear .gq-fig .gr-ac-l::after { content: none; }
-.sheet .gear .gq-fig .gr-ac-v { font: 700 24px/1 var(--f-num); color: var(--c-accent); }
-.gq-under { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.sheet .gq-under .gr-att { width: auto; min-height: 44px; gap: 6px; padding: 3px 4px; border: 0; background: none; box-shadow: none; }
+
 /* строки шторки вида: надето (яркая плашка с полосой и отметкой), есть что надеть (пунктир золотом), нечего надеть (тусклая, без нажатия) */
 .sheet .gq-place.is-on { border-color: var(--c-accent); box-shadow: inset 3px 0 0 var(--c-accent); }
 .sheet .gq-place.is-on .gr-pick-n { color: var(--c-ink); font-weight: 600; }
@@ -479,15 +368,7 @@
 .gq-mark { flex: none; margin-left: auto; display: flex; align-items: center; gap: 5px; font: 400 12px/1.2 var(--f-text); color: var(--c-accent); }
 .gq-mark::before { content: ''; width: 16px; height: 16px; border-radius: 50%; background: var(--c-accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23201810' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 11px no-repeat; }
 .gq-race { margin: 10px 0 0; padding: 8px 12px; border-left: 2px solid var(--c-accent); font: italic 400 14px/1.4 var(--f-text); color: var(--c-ink); }
-/* настройка в шапке «Надето»: слово и три печати */
-.sheet .gq-head .gr-att { width: auto; min-height: 44px; gap: 6px; padding: 3px 8px; border: 0; background: none; box-shadow: none; }
-.gr-att-n { font: 400 13px/1.1 var(--f-text); color: var(--c-ink-soft); }
-.sheet .gr-att-p { gap: 4px; }
-.sheet .gr-att-p i { width: 14px; height: 14px; transform: rotate(45deg); border-radius: 2px; }
-/* больше трёх мест настройки (изобретатель: до шести) — ромбы мельче, чтобы ряд с «+ надеть» не сжимался */
-.sheet .gr-att-p.is-many { gap: 4px; }
-.sheet .gr-att-p.is-many i { width: 9px; height: 9px; }
-.sheet .gq-chip-add { white-space: nowrap; flex: none; }
+
 .sheet .gq-place { gap: 10px; }
 /* ── облик зверя на «Бою»: рисунок зверя вместо портрета, свой портрет медальоном со своими хитами, следы когтей ── */
 .ft-head.is-form { grid-template-columns: minmax(0, 48%) minmax(0, 1fr); }
@@ -597,68 +478,28 @@
 .sheet .side::before { top: calc(var(--safe-t) + 2px); right: 24px; }
 .sheet .side-spine { width: 6px; }
 .sheet .side-r { border-radius: 3px; }
-.sheet .side.is-form .side-sub { font-weight: 600; }
-.sheet .side .rr-go { font: 600 14px/1.25 var(--f-win-text); border-radius: 3px; }
-/* Окно бросков: итог на бумажной табличке, подпись светлым по столу */
-.sheet .tray-sum { --f-num: var(--f-win-num); font-family: var(--f-win-text); }
-.sheet .tray-sum-v { font-weight: 700; }
-.sheet .tray-hint { font-family: var(--f-win-text); }
 
-/* ── «Персонаж» и «Отыгрыш», вариант Д (2026-12-12): карточки-списки «подпись … значение» ── */
-.ch-card { background: var(--card-bg); box-shadow: var(--card-shadow); border: 0; border-radius: 10px; padding: 5px 8px 6px; min-width: 0; color: var(--c-ink); text-align: left; flex: none; }
-button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
-.ch-h { margin: 0; font: 700 13px/1.15 var(--f-title); color: var(--c-ink-soft); }
-/* без броска: две колонки, нечётный последний во всю ширину */
-.ch-qgrid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; margin-top: 2px; }
-.ch-q { display: flex; align-items: baseline; gap: 4px; min-height: 22px; padding: 0; background: none; border: 0; color: inherit; min-width: 0; }
-.ch-q-n { font: 400 13px/1.2 var(--f-text); white-space: nowrap; }
-.ch-q .ab-dot { flex: 1 1 6px; min-width: 6px; border-bottom: 1px dotted var(--c-line-strong); align-self: center; height: 0; margin: 0; }
-.ch-q-v { font: 600 15px/1 var(--f-num); color: var(--c-accent); white-space: nowrap; }
-.ch-q:nth-child(odd):last-child { grid-column: 1 / -1; }
-/* узкие телефоны (Galaxy S8, 360): на Linux шрифт шире — запас по ширине ячейки «Без броска» */
-@media (max-width: 370px) {
-  .ch-qgrid { column-gap: 8px; }
-  .ch-q { gap: 3px; }
-  .ch-q .ab-dot { min-width: 3px; }
-  .ch-q-n { font-size: 12.5px; }
-  .ch-q-v { font-size: 14px; }
-}
-/* языки и владения, характер, «откуда я»: строки «подпись — текст» */
-.ch-pr { display: grid; grid-template-columns: 7.6em minmax(0, 1fr); gap: 6px; font: 400 12.5px/1.28 var(--f-text); }
-.ch-pr-n { color: var(--c-ink-soft); }
-.ch-pr-v.is-empty, .rp-notes-t.is-empty { font-style: italic; opacity: .75; }
+.sheet .side .rr-go { font: 600 14px/1.25 var(--f-win-text); border-radius: 3px; }
+
+.rp-notes-t.is-empty { font-style: italic; opacity: .75; }
 /* перечни (языки, владения…): каждое значение отдельно, не сплошной строкой через запятую (Алексей 2026-12-13) */
 .vals { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 4px; min-width: 0; }
-.ch-pr:has(> .vals) { align-items: baseline; }
+
 .vals.is-empty { font-style: italic; opacity: .75; }
 .val-sep { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .val { white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 /* плашки: каждое значение в своей тонкой рамке (выбор Алексея 2026-12-13, вид А) */
 .val { padding: 1px 6px; border: 1px solid var(--c-line); border-radius: 6px; background: rgba(255, 255, 255, .045); line-height: 1.3; }
 .drawer-vals { margin: 2px 0 6px; font: 400 14px/1.3 var(--f-text); }
-.char .res-2 > .res-b { flex: 1 1 0; }
 
 /* «Отыгрыш» */
 .talk.role { display: flex; flex-direction: column; gap: 5px; flex: 1; min-height: 0; }
 .role .tk-top-r { display: flex; flex-direction: column; justify-content: center; gap: 2px; }
-.rp-or { border: 0; background: none; color: inherit; text-align: left; padding: 2px 0; width: 100%; }
-.rp-origin .ch-pr { grid-template-columns: 6.4em minmax(0, 1fr); }
-.rp-origin .ch-pr-n { color: var(--c-accent); }
-.rp-origin .ch-pr-n, .rp-origin .ch-pr-v { font: 400 12.5px/1.3 var(--f-text); }
-.rp-about .ch-pr { grid-template-columns: 8.6em minmax(0, 1fr); }
-.rp-hrow { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 2px; }
-.rp-hn { font: 400 11px/1.1 var(--f-text); color: var(--c-ink-soft); white-space: nowrap; }
-.rp-btn { justify-content: center; min-height: 44px; }
-.rp-btn-n { font: 700 13px/1.15 var(--f-title); }
-.rp-btn-v { font: 400 11.5px/1.25 var(--f-text); color: var(--c-ink-soft); }
+
 .rp-two { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; flex: none; }
-.rp-notes { flex: 1 1 auto !important; min-height: 56px; justify-content: flex-start; overflow: hidden; }
+
 .rp-notes-t { flex: 1; min-height: 0; overflow: hidden; white-space: pre-wrap; font: 400 12.5px/1.3 var(--f-text); color: var(--c-ink); }
 .rp-notes-ta { width: 100%; min-height: 40vh; }
-@media (max-height: 700px) and (max-width: 819px) {
-  .ch-q { min-height: 20px; }
-  .ch-pr { font-size: 12px; line-height: 1.22; }
-}
 /* «Бой» и «Призванные»: монеты хода и строка раунда под общей шапкой героя */
 .fight .ft-coinrow { flex: none; display: flex; flex-direction: column; gap: 2px; }
 .fight .ft-coinrow .ft-coins { width: min(100%, 300px); margin: 0 auto; }
@@ -875,27 +716,9 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 /* три плитки «Инициатива / Скорость / Бонус мастерства»: подпись над числом, а не в строку (в строку 11-точечная подпись не встаёт в треть экрана) */
 .char > .vit .tile { flex-direction: column !important; gap: 0; height: auto; min-height: 44px !important; padding: 3px 4px !important; }
 .char > .vit .tile-v { gap: 3px; align-items: baseline; }
-/* «Без броска» (переделка 2026-12-19, Алексей: «выглядит не как всё остальное, несимметрично»): каждое число — своя ячейка
-   с тонкой рамкой, как плитки «Инициатива / Скорость / Бонус мастерства», только внутри карточки. Подпись сверху, число под ней,
-   все ячейки одной высоты; ряды поровну и на всю ширину (evenRows в character.js задаёт, сколько колонок берёт ячейка). */
-.ch-qgrid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; margin-top: 4px; }
-.sheet .ch-q {
-  flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-align: center; min-height: 44px;
-  padding: 4px 4px 5px; border-radius: 8px; background: rgba(255, 255, 255, .035); box-shadow: inset 0 0 0 1px var(--c-line);
-}
-.ch-q .ab-dot { display: none; }
-.ch-q-n { font: 400 12px/1.1 var(--f-text); color: var(--c-ink-soft); white-space: normal; }
-.sheet .ch-q-v { font: 600 17px/1.05 var(--f-num); color: var(--c-accent); white-space: normal; }
-.ch-q:nth-child(odd):last-child { grid-column: auto; }
-.ch-q.is-all { grid-column: 1 / -1; }
-/* сопротивления, иммунитеты, уязвимости: метки видов урона (цвет и значок как везде), полные названия, в ряд с переносом */
-.sheet .ch-qdef { padding: 5px 6px 6px; gap: 4px; }
-.sheet .ch-qdef .ch-q-v { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; font: 500 13px/1.25 var(--f-text); }
+
 .sheet .ch-qt { display: inline-flex; align-items: center; padding: 2px 7px; white-space: nowrap; overflow: visible; }
 .drawer .ch-qtags { display: flex; flex-wrap: wrap; gap: 4px; }
-@media (max-width: 370px) { .ch-q-n { font-size: 11px; } .sheet .ch-q-v { font-size: 15.5px; } }
-/* «Языки и владения» — справочное, уходит вниз: на низком телефоне листается оно, а «Отдых» и «Состояния» видны сразу */
-.char > .ch-profs { order: 9; }
 /* «Персонаж» на низких телефонах не вмещает 44-точечные строки: плитки не сжимаются в ноль (было flex-shrink 1), лист листается вверх-вниз */
 .char > .vit { flex: none; }
 .sheet-pane:has(> .char) { overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; }
@@ -904,8 +727,8 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 /* ── Под палец (отчёт проверки 2026-12-18, шаг 5): нажимаемое не меньше 44 точек, текст не мельче 11 (проверка tests/ui/touch.test.js).
    Что крупное по виду, растёт само (min-height); что мелкое по виду (значки, «?», «i»), получает невидимую зону ::after вокруг себя —
    вид не меняется, палец попадает. Узкая высота экрана (@media выше) не отменяет: правила ниже идут последними. ── */
-.sheet :is(.tile:not(.vit-ac):not(.vit-hp), .pin, .ch-q, .chip, .res-b, .rest-b, .cond-all, .bg-sum, .bg-add, .bg-it, .gr-att, .ft-card, .ft-basic, .mg-chip, .fm-row, .side-r, .mode-b, .side-go, .party-tag, .tk-slots) { min-height: 44px; }
-.sheet .ch-q { align-items: center; }
+.sheet :is(.tile:not(.vit-ac):not(.vit-hp), .pin, .chip, .bg-it, .ft-card, .ft-basic, .fm-row, .side-r, .mode-b, .party-tag, .tk-slots) { min-height: 44px; }
+
 .sheet .tk-slots { align-items: center; align-content: center; }
 .hero-top .ch-who { min-height: 44px; display: flex; align-items: center; position: relative; z-index: 1; margin-top: -10px; margin-bottom: -12px; } /* нижние 8 точек зоны над пустым верхом плашки хитов */
 /* строка героя: 44 точек высотой, наползает на пустой низ кнопки хитов (под ним место для сердца), вид тот же */
@@ -927,76 +750,15 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 }
 /* «small» без своего размера (браузер даёт ему 0,83 от соседнего текста, выходит ~10 точек) */
 .sheet small, .drawer small { font-size: max(11px, .83em); }
-/* ── Левая шторка: все броски на первом листе на любом телефоне и кнопки под палец (Алексей 2026-12-19).
-   Три кнопки в ряд вместо двух: 12 рядов вместо 17, шаг ряда ровно 44 точки (кнопка 42 + щель 2, щель закрыта невидимой зоной ::after).
-   Название сверху (длинное переносится по слогам), число прижато вправо-вниз. ── */
-.side-ab { flex-shrink: 0; padding: 0 1px; }
-/* верхняя строка ровно 44 точки: «Инициатива» и переключатель режима */
-.side-top { height: 44px; flex: none; }
-.side-top .side-r.is-init { min-height: 44px; height: 44px; }
-.sheet .side-top .mode { height: 44px; padding: 0 2px; box-sizing: border-box; align-items: stretch; }
-.sheet .side-top .mode .mode-b { position: relative; min-height: 0; height: auto; padding-block: 0; }
-.side-p1 { gap: 3px; padding-top: calc(var(--safe-t) + 6px); padding-bottom: calc(var(--safe-b) + 4px); }
-/* две страницы: шапка «Усилений» выглядывает снизу ровно на свою кнопку (46 точек вместо 52) */
-.side.is-two .side-p1 { height: calc(100% - 46px); padding-bottom: 2px; }
-.side.is-two .side-p1 + .side-p2 > .side-boost, .side.is-two .side-p1 > .side-boost { padding-top: 1px; }
-.side-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(42px, 1fr); gap: 2px 3px; }
-.side-grid > :last-child:nth-child(odd) { grid-column: auto; }
-.side-grid > .side-r.is-wide { grid-column: span 2; }
-.sheet .side-ab .side-grid > .side-r { display: block; position: relative; min-height: 42px; padding: 6px 5px 0; font-size: 12px; line-height: 1.12; } /* без overflow: hidden, иначе обрезается невидимая зона пальца ::after */
-/* зона пальца закрывает щели: 2 точки между рядами и 5 между блоками (у соседних зон перекрытие, нажатие достаётся нижней) */
-.side-grid > .side-r::after { content: ''; position: absolute; inset: -3px -1.5px; }
-.side-grid > .side-r > .side-r-v { float: right; clear: right; margin: 0 0 0 3px; line-height: 15px; }
-/* распорка справа сверху высотой в строку: число встаёт на вторую строку, название сверху идёт во всю ширину */
-.side-grid > .side-r::before { content: ''; float: right; width: 0; height: 13.5px; }
-.side-grid > .side-r > .side-r-n { display: inline; font-size: 12px; line-height: 1.12; hyphens: manual; }
-.side-grid > .side-r > .side-r-n > .prof { display: inline-block; vertical-align: 1px; margin-right: 3px; }
-.side-grid > .side-r.is-check .side-r-t { font-size: 14px; line-height: 1.12; }
-.side-top .side-r.is-init > .side-r-v { order: 2; }
-/* облик зверя: имя зверя в верхней строке вместо «Инициативы» (она в блоке Ловкости), рядом переключатель режима */
-.side-top > .side-form { flex: 0 1 auto; min-width: 0; height: 44px; gap: 6px; }
-.side-top > .side-form .side-pic { width: 32px; height: 32px; }
-.side-top > .side-form .side-title { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.side-top > .side-form .side-sub { font-size: 11.5px; }
-.side-grid > .side-r.is-init { min-height: 42px; }
+
 /* блок умений класса: строки по 44 точки стоят вплотную, чтобы «Бой» вмещал столько же рядов плиток, сколько раньше */
 .ft-cls { gap: 2px; }
-/* кости хитов в два ряда (20 уровень) занимают столько ширины, сколько им нужно: остальные плитки ряда уже */
-.char .res > .res-b:has(.pips.is-many) { flex: 1.6 1 0; }
 
 .sheet .sheet-pane { padding-bottom: 0; }
 /* ячейки и запас класса в одной строке (на двух строках по 44 точки блок съедал ряд плиток) */
 .sheet .ft-cls-res { flex-wrap: nowrap; gap: 4px 6px; }
 .sheet .ft-cls-res .tk-slots { flex-wrap: nowrap; gap: 4px 8px; min-width: 0; flex-shrink: 1; }
-/* короткий экран (айфон SE) и широкий шрифт на сборке GitHub: имя в две строки — плитке нужен запас по высоте, иначе действие не влезает во второй ряд */
-/* «Предметы» на коротком экране: монеты и груз рядом, одной строкой в 44 точки (две полосы по 44 съедали место у вещей); поиск и полки тоже от 44 (шаг 5 доделки) */
-.sheet .bg-purse-card { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
-.sheet .bg-purse-card .bg-money { border-radius: 10px 0 0 10px; }
-.sheet .bg-purse-card .bg-load { border-radius: 0 10px 10px 0; }
-.sheet .bg-look { min-height: 44px; }
-.sheet .bg-purse-card .bg-load { grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 3px 8px 4px; justify-content: stretch; }
-.sheet .bg-purse-card .bg-load .bg-sum-v { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 4px; min-width: 0; }
-.sheet .bg-purse-card .bg-load .bg-sum-v small { display: none; }
-.sheet .bg-look .bg-q { align-self: stretch; min-height: 44px; }
-/* «Отыгрыш»: свои записи игрока по категориям (Алексей 2026-12-18) — плитки как у заклинаний, текст по нажатию */
-.rp-notes { display: flex; flex-direction: column; gap: 4px; }
-.rp-notes .rp-hrow { flex: none; align-items: center; margin: 0; }
-.rp-add { appearance: none; min-height: 44px; padding: 4px 14px; border: var(--frame); border-radius: 999px; background: var(--card-bg); color: var(--c-accent); font: 600 13px/1 var(--f-text); }
-.rp-cats { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 6px; padding-bottom: 2px; }
-.rp-cat { display: flex; flex-direction: column; gap: 3px; }
-.rp-cat-h { display: flex; align-items: center; gap: 6px; min-height: 44px; }
-.rp-cat-n { flex: 0 1 auto; min-width: 0; margin: 0; font: 700 13.5px/1.15 var(--f-title); color: var(--c-accent); overflow-wrap: anywhere; }
-.rp-cat-c { flex: none; font: 400 11.5px/1 var(--f-text); color: var(--c-ink-soft); }
-.rp-cat-add { appearance: none; flex: none; margin-left: auto; position: relative; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: var(--frame); border-radius: var(--r-card); background: none; color: var(--c-accent); font: 600 18px/1 var(--f-text); }
-.rp-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
-.rp-tile {
-  appearance: none; display: flex; align-items: center; min-height: 44px; min-width: 0; padding: 4px 9px;
-  border: var(--frame); border-radius: var(--r-card); background: var(--card-bg); color: var(--c-ink); font: inherit; text-align: left;
-}
-.rp-tile-n { min-width: 0; font: 600 13px/1.15 var(--f-text); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
-.rp-empty { appearance: none; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; padding: 10px 12px; border: 1px dashed var(--c-line-strong); border-radius: var(--r-card); background: none; color: var(--c-ink); text-align: left; font: inherit; }
-.rp-empty b { font: 600 15px/1.1 var(--f-text); color: var(--c-accent); }
-.rp-empty span { font: 400 12.5px/1.3 var(--f-text); color: var(--c-ink-soft); }
+
 .rp-note-t { white-space: pre-wrap; overflow-wrap: anywhere; }
 .rp-note-t.is-empty { font-style: italic; opacity: .75; }
 .rp-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -1010,7 +772,7 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 .rp-form ~ .go, .rp-acts .go { min-height: 44px; }
 .rp-cat-chips .ft-chip.is-on { border-color: var(--c-accent); color: var(--c-accent); }
 .rp-form .rp-notes-ta { min-height: 28vh; }
-.tk-langs.rp-btn { flex: none; display: flex; flex-direction: row; justify-content: flex-start; align-items: center; gap: 8px; min-height: 44px; }
+
 /* «Закрыть» у окна: вид прежний, палец попадает — невидимая зона до 44 точек по высоте (правило «под палец», tests/ui/touch.test.js) */
 .drawer-close { position: relative; }
 .drawer-close::after { content: ''; position: absolute; inset: -8px 0; }
@@ -1019,7 +781,7 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 .sheet :is(.side-act, .fix-go.ft-chip) { min-height: 44px; }
 .sheet button.tk-slots { min-width: 44px; }
 .ft-new .ft-top3 .ft-turn-coin { min-width: 44px; min-height: 44px; }
-.char .res-b { min-width: 44px; }
+
 /* ряд ячеек не уходит за край: с 7 кругами (11+ уровень) на узком телефоне круги переносятся на вторую строку */
 .sheet .ft-cls-res { justify-content: flex-end; min-width: 0; max-width: 100%; }
 .sheet .ft-cls-res .tk-slots { flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; row-gap: 2px; min-width: 44px; }
@@ -1028,17 +790,10 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 .sheet .ft-cls-pool { width: auto; flex: none; padding-left: 2px; padding-right: 2px; }
 /* строка «Дикий облик: стать зверем»: слова по середине высоты, а не прижаты к верху */
 .fight .fm-row { align-items: center; }
-/* в правой шторке название плитки тоже не режется на полслове: значки запаса уходят под название */
-.sheet .mg .ft-card-n { flex-wrap: wrap; row-gap: 2px; }
-.sheet .mg .ft-card-nm { flex: 1 0 auto; min-width: min-content; max-width: 100%; }
-/* длинное владение («Инструменты резчика по дереву») переносится, а не режется */
-.sheet .ch-profs .val { white-space: normal; overflow-wrap: break-word; }
+
 /* плашка «Действует» в верхнем ряду «Боя»: без концентрации пустое место под кольца не держим — слову нужна ширина
    («Бессознательный» рвался посреди слова; обход 2026-12-19). Длинное слово переносится по слогу (parts.js soft). */
 .ft-new .ft-top3 .ft-now:not(.is-conc)::before { display: none; }
-
-/* Закрепление удержанием («Предметы»): значок булавки на строке и один раз светлое кольцо на закреплённой вещи */
-.sheet .bg-it-pin { width: 16px; height: 16px; color: var(--c-accent); flex: none; }
 .sheet .bg-it.just-pin, .sheet .bg-hand-t.just-pin { animation: bg-just-pin .7s ease-out 1; }
 @keyframes bg-just-pin { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--c-accent) 70%, transparent); } to { box-shadow: 0 0 0 10px transparent; } }
 @media (prefers-reduced-motion: reduce) { .sheet .bg-it.just-pin, .sheet .bg-hand-t.just-pin { animation: none; } }
@@ -1073,16 +828,6 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 .ft-fields.is-tight .ft-slotbar .tk-slot .pips { grid-template-columns: repeat(4, 6px); gap: 2px; min-height: 6px; }
 .ft-fields.is-tight .ft-slotbar .tk-slot .pip { width: 6px; height: 6px; }
 .sheet .ft-fields.is-tight button.ft-slotbar::after { content: ''; position: absolute; left: 0; right: 0; top: -8px; bottom: -8px; }
-/* Вдохновение на «Персонаже» (Алексей 2026-12-19): квадратная плитка без текста, крупная падающая звезда */
-.char .res > .res-b.res-insp { flex: none; width: auto; min-width: 44px; aspect-ratio: 1; padding: 0; justify-content: center; align-items: center; }
-.char .res-insp .pip.rs.res-star { width: 32px; height: 32px; margin: 0; }
-/* вдохновения нет: звезда видна, но гаснет (с .26 крупный знак пропадал на тёмном стекле) */
-.char .res-insp .pip.rs.res-star.is-spent { opacity: .32; }
-
-/* Значения шести характеристик на «Персонаже» (2026-12-19): две строки по три плитки под инициативой и скоростью,
-   подпись над числом, как у плиток выше; число крупнее — это главное в плитке. */
-.char > .vit.ch-abs { margin-top: 0; }
-.char > .vit.ch-abs .tile-v b { font-size: 17px; }
 
 /* «Держу: …» снова в одном ряду с «Начать бой» (Алексей 2026-12-20): «Начать бой» стал квадратом, звезды нет — места хватает */
 

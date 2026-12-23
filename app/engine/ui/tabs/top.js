@@ -12,7 +12,6 @@ import { formNow } from '../form.js';
 import { acSheet } from './ac.js';
 import { gearIcon } from '../magic.js';
 import { whoEditSheet } from '../who-edit.js';
-import { uiVer, setUiVer, isV2, onUiVer } from '../ver.js';
 import { rollWay, setRollWay } from '../roll-way.js';
 import { sideWay, setSideWay } from '../side-way.js';
 
@@ -176,7 +175,6 @@ export function settingsSheet(ctx) {
       /** @type {SaveInfo | undefined} */
       const save = ctx.save;
       if (save) box.append(saveBlock(save));
-      box.append(verBlock(ctx));
       box.append(rollBlock(), sideBlock());
       if (ctx.setCoins) box.append(tabsBlock(ctx));
       const who = btn('menu-go set-who', () => whoEditSheet(ctx));
@@ -189,50 +187,8 @@ export function settingsSheet(ctx) {
 }
 
 /**
- * Вид приложения (Алексей 2026-12-23): нынешний или «Версия 2.0». Обе версии живут рядом, нынешняя не удаляется;
- * выбор помнит устройство (engine/ui/ver.js). После выбора открытая вкладка перерисовывается сразу.
- * @param {any} ctx
- */
-function verBlock(ctx) {
-  const wrap = el('div', 'set-ver');
-  wrap.append(el('h3', 'set-h', 'Вид приложения'));
-  const row = el('div', 'set-pick');
-  /** @type {[import('../ver.js').UiVer, string, string][]} */
-  const opts = [
-    ['1', 'Нынешний', 'Приложение выглядит и работает, как раньше.'],
-    ['2', 'Версия 2.0', 'Новый вид приложения. Его части появляются по мере готовности. Вернуться к нынешнему можно здесь же в любой момент.'],
-  ];
-  const hint = el('p', 'set-say');
-  const paint = () => {
-    const v = uiVer();
-    for (const b of /** @type {HTMLElement[]} */ ([...row.children])) {
-      const on = b.dataset.v === v;
-      b.classList.toggle('is-on', on);
-      b.setAttribute('aria-pressed', String(on));
-    }
-    hint.textContent = (opts.find((o) => o[0] === v) || opts[0])[2];
-  };
-  for (const [v, n] of opts) {
-    const b = btn('set-btn set-pick-b set-ver-b', () => {
-      if (uiVer() === v) return;
-      setUiVer(v);
-      ctx.redraw?.();
-      // открытое окно закрылось при переключении (drawer.js): «Настройки» открываются снова, уже в выбранном виде
-      settingsSheet(ctx);
-    });
-    b.dataset.v = v;
-    b.textContent = n;
-    row.append(b);
-  }
-  paint();
-  wrap.append(row, hint);
-  return wrap;
-}
-
-/**
- * Как бросается кубик в версии 2.0 (Алексей 2026-12-23: «в двух вариантах, чтобы в настройках был выбор для игроков:
- * с возможностью бросить кубик самому и без возможности»). Блок виден, пока включена «Версия 2.0»: в нынешнем виде
- * бросок идёт в лоток, как раньше. Выбор помнит устройство (engine/ui/roll-way.js).
+ * Как бросается кубик (Алексей 2026-12-23: «в двух вариантах, чтобы в настройках был выбор для игроков:
+ * с возможностью бросить кубик самому и без возможности»). Выбор помнит устройство (engine/ui/roll-way.js).
  */
 function rollBlock() {
   const wrap = el('div', 'set-roll');
@@ -261,18 +217,12 @@ function rollBlock() {
   }
   paint();
   wrap.append(row, hint);
-  // версию переключили здесь же, в «Настройках»: блок появляется и уходит сразу
-  wrap.hidden = !isV2();
-  const off = onUiVer(() => {
-    if (!wrap.isConnected) { off(); return; }
-    wrap.hidden = !isV2();
-  });
   return wrap;
 }
 
 /**
- * Порядок бросков в левой шторке 2.0 (Алексей 2026-12-23: «люди разделятся, кому удобнее искать… выбор, как расположить,
- * должен быть в настройках»). Виден, пока включена «Версия 2.0». Выбор помнит устройство (engine/ui/side-way.js).
+ * Порядок бросков в левой шторке (Алексей 2026-12-23: «люди разделятся, кому удобнее искать… выбор, как расположить,
+ * должен быть в настройках»).  Выбор помнит устройство (engine/ui/side-way.js).
  */
 function sideBlock() {
   const wrap = el('div', 'set-side');
@@ -301,12 +251,6 @@ function sideBlock() {
   }
   paint();
   wrap.append(row, hint);
-  // версию переключили здесь же, в «Настройках»: блок появляется и уходит сразу
-  wrap.hidden = !isV2();
-  const off = onUiVer(() => {
-    if (!wrap.isConnected) { off(); return; }
-    wrap.hidden = !isV2();
-  });
   return wrap;
 }
 
@@ -321,9 +265,7 @@ function tabsBlock(ctx) {
   const row = el('div', 'set-pick');
   /** @type {[boolean, string, string][]} */
   const opts = [
-    [true, 'Монетками', isV2()
-      ? '«Персонаж» и «Предметы» двусторонние: за монеткой виден значок второй стороны. Нажмите ещё раз, и она перевернётся на «Отыгрыш» или «Экипировку».'
-      : '«Персонаж» и «Предметы» двусторонние: нажмите ещё раз, и вкладка перевернётся на «Отыгрыш» или «Экипировку».'],
+    [true, 'Монетками', '«Персонаж» и «Предметы» двусторонние: за монеткой виден значок второй стороны. Нажмите ещё раз, и она перевернётся на «Отыгрыш» или «Экипировку».'],
     [false, 'Все сразу', 'Каждый раздел своей вкладкой, все видны внизу.'],
   ];
   const hint = el('p', 'set-say');

@@ -2,7 +2,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady, showMagic } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
@@ -12,7 +12,7 @@ after(async () => { await browser?.close(); await server?.close(); });
 
 /** @param {import('playwright').Page} page @param {string} q @param {string} id */
 const addItem = async (page, q, id) => {
-  await page.click('.bg-add');
+  await page.click('.b2-add');
   await page.fill('.bg-find', q);
   await page.click(`.bg-pick-r[data-id="${id}"]`);
   await page.click('.drawer .go.go-soft');
@@ -28,13 +28,13 @@ test(`зелье лечения пьётся кнопкой и уходит из
   const errors = watchErrors(page);
   await page.goto(server.appUrl + 'stand/sheet/?tab=bag');
   assert.equal(await waitReady(page), '1');
-  await page.waitForSelector('.bag');
+  await page.waitForSelector('.b2');
   await addItem(page, 'зелье лечения', 'potion-of-healing');
-  await page.click('.bg-it >> text=Зелье лечения');
+  await page.click('.b2-it >> text=Зелье лечения');
   await page.click('.drawer-acts .go[data-act="potion-of-healing-use"]');
   await page.waitForSelector('.drawer-body');
   assert.match(await page.textContent('.drawer-body') || '', /Вы восстановили \d+/);
-  assert.equal(await page.locator('.bg-it >> text=Зелье лечения').count(), 0);
+  assert.equal(await page.locator('.b2-it >> text=Зелье лечения').count(), 0);
   await page.click('.drawer-close');
   assert.deepEqual(errors, []);
   await ctx.close();
@@ -57,19 +57,17 @@ test('правая шторка: у расходника число штук р�
     t.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [at(x1)] }));
   }, [w - 40, w - 260]);
   await page.locator('.mg-layer.is-open').waitFor();
-  const card = page.locator('.mg-item-one', { hasText: 'Арбалетные болты' }).first();
-  await showMagic(card);
+  const card = page.locator('.mg2 .ft-card', { hasText: 'Арбалетные болты' }).first();
   assert.equal((await card.locator('.ft-card-nm').innerText()).replace(/\s+/g, ' ').trim(), 'Арбалетные болты · 20');
   // плитка вещи (Алексей 2026-12-19: «в 2 столбика плиткой»): имя и число на одной плитке, без кнопки-дубля названия
-  assert.equal(await card.locator('.mg-chip').count(), 0, 'нет кнопки, повторяющей название');
-  assert.equal((await card.locator('.ft-card-h').innerText()).trim(), '', 'подпись кнопки не повторяет имя');
+  assert.doesNotMatch(await card.locator('.ft-card-h').innerText(), /болты|Использовать/i, 'подпись не повторяет имя');
   // потратили один — число меньше
   await card.click();
   const use = page.locator('.drawer .go', { hasText: 'Использовать' }).first();
   if (await use.count()) await use.click();
   await page.click('.drawer-close').catch(() => {});
   await page.waitForTimeout(300);
-  assert.match(await page.locator('.mg-item-one', { hasText: 'Арбалетные болты' }).first().locator('.ft-card-nm').innerText(), /· 19$/);
+  assert.match(await page.locator('.mg2 .ft-card', { hasText: 'Арбалетные болты' }).first().locator('.ft-card-nm').innerText(), /· 19$/);
   assert.deepEqual(errors, []);
   await ctx.close();
 });

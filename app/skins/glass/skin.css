@@ -77,12 +77,11 @@
 .skin-glass .fd-face { box-shadow: none; }
 .skin-glass .fd-medal.is-on .fd-face { box-shadow: none; }
 .skin-glass .fd-add .fd-face { background: none; }
-.skin-glass .bg-load { background: none; box-shadow: none; }
-.skin-glass .gear .gr-ac { box-shadow: none; }
+
 /* значки: у кого есть линейный слой, рисованный прячется */
 .skin-glass svg.has-line .ic-art { display: none; }
 /* плашка: стекло, рамка, скругление */
-.skin-glass .card, .skin-glass .tile, .skin-glass .chip, .skin-glass .res-b {
+.skin-glass .card, .skin-glass .tile, .skin-glass .chip {
   border: 0; background: var(--card-bg); box-shadow: var(--card-shadow); border-radius: var(--r-card);
 }
 .skin-glass .go, .skin-glass .menu-go { background: var(--go-bg); color: var(--go-ink); border-radius: 12px; }
@@ -94,7 +93,7 @@
   color: var(--c-accent); font-family: var(--f-num); font-weight: 600;
 }
 /* щит «Класс доспеха»: форма щита кодом, латунная рамка */
-.skin-glass .ch-pic .vit-ac, .skin-glass .ft-head .ch-pic .ft-ac, .skin-glass .fd-ac, .skin-glass .gear .gr-ac {
+.skin-glass .ch-pic .vit-ac, .skin-glass .ft-head .ch-pic .ft-ac, .skin-glass .fd-ac {
   border: 0;
   border-radius: 10px 10px 50% 50% / 10px 10px 42% 42%;
   background: linear-gradient(180deg, #3a3249, #262130);
@@ -102,17 +101,17 @@
   color: var(--c-ink);
 }
 .skin-glass .ch-pic .vit-ac { bottom: -4px; }
-.skin-glass .ch-pic .vit-ac .tile-l, .skin-glass .ft-head .ft-ac .tile-l, .skin-glass .gear .gr-ac-l { color: var(--c-ink-soft); }
-.skin-glass .ch-pic .vit-ac .tile-v b, .skin-glass .ft-head .ft-ac .tile-v b, .skin-glass .gear .gr-ac-v, .skin-glass .fd-ac { color: var(--c-accent); font-family: var(--f-num); }
+.skin-glass .ch-pic .vit-ac .tile-l, .skin-glass .ft-head .ft-ac .tile-l { color: var(--c-ink-soft); }
+.skin-glass .ch-pic .vit-ac .tile-v b, .skin-glass .ft-head .ft-ac .tile-v b, .skin-glass .fd-ac { color: var(--c-accent); font-family: var(--f-num); }
 /* сердце хитов: маска-сердце (ниже), цвет стенда */
 .skin-glass .hp-seal, .skin-glass .ft-heart { background: #e7a29a; -webkit-mask-size: 78% auto; mask-size: 78% auto; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; }
 /* полоса хитов: тонкое стекло, заливка тёплая */
-.skin-glass .hp-bar, .skin-glass .fd-hp, .skin-glass .summon .sm-bar { background: var(--hp-track); box-shadow: inset 0 0 0 1px rgba(239, 231, 216, .14); border-radius: 99px; overflow: hidden; }
+.skin-glass .hp-bar, .skin-glass .fd-hp { background: var(--hp-track); box-shadow: inset 0 0 0 1px rgba(239, 231, 216, .14); border-radius: 99px; overflow: hidden; }
 .skin-glass .hp-fill, .skin-glass .fd-hp-fill { background: var(--c-hp); border-radius: 99px; }
 .skin-glass .vit-hp .tile-v, .skin-glass .ft-hp .tile-v, .skin-glass .fd-hp-t { color: var(--c-ink); text-shadow: 0 1px 2px rgba(0, 0, 0, .7); }
 .skin-glass .vit-hp .tile-v b, .skin-glass .ft-hp .tile-v b { color: #fff4e4; font-family: var(--f-num); }
 /* линейные значки-маски: цвет текста, размер по месту */
-.skin-glass .bg-ic, .skin-glass .gr-ic, .skin-glass .ab-pic {
+.skin-glass .bg-ic, .skin-glass .ab-pic {
   border: 0; background: var(--c-icon); opacity: .85;
   -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center;
 }
@@ -121,7 +120,7 @@
 .skin-glass .sk-ic, .skin-glass .tk-pic { display: none; }
 .skin-glass [class*="bst-"] { background-image: none; }
 /* таблички-заголовки окон: просто заголовок с засечками */
-.skin-glass .bg-plaque, .skin-glass .gr-plaque, .skin-glass .fd-title, .skin-glass .tray-sum { background: none; color: var(--c-ink); font-family: var(--f-title); }
+.skin-glass .bg-plaque, .skin-glass .gr-plaque, .skin-glass .fd-title { background: none; color: var(--c-ink); font-family: var(--f-title); }
 
 /* ── Вкладки: плитки как на стенде, линейный значок; открытая — тёплая рамка ── */
 .skin-glass .tabbar { background: none; border-top: 0; }
@@ -143,10 +142,8 @@
 .skin-glass .ab-save, .skin-glass .char .ab-skl.is-prof b { color: var(--c-accent); }
 .skin-glass .char .ab-skl .prof, .skin-glass .ab-save .prof { background: transparent; box-shadow: inset 0 0 0 1px rgba(239, 231, 216, .3); }
 .skin-glass .char .ab-skl.is-prof .prof, .skin-glass .ab-save .prof { background: var(--c-accent); box-shadow: none; }
-.skin-glass .ab-dot { border-bottom: 1px dotted rgba(239, 231, 216, .22); }
+
 .skin-glass .char .chip-v { color: var(--c-accent); }
-.skin-glass .char .rest-b::before { background: var(--c-icon); -webkit-mask: var(--ic-rest) center / contain no-repeat; mask: var(--ic-rest) center / contain no-repeat; width: 22px; height: 22px; }
-.skin-glass .char .cond-ic { color: var(--c-accent); }
 
 /* ── «Общение» ── */
 .skin-glass .mode { border: 0; border-radius: 12px; background: var(--mode-bg); box-shadow: inset 0 0 0 1px var(--c-line); }
@@ -188,9 +185,6 @@
 .skin-glass .fd-medal.is-down .fd-face::before { background: none; }
 .skin-glass .fd-add .fd-face { background: none; box-shadow: none; border: 1.5px dashed rgba(239, 231, 216, .3); }
 .skin-glass .fd-atk, .skin-glass .fd-offer { background: var(--card-bg); box-shadow: var(--card-shadow); border-radius: 10px; }
-
-/* ── «Предметы» ── */
-.skin-glass .bg-purse { background: none; }
 .skin-glass .bg-cn-ic { border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25), inset 0 -2px 3px rgba(0, 0, 0, .35); }
 .skin-glass .bg-cn-gp .bg-cn-ic { background: radial-gradient(circle at 35% 30%, #f6dc9a, #b98a38 75%); }
 .skin-glass .bg-cn-sp .bg-cn-ic { background: radial-gradient(circle at 35% 30%, #eef0f4, #8e95a3 75%); }
@@ -198,22 +192,12 @@
 .skin-glass .bg-cn-ep .bg-cn-ic { background: radial-gradient(circle at 35% 30%, #f1eccb, #a8a070 75%); }
 .skin-glass .bg-cn-cp .bg-cn-ic { background: radial-gradient(circle at 35% 30%, #f0b38c, #9a5a34 75%); }
 .skin-glass .bg-cn-t small { color: var(--c-ink-soft); }
-.skin-glass .bg-add { background: var(--card-bg); box-shadow: inset 0 0 0 1px rgba(243, 217, 164, .4); color: var(--c-accent) !important; border-radius: 12px; }
-.skin-glass .bg-add-plus { border-radius: 50%; background: var(--coin-bg); box-shadow: var(--coin-ring); }
-.skin-glass .bg-add-plus::before { content: '+'; display: grid; place-items: center; height: 100%; color: var(--c-accent); font: 600 20px/1 var(--f-num); }
-.skin-glass .bg-load { background: var(--card-bg); box-shadow: var(--card-shadow); border-radius: 10px; }
-.skin-glass .bg-gname::after { background: linear-gradient(90deg, rgba(239, 231, 216, .25), transparent); }
-.skin-glass .bg-it-q { border: 0; border-radius: 50%; background: var(--coin-bg); box-shadow: var(--coin-ring); color: var(--c-accent); }
-.skin-glass .bg-it.is-hid .bg-it-q { color: transparent; }
-.skin-glass .bg-it.is-hid .bg-it-q::after { color: var(--c-accent); }
 
 /* ── «Экипировка» ── */
 .skin-glass .gr-fig { background: none; }
-/* линейный значок места мельче рисованного: подписи в ячейке с запасом при любом системном шрифте */
-.skin-glass .gear .gr-ic { width: clamp(16px, 5vw, 22px); height: clamp(16px, 5vw, 22px); }
 /* фигура героя: контур человека линией (у кого нет своего рисунка) */
 .skin-glass .gr-fig.is-stock { background: rgba(239, 231, 216, .28); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 150' fill='none' stroke='black' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='30' cy='14' r='9'/%3E%3Cpath d='M24 23.5l-1.5 5.5c-6 1-11 4-12.5 9L6 72l5 1 6-30 2 32-4 69h10l6-55 6 55h10l-4-69 2-32 6 30 5-1-4-34c-1.5-5-6.5-8-12.5-9L36 23.5'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 150' fill='none' stroke='black' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='30' cy='14' r='9'/%3E%3Cpath d='M24 23.5l-1.5 5.5c-6 1-11 4-12.5 9L6 72l5 1 6-30 2 32-4 69h10l6-55 6 55h10l-4-69 2-32 6 30 5-1-4-34c-1.5-5-6.5-8-12.5-9L36 23.5'/%3E%3C/svg%3E") center / contain no-repeat; }
-.skin-glass .gear .gr-card, .skin-glass .gear .gr-cell { background: var(--card-bg); box-shadow: var(--card-shadow); border-radius: 10px; }
+.skin-glass .gear .gr-cell { background: var(--card-bg); box-shadow: var(--card-shadow); border-radius: 10px; }
 
 /* ── Шторки ── */
 .skin-glass .drawer { background: var(--drawer-bg); box-shadow: var(--drawer-shadow), inset 0 1px 0 rgba(243, 217, 164, .18); border-radius: 20px 20px 0 0; }

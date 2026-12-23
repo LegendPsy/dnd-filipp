@@ -1,5 +1,5 @@
-/* Вкладка «Призванные», версия 2.0 (engine/ui/tabs/summon2.js; замысел — в начале того файла).
-   Всё под корнем .sm2 и классами sm2-*: нынешняя вкладка (.summon без .sm2) не задета. Плитки — общая деталь (tile.js) размера
+/* Вкладка «Призванные» (engine/ui/tabs/summon2.js; замысел — в начале того файла).
+   Всё под корнем .sm2 и классами sm2-*. Плитки — общая деталь (tile.js) размера
    «Боя» (.ft-new, windows.css). Само ничего не движется, отклик только на нажатие (press.js). */
 
 .sm2 { --sm2-page: rgba(255, 255, 255, .032); --sm2-line: rgba(239, 231, 216, .15); --sm2-soft: rgba(239, 231, 216, .06); --f-text: var(--f-win-text); --f-num: var(--f-win-num); }
@@ -101,4 +101,4 @@
 .sm2-near { margin: 4px 0; }
 .sm2-hit { margin-bottom: 8px; }
 /* «О существе»: шесть чисел по три в ряд — «спас +4» входит целиком */
-html[data-ui='2'] :is(.drawer, .dghost) .sm-abs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+html:root :is(.drawer, .dghost) .sm-abs { grid-template-columns: repeat(3, minmax(0, 1fr)); }

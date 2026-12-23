@@ -114,26 +114,29 @@ test('«Бой»: плитки лежат в местах, места стоят
   }
 });
 
-test('«Призванные»: два места стоят по порядку, плитки призыва лежат в месте', async () => {
+test('«Призванные»: плитки дел существа и плитки призыва лежат в своих местах', async () => {
   for (const ph of [PHONES[0], PHONES[PHONES.length - 1]]) {
     const ctx = await browser.newContext(ph.options);
     const page = await ctx.newPage();
     const errors = watchErrors(page);
     await page.goto(server.appUrl + 'stand/sheet/?hero=druid&tab=summon');
+    // окно «Призвать» открыто поверх листа: видны оба места раздела
     await waitReady(page);
-    await page.locator('.summon .ft-side[data-fit="1"]').waitFor();
+    await page.locator('.sm2-call').click();
+    await page.locator('.drawer-layer.is-open [data-place="sum.call"] .ft-card').first().waitFor();
+    await page.waitForTimeout(300);
     const s = await page.evaluate(() => {
-      const box = /** @type {HTMLElement} */ (document.querySelector('.summon'));
-      const places = [...box.querySelectorAll('[data-place]')].map((p) => {
+      const boxes = [/** @type {HTMLElement} */ (document.querySelector('.sheet-pane')), /** @type {HTMLElement} */ (document.querySelector('.drawer-layer.is-open'))];
+      const all = (/** @type {string} */ sel) => boxes.flatMap((b) => [...b.querySelectorAll(sel)]);
+      const places = all('[data-place]').map((p) => {
         const e = /** @type {HTMLElement} */ (p);
         const r = e.getBoundingClientRect();
         return { id: e.dataset.place || '', top: r.top, bottom: r.bottom, tiles: [...e.querySelectorAll('[data-tile]')].map((t) => `${t.getAttribute('data-tile')}:${t.getAttribute('data-' + t.getAttribute('data-tile'))}`) };
       });
-      return { places, stray: [...box.querySelectorAll('[data-tile]')].filter((t) => !t.closest('[data-place]')).length };
+      return { places, stray: all('[data-tile]').filter((t) => !t.closest('[data-place]')).length };
     });
     assert.equal(s.stray, 0, `${ph.name}: плитка вне места`);
     assert.deepEqual(s.places.map((p) => p.id), SUM_PLACES, `${ph.name}: порядок мест`);
-    assert.ok(s.places[0].bottom <= s.places[1].top + 0.5, `${ph.name}: места наехали`);
     assert.ok(s.places[1].tiles.length >= 1, `${ph.name}: призывы не показаны`);
     assert.deepEqual(errors, [], ph.name);
     await ctx.close();
@@ -141,5 +144,5 @@ test('«Призванные»: два места стоят по порядку
   const hero = heroes().find((h) => h.tag.startsWith('Друид'))?.hero;
   assert.ok(hero);
   const P = summonPlaces(derive(hero, rules), rules);
-  assert.ok(P.near.items.length === 0 && Array.isArray(P.call.items));
+  assert.ok(Array.isArray(P.call.items));
 });

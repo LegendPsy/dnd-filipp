@@ -114,9 +114,9 @@ export async function applyNow() {
   return true;
 }
 
-/** Открыт ли сейчас лоток броска или шторка: тогда посреди дела не перезагружаемся. */
+/** Открыто ли сейчас окно броска или шторка: тогда посреди дела не перезагружаемся. */
 export function busyOnScreen() {
-  return !!document.querySelector('.tray-layer.is-open, .drawer-layer:not([hidden])');
+  return !!document.querySelector('.r2-layer.is-open, .drawer-layer:not([hidden])');
 }
 
 /**

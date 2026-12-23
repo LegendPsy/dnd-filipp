@@ -105,7 +105,8 @@ test('нет латиницы: включённый «Поток хаоса» в
   await swipeRight(page);
   await page.locator('.side-layer.is-open').waitFor();
   const pill = page.locator('.side-act[data-act="tides-of-chaos"]');
-  if (!(await pill.isVisible())) await page.locator('.side-go').click();
+  await page.locator('.s2-boosts').click();
+  await page.waitForTimeout(600);
   await pill.click();
   await page.locator('.si-do').click();
   await page.locator('.side-act.is-armed[data-act="tides-of-chaos"]').waitFor();

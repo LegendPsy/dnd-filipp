@@ -1,7 +1,6 @@
-/* ── ВЕРСИЯ 2.0 нижней панели вкладок «Вкладки одного листа» (engine/ui/tabbar2.js; замысел в шапке того файла) ──
-   Высота полосы прежняя (--tab-h облика), экраны над ней не меняются. Всё под html[data-ui='2']: нынешнюю панель этот
-   файл не трогает. Цвета переменными: облик может дать свои. Проверка tests/ui/tabbar2.test.js. */
-html[data-ui='2'] .sheet {
+/* ── Вид нижней панели вкладок «Вкладки одного листа» (engine/ui/tabbar2.js; замысел в шапке того файла) ──
+   Высота полосы прежняя (--tab-h облика), экраны над ней не меняются. Цвета переменными: облик может дать свои. Проверка tests/ui/tabbar2.test.js. */
+html:root .sheet {
   --tb-page: #1e1b26;                       /* низ листа: из этого же материала открытая вкладка */
   --tb-line: rgba(239, 231, 216, .12);      /* край листа, он же край вкладки */
   --tb-coin: #2f2a3b;                       /* монетка */
@@ -9,92 +8,92 @@ html[data-ui='2'] .sheet {
 }
 
 /* облик «Дневник» (отложен, но не сломан): лист бумажный, слово на нём чернилами */
-html[data-ui='2'] .sheet.skin-diary { --tb-page: #dcc59c; --tb-line: rgba(70, 40, 16, .4); --tb-coin: #4a2f1c; --tb-coin-rim: rgba(224, 191, 134, .5); }
-html[data-ui='2'] .sheet.skin-diary .tabbar .tab.is-on:not(.is-war) .tab-n { color: #4a2a12; text-shadow: none; }
-html[data-ui='2'] .sheet.skin-diary .tabbar .tab.is-on:not(.is-war, .is-coin) .tab-ic { color: #4a2a12; }
+html:root .sheet.skin-diary { --tb-page: #dcc59c; --tb-line: rgba(70, 40, 16, .4); --tb-coin: #4a2f1c; --tb-coin-rim: rgba(224, 191, 134, .5); }
+html:root .sheet.skin-diary .tabbar .tab.is-on:not(.is-war) .tab-n { color: #4a2a12; text-shadow: none; }
+html:root .sheet.skin-diary .tabbar .tab.is-on:not(.is-war, .is-coin) .tab-ic { color: #4a2a12; }
 
 /* ── слово и значок (телефон и широкий экран) ── */
 /* второе .tab — сильнее правила windows.css «слово только у открытой» */
-html[data-ui='2'] .sheet .tabbar .tab.tab .tab-n { display: block; font: 500 11px/13px var(--f-text); letter-spacing: 0; white-space: nowrap; }
+html:root .sheet .tabbar .tab.tab .tab-n { display: block; font: 500 11px/13px var(--f-text); letter-spacing: 0; white-space: nowrap; }
 /* место под длинную из двух сторон монетки и под «В бою»: слово сменилось, соседи стоят */
-html[data-ui='2'] .sheet .tabbar .tab:is(.is-coin, [data-tab='fight']) .tab-n { display: grid; justify-items: center; }
-html[data-ui='2'] .sheet .tabbar .tab:is(.is-coin, [data-tab='fight']) .tab-n::after { content: attr(data-alt); grid-area: 1 / 1; visibility: hidden; height: 0; }
-html[data-ui='2'] .sheet .tabbar .tab-ic { box-sizing: border-box; flex: none; width: 30px; height: 30px; padding: 3px; }
+html:root .sheet .tabbar .tab:is(.is-coin, [data-tab='fight']) .tab-n { display: grid; justify-items: center; }
+html:root .sheet .tabbar .tab:is(.is-coin, [data-tab='fight']) .tab-n::after { content: attr(data-alt); grid-area: 1 / 1; visibility: hidden; height: 0; }
+html:root .sheet .tabbar .tab-ic { box-sizing: border-box; flex: none; width: 30px; height: 30px; padding: 3px; }
 /* мерка слов: на экране её не бывает */
-html[data-ui='2'] .sheet .tab-rule { position: absolute; left: 0; bottom: 0; visibility: hidden; display: flex; font: 500 11px/13px var(--f-text); white-space: nowrap; }
-html[data-ui='2'] .sheet .tab-rule > span { flex: none; }
+html:root .sheet .tab-rule { position: absolute; left: 0; bottom: 0; visibility: hidden; display: flex; font: 500 11px/13px var(--f-text); white-space: nowrap; }
+html:root .sheet .tab-rule > span { flex: none; }
 
 /* двусторонняя вкладка: значок на монетке, из-за правого края выглядывает маленький значок второй стороны */
-html[data-ui='2'] .sheet .tabbar .tab.is-coin .tab-ic { position: relative; padding: 5px; border-radius: 50%; background: var(--tb-coin); box-shadow: inset 0 0 0 1.5px var(--tb-coin-rim); }
-html[data-ui='2'] .sheet .tabbar .tab.is-coin.is-on .tab-ic { box-shadow: inset 0 0 0 1.5px var(--c-tab-on); }
+html:root .sheet .tabbar .tab.is-coin .tab-ic { position: relative; padding: 5px; border-radius: 50%; background: var(--tb-coin); box-shadow: inset 0 0 0 1.5px var(--tb-coin-rim); }
+html:root .sheet .tabbar .tab.is-coin.is-on .tab-ic { box-shadow: inset 0 0 0 1.5px var(--c-tab-on); }
 .tab-rev { display: none; }
-html[data-ui='2'] .sheet .tabbar .tab-rev {
+html:root .sheet .tabbar .tab-rev {
   position: absolute; left: calc(50% + 9px); top: var(--tb-rev-top, 5px); display: block; box-sizing: border-box; width: 22px; height: 22px; padding: 4px 3px 4px 5px;
   border-radius: 50%; background: var(--tb-coin); box-shadow: inset 0 0 0 1px var(--tb-coin-rim); color: var(--c-tab);
 }
-html[data-ui='2'] .sheet .tabbar .tab-rev-ic { display: block; width: 14px; height: 14px; }
+html:root .sheet .tabbar .tab-rev-ic { display: block; width: 14px; height: 14px; }
 
 /* ── телефон: полоса под листом ── */
 @media (max-width: 819.98px) {
-  html[data-ui='2'] .sheet .tabbar {
+  html:root .sheet .tabbar {
     position: relative; display: flex; align-items: stretch; gap: 0; min-width: 0;
     padding: 0 calc(var(--safe-r) + 8px) calc(var(--safe-b) + 4px) calc(var(--safe-l) + 8px);
   }
-  html[data-ui='2'] .sheet .tabbar .tab,
-  html[data-ui='2'] .sheet .tabbar .tab.is-on {
+  html:root .sheet .tabbar .tab,
+  html:root .sheet .tabbar .tab.is-on {
     position: relative; flex: 1 1 0; min-width: 44px; height: auto; max-height: none; box-sizing: border-box;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 2px 0 0;
     border-radius: 14px; background: none; box-shadow: none;
   }
-  html[data-ui='2'] .sheet .tabbar .tab[hidden] { display: none; }
-  html[data-ui='2'] .sheet .tabbar .tab-rev { --tb-rev-top: 7px; }
+  html:root .sheet .tabbar .tab[hidden] { display: none; }
+  html:root .sheet .tabbar .tab-rev { --tb-rev-top: 7px; }
   /* слова длинные: каждая вкладка шириной по своему слову (по длинной стороне), остаток ряда делится поровну */
-  html[data-ui='2'] .sheet .tabbar[data-names='own'] .tab { flex: 1 1 auto; padding-left: 3px; padding-right: 3px; }
+  html:root .sheet .tabbar[data-names='own'] .tab { flex: 1 1 auto; padding-left: 3px; padding-right: 3px; }
   /* слова не входят: слово у открытой, ей и остаток ряда */
-  html[data-ui='2'] .sheet .tabbar[data-names='on'] .tab { flex: 1 1 44px; }
-  html[data-ui='2'] .sheet .tabbar[data-names='on'] .tab.is-on { flex: 0 0 auto; padding-left: 7px; padding-right: 7px; }
-  html[data-ui='2'] .sheet .tabbar[data-names='on'] .tab.tab:not(.is-on) .tab-n { display: none; }
+  html:root .sheet .tabbar[data-names='on'] .tab { flex: 1 1 44px; }
+  html:root .sheet .tabbar[data-names='on'] .tab.is-on { flex: 0 0 auto; padding-left: 7px; padding-right: 7px; }
+  html:root .sheet .tabbar[data-names='on'] .tab.tab:not(.is-on) .tab-n { display: none; }
 
   /* открытая вкладка — ярлычок листа: тот же материал, край листа обходит её снизу, черты между ними нет */
-  html[data-ui='2'] .sheet .tabbar .tab.is-on::before {
+  html:root .sheet .tabbar .tab.is-on::before {
     content: ''; position: absolute; inset: -1px 0 0; box-sizing: border-box; border: 1px solid var(--tb-line); border-top: 0; border-radius: 0 0 16px 16px;
     background: var(--tb-page);
   }
   /* плавный переход края листа в ярлычок: вогнутые уголки слева и справа */
-  html[data-ui='2'] .sheet .tabbar .tab.is-on::after {
+  html:root .sheet .tabbar .tab.is-on::after {
     content: ''; display: block; position: absolute; left: -8px; right: -8px; top: -1px; bottom: auto; height: 9px; border-radius: 0; pointer-events: none;
     --c1: transparent 7.6px, var(--tb-line) 8.1px, var(--tb-line) 8.6px, var(--tb-page) 9.1px;
     background: radial-gradient(circle at 0 100%, var(--c1)) 0 0 / 9px 9px no-repeat, radial-gradient(circle at 100% 100%, var(--c1)) 100% 0 / 9px 9px no-repeat;
   }
-  html[data-ui='2'] .sheet .tabbar .tab.is-on > * { position: relative; z-index: 1; }
-  html[data-ui='2'] .sheet .tabbar .tab.is-on > .tab-rev { position: absolute; z-index: 0; }
+  html:root .sheet .tabbar .tab.is-on > * { position: relative; z-index: 1; }
+  html:root .sheet .tabbar .tab.is-on > .tab-rev { position: absolute; z-index: 0; }
   /* крайняя вкладка продолжает край листа: угол листа над ней прямой, уголка с той стороны нет */
-  html[data-ui='2'] .sheet[data-tab-edge*='l']:not([data-tab-edit]) > .sheet-pane { border-bottom-left-radius: 0; }
-  html[data-ui='2'] .sheet[data-tab-edge*='r']:not([data-tab-edit]) > .sheet-pane { border-bottom-right-radius: 0; }
-  html[data-ui='2'] .sheet[data-tab-edge*='l'] .tabbar .tab.is-on::after { left: 0; background-size: 0 0, 9px 9px; }
-  html[data-ui='2'] .sheet[data-tab-edge*='r'] .tabbar .tab.is-on::after { right: 0; background-size: 9px 9px, 0 0; }
+  html:root .sheet[data-tab-edge*='l']:not([data-tab-edit]) > .sheet-pane { border-bottom-left-radius: 0; }
+  html:root .sheet[data-tab-edge*='r']:not([data-tab-edit]) > .sheet-pane { border-bottom-right-radius: 0; }
+  html:root .sheet[data-tab-edge*='l'] .tabbar .tab.is-on::after { left: 0; background-size: 0 0, 9px 9px; }
+  html:root .sheet[data-tab-edge*='r'] .tabbar .tab.is-on::after { right: 0; background-size: 9px 9px, 0 0; }
 
   /* палец вдавливает значок и слово; ярлычок держится за лист */
-  html[data-ui='2'] .sheet .tabbar .tab.is-down { transform: none; }
-  html[data-ui='2'] .sheet .tabbar .tab > * { transition: scale .32s cubic-bezier(.34, 1.56, .64, 1); }
-  html[data-ui='2'] .sheet .tabbar .tab.is-down > * { scale: .9; transition: scale .06s ease-out; }
+  html:root .sheet .tabbar .tab.is-down { transform: none; }
+  html:root .sheet .tabbar .tab > * { transition: scale .32s cubic-bezier(.34, 1.56, .64, 1); }
+  html:root .sheet .tabbar .tab.is-down > * { scale: .9; transition: scale .06s ease-out; }
 
   /* бой идёт: «В бою» ровно горит красным, открыта она или нет */
-  html[data-ui='2'] .sheet .tabbar .tab.is-war { color: #ffe1d2; }
-  html[data-ui='2'] .sheet .tabbar .tab.is-war:not(.is-on)::before { content: ''; position: absolute; inset: 5px 4px 0; border-radius: 14px; background: linear-gradient(180deg, #7d2e28, #5a201d); box-shadow: inset 0 0 0 1px rgba(255, 146, 116, .6); }
-  html[data-ui='2'] .sheet .tabbar .tab.is-war > * { position: relative; z-index: 1; }
-  html[data-ui='2'] .sheet .tabbar .tab.is-war.is-on::before { background: linear-gradient(180deg, var(--tb-page) 2px, #7d2e28 16px, #5a201d); border-color: rgba(255, 146, 116, .6); }
+  html:root .sheet .tabbar .tab.is-war { color: #ffe1d2; }
+  html:root .sheet .tabbar .tab.is-war:not(.is-on)::before { content: ''; position: absolute; inset: 5px 4px 0; border-radius: 14px; background: linear-gradient(180deg, #7d2e28, #5a201d); box-shadow: inset 0 0 0 1px rgba(255, 146, 116, .6); }
+  html:root .sheet .tabbar .tab.is-war > * { position: relative; z-index: 1; }
+  html:root .sheet .tabbar .tab.is-war.is-on::before { background: linear-gradient(180deg, var(--tb-page) 2px, #7d2e28 16px, #5a201d); border-color: rgba(255, 146, 116, .6); }
 
   /* правка порядка: ярлычок снят с листа, все вкладки — отдельные плитки, их и двигают */
-  html[data-ui='2'] .sheet .tabbar.is-edit .tab::before {
+  html:root .sheet .tabbar.is-edit .tab::before {
     content: ''; position: absolute; inset: 3px 2px 0; border: 0; border-radius: 14px; background: var(--tb-coin); box-shadow: inset 0 0 0 1px var(--tb-coin-rim);
   }
-  html[data-ui='2'] .sheet .tabbar.is-edit .tab.is-on::before { box-shadow: inset 0 0 0 1px var(--c-tab-on); }
-  html[data-ui='2'] .sheet .tabbar.is-edit .tab.is-war::before { background: #7d2e28; }
-  html[data-ui='2'] .sheet .tabbar.is-edit .tab.is-on::after { display: none; }
-  html[data-ui='2'] .sheet .tabbar.is-edit .tab > * { position: relative; z-index: 1; }
-  html[data-ui='2'] .sheet .tabbar.is-edit .tab > .tab-rev { position: absolute; z-index: 0; }
+  html:root .sheet .tabbar.is-edit .tab.is-on::before { box-shadow: inset 0 0 0 1px var(--c-tab-on); }
+  html:root .sheet .tabbar.is-edit .tab.is-war::before { background: #7d2e28; }
+  html:root .sheet .tabbar.is-edit .tab.is-on::after { display: none; }
+  html:root .sheet .tabbar.is-edit .tab > * { position: relative; z-index: 1; }
+  html:root .sheet .tabbar.is-edit .tab > .tab-rev { position: absolute; z-index: 0; }
 }
 @media (max-width: 819.98px) and (prefers-reduced-motion: reduce) {
-  html[data-ui='2'] .sheet .tabbar .tab > * { transition: none; }
+  html:root .sheet .tabbar .tab > * { transition: none; }
 }

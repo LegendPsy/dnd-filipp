@@ -9,7 +9,7 @@
 // Проверка tests/ui/refuse.test.js: нажимает всё подряд в состояниях «бой», «чужой ход», «0 хитов», «запасы пусты»
 // и падает, если после отказа ядра его слов нет на экране.
 
-import { el } from './tabs/parts.js';
+import { el, scrollNear } from './tabs/parts.js';
 import { noLine } from './tabs/fight.js';
 
 /** Что загорается: по тому, куда ведёт отказ (go), и по его коду. Ключ — слово в data-blocker листа (стили в sheet.css). */
@@ -44,6 +44,18 @@ export function refusalAt(app, text) {
 }
 
 /**
+ * Экран написал отказ ниже края окна (длинное окно «Отдых»): докрутить до него, иначе слова есть, а игрок их не видит.
+ * @param {HTMLElement} app @param {string} text
+ */
+function showWords(app, text) {
+  const say = String(text).trim();
+  const top = [...app.querySelectorAll('.drawer-layer.is-open')].at(-1);
+  for (const e of top?.querySelectorAll('.drawer-body p, .drawer-body div, .drawer-body span') || []) {
+    if (!e.firstElementChild && (e.textContent || '').trim() === say) { scrollNear(e); return; }
+  }
+}
+
+/**
  * @param {HTMLElement} app лист (.sheet)
  * @param {import('./sheet.js').SheetCtx} ctx
  */
@@ -58,11 +70,12 @@ export function mountRefuse(app, ctx) {
     // кадр хозяину кнопки: обычно он пишет отказ сам, рядом с ней
     requestAnimationFrame(() => requestAnimationFrame(() => {
       const done = (/** @type {HTMLElement} */ out) => () => { out.replaceChildren(el('span', '', 'Готово. Теперь нажмите ещё раз то, что хотели.')); };
+      showWords(app, no.n);
       const at = refusalAt(app, no.n);
       if (at) {
         // экран написал отказ простыми словами, а решается он в одно нажатие: под словами встаёт кнопка «что сделать»
         const plain = !at.closest('.fix') && !at.querySelector('.fix') && (at.textContent || '').trim() === String(no.n).trim() && !at.closest('button');
-        if (plain) noLine(ctx, at, no, done(at));
+        if (plain) { noLine(ctx, at, no, done(at)); scrollNear(at); }
         return;
       }
       ctx.drawer.push({

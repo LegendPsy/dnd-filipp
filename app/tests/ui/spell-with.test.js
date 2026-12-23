@@ -5,7 +5,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady, showMagic, tapInMagic } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady, tapInMagic } from '../helpers/browser.js';
 import { openUse, NOTICE } from '../helpers/notice.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
@@ -63,8 +63,7 @@ test('описание варианта метамагии в правой шт�
     t.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [at(x1)] }));
   }, [350, 130, 400]);
   await page.locator('.mg-layer.is-open').waitFor();
-  const card = page.locator('.mg-layer :is(.mg-act, .mg-chip, button)', { hasText: 'Ускоренное' }).first();
-  await showMagic(card);
+  const card = page.locator('.mg-layer .ft-card', { hasText: 'Ускоренное' }).first();
   await card.scrollIntoViewIfNeeded();
   await card.click();
   const d = page.locator('.drawer');

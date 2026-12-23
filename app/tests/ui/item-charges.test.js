@@ -28,31 +28,33 @@ const closeDrawer = async (page) => {
 };
 
 for (const phone of [PHONES[0], PHONES[1]]) {
-  test(`заряды палочки: ${phone.name} — шторка руки, Огненный шар за 3 заряда, карточка на «Бое»`, async () => {
+  test(`заряды палочки: ${phone.name} — карточка вещи, Огненный шар за 3 заряда, карточка на «Бое»`, async () => {
     const ctx = await browser.newContext(phone.options);
     const page = await ctx.newPage();
     const errors = watchErrors(page);
     await page.goto(server.appUrl + 'stand/sheet/?tab=bag');
     assert.equal(await waitReady(page), '1');
-    await page.waitForSelector('.bag');
+    await page.waitForSelector('.b2');
     // положить палочку из правил
-    await page.click('.bg-add');
+    await page.click('.b2-add');
     await page.fill('.bg-find', 'палочка огненных шаров');
     await page.click('.bg-pick-r[data-id="wand-of-fireballs"]');
     await page.click('.drawer .go.go-soft');
     await page.waitForFunction(() => /в сумке/.test(document.querySelector('.bg-out')?.textContent || ''));
     await closeDrawer(page);
-    // взять в основную руку и настроиться
+    // взять в основную руку; заряды и заклинания — в карточке вещи, пока не настроен — сказано, что сделать
     await openTab(page, 'gear');
-    await page.waitForSelector('.gear');
-    await page.click('[data-place="main"]');
+    await page.click('.g2-slot[data-place="main"]');
     await page.waitForSelector('.drawer-layer.is-open');
     const uid = await page.$eval('.gr-pick-r >> text=огненных шаров', (e) => /** @type {HTMLElement} */ (e.closest('.gr-pick-r')).dataset.uid);
     await page.click(`.gr-pick-r[data-uid="${uid}"]`);
     await page.waitForSelector(`.gr-held[data-uid="${uid}"]`);
-    // до настройки: что сделать
-    assert.match(await page.textContent('.ch-box') || '', /Заряды: 7 из 7[\s\S]*нажмите «Настроиться»/);
-    await page.click('.gr-held .go >> text=Настроиться');
+    await closeDrawer(page);
+    await openTab(page, 'bag');
+    await page.click(`.b2-it[data-uid="${uid}"]`);
+    await page.waitForSelector('.drawer-layer.is-open');
+    assert.match(await page.textContent('.ch-box') || '', /когда вы настроены на неё/);
+    await page.locator('.drawer').getByRole('button', { name: 'Настроиться' }).click();
     await page.waitForSelector('.ch-spell');
     const box = await page.textContent('.ch-box') || '';
     assert.match(box, /Возвращаются на рассвете: 1к6 \+ 1/);

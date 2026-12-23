@@ -8,7 +8,6 @@
 //  2. части строки ухода раскрываются по одной, переживают перерисовку и делают то же, что делали прежние кнопки;
 //  3. в карточке нет золота: кнопка дела — нефрит, остальные — тихое стекло со словами цвета текста;
 //  4. длинное значение факта стоит строкой, а не плашкой; край прокрутки тает;
-//  5. в нынешнем виде тихая кнопка снова тихая (на стекле она была золотой с бледными словами).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
@@ -18,9 +17,8 @@ import { scanTouch, MIN_FONT, MIN_TAP } from '../helpers/touch.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
-/** @type {import('playwright').Browser} */ let browserNow;
-before(async () => { server = await startServer(); browser = await launch({ ui: '2' }); browserNow = await launch({ ui: '1' }); });
-after(async () => { await browser?.close(); await browserNow?.close(); await server?.close(); });
+before(async () => { server = await startServer(); browser = await launch(); });
+after(async () => { await browser?.close(); await server?.close(); });
 
 const IPHONE = PHONES.find((p) => p.file === 'iphone-14') ?? PHONES[0];
 
@@ -68,7 +66,7 @@ const itemInfo = (page) => page.evaluate(() => {
   };
 });
 
-/** Золото кнопки нынешнего вида (--go-bg): в карточке версии 2.0 его быть не должно. */
+/** Золото кнопки (--go-bg): в карточке его быть не должно. */
 const GOLD = /243, 220, 171|212, 171, 104/;
 
 for (const ph of PHONES) {
@@ -250,31 +248,6 @@ test('длинное значение факта стоит строкой по�
   await page.waitForFunction(() => !document.querySelector('.drawer > .drawer-body')?.classList.contains('is-cut-end'));
   e = await edge();
   assert.ok(e.top && !e.end, 'в конце: верх тает, низ целый');
-  assert.deepEqual(errors, []);
-  await ctx.close();
-});
-
-test('нынешний вид: тихая кнопка на стекле снова тихая, слова читаются; порядок шторки вещи прежний', async () => {
-  const { ctx, page, errors } = await openSheet(IPHONE, 'bag', 'wiz20', browserNow);
-  assert.equal(await page.evaluate(() => document.documentElement.dataset.ui), '1');
-  await page.locator('.bg-it', { hasText: 'Зелье лечения' }).first().click();
-  await page.waitForSelector('.drawer.is-in');
-  const v = await page.evaluate(() => {
-    const d = /** @type {HTMLElement} */ (document.querySelector('.drawer'));
-    const lum = (/** @type {string} */ c) => { const [r = 0, g = 0, b = 0] = (c.match(/[\d.]+/g) || []).map(Number); return (0.299 * r + 0.587 * g + 0.114 * b) / 255; };
-    return {
-      soft: [...d.querySelectorAll('.go.go-soft')].map((b) => { const cs = getComputedStyle(b); return { text: (b.textContent || '').trim(), bg: cs.backgroundImage, ink: lum(cs.color) }; }),
-      order: [...d.querySelectorAll('.drawer-body > *')].map((n) => (typeof n.className === 'string' ? n.className : '').split(' ').filter((c) => /^(tk-facts|bg-text|bg-count|bg-pin|bg-boxes|bg-curse-tell|bg-sell|bg-drop)$/.test(c))[0]).filter(Boolean),
-      care: d.querySelectorAll('.it-care').length,
-    };
-  });
-  assert.ok(v.soft.length >= 3, `тихие кнопки есть (${v.soft.map((b) => b.text)})`);
-  for (const b of v.soft) {
-    assert.equal(b.bg, 'none', `«${b.text}»: фона-золота нет`);
-    assert.ok(b.ink > 0.7, `«${b.text}»: слова светлые на тёмном (${b.ink.toFixed(2)})`);
-  }
-  assert.deepEqual(v.order, ['tk-facts', 'bg-text', 'bg-count', 'bg-pin', 'bg-boxes', 'bg-curse-tell', 'bg-sell', 'bg-drop'], 'порядок шторки вещи в нынешнем виде не менялся');
-  assert.equal(v.care, 0, 'строки ухода в нынешнем виде нет');
   assert.deepEqual(errors, []);
   await ctx.close();
 });

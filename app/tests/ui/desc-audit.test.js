@@ -39,7 +39,7 @@ const scan = async ({ url, only }) => {
     const s = (n.nodeValue || '').trim();
     if (!s) continue;
     const p = /** @type {HTMLElement} */ (n.parentElement);
-    if (p.closest('button, [data-desc], [data-tip], [role=button], a, label, select, input, h2, h3, .drawer-head, [hidden], .tray-layer[hidden]')) continue;
+    if (p.closest('button, [data-desc], [data-tip], [role=button], a, label, select, input, h2, h3, .drawer-head, [hidden]')) continue;
     const ref = idx.get(s.toLowerCase());
     if (ref) { res.push(`«${s}» (${ref}) в <${p.tagName.toLowerCase()} class="${p.className}">`); continue; }
     // источник внутри строки: «Откуда: Медведь.», «(Адское сопротивление)» — каждое имя должно нажиматься (2026-12-18)
@@ -67,7 +67,7 @@ async function walkTab(page, where, bad) {
   for (const x of await page.evaluate(scan, { url })) bad.push(`${where}: ${x}`);
   // первые кнопки вкладки и все плитки, где лист пишет «Откуда» (Без броска: сопротивления, чувства — 2026-12-18)
   const btns = page.locator('.sheet-pane button:visible');
-  const quiet = page.locator('.sheet-pane .ch-q:visible');
+  const quiet = page.locator('.sheet-pane .p2-strip:visible');
   const n = Math.min(await btns.count(), 10);
   const all = [...Array(n).keys()].map((i) => btns.nth(i));
   for (let i = 0; i < await quiet.count(); i++) all.push(quiet.nth(i));
@@ -80,8 +80,8 @@ async function walkTab(page, where, bad) {
       await page.evaluate(() => /** @type {HTMLElement|null} */ (document.querySelector('.drawer-close'))?.click());
       await page.waitForFunction(() => !document.querySelector('.drawer-layer.is-open'), null, { timeout: 800 }).catch(() => {});
     }
-    if (await page.locator('.tray-layer.is-open').count()) {
-      await page.evaluate(() => /** @type {HTMLElement|null} */ (document.querySelector('.tray-foot-b'))?.click());
+    if (await page.locator('.r2-layer.is-open').count()) {
+      await page.evaluate(() => /** @type {HTMLElement|null} */ (document.querySelector('.r2-done'))?.click());
       await page.waitForTimeout(300);
     }
   }
@@ -102,10 +102,10 @@ for (const [hero, tab] of [['', 'char'], ['', 'talk'], ['', 'fight'], ['', 'bag'
   });
 }
 
-test('названия с описанием нажимаются: лоток броска (что применить и «После броска можно»)', async () => {
+test('названия с описанием нажимаются: окно броска (что применить и «После броска можно»)', async () => {
   const ctx = await browser.newContext({ ...PH.options, hasTouch: true });
   const page = await ctx.newPage();
-  await page.goto(server.appUrl + 'stand/sheet/?tab=talk');
+  await page.goto(server.appUrl + 'stand/sheet/?tab=talk&roll=self');
   assert.equal(await waitReady(page), '1');
   await page.evaluate(() => {
     const t = /** @type {Element} */ (document.elementFromPoint(40, 400));
@@ -118,7 +118,7 @@ test('названия с описанием нажимаются: лоток б
   const bad = (await page.evaluate(scan, { url, only: '.side-layer' })).map((x) => `левая шторка: ${x}`);
   await page.locator('.side-r[data-skill="insight"]').click();
   await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY?.holding, null, { timeout: 8000 });
-  bad.push(...(await page.evaluate(scan, { url, only: '.tray-zone' })).map((x) => `лоток: ${x}`));
+  bad.push(...(await page.evaluate(scan, { url, only: '.r2-zone' })).map((x) => `окно броска: ${x}`));
   assert.deepEqual(bad, []);
   await ctx.close();
 });

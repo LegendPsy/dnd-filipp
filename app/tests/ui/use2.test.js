@@ -94,7 +94,7 @@ async function open(o = {}) {
   if (o.dice) await fixDice(ctx, o.dice);
   const page = await ctx.newPage();
   const errors = watchErrors(page);
-  await page.goto(`${server.appUrl}stand/sheet/?${o.hero ? `hero=${o.hero}&` : ''}tab=fight&ui=2&roll=${o.roll || 'auto'}`);
+  await page.goto(`${server.appUrl}stand/sheet/?${o.hero ? `hero=${o.hero}&` : ''}tab=fight&roll=${o.roll || 'auto'}`);
   await waitReady(page);
   return { ctx, page, errors };
 }

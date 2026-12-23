@@ -1,5 +1,5 @@
 // Источник нажимается (Алексей 2026-12-18: «нажимаешь на сопротивление, там написано, за счёт чего это даётся, а
-// возможности нажать и почитать нет»). На экране: «Без броска» → «Сопротивление: огонь» → «Откуда: Адское сопротивление»
+// возможности нажать и почитать нет»). На экране: «Сопротивление: огонь» → «Откуда: Адское сопротивление»
 // открывает описание расовой черты; в «Меня ранили» имя в скобках тоже нажимается, до урона и после.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -28,11 +28,11 @@ test('«Откуда» у сопротивления и в «Меня ранил
   await page.goto(server.appUrl + 'stand/sheet/?tab=char');
   assert.equal(await waitReady(page), '1');
 
-  // «Без броска»: сопротивление огню тифлинга
-  await page.locator('.ch-q', { hasText: 'Огонь' }).click();
+  // полоска «Сопротивление»: сопротивление огню тифлинга
+  await page.locator('.p2-def', { hasText: /огонь/i }).click();
   const from = page.locator('.drawer-layer.is-open .src-of');
   await from.waitFor();
-  assert.match(await from.innerText(), /^Откуда: Адское сопротивление\.$/);
+  assert.match(await from.innerText(), /Адское сопротивление/);
   const link = from.locator('[data-desc]');
   assert.equal(await link.count(), 1, 'источник — кнопка с описанием');
   await link.click();

@@ -75,11 +75,11 @@ for (const ph of PHONES) {
     assert.equal((await rest(page, '.side')).hidden, true, 'ушла обратно за край');
 
     // медленно влево: правая выглядывает и уходит
-    h = await finger(page, { x0: W - 30, x1: W - 120, ms: 700, sel: '.mg', holdEnd: 120 });
+    h = await finger(page, { x0: W - 30, x1: W - 120, ms: 700, sel: '.mg2', holdEnd: 120 });
     assert.ok(h?.shown && (h.x < W - 60), 'правая выглядывает');
     await page.waitForTimeout(500);
     assert.equal(await isOpen(page, '.mg-layer'), false);
-    assert.equal((await rest(page, '.mg')).hidden, true);
+    assert.equal((await rest(page, '.mg2')).hidden, true);
 
     // бросок вправо — открылась
     await finger(page, { x0: 30, x1: 170, ms: 70, steps: 5 });
@@ -111,10 +111,10 @@ for (const ph of PHONES) {
     await finger(page, { x0: W - 30, x1: W - 170, ms: 70, steps: 5 });
     await page.waitForTimeout(450);
     assert.equal(await isOpen(page, '.mg-layer'), true);
-    await finger(page, { x0: 120, x1: 260, ms: 70, steps: 5, sel: '.mg' });
+    await finger(page, { x0: 120, x1: 260, ms: 70, steps: 5, sel: '.mg2' });
     await page.waitForTimeout(450);
     assert.equal(await isOpen(page, '.mg-layer'), false);
-    assert.equal((await rest(page, '.mg')).inline, '');
+    assert.equal((await rest(page, '.mg2')).inline, '');
 
     // десятый раз так же, как первый: серия выглядываний ничего не залипает
     for (let i = 0; i < 6; i++) await finger(page, { x0: 30, x1: 110, ms: 160, steps: 6, holdEnd: 60 });

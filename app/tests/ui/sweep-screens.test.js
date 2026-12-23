@@ -224,8 +224,8 @@ test('скорость меньше из-за тяжёлого доспеха: �
   const page = await ctx.newPage();
   await page.goto(server.appUrl + 'stand/sheet/?tab=char');
   assert.equal(await waitReady(page), '1');
-  assert.match(await page.locator('.vit-speed').innerText(), /20/);
-  await page.locator('.vit-speed').click();
+  assert.match(await page.locator('.p2-cell[data-k="speed"]').innerText(), /20/);
+  await page.locator('.p2-cell[data-k="speed"]').click();
   const why = page.locator('.drawer [data-why="speed-armor"]');
   await why.waitFor();
   assert.match(await why.innerText(), /меньше на 10 футов.*не хватает Силы.*«Экипировка»/s);

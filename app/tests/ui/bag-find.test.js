@@ -84,8 +84,8 @@ for (const phone of PHONES) {
     const errors = watchErrors(page);
     await page.goto(server.appUrl + 'stand/sheet/?tab=bag');
     assert.equal(await waitReady(page), '1');
-    await page.waitForSelector('.bag');
-    await page.click('.bg-add');
+    await page.waitForSelector('.b2');
+    await page.click('.b2-add');
     await page.waitForSelector('.bg-pick-r');
     const total = await page.evaluate(() => Number(document.querySelector('.bg-found')?.textContent?.replace(/\D/g, '')));
     assert.ok(total > 1600, `найдено ${total}`);
@@ -114,10 +114,10 @@ for (const phone of PHONES) {
 
     // вещь и «Назад»: тот же список, те же условия
     await page.click('.bg-pick-r');
-    await page.waitForSelector('.drawer-back');
-    await page.click('.drawer-back');
+    await page.waitForSelector('.drawer-up');
+    await page.click('.drawer-up');
     await page.waitForSelector('.bg-sel-s', { state: 'attached' });
-    assert.equal(await page.locator('.drawer-back').count(), 0);
+    assert.equal(await page.locator('.drawer-up').isVisible(), false);
     assert.equal(await page.inputValue('.bg-sel-s[data-key="rarity"]'), 'legendary');
     assert.equal(await page.inputValue('.bg-sel-s[data-key="book"]'), 'dmg');
 

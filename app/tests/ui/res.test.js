@@ -38,7 +38,7 @@ test('знаки ресурсов: у каждого вида запаса св�
   });
   await page.locator('.mg-layer.is-open').waitFor();
   await page.waitForTimeout(400);
-  all.push(...await page.$$eval('.mg .pip', (ps) => ps.map((p) => {
+  all.push(...await page.$$eval('.mg2 .pip', (ps) => ps.map((p) => {
     const cs = getComputedStyle(p);
     return { kind: [...p.classList].find((c) => /^rs-k\d/.test(c)) || [...p.classList].find((c) => /^rs-/.test(c)) || '', clip: cs.clipPath, mask: cs.maskImage || cs.webkitMaskImage || '', bg: cs.backgroundColor + cs.backgroundImage, r: cs.borderRadius, w: cs.width };
   })));
@@ -94,10 +94,10 @@ test('знаки ресурсов: у каждого вида запаса св�
   await waitReady(page);
   await tapInMagic(page, 'Безрассудная атака').catch(() => {});
   // общая плитка (tile.js): у умения, не тратящего ход, знака цены нет вовсе — ни кружка, ни цветной рамки
-  const free = await page.$$eval('.mg .ft-card[data-tile="act"]:not(:has(.cost))', (bs) => bs.map((b) => getComputedStyle(b).borderTopColor));
+  const free = await page.$$eval('.mg2 .ft-card[data-tile="act"]:not(:has(.cost))', (bs) => bs.map((b) => getComputedStyle(b).borderTopColor));
   assert.ok(free.length > 0, 'есть умения, которые не тратят ход');
-  assert.equal(await page.locator('.mg .cost-free').count(), 0, 'не тратит ход — пустого кружка нет');
-  const actC = await page.evaluate(() => { const b = document.querySelector('.mg .ft-card:has(.cost-action)'); return b ? getComputedStyle(b).borderTopColor : ''; });
+  assert.equal(await page.locator('.mg2 .cost-free').count(), 0, 'не тратит ход — пустого кружка нет');
+  const actC = await page.evaluate(() => { const b = document.querySelector('.mg2 .ft-card:has(.cost-action)'); return b ? getComputedStyle(b).borderTopColor : ''; });
   for (const c of free) assert.notEqual(c, actC, 'не тратит ход — рамка обычная, не цвета действия');
   assert.deepEqual(errors, []);
   await ctx.close();
@@ -138,7 +138,7 @@ test('монета поля открывает выбор плиток: убра
   await page.locator('.drawer .go', { hasText: 'Само' }).tap();
   await page.waitForTimeout(250);
   assert.equal(await react.count(), before);
-  await page.locator('.drawer-layer.is-open .drawer-x, .drawer-layer.is-open button:has-text("Закрыть")').first().tap();
+  await page.locator('.drawer-close').tap();
   await page.waitForTimeout(400);
   // знак класса: не монета, не переворачивается, открывает такой же выбор
   const mark = page.locator('.ft-cls .ft-cls-mark');
@@ -187,7 +187,6 @@ test('цена в запасе знаками: «тратит 2» — две з�
   const ctx = await browser.newContext({ ...ph.options, hasTouch: true });
   const page = await ctx.newPage();
   const errors = watchErrors(page);
-  await page.addInitScript(() => sessionStorage.setItem('magic-layout', 'kind'));
   await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
   await waitReady(page);
   await page.evaluate(() => {
@@ -198,7 +197,7 @@ test('цена в запасе знаками: «тратит 2» — две з�
   });
   await page.locator('.mg-layer.is-open').waitFor();
   // правая шторка: умения запаса — цена знаками самого запаса, цифр-кружков нет
-  const chips = await page.$$eval('.mg-pool .mg-chip', (bs) => bs.map((b) => ({
+  const chips = await page.$$eval('.mg2 .ft-card[data-tile="act"]', (bs) => bs.map((b) => ({
     t: b.textContent || '', n: b.querySelectorAll('.rs-cost .pip.rs-sorc').length, em: b.querySelectorAll('em').length,
   })));
   const by = (/** @type {string} */ s) => chips.find((c) => c.t.includes(s));
@@ -225,4 +224,3 @@ test('цена в запасе знаками: «тратит 2» — две з�
   assert.deepEqual(errors, []);
   await ctx.close();
 });
-

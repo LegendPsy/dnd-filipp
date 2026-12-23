@@ -1,4 +1,4 @@
-// ПОДПИСЬ ПЛИТКИ ВЕЩИ (версия 2.0, tile.js kind 'item'): одна короткая строка — что вещь даёт этому герою.
+// ПОДПИСЬ ПЛИТКИ ВЕЩИ (tile.js kind 'item'): одна короткая строка — что вещь даёт этому герою.
 // Одна вещь — одна и та же плитка везде (Алексей 2026-12-23): в сумке, «Под рукой», на «Экипировке», в ряду «Настройка».
 // Поэтому подпись зависит только от самой вещи, а не от места, где плитка стоит.
 // Урон оружия — посчитанный ядром для этого героя (как на «Бое»), прибавки волшебных вещей — из записи вещи (mods):
@@ -94,6 +94,11 @@ export function itemGist(ctx, it) {
   if (rec?.magic?.attune && !it.att) return 'нужна настройка';
   if (it.att && !where && WEAR.includes(rec?.cat)) return 'не надето';
   if (it.comp !== undefined) return `для «${ctx.rules.spells.get(it.comp)?.n ?? it.comp}»`;
+  // убрано в рюкзак: сначала достать, поэтому место важнее урона
+  if (it.in !== undefined) {
+    const box = (ctx.hero.bag?.items || []).find((/** @type {any} */ x) => x.uid === it.in);
+    if (box) return `в «${nameOf(ctx, box)}»`;
+  }
   const atk = (ctx.sheet.attacks || []).find((/** @type {any} */ a) => a.uid === it.uid && a.kind === 'weapon');
   if (atk?.away) return 'брошено · поднять';
   if (atk) return `${dice(atk.dmg).replace(/ - /g, ' − ')} ${(DAMAGE[atk.t] || '').toLowerCase()}`;
@@ -101,10 +106,6 @@ export function itemGist(ctx, it) {
     const b = loadOf(ctx.hero, ctx.rules).boxes[it.uid];
     if (b && (b.n || b.lb)) return b.capN !== undefined ? `внутри ${num(b.n)} из ${num(b.capN)}` : `внутри ${num(b.n)} ${plural(b.n, 'вещь', 'вещи', 'вещей')}`;
     return 'вместилище';
-  }
-  if (it.in !== undefined) {
-    const box = (ctx.hero.bag?.items || []).find((/** @type {any} */ x) => x.uid === it.in);
-    if (box) return `в «${nameOf(ctx, box)}»`;
   }
   if (rec?.cat === 'scroll' && it.sp !== undefined) return ['свиток', /\(([^)]+)\)/.exec(rec.n)?.[1] || ''].filter(Boolean).join(' · ');
   const use = (rec?.acts || []).find((/** @type {any} */ a) => (a.pay || []).some((/** @type {any} */ p) => p.item));

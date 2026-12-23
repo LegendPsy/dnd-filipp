@@ -21,14 +21,14 @@ test(`окно свитка без записи: длинный список з�
   const errors = watchErrors(page);
   await page.goto(server.appUrl + 'stand/sheet/?tab=bag&hero=wiz20');
   assert.equal(await waitReady(page), '1');
-  await page.click('.bg-add');
+  await page.click('.b2-add');
   await page.fill('.bg-find', 'свиток заклинания (6');
   await page.click('.bg-pick-r[data-id="spell-scroll-6th-level"]');
   await page.click('.drawer .go.go-soft');
   await page.waitForFunction(() => /в сумке/.test(document.querySelector('.bg-out')?.textContent || ''));
   await page.click('.drawer-close');
   await page.waitForSelector('.drawer-layer[hidden]', { state: 'attached' });
-  await page.click('.bg-it >> text=Свиток заклинания');
+  await page.locator('.b2-it', { hasText: 'Свиток заклинания' }).first().click();
   const list = page.locator('.bg-pick-short');
   await list.scrollIntoViewIfNeeded();
   const m = await list.evaluate((e) => ({ rows: e.children.length, sh: e.scrollHeight, ch: e.clientHeight }));

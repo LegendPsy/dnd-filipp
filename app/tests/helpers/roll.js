@@ -1,0 +1,29 @@
+// Окно броска «Бросок на листе» (engine/ui/roll2.js) в проверках: бросить кубик рукой и дождаться итога.
+// Проверки идут в режиме «Бросаю сам» (адрес …&roll=self): кубик ждёт в руке, до броска видно, что к нему применили.
+
+/** Кубики в руке, рука их уже донесла. @param {import('playwright').Page} page @param {number} [n] сколько именно */
+export async function inHand(page, n = 0) {
+  await page.waitForFunction((n) => {
+    const t = /** @type {any} */ (window).APP_TRAY;
+    if (!t?.holding || t.dice.some((/** @type {any} */ d) => d.state === 'in')) return false;
+    const k = t.dice.filter((/** @type {any} */ d) => d.state === 'hand').length;
+    return n ? k === n : k > 0;
+  }, n, { timeout: 15000 });
+}
+
+/** Нажать по полю — рука бросает; дождаться нового итога под кубиком. @param {import('playwright').Page} page */
+export async function throwDice(page) {
+  await inHand(page);
+  const was = await page.evaluate(() => /** @type {any} */ (window).APP_ROLL2_LANDS || 0);
+  const st = /** @type {{x: number, y: number, width: number, height: number}} */ (await page.locator('.r2-stage').boundingBox());
+  await page.mouse.click(st.x + st.width / 2, st.y + st.height * 0.8);
+  await page.waitForFunction((was) => {
+    const w = /** @type {any} */ (window);
+    return (w.APP_ROLL2_LANDS || 0) > was && !w.APP_TRAY?.busy && !!document.querySelector('.r2-res.is-shown');
+  }, was, { timeout: 30000 });
+}
+
+/** Окно броска ушло. @param {import('playwright').Page} page */
+export async function rollGone(page) {
+  await page.waitForFunction(() => /** @type {HTMLElement} */ (document.querySelector('.r2-layer')).hidden, null, { timeout: 15000 });
+}

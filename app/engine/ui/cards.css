@@ -1,10 +1,9 @@
-/* ВЕРСИЯ 2.0: карточка у нажатой плитки и подсказка у слова (engine/ui/cards.js, engine/ui/hint.js; ветка версии
-   в engine/ui/drawer.js). Замысел и сценарий движения — в начале cards.js.
-   Всё здесь действует только при html[data-ui='2'] («Настройки» → «Вид приложения» → «Версия 2.0»);
-   нынешний вид эти правила не задевают. Подключается после engine/ui/windows.css. */
+/* Карточка у нажатой плитки и подсказка у слова (engine/ui/cards.js, engine/ui/hint.js, engine/ui/drawer.js).
+   Замысел и сценарий движения — в начале cards.js. Подключается после engine/ui/windows.css; html:root в начале правил
+   поднимает их над общими правилами листа и облика. */
 
 /* безопасные поля телефона числами (cards.js safeOf) */
-html[data-ui='2'] .card-probe { position: absolute; left: 0; top: 0; width: 0; height: 0; visibility: hidden; pointer-events: none; padding: var(--safe-t, 0px) 0 var(--safe-b, 0px); }
+html:root .card-probe { position: absolute; left: 0; top: 0; width: 0; height: 0; visibility: hidden; pointer-events: none; padding: var(--safe-t, 0px) 0 var(--safe-b, 0px); }
 
 /* УХОД (Алексей 2026-12-23: «как будто бы она сверху начинает закрываться и снизу начинает закрываться. И в центре себя
    просто раз и закончилось схлопывание… такое сделай исчезновение этих всех карточек, подсказок, вот этого всего»).
@@ -16,7 +15,7 @@ html[data-ui='2'] .card-probe { position: absolute; left: 0; top: 0; width: 0; h
    Что было раньше и не понравилось: 1) уходила «тень» карточки, теряла вид на первом кадре и схлопывалась рывком;
    2) карточка целой задвигалась обратно под плитку («мне просто не нравится этот вариант тоже»).
    --leave: то же число, что LEAVE_MS в drawer.js. */
-html[data-ui='2'] { --leave: .22s; }
+html:root { --leave: .22s; }
 /* ход створок, cubic-bezier(.3, .12, .75, .6): трогаются сразу, с первого кадра (палец уже толкнул), разгоняются и
    смыкаются на скорости, без торможения в конце: за первую пятую времени десятая часть пути, за половину — треть,
    последняя пятая — почти треть. Числом в каждом кадре движения: переменная в ходе кадра не работает. */
@@ -37,18 +36,18 @@ html[data-ui='2'] { --leave: .22s; }
 }
 
 /* ── экран под карточкой: в её тени, но виден; нажатая плитка остаётся на свету ── */
-html[data-ui='2'] .drawer-dim { background: rgba(8, 6, 12, .5); transition-duration: .16s; }
-html[data-ui='2'] .drawer-layer:not(.is-open) .drawer-dim { transition-duration: var(--leave); transition-timing-function: linear; }
-html[data-ui='2'] .drawer-layer.has-spot .drawer-dim { background: none; }
-html[data-ui='2'] .card-spot {
+html:root .drawer-dim { background: rgba(8, 6, 12, .5); transition-duration: .16s; }
+html:root .drawer-layer:not(.is-open) .drawer-dim { transition-duration: var(--leave); transition-timing-function: linear; }
+html:root .drawer-layer.has-spot .drawer-dim { background: none; }
+html:root .card-spot {
   position: absolute; pointer-events: none; border-radius: 12px;
   box-shadow: 0 0 0 200vmax rgba(8, 6, 12, .5); outline: 1.5px solid rgba(243, 217, 164, .8); outline-offset: 0;
   opacity: 0; transition: opacity var(--leave) linear; /* уход: тень сходит за то же время, что смыкается карточка */
 }
-html[data-ui='2'] .drawer-layer.is-open .card-spot { opacity: 1; transition: opacity .16s ease; }
+html:root .drawer-layer.is-open .card-spot { opacity: 1; transition: opacity .16s ease; }
 
 /* ── карточка ── */
-html[data-ui='2'] .drawer, html[data-ui='2'] .dghost {
+html:root .drawer, html:root .dghost {
   left: var(--cx, 8px); right: auto; width: var(--cw, calc(100% - 16px));
   border: var(--frame-strong); border-radius: 18px;
   padding: 12px 14px;
@@ -58,137 +57,134 @@ html[data-ui='2'] .drawer, html[data-ui='2'] .dghost {
 }
 /* сложена под плиткой: над плиткой выдвигается вверх, под плиткой — вниз; край у плитки стоит на месте.
    Обрезка идёт ровно по краю у плитки (карточка выходит из-под него), с остальных сторон тень карточки цела. */
-html[data-ui='2'] .drawer[data-side='up']:not(.is-in) { transform: translateY(100%); clip-path: inset(-60px -60px 100% -60px); }
-html[data-ui='2'] .drawer[data-side='down']:not(.is-in) { transform: translateY(-100%); clip-path: inset(100% -60px -60px -60px); }
+html:root .drawer[data-side='up']:not(.is-in) { transform: translateY(100%); clip-path: inset(-60px -60px 100% -60px); }
+html:root .drawer[data-side='down']:not(.is-in) { transform: translateY(-100%); clip-path: inset(100% -60px -60px -60px); }
 /* свободная (поверх плитки или посередине): вырастает от места нажатия */
-html[data-ui='2'] .drawer[data-side='free']:not(.is-in),
-html[data-ui='2'] .drawer:not([data-side]):not(.is-in) { transform: scale(.94); opacity: 0; }
-html[data-ui='2'] .drawer.is-in {
+html:root .drawer[data-side='free']:not(.is-in),
+html:root .drawer:not([data-side]):not(.is-in) { transform: scale(.94); opacity: 0; }
+html:root .drawer.is-in {
   transform: none; opacity: 1;
   transition: clip-path .24s cubic-bezier(.2, .8, .25, 1), transform .24s cubic-bezier(.2, .8, .25, 1), opacity .14s linear;
 }
-html[data-ui='2'] .drawer.is-in[data-side='up'] { clip-path: inset(-60px -60px 0 -60px); }
-html[data-ui='2'] .drawer.is-in[data-side='down'] { clip-path: inset(0 -60px -60px -60px); }
+html:root .drawer.is-in[data-side='up'] { clip-path: inset(-60px -60px 0 -60px); }
+html:root .drawer.is-in[data-side='down'] { clip-path: inset(0 -60px -60px -60px); }
 /* уходит сама карточка (.drawer без .is-in, с .is-out; drawer.js drop): стоит на месте, края смыкаются к середине.
    Обрезка под движением та же, что у раскрытой карточки: от неё створки и трогаются. */
-html[data-ui='2'] .drawer.drawer.is-out {
+html:root .drawer.drawer.is-out {
   transform: none; opacity: 1; transition: none; clip-path: inset(-60px);
   animation: card-shut var(--leave) linear forwards;
   pointer-events: none; z-index: 40 !important;
 }
-html[data-ui='2'] .drawer.drawer.is-out[data-side='up'] { clip-path: inset(-60px -60px 0 -60px); }
-html[data-ui='2'] .drawer.drawer.is-out[data-side='down'] { clip-path: inset(0 -60px -60px -60px); }
-html[data-ui='2'] .drawer.drawer.is-out::after {
+html:root .drawer.drawer.is-out[data-side='up'] { clip-path: inset(-60px -60px 0 -60px); }
+html:root .drawer.drawer.is-out[data-side='down'] { clip-path: inset(0 -60px -60px -60px); }
+html:root .drawer.drawer.is-out::after {
   content: ''; position: absolute; left: -1px; right: -1px; top: -1px; bottom: -1px; z-index: 5;
   border: var(--frame-strong); border-radius: 18px; box-shadow: inset 0 1px 0 rgba(243, 217, 164, .16); pointer-events: none;
   animation: card-shut-rim var(--leave) linear forwards;
 }
 /* страницы под верхней не видны: стопки нет */
-html[data-ui='2'] .dghost.is-behind { display: none; }
+html:root .dghost.is-behind { display: none; }
 /* смена страницы в той же карточке: рамка стоит, содержимое входит коротким сдвигом */
-html[data-ui='2'] .drawer.drawer[data-swap], html[data-ui='2'] .drawer.drawer[data-swap].is-in { transform: none; opacity: 1; clip-path: none; transition: none; }
-html[data-ui='2'] .drawer[data-swap]:not(.is-in) > * { opacity: 0; }
-html[data-ui='2'] .drawer[data-swap='next'].is-in > * { animation: card-next .2s cubic-bezier(.2, .8, .25, 1); }
-html[data-ui='2'] .drawer[data-swap='back'].is-in > * { animation: card-back .2s cubic-bezier(.2, .8, .25, 1); }
+html:root .drawer.drawer[data-swap], html:root .drawer.drawer[data-swap].is-in { transform: none; opacity: 1; clip-path: none; transition: none; }
+html:root .drawer[data-swap]:not(.is-in) > * { opacity: 0; }
+html:root .drawer[data-swap='next'].is-in > * { animation: card-next .2s cubic-bezier(.2, .8, .25, 1); }
+html:root .drawer[data-swap='back'].is-in > * { animation: card-back .2s cubic-bezier(.2, .8, .25, 1); }
 @keyframes card-next { from { opacity: 0; transform: translateX(16px); } }
 @keyframes card-back { from { opacity: 0; transform: translateX(-16px); } }
-
-/* порядок внутри: название → текст → «Читать целиком» → кнопки дела на нижнем краю (не уезжают с прокруткой) */
-html[data-ui='2'] .drawer-grip, html[data-ui='2'] .dghost-grip, html[data-ui='2'] .drawer-shade { display: none; }
-html[data-ui='2'] .drawer-head, html[data-ui='2'] .dghost-head { order: 0; margin-bottom: 8px; gap: 8px; }
-html[data-ui='2'] .drawer-head > div, html[data-ui='2'] .dghost-head > div { min-width: 0; flex: 1 1 auto; }
-html[data-ui='2'] .drawer-title, html[data-ui='2'] .dghost-title { font-size: 21px; line-height: 1.12; }
-html[data-ui='2'] .drawer-body, html[data-ui='2'] .dghost-body { order: 1; flex: 1 1 auto; }
-html[data-ui='2'] :is(.drawer-more, .dghost-more) { order: 2; }
-html[data-ui='2'] .drawer-acts, html[data-ui='2'] .dghost-acts {
+html:root .drawer-head, html:root .dghost-head { order: 0; margin-bottom: 8px; gap: 8px; }
+html:root .drawer-head > div, html:root .dghost-head > div { min-width: 0; flex: 1 1 auto; }
+html:root .drawer-title, html:root .dghost-title { font-size: 21px; line-height: 1.12; }
+html:root .drawer-body, html:root .dghost-body { order: 1; flex: 1 1 auto; }
+html:root :is(.drawer-more, .dghost-more) { order: 2; }
+html:root .drawer-acts, html:root .dghost-acts {
   order: 3; margin: 8px 0 0; padding: 10px 0 0; border-bottom: 0; border-top: 1px solid var(--c-line);
   max-height: 46vh; max-height: 46svh;
 }
 
 /* крестик вместо слова «Закрыть»: круг 32, нажимается 44 */
-html[data-ui='2'] .drawer-close, html[data-ui='2'] .dghost-close {
+html:root .drawer-close, html:root .dghost-close {
   position: relative; width: 44px; height: 44px; min-width: 44px; margin: -8px -10px -4px 0; padding: 0; border: 0; border-radius: 50%;
   background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, .07) 0 16px, transparent 16.5px); font-size: 0 !important;
 }
-html[data-ui='2'] :is(.drawer-close, .dghost-close)::before, html[data-ui='2'] :is(.drawer-close, .dghost-close)::after {
+html:root :is(.drawer-close, .dghost-close)::before, html:root :is(.drawer-close, .dghost-close)::after {
   content: ''; position: absolute; left: 50%; top: 50%; width: 13px; height: 1.6px; margin: -.8px 0 0 -6.5px; border-radius: 1px; background: var(--c-ink-soft);
 }
-html[data-ui='2'] :is(.drawer-close, .dghost-close)::before { transform: rotate(45deg); }
-html[data-ui='2'] :is(.drawer-close, .dghost-close)::after { transform: rotate(-45deg); }
+html:root :is(.drawer-close, .dghost-close)::before { transform: rotate(45deg); }
+html:root :is(.drawer-close, .dghost-close)::after { transform: rotate(-45deg); }
 
 /* «‹ откуда пришли»: шаг назад над названием */
-html[data-ui='2'] :is(.drawer-up, .dghost-up) {
+html:root :is(.drawer-up, .dghost-up) {
   appearance: none; display: block; max-width: 100%; min-height: 44px; margin: -12px 0 -6px -6px; padding: 0 10px 0 6px; border: 0; background: none;
   color: var(--c-ink-soft); font: 500 14px/44px var(--f-text); text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-html[data-ui='2'] :is(.drawer-up, .dghost-up)::before { content: '‹'; display: inline-block; margin-right: 7px; font: 400 22px/1 var(--f-text); vertical-align: -2px; color: var(--c-accent); }
-html[data-ui='2'] :is(.drawer-up, .dghost-up)[hidden] { display: none; }
+html:root :is(.drawer-up, .dghost-up)::before { content: '‹'; display: inline-block; margin-right: 7px; font: 400 22px/1 var(--f-text); vertical-align: -2px; color: var(--c-accent); }
+html:root :is(.drawer-up, .dghost-up)[hidden] { display: none; }
 
 /* длинный текст у плитки показан не весь: тает к низу, поверх растаявших строк стоит «Читать целиком» */
-html[data-ui='2'] :is(.drawer-body, .dghost-body).is-clip {
+html:root :is(.drawer-body, .dghost-body).is-clip {
   overflow: hidden;
   -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 62px), transparent calc(100% - 26px));
   mask-image: linear-gradient(180deg, #000 calc(100% - 62px), transparent calc(100% - 26px));
 }
-html[data-ui='2'] :is(.drawer-more, .dghost-more) {
+html:root :is(.drawer-more, .dghost-more) {
   appearance: none; flex: none; align-self: center; position: relative; z-index: 1; min-height: 44px; margin: -40px 0 -4px; padding: 14px 16px 0; border: 0; background: none;
   color: var(--c-accent); font: 600 14px/1 var(--f-text); text-align: center;
 }
-html[data-ui='2'] :is(.drawer-more, .dghost-more)::after { content: ''; display: inline-block; width: 7px; height: 7px; margin: 0 0 3px 8px; border: solid currentColor; border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); }
-html[data-ui='2'] :is(.drawer-more, .dghost-more)[hidden] { display: none; }
+html:root :is(.drawer-more, .dghost-more)::after { content: ''; display: inline-block; width: 7px; height: 7px; margin: 0 0 3px 8px; border: solid currentColor; border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); }
+html:root :is(.drawer-more, .dghost-more)[hidden] { display: none; }
 
 /* факты плашками (cards.js dressFacts): подпись над значением, в ряд */
-html[data-ui='2'] .tk-facts.is-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
-html[data-ui='2'] .tk-facts > .fact {
+html:root .tk-facts.is-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+html:root .tk-facts > .fact {
   display: grid; gap: 2px; min-width: 0; padding: 5px 10px 6px; border: 1px solid var(--c-line); border-radius: 12px; background: rgba(255, 255, 255, .035);
 }
-html[data-ui='2'] .tk-facts > .fact[hidden] { display: none; }
-html[data-ui='2'] .tk-facts > .fact > dt { font: 500 11px/1.15 var(--f-text); color: var(--c-ink-soft); }
-html[data-ui='2'] .tk-facts > .fact > dd { font: 500 14px/1.25 var(--f-text); }
+html:root .tk-facts > .fact[hidden] { display: none; }
+html:root .tk-facts > .fact > dt { font: 500 11px/1.15 var(--f-text); color: var(--c-ink-soft); }
+html:root .tk-facts > .fact > dd { font: 500 14px/1.25 var(--f-text); }
 /* длинное значение (список заклинаний посоха, свойства оружия) в плашку не влезает: оно стоит строкой во всю ширину
    под плашками, подпись над ним та же */
-html[data-ui='2'] .tk-facts > .fact.is-long { flex: 1 1 100%; order: 1; padding: 2px 2px 0; border: 0; border-radius: 0; background: none; }
-html[data-ui='2'] .tk-facts > .fact.is-long > dd { font: 400 14px/1.4 var(--f-text); }
+html:root .tk-facts > .fact.is-long { flex: 1 1 100%; order: 1; padding: 2px 2px 0; border: 0; border-radius: 0; background: none; }
+html:root .tk-facts > .fact.is-long > dd { font: 400 14px/1.4 var(--f-text); }
 
 /* слова с объяснением в тексте карточки: одно тихое подчёркивание вместо двойных и пунктирных разного цвета */
-html[data-ui='2'] :is(.drawer, .dghost) :is(.mk-desc, .mk-r) {
+html:root :is(.drawer, .dghost) :is(.mk-desc, .mk-r) {
   text-decoration: underline dotted; text-decoration-thickness: 1px; text-decoration-color: rgba(239, 231, 216, .4); text-underline-offset: .24em;
 }
 
 /* «Использовать» в карточке: компактная, стеклянная, по центру нижней полосы. Форма и размер одобрены Алексеем
    2026-12-22, цвет «нефрит» выбран им 2026-12-23 (картинка /mnt/project-files/бой-новый-вид/7-…). */
-html[data-ui='2'] :is(.drawer, .dghost) .go.use-btn {
+html:root :is(.drawer, .dghost) .go.use-btn {
   width: fit-content !important; flex: 0 0 auto !important; min-width: 178px; min-height: 44px !important; margin: 0 auto !important; padding: 0 18px !important;
   display: flex; align-items: center; justify-content: center; gap: 10px; border-radius: 14px;
   border: 1px solid rgba(130, 226, 186, .62); background: linear-gradient(180deg, rgba(74, 176, 136, .62), rgba(34, 112, 86, .55));
   box-shadow: inset 0 1px 0 rgba(214, 255, 236, .3), 0 3px 10px rgba(0, 0, 0, .35);
   color: #f4fff9 !important; font: 600 15px/1 var(--f-text) !important;
 }
-html[data-ui='2'] :is(.drawer, .dghost) .go.use-btn .use-btn-t { color: #f4fff9; }
-html[data-ui='2'] :is(.drawer, .dghost) .go.use-btn .use-btn-mark { background: none; padding: 0 0 0 10px; border-left: 1px solid rgba(214, 255, 236, .34); border-radius: 0; min-height: 18px; }
+html:root :is(.drawer, .dghost) .go.use-btn .use-btn-t { color: #f4fff9; }
+html:root :is(.drawer, .dghost) .go.use-btn .use-btn-mark { background: none; padding: 0 0 0 10px; border-left: 1px solid rgba(214, 255, 236, .34); border-radius: 0; min-height: 18px; }
 
 /* ══ ЗНАКИ ПЛИТКИ В ОПИСАНИИ (Алексей 2026-12-23: «если на плитке есть значок… в описании должно быть тоже упоминание
    этого значка с разъяснением… как с той же концентрацией. И так везде»). Строка под шапкой: тот же знак, что на
    плитке, рядом слова; нажатие отвечает подсказкой у слова. Что значит знак, решает tile.js tileMarks. ══ */
-html[data-ui='2'] :is(.drawer-marks, .dghost-marks) { margin-top: 3px; font: 400 14px/1.7 var(--f-text); color: var(--c-ink-soft); }
-html[data-ui='2'] :is(.drawer-marks, .dghost-marks)[hidden] { display: none; }
-html[data-ui='2'] .card-mk { cursor: pointer; border-radius: 4px; -webkit-tap-highlight-color: transparent; }
+html:root :is(.drawer-marks, .dghost-marks) { margin-top: 3px; font: 400 14px/1.7 var(--f-text); color: var(--c-ink-soft); }
+html:root :is(.drawer-marks, .dghost-marks)[hidden] { display: none; }
+html:root .card-mk { cursor: pointer; border-radius: 4px; -webkit-tap-highlight-color: transparent; }
 /* по одному знаку на строку: звено остаётся словом в строке текста (нажимается как слово-правило), строку рвёт перенос */
-html[data-ui='2'] .card-mk:not(:last-child)::after { content: '\A'; white-space: pre; }
-html[data-ui='2'] .card-mk-i { display: inline-flex; align-items: center; justify-content: center; min-width: 16px; height: 16px; margin-right: 6px; vertical-align: -3px; }
-html[data-ui='2'] .card-mk-i > * { margin: 0; vertical-align: 0; }
-html[data-ui='2'] .card-mk-i :is(.rs-left, .rs-cost) { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 3px; margin: 0; }
-html[data-ui='2'] .card-mk-i .pip, html[data-ui='2'] .card-mk-i .pip.rs.rs-ic { width: 13px; height: 13px; }
-html[data-ui='2'] .card-mk-i .rs-left b { font: 600 13px/1 var(--f-num, inherit); color: var(--c-ink); }
-html[data-ui='2'] .card-mk-i .tk-mk svg { width: 16px; height: 16px; }
-html[data-ui='2'] .card-mk-h { white-space: nowrap; }
-html[data-ui='2'] .card-mk-w { text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: .22em; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); }
-html[data-ui='2'] .card-mk[data-k='race'] .card-mk-w, html[data-ui='2'] .card-mk[data-k='left'] .card-mk-w { color: var(--c-ink); }
+html:root .card-mk:not(:last-child)::after { content: '\A'; white-space: pre; }
+html:root .card-mk-i { display: inline-flex; align-items: center; justify-content: center; min-width: 16px; height: 16px; margin-right: 6px; vertical-align: -3px; }
+html:root .card-mk-i > * { margin: 0; vertical-align: 0; }
+html:root .card-mk-i :is(.rs-left, .rs-cost) { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 3px; margin: 0; }
+html:root .card-mk-i .pip, html:root .card-mk-i .pip.rs.rs-ic { width: 13px; height: 13px; }
+html:root .card-mk-i .rs-left b { font: 600 13px/1 var(--f-num, inherit); color: var(--c-ink); }
+html:root .card-mk-i .tk-mk svg { width: 16px; height: 16px; }
+html:root .card-mk-h { white-space: nowrap; }
+html:root .card-mk-w { text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: .22em; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); }
+html:root .card-mk[data-k='race'] .card-mk-w, html:root .card-mk[data-k='left'] .card-mk-w { color: var(--c-ink); }
 /* круг в шапке: та же рамка с римской цифрой, что на плитке */
-html[data-ui='2'] :is(.drawer-sub, .dghost-sub) .mk-lvl .tk-lvl { display: inline-block; margin-right: 1px; vertical-align: 1px; }
+html:root :is(.drawer-sub, .dghost-sub) .mk-lvl .tk-lvl { display: inline-block; margin-right: 1px; vertical-align: 1px; }
 
 /* ══ ПОРЯДОК ВНУТРИ КАРТОЧКИ (Алексей 2026-12-23: «решение подачи понравилось, но то, что внутри, оставляет желать
-   лучшего… внутри тоже нужно навести порядок»). Правила для содержимого любой карточки версии 2.0:
+   лучшего… внутри тоже нужно навести порядок»). Правила для содержимого любой карточки:
    1. Кнопки трёх весов, все стеклянные, золота в карточке нет:
       ДЕЛО (.go) — нефрит, тот же вид, что у «Использовать»; сама по себе стоит компактно по центру;
       ТИХАЯ (.go-soft, .go-2) — прозрачное стекло с тонкой рамкой, слова цветом текста;
@@ -197,118 +193,118 @@ html[data-ui='2'] :is(.drawer-sub, .dghost-sub) .mk-lvl .tk-lvl { display: inlin
    3. Уход за вещью (под рукой, куда убрать, цена, выбросить) — одной строкой тихих кнопок (tabs/bag.js careBar).
    4. Край прокрутки тает: текст уходит под название и под кнопки дела мягко, а не обрезается по живому.
    Те же три веса у кнопок окошка-вопроса у кнопки (.app-notice-card: «Наложить» — дело, «Отмена» — тихая). ══ */
-html[data-ui='2'] :is(.drawer, .dghost, .app-notice-card) {
+html:root :is(.drawer, .dghost, .app-notice-card) {
   --k-glass: rgba(255, 255, 255, .055); --k-glass-on: rgba(243, 217, 164, .13); --k-line: rgba(239, 231, 216, .2);
   --k-jade-bg: linear-gradient(180deg, rgba(74, 176, 136, .62), rgba(34, 112, 86, .55)); --k-jade-line: rgba(130, 226, 186, .62); --k-jade-ink: #f4fff9;
 }
 
 /* 1. ДЕЛО */
-html[data-ui='2'] :is(.drawer, .dghost, .app-notice-card) .go:not(.go-soft):not(.go-2):not(.use-btn),
-html[data-ui='2'] :is(.drawer, .dghost) .bg-mini-gold {
+html:root :is(.drawer, .dghost, .app-notice-card) .go:not(.go-soft):not(.go-2):not(.use-btn),
+html:root :is(.drawer, .dghost) .bg-mini-gold {
   border: 1px solid var(--k-jade-line); border-radius: 14px; background: var(--k-jade-bg);
   box-shadow: inset 0 1px 0 rgba(214, 255, 236, .3), 0 3px 10px rgba(0, 0, 0, .35);
   color: var(--k-jade-ink) !important;
 }
-html[data-ui='2'] :is(.drawer, .dghost, .app-notice-card) .go:not(.go-soft):not(.go-2):not(.use-btn) { min-height: 44px; padding: 8px 18px; font: 600 15px/1.15 var(--f-text) !important; }
+html:root :is(.drawer, .dghost, .app-notice-card) .go:not(.go-soft):not(.go-2):not(.use-btn) { min-height: 44px; padding: 8px 18px; font: 600 15px/1.15 var(--f-text) !important; }
 /* компактная и по центру, как «Использовать» на нижнем краю; в ряду с другими кнопками или полем делит ряд как делила */
-html[data-ui='2'] :is(.drawer, .dghost, .app-notice-card) .go:not(.go-soft):not(.go-2):not(.use-btn) {
+html:root :is(.drawer, .dghost, .app-notice-card) .go:not(.go-soft):not(.go-2):not(.use-btn) {
   display: flex; align-items: center; justify-content: center; width: fit-content; min-width: min(178px, 100%); max-width: 100%; margin-inline: auto; justify-self: center;
 }
-html[data-ui='2'] :is(.drawer-acts, .dghost-acts) > .go:not(.go-soft):not(.go-2):not(.use-btn) { flex: 0 1 auto; }
-html[data-ui='2'] :is(.drawer, .dghost) :is(.ctl-row, .ft-pick-acts, .rp-acts, .we-btns, .ft-two, .bg-count) > .go:not(.go-soft):not(.go-2):not(.use-btn) { min-width: 0; margin-inline: 0; }
+html:root :is(.drawer-acts, .dghost-acts) > .go:not(.go-soft):not(.go-2):not(.use-btn) { flex: 0 1 auto; }
+html:root :is(.drawer, .dghost) :is(.ctl-row, .ft-pick-acts, .rp-acts, .we-btns, .ft-two, .bg-count) > .go:not(.go-soft):not(.go-2):not(.use-btn) { min-width: 0; margin-inline: 0; }
 /* нижняя полоса: подпись над кнопкой дела стоит по центру, как сама кнопка; у «липкой» строки окна своего фона нет */
-html[data-ui='2'] :is(.drawer-acts, .dghost-acts) > :is(p, .drawer-foot, .ft-note), html[data-ui='2'] :is(.drawer-acts, .dghost-acts) .cond-sum { text-align: center; }
-html[data-ui='2'] :is(.drawer-acts, .dghost-acts) .ft-sticky { position: static; padding: 0; background: none; }
-html[data-ui='2'] :is(.drawer-acts, .dghost-acts) .cond-sum { margin: 0 2px 6px; }
+html:root :is(.drawer-acts, .dghost-acts) > :is(p, .drawer-foot, .ft-note), html:root :is(.drawer-acts, .dghost-acts) .cond-sum { text-align: center; }
+html:root :is(.drawer-acts, .dghost-acts) .ft-sticky { position: static; padding: 0; background: none; }
+html:root :is(.drawer-acts, .dghost-acts) .cond-sum { margin: 0 2px 6px; }
 /* «Настройки»: переходы («Имя и портрет», «Выйти в начальное меню») — тихие, это не дело */
-html[data-ui='2'] :is(.drawer, .dghost) .menu-go {
+html:root :is(.drawer, .dghost) .menu-go {
   min-height: 44px; border: 1px solid var(--k-line); border-radius: 12px; background: var(--k-glass); color: var(--c-ink); font: 500 15px/1.15 var(--f-text);
 }
-html[data-ui='2'] :is(.drawer, .dghost, .app-notice-card) .go.is-armed, html[data-ui='2'] :is(.drawer, .dghost, .app-notice-card) .go.is-sure:not(.go-soft) {
+html:root :is(.drawer, .dghost, .app-notice-card) .go.is-armed, html:root :is(.drawer, .dghost, .app-notice-card) .go.is-sure:not(.go-soft) {
   border-color: rgba(255, 170, 150, .6); background: var(--c-warn); color: #fff6f2 !important;
 }
 /* ТИХАЯ */
-html[data-ui='2'] :is(.drawer, .dghost, .app-notice-card) .go.go-soft {
+html:root :is(.drawer, .dghost, .app-notice-card) .go.go-soft {
   min-height: 44px; padding: 8px 14px; border: 1px solid var(--k-line); border-radius: 12px; background: var(--k-glass); box-shadow: none;
   color: var(--c-ink) !important; font: 500 15px/1.15 var(--f-text) !important;
 }
-html[data-ui='2'] :is(.drawer, .dghost, .app-notice-card) .go.go-2 {
+html:root :is(.drawer, .dghost, .app-notice-card) .go.go-2 {
   min-height: 44px; padding: 8px 14px; border: 1px solid var(--k-line) !important; border-radius: 12px; background: var(--k-glass) !important; box-shadow: none;
   font: 500 15px/1.15 var(--f-text) !important;
 }
-html[data-ui='2'] :is(.drawer, .dghost) .go.go-soft.is-on { border-color: rgba(243, 217, 164, .6); background: var(--k-glass-on); color: var(--c-accent) !important; }
+html:root :is(.drawer, .dghost) .go.go-soft.is-on { border-color: rgba(243, 217, 164, .6); background: var(--k-glass-on); color: var(--c-accent) !important; }
 /* ОПАСНАЯ */
-html[data-ui='2'] :is(.drawer, .dghost) .go.bg-drop { color: #f0a394 !important; }
-html[data-ui='2'] :is(.drawer, .dghost) .go.bg-drop.is-sure { border-color: rgba(255, 170, 150, .6); background: var(--c-warn); color: #fff6f2 !important; }
+html:root :is(.drawer, .dghost) .go.bg-drop { color: #f0a394 !important; }
+html:root :is(.drawer, .dghost) .go.bg-drop.is-sure { border-color: rgba(255, 170, 150, .6); background: var(--c-warn); color: #fff6f2 !important; }
 /* счёт штук: те же тихие стёкла */
-html[data-ui='2'] :is(.drawer, .dghost) .bg-step { border: 1px solid var(--k-line); border-radius: 12px; background: var(--k-glass); }
-html[data-ui='2'] :is(.drawer, .dghost) .bg-count { margin: 10px 0 0; }
+html:root :is(.drawer, .dghost) .bg-step { border: 1px solid var(--k-line); border-radius: 12px; background: var(--k-glass); }
+html:root :is(.drawer, .dghost) .bg-count { margin: 10px 0 0; }
 
 /* 2. блоки под текстом: одна мера отступов и одна тонкая черта */
-html[data-ui='2'] :is(.drawer, .dghost) .bg-own { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--c-line); }
+html:root :is(.drawer, .dghost) .bg-own { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--c-line); }
 /* «Читать полностью» у текста вещи — тем же видом, что «Читать целиком» у карточки */
-html[data-ui='2'] :is(.drawer, .dghost) .bg-text .bg-text-more { padding: 6px 0; color: var(--c-accent); font: 600 14px/1 var(--f-text); text-decoration: none; }
-html[data-ui='2'] :is(.drawer, .dghost) .bg-text .bg-text-more::after { content: ''; display: inline-block; width: 7px; height: 7px; margin: 0 0 3px 8px; border: solid currentColor; border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); }
+html:root :is(.drawer, .dghost) .bg-text .bg-text-more { padding: 6px 0; color: var(--c-accent); font: 600 14px/1 var(--f-text); text-decoration: none; }
+html:root :is(.drawer, .dghost) .bg-text .bg-text-more::after { content: ''; display: inline-block; width: 7px; height: 7px; margin: 0 0 3px 8px; border: solid currentColor; border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); }
 
 /* 3. СТРОКА УХОДА ЗА ВЕЩЬЮ (tabs/bag.js careBar): места постоянные, раскрыта одна часть */
-html[data-ui='2'] .it-care { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--c-line); }
-html[data-ui='2'] .it-care-row { display: flex; flex-wrap: wrap; gap: 6px; }
-html[data-ui='2'] :is(.drawer, .dghost) .it-care .it-care-row > button {
+html:root .it-care { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--c-line); }
+html:root .it-care-row { display: flex; flex-wrap: wrap; gap: 6px; }
+html:root :is(.drawer, .dghost) .it-care .it-care-row > button {
   appearance: none; flex: 1 1 auto; width: auto; min-width: 44px; min-height: 44px; margin: 0; padding: 6px 8px;
   display: inline-flex; align-items: center; justify-content: center; gap: 5px;
   border: 1px solid var(--k-line); border-radius: 12px; background: var(--k-glass); box-shadow: none;
   color: var(--c-ink) !important; font: 500 14px/1.1 var(--f-text) !important; white-space: nowrap;
 }
-html[data-ui='2'] .it-care-f::after { content: ''; flex: none; width: 6px; height: 6px; margin-top: -3px; border: solid var(--c-ink-soft); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); transition: transform .14s ease; }
-html[data-ui='2'] .it-care-f.is-on::after { margin-top: 3px; transform: rotate(-135deg); border-color: currentColor; }
-html[data-ui='2'] :is(.drawer, .dghost) .it-care .it-care-row > button.is-on { border-color: rgba(243, 217, 164, .6); background: var(--k-glass-on); color: var(--c-accent) !important; }
+html:root .it-care-f::after { content: ''; flex: none; width: 6px; height: 6px; margin-top: -3px; border: solid var(--c-ink-soft); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); transition: transform .14s ease; }
+html:root .it-care-f.is-on::after { margin-top: 3px; transform: rotate(-135deg); border-color: currentColor; }
+html:root :is(.drawer, .dghost) .it-care .it-care-row > button.is-on { border-color: rgba(243, 217, 164, .6); background: var(--k-glass-on); color: var(--c-accent) !important; }
 /* узкий телефон: четыре кнопки остаются в одну строку без уголков (раскрытая и так подсвечена). Мера: с уголками
    строке нужно 333 точки, без них 292; у карточки на экране 390 их 344, на экране 360 — 314 */
 @media (max-width: 389px) {
-  html[data-ui='2'] .it-care-f::after { display: none; }
+  html:root .it-care-f::after { display: none; }
 }
-html[data-ui='2'] .it-care-p { margin-top: 8px; padding: 10px 12px 12px; border: 1px solid var(--c-line); border-radius: 12px; background: rgba(255, 255, 255, .03); }
-html[data-ui='2'] .it-care-p[hidden] { display: none; }
-html[data-ui='2'] .it-care-p > .bg-own { margin: 0; padding: 0; border: 0; }
-html[data-ui='2'] .it-care-p > .bg-sell > .tk-field-n:first-child { display: none; } /* название части уже на кнопке строки */
-html[data-ui='2'] .it-care-p > .go:first-child, html[data-ui='2'] .it-care-p > .bg-boxes:first-child { margin-top: 0; }
-html[data-ui='2'] .it-care-p .drawer-text { font-size: 14px; line-height: 1.4; }
-html[data-ui='2'] .it-care-p .drawer-text:last-child, html[data-ui='2'] .it-care-p .tip-row:last-child { margin-bottom: 0; }
+html:root .it-care-p { margin-top: 8px; padding: 10px 12px 12px; border: 1px solid var(--c-line); border-radius: 12px; background: rgba(255, 255, 255, .03); }
+html:root .it-care-p[hidden] { display: none; }
+html:root .it-care-p > .bg-own { margin: 0; padding: 0; border: 0; }
+html:root .it-care-p > .bg-sell > .tk-field-n:first-child { display: none; } /* название части уже на кнопке строки */
+html:root .it-care-p > .go:first-child, html:root .it-care-p > .bg-boxes:first-child { margin-top: 0; }
+html:root .it-care-p .drawer-text { font-size: 14px; line-height: 1.4; }
+html:root .it-care-p .drawer-text:last-child, html:root .it-care-p .tip-row:last-child { margin-bottom: 0; }
 
 /* 4. край прокрутки (cards.js edgeFade) */
-html[data-ui='2'] .drawer-body:not(.is-clip) { --ft: 0px; --fb: 0px; }
-html[data-ui='2'] .drawer-body:not(.is-clip).is-cut-top { --ft: 18px; }
-html[data-ui='2'] .drawer-body:not(.is-clip).is-cut-end { --fb: 18px; }
-html[data-ui='2'] .drawer-body:not(.is-clip):is(.is-cut-top, .is-cut-end) {
+html:root .drawer-body:not(.is-clip) { --ft: 0px; --fb: 0px; }
+html:root .drawer-body:not(.is-clip).is-cut-top { --ft: 18px; }
+html:root .drawer-body:not(.is-clip).is-cut-end { --fb: 18px; }
+html:root .drawer-body:not(.is-clip):is(.is-cut-top, .is-cut-end) {
   -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 var(--ft), #000 calc(100% - var(--fb)), transparent 100%);
   mask-image: linear-gradient(180deg, transparent 0, #000 var(--ft), #000 calc(100% - var(--fb)), transparent 100%);
 }
 
 /* ── вопрос у кнопки (cards.js placeAsk; окошко notice в tabs/fight.js): встаёт нижним краем на нажатую кнопку и
    раскрывается от неё вверх; уходит створками, как карточка ── */
-html[data-ui='2'] .app-notice[data-at] { align-items: flex-end; padding-bottom: var(--nb, 10px); }
-html[data-ui='2'] .app-notice[data-at] .app-notice-card {
+html:root .app-notice[data-at] { align-items: flex-end; padding-bottom: var(--nb, 10px); }
+html:root .app-notice[data-at] .app-notice-card {
   max-height: 100%; border-radius: 18px; border: var(--frame-strong);
   transform: translateY(12px); clip-path: inset(100% -60px -60px -60px); transition: none;
 }
-html[data-ui='2'] .app-notice[data-at].is-on .app-notice-card {
+html:root .app-notice[data-at].is-on .app-notice-card {
   transform: none; clip-path: inset(-60px -60px -60px -60px);
   transition: clip-path .24s cubic-bezier(.2, .8, .25, 1), transform .24s cubic-bezier(.2, .8, .25, 1);
 }
-html[data-ui='2'] .app-notice[data-at].is-off { transition-duration: var(--leave); transition-timing-function: linear; }
-html[data-ui='2'] .app-notice[data-at].is-off .app-notice-card {
+html:root .app-notice[data-at].is-off { transition-duration: var(--leave); transition-timing-function: linear; }
+html:root .app-notice[data-at].is-off .app-notice-card {
   position: relative; transform: none; clip-path: inset(-60px); transition: none;
   animation: card-shut var(--leave) linear forwards;
 }
 /* кромка идёт внутри окошка: у него своя прокрутка, наружу за край ей нельзя */
-html[data-ui='2'] .app-notice[data-at].is-off .app-notice-card::after {
+html:root .app-notice[data-at].is-off .app-notice-card::after {
   content: ''; position: absolute; left: 0; right: 0; top: 0; bottom: 0;
   border: 1px solid var(--c-line-strong); border-width: 1px 0; border-radius: 17px; pointer-events: none;
   animation: card-shut-rim var(--leave) linear forwards;
 }
 
 /* ── подсказка у слова (hint.js) ── */
-html[data-ui='2'] .card-hint {
+html:root .card-hint {
   position: absolute; z-index: 44; box-sizing: border-box; width: max-content; max-width: min(304px, calc(100% - 20px));
   padding: 10px 13px 11px; border: 1px solid var(--c-line-strong); border-radius: 14px; background: #2c2738; color: var(--c-ink);
   box-shadow: 0 10px 26px rgba(0, 0, 0, .58);
@@ -316,27 +312,27 @@ html[data-ui='2'] .card-hint {
   opacity: 0; transform: translateY(7px) scale(.95); transform-origin: var(--tx, 50%) 100%;
   transition: transform .15s cubic-bezier(.2, .8, .25, 1), opacity .1s linear;
 }
-html[data-ui='2'] .card-hint[data-side='down'] { transform: translateY(-7px) scale(.95); transform-origin: var(--tx, 50%) 0; }
-html[data-ui='2'] .card-hint.is-in { opacity: 1; transform: none; }
-html[data-ui='2'] .card-hint.is-out { opacity: 1; transform: none; transition: none; animation: hint-shut .17s linear forwards; pointer-events: none; }
-html[data-ui='2'] .card-hint-t { display: block; margin: 0 0 3px; font: 600 15px/1.2 var(--f-text); color: var(--c-ink); }
-html[data-ui='2'] .card-hint-x { margin: 0; font: 400 14px/1.4 var(--f-text); color: var(--c-ink); }
-html[data-ui='2'] .card-hint-more {
+html:root .card-hint[data-side='down'] { transform: translateY(-7px) scale(.95); transform-origin: var(--tx, 50%) 0; }
+html:root .card-hint.is-in { opacity: 1; transform: none; }
+html:root .card-hint.is-out { opacity: 1; transform: none; transition: none; animation: hint-shut .17s linear forwards; pointer-events: none; }
+html:root .card-hint-t { display: block; margin: 0 0 3px; font: 600 15px/1.2 var(--f-text); color: var(--c-ink); }
+html:root .card-hint-x { margin: 0; font: 400 14px/1.4 var(--f-text); color: var(--c-ink); }
+html:root .card-hint-more {
   appearance: none; display: block; min-height: 44px; margin: 2px -8px -11px; padding: 0 8px; border: 0; background: none;
   color: var(--c-accent); font: 600 14px/1 var(--f-text); text-align: left;
 }
-html[data-ui='2'] .card-hint-more::after { content: '›'; margin-left: 6px; font-size: 17px; }
-html[data-ui='2'] .card-hint-tail {
+html:root .card-hint-more::after { content: '›'; margin-left: 6px; font-size: 17px; }
+html:root .card-hint-tail {
   position: absolute; left: calc(var(--tx, 50%) - 7px); bottom: -8px; width: 14px; height: 14px; background: #2c2738;
   border: solid var(--c-line-strong); border-width: 0 1px 1px 0; transform: rotate(45deg); border-radius: 0 0 3px 0;
 }
-html[data-ui='2'] .card-hint[data-side='down'] .card-hint-tail { bottom: auto; top: -8px; border-width: 1px 0 0 1px; border-radius: 3px 0 0 0; }
+html:root .card-hint[data-side='down'] .card-hint-tail { bottom: auto; top: -8px; border-width: 1px 0 0 1px; border-radius: 3px 0 0 0; }
 /* слово, у которого открыта подсказка */
-html[data-ui='2'] .is-hint-on { background: rgba(243, 217, 164, .2); box-shadow: 0 0 0 3px rgba(243, 217, 164, .2); border-radius: 4px; }
+html:root .is-hint-on { background: rgba(243, 217, 164, .2); box-shadow: 0 0 0 3px rgba(243, 217, 164, .2); border-radius: 4px; }
 
 /* ── «бульк» в конце схлопывания карточки (plop.js): щель стянулась в точку, от точки разошёлся один круг.
    Слой над карточкой, но под окном броска ── */
-html[data-ui='2'] .card-plop { --t0: calc(var(--leave) - .012s); --t1: calc(var(--t0) + .11s); position: absolute; z-index: 23; width: 0; height: 0; pointer-events: none; }
+html:root .card-plop { --t0: calc(var(--leave) - .012s); --t1: calc(var(--t0) + .11s); position: absolute; z-index: 23; width: 0; height: 0; pointer-events: none; }
 .card-plop i { position: absolute; display: block; }
 .card-plop-slit {
   left: calc(var(--w) / -2); top: -1px; width: var(--w); height: 2px; border-radius: 1px; opacity: 0;
@@ -355,12 +351,12 @@ html[data-ui='2'] .card-plop { --t0: calc(var(--leave) - .012s); --t1: calc(var(
 @keyframes plop-ring { 0% { opacity: 1; transform: scale(.12); animation-timing-function: cubic-bezier(.2, .6, .5, 1); } 40% { opacity: .75; transform: scale(.68); } 100% { opacity: 0; transform: scale(1); } }
 
 @media (prefers-reduced-motion: reduce) {
-  html[data-ui='2'] .drawer, html[data-ui='2'] .dghost, html[data-ui='2'] .card-hint, html[data-ui='2'] .card-spot,
-  html[data-ui='2'] .app-notice[data-at] .app-notice-card { transition: none !important; }
-  html[data-ui='2'] .drawer[data-swap].is-in > * { animation: none; }
+  html:root .drawer, html:root .dghost, html:root .card-hint, html:root .card-spot,
+  html:root .app-notice[data-at] .app-notice-card { transition: none !important; }
+  html:root .drawer[data-swap].is-in > * { animation: none; }
   /* без движения уходящее снимается сразу (drawer.js, hint.js и окошко вопроса видят, что движения нет) */
-  html[data-ui='2'] .drawer.drawer.is-out, html[data-ui='2'] .card-hint.is-out,
-  html[data-ui='2'] .app-notice[data-at].is-off .app-notice-card { animation: none; opacity: 0; }
-  html[data-ui='2'] .card-plop { display: none; }
-  html[data-ui='2'] .drawer.drawer.is-out::after, html[data-ui='2'] .app-notice[data-at].is-off .app-notice-card::after { animation: none; }
+  html:root .drawer.drawer.is-out, html:root .card-hint.is-out,
+  html:root .app-notice[data-at].is-off .app-notice-card { animation: none; opacity: 0; }
+  html:root .card-plop { display: none; }
+  html:root .drawer.drawer.is-out::after, html:root .app-notice[data-at].is-off .app-notice-card::after { animation: none; }
 }

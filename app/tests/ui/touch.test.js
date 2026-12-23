@@ -21,23 +21,25 @@ const swipe = (page, x0, x1, y0 = 400) => page.evaluate(([x0, x1, y0]) => {
   t.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [at(x1)] }));
 }, [x0, x1, y0]);
 
-/** Своя запись на «Отыгрыше» через окно (как игрок). @param {import('playwright').Page} page @param {string} cat @param {string} n @param {boolean} [chip] */
-const addNote = async (page, cat, n, chip = false) => {
-  await page.tap('.rp-add');
-  await page.waitForSelector('.rp-form');
-  if (chip) await page.tap(`.rp-cat-chips .ft-chip[data-cat="${cat}"]`);
-  else await page.fill('.rp-in[name="cat"]', cat);
-  await page.fill('.rp-in[name="n"]', n);
-  await page.fill('.rp-notes-ta', 'Текст записи.');
-  await page.tap('.drawer-body .go');
-  await page.waitForSelector('.rp-acts');
-  await page.tap('.drawer-close');
+/** Своя запись на «Отыгрыше» через окно (как игрок). @param {import('playwright').Page} page @param {string} cat @param {string} n */
+const addNote = async (page, cat, n) => {
+  await page.tap('.rl-add');
+  await page.waitForSelector('.rl-form');
+  const ready = page.locator(`.rl-form .ft-chip[data-cat="${cat}"]`);
+  if (await ready.count()) await ready.tap();
+  else {
+    await page.locator('.rl-form .ft-chip', { hasText: 'Своя' }).tap();
+    await page.fill('.drawer.is-in [name="cat"]', cat);
+  }
+  await page.fill('.drawer.is-in [name="n"]', n);
+  await page.fill('.drawer.is-in [name="text"]', 'Текст записи.');
+  await page.locator('.drawer.is-in .go', { hasText: 'Сохранить' }).tap();
   await page.waitForSelector('.drawer-layer', { state: 'hidden' });
 };
 /** @param {import('playwright').Page} page */
 const someNotes = async (page) => {
   await addNote(page, 'Люди', 'Трактирщик Орм');
-  await addNote(page, 'Люди', 'Капитан стражи', true);
+  await addNote(page, 'Люди', 'Капитан стражи');
   await addNote(page, 'Слухи', 'Башня у реки');
 };
 
@@ -48,7 +50,7 @@ const SCENES = [
   ...['char', 'fight', 'bag', 'gear'].map((t) => /** @type {[string, string]} */ ([`друидка, вкладка ${t}`, `hero=druid&tab=${t}`])),
   ['большая сумка', 'hero=hoard&tab=bag'],
   ['окно «Состояния»', 'tab=char', async (page) => {
-    await page.tap('.cond-all');
+    await page.tap('.p2-cond');
     await page.locator('.cond-tiles').waitFor();
     await page.tap('.cond-tile[data-cond="poisoned"]');
     await page.waitForTimeout(350);
@@ -61,14 +63,14 @@ const SCENES = [
   ['мои записи', 'tab=talk', someNotes],
   ['окно записи', 'tab=talk', async (page) => {
     await someNotes(page);
-    await page.tap('.rp-tile >> nth=0');
-    await page.waitForSelector('.rp-acts');
+    await page.tap('.rl-row >> nth=0');
+    await page.waitForSelector('.rp-del');
     await page.waitForTimeout(350);
   }],
   ['новая запись', 'tab=talk', async (page) => {
     await someNotes(page);
-    await page.tap('.rp-add');
-    await page.waitForSelector('.rp-form');
+    await page.tap('.rl-add');
+    await page.waitForSelector('.rl-form');
     await page.waitForTimeout(350);
   }],
   ['левая шторка', 'tab=talk', async (page) => {
@@ -78,8 +80,9 @@ const SCENES = [
   ['окно усиления', 'tab=talk', async (page) => {
     await swipe(page, 40, 260);
     await page.locator('.side[data-fit="1"]').waitFor();
-    if (await page.locator('.side.is-two').count()) await page.locator('.side-go').click();
-    await page.locator('.side-boost .side-act').first().click();
+    await page.locator('.s2-boosts').click();
+    await page.waitForTimeout(600);
+    await page.locator('.side-act').first().click();
     await page.locator('.side-info-sheet').waitFor();
     await page.waitForTimeout(400);
   }],

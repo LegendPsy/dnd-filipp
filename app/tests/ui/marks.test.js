@@ -76,9 +76,14 @@ test('разметка: состояние по нажатию, «Назад», 
   assert.equal(await body.locator('.mk-save').last().textContent(), 'делает спасбросок Мудрости');
   assert.equal(await body.locator('.mk-end .mk-end-h').last().textContent(), 'Когда кончается');
   assert.equal(await body.locator('.mk-end').last().locator('.mk-dur').count(), 1, 'в плашке «через час» помечено');
+  await body.locator('button.mk-cnd[data-tip="charmed"]').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(200); // прокрутка убирает подсказку: сначала докатить, потом нажать
   await body.locator('button.mk-cnd[data-tip="charmed"]').click();
+  await page.locator('.card-hint.is-in').waitFor();
+  await page.waitForTimeout(350); // подсказка раскрылась
+  await page.locator('.card-hint.is-in .card-hint-more').click(); // слово отвечает подсказкой, «Подробнее» — страница правила
   await page.waitForFunction(() => document.querySelector('.drawer-title')?.textContent === 'Очарованный');
-  await page.locator('.drawer-body .go', { hasText: 'Назад' }).click();
+  await page.locator('.drawer-up').click();
   await page.waitForFunction(() => document.querySelector('.drawer-title')?.textContent === 'Огненный снаряд');
   // вернулась та же страница, а не собранная заново: дописанный текст на месте
   assert.equal(await body.locator('.mk-end .mk-end-h').last().textContent(), 'Когда кончается');
@@ -128,7 +133,7 @@ test('разметка: кнопки видов урона в «Ранили» �
   await page.screenshot({ path: join(OUT_DIR, 'marks-hurt-chips.png') });
   await page.goto(server.appUrl + 'stand/sheet/?tab=char');
   assert.equal(await waitReady(page), '1');
-  assert.equal(await page.locator('.ch-qdef .ch-qt.mk-tag[data-dmg="fire"] svg.mk-g').count(), 1, 'сопротивление огню: знак огня');
+  assert.equal(await page.locator('.p2-top .mk-tag[data-dmg="fire"] svg.mk-g').count() >= 1, true, 'сопротивление огню: знак огня');
   assert.deepEqual(errors, []);
   await ctx.close();
 });

@@ -8,13 +8,11 @@ export const OUT_DIR = fileURLToPath(new URL('../out/', import.meta.url));
 mkdirSync(OUT_DIR, { recursive: true });
 
 /**
- * Браузер проверок. Окно бросков (3D-лоток, engine/ui/tray.js) встаёт поверх листа после каждого броска;
+ * Браузер проверок. Окно бросков («Бросок на листе», engine/ui/roll2.js) встаёт поверх листа после каждого броска;
  * проверки экранов жмут броски подряд, поэтому лоток в них выключен (APP_TRAY_OFF). Свои проверки лотка:
  * launch({ tray: true }). После броска лоток ждёт нажатия «Закрыть» или ответа (Алексей 2026-12-19);
  * APP_TRAY_STAY остался безвредным флагом старых проверок, проверка ухода — launch({ tray: true, leave: true }).
- * Версия вида: проверки идут в нынешнем виде. Те же проверки в версии 2.0 (engine/ui/ver.js): launch({ ui: '2' })
- * или запуск с переменной APP_UI=2 (так обходы окон гоняются по новой подаче описаний без второй копии проверок).
- * @param {{tray?: boolean, leave?: boolean, ui?: string}} [o]
+ * @param {{tray?: boolean, leave?: boolean}} [o]
  */
 export async function launch(o = {}) {
   const b = await chromium.launch();
@@ -22,12 +20,10 @@ export async function launch(o = {}) {
   const off = o.tray
     ? () => { /** @type {any} */ (globalThis).APP_TRAY_STAY = true; }
     : () => { /** @type {any} */ (globalThis).APP_TRAY_OFF = true; };
-  const ui = o.ui || process.env.APP_UI || '';
   const ctx = b.newContext.bind(b);
   b.newContext = async (opts) => {
     const c = await ctx(opts);
     await c.addInitScript(off);
-    if (ui) await c.addInitScript((v) => { try { localStorage.setItem('app-ui-ver', v); } catch { /* хранилище закрыто */ } }, ui);
     return c;
   };
   b.newPage = async (opts) => {
@@ -109,22 +105,8 @@ export async function waitWorker(page) {
 }
 
 /**
- * Правая шторка: открыть раздел (ленту снизу), в котором лежит элемент, — разделы стоят рядом и переключаются
- * только нажатием (Алексей 2026-12-14). @param {import('playwright').Locator} loc
- */
-export async function showMagic(loc) {
-  const moved = await loc.evaluate((e) => {
-    const key = e.closest('.mg-sec')?.getAttribute('data-sec');
-    const tab = /** @type {HTMLElement | null} */ (document.querySelector(`.mg-tab[data-page="${key}"]:not(.is-on)`));
-    tab?.click();
-    return !!tab;
-  });
-  if (moved) await loc.page().waitForTimeout(450);
-}
-
-/**
- * Открыть правую шторку «Умения и магия» свайпом влево и нажать в ней то, где есть текст n (нужный раздел
- * откроется сам). Так проверки находят то, что не поместилось на «Бое»: в поле действия плитки «ещё» нет
+ * Открыть правую шторку «Умения и магия» свайпом влево и нажать в ней то, где есть текст n (лист
+ * докатится сам). Так проверки находят то, что не поместилось на «Бое»: в поле действия плитки «ещё» нет
  * (Алексей 2026-12-14), всё остальное — в правой шторке. n — текст кнопки, или {css} — селектор внутри шторки.
  * @param {import('playwright').Page} page @param {string | RegExp | {css: string}} n
  */
@@ -138,8 +120,7 @@ export async function tapInMagic(page, n) {
   });
   await page.locator('.mg-layer.is-open').waitFor();
   await page.waitForTimeout(400);
-  const loc = (typeof n === 'object' && 'css' in n ? page.locator('.mg ' + n.css) : page.locator('.mg button', { hasText: n })).first();
-  await showMagic(loc);
+  const loc = (typeof n === 'object' && 'css' in n ? page.locator('.mg2 ' + n.css) : page.locator('.mg2 button', { hasText: n })).first();
   await loc.click();
 }
 

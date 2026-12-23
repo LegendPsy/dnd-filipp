@@ -39,7 +39,6 @@ import { tierOf, inspReroll } from '../../core/derive.js';
 import { raceGlyph } from '../race-signs.js';
 import { classGlyph } from '../class-signs.js';
 import { actsOf } from '../drawer.js';
-import { isV2 } from '../ver.js';
 import { tabIcon } from '../magic-tabs.js';
 import { placeAsk } from '../cards.js';
 import { fightPlaces, fightAttacks, fightMore, fightSpell, attackCost, heldWeapon, grantOk } from '../../core/places.js';
@@ -1342,7 +1341,7 @@ export function concAsk(ctx, out, cmd, go, _back) {
  */
 export function notice(from, o) {
   const host = /** @type {HTMLElement} */ (from.closest('.app-notice')?.parentElement
-    || from.closest('.drawer-layer, .side-layer, .tray-layer')?.parentElement
+    || from.closest('.drawer-layer, .side-layer, .r2-layer')?.parentElement
     || document.querySelector('.drawer-layer')?.parentElement || document.body);
   const open = /** @type {any} */ (host.querySelector(':scope > .app-notice:not(.is-off) > .app-notice-card'));
   if (open?.step) { open.step(o); return open; }
@@ -1355,8 +1354,8 @@ export function notice(from, o) {
       gone = true;
       layer.classList.remove('is-on');
       layer.classList.add('is-off');
-      // нынешний вид: уходит тем же путём, каким пришло; версия 2.0: смыкается к своей середине, как карточка (cards.css)
-      setTimeout(() => layer.remove(), isV2() ? 280 : 200);
+      // смыкается к своей середине, как карточка (cards.css)
+      setTimeout(() => layer.remove(), 280);
     }
     then();
   };
@@ -1386,7 +1385,7 @@ export function notice(from, o) {
       const h1 = card.offsetHeight;
       card.animate?.([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: 220, easing: 'cubic-bezier(.3, 1.2, .5, 1)' });
       inner.animate?.([{ opacity: 0, transform: 'translateX(18px)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'ease-out' });
-      if (isV2()) placeAsk(layer, card); // версия 2.0: новый шаг выше прежнего — окошко остаётся на экране
+      placeAsk(layer, card); // новый шаг выше прежнего — окошко остаётся на экране
     }
   };
   card.step(o);
@@ -1403,8 +1402,8 @@ export function notice(from, o) {
     if (e.target instanceof Element && e.target.closest('[data-desc], [data-tip]')) card.close();
   });
   host.append(layer);
-  // версия 2.0: вопрос встаёт у нажатой кнопки и раскрывается от неё, а не опускается с верхнего края (engine/ui/cards.js)
-  if (isV2()) placeAsk(layer, card);
+  // вопрос встаёт у нажатой кнопки и раскрывается от неё (engine/ui/cards.js)
+  placeAsk(layer, card);
   requestAnimationFrame(() => layer.classList.add('is-on'));
   return card;
 }
@@ -1835,7 +1834,8 @@ function fixHeight(box, stack) {
   const layer = /** @type {HTMLElement|null} */ (box.closest('.drawer-layer'));
   const hidden = !!layer?.hidden;
   if (layer && hidden) layer.hidden = false;
-  const h = stack.getBoundingClientRect().height;
+  // высота содержимого, а не самой ячейки: предел высоты карточки, пока её не поставили, другой, и ячейка выходила ниже
+  const h = Math.max(...[...stack.children].map((p) => p.scrollHeight));
   if (layer && hidden) layer.hidden = true;
   if (h > 0) stack.style.flexBasis = `${Math.ceil(h)}px`;
   for (const p of [...stack.children]) if (p.classList.contains('hp-ghost')) p.remove();
@@ -2573,7 +2573,7 @@ function atkAllSheet(ctx, list) {
 }
 
 /**
- * Шаги сейчас в окне применения версии 2.0 (roll2.js): узел переехал из карточки в панель окна. Там кнопки шага стоят
+ * Шаги сейчас в окне применения (roll2.js): узел переехал из карточки в панель окна. Там кнопки шага стоят
  * внизу окна, числа бросков — на стекле над панелью, поэтому шаг не повторяет их у себя.
  * @param {Element} flow
  */
@@ -2676,7 +2676,7 @@ function atkSheet(ctx, a, mode = {}) {
         if (a.twfNo && !mode.off) box.append(el('p', 'drawer-foot', a.twfNo));
         const flow = el('div', 'ft-flow');
         top.append(flow);
-        // версия 2.0: с первого броска шаги переезжают в окно применения и живут там до конца (sheet.js useFlow)
+        // с первого броска шаги переезжают в окно применения и живут там до конца (sheet.js useFlow)
         ctx.useFlow?.(flow, {
           name,
           // та же плитка, что на «Бое» (снятая до нажатия: трата на ней ещё не погашена); нажатие — описание в окне
@@ -2766,7 +2766,7 @@ function hitStep(ctx, flow, a, base) {
   flow.replaceChildren();
   useMark(flow, true, 0);
   const redo = () => hitStep(ctx, flow, a, base);
-  // версия 2.0 с окном применения: преимущество и помеху выбирают в окне у кубика («Мастер сказал»), второго ряда нет
+  // преимущество и помеху выбирают в окне у кубика («Мастер сказал»), второго ряда нет
   if (!ctx.useOn?.()) flow.append(modeRow(ctx, redo));
   const fl = foeLine(ctx);
   if (fl) flow.append(el('p', 'drawer-foot', fl));
@@ -2932,7 +2932,7 @@ function hitResult(ctx, flow, a, base, roll, afterMiss) {
 }
 
 /**
- * Место числа броска в шторке: лоток, уходя, переносит туда своё число (tray.js, вариант Б).
+ * Место числа броска в шторке: окно броска, уходя, переносит туда своё число (roll2.js, вариант Б).
  * @param {HTMLElement} node @param {string|string[]|undefined} ids номера бросков в журнале
  */
 export function rollAt(node, ids) {
@@ -3145,7 +3145,7 @@ function spellStep(ctx, flow, a, rec, sp, mode = {}) {
   useMark(flow, true, 0);
   delete flow.dataset.surge;
   const redo = () => spellStep(ctx, flow, a, rec, sp, mode);
-  // версия 2.0 с окном применения: преимущество и помеху выбирают в окне у кубика («Мастер сказал»)
+  // преимущество и помеху выбирают в окне у кубика («Мастер сказал»)
   if (a.hit !== undefined && !ctx.useOn?.()) flow.append(modeRow(ctx, redo));
   const fl = foeLine(ctx);
   if (fl) flow.append(el('p', 'drawer-foot', fl));
@@ -3515,9 +3515,9 @@ function raysDmg(ctx, flow, base, hits, way) {
 
 /**
  * Одношаговое применение из окна со многими делами (вещь из сумки, свойство вещи на зарядах, заклинание из вещи):
- * узел для окна применения версии 2.0. Его кладут в карточку и называют в миг нажатия, прямо перед ctx.play:
+ * узел для окна применения. Его кладут в карточку и называют в миг нажатия, прямо перед ctx.play:
  * бросок с кубиками перенесёт узел в окно. После конца применения окно под ним рисуется заново (info.after).
- * Нынешний вид или показ бросков выключен — null.
+ * Показ бросков выключен — null.
  * @param {any} ctx @param {HTMLElement} host где узел постоит в карточке @param {{name: string, tile?: () => (HTMLElement|null), steps?: string[], after?: (how: 'done'|'undo') => void}} info
  */
 export function useOne(ctx, host, info) {
@@ -3544,7 +3544,7 @@ export function useOneDone(flow, text) {
 
 // ——— дело вещи с броском атаки ———
 // Свиток «Палящий луч», диадема, алхимический огонь, щит-бумеранг, щупальца жезла. Раньше такая вещь бросала атаку и
-// урон разом (или урона не давала вовсе), а «попал или мимо» никто не спрашивал. В окне применения версии 2.0 теперь те
+// урон разом (или урона не давала вовсе), а «попал или мимо» никто не спрашивал. В окне применения теперь те
 // же два шага, что у обычной атаки: бросок атаки → ответ мастера → урон (Алексей 2026-12-23: «везде в других местах тоже
 // найти, тоже исправить»).
 
@@ -4076,8 +4076,8 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
       if (live.length !== 1) return null;
       const w = live[0];
       const r = w.res ? sh.res?.[w.res] : null;
-      // версия 2.0: раз от расы — тем же знаком расы, что на плитке и в строке знаков описания (одна вещь — один знак)
-      if (w.via === 'res' && r && isV2() && r.src?.kind === 'race') return raceSign(ctx.hero.build?.race || 'human', r.left > 0);
+      // раз от расы — тем же знаком расы, что на плитке и в строке знаков описания (одна вещь — один знак)
+      if (w.via === 'res' && r && r.src?.kind === 'race') return raceSign(ctx.hero.build?.race || 'human', r.left > 0);
       if (w.via === 'res' && r) return resPipsEl(/** @type {string} */ (w.res), r);
       if (w.via === 'pact') return resPipsEl(/** @type {string} */ (w.res), { left: w.left ?? 0, max: w.max ?? 0 });
       if (w.via === 'act' && w.price) return costPips('charge', w.price);
@@ -4264,7 +4264,7 @@ export function spellSheet(ctx, x, mode = {}) {
       if (mode.book) say(box, 'Сейчас его можно провести ритуалом прямо из книги. Чтобы накладывать ячейкой, подготовьте его после продолжительного отдыха.');
       const flow = el('div', 'ft-flow');
       actsOf(box).append(flow); // чем наложить — сверху, под названием (полоса действий шторки)
-      // версия 2.0: бросок заклинания (урон, лечение) переносит шаги в окно применения, итог встаёт там же
+      // бросок заклинания (урон, лечение) переносит шаги в окно применения, итог встаёт там же
       ctx.useFlow?.(flow, { name: rec.n, tile: useHead(tileOf(ctx, mode.book ? { kind: 'book', rec } : { kind: 'spell', rec, sp }), 'spell:' + rec.id) });
       useMark(flow, true);
       delete flow.dataset.surge;
@@ -4319,8 +4319,8 @@ export function actSheet(ctx, a, note, done) {
       // атака оплачена: дальше — выбрать, чем бить; вторая кнопка «Использовать» тут только запутает
       if (done && actAfter(ctx, top, a, done)) return;
       const out = el('div', 'ft-note');
-      // версия 2.0 с окном применения: шаги умения одним узлом — с первого броска он переезжает в окно и живёт там
-      // до конца (в нынешнем виде узла нет: карточка, как раньше, открывается заново с итогом)
+      // шаги умения одним узлом — с первого броска он переезжает в окно и живёт там
+      // до конца
       const flow = ctx.useOn?.() ? el('div', 'ft-flow') : null;
       const host = flow || top;
       if (flow) {
@@ -4384,7 +4384,7 @@ export function actSheet(ctx, a, note, done) {
 }
 
 /**
- * Итог умения в окне применения (версия 2.0): то же, что карточка показала бы после нажатия (что случилось, спасбросок
+ * Итог умения в окне применения: то же, что карточка показала бы после нажатия (что случилось, спасбросок
  * цели со Сл, выпавшая строка таблицы, оплаченные атаки), но в панели окна — карточка под окном не открывается заново.
  * @param {any} ctx @param {HTMLElement} flow @param {any} a @param {string} say @param {any} r ответ ядра
  */
@@ -4631,7 +4631,7 @@ function itemSpellSheet(ctx, a, note) {
       const t = spellTexts[rec.id];
       if (t?.f) sayMarked(box, t.f); else if (t?.s) sayMarked(box, t.s);
       const out = el('div', 'ft-note');
-      // версия 2.0 с окном применения: бросок заклинания вещи переносит шаги в окно, итог встаёт там же
+      // бросок заклинания вещи переносит шаги в окно, итог встаёт там же
       const flow = ctx.useOn?.() ? el('div', 'ft-flow') : null;
       if (flow) {
         flow.append(out);
@@ -4682,9 +4682,8 @@ function footRow(ctx) {
   c.append(ct, el('span', 'ft-basic-more', '›'));
   row.append(m, c);
   row.classList.add('is-two');
-  // версия 2.0: вход в правую шторку «Умения и магия» виден (в нынешнем виде она открывается только жестом, и игроки
-  // её не находили) — magic2.js, пункт 5. Такой же переход, как два соседних: без рамки плитки.
-  if (isV2() && ctx.openMagic) {
+  // вход в правую шторку «Умения и магия» виден (одним жестом её не находили) — magic2.js, пункт 5. Такой же переход, как два соседних: без рамки плитки.
+  if (ctx.openMagic) {
     const a = btn('ft-basic ft-allmg has-ic', () => ctx.openMagic());
     const ic = tabIcon('book');
     ic.classList.add('ft-basic-ic');

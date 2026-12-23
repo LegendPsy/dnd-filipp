@@ -2,9 +2,8 @@
 //  — места постоянные: какую вкладку ни открой, остальные стоят там же, монетку перевернули — тоже;
 //  — слово видно у каждой вкладки и целиком внутри неё; слово у одной открытой — только когда слова не входят в ряд;
 //  — у монетки виден значок второй стороны; в бою «Отыгрыш» спрятан — второй стороны не видно;
-//  — нажимаемое не меньше 44 точек, полоса той же высоты, что в нынешнем виде, лист не сдвигается;
+//  — нажимаемое не меньше 44 точек, полоса высотой 64 точки, лист не сдвигается;
 //  — отказ монетки в бою не двигает лист (вкладки остаются на экране);
-//  — вернулись к нынешнему виду — от 2.0 в панели не остаётся ничего.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
@@ -66,16 +65,13 @@ for (const phone of PHONES) {
       if (font) await ctx.addInitScript((f) => addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = `*{font-family:"${f}" !important}`; document.head.append(s); }), font);
       const page = await ctx.newPage();
       const errors = watchErrors(page);
-      await page.goto(server.appUrl + 'stand/sheet/?tab=char');
-      await waitReady(page);
-      const was = await bar(page); // высота полосы нынешнего вида
       for (const hero of ['', '&hero=druid']) {
-        await page.goto(server.appUrl + `stand/sheet/?tab=char&ui=2${hero}`);
+        await page.goto(server.appUrl + `stand/sheet/?tab=char${hero}`);
         await waitReady(page);
         const first = await bar(page);
         const where = `${phone.name}${hero}`;
-        assert.equal(first.box.h, was.box.h, `${where}: высота полосы прежняя`);
-        assert.equal(first.box.t, was.box.t, `${where}: полоса на том же месте`);
+        assert.equal(first.box.h, 64, `${where}: высота полосы`);
+        assert.equal(first.box.t, (await page.evaluate(() => innerHeight)) - 64, `${where}: полоса у нижнего края`);
         assert.notEqual(first.names, 'on', `${where}: монетками слова входят у всех`);
         sound(first, where);
         for (const id of first.tabs.map((t) => t.id)) {
@@ -96,7 +92,7 @@ test('монетка: виден значок второй стороны, пе�
   const ctx = await browser.newContext(PHONES[0].options);
   const page = await ctx.newPage();
   const errors = watchErrors(page);
-  await page.goto(server.appUrl + 'stand/sheet/?tab=char&ui=2');
+  await page.goto(server.appUrl + 'stand/sheet/?tab=char');
   await waitReady(page);
   const rev = async () => Object.fromEntries((await bar(page)).tabs.map((t) => [t.id, t.rev]));
   const start = await bar(page);
@@ -132,7 +128,7 @@ test('«Все сразу»: слова входят или остаются у 
   for (const phone of [PHONES[0], PHONES[3]]) for (const hero of ['', '&hero=druid']) {
     const ctx = await browser.newContext(phone.options);
     const page = await ctx.newPage();
-    await page.goto(server.appUrl + `stand/sheet/?tab=char&ui=2${hero}`);
+    await page.goto(server.appUrl + `stand/sheet/?tab=char${hero}`);
     await waitReady(page);
     await page.click('.hero-top .ft-gear');
     await page.locator('.set-pick-b', { hasText: 'Все сразу' }).click();
@@ -153,7 +149,7 @@ test('«Все сразу»: слова входят или остаются у 
 test('перестановка: вкладка легла на первое место — край листа теперь у неё, места той же меры', async () => {
   const ctx = await browser.newContext(PHONES[0].options);
   const page = await ctx.newPage();
-  await page.goto(server.appUrl + 'stand/sheet/?tab=party&ui=2');
+  await page.goto(server.appUrl + 'stand/sheet/?tab=party');
   await waitReady(page);
   const edge = () => page.evaluate(() => /** @type {HTMLElement} */ (document.querySelector('.sheet')).dataset.tabEdge);
   const was = await bar(page);
@@ -173,27 +169,5 @@ test('перестановка: вкладка легла на первое ме
   assert.equal(await edge(), 'l', 'край листа переехал вместе с открытой вкладкой');
   assert.deepEqual(now.tabs.map((t) => t.id), ['party', ...was.tabs.slice(0, -1).map((t) => t.id)]);
   assert.deepEqual(now.tabs.map((t) => Math.round(t.box.l)), was.tabs.map((t) => Math.round(t.box.l)));
-  await ctx.close();
-});
-
-test('вернулись к нынешнему виду: от панели 2.0 ничего не осталось', async () => {
-  const ctx = await browser.newContext(PHONES[0].options);
-  const page = await ctx.newPage();
-  await page.goto(server.appUrl + 'stand/sheet/?tab=char');
-  await waitReady(page);
-  const html = () => page.$eval('.tabbar', (e) => e.outerHTML);
-  const was = await html();
-  const pick = async (/** @type {string} */ n) => {
-    await page.click('.hero-top .ft-gear');
-    await page.locator('.set-ver-b', { hasText: n }).click();
-    await page.click('.drawer-close');
-    await page.waitForSelector('.drawer-layer[hidden]', { state: 'attached' });
-  };
-  await pick('Версия 2.0');
-  assert.ok(await page.locator('.tab-rev').count(), 'панель 2.0 включилась сразу, без перезагрузки');
-  sound(await bar(page), 'после переключения');
-  await pick('Нынешний');
-  assert.equal(await html(), was);
-  assert.equal(await page.evaluate(() => /** @type {HTMLElement} */ (document.querySelector('.sheet')).dataset.tabEdge), undefined);
   await ctx.close();
 });

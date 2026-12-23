@@ -1,6 +1,5 @@
 // «Отыгрыш» версии 2.0 (engine/ui/tabs/talk2.js; Алексей 2026-12-23: «версию 2.0 усовершенствованную… раздела отыгрыша»).
 // Что здесь держится:
-//   • нынешний вид не задет: без переключателя стоит прежняя вкладка, с ним — новая;
 //   • слова игрока и начало записей видны сразу, «+ Запись» всегда на экране, «Роль / Записи» докатывают лист и не бывают мёртвыми;
 //   • записать можно без имени и без выбора категории; недописанное не теряется; правка, удаление, поиск идут через ядро;
 //   • две кнопки вкладки не открывают одно и то же;
@@ -19,10 +18,9 @@ import { nameFromText, noteGist } from '../../engine/ui/tabs/talk2.js';
 import { FIXTURE } from '../../stand/sheet/fixture.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
-/** @type {import('playwright').Browser} */ let old;
 /** @type {import('playwright').Browser} */ let browser;
-before(async () => { server = await startServer(); old = await launch({ ui: '1' }); browser = await launch({ ui: '2' }); });
-after(async () => { await old?.close(); await browser?.close(); await server?.close(); });
+before(async () => { server = await startServer(); browser = await launch(); });
+after(async () => { await browser?.close(); await server?.close(); });
 
 const bundle = rules2014();
 const NARROW = PHONES[0]; // Galaxy S8, 360 точек
@@ -66,18 +64,6 @@ test('имя записи из текста и начало текста в ст
   assert.equal(noteGist('Орм хромает. Знает всех.', '', 'Орм хромает'), 'Знает всех.');
   assert.equal(noteGist('Мирабелла в городе', '', 'Мира'), 'Мирабелла в городе', 'имя внутри другого слова не отрезается');
   assert.match(noteGist('Старая мельница за рекой, на чердаке спрятан ключ', 'ключ'), /^….*ключ$/);
-});
-
-test('нынешний вид не задет: без переключателя прежняя вкладка, в версии 2.0 новая', async () => {
-  const a = await openTalk(old, full());
-  assert.equal(await a.page.locator('.talk.role').count(), 1);
-  assert.equal(await a.page.locator('.rl').count(), 0);
-  await a.close();
-  const b = await openTalk(browser, full());
-  assert.equal(await b.page.locator('.rl').count(), 1);
-  assert.equal(await b.page.locator('.talk').count(), 0);
-  assert.deepEqual(b.errs, []);
-  await b.close();
 });
 
 test('четыре телефона: характер виден, низ на экране, «Роль / Записи» только когда есть что докатывать', { timeout: 120000 }, async () => {

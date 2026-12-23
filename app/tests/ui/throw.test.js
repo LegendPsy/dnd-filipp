@@ -46,18 +46,11 @@ for (const file of ['iphone-se', 'iphone-15']) {
       await page.click('.drawer-close');
       await page.waitForSelector('.drawer-layer[hidden]', { state: 'attached' });
     };
-    /** Лоток мог остаться поверх шторки: убрать его нажатием «Закрыть», если он есть. */
-    const tray = async () => {
-      const b = page.locator('.tray .go:has-text("Закрыть"), .tray button:has-text("Закрыть")');
-      if (await b.count()) await b.first().click().catch(() => {});
-    };
-
     // «Экипировка»: оружие наготове — секира, два топора, четыре копья
     await openTab(page, 'gear');
-    await page.waitForSelector('.gq-ready');
-    assert.match(await page.textContent('.gq-ready .gq-title') || '', /Наготове к бою · 3/);
-    assert.equal(await page.locator('.gq-ready .gq-row').count(), 3);
-    await page.click('.gr-rdy');
+    await page.waitForSelector('[data-sec="ready"] .b2-it');
+    assert.equal(await page.locator('[data-sec="ready"] .b2-it').count(), 3);
+    await page.click('[data-sec="ready"] .b2-edit');
     await page.waitForSelector('.gr-rdy-r');
     await shot('1-nagotove');
     assert.equal(await page.locator('.gr-rdy-r.is-on').count(), 3);
@@ -79,9 +72,7 @@ for (const file of ['iphone-se', 'iphone-15']) {
     assert.match(body, /лежит там, куда упало/);
     await shot('2-metnut');
     await page.tap('.drawer .ft-flow > .use-btn');
-    await tray();
     await page.tap('.drawer .go:has-text("Мимо")');
-    await tray();
     // второй топор — второй рукой, бонусным действием
     const twf = page.locator('.drawer [data-twf]');
     await twf.first().waitFor();

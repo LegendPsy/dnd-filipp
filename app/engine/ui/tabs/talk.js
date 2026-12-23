@@ -1,13 +1,6 @@
-// Вкладка «Отыгрыш» (была «Общение», новое наполнение 2026-12-12, вариант Д): кто герой и как его играть, на одном экране.
-// Броски разговора живут в левой шторке, умения и заклинания — в правой, поэтому здесь их нет:
-// «Откуда я» (раса и предыстория одной фразой, полностью по нажатию), мировоззрение простыми словами,
-// характер четырьмя полями на виду, языки и свои записи игрока по категориям на остаток экрана (2026-12-18).
-// Числа (чутьё на ложь, сопротивления, владения) — на «Персонаже».
+// Окна «Отыгрыша»: записи игрока (просмотр и правка), языки, поля характера. Сама вкладка — tabs/talk2.js.
 
-import { LANGS, ABOUT, ALIGNMENTS } from '../../format/dict.js';
-import { backgroundTexts } from '../../../texts/ru/backgrounds/index.js';
-import { raceTexts } from '../../../texts/ru/races/index.js';
-import { el, btn, say, sayMarked, vals } from './parts.js';
+import { el, btn } from './parts.js';
 
 /** Мировоззрение простыми словами: как герой обычно поступает (свои слова по правилам 2014). */
 export const ALIGN_WHY = /** @type {Record<string, string>} */ ({
@@ -21,71 +14,6 @@ export const ALIGN_WHY = /** @type {Record<string, string>} */ ({
   ne: 'Делает что угодно ради выгоды, без жалости и без правил.',
   ce: 'Действует по прихоти, жестоко и не думая о других.',
 });
-
-/**
- * @param {HTMLElement} pane
- * @param {import('../sheet.js').SheetCtx} ctx
- */
-export function mountTalk(pane, ctx) {
-  const s = ctx.sheet;
-  const hero = ctx.hero;
-  const box = el('div', 'talk role');
-  pane.append(box);
-
-  // 1. Шапку героя (портрет, имя, хиты) рисует лист над вкладкой (tabs/top.js)
-  const race = ctx.rules.races?.get?.(hero.build?.race);
-  const bg = ctx.rules.backgrounds?.get?.(hero.build?.bg);
-
-  // 2. Откуда я: раса и предыстория одной фразой; полный текст по нажатию
-  const origin = el('section', 'ch-card rp-origin');
-  origin.append(el('h2', 'ch-h', 'Откуда я'));
-  for (const [n, t] of /** @type {[string|undefined, any][]} */ ([[race?.n, raceTexts[hero.build?.race]], [bg?.n, backgroundTexts[hero.build?.bg]]])) {
-    if (!n || !t?.s) continue;
-    const b = btn('ch-pr rp-or', () => ctx.drawer.show({ title: n, body: (x) => sayMarked(x, t.f || t.s) }));
-    b.append(el('span', 'ch-pr-n', n), el('span', 'ch-pr-v', t.s));
-    origin.append(b);
-  }
-  if (origin.childElementCount > 1) box.append(origin);
-
-  // 3. Как я поступаю: мировоззрение простыми словами
-  const al = hero.who?.align;
-  if (al && ALIGN_WHY[al]) {
-    const b = btn('ch-card rp-btn rp-align', () => ctx.drawer.show({
-      title: ALIGNMENTS[al],
-      body: (x) => say(x, `${ALIGN_WHY[al]}\nМировоззрение подсказывает, как герой обычно поступает. Это не запрет: можно сыграть иначе, если есть причина.`),
-    }));
-    b.append(el('span', 'rp-btn-n', ALIGNMENTS[al]), el('span', 'rp-btn-v', ALIGN_WHY[al]));
-    box.append(b);
-  }
-
-  // 4. Характер: четыре поля на виду; нажатие — вписать
-  const who = hero.who || {};
-  const about = btn('ch-card rp-about', () => aboutSheet(ctx));
-  const ah = el('div', 'rp-hrow');
-  ah.append(el('h2', 'ch-h', 'Характер'), el('span', 'rp-hn', 'нажмите, чтобы вписать'));
-  about.append(ah);
-  for (const [k, n] of Object.entries(ABOUT)) {
-    const r = el('div', 'ch-pr');
-    r.dataset.about = k;
-    r.append(el('span', 'ch-pr-n', n), el('span', 'ch-pr-v' + (who.about?.[k] ? '' : ' is-empty'), who.about?.[k] || 'впишите'));
-    about.append(r);
-  }
-  box.append(about);
-
-  // 5. Языки — на чём герой говорит (числа вроде «Чутья на ложь» живут на «Персонаже», 2026-12-18)
-  const langs = (s.langs || []).map((/** @type {string} */ id) => LANGS[id] || id);
-  const lg = btn('ch-card rp-btn tk-langs', () => {
-    ctx.drawer.show({
-      title: 'Языки', sub: langs.join(', '),
-      body: (x) => say(x, 'На этих языках вы говорите, читаете и пишете. Чужую речь без общего языка поймёт только магия: например, заклинания «Понимание языков» и «Языки».'),
-    });
-  });
-  lg.append(el('span', 'rp-btn-n', 'Языки'), vals('rp-btn-v', langs, 'нет', false));
-  box.append(lg);
-
-  // 6. Свои записи: категории, в них плитки с названием, по нажатию — вписанный текст (Алексей 2026-12-18)
-  box.append(notesCard(ctx));
-}
 
 /** Прежние общие заметки (одно поле до 2026-12-18) показываются плиткой, пока игрок их не переложит. */
 export const OLD_CAT = 'Заметки';
@@ -110,43 +38,6 @@ export function noteGroups(hero) {
   return [...by].map(([cat, list]) => ({ cat, list }));
 }
 
-/** Карточка «Мои записи»: заполняет остаток экрана, внутри листается только вверх-вниз. @param {any} ctx */
-function notesCard(ctx) {
-  const card = el('section', 'ch-card rp-notes');
-  const h = el('div', 'rp-hrow');
-  const add = btn('rp-add', () => noteEdit(ctx, null, ''));
-  add.textContent = '+ Запись';
-  h.append(el('h2', 'ch-h', 'Мои записи'), add);
-  card.append(h);
-  const list = el('div', 'rp-cats');
-  const groups = noteGroups(ctx.hero);
-  if (!groups.length) {
-    const empty = btn('rp-empty', () => noteEdit(ctx, null, ''));
-    empty.append(el('b', '', '+ Новая запись'), el('span', '', 'Придумайте категорию (Люди, Места, Обещания…), дайте записи название и впишите текст. Здесь она встанет плиткой, а по нажатию откроется целиком.'));
-    list.append(empty);
-  }
-  for (const g of groups) {
-    const sec = el('section', 'rp-cat');
-    sec.dataset.cat = g.cat;
-    const ch = el('div', 'rp-cat-h');
-    const plus = btn('rp-cat-add', () => noteEdit(ctx, null, g.cat));
-    plus.setAttribute('aria-label', `Новая запись в категорию «${g.cat}»`);
-    plus.textContent = '+';
-    ch.append(el('h3', 'rp-cat-n', g.cat), el('span', 'rp-cat-c', `${g.list.length}`), plus);
-    const tiles = el('div', 'rp-tiles');
-    for (const x of g.list) {
-      const t = btn('rp-tile', () => noteView(ctx, x));
-      t.dataset.note = x.id || 'old';
-      t.append(el('b', 'rp-tile-n', x.n));
-      tiles.append(t);
-    }
-    sec.append(ch, tiles);
-    list.append(sec);
-  }
-  card.append(list);
-  return card;
-}
-
 /** Текст игрока как есть: абзацы по переносам, без разметки игровых слов. @param {HTMLElement} box @param {string} text */
 function plain(box, text) {
   const p = el('p', 'drawer-text rp-note-t', text);
@@ -156,7 +47,7 @@ function plain(box, text) {
 /**
  * Запись целиком: название заголовком, категория под ним, текст; «Изменить» и «Удалить» (удаление — вторым нажатием).
  * @param {any} ctx @param {{id: string, cat: string, n: string, t: string, old?: boolean}} x
- * @param {() => void} [onEdit] своё окно правки (версия 2.0, talk2.js)
+ * @param {() => void} [onEdit] своё окно правки (talk2.js)
  */
 export function noteView(ctx, x, onEdit = () => noteEdit(ctx, x, x.cat, true)) {
   ctx.drawer.show({
@@ -263,44 +154,3 @@ function noteEdit(ctx, x, cat, over = false) {
   else ctx.drawer.show(spec);
 }
 
-/** Шторка характера: предыстория, мировоззрение, четыре поля; «Сохранить» пишет через ядро. */
-export function aboutSheet(ctx) {
-  const hero = ctx.hero;
-  const bg = ctx.rules.backgrounds?.get?.(hero.build?.bg);
-  ctx.drawer.show({
-    title: 'Характер',
-    sub: [bg?.n ? `предыстория: ${bg.n}` : '', ALIGNMENTS[hero.who?.align] || ''].filter(Boolean).join(' · '),
-    body: (box) => {
-      say(box, 'Каким вы видите героя. Пишите своими словами: это подсказка вам и мастеру в разговоре.');
-      const form = el('div', 'tk-form');
-      /** @type {Record<string, HTMLTextAreaElement>} */
-      const fields = {};
-      for (const [k, n] of Object.entries(ABOUT)) {
-        const lab = el('label', 'tk-field');
-        lab.append(el('span', 'tk-field-n', n));
-        const ta = /** @type {HTMLTextAreaElement} */ (el('textarea', 'tk-ta'));
-        ta.name = k;
-        ta.rows = 2;
-        ta.maxLength = 600;
-        ta.value = hero.who?.about?.[k] || '';
-        fields[k] = ta;
-        lab.append(ta);
-        form.append(lab);
-      }
-      const out = el('p', 'drawer-foot');
-      const save = btn('go', () => {
-        let changed = 0;
-        for (const [k, ta] of Object.entries(fields)) {
-          if ((ctx.hero.who?.about?.[k] || '') === ta.value.trim()) continue;
-          const r = ctx.play({ t: 'who.about', k, v: ta.value });
-          if (r.no) { out.textContent = r.no.n; return; }
-          changed++;
-        }
-        out.textContent = changed ? 'Записано.' : 'Нечего записывать: всё как было.';
-        if (changed) ctx.redraw();
-      });
-      save.textContent = 'Сохранить';
-      box.append(form, save, out);
-    },
-  });
-}

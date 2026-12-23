@@ -27,11 +27,12 @@ for (const ph of PHONES) {
     await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
     await waitReady(page);
     assert.equal(await page.locator('.ft-around').count(), 0, '«Случилось рядом» убрана');
-    // внизу две кнопки рядом (Алексей 2026-12-20): «На меня наложили…» и «Состояния»
-    assert.equal(await page.locator('.ft-foot .ft-basic').count(), 2);
+    // внизу три кнопки рядом: «На меня наложили…», «Состояния» (Алексей 2026-12-20) и «Все умения» — вход в правую шторку
+    assert.equal(await page.locator('.ft-foot .ft-basic').count(), 3);
+    assert.equal(await page.locator('.ft-foot .ft-allmg').count(), 1);
     assert.equal(await page.locator('.ft-foot .ft-cond', { hasText: 'Состояния' }).count(), 1);
     const tops = await page.$$eval('.ft-foot .ft-basic', (bs) => bs.map((b) => Math.round(b.getBoundingClientRect().top)));
-    assert.equal(new Set(tops).size, 1, 'обе кнопки в одной строке');
+    assert.equal(new Set(tops).size, 1, 'кнопки в одной строке');
     assert.equal(await page.locator('.ft-top3 .ft-basic', { hasText: 'Действия' }).count(), 1);
     // текст кнопок не вылезает за рамку
     const over = await page.evaluate(() => [...document.querySelectorAll('.ft-foot .ft-basic, .ft-top3 .ft-basic')].filter((b) => {

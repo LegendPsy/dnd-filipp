@@ -25,10 +25,10 @@ const phonePage = async () => (await browser.newContext({ viewport: { width: 390
 test('заклинание из кольца при чужой концентрации: сначала вопрос, «Оставить» ничего не тратит, «Сменить» накладывает', async () => {
   const page = await phonePage();
   const errors = watchErrors(page);
-  await page.goto(server.appUrl + 'stand/sheet/?hero=conc&tab=gear');
+  await page.goto(server.appUrl + 'stand/sheet/?hero=conc&tab=bag');
   await waitReady(page);
-  await page.click('[data-kind="jewel"]');
-  await page.click('.gq-place[data-place="ring1"]');
+  // заряды и заклинания вещи — в её карточке
+  await page.locator('.b2-it', { hasText: 'Печатка гильдии' }).first().click();
   await page.locator('.ch-spell .use-btn').first().click();
   // вопрос — во всплывающем окошке поверх шторки (Алексей 2026-12-20)
   await page.locator(NOTICE).waitFor();
@@ -53,7 +53,7 @@ test('истощение: ступень отмечается в шторке «
   const errors = watchErrors(page);
   await page.goto(server.appUrl + 'stand/sheet/');
   await waitReady(page);
-  await page.click('.cond-all');
+  await page.click('.p2-cond');
   await page.locator('.cond-exh').waitFor();
   await page.click('.cond-exh .ft-chip-go');
   await page.locator('.cond-exh.is-on').waitFor();
@@ -63,13 +63,13 @@ test('истощение: ступень отмечается в шторке «
   assert.match(await page.locator('.cond-sum').innerText(), /Истощение: 0 → 2/);
   await page.click('.cond-apply');
   await page.locator('.drawer-layer').waitFor({ state: 'hidden' });
-  assert.match(await page.locator('.cond-on').innerText(), /Истощение 2/);
-  await page.click('.cond-all');
+  assert.match(await page.locator('.p2-cond .p2-go-h').innerText(), /Истощение 2/);
+  await page.click('.p2-cond');
   await page.click('.cond-exh .ft-chip:not(.ft-chip-go)');
   assert.match(await page.locator('.cond-exh').innerText(), /1 из 6/);
   await page.click('.cond-apply');
   await page.locator('.drawer-layer').waitFor({ state: 'hidden' });
-  assert.match(await page.locator('.cond-on').innerText(), /Истощение 1/);
+  assert.match(await page.locator('.p2-cond .p2-go-h').innerText(), /Истощение 1/);
   assert.deepEqual(errors, []);
 });
 
@@ -80,7 +80,7 @@ test('Знамение Круга звёзд: выбор в «Отдыхе», п
   await waitReady(page);
   await page.goto(server.appUrl + 'stand/sheet/?hero=stars');
   await waitReady(page);
-  await page.click('.rest-b');
+  await page.click('.p2-rest');
   const mode = page.locator('.rest-mode[data-mode="cosmic-omen"]');
   await mode.waitFor();
   assert.match(await mode.innerText(), /Ещё не выбрано/);
@@ -107,7 +107,7 @@ test('«Состояния»: красный «!» у состояния, к к�
   const errors = watchErrors(page);
   await page.goto(server.appUrl + 'stand/sheet/');
   await waitReady(page);
-  await page.click('.cond-all');
+  await page.click('.p2-cond');
   await page.click('.cond-tile[data-cond="petrified"]');
   await page.click('.cond-tile[data-cond="poisoned"]');
   await page.locator('.cond-tile[data-cond="poisoned"] .cond-tile-w.is-no').waitFor();

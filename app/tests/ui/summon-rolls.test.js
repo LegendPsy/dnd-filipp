@@ -22,13 +22,16 @@ after(async () => {
   await server?.close();
 });
 
-/** Открыть стенд и шторку призванного по имени. @param {import('playwright').Page} page @param {string} hero @param {string} name */
-async function openSum(page, hero, name) {
+/** Открыть стенд, выбрать призванного по имени и открыть его окно. @param {import('playwright').Page} page @param {string} hero @param {string} name @param {string} [mode] */
+async function openSum(page, hero, name, mode = 'roll') {
   await page.goto(server.appUrl + `stand/sheet/?hero=${hero}&tab=summon`);
   await waitReady(page);
-  await page.waitForSelector('.ft-side[data-fit="1"]', { state: 'attached' });
-  await page.locator('.sm-card', { hasText: name }).first().click();
-  await page.waitForSelector('.drawer .ft-seg');
+  await page.waitForSelector('.sm2-head');
+  const tab = page.locator('.sm2-tab', { hasText: name });
+  if (await tab.count()) await tab.first().click();
+  await page.locator('.sm2-head', { hasText: name }).waitFor();
+  await page.locator(`.sm2-foot [data-mode="${mode}"]`).click();
+  await page.waitForSelector('.drawer-layer.is-open');
 }
 
 /** Шторка целиком на экране: ничего не вылезает вбок, кнопки не обрезаны. @param {import('playwright').Page} page */
@@ -49,9 +52,7 @@ for (const phone of PHONES) {
     const page = await ctx.newPage();
     const errors = watchErrors(page);
     await openSum(page, 'drake', 'Дрейк');
-    const tabs = await page.locator('.drawer .ft-seg .mode-b').allTextContents();
-    assert.deepEqual(tabs, ['Действовать', 'Броски', 'Хиты', 'Состояния', 'Сведения']);
-    await page.locator('.drawer .mode-b[data-mode="roll"]').click();
+    assert.deepEqual(await page.locator('.sm2-foot button').allTextContents(), ['Броски›', 'Состояния›', 'О существе›']);
     await page.waitForSelector('.drawer .sm-roll[data-save="dex"]');
     assert.equal(await page.locator('.drawer .sm-roll[data-save]').count(), 6);
     assert.equal(await page.locator('.drawer .sm-roll[data-check]').count(), 6);
@@ -64,7 +65,6 @@ for (const phone of PHONES) {
     assert.match(await page.locator('.drawer .sm-note').innerText(), /Спасбросок Ловкости: \d+/);
     // волк: Восприятие на нюх с преимуществом
     await openSum(page, 'drake', 'Волк');
-    await page.locator('.drawer .mode-b[data-mode="roll"]').click();
     const nose = page.locator('.drawer .sm-skill[data-sense="smell"]');
     assert.match(await nose.innerText(), /на нюх/);
     await nose.click();
@@ -76,15 +76,14 @@ for (const phone of PHONES) {
   });
 }
 
-test('спасбросок призванного катится в 3D-лотке', async () => {
+test('спасбросок призванного катится кубиком на листе', async () => {
   const b = await launch({ tray: true });
   const ctx = await b.newContext(PHONES[2].options);
   const page = await ctx.newPage();
   const errors = watchErrors(page);
   await openSum(page, 'drake', 'Дрейк');
-  await page.locator('.drawer .mode-b[data-mode="roll"]').click();
   await page.locator('.drawer .sm-roll[data-save="wis"]').click();
-  await page.locator('.tray-layer.is-open').waitFor();
+  await page.locator('.r2-layer.is-open').waitFor();
   await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY?.dice?.length === 1, null, { timeout: 8000 });
   await page.waitForTimeout(2500);
   await page.screenshot({ path: join(OUT_DIR, 'summon-rolls-tray.png') });
@@ -97,13 +96,12 @@ test('Рыцарь эха: два эха, только спасброски, «�
   const page = await ctx.newPage();
   const errors = watchErrors(page);
   await openSum(page, 'echo', 'Эхо');
-  assert.equal(await page.locator('.sm-card', { hasText: 'Эхо' }).count(), 2);
-  await page.locator('.drawer .mode-b[data-mode="roll"]').click();
+  assert.equal(await page.evaluate(() => /** @type {any} */ (window).APP_SHEET.journal.hero.state.sum.length), 2);
   assert.equal(await page.locator('.drawer .sm-roll[data-save]').count(), 6);
   assert.equal(await page.locator('.drawer .sm-roll[data-check]').count(), 0);
   assert.match(await page.locator('.drawer').innerText(), /проверок не делает/);
   await page.screenshot({ path: join(OUT_DIR, 'summon-rolls-echo.png') });
-  await page.locator('.drawer .mode-b[data-mode="info"]').click();
+  await openSum(page, 'echo', 'Эхо', 'info');
   assert.match(await page.locator('.drawer').innerText(), /создание умения/);
   assert.deepEqual(errors, []);
   await ctx.close();

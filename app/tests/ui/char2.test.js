@@ -1,7 +1,6 @@
 // «Персонаж» версии 2.0 (engine/ui/tabs/character2.js; Алексей 2026-12-23: «усовершенствовать… раздел персонаж»,
 // «влить как версию 2.0, которую можно выбрать в настройках, не удаляя нынешнюю»).
 // Что здесь держится:
-//   • нынешний вид не задет: без переключателя стоит прежняя вкладка, с ним — новая;
 //   • закон размера: ячейка числа и место запаса одной меры на всей вкладке, двенадцать чисел у любого героя на тех же местах;
 //   • низ («что со мной сейчас») всегда на экране, вкладка не шире телефона;
 //   • сдвинутое сейчас число помечено и объяснено в своём окне, без состояний пометок нет;
@@ -23,10 +22,9 @@ import { STOCK_SHORT, shortStock } from '../../texts/ru/short-names.js';
 import { FIXTURE } from '../../stand/sheet/fixture.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
-/** @type {import('playwright').Browser} */ let old;
 /** @type {import('playwright').Browser} */ let browser;
-before(async () => { server = await startServer(); old = await launch({ ui: '1' }); browser = await launch({ ui: '2' }); });
-after(async () => { await old?.close(); await browser?.close(); await server?.close(); });
+before(async () => { server = await startServer(); browser = await launch(); });
+after(async () => { await browser?.close(); await server?.close(); });
 
 const bundle = rules2014();
 const rules = makeRules(bundle);
@@ -73,19 +71,6 @@ function stockNames(hero) {
   }
   return out;
 }
-
-test('нынешний вид не задет: без переключателя прежняя вкладка, в версии 2.0 новая', async () => {
-  const a = await openChar(old, sorc());
-  assert.equal(await a.page.locator('.char').count(), 1, 'нынешняя вкладка на месте');
-  assert.equal(await a.page.locator('.p2').count(), 0, 'новой вкладки в нынешнем виде нет');
-  assert.deepEqual(a.errs, []);
-  await a.close();
-  const b = await openChar(browser, sorc());
-  assert.equal(await b.page.locator('.p2').count(), 1, 'в версии 2.0 стоит новая вкладка');
-  assert.equal(await b.page.locator('.char').count(), 0, 'прежней вкладки в версии 2.0 нет');
-  assert.deepEqual(b.errs, []);
-  await b.close();
-});
 
 test('числа одного размера и на одних местах у любого героя, низ на экране — четыре телефона', { timeout: 300000 }, async () => {
   const heroes = /** @type {[string, any][]} */ ([
@@ -203,7 +188,7 @@ test('запасы: всё, что возвращает отдых; больше
   await cells.nth(2).tap();
   await b.page.waitForFunction((t) => [...document.querySelectorAll('.drawer-layer .drawer-title')].some((x) => t.startsWith(/** @type {HTMLElement} */ (x).innerText.trim() + ':')), name);
   // шаг назад возвращает к списку запасов, а не закрывает окно
-  await b.page.locator('.drawer-layer .drawer-up, .drawer-layer .drawer-back').last().tap();
+  await b.page.locator('.drawer-layer .drawer-up').last().tap();
   await b.page.locator('.drawer-layer .p2-stocks-all .p2-st').first().waitFor();
   assert.deepEqual(b.errs, []);
   await b.close();
