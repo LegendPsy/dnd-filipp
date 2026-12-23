@@ -183,7 +183,10 @@ export const ACT_WHEN = {
 /** Умение срабатывает само (cost 'auto'): нажимать нечего, ядро откажет «нажимать не нужно». @param {any} ctx @param {any} a */
 export const isAuto = (ctx, a) => (ctx.rules.acts?.get?.(a.id)?.a || a).cost === 'auto';
 
-/** Пометка «само» на плитке умения вместо знака цены (Алексей 2026-12-19: не кнопкой). */
+/** Откуда умение, которое срабатывает само (Алексей 2026-12-22: «лучше отдать источнику»). @type {Record<string, string>} */
+const SRC_WORDS = { race: 'раса', bg: 'предыстория', feat: 'черта', option: 'умение класса', class: 'умение класса', subclass: 'умение подкласса', item: 'предмет' };
+
+/** Пометка «само» в описании умения (на плитке вместо неё пунктир и источник, SRC_WORDS). */
 export function autoMark() {
   const m = el('em', 'auto-mark', 'само');
   m.title = 'Срабатывает само, нажимать не нужно';
@@ -317,7 +320,7 @@ export const spendsSelf = (a) => (a.pay || []).some((/** @type {any} */ p) => p.
 /**
  * @typedef {{kind: 'spell'|'act'|'atk'|'basic'|'feat', id: string, n: string, lvl: number, cost: string, gist: string,
  *   res: {id: string, r: any, price?: number, per?: string} | null, pay?: ReturnType<typeof tilePay>, spent: boolean,
- *   auto?: boolean, q?: number, race?: string, more?: string[]}} Tile
+ *   auto?: boolean, q?: number, race?: string, more?: string[], conc?: boolean}} Tile
  */
 
 /**
@@ -360,6 +363,7 @@ function tileWhat(ctx, x) {
       pay: spellPay(ctx, rec),
       spent: !costOpen(ctx, cost) || !!spellLack(ctx, rec, x.sp),
       // концентрация и ритуал — новое знание о заклинании, ставятся после смысла
+      conc: !!rec.conc,
       more: [rec.conc ? 'концентрация' : '', rec.ritual ? 'ритуал' : ''].filter(Boolean),
     };
   }
@@ -373,7 +377,7 @@ function tileWhat(ctx, x) {
   if (res && res.price === undefined && res.id === head) res = null;
   const auto = isAuto(ctx, a);
   let pay = tilePay(ctx, a);
-  const t = { kind: /** @type {const} */ ('act'), id: a.id, n: actN(a), lvl: 0, cost: auto ? '' : cost, gist: actGist(ctx, a), res, pay,
+  const t = { kind: /** @type {const} */ ('act'), id: a.id, n: actN(a), lvl: 0, cost: auto ? '' : cost, gist: auto ? SRC_WORDS[a.src?.kind] || '' : actGist(ctx, a), res, pay,
     spent: out || pay.some((p) => p.off) || (!auto && !costOpen(ctx, cost)), auto };
   // кнопка вещи: на плитке имя вещи (сколько штук — рядом), что делает кнопка — подписью
   // (Алексей 2026-12-19: «Сапоги скорости» → «щёлкнуть каблуками»); под шапкой самой вещи — имя кнопки
@@ -396,6 +400,21 @@ function tileWhat(ctx, x) {
 }
 
 /**
+ * Места знаков ресурса (Алексей 2026-12-23): первый ровно по центру правого края, второй над ним, третий под ним.
+ * Больше трёх по высоте плитки не входит: один знак по центру и число под ним. Сами знаки не меняются, им даётся место.
+ * @param {HTMLElement} res @param {Tile} t
+ */
+function placeMarks(res, t) {
+  const marks = /** @type {HTMLElement[]} */ ([...res.querySelectorAll('.pip, .tk-mk')]);
+  const own = t.res && t.res.price === undefined ? t.res.r.left : null;
+  const mine = marks.filter((m) => !m.closest('[data-pay]'));
+  const many = !!res.querySelector('b') || marks.length > 3;
+  const show = many ? [mine[0] || marks[0], ...marks.filter((m) => m.closest('[data-pay]') && m !== marks[0]).slice(0, 1)] : marks;
+  for (const m of marks) m.dataset.at = show.includes(m) ? String(show.indexOf(m)) : 'no';
+  if (many) res.append(el('u', 'ft-res-n', String(mine.length ? own ?? mine.length : marks.length)));
+}
+
+/**
  * Плитка на экране. Единственное место, где она собирается.
  * @param {Tile} t
  * @param {(e: Event) => void} onTap
@@ -415,21 +434,29 @@ export function tileEl(t, onTap, o = {}) {
   const nm = el('span', 'ft-card-nm', t.n);
   if (t.q !== undefined) nm.append(el('span', 'tk-q', ` · ${t.q}`));
   n.append(nm);
-  if (t.auto) { b.classList.add('is-auto'); n.append(autoMark()); }
+  if (t.auto) b.classList.add('is-auto');
+  // концентрация — знаком под кругом (на «Бое»; в других окнах пока словом в подписи, знак там скрыт)
+  if (t.conc) { const c = el('i', 'ft-conc'); c.title = 'Концентрация'; n.insertBefore(c, nm); b.classList.add('has-conc'); }
+  // место ресурса: на «Бое» справа по центру (placeMarks), в других окнах — подряд за именем (.ft-res — display: contents)
+  const res = el('span', 'ft-res');
   if (t.res && t.race) {
     const m = el('i', 'tk-mk tk-mk-race' + (t.res.r.left > 0 ? ' is-on' : ''));
     m.innerHTML = raceGlyph(t.race);
     m.title = t.res.r.left > 0 ? 'Бесплатный раз от расы' : 'Бесплатный раз потрачен';
-    n.append(m);
+    res.append(m);
   } else if (t.res) {
     // рядом с именем больше четырёх знаков не помещается (Ярость 5 у варвара 14 уровня) — числом
     const cp = t.res.price === undefined ? resPipsEl(t.res.id, t.res.r, 4) : costPips(resKind(t.res.id), t.res.price, t.res.per, t.res.id, t.res.r?.src);
-    if (cp) n.append(cp);
+    if (cp) res.append(cp);
   }
-  n.append(...payMarks(t.pay || []));
+  res.append(...payMarks(t.pay || []));
+  if (res.childNodes.length) { placeMarks(res, t); n.append(res); b.classList.add('has-res'); }
+  if (t.lvl || t.conc) b.classList.add('has-lvl');
   // одинаковые слова не повторяются («концентрация» уже в смысле призыва)
   const words = o.state ?? [...new Set([t.gist, ...(t.more || []), o.note].filter(Boolean).flatMap((w) => String(w).split(' · ')))].join(' · ');
   const h = el('span', 'ft-card-h' + (words ? '' : ' is-gone'), words);
+  // слово «концентрация» в подписи не нужно там, где есть её знак: подпись без него берёт раскладка «Боя» (place.js)
+  if (t.conc) h.dataset.short = words.split(' · ').filter((w) => w !== 'концентрация').join(' · ');
   markHead(h);
   b.append(n, h);
   if (t.spent && !o.lit) b.classList.add('is-spent');

@@ -67,7 +67,8 @@ test('знаки ресурсов: у каждого вида запаса св�
     const signs = [...document.querySelectorAll('button:not(.ft-gem):not(.mg-fcoin) .cost:not(.cost-free)')].filter(vis).length;
     /** @type {Record<string, string[]>} */ const border = {};
     for (const k of ['action', 'bonus', 'reaction']) {
-      border[k] = [...new Set([...document.querySelectorAll(`button:not(.ft-gem):not(.mg-fcoin):has(.cost-${k})`)].map((b) => getComputedStyle(b).borderTopColor))];
+      // «Общие действия» — переход, а не действие: без рамки (Алексей 2026-12-23)
+      border[k] = [...new Set([...document.querySelectorAll(`button:not(.ft-gem):not(.mg-fcoin):not(.ft-top3 > .ft-basic):has(.cost-${k})`)].map((b) => getComputedStyle(b).borderTopColor))];
     }
     /** @type {Record<string, string>} */ const coin = {};
     for (const k of ['action', 'bonus', 'reaction']) { const i = document.createElement('i'); i.className = 'cost cost-' + k; document.body.append(i); coin[k] = getComputedStyle(i).backgroundColor; i.remove(); }

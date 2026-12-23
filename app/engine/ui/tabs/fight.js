@@ -332,11 +332,11 @@ function pickSheet(ctx, k, note, want, fav = false) {
       const field = el('section', k === 'cls' ? 'ft-field is-cls ft-pick-field' : `ft-field is-${k} ft-pick-field`);
       const src = document.querySelector(k === 'cls' ? '.fight .ft-cls .ft-cls-mark' : `.fight .ft-field[data-field="${k}"] .ft-fcoin`);
       if (src) {
-        const mark = /** @type {HTMLElement} */ (src.cloneNode(true));
-        mark.removeAttribute('id');
+        // тот же вид, но не кнопка: нажимать здесь нечего
+        const mark = el('span', src.className + ' ft-pick-mark');
+        for (const [k2, v] of Object.entries(/** @type {HTMLElement} */ (src).dataset)) mark.dataset[k2] = v || '';
+        mark.append(...src.cloneNode(true).childNodes);
         mark.setAttribute('aria-hidden', 'true');
-        mark.tabIndex = -1;
-        mark.classList.add('ft-pick-mark');
         field.append(mark);
       }
       const grid = el('div', 'ft-grid ft-pick-slots');
@@ -2471,6 +2471,7 @@ function atkCard(ctx, a) {
     kind: 'atk', id: a.uid || a.with, lvl: a.kind === 'spell' ? a.lvl || 0 : 0, cost, res: null,
     // заклинание-атака тратит ячейку — тот же знак, что на любой плитке заклинания (spellPay)
     pay: a.kind === 'spell' ? spellPay(ctx, ctx.rules.spells.get(a.with)) : [],
+    conc: a.kind === 'spell' && !!ctx.rules.spells.get(a.with)?.conc,
     n: a.kind === 'unarmed' ? 'Удар без оружия' : a.n || ctx.rules.spells.get(a.with)?.n || a.with,
     // вторая строка — только урон: сколько костей какого вида (попадание и Сл — в шторке атаки; Алексей 2026-12-14)
     gist: a.away ? `лежит${lie > 1 ? ` ${lie} шт.` : ''}: поднять` : atkDmg(a) || atkLine(a),
@@ -4620,17 +4621,7 @@ export function fitFields(side, f, ui) {
     // не влезло: блок класса по ряду до одного, потом действие до двух рядов, потом до одного
     const cls = f.cls;
     if (cls) {
-      cls.field.classList.remove('is-bare');
       while (over() && (cls.rows || 1) > 1) fill(cls, (cls.rows || 1) - 1);
-      // подпись не должна стоить плиток: если с подписями блок класса показал не всё, а без них показывает больше —
-      // подписи этого места скрываются (смысл остаётся в описании по нажатию), плитки остаются на виду
-      const withHints = { rows: cls.rows || 1, shown: cls.shown || 0 };
-      if (withHints.shown < cls.items.length && cls.grid.querySelector('.ft-card-h:not(.is-gone)')) {
-        cls.field.classList.add('is-bare');
-        fill(cls, need(cls));
-        while (over() && (cls.rows || 1) > 1) fill(cls, (cls.rows || 1) - 1);
-        if ((cls.shown || 0) <= withHints.shown) { cls.field.classList.remove('is-bare'); fill(cls, withHints.rows); }
-      }
     }
     while (over() && (f.action.rows || 1) > 2) fill(f.action, (f.action.rows || 1) - 1);
     // тесно: шапка блока класса уходит, полоса ячеек становится ниже (камешки одной строкой) — поле действия держит два ряда
