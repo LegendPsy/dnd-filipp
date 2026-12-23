@@ -736,7 +736,7 @@ export function drawBoost(zone, m, act) {
         zone.append(out);
     }
     function afterBox(list) {
-        const box = el('div', 'tb-after');
+        const box = el('div', 'tb-after tb-later');
         box.append(el('p', 'tb-after-h', 'После броска можно'));
         for (const a of list) {
             const row = btn('tb-after-r', () => { const c0 = ZONE_CTX.get(zone) || { rules: m === null || m === void 0 ? void 0 : m.rules, sheet: m === null || m === void 0 ? void 0 : m.sheet }; read(zone, { title: a.n, sub: a.cost ? `после броска · тратит: ${a.cost}` : 'после броска', text: a.text || 'Предложит себя после броска.', origin: a.src ? actOrigin(c0, { src: a.src }, a.n) : undefined, kind: true }, m === null || m === void 0 ? void 0 : m.rules); });

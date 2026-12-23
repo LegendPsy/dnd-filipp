@@ -1,0 +1,730 @@
+// СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
+// Исходник: engine/ui/roll2.js
+import { createTray3d } from '../body/dice/box3d.js';
+import { shapeFor, splitD100 } from '../body/dice/shapes.js';
+import { drawBoost, drawBoostDone, drawAfter, read } from './tray-boost.js';
+import { rollMeaning } from './roll-meaning.js';
+import { explainRoll, explainShort } from './roll-explain.js';
+import { DAMAGE } from '../format/dict.js';
+import { rollWay } from './roll-way.js';
+const KIND = ({
+    attack: 'Попадание', dmg: 'Урон', save: 'Спасбросок', check: 'Проверка', skill: 'Проверка', heal: 'Лечение',
+    init: 'Инициатива', death: 'Спасбросок от смерти', hd: 'Кость хитов', thp: 'Временные хиты', conc: 'Концентрация',
+});
+const D20 = new Set(['attack', 'save', 'check', 'skill', 'init', 'conc', 'death']);
+const FLY_MS = 420;
+const LEAVE_MS = 460;
+let lastPt = (null);
+if (typeof document !== 'undefined') {
+    document.addEventListener('pointerdown', (e) => { lastPt = { x: e.clientX, y: e.clientY, t: performance.now() }; }, true);
+}
+const el = (tag, cls, text) => {
+    const n = document.createElement(tag);
+    n.className = cls;
+    if (text !== undefined)
+        n.textContent = text;
+    return n;
+};
+export function mountRoll2(app, opts = {}) {
+    const layer = el('div', 'r2-layer');
+    layer.hidden = true;
+    layer.setAttribute('role', 'dialog');
+    layer.setAttribute('aria-label', 'Бросок');
+    const veil = el('div', 'r2-veil');
+    const pool = el('div', 'r2-pool');
+    const ui = el('div', 'r2-ui');
+    const stage = el('div', 'r2-stage');
+    const head = el('header', 'r2-head');
+    const title = el('b', 'r2-title');
+    const histB = (el('button', 'r2-hist', 'История'));
+    histB.type = 'button';
+    histB.setAttribute('aria-label', 'История бросков');
+    histB.hidden = true;
+    head.append(title, histB);
+    const field = el('div', 'r2-field');
+    const res = el('div', 'r2-res');
+    res.setAttribute('aria-live', 'polite');
+    const hint = el('p', 'r2-hint');
+    stage.append(head, field, res, hint);
+    const panel = el('div', 'r2-panel');
+    const zone = el('section', 'tray-zone r2-zone');
+    zone.setAttribute('aria-label', 'Что можно применить к броску');
+    const foot = el('div', 'r2-foot');
+    panel.append(zone, foot);
+    ui.append(stage, panel);
+    const cv = (el('canvas', 'r2-cv'));
+    layer.append(veil, pool, ui, cv);
+    const hideSt = document.createElement('style');
+    const hideNums = (rolls) => {
+        const ids = rolls.map((e) => e.id).filter((id) => /^[\w-]+$/.test(String(id)));
+        hideSt.textContent = ids.length ? `${ids.map((id) => `[data-roll-at~="${id}"]`).join(', ')} { visibility: hidden; }` : '';
+    };
+    app.append(layer, hideSt);
+    for (const t of ['touchstart', 'touchmove', 'touchend'])
+        layer.addEventListener(t, (e) => e.stopPropagation());
+    let t3 = null;
+    let broken = false;
+    let open = false;
+    let landed = false;
+    let turn = 0;
+    let cur = (null);
+    let model = null;
+    let undo = (null);
+    let evs = ([]);
+    let curRolls = ([]);
+    let curGroups = ([]);
+    let lying = ([]);
+    let extra = (new Map());
+    let moved = false;
+    let part = false;
+    let moreFn = (null);
+    let moreThrow = false;
+    let moreUsed = (new Set());
+    let answers = (null);
+    let keep = false;
+    const button = (cls, text, go) => {
+        const b = (el('button', cls, text));
+        b.type = 'button';
+        b.addEventListener('click', (ev) => { ev.stopPropagation(); go(); });
+        return b;
+    };
+    const footSet = (st) => {
+        foot.dataset.st = st;
+        foot.replaceChildren();
+        histB.hidden = st !== 'close' || !opts.history;
+        if (st === 'cancel') {
+            const b = button('r2-btn r2-cancel', 'Отменить бросок', () => {
+                if (!(t3 === null || t3 === void 0 ? void 0 : t3.holding) || landed)
+                    return;
+                const u = undo;
+                undo = null;
+                close();
+                u === null || u === void 0 ? void 0 : u();
+            });
+            b.disabled = !undo;
+            foot.append(b);
+            return;
+        }
+        if (opts.back) {
+            const b = button('r2-btn r2-back', 'Назад', () => {
+                var _a;
+                if (!open || !landed)
+                    return;
+                close();
+                (_a = opts.back) === null || _a === void 0 ? void 0 : _a.call(opts);
+            });
+            b.setAttribute('aria-label', 'Назад: вернуться до броска, выпавшие кубики останутся теми же');
+            foot.append(b);
+        }
+        if (!(answers === null || answers === void 0 ? void 0 : answers.length)) {
+            foot.append(button('r2-btn r2-done is-main', 'Готово', leave));
+            return;
+        }
+        for (const a of answers) {
+            foot.append(button('r2-btn r2-ans' + (a.main ? ' is-main' : ''), a.n, () => {
+                var _a;
+                const t0 = turn;
+                answers = null;
+                keep = false;
+                a.go();
+                if (turn === t0 && open && keep) {
+                    keep = false;
+                    footSet('close');
+                }
+                else if (turn === t0 && open) {
+                    flyRows();
+                    close();
+                    (_a = opts.done) === null || _a === void 0 ? void 0 : _a.call(opts);
+                }
+            }));
+        }
+        if (st === 'wait')
+            for (const b of ([...foot.children]))
+                b.disabled = true;
+    };
+    histB.addEventListener('click', (ev) => { var _a; ev.stopPropagation(); close(); (_a = opts.history) === null || _a === void 0 ? void 0 : _a.call(opts); });
+    const close = () => {
+        if (!open)
+            return;
+        open = false;
+        turn++;
+        hideSt.textContent = '';
+        answers = null;
+        layer.classList.remove('is-open');
+        layer.classList.add('is-leaving');
+        t3 === null || t3 === void 0 ? void 0 : t3.gather();
+        setTimeout(() => {
+            if (open)
+                return;
+            layer.hidden = true;
+            layer.classList.remove('is-leaving');
+            t3 === null || t3 === void 0 ? void 0 : t3.clear();
+        }, LEAVE_MS);
+    };
+    function leave() {
+        var _a;
+        if (!open || !landed)
+            return;
+        flyRows();
+        close();
+        (_a = opts.done) === null || _a === void 0 ? void 0 : _a.call(opts);
+    }
+    function flyRows() {
+        if (matchMedia === null || matchMedia === void 0 ? void 0 : matchMedia('(prefers-reduced-motion: reduce)').matches)
+            return;
+        const ar = app.getBoundingClientRect();
+        for (const row of ([...stage.querySelectorAll('[data-ids]')])) {
+            const ids = (row.dataset.ids || '').split(' ').filter(Boolean);
+            const v = (row.matches('.r2-v') ? row : row.querySelector('.r2-v'));
+            if (!v || !ids.length)
+                continue;
+            const to = (ids.map((id) => app.querySelector(`[data-roll-at~="${id}"]`)).find(Boolean) || null);
+            if (!to || to.closest('[hidden], [inert]'))
+                continue;
+            const a = v.getBoundingClientRect();
+            const b = to.getBoundingClientRect();
+            if (!b.height || b.bottom < ar.top || b.top > ar.bottom)
+                continue;
+            const fly = (v.cloneNode(true));
+            fly.className = 'tray-fly';
+            fly.textContent = to.textContent;
+            const cs = getComputedStyle(to);
+            Object.assign(fly.style, {
+                left: `${b.left - ar.left}px`, top: `${b.top - ar.top}px`, width: `${b.width}px`, height: `${b.height}px`,
+                font: cs.font, color: cs.color, lineHeight: cs.lineHeight, textAlign: cs.textAlign,
+            });
+            app.append(fly);
+            (globalThis).APP_TRAY_FLOWN = ((globalThis).APP_TRAY_FLOWN || 0) + 1;
+            const k = a.height / b.height || 1;
+            const dx = a.left + a.width / 2 - (b.left + b.width / 2);
+            const dy = a.top + a.height / 2 - (b.top + b.height / 2);
+            to.style.visibility = 'hidden';
+            v.style.visibility = 'hidden';
+            const an = fly.animate([
+                { transform: `translate(${dx}px, ${dy}px) scale(${k})`, opacity: 1 },
+                { transform: `translate(${dx * 0.85}px, ${dy * 0.85 - 6}px) scale(${k * 1.04})`, opacity: 1, offset: 0.18 },
+                { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+            ], { duration: FLY_MS, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'forwards' });
+            const land = () => {
+                to.style.visibility = '';
+                fly.remove();
+            };
+            an.finished.then(land, land);
+        }
+    }
+    const local = (e) => {
+        const r = cv.getBoundingClientRect();
+        return [e.clientX - r.left, e.clientY - r.top];
+    };
+    stage.addEventListener('pointerdown', (e) => {
+        var _a;
+        if (!open || landed || !(t3 === null || t3 === void 0 ? void 0 : t3.holding))
+            return;
+        if (e.target instanceof Element && e.target.closest('button'))
+            return;
+        const [sx, sy] = local(e);
+        if (!t3.finger.down(sx, sy, e.pointerId))
+            return;
+        e.preventDefault();
+        (_a = stage.setPointerCapture) === null || _a === void 0 ? void 0 : _a.call(stage, e.pointerId);
+        footSet('wait');
+        hint.textContent = '';
+    });
+    stage.addEventListener('pointermove', (e) => {
+        if (!t3)
+            return;
+        const [sx, sy] = local(e);
+        t3.finger.move(sx, sy, e.pointerId);
+    });
+    const up = (e) => t3 === null || t3 === void 0 ? void 0 : t3.finger.up(e.pointerId);
+    stage.addEventListener('pointerup', up);
+    stage.addEventListener('pointercancel', up);
+    const fromPoint = () => {
+        const c = cv.getBoundingClientRect();
+        if (lastPt && performance.now() - lastPt.t < 4000)
+            return { sx: lastPt.x - c.left, sy: lastPt.y - c.top };
+        return { sx: c.width / 2, sy: c.height - 24 };
+    };
+    const aim = () => {
+        const c = cv.getBoundingClientRect();
+        const f = field.getBoundingClientRect();
+        return { sx: f.left + f.width / 2 - c.left, sy: f.top + f.height / 2 - c.top, rx: Math.max(24, Math.min(f.width, 440) / 2 - 62), ry: Math.max(14, f.height / 2 - 54) };
+    };
+    const applyNow = (change) => {
+        var _a, _b;
+        if (!open)
+            return 'Бросок уже закрыт';
+        if (landed) {
+            if (moved)
+                return 'Бросок уже изменён после броска: это к нему больше не применить';
+            const r = (_a = opts.boost) === null || _a === void 0 ? void 0 : _a.apply(cur, change, curRolls);
+            return (r === null || r === void 0 ? void 0 : r.no) ? r.no.n : undefined;
+        }
+        if (!(t3 === null || t3 === void 0 ? void 0 : t3.holding))
+            return 'Кубик уже летит';
+        if (part)
+            return 'Сначала бросьте кубик, который в руке';
+        const r = (_b = opts.boost) === null || _b === void 0 ? void 0 : _b.apply(cur, change);
+        return (r === null || r === void 0 ? void 0 : r.no) ? r.no.n : undefined;
+    };
+    const drawZone = () => {
+        if (!opts.boost)
+            return;
+        try {
+            model = cur ? opts.boost.model(cur) : null;
+        }
+        catch (_a) {
+            model = null;
+        }
+        drawBoost(zone, model, {
+            apply: (it) => applyNow({ add: it }),
+            drop: (key) => applyNow({ drop: key }),
+            mode: (v, o) => applyNow({ adv: v, drop: o === null || o === void 0 ? void 0 : o.drop, end: o === null || o === void 0 ? void 0 : o.end }),
+        });
+    };
+    function drawLanded() {
+        if (!opts.boost)
+            return;
+        if (moved)
+            drawBoostDone(zone, model);
+        else
+            drawZone();
+        zone.classList.add('is-landed');
+        if (!moreFn)
+            return;
+        let list = ([]);
+        try {
+            list = moreFn().filter((it) => !moreUsed.has(it.key));
+        }
+        catch (_a) {
+            list = [];
+        }
+        drawAfter(zone, list, (it) => {
+            var _a, _b;
+            if (!open || !landed)
+                return 'Бросок уже закрыт';
+            moreThrow = !!it.throw;
+            moreUsed.add(it.key);
+            const r = (_b = (_a = opts.boost) === null || _a === void 0 ? void 0 : _a.play) === null || _b === void 0 ? void 0 : _b.call(_a, it.cmd);
+            moreThrow = false;
+            if (!r || r.no)
+                moreUsed.delete(it.key);
+            if (!r)
+                return 'Сейчас нельзя';
+            if (r.no)
+                return r.no.n;
+            if (it.then) {
+                close();
+                it.then();
+                return undefined;
+            }
+            if (landed)
+                drawLanded();
+            return undefined;
+        });
+    }
+    const scene = () => {
+        if (t3 || broken)
+            return t3;
+        const calm = !!(matchMedia === null || matchMedia === void 0 ? void 0 : matchMedia('(prefers-reduced-motion: reduce)').matches);
+        try {
+            t3 = createTray3d(cv, {
+                open: true, lock: true, tilt: 0,
+                bottom: () => panel.offsetHeight,
+                home: 0.7,
+                jolt: (x, y, z) => { if (!calm)
+                    ui.style.transform = x || y || z ? `translate3d(${(x * 0.5).toFixed(2)}px, ${(y * 0.5 - z * 0.28).toFixed(2)}px, 0)` : ''; },
+            });
+        }
+        catch (_a) {
+            broken = true;
+            layer.hidden = true;
+            return null;
+        }
+        (globalThis).APP_TRAY = t3;
+        return t3;
+    };
+    const unitsOf = (rolls) => rolls.map((e) => [
+        ...e.dice.map((d) => ({ sides: d.d, value: Math.abs(d.v) })),
+        ...(e.plus || []).filter((p) => p.d).map((p) => ({ sides: p.d, value: Math.abs(p.v) })),
+        ...(extra.get(String(e.id)) || []),
+    ]);
+    const pieces = (u) => {
+        if (u.sides !== 100)
+            return [{ id: shapeFor(u.sides).id, value: u.value }];
+        const [t, n] = splitD100(u.value);
+        return [{ id: 'd10t', value: t }, { id: 'd10u', value: n }];
+    };
+    function settle(rolls, force = null) {
+        const s = (t3);
+        const left = lying.slice();
+        const plan = unitsOf(rolls).map((us, ri) => us.map((u, di) => {
+            if (force && force.roll === ri && force.die === di)
+                return { u, dice: (null) };
+            const ps = pieces(u);
+            const got = [];
+            for (const p of ps) {
+                const i = left.findIndex((d) => d.shape.id === p.id && d.value === p.value);
+                if (i < 0)
+                    break;
+                got.push(left.splice(i, 1)[0]);
+            }
+            if (got.length === ps.length)
+                return { u, dice: got };
+            left.push(...got);
+            return { u, dice: null };
+        }));
+        const fresh = plan.flat().filter((x) => !x.dice).map((x) => x.u);
+        s.drop(left);
+        lying = lying.filter((d) => !left.includes(d));
+        for (const d of lying)
+            s.tone(d, '');
+        const groupsOf = (got) => {
+            let k = 0;
+            return plan.map((us) => us.flatMap((x) => x.dice || got.slice(k, (k += x.u.sides === 100 ? 2 : 1))));
+        };
+        s.scale(lying.length + fresh.reduce((a, u) => a + (u.sides === 100 ? 2 : 1), 0));
+        if (!fresh.length) {
+            afterLand(turn, rolls, groupsOf([]));
+            return;
+        }
+        const my = ++turn;
+        landed = false;
+        clearRes();
+        const self = rollWay() === 'self';
+        const go = { dice: fresh, from: fromPoint(), to: aim() };
+        const done = (got) => {
+            if (my !== turn || !got.length)
+                return;
+            afterLand(my, rolls, groupsOf(got));
+        };
+        if (self) {
+            part = true;
+            footSet('wait');
+            hint.textContent = fresh.length > 1 ? 'Смахните новые кубики пальцем или просто нажмите' : 'Смахните новый кубик пальцем или просто нажмите';
+            zone.replaceChildren(el('p', 'tb-calm', fresh.length > 1 ? 'Бросьте новые кубики' : `Бросьте новый к${fresh[0].sides}`));
+            zone.classList.remove('is-desc', 'has-why', 'is-landed');
+            s.hold({ ...go, stay: true }).done.then(done);
+        }
+        else {
+            footSet('wait');
+            hint.textContent = '';
+            s.toss({ ...go, keep: true }).done.then(done);
+        }
+    }
+    const clearRes = () => {
+        res.replaceChildren();
+        res.classList.remove('is-shown');
+        field.replaceChildren();
+        field.style.height = '';
+        field.classList.remove('is-rows');
+        pool.classList.remove('is-gold', 'is-red');
+    };
+    function show(events, spec, cancel, same = false) {
+        var _a;
+        const rolls = events.filter((e) => { var _a; return e.t === 'roll' && ((_a = e.dice) === null || _a === void 0 ? void 0 : _a.length); });
+        if (!rolls.length || broken || (globalThis).APP_TRAY_OFF)
+            return;
+        layer.hidden = false;
+        const s = scene();
+        if (!s)
+            return;
+        evs = events;
+        hideNums(rolls);
+        if ((spec === null || spec === void 0 ? void 0 : spec.redo) && open && s.holding && !landed) {
+            const my = ++turn;
+            cur = spec;
+            curRolls = rolls;
+            drawZone();
+            const dice = unitsOf(rolls).flat();
+            s.hold({ dice, keep: true }).done.then((got) => {
+                if (my !== turn || !got.length)
+                    return;
+                let k = 0;
+                afterLand(my, rolls, unitsOf(rolls).map((us) => us.flatMap((u) => got.slice(k, (k += u.sides === 100 ? 2 : 1)))));
+            });
+            return;
+        }
+        if ((spec === null || spec === void 0 ? void 0 : spec.redo) && open && landed && lying.length) {
+            cur = spec;
+            settle(rolls);
+            return;
+        }
+        const my = ++turn;
+        landed = false;
+        moved = false;
+        part = false;
+        answers = null;
+        moreFn = null;
+        moreUsed = new Set();
+        extra = new Map();
+        curRolls = rolls;
+        curGroups = [];
+        undo = cancel || null;
+        cur = spec || null;
+        clearRes();
+        title.textContent = ((_a = opts.name) === null || _a === void 0 ? void 0 : _a.call(opts, rolls[0])) || KIND[rolls[0].kind] || 'Бросок';
+        zone.replaceChildren();
+        zone.classList.remove('is-desc', 'has-why', 'is-landed');
+        layer.classList.remove('is-leaving');
+        if (!open) {
+            open = true;
+            requestAnimationFrame(() => requestAnimationFrame(() => { if (open)
+                layer.classList.add('is-open'); }));
+        }
+        s.fit();
+        const to = aim();
+        pool.style.top = `${to.sy}px`;
+        s.gather();
+        lying = [];
+        const dice = unitsOf(rolls).flat();
+        const self = rollWay() === 'self';
+        const done = (got) => {
+            if (my !== turn || !got.length)
+                return;
+            let k = 0;
+            afterLand(my, rolls, unitsOf(rolls).map((us) => us.flatMap((u) => got.slice(k, (k += u.sides === 100 ? 2 : 1)))));
+        };
+        if (self) {
+            footSet('cancel');
+            drawZone();
+            hint.textContent = same ? 'Кубики те же, что до «Назад»: лягут так же. Смахните или нажмите' : dice.length > 1 ? 'Смахните кубики пальцем или просто нажмите' : 'Смахните кубик пальцем или просто нажмите';
+            s.hold({ dice, from: fromPoint(), to, stay: true }).done.then(done);
+        }
+        else {
+            footSet('wait');
+            drawZone();
+            zone.classList.add('is-landed');
+            hint.textContent = same ? 'Кубики те же, что до «Назад»' : '';
+            s.toss({ dice, from: fromPoint(), to, keep: true }).done.then(done);
+        }
+    }
+    function afterLand(my, rolls, groups) {
+        if (my !== turn || !t3)
+            return;
+        landed = true;
+        part = false;
+        (globalThis).APP_ROLL2_LANDS = ((globalThis).APP_ROLL2_LANDS || 0) + 1;
+        undo = null;
+        curRolls = rolls;
+        curGroups = groups;
+        lying = groups.flat();
+        hint.textContent = '';
+        footSet('close');
+        drawLanded();
+        const spots = drawSum(rolls, groups);
+        if (spots.length)
+            t3.place(spots);
+        paint(rolls, groups);
+    }
+    function paint(rolls, groups) {
+        if (!t3)
+            return;
+        let gold = false;
+        let red = false;
+        rolls.forEach((e, i) => {
+            const twenty = D20.has(e.kind) && e.dice.every((d) => d.d === 20);
+            e.dice.forEach((d, n) => {
+                var _a;
+                const die = (_a = groups[i]) === null || _a === void 0 ? void 0 : _a[n];
+                if (!die || d.d === 100)
+                    return;
+                const v = Math.abs(d.v);
+                t3 === null || t3 === void 0 ? void 0 : t3.tone(die, d.off ? 'dim' : twenty && v === 20 ? 'gold' : twenty && v === 1 ? 'red' : '');
+            });
+            if (e.crit)
+                gold = true;
+            if (e.fumble)
+                red = true;
+        });
+        pool.classList.toggle('is-gold', gold);
+        pool.classList.toggle('is-red', red && !gold);
+    }
+    const diceLine = (e) => {
+        const on = e.dice.filter((d) => !d.off).map((d) => d.v);
+        const off = e.dice.filter((d) => d.off).map((d) => d.v);
+        const sides = [...new Set(e.dice.map((d) => d.d))].map((d) => 'к' + d).join(', ');
+        const mod = e.mod ? (e.mod > 0 ? ` + ${e.mod}` : ` − ${-e.mod}`) : '';
+        const nb = (t) => t.replace(/ ([+−]) /g, ' $1\u00a0').replace(/: /, ':\u00a0');
+        return nb(`${sides}: ${on.join(' + ')}${off.length ? ` (${off.join(', ')} не в счёт)` : ''}${mod}`);
+    };
+    const why = (e) => {
+        const lines = explainRoll(e);
+        if (!lines.length)
+            return;
+        read(zone, { title: `Откуда ${e.total}`, sub: KIND[e.kind] || '', text: lines.join('\n') }, opts.rules);
+    };
+    function drawSum(rolls, groups) {
+        const s = (t3);
+        res.replaceChildren();
+        field.replaceChildren();
+        field.style.height = '';
+        const c = cv.getBoundingClientRect();
+        const spots = [];
+        const stepOf = (g) => Math.max(8, ...g.map((d) => s.restR(d) * (d.shape.rCol || 1))) * 2.05 + 6;
+        const grid = (g, box, step, per) => {
+            const lines = Math.ceil(g.length / per) || 1;
+            const y0 = box.top - c.top + (box.height - lines * step) / 2;
+            g.forEach((d, n) => {
+                const row = Math.floor(n / per);
+                const inRow = Math.min(per, g.length - row * per);
+                const x0 = box.left - c.left + (box.width - inRow * step) / 2;
+                spots.push({ die: d, sx: x0 + (n % per) * step + step / 2, sy: y0 + row * step + step / 2 });
+            });
+        };
+        if (rolls.length === 1) {
+            const e = rolls[0];
+            const g = groups[0] || [];
+            field.classList.remove('is-rows');
+            const step = stepOf(g);
+            const fw = Math.min(field.clientWidth, 440);
+            const per = Math.max(1, Math.min(g.length, Math.floor(fw / step)));
+            const lines = Math.ceil(g.length / per) || 1;
+            if (lines * step + 8 > field.clientHeight)
+                field.style.height = `${Math.ceil(lines * step + 8)}px`;
+            const f = field.getBoundingClientRect();
+            const inside = g.every((d) => {
+                const p = s.look(d);
+                return Math.abs(p.x - (f.left + f.width / 2 - c.left)) <= Math.min(f.width, 440) / 2 - p.r - 4 && Math.abs(p.y - (f.top + f.height / 2 - c.top)) <= f.height / 2 - p.r * 0.92;
+            });
+            if (!inside)
+                grid(g, f, step, per);
+            const total = el('b', 'r2-total r2-v' + (e.crit ? ' is-crit' : e.fumble ? ' is-fumble' : ''), String(e.total));
+            if (e.id)
+                total.dataset.ids = e.id;
+            res.append(total);
+            const m = rollMeaning(e, evs);
+            if (m)
+                res.append(el('span', 'r2-mean', m));
+            res.append(sumLine(e));
+        }
+        else {
+            const many = rolls.every((e) => e.kind === 'dmg');
+            field.classList.add('is-rows');
+            field.style.height = 'auto';
+            const list = el('div', 'r2-rows');
+            const rows = rolls.map((e, i) => {
+                var _a;
+                const g = groups[i] || [];
+                const row = el('div', 'r2-row');
+                if (e.id)
+                    row.dataset.ids = e.id;
+                const step = stepOf(g);
+                const most = Math.max(1, Math.floor((Math.min(field.clientWidth, 440) * 0.5) / step));
+                const lines = Math.ceil(g.length / most) || 1;
+                const per = Math.max(1, Math.ceil(g.length / lines));
+                const slot = el('div', 'r2-slot');
+                slot.style.width = `${per * step}px`;
+                slot.style.height = `${lines * step}px`;
+                const t = el('button', 'r2-row-t');
+                (t).type = 'button';
+                t.setAttribute('aria-label', `Откуда ${e.total}`);
+                t.addEventListener('click', (ev) => { ev.stopPropagation(); why(e); });
+                const h = el('span', 'r2-row-h');
+                const kindW = many && ((_a = e.tags) === null || _a === void 0 ? void 0 : _a[0]) ? String((DAMAGE)[e.tags[0]] || '') : '';
+                const name = kindW || KIND[e.kind] || '';
+                if (name)
+                    h.append(el('span', 'r2-row-n', name));
+                h.append(el('b', 'r2-v', String(e.total)));
+                t.append(h);
+                const m = rollMeaning(e, evs);
+                if (m && !many && !rolls.slice(i + 1).some((x) => rollMeaning(x, evs) === m))
+                    t.append(el('span', 'r2-row-m', m));
+                t.append(el('small', 'r2-row-d', diceLine(e)));
+                row.append(slot, t);
+                list.append(row);
+                return { g, slot, step, per };
+            });
+            const wide = Math.max(...rows.map((r) => r.per * r.step));
+            for (const r of rows)
+                r.slot.style.width = `${wide}px`;
+            field.append(list);
+            for (const r of rows)
+                grid(r.g, r.slot.getBoundingClientRect(), r.step, r.per);
+            if (many) {
+                res.append(el('span', 'r2-total-l', 'Всего'), el('b', 'r2-total', String(rolls.reduce((a, e) => a + e.total, 0))));
+                const m = rollMeaning(rolls[rolls.length - 1], evs);
+                if (m)
+                    res.append(el('span', 'r2-mean', m));
+            }
+        }
+        res.classList.add('is-shown');
+        const inn = s.inner();
+        return spots.filter((p) => p.sy < inn.y1 - 8);
+    }
+    function sumLine(e) {
+        var _a, _b;
+        const b = (el('button', 'r2-sum'));
+        b.type = 'button';
+        b.setAttribute('aria-label', `Откуда ${e.total}`);
+        const sum = (explainShort(e)[1] || '').replace(/^Итого:\s*/, '');
+        const off = e.dice.filter((d) => d.off);
+        if (off.length && D20.has(e.kind)) {
+            const on = e.dice.find((d) => !d.off);
+            const by = e.luck ? 'Везунчик' : e.adv > 0 ? 'преимущество' : e.adv < 0 ? 'помеха' : '';
+            b.append(el('span', 'r2-sum-d', `к20: ${e.dice.map((d) => d.v).join(' и ')}${by ? ` · ${by}` : ''}, в счёт ${(_b = (_a = on === null || on === void 0 ? void 0 : on.v) !== null && _a !== void 0 ? _a : e.nat) !== null && _b !== void 0 ? _b : ''}`));
+        }
+        b.append(el('span', 'r2-sum-l', sum || diceLine(e)));
+        b.addEventListener('click', (ev) => { ev.stopPropagation(); why(e); });
+        return b;
+    }
+    function more(roll, list, stay = false) {
+        if (!open || !opts.boost || !curRolls.some((e) => e.id === roll))
+            return false;
+        moreFn = list;
+        if (stay)
+            keep = true;
+        if (landed)
+            drawLanded();
+        return true;
+    }
+    function again(events) {
+        if (!open || !landed || !t3)
+            return false;
+        const ids = new Set(curRolls.map((e) => e.id));
+        const re = events.filter((e) => e.t === 'roll' && e.re && ids.has(e.id));
+        if (!re.length)
+            return false;
+        const was = new Map(curRolls.map((e) => [e.id, e]));
+        const rolls = curRolls.map((e) => re.find((x) => x.id === e.id) || e);
+        moved = true;
+        evs = events;
+        hideNums(rolls);
+        if (!moreThrow) {
+            curRolls = rolls;
+            drawLanded();
+            const spots = drawSum(rolls, curGroups);
+            if (spots.length)
+                t3.place(spots);
+            paint(rolls, curGroups);
+            return true;
+        }
+        const own = events.filter((e) => { var _a; return e.t === 'roll' && !e.re && ((_a = e.dice) === null || _a === void 0 ? void 0 : _a.length); }).flatMap((e) => e.dice.map((d) => ({ sides: d.d, value: Math.abs(d.v) })));
+        if (own.length)
+            extra.set(String(re[0].id), [...(extra.get(String(re[0].id)) || []), ...own]);
+        let force = null;
+        for (const e of re) {
+            const old = was.get(e.id);
+            const sig = (x) => JSON.stringify([((x === null || x === void 0 ? void 0 : x.dice) || []).map((d) => [d.d, d.v, d.was]), ((x === null || x === void 0 ? void 0 : x.plus) || []).map((p) => [p.d, p.v])]);
+            if (!own.length && sig(e) === sig(old) && (e.re || 0) > ((old === null || old === void 0 ? void 0 : old.re) || 0)) {
+                const n = e.dice.findIndex((x) => x.was !== undefined);
+                force = { roll: rolls.indexOf(e), die: Math.max(0, n) };
+                break;
+            }
+        }
+        settle(rolls, force);
+        return true;
+    }
+    function ask(list) {
+        if (!open)
+            return;
+        answers = (list === null || list === void 0 ? void 0 : list.length) ? list : null;
+        if (landed)
+            footSet('close');
+        else if (foot.dataset.st === 'wait')
+            footSet('wait');
+    }
+    const api = { show, close, ask, more, again, get isOpen() { return open; } };
+    (globalThis).APP_TRAY_WIN = api;
+    return api;
+}

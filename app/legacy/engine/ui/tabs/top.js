@@ -7,7 +7,8 @@ import { formNow } from '../form.js';
 import { acSheet } from './ac.js';
 import { gearIcon } from '../magic.js';
 import { whoEditSheet } from '../who-edit.js';
-import { uiVer, setUiVer } from '../ver.js';
+import { uiVer, setUiVer, isV2, onUiVer } from '../ver.js';
+import { rollWay, setRollWay } from '../roll-way.js';
 export function acWhy(s) {
     const what = { unarmored: 'без доспеха: 10 + Ловкость', armor: 'доспех', shield: 'щит' };
     return (s.acParts || []).map((p) => `${(what)[p.what] || p.n || p.what} ${p.v}`).join(', ') || `${s.ac}`;
@@ -139,6 +140,7 @@ export function settingsSheet(ctx) {
             if (save)
                 box.append(saveBlock(save));
             box.append(verBlock(ctx));
+            box.append(rollBlock());
             if (ctx.setCoins)
                 box.append(tabsBlock(ctx));
             const who = btn('menu-go set-who', () => whoEditSheet(ctx));
@@ -182,6 +184,42 @@ function verBlock(ctx) {
     }
     paint();
     wrap.append(row, hint);
+    return wrap;
+}
+function rollBlock() {
+    const wrap = el('div', 'set-roll');
+    wrap.append(el('h3', 'set-h', 'Бросок кубика'));
+    const row = el('div', 'set-pick');
+    const opts = [
+        ['auto', 'Сразу результат', 'Нажали бросок: кубик сам вылетает из-под пальца и падает, итог сразу на экране. Преимущество и умения применяются уже к лежащему кубику.'],
+        ['self', 'Бросаю сам', 'Кубик ждёт в руке: смахните его пальцем или просто нажмите. До броска можно выбрать преимущество и умения.'],
+    ];
+    const hint = el('p', 'set-say');
+    const paint = () => {
+        const v = rollWay();
+        for (const b of ([...row.children])) {
+            const on = b.dataset.v === v;
+            b.classList.toggle('is-on', on);
+            b.setAttribute('aria-pressed', String(on));
+        }
+        hint.textContent = (opts.find((o) => o[0] === v) || opts[0])[2];
+    };
+    for (const [v, n] of opts) {
+        const b = btn('set-btn set-pick-b set-roll-b', () => { setRollWay(v); paint(); });
+        b.dataset.v = v;
+        b.textContent = n;
+        row.append(b);
+    }
+    paint();
+    wrap.append(row, hint);
+    wrap.hidden = !isV2();
+    const off = onUiVer(() => {
+        if (!wrap.isConnected) {
+            off();
+            return;
+        }
+        wrap.hidden = !isV2();
+    });
     return wrap;
 }
 function tabsBlock(ctx) {

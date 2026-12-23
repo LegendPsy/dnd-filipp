@@ -16,8 +16,9 @@ import { mountParty } from './party.js';
 import { mountSwipe } from './swipe.js';
 import { mountMagic, gearIcon } from './magic.js';
 import { mountTray } from './tray.js';
+import { mountRoll2 } from './roll2.js';
 import { boostModel, rollQuery, withOn, afterItems, AFTER_EVENT } from './tray-boost.js';
-import { historySheet } from './history.js';
+import { historySheet, historyName } from './history.js';
 import { enablePress } from './press.js';
 import { mountCharacter } from './tabs/character.js';
 import { mountTalk } from './tabs/talk.js';
@@ -66,7 +67,17 @@ export function mountSheet(root, opts) {
     app.append(head, pane, bar);
     root.append(app);
     const drawer = createDrawer(app);
-    const tray = mountTray(app, {
+    const rollTitle = (e) => {
+        var _a;
+        const base = historyName(ctx, e);
+        if (base.includes(':') || !e.of)
+            return base;
+        const n = (_a = (sheet.attacks || []).find((a) => a.uid === e.of || a.with === e.of)) === null || _a === void 0 ? void 0 : _a.n;
+        if (!n)
+            return base;
+        return e.kind === 'attack' ? `${n}: попадание` : e.kind === 'dmg' ? `${n}: урон` : `${base}: ${n}`;
+    };
+    const rollOpts = {
         history: () => historySheet(ctx),
         back: () => backRoll(),
         done: () => { memo = null; },
@@ -86,7 +97,20 @@ export function mountSheet(root, opts) {
                 return r;
             },
         },
-    });
+    };
+    const tray = mountTray(app, rollOpts);
+    let roll2 = null;
+    const rollWin = () => {
+        if (roll2 === null || roll2 === void 0 ? void 0 : roll2.isOpen)
+            return roll2;
+        if (tray.isOpen || !isV2())
+            return tray;
+        roll2 || (roll2 = mountRoll2(app, {
+            ...rollOpts, rules, name: rollTitle,
+            boost: { ...(rollOpts.boost), apply: (spec, change, kept) => redoRoll(spec, change, kept) },
+        }));
+        return roll2;
+    };
     const tabBtns = {};
     const face = {};
     let modeKv = ((_a = opts.party) === null || _a === void 0 ? void 0 : _a.kv) || null;
@@ -225,7 +249,8 @@ export function mountSheet(root, opts) {
                 (_a = opts.onStep) === null || _a === void 0 ? void 0 : _a.call(opts, j);
                 party === null || party === void 0 ? void 0 : party.touch();
                 magic === null || magic === void 0 ? void 0 : magic.refresh();
-                if (cmd.t !== 'undo' && tray.again(r.events || [])) {
+                const win = rollWin();
+                if (cmd.t !== 'undo' && win.again(r.events || [])) {
                     if (pending)
                         pending.after = j;
                     sessAdd(r.events);
@@ -235,11 +260,11 @@ export function mountSheet(root, opts) {
                     const kinds = (r.events || []).filter((e) => e.t === 'roll').map((e) => e.kind);
                     const spec = rollQuery(cmd, sheet, kinds) && rolled(cmd, r.events || []) ? { cmd, base: before, steps: stepsBefore, after: j, on: [], onRedo, rolled: kinds } : null;
                     pending = { base: before, steps: stepsBefore, after: j, onRedo };
-                    if (hasDice(r.events) && !tray.isOpen)
-                        sess = { base: before, steps: stepsBefore, onRedo, rolls: new Map() };
+                    if (hasDice(r.events) && !win.isOpen)
+                        sess = { base: before, steps: stepsBefore, onRedo, rolls: new Map(), kept: [] };
                     if (hasDice(r.events))
                         sessAdd(r.events);
-                    tray.show(r.events || [], spec, cancelRoll, same && hasDice(r.events));
+                    win.show(r.events || [], spec, cancelRoll, same && hasDice(r.events));
                     moreByDefault(r.events || []);
                 }
                 app.dispatchEvent(new CustomEvent('app-played', { detail: { cmd } }));
@@ -249,8 +274,8 @@ export function mountSheet(root, opts) {
             }
             return r;
         },
-        trayAsk: (list) => tray.ask(list),
-        trayMore: (roll, t, stay) => tray.more(roll, typeof t === 'function' ? t : () => afterItems(ctx, roll, t), stay),
+        trayAsk: (list) => rollWin().ask(list),
+        trayMore: (roll, t, stay) => rollWin().more(roll, typeof t === 'function' ? t : () => afterItems(ctx, roll, t), stay),
         redraw: () => draw(),
         go(id) { if (TABS.some((t) => t.id === id)) {
             tab = id;
@@ -387,32 +412,53 @@ export function mountSheet(root, opts) {
             if (sess && e.t === 'roll' && ((_a = e.dice) === null || _a === void 0 ? void 0 : _a.length))
                 sess.rolls.set(String(e.id), e);
     };
-    const srcOf = () => {
-        if (!memo || noMemo)
-            return undefined;
-        const q = new Map(Object.entries(memo).map(([d, v]) => [Number(d), [...v]]));
+    const srcFrom = (m) => {
+        const q = new Map(Object.entries(m).map(([d, v]) => [Number(d), [...v]]));
         return (n) => {
             const a = n ? q.get(n) : undefined;
             return (a === null || a === void 0 ? void 0 : a.length) ? (a.shift()) - 1 : cryptoSource();
         };
     };
+    const srcOf = () => (!memo || noMemo ? undefined : srcFrom(memo));
+    const diceMemo = (rolls, m = {}) => {
+        var _a, _b;
+        for (const e of rolls) {
+            for (const d of [...(e.dice || []), ...(e.plus || [])]) {
+                if (!(d === null || d === void 0 ? void 0 : d.d) || !Number.isFinite(d.v))
+                    continue;
+                if (Number.isFinite(d.was))
+                    (m[_a = d.d] || (m[_a] = [])).push(Math.abs(d.was));
+                (m[_b = d.d] || (m[_b] = [])).push(Math.abs(d.v));
+            }
+        }
+        return m;
+    };
+    const seenAdd = (seen, now) => {
+        var _a;
+        for (const d of Object.keys(now).map(Number))
+            if (now[d].length > (((_a = seen[d]) === null || _a === void 0 ? void 0 : _a.length) || 0))
+                seen[d] = now[d];
+    };
     function backRoll() {
         var _a;
-        var _b, _c;
         const s = sess;
         sess = null;
         pending = null;
         if (!s)
             return;
         const m = {};
+        const done = new Set();
         for (const e of s.rolls.values()) {
-            for (const d of [...(e.dice || []), ...(e.plus || [])]) {
-                if (!(d === null || d === void 0 ? void 0 : d.d) || !Number.isFinite(d.v))
-                    continue;
-                if (Number.isFinite(d.was))
-                    (m[_b = d.d] || (m[_b] = [])).push(Math.abs(d.was));
-                (m[_c = d.d] || (m[_c] = [])).push(Math.abs(d.v));
+            const g = s.kept.find((k) => k.ids.has(String(e.id)));
+            if (!g) {
+                diceMemo([e], m);
+                continue;
             }
+            if (done.has(g))
+                continue;
+            done.add(g);
+            for (const d of Object.keys(g.seen).map(Number))
+                (m[d] || (m[d] = [])).push(...g.seen[d]);
         }
         memo = Object.keys(m).length ? m : null;
         j = s.base;
@@ -457,9 +503,9 @@ export function mountSheet(root, opts) {
         const t = (x) => AFTER_EVENT[x.kind] || (x.sum && x.kind === 'attack' ? 'other-roll' : undefined);
         const e = events.find((x) => { var _a; return x.t === 'roll' && !x.re && ((_a = x.dice) === null || _a === void 0 ? void 0 : _a.length) && t(x); });
         if (e)
-            tray.more(e.id, () => afterItems(ctx, e.id, t(e)));
+            rollWin().more(e.id, () => afterItems(ctx, e.id, t(e)));
     }
-    function redoRoll(spec, change) {
+    function redoRoll(spec, change, kept) {
         var _a, _b;
         if (j !== spec.after)
             return { no: { n: 'Бросок уже ушёл' } };
@@ -489,9 +535,25 @@ export function mountSheet(root, opts) {
             else
                 delete cmd2.adv;
         }
-        const r = play(jj, cmd2, rules, { now, src: srcOf() });
+        let lot;
+        if (kept) {
+            const l = spec.kept || { ids: new Set(), seen: {} };
+            for (const e of kept)
+                l.ids.add(String(e.id));
+            seenAdd(l.seen, diceMemo(kept));
+            lot = l;
+        }
+        const r = play(jj, cmd2, rules, { now, src: lot ? srcFrom(lot.seen) : srcOf() });
         if (r.no)
             return r;
+        if (lot) {
+            const got = (r.events || []).filter((e) => { var _a; return e.t === 'roll' && ((_a = e.dice) === null || _a === void 0 ? void 0 : _a.length); });
+            for (const e of got)
+                lot.ids.add(String(e.id));
+            seenAdd(lot.seen, diceMemo(got));
+            if (sess && !sess.kept.includes(lot))
+                sess.kept.push(lot);
+        }
         sessAdd(r.events);
         j = r.journal;
         steps = [...spec.steps, ...pre, cmd2].slice(-j.past.length);
@@ -501,7 +563,7 @@ export function mountSheet(root, opts) {
         magic === null || magic === void 0 ? void 0 : magic.refresh();
         if (pending)
             pending.after = j;
-        tray.show(r.events || [], { ...spec, on, adv, after: j, redo: true }, undefined, !!memo);
+        rollWin().show(r.events || [], { ...spec, on, adv, after: j, redo: true, kept: lot }, undefined, !!memo);
         moreByDefault(r.events || []);
         if (spec.onRedo)
             spec.onRedo(r);
