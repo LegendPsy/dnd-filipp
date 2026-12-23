@@ -30,7 +30,7 @@ const again = async (page) => {
   assert.equal(await page.locator('.drawer .nw').getByText(/На меня наложили|Все состояния/).count(), 0);
   await page.locator('.drawer-close').click();
   await page.waitForTimeout(450);
-  await page.locator('.ft-onme').click();
+  await page.locator('.foot-onme').click();
 };
 
 for (const ph of PHONES) {
