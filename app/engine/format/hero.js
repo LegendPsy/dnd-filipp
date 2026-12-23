@@ -1182,11 +1182,11 @@ function state(r, hero, rules, w) {
     if (!(isInt(s.death.ok) && s.death.ok >= 0 && s.death.ok <= 3 && isInt(s.death.fail) && s.death.fail >= 0 && s.death.fail <= 3)) r.add('state.death', 'успехи и провалы 0–3');
   }
   if (s.insp !== undefined) count('state.insp', s.insp);
-  // волна дикой магии ждёт выбора: выпавшее на к100 (одно или два при «Контролируемом хаосе»)
-  if (s.surge != null && shape(r, 'state.surge', s.surge, ['table', 'rolls'], ['again'])) {
+  // волна дикой магии ждёт выбора: выпавшее на к100 (одно или два при «Контролируемом хаосе»); due — ждёт самого броска к100
+  if (s.surge != null && shape(r, 'state.surge', s.surge, ['table', 'rolls'], ['again', 'due'])) {
     const t = rules.tables.get(s.surge.table)?.t;
     if (!t) r.add('state.surge.table', `таблицы «${s.surge.table}» нет`);
-    if (!Array.isArray(s.surge.rolls) || !s.surge.rolls.length || s.surge.rolls.length > 2 || !s.surge.rolls.every((/** @type {any} */ v) => isInt(v) && v >= 1 && v <= (t?.die ?? 100))) {
+    if (!Array.isArray(s.surge.rolls) || (!s.surge.rolls.length && s.surge.due !== true) || s.surge.rolls.length > 2 || !s.surge.rolls.every((/** @type {any} */ v) => isInt(v) && v >= 1 && v <= (t?.die ?? 100))) {
       r.add('state.surge.rolls', 'одно или два выпавших на кости таблицы');
     }
   }

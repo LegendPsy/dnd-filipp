@@ -5,12 +5,7 @@
 import { SKILLS, ABILITY_NAMES } from '../format/dict.js';
 import { el, btn, say } from './tabs/parts.js';
 import { inspReroll } from '../core/derive.js';
-
-/** Вид броска словами. @type {Record<string, string>} */
-const KIND = {
-  check: 'Проверка', save: 'Спасбросок', skill: 'Проверка', attack: 'Атака', dmg: 'Урон', heal: 'Лечение', init: 'Инициатива',
-  conc: 'Концентрация', death: 'Спасбросок от смерти', thp: 'Временные хиты', charges: 'Заряды',
-};
+import { ROLL_NAMES } from './roll-meaning.js';
 
 /** Чей бросок словами: навык, характеристика, заклинание, умение, вещь. @param {any} ctx @param {any} e */
 export function rollName(ctx, e) {
@@ -19,7 +14,7 @@ export function rollName(ctx, e) {
     || (ctx.hero.bag?.items || []).find((/** @type {any} */ x) => x.uid === of)?.name
     || ctx.rules.items.get((ctx.hero.bag?.items || []).find((/** @type {any} */ x) => x.uid === of)?.id)?.n
     || ctx.rules.creatures?.get?.(of)?.n)) || '';
-  return [KIND[e.kind] || 'Бросок', name].filter(Boolean).join(': ');
+  return [ROLL_NAMES[e.kind] || 'Бросок', name].filter(Boolean).join(': ');
 }
 
 /** «к20: 7 (15 не в счёт) = 12». @param {any} e */

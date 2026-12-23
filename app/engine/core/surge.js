@@ -6,6 +6,7 @@
 // Здесь только порядок: бросить, выбрать, доиграть строку (эффект, лечение, урон, заклинание без ячейки и без
 // концентрации, кость строки). Бросок никогда не повторяется: что выпало, то и было (кубик честный); если строке
 // чего-то не хватает (сколько существ) или нужно выбрать из двух, выпавшее ждёт в state.surge.
+// На «1» по шагам (step) там же ждёт сам бросок таблицы: due.
 
 import { breakConc, healBy } from './life.js';
 import { addAct, cast } from './actions.js';
@@ -28,15 +29,24 @@ const rowOf = (t, v) => t.rows.find((/** @type {any} */ r) => v >= r.lo && v <= 
 const needsN = (row) => typeof row.heal === 'string' && /\bn\b/.test(row.heal);
 
 /**
- * surge {how?}: мастер попросил бросок. 'd20' — к20 после заклинания чародея 1 круга и выше (раз в ход), «1» — таблица;
+ * surge {how?, step?}: мастер попросил бросок. 'd20' — к20 после заклинания чародея 1 круга и выше (раз в ход), «1» — таблица;
  * 'table' — сразу таблица (мастер возвращает «Поток хаоса»: можно, только пока он потрачен).
+ * step — по шагам, как за столом (Алексей 2026-12-23: кубик, которого ещё не бросили, не должен ничего показывать):
+ * на «1» к100 не бросается сам, волна ждёт в state.surge {due: true}, пока игрок не бросит таблицу ('due').
  * @param {Ctx} c @param {any} cmd
  */
 export function surge(c, cmd) {
   const how = cmd.how ?? 'd20';
-  if (how !== 'd20' && how !== 'table') c.no('bad', 'Выберите, что бросать: к20 на волну или таблицу волны');
+  if (how !== 'd20' && how !== 'table' && how !== 'due') c.no('bad', 'Выберите, что бросать: к20 на волну или таблицу волны');
   if (c.st.death?.dead) c.no('dead', 'Герой мёртв: вернуть его может только мастер. Если это ошибка нажатия, отмените последний шаг');
   const t = tableOf(c);
+  if (how === 'due') {
+    if (!c.st.surge?.due) c.no('none', 'Волна не ждёт броска по таблице. К20 на волну просит мастер', { go: 'surge' });
+    delete c.st.surge;
+    rollTable(c, t, false);
+    return;
+  }
+  if (c.st.surge?.due) c.no('wait', 'Волна уже случилась: бросьте к100 по таблице', { go: 'surge' });
   if (c.st.surge) c.no('wait', 'Прошлая волна ждёт: выберите, какой бросок взять', { go: 'surge.pick' });
   if (how === 'table') {
     const tides = c.sheet().res['tides-of-chaos'];
@@ -52,7 +62,11 @@ export function surge(c, cmd) {
   }
   const e = c.dice('1d20', { kind: 'surge', of: 'wild-magic-surge' });
   c.out.surge = { d20: e.total, roll: e.id };
-  if (e.total === 1) rollTable(c, t, false);
+  if (e.total !== 1) return;
+  if (!cmd.step) { rollTable(c, t, false); return; }
+  c.st.surge = { table: t.id, rolls: [], due: true };
+  c.out.surge.due = true;
+  c.dirty();
 }
 
 /**
@@ -100,7 +114,7 @@ function rollTable(c, t, again) {
  */
 export function pick(c, cmd) {
   const w = c.st.surge;
-  if (!w) c.no('none', 'Волна не ждёт выбора. Бросок просит мастер', { go: 'surge' });
+  if (!w || w.due) c.no('none', w ? 'Сначала бросьте к100 по таблице волн' : 'Волна не ждёт выбора. Бросок просит мастер', { go: 'surge' });
   if (!w.rolls.includes(cmd.roll)) c.no('bad', `Выбрать можно из выпавшего: ${w.rolls.join(' или ')}`);
   const t = c.rules.tables.get(w.table)?.t;
   const row = rowOf(t, cmd.roll);

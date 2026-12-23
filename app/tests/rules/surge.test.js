@@ -150,6 +150,30 @@ test('к20 не «1» — волны нет; второй раз за ход —
   assert.equal(next.out.surge.d20, 12);
 });
 
+test('по шагам: «1» на к20 не бросает к100 сама, волна ждёт отдельного броска', () => {
+  const h = inFight();
+  const one = run(h, [{ t: 'surge', step: true }], [1]);
+  assert.deepEqual([one.out.surge.d20, one.out.surge.due, one.out.surge.row], [1, true, undefined]);
+  assert.equal(one.hero.state.surge.due, true, 'ждёт в герое: закрыли приложение — волна не пропала');
+  assert.equal(one.hero.state.res['tides-of-chaos'], 1, '«Поток хаоса» вернётся только с таблицей');
+  // пока таблица не брошена, ни новой волны, ни выбора
+  assert.equal(refused(one.hero, { t: 'surge', how: 'table' }).code, 'wait');
+  assert.equal(refused(one.hero, { t: 'surge.pick', roll: 42 }).code, 'none');
+  const two = run(one.hero, [{ t: 'surge', how: 'due' }], [42]);
+  assert.equal(two.out.surge.roll, 42);
+  assert.equal(two.hero.state.surge, undefined);
+  assert.equal(two.hero.state.res?.['tides-of-chaos'] || 0, 0, '«Поток хаоса» вернулся');
+  // не «1» — ничего не ждёт; таблицу без волны не бросить
+  const no = run(h, [{ t: 'surge', step: true }], [7]);
+  assert.equal(no.hero.state.surge, undefined);
+  assert.equal(refused(no.hero, { t: 'surge', how: 'due' }).code, 'none');
+});
+
+test('к20 на волну в этот ход уже бросали — второе заклинание за ход о нём не спрашивает', () => {
+  const h = run(inFight(), [{ t: 'surge' }], [7]).hero;
+  assert.equal(run(h, [{ t: 'cast', spell: 'magic-missile', slot: 1 }], [1, 1, 1]).out.cast.surgeAsk, undefined);
+});
+
 test('сразу по таблице — только пока «Поток хаоса» потрачен', () => {
   const h = run(testSorcerer(), [{ t: 'fight.start' }, { t: 'turn.start' }]).hero;
   assert.equal(refused(h, { t: 'surge', how: 'table' }).code, 'tides');
