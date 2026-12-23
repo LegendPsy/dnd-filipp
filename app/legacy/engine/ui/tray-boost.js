@@ -854,11 +854,15 @@ function readLinks(zone, rules) {
         if (!t)
             return;
         e.stopPropagation();
-        const ref = t.dataset.tip ? 'cond:' + t.dataset.tip : String(t.dataset.desc);
-        const d = descOf(ZONE_CTX.get(zone) || { rules }, ref) || (t.dataset.tip && tipOf(t.dataset.tip) ? { title: (tipOf(t.dataset.tip)).n, sub: '', text: (tipOf(t.dataset.tip)).f } : undefined);
-        if (d)
-            read(zone, { title: d.title, sub: d.sub, text: d.text, ref, origin: 'origin' in d ? d.origin : undefined }, rules);
+        readLink(zone, t, rules);
     });
+}
+export function readLink(zone, t, rules) {
+    const ref = t.dataset.tip ? 'cond:' + t.dataset.tip : String(t.dataset.desc);
+    const d = descOf(ZONE_CTX.get(zone) || { rules }, ref) || (t.dataset.tip && tipOf(t.dataset.tip) ? { title: (tipOf(t.dataset.tip)).n, sub: '', text: (tipOf(t.dataset.tip)).f } : undefined);
+    if (d)
+        read(zone, { title: d.title, sub: d.sub, text: d.text, ref, origin: 'origin' in d ? d.origin : undefined }, rules);
+    return !!d;
 }
 function rollW(f) {
     const s = String(f !== null && f !== void 0 ? f : '').replace(/(\d*)d(?=\d|\()/g, (_m, n) => `${n === '1' ? '' : n}к`).replace(/\s+/g, ' ').trim();

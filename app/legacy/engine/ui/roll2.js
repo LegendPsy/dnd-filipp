@@ -2,7 +2,7 @@
 // Исходник: engine/ui/roll2.js
 import { createTray3d } from '../body/dice/box3d.js';
 import { shapeFor, splitD100 } from '../body/dice/shapes.js';
-import { drawBoost, drawBoostDone, drawAfter, read } from './tray-boost.js';
+import { drawBoost, drawBoostDone, drawAfter, read, readLink } from './tray-boost.js';
 import { rollMeaning } from './roll-meaning.js';
 import { explainRoll, explainShort } from './roll-explain.js';
 import { DAMAGE } from '../format/dict.js';
@@ -40,7 +40,15 @@ export function mountRoll2(app, opts = {}) {
     histB.type = 'button';
     histB.setAttribute('aria-label', 'История бросков');
     histB.hidden = true;
-    head.append(title, histB);
+    const tileBox = el('div', 'r2-tile ft-new');
+    tileBox.hidden = true;
+    const xB = (el('button', 'r2-x'));
+    xB.type = 'button';
+    xB.setAttribute('aria-label', 'Закрыть: применение не закончено, сначала спросим');
+    xB.hidden = true;
+    const track = el('p', 'r2-track');
+    track.hidden = true;
+    head.append(title, tileBox, track, histB, xB);
     const field = el('div', 'r2-field');
     const res = el('div', 'r2-res');
     res.setAttribute('aria-live', 'polite');
@@ -49,11 +57,16 @@ export function mountRoll2(app, opts = {}) {
     const panel = el('div', 'r2-panel');
     const zone = el('section', 'tray-zone r2-zone');
     zone.setAttribute('aria-label', 'Что можно применить к броску');
+    const dock = el('section', 'r2-dock');
+    dock.setAttribute('aria-label', 'Шаг применения');
+    dock.hidden = true;
     const foot = el('div', 'r2-foot');
-    panel.append(zone, foot);
+    panel.append(zone, dock, foot);
     ui.append(stage, panel);
     const cv = (el('canvas', 'r2-cv'));
-    layer.append(veil, pool, ui, cv);
+    const quit = el('div', 'r2-quit');
+    quit.hidden = true;
+    layer.append(veil, pool, ui, cv, quit);
     const hideSt = document.createElement('style');
     const hideNums = (rolls) => {
         const ids = rolls.map((e) => e.id).filter((id) => /^[\w-]+$/.test(String(id)));
@@ -82,6 +95,18 @@ export function mountRoll2(app, opts = {}) {
     let moreUsed = (new Set());
     let answers = (null);
     let keep = false;
+    let use = (null);
+    let footQ = false;
+    const footSoon = () => {
+        if (footQ)
+            return;
+        footQ = true;
+        queueMicrotask(() => { footQ = false; if (use && open) {
+            useFoot();
+            useTrack();
+        } });
+    };
+    const mo = typeof MutationObserver === 'function' ? new MutationObserver(footSoon) : null;
     const button = (cls, text, go) => {
         const b = (el('button', cls, text));
         b.type = 'button';
@@ -90,6 +115,11 @@ export function mountRoll2(app, opts = {}) {
     };
     const footSet = (st) => {
         foot.dataset.st = st;
+        if (use) {
+            useFoot();
+            useTrack();
+            return;
+        }
         foot.replaceChildren();
         histB.hidden = st !== 'close' || !opts.history;
         if (st === 'cancel') {
@@ -116,11 +146,9 @@ export function mountRoll2(app, opts = {}) {
             b.setAttribute('aria-label', 'Назад: вернуться до броска, выпавшие кубики останутся теми же');
             foot.append(b);
         }
-        if (!(answers === null || answers === void 0 ? void 0 : answers.length)) {
+        if (!(answers === null || answers === void 0 ? void 0 : answers.length))
             foot.append(button('r2-btn r2-done is-main', 'Готово', leave));
-            return;
-        }
-        for (const a of answers) {
+        for (const a of answers || []) {
             foot.append(button('r2-btn r2-ans' + (a.main ? ' is-main' : ''), a.n, () => {
                 var _a;
                 const t0 = turn;
@@ -150,6 +178,9 @@ export function mountRoll2(app, opts = {}) {
         turn++;
         hideSt.textContent = '';
         answers = null;
+        use = null;
+        mo === null || mo === void 0 ? void 0 : mo.disconnect();
+        quit.hidden = true;
         layer.classList.remove('is-open');
         layer.classList.add('is-leaving');
         t3 === null || t3 === void 0 ? void 0 : t3.gather();
@@ -158,9 +189,156 @@ export function mountRoll2(app, opts = {}) {
                 return;
             layer.hidden = true;
             layer.classList.remove('is-leaving');
+            useClear();
             t3 === null || t3 === void 0 ? void 0 : t3.clear();
         }, LEAVE_MS);
     };
+    function useClear() {
+        if (use)
+            return;
+        layer.classList.remove('is-use');
+        dock.replaceChildren();
+        dock.hidden = true;
+        tileBox.replaceChildren();
+        tileBox.hidden = true;
+        title.hidden = false;
+        xB.hidden = true;
+        track.hidden = true;
+        quit.hidden = true;
+    }
+    function useStart(spec) {
+        var _a;
+        if ((use === null || use === void 0 ? void 0 : use.flow) === spec.flow)
+            return;
+        use = null;
+        useClear();
+        use = spec;
+        layer.classList.add('is-use');
+        dock.hidden = false;
+        dock.replaceChildren(spec.flow);
+        const t = ((_a = spec.tile) === null || _a === void 0 ? void 0 : _a.call(spec)) || null;
+        tileBox.hidden = !t;
+        title.hidden = !!t;
+        if (t)
+            tileBox.replaceChildren(t);
+        answers = null;
+        mo === null || mo === void 0 ? void 0 : mo.observe(dock, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'disabled', 'hidden', 'data-pend', 'data-step'] });
+        useTrack();
+    }
+    const usePend = () => !!dock.querySelector('[data-pend="1"]');
+    function useFoot() {
+        if (!use)
+            return;
+        const st = foot.dataset.st;
+        foot.replaceChildren();
+        histB.hidden = true;
+        const pend = usePend();
+        xB.hidden = st === 'cancel' || (!pend && st === 'close');
+        if (st === 'cancel') {
+            const b = button('r2-btn r2-cancel', 'Отменить бросок', () => {
+                if (!(t3 === null || t3 === void 0 ? void 0 : t3.holding) || landed || !undo)
+                    return;
+                const u = undo;
+                undo = null;
+                turn++;
+                t3.gather();
+                lying = [];
+                curRolls = [];
+                cur = null;
+                clearRes();
+                hint.textContent = 'Бросок отменён';
+                zone.replaceChildren();
+                zone.classList.remove('is-desc', 'has-why', 'is-landed');
+                foot.dataset.st = 'close';
+                u();
+                if (use && open)
+                    useFoot();
+            });
+            b.disabled = !undo;
+            foot.append(b);
+            return;
+        }
+        const wait = st === 'wait';
+        const gos = ([...dock.querySelectorAll('button.go, button.use-go')]).filter((g) => !g.closest('[hidden]'));
+        for (const g of gos) {
+            const main = pend && !g.classList.contains('go-2') && g === gos.find((x) => !x.classList.contains('go-2'));
+            const b = button('r2-btn r2-step' + (main ? ' is-main' : ''), (g.querySelector('.use-btn-t') || g).textContent || '', () => {
+                if (foot.dataset.st === 'wait' || !g.isConnected)
+                    return;
+                g.click();
+            });
+            b.disabled = wait || g.disabled;
+            foot.append(b);
+        }
+        if (!pend) {
+            const b = button('r2-btn r2-done is-main', 'Готово', () => { if (landed || foot.dataset.st !== 'wait')
+                useEnd('done'); });
+            b.disabled = wait;
+            foot.append(b);
+        }
+        foot.classList.toggle('is-many', foot.children.length > 2);
+    }
+    function useTrack() {
+        var _a;
+        const steps = (use === null || use === void 0 ? void 0 : use.steps) || [];
+        track.hidden = steps.length < 2;
+        if (track.hidden)
+            return;
+        const at = Number(((_a = (dock.querySelector('[data-step]'))) === null || _a === void 0 ? void 0 : _a.dataset.step) || 0);
+        const done = !usePend() && foot.dataset.st === 'close';
+        track.replaceChildren();
+        steps.forEach((n, i) => {
+            if (i)
+                track.append(el('i', 'r2-track-sep'));
+            track.append(el('span', 'r2-track-s' + (i === at && !done ? ' is-on' : i < at || done ? ' is-done' : ''), n));
+        });
+        track.setAttribute('aria-label', `Шаг ${Math.min(at + 1, steps.length)} из ${steps.length}: ${steps[Math.min(at, steps.length - 1)]}`);
+    }
+    function useEnd(how) {
+        var _a, _b, _c;
+        const u = use;
+        if (!u || !open)
+            return;
+        close();
+        if (how === 'undo') {
+            (_a = u.undo) === null || _a === void 0 ? void 0 : _a.call(u);
+            return;
+        }
+        (_b = opts.done) === null || _b === void 0 ? void 0 : _b.call(opts);
+        (_c = u.done) === null || _c === void 0 ? void 0 : _c.call(u);
+    }
+    function quitAsk() {
+        if (!use || !open)
+            return;
+        const card = el('div', 'r2-quit-card');
+        card.setAttribute('role', 'alertdialog');
+        card.setAttribute('aria-label', 'Применение не закончено');
+        card.append(el('b', 'r2-quit-t', 'Применение не закончено'), el('p', 'r2-quit-p', `Вы закрываете «${use.name}», не дойдя до конца. Что сделать?`));
+        const opt = (cls, n, sub, go) => {
+            const b = button('r2-quit-b ' + cls, '', go);
+            b.append(el('b', '', n));
+            if (sub)
+                b.append(el('small', '', sub));
+            card.append(b);
+        };
+        opt('is-main r2-quit-stay', 'Продолжить применение', '', () => { quit.hidden = true; });
+        if (use.undo)
+            opt('r2-quit-undo', 'Отменить всё', 'Как будто не нажимали: потраченное вернётся, кубики лягут теми же числами', () => useEnd('undo'));
+        opt('r2-quit-drop', 'Оборвать здесь', 'Потраченное не вернётся, остальное брошено не будет', () => useEnd('drop'));
+        quit.replaceChildren(card);
+        quit.hidden = false;
+    }
+    xB.addEventListener('click', (ev) => { ev.stopPropagation(); quitAsk(); });
+    for (const box of [dock, tileBox]) {
+        box.addEventListener('click', (e) => {
+            const t = e.target instanceof Element ? (e.target.closest('[data-tip], [data-desc]')) : null;
+            if (!t || !use)
+                return;
+            e.stopPropagation();
+            e.preventDefault();
+            readLink(zone, t, opts.rules);
+        }, true);
+    }
     function leave() {
         var _a;
         if (!open || !landed)
@@ -355,6 +533,20 @@ export function mountRoll2(app, opts = {}) {
         const [t, n] = splitD100(u.value);
         return [{ id: 'd10t', value: t }, { id: 'd10u', value: n }];
     };
+    function await3(my, start, done, bare) {
+        const fail = () => { if (my === turn && open && !landed)
+            bare(); };
+        try {
+            start().done.then((got) => { if (my !== turn)
+                return; if (got.length)
+                done(got);
+            else
+                fail(); }, fail);
+        }
+        catch (_a) {
+            fail();
+        }
+    }
     function settle(rolls, force = null) {
         const s = (t3);
         const left = lying.slice();
@@ -398,18 +590,19 @@ export function mountRoll2(app, opts = {}) {
                 return;
             afterLand(my, rolls, groupsOf(got));
         };
+        const bare = () => afterLand(my, rolls, groupsOf([]));
         if (self) {
             part = true;
             footSet('wait');
             hint.textContent = fresh.length > 1 ? 'Смахните новые кубики пальцем или просто нажмите' : 'Смахните новый кубик пальцем или просто нажмите';
             zone.replaceChildren(el('p', 'tb-calm', fresh.length > 1 ? 'Бросьте новые кубики' : `Бросьте новый к${fresh[0].sides}`));
             zone.classList.remove('is-desc', 'has-why', 'is-landed');
-            s.hold({ ...go, stay: true }).done.then(done);
+            await3(my, () => s.hold({ ...go, stay: true }), done, bare);
         }
         else {
             footSet('wait');
             hint.textContent = '';
-            s.toss({ ...go, keep: true }).done.then(done);
+            await3(my, () => s.toss({ ...go, keep: true }), done, bare);
         }
     }
     const clearRes = () => {
@@ -420,7 +613,7 @@ export function mountRoll2(app, opts = {}) {
         field.classList.remove('is-rows');
         pool.classList.remove('is-gold', 'is-red');
     };
-    function show(events, spec, cancel, same = false) {
+    function show(events, spec, cancel, same = false, useSpec) {
         var _a;
         const rolls = events.filter((e) => { var _a; return e.t === 'roll' && ((_a = e.dice) === null || _a === void 0 ? void 0 : _a.length); });
         if (!rolls.length || broken || (globalThis).APP_TRAY_OFF)
@@ -429,6 +622,10 @@ export function mountRoll2(app, opts = {}) {
         const s = scene();
         if (!s)
             return;
+        if (useSpec)
+            useStart(useSpec);
+        else if (!use && !open)
+            useClear();
         evs = events;
         hideNums(rolls);
         if ((spec === null || spec === void 0 ? void 0 : spec.redo) && open && s.holding && !landed) {
@@ -437,12 +634,10 @@ export function mountRoll2(app, opts = {}) {
             curRolls = rolls;
             drawZone();
             const dice = unitsOf(rolls).flat();
-            s.hold({ dice, keep: true }).done.then((got) => {
-                if (my !== turn || !got.length)
-                    return;
+            await3(my, () => s.hold({ dice, keep: true }), (got) => {
                 let k = 0;
                 afterLand(my, rolls, unitsOf(rolls).map((us) => us.flatMap((u) => got.slice(k, (k += u.sides === 100 ? 2 : 1)))));
-            });
+            }, () => afterLand(my, rolls, rolls.map(() => [])));
             return;
         }
         if ((spec === null || spec === void 0 ? void 0 : spec.redo) && open && landed && lying.length) {
@@ -485,18 +680,19 @@ export function mountRoll2(app, opts = {}) {
             let k = 0;
             afterLand(my, rolls, unitsOf(rolls).map((us) => us.flatMap((u) => got.slice(k, (k += u.sides === 100 ? 2 : 1)))));
         };
+        const bare = () => afterLand(my, rolls, rolls.map(() => []));
         if (self) {
             footSet('cancel');
             drawZone();
             hint.textContent = same ? 'Кубики те же, что до «Назад»: лягут так же. Смахните или нажмите' : dice.length > 1 ? 'Смахните кубики пальцем или просто нажмите' : 'Смахните кубик пальцем или просто нажмите';
-            s.hold({ dice, from: fromPoint(), to, stay: true }).done.then(done);
+            await3(my, () => s.hold({ dice, from: fromPoint(), to, stay: true }), done, bare);
         }
         else {
             footSet('wait');
             drawZone();
             zone.classList.add('is-landed');
             hint.textContent = same ? 'Кубики те же, что до «Назад»' : '';
-            s.toss({ dice, from: fromPoint(), to, keep: true }).done.then(done);
+            await3(my, () => s.toss({ dice, from: fromPoint(), to, keep: true }), done, bare);
         }
     }
     function afterLand(my, rolls, groups) {
@@ -706,8 +902,15 @@ export function mountRoll2(app, opts = {}) {
         for (const e of re) {
             const old = was.get(e.id);
             const sig = (x) => JSON.stringify([((x === null || x === void 0 ? void 0 : x.dice) || []).map((d) => [d.d, d.v, d.was]), ((x === null || x === void 0 ? void 0 : x.plus) || []).map((p) => [p.d, p.v])]);
-            if (!own.length && sig(e) === sig(old) && (e.re || 0) > ((old === null || old === void 0 ? void 0 : old.re) || 0)) {
-                const n = e.dice.findIndex((x) => x.was !== undefined);
+            if (own.length || (e.re || 0) <= ((old === null || old === void 0 ? void 0 : old.re) || 0))
+                continue;
+            const same = e.dice.findIndex((x, i) => {
+                var _a;
+                const o = (_a = old === null || old === void 0 ? void 0 : old.dice) === null || _a === void 0 ? void 0 : _a[i];
+                return !!o && x.was !== undefined && o.d === x.d && o.v === x.v && o.was !== x.was;
+            });
+            if (same >= 0 || sig(e) === sig(old)) {
+                const n = same >= 0 ? same : e.dice.findIndex((x) => x.was !== undefined);
                 force = { roll: rolls.indexOf(e), die: Math.max(0, n) };
                 break;
             }
@@ -718,13 +921,22 @@ export function mountRoll2(app, opts = {}) {
     function ask(list) {
         if (!open)
             return;
+        if (use)
+            return;
         answers = (list === null || list === void 0 ? void 0 : list.length) ? list : null;
         if (landed)
             footSet('close');
         else if (foot.dataset.st === 'wait')
             footSet('wait');
     }
-    const api = { show, close, ask, more, again, get isOpen() { return open; } };
+    const api = {
+        show, close, ask, more, again,
+        get isOpen() { return open; },
+        get useFlow() { return open && use ? use.flow : null; },
+        useDock: () => (open && use ? dock : null),
+        endUse: () => { if (use)
+            close(); },
+    };
     (globalThis).APP_TRAY_WIN = api;
     return api;
 }
