@@ -103,7 +103,7 @@ async function open(o = {}) {
 async function castRays(page, way = 'all') {
   const n = await lands(page);
   await page.locator('.ft-fields .ft-card[data-atk="scorching-ray"]').click();
-  if (way === 'one') await page.locator('.drawer .mode-b[data-way="one"]').click();
+  if (way === 'one') await page.locator('.drawer .mode-sw-b[data-mode="one"]').click();
   await page.locator('.drawer .ft-flow .use-btn').click();
   await page.locator(`${NOTICE} .slot-tile[data-lvl="2"]`).click();
   await page.locator('.r2-layer.is-open.is-use').waitFor();

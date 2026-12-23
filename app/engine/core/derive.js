@@ -1001,8 +1001,11 @@ export function derive(hero, rulesIn, opt = {}) {
     let ab = opts.reduce((best, a) => (mod[a] > mod[best] ? a : best), opts[0]);
     let abv = mod[ab];
     // умение «вместо Силы — своя характеристика» (Дубинка друида): только рукопашное
+    // «только этим оружием» (with:club|quarterstaff): Дубинка друида — лишь дубинке и боевому посоху
+    /** @type {RollCtx} */
+    const mine = { with: x.it.id ?? x.it.base, ...(baseOf(x) !== undefined ? { base: baseOf(x) } : {}) };
     if (range === 'melee') {
-      for (const e of bag.get('weapon.ab', undefined, hpOk)) {
+      for (const e of bag.get('weapon.ab', mine, hpOk)) {
         if (e.src.kind === 'spell' && !(st.act || []).some((/** @type {any} */ a) => a.id === e.src.id && (!a.opts?.uid || a.opts.uid === x.it.uid))) continue;
         const v = val(e);
         if (v > abv) {
@@ -1030,7 +1033,7 @@ export function derive(hero, rulesIn, opt = {}) {
     const dmgBonus = ['all', 'weapon', range, `${range}-weapon`].reduce((s, t) => s + sum(`dmg.${t}`, ctx), 0) + locSum('dmg');
     let die = toDice(hand === 'both' && wp.vers ? wp.vers : wp.d, {});
     // кость оружия от заклинания (Дубинка: к8) — только тому оружию, на которое наложено (opts.uid), как и weapon.ab
-    const dieFor = bag.get('weapon.die', undefined, hpOk).filter((e) => e.src.kind !== 'spell' || (st.act || []).some((/** @type {any} */ a) => a.id === e.src.id && (!a.opts?.uid || a.opts.uid === x.it.uid)));
+    const dieFor = bag.get('weapon.die', mine, hpOk).filter((e) => e.src.kind !== 'spell' || (st.act || []).some((/** @type {any} */ a) => a.id === e.src.id && (!a.opts?.uid || a.opts.uid === x.it.uid)));
     const minDie = range === 'melee' && dieFor.length ? Math.max(...dieFor.map(val)) : undefined;
     if (minDie && die.dice.length === 1 && die.dice[0].d < minDie) die = { dice: [{ n: die.dice[0].n, d: minDie }], k: die.k };
     // кость Боевых искусств вместо обычной, если она больше

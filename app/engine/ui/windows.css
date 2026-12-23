@@ -585,6 +585,9 @@
 .ft-new .ft-top3 .ft-now .tile-l { display: none; }
 .ft-new .ft-top3 .ft-now-v { font-size: clamp(12.5px, 3.5vw, 14px); line-height: 1.15; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .ft-new .ft-top3 .ft-now-h { flex: none; margin-left: auto; }
+/* Сл того, что держится: карточка заклинания закрылась, а цели бросают спасбросок каждый ход */
+.ft-new .ft-top3 .ft-now-dc { flex: none; margin-left: auto; font: 500 12px/1.1 var(--f-text); color: var(--c-ink); white-space: nowrap; }
+.ft-new .ft-top3 .ft-now-dc + .ft-now-h { margin-left: 0; }
 
 .ft-new .ft-fields { --fpl: 8px; --fpr: 7px; --fg: 7px; gap: 10px; padding: 9px 0 0 9px; }
 /* плитки всех полей одной ширины и ровно друг под другом: промежуток между колонками = отступы двух полей, их рамки и щель между ними */

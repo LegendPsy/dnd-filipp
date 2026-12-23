@@ -186,6 +186,15 @@ function picked(hero, k, all) {
 }
 
 /**
+ * Умение не для нынешнего тела: только в облике зверя, а герой в своём, или принять облик, а герой уже зверь.
+ * @param {any} hero @param {any} rules @param {any} act умение листа
+ */
+function offForm(hero, rules, act) {
+  if (hero.state?.form) return !!act?.form;
+  return String(rules.acts?.get?.(act?.id)?.a?.if || '').split('&').some((t) => t.trim() === 'form');
+}
+
+/**
  * Места «Боя» и что в них стоит у этого героя сейчас.
  *  fight.action / fight.bonus / fight.reaction — атаки, заклинания боя и кнопки вещей по цене хода;
  *  fight.class — умения класса, расы и черт (группами по общему запасу).
@@ -235,7 +244,13 @@ export function fightPlaces(hero, sheet, rules) {
   const order = ['own', 'none', ...pools];
   const p = picked(hero, 'cls', cls);
   const rank = (/** @type {PlaceRef} */ x) => order.indexOf(x.g || 'none');
-  const items = p.items.map((x, i) => ({ x, i })).sort((a, b) => rank(a.x) - rank(b.x) || a.i - b.i).map((y) => y.x);
+  // чего в нынешнем теле не сделать, места не занимает: «Лечение ячейкой в облике» у друида в своём теле, сам «Дикий
+  // облик» у зверя (на невысоком телефоне бесполезная плитка вытесняла нужную). Выбрал игрок сам — стоит, как выбрал
+  const can = p.picked ? p.items : p.items.filter((x) => !offForm(hero, rules, x.act));
+  // в группе запаса сначала то, что меняет само тело: у Круга Луны «Дикий облик» и «быстрый» бонусным действием
+  // стоят раньше «Дикого спутника»
+  const body = (/** @type {PlaceRef} */ x) => (!p.picked && x.act?.form ? 0 : 1);
+  const items = can.map((x, i) => ({ x, i })).sort((a, b) => rank(a.x) - rank(b.x) || body(a.x) - body(b.x) || a.i - b.i).map((y) => y.x);
   return { action, bonus, reaction, cls: { id: 'fight.class', all: cls, items, picked: p.picked }, pools };
 }
 
