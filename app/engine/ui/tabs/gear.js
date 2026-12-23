@@ -429,6 +429,7 @@ function placeWords(card) {
 function handGroup(ctx, it) {
   const rec = recOf(ctx, it);
   if (rec?.cat === 'shield' || rec?.weapon || (ctx.sheet.attacks || []).some((/** @type {any} */ a) => a.uid === it.uid && a.kind === 'weapon')) return 'arms';
+  if (['potion', 'scroll', 'ammo'].includes(rec?.cat)) return 'rest';
   if (it.hid || rec?.magic || ['focus', 'wand', 'rod', 'staff'].includes(rec?.cat)) return 'magic';
   return 'rest';
 }
