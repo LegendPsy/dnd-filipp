@@ -1,5 +1,5 @@
 // Окно выбора плиток «на Бое» (Алексей 2026-12-19): сверху копия поля «Боя» теми же плитками, ниже список;
-// нажатие — описание с «Использовать» и «Сделать избранным»; «Сделать избранным» — плитки поля подрагивают,
+// нажатие — описание с «Открыть карточку» и «Сделать избранным»; «Сделать избранным» — плитки поля подрагивают,
 // нажатие на плитку поля отдаёт её место; удержание и ведение настоящим пальцем — на место, в список, обмен.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -75,7 +75,7 @@ test('окно выбора: поле как на «Бое», описание, 
   const fkey = /** @type {string} */ (await first.getAttribute('data-key'));
   await finger(cdp, await mid(first));
   await page.locator(`${L} .ft-pick-acts`).waitFor();
-  assert.equal(await page.locator(`${L} .ft-pick-acts .go`, { hasText: 'Использовать' }).count(), 1);
+  assert.equal(await page.locator(`${L} .ft-pick-acts .go`, { hasText: 'Открыть карточку' }).count(), 1);
   assert.deepEqual(await page.$$eval('.ft-field[data-field="action"] .ft-grid > .ft-card', (cs) => cs.map((c) => (c.textContent || '').trim())), onFight, 'нажатие ничего не поставило');
   // 3. «Сделать избранным» — режим замены: плитки поля подрагивают, нажатие отдаёт место
   await page.locator(`${L} .ft-pick-acts .go`, { hasText: 'Сделать избранным' }).tap();

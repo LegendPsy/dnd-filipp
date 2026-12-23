@@ -3,7 +3,7 @@
 //    видны ход, хиты героя, оба призванных и чем призвать;
 //  — дух зверя: атака (бросок, «Попал», урон), урон по нему и «Отменить», состояние «Сбитый с ног»;
 //  — дух дикого огня ждёт приказа: в свой ход «Отдать приказ» тратит бонусное действие;
-//  — «Отпустить» убирает карточку; ушёл последний призванный — вкладка «Призванные» убирается, открыт «Бой».
+//  — «Отозвать существо» убирает его лист; ушёл последний призванный — вкладка «Призванные» убирается, открыт «Бой».
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
@@ -33,7 +33,7 @@ const settle = async (page) => {
   await page.waitForSelector('.ft-side[data-fit="1"]', { state: 'attached' });
 };
 
-test('призванные: атака, урон, состояние, приказ, отпустить — через ядро', async () => {
+test('призванные: атака, урон, состояние, приказ, отозвать — через ядро', async () => {
   const phone = PHONES.find((p) => p.file === 'iphone-se') ?? PHONES[0];
   const ctx = await browser.newContext(phone.options);
   const page = await ctx.newPage();
@@ -52,7 +52,7 @@ test('призванные: атака, урон, состояние, прика
 
   // Дух зверя: атака с листа, «Попал», урон. «1» на кубике — промах без кнопки «Попал»: закрыть и бросить заново
   await pick(beast);
-  assert.match(await page.locator('.sm2-head').innerText(), /13[\s\S]*Дух зверя[\s\S]*30/);
+  assert.match(await page.locator('.sm2-head').innerText(), /Дух зверя[\s\S]*30/);
   for (let tries = 0; ; tries++) {
     await page.locator('.sm2-acts .ft-card').first().tap();
     await page.locator('.drawer .ft-flow .go').first().tap();
@@ -96,13 +96,13 @@ test('призванные: атака, урон, состояние, прика
   await page.waitForFunction(() => /Приказ отдан/.test(document.querySelector('.sm2-now')?.textContent || ''));
   assert.equal(await page.evaluate(() => !!/** @type {any} */ (window).APP_SHEET.journal.hero.state.turn.used.bonus), true, 'бонусное действие потрачено');
 
-  // Отпустить духа дикого огня: закладка уходит
-  const end = async () => { await page.tap('.sm2-foot [data-mode="info"]'); await page.locator('.drawer button', { hasText: 'Отпустить' }).last().tap(); await page.waitForTimeout(300); if (await page.isVisible('.drawer-close')) await closeDrawer(); };
+  // Отозвать духа дикого огня: закладка уходит
+  const end = async () => { await page.tap('.sm2-recall'); await page.locator('.drawer .sm2-way .go').first().tap(); await page.waitForTimeout(300); if (await page.isVisible('.drawer-close')) await closeDrawer(); };
   await end();
   assert.equal(await page.locator(`.sm2-tab[data-id="${fire}"]`).count(), 0);
-  assert.match(await page.locator('.sm2-name').innerText(), /Дух зверя/);
+  assert.match(await page.locator('.sm2-head .ch-name').innerText(), /Дух зверя/);
 
-  // Отпустить последнего (дух зверя): вкладка «Призванные» убирается, открыт «Бой» (Алексей 2026-12-12)
+  // Отозвать последнего (дух зверя): вкладка «Призванные» убирается, открыт «Бой» (Алексей 2026-12-12)
   assert.equal(await page.isVisible('.tab[data-tab="summon"]'), true);
   await end();
   await page.waitForSelector('.tab[data-tab="summon"]', { state: 'hidden' });

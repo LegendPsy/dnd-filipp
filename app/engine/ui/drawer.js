@@ -5,11 +5,17 @@
 //
 // СТОПКА СТРАНИЦ. Видна только верхняя. push кладёт новую сверху, прошлая остаётся живой как есть (раскрытые строки,
 // выпавшие кубики, набранное, прокрутка). «Назад» (строка «‹ откуда пришли» над названием) — ровно на шаг.
-// show заменяет верхнюю страницу и шаг не добавляет; push той же страницы (обновилась после дела) тоже
-// заменяет; если show или push открывают страницу, которая уже лежит в стопке (то же название), стопка
-// срезается до неё, чтобы «Назад» не вёл на устаревшее. Закрытие очищает стопку.
+// ОКНО ИЗ ОКНА — ВСЕГДА ШАГ (Алексей 2026-12-23: «приложение должно запоминать, что было перед этим… и так на каждом
+// окошке»). Нажали что-то в карточке, и открылась другая страница, а с героем ничего не случилось — прошлая
+// запоминается, чем бы её ни открыли, show или push. Помнить об этом в каждом окне не нужно.
+// Если нажатие что-то сделало (потратило, наложило, сняло), show заменяет страницу: возвращаться к вопросу, на
+// который уже ответили, незачем. Та же страница (то же название) обновляется на месте. Страница, которая уже лежит
+// в стопке, — стопка срезается до неё; только справка (spec.read) и по кругу идёт шагами.
+// Вернулись, а герой за это время изменился — страница рисуется заново (числа свежие), прокрутка на месте.
+// Закрытие очищает стопку.
 // В DOM верхняя карточка стоит первой: document.querySelector('.drawer-title') и подобные находят её.
 
+import { upLine } from './up-line.js';
 import { plop, plopOff } from './plop.js';
 import { markHead, markLive } from './marks.js';
 import { resPipsEl } from './res.js';
@@ -19,8 +25,9 @@ import { watchTaps, tapAnchor, cardState, placeCard, dressFacts, dressMarks, spo
 import { wordHint, closeHint } from './hint.js';
 
 /**
- * @typedef {{ title: string, sub?: string, pips?: {id: string, r: any}|null, cls?: string, marks?: import('./tile.js').TileMark[], body: (box: HTMLElement) => void }} DrawerSpec  cls — свой класс карточки (например, описания над левой шторкой);
- *   marks — знаки плитки этой вещи словами (tile.js tileMarks): стоят строкой под шапкой
+ * @typedef {{ title: string, sub?: string, pips?: {id: string, r: any}|null, cls?: string, marks?: import('./tile.js').TileMark[], read?: boolean, body: (box: HTMLElement) => void }} DrawerSpec  cls — свой класс карточки (например, описания над левой шторкой);
+ *   marks — знаки плитки этой вещи словами (tile.js tileMarks): стоят строкой под шапкой;
+ *   read — справка (правило, описание): прочитали по кругу А → Б → А — «Назад» ведёт к Б
  */
 
 /**
@@ -28,6 +35,9 @@ import { wordHint, closeHint } from './hint.js';
  * за 240: уход чуть короче, с разгоном к концу.
  */
 const LEAVE_MS = 220;
+
+/** Сколько после нажатия в карточке открывшаяся страница считается открытой им (дальше её открыло не нажатие), мс. */
+const STEP_MS = 1200;
 
 /**
  * Полоса действий шторки, в которой лежит текст box: кнопки «Использовать», «Наложить», «Бросить атаку», «Выпить»…
@@ -107,7 +117,7 @@ export function createDrawer(host) {
 
   /**
    * @typedef {{ sec: HTMLElement, title: HTMLElement, sub: HTMLElement, body: HTMLElement, acts: HTMLElement, close: HTMLElement, parts: HTMLElement[], spec: DrawerSpec|null,
-   *   markBody: () => void, saved: Node[]|null, top: number, lock: string, up: HTMLButtonElement, more: HTMLButtonElement, marks: HTMLElement }} Page
+   *   markBody: () => void, saved: Node[]|null, top: number, lock: string, up: HTMLButtonElement, upSay: (from: string) => void, more: HTMLButtonElement, marks: HTMLElement, hero: any, place: Partial<import('./cards.js').CardState>|null }} Page
    */
   /** Стопка: последняя — верхняя (открытая). @type {Page[]} */
   const pages = [];
@@ -123,6 +133,12 @@ export function createDrawer(host) {
   let swap = '';
 
   const top = () => pages[pages.length - 1];
+
+  /** Последнее нажатие в открытой карточке: на какой странице и каким был герой. @type {{ page: Page|undefined, hero: any, at: number }} */
+  let tapped = { page: undefined, hero: null, at: 0 };
+  layer.addEventListener('click', () => { tapped = { page: top(), hero: owner?.hero, at: Date.now() }; }, true);
+  /** Страницу открыло нажатие в этой карточке, и с героем оно ничего не сделало: это шаг вглубь, а не итог дела. */
+  const isStep = () => !!tapped.page && tapped.page === top() && tapped.hero === owner?.hero && Date.now() - tapped.at < STEP_MS;
   const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => layout()) : null;
 
   /** Новая карточка: своя шапка, текст, полоса действий. */
@@ -150,11 +166,8 @@ export function createDrawer(host) {
     marks.hidden = true;
     titles.append(marks);
     // «‹ откуда пришли» над названием: ровно шаг назад
-    const up = document.createElement('button');
-    up.type = 'button';
-    up.className = 'drawer-up';
+    const { b: up, say: upSay } = upLine('drawer-up', () => api.back());
     up.hidden = true;
-    up.addEventListener('click', () => api.back());
     titles.prepend(up);
     // «Читать целиком»: карточка у плитки показывает начало длинного текста, кнопка раскрывает её во весь рост
     const more = document.createElement('button');
@@ -174,7 +187,7 @@ export function createDrawer(host) {
     // край прокрутки тает (текст уходит под название и под кнопки мягко)
     body.addEventListener('scroll', () => edgeFade(body), { passive: true });
     /** @type {Page} */
-    const page = { sec, title, sub, body, acts, close, parts: [sec, head, title, sub, close, acts, body, up, more, marks], spec: null, markBody: markLive(body), saved: null, top: 0, lock: '', up, more, marks };
+    const page = { sec, title, sub, body, acts, close, parts: [sec, head, title, sub, close, acts, body, up, more, marks], spec: null, markBody: markLive(body), saved: null, top: 0, lock: '', up, upSay, more, marks, hero: null, place: null };
 
     close.addEventListener('click', hide);
     // Только «На меня наложили» (Алексей 2026-12-14; другие шторки с поиском не трогать). Поиск не меняет высоту карточки ни вниз, ни вверх (Алексей 2026-12-14: «не только не уменьшаться, но и не увеличиваться»): с первой буквы
@@ -215,10 +228,10 @@ export function createDrawer(host) {
   /** Карточка ложится под верхнюю: её не видно, содержимое откладывается целиком как есть. @param {Page} p */
   const sink = (p) => {
     if (p.saved || p.sec.classList.contains('dghost')) return;
+    p.top = p.body.scrollTop; // сейчас, пока её видно: у спрятанной прокрутка уже ноль
     rename(p, true);
     setTimeout(() => {
       if (p.saved || !p.sec.classList.contains('dghost') || !pages.includes(p)) return;
-      p.top = p.body.scrollTop;
       p.saved = [...p.body.childNodes];
       p.lock = p.sec.style.height;
       p.sec.style.height = '';
@@ -232,7 +245,7 @@ export function createDrawer(host) {
     p.saved = null;
     if (saved) { p.sec.style.height = p.lock; p.lock = ''; p.body.replaceChildren(...saved); }
     rename(p, false);
-    if (saved) p.body.scrollTop = p.top;
+    p.body.scrollTop = p.top;
   };
 
   /** Карточка уходит: смыкается к своей середине и пропадает из DOM. @param {Page} p */
@@ -268,6 +281,7 @@ export function createDrawer(host) {
     if (p.spec?.cls) p.sec.classList.remove(p.spec.cls);
     if (spec.cls) p.sec.classList.add(spec.cls);
     p.spec = spec;
+    p.hero = owner?.hero;
     p.title.textContent = spec.title;
     p.sub.textContent = spec.sub || '';
     p.sub.hidden = !spec.sub && !spec.pips;
@@ -310,8 +324,7 @@ export function createDrawer(host) {
     }
     const prev = pages[pages.length - 2];
     t.up.hidden = !prev;
-    t.up.textContent = prev?.spec?.title || 'Назад';
-    t.up.setAttribute('aria-label', `Назад: ${prev?.spec?.title || ''}`);
+    if (prev) t.upSay(prev.spec?.title || 'Назад');
     placeCard(layer, t.sec, t.body, t.more, card);
     edgeFade(t.body);
     spotAnchor(layer, card);
@@ -349,12 +362,27 @@ export function createDrawer(host) {
   }
   dim.addEventListener('click', hide);
 
-  /** Снять всё, что лежит над карточкой i: они падают вместе, i выходит вперёд. @param {number} i */
-  function goTo(i) {
+  /**
+   * Вернулись на страницу, а герой с тех пор другой: нарисовать её заново, прокрутку оставить. Набранное в полях
+   * дороже свежих чисел: такую страницу не трогаем. @param {Page} p
+   */
+  const freshen = (p) => {
+    if (!p.spec || p.hero === owner?.hero) return;
+    if ([...p.body.querySelectorAll('input, textarea')].some((n) => /** @type {HTMLInputElement} */ (n).value !== /** @type {HTMLInputElement} */ (n).defaultValue)) return;
+    const y = p.top;
+    render(p, p.spec);
+    p.body.scrollTop = y;
+  };
+
+  /** Снять всё, что лежит над карточкой i: они падают вместе, i выходит вперёд. @param {number} i @param {boolean} [again] её сейчас же перерисуют */
+  function goTo(i, again) {
     closeHint();
     while (pages.length > i + 1) drop(/** @type {Page} */ (pages.pop()));
     // прошлая страница возвращается в ту же карточку коротким сдвигом справа налево наоборот
     const t = top();
+    if (t.place) Object.assign(card, t.place); // карточка встаёт туда же и той же высоты, какой её оставили
+    t.place = null;
+    if (!again) { lift(t); freshen(t); }
     t.sec.dataset.swap = 'back';
     t.sec.classList.remove('is-in');
     layout();
@@ -365,8 +393,9 @@ export function createDrawer(host) {
   /** @type {((what: 'show'|'push'|'back'|'hide') => void) | null} */
   let watcher = null;
   const api = {
-    /** Заменить открытую страницу (или открыть шторку). @param {DrawerSpec} spec */
+    /** Открыть шторку; открыта — следующая страница, если её открыло нажатие, иначе замена. @param {DrawerSpec} spec */
     show(spec) {
+      if (open && isStep() && top().spec?.title !== spec.title && !pages.some((p) => p.spec?.title === spec.title)) { api.push(spec); return; }
       closeHint();
       watcher?.('show');
       if (!open) {
@@ -380,7 +409,7 @@ export function createDrawer(host) {
       // вернулись к шторке из стопки другой дорогой (после дела, «Назад к списку») — всё до неё уже не нужно
       // (карточки над ней падают, она выходит вперёд обновлённой)
       const at = pages.slice(0, -1).findIndex((p) => p.spec?.title === spec.title);
-      if (at >= 0) goTo(at);
+      if (at >= 0) goTo(at, true);
       let p = top();
       const fresh = !p;
       if (!p) { p = mkPage(); pages.push(p); }
@@ -394,10 +423,11 @@ export function createDrawer(host) {
      */
     push(spec) {
       const t = top();
-      if (!open || !t || t.spec?.title === spec.title || pages.some((p) => p.spec?.title === spec.title)) { api.show(spec); return; }
+      if (!open || !t || t.spec?.title === spec.title || (!spec.read && pages.some((p) => p.spec?.title === spec.title))) { api.show(spec); return; }
       closeHint();
       watcher?.('push');
       sink(t); // прошлая сразу перестаёт быть «шторкой»: поиск и нажатия видят только новую
+      t.place = { side: card.side, full: card.full, top: card.top };
       const p = mkPage();
       pages.push(p);
       render(p, spec);

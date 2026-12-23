@@ -195,7 +195,7 @@ export function descSheet(ctx, ref) {
   const d = descOf(ctx, ref);
   if (!d) return;
   ctx.drawer.push({
-    title: d.title, sub: d.sub,
+    title: d.title, sub: d.sub, read: true,
     body: (/** @type {HTMLElement} */ box) => {
       box.dataset.desc0 = ref;
       const o = originBox(ctx, d.origin, d.title);

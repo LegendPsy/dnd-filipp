@@ -312,6 +312,13 @@ test('компонент с ценой: нужен в сумке, золото �
   const r2 = run(withGem.hero, [{ t: 'cast', spell: 'summon-draconic-spirit', opts: { comp: uid, pick: { 'spirit-family': 'gem', 'spirit-share': 'force' } } }], [], er);
   assert.ok(!r2.hero.bag.items.some((x) => x.uid === uid));
   assert.deepEqual(ev(r2.events, 'item.spend'), [{ t: 'item.spend', uid, n: 1 }]);
+  // посторонняя вещь — отдельным списком, а не среди подходящего; мастер разрешил без компонента — ничего не пропало
+  const ask = refused(withGem.hero, { t: 'cast', spell: 'summon-draconic-spirit', opts: { pick: { 'spirit-family': 'gem', 'spirit-share': 'force' } } });
+  assert.deepEqual(ask.need.from, ['gm']);
+  assert.ok(ask.need.rest.includes(uid));
+  const r3 = run(withGem.hero, [{ t: 'cast', spell: 'summon-draconic-spirit', opts: { comp: 'gm', pick: { 'spirit-family': 'gem', 'spirit-share': 'force' } } }], [], er);
+  assert.ok(r3.hero.bag.items.some((x) => x.uid === uid));
+  assert.deepEqual(ev(r3.events, 'item.spend'), []);
 });
 
 test('готовящий заклинатель: неподготовленное — подготовь после отдыха; в облике зверя — верни облик', () => {

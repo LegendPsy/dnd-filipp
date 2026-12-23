@@ -617,7 +617,7 @@ export function modeSet(c, cmd) {
     if (!c.st.modesOpen.length) delete c.st.modesOpen;
   } else if (now !== undefined && m.change) {
     const lvl = o.cls ? w.levels[o.cls] ?? 0 : Object.values(w.levels).reduce((s, k) => s + /** @type {number} */ (k), 0);
-    if (m.change.at && lvl < m.change.at) c.no('later', `Сменить можно после продолжительного отдыха (так — с ${m.change.at} уровня)`, { go: 'rest.long' });
+    if (m.change.at && lvl < m.change.at) c.no('later', `Сменить можно после долгого отдыха (так — с ${m.change.at} уровня)`, { go: 'rest.long' });
     c.spend(m.change.cost);
     const sh = c.sheet();
     for (const p of m.change.pay || []) {
@@ -631,7 +631,7 @@ export function modeSet(c, cmd) {
     c.emit('use', { act: m.change.id });
     // то же бонусное действие годится на действие нового режима («Лунный феномен» при «Убывании и росте»)
     if (m.change.cost === 'bonus' && c.fight && c.st.turn.me) c.st.turn.used.mode = `${cmd.mode}=${cmd.opt}`;
-  } else if (now !== undefined) c.no('rest', m.set === 'short' ? 'Сменить можно после короткого или продолжительного отдыха' : 'Сменить можно после продолжительного отдыха', { go: m.set === 'short' ? 'rest.short' : 'rest.long' });
+  } else if (now !== undefined) c.no('rest', m.set === 'short' ? 'Сменить можно после короткого или долгого отдыха' : 'Сменить можно после долгого отдыха', { go: m.set === 'short' ? 'rest.short' : 'rest.long' });
   c.st.modes = { ...(c.st.modes || {}), [cmd.mode]: cmd.opt };
   c.emit('mode', { mode: cmd.mode, opt: cmd.opt });
   c.dirty();

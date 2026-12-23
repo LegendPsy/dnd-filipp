@@ -4,10 +4,10 @@
    треть ширины и --p2-h высотой, от подписи, тесноты и героя не меняется; меняться может только длина строки меток.
    Ничего не двигается само: отклик только на нажатие (сжатие кнопки — общее, press.js). */
 
-.p2 { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; --f-text: var(--f-win-text); --f-num: var(--f-win-num); --p2-h: 44px; --p2-line: rgba(239, 231, 216, .13); --p2-fill: rgba(255, 255, 255, .028); }
+.p2 { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; --f-text: var(--f-win-text); --f-num: var(--f-win-num); --p2-h: 44px; --p2-line: rgba(239, 231, 216, .13); --p2-fill: rgba(255, 255, 255, .028); }
 
 /* верх «кто я» листается, если не вошёл (низкий телефон, длинные владения); низ «что со мной сейчас» стоит на месте */
-.p2-top { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 8px; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; }
+.p2-top { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 6px; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; }
 .p2-top::-webkit-scrollbar { display: none; }
 .p2-top > * { flex: none; }
 /* есть что ниже — нижний край листа тает (класс ставится по прокрутке, не по времени) */
@@ -15,7 +15,7 @@
 .p2-now { flex: none; display: grid; gap: 6px; }
 
 /* ── ячейка числа: одна на всю вкладку ── */
-.p2-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+.p2-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 5px; }
 .sheet .p2-cell {
   appearance: none; box-sizing: border-box; position: relative; min-width: 0; height: var(--p2-h); min-height: var(--p2-h); margin: 0; padding: 2px 3px;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
@@ -53,7 +53,7 @@
 
 /* ── строка сведений: подпись над метками, как подпись над числом ── */
 .sheet .p2-strip {
-  appearance: none; box-sizing: border-box; width: 100%; min-width: 0; min-height: var(--p2-h); margin: 0; padding: 4px 8px 5px;
+  appearance: none; box-sizing: border-box; width: 100%; min-width: 0; min-height: var(--p2-h); margin: 0; padding: 3px 8px 4px;
   display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px;
   border: 1px solid var(--p2-line); border-radius: 8px; background: var(--p2-fill); box-shadow: none; color: var(--c-ink); text-align: left;
 }
@@ -89,23 +89,14 @@
 .p2-st-n { font: 500 13px/1 var(--f-win-text, var(--f-text)); color: var(--c-ink); }
 .p2-stocks-all { margin: 4px 0 2px; }
 
-/* ── переходы: без рамки, со «›», как нижняя строка «Боя». «Отдых» по слову, «Состояния» на всю остальную ширину:
-   включённым состояниям нужно место для названий ── */
-.p2-nav { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px; }
+/* ── переходы «Отдых», «Состояния», «Все умения» — общая деталь: foot.js, foot.css. Здесь только ряд и кнопка «Отыгрыша» («+ Запись») ── */
+.p2-nav { display: grid; gap: 6px; }
 .sheet .p2-go {
   appearance: none; box-sizing: border-box; min-width: 0; height: var(--p2-h); min-height: var(--p2-h); margin: 0; padding: 2px 10px 2px 12px;
   display: flex; align-items: center; gap: 8px;
   border: 1px solid transparent; border-radius: 999px; background: color-mix(in srgb, var(--c-ink) 6%, transparent); box-shadow: none; color: var(--c-ink-soft); text-align: left;
 }
-.p2-go-ic { flex: none; width: 22px; height: 22px; color: var(--c-accent); }
 .p2-go-t { flex: 1; min-width: 0; display: grid; gap: 1px; font: 500 14px/1.1 var(--f-text); }
-.p2-rest .p2-go-t { padding-right: 6px; }
-/* состояния включены: слово «Состояния» становится подписью, названия включённых — главным, до двух строк */
-.p2-cond.has-on .p2-go-n { font: 500 11px/1.05 var(--f-text); }
-.p2-go-h { font: 500 12px/1.08 var(--f-text); color: var(--c-accent); }
-.p2-go-more { flex: none; font: 400 20px/1 var(--f-text); color: var(--c-ink-soft); }
-/* состояние мешает шагу: та же ровная рамка, что у нынешней кнопки (refuse.js) */
-.sheet[data-blocker="cond"] .p2-cond { outline: 2px solid var(--c-warn, #e78a5f); outline-offset: 2px; box-shadow: 0 0 14px 2px color-mix(in srgb, var(--c-warn, #e78a5f) 55%, transparent); }
 
 /* узкий телефон: подпись «Бонус мастерства» встаёт в две строки, число чуть ниже ростом — размер ячейки тот же */
 @media (max-width: 370px) { .p2-n { font-size: 18px; } .sheet .p2-cell { gap: 2px; } }

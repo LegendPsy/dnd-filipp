@@ -70,7 +70,9 @@ test('Действия: подготовить заклинание, выпус�
   await page.locator('.drawer .ft-bact[data-basic="ready"] .tk-cast .use-btn').tap();
   // метамагия по желанию — шагом всплывающего окошка (Алексей 2026-12-20), там же «Подготовить»
   await page.locator('.app-notice:not(.is-off) .go:not(.go-2)').tap();
-  // шторка показывает подготовленное первым; на кнопке «Действия» — условие
+  // подготовили — шторка закрылась сама (Алексей 2026-12-23); открыли снова — подготовленное в ней первым
+  await page.locator('.drawer-layer').waitFor({ state: 'hidden' });
+  await page.tap('.ft-basic');
   assert.match(String(await page.textContent('.drawer .ft-ready')), /орки войдут в дверь/);
   assert.equal(await sideways(page), false);
   await closeDrawer(page);

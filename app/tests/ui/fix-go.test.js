@@ -34,7 +34,11 @@ for (const ph of [PHONES[1], PHONES[3]]) {
     await page.waitForTimeout(400);
     const use = page.locator('.drawer button', { hasText: 'Использовать' }).last();
     await use.click();
-    await page.waitForTimeout(300);
+    // применили — карточка закрылась сама; открыли ещё раз — поток уже потрачен
+    await page.locator('.drawer-layer').waitFor({ state: 'hidden' });
+    await page.locator('.mg2').getByText('Поток хаоса').first().click();
+    await page.locator('.drawer-layer.is-open').waitFor();
+    await page.waitForTimeout(400);
     await use.click();
     await page.waitForTimeout(500);
     const go = page.locator('.drawer .fix .fix-go');

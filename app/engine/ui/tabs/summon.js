@@ -13,12 +13,13 @@ import { spendMarkOf, spellReady } from './charges.js';
 import { dice } from './bag.js';
 import { dmgMark, condMark } from '../marks.js';
 import {
-  askNeed, askThen, noLine, fixLine, castButtons, numField,
-  logOf, d20Text, useHead, dmgWord, COST_WORDS, rollAt, useMark, inWin, useTail,
+  askNeed, askThen, askOf, pickLabel, noLine, fixLine, castButtons, numField,
+  logOf, d20Text, useHead, dmgWord, COST_WORDS, rollAt, useMark, inWin, useTail, saveLine,
 } from './fight.js';
 import { actsOf } from '../drawer.js';
 import { tileOf, marksOf } from '../tile.js';
 import { sumPick } from './summon2.js';
+import { SENSES, SENSE_TEXT } from './character.js';
 
 /** Когда ходит призванный. @type {Record<string,string>} */
 const TURN_WORDS = {
@@ -70,7 +71,7 @@ export function leftWord(left) {
 /** @typedef {'act'|'roll'|'hp'|'cond'|'info'} SumMode */
 
 /**
- * Окно призванного: одна часть его листа (броски, хиты, состояния, о существе); «Отпустить» — в последней.
+ * Окно призванного: одна часть его листа (броски, хиты, состояния, о существе). Отозвать — tabs/recall.js.
  * @param {any} ctx @param {string} uid @param {{mode?: SumMode, note?: string, adv?: number, magic?: boolean}} [st]
  */
 export function sumSheet(ctx, uid, st = {}) {
@@ -90,7 +91,7 @@ export function sumSheet(ctx, uid, st = {}) {
       if (mode === 'roll') rollPart(ctx, box, x, st);
       else if (mode === 'hp') hpPart(ctx, box, x);
       else if (mode === 'cond') condPart(ctx, box, x);
-      else { infoPart(ctx, box, x); loosePart(ctx, box, x); endPart(ctx, box, x); }
+      else { infoPart(ctx, box, x); loosePart(ctx, box, x); }
     },
   });
 }
@@ -194,7 +195,7 @@ export function atkStart(ctx, flow, x, a, more) {
  */
 export function useNow(ctx, flow, x, n, steps, a) {
   if (!ctx.useOn?.()) return;
-  ctx.useFlow?.(flow, { name: `${x.name}: ${n}`, steps, ...(a ? { tile: useHead(tileOf(ctx, { kind: 'sum', s: x.s, a })) } : {}), after: () => sumSheet(ctx, x.s.uid, { mode: 'act' }) });
+  ctx.useFlow?.(flow, { name: `${x.name}: ${n}`, steps, ...(a ? { tile: useHead(tileOf(ctx, { kind: 'sum', s: x.s, a })) } : {}) });
 }
 
 /** Итог броска атаки и вопрос мастеру. @param {any} roll @param {any} at */
@@ -479,6 +480,8 @@ function rollPart(ctx, box, x, st) {
   }
   if (keen.length) box.append(el('p', 'drawer-foot', `Острые чувства: Восприятие ${keen.map((k) => SENSE_BY[k] || k).join(' или ')} — с преимуществом.`));
   if (chips.children.length) box.append(chips);
+  // особенности, которые меняют его броски, а ядро само не знает, когда они в силе (маскировка под водой, стойкость нежити)
+  for (const t of s.traits || []) if (!t.prop && /преимуществ|помех/i.test(t.note || '') && !/острые/i.test(t.n)) box.append(el('p', 'drawer-foot sm-why', `${t.n}: ${t.note}.`));
   const checks = el('div', 'sm-rolls');
   for (const [ab, n] of Object.entries(ABILITY_NAMES)) {
     const b = btn('sm-roll', () => sumPlay(ctx, out, { t: 'summon.check', uid: s.uid, ab, ...advOpt }, (r) => {
@@ -542,10 +545,23 @@ function infoPart(ctx, box, x) {
   fact('Скорость', speedList(s).map((v) => `${v} футов`).join(', ') + (s.speed?.hover ? ', парит' : ''));
   fact('Кто это', { familiar: 'фамильяр', steed: 'скакун', companion: 'спутник' }[/** @type {'familiar'} */ (s.kind)] || '');
   fact('Ход', cap(TURN_WORDS[s.turn] || ''));
-  fact('Приказ', cap(ORDER_WORDS[s.order] || ''));
+  fact('Чем приказать', cap(ORDER_WORDS[s.order] || ''));
   fact('Защита', cap(resWords(s)));
   factList('Не бывает', s.cimm.map((/** @type {string} */ k) => (CONDITIONS[/** @type {keyof typeof CONDITIONS} */ (k)] || k).toLowerCase()));
-  fact('Чувства', Object.entries(s.senses || {}).map(([k, v]) => (k === 'pp' ? `пассивное Восприятие ${v}` : `${SENSE_WORDS[k] || k} ${v} футов`)).join(', '));
+  // чувство нажимается и открывает своё объяснение: «тёмное зрение» здесь чувство, а не одноимённое заклинание
+  const senses = Object.entries(s.senses || {});
+  if (senses.length) {
+    const dd = el('dd', '');
+    senses.forEach(([k, v], i) => {
+      if (i) dd.append(', ');
+      if (k === 'pp') { dd.append(`пассивное Восприятие ${v}`); return; }
+      if (!SENSE_TEXT[k]) { dd.append(`${SENSE_WORDS[k] || k} ${v} футов`); return; }
+      const w = btn('desc-link', () => ctx.drawer.push({ title: SENSES[k], sub: 'чувство', read: true, body: (/** @type {HTMLElement} */ b) => say(b, SENSE_TEXT[k]) }));
+      w.textContent = SENSE_WORDS[k];
+      dd.append(w, ` ${v} футов`);
+    });
+    facts.append(el('dt', '', 'Чувства'), dd);
+  }
   factList('Языки', (s.langs || []).map((/** @type {string} */ l) => LANGS[/** @type {keyof typeof LANGS} */ (l)] || l));
   box.append(facts);
   const ab = el('div', 'sm-abs');
@@ -574,16 +590,6 @@ function loosePart(ctx, box, x) {
   const b = btn('go go-2', () => sumPlay(ctx, out, { t: 'summon.loose', uid: s.uid }, () => sumSheet(ctx, s.uid, { note: 'Отмечено: он больше не обязан слушаться.' }), () => sumSheet(ctx, s.uid, { mode: 'info' })));
   b.textContent = 'Проверка Харизмы провалена';
   box.append(el('p', 'drawer-foot', 'Приказ против его желаний: ваша Харизма (Обман, Запугивание или Убеждение) против его Мудрости (Проницательность). Проиграли — нажмите.'), b, out);
-}
-
-/** «Отпустить»: призванный уходит (заклинание с концентрацией при этом не кончается само). @param {any} ctx @param {HTMLElement} box @param {{s:any,name:string}} x */
-function endPart(ctx, box, x) {
-  const out = el('div', 'ft-note');
-  const b = btn('go go-2 sm-end', () => sumPlay(ctx, out, { t: 'summon.end', uid: x.s.uid }, () => {
-    sumPick(ctx, '', `${x.name}: ушёл. Ошиблись — «Отменить» вверху.`);
-  }, () => {}));
-  b.textContent = 'Отпустить';
-  box.append(b, out);
 }
 
 // ——— чем призвать ———
@@ -618,6 +624,7 @@ function callSpellSheet(ctx, x) {
     body: (box) => {
       const facts = el('dl', 'tk-facts');
       for (const [k, v] of [['Время', f.time], ['Дальность', f.range], ['Длительность', f.dur], ['Компоненты', f.comp]]) if (v) facts.append(el('dt', '', k), el('dd', '', v));
+      if (saveLine(rec, sp)) facts.append(el('dt', '', 'Спасбросок'), el('dd', '', saveLine(rec, sp)));
       box.append(facts);
       const t = spellTexts[rec.id];
       if (t?.f) sayMarked(box, t.f); else if (t?.s) sayMarked(box, t.s);
@@ -662,7 +669,10 @@ function callActSheet(ctx, a) {
         ctx.redraw();
         afterCall(ctx, r, a.n);
       };
-      actsOf(box).append(useBtn(() => send({ t: 'use', act: a.id }), { mark: spendMarkOf(ctx, a), spent: !spellReady(ctx, a) }), out);
+      const cmd = { t: 'use', act: a.id };
+      const { need } = askOf(ctx, cmd);
+      // выбор существа — своим окном на месте описания, как у «Дикого облика» (fight.js askNeed)
+      actsOf(box).append(useBtn(() => send(cmd), { label: pickLabel(need, a.n), mark: spendMarkOf(ctx, a), spent: !spellReady(ctx, a) }), out);
     },
   });
 }

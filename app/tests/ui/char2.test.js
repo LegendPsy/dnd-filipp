@@ -112,10 +112,12 @@ test('числа одного размера и на одних местах у 
 
 test('две кнопки не делают одно и то же: у каждого числа своё окно', { timeout: 120000 }, async () => {
   const { page, errs, close } = await openChar(browser, sorc());
-  const count = await page.locator('.p2 button').count();
+  // «Все умения» открывает не окно, а правую шторку
+  const all = page.locator('.p2 button:not(.foot-all)');
+  const count = await all.count();
   /** @type {Map<string, string>} */ const seen = new Map();
   for (let i = 0; i < count; i++) {
-    const b = page.locator('.p2 button').nth(i);
+    const b = all.nth(i);
     const what = (await b.getAttribute('data-k')) || (await b.getAttribute('data-res')) || (await b.getAttribute('class')) || '';
     await b.evaluate((x) => /** @type {HTMLElement} */ (x).click());
     await page.locator('.drawer-layer .drawer-title').first().waitFor();
@@ -140,9 +142,9 @@ test('сдвинутое сейчас помечено и объяснено; б
   const speed = sick.page.locator('.p2-cell[data-k="speed"]');
   assert.match(await speed.getAttribute('class') || '', /is-under/, 'скорость ниже обычной помечена');
   assert.equal(await speed.getAttribute('data-was'), '30');
-  assert.match(await sick.page.locator('.p2-cond').innerText(), /Парализованный[\s\S]*Истощение 2/, 'включённые состояния названы на кнопке');
-  const pill = await sick.page.locator('.p2-cond').boundingBox();
-  const rest = await sick.page.locator('.p2-rest').boundingBox();
+  assert.match(await sick.page.locator('.foot-cond').getAttribute('aria-label') || '', /Парализованный[\s\S]*Истощение 2/, 'включённые состояния названы на кнопке');
+  const pill = await sick.page.locator('.foot-cond').boundingBox();
+  const rest = await sick.page.locator('.foot-rest').boundingBox();
   assert.equal(pill?.height, rest?.height, 'кнопка «Состояния» от названий не растёт');
   await speed.tap();
   const note = sick.page.locator('.drawer-layer .p2-chg-note');

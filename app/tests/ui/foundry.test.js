@@ -104,7 +104,7 @@ test('бой: «На меня наложили» Благословение и �
   await waitReady(page);
   // ничего не действует — строки «Действует» нет, вход в «На меня наложили» — своя кнопка внизу «Боя»
   assert.equal(await page.locator('.ft-now:not(.is-empty)').count(), 0);
-  await page.locator('.ft-onme').click();
+  await page.locator('.foot-onme').click();
   await page.locator('.drawer .ft-bact[data-onme="bless"] .ft-bact-h').click();
   await page.locator('.drawer .ft-onme-d .ft-input').fill('Жрец');
   await page.locator('.drawer .go', { hasText: 'Наложено на меня' }).click();

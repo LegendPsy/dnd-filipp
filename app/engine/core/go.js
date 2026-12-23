@@ -11,7 +11,7 @@ export const GO_KNOWN = [
   // ход и бой
   'turn.start', 'turn.end', 'fight.start', 'fight.end', 'fight', 'attack',
   // отдых, «Персонаж», режимы, уровень
-  'rest.short', 'rest.long', 'char', 'mode.set', 'grow', 'talk',
+  'rest.short', 'rest.long', 'char', 'mode.set', 'prep.set', 'grow', 'talk',
   // хиты, смерть, состояния, облик, концентрация, действующие эффекты
   'hp.heal', 'hp.damage', 'roll.death', 'cond', 'form.leave', 'form.take', 'conc', 'onme',
   // магия
@@ -65,7 +65,7 @@ export function goFor(code, cmd, st = {}) {
   if (t.startsWith('cond.') || t === 'stand' || t === 'exh.set') return 'cond';
   if (t === 'conc.drop' || t === 'conc.check' || t === 'act.end' || t === 'eff.add' || t === 'eff.spend') return 'onme';
   if (t.startsWith('form.')) return t === 'form.leave' ? 'again' : 'form.take';
-  if (t.startsWith('rest.') || t === 'time.pass' || t === 'res.set' || t === 'insp.set' || t === 'house.set' || t === 'mode.set') return 'char';
+  if (t.startsWith('rest.') || t === 'time.pass' || t === 'res.set' || t === 'insp.set' || t === 'house.set' || t === 'mode.set' || t === 'prep.set') return 'char';
   if (t.startsWith('level.')) return 'grow';
   if (t.startsWith('note.') || t.startsWith('who.')) return 'talk';
   if (t.startsWith('fight.') || t.startsWith('turn.')) return 'fight';

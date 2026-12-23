@@ -37,7 +37,7 @@ test('«Действует сейчас»: название наложенног
   assert.equal(await waitReady(page), '1');
 
   // на меня наложили Благословение
-  await page.locator('.ft-onme').click();
+  await page.locator('.foot-onme').click();
   await page.locator('.drawer .ft-bact[data-onme="bless"] .ft-bact-h').click();
   await page.locator('.drawer .go', { hasText: 'Наложено на меня' }).click();
   const card = page.locator('.drawer .ft-act', { hasText: 'Благословение' }).first();
@@ -78,7 +78,7 @@ test('состояние на герое в «Действует сейчас» 
   const errors = watchErrors(page);
   await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
   assert.equal(await waitReady(page), '1');
-  await page.locator('.ft-onme').click();
+  await page.locator('.foot-onme').click();
   await page.locator('.drawer .ft-bact[data-onme="hold-person"] .ft-bact-h').click();
   await page.locator('.drawer .go', { hasText: 'Наложено на меня' }).click();
   const card = page.locator('.drawer .ft-act', { hasText: 'Парализованный' });

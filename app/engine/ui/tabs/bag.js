@@ -10,7 +10,7 @@ import { castOf } from '../../format/hero.js';
 import { sellPrice, priceHint } from '../../core/things.js';
 import { coins, costWords, num, pounds, plural, roman, span, COIN_WORDS } from '../words.js';
 import { el, btn, useBtn, say, sayMarked } from './parts.js';
-import { holdToPin, askNeed, noLine, concAsk, saveWords, actSheet, actRollWords, useHead, useOne, useOneDone, blowCmd, blowNext, blowSteps } from './fight.js';
+import { holdToPin, goLabel, askNeed, noLine, concAsk, saveWords, actSheet, actRollWords, useHead, useOne, useOneDone, blowCmd, blowNext, blowSteps } from './fight.js';
 import { loadOf } from '../../core/load.js';
 import { tipRow } from '../tips.js';
 import { itemText } from '../../../texts/ru/items/index.js';
@@ -326,8 +326,23 @@ export function compNeeds(ctx) {
 }
 
 /** Что за компонент словами: «алмаз не дешевле 50 золотых». @param {any} rec */
-function compWords(rec) {
+export function compWords(rec) {
   return `${rec.mat.what ? rec.mat.what[0].toUpperCase() + rec.mat.what.slice(1) : 'Компонент'} не дешевле ${coins(rec.mat.gp, 'gp')}`;
+}
+
+/** Положить компонент в сумку: вещь сама помнит, для какого она заклинания. @param {any} ctx @param {any} rec */
+export function putComp(ctx, rec) {
+  const w = rec.mat.what;
+  return !ctx.play({ t: 'item.add', name: w ? w[0].toUpperCase() + w.slice(1) : `Компонент для «${rec.n}»`, comp: rec.id }).no;
+}
+
+/** Какими монетами заплатить за компонент; нет — денег не хватает. @param {any} ctx @param {any} rec */
+export const compPlan = (ctx, rec) => payPlan(ctx.hero.bag?.money || {}, rec.mat.gp * 100);
+
+/** Купить компонент: золото списано, вещь в сумке. @param {any} ctx @param {any} rec */
+export function buyComp(ctx, rec) {
+  const plan = compPlan(ctx, rec);
+  return !!plan && !ctx.play({ t: 'money.add', ...plan }).no && putComp(ctx, rec);
 }
 
 /** Шторка компонентов: по заклинанию — что нужно, есть ли, тратится ли; «Положить в сумку» и «Купить». */
@@ -348,16 +363,10 @@ export function compSheet(ctx) {
         if (x.have) row.append(el('span', 'bg-crow-ok', (x.have.n ?? 1) > 1 ? `в сумке: ${x.have.n}` : 'в сумке'));
         else {
           const acts = el('div', 'bg-crow-acts');
-          const name = x.rec.mat.what ? x.rec.mat.what[0].toUpperCase() + x.rec.mat.what.slice(1) : `Компонент для «${x.rec.n}»`;
-          const put = btn('bg-mini', () => { if (!ctx.play({ t: 'item.add', name, comp: x.rec.id }).no) { ctx.redraw(); show(); } });
+          const put = btn('bg-mini', () => { if (putComp(ctx, x.rec)) { ctx.redraw(); show(); } });
           put.textContent = 'Положить';
-          const plan = payPlan(ctx.hero.bag?.money || {}, x.rec.mat.gp * 100);
-          const buy = btn('bg-mini bg-mini-gold', () => {
-            if (!plan) return;
-            if (ctx.play({ t: 'money.add', ...plan }).no) return;
-            ctx.play({ t: 'item.add', name, comp: x.rec.id });
-            ctx.redraw(); show();
-          });
+          const plan = compPlan(ctx, x.rec);
+          const buy = btn('bg-mini bg-mini-gold', () => { if (buyComp(ctx, x.rec)) { ctx.redraw(); show(); } });
           buy.textContent = `Купить за ${coins(x.rec.mat.gp, 'gp')}`;
           buy.disabled = !plan;
           acts.append(put, buy);
@@ -510,22 +519,15 @@ function useBlock(ctx, box, it, rec, show, out, shown = false) {
       const send = (cmd) => {
         if (!swapOk && concAsk(ctx, out, cmd, () => { swapOk = true; send(cmd); })) return;
         // бросок вещи (зелье, масло, метательное) идёт в окне применения, итог словами встаёт там же;
-        // окно закрыли — шторка вещи рисуется заново, слова итога остаются пометкой, если применение не отменили
+        // «Отменить всё» — шторка вещи рисуется заново
         const name = rec?.n ?? it.name ?? 'Вещь';
-        let said = '';
         const flow = useOne(ctx, top, {
           name, tile: useHead(tileOf(ctx, { kind: 'act', act: a }), actRef(ctx, a) || ''), steps: blowSteps(ctx, a, cmd),
-          after: (how) => { if (how !== 'undo' && said) USED = { uid: it.uid, name, text: said }; show(); },
+          undone: show,
         });
-        const blow = /** @type {any} */ ({ end: (/** @type {any} */ r1) => { said = usedWords(ctx, a, r1); useOneDone(flow, said); } });
+        const blow = /** @type {any} */ ({ end: (/** @type {any} */ r1) => useOneDone(flow, usedWords(ctx, a, r1)) });
         /** итог встал в окне применения; бросок атаки сперва спросит «попал или мимо» @param {any} r1 */
-        const shown = (r1) => {
-          if (blowNext(ctx, flow, a, r1, blow)) { said = usedWords(ctx, a, r1); return true; }
-          const text = usedWords(ctx, a, r1);
-          if (!useOneDone(flow, text)) return false;
-          said = text;
-          return true;
-        };
+        const shown = (r1) => blowNext(ctx, flow, a, r1, blow) || useOneDone(flow, usedWords(ctx, a, r1));
         // в окне к броску что-то применили (преимущество словом мастера) или отменили его
         const r = ctx.play(blowCmd(ctx, a, cmd), (/** @type {any} */ r2) => {
           if (r2.cancelled) { ctx.drawer.hide(); ctx.redraw(); return; }
@@ -544,7 +546,7 @@ function useBlock(ctx, box, it, rec, show, out, shown = false) {
         show();
       };
       send({ t: 'use', act: a.id });
-    }, { mark: left ? resPipsEl(a.res, left) : null, spent: !!left && !left.left, say: left ? `${a.n || 'применений'}: ${leftOf(left.left, left.max)}` : undefined });
+    }, { label: goLabel(ctx, a, raw), mark: left ? resPipsEl(a.res, left) : null, spent: !!left && !left.left, say: left ? `${a.n || 'применений'}: ${leftOf(left.left, left.max)}` : undefined });
     go.dataset.act = a.id;
     // что делает кнопка — словами над ней (у вещи может быть несколько свойств), сама кнопка всегда одна и та же
     if (a.n && acts.length > 1) top.append(el('p', 'drawer-foot bg-use-n', a.n));
@@ -1174,6 +1176,8 @@ function studyBlock(ctx, box, it, rec, show, out) {
     // жемчужина для «Опознания»: берём из сумки сами, иначе ядро спросит
     const pearl = extra.by === 'me' ? (ctx.hero.bag?.items || []).find((/** @type {any} */ x) => x.id === 'pearl' || x.comp === 'identify') : undefined;
     const r = ctx.play({ t: 'item.study', uid: it.uid, ...extra, ...(pearl ? { comp: pearl.uid } : {}), ...cmd });
+    // «Опознание» спросит компонент: ответ в окошке, и изучение идёт дальше
+    if (r.no?.need?.field === 'comp') { askNeed(ctx, out, r.no, { t: 'item.study', ...cmd }, study); return; }
     if (r.no) { out.textContent = r.no.n; return; }
     ctx.redraw(); show();
   };
