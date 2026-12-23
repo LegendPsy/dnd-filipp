@@ -18,7 +18,7 @@ import { sumFree } from '../core/summons.js';
 import { roman, signed, spellFacts, plural, costShort, num, MOVE_WORDS } from './words.js';
 import { el, btn } from './tabs/parts.js';
 import { dice, nameOf, recOf, iconOf } from './tabs/bag.js';
-import { itemGist, itemTitle, recGist } from './item-gist.js';
+import { itemGist, itemTitle, itemBad, recGist } from './item-gist.js';
 import { beingGlyph } from './being-signs.js';
 import { spellCost, spellReady } from './tabs/charges.js';
 import { resKind, costPips, resPipsEl, leftOf, SPENT_WORDS, backWords, timesWords } from './res.js';
@@ -334,10 +334,10 @@ export const spendsSelf = (a) => (a.pay || []).some((/** @type {any} */ p) => p.
  * @typedef {{kind: 'spell'|'act'|'atk'|'basic'|'feat'|'sum'|'item'|'ware'|'being'|'opt', id: string, n: string, lvl: number, cost: string, gist: string,
  *   res: {id: string, r: any, price?: number, per?: string} | null, pay?: ReturnType<typeof tilePay>, spent: boolean,
  *   auto?: boolean, q?: number, race?: string, more?: string[], conc?: boolean, also?: ReturnType<typeof tilePay>,
- *   ic?: string, glyph?: string, att?: boolean, worn?: boolean, hid?: boolean}} Tile
+ *   ic?: string, glyph?: string, att?: boolean, worn?: boolean, hid?: boolean, bad?: boolean}} Tile
  *   also — траты, которых на этой плитке не видно (их место занял остаток зарядов вещи), но описание о них говорит;
  *   у плитки вещи (kind 'item'): ic — общий значок её вида (один на все мечи, один на все зелья), att — на вещь настроились,
- *   worn — надета или в руке, hid — находка ещё не изучена;
+ *   worn — надета или в руке, hid — находка ещё не изучена, bad — мешает герою (нет владения, проклята);
  *   glyph — знак существа (svg) на месте значка вида
  */
 
@@ -385,7 +385,7 @@ function tileWhat(ctx, x) {
     return {
       kind: 'item', id: it.uid, n: itemTitle(ctx, it), lvl: 0, cost: '', gist: itemGist(ctx, it),
       res: ch?.max ? { id: 'item-charges', r: ch } : null, pay: [], spent: false,
-      q: (it.n ?? 1) > 1 ? it.n : undefined, ic: iconOf(it, recOf(ctx, it)), att: !!it.att, worn: it.eq !== undefined, hid: !!it.hid,
+      q: (it.n ?? 1) > 1 ? it.n : undefined, ic: iconOf(it, recOf(ctx, it)), att: !!it.att, worn: it.eq !== undefined, hid: !!it.hid, bad: !!itemBad(ctx, it),
     };
   }
   if (x.kind === 'ware') {
@@ -673,6 +673,7 @@ export function tileEl(t, onTap, o = {}) {
   if (t.lvl || t.conc || t.ic || t.glyph) b.classList.add('has-lvl');
   if (t.worn) b.classList.add('is-worn');
   if (t.hid) b.classList.add('is-hid');
+  if (t.bad) b.classList.add('is-bad');
   // одинаковые слова не повторяются («концентрация» уже в смысле призыва)
   const words = o.state ?? [...new Set([t.gist, ...(t.more || []), o.note].filter(Boolean).flatMap((w) => String(w).split(' · ')))].join(' · ');
   const h = el('span', 'ft-card-h' + (words ? '' : ' is-gone'), words);

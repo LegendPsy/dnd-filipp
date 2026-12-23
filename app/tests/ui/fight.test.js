@@ -189,7 +189,7 @@ test('бой: ход, цели, атака заклинанием, меня ра
   await page.tap('.drawer .go:has-text("Записать урон")');
   assert.match(String(await page.textContent('.drawer .ft-note')), /Получено 4/);
   // после урона ядро предлагает ответ: Адское возмездие (раз до отдыха, реакция)
-  assert.ok(await page.isVisible('.drawer .ft-offer:has-text("Адское возмездие")'));
+  assert.ok(await page.isVisible('.drawer .ft-can .ft-card:has-text("возмездие")'));
   await closeDrawer();
   assert.equal(await page.textContent('.vit-hp .tile-v b'), '28');
 

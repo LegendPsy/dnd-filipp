@@ -24,9 +24,10 @@ after(async () => {
 /** @typedef {import('playwright').Page} Page */
 /** Окна: адрес стенда, как открыть, не меньше скольких вариантов в нём. @type {Record<string, [string, (p: Page) => Promise<any>, number]>} */
 const WINDOWS = {
-  'Основная рука': ['tab=gear&hero=hoard', (p) => p.click('.g2-slot[data-place="main"]'), 5],
+  'Вторая рука': ['tab=gear&hero=hoard', (p) => p.click('.g2-free[data-hand="off"]'), 5],
+  'К бою': ['tab=gear&hero=hoard', (p) => p.click('[data-sec="ready"] .b2-edit'), 10],
+  'Надеть': ['tab=gear&hero=hoard', (p) => p.click('[data-sec="worn"] .b2-edit'), 4],
   Настройка: ['tab=gear&hero=hoard', (p) => p.click('.g2-full'), 3],
-  'Наготове к бою': ['tab=gear&hero=hoard', (p) => p.click('text=изменить'), 1],
   'Под рукой': ['tab=bag&hero=hoard', (p) => p.click('.b2-edit'), 14],
   'Дикий облик': ['tab=fight&hero=druid', async (p) => {
     await p.locator('.ft-cls .ft-card', { hasText: 'Дикий облик' }).first().click();

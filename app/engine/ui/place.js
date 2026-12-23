@@ -17,7 +17,7 @@ import { shortName, ITEM_SHORT } from '../../texts/ru/short-names.js';
  * @typedef {{key: string, cost: string, rank: number, n: string, g?: string, ref?: string, make: () => HTMLElement}} PlaceItem
  * Место на экране: field — рамка места, grid — сетка плиток, items — что стоит (по порядку), all — всё, что можно поставить.
  * @typedef {{id: string, field: HTMLElement, grid: HTMLElement, cols: number, kind: string, items: PlaceItem[], all: PlaceItem[],
- *   picked: boolean, empty: string, rows?: number, shown?: number, top?: (shown: PlaceItem[]) => void,
+ *   picked: boolean, mine: boolean, empty: string, rows?: number, shown?: number, top?: (shown: PlaceItem[]) => void,
  *   more?: () => void}} Place
  */
 
@@ -116,7 +116,23 @@ export function hintAlts(t) {
   if (bare !== s && /\d/.test(bare)) { if (!/·/.test(bare)) add(`${bare} урона`); add(bare); s = bare; }
   const parts = s.split(' · ');
   for (let i = parts.length - 1; i > 0; i--) add(parts.slice(0, i).join(' · '));
+  // что даёт вещь (item-gist.js): главное слово вместо пропавшей строки; ▲ — «лучше», как в примерке
+  add(parts[0].replace(/^преимущество: (.+)$/, '$1 ▲').replace(/^(сопротивление|иммунитет): .+$/, '$1').replace(/^заклинание «.+»$/, '1 заклинание').replace('атаки по вам с помехой', 'труднее задеть'));
   return out;
+}
+
+const ABBR = /** @type {Record<string, string>} */ ({ Сила: 'Сил', Ловкость: 'Лов', Телосложение: 'Тел', Интеллект: 'Инт', Мудрость: 'Мдр', Харизма: 'Хар' });
+
+/**
+ * Последнее слово о вещи, когда имя заняло две строки, а подписи осталась одна узкая: плитка надетой вещи не молчит
+ * («Экипировка» показывает, что вещь даёт). Подробно — в карточке. @param {string} t подпись целиком (item-gist.js)
+ */
+export function itemAlts(t) {
+  const s = t.split(' · ')[0].replace(/\s+/g, ' ');
+  const cut = s.replace(/(Сила|Ловкость|Телосложение|Интеллект|Мудрость|Харизма)/, (m) => ABBR[m]).replace(' без доспеха', '').replace('дыхание под водой', 'дыхание в воде')
+    .replace(/^(сопротивление|иммунитет):? .+$/, '$1').replace(/^(места заняты): .+$/, '$1').replace(/^преимущество: .+$/, 'навык ▲');
+  // с прописной буквы — название действия вещи: какое оно, скажет карточка
+  return [cut, cut === 'сопротивление' ? '½ урона' : '', /^[А-ЯЁ][а-яё]+ [а-яё ]+$/.test(cut) ? 'своё умение' : ''].filter(Boolean);
 }
 
 /**

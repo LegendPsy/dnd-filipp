@@ -15,7 +15,7 @@
 .pk-lead { margin: 0 0 8px; font: 400 13px/1.35 var(--f-text); color: var(--c-ink-soft); }
 
 /* подпись в две строки: только когда имя заняло одну (fitTiles) */
-.ft-new.pk-tray .ft-card[data-tile] .ft-card-h.is-2 { white-space: normal; max-height: 26px; }
+:is(.ft-new.pk-tray, .ft-new .is-roomy) .ft-card[data-tile] .ft-card-h.is-2 { white-space: normal; max-height: 26px; }
 /* отмечено: золотая рамка, тёплый свет изнутри и галочка в углу */
 .sheet .pk-tray .ft-card.is-on { border-color: var(--c-accent); background: linear-gradient(rgba(243, 217, 164, .13), rgba(243, 217, 164, .13)), var(--card-bg); }
 /* галочка: золотая печать на углу плитки, поверх рамки, а не поверх знаков и слов */
@@ -63,18 +63,6 @@
 .pk-base { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin: 0; font: 400 13px/1.3 var(--f-text); color: var(--c-ink-soft); }
 .gr-held :is(.gr-twf, .gr-bad) { margin: 0; font-size: 13px; line-height: 1.35; }
 
-/* МЕСТА ВИДА («Одежда», «Украшения», «Защита»): те же плитки, подпись места сверху */
-.pk-tray .g2-slot .g2-h.is-do { color: var(--c-accent); }
-
-/* место вида: надето — золотой край, есть что надеть — пунктир, нечего — тускло */
-.sheet .g2-slot.gq-place.is-on { border-color: var(--c-accent); }
-.sheet .g2-slot.gq-place.is-can { background: none; border: 1px dashed var(--c-accent); }
-.sheet .g2-slot.gq-place.is-can .g2-h { color: var(--c-accent); }
-.sheet .g2-slot.gq-place.is-can .g2-n { color: var(--c-ink-soft); }
-.sheet .g2-slot.gq-place.is-nothing { background: none; border-color: transparent; }
-.sheet .g2-slot.gq-place.is-nothing .g2-n { color: var(--c-ink-soft); font-weight: 400; }
-.sheet .g2-slot.gq-place.is-warn { border-color: var(--c-warn); }
-
 /* ОКОШКО «НУЖЕН КОМПОНЕНТ» (asks.js) */
 .cq { display: grid; gap: 10px; min-width: 0; }
 .cq > p { margin: 0; }
@@ -86,6 +74,6 @@
 .cq-way b { font: 600 15px/1.2 var(--f-text); }
 .cq-way small { font: 400 12px/1.2 var(--f-text); color: var(--c-ink-soft); }
 .nq-row { display: grid; grid-template-columns: 1fr 1fr 1.4fr 1fr 1fr; gap: 6px; align-items: center; }
-.sheet .nq-row .bg-step { width: 100%; min-width: 0; }
+.nq-row > .k-step { justify-self: center; }
 .nq-n { text-align: center; font: 600 28px/1 var(--f-head, var(--f-text)); color: var(--c-accent); }
 .cq-acts > :only-child { grid-column: 1 / -1; }

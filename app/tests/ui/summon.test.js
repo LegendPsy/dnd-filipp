@@ -70,7 +70,7 @@ test('призванные: атака, урон, состояние, прика
   // Хиты: ранили на 12 → 18 из 30, «Отменить» возвращает 30
   await page.locator('.sm2-head .vit-hp').tap();
   await page.locator('.drawer input').first().fill('12');
-  await page.locator('.drawer .go', { hasText: 'Ранили' }).tap();
+  await page.locator('.drawer .go', { hasText: 'Записать урон' }).tap();
   await page.waitForFunction(() => /Урон 12/.test(document.querySelector('.sm2-now')?.textContent || ''));
   assert.match(await page.locator('.sm2-head .vit-hp').innerText(), /18/);
   await page.waitForTimeout(400); // карточка после дела уходит сама
@@ -80,9 +80,10 @@ test('призванные: атака, урон, состояние, прика
 
   // Состояние: «Сбитый с ног» видно внизу листа
   await page.tap('.sm2-foot [data-mode="cond"]');
-  await page.tap('.drawer .ft-chip[data-cond="prone"]');
-  assert.equal(await page.getAttribute('.drawer .ft-chip[data-cond="prone"]', 'aria-pressed'), 'true');
-  await closeDrawer();
+  await page.tap('.drawer .cond-tile[data-cond="prone"]');
+  await page.locator('.drawer .go', { hasText: 'Применить' }).tap();
+  await page.waitForTimeout(400);
+  if (await page.isVisible('.drawer-close')) await closeDrawer();
   assert.match(await page.locator('.sm2-foot').innerText(), /сбитый с ног/i);
 
   // Бой: начать, мой ход; дух дикого огня ждёт приказа, приказ тратит бонусное действие

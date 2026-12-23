@@ -117,6 +117,8 @@ function mustOffer(j0, rolls) {
     if (def.hook === 'reroll-fail' || AFTER_ROLL.has(def.hook)) continue;
     // дела отдыха (вливания изобретателя) перед броском не применить: лоток их не предлагает
     if (isRest(def)) continue;
+    // другое тело — не добавка к броску: в облик превращаются ради облика, лоток его не предлагает
+    if (def.form) continue;
     for (const jj of tryAll(j0, { t: 'use', act: a.id })) note(jj, 'act:' + a.id);
   }
   const seen = new Set();

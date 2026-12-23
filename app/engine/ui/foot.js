@@ -10,6 +10,7 @@ import { lineIcon } from './icons.js';
 import { tabIcon } from './magic-tabs.js';
 import { el, btn } from './tabs/parts.js';
 import { condSheet } from './tabs/character.js';
+import { othersSheet } from './tabs/fight.js';
 
 /**
  * Один переход: значок, название, «›»; под названием — что сейчас включено.
@@ -43,6 +44,11 @@ export function statesBtn(on, tap) {
 export function condBtn(ctx) {
   const on = [...(ctx.hero.state?.cond || []).map((/** @type {any} */ c) => CONDITIONS[c.id]), ctx.sheet.exh ? `Истощение ${ctx.sheet.exh}` : ''].filter(Boolean);
   return statesBtn(on, () => condSheet(ctx));
+}
+
+/** «На меня наложили…»: чужое заклинание или дар; цифры листа меняются сами. @param {any} ctx @param {() => void} [done] что открыть, когда добавлено */
+export function onMeBtn(ctx, done = () => {}) {
+  return footBtn('foot-onme', lineIcon('act-on-me'), 'На меня наложили…', () => othersSheet(ctx, done));
 }
 
 /** «Все умения»: правая шторка «Умения и магия» (одним жестом её не находили). Нет шторки — нет кнопки. @param {any} ctx */

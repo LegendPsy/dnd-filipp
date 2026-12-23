@@ -17,11 +17,12 @@ import { actText } from '../../texts/ru/describe.js';
 import { onMeEff, onMeNote, otherRec } from '../core/onme.js';
 import { ONME_GROUPS, ONME_ICON, ONME_SHORT, onMeGroup } from './onme-groups.js';
 import { el, btn, say, sayMarked, fitLabels } from './tabs/parts.js';
+import { softBtn } from './kit.js';
 import { actName, concRings, giftShort, leftWords, logOf, onMeTagShort, zoneRow } from './tabs/fight.js';
 import { EXH_STEPS } from './tabs/character.js';
 import { actRef, descLink } from './desc.js';
 import { effWords } from './side.js';
-import { formNow, formSheet, leftText } from './form.js';
+import { formNow, leaveSheet, leftText } from './form.js';
 import { spellGist } from './tile.js';
 import { lineIcon } from './icons.js';
 import { span, SPAN_WORDS } from './words.js';
@@ -75,6 +76,9 @@ function cameWords(ctx, id) {
   return n && came.length > 1 ? `${n} × ${came.length}` : n;
 }
 
+/** Облик снимают одним делом везде: то же окно с последствиями, что у знака в шапке. @param {any} ctx */
+const takeOff = (ctx) => ({ n: 'Снять облик', run: () => leaveSheet(ctx) });
+
 /** Запись state.act → плитка и панель. @param {any} ctx @param {any} a @returns {NowItem} */
 function actItem(ctx, a) {
   const st = ctx.hero.state || {};
@@ -106,7 +110,7 @@ function actItem(ctx, a) {
     gist: gist.toLowerCase() === n.toLowerCase() ? '' : gistShort(gist), left: leftShort(a.left), what,
     facts: [leftShort(a.left) ? leftWords(a.left) : '', foe ? `на цели «${foe}»` : '', way ? `выбрано: ${way}` : '', give ? `прибавка ${give}`.replace('прибавка −', 'вычесть ') : '',
       other ? (a.by ? `наложил ${a.by}` : 'наложил другой') : '', a.held ? 'концентрацию держит он' : ''].filter(Boolean),
-    acts: [{
+    acts: ctx.sheet.look?.own && ctx.sheet.look.id === a.id ? [takeOff(ctx)] : [{
       n: a.conc ? 'Прекратить' : 'Закончить',
       run: (tell) => {
         const r = ctx.play(a.conc ? { t: 'conc.drop' } : { t: 'act.end', id: a.id });
@@ -170,7 +174,7 @@ export function nowList(ctx) {
     out.push({
       key: 'form', grp: 'good', n: f.n, ic: 'on-g-move', gist: 'облик', left: leftText(ctx).replace('осталось ', ''),
       what: 'Вы в облике: хиты, класс доспеха и атаки этого существа. Хиты облика кончатся — вернётесь в свой.',
-      facts: ['облик', leftText(ctx)].filter(Boolean), acts: [{ n: 'Открыть облик', run: () => formSheet(ctx) }],
+      facts: ['облик', leftText(ctx)].filter(Boolean), acts: [takeOff(ctx)],
     });
   }
   for (const c of st.cond || []) out.push(condItem(ctx, c));
@@ -191,11 +195,7 @@ function pane(ctx, it, tell) {
   const h = el('div', 'nw-h');
   // название открывает полное описание, «Назад» сюда (Алексей 2026-12-14)
   h.append(it.conc ? concRings() : lineIcon(it.ic, 'nw-ic'), descLink(ctx, it.n, it.ref));
-  const act = (/** @type {NowItem['acts'][number]} */ a) => {
-    const b = btn('nw-b', () => a.run(tell));
-    b.textContent = a.n;
-    return b;
-  };
+  const act = (/** @type {NowItem['acts'][number]} */ a) => softBtn(a.n, () => a.run(tell), 'nw-b');
   // «Закончить», «Снять», «Встать» — в строке названия; длинная просьба мастера — ниже своей строкой
   h.append(...it.acts.filter((a) => a.n.length < 16).map(act));
   p.append(h);

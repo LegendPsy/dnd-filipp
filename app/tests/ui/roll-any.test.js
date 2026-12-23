@@ -100,7 +100,7 @@ test('окно броска: спасбросок от смерти — «Пре
   await page.locator('.r2-layer.is-open').waitFor();
   await inHand(page);
   assert.equal(await held(page), 1);
-  await page.locator('.tb-mode-b.is-adv').click();
+  await page.locator('.r2-layer .mode-sw-b[data-mode="1"]').click();
   await inHand(page, 2);
   assert.equal(await page.locator('.r2-zone .tb-no').innerText(), '', 'без отказа');
   await page.screenshot({ path: join(OUT_DIR, 'roll-any-death-1.png') });
@@ -154,7 +154,7 @@ test('окно броска: бросок призванного — Пробл�
   await page.goto(server.appUrl + 'stand/sheet/?tab=summon&roll=self');
   await waitReady(page);
   await page.locator('.sm2 button', { hasText: 'Броски' }).click();
-  await page.locator('.drawer .sm-roll[data-save="wis"]').click();
+  await page.locator('.drawer .side-r[data-save="wis"]').click();
   await page.locator('.r2-layer.is-open').waitFor();
   await throwDice(page);
   const more = page.locator('.r2-zone');

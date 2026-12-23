@@ -168,7 +168,7 @@ test('«Палящий луч»: от нажатия до урона одно о
   await tileOn.click();
   // в карточке одна кнопка использования; преимущество и помеху выбирают в окне у кубика, а не здесь
   assert.equal(await page.locator('.drawer .use-btn').count(), 1);
-  assert.equal(await page.locator('.drawer .mode-adv, .drawer .mode-dis').count(), 0, 'ряда «Помеха / Преимущество» в карточке нет: он в окне');
+  assert.equal(await page.locator('.drawer [data-modes="adv"]').count(), 0, 'ряда «Помеха / Преимущество» в карточке нет: он в окне');
   await page.locator('.drawer-close').click();
   await page.waitForSelector('.drawer-layer', { state: 'hidden' });
 
@@ -529,7 +529,7 @@ test('вещи: зелье и палочка с зарядами в том же 
   // палочка: взять в руку, настроиться, «Огненный шар» за 3 заряда
   await openTab(page, 'gear');
   await page.waitForSelector('.gear');
-  await page.click('[data-place="main"]');
+  await page.click('.g2-free[data-hand="main"]');
   await page.waitForSelector('.drawer-layer.is-open');
   const uid = await page.$eval('.gr-pick-r >> text=огненных шаров', (e) => /** @type {HTMLElement} */ (e.closest('.gr-pick-r')).dataset.uid);
   await page.click(`.gr-pick-r[data-uid="${uid}"]`);
@@ -550,8 +550,7 @@ test('вещи: зелье и палочка с зарядами в том же 
   await page.locator('.r2-done').click();
   await gone();
   await page.waitForSelector('.drawer-layer', { state: 'hidden' });
-  await page.click('[data-place="main"]');
-  await page.click('.gr-held .b2-it');
+  await page.click('.b2-it[data-hand="main"]');
   await page.waitForFunction(() => /Заряды: 4 из 7/.test(document.querySelector('.ch-box')?.textContent || ''));
   // «Отменить всё» возвращает заряды
   n = await lands(page);

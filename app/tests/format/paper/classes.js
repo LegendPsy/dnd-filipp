@@ -247,11 +247,11 @@ export const moon = {
       id: 'combat-wild-shape', n: 'Боевой дикий облик',
       acts: [
         { id: 'wild-shape-bonus', n: 'Дикий облик бонусным действием', cost: 'bonus', pay: [{ res: 'wild-shape' }], form: WILD_FORM, hook: 'wild-shape' },
-        { id: 'moon-heal', n: 'Лечение ячейкой в облике', cost: 'bonus', if: 'form', pay: [{ slot: 'any' }], tgt: { self: 'only' }, heal: '(slot)d8' },
+        { id: 'moon-heal', n: 'Лечение ячейкой в облике', cost: 'bonus', if: 'form:wild', pay: [{ slot: 'any' }], tgt: { self: 'only' }, heal: '(slot)d8' },
       ],
     },
     { id: 'circle-forms', n: 'Формы круга', mods: [{ k: 'x.wild_cr', v: 'max(1, clvl/3)' }] },
-    { id: 'primal-strike', n: 'Первобытный удар', mods: [{ k: 'atk.magic', if: 'form' }] },
+    { id: 'primal-strike', n: 'Первобытный удар', mods: [{ k: 'atk.magic', if: 'form:wild' }] },
   ],
 };
 

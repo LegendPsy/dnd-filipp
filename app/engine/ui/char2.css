@@ -89,15 +89,6 @@
 .p2-st-n { font: 500 13px/1 var(--f-win-text, var(--f-text)); color: var(--c-ink); }
 .p2-stocks-all { margin: 4px 0 2px; }
 
-/* ── переходы «Отдых», «Состояния», «Все умения» — общая деталь: foot.js, foot.css. Здесь только ряд и кнопка «Отыгрыша» («+ Запись») ── */
-.p2-nav { display: grid; gap: 6px; }
-.sheet .p2-go {
-  appearance: none; box-sizing: border-box; min-width: 0; height: var(--p2-h); min-height: var(--p2-h); margin: 0; padding: 2px 10px 2px 12px;
-  display: flex; align-items: center; gap: 8px;
-  border: 1px solid transparent; border-radius: 999px; background: color-mix(in srgb, var(--c-ink) 6%, transparent); box-shadow: none; color: var(--c-ink-soft); text-align: left;
-}
-.p2-go-t { flex: 1; min-width: 0; display: grid; gap: 1px; font: 500 14px/1.1 var(--f-text); }
-
 /* узкий телефон: подпись «Бонус мастерства» встаёт в две строки, число чуть ниже ростом — размер ячейки тот же */
 @media (max-width: 370px) { .p2-n { font-size: 18px; } .sheet .p2-cell { gap: 2px; } }
 /* широкий экран (планшет, компьютер): вкладка не растягивается на всю ширину, держит телефонную меру */

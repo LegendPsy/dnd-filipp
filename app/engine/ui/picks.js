@@ -15,7 +15,7 @@
 import { el, btn } from './tabs/parts.js';
 import { lineIcon } from './icons.js';
 import { markHead } from './marks.js';
-import { markPlace, wholeWords, hintAlts } from './place.js';
+import { markPlace, wholeWords, hintAlts, itemAlts } from './place.js';
 import { tileEl, tileOf } from './tile.js';
 import { num } from './words.js';
 
@@ -72,7 +72,7 @@ export function pickHead(title, n) {
  * @param {HTMLElement} root
  */
 export function fitTiles(root) {
-  const hints = /** @type {HTMLElement[]} */ ([...root.querySelectorAll('.pk-tray .ft-card-h')]);
+  const hints = /** @type {HTMLElement[]} */ ([...root.querySelectorAll(':is(.pk-tray, .is-roomy) .ft-card-h')]);
   for (const h of hints) {
     if (h.dataset.all === undefined) h.dataset.all = h.dataset.short ?? (h.textContent || '');
     else if (h.textContent !== h.dataset.all) { h.textContent = h.dataset.all; delete h.dataset.mk; markHead(h); }
@@ -97,6 +97,15 @@ export function fitTiles(root) {
     }
     // и самое короткое не вошло: лучше без подписи, чем с обрезком (она целиком в описании)
     if (!ok) { h.textContent = ''; h.classList.add('is-gone'); }
+  }
+  for (const h of hints.filter((x) => x.dataset.all && !x.textContent && x.closest('[data-tile="item"]'))) {
+    h.classList.remove('is-gone');
+    for (const t of itemAlts(/** @type {string} */ (h.dataset.all))) {
+      h.textContent = t;
+      if (h.scrollWidth <= h.clientWidth + 0.5) break;
+      h.textContent = '';
+    }
+    h.classList.toggle('is-gone', !h.textContent);
   }
 }
 

@@ -188,13 +188,15 @@ export {};
 /**
  * Использование: действие, реакция, «само».
  * @typedef {Do & {
- *   id: Id, n?: string, cost: Time, when?: string, at?: number,
+ *   id: Id, n?: string, as?: Id, cost: Time, when?: string, at?: number,
  *   pay?: Cost[], payAlt?: Cost[], use?: {n:Num, on:Recharge|Recharge[]},
  *   if?: If, combo?: boolean, recharge?: number,
  *   multi?: Array<{a:Id, n:Num}>, tags?: string[], fx?: string, note?: string, ab?: string, dc?: number,
  *   next?: true, after?: true, swap?: true, crit?: true, scroll?: number,
  *   store?: {max?: number, min?: number, lvl?: number, check?: true, keep?: true}
  * }} Act
+ *   as    — то же самое дело, что умение с этим id, за другую цену хода («Дикий облик» Круга Луны бонусным действием):
+ *           на экране одна плитка, цена выбирается в карточке (core/places.js actsOnce)
  *   dc    — своя Сл заклинания из вещи (жезл огненных шаров: Сл 15); своя атака — hit. Без них — Сл и атака героя
  *   next  — заряд на одно ближайшее подходящее попадание (кары): сработал — уходит, а с ним и эффект, если у эффекта нет stay;
  *   after — доступно, только когда заряд эффекта уже сработал (пламя Палящей кары в начале хода цели);
@@ -431,6 +433,7 @@ export {};
  * @property {Feature[]} conditions
  * @property {any[]} [campaigns]   миры и приключения для выбора при создании (rules/2014/campaigns.js)
  * @property {Play} play            общие правила игры редакции (rules/<год>/play.js): ядро спрашивает их здесь
+ * @property {Forms} forms          облики: что каждый меняет и чего не даёт (rules/<год>/forms.js)
  */
 
 /**
@@ -445,6 +448,20 @@ export {};
  * @property {{melee:boolean, light:boolean, mainLight:boolean, dmgMod:boolean}} offhand
  * @property {'adv'|'reroll'} insp
  * @property {'bonus-cantrip'} spellsPerTurn
+ */
+
+/**
+ * Облики редакции (rules/<год>/forms.js): вид чужого тела, облики своего тела, «только внешность», что умению нужно от
+ * тела и какие умения сами накладывают заклинание. Значения и их смысл — в самом файле, допустимое — FORM_SHAPE в check.js.
+ * @typedef {Object} Forms
+ * @property {Record<string, {self:boolean, mind:boolean, gear:'ask'|'melt', gearOn:boolean, hold:boolean, hands:'no'|'creature', voice:'yes'|'no'|'creature', cast:'yes'|'no'|'flag', list?:Id}>} kinds
+ * @property {Id[]} looks
+ * @property {Id[]} skins
+ * @property {Id[][]} [one]
+ * @property {Record<string, string[]>} needs
+ * @property {Record<string, string[]>} [passive]
+ * @property {Id[]} casts
+ * @property {Id[]} handed
  */
 
 /**

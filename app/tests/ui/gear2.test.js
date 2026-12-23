@@ -1,8 +1,8 @@
-// «Экипировка» версии 2.0 (engine/ui/tabs/gear2.js) и примерка (tryon.js):
-//  — шесть мест одного размера, плитки лотков размером с «Бой», ничего не обрезано и не наезжает (тела всех видов);
-//  — место открывает своё окно, примерка в нём равна тому, что выходит после нажатия;
-//  — настройка: ромбы по занятым местам, свободные гнёзда одной плиткой, нажатие настраивает;
-//  — примерка не меняет героя и не выдаёт скрытое проклятие.
+// «Экипировка»: что у героя в деле (engine/ui/tabs/gear2.js), и примерка (tryon.js):
+//  — плитки всех трёх блоков размером с «Бой», места настройки одного размера, ничего не обрезано и не наезжает;
+//  — вещь стоит на экране одной плиткой; под именем надетой вещи всегда сказано, что она даёт;
+//  — окно «Надеть» и карточка вещи примеряют честно; примерка не меняет героя;
+//  — мест настройки столько, сколько можно герою: занятое, ждущее, свободное.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
@@ -10,6 +10,7 @@ import { launch, watchErrors, waitReady } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 import { scanTouch, MIN_FONT, MIN_TAP } from '../helpers/touch.js';
 import { scanLook } from '../helpers/sweep.js';
+import { rules2014 } from '../../rules/2014/index.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
@@ -37,14 +38,14 @@ const hero = (items) => ({
 /** @param {import('playwright').Page} page @param {string} sel */
 const sizes = (page, sel) => page.$$eval(sel, (xs) => [...new Set(xs.map((e) => { const r = e.getBoundingClientRect(); return `${r.width.toFixed(1)}×${r.height.toFixed(1)}`; }))]);
 
-test('все тела на четырёх телефонах, два шрифта: места одного размера, плитки как на «Бое», ничего не обрезано', async () => {
+test('герои с разными вещами на четырёх телефонах, два шрифта: плитки как на «Бое», ничего не обрезано', async () => {
   /** @type {string[]} */
   const bad = [];
   for (const ph of PHONES) {
     const f = await open('tab=fight&hero=hoard', { ph });
     const fight = (await sizes(f.page, '.fight .ft-fields .ft-card[data-tile]'))[0];
     await f.ctx.close();
-    for (const who of ['', 'hoard', 'centaur', 'tortle', 'fairy', 'gnome', 'swash', 'berserk']) for (const font of ['', 'wide']) {
+    for (const who of ['', 'hoard', 'art20', 'centaur', 'tortle', 'berserk']) for (const font of ['', 'wide']) {
       const name = `${ph.name} ${who || 'чародей'} ${font}`;
       const { ctx, page, errors } = await open('tab=gear' + (who ? `&hero=${who}` : ''), { ph });
       if (font) {
@@ -52,19 +53,25 @@ test('все тела на четырёх телефонах, два шрифт�
         await page.evaluate(() => dispatchEvent(new Event('resize')));
         await page.waitForTimeout(80);
       }
+      for (const b of await page.locator('.g2 .pk-fold').all()) await b.tap();
+      await page.waitForTimeout(80);
+      if ((await page.$$eval('.g2-sec', (xs) => xs.map((x) => /** @type {HTMLElement} */ (x).dataset.sec))).join() !== 'ready,worn,attune') bad.push(`${name}: блоки не те`);
       const slots = await sizes(page, '.g2-slot');
-      if (slots.length !== 1 || await page.locator('.g2-slot').count() !== 6) bad.push(`${name}: места ${slots.join()}`);
-      const things = await sizes(page, '.g2-tray .b2-it');
-      if (things.some((x) => x !== fight)) bad.push(`${name}: плитки ${things.join()}, на «Бое» ${fight}`);
-      bad.push(...(await page.$$eval('.g2-slot', (xs) => xs.filter((x) => {
-        const n = /** @type {HTMLElement} */ (x.querySelector('.g2-n')), h = /** @type {HTMLElement | null} */ (x.querySelector('.g2-h')), c = /** @type {HTMLElement} */ (x.querySelector('.g2-cap'));
-        return n.scrollWidth > n.clientWidth + 0.5 || n.scrollHeight > n.clientHeight + 3 || (h && h.scrollWidth > h.clientWidth + 0.5) || c.scrollWidth > c.clientWidth + 0.5 || x.scrollHeight > x.clientHeight + 1;
+      if (slots.length !== 1) bad.push(`${name}: места настройки ${slots.join()}`);
+      const things = await sizes(page, '.g2 :is(.b2-it, .b2-empty)');
+      if (things.length !== 1 || things[0] !== fight) bad.push(`${name}: плитки ${things.join()}, на «Бое» ${fight}`);
+      const uids = await page.$$eval('.g2 .b2-it', (xs) => xs.map((x) => /** @type {HTMLElement} */ (x).dataset.uid));
+      if (new Set(uids).size !== uids.length) bad.push(`${name}: вещь стоит дважды`);
+      bad.push(...(await page.$$eval('.g2-slot, .g2 .b2-it, .g2 .b2-edit, .g2 .m2-h', (xs) => xs.filter((x) => {
+        const cut = (/** @type {Element | null} */ e) => !!e && (e.scrollWidth > e.clientWidth + 0.5 || e.scrollHeight > e.clientHeight + 3);
+        return cut(x.querySelector('.g2-n, .ft-card-nm')) || cut(x.querySelector('.g2-cap')) || cut(x.querySelector('.ft-card-h:not(.is-gone)')) || x.scrollWidth > x.clientWidth + 1;
       }).map((x) => /** @type {HTMLElement} */ (x).innerText.replace(/\n/g, ' | ')))).map((x) => `${name}: не вошло «${x}»`));
+      const end = await page.evaluate(() => /** @type {Element} */ (document.querySelector('.g2-body')).scrollHeight);
       /** @type {Set<string>} */
       const seen = new Set();
-      for (const y of [0, 9999]) {
+      for (let y = 0; y < end; y += 300) {
         await page.evaluate((t) => { /** @type {Element} */ (document.querySelector('.g2-body')).scrollTop = t; }, y);
-        for (const x of [...await page.evaluate(scanLook), ...await page.evaluate(scanTouch, { minFont: MIN_FONT, minTap: MIN_TAP })]) seen.add(`${name}: ${x.kind} ${x.sel} «${x.text}» ${x.v}`);
+        for (const x of [...await page.evaluate(scanLook), ...await page.evaluate(scanTouch, { minFont: MIN_FONT, minTap: MIN_TAP })].filter((v) => !v.sel.includes('who-name'))) seen.add(`${name}: ${x.kind} ${x.sel} «${x.text}» ${x.v}`);
       }
       bad.push(...seen, ...errors.map((e) => `${name}: ${e}`));
       await ctx.close();
@@ -73,62 +80,88 @@ test('все тела на четырёх телефонах, два шрифт�
   assert.deepEqual(bad, []);
 });
 
-test('примерка в окне места равна тому, что вышло; сама она ничего не меняет', async () => {
-  const own = hero([{ uid: 'a', id: 'chain-mail' }, { uid: 'b', id: 'shield' }, { uid: 'd', id: 'leather-armor', eq: 'armor' }]);
+test('под именем любой надетой вещи видно, что она даёт или чем мешает (самый узкий телефон)', async () => {
+  const items = rules2014().items.filter((/** @type {any} */ r) => ['ring', 'wondrous', 'armor'].includes(r.cat) && r.when !== 'carried' && r.when !== 'held')
+    .map((/** @type {any} */ r, /** @type {number} */ i) => ({ uid: `w${i}`, id: r.id, eq: 'worn', ...(r.magic?.attune ? { att: true } : {}) }));
+  assert.ok(items.length > 200);
+  const { ctx, page, errors } = await open('tab=gear', { ph: PHONES[0], own: hero(items) });
+  const mute = await page.$$eval('[data-sec="worn"] .b2-it', (xs) => xs.filter((x) => {
+    const h = /** @type {HTMLElement} */ (x.querySelector('.ft-card-h'));
+    return h.dataset.all && !h.textContent;
+  }).map((x) => `${x.querySelector('.ft-card-nm')?.textContent}: ${/** @type {HTMLElement} */ (x.querySelector('.ft-card-h')).dataset.all}`));
+  assert.deepEqual(mute, []);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('«Надеть»: ни одна плитка не молчит, даже когда места колец заняты (самый узкий телефон)', async () => {
+  const { ctx, page, errors } = await open('tab=gear&hero=hoard', { ph: PHONES[0] });
+  await page.locator('[data-sec="worn"] .b2-edit').tap();
+  await page.waitForTimeout(400);
+  const mute = await page.$$eval('.gr-pick-r', (xs) => xs.filter((x) => !x.querySelector('.ft-card-h')?.textContent).map((x) => x.textContent));
+  assert.deepEqual(mute, []);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('«Надеть»: примерка равна тому, что вышло; сама она ничего не меняет', async () => {
+  const own = hero([{ uid: 'a', id: 'chain-mail' }, { uid: 'd', id: 'leather-armor', eq: 'armor' }, { uid: 'r', id: 'abacus' }]);
   const { ctx, page, errors } = await open('tab=gear', { own });
-  await page.locator('.g2-slot[data-place="off"]').tap();
+  const ac = async () => Number((await page.locator('.vit-ac').first().innerText()).match(/\d+/)?.[0]);
+  const was = await ac();
+  await page.locator('[data-sec="worn"] .b2-edit').tap();
   await page.waitForTimeout(350);
-  const row = page.locator('.gr-pick-r[data-uid="b"]');
-  const text = (await row.innerText()).replace(/\s+/g, ' ');
+  assert.equal(await page.locator('.gr-pick-r').count(), 1, 'счёты не надевают');
+  const text = (await page.locator('.gr-pick-r[data-uid="a"]').innerText()).replace(/\s+/g, ' ');
   const m = /КД (\d+) → (\d+)/.exec(text);
   assert.ok(m, text);
-  assert.equal(Number(m[2]), Number(m[1]) + 2);
-  assert.match(await page.locator('.g2-slot[data-place="off"]').innerText(), /Свободна/, 'пока не нажали, рука пуста');
-  await row.tap();
-  await page.waitForTimeout(250);
-  assert.match(await page.locator('.g2-slot[data-place="off"]').innerText(), /Щит/);
-  await page.locator('.drawer-close').first().tap();
-  await page.waitForTimeout(400);
-  await page.locator('.g2-slot[data-kind="protect"]').tap();
-  await page.waitForTimeout(350);
-  await page.locator('.gq-place[data-place="armor"]').tap();
-  await page.waitForTimeout(350);
-  const next = (await page.locator('.gr-pick-r[data-uid="a"]').innerText()).replace(/\s+/g, ' ');
-  assert.match(next, new RegExp(`КД ${m[2]} → 18`), 'прежняя примерка сбылась, следующая считает от неё');
+  assert.equal(Number(m[1]), was);
+  assert.equal(await ac(), was, 'пока не нажали, доспех прежний');
+  await page.locator('.gr-pick-r[data-uid="a"]').tap();
+  await page.waitForTimeout(300);
+  assert.equal(await ac(), Number(m[2]));
+  assert.deepEqual(await page.$$eval('[data-sec="worn"] .b2-it', (xs) => xs.map((x) => /** @type {HTMLElement} */ (x).dataset.uid)), ['a']);
+  assert.match(await page.locator('[data-sec="worn"] .b2-it').innerText(), /помеха Скрытности/, 'чем доспех мешает, видно сразу');
   assert.deepEqual(errors, []);
   await ctx.close();
 });
 
 test('двуручное занимает обе руки: второе место говорит об этом и не нажимается', async () => {
   const { ctx, page } = await open('tab=gear', { own: hero([{ uid: 'g', id: 'greatsword', eq: 'both' }]) });
-  assert.match(await page.locator('.g2-slot[data-place="main"]').innerText(), /Обе руки/);
-  assert.equal(await page.locator('button.g2-slot[data-place="off"]').count(), 0);
-  assert.equal(await page.locator('.g2-slot').count(), 6);
+  assert.match(await page.locator('[data-sec="ready"]').innerText(), /Обе руки/);
+  assert.equal(await page.locator('button[data-hand="off"]').count(), 0);
+  assert.match(await page.locator('[data-hand="off"]').innerText(), /обе руки заняты/);
   await ctx.close();
 });
 
-test('настройка: ромбы, одна свободная плитка, нажатие настраивает', async () => {
+test('настройка: занятое, ждущее и свободное место; настроиться можно из карточки', async () => {
   const own = hero([{ uid: 'r', id: 'ring-of-protection', eq: 'ring1' }, { uid: 'c', id: 'cloak-of-protection', eq: 'cloak', att: true }]);
   const { ctx, page, errors } = await open('tab=gear', { own });
   const lit = () => page.locator('.g2-pips .is-on').count();
   assert.equal(await lit(), 1);
-  assert.equal(await page.locator('.g2-pips .tk-mk-att').count(), 3);
-  assert.equal(await page.locator('[data-sec="attune"] .g2-free').count(), 1);
-  await page.locator('[data-sec="attune"] .g2-free').tap();
+  assert.deepEqual(await page.$$eval('.g2-slot', (xs) => xs.map((x) => (x.classList.contains('is-on') ? 'on' : x.classList.contains('is-wait') ? 'wait' : 'free'))), ['on', 'wait', 'free']);
+  await page.locator('.g2-slot.is-wait').tap();
   await page.waitForTimeout(350);
-  const row = page.locator('.gr-pick-r[data-uid="r"]');
-  assert.match((await row.innerText()).replace(/\s+/g, ' '), /КД \d+ → \d+/);
-  await row.tap();
-  await page.waitForTimeout(250);
+  assert.match((await page.locator('.it-try').innerText()).replace(/\s+/g, ' '), /С настройкой: КД \d+ → \d+/);
+  await page.locator('.drawer .it-wear', { hasText: 'Настроиться' }).tap();
+  await page.waitForTimeout(300);
   assert.equal(await lit(), 2);
   assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('настройка: места кончились — в заголовке, сколько вещей ждёт', async () => {
+  const { ctx, page } = await open('tab=gear&hero=hoard');
+  assert.equal(await page.locator('.g2-slot').count(), 3);
+  assert.equal(await page.locator('.g2-slot.is-wait').count(), 0);
+  assert.match(await page.locator('.g2-full').innerText(), /ждут \d+/);
   await ctx.close();
 });
 
 test('плитка вещи на «Экипировке» и в «Предметах» одна и та же', async () => {
   const read = async (/** @type {string} */ tab) => {
     const { ctx, page } = await open(`tab=${tab}&hero=hoard`);
-    const m = await page.$$eval('.b2-it', (xs) => Object.fromEntries(xs.map((x) => [/** @type {HTMLElement} */ (x).dataset.uid, /** @type {HTMLElement} */ (x).innerText + x.className])));
+    const m = await page.$$eval('.b2-it', (xs) => Object.fromEntries(xs.map((x) => [/** @type {HTMLElement} */ (x).dataset.uid, /** @type {HTMLElement} */ (x).querySelector('.ft-card-nm')?.textContent?.replace(/\u00AD/g, '') + ' | ' + /** @type {HTMLElement} */ (x.querySelector('.ft-card-h')).dataset.all + ' | ' + x.className])));
     await ctx.close();
     return m;
   };

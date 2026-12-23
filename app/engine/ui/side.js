@@ -6,7 +6,7 @@
 
 import { ABILITIES, ABILITY_NAMES, SKILLS } from '../format/dict.js';
 import { signed, ABILITY_OF, roman } from './words.js';
-import { el, btn, rerollOffer, diceText, armedRolls } from './tabs/parts.js';
+import { el, btn, rerollOffer, diceText, armedRolls, modeRow } from './tabs/parts.js';
 import { rollInfo } from '../core/rolls.js';
 import { inspReroll } from '../core/derive.js';
 import { explainTap } from './roll-explain.js';
@@ -19,9 +19,10 @@ import { ruleTips } from '../../texts/ru/rules.js';
 import { hasDesc } from './desc.js';
 import { askNeed, concAsk, rollAt } from './tabs/fight.js';
 import { tileOf, tileEl } from './tile.js';
+import { rollTile } from './kit.js';
 import { markPlace } from './place.js';
 import { sideWay } from './side-way.js';
-import { abilityOf, abilityBlock, blocksNote, modePair, rollSection, drawFoot, helpSheet, fit2 } from './side2.js';
+import { abilityOf, abilityBlock, blocksNote, rollSection, drawFoot, helpSheet, fit2 } from './side2.js';
 
 /** Мягкие переносы в длинных словах: в узкой кнопке «Проница-тельность» встаёт в две строки, а не вылезает. */
 const SOFT = {
@@ -176,8 +177,6 @@ export function mountSide(app, ctx) {
     requestAnimationFrame(() => requestAnimationFrame(() => { if (open) layer.classList.add('is-open'); }));
   };
   dim.addEventListener('click', close);
-  // режим, выбранный рукой, действует на один бросок и гаснет сам (sheet.js шлёт app-adv): желобок рисуется заново
-  app.addEventListener('app-adv', () => { body.querySelector('.s2-mode')?.replaceWith(modePair(ctx, () => { draw(); layout(); })); });
   addEventListener('resize', () => { if (open) layout(); });
   body.addEventListener('scroll', () => lowMark(), { passive: true });
   /** Усиления доехали до середины листа или лист докатан — кнопка внизу ведёт обратно «К броскам». */
@@ -247,24 +246,18 @@ export function mountSide(app, ctx) {
       float.classList.add('is-on');
     };
     /**
-     * @param {string} cls @param {string} label @param {number} v @param {any} cmd
+     * @param {'check' | 'save' | 'skill' | 'init'} cls @param {string} label @param {number} v @param {any} cmd
      * @param {number} [prof] @param {string} [out] подпись итога, если не совпадает с надписью
      */
     const rb = (cls, label, v, cmd, prof, out) => {
-      const b = btn('side-r ' + cls, () => roll(out || label, cmd, b));
+      // под названием навыка — его характеристика
+      const sub = !blocks && cmd.skill ? abilityOf(cmd.ab, ABILITY_NAMES[/** @type {keyof typeof ABILITY_NAMES} */ (cmd.ab)]) : null;
+      const b = rollTile(cls, label, v, (el) => roll(out || label, cmd, el), { prof, sub });
       b.dataset.k = keyOf(cmd);
-      const nm = el('span', 'side-r-n');
-      if (prof !== undefined) nm.append(el('i', 'prof prof-' + String(prof).replace('.', '_')));
-      nm.append(el('span', 'side-r-t', soft(label)));
-      const val = el('b', 'side-r-v', signed(v));
       // бросок пойдёт с преимуществом, помехой или костью сам: на кнопке знак не рисуем (Алексей: «грязно»),
       // ярко горит сам переключатель режима; здесь только пометка для подсказки и проверок
       const m = autoMark(cmd);
       if (m) { b.dataset.adv = String(m.adv); if (m.why) b.title = m.why; }
-      // под названием навыка — его характеристика
-      if (!blocks && cmd.skill) b.append(abilityOf(cmd.ab, ABILITY_NAMES[/** @type {keyof typeof ABILITY_NAMES} */ (cmd.ab)]));
-      // число идёт первым: оно прижато вправо-вниз, название обтекает его (вторая строка короче на ширину числа)
-      b.append(val, nm);
       return b;
     };
     /** Что ядро само добавит к броску: преимущество или помеха и прибавки костями. @param {any} cmd */
@@ -299,7 +292,7 @@ export function mountSide(app, ctx) {
     // строка наверху: Инициатива одной кнопкой и режим броска
     const init = f ? f.mod.dex + (s.init - s.mod.dex) : s.init;
     const top = el('div', 's2-top');
-    const initB = rb('is-init', 'Инициатива', init, { t: 'roll.init' });
+    const initB = rb('init', 'Инициатива', init, { t: 'roll.init' });
     const initInfo = () => info.show({
       title: 'Инициатива', sub: ruleTips.init.s,
       body: (box) => {
@@ -307,7 +300,7 @@ export function mountSide(app, ctx) {
         box.append(infoRow('Бросить инициативу', '', initB, undefined, true));
       },
     });
-    top.append(initB, modePair(ctx, () => { draw(); layout(); }));
+    top.append(initB, modeRow(ctx, () => { draw(); layout(); }, { compact: true }));
     body.append(top);
     if (blocks && f) body.append(blocksNote(f.n));
     /** Плитки по видам броска и строки окна «Что это?». @type {{chk: HTMLElement[], sv: HTMLElement[], sk: HTMLElement[], help: {n: string, sub: string, open: () => void}[]}} */
@@ -316,17 +309,17 @@ export function mountSide(app, ctx) {
     for (const ab of ABILITIES) {
       const check = f ? f.mod[ab] + ((s.checks?.[ab] ?? s.mod[ab]) - s.mod[ab]) : s.checks?.[ab] ?? s.mod[ab];
       const name = ABILITY_NAMES[ab];
-      const chk = rb('is-check', name, check, { t: 'roll.check', ab }, undefined, `Проверка: ${name}`);
+      const chk = rb('check', name, check, { t: 'roll.check', ab }, undefined, `Проверка: ${name}`);
       chk.setAttribute('aria-label', `Проверка: ${name} ${signed(check)}`);
       chk.dataset.score = String(n.scores[ab]);
-      const sv = rb('is-save', !blocks ? name : 'Спасбросок', n.saves[ab].v, { t: 'roll.save', ab }, n.saves[ab].prof ? 1 : 0, `Спасбросок: ${name}`);
+      const sv = rb('save', !blocks ? name : 'Спасбросок', n.saves[ab].v, { t: 'roll.save', ab }, n.saves[ab].prof ? 1 : 0, `Спасбросок: ${name}`);
       sv.setAttribute('aria-label', `Спасбросок: ${name} ${signed(n.saves[ab].v)}`);
       /** @type {HTMLElement[]} */
       const skills = [];
       for (const [id, x] of Object.entries(SKILLS)) {
         if (x.ab !== ab) continue;
         const k = n.skills[id];
-        const b = rb('is-skill', x.n, k.v, { t: 'roll.check', ab, skill: id }, k.prof);
+        const b = rb('skill', x.n, k.v, { t: 'roll.check', ab, skill: id }, k.prof);
         b.dataset.skill = id;
         b.setAttribute('aria-label', `${x.n} (${ABILITY_OF[ab]}) ${signed(k.v)}`);
         skills.push(b);
@@ -354,9 +347,8 @@ export function mountSide(app, ctx) {
     }
 
     // усиления бросков: свой вид; «сейчас» — кнопкой, «после провала» — пунктиром, предложат себя сами под броском
-    // Превращение и Истинный полиморф: свои умения уходят до возвращения облика
-    const poly = !!f && ctx.rules.spells.get(f.via)?.form?.kind === 'poly';
-    const all = poly ? [] : rollActs(ctx.rules, s, ctx.hero);
+    // чего облик не умеет, того в листе уже нет (core/forms.js)
+    const all = rollActs(ctx.rules, s, ctx.hero);
     // «после броска» с тем же запасом, что у кнопки «сейчас» (Везунчик: очко удачи и до, и после броска) — одной кнопкой
     const nowN = new Set(all.filter((a) => a.now && a.kind === 'act').map((a) => a.n));
     const acts = all.filter((a) => a.now || !nowN.has(a.n));

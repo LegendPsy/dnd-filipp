@@ -191,14 +191,14 @@ test('короткий отдых: кости хитов бросаются в �
   const hp = () => page.evaluate(() => /** @type {any} */ (window).APP_SHEET.journal.hero.state.hp.cur);
   const rest = async () => {
     await page.locator('button', { hasText: 'Отдых' }).first().click();
-    await page.locator('.rest-hd .fx-b').last().click();
-    await page.locator('.rest-hd .fx-b').last().click();
+    await page.locator('.rest-hd .k-step').last().click();
+    await page.locator('.rest-hd .k-step').last().click();
   };
   await rest();
   const go = page.locator('.drawer .rest-kind[data-rest="short"] .go');
   assert.equal(await go.innerText(), 'Отдохнуть час');
   assert.equal(await page.locator('.rest-hd-n').innerText(), '2', 'сколько костей бросить, видно между «−» и «+»');
-  const box = /** @type {{width: number, height: number}} */ (await page.locator('.rest-hd .fx-b').last().boundingBox());
+  const box = /** @type {{width: number, height: number}} */ (await page.locator('.rest-hd .k-step').last().boundingBox());
   assert.ok(box.width >= 44 && box.height >= 44, 'кнопка «+» не меньше 44 точек');
   await go.click();
   await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY?.holding);

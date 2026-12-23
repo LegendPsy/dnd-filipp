@@ -146,7 +146,7 @@ test('«Сразу результат»: кубик летит сам; преи�
 
   // мастер сказал «преимущество» уже после броска: первый кубик лежит, докидывается второй
   n = await lands(page);
-  await page.locator('.r2-zone .tb-mode-b.is-adv').click();
+  await page.locator('.r2-zone .mode-sw-b[data-mode="1"]').click();
   await landed(page, n);
   d = await dice(page);
   assert.equal(d.length, 2, 'второй к20 докинут');
@@ -157,21 +157,21 @@ test('«Сразу результат»: кубик летит сам; преи�
 
   // обратно «обычно»: лишний кубик убран, первый на месте
   n = await lands(page);
-  await page.locator('.r2-zone .tb-mode-b:not(.is-adv):not(.is-dis)').click();
+  await page.locator('.r2-zone .mode-sw-b.is-on').click();
   await landed(page, n);
   d = await dice(page);
   assert.deepEqual(d.map((x) => x.value), [first]);
 
   // снова «преимущество»: второй кубик вернулся ТЕМ ЖЕ числом, перебросить его так нельзя
   n = await lands(page);
-  await page.locator('.r2-zone .tb-mode-b.is-adv').click();
+  await page.locator('.r2-zone .mode-sw-b[data-mode="1"]').click();
   await landed(page, n);
   d = await dice(page);
   assert.deepEqual(d.map((x) => x.value), [first, second], 'включить заново — не способ перебросить');
 
   // помеха к тем же двум кубикам: ничего не бросается, в счёт идёт меньший
   n = await lands(page);
-  await page.locator('.r2-zone .tb-mode-b.is-dis').click();
+  await page.locator('.r2-zone .mode-sw-b[data-mode="-1"]').click();
   await landed(page, n);
   d = await dice(page);
   assert.deepEqual(d.map((x) => x.value), [first, second]);
@@ -181,7 +181,7 @@ test('«Сразу результат»: кубик летит сам; преи�
   await page.locator('.r2-sum').click();
   assert.match(await page.locator('.r2-zone').innerText(), /Откуда \d+/);
   await page.locator('.r2-zone .tb-back').click();
-  await page.locator('.r2-zone .tb-mode-b').first().waitFor();
+  await page.locator('.r2-zone .mode-sw-b').first().waitFor();
 
   await page.locator('.r2-done').click();
   await page.waitForFunction(() => /** @type {HTMLElement} */ (document.querySelector('.r2-layer')).hidden, null, { timeout: 15000 });
@@ -381,7 +381,7 @@ test('преимущество, выбранное рукой, на один б�
   await page.goto(server.appUrl + 'stand/sheet/?tab=talk&roll=self');
   await waitReady(page);
   // в 2.0 «Обычного» нет (side2.js): не горит ни одна кнопка — бросок обычный
-  const on = async () => (await page.locator('.s2-mode .mode-b.is-on').count() ? (await page.locator('.s2-mode .mode-b.is-on').innerText()).split('\n')[0] : 'Обычный');
+  const on = async () => (await page.locator('.s2-top .mode-sw-b.is-on').count() ? (await page.locator('.s2-top .mode-sw-b.is-on').innerText()).split('\n')[0] : 'Обычный');
   const inHand = () => page.evaluate(() => /** @type {any} */ (window).APP_TRAY.dice.filter((/** @type {any} */ d) => d.state === 'hand').length);
   // левая шторка: «Преимущество», потом бросок — в руке два к20
   await page.evaluate(() => {
@@ -391,7 +391,7 @@ test('преимущество, выбранное рукой, на один б�
     t.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [at(260)] }));
   });
   await page.locator('.side-layer.is-open').waitFor();
-  await page.locator('.s2-mode .mode-b', { hasText: 'Преимущество' }).click();
+  await page.locator('.s2-top .mode-sw-b', { hasText: 'Преимущество' }).click();
   assert.equal(await on(), 'Преимущество');
   await page.locator('.side-r[data-skill="athletics"]').click();
   await page.locator('.r2-layer.is-open').waitFor();
@@ -599,7 +599,7 @@ test('телефон отнял у страницы рисование: брос
   await lose();
   await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY.lost, null, { timeout: 15000 });
   n = await lands(page);
-  await page.locator('.r2-zone .tb-mode-b.is-adv').click();
+  await page.locator('.r2-zone .mode-sw-b[data-mode="1"]').click();
   await landed(page, n);
   const d = await dice(page);
   assert.equal(d.length, 2, 'второй кубик брошен и лёг, хотя рисовать было нечем');

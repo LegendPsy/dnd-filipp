@@ -169,7 +169,7 @@ test('создание: покупка очками, бросок один ра�
   assert.match(await page.locator('.mk-hint').textContent() || '', /Осталось очков: 0 из 27/);
   const cha = page.locator('.mk-ab[data-ab="cha"]');
   const was = Number(await cha.locator('.mk-ab-v').textContent());
-  await cha.locator('.mk-step-b').first().click();
+  await cha.locator('.k-step').first().click();
   assert.equal(Number(await cha.locator('.mk-ab-v').textContent()), was - 1);
   assert.doesNotMatch(await page.locator('.mk-hint').textContent() || '', /Осталось очков: 0/);
   await page.screenshot({ path: join(OUT_DIR, 'create-buy.png') });
