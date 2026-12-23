@@ -36,29 +36,29 @@ export const maneuvers = [
     note: 'вместо одной своей атаки действием Атака; союзник, который видит или слышит, реакцией атакует оружием и прибавляет кость к урону',
   }),
   man('disarming-attack', 'Обезоруживающая атака', 'Disarming Attack', {
-    cost: 'free', if: 'atk:weapon', when: 'my-hit', dmg: DMG, save: { ab: 'str', dc: DC }, note: 'провал — цель роняет предмет, который ты назовёшь, себе под ноги',
+    cost: 'free', if: 'atk:weapon', when: 'my-hit', dmg: DMG, save: { ab: 'str', dc: DC, full: true }, note: 'провал — цель роняет предмет, который вы назовёте, себе под ноги',
   }),
   man('distracting-strike', 'Отвлекающий удар', 'Distracting Strike', {
-    cost: 'free', if: 'atk:weapon', when: 'my-hit', dmg: DMG, note: 'следующая атака по цели не от тебя до начала твоего хода — с преимуществом',
+    cost: 'free', if: 'atk:weapon', when: 'my-hit', dmg: DMG, note: 'следующая атака по цели не от вас до начала вашего хода — с преимуществом',
   }),
   man('evasive-footwork', 'Уклоняющаяся работа ног', 'Evasive Footwork', {
-    cost: 'free', when: 'move', roll: DIE, note: 'выпавшее прибавляется к КД, пока ты не остановишься',
+    cost: 'free', when: 'move', roll: DIE, note: 'выпавшее прибавляется к КД, пока вы не остановитесь',
   }),
   man('feinting-attack', 'Финт', 'Feinting Attack', {
-    cost: 'bonus', dmg: DMG, note: 'цель в 5 футах; следующая атака по ней в этот ход с преимуществом; кость к урону, если попал',
+    cost: 'bonus', dmg: DMG, note: 'цель в 5 футах; следующая атака по ней в этот ход с преимуществом; кость к урону, если попали',
   }),
   man('goading-attack', 'Провоцирующая атака', 'Goading Attack', {
-    cost: 'free', if: 'atk:weapon', when: 'my-hit', dmg: DMG, save: { ab: 'wis', dc: DC }, note: 'провал — до конца твоего следующего хода цель атакует других с помехой',
+    cost: 'free', if: 'atk:weapon', when: 'my-hit', dmg: DMG, save: { ab: 'wis', dc: DC, full: true }, note: 'провал — до конца вашего следующего хода цель атакует других с помехой',
   }),
   man('lunging-attack', 'Атака с выпадом', 'Lunging Attack', {
-    cost: 'free', if: 'atk:melee & atk:weapon', when: 'attack', dmg: DMG, note: 'досягаемость этой рукопашной атаки больше на 5 футов; кость к урону, если попал',
+    cost: 'free', if: 'atk:melee & atk:weapon', when: 'attack', dmg: DMG, note: 'досягаемость этой рукопашной атаки больше на 5 футов; кость к урону, если попали',
   }),
   man('maneuvering-attack', 'Манёвренная атака', 'Maneuvering Attack', {
     cost: 'free', if: 'atk:weapon', when: 'my-hit', dmg: DMG, note: 'союзник, который видит или слышит, реакцией проходит до половины скорости, не вызывая атак цели',
   }),
   man('menacing-attack', 'Угрожающая атака', 'Menacing Attack', {
-    cost: 'free', if: 'atk:weapon', when: 'my-hit', dmg: DMG, save: { ab: 'wis', dc: DC }, cond: [{ id: 'frightened' }],
-    note: 'провал — цель напугана тобой до конца твоего следующего хода',
+    cost: 'free', if: 'atk:weapon', when: 'my-hit', dmg: DMG, save: { ab: 'wis', dc: DC, full: true }, cond: [{ id: 'frightened' }],
+    note: 'провал — цель напугана вами до конца вашего следующего хода',
   }),
   man('parry', 'Парирование', 'Parry', {
     cost: 'reaction', when: 'hit-melee', roll: `${DIE} + mod.dex`, note: 'урон от этой рукопашной атаки меньше на выпавшее',
@@ -67,42 +67,42 @@ export const maneuvers = [
     cost: 'free', if: 'atk:weapon', when: ['attack', 'miss'], roll: DIE, hook: 'add-to-roll', note: 'до или после броска атаки оружием, пока не ясен итог',
   }),
   man('pushing-attack', 'Толкающая атака', 'Pushing Attack', {
-    cost: 'free', if: 'atk:weapon', when: 'my-hit', dmg: DMG, save: { ab: 'str', dc: DC }, note: 'цель Большая или меньше; провал — отталкиваешь её на 15 футов',
+    cost: 'free', if: 'atk:weapon', when: 'my-hit', dmg: DMG, save: { ab: 'str', dc: DC, full: true }, note: 'цель Большая или меньше; провал — отталкиваете её на 15 футов',
   }),
   man('rally', 'Воодушевление', 'Rally', {
     cost: 'bonus', thp: `${DIE} + mod.cha`, note: 'союзник, который видит или слышит, получает временные хиты',
   }),
   man('riposte', 'Ответный удар', 'Riposte', {
-    cost: 'reaction', when: 'missed-me', grant: { n: 1, only: 'melee-weapon', dmg: DMG }, note: 'кость к урону, если попал',
+    cost: 'reaction', when: 'missed-me', grant: { n: 1, only: 'melee-weapon', dmg: DMG }, note: 'кость к урону, если попали',
   }),
   man('sweeping-attack', 'Широкий удар', 'Sweeping Attack', {
-    cost: 'free', if: 'atk:melee & atk:weapon', when: 'my-hit', dmg: [{ d: DIE, t: 'weapon' }],
-    note: 'рукопашная атака; второе существо в 5 футах от цели и в твоей досягаемости получает урон, равный кости, если тот же бросок попал бы и по нему',
+    cost: 'free', if: 'atk:melee & atk:weapon', when: 'my-hit', dmg: [{ d: DIE, t: 'weapon', apart: 'other' }],
+    note: 'рукопашная атака; второе существо в 5 футах от цели и в вашей досягаемости получает урон, равный кости, если тот же бросок попал бы и по нему',
   }),
   man('trip-attack', 'Сбивающая атака', 'Trip Attack', {
-    cost: 'free', if: 'atk:weapon', when: 'my-hit', dmg: DMG, save: { ab: 'str', dc: DC }, cond: [{ id: 'prone' }], note: 'цель Большая или меньше; провал — сбита с ног',
+    cost: 'free', if: 'atk:weapon', when: 'my-hit', dmg: DMG, save: { ab: 'str', dc: DC, full: true }, cond: [{ id: 'prone' }], note: 'цель Большая или меньше; провал — сбита с ног',
   }),
   // «Котёл Таши»
   man('ambush', 'Засада', 'Ambush', {
-    cost: 'free', roll: DIE, check: { skill: 'stealth' }, note: 'прибавь к проверке Ловкости (Скрытность) или к инициативе; не когда недееспособен',
+    cost: 'free', roll: DIE, check: { skill: 'stealth' }, note: 'прибавьте к проверке Ловкости (Скрытность) или к инициативе; не когда недееспособен',
   }, { book: 'tce', page: 42 }),
   man('bait-and-switch', 'Подмена', 'Bait and Switch', {
     cost: 'free', roll: DIE,
-    note: 'в свой ход, за 5 футов перемещения: меняешься местами с согласным существом в 5 футах, без провоцированных атак; выпавшее — к КД тебе или ему до начала твоего хода',
+    note: 'в свой ход, за 5 футов перемещения: меняетесь местами с согласным существом в 5 футах, без провоцированных атак; выпавшее — к КД вам или ему до начала вашего хода',
   }, { book: 'tce', page: 42 }),
   man('brace', 'Встречный удар', 'Brace', {
-    cost: 'reaction', when: 'enter-reach', grant: { n: 1, only: 'melee-weapon', dmg: DMG }, note: 'атака тем рукопашным оружием, что в руках; кость к урону, если попал',
+    cost: 'reaction', when: 'enter-reach', grant: { n: 1, only: 'melee-weapon', dmg: DMG }, note: 'атака тем рукопашным оружием, что в руках; кость к урону, если попали',
   }, { book: 'tce', page: 42 }),
   man('commanding-presence', 'Властное присутствие', 'Commanding Presence', {
-    cost: 'free', roll: DIE, check: { skill: ['intimidation', 'performance', 'persuasion'] }, note: 'прибавь к проверке Харизмы (Запугивание, Выступление или Убеждение)',
+    cost: 'free', roll: DIE, check: { skill: ['intimidation', 'performance', 'persuasion'] }, note: 'прибавьте к проверке Харизмы (Запугивание, Выступление или Убеждение)',
   }, { book: 'tce', page: 42 }),
   man('grappling-strike', 'Удар с захватом', 'Grappling Strike', {
     cost: 'bonus', if: 'atk:melee & turn:own', when: 'my-hit', roll: DIE, note: 'сразу после попадания рукопашной атакой в свой ход: попытка захвата, кость к проверке Силы (Атлетика)',
   }, { book: 'tce', page: 42 }),
   man('quick-toss', 'Быстрый бросок', 'Quick Toss', {
-    cost: 'bonus', grant: { n: 1, only: 'thrown', dmg: DMG }, note: 'метательным оружием, его можно выхватить этой же атакой; кость к урону, если попал',
+    cost: 'bonus', grant: { n: 1, only: 'thrown', dmg: DMG }, note: 'метательным оружием, его можно выхватить этой же атакой; кость к урону, если попали',
   }, { book: 'tce', page: 42 }),
   man('tactical-assessment', 'Тактическая оценка', 'Tactical Assessment', {
-    cost: 'free', roll: DIE, check: { skill: ['investigation', 'history', 'insight'] }, note: 'прибавь к проверке Интеллекта (Анализ или История) или Мудрости (Проницательность)',
+    cost: 'free', roll: DIE, check: { skill: ['investigation', 'history', 'insight'] }, note: 'прибавьте к проверке Интеллекта (Анализ или История) или Мудрости (Проницательность)',
   }, { book: 'tce', page: 42 }),
 ];

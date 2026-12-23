@@ -251,7 +251,7 @@ test('бой: Палящий луч — лучи по одному, отмети
     await page.waitForSelector('.drawer-layer', { state: 'hidden' });
   };
 
-  // по одному: ячейка тратится, лучи бросаются по кнопке, после каждого — отметка «попал»
+  // по одному: ячейка тратится, лучи бросаются по кнопке, после каждого — вопрос «Попал / Мимо», заранее не отмечено
   await open();
   await page.tap('.drawer .mode-b[data-way="one"]');
   await openUse(page, 'tap');
@@ -259,10 +259,10 @@ test('бой: Палящий луч — лучи по одному, отмети
   assert.match(String(await page.textContent('.drawer .ft-h3')), /брошено 0 из 3/);
   for (let k = 1; k <= 3; k++) await page.tap(`.drawer .go:has-text("Бросить луч ${k} из 3")`);
   assert.equal(await page.locator('.drawer .ft-ray').count(), 3);
+  assert.equal(await page.locator('.drawer .ft-ray-b.is-on:not([disabled])').count(), 0, 'пока мастер не ответил, ничего не отмечено');
   // попали первый и третий
-  await page.tap('.drawer .ft-ray[data-ray="1"]');
-  await page.tap('.drawer .ft-ray[data-ray="3"]');
-  assert.equal(await page.locator('.drawer .ft-ray.is-on').count(), 2);
+  for (const [k, hit] of [[1, 1], [2, 0], [3, 1]]) await page.tap(`.drawer .ft-ray[data-ray="${k}"] [data-hit="${hit}"]`);
+  assert.equal(await page.locator('.drawer .ft-ray-b.is-on[data-hit="1"]').count(), 2);
   await page.tap('.drawer .go:has-text("Урон по очереди")');
   await page.tap('.drawer .go:has-text("Урон луча 1")');
   const first = Number(await page.textContent('.drawer .ft-roll-v'));
@@ -280,7 +280,7 @@ test('бой: Палящий луч — лучи по одному, отмети
   await openUse(page, 'tap');
   await page.tap(`${NOTICE} .slot-tile[data-lvl="2"]`);
   assert.equal(await page.locator('.drawer .ft-ray').count(), 3);
-  for (let k = 1; k <= 3; k++) await page.tap(`.drawer .ft-ray[data-ray="${k}"]`);
+  for (let k = 1; k <= 3; k++) await page.tap(`.drawer .ft-ray[data-ray="${k}"] [data-hit="1"]`);
   await page.tap('.drawer .go:has-text("Урон 3 лучей разом")');
   await page.tap('.drawer .go:has-text("Бросить урон")');
   const all = Number(await page.textContent('.drawer .ft-roll-v'));

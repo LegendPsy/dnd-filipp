@@ -10,16 +10,16 @@ const shot = (id, n, en, act) => ({
 });
 export const arcaneShots = [
     shot('banishing-arrow', 'Изгоняющая стрела', 'Banishing Arrow', {
-        save: { ab: 'cha', dc: DC }, dmg: [{ d: '(step(lvl.fighter, 3:0, 18:2))d6', t: 'force' }], note: 'провал — исчезает до конца своего следующего хода: скорость 0, недееспособна',
+        save: { ab: 'cha', dc: DC, full: true }, dmg: [{ d: '(step(lvl.fighter, 3:0, 18:2))d6', t: 'force' }], note: 'провал — исчезает до конца своего следующего хода: скорость 0, недееспособна',
     }),
     shot('beguiling-arrow', 'Чарующая стрела', 'Beguiling Arrow', {
-        dmg: [{ d: BIG, t: 'psy' }], save: { ab: 'wis', dc: DC }, note: 'провал — очарована выбранным союзником в 30 футах от неё; кончается, если он её атакует или ранит',
+        dmg: [{ d: BIG, t: 'psy' }], save: { ab: 'wis', dc: DC, full: true }, note: 'провал — очарована выбранным союзником в 30 футах от неё; кончается, если он её атакует или ранит',
     }),
     shot('bursting-arrow', 'Разрывная стрела', 'Bursting Arrow', {
         dmg: [{ d: BIG, t: 'force' }], area: { shape: 'sphere', size: 10 }, note: 'цель и все существа в 10 футах от неё',
     }),
     shot('enfeebling-arrow', 'Ослабляющая стрела', 'Enfeebling Arrow', {
-        dmg: [{ d: BIG, t: 'necro' }], save: { ab: 'con', dc: DC }, note: 'провал — урон её атак оружием уменьшается вдвое до начала твоего следующего хода',
+        dmg: [{ d: BIG, t: 'necro' }], save: { ab: 'con', dc: DC, full: true }, note: 'провал — урон её атак оружием уменьшается вдвое до начала вашего следующего хода',
     }),
     shot('grasping-arrow', 'Опутывающая стрела', 'Grasping Arrow', {
         dmg: [{ d: BIG, t: 'poi' }], note: 'скорость цели −10 футов; 2к6 (4к6 с 18 ур.) рубящего, когда за ход впервые сдвинется; 1 минута или до снятия проверкой Силы (Атлетика) против Сл выстрела',
@@ -28,9 +28,9 @@ export const arcaneShots = [
         when: 'attack', area: { shape: 'line', size: 30 }, save: { ab: 'dex', dc: DC, half: true }, dmg: [{ d: SMALL, t: 'pierce' }], note: 'без броска атаки; плюс урон самой стрелы; проходит сквозь предметы и укрытия',
     }),
     shot('seeking-arrow', 'Ищущая стрела', 'Seeking Arrow', {
-        when: 'attack', save: { ab: 'dex', dc: DC, half: true }, dmg: [{ d: SMALL, t: 'force' }], note: 'без броска атаки; плюс урон самой стрелы; при провале узнаёшь, где цель',
+        when: 'attack', save: { ab: 'dex', dc: DC, half: true }, dmg: [{ d: SMALL, t: 'force' }], note: 'без броска атаки; плюс урон самой стрелы; при провале узнаёте, где цель',
     }),
     shot('shadow-arrow', 'Теневая стрела', 'Shadow Arrow', {
-        dmg: [{ d: BIG, t: 'psy' }], save: { ab: 'wis', dc: DC }, note: 'провал — до начала твоего следующего хода не видит дальше 5 футов',
+        dmg: [{ d: BIG, t: 'psy' }], save: { ab: 'wis', dc: DC, full: true }, note: 'провал — до начала вашего следующего хода не видит дальше 5 футов',
     }),
 ];

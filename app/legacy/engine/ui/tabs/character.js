@@ -457,6 +457,36 @@ export function modesBlock(ctx, box) {
     draw();
     box.append(wrap);
 }
+function hdPick(ctx, set) {
+    var _a, _b;
+    const s = ctx.sheet;
+    const left = Object.entries(s.hd || {}).map(([d, h]) => ({ d: Number(d), n: (h).max - (h).used })).filter((x) => x.n > 0).sort((a, b) => b.d - a.d);
+    const have = left.reduce((k, x) => k + x.n, 0);
+    let n = 0;
+    if (!have)
+        return { node: el('p', 'gr-note rest-hd-no', 'Костей хитов не осталось: вернутся после долгого отдыха.'), n: () => 0 };
+    const row = el('div', 'fx-row rest-hd');
+    const minus = btn('cond-b fx-b', () => step(-1));
+    minus.textContent = '−';
+    minus.setAttribute('aria-label', 'Бросить на одну кость хитов меньше');
+    const plus = btn('cond-b fx-b', () => step(1));
+    plus.textContent = '+';
+    plus.setAttribute('aria-label', 'Бросить на одну кость хитов больше');
+    const mid = el('span', 'fx-mid');
+    const num = el('b', '');
+    mid.append(num, el('small', 'rest-hd-of', `${left.map((x) => `${x.n}к${x.d}`).join(', ')} в запасе, к каждой ${signed((_b = (_a = s.mod) === null || _a === void 0 ? void 0 : _a.con) !== null && _b !== void 0 ? _b : 0)}`));
+    row.append(minus, mid, plus);
+    const step = (d) => {
+        n = Math.max(0, Math.min(have, n + d));
+        num.textContent = n ? `Костей хитов: ${n}` : 'Костей хитов: не бросать';
+        minus.disabled = !n;
+        plus.disabled = n >= have;
+        if (d)
+            set(n);
+    };
+    step(0);
+    return { node: row, n: () => n };
+}
 export function restSheet(ctx, note) {
     const again = (kind, no) => restSheet(ctx, kind ? { kind, no } : undefined);
     ctx.drawer.show({
@@ -482,7 +512,19 @@ export function restSheet(ctx, note) {
                     if (!res.no && ((_b = (_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.modesOpen) === null || _b === void 0 ? void 0 : _b.length))
                         ctx.drawer.show({ title: 'После отдыха', body: (box2) => modesBlock(ctx, box2) });
                 };
-                const go = btn('go', () => (r.kind === 'short' ? after(ctx.play({ t: 'rest.short' })) : restLongFlow(ctx, after)));
+                const hd = r.kind === 'short' ? hdPick(ctx, (n) => { go.textContent = n ? `Отдохнуть час и бросить ${n} ${plural(n, 'кость', 'кости', 'костей')} хитов` : r.go; }) : null;
+                const go = btn('go', () => {
+                    var _a, _b;
+                    if (r.kind !== 'short') {
+                        restLongFlow(ctx, after);
+                        return;
+                    }
+                    const n = (hd === null || hd === void 0 ? void 0 : hd.n()) || 0;
+                    const res = ctx.play({ t: 'rest.short', ...(n ? { hd: n } : {}) }, () => ctx.redraw());
+                    after(res);
+                    if ((_a = res.out) === null || _a === void 0 ? void 0 : _a.rested)
+                        (_b = ctx.trayTotal) === null || _b === void 0 ? void 0 : _b.call(ctx, { total: res.out.rested.healed });
+                });
                 go.textContent = r.go;
                 const no = ((note === null || note === void 0 ? void 0 : note.kind) === r.kind && note.no) || apply(ctx.hero, { t: r.kind === 'short' ? 'rest.short' : 'rest.long' }, ctx.rules).no;
                 if (no && ['fight', 'zero', 'dead'].includes(no.code)) {
@@ -490,7 +532,7 @@ export function restSheet(ctx, note) {
                     part.append(out);
                 }
                 else
-                    part.append(go, out);
+                    part.append(...(hd ? [hd.node] : []), go, out);
                 box.append(part);
             }
             modesBlock(ctx, box);

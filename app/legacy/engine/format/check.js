@@ -681,8 +681,8 @@ function doPart(r, path, o, ctx) {
                 if (!shape(r, p, d, ['d', 't'], ['apart', 'half']))
                     return;
                 num(r, p + '.d', d.d, ctx);
-                if (d.apart !== undefined && d.apart !== true)
-                    r.add(p + '.apart', 'только true');
+                if (d.apart !== undefined && d.apart !== true && d.apart !== 'other')
+                    r.add(p + '.apart', 'true или other');
                 if (d.half !== undefined && d.half !== true)
                     r.add(p + '.half', 'только true');
                 if (d.t === 'roll') {

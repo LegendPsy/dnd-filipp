@@ -53,32 +53,102 @@ function rowBlock(ctx, box, s) {
     if (f)
         box.append(el('p', 'gr-note', f));
 }
-export function surgeAsk(ctx) {
-    const p = el('p', 'drawer-foot sg-ask');
-    const b = btn('cond-b sg-go', () => surgeSheet(ctx));
-    b.textContent = 'Мастер попросил к20 на волну ›';
-    p.append(b);
-    return p;
+export function surgeAsk(ctx, flow) {
+    const box = el('div', 'sg-ask');
+    const b = btn('cond-b sg-go', () => (flow ? surgeRoll(ctx, { flow, box, ask: b }, { t: 'surge', how: 'd20', step: true }) : surgeSheet(ctx)));
+    b.textContent = 'Мастер попросил к20 на волну: бросить';
+    box.append(b);
+    return box;
+}
+function surgeRoll(ctx, at, cmd) {
+    var _a;
+    const r = ctx.play(cmd, (r2) => {
+        ctx.redraw();
+        if (r2.cancelled)
+            surgeShow(ctx, at, cmd.how === 'due' ? { d20: 1, due: true } : null);
+    });
+    if (r.no) {
+        (_a = at.box.querySelector('.sg-no')) === null || _a === void 0 ? void 0 : _a.remove();
+        at.box.append(el('p', 'ft-note ft-no sg-no', r.no.n));
+        return;
+    }
+    ctx.redraw();
+    surgeShow(ctx, at, r.out.surge);
+}
+function surgeShow(ctx, at, s) {
+    var _a;
+    const { flow, box, ask } = at;
+    const win = !!flow.closest('.r2-dock');
+    if (win && (flow.children.length !== 1 || flow.firstChild !== box))
+        flow.replaceChildren(box);
+    const pend = !!s && !!(s.due || s.wait);
+    if (win) {
+        if (pend)
+            flow.dataset.pend = '1';
+        else
+            delete flow.dataset.pend;
+        if (s) {
+            flow.dataset.stepMore = 'Волна';
+            flow.dataset.step = '9';
+        }
+    }
+    if (!s) {
+        box.replaceChildren(ask);
+        return;
+    }
+    box.replaceChildren();
+    if (s.due) {
+        box.append(el('p', 'ft-note', 'Единица: случается волна дикой магии. Что именно, решит бросок к100 по таблице.'));
+        const b = btn('go', () => surgeRoll(ctx, at, { t: 'surge', how: 'due' }));
+        b.textContent = 'Бросить к100';
+        box.append(b);
+        (_a = ctx.trayAsk) === null || _a === void 0 ? void 0 : _a.call(ctx, [{ n: 'Бросить к100', main: true, go: () => b.click() }]);
+    }
+    else if (s.wait) {
+        const out = el('p', 'ft-note');
+        pickBlock(ctx, box, ctx.hero.state.surge, out, (x) => surgeShow(ctx, at, x));
+    }
+    else if (s.row === undefined)
+        box.append(el('p', 'ft-note', `к20: ${s.d20}. Волны нет.`));
+    else
+        rowBlock(ctx, box, s);
 }
 export function surgeSheet(ctx, last) {
     var _a, _b;
     const wait = (_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.surge;
     const tides = (_b = ctx.sheet.res) === null || _b === void 0 ? void 0 : _b['tides-of-chaos'];
     ctx.drawer.show({
-        title: 'Волна дикой магии', sub: wait ? 'ждёт выбора' : tides ? `Поток хаоса ${tides.left ? 'готов' : 'потрачен'}` : '',
+        title: 'Волна дикой магии', sub: wait ? (wait.due ? 'ждёт броска' : 'ждёт выбора') : tides ? `Поток хаоса ${tides.left ? 'готов' : 'потрачен'}` : '',
         body: (box) => {
             const out = el('p', 'gr-todo');
-            if (last && !wait) {
-                if (last.d20 !== undefined && last.d20 !== 1)
-                    box.append(el('p', 'gr-note', `к20: ${last.d20}. Волны нет.`));
-                else {
-                    if (last.d20 === 1)
-                        box.append(el('p', 'gr-note', 'к20: 1. Волна дикой магии!'));
-                    rowBlock(ctx, box, last);
+            const play = (cmd) => {
+                var _a, _b;
+                const r = ctx.play(cmd, (r2) => { ctx.redraw(); if (r2.cancelled)
+                    surgeSheet(ctx); });
+                if (r.no) {
+                    out.textContent = r.no.n;
+                    return;
                 }
+                ctx.redraw();
+                surgeSheet(ctx, r.out.surge);
+                if ((_a = r.out.surge) === null || _a === void 0 ? void 0 : _a.due)
+                    (_b = ctx.trayAsk) === null || _b === void 0 ? void 0 : _b.call(ctx, [{ n: 'Бросить к100', main: true, go: () => play({ t: 'surge', how: 'due' }) }]);
+            };
+            if (last && !wait) {
+                if (last.row === undefined)
+                    box.append(el('p', 'gr-note', `к20: ${last.d20}. Волны нет.`));
+                else
+                    rowBlock(ctx, box, last);
+            }
+            if (wait === null || wait === void 0 ? void 0 : wait.due) {
+                say(box, 'На к20 выпала единица: случается волна дикой магии. Что именно, решит бросок к100 по таблице.');
+                const b = btn('go', () => play({ t: 'surge', how: 'due' }));
+                b.textContent = 'Бросить к100';
+                box.append(b, out);
+                return;
             }
             if (wait) {
-                pickBlock(ctx, box, wait, out);
+                pickBlock(ctx, box, wait, out, (s) => surgeSheet(ctx, s));
                 return;
             }
             if (!last) {
@@ -86,8 +156,8 @@ export function surgeSheet(ctx, last) {
                 if (tides)
                     say(box, '«Поток хаоса»: один раз дать себе преимущество на атаку, проверку или спасбросок. Вернётся после долгого отдыха или после волны.');
             }
-            const d20 = btn('go', () => play({ t: 'surge', how: 'd20' }));
-            d20.textContent = last ? 'Мастер снова попросил к20' : 'Мастер попросил к20';
+            const d20 = btn('go', () => play({ t: 'surge', how: 'd20', step: true }));
+            d20.textContent = last ? 'Мастер снова попросил к20: бросить' : 'Мастер попросил к20: бросить';
             box.append(d20);
             if (tides && !tides.left) {
                 const tb = btn('go go-2', () => play({ t: 'surge', how: 'table' }));
@@ -97,19 +167,10 @@ export function surgeSheet(ctx, last) {
             box.append(out);
             if (tides)
                 resFix(ctx, box, 'tides-of-chaos', () => surgeSheet(ctx));
-            function play(cmd) {
-                const r = ctx.play(cmd);
-                if (r.no) {
-                    out.textContent = r.no.n;
-                    return;
-                }
-                ctx.redraw();
-                surgeSheet(ctx, r.out.surge);
-            }
         },
     });
 }
-function pickBlock(ctx, box, wait, out) {
+function pickBlock(ctx, box, wait, out, done) {
     var _a;
     const t = (_a = ctx.rules.tables.get(wait.table)) === null || _a === void 0 ? void 0 : _a.t;
     const rowOf = (v) => t === null || t === void 0 ? void 0 : t.rows.find((r) => v >= r.lo && v <= r.hi);
@@ -126,7 +187,7 @@ function pickBlock(ctx, box, wait, out) {
     box.append(out);
     function pick(v, opts) {
         var _a;
-        const r = ctx.play({ t: 'surge.pick', roll: v, ...(opts ? { opts } : {}) });
+        const r = ctx.play({ t: 'surge.pick', roll: v, ...(opts ? { opts } : {}) }, () => ctx.redraw());
         if ((_a = r.no) === null || _a === void 0 ? void 0 : _a.need) {
             out.replaceChildren(el('span', '', r.no.n));
             const nums = el('div', 'sg-nums');
@@ -143,6 +204,6 @@ function pickBlock(ctx, box, wait, out) {
             return;
         }
         ctx.redraw();
-        surgeSheet(ctx, r.out.surge);
+        done(r.out.surge);
     }
 }

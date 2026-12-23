@@ -3,14 +3,11 @@
 import { createTray3d } from '../body/dice/box3d.js';
 import { shapeFor, splitD100, SHAPES } from '../body/dice/shapes.js';
 import { drawBoost, drawBoostDone, drawAfter, pairAfter, read, readLink } from './tray-boost.js';
-import { rollMeaning } from './roll-meaning.js';
+import { rollMeaning, ROLL_NAMES } from './roll-meaning.js';
 import { explainRoll, explainShort } from './roll-explain.js';
 import { DAMAGE } from '../format/dict.js';
 import { rollWay } from './roll-way.js';
-const KIND = ({
-    attack: 'Попадание', dmg: 'Урон', save: 'Спасбросок', check: 'Проверка', skill: 'Проверка', heal: 'Лечение',
-    init: 'Инициатива', death: 'Спасбросок от смерти', hd: 'Кость хитов', thp: 'Временные хиты', conc: 'Концентрация',
-});
+const KIND = { ...ROLL_NAMES, attack: 'Попадание' };
 const D20 = new Set(['attack', 'save', 'check', 'skill', 'init', 'conc', 'death']);
 const FLY_MS = 420;
 const LEAVE_MS = 460;
@@ -88,6 +85,8 @@ export function mountRoll2(app, opts = {}) {
     let curRolls = ([]);
     let curGroups = ([]);
     let lying = ([]);
+    let nameOf = ({});
+    let sumOf = null;
     let extra = (new Map());
     let moved = false;
     let part = false;
@@ -108,6 +107,14 @@ export function mountRoll2(app, opts = {}) {
         } });
     };
     const mo = typeof MutationObserver === 'function' ? new MutationObserver(footSoon) : null;
+    const quietSet = (on) => {
+        var _a;
+        if (layer.classList.contains('is-wait') === on)
+            return;
+        layer.classList.toggle('is-wait', on);
+        layer.classList.toggle('is-self', on && rollWay() === 'self');
+        (_a = opts.quiet) === null || _a === void 0 ? void 0 : _a.call(opts, on, !!use);
+    };
     const button = (cls, text, go) => {
         const b = (el('button', cls, text));
         b.type = 'button';
@@ -177,6 +184,7 @@ export function mountRoll2(app, opts = {}) {
             return;
         open = false;
         turn++;
+        quietSet(false);
         hideSt.textContent = '';
         answers = null;
         use = null;
@@ -223,7 +231,7 @@ export function mountRoll2(app, opts = {}) {
         if (t)
             tileBox.replaceChildren(t);
         answers = null;
-        mo === null || mo === void 0 ? void 0 : mo.observe(dock, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'disabled', 'hidden', 'data-pend', 'data-step'] });
+        mo === null || mo === void 0 ? void 0 : mo.observe(dock, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'disabled', 'hidden', 'data-pend', 'data-step', 'data-step-more'] });
         useTrack();
     }
     const usePend = () => !!dock.querySelector('[data-pend="1"]');
@@ -251,6 +259,7 @@ export function mountRoll2(app, opts = {}) {
                 zone.replaceChildren();
                 zone.classList.remove('is-desc', 'has-why', 'is-landed');
                 foot.dataset.st = 'close';
+                quietSet(false);
                 u();
                 if (use && open)
                     useFoot();
@@ -287,12 +296,13 @@ export function mountRoll2(app, opts = {}) {
         foot.classList.toggle('is-many', foot.children.length > 2);
     }
     function useTrack() {
-        var _a;
-        const steps = (use === null || use === void 0 ? void 0 : use.steps) || [];
+        var _a, _b;
+        const more = (_a = (dock.querySelector('[data-step-more]'))) === null || _a === void 0 ? void 0 : _a.dataset.stepMore;
+        const steps = [...((use === null || use === void 0 ? void 0 : use.steps) || []), ...(more ? [more] : [])];
         track.hidden = steps.length < 2;
         if (track.hidden)
             return;
-        const at = Number(((_a = (dock.querySelector('[data-step]'))) === null || _a === void 0 ? void 0 : _a.dataset.step) || 0);
+        const at = Math.min(steps.length - 1, Number(((_b = (dock.querySelector('[data-step]'))) === null || _b === void 0 ? void 0 : _b.dataset.step) || 0));
         const done = !usePend() && foot.dataset.st === 'close';
         track.replaceChildren();
         steps.forEach((n, i) => {
@@ -636,6 +646,7 @@ export function mountRoll2(app, opts = {}) {
         }
         const my = ++turn;
         landed = false;
+        quietSet(true);
         clearRes();
         roomFor(rolls);
         s.fit();
@@ -732,12 +743,15 @@ export function mountRoll2(app, opts = {}) {
         }
         const my = ++turn;
         landed = false;
+        quietSet(true);
         moved = false;
         part = false;
         answers = null;
         moreFn = null;
         moreUsed = new Set();
         extra = new Map();
+        nameOf = {};
+        sumOf = null;
         curRolls = rolls;
         curGroups = [];
         undo = cancel || null;
@@ -785,6 +799,7 @@ export function mountRoll2(app, opts = {}) {
         if (my !== turn || !t3)
             return;
         landed = true;
+        quietSet(false);
         part = false;
         (globalThis).APP_ROLL2_LANDS = ((globalThis).APP_ROLL2_LANDS || 0) + 1;
         undo = null;
@@ -882,13 +897,12 @@ export function mountRoll2(app, opts = {}) {
             res.append(line, sumLine(e));
         }
         else {
-            const many = rolls.every((e) => e.kind === 'dmg');
+            const many = sums(rolls);
             field.classList.add('is-rows');
             field.style.height = 'auto';
             const two = pairs(rolls);
             const list = el('div', 'r2-rows' + (two ? ' is-two' : ''));
             const rows = rolls.map((e, i) => {
-                var _a;
                 const g = groups[i] || [];
                 const row = el('div', 'r2-row' + (two && g.length > 1 ? ' is-wide' : ''));
                 if (e.id)
@@ -905,8 +919,7 @@ export function mountRoll2(app, opts = {}) {
                 t.setAttribute('aria-label', `Откуда ${e.total}`);
                 t.addEventListener('click', (ev) => { ev.stopPropagation(); why(e); });
                 const h = el('span', 'r2-row-h');
-                const kindW = many && ((_a = e.tags) === null || _a === void 0 ? void 0 : _a[0]) ? String((DAMAGE)[e.tags[0]] || '') : '';
-                const name = kindW || KIND[e.kind] || '';
+                const name = rowName(e, many);
                 if (name && !two)
                     h.append(el('span', 'r2-row-n', name));
                 h.append(el('b', 'r2-v', String(e.total)));
@@ -940,10 +953,109 @@ export function mountRoll2(app, opts = {}) {
                     res.append(el('span', 'r2-mean is-all', m));
             }
         }
+        drawTotal();
         res.classList.add('is-shown');
         s.fit();
         const inn = s.inner();
         return spots.filter((p) => p.sy < inn.y1 - 8);
+    }
+    const sums = (rolls) => ['dmg', 'heal', 'hd'].some((k) => rolls.every((e) => e.kind === k));
+    function rowName(e, many) {
+        var _a, _b, _c, _d, _e, _f;
+        const what = (many && ((_a = e.tags) === null || _a === void 0 ? void 0 : _a[0]) ? String((DAMAGE)[e.tags[0]] || '') : '') || KIND[e.kind] || 'Кость';
+        const away = many && ((sumOf === null || sumOf === void 0 ? void 0 : sumOf.apart) || []).includes(String(e.id)) ? ', отдельно' : '';
+        let own = nameOf[String(e.id)];
+        if (!KIND[e.kind])
+            return own || (curRolls.length > 1 ? `Кубик ${curRolls.findIndex((x) => x.id === e.id) + 1}` : what);
+        if (!own && many && curRolls.some((x) => { var _a, _b; return x !== e && ((_a = x.tags) === null || _a === void 0 ? void 0 : _a[0]) === ((_b = e.tags) === null || _b === void 0 ? void 0 : _b[0]); }))
+            own = ((_f = (_e = (_d = (_c = (_b = opts.rules) === null || _b === void 0 ? void 0 : _b.acts) === null || _c === void 0 ? void 0 : _c.get) === null || _d === void 0 ? void 0 : _d.call(_c, e.of)) === null || _e === void 0 ? void 0 : _e.a) === null || _f === void 0 ? void 0 : _f.n) || '';
+        return (own ? `${own}, ${what.charAt(0).toLowerCase()}${what.slice(1)}` : what) + away;
+    }
+    function total(o) {
+        if (!open)
+            return;
+        sumOf = o;
+        if (landed)
+            drawTotal();
+    }
+    function drawTotal() {
+        var _a;
+        const o = sumOf;
+        if (!o || !curRolls.length || !sums(curRolls))
+            return;
+        for (const row of ([...field.querySelectorAll('.r2-row')])) {
+            const e = curRolls.find((x) => String(x.id) === row.dataset.ids);
+            const n = row.querySelector('.r2-row-n');
+            if (e && n)
+                n.textContent = rowName(e, true);
+        }
+        const all = res.querySelector('.r2-total');
+        if (!all)
+            return;
+        if (curRolls.length > 1)
+            all.textContent = String(o.total);
+        else if (o.total !== curRolls[0].total && !(o.apart || []).includes(String(curRolls[0].id))) {
+            (_a = res.querySelector('.r2-all')) === null || _a === void 0 ? void 0 : _a.remove();
+            res.append(el('span', 'r2-all', `Всего ${o.total}${o.plus ? `: ${o.plus}` : ''}`));
+        }
+    }
+    function flat(v, text, e) {
+        if (!open || !use || !t3 || broken)
+            return false;
+        turn++;
+        landed = true;
+        part = false;
+        undo = null;
+        moreFn = null;
+        cur = null;
+        quietSet(false);
+        t3.drop(lying);
+        lying = [];
+        curRolls = [];
+        curGroups = [];
+        sumOf = null;
+        clearRes();
+        field.style.minHeight = '';
+        stage.classList.remove('is-rows');
+        hint.textContent = '';
+        const line = el('div', 'r2-line');
+        line.append(el('b', 'r2-total r2-v', String(v)), el('span', 'r2-mean', text));
+        res.append(line);
+        if (e) {
+            const from = sumLine(e);
+            const l = from.querySelector('.r2-sum-l');
+            if (l)
+                l.textContent = (l.textContent || '').replace(/^0\s*\+\s*/, '');
+            res.append(from);
+        }
+        res.classList.add('is-shown');
+        zone.replaceChildren(el('p', 'tb-calm', 'Кубиков у этого урона нет: число всегда одно'));
+        zone.classList.remove('is-desc', 'has-why');
+        zone.classList.add('is-landed');
+        footSet('close');
+        t3.fit();
+        return true;
+    }
+    function mean(text) {
+        if (!open || !landed)
+            return;
+        const m = res.querySelector('.r2-mean');
+        if (m)
+            m.textContent = text;
+    }
+    function names(map) {
+        if (!open)
+            return;
+        nameOf = map;
+        if (!landed)
+            return;
+        const many = sums(curRolls);
+        for (const row of ([...field.querySelectorAll('.r2-row')])) {
+            const e = curRolls.find((x) => String(x.id) === row.dataset.ids);
+            const n = row.querySelector('.r2-row-n');
+            if (e && n)
+                n.textContent = rowName(e, many);
+        }
     }
     function sumLine(e) {
         var _a, _b;
@@ -957,7 +1069,8 @@ export function mountRoll2(app, opts = {}) {
             const by = e.luck ? 'Везунчик' : e.adv > 0 ? 'преимущество' : e.adv < 0 ? 'помеха' : '';
             b.append(el('span', 'r2-sum-d', `к20: ${e.dice.map((d) => d.v).join(' и ')}${by ? ` · ${by}` : ''}, в счёт ${(_b = (_a = on === null || on === void 0 ? void 0 : on.v) !== null && _a !== void 0 ? _a : e.nat) !== null && _b !== void 0 ? _b : ''}`));
         }
-        b.append(el('span', 'r2-sum-l', sum || diceLine(e)));
+        const line = sum && sum !== String(e.total) ? sum : e.dice.length ? diceLine(e) : '';
+        b.append(el('span', 'r2-sum-l', line || 'откуда число'));
         b.addEventListener('click', (ev) => { ev.stopPropagation(); why(e); });
         return b;
     }
@@ -1027,7 +1140,7 @@ export function mountRoll2(app, opts = {}) {
             footSet('wait');
     }
     const api = {
-        show, close, ask, more, again, warm,
+        show, close, ask, names, total, flat, mean, more, again, warm,
         get isOpen() { return open; },
         get useFlow() { return open && use ? use.flow : null; },
         useDock: () => (open && use ? dock : null),

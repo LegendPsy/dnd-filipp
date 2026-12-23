@@ -10,10 +10,10 @@ export const runes = [
     }),
     rune('fire-rune', 'Руна огня', 'Fire Rune', {
         acts: [{
-                id: 'fire-rune', n: 'Пробудить руну огня', cost: 'free', when: 'my-hit', if: 'atk:weapon', use: USE, dmg: [{ d: '2d6', t: 'fire' }], save: { ab: 'str', dc: DC }, cond: [{ id: 'restrained', dur: '1 min' }],
-                note: 'опутанная в начале каждого своего хода получает 2к6 огня; спасбросок в конце хода',
+                id: 'fire-rune', n: 'Пробудить руну огня', cost: 'free', when: 'my-hit', if: 'atk:weapon', use: USE, dmg: [{ d: '2d6', t: 'fire' }], save: { ab: 'str', dc: DC, full: true }, cond: [{ id: 'restrained', dur: '1 min' }],
+                note: 'провал — опутана на минуту: в начале каждого своего хода получает 2к6 огня; спасбросок в конце хода',
             }],
-        note: 'двойной бонус мастерства к проверкам с инструментами, которыми владеешь',
+        note: 'двойной бонус мастерства к проверкам с инструментами, которыми владеете',
     }),
     rune('frost-rune', 'Руна мороза', 'Frost Rune', {
         mods: [{ k: 'adv.skill-animals' }, { k: 'adv.skill-intimidation' }],
@@ -36,7 +36,7 @@ export const runes = [
     }),
     rune('storm-rune', 'Руна бури', 'Storm Rune', {
         mods: [{ k: 'adv.skill-arcana' }],
-        acts: [{ id: 'storm-rune', n: 'Пробудить руну бури', cost: 'bonus', use: USE, eff: { id: 'storm-rune', dur: '1 min' }, note: 'пока длится: реакцией бросок атаки, спасбросок или проверка твоя или видимого существа в 60 футах — с преимуществом или помехой' }],
-        note: 'выучить можно с 7 уровня воина; пока не недееспособен, тебя нельзя застать врасплох',
+        acts: [{ id: 'storm-rune', n: 'Пробудить руну бури', cost: 'bonus', use: USE, eff: { id: 'storm-rune', dur: '1 min' }, note: 'пока длится: реакцией бросок атаки, спасбросок или проверка ваша или видимого существа в 60 футах — с преимуществом или помехой' }],
+        note: 'выучить можно с 7 уровня воина; пока не недееспособен, вас нельзя застать врасплох',
     }),
 ];

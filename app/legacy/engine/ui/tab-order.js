@@ -141,6 +141,7 @@ export function mountTabOrder(app, bar, o) {
         order.splice(i0, 1);
         order.splice(k, 0, tab);
         setTimeout(() => {
+            var _a;
             for (const b of vis) {
                 b.style.transition = 'none';
                 b.style.translate = '';
@@ -148,10 +149,11 @@ export function mountTabOrder(app, bar, o) {
             }
             full = placeVisible(full, order.map((b) => (b.dataset.tab)));
             apply();
+            (_a = o.moved) === null || _a === void 0 ? void 0 : _a.call(o);
             try {
                 kv === null || kv === void 0 ? void 0 : kv.setItem(KEY, JSON.stringify(full));
             }
-            catch (_a) { }
+            catch (_b) { }
             void bar.offsetWidth;
             for (const b of vis)
                 b.style.transition = '';

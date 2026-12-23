@@ -12,8 +12,11 @@ import { diceText } from './derive.js';
 import { toDice } from '../format/formula.js';
 import { spendable, spendMods, spendName, effSpend } from './spend.js';
 export function attackRow(sh, st, id) {
+    var _a;
     if (!id)
         return null;
+    if (((_a = sh.shot) === null || _a === void 0 ? void 0 : _a.with) === id)
+        return sh.shot;
     const form = st.form && sh.form && !sh.form.missing ? sh.form : null;
     return (form && form.attacks.find((a) => a.with === id))
         || sh.attacks.find((a) => a.uid === id) || sh.attacks.find((a) => a.with === id) || null;

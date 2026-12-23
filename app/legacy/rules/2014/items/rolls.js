@@ -22,7 +22,7 @@ export const ITEM_ROLLS = {
     'robe-of-scintillating-colors-p1': { save: { ab: 'wis', dc: 15 } },
     'rod-of-retribution-p1': { save: { ab: 'dex', dc: 13, half: true }, dmg: [{ d: '2d10', t: 'elec' }] },
     'staff-of-the-forgotten-one-p1': { save: { ab: 'con', dc: 'spell' } },
-    'staff-of-withering-p1': { save: { ab: 'con', dc: 15 } },
+    'staff-of-withering-p1': { save: { ab: 'con', dc: 15, full: true } },
     'talisman-of-pure-good-p1': { save: { ab: 'dex', dc: 20 } },
     'talisman-of-ultimate-evil-p1': { save: { ab: 'dex', dc: 20 } },
     'wand-of-fear-p1': { save: { ab: 'wis', dc: 15 } },

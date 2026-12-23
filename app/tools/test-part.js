@@ -40,7 +40,8 @@ export const PARTS = {
   tray: ['tests/ui/tray.test.js'],
   // «Бросок на листе» версии 2.0: настоящий WebGL, оба режима броска на четырёх телефонах (~1–3 минуты, 2026-12-23)
   // окно применения 2.0 (от нажатия до урона одно окно): тот же WebGL, ~2 минуты (2026-12-23)
-  roll2: ['tests/ui/roll2.test.js', 'tests/ui/use2.test.js', 'tests/ui/ritual.test.js'],
+  // броски спрашивают «попал или мимо», в «Бросаю сам» до броска итога не видно (~1 минута, 2026-12-23)
+  roll2: ['tests/ui/roll2.test.js', 'tests/ui/use2.test.js', 'tests/ui/ritual.test.js', 'tests/ui/roll-ask.test.js'],
   // «Персонаж» версии 2.0: герои всех 13 классов на трёх уровнях, покой и бой с состояниями (~5 минут, 2026-12-23)
   char2: ['tests/ui/char2.test.js', 'tests/ui/bag2.test.js', 'tests/ui/gear2.test.js'],
   // создание, магия, плитки (отделено от ui-drawers 2026-12-22: вместе шли ~8 минут)
