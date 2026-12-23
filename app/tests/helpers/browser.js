@@ -12,7 +12,9 @@ mkdirSync(OUT_DIR, { recursive: true });
  * проверки экранов жмут броски подряд, поэтому лоток в них выключен (APP_TRAY_OFF). Свои проверки лотка:
  * launch({ tray: true }). После броска лоток ждёт нажатия «Закрыть» или ответа (Алексей 2026-12-19);
  * APP_TRAY_STAY остался безвредным флагом старых проверок, проверка ухода — launch({ tray: true, leave: true }).
- * @param {{tray?: boolean, leave?: boolean}} [o]
+ * Версия вида: проверки идут в нынешнем виде. Те же проверки в версии 2.0 (engine/ui/ver.js): launch({ ui: '2' })
+ * или запуск с переменной APP_UI=2 (так обходы окон гоняются по новой подаче описаний без второй копии проверок).
+ * @param {{tray?: boolean, leave?: boolean, ui?: string}} [o]
  */
 export async function launch(o = {}) {
   const b = await chromium.launch();
@@ -20,10 +22,12 @@ export async function launch(o = {}) {
   const off = o.tray
     ? () => { /** @type {any} */ (globalThis).APP_TRAY_STAY = true; }
     : () => { /** @type {any} */ (globalThis).APP_TRAY_OFF = true; };
+  const ui = o.ui || process.env.APP_UI || '';
   const ctx = b.newContext.bind(b);
   b.newContext = async (opts) => {
     const c = await ctx(opts);
     await c.addInitScript(off);
+    if (ui) await c.addInitScript((v) => { try { localStorage.setItem('app-ui-ver', v); } catch { /* хранилище закрыто */ } }, ui);
     return c;
   };
   b.newPage = async (opts) => {

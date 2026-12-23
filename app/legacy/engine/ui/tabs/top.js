@@ -173,8 +173,8 @@ function verBlock(ctx) {
             if (uiVer() === v)
                 return;
             setUiVer(v);
-            paint();
             (_a = ctx.redraw) === null || _a === void 0 ? void 0 : _a.call(ctx);
+            settingsSheet(ctx);
         });
         b.dataset.v = v;
         b.textContent = n;

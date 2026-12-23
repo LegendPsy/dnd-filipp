@@ -38,6 +38,8 @@ import { tierOf, inspReroll } from '../../core/derive.js';
 import { raceGlyph } from '../race-signs.js';
 import { classGlyph } from '../class-signs.js';
 import { actsOf } from '../drawer.js';
+import { isV2 } from '../ver.js';
+import { placeAsk } from '../cards.js';
 import { fightPlaces, fightAttacks, fightMore, fightSpell, attackCost, heldWeapon, grantOk } from '../../core/places.js';
 import { fillPlace, needRows, fitPlaces, hintAlts, fitHints, wholeWords } from '../place.js';
 import { COST_WORDS, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, actN, itemVerb, actHint, tile, tileEl, tilePay, payMarks, spellPay, isAuto, autoMark } from '../tile.js';
@@ -1362,6 +1364,7 @@ export function notice(from, o) {
       const h1 = card.offsetHeight;
       card.animate?.([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: 220, easing: 'cubic-bezier(.3, 1.2, .5, 1)' });
       inner.animate?.([{ opacity: 0, transform: 'translateX(18px)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'ease-out' });
+      if (isV2()) placeAsk(layer, card); // версия 2.0: новый шаг выше прежнего — окошко остаётся на экране
     }
   };
   card.step(o);
@@ -1378,6 +1381,8 @@ export function notice(from, o) {
     if (e.target instanceof Element && e.target.closest('[data-desc], [data-tip]')) card.close();
   });
   host.append(layer);
+  // версия 2.0: вопрос встаёт у нажатой кнопки и раскрывается от неё, а не опускается с верхнего края (engine/ui/cards.js)
+  if (isV2()) placeAsk(layer, card);
   requestAnimationFrame(() => layer.classList.add('is-on'));
   return card;
 }

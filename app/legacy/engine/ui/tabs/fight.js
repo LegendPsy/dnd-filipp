@@ -33,6 +33,8 @@ import { tierOf, inspReroll } from '../../core/derive.js';
 import { raceGlyph } from '../race-signs.js';
 import { classGlyph } from '../class-signs.js';
 import { actsOf } from '../drawer.js';
+import { isV2 } from '../ver.js';
+import { placeAsk } from '../cards.js';
 import { fightPlaces, fightAttacks, fightMore, fightSpell, attackCost, heldWeapon, grantOk } from '../../core/places.js';
 import { fillPlace, needRows, fitPlaces, hintAlts, fitHints, wholeWords } from '../place.js';
 import { COST_WORDS, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, actN, itemVerb, actHint, tile, tileEl, tilePay, payMarks, spellPay, isAuto, autoMark } from '../tile.js';
@@ -1283,6 +1285,8 @@ export function notice(from, o) {
             const h1 = card.offsetHeight;
             (_a = card.animate) === null || _a === void 0 ? void 0 : _a.call(card, [{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: 220, easing: 'cubic-bezier(.3, 1.2, .5, 1)' });
             (_b = inner.animate) === null || _b === void 0 ? void 0 : _b.call(inner, [{ opacity: 0, transform: 'translateX(18px)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'ease-out' });
+            if (isV2())
+                placeAsk(layer, card);
         }
     };
     card.step(o);
@@ -1299,6 +1303,8 @@ export function notice(from, o) {
             card.close();
     });
     host.append(layer);
+    if (isV2())
+        placeAsk(layer, card);
     requestAnimationFrame(() => layer.classList.add('is-on'));
     return card;
 }

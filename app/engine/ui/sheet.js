@@ -4,6 +4,7 @@
 
 import { skinClass } from './skin.js';
 import { paintUiVer, isV2 } from './ver.js';
+import { wordHint } from './hint.js';
 import { derive } from '../core/derive.js';
 import { journal, play } from '../core/journal.js';
 import { cryptoSource } from '../core/dice.js';
@@ -379,6 +380,8 @@ export function mountSheet(root, opts) {
   app.addEventListener('click', (e) => {
     const t = e.target instanceof Element ? /** @type {HTMLElement|null} */ (e.target.closest('[data-tip], [data-desc]')) : null;
     if (!t || t.closest('.drawer-layer')) return;
+    // версия 2.0: слово-правило отвечает подсказкой у самого слова, название вещи — карточкой от него (hint.js)
+    if (isV2() && !t.closest('.tray-layer, .card-hint') && wordHint(ctx, app, t)) return;
     if (t.dataset.tip) tipSheet(ctx, t.dataset.tip);
     else if (t.dataset.desc) descSheet(ctx, t.dataset.desc);
   });
