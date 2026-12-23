@@ -219,6 +219,17 @@ export function bodyThings(ctx, tab) {
 }
 
 /**
+ * Подпись над действиями существа: «За одно действие: 2 × Клешня и Жало». Одна и та же у призванного и у облика.
+ * @param {{a: string, n: any}[]|null|undefined} list состав мультиатаки @param {(id: string) => string|undefined} nameOf
+ * @returns {HTMLElement|null} null — за действие одна атака
+ */
+export function multiCap(list, nameOf) {
+  const l = (list || []).map((m) => ({ a: m.a, n: Math.floor(Number(m.n)) || 1 }));
+  if (l.reduce((k, m) => k + m.n, 0) < 2) return null;
+  return el('p', 'sm2-cap', `За одно действие: ${l.map((m) => `${m.n > 1 ? `${m.n}\u00a0×\u00a0` : ''}${nameOf(m.a) || m.a}`).join(' и ')}`);
+}
+
+/**
  * Окно выбора существа: встаёт на место описания умения (оно закрылось), под словами — список.
  * @param {any} ctx
  * @param {{title: string, pips?: {id: string, r: any}|null, text?: string, from: string[], pick: (id: string, out: HTMLElement) => void}} o

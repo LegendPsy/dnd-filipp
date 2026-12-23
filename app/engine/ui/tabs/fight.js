@@ -24,7 +24,7 @@ import { signed, plural, roman, minsWords, spellFacts, span, SPAN_WORDS } from '
 import { PROPS, dice } from './bag.js';
 import { el, btn, useBtn, say, sayMarked, modeRow, heroPic, rerollOffer, fitLabels, soft, warnNote, scrollNear } from './parts.js';
 import { castFlow, castWords, spellCost, spellReady, spendMarkOf } from './charges.js';
-import { formNow, creatureChooser, creatureSheet, enterSheet, leaveSheet } from '../form.js';
+import { formNow, creatureChooser, creatureSheet, enterSheet, leaveSheet, multiCap } from '../form.js';
 import { compAsk, numAsk, isLongNum } from '../asks.js';
 import { modeSwitch } from '../modes.js';
 import { dressFacts } from '../cards.js';
@@ -195,6 +195,10 @@ function fieldsOf(ctx) {
   const prev = ctx.ui.coins || (ctx.ui.coins = {});
   const mk = (/** @type {'action'|'bonus'|'reaction'} */ k) => costField(ctx, k, list(P[k]), ts, prev);
   const action = mk('action'), bonus = mk('bonus'), reaction = mk('reaction');
+  // в облике действие бьёт так, как бьёт это существо
+  const body = formNow(ctx);
+  const cap = body && multiCap(body.multi, (id) => (ctx.rules.creatures.get(body.id)?.actions || []).find((/** @type {any} */ a) => a.id === id)?.n);
+  if (cap) action.field.insertBefore(cap, action.grid);
   // бонусное и реакция делят строку, если у каждого не больше одной плитки (Алексей 2026-12-14); иначе — каждое своей строкой
   const shared = bonus.items.length <= 1 && reaction.items.length <= 1;
   const pair = el('div', shared ? 'ft-pair is-shared' : 'ft-pair');
