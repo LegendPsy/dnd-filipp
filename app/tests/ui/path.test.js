@@ -154,8 +154,16 @@ test('20 уровень, два класса, узкий телефон: всё 
     assert.equal(await page.locator('.pt-acts .lv-go').count(), n < 20 ? 1 : 0, name);
     if (name === 'воин и колдун') assert.match(await page.locator('.pt-row[data-lvl="6"]').innerText(), /Колдун, 1 уровень/);
     assert.deepEqual(await lookAt(page, '.drawer-body'), [], name);
-    const line = await page.locator('.pt-acts > .go:visible').evaluateAll((xs) => xs.map((x) => ({ t: /** @type {HTMLElement} */ (x).innerText, over: x.scrollWidth - x.clientWidth })));
-    for (const x of line) assert.ok(x.over <= 0, `${name}: «${x.t}» не влезло`);
+    // обе кнопки в нижней полосе карточки: видны, какой бы длинной ни была лестница, и не выходят за её края
+    const line = await page.locator('.pt-acts > .go:visible').evaluateAll((xs) => xs.map((x) => {
+      const r = x.getBoundingClientRect(), c = /** @type {Element} */ (x.closest('.drawer')).getBoundingClientRect();
+      return { t: /** @type {HTMLElement} */ (x).innerText, over: x.scrollWidth - x.clientWidth, seen: !!x.closest('.drawer-acts') && r.left >= c.left && r.right <= c.right && r.bottom <= c.bottom };
+    }));
+    assert.equal(line.length, n < 20 ? 2 : 1, name);
+    for (const x of line) {
+      assert.ok(x.over <= 0, `${name}: «${x.t}» не влезло`);
+      assert.ok(x.seen, `${name}: «${x.t}» не на виду`);
+    }
     for (const at of [n, Math.ceil(n / 2), 1]) {
       await page.locator(`.pt-row[data-lvl="${at}"]`).click();
       await page.locator('.drawer-title', { hasText: `${at} уровень` }).waitFor();

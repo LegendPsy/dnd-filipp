@@ -215,14 +215,14 @@ html:root :is(.drawer, .dghost, .app-notice-card, .lv) .go:not(.go-soft):not(.go
   display: flex; align-items: center; justify-content: center; width: fit-content; min-width: min(178px, 100%); max-width: 100%; margin-inline: auto; justify-self: center;
 }
 html:root :is(.drawer-acts, .dghost-acts) > .go:not(.go-soft):not(.go-2):not(.use-btn) { flex: 0 1 auto; }
-html:root :is(.drawer, .dghost) :is(.ctl-row, .ft-pick-acts, .rp-acts, .we-btns, .ft-two, .bg-count, .nw-h) > .go:not(.go-soft):not(.go-2):not(.use-btn) { min-width: 0; margin-inline: 0; }
+html:root :is(.drawer, .dghost) :is(.ctl-row, .ft-pick-acts, .rp-acts, .we-btns, .ft-two, .bg-count, .nw-h, .pt-acts) > .go:not(.go-soft):not(.go-2):not(.use-btn) { min-width: 0; margin-inline: 0; }
 /* нижняя полоса: подпись над кнопкой дела стоит по центру, как сама кнопка; у «липкой» строки окна своего фона нет */
 html:root :is(.drawer-acts, .dghost-acts) > :is(p, .drawer-foot, .ft-note), html:root :is(.drawer-acts, .dghost-acts) .cond-sum { text-align: center; }
 html:root :is(.drawer-acts, .dghost-acts) .ft-sticky { position: static; padding: 0; background: none; }
 html:root :is(.drawer-acts, .dghost-acts) .cond-sum { margin: 0 2px 6px; }
 /* кнопка внутри своей строки нижней полосы: серединой её ставят поля. justify-self у обычного блока понимает только Chrome,
    на айфоне «Применить» стояла слева (Алексей 2026-12-23, снимок окна «Состояния») */
-html:root :is(.drawer-acts, .dghost-acts) > :not(.ctl-row, .ft-pick-acts, .rp-acts, .we-btns, .ft-two, .bg-count) > .go:not(.go-soft):not(.go-2):not(.use-btn) { margin-inline: auto !important; }
+html:root :is(.drawer-acts, .dghost-acts) > :not(.ctl-row, .ft-pick-acts, .rp-acts, .we-btns, .ft-two, .bg-count, .pt-acts) > .go:not(.go-soft):not(.go-2):not(.use-btn) { margin-inline: auto !important; }
 /* «Настройки»: переходы («Имя и портрет», «Выйти в начальное меню») — тихие, это не дело */
 html:root :is(.drawer, .dghost) .menu-go {
   min-height: 44px; border: 1px solid var(--k-line); border-radius: 12px; background: var(--k-glass); color: var(--c-ink); font: 500 15px/1.15 var(--f-text);

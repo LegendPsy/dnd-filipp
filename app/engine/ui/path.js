@@ -104,8 +104,9 @@ export function pathSheet(ctx, note, o = {}) {
       for (const x of stairs(ctx).reverse()) list.append(stairRow(ctx, x));
       box.append(list);
 
-      // дальше и назад: обе кнопки внизу карточки, рядом
+      // дальше и назад: обе кнопки рядом, внизу карточки и всегда на виду, какой бы длинной ни была лестница
       const acts = el('div', 'pt-acts');
+      acts.dataset.acts = '';
       const go = s.lvl < 20 ? btn('go lv-go', () => ctx.level(go?.querySelector('.lv-m'))) : null;
       go?.append(plusSign('lv-go-s'), `Взять ${next} уровень`);
       if (lv.length > 1) acts.append(...downBtns(ctx, go));
