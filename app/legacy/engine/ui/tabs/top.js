@@ -9,17 +9,54 @@ import { gearIcon } from '../magic.js';
 import { whoEditSheet } from '../who-edit.js';
 import { rollWay, setRollWay } from '../roll-way.js';
 import { sideWay, setSideWay } from '../side-way.js';
+import { pawGlyph } from '../being-signs.js';
 export function acWhy(s) {
     const what = { unarmored: 'без доспеха: 10 + Ловкость', armor: 'доспех', shield: 'щит' };
     return (s.acParts || []).map((p) => `${(what)[p.what] || p.n || p.what} ${p.v}`).join(', ') || `${s.ac}`;
 }
+export function sheetTop(ctx, v) {
+    const top = el('div', 'hero-top ch-top' + (v.cls ? ` ${v.cls}` : '') + (v.hp ? '' : ' no-hp'));
+    const pic = v.pic;
+    const help = btn('ft-ic ft-help', v.help);
+    help.setAttribute('aria-label', 'Справка');
+    help.append(el('b', '', '?'));
+    const gear = btn('ft-ic ft-gear', () => settingsSheet(ctx));
+    gear.setAttribute('aria-label', 'Настройки');
+    gear.append(gearIcon());
+    if (v.ac !== null && v.ac !== undefined)
+        pic.append(acTile(v.ac, v.onAc || (() => { })));
+    pic.append(undoBtn(ctx), help, gear);
+    const right = el('div', 'ch-right');
+    const who = btn('ch-who who', v.onName);
+    who.setAttribute('aria-label', v.say || v.n);
+    who.append(el('div', 'ch-name who-name', v.n));
+    right.append(who);
+    if (v.hp)
+        right.append(hpPlate(v.hp));
+    else if (v.noHp)
+        right.append(el('p', 'hp-none', v.noHp));
+    if (v.sub) {
+        const sub = btn('ch-subb', v.onName);
+        if (typeof v.sub === 'string')
+            sub.append(el('div', 'ch-sub who-sub', v.sub));
+        else
+            sub.append(v.sub);
+        right.append(sub);
+    }
+    if (v.mark) {
+        v.mark.classList.add('top-mark');
+        right.append(v.mark);
+    }
+    top.append(pic, right);
+    const heart = () => { var _a; return ((_a = (right.querySelector('.hp-seal'))) === null || _a === void 0 ? void 0 : _a.offsetWidth) || 0; };
+    fitLabels(right, '.ch-name', '--who-fit', () => right.clientWidth - heart() - 6);
+    fitLabels(right, '.ch-sub', '--sub-fit', () => right.clientWidth - heart() * .55);
+    return top;
+}
 export function heroTop(ctx, o = {}) {
-    var _a, _b, _c, _d;
+    var _a, _b, _c;
     const s = ctx.sheet;
     const form = formNow(ctx);
-    const top = el('div', 'hero-top ch-top');
-    if (form)
-        top.classList.add('is-form');
     let pic;
     if (form) {
         pic = el('div', `ch-pic ft-beast bst-${((_b = (_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.form) === null || _b === void 0 ? void 0 : _b.id) || ''}`);
@@ -27,47 +64,8 @@ export function heroTop(ctx, o = {}) {
     }
     else
         pic = heroPic(ctx);
-    const help = btn('ft-ic ft-help', () => (o.help ? o.help() : topHelp(ctx)));
-    help.setAttribute('aria-label', 'Справка');
-    help.append(el('b', '', '?'));
-    const gear = btn('ft-ic ft-gear', () => settingsSheet(ctx));
-    gear.setAttribute('aria-label', 'Настройки');
-    gear.append(gearIcon());
-    pic.append(acTile(ctx, form), undoBtn(ctx), help, gear);
-    const right = el('div', 'ch-right');
-    const who = btn('ch-who who', () => ctx.grow());
-    who.setAttribute('aria-label', `${((_c = ctx.hero.who) === null || _c === void 0 ? void 0 : _c.name) || 'Герой'}, ${s.lvl} уровень: открыть «Уровень»`);
-    who.append(el('div', 'ch-name who-name', ((_d = ctx.hero.who) === null || _d === void 0 ? void 0 : _d.name) || 'Герой'));
-    const sub = btn('ch-subb', () => ctx.grow());
-    sub.append(whoLine(ctx));
-    right.append(who, hpPlate(ctx, form), sub);
-    top.append(pic, right);
-    const heart = () => { var _a; return ((_a = (right.querySelector('.hp-seal'))) === null || _a === void 0 ? void 0 : _a.offsetWidth) || 0; };
-    fitLabels(right, '.ch-name', '--who-fit', () => right.clientWidth - heart() - 6);
-    fitLabels(right, '.ch-sub', '--sub-fit', () => right.clientWidth - heart() * .55);
-    return top;
-}
-function acTile(ctx, form) {
-    const s = ctx.sheet;
-    const v = form ? form.ac : s.ac;
-    const ac = btn('tile vit-ac', () => acSheet(ctx));
-    ac.setAttribute('aria-label', `Класс доспеха ${v}`);
-    const acv = el('span', 'tile-v');
-    acv.append(el('b', '', `${v}`));
-    ac.append(el('span', 'tile-l', 'Класс доспеха'), acv);
-    return ac;
-}
-function hpPlate(ctx, form) {
-    const s = ctx.sheet;
+    const n = ((_c = ctx.hero.who) === null || _c === void 0 ? void 0 : _c.name) || 'Герой';
     const hp = form ? form.hp : s.hp;
-    const b = btn('tile vit-hp', () => hpSheet(ctx, hp.cur > 0 ? 'hurt' : 'death'));
-    b.setAttribute('aria-label', `${form ? 'Хиты зверя' : 'Хиты'} ${hp.cur} из ${hp.max}: ранили или вылечили`);
-    const bar = el('div', 'hp-bar');
-    const fill = el('div', 'hp-fill');
-    fill.style.width = `${Math.max(0, Math.min(1, hp.cur / hp.max)) * 100}%`;
-    const hv = el('span', 'tile-v');
-    hv.append(el('span', 'tile-l', form ? 'Хиты зверя' : 'Хиты'), el('b', '', `${hp.cur}`), el('small', '', `/ ${hp.max}${hp.temp ? ` +${hp.temp}` : ''}`));
-    bar.append(fill, hv);
     let hint = null;
     if (hp.cur > 0) {
         if (form) {
@@ -79,15 +77,46 @@ function hpPlate(ctx, form) {
         }
     }
     else {
-        b.classList.add('is-zero');
         hint = el('span', 'hp-hint');
         hint.append(deathPips(s.death), ' спасбросок от смерти');
     }
+    return sheetTop(ctx, {
+        cls: form ? 'is-form' : '',
+        pic, n,
+        say: `${n}, ${s.lvl} уровень: открыть «Уровень»`,
+        onName: () => ctx.grow(),
+        sub: whoLine(ctx),
+        ac: form ? form.ac : s.ac,
+        onAc: () => acSheet(ctx),
+        hp: { cur: hp.cur, max: hp.max, temp: hp.temp, word: form ? 'Хиты зверя' : 'Хиты', hint, zero: hp.cur <= 0, onTap: () => hpSheet(ctx, hp.cur > 0 ? 'hurt' : 'death') },
+        help: () => (o.help ? o.help() : topHelp(ctx)),
+    });
+}
+function acTile(v, onTap) {
+    const ac = btn('tile vit-ac', onTap);
+    ac.setAttribute('aria-label', `Класс доспеха ${v}`);
+    const acv = el('span', 'tile-v');
+    acv.append(el('b', '', `${v}`));
+    ac.append(el('span', 'tile-l', 'Класс доспеха'), acv);
+    return ac;
+}
+function hpPlate(hp) {
+    const word = hp.word || 'Хиты';
+    const b = btn('tile vit-hp', hp.onTap);
+    b.setAttribute('aria-label', hp.say || `${word} ${hp.cur} из ${hp.max}: ранили или вылечили`);
+    const bar = el('div', 'hp-bar');
+    const fill = el('div', 'hp-fill');
+    fill.style.width = `${Math.max(0, Math.min(1, hp.cur / hp.max)) * 100}%`;
+    const hv = el('span', 'tile-v');
+    hv.append(el('span', 'tile-l', word), el('b', '', `${hp.cur}`), el('small', '', `/ ${hp.max}${hp.temp ? ` +${hp.temp}` : ''}`));
+    bar.append(fill, hv);
+    if (hp.zero)
+        b.classList.add('is-zero');
     const line = el('div', 'hp-line');
-    line.append(bar, hpSeal(hp));
+    line.append(bar, hpSeal(hp, hp.seal));
     b.append(line);
-    if (hint)
-        b.append(hint);
+    if (hp.hint)
+        b.append(hp.hint);
     return b;
 }
 function deathPips(d) {
@@ -309,38 +338,15 @@ function topHelp(ctx) {
         },
     });
 }
-export function beingTop(c, onHp) {
-    const top = el('div', 'hero-top ch-top is-being');
-    const pic = el('div', `ch-pic ft-beast bst-${c.id}`);
-    pic.append(el('span', 'ch-mono ft-beast-l', (c.n || '?').trim().charAt(0).toUpperCase()));
-    const ac = el('div', 'tile vit-ac');
-    ac.setAttribute('aria-label', `Класс доспеха ${c.ac}`);
-    const acv = el('span', 'tile-v');
-    acv.append(el('b', '', `${c.ac}`));
-    ac.append(el('span', 'tile-l', 'Класс доспеха'), acv);
-    pic.append(ac);
-    const hp = c.hp;
-    const b = btn('tile vit-hp', onHp);
-    b.setAttribute('aria-label', `Хиты ${hp.cur} из ${hp.max}: ранили или вылечили`);
-    const bar = el('div', 'hp-bar');
-    const fill = el('div', 'hp-fill');
-    fill.style.width = `${Math.max(0, Math.min(1, hp.cur / hp.max)) * 100}%`;
-    const hv = el('span', 'tile-v');
-    hv.append(el('span', 'tile-l', 'Хиты'), el('b', '', `${hp.cur}`), el('small', '', `/ ${hp.max}${hp.temp ? ` +${hp.temp}` : ''}`));
-    bar.append(fill, hv);
-    const line = el('div', 'hp-line');
-    line.append(bar, hpSeal(hp));
-    b.append(line);
-    const right = el('div', 'ch-right');
-    right.append(b);
-    top.append(pic, right);
-    return top;
-}
-function hpSeal(hp) {
+export function hpSeal(hp, kind) {
     const i = el('i', 'hp-seal');
     const f = hp.max > 0 ? Math.max(0, Math.min(1, hp.cur / hp.max)) : 1;
     i.style.setProperty('--hp-fill', `${Math.round(f * 100)}%`);
     if (hp.cur <= 0)
         i.classList.add('is-empty');
+    if (kind === 'beast') {
+        i.classList.add('is-beast');
+        i.innerHTML = pawGlyph();
+    }
     return i;
 }

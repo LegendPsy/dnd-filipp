@@ -2,11 +2,10 @@
 // Исходник: engine/ui/tabs/gear2.js
 import { el, btn } from './parts.js';
 import { tileOf, tileEl, attSign } from '../tile.js';
-import { markPlace, wholeWords, itemNames } from '../place.js';
-import { ITEM_SHORT } from '../../../texts/ru/short-names.js';
+import { markPlace, wholeWords } from '../place.js';
 import { num } from '../words.js';
-import { nameOf, recOf, itemSheet, softBreaks } from './bag.js';
-import { PLACES, KIND, at, hereOf, target, placesOf, wornOf, bodyOf, figurePic, troubleOf, shortHint, placeSheet, kindSheet, readyGroups, readySheet, attuneLimit, attuneSheet, } from './gear.js';
+import { nameOf, recOf, itemSheet } from './bag.js';
+import { PLACES, KIND, at, hereOf, target, placesOf, wornOf, bodyOf, figurePic, troubleOf, shortHint, placeSheet, kindSheet, readyGroups, readySheet, attuneLimit, attuneSheet, slotEl, fitSlot, } from './gear.js';
 const VIEW = { hero: '', top: 0 };
 export function mountGear2(pane, ctx) {
     if (VIEW.hero !== ctx.hero.id)
@@ -49,21 +48,6 @@ function dollEl(ctx) {
     doll.append(left, figurePic(ctx), right);
     return doll;
 }
-function slotEl(onTap, id, cap, n, h, q = 0) {
-    const b = onTap ? btn('g2-slot', onTap) : el('div', 'g2-slot');
-    const top = el('span', 'g2-cap');
-    top.append(el('span', '', cap));
-    if (q > 1)
-        top.append(el('b', 'g2-q', num(q)));
-    const nm = el('span', 'g2-n', n);
-    nm.dataset.full = n;
-    b.append(top, nm);
-    if (h)
-        b.append(el('span', 'g2-h', h));
-    b.dataset[id === 'main' || id === 'off' ? 'place' : 'kind'] = id;
-    b.setAttribute('aria-label', [cap, n, h].filter(Boolean).join(', '));
-    return b;
-}
 const BAD = 'нет владения';
 function handSlot(ctx, card) {
     const it = hereOf(ctx, card)[0];
@@ -104,30 +88,6 @@ function kindSlot(ctx, kind) {
 function canWear(ctx, kind) {
     var _a;
     return (((_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.items) || []).filter((x) => x.eq === undefined && KIND[kind].rows.some(([card]) => (card === 'off' ? placesOf(ctx, x).includes('shield') : !(card === 'armor' && bodyOf(ctx).shell) && target(placesOf(ctx, x), card, ctx, x)))).length;
-}
-function fitSlot(s) {
-    const nm = (s.querySelector('.g2-n'));
-    const h = (s.querySelector('.g2-h'));
-    const full = nm.dataset.full || '';
-    nm.style.removeProperty('font-size');
-    nm.textContent = full;
-    const cut = () => nm.scrollWidth > nm.clientWidth + 0.5 || nm.scrollHeight > nm.clientHeight + 3;
-    const names = [full, ITEM_SHORT[full] || full.replace(/^Волшебная палочка(?= )/, 'Палочка'), ...itemNames(full)];
-    for (const n of names) {
-        nm.style.removeProperty('font-size');
-        nm.textContent = n;
-        if (cut())
-            nm.textContent = softBreaks(n);
-        for (const size of [12.5, 12, 11.5, 11]) {
-            if (!cut())
-                break;
-            nm.style.fontSize = `${size}px`;
-        }
-        if (!cut())
-            break;
-    }
-    if (h)
-        h.classList.toggle('is-gone', nm.offsetHeight > 20);
 }
 function headEl(title, side) {
     const h = el('h3', 'm2-h b2-h');

@@ -37,6 +37,23 @@ export function tryOn(ctx, uid, slot) {
         off: r.events.filter((e) => e.t === 'item.off').map((e) => e.uid),
     };
 }
+export function tryOff(ctx, uid) {
+    const r = apply(ctx.hero, { t: 'item.off', uid }, ctx.rules);
+    return r.no ? [] : diff(ctx.sheet, derive(r.hero, ctx.rules), uid);
+}
+export function tryWords(t, off = []) {
+    if (!t)
+        return { words: '', dir: '' };
+    const news = t.shifts.filter((s) => !off.some((o) => o.n === s.n && o.now === s.now));
+    const kept = off.filter((o) => o.was && !t.shifts.some((s) => s.n === o.n));
+    const say = (s) => [s.n, s.was ? `${s.was} → ${s.now}` : s.now].filter(Boolean).join(' ');
+    const hit = t.hit.split(' · ').reverse().filter(Boolean);
+    const bad = news.filter((s) => !s.up), good = news.filter((s) => s.up);
+    return {
+        words: [...hit, ...good.map(say), ...kept.map((o) => `${o.n} ${o.was} как сейчас`), ...bad.map(say), t.tune ? 'после настройки' : ''].filter(Boolean).join(' · '),
+        dir: news.length ? (good.length && !bad.length ? 'up' : bad.length && !good.length ? 'low' : '') : '',
+    };
+}
 function diff(a, b, uid) {
     var _a, _b, _c, _d;
     const out = [];

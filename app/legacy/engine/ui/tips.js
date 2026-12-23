@@ -17,7 +17,7 @@ export function tipSheet(ctx, key) {
     if (!t)
         return;
     ctx.drawer.push({
-        title: t.n, sub: 'правило',
+        title: t.n, sub: 'правило', read: true,
         body: (box) => sayMarked(box, t.f),
     });
 }

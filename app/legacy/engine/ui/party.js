@@ -3,6 +3,8 @@
 import { el, btn, say } from './tabs/parts.js';
 import { coins, num } from './words.js';
 import { findExact } from './tabs/bag.js';
+import { tileOf, tileEl } from './tile.js';
+import { pickList } from './picks.js';
 import { descNames } from './desc.js';
 import { normCode, showCode, cardOf, PARTY_KEY, PARTY_MAX } from '../store/party.js';
 const COIN_ORDER = ['pp', 'gp', 'ep', 'sp', 'cp'];
@@ -467,38 +469,27 @@ export function mountParty(app, ctx, link) {
         const paint = () => ctx.drawer.show({
             title: 'Положить в запасы',
             body: (box) => {
-                var _a, _b, _c, _d, _e, _f, _g, _h;
+                var _a;
                 if (note)
                     box.append(el('p', 'party-net', note));
                 const mine = (((_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.items) || []).filter((it) => !it.eq && !it.hid && !it.curse);
                 if (mine.length) {
                     box.append(el('h3', 'party-h', 'Из своей сумки'));
-                    const list = el('div', 'party-pick');
-                    for (const it of mine) {
-                        const name = it.id !== undefined ? ((_d = (_c = (_b = ctx.rules.items) === null || _b === void 0 ? void 0 : _b.get) === null || _c === void 0 ? void 0 : _c.call(_b, it.id)) === null || _d === void 0 ? void 0 : _d.n) || it.id : it.name;
-                        const b = btn('party-pick-b', () => {
+                    box.append(pickList('party.bag', mine.map((it) => {
+                        var _a, _b, _c;
+                        const name = it.id !== undefined ? ((_c = (_b = (_a = ctx.rules.items) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, it.id)) === null || _c === void 0 ? void 0 : _c.n) || it.id : it.name;
+                        const t = tileEl(tileOf(ctx, { kind: 'item', it }), () => {
                             var _a;
                             return change({ stock: { k: (_a = it.id) !== null && _a !== void 0 ? _a : 'n:' + String(name).toLowerCase(), ...(it.id !== undefined ? { id: it.id } : {}), name, d: 1 }, note: `${name} — из своей сумки в запасы` }, () => {
                                 ctx.play({ t: 'item.drop', uid: it.uid, n: 1 });
                                 ctx.redraw();
                             });
-                        });
-                        b.append(el('span', '', name), el('small', '', `у вас ${(_e = it.n) !== null && _e !== void 0 ? _e : 1}`));
-                        list.append(b);
-                    }
-                    box.append(list);
+                        }, { cls: 'party-pick-b' });
+                        return { el: t, n: name };
+                    })));
                 }
                 box.append(el('h3', 'party-h', 'Партия нашла'));
-                const list = el('div', 'party-pick');
-                for (const id of QUICK) {
-                    const n = (_h = (_g = (_f = ctx.rules.items) === null || _f === void 0 ? void 0 : _f.get) === null || _g === void 0 ? void 0 : _g.call(_f, id)) === null || _h === void 0 ? void 0 : _h.n;
-                    if (!n)
-                        continue;
-                    const b = btn('party-pick-b', () => change({ stock: { k: id, id, name: n, d: 1 }, note: `партия нашла: ${n}` }));
-                    b.append(el('span', '', n), el('small', '', '+1'));
-                    list.append(b);
-                }
-                box.append(list);
+                box.append(pickList('party.quick', QUICK.map((id) => { var _a, _b; return (_b = (_a = ctx.rules.items) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, id); }).filter(Boolean).map((rec) => ({ el: tileEl(tileOf(ctx, { kind: 'ware', rec }), () => change({ stock: { k: rec.id, id: rec.id, name: rec.n, d: 1 }, note: `партия нашла: ${rec.n}` }), { cls: 'party-pick-b' }), n: rec.n }))));
                 const own = el('div', 'party-own ctl-row');
                 const inp = (el('input', 'party-in'));
                 inp.placeholder = 'Своё название';

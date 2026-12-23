@@ -241,6 +241,7 @@ const RUN = {
     'insp.set': things.inspSet,
     'house.set': things.houseSet,
     'mode.set': things.modeSet,
+    'prep.set': time.prepSet,
     'who.about': things.whoAbout,
     'who.set': things.whoSet,
     'note.set': things.noteSet,
@@ -289,6 +290,7 @@ export function apply(hero, cmd, rulesIn, env = {}) {
     const c = new Ctx(hero, rules, env);
     try {
         run(c, cmd);
+        time.prepTidy(c, cmd);
         life.concTidy(c);
         foes.foesTidy(c, hero.state);
         things.itemResTidy(c, hero);

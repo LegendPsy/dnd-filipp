@@ -1,0 +1,191 @@
+// СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
+// Исходник: engine/ui/picks.js
+import { el, btn } from './tabs/parts.js';
+import { lineIcon } from './icons.js';
+import { markHead } from './marks.js';
+import { markPlace, wholeWords, hintAlts } from './place.js';
+import { tileEl, tileOf } from './tile.js';
+import { num } from './words.js';
+export const FIND_FROM = 14;
+const TILE_WORDS = 34;
+const plain = (s) => String(s || '').toLowerCase().replace(/ё/g, 'е').trim();
+export function findBox(hint, onInput, o = {}) {
+    const look = el('label', 'b2-look pk-look');
+    const inp = (el('input', 'b2-q' + (o.cls ? ' ' + o.cls : '')));
+    inp.type = 'search';
+    inp.placeholder = hint;
+    inp.autocomplete = 'off';
+    inp.setAttribute('aria-label', o.label || hint);
+    inp.value = o.value || '';
+    inp.addEventListener('input', () => onInput(inp.value));
+    look.append(lineIcon('act-search', 'b2-look-ic'), inp);
+    return { el: look, inp };
+}
+export function tray(id, tiles = []) {
+    const t = markPlace(el('div', 'pk-tray ft-new'), id);
+    t.append(...tiles);
+    return t;
+}
+export function pickHead(title, n) {
+    const h = el('h3', 'm2-h b2-h pk-h');
+    h.append(el('span', '', title));
+    if (n)
+        h.append(el('span', 'm2-well b2-count', num(n)));
+    return h;
+}
+export function fitTiles(root) {
+    var _a;
+    const hints = ([...root.querySelectorAll('.pk-tray .ft-card-h')]);
+    for (const h of hints) {
+        if (h.dataset.all === undefined)
+            h.dataset.all = (_a = h.dataset.short) !== null && _a !== void 0 ? _a : (h.textContent || '');
+        else if (h.textContent !== h.dataset.all) {
+            h.textContent = h.dataset.all;
+            delete h.dataset.mk;
+            markHead(h);
+        }
+        h.classList.remove('is-2', 'is-gone');
+        h.classList.toggle('is-gone', !h.dataset.all);
+    }
+    wholeWords(root);
+    const short = hints.filter((h) => h.dataset.all && plain(h.textContent || '') !== plain(h.dataset.all));
+    const room = short.filter((h) => { var _a; return ((_a = h.closest('.ft-card')) === null || _a === void 0 ? void 0 : _a.querySelector('.ft-card-nm')).offsetHeight < 20; });
+    for (const h of room) {
+        const all = (h.dataset.all);
+        h.classList.add('is-2');
+        h.classList.remove('is-gone');
+        let ok = false;
+        for (const t of [all, ...hintAlts(all)]) {
+            h.textContent = t;
+            delete h.dataset.mk;
+            markHead(h);
+            ok = h.scrollHeight <= h.clientHeight + 1 && h.scrollWidth <= h.clientWidth + 0.5;
+            if (ok)
+                break;
+        }
+        if (!ok) {
+            h.textContent = '';
+            h.classList.add('is-gone');
+        }
+    }
+}
+export function settle(root) {
+    const go = () => { if (root.isConnected)
+        fitTiles(root); };
+    requestAnimationFrame(go);
+    if (document.fonts && document.fonts.status !== 'loaded')
+        document.fonts.ready.then(() => requestAnimationFrame(go));
+    return root;
+}
+export function setPicked(b, on) {
+    b.classList.toggle('is-on', on);
+    b.setAttribute('aria-pressed', String(on));
+}
+export function pickRow(n, s, onTap, o = {}) {
+    const b = btn('pk-row' + (o.cls ? ' ' + o.cls : ''), onTap);
+    const t = el('span', 'pk-row-t');
+    t.append(el('b', '', n));
+    if (s)
+        t.append(el('span', '', s));
+    b.append(t);
+    if (o.side)
+        b.append(el('span', 'pk-row-s', o.side));
+    return b;
+}
+export function pickList(id, picks, o = {}) {
+    const wrap = el('div', 'pk');
+    const groups = o.groups || [{ key: '' }];
+    const none = el('p', 'pk-none', o.none || 'С таким названием ничего нет.');
+    none.hidden = true;
+    const secs = [];
+    let seek = null;
+    if (o.find !== false && picks.length >= (o.findFrom || FIND_FROM)) {
+        const look = findBox(o.find || 'Найти по названию', (v) => {
+            const words = plain(v).split(/\s+/).filter(Boolean);
+            let any = false;
+            for (const s of secs) {
+                let here = 0;
+                for (const x of s.mine) {
+                    const ok = words.every((w) => plain(x.n).includes(w));
+                    x.el.hidden = !ok;
+                    if (ok)
+                        here += 1;
+                }
+                s.sec.hidden = !here;
+                if (here)
+                    any = true;
+                if (s.fold)
+                    s.open(words.length ? true : s.on);
+            }
+            none.hidden = any;
+        }, { cls: o.findCls });
+        wrap.append(look.el);
+        if (groups.every((g) => g.fold)) {
+            look.el.hidden = true;
+            seek = look.el;
+        }
+    }
+    for (const g of groups) {
+        const mine = picks.filter((x) => (x.g || '') === g.key);
+        if (!mine.length)
+            continue;
+        const sec = el('section', 'pk-sec');
+        sec.dataset.sec = g.key;
+        const list = o.rows ? el('div', 'pk-rows') : tray(`${id}${g.key ? '.' + g.key : ''}`);
+        list.append(...mine.map((x) => x.el));
+        const s = { sec, mine, fold: !!g.fold, on: !g.fold, open: (_on) => { } };
+        if (g.fold && g.title) {
+            const b = btn('pk-fold', () => { s.on = !s.on; s.open(s.on); if (seek)
+                seek.hidden = !s.on; });
+            b.append(el('span', '', g.title), el('span', 'm2-well b2-count', num(mine.length)), el('i', 'pk-fold-v'));
+            s.open = (on) => {
+                const was = list.hidden;
+                list.hidden = !on;
+                b.setAttribute('aria-expanded', String(on));
+                if (was && on)
+                    settle(sec);
+            };
+            s.open(false);
+            sec.append(b, list);
+        }
+        else {
+            if (g.title)
+                sec.append(pickHead(g.title, mine.length));
+            sec.append(list);
+        }
+        secs.push(s);
+        wrap.append(sec);
+    }
+    wrap.append(none);
+    return o.rows ? wrap : settle(wrap);
+}
+export const lvlTitle = (lvl) => (lvl ? `${lvl} круг` : 'Заговоры');
+export function optionPicker(ctx, id, options, chosen, onTap, { top } = {}) {
+    const words = (o) => (o.ok === false ? o.why : o.s || o.why) || '';
+    const spell = (o) => (o.lvl !== undefined ? ctx.rules.spells.get(o.id) : undefined);
+    const spells = options.length > 0 && options.every((o) => spell(o));
+    const rows = !spells && options.some((o) => words(o).length > TILE_WORDS);
+    const split = !spells && options.length >= FIND_FROM && options.some((o) => o.ok !== false);
+    const all = new Map();
+    const picks = options.map((o) => {
+        const tap = () => {
+            const r = onTap(o.id);
+            if (Array.isArray(r))
+                for (const [k, b] of all)
+                    setPicked(b, r.includes(k));
+        };
+        const rec = spell(o);
+        const no = o.ok === false;
+        const b = rows ? pickRow(o.n, words(o), tap, { cls: 'gr-opt' })
+            : rec ? tileEl(tileOf(ctx, { kind: 'book', rec }), tap, { cls: 'gr-opt', lit: true, ...(no && o.why ? { state: o.why } : o.say ? { state: o.say } : {}) })
+                : tileEl(tileOf(ctx, { kind: 'opt', id: o.id, n: o.n, gist: words(o) }), tap, { cls: 'gr-opt' });
+        (b).disabled = no;
+        b.dataset.id = o.id;
+        setPicked(b, chosen.includes(o.id));
+        all.set(o.id, b);
+        return { el: b, n: o.n, g: top && chosen.includes(o.id) ? 'top' : spells ? String(o.lvl) : no && split ? 'no' : '' };
+    });
+    const lvls = [...new Set(options.map((o) => { var _a; return (_a = o.lvl) !== null && _a !== void 0 ? _a : 0; }))].sort((a, b) => a - b);
+    return pickList(id, picks, { rows, findCls: 'gr-find', groups: [...(top ? [{ key: 'top', title: top }] : []),
+            ...(spells ? lvls.map((l) => ({ key: String(l), title: lvlTitle(l) })) : [{ key: '' }, { key: 'no', title: 'Пока нельзя', fold: true }])] });
+}

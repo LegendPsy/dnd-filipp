@@ -112,3 +112,4 @@ const BY_TYPE = {
 };
 export const beingSign = (id, type) => { var _a; return ((_a = BY_ID.find(([, re]) => re.test(id))) === null || _a === void 0 ? void 0 : _a[0]) || BY_TYPE[type || ''] || 'paw-print'; };
 export const beingGlyph = (id, type) => `<svg viewBox="0 0 512 512" aria-hidden="true">${GLYPH[beingSign(id, type)]}</svg>`;
+export const pawGlyph = () => `<svg viewBox="0 0 512 512" aria-hidden="true">${GLYPH['paw-print']}</svg>`;

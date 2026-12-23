@@ -27,7 +27,7 @@ import { mountGear2 } from './tabs/gear2.js';
 import { mountFight, toggleFight, fightTop } from './tabs/fight.js';
 import { heroTop, settingsSheet } from './tabs/top.js';
 import { helpTop } from './tabs/help.js';
-import { mountSummon2 } from './tabs/summon2.js';
+import { mountSummon2, summonHead } from './tabs/summon2.js';
 import { mountField } from './tabs/field.js';
 import { growSheet } from './grow.js';
 import { fitLabels, modeRefresh } from './tabs/parts.js';
@@ -39,7 +39,7 @@ export const TABS = [
     { id: 'fight', n: 'Бой', icon: 'tab-fight', mount: mountFight, top: fightTop },
     { id: 'field', n: 'Поле боя', icon: 'tab-field', mount: mountField, fight: true, archived: true },
     { id: 'bag', n: 'Предметы', icon: 'tab-bag', mount: mountBag2, top: helpTop('bag') },
-    { id: 'summon', n: 'Призванные', icon: 'tab-summon', mount: mountSummon2, sum: true, top: helpTop('summon') },
+    { id: 'summon', n: 'Призванные', icon: 'tab-summon', mount: mountSummon2, sum: true, top: helpTop('summon'), head: summonHead },
     { id: 'gear', n: 'Экипировка', icon: 'tab-gear', mount: mountGear2, top: helpTop('gear'), back: 'bag' },
     { id: 'party', n: 'Партия', icon: 'tab-party', mount: (pane, ctx) => ctx.partyTab(pane), top: helpTop('party') },
 ];
@@ -80,7 +80,12 @@ export function mountSheet(root, opts) {
     const rollOpts = {
         history: () => historySheet(ctx),
         back: () => backRoll(),
-        done: () => { memo = null; },
+        done: () => {
+            memo = null;
+            if (usedCard && !cardWaits())
+                drawer.hide();
+            usedCard = false;
+        },
         boost: {
             model: (spec) => boostModel(rules, spec), apply: (spec, change, kept) => redoRoll(spec, change, kept),
             play: (cmd) => {
@@ -123,6 +128,21 @@ export function mountSheet(root, opts) {
     let useLast = null;
     let useRun = null;
     const USE_CMDS = new Set(['cast', 'use', 'attack', 'summon.attack', 'summon.use']);
+    let usedCard = false;
+    let diceN = 0;
+    const cardWaits = (flow) => {
+        const card = app.querySelector('.drawer-layer .drawer.is-in');
+        return !!app.querySelector('.app-notice:not(.is-off)') || !!(card === null || card === void 0 ? void 0 : card.querySelector('[data-more]')) || (!!flow && !!(card === null || card === void 0 ? void 0 : card.contains(flow)) && flow.hasAttribute('data-pend'));
+    };
+    const closeUsed = () => {
+        const flow = app.querySelector('.drawer-layer .drawer.is-in [data-use-flow]');
+        const n = diceN;
+        queueMicrotask(() => {
+            if (n !== diceN || !drawer.open || (roll2 === null || roll2 === void 0 ? void 0 : roll2.isOpen) || cardWaits(flow))
+                return;
+            drawer.hide();
+        });
+    };
     const useFlowNow = () => {
         if ((globalThis).APP_TRAY_OFF)
             return null;
@@ -136,8 +156,10 @@ export function mountSheet(root, opts) {
     const useSpecOf = (flow) => ({ flow, ...(useInfo.get(flow)), undo: useUndo, done: useDone });
     drawer.watch((what) => {
         roll2 === null || roll2 === void 0 ? void 0 : roll2.endUse();
-        if (what === 'hide')
+        if (what === 'hide') {
             useRun = null;
+            usedCard = false;
+        }
     });
     const tabBtns = {};
     const face = {};
@@ -286,6 +308,7 @@ export function mountSheet(root, opts) {
             const stepsBefore = steps;
             const same = !!memo && !noMemo;
             const flowEl = useFlowNow();
+            const fromCard = (USE_CMDS.has(cmd.t) || cmd.t === 'summon.add') && drawer.open && !(roll2 === null || roll2 === void 0 ? void 0 : roll2.isOpen);
             const cont = (roll2 === null || roll2 === void 0 ? void 0 : roll2.isOpen) && sess ? sess : null;
             const adv0 = adv;
             const ord0 = cont ? cont.ord : new Map();
@@ -294,6 +317,13 @@ export function mountSheet(root, opts) {
             if (!r.no) {
                 if (flowEl && USE_CMDS.has(cmd.t) && (useRun === null || useRun === void 0 ? void 0 : useRun.flow) !== flowEl)
                     useRun = { flow: flowEl, base: before, steps: stepsBefore, adv0 };
+                if (hasDice(r.events))
+                    diceN++;
+                if (fromCard) {
+                    usedCard = true;
+                    if (!hasDice(r.events) && !/attack$/.test(cmd.t))
+                        closeUsed();
+                }
                 j = r.journal;
                 if (cmd.t === 'undo')
                     steps = steps.slice(0, -1);
@@ -338,17 +368,12 @@ export function mountSheet(root, opts) {
         useDock: () => (roll2 === null || roll2 === void 0 ? void 0 : roll2.useDock()) || null,
         useOn: () => !((globalThis).APP_TRAY_OFF),
         useClose() {
-            var _a;
             if (!(roll2 === null || roll2 === void 0 ? void 0 : roll2.useFlow))
                 return;
-            const after = (_a = useInfo.get(roll2.useFlow)) === null || _a === void 0 ? void 0 : _a.after;
             memo = null;
             roll2.endUse();
             useRun = null;
-            if (after)
-                after('done');
-            else
-                drawer.hide();
+            drawer.hide();
         },
         trayAsk: (list) => rollWin().ask(list),
         trayNames: (map) => { if (roll2 === null || roll2 === void 0 ? void 0 : roll2.isOpen)
@@ -495,7 +520,7 @@ export function mountSheet(root, opts) {
         head.hidden = own;
         pane.replaceChildren();
         if (t.top)
-            pane.append(heroTop(ctx, t.top(ctx)));
+            pane.append((t.head || heroTop)(ctx, t.top(ctx)));
         if (t.mount)
             t.mount(pane, ctx);
         else
@@ -668,23 +693,18 @@ export function mountSheet(root, opts) {
             party === null || party === void 0 ? void 0 : party.touch();
             magic === null || magic === void 0 ? void 0 : magic.refresh();
         }
-        const after = u ? (_c = useInfo.get(u.flow)) === null || _c === void 0 ? void 0 : _c.after : undefined;
-        if (after) {
+        const undone = u ? (_c = useInfo.get(u.flow)) === null || _c === void 0 ? void 0 : _c.undone : undefined;
+        if (undone) {
             draw();
-            after('undo');
+            undone();
             return;
         }
         drawer.hide();
         draw();
     }
     function useDone() {
-        var _a;
-        const after = useRun ? (_a = useInfo.get(useRun.flow)) === null || _a === void 0 ? void 0 : _a.after : undefined;
         useRun = null;
-        if (after)
-            after('done');
-        else
-            drawer.hide();
+        drawer.hide();
     }
     function backRoll() {
         var _a, _b;

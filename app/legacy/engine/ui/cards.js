@@ -1,7 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/cards.js
 const EDGE = 8;
-const GAP = 6;
+const GAP = 8;
 const MAX_W = 480;
 const GLANCE_MIN = 236;
 const CLIP_MIN = 112;
@@ -15,6 +15,16 @@ const boxOf = (n) => {
     const r = n.getBoundingClientRect();
     return { l: r.left, t: r.top, r: r.right, b: r.bottom };
 };
+const restBox = (n) => {
+    const b = boxOf(n);
+    if (!(n instanceof HTMLElement))
+        return b;
+    const k = (b.r - b.l) / (n.offsetWidth || 1);
+    if (!(k > 0.9 && k < 0.999))
+        return b;
+    const x = (b.l + b.r) / 2, y = (b.t + b.b) / 2, w = n.offsetWidth / 2, h = n.offsetHeight / 2;
+    return { l: x - w, t: y - h, r: x + w, b: y + h };
+};
 export function watchTaps(doc) {
     const w = (doc.defaultView);
     if (!w || w.__appTaps)
@@ -25,7 +35,7 @@ export function watchTaps(doc) {
         if (!t)
             return;
         tap.el = t;
-        tap.box = boxOf(t);
+        tap.box = restBox(t);
         const p = (e);
         if (typeof p.clientX === 'number' && (p.clientX || p.clientY)) {
             tap.x = p.clientX;
@@ -42,12 +52,12 @@ export function tapAnchor(layer) {
     const f = forced;
     forced = null;
     if (f && Date.now() - f.at < TAP_AGE && f.el.isConnected && !layer.contains(f.el))
-        return { el: f.el, box: boxOf(f.el) };
+        return { el: f.el, box: restBox(f.el) };
     if (!tap.el || !tap.box || Date.now() - tap.at > TAP_AGE)
         return null;
     if (layer.contains(tap.el))
         return null;
-    const box = tap.el.isConnected ? boxOf(tap.el) : tap.box;
+    const box = tap.el.isConnected ? restBox(tap.el) : tap.box;
     if (box.r - box.l < 1 || box.b - box.t < 1)
         return null;
     return { el: tap.el, box };
@@ -122,6 +132,7 @@ export function placeCard(layer, sec, body, more, st) {
     const w = Math.min(vw - EDGE * 2, MAX_W);
     const a = st.anchor ? { l: st.anchor.l - L.left, t: st.anchor.t - L.top, r: st.anchor.r - L.left, b: st.anchor.b - L.top } : null;
     const x = a ? Math.max(EDGE, Math.min((a.l + a.r) / 2 - w / 2, vw - w - EDGE)) : (vw - w) / 2;
+    const y = body.scrollTop;
     const was = sec.getBoundingClientRect();
     sec.style.setProperty('--cx', `${x}px`);
     sec.style.setProperty('--cw', `${w}px`);
@@ -185,6 +196,8 @@ export function placeCard(layer, sec, body, more, st) {
         sec.style.bottom = 'auto';
         sec.style.top = `${Math.round(top)}px`;
     }
+    if (y && body.scrollTop !== y)
+        body.scrollTop = y;
     st.side = (side);
     st.top = top;
     sec.dataset.side = side;

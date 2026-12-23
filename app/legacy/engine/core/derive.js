@@ -37,7 +37,7 @@ export function attunedCount(hero, rules) {
     return items + infused;
 }
 export function derive(hero, rulesIn, opt = {}) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _0, _1, _2, _3, _4, _5, _6, _7, _8, _9, _10, _11, _12, _13, _14, _15, _16, _17, _18, _19, _20, _21, _22, _23, _24, _25, _26, _27, _28, _29, _30, _31, _32, _33, _34, _35, _36, _37, _38, _39, _40, _41, _42, _43, _44, _45, _46, _47, _48, _49, _50, _51, _52, _53, _54, _55, _56, _57, _58, _59, _60, _61, _62, _63, _64, _65, _66, _67, _68, _69, _70, _71, _72, _73, _74, _75, _76, _77, _78, _79, _80, _81, _82, _83, _84, _85, _86, _87, _88, _89, _90, _91, _92, _93, _94, _95, _96, _97, _98, _99, _100, _101;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _0, _1, _2, _3, _4, _5, _6, _7, _8, _9, _10, _11, _12, _13, _14, _15, _16, _17, _18, _19, _20, _21, _22, _23, _24, _25, _26, _27, _28, _29, _30, _31, _32, _33, _34, _35, _36, _37, _38, _39, _40, _41, _42, _43, _44, _45, _46, _47, _48, _49, _50, _51, _52, _53, _54, _55, _56, _57, _58, _59, _60, _61, _62, _63, _64, _65, _66, _67, _68, _69, _70, _71, _72, _73, _74, _75, _76, _77, _78, _79, _80, _81, _82, _83, _84, _85, _86, _87, _88, _89, _90, _91, _92, _93, _94, _95, _96, _97, _98, _99, _100, _101, _102;
     const rules = (rulesIn === null || rulesIn === void 0 ? void 0 : rulesIn.classes) instanceof Map ? rulesIn : makeRules(rulesIn);
     const report = new Report();
     const w = walkHero(hero, rules, report);
@@ -955,8 +955,9 @@ export function derive(hero, rulesIn, opt = {}) {
             opts.push('dex');
         let ab = opts.reduce((best, a) => (mod[a] > mod[best] ? a : best), opts[0]);
         let abv = mod[ab];
+        const mine = { with: (_71 = x.it.id) !== null && _71 !== void 0 ? _71 : x.it.base, ...(baseOf(x) !== undefined ? { base: baseOf(x) } : {}) };
         if (range === 'melee') {
-            for (const e of bag.get('weapon.ab', undefined, hpOk)) {
+            for (const e of bag.get('weapon.ab', mine, hpOk)) {
                 if (e.src.kind === 'spell' && !(st.act || []).some((a) => { var _a; return a.id === e.src.id && (!((_a = a.opts) === null || _a === void 0 ? void 0 : _a.uid) || a.opts.uid === x.it.uid); }))
                     continue;
                 const v = val(e);
@@ -968,7 +969,7 @@ export function derive(hero, rulesIn, opt = {}) {
         }
         const prof = weaponProf(x);
         const atkSet = new Set(['weapon', range]);
-        const ctx = { atk: atkSet, weapon: props, ab: ab === 'spell' ? undefined : ab, prof, type: [wp.t], with: (_71 = x.it.id) !== null && _71 !== void 0 ? _71 : x.it.base, ...(baseOf(x) !== undefined ? { base: baseOf(x) } : {}) };
+        const ctx = { atk: atkSet, weapon: props, ab: ab === 'spell' ? undefined : ab, prof, type: [wp.t], with: (_72 = x.it.id) !== null && _72 !== void 0 ? _72 : x.it.base, ...(baseOf(x) !== undefined ? { base: baseOf(x) } : {}) };
         const loc = local.get(x.it.uid) || [];
         const plus = (k) => [k, ...['all', 'weapon', range, `${range}-weapon`].map((t) => `${k}.${t}`)];
         const locSum = (k) => loc.filter((e) => plus(k).includes(e.k)).reduce((s, e) => s + val(e), 0);
@@ -981,7 +982,7 @@ export function derive(hero, rulesIn, opt = {}) {
         const atkBonus = ['all', 'weapon', range, `${range}-weapon`].reduce((s, t) => s + sum(`atk.${t}`, ctx), 0) + locSum('atk');
         const dmgBonus = ['all', 'weapon', range, `${range}-weapon`].reduce((s, t) => s + sum(`dmg.${t}`, ctx), 0) + locSum('dmg');
         let die = toDice(hand === 'both' && wp.vers ? wp.vers : wp.d, {});
-        const dieFor = bag.get('weapon.die', undefined, hpOk).filter((e) => e.src.kind !== 'spell' || (st.act || []).some((a) => { var _a; return a.id === e.src.id && (!((_a = a.opts) === null || _a === void 0 ? void 0 : _a.uid) || a.opts.uid === x.it.uid); }));
+        const dieFor = bag.get('weapon.die', mine, hpOk).filter((e) => e.src.kind !== 'spell' || (st.act || []).some((a) => { var _a; return a.id === e.src.id && (!((_a = a.opts) === null || _a === void 0 ? void 0 : _a.uid) || a.opts.uid === x.it.uid); }));
         const minDie = range === 'melee' && dieFor.length ? Math.max(...dieFor.map(val)) : undefined;
         if (minDie && die.dice.length === 1 && die.dice[0].d < minDie)
             die = { dice: [{ n: die.dice[0].n, d: minDie }], k: die.k };
@@ -995,7 +996,7 @@ export function derive(hero, rulesIn, opt = {}) {
             const tAb = impro ? 'dex' : ab === 'spell' ? opts.reduce((best, a) => (mod[a] > mod[best] ? a : best), opts[0]) : ab;
             const tProf = impro ? flag('improvised.prof') : prof;
             const tKeys = ['all', 'weapon', 'ranged', 'ranged-weapon'];
-            const tctx = { atk: new Set(['weapon', 'ranged', 'throw']), weapon: impro ? new Set() : props, ab: tAb, prof: tProf, type: [wp.t], with: (_72 = x.it.id) !== null && _72 !== void 0 ? _72 : x.it.base, ...(baseOf(x) !== undefined ? { base: baseOf(x) } : {}) };
+            const tctx = { atk: new Set(['weapon', 'ranged', 'throw']), weapon: impro ? new Set() : props, ab: tAb, prof: tProf, type: [wp.t], with: (_73 = x.it.id) !== null && _73 !== void 0 ? _73 : x.it.base, ...(baseOf(x) !== undefined ? { base: baseOf(x) } : {}) };
             const tPlus = (k) => [k, ...tKeys.map((t) => `${k}.${t}`)];
             const tLoc = (k) => (impro ? 0 : loc.filter((e) => tPlus(k).includes(e.k)).reduce((s, e) => s + val(e), 0));
             let tDie = toDice(impro ? '1d4' : wp.d, {});
@@ -1019,7 +1020,7 @@ export function derive(hero, rulesIn, opt = {}) {
             };
         }
         attacks.push({
-            with: (_74 = (_73 = x.it.id) !== null && _73 !== void 0 ? _73 : x.it.base) !== null && _74 !== void 0 ? _74 : x.it.uid, ...(baseOf(x) !== undefined ? { base: baseOf(x) } : {}), uid: x.it.uid, n: (_76 = (_75 = x.rec) === null || _75 === void 0 ? void 0 : _75.n) !== null && _76 !== void 0 ? _76 : x.it.name, kind: 'weapon', range,
+            with: (_75 = (_74 = x.it.id) !== null && _74 !== void 0 ? _74 : x.it.base) !== null && _75 !== void 0 ? _75 : x.it.uid, ...(baseOf(x) !== undefined ? { base: baseOf(x) } : {}), uid: x.it.uid, n: (_77 = (_76 = x.rec) === null || _76 === void 0 ? void 0 : _76.n) !== null && _77 !== void 0 ? _77 : x.it.name, kind: 'weapon', range,
             hit: abv + (prof ? pb : 0) + atkBonus,
             dmg: diceText({ dice: die.dice, k: die.k + abDmg + dmgBonus }),
             t: wp.t, ab, prof, eq: x.it.eq, hand, props: [...props],
@@ -1032,7 +1033,7 @@ export function derive(hero, rulesIn, opt = {}) {
             ...(offNoMod ? { offNoMod: true } : {}),
             reach: range === 'melee' ? (props.has('reach') ? 10 : 5) : undefined, rng: wp.rng,
             crit: Math.min(critOf(ctx), ...loc.filter((e) => e.k === 'crit.range').map(val)), critDice: sum('crit.dice', ctx) + locSum('crit.dice'),
-            magic: !!((_77 = x.rec) === null || _77 === void 0 ? void 0 : _77.magic) || flag('atk.magic', ctx) || loc.some((e) => e.k === 'atk.magic'),
+            magic: !!((_78 = x.rec) === null || _78 === void 0 ? void 0 : _78.magic) || flag('atk.magic', ctx) || loc.some((e) => e.k === 'atk.magic'),
             ...withExtra([...extraDice(['all', 'weapon', range, `${range}-weapon`], ctx), ...locExtra]),
             ...(flag('power.attack', ctx) ? { power: true } : {}),
             ...(flag('dmg.savage', ctx) ? { savage: true } : {}),
@@ -1044,7 +1045,7 @@ export function derive(hero, rulesIn, opt = {}) {
         const ut = Object.keys(D.DAMAGE).find((t) => flag(`unarmed.type.${t}`)) || 'blunt';
         const ctx = { atk: new Set(['melee', 'weapon', 'unarmed']), ab: uab, prof: true, type: [ut] };
         const keys = ['all', 'weapon', 'melee', 'melee-weapon', 'unarmed'];
-        const ud = Math.max((_78 = most('unarmed.die', ctx)) !== null && _78 !== void 0 ? _78 : 0, martialDie !== null && martialDie !== void 0 ? martialDie : 0) || undefined;
+        const ud = Math.max((_79 = most('unarmed.die', ctx)) !== null && _79 !== void 0 ? _79 : 0, martialDie !== null && martialDie !== void 0 ? martialDie : 0) || undefined;
         attacks.push({
             with: 'unarmed', kind: 'unarmed', range: 'melee', reach: 5, ab: uab, prof: true,
             hit: mod[uab] + pb + keys.reduce((s, t) => s + sum(`atk.${t}`, ctx), 0),
@@ -1063,7 +1064,7 @@ export function derive(hero, rulesIn, opt = {}) {
     };
     const ctxOf = (s, rec) => ({ spell: true, spellId: s.id, cls: s.cls, lvl: rec.lvl, school: rec.school });
     const atkSeen = new Set();
-    const shotNow = (_79 = hero.state) === null || _79 === void 0 ? void 0 : _79.shot;
+    const shotNow = (_80 = hero.state) === null || _80 === void 0 ? void 0 : _80.shot;
     let shot;
     for (const s of ([...spellList, ...(shotNow ? [{ ...shotNow.own, id: shotNow.spell, shot: true }] : [])])) {
         const rec = rules.spells.get(s.id);
@@ -1088,7 +1089,7 @@ export function derive(hero, rulesIn, opt = {}) {
         const row = {
             with: s.id, kind: 'spell', cls: s.cls, lvl: rec.lvl, range,
             hit: rec.atk ? s.atk : undefined,
-            dc: rec.save ? s.dc : undefined, save: (_80 = rec.save) === null || _80 === void 0 ? void 0 : _80.ab, half: ((_81 = rec.save) === null || _81 === void 0 ? void 0 : _81.half) || (rec.lvl === 0 && rec.save && rec.dmg && flag('save.half.cantrip')) || undefined,
+            dc: rec.save ? s.dc : undefined, save: (_81 = rec.save) === null || _81 === void 0 ? void 0 : _81.ab, half: ((_82 = rec.save) === null || _82 === void 0 ? void 0 : _82.half) || (rec.lvl === 0 && rec.save && rec.dmg && flag('save.half.cantrip')) || undefined,
             far: farOf(s.id, ctxOf(s, rec)),
             dmg: dmg.map((d) => d.d).join(' + ') || undefined,
             t: dmg.length === 1 ? dmg[0].t : dmg.map((d) => d.t),
@@ -1100,7 +1101,7 @@ export function derive(hero, rulesIn, opt = {}) {
         else
             attacks.push(row);
     }
-    const attacksPerAction = Math.max(1, (_82 = most('attacks')) !== null && _82 !== void 0 ? _82 : 1);
+    const attacksPerAction = Math.max(1, (_83 = most('attacks')) !== null && _83 !== void 0 ? _83 : 1);
     const acts = [];
     const actView = (a, ow) => {
         var _a, _b, _c, _d, _e, _f;
@@ -1180,12 +1181,12 @@ export function derive(hero, rulesIn, opt = {}) {
         for (const a of x.rec.acts || []) {
             const v = { ...actView(a, { kind: 'item', id: x.rec.id, uid: x.it.uid, n: x.rec.n }), item: x.it.uid };
             if (a.spell)
-                Object.assign(v, { n: (_83 = a.n) !== null && _83 !== void 0 ? _83 : (_84 = rules.spells.get(a.spell)) === null || _84 === void 0 ? void 0 : _84.n, ...(a.dc !== undefined ? { dc: a.dc } : {}), ...(a.hit !== undefined ? { hit: a.hit } : {}), ...(a.slot !== undefined ? { slot: a.slot } : {}) });
+                Object.assign(v, { n: (_84 = a.n) !== null && _84 !== void 0 ? _84 : (_85 = rules.spells.get(a.spell)) === null || _85 === void 0 ? void 0 : _85.n, ...(a.dc !== undefined ? { dc: a.dc } : {}), ...(a.hit !== undefined ? { hit: a.hit } : {}), ...(a.slot !== undefined ? { slot: a.slot } : {}) });
             acts.push(v);
         }
     }
     for (const e of selfEff) {
-        const spent = !!((_85 = e.a.opts) === null || _85 === void 0 ? void 0 : _85.spent);
+        const spent = !!((_86 = e.a.opts) === null || _86 === void 0 ? void 0 : _86.spent);
         for (const a of e.eff.acts || []) {
             if ((a.next && spent) || (a.after && !spent))
                 continue;
@@ -1198,14 +1199,14 @@ export function derive(hero, rulesIn, opt = {}) {
         if (o.f.hook && !(o.f.hook in hooks))
             hooks[o.f.hook] = o.f.id;
     for (const v of acts) {
-        const a = (_86 = rules.acts.get(v.id)) === null || _86 === void 0 ? void 0 : _86.a;
-        if (!(a === null || a === void 0 ? void 0 : a.atk) || !((_87 = a.dmg) === null || _87 === void 0 ? void 0 : _87.length) || a.cost === 'auto')
+        const a = (_87 = rules.acts.get(v.id)) === null || _87 === void 0 ? void 0 : _87.a;
+        if (!(a === null || a === void 0 ? void 0 : a.atk) || !((_88 = a.dmg) === null || _88 === void 0 ? void 0 : _88.length) || a.cost === 'auto')
             continue;
         if (a.hit !== undefined && (!v.src || ['item', 'spell', 'creature'].includes(v.src.kind)))
             continue;
         const ow = (v.src);
         const own = a.hit !== undefined;
-        const ownAb = own ? (_88 = /mod\.(str|dex|con|int|wis|cha)\b/.exec(String(a.hit))) === null || _88 === void 0 ? void 0 : _88[1] : undefined;
+        const ownAb = own ? (_89 = /mod\.(str|dex|con|int|wis|cha)\b/.exec(String(a.hit))) === null || _89 === void 0 ? void 0 : _89[1] : undefined;
         const range = a.atk.startsWith('melee') ? 'melee' : 'ranged';
         const spellAtk = a.atk.endsWith('-spell');
         const props = new Set((a.props || []));
@@ -1222,17 +1223,17 @@ export function derive(hero, rulesIn, opt = {}) {
         if (a.moreAtk)
             row.moreAtk = a.moreAtk;
         if (a.rep !== undefined)
-            row.rep = (_89 = calc(a.rep, ow)) !== null && _89 !== void 0 ? _89 : 1;
+            row.rep = (_90 = calc(a.rep, ow)) !== null && _90 !== void 0 ? _90 : 1;
         if (range === 'melee')
-            row.reach = (_90 = a.reach) !== null && _90 !== void 0 ? _90 : 5;
-        const rng = (_91 = a.rng) !== null && _91 !== void 0 ? _91 : (range === 'ranged' && typeof a.range === 'number' ? [a.range, a.range] : undefined);
+            row.reach = (_91 = a.reach) !== null && _91 !== void 0 ? _91 : 5;
+        const rng = (_92 = a.rng) !== null && _92 !== void 0 ? _92 : (range === 'ranged' && typeof a.range === 'number' ? [a.range, a.range] : undefined);
         if (rng && range === 'ranged')
             row.rng = rng;
         const rest = (c) => a.dmg.slice(1).map((d) => ({ d: dice(d.d, ow), t: tOf(d), from: v.id, n: v.n })).filter((x) => x.d).concat(extraDice(keys, c));
         if (spellAtk) {
             const cst = (ow.cls && casting[ow.cls]) || Object.values(casting)[0];
             const ctx = { atk: new Set(['spell', range]), weapon: new Set(), type: [t], with: v.id };
-            row.hit = own ? ((_92 = calc(a.hit, ow)) !== null && _92 !== void 0 ? _92 : 0) + sum('spell.atk', { spell: true, cls: ow.cls }) : cst ? cst.atk : pb;
+            row.hit = own ? ((_93 = calc(a.hit, ow)) !== null && _93 !== void 0 ? _93 : 0) + sum('spell.atk', { spell: true, cls: ow.cls }) : cst ? cst.atk : pb;
             if (own ? ownAb : cst)
                 row.ab = own ? ownAb : cst.ab;
             row.dmg = dice(a.dmg[0].d, ow, undefined, keys.reduce((s2, k) => s2 + sum(`dmg.${k}`, ctx), 0));
@@ -1252,7 +1253,7 @@ export function derive(hero, rulesIn, opt = {}) {
             const plus = (k, ks, c) => ks.reduce((s2, x) => s2 + sum(`${k}.${x}`, c), 0);
             row.ab = ab;
             row.prof = prof;
-            const abHit = own ? (_93 = calc(a.hit, ow)) !== null && _93 !== void 0 ? _93 : 0 : mod[ab] + pb;
+            const abHit = own ? (_94 = calc(a.hit, ow)) !== null && _94 !== void 0 ? _94 : 0 : mod[ab] + pb;
             const abDmg = own ? 0 : mod[ab];
             row.hit = abHit + plus('atk', keys, ctx);
             row.dmg = dice(a.dmg[0].d, ow, undefined, abDmg + plus('dmg', keys, ctx));
@@ -1308,7 +1309,7 @@ export function derive(hero, rulesIn, opt = {}) {
             no[a] = true;
     const sheet = {
         id: hero.id,
-        name: (_94 = hero.who) === null || _94 === void 0 ? void 0 : _94.name,
+        name: (_95 = hero.who) === null || _95 === void 0 ? void 0 : _95.name,
         lvl,
         pb,
         levels: { ...w.levels },
@@ -1334,10 +1335,10 @@ export function derive(hero, rulesIn, opt = {}) {
         paused,
         exh,
         no,
-        conc: (_95 = st.conc) !== null && _95 !== void 0 ? _95 : null,
-        insp: (_96 = st.insp) !== null && _96 !== void 0 ? _96 : 0,
+        conc: (_96 = st.conc) !== null && _96 !== void 0 ? _96 : null,
+        insp: (_97 = st.insp) !== null && _97 !== void 0 ? _97 : 0,
         inspReroll: inspReroll(hero, rules),
-        death: (_97 = st.death) !== null && _97 !== void 0 ? _97 : { ok: 0, fail: 0 },
+        death: (_98 = st.death) !== null && _98 !== void 0 ? _98 : { ok: 0, fail: 0 },
         spellcasting,
         book,
         slots,
@@ -1369,7 +1370,7 @@ export function derive(hero, rulesIn, opt = {}) {
         hdHealMul: mul('hd.heal.mul'),
         warn,
         hints: bag.hints.map((e) => ({ k: e.k, v: e.v, if: e.if, ask: e.ask, roll: e.roll, src: e.src })),
-        house: (_99 = (_98 = hero.house) === null || _98 === void 0 ? void 0 : _98.rules) !== null && _99 !== void 0 ? _99 : {},
+        house: (_100 = (_99 = hero.house) === null || _99 === void 0 ? void 0 : _99.rules) !== null && _100 !== void 0 ? _100 : {},
         form: (null),
         problems,
         changes: bag,
@@ -1381,7 +1382,7 @@ export function derive(hero, rulesIn, opt = {}) {
         sheet.passive[s] = passiveOf(sheet, s, sum(`passive.${s}`));
     if (st.form)
         sheet.form = formSheet(sheet, st.form, rules, { calc, dice, sum, flag, most, mul, varsFor, sctx, subst, bag });
-    if (st.form && ((_101 = (_100 = rules.spells.get(st.form.via)) === null || _100 === void 0 ? void 0 : _100.form) === null || _101 === void 0 ? void 0 : _101.kind) === 'shape')
+    if (st.form && ((_102 = (_101 = rules.spells.get(st.form.via)) === null || _101 === void 0 ? void 0 : _101.form) === null || _102 === void 0 ? void 0 : _102.kind) === 'shape')
         sheet.flags.castForm = true;
     if (shot)
         sheet.shot = shot;
