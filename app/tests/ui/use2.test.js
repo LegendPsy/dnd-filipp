@@ -1,0 +1,409 @@
+// Окно применения версии 2.0 (Алексей 2026-12-23: «когда я начинаю использовать что-то, например заклинание Палящий луч,
+// то всё должно постоянно на одном экране сохранять всё, что связано с этим заклинанием… не должно быть так, что ты
+// используешь что-то для усиления броска, а потом у тебя всё закрывается… если ты не завершил применение, а ты нажал
+// на закрыть, то нужно предупредить… не должно быть так, что две кнопки на экране делают одно и то же… плитки везде
+// должны быть одинаковые»). Код: engine/ui/roll2.js (окно), engine/ui/sheet.js (память кубиков, «Отменить всё»),
+// engine/ui/tabs/fight.js (шаги атаки, лучей, заклинаний и умений).
+//  — от нажатия до урона одно окно: оно ни разу не закрывается, карточка под ним не нужна;
+//  — у каждого дела на экране одна кнопка; «Готово» одно и появляется только в конце;
+//  — закрыть незаконченное нельзя молча: вопрос «Продолжить / Отменить всё / Оборвать здесь»;
+//  — «Отменить всё» возвращает потраченное, кубики после него ложатся теми же числами;
+//  — усиление броска окно не закрывает и чужих кубиков не трогает: у каждого луча свой кубик;
+//  — сверху та же плитка, что на «Бое»; всё помещается на всех телефонах.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { startServer } from '../helpers/server.js';
+import { launch, watchErrors, waitReady } from '../helpers/browser.js';
+import { PHONES } from '../helpers/phones.js';
+import { NOTICE } from '../helpers/notice.js';
+
+/** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
+/** @type {import('playwright').Browser} */ let browser;
+
+before(async () => {
+  server = await startServer();
+  browser = await launch({ tray: true, leave: true });
+});
+after(async () => {
+  await browser?.close();
+  await server?.close();
+});
+
+const SE = PHONES.find((p) => p.file === 'iphone-se') ?? PHONES[0];
+
+/**
+ * Кубики ядра по заказу: 'mid' — без 1 и 20 (к20 даёт 11, 12, 13…), 'crit' — всегда наибольшее.
+ * @param {import('playwright').BrowserContext} ctx @param {'mid'|'crit'} how
+ */
+const fixDice = (ctx, how) => ctx.addInitScript((/** @type {string} */ how) => {
+  let k = 0;
+  const real = crypto.getRandomValues.bind(crypto);
+  crypto.getRandomValues = (/** @type {any} */ a) => {
+    if (!(a instanceof Uint32Array) || a.length !== 1) return real(a);
+    a[0] = how === 'crit' ? 19 : 10 + (k++ % 7);
+    return a;
+  };
+}, how);
+
+/** @param {import('playwright').Page} page @returns {Promise<number>} сколько раз кубики уже легли */
+const lands = (page) => page.evaluate(() => /** @type {any} */ (window).APP_ROLL2_LANDS || 0);
+
+/** Дождаться нового итога: кубики легли ещё раз после `was`. @param {import('playwright').Page} page @param {number} was */
+async function landed(page, was) {
+  await page.waitForFunction((was) => {
+    const w = /** @type {any} */ (window);
+    return (w.APP_ROLL2_LANDS || 0) > was && !w.APP_TRAY?.busy && !!document.querySelector('.r2-res.is-shown');
+  }, was, { timeout: 30000 });
+}
+
+/** Кубик в руке («Бросаю сам») — нажать по полю, рука бросает сама. @param {import('playwright').Page} page */
+async function throwDice(page) {
+  await page.waitForFunction(() => {
+    const t = /** @type {any} */ (window).APP_TRAY;
+    return t?.holding && t.dice.some((/** @type {any} */ d) => d.state === 'hand') && !t.dice.some((/** @type {any} */ d) => d.state === 'in');
+  }, null, { timeout: 15000 });
+  const st = /** @type {{x: number, y: number, width: number, height: number}} */ (await page.locator('.r2-stage').boundingBox());
+  await page.mouse.click(st.x + st.width / 2, st.y + st.height * 0.8);
+}
+
+/** Числа кубиков на листе по порядку. @param {import('playwright').Page} page @returns {Promise<number[]>} */
+const diceValues = (page) => page.evaluate(() => /** @type {any} */ (window).APP_TRAY.dice.map((/** @type {any} */ d) => d.value));
+
+/** Подписи кнопок внизу окна. @param {import('playwright').Page} page */
+const foot = (page) => page.locator('.r2-foot .r2-btn').allInnerTexts();
+
+/** Окно и карточка под ним ушли. @param {import('playwright').Page} page */
+async function allClosed(page) {
+  await page.waitForFunction(() => /** @type {HTMLElement} */ (document.querySelector('.r2-layer')).hidden, null, { timeout: 15000 });
+  await page.waitForSelector('.drawer-layer', { state: 'hidden' });
+}
+
+/** Сколько ячеек II круга потрачено. @param {import('playwright').Page} page */
+const spent2 = (page) => page.locator('.ft-slotbar .tk-slot >> nth=1 >> .pip.is-spent').count();
+
+/**
+ * Страница листа в версии 2.0. @param {{hero?: string, roll?: 'auto'|'self', phone?: any, dice?: 'mid'|'crit'}} [o]
+ */
+async function open(o = {}) {
+  const ctx = await browser.newContext({ ...(o.phone || SE).options, hasTouch: true });
+  if (o.dice) await fixDice(ctx, o.dice);
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(`${server.appUrl}stand/sheet/?${o.hero ? `hero=${o.hero}&` : ''}tab=fight&ui=2&roll=${o.roll || 'auto'}`);
+  await waitReady(page);
+  return { ctx, page, errors };
+}
+
+/** «Палящий луч» ячейкой II круга: три луча. @param {import('playwright').Page} page @param {'all'|'one'} [way] */
+async function castRays(page, way = 'all') {
+  const n = await lands(page);
+  await page.locator('.ft-fields .ft-card[data-atk="scorching-ray"]').click();
+  if (way === 'one') await page.locator('.drawer .mode-b[data-way="one"]').click();
+  await page.locator('.drawer .ft-flow .use-btn').click();
+  await page.locator(`${NOTICE} .slot-tile[data-lvl="2"]`).click();
+  await page.locator('.r2-layer.is-open.is-use').waitFor();
+  await landed(page, n);
+}
+
+/**
+ * Ничего не наезжает и не мельчит в окне применения: шапка, итог, панель, кнопки, вопрос при закрытии.
+ * @param {import('playwright').Page} page @param {string} at
+ */
+async function fits(page, at) {
+  const m = await page.evaluate(() => {
+    const box = (/** @type {Element|null} */ e) => {
+      const r = /** @type {Element} */ (e).getBoundingClientRect();
+      return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, h: r.height, w: r.width };
+    };
+    const q = (/** @type {string} */ s) => document.querySelector(s);
+    const shown = (/** @type {Element} */ e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+    const quit = /** @type {HTMLElement} */ (q('.r2-quit'));
+    return {
+      vw: innerWidth, vh: innerHeight,
+      head: box(q('.r2-head')), panel: box(q('.r2-panel')), foot: box(q('.r2-foot')), dock: box(q('.r2-dock')), zone: box(q('.r2-zone')),
+      tile: box(q('.r2-tile .ft-card')),
+      res: box(q('.r2-res')), rows: [...document.querySelectorAll('.r2-row')].map(box),
+      taps: [...document.querySelectorAll('.r2-foot .r2-btn, .r2-x, .r2-dock button, .r2-quit-b')].filter(shown).map((b) => ({ ...box(b), n: (b.textContent || b.className).trim().slice(0, 24) })),
+      small: [...document.querySelectorAll('.r2-stage *, .r2-dock *, .r2-foot *, .r2-quit *')].filter((n) => n.children.length === 0 && (n.textContent || '').trim() && shown(n) && parseFloat(getComputedStyle(n).fontSize) < 11).map((n) => (n.textContent || '').trim().slice(0, 20)),
+      cut: [...document.querySelectorAll('.r2-foot .r2-btn')].filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => (b.textContent || '').trim()),
+      quit: quit.hidden ? null : box(q('.r2-quit-card')),
+    };
+  });
+  assert.ok(m.tile.left >= 0 && m.tile.right <= m.vw + 1 && m.tile.h >= 44, `${at}: плитка в шапке целиком на экране`);
+  assert.ok(m.head.bottom <= m.panel.top, `${at}: шапка выше панели`);
+  for (const r of m.rows) assert.ok(r.top >= m.head.bottom - 1 && r.bottom <= m.panel.top + 1 && r.left >= 0 && r.right <= m.vw + 1, `${at}: строка броска между шапкой и панелью (${Math.round(r.top)}…${Math.round(r.bottom)}, панель с ${Math.round(m.panel.top)})`);
+  if (!m.rows.length) assert.ok(m.res.bottom <= m.panel.top + 1, `${at}: итог не заходит на панель`);
+  assert.ok(m.panel.bottom <= m.vh + 1 && m.foot.bottom <= m.vh + 1, `${at}: панель и кнопки целиком на экране`);
+  assert.ok(m.dock.h === 0 || (m.dock.top >= m.zone.bottom - 1 && m.dock.bottom <= m.foot.top + 1), `${at}: шаг стоит между зоной усилений и кнопками`);
+  assert.deepEqual(m.small, [], `${at}: текста мельче 11 точек нет`);
+  assert.deepEqual(m.cut, [], `${at}: подписи кнопок не обрезаны`);
+  for (const b of m.taps) {
+    assert.ok(b.h >= 44 && b.w >= 44, `${at}: «${b.n}» не меньше 44 точек (${Math.round(b.w)}×${Math.round(b.h)})`);
+    assert.ok(b.left >= 0 && b.right <= m.vw + 1, `${at}: «${b.n}» целиком на экране`);
+  }
+  if (m.quit) assert.ok(m.quit.top >= 0 && m.quit.bottom <= m.vh && m.quit.left >= 0 && m.quit.right <= m.vw, `${at}: вопрос целиком на экране`);
+}
+
+test('«Палящий луч»: от нажатия до урона одно окно, у каждого дела одна кнопка, «Готово» только в конце', async () => {
+  const { ctx, page, errors } = await open({ dice: 'mid' });
+  // окно ни разу не закрывалось: следим за ним с первой же секунды
+  await page.evaluate(() => {
+    const w = /** @type {any} */ (window);
+    w.USE_CLOSED = 0;
+    new MutationObserver(() => {
+      const l = /** @type {HTMLElement|null} */ (document.querySelector('.r2-layer'));
+      if (l && w.USE_SEEN && (l.hidden || l.classList.contains('is-leaving'))) w.USE_CLOSED++;
+      if (l && !l.hidden && l.classList.contains('is-open')) w.USE_SEEN = true;
+    }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
+  });
+  const tileOn = page.locator('.ft-fields .ft-card[data-atk="scorching-ray"]');
+  const fightTile = { n: await tileOn.locator('.ft-card-nm').innerText(), h: await tileOn.locator('.ft-card-h').innerText() };
+
+  await tileOn.click();
+  // в карточке одна кнопка использования; преимущество и помеху выбирают в окне у кубика, а не здесь
+  assert.equal(await page.locator('.drawer .use-btn').count(), 1);
+  assert.equal(await page.locator('.drawer .mode-adv, .drawer .mode-dis').count(), 0, 'ряда «Помеха / Преимущество» в карточке нет: он в окне');
+  await page.locator('.drawer-close').click();
+  await page.waitForSelector('.drawer-layer', { state: 'hidden' });
+
+  await castRays(page);
+  // сверху та же плитка, что на «Бое»
+  const top = page.locator('.r2-tile .ft-card[data-atk="scorching-ray"]');
+  assert.equal(await top.locator('.ft-card-nm').innerText(), fightTile.n);
+  assert.equal(await top.locator('.ft-card-h').innerText(), fightTile.h, 'подпись плитки та же, что на «Бое»');
+  assert.match(await page.locator('.r2-track').innerText(), /Попадание[\s\S]*Урон/);
+  assert.equal(await page.locator('.r2-track-s.is-on').innerText(), 'Попадание');
+  // три луча, у каждого свой ответ; внизу одно дело — «Все мимо»; «Готово» и «Назад» нет, пока не закончено
+  assert.equal(await page.locator('.r2-row').count(), 3);
+  assert.deepEqual(await page.locator('.r2-dock .ft-ray').allInnerTexts().then((t) => t.map((x) => x.replace(/\s+/g, ' '))), ['Луч 1: 18 мимо', 'Луч 2: 19 мимо', 'Луч 3: 20 мимо']);
+  assert.deepEqual(await foot(page), ['Все мимо']);
+  assert.equal(await page.locator('.r2-x').isVisible(), true, 'крестик есть, пока применение не закончено');
+  // карточка под окном не нажимается: всё применение здесь
+  assert.equal(await page.evaluate(() => !!document.elementFromPoint(innerWidth - 30, innerHeight / 2)?.closest('.r2-layer')), true);
+  await fits(page, 'лучи');
+
+  // попали первый и третий
+  await page.locator('.r2-dock .ft-ray[data-ray="1"]').click();
+  await page.locator('.r2-dock .ft-ray[data-ray="3"]').click();
+  assert.match(await page.locator('.r2-dock .ft-ray[data-ray="1"]').innerText(), /попал/);
+  assert.deepEqual(await foot(page), ['Урон 2 лучей разом', 'Урон по очереди']);
+  await fits(page, 'лучи отмечены');
+
+  // закрыть незаконченное молча нельзя
+  await page.locator('.r2-x').click();
+  assert.deepEqual(await page.locator('.r2-quit-b b').allInnerTexts(), ['Продолжить применение', 'Отменить всё', 'Оборвать здесь']);
+  assert.match(await page.locator('.r2-quit-card').innerText(), /Применение не закончено[\s\S]*«Палящий луч»/);
+  await fits(page, 'вопрос');
+  await page.locator('.r2-quit-stay').click();
+  assert.equal(await page.locator('.r2-quit').isHidden(), true);
+  assert.equal(await page.locator('.r2-layer.is-open.is-use').count(), 1, 'применение продолжается');
+
+  // урон в том же окне
+  const n = await lands(page);
+  await page.locator('.r2-foot .r2-step', { hasText: 'Урон 2 лучей разом' }).click();
+  await landed(page, n);
+  assert.equal(await page.locator('.r2-track-s.is-done').count(), 2, 'оба шага пройдены');
+  assert.equal(await page.locator('.r2-row').count(), 2, 'урон двух попавших лучей');
+  assert.equal((await page.locator('.r2-total-l').innerText()).trim(), 'Всего');
+  assert.deepEqual(await foot(page), ['Готово'], 'в конце одна кнопка');
+  assert.equal(await page.locator('.r2-x').isHidden(), true, 'крестика рядом с «Готово» нет: закрывает одна кнопка');
+  assert.equal(await page.evaluate(() => /** @type {any} */ (window).USE_CLOSED), 0, 'окно ни разу не закрывалось по пути');
+  await fits(page, 'урон');
+
+  // ни одна подпись кнопки в окне не повторяется
+  const labels = (await page.locator('.r2-layer button:visible').allInnerTexts()).map((x) => x.trim()).filter(Boolean);
+  assert.equal(new Set(labels).size, labels.length, `кнопки не повторяются: ${labels.join(' | ')}`);
+
+  await page.locator('.r2-done').click();
+  await allClosed(page);
+  assert.equal(await spent2(page), 1, 'ячейка II круга потрачена');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('усиление одного луча окно не закрывает и чужих кубиков не трогает; «Отменить всё» возвращает ячейку, кубики те же', async () => {
+  const { ctx, page, errors } = await open({ dice: 'mid' });
+  await castRays(page);
+  const first = await diceValues(page);
+  assert.equal(first.length, 3);
+  const rows = () => page.locator('.r2-row').allInnerTexts().then((t) => t.map((x) => x.replace(/\s+/g, ' ')));
+  const was = await rows();
+
+  // «Поток хаоса» (преимущество на первый луч) к уже лежащим кубикам: докидывается один к20, остальные лежат как лежали
+  let n = await lands(page);
+  await page.locator('.r2-zone .tb-item', { hasText: 'Поток хаоса' }).click();
+  await page.locator('.r2-zone .tb-apply').click();
+  await landed(page, n);
+  assert.equal(await page.locator('.r2-layer.is-open.is-use').count(), 1, 'окно применения на месте');
+  let d = await diceValues(page);
+  assert.equal(d.length, 4, 'докинут один кубик');
+  for (const v of first) assert.ok(d.includes(v), `кубик ${v} остался на столе`);
+  let now = await rows();
+  assert.equal(now[1], was[1], 'второй луч не изменился');
+  assert.equal(now[2], was[2], 'третий луч не изменился');
+  assert.match(now[0], new RegExp(`\\b${first[0]}\\b`), 'у первого луча его прежний кубик и новый');
+  assert.equal(await page.locator('.r2-dock .ft-ray').count(), 3, 'ответы по лучам на месте');
+
+  // убрать усиление: всё как было
+  n = await lands(page);
+  await page.locator('.r2-zone .tb-item', { hasText: 'Поток хаоса' }).click();
+  await page.locator('.r2-zone .tb-apply').click();
+  await landed(page, n);
+  assert.deepEqual(await diceValues(page), first);
+  assert.deepEqual(await rows(), was);
+
+  // «Отменить всё»: ячейка вернулась, окно и карточка ушли
+  assert.equal(await spent2(page), 1);
+  await page.locator('.r2-x').click();
+  await page.locator('.r2-quit-undo').click();
+  await allClosed(page);
+  assert.equal(await spent2(page), 0, 'ячейка вернулась');
+
+  // те же лучи по одному: у каждого луча его прежний кубик (а не один и тот же у всех и не чужой)
+  await castRays(page, 'one');
+  assert.deepEqual(await diceValues(page), [first[0]], 'первый луч лёг тем же числом');
+  for (const k of [1, 2]) {
+    n = await lands(page);
+    await page.locator('.r2-foot .r2-step', { hasText: `Бросить луч ${k + 1} из 3` }).click();
+    await landed(page, n);
+    assert.deepEqual(await diceValues(page), [first[k]], `луч ${k + 1} лёг своим прежним числом`);
+  }
+  assert.equal(await page.locator('.r2-dock .ft-ray').count(), 3);
+  await fits(page, 'лучи по одному');
+
+  // «Оборвать здесь»: потраченное не возвращается
+  await page.locator('.r2-x').click();
+  await page.locator('.r2-quit-drop').click();
+  await allClosed(page);
+  assert.equal(await spent2(page), 1, 'ячейка осталась потраченной');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('удар оружием, «Бросаю сам»: попадание и урон в одном окне; отмена броска урона окно не закрывает', async () => {
+  const { ctx, page, errors } = await open({ hero: 'berserk', roll: 'self', dice: 'mid', phone: PHONES[0] });
+  let n = await lands(page);
+  await page.locator('.ft-fields .ft-card[data-atk]').first().click();
+  await page.locator('.drawer .ft-flow > .use-btn').click();
+  await page.locator('.r2-layer.is-open.is-use').waitFor();
+  // кубик в руке: числа нет нигде, выход один — «Отменить бросок»
+  await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY?.holding, null, { timeout: 8000 });
+  assert.equal(await page.locator('.r2-res.is-shown').count(), 0, 'до броска числа нет');
+  assert.deepEqual(await foot(page), ['Отменить бросок']);
+  assert.equal(await page.locator('.r2-x').isHidden(), true, 'пока кубик в руке, крестика нет: отмена одна');
+  assert.match(await page.locator('.r2-tile .ft-card-nm').innerText(), /Секира/);
+  await throwDice(page);
+  await landed(page, n);
+  assert.match(await page.locator('.r2-mean').innerText(), /мастеру/);
+  assert.deepEqual(await foot(page), ['Попал', 'Мимо']);
+  assert.equal(await page.locator('.r2-x').isVisible(), true);
+  await fits(page, 'попадание');
+
+  // «Попал»: кубик урона в руке в том же окне; отменили бросок — окно на месте, шаг ждёт
+  await page.locator('.r2-foot .r2-step', { hasText: 'Попал' }).click();
+  await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY?.holding, null, { timeout: 8000 });
+  await page.locator('.r2-foot .r2-cancel').click();
+  await page.locator('.r2-foot .r2-step', { hasText: 'Бросить урон' }).waitFor();
+  assert.equal(await page.locator('.r2-layer.is-open.is-use').count(), 1, 'отмена броска урона применение не обрывает');
+  assert.deepEqual(await foot(page), ['Бросить урон']);
+  assert.equal(await page.locator('.r2-x').isVisible(), true);
+
+  n = await lands(page);
+  await page.locator('.r2-foot .r2-step', { hasText: 'Бросить урон' }).click();
+  await throwDice(page);
+  await landed(page, n);
+  assert.match(await page.locator('.r2-mean').innerText(), /урон/i);
+  assert.deepEqual(await foot(page), ['Готово']);
+  await fits(page, 'урон');
+  await page.locator('.r2-done').click();
+  await allClosed(page);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('«Мимо» заканчивает применение сразу; крит зовёт бросить урон крита в том же окне', async () => {
+  // мимо: окно и карточка уходят сами, лишнего «Готово» нет
+  let o = await open({ hero: 'berserk', dice: 'mid' });
+  let n = await lands(o.page);
+  await o.page.locator('.ft-fields .ft-card[data-atk]').first().click();
+  await o.page.locator('.drawer .ft-flow > .use-btn').click();
+  await landed(o.page, n);
+  await o.page.locator('.r2-foot .r2-step', { hasText: 'Мимо' }).click();
+  await allClosed(o.page);
+  assert.deepEqual(o.errors, []);
+  await o.ctx.close();
+
+  // крит: спрашивать «Попал» незачем — одна кнопка
+  o = await open({ hero: 'berserk', dice: 'crit' });
+  n = await lands(o.page);
+  await o.page.locator('.ft-fields .ft-card[data-atk]').first().click();
+  await o.page.locator('.drawer .ft-flow > .use-btn').click();
+  await landed(o.page, n);
+  assert.match(await o.page.locator('.r2-mean').innerText(), /Критическое попадание/);
+  assert.deepEqual(await foot(o.page), ['Бросить урон крита']);
+  n = await lands(o.page);
+  await o.page.locator('.r2-foot .r2-step').click();
+  await landed(o.page, n);
+  assert.equal((await diceValues(o.page)).length, 4, 'кости урона крита удвоены: 4к12');
+  assert.deepEqual(await foot(o.page), ['Готово']);
+  await fits(o.page, 'урон крита');
+  assert.deepEqual(o.errors, []);
+  await o.ctx.close();
+});
+
+test('умение с кубиком и заклинание без атаки: итог в том же окне, одна кнопка «Готово»', async () => {
+  // «Второе дыхание» воина
+  let o = await open({ hero: 'tortle', dice: 'mid' });
+  let n = await lands(o.page);
+  await o.page.locator('.fight .ft-card[data-act="second-wind"]').click();
+  await o.page.locator('.drawer .use-btn').click();
+  await o.page.locator('.r2-layer.is-open.is-use').waitFor();
+  await landed(o.page, n);
+  assert.match(await o.page.locator('.r2-tile .ft-card-nm').innerText(), /Второе дыхание/);
+  assert.match(await o.page.locator('.r2-dock').innerText(), /Второе дыхание: готово\. Лечение \d+/);
+  assert.deepEqual(await foot(o.page), ['Готово']);
+  assert.equal(await o.page.locator('.r2-x').isHidden(), true);
+  await fits(o.page, 'умение');
+  await o.page.locator('.r2-done').click();
+  await allClosed(o.page);
+  assert.deepEqual(o.errors, []);
+  await o.ctx.close();
+
+  // «Лечение ран» жреца: лечение названо лечением, а не уроном
+  o = await open({ hero: 'life', dice: 'mid' });
+  n = await lands(o.page);
+  await o.page.locator('.fight .ft-card[data-spell="cure-wounds"]').click();
+  await o.page.locator('.drawer .ft-flow .use-btn').click();
+  await o.page.locator(`${NOTICE} .slot-tile[data-lvl="1"]`).click();
+  await o.page.locator('.r2-layer.is-open.is-use').waitFor();
+  await landed(o.page, n);
+  const say = await o.page.locator('.r2-dock').innerText();
+  assert.match(say, /Лечение ран: наложено, ячейка I круга\. Лечение \d+/);
+  assert.doesNotMatch(say, /Урон/);
+  assert.deepEqual(await foot(o.page), ['Готово']);
+  await fits(o.page, 'заклинание');
+  await o.page.locator('.r2-done').click();
+  await allClosed(o.page);
+  assert.deepEqual(o.errors, []);
+  await o.ctx.close();
+});
+
+test('окно применения помещается на всех телефонах: лучи, вопрос при закрытии, урон', async () => {
+  for (const phone of PHONES) {
+    const { ctx, page, errors } = await open({ dice: 'mid', phone });
+    await castRays(page);
+    await fits(page, `${phone.file}, лучи`);
+    await page.locator('.r2-dock .ft-ray[data-ray="2"]').click();
+    await page.locator('.r2-dock .ft-ray[data-ray="3"]').click();
+    await fits(page, `${phone.file}, отмечены`);
+    await page.locator('.r2-x').click();
+    await fits(page, `${phone.file}, вопрос`);
+    await page.locator('.r2-quit-stay').click();
+    const n = await lands(page);
+    await page.locator('.r2-foot .r2-step', { hasText: 'Урон по очереди' }).click();
+    await landed(page, n);
+    await fits(page, `${phone.file}, урон первого луча`);
+    assert.deepEqual(errors, [], phone.file);
+    await ctx.close();
+  }
+});

@@ -548,6 +548,7 @@ export function createDrawer(host) {
   function hide() {
     closeHint();
     if (!open) { pages.length = 0; return; }
+    watcher?.('hide');
     open = false;
     layer.classList.remove('is-open', 'has-stack');
     for (const p of pages) drop(p);
@@ -587,10 +588,13 @@ export function createDrawer(host) {
     layer.hidden = true;
   });
 
+  /** @type {((what: 'show'|'push'|'back'|'hide') => void) | null} */
+  let watcher = null;
   const api = {
     /** Заменить открытую страницу (или открыть шторку). @param {DrawerSpec} spec */
     show(spec) {
       closeHint();
+      watcher?.('show');
       if (!open) {
         for (const p of pages) p.sec.remove();
         pages.length = 0;
@@ -619,6 +623,7 @@ export function createDrawer(host) {
       const t = top();
       if (!open || !t || t.spec?.title === spec.title || pages.some((p) => p.spec?.title === spec.title)) { api.show(spec); return; }
       closeHint();
+      watcher?.('push');
       sink(t); // прошлая сразу перестаёт быть «шторкой»: поиск и нажатия видят только новую
       const p = mkPage();
       pages.push(p);
@@ -629,8 +634,15 @@ export function createDrawer(host) {
     /** Ровно на шаг назад: прошлая страница такой, какой её оставили. Некуда — шторка закрывается. */
     back() {
       if (pages.length < 2) { hide(); return; }
+      watcher?.('back');
       goTo(pages.length - 2);
     },
+    /**
+     * Сообщать листу, что открытая страница сейчас сменится или шторка закроется (зовётся ДО перемены): окно
+     * применения версии 2.0 живёт над своей карточкой и уходит вместе с ней (sheet.js).
+     * @param {((what: 'show'|'push'|'back'|'hide') => void) | null} fn
+     */
+    watch(fn) { watcher = fn; },
     /** Перейти к карточке стопки (0 — самая нижняя), всё над ней снять. @param {number} i */
     goTo(i) { if (i >= 0 && i < pages.length - 1) goTo(i); },
     /** Привязать к листу: справка по названиям берёт из него правила. @param {any} ctx */
