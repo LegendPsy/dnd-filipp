@@ -29,8 +29,8 @@
 // Звука, вибрации, всплывающих уведомлений и мигания нет.
 
 import { createTray3d } from '../body/dice/box3d.js';
-import { shapeFor, splitD100 } from '../body/dice/shapes.js';
-import { drawBoost, drawBoostDone, drawAfter, read, readLink } from './tray-boost.js';
+import { shapeFor, splitD100, SHAPES } from '../body/dice/shapes.js';
+import { drawBoost, drawBoostDone, drawAfter, pairAfter, read, readLink } from './tray-boost.js';
 import { rollMeaning } from './roll-meaning.js';
 import { explainRoll, explainShort } from './roll-explain.js';
 import { DAMAGE } from '../format/dict.js';
@@ -129,7 +129,7 @@ export function mountRoll2(app, opts = {}) {
   stage.append(head, field, res, hint);
   const panel = el('div', 'r2-panel');
   // зона «что применить к броску» — та же, что под лотком версии 1 (её плитки и слова рисует tray-boost.js)
-  const zone = el('section', 'tray-zone r2-zone');
+  const zone = el('section', 'tray-zone r2-zone ft-new');
   zone.setAttribute('aria-label', 'Что можно применить к броску');
   // место шагов применения (окно применения): сюда переезжает узел шагов из карточки и живёт до конца применения
   const dock = el('section', 'r2-dock');
@@ -517,11 +517,11 @@ export function mountRoll2(app, opts = {}) {
     if (lastPt && performance.now() - lastPt.t < 4000) return { sx: lastPt.x - c.left, sy: lastPt.y - c.top };
     return { sx: c.width / 2, sy: c.height - 24 };
   };
-  /** Куда падает кубик: середина поля под названием броска (css px холста). */
-  const aim = () => {
+  /** Куда падает кубик: середина поля под названием броска (css px холста). Один кубик — прямо над своим числом. */
+  const aim = (one = false) => {
     const c = cv.getBoundingClientRect();
     const f = field.getBoundingClientRect();
-    return { sx: f.left + f.width / 2 - c.left, sy: f.top + f.height / 2 - c.top, rx: Math.max(24, Math.min(f.width, 440) / 2 - 62), ry: Math.max(14, f.height / 2 - 54) };
+    return { sx: f.left + f.width / 2 - c.left, sy: f.top + f.height / 2 - c.top, rx: Math.max(24, Math.min(Math.min(f.width, 440) / 2 - 62, one ? 56 : Infinity)), ry: Math.max(14, f.height / 2 - 54) };
   };
 
   /**
@@ -542,33 +542,35 @@ export function mountRoll2(app, opts = {}) {
     return r?.no ? r.no.n : undefined;
   };
   /** Панель «что применить к этому броску» (режим от мастера, вопросы, умения): и до броска, и когда кубики легли. */
-  const drawZone = () => {
-    if (!opts.boost) return;
+  const drawZone = (/** @type {any[]} */ after = []) => {
+    if (!opts.boost) return after;
     try {
       model = cur ? opts.boost.model(cur) : null;
     } catch {
       model = null;
     }
+    const rest = pairAfter(model, after);
     drawBoost(zone, model, {
       apply: (it) => applyNow({ add: it }),
       drop: (key) => applyNow({ drop: key }),
       mode: (v, o) => applyNow({ adv: v, drop: o?.drop, end: o?.end }),
+      again: () => { if (landed) drawLanded(); else drawZone(); },
     });
+    return rest;
   };
 
-  /** Панель, когда кубики легли: «Можно ещё к этому броску» сверху, под ним то, что применяется к самому броску. */
+  /** Панель, когда кубики легли: к тому, что меняет сам бросок, добавляется то, что можно только после него. */
   function drawLanded() {
     if (!opts.boost) return;
-    if (moved) drawBoostDone(zone, model);
-    else drawZone();
-    zone.classList.add('is-landed');
-    if (!moreFn) return;
     let list = /** @type {any[]} */ ([]);
     try {
-      list = moreFn().filter((it) => !moreUsed.has(it.key));
+      list = (moreFn?.() || []).filter((it) => !moreUsed.has(it.key));
     } catch {
       list = [];
     }
+    if (moved) drawBoostDone(zone, model);
+    else list = drawZone(list);
+    zone.classList.add('is-landed');
     drawAfter(zone, list, (it) => {
       if (!open || !landed) return 'Бросок уже закрыт';
       moreThrow = !!it.throw;
@@ -731,6 +733,10 @@ export function mountRoll2(app, opts = {}) {
     const my = ++turn;
     landed = false;
     clearRes();
+    roomFor(rolls);
+    // поле стало выше или ниже — нижняя стенка кубиков переезжает вместе с кромкой панели
+    s.fit();
+    pool.style.top = `${aim().sy}px`;
     const self = rollWay() === 'self';
     const go = { dice: fresh, from: fromPoint(), to: aim() };
     /** @param {any[]} got */
@@ -753,6 +759,44 @@ export function mountRoll2(app, opts = {}) {
       await3(my, () => s.toss({ ...go, keep: true }), done, bare);
     }
   }
+
+  /**
+   * Место кубикам до броска, чтобы панель под ними не прыгала, когда они лягут: поле ровно под эти броски. Один кубик —
+   * низкое поле (Алексей 2026-12-23: «поле для броска можно сузить в пользу нижнего поля»), горсть — выше.
+   * @param {any[]} rolls
+   */
+  const roomFor = (rolls) => {
+    const s = /** @type {NonNullable<typeof t3>} */ (t3);
+    const sets = unitsOf(rolls).map((us) => us.flatMap((u) => (u.sides === 100 ? ['d10t', 'd10u'] : [shapeFor(u.sides).id])));
+    const R = s.sizeFor(sets.flat().length);
+    const fw = Math.min(field.clientWidth, 440);
+    const rows = rolls.length > 1;
+    const two = pairs(rolls);
+    let h = 0;
+    let half = 0;
+    let lines = 0;
+    for (const set of sets) {
+      const step = Math.max(8, ...set.map((id) => { const f = SHAPES[id]; return R * f.size * (f.rCol || 1); })) * 2.05 + 6;
+      const k = Math.ceil(set.length / Math.max(1, Math.floor((rows ? fw * 0.5 : fw) / step))) || 1;
+      const row = Math.max(rows ? 50 : 0, k * step);
+      if (two && set.length === 1) {
+        // пара бросков в одной строке: место занимает только первый из двух
+        half = 1 - half;
+        if (!half) continue;
+      } else half = 0;
+      h += row;
+      lines++;
+    }
+    stage.classList.toggle('is-rows', rows);
+    field.style.minHeight = rows ? `${Math.ceil(h + 12 + 6 * (lines - 1))}px` : h + 8 > field.clientHeight ? `${Math.ceil(h + 8)}px` : '';
+  };
+
+  /**
+   * Лучи одного заклинания (три и больше бросков атаки разом) стоят по два в строке: иначе они занимали две трети
+   * экрана, а нижнему полю с ответами «попал / мимо» места не хватало. Луч с двумя кубиками занимает строку целиком.
+   * @param {any[]} rolls
+   */
+  const pairs = (rolls) => rolls.length > 2 && rolls.every((e) => e.kind === 'attack');
 
   const clearRes = () => {
     res.replaceChildren();
@@ -822,14 +866,15 @@ export function mountRoll2(app, opts = {}) {
       open = true;
       requestAnimationFrame(() => requestAnimationFrame(() => { if (open) layer.classList.add('is-open'); }));
     }
+    roomFor(rolls);
     // размер холста и стенки берутся сразу (слой только что показан)
     s.fit();
-    const to = aim();
+    const dice = unitsOf(rolls).flat();
+    const to = aim(dice.length === 1);
     pool.style.top = `${to.sy}px`;
     // прежние кубики этого окна (к20 атаки перед уроном) рука сгребает
     s.gather();
     lying = [];
-    const dice = unitsOf(rolls).flat();
     const self = rollWay() === 'self';
     /** @param {any[]} got */
     const done = (got) => {
@@ -960,19 +1005,21 @@ export function mountRoll2(app, opts = {}) {
       if (!inside) grid(g, f, step, per);
       const total = el('b', 'r2-total r2-v' + (e.crit ? ' is-crit' : e.fumble ? ' is-fumble' : ''), String(e.total));
       if (e.id) total.dataset.ids = e.id;
-      res.append(total);
+      const line = el('div', 'r2-line');
+      line.append(total);
       const m = rollMeaning(e, evs);
-      if (m) res.append(el('span', 'r2-mean', m));
-      res.append(sumLine(e));
+      if (m) line.append(el('span', 'r2-mean', m));
+      res.append(line, sumLine(e));
     } else {
       // несколько бросков урона (оружие и кара, Скрытая атака): под ними общий итог — его и называть мастеру
       const many = rolls.every((e) => e.kind === 'dmg');
       field.classList.add('is-rows');
       field.style.height = 'auto';
-      const list = el('div', 'r2-rows');
+      const two = pairs(rolls);
+      const list = el('div', 'r2-rows' + (two ? ' is-two' : ''));
       const rows = rolls.map((e, i) => {
         const g = groups[i] || [];
-        const row = el('div', 'r2-row');
+        const row = el('div', 'r2-row' + (two && g.length > 1 ? ' is-wide' : ''));
         if (e.id) row.dataset.ids = e.id;
         const step = stepOf(g);
         // ряды поровну: 4 кубика — 2 и 2, а не 3 и 1; кубики занимают не больше половины ширины
@@ -989,29 +1036,37 @@ export function mountRoll2(app, opts = {}) {
         const h = el('span', 'r2-row-h');
         const kindW = many && e.tags?.[0] ? String(/** @type {any} */ (DAMAGE)[e.tags[0]] || '') : '';
         const name = kindW || KIND[e.kind] || '';
-        if (name) h.append(el('span', 'r2-row-n', name));
+        if (name && !two) h.append(el('span', 'r2-row-n', name));
         h.append(el('b', 'r2-v', String(e.total)));
         t.append(h);
         const m = rollMeaning(e, evs);
-        if (m && !many && !rolls.slice(i + 1).some((x) => rollMeaning(x, evs) === m)) t.append(el('span', 'r2-row-m', m));
+        if (m && !many && !two && !rolls.slice(i + 1).some((x) => rollMeaning(x, evs) === m)) t.append(el('span', 'r2-row-m', m));
         t.append(el('small', 'r2-row-d', diceLine(e)));
         row.append(slot, t);
         list.append(row);
         return { g, slot, step, per };
       });
       // места кубиков у всех строк одной ширины: числа стоят ровным столбцом
-      const wide = Math.max(...rows.map((r) => r.per * r.step));
-      for (const r of rows) r.slot.style.width = `${wide}px`;
+      const even = two ? rows.filter((r) => r.g.length < 2) : rows;
+      const wide = Math.max(...even.map((r) => r.per * r.step));
+      for (const r of even) r.slot.style.width = `${wide}px`;
       field.append(list);
       for (const r of rows) grid(r.g, r.slot.getBoundingClientRect(), r.step, r.per);
       if (many) {
-        res.append(el('span', 'r2-total-l', 'Всего'), el('b', 'r2-total', String(rolls.reduce((a, e) => a + e.total, 0))));
+        const line = el('div', 'r2-line');
+        line.append(el('span', 'r2-total-l', 'Всего'), el('b', 'r2-total', String(rolls.reduce((a, e) => a + e.total, 0))));
+        res.append(line);
         const m = rollMeaning(rolls[rolls.length - 1], evs);
-        if (m) res.append(el('span', 'r2-mean', m));
+        if (m) line.append(el('span', 'r2-mean', m));
+      } else if (two) {
+        // что значат числа, у всех лучей одно и то же: одной строкой под ними
+        const m = rollMeaning(rolls[rolls.length - 1], evs);
+        if (m) res.append(el('span', 'r2-mean is-all', m));
       }
     }
     res.classList.add('is-shown');
     // место не уместилось над панелью (бросков очень много): кубик остаётся, где лёг
+    s.fit();
     const inn = s.inner();
     return spots.filter((p) => p.sy < inn.y1 - 8);
   }

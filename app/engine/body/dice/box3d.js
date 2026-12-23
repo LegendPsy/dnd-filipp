@@ -2175,8 +2175,8 @@ export function createTray3d(canvas, opts = {}) {
     A.y0 = T;
     A.x1 = W - T;
     A.y1 = Hh - T;
-    // сцена без лотка: стенки — края экрана, снизу — верхняя кромка панели под полем (не выше 40% высоты)
-    if (open) A.y1 = Math.max(Hh * 0.4, Hh - Math.max(0, opts.bottom?.() ?? 0));
+    // сцена без лотка: стенки — края экрана, снизу — верхняя кромка панели под полем (не выше 28% высоты)
+    if (open) A.y1 = Math.max(Hh * 0.28, Hh - Math.max(0, opts.bottom?.() ?? 0));
     if (opts.height === undefined) H = clamp(r0() * 1.5, 34, 64);
     // дно, борта и камера зависят только от этих чисел: те же числа — та же сцена, строить заново нечего
     const key = [W, Hh, dpr, A.y1, H, tiltDeg].join();
@@ -2268,6 +2268,8 @@ export function createTray3d(canvas, opts = {}) {
     drop,
     tone,
     scale,
+    /** Радиус кубика, когда их на листе столько (css px): по нему окно заранее готовит место. @param {number} count */
+    sizeFor: baseR,
     /** Палец снаружи (сцена без лотка: холст поверх кнопок касаний не ловит, их передаёт поле под ним), css px холста. */
     finger: { down: fingerDown, move: fingerMove, up: fingerUp },
     /** Где кубик на экране и какого он там размера (css px от угла холста). @param {Die3} d */
