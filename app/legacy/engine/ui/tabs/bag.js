@@ -16,7 +16,10 @@ import { descLink, actRef } from '../desc.js';
 import { tileOf } from '../tile.js';
 import { actsOf } from '../drawer.js';
 import { isV2 } from '../ver.js';
-const GROUPS = [
+import { placesOf } from './gear.js';
+import { chargeBlock, itemSpells } from './charges.js';
+import { tryOn, tryLine } from '../tryon.js';
+export const GROUPS = [
     { id: 'use', n: 'Расходное', c: 'Расходное' },
     { id: 'magic', n: 'Волшебное', c: 'Волшебное' },
     { id: 'arms', n: 'Оружие и доспехи', c: 'Оружие' },
@@ -152,7 +155,7 @@ export function softBreaks(text) {
         return out;
     });
 }
-function holdPinItem(b, ctx, uid) {
+export function holdPinItem(b, ctx, uid, draw) {
     let held = false;
     b.addEventListener('pointerdown', () => { held = false; });
     b.addEventListener('click', (e) => { if (held) {
@@ -175,6 +178,10 @@ function holdPinItem(b, ctx, uid) {
                     box.append(go);
                 },
             });
+            return;
+        }
+        if (draw) {
+            draw();
             return;
         }
         const sc = document.querySelector('.bg-scroll');
@@ -225,7 +232,7 @@ function handRow(ctx, many) {
     }
     return row;
 }
-function handSheet(ctx) {
+export function handSheet(ctx) {
     ctx.drawer.show({
         title: 'Под рукой',
         sub: 'закреплённые вещи',
@@ -289,7 +296,7 @@ function weightOf(ctx, it) {
 export function carried(ctx) {
     return loadOf(ctx.hero, ctx.rules).lb;
 }
-function shelfOf(ctx, it) {
+export function shelfOf(ctx, it) {
     if (it.hid)
         return 'treasure';
     const rec = recOf(ctx, it);
@@ -306,7 +313,7 @@ function shelfOf(ctx, it) {
         return 'use';
     return 'other';
 }
-const inCopper = (money) => Object.entries(money || {}).reduce((s, [k, v]) => s + v * ((COINS)[k] || 0), 0);
+export const inCopper = (money) => Object.entries(money || {}).reduce((s, [k, v]) => s + v * ((COINS)[k] || 0), 0);
 function moneyTile(ctx) {
     var _a;
     const money = ((_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.money) || {};
@@ -325,7 +332,7 @@ function moneyTile(ctx) {
     }
     return b;
 }
-function moneySheet(ctx) {
+export function moneySheet(ctx) {
     const show = () => {
         var _a;
         return ctx.drawer.show({
@@ -399,10 +406,10 @@ function costCopper(cost) {
     const m = /^([\d.]+) (cp|sp|ep|gp|pp)$/.exec(String(cost || ''));
     return m ? Math.round(Number(m[1]) * (COINS)[m[2]]) : 0;
 }
-function loadTile(ctx) {
+export function loadSheet(ctx) {
     const have = carried(ctx);
     const max = ctx.sheet.carry;
-    const b = btn('bg-sum bg-load', () => ctx.drawer.show({
+    ctx.drawer.show({
         title: 'Груз', sub: `${pounds(have)} из ${pounds(max)}`,
         body: (box) => {
             say(box, `Нести можно до ${pounds(max)}: это Сила × 15. Больше нести нельзя. Толкать, тащить волоком или поднимать можно вдвое больше, ${pounds(max * 2)}, но, пока везёте больше, чем можете нести, скорость падает до 5 футов.`);
@@ -410,7 +417,12 @@ function loadTile(ctx) {
             say(box, 'Что лежит в сумке хранения или другом волшебном вместилище, веса не прибавляет: такое вместилище весит всегда одинаково.');
             tipRow(ctx, box, ['carry', 'box']);
         },
-    }));
+    });
+}
+function loadTile(ctx) {
+    const have = carried(ctx);
+    const max = ctx.sheet.carry;
+    const b = btn('bg-sum bg-load', () => loadSheet(ctx));
     if (have > max)
         b.classList.add('is-over');
     b.append(el('span', 'bg-sum-l', 'Груз'));
@@ -424,7 +436,7 @@ function loadTile(ctx) {
     b.append(bar);
     return b;
 }
-function compNeeds(ctx) {
+export function compNeeds(ctx) {
     var _a, _b;
     const seen = new Map();
     for (const sp of ctx.sheet.spells || []) {
@@ -449,7 +461,7 @@ function compTile(ctx, need) {
     b.append(t);
     return b;
 }
-function compSheet(ctx) {
+export function compSheet(ctx) {
     const show = () => ctx.drawer.show({
         title: 'Компоненты заклинаний',
         body: (box) => {
@@ -497,7 +509,7 @@ function compSheet(ctx) {
     });
     show();
 }
-function matches(ctx, it, q) {
+export function matches(ctx, it, q) {
     const rec = recOf(ctx, it);
     const hay = normFind([rowName(ctx, it), tagOf(ctx, it, rec), it.hid ? '' : (rec === null || rec === void 0 ? void 0 : rec.en) || ''].join(' '));
     return normFind(q).split(/\s+/).filter(Boolean).every((w) => hay.includes(w));
@@ -546,7 +558,7 @@ function fillList(ctx, scroll) {
     if (!shown)
         scroll.append(el('p', 'bg-empty', q ? `В сумке нет «${q}». Если вещь новая, нажмите «Положить находку».` : 'Здесь пусто.'));
 }
-function rowName(ctx, it) {
+export function rowName(ctx, it) {
     const rec = recOf(ctx, it);
     if (!it.hid && (rec === null || rec === void 0 ? void 0 : rec.cat) === 'scroll' && it.sp !== undefined) {
         const sp = ctx.rules.spells.get(it.sp);
@@ -589,7 +601,7 @@ function itemRow(ctx, it) {
         b.append(side);
     return b;
 }
-function iconOf(it, rec) {
+export function iconOf(it, rec) {
     if (it.hid)
         return 'chest';
     if (!rec)
@@ -685,7 +697,7 @@ function usedWords(ctx, a, r) {
         bits.push(raw.note[0].toUpperCase() + raw.note.slice(1) + (/[.!?]$/.test(raw.note) ? '' : '.'));
     return bits.join(' ') || 'Готово.';
 }
-function useBlock(ctx, box, it, rec, show, out) {
+function useBlock(ctx, box, it, rec, show, out, shown = false) {
     var _a, _b, _c;
     const all = (ctx.sheet.acts || []).filter((a) => a.item === it.uid && !a.spell);
     const auto = all.filter((a) => { var _a; const r = ((_a = ctx.rules.acts.get(a.id)) === null || _a === void 0 ? void 0 : _a.a) || a; return r.when || r.cost === 'auto'; });
@@ -694,7 +706,7 @@ function useBlock(ctx, box, it, rec, show, out) {
         const names = [...new Set(auto.map((a) => { var _a; return (((_a = ctx.rules.acts.get(a.id)) === null || _a === void 0 ? void 0 : _a.a) || a).n.replace(/: \d.*$/, ''); }))];
         say(box, `${names.map((n) => `«${n}»`).join(', ')}: экран «Бой» предложит ${names.length > 1 ? 'их' : 'это'} сам, когда придёт время (после попадания или в ответ на событие).`);
     }
-    if (!acts.length)
+    if (!acts.length || shown)
         return;
     const wrap = el('div', 'bg-own bg-use');
     const top = actsOf(box);
@@ -1128,14 +1140,100 @@ function careBar(state) {
         },
     };
 }
+const takeWords = (slot) => (({ main: 'Взять в руку', off: 'Взять во вторую руку', both: 'Взять в обе руки', shield: 'Взять щит' })[slot] || 'Надеть');
+function wearPart(box, acts, { ctx, it, rec, uid, o, show, out }) {
+    var _a;
+    if (o.ac || it.hid || !rec)
+        return;
+    const run = (cmd) => {
+        const r = ctx.play(cmd);
+        if (r.no) {
+            noLine(ctx, out, r.no, show);
+            return;
+        }
+        ctx.redraw();
+        show();
+    };
+    const soft = !!acts.querySelector('.use-btn, .go:not(.go-soft)');
+    const put = (label, cmd, quiet) => {
+        const b = btn(quiet ? 'go go-soft it-wear' : 'go it-wear', () => run(cmd));
+        b.textContent = label;
+        acts.append(b);
+    };
+    const tune = !!((_a = rec.magic) === null || _a === void 0 ? void 0 : _a.attune) && !it.att;
+    const worn = it.eq !== undefined;
+    const can = worn || ['ammo', 'pack', 'potion', 'scroll', 'gear', 'tool'].includes(rec.cat) && !placesOf(ctx, it).some((s) => !['main', 'off'].includes(s)) ? [] : placesOf(ctx, it);
+    const fits = can.map((slot) => ({ slot, t: tryOn(ctx, uid, slot) }));
+    const free = fits.find((x) => x.t && !x.t.off.length);
+    const ways = [];
+    if (free)
+        ways.push(free);
+    else
+        for (const x of fits)
+            if (!ways.some((w) => { var _a, _b; return String((_a = w.t) === null || _a === void 0 ? void 0 : _a.off) === String((_b = x.t) === null || _b === void 0 ? void 0 : _b.off); }))
+                ways.push(x);
+    const gone = (w) => { var _a; return (((_a = w.t) === null || _a === void 0 ? void 0 : _a.off) || []).map((id) => { var _a; return (((_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.items) || []).find((x) => x.uid === id); }).filter(Boolean).map((x) => `«${nameOf(ctx, x)}»`).join(' и '); };
+    const say1 = (head, line) => {
+        if (!line)
+            return;
+        const p = el('div', 'it-try');
+        p.append(el('span', 'it-try-n', head), line);
+        box.append(p);
+    };
+    if (worn && tune)
+        say1('С настройкой:', tryLine(tryOn(ctx, uid)));
+    for (const w of ways) {
+        const hand = ['main', 'off', 'both', 'shield'].includes(w.slot);
+        say1(ways.length > 1 ? `Вместо ${gone(w)}:` : hand ? 'Если взять:' : 'Если надеть:', tryLine(w.t));
+        put(takeWords(w.slot) + (gone(w) ? ` вместо ${gone(w)}` : ''), { t: 'item.wear', uid, slot: w.slot }, soft || ways.length > 1);
+    }
+    if (tune)
+        put('Настроиться', { t: 'item.attune', uid, on: true }, soft || !worn && ways.length > 0);
+}
+function untunePart(box, { ctx, it, uid, show, out }) {
+    if (!it.att)
+        return;
+    const b = btn('go go-soft it-untune', () => {
+        const r = ctx.play({ t: 'item.attune', uid, on: false });
+        if (r.no) {
+            noLine(ctx, out, r.no, show);
+            return;
+        }
+        ctx.redraw();
+        show();
+    });
+    b.textContent = 'Снять настройку';
+    box.append(b);
+}
+function chargePart(box, { ctx, it, rec, show }) {
+    var _a, _b, _c, _d;
+    const charged = !!((_a = ctx.sheet.charges) === null || _a === void 0 ? void 0 : _a[it.uid]) || itemSpells(ctx, it.uid).length > 0;
+    const idle = !!(rec === null || rec === void 0 ? void 0 : rec.magic) && !!((_b = rec.acts) === null || _b === void 0 ? void 0 : _b.length) && !(ctx.sheet.acts || []).some((a) => a.item === it.uid);
+    if (!charged && !idle)
+        return false;
+    const b = chargeBlock(ctx, it, show);
+    if (!b)
+        return false;
+    b.dataset.stay = '';
+    const told = [((_c = ctx.sheet.charges) === null || _c === void 0 ? void 0 : _c[it.uid]) && 'Заряды', b.querySelector('.ch-spell') && 'Заклинания'];
+    for (const dt of box.querySelectorAll('.tk-facts > dt'))
+        if (told.includes(dt.textContent || '')) {
+            (_d = dt.nextElementSibling) === null || _d === void 0 ? void 0 : _d.remove();
+            dt.remove();
+        }
+    box.append(b);
+    return charged;
+}
 function bodyV2(box, P, care) {
     const { ctx, it, rec, show, out } = P;
     aboutPart(box, P);
     if (!it.hid && it.cu)
         curseBlock(ctx, box, it, rec, show, out);
     boxBlock(ctx, box, it, rec, show, out, null);
-    if (!it.hid)
-        useBlock(ctx, box, it, rec, show, out);
+    if (!it.hid) {
+        const charged = chargePart(box, P);
+        useBlock(ctx, box, it, rec, show, out, charged);
+    }
     if (!it.hid)
         bookBlock(ctx, box, it, rec, show, out);
     if (it.hid)
@@ -1143,8 +1241,10 @@ function bodyV2(box, P, care) {
     acPart(box, P, actsOf(box));
     countPart(box, P);
     unpackPart(box, P);
+    wearPart(box, actsOf(box), P);
     const bar = careBar(care);
     offPart(bar.row, P, 'Снять');
+    untunePart(bar.row, P);
     pinPart(bar.row, P, true);
     boxBlock(ctx, bar.fold('box', it.in !== undefined ? 'Достать' : 'В сумку'), it, rec, show, out, 'put');
     priceBlock(ctx, bar.fold('price', 'Цена'), it, show, out);
@@ -1453,7 +1553,7 @@ const ADD_CATS = [
     { id: 'pack', n: 'Наборы', has: (r) => r.cat === 'pack' },
 ];
 export const normFind = (s) => String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/[’'`]/g, '');
-const COLLATOR = new Intl.Collator('ru');
+export const COLLATOR = new Intl.Collator('ru');
 let LAST_FIND = null;
 export const HIDDEN_BOOKS = ['adv-g'];
 const PAGE = 40;
@@ -1524,7 +1624,7 @@ function pickHint(ctx, r, q) {
         bits.push(r.en);
     return bits.filter(Boolean).join(' · ');
 }
-function addSheet(ctx, keep = false) {
+export function addSheet(ctx, keep = false) {
     const f = keep && LAST_FIND ? { ...LAST_FIND } : { q: '', cat: '', rarity: '', attune: '', book: '', price: '' };
     LAST_FIND = f;
     const idx = findIndex(ctx.rules.items);

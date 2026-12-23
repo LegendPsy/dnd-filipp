@@ -3,7 +3,7 @@
 import { DAMAGE } from '../../format/dict.js';
 import { signed } from '../words.js';
 import { el, btn, say } from './parts.js';
-import { recOf, nameOf, facts, dice, textBlock, itemSheet, CAT_WORDS, FOCUS_WORDS } from './bag.js';
+import { recOf, nameOf, facts, dice, textBlock, itemSheet, CAT_WORDS, FOCUS_WORDS, SLOT_WORDS } from './bag.js';
 import { chargeBlock, takeNote } from './charges.js';
 import { markHead } from '../marks.js';
 import { acSheet } from './ac.js';
@@ -11,6 +11,10 @@ import { srcRef, descLink } from '../desc.js';
 import { featuresAt } from '../../format/hero.js';
 import { naturalSlot, wornKind, kindAt, SLOT_KIND } from '../../core/wear.js';
 import { actsOf } from '../drawer.js';
+import { isV2 } from '../ver.js';
+import { tryOn, tryLine } from '../tryon.js';
+import { tileOf, tileEl } from '../tile.js';
+import { wholeWords } from '../place.js';
 export const PLACES = {
     main: { n: 'Основная рука' },
     off: { n: 'Вторая рука' },
@@ -81,10 +85,10 @@ export function placesOf(ctx, it) {
             return ['main', 'off'];
     }
 }
-const at = (ctx, slot) => { var _a; return (((_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.items) || []).filter((x) => x.eq === slot); };
+export const at = (ctx, slot) => { var _a; return (((_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.items) || []).filter((x) => x.eq === slot); };
 const cardSlots = (card) => (card === 'main' ? ['main', 'both'] : card === 'off' ? ['off', 'shield'] : card.startsWith('worn') ? ['worn'] : [card]);
 const subOf = (card) => (card.startsWith('worn:') ? card.slice(5) : undefined);
-function hereOf(ctx, card) {
+export function hereOf(ctx, card) {
     var _a;
     const sub = subOf(card);
     if (sub) {
@@ -95,7 +99,7 @@ function hereOf(ctx, card) {
     return SLOT_KIND[card] && !HAND_SLOTS.includes(card) ? here.filter((x) => kindAt(x.eq, recOf(ctx, x)) === SLOT_KIND[card]) : here;
 }
 const HAND_SLOTS = ['main', 'off', 'both', 'armor', 'shield'];
-function target(can, card, ctx, it) {
+export function target(can, card, ctx, it) {
     const sub = subOf(card);
     if (sub && ctx && wornKind(recOf(ctx, it)) !== sub)
         return undefined;
@@ -127,7 +131,7 @@ function hintOf(ctx, it) {
         return 'своя вещь';
     return CAT_WORDS[rec.cat] || '';
 }
-function troubleOf(ctx, it) {
+export function troubleOf(ctx, it) {
     var _a, _b;
     const warn = ctx.sheet.warn || [];
     if (warn.includes(`no-prof-armor:${it.uid}`)) {
@@ -239,7 +243,7 @@ function plural(n, one, few, many) {
     const d = n % 10, h = n % 100;
     return d === 1 && h !== 11 ? one : d >= 2 && d <= 4 && (h < 12 || h > 14) ? few : many;
 }
-const KIND = {
+export const KIND = {
     protect: { n: 'Защита', rows: [['armor', 'лёгкий, средний или тяжёлый'], ['off', 'щит держат во второй руке']] },
     clothes: {
         n: 'Одежда',
@@ -252,7 +256,7 @@ const KIND = {
     bags: { n: 'Сумки', rows: [['worn:bags', 'рюкзак, колчан, мешочек и всё, что носят при себе · сколько угодно']] },
 };
 const ORDER = ['armor', 'shield', 'cloak', 'feet', 'head', 'hands', 'wrists', 'belt', 'neck', 'ring1', 'ring2', 'worn'];
-function wornOf(ctx, kind) {
+export function wornOf(ctx, kind) {
     var _a;
     const items = (((_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.items) || []).filter((x) => x.eq !== undefined && kindAt(x.eq, recOf(ctx, x)) === kind);
     return items.sort((a, b) => ORDER.indexOf(a.eq) - ORDER.indexOf(b.eq));
@@ -315,7 +319,7 @@ function kindRows(ctx, kind, list) {
         list.append(r);
     }
 }
-function kindSheet(ctx, kind) {
+export function kindSheet(ctx, kind) {
     const n = wornOf(ctx, kind).length;
     ctx.drawer.show({
         title: KIND[kind].n,
@@ -399,7 +403,7 @@ function silhouette(b) {
         + '<path d="M33 98 L36 194 L47 194 L49 102 Z"/><path d="M67 98 L64 194 L53 194 L51 102 Z"/>'
         + `<path class="${b.hooves ? 'gq-hoof' : 'gq-foot'}" d="M35 194 h12 v6 h-12 Z M53 194 h12 v6 h-12 Z"/>`;
 }
-function figure(ctx) {
+export function figurePic(ctx) {
     const b = bodyOf(ctx);
     const shape = b.horse ? 'horse' : 'human';
     const w = shape === 'horse' ? 150 : 100;
@@ -408,7 +412,12 @@ function figure(ctx) {
     box.dataset.body = [shape, b.small && 'small', b.shell && 'shell', b.wings && 'wings'].filter(Boolean).join(' ');
     const pic = el('span', 'gq-pic');
     pic.innerHTML = `<svg viewBox="0 0 ${w} 210" role="img" aria-label="Образ героя${b.n ? ': ' + b.n.replace(/[<>"&]/g, '') : ''}">${g}<g class="gq-body">${silhouette(b)}</g></g></svg>`;
-    box.append(pic, acTile(ctx));
+    box.append(pic);
+    return box;
+}
+function figure(ctx) {
+    const box = figurePic(ctx);
+    box.append(acTile(ctx));
     return box;
 }
 export function acParts(ctx) {
@@ -471,7 +480,7 @@ function placeCard(ctx, card, cls, short) {
         b.append(el('span', 'gr-card-h', short ? shortHint(ctx, it) : hintOf(ctx, it)));
     return b;
 }
-function shortHint(ctx, it) {
+export function shortHint(ctx, it) {
     const a = (ctx.sheet.attacks || []).find((x) => x.uid === it.uid);
     if (a)
         return dice(a.dmg).replace(/ - /g, ' − ');
@@ -499,7 +508,7 @@ function placeWords(card) {
         return 'Наручи и браслеты носят на запястьях, перчатки — на кистях: это разные вещи, можно носить и то и другое.';
     return 'Сюда надевают украшения и волшебные вещи. Своя вещь из инвентаря тоже надевается сюда.';
 }
-function placeSheet(ctx, card) {
+export function placeSheet(ctx, card) {
     const show = () => {
         var _a;
         const here = hereOf(ctx, card);
@@ -535,10 +544,14 @@ function placeSheet(ctx, card) {
                         const r = btn('gr-pick-r', () => run({ t: 'item.wear', uid: x.uid, slot: target(placesOf(ctx, x), card, ctx, x) }));
                         r.dataset.uid = x.uid;
                         const t = el('span', 'gr-pick-t');
+                        const fit = isV2() ? tryOn(ctx, x.uid, target(placesOf(ctx, x), card, ctx, x)) : null;
                         t.append(el('span', 'gr-pick-n', nameOf(ctx, x)), el('small', 'gr-pick-h', [
-                            hintFor(ctx, x, card),
+                            (fit === null || fit === void 0 ? void 0 : fit.hit) || hintFor(ctx, x, card),
                             x.eq !== undefined ? `сейчас: ${(((_b = PLACES[x.eq]) === null || _b === void 0 ? void 0 : _b.n) || '').toLowerCase()}` : '',
                         ].filter(Boolean).join(' · ')));
+                        const line = tryLine(fit);
+                        if (line)
+                            t.append(line);
                         r.append(t);
                         pick.append(r);
                     }
@@ -566,7 +579,14 @@ function heldBlock(ctx, it, run, named, again = () => { }, top = (null)) {
     const rec = recOf(ctx, it);
     const blk = el('div', 'gr-held');
     blk.dataset.uid = it.uid;
-    if (named)
+    const v2 = isV2();
+    if (v2) {
+        const g = el('div', 'gr-held-t ft-new');
+        g.append(tileEl(tileOf(ctx, { kind: 'item', it }), () => itemSheet(ctx, it.uid), { cls: 'b2-it' }));
+        blk.append(g);
+        requestAnimationFrame(() => wholeWords(g));
+    }
+    else if (named)
         blk.append(el('h3', 'gr-held-n', nameOf(ctx, it)));
     const bad = troubleOf(ctx, it);
     if (bad)
@@ -579,13 +599,15 @@ function heldBlock(ctx, it, run, named, again = () => { }, top = (null)) {
         blk.append(el('p', 'drawer-text gr-twf', `Бой двумя оружиями: после атаки основной рукой этим оружием можно ударить бонусным действием${row.offNoMod ? ', к урону без прибавки характеристики' : ''}.`));
     else if (row === null || row === void 0 ? void 0 : row.twfNo)
         blk.append(el('p', 'drawer-text gr-twf', row.twfNo));
-    blk.append(facts(ctx, it, rec));
-    if ((rec === null || rec === void 0 ? void 0 : rec.cat) === 'focus')
-        say(blk, FOCUS_WORDS[rec.focus] || '');
-    textBlock(blk, it, rec);
-    const chb = chargeBlock(ctx, it, again);
-    if (chb)
-        (top && !chb.querySelector('.ch-spell') ? top : blk).append(chb);
+    if (!v2) {
+        blk.append(facts(ctx, it, rec));
+        if ((rec === null || rec === void 0 ? void 0 : rec.cat) === 'focus')
+            say(blk, FOCUS_WORDS[rec.focus] || '');
+        textBlock(blk, it, rec);
+        const chb = chargeBlock(ctx, it, again);
+        if (chb)
+            (top && !chb.querySelector('.ch-spell') ? top : blk).append(chb);
+    }
     const acts = el('div', 'gr-acts');
     const can = placesOf(ctx, it);
     if ((rec === null || rec === void 0 ? void 0 : rec.weapon) && can.includes('both') && can.includes('main')) {
@@ -594,7 +616,7 @@ function heldBlock(ctx, it, run, named, again = () => { }, top = (null)) {
         sw.textContent = two ? `Взять одной рукой (${dice(rec.weapon.d)})` : `Взять двумя руками (${dice(rec.weapon.vers)})`;
         acts.append(sw);
     }
-    if ((_a = rec === null || rec === void 0 ? void 0 : rec.magic) === null || _a === void 0 ? void 0 : _a.attune) {
+    if (((_a = rec === null || rec === void 0 ? void 0 : rec.magic) === null || _a === void 0 ? void 0 : _a.attune) && !(v2 && it.att)) {
         const att = btn('go go-soft', () => run({ t: 'item.attune', uid: it.uid, on: !it.att }));
         att.textContent = it.att ? 'Снять настройку' : 'Настроиться';
         acts.append(att);
@@ -605,7 +627,7 @@ function heldBlock(ctx, it, run, named, again = () => { }, top = (null)) {
     blk.append(acts);
     return blk;
 }
-function readySheet(ctx) {
+export function readySheet(ctx) {
     const show = () => ctx.drawer.show({
         title: 'Оружие наготове', sub: 'что показывать на «Бое»',
         body: (box) => {
@@ -665,14 +687,16 @@ export function attuneLimit(ctx) {
     }
     return { max, src: null };
 }
-function attuneBtn(ctx) {
+export function attuneSheet(ctx) {
     var _a;
     const items = ((_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.items) || [];
     const on = items.filter((x) => x.att);
     const { max, src } = attuneLimit(ctx);
-    const b = btn('gr-att', () => ctx.drawer.show({
+    ctx.drawer.show({
         title: 'Настройка', sub: `${on.length} из ${max}`,
         body: (box) => {
+            if (isV2())
+                attunePick(ctx, box);
             say(box, 'Некоторые волшебные вещи работают, только если на них настроиться: короткий отдых рядом с вещью. Снять настройку можно на вкладке вещи.');
             const lim = el('p', 'drawer-text att-limit');
             if (src)
@@ -694,7 +718,43 @@ function attuneBtn(ctx) {
             else
                 say(box, `Сейчас ни на что не настроено. ${items.some((x) => { var _a, _b; return (_b = (_a = recOf(ctx, x)) === null || _a === void 0 ? void 0 : _a.magic) === null || _b === void 0 ? void 0 : _b.attune; }) ? 'Нажмите на волшебную вещь, чтобы настроиться.' : 'Вещей, которым нужна настройка, в сумке нет.'}`);
         },
-    }));
+    });
+}
+function attunePick(ctx, box) {
+    var _a;
+    const can = (((_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.items) || []).filter((x) => { var _a, _b; return !x.att && !x.hid && ((_b = (_a = recOf(ctx, x)) === null || _a === void 0 ? void 0 : _a.magic) === null || _b === void 0 ? void 0 : _b.attune); });
+    if (!can.length)
+        return;
+    const out = el('p', 'drawer-foot gr-out');
+    const pick = el('div', 'gr-pick');
+    pick.append(el('h3', 'gr-ptitle', 'Настроиться'));
+    for (const x of can) {
+        const r = btn('gr-pick-r', () => {
+            const a = ctx.play({ t: 'item.attune', uid: x.uid, on: true });
+            if (a.no) {
+                out.textContent = a.no.n;
+                out.scrollIntoView({ block: 'nearest' });
+                return;
+            }
+            ctx.redraw();
+            attuneSheet(ctx);
+        });
+        r.dataset.uid = x.uid;
+        const t = el('span', 'gr-pick-t');
+        t.append(el('span', 'gr-pick-n', nameOf(ctx, x)), el('small', 'gr-pick-h', x.eq !== undefined ? SLOT_WORDS[x.eq] || 'надето' : 'лежит в сумке'));
+        const line = x.eq !== undefined ? tryLine(tryOn(ctx, x.uid)) : null;
+        if (line)
+            t.append(line);
+        r.append(t);
+        pick.append(r);
+    }
+    box.append(pick, out);
+}
+function attuneBtn(ctx) {
+    var _a;
+    const on = (((_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.items) || []).filter((x) => x.att);
+    const { max } = attuneLimit(ctx);
+    const b = btn('gr-att', () => attuneSheet(ctx));
     b.append(el('span', 'gr-att-n', 'Настройка'));
     const pips = el('span', 'gr-att-p' + (max > 3 ? ' is-many' : ''));
     for (let i = 0; i < max; i++)

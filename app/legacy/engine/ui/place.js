@@ -2,7 +2,7 @@
 // Исходник: engine/ui/place.js
 import { el, btn, soft } from './tabs/parts.js';
 import { markHead } from './marks.js';
-import { shortName } from '../../texts/ru/short-names.js';
+import { shortName, ITEM_SHORT } from '../../texts/ru/short-names.js';
 export function markPlace(grid, id) {
     grid.dataset.place = id;
     return grid;
@@ -120,11 +120,17 @@ export function fitHints(grid) {
         }
     }
 }
+export function itemNames(n) {
+    const at = [...n.matchAll(/[,:(]|\s(?:с|со|из|в|во|на|без|для|под|к|от|о|и|или|как|размером|весом|изображающ[а-яё]*)(?=\s)/g)].map((m) => (m.index));
+    return at.reverse().map((i) => n.slice(0, i).trim()).filter((x) => x.length > 3);
+}
 export function wholeWords(grid) {
-    var _a, _b, _c;
+    var _a, _b, _c, _d, _e;
     for (const nm of (grid.querySelectorAll('.ft-card-nm'))) {
         nm.style.removeProperty('font-size');
         (_a = nm.closest('.ft-card')) === null || _a === void 0 ? void 0 : _a.classList.remove('is-snug', 'is-break');
+        if (nm.dataset.full && ((_b = nm.firstChild) === null || _b === void 0 ? void 0 : _b.nodeType) === 3)
+            (nm.firstChild).data = nm.dataset.full;
         const cut = () => nm.scrollWidth > nm.clientWidth + 0.5 || nm.scrollHeight > nm.clientHeight + 3;
         if (!cut())
             continue;
@@ -141,6 +147,12 @@ export function wholeWords(grid) {
             nm.title = nm.textContent || '';
             nm.textContent = short;
         }
+        const own = nm.closest('.has-ic') && ((_c = nm.firstChild) === null || _c === void 0 ? void 0 : _c.nodeType) === 3 ? (nm.firstChild) : null;
+        const full = nm.dataset.full || (own === null || own === void 0 ? void 0 : own.data) || '';
+        if (own) {
+            nm.dataset.full = full;
+            own.data = ITEM_SHORT[full] || full.replace(/^Волшебная палочка(?= )/, 'Палочка');
+        }
         if (!cut() || shrink(12))
             continue;
         nm.style.removeProperty('font-size');
@@ -150,9 +162,21 @@ export function wholeWords(grid) {
         if (!cut() || shrink(12))
             continue;
         nm.style.removeProperty('font-size');
-        (_b = nm.closest('.ft-card')) === null || _b === void 0 ? void 0 : _b.classList.add('is-snug');
-        if (!shrink(11))
-            (_c = nm.closest('.ft-card')) === null || _c === void 0 ? void 0 : _c.classList.add('is-break');
+        (_d = nm.closest('.ft-card')) === null || _d === void 0 ? void 0 : _d.classList.add('is-snug');
+        if (shrink(11))
+            continue;
+        if (own) {
+            nm.title = full;
+            for (const x of itemNames(full)) {
+                nm.style.removeProperty('font-size');
+                own.data = soft(x);
+                if (!cut() || shrink(12))
+                    break;
+            }
+            if (!cut())
+                continue;
+        }
+        (_e = nm.closest('.ft-card')) === null || _e === void 0 ? void 0 : _e.classList.add('is-break');
     }
     fitHints(grid);
 }
