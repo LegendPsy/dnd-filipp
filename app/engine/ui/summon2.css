@@ -57,7 +57,7 @@
 @media (max-height: 700px) { .sm2-face { max-width: 46px; } }
 
 /* что сейчас: слова слева, дело справа; ждёт вашего слова — тёплая черта слева */
-.sm2-now { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 10px; min-height: 44px; box-sizing: border-box; padding: 0 0 0 10px; border-left: 2px solid var(--sm2-line); }
+.sm2-now { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 10px; min-height: 44px; box-sizing: border-box; padding: 0 0 0 10px; border-left: 2px solid var(--sm2-line); }
 .sm2-now.is-ask { border-left-color: var(--c-accent); }
 .sm2-now p { margin: 0; font: 400 13px/1.25 var(--f-text); color: var(--c-ink); }
 .sm2-now .sm2-note { margin-bottom: 2px; color: var(--c-accent); }
