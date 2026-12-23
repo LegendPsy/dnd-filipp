@@ -1,0 +1,296 @@
+// @ts-check
+// ВЕРСИЯ 2.0: новая подача описаний и разъяснений (Алексей 2026-12-23: «все наши шторки и всплывающие шторки…
+// людям не зашли… разработай новую систему подачи описаний и разъяснений»). Включается игроком в «Настройках» →
+// «Вид приложения» (engine/ui/ver.js). Нынешний вид (шторка снизу, стопка) этим файлом не затрагивается.
+//
+// ТРИ ВЕСА: чем меньше вопрос, тем меньше ответ на экране.
+//  1. СЛОВО (правило, состояние, вид урона, навык, язык) → ПОДСКАЗКА у самого слова: суть в одну-две строки и
+//     «Подробнее» (engine/ui/hint.js). Экран под ней не двигается.
+//  2. ВЕЩЬ (заклинание, умение, предмет, окно дела) → КАРТОЧКА. Она выдвигается из-под того, что нажали (плитки,
+//     кнопки), и встаёт вплотную к нему: над ним, если там есть место (палец не закрывает текст), иначе под ним.
+//     Высота — ровно по содержимому. Нажатая плитка остаётся видна. Кнопки дела стоят на нижнем краю карточки
+//     и не уезжают с прокруткой.
+//  3. ДЛИННОЕ → та же карточка. Рядом с плиткой показано столько текста, сколько помещается, ниже «Читать
+//     целиком»: карточка раскрывается во весь рост и листается. Окна с полями и списками (хиты, отдых, уровень)
+//     сразу открываются такой высоты, какая им нужна.
+// Стопки нет: следующая страница сменяет содержимое той же карточки, над названием строка «‹ откуда пришли»
+// (ровно шаг назад). Прошлые страницы живы, как их оставили (раскрытые строки, набранное, прокрутка).
+//
+// Сценарий движения (физическая правда, шесть звеньев):
+//  причина — палец нажал плитку (сила щелчка); носитель — сам палец; контакт — место касания на плитке;
+//  материал — плитка это пластина, под ней лежит сложенная карточка; последствие — плитка отпущена, карточка
+//  выдвигается из-под её края туда, где есть место, одним движением, без отскока, и ложится вплотную к плитке;
+//  экран под карточкой уходит в её тень; возврат — нажали мимо: карточка тем же путём задвигается под плитку.
+// Ничего не всплывает само, не мигает и не вспыхивает: движется только то, что сдвинул палец.
+//
+// Здесь: откуда открыли (последнее нажатие), где встать карточке, «Читать целиком», факты плашками.
+// Сама стопка страниц, «Назад» и закрытие — в engine/ui/drawer.js (ветка версии 2.0).
+
+/** Поля карточки от краёв экрана и зазор до нажатой плитки. */
+const EDGE = 8;
+const GAP = 6;
+/** Самая широкая карточка (планшет, компьютер). */
+const MAX_W = 480;
+/** Меньше этого рядом с плиткой карточку не ставим: она встаёт свободно, поверх плитки. */
+const GLANCE_MIN = 236;
+/** Сколько текста должно остаться видно вместе с тающими строками (примерно пять строк). */
+const CLIP_MIN = 112;
+/** Сколько места под текстом занимает «Читать целиком»: она стоит поверх растаявших строк, почти ничего. */
+const MORE_H = 4;
+/** Сколько живёт память о нажатии: дольше — карточку открыло не оно. */
+const TAP_AGE = 1200;
+
+/** Что считается нажатым предметом (от места касания вверх по дереву). */
+const TAP_SEL = 'button, [role="button"], [data-desc], [data-tip], [data-press], a[href], summary, label';
+
+/** @typedef {{ l: number, t: number, r: number, b: number }} Box */
+/** @typedef {{ el: Element|null, box: Box|null, x: number, y: number, at: number }} Tap */
+/** @typedef {{ anchor: Box|null, el: Element|null, radius: string, side: ''|'up'|'down'|'free', full: boolean, top: number }} CardState */
+
+/** @type {Tap} */
+const tap = { el: null, box: null, x: 0, y: 0, at: 0 };
+/** Якорь, заданный явно (подсказка → «Подробнее»): сильнее последнего нажатия. @type {{ el: Element, at: number }|null} */
+let forced = null;
+
+/** Прямоугольник элемента числами. @param {Element} n @returns {Box} */
+const boxOf = (n) => {
+  const r = n.getBoundingClientRect();
+  return { l: r.left, t: r.top, r: r.right, b: r.bottom };
+};
+
+/**
+ * Запоминать последнее нажатие на странице: что нажали и где оно стояло в этот миг (после нажатия экран может
+ * перерисоваться, и плитка станет другим узлом). Повторный вызов ничего не делает.
+ * @param {Document} doc
+ */
+export function watchTaps(doc) {
+  const w = /** @type {any} */ (doc.defaultView);
+  if (!w || w.__appTaps) return;
+  w.__appTaps = true;
+  /** @param {Event} e */
+  const note = (e) => {
+    const t = e.target instanceof Element ? e.target.closest(TAP_SEL) : null;
+    if (!t) return;
+    tap.el = t;
+    tap.box = boxOf(t);
+    const p = /** @type {any} */ (e);
+    if (typeof p.clientX === 'number' && (p.clientX || p.clientY)) { tap.x = p.clientX; tap.y = p.clientY; }
+    tap.at = Date.now();
+  };
+  doc.addEventListener('pointerdown', note, true);
+  doc.addEventListener('click', note, true);
+}
+
+/** Следующую карточку открыть от этого элемента (а не от последнего нажатия). @param {Element} n */
+export function anchorNext(n) { forced = { el: n, at: Date.now() }; }
+
+/** Где было последнее нажатие (для подсказки у слова, перенесённого на две строки). */
+export const tapPoint = () => ({ x: tap.x, y: tap.y, fresh: Date.now() - tap.at < TAP_AGE });
+
+/**
+ * От чего открывается карточка: нажатый только что элемент вне слоя карточек. Нет такого (открыли из кода,
+ * давно, изнутри самой карточки) — null, карточка встанет посередине.
+ * @param {Element} layer слой карточек
+ * @returns {{ el: Element, box: Box }|null}
+ */
+export function tapAnchor(layer) {
+  const f = forced;
+  forced = null;
+  if (f && Date.now() - f.at < TAP_AGE && f.el.isConnected && !layer.contains(f.el)) return { el: f.el, box: boxOf(f.el) };
+  if (!tap.el || !tap.box || Date.now() - tap.at > TAP_AGE) return null;
+  if (layer.contains(tap.el)) return null;
+  // плитку уже перерисовали — берём место, где она стояла в миг нажатия
+  const box = tap.el.isConnected ? boxOf(tap.el) : tap.box;
+  if (box.r - box.l < 1 || box.b - box.t < 1) return null;
+  return { el: tap.el, box };
+}
+
+/** Новая память карточки. @param {{ el: Element, box: Box }|null} a @returns {CardState} */
+export function cardState(a) {
+  let radius = '';
+  if (a) {
+    const cs = getComputedStyle(a.el);
+    radius = cs.display === 'inline' ? '5px' : cs.borderRadius || '';
+    if (radius === '0px') radius = '6px';
+  }
+  return { anchor: a ? a.box : null, el: a ? a.el : null, radius, side: '', full: false, top: NaN };
+}
+
+/** Безопасные поля телефона числами (вырез сверху, полоска жестов снизу). @param {HTMLElement} layer */
+function safeOf(layer) {
+  let probe = /** @type {HTMLElement|null} */ (layer.querySelector(':scope > .card-probe'));
+  if (!probe) {
+    probe = document.createElement('i');
+    probe.className = 'card-probe';
+    probe.setAttribute('aria-hidden', 'true');
+    layer.append(probe);
+  }
+  const cs = getComputedStyle(probe);
+  return { t: parseFloat(cs.paddingTop) || 0, b: parseFloat(cs.paddingBottom) || 0 };
+}
+
+/**
+ * Только чтение: в тексте нет кнопок и полей (слова-ссылки не в счёт). Такой текст можно показать не целиком,
+ * с «Читать целиком»; окно с кнопками и полями резать нельзя — открывается в свой рост.
+ * @param {HTMLElement} body
+ */
+export function readOnly(body) {
+  if (body.querySelector('input, select, textarea, canvas, details, video')) return false;
+  for (const b of body.querySelectorAll('button, [role="button"]')) {
+    if (!(b instanceof HTMLElement)) return false;
+    if (b.dataset.desc || b.dataset.tip || b.classList.contains('drawer-more')) continue;
+    return false;
+  }
+  return true;
+}
+
+/**
+ * Факты (dl.tk-facts) плашками: подпись маленькой строкой над значением, плашки в ряд. Шесть строк таблицы
+ * занимали треть шторки; плашки — две короткие строки. Факт, который уже сказан строкой под названием
+ * («заговор · действие» и «Время: действие»), второй раз не показывается. Повторный вызов ничего не портит.
+ * @param {HTMLElement} sec карточка
+ */
+export function dressFacts(sec) {
+  const said = new Set(String(sec.querySelector('.drawer-sub, .dghost-sub')?.textContent || '').toLowerCase().split('·').map((x) => x.trim()).filter(Boolean));
+  for (const dl of sec.querySelectorAll('dl.tk-facts')) {
+    if (dl.querySelector(':scope > .fact')) continue;
+    /** @type {HTMLElement|null} */
+    let cell = null;
+    for (const n of [...dl.children]) {
+      if (n.tagName === 'DT') {
+        cell = document.createElement('div');
+        cell.className = 'fact';
+        n.before(cell);
+        cell.append(n);
+      } else if (cell) {
+        cell.append(n);
+        if (said.has(String(n.textContent || '').trim().toLowerCase())) cell.hidden = true;
+      }
+    }
+  }
+}
+
+/**
+ * Поставить карточку. Меряет её настоящую высоту и решает: вплотную над нажатым, вплотную под ним или свободно
+ * (поверх него), и сколько текста показать до «Читать целиком».
+ * @param {HTMLElement} layer слой карточек
+ * @param {HTMLElement} sec карточка
+ * @param {HTMLElement} body её текст
+ * @param {HTMLElement} more кнопка «Читать целиком»
+ * @param {CardState} st память карточки (сторона, раскрыта ли, где стояла)
+ */
+export function placeCard(layer, sec, body, more, st) {
+  const L = layer.getBoundingClientRect();
+  const vw = L.width, vh = L.height;
+  if (!vw || !vh) return;
+  const safe = safeOf(layer);
+  const topLim = safe.t + EDGE, botLim = vh - safe.b - EDGE;
+  const room = Math.max(120, botLim - topLim);
+  const w = Math.min(vw - EDGE * 2, MAX_W);
+  const x = (vw - w) / 2;
+  // якорь в координатах слоя
+  const a = st.anchor ? { l: st.anchor.l - L.left, t: st.anchor.t - L.top, r: st.anchor.r - L.left, b: st.anchor.b - L.top } : null;
+
+  // настоящая высота: без пределов и без обрезки
+  const was = sec.getBoundingClientRect();
+  sec.style.setProperty('--cx', `${x}px`);
+  sec.style.setProperty('--cw', `${w}px`);
+  sec.style.maxHeight = 'none';
+  body.style.maxHeight = '';
+  body.classList.remove('is-clip');
+  more.hidden = true;
+  const hN = sec.offsetHeight;
+  const hBody = body.offsetHeight;
+
+  const up = a ? a.t - GAP - topLim : 0;
+  const down = a ? botLim - (a.b + GAP) : 0;
+  const canClip = !st.full && readOnly(body);
+  /** Встаёт ли карточка с этой стороны: целиком или с «Читать целиком». @param {number} space */
+  const fits = (space) => hN <= space || (canClip && space >= GLANCE_MIN && hBody - (hN - space) - MORE_H >= CLIP_MIN);
+
+  let side = st.side;
+  if (st.full || !a) side = 'free';
+  else if (!side) {
+    // над плиткой лучше: палец и ладонь не закрывают текст. Под плиткой — когда наверху тесно.
+    if (hN <= up) side = 'up';
+    else if (hN <= down) side = 'down';
+    else if (fits(up) && up >= down) side = 'up';
+    else if (fits(down)) side = 'down';
+    else if (fits(up)) side = 'up';
+    else side = 'free';
+  } else if (side !== 'free' && !fits(side === 'up' ? up : down)) side = 'free'; // содержимое выросло: рядом больше не встаёт
+
+  let top = 0;
+  if (side === 'up' || side === 'down') {
+    const space = side === 'up' ? up : down;
+    if (hN > space) {
+      body.classList.add('is-clip');
+      body.style.maxHeight = `${Math.floor(hBody - (hN - space) - MORE_H)}px`;
+      more.hidden = false;
+    }
+    sec.style.maxHeight = `${Math.floor(space)}px`;
+    if (side === 'up' && a) {
+      sec.style.top = 'auto';
+      sec.style.bottom = `${Math.round(vh - (a.t - GAP))}px`;
+    } else if (a) {
+      top = a.b + GAP;
+      sec.style.bottom = 'auto';
+      sec.style.top = `${Math.round(top)}px`;
+    }
+  } else {
+    const h = Math.min(hN, room);
+    // свободно: от того края, которым стояла у плитки (раскрылась «Читать целиком»); впервые — по середине плитки
+    let want = a ? (a.t + a.b) / 2 - h / 2 : topLim + (room - h) * 0.42;
+    if (st.side === 'up') want = was.bottom - L.top - h;
+    else if (st.side === 'down' || (st.side === 'free' && Number.isFinite(st.top))) want = st.top;
+    top = Math.max(topLim, Math.min(want, botLim - h));
+    sec.style.maxHeight = `${Math.floor(room)}px`;
+    sec.style.bottom = 'auto';
+    sec.style.top = `${Math.round(top)}px`;
+  }
+  st.side = /** @type {any} */ (side);
+  st.top = top;
+  sec.dataset.side = side;
+  // откуда выдвигается (для движения): середина нажатого по ширине карточки
+  if (a) sec.style.setProperty('--ax', `${Math.max(24, Math.min(w - 24, (a.l + a.r) / 2 - x))}px`);
+}
+
+/** Убрать с карточки всё, что поставила версия 2.0 (игрок вернулся к нынешнему виду). @param {HTMLElement} sec @param {HTMLElement} body */
+export function clearCard(sec, body) {
+  for (const k of ['--cx', '--cw', '--ax']) sec.style.removeProperty(k);
+  sec.style.top = ''; sec.style.bottom = ''; sec.style.maxHeight = '';
+  delete sec.dataset.side;
+  body.style.maxHeight = '';
+  body.classList.remove('is-clip');
+}
+
+/**
+ * Нажатая плитка остаётся на свету, пока её карточка открыта: тень карточки ложится на весь экран, кроме неё
+ * (рамка-окошко на месте плитки отбрасывает тень наружу). Якоря нет или карточка встала поверх плитки
+ * (рядом не поместилась, раскрыта целиком) — обычная ровная тень слоя: из-под карточки торчал бы обрывок рамки.
+ * @param {HTMLElement} layer @param {CardState} st
+ */
+export function spotAnchor(layer, st) {
+  let spot = /** @type {HTMLElement|null} */ (layer.querySelector(':scope > .card-spot'));
+  if (!st.anchor || st.side === 'free') { clearSpot(layer); return; }
+  if (!spot) {
+    spot = document.createElement('i');
+    spot.className = 'card-spot';
+    spot.setAttribute('aria-hidden', 'true');
+    layer.append(spot);
+  }
+  const L = layer.getBoundingClientRect();
+  const a = st.anchor;
+  spot.style.left = `${Math.round(a.l - L.left)}px`;
+  spot.style.top = `${Math.round(a.t - L.top)}px`;
+  spot.style.width = `${Math.round(a.r - a.l)}px`;
+  spot.style.height = `${Math.round(a.b - a.t)}px`;
+  if (st.radius) spot.style.borderRadius = st.radius;
+  layer.classList.add('has-spot');
+}
+
+/** Убрать свет с плитки (карточка закрыта). @param {HTMLElement} layer */
+export function clearSpot(layer) {
+  layer.querySelector(':scope > .card-spot')?.remove();
+  layer.classList.remove('has-spot');
+}

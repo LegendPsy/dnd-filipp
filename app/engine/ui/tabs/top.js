@@ -213,8 +213,9 @@ function verBlock(ctx) {
     const b = btn('set-btn set-pick-b set-ver-b', () => {
       if (uiVer() === v) return;
       setUiVer(v);
-      paint();
       ctx.redraw?.();
+      // открытое окно закрылось при переключении (drawer.js): «Настройки» открываются снова, уже в выбранном виде
+      settingsSheet(ctx);
     });
     b.dataset.v = v;
     b.textContent = n;

@@ -20,10 +20,19 @@
 // чуть уже, выше на полоску с названием, темнее, потому что на неё падает тень верхней. Снятая карточка
 // падает вниз с ускорением и уходит за край. Ничего не мигает и не исчезает на месте.
 
+//
+// ВЕРСИЯ 2.0 (Алексей 2026-12-23, включается в «Настройках»; замысел и движение — в engine/ui/cards.js): та же стопка
+// страниц и те же show/push/back, но видна только верхняя страница, и она не шторка снизу, а КАРТОЧКА, выдвинутая
+// из-под нажатой плитки. «Назад» — строкой над названием, закрытие — крестиком или нажатием мимо. Жеста «вниз» нет.
+// Все ветки версии 2.0 в этом файле помечены isV2(); нынешний вид они не меняют.
+
 import { markHead, markLive } from './marks.js';
 import { resPipsEl } from './res.js';
 import { tipSheet } from './tips.js';
 import { descSheet } from './desc.js';
+import { isV2, onUiVer } from './ver.js';
+import { watchTaps, tapAnchor, cardState, placeCard, clearCard, dressFacts, spotAnchor, clearSpot } from './cards.js';
+import { wordHint, closeHint } from './hint.js';
 
 /**
  * @typedef {{ title: string, sub?: string, pips?: {id: string, r: any}|null, cls?: string, body: (box: HTMLElement) => void }} DrawerSpec  cls — свой класс карточки (например, высокая шторка описаний над левой шторкой)
@@ -193,7 +202,7 @@ export function createDrawer(host) {
 
   /**
    * @typedef {{ sec: HTMLElement, title: HTMLElement, sub: HTMLElement, body: HTMLElement, acts: HTMLElement, close: HTMLElement, parts: HTMLElement[], spec: DrawerSpec|null,
-   *   markBody: () => void, saved: Node[]|null, top: number, lock: string }} Page
+   *   markBody: () => void, saved: Node[]|null, top: number, lock: string, up?: HTMLButtonElement, more?: HTMLButtonElement }} Page
    */
   /** Стопка: последняя — верхняя (открытая). @type {Page[]} */
   const pages = [];
@@ -201,6 +210,12 @@ export function createDrawer(host) {
   let hideTimer = 0;
   /** Лист, к которому привязана шторка (bind): справке нужны его правила. @type {any} */
   let owner = null;
+  // ── версия 2.0: откуда открыли карточку, раскрыта ли она, и пометка на нажатой плитке ──
+  watchTaps(document);
+  /** @type {import('./cards.js').CardState} */
+  let card = cardState(null);
+  /** Карточка только что сменила страницу («дальше» или «назад»): новая входит сдвигом, а не из-под плитки. */
+  let swap = '';
 
   const top = () => pages[pages.length - 1];
   const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => layout()) : null;
@@ -226,6 +241,25 @@ export function createDrawer(host) {
     const titles = document.createElement('div');
     titles.append(title, sub);
     head.append(titles, close);
+    /** @type {HTMLButtonElement|undefined} */ let up;
+    /** @type {HTMLButtonElement|undefined} */ let more;
+    if (isV2()) {
+      // «‹ откуда пришли» над названием: ровно шаг назад
+      up = document.createElement('button');
+      up.type = 'button';
+      up.className = 'drawer-up';
+      up.hidden = true;
+      up.addEventListener('click', () => api.back());
+      titles.prepend(up);
+      // «Читать целиком»: карточка у плитки показывает начало длинного текста, кнопка раскрывает её во весь рост
+      more = document.createElement('button');
+      more.type = 'button';
+      more.className = 'drawer-more';
+      more.textContent = 'Читать целиком';
+      more.hidden = true;
+      more.addEventListener('click', () => { card.full = true; layout(); });
+      close.setAttribute('aria-label', 'Закрыть');
+    }
     // ПОЛОСА ДЕЙСТВИЙ (Алексей 2026-12-19: «кнопка использовать в самом низу скролла… лучше, чтобы она всегда была
     // сверху вне зависимости от скролла, и тогда её можно делать не такой большой»): под шапкой, не прокручивается
     // с текстом; описание листается под ней. Шторка кладёт сюда кнопки через actsOf(box). Пустая — не видна.
@@ -237,8 +271,9 @@ export function createDrawer(host) {
     const shade = document.createElement('div');
     shade.className = 'drawer-shade';
     sec.append(grip, head, acts, body, shade);
+    if (more) body.after(more);
     /** @type {Page} */
-    const page = { sec, title, sub, body, acts, close, parts: [sec, grip, head, title, sub, close, acts, body], spec: null, markBody: markLive(body), saved: null, top: 0, lock: '' };
+    const page = { sec, title, sub, body, acts, close, parts: [sec, grip, head, title, sub, close, acts, body, ...(up && more ? [up, more] : [])], spec: null, markBody: markLive(body), saved: null, top: 0, lock: '', up, more };
 
     close.addEventListener('click', hide);
     // Только «На меня наложили» (Алексей 2026-12-14; другие шторки с поиском не трогать). Поиск не меняет высоту карточки ни вниз, ни вверх (Алексей 2026-12-14: «не только не уменьшаться, но и не увеличиваться»): с первой буквы
@@ -256,14 +291,14 @@ export function createDrawer(host) {
     // подхватывает саму шторку (а не оттягивает текст резинкой); повёл обратно вверх — шторка встаёт
     // на место и текст снова листается. Пальцем — касания (iOS отменяет pointer-события, когда листает сам),
     // мышью — pointer.
-    const pull = mkPull(sec, () => page === top(), () => api.back());
+    const pull = mkPull(sec, () => page === top() && !isV2(), () => api.back());
     sec.addEventListener('touchstart', pull.start, { passive: true });
     sec.addEventListener('touchmove', pull.move, { passive: false });
     sec.addEventListener('touchend', pull.end);
     sec.addEventListener('touchcancel', pull.end);
     let y0 = 0, dy = 0, drag = false;
     sec.addEventListener('pointerdown', (e) => {
-      if (e.pointerType !== 'mouse' || page !== top()) return;
+      if (e.pointerType !== 'mouse' || page !== top() || isV2()) return;
       if (e.target instanceof Node && !atTop(scrollersOf(e.target, sec))) return;
       drag = true; y0 = e.clientY; dy = 0;
     });
@@ -287,6 +322,8 @@ export function createDrawer(host) {
     sec.addEventListener('click', (e) => {
       const t = e.target instanceof Element ? /** @type {HTMLElement|null} */ (e.target.closest('[data-tip], [data-desc]')) : null;
       if (!t) return;
+      // версия 2.0: слово-правило отвечает подсказкой у самого слова; название вещи — следующей страницей карточки
+      if (isV2() && wordHint(owner || { drawer: api }, host, t)) return;
       if (t.dataset.tip) tipSheet({ drawer: api }, t.dataset.tip);
       else if (t.dataset.desc) descSheet(owner || { drawer: api }, t.dataset.desc);
     });
@@ -353,6 +390,19 @@ export function createDrawer(host) {
   const drop = (p) => {
     ro?.unobserve(p.sec);
     const sec = p.sec;
+    if (isV2()) {
+      // версия 2.0: видимая карточка задвигается под плитку тем же путём; страницы под ней не видны — просто уходят
+      const seen = !sec.classList.contains('is-behind') && sec.classList.contains('is-in') && !open;
+      if (!seen) { sec.remove(); return; }
+      // узел остаётся на своём месте в слое: перенос оборвал бы движение
+      if (!sec.classList.contains('dghost')) rename(p, true);
+      sec.setAttribute('aria-hidden', 'true');
+      delete sec.dataset.swap;
+      sec.classList.remove('is-in');
+      sec.classList.add('is-out');
+      setTimeout(() => sec.remove(), 200);
+      return;
+    }
     // откуда падает: где карточка сейчас (в том числе посреди движения)
     const from = getComputedStyle(sec).transform;
     if (!p.sec.classList.contains('dghost')) rename(p, true); // падает вместе со своим содержимым, но уже не «шторка»
@@ -370,7 +420,7 @@ export function createDrawer(host) {
 
   /** Кнопка «Назад» внизу страницы, когда есть куда вернуться. @param {Page} p */
   const backBtn = (p) => {
-    if (pages.length < 2) return;
+    if (pages.length < 2 || isV2()) return; // версия 2.0: «‹ назад» стоит над названием (layoutCard)
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'go go-2 drawer-back';
@@ -396,6 +446,7 @@ export function createDrawer(host) {
     p.body.scrollTop = 0;
     spec.body(p.body);
     hoistActs(p.body, p.acts);
+    if (isV2()) dressFacts(p.sec); // версия 2.0: факты плашками
     backBtn(p);
     markHead(p.sub);
     if (spec.pips) p.sub.append(resPipsEl(spec.pips.id, spec.pips.r)); // остаток запаса значками, не словами
@@ -409,7 +460,9 @@ export function createDrawer(host) {
    */
   const layout = () => {
     if (!pages.length) return;
+    if (isV2()) { layoutCard(); return; }
     const t = top();
+    if (t.sec.dataset.side) { for (const p of pages) clearCard(p.sec, p.body); clearSpot(layer); } // игрок вернулся к нынешнему виду
     const behind = Math.min(SHOW_BEHIND, pages.length - 1);
     layer.classList.toggle('has-stack', behind > 0);
     t.sec.style.maxHeight = behind
@@ -442,8 +495,42 @@ export function createDrawer(host) {
     }
   };
 
+  /**
+   * ВЕРСИЯ 2.0: видна одна верхняя страница — карточка у нажатой плитки (engine/ui/cards.js). Страницы под ней
+   * лежат как есть и не видны; над названием верхней строка «‹ название прошлой» (шаг назад).
+   */
+  const layoutCard = () => {
+    const t = top();
+    layer.classList.remove('has-stack');
+    lift(t);
+    t.close.textContent = '';
+    t.sec.removeAttribute('aria-hidden');
+    t.sec.classList.remove('is-behind');
+    t.sec.style.zIndex = String(10 + pages.length);
+    for (let i = pages.length - 2; i >= 0; i--) {
+      const p = pages[i];
+      sink(p);
+      p.sec.classList.add('is-behind');
+      p.sec.setAttribute('aria-hidden', 'true');
+    }
+    if (t.up) {
+      const prev = pages[pages.length - 2];
+      t.up.hidden = !prev;
+      t.up.textContent = prev?.spec?.title || 'Назад';
+      t.up.setAttribute('aria-label', `Назад: ${prev?.spec?.title || ''}`);
+    }
+    if (t.more) placeCard(layer, t.sec, t.body, t.more, card);
+    spotAnchor(layer, card);
+  };
+
   /** Выехать: кадр, чтобы карточка поднялась снизу, а не появилась сразу. @param {Page} p */
   const rise = (p) => {
+    if (isV2()) {
+      // версия 2.0: сначала место (от него зависит, откуда выдвигаться), потом движение
+      if (swap) p.sec.dataset.swap = swap; else delete p.sec.dataset.swap;
+      swap = '';
+      layout();
+    }
     requestAnimationFrame(() => requestAnimationFrame(() => {
       if (!open || !pages.includes(p)) return;
       p.sec.classList.add('is-in');
@@ -459,29 +546,59 @@ export function createDrawer(host) {
   };
 
   function hide() {
+    closeHint();
     if (!open) { pages.length = 0; return; }
     open = false;
     layer.classList.remove('is-open', 'has-stack');
     for (const p of pages) drop(p);
     pages.length = 0;
     clearTimeout(hideTimer);
-    hideTimer = window.setTimeout(() => { if (!open) layer.hidden = true; }, 300);
+    hideTimer = window.setTimeout(() => { if (!open) { layer.hidden = true; clearSpot(layer); } }, 300);
   }
   dim.addEventListener('click', hide);
 
   /** Снять всё, что лежит над карточкой i: они падают вместе, i выходит вперёд. @param {number} i */
   function goTo(i) {
+    closeHint();
     while (pages.length > i + 1) drop(/** @type {Page} */ (pages.pop()));
+    if (isV2()) {
+      // версия 2.0: прошлая страница возвращается в ту же карточку коротким сдвигом справа налево наоборот
+      const t = top();
+      t.sec.dataset.swap = 'back';
+      t.sec.classList.remove('is-in');
+      layout();
+      void t.sec.offsetWidth;
+      t.sec.classList.add('is-in');
+      return;
+    }
     layout();
   }
+
+  // игрок переключил версию вида в «Настройках»: открытое окно закрывается сразу, следующее откроется уже по-новому
+  onUiVer(() => {
+    closeHint();
+    clearSpot(layer);
+    open = false;
+    layer.classList.remove('is-open', 'has-stack');
+    for (const p of pages) { ro?.unobserve(p.sec); p.sec.remove(); }
+    pages.length = 0;
+    for (const s of layer.querySelectorAll(':scope > .drawer, :scope > .dghost')) s.remove();
+    clearTimeout(hideTimer);
+    layer.hidden = true;
+  });
 
   const api = {
     /** Заменить открытую страницу (или открыть шторку). @param {DrawerSpec} spec */
     show(spec) {
+      closeHint();
       if (!open) {
         for (const p of pages) p.sec.remove();
         pages.length = 0;
         for (const s of layer.querySelectorAll(':scope > .drawer, :scope > .dghost')) s.remove();
+        if (isV2()) {
+          // версия 2.0: карточка открывается от того, что только что нажали
+          card = cardState(tapAnchor(layer));
+        }
       }
       // вернулись к шторке из стопки другой дорогой (после дела, «Назад к списку») — всё до неё уже не нужно
       // (карточки над ней падают, она выходит вперёд обновлённой)
@@ -501,10 +618,12 @@ export function createDrawer(host) {
     push(spec) {
       const t = top();
       if (!open || !t || t.spec?.title === spec.title || pages.some((p) => p.spec?.title === spec.title)) { api.show(spec); return; }
+      closeHint();
       sink(t); // прошлая сразу перестаёт быть «шторкой»: поиск и нажатия видят только новую
       const p = mkPage();
       pages.push(p);
       render(p, spec);
+      if (isV2()) swap = 'next';
       rise(p);
     },
     /** Ровно на шаг назад: прошлая страница такой, какой её оставили. Некуда — шторка закрывается. */
