@@ -122,16 +122,14 @@ test('тексты вещей: на «Экипировке» у надетой �
   const errors = watchErrors(page);
   await page.goto(server.appUrl + 'stand/sheet/?tab=gear');
   await waitReady(page);
-  await page.waitForSelector('.g2-slot');
-  // первая вещь на «Экипировке» с текстом из правил: место → его окно; плитка лотка → карточка вещи
+  await page.waitForSelector('.g2 .b2-it');
+  // первая вещь на «Экипировке» с текстом из правил: плитка → карточка вещи
   let shown = false;
-  const n = await page.locator('.g2-slot, .g2-tray .b2-it').count();
+  const n = await page.locator('.g2 .b2-it:visible').count();
   for (let i = 0; i < n && !shown; i++) {
-    await page.locator('.g2-slot, .g2-tray .b2-it').nth(i).click();
+    await page.locator('.g2 .b2-it:visible').nth(i).click();
     await page.waitForSelector('.drawer-layer.is-open');
     shown = await page.locator('.drawer .bg-text').count() > 0;
-    const inside = page.locator('.drawer .gq-place.is-on');
-    if (!shown && await inside.count()) { await inside.first().click(); await page.waitForTimeout(300); shown = await page.locator('.drawer .bg-text').count() > 0; }
     if (shown) break;
     await page.click('.drawer-close');
     await page.waitForSelector('.drawer-layer[hidden]', { state: 'attached' });

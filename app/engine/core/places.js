@@ -5,6 +5,9 @@
 
 import { grantFits } from './actions.js';
 import { bodyBasic, wornAct } from './forms.js';
+import { fightSpell } from './ready.js';
+
+export { fightSpell };
 
 /**
  * Строка места: что стоит и чем это показать.
@@ -29,17 +32,6 @@ export const FIGHT_PLACES = ['fight.action', 'fight.bonus', 'fight.reaction', 'f
 
 /** Облик зверя сейчас (лист зверя), если герой в облике. @param {any} hero @param {any} sheet */
 const formOf = (hero, sheet) => (hero.state?.form && sheet.form && !sheet.form.missing ? sheet.form : null);
-
-/**
- * Заклинание нужно в бою: что-то делает (урон, эффект, спасбросок, лечение, состояние) или идёт бонусным действием
- * и реакцией. @param {any} rec
- */
-export function fightSpell(rec) {
-  if (rec.where && !rec.where.includes('fight')) return false;
-  if (rec.where?.includes('fight')) return true;
-  // спасбросок сам по себе не значит бой (Свет: спасбросок, если предмет держит враг)
-  return !!(rec.eff || rec.heal || rec.cond || rec.summon || rec.atk || rec.dmg || rec.area) || rec.time === 'bonus' || rec.time === 'reaction';
-}
 
 /** Оружие в руках? @param {any} hero @param {any} a строка атаки */
 export function heldWeapon(hero, a) {
@@ -125,6 +117,8 @@ export function fightMore(sheet, rules) {
     if (wornAct(sheet, a.id)) continue;
     // кнопка вещи, которую открывает другая (заклинание, выпавшее Палочке чудес), — только пока открыта
     if (a.item && a.ok === false) continue;
+    // зелье или свиток, которые не взяли к бою («Экипировка», ready.js): лежат в сумке, на «Бое» их нет
+    if (a.stow) continue;
     // боеприпасы тратит атака оружием — карточки «Использовать» без имени на «Бое» нет (шаг 2 доделки)
     if (ammoAct(rules, a)) continue;
     if (!['action', 'bonus', 'reaction', 'free'].includes(a.cost)) continue;

@@ -20,7 +20,7 @@ import { markPlace, wholeWords } from '../place.js';
 import { lineIcon } from '../icons.js';
 import { pickList, setPicked } from '../picks.js';
 import { actsOf } from '../drawer.js';
-import { placesOf } from './gear.js';
+import { placesOf, placeSheet, placeOfWorn, gripOf, wornSay, battleList } from './gear.js';
 import { chargeBlock, itemSpells } from './charges.js';
 import { tryOn, tryLine } from '../tryon.js';
 
@@ -791,6 +791,34 @@ function offPart(box, { ctx, it, uid, show, out }, label = 'Снять и убр
   box.append(off);
 }
 
+/** Надетое или в руке: чем заменить — окно места с примеркой. @param {HTMLElement} box @param {ItemParts} P */
+function swapPart(box, { ctx, it }) {
+  if (it.eq === undefined) return;
+  const b = btn('go go-soft it-swap', () => placeSheet(ctx, placeOfWorn(ctx, it)));
+  b.textContent = 'Заменить';
+  box.append(b);
+}
+
+/**
+ * Взять к бою или убрать из боя (core/ready.js): оружие и то, чем пользуются из сумки. Вещь в руках и так на «Бое»:
+ * отметка ей не нужна.
+ * @param {HTMLElement} box @param {ItemParts} P
+ */
+function readyPart(box, { ctx, it, uid, show, out }) {
+  const x = it.eq === undefined ? battleList(ctx).find((/** @type {any} */ y) => y.it.uid === uid) : undefined;
+  if (!x) return;
+  const b = btn('go go-soft it-ready', () => {
+    const r = ctx.play({ t: 'item.ready', uid, on: !x.on });
+    if (r.no) { noLine(ctx, out, r.no, show); return; }
+    ctx.redraw(); show();
+  });
+  b.classList.toggle('is-on', x.on);
+  b.setAttribute('aria-pressed', String(x.on));
+  b.setAttribute('aria-label', x.on ? 'К бою: убрать' : 'Взять к бою');
+  b.textContent = x.on ? '✓ К бою' : 'К бою';
+  box.append(b);
+}
+
 /** Под рукой: закрепить сверху «Предметов» и в «Любимом». short — короткая подпись (строка ухода). @param {HTMLElement} box @param {ItemParts} P @param {boolean} [short] */
 function pinPart(box, { ctx, it, uid, show, out }, short = false) {
   if (it.hid) return;
@@ -831,7 +859,7 @@ function dropPart(box, { ctx, it, uid, out }) {
  * прям очень некрасиво» — под текстом зелья стояли стеной «Закрепить под рукой», «Положить во вместилище», «Мастер
  * говорит: вещь проклята», «Цена и продажа» с двумя абзацами и полем, «Выбросить все», и до «Использовать» было
  * не добраться глазами). Всё, что вещью не пользуется, а ухаживает за ней, собрано в одну строку тихих кнопок с
- * постоянными местами: «Снять» · «Под рукой» · «В сумку» (лежит во вместилище — «Достать») · «Цена» · «Ещё». Первые две делают дело сразу; остальные
+ * постоянными местами: «Снять» · «Заменить» · «К бою» · «Под рукой» · «В сумку» (лежит во вместилище — «Достать») · «Цена» · «Ещё». Первые делают дело сразу («Заменить» открывает окно места); остальные
  * раскрывают свою часть прямо под строкой (второе нажатие сворачивает), раскрыта всегда одна.
  * @param {{ open: string }} state какая часть раскрыта (живёт, пока открыта шторка вещи)
  */
@@ -869,7 +897,9 @@ function careBar(state) {
     mount(box) {
       for (const f of folds) if (!f.p.childNodes.length) { f.b.remove(); f.p.remove(); if (state.open === f.id) state.open = ''; }
       sync();
-      if (row.childNodes.length) box.append(wrap);
+      const n = row.childNodes.length;
+      if (n > 4) row.dataset.n = String(n % 3);
+      if (n) box.append(wrap);
     },
   };
 }
@@ -914,6 +944,7 @@ function wearPart(box, acts, { ctx, it, rec, uid, o, show, out }) {
     p.append(el('span', 'it-try-n', head), line);
     box.append(p);
   };
+  if (worn) wornSay(box, ctx, it);
   if (worn && tune) say1('С настройкой:', tryLine(tryOn(ctx, uid)));
   for (const w of ways) {
     const hand = ['main', 'off', 'both', 'shield'].includes(w.slot);
@@ -921,6 +952,8 @@ function wearPart(box, acts, { ctx, it, rec, uid, o, show, out }) {
     say1(ways.length > 1 ? `Вместо ${gone(w)}:` : hand ? 'Если взять:' : 'Если надеть:', tryLine(w.t));
     put(takeWords(w.slot) + (gone(w) ? ` вместо ${gone(w)}` : ''), { t: 'item.wear', uid, slot: w.slot }, soft || ways.length > 1);
   }
+  const grip = gripOf(ctx, it);
+  if (grip) put(grip.n, { t: 'item.wear', uid, slot: grip.slot }, true);
   if (tune) put('Настроиться', { t: 'item.attune', uid, on: true }, soft || !worn && ways.length > 0);
 }
 
@@ -978,7 +1011,9 @@ function bodyV2(box, P, care) {
   unpackPart(box, P);
   wearPart(box, actsOf(box), P);
   const bar = careBar(care);
-  offPart(bar.row, P, 'Снять');
+  offPart(bar.row, P, ['main', 'off', 'both', 'shield'].includes(it.eq) ? 'Убрать' : 'Снять');
+  swapPart(bar.row, P);
+  readyPart(bar.row, P);
   untunePart(bar.row, P);
   pinPart(bar.row, P, true);
   boxBlock(ctx, bar.fold('box', it.in !== undefined ? 'Достать' : 'В сумку'), it, rec, show, out, 'put');

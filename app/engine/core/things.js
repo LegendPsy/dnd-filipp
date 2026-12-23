@@ -9,6 +9,7 @@ import { cast } from './actions.js';
 import { attunedCount } from './derive.js';
 import { fightPrefs } from './places.js';
 import { restShort } from './time.js';
+import { isArm, isUse } from './ready.js';
 import { boxOf, boxContents, isInside, ownWeight, RIFT } from './load.js';
 
 /** @typedef {import('./ctx.js').Ctx} Ctx */
@@ -100,6 +101,8 @@ export function itemAdd(c, cmd) {
     if (!(cmd.price >= 0)) c.no('bad', 'Цена: 0 и больше');
     it.price = cmd.price;
   }
+  // новая вещь к бою сама не встаёт: то, что было на «Бое», остаётся там отметками (ready.js)
+  readyInit(c);
   bag.items.push(it);
   c.emit('item.add', { uid });
   // проклятие «при себе» (камень неудачи) действует сразу, как вещь у героя — если он уже знает, что это за вещь
@@ -192,6 +195,7 @@ export function itemUnpack(c, cmd) {
   if (rec?.cat !== 'pack' || !rec.contains?.length) c.no('bad', 'Разобрать можно только набор снаряжения');
   const packs = it.n ?? 1;
   const bag = c.h.bag;
+  readyInit(c);
   bag.items = bag.items.filter((/** @type {any} */ x) => x !== it);
   c.emit('item.drop', { uid: it.uid, n: packs });
   /** @type {string[]} */
@@ -255,7 +259,7 @@ export function itemWear(c, cmd) {
   for (const x of off) {
     delete x.eq;
     // оружие, ушедшее из рук, остаётся подготовленным к бою: «Бой» по-прежнему его показывает
-    if (isWeapon(c, x)) x.rdy = true;
+    if (isArm(c.rules, x)) x.rdy = true;
     c.emit('item.off', { uid: x.uid });
   }
   it.eq = cmd.slot;
@@ -280,17 +284,23 @@ export function itemOff(c, cmd) {
 }
 
 /**
- * item.ready {uid, on}: оружие подготовлено к бою (Алексей 2026-12-18: «Экипировка» — что у меня наготове, а не что в руках).
- * Подготовленного может быть сколько угодно; «Бой» показывает его и при атаке берёт в руку сам, без траты хода.
- * Убрать из подготовленного — и из рук тоже.
+ * item.ready {uid, on}: взять к бою или убрать из боя (ready.js): оружие и вещи, которыми пользуются из сумки.
+ * Взятого может быть сколько угодно; оружие «Бой» при атаке берёт в руку сам, без траты хода. Лежало в рюкзаке — достаётся.
+ * Убрать из боя — и из рук тоже.
  * @param {Ctx} c @param {any} cmd
  */
 export function itemReady(c, cmd) {
   const it = itemOf(c, cmd.uid);
-  if (!isWeapon(c, it)) c.no('bad', 'К бою готовят оружие. Другие вещи берут в руки на «Экипировке»');
+  if (!isArm(c.rules, it) && !isUse(c.rules, it)) c.no('bad', 'К бою берут оружие, зелья, свитки и то, чем пользуются из сумки. Другие вещи надевают или берут в руку на «Экипировке»');
   readyInit(c);
-  if (cmd.on) it.rdy = true;
-  else {
+  if (cmd.on) {
+    it.rdy = true;
+    if (it.in !== undefined) {
+      const from = it.in;
+      delete it.in;
+      c.emit('item.put', { uid: it.uid, from });
+    }
+  } else {
     if (['main', 'off', 'both'].includes(it.eq)) {
       curseLock(c, it, 'wear');
       delete it.eq;
@@ -303,25 +313,16 @@ export function itemReady(c, cmd) {
 }
 
 /**
- * Вещь бьёт как оружие — так же, как считает derive (itemRec): цифры оружия у самой вещи или у её основы.
- * Посох силы, посох магов — волшебные вещи, но бьют как боевой посох: их тоже готовят к бою.
- * @param {Ctx} c @param {any} it
- */
-export function isWeapon(c, it) {
-  const rec = it.id !== undefined ? c.rules.items.get(it.id) : undefined;
-  const base = it.base !== undefined ? c.rules.items.get(it.base) : undefined;
-  return !!(rec?.weapon ?? base?.weapon);
-}
-
-/**
- * Герой из времени до списка подготовленного (ни у одного оружия нет rdy): «Бой» показывал всё оружие — так и записать,
- * прежде чем что-то менять. Дальше новое оружие (находки) наготове только по отметке.
+ * Герой, у которого вещи этого вида ещё не отмечали (оружие; вещи из сумки): на «Бое» было видно всё, так и записать,
+ * прежде чем что-то менять. Дальше новая вещь (находка) к бою только по отметке.
  * @param {Ctx} c
  */
 export function readyInit(c) {
-  const ws = (c.h.bag?.items || []).filter((/** @type {any} */ x) => isWeapon(c, x));
-  if (ws.some((/** @type {any} */ x) => x.rdy !== undefined)) return;
-  for (const x of ws) if (!x.eq) x.rdy = true;
+  for (const kind of [isArm, isUse]) {
+    const list = (c.h.bag?.items || []).filter((/** @type {any} */ x) => kind(c.rules, x));
+    if (list.some((/** @type {any} */ x) => x.rdy !== undefined)) continue;
+    for (const x of list) if (!x.eq) x.rdy = true;
+  }
 }
 
 /** item.pick {uid}: поднять брошенное оружие — оно снова наготове (в руку возьмётся при атаке). @param {Ctx} c @param {any} cmd */

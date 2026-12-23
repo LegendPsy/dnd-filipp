@@ -529,7 +529,7 @@ test('вещи: зелье и палочка с зарядами в том же 
   // палочка: взять в руку, настроиться, «Огненный шар» за 3 заряда
   await openTab(page, 'gear');
   await page.waitForSelector('.gear');
-  await page.click('[data-place="main"]');
+  await page.click('.g2-free[data-hand="main"]');
   await page.waitForSelector('.drawer-layer.is-open');
   const uid = await page.$eval('.gr-pick-r >> text=огненных шаров', (e) => /** @type {HTMLElement} */ (e.closest('.gr-pick-r')).dataset.uid);
   await page.click(`.gr-pick-r[data-uid="${uid}"]`);
@@ -550,8 +550,7 @@ test('вещи: зелье и палочка с зарядами в том же 
   await page.locator('.r2-done').click();
   await gone();
   await page.waitForSelector('.drawer-layer', { state: 'hidden' });
-  await page.click('[data-place="main"]');
-  await page.click('.gr-held .b2-it');
+  await page.click('.b2-it[data-hand="main"]');
   await page.waitForFunction(() => /Заряды: 4 из 7/.test(document.querySelector('.ch-box')?.textContent || ''));
   // «Отменить всё» возвращает заряды
   n = await lands(page);

@@ -44,7 +44,7 @@ for (const phone of [PHONES[0], PHONES[1]]) {
     await closeDrawer(page);
     // взять в основную руку; заряды и заклинания — в карточке вещи, пока не настроен — сказано, что сделать
     await openTab(page, 'gear');
-    await page.click('.g2-slot[data-place="main"]');
+    await page.click('.g2-free[data-hand="main"]');
     await page.waitForSelector('.drawer-layer.is-open');
     const uid = await page.$eval('.gr-pick-r >> text=огненных шаров', (e) => /** @type {HTMLElement} */ (e.closest('.gr-pick-r')).dataset.uid);
     await page.click(`.gr-pick-r[data-uid="${uid}"]`);

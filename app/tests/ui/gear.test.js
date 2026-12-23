@@ -1,7 +1,7 @@
 // Вкладка «Экипировка» (C5) на стенде листа: тестовый чародей.
 //  — нажатие на место сначала показывает, что там и что можно взять; взять, надеть, убрать — кнопками;
 //  — двуручное занимает обе руки, щит — вторую руку; класс доспеха считается от надетого; без владения доспехом — предупреждение.
-// Вид мест и лотков на всех телефонах — gear2.test.js.
+// Вид блоков на всех телефонах — gear2.test.js.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
@@ -31,14 +31,23 @@ const ready = async (page) => {
   await page.evaluate(() => document.fonts.ready);
 };
 
-/** Открыть место и выбрать вещь из списка «Взять». @param {import('playwright').Page} page @param {string} place @param {string} uid */
-const take = async (page, place, uid) => {
-  await page.click(`[data-place="${place}"]`);
-  await page.waitForSelector('.drawer-layer.is-open');
-  await page.click(`.gr-pick-r[data-uid="${uid}"]`);
-  await page.waitForSelector(`.gr-held[data-uid="${uid}"]`);
+/** Закрыть всё открытое. @param {import('playwright').Page} page */
+const close = async (page) => {
   await page.click('.drawer-close');
   await page.waitForSelector('.drawer-layer[hidden]', { state: 'attached' });
+};
+/** Взять в свободную руку вещь из окна места. @param {import('playwright').Page} page @param {'main'|'off'} hand @param {string} uid */
+const take = async (page, hand, uid) => {
+  await page.click(`.g2-free[data-hand="${hand}"]`);
+  await page.click(`.gr-pick-r[data-uid="${uid}"]`);
+  await page.waitForSelector(`.gr-held[data-uid="${uid}"]`);
+  await close(page);
+};
+/** Окно места занятой руки или надетой вещи: карточка вещи → «Заменить». @param {import('playwright').Page} page @param {string} sel */
+const swap = async (page, sel) => {
+  await page.click(sel);
+  await page.click('.it-swap');
+  await page.waitForSelector('.gr-held');
 };
 
 /** Положить вещь из правил в сумку через «Инвентарь» и вернуться. @param {import('playwright').Page} page @param {string} q @param {string} id */
@@ -64,102 +73,120 @@ test('экипировка: руки, щит, доспех через ядро',
   const ac0 = await ac();
 
   // нажатие на пустую руку: сначала что это и что можно взять
-  await page.click('[data-place="main"]');
+  await page.click('.g2-free[data-hand="main"]');
   await page.waitForSelector('.drawer-layer.is-open');
   assert.match(await page.textContent('.drawer-body') || '', /Основная рука держит/);
   assert.ok(await page.$('.gr-pick-r[data-uid="t1"]'), 'арбалет можно взять');
   assert.equal(await page.$('.gr-pick-r[data-uid="t2"]'), null, 'болты в руки не берут');
-  await page.click('.drawer-close');
-  await page.waitForSelector('.drawer-layer[hidden]', { state: 'attached' });
+  await close(page);
 
-  // лёгкий арбалет двуручный: «Обе руки», второе место держит то же и не нажимается
+  // лёгкий арбалет двуручный: «Обе руки», второе место занято им же и не нажимается
   await take(page, 'main', 't1');
-  assert.equal(await page.locator('button.g2-slot[data-place="off"]').count(), 0);
-  assert.match(await page.getAttribute('.g2-slot[data-place="main"]', 'aria-label') || '', /Обе руки.*Арбалет, лёгкий.*1к8/);
+  assert.equal(await page.locator('button[data-hand="off"]').count(), 0);
+  assert.match(await page.textContent('[data-sec="ready"]') || '', /Обе руки.*Арбалет, лёгкий/);
 
-  // кинжал в основную руку: арбалет уходит в сумку, вторая рука снова есть
-  await take(page, 'main', 't3');
-  assert.match(await page.getAttribute('.g2-slot[data-place="main"]', 'aria-label') || '', /Кинжал.*1к4/);
-  assert.match(await page.textContent('[data-place="off"]') || '', /Свободна/);
+  // кинжал вместо арбалета — из карточки самой вещи; арбалет уходит из рук, вторая рука снова есть
+  await swap(page, '[data-hand="main"]');
+  await page.click('.gr-pick-r[data-uid="t3"]');
+  await page.waitForSelector('.gr-held[data-uid="t3"]');
+  await close(page);
+  assert.match(await page.textContent('[data-hand="main"]') || '', /Кинжал.*1к4/);
+  assert.match(await page.textContent('[data-hand="off"]') || '', /Свободна/);
 
   // щит во вторую руку: Класс доспеха +2
   await put(page, 'щит', 'shield');
-  await page.click('[data-place="off"]');
+  await page.click('.g2-free[data-hand="off"]');
   await page.waitForSelector('.drawer-layer.is-open');
   const uid = await page.locator('.gr-pick-r', { hasText: 'Щит' }).first().getAttribute('data-uid');
   await page.click(`.gr-pick-r[data-uid="${uid}"]`);
   await page.waitForSelector(`.gr-held[data-uid="${uid}"]`);
-  await page.click('.drawer-close');
-  await page.waitForSelector('.drawer-layer[hidden]', { state: 'attached' });
+  await close(page);
   assert.equal(await ac(), ac0 + 2, 'щит на шапке героя: +2');
   await page.screenshot({ path: join(OUT_DIR, 'gear-after.png') });
 
-  // кожаный доспех: чародей им не владеет — карточка предупреждает, шторка говорит, что сделать
+  // кожаный доспех: чародей им не владеет — окно предупреждает до, плитка и карточка говорят после
   await put(page, 'Кожаный доспех', 'leather-armor');
-  await page.click('[data-kind="protect"]');
-  await page.click('.gq-place[data-place="armor"]');
-  await page.waitForSelector('.drawer-layer.is-open');
-  await page.click('.gr-pick-r');
-  await page.waitForSelector('.gr-held');
+  await page.click('[data-sec="worn"] .b2-edit');
+  const leather = page.locator('.gr-pick-r', { hasText: 'Кожаный' });
+  assert.match(await leather.innerText(), /нет владения/);
+  await leather.click();
+  await page.waitForFunction(() => /Кожаный/.test(document.querySelector('[data-sec="worn"]')?.textContent || ''));
+  await close(page);
+  const worn = page.locator('[data-sec="worn"] .b2-it', { hasText: 'Кожаный' });
+  assert.match(await worn.innerText(), /нет владения/);
+  assert.match(await worn.getAttribute('class') || '', /is-bad/);
+  await worn.click();
   assert.match(await page.textContent('.gr-bad') || '', /не владеете этим доспехом[\s\S]*Снимите/);
-  await page.click('.drawer-close');
-  await page.waitForSelector('.drawer-layer[hidden]', { state: 'attached' });
-  assert.ok(await page.$('[data-kind="protect"].is-warn'));
-  assert.match(await page.textContent('[data-kind="protect"]') || '', /Кожаный/);
 
-  // снять доспех: снова без предупреждения
-  await page.click('[data-kind="protect"]');
-  await page.click('.gq-place[data-place="armor"]');
-  await page.click('.gr-held .gr-off');
-  // щит у чародея тоже без владения — плитка «Защита» остаётся рыжей из-за него, а доспех уходит
-  await page.waitForFunction(() => !/Кожаный/.test(document.querySelector('[data-kind="protect"]')?.textContent || ''));
+  // снять доспех прямо из карточки: на «Надето» его больше нет
+  await page.click('.bg-off');
+  await page.waitForFunction(() => !/Кожаный/.test(document.querySelector('[data-sec="worn"]')?.textContent || ''));
   assert.deepEqual(errors, []);
   await ctx.close();
 });
 
-test('экипировка: «изменить» у «Наготове» прибавляет и убирает оружие, вещь остаётся в сумке', async () => {
+test('к бою: окно прибавляет и убирает оружие и зелья, «Бой» показывает только взятое', async () => {
   const ctx = await browser.newContext(PHONES[1].options);
   const page = await ctx.newPage();
   const errors = watchErrors(page);
   await page.goto(server.appUrl + 'stand/sheet/?hero=hoard&tab=gear');
   assert.equal(await waitReady(page), '1');
   await page.waitForSelector('.g2');
-  const ready = page.locator('[data-sec="ready"] .b2-it');
-  const n = await ready.count();
-  assert.ok(n >= 3, 'наготове несколько видов оружия');
+  const potion = await page.$eval('[data-sec="ready"] .b2-it:has-text("Зелье лечения")', (e) => /** @type {HTMLElement} */ (e).dataset.uid);
+  const tile = page.locator(`[data-sec="ready"] .b2-it[data-uid="${potion}"]`);
+  const inFight = async () => {
+    await openTab(page, 'fight');
+    await page.waitForSelector('.ft-side[data-fit="1"]', { state: 'attached' });
+    await page.locator('.ft-field.is-action .ft-fcoin').click();
+    await page.waitForSelector('.drawer-layer.is-open');
+    const n = await page.locator('.drawer .ft-card', { hasText: 'Зелье лечения' }).count();
+    await close(page);
+    await openTab(page, 'gear');
+    return n;
+  };
+  assert.ok(await inFight(), 'пока ничего не отмечали, на «Бое» есть всё');
   await page.click('[data-sec="ready"] .b2-edit');
-  await page.waitForSelector('.gr-rdy-r');
-  await page.locator('.gr-rdy-r.is-on').last().click();
-  await page.waitForFunction((k) => document.querySelectorAll('[data-sec="ready"] .b2-it').length === k, n - 1);
-  await page.locator('.gr-rdy-r:not(.is-on)').first().click();
-  await page.waitForFunction((k) => document.querySelectorAll('[data-sec="ready"] .b2-it').length === k, n);
+  await page.click(`.gr-rdy-r[data-uid="${potion}"]`);
+  await page.waitForSelector(`.gr-rdy-r[data-uid="${potion}"]:not(.is-on)`);
+  await close(page);
+  assert.equal(await tile.count(), 0);
+  assert.match(await page.textContent('[data-sec="ready"] .b2-edit') || '', /в сумке ещё 1/);
+  assert.equal(await inFight(), 0, 'убрали из боя — на «Бое» зелья нет');
+  // вернуть из карточки вещи в «Предметах»
+  await openTab(page, 'bag');
+  await page.locator(`.b2-it[data-uid="${potion}"]`).click();
+  await page.click('.it-ready');
+  await page.waitForSelector('.it-ready.is-on');
+  await close(page);
+  await openTab(page, 'gear');
+  assert.equal(await tile.count(), 1);
+  assert.ok(await inFight());
   assert.deepEqual(errors, []);
   await ctx.close();
 });
 
-// Образ по телу расы (2026-12-19): кентавр, тортл, фея (малая, с крыльями), гном (малый рост); подсказки в шторке вида.
-for (const [h, body, kind, note] of /** @type {Array<[string, string, string, RegExp]>} */ ([
-  ['centaur', 'horse', 'clothes', /копыта.*Волшебная обувь сама подстраивается/],
-  ['tortle', 'human shell', 'protect', /Панцирь: Класс доспеха 17/],
-  ['fairy', 'human small wings', 'protect', /Крылья: в среднем или тяжёлом доспехе летать нельзя/],
-  ['gnome', 'human small', 'clothes', /Одна вещь каждого вида/],
+// Подсказки для особого тела — в окне «Надеть»: кентавр, тортл, фея (крылья); правило «одна вещь каждого вида» — всем.
+for (const [race, cls, note] of /** @type {Array<[string, string, RegExp]>} */ ([
+  ['centaur', 'ranger', /копыта.*Волшебная обувь сама подстраивается/],
+  ['tortle', 'fighter', /Панцирь: Класс доспеха 17/],
+  ['fairy', 'wizard', /Крылья: в среднем или тяжёлом доспехе летать нельзя/],
+  ['human', 'fighter', /Одна вещь каждого вида/],
 ])) {
-  test(`экипировка: образ — ${h}`, async () => {
+  test(`экипировка: «Надеть» знает тело — ${race}`, async () => {
     const ctx = await browser.newContext(PHONES[0].options);
+    await ctx.addInitScript((h) => { /** @type {any} */ (globalThis).APP_STAND_HERO = h; }, {
+      fmt: 1, id: 'gear-body', edition: '2014', books: 'all', who: { name: 'Герой' },
+      build: { gen: 'array', base: { str: 15, dex: 14, con: 13, int: 10, wis: 12, cha: 8 }, race, bg: 'acolyte', picks: {}, lv: [{ cls, hp: 'max', picks: {} }] },
+      state: { hp: { cur: 8, temp: 0 } }, bag: { items: [{ uid: 'a', id: 'leather-armor' }, { uid: 'b', id: 'boots-of-elvenkind' }] },
+    });
     const page = await ctx.newPage();
     const errors = watchErrors(page);
-    await page.goto(server.appUrl + `stand/sheet/?hero=${h}&tab=gear`);
+    await page.goto(server.appUrl + 'stand/sheet/?tab=gear');
     assert.equal(await waitReady(page), '1');
-    await page.waitForSelector('.gq-fig');
-    await page.evaluate(() => document.fonts.ready);
-    assert.equal(await page.$eval('.gq-fig', (e) => /** @type {HTMLElement} */ (e).dataset.body), body);
-      // только силуэт тела: отметок надетого на образе нет (Алексей 2026-12-20)
-    assert.equal(await page.locator('.gq-fig circle').count(), 0);
-    await page.screenshot({ path: join(OUT_DIR, `gear-body-${h}.png`) });
-    await page.click(`[data-kind="${kind}"]`);
+    await page.click('[data-sec="worn"] .g2-free');
     await page.waitForSelector('.drawer-layer.is-open');
     assert.match(await page.textContent('.drawer-body') || '', note);
-    if (h === 'tortle') assert.match(await page.textContent('.gq-place[data-place="armor"]') || '', /Панцирь/);
+    assert.equal(await page.locator('.gr-pick-r', { hasText: 'Кожаный' }).count(), race === 'tortle' ? 0 : 1, 'тортлу доспех не предлагают');
     assert.deepEqual(errors, []);
     await ctx.close();
   });

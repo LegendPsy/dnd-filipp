@@ -174,15 +174,15 @@ test('настройка по пределу героя: изобретател�
   const errors = watchErrors(page);
   await page.goto(server.appUrl + 'stand/sheet/?hero=art20&tab=gear');
   await waitReady(page);
-  assert.equal(await page.locator('.g2-pips').getAttribute('aria-label'), 'занято 6 из 6');
+  assert.equal(await page.locator('.g2-slot.is-on').count(), 6);
   assert.equal(await page.locator('.g2-pips > *').count(), 6);
-  // свободного гнезда нет — окно «Настройка» открывает желобок с ромбами
+  // свободного гнезда нет — окно «Настройка» открывает заголовок с ромбами
   await page.locator('.g2-full').click();
   await page.locator('.att-from .desc-link', { hasText: 'Мастер в обращении с магическими предметами' }).waitFor();
   assert.match(await page.locator('.att-limit').textContent() || '', /шесть вещей/);
   await page.goto(server.appUrl + 'stand/sheet/?hero=wiz20&tab=gear');
   await waitReady(page);
-  assert.equal(await page.locator('.g2-pips').getAttribute('aria-label'), 'занято 3 из 3');
+  assert.equal(await page.locator('.g2-slot.is-on').count(), 3);
   assert.equal(await page.locator('.g2-pips > *').count(), 3);
   assert.deepEqual(errors, []);
 });
