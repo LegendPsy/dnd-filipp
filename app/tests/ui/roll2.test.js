@@ -381,7 +381,8 @@ test('преимущество, выбранное рукой, на один б�
   const errors = watchErrors(page);
   await page.goto(server.appUrl + 'stand/sheet/?tab=talk&ui=2&roll=self');
   await waitReady(page);
-  const on = async () => (await page.locator('.side-top .mode-b.is-on').innerText()).split('\n')[0];
+  // в 2.0 «Обычного» нет (side2.js): не горит ни одна кнопка — бросок обычный
+  const on = async () => (await page.locator('.s2-mode .mode-b.is-on').count() ? (await page.locator('.s2-mode .mode-b.is-on').innerText()).split('\n')[0] : 'Обычный');
   const inHand = () => page.evaluate(() => /** @type {any} */ (window).APP_TRAY.dice.filter((/** @type {any} */ d) => d.state === 'hand').length);
   // левая шторка: «Преимущество», потом бросок — в руке два к20
   await page.evaluate(() => {
@@ -391,7 +392,7 @@ test('преимущество, выбранное рукой, на один б�
     t.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [at(260)] }));
   });
   await page.locator('.side-layer.is-open').waitFor();
-  await page.locator('.side-top .mode-b', { hasText: 'Преимущество' }).click();
+  await page.locator('.s2-mode .mode-b', { hasText: 'Преимущество' }).click();
   assert.equal(await on(), 'Преимущество');
   await page.locator('.side-r[data-skill="athletics"]').click();
   await page.locator('.r2-layer.is-open').waitFor();

@@ -75,7 +75,9 @@ for (const ui of ['', '2']) {
   test(`левая шторка (${name}): режим, выбранный рукой, после броска сам возвращается на «Обычный»`, async () => {
     const { ctx, page, errors } = await open(`?tab=talk${ui ? '&ui=2' : ''}`);
     await openSide(page);
-    const on = async () => (await page.locator('.side-top .mode-b.is-on').innerText()).split('\n')[0];
+    // в 2.0 «Обычного» нет (side2.js): не горит ни одна кнопка — бросок обычный
+    const row = ui ? '.s2-mode' : '.side-top';
+    const on = async () => (ui && !await page.locator(`${row} .mode-b.is-on`).count() ? 'Обычный' : (await page.locator(`${row} .mode-b.is-on`).innerText()).split('\n')[0]);
     const roll = async () => {
       const was = (await lastRoll(page)).n;
       await tapRow(page);
@@ -85,11 +87,11 @@ for (const ui of ['', '2']) {
     assert.equal(await on(), 'Обычный');
     for (const word of ['Преимущество', 'Помеха']) {
       // после броска над шторкой висит плашка с итогом: нажатие отдаётся кнопке режима напрямую
-      await page.locator('.side-top .mode-b', { hasText: word }).evaluate((b) => /** @type {HTMLElement} */ (b).click());
+      await page.locator(`${row} .mode-b`, { hasText: word }).evaluate((b) => /** @type {HTMLElement} */ (b).click());
       assert.equal(await on(), word);
       assert.equal(await roll(), 2, `${word}: два к20`);
       assert.equal(await on(), 'Обычный', `${word}: после броска режим сам вернулся`);
-      assert.equal(await page.locator('.side-top .mode-b.is-on').count(), 1, 'горит один режим');
+      assert.equal(await page.locator(`${row} .mode-b.is-on`).count(), ui ? 0 : 1, 'лишнего не горит');
       assert.equal(await roll(), 1, 'следующий бросок обычный: один к20');
       assert.equal(await on(), 'Обычный');
     }

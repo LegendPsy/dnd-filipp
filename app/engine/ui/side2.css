@@ -1,0 +1,91 @@
+/* ── ВЕРСИЯ 2.0 левой шторки «Все броски» (engine/ui/side2.js; замысел в шапке того файла) ──
+   Ширина, корешок и поля — как у правой шторки 2.0 (magic2.css), поэтому плитка усиления выходит той же ширины, что на
+   «Бое». Высота всех плиток — --tile-h (.ft-new, windows.css). Проверка tests/ui/side2.test.js. */
+.side.side2 { width: min(calc(100vw - 44px), 430px); display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) 6px; }
+.side2 > .side-body { grid-area: 1 / 1; display: block; padding: calc(var(--safe-t) + 4px) 13px 16px calc(var(--safe-l) + 13px); scrollbar-width: none; position: relative; }
+.side2 > .side-body::-webkit-scrollbar { display: none; }
+.side2 > .side-spine { grid-area: 1 / 2 / 3 / 3; }
+.s2-foot { display: none; }
+.side2 > .s2-foot { grid-area: 2 / 1; display: flex; gap: 8px; padding: 0 13px var(--safe-b) calc(var(--safe-l) + 13px); border-top: 1px solid var(--side-ab-line, rgba(239, 231, 216, .14)); }
+
+/* верх: инициатива — плитка первой колонки, режим броска — тёмный желобок над двумя другими */
+.s2-top { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+.sheet .s2-top > .s2-mode {
+  grid-column: 2 / 4; box-sizing: border-box; height: var(--tile-h); margin: 0; padding: 0 3px; display: grid; grid-template-columns: 2fr 3fr; gap: 0; align-items: stretch;
+  border: 0; border-radius: 999px; background: var(--groove-bg, rgba(0, 0, 0, .26)); box-shadow: inset 0 1px 3px var(--groove-in, rgba(0, 0, 0, .5));
+}
+.sheet .s2-mode > .mode-b {
+  position: relative; min-width: 0; min-height: 44px; margin: 0; padding: 0 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  border-radius: 999px; font-size: 12px !important; background-clip: content-box;
+}
+.s2-mode .mode-n { white-space: nowrap; }
+.s2-mode .mode-by { max-width: 100%; box-sizing: border-box; padding: 0 8px; font: 500 11px/1.05 var(--f-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* раздел: слово и линейка, как в правой шторке */
+.s2-sec { margin-top: 4px; }
+.s2-h { display: flex; align-items: center; gap: 8px; margin: 0 0 2px; font: var(--w-title) 14px/14px var(--f-title); color: var(--c-accent); }
+.s2-h::after { content: ''; order: 1; flex: 1; height: 1px; background: var(--side-ab-line, rgba(239, 231, 216, .16)); }
+.s2-h-note { order: 2; font: 500 12px/14px var(--f-text); color: var(--c-ink-soft); }
+.s2-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px 5px; }
+
+/* плитка броска: знак и название сверху, характеристика и число снизу; места одни у всех тридцати одной */
+.sheet .side2 .side-r {
+  position: relative; box-sizing: border-box; height: var(--tile-h); min-height: var(--tile-h); min-width: 0; padding: 4px 5px 3px;
+  display: grid; grid-template: minmax(0, 1fr) auto / auto minmax(0, 1fr) auto; gap: 0 3px; align-items: center; border-radius: 6px;
+}
+.side2 .side-r::after { content: ''; position: absolute; inset: -1.5px -2.5px; }
+.side2 .side-r-n { display: contents; }
+.side2 .side-r-n > .prof { grid-area: 1 / 1; width: 7px; height: 7px; }
+.side2 .side-r-t { grid-area: 1 / 2 / 2 / 4; min-width: 0; max-height: 100%; font: 500 12.5px/1.05 var(--f-text); hyphens: manual; overflow: hidden; }
+.side2 .side-r-t.is-line { white-space: nowrap; line-height: 1.25; }
+.side2 .side-r-n > .side-r-t:first-child { grid-column-start: 1; }
+.side2 .side-r-h { grid-area: 2 / 1 / 3 / 3; min-width: 0; font: 400 11px/14px var(--f-text); color: var(--c-ink-soft); white-space: nowrap; overflow: hidden; }
+.side2 .side-r-v { grid-area: 2 / 3; font: var(--w-num) 15px/14px var(--f-num); }
+@media (max-height: 700px) { .sheet .side2 .side-r { padding-top: 2px; padding-bottom: 2px; } .side2 .side-r-t:not(.is-line) { line-height: 1; } }
+/* характеристика тёплая; рамка у всех одна: яркая рамка в приложении значит «цена хода» */
+.sheet .side2 .side-r.is-check { border: var(--frame); }
+.side2 .side-r.is-check .side-r-t { font: var(--w-title) 13.5px/1.05 var(--f-title); }
+/* спасбросок: владение щитком, а не кружком */
+.side2 .is-save .prof { position: relative; width: 11px; height: 12px; border: 0; border-radius: 0; background: var(--c-ink-soft); clip-path: polygon(0 12%, 50% 0, 100% 12%, 100% 55%, 82% 80%, 50% 100%, 18% 80%, 0 55%); }
+.side2 .is-save .prof::after { content: ''; position: absolute; inset: 1.5px; background: #2b2535; clip-path: inherit; }
+.side2 .is-save .prof-1 { background: var(--c-accent); }
+.side2 .is-save .prof-1::after { display: none; }
+/* двойной бонус мастерства: кружок в кольце */
+.side2 .prof-2 { box-shadow: 0 0 0 1.5px #2b2535, 0 0 0 2.5px var(--c-accent); }
+
+/* усиления: общая плитка в две колонки, как в правой шторке; без своего свечения и рамки */
+.sheet .side2 .side-boost { display: block; margin: 12px 0 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.side2 .side-boost .s2-h { font-size: 18px; line-height: 1.2; }
+.side2 .side-lab { margin: 7px 0 4px; font: 600 13px/1.2 var(--f-text); color: var(--c-ink); }
+.side2 .side-cards { gap: 5px 10px; }
+
+/* низ: переходы того же вида, что на «Бое» (без рамки, со стрелкой) */
+.s2-go {
+  appearance: none; flex: 1 1 0; min-width: 0; min-height: 44px; margin: 4px 0; padding: 2px 12px; display: flex; align-items: center; justify-content: center; gap: 7px;
+  border: 0; border-radius: 999px; background: color-mix(in srgb, var(--c-ink) 6%, transparent); color: var(--c-ink-soft); font: 500 13px/1.1 var(--f-text);
+}
+.s2-boosts { flex-grow: 1.6; }
+.s2-go-t { white-space: nowrap; }
+.s2-boosts.is-lit .s2-down { color: var(--c-accent); }
+.s2-up, .is-low .s2-down { display: none; }
+.is-low .s2-up { display: inline; }
+.s2-arr { flex: none; width: 7px; height: 7px; margin-top: -4px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); }
+.is-low .s2-arr { margin-top: 4px; transform: rotate(225deg); }
+
+/* итог броска: на месте нижней полосы; режим и плитки остаются открыты */
+.side2 > .side-float { top: auto; bottom: calc(var(--safe-b) + 3px); left: 8px; right: 12px; min-height: 46px; box-sizing: border-box; padding: 6px 12px; justify-content: center; }
+
+/* окно «Что это?» */
+.s2-say { margin: 0 0 7px; font: 400 13.5px/1.35 var(--f-text); color: var(--c-ink-soft); }
+.s2-say b { font-weight: 600; color: var(--c-ink); }
+.s2-rows { display: grid; margin-top: 4px; }
+.s2-row { appearance: none; display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 10px; align-items: center; min-height: 44px; padding: 4px 0; border: 0; border-top: 1px solid var(--c-line); background: none; color: var(--c-ink); text-align: left; font: inherit; }
+.s2-row-n { font: 600 14px/1.15 var(--f-text); color: var(--c-accent); }
+.s2-row-s { font: 400 12.5px/1.25 var(--f-text); color: var(--c-ink-soft); }
+
+/* кнопка дела в окне усиления: нефрит, как «Использовать» (выбор Алексея 2026-12-23) */
+html[data-ui='2'] .sheet .si-do {
+  width: fit-content; min-width: 178px; min-height: 44px; padding: 6px 18px; text-align: center; border-radius: 12px; color: #effaf4;
+  border: 1px solid var(--use-line, rgba(130, 226, 186, .62)); background: linear-gradient(180deg, rgba(74, 176, 136, .62), rgba(34, 112, 86, .55));
+}
+html[data-ui='2'] .sheet .si-acts:has(.si-do + .si-do) .si-do { min-width: 0; }
