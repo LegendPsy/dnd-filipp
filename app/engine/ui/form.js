@@ -15,6 +15,7 @@ import { hideGlyph } from './being-signs.js';
 import { actsOf } from './drawer.js';
 import { modeSwitch } from './modes.js';
 import { lineIcon } from './icons.js';
+import { leftOf } from './res.js';
 import { itemSheet } from './tabs/bag.js';
 
 /** Облик сейчас (лист зверя), если он есть. @param {any} ctx */
@@ -113,7 +114,7 @@ export function leavePlan(ctx) {
   if (st.conc?.id === f.via) rows.push({ k: 'Концентрация', v: `Закончится: ею держится «${via.n}».` });
   rows.push({ k: 'Вернётся', v: [s.off.some((/** @type {any} */ x) => x.kind === 'spell') ? 'заклинания' : '', 'умения', s.shows.gear ? '' : 'вещи', 'ваши плитки на «Бое»'].filter(Boolean).join(', ').replace(/^./, (c) => c.toUpperCase()) + '.' });
   const again = via.spell ? `Чтобы превратиться снова, «${via.n}» придётся наложить ещё раз.`
-    : via.left ? (via.left.left > 0 ? `Чтобы превратиться снова, потратите ещё один «${via.n}»: осталось ${via.left.left} из ${via.left.max}.` : `Превратиться снова не выйдет до отдыха: «${via.n}» потрачен весь.`)
+    : via.left ? (via.left.left > 0 ? `Чтобы превратиться снова, потратите ещё один «${via.n}»: ${leftOf(via.left.left, via.left.max)}.` : `Превратиться снова не выйдет до отдыха: «${via.n}» потрачен весь.`)
       : 'То, что вы потратили на облик, не вернётся.';
   return { n: f.n, rows, cmd: { t: 'form.leave' }, ...(via.spell ? {} : { cost: 'bonus' }), again };
 }

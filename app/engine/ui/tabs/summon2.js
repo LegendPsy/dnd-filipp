@@ -653,7 +653,9 @@ function doSheet(ctx, uid, key, note, react = false) {
       const line = facts.filter(Boolean).join(' · ');
       if (line) box.append(el('p', 'drawer-text', cap(line)));
       if (a.note) say(box, cap(a.note));
-      if (a.with !== undefined && a.inMulti && !react) box.append(el('p', 'drawer-foot', `${multiCap(s.multi.list, multiName(s))?.textContent}. Каждая атака бросается отдельно.`));
+      // одна атака за действие (дух зверя из ячейки 2 круга) — говорить нечего
+      const many = a.with !== undefined && a.inMulti && !react ? multiCap(s.multi.list, multiName(s)) : null;
+      if (many) box.append(el('p', 'drawer-foot', `${many.textContent}. Каждая атака бросается отдельно.`));
       const flow = el('div', 'ft-flow');
       if (a.with !== undefined) {
         const near = nearTrait(ctx, s);

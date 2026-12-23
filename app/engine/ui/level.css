@@ -302,9 +302,9 @@ html:root .lv .lv-acts > .go.lv-go.is-wait.is-wait { border: 1px dashed rgba(243
 .sheet .pt-acts > .go.go-soft.pt-down.is-sure { flex: 1 1 0; }
 .sheet .pt-acts > .go.go-soft.pt-keep { flex: none; }
 .sheet .pt-acts > .go[hidden] { display: none !important; }
-/* узкий телефон: слова в одну строку важнее знака */
+/* узкий телефон: слова в одну строку важнее знака; шрифт шире обычного — в две, высота кнопки от этого не меняется */
 .pt-acts > .go { white-space: nowrap; }
-@media (max-width: 345px) { .pt-acts .lv-go-s { display: none; } }
+@media (max-width: 345px) { .pt-acts .lv-go-s { display: none; } .pt-acts > .lv-go { white-space: normal; } }
 
 /* низкий экран: место нужнее списку */
 @media (max-height: 639px) {
