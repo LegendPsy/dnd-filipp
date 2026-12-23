@@ -61,7 +61,8 @@ for (const ph of PHONES) {
       if (tab === 'char') {
         const cells = await boxes(page, '.p2-grid:first-child > .p2-cell');
         const foot = await boxes(page, FOOT.char);
-        for (const i of [0, 1, 2]) assert.ok(Math.abs(foot[i].l - cells[i].l) < 0.6 && Math.abs(foot[i].r - cells[i].r) < 0.6, `${at}: нижний ряд по сетке ячеек`);
+        assert.equal(foot.length, 2, `${at}: третье место ряда пустое (Алексей 2026-12-23)`);
+        for (const i of [0, 1]) assert.ok(Math.abs(foot[i].l - cells[i].l) < 0.6 && Math.abs(foot[i].r - cells[i].r) < 0.6, `${at}: нижний ряд по сетке ячеек`);
       }
     }
     await ctx.close();
@@ -102,7 +103,7 @@ for (const ph of PHONES) {
       return [...b.querySelectorAll('.foot-n, .foot-on')].some((x) => { const g = document.createRange(); g.selectNodeContents(x); const q = g.getBoundingClientRect(), m = /** @type {Element} */ (b.querySelector('.foot-more')).getBoundingClientRect(); return q.right > m.left + 1 || q.top < r.top - 0.5 || q.bottom > r.bottom + 0.5; }); }).map((b) => b.textContent));
     const both = async (/** @type {string} */ at) => {
       const go = (/** @type {string} */ t) => page.locator(`.tab[data-tab="${t}"]`).tap().then(() => page.locator(`.sheet-pane[data-tab="${t}"] .foot-row`).waitFor());
-      for (const sel of ['.foot-cond', '.foot-all']) {
+      for (const sel of ['.foot-cond']) {
         await go('fight');
         const a = await look(sel);
         assert.deepEqual(await over(), [], `${at}, «Бой»`);

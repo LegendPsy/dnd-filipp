@@ -548,7 +548,7 @@
    монета в левом верхнем углу поля, плитки всех полей одной ширины ровно друг под другом; внизу умения класса и расы.
    Правила подстройки под телефон — fitFields (fight.js). ── */
 /* верхний ряд одной высоты до боя и в бою (--top-h): вход в бой не двигает поля и не меняет число плиток */
-.ft-new .ft-top3 { --top-h: clamp(44px, 12vw, 48px); flex: none; display: grid; grid-template-columns: minmax(92px, 31%) auto minmax(0, 1fr); column-gap: 8px; align-items: center; }
+.ft-new .ft-top3 { --top-h: 47px; flex: none; display: grid; grid-template-columns: minmax(92px, 31%) auto minmax(0, 1fr); column-gap: 8px; align-items: center; }
 .ft-new .ft-top3 > .ft-basic { align-self: stretch; padding: 3px 4px; gap: 4px; justify-content: center; min-height: 44px; }
 .ft-new .ft-top3 .ft-basic-n { font-size: clamp(12px, 3.3vw, 14px); line-height: 1.1; text-align: center; }
 .ft-new .ft-top3 .ft-basic-h, .ft-new .ft-top3 .ft-basic-more { display: none; }
@@ -667,7 +667,7 @@
 .ft-new .ft-fields .ft-card.is-snug .ft-card-nm { -webkit-line-clamp: 3; line-clamp: 3; }
 /* «Начать бой» вне боя — квадрат на месте монеты хода (Алексей 2026-12-20): мечи и слова в две строки мелко,
    всё место справа в том же ряду — кнопке «Держу: …» / «Действует» */
-.ft-new .ft-top3 .ft-start { flex-direction: column; gap: 1px; width: clamp(48px, 13vw, 52px); height: var(--top-h); min-height: 0; padding: 1px 0; border-radius: 10px; }
+.ft-new .ft-top3 .ft-start { flex-direction: column; gap: 1px; width: var(--top-h); height: var(--top-h); min-height: 0; padding: 1px 0; border-radius: 10px; }
 .ft-new .ft-top3 .ft-start .ft-swords { width: 16px; height: 16px; }
 .ft-new .ft-top3 .ft-start .ft-start-t { white-space: normal; width: min-content; text-align: center; font: 600 11px/1.05 var(--f-text); }
 .ft-new .ft-top3 .ft-now.is-empty { color: var(--c-ink-soft); border-style: dashed; }
