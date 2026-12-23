@@ -83,6 +83,22 @@ export function bookOf(w, cls, state) {
 }
 
 /**
+ * Сколько заклинаний готовит класс по уровню и характеристикам героя, без вещей: так считает проверка записи.
+ * @param {Rules} rules @param {any} w walkHero @param {string} cid @returns {number|null} null — формулы нет
+ */
+export function prepLimit(rules, w, cid) {
+  try {
+    return evaluate(castOf(rules, cid, w.subs[cid])?.prep, (name) => {
+      if (name === 'clvl') return w.levels[cid];
+      const m = /^mod\.(.+)$/.exec(name);
+      return m ? Math.floor((w.scores[m[1]] - 10) / 2) : name === 'lvl' ? w.lvl : undefined;
+    });
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Всегда подготовленные заклинания класса: не входят в лимит подготовки (Grant.how 'prepared'; выбор how 'prepared' — «Фирменные заклинания»).
  * @param {{owned:Owned[], picked:Map<string,string[]>}} w @param {string} cls
  * @returns {string[]}
@@ -1337,17 +1353,7 @@ function state(r, hero, rules, w) {
     }
     const always = new Set(alwaysPrepared(w, cid));
     const own = list.filter((/** @type {string} */ id) => !always.has(id));
-    const lim = (() => {
-      try {
-        return evaluate(cast.prep, (name) => {
-          if (name === 'clvl') return k;
-          const m = /^mod\.(.+)$/.exec(name);
-          return m ? Math.floor((w.scores[m[1]] - 10) / 2) : name === 'lvl' ? w.lvl : undefined;
-        });
-      } catch {
-        return null;
-      }
-    })();
+    const lim = prepLimit(rules, w, cid);
     if (lim !== null && own.length > lim) r.add(p, `подготовлено ${own.length}, а можно ${lim}`);
   }
 }

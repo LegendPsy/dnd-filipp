@@ -360,6 +360,43 @@ test('выбирать не из чего (Фирменное заклинани
   await ctx.close();
 });
 
+test('волшебник сам переписал заклинание в книгу: новым его не предлагают; выбрал раньше, чем переписал, — сказано, что сделать', async () => {
+  const { ctx, page, errors } = await stand(null, { q: '&hero=wizard' });
+  const step = 'wizard-spellbook', lvl = (await heroNow(page)).build.lv.length;
+  await openLevel(page);
+  assert.equal((await walkLevel(page, { stop: step })).no, '');
+  const list = page.locator('.lv-page [data-sec="1"] .gr-opt');
+  const [one, two] = await list.evaluateAll((xs) => xs.map((x) => String(/** @type {HTMLElement} */ (x).dataset.id)));
+  for (const id of [one, two]) await page.locator(`.lv-page [data-id="${id}"]`).click();
+  await page.locator('.lv-x').click();
+  await page.locator('.lv-layer').waitFor({ state: 'hidden' });
+  // закрыл окно и в приключении переписал в книгу то, что уже выбрал
+  await openTab(page, 'bag');
+  await page.locator('.b2-it', { hasText: 'Книга заклинаний' }).first().click();
+  await page.locator('.drawer .go', { hasText: 'Переписать заклинание' }).click();
+  await page.locator('.drawer-title', { hasText: 'Переписать в книгу' }).waitFor();
+  await page.locator(`.drawer .gr-opt[data-id="${one}"]`).click();
+  await page.locator('.drawer .go').last().click();
+  await page.locator('.drawer-title', { hasText: 'Переписано' }).waitFor();
+  await page.locator('.drawer-close').click();
+  assert.deepEqual((await heroNow(page)).state.book, { wizard: [one] });
+  await openTab(page, 'char');
+  await openLevel(page);
+  await walkLevel(page, { stop: step });
+  assert.equal((await levelAt(page)).id, step, 'дальше этого шага не пускает');
+  assert.match(await page.locator('.lv-dock').innerText(), /уже в вашей книге: выберите другое/);
+  assert.equal((await levelAt(page)).go, 'Выберите другое');
+  assert.equal(await page.locator(`.lv-page .gr-opt[data-id="${one}"]`).count(), 0, 'в списке его больше нет');
+  await page.locator(`.lv-dock .lv-got[data-id="${one}"]`).click();
+  assert.equal((await walkLevel(page)).no, '');
+  const now = await heroNow(page), took = now.build.lv[lvl].picks[step];
+  assert.equal(now.build.lv.length, lvl + 1);
+  assert.ok(took.includes(two) && !took.includes(one));
+  assert.deepEqual(now.state.book, { wizard: [one] }, 'переписанное осталось в книге');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test('кость хитов летит в окне бросков; «Назад» там отменяет бросок; среднее после броска — только вторым нажатием', { timeout: 90000 }, async () => {
   const b = await launch({ tray: true });
   try {

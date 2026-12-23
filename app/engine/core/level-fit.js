@@ -8,7 +8,7 @@
 // снял настройку), остаётся как он поменял. Только переписанное в книгу возвращается всегда: за него платили золотом.
 // Проверка: tests/create/level-state.test.js (отменить и взять снова = тот же герой, у всех подклассов на всех уровнях).
 
-import { walkHero, castOf, maxSpellLvl, bookOf, alwaysPrepared } from '../format/hero.js';
+import { walkHero, castOf, maxSpellLvl, bookOf, alwaysPrepared, prepLimit } from '../format/hero.js';
 import { attunedCount } from './derive.js';
 import { endAct } from './life.js';
 import { summonEnd } from './summons.js';
@@ -99,7 +99,8 @@ function fitSpells(c, w) {
     const book = cast.kind === 'book' ? new Set(bookOf(w, cid, st)) : null;
     const tce = c.h.house?.opt?.tce === true;
     const always = new Set(alwaysPrepared(w, cid));
-    const lim = c.sheet().spellcasting.find((/** @type {any} */ x) => x.cls === cid)?.prep?.max ?? 0;
+    // вещь может поднять лимит на листе (повязка интеллекта), а запись проверяют без вещей: берём меньшее
+    const lim = Math.min(c.sheet().spellcasting.find((/** @type {any} */ x) => x.cls === cid)?.prep?.max ?? 0, prepLimit(R, w, cid) ?? Infinity);
     let n = 0;
     st.prep[cid] = /** @type {string[]} */ (list).filter((id) => {
       const sp = R.spells.get(id);

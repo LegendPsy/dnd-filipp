@@ -1,6 +1,7 @@
 // Готовый герой 1 уровня для проверок: собран тем же созданием героя, что у игрока, с принятыми советами; невыбранного
 // в нём нет. Герои из tests/rules/helpers.js (walk) для этого не годятся: там заполнено только то, что нужно подклассу.
 import { creator } from '../../engine/create/create.js';
+import { apply } from '../../engine/core/apply.js';
 import { quick } from '../../rules/2014/create/quick.js';
 import { rules2014 } from '../../rules/2014/index.js';
 
@@ -66,4 +67,18 @@ export function nextLevel(L, hero, sub) {
   }
   const { entry, problems } = L.finish(hero, d);
   return problems.length ? { no: problems.join('; ') } : { entry };
+}
+
+/**
+ * Полный герой подкласса на уровне n: брал уровни по одному, как игрок.
+ * @param {any} L leveler(rules) @param {{id: string, cls: string}} sub @param {number} n @returns {any}
+ */
+export function grownHero(L, sub, n) {
+  let h = newHero(sub.cls, { sub: sub.id });
+  while (h.build.lv.length < n) {
+    const r = apply(h, { t: 'level.up', entry: nextLevel(L, h, sub).entry }, C.rules, {});
+    if (r.no) throw new Error(`${sub.id}, ${h.build.lv.length + 1} уровень: ${r.no.n}`);
+    h = r.hero;
+  }
+  return h;
 }
