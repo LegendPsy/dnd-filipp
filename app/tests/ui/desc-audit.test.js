@@ -39,7 +39,7 @@ const scan = async ({ url, only }) => {
     const s = (n.nodeValue || '').trim();
     if (!s) continue;
     const p = /** @type {HTMLElement} */ (n.parentElement);
-    if (p.closest('button, [data-desc], [data-tip], [role=button], a, label, select, input, h2, h3, .drawer-head, [hidden]')) continue;
+    if (p.closest('button, [data-desc], [data-tip], [role=button], a, label, select, input, h2, h3, .drawer-head, .g2-cap, [hidden]')) continue; // .g2-cap — имя места («Щит»), а не заклинание
     const ref = idx.get(s.toLowerCase());
     if (ref) { res.push(`«${s}» (${ref}) в <${p.tagName.toLowerCase()} class="${p.className}">`); continue; }
     // источник внутри строки: «Откуда: Медведь.», «(Адское сопротивление)» — каждое имя должно нажиматься (2026-12-18)
