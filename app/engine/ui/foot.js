@@ -1,4 +1,5 @@
-// Переходы нижнего ряда листа: «Отдых», «На меня наложили…», «Состояния», «Все умения».
+// Переходы нижнего ряда листа: «Отдых», «На меня наложили…», «Состояния», «Все умения»; у призванного «Броски»,
+// «Состояния», «О существе».
 //
 // ЗАКОН (Алексей 2026-12-23): одна и та же кнопка на всех экранах одинаковая — тот же размер, то же место, значок, шрифт
 // и слова. Раньше «Состояния» на «Бое» и на «Персонаже» рисовались каждая своим кодом и разошлись. Теперь переход
@@ -28,12 +29,20 @@ export function footBtn(cls, icon, name, tap, on = '') {
 /** Мягкий перенос в длинных названиях: в треть ряда «Бессознательный» одной строкой не входит. @param {string} s */
 const soft = (s) => s.replace(/^(Бессозна|Парализо|Ошелом|Недееспо|Окаме|Ослеп|Очаро|Отрав|Схва|Неви|Опу|Испу)(?=[а-яё]{4})/, '$1\u00AD');
 
-/** «Состояния»: окно состояний героя. На кнопке первое включённое и сколько ещё; все — в окне и для чтения вслух. @param {any} ctx */
-export function condBtn(ctx) {
-  const on = [...(ctx.hero.state?.cond || []).map((/** @type {any} */ c) => CONDITIONS[c.id]), ctx.sheet.exh ? `Истощение ${ctx.sheet.exh}` : ''].filter(Boolean);
-  const b = footBtn('foot-cond', lineIcon('cond'), 'Состояния', () => condSheet(ctx), on.length ? soft(on[0]) + (on.length > 1 ? `\u2009+${on.length - 1}` : '') : '');
+/**
+ * «Состояния»: на кнопке первое включённое и сколько ещё; все — в окне и для чтения вслух.
+ * @param {string[]} on включённые состояния @param {() => void} tap
+ */
+export function statesBtn(on, tap) {
+  const b = footBtn('foot-cond', lineIcon('cond'), 'Состояния', tap, on.length ? soft(on[0]) + (on.length > 1 ? `\u2009+${on.length - 1}` : '') : '');
   if (on.length) b.setAttribute('aria-label', `Состояния: ${on.join(', ')}`);
   return b;
+}
+
+/** Состояния героя. @param {any} ctx */
+export function condBtn(ctx) {
+  const on = [...(ctx.hero.state?.cond || []).map((/** @type {any} */ c) => CONDITIONS[c.id]), ctx.sheet.exh ? `Истощение ${ctx.sheet.exh}` : ''].filter(Boolean);
+  return statesBtn(on, () => condSheet(ctx));
 }
 
 /** «Все умения»: правая шторка «Умения и магия» (одним жестом её не находили). Нет шторки — нет кнопки. @param {any} ctx */

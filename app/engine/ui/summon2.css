@@ -92,12 +92,8 @@
 .sm2-traits.is-names .sm2-trait { display: flex; align-items: center; }
 .sm2-traits.is-names .sm2-trait span { display: none; }
 
-/* низ листа */
-.sm2 .sm2-foot { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; margin: 0; }
-.sheet .sm2 .sm2-foot > .ft-basic { min-width: 0; min-height: 44px; margin: 0; padding: 3px 6px; gap: 5px; display: flex; flex-direction: row; align-items: center; justify-content: center; }
-.sm2-foot .ft-basic-t { flex: 0 1 auto; min-width: 0; text-align: left; }
-.sm2-foot .ft-basic-n { font-size: clamp(12px, 3.5vw, 13px); white-space: nowrap; }
-.sm2-foot .ft-basic-h { white-space: normal; overflow-wrap: anywhere; }
+/* низ листа: вид из foot.css; у создания без хитов один переход, и он на своём месте справа */
+.sm2-foot > .foot-info { grid-column: 3; }
 
 /* окна */
 .sm2-near { margin: 4px 0; }
