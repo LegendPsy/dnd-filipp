@@ -7,9 +7,10 @@ import { checkRules, makeRules } from '../../engine/format/check.js';
 import { evaluate, toDice, showDice } from '../../engine/format/formula.js';
 import { rules2014 } from '../../rules/2014/index.js';
 import { RANGER_SPELLS, RANGER_IDS } from './helpers.js';
+import { wholeSpell } from '../helpers/spell-book.js';
 
 const rules = makeRules(rules2014());
-const byId = (/** @type {string} */ id) => rules.spells.get(id);
+const byId = (/** @type {string} */ id) => wholeSpell(rules.spells.get(id));
 
 /** Урон заклинания: свой, у заряда «следующее попадание» или лишней костью эффекта (dmg.dice.*, тред Б4). @param {any} r */
 const dmgOf = (r) => r.dmg || r.eff?.acts?.find((/** @type {any} */ a) => a.next)?.dmg || (r.eff?.mods || []).filter((/** @type {any} */ m) => m.k.startsWith('dmg.dice.')).map((/** @type {any} */ m) => ({ d: m.v, t: m.t }));

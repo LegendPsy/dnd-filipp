@@ -144,6 +144,11 @@ export function spellGist(ctx, rec) {
   if (mods.some((/** @type {any} */ m) => /^(atk|save)/.test(m.k))) return 'усиление бросков';
   // смысл из заметки — короткой подписью (Алексей 2026-12-19: «Короткая подпись»), полная заметка в шторке
   if (SPELL_GIST[rec.id]) return SPELL_GIST[rec.id];
+  // бьёт или лечит не сразу, а потом (Клинок пламени, Дыхание дракона): кости оттуда
+  const later = rec.later?.dmg?.[0] || rec.eff?.acts?.find((/** @type {any} */ a) => a.dmg)?.dmg?.[0] || rec.hurts;
+  if (later) { const d = gistDice(later.d, slot, lvl); if (d) return typeof later.t === 'string' && !rec.hurts ? `${d} ${dmgWord(later.t)}` : `${d} урона`; }
+  const heal = rec.later?.heal || rec.eff?.acts?.find((/** @type {any} */ a) => a.heal)?.heal;
+  if (heal) { const d = gistDice(heal, slot, lvl); if (d) return `лечение ${d}`; }
   if (rec.note) return String(rec.note).split(/[;.]/)[0];
   return '';
 }

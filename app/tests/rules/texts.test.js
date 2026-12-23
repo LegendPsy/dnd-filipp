@@ -7,6 +7,7 @@ import { spells } from '../../rules/2014/spells/index.js';
 import { spellTexts } from '../../texts/ru/spells/index.js';
 import { parseMarkup, plain, DAMAGE_TYPES } from '../../texts/markup.js';
 import { WIZARD_IDS, CLERIC_IDS, WARLOCK_IDS, PALADIN_IDS, RANGER_IDS, BARD_IDS, ARTIFICER_IDS, ITEM_SPELL_IDS } from './helpers.js';
+import { wholeSpell } from '../helpers/spell-book.js';
 
 /** Заклинания, текстов которых ещё нет (тред D3 идёт по кругам); вносишь текст — вычёркиваешь. */
 const PENDING_LEVELS = [];
@@ -18,8 +19,9 @@ const DICE = /\d+к\d+/g;
  * @param {string} f @param {Record<string, number>} v */
 const diceOf = (f, v) => { try { return showDice(toDice(f, v)).match(DICE) || []; } catch { return []; } };
 
-/** Формулы с костями у заклинания. @param {any} s */
-function formulas(s) {
+/** Формулы с костями у заклинания. @param {any} raw */
+function formulas(raw) {
+  const s = wholeSpell(raw);
   const out = [];
   for (const d of s.dmg || []) out.push(d.d);
   for (const k of ['heal', 'thp', 'roll']) if (s[k]) out.push(s[k]);

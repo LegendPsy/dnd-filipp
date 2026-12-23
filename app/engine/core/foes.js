@@ -566,7 +566,7 @@ export function foesApply(c, rec, plan, rolls) {
     /** @type {Array<{id:string, half?:boolean}>} */
     const to = [];
     for (const id of plan.ids) {
-      const ok = plan.ok.includes(id);
+      const ok = plan.ok.includes(id) && !rec.save.full; // full — урон и при успехе целиком
       if (ok && !rec.save.half) continue;
       delete c.out.hurt;
       hits.push(hurtFoe(c, id, by, { half: ok }));

@@ -74,6 +74,7 @@ export function makeSubst(rules, picked) {
  * @property {number} [slot] круг ячейки (эффект заклинания)
  * @property {number} [die]  кость запаса, которым платят (приём: кость превосходства)
  * @property {string} [uid]  вещь в сумке
+ * @property {string} [onUid] оружие, на котором лежит эффект (Магическое оружие): другим оно не помогает
  * @property {string} [type] вид урона, выбранный при накладывании (Стихийное оружие: для лишней кости с t списком)
  */
 
@@ -90,6 +91,7 @@ export function makeSubst(rules, picked) {
  * @property {string} [once]
  * @property {string} [if]         исходное условие (для подсказки)
  * @property {string|string[]} [t]  вид урона лишней кости (dmg.dice.*)
+ * @property {string} [uid]         только этим оружием (src.onUid)
  */
 
 /**
@@ -170,6 +172,7 @@ export function stateToken(t, s) {
  * @property {Set<string>} [has]      что есть у заклинания: save, atk, dmg …
  * @property {string} [time]
  * @property {boolean} [alt]          оплачено другим способом
+ * @property {string} [uid]           какое оружие из сумки: эффект на одном оружии (eff.weapon)
  * @property {string} [with]          чем атака: id вещи из сумки (with:<id> — «этой вещью»: удар посохом с зарядом)
  * @property {string} [base]          основа волшебного оружия (with:longbow подходит и к «Оружию +1: длинный лук»)
  * @property {string} [foe]           по какой цели боя (state.foes): для слова foe:<эффект>
@@ -208,6 +211,8 @@ export function rollToken(t, c) {
  * @param {Entry} e @param {RollCtx} [c]
  */
 export function fitsRoll(e, c = {}) {
+  // эффект на одном оружии (Магическое оружие): другим оружием и ударом без оружия он не действует
+  if (e.uid !== undefined && c.uid !== e.uid) return false;
   return e.roll.every((raw) => rollToken(parseToken(raw), c));
 }
 
@@ -275,7 +280,7 @@ export class ModBag {
    * @param {string} k @param {RollCtx} [c] @param {(e:Entry) => boolean} [hpOk]
    */
   get(k, c, hpOk) {
-    return (this.byKey.get(k) || []).filter((e) => (c ? fitsRoll(e, c) : e.roll.length === 0) && (!hpOk || hpOk(e)));
+    return (this.byKey.get(k) || []).filter((e) => (c ? fitsRoll(e, c) : e.roll.length === 0 && e.uid === undefined) && (!hpOk || hpOk(e)));
   }
 
   /**
@@ -314,5 +319,5 @@ export function toEntry(m, src, s, sub) {
   if (!parts) return null;
   const v = sub(m.v);
   if (v === null) return null;
-  return { k, v, op: rule.op, src, roll: parts.roll, ask: parts.ask, hp: parts.hp, once: m.once, if: m.if, ...(m.t !== undefined ? { t: m.t } : {}) };
+  return { k, v, op: rule.op, src, roll: parts.roll, ask: parts.ask, hp: parts.hp, once: m.once, if: m.if, ...(m.t !== undefined ? { t: m.t } : {}), ...(src?.onUid !== undefined ? { uid: src.onUid } : {}) };
 }

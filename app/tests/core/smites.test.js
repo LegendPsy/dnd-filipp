@@ -283,7 +283,9 @@ test('Стихийное оружие: вид урона спрашиваетс�
   const no = refuse(p, { t: 'cast', spell: 'elemental-weapon', slot: 3 });
   assert.equal(no.code, 'need');
   assert.deepEqual(no.need.from, ['acid', 'cold', 'fire', 'elec', 'snd']);
-  const h = run(p, [{ t: 'cast', spell: 'elemental-weapon', slot: 3, opts: { type: 'cold' } }]).hero;
+  const which = refuse(p, { t: 'cast', spell: 'elemental-weapon', slot: 3, opts: { type: 'cold' } });
+  assert.deepEqual([which.need.field, which.need.from], ['uid', ['w-longsword', 'other']], 'на какое оружие');
+  const h = run(p, [{ t: 'cast', spell: 'elemental-weapon', slot: 3, opts: { type: 'cold', uid: 'w-longsword' } }]).hero;
   const row = rowOf(h, 'longsword');
   assert.equal(row.hit, before.hit + 1);
   assert.deepEqual(row.extra, [{ d: '1d4', t: 'cold', from: 'elemental-weapon', n: 'Стихийное оружие' }]);

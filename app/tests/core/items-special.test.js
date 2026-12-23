@@ -137,7 +137,7 @@ test('Восемь заклинаний вещей теперь в правил�
   assert.ok(rules.items.get('staff-of-the-woodlands').acts.some((/** @type {any} */ a) => a.spell === 'wall-of-thorns'));
   assert.ok(rules.items.get('tidecaller-trident').acts.some((/** @type {any} */ a) => a.spell === 'tsunami'));
   const sh = rules.spells.get('shillelagh');
-  assert.deepEqual(sh.eff.mods, [{ k: 'weapon.ab', v: 'spell.mod', if: 'with:club|quarterstaff' }, { k: 'weapon.die', v: 8, if: 'with:club|quarterstaff' }]);
+  assert.deepEqual(sh.eff.mods, [{ k: 'weapon.ab', v: 'spell.mod', if: 'with:club|quarterstaff' }, { k: 'weapon.die', v: 8, if: 'with:club|quarterstaff' }, { k: 'atk.magic' }]);
 });
 
 test('Дубинка (PHB 275) ложится только на дубинку или боевой посох в руке: скимитар остаётся 1к6 от своей характеристики', async () => {

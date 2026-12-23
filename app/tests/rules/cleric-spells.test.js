@@ -7,9 +7,10 @@ import { checkRules, makeRules } from '../../engine/format/check.js';
 import { toDice, showDice, evaluate } from '../../engine/format/formula.js';
 import { rules2014 } from '../../rules/2014/index.js';
 import { CLERIC_SPELLS, CLERIC_IDS } from './helpers.js';
+import { wholeSpell } from '../helpers/spell-book.js';
 
 const rules = makeRules(rules2014());
-const byId = (/** @type {string} */ id) => rules.spells.get(id);
+const byId = (/** @type {string} */ id) => wholeSpell(rules.spells.get(id));
 
 /** Урон заклинания: свой, у заряда «следующее попадание» или лишней костью эффекта (dmg.dice.*, тред Б4). @param {any} r */
 const dmgOf = (r) => r.dmg || r.eff?.acts?.find((/** @type {any} */ a) => a.next)?.dmg || (r.eff?.mods || []).filter((/** @type {any} */ m) => m.k.startsWith('dmg.dice.')).map((/** @type {any} */ m) => ({ d: m.v, t: m.t }));
@@ -99,9 +100,10 @@ test('лечение и урон на своём круге и выше', () => 
 test('спасброски, виды урона, атаки', () => {
   const save = {
     'word-of-radiance': 'con', 'heat-metal': 'con', moonbeam: 'con', 'zone-of-truth': 'cha', 'call-lightning': 'dex', 'wind-wall': 'str', 'grasping-vine': 'dex',
-    'guardian-of-faith': 'dex', 'destructive-wave': 'con', hallow: 'cha', 'blade-barrier': 'dex', harm: 'con', 'divine-word': 'cha', 'temple-of-the-gods': 'cha', 'holy-aura': 'con',
+    'guardian-of-faith': 'dex', 'destructive-wave': 'con', hallow: 'cha', 'blade-barrier': 'dex', harm: 'con', 'divine-word': 'cha', 'temple-of-the-gods': 'cha',
   };
   for (const [id, ab] of Object.entries(save)) assert.equal(byId(id).save.ab, ab, id);
+  assert.deepEqual(byId('holy-aura').eff.acts[0].save, { ab: 'con' }, 'вспышка ауры — когда по союзнику попали');
   const type = { 'word-of-radiance': 'rad', 'heat-metal': 'fire', moonbeam: 'rad', 'call-lightning': 'elec', 'wind-wall': 'blunt', 'guardian-of-faith': 'rad', 'blade-barrier': 'slash', harm: 'necro', 'spiritual-weapon': 'force', 'holy-weapon': 'rad' };
   for (const [id, t] of Object.entries(type)) assert.equal(dmgOf(byId(id))[0].t, t, id);
   assert.deepEqual(byId('destructive-wave').dmg.map((/** @type {any} */ d) => d.t), ['snd', ['rad', 'necro']]);

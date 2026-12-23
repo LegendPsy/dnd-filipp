@@ -54,7 +54,7 @@ const TWIN_BASE = [
   'fizbans-platinum-shield', 'flesh-to-stone', 'mental-prison', 'true-seeing', 'ottos-irresistible-dance', 'harm', 'heal',
   'finger-of-death', 'power-word-pain', 'sequester', 'regenerate', 'resurrection', 'dominate-monster', 'power-word-stun',
   'feeblemind', 'maze', 'mind-blank', 'telepathy', 'power-word-kill', 'foresight', 'imprisonment', 'true-polymorph',
-  'power-word-heal', 'true-resurrection',
+  'power-word-heal', 'true-resurrection', 'reincarnate',
 ];
 
 test('удвоить на базовом круге можно ровно заклинания из списка, остальные нельзя', () => {

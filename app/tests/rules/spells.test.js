@@ -11,9 +11,10 @@ import { spells as allSpells } from '../../rules/2014/spells/index.js';
 /** Здесь — заклинания чародея, рас и черт; волшебничьи (F3) проверяет wizard-spells.test.js, жреца — cleric-spells.test.js, колдуна — warlock-spells.test.js, паладина — paladin-spells.test.js, следопыта — ranger-spells.test.js. */
 const spells = allSpells.filter((s) => !WIZARD_IDS.includes(s.id) && !CLERIC_IDS.includes(s.id) && !WARLOCK_IDS.includes(s.id) && !PALADIN_IDS.includes(s.id) && !RANGER_IDS.includes(s.id) && !BARD_IDS.includes(s.id) && !ARTIFICER_IDS.includes(s.id) && !ITEM_SPELL_IDS.includes(s.id));
 import { RACE_SPELLS, FEAT_SPELLS, COLLEGE_SPELLS, WIZARD_IDS, CLERIC_IDS, WARLOCK_IDS, PALADIN_IDS, RANGER_IDS, BARD_IDS, ARTIFICER_IDS, ITEM_SPELL_IDS } from './helpers.js';
+import { wholeSpell } from '../helpers/spell-book.js';
 
 const rules = makeRules(rules2014());
-const byId = (/** @type {string} */ id) => rules.spells.get(id);
+const byId = (/** @type {string} */ id) => wholeSpell(rules.spells.get(id));
 
 /** Сколько заклинаний внесено на каждом круге: список чародея dnd.su + нужные происхождениям. */
 const COUNTS = { 0: 36, 1: 59, 2: 58, 3: 42, 4: 29, 5: 30, 6: 20, 7: 13, 8: 7, 9: 8 };
@@ -85,7 +86,7 @@ test('заклинания с ячейками: кости урона на св�
     const base = /** @type {number} */ (first);
     const r = byId(id);
     assert.equal(r.lvl, base, `${id}: круг`);
-    const d = r.dmg.at(-1).d;
+    const d = (rules.spells.get(id).dmg || r.dmg).at(-1).d;
     want.forEach((w, i) => assert.equal(dice(d, { slot: base + i }), w, `${id}, ячейка ${base + i}`));
   }
   // у «Ледяного кинжала» два вида урона: 1к10 колющим при попадании и холод взрывом
@@ -251,7 +252,7 @@ test('заклинания других классов, нужные черта�
     'find-familiar': [1, '1 h', 10, 'VSM', 'inst', false, true, null, 'wizard'],
     goodberry: [1, 'action', 'touch', 'VSM', 'inst', false, false, null, 'druid ranger'],
     longstrider: [1, 'action', 'touch', 'VSM', '1 h', false, false, null, 'artificer bard druid ranger wizard'],
-    sanctuary: [1, 'bonus', 30, 'VSM', '1 min', false, false, 'wis', 'artificer cleric'],
+    sanctuary: [1, 'bonus', 30, 'VSM', '1 min', false, false, null, 'artificer cleric'],
     augury: [2, '1 min', 'self', 'VSM', 'inst', false, true, null, 'cleric'],
     nondetection: [3, 'action', 'touch', 'VSM', '8 h', false, false, null, 'bard ranger wizard'],
   };

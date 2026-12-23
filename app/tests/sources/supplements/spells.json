@@ -5707,5 +5707,120 @@
    "en": "A wave of healing energy washes over the creature you …",
    "ru": "Волна целительной энергии окутывает существо, которого вы касаетесь."
   }
+ },
+ {
+  "id": "primal-savagery",
+  "en": "Primal Savagery",
+  "ru": "Первобытная дикость",
+  "book": "xge",
+  "page": 163,
+  "lvl": 0,
+  "school": "transmutation",
+  "time": "action",
+  "range": "self",
+  "comp": "S",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "atk": "melee-spell",
+  "dmg": [
+   "acid"
+  ],
+  "url": "https://dnd.su/spells/454-primal-savagery/",
+  "quote": {
+   "en": "Make a melee spell attack against one creature within 5 feet of you."
+  }
+ },
+ {
+  "id": "maelstrom",
+  "en": "Maelstrom",
+  "ru": "Водоворот",
+  "book": "xge",
+  "page": 160,
+  "lvl": 5,
+  "school": "evocation",
+  "time": "action",
+  "range": 120,
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": true,
+  "atk": null,
+  "save": [
+   "str"
+  ],
+  "dmg": [
+   "blunt"
+  ],
+  "url": "https://dnd.su/spells/375-maelstrom/",
+  "quote": {
+   "en": "any creature that starts its turn there must succeed on a Strength …"
+  }
+ },
+ {
+  "id": "bones-of-the-earth",
+  "en": "Bones of the Earth",
+  "ru": "Кости земли",
+  "book": "xge",
+  "page": 150,
+  "lvl": 6,
+  "school": "transmutation",
+  "time": "action",
+  "range": 120,
+  "comp": "VS",
+  "ritual": false,
+  "dur": "inst",
+  "conc": false,
+  "atk": null,
+  "save": [
+   "dex"
+  ],
+  "dmg": [
+   "blunt"
+  ],
+  "url": "https://dnd.su/spells/387-bones-of-the-earth/",
+  "quote": {
+   "en": "You cause up to six pillars of stone to burst …"
+  }
+ },
+ {
+  "id": "druid-grove",
+  "en": "Druid Grove",
+  "ru": "Роща друида",
+  "book": "xge",
+  "page": 154,
+  "lvl": 6,
+  "school": "abjuration",
+  "time": "10 min",
+  "range": "touch",
+  "comp": "VSM",
+  "ritual": false,
+  "dur": "24 h",
+  "conc": false,
+  "atk": null,
+  "url": "https://dnd.su/spells/498-druid-grove/",
+  "quote": {
+   "en": "The area can be as small as a 30-foot cube …"
+  }
+ },
+ {
+  "id": "primordial-ward",
+  "en": "Primordial Ward",
+  "ru": "Первородный страж",
+  "book": "xge",
+  "page": 163,
+  "lvl": 6,
+  "school": "abjuration",
+  "time": "action",
+  "range": "self",
+  "comp": "VS",
+  "ritual": false,
+  "dur": "1 min",
+  "conc": true,
+  "atk": null,
+  "url": "https://dnd.su/spells/398-primordial-ward/",
+  "quote": {
+   "en": "you can use your reaction to gain immunity to that type …"
+  }
  }
 ]

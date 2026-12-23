@@ -26,6 +26,7 @@ const KNOWN = {
   'chaos-bolt': { dmg: 'ok: вид урона выбирает кубик в hook chaos-bolt' },
   'conjure-barrage': { dmg: 'ok: урон вида оружия или боеприпаса, в оригинале вид не назван' },
   'conjure-volley': { dmg: 'ok: урон вида оружия или боеприпаса, в оригинале вид не назван' },
+  'life-transference': { dmg: 'ok: некротический урон себе (hurts), в метках оригинала не отмечен' },
   'create-homunculus': { dmg: 'ok: колющий урон от пореза при накладывании (2к4), в метках оригинала не отмечен' },
   'summon-draconic-spirit': { save: 'ok: спасбросок Ловкости у дыхания духа — в записи существа, заклинание само его не вынуждает' },
   'synaptic-static': { save: 'ok: спасбросок Телосложения не у цели, а за концентрацию (вычитается к6), записан в эффекте' },
@@ -51,8 +52,8 @@ const deep = (o, acc) => {
 /** @param {any} d */
 const durOf = (d) => String(d).replace(/^upto /, '');
 
-test('база дополнений: 187 заклинаний, у каждого ссылка на источник и цитата', () => {
-  assert.equal(BASE.length, 187);
+test('база дополнений: 192 заклинаний, у каждого ссылка на источник и цитата', () => {
+  assert.equal(BASE.length, 192);
   for (const b of BASE) {
     assert.ok(OURS.has(b.id), `${b.id}: нет в приложении`);
     assert.ok(b.quote && b.quote.en, `${b.id}: нет цитаты оригинала`);
