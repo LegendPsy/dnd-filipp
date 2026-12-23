@@ -843,7 +843,8 @@ function grant(r, path, g, ctx) {
   if (g.payAlt !== undefined) costs(r, path + '.payAlt', g.payAlt, ctx);
   // pact — «один раз ячейкой колдуна» (воззвания): use считает разы, а накладывается ячейкой договора на её круге
   // ritual — это заклинание можно ещё и ритуалом, даже если класс ритуалов не накладывает (Договор цепи: Поиск фамильяра)
-  if (g.ritual !== undefined && g.ritual !== true) r.add(path + '.ritual', 'только true');
+  // 'only' — только ритуалом, ни ячейкой, ни без неё (тотемный воин)
+  if (g.ritual !== undefined && g.ritual !== true && g.ritual !== 'only') r.add(path + '.ritual', "true или 'only'");
   if (g.pact !== undefined && (g.pact !== true || g.use === undefined)) r.add(path + '.pact', 'только true и вместе с use');
   // slots — по книге можно и ячейками героя («Затронутый феями»): кроме бесплатного раза use
   if (g.slots !== undefined && (g.slots !== true || g.use === undefined)) r.add(path + '.slots', 'только true и вместе с use');
@@ -858,7 +859,7 @@ function grant(r, path, g, ctx) {
 
 /** @param {Report} r @param {string} path @param {any} c @param {Ctx} ctx */
 function choice(r, path, c, ctx) {
-  if (!shape(r, path, c, ['id', 'from'], ['n', 'count', 'total', 'each', 'swap', 'opt', 'ab', 'use', 'how', 'slots'])) return;
+  if (!shape(r, path, c, ['id', 'from'], ['n', 'count', 'total', 'each', 'swap', 'opt', 'ab', 'use', 'how', 'slots', 'ritual'])) return;
   if (c.n !== undefined && typeof c.n !== 'string') r.add(path + '.n', 'имя строкой');
   if (!ID.test(c.id)) r.add(path + '.id', `id «${c.id}» не по форме`);
   if (c.count !== undefined) {
@@ -877,6 +878,8 @@ function choice(r, path, c, ctx) {
   if (c.ab !== undefined) for (const a of ctx.expand(r, path + '.ab', c.ab)) oneOf(r, path + '.ab', a, D.ABILITY_NAMES, 'характеристика');
   if ((c.ab !== undefined || c.use !== undefined) && c.from?.spells === undefined) r.add(path, 'ab и use — только у выбора заклинаний');
   if (c.use !== undefined) uses(r, path + '.use', c.use, ctx);
+  // ritual 'only' — выбранные заклинания накладываются только ритуалом (черта «Ритуальный заклинатель»)
+  if (c.ritual !== undefined && (c.ritual !== 'only' || !c.from?.spells?.ritual)) r.add(path + '.ritual', "только 'only' и только у выбора ритуалов");
   // how — что станет с выбранными заклинаниями: book — в книгу заклинаний класса (волшебник); prepared — всегда подготовлены
   // и не в лимите (с use — ещё и накладываются без ячейки: «Фирменные заклинания»); innate — накладываются без ячейки
   // на своём круге сколько угодно («Мастерство заклинаний»)

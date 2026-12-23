@@ -840,7 +840,7 @@ export function derive(hero, rulesIn, opt = {}) {
         if (ch.how === 'prepared' && !ch.use) continue;
         // innate без use: без ячейки на своём круге сколько угодно («Мастерство заклинаний»)
         const innate = !lvl0 && (ch.use || ch.how === 'innate');
-        addSpell(id, { cls: o.cls, how: lvl0 ? 'cantrip' : innate ? 'innate' : 'known', by: ch.id, ab, res: !lvl0 && ch.use ? useKey(id, o.f.id) : undefined, from: o.kind, ...(ch.slots && !lvl0 ? { slots: true } : {}) });
+        addSpell(id, { cls: o.cls, how: lvl0 ? 'cantrip' : innate ? 'innate' : 'known', by: ch.id, ab, res: !lvl0 && ch.use ? useKey(id, o.f.id) : undefined, from: o.kind, ...(ch.slots && !lvl0 ? { slots: true } : {}), ...(ch.ritual ? { ritual: ch.ritual } : {}) });
       }
     }
     const ow = ownerOf(o);
@@ -854,7 +854,7 @@ export function derive(hero, rulesIn, opt = {}) {
       if (g.pact) info.pact = true;
       // по книге можно и ячейками героя («Затронутый феями»): кроме бесплатного раза
       if (g.slots) info.slots = true;
-      if (g.ritual) info.ritual = true;
+      if (g.ritual) info.ritual = g.ritual;
       // только на себя (Доспех теней: Доспехи мага на себя по желанию) — «на кого» не спрашивается
       if (g.self) info.self = true;
       // другая оплата (за единицы чародейства) и как она меняет заклинание: «Глаза тьмы», «Псионическое чародейство»
