@@ -42,6 +42,9 @@ import {
   sumList, leftWord, sumSheet, sumPlay, atkStart, useNow, useNote, abWord, callSheet, dmgLine, SUM_BASIC, speedList,
 } from './summon.js';
 import { recallSheet } from './recall.js';
+import { footBtn, footRow, statesBtn } from '../foot.js';
+import { lineIcon } from '../icons.js';
+import { tabIcon } from '../magic-tabs.js';
 
 /** @typedef {{s: any, name: string}} Being */
 
@@ -172,7 +175,7 @@ export function mountSummon2(pane, ctx) {
   // один вид рядом — закладка повторяла бы шапку: ряда нет
   main.append(nowStrip(ctx, x, list, inRow ? null : call));
   mid.append(...fieldsOf(ctx, x));
-  box.append(footRow(ctx, x));
+  box.append(beingFoot(ctx, x));
 
   for (const grid of /** @type {NodeListOf<HTMLElement>} */ (mid.querySelectorAll('.ft-grid'))) requestAnimationFrame(() => wholeWords(grid));
   // не вошло — особенности становятся плитками с именами (текст по нажатию); и так не вошло (низкий телефон) — листается
@@ -481,7 +484,9 @@ function allSheet(ctx, groups) {
 // ——— лист существа ———
 
 /** Состояния словами. @param {any} s */
-const condWords = (s) => s.cond.map((/** @type {string} */ k) => (CONDITIONS[/** @type {keyof typeof CONDITIONS} */ (k)] || k).toLowerCase()).join(', ');
+const condWords = (s) => s.cond.map((/** @type {string} */ k) => condName(k).toLowerCase()).join(', ');
+/** @param {string} k */
+const condName = (k) => CONDITIONS[/** @type {keyof typeof CONDITIONS} */ (k)] || k;
 
 /** «скорость 30, полёт 60, парит». @param {any} s */
 const speedWords = (s) => {
@@ -609,22 +614,18 @@ function traitRow(ctx, x, t) {
 /** С большой буквы, кости по-русски: «1к4». @param {string} t */
 const cap = (t) => (t ? t[0].toUpperCase() + t.slice(1).replace(/(\d)d(?=\d)/g, '$1к') : t);
 
-/** Низ листа: переходы. @param {any} ctx @param {Being} x */
-function footRow(ctx, x) {
+/** Низ листа: те же переходы, что у героя (foot.js), «Состояния» так же в середине. @param {any} ctx @param {Being} x */
+function beingFoot(ctx, x) {
   const s = x.s;
-  const row = el('div', 'ft-foot sm2-foot');
-  /** @param {'roll'|'cond'|'info'} mode @param {string} n @param {string} [sub] */
-  const nav = (mode, n, sub) => {
-    const b = btn('ft-basic', () => sumSheet(ctx, s.uid, { mode }));
-    b.dataset.mode = mode;
-    const t = el('span', 'ft-basic-t');
-    t.append(el('span', 'ft-basic-n', n));
-    if (sub) { b.classList.add('has-on'); t.append(el('span', 'ft-basic-h is-on', sub)); }
-    b.append(t, el('span', 'ft-basic-more', '›'));
-    row.append(b);
-  };
-  if (!s.noHarm) { nav('roll', 'Броски'); nav('cond', 'Состояния', s.cond?.length ? condWords(s) : ''); }
-  nav('info', 'О существе');
+  /** @param {'roll'|'cond'|'info'} mode @param {HTMLElement} b */
+  const as = (mode, b) => { b.dataset.mode = mode; return b; };
+  const go = (/** @type {'roll'|'cond'|'info'} */ mode) => () => sumSheet(ctx, s.uid, { mode });
+  const row = footRow(
+    s.noHarm ? null : as('roll', footBtn('foot-roll', lineIcon('on-g-roll'), 'Броски', go('roll'))),
+    s.noHarm ? null : as('cond', statesBtn((s.cond || []).map(condName), go('cond'))),
+    as('info', footBtn('foot-info', tabIcon('book'), 'О существе', go('info'))),
+  );
+  row.classList.add('sm2-foot');
   return row;
 }
 
