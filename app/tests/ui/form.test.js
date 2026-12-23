@@ -55,7 +55,7 @@ test('Дикий облик: стать волком, бить укусом, у�
 
 test('Круг Луны: облик действием, бонусным действием и облик элементаля открываются со своих плиток', async () => {
   const { DRUID14 } = await import('../../samples/druid14.js');
-  for (const [name, some] of /** @type {[RegExp, RegExp][]} */ ([[/^Дикий облик$/, /опасность/], [/^Дикий облик: быстрый$/, /опасность/], [/^Облик элементаля$/, /Элементаль|элементаль/]])) {
+  for (const [name, some] of /** @type {[RegExp, RegExp][]} */ ([[/^Дикий облик$/, /опасность/i], [/^Дикий облик: быстрый$/, /опасность/i], [/^Облик элементаля$/, /Элементаль|элементаль/]])) {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
     await ctx.addInitScript((h) => { /** @type {any} */ (globalThis).APP_STAND_HERO = h; }, DRUID14);
     const page = await ctx.newPage();

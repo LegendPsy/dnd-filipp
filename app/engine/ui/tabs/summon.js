@@ -19,6 +19,7 @@ import {
 import { actsOf } from '../drawer.js';
 import { tileOf, marksOf } from '../tile.js';
 import { sumPick } from './summon2.js';
+import { SENSES, SENSE_TEXT } from './character.js';
 
 /** Когда ходит призванный. @type {Record<string,string>} */
 const TURN_WORDS = {
@@ -544,10 +545,23 @@ function infoPart(ctx, box, x) {
   fact('Скорость', speedList(s).map((v) => `${v} футов`).join(', ') + (s.speed?.hover ? ', парит' : ''));
   fact('Кто это', { familiar: 'фамильяр', steed: 'скакун', companion: 'спутник' }[/** @type {'familiar'} */ (s.kind)] || '');
   fact('Ход', cap(TURN_WORDS[s.turn] || ''));
-  fact('Приказ', cap(ORDER_WORDS[s.order] || ''));
+  fact('Чем приказать', cap(ORDER_WORDS[s.order] || ''));
   fact('Защита', cap(resWords(s)));
   factList('Не бывает', s.cimm.map((/** @type {string} */ k) => (CONDITIONS[/** @type {keyof typeof CONDITIONS} */ (k)] || k).toLowerCase()));
-  fact('Чувства', Object.entries(s.senses || {}).map(([k, v]) => (k === 'pp' ? `пассивное Восприятие ${v}` : `${SENSE_WORDS[k] || k} ${v} футов`)).join(', '));
+  // чувство нажимается и открывает своё объяснение: «тёмное зрение» здесь чувство, а не одноимённое заклинание
+  const senses = Object.entries(s.senses || {});
+  if (senses.length) {
+    const dd = el('dd', '');
+    senses.forEach(([k, v], i) => {
+      if (i) dd.append(', ');
+      if (k === 'pp') { dd.append(`пассивное Восприятие ${v}`); return; }
+      if (!SENSE_TEXT[k]) { dd.append(`${SENSE_WORDS[k] || k} ${v} футов`); return; }
+      const w = btn('desc-link', () => ctx.drawer.push({ title: SENSES[k], sub: 'чувство', read: true, body: (/** @type {HTMLElement} */ b) => say(b, SENSE_TEXT[k]) }));
+      w.textContent = SENSE_WORDS[k];
+      dd.append(w, ` ${v} футов`);
+    });
+    facts.append(el('dt', '', 'Чувства'), dd);
+  }
   factList('Языки', (s.langs || []).map((/** @type {string} */ l) => LANGS[/** @type {keyof typeof LANGS} */ (l)] || l));
   box.append(facts);
   const ab = el('div', 'sm-abs');
