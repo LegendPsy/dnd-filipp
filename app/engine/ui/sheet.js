@@ -33,7 +33,7 @@ import { helpTop } from './tabs/help.js';
 import { mountSummon } from './tabs/summon.js';
 import { mountField } from './tabs/field.js';
 import { growSheet } from './grow.js';
-import { fitLabels } from './tabs/parts.js';
+import { fitLabels, modeRefresh } from './tabs/parts.js';
 import { mountTabOrder } from './tab-order.js';
 
 /**
@@ -189,7 +189,7 @@ export function mountSheet(root, opts) {
   // в окно броска, и оно живёт до конца применения. Карточка регистрирует свой узел шагов (ctx.useFlow).
   /** @type {WeakMap<HTMLElement, {name: string, tile?: () => (HTMLElement|null), steps?: string[]}>} */
   const useInfo = new WeakMap();
-  /** Применение, которое идёт сейчас: узел шагов и лист до его первой команды (для «Отменить всё»). @type {{flow: HTMLElement, base: any, steps: any[]} | null} */
+  /** Применение, которое идёт сейчас: узел шагов и лист до его первой команды (для «Отменить всё»). @type {{flow: HTMLElement, base: any, steps: any[], adv0?: number} | null} */
   let useRun = null;
   /** Команды, с которых начинается применение. */
   const USE_CMDS = new Set(['cast', 'use', 'attack']);
@@ -330,6 +330,17 @@ export function mountSheet(root, opts) {
   let steps = [];
   /** @type {Record<string, any>} */
   const ui = {};
+  /**
+   * Режим броска сменился сам (бросок с ним прошёл, отменён или возвращён): ряды режима на экране показывают новый,
+   * лист целиком не перерисовывается. @param {number} v
+   */
+  const advAuto = (v) => {
+    if (adv === v) return;
+    adv = v;
+    modeRefresh(document);
+    app.dispatchEvent(new CustomEvent('app-adv', { bubbles: true, detail: { adv } }));
+  };
+
   /** @type {SheetCtx} */
   const ctx = {
     get sheet() { return sheet; },
@@ -345,12 +356,13 @@ export function mountSheet(root, opts) {
       const flowEl = useFlowNow();
       // окно бросков открыто: команда продолжает его (атака, «Попал», урон; лучи по одному) — счёт бросков идёт дальше
       const cont = (roll2?.isOpen || tray.isOpen) && sess ? sess : null;
+      const adv0 = adv;
       const ord0 = cont ? cont.ord : new Map();
       const now = Date.now();
       const r = noMemo ? play(j, cmd, rules, { now }) : playKnown(j, cmd, factsJoin(memo, cont?.facts), ord0, now);
       if (!r.no) {
         // первая команда из карточки с шагами начинает применение: «Отменить всё» вернёт лист сюда
-        if (flowEl && USE_CMDS.has(cmd.t) && useRun?.flow !== flowEl) useRun = { flow: flowEl, base: before, steps: stepsBefore };
+        if (flowEl && USE_CMDS.has(cmd.t) && useRun?.flow !== flowEl) useRun = { flow: flowEl, base: before, steps: stepsBefore, adv0 };
         j = r.journal;
         if (cmd.t === 'undo') steps = steps.slice(0, -1);
         else steps = [...steps, cmd].slice(-j.past.length);
@@ -368,9 +380,14 @@ export function mountSheet(root, opts) {
         } else if (cmd.t !== 'undo') {
           const kinds = (r.events || []).filter((/** @type {any} */ e) => e.t === 'roll').map((/** @type {any} */ e) => e.kind);
           const spec = rollQuery(cmd, sheet, kinds) && rolled(cmd, r.events || []) ? { cmd, base: before, steps: stepsBefore, after: j, on: [], onRedo, rolled: kinds, ord0 } : null;
-          pending = { base: before, steps: stepsBefore, after: j, onRedo, ord0, made: [] };
+          pending = { base: before, steps: stepsBefore, after: j, onRedo, ord0, made: [], adv0 };
           // окно бросков открывается этим броском — «Назад» вернёт лист сюда (атака, «Попал» и урон — одно окно)
-          if (hasDice(r.events) && !win.isOpen) sess = { base: before, steps: stepsBefore, onRedo, facts: new Map(), ord: new Map(), ids: new Map() };
+          if (hasDice(r.events) && !win.isOpen) sess = { base: before, steps: stepsBefore, onRedo, facts: new Map(), ord: new Map(), ids: new Map(), adv0 };
+          // выбранные рукой преимущество или помеха действуют на один бросок (Алексей 2026-12-23: «оно само потом на
+          // обычную не возвращается после броска, так плохо»): к20 брошен с этим режимом — режим вернулся на «Обычный».
+          // Режим от состояния или включённого умения считает ядро, его это не касается. Бросок отменили или вернули
+          // «Назад» — режим тот же, что был до него (cancelRoll, backRoll, useUndo).
+          if (adv && cmd.adv !== undefined && (r.events || []).some((/** @type {any} */ e) => e.t === 'roll' && !e.re && e.dice?.some((/** @type {any} */ d) => d.d === 20))) advAuto(0);
           if (hasDice(r.events) && sess) {
             const put = factsPut(sess, r.events, ord0, true);
             sess.ord = put.ord;
@@ -536,7 +553,7 @@ export function mountSheet(root, opts) {
    * лист возвращается к герою до броска, применённое тратится, бросок идёт заново (число никто не видел).
    * @param {any} spec бросок лотка @param {{add?: any, drop?: string, adv?: number}} change
    */
-  /** @type {{base: any, steps: any[], after: any, onRedo?: (r: any) => void, ord0?: Map<string, number>, made?: string[]} | null} последний бросок в лотке — для «Отменить бросок» (ord0, made — его место в памяти кубиков) */
+  /** @type {{base: any, steps: any[], after: any, onRedo?: (r: any) => void, ord0?: Map<string, number>, made?: string[], adv0?: number} | null} последний бросок в лотке — для «Отменить бросок» (ord0, made — его место в памяти кубиков) */
   let pending = null;
 
   // ——— «Назад» в окне бросков (Алексей 2026-12-20) и память кубиков ———
@@ -559,7 +576,7 @@ export function mountSheet(root, opts) {
   /**
    * Окно бросков с его начала: facts — числа каждого его броска (и те, что потом убрали: убранный кубик не вернётся
    * другим числом); ord — сколько бросков каждого вида уже было; ids — номер броска в журнале → его имя в facts.
-   * @typedef {{base: any, steps: any[], onRedo?: (r: any) => void, facts: Facts, ord: Map<string, number>, ids: Map<string, string>}} Sess
+   * @typedef {{base: any, steps: any[], onRedo?: (r: any) => void, facts: Facts, ord: Map<string, number>, ids: Map<string, string>, adv0?: number}} Sess
    */
   /** @type {Sess | null} */
   let sess = null;
@@ -730,6 +747,7 @@ export function mountSheet(root, opts) {
       j = u.base;
       steps = u.steps;
       sheet = derive(j.hero, rules);
+      advAuto(u.adv0 ?? adv);
       opts.onStep?.(j);
       party?.touch();
       magic?.refresh();
@@ -753,6 +771,7 @@ export function mountSheet(root, opts) {
     j = s.base;
     steps = s.steps;
     sheet = derive(j.hero, rules);
+    advAuto(s.adv0 ?? adv);
     opts.onStep?.(j);
     party?.touch();
     magic?.refresh();
@@ -776,6 +795,7 @@ export function mountSheet(root, opts) {
     j = p.base;
     steps = p.steps;
     sheet = derive(j.hero, rules);
+    advAuto(p.adv0 ?? adv);
     opts.onStep?.(j);
     party?.touch();
     magic?.refresh();

@@ -224,11 +224,8 @@ export function mountRoll2(app, opts = {}) {
       b.setAttribute('aria-label', 'Назад: вернуться до броска, выпавшие кубики останутся теми же');
       foot.append(b);
     }
-    if (!answers?.length) {
-      foot.append(button('r2-btn r2-done is-main', 'Готово', leave));
-      return;
-    }
-    for (const a of answers) {
+    if (!answers?.length) foot.append(button('r2-btn r2-done is-main', 'Готово', leave));
+    for (const a of answers || []) {
       foot.append(button('r2-btn r2-ans' + (a.main ? ' is-main' : ''), a.n, () => {
         const t0 = turn;
         answers = null;
@@ -239,6 +236,7 @@ export function mountRoll2(app, opts = {}) {
         if (turn === t0 && open && keep) { keep = false; footSet('close'); } else if (turn === t0 && open) { flyRows(); close(); opts.done?.(); }
       }));
     }
+    // пока кубик летит, кнопки ждут и выглядят ждущими: яркая кнопка, которая не отвечает, читается как зависание
     if (st === 'wait') for (const b of /** @type {HTMLButtonElement[]} */ ([...foot.children])) b.disabled = true;
   };
   histB.addEventListener('click', (ev) => { ev.stopPropagation(); close(); opts.history?.(); });
@@ -609,6 +607,21 @@ export function mountRoll2(app, opts = {}) {
   };
 
   /**
+   * Дождаться кубиков от сцены. Сцена не смогла их показать (сбой отрисовки, исключение, пустой ответ без нового
+   * броска) — итог всё равно показывается: числа посчитаны ядром, и окно не остаётся открытым навсегда с ждущими кнопками.
+   * @param {number} my @param {() => {done: Promise<any[]>}} start бросить или взять в руку
+   * @param {(got: any[]) => void} done кубики легли @param {() => void} bare показать итог без новых кубиков
+   */
+  function await3(my, start, done, bare) {
+    const fail = () => { if (my === turn && open && !landed) bare(); };
+    try {
+      start().done.then((got) => { if (my !== turn) return; if (got.length) done(got); else fail(); }, fail);
+    } catch {
+      fail();
+    }
+  }
+
+  /**
    * На листе должны лежать кубики этих бросков. Те, что уже лежат с нужным числом, остаются; лишние рука убирает;
    * недостающие падают (режим «сразу результат») или ждут в руке (режим «бросаю сам»).
    * @param {any[]} rolls @param {{roll: number, die: number} | null} [force] эту кость бросить заново, даже если число то же
@@ -655,6 +668,7 @@ export function mountRoll2(app, opts = {}) {
       if (my !== turn || !got.length) return;
       afterLand(my, rolls, groupsOf(got));
     };
+    const bare = () => afterLand(my, rolls, groupsOf([]));
     if (self) {
       // прежние кубики лежат и видны: новый ждёт в руке, отменить и применить ещё что-то до его броска нельзя
       part = true;
@@ -662,11 +676,11 @@ export function mountRoll2(app, opts = {}) {
       hint.textContent = fresh.length > 1 ? 'Смахните новые кубики пальцем или просто нажмите' : 'Смахните новый кубик пальцем или просто нажмите';
       zone.replaceChildren(el('p', 'tb-calm', fresh.length > 1 ? 'Бросьте новые кубики' : `Бросьте новый к${fresh[0].sides}`));
       zone.classList.remove('is-desc', 'has-why', 'is-landed');
-      s.hold({ ...go, stay: true }).done.then(done);
+      await3(my, () => s.hold({ ...go, stay: true }), done, bare);
     } else {
       footSet('wait');
       hint.textContent = '';
-      s.toss({ ...go, keep: true }).done.then(done);
+      await3(my, () => s.toss({ ...go, keep: true }), done, bare);
     }
   }
 
@@ -703,11 +717,10 @@ export function mountRoll2(app, opts = {}) {
       curRolls = rolls;
       drawZone();
       const dice = unitsOf(rolls).flat();
-      s.hold({ dice, keep: true }).done.then((got) => {
-        if (my !== turn || !got.length) return;
+      await3(my, () => s.hold({ dice, keep: true }), (got) => {
         let k = 0;
         afterLand(my, rolls, unitsOf(rolls).map((us) => us.flatMap((u) => got.slice(k, (k += u.sides === 100 ? 2 : 1)))));
-      });
+      }, () => afterLand(my, rolls, rolls.map(() => [])));
       return;
     }
     // к лежащему броску применили то, что «до броска» (преимущество от мастера, умение, ответ «Да»): кубики остаются
@@ -753,18 +766,19 @@ export function mountRoll2(app, opts = {}) {
       let k = 0;
       afterLand(my, rolls, unitsOf(rolls).map((us) => us.flatMap((u) => got.slice(k, (k += u.sides === 100 ? 2 : 1)))));
     };
+    const bare = () => afterLand(my, rolls, rolls.map(() => []));
     if (self) {
       footSet('cancel');
       drawZone();
       hint.textContent = same ? 'Кубики те же, что до «Назад»: лягут так же. Смахните или нажмите' : dice.length > 1 ? 'Смахните кубики пальцем или просто нажмите' : 'Смахните кубик пальцем или просто нажмите';
-      s.hold({ dice, from: fromPoint(), to, stay: true }).done.then(done);
+      await3(my, () => s.hold({ dice, from: fromPoint(), to, stay: true }), done, bare);
     } else {
       // панель и кнопки стоят на местах сразу; нажимаются, когда кубик ляжет
       footSet('wait');
       drawZone();
       zone.classList.add('is-landed');
       hint.textContent = same ? 'Кубики те же, что до «Назад»' : '';
-      s.toss({ dice, from: fromPoint(), to, keep: true }).done.then(done);
+      await3(my, () => s.toss({ dice, from: fromPoint(), to, keep: true }), done, bare);
     }
   }
 

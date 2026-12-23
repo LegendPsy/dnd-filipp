@@ -375,6 +375,86 @@ test('переброс выпал тем же числом: кубик всё р
   await ctx.close();
 });
 
+test('преимущество, выбранное рукой, на один бросок: бросил — режим сам стал «Обычный»; отменил бросок — режим остался', async () => {
+  const ctx = await browser.newContext({ ...PHONES[0].options, hasTouch: true });
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl + 'stand/sheet/?tab=talk&ui=2&roll=self');
+  await waitReady(page);
+  const on = async () => (await page.locator('.side-top .mode-b.is-on').innerText()).split('\n')[0];
+  const inHand = () => page.evaluate(() => /** @type {any} */ (window).APP_TRAY.dice.filter((/** @type {any} */ d) => d.state === 'hand').length);
+  // левая шторка: «Преимущество», потом бросок — в руке два к20
+  await page.evaluate(() => {
+    const t = /** @type {Element} */ (document.elementFromPoint(40, 400));
+    const at = (/** @type {number} */ x) => new Touch({ identifier: 1, target: t, clientX: x, clientY: 400 });
+    t.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [at(40)], changedTouches: [at(40)] }));
+    t.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [at(260)] }));
+  });
+  await page.locator('.side-layer.is-open').waitFor();
+  await page.locator('.side-top .mode-b', { hasText: 'Преимущество' }).click();
+  assert.equal(await on(), 'Преимущество');
+  await page.locator('.side-r[data-skill="athletics"]').click();
+  await page.locator('.r2-layer.is-open').waitFor();
+  await page.waitForFunction(() => {
+    const t = /** @type {any} */ (window).APP_TRAY;
+    return t?.holding && t.dice.some((/** @type {any} */ d) => d.state === 'hand') && !t.dice.some((/** @type {any} */ d) => d.state === 'in');
+  }, null, { timeout: 15000 });
+  assert.equal(await inHand(), 2);
+  // кубики в руке, броска ещё не было: «Отменить бросок» возвращает всё, и режим тоже
+  await page.locator('.r2-foot .r2-cancel').click();
+  await page.waitForFunction(() => /** @type {HTMLElement} */ (document.querySelector('.r2-layer')).hidden, null, { timeout: 15000 });
+  assert.equal(await on(), 'Преимущество', 'бросок отменён — преимущество никуда не делось');
+  // бросили: режим отработал и сам вернулся на «Обычный»
+  const n = await lands(page);
+  await page.locator('.side-r[data-skill="athletics"]').click();
+  await page.locator('.r2-layer.is-open').waitFor();
+  await throwDice(page);
+  await landed(page, n);
+  assert.equal((await dice(page)).length, 2, 'бросок с преимуществом: два к20');
+  assert.equal(await on(), 'Обычный', 'после броска режим сам вернулся на «Обычный»');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('пока кубик летит, кнопки ждут; кубики не смогли нарисоваться — итог всё равно виден, окно не зависает', async () => {
+  const ctx = await browser.newContext({ ...PHONES[0].options, hasTouch: true });
+  await fixDice(ctx, 'mid');
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl + 'stand/sheet/?hero=berserk&tab=fight&ui=2&roll=auto');
+  await waitReady(page);
+  let n = await lands(page);
+  await attack(page);
+  // кубик в полёте: кнопки внизу стоят, но ждут (яркая кнопка, которая не отвечает, читается как зависание)
+  await page.locator('.r2-layer.is-open').waitFor();
+  const flying = await page.evaluate(() => ({
+    landed: !!document.querySelector('.r2-res.is-shown'),
+    off: [...document.querySelectorAll('.r2-foot .r2-btn')].map((b) => /** @type {HTMLButtonElement} */ (b).disabled),
+  }));
+  if (!flying.landed) assert.ok(flying.off.length > 0 && flying.off.every(Boolean), 'пока кубик летит, все кнопки внизу ждут');
+  await landed(page, n);
+  assert.deepEqual(await page.locator('.r2-foot .r2-btn').evaluateAll((a) => a.map((b) => /** @type {HTMLButtonElement} */ (b).disabled)), [false, false]);
+
+  // сцена кубиков отказала тремя способами: исключение, отказ, пустой ответ. Числа посчитаны ядром — итог показан
+  for (const how of ['throw', 'reject', 'empty']) {
+    await page.evaluate((how) => {
+      const t = /** @type {any} */ (window).APP_TRAY;
+      t.toss = how === 'throw' ? () => { throw new Error('сцена упала'); }
+        : how === 'reject' ? () => ({ done: Promise.reject(new Error('сцена упала')) })
+          : () => ({ done: Promise.resolve([]) });
+    }, how);
+    n = await lands(page);
+    await page.locator('.r2-foot .r2-step', { hasText: 'Мимо' }).click();
+    await page.waitForFunction(() => /** @type {HTMLElement} */ (document.querySelector('.r2-layer')).hidden, null, { timeout: 15000 });
+    await attack(page);
+    await landed(page, n);
+    assert.match((await page.locator('.r2-total').innerText()).trim(), /^\d+$/, `${how}: итог виден`);
+    assert.deepEqual(await page.locator('.r2-foot .r2-btn').evaluateAll((a) => a.map((b) => (b.textContent || '') + (/** @type {HTMLButtonElement} */ (b).disabled ? ' ждёт' : ''))), ['Попал', 'Мимо'], `${how}: кнопки отвечают`);
+  }
+  assert.deepEqual(errors.filter((e) => !/сцена упала/.test(e)), []);
+  await ctx.close();
+});
+
 test('всё помещается на всех телефонах: проверка навыка в обоих режимах', async () => {
   for (const phone of PHONES) {
     for (const way of ['auto', 'self']) {
