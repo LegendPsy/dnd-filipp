@@ -105,6 +105,10 @@ html[data-ui='2'] .tk-facts > .fact {
 html[data-ui='2'] .tk-facts > .fact[hidden] { display: none; }
 html[data-ui='2'] .tk-facts > .fact > dt { font: 500 11px/1.15 var(--f-text); color: var(--c-ink-soft); }
 html[data-ui='2'] .tk-facts > .fact > dd { font: 500 14px/1.25 var(--f-text); }
+/* длинное значение (список заклинаний посоха, свойства оружия) в плашку не влезает: оно стоит строкой во всю ширину
+   под плашками, подпись над ним та же */
+html[data-ui='2'] .tk-facts > .fact.is-long { flex: 1 1 100%; order: 1; padding: 2px 2px 0; border: 0; border-radius: 0; background: none; }
+html[data-ui='2'] .tk-facts > .fact.is-long > dd { font: 400 14px/1.4 var(--f-text); }
 
 /* слова с объяснением в тексте карточки: одно тихое подчёркивание вместо двойных и пунктирных разного цвета */
 html[data-ui='2'] :is(.drawer, .dghost) :is(.mk-desc, .mk-r) {
@@ -122,6 +126,102 @@ html[data-ui='2'] :is(.drawer, .dghost) .go.use-btn {
 }
 html[data-ui='2'] :is(.drawer, .dghost) .go.use-btn .use-btn-t { color: #f4fff9; }
 html[data-ui='2'] :is(.drawer, .dghost) .go.use-btn .use-btn-mark { background: none; padding: 0 0 0 10px; border-left: 1px solid rgba(214, 255, 236, .34); border-radius: 0; min-height: 18px; }
+
+/* ══ ПОРЯДОК ВНУТРИ КАРТОЧКИ (Алексей 2026-12-23: «решение подачи понравилось, но то, что внутри, оставляет желать
+   лучшего… внутри тоже нужно навести порядок»). Правила для содержимого любой карточки версии 2.0:
+   1. Кнопки трёх весов, все стеклянные, золота в карточке нет:
+      ДЕЛО (.go) — нефрит, тот же вид, что у «Использовать»; сама по себе стоит компактно по центру;
+      ТИХАЯ (.go-soft, .go-2) — прозрачное стекло с тонкой рамкой, слова цветом текста;
+      ОПАСНАЯ (выбросить, подтверждение) — тихая с красным словом, после первого нажатия краснеет вся.
+   2. Текст сверху, кнопки снизу: что это и что делает читается подряд, без кнопок между абзацами.
+   3. Уход за вещью (под рукой, куда убрать, цена, выбросить) — одной строкой тихих кнопок (tabs/bag.js careBar).
+   4. Край прокрутки тает: текст уходит под название и под кнопки дела мягко, а не обрезается по живому. ══ */
+html[data-ui='2'] :is(.drawer, .dghost) {
+  --k-glass: rgba(255, 255, 255, .055); --k-glass-on: rgba(243, 217, 164, .13); --k-line: rgba(239, 231, 216, .2);
+  --k-jade-bg: linear-gradient(180deg, rgba(74, 176, 136, .62), rgba(34, 112, 86, .55)); --k-jade-line: rgba(130, 226, 186, .62); --k-jade-ink: #f4fff9;
+}
+
+/* 1. ДЕЛО */
+html[data-ui='2'] :is(.drawer, .dghost) .go:not(.go-soft):not(.go-2):not(.use-btn),
+html[data-ui='2'] :is(.drawer, .dghost) .bg-mini-gold {
+  border: 1px solid var(--k-jade-line); border-radius: 14px; background: var(--k-jade-bg);
+  box-shadow: inset 0 1px 0 rgba(214, 255, 236, .3), 0 3px 10px rgba(0, 0, 0, .35);
+  color: var(--k-jade-ink) !important;
+}
+html[data-ui='2'] :is(.drawer, .dghost) .go:not(.go-soft):not(.go-2):not(.use-btn) { min-height: 44px; padding: 8px 18px; font: 600 15px/1.15 var(--f-text) !important; }
+/* компактная и по центру, как «Использовать» на нижнем краю; в ряду с другими кнопками или полем делит ряд как делила */
+html[data-ui='2'] :is(.drawer, .dghost) .go:not(.go-soft):not(.go-2):not(.use-btn) {
+  display: flex; align-items: center; justify-content: center; width: fit-content; min-width: min(178px, 100%); max-width: 100%; margin-inline: auto; justify-self: center;
+}
+html[data-ui='2'] :is(.drawer-acts, .dghost-acts) > .go:not(.go-soft):not(.go-2):not(.use-btn) { flex: 0 1 auto; }
+html[data-ui='2'] :is(.drawer, .dghost) :is(.ctl-row, .ft-pick-acts, .rp-acts, .we-btns, .ft-two, .bg-count) > .go:not(.go-soft):not(.go-2):not(.use-btn) { min-width: 0; margin-inline: 0; }
+/* нижняя полоса: подпись над кнопкой дела стоит по центру, как сама кнопка; у «липкой» строки окна своего фона нет */
+html[data-ui='2'] :is(.drawer-acts, .dghost-acts) > :is(p, .drawer-foot, .ft-note), html[data-ui='2'] :is(.drawer-acts, .dghost-acts) .cond-sum { text-align: center; }
+html[data-ui='2'] :is(.drawer-acts, .dghost-acts) .ft-sticky { position: static; padding: 0; background: none; }
+html[data-ui='2'] :is(.drawer-acts, .dghost-acts) .cond-sum { margin: 0 2px 6px; }
+/* «Настройки»: переходы («Имя и портрет», «Выйти в начальное меню») — тихие, это не дело */
+html[data-ui='2'] :is(.drawer, .dghost) .menu-go {
+  min-height: 44px; border: 1px solid var(--k-line); border-radius: 12px; background: var(--k-glass); color: var(--c-ink); font: 500 15px/1.15 var(--f-text);
+}
+html[data-ui='2'] :is(.drawer, .dghost) .go.is-armed, html[data-ui='2'] :is(.drawer, .dghost) .go.is-sure:not(.go-soft) {
+  border-color: rgba(255, 170, 150, .6); background: var(--c-warn); color: #fff6f2 !important;
+}
+/* ТИХАЯ */
+html[data-ui='2'] :is(.drawer, .dghost) .go.go-soft {
+  min-height: 44px; padding: 8px 14px; border: 1px solid var(--k-line); border-radius: 12px; background: var(--k-glass); box-shadow: none;
+  color: var(--c-ink) !important; font: 500 15px/1.15 var(--f-text) !important;
+}
+html[data-ui='2'] :is(.drawer, .dghost) .go.go-2 {
+  min-height: 44px; padding: 8px 14px; border: 1px solid var(--k-line) !important; border-radius: 12px; background: var(--k-glass) !important; box-shadow: none;
+  font: 500 15px/1.15 var(--f-text) !important;
+}
+html[data-ui='2'] :is(.drawer, .dghost) .go.go-soft.is-on { border-color: rgba(243, 217, 164, .6); background: var(--k-glass-on); color: var(--c-accent) !important; }
+/* ОПАСНАЯ */
+html[data-ui='2'] :is(.drawer, .dghost) .go.bg-drop { color: #f0a394 !important; }
+html[data-ui='2'] :is(.drawer, .dghost) .go.bg-drop.is-sure { border-color: rgba(255, 170, 150, .6); background: var(--c-warn); color: #fff6f2 !important; }
+/* счёт штук: те же тихие стёкла */
+html[data-ui='2'] :is(.drawer, .dghost) .bg-step { border: 1px solid var(--k-line); border-radius: 12px; background: var(--k-glass); }
+html[data-ui='2'] :is(.drawer, .dghost) .bg-count { margin: 10px 0 0; }
+
+/* 2. блоки под текстом: одна мера отступов и одна тонкая черта */
+html[data-ui='2'] :is(.drawer, .dghost) .bg-own { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--c-line); }
+/* «Читать полностью» у текста вещи — тем же видом, что «Читать целиком» у карточки */
+html[data-ui='2'] :is(.drawer, .dghost) .bg-text .bg-text-more { padding: 6px 0; color: var(--c-accent); font: 600 14px/1 var(--f-text); text-decoration: none; }
+html[data-ui='2'] :is(.drawer, .dghost) .bg-text .bg-text-more::after { content: ''; display: inline-block; width: 7px; height: 7px; margin: 0 0 3px 8px; border: solid currentColor; border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); }
+
+/* 3. СТРОКА УХОДА ЗА ВЕЩЬЮ (tabs/bag.js careBar): места постоянные, раскрыта одна часть */
+html[data-ui='2'] .it-care { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--c-line); }
+html[data-ui='2'] .it-care-row { display: flex; flex-wrap: wrap; gap: 6px; }
+html[data-ui='2'] :is(.drawer, .dghost) .it-care .it-care-row > button {
+  appearance: none; flex: 1 1 auto; width: auto; min-width: 44px; min-height: 44px; margin: 0; padding: 6px 8px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  border: 1px solid var(--k-line); border-radius: 12px; background: var(--k-glass); box-shadow: none;
+  color: var(--c-ink) !important; font: 500 14px/1.1 var(--f-text) !important; white-space: nowrap;
+}
+html[data-ui='2'] .it-care-f::after { content: ''; flex: none; width: 6px; height: 6px; margin-top: -3px; border: solid var(--c-ink-soft); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); transition: transform .14s ease; }
+html[data-ui='2'] .it-care-f.is-on::after { margin-top: 3px; transform: rotate(-135deg); border-color: currentColor; }
+html[data-ui='2'] :is(.drawer, .dghost) .it-care .it-care-row > button.is-on { border-color: rgba(243, 217, 164, .6); background: var(--k-glass-on); color: var(--c-accent) !important; }
+/* узкий телефон: четыре кнопки остаются в одну строку без уголков (раскрытая и так подсвечена). Мера: с уголками
+   строке нужно 333 точки, без них 292; у карточки на экране 390 их 344, на экране 360 — 314 */
+@media (max-width: 389px) {
+  html[data-ui='2'] .it-care-f::after { display: none; }
+}
+html[data-ui='2'] .it-care-p { margin-top: 8px; padding: 10px 12px 12px; border: 1px solid var(--c-line); border-radius: 12px; background: rgba(255, 255, 255, .03); }
+html[data-ui='2'] .it-care-p[hidden] { display: none; }
+html[data-ui='2'] .it-care-p > .bg-own { margin: 0; padding: 0; border: 0; }
+html[data-ui='2'] .it-care-p > .bg-sell > .tk-field-n:first-child { display: none; } /* название части уже на кнопке строки */
+html[data-ui='2'] .it-care-p > .go:first-child, html[data-ui='2'] .it-care-p > .bg-boxes:first-child { margin-top: 0; }
+html[data-ui='2'] .it-care-p .drawer-text { font-size: 14px; line-height: 1.4; }
+html[data-ui='2'] .it-care-p .drawer-text:last-child, html[data-ui='2'] .it-care-p .tip-row:last-child { margin-bottom: 0; }
+
+/* 4. край прокрутки (cards.js edgeFade) */
+html[data-ui='2'] .drawer-body:not(.is-clip) { --ft: 0px; --fb: 0px; }
+html[data-ui='2'] .drawer-body:not(.is-clip).is-cut-top { --ft: 18px; }
+html[data-ui='2'] .drawer-body:not(.is-clip).is-cut-end { --fb: 18px; }
+html[data-ui='2'] .drawer-body:not(.is-clip):is(.is-cut-top, .is-cut-end) {
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 var(--ft), #000 calc(100% - var(--fb)), transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0, #000 var(--ft), #000 calc(100% - var(--fb)), transparent 100%);
+}
 
 /* ── вопрос у кнопки (cards.js placeAsk; окошко notice в tabs/fight.js): встаёт нижним краем на нажатую кнопку и
    раскрывается от неё вверх; уходит тем же путём ── */

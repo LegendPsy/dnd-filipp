@@ -31,7 +31,7 @@ import { resPipsEl } from './res.js';
 import { tipSheet } from './tips.js';
 import { descSheet } from './desc.js';
 import { isV2, onUiVer } from './ver.js';
-import { watchTaps, tapAnchor, cardState, placeCard, clearCard, dressFacts, spotAnchor, clearSpot, growFrom } from './cards.js';
+import { watchTaps, tapAnchor, cardState, placeCard, clearCard, dressFacts, spotAnchor, clearSpot, growFrom, edgeFade } from './cards.js';
 import { wordHint, closeHint } from './hint.js';
 
 /**
@@ -272,6 +272,8 @@ export function createDrawer(host) {
     shade.className = 'drawer-shade';
     sec.append(grip, head, acts, body, shade);
     if (more) body.after(more);
+    // версия 2.0: край прокрутки тает (текст уходит под название и под кнопки мягко)
+    body.addEventListener('scroll', () => { if (isV2()) edgeFade(body); }, { passive: true });
     /** @type {Page} */
     const page = { sec, title, sub, body, acts, close, parts: [sec, grip, head, title, sub, close, acts, body, ...(up && more ? [up, more] : [])], spec: null, markBody: markLive(body), saved: null, top: 0, lock: '', up, more };
 
@@ -520,6 +522,7 @@ export function createDrawer(host) {
       t.up.setAttribute('aria-label', `Назад: ${prev?.spec?.title || ''}`);
     }
     if (t.more) placeCard(layer, t.sec, t.body, t.more, card);
+    edgeFade(t.body);
     spotAnchor(layer, card);
   };
 
