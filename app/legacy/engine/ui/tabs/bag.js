@@ -5,7 +5,6 @@ import { bookBlock } from '../book.js';
 import { DAMAGE, COINS, BOOKS, CONDITIONS } from '../../format/dict.js';
 import { castOf } from '../../format/hero.js';
 import { sellPrice, priceHint } from '../../core/things.js';
-import { icon, lineIcon } from '../icons.js';
 import { coins, costWords, num, pounds, plural, roman, span, COIN_WORDS } from '../words.js';
 import { el, btn, useBtn, say, sayMarked } from './parts.js';
 import { holdToPin, askNeed, noLine, concAsk, saveWords, actSheet, actRollWords, useHead, useOne, useOneDone, blowCmd, blowNext, blowSteps } from './fight.js';
@@ -15,7 +14,6 @@ import { itemText } from '../../../texts/ru/items/index.js';
 import { descLink, actRef } from '../desc.js';
 import { tileOf } from '../tile.js';
 import { actsOf } from '../drawer.js';
-import { isV2 } from '../ver.js';
 import { placesOf } from './gear.js';
 import { chargeBlock, itemSpells } from './charges.js';
 import { tryOn, tryLine } from '../tryon.js';
@@ -26,8 +24,6 @@ export const GROUPS = [
     { id: 'treasure', n: 'Ценности и находки', c: 'Ценности' },
     { id: 'other', n: 'Прочее', c: 'Прочее' },
 ];
-const SHELF_FROM = 8;
-const VIEW = { hero: '', shelf: 'all', q: '' };
 export const SLOT_WORDS = {
     armor: 'надет', shield: 'в руке', main: 'в основной руке', off: 'во второй руке', both: 'в обеих руках',
     head: 'на голове', neck: 'на шее', cloak: 'на плечах', belt: 'на поясе', hands: 'на руках', feet: 'на ногах',
@@ -69,80 +65,6 @@ export const FOCUS_WORDS = {
     holy: 'Священный символ: жрец и паладин держат его в руке или носят на виду вместо материальных компонентов без цены.',
     pouch: 'Мешочек с компонентами: в нём есть всё для заклинаний, кроме компонентов с ценой. Заменяет материальные компоненты без цены.',
 };
-export function mountBag(pane, ctx) {
-    var _a;
-    const box = el('div', 'bag');
-    pane.append(box);
-    if (VIEW.hero !== ctx.hero.id)
-        Object.assign(VIEW, { hero: ctx.hero.id, shelf: 'all', q: '' });
-    const top = el('div', 'bg-top');
-    const sums = el('div', 'row bg-sums');
-    const add = btn('bg-add', () => addSheet(ctx));
-    add.append(el('span', 'bg-add-plus', '+'), el('span', 'bg-add-t', 'Положить находку'));
-    const purse = el('div', 'bg-purse-card');
-    purse.append(moneyTile(ctx), loadTile(ctx));
-    sums.append(purse, add);
-    top.append(sums);
-    const need = compNeeds(ctx);
-    if (need.some((x) => !x.have))
-        top.append(compTile(ctx, need));
-    const many = (((_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.items) || []).length >= SHELF_FROM;
-    const hand = handRow(ctx, many);
-    if (hand)
-        top.append(hand);
-    box.append(top);
-    const list = el('section', 'bg-list');
-    const scroll = el('div', 'bg-scroll');
-    if (many)
-        list.append(shelfBar(ctx, scroll));
-    else
-        Object.assign(VIEW, { shelf: 'all', q: '' });
-    fillList(ctx, scroll);
-    list.append(scroll);
-    box.append(list);
-}
-function shelfBar(ctx, scroll) {
-    var _a;
-    const bar = el('div', 'bg-shelves');
-    const items = ((_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.items) || [];
-    const refill = () => { scroll.replaceChildren(); scroll.scrollTop = 0; fillList(ctx, scroll); };
-    const look = el('label', 'bg-look');
-    look.append(lineIcon('act-search', 'bg-look-ic'));
-    const inp = (el('input', 'bg-q'));
-    inp.type = 'search';
-    inp.placeholder = 'Найти';
-    inp.setAttribute('aria-label', 'Найти в сумке');
-    inp.value = VIEW.q;
-    inp.addEventListener('input', () => { VIEW.q = inp.value; bar.classList.toggle('has-q', !!VIEW.q.trim()); refill(); });
-    look.append(inp);
-    bar.append(look);
-    bar.classList.toggle('has-q', !!VIEW.q.trim());
-    const counts = new Map(GROUPS.map((g) => [g.id, 0]));
-    for (const it of items)
-        counts.set(shelfOf(ctx, it), (counts.get(shelfOf(ctx, it)) || 0) + 1);
-    const chips = [];
-    for (const g of [{ id: 'all', n: 'Все', c: 'Все' }, ...GROUPS]) {
-        const n = g.id === 'all' ? items.length : counts.get(g.id) || 0;
-        if (!n)
-            continue;
-        const b = btn('bg-shelf', () => {
-            VIEW.shelf = g.id;
-            for (const c of chips) {
-                c.classList.toggle('is-on', c === b);
-                c.setAttribute('aria-pressed', String(c === b));
-            }
-            refill();
-        });
-        b.dataset.shelf = g.id;
-        b.classList.toggle('is-on', VIEW.shelf === g.id);
-        b.setAttribute('aria-pressed', String(VIEW.shelf === g.id));
-        b.append(el('span', 'bg-shelf-n', g.c), el('b', 'bg-shelf-q', num(n)));
-        b.setAttribute('aria-label', `${g.n}: ${n}`);
-        chips.push(b);
-        bar.append(b);
-    }
-    return bar;
-}
 export function softBreaks(text) {
     const V = /[аеёиоуыэюяaeiou]/i;
     return text.replace(/[А-Яа-яЁё]{9,}/g, (w) => {
@@ -180,57 +102,8 @@ export function holdPinItem(b, ctx, uid, draw) {
             });
             return;
         }
-        if (draw) {
-            draw();
-            return;
-        }
-        const sc = document.querySelector('.bg-scroll');
-        const at = sc ? (sc).scrollTop : 0;
-        ctx.redraw();
-        const sc2 = document.querySelector('.bg-scroll');
-        if (sc2)
-            (sc2).scrollTop = at;
-        if (!on)
-            for (const x of document.querySelectorAll('.bg-it, .bg-hand-t'))
-                if ((x).dataset.uid === uid)
-                    x.classList.add('just-pin');
+        draw();
     });
-}
-const HAND = 4;
-function handRow(ctx, many) {
-    var _a, _b, _c, _d;
-    const items = ((_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.items) || [];
-    const mine = (((_b = ctx.hero.prefs) === null || _b === void 0 ? void 0 : _b.pins) || []).filter((p) => p.k === 'item')
-        .map((p) => items.find((x) => x.uid === p.id)).filter(Boolean);
-    if (!mine.length) {
-        if (!many)
-            return null;
-        const b = btn('bg-hand-add is-empty', () => handSheet(ctx));
-        b.append(el('span', 'bg-hand-star', '☆'), el('span', '', 'Закрепить вещи под рукой'));
-        return b;
-    }
-    const row = el('div', 'bg-hand');
-    row.setAttribute('aria-label', 'Под рукой');
-    for (const it of mine.slice(0, HAND)) {
-        const rec = recOf(ctx, it);
-        const b = btn('bg-hand-t', () => itemSheet(ctx, it.uid));
-        b.dataset.uid = it.uid;
-        holdPinItem(b, ctx, it.uid);
-        b.append(el('i', 'bg-ic it-' + iconOf(it, rec)), el('span', 'bg-hand-n', softBreaks(rowName(ctx, it))));
-        const ch = (_c = ctx.sheet.charges) === null || _c === void 0 ? void 0 : _c[it.uid];
-        if (((_d = it.n) !== null && _d !== void 0 ? _d : 1) > 1)
-            b.append(el('b', 'bg-hand-q', num(it.n)));
-        else if (ch === null || ch === void 0 ? void 0 : ch.max)
-            b.append(el('b', 'bg-hand-q', `${ch.left}/${ch.max}`));
-        row.append(b);
-    }
-    if (mine.length < HAND) {
-        const more = btn('bg-hand-add', () => handSheet(ctx));
-        more.setAttribute('aria-label', 'Закрепить вещь под рукой');
-        more.append(el('span', 'bg-hand-star', '+'));
-        row.append(more);
-    }
-    return row;
 }
 export function handSheet(ctx) {
     ctx.drawer.show({
@@ -239,7 +112,7 @@ export function handSheet(ctx) {
         body: (box) => {
             var _a, _b;
             const pins = ((_a = ctx.hero.prefs) === null || _a === void 0 ? void 0 : _a.pins) || [];
-            say(box, `Нажмите на вещь, чтобы она стояла сверху в «Предметах» и в строке «Любимое» на «Персонаже» и в «Бою». Здесь видно ${HAND}, всего любимых бывает до 6. Нажмите ещё раз, чтобы убрать.`);
+            say(box, 'Нажмите на вещь, и она встанет на первую полку «Предметов». Закрепить можно до шести. Нажмите ещё раз, чтобы убрать.');
             const out = el('p', 'ft-note');
             const items = ((_b = ctx.hero.bag) === null || _b === void 0 ? void 0 : _b.items) || [];
             for (const g of GROUPS) {
@@ -314,24 +187,6 @@ export function shelfOf(ctx, it) {
     return 'other';
 }
 export const inCopper = (money) => Object.entries(money || {}).reduce((s, [k, v]) => s + v * ((COINS)[k] || 0), 0);
-function moneyTile(ctx) {
-    var _a;
-    const money = ((_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.money) || {};
-    const b = btn('bg-sum bg-money', () => moneySheet(ctx));
-    b.setAttribute('aria-label', 'Деньги');
-    b.append(el('i', 'bg-purse'));
-    const NAMES = ({ gp: 'Золото', pp: 'Платина', ep: 'Электрум', sp: 'Серебро', cp: 'Медь' });
-    for (const k of ['gp', 'pp', 'ep', 'sp', 'cp']) {
-        if (k !== 'gp' && !money[k])
-            continue;
-        const c = el('span', 'bg-cn bg-cn-' + k);
-        const t = el('span', 'bg-cn-t');
-        t.append(el('small', '', NAMES[k]), el('b', '', num(money[k] || 0)));
-        c.append(el('i', 'bg-cn-ic'), t);
-        b.append(c);
-    }
-    return b;
-}
 export function moneySheet(ctx) {
     const show = () => {
         var _a;
@@ -419,23 +274,6 @@ export function loadSheet(ctx) {
         },
     });
 }
-function loadTile(ctx) {
-    const have = carried(ctx);
-    const max = ctx.sheet.carry;
-    const b = btn('bg-sum bg-load', () => loadSheet(ctx));
-    if (have > max)
-        b.classList.add('is-over');
-    b.append(el('span', 'bg-sum-l', 'Груз'));
-    const v = el('span', 'bg-sum-v');
-    v.append(el('b', '', num(Math.round(have * 10) / 10)), el('small', '', `из ${num(max)} ${plural(max, 'фунта', 'фунтов', 'фунтов')}`));
-    b.append(v);
-    const bar = el('span', 'bg-bar');
-    const fill = el('span', 'bg-bar-fill');
-    fill.style.width = `${Math.min(100, max ? (have / max) * 100 : 0)}%`;
-    bar.append(fill);
-    b.append(bar);
-    return b;
-}
 export function compNeeds(ctx) {
     var _a, _b;
     const seen = new Map();
@@ -450,16 +288,6 @@ export function compNeeds(ctx) {
 }
 function compWords(rec) {
     return `${rec.mat.what ? rec.mat.what[0].toUpperCase() + rec.mat.what.slice(1) : 'Компонент'} не дешевле ${coins(rec.mat.gp, 'gp')}`;
-}
-function compTile(ctx, need) {
-    const got = need.filter((x) => x.have).length;
-    const b = btn('bg-comp', () => compSheet(ctx));
-    b.classList.toggle('is-missing', got < need.length);
-    b.append(icon('points', 'bg-comp-ic'));
-    const t = el('span', 'bg-comp-t');
-    t.append(el('span', 'bg-comp-n', 'Компоненты заклинаний'), el('span', 'bg-comp-v', got === need.length ? `все ${need.length} в сумке` : `в сумке ${got} из ${need.length}, положить`));
-    b.append(t);
-    return b;
 }
 export function compSheet(ctx) {
     const show = () => ctx.drawer.show({
@@ -514,50 +342,6 @@ export function matches(ctx, it, q) {
     const hay = normFind([rowName(ctx, it), tagOf(ctx, it, rec), it.hid ? '' : (rec === null || rec === void 0 ? void 0 : rec.en) || ''].join(' '));
     return normFind(q).split(/\s+/).filter(Boolean).every((w) => hay.includes(w));
 }
-function fillList(ctx, scroll) {
-    var _a;
-    const items = ((_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.items) || [];
-    if (!items.length) {
-        scroll.append(el('p', 'bg-empty', 'Сумка пуста. Нажмите «Положить находку».'));
-        return;
-    }
-    const q = VIEW.q.trim();
-    const flat = VIEW.shelf !== 'all' || !!q;
-    const byUid = new Set(items.map((x) => x.uid));
-    const top = flat ? items : items.filter((it) => it.in === undefined || !byUid.has(it.in));
-    const order = (a, b) => (a.eq === undefined ? 1 : 0) - (b.eq === undefined ? 1 : 0) || COLLATOR.compare(rowName(ctx, a), rowName(ctx, b));
-    const put = (sec, it, depth) => {
-        const row = itemRow(ctx, it);
-        if (depth) {
-            row.classList.add('is-in');
-            row.style.setProperty('--in-depth', String(Math.min(depth, 3)));
-        }
-        sec.append(row);
-        if (flat)
-            return;
-        for (const x of items.filter((x) => x.in === it.uid && x !== it).sort(order))
-            put(sec, x, depth + 1);
-    };
-    let shown = 0;
-    for (const g of GROUPS) {
-        if (!q && VIEW.shelf !== 'all' && VIEW.shelf !== g.id)
-            continue;
-        const mine = top.filter((it) => shelfOf(ctx, it) === g.id && (!q || matches(ctx, it, q))).sort(order);
-        if (!mine.length)
-            continue;
-        shown += mine.length;
-        const sec = el('div', 'bg-group');
-        sec.dataset.group = g.id;
-        const h = el('h3', 'bg-gname', g.n);
-        h.append(el('small', 'bg-gname-q', num(mine.length)));
-        sec.append(h);
-        for (const it of mine)
-            put(sec, it, 0);
-        scroll.append(sec);
-    }
-    if (!shown)
-        scroll.append(el('p', 'bg-empty', q ? `В сумке нет «${q}». Если вещь новая, нажмите «Положить находку».` : 'Здесь пусто.'));
-}
 export function rowName(ctx, it) {
     const rec = recOf(ctx, it);
     if (!it.hid && (rec === null || rec === void 0 ? void 0 : rec.cat) === 'scroll' && it.sp !== undefined) {
@@ -566,40 +350,6 @@ export function rowName(ctx, it) {
             return `Свиток: ${sp.n}`;
     }
     return nameOf(ctx, it);
-}
-function itemRow(ctx, it) {
-    var _a, _b, _c;
-    const rec = recOf(ctx, it);
-    const b = btn('bg-it', () => itemSheet(ctx, it.uid));
-    b.dataset.uid = it.uid;
-    if (!it.hid)
-        holdPinItem(b, ctx, it.uid);
-    b.append(el('i', 'bg-ic it-' + iconOf(it, rec)));
-    const t = el('span', 'bg-it-t');
-    t.append(el('span', 'bg-it-n', rowName(ctx, it)));
-    const tag = tagOf(ctx, it, rec);
-    if (tag)
-        t.append(el('span', 'bg-it-h', tag));
-    if (it.eq !== undefined)
-        b.classList.add('is-on');
-    b.append(t);
-    const side = el('span', 'bg-it-side');
-    const ch = !it.hid ? (_a = ctx.sheet.charges) === null || _a === void 0 ? void 0 : _a[it.uid] : undefined;
-    if (ch === null || ch === void 0 ? void 0 : ch.max)
-        side.append(resPipsEl(`${it.uid}-charges`, ch));
-    const n = (_b = it.n) !== null && _b !== void 0 ? _b : 1;
-    if (n > 1 || it.hid)
-        side.append(el('b', 'bg-it-q', num(n)));
-    if (it.hid)
-        b.classList.add('is-hid');
-    if ((((_c = ctx.hero.prefs) === null || _c === void 0 ? void 0 : _c.pins) || []).some((p) => p.k === 'item' && p.id === it.uid)) {
-        const pn = lineIcon('on-pin', 'bg-it-pin');
-        pn.setAttribute('aria-label', 'Под рукой');
-        side.prepend(pn);
-    }
-    if (side.children.length)
-        b.append(side);
-    return b;
 }
 export function iconOf(it, rec) {
     if (it.hid)
@@ -935,28 +685,7 @@ export function itemSheet(ctx, uid, o = {}) {
             body: (box) => {
                 const out = el('p', 'drawer-foot bg-out');
                 const P = { ctx, it, rec, uid, o, show, out };
-                if (isV2()) {
-                    bodyV2(box, P, care);
-                    return;
-                }
-                aboutPart(box, P);
-                acPart(box, P, box);
-                countPart(box, P);
-                unpackPart(box, P);
-                offPart(box, P);
-                pinPart(box, P);
-                boxBlock(ctx, box, it, rec, show, out);
-                if (!it.hid)
-                    curseBlock(ctx, box, it, rec, show, out);
-                if (!it.hid)
-                    useBlock(ctx, box, it, rec, show, out);
-                if (!it.hid)
-                    bookBlock(ctx, box, it, rec, show, out);
-                if (it.hid)
-                    studyBlock(ctx, box, it, rec, show, out);
-                priceBlock(ctx, box, it, show, out);
-                dropPart(box, P);
-                actsOf(box).append(out);
+                bodyV2(box, P, care);
             },
         });
     };
@@ -1739,7 +1468,7 @@ export function addSheet(ctx, keep = false) {
                 ctx.redraw();
             });
             put.textContent = 'Положить свою вещь';
-            const findIt = btn(isV2() ? 'go go-soft' : 'go', () => {
+            const findIt = btn('go go-soft', () => {
                 const r = ctx.play({ t: 'item.add', name: name.value.trim(), hid: true });
                 if (r.no) {
                     out.textContent = r.no.n;

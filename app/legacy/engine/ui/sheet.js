@@ -1,7 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/sheet.js
 import { skinClass } from './skin.js';
-import { paintUiVer, isV2, onUiVer } from './ver.js';
 import { wordHint } from './hint.js';
 import { derive } from '../core/derive.js';
 import { journal, play } from '../core/journal.js';
@@ -14,48 +13,42 @@ import { tipSheet } from './tips.js';
 import { mountSide } from './side.js';
 import { mountParty } from './party.js';
 import { mountSwipe } from './swipe.js';
-import { mountMagic, gearIcon } from './magic.js';
+import { gearIcon } from './magic.js';
 import { mountMagic2 } from './magic2.js';
-import { mountTray } from './tray.js';
 import { mountRoll2 } from './roll2.js';
 import { boostModel, rollQuery, withOn, afterItems, AFTER_EVENT } from './tray-boost.js';
 import { historySheet, historyName } from './history.js';
 import { rollWay } from './roll-way.js';
 import { enablePress } from './press.js';
-import { mountCharacter } from './tabs/character.js';
 import { mountCharacter2 } from './tabs/character2.js';
 import { mountTalk2 } from './tabs/talk2.js';
-import { mountTalk } from './tabs/talk.js';
-import { mountBag } from './tabs/bag.js';
 import { mountBag2 } from './tabs/bag2.js';
-import { mountGear } from './tabs/gear.js';
 import { mountGear2 } from './tabs/gear2.js';
 import { mountFight, toggleFight, fightTop } from './tabs/fight.js';
 import { heroTop, settingsSheet } from './tabs/top.js';
 import { helpTop } from './tabs/help.js';
-import { mountSummon } from './tabs/summon.js';
+import { mountSummon2 } from './tabs/summon2.js';
 import { mountField } from './tabs/field.js';
 import { growSheet } from './grow.js';
 import { fitLabels, modeRefresh } from './tabs/parts.js';
 import { mountTabOrder } from './tab-order.js';
 import { mountBar2, flipBody, flipRev } from './tabbar2.js';
 export const TABS = [
-    { id: 'char', n: 'Персонаж', icon: 'tab-char', mount: (pane, ctx) => (isV2() ? mountCharacter2(pane, ctx) : mountCharacter(pane, ctx)), top: helpTop('char') },
-    { id: 'talk', n: 'Отыгрыш', icon: 'tab-talk', mount: (pane, ctx) => (isV2() ? mountTalk2(pane, ctx) : mountTalk(pane, ctx)), calm: true, top: helpTop('talk'), back: 'char' },
+    { id: 'char', n: 'Персонаж', icon: 'tab-char', mount: mountCharacter2, top: helpTop('char') },
+    { id: 'talk', n: 'Отыгрыш', icon: 'tab-talk', mount: mountTalk2, calm: true, top: helpTop('talk'), back: 'char' },
     { id: 'fight', n: 'Бой', icon: 'tab-fight', mount: mountFight, top: fightTop },
     { id: 'field', n: 'Поле боя', icon: 'tab-field', mount: mountField, fight: true, archived: true },
-    { id: 'bag', n: 'Предметы', icon: 'tab-bag', mount: (pane, ctx) => (isV2() ? mountBag2(pane, ctx) : mountBag(pane, ctx)), top: helpTop('bag') },
-    { id: 'summon', n: 'Призванные', icon: 'tab-summon', mount: mountSummon, sum: true, top: helpTop('summon') },
-    { id: 'gear', n: 'Экипировка', icon: 'tab-gear', mount: (pane, ctx) => (isV2() ? mountGear2(pane, ctx) : mountGear(pane, ctx)), top: helpTop('gear'), back: 'bag' },
+    { id: 'bag', n: 'Предметы', icon: 'tab-bag', mount: mountBag2, top: helpTop('bag') },
+    { id: 'summon', n: 'Призванные', icon: 'tab-summon', mount: mountSummon2, sum: true, top: helpTop('summon') },
+    { id: 'gear', n: 'Экипировка', icon: 'tab-gear', mount: mountGear2, top: helpTop('gear'), back: 'bag' },
     { id: 'party', n: 'Партия', icon: 'tab-party', mount: (pane, ctx) => ctx.partyTab(pane), top: helpTop('party') },
 ];
 export const COINS_KEY = 'tab-coins';
 export const FLIPS = (Object.fromEntries(TABS.filter((t) => t.back).map((t) => [t.back, t.id])));
 export const slotOf = (id) => { var _a; return ((_a = TABS.find((t) => t.id === id)) === null || _a === void 0 ? void 0 : _a.back) || id; };
 export function mountSheet(root, opts) {
-    var _a, _b, _c;
+    var _a, _b;
     enablePress(document);
-    paintUiVer();
     const rules = opts.rules;
     let j = journal(opts.hero);
     let adv = 0;
@@ -89,7 +82,7 @@ export function mountSheet(root, opts) {
         back: () => backRoll(),
         done: () => { memo = null; },
         boost: {
-            model: (spec) => boostModel(rules, spec), apply: (spec, change) => redoRoll(spec, change),
+            model: (spec) => boostModel(rules, spec), apply: (spec, change, kept) => redoRoll(spec, change, kept),
             play: (cmd) => {
                 noMemo = true;
                 let r;
@@ -105,7 +98,6 @@ export function mountSheet(root, opts) {
             },
         },
     };
-    const tray = mountTray(app, rollOpts);
     let hush = false;
     let late = false;
     function quiet(on, use) {
@@ -116,23 +108,13 @@ export function mountSheet(root, opts) {
                 draw(); }));
     }
     let roll2 = null;
-    const rollWin = () => {
-        if (roll2 === null || roll2 === void 0 ? void 0 : roll2.isOpen)
-            return roll2;
-        if (tray.isOpen || !isV2())
-            return tray;
-        roll2 || (roll2 = mountRoll2(app, {
-            ...rollOpts, rules, name: rollTitle, quiet,
-            boost: { ...(rollOpts.boost), apply: (spec, change, kept) => redoRoll(spec, change, kept) },
-        }));
-        return roll2;
-    };
-    if (isV2() && !((globalThis).APP_TRAY_OFF)) {
+    const rollWin = () => (roll2 || (roll2 = mountRoll2(app, { ...rollOpts, rules, name: rollTitle, quiet })));
+    if (!((globalThis).APP_TRAY_OFF)) {
         const idle = (f) => ('requestIdleCallback' in globalThis ? requestIdleCallback(f, { timeout: 2000 }) : setTimeout(f, 300));
         const step = () => {
             if (!app.isConnected)
                 return;
-            if (rollWin() === roll2 && (roll2 === null || roll2 === void 0 ? void 0 : roll2.warm()))
+            if (rollWin().warm())
                 idle(step);
         };
         idle(step);
@@ -142,7 +124,7 @@ export function mountSheet(root, opts) {
     let useRun = null;
     const USE_CMDS = new Set(['cast', 'use', 'attack', 'summon.attack', 'summon.use']);
     const useFlowNow = () => {
-        if (!isV2() || (globalThis).APP_TRAY_OFF || tray.isOpen)
+        if ((globalThis).APP_TRAY_OFF)
             return null;
         if (roll2 === null || roll2 === void 0 ? void 0 : roll2.useFlow)
             return roll2.useFlow;
@@ -164,7 +146,7 @@ export function mountSheet(root, opts) {
         try {
             modeKv = globalThis.localStorage;
         }
-        catch (_d) {
+        catch (_c) {
             modeKv = null;
         }
     }
@@ -239,7 +221,7 @@ export function mountSheet(root, opts) {
             showFace(b, to);
             return;
         }
-        const P = isV2() ? 'perspective(120px)' : 'perspective(260px)';
+        const P = 'perspective(120px)';
         const up = flipBody(b).animate([
             { transform: `${P} translateY(0) rotateY(0deg)`, filter: 'brightness(1)' },
             { transform: `${P} translateY(-7px) rotateY(${90 * dir}deg)`, filter: 'brightness(.74)' },
@@ -260,7 +242,7 @@ export function mountSheet(root, opts) {
     function wobble(b) {
         if (matchMedia('(prefers-reduced-motion: reduce)').matches || typeof b.animate !== 'function')
             return;
-        const P = isV2() ? 'perspective(120px)' : 'perspective(260px)';
+        const P = 'perspective(120px)';
         flipBody(b).animate([
             { transform: `${P} translateY(0) rotateY(0deg)` },
             { transform: `${P} translateY(-4px) rotateY(34deg)`, offset: .4 },
@@ -304,7 +286,7 @@ export function mountSheet(root, opts) {
             const stepsBefore = steps;
             const same = !!memo && !noMemo;
             const flowEl = useFlowNow();
-            const cont = ((roll2 === null || roll2 === void 0 ? void 0 : roll2.isOpen) || tray.isOpen) && sess ? sess : null;
+            const cont = (roll2 === null || roll2 === void 0 ? void 0 : roll2.isOpen) && sess ? sess : null;
             const adv0 = adv;
             const ord0 = cont ? cont.ord : new Map();
             const now = Date.now();
@@ -354,7 +336,7 @@ export function mountSheet(root, opts) {
         },
         useFlow(flow, info) { useInfo.set(flow, info); flow.dataset.useFlow = '1'; useLast = flow; },
         useDock: () => (roll2 === null || roll2 === void 0 ? void 0 : roll2.useDock()) || null,
-        useOn: () => isV2() && !((globalThis).APP_TRAY_OFF),
+        useOn: () => !((globalThis).APP_TRAY_OFF),
         useClose() {
             var _a;
             if (!(roll2 === null || roll2 === void 0 ? void 0 : roll2.useFlow))
@@ -415,7 +397,7 @@ export function mountSheet(root, opts) {
         const t = e.target instanceof Element ? (e.target.closest('[data-tip], [data-desc]')) : null;
         if (!t || t.closest('.drawer-layer'))
             return;
-        if (isV2() && !t.closest('.tray-layer, .card-hint') && wordHint(ctx, app, t))
+        if (!t.closest('.card-hint') && wordHint(ctx, app, t))
             return;
         if (t.dataset.tip)
             tipSheet(ctx, t.dataset.tip);
@@ -426,20 +408,18 @@ export function mountSheet(root, opts) {
     app.dataset.side = '1';
     const party = mountParty(app, ctx, opts.party);
     ctx.partyTab = (pane) => party.mountTab(pane);
-    const magic1 = mountMagic(app, ctx, { kv: (_c = opts.party) === null || _c === void 0 ? void 0 : _c.kv });
     let magic2 = null;
-    const magicNow = () => (isV2() ? (magic2 || (magic2 = mountMagic2(app, ctx))) : magic1);
+    const magicNow = () => (magic2 || (magic2 = mountMagic2(app, ctx)));
     const magic = {
         open: () => magicNow().open(),
-        close: () => { magic1.close(); magic2 === null || magic2 === void 0 ? void 0 : magic2.close(); },
-        get isOpen() { return magic1.isOpen || !!(magic2 === null || magic2 === void 0 ? void 0 : magic2.isOpen); },
+        close: () => magic2 === null || magic2 === void 0 ? void 0 : magic2.close(),
+        get isOpen() { return !!(magic2 === null || magic2 === void 0 ? void 0 : magic2.isOpen); },
         get panel() { return magicNow().panel; },
         get dim() { return magicNow().dim; },
         prep: () => magicNow().prep(),
         unprep: () => magicNow().unprep(),
-        refresh: () => { magic1.refresh(); magic2 === null || magic2 === void 0 ? void 0 : magic2.refresh(); },
+        refresh: () => magic2 === null || magic2 === void 0 ? void 0 : magic2.refresh(),
     };
-    onUiVer(() => magic.close());
     mountSwipe(app, { left: side, right: opts.right === 'party' ? party : magic, drawer });
     const shownTab = (t, inFight) => {
         var _a, _b, _c;

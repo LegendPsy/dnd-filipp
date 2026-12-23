@@ -1,7 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tabbar2.js
 import { icon } from './icons.js';
-import { isV2 } from './ver.js';
 const PAD = 6;
 const MIN = 44;
 export function namesFor(words, room) {
@@ -15,7 +14,7 @@ export function mountBar2(app, bar, o) {
     let measured = '';
     function side(b) {
         const old = (b.querySelector('.tab-rev'));
-        const t = isV2() ? o.other(b) : null;
+        const t = o.other(b);
         if (!t || t.off) {
             old === null || old === void 0 ? void 0 : old.remove();
             return;
@@ -32,14 +31,14 @@ export function mountBar2(app, bar, o) {
     function edge() {
         const vis = shown();
         const i = vis.findIndex((b) => b.classList.contains('is-on'));
-        const at = !isV2() || i < 0 ? '' : (i === 0 ? 'l' : '') + (i === vis.length - 1 ? 'r' : '');
+        const at = i < 0 ? '' : (i === 0 ? 'l' : '') + (i === vis.length - 1 ? 'r' : '');
         if (at)
             app.dataset.tabEdge = at;
         else
             delete app.dataset.tabEdge;
     }
     function names() {
-        if (!isV2() || !bar.isConnected)
+        if (!bar.isConnected)
             return;
         const vis = shown();
         const words = vis.map((b) => {
@@ -75,17 +74,6 @@ export function mountBar2(app, bar, o) {
     }
     function paint() {
         const fight = (bar.querySelector('.tab[data-tab="fight"] .tab-n'));
-        if (!isV2()) {
-            if (!('names' in bar.dataset))
-                return;
-            delete bar.dataset.names;
-            measured = '';
-            fight === null || fight === void 0 ? void 0 : fight.removeAttribute('data-alt');
-            for (const b of bar.querySelectorAll('.tab'))
-                side((b));
-            edge();
-            return;
-        }
         if (fight)
             fight.dataset.alt = 'В бою';
         for (const b of (bar.querySelectorAll('.tab')))
@@ -105,8 +93,8 @@ export function mountBar2(app, bar, o) {
     addEventListener('resize', again);
     return { paint, side, edge };
 }
-export const flipBody = (b) => (isV2() ? b.querySelector('.tab-ic') : null) || b;
+export const flipBody = (b) => b.querySelector('.tab-ic') || b;
 export function flipRev(b, from, to, ms) {
-    const rev = isV2() ? b.querySelector('.tab-rev') : null;
+    const rev = b.querySelector('.tab-rev');
     rev === null || rev === void 0 ? void 0 : rev.animate([{ transform: `perspective(120px) rotateY(${from}deg)` }, { transform: `perspective(120px) rotateY(${to}deg)` }], { duration: ms, easing: from ? 'cubic-bezier(.5, 0, .9, .6)' : 'cubic-bezier(.25, .55, .55, 1)' });
 }

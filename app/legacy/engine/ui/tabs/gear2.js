@@ -162,7 +162,13 @@ function attuneTray(ctx) {
         b.append(el('span', '', 'Настроиться'), el('small', '', `свободно ${max - on.length}`));
         tray.append(b);
     }
-    sec.append(headEl('Настройка', pips), tray);
+    let side = pips;
+    if (on.length >= max) {
+        side = btn('b2-edit g2-full', () => attuneSheet(ctx));
+        side.setAttribute('aria-label', `Настройка: занято ${on.length} из ${max}`);
+        side.append(pips, el('span', 'b2-edit-go', '›'));
+    }
+    sec.append(headEl('Настройка', side), tray);
     return sec;
 }
 function readyTray(ctx) {

@@ -34,7 +34,6 @@ import { tierOf, inspReroll } from '../../core/derive.js';
 import { raceGlyph } from '../race-signs.js';
 import { classGlyph } from '../class-signs.js';
 import { actsOf } from '../drawer.js';
-import { isV2 } from '../ver.js';
 import { tabIcon } from '../magic-tabs.js';
 import { placeAsk } from '../cards.js';
 import { fightPlaces, fightAttacks, fightMore, fightSpell, attackCost, heldWeapon, grantOk } from '../../core/places.js';
@@ -1252,7 +1251,7 @@ export function concAsk(ctx, out, cmd, go, _back) {
 export function notice(from, o) {
     var _a, _b, _c;
     const host = (((_a = from.closest('.app-notice')) === null || _a === void 0 ? void 0 : _a.parentElement)
-        || ((_b = from.closest('.drawer-layer, .side-layer, .tray-layer')) === null || _b === void 0 ? void 0 : _b.parentElement)
+        || ((_b = from.closest('.drawer-layer, .side-layer, .r2-layer')) === null || _b === void 0 ? void 0 : _b.parentElement)
         || ((_c = document.querySelector('.drawer-layer')) === null || _c === void 0 ? void 0 : _c.parentElement) || document.body);
     const open = (host.querySelector(':scope > .app-notice:not(.is-off) > .app-notice-card'));
     if (open === null || open === void 0 ? void 0 : open.step) {
@@ -1268,7 +1267,7 @@ export function notice(from, o) {
             gone = true;
             layer.classList.remove('is-on');
             layer.classList.add('is-off');
-            setTimeout(() => layer.remove(), isV2() ? 280 : 200);
+            setTimeout(() => layer.remove(), 280);
         }
         then();
     };
@@ -1298,8 +1297,7 @@ export function notice(from, o) {
             const h1 = card.offsetHeight;
             (_a = card.animate) === null || _a === void 0 ? void 0 : _a.call(card, [{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: 220, easing: 'cubic-bezier(.3, 1.2, .5, 1)' });
             (_b = inner.animate) === null || _b === void 0 ? void 0 : _b.call(inner, [{ opacity: 0, transform: 'translateX(18px)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'ease-out' });
-            if (isV2())
-                placeAsk(layer, card);
+            placeAsk(layer, card);
         }
     };
     card.step(o);
@@ -1316,8 +1314,7 @@ export function notice(from, o) {
             card.close();
     });
     host.append(layer);
-    if (isV2())
-        placeAsk(layer, card);
+    placeAsk(layer, card);
     requestAnimationFrame(() => layer.classList.add('is-on'));
     return card;
 }
@@ -1753,7 +1750,7 @@ function fixHeight(box, stack) {
     const hidden = !!(layer === null || layer === void 0 ? void 0 : layer.hidden);
     if (layer && hidden)
         layer.hidden = false;
-    const h = stack.getBoundingClientRect().height;
+    const h = Math.max(...[...stack.children].map((p) => p.scrollHeight));
     if (layer && hidden)
         layer.hidden = true;
     if (h > 0)
@@ -3967,7 +3964,7 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
                 return null;
             const w = live[0];
             const r = w.res ? (_a = sh.res) === null || _a === void 0 ? void 0 : _a[w.res] : null;
-            if (w.via === 'res' && r && isV2() && ((_b = r.src) === null || _b === void 0 ? void 0 : _b.kind) === 'race')
+            if (w.via === 'res' && r && ((_b = r.src) === null || _b === void 0 ? void 0 : _b.kind) === 'race')
                 return raceSign(((_c = ctx.hero.build) === null || _c === void 0 ? void 0 : _c.race) || 'human', r.left > 0);
             if (w.via === 'res' && r)
                 return resPipsEl((w.res), r);
@@ -4558,7 +4555,7 @@ function footRow(ctx) {
     c.append(ct, el('span', 'ft-basic-more', '›'));
     row.append(m, c);
     row.classList.add('is-two');
-    if (isV2() && ctx.openMagic) {
+    if (ctx.openMagic) {
         const a = btn('ft-basic ft-allmg has-ic', () => ctx.openMagic());
         const ic = tabIcon('book');
         ic.classList.add('ft-basic-ic');

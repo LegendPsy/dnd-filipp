@@ -5,7 +5,6 @@ import { conditionTexts } from '../../texts/ru/features/conditions.js';
 import { ruleTips } from '../../texts/ru/rules.js';
 import { damageTexts } from '../../texts/ru/words.js';
 import { costPips, kindOfWords } from './res.js';
-import { isV2 } from './ver.js';
 let lookup = () => undefined;
 export function setDescIndex(fn) { lookup = fn; }
 const L = 'а-яёА-ЯЁ';
@@ -484,7 +483,7 @@ function markHeadLine(s, link) {
             f.append(headLink(span('mk-dur mk-conc', part, glyph('conc')), link && 'conc'));
             return;
         }
-        const lvl = link && isV2() ? /^([IVX]+)\sкруг$/.exec(part.trim()) : null;
+        const lvl = link ? /^([IVX]+)\sкруг$/.exec(part.trim()) : null;
         if (lvl) {
             const box = document.createElement('i');
             box.className = 'tk-lvl';

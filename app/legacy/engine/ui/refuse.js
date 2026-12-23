@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/refuse.js
-import { el } from './tabs/parts.js';
+import { el, scrollNear } from './tabs/parts.js';
 import { noLine } from './tabs/fight.js';
 const BLOCKER = ({
     'fight.end': 'fight', fight: 'fight',
@@ -31,6 +31,16 @@ export function refusalAt(app, text) {
     }
     return found;
 }
+function showWords(app, text) {
+    const say = String(text).trim();
+    const top = [...app.querySelectorAll('.drawer-layer.is-open')].at(-1);
+    for (const e of (top === null || top === void 0 ? void 0 : top.querySelectorAll('.drawer-body p, .drawer-body div, .drawer-body span')) || []) {
+        if (!e.firstElementChild && (e.textContent || '').trim() === say) {
+            scrollNear(e);
+            return;
+        }
+    }
+}
 export function mountRefuse(app, ctx) {
     app.addEventListener('app-refused', (ev) => {
         const { no } = (ev).detail || {};
@@ -43,11 +53,14 @@ export function mountRefuse(app, ctx) {
             delete app.dataset.blocker;
         requestAnimationFrame(() => requestAnimationFrame(() => {
             const done = (out) => () => { out.replaceChildren(el('span', '', 'Готово. Теперь нажмите ещё раз то, что хотели.')); };
+            showWords(app, no.n);
             const at = refusalAt(app, no.n);
             if (at) {
                 const plain = !at.closest('.fix') && !at.querySelector('.fix') && (at.textContent || '').trim() === String(no.n).trim() && !at.closest('button');
-                if (plain)
+                if (plain) {
                     noLine(ctx, at, no, done(at));
+                    scrollNear(at);
+                }
                 return;
             }
             ctx.drawer.push({

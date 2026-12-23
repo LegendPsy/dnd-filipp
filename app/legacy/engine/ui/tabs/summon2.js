@@ -13,7 +13,7 @@ import { tile } from '../tile.js';
 import { markPlace, wholeWords } from '../place.js';
 import { beingGlyph } from '../being-signs.js';
 import { signed } from '../words.js';
-import { sumList, leftWord, sumSheet, sumPlay, atkStart, useNow, useNote, abWord, callCard, dmgLine, SUM_BASIC, speedList, } from './summon.js';
+import { sumList, leftWord, sumSheet, sumPlay, atkStart, useNow, useNote, abWord, callSheet, dmgLine, SUM_BASIC, speedList, } from './summon.js';
 const PACK_MAX = 10;
 const TABS_MAX = 3;
 const inFight = (ctx) => { var _a; return !!((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.turn); };
@@ -515,7 +515,7 @@ function callBtn(ctx) {
         body: (box) => {
             const g = markPlace(el('div', 'ft-grid sm2-acts'), 'sum.call');
             for (const c of list)
-                g.append(callCard(ctx, c));
+                g.append(tile(ctx, c, () => callSheet(ctx, c)));
             box.append(g);
             requestAnimationFrame(() => wholeWords(g));
         },

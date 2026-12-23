@@ -91,7 +91,7 @@ export async function applyNow() {
     return true;
 }
 export function busyOnScreen() {
-    return !!document.querySelector('.tray-layer.is-open, .drawer-layer:not([hidden])');
+    return !!document.querySelector('.r2-layer.is-open, .drawer-layer:not([hidden])');
 }
 export function watchFresh(opt = {}) {
     if (!('serviceWorker' in navigator))

@@ -97,6 +97,11 @@ export function itemGist(ctx, it) {
         return 'не надето';
     if (it.comp !== undefined)
         return `для «${(_c = (_b = ctx.rules.spells.get(it.comp)) === null || _b === void 0 ? void 0 : _b.n) !== null && _c !== void 0 ? _c : it.comp}»`;
+    if (it.in !== undefined) {
+        const box = (((_d = ctx.hero.bag) === null || _d === void 0 ? void 0 : _d.items) || []).find((x) => x.uid === it.in);
+        if (box)
+            return `в «${nameOf(ctx, box)}»`;
+    }
     const atk = (ctx.sheet.attacks || []).find((a) => a.uid === it.uid && a.kind === 'weapon');
     if (atk === null || atk === void 0 ? void 0 : atk.away)
         return 'брошено · поднять';
@@ -107,11 +112,6 @@ export function itemGist(ctx, it) {
         if (b && (b.n || b.lb))
             return b.capN !== undefined ? `внутри ${num(b.n)} из ${num(b.capN)}` : `внутри ${num(b.n)} ${plural(b.n, 'вещь', 'вещи', 'вещей')}`;
         return 'вместилище';
-    }
-    if (it.in !== undefined) {
-        const box = (((_d = ctx.hero.bag) === null || _d === void 0 ? void 0 : _d.items) || []).find((x) => x.uid === it.in);
-        if (box)
-            return `в «${nameOf(ctx, box)}»`;
     }
     if ((rec === null || rec === void 0 ? void 0 : rec.cat) === 'scroll' && it.sp !== undefined)
         return ['свиток', ((_e = /\(([^)]+)\)/.exec(rec.n)) === null || _e === void 0 ? void 0 : _e[1]) || ''].filter(Boolean).join(' · ');
