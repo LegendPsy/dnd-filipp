@@ -10,7 +10,7 @@ import { rollWay } from './roll-way.js';
 const KIND = { ...ROLL_NAMES, attack: 'Попадание' };
 const D20 = new Set(['attack', 'save', 'check', 'skill', 'init', 'conc', 'death']);
 const FLY_MS = 420;
-const LEAVE_MS = 460;
+const LEAVE_MS = 260;
 let lastPt = (null);
 if (typeof document !== 'undefined') {
     document.addEventListener('pointerdown', (e) => { lastPt = { x: e.clientX, y: e.clientY, t: performance.now() }; }, true);
@@ -192,12 +192,13 @@ export function mountRoll2(app, opts = {}) {
         quit.hidden = true;
         layer.classList.remove('is-open');
         layer.classList.add('is-leaving');
-        t3 === null || t3 === void 0 ? void 0 : t3.gather();
+        t3 === null || t3 === void 0 ? void 0 : t3.gather(0.22);
+        layer.classList.add('is-gone');
         setTimeout(() => {
             if (open)
                 return;
             layer.hidden = true;
-            layer.classList.remove('is-leaving');
+            layer.classList.remove('is-leaving', 'is-gone');
             useClear();
             t3 === null || t3 === void 0 ? void 0 : t3.clear();
         }, LEAVE_MS);
@@ -523,9 +524,13 @@ export function mountRoll2(app, opts = {}) {
             return undefined;
         });
     }
+    let reborn = false;
     const scene = () => {
         unpark();
-        if ((t3 === null || t3 === void 0 ? void 0 : t3.lost) && !open) {
+        const bare = !!t3 && !t3.heal() && !reborn;
+        if (t3 && !open && (t3.lost || bare)) {
+            if (bare)
+                reborn = true;
             t3.clear();
             t3.dispose();
             t3 = null;
@@ -760,7 +765,7 @@ export function mountRoll2(app, opts = {}) {
         title.textContent = (use && !tileBox.firstChild ? use.name : '') || ((_a = opts.name) === null || _a === void 0 ? void 0 : _a.call(opts, rolls[0])) || KIND[rolls[0].kind] || 'Бросок';
         zone.replaceChildren();
         zone.classList.remove('is-desc', 'has-why', 'is-landed');
-        layer.classList.remove('is-leaving');
+        layer.classList.remove('is-leaving', 'is-gone');
         if (!open) {
             open = true;
             requestAnimationFrame(() => requestAnimationFrame(() => { if (open)

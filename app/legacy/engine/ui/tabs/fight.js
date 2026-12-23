@@ -36,6 +36,7 @@ import { classGlyph } from '../class-signs.js';
 import { actsOf } from '../drawer.js';
 import { tabIcon } from '../magic-tabs.js';
 import { placeAsk } from '../cards.js';
+import { shortStock } from '../../../texts/ru/short-names.js';
 import { fightPlaces, fightAttacks, fightMore, fightSpell, attackCost, heldWeapon, grantOk } from '../../core/places.js';
 import { fillPlace, needRows, fitPlaces, hintAlts, fitHints, wholeWords } from '../place.js';
 import { COST_WORDS, RITUAL_WAIT, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, actN, itemVerb, actHint, tile, tileOf, tileEl, tilePay, payMarks, isAuto, autoMark, marksOf, raceSign } from '../tile.js';
@@ -176,7 +177,7 @@ function costField(ctx, k, l, ts, prev) {
     return { id: l.id, field, grid, cols: 2, kind: k, items: l.items, all: l.all, picked: l.picked, empty: k === 'action' ? 'Атак нет: возьмите оружие на «Экипировке».' : 'нет' };
 }
 function pickSheet(ctx, k, note, want, fav = false) {
-    var _a, _b, _c, _d, _e, _f;
+    var _a, _b, _c, _d;
     const f = fieldsOf(ctx);
     const fld = k === 'cls' ? f.cls : (f)[k];
     if (!fld)
@@ -191,9 +192,8 @@ function pickSheet(ctx, k, note, want, fav = false) {
     const byKey = new Map(fld.all.map((x) => [x.key, x]));
     const wantIt = want ? byKey.get(want) : undefined;
     const pool = fld.all.filter((x) => !on.includes(x.key));
-    const slots = k === 'cls'
-        ? Math.max(1, on.length + (pool.length ? 1 : 0))
-        : Math.max(1, Math.min(fld.all.length, Math.max(on.length, (_f = (_d = (_c = ctx.ui.room) === null || _c === void 0 ? void 0 : _c[k]) !== null && _d !== void 0 ? _d : (_e = ctx.ui.cap) === null || _e === void 0 ? void 0 : _e[k]) !== null && _f !== void 0 ? _f : 0, PICK_BASE[k] || 0)));
+    const slots = Math.max(1, Math.min(fld.all.length, Math.max(on.length, (_d = (_c = ctx.ui.room) === null || _c === void 0 ? void 0 : _c[k]) !== null && _d !== void 0 ? _d : 0)));
+    const full = pool.length > 0 && on.length >= slots;
     const save = (list, add = undefined) => {
         var _a;
         const r = ctx.play(list ? { t: 'fight.pick', field: k, list } : { t: 'fight.pick', field: k });
@@ -267,7 +267,7 @@ function pickSheet(ctx, k, note, want, fav = false) {
             else if (note)
                 box.append(warnNote(note));
             else
-                box.append(el('p', 'drawer-foot', 'Нажмите на плитку — описание. Удержите и перетащите — поставить на нужное место.'));
+                box.append(el('p', 'drawer-foot', `Нажмите на плитку — описание. Удержите и перетащите — поставить на нужное место.${full ? ` Все места заняты: на этом телефоне сюда ${plural(slots, 'помещается', 'помещаются', 'помещается')} ${slots}. Новую плитку положите на ту, которую она заменит.` : ''}`));
             const field = el('section', k === 'cls' ? 'ft-field is-cls ft-pick-field' : `ft-field is-${k} ft-pick-field`);
             const src = document.querySelector(k === 'cls' ? '.fight .ft-cls .ft-cls-mark' : `.fight .ft-field[data-field="${k}"] .ft-fcoin`);
             if (src) {
@@ -355,7 +355,6 @@ function pickSheet(ctx, k, note, want, fav = false) {
         },
     });
 }
-const PICK_BASE = { bonus: 2, reaction: 2 };
 const DRAG_HOLD = 300;
 const DRAG_SLOP = 8;
 function dragCells(box, field, list, tap, drop) {
@@ -369,7 +368,7 @@ function dragCells(box, field, list, tap, drop) {
             return null;
         const c = (h.closest('.ft-pick-slots .ft-pick-cell'));
         if (c && field.contains(c))
-            return c;
+            return c.classList.contains('is-free') ? (field.querySelector('.ft-pick-cell.is-free')) : c;
         if (list.contains(h) || (box.contains(h) && !field.contains(h) && y > field.getBoundingClientRect().bottom))
             return list;
         return null;
@@ -558,12 +557,12 @@ function clsBlock(ctx, l, pools) {
     const card = (k, svg) => { const c = el('span', `ft-fan is-${k}`); c.innerHTML = svg || raceGlyph(undefined); return c; };
     mark.append(card('cls', classGlyph(Object.keys(s.levels || {})[0])));
     field.append(mark, head, grid);
-    const groupHead = (g) => {
+    const strip = el('div', 'ft-cls-gs');
+    head.after(strip);
+    const poolHead = (g, _, two) => {
         const r = s.res[g];
-        if (!r || !pools.includes(g))
-            return null;
         const h = el('div', 'ft-cls-g is-pool');
-        const nm = el('span', 'ft-cls-gn', r.n || g);
+        const nm = el('span', 'ft-cls-gn', (two.length > 1 && shortStock(r.n || '')) || r.n || g);
         const ref = srcRef(ctx, r.src);
         if (ref && hasDesc(ctx, ref))
             nm.dataset.desc = ref;
@@ -573,7 +572,12 @@ function clsBlock(ctx, l, pools) {
         h.append(resPips(r.left, r.max, resLook(g, r.src), 6));
         return h;
     };
-    return { id: l.id, field, grid, cols: 2, kind: 'cls', items: l.items, all: l.all, picked: l.picked, empty: '', head: groupHead };
+    const top = (shown) => {
+        strip.replaceChildren(...pools.filter((g) => s.res[g] && shown.some((x) => x.g === g)).map(poolHead));
+        strip.hidden = !strip.childElementCount;
+        strip.classList.toggle('is-two', strip.childElementCount > 1);
+    };
+    return { id: l.id, field, grid, cols: 2, kind: 'cls', items: l.items, all: l.all, picked: l.picked, empty: '', top };
 }
 function resPips(left, max, look, many = 8) {
     const box = el('span', 'ft-pips');
@@ -5014,10 +5018,16 @@ function readyCard(ctx, rd) {
 }
 export function fitFields(side, f, ui) {
     var _a, _b;
-    const blocks = [f.action, f.bonus, f.reaction, ...(f.cls ? [f.cls] : [])];
+    const cls = f.cls;
+    const blocks = [f.action, f.bonus, f.reaction, ...(cls ? [cls] : [])];
     const fill = fillPlace;
     const need = needRows;
     const over = () => side.scrollHeight > side.clientHeight + 0.5;
+    const rowsOf = (b) => b.rows || 1;
+    const floor = (b) => (b.picked ? need(b) : Math.min(need(b), b === f.action ? 2 : 1));
+    const yieldTo = (b, min) => { while (b && over() && rowsOf(b) > min)
+        fill(b, rowsOf(b) - 1); };
+    const tight = (on) => { side.classList.toggle('is-tight', on); cls === null || cls === void 0 ? void 0 : cls.field.classList.toggle('is-tight', on); };
     const more = (b) => {
         if ((b.rows || 0) >= need(b))
             return false;
@@ -5029,35 +5039,30 @@ export function fitFields(side, f, ui) {
         return true;
     };
     const fit = () => {
-        var _a;
         if (!side.isConnected) {
             removeEventListener('resize', fit);
             return;
         }
         delete side.dataset.fit;
         side.style.removeProperty('--ft-grow');
-        fill(f.action, Math.min(3, need(f.action)));
-        fill(f.bonus, 1);
-        fill(f.reaction, 1);
-        if (f.cls) {
-            fill(f.cls, need(f.cls));
-            f.cls.field.classList.remove('is-tight');
-        }
-        side.classList.remove('is-tight');
-        const cls = f.cls;
-        if (cls) {
-            while (over() && (cls.rows || 1) > 1)
-                fill(cls, (cls.rows || 1) - 1);
-        }
-        while (over() && (f.action.rows || 1) > 2)
-            fill(f.action, (f.action.rows || 1) - 1);
-        if (over() && !side.classList.contains('is-tight')) {
-            side.classList.add('is-tight');
-            (_a = f.cls) === null || _a === void 0 ? void 0 : _a.field.classList.add('is-tight');
-        }
-        while (over() && (f.action.rows || 1) > 1)
-            fill(f.action, (f.action.rows || 1) - 1);
-        const order = f.shared ? [f.action] : [f.action, f.bonus, f.reaction];
+        fill(f.action, f.action.picked ? need(f.action) : Math.min(3, need(f.action)));
+        for (const b of [f.bonus, f.reaction])
+            fill(b, b.picked ? need(b) : 1);
+        if (cls)
+            fill(cls, need(cls));
+        tight(false);
+        if (cls && !cls.picked)
+            yieldTo(cls, floor(cls));
+        if (!f.action.picked)
+            yieldTo(f.action, floor(f.action));
+        if (over())
+            tight(true);
+        if (cls)
+            yieldTo(cls, 1);
+        yieldTo(f.reaction, 1);
+        yieldTo(f.bonus, 1);
+        yieldTo(f.action, 1);
+        const order = [f.action, ...(f.shared ? [] : [f.bonus, f.reaction]), ...(cls ? [cls] : [])];
         let grew = true;
         while (grew) {
             grew = false;
@@ -5066,17 +5071,44 @@ export function fitFields(side, f, ui) {
                     grew = true;
         }
         if (ui) {
-            ui.cap = Object.fromEntries(blocks.map((b) => [b.kind, (b.rows || 1) * b.cols]));
             ui.shown = Object.fromEntries(blocks.map((b) => [b.kind, b.shown || 0]));
-            const bottom = Math.max(0, ...[...side.children].map((c) => c.getBoundingClientRect().bottom));
-            const spare = side.getBoundingClientRect().bottom - bottom;
-            ui.room = Object.fromEntries(blocks.map((b) => {
-                const c = b.grid.querySelector('.ft-card');
-                const rh = c ? c.getBoundingClientRect().height + 6 : 52;
-                return [b.kind, (b.rows || 1) * b.cols + (spare >= rh ? b.cols : 0)];
-            }));
+            ui.room = roomOf();
         }
         side.dataset.fit = '1';
+    };
+    const roomOf = () => {
+        var _a, _b;
+        const was = side.classList.contains('is-tight');
+        tight(true);
+        const h = (x) => (x === null || x === void 0 ? void 0 : x.getBoundingClientRect().height) || 0;
+        const gap = (x) => parseFloat(getComputedStyle(x).rowGap) || 0;
+        const g = gap(f.action.grid), tile = h(side.querySelector('.ft-field .ft-card, .ft-cls .ft-card')) || 51;
+        const rowsH = (n, cols) => (n ? Math.ceil(n / cols) * (tile + g) - g : 0);
+        const some = [f.action, f.bonus, f.reaction].find((b) => b.shown);
+        const pad = some ? h(some.field) - rowsH(some.shown || 0, some.cols) : 16;
+        const now = h(cls === null || cls === void 0 ? void 0 : cls.field);
+        (_a = cls === null || cls === void 0 ? void 0 : cls.top) === null || _a === void 0 ? void 0 : _a.call(cls, cls.all);
+        const clsPad = cls ? h(cls.field) - rowsH(cls.shown || 0, cls.cols) : 0;
+        (_b = cls === null || cls === void 0 ? void 0 : cls.top) === null || _b === void 0 ? void 0 : _b.call(cls, cls.items.slice(0, cls.shown || 0));
+        const fieldH = (n, cols = 2) => (n ? pad + rowsH(n, cols) : EMPTY_FIELD);
+        const pair = f.pair || f.bonus.field, line = gap(side);
+        const box = getComputedStyle(side), kids = [...side.children];
+        const all = kids.length ? kids[kids.length - 1].getBoundingClientRect().bottom - kids[0].getBoundingClientRect().top : 0;
+        const free = side.clientHeight - parseFloat(box.paddingTop) - parseFloat(box.paddingBottom) - (all - h(f.action.field) - h(pair) - now) + 0.5;
+        tight(was);
+        return Object.fromEntries(blocks.map((b) => {
+            const fits = (n) => {
+                const min = (x) => Math.max(x.items.length, x.all.length ? 1 : 0);
+                const of = (x) => (x === b ? n : Math.min(min(x), floor(x) * x.cols));
+                const nb = b === f.bonus ? n : min(f.bonus), nr = b === f.reaction ? n : min(f.reaction);
+                const two = nb <= 1 && nr <= 1 ? Math.max(fieldH(nb, 1), fieldH(nr, 1)) : fieldH(of(f.bonus)) + fieldH(of(f.reaction)) + line;
+                return fieldH(of(f.action)) + two + (cls ? clsPad + rowsH(of(cls), cls.cols) : 0) <= free;
+            };
+            let n = Math.max(1, b.shown || 0);
+            while (n < b.all.length && fits(n + 1))
+                n++;
+            return [b.kind, n];
+        }));
     };
     if (side.isConnected)
         fit();
@@ -5084,6 +5116,7 @@ export function fitFields(side, f, ui) {
     (_b = (_a = document.fonts) === null || _a === void 0 ? void 0 : _a.ready) === null || _b === void 0 ? void 0 : _b.then(() => requestAnimationFrame(fit));
     addEventListener('resize', fit);
 }
+const EMPTY_FIELD = 37;
 export function openPinned(ctx, p) {
     const s = ctx.sheet;
     if (p.k === 'atk') {

@@ -127,11 +127,11 @@ export function poolOf(sheet, rules, a) {
         return 'own';
     return a.res && ((_a = sheet.res) === null || _a === void 0 ? void 0 : _a[a.res]) ? 'own' : 'none';
 }
-function picked(hero, k, all) {
+function picked(hero, k, all, auto = all) {
     var _a, _b;
     const keys = (_b = (_a = hero.prefs) === null || _a === void 0 ? void 0 : _a.fight) === null || _b === void 0 ? void 0 : _b[k];
     if (!keys)
-        return { items: all, picked: false };
+        return { items: auto, picked: false };
     const at = new Map(all.map((x) => [x.key, x]));
     return { items: (keys.map((key) => at.get(key)).filter((x) => !!x)), picked: true };
 }
@@ -162,18 +162,16 @@ export function fightPlaces(hero, sheet, rules) {
     }
     for (const k of Object.keys(by))
         by[k].sort((x, y) => x.rank - y.rank);
-    const mk = (k) => ({ id: 'fight.' + k, all: by[k], ...picked(hero, k, by[k]) });
-    const action = mk('action'), bonus = mk('bonus'), reaction = mk('reaction');
-    if (!reaction.items.length && !reaction.picked) {
-        reaction.items = [{ key: 'basic:opportunity', place: 'fight.reaction', kind: 'basic', id: 'opportunity', cost: 'reaction', rank: 9 }];
-    }
+    const own = by.reaction.slice();
+    by.reaction.push({ key: 'basic:opportunity', place: 'fight.reaction', kind: 'basic', id: 'opportunity', cost: 'reaction', rank: 9 });
+    const mk = (k, auto = by[k]) => ({ id: 'fight.' + k, all: by[k], ...picked(hero, k, by[k], auto) });
+    const action = mk('action'), bonus = mk('bonus'), reaction = mk('reaction', own.length ? own : by.reaction);
     const users = poolUsers(sheet, rules);
     const pools = [...users.keys()].filter((id) => { var _a; return (((_a = users.get(id)) === null || _a === void 0 ? void 0 : _a.length) || 0) > 1; });
     const order = ['own', 'none', ...pools];
-    const p = picked(hero, 'cls', cls);
     const rank = (x) => order.indexOf(x.g || 'none');
-    const items = p.items.map((x, i) => ({ x, i })).sort((a, b) => rank(a.x) - rank(b.x) || a.i - b.i).map((y) => y.x);
-    return { action, bonus, reaction, cls: { id: 'fight.class', all: cls, items, picked: p.picked }, pools };
+    const auto = cls.map((x, i) => ({ x, i })).sort((a, b) => rank(a.x) - rank(b.x) || a.i - b.i).map((y) => y.x);
+    return { action, bonus, reaction, cls: { id: 'fight.class', all: auto, ...picked(hero, 'cls', cls, auto) }, pools };
 }
 export function callList(sheet, rules) {
     var _a, _b;
