@@ -26,7 +26,7 @@ export function tipSheet(ctx, key) {
   const t = tipOf(key);
   if (!t) return;
   ctx.drawer.push({
-    title: t.n, sub: 'правило',
+    title: t.n, sub: 'правило', read: true,
     body: (/** @type {HTMLElement} */ box) => sayMarked(box, t.f),
   });
 }

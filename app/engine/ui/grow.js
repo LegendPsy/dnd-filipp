@@ -249,7 +249,7 @@ function pickSheet(ctx, dr, q) {
     title: q.title, sub: q.n > 1 ? `выберите ${q.n}` : 'выберите один',
     body: (box) => {
       const back = btn('go go-2', () => draftSheet(ctx, L.answer(hero, dr, q.id, q.n === 1 ? chosen[0] : chosen)));
-      back.textContent = q.n > 1 ? 'Готово' : 'Назад к уровню';
+      back.textContent = 'Готово';
       const list = optionList(ctx, q.options, chosen, (id) => {
         if (q.n === 1) {
           chosen = [id];
@@ -271,7 +271,9 @@ function pickSheet(ctx, dr, q) {
         note.dataset.why = 'no-options';
         box.append(note);
       }
-      box.append(list, back);
+      // один ответ выбирается нажатием; вернуться без выбора — общая строка «‹ N уровень» над названием
+      box.append(list);
+      if (q.n > 1) box.append(back);
     },
   });
 }

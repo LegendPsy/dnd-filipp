@@ -112,13 +112,13 @@ html:root :is(.drawer-close, .dghost-close)::before, html:root :is(.drawer-close
 html:root :is(.drawer-close, .dghost-close)::before { transform: rotate(45deg); }
 html:root :is(.drawer-close, .dghost-close)::after { transform: rotate(-45deg); }
 
-/* «‹ откуда пришли»: шаг назад над названием */
-html:root :is(.drawer-up, .dghost-up) {
+/* «‹ откуда пришли»: шаг назад над названием, одна на карточки и окно броска (up-line.js) */
+html:root .up-line {
   appearance: none; display: block; max-width: 100%; min-height: 44px; margin: -12px 0 -6px -6px; padding: 0 10px 0 6px; border: 0; background: none;
   color: var(--c-ink-soft); font: 500 14px/44px var(--f-text); text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-html:root :is(.drawer-up, .dghost-up)::before { content: '‹'; display: inline-block; margin-right: 7px; font: 400 22px/1 var(--f-text); vertical-align: -2px; color: var(--c-accent); }
-html:root :is(.drawer-up, .dghost-up)[hidden] { display: none; }
+html:root .up-line::before { content: '‹'; display: inline-block; margin-right: 7px; font: 400 22px/1 var(--f-text); vertical-align: -2px; color: var(--c-accent); }
+html:root .up-line[hidden] { display: none; }
 
 /* длинный текст у плитки показан не весь: тает к низу, поверх растаявших строк стоит «Читать целиком» */
 html:root :is(.drawer-body, .dghost-body).is-clip {

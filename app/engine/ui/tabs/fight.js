@@ -1486,8 +1486,8 @@ function nowSheet(ctx, note) {
       // эффект от другого (идея 4): Благословение от жреца, Щит веры от паладина — цифры листа поменяются сами
       const add = btn('go go-2', () => othersSheet(ctx, () => nowSheet(ctx)));
       add.textContent = 'На меня наложили…';
-      const all = btn('go go-2', () => ctx.go('char'));
-      all.textContent = 'Все состояния — на «Персонаже»';
+      const all = btn('go go-2', () => condSheet(ctx));
+      all.textContent = 'Все состояния';
       box.append(add, all);
       tipRow(ctx, box, ['conc']);
     },
