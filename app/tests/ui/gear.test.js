@@ -95,7 +95,7 @@ test('экипировка: руки, щит, доспех через ядро',
   await page.screenshot({ path: join(OUT_DIR, 'gear-after.png') });
 
   // кожаный доспех: чародей им не владеет — карточка предупреждает, шторка говорит, что сделать
-  await put(page, 'кожаный', 'leather-armor');
+  await put(page, 'Кожаный доспех', 'leather-armor');
   await page.click('[data-kind="protect"]');
   await page.click('.gq-place[data-place="armor"]');
   await page.waitForSelector('.drawer-layer.is-open');

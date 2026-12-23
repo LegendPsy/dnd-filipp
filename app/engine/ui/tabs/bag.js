@@ -15,7 +15,9 @@ import { loadOf } from '../../core/load.js';
 import { tipRow } from '../tips.js';
 import { itemText } from '../../../texts/ru/items/index.js';
 import { descLink, actRef } from '../desc.js';
-import { tileOf } from '../tile.js';
+import { tileOf, tileEl } from '../tile.js';
+import { markPlace, wholeWords } from '../place.js';
+import { lineIcon } from '../icons.js';
 import { actsOf } from '../drawer.js';
 import { placesOf } from './gear.js';
 import { chargeBlock, itemSpells } from './charges.js';
@@ -401,7 +403,7 @@ export function iconOf(it, rec) {
   if (!rec) return 'pack';
   if (rec.weapon && rec.cat !== 'staff') return rec.weapon.range && rec.weapon.range !== 'melee' ? 'bow' : 'sword';
   if (/clothes/.test(rec.id)) return 'clothes';
-  const k = { armor: 'armor', shield: 'shield', ammo: 'ammo', potion: 'potion', focus: 'focus', tool: 'tool', pack: 'pack', trade: 'chest', gem: 'gem', art: 'art', trinket: 'trinket', wondrous: 'wondrous', rod: 'rod', wand: 'wand', ring: 'ring', staff: 'staff', scroll: 'scroll', gear: 'gear' };
+  const k = { weapon: 'sword', armor: 'armor', shield: 'shield', ammo: 'ammo', potion: 'potion', focus: 'focus', tool: 'tool', pack: 'pack', trade: 'chest', gem: 'gem', art: 'art', trinket: 'trinket', wondrous: 'wondrous', rod: 'rod', wand: 'wand', ring: 'ring', staff: 'staff', scroll: 'scroll', gear: 'gear' };
   return /** @type {Record<string,string>} */ (k)[rec.cat] || 'pack';
 }
 
@@ -1165,27 +1167,10 @@ function studyBlock(ctx, box, it, rec, show, out) {
     yes.textContent = `Изучить: это ${rec.n}`;
     wrap.append(yes);
   } else {
-    const find = /** @type {HTMLInputElement} */ (el('input', 'bg-find'));
-    find.type = 'search';
-    find.placeholder = 'Название, например «кольцо защиты»';
-    find.setAttribute('aria-label', 'Чем оказалась находка');
-    const list = el('div', 'bg-pick bg-pick-short');
-    find.addEventListener('input', () => {
-      list.replaceChildren();
-      const words = find.value.toLowerCase().replace(/ё/g, 'е').split(/\s+/).filter(Boolean);
-      if (!words.length) return;
-      const all = /** @type {any[]} */ ([...ctx.rules.items.values()]);
-      const found = all.filter((r) => words.every((w) => r.n.toLowerCase().replace(/ё/g, 'е').includes(w))).sort((a, b) => a.n.localeCompare(b.n, 'ru'));
-      for (const r of found.slice(0, 12)) {
-        const row = btn('bg-pick-r', () => study({ as: r.id }));
-        row.dataset.id = r.id;
-        row.append(el('span', 'bg-pick-n', r.n), el('small', 'bg-pick-h', r.magic ? 'волшебная' : CAT_WORDS[r.cat] || ''));
-        list.append(row);
-      }
-    });
+    const find = exactFinder(ctx, 'bag.study', (r) => study({ as: r.id }));
     const plain = btn('go go-soft', () => study({ magic: false }));
     plain.textContent = 'Обычная вещь, не волшебная';
-    wrap.append(find, list, plain);
+    wrap.append(find.el, plain);
   }
   wrap.append(el('span', 'tk-field-n', '«Обнаружение магии»: что увидел мастер?'));
   const det = el('div', 'bg-count');
@@ -1258,245 +1243,109 @@ function priceBlock(ctx, box, it, show, out) {
 
 // ——— добавить вещь ———
 
-/** Разделы поиска. */
-const ADD_CATS = [
-  { id: 'all', n: 'Всё', has: () => true },
-  { id: 'weapon', n: 'Оружие', has: (/** @type {any} */ r) => !r.magic && (r.cat === 'weapon' || r.cat === 'ammo') },
-  { id: 'armor', n: 'Доспехи', has: (/** @type {any} */ r) => !r.magic && (r.cat === 'armor' || r.cat === 'shield') },
-  { id: 'magic', n: 'Для магии', has: (/** @type {any} */ r) => r.cat === 'focus' || r.cat === 'potion' },
-  { id: 'wonder', n: 'Волшебные вещи', has: (/** @type {any} */ r) => !!r.magic },
-  { id: 'treasure', n: 'Сокровища', has: (/** @type {any} */ r) => ['gem', 'art', 'trade', 'trinket'].includes(r.cat) },
-  { id: 'gear', n: 'Снаряжение', has: (/** @type {any} */ r) => r.cat === 'gear' },
-  { id: 'tool', n: 'Инструменты', has: (/** @type {any} */ r) => r.cat === 'tool' },
-  { id: 'pack', n: 'Наборы', has: (/** @type {any} */ r) => r.cat === 'pack' },
-];
-
-/** Строка поиска: без регистра, «ё» как «е», апостроф не мешает («Player's» и «players» одно и то же). @param {string} s */
+/** Строка для сличения и поиска: без регистра, «ё» как «е», апостроф не мешает («Player's» и «players» одно и то же). @param {string} s */
 export const normFind = (s) => String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/[’'`]/g, '');
 
 export const COLLATOR = new Intl.Collator('ru');
 
-/** Условия последнего поиска (addSheet с keep). @type {{q: string, cat: string, rarity: string, attune: string, book: string, price: string} | null} */
-let LAST_FIND = null;
+/** Название целиком для сличения: пробелы по краям и двойные не в счёт, кавычки и чёрточки телефона как в книге. @param {string} s */
+const wholeName = (s) => normFind(s).replace(/[«»„“”"]/g, '"').replace(/[‐‑–—]/g, '-').replace(/\s+/g, ' ').trim();
+
+/** @type {WeakMap<object, Map<string, any>>} */
+const NAMES = new WeakMap();
 
 /**
- * Книги, чьи вещи не видны в списках и фильтрах (спойлеры мастера): появляются, только когда название набрано целиком.
- * Чтобы показывать их везде, как остальные, сделайте список пустым.
- * @type {string[]}
+ * ЗАКОН НАХОДКИ (Алексей 2026-12-23, просил не раз: «только тогда, когда я полностью, от начала до конца, букву в букву,
+ * введу целиком все название… Если я написал 4 буквы из 5 совпадающие, он не отображается»).
+ * Вещь из правил находится, только когда её название введено целиком, по-русски или по-английски. Похожих, списков,
+ * полок и числа «найдено» приложение не показывает нигде: иначе игрок узнаёт о вещах, которых герой не видел.
+ * Другого пути искать вещи по правилам в приложении нет; проверка tests/ui/bag-find.test.js.
+ * @param {Map<string, any>} items @param {string} q @returns {any | undefined}
  */
-export const HIDDEN_BOOKS = ['adv-g'];
-
-/** Сколько вещей показывать за раз: список из 1616 вещей не рисуется целиком. */
-const PAGE = 40;
-
-/** Цена: корзины для фильтра (в медных, верхняя граница не входит). */
-const PRICES = [
-  { id: 'none', n: 'Цены в книге нет', has: (/** @type {number|undefined} */ c) => c === undefined },
-  { id: 'p1', n: 'Меньше золотой', has: (/** @type {number|undefined} */ c) => c !== undefined && c < 100 },
-  { id: 'p2', n: 'От 1 до 10 золотых', has: (/** @type {number|undefined} */ c) => c !== undefined && c >= 100 && c < 1000 },
-  { id: 'p3', n: 'От 10 до 100 золотых', has: (/** @type {number|undefined} */ c) => c !== undefined && c >= 1000 && c < 10000 },
-  { id: 'p4', n: 'От 100 до 1000 золотых', has: (/** @type {number|undefined} */ c) => c !== undefined && c >= 10000 && c < 100000 },
-  { id: 'p5', n: 'От 1000 золотых', has: (/** @type {number|undefined} */ c) => c !== undefined && c >= 100000 },
-];
-
-/** Редкость для фильтра: по порядку силы. */
-const RARITIES = ['common', 'uncommon', 'rare', 'very-rare', 'legendary', 'artifact', 'varies', 'unknown'];
-
-/** @type {WeakMap<object, any[]>} */
-const FIND_CACHE = new WeakMap();
-
-/**
- * Список вещей для поиска: один раз на правила, уже по алфавиту, с готовой строкой для поиска (русское и английское имя).
- * @param {Map<string, any>} items
- * @returns {Array<{r: any, nm: string, hay: string, cp: number|undefined}>}
- */
-export function findIndex(items) {
-  let idx = FIND_CACHE.get(items);
-  if (!idx) {
-    idx = [...items.values()].map((r) => ({ r, nm: normFind(r.n), hay: normFind(`${r.n} ${r.en ?? ''}`), cp: r.cost ? costCopper(r.cost) : undefined }))
-      .sort((a, b) => COLLATOR.compare(a.r.n, b.r.n));
-    FIND_CACHE.set(items, idx);
+export function findExact(items, q) {
+  let names = NAMES.get(items);
+  if (!names) {
+    names = new Map();
+    // русское имя главнее: английское не перебивает его, если вдруг совпали
+    for (const r of items.values()) if (r.en && !names.has(wholeName(r.en))) names.set(wholeName(r.en), r);
+    for (const r of items.values()) names.set(wholeName(r.n), r);
+    NAMES.set(items, names);
   }
-  return idx;
+  return names.get(wholeName(q));
 }
 
 /**
- * Поиск и фильтры «Добавить вещь». Все условия сразу; пустое условие ничего не отсеивает.
- * @param {Array<{r: any, nm: string, hay: string, cp: number|undefined}>} idx
- * @param {{q?: string, cat?: string, rarity?: string, attune?: string, book?: string, price?: string}} f
+ * Поле «название целиком» и место под ним, где появляется плитка вещи. Пока название не совпало полностью, в месте одни
+ * и те же слова, что бы ни было набрано: они не говорят, есть ли похожая вещь. Место одной высоты, окно не прыгает.
+ * @param {any} ctx @param {string} place имя места (place.js) @param {(rec: any) => void} onPick
+ * @returns {{el: HTMLElement, inp: HTMLInputElement}}
  */
-export function findItems(idx, f) {
-  const words = normFind(f.q ?? '').split(/\s+/).filter(Boolean);
-  const want = ADD_CATS.find((c) => c.id === f.cat) || ADD_CATS[0];
-  const price = PRICES.find((p) => p.id === f.price);
-  const q = words.join(' ');
-  /** Точное название выше, потом начало названия, потом слово с начала, потом остальное; внутри — по алфавиту. */
-  const rank = (/** @type {string} */ nm) => (nm === q ? 0 : nm.startsWith(q) ? 1 : words.every((w) => nm.split(/[\s(),:-]+/).some((x) => x.startsWith(w))) ? 2 : 3);
-  const hits = idx.filter(({ r, nm, hay, cp }) => {
-    // вещь из скрытой книги видна, только когда набрано её название целиком (ни одной лишней или недостающей буквы)
-    if (HIDDEN_BOOKS.includes(r.book) && (!q || (q !== nm && q !== normFind(r.en ?? '')))) return false;
-    if (!want.has(r)) return false;
-    if (f.rarity && r.magic?.rarity !== f.rarity) return false;
-    if (f.attune === 'yes' && !r.magic?.attune) return false;
-    if (f.attune === 'no' && !(r.magic && !r.magic.attune)) return false;
-    if (f.book && r.book !== f.book) return false;
-    if (price && !price.has(cp)) return false;
-    return words.every((w) => hay.includes(w));
-  });
-  return words.length ? hits.map((h) => ({ h, k: rank(h.nm) })).sort((a, b) => a.k - b.k).map((x) => x.h) : hits;
+function exactFinder(ctx, place, onPick) {
+  const wrap = el('div', 'fx');
+  const look = el('label', 'b2-look');
+  const inp = /** @type {HTMLInputElement} */ (el('input', 'b2-q bg-find'));
+  inp.type = 'text';
+  inp.placeholder = 'Название вещи целиком';
+  inp.setAttribute('aria-label', 'Название вещи целиком');
+  inp.maxLength = 120;
+  inp.autocomplete = 'off';
+  inp.setAttribute('autocorrect', 'off');
+  inp.spellcheck = false;
+  look.append(lineIcon('act-search', 'b2-look-ic'), inp);
+  const spot = markPlace(el('div', 'fx-spot ft-new'), place);
+  const words = el('p', 'fx-words', 'Введите название целиком, буква в букву, и вещь появится здесь. Можно по-английски.');
+  /** @type {any} */
+  let now;
+  const draw = () => {
+    const rec = findExact(ctx.rules.items, inp.value);
+    if (rec === now && spot.childNodes.length) return;
+    now = rec;
+    if (!rec) { spot.replaceChildren(words); return; }
+    const t = tileEl(tileOf(ctx, { kind: 'ware', rec }), () => onPick(rec), { cls: 'bg-pick-r' });
+    t.dataset.id = rec.id;
+    spot.replaceChildren(t);
+    requestAnimationFrame(() => { if (t.isConnected) wholeWords(spot); });
+  };
+  inp.addEventListener('input', draw);
+  draw();
+  wrap.append(look, spot);
+  return { el: wrap, inp };
 }
 
-/** Подпись строки поиска: вид, редкость, настройка, цена, вес. @param {any} ctx @param {any} r @param {string} q */
-function pickHint(ctx, r, q) {
-  const bits = [];
-  if (r.magic) {
-    bits.push(r.magic.rarity === 'unknown' ? 'волшебная' : RARITY_WORDS[r.magic.rarity] || 'волшебная');
-    if (r.magic.attune) bits.push('настройка');
-  } else bits.push(CAT_WORDS[r.cat] || '');
-  if (r.base) bits.push('основа на выбор');
-  const c = costWords(r.cost);
-  if (c) bits.push(c);
-  const w = recWeight(ctx, r);
-  if (w) bits.push(pounds(w));
-  // нашли по английскому имени: показываем его, чтобы было видно, почему вещь в списке
-  if (r.en && /[a-z]/.test(q)) bits.push(r.en);
-  return bits.filter(Boolean).join(' · ');
-}
-
-/** Шторка «Добавить вещь»: поиск по русскому и английскому имени, вид, редкость, настройка, книга, цена, своя вещь. */
-export function addSheet(ctx, keep = false) {
-  // keep — те же условия поиска, что в прошлый раз; новое открытие начинает с чистого
-  // (из вещи «Назад» возвращает сам список как был: шторка откладывает его целиком)
-  const f = keep && LAST_FIND ? { ...LAST_FIND } : { q: '', cat: '', rarity: '', attune: '', book: '', price: '' };
-  LAST_FIND = f;
-  const idx = findIndex(ctx.rules.items);
-  // число то же, что в списке под поиском («Найдено: …»), а не все записи правил
-  const shownN = findItems(idx, { q: '', cat: '', rarity: '', attune: '', book: '', price: '' }).length;
+/**
+ * «ДОБАВИТЬ ВЕЩЬ»: одно поле. Ввели название из правил целиком — под полем плитка этой вещи (закон находки выше);
+ * чего в правилах нет или что ещё не изучено — кладут кнопками под тем же названием.
+ * @param {any} ctx
+ */
+export function addSheet(ctx) {
   ctx.drawer.show({
     title: 'Добавить вещь',
-    sub: `${num(shownN)} ${plural(shownN, 'вещь', 'вещи', 'вещей')} из правил${idx.length > shownN ? '; вещи из книги приключения появятся, когда вы наберёте название целиком' : ''}`,
     body: (box) => {
-      // сверху остаётся на месте только поиск и сколько нашлось: список под ним прокручивается
-      const top = el('div', 'bg-filters');
-      const find = /** @type {HTMLInputElement} */ (el('input', 'bg-find'));
-      find.type = 'search';
-      find.placeholder = 'Название по-русски или по-английски';
-      find.setAttribute('aria-label', 'Найти вещь по названию, русскому или английскому');
-      find.autocomplete = 'off';
-      find.value = f.q;
-      const stat = el('div', 'bg-stat');
-      const found = el('span', 'bg-found');
-      const reset = btn('bg-reset', () => {
-        Object.assign(f, { q: '', cat: '', rarity: '', attune: '', book: '', price: '' });
-        find.value = '';
-        for (const s of sels) s.value = '';
-        for (const s of sels) s.classList.remove('is-on');
-        fill(true);
-      });
-      reset.textContent = 'Сбросить всё';
-      const toggle = btn('bg-fbtn', () => {
-        const open = grid.hidden;
-        grid.hidden = !open;
-        toggle.setAttribute('aria-expanded', String(open));
-      });
-      toggle.setAttribute('aria-expanded', 'false');
-      const active = () => [f.cat, f.rarity, f.attune, f.book, f.price].filter(Boolean).length;
-      stat.append(found, reset, toggle);
-      top.append(find, stat);
-
-      // пять списков выбора: у телефона свой родной выбор из списка, ничего рисовать не нужно
-      /** @type {HTMLSelectElement[]} */
-      const sels = [];
-      const grid = el('div', 'bg-sels');
-      grid.hidden = true;
-      /** @param {'cat'|'rarity'|'attune'|'book'|'price'} key @param {string} label @param {Array<[string,string]>} opts @param {string} [any] */
-      const select = (key, label, opts, any = 'Любая') => {
-        const wrap = el('label', key === 'cat' ? 'bg-sel bg-sel-wide' : 'bg-sel');
-        wrap.append(el('span', 'bg-sel-l', label));
-        const s = /** @type {HTMLSelectElement} */ (el('select', 'bg-sel-s'));
-        s.dataset.key = key;
-        s.append(new Option(any, ''), ...opts.map(([v, n]) => new Option(n, v)));
-        s.value = f[key];
-        s.classList.toggle('is-on', !!s.value);
-        s.addEventListener('change', () => { f[key] = s.value; s.classList.toggle('is-on', !!s.value); fill(true); });
-        sels.push(s);
-        wrap.append(s);
-        grid.append(wrap);
-      };
-      select('cat', 'Вид', ADD_CATS.filter((c) => c.id !== 'all').map((c) => [c.id, c.n]), 'Любой');
-      select('rarity', 'Редкость', RARITIES.map((id) => [id, (RARITY_WORDS[id][0].toUpperCase() + RARITY_WORDS[id].slice(1))]));
-      select('attune', 'Настройка', [['yes', 'Нужна настройка'], ['no', 'Волшебные без настройки']]);
-      /** @type {Map<string, number>} */
-      const byBook = new Map();
-      for (const { r } of idx) if (r.book && !HIDDEN_BOOKS.includes(r.book)) byBook.set(r.book, (byBook.get(r.book) || 0) + 1);
-      const bookName = (/** @type {string} */ b) => /** @type {any} */ (BOOKS)[b]?.n ?? b.toUpperCase();
-      select('book', 'Книга', [...byBook].sort((a, b) => COLLATOR.compare(bookName(a[0]), bookName(b[0]))).map(([b, n]) => [b, `${bookName(b)} · ${n}`]));
-      select('price', 'Цена', PRICES.map((p) => [p.id, p.n]));
-
-      const list = el('div', 'bg-pick');
-      /** @type {any[]} */
-      let hits = [];
-      let shown = 0;
-      const more = btn('go go-soft bg-more', () => { draw(); });
-      /** Дорисовывает следующую порцию. */
-      const draw = () => {
-        more.remove();
-        for (const { r } of hits.slice(shown, shown + PAGE)) {
-          const row = btn('bg-pick-r', () => pickSheet(ctx, r));
-          row.dataset.id = r.id;
-          row.append(el('span', 'bg-pick-n', r.n), el('small', 'bg-pick-h', pickHint(ctx, r, normFind(f.q))));
-          list.append(row);
-        }
-        shown = Math.min(hits.length, shown + PAGE);
-        if (shown < hits.length) {
-          more.textContent = `Показать ещё ${Math.min(PAGE, hits.length - shown)} из ${num(hits.length - shown)}`;
-          list.append(more);
-        }
-      };
-      /** @param {boolean} [toTop] */
-      const fill = (toTop) => {
-        hits = findItems(idx, f);
-        list.replaceChildren();
-        shown = 0;
-        found.textContent = hits.length ? `Найдено: ${num(hits.length)}` : 'Ничего не найдено';
-        reset.hidden = !(f.q || active());
-        toggle.textContent = active() ? `Фильтры · ${active()}` : 'Фильтры';
-        toggle.classList.toggle('is-on', active() > 0);
-        if (!hits.length) list.append(el('p', 'drawer-foot', 'Такой вещи в правилах нет: сбросьте условия или впишите её своей ниже.'));
-        draw();
-        if (toTop) box.scrollTop = 0;
-      };
-      find.addEventListener('input', () => { f.q = find.value; fill(true); });
-      fill();
-
-      // своя вещь
+      const find = exactFinder(ctx, 'bag.found', (rec) => pickSheet(ctx, rec));
       const own = el('div', 'bg-own bg-own-add');
-      own.append(el('span', 'tk-field-n', 'Нашли что-то или своя вещь: впишите, как она выглядит'));
-      const name = /** @type {HTMLInputElement} */ (el('input', 'bg-find'));
-      name.placeholder = 'Например, «шкатулка с кольцами»';
-      name.maxLength = 80;
-      name.setAttribute('aria-label', 'Название своей вещи');
+      own.append(el('p', 'fx-own', 'Или положите с этим названием:'));
       const out = el('p', 'drawer-foot');
-      const put = btn('go go-soft', () => {
-        const r = ctx.play({ t: 'item.add', name: name.value.trim() });
+      /** @param {{hid?: true}} more @param {string} said */
+      const put = (more, said) => {
+        const n = find.inp.value.trim();
+        if (!n) { out.textContent = 'Сначала впишите название в поле сверху.'; find.inp.focus(); return; }
+        const r = ctx.play({ t: 'item.add', name: n, ...more });
         if (r.no) { out.textContent = r.no.n; return; }
-        out.textContent = `«${name.value.trim()}» в сумке.`;
-        name.value = '';
+        out.textContent = `«${n}» ${said}`;
+        find.inp.value = '';
+        find.inp.dispatchEvent(new Event('input'));
         ctx.redraw();
-      });
-      put.textContent = 'Положить свою вещь';
+      };
+      // обе кнопки тихие и равные: главное в окне — поле и плитка вещи
+      const mine = btn('go go-soft', () => put({}, 'в сумке.'));
+      mine.append(el('b', '', 'Своя вещь'), el('small', '', 'её нет в правилах'));
       // находка: что это и сколько стоит, пока неизвестно
-      // (обе кнопки своей вещи тихие и равные: главное в этом окне — список выше, а не эта форма)
-      const findIt = btn('go go-soft', () => {
-        const r = ctx.play({ t: 'item.add', name: name.value.trim(), hid: true });
-        if (r.no) { out.textContent = r.no.n; return; }
-        out.textContent = `«${name.value.trim()}» в сумке: не изучено.`;
-        name.value = '';
-        ctx.redraw();
-      });
-      findIt.textContent = 'Нашёл: положить как неизученную находку';
-      own.append(name, findIt, put, out);
-      box.append(top, grid, list, own);
+      const secret = btn('go go-soft', () => put({ hid: true }, 'в сумке: не изучено.'));
+      secret.append(el('b', '', 'Неизученная'), el('small', '', 'что это, пока неясно'));
+      const two = el('div', 'fx-two');
+      two.append(mine, secret);
+      own.append(two, out);
+      box.append(find.el, own);
     },
   });
 }
@@ -1547,7 +1396,7 @@ function pickSheet(ctx, rec, baseId) {
 
 /** Волшебная вещь поверх обычной (оружие +1, доспех из драконьей чешуи): сначала выбрать, из чего она. */
 function baseSheet(ctx, rec) {
-  const all = /** @type {any[]} */ ([...ctx.rules.items.values()]);
+  const all = /** @type {any[]} */ ([...ctx.rules.items.values()]); // закон находки: сама вещь уже найдена, здесь выбирают, из чего она
   const of = rec.base.of ? rec.base.of.map((/** @type {string} */ id) => ctx.rules.items.get(id)).filter(Boolean)
     : all.filter((b) => !b.magic && b.cat === rec.base.cat);
   if (of.length === 1) return pickSheet(ctx, rec, of[0].id);

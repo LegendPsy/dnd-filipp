@@ -22,7 +22,7 @@ test(`окно свитка без записи: длинный список з�
   await page.goto(server.appUrl + 'stand/sheet/?tab=bag&hero=wiz20');
   assert.equal(await waitReady(page), '1');
   await page.click('.b2-add');
-  await page.fill('.bg-find', 'свиток заклинания (6');
+  await page.fill('.bg-find', 'свиток заклинания (6 круг)');
   await page.click('.bg-pick-r[data-id="spell-scroll-6th-level"]');
   await page.click('.drawer .go.go-soft');
   await page.waitForFunction(() => /в сумке/.test(document.querySelector('.bg-out')?.textContent || ''));

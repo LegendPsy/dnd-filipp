@@ -12,7 +12,7 @@ import { apply } from '../../engine/core/apply.js';
 import { derive } from '../../engine/core/derive.js';
 import { sellPrice, baseFits } from '../../engine/core/things.js';
 import { placesOf } from '../../engine/ui/tabs/gear.js';
-import { findIndex, findItems } from '../../engine/ui/tabs/bag.js';
+import { findExact } from '../../engine/ui/tabs/bag.js';
 import { itemText } from '../../texts/ru/items/index.js';
 import { FIXTURE } from '../../stand/sheet/fixture.js';
 
@@ -151,26 +151,11 @@ test('сквозной сценарий: посох ударов — наход�
   assert.equal(r.hero.bag.money.gp, 2000);
 });
 
-test('поиск по всей базе: каждая вещь находится по полному русскому и английскому имени на первой странице; без названия видны все, кроме вещей книги мастера', () => {
-  const idx = findIndex(rules.items);
-  const items = /** @type {any[]} */ ([...rules.items.values()]).filter((r) => !SKIP.has(r.id));
+test('поиск по всей базе: каждая вещь находится по полному русскому и по полному английскому имени', () => {
   /** @type {string[]} */
   const lost = [];
-  for (const r of items) {
-    const ru = findItems(idx, { q: r.n }).slice(0, 40).map((x) => x.r.id);
-    if (!ru.includes(r.id)) lost.push(`${r.id}: не находится по «${r.n}»`);
-    if (r.en) {
-      const en = findItems(idx, { q: r.en }).slice(0, 40).map((x) => x.r.id);
-      if (!en.includes(r.id)) lost.push(`${r.id}: не находится по «${r.en}»`);
-    }
+  for (const r of /** @type {any[]} */ ([...rules.items.values()]).filter((x) => !SKIP.has(x.id))) {
+    for (const n of [r.n, r.en]) if (n && findExact(rules.items, n)?.id !== r.id) lost.push(`${r.id}: не находится по «${n}»`);
   }
   assert.deepEqual(lost, [], lost.slice(0, 20).join('\n'));
-  const all = new Set(findItems(idx, {}).map((x) => x.r.id));
-  const hidden = items.filter((r) => !all.has(r.id));
-  assert.ok(hidden.length > 100, 'вещи книги мастера спрятаны');
-  assert.deepEqual(hidden.filter((r) => r.book !== 'adv-g').map((r) => r.id), [], 'спрятаны только вещи книги мастера');
-  // у каждой видимой вещи есть свой раздел, кроме «Всё»
-  const cats = ['weapon', 'armor', 'magic', 'wonder', 'treasure', 'gear', 'tool', 'pack'];
-  const inCat = new Set(cats.flatMap((cat) => findItems(idx, { cat }).map((x) => x.r.id)));
-  assert.deepEqual([...all].filter((id) => !inCat.has(id)), [], 'вещь без раздела');
 });

@@ -119,7 +119,7 @@ test('инвентарь: шторка вещи, число, набор, пок�
 
   // купить верёвку: деньги списаны, вещь в сумке
   await page.click('.b2-add');
-  await page.fill('.bg-find', 'верёвка шёлк');
+  await page.fill('.bg-find', 'верёвка, шёлковая (50 футов)');
   await page.click('.bg-pick-r[data-id="silk-rope"]');
   await page.waitForFunction(() => document.querySelector('.drawer-title')?.textContent?.startsWith('Верёвка'));
   await page.click('.drawer .go:not(.go-soft)');
@@ -142,8 +142,8 @@ test('инвентарь: находка «не изучено», опознан
 
   // нашли шкатулку: в сумке «не изучено»
   await page.click('.b2-add');
-  await page.fill('.bg-own .bg-find', 'Серебряное кольцо из шкатулки');
-  await page.click('.bg-own .go:has-text("неизученную")');
+  await page.fill('.bg-find', 'Серебряное кольцо из шкатулки');
+  await page.click('.bg-own .go:has-text("Неизученная")');
   await page.click('.drawer-close');
   const row = page.locator('.b2-it', { hasText: 'Серебряное кольцо из шкатулки' });
   assert.match(await row.textContent() || '', /не изучено/);

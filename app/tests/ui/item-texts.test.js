@@ -87,8 +87,8 @@ test('тексты вещей: находка без текста до изуч�
 
   // находка: не изучено, текста нет
   await page.click('.b2-add');
-  await page.fill('.bg-own .bg-find', 'Странные очки');
-  await page.click('.bg-own .go:has-text("неизученную")');
+  await page.fill('.bg-find', 'Странные очки');
+  await page.click('.bg-own .go:has-text("Неизученная")');
   await page.click('.drawer-close');
   await page.locator('.b2-it', { hasText: 'Странные очки' }).first().click();
   await page.waitForSelector('.bg-study');
@@ -96,7 +96,7 @@ test('тексты вещей: находка без текста до изуч�
 
   // изучили: это проклятые очки; текст есть, о проклятии ни слова
   const g = /** @type {any} */ (itemText('blasted-goggles'));
-  await page.fill('.bg-study .bg-find', 'очки');
+  await page.fill('.bg-study .bg-find', 'взрывные очки');
   await page.click('.bg-study .bg-pick-r[data-id="blasted-goggles"]');
   await page.waitForSelector('.bg-text[data-text="blasted-goggles"]');
   let body = await page.textContent('.drawer-body') || '';
