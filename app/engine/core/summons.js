@@ -1042,6 +1042,39 @@ function spendSum(c, s, x, a, o) {
   u.action = 1;
 }
 
+/**
+ * Может ли призванный сделать это прямо сейчас — для вида плитки (горит или погашена), без пробного хода. Условия те же,
+ * что в spendSum и payUses; решает всё равно команда. Сверка с ней: tests/rules/summon-free.test.js.
+ * @param {any} s призванный листа (derive sheet.sum[]) @param {any} a его атака, действие или общее действие
+ * @param {{fight: boolean, basic?: boolean}} o идёт ли бой; basic — общее действие (Уклонение, Рывок…)
+ */
+export function sumFree(s, a, o) {
+  const id = a.with ?? a.id;
+  const atk = a.with !== undefined;
+  if (s.missing || s.away || (s.cond || []).some((/** @type {string} */ k) => NO_ACT.includes(k))) return false;
+  if (a.left !== undefined && a.left <= 0) return false;
+  if (a.recharge && !a.recharge.ready) return false;
+  if (atk && s.kind === 'familiar' && !s.atkOk) return false;
+  const react = atk && s.kind === 'familiar' && s.atkOk === 'react';
+  if (s.ride && !react && !(o.basic && ['dash', 'disengage', 'dodge'].includes(id))) return false;
+  if (!o.fight) return true;
+  const u = s.used || {};
+  const cost = react ? 'reaction' : a.cost ?? 'action';
+  if (cost === 'auto') return true;
+  if (cost === 'reaction') return !u.reaction;
+  if (!s.on) return false;
+  const dodge = !!o.basic && id === 'dodge';
+  if (s.order !== 'none' && !s.go && !dodge) return false;
+  if (s.go && s.lim === 'move' && !(o.basic && ['dash', 'disengage', 'help', 'dodge'].includes(id))) return false;
+  if (s.go && s.lim === 'attack' && !atk && !dodge) return false;
+  if (cost === 'bonus') return !u.bonus;
+  if (!u.action) return true;
+  // действие начато мультиатакой (или Звериной яростью): остались ли в нём такие атаки
+  const n = o.basic ? 0 : s.multi ? s.multi.list.find((/** @type {any} */ m) => m.a === id)?.n || 0 : atk ? s.fury || 0 : 0;
+  const done = u.atk || {};
+  return n > 0 && Object.keys(done).length > 0 && (done[id] || 0) < n;
+}
+
 /** Ограниченные использования и перезарядка действия существа. @param {Ctx} c @param {any} s @param {any} a */
 function payUses(c, s, a) {
   if (a.recharge) {

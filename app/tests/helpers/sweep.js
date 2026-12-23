@@ -161,7 +161,8 @@ export function scanLook() {
   // видимая часть строки: то, что срезала рамка предка (overflow не visible), глаз не видит
   const cut = (r, e) => {
     let { left, right, top, bottom } = r;
-    for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) {
+    // своя рамка тоже режет: строка за «…» (line-clamp) лежит в разметке, но на экране её нет
+    for (let p = e; p && p !== document.body; p = p.parentElement) {
       const s = getComputedStyle(p);
       if (s.overflowX === 'visible' && s.overflowY === 'visible') continue;
       const q = p.getBoundingClientRect();
