@@ -25,9 +25,10 @@ import { watchTaps, tapAnchor, cardState, placeCard, dressFacts, dressMarks, spo
 import { wordHint, closeHint } from './hint.js';
 
 /**
- * @typedef {{ title: string, sub?: string, pips?: {id: string, r: any}|null, cls?: string, marks?: import('./tile.js').TileMark[], read?: boolean, body: (box: HTMLElement) => void }} DrawerSpec  cls — свой класс карточки (например, описания над левой шторкой);
+ * @typedef {{ title: string, sub?: string, pips?: {id: string, r: any}|null, cls?: string, marks?: import('./tile.js').TileMark[], read?: boolean, now?: boolean, body: (box: HTMLElement) => void }} DrawerSpec  cls — свой класс карточки (например, описания над левой шторкой);
  *   marks — знаки плитки этой вещи словами (tile.js tileMarks): стоят строкой под шапкой;
- *   read — справка (правило, описание): прочитали по кругу А → Б → А — «Назад» ведёт к Б
+ *   read — справка (правило, описание): прочитали по кругу А → Б → А — «Назад» ведёт к Б;
+ *   now — без выезда, сразу на своём месте: карточку кладут под окно, которое сейчас сойдёт (окно уровня, level.js)
  */
 
 /**
@@ -81,10 +82,13 @@ const plainText = (n) => {
  * сверху», «Назад» можно оставить внизу): после того как шторка сложила своё содержимое, кнопки использования,
  * стоящие под описанием, поднимаются в полосу действий над текстом. Поднимается хвост содержимого, пока это кнопки
  * (или ряд кнопок, или пустая строка ответа к ним), до первого настоящего текста. Не трогаются: «Назад», «Выбросить»,
- * пометка data-stay, формы с полями ввода и окна без описания над кнопками (списки, короткие вопросы).
+ * пометка data-stay, формы с полями ввода и окна без описания над кнопками (списки, короткие вопросы). Ряд с пометкой
+ * data-acts встаёт в полосу всегда: над ним длинный список нажимаемого («Путь героя»), и без полосы до дела листать.
  * @param {HTMLElement} body @param {HTMLElement} bar
  */
 export function hoistActs(body, bar) {
+  const own = body.querySelector(':scope > [data-acts]');
+  if (own) { bar.append(own); return; }
   if (body.querySelector('textarea, input:not([type="search"]):not([type="hidden"]), select')) return;
   /** @type {Element[]} */
   const take = [];
@@ -335,6 +339,13 @@ export function createDrawer(host) {
     if (swap) p.sec.dataset.swap = swap; else delete p.sec.dataset.swap;
     swap = '';
     layout();
+    if (p.spec?.now) {
+      p.sec.style.transition = 'none';
+      p.sec.classList.add('is-in');
+      layout();
+      requestAnimationFrame(() => { p.sec.style.transition = ''; });
+      return;
+    }
     requestAnimationFrame(() => requestAnimationFrame(() => {
       if (!open || !pages.includes(p)) return;
       p.sec.classList.add('is-in');

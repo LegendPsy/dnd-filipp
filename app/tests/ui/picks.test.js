@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
 import { launch, watchErrors, waitReady } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
+import { openLevel } from '../helpers/level.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
@@ -37,10 +38,9 @@ const WINDOWS = {
     await p.click('.rs-tile[data-rest="long"]');
     await p.click('.rest-prep .nw-b');
   }, 14],
-  'Известные заклинания': ['', async (p) => {
-    await p.click('.who');
-    await p.click('.go:has-text("Взять 6 уровень")');
-    await p.click('.gr-q[data-q="sorcerer-spells"] .gr-pick');
+  'Новое заклинание': ['tab=char', async (p) => {
+    await openLevel(p);
+    await p.click('.lv-node[data-step="sorcerer-spells"]');
   }, 14],
 };
 
@@ -55,14 +55,14 @@ async function open(name, phone, font = '') {
   await waitReady(page);
   if (font) await page.addStyleTag({ content: `*{font-family:"${font}","Verdana" !important}` });
   await go(page);
-  await page.locator('.drawer .pk-tray .ft-card').first().waitFor();
+  await page.locator('.drawer .pk-tray .ft-card, .lv-page .pk-tray .ft-card').first().waitFor();
   await page.waitForTimeout(450);
   return { page, errors, done: () => ctx.close() };
 }
 
 /** Что в списке не так. */
 function scan() {
-  const pk = [.../** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.drawer .pk-tray, .drawer .pk-rows'))];
+  const pk = [.../** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.drawer .pk-tray, .drawer .pk-rows, .lv-page .pk-tray'))];
   const cards = /** @type {HTMLElement[]} */ (pk.flatMap((p) => [...p.querySelectorAll('.ft-card')])).filter((c) => c.offsetParent);
   /** @type {string[]} */
   const bad = [];
@@ -83,7 +83,7 @@ function scan() {
   for (const e of pk) {
     if (e.offsetParent && e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(e).overflowY)) bad.push('внутри окна вторая прокрутка');
   }
-  const body = /** @type {HTMLElement} */ (pk.map((e) => e.closest('.drawer-body')).find(Boolean));
+  const body = /** @type {HTMLElement} */ (pk.map((e) => e.closest('.drawer-body, .lv-body')).find(Boolean));
   if (body.scrollWidth > body.clientWidth + 1) bad.push('окно едет вбок');
   return { n: cards.length, bad };
 }

@@ -2401,7 +2401,7 @@ export function noLine(ctx, out, no, again) {
     'mode.set': ['Открыть «Персонаж»: отдых и выбор', () => ctx.go('char')],
     char: ['Открыть «Персонаж»', () => ctx.go('char')],
     talk: ['Открыть «Отыгрыш»', () => ctx.go(ctx.hero.state?.turn ? 'char' : 'talk')],
-    grow: ['Открыть «Уровень»', () => ctx.grow()],
+    grow: ['Открыть «Путь героя»', () => ctx.grow()],
     'slot.make': ['Единицы чародейства в ячейку', () => { const a = (ctx.sheet.acts || []).find((/** @type {any} */ x) => x.id === 'points-to-slot'); if (a) actSheet(ctx, a); }],
     // другая ячейка: заклинание откроется заново, круг выбирается там
     slot: ['Выбрать другую ячейку', () => again()],

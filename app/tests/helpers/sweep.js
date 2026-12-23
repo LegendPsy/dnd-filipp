@@ -20,7 +20,7 @@ export function initObs() {
 /** Верхний слой экрана (окно броска, шторка, боковые шторки, вкладка) и всё нажимаемое в нём. */
 export function listTaps(o) {
   const vis = (e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity > 0 && !e.closest('[hidden], [inert]'); };
-  const layers = [['roll', '.r2-layer.is-open'], ['drawer', '.drawer-layer.is-open'], ['side', '.side-layer.is-open'], ['magic', '.mg-layer.is-open'], ['party', '.party-layer.is-open']];
+  const layers = [['roll', '.r2-layer.is-open'], ['drawer', '.drawer-layer.is-open'], ['level', '.lv-layer.is-open'], ['side', '.side-layer.is-open'], ['magic', '.mg-layer.is-open'], ['party', '.party-layer.is-open']];
   let scope = 'tab', root = document.querySelector('.sheet') || document.body;
   for (const [k, sel] of layers) { const all = [...document.querySelectorAll(sel)].filter(vis); if (all.length) { scope = k; root = all[all.length - 1]; if (k === 'drawer') { const ds = root.querySelectorAll('.drawer'); if (ds.length) root = ds[ds.length - 1]; } break; } }
   const TAP = 'button, a[href], [role=button], [role=tab], input:not([type=hidden]), select, textarea, summary, [tabindex="0"], [data-desc], [data-tip]';
@@ -38,7 +38,7 @@ export function listTaps(o) {
 /** Точка i-го нажимаемого верхнего слоя (с прокруткой к нему); счётчики обнуляются перед нажатием. */
 export function pointOf(i) {
   const vis = (e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity > 0 && !e.closest('[hidden], [inert]'); };
-  const layers = [['roll', '.r2-layer.is-open'], ['drawer', '.drawer-layer.is-open'], ['side', '.side-layer.is-open'], ['magic', '.mg-layer.is-open'], ['party', '.party-layer.is-open']];
+  const layers = [['roll', '.r2-layer.is-open'], ['drawer', '.drawer-layer.is-open'], ['level', '.lv-layer.is-open'], ['side', '.side-layer.is-open'], ['magic', '.mg-layer.is-open'], ['party', '.party-layer.is-open']];
   let root = document.querySelector('.sheet') || document.body;
   for (const [k, sel] of layers) { const all = [...document.querySelectorAll(sel)].filter(vis); if (all.length) { root = all[all.length - 1]; if (k === 'drawer') { const ds = root.querySelectorAll('.drawer'); if (ds.length) root = ds[ds.length - 1]; } break; } }
   const TAP = 'button, a[href], [role=button], [role=tab], input:not([type=hidden]), select, textarea, summary, [tabindex="0"], [data-desc], [data-tip]';

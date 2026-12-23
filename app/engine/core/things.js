@@ -641,6 +641,42 @@ export function modeSet(c, cmd) {
 // призванные — в summons.js (summon.add, summon.end и остальные команды призванных)
 
 /**
+ * Кость хитов нового уровня, если её уже бросили. Кубик честный: за уровень его бросают один раз, поэтому выпавшее лежит
+ * в записи героя (prefs.grow), пока уровень не взят, а после отмены шага — в журнале бросков (он не откатывается).
+ * @param {any} hero @param {number} lvl уровень героя, который берут @param {string} cls @param {number} d кость хитов класса
+ * @returns {number | null}
+ */
+export function grownRoll(hero, lvl, cls, d) {
+  const g = hero.prefs?.grow;
+  if (g && g.lvl === lvl && g.cls === cls && g.d === d) return g.v;
+  const log = hero.log || [];
+  for (let i = log.length - 1; i >= 0; i--) if (log[i].kind === 'lvhp' && log[i].of === `level-${lvl}-${cls}`) return log[i].total;
+  return null;
+}
+
+/** Запомнить или забыть кость хитов нового уровня. @param {Ctx} c @param {{lvl: number, cls: string, d: number, v: number} | null} g */
+function keepRoll(c, g) {
+  const { grow: _was, ...prefs } = c.h.prefs || {};
+  if (g) prefs.grow = g;
+  if (Object.keys(prefs).length) c.h.prefs = prefs;
+  else delete c.h.prefs;
+}
+
+/** level.roll {cls}: бросить кость хитов нового уровня в классе cls. Второй раз за уровень её не бросают. @param {Ctx} c @param {any} cmd */
+export function levelRoll(c, cmd) {
+  const lvl = c.h.build.lv.length + 1;
+  if (lvl > 20) c.no('max', 'Уровень 20 — последний');
+  if (c.h.house?.rules?.hp_avg) c.no('hp-avg', 'Мастер велел брать среднее: кость хитов на новом уровне не бросают');
+  const cls = c.rules.classes.get(cmd.cls);
+  if (!cls) c.no('bad', 'Такого класса нет');
+  const was = grownRoll(c.h, lvl, cls.id, cls.hd);
+  if (was) c.no('rolled', `Кость хитов уже брошена: выпало ${was}. Второй раз за уровень её не бросают`);
+  const e = c.dice(`1d${cls.hd}`, { kind: 'lvhp', of: `level-${lvl}-${cls.id}` });
+  keepRoll(c, { lvl, cls: cls.id, d: cls.hd, v: e.total });
+  c.out.v = e.total;
+}
+
+/**
  * level.up {entry}: новый уровень (запись уровня формата A3). Хиты прибавляются на разницу максимума.
  * Правильность выборов проверяет общая проверка героя в apply.
  * @param {Ctx} c @param {any} cmd
@@ -653,6 +689,7 @@ export function levelUp(c, cmd) {
   c.dirty();
   const after = c.sheet().hp.max;
   if (!c.st.form) c.st.hp.cur = Math.max(0, c.st.hp.cur + after - before);
+  keepRoll(c, null);
   c.emit('level', { to: b.lv.length, cls: cmd.entry.cls });
 }
 
@@ -662,6 +699,9 @@ export function levelDown(c) {
   if (b.lv.length <= 1) c.no('min', 'Первый уровень отменить нельзя');
   const before = c.sheet().hp.max;
   const gone = b.lv[b.lv.length - 1];
+  // уровень отменили, чтобы выбрать заново: выпавшее на кости хитов остаётся тем же
+  const hd = c.rules.classes.get(gone.cls)?.hd;
+  keepRoll(c, typeof gone.hp === 'number' && hd ? { lvl: b.lv.length, cls: gone.cls, d: hd, v: gone.hp } : null);
   b.lv = b.lv.slice(0, -1);
   c.dirty();
   const sh = c.sheet();

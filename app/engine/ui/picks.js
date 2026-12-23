@@ -216,10 +216,11 @@ export const lvlTitle = (lvl) => (lvl ? `${lvl} круг` : 'Заговоры');
  * @param {Array<{id: string, n: string, ok?: boolean, why?: string, lvl?: number, s?: string, say?: string}>} options
  *   why — почему нельзя (или что сейчас); s — описание; say — слова окна вместо подписи («50 зм · 2 ч»)
  * @param {string[]} chosen @param {(id: string) => any} onTap
- * @param {{top?: string}} [o] top — заголовок первой группы: уже отмеченное собрано в ней, а не теряется среди остальных.
- *   Пока окно открыто, плитки не переезжают: снятая остаётся на месте, без галочки.
+ * @param {{top?: string, high?: boolean}} [o] top — заголовок первой группы: уже отмеченное собрано в ней, а не теряется
+ *   среди остальных. Пока окно открыто, плитки не переезжают: снятая остаётся на месте, без галочки.
+ *   high — круги заклинаний от старшего к младшему (новый уровень: сначала то, что только что открылось)
  */
-export function optionPicker(ctx, id, options, chosen, onTap, { top } = {}) {
+export function optionPicker(ctx, id, options, chosen, onTap, { top, high } = {}) {
   const words = (/** @type {typeof options[0]} */ o) => (o.ok === false ? o.why : o.s || o.why) || '';
   const spell = (/** @type {typeof options[0]} */ o) => (o.lvl !== undefined ? ctx.rules.spells.get(o.id) : undefined);
   const spells = options.length > 0 && options.every((o) => spell(o));
@@ -244,7 +245,7 @@ export function optionPicker(ctx, id, options, chosen, onTap, { top } = {}) {
     all.set(o.id, b);
     return { el: b, n: o.n, g: top && chosen.includes(o.id) ? 'top' : spells ? String(o.lvl) : no && split ? 'no' : '' };
   });
-  const lvls = [...new Set(options.map((o) => o.lvl ?? 0))].sort((a, b) => a - b);
+  const lvls = [...new Set(options.map((o) => o.lvl ?? 0))].sort((a, b) => (high ? b - a : a - b));
   return pickList(id, picks, { rows, findCls: 'gr-find', groups: [...(top ? [{ key: 'top', title: top }] : []),
     ...(spells ? lvls.map((l) => ({ key: String(l), title: lvlTitle(l) })) : [{ key: '' }, { key: 'no', title: 'Пока нельзя', fold: true }])] });
 }
