@@ -154,6 +154,7 @@ export function dressFacts(sec) {
   const said = new Set(String(sec.querySelector('.drawer-sub, .dghost-sub')?.textContent || '').toLowerCase().split('·').map((x) => x.trim()).filter(Boolean));
   for (const dl of sec.querySelectorAll('dl.tk-facts')) {
     if (dl.querySelector(':scope > .fact')) continue;
+    dl.classList.add('is-chips');
     /** @type {HTMLElement|null} */
     let cell = null;
     for (const n of [...dl.children]) {
@@ -187,9 +188,10 @@ export function placeCard(layer, sec, body, more, st) {
   const topLim = safe.t + EDGE, botLim = vh - safe.b - EDGE;
   const room = Math.max(120, botLim - topLim);
   const w = Math.min(vw - EDGE * 2, MAX_W);
-  const x = (vw - w) / 2;
   // якорь в координатах слоя
   const a = st.anchor ? { l: st.anchor.l - L.left, t: st.anchor.t - L.top, r: st.anchor.r - L.left, b: st.anchor.b - L.top } : null;
+  // на телефоне карточка во всю ширину; на широком экране стоит над своей плиткой (или под ней), а не посередине
+  const x = a ? Math.max(EDGE, Math.min((a.l + a.r) / 2 - w / 2, vw - w - EDGE)) : (vw - w) / 2;
 
   // настоящая высота: без пределов и без обрезки
   const was = sec.getBoundingClientRect();
@@ -253,6 +255,46 @@ export function placeCard(layer, sec, body, more, st) {
   sec.dataset.side = side;
   // откуда выдвигается (для движения): середина нажатого по ширине карточки
   if (a) sec.style.setProperty('--ax', `${Math.max(24, Math.min(w - 24, (a.l + a.r) / 2 - x))}px`);
+}
+
+/**
+ * «Читать целиком»: карточка дорастает от прежнего размера до нового одним движением (край у плитки стоит, второй
+ * край уходит туда, где есть место). Кнопки дела едут вместе с нижним краем. @param {HTMLElement} sec @param {DOMRect} from где стояла
+ */
+export function growFrom(sec, from) {
+  const to = sec.getBoundingClientRect();
+  if (typeof sec.animate !== 'function' || Math.abs(to.height - from.height) + Math.abs(to.top - from.top) < 2) return;
+  if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  sec.animate(
+    [{ maxHeight: `${from.height}px`, transform: `translateY(${from.top - to.top}px)` }, { maxHeight: `${to.height}px`, transform: 'none' }],
+    { duration: 240, easing: 'cubic-bezier(.2, .8, .25, 1)' },
+  );
+}
+
+/** Отступы вопроса от краёв экрана. */
+const ASK_EDGE = 10;
+
+/**
+ * ВОПРОС У КНОПКИ (версия 2.0). Окошко с вопросом по делу («Чем наложить?», «Сменить концентрацию?») встаёт не у
+ * верхнего края экрана, а там, где палец: нижним краем на только что нажатую кнопку, и раскрывается от неё вверх —
+ * ответы оказываются под пальцем. Нажатия не было (вопрос задан из кода) — у нижнего края экрана. Следующий шаг
+ * вопроса зовёт это же: место прежнее, пока новый шаг помещается.
+ * @param {HTMLElement} layer слой окошка (.app-notice) @param {HTMLElement} box само окошко
+ */
+export function placeAsk(layer, box) {
+  const L = layer.getBoundingClientRect();
+  if (!L.height) return;
+  const safe = safeOf(layer);
+  let nb = parseFloat(layer.style.getPropertyValue('--nb'));
+  if (!Number.isFinite(nb)) {
+    nb = 0;
+    if (tap.box && Date.now() - tap.at < TAP_AGE) nb = L.bottom - (tap.el?.isConnected ? boxOf(tap.el) : tap.box).b - 8;
+  }
+  layer.dataset.at = 'tap';
+  const low = safe.b + ASK_EDGE;
+  const room = L.height - safe.t - ASK_EDGE;
+  const h = Math.min(box.scrollHeight + 2, room - low);
+  layer.style.setProperty('--nb', `${Math.round(Math.max(low, Math.min(nb, room - h)))}px`);
 }
 
 /** Убрать с карточки всё, что поставила версия 2.0 (игрок вернулся к нынешнему виду). @param {HTMLElement} sec @param {HTMLElement} body */

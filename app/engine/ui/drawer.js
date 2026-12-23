@@ -31,7 +31,7 @@ import { resPipsEl } from './res.js';
 import { tipSheet } from './tips.js';
 import { descSheet } from './desc.js';
 import { isV2, onUiVer } from './ver.js';
-import { watchTaps, tapAnchor, cardState, placeCard, clearCard, dressFacts, spotAnchor, clearSpot } from './cards.js';
+import { watchTaps, tapAnchor, cardState, placeCard, clearCard, dressFacts, spotAnchor, clearSpot, growFrom } from './cards.js';
 import { wordHint, closeHint } from './hint.js';
 
 /**
@@ -257,7 +257,7 @@ export function createDrawer(host) {
       more.className = 'drawer-more';
       more.textContent = 'Читать целиком';
       more.hidden = true;
-      more.addEventListener('click', () => { card.full = true; layout(); });
+      more.addEventListener('click', () => { const from = sec.getBoundingClientRect(); card.full = true; layout(); growFrom(sec, from); });
       close.setAttribute('aria-label', 'Закрыть');
     }
     // ПОЛОСА ДЕЙСТВИЙ (Алексей 2026-12-19: «кнопка использовать в самом низу скролла… лучше, чтобы она всегда была
