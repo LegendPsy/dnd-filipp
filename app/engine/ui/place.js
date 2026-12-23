@@ -8,8 +8,9 @@
 // Как делить высоту экрана между местами, решает шаблон окна (у «Боя» — fitFields в tabs/fight.js).
 // План: /mnt/project-files/движок/ПЛАН-ШАБЛОНОВ-ОКОН.md.
 
-import { el, btn } from './tabs/parts.js';
+import { el, btn, soft } from './tabs/parts.js';
 import { markHead } from './marks.js';
+import { shortName } from '../../texts/ru/short-names.js';
 
 /**
  * Плитка места: key — постоянное имя (его помнит выбор игрока), g — группа (общий запас), make — готовая плитка.
@@ -87,9 +88,9 @@ export function fitPlaces(side, places) {
 }
 
 /**
- * Имя плитки целиком (Алексей 2026-12-18, шаг 2 доделки): имя переносится по словам в две строки; если одно слово
- * шире плитки («Направляющий») или имени мало двух строк («Звёздный облик: Лучник» рядом с запасом), шрифт этой плитки
- * уменьшается по полточки до 12; дальше поля плитки уже, третья строка и до 11; слово рвётся только в самом крайнем случае.
+ * Имя плитки целиком, размер плитки не меняется (Алексей 2026-12-18 и 2026-12-22): имя переносится по словам в две строки;
+ * не влезло — короткое имя (texts/ru/short-names.js), шрифт до 12, перенос длинного слова по слогу; дальше третья строка
+ * и шрифт до 11; слово рвётся где попало только в самом крайнем случае.
  * @param {HTMLElement} grid
  */
 /** Слова вида урона в подписи плитки (с «энергия/поле» после прилагательного). */
@@ -123,6 +124,14 @@ export function hintAlts(t) {
  */
 export function fitHints(grid) {
   for (const h of /** @type {NodeListOf<HTMLElement>} */ (grid.querySelectorAll('.ft-card-h'))) {
+    // у плитки «Боя» концентрация знаком под кругом: словом в подписи не повторяется
+    if (h.dataset.short !== undefined && h.closest('.ft-new')) {
+      h.textContent = h.dataset.short;
+      delete h.dataset.short;
+      h.classList.toggle('is-gone', !h.textContent);
+      delete h.dataset.mk;
+      markHead(h);
+    }
     const cut = () => h.scrollWidth > h.clientWidth + 0.5;
     if (!h.textContent?.trim() || !cut()) continue;
     const alts = hintAlts(h.textContent.replace(/\s+/g, ' ').trim());
@@ -140,27 +149,28 @@ export function fitHints(grid) {
 export function wholeWords(grid) {
   for (const nm of /** @type {NodeListOf<HTMLElement>} */ (grid.querySelectorAll('.ft-card-nm'))) {
     nm.style.removeProperty('font-size');
-    nm.closest('.ft-card')?.classList.remove('is-snug', 'is-break', 'is-wrap');
-    const cut = () => nm.scrollWidth > nm.clientWidth + 0.5 || nm.scrollHeight > nm.clientHeight + 0.5;
+    nm.closest('.ft-card')?.classList.remove('is-snug', 'is-break');
+    // по высоте с запасом: у плотных строк хвостики букв («у», «р») торчат на точку, это не обрезанная строка (та выше 12)
+    const cut = () => nm.scrollWidth > nm.clientWidth + 0.5 || nm.scrollHeight > nm.clientHeight + 3;
     if (!cut()) continue;
-    let size = parseFloat(getComputedStyle(nm).fontSize) || 14;
-    while (cut() && size - 0.5 >= 12) { size -= 0.5; nm.style.fontSize = `${size}px`; }
-    // и на 12 не влезло («Ячейка в единицы чародейства» на узком телефоне): у плитки поля по бокам уже, имени — третья строка
-    if (!cut()) continue;
-    nm.closest('.ft-card')?.classList.add('is-snug');
+    const shrink = (/** @type {number} */ min) => {
+      let size = parseFloat(getComputedStyle(nm).fontSize) || 14;
+      while (cut() && size - 0.5 >= min) { size -= 0.5; nm.style.fontSize = `${size}px`; }
+      return !cut();
+    };
+    // короткое имя для плитки «Боя»; полное — в описании по нажатию
+    const short = nm.closest('.ft-new') && shortName(nm.textContent || '');
+    if (short) { nm.title = nm.textContent || ''; nm.textContent = short; }
+    if (!cut() || shrink(12)) continue;
+    // длинное слово («Контрзаклинание») переносится по слогу с чёрточкой обычным шрифтом
     nm.style.removeProperty('font-size');
-    size = parseFloat(getComputedStyle(nm).fontSize) || 14;
-    while (cut() && size - 0.5 >= 11) { size -= 0.5; nm.style.fontSize = `${size}px`; }
-    // плитка умения со своим запасом: и мелким шрифтом не влезло рядом с камешками — камешки строкой под названием
-    const cl = nm.closest('.ft-cl');
-    if (cut() && cl && cl.querySelector('.ft-card-n > :not(.ft-card-nm)')) {
-      cl.classList.add('is-wrap');
-      nm.style.removeProperty('font-size');
-      size = parseFloat(getComputedStyle(nm).fontSize) || 14;
-      while (cut() && size - 0.5 >= 11) { size -= 0.5; nm.style.fontSize = `${size}px`; }
-    }
-    // совсем крайний случай (шрифт телефона шире нашего): слово переносится, но не обрезается
-    if (cut()) nm.closest('.ft-card')?.classList.add('is-break');
+    for (const x of [...nm.childNodes]) if (x.nodeType === 3) x.textContent = soft(x.textContent || '');
+    if (!cut() || shrink(12)) continue;
+    // и так не влезло: имени третья строка (у плитки «Боя» вместо подписи), шрифт до 11
+    nm.style.removeProperty('font-size');
+    nm.closest('.ft-card')?.classList.add('is-snug');
+    // совсем крайний случай (шрифт телефона шире нашего): слово переносится где придётся, но не обрезается
+    if (!shrink(11)) nm.closest('.ft-card')?.classList.add('is-break');
   }
   fitHints(grid);
 }

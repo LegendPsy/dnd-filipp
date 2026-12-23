@@ -270,11 +270,11 @@ function pickSheet(ctx, k, note, want, fav = false) {
             const field = el('section', k === 'cls' ? 'ft-field is-cls ft-pick-field' : `ft-field is-${k} ft-pick-field`);
             const src = document.querySelector(k === 'cls' ? '.fight .ft-cls .ft-cls-mark' : `.fight .ft-field[data-field="${k}"] .ft-fcoin`);
             if (src) {
-                const mark = (src.cloneNode(true));
-                mark.removeAttribute('id');
+                const mark = el('span', src.className + ' ft-pick-mark');
+                for (const [k2, v] of Object.entries((src).dataset))
+                    mark.dataset[k2] = v || '';
+                mark.append(...src.cloneNode(true).childNodes);
                 mark.setAttribute('aria-hidden', 'true');
-                mark.tabIndex = -1;
-                mark.classList.add('ft-pick-mark');
                 field.append(mark);
             }
             const grid = el('div', 'ft-grid ft-pick-slots');
@@ -2415,13 +2415,14 @@ function attacksBlock(ctx) {
     return { block, grid, items: list.map((a) => () => atkCard(ctx, a)), more: () => atkAllSheet(ctx, list) };
 }
 function atkCard(ctx, a) {
-    var _a;
+    var _a, _b;
     const cost = atkCost(ctx, a);
     const lie = a.away ? awayLike(ctx, a).length : 0;
     const b = tileEl({
         kind: 'atk', id: a.uid || a.with, lvl: a.kind === 'spell' ? a.lvl || 0 : 0, cost, res: null,
         pay: a.kind === 'spell' ? spellPay(ctx, ctx.rules.spells.get(a.with)) : [],
-        n: a.kind === 'unarmed' ? 'Удар без оружия' : a.n || ((_a = ctx.rules.spells.get(a.with)) === null || _a === void 0 ? void 0 : _a.n) || a.with,
+        conc: a.kind === 'spell' && !!((_a = ctx.rules.spells.get(a.with)) === null || _a === void 0 ? void 0 : _a.conc),
+        n: a.kind === 'unarmed' ? 'Удар без оружия' : a.n || ((_b = ctx.rules.spells.get(a.with)) === null || _b === void 0 ? void 0 : _b.n) || a.with,
         gist: a.away ? `лежит${lie > 1 ? ` ${lie} шт.` : ''}: поднять` : atkDmg(a) || atkLine(a),
         spent: !costOpen(ctx, cost) || twfWait(ctx, a) || (a.kind === 'spell' && !!spellLack(ctx, ctx.rules.spells.get(a.with))),
     }, () => atkSheet(ctx, a), a.away ? { cls: 'is-off' } : {});
@@ -4580,20 +4581,8 @@ export function fitFields(side, f, ui) {
         side.classList.remove('is-tight');
         const cls = f.cls;
         if (cls) {
-            cls.field.classList.remove('is-bare');
             while (over() && (cls.rows || 1) > 1)
                 fill(cls, (cls.rows || 1) - 1);
-            const withHints = { rows: cls.rows || 1, shown: cls.shown || 0 };
-            if (withHints.shown < cls.items.length && cls.grid.querySelector('.ft-card-h:not(.is-gone)')) {
-                cls.field.classList.add('is-bare');
-                fill(cls, need(cls));
-                while (over() && (cls.rows || 1) > 1)
-                    fill(cls, (cls.rows || 1) - 1);
-                if ((cls.shown || 0) <= withHints.shown) {
-                    cls.field.classList.remove('is-bare');
-                    fill(cls, withHints.rows);
-                }
-            }
         }
         while (over() && (f.action.rows || 1) > 2)
             fill(f.action, (f.action.rows || 1) - 1);

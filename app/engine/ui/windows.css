@@ -745,23 +745,22 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 .ft-new .ft-top3 .ft-now-v { font-size: clamp(12.5px, 3.5vw, 14px); line-height: 1.15; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .ft-new .ft-top3 .ft-now-h { flex: none; margin-left: auto; }
 
-.ft-new .ft-fields { --fpl: 12px; --fpr: 6px; --fg: 8px; gap: 12px; padding: 8px 0 0 8px; }
-/* плитки всех полей одной ширины и ровно друг под другом: промежуток между колонками = отступы двух полей + щель между ними */
-.ft-new .ft-fields .ft-grid { column-gap: calc(var(--fpl) + var(--fpr) + var(--fg)); row-gap: 6px; }
-.ft-field { --fc: var(--cost-act); position: relative; flex: none; display: flex; flex-direction: column; min-width: 0; padding: 12px var(--fpr) 7px var(--fpl); border: 1px solid color-mix(in srgb, var(--fc) 42%, transparent); border-radius: 14px; background: color-mix(in srgb, var(--fc) 6%, transparent); }
+.ft-new .ft-fields { --fpl: 8px; --fpr: 7px; --fg: 7px; gap: 10px; padding: 9px 0 0 9px; }
+/* плитки всех полей одной ширины и ровно друг под другом: промежуток между колонками = отступы двух полей, их рамки и щель между ними */
+.ft-new .ft-fields .ft-grid { column-gap: calc(var(--fpl) + var(--fpr) + var(--fg) + 2px); row-gap: 5px; }
+.ft-field { --fc: var(--cost-act); position: relative; flex: none; display: flex; flex-direction: column; min-width: 0; padding: 12px var(--fpr) 6px var(--fpl); border: 1px solid color-mix(in srgb, var(--fc) 42%, transparent); border-radius: 14px; background: color-mix(in srgb, var(--fc) 6%, transparent); }
 .ft-field.is-bonus { --fc: var(--cost-bon); }
 .ft-field.is-reaction { --fc: var(--cost-rea); }
-.fight .ft-gem.ft-fcoin { position: absolute; left: -8px; top: -8px; width: 30px; z-index: 1; }
-.ft-field.is-empty { padding-top: 6px; padding-bottom: 6px; min-height: 32px; justify-content: center; }
+.fight .ft-gem.ft-fcoin { position: absolute; left: -10px; top: -10px; width: 26px; z-index: 1; }
+.ft-field.is-empty { padding-top: 6px; padding-bottom: 6px; min-height: 37px; justify-content: center; }
 .ft-field.is-empty .ft-grid { display: block; }
 .ft-field.is-empty .ft-empty { padding-left: 16px; font-size: 12.5px; line-height: 1.2; opacity: .8; }
-.ft-pair { flex: none; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.ft-pair { flex: none; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .ft-pair.is-shared { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--fg); }
 .ft-pair.is-shared .ft-grid { grid-template-columns: minmax(0, 1fr); }
 .ft-pair, .ft-cls { --ft-grow: 0px; }
-.ft-new .ft-pair .ft-card { min-height: 46px; }
 
-.ft-cls { position: relative; flex: none; display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 5px var(--fpr) 7px var(--fpl); border: 1px solid var(--c-line); border-radius: 14px; background: color-mix(in srgb, var(--c-ink) 3%, transparent); }
+.ft-cls { position: relative; flex: none; display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 4px var(--fpr) 6px var(--fpl); border: 1px solid var(--c-line); border-radius: 14px; background: color-mix(in srgb, var(--c-ink) 3%, transparent); }
 .ft-cls-h { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 8px; min-height: 22px; padding: 0 4px 0 42px; }
 .ft-cls.is-tight .ft-cls-t { display: none; }
 .ft-cls-t { margin: 0; min-width: 0; font: var(--w-title) clamp(14px, 4vw, 16px)/1.15 var(--f-title); letter-spacing: var(--ls-title); color: var(--c-ink); }
@@ -772,29 +771,14 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 .ft-pips .pip.is-spent { opacity: .25; }
 .ft-pips-n { font: 600 13px/1 var(--f-num); color: var(--c-ink); margin-left: 3px; }
 .ft-pips small { font: 400 11px/1 var(--f-text); color: var(--c-ink-soft); }
-.ft-new .ft-cls .ft-card.ft-cl { min-height: 40px; padding: 4px 10px; justify-content: center; }
-.ft-cl .ft-card-n { width: 100%; font-size: clamp(13px, 3.7vw, 14.5px); }
-.ft-new .ft-cls .ft-card.ft-cl .ft-card-nm { flex: 1 1 auto; }
-.ft-cl .ft-pips, .ft-cl .rs-cost, .ft-cl .rs-left { margin-left: auto; }
-.ft-cl .rs-left { flex-wrap: nowrap; white-space: nowrap; vertical-align: 0; }
-/* тесный «Бой» (is-tight): длинное имя умения в три строки — шрифтом мельче, чтобы плитка не отнимала ряд у поля действия
-   (iPhone 14 со шрифтом шире нашего: поле действия теряло второй ряд) */
-.sheet .ft-cls.is-tight .ft-card.ft-cl.is-snug .ft-card-nm { font-size: 12.5px; line-height: 1.12; }
-/* место без подписей: подпись не стоит плиток (fitFields) */
-.ft-cls.is-bare .ft-card-h { display: none; }
 .ft-new .ft-cls .ft-more-b { border-radius: 999px; flex-direction: row; gap: 6px; }
 @media (max-height: 700px) {
-  .ft-new .ft-fields { gap: 9px; }
-  .ft-new .ft-pair { gap: 9px; }
+  .ft-new .ft-fields { gap: 8px; }
+  .ft-new .ft-pair:not(.is-shared) { gap: 8px; }
+  .ft-new .ft-fields .ft-grid { row-gap: 4px; }
   .ft-cls { gap: 4px; padding-top: 3px; padding-bottom: 5px; }
-  .ft-field { padding-top: 10px; padding-bottom: 6px; }
-  .ft-new .ft-field.is-action .ft-card { min-height: calc(44px + var(--ft-grow, 0px)); }
-  .ft-new .ft-cls .ft-card.ft-cl { min-height: 36px; }
-  .ft-new .ft-pair .ft-card { min-height: 42px; }
+  .ft-field { padding-top: 10px; padding-bottom: 4px; }
 }
-/* тесный экран (fitFields): подпись плитки в одну строку, чтобы полю действия хватило двух рядов */
-.ft-fields.is-dense .ft-card-h { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ft-fields.is-dense .ft-card { padding-top: 4px; padding-bottom: 4px; gap: 1px; }
 /* строка раунда переносится, а не вылезает («Бой закончен · ↶ вернёт» на узком телефоне) */
 .ft-new .ft-top3 .ft-round { white-space: normal; overflow-wrap: anywhere; }
 /* запасы в шапке блока класса — один ряд одной высоты (ячейки и звёздочки на одной линии) */
@@ -803,12 +787,7 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 
 /* плитки «Боя»: имя ЦЕЛИКОМ, при нужде в две строки, ниже смысл одной строкой (Алексей 2026-12-18, вид А «имя в две строки»;
    было 2026-12-14: имя в одну строку многоточием). Слово не рвётся: не влезает одно слово — fitFields уменьшает шрифт этой плитки. */
-.ft-new .ft-fields .ft-card-n { flex-wrap: nowrap; min-width: 0; }
-.ft-new .ft-fields .ft-card-h { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.ft-new .ft-fields .ft-card-nm { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: manual; line-height: 1.12; }
 .ft-new .ft-fields .ft-card-h .mk { white-space: nowrap; }
-.ft-new .ft-fields .ft-card-nm { flex: 1 1 auto; }
-.ft-new .ft-fields .ft-card-n > :not(.ft-card-nm) { flex: none; }
 .sheet .ft-cls-mark { position: absolute; left: -6px; top: -16px; width: 56px; height: 44px; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; }
 /* один знак класса в углу: скруглённый квадрат с выделкой монеты хода — матовый переход, тонкий обод цвета чернил,
    знак приглушённый, как на монете; стоит на углу блока, как монеты (Алексей 2026-12-15: «чётче и ярче монет, а должны быть похожи») */
@@ -868,7 +847,6 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 .ft-down .ft-death { flex: none; }
 .ft-new.is-down .ft-side .ft-card, .ft-new.is-down .ft-side .ft-gem, .ft-new.is-down .ft-top3 > .ft-basic { opacity: .35; filter: saturate(.3); }
 /* имя не влезло и на 12 точках (wholeWords): поля плитки по бокам уже, имени можно третью строку */
-.ft-new .ft-fields .ft-card.is-snug { padding-left: 6px; padding-right: 6px; }
 .ft-new .ft-fields .ft-card.is-snug .ft-card-nm { -webkit-line-clamp: 3; line-clamp: 3; }
 /* «Начать бой» вне боя — квадрат на месте монеты хода (Алексей 2026-12-20): мечи и слова в две строки мелко,
    всё место справа в том же ряду — кнопке «Держу: …» / «Действует» */
@@ -932,11 +910,13 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 .hero-top .ch-who { min-height: 44px; display: flex; align-items: center; position: relative; z-index: 1; margin-top: -10px; margin-bottom: -12px; } /* нижние 8 точек зоны над пустым верхом плашки хитов */
 /* строка героя: 44 точек высотой, наползает на пустой низ кнопки хитов (под ним место для сердца), вид тот же */
 .hero-top .ch-subb { position: relative; z-index: 1; min-height: 44px; margin-top: calc(var(--heart) * -.3); display: flex; align-items: center; }
-.fight .ft-gem.ft-fcoin { left: -5px; top: -5px; } /* на 3 точки внутрь: слева шторку обрезает лист, сверху стоит соседняя плитка */
+.fight .ft-gem.ft-fcoin { left: -8px; top: -9px; } /* на углу рамки: круг первой плитки не закрыт, зона нажатия не вылезает за лист */
 .sheet .ft-cls-res > .ft-cls-pool, .sheet .ft-cls-pool { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
 .sheet :is(.ft-ic, .ft-fcoin, .mg-gear, .vit-ac)::after {
   content: ''; position: absolute; inset: -16px -11px -11px; /* ≤ 37 точек сам + по 11 с каждой стороны ≥ 44, даже если сосед отнимет часть */
 }
+/* монета поля 26 точек: вверх и влево места мало (сосед, край листа), зона под палец больше вправо и вниз */
+.sheet .fight .ft-gem.ft-fcoin::after { inset: -6px -20px -20px -8px; }
 /* ── Вкладки на телефоне: подпись 11 точек не влезает в плитку (пять–семь вкладок на 360 точек, «Призванные» 66, плитка 46),
    поэтому подпись только у открытой вкладки, она шире; у остальных значок, имя читается скринридером (aria-label) и по значку. ── */
 @media (max-width: 819.98px) {
@@ -989,7 +969,6 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 .sheet .ft-cls-res { flex-wrap: nowrap; gap: 4px 6px; }
 .sheet .ft-cls-res .tk-slots { flex-wrap: nowrap; gap: 4px 8px; min-width: 0; flex-shrink: 1; }
 /* короткий экран (айфон SE) и широкий шрифт на сборке GitHub: имя в две строки — плитке нужен запас по высоте, иначе действие не влезает во второй ряд */
-@media (max-height: 700px) { .fight .ft-card { padding-block: 1px; gap: 0; } }
 /* «Предметы» на коротком экране: монеты и груз рядом, одной строкой в 44 точки (две полосы по 44 съедали место у вещей); поиск и полки тоже от 44 (шаг 5 доделки) */
 .sheet .bg-purse-card { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
 .sheet .bg-purse-card .bg-money { border-radius: 10px 0 0 10px; }
@@ -1047,13 +1026,8 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 /* запас двузначным числом («17/17») помещается в свою кнопку */
 .sheet .ft-cls-pool .ft-pips { flex-wrap: nowrap; white-space: nowrap; }
 .sheet .ft-cls-pool { width: auto; flex: none; padding-left: 2px; padding-right: 2px; }
-/* название первой плитки поля не заезжает под монету хода (без значка круга оно начиналось прямо под ней) */
-.fight .ft-field > .ft-grid > .ft-card:first-child .ft-card-n { padding-left: 7px; }
 /* строка «Дикий облик: стать зверем»: слова по середине высоты, а не прижаты к верху */
 .fight .fm-row { align-items: center; }
-/* название умения с запасом не рвётся посреди слова («Божестве-нное чувство»): значки запаса уходят под название */
-.sheet .ft-cls .ft-card.ft-cl .ft-card-n { flex-wrap: wrap; row-gap: 2px; }
-.sheet .ft-cls .ft-card.ft-cl .ft-card-nm { flex: 0 0 auto; min-width: 0; max-width: 100%; overflow-wrap: break-word; }
 /* в правой шторке название плитки тоже не режется на полслове: значки запаса уходят под название */
 .sheet .mg .ft-card-n { flex-wrap: wrap; row-gap: 2px; }
 .sheet .mg .ft-card-nm { flex: 1 0 auto; min-width: min-content; max-width: 100%; }
@@ -1090,14 +1064,7 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
    («Магическое восстановление», 2026-12-20, когда подписи «Свой запас / Без запаса» ушли) */
 .ft-cls.is-tight .ft-cls-h { min-height: 4px; }
 .ft-cls.is-tight .ft-cls-grid > .ft-cls-g:first-child { padding-left: 22px; }
-/* схема В: запас внутри плитки стоит справа от названия, а не строкой ниже (иначе плитка в три строки съедала ряд действия);
-   название переносится по словам, не рвётся: не влезло слово — wholeWords уменьшает шрифт */
-.sheet .ft-cls .ft-card.ft-cl .ft-card-n { flex-wrap: nowrap; }
-.sheet .ft-cls .ft-card.ft-cl .ft-card-nm { flex: 1 1 auto; overflow-wrap: normal; }
 .ft-cls.is-tight { padding-top: 2px; padding-bottom: 4px; }
-/* название не влезло рядом с запасом (wholeWords, is-wrap): камешки строкой под названием, название на всю ширину */
-.sheet .ft-cls .ft-card.ft-cl.is-wrap .ft-card-n { flex-wrap: wrap; }
-.sheet .ft-cls .ft-card.ft-cl.is-wrap .ft-card-nm { flex: 0 0 100%; }
 /* тесный экран (fitFields, .ft-fields.is-tight): промежутки между блоками «Боя» меньше — полю действия хватает двух рядов
    даже с полосой ячеек и на сборке с широким шрифтом */
 .ft-new .ft-fields.is-tight, .ft-new .ft-fields.is-tight .ft-pair { gap: 8px; }
@@ -1118,3 +1085,45 @@ button.ch-card { width: 100%; display: flex; flex-direction: column; gap: 1px; }
 .char > .vit.ch-abs .tile-v b { font-size: 17px; }
 
 /* «Держу: …» снова в одном ряду с «Начать бой» (Алексей 2026-12-20): «Начать бой» стал квадратом, звезды нет — места хватает */
+
+/* ── ПЛИТКА ОДНОГО РАЗМЕРА («Бой», Алексей 2026-12-22…23): у всех плиток 51 точка высоты и одна ширина, что бы на них ни
+   было написано. Места постоянные: слева круг, под ним знак концентрации; посередине название (до двух строк), под ним
+   последствия (одна строка); справа по центру ресурс: первый знак по центру, второй над ним, третий под ним (tile.js
+   placeMarks), больше трёх — знак и число. Рамка — цена хода. Шрифт меньше обычного только у слова, которое шире плитки. ── */
+.ft-new { --tile-h: 51px; }
+/* низкий экран (iPhone SE, Safari с панелями): свой размер плитки, тоже один на все; поля и промежутки плотнее */
+@media (max-height: 700px) { .ft-new { --tile-h: 47px; } .sheet .ft-new .ft-card[data-tile] { padding-top: 0; padding-bottom: 0; } }
+.sheet .ft-new .ft-card[data-tile] { box-sizing: border-box; height: var(--tile-h); min-height: var(--tile-h); padding: 2px 7px 2px 8px; gap: 1px; border-radius: 6px; overflow: hidden; }
+.sheet .ft-new .ft-card.has-lvl { padding-left: 27px; }
+.sheet .ft-new .ft-card.has-res { padding-right: 19px; }
+.ft-new .ft-card[data-tile] .ft-card-n { display: contents; }
+.ft-new .ft-card[data-tile] .ft-card-nm { flex: none; min-width: 0; max-width: 100%; font: 500 13px/1.1 var(--f-text); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: manual; }
+.ft-new .ft-card[data-tile] .ft-card-h { flex: none; min-width: 0; font: 400 11px/1.15 var(--f-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ft-new .ft-card[data-tile] .ft-card-h .mk { white-space: nowrap; }
+.sheet .ft-new .ft-card[data-tile] .tk-lvl { position: absolute; left: 4px; top: 50%; width: 19px; box-sizing: border-box; padding: 2px 0; font-size: 11px; letter-spacing: -.3px; text-align: center; translate: 0 -50%; }
+.sheet .ft-new .ft-card.has-conc .tk-lvl { top: calc(50% - 9px); }
+.ft-conc { display: none; }
+.ft-new .ft-card[data-tile] .ft-conc { display: block; position: absolute; left: 7px; top: calc(50% + 10px); width: 13px; height: 13px; translate: 0 -50%; color: var(--c-conc, #8fd0ff); border-radius: 50%; border: 1.5px solid currentColor; box-sizing: border-box; background: radial-gradient(circle, currentColor 0 2px, transparent 2.6px); }
+.ft-new .ft-card:not(.has-conc) .ft-conc { display: none; }
+.ft-new .ft-card[data-tile] .ft-res, .ft-new .ft-card[data-tile] .ft-res > :is(.rs-left, .rs-cost) { display: contents; }
+.ft-new .ft-card[data-tile] .ft-res :is(.pip, .tk-mk) { position: absolute; right: 10.5px; top: 50%; margin: 0; translate: 50% -50%; }
+.ft-new .ft-card[data-tile] .ft-res .pip { width: 9px; height: 9px; }
+.ft-new .ft-card[data-tile] .ft-res .pip.rs.rs-ic { width: 13px; height: 13px; }
+.ft-new .ft-card[data-tile] .ft-res [data-at="1"] { top: calc(50% - 15px); }
+.ft-new .ft-card[data-tile] .ft-res [data-at="2"] { top: calc(50% + 15px); }
+.ft-new .ft-card[data-tile] .ft-res :is([data-at="no"], b) { display: none; }
+.ft-res-n { display: none; }
+.ft-new .ft-card[data-tile] .ft-res-n { display: block; position: absolute; right: 10.5px; top: calc(50% + 15px); translate: 50% -50%; font: 600 12px/1 var(--f-num); text-decoration: none; color: var(--c-ink); }
+/* самое длинное слово или имя (wholeWords): третья строка вместо подписи, размер плитки тот же */
+.ft-new .ft-card[data-tile].is-snug .ft-card-nm { -webkit-line-clamp: 3; line-clamp: 3; }
+.ft-new .ft-card[data-tile].is-snug .ft-card-h { display: none; }
+.ft-new .ft-card[data-tile].is-break .ft-card-nm { overflow-wrap: anywhere; }
+
+/* ПЕРЕХОДЫ И ЗАПАС не похожи на действие (Алексей 2026-12-23): «Общие действия», «На меня наложили…», «Состояния» —
+   мягкие, без рамки, со стрелкой «›»; полоса ячеек и заголовок общего запаса утоплены тёмным желобком. */
+.sheet .fight.ft-new :is(.ft-top3, .ft-foot) > .ft-basic { border: 1px solid transparent !important; border-radius: 999px; background: color-mix(in srgb, var(--c-ink) 6%, transparent); box-shadow: none; }
+.sheet .fight.ft-new :is(.ft-top3, .ft-foot) > .ft-basic .ft-basic-n { color: var(--c-ink-soft); font-weight: 500; }
+.sheet .fight.ft-new :is(.ft-top3, .ft-foot) > .ft-basic .ft-basic-more { display: inline; flex: none; font-size: 0; color: var(--c-ink-soft); }
+.sheet .fight.ft-new :is(.ft-top3, .ft-foot) > .ft-basic .ft-basic-more::after { content: '›'; font: 400 20px/1 var(--f-text); }
+.sheet .fight.ft-new button.tk-slots.ft-slotbar, .sheet .ft-new .ft-cls-g { border-color: transparent !important; background: var(--groove-bg, rgba(0, 0, 0, .26)) !important; box-shadow: inset 0 1px 3px var(--groove-in, rgba(0, 0, 0, .5)) !important; }
+.ft-new .ft-cls-g { border: 0; border-radius: 8px; margin: 0; padding: 1px 8px; }

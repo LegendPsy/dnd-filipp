@@ -41,7 +41,7 @@ export const PARTS = {
   // «Бросок на листе» версии 2.0: настоящий WebGL, оба режима броска на четырёх телефонах (~1–3 минуты, 2026-12-23)
   roll2: ['tests/ui/roll2.test.js'],
   // создание, магия, плитки (отделено от ui-drawers 2026-12-22: вместе шли ~8 минут)
-  'ui-create': ['tests/ui/magic.test.js', 'tests/ui/create.test.js', 'tests/ui/one-tile.test.js', 'tests/ui/tile-spend.test.js'],
+  'ui-create': ['tests/ui/magic.test.js', 'tests/ui/create.test.js', 'tests/ui/one-tile.test.js', 'tests/ui/tile-size.test.js', 'tests/ui/tile-spend.test.js'],
   // шторки, вкладки, создание: ~3 минуты; без них «rest» упирался в 15 минут (2026-12-13) ; значки запасов на всех экранах (~1 минута, 2026-12-15)
   // умения «само» пометкой у героев всех классов (~1,5 минуты, 2026-12-19)
   'ui-drawers': ['tests/ui/auto-mark.test.js', 'tests/ui/res-everywhere.test.js', 'tests/ui/side.test.js', 'tests/ui/swipe-drag.test.js', 'tests/ui/tab-order.test.js'],

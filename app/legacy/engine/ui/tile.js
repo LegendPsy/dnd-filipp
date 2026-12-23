@@ -169,6 +169,7 @@ export const ACT_WHEN = {
     'lucky-pre': 'заранее', 'lucky-roll': 'после броска', 'lucky-foe': 'по вам атакуют', 'portent': 'любой бросок', 'portent-self': 'свой бросок',
 };
 export const isAuto = (ctx, a) => { var _a, _b, _c; return (((_c = (_b = (_a = ctx.rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a) || a).cost === 'auto'; };
+const SRC_WORDS = { race: 'раса', bg: 'предыстория', feat: 'черта', option: 'умение класса', class: 'умение класса', subclass: 'умение подкласса', item: 'предмет' };
 export function autoMark() {
     const m = el('em', 'auto-mark', 'само');
     m.title = 'Срабатывает само, нажимать не нужно';
@@ -275,7 +276,7 @@ export function tileOf(ctx, x) {
 }
 const plain = (w) => String(w || '').toLowerCase().replace(/ё/g, 'е').trim();
 function tileWhat(ctx, x) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o;
     if (x.kind === 'feat')
         return { kind: 'feat', id: x.f.id, n: x.f.n, lvl: 0, cost: '', gist: '', res: null, spent: false };
     if (x.kind === 'spell') {
@@ -292,6 +293,7 @@ function tileWhat(ctx, x) {
             res: free, race,
             pay: spellPay(ctx, rec),
             spent: !costOpen(ctx, cost) || !!spellLack(ctx, rec, x.sp),
+            conc: !!rec.conc,
             more: [rec.conc ? 'концентрация' : '', rec.ritual ? 'ритуал' : ''].filter(Boolean),
         };
     }
@@ -305,15 +307,15 @@ function tileWhat(ctx, x) {
         res = null;
     const auto = isAuto(ctx, a);
     let pay = tilePay(ctx, a);
-    const t = { kind: ('act'), id: a.id, n: actN(a), lvl: 0, cost: auto ? '' : cost, gist: actGist(ctx, a), res, pay,
+    const t = { kind: ('act'), id: a.id, n: actN(a), lvl: 0, cost: auto ? '' : cost, gist: auto ? SRC_WORDS[(_j = a.src) === null || _j === void 0 ? void 0 : _j.kind] || '' : actGist(ctx, a), res, pay,
         spent: out || pay.some((p) => p.off) || (!auto && !costOpen(ctx, cost)), auto };
-    const uid = ((_j = a.src) === null || _j === void 0 ? void 0 : _j.kind) === 'item' && !a.spell ? a.item || a.src.uid : '';
+    const uid = ((_k = a.src) === null || _k === void 0 ? void 0 : _k.kind) === 'item' && !a.spell ? a.item || a.src.uid : '';
     if (uid) {
-        const it = (((_k = ctx.hero.bag) === null || _k === void 0 ? void 0 : _k.items) || []).find((y) => y.uid === uid);
+        const it = (((_l = ctx.hero.bag) === null || _l === void 0 ? void 0 : _l.items) || []).find((y) => y.uid === uid);
         const itemN = it ? nameOf(ctx, it) : a.src.n || '';
         if (it && spendsSelf(a))
-            t.q = (_l = it.n) !== null && _l !== void 0 ? _l : 1;
-        const ch = (_m = ctx.sheet.charges) === null || _m === void 0 ? void 0 : _m[uid];
+            t.q = (_m = it.n) !== null && _m !== void 0 ? _m : 1;
+        const ch = (_o = ctx.sheet.charges) === null || _o === void 0 ? void 0 : _o[uid];
         if (!t.res && (ch === null || ch === void 0 ? void 0 : ch.max) && head !== uid) {
             t.res = { id: 'item-charges', r: ch };
             t.pay = pay.filter((p) => p.kind !== 'charge');
@@ -330,6 +332,17 @@ function tileWhat(ctx, x) {
     }
     return t;
 }
+function placeMarks(res, t) {
+    const marks = ([...res.querySelectorAll('.pip, .tk-mk')]);
+    const own = t.res && t.res.price === undefined ? t.res.r.left : null;
+    const mine = marks.filter((m) => !m.closest('[data-pay]'));
+    const many = !!res.querySelector('b') || marks.length > 3;
+    const show = many ? [mine[0] || marks[0], ...marks.filter((m) => m.closest('[data-pay]') && m !== marks[0]).slice(0, 1)] : marks;
+    for (const m of marks)
+        m.dataset.at = show.includes(m) ? String(show.indexOf(m)) : 'no';
+    if (many)
+        res.append(el('u', 'ft-res-n', String(mine.length ? own !== null && own !== void 0 ? own : mine.length : marks.length)));
+}
 export function tileEl(t, onTap, o = {}) {
     var _a, _b;
     const b = btn('ft-card' + (o.cls ? ' ' + o.cls : ''), onTap);
@@ -345,24 +358,38 @@ export function tileEl(t, onTap, o = {}) {
     if (t.q !== undefined)
         nm.append(el('span', 'tk-q', ` · ${t.q}`));
     n.append(nm);
-    if (t.auto) {
+    if (t.auto)
         b.classList.add('is-auto');
-        n.append(autoMark());
+    if (t.conc) {
+        const c = el('i', 'ft-conc');
+        c.title = 'Концентрация';
+        n.insertBefore(c, nm);
+        b.classList.add('has-conc');
     }
+    const res = el('span', 'ft-res');
     if (t.res && t.race) {
         const m = el('i', 'tk-mk tk-mk-race' + (t.res.r.left > 0 ? ' is-on' : ''));
         m.innerHTML = raceGlyph(t.race);
         m.title = t.res.r.left > 0 ? 'Бесплатный раз от расы' : 'Бесплатный раз потрачен';
-        n.append(m);
+        res.append(m);
     }
     else if (t.res) {
         const cp = t.res.price === undefined ? resPipsEl(t.res.id, t.res.r, 4) : costPips(resKind(t.res.id), t.res.price, t.res.per, t.res.id, (_a = t.res.r) === null || _a === void 0 ? void 0 : _a.src);
         if (cp)
-            n.append(cp);
+            res.append(cp);
     }
-    n.append(...payMarks(t.pay || []));
+    res.append(...payMarks(t.pay || []));
+    if (res.childNodes.length) {
+        placeMarks(res, t);
+        n.append(res);
+        b.classList.add('has-res');
+    }
+    if (t.lvl || t.conc)
+        b.classList.add('has-lvl');
     const words = (_b = o.state) !== null && _b !== void 0 ? _b : [...new Set([t.gist, ...(t.more || []), o.note].filter(Boolean).flatMap((w) => String(w).split(' · ')))].join(' · ');
     const h = el('span', 'ft-card-h' + (words ? '' : ' is-gone'), words);
+    if (t.conc)
+        h.dataset.short = words.split(' · ').filter((w) => w !== 'концентрация').join(' · ');
     markHead(h);
     b.append(n, h);
     if (t.spent && !o.lit)

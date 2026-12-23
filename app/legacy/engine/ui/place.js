@@ -1,7 +1,8 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/place.js
-import { el, btn } from './tabs/parts.js';
+import { el, btn, soft } from './tabs/parts.js';
 import { markHead } from './marks.js';
+import { shortName } from '../../texts/ru/short-names.js';
 export function markPlace(grid, id) {
     grid.dataset.place = id;
     return grid;
@@ -88,6 +89,13 @@ export function hintAlts(t) {
 export function fitHints(grid) {
     var _a;
     for (const h of (grid.querySelectorAll('.ft-card-h'))) {
+        if (h.dataset.short !== undefined && h.closest('.ft-new')) {
+            h.textContent = h.dataset.short;
+            delete h.dataset.short;
+            h.classList.toggle('is-gone', !h.textContent);
+            delete h.dataset.mk;
+            markHead(h);
+        }
         const cut = () => h.scrollWidth > h.clientWidth + 0.5;
         if (!((_a = h.textContent) === null || _a === void 0 ? void 0 : _a.trim()) || !cut())
             continue;
@@ -113,35 +121,34 @@ export function wholeWords(grid) {
     var _a, _b, _c;
     for (const nm of (grid.querySelectorAll('.ft-card-nm'))) {
         nm.style.removeProperty('font-size');
-        (_a = nm.closest('.ft-card')) === null || _a === void 0 ? void 0 : _a.classList.remove('is-snug', 'is-break', 'is-wrap');
-        const cut = () => nm.scrollWidth > nm.clientWidth + 0.5 || nm.scrollHeight > nm.clientHeight + 0.5;
+        (_a = nm.closest('.ft-card')) === null || _a === void 0 ? void 0 : _a.classList.remove('is-snug', 'is-break');
+        const cut = () => nm.scrollWidth > nm.clientWidth + 0.5 || nm.scrollHeight > nm.clientHeight + 3;
         if (!cut())
             continue;
-        let size = parseFloat(getComputedStyle(nm).fontSize) || 14;
-        while (cut() && size - 0.5 >= 12) {
-            size -= 0.5;
-            nm.style.fontSize = `${size}px`;
-        }
-        if (!cut())
-            continue;
-        (_b = nm.closest('.ft-card')) === null || _b === void 0 ? void 0 : _b.classList.add('is-snug');
-        nm.style.removeProperty('font-size');
-        size = parseFloat(getComputedStyle(nm).fontSize) || 14;
-        while (cut() && size - 0.5 >= 11) {
-            size -= 0.5;
-            nm.style.fontSize = `${size}px`;
-        }
-        const cl = nm.closest('.ft-cl');
-        if (cut() && cl && cl.querySelector('.ft-card-n > :not(.ft-card-nm)')) {
-            cl.classList.add('is-wrap');
-            nm.style.removeProperty('font-size');
-            size = parseFloat(getComputedStyle(nm).fontSize) || 14;
-            while (cut() && size - 0.5 >= 11) {
+        const shrink = (min) => {
+            let size = parseFloat(getComputedStyle(nm).fontSize) || 14;
+            while (cut() && size - 0.5 >= min) {
                 size -= 0.5;
                 nm.style.fontSize = `${size}px`;
             }
+            return !cut();
+        };
+        const short = nm.closest('.ft-new') && shortName(nm.textContent || '');
+        if (short) {
+            nm.title = nm.textContent || '';
+            nm.textContent = short;
         }
-        if (cut())
+        if (!cut() || shrink(12))
+            continue;
+        nm.style.removeProperty('font-size');
+        for (const x of [...nm.childNodes])
+            if (x.nodeType === 3)
+                x.textContent = soft(x.textContent || '');
+        if (!cut() || shrink(12))
+            continue;
+        nm.style.removeProperty('font-size');
+        (_b = nm.closest('.ft-card')) === null || _b === void 0 ? void 0 : _b.classList.add('is-snug');
+        if (!shrink(11))
             (_c = nm.closest('.ft-card')) === null || _c === void 0 ? void 0 : _c.classList.add('is-break');
     }
     fitHints(grid);
