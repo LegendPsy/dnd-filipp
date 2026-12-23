@@ -75,13 +75,13 @@ export const circleOfTheMoon = {
       id: 'combat-wild-shape', n: 'Боевой дикий облик', en: 'Combat Wild Shape',
       acts: [
         { id: 'wild-shape-bonus', n: 'Дикий облик бонусным действием', cost: 'bonus', pay: [{ res: 'wild-shape' }], form: WILD_FORM, hook: 'wild-shape' },
-        { id: 'moon-heal', n: 'Лечение ячейкой в облике', cost: 'bonus', if: 'form', pay: [{ slot: 'any' }], tgt: { self: 'only' }, heal: '(slot)d8' },
+        { id: 'moon-heal', n: 'Лечение ячейкой в облике', cost: 'bonus', if: 'form:wild', pay: [{ slot: 'any' }], tgt: { self: 'only' }, heal: '(slot)d8' },
       ],
     },
     // Облик с ПО до 1 уже на 2 уровне; с 6 уровня — до уровня друида, делённого на 3 (вниз). Ограничения плавания и полёта прежние.
     { id: 'circle-forms', n: 'Формы круга', en: 'Circle Forms', mods: [{ k: 'x.wild_cr', v: 'max(1, clvl / 3)' }] },
     // Атаки в облике зверя считаются магическими (против сопротивления и иммунитета к немагическим).
-    { id: 'primal-strike', n: 'Первобытный удар', en: 'Primal Strike', mods: [{ k: 'atk.magic', if: 'form' }] },
+    { id: 'primal-strike', n: 'Первобытный удар', en: 'Primal Strike', mods: [{ k: 'atk.magic', if: 'form:wild' }] },
     {
       // Два использования Дикого облика сразу — облик элементаля воздуха, земли, огня или воды.
       id: 'elemental-wild-shape', n: 'Стихийный дикий облик', en: 'Elemental Wild Shape',

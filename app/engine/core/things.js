@@ -7,6 +7,7 @@ import { walkHero, castOf, maxSpellLvl } from '../format/hero.js';
 import { Report } from '../format/check.js';
 import { cast } from './actions.js';
 import { attunedCount } from './derive.js';
+import { fightPrefs } from './places.js';
 import { restShort } from './time.js';
 import { boxOf, boxContents, isInside, ownWeight, RIFT } from './load.js';
 
@@ -1050,7 +1051,8 @@ export const FIGHT_PICK_MAX = 24;
 
 /**
  * Свой набор плиток поля «Боя»: list — ключи плиток по порядку («atk:fire-bolt», «spell:shield», «act:rage»);
- * пустой список или без list — поле снова заполняется само. Привычка героя: prefs.fight[field].
+ * без list — поле снова заполняется само. Привычка героя: prefs.fight[field]; в облике — prefs.forms[облик][field],
+ * у каждого облика свой набор (core/places.js fightPrefs).
  * @param {any} c @param {{field: string, list?: string[]}} cmd
  */
 export function fightPick(c, cmd) {
@@ -1062,10 +1064,18 @@ export function fightPick(c, cmd) {
   if (new Set(list).size !== list.length) c.no('bad', 'Плитка в списке дважды');
   if (list.length > FIGHT_PICK_MAX) c.no('full', `В поле не больше ${FIGHT_PICK_MAX} плиток`);
   const prefs = { ...(c.h.prefs || {}) };
-  const fight = { ...(prefs.fight || {}) };
+  const look = c.sheet().look;
+  const fight = { ...fightPrefs(c.h, look) };
   if (auto) delete fight[cmd.field];
   else fight[cmd.field] = [...list];
-  if (Object.keys(fight).length) prefs.fight = fight;
+  const some = Object.keys(fight).length > 0;
+  if (look) {
+    const forms = { ...(prefs.forms || {}) };
+    if (some) forms[look.key] = fight;
+    else delete forms[look.key];
+    if (Object.keys(forms).length) prefs.forms = forms;
+    else delete prefs.forms;
+  } else if (some) prefs.fight = fight;
   else delete prefs.fight;
   if (Object.keys(prefs).length) c.h.prefs = prefs;
   else delete c.h.prefs;

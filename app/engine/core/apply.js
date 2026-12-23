@@ -254,6 +254,7 @@ const RUN = {
   'book.copy': things.bookCopy,
   'form.enter': act.formEnter,
   'form.leave': (c) => act.formLeave(c),
+  'form.gear': act.formGear,
   'summon.add': sum.summonAdd,
   'summon.end': sum.summonEnd,
   'summon.hurt': sum.summonHurt,

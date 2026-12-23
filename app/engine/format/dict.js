@@ -335,6 +335,7 @@ export const MODS = [
   ['speed.<move>', 'max', 'скорость не меньше'],
   ['speed.<move>.add', 'add', 'прибавка к скорости'],
   ['speed.mul', 'mul', 'множитель всех скоростей'],
+  ['speed.only.<move>', 'max', 'передвигается только так и с этой скоростью (Газообразная форма: полёт 10)'],
   ['hover', 'flag', 'может парить'],
   ['size', 'max', 'размер (на ступень больше: 1)'],
   ['save.<ab>', 'add', 'прибавка к спасброску'],
@@ -445,7 +446,7 @@ export const MOD_SLOTS = {
   lang: Object.keys(LANGS),
   armor: ['light', 'medium', 'heavy', 'shield'],
   atk: ['all', 'weapon', 'melee', 'ranged', 'spell', 'melee-weapon', 'ranged-weapon', 'melee-spell', 'ranged-spell', 'unarmed'],
-  act: ['action', 'bonus', 'reaction', 'move', 'speech', 'cast', 'conc', 'opportunity'],
+  act: ['action', 'bonus', 'reaction', 'move', 'speech', 'cast', 'conc', 'opportunity', 'attack', 'item'],
   rest: ['short', 'long', 'dawn', 'turn', 'init', 'init-empty', 'short-empty'],
   // свободные слова: проверка смотрит, что такое есть в правилах
   weapon: null, tool: null, tag: null, choice: null, res: null, var: null, roll: null,
@@ -480,7 +481,7 @@ export const IF = {
   prof: { kind: 'core', values: null, n: 'бросок с владением' },
   act: { kind: 'core', values: 'any', n: 'действует эффект (id)' },
   cond: { kind: 'core', values: Object.keys(CONDITIONS), n: 'есть состояние' },
-  form: { kind: 'core', values: null, n: 'в облике зверя или другом облике' },
+  form: { kind: 'core', values: ['wild', 'poly', 'shape'], n: 'в чужом теле: Дикий облик, Превращение, Изменение формы (rules/<год>/forms.js)' },
   race: { kind: 'core', values: 'any', n: 'раса героя (race:dwarf) или её разновидность (race:dwarf-mark-of-warding)' },
   conc: { kind: 'core', values: null, n: 'держит концентрацию' },
   hp: { kind: 'core', values: ['half', 'zero'], n: 'хиты не больше половины / ноль' },
@@ -784,6 +785,7 @@ export const COMMANDS = {
   'money.add': { n: 'деньги', f: { cp: 'int?', sp: 'int?', ep: 'int?', gp: 'int?', pp: 'int?' } },
   'form.enter': { n: 'принять облик', f: { creature: 'id', via: 'id' } },
   'form.leave': { n: 'вернуть свой облик', f: {} },
+  'form.gear': { n: 'вещи в облике надеты или слились', f: { on: 'bool?' } },
   // призванные (карта механик П1+П2, engine/core/summons.js). uid — призванный (s1, s2 …); pick — выборы существа
   'summon.add': { n: 'призвать', f: { creature: 'id?', n: 'int?', via: 'id', slot: 'int?', pick: 'obj?', opts: 'obj?' } },
   'summon.end': { n: 'призванный ушёл', f: { uid: 'str' } },

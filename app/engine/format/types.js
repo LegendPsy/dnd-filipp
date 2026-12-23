@@ -431,6 +431,7 @@ export {};
  * @property {Feature[]} conditions
  * @property {any[]} [campaigns]   миры и приключения для выбора при создании (rules/2014/campaigns.js)
  * @property {Play} play            общие правила игры редакции (rules/<год>/play.js): ядро спрашивает их здесь
+ * @property {Forms} forms          облики: что каждый меняет и чего не даёт (rules/<год>/forms.js)
  */
 
 /**
@@ -445,6 +446,18 @@ export {};
  * @property {{melee:boolean, light:boolean, mainLight:boolean, dmgMod:boolean}} offhand
  * @property {'adv'|'reroll'} insp
  * @property {'bonus-cantrip'} spellsPerTurn
+ */
+
+/**
+ * Облики редакции (rules/<год>/forms.js): вид чужого тела, облики своего тела, «только внешность», что умению нужно от
+ * тела и какие умения сами накладывают заклинание. Значения и их смысл — в самом файле, допустимое — FORM_SHAPE в check.js.
+ * @typedef {Object} Forms
+ * @property {Record<string, {self:boolean, mind:boolean, gear:'ask'|'melt', gearOn:boolean, hold:boolean, hands:'no'|'creature', voice:'yes'|'no'|'creature', cast:'yes'|'no'|'flag', list?:Id}>} kinds
+ * @property {Id[]} looks
+ * @property {Id[]} skins
+ * @property {Record<string, string[]>} needs
+ * @property {Id[]} casts
+ * @property {Id[]} handed
  */
 
 /**

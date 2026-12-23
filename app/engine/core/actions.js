@@ -11,7 +11,8 @@ import { castOf } from '../format/hero.js';
 import { slotOwn, ritualOf, quickRitual, longCast, QUICK_RITUAL } from './ritual.js';
 import { actRec, d20Total, durSecs, durText } from './ctx.js';
 import { PACT_RES, attunedCount, inspReroll } from './derive.js';
-import { breakConc, concAfterRoll, condOff, damage, endAct, endOn, healBy, tempBy } from './life.js';
+import { bodyResOff, breakConc, concAfterRoll, condOff, damage, endAct, endOn, formOff, healBy, tempBy } from './life.js';
+import { bodyBasic, bodyGo, bodySpell, bodyWords } from './forms.js';
 import { summonPlan, summonCast, touchBy } from './summons.js';
 import { rollDie } from './dice.js';
 import { rowCtx, triggersOf, whenFits, fitIf, condsText, foeMods, throwRow } from './when.js';
@@ -415,7 +416,7 @@ export const HOOK_RUN = {
         else {
           c.spend('action');
           const f0 = st.form && sh.form && !sh.form.missing ? sh.form : null;
-          u.atk = (f0 ? multiCount(c, f0) : sh.attacksPerAction) - 1;
+          u.atk = (f0 ? Math.max(multiCount(c, f0), sh.attacksPerAction) : sh.attacksPerAction) - 1;
         }
       }
       const f = st.form && sh.form && !sh.form.missing ? sh.form : null;
@@ -945,7 +946,11 @@ export function cast(c, cmd) {
   }
   const sh = c.sheet();
   const opts = cmd.opts || {};
-  if (st.form && !sh.flags.castForm) c.no('form', 'В облике зверя заклинания не накладываются. Сначала верните свой облик', { go: 'form.leave' });
+  // тело облика (core/forms.js): заклинание вещи и умения уже проверено в use, волна дикой магии срабатывает сама
+  if (sh.body && !c.viaAct && !sh.spells.some((/** @type {any} */ s) => s.id === rec.id)) {
+    const why = sh.off.find((/** @type {any} */ x) => x.kind === 'spell' && x.id === rec.id)?.why || bodySpell(sh.body, rec);
+    if (why) c.no('form', bodyWords(why, sh.body, rec.n), { go: bodyGo(sh.body) });
+  }
   if (sh.no.cast) {
     // откуда запрет: доспех без владения — снять его; Ярость и подобное — дождаться конца эффекта
     const from = sh.changes.get('no.cast', {}, sh.hpOk).map((/** @type {any} */ e) => e.src).filter(Boolean);
@@ -1831,8 +1836,13 @@ export function attack(c, cmd) {
   // луч и урон заклинания, наложенного вещью: со Сл и атакой вещи, даже если герой знает это заклинание сам
   if (!row && sh.shot?.with === cmd.with && (mode !== 'hit' || cmd.ray)) row = sh.shot;
   if (!row) row = sh.attacks.find((/** @type {any} */ a) => a.uid === cmd.with) || sh.attacks.find((/** @type {any} */ a) => a.with === cmd.with);
+  if (!row && sh.body) {
+    const x = (c.h.bag?.items || []).find((/** @type {any} */ y) => y.uid === cmd.with || y.id === cmd.with);
+    const why = sh.off.find((/** @type {any} */ y) => y.id === cmd.with || (x && y.kind === 'attack' && y.id === x.uid))?.why;
+    const n = x ? x.name || c.rules.items.get(x.id ?? x.base)?.n : c.rules.acts.get(cmd.with)?.a?.n || c.rules.spells.get(cmd.with)?.n;
+    if (why) c.no('form', bodyWords(why, sh.body, n || 'эта атака'), { go: bodyGo(sh.body) });
+  }
   if (!row) c.no('none', 'Такой атаки у героя нет. Возьмите оружие в руки', { go: 'item.wear' });
-  if (form && row.kind === 'weapon') c.no('form', 'В облике зверя оружие не держат: атакуйте как зверь');
   // цель боя: по ней решаются отметки (Сглаз, Клятва вражды); её имя — для «очарованный не бьёт очаровавшего»
   const foeRec = cmd.foe !== undefined ? foesOf(st).find((x) => x.id === cmd.foe) : undefined;
   if (cmd.foe !== undefined && !foeRec) c.no('no-foe', 'Такой цели нет. Добавьте её кнопкой «+ враг»', { go: 'foe.add' });
@@ -1918,7 +1928,7 @@ export function attack(c, cmd) {
         if ((t.used?.atk || 0) > 0) t.used.atk--;
         else {
           c.spend('action');
-          const per = form ? multiCount(c, form) : sh.attacksPerAction;
+          const per = form ? Math.max(multiCount(c, form), sh.attacksPerAction) : sh.attacksPerAction;
           st.turn.used.atk = per - 1;
         }
         // ещё атака этим же в том же действии «Атака», раз в ход (когти Пути зверя)
@@ -2451,7 +2461,13 @@ export function use(c, cmd) {
   const opts = cmd.opts || {};
   const view = sh.acts.find((/** @type {any} */ a) => a.id === cmd.act);
   const basic = view ? null : D.BASIC_ACTS.find((x) => x.id === cmd.act);
+  if (sh.body && !view) {
+    const why = basic ? bodyBasic(sh.body, basic.id, c.rules) : sh.off.find((/** @type {any} */ x) => x.kind === 'act' && x.id === cmd.act)?.why;
+    const g = c.rules.acts.get(cmd.act);
+    if (why) c.no('form', bodyWords(why, sh.body, basic?.n || g?.a?.n || c.rules.spells.get(g?.a?.spell)?.n || c.rules.items.get(g?.owner?.id)?.n || cmd.act), { go: bodyGo(sh.body) });
+  }
   if (!view && !basic) c.no('none', 'Такого умения у героя нет');
+  if (view?.recharge && !view.recharge.ready) c.no('recharge', `«${view.n}» ещё не готово: в начале вашего хода бросается к6, на ${view.recharge.at}–6 оно вернётся. Короткий отдых возвращает его сразу`);
   if (basic?.id === 'ready') c.no('bad', 'Подготовка: назовите условие и что сделаете, в «Общих действиях» → «Подготовка»');
   if (basic?.id === 'opportunity') c.no('bad', 'Провоцированная атака — бросок атаки: выберите рукопашную атаку в «Общих действиях» → «Провоцированная атака»');
   /** @type {any} */
@@ -2544,6 +2560,7 @@ export function use(c, cmd) {
     st.res = { ...(st.res || {}), [raw.id]: (st.res?.[raw.id] || 0) + 1 };
     c.emit('res.spend', { res: raw.id, n: 1 });
   }
+  if (view?.recharge) st.form.rc = [...(st.form.rc || []), raw.id];
   const paid = pay(c, alt ? raw.payAlt : raw.pay, { owner, item: view?.item, opts, name });
   for (const x of also) pay(c, x.raw.pay, { owner, opts, name: x.raw.id });
   c.emit('use', { act: raw.id });
@@ -2988,7 +3005,7 @@ function ifGo(c, cond) {
  */
 function formPick(c, raw, view, id) {
   const f = view?.form || {};
-  const ok = (/** @type {any} */ x) => x.type === (raw.form.from?.type ?? x.type) && (x.cr ?? 0) <= (f.cr ?? 0) &&
+  const ok = (/** @type {any} */ x) => x.type === (raw.form.from?.type ?? x.type) && x.cr !== null && (x.cr ?? 0) <= (f.cr ?? 0) &&
     (f.swim || !x.speed?.swim) && (f.fly || !x.speed?.fly) && (!raw.form.from?.only || raw.form.from.only.includes(x.id));
   if (!id) {
     const from = [...c.rules.creatures.values()].filter(ok).map((/** @type {any} */ x) => x.id);
@@ -2997,6 +3014,8 @@ function formPick(c, raw, view, id) {
   const x = c.rules.creatures.get(id);
   if (!x) c.no('none', 'Такого существа нет в правилах');
   if (x.type !== (raw.form.from?.type ?? x.type)) c.no('form-type', 'Этот облик — только зверь');
+  // существо, которое бывает только призванным (духи заклинаний): показателя опасности у него нет, облик в него не принимают
+  if (x.cr === null) c.no('form-type', `«${x.n}» бывает только призванным, в него не превращаются. Выберите другого`);
   if ((x.cr ?? 0) > (f.cr ?? 0)) c.no('form-cr', `«${x.n}» слишком сильный: можно с показателем опасности до ${f.cr}`);
   if (x.speed?.swim && !f.swim) c.no('form-swim', 'Зверя с плаванием можно с 4 уровня');
   if (x.speed?.fly && !f.fly) c.no('form-fly', 'Зверя с полётом можно с 8 уровня');
@@ -3011,6 +3030,7 @@ function enterForm(c, raw, view, id) {
   const f = { id, via: raw.id, hp: { cur: hp, temp: 0 } };
   if (hours) f.left = durText(Math.floor(hours * 3600));
   c.st.form = f;
+  bodyResOff(c, id);
   c.emit('form.in', { creature: id });
   c.dirty();
 }
@@ -3027,12 +3047,13 @@ export function spellFormPick(c, rec, id) {
   const fits = (/** @type {any} */ x) => (!f.from?.type || x.type === f.from.type) && !(f.from?.not || []).includes(x.type) && (!f.from?.only || f.from.only.includes(x.id));
   const what = f.from?.type ? (D.CREATURE_TYPES[f.from.type] || 'существо').toLowerCase() : 'существо';
   if (!id) {
-    const from = [...c.rules.creatures.values()].filter((x) => fits(x) && (x.cr ?? 0) <= max).map((x) => x.id);
+    const from = [...c.rules.creatures.values()].filter((x) => fits(x) && x.cr !== null && (x.cr ?? 0) <= max).map((x) => x.id);
     c.no('need', 'В кого превратиться?', { need: { field: 'creature', n: `${what[0].toUpperCase()}${what.slice(1)} с показателем опасности до ${max}`, from } });
   }
   const x = c.rules.creatures.get(id);
   if (!x) c.no('none', 'Такого существа нет в правилах');
   if (!fits(x)) c.no('form-type', f.from?.type ? `«${rec.n}» превращает только в такой вид: ${what}` : `«${rec.n}» не превращает в ${(D.CREATURE_TYPES[x.type] || x.type).toLowerCase()}`);
+  if (x.cr === null) c.no('form-type', `«${x.n}» бывает только призванным, в него не превращаются. Выберите другого`);
   if ((x.cr ?? 0) > max) c.no('form-cr', `«${x.n}» слишком сильный: можно с показателем опасности до ${max} (ваш уровень)`);
 }
 
@@ -3041,6 +3062,7 @@ export function spellFormEnter(c, rec, id) {
   const x = c.rules.creatures.get(id);
   const hp = x.hpAvg ?? Math.floor(average(x.hp, () => 0));
   c.st.form = { id, via: rec.id, hp: { cur: hp, temp: 0 } };
+  bodyResOff(c, id);
   c.emit('form.in', { creature: id });
   c.dirty();
 }
@@ -3059,14 +3081,24 @@ export function formLeave(c) {
       breakConc(c, 'drop');
       return;
     }
-    c.st.form = null;
-    c.emit('form.out', { over: 0 });
-    c.dirty();
+    formOff(c);
     return;
   }
   c.spend('bonus');
-  c.st.form = null;
-  c.emit('form.out', { over: 0 });
+  formOff(c);
+}
+
+/**
+ * form.gear {on}: вещи в облике — надеты и действуют или слились с телом (SRD 5.1, Wild Shape и Shapechange: решает
+ * игрок, может ли это тело их носить — мастер). Надетое у зверя действует само, а пользоваться им (палочка, зелье,
+ * оружие) зверю нечем; доспех в класс доспеха зверя не идёт.
+ * @param {Ctx} c @param {any} cmd
+ */
+export function formGear(c, cmd) {
+  const b = c.sheet().body;
+  if (!c.st.form || !b) c.no('none', 'Герой в своём облике');
+  if (!b.ask) c.no('melt', `В облике «${b.n}» вещи слились с телом: так действует заклинание`);
+  c.st.form.gear = cmd.on ? 'on' : 'melt';
   c.dirty();
 }
 

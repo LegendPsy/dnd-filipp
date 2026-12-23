@@ -1,0 +1,130 @@
+// ОБЛИКИ редакции 2014 одним списком: что облик меняет, а что остаётся (Алексей 2026-12-23: «для всех возможных обликов
+// вообще в игре»). Ядро (engine/core/forms.js) спрашивает только эту запись и не помнит, какой облик что разрешает.
+// Новый облик без записи здесь не пройдёт проверку (tests/rules/forms.test.js). Сверка — app/srd/5.1 (Wild Shape,
+// Beast Spells, Archdruid, Polymorph, True Polymorph, Shapechange, Gaseous Form) и книги умений.
+
+/**
+ * Облако (SRD 5.1, «Gaseous Form»: заклинание и зелье): только полёт 10 футов, сопротивление немагическому урону, не
+ * говорит, не берёт и не применяет вещи, не атакует и не колдует.
+ */
+export const CLOUD = [
+  { k: 'no.attack' }, { k: 'no.cast' }, { k: 'no.speech' }, { k: 'no.item' }, { k: 'speed.only.fly', v: 10 }, { k: 'hover' },
+  { k: 'res.all', if: 'vs:nonmagical' }, { k: 'adv.save-str' }, { k: 'adv.save-dex' }, { k: 'adv.save-con' },
+];
+
+/** @type {import('../../engine/format/types.js').Forms} */
+export const forms = {
+  /**
+   * ЧУЖОЕ ТЕЛО (state.form): тело, хиты и класс доспеха существа. Вид тела — form.kind у умения или заклинания.
+   *  self — умения класса, расы и черт остаются, если новое тело к ним физически способно (needs ниже);
+   *  mind — свои Интеллект, Мудрость, Харизма и владения;
+   *  gear — вещи: melt — слились с телом и не действуют; ask — по выбору игрока (слились или надеты и работают);
+   *  gearOn — что стоит, пока игрок не выбрал;
+   *  hold — надетым можно и пользоваться (палочка, зелье, оружие), а не только носить его;
+   *  hands — руки: no — нет, creature — если они есть у самого существа (handed); voice — речь: no — нет, creature — если говорит само существо;
+   *  cast — заклинания: no — нельзя; flag — только с умением cast.form («Заклинания зверя»), и тогда лишь заклинания
+   *  класса list и без материальных компонентов mat ('free' — «Архидруид»: дешёвые нерасходуемые не нужны); yes — можно.
+   */
+  kinds: {
+    // SRD 5.1, Druid, «Wild Shape»; «Beast Spells» (18 ур.), «Archdruid» (20 ур.)
+    wild: { self: true, mind: true, gear: 'ask', gearOn: false, hold: false, hands: 'creature', voice: 'no', cast: 'flag', list: 'druid' },
+    // SRD 5.1, «Polymorph», «True Polymorph»: вся статистика существа, снаряжение сливается
+    poly: { self: false, mind: false, gear: 'melt', gearOn: false, hold: false, hands: 'no', voice: 'no', cast: 'no' },
+    // SRD 5.1, «Shapechange»: ум и умения свои, снаряжение по выбору, речь — если существо говорит
+    shape: { self: true, mind: true, gear: 'ask', gearOn: true, hold: true, hands: 'creature', voice: 'creature', cast: 'yes' },
+  },
+
+  /**
+   * СВОЁ ТЕЛО, НО ДРУГОЕ: эффект умения, заклинания или вещи, с которым герой действует иначе. Хиты, числа и вещи свои
+   * (меняет их сам эффект), а набор плиток «Боя» у такого облика отдельный: первыми встают его собственные действия.
+   * Чего облик не даёт делать — изменениями самого эффекта: no.cast, no.attack, no.item, no.speech.
+   */
+  looks: [
+    // друид
+    'starry-form-archer', 'starry-form-chalice', 'starry-form-dragon', 'symbiotic-entity',
+    // варвар: Путь зверя; воин: Рунный рыцарь
+    'beast-bite', 'beast-claws', 'beast-tail', 'giants-might',
+    // чародей: Аберрантный разум, Теневая магия
+    'revelation-sight', 'revelation-fly', 'revelation-swim', 'revelation-slick', 'umbral-form',
+    // колдун: Нежить; плут: Призрак
+    'form-of-dread', 'spirit-projection', 'ghost-walk',
+    // монах: Путь астрального тела, «Пустое тело»
+    'arms-of-the-astral-self', 'visage-of-the-astral-self', 'awakened-astral-self', 'empty-body',
+    // паладин: облики клятв 20 уровня
+    'avenging-angel', 'elder-champion', 'holy-nimbus', 'living-legend',
+    // расы: шифтеры, аасимары
+    'beasthide-shifting', 'longtooth-shifting', 'swiftstride-shifting', 'wildhunt-shifting',
+    'radiant-soul', 'radiant-consumption', 'necrotic-shroud',
+    // заклинания
+    'alter-self', 'gaseous-form', 'guardian-of-nature', 'tashas-otherworldly-guise', 'tensers-transformation',
+    'draconic-transformation', 'investiture-of-flame', 'investiture-of-ice', 'investiture-of-stone', 'investiture-of-wind',
+    // вещи
+    'potion-of-gaseous-form-use', 'potion-of-aqueous-form-use', 'potion-of-dragons-majesty-use',
+  ],
+
+  /** ТОЛЬКО ВНЕШНОСТЬ: числа, вещи и умения прежние, поля «Боя» те же. */
+  skins: [
+    'disguise-self', 'seeming', 'shapechanger', 'mantle-of-whispers', 'hide-in-plain-sight', 'libram-of-souls-and-flesh-p2',
+    'crown-of-lies-b1', 'surge-41', 'surge-77',
+  ],
+
+  /** У кого есть руки: ими можно схватить, взять вещь и оружие. */
+  handed: [
+    'ape', 'baboon', 'azer', 'dust-mephit', 'ice-mephit', 'magma-mephit', 'mud-mephit', 'smoke-mephit', 'steam-mephit', 'magmin', 'gargoyle', 'salamander',
+    'galeb-duhr', 'air-myrmidon', 'earth-myrmidon', 'fire-myrmidon', 'water-myrmidon', 'zombie', 'skeleton', 'ghoul', 'ghast', 'wight', 'mummy',
+    'dryad', 'pixie', 'satyr', 'sea-hag', 'boggle', 'darkling', 'darkling-elder', 'meenlock', 'quickling', 'green-hag', 'redcap', 'annis-hag', 'sprite',
+    'imp', 'quasit', 'manes', 'dretch', 'rutterkin', 'bulezau', 'babau', 'shadow-demon', 'barlgura', 'vrock', 'armanite', 'maurezhi', 'hezrou', 'glabrezu',
+    'bearded-devil', 'barbed-devil', 'chain-devil', 'bone-devil',
+  ],
+
+  /** Умения, которые накладывают заклинание, хотя поля spell у них нет: где нельзя колдовать, нельзя и они. */
+  casts: ['wild-companion'],
+
+  /**
+   * Что умению нужно от тела («если новое тело к этому физически способно»). Умения, которых здесь нет, облик оставляет.
+   * Знак * в конце — все умения с таким началом.
+   */
+  needs: {
+    // речь, песня, приказ вслух
+    voice: [
+      'bardic-inspiration', 'song-of-rest', 'countercharm', 'cutting-words', 'peerless-skill', 'mantle-of-inspiration', 'enthralling-performance',
+      'mantle-of-majesty*', 'unbreakable-majesty', 'words-of-terror', 'mantle-of-whispers*', 'shadow-lore', 'unsettling-words',
+      'infectious-inspiration', 'universal-speech', 'performance-of-creation', 'animating-performance', 'tales-from-beyond*', 'spirit-session',
+      'inspiring-leader-speech', 'commanding-rally', 'rallying-cry', 'inspiring-surge', 'man-rally', 'man-commanders-strike', 'man-commanding-presence',
+      'champion-challenge', 'emissary-of-peace', 'master-of-nature', 'bolstering-rally',
+      'panache', 'taunt',
+    ],
+    // вещь в руках: священный символ, книга, инструмент, оружие, щит, доспех, амулет
+    gear: [
+      'infuse-*', 'warding-maneuver', 'spiked-retribution', 'barb-surge-4', 'lifedrinker',
+      'turn-undead', 'harness-divine-power', 'paladin-harness-divine-power', 'preserve-life', 'radiance-of-the-dawn', 'charm-animals-and-plants',
+      'arcane-abjuration', 'orders-demand', 'twilight-sanctuary', 'turn-the-unholy', 'turn-the-faithless', 'abjure-enemy', 'abjure-the-extraplanar',
+      'sacred-weapon', 'artisans-blessing', 'blessing-of-the-forge',
+      'sneak-attack',
+      'wizardly-quill', 'awakened-ritual', 'manifest-mind*', 'master-scrivener', 'one-with-the-word', 'master-transmuter',
+      'bottled-respite', 'pact-weapon', 'eldritch-smite', 'bond-of-the-talisman', 'talisman-*', 'rebuke-of-the-talisman',
+      'tinker-*', 'the-right-tool-for-the-job', 'experimental-elixir*', 'arcane-armor', 'thunder-gauntlets', 'defensive-field', 'lightning-launcher*',
+      'perfected-guardian-pull', 'eldritch-cannon', 'arcane-firearm', 'steel-defender', 'steel-defender-revive', 'arcane-jolt-*',
+      'propulsion-gauntlet', 'magical-strength-*', 'mind-sharpener', 'radiant-weapon-*', 'repulsion-shield-push', 'winding-path-step', 'spell-refueling',
+      'armor-spikes', 'spiked-grapple', 'elemental-cleaver*', 'agile-parry', 'kenseis-shot*', 'deft-strike', 'sharpen-the-blade', 'unerring-accuracy',
+      'blade-flourish', 'defensive-flourish', 'slashing-flourish', 'mobile-flourish', 'masters-*', 'defensive-duelist-parry',
+      'crossbow-expert-shot', 'great-weapon-master-cleave', 'polearm-master-butt', 'shield-master-*', 'protection', 'interception', 'poisoner-coat',
+      'chromatic-infusion', 'shot-*', 'curving-shot', 'healer-tend', 'fast-hands',
+      'cloud-rune', 'fire-rune', 'frost-rune', 'stone-rune', 'hill-rune', 'storm-rune', 'soul-trinket*', 'eerie-token',
+      'spiritual-focus',
+    ],
+    // свободная рука
+    hands: [
+      'use-object', 'stabilize', 'grapple', 'magic-stone-throw',
+      'deflect-missiles*', 'weapon-bond-*', 'psychic-blade*', 'man-disarming-attack', 'man-quick-toss', 'man-brace',
+      'tavern-brawler-grab', 'stone-throw', 'mage-hand-legerdemain', 'spell-thief', 'minor-alchemy',
+    ],
+    // своё тело: рога, пасть, панцирь, хвост, железы своей расы
+    body: [
+      'breath-weapon', 'shell-defense', 'goring-rush', 'hammering-horns', 'hungry-jaws', 'hungry-jaws-thp', 'vampiric-bite', 'vampiric-bite-drain',
+      'acid-spit', 'charge', 'daunting-roar', 'dragon-wings', 'dragon-fear-roar', 'protective-wings', 'rabbit-hop',
+      'beasthide-shifting', 'longtooth-shifting', 'swiftstride-shifting', 'wildhunt-shifting',
+      'beast-bite', 'beast-claws', 'beast-tail', 'bite', 'bite-heal', 'claws', 'tail', 'tail-swipe', 'shapechanger', 'grovel-cower-and-beg',
+    ],
+  },
+};

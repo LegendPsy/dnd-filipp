@@ -181,7 +181,8 @@ function fieldsOf(ctx) {
     return { key: r.key, cost: r.cost, rank: r.rank, n: actN(r.act), g: r.g, ref: actRef(ctx, r.act), make: () => (r.place === 'fight.class' ? clsChip(ctx, r.act) : moreCard(ctx, { kind: 'act', act: r.act, cost: r.cost })) };
   };
   /** @param {import('../../core/places.js').PlaceList} l */
-  const list = (l) => ({ id: l.id, all: l.all.map(item), items: l.items.map(item), picked: l.picked });
+  // mine — набор выбран для того вида, в каком герой сейчас: у облика он свой, и «Само» возвращает только его
+  const list = (l) => ({ id: l.id, all: l.all.map(item), items: l.items.map(item), picked: l.picked, mine: ctx.sheet.look ? !!l.mine : l.picked });
   const acts = P.cls.all.map((r) => r.act);
   const ts = turnState(ctx);
   const prev = ctx.ui.coins || (ctx.ui.coins = {});
@@ -215,7 +216,7 @@ function fieldCoin(ctx, k, back, prev) {
 /**
  * Поле одной цены хода: тонкая рамка и лёгкая заливка своего цвета, монета в левом верхнем углу, плитки в сетке.
  * Пустое поле остаётся маленьким — монета видна всегда: по ней видно, потрачено ли.
- * @param {any} ctx @param {string} k @param {{id: string, all: FieldItem[], items: FieldItem[], picked: boolean}} l @param {any} ts @param {Record<string,string>} prev @returns {Field}
+ * @param {any} ctx @param {string} k @param {{id: string, all: FieldItem[], items: FieldItem[], picked: boolean, mine: boolean}} l @param {any} ts @param {Record<string,string>} prev @returns {Field}
  */
 function costField(ctx, k, l, ts, prev) {
   const field = el('section', `ft-field is-${k}`);
@@ -225,7 +226,7 @@ function costField(ctx, k, l, ts, prev) {
   field.append(fieldCoin(ctx, k, back, prev), grid);
   field.dataset.place = l.id;
   if (!l.items.length) field.classList.add('is-empty');
-  return { id: l.id, field, grid, cols: 2, kind: k, items: l.items, all: l.all, picked: l.picked, empty: k === 'action' ? 'Атак нет: возьмите оружие на «Экипировке».' : 'нет' };
+  return { id: l.id, field, grid, cols: 2, kind: k, items: l.items, all: l.all, picked: l.picked, mine: l.mine, empty: k === 'action' ? 'Атак нет: возьмите оружие на «Экипировке».' : 'нет' };
 }
 
 /**
@@ -394,7 +395,7 @@ function pickSheet(ctx, k, note, want, fav = false) {
         list.append(c);
       }
       scroll.append(wrap(list));
-      if (fld.picked) {
+      if (fld.mine) {
         const reset = btn('go go-2', () => save(undefined));
         reset.textContent = 'Само: заполнять по порядку';
         scroll.append(reset);
@@ -589,7 +590,7 @@ function slotBar(ctx) {
  * начинал новый ряд, и рядом с одиночной плиткой оставалось место, которое нельзя было занять (Алексей 2026-12-23:
  * «ставятся на одно место, но занимают два»). Теперь плитки стоят подряд по 2, ровно в том порядке, как их поставил игрок.
  * Нет умений — блока нет. Что в блоке и в каком порядке, решает ядро (core/places.js: fightPlaces → cls, pools).
- * @param {any} ctx @param {{id: string, all: FieldItem[], items: FieldItem[], picked: boolean}} l @param {string[]} pools @returns {Field | null}
+ * @param {any} ctx @param {{id: string, all: FieldItem[], items: FieldItem[], picked: boolean, mine: boolean}} l @param {string[]} pools @returns {Field | null}
  */
 function clsBlock(ctx, l, pools) {
   const s = ctx.sheet;
@@ -633,7 +634,7 @@ function clsBlock(ctx, l, pools) {
     strip.hidden = !strip.childElementCount;
     strip.classList.toggle('is-two', strip.childElementCount > 1);
   };
-  return { id: l.id, field, grid, cols: 2, kind: 'cls', items: l.items, all: l.all, picked: l.picked, empty: '', top };
+  return { id: l.id, field, grid, cols: 2, kind: 'cls', items: l.items, all: l.all, picked: l.picked, mine: l.mine, empty: '', top };
 }
 
 /** Камешки запаса: больше many (8) — числом. @param {number} left @param {number} max @param {string} look классы знака (resLook) @param {number} [many] */

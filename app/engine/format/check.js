@@ -167,6 +167,8 @@ export function makeRules(b) {
     conditions: byId(b.conditions),
     campaigns: byId(b.campaigns),
     play: b.play,
+    // облики: правил без этой записи нет (наборы для проверок обходятся пустой)
+    forms: b.forms ?? { kinds: {}, looks: [], skins: [], needs: {}, casts: [], handed: [] },
     choices: choices.map,
     choiceDup: choices.dup,
     features,
@@ -1691,6 +1693,37 @@ function playRec(r, p) {
   val('play', p, PLAY_SHAPE);
 }
 
+/** Что вписывается в запись облика (rules/<год>/forms.js): ядро (core/forms.js) знает только эти слова. */
+export const FORM_SHAPE = {
+  self: 'bool', mind: 'bool', gear: ['ask', 'melt'], gearOn: 'bool', hold: 'bool', hands: ['no', 'creature'],
+  voice: ['yes', 'no', 'creature'], cast: ['yes', 'no', 'flag'],
+};
+const FORM_NEEDS = ['voice', 'gear', 'hands', 'body'];
+
+/**
+ * Проверка записи обликов: слова и главное — каждый облик, которым принимают чужое тело (form у умения или
+ * заклинания), имеет свой вид. Новый облик без вида правил не пройдёт. Названное в списках (looks, needs…) ищет в полном
+ * наборе tests/rules/forms.test.js: в наборе для проверки одного класса чужих умений нет.
+ * @param {Report} r @param {any} f @param {any} rules
+ */
+function formsRec(r, f, rules) {
+  if (!shape(r, 'forms', f, ['kinds', 'looks', 'skins', 'needs', 'casts', 'handed'], [])) return;
+  for (const [id, k] of Object.entries(f.kinds)) {
+    if (!shape(r, `forms.kinds.${id}`, k, Object.keys(FORM_SHAPE), ['list'])) continue;
+    for (const [w, want] of Object.entries(FORM_SHAPE)) {
+      const v = /** @type {any} */ (k)[w];
+      if (want === 'bool' ? typeof v !== 'boolean' : !want.includes(v)) r.add(`forms.kinds.${id}.${w}`, `«${v}» ядро не понимает`);
+    }
+  }
+  for (const w of ['looks', 'skins', 'casts', 'handed']) if (!Array.isArray(f[w]) || new Set(f[w]).size !== f[w].length) r.add(`forms.${w}`, 'ждал список id без повторов');
+  for (const w of Object.keys(f.needs)) if (!FORM_NEEDS.includes(w)) r.add(`forms.needs.${w}`, 'ядро такого не понимает');
+  const own = (/** @type {string} */ at, /** @type {any} */ form) => {
+    if (form && !f.kinds[form.kind]) r.add(at, `облик вида «${form.kind}» не описан в forms.kinds`);
+  };
+  for (const s of rules.spells.values()) own(`spell ${s.id}.form`, s.form);
+  for (const [id, x] of rules.acts) own(`act ${id}.form`, x.a.form);
+}
+
 /**
  * Проверяет все правила. Пустой список — всё хорошо.
  * @param {import('./types.js').RulesBundle & {common?: any[]}} bundle
@@ -1702,6 +1735,7 @@ export function checkRules(bundle) {
   const ctx = new Ctx(rules);
   if (bundle.edition !== '2014') r.add('rules', 'редакция только 2014');
   playRec(r, bundle.play);
+  formsRec(r, bundle.forms, rules);
   for (const id of rules.choiceDup) r.add('rules', `выбор «${id}» объявлен дважды (id выбора уникален во всех правилах)`);
   // id внутри каждого вида уникальны
   for (const kind of ['classes', 'subclasses', 'races', 'backgrounds', 'feats', 'options', 'common', 'spells', 'items', 'creatures', 'conditions']) {

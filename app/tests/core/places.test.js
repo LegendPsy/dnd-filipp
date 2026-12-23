@@ -43,8 +43,9 @@ test('места «Боя»: одни и те же у всех героев, п�
         seen.add(r.key);
         n++;
       }
-      // без своего выбора место показывает всё по порядку
-      if (l.id !== 'fight.reaction') assert.equal(l.items.length, l.all.length, tag);
+      // без своего выбора место показывает всё по порядку; чего в своём теле не сделать (только в облике), само не встаёт
+      const only = l.all.filter((r) => /(^|& *)form\b/.test(rules.acts.get(r.act?.id)?.a?.if || ''));
+      if (l.id !== 'fight.reaction') assert.deepEqual(l.items, l.all.filter((r) => !only.includes(r)), tag);
     }
     for (const r of P.bonus.all) assert.equal(r.cost, 'bonus', `${tag}: ${r.key}`);
     for (const r of P.reaction.all) assert.equal(r.cost, 'reaction', `${tag}: ${r.key}`);
