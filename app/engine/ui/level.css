@@ -189,8 +189,9 @@
   border-top: 1px solid rgba(243, 217, 164, .2); background: linear-gradient(180deg, rgba(0, 0, 0, .2), rgba(0, 0, 0, .1));
 }
 .lv-acts { display: flex; gap: 8px; }
-.lv-acts > .go.lv-go.lv-go.lv-go { flex: 1 1 auto; width: auto; margin-inline: 0; min-height: 48px; }
-.sheet .lv-acts > .go.lv-back.lv-back { flex: none; width: auto; min-height: 48px; }
+/* «Взять N уровень» здесь и в «Пути героя» (.pt-acts) — одна кнопка: высота общая, .go (cards.css) */
+.lv-acts > .go.lv-go.lv-go.lv-go { flex: 1 1 auto; width: auto; margin-inline: 0; }
+.sheet .lv-acts > .go.lv-back.lv-back { flex: none; width: auto; }
 .sheet .lv-acts > .go.lv-back.lv-back.is-only { flex: 1; }
 .lv-go-s { width: 30px; height: 30px; margin: -8px 9px -6px -6px; }
 /* шаг ещё не сделан: кнопка не дело, а подсказка, что сделать */
