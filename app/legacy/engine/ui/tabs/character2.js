@@ -1,0 +1,361 @@
+// СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
+// Исходник: engine/ui/tabs/character2.js
+import { CONDITIONS } from '../../format/dict.js';
+import { signed, ABILITY_OF } from '../words.js';
+import { lineIcon } from '../icons.js';
+import { el, btn, say } from './parts.js';
+import { shortStock } from '../../../texts/ru/short-names.js';
+import { resLook, resPipsEl, leftOf } from '../res.js';
+import { nameNode, fromLine } from '../desc.js';
+import { formNow } from '../form.js';
+import { resFix } from '../fix.js';
+import { inspSheet } from '../insp.js';
+import { surgeSheet, hasSurge } from '../surge.js';
+import { derive, PACT_RES } from '../../core/derive.js';
+import { actName, backWords } from './fight.js';
+import { vitList, abilityList, quietList, defGroups, defTag, defName, profGroups, magSheet, defSheet, profsSheet, restSheet, condSheet, resSheet, resList, } from './character.js';
+export function mountCharacter2(pane, ctx) {
+    var _a;
+    const s = ctx.sheet;
+    const calm = calmSheet(ctx);
+    const root = el('div', 'p2');
+    const top = el('div', 'p2-top');
+    const now = el('div', 'p2-now');
+    root.append(top, now);
+    pane.append(root);
+    const abs = el('div', 'p2-grid p2-abs');
+    for (const x of abilityList(ctx)) {
+        abs.append(cell(ctx, calm, { k: 'ab.' + x.a, n: x.n, v: `${x.v}`, mod: signed(x.m), open: x.open, cls: 'is-ab' }));
+    }
+    const vit = el('div', 'p2-grid p2-vit');
+    for (const x of vitList(ctx))
+        vit.append(cell(ctx, calm, { k: x.id, n: x.n, v: x.v, unit: x.unit, open: x.open }));
+    const quiet = quietList(ctx);
+    const pas = el('div', 'p2-grid p2-pas');
+    for (const q of quiet.filter((x) => x.kind === 'pas')) {
+        pas.append(cell(ctx, calm, { k: q.id, n: q.n, v: q.v, open: (more) => ctx.drawer.show({ title: q.title, sub: q.v, body: (b) => { say(b, q.text); more === null || more === void 0 ? void 0 : more(b); } }) }));
+    }
+    const cap = el('h2', 'p2-cap', 'Без броска');
+    top.append(abs, vit, cap, pas);
+    const casts = (s.spellcasting || []);
+    for (const sc of casts)
+        top.append(spellRow(ctx, calm, sc, casts.length > 1));
+    for (const g of defGroups(ctx))
+        top.append(defStrip(ctx, calm, g));
+    top.append(bodyStrip(ctx, calm, quiet.filter((x) => x.kind !== 'pas')));
+    top.append(profsStrip(ctx));
+    now.append(stocks(ctx), navRow(ctx));
+    const more = () => top.classList.toggle('has-more', top.scrollHeight - top.scrollTop - top.clientHeight > 2);
+    top.addEventListener('scroll', more, { passive: true });
+    requestAnimationFrame(more);
+    (_a = document.fonts) === null || _a === void 0 ? void 0 : _a.ready.then(() => requestAnimationFrame(more));
+}
+function calmSheet(ctx) {
+    var _a, _b;
+    const st = ctx.hero.state || {};
+    if (!(((_a = st.cond) === null || _a === void 0 ? void 0 : _a.length) || st.exh || ((_b = st.act) === null || _b === void 0 ? void 0 : _b.length) || st.form))
+        return null;
+    try {
+        return derive({ ...ctx.hero, state: { ...st, cond: [], exh: 0, act: [], form: null, conc: null } }, ctx.rules);
+    }
+    catch (_c) {
+        return null;
+    }
+}
+function valOf(s, key, form) {
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j;
+    const [a, b] = key.split('.');
+    if (a === 'ab')
+        return (_b = (_a = (form || s).scores) === null || _a === void 0 ? void 0 : _a[b]) !== null && _b !== void 0 ? _b : 10;
+    if (a === 'init')
+        return s.init;
+    if (a === 'speed')
+        return ((_c = s.speed) === null || _c === void 0 ? void 0 : _c[b || 'walk']) || 0;
+    if (a === 'pb')
+        return s.pb;
+    if (a === 'pas')
+        return (_e = (_d = s.passive) === null || _d === void 0 ? void 0 : _d[b]) !== null && _e !== void 0 ? _e : 0;
+    if (a === 'dc' || a === 'atk')
+        return (_g = (_f = (s.spellcasting || []).find((x) => x.cls === b)) === null || _f === void 0 ? void 0 : _f[a]) !== null && _g !== void 0 ? _g : 0;
+    if (a === 'sense')
+        return ((_h = s.senses) === null || _h === void 0 ? void 0 : _h[b]) || 0;
+    if (a === 'carry')
+        return s.carry || 0;
+    if (a === 'res' || a === 'imm' || a === 'vuln' || a === 'cimm')
+        return (((_j = s.defense) === null || _j === void 0 ? void 0 : _j[a]) || []).includes(b) ? 1 : 0;
+    return 0;
+}
+function changeOf(ctx, calm, key) {
+    if (!calm)
+        return null;
+    const now = valOf(ctx.sheet, key, formNow(ctx));
+    const was = valOf(calm, key);
+    return now === was ? null : { was, now };
+}
+function whoChanges(ctx, key) {
+    const st = ctx.hero.state || {};
+    const now = valOf(ctx.sheet, key, formNow(ctx));
+    const out = [];
+    const without = (state, name) => {
+        try {
+            const hero = { ...ctx.hero, state };
+            const s2 = derive(hero, ctx.rules);
+            const f2 = state.form && s2.form && !s2.form.missing ? s2.form : null;
+            if (valOf(s2, key, f2) !== now && !out.includes(name))
+                out.push(name);
+        }
+        catch (_a) { }
+    };
+    (st.cond || []).forEach((c, i) => without({ ...st, cond: st.cond.filter((_x, j) => j !== i) }, CONDITIONS[c.id] || c.id));
+    if (st.exh)
+        without({ ...st, exh: 0 }, CONDITIONS.exhaustion);
+    (st.act || []).forEach((a, i) => without({ ...st, act: st.act.filter((_x, j) => j !== i) }, actName(ctx, a)));
+    if (st.form)
+        without({ ...st, form: null }, 'Облик зверя');
+    return out;
+}
+function changedNote(ctx, box, key, chg, show = String) {
+    const p = el('p', 'drawer-text p2-chg-note');
+    p.dataset.chg = key;
+    p.append(el('b', chg.now > chg.was ? 'p2-up' : 'p2-down', `Сейчас ${show(chg.now)}`), `, обычно ${show(chg.was)}.`);
+    const who = whoChanges(ctx, key);
+    if (who.length) {
+        p.append(' Меняет: ');
+        who.forEach((n, i) => { p.append(nameNode(n, 'p2-who'), i < who.length - 1 ? ', ' : '.'); });
+    }
+    box.append(p);
+}
+function cell(ctx, calm, o) {
+    const chg = changeOf(ctx, calm, o.k);
+    const show = (n) => (/^[+−-]/.test(o.v) ? signed(n) : `${n}`) + (o.unit ? ` ${o.unit}` : '');
+    const b = btn('p2-cell' + (o.cls ? ' ' + o.cls : ''), () => o.open(chg ? (box) => changedNote(ctx, box, o.k, chg, show) : undefined));
+    b.dataset.k = o.k;
+    b.append(el('span', 'p2-l', o.n));
+    const v = el('span', 'p2-v');
+    v.append(el('b', 'p2-n', o.v));
+    if (o.unit)
+        v.append(el('small', 'p2-u', o.unit));
+    if (o.mod)
+        v.append(el('i', 'p2-mod', o.mod));
+    b.append(v);
+    if (chg)
+        markChanged(b, chg, show);
+    return b;
+}
+function markChanged(node, chg, show) {
+    node.classList.add(chg.now > chg.was ? 'is-over' : 'is-under');
+    node.dataset.was = String(chg.was);
+    node.setAttribute('aria-description', `сейчас ${chg.now > chg.was ? 'выше' : 'ниже'} обычного, обычно ${show(chg.was)}`);
+}
+function spellRow(ctx, calm, sc, many) {
+    var _a, _b, _c;
+    const row = el('div', 'p2-grid p2-mag');
+    row.dataset.cls = sc.cls;
+    const cls = ((_c = (_b = (_a = ctx.rules.classes) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, sc.cls)) === null || _c === void 0 ? void 0 : _c.n) || '';
+    const head = el('div', 'p2-cell p2-head');
+    head.append(el('span', 'p2-head-n', 'Заклинания'), el('span', 'p2-head-h', many && cls ? `${cls} · от ${ABILITY_OF[sc.ab]}` : `от ${ABILITY_OF[sc.ab]}`));
+    row.append(head, cell(ctx, calm, { k: 'dc.' + sc.cls, n: 'Сложность', v: `${sc.dc}`, open: (more) => magSheet(ctx, sc, more, 'dc') }), cell(ctx, calm, { k: 'atk.' + sc.cls, n: 'Атака', v: signed(sc.atk), open: (more) => magSheet(ctx, sc, more, 'atk') }));
+    return row;
+}
+function strip(cls, cap, onTap) {
+    const b = btn('p2-strip ' + cls, onTap);
+    b.append(el('span', 'p2-sl', cap));
+    const tags = el('span', 'p2-tags');
+    b.append(tags);
+    return { b, tags };
+}
+function defStrip(ctx, calm, g) {
+    const fresh = g.xs.filter((x) => changeOf(ctx, calm, x.key));
+    const { b, tags } = strip('p2-def', g.n, () => defSheet(ctx, g, fresh.length ? (box) => {
+        const p = el('p', 'drawer-text p2-chg-note');
+        p.dataset.chg = g.n;
+        p.append(el('b', 'p2-up', 'Сейчас, пока действует эффект: '), fresh.map(defName).join(', '), '.');
+        box.append(p);
+    } : undefined));
+    b.dataset.def = g.n;
+    for (const x of g.xs) {
+        const t = defTag(x);
+        if (fresh.includes(x)) {
+            t.classList.add('is-now');
+            t.setAttribute('aria-description', 'действует сейчас, от эффекта');
+        }
+        tags.append(t);
+    }
+    return b;
+}
+function bodyStrip(ctx, calm, list) {
+    const changed = list.map((q) => ({ q, chg: changeOf(ctx, calm, q.id) })).filter((x) => x.chg);
+    const { b, tags } = strip('p2-body', 'Тело', () => ctx.drawer.show({
+        title: list.length === 1 ? list[0].title : 'Тело', sub: list.length === 1 ? list[0].v : 'чувства, движение, ноша',
+        body: (box) => {
+            for (const q of list) {
+                if (list.length > 1)
+                    box.append(el('h3', 'rest-h', `${q.title}: ${q.v}`));
+                say(box, q.text);
+                const c = changed.find((x) => x.q === q);
+                if (c === null || c === void 0 ? void 0 : c.chg)
+                    changedNote(ctx, box, q.id, c.chg, (n) => q.v.replace(/\d+/, String(n)));
+            }
+        },
+    }));
+    for (const q of list) {
+        const t = el('span', 'val p2-tag');
+        t.dataset.k = q.id;
+        t.append(q.n, ' ', el('b', '', q.v));
+        const c = changed.find((x) => x.q === q);
+        if (c === null || c === void 0 ? void 0 : c.chg)
+            markChanged(t, c.chg, (n) => q.v.replace(/\d+/, String(n)));
+        tags.append(t);
+    }
+    return b;
+}
+function profsStrip(ctx) {
+    const { b, tags } = strip('p2-profs', 'Владения', () => profsSheet(ctx));
+    const groups = profGroups(ctx).filter(([, v]) => v.length);
+    for (const [n, v] of groups) {
+        const g = el('span', 'p2-pg');
+        g.dataset.prof = n;
+        const head = el('span', 'p2-pg-h');
+        head.append(el('i', 'p2-pg-n', n), el('span', 'val p2-tag', v[0]));
+        g.append(head);
+        for (const x of v.slice(1))
+            g.append(el('span', 'val p2-tag', x));
+        tags.append(g);
+    }
+    if (!groups.length)
+        tags.append(el('span', 'val-none', 'нет'));
+    return b;
+}
+const STOCK_PLACES = 6;
+export function stockList(ctx) {
+    var _a, _b, _c, _d;
+    const s = ctx.sheet;
+    const out = [];
+    const base = resList(s, ctx.hero);
+    for (const r of base.filter((x) => x.id.startsWith('hd')))
+        out.push({ id: r.id, n: `Кости хитов к${r.id.slice(2)}`, left: r.left, max: r.max, open: (c = ctx) => resSheet(c, r.id) });
+    const insp = base.find((x) => x.id === 'insp');
+    if (insp)
+        out.push({ id: 'insp', n: insp.n, left: insp.left, max: 1, open: (c = ctx) => inspSheet(c) });
+    for (const [id, r] of Object.entries((s.res || {}))) {
+        const on = ([]).concat(r.on || []);
+        if (!on.some((x) => x === 'short' || x === 'long' || x === 'dawn'))
+            continue;
+        if (((_a = r.src) === null || _a === void 0 ? void 0 : _a.kind) === 'item' || id === PACT_RES || ((_c = (_b = ctx.rules.spells) === null || _b === void 0 ? void 0 : _b.has) === null || _c === void 0 ? void 0 : _c.call(_b, id.split('@')[0])))
+            continue;
+        const known = base.some((x) => x.id === id);
+        out.push({ id, n: r.n || ((_d = r.src) === null || _d === void 0 ? void 0 : _d.n) || 'Запас', left: r.left, max: r.max, src: r.src,
+            open: (c = ctx) => (id === 'tides-of-chaos' && hasSurge(c) ? surgeSheet(c) : known ? resSheet(c, id) : stockSheet(c, id)) });
+    }
+    return out;
+}
+function stockSheet(ctx, id) {
+    var _a, _b;
+    const r = (_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a[id];
+    if (!r)
+        return;
+    ctx.drawer.show({
+        title: r.n || ((_b = r.src) === null || _b === void 0 ? void 0 : _b.n) || 'Запас', sub: leftOf(r.left, r.max),
+        body: (box) => {
+            say(box, `${backWords(r)} Тратится умениями: они на вкладке «Бой» и в правой шторке (проведите пальцем влево).`.trim());
+            const f = fromLine(ctx, r.src ? [r.src] : []);
+            if (f)
+                box.append(f);
+            resFix(ctx, box, id, () => stockSheet(ctx, id));
+        },
+    });
+}
+function stockCell(r, onTap) {
+    const b = btn('p2-st', onTap);
+    b.dataset.res = r.id;
+    b.setAttribute('aria-label', `${r.n}: ${leftOf(r.left, r.max)}`);
+    const l = el('span', 'p2-l', r.n);
+    l.dataset.full = r.n;
+    b.append(l);
+    if (r.id === 'insp') {
+        const box = el('span', 'rs-left');
+        const star = el('i', 'pip pip-gem ' + resLook('insp') + ' p2-star');
+        if (!r.left)
+            star.classList.add('is-spent');
+        box.append(star);
+        b.classList.add('p2-insp');
+        b.append(box);
+    }
+    else
+        b.append(resPipsEl(r.id, { left: r.left, max: r.max, src: r.src }, 6));
+    if (!r.left)
+        b.classList.add('is-out');
+    return b;
+}
+function fitStockNames(box) {
+    var _a;
+    const fit = () => {
+        for (const l of (box.querySelectorAll('.p2-st > .p2-l'))) {
+            const full = l.dataset.full;
+            if (!full)
+                continue;
+            if (l.textContent !== full)
+                l.textContent = full;
+            const lh = parseFloat(getComputedStyle(l).lineHeight) || 12;
+            if (l.scrollWidth <= l.clientWidth + 1 && l.offsetHeight <= lh * 2 + 2)
+                continue;
+            const short = shortStock(full);
+            if (short)
+                l.textContent = short;
+        }
+    };
+    requestAnimationFrame(fit);
+    (_a = document.fonts) === null || _a === void 0 ? void 0 : _a.ready.then(() => requestAnimationFrame(fit));
+}
+function shelf(ctx) {
+    const list = stockList(ctx);
+    const n = list.length > STOCK_PLACES ? STOCK_PLACES - 1 : list.length;
+    return { shown: list.slice(0, n), rest: list.slice(n) };
+}
+function stocks(ctx) {
+    const box = el('div', 'p2-grid p2-stocks');
+    const { shown, rest } = shelf(ctx);
+    for (const r of shown)
+        box.append(stockCell(r, () => r.open()));
+    if (rest.length) {
+        const m = btn('p2-st p2-st-more', () => moreStocksSheet(ctx));
+        m.append(el('span', 'p2-l', 'Запасы'), el('span', 'p2-st-n', `ещё ${rest.length} ›`));
+        m.setAttribute('aria-label', `Остальные запасы: ещё ${rest.length}`);
+        box.append(m);
+    }
+    fitStockNames(box);
+    return box;
+}
+function moreStocksSheet(ctx) {
+    const deep = Object.create(ctx, { drawer: { value: Object.assign(Object.create(ctx.drawer), { show: ctx.drawer.push }) } });
+    ctx.drawer.show({
+        title: 'Ещё запасы', sub: 'возвращаются после отдыха',
+        body: (box) => {
+            const grid = el('div', 'p2-grid p2-stocks p2-stocks-all');
+            for (const r of shelf(ctx).rest)
+                grid.append(stockCell(r, () => r.open(deep)));
+            box.append(grid);
+            fitStockNames(grid);
+        },
+    });
+}
+const COND_SHOWN = 2;
+function navRow(ctx) {
+    var _a;
+    const row = el('div', 'p2-nav');
+    const rest = btn('p2-go p2-rest', () => restSheet(ctx));
+    rest.append(lineIcon('rest-long', 'p2-go-ic'), el('span', 'p2-go-t', 'Отдых'), el('span', 'p2-go-more', '›'));
+    const on = [...(((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.cond) || []).map((c) => CONDITIONS[c.id]), ctx.sheet.exh ? `Истощение ${ctx.sheet.exh}` : ''].filter(Boolean);
+    const cond = btn('p2-go p2-cond', () => condSheet(ctx));
+    const ct = el('span', 'p2-go-t');
+    ct.append(el('span', 'p2-go-n', 'Состояния'));
+    if (on.length) {
+        cond.classList.add('has-on');
+        const more = on.length - COND_SHOWN;
+        ct.append(el('span', 'p2-go-h', on.slice(0, COND_SHOWN).join(', ') + (more > 0 ? `, ещё ${more}` : '')));
+        cond.setAttribute('aria-label', `Состояния: ${on.join(', ')}`);
+    }
+    cond.append(lineIcon('cond', 'p2-go-ic'), ct, el('span', 'p2-go-more', '›'));
+    row.append(rest, cond);
+    return row;
+}

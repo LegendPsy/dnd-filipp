@@ -1197,7 +1197,7 @@ function deathPips(d) {
 }
 
 /** Имя действующего эффекта. @param {any} ctx @param {any} a */
-function actName(ctx, a) {
+export function actName(ctx, a) {
   if (a.src === 'other') return a.spell ? ctx.rules.spells.get(a.spell)?.n || a.spell : a.n || 'Эффект';
   if (a.src === 'spell') return ctx.rules.spells.get(a.id)?.n || a.id;
   if (a.src === 'basic' && a.id === 'ready' && a.opts?.spell) return `Подготовка: ${ctx.rules.spells.get(a.opts.spell)?.n || a.opts.spell}`;

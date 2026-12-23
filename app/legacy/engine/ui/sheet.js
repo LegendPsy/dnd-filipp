@@ -22,6 +22,7 @@ import { boostModel, rollQuery, withOn, afterItems, AFTER_EVENT } from './tray-b
 import { historySheet, historyName } from './history.js';
 import { enablePress } from './press.js';
 import { mountCharacter } from './tabs/character.js';
+import { mountCharacter2 } from './tabs/character2.js';
 import { mountTalk } from './tabs/talk.js';
 import { mountBag } from './tabs/bag.js';
 import { mountGear } from './tabs/gear.js';
@@ -34,7 +35,7 @@ import { growSheet } from './grow.js';
 import { fitLabels } from './tabs/parts.js';
 import { mountTabOrder } from './tab-order.js';
 export const TABS = [
-    { id: 'char', n: 'Персонаж', icon: 'tab-char', mount: mountCharacter, top: helpTop('char') },
+    { id: 'char', n: 'Персонаж', icon: 'tab-char', mount: (pane, ctx) => (isV2() ? mountCharacter2(pane, ctx) : mountCharacter(pane, ctx)), top: helpTop('char') },
     { id: 'talk', n: 'Отыгрыш', icon: 'tab-talk', mount: mountTalk, calm: true, top: helpTop('talk'), back: 'char' },
     { id: 'fight', n: 'Бой', icon: 'tab-fight', mount: mountFight, top: fightTop },
     { id: 'field', n: 'Поле боя', icon: 'tab-field', mount: mountField, fight: true, archived: true },
