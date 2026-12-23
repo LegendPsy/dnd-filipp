@@ -831,7 +831,8 @@ export function drawBoost(zone, m, act) {
 
   /** Тихая ячейка «После броска можно»: строки нажимаются, описание в зоне лотка. @param {Array<{n: string, cost: string, text: string, src?: any}>} list */
   function afterBox(list) {
-    const box = el('div', 'tb-after');
+    // tb-later: «Бросок на листе» (версия 2.0) прячет эту ячейку, когда кубики легли — там это уже плитки «Можно ещё»
+    const box = el('div', 'tb-after tb-later');
     box.append(el('p', 'tb-after-h', 'После броска можно'));
     for (const a of list) {
       const row = btn('tb-after-r', () => { const c0 = ZONE_CTX.get(zone) || { rules: m?.rules, sheet: m?.sheet }; read(zone, { title: a.n, sub: a.cost ? `после броска · тратит: ${a.cost}` : 'после броска', text: a.text || 'Предложит себя после броска.', origin: a.src ? actOrigin(c0, { src: a.src }, a.n) : undefined, kind: true }, m?.rules); });

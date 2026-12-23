@@ -12,7 +12,8 @@ import { formNow } from '../form.js';
 import { acSheet } from './ac.js';
 import { gearIcon } from '../magic.js';
 import { whoEditSheet } from '../who-edit.js';
-import { uiVer, setUiVer } from '../ver.js';
+import { uiVer, setUiVer, isV2, onUiVer } from '../ver.js';
+import { rollWay, setRollWay } from '../roll-way.js';
 
 /** Из чего сложен класс доспеха. @param {any} s */
 export function acWhy(s) {
@@ -175,6 +176,7 @@ export function settingsSheet(ctx) {
       const save = ctx.save;
       if (save) box.append(saveBlock(save));
       box.append(verBlock(ctx));
+      box.append(rollBlock());
       if (ctx.setCoins) box.append(tabsBlock(ctx));
       const who = btn('menu-go set-who', () => whoEditSheet(ctx));
       who.textContent = 'Имя и портрет';
@@ -223,6 +225,47 @@ function verBlock(ctx) {
   }
   paint();
   wrap.append(row, hint);
+  return wrap;
+}
+
+/**
+ * Как бросается кубик в версии 2.0 (Алексей 2026-12-23: «в двух вариантах, чтобы в настройках был выбор для игроков:
+ * с возможностью бросить кубик самому и без возможности»). Блок виден, пока включена «Версия 2.0»: в нынешнем виде
+ * бросок идёт в лоток, как раньше. Выбор помнит устройство (engine/ui/roll-way.js).
+ */
+function rollBlock() {
+  const wrap = el('div', 'set-roll');
+  wrap.append(el('h3', 'set-h', 'Бросок кубика'));
+  const row = el('div', 'set-pick');
+  /** @type {[import('../roll-way.js').RollWay, string, string][]} */
+  const opts = [
+    ['auto', 'Сразу результат', 'Нажали бросок: кубик сам вылетает из-под пальца и падает, итог сразу на экране. Преимущество и умения применяются уже к лежащему кубику.'],
+    ['self', 'Бросаю сам', 'Кубик ждёт в руке: смахните его пальцем или просто нажмите. До броска можно выбрать преимущество и умения.'],
+  ];
+  const hint = el('p', 'set-say');
+  const paint = () => {
+    const v = rollWay();
+    for (const b of /** @type {HTMLElement[]} */ ([...row.children])) {
+      const on = b.dataset.v === v;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-pressed', String(on));
+    }
+    hint.textContent = (opts.find((o) => o[0] === v) || opts[0])[2];
+  };
+  for (const [v, n] of opts) {
+    const b = btn('set-btn set-pick-b set-roll-b', () => { setRollWay(v); paint(); });
+    b.dataset.v = v;
+    b.textContent = n;
+    row.append(b);
+  }
+  paint();
+  wrap.append(row, hint);
+  // версию переключили здесь же, в «Настройках»: блок появляется и уходит сразу
+  wrap.hidden = !isV2();
+  const off = onUiVer(() => {
+    if (!wrap.isConnected) { off(); return; }
+    wrap.hidden = !isV2();
+  });
   return wrap;
 }
 
