@@ -18,7 +18,6 @@ import { actsOf } from './drawer.js';
 import { leftOf } from './res.js';
 import { modeSwitch } from './modes.js';
 import { lineIcon } from './icons.js';
-import { leftOf } from './res.js';
 import { itemSheet } from './tabs/bag.js';
 import { noLine } from './tabs/fight.js';
 import { descSheet, hasDesc } from './desc.js';
