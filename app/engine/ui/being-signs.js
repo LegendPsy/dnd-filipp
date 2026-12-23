@@ -124,3 +124,6 @@ export const beingSign = (id, type) => BY_ID.find(([, re]) => re.test(id))?.[0] 
 
 /** SVG-знак существа. @param {string} id @param {string} [type] */
 export const beingGlyph = (id, type) => `<svg viewBox="0 0 512 512" aria-hidden="true">${GLYPH[beingSign(id, type)]}</svg>`;
+
+/** След лапы: знак звериного сердца хитов (top.js hpSeal). */
+export const pawGlyph = () => `<svg viewBox="0 0 512 512" aria-hidden="true">${GLYPH['paw-print']}</svg>`;

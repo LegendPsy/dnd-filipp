@@ -5,6 +5,7 @@
 // Каждое действие: проверить, можно ли (и если нельзя — сказать, что сделать), заплатить (время хода, ячейка,
 // ресурс, заряды, компонент), изменить героя, бросить кости, выдать события.
 
+import { compFor } from './comp.js';
 import * as D from '../format/dict.js';
 import { average } from '../format/formula.js';
 import { castOf } from '../format/hero.js';
@@ -896,7 +897,7 @@ function afterKind(a) {
 export function wayOf(c, rec, way) {
   const list = rec.eff.pick;
   if (!list.some((/** @type {any} */ w) => w.id === way)) {
-    c.no('need', `«${rec.n}»: какой вариант?`, { need: { field: 'way', n: 'Вариант', from: list.map((/** @type {any} */ w) => w.id), words: Object.fromEntries(list.map((/** @type {any} */ w) => [w.id, w.n])) } });
+    c.no('need', `«${rec.n}»: ${rec.eff.ask || 'какой вариант?'}`, { need: { field: 'way', n: 'Вариант', from: list.map((/** @type {any} */ w) => w.id), words: Object.fromEntries(list.map((/** @type {any} */ w) => [w.id, w.n])) } });
   }
   return way;
 }
@@ -995,10 +996,13 @@ export function cast(c, cmd) {
     const bookCls = rec.lvl > 0 ? sh.spellcasting.find((/** @type {any} */ x) => sh.book?.[x.cls]?.includes(rec.id)) : null;
     if (rit?.book) mine.push(rit.entry);
     if (!mine.length) {
-      if (bookCls) c.no('not-prepared', rec.ritual ? `«${rec.n}» в книге, но не подготовлено. Подготовьте его после продолжительного отдыха или наложите ритуалом` : `«${rec.n}» в книге, но не подготовлено. Подготовьте его после продолжительного отдыха`, { go: 'rest.long' });
+      // после долгого отдыха, пока день не начался, подготовить можно прямо сейчас
+      const prepNow = c.st.prepOpen ? 'Его ещё можно подготовить: день не начался' : 'Подготовьте его после долгого отдыха';
+      const prepGo = c.st.prepOpen ? 'prep.set' : 'rest.long';
+      if (bookCls) c.no('not-prepared', `«${rec.n}» в книге, но не подготовлено. ${prepNow}${rec.ritual ? ' или наложите ритуалом' : ''}`, { go: prepGo });
       const prepCls = sh.spellcasting.find((/** @type {any} */ x) => x.prep && rec.lists.includes(castOf(rules, x.cls, sh.subs[x.cls])?.list));
       if (prepCls && sh.book?.[prepCls.cls] && rec.lvl > 0) c.no('not-in-book', `«${rec.n}» нет в книге заклинаний. Перепишите его в книгу, потом подготовьте`, { go: 'book.copy' });
-      if (prepCls && rec.lvl > 0) c.no('not-prepared', `«${rec.n}» не подготовлено. Подготовьте его после продолжительного отдыха`, { go: 'rest.long' });
+      if (prepCls && rec.lvl > 0) c.no('not-prepared', `«${rec.n}» не подготовлено. ${prepNow}`, { go: prepGo });
       c.no('not-known', `«${rec.n}» нет среди заклинаний героя`);
     }
     // заклинание класса с магией договора (колдун) по умолчанию — ячейкой договора
@@ -1175,23 +1179,37 @@ export function cast(c, cmd) {
       c.no('need-weapon', `«${rec.n}» бьёт рукопашным оружием: возьмите его в руку в «Экипировке»`, { go: 'item.wear' });
     }
   }
+  // заклинание на оружие в руке (Дубинка: дубинка или боевой посох): без такого оружия оно ни на что не ляжет
+  const only = ready ? [] : (rec.eff?.mods || []).filter((/** @type {any} */ m) => m.k === 'weapon.die' && String(m.if || '').startsWith('with:')).flatMap((/** @type {any} */ m) => m.if.slice(5).split('|'));
+  if (only.length && !(c.h.bag?.items || []).some((/** @type {any} */ x) => {
+    if (!['main', 'off', 'both'].includes(x.eq)) return false;
+    const of = c.rules.items.get(x.id)?.base?.of;
+    return only.includes(x.id) || only.includes(x.base) || (Array.isArray(of) && of.length === 1 && only.includes(of[0]));
+  })) {
+    const words = only.map((/** @type {string} */ id) => `«${c.rules.items.get(id)?.n || id}»`).join(' или ');
+    c.no('need-weapon', `«${rec.n}» ложится только на оружие в руке: ${words}. Возьмите его в руку в «Экипировке»`, { go: 'item.wear' });
+  }
   // время хода
   if (!c.viaAct && (via !== 'ritual' || cmd.quick)) c.spend(time, { spell: { lvl: rec.lvl, time } });
 
   // компонент с ценой: вещь должна быть в сумке; золото не списывается (правило мастера и книга),
   // вещь тратится, только если заклинание её расходует
   // у заклинания-удара (Громовой клинок) компонент — само оружие в руке: его проверяет атака
-  if (rec.mat?.gp && !c.viaAct && !rec.grant) {
+  // дешевле золотой — это не драгоценность, а само оружие для взмаха (Удар стального ветра): лишь бы оно было
+  if (rec.mat?.gp && rec.mat.gp < 1 && !c.viaAct && !rec.grant) {
+    if (!(c.h.bag?.items || []).some((/** @type {any} */ x) => c.rules.items.get(x.id ?? '')?.weapon?.range === 'melee')) c.no('need-weapon', `«${rec.n}» требует взмаха рукопашным оружием: добавьте его в сумку`, { go: 'item.add' });
+  } else if (rec.mat?.gp && !c.viaAct && !rec.grant) {
     const items = c.h.bag?.items || [];
-    // вещь, отмеченная компонентом этого заклинания, берётся сама; иначе игрок выбирает в сумке
+    // вещь, отмеченная компонентом этого заклинания, берётся сама; иначе вопрос: подходящее из сумки (from), остальное
+    // отдельно (rest) — его берут, только если разрешил мастер; 'gm' — мастер разрешил обойтись без компонента
     const uid = opts.comp ?? items.find((/** @type {any} */ x) => x.comp === rec.id)?.uid;
     if (uid === undefined) {
-      const from = items.filter((/** @type {any} */ x) => x.eq === undefined).map((/** @type {any} */ x) => x.uid);
-      c.no('need', `Нужен компонент стоимостью ${rec.mat.gp} зм: выберите его в сумке`, { need: { field: 'comp', n: `Компонент не дешевле ${rec.mat.gp} зм`, from }, go: 'bag' });
+      const { fit, rest } = compFor(rec, items, c.rules);
+      c.no('need', `Нужен компонент: ${rec.mat.what || 'вещь'} не дешевле ${rec.mat.gp} зм`, { need: { field: 'comp', n: `Компонент не дешевле ${rec.mat.gp} зм`, spell: rec.id, from: [...fit, 'gm'], rest }, go: 'bag' });
     }
     const it = items.find((/** @type {any} */ x) => x.uid === uid);
-    if (!it) c.no('no-comp', `Компонента стоимостью ${rec.mat.gp} зм в сумке нет. Добавьте его в сумку`, { go: 'item.add' });
-    if (rec.mat.eat) {
+    if (!it && uid !== 'gm') c.no('no-comp', `Компонента стоимостью ${rec.mat.gp} зм в сумке нет. Добавьте его в сумку`, { go: 'item.add' });
+    if (it && rec.mat.eat) {
       if ((it.n ?? 1) > 1) it.n -= 1;
       else c.h.bag.items = items.filter((/** @type {any} */ x) => x !== it);
       c.emit('item.spend', { uid, n: 1 });
@@ -2988,7 +3006,7 @@ function ifGo(c, cond) {
  */
 function formPick(c, raw, view, id) {
   const f = view?.form || {};
-  const ok = (/** @type {any} */ x) => x.type === (raw.form.from?.type ?? x.type) && (x.cr ?? 0) <= (f.cr ?? 0) &&
+  const ok = (/** @type {any} */ x) => x.type === (raw.form.from?.type ?? x.type) && x.cr !== null && (x.cr ?? 0) <= (f.cr ?? 0) &&
     (f.swim || !x.speed?.swim) && (f.fly || !x.speed?.fly) && (!raw.form.from?.only || raw.form.from.only.includes(x.id));
   if (!id) {
     const from = [...c.rules.creatures.values()].filter(ok).map((/** @type {any} */ x) => x.id);
@@ -2997,6 +3015,7 @@ function formPick(c, raw, view, id) {
   const x = c.rules.creatures.get(id);
   if (!x) c.no('none', 'Такого существа нет в правилах');
   if (x.type !== (raw.form.from?.type ?? x.type)) c.no('form-type', 'Этот облик — только зверь');
+  if (x.cr === null) c.no('form-type', `«${x.n}» — призванное существо, а не зверь, которого можно увидеть`);
   if ((x.cr ?? 0) > (f.cr ?? 0)) c.no('form-cr', `«${x.n}» слишком сильный: можно с показателем опасности до ${f.cr}`);
   if (x.speed?.swim && !f.swim) c.no('form-swim', 'Зверя с плаванием можно с 4 уровня');
   if (x.speed?.fly && !f.fly) c.no('form-fly', 'Зверя с полётом можно с 8 уровня');
@@ -3027,12 +3046,13 @@ export function spellFormPick(c, rec, id) {
   const fits = (/** @type {any} */ x) => (!f.from?.type || x.type === f.from.type) && !(f.from?.not || []).includes(x.type) && (!f.from?.only || f.from.only.includes(x.id));
   const what = f.from?.type ? (D.CREATURE_TYPES[f.from.type] || 'существо').toLowerCase() : 'существо';
   if (!id) {
-    const from = [...c.rules.creatures.values()].filter((x) => fits(x) && (x.cr ?? 0) <= max).map((x) => x.id);
+    const from = [...c.rules.creatures.values()].filter((x) => fits(x) && x.cr !== null && (x.cr ?? 0) <= max).map((x) => x.id);
     c.no('need', 'В кого превратиться?', { need: { field: 'creature', n: `${what[0].toUpperCase()}${what.slice(1)} с показателем опасности до ${max}`, from } });
   }
   const x = c.rules.creatures.get(id);
   if (!x) c.no('none', 'Такого существа нет в правилах');
   if (!fits(x)) c.no('form-type', f.from?.type ? `«${rec.n}» превращает только в такой вид: ${what}` : `«${rec.n}» не превращает в ${(D.CREATURE_TYPES[x.type] || x.type).toLowerCase()}`);
+  if (x.cr === null) c.no('form-type', `«${x.n}» — призванное существо без показателя опасности: в него не превратиться`);
   if ((x.cr ?? 0) > max) c.no('form-cr', `«${x.n}» слишком сильный: можно с показателем опасности до ${max} (ваш уровень)`);
 }
 

@@ -7,6 +7,8 @@
 import { el, btn, say } from './tabs/parts.js';
 import { coins, num } from './words.js';
 import { findExact } from './tabs/bag.js';
+import { tileOf, tileEl } from './tile.js';
+import { pickList } from './picks.js';
 import { descNames } from './desc.js';
 import { normCode, showCode, cardOf, PARTY_KEY, PARTY_MAX } from '../store/party.js';
 
@@ -487,29 +489,19 @@ export function mountParty(app, ctx, link) {
         const mine = (ctx.hero.bag?.items || []).filter((/** @type {any} */ it) => !it.eq && !it.hid && !it.curse);
         if (mine.length) {
           box.append(el('h3', 'party-h', 'Из своей сумки'));
-          const list = el('div', 'party-pick');
-          for (const it of mine) {
+          box.append(pickList('party.bag', mine.map((/** @type {any} */ it) => {
             const name = it.id !== undefined ? ctx.rules.items?.get?.(it.id)?.n || it.id : it.name;
-            const b = btn('party-pick-b', () => change({ stock: { k: it.id ?? 'n:' + String(name).toLowerCase(), ...(it.id !== undefined ? { id: it.id } : {}), name, d: 1 }, note: `${name} — из своей сумки в запасы` }, () => {
+            const t = tileEl(tileOf(ctx, { kind: 'item', it }), () => change({ stock: { k: it.id ?? 'n:' + String(name).toLowerCase(), ...(it.id !== undefined ? { id: it.id } : {}), name, d: 1 }, note: `${name} — из своей сумки в запасы` }, () => {
               ctx.play({ t: 'item.drop', uid: it.uid, n: 1 });
               ctx.redraw();
-            }));
-            b.append(el('span', '', name), el('small', '', `у вас ${it.n ?? 1}`));
-            list.append(b);
-          }
-          box.append(list);
+            }), { cls: 'party-pick-b' });
+            return { el: t, n: name };
+          })));
         }
         // нашли: частое из правил
         box.append(el('h3', 'party-h', 'Партия нашла'));
-        const list = el('div', 'party-pick');
-        for (const id of QUICK) {
-          const n = ctx.rules.items?.get?.(id)?.n;
-          if (!n) continue;
-          const b = btn('party-pick-b', () => change({ stock: { k: id, id, name: n, d: 1 }, note: `партия нашла: ${n}` }));
-          b.append(el('span', '', n), el('small', '', '+1'));
-          list.append(b);
-        }
-        box.append(list);
+        box.append(pickList('party.quick', QUICK.map((id) => ctx.rules.items?.get?.(id)).filter(Boolean).map((/** @type {any} */ rec) => (
+          { el: tileEl(tileOf(ctx, { kind: 'ware', rec }), () => change({ stock: { k: rec.id, id: rec.id, name: rec.n, d: 1 }, note: `партия нашла: ${rec.n}` }), { cls: 'party-pick-b' }), n: rec.n }))));
         const own = el('div', 'party-own ctl-row');
         const inp = /** @type {HTMLInputElement} */ (el('input', 'party-in'));
         inp.placeholder = 'Своё название';

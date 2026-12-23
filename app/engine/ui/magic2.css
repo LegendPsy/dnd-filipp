@@ -100,10 +100,3 @@ button.m2-gh.is-quiet { position: relative; z-index: 1; box-sizing: content-box;
 .m2-tab.is-on .m2-tab-n { color: var(--c-accent); }
 @media (prefers-reduced-motion: reduce) { .mg2, .m2-tab { transition: none; } }
 
-/* вход на «Бое» (tabs/fight.js): третий переход «Все умения» рядом с «На меня наложили…» и «Состояния».
-   Три перехода в ряд: значки и поля чуть меньше, слова те же. */
-.fight .ft-foot.is-three { gap: 5px; }
-.fight .ft-foot.is-three .ft-basic { padding: 3px 4px; gap: 3px; }
-.fight .ft-foot.is-three .ft-basic-ic { width: 18px; height: 18px; }
-.fight .ft-foot.is-three .ft-basic-n { font-size: clamp(11px, 3.1vw, 13px); overflow-wrap: normal; }
-.ft-basic-ic.mg-ic svg { width: 100%; height: 100%; }

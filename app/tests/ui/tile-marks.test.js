@@ -119,7 +119,7 @@ async function open(b, hero) {
 
 /** Открыть правую шторку версии 2.0 «Умения и магия» (magic2.js: один лист) входом с «Боя». @param {import('playwright').Page} page */
 async function openMagic(page) {
-  await page.locator('.ft-foot .ft-allmg').tap();
+  await page.locator('.foot-all').tap();
   await page.locator('.mg2-layer.is-open').waitFor();
   // шторка ещё въезжает: нажатие по плитке в этот миг заставило бы браузер проверки прокрутить лист вбок
   await page.waitForTimeout(450);
@@ -274,6 +274,9 @@ for (const hero of ['', 'wiz20', 'monk20', 'art20', 'druid']) {
 test('знак концентрации один и тот же на плитке, в шапке и тексте описания и в строке «Держу»', async () => {
   // друидка стенда держит «Призыв духа зверя»: строка «Держу» есть сразу
   const { ctx, page, errors } = await open(v2, 'druid');
+  // на экране 760 ряд с её плиткой-концентрацией не помещается: берём высоту настоящего телефона
+  await page.setViewportSize({ width: W, height: 844 });
+  await page.locator('.fight .ft-card.has-conc').first().waitFor();
   /** Рисунок и цвет знака без размера. @param {Element} e */
   const conc = (e) => { const cs = getComputedStyle(e); return [e.innerHTML.replace(/ class="[^"]*"/g, ''), cs.stroke, cs.fill, e.getAttribute('viewBox')].join('|'); };
   const held = await page.locator('.fight .ft-now.is-conc .ft-conc-g svg').evaluate(conc);
@@ -374,7 +377,11 @@ test('версия 2.0: потратили запас — знак в описа
   // остаток у шапки больше не повторяется значком без слов
   assert.equal(await page.locator('.drawer-sub .rs-left').count(), 0);
   await page.locator('.drawer-acts .use-btn').tap();
-  await page.waitForTimeout(500);
+  // применили — карточка закрылась сама (Алексей 2026-12-23); открываем её снова
+  await page.locator('.drawer-layer').waitFor({ state: 'hidden' });
+  await tile.tap();
+  await page.locator('.drawer.is-in').waitFor();
+  await page.waitForTimeout(350);
   const after = page.locator('.drawer-marks .card-mk[data-k="left"]');
   assert.match((await after.textContent()) || '', /потрачено/);
   assert.equal(await after.locator('.pip.is-spent').count(), 1);

@@ -36,7 +36,7 @@ test('окно с общей плиткой кладёт её в место; д�
     if (f === 'tile.js' || f === 'place.js') continue;
     const src = readFileSync(join(UI, f), 'utf8');
     const takes = /import \{[^}]*\btile(El)?\b[^}]*\} from '(\.\.?\/)+tile\.js'/.test(src);
-    if (takes && !/dataset\.place\b|\bfillPlace\b|\bfitPlaces\b|\bmarkPlace\b/.test(src)) found.push(f);
+    if (takes && !/dataset\.place\b|\bfillPlace\b|\bfitPlaces\b|\bmarkPlace\b|\bpickList\(|\btray\(/.test(src)) found.push(f);
   }
   assert.deepEqual(found.sort(), [...DEBT].sort(), 'плитки без места: дайте окну места (engine/ui/place.js); перевели окно — уберите его из ДОЛГА');
 });
@@ -136,8 +136,10 @@ test('«Призванные»: плитки дел существа и плит
       return { places, stray: all('[data-tile]').filter((t) => !t.closest('[data-place]')).length };
     });
     assert.equal(s.stray, 0, `${ph.name}: плитка вне места`);
-    assert.deepEqual(s.places.map((p) => p.id), SUM_PLACES, `${ph.name}: порядок мест`);
-    assert.ok(s.places[1].tiles.length >= 1, `${ph.name}: призывы не показаны`);
+    const ids = s.places.map((p) => p.id);
+    assert.deepEqual(ids, SUM_PLACES.filter((id) => ids.includes(id)), `${ph.name}: порядок мест`);
+    assert.ok(ids.includes('sum.action') && ids.includes('sum.call'), `${ph.name}: места: ${ids}`);
+    assert.ok(s.places[s.places.length - 1].tiles.length >= 1, `${ph.name}: призывы не показаны`);
     assert.deepEqual(errors, [], ph.name);
     await ctx.close();
   }

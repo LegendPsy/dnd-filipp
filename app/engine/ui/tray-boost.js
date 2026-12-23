@@ -9,6 +9,7 @@
 // Что подходит именно к этому броску, ядро решает само: каждое умение примеряется на копии героя, и если от него
 // у этого броска меняется преимущество, помеха, прибавка костью или наименьшее на к20, оно в списке.
 
+import { upLine } from './up-line.js';
 import { play } from '../core/journal.js';
 import { derive } from '../core/derive.js';
 import { rollInfo } from '../core/rolls.js';
@@ -927,15 +928,14 @@ export function drawBoost(zone, m, act) {
     markInto(body, String(it.text || ''));
     const row = el('div', 'tb-desc-go');
     const no = el('p', 'tb-no');
-    const back = btn('tb-back', again);
-    back.textContent = 'Назад';
+    const back = zoneUp(again);
     const go = btn('tb-apply', () => {
       const r = on ? act.drop(it.key) : act.apply(it);
       if (r) no.textContent = r;
     });
     go.textContent = on ? 'Отменить' : it.spend ? 'Добавить' : 'Применить';
-    row.append(back, go);
-    zone.append(head, body, no, row);
+    row.append(go);
+    zone.append(back, head, body, no, row);
   }
 }
 
@@ -950,6 +950,13 @@ export function drawBoostDone(zone, m) {
   zone.append(el('p', 'tb-calm', used.length ? `В этом броске: ${used.join(', ')}` : 'Бросок сделан'));
 }
 
+/** Шаг назад из описания в окне броска: та же строка «‹ откуда пришли», что у карточек. @param {() => void} onTap @param {string} [from] */
+function zoneUp(onTap, from = 'К броску') {
+  const { b, say } = upLine('tb-back', onTap);
+  say(from);
+  return b;
+}
+
 /**
  * Чтение прямо в зоне лотка (лоток лежит поверх шторок, поэтому справка открывается здесь, а не шторкой):
  * прошлый вид откладывается целиком, «Назад» возвращает ровно его. Слова в тексте тоже нажимаются — шаг глубже.
@@ -958,6 +965,7 @@ export function drawBoostDone(zone, m) {
 export function read(zone, d, rules) {
   readLinks(zone, rules);
   const prev = [...zone.childNodes];
+  const from = zone.querySelector(':scope > .tb-desc-h > .tb-desc-n')?.textContent || undefined;
   const wasDesc = zone.classList.contains('is-desc');
   zone.replaceChildren();
   zone.classList.add('is-desc');
@@ -969,14 +977,12 @@ export function read(zone, d, rules) {
   const og = originBox(ZONE_CTX.get(zone) || { rules }, d.origin, d.title, !!d.kind);
   if (og) body.append(og);
   markInto(body, d.text, d.ref ? { self: d.ref } : {});
-  const row = el('div', 'tb-desc-go');
-  const back = btn('tb-back tb-read-back', () => {
+  const back = zoneUp(() => {
     zone.replaceChildren(...prev);
     zone.classList.toggle('is-desc', wasDesc);
-  });
-  back.textContent = 'Назад';
-  row.append(back);
-  zone.append(head, body, row);
+  }, from);
+  back.classList.add('tb-read-back');
+  zone.append(back, head, body);
   zone.scrollTop = 0;
 }
 
@@ -1188,18 +1194,17 @@ export function drawAfter(zone, list, apply) {
     markInto(body, it.text || it.what);
     const no = el('p', 'tb-no');
     const row = el('div', 'tb-desc-go');
-    const back = btn('tb-back', () => {
+    const back = zoneUp(() => {
       zone.replaceChildren(...prev);
       zone.className = cls;
     });
-    back.textContent = 'Назад';
     const go = btn('tb-apply', () => {
       const r = apply(it);
       if (r) no.textContent = r;
     });
     go.textContent = 'Применить';
-    row.append(back, go);
-    zone.append(head, body, no, row);
+    row.append(go);
+    zone.append(back, head, body, no, row);
     zone.scrollTop = 0;
   }
 }

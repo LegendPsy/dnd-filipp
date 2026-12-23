@@ -20,6 +20,7 @@
 import { CONDITIONS } from '../../format/dict.js';
 import { signed, ABILITY_OF } from '../words.js';
 import { lineIcon } from '../icons.js';
+import { footRow, footBtn, condBtn, allBtn } from '../foot.js';
 import { el, btn, say } from './parts.js';
 import { shortStock } from '../../../texts/ru/short-names.js';
 import { resLook, resPipsEl, leftOf } from '../res.js';
@@ -32,8 +33,9 @@ import { derive, PACT_RES } from '../../core/derive.js';
 import { actName, backWords } from './fight.js';
 import {
   vitList, abilityList, quietList, defGroups, defTag, defName, profGroups,
-  magSheet, defSheet, profsSheet, restSheet, condSheet, resSheet, resList,
+  magSheet, defSheet, profsSheet, resSheet, resList,
 } from './character.js';
+import { restSheet } from '../rest.js';
 
 /**
  * @param {HTMLElement} pane
@@ -450,29 +452,12 @@ function moreStocksSheet(ctx) {
 
 // ——— переходы ———
 
-/** Сколько включённых состояний названо на самой кнопке; остальные — словом «ещё N» (все они в окне). */
-const COND_SHOWN = 2;
+/** После отдыха ничего не спрашиваем, а тихо пишем на кнопке «Отдых»: выбор ещё открыт. @param {any} ctx */
+const restOpen = (ctx) => !!(ctx.hero.state?.prepOpen || ctx.hero.state?.modesOpen?.length);
 
-/**
- * Нижняя строка: «Отдых» и «Состояния». Тот же вид, что у нижней строки «Боя», «Состояния» на том же месте.
- * Включённые состояния названы на кнопке (до двух строк, высота кнопки от этого не меняется).
- * @param {any} ctx
- */
+/** Нижний ряд: переходы общей деталью (foot.js), «Состояния» и «Все умения» те же и на тех же местах, что на «Бое». @param {any} ctx */
 function navRow(ctx) {
-  const row = el('div', 'p2-nav');
-  const rest = btn('p2-go p2-rest', () => restSheet(ctx));
-  rest.append(lineIcon('rest-long', 'p2-go-ic'), el('span', 'p2-go-t', 'Отдых'), el('span', 'p2-go-more', '›'));
-  const on = [...(ctx.hero.state?.cond || []).map((/** @type {any} */ c) => CONDITIONS[c.id]), ctx.sheet.exh ? `Истощение ${ctx.sheet.exh}` : ''].filter(Boolean);
-  const cond = btn('p2-go p2-cond', () => condSheet(ctx));
-  const ct = el('span', 'p2-go-t');
-  ct.append(el('span', 'p2-go-n', 'Состояния'));
-  if (on.length) {
-    cond.classList.add('has-on');
-    const more = on.length - COND_SHOWN;
-    ct.append(el('span', 'p2-go-h', on.slice(0, COND_SHOWN).join(', ') + (more > 0 ? `, ещё ${more}` : '')));
-    cond.setAttribute('aria-label', `Состояния: ${on.join(', ')}`);
-  }
-  cond.append(lineIcon('cond', 'p2-go-ic'), ct, el('span', 'p2-go-more', '›'));
-  row.append(rest, cond);
-  return row;
+  const rest = footBtn('foot-rest', lineIcon('rest-long'), 'Отдых', () => restSheet(ctx), restOpen(ctx) ? 'есть выбор' : '');
+  if (restOpen(ctx)) rest.setAttribute('aria-label', ctx.hero.state.prepOpen ? 'Отдых: можно сменить заклинания на день' : 'Отдых: можно сменить выбор');
+  return footRow(rest, condBtn(ctx), allBtn(ctx));
 }

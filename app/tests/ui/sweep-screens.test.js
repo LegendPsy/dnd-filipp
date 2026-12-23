@@ -203,7 +203,7 @@ test('выбирать не из чего: окно говорит почему 
   // впишите в книгу два заклинания 3 круга — выбор появляется, записка уходит
   await page.locator('.drawer').last().locator('.go', { hasText: 'Готово' }).click();
   await page.locator('.gr-q', { hasText: 'Книга заклинаний' }).locator('.gr-pick').click();
-  for (let i = 0; i < 2; i++) await page.locator('.drawer').last().locator('.gr-opt:not(.is-on)', { hasText: '3 круг' }).first().click();
+  for (let i = 0; i < 2; i++) await page.locator('.drawer').last().locator('[data-sec="3"] .gr-opt:not(.is-on)').first().click();
   await page.locator('.drawer').last().locator('.go', { hasText: 'Готово' }).click();
   await page.locator('.gr-q', { hasText: 'Фирменное' }).locator('.gr-pick').click();
   await page.locator('.drawer').last().locator('.gr-opt').first().waitFor();

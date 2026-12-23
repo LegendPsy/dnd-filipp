@@ -1,12 +1,15 @@
 // Облик зверя на экранах (волна 1): Дикий облик и любой облик ядра (state.form). «Лист боя, изменённый под облик»:
 // на «Бою» хиты и класс доспеха зверя, атаки зверя, полоса «В облике» со шторкой зверя и «Вернуть свой облик».
+// Стать зверем: плитка умения («Дикий облик») открывает описание, в нём кнопка «Выбрать облик»: описание закрывается,
+// открывается окно выбора (enterSheet). Тем же окном выбирают существо для «Дикого спутника» (creatureSheet).
 // Выбор зверя — список с поиском по имени, показателем опасности, хитами и движением (вопрос ядра need: creature).
 // Экран ничего не считает: облик ведёт ядро (form.enter через умение, form.leave), лист зверя — derive (sheet.form).
 
-import { resPipsEl } from './res.js';
 import { ABILITY_NAMES, ABILITIES } from '../format/dict.js';
 import { el, btn, say } from './tabs/parts.js';
-import { signed, plural } from './words.js';
+import { signed, plural, MOVE_WORDS } from './words.js';
+import { tileOf, tileEl } from './tile.js';
+import { pickList } from './picks.js';
 
 /** Облик сейчас (лист зверя), если он есть. @param {any} ctx */
 export function formNow(ctx) {
@@ -22,12 +25,11 @@ export function crText(cr) {
 
 /** «ходит 40, плавает 30, летает 60». @param {Record<string, number>} sp */
 function moveText(sp) {
-  const w = { walk: 'ходит', swim: 'плавает', fly: 'летает', climb: 'лазает', burrow: 'копает' };
-  return Object.entries(sp || {}).filter(([, v]) => typeof v === 'number' && v > 0).map(([k, v]) => `${/** @type {any} */ (w)[k] || k} ${v}`).join(', ');
+  return Object.entries(sp || {}).filter(([, v]) => typeof v === 'number' && v > 0).map(([k, v]) => `${MOVE_WORDS[k] || k} ${v}`).join(', ');
 }
 
 /** «Осталось 2 ч» по state.form.left ('7200 s', '2 h', '9 min'). @param {any} ctx */
-function leftText(ctx) {
+export function leftText(ctx) {
   const left = String(ctx.hero.state?.form?.left || '');
   const m = /^(\d+(?:\.\d+)?) (\w+)$/.exec(left);
   if (!m) return '';
@@ -41,22 +43,14 @@ function leftText(ctx) {
 }
 
 /**
- * Полоса «В облике»: имя зверя, сколько осталось; нажатие — шторка зверя. Нет облика — ничего.
+ * Полоса «В облике»: имя зверя, сколько осталось; нажатие — шторка зверя. Нет облика — ничего: стать зверем можно
+ * плиткой «Дикий облик» в умениях класса. Раньше здесь стояла ещё и строка «стать зверем», второй вход в то же дело
+ * с другими лапками (Алексей 2026-12-23: «если это одно и то же, почему оно не одно и то же?»).
  * @param {import('./sheet.js').SheetCtx} ctx
  */
 export function formRow(ctx) {
   const f = formNow(ctx);
-  if (!f) {
-    // облика нет: умение облика (Дикий облик) — заметной строкой, это главное умение друида
-    const act = (ctx.sheet.acts || []).find((/** @type {any} */ a) => a.form);
-    if (!act) return null;
-    const r = ctx.sheet.res?.[act.pay?.[0]?.res || act.id];
-    const b = btn('fm-row fm-go', () => enterSheet(ctx, act));
-    b.append(el('b', 'fm-n', `${act.n}: стать зверем`));
-    if (r) b.append(resPipsEl(act.pay?.[0]?.res || act.id, r));
-    b.append(el('span', 'fm-h', '›'));
-    return b;
-  }
+  if (!f) return null;
   const b = btn('fm-row', () => formSheet(ctx));
   b.append(el('b', 'fm-n', `В облике: ${f.n}`), el('span', 'fm-h', [leftText(ctx), 'свой облик ›'].filter(Boolean).join(' · ')));
   return b;
@@ -108,60 +102,59 @@ export function formSheet(ctx, note) {
 }
 
 /**
- * Принять облик: что даёт умение, сколько осталось, и сразу список зверей, которых ядро разрешает (по опасности, плаванию, полёту).
- * @param {import('./sheet.js').SheetCtx} ctx @param {any} act умение листа с form
+ * Окно выбора существа: встаёт на место описания умения (оно закрылось), под словами — список.
+ * @param {any} ctx
+ * @param {{title: string, pips?: {id: string, r: any}|null, text?: string, from: string[], pick: (id: string, out: HTMLElement) => void}} o
+ *   pick — выбрали; out — куда ответить отказом или следующим вопросом
  */
-export function enterSheet(ctx, act) {
-  const r = ctx.sheet.res?.[act.pay?.[0]?.res || act.id];
-  const fm = act.form || {};
+export function creatureSheet(ctx, o) {
   ctx.drawer.show({
-    title: act.n, pips: r ? { id: act.pay?.[0]?.res || act.id, r } : null,
+    title: o.title, pips: o.pips || null,
     body: (box) => {
-      const limits = [`опасность до ${crText(fm.cr)}`, fm.swim ? 'можно плавающих' : 'без плавающих', fm.fly ? 'можно летающих' : 'без летающих'];
-      if (fm.hours) limits.push(`на ${fm.hours} ${plural(fm.hours, 'час', 'часа', 'часов')}`);
-      say(box, `Стать зверем, которого вы видели: ${limits.join(', ')}. ${ctx.hero.state?.turn ? 'В бою это действие.' : ''}`.trim());
-      const out = el('div', 'fm-out');
-      box.append(out);
-      // список даёт ядро: умение без зверя отвечает вопросом с разрешёнными (ничего не тратит)
-      const ask = ctx.play({ t: 'use', act: act.id });
-      if (!ask.no) { ctx.redraw(); formSheet(ctx); return; }
-      if (!ask.no.need) { out.append(el('p', 'gr-todo', ask.no.n)); return; }
-      creatureChooser(ctx, out, ask.no.need.from, (id) => {
-        const res = ctx.play({ t: 'form.enter', via: act.id, creature: id });
-        if (res.no) { out.replaceChildren(el('p', 'gr-todo', res.no.n)); return; }
-        ctx.redraw();
-        formSheet(ctx, `Вы — ${ctx.rules.creatures.get(id)?.n || id}.`);
-      });
+      if (o.text) say(box, o.text);
+      const out = el('div', 'ft-note');
+      const list = el('div', 'fm-out');
+      box.append(out, list);
+      creatureChooser(ctx, list, o.from, (id) => o.pick(id, out));
     },
   });
 }
 
 /**
- * Выбор существа из списка ядра (need: creature): поиск по имени, показатель опасности, хиты, движение.
+ * Принять облик: какие звери доступны, на сколько, и сами звери. Список даёт ядро (вопрос need к умению без зверя).
+ * @param {import('./sheet.js').SheetCtx} ctx @param {any} act умение листа с form @param {string[]} from
+ */
+export function enterSheet(ctx, act, from) {
+  const res = act.pay?.[0]?.res || act.id;
+  const r = ctx.sheet.res?.[res];
+  const fm = act.form || {};
+  const hours = fm.hours ? `на ${fm.hours} ${plural(fm.hours, 'час', 'часа', 'часов')}` : '';
+  // стихии названы поимённо: опасность и движение для них не выбирают
+  const only = ctx.rules.acts.get(act.id)?.a?.form?.from?.only;
+  const limits = only ? [hours] : [`опасность до ${crText(fm.cr)}`, fm.swim ? 'можно плавающих' : 'без плавающих', fm.fly ? 'можно летающих' : 'без летающих', hours];
+  creatureSheet(ctx, {
+    title: act.n, pips: r ? { id: res, r } : null, from,
+    text: `${only ? 'Стать элементалем' : 'Стать зверем, которого вы видели'}: ${limits.filter(Boolean).join(', ')}.`,
+    pick: (id, out) => {
+      const r1 = ctx.play({ t: 'form.enter', via: act.id, creature: id });
+      if (r1.no) { out.replaceChildren(el('p', 'gr-todo', r1.no.n)); return; }
+      ctx.redraw();
+      ctx.drawer.hide();
+    },
+  });
+}
+
+/**
+ * Выбор существа из списка ядра (need: creature): плитки по две в ряд, группы по опасности, поиск.
  * @param {any} ctx @param {HTMLElement} out куда @param {string[]} ids @param {(id: string) => void} pick
  */
 export function creatureChooser(ctx, out, ids, pick) {
   const recs = ids.map((id) => ctx.rules.creatures.get(id)).filter(Boolean)
     .sort((/** @type {any} */ a, /** @type {any} */ b) => (b.cr ?? 0) - (a.cr ?? 0) || String(a.n).localeCompare(String(b.n), 'ru'));
-  const find = /** @type {HTMLInputElement} */ (el('input', 'gr-find'));
-  find.type = 'search';
-  find.placeholder = 'Найти по названию';
-  find.setAttribute('aria-label', 'Найти по названию');
-  const list = el('div', 'gr-list fm-list');
-  /** @type {Array<{b: HTMLElement, n: string}>} */
-  const rows = [];
-  for (const c of recs) {
-    const b = btn('cond-b gr-opt fm-c', () => pick(c.id));
-    b.dataset.creature = c.id;
-    const hp = c.hpAvg ?? '?';
-    b.append(el('b', '', c.n), el('span', '', `опасность ${crText(c.cr)} · хиты ${hp} · КД ${typeof c.ac === 'number' ? c.ac : '?'} · ${moveText(c.speed)}`));
-    rows.push({ b, n: String(c.n).toLowerCase() });
-    list.append(b);
-  }
-  find.addEventListener('input', () => {
-    const t = find.value.trim().toLowerCase().replace(/ё/g, 'е');
-    for (const r of rows) r.b.hidden = !!t && !r.n.replace(/ё/g, 'е').includes(t);
+  const picks = recs.map((/** @type {any} */ c) => {
+    const t = tileEl(tileOf(ctx, { kind: 'being', c }), () => pick(c.id), { cls: 'gr-opt fm-c' });
+    t.dataset.creature = c.id;
+    return { el: t, n: c.n, g: crText(c.cr) };
   });
-  if (recs.length >= 8) out.append(find);
-  out.append(list);
+  out.append(pickList('being.pick', picks, { findCls: 'gr-find', groups: [...new Set(picks.map((p) => p.g))].map((g) => ({ key: g, title: `Опасность ${g}` })) }));
 }

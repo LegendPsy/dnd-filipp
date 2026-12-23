@@ -9,7 +9,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady, beShape } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 import { scanTouch, MIN_FONT, MIN_TAP } from '../helpers/touch.js';
 import { scanLook } from '../helpers/sweep.js';
@@ -52,7 +52,7 @@ async function sheet(b, ph, o = {}) {
 
 /** Открыть шторку входом с «Боя». @param {import('playwright').Page} page */
 async function openByPill(page) {
-  await page.locator('.ft-foot .ft-allmg').click();
+  await page.locator('.foot-all').click();
   await page.locator('.mg2-layer.is-open').waitFor();
   await page.waitForTimeout(350);
 }
@@ -228,8 +228,8 @@ test('вход «Все умения» на «Бое» открывает, по�
   const ph = PHONES[0];
   const w = ph.options.viewport?.width || 360;
   const { ctx, page, errors } = await sheet(browser, ph);
-  assert.equal(await page.locator('.ft-foot .ft-basic').count(), 3, 'на «Бое» три перехода в ряд');
-  assert.match(await page.innerText('.ft-foot .ft-allmg'), /Все умения/);
+  assert.equal(await page.locator('.foot-b').count(), 3, 'на «Бое» три перехода в ряд');
+  assert.match(await page.innerText('.foot-all'), /Все умения/);
   assert.deepEqual([...await page.evaluate(scanLook), ...await page.evaluate(scanTouch, { minFont: MIN_FONT, minTap: MIN_TAP })], [], '«Бой» с третьим переходом: ничего не обрезано, всё нажимается');
   await openByPill(page);
   assert.equal(await page.locator('.mg2-title').innerText(), 'Умения и магия');
@@ -261,10 +261,7 @@ test('облик зверя: заклинаний нет, особенности
   const before = await spells.count();
   assert.ok(before > 0, 'у друида есть заклинания');
   await shut();
-  await page.click('.fm-go');
-  await page.fill('.gr-find', 'медведь');
-  await page.click('.fm-c[data-creature="black-bear"]');
-  await page.click('.drawer-close');
+  await beShape(page, 'black-bear', { find: 'медведь' });
   await page.waitForSelector('.drawer-layer', { state: 'hidden' });
   await openByPill(page);
   assert.equal(await spells.count(), 0, 'в Диком облике заклинания не накладываются');

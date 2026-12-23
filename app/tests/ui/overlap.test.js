@@ -29,16 +29,16 @@ test(`окно свитка без записи: длинный список з�
   await page.click('.drawer-close');
   await page.waitForSelector('.drawer-layer[hidden]', { state: 'attached' });
   await page.locator('.b2-it', { hasText: 'Свиток заклинания' }).first().click();
-  const list = page.locator('.bg-pick-short');
+  const list = page.locator('.drawer .pk-tray:has(.bg-pick-r)');
   await list.scrollIntoViewIfNeeded();
-  const m = await list.evaluate((e) => ({ rows: e.children.length, sh: e.scrollHeight, ch: e.clientHeight }));
-  assert.ok(m.rows > 10 && m.sh > m.ch, `список длиннее окна (${m.rows} строк, ${m.sh} в ${m.ch})`);
+  assert.ok(await list.locator('.bg-pick-r').count() > 10, 'заклинаний много');
   const bad = (await page.evaluate(scanLook)).filter((x) => x.kind === 'overlap');
   assert.deepEqual(bad, [], 'блоки окна свитка наехали друг на друга');
-  // последнюю строку можно достать прокруткой самого списка
-  await list.evaluate((e) => { e.scrollTop = e.scrollHeight; });
-  const last = await list.evaluate((e) => { const r = /** @type {Element} */ (e.lastElementChild).getBoundingClientRect(), b = e.getBoundingClientRect(); return r.bottom <= b.bottom + 1; });
-  assert.ok(last, 'последняя строка списка видна после прокрутки');
+  // список листается вместе с окном, своей прокрутки внутри прокрутки нет; последнюю плитку видно целиком
+  assert.ok(await list.evaluate((e) => e.scrollHeight <= e.clientHeight + 1), 'внутри окна вторая прокрутка');
+  await list.locator('.bg-pick-r').last().scrollIntoViewIfNeeded();
+  const last = await list.locator('.bg-pick-r').last().evaluate((e) => { const r = e.getBoundingClientRect(), b = /** @type {Element} */ (e.closest('.drawer-body')).getBoundingClientRect(); return r.bottom <= b.bottom + 1; });
+  assert.ok(last, 'последняя плитка видна после прокрутки');
   assert.deepEqual(errors, []);
   await ctx.close();
 });

@@ -15,10 +15,11 @@ import { castWays, spendsOf } from '../core/gather.js';
 import { slotOwn } from '../core/ritual.js';
 import { poolUsers } from '../core/places.js';
 import { sumFree } from '../core/summons.js';
-import { roman, signed, spellFacts, plural, costShort } from './words.js';
+import { roman, signed, spellFacts, plural, costShort, num, MOVE_WORDS } from './words.js';
 import { el, btn } from './tabs/parts.js';
 import { dice, nameOf, recOf, iconOf } from './tabs/bag.js';
 import { itemGist, itemTitle, recGist } from './item-gist.js';
+import { beingGlyph } from './being-signs.js';
 import { spellCost, spellReady } from './tabs/charges.js';
 import { resKind, costPips, resPipsEl, leftOf, SPENT_WORDS, backWords, timesWords } from './res.js';
 import { srcRef, hasDesc } from './desc.js';
@@ -328,13 +329,14 @@ export function actGist(ctx, a) {
 export const spendsSelf = (a) => (a.pay || []).some((/** @type {any} */ p) => p.item !== undefined);
 
 /**
- * @typedef {{kind: 'spell'|'act'|'atk'|'basic'|'feat'|'sum'|'item'|'ware', id: string, n: string, lvl: number, cost: string, gist: string,
+ * @typedef {{kind: 'spell'|'act'|'atk'|'basic'|'feat'|'sum'|'item'|'ware'|'being'|'opt', id: string, n: string, lvl: number, cost: string, gist: string,
  *   res: {id: string, r: any, price?: number, per?: string} | null, pay?: ReturnType<typeof tilePay>, spent: boolean,
  *   auto?: boolean, q?: number, race?: string, more?: string[], conc?: boolean, also?: ReturnType<typeof tilePay>,
- *   ic?: string, att?: boolean, worn?: boolean, hid?: boolean}} Tile
+ *   ic?: string, glyph?: string, att?: boolean, worn?: boolean, hid?: boolean}} Tile
  *   also — траты, которых на этой плитке не видно (их место занял остаток зарядов вещи), но описание о них говорит;
  *   у плитки вещи (kind 'item'): ic — общий значок её вида (один на все мечи, один на все зелья), att — на вещь настроились,
- *   worn — надета или в руке, hid — находка ещё не изучена
+ *   worn — надета или в руке, hid — находка ещё не изучена;
+ *   glyph — знак существа (svg) на месте значка вида
  */
 
 /**
@@ -342,8 +344,9 @@ export const spendsSelf = (a) => (a.pay || []).some((/** @type {any} */ p) => p.
  * head — плитка стоит под шапкой своего хозяина (карточка запаса, карточка вещи): то, что шапка уже показывает
  * (имя вещи, остаток запаса), на плитке не повторяется.
  * @param {any} ctx
- * @param {{kind: 'spell', rec: any, sp?: any, srcs?: any[], cost?: string} | {kind: 'act', act: any, cost?: string, head?: string} | {kind: 'feat', f: any} | {kind: 'book', rec: any} | {kind: 'item', it: any} | {kind: 'sum', s: any, a: any, basic?: boolean} | {kind: 'ware', rec: any}} x
- *   sum — атака, действие или общее действие призванного (раздел «Призванные»); ware — вещь из правил, ещё не героя («Добавить вещь»)
+ * @param {{kind: 'spell', rec: any, sp?: any, srcs?: any[], cost?: string} | {kind: 'act', act: any, cost?: string, head?: string} | {kind: 'feat', f: any} | {kind: 'book', rec: any} | {kind: 'item', it: any} | {kind: 'sum', s: any, a: any, basic?: boolean, gist?: string} | {kind: 'ware', rec: any} | {kind: 'being', c: any} | {kind: 'opt', id: string, n: string, gist?: string}} x
+ *   sum — атака, действие или общее действие призванного (раздел «Призванные»);
+ *   в списках выбора (picks.js): ware — вещь из правил, being — существо, opt — вариант, у которого есть только имя и пара слов
  * @returns {Tile}
  */
 export function tileOf(ctx, x) {
@@ -384,14 +387,23 @@ function tileWhat(ctx, x) {
     };
   }
   if (x.kind === 'ware') {
-    // вещь из правил, ещё не героя: тот же значок вида, под именем что она даёт, цена последней
+    // вещь из правил, ещё не героя («Добавить вещь»): тот же значок вида, под именем что она даёт, цена последней
     const r = x.rec;
     return { kind: 'ware', id: r.id, n: r.n, lvl: 0, cost: '', gist: [recGist(r), costShort(r.cost)].filter(Boolean).join(' · '), res: null, pay: [], spent: false, ic: iconOf({}, r) };
   }
+  if (x.kind === 'being') {
+    const c = x.c;
+    // хиты, КД и чем двигается: по этому облик и спутника выбирают (полёт и плавание впереди: они решают)
+    const move = Object.keys(MOVE_WORDS).filter((k) => c.speed?.[k] > 0).map((k) => `${MOVE_WORDS[k]} ${c.speed[k]}`);
+    return { kind: 'being', id: c.id, n: c.n, lvl: 0, cost: '',
+      gist: [c.hpAvg ? num(c.hpAvg) + ' ' + plural(c.hpAvg, 'хит', 'хита', 'хитов') : '', c.ac ? `КД ${c.ac}` : '', ...move].filter(Boolean).join(' · '),
+      res: null, pay: [], spent: false, glyph: beingGlyph(c.id, c.type) };
+  }
+  if (x.kind === 'opt') return { kind: 'opt', id: x.id, n: x.n, lvl: 0, cost: '', gist: x.gist || '', res: null, spent: false };
   if (x.kind === 'feat') return { kind: 'feat', id: x.f.id, n: x.f.n, lvl: 0, cost: '', gist: '', res: null, spent: false };
   if (x.kind === 'sum') {
     const cost = x.a.cost ?? 'action';
-    return { kind: 'sum', id: x.a.with ?? x.a.id, n: x.a.n, lvl: 0, cost: cost === 'auto' ? '' : cost, gist: x.basic ? '' : sumGist(x.a), res: null,
+    return { kind: 'sum', id: x.a.with ?? x.a.id, n: x.a.n, lvl: 0, cost: cost === 'auto' ? '' : cost, gist: x.gist ?? (x.basic ? '' : sumGist(x.a)), res: null,
       spent: !sumFree(x.s, x.a, { fight: !!ctx.hero.state?.turn, basic: x.basic }) };
   }
   if (x.kind === 'book') {
@@ -638,6 +650,7 @@ export function tileEl(t, onTap, o = {}) {
   if (t.q !== undefined) nm.append(el('span', 'tk-q', ` · ${t.q}`));
   // вещь: общий значок вида стоит в левой колонке, на месте круга заклинания
   if (t.ic) { n.append(el('i', 'ft-kind bg-ic it-' + t.ic)); b.classList.add('has-ic'); }
+  if (t.glyph) { const g = el('i', 'ft-kind tk-being'); g.innerHTML = t.glyph; n.append(g); }
   n.append(nm);
   if (t.auto) b.classList.add('is-auto');
   // концентрация — знаком под кругом (на «Бое»; в других окнах пока словом в подписи, знак там скрыт)
@@ -655,7 +668,7 @@ export function tileEl(t, onTap, o = {}) {
   // на вещь настроились: ромб настройки тем же местом, что знаки трат (тот же ромб, что в ряду «Настройка» на «Экипировке»)
   if (t.att) res.append(attSign());
   if (res.childNodes.length) { placeMarks(res, t); n.append(res); b.classList.add('has-res'); }
-  if (t.lvl || t.conc || t.ic) b.classList.add('has-lvl');
+  if (t.lvl || t.conc || t.ic || t.glyph) b.classList.add('has-lvl');
   if (t.worn) b.classList.add('is-worn');
   if (t.hid) b.classList.add('is-hid');
   // одинаковые слова не повторяются («концентрация» уже в смысле призыва)

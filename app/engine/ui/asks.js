@@ -1,0 +1,131 @@
+// ОКОШКИ-ВОПРОСЫ, где вариантов слишком много для ряда кнопок: компонент из сумки и «Сколько потратить?».
+// «НУЖЕН КОМПОНЕНТ» (Алексей 2026-12-23: «неудобное громоздкое окно»: на вопрос о компоненте за 10 золотых
+// вываливалась вся сумка, посохи и кольца вместе с зельями).
+// Окошко называет сам компонент и говорит, пропадёт ли он. Подходящая вещь есть — она уже отмечена, остаётся одна кнопка.
+// Нет — сказано, что сделать: купить, положить в сумку, если он уже есть, или обойтись, если разрешил мастер.
+// Другая вещь — за свёрнутой строкой: взять посох вместо алмаза можно, только раскрыв её и нажав кнопку с его именем.
+// Что подходит, решает ядро (core/comp.js). Проверка tests/ui/asks.test.js.
+
+import { el, btn, say } from './tabs/parts.js';
+import { notice } from './tabs/fight.js';
+import { compWords, compPlan, buyComp, putComp, rowName } from './tabs/bag.js';
+import { tileEl, tileOf } from './tile.js';
+import { pickList, setPicked } from './picks.js';
+import { num } from './words.js';
+
+/**
+ * @param {any} ctx @param {HTMLElement} out строка ответа в карточке
+ * @param {{spell: string, from: string[], rest: string[]}} need вопрос ядра
+ * @param {(comp?: string) => void} go продолжить с этой вещью; без неё — вещь уже лежит в сумке, ядро возьмёт её само
+ */
+export function compAsk(ctx, out, need, go) {
+  const rec = ctx.rules.spells.get(need.spell);
+  const items = ctx.hero.bag?.items || [];
+  const fit = need.from.filter((v) => v !== 'gm');
+  const body = el('div', 'cq');
+  out.replaceChildren();
+  /** @type {string | undefined} */
+  let sel = fit[0];
+  /** @type {Map<string, HTMLElement>} */
+  const tiles = new Map();
+  /** @type {any} */
+  let card = null;
+  const run = (/** @type {() => void} */ fn) => { if (card) card.run(fn); else fn(); };
+  /** @param {string} uid */
+  const tile = (uid) => {
+    const it = items.find((/** @type {any} */ x) => x.uid === uid);
+    const t = tileEl(tileOf(ctx, { kind: 'item', it }), () => { sel = uid; draw(); main.scrollIntoView({ block: 'nearest' }); });
+    t.dataset.uid = uid;
+    tiles.set(uid, t);
+    return { el: t, n: rowName(ctx, it) };
+  };
+
+  say(body, `${fit.length ? '' : 'В сумке его нет. '}${rec.mat.eat ? 'Заклинание его расходует: после наложения нужен новый.' : 'Заклинание его не тратит: он остаётся у вас.'}`);
+  if (fit.length) body.append(pickList('comp.fit', fit.map(tile)));
+
+  const main = btn('go cq-main', () => { const v = sel; if (v !== undefined) run(() => go(v)); });
+  const acts = el('div', 'cq-acts');
+  /** @param {string} n @param {string} s @param {() => void} fn @param {string} act */
+  const way = (n, s, fn, act) => {
+    const b = btn('go go-soft cq-way', fn);
+    b.dataset.way = act;
+    b.append(el('b', '', n), el('small', '', s));
+    acts.append(b);
+    return b;
+  };
+  if (!fit.length) {
+    const plan = compPlan(ctx, rec);
+    way(`Купить за ${num(rec.mat.gp)} зм`, plan ? 'золото спишется, вещь ляжет в сумку' : 'денег не хватает', () => run(() => { if (buyComp(ctx, rec)) { ctx.redraw(); go(); } }), 'buy').disabled = !plan;
+    way('Уже есть', 'положить в сумку', () => run(() => { if (putComp(ctx, rec)) { ctx.redraw(); go(); } }), 'put');
+    way('Мастер разрешил без него', 'только на этот раз', () => run(() => go('gm')), 'gm');
+  }
+  body.append(main, acts);
+  if (need.rest.length) {
+    body.append(pickList('comp.rest', need.rest.map((uid) => ({ ...tile(uid), g: 'rest' })), {
+      groups: [{ key: 'rest', title: 'Другая вещь, если разрешил мастер', fold: true }],
+    }));
+  }
+
+  /** Отметка и слова главной кнопки: чужая вещь названа по имени. */
+  function draw() {
+    for (const [uid, t] of tiles) setPicked(t, uid === sel);
+    main.hidden = sel === undefined;
+    const it = items.find((/** @type {any} */ x) => x.uid === sel);
+    const own = sel !== undefined && fit.includes(sel);
+    main.textContent = !it ? '' : own ? (rec.mat.eat ? 'Потратить и наложить' : 'Наложить')
+      : `${rec.mat.eat ? 'Потратить' : 'Наложить, показав'} «${rowName(ctx, it)}»`;
+  }
+  draw();
+  const w = compWords(rec);
+  const title = `Нужен компонент: ${w[0].toLowerCase()}${w.slice(1)}`;
+  if (out.isConnected && out.closest('.drawer-layer, .side-layer, .r2-layer, .app-notice')) card = notice(out, { title, body });
+  else out.append(el('b', '', title), body);
+}
+
+/** Больше стольких чисел кнопками не показываем. */
+const NUMS = 12;
+
+/** Длинный ряд чисел подряд (запас «Наложения рук» 1–100): число набирают шагами, а не ищут среди ста кнопок. @param {any} need */
+export const isLongNum = (need) => (need.from || []).length > NUMS && need.from.every((/** @type {any} */ v, /** @type {number} */ i) => v === need.from[0] + i);
+
+/**
+ * «Сколько потратить?»: шаги −10, −1, +1, +10, быстрые «сколько не хватает» и «всё», кнопка с самим числом.
+ * @param {any} ctx @param {HTMLElement} out @param {{n: string, need: any}} no @param {(n: number) => void} go
+ */
+export function numAsk(ctx, out, no, go) {
+  const lo = no.need.from[0], hi = no.need.from[no.need.from.length - 1];
+  const hp = ctx.hero.state?.hp?.cur ?? ctx.sheet.hp?.max ?? 0;
+  const lack = Math.min(hi, (ctx.sheet.hp?.max ?? 0) - hp);
+  let v = lack >= lo ? lack : lo;
+  const body = el('div', 'cq');
+  const row = el('div', 'nq-row');
+  const val = el('b', 'nq-n');
+  val.setAttribute('aria-live', 'polite');
+  const main = btn('go cq-main', () => { if (card) card.run(() => go(v)); else go(v); });
+  /** @type {Array<[HTMLButtonElement, number]>} */
+  const steps = [];
+  const draw = () => {
+    val.textContent = num(v);
+    main.textContent = `Потратить ${num(v)}`;
+    for (const [b, d] of steps) b.disabled = d < 0 ? v <= lo : v >= hi;
+  };
+  for (const d of [-10, -1, 0, 1, 10]) {
+    if (!d) { row.append(val); continue; }
+    const b = /** @type {HTMLButtonElement} */ (btn('bg-step', () => { v = Math.max(lo, Math.min(hi, v + d)); draw(); }));
+    b.textContent = d > 0 ? `+${d}` : `−${-d}`;
+    steps.push([b, d]);
+    row.append(b);
+  }
+  const fast = el('div', 'cq-acts');
+  /** @param {string} n @param {number} to */
+  const jump = (n, to) => { const b = btn('ft-chip', () => { v = to; draw(); }); b.textContent = n; fast.append(b); };
+  if (lack >= lo) jump(`Мне не хватает: ${num(lack)}`, lack);
+  jump(`Всё: ${num(hi)}`, hi);
+  body.append(row, fast, main);
+  draw();
+  out.replaceChildren();
+  /** @type {any} */
+  let card = null;
+  if (out.isConnected && out.closest('.drawer-layer, .side-layer, .r2-layer, .app-notice')) card = notice(out, { title: no.n, body });
+  else out.append(el('b', '', no.n), body);
+}

@@ -105,3 +105,10 @@ test('Изменение формы: свой ум, заклинания мож�
   assert.equal(s.form.scores.wis, s.scores.wis, 'Мудрость своя');
   assert.equal(s.flags.castForm, true, 'в облике можно накладывать заклинания');
 });
+
+test('в призванное существо без показателя опасности не превращаются: ни в списке, ни по имени', () => {
+  const from = go(transmuter(), poly({})).no?.need.from;
+  assert.deepEqual(from.filter((/** @type {string} */ id) => rules.creatures.get(id)?.cr === null), []);
+  const spirit = /** @type {any} */ ([...rules.creatures.values()].find((x) => x.type === 'beast' && x.cr === null));
+  assert.equal(go(transmuter(), poly({ creature: spirit.id })).no?.code, 'form-type');
+});

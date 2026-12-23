@@ -1,0 +1,209 @@
+// @ts-check
+// Окно «Отдых» заново (Алексей 2026-12-23: «очень громоздко, как-то все прям тяжеловесно»), в одном духе с «Действует
+// сейчас». Раньше: три абзаца правил, две большие кнопки и четыре кнопки времени в два ряда.
+//
+// Устройство: сверху две плитки, короткий и долгий. Под ними про выбранный: не правило вообще, а что вернётся и что
+// закончится у ЭТОГО героя (проба отдыха ядром без записи, лист до и после), и одна кнопка в строке названия.
+// Правило целиком — по нажатию на название. «Прошло время» — одна строка из четырёх кнопок.
+// Обе панели лежат в одной ячейке: при переключении окно не меняет высоту.
+
+import { CONDITIONS } from '../format/dict.js';
+import { apply } from '../core/apply.js';
+import { derive } from '../core/derive.js';
+import { signed, roman } from './words.js';
+import { el, btn } from './tabs/parts.js';
+import { actName, noLine } from './tabs/fight.js';
+import { modesBlock } from './tabs/character.js';
+import { nameNode } from './desc.js';
+import { prepPlan } from '../create/prep.js';
+import { prepSheet } from './prep.js';
+import { timeBlock } from './fix.js';
+import { lineIcon } from './icons.js';
+
+/** Виды отдыха. */
+const RESTS = [
+  { kind: 'short', n: 'Короткий отдых', tile: 'Короткий', span: '1 час', go: 'Отдохнуть час' },
+  { kind: 'long', n: 'Долгий отдых', tile: 'Долгий', span: '8 часов', go: 'Отдохнуть ночь' },
+];
+/** Отдых невозможен вовсе: вместо кнопки слова «что сделать». */
+const STOP = ['fight', 'zero', 'dead'];
+
+/** Имя запаса для строки «Вернётся»: своё, иначе умения или заклинания, которое он питает. @param {any} ctx @param {string} id @param {any} y */
+function resWord(ctx, id, y) {
+  const own = id.split('@')[0];
+  const n = y.n || ctx.sheet.acts.find((/** @type {any} */ x) => x.id === own || x.pay?.some?.((/** @type {any} */ p) => p.res === id))?.n
+    || ctx.rules.acts.get(own)?.a?.n || ctx.rules.spells.get(own)?.n || y.src?.n;
+  return n ? `«${n}»` : 'умения';
+}
+
+/**
+ * Что изменит отдых у этого героя: проба ядром, запись не меняется.
+ * @param {any} ctx @param {string} kind
+ * @returns {{no?: any, back: string[], ends: string[]}}
+ */
+export function restGain(ctx, kind) {
+  const r = apply(ctx.hero, { t: kind === 'short' ? 'rest.short' : 'rest.long' }, ctx.rules);
+  if (r.no) return { no: r.no, back: [], ends: [] };
+  const a = ctx.sheet, b = derive(r.hero, ctx.rules);
+  /** @type {string[]} */
+  const back = [];
+  if (b.hp.cur > a.hp.cur) back.push(`хиты ${a.hp.cur} → ${b.hp.cur}`);
+  const used = (/** @type {any} */ s) => Object.values(s.hd || {}).reduce((/** @type {number} */ k, /** @type {any} */ h) => k + h.used, 0);
+  if (used(a) > used(b)) back.push(`кости хитов +${used(a) - used(b)}`);
+  const lv = (b.slots || []).filter((/** @type {any} */ y) => y.left > ((a.slots || []).find((/** @type {any} */ x) => x.lvl === y.lvl)?.left ?? 0)).map((/** @type {any} */ y) => roman(y.lvl));
+  if (lv.length) back.push(`ячейки ${lv.join(', ')} круга`);
+  if ((b.pact?.left ?? 0) > (a.pact?.left ?? 0)) back.push('ячейки договора');
+  for (const [id, y] of Object.entries(/** @type {Record<string, any>} */ (b.res || {}))) if (y.left > (a.res?.[id]?.left ?? 0)) back.push(resWord(ctx, id, y));
+  if ((a.exh || 0) > (b.exh || 0)) back.push(`истощение ${a.exh} → ${b.exh || 0}`);
+  const st = ctx.hero.state || {}, st2 = r.hero.state || {};
+  const acts = (st.act || []).filter((/** @type {any} */ x) => !(st2.act || []).some((/** @type {any} */ y) => y.id === x.id)).map((/** @type {any} */ x) => `«${actName(ctx, x)}»`);
+  const conds = (st.cond || []).filter((/** @type {any} */ x) => !(st2.cond || []).some((/** @type {any} */ y) => y.id === x.id)).map((/** @type {any} */ x) => `«${CONDITIONS[/** @type {keyof typeof CONDITIONS} */ (x.id)]}»`);
+  return { back: [...new Set(back)], ends: [...acts, ...conds] };
+}
+
+/**
+ * Сколько костей хитов бросить на коротком отдыхе (раньше бросить их было негде, 2026-12-23). Большие кости тратятся
+ * первыми, их кидают в том же окне бросков.
+ * @param {any} ctx @returns {{node: HTMLElement, n: () => number}}
+ */
+function hdPick(ctx) {
+  const s = ctx.sheet;
+  const left = Object.entries(s.hd || {}).map(([d, h]) => ({ d: Number(d), n: /** @type {any} */ (h).max - /** @type {any} */ (h).used })).filter((x) => x.n > 0).sort((a, b) => b.d - a.d);
+  const have = left.reduce((k, x) => k + x.n, 0);
+  let n = 0;
+  if (!have) return { node: el('p', 'rs-line rest-hd-no', 'Костей хитов не осталось: вернутся после долгого отдыха.'), n: () => 0 };
+  const row = el('div', 'fx-row rest-hd');
+  const minus = btn('cond-b fx-b', () => step(-1));
+  minus.textContent = '−';
+  minus.setAttribute('aria-label', 'Бросить на одну кость хитов меньше');
+  const plus = btn('cond-b fx-b', () => step(1));
+  plus.textContent = '+';
+  plus.setAttribute('aria-label', 'Бросить на одну кость хитов больше');
+  const t = el('span', 'rest-hd-t');
+  t.append(el('b', '', 'Кости хитов'), el('small', 'rest-hd-of', `есть ${left.map((x) => `${x.n}к${x.d}`).join(', ')}, к каждой ${signed(s.mod?.con ?? 0)}`));
+  const num = el('b', 'rest-hd-n');
+  num.setAttribute('aria-live', 'polite');
+  row.append(t, minus, num, plus);
+  /** @param {number} d */
+  const step = (d) => {
+    n = Math.max(0, Math.min(have, n + d));
+    num.textContent = String(n);
+    num.setAttribute('aria-label', `Бросить костей хитов: ${n}`);
+    minus.disabled = !n;
+    plus.disabled = n >= have;
+  };
+  step(0);
+  return { node: row, n: () => n };
+}
+
+/**
+ * Окно «Отдых». Выбран короткий, пока не нажали долгий.
+ * @param {any} ctx @param {{kind: string, no: any}} [note] отказ ядра на этот вид отдыха
+ */
+export function restSheet(ctx, note) {
+  /** @param {string} kind @param {any} [no] */
+  const again = (kind, no) => restSheet(ctx, { kind, no });
+  ctx.drawer.show({
+    title: 'Отдых', body: (/** @type {HTMLElement} */ box) => {
+      const root = el('div', 'nw rs');
+      root.dataset.stay = '';
+      const tiles = el('div', 'nw-tiles');
+      const panes = el('div', 'nw-panes');
+      /** @type {Array<{kind: string, tile: HTMLElement, pane: HTMLElement}>} */
+      const all = [];
+      const pick = (/** @type {string} */ kind) => {
+        for (const x of all) {
+          const on = x.kind === kind;
+          x.tile.setAttribute('aria-pressed', String(on));
+          x.pane.classList.toggle('is-off', !on);
+          x.pane.inert = !on;
+        }
+      };
+      for (const r of RESTS) {
+        const tile = btn('nw-tile rs-tile', () => pick(r.kind));
+        tile.dataset.rest = r.kind;
+        const w = el('span', 'nw-t');
+        w.append(el('b', 'nw-n', r.tile), el('span', 'nw-g', r.span));
+        tile.append(lineIcon(`rest-${r.kind}`, 'nw-ic'), w);
+        tiles.append(tile);
+        const pane = restPane(ctx, r, note?.kind === r.kind ? note.no : undefined, (no) => again(r.kind, no));
+        panes.append(pane);
+        all.push({ kind: r.kind, tile, pane });
+      }
+      root.append(tiles, panes);
+      box.append(root);
+      pick(note?.kind || 'short');
+      if (ctx.hero.state?.prepOpen) root.append(prepRow(ctx, false, (res) => { ctx.redraw(); if (res.no) again('long', res.no); else ctx.drawer.hide(); }));
+      modesBlock(ctx, box);
+      // в бою и время, и отдых ждут одного: конца боя. Кнопка для этого уже есть в панели, второй такой же не нужно
+      if (!ctx.hero.state?.turn) timeBlock(ctx, box);
+    },
+  });
+}
+
+/**
+ * «Заклинания на день» одной строкой: отдых про них не спрашивает, остаются прежние; сменить — кнопкой, по желанию.
+ * @param {any} ctx @param {boolean} rest до отдыха (выбор уйдёт вместе с ним) или уже после @param {(res: any) => void} done
+ */
+function prepRow(ctx, rest, done) {
+  const row = el('div', 'fx-row rest-prep');
+  const t = el('span', 'rest-hd-t');
+  const have = prepPlan(ctx.hero, ctx.rules).map((p) => `${p.have.length} из ${p.max}`).join(', ');
+  t.append(el('b', '', 'Заклинания на день'), el('small', 'rest-hd-of', rest ? `останутся прежние, ${have}` : `${have}, сменить можно до боя, первой ячейки и короткого отдыха`));
+  const b = btn('nw-b', () => prepSheet(ctx, { rest, done }));
+  b.textContent = 'Сменить';
+  b.setAttribute('aria-label', 'Сменить заклинания на день');
+  row.append(t, b);
+  return row;
+}
+
+/** Панель одного вида отдыха. @param {any} ctx @param {typeof RESTS[number]} r @param {any} no0 @param {(no?: any) => void} again */
+function restPane(ctx, r, no0, again) {
+  const pane = el('div', 'nw-pane ft-act rest-kind');
+  pane.dataset.rest = r.kind;
+  const h = el('div', 'nw-h');
+  const name = el('h3', 'rest-h');
+  name.append(nameNode(r.n));
+  h.append(name);
+  pane.append(h);
+  const gain = restGain(ctx, r.kind);
+  // отдых невозможен уже сейчас — говорим до нажатия, на месте кнопки
+  const no = no0 || gain.no;
+  if (no && STOP.includes(no.code)) {
+    const out = el('div', 'ft-note rest-no');
+    noLine(ctx, out, no, () => again());
+    pane.append(out);
+    return pane;
+  }
+  const line = (/** @type {string} */ k, /** @type {string[]} */ v) => {
+    const p = el('p', 'rs-line');
+    p.append(el('span', 'rs-k', k), ` ${v.join(', ')}`);
+    pane.append(p);
+  };
+  if (gain.back.length) line('Вернётся:', gain.back);
+  if (gain.ends.length) line('Закончится:', gain.ends);
+  if (!gain.back.length && !gain.ends.length) pane.append(el('p', 'rs-line', 'Умения и ячейки, которые он возвращает, и так полны.'));
+  const hd = r.kind === 'short' ? hdPick(ctx) : null;
+  if (hd) pane.append(hd.node);
+  const after = (/** @type {any} */ res) => {
+    ctx.redraw();
+    if (res.no) { again(res.no); return; }
+    // ничего не спрашиваем: заклинания и выбор (Фаза луны, Знамение…) остаются прежними. Что их можно сменить,
+    // говорит кнопка «Отдых» на «Персонаже» (character2.js), сама смена — в этом же окне
+    ctx.drawer.hide();
+  };
+  if (r.kind === 'long' && !ctx.hero.state?.prepOpen && ctx.sheet.spellcasting.some((/** @type {any} */ x) => x.prep)) pane.append(prepRow(ctx, true, after));
+  const go = btn('go', () => {
+    if (r.kind !== 'short') { after(ctx.play({ t: 'rest.long' })); return; }
+    const n = hd?.n() || 0;
+    // в «Бросаю сам» бросок можно отменить: отдыха тогда не было, лист как до нажатия
+    const res = ctx.play({ t: 'rest.short', ...(n ? { hd: n } : {}) }, () => ctx.redraw());
+    after(res);
+    if (res.out?.rested) ctx.trayTotal?.({ total: res.out.rested.healed });
+  });
+  go.textContent = r.go;
+  h.append(go);
+  // прочий отказ (не «бой» и не «0 хитов»): слова под строкой
+  if (no) { const out = el('div', 'ft-note rest-no'); noLine(ctx, out, no, () => again()); pane.append(out); }
+  return pane;
+}

@@ -10,7 +10,7 @@ import { castOf } from '../../format/hero.js';
 import { sellPrice, priceHint } from '../../core/things.js';
 import { coins, costWords, num, pounds, plural, roman, span, COIN_WORDS } from '../words.js';
 import { el, btn, useBtn, say, sayMarked } from './parts.js';
-import { holdToPin, askNeed, noLine, concAsk, saveWords, actSheet, actRollWords, useHead, useOne, useOneDone, blowCmd, blowNext, blowSteps } from './fight.js';
+import { holdToPin, goLabel, askNeed, noLine, concAsk, saveWords, actSheet, actRollWords, useHead, useOne, useOneDone, blowCmd, blowNext, blowSteps } from './fight.js';
 import { loadOf } from '../../core/load.js';
 import { tipRow } from '../tips.js';
 import { itemText } from '../../../texts/ru/items/index.js';
@@ -18,6 +18,7 @@ import { descLink, actRef } from '../desc.js';
 import { tileOf, tileEl } from '../tile.js';
 import { markPlace, wholeWords } from '../place.js';
 import { lineIcon } from '../icons.js';
+import { pickList, setPicked } from '../picks.js';
 import { actsOf } from '../drawer.js';
 import { placesOf } from './gear.js';
 import { chargeBlock, itemSpells } from './charges.js';
@@ -150,27 +151,20 @@ export function handSheet(ctx) {
       say(box, 'Нажмите на вещь, и она встанет на первую полку «Предметов». Закрепить можно до шести. Нажмите ещё раз, чтобы убрать.');
       const out = el('p', 'ft-note');
       /** @type {any[]} */
-      const items = ctx.hero.bag?.items || [];
-      for (const g of GROUPS) {
-        const mine = items.filter((it) => shelfOf(ctx, it) === g.id).sort((a, b) => COLLATOR.compare(rowName(ctx, a), rowName(ctx, b)));
-        if (!mine.length) continue;
-        box.append(el('h3', 'ft-h3', g.n));
-        const wrap = el('div', 'ft-types bg-hand-pick');
-        for (const it of mine) {
-          const on = pins.some((p) => p.k === 'item' && p.id === it.uid);
-          const b = btn('ft-chip', () => {
-            const r = ctx.play({ t: 'pin', k: 'item', id: it.uid, on: !on });
-            if (r.no) { out.textContent = r.no.n; return; }
-            ctx.redraw();
-            handSheet(ctx);
-          });
-          b.dataset.uid = it.uid;
-          b.classList.toggle('is-on', on);
-          b.textContent = rowName(ctx, it);
-          wrap.append(b);
-        }
-        box.append(wrap);
-      }
+      const items = [...(ctx.hero.bag?.items || [])].sort((a, b) => COLLATOR.compare(rowName(ctx, a), rowName(ctx, b)));
+      const picks = items.map((it) => {
+        const on = pins.some((p) => p.k === 'item' && p.id === it.uid);
+        const t = tileEl(tileOf(ctx, { kind: 'item', it }), () => {
+          const r = ctx.play({ t: 'pin', k: 'item', id: it.uid, on: !on });
+          if (r.no) { out.textContent = r.no.n; out.scrollIntoView({ block: 'nearest' }); return; }
+          ctx.redraw();
+          handSheet(ctx);
+        }, { cls: 'bg-hand-r' });
+        t.dataset.uid = it.uid;
+        setPicked(t, on);
+        return { el: t, n: rowName(ctx, it), g: on ? 'top' : shelfOf(ctx, it) };
+      });
+      box.append(pickList('bag.hand', picks, { findCls: 'gr-find', groups: [{ key: 'top', title: 'Закреплены' }, ...GROUPS.map((g) => ({ key: g.id, title: g.n }))] }));
       box.append(out);
     },
   });
@@ -332,8 +326,23 @@ export function compNeeds(ctx) {
 }
 
 /** Что за компонент словами: «алмаз не дешевле 50 золотых». @param {any} rec */
-function compWords(rec) {
+export function compWords(rec) {
   return `${rec.mat.what ? rec.mat.what[0].toUpperCase() + rec.mat.what.slice(1) : 'Компонент'} не дешевле ${coins(rec.mat.gp, 'gp')}`;
+}
+
+/** Положить компонент в сумку: вещь сама помнит, для какого она заклинания. @param {any} ctx @param {any} rec */
+export function putComp(ctx, rec) {
+  const w = rec.mat.what;
+  return !ctx.play({ t: 'item.add', name: w ? w[0].toUpperCase() + w.slice(1) : `Компонент для «${rec.n}»`, comp: rec.id }).no;
+}
+
+/** Какими монетами заплатить за компонент; нет — денег не хватает. @param {any} ctx @param {any} rec */
+export const compPlan = (ctx, rec) => payPlan(ctx.hero.bag?.money || {}, rec.mat.gp * 100);
+
+/** Купить компонент: золото списано, вещь в сумке. @param {any} ctx @param {any} rec */
+export function buyComp(ctx, rec) {
+  const plan = compPlan(ctx, rec);
+  return !!plan && !ctx.play({ t: 'money.add', ...plan }).no && putComp(ctx, rec);
 }
 
 /** Шторка компонентов: по заклинанию — что нужно, есть ли, тратится ли; «Положить в сумку» и «Купить». */
@@ -354,16 +363,10 @@ export function compSheet(ctx) {
         if (x.have) row.append(el('span', 'bg-crow-ok', (x.have.n ?? 1) > 1 ? `в сумке: ${x.have.n}` : 'в сумке'));
         else {
           const acts = el('div', 'bg-crow-acts');
-          const name = x.rec.mat.what ? x.rec.mat.what[0].toUpperCase() + x.rec.mat.what.slice(1) : `Компонент для «${x.rec.n}»`;
-          const put = btn('bg-mini', () => { if (!ctx.play({ t: 'item.add', name, comp: x.rec.id }).no) { ctx.redraw(); show(); } });
+          const put = btn('bg-mini', () => { if (putComp(ctx, x.rec)) { ctx.redraw(); show(); } });
           put.textContent = 'Положить';
-          const plan = payPlan(ctx.hero.bag?.money || {}, x.rec.mat.gp * 100);
-          const buy = btn('bg-mini bg-mini-gold', () => {
-            if (!plan) return;
-            if (ctx.play({ t: 'money.add', ...plan }).no) return;
-            ctx.play({ t: 'item.add', name, comp: x.rec.id });
-            ctx.redraw(); show();
-          });
+          const plan = compPlan(ctx, x.rec);
+          const buy = btn('bg-mini bg-mini-gold', () => { if (buyComp(ctx, x.rec)) { ctx.redraw(); show(); } });
           buy.textContent = `Купить за ${coins(x.rec.mat.gp, 'gp')}`;
           buy.disabled = !plan;
           acts.append(put, buy);
@@ -516,22 +519,15 @@ function useBlock(ctx, box, it, rec, show, out, shown = false) {
       const send = (cmd) => {
         if (!swapOk && concAsk(ctx, out, cmd, () => { swapOk = true; send(cmd); })) return;
         // бросок вещи (зелье, масло, метательное) идёт в окне применения, итог словами встаёт там же;
-        // окно закрыли — шторка вещи рисуется заново, слова итога остаются пометкой, если применение не отменили
+        // «Отменить всё» — шторка вещи рисуется заново
         const name = rec?.n ?? it.name ?? 'Вещь';
-        let said = '';
         const flow = useOne(ctx, top, {
           name, tile: useHead(tileOf(ctx, { kind: 'act', act: a }), actRef(ctx, a) || ''), steps: blowSteps(ctx, a, cmd),
-          after: (how) => { if (how !== 'undo' && said) USED = { uid: it.uid, name, text: said }; show(); },
+          undone: show,
         });
-        const blow = /** @type {any} */ ({ end: (/** @type {any} */ r1) => { said = usedWords(ctx, a, r1); useOneDone(flow, said); } });
+        const blow = /** @type {any} */ ({ end: (/** @type {any} */ r1) => useOneDone(flow, usedWords(ctx, a, r1)) });
         /** итог встал в окне применения; бросок атаки сперва спросит «попал или мимо» @param {any} r1 */
-        const shown = (r1) => {
-          if (blowNext(ctx, flow, a, r1, blow)) { said = usedWords(ctx, a, r1); return true; }
-          const text = usedWords(ctx, a, r1);
-          if (!useOneDone(flow, text)) return false;
-          said = text;
-          return true;
-        };
+        const shown = (r1) => blowNext(ctx, flow, a, r1, blow) || useOneDone(flow, usedWords(ctx, a, r1));
         // в окне к броску что-то применили (преимущество словом мастера) или отменили его
         const r = ctx.play(blowCmd(ctx, a, cmd), (/** @type {any} */ r2) => {
           if (r2.cancelled) { ctx.drawer.hide(); ctx.redraw(); return; }
@@ -550,7 +546,7 @@ function useBlock(ctx, box, it, rec, show, out, shown = false) {
         show();
       };
       send({ t: 'use', act: a.id });
-    }, { mark: left ? resPipsEl(a.res, left) : null, spent: !!left && !left.left, say: left ? `${a.n || 'применений'}: ${leftOf(left.left, left.max)}` : undefined });
+    }, { label: goLabel(ctx, a, raw), mark: left ? resPipsEl(a.res, left) : null, spent: !!left && !left.left, say: left ? `${a.n || 'применений'}: ${leftOf(left.left, left.max)}` : undefined });
     go.dataset.act = a.id;
     // что делает кнопка — словами над ней (у вещи может быть несколько свойств), сама кнопка всегда одна и та же
     if (a.n && acts.length > 1) top.append(el('p', 'drawer-foot bg-use-n', a.n));
@@ -570,31 +566,17 @@ function scrollPicker(ctx, wrap, it, raw, show, out) {
   say(wrap, 'Это решает мастер или находка. Читать свиток можно, только если заклинание есть в списке вашего класса.');
   const lists = new Set((ctx.sheet.spellcasting || []).map((/** @type {any} */ x) => castOf(ctx.rules, x.cls, ctx.sheet.subs?.[x.cls])?.list).filter(Boolean));
   const mine = /** @type {any[]} */ ([...ctx.rules.spells.values()]).filter((s) => s.lvl === lvl && s.lists.some((/** @type {string} */ l) => lists.has(l))).sort((a, b) => a.n.localeCompare(b.n, 'ru'));
-  const find = /** @type {HTMLInputElement} */ (el('input', 'bg-find'));
-  find.type = 'search';
-  find.placeholder = 'Название заклинания';
-  find.setAttribute('aria-label', 'Заклинание на свитке');
-  const list = el('div', 'bg-pick bg-pick-short');
-  const draw = () => {
-    list.replaceChildren();
-    const words = find.value.toLowerCase().replace(/ё/g, 'е').split(/\s+/).filter(Boolean);
-    const found = mine.filter((s) => words.every((w) => s.n.toLowerCase().replace(/ё/g, 'е').includes(w)));
-    for (const s of found.slice(0, 40)) {
-      const row = btn('bg-pick-r', () => {
-        const r = ctx.play({ t: 'item.write', uid: it.uid, spell: s.id });
-        if (r.no) { out.textContent = r.no.n; return; }
-        ctx.redraw();
-        show();
-      });
-      row.dataset.id = s.id;
-      row.append(el('span', 'bg-pick-n', s.n));
-      list.append(row);
-    }
-    if (!found.length) list.append(el('p', 'drawer-text', mine.length ? 'Такого заклинания в ваших списках нет.' : 'В списках ваших классов заклинаний этого круга нет: этот свиток вам не прочесть.'));
-  };
-  find.addEventListener('input', draw);
-  draw();
-  wrap.append(find, list);
+  if (!mine.length) { wrap.append(el('p', 'drawer-text', 'В списках ваших классов заклинаний этого круга нет: этот свиток вам не прочесть.')); return; }
+  wrap.append(pickList('bag.scroll', mine.map((s) => {
+    const t = tileEl(tileOf(ctx, { kind: 'book', rec: s }), () => {
+      const r = ctx.play({ t: 'item.write', uid: it.uid, spell: s.id });
+      if (r.no) { out.textContent = r.no.n; return; }
+      ctx.redraw();
+      show();
+    }, { cls: 'bg-pick-r', lit: true });
+    t.dataset.id = s.id;
+    return { el: t, n: s.n };
+  }), { find: 'Название заклинания', findCls: 'bg-find', none: 'Такого заклинания в ваших списках нет.' }));
 }
 
 /** Чем снимают проклятие: команда item.uncurse {how}. */
@@ -1159,6 +1141,8 @@ function studyBlock(ctx, box, it, rec, show, out) {
     // жемчужина для «Опознания»: берём из сумки сами, иначе ядро спросит
     const pearl = extra.by === 'me' ? (ctx.hero.bag?.items || []).find((/** @type {any} */ x) => x.id === 'pearl' || x.comp === 'identify') : undefined;
     const r = ctx.play({ t: 'item.study', uid: it.uid, ...extra, ...(pearl ? { comp: pearl.uid } : {}), ...cmd });
+    // «Опознание» спросит компонент: ответ в окошке, и изучение идёт дальше
+    if (r.no?.need?.field === 'comp') { askNeed(ctx, out, r.no, { t: 'item.study', ...cmd }, study); return; }
     if (r.no) { out.textContent = r.no.n; return; }
     ctx.redraw(); show();
   };
@@ -1274,6 +1258,13 @@ export function findExact(items, q) {
   return names.get(wholeName(q));
 }
 
+/** Вещь из правил плиткой: что даёт и цена. @param {any} ctx @param {any} r @param {() => void} onTap */
+function wareTile(ctx, r, onTap) {
+  const t = tileEl(tileOf(ctx, { kind: 'ware', rec: r }), onTap, { cls: 'bg-pick-r', ...(r.magic?.attune ? { note: 'настройка' } : {}) });
+  t.dataset.id = r.id;
+  return t;
+}
+
 /**
  * Что попросить у мастера, поле «название целиком» и место под ним, где появляется плитка вещи. Пока название не совпало полностью, в месте одни
  * и те же слова, что бы ни было набрано: они не говорят, есть ли похожая вещь. Место одной высоты, окно не прыгает.
@@ -1306,8 +1297,7 @@ function exactFinder(ctx, place, onPick) {
     if (rec === now && spot.childNodes.length) return;
     now = rec;
     if (!rec) { spot.replaceChildren(words); return; }
-    const t = tileEl(tileOf(ctx, { kind: 'ware', rec }), () => onPick(rec), { cls: 'bg-pick-r' });
-    t.dataset.id = rec.id;
+    const t = wareTile(ctx, rec, () => onPick(rec));
     spot.replaceChildren(t);
     requestAnimationFrame(() => { if (t.isConnected) wholeWords(spot); });
   };
@@ -1412,14 +1402,8 @@ function baseSheet(ctx, rec) {
     sub: 'из чего она?',
     body: (box) => {
       say(box, `Это волшебная вещь поверх обычной: ${{ weapon: 'выберите оружие', armor: 'выберите доспех', shield: 'это щит', ammo: 'выберите боеприпасы', focus: 'выберите фокусировку' }[/** @type {'weapon'} */ (rec.base.cat)] || 'выберите основу'}.`);
-      const list = el('div', 'bg-pick');
-      for (const b of of.sort((/** @type {any} */ a, /** @type {any} */ c) => a.n.localeCompare(c.n, 'ru'))) {
-        const row = btn('bg-pick-r', () => pickSheet(ctx, rec, b.id));
-        row.dataset.id = b.id;
-        row.append(el('span', 'bg-pick-n', b.n), el('small', 'bg-pick-h', CAT_WORDS[b.cat] || ''));
-        list.append(row);
-      }
-      box.append(list);
+      of.sort((/** @type {any} */ a, /** @type {any} */ c) => a.n.localeCompare(c.n, 'ru'));
+      box.append(pickList('bag.base', of.map((/** @type {any} */ b) => ({ el: wareTile(ctx, b, () => pickSheet(ctx, rec, b.id)), n: b.n })), { findCls: 'bg-find' }));
     },
   });
 }

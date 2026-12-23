@@ -8,9 +8,10 @@
 import { actRec, durSecs, durText } from './ctx.js';
 import { walkHero } from '../format/hero.js';
 import { Report } from '../format/check.js';
-import { breakConc, endAct, endOn, healBy } from './life.js';
+import { breakConc, endAct, endOn, healBy, tempBy } from './life.js';
 import { surgeTurn } from './surge.js';
 import { foesAfterFight } from './foes.js';
+import { PACT_RES } from './derive.js';
 import { summonsOnTurn, summonsRecharge, summonsTick } from './summons.js';
 
 /** @typedef {import('./ctx.js').Ctx} Ctx */
@@ -153,8 +154,14 @@ export function turnStart(c, cmd = {}) {
   summonsOnTurn(c, 'start');
   // что случается в начале хода, пока эффект идёт: лечение, снова волна дикой магии
   for (const a of [...(st.act || [])]) {
-    const t = actRec(c.rules, a)?.eff?.turn;
+    const eff = actRec(c.rules, a)?.eff;
+    // своё у выбранного варианта (Героизм от другого: модификатор заклинателя назван при наложении)
+    const t = eff?.turn || eff?.pick?.find((/** @type {any} */ w) => w.id === a.opts?.way)?.turn;
     if (!t || !(st.act || []).includes(a)) continue;
+    // временные хиты каждый ход (Героизм): не складываются, остаётся большее. Своё заклинание на другом героя не касается
+    if (t.thp !== undefined && (a.src === 'other' || a.opts?.self) && !st.death?.dead) {
+      tempBy(c, c.num(t.thp, { kind: 'spell', id: a.id, cls: a.opts?.cls }, { slot: a.slot }));
+    }
     if (t.heal !== undefined) {
       const e = c.dice(String(t.heal), { kind: 'heal', of: a.id });
       healBy(c, e.total);
@@ -265,6 +272,28 @@ function openModes(c, kinds) {
   c.st.modesOpen = [...new Set([...(c.st.modesOpen || []), ...ids])];
 }
 
+/** Шаги, с которых день начался: подготовку заклинаний после них уже не сменить. */
+const DAY_BEGINS = ['fight.start', 'turn.start', 'rest.short', 'time.pass'];
+
+/**
+ * prep.set {prep}: сменить подготовленные заклинания после долгого отдыха. По правилам список меняют, закончив отдых,
+ * поэтому можно передумать, пока день не начался: до боя, потраченной ячейки, короткого отдыха и отмеченного времени.
+ * @param {Ctx} c @param {any} cmd
+ */
+export function prepSet(c, cmd) {
+  if (!c.st.prepOpen) c.no('rest', 'Сменить подготовленные заклинания можно после долгого отдыха', { go: 'rest.long' });
+  c.st.prep = { ...(c.st.prep || {}), ...cmd.prep };
+  c.dirty();
+}
+
+/** День начался — подготовка закрыта. Ячейка, поправленная рукой (slot.set, res.set), дня не начинает. @param {Ctx} c @param {any} cmd */
+export function prepTidy(c, cmd) {
+  if (!c.st.prepOpen) return;
+  const spent = cmd.t !== 'slot.set' && cmd.t !== 'res.set'
+    && c.events.some((/** @type {any} */ e) => e.t === 'slot.spend' || (e.t === 'res.spend' && e.res === PACT_RES));
+  if (spent || DAY_BEGINS.includes(cmd.t)) delete c.st.prepOpen;
+}
+
 /**
  * rest.long {prep?, modes?}: продолжительный отдых (8 часов). Хиты до максимума, временные уходят,
  * кости хитов и истощение по правилам набора (rules.play: 2014 — половина костей, не меньше одной, истощение −1),
@@ -313,6 +342,8 @@ export function restLong(c, cmd) {
   }
   st.death = { ok: 0, fail: 0 };
   if (cmd.prep) st.prep = { ...(st.prep || {}), ...cmd.prep };
+  // отдых не спрашивает про заклинания: остаются прежние, а сменить их можно, пока день не начался (prepSet)
+  if (sh.spellcasting.some((/** @type {any} */ x) => x.prep)) st.prepOpen = true;
   openModes(c, ['short', 'long']);
   if (cmd.modes) {
     st.modes = { ...(st.modes || {}), ...cmd.modes };
