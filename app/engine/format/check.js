@@ -1699,6 +1699,8 @@ export const FORM_SHAPE = {
   voice: ['yes', 'no', 'creature'], cast: ['yes', 'no', 'flag'],
 };
 const FORM_NEEDS = ['voice', 'gear', 'hands', 'body'];
+/** Чего может не хватать умению без кнопки: то же и ещё заклинаний или самого превращения. */
+const FORM_PASSIVE = [...FORM_NEEDS, 'cast', 'self'];
 
 /**
  * Проверка записи обликов: слова и главное — каждый облик, которым принимают чужое тело (form у умения или
@@ -1707,7 +1709,7 @@ const FORM_NEEDS = ['voice', 'gear', 'hands', 'body'];
  * @param {Report} r @param {any} f @param {any} rules
  */
 function formsRec(r, f, rules) {
-  if (!shape(r, 'forms', f, ['kinds', 'looks', 'skins', 'needs', 'casts', 'handed'], [])) return;
+  if (!shape(r, 'forms', f, ['kinds', 'looks', 'skins', 'needs', 'casts', 'handed'], ['passive', 'one'])) return;
   for (const [id, k] of Object.entries(f.kinds)) {
     if (!shape(r, `forms.kinds.${id}`, k, Object.keys(FORM_SHAPE), ['list'])) continue;
     for (const [w, want] of Object.entries(FORM_SHAPE)) {
@@ -1716,7 +1718,9 @@ function formsRec(r, f, rules) {
     }
   }
   for (const w of ['looks', 'skins', 'casts', 'handed']) if (!Array.isArray(f[w]) || new Set(f[w]).size !== f[w].length) r.add(`forms.${w}`, 'ждал список id без повторов');
+  for (const g of f.one || []) for (const id of g) if (!f.looks.includes(id)) r.add('forms.one', `«${id}» нет среди looks`);
   for (const w of Object.keys(f.needs)) if (!FORM_NEEDS.includes(w)) r.add(`forms.needs.${w}`, 'ядро такого не понимает');
+  for (const w of Object.keys(f.passive || {})) if (!FORM_PASSIVE.includes(w)) r.add(`forms.passive.${w}`, 'ядро такого не понимает');
   const own = (/** @type {string} */ at, /** @type {any} */ form) => {
     if (form && !f.kinds[form.kind]) r.add(at, `облик вида «${form.kind}» не описан в forms.kinds`);
   };

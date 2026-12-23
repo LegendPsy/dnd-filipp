@@ -17,7 +17,7 @@ import { makeRules, Report } from '../format/check.js';
 import { walkHero, spellSlots, castOf, bookOf, alwaysPrepared } from '../format/hero.js';
 import { isDiceF } from './rolls.js';
 import { otherRec, onMeEff } from './onme.js';
-import { bodyOf, castBody, bodySpell, bodyAct, bodyMods, lookOf } from './forms.js';
+import { bodyOf, castBody, bodySpell, bodyAct, bodyFeat, bodyMods, bodyShows, lookOf } from './forms.js';
 import { giftRec } from './gifts.js';
 import { ModBag, toEntry, splitIf, makeSubst, valueOf, parseToken, fitsRoll } from './mods.js';
 
@@ -1470,6 +1470,18 @@ export function derive(hero, rulesIn, opt = {}) {
   const no = {};
   for (const a of D.MOD_SLOTS.act || []) if (flag(`no.${a}`)) no[a] = true;
 
+  // умение без кнопки, которое в этом теле не действует, и умение, у которого облик забрал все кнопки: помечены, лист их не показывает
+  const gone = new Map(denied.filter((x) => x.kind === 'act').map((x) => [x.id, x.why]));
+  const shown = new Set(acts.map((a) => a.id));
+  /** @param {any} o @returns {{no?: string}} */
+  const noFeat = (o) => {
+    if (!body) return {};
+    const own = (o.f.acts || []).map((/** @type {any} */ a) => a.id);
+    const why = bodyFeat(body, o.f, o.kind, rules, spellList.length > 0)
+      || (own.length && !(o.f.mods || []).some((/** @type {any} */ m) => !/^x\./.test(m.k)) && own.some((/** @type {string} */ id) => gone.has(id)) && !own.some((/** @type {string} */ id) => shown.has(id)) ? gone.get(own[0]) || 'self' : '');
+    return why ? { no: why } : {};
+  };
+
   // ——— пассивные чувства (сюда нужны режимы бросков, поэтому лист собирается сначала) ———
   const sheet = {
     id: hero.id,
@@ -1519,8 +1531,8 @@ export function derive(hero, rulesIn, opt = {}) {
     crit: critOf({ atk: new Set(['weapon', 'melee']), weapon: new Set() }),
     critSpell: critOf({ spell: true, atk: new Set(['spell']), weapon: new Set() }),
     acts,
-    /** Умения героя (класс, раса, предыстория, варианты вроде метамагии): id, имя, чьё, где показывать. */
-    feats: owned.filter((o) => o.f?.id && o.f?.n).map((o) => ({ id: o.f.id, n: o.f.n, kind: o.kind, from: o.id, ...(o.cls ? { cls: o.cls } : {}), ...(o.ch ? { ch: o.ch } : {}), ...(o.by ? { by: o.by } : {}), ...(o.k0 ? { k: o.k0 } : {}), ...(o.f.where ? { where: [...o.f.where] } : {}) })),
+    /** Умения героя (класс, раса, предыстория, варианты вроде метамагии): id, имя, чьё, где показывать; no — в этом теле не действует. */
+    feats: owned.filter((o) => o.f?.id && o.f?.n).map((o) => ({ id: o.f.id, n: o.f.n, kind: o.kind, from: o.id, ...(o.cls ? { cls: o.cls } : {}), ...(o.ch ? { ch: o.ch } : {}), ...(o.by ? { by: o.by } : {}), ...(o.k0 ? { k: o.k0 } : {}), ...(o.f.where ? { where: [...o.f.where] } : {}), ...noFeat(o) })),
     hooks,
     flags: {
       castSomaticFull: flag('cast.somatic.full'),
@@ -1548,6 +1560,8 @@ export function derive(hero, rulesIn, opt = {}) {
     look,
     /** Чего в этом теле нельзя и почему: этого нет в spells, acts и attacks. */
     off: denied,
+    /** Что из листа в этом теле на виду: сложность заклинаний, ячейки, вещи, надетое. */
+    shows: bodyShows(body, { spells: spellList.length > 0, conc: !!st.conc, slots: acts.some((a) => a.pay?.some((/** @type {any} */ p) => p.slot !== undefined)) }),
     /** Своё тело, пока герой в чужом: хиты, КД, характеристики, к которым он вернётся. */
     own: home ? { hp: home.hp, ac: home.ac, scores: home.scores, mod: home.mod, speed: home.speed, senses: home.senses } : null,
     problems,

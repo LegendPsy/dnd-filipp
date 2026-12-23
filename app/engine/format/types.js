@@ -455,7 +455,9 @@ export {};
  * @property {Record<string, {self:boolean, mind:boolean, gear:'ask'|'melt', gearOn:boolean, hold:boolean, hands:'no'|'creature', voice:'yes'|'no'|'creature', cast:'yes'|'no'|'flag', list?:Id}>} kinds
  * @property {Id[]} looks
  * @property {Id[]} skins
+ * @property {Id[][]} [one]
  * @property {Record<string, string[]>} needs
+ * @property {Record<string, string[]>} [passive]
  * @property {Id[]} casts
  * @property {Id[]} handed
  */

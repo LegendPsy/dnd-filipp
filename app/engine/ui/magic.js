@@ -12,6 +12,7 @@ import { spendsSelf } from './tile.js';
 import { resClass } from './res.js';
 import { featureText } from '../../texts/ru/describe.js';
 import { nameOf } from './tabs/bag.js';
+import { wornAct } from '../core/forms.js';
 import { PACT_RES } from '../core/derive.js';
 import { spellTexts } from '../../texts/ru/spells/index.js';
 import { originBox } from './desc.js';
@@ -57,7 +58,7 @@ export function pips(left, max, kind = 'pip-stone ' + resClass('pool')) {
 export function magicOf(ctx) {
   const s = ctx.sheet;
   const rules = ctx.rules;
-  const acts = /** @type {any[]} */ (s.acts || []);
+  const acts = /** @type {any[]} */ (s.acts || []).filter((/** @type {any} */ a) => !wornAct(s, a.id));
   // запас — счётчик, который тратят несколько умений (единицы чародейства, ци); у самого умения его нет
   const own = new Set(acts.map((a) => a.res || a.id));
   const spellRes = new Set((s.spells || []).map((/** @type {any} */ x) => x.res).filter(Boolean));
@@ -122,23 +123,24 @@ export function magicOf(ctx) {
   book.sort((a, b) => a.rec.lvl - b.rec.lvl || a.rec.n.localeCompare(b.rec.n, 'ru'));
   // особенности: умения без кнопки (Алексей 2026-12-13: последним листом — кому не надо, туда не листает)
   const srcIds = new Set(acts.map((a) => a.src?.id));
-  const feats = (s.feats || []).filter((/** @type {any} */ f) => !srcIds.has(f.id) && !CHOICE_FEAT.test(f.id) && f.kind !== 'option');
+  const feats = (s.feats || []).filter((/** @type {any} */ f) => !f.no && !srcIds.has(f.id) && !CHOICE_FEAT.test(f.id) && f.kind !== 'option');
   const out = {
     pools: [...pools.values()], solo, items: [...items.values()], book, feats,
     spells: [...spells.values()].sort((a, b) => a.rec.lvl - b.rec.lvl || a.rec.n.localeCompare(b.rec.n, 'ru')),
     slots: (s.slots || []).filter((/** @type {any} */ x) => x.max > 0), pact: s.pact,
-    /** @type {{n: string, poly: boolean, cast: boolean} | null} */
+    /** @type {{n: string} | null} */
     form: null,
   };
-  // облик зверя (Алексей 2026-12-13: шторка под то, что доступно в облике). Дикий облик (PHB 2014): умения класса
-  // и расы остаются, заклинания не накладываются, пока нет «Заклинаний зверя» (флаг cast.form); особенности зверя
-  // добавляются. Превращение и Истинный полиморф: остаётся только существо, всё своё уходит до возвращения облика.
+  // в облике — только то, что это тело умеет (Алексей 2026-12-23: «если персонаж в облике чего-то не может, ему это не
+  // отображается»): умения, заклинания и вещи ядро убрало из листа само (core/forms.js), здесь уходят запас, который в этом
+  // теле тратить не на что, и книга, а особенности существа встают первыми
+  if (s.body) {
+    out.pools = out.pools.filter((p) => p.acts.length);
+    if (!s.shows.spells) out.book = [];
+  }
   const f = formNow(ctx);
   if (!f) return out;
-  const poly = rules.spells.get(f.via)?.form?.kind === 'poly';
-  out.form = { n: f.n, poly, cast: !!s.flags?.castForm && !poly };
-  if (!out.form.cast) { out.spells = []; out.book = []; }
-  if (poly) { out.pools = []; out.solo = []; out.feats = []; out.items = []; }
+  out.form = { n: f.n };
   const beast = (rules.creatures.get(f.id)?.traits || []).map((/** @type {any} */ t) => ({ id: t.id, n: t.n, note: t.note, beast: true }));
   out.feats = [...beast, ...out.feats];
   return out;

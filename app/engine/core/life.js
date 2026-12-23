@@ -842,7 +842,7 @@ export function effAdd(c, cmd) {
   if (raw?.form && raw.range !== 'self') {
     spellFormPick(c, raw, cmd.creature);
     spellFormEnter(c, raw, cmd.creature);
-    // облик наложил другой: концентрацию держит он (кончилась — «Вернуть свой облик»)
+    // облик наложил другой: концентрацию держит он (кончилась — «Снять облик»)
     c.st.form.by = n0 || 'другой';
     return;
   }

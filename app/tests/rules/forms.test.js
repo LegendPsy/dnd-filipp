@@ -31,6 +31,7 @@ test('список обликов: всё названное есть в пра�
     ...F.looks.filter((/** @type {string} */ x) => !has(x)), ...F.skins.filter((/** @type {string} */ x) => !has(x)),
     ...F.casts.filter((/** @type {string} */ x) => !rules.acts.has(x)), ...F.handed.filter((/** @type {string} */ x) => !rules.creatures.has(x)),
     ...Object.values(F.needs).flat().filter((/** @type {any} */ x) => !(x.endsWith('*') ? ids.some((i) => i.startsWith(x.slice(0, -1))) : ids.includes(x))),
+    ...Object.values(F.passive || {}).flat().filter((/** @type {any} */ x) => ![...rules.features.keys()].some((i) => (x.endsWith('*') ? i.startsWith(x.slice(0, -1)) : x.startsWith('*') ? i.endsWith(x.slice(1)) : i === x))),
     ...Object.values(F.kinds).map((/** @type {any} */ k) => k.list).filter((x) => x && !rules.classes.has(x)),
   ];
   assert.deepEqual(bad, []);
@@ -265,4 +266,16 @@ test('Ярость зверя: прибавка к урону идёт и к у�
   const rage = derive(mad, rules).form.attacks[0];
   assert.equal(calm.dmg, '1d8 + 4');
   assert.equal(rage.dmg, '1d8 + 6');
+});
+
+test('облик, который выбирают вместо другого, кончает прежний; плитки уже принятого облика нет', () => {
+  /** @type {any} */
+  let h;
+  walk('circle-of-stars', bundle, (/** @type {number} */ lvl, /** @type {any} */ x) => { if (lvl === 10) h = structuredClone(x); }, 'druid');
+  const a = go(h, [{ t: 'use', act: 'starry-form-archer' }]);
+  const tiles = (/** @type {any} */ x) => Object.values(fightPlaces(x, derive(x, rules), rules)).flatMap((/** @type {any} */ p) => (p?.all || []).map((/** @type {any} */ t) => t.key));
+  assert.ok(!tiles(a).includes('act:starry-form-archer') && tiles(a).includes('act:starry-form-dragon'), 'сменить созвездие можно, принять то же ещё раз — незачем');
+  const b = go(a, [{ t: 'use', act: 'starry-form-dragon' }]);
+  assert.deepEqual(b.state.act.map((/** @type {any} */ x) => x.id), ['starry-form-dragon']);
+  assert.equal(derive(b, rules).look.key, 'starry-form-dragon');
 });

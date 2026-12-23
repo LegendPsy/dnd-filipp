@@ -24,7 +24,7 @@ import { signed, plural, roman, minsWords, spellFacts, span, SPAN_WORDS } from '
 import { PROPS, dice } from './bag.js';
 import { el, btn, useBtn, say, sayMarked, modeRow, heroPic, rerollOffer, fitLabels, soft, warnNote, scrollNear } from './parts.js';
 import { castFlow, castWords, spellCost, spellReady, spendMarkOf } from './charges.js';
-import { formNow, formRow, creatureChooser, creatureSheet, enterSheet } from '../form.js';
+import { formNow, creatureChooser, creatureSheet, enterSheet, leaveSheet } from '../form.js';
 import { modeSwitch } from '../modes.js';
 import { dressFacts } from '../cards.js';
 import { tipRow } from '../tips.js';
@@ -90,8 +90,6 @@ export function mountFight(pane, ctx) {
   const down = downRow(ctx);
   if (down) { main.append(down); box.classList.add('is-down'); }
   // «Любимого» на «Бое» нет (Алексей 2026-12-20: звёздочку и строку убрать целиком, место отдано полю)
-  const fr = formRow(ctx);
-  if (fr) main.append(fr);
   const side = el('div', 'ft-side ft-fields');
   const f = fieldsOf(ctx);
   // ячейки заклинаний одной полосой над всеми блоками (схема В, Алексей 2026-12-19)
@@ -567,6 +565,8 @@ function clsTitle(ctx) {
  */
 function slotBar(ctx) {
   const s = ctx.sheet;
+  // в облике, где ячейки тратить не на что, полосы нет: место плиткам
+  if (!s.shows.slots) return null;
   /** @type {Map<number, {max: number, left: number, pact?: boolean}>} */
   const by = new Map();
   for (const x of s.slots || []) if (x.max > 0) by.set(x.lvl, { max: x.max, left: x.left });
@@ -2450,7 +2450,7 @@ export function noLine(ctx, out, no, again) {
     'hp.heal': ['Открыть «Хиты»: лечение', () => hpSheet(ctx, 'heal')],
     'hp.damage': ['Открыть «Меня ранили»', () => hpSheet(ctx, 'hurt')],
     'roll.death': ['Открыть спасброски от смерти', () => hpSheet(ctx, 'death')],
-    'form.leave': ['Вернуть свой облик', () => { const r = ctx.play({ t: 'form.leave' }); if (r.no) { out.replaceChildren(el('span', '', r.no.n)); return; } ctx.redraw(); again(); }],
+    'form.leave': ['Снять облик', () => leaveSheet(ctx)],
     foe: ['Открыть цели боя', () => allFoesSheet(ctx)],
     'foe.add': ['Открыть цели боя', () => allFoesSheet(ctx)],
     party: ['Открыть «Партию»', () => ctx.go('party')],

@@ -9,7 +9,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady, beShape } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady, beShape, leaveShape } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 import { scanTouch, MIN_FONT, MIN_TAP } from '../helpers/touch.js';
 import { scanLook } from '../helpers/sweep.js';
@@ -265,14 +265,12 @@ test('облик зверя: заклинаний нет, особенности
   await page.waitForSelector('.drawer-layer', { state: 'hidden' });
   await openByPill(page);
   assert.equal(await spells.count(), 0, 'в Диком облике заклинания не накладываются');
-  assert.match(await page.locator('.mg2-body').innerText(), /В облике: Чёрный медведь\. Заклинания вернутся/);
+  assert.doesNotMatch(await page.locator('.mg2-layer').innerText(), /заклинани/i, 'о том, чего в облике нет, шторка не говорит');
+  assert.equal(await page.locator('.mg2-title').innerText(), 'Умения');
   assert.ok(await page.locator('.mg2 .ft-card[data-tile="feat"]', { hasText: 'Чёрный медведь' }).count() > 0, 'особенности зверя подписаны обликом');
   assert.ok(await page.locator('.mg2 .ft-card[data-tile="act"]').count() > 0, 'умения класса остаются');
   await shut();
-  await page.click('.fm-row');
-  await page.locator('.drawer-layer.is-open').waitFor();
-  await page.click('.drawer .go:has-text("Вернуть свой облик")');
-  await page.waitForSelector('.drawer-layer', { state: 'hidden' });
+  await leaveShape(page);
   await openByPill(page);
   assert.equal(await spells.count(), before);
   assert.equal(await page.locator('.mg2 .ft-card', { hasText: 'Чёрный медведь' }).count(), 0);

@@ -180,41 +180,15 @@ export function wholeWords(grid) {
     }
     fitHints(grid);
 }
-export const flowOf = (x) => (x.g === 'own' || x.g === 'none' || !x.g ? '' : x.g);
-export function groupRows(items, n) {
-    let rows = 0, run = 0;
-    for (let i = 0; i < n; i++) {
-        run = i && flowOf(items[i - 1]) === flowOf(items[i]) ? run + 1 : 1;
-        if (run % 2 === 1)
-            rows++;
-    }
-    return rows;
-}
-export function groupFit(items, rows) {
-    let n = 0;
-    while (n < items.length && groupRows(items, n + 1) <= rows)
-        n++;
-    return n;
-}
 export function fillPlace(b, rows) {
+    var _a;
     b.field.dataset.place = b.id;
     b.grid.replaceChildren();
     const cap = rows * b.cols;
-    const shown = b.head ? groupFit(b.items, rows) : b.more && b.items.length > cap ? Math.max(0, cap - 1) : Math.min(b.items.length, cap);
-    if (b.head) {
-        for (let i = 0; i < shown; i++) {
-            const g = b.items[i].g || 'none';
-            if (!i || flowOf(b.items[i - 1]) !== flowOf(b.items[i])) {
-                const h = b.head(g);
-                if (h)
-                    b.grid.append(h);
-            }
-            b.grid.append(b.items[i].make());
-        }
-    }
-    else
-        for (let i = 0; i < shown; i++)
-            b.grid.append(b.items[i].make());
+    const shown = b.more && b.items.length > cap ? Math.max(0, cap - 1) : Math.min(b.items.length, cap);
+    for (let i = 0; i < shown; i++)
+        b.grid.append(b.items[i].make());
+    (_a = b.top) === null || _a === void 0 ? void 0 : _a.call(b, b.items.slice(0, shown));
     if (b.more && shown < b.items.length)
         b.grid.append(moreTile(b.items.length - shown, b.more));
     if (!b.items.length && b.empty)
@@ -223,4 +197,4 @@ export function fillPlace(b, rows) {
     b.shown = shown;
     wholeWords(b.grid);
 }
-export const needRows = (b) => Math.max(1, b.head ? groupRows(b.items, b.items.length) : Math.ceil(b.items.length / b.cols));
+export const needRows = (b) => Math.max(1, Math.ceil(b.items.length / b.cols));

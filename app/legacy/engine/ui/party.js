@@ -2,6 +2,7 @@
 // Исходник: engine/ui/party.js
 import { el, btn, say } from './tabs/parts.js';
 import { coins, num } from './words.js';
+import { findExact } from './tabs/bag.js';
 import { descNames } from './desc.js';
 import { normCode, showCode, cardOf, PARTY_KEY, PARTY_MAX } from '../store/party.js';
 const COIN_ORDER = ['pp', 'gp', 'ep', 'sp', 'cp'];
@@ -504,13 +505,13 @@ export function mountParty(app, ctx, link) {
                 inp.maxLength = 60;
                 inp.setAttribute('aria-label', 'Своё название вещи');
                 const go = btn('party-go', () => {
-                    var _a, _b, _c;
+                    var _a;
                     const name = inp.value.trim();
                     if (!name) {
                         inp.focus();
                         return;
                     }
-                    const id = (_c = [...(((_b = (_a = ctx.rules.items) === null || _a === void 0 ? void 0 : _a.values) === null || _b === void 0 ? void 0 : _b.call(_a)) || [])].find((x) => { var _a; return ((_a = x.n) === null || _a === void 0 ? void 0 : _a.toLowerCase()) === name.toLowerCase(); })) === null || _c === void 0 ? void 0 : _c.id;
+                    const id = (_a = findExact(ctx.rules.items, name)) === null || _a === void 0 ? void 0 : _a.id;
                     change({ stock: { k: id !== null && id !== void 0 ? id : 'n:' + name.toLowerCase(), ...(id ? { id } : {}), name, d: 1 }, note: `партия нашла: ${name}` });
                 });
                 go.textContent = 'Положить';

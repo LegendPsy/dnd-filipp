@@ -34,6 +34,8 @@ import { mountField } from './tabs/field.js';
 import { growSheet } from './grow.js';
 import { fitLabels, modeRefresh } from './tabs/parts.js';
 import { mountTabOrder } from './tab-order.js';
+import { turnOver } from './turn-over.js';
+import { bodyThings } from './form.js';
 import { mountBar2, flipBody, flipRev } from './tabbar2.js';
 
 /**
@@ -85,15 +87,23 @@ import { mountBar2, flipBody, flipRev } from './tabbar2.js';
 // back — обратная сторона монетки (Алексей 2026-12-20): своей кнопки внизу у вкладки нет, она на обороте вкладки back.
 // Открыт «Персонаж» — нажал его ещё раз: вкладка переворачивается, как монетка, и открывается «Отыгрыш»; так же
 // «Предметы» ↔ «Экипировка». Монетка лежит той стороной, на которую упала, пока её снова не перевернут (flipTab).
+/**
+ * Вкладка вещей: в облике, где вещами не пользуются, вместо полок и мест — где вещи сейчас (form.js bodyThings).
+ * @param {'bag'|'gear'} id @param {(pane: HTMLElement, ctx: any) => void} mount
+ */
+const things = (id, mount) => (/** @type {HTMLElement} */ pane, /** @type {any} */ ctx) => {
+  const say = bodyThings(ctx, id);
+  if (say) pane.append(say); else mount(pane, ctx);
+};
 /** @type {{id: string, n: string, icon: string, mount: (pane: HTMLElement, ctx: any) => void, top?: (ctx: any) => {help?: () => void}, head?: (ctx: any, o: {help?: () => void}) => HTMLElement, calm?: boolean, fight?: boolean, archived?: boolean, sum?: boolean, back?: string}[]} */
 export const TABS = [
   { id: 'char', n: 'Персонаж', icon: 'tab-char', mount: mountCharacter2, top: helpTop('char') },
   { id: 'talk', n: 'Отыгрыш', icon: 'tab-talk', mount: mountTalk2, calm: true, top: helpTop('talk'), back: 'char' },
   { id: 'fight', n: 'Бой', icon: 'tab-fight', mount: mountFight, top: fightTop },
   { id: 'field', n: 'Поле боя', icon: 'tab-field', mount: mountField, fight: true, archived: true },
-  { id: 'bag', n: 'Предметы', icon: 'tab-bag', mount: mountBag2, top: helpTop('bag') },
+  { id: 'bag', n: 'Предметы', icon: 'tab-bag', mount: things('bag', mountBag2), top: helpTop('bag') },
   { id: 'summon', n: 'Призванные', icon: 'tab-summon', mount: mountSummon2, sum: true, top: helpTop('summon'), head: summonHead },
-  { id: 'gear', n: 'Экипировка', icon: 'tab-gear', mount: mountGear2, top: helpTop('gear'), back: 'bag' },
+  { id: 'gear', n: 'Экипировка', icon: 'tab-gear', mount: things('gear', mountGear2), top: helpTop('gear'), back: 'bag' },
   // «Партия» отдельной вкладкой внизу (Алексей 2026-12-13): своя команда с хитами, казна, общие запасы; видна и в бою
   { id: 'party', n: 'Партия', icon: 'tab-party', mount: (/** @type {HTMLElement} */ pane, /** @type {any} */ ctx) => ctx.partyTab(pane), top: helpTop('party') },
 ];
@@ -564,11 +574,22 @@ export function mountSheet(root, opts) {
     return t && shownTab(t, inFight) ? tab : 'fight';
   }
 
+  // облик принят или снят — лист переворачивается другой стороной (turn-over.js). Место одно на все выходы из облика: сам
+  // снял, хиты существа кончились, вышло время, «отменить» — все они меняют sheet.look, а он сравнивается здесь
+  const over = turnOver(pane, () => !roll2?.isOpen
+    && !app.querySelector(':is(.drawer-layer, .side-layer, .mg-layer, .party-layer):not([hidden]), .app-notice:not(.is-off)'));
+  /** Чей лист показан: ключ облика, '' — свой; undefined — ещё ничей. @type {string | undefined} */
+  let lookShown;
+
   let shownSet = '';
   function draw() {
     sheet = derive(j.hero, rules);
     if (hush) { late = true; return; }
     late = false;
+    const look = sheet.look?.key || '';
+    const turn = lookShown !== undefined && lookShown !== look ? over.take(look ? 1 : -1) : null;
+    if (!turn) over.settle();
+    lookShown = look;
     // «Персонаж» и «Общение» рисуют свою шапку страницы (портрет, имя), общая там не нужна
     const own = ['char', 'talk', 'fight', 'field', 'summon', 'bag', 'gear', 'party'].includes(tabNow());
     if (own) head.replaceChildren();
@@ -618,6 +639,14 @@ export function mountSheet(root, opts) {
     if (t.top) pane.append((t.head || heroTop)(ctx, t.top(ctx)));
     if (t.mount) t.mount(pane, ctx);
     else drawSoon(pane, t.n);
+    if (turn) {
+      // сначала закрываются все окна: переворачивается чистый лист
+      drawer.hide();
+      side.close();
+      magic.close();
+      party.close();
+      turn();
+    }
   }
 
   /** «Герои»: на главную и удаление героя (удаляет только второе нажатие). */
@@ -1004,8 +1033,7 @@ function drawHead(head, hero, sheet, rules, onLevel) {
   }
   const line2 = document.createElement('div');
   line2.className = 'who-sub';
-  const form = hero.state?.form ? rules.creatures?.get?.(hero.state.form.id) : null;
-  line2.append(lvl, ' · ' + parts.join(' · ') + (form ? ` · в облике: ${form.n}` : ''));
+  line2.append(lvl, ' · ' + parts.join(' · '));
   txt.append(name, line2);
   head.append(mono, txt);
 }

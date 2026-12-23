@@ -75,6 +75,10 @@ test('углы портрета: шестерёнка, «?», отмена, щи
     await corners(page, `${vp.width}: облик зверя`);
     assert.equal(await page.locator('.hero-top .ch-pic .ft-me').count(), 0, 'медальон не на портрете');
     assert.equal(await page.locator('.hero-top .hp-hint .ft-me').count(), 1, 'медальон у своих хитов');
+    // знак «Снять облик» под сердцем: сам крупнее пальца, ни на сердце, ни на строку героя не наезжает
+    const off = await page.locator('.hero-top .fm-off').boundingBox(), own = await page.locator('.hero-top .hp-hint').evaluate((e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect().toJSON(); });
+    assert.ok(off && off.width >= 44 && off.height >= 44, 'знак нажимается');
+    assert.ok(own.bottom <= off.y + 1 || own.right <= off.x + 1, `знак не на строке своих хитов: ${own.right} и ${off.x}`);
     assert.match(await page.locator('.hero-top .hp-hint').textContent() || '', /свои 38 \/ 38/);
     await page.locator('.hero-top').screenshot({ path: join(OUT_DIR, `corners-form-${vp.width}.png`) });
     assert.deepEqual(errors, []);

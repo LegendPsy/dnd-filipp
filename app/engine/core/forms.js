@@ -67,7 +67,7 @@ export function castBody(body, rules, flag, o) {
 /** Что умению нужно от тела (rules.forms.needs). @param {any} rules @param {string} id @returns {BodyNo|''} */
 export function needOf(rules, id) {
   for (const k of /** @type {BodyNo[]} */ (['gear', 'hands', 'voice', 'body'])) {
-    for (const x of rules.forms.needs[k] || []) if (x === id || (x.endsWith('*') && id.startsWith(x.slice(0, -1)))) return k;
+    for (const x of rules.forms.needs[k] || []) if (fitsId(x, id)) return k;
   }
   return '';
 }
@@ -106,6 +106,8 @@ export function bodyAct(body, a, owner, rules, sctx, o = {}) {
   if (a.form && body.kind !== 'own') return 'self';
   if (owner?.kind === 'item') return body.hold ? (a.spell && body.cast === 'no' ? 'cast' : '') : 'gear';
   if (!body.self) return 'self';
+  // «в диком облике» — а тело чужое по-другому (Изменение формы)
+  if (body.kind !== 'own' && a.if && /(^|& *)form\b/.test(a.if) && splitIf(a.if, sctx, (/** @type {any} */ x) => x) === null) return 'self';
   // умение, которое само накладывает заклинание (стихии монаха, «Дикий спутник» друида)
   const spell = a.spell || rules.forms.casts.includes(a.id);
   if (spell && body.cast !== 'yes') return 'cast';
@@ -117,6 +119,45 @@ export function bodyAct(body, a, owner, rules, sctx, o = {}) {
   if (a.if && a.cost !== 'auto' && !body.hold && splitIf(a.if, sctx, (/** @type {any} */ x) => x) === null && /(^|& *)(armor|wield|with|shield)\b/.test(a.if)) return 'gear';
   return '';
 }
+
+/** Слово из списка набора правил подходит к id: звёздочка — любое начало или конец. @param {string} x @param {string} id */
+const fitsId = (x, id) => (x === id || (x.endsWith('*') && id.startsWith(x.slice(0, -1))) || (x.startsWith('*') && id.endsWith(x.slice(1))));
+
+/** Условие — о вещи в руках или на теле: в облике, где вещи слиты, такое умение молчит. */
+const GEAR_IF = /(^|[&|] *)(with|wield|weapon|shield|mode:dedicated-weapon|armor:(any|light|medium|heavy))\b/;
+
+/**
+ * Умение без кнопки («работает само») в этом теле: чего ему не хватает; '' — работает.
+ * @param {Body|null} body @param {any} f запись умения @param {string} kind чьё: class, race, bg, feat…
+ * @param {any} rules @param {boolean} casts есть ли что наложить @returns {BodyNo|''}
+ */
+export function bodyFeat(body, f, kind, rules, casts) {
+  if (!body) return '';
+  if (!body.self) return 'self';
+  const mods = f.mods || [];
+  const only = (/** @type {RegExp} */ re) => mods.length > 0 && !f.acts?.length && mods.every((/** @type {any} */ m) => re.test(m.k));
+  /** @type {string} */
+  let need = '';
+  for (const [k, l] of Object.entries(rules.forms.passive || {})) if (l.some((/** @type {string} */ x) => fitsId(x, f.id))) need = k;
+  // звания, связи и приют предыстории: о них надо сказать
+  if (!need && kind === 'bg') need = 'voice';
+  if (!need && !mods.length && !f.acts?.length && (f.spells?.length || (f.choose?.length && f.choose.every((/** @type {any} */ c) => c.from?.spells)))) need = 'cast';
+  if (!need && only(/^sense\./)) need = 'body';
+  if (!need && only(/^prof\.(weapon|armor|tool)\b/)) need = 'gear';
+  if (!need && mods.length && !f.acts?.length && mods.every((/** @type {any} */ m) => GEAR_IF.test(m.if || ''))) need = 'gear';
+  if (need === 'self') return body.kind === 'own' ? '' : 'self';
+  if (need === 'cast') return casts ? '' : 'cast';
+  return lacks(body, /** @type {BodyNo|''} */ (need));
+}
+
+/**
+ * Что из листа в этом теле на виду целиком: spells — сложность и атака заклинаний; slots — ячейки; gear — вещами
+ * пользуются (сумка, владение оружием и инструментами); worn — надетое действует.
+ * @param {Body|null} body @param {{spells: boolean, conc: boolean, slots: boolean}} o
+ */
+export const bodyShows = (body, o) => ({
+  spells: !body || o.spells || o.conc, slots: !body || o.spells || o.slots, gear: !body || body.hold, worn: !body || body.gear, voice: !body || body.voice,
+});
 
 /** Чего из нужного у тела нет. @param {Body} body @param {BodyNo|''} need @returns {BodyNo|''} */
 const lacks = (body, need) => ((need === 'gear' && !body.hold) || (need === 'hands' && !body.hands) || (need === 'voice' && !body.voice) || (need === 'body' && !body.body) ? need : '');
@@ -157,7 +198,7 @@ export function bodyMods(c) {
  * Почему нельзя — словами «что сделать» (отказ команды). @param {BodyNo} why @param {Body} body @param {string} n имя умения или заклинания
  */
 export function bodyWords(why, body, n) {
-  const back = body.kind === 'own' ? 'Сначала закончите этот эффект' : 'Сначала верните свой облик';
+  const back = body.kind === 'own' ? 'Сначала закончите этот эффект' : 'Сначала снимите облик';
   const who = body.kind === 'own' ? `Пока действует «${body.n || 'этот облик'}»` : `В облике «${body.n}»`;
   switch (why) {
     case 'cast': return `${who} заклинания не накладываются. ${back}`;
@@ -174,6 +215,9 @@ export function bodyWords(why, body, n) {
 
 /** Куда вести отказ: вернуть облик или закончить эффект. @param {Body} body */
 export const bodyGo = (body) => (body.kind === 'own' ? `act:${body.key}` : 'form.leave');
+
+/** Умение, которым принят нынешний облик: он уже на герое, повторять нечего, и плитки у него нет. @param {any} sheet @param {string} id */
+export const wornAct = (sheet, id) => !!sheet.look?.own && sheet.look.id === id;
 
 /**
  * Облик, у которого свой набор плиток «Боя»: чужое тело (ключ — существо) или последний включённый облик своего тела.

@@ -62,6 +62,15 @@ export const forms = {
     'potion-of-gaseous-form-use', 'potion-of-aqueous-form-use', 'potion-of-dragons-majesty-use',
   ],
 
+  /**
+   * ОДИН ИЗ: облики, которые выбирают вместо друг друга; новый кончает прежний («Лучник» сменяет «Чашу», когти —
+   * клыки). Книги умений: Круг Звёзд, Путь зверя.
+   */
+  one: [
+    ['starry-form-archer', 'starry-form-chalice', 'starry-form-dragon'],
+    ['beast-bite', 'beast-claws', 'beast-tail'],
+  ],
+
   /** ТОЛЬКО ВНЕШНОСТЬ: числа, вещи и умения прежние, поля «Боя» те же. */
   skins: [
     'disguise-self', 'seeming', 'shapechanger', 'mantle-of-whispers', 'hide-in-plain-sight', 'libram-of-souls-and-flesh-p2',
@@ -126,5 +135,50 @@ export const forms = {
       'beasthide-shifting', 'longtooth-shifting', 'swiftstride-shifting', 'wildhunt-shifting',
       'beast-bite', 'beast-claws', 'beast-tail', 'bite', 'bite-heal', 'claws', 'tail', 'tail-swipe', 'shapechanger', 'grovel-cower-and-beg',
     ],
+  },
+
+  /**
+   * То же для умений без кнопки («работает само»): чего телу не хватает, чтобы умение что-то давало. Что видно по самой
+   * записи, ядро находит само (bodyFeat в engine/core/forms.js): даёт только заклинания — cast, только владение
+   * оружием, доспехами или инструментами — gear, только чувства — body. Здесь остальное. self — о самом превращении.
+   */
+  passive: {
+    cast: [
+      '*-extra-spells', 'metamagic', 'sorcerous-versatility', 'cantrip-versatility', 'cleric-cantrip-versatility', 'eldritch-versatility',
+      'cantrip-formulas', 'spell-mastery', 'circle-spells-land', 'signature-spells', 'mystic-arcanum-*', 'ranger-spellcasting-focus', 'magical-secrets', 'additional-magical-secrets',
+      'psionic-sorcery', 'moon-fire', 'waxing-and-waning', 'divine-magic', 'lunar-embodiment', 'mighty-summoner', 'improved-war-magic',
+      'abjuration-savant', 'conjuration-savant', 'divination-savant', 'enchantment-savant', 'evocation-savant', 'illusion-savant', 'necromancy-savant',
+      'transmutation-savant', 'improved-abjuration', 'focused-conjuration', 'durable-summons', 'expert-divination', 'split-enchantment', 'potent-cantrip',
+      'empowered-evocation', 'improved-minor-illusion', 'undead-thralls', '*-potent', '*-potent-spellcasting', 'disciple-of-life', 'blessed-healer',
+      'supreme-healing', 'reaper', 'improved-reaper', 'spell-breaker', 'arcane-initiate', 'arcane-mastery', 'circle-of-mortality', 'celestial-cantrips',
+      'magical-ambush', 'share-spells', 'thousand-forms', 'misty-wanderer', 'fey-reinforcements', 'guiding-whispers', 'mystical-connection',
+      'alchemical-savant', 'elemental-adept', 'spell-sniper*', 'war-caster', 'ritual-caster*', 'magic-initiate*', 'light-bearer', 'flames-of-phlegethos',
+      'artificer-initiate', 'metamagic-adept', 'natural-illusionist',
+    ],
+    gear: [
+      'fighting-style', 'paladin-fighting-style', 'ranger-fighting-style', 'swords-fighting-style', 'additional-fighting-style', 'fighting-initiate',
+      'martial-versatility', 'paladin-martial-versatility', 'ranger-martial-versatility', 'monk-tool', 'bard-instruments', 'artificer-tools',
+      'artificer-firearms', 'tool-expertise', 'magic-item-*', 'spell-storing-item', 'student-of-war', 'arcane-shot', 'ever-ready-shot', 'rune-carver',
+      'master-of-runes', 'path-of-the-kensei', 'kensei-*', 'training-in-war-and-song', 'implements-of-mercy', 'armor-modifications', 'fortified-position',
+      'chemical-mastery', 'pact-boon', 'sanctuary-vessel', 'star-map', 'use-magic-device', 'dwarf-tool-proficiency', 'dwarven-speed', 'rogue-expertise-thieves-tools',
+      'reveler-instrument', 'dual-wielder', 'medium-armor-master', 'weapon-master', 'gunner', 'gaming', 'music', 'channel-divinity',
+      'paladin-channel-divinity', 'destroy-undead', 'dedicated-weapon', 'archery', 'sharpshooter', 'crossbow-expert', 'infuse-item',
+      'armor-model', 'perfected-armor', 'arcane-recovery',
+    ],
+    hands: ['artificers-lore', 'gifted-scribe', 'expert-forgery', 'cunning-artisan', 'born-to-the-saddle', 'mounted-combatant', 'makers-gift'],
+    voice: [
+      'font-of-inspiration', 'superior-inspiration', 'combat-inspiration', 'unfailing-inspiration', 'creative-crescendo', 'mote-of-potential',
+      'magical-inspiration', 'silver-tongue', 'mimicry', 'speech-of-beast-and-leaf', 'speech-of-the-woods', 'actor', 'emissary-of-the-sea',
+      'friend-of-the-sea', 'infiltration-expertise', 'impostor',
+    ],
+    body: [
+      'natural-armor', '*-natural-armor', 'cats-claws', 'talons', 'leonin-claws', 'tortle-claws', 'horns', 'hooves', 'ram', 'trunk', 'long-limbed',
+      'grappling-appendages', 'amphibious', 'grung-amphibious', 'limited-amphibiousness', 'hold-breath', 'tortle-hold-breath', 'unending-breath',
+      'child-of-the-sea', 'manta-glide*', 'nimble-climber*', 'underwater-adaptation*', 'winged', 'carapace', 'flight', 'fairy-flight', 'owlin-flight',
+      'spider-climb', 'silent-feathers', 'integrated-protection', 'poisonous-skin', 'standing-leap', 'water-dependency', 'mirthful-leaps', 'equine-build',
+      'keen-smell', 'half-elf-swim', 'half-elf-fleet-of-foot', 'drow-sunlight-sensitivity', 'duergar-sunlight-sensitivity', 'kobold-sunlight-sensitivity',
+      'stone-camouflage',
+    ],
+    self: ['wild-shape-improvement', 'circle-forms', 'druid-circle'],
   },
 };

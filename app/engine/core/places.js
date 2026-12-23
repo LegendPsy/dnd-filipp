@@ -4,7 +4,7 @@
 // План: /mnt/project-files/движок/ПЛАН-ШАБЛОНОВ-ОКОН.md. Первым сюда переехал «Бой» (поля по цене хода и блок класса).
 
 import { grantFits } from './actions.js';
-import { bodyBasic } from './forms.js';
+import { bodyBasic, wornAct } from './forms.js';
 
 /**
  * Строка места: что стоит и чем это показать.
@@ -122,6 +122,7 @@ export function fightMore(sheet, rules) {
     if (a.src?.kind === 'option' || (a.when && a.src?.kind !== 'creature') || a.cost === 'auto' || !a.cost || seen.has(a.id)) continue;
     // умение-атака — карточкой среди атак
     if (a.row) continue;
+    if (wornAct(sheet, a.id)) continue;
     // кнопка вещи, которую открывает другая (заклинание, выпавшее Палочке чудес), — только пока открыта
     if (a.item && a.ok === false) continue;
     // боеприпасы тратит атака оружием — карточки «Использовать» без имени на «Бое» нет (шаг 2 доделки)

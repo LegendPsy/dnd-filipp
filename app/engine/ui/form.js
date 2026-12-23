@@ -1,15 +1,21 @@
-// Облик зверя на экранах (волна 1): Дикий облик и любой облик ядра (state.form). «Лист боя, изменённый под облик»:
-// на «Бою» хиты и класс доспеха зверя, атаки зверя, полоса «В облике» со шторкой зверя и «Вернуть свой облик».
+// Облик на экранах: Дикий облик, Превращение и любой облик ядра (state.form), и облики своего тела (sheet.look.own).
+// Весь лист в облике — лист облика (Алексей 2026-12-23): шапку рисует top.js, числа и плитки приходят из ядра уже
+// от его тела, здесь знак «снять» с окном последствий, окно «кто я сейчас» и вкладки вещей, которых в облике нет.
 // Стать зверем: плитка умения («Дикий облик») открывает описание, в нём кнопка «Выбрать облик»: описание закрывается,
 // открывается окно выбора (enterSheet). Тем же окном выбирают существо для «Дикого спутника» (creatureSheet).
 // Выбор зверя — список с поиском по имени, показателем опасности, хитами и движением (вопрос ядра need: creature).
 // Экран ничего не считает: облик ведёт ядро (form.enter через умение, form.leave), лист зверя — derive (sheet.form).
 
-import { ABILITY_NAMES, ABILITIES } from '../format/dict.js';
+import { CREATURE_TYPES, SIZES } from '../format/dict.js';
 import { el, btn, say } from './tabs/parts.js';
-import { signed, plural, MOVE_WORDS } from './words.js';
-import { tileOf, tileEl } from './tile.js';
+import { plural, MOVE_WORDS } from './words.js';
+import { tileOf, tileEl, costSign, costOpen } from './tile.js';
 import { pickList } from './picks.js';
+import { hideGlyph } from './being-signs.js';
+import { actsOf } from './drawer.js';
+import { modeSwitch } from './modes.js';
+import { lineIcon } from './icons.js';
+import { itemSheet } from './tabs/bag.js';
 
 /** Облик сейчас (лист зверя), если он есть. @param {any} ctx */
 export function formNow(ctx) {
@@ -28,77 +34,188 @@ function moveText(sp) {
   return Object.entries(sp || {}).filter(([, v]) => typeof v === 'number' && v > 0).map(([k, v]) => `${MOVE_WORDS[k] || k} ${v}`).join(', ');
 }
 
-/** «Осталось 2 ч» по state.form.left ('7200 s', '2 h', '9 min'). @param {any} ctx */
-function leftText(ctx) {
-  const left = String(ctx.hero.state?.form?.left || '');
-  const m = /^(\d+(?:\.\d+)?) (\w+)$/.exec(left);
+/** «Осталось 2 ч» по state.form.left. @param {any} ctx */
+export const leftText = (ctx) => leftWords(ctx.hero.state?.form?.left);
+
+/** «осталось 2 ч» по записи времени ядра ('7200 s', '2 h', '9 min'). @param {any} v */
+function leftWords(v) {
+  const m = /^(\d+(?:\.\d+)?) (\w+)$/.exec(String(v || ''));
   if (!m) return '';
   const n = Number(m[1]);
   const unit = m[2];
   const sec = unit === 'h' ? n * 3600 : unit === 'min' ? n * 60 : unit === 'round' ? n * 6 : n;
-  if (sec >= 3600) return `осталось ${Math.round((sec / 3600) * 10) / 10} ч`;
-  if (sec >= 60) return `осталось ${Math.round(sec / 60)} мин`;
+  if (sec >= 3600) return `осталось ${Math.round((sec / 3600) * 10) / 10}\u00a0ч`;
+  if (sec >= 60) return `осталось ${Math.round(sec / 60)}\u00a0мин`;
   const r = Math.max(1, Math.round(sec / 6));
-  return `осталось ${r} ${plural(r, 'раунд', 'раунда', 'раундов')}`;
+  return `осталось ${r}\u00a0${plural(r, 'раунд', 'раунда', 'раундов')}`;
+}
+
+/** «Большой зверь»: размер и вид существа. @param {any} c */
+const kindText = (c) => [SIZES[/** @type {keyof typeof SIZES} */ (c?.size)] || '', (CREATURE_TYPES[/** @type {keyof typeof CREATURE_TYPES} */ (c?.type)] || '').toLowerCase()].filter(Boolean).join(' · ');
+
+/**
+ * Чем принят облик: имя умения или заклинания и сколько таких превращений ещё есть.
+ * @param {any} ctx @param {string} via
+ */
+function viaOf(ctx, via) {
+  const spell = ctx.rules.spells.get(via);
+  if (spell) return { n: spell.n, spell, left: null };
+  const a = ctx.rules.acts.get(via)?.a;
+  const id = a?.pay?.find((/** @type {any} */ p) => typeof p.res === 'string')?.res || via;
+  const r = ctx.sheet.own ? ctx.sheet.res?.[id] : null;
+  return { n: a?.n || '', spell: null, left: r && r.max > 0 ? { left: r.left, max: r.max } : null };
 }
 
 /**
- * Полоса «В облике»: имя зверя, сколько осталось; нажатие — шторка зверя. Нет облика — ничего: стать зверем можно
- * плиткой «Дикий облик» в умениях класса. Раньше здесь стояла ещё и строка «стать зверем», второй вход в то же дело
- * с другими лапками (Алексей 2026-12-23: «если это одно и то же, почему оно не одно и то же?»).
- * @param {import('./sheet.js').SheetCtx} ctx
+ * ОБЛИК НА ЛИСТЕ (Алексей 2026-12-23: широкую строку «В облике» убрать, «просто добавить где-то отдельную кнопочку,
+ * может быть, под сердцем»). Малый знак в шапке, под сердцем: шкура, которую сбрасывают. Слово под знаком называет дело.
+ * На круглую стрелку «отменить» под портретом не похож: та возвращает ошибочное нажатие, этот — своё тело.
+ * Знак один на все облики: чужое тело (зверь, элементаль, дракон) и своё тело с новыми силами («Звёздный облик»).
+ * @param {any} ctx @returns {HTMLElement | null}
  */
-export function formRow(ctx) {
-  const f = formNow(ctx);
-  if (!f) return null;
-  const b = btn('fm-row', () => formSheet(ctx));
-  b.append(el('b', 'fm-n', `В облике: ${f.n}`), el('span', 'fm-h', [leftText(ctx), 'свой облик ›'].filter(Boolean).join(' · ')));
+export function formMark(ctx) {
+  const look = ctx.sheet.look;
+  if (!look) return null;
+  const b = btn('fm-off', () => leaveSheet(ctx));
+  b.setAttribute('aria-label', `Снять облик: ${look.n}`);
+  const i = el('i', 'fm-off-i');
+  i.innerHTML = hideGlyph();
+  b.append(i, el('span', 'fm-off-n', 'Снять'));
   return b;
 }
 
 /**
- * Шторка зверя: тело, движение, характеристики, свои хиты под обликом, что в облике нельзя, «Вернуть свой облик».
- * @param {import('./sheet.js').SheetCtx} ctx @param {string} [note]
+ * Что будет, если снять облик: строки последствий, команда и цена. Считает по листу, а не по имени умения, поэтому
+ * верно для любого облика.
+ * @param {any} ctx @returns {{n: string, rows: {k: string, v: string}[], cmd: any, cost?: 'bonus', again: string} | null}
  */
-export function formSheet(ctx, note) {
+export function leavePlan(ctx) {
+  const s = ctx.sheet;
+  const look = s.look;
+  if (!look) return null;
+  const st = ctx.hero.state || {};
   const f = formNow(ctx);
-  if (!f) return;
-  const own = ctx.sheet.hp;
+  /** @type {{k: string, v: string}[]} */
+  const rows = [];
+  if (!f) {
+    const a = (st.act || []).find((/** @type {any} */ x) => x.id === look.id);
+    const left = leftWords(a?.left);
+    if (left) rows.push({ k: 'Время', v: `${left[0].toUpperCase() + left.slice(1)}. Оно пропадёт.` });
+    if (a?.conc) rows.push({ k: 'Концентрация', v: 'Закончится вместе с обликом.' });
+    rows.push({ k: 'Вы', v: 'Всё, что давал облик, уйдёт. На «Бой» вернутся ваши обычные плитки.' });
+    return { n: look.n, rows, cmd: { t: 'act.end', id: look.id }, again: 'То, что вы потратили на облик, не вернётся.' };
+  }
+  const own = s.hp;
+  const via = viaOf(ctx, f.via);
+  rows.push({ k: 'Хиты', v: `Станут вашими: ${own.cur} из ${own.max}. Хиты облика (${f.hp.cur}) пропадут.` });
+  const left = leftText(ctx);
+  if (left) rows.push({ k: 'Время', v: `${left[0].toUpperCase() + left.slice(1)}. Оно пропадёт.` });
+  if (st.conc?.id === f.via) rows.push({ k: 'Концентрация', v: `Закончится: ею держится «${via.n}».` });
+  rows.push({ k: 'Вернётся', v: [s.off.some((/** @type {any} */ x) => x.kind === 'spell') ? 'заклинания' : '', 'умения', s.shows.gear ? '' : 'вещи', 'ваши плитки на «Бое»'].filter(Boolean).join(', ').replace(/^./, (c) => c.toUpperCase()) + '.' });
+  const again = via.spell ? `Чтобы превратиться снова, «${via.n}» придётся наложить ещё раз.`
+    : via.left ? (via.left.left > 0 ? `Чтобы превратиться снова, потратите ещё один «${via.n}»: осталось ${via.left.left} из ${via.left.max}.` : `Превратиться снова не выйдет до отдыха: «${via.n}» потрачен весь.`)
+      : 'То, что вы потратили на облик, не вернётся.';
+  return { n: f.n, rows, cmd: { t: 'form.leave' }, ...(via.spell ? {} : { cost: 'bonus' }), again };
+}
+
+/** Окно «Снять облик?»: последствия и одно согласие. @param {any} ctx */
+export function leaveSheet(ctx) {
+  const p = leavePlan(ctx);
+  if (!p) return;
+  const cost = ctx.hero.state?.turn ? p.cost : undefined;
   ctx.drawer.show({
-    title: f.n, sub: ['облик', leftText(ctx)].filter(Boolean).join(' · '),
-    body: (box) => {
-      if (note) box.append(el('p', 'gr-note', note));
-      const facts = el('div', 'fm-facts');
-      const fact = (/** @type {string} */ n, /** @type {string} */ v) => {
-        const r = el('div', 'fm-fact');
-        r.append(el('span', '', n), el('b', '', v));
-        facts.append(r);
-      };
-      fact('Хиты зверя', `${f.hp.cur} из ${f.hp.max}`);
-      fact('Свои хиты под обликом', `${own.cur} из ${own.max}`);
-      fact('Класс доспеха', String(f.ac));
-      fact('Движение', moveText(f.speed) || '—');
-      fact('Пассивная Внимательность', String(f.passive.perception));
-      box.append(facts);
-      const abs = el('div', 'fm-abs');
-      for (const a of ABILITIES) {
-        const c = el('div', 'fm-ab');
-        c.append(el('span', '', ABILITY_NAMES[a]), el('b', '', `${f.scores[a]} (${signed(f.mod[a])})`));
-        abs.append(c);
-      }
-      box.append(abs);
-      say(box, 'Урон сначала снимает хиты зверя; лишнее переходит на ваши. Ум, мировоззрение и умение говорить — ваши; заклинаний в облике не наложить, а концентрация на уже наложенном держится. Сила, Ловкость и Телосложение — зверя, остальные характеристики — ваши.');
-      const out = el('p', 'gr-todo');
-      const back = btn('go', () => {
-        const r = ctx.play({ t: 'form.leave' });
-        if (r.no) { out.textContent = r.no.n; return; }
+    title: 'Снять облик?', sub: p.n,
+    body: (/** @type {HTMLElement} */ box) => {
+      const list = el('dl', 'fm-then');
+      for (const r of p.rows) list.append(el('dt', '', r.k), el('dd', '', r.v));
+      box.append(list);
+      const out = el('div', 'ft-note');
+      const b = btn('go', () => {
+        const r = ctx.play(p.cmd);
+        if (r.no) { out.replaceChildren(el('p', 'gr-todo', r.no.n)); return; }
         ctx.redraw();
         ctx.drawer.hide();
       });
-      back.textContent = ctx.hero.state?.turn ? 'Вернуть свой облик (бонусное действие)' : 'Вернуть свой облик';
-      box.append(back, out);
+      const c = cost ? costSign(cost) : null;
+      if (c) b.append(c);
+      b.append(el('span', '', 'Да, снять облик'));
+      if (cost && !costOpen(ctx, cost)) b.classList.add('is-spent');
+      b.dataset.cmd = p.cmd.t;
+      const way = el('div', 'sm2-way');
+      way.append(b, el('p', 'drawer-foot', [cost ? 'Тратит бонусное действие.' : '', p.again].filter(Boolean).join(' ')));
+      const ways = el('div', 'sm2-ways');
+      ways.append(way);
+      actsOf(box).append(ways, out);
     },
   });
+}
+
+/**
+ * Кто я сейчас: окно по имени облика в шапке. Чем принят, сколько ещё держится, кто под обликом. Числа тела здесь не
+ * повторяются: ими занят весь лист.
+ * @param {any} ctx
+ */
+export function formInfo(ctx) {
+  const f = formNow(ctx);
+  if (!f) return;
+  const c = ctx.rules.creatures.get(f.id);
+  const via = viaOf(ctx, f.via);
+  const own = ctx.sheet.own || {};
+  ctx.drawer.show({
+    title: f.n, sub: ['ваш облик', leftText(ctx)].filter(Boolean).join(' · '),
+    body: (/** @type {HTMLElement} */ box) => {
+      const list = el('dl', 'fm-then');
+      const row = (/** @type {string} */ k, /** @type {string} */ v) => { if (v) list.append(el('dt', '', k), el('dd', '', v)); };
+      row('Кто это', [kindText(c), c?.cr !== undefined && c?.cr !== null ? `опасность ${crText(c.cr)}` : ''].filter(Boolean).join(' · '));
+      row('Движение', moveText(f.speed));
+      row('Чем принят', via.n ? `«${via.n}»` : '');
+      row('Под обликом', `${ctx.hero.who?.name || 'Герой'}: хиты ${ctx.sheet.hp.cur} из ${ctx.sheet.hp.max}, класс доспеха ${own.ac ?? '—'}`);
+      box.append(list);
+      say(box, f.kind === 'poly'
+        ? 'Сейчас весь лист показывает это существо: его характеристики, ум, спасброски и атаки. Свои умения, заклинания и вещи вернутся вместе с вашим телом.'
+        : 'Сейчас весь лист показывает этот облик. Сила, Ловкость и Телосложение его; Интеллект, Мудрость, Харизма и ваши владения остались с вами. Здесь только то, что в этом теле можно.');
+      say(box, 'Урон сначала снимает хиты облика. Когда они кончатся, облик спадёт сам, а лишний урон перейдёт на ваши хиты.');
+    },
+  });
+}
+
+/**
+ * «Предметы» и «Экипировка» в облике, где вещами не пользуются: вместо полок и мест, на которых ничего нельзя, — где вещи
+ * сейчас. Если правила дают выбор, слились вещи с телом или надеты, он стоит здесь: на «Экипировке», одним переключателем.
+ * null — вещи в руках, вкладка обычная.
+ * @param {any} ctx @param {'bag'|'gear'} tab @returns {HTMLElement | null}
+ */
+export function bodyThings(ctx, tab) {
+  const s = ctx.sheet;
+  const f = formNow(ctx);
+  if (!f || s.shows.gear) return null;
+  const box = el('div', 'fm-things ft-new');
+  const worn = !!s.shows.worn;
+  if (tab === 'gear' && s.body?.ask) {
+    box.append(modeSwitch([{ v: 'melt', n: 'Слились с телом' }, { v: 'on', n: 'Надеты' }], worn ? 'on' : 'melt', (v) => {
+      const r = ctx.play({ t: 'form.gear', on: v === 'on' });
+      if (!r.no) setTimeout(() => ctx.redraw(), 180); // пластинка сначала доезжает до упора
+    }, { label: 'Что с вещами в облике', key: 'form-gear' }));
+  }
+  const plate = el('section', 'fm-where');
+  const i = el('i', 'fm-where-i');
+  i.append(lineIcon('pack'));
+  plate.append(i);
+  const on = worn ? (ctx.hero.bag?.items || []).filter((/** @type {any} */ x) => x.eq) : [];
+  const t = el('div', 'fm-where-t');
+  if (worn && tab === 'gear') {
+    t.append(el('b', '', on.length ? 'Надетое работает само' : 'Ничего не надето'), el('p', '', 'Может ли это тело носить ваши вещи, решает мастер. Взять что-то в руки или применить в облике нельзя.'));
+  } else {
+    t.append(el('b', '', worn ? 'Сумка на вас, но открыть её нечем' : 'Вещи слились с телом'), el('p', '', 'Они целы и вернутся вместе с вашим обликом.'));
+  }
+  plate.append(t);
+  box.append(plate);
+  if (tab === 'gear' && on.length) {
+    const grid = el('div', 'fm-worn');
+    for (const it of on) grid.append(tileEl(tileOf(ctx, { kind: 'item', it }), () => itemSheet(ctx, it.uid)));
+    box.append(grid);
+  }
+  return box;
 }
 
 /**

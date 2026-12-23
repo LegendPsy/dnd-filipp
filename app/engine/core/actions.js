@@ -57,6 +57,9 @@ function alive(c) {
 export function addAct(c, a) {
   const st = c.st;
   if (a.left === 'next-turn-end') a = { ...a, opts: { ...(a.opts || {}), r: st.turn?.round ?? 0 } };
+  // облик, который выбирают вместо другого («Лучник» вместо «Чаши»): прежний кончается
+  const kin = (c.rules.forms.one || []).find((/** @type {string[]} */ g) => g.includes(a.id));
+  if (kin) for (const x of (st.act || []).filter((/** @type {any} */ x) => x.id !== a.id && kin.includes(x.id))) endAct(c, x);
   st.act = (st.act || []).filter((/** @type {any} */ x) => !(x.id === a.id && x.src === a.src));
   /** @type {any} */
   const x = {};
@@ -2536,7 +2539,7 @@ export function use(c, cmd) {
     also.push({ view: v2, raw: r2 });
   }
   hook?.check?.(c, raw, opts);
-  if (raw.form && st.form) c.no('form', 'Герой уже в облике. Сначала верните свой облик', { go: 'form.leave' });
+  if (raw.form && st.form) c.no('form', 'Герой уже в облике. Сначала снимите облик', { go: 'form.leave' });
   if (raw.form) formPick(c, raw, view, opts.creature);
   // призыв: кого и сколько — до оплаты (нет выбора — отказ need, ничего не потрачено)
   const sumPlan = raw.summon ? summonPlan(c, raw.summon, opts, owner, { slot: opts.slot ?? 0 }, raw.id) : null;
@@ -2955,7 +2958,7 @@ function ifText(c, cond) {
     if (k === 'hp' && v === 'half') return 'только когда хитов не больше половины';
     if (k === 'armor' && v === 'none') return neg ? 'нужен доспех' : 'снимите доспех';
     if (k === 'shield') return neg ? 'уберите щит' : 'возьмите щит';
-    if (k === 'form') return neg ? 'верните свой облик' : 'только в облике зверя';
+    if (k === 'form') return neg ? 'снимите облик' : 'только в облике зверя';
     if (k === 'conc') return neg ? 'нужна свободная концентрация' : 'только при концентрации';
     // имя эффекта по id: «Ярость», «Сглаз», «Проклятие Ведьмовского клинка» (раньше в отказ попадало служебное «действует эффект (id)»)
     const nm = (/** @type {string} */ id) => `«${c.rules.spells.get(id)?.n || c.rules.acts.get(id)?.a?.n || c.rules.items?.get?.(id)?.n || c.rules.creatures?.get?.(id)?.n || id}»`;
@@ -3051,7 +3054,7 @@ function enterForm(c, raw, view, id) {
  * @param {Ctx} c @param {any} rec @param {string} [id]
  */
 export function spellFormPick(c, rec, id) {
-  if (c.st.form) c.no('form', 'Герой уже в облике. Сначала верните свой облик', { go: 'form.leave' });
+  if (c.st.form) c.no('form', 'Герой уже в облике. Сначала снимите облик', { go: 'form.leave' });
   const f = rec.form;
   const max = Number(c.num(f.cr, { kind: 'spell', id: rec.id })) || 0;
   const fits = (/** @type {any} */ x) => (!f.from?.type || x.type === f.from.type) && !(f.from?.not || []).includes(x.type) && (!f.from?.only || f.from.only.includes(x.id));
