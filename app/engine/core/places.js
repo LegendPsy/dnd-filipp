@@ -176,11 +176,12 @@ export function poolOf(sheet, rules, a) {
 /**
  * Свой выбор игрока поверх списка «само»: выбранные по порядку (пропавшие пропускаются).
  * @param {any} hero @param {string} k ключ поля в prefs.fight (action, bonus, reaction, cls) @param {PlaceRef[]} all
+ * @param {PlaceRef[]} [auto] что стоит само, пока игрок не выбирал (обычно всё)
  */
-function picked(hero, k, all) {
+function picked(hero, k, all, auto = all) {
   /** @type {string[] | undefined} */
   const keys = hero.prefs?.fight?.[k];
-  if (!keys) return { items: all, picked: false };
+  if (!keys) return { items: auto, picked: false };
   const at = new Map(all.map((x) => [x.key, x]));
   return { items: /** @type {PlaceRef[]} */ (keys.map((key) => at.get(key)).filter((x) => !!x)), picked: true };
 }
@@ -188,10 +189,10 @@ function picked(hero, k, all) {
 /**
  * Места «Боя» и что в них стоит у этого героя сейчас.
  *  fight.action / fight.bonus / fight.reaction — атаки, заклинания боя и кнопки вещей по цене хода;
- *  fight.class — умения класса, расы и черт (группами по общему запасу).
+ *  fight.class — умения класса, расы и черт (общие запасы, pools, экран показывает полоской над плитками).
  * Порядок внутри места: чем бьют чаще — первым (оружие в руках, атаки заклинаниями и умениями, заклинания боя, вещи;
  * удар без оружия и оружие не в руках — в конце). Свой выбор игрока (fight.pick) стоит поверх.
- * У пустой реакции стоит «Провоцированная атака»: она есть у каждого героя.
+ * «Провоцированная атака» есть у каждого героя: сама встаёт у пустой реакции, поставить её можно всегда.
  * @param {any} hero @param {any} sheet @param {any} rules
  * @returns {{action: PlaceList, bonus: PlaceList, reaction: PlaceList, cls: PlaceList, pools: string[]}}
  */
@@ -223,20 +224,19 @@ export function fightPlaces(hero, sheet, rules) {
     else put({ key: `act:${x.act.id}`, kind: 'act', cost: x.cost, rank: 3, act: x.act });
   }
   for (const k of Object.keys(by)) by[k].sort((x, y) => x.rank - y.rank);
-  const mk = (/** @type {string} */ k) => ({ id: 'fight.' + k, all: by[k], ...picked(hero, k, by[k]) });
-  const action = mk('action'), bonus = mk('bonus'), reaction = mk('reaction');
-  if (!reaction.items.length && !reaction.picked) {
-    reaction.items = [{ key: 'basic:opportunity', place: 'fight.reaction', kind: 'basic', id: 'opportunity', cost: 'reaction', rank: 9 }];
-  }
-  // блок класса: свой запас и без запаса одним потоком, потом общие запасы (как встретились); внутри — порядок списка
-  // или выбора игрока
+  // «Провоцированная атака» есть у каждого героя: её всегда можно поставить; сама она встаёт, только если больше нечем
+  const own = by.reaction.slice();
+  by.reaction.push({ key: 'basic:opportunity', place: 'fight.reaction', kind: 'basic', id: 'opportunity', cost: 'reaction', rank: 9 });
+  const mk = (/** @type {string} */ k, auto = by[k]) => ({ id: 'fight.' + k, all: by[k], ...picked(hero, k, by[k], auto) });
+  const action = mk('action'), bonus = mk('bonus'), reaction = mk('reaction', own.length ? own : by.reaction);
+  // блок класса «само»: свой запас и без запаса, потом общие запасы (как встретились). Выбрал игрок — ровно его порядок:
+  // плитка стоит там, куда её поставили (Алексей 2026-12-23: «какие-то конфликтуют»; раньше выбор пересобирали по группам)
   const users = poolUsers(sheet, rules);
   const pools = [...users.keys()].filter((id) => (users.get(id)?.length || 0) > 1);
   const order = ['own', 'none', ...pools];
-  const p = picked(hero, 'cls', cls);
   const rank = (/** @type {PlaceRef} */ x) => order.indexOf(x.g || 'none');
-  const items = p.items.map((x, i) => ({ x, i })).sort((a, b) => rank(a.x) - rank(b.x) || a.i - b.i).map((y) => y.x);
-  return { action, bonus, reaction, cls: { id: 'fight.class', all: cls, items, picked: p.picked }, pools };
+  const auto = cls.map((x, i) => ({ x, i })).sort((a, b) => rank(a.x) - rank(b.x) || a.i - b.i).map((y) => y.x);
+  return { action, bonus, reaction, cls: { id: 'fight.class', all: auto, ...picked(hero, 'cls', cls, auto) }, pools };
 }
 
 /**
