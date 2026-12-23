@@ -168,11 +168,20 @@ test('лист: число сначала объясняет, «Партия» �
   assert.equal(await page.textContent('.p2-cell[data-k="speed"] .p2-n'), '30');
   assert.equal(await page.locator('.p2-cond .p2-go-h').count(), 0, 'состояний нет — на кнопке только её имя');
 
-  // Отдых: одна кнопка, в шторке оба вида с описанием и своей кнопкой
+  // Отдых: сверху две плитки, под ними только выбранный вид с одной кнопкой; высота окна при выборе не меняется
   await page.tap('.p2-rest');
   await page.waitForSelector('.drawer-layer.is-open');
   assert.deepEqual(await page.$$eval('.rest-kind', (els) => els.map((e) => [e.querySelector('.rest-h')?.textContent, e.querySelector('.go')?.textContent])),
     [['Короткий отдых', 'Отдохнуть час'], ['Долгий отдых', 'Отдохнуть ночь']]);
+  await page.waitForTimeout(400);
+  const rest = () => page.evaluate(() => ({
+    go: [...document.querySelectorAll('.drawer .go')].filter((b) => getComputedStyle(b).visibility !== 'hidden').map((b) => b.textContent),
+    h: document.querySelector('.drawer')?.getBoundingClientRect().height,
+  }));
+  const short = await rest();
+  assert.deepEqual(short.go, ['Отдохнуть час'], 'видна одна кнопка дела');
+  await page.tap('.rs-tile[data-rest="long"]');
+  assert.deepEqual(await rest(), { go: ['Отдохнуть ночь'], h: short.h });
   assert.deepEqual(errors, []);
   await ctx.close();
 });

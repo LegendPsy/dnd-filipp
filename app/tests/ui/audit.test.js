@@ -88,8 +88,9 @@ test('Знамение Круга звёзд: выбор в «Отдыхе», п
   await page.locator('.rest-mode[data-mode="cosmic-omen"] .ft-chip.is-on', { hasText: 'Благо' }).waitFor();
   // сменить без отдыха нельзя: лист говорит, что сделать
   await page.locator('.rest-mode[data-mode="cosmic-omen"] .ft-chip', { hasText: 'Горе' }).click();
-  assert.match(await page.locator('.rest-modes .drawer-foot').innerText(), /после продолжительного отдыха/);
+  assert.match(await page.locator('.rest-modes .drawer-foot').innerText(), /после долгого отдыха/);
   // долгий отдых: «После отдыха» с выбором
+  await page.click('.rs-tile[data-rest="long"]');
   await page.click('.rest-kind[data-rest="long"] .go');
   const prep = page.locator('.drawer .go', { hasText: /Отдохнуть|Готово|Подготовить/ });
   for (let i = 0; i < 3 && !(await page.locator('.drawer-title', { hasText: 'После отдыха' }).count()); i++) {

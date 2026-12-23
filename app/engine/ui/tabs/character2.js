@@ -32,8 +32,9 @@ import { derive, PACT_RES } from '../../core/derive.js';
 import { actName, backWords } from './fight.js';
 import {
   vitList, abilityList, quietList, defGroups, defTag, defName, profGroups,
-  magSheet, defSheet, profsSheet, restSheet, condSheet, resSheet, resList,
+  magSheet, defSheet, profsSheet, condSheet, resSheet, resList,
 } from './character.js';
+import { restSheet } from '../rest.js';
 
 /**
  * @param {HTMLElement} pane

@@ -193,7 +193,8 @@ test('короткий отдых: кости хитов бросаются в �
   };
   await rest();
   const go = page.locator('.drawer .rest-kind[data-rest="short"] .go');
-  assert.equal(await go.innerText(), 'Отдохнуть час и бросить 2 кости хитов');
+  assert.equal(await go.innerText(), 'Отдохнуть час');
+  assert.equal(await page.locator('.rest-hd-n').innerText(), '2', 'сколько костей бросить, видно между «−» и «+»');
   const box = /** @type {{width: number, height: number}} */ (await page.locator('.rest-hd .fx-b').last().boundingBox());
   assert.ok(box.width >= 44 && box.height >= 44, 'кнопка «+» не меньше 44 точек');
   await go.click();

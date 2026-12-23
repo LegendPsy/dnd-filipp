@@ -69,6 +69,7 @@ test('долгий отдых: подготовка заклинаний, не �
   await waitReady(page);
   await page.click('.p2-rest');
   await drawer(page, 'Отдых');
+  await page.click('.rs-tile[data-rest="long"]');
   await page.click('.rest-kind[data-rest="long"] .go');
   await drawer(page, 'Подготовка заклинаний');
   const head = page.locator('.pr-cls .gr-h');
