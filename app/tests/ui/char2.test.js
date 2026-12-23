@@ -217,14 +217,20 @@ test('названия всех запасов из правил входят в
   assert.ok(names.size > 100, `запасов в правилах: ${names.size}`);
   assert.deepEqual(Object.keys(STOCK_SHORT).filter((n) => !names.has(n)), [], 'короткое название есть, а запаса такого в правилах уже нет: уберите строку из STOCK_SHORT');
   const { page, close } = await openChar(browser, sorc());
+  // Шрифт листа — системный (system-ui), у каждого телефона и у машины проверок свой, и ширина слов у них разная.
+  // Поэтому меряем в шрифте этой машины и в известных широких и узких, какие на ней есть (которого нет — выйдет её же шрифт).
   const bad = await page.evaluate((list) => {
     const grid = /** @type {HTMLElement} */ (document.querySelector('.p2-now .p2-stocks'));
     const b = document.createElement('button'); b.className = 'p2-st';
     const l = document.createElement('span'); l.className = 'p2-l';
     b.append(l); grid.append(b);
-    const lh = parseFloat(getComputedStyle(l).lineHeight);
-    const over = (/** @type {string} */ t) => { l.textContent = t; return l.scrollWidth > l.clientWidth + 1 || l.offsetHeight > lh * 2 + 2; };
-    const out = list.filter(([n, short]) => over(n) && (!short || over(short))).map(([n]) => n);
+    /** @type {string[]} */ const out = [];
+    for (const font of ['', 'DejaVu Sans', 'Liberation Sans', 'FreeSans', 'Roboto', 'Noto Sans']) {
+      l.style.fontFamily = font ? `'${font}', system-ui` : '';
+      const lh = parseFloat(getComputedStyle(l).lineHeight);
+      const over = (/** @type {string} */ t) => { l.textContent = t; return l.scrollWidth > l.clientWidth + 1 || l.offsetHeight > lh * 2 + 2; };
+      for (const [n, short] of list) if (over(n) && (!short || over(short))) out.push(`${n}${short ? ` (и короткое «${short}»)` : ''} — шрифт ${font || 'этой машины'}`);
+    }
     b.remove();
     return out;
   }, [...names].map((n) => [n, shortStock(n)]));
