@@ -12,7 +12,9 @@ import { loadOf } from '../../core/load.js';
 import { tipRow } from '../tips.js';
 import { itemText } from '../../../texts/ru/items/index.js';
 import { descLink, actRef } from '../desc.js';
-import { tileOf } from '../tile.js';
+import { tileOf, tileEl } from '../tile.js';
+import { markPlace, wholeWords } from '../place.js';
+import { lineIcon } from '../icons.js';
 import { actsOf } from '../drawer.js';
 import { placesOf } from './gear.js';
 import { chargeBlock, itemSpells } from './charges.js';
@@ -360,7 +362,7 @@ export function iconOf(it, rec) {
         return rec.weapon.range && rec.weapon.range !== 'melee' ? 'bow' : 'sword';
     if (/clothes/.test(rec.id))
         return 'clothes';
-    const k = { armor: 'armor', shield: 'shield', ammo: 'ammo', potion: 'potion', focus: 'focus', tool: 'tool', pack: 'pack', trade: 'chest', gem: 'gem', art: 'art', trinket: 'trinket', wondrous: 'wondrous', rod: 'rod', wand: 'wand', ring: 'ring', staff: 'staff', scroll: 'scroll', gear: 'gear' };
+    const k = { weapon: 'sword', armor: 'armor', shield: 'shield', ammo: 'ammo', potion: 'potion', focus: 'focus', tool: 'tool', pack: 'pack', trade: 'chest', gem: 'gem', art: 'art', trinket: 'trinket', wondrous: 'wondrous', rod: 'rod', wand: 'wand', ring: 'ring', staff: 'staff', scroll: 'scroll', gear: 'gear' };
     return (k)[rec.cat] || 'pack';
 }
 function tagOf(ctx, it, rec) {
@@ -1157,28 +1159,10 @@ function studyBlock(ctx, box, it, rec, show, out) {
         wrap.append(yes);
     }
     else {
-        const find = (el('input', 'bg-find'));
-        find.type = 'search';
-        find.placeholder = 'Название, например «кольцо защиты»';
-        find.setAttribute('aria-label', 'Чем оказалась находка');
-        const list = el('div', 'bg-pick bg-pick-short');
-        find.addEventListener('input', () => {
-            list.replaceChildren();
-            const words = find.value.toLowerCase().replace(/ё/g, 'е').split(/\s+/).filter(Boolean);
-            if (!words.length)
-                return;
-            const all = ([...ctx.rules.items.values()]);
-            const found = all.filter((r) => words.every((w) => r.n.toLowerCase().replace(/ё/g, 'е').includes(w))).sort((a, b) => a.n.localeCompare(b.n, 'ru'));
-            for (const r of found.slice(0, 12)) {
-                const row = btn('bg-pick-r', () => study({ as: r.id }));
-                row.dataset.id = r.id;
-                row.append(el('span', 'bg-pick-n', r.n), el('small', 'bg-pick-h', r.magic ? 'волшебная' : CAT_WORDS[r.cat] || ''));
-                list.append(row);
-            }
-        });
+        const find = exactFinder(ctx, 'bag.study', (r) => study({ as: r.id }));
         const plain = btn('go go-soft', () => study({ magic: false }));
         plain.textContent = 'Обычная вещь, не волшебная';
-        wrap.append(find, list, plain);
+        wrap.append(find.el, plain);
     }
     wrap.append(el('span', 'tk-field-n', '«Обнаружение магии»: что увидел мастер?'));
     const det = el('div', 'bg-count');
@@ -1270,217 +1254,97 @@ function priceBlock(ctx, box, it, show, out) {
     }
     box.append(wrap);
 }
-const ADD_CATS = [
-    { id: 'all', n: 'Всё', has: () => true },
-    { id: 'weapon', n: 'Оружие', has: (r) => !r.magic && (r.cat === 'weapon' || r.cat === 'ammo') },
-    { id: 'armor', n: 'Доспехи', has: (r) => !r.magic && (r.cat === 'armor' || r.cat === 'shield') },
-    { id: 'magic', n: 'Для магии', has: (r) => r.cat === 'focus' || r.cat === 'potion' },
-    { id: 'wonder', n: 'Волшебные вещи', has: (r) => !!r.magic },
-    { id: 'treasure', n: 'Сокровища', has: (r) => ['gem', 'art', 'trade', 'trinket'].includes(r.cat) },
-    { id: 'gear', n: 'Снаряжение', has: (r) => r.cat === 'gear' },
-    { id: 'tool', n: 'Инструменты', has: (r) => r.cat === 'tool' },
-    { id: 'pack', n: 'Наборы', has: (r) => r.cat === 'pack' },
-];
 export const normFind = (s) => String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/[’'`]/g, '');
 export const COLLATOR = new Intl.Collator('ru');
-let LAST_FIND = null;
-export const HIDDEN_BOOKS = ['adv-g'];
-const PAGE = 40;
-const PRICES = [
-    { id: 'none', n: 'Цены в книге нет', has: (c) => c === undefined },
-    { id: 'p1', n: 'Меньше золотой', has: (c) => c !== undefined && c < 100 },
-    { id: 'p2', n: 'От 1 до 10 золотых', has: (c) => c !== undefined && c >= 100 && c < 1000 },
-    { id: 'p3', n: 'От 10 до 100 золотых', has: (c) => c !== undefined && c >= 1000 && c < 10000 },
-    { id: 'p4', n: 'От 100 до 1000 золотых', has: (c) => c !== undefined && c >= 10000 && c < 100000 },
-    { id: 'p5', n: 'От 1000 золотых', has: (c) => c !== undefined && c >= 100000 },
-];
-const RARITIES = ['common', 'uncommon', 'rare', 'very-rare', 'legendary', 'artifact', 'varies', 'unknown'];
-const FIND_CACHE = new WeakMap();
-export function findIndex(items) {
-    let idx = FIND_CACHE.get(items);
-    if (!idx) {
-        idx = [...items.values()].map((r) => { var _a; return ({ r, nm: normFind(r.n), hay: normFind(`${r.n} ${(_a = r.en) !== null && _a !== void 0 ? _a : ''}`), cp: r.cost ? costCopper(r.cost) : undefined }); })
-            .sort((a, b) => COLLATOR.compare(a.r.n, b.r.n));
-        FIND_CACHE.set(items, idx);
+const wholeName = (s) => normFind(s).replace(/[«»„“”"]/g, '"').replace(/[‐‑–—]/g, '-').replace(/\s+/g, ' ').trim();
+const NAMES = new WeakMap();
+export function findExact(items, q) {
+    let names = NAMES.get(items);
+    if (!names) {
+        names = new Map();
+        for (const r of items.values())
+            if (r.en && !names.has(wholeName(r.en)))
+                names.set(wholeName(r.en), r);
+        for (const r of items.values())
+            names.set(wholeName(r.n), r);
+        NAMES.set(items, names);
     }
-    return idx;
+    return names.get(wholeName(q));
 }
-export function findItems(idx, f) {
-    var _a;
-    const words = normFind((_a = f.q) !== null && _a !== void 0 ? _a : '').split(/\s+/).filter(Boolean);
-    const want = ADD_CATS.find((c) => c.id === f.cat) || ADD_CATS[0];
-    const price = PRICES.find((p) => p.id === f.price);
-    const q = words.join(' ');
-    const rank = (nm) => (nm === q ? 0 : nm.startsWith(q) ? 1 : words.every((w) => nm.split(/[\s(),:-]+/).some((x) => x.startsWith(w))) ? 2 : 3);
-    const hits = idx.filter(({ r, nm, hay, cp }) => {
-        var _a, _b, _c;
-        if (HIDDEN_BOOKS.includes(r.book) && (!q || (q !== nm && q !== normFind((_a = r.en) !== null && _a !== void 0 ? _a : ''))))
-            return false;
-        if (!want.has(r))
-            return false;
-        if (f.rarity && ((_b = r.magic) === null || _b === void 0 ? void 0 : _b.rarity) !== f.rarity)
-            return false;
-        if (f.attune === 'yes' && !((_c = r.magic) === null || _c === void 0 ? void 0 : _c.attune))
-            return false;
-        if (f.attune === 'no' && !(r.magic && !r.magic.attune))
-            return false;
-        if (f.book && r.book !== f.book)
-            return false;
-        if (price && !price.has(cp))
-            return false;
-        return words.every((w) => hay.includes(w));
-    });
-    return words.length ? hits.map((h) => ({ h, k: rank(h.nm) })).sort((a, b) => a.k - b.k).map((x) => x.h) : hits;
+function exactFinder(ctx, place, onPick) {
+    const wrap = el('div', 'fx');
+    const look = el('label', 'b2-look');
+    const inp = (el('input', 'b2-q bg-find'));
+    inp.type = 'text';
+    inp.placeholder = 'Название вещи целиком';
+    inp.setAttribute('aria-label', 'Название вещи целиком');
+    inp.maxLength = 120;
+    inp.autocomplete = 'off';
+    inp.setAttribute('autocorrect', 'off');
+    inp.spellcheck = false;
+    look.append(lineIcon('act-search', 'b2-look-ic'), inp);
+    const spot = markPlace(el('div', 'fx-spot ft-new'), place);
+    const words = el('p', 'fx-words', 'Вещь появится здесь, когда название совпадёт полностью.');
+    const steps = el('ol', 'fx-steps');
+    steps.append(el('li', '', 'Попросите мастера сказать точное название вещи из книги, слово в слово.'), el('li', '', 'Впишите его сюда целиком, буква в букву.'));
+    const forDm = el('p', 'fx-dm');
+    forDm.append(el('b', '', 'Мастеру: '), 'приложение узнаёт вещь только по названию из книги, со всеми словами, запятыми и скобками. Например: «Верёвка, шёлковая (50 футов)». Если по-русски не сходится, назовите вещь по-английски.');
+    let now;
+    const draw = () => {
+        const rec = findExact(ctx.rules.items, inp.value);
+        if (rec === now && spot.childNodes.length)
+            return;
+        now = rec;
+        if (!rec) {
+            spot.replaceChildren(words);
+            return;
+        }
+        const t = tileEl(tileOf(ctx, { kind: 'ware', rec }), () => onPick(rec), { cls: 'bg-pick-r' });
+        t.dataset.id = rec.id;
+        spot.replaceChildren(t);
+        requestAnimationFrame(() => { if (t.isConnected)
+            wholeWords(spot); });
+    };
+    inp.addEventListener('input', draw);
+    draw();
+    wrap.append(steps, look, spot, forDm);
+    return { el: wrap, inp };
 }
-function pickHint(ctx, r, q) {
-    const bits = [];
-    if (r.magic) {
-        bits.push(r.magic.rarity === 'unknown' ? 'волшебная' : RARITY_WORDS[r.magic.rarity] || 'волшебная');
-        if (r.magic.attune)
-            bits.push('настройка');
-    }
-    else
-        bits.push(CAT_WORDS[r.cat] || '');
-    if (r.base)
-        bits.push('основа на выбор');
-    const c = costWords(r.cost);
-    if (c)
-        bits.push(c);
-    const w = recWeight(ctx, r);
-    if (w)
-        bits.push(pounds(w));
-    if (r.en && /[a-z]/.test(q))
-        bits.push(r.en);
-    return bits.filter(Boolean).join(' · ');
-}
-export function addSheet(ctx, keep = false) {
-    const f = keep && LAST_FIND ? { ...LAST_FIND } : { q: '', cat: '', rarity: '', attune: '', book: '', price: '' };
-    LAST_FIND = f;
-    const idx = findIndex(ctx.rules.items);
-    const shownN = findItems(idx, { q: '', cat: '', rarity: '', attune: '', book: '', price: '' }).length;
+export function addSheet(ctx) {
     ctx.drawer.show({
         title: 'Добавить вещь',
-        sub: `${num(shownN)} ${plural(shownN, 'вещь', 'вещи', 'вещей')} из правил${idx.length > shownN ? '; вещи из книги приключения появятся, когда вы наберёте название целиком' : ''}`,
         body: (box) => {
-            const top = el('div', 'bg-filters');
-            const find = (el('input', 'bg-find'));
-            find.type = 'search';
-            find.placeholder = 'Название по-русски или по-английски';
-            find.setAttribute('aria-label', 'Найти вещь по названию, русскому или английскому');
-            find.autocomplete = 'off';
-            find.value = f.q;
-            const stat = el('div', 'bg-stat');
-            const found = el('span', 'bg-found');
-            const reset = btn('bg-reset', () => {
-                Object.assign(f, { q: '', cat: '', rarity: '', attune: '', book: '', price: '' });
-                find.value = '';
-                for (const s of sels)
-                    s.value = '';
-                for (const s of sels)
-                    s.classList.remove('is-on');
-                fill(true);
-            });
-            reset.textContent = 'Сбросить всё';
-            const toggle = btn('bg-fbtn', () => {
-                const open = grid.hidden;
-                grid.hidden = !open;
-                toggle.setAttribute('aria-expanded', String(open));
-            });
-            toggle.setAttribute('aria-expanded', 'false');
-            const active = () => [f.cat, f.rarity, f.attune, f.book, f.price].filter(Boolean).length;
-            stat.append(found, reset, toggle);
-            top.append(find, stat);
-            const sels = [];
-            const grid = el('div', 'bg-sels');
-            grid.hidden = true;
-            const select = (key, label, opts, any = 'Любая') => {
-                const wrap = el('label', key === 'cat' ? 'bg-sel bg-sel-wide' : 'bg-sel');
-                wrap.append(el('span', 'bg-sel-l', label));
-                const s = (el('select', 'bg-sel-s'));
-                s.dataset.key = key;
-                s.append(new Option(any, ''), ...opts.map(([v, n]) => new Option(n, v)));
-                s.value = f[key];
-                s.classList.toggle('is-on', !!s.value);
-                s.addEventListener('change', () => { f[key] = s.value; s.classList.toggle('is-on', !!s.value); fill(true); });
-                sels.push(s);
-                wrap.append(s);
-                grid.append(wrap);
-            };
-            select('cat', 'Вид', ADD_CATS.filter((c) => c.id !== 'all').map((c) => [c.id, c.n]), 'Любой');
-            select('rarity', 'Редкость', RARITIES.map((id) => [id, (RARITY_WORDS[id][0].toUpperCase() + RARITY_WORDS[id].slice(1))]));
-            select('attune', 'Настройка', [['yes', 'Нужна настройка'], ['no', 'Волшебные без настройки']]);
-            const byBook = new Map();
-            for (const { r } of idx)
-                if (r.book && !HIDDEN_BOOKS.includes(r.book))
-                    byBook.set(r.book, (byBook.get(r.book) || 0) + 1);
-            const bookName = (b) => { var _a, _b; return (_b = (_a = (BOOKS)[b]) === null || _a === void 0 ? void 0 : _a.n) !== null && _b !== void 0 ? _b : b.toUpperCase(); };
-            select('book', 'Книга', [...byBook].sort((a, b) => COLLATOR.compare(bookName(a[0]), bookName(b[0]))).map(([b, n]) => [b, `${bookName(b)} · ${n}`]));
-            select('price', 'Цена', PRICES.map((p) => [p.id, p.n]));
-            const list = el('div', 'bg-pick');
-            let hits = [];
-            let shown = 0;
-            const more = btn('go go-soft bg-more', () => { draw(); });
-            const draw = () => {
-                more.remove();
-                for (const { r } of hits.slice(shown, shown + PAGE)) {
-                    const row = btn('bg-pick-r', () => pickSheet(ctx, r));
-                    row.dataset.id = r.id;
-                    row.append(el('span', 'bg-pick-n', r.n), el('small', 'bg-pick-h', pickHint(ctx, r, normFind(f.q))));
-                    list.append(row);
-                }
-                shown = Math.min(hits.length, shown + PAGE);
-                if (shown < hits.length) {
-                    more.textContent = `Показать ещё ${Math.min(PAGE, hits.length - shown)} из ${num(hits.length - shown)}`;
-                    list.append(more);
-                }
-            };
-            const fill = (toTop) => {
-                hits = findItems(idx, f);
-                list.replaceChildren();
-                shown = 0;
-                found.textContent = hits.length ? `Найдено: ${num(hits.length)}` : 'Ничего не найдено';
-                reset.hidden = !(f.q || active());
-                toggle.textContent = active() ? `Фильтры · ${active()}` : 'Фильтры';
-                toggle.classList.toggle('is-on', active() > 0);
-                if (!hits.length)
-                    list.append(el('p', 'drawer-foot', 'Такой вещи в правилах нет: сбросьте условия или впишите её своей ниже.'));
-                draw();
-                if (toTop)
-                    box.scrollTop = 0;
-            };
-            find.addEventListener('input', () => { f.q = find.value; fill(true); });
-            fill();
+            const find = exactFinder(ctx, 'bag.found', (rec) => pickSheet(ctx, rec));
             const own = el('div', 'bg-own bg-own-add');
-            own.append(el('span', 'tk-field-n', 'Нашли что-то или своя вещь: впишите, как она выглядит'));
-            const name = (el('input', 'bg-find'));
-            name.placeholder = 'Например, «шкатулка с кольцами»';
-            name.maxLength = 80;
-            name.setAttribute('aria-label', 'Название своей вещи');
+            const head = el('h3', 'm2-h b2-h');
+            head.append(el('span', '', 'Вещи нет в книге'));
+            own.append(head, el('p', 'fx-own', 'Мастер придумал её сам? Впишите любое название в то же поле и нажмите «Своя вещь».'));
             const out = el('p', 'drawer-foot');
-            const put = btn('go go-soft', () => {
-                const r = ctx.play({ t: 'item.add', name: name.value.trim() });
+            const put = (more, said) => {
+                const n = find.inp.value.trim();
+                if (!n) {
+                    out.textContent = 'Сначала впишите название в поле сверху.';
+                    find.inp.focus();
+                    return;
+                }
+                const r = ctx.play({ t: 'item.add', name: n, ...more });
                 if (r.no) {
                     out.textContent = r.no.n;
                     return;
                 }
-                out.textContent = `«${name.value.trim()}» в сумке.`;
-                name.value = '';
+                out.textContent = `«${n}» ${said}`;
+                find.inp.value = '';
+                find.inp.dispatchEvent(new Event('input'));
                 ctx.redraw();
-            });
-            put.textContent = 'Положить свою вещь';
-            const findIt = btn('go go-soft', () => {
-                const r = ctx.play({ t: 'item.add', name: name.value.trim(), hid: true });
-                if (r.no) {
-                    out.textContent = r.no.n;
-                    return;
-                }
-                out.textContent = `«${name.value.trim()}» в сумке: не изучено.`;
-                name.value = '';
-                ctx.redraw();
-            });
-            findIt.textContent = 'Нашёл: положить как неизученную находку';
-            own.append(name, findIt, put, out);
-            box.append(top, grid, list, own);
+            };
+            const mine = btn('go go-soft', () => put({}, 'в сумке.'));
+            mine.append(el('b', '', 'Своя вещь'), el('small', '', 'придумал мастер'));
+            const secret = btn('go go-soft', () => put({ hid: true }, 'в сумке: не изучено.'));
+            secret.append(el('b', '', 'Неизученная'), el('small', '', 'что это, пока неясно'));
+            const two = el('div', 'fx-two');
+            two.append(mine, secret);
+            own.append(two, out);
+            box.append(find.el, own);
         },
     });
 }
