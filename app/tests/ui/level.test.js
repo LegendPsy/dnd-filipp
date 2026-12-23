@@ -78,7 +78,8 @@ test('знак: на портрете «Персонажа», под палец,
   const beast = await stand(wolf.hero);
   assert.equal(await beast.page.locator('.lv-plus').count(), 0, 'в облике на портрете зверь: знака уровня на нём нет');
   await beast.page.locator('.hero-top .who-name').click();
-  await beast.page.locator('.pt-acts .lv-go').waitFor(); // а уровень взять можно и так: через имя
+  await beast.page.locator('.fm-then').waitFor(); // имя зверя рассказывает о звере; уровень берёт герой, когда вернётся в своё тело
+  assert.equal(await beast.page.locator('.pt-acts .lv-go').count(), 0, 'в окне облика уровень не берут');
   assert.deepEqual(beast.errors, []);
   await beast.ctx.close();
 
