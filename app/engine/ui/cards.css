@@ -334,6 +334,41 @@ html[data-ui='2'] .card-hint[data-side='down'] .card-hint-tail { bottom: auto; t
 /* слово, у которого открыта подсказка */
 html[data-ui='2'] .is-hint-on { background: rgba(243, 217, 164, .2); box-shadow: 0 0 0 3px rgba(243, 217, 164, .2); border-radius: 4px; }
 
+/* ── искорка в конце схлопывания (plop.js): щель стянулась в точку, «бульк», капля света выскочила и упала обратно ── */
+html[data-ui='2'] .card-plop { --t0: calc(var(--leave) - .012s); --t1: calc(var(--t0) + .11s); position: absolute; z-index: 43; width: 0; height: 0; pointer-events: none; }
+.card-plop i { position: absolute; display: block; }
+.card-plop-slit {
+  left: calc(var(--w) / -2); top: -1px; width: var(--w); height: 2px; border-radius: 1px; opacity: 0;
+  background: linear-gradient(90deg, rgba(243, 217, 164, .5), #fff3d6 50%, rgba(243, 217, 164, .5));
+  animation: plop-slit .13s linear var(--t0) forwards;
+}
+@keyframes plop-slit {
+  0% { opacity: .75; transform: scale(1, 1); animation-timing-function: cubic-bezier(.4, .1, .85, .6); }
+  85% { opacity: 1; transform: scale(.016, 3); }
+  100% { opacity: 1; transform: scale(0, 0); }
+}
+.card-plop-ring {
+  left: -23px; top: -23px; width: 46px; height: 46px; box-sizing: border-box; border: 2px solid #f3d9a4; border-radius: 50%; opacity: 0;
+  animation: plop-ring .38s linear var(--t1) forwards;
+}
+@keyframes plop-ring { 0% { opacity: 1; transform: scale(.12); animation-timing-function: cubic-bezier(.2, .6, .5, 1); } 40% { opacity: .75; transform: scale(.68); } 100% { opacity: 0; transform: scale(1); } }
+.card-plop-drop { left: 0; top: 0; animation: plop-jump .42s linear var(--t1) forwards; }
+@keyframes plop-jump {
+  0% { transform: translateY(0); animation-timing-function: cubic-bezier(.2, .65, .5, 1); }
+  46% { transform: translateY(-30px); animation-timing-function: cubic-bezier(.5, 0, .8, .4); }
+  100% { transform: translateY(0); }
+}
+.card-plop-star { left: -11px; top: -11px; width: 22px; height: 22px; opacity: 0; animation: plop-star .42s linear var(--t1) forwards; }
+.card-plop-star svg { display: block; width: 100%; height: 100%; fill: #fff3d6; filter: drop-shadow(0 0 3px rgba(243, 217, 164, .9)); }
+/* капля вытянута по ходу, пока летит, и круглеет в верхней точке; в конце точка её проглатывает */
+@keyframes plop-star {
+  0% { opacity: 1; transform: scale(.35, .4); }
+  18% { transform: scale(.7, 1.15); }
+  46% { transform: scale(1, 1); }
+  80% { opacity: 1; transform: scale(.6, .85); }
+  100% { opacity: 1; transform: scale(0, .1); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html[data-ui='2'] .drawer, html[data-ui='2'] .dghost, html[data-ui='2'] .card-hint, html[data-ui='2'] .card-spot,
   html[data-ui='2'] .app-notice[data-at] .app-notice-card { transition: none !important; }
@@ -341,5 +376,6 @@ html[data-ui='2'] .is-hint-on { background: rgba(243, 217, 164, .2); box-shadow:
   /* без движения уходящее снимается сразу (drawer.js, hint.js и окошко вопроса видят, что движения нет) */
   html[data-ui='2'] .drawer.drawer.is-out, html[data-ui='2'] .card-hint.is-out,
   html[data-ui='2'] .app-notice[data-at].is-off .app-notice-card { animation: none; opacity: 0; }
+  html[data-ui='2'] .card-plop { display: none; }
   html[data-ui='2'] .drawer.drawer.is-out::after, html[data-ui='2'] .app-notice[data-at].is-off .app-notice-card::after { animation: none; }
 }
