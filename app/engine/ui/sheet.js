@@ -418,7 +418,7 @@ export function mountSheet(root, opts) {
       const stepsBefore = steps;
       const same = !!memo && !noMemo;
       const flowEl = useFlowNow();
-      const fromCard = USE_CMDS.has(cmd.t) && drawer.open && !roll2?.isOpen;
+      const fromCard = (USE_CMDS.has(cmd.t) || cmd.t === 'summon.add') && drawer.open && !roll2?.isOpen;
       // окно бросков открыто: команда продолжает его (атака, «Попал», урон; лучи по одному) — счёт бросков идёт дальше
       const cont = roll2?.isOpen && sess ? sess : null;
       const adv0 = adv;

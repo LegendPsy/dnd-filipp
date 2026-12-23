@@ -104,6 +104,33 @@ test('призыв и облик: описание уходит, на его м�
   await ctx.close();
 });
 
+// Снимок Алексея 2026-12-23, «Поиск фамильяра» из книги ритуалом: список раскрывался прямо под описанием. И призыв, где
+// существо выбирают уже после броска («Призыв низших демонов»): окно выбора оставалось открытым.
+test('фамильяр ритуалом из книги и демоны после броска: выбор своим окном, потом закрылось всё', { timeout: 120000 }, async () => {
+  const { WIZ20 } = await import('../../samples/wiz20.js');
+  for (const [id, prep, word] of /** @type {[string, string[], string][]} */ ([
+    ['find-familiar', [], 'Выбрать фамильяра'],
+    ['summon-lesser-demons', ['summon-lesser-demons'], 'Выбрать, кого призвать'],
+  ])) {
+    const own = /** @type {any} */ (structuredClone(WIZ20));
+    own.state = { ...(own.state || {}), prep: { ...(own.state?.prep || {}), wizard: prep } };
+    own.bag.items.push({ uid: 'cmp1', name: 'Компонент', comp: id, n: 5 });
+    const { ctx, page, errors, open } = await sheet(own);
+    await open();
+    await page.locator(`.mg2 [data-spell="${id}"]`).first().evaluate((b) => /** @type {HTMLElement} */ (b).click());
+    await page.locator('.drawer.is-in .use-btn', { hasText: word }).click();
+    await answer(page);
+    await page.locator('.drawer.is-in [data-creature]').first().waitFor();
+    assert.equal(await page.locator('.drawer.is-in .use-btn, .drawer.is-in .tk-facts').count(), 0, `${id}: описания в окне выбора нет`);
+    await page.locator('.drawer.is-in [data-creature]').first().click();
+    await answer(page);
+    await gone(page);
+    assert.ok(await page.evaluate(() => /** @type {any} */ (window).APP_SHEET.journal.hero.state.sum?.length), `${id}: призван`);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }
+});
+
 test('отказ и оплаченная атака карточку не закрывают', async () => {
   const { ctx, page, open } = await sheet(DRUID14);
   await open();
