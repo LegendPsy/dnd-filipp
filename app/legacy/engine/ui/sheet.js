@@ -1,7 +1,8 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/sheet.js
 import { skinClass } from './skin.js';
-import { paintUiVer } from './ver.js';
+import { paintUiVer, isV2 } from './ver.js';
+import { wordHint } from './hint.js';
 import { derive } from '../core/derive.js';
 import { journal, play } from '../core/journal.js';
 import { cryptoSource } from '../core/dice.js';
@@ -287,6 +288,8 @@ export function mountSheet(root, opts) {
     app.addEventListener('click', (e) => {
         const t = e.target instanceof Element ? (e.target.closest('[data-tip], [data-desc]')) : null;
         if (!t || t.closest('.drawer-layer'))
+            return;
+        if (isV2() && !t.closest('.tray-layer, .card-hint') && wordHint(ctx, app, t))
             return;
         if (t.dataset.tip)
             tipSheet(ctx, t.dataset.tip);

@@ -1,0 +1,146 @@
+// СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
+// Исходник: engine/ui/hint.js
+import { ruleTips } from '../../texts/ru/rules.js';
+import { conditionTexts } from '../../texts/ru/features/conditions.js';
+import { plain } from '../../texts/markup.js';
+import { descOf, descSheet } from './desc.js';
+import { tipOf, tipSheet } from './tips.js';
+import { anchorNext, tapPoint } from './cards.js';
+const TERMS = new Set(['rule', 'cond', 'dmg', 'skill', 'lang']);
+const MAX = 190;
+let cur = null;
+let shut = null;
+export function essence(text) {
+    const p = plain(String(text || '')).split('\n').map((s) => s.trim()).find(Boolean) || '';
+    if (p.length <= MAX)
+        return p;
+    const cut = p.slice(0, MAX);
+    const end = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('! '), cut.lastIndexOf('? '));
+    if (end > 60)
+        return cut.slice(0, end + 1);
+    return cut.slice(0, cut.lastIndexOf(' ')).replace(/[,;:—–-]+$/, '').trimEnd() + '…';
+}
+export function hintOf(ctx, t) {
+    var _a, _b;
+    const key = t.dataset.tip;
+    if (key) {
+        const tip = tipOf(key);
+        if (!tip)
+            return null;
+        const text = tip.s || essence(tip.f);
+        return { title: tip.n, text, more: plain(tip.f).length > text.length + 12 ? () => tipSheet(ctx, key) : null };
+    }
+    const ref = String(t.dataset.desc || '');
+    const [kind, id = ''] = ref.split(':');
+    if (!TERMS.has(kind))
+        return null;
+    const d = descOf(ctx, ref);
+    if (!d)
+        return null;
+    const short = kind === 'rule' ? (_a = ruleTips[id]) === null || _a === void 0 ? void 0 : _a.s : kind === 'cond' ? (_b = conditionTexts[id]) === null || _b === void 0 ? void 0 : _b.s : '';
+    const text = short || essence(d.text);
+    if (!text)
+        return null;
+    return { title: d.title, text, more: plain(d.text).length > text.length + 12 ? () => descSheet(ctx, ref) : null };
+}
+export function closeHint() {
+    const c = cur;
+    if (!c)
+        return;
+    cur = null;
+    c.off();
+    c.at.classList.remove('is-hint-on');
+    c.node.classList.remove('is-in');
+    c.node.classList.add('is-out');
+    setTimeout(() => c.node.remove(), 130);
+}
+export const hintOpen = () => !!cur;
+export function showHint(host, at, d) {
+    var _a;
+    closeHint();
+    const node = document.createElement('div');
+    node.className = 'card-hint';
+    node.setAttribute('role', 'note');
+    const title = document.createElement('b');
+    title.className = 'card-hint-t';
+    title.textContent = d.title;
+    const text = document.createElement('p');
+    text.className = 'card-hint-x';
+    text.textContent = d.text;
+    node.append(title, text);
+    if (d.more) {
+        const go = d.more;
+        const more = document.createElement('button');
+        more.type = 'button';
+        more.className = 'card-hint-more';
+        more.textContent = 'Подробнее';
+        more.addEventListener('click', (e) => {
+            e.stopPropagation();
+            closeHint();
+            anchorNext(at);
+            go();
+        });
+        node.append(more);
+    }
+    const tail = document.createElement('i');
+    tail.className = 'card-hint-tail';
+    tail.setAttribute('aria-hidden', 'true');
+    node.append(tail);
+    host.append(node);
+    const H = host.getBoundingClientRect();
+    const p = tapPoint();
+    const rects = [...at.getClientRects()];
+    const r = (p.fresh && rects.find((q) => p.x >= q.left - 3 && p.x <= q.right + 3 && p.y >= q.top - 3 && p.y <= q.bottom + 3)) || rects[0] || at.getBoundingClientRect();
+    const w = node.offsetWidth, h = node.offsetHeight;
+    const cx = (r.left + r.right) / 2 - H.left;
+    const left = Math.max(10, Math.min(cx - w / 2, H.width - 10 - w));
+    const safeT = parseFloat(getComputedStyle(node).getPropertyValue('scroll-margin-top')) || 0;
+    const above = r.top - H.top - h - 12 >= safeT + 4;
+    node.dataset.side = above ? 'up' : 'down';
+    node.style.left = `${Math.round(left)}px`;
+    node.style.top = `${Math.round(above ? r.top - H.top - h - 10 : r.bottom - H.top + 10)}px`;
+    node.style.setProperty('--tx', `${Math.round(Math.max(16, Math.min(w - 16, cx - left)))}px`);
+    at.classList.add('is-hint-on');
+    requestAnimationFrame(() => node.classList.add('is-in'));
+    const onDown = (e) => {
+        if (e.target instanceof Node && node.contains(e.target))
+            return;
+        if (e.target instanceof Node && at.contains(e.target))
+            shut = { at, t: Date.now() };
+        closeHint();
+    };
+    const onScroll = (e) => { if (!(e.target instanceof Node) || !node.contains(e.target))
+        closeHint(); };
+    const onKey = (e) => { if (e.key === 'Escape')
+        closeHint(); };
+    const doc = host.ownerDocument;
+    doc.addEventListener('pointerdown', onDown, true);
+    doc.addEventListener('scroll', onScroll, true);
+    doc.addEventListener('keydown', onKey, true);
+    (_a = globalThis.addEventListener) === null || _a === void 0 ? void 0 : _a.call(globalThis, 'resize', closeHint);
+    cur = {
+        node, at,
+        off() {
+            var _a;
+            doc.removeEventListener('pointerdown', onDown, true);
+            doc.removeEventListener('scroll', onScroll, true);
+            doc.removeEventListener('keydown', onKey, true);
+            (_a = globalThis.removeEventListener) === null || _a === void 0 ? void 0 : _a.call(globalThis, 'resize', closeHint);
+        },
+    };
+}
+export function wordHint(ctx, host, t) {
+    if (shut && shut.at === t && Date.now() - shut.t < 700) {
+        shut = null;
+        return true;
+    }
+    shut = null;
+    const d = hintOf(ctx, t);
+    if (!d) {
+        closeHint();
+        anchorNext(t);
+        return false;
+    }
+    showHint(host, t, d);
+    return true;
+}

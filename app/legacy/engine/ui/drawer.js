@@ -4,6 +4,9 @@ import { markHead, markLive } from './marks.js';
 import { resPipsEl } from './res.js';
 import { tipSheet } from './tips.js';
 import { descSheet } from './desc.js';
+import { isV2, onUiVer } from './ver.js';
+import { watchTaps, tapAnchor, cardState, placeCard, clearCard, dressFacts, spotAnchor, clearSpot, growFrom } from './cards.js';
+import { wordHint, closeHint } from './hint.js';
 const PEEK = 46;
 const NARROW = 0.045;
 const SHADE = 0.42;
@@ -153,6 +156,9 @@ export function createDrawer(host) {
     let open = false;
     let hideTimer = 0;
     let owner = null;
+    watchTaps(document);
+    let card = cardState(null);
+    let swap = '';
     const top = () => pages[pages.length - 1];
     const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => layout()) : null;
     const mkPage = () => {
@@ -175,6 +181,23 @@ export function createDrawer(host) {
         const titles = document.createElement('div');
         titles.append(title, sub);
         head.append(titles, close);
+        let up;
+        let more;
+        if (isV2()) {
+            up = document.createElement('button');
+            up.type = 'button';
+            up.className = 'drawer-up';
+            up.hidden = true;
+            up.addEventListener('click', () => api.back());
+            titles.prepend(up);
+            more = document.createElement('button');
+            more.type = 'button';
+            more.className = 'drawer-more';
+            more.textContent = 'Читать целиком';
+            more.hidden = true;
+            more.addEventListener('click', () => { const from = sec.getBoundingClientRect(); card.full = true; layout(); growFrom(sec, from); });
+            close.setAttribute('aria-label', 'Закрыть');
+        }
         const acts = document.createElement('div');
         acts.className = 'drawer-acts';
         const body = document.createElement('div');
@@ -182,7 +205,9 @@ export function createDrawer(host) {
         const shade = document.createElement('div');
         shade.className = 'drawer-shade';
         sec.append(grip, head, acts, body, shade);
-        const page = { sec, title, sub, body, acts, close, parts: [sec, grip, head, title, sub, close, acts, body], spec: null, markBody: markLive(body), saved: null, top: 0, lock: '' };
+        if (more)
+            body.after(more);
+        const page = { sec, title, sub, body, acts, close, parts: [sec, grip, head, title, sub, close, acts, body, ...(up && more ? [up, more] : [])], spec: null, markBody: markLive(body), saved: null, top: 0, lock: '', up, more };
         close.addEventListener('click', hide);
         body.addEventListener('input', (e) => {
             const t = e.target;
@@ -193,14 +218,14 @@ export function createDrawer(host) {
         }, true);
         shade.addEventListener('click', () => { const i = pages.indexOf(page); if (i >= 0 && i < pages.length - 1)
             goTo(i); });
-        const pull = mkPull(sec, () => page === top(), () => api.back());
+        const pull = mkPull(sec, () => page === top() && !isV2(), () => api.back());
         sec.addEventListener('touchstart', pull.start, { passive: true });
         sec.addEventListener('touchmove', pull.move, { passive: false });
         sec.addEventListener('touchend', pull.end);
         sec.addEventListener('touchcancel', pull.end);
         let y0 = 0, dy = 0, drag = false;
         sec.addEventListener('pointerdown', (e) => {
-            if (e.pointerType !== 'mouse' || page !== top())
+            if (e.pointerType !== 'mouse' || page !== top() || isV2())
                 return;
             if (e.target instanceof Node && !atTop(scrollersOf(e.target, sec)))
                 return;
@@ -232,6 +257,8 @@ export function createDrawer(host) {
         sec.addEventListener('click', (e) => {
             const t = e.target instanceof Element ? (e.target.closest('[data-tip], [data-desc]')) : null;
             if (!t)
+                return;
+            if (isV2() && wordHint(owner || { drawer: api }, host, t))
                 return;
             if (t.dataset.tip)
                 tipSheet({ drawer: api }, t.dataset.tip);
@@ -296,6 +323,21 @@ export function createDrawer(host) {
     const drop = (p) => {
         ro === null || ro === void 0 ? void 0 : ro.unobserve(p.sec);
         const sec = p.sec;
+        if (isV2()) {
+            const seen = !sec.classList.contains('is-behind') && sec.classList.contains('is-in') && !open;
+            if (!seen) {
+                sec.remove();
+                return;
+            }
+            if (!sec.classList.contains('dghost'))
+                rename(p, true);
+            sec.setAttribute('aria-hidden', 'true');
+            delete sec.dataset.swap;
+            sec.classList.remove('is-in');
+            sec.classList.add('is-out');
+            setTimeout(() => sec.remove(), 200);
+            return;
+        }
         const from = getComputedStyle(sec).transform;
         if (!p.sec.classList.contains('dghost'))
             rename(p, true);
@@ -310,7 +352,7 @@ export function createDrawer(host) {
         setTimeout(() => sec.remove(), 280);
     };
     const backBtn = (p) => {
-        if (pages.length < 2)
+        if (pages.length < 2 || isV2())
             return;
         const b = document.createElement('button');
         b.type = 'button';
@@ -338,6 +380,8 @@ export function createDrawer(host) {
         p.body.scrollTop = 0;
         spec.body(p.body);
         hoistActs(p.body, p.acts);
+        if (isV2())
+            dressFacts(p.sec);
         backBtn(p);
         markHead(p.sub);
         if (spec.pips)
@@ -348,7 +392,16 @@ export function createDrawer(host) {
     const layout = () => {
         if (!pages.length)
             return;
+        if (isV2()) {
+            layoutCard();
+            return;
+        }
         const t = top();
+        if (t.sec.dataset.side) {
+            for (const p of pages)
+                clearCard(p.sec, p.body);
+            clearSpot(layer);
+        }
         const behind = Math.min(SHOW_BEHIND, pages.length - 1);
         layer.classList.toggle('has-stack', behind > 0);
         t.sec.style.maxHeight = behind
@@ -378,7 +431,40 @@ export function createDrawer(host) {
             p.sec.style.setProperty('--shade', String(Math.min(0.8, SHADE + SHADE_STEP * (k - 1))));
         }
     };
+    const layoutCard = () => {
+        var _a, _b;
+        const t = top();
+        layer.classList.remove('has-stack');
+        lift(t);
+        t.close.textContent = '';
+        t.sec.removeAttribute('aria-hidden');
+        t.sec.classList.remove('is-behind');
+        t.sec.style.zIndex = String(10 + pages.length);
+        for (let i = pages.length - 2; i >= 0; i--) {
+            const p = pages[i];
+            sink(p);
+            p.sec.classList.add('is-behind');
+            p.sec.setAttribute('aria-hidden', 'true');
+        }
+        if (t.up) {
+            const prev = pages[pages.length - 2];
+            t.up.hidden = !prev;
+            t.up.textContent = ((_a = prev === null || prev === void 0 ? void 0 : prev.spec) === null || _a === void 0 ? void 0 : _a.title) || 'Назад';
+            t.up.setAttribute('aria-label', `Назад: ${((_b = prev === null || prev === void 0 ? void 0 : prev.spec) === null || _b === void 0 ? void 0 : _b.title) || ''}`);
+        }
+        if (t.more)
+            placeCard(layer, t.sec, t.body, t.more, card);
+        spotAnchor(layer, card);
+    };
     const rise = (p) => {
+        if (isV2()) {
+            if (swap)
+                p.sec.dataset.swap = swap;
+            else
+                delete p.sec.dataset.swap;
+            swap = '';
+            layout();
+        }
         requestAnimationFrame(() => requestAnimationFrame(() => {
             if (!open || !pages.includes(p))
                 return;
@@ -394,6 +480,7 @@ export function createDrawer(host) {
             layer.classList.add('is-open'); }));
     };
     function hide() {
+        closeHint();
         if (!open) {
             pages.length = 0;
             return;
@@ -404,23 +491,54 @@ export function createDrawer(host) {
             drop(p);
         pages.length = 0;
         clearTimeout(hideTimer);
-        hideTimer = window.setTimeout(() => { if (!open)
-            layer.hidden = true; }, 300);
+        hideTimer = window.setTimeout(() => { if (!open) {
+            layer.hidden = true;
+            clearSpot(layer);
+        } }, 300);
     }
     dim.addEventListener('click', hide);
     function goTo(i) {
+        closeHint();
         while (pages.length > i + 1)
             drop((pages.pop()));
+        if (isV2()) {
+            const t = top();
+            t.sec.dataset.swap = 'back';
+            t.sec.classList.remove('is-in');
+            layout();
+            void t.sec.offsetWidth;
+            t.sec.classList.add('is-in');
+            return;
+        }
         layout();
     }
+    onUiVer(() => {
+        closeHint();
+        clearSpot(layer);
+        open = false;
+        layer.classList.remove('is-open', 'has-stack');
+        for (const p of pages) {
+            ro === null || ro === void 0 ? void 0 : ro.unobserve(p.sec);
+            p.sec.remove();
+        }
+        pages.length = 0;
+        for (const s of layer.querySelectorAll(':scope > .drawer, :scope > .dghost'))
+            s.remove();
+        clearTimeout(hideTimer);
+        layer.hidden = true;
+    });
     const api = {
         show(spec) {
+            closeHint();
             if (!open) {
                 for (const p of pages)
                     p.sec.remove();
                 pages.length = 0;
                 for (const s of layer.querySelectorAll(':scope > .drawer, :scope > .dghost'))
                     s.remove();
+                if (isV2()) {
+                    card = cardState(tapAnchor(layer));
+                }
             }
             const at = pages.slice(0, -1).findIndex((p) => { var _a; return ((_a = p.spec) === null || _a === void 0 ? void 0 : _a.title) === spec.title; });
             if (at >= 0)
@@ -446,10 +564,13 @@ export function createDrawer(host) {
                 api.show(spec);
                 return;
             }
+            closeHint();
             sink(t);
             const p = mkPage();
             pages.push(p);
             render(p, spec);
+            if (isV2())
+                swap = 'next';
             rise(p);
         },
         back() {
