@@ -8,7 +8,7 @@
 import { actRec, durSecs, durText } from './ctx.js';
 import { walkHero } from '../format/hero.js';
 import { Report } from '../format/check.js';
-import { breakConc, endAct, endOn, healBy } from './life.js';
+import { breakConc, endAct, endOn, healBy, tempBy } from './life.js';
 import { surgeTurn } from './surge.js';
 import { foesAfterFight } from './foes.js';
 import { summonsOnTurn, summonsRecharge, summonsTick } from './summons.js';
@@ -153,8 +153,14 @@ export function turnStart(c, cmd = {}) {
   summonsOnTurn(c, 'start');
   // что случается в начале хода, пока эффект идёт: лечение, снова волна дикой магии
   for (const a of [...(st.act || [])]) {
-    const t = actRec(c.rules, a)?.eff?.turn;
+    const eff = actRec(c.rules, a)?.eff;
+    // своё у выбранного варианта (Героизм от другого: модификатор заклинателя назван при наложении)
+    const t = eff?.turn || eff?.pick?.find((/** @type {any} */ w) => w.id === a.opts?.way)?.turn;
     if (!t || !(st.act || []).includes(a)) continue;
+    // временные хиты каждый ход (Героизм): не складываются, остаётся большее. Своё заклинание на другом героя не касается
+    if (t.thp !== undefined && (a.src === 'other' || a.opts?.self) && !st.death?.dead) {
+      tempBy(c, c.num(t.thp, { kind: 'spell', id: a.id, cls: a.opts?.cls }, { slot: a.slot }));
+    }
     if (t.heal !== undefined) {
       const e = c.dice(String(t.heal), { kind: 'heal', of: a.id });
       healBy(c, e.total);

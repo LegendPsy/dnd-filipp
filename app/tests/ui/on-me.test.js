@@ -25,6 +25,14 @@ after(async () => {
 /** @param {import('playwright').Page} page @param {string} id */
 const tile = (page, id) => page.locator(`.drawer .ft-bact[data-onme="${id}"] .ft-bact-h`);
 
+/** «На меня наложили» ещё раз: в самом окне «Действует сейчас» этой кнопки нет, она на «Бое» (Алексей 2026-12-23). @param {import('playwright').Page} page */
+const again = async (page) => {
+  assert.equal(await page.locator('.drawer .nw').getByText(/На меня наложили|Все состояния/).count(), 0);
+  await page.locator('.drawer-close').click();
+  await page.waitForTimeout(450);
+  await page.locator('.ft-onme').click();
+};
+
 for (const ph of PHONES) {
   test(`«На меня наложили»: ${ph.name} — плитки без прокрутки, одной высоты, поиск плитками, Сглаз, Удержание`, async () => {
     const ctx = await browser.newContext({ ...ph.options, hasTouch: true });
@@ -86,7 +94,7 @@ for (const ph of PHONES) {
     const card = page.locator('.drawer .ft-act', { hasText: 'Сглаз' }).first();
     await card.waitFor();
     assert.match(await card.innerText(), /выбрано: Сила/);
-    await page.locator('.drawer .go', { hasText: 'На меня наложили' }).click();
+    await again(page);
     await tile(page, 'hold-person').click();
     await page.locator('.drawer .go', { hasText: 'Наложено на меня' }).click();
     await page.locator('.drawer .ft-act', { hasText: 'Парализованный' }).waitFor();
@@ -104,7 +112,7 @@ test('«На меня наложили»: Лечение ран ведёт в «
   await page.locator('.ft-onme').click();
   await tile(page, 'bless').click();
   await page.locator('.drawer .go', { hasText: 'Наложено на меня' }).click();
-  await page.locator('.drawer .go', { hasText: 'На меня наложили' }).click();
+  await again(page);
   assert.equal(await page.locator('.drawer .ft-bact[data-onme="bless"].is-on .ft-onme-on').count(), 1);
   await page.locator('.drawer .ft-find').fill('лечение ран');
   await tile(page, 'cure-wounds').click();
@@ -127,7 +135,8 @@ test('«На меня наложили»: поиск по классу «пал�
   assert.match(await page.locator('.drawer').innerText(), /модификатор его Харизмы/);
   await page.screenshot({ path: join(OUT_DIR, 'onme-paladin.png') });
   await page.locator('.drawer .ft-onme-go .ft-chip', { hasText: '+3' }).click();
-  await page.locator('.drawer .ft-act', { hasText: 'Аура защиты (+3)' }).waitFor();
+  await page.locator('.drawer .ft-act', { hasText: 'Аура защиты' }).waitFor();
+  assert.match(await page.locator('.drawer .ft-act', { hasText: 'Аура защиты' }).innerText(), /\+3/);
   assert.deepEqual(errors, []);
   await ctx.close();
 });

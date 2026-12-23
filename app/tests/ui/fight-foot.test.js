@@ -85,7 +85,8 @@ test('«На меня наложили»: Вдохновение барда к8 
   await page.screenshot({ path: join(OUT_DIR, 'fight-onme.png') });
   await page.locator('.drawer .ft-bact[data-onme="bardic-inspiration"] .ft-bact-h').click();
   await page.locator('.drawer .ft-onme-go .ft-chip', { hasText: 'к8' }).click();
-  await page.locator('.drawer .ft-act', { hasText: 'Вдохновение барда (к8)' }).waitFor();
+  await page.locator('.drawer .ft-act', { hasText: 'Вдохновение барда' }).waitFor();
+  assert.match(await page.locator('.drawer .ft-act', { hasText: 'Вдохновение барда' }).innerText(), /\+к8/);
   assert.match(await page.locator('.drawer .ft-act', { hasText: 'Вдохновение барда' }).innerText(), /10 минут/);
   await page.screenshot({ path: join(OUT_DIR, 'fight-onme-bard.png') });
   assert.deepEqual(errors, []);

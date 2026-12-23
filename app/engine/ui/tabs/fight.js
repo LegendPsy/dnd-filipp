@@ -27,6 +27,7 @@ import { castFlow, castWords, spellCost, spellReady, spendMarkOf } from './charg
 import { formNow, formRow, creatureChooser } from '../form.js';
 import { tipRow } from '../tips.js';
 import { condSheet } from './character.js';
+import { nowSheet } from '../now.js';
 import { descLink, descOf, actRef, nameNode, onName, srcLinks, srcRef, hasDesc, originBox, actOrigin } from '../desc.js';
 import { acSheet } from './ac.js';
 import { icon, lineIcon } from '../icons.js';
@@ -1209,7 +1210,7 @@ export function actName(ctx, a) {
  * Знак концентрации в строке «Держу»: тот же рисунок и цвет, что на плитке и в описании (marks.js concSign); здесь он
  * ещё и медленно дышит кольцами (один тихий живой элемент, без мигания): заклинание держится прямо сейчас.
  */
-function concRings() {
+export function concRings() {
   const r = el('span', 'ft-conc-g');
   r.setAttribute('aria-hidden', 'true');
   const g = concSign();
@@ -1233,6 +1234,7 @@ function nowTile(ctx) {
   /** @type {any[]} */
   const acts = st.act || [];
   const conds = (st.cond || []).map((/** @type {any} */ c) => CONDITIONS[/** @type {keyof typeof CONDITIONS} */ (c.id)]).filter(Boolean);
+  if (st.exh) conds.push(`${CONDITIONS.exhaustion} ${st.exh}`);
   const names = [...(st.conc ? [concName(ctx)] : []), ...acts.filter((a) => !a.conc).map((a) => actName(ctx, a)), ...conds];
   if (!names.length) return null;
   const b = btn('tile ft-now', () => nowSheet(ctx));
@@ -1408,100 +1410,11 @@ export function notice(from, o) {
   return card;
 }
 
-/** Шторка «Действует»: закончить эффект, прекратить концентрацию, встать, снять состояние. @param {any} ctx @param {string} [note] */
-function nowSheet(ctx, note) {
-  const st = ctx.hero.state || {};
-  const again = (/** @type {string} */ n) => { ctx.redraw(); nowSheet(ctx, n); };
-  ctx.drawer.show({
-    title: 'Действует сейчас',
-    body: (box) => {
-      if (note) box.append(el('p', 'ft-note', note));
-      /** @type {any[]} */
-      const acts = st.act || [];
-      if (!acts.length && !(st.cond || []).length) say(box, 'Сейчас на вас ничего не действует. Заклинания с длительностью и состояния появятся здесь.');
-      if (st.conc) say(box, 'Концентрация: одно заклинание за раз. Получили урон — лист сам бросит спасбросок Телосложения (Сл 10 или половина урона, если больше). Новое заклинание с концентрацией сменит старое: лист сначала спросит.');
-      for (const a of acts) {
-        const card = el('div', 'ft-act');
-        const foe = a.opts?.foe ? (st.foes || []).find((/** @type {any} */ f) => f.id === a.opts.foe)?.n : '';
-        const t = el('div', 'ft-act-t');
-        const wayN = a.src === 'other' && a.opts?.way && a.spell ? onMeEff(ctx.rules.spells.get(a.spell)).pick?.find((/** @type {any} */ w) => w.id === a.opts.way)?.n : '';
-        const other = a.src === 'other' ? [wayN ? `выбрано: ${wayN}` : '', a.by ? `наложил ${a.by}` : 'наложил другой', a.held ? 'концентрацию держит он' : ''] : [];
-        // название нажимается: полное описание отдельной страницей, «Назад» сюда (Алексей 2026-12-14)
-        t.append(descLink(ctx, actName(ctx, a), actRef(ctx, a)), el('span', '', [...other, a.conc ? 'концентрация' : '', a.left ? leftWords(a.left) : '', foe ? `на цели «${foe}»` : ''].filter(Boolean).join(' · ')));
-        // что это делает с вами — словами (то, что лист не считает сам, тоже видно)
-        if (a.src === 'other' && (a.spell || a.gift)) {
-          const what = a.spell ? onMeNote(ctx.rules.spells.get(a.spell)) : /** @type {any} */ (GIFTS)[a.gift]?.note;
-          if (what) t.append(el('small', 'ft-other-what', what));
-        }
-        const end = btn('ft-chip', () => {
-          const r = ctx.play(a.conc ? { t: 'conc.drop' } : { t: 'act.end', id: a.id });
-          again(r.no ? r.no.n : `«${actName(ctx, a)}» закончилось.`);
-        });
-        end.textContent = a.conc ? 'Прекратить' : 'Закончить';
-        card.append(t, end);
-        // мастер просит спасбросок концентрации без урона (волна, землетрясение): Сл 10
-        if (a.conc && st.conc?.id === a.id) {
-          const ask = btn('ft-chip', () => {
-            /** @type {any} */
-            let first;
-            // итог — по броску в журнале: в лотке к нему могли применить вдохновение, Везунчик, «считать успехом»
-            const say1 = (/** @type {any} */ r) => {
-              if (r.cancelled) { again(''); return; }
-              if (r.no) { again(r.no.n); return; }
-              if (r.out?.conc) first = r;
-              const c = first.out.conc;
-              const e = logOf(ctx, c.roll);
-              again((e ? e.ok : c.ok) ? `Концентрация удержана (спасбросок ${e?.total ?? ''}, нужно ${c.dc}).` : `Концентрация прервана (спасбросок ${e?.total ?? ''}, нужно ${c.dc}).`);
-            };
-            say1(ctx.play({ t: 'conc.check' }, say1));
-          });
-          ask.textContent = 'Мастер просит спасбросок';
-          card.append(ask);
-        }
-        box.append(card);
-        // своя область с уроном (Лунный луч, Духовные стражи): существо вошло в неё или начало там ход
-        const zrec = a.src === 'spell' ? ctx.rules.spells.get(a.id) : undefined;
-        if (zrec?.zone) box.append(zoneRow(ctx, zrec, again));
-      }
-      for (const c of st.cond || []) {
-        const card = el('div', 'ft-act');
-        const t = el('div', 'ft-act-t');
-        t.append(descLink(ctx, CONDITIONS[/** @type {keyof typeof CONDITIONS} */ (c.id)] || c.id, 'cond:' + c.id), el('span', '', 'состояние'));
-        card.append(t);
-        if (c.id === 'prone') {
-          const up = btn('ft-chip', () => {
-            const r = ctx.play({ t: 'stand' });
-            again(r.no ? r.no.n : `Вы встали: ушло ${r.out.move ?? 'полскорости'} футов передвижения.`);
-          });
-          up.textContent = 'Встать';
-          card.append(up);
-        }
-        if (c.src !== 'zero') {
-          const off = btn('ft-chip', () => {
-            const r = ctx.play({ t: 'cond.off', id: c.id });
-            again(r.no ? r.no.n : 'Снято.');
-          });
-          off.textContent = 'Снять';
-          card.append(off);
-        }
-        box.append(card);
-      }
-      // эффект от другого (идея 4): Благословение от жреца, Щит веры от паладина — цифры листа поменяются сами
-      const add = btn('go go-2', () => othersSheet(ctx, () => nowSheet(ctx)));
-      add.textContent = 'На меня наложили…';
-      const all = btn('go go-2', () => ctx.go('char'));
-      all.textContent = 'Все состояния — на «Персонаже»';
-      box.append(add, all);
-      tipRow(ctx, box, ['conc']);
-    },
-  });
-}
-
 /**
  * Урон своей области: кто-то вошёл в неё впервые за ход или начал там ход. Ячейка и ход не тратятся.
  * @param {any} ctx @param {any} rec @param {(n: string) => void} again
  */
-function zoneRow(ctx, rec, again) {
+export function zoneRow(ctx, rec, again) {
   const z = el('div', 'ft-zone');
   z.append(el('span', '', 'Кто-то вошёл в область или начал в ней ход'));
   /** @param {string} [save] */
@@ -1677,13 +1590,13 @@ export function othersSheet(ctx, back) {
 }
 
 /** Короткая подпись дара без своей: лечение, временные хиты или чей (класс). @param {any} g */
-function giftShort(g) {
+export function giftShort(g) {
   if (g.go) return g.go === 'temp' ? 'врем. хиты' : 'лечение';
   return String(g.who).split(' ')[0];
 }
 
 /** Короткая подпись найденного заклинания без своей: состояние или срок. @param {any} sp */
-function onMeTagShort(sp) {
+export function onMeTagShort(sp) {
   const go = sp.on?.go;
   if (go) return go === 'heal' ? 'лечение' : go === 'cure' ? 'снимает' : 'к жизни';
   const t = onMeTags(sp);
@@ -1756,7 +1669,7 @@ function onMeDetail(ctx, r, back) {
 }
 
 /** «осталось 1 час» или срок-слово без «осталось» («до следующего броска»). @param {string} t */
-const leftWords = (t) => (SPAN_WORDS[t] ? SPAN_WORDS[t] : `осталось ${span(t)}`);
+export const leftWords = (t) => (SPAN_WORDS[t] ? SPAN_WORDS[t] : `осталось ${span(t)}`);
 
 // ——— меня ранили, вылечили, спасброски от смерти ———
 
@@ -2403,7 +2316,8 @@ export function noLine(ctx, out, no, again) {
     cast: ['Открыть заклинания', () => { ctx.drawer.hide(); ctx.openMagic?.(); }],
     surge: ['Открыть «Волну дикой магии»', () => surgeSheet(ctx)],
     cond: ['Открыть «Персонаж»: состояния', () => ctx.go('char')],
-    onme: ['Открыть «Действует сейчас»', () => nowSheet(ctx)],
+    // эффекта уже нет: отметить заново можно только там, где его накладывают
+    onme: ['Открыть «На меня наложили»', () => othersSheet(ctx, () => nowSheet(ctx))],
     conc: ['Закончить концентрацию', () => step({ t: 'conc.drop' })],
     // бой двумя оружиями: сначала атака основной рукой
     attack: ['Атаковать основной рукой', () => { const m = (ctx.sheet.attacks || []).find((/** @type {any} */ a) => a.twfMain); if (m) atkSheet(ctx, m); else ctx.go('fight'); }],

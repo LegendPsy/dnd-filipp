@@ -1,0 +1,260 @@
+// @ts-check
+// Окно «Действует сейчас» (Алексей 2026-12-23: «выглядит плохо, прям плохо… разработать заново»; нравятся «На меня
+// наложили» и «Состояния»). Раньше каждый эффект занимал треть экрана: название, строка и кнопка во всю ширину.
+//
+// Устройство: сверху всё, что действует, плитками: слева держу, помогает и на других, справа мешает (одна сторона пуста —
+// другая занимает оба столбца): значок, имя, что даёт, сколько осталось. Снизу про выбранную плитку: что это делает,
+// кто наложил, «Закончить» в строке названия.
+// Нажатие на плитку меняет панель, окно при этом не меняет высоту (все панели лежат в одной ячейке, видна одна).
+// Действует что-то одно — плитка была бы повтором, сразу открыта панель.
+// Кнопок «На меня наложили…» и «Состояния» здесь нет: они стоят на самом «Бое» (Алексей 2026-12-23).
+// Экран ничего не считает: что действует, лежит в hero.state, закончить — командой ядра.
+
+import { CONDITIONS, GIFTS } from '../format/dict.js';
+import { conditionTexts, condGist } from '../../texts/ru/features/conditions.js';
+import { spellTexts } from '../../texts/ru/spells/index.js';
+import { actText } from '../../texts/ru/describe.js';
+import { onMeEff, onMeNote, otherRec } from '../core/onme.js';
+import { ONME_GROUPS, ONME_ICON, ONME_SHORT, onMeGroup } from './onme-groups.js';
+import { el, btn, say, sayMarked, fitLabels } from './tabs/parts.js';
+import { actName, concRings, giftShort, leftWords, logOf, onMeTagShort, zoneRow } from './tabs/fight.js';
+import { EXH_STEPS } from './tabs/character.js';
+import { actRef, descLink } from './desc.js';
+import { effWords } from './side.js';
+import { formNow, formSheet, leftText } from './form.js';
+import { spellGist } from './tile.js';
+import { lineIcon } from './icons.js';
+import { span, SPAN_WORDS } from './words.js';
+
+/**
+ * @typedef {{key: string, grp: 'hold'|'good'|'them'|'bad', n: string, ic: string, ref?: string, gist: string, left: string,
+ *   what: string, facts: string[], conc?: boolean, zone?: any, acts: Array<{n: string, run: (say: (t: string) => void) => void}>}} NowItem
+ */
+
+/** Группы по смыслу: слева то, что за вас, справа то, что против. */
+const SIDES = /** @type {const} */ ([[['hold', 'Держу'], ['good', 'Помогает'], ['them', 'На других']], [['bad', 'Мешает']]]);
+
+const cap = (/** @type {string} */ t) => t.replace(/^./, (c) => c.toUpperCase());
+/** Срок для плитки: «1 минута», «до следующего броска»; срока словами нет — пусто. @param {string|undefined} t */
+const leftShort = (t) => (!t || t === 'special' || t === 'inst' ? '' : SPAN_WORDS[t] || span(t));
+
+/** Что добавила последняя ступень истощения, коротко для плитки. */
+const EXH_SHORT = ['помеха проверкам', 'скорость пополам', 'помеха броскам', 'хиты пополам', 'скорость 0', 'смерть'];
+
+/** К чему прибавляется кость или число частых даров. @type {Record<string, string>} */
+const GIVE_TO = { 'aura-of-protection': 'к спасброскам', 'flash-of-genius': 'к броску', 'emboldening-bond': 'к броску' };
+
+/** Запись state.act → плитка и панель. @param {any} ctx @param {any} a @returns {NowItem} */
+function actItem(ctx, a) {
+  const st = ctx.hero.state || {};
+  const other = a.src === 'other';
+  const spell = other ? a.spell : a.src === 'spell' ? a.id : undefined;
+  const sp = spell ? ctx.rules.spells.get(spell) : undefined;
+  const gift = other && a.gift ? /** @type {any} */ (GIFTS)[a.gift] : undefined;
+  const rec = sp ? (other ? otherRec(sp) : sp) : gift || ctx.rules.acts?.get?.(a.id)?.a;
+  const foe = a.opts?.foe ? (st.foes || []).find((/** @type {any} */ f) => f.id === a.opts.foe)?.n : '';
+  const way = other && a.opts?.way && sp ? onMeEff(sp).pick?.find((/** @type {any} */ w) => w.id === a.opts.way)?.n : '';
+  const id = spell || a.gift || a.id;
+  const k = sp ? onMeGroup(sp, false) : gift ? onMeGroup({ id: a.gift, ...gift }, true) : '';
+  const words = effWords(rec?.eff);
+  // чужое против вас — «Мешает»; своё, что лежит на враге (Сглаз, Клятва вражды), — «На других»
+  const grp = a.conc ? 'hold' : other ? (k === 'foe' ? 'bad' : 'good') : foe || rec?.eff?.foe ? 'them' : 'good';
+  // кость или число дара — в подписи, а не в имени: «Вдохновение барда», «+к8»
+  const n = gift ? gift.n : actName(ctx, a);
+  const give = gift && (a.die || a.num) ? `${gift.sign === -1 ? '−' : '+'}${a.die ? 'к' : ''}${a.die || a.num}` : '';
+  const gist = give ? `${give}${GIVE_TO[id] ? ` ${GIVE_TO[id]}` : ''}` : other
+    ? [ONME_SHORT[id] || words[0] || (gift ? giftShort(gift) : sp ? onMeTagShort(sp) : ''), way].filter(Boolean).join(': ').replace(' 1 хар.', '')
+    : (sp ? spellGist(ctx, sp).replace(/^защита: /, '') : words[0]) || words[0] || '';
+  const what = other ? (sp ? onMeNote(sp) : gift?.note || '')
+    : sp ? (spellTexts[spell]?.s || sp.note || words.join('; ')).replace(/^(Реакция|Действие|Бонусное действие|Бонусным действием): /, '')
+      : words.join('; ') || rec?.note || (a.src === 'act' ? actText(a.id)?.s : '') || '';
+  /** @type {NowItem} */
+  const it = {
+    key: `act:${a.id}`, grp, n, ref: actRef(ctx, a), conc: !!a.conc,
+    ic: ONME_ICON[id] || ONME_GROUPS.find((g) => g.k === k)?.ic || 'act-on-me',
+    gist: gist.toLowerCase() === n.toLowerCase() ? '' : gist, left: leftShort(a.left), what,
+    facts: [leftShort(a.left) ? leftWords(a.left) : '', foe ? `на цели «${foe}»` : '', way ? `выбрано: ${way}` : '', give ? `прибавка ${give}`.replace('прибавка −', 'вычесть ') : '',
+      other ? (a.by ? `наложил ${a.by}` : 'наложил другой') : '', a.held ? 'концентрацию держит он' : ''].filter(Boolean),
+    acts: [{
+      n: a.conc ? 'Прекратить' : 'Закончить',
+      run: (tell) => {
+        const r = ctx.play(a.conc ? { t: 'conc.drop' } : { t: 'act.end', id: a.id });
+        tell(r.no ? r.no.n : `«${n}» закончилось.`);
+      },
+    }],
+  };
+  // мастер просит спасбросок концентрации без урона (волна, землетрясение): Сл 10
+  if (a.conc && st.conc?.id === a.id) it.acts.push({ n: 'Мастер просит спасбросок', run: (tell) => concCheck(ctx, tell) });
+  // своя область с уроном (Лунный луч, Духовные стражи): существо вошло в неё или начало там ход
+  if (a.src === 'spell' && sp?.zone) it.zone = sp;
+  return it;
+}
+
+/** Спасбросок концентрации по слову мастера. @param {any} ctx @param {(t: string) => void} tell */
+function concCheck(ctx, tell) {
+  /** @type {any} */
+  let first;
+  // итог — по броску в журнале: в лотке к нему могли применить вдохновение, Везунчик, «считать успехом»
+  const done = (/** @type {any} */ r) => {
+    if (r.cancelled) { tell(''); return; }
+    if (r.no) { tell(r.no.n); return; }
+    if (r.out?.conc) first = r;
+    const c = first.out.conc;
+    const e = logOf(ctx, c.roll);
+    tell(`Концентрация ${(e ? e.ok : c.ok) ? 'удержана' : 'прервана'} (спасбросок ${e?.total ?? ''}, нужно ${c.dc}).`);
+  };
+  done(ctx.play({ t: 'conc.check' }, done));
+}
+
+/** Состояние на герое. @param {any} ctx @param {any} c @returns {NowItem} */
+function condItem(ctx, c) {
+  /** @type {NowItem} */
+  const it = {
+    key: `cond:${c.id}`, grp: c.id === 'invisible' ? 'good' : 'bad', n: CONDITIONS[/** @type {keyof typeof CONDITIONS} */ (c.id)] || c.id, ref: `cond:${c.id}`,
+    ic: 'cond', gist: condGist[c.id] || '', left: leftShort(c.left), what: conditionTexts[c.id]?.s || '',
+    facts: [leftShort(c.left) ? leftWords(c.left) : '', c.by ? `от чего: ${c.by}` : ''].filter(Boolean), acts: [],
+  };
+  if (c.id === 'prone') {
+    it.acts.push({ n: 'Встать', run: (tell) => {
+      const r = ctx.play({ t: 'stand' });
+      tell(r.no ? r.no.n : `Вы встали: ушло ${r.out.move ?? 'полскорости'} футов передвижения.`);
+    } });
+  }
+  // «без сознания» при 0 хитов снимается лечением, не рукой
+  if (c.src !== 'zero') {
+    it.acts.push({ n: 'Снять', run: (tell) => { const r = ctx.play({ t: 'cond.off', id: c.id }); tell(r.no ? r.no.n : `«${it.n}» снято.`); } });
+  }
+  return it;
+}
+
+/**
+ * Всё, что действует на героя сейчас. @param {any} ctx @returns {NowItem[]}
+ */
+export function nowList(ctx) {
+  const st = ctx.hero.state || {};
+  /** @type {NowItem[]} */
+  const out = (st.act || []).map((/** @type {any} */ a) => actItem(ctx, a));
+  const f = formNow(ctx);
+  if (f) {
+    out.push({
+      key: 'form', grp: 'good', n: f.n, ic: 'on-g-move', gist: 'облик', left: leftText(ctx).replace('осталось ', ''),
+      what: 'Вы в облике: хиты, класс доспеха и атаки этого существа. Хиты облика кончатся — вернётесь в свой.',
+      facts: ['облик', leftText(ctx)].filter(Boolean), acts: [{ n: 'Открыть облик', run: () => formSheet(ctx) }],
+    });
+  }
+  for (const c of st.cond || []) out.push(condItem(ctx, c));
+  if (st.exh) {
+    out.push({
+      key: 'exh', grp: 'bad', n: `${CONDITIONS.exhaustion} ${st.exh}`, ref: 'cond:exhaustion', ic: 'cond', gist: EXH_SHORT[st.exh - 1], left: '',
+      what: `${cap(EXH_STEPS.slice(0, st.exh).join('; '))}. Долгий отдых с едой и водой снимает одну ступень.`, facts: [`ступень ${st.exh} из 6`],
+      acts: [{ n: 'Снять ступень', run: (tell) => { const r = ctx.play({ t: 'exh.set', n: st.exh - 1 }); tell(r.no ? r.no.n : 'Одна ступень истощения снята.'); } }],
+    });
+  }
+  return out;
+}
+
+/** Панель про одно действующее. @param {any} ctx @param {NowItem} it @param {(t: string) => void} tell */
+function pane(ctx, it, tell) {
+  const p = el('div', 'nw-pane ft-act');
+  p.dataset.grp = it.grp;
+  const h = el('div', 'nw-h');
+  // название открывает полное описание, «Назад» сюда (Алексей 2026-12-14)
+  h.append(it.conc ? concRings() : lineIcon(it.ic, 'nw-ic'), descLink(ctx, it.n, it.ref));
+  const act = (/** @type {NowItem['acts'][number]} */ a) => {
+    const b = btn('nw-b', () => a.run(tell));
+    b.textContent = a.n;
+    return b;
+  };
+  // «Закончить», «Снять», «Встать» — в строке названия; длинная просьба мастера — ниже своей строкой
+  h.append(...it.acts.filter((a) => a.n.length < 16).map(act));
+  p.append(h);
+  if (it.what) sayMarked(p, /[.!?…]$/.test(it.what) ? cap(it.what) : `${cap(it.what)}.`, { self: it.ref });
+  // концентрация: слово правила нажимается; срок и правило одной фразой
+  if (it.conc) sayMarked(p, `Концентрация${it.facts.map((f) => `, ${f}`).join('')}. При уроне лист сам бросит спасбросок.`, { self: it.ref });
+  else if (it.facts.length) p.append(el('p', 'nw-facts', cap(it.facts.join(' · '))));
+  if (it.zone) p.append(zoneRow(ctx, it.zone, tell));
+  p.append(...it.acts.filter((a) => a.n.length >= 16).map(act));
+  return p;
+}
+
+/**
+ * Окно «Действует сейчас». Выбрана новая плитка (наложили с прошлого раза), иначе концентрация, иначе первая.
+ * @param {any} ctx @param {string} [note] что случилось (ответ на прошлое действие)
+ */
+export function nowSheet(ctx, note) {
+  let at = '';
+  ctx.drawer.show({
+    title: 'Действует сейчас',
+    body: (/** @type {HTMLElement} */ box) => {
+      // кнопки остаются в панели своей плитки, на край карточки не поднимаются
+      const root = el('div', 'nw');
+      root.dataset.stay = '';
+      box.append(root);
+      const tell = (/** @type {string} */ t) => { ctx.redraw(); draw(t); };
+      const draw = (/** @type {string|undefined} */ t) => {
+        root.replaceChildren();
+        if (t) root.append(el('p', 'ft-note', t));
+        const list = nowList(ctx);
+        const seen = ctx.ui.nowSeen;
+        const fresh = seen && !at ? list.filter((x) => !seen.has(x.key)).pop() : undefined;
+        ctx.ui.nowSeen = new Set(list.map((x) => x.key));
+        if (!list.length) {
+          say(root, 'Сейчас на вас ничего не действует. Заклинания с длительностью, чужие эффекты и состояния появятся здесь сами.');
+          return;
+        }
+        if (!list.some((x) => x.key === at)) at = (fresh || list.find((x) => x.conc) || list[0]).key;
+        const panes = el('div', 'nw-panes');
+        /** @type {Array<{key: string, tile?: HTMLElement, pane: HTMLElement}>} */
+        const all = [];
+        const pick = (/** @type {string} */ key) => {
+          at = key;
+          for (const x of all) {
+            const on = x.key === key;
+            x.tile?.setAttribute('aria-pressed', String(on));
+            x.pane.classList.toggle('is-off', !on);
+            x.pane.inert = !on;
+          }
+        };
+        const groups = el('div', 'nw-groups');
+        for (const side of SIDES) {
+          const col = el('div', 'nw-side');
+          groups.append(col);
+          for (const [k, n] of side) {
+            const mine = list.filter((x) => x.grp === k);
+            if (!mine.length) continue;
+            const sec = el('section', 'nw-group');
+            sec.dataset.grp = k;
+            const tiles = el('div', 'nw-tiles');
+            for (const it of mine) {
+              const b = btn('nw-tile', () => pick(it.key));
+              b.dataset.now = it.key;
+              const w = el('span', 'nw-t');
+              w.append(el('b', 'nw-n', it.n));
+              if (it.gist) w.append(el('span', 'nw-g', it.gist));
+              if (it.left) w.append(el('span', 'nw-l', it.left));
+              b.append(it.conc ? concRings() : lineIcon(it.ic, 'nw-ic'), w);
+              tiles.append(b);
+              all.push({ key: it.key, tile: b, pane: pane(ctx, it, tell) });
+            }
+            sec.append(el('div', 'nw-gh', n), tiles);
+            col.append(sec);
+          }
+          if (!col.children.length) col.remove();
+        }
+        groups.classList.toggle('is-both', groups.children.length > 1);
+        if (list.length > 1) root.append(groups);
+        panes.append(...all.map((x) => x.pane));
+        root.append(panes);
+        pick(at);
+        // имя в две строки: польза и срок встают одной строкой, плитки остаются одного размера
+        if (list.length > 1) {
+          fitLabels(groups, '.nw-n', '--nw-fit', (x) => {
+            x.closest('.nw-tile')?.classList.toggle('is-two', x.offsetHeight > 1.7 * parseFloat(getComputedStyle(x).lineHeight));
+            return /** @type {HTMLElement} */ (x.parentElement).clientWidth;
+          });
+        }
+      };
+      draw(note);
+    },
+  });
+}

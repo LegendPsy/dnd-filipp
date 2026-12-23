@@ -1,0 +1,52 @@
+/* Окно «Действует сейчас» (now.js, Алексей 2026-12-23): плитки по смыслу сверху, одна панель про выбранную снизу.
+   Рамки и заголовки групп как в «На меня наложили» (ему нравится): золото на пользу, красноватое против вас. */
+.nw { --nw-c: var(--cost-act, var(--c-gem, #f3d9a4)); --nw-gap: 6px; }
+.nw > .ft-note { margin: 0 0 8px; }
+.nw [data-grp='hold'] { --nw-c: var(--mk-time, #8fd6c4); }
+.nw [data-grp='them'] { --nw-c: var(--cost-rea, #b06bff); }
+.nw [data-grp='bad'] { --nw-c: var(--c-warn, #e78a5f); }
+
+/* слева за вас, справа против: два столбца; одна сторона пуста — плитки другой идут по две */
+.nw-groups { display: grid; gap: 8px var(--nw-gap); }
+.nw-groups.is-both { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.nw-side { display: grid; align-content: start; gap: 8px; min-width: 0; }
+.nw-gh { margin: 0 0 4px; font: 600 11px/1.2 var(--f-text); letter-spacing: .05em; text-transform: uppercase; color: var(--nw-c); }
+.nw-tiles { display: grid; gap: var(--nw-gap); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.is-both .nw-tiles { grid-template-columns: minmax(0, 1fr); }
+
+.nw-tile {
+  appearance: none; display: flex; align-items: center; gap: 8px; min-width: 0; height: 60px; padding: 2px 6px 2px 8px; text-align: left;
+  border: 1.5px solid color-mix(in srgb, var(--nw-c) 45%, transparent); border-radius: var(--r-card); background: var(--card-bg); color: var(--c-ink);
+}
+.nw-tile[aria-pressed='true'] { border-color: var(--nw-c); background: color-mix(in srgb, var(--nw-c) 17%, var(--card-bg)); }
+.nw-ic, .nw .ft-conc-g { flex: none; width: 22px; height: 22px; color: var(--nw-c); }
+.nw-t { flex: 1; display: grid; gap: 1px; min-width: 0; }
+.nw-n { font: 600 calc(14px * var(--nw-fit, 1))/1.1 var(--f-text); color: var(--c-ink); }
+.nw-g, .nw-l { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nw-g { font: 400 11.5px/1.2 var(--f-text); color: var(--c-ink); opacity: .86; }
+.nw-l { font: 400 11px/1.2 var(--f-text); color: var(--c-ink-soft); }
+
+.nw-tile.is-two .nw-t { display: flex; flex-wrap: wrap; column-gap: 4px; }
+.nw-tile.is-two .nw-n { flex: 1 1 100%; }
+.nw-tile.is-two .nw-g { flex: 0 1 auto; min-width: 0; }
+.nw-tile.is-two .nw-l { flex: none; }
+.nw-tile.is-two .nw-g + .nw-l::before { content: '· '; }
+
+/* про выбранную: без рамки и без больших кнопок (Алексей: «громоздко, тяжеловесно»); все в одной ячейке, видна одна,
+   поэтому окно не меняет высоту при переключении */
+.nw-panes { display: grid; }
+.nw-groups + .nw-panes { margin-top: 10px; }
+.nw-pane.ft-act { grid-area: 1 / 1; display: block; min-width: 0; padding: 0; border: 0; }
+.nw-groups + .nw-panes > .nw-pane { padding-top: 6px; border-top: 1px solid color-mix(in srgb, var(--nw-c) 45%, transparent); }
+.nw-pane.is-off { visibility: hidden; }
+.nw-h { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.nw-h > .desc-link, .nw-h > b { font: 600 17px/1.2 var(--f-text); color: var(--c-ink); text-align: left; min-width: 0; }
+.nw-pane .drawer-text { margin: 0 0 4px; font-size: 14.5px; line-height: 1.38; }
+.nw-facts { margin: 0 0 4px; font: 400 13px/1.35 var(--f-text); color: var(--c-ink-soft); }
+.nw-pane .ft-zone { padding: 4px 0 6px; border: 0; }
+.nw-b {
+  appearance: none; flex: none; min-height: 44px; padding: 0 14px; border: 1px solid rgba(239, 231, 216, .2); border-radius: 12px;
+  background: rgba(255, 255, 255, .055); color: var(--c-ink); font: 500 14px/1.1 var(--f-text);
+}
+.nw-h > .nw-b { padding: 0 12px; }
+.nw-h > .desc-link, .nw-h > b { margin-right: auto; }

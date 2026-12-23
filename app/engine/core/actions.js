@@ -896,7 +896,7 @@ function afterKind(a) {
 export function wayOf(c, rec, way) {
   const list = rec.eff.pick;
   if (!list.some((/** @type {any} */ w) => w.id === way)) {
-    c.no('need', `«${rec.n}»: какой вариант?`, { need: { field: 'way', n: 'Вариант', from: list.map((/** @type {any} */ w) => w.id), words: Object.fromEntries(list.map((/** @type {any} */ w) => [w.id, w.n])) } });
+    c.no('need', `«${rec.n}»: ${rec.eff.ask || 'какой вариант?'}`, { need: { field: 'way', n: 'Вариант', from: list.map((/** @type {any} */ w) => w.id), words: Object.fromEntries(list.map((/** @type {any} */ w) => [w.id, w.n])) } });
   }
   return way;
 }
