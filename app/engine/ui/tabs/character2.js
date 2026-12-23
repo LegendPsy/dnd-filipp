@@ -77,11 +77,19 @@ export function mountCharacter2(pane, ctx) {
   // ——— что со мной сейчас: запасы, отдых, состояния ———
   now.append(stocks(ctx), navRow(ctx));
 
-  // верх не вошёл в экран (низкий телефон, длинные владения): он листается, низ стоит на месте; край листа тает, пока есть что ниже
-  const more = () => top.classList.toggle('has-more', top.scrollHeight - top.scrollTop - top.clientHeight > 2);
+  edgeMelt(top);
+}
+
+/**
+ * Верх не вошёл в экран (низкий телефон, длинные владения): он листается, низ стоит на месте; край листа тает, пока есть
+ * что ниже. Общее с «Отыгрышем» 2.0 (tabs/talk2.js). @param {HTMLElement} top @returns {() => void} проверить заново
+ */
+export function edgeMelt(top) {
+  const more = () => { top.classList.toggle('has-more', top.scrollHeight - top.scrollTop - top.clientHeight > 2); };
   top.addEventListener('scroll', more, { passive: true });
   requestAnimationFrame(more);
   document.fonts?.ready.then(() => requestAnimationFrame(more));
+  return more;
 }
 
 // ——— «сейчас изменено» ———
@@ -227,7 +235,7 @@ function spellRow(ctx, calm, sc, many) {
  * Строка сведений: подпись слева и метки в строку; вся строка — одна кнопка с окном.
  * @param {string} cls @param {string} cap @param {() => void} onTap
  */
-function strip(cls, cap, onTap) {
+export function strip(cls, cap, onTap) {
   const b = btn('p2-strip ' + cls, onTap);
   b.append(el('span', 'p2-sl', cap));
   const tags = el('span', 'p2-tags');

@@ -10,7 +10,7 @@ import { raceTexts } from '../../../texts/ru/races/index.js';
 import { el, btn, say, sayMarked, vals } from './parts.js';
 
 /** Мировоззрение простыми словами: как герой обычно поступает (свои слова по правилам 2014). */
-const ALIGN_WHY = /** @type {Record<string, string>} */ ({
+export const ALIGN_WHY = /** @type {Record<string, string>} */ ({
   lg: 'Держит слово, чтит закон и помогает тем, кто в беде.',
   ng: 'Делает добро, как умеет, без оглядки на правила.',
   cg: 'Делает добро по совести, а приказы и законы ему не указ.',
@@ -88,7 +88,7 @@ export function mountTalk(pane, ctx) {
 }
 
 /** Прежние общие заметки (одно поле до 2026-12-18) показываются плиткой, пока игрок их не переложит. */
-const OLD_CAT = 'Заметки';
+export const OLD_CAT = 'Заметки';
 const OLD_N = 'Прежние заметки';
 
 /**
@@ -156,8 +156,9 @@ function plain(box, text) {
 /**
  * Запись целиком: название заголовком, категория под ним, текст; «Изменить» и «Удалить» (удаление — вторым нажатием).
  * @param {any} ctx @param {{id: string, cat: string, n: string, t: string, old?: boolean}} x
+ * @param {() => void} [onEdit] своё окно правки (версия 2.0, talk2.js)
  */
-function noteView(ctx, x) {
+export function noteView(ctx, x, onEdit = () => noteEdit(ctx, x, x.cat, true)) {
   ctx.drawer.show({
     title: x.n, sub: x.cat,
     body: (box) => {
@@ -165,7 +166,7 @@ function noteView(ctx, x) {
       else box.append(el('p', 'drawer-text rp-note-t is-empty', 'Текст пока не вписан.'));
       if (x.old) box.append(el('p', 'drawer-foot', 'Это ваши заметки из прежнего поля. Нажмите «Изменить», чтобы дать им своё название и категорию.'));
       const row = el('div', 'rp-acts');
-      const edit = btn('go', () => noteEdit(ctx, x, x.cat, true));
+      const edit = btn('go', onEdit);
       edit.textContent = 'Изменить';
       const out = el('p', 'drawer-foot');
       const del = btn('go rp-del', () => {

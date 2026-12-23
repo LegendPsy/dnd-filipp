@@ -26,6 +26,7 @@ import { rollWay } from './roll-way.js';
 import { enablePress } from './press.js';
 import { mountCharacter } from './tabs/character.js';
 import { mountCharacter2 } from './tabs/character2.js';
+import { mountTalk2 } from './tabs/talk2.js';
 import { mountTalk } from './tabs/talk.js';
 import { mountBag } from './tabs/bag.js';
 import { mountGear } from './tabs/gear.js';
@@ -89,9 +90,9 @@ import { mountBar2, flipBody, flipRev } from './tabbar2.js';
 // «Предметы» ↔ «Экипировка». Монетка лежит той стороной, на которую упала, пока её снова не перевернут (flipTab).
 /** @type {{id: string, n: string, icon: string, mount: (pane: HTMLElement, ctx: any) => void, top?: (ctx: any) => {help?: () => void}, calm?: boolean, fight?: boolean, archived?: boolean, sum?: boolean, back?: string}[]} */
 export const TABS = [
-  // версия 2.0 (ver.js): у «Персонажа» своя раскладка; какая из двух — решается в момент показа вкладки
+  // версия 2.0 (ver.js): у «Персонажа» и «Отыгрыша» своя раскладка; какая из двух — решается в момент показа вкладки
   { id: 'char', n: 'Персонаж', icon: 'tab-char', mount: (pane, ctx) => (isV2() ? mountCharacter2(pane, ctx) : mountCharacter(pane, ctx)), top: helpTop('char') },
-  { id: 'talk', n: 'Отыгрыш', icon: 'tab-talk', mount: mountTalk, calm: true, top: helpTop('talk'), back: 'char' },
+  { id: 'talk', n: 'Отыгрыш', icon: 'tab-talk', mount: (pane, ctx) => (isV2() ? mountTalk2(pane, ctx) : mountTalk(pane, ctx)), calm: true, top: helpTop('talk'), back: 'char' },
   { id: 'fight', n: 'Бой', icon: 'tab-fight', mount: mountFight, top: fightTop },
   { id: 'field', n: 'Поле боя', icon: 'tab-field', mount: mountField, fight: true, archived: true },
   { id: 'bag', n: 'Предметы', icon: 'tab-bag', mount: mountBag, top: helpTop('bag') },
