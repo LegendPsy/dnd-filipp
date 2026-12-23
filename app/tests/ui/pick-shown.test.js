@@ -56,7 +56,7 @@ for (const ph of [PHONES[1], PHONES[3]]) {
         await open.first().tap();
         await page.locator('.drawer-layer.is-open').waitFor();
         await page.waitForTimeout(300);
-        if (!(await page.locator('.drawer-layer.is-open .ft-pick-cell[data-key]').count())) { await page.locator('.drawer-layer.is-open button:has-text("Закрыть")').first().tap(); await page.waitForTimeout(300); continue; }
+        if (!(await page.locator('.drawer-layer.is-open .ft-pick-cell[data-key]').count())) { await page.locator('.drawer-layer.is-open .drawer-close').first().tap(); await page.waitForTimeout(300); continue; }
         let n = await both(page, k);
         assert.equal(n.inWin, n.onScreen, `${k}: в окне с номером столько же, сколько на «Бое»`);
         // добавляем, пока можно: каждая добавленная видна, лишняя — красная записка, а не тихо пропавшая плитка
@@ -82,7 +82,7 @@ for (const ph of [PHONES[1], PHONES[3]]) {
         assert.deepEqual(await wide(page), [], `${k}: плитки по своим колонкам`);
         const reset = page.locator('.drawer-layer.is-open .go', { hasText: 'Само' });
         if (await reset.count()) { await reset.tap(); await page.waitForTimeout(250); }
-        await page.locator('.drawer-layer.is-open button:has-text("Закрыть")').first().tap();
+        await page.locator('.drawer-layer.is-open .drawer-close').first().tap();
         await page.waitForTimeout(350);
       }
       assert.deepEqual(errors.filter((e) => !/Failed to load resource/.test(e)), []);
@@ -117,7 +117,7 @@ test('блок класса: рядом с «Везунчиком» нет пу�
     await page.waitForTimeout(300);
     assert.equal(await page.locator('.drawer-layer.is-open .warn').count(), 0, `плитка ${i + 1} встала без записки`);
   }
-  await page.locator('.drawer-layer.is-open button:has-text("Закрыть")').first().tap();
+  await page.locator('.drawer-layer.is-open .drawer-close').first().tap();
   await page.waitForTimeout(350);
   const rows = await page.$$eval(SEL.cls.cards, (cs) => cs.map((c) => Math.round(c.getBoundingClientRect().top)));
   assert.equal(rows.length, 4, 'на «Бое» четыре плитки');

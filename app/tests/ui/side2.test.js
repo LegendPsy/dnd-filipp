@@ -165,6 +165,7 @@ test('усиление: «Усиления» докатывают, плитка 
   await page.locator('.side-info-sheet .si-do').waitFor();
   await page.locator('.side-info-sheet .drawer-close').click();
   await page.waitForFunction(() => !document.querySelector('.side-info-sheet'));
+  await page.waitForTimeout(500); // карточка ещё уходит створками: нажатие сквозь неё сдвинуло бы лист
   assert.equal(await page.locator('.side-act.is-armed').count(), 0, 'после «Закрыть» ничего не включилось');
   assert.equal(await left(), 'осталось 1 из 1');
   await pill.click();

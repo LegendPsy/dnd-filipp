@@ -123,7 +123,8 @@ test('«Призванные»: плитки дел существа и плит
     // окно «Призвать» открыто поверх листа: видны оба места раздела
     await waitReady(page);
     await page.locator('.sm2-call').click();
-    await page.locator('.drawer [data-place="sum.call"] .ft-card').first().waitFor();
+    await page.locator('.drawer-layer.is-open [data-place="sum.call"] .ft-card').first().waitFor();
+    await page.waitForTimeout(300);
     const s = await page.evaluate(() => {
       const boxes = [/** @type {HTMLElement} */ (document.querySelector('.sheet-pane')), /** @type {HTMLElement} */ (document.querySelector('.drawer-layer.is-open'))];
       const all = (/** @type {string} */ sel) => boxes.flatMap((b) => [...b.querySelectorAll(sel)]);
