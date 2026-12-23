@@ -1,5 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/drawer.js
+import { plop, plopOff } from './plop.js';
 import { markHead, markLive } from './marks.js';
 import { resPipsEl } from './res.js';
 import { tipSheet } from './tips.js';
@@ -339,10 +340,7 @@ export function createDrawer(host) {
             }
             sec.setAttribute('aria-hidden', 'true');
             sec.inert = true;
-            if (sec.dataset.swap) {
-                delete sec.dataset.swap;
-                void sec.offsetWidth;
-            }
+            delete sec.dataset.swap;
             sec.classList.remove('is-in');
             sec.classList.add('is-out');
             let gone = false;
@@ -350,7 +348,12 @@ export function createDrawer(host) {
                 gone = true;
                 sec.remove();
             } };
-            sec.addEventListener('transitionend', (e) => { if (e.target === sec && (e.propertyName === 'transform' || e.propertyName === 'opacity'))
+            if (getComputedStyle(sec).animationName === 'none') {
+                done();
+                return;
+            }
+            plop(layer, sec);
+            sec.addEventListener('animationend', (e) => { if (e.target === sec)
                 done(); });
             setTimeout(done, LEAVE_MS + 60);
             return;
@@ -541,6 +544,7 @@ export function createDrawer(host) {
         clearSpot(layer);
         open = false;
         layer.classList.remove('is-open', 'has-stack');
+        plopOff();
         for (const p of pages) {
             ro === null || ro === void 0 ? void 0 : ro.unobserve(p.sec);
             p.sec.remove();
@@ -557,6 +561,7 @@ export function createDrawer(host) {
             closeHint();
             watcher === null || watcher === void 0 ? void 0 : watcher('show');
             if (!open) {
+                plopOff();
                 for (const p of pages)
                     p.sec.remove();
                 pages.length = 0;
