@@ -26,7 +26,7 @@
 // из-под нажатой плитки. «Назад» — строкой над названием, закрытие — крестиком или нажатием мимо. Жеста «вниз» нет.
 // Все ветки версии 2.0 в этом файле помечены isV2(); нынешний вид они не меняют.
 
-import { plop } from './plop.js';
+import { plop, plopOff } from './plop.js';
 import { markHead, markLive } from './marks.js';
 import { resPipsEl } from './res.js';
 import { tipSheet } from './tips.js';
@@ -425,7 +425,7 @@ export function createDrawer(host) {
       const done = () => { if (!gone) { gone = true; sec.remove(); } };
       // движения нет (телефон просит без движения): снять сразу
       if (getComputedStyle(sec).animationName === 'none') { done(); return; }
-      plop(layer, sec);
+      plop(layer, sec); // сомкнулась: щель стягивается в точку, и от неё расходится круг
       sec.addEventListener('animationend', (e) => { if (e.target === sec) done(); });
       setTimeout(done, LEAVE_MS + 60);
       return;
@@ -613,6 +613,7 @@ export function createDrawer(host) {
     clearSpot(layer);
     open = false;
     layer.classList.remove('is-open', 'has-stack');
+    plopOff();
     for (const p of pages) { ro?.unobserve(p.sec); p.sec.remove(); }
     pages.length = 0;
     for (const s of layer.querySelectorAll(':scope > .drawer, :scope > .dghost')) s.remove();
@@ -628,6 +629,7 @@ export function createDrawer(host) {
       closeHint();
       watcher?.('show');
       if (!open) {
+        plopOff();
         for (const p of pages) p.sec.remove();
         pages.length = 0;
         for (const s of layer.querySelectorAll(':scope > .drawer, :scope > .dghost')) s.remove();
