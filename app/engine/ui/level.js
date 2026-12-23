@@ -34,9 +34,10 @@ import { classGlyph } from './class-signs.js';
 import { optionPicker, pickRow, pickHead, setPicked, settle, tray, fitTiles } from './picks.js';
 import { tileOf, tileEl } from './tile.js';
 import { modeSwitch } from './modes.js';
+import { deedBtn, softBtn } from './kit.js';
 import { descSheet, hasDesc } from './desc.js';
 import { anchorNext } from './cards.js';
-import { medal, plusSign } from './level-sign.js';
+import { medal, takeWords } from './level-sign.js';
 import { takeFx, openFx, shutFx, flyTo, nudge } from './level-fx.js';
 import { gainCells, gainPower, gainTags, gainFeats, newCircle, effectChips, stepWords, optionRef } from './level-words.js';
 import { signed, spellFacts, roman } from './words.js';
@@ -386,7 +387,9 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     // заклинания, которые даёт само умение: их не выбирают, но о них надо знать
     const given = g.given.filter((x) => ctx.rules.spells.has(x.id));
     if (given.length) {
-      const t = tray('lv.given', given.map((x) => tileEl(tileOf(ctx, { kind: 'book', rec: ctx.rules.spells.get(x.id) }), () => descSheet(ctx, 'spell:' + x.id), { lit: true })));
+      // плитка сразу такая, какой она ляжет на «Бой», когда уровень взят: цена хода и ячейка по новому листу
+      const then = { ...ctx, sheet: L.after(hero(), dr) || ctx.sheet };
+      const t = tray('lv.given', given.map((x) => tileEl(tileOf(then, { kind: 'spell', rec: ctx.rules.spells.get(x.id) }), () => descSheet(ctx, 'spell:' + x.id), { lit: true })));
       box.append(pickHead(given.length > 1 ? 'Новые заклинания, всегда с вами' : 'Новое заклинание, всегда с вами'), t);
       settle(t);
     }
@@ -529,9 +532,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
       box.append(el('p', 'lv-note is-lead', q.ofBook ? 'Выбирают из своей книги, а подходящих заклинаний в ней пока нет.' : 'Подходящих вариантов нет.'));
       const bookStep = steps.find((x) => x.id !== s.id && x.q?.data?.from?.spells && x.kind === 'pick');
       if (q.ofBook && bookStep) {
-        const b = btn('go go-soft lv-fix', () => go(bookStep.id));
-        b.textContent = `Сначала: ${bookStep.short} в книгу`;
-        box.append(b);
+        box.append(softBtn(`Сначала: ${bookStep.short} в книгу`, () => go(bookStep.id), 'lv-fix'));
       }
       return;
     }
@@ -796,33 +797,28 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     if (s.kind === 'swap') {
       // «Назад» и «Ничего не менять» делали бы одно и то же, поэтому кнопка одна; выбрано новое — рядом встаёт «Готово»
       const whole = !!s.q?.value?.in;
-      const no = btn('go go-soft lv-back', () => { if (s.q?.value) put(s.id, null); go(home()); });
-      no.textContent = whole ? 'Не менять' : 'Ничего не менять';
+      const no = softBtn(whole ? 'Не менять' : 'Ничего не менять', () => { if (s.q?.value) put(s.id, null); go(home()); }, 'lv-back');
       no.classList.toggle('is-only', !whole);
       row.append(no);
-      if (whole) { const ok = btn('go lv-go', () => go(home())); ok.textContent = 'Готово'; row.append(ok); }
+      if (whole) row.append(deedBtn('Готово', () => go(home()), 'lv-go'));
       return row;
     }
     const i = steps.findIndex((x) => x.id === s.id);
     const next = steps.slice(i + 1).find((x) => !x.done) || steps[i + 1];
     const back = steps[i - 1]?.id;
-    if (back) {
-      const b = btn('go go-soft lv-back', () => go(back));
-      b.textContent = 'Назад';
-      row.append(b);
-    }
-    const g = btn('go lv-go', () => {
+    if (back) row.append(softBtn('Назад', () => go(back), 'lv-back'));
+    const g = deedBtn('', () => {
       if (busy) return;
       if (!s.done) { drawDock(s.q?.bad || todo(s)); nudge(dock.querySelector('.lv-slots, .lv-gems, .lv-two') || dock.querySelector('.lv-acts')); return; }
       if (next && !(s.kind === 'end')) { go(next.id); return; }
       const left = steps.find((x) => !x.done);
       if (left) { go(left.id); return; }
       finish();
-    });
+    }, 'lv-go');
     const last = s.kind === 'end' || !next;
     if (!s.done && s.kind !== 'end') { g.textContent = todo(s); g.classList.add('is-wait'); }
     else if (last) {
-      if (ready()) g.append(plusSign('lv-go-s'), `Взять ${lvl} уровень`);
+      if (ready()) takeWords(g, lvl);
       else { g.textContent = 'Дойти до невыбранного'; }
     } else g.textContent = `Дальше: ${next.short}`;
     row.append(g);
