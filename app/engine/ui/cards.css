@@ -1,0 +1,173 @@
+/* ВЕРСИЯ 2.0: карточка у нажатой плитки и подсказка у слова (engine/ui/cards.js, engine/ui/hint.js; ветка версии
+   в engine/ui/drawer.js). Замысел и сценарий движения — в начале cards.js.
+   Всё здесь действует только при html[data-ui='2'] («Настройки» → «Вид приложения» → «Версия 2.0»);
+   нынешний вид эти правила не задевают. Подключается после engine/ui/windows.css. */
+
+/* безопасные поля телефона числами (cards.js safeOf) */
+html[data-ui='2'] .card-probe { position: absolute; left: 0; top: 0; width: 0; height: 0; visibility: hidden; pointer-events: none; padding: var(--safe-t, 0px) 0 var(--safe-b, 0px); }
+
+/* ── экран под карточкой: в её тени, но виден; нажатая плитка остаётся на свету ── */
+html[data-ui='2'] .drawer-dim { background: rgba(8, 6, 12, .5); transition-duration: .16s; }
+html[data-ui='2'] .drawer-layer.has-spot .drawer-dim { background: none; }
+html[data-ui='2'] .card-spot {
+  position: absolute; pointer-events: none; border-radius: 12px;
+  box-shadow: 0 0 0 200vmax rgba(8, 6, 12, .5); outline: 1.5px solid rgba(243, 217, 164, .8); outline-offset: 0;
+  opacity: 0; transition: opacity .16s ease;
+}
+html[data-ui='2'] .drawer-layer.is-open .card-spot { opacity: 1; }
+
+/* ── карточка ── */
+html[data-ui='2'] .drawer, html[data-ui='2'] .dghost {
+  left: var(--cx, 8px); right: auto; width: var(--cw, calc(100% - 16px));
+  border: var(--frame-strong); border-radius: 18px;
+  padding: 12px 14px;
+  box-shadow: 0 16px 38px rgba(0, 0, 0, .6), inset 0 1px 0 rgba(243, 217, 164, .16);
+  transform: none; transform-origin: var(--ax, 50%) 50%;
+  transition: none; /* движется только выход из-под плитки (.is-in) и возврат под неё (.is-out) */
+}
+/* сложена под плиткой: над плиткой выдвигается вверх, под плиткой — вниз; край у плитки стоит на месте.
+   Обрезка идёт ровно по краю у плитки (карточка выходит из-под него), с остальных сторон тень карточки цела. */
+html[data-ui='2'] .drawer[data-side='up']:not(.is-in), html[data-ui='2'] .dghost.is-out[data-side='up'] { transform: translateY(100%); clip-path: inset(-60px -60px 100% -60px); }
+html[data-ui='2'] .drawer[data-side='down']:not(.is-in), html[data-ui='2'] .dghost.is-out[data-side='down'] { transform: translateY(-100%); clip-path: inset(100% -60px -60px -60px); }
+/* свободная (поверх плитки или посередине): вырастает от места нажатия */
+html[data-ui='2'] .drawer[data-side='free']:not(.is-in), html[data-ui='2'] .dghost.is-out[data-side='free'],
+html[data-ui='2'] .drawer:not([data-side]):not(.is-in) { transform: scale(.94); opacity: 0; }
+html[data-ui='2'] .drawer.is-in {
+  transform: none; opacity: 1;
+  transition: clip-path .24s cubic-bezier(.2, .8, .25, 1), transform .24s cubic-bezier(.2, .8, .25, 1), opacity .14s linear;
+}
+html[data-ui='2'] .drawer.is-in[data-side='up'] { clip-path: inset(-60px -60px 0 -60px); }
+html[data-ui='2'] .drawer.is-in[data-side='down'] { clip-path: inset(0 -60px -60px -60px); }
+html[data-ui='2'] .dghost.is-out {
+  transition: clip-path .16s cubic-bezier(.5, 0, .8, .4), transform .16s cubic-bezier(.5, 0, .8, .4), opacity .12s linear;
+  pointer-events: none; z-index: 40 !important;
+}
+/* страницы под верхней не видны: стопки нет */
+html[data-ui='2'] .dghost.is-behind { display: none; }
+/* смена страницы в той же карточке: рамка стоит, содержимое входит коротким сдвигом */
+html[data-ui='2'] .drawer.drawer[data-swap], html[data-ui='2'] .drawer.drawer[data-swap].is-in { transform: none; opacity: 1; clip-path: none; transition: none; }
+html[data-ui='2'] .drawer[data-swap]:not(.is-in) > * { opacity: 0; }
+html[data-ui='2'] .drawer[data-swap='next'].is-in > * { animation: card-next .2s cubic-bezier(.2, .8, .25, 1); }
+html[data-ui='2'] .drawer[data-swap='back'].is-in > * { animation: card-back .2s cubic-bezier(.2, .8, .25, 1); }
+@keyframes card-next { from { opacity: 0; transform: translateX(16px); } }
+@keyframes card-back { from { opacity: 0; transform: translateX(-16px); } }
+
+/* порядок внутри: название → текст → «Читать целиком» → кнопки дела на нижнем краю (не уезжают с прокруткой) */
+html[data-ui='2'] .drawer-grip, html[data-ui='2'] .dghost-grip, html[data-ui='2'] .drawer-shade { display: none; }
+html[data-ui='2'] .drawer-head, html[data-ui='2'] .dghost-head { order: 0; margin-bottom: 8px; gap: 8px; }
+html[data-ui='2'] .drawer-head > div, html[data-ui='2'] .dghost-head > div { min-width: 0; flex: 1 1 auto; }
+html[data-ui='2'] .drawer-title, html[data-ui='2'] .dghost-title { font-size: 21px; line-height: 1.12; }
+html[data-ui='2'] .drawer-body, html[data-ui='2'] .dghost-body { order: 1; flex: 1 1 auto; }
+html[data-ui='2'] :is(.drawer-more, .dghost-more) { order: 2; }
+html[data-ui='2'] .drawer-acts, html[data-ui='2'] .dghost-acts {
+  order: 3; margin: 8px 0 0; padding: 10px 0 0; border-bottom: 0; border-top: 1px solid var(--c-line);
+  max-height: 46vh; max-height: 46svh;
+}
+
+/* крестик вместо слова «Закрыть»: круг 32, нажимается 44 */
+html[data-ui='2'] .drawer-close, html[data-ui='2'] .dghost-close {
+  position: relative; width: 44px; height: 44px; min-width: 44px; margin: -8px -10px -4px 0; padding: 0; border: 0; border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, .07) 0 16px, transparent 16.5px); font-size: 0 !important;
+}
+html[data-ui='2'] :is(.drawer-close, .dghost-close)::before, html[data-ui='2'] :is(.drawer-close, .dghost-close)::after {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 13px; height: 1.6px; margin: -.8px 0 0 -6.5px; border-radius: 1px; background: var(--c-ink-soft);
+}
+html[data-ui='2'] .dghost.is-out .dghost-close { visibility: visible; } /* уходящая карточка уходит целой */
+html[data-ui='2'] :is(.drawer-close, .dghost-close)::before { transform: rotate(45deg); }
+html[data-ui='2'] :is(.drawer-close, .dghost-close)::after { transform: rotate(-45deg); }
+
+/* «‹ откуда пришли»: шаг назад над названием */
+html[data-ui='2'] :is(.drawer-up, .dghost-up) {
+  appearance: none; display: block; max-width: 100%; min-height: 44px; margin: -12px 0 -6px -6px; padding: 0 10px 0 6px; border: 0; background: none;
+  color: var(--c-ink-soft); font: 500 14px/44px var(--f-text); text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+html[data-ui='2'] :is(.drawer-up, .dghost-up)::before { content: '‹'; display: inline-block; margin-right: 7px; font: 400 22px/1 var(--f-text); vertical-align: -2px; color: var(--c-accent); }
+html[data-ui='2'] :is(.drawer-up, .dghost-up)[hidden] { display: none; }
+
+/* длинный текст у плитки показан не весь: тает к низу, поверх растаявших строк стоит «Читать целиком» */
+html[data-ui='2'] :is(.drawer-body, .dghost-body).is-clip {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 62px), transparent calc(100% - 26px));
+  mask-image: linear-gradient(180deg, #000 calc(100% - 62px), transparent calc(100% - 26px));
+}
+html[data-ui='2'] :is(.drawer-more, .dghost-more) {
+  appearance: none; flex: none; align-self: center; position: relative; z-index: 1; min-height: 44px; margin: -40px 0 -4px; padding: 14px 16px 0; border: 0; background: none;
+  color: var(--c-accent); font: 600 14px/1 var(--f-text); text-align: center;
+}
+html[data-ui='2'] :is(.drawer-more, .dghost-more)::after { content: ''; display: inline-block; width: 7px; height: 7px; margin: 0 0 3px 8px; border: solid currentColor; border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); }
+html[data-ui='2'] :is(.drawer-more, .dghost-more)[hidden] { display: none; }
+
+/* факты плашками (cards.js dressFacts): подпись над значением, в ряд */
+html[data-ui='2'] .tk-facts.is-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+html[data-ui='2'] .tk-facts > .fact {
+  display: grid; gap: 2px; min-width: 0; padding: 5px 10px 6px; border: 1px solid var(--c-line); border-radius: 12px; background: rgba(255, 255, 255, .035);
+}
+html[data-ui='2'] .tk-facts > .fact[hidden] { display: none; }
+html[data-ui='2'] .tk-facts > .fact > dt { font: 500 11px/1.15 var(--f-text); color: var(--c-ink-soft); }
+html[data-ui='2'] .tk-facts > .fact > dd { font: 500 14px/1.25 var(--f-text); }
+
+/* слова с объяснением в тексте карточки: одно тихое подчёркивание вместо двойных и пунктирных разного цвета */
+html[data-ui='2'] :is(.drawer, .dghost) :is(.mk-desc, .mk-r) {
+  text-decoration: underline dotted; text-decoration-thickness: 1px; text-decoration-color: rgba(239, 231, 216, .4); text-underline-offset: .24em;
+}
+
+/* «Использовать» в карточке: компактная, стеклянная, по центру нижней полосы. Форма и размер одобрены Алексеем
+   2026-12-22, цвет «нефрит» выбран им 2026-12-23 (картинка /mnt/project-files/бой-новый-вид/7-…). */
+html[data-ui='2'] :is(.drawer, .dghost) .go.use-btn {
+  width: fit-content !important; flex: 0 0 auto !important; min-width: 178px; min-height: 44px !important; margin: 0 auto !important; padding: 0 18px !important;
+  display: flex; align-items: center; justify-content: center; gap: 10px; border-radius: 14px;
+  border: 1px solid rgba(130, 226, 186, .62); background: linear-gradient(180deg, rgba(74, 176, 136, .62), rgba(34, 112, 86, .55));
+  box-shadow: inset 0 1px 0 rgba(214, 255, 236, .3), 0 3px 10px rgba(0, 0, 0, .35);
+  color: #f4fff9 !important; font: 600 15px/1 var(--f-text) !important;
+}
+html[data-ui='2'] :is(.drawer, .dghost) .go.use-btn .use-btn-t { color: #f4fff9; }
+html[data-ui='2'] :is(.drawer, .dghost) .go.use-btn .use-btn-mark { background: none; padding: 0 0 0 10px; border-left: 1px solid rgba(214, 255, 236, .34); border-radius: 0; min-height: 18px; }
+
+/* ── вопрос у кнопки (cards.js placeAsk; окошко notice в tabs/fight.js): встаёт нижним краем на нажатую кнопку и
+   раскрывается от неё вверх; уходит тем же путём ── */
+html[data-ui='2'] .app-notice[data-at] { align-items: flex-end; padding-bottom: var(--nb, 10px); }
+html[data-ui='2'] .app-notice[data-at] .app-notice-card {
+  max-height: 100%; border-radius: 18px; border: var(--frame-strong);
+  transform: translateY(12px); clip-path: inset(100% -60px -60px -60px); transition: none;
+}
+html[data-ui='2'] .app-notice[data-at].is-on .app-notice-card {
+  transform: none; clip-path: inset(-60px -60px -60px -60px);
+  transition: clip-path .24s cubic-bezier(.2, .8, .25, 1), transform .24s cubic-bezier(.2, .8, .25, 1);
+}
+html[data-ui='2'] .app-notice[data-at].is-off .app-notice-card {
+  transform: translateY(12px); clip-path: inset(100% -60px -60px -60px);
+  transition: clip-path .16s cubic-bezier(.5, 0, .8, .4), transform .16s cubic-bezier(.5, 0, .8, .4);
+}
+
+/* ── подсказка у слова (hint.js) ── */
+html[data-ui='2'] .card-hint {
+  position: absolute; z-index: 44; box-sizing: border-box; width: max-content; max-width: min(304px, calc(100% - 20px));
+  padding: 10px 13px 11px; border: 1px solid var(--c-line-strong); border-radius: 14px; background: #2c2738; color: var(--c-ink);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, .58);
+  scroll-margin-top: var(--safe-t, 0px); /* hint.js читает отсюда верхнее безопасное поле числом */
+  opacity: 0; transform: translateY(7px) scale(.95); transform-origin: var(--tx, 50%) 100%;
+  transition: transform .15s cubic-bezier(.2, .8, .25, 1), opacity .1s linear;
+}
+html[data-ui='2'] .card-hint[data-side='down'] { transform: translateY(-7px) scale(.95); transform-origin: var(--tx, 50%) 0; }
+html[data-ui='2'] .card-hint.is-in { opacity: 1; transform: none; }
+html[data-ui='2'] .card-hint.is-out { transition-duration: .11s; pointer-events: none; }
+html[data-ui='2'] .card-hint-t { display: block; margin: 0 0 3px; font: 600 15px/1.2 var(--f-text); color: var(--c-ink); }
+html[data-ui='2'] .card-hint-x { margin: 0; font: 400 14px/1.4 var(--f-text); color: var(--c-ink); }
+html[data-ui='2'] .card-hint-more {
+  appearance: none; display: block; min-height: 44px; margin: 2px -8px -11px; padding: 0 8px; border: 0; background: none;
+  color: var(--c-accent); font: 600 14px/1 var(--f-text); text-align: left;
+}
+html[data-ui='2'] .card-hint-more::after { content: '›'; margin-left: 6px; font-size: 17px; }
+html[data-ui='2'] .card-hint-tail {
+  position: absolute; left: calc(var(--tx, 50%) - 7px); bottom: -8px; width: 14px; height: 14px; background: #2c2738;
+  border: solid var(--c-line-strong); border-width: 0 1px 1px 0; transform: rotate(45deg); border-radius: 0 0 3px 0;
+}
+html[data-ui='2'] .card-hint[data-side='down'] .card-hint-tail { bottom: auto; top: -8px; border-width: 1px 0 0 1px; border-radius: 3px 0 0 0; }
+/* слово, у которого открыта подсказка */
+html[data-ui='2'] .is-hint-on { background: rgba(243, 217, 164, .2); box-shadow: 0 0 0 3px rgba(243, 217, 164, .2); border-radius: 4px; }
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-ui='2'] .drawer, html[data-ui='2'] .dghost, html[data-ui='2'] .card-hint, html[data-ui='2'] .card-spot,
+  html[data-ui='2'] .app-notice[data-at] .app-notice-card { transition: none !important; }
+  html[data-ui='2'] .drawer[data-swap].is-in > * { animation: none; }
+}
