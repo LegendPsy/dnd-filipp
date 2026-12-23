@@ -1258,7 +1258,7 @@ export function notice(from, o) {
             gone = true;
             layer.classList.remove('is-on');
             layer.classList.add('is-off');
-            setTimeout(() => layer.remove(), 200);
+            setTimeout(() => layer.remove(), isV2() ? 280 : 200);
         }
         then();
     };

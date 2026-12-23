@@ -13,6 +13,7 @@ const SHADE = 0.42;
 const SHADE_STEP = 0.12;
 const SHOW_BEHIND = 3;
 const KEEP_SECTION = 64;
+const LEAVE_MS = 220;
 export function actsOf(box) {
     const sec = box.closest('.drawer, .dghost');
     const bar = sec && (sec.querySelector(':scope > .drawer-acts, :scope > .dghost-acts'));
@@ -336,13 +337,22 @@ export function createDrawer(host) {
                 sec.remove();
                 return;
             }
-            if (!sec.classList.contains('dghost'))
-                rename(p, true);
             sec.setAttribute('aria-hidden', 'true');
-            delete sec.dataset.swap;
+            sec.inert = true;
+            if (sec.dataset.swap) {
+                delete sec.dataset.swap;
+                void sec.offsetWidth;
+            }
             sec.classList.remove('is-in');
             sec.classList.add('is-out');
-            setTimeout(() => sec.remove(), 200);
+            let gone = false;
+            const done = () => { if (!gone) {
+                gone = true;
+                sec.remove();
+            } };
+            sec.addEventListener('transitionend', (e) => { if (e.target === sec && (e.propertyName === 'transform' || e.propertyName === 'opacity'))
+                done(); });
+            setTimeout(done, LEAVE_MS + 60);
             return;
         }
         const from = getComputedStyle(sec).transform;
@@ -508,7 +518,7 @@ export function createDrawer(host) {
         hideTimer = window.setTimeout(() => { if (!open) {
             layer.hidden = true;
             clearSpot(layer);
-        } }, 300);
+        } }, isV2() ? LEAVE_MS + 80 : 300);
     }
     dim.addEventListener('click', hide);
     function goTo(i) {
