@@ -3,6 +3,7 @@
 import { CONDITIONS } from '../../format/dict.js';
 import { signed, ABILITY_OF } from '../words.js';
 import { lineIcon } from '../icons.js';
+import { footRow, footBtn, condBtn, allBtn } from '../foot.js';
 import { el, btn, say } from './parts.js';
 import { shortStock } from '../../../texts/ru/short-names.js';
 import { resLook, resPipsEl, leftOf } from '../res.js';
@@ -13,7 +14,8 @@ import { inspSheet } from '../insp.js';
 import { surgeSheet, hasSurge } from '../surge.js';
 import { derive, PACT_RES } from '../../core/derive.js';
 import { actName, backWords } from './fight.js';
-import { vitList, abilityList, quietList, defGroups, defTag, defName, profGroups, magSheet, defSheet, profsSheet, restSheet, condSheet, resSheet, resList, } from './character.js';
+import { vitList, abilityList, quietList, defGroups, defTag, defName, profGroups, magSheet, defSheet, profsSheet, resSheet, resList, } from './character.js';
+import { restSheet } from '../rest.js';
 export function mountCharacter2(pane, ctx) {
     const s = ctx.sheet;
     const calm = calmSheet(ctx);
@@ -350,23 +352,10 @@ function moreStocksSheet(ctx) {
         },
     });
 }
-const COND_SHOWN = 2;
+const restOpen = (ctx) => { var _a, _b, _c; return !!(((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.prepOpen) || ((_c = (_b = ctx.hero.state) === null || _b === void 0 ? void 0 : _b.modesOpen) === null || _c === void 0 ? void 0 : _c.length)); };
 function navRow(ctx) {
-    var _a;
-    const row = el('div', 'p2-nav');
-    const rest = btn('p2-go p2-rest', () => restSheet(ctx));
-    rest.append(lineIcon('rest-long', 'p2-go-ic'), el('span', 'p2-go-t', 'Отдых'), el('span', 'p2-go-more', '›'));
-    const on = [...(((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.cond) || []).map((c) => CONDITIONS[c.id]), ctx.sheet.exh ? `Истощение ${ctx.sheet.exh}` : ''].filter(Boolean);
-    const cond = btn('p2-go p2-cond', () => condSheet(ctx));
-    const ct = el('span', 'p2-go-t');
-    ct.append(el('span', 'p2-go-n', 'Состояния'));
-    if (on.length) {
-        cond.classList.add('has-on');
-        const more = on.length - COND_SHOWN;
-        ct.append(el('span', 'p2-go-h', on.slice(0, COND_SHOWN).join(', ') + (more > 0 ? `, ещё ${more}` : '')));
-        cond.setAttribute('aria-label', `Состояния: ${on.join(', ')}`);
-    }
-    cond.append(lineIcon('cond', 'p2-go-ic'), ct, el('span', 'p2-go-more', '›'));
-    row.append(rest, cond);
-    return row;
+    const rest = footBtn('foot-rest', lineIcon('rest-long'), 'Отдых', () => restSheet(ctx), restOpen(ctx) ? 'есть выбор' : '');
+    if (restOpen(ctx))
+        rest.setAttribute('aria-label', ctx.hero.state.prepOpen ? 'Отдых: можно сменить заклинания на день' : 'Отдых: можно сменить выбор');
+    return footRow(rest, condBtn(ctx), allBtn(ctx));
 }

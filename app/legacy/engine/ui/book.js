@@ -3,6 +3,7 @@
 import { castOf, maxSpellLvl } from '../format/hero.js';
 import { el, btn, say } from './tabs/parts.js';
 import { optionList } from './grow.js';
+import { pickRow, setPicked } from './picks.js';
 function bookClasses(ctx) {
     const sh = ctx.sheet;
     return (sh.spellcasting || []).filter((sc) => { var _a; return sc.kind === 'book' && ((_a = sh.book) === null || _a === void 0 ? void 0 : _a[sc.cls]); });
@@ -90,22 +91,22 @@ function copySheet(ctx, sc, back) {
                 go.disabled = !sp;
                 go.textContent = sp && c ? `Переписать «${sp.n}»: ${free ? 'без золота' : `${c.gp} зм`}, ${hours(c.h)}` : 'Сначала выберите заклинание';
             };
-            const freeB = btn('cond-b gr-rule', () => {
+            const freeB = pickRow('Мастер дал без золота', 'награда, подарок наставника', () => {
                 free = !free;
-                freeB.classList.toggle('is-on', free);
-                freeB.setAttribute('aria-pressed', String(free));
+                setPicked(freeB, free);
                 label();
-            });
-            freeB.setAttribute('aria-pressed', 'false');
-            freeB.append(el('b', '', 'Мастер дал без золота'), el('span', '', 'награда, подарок наставника'));
-            box.append(optionList(list.map((s) => {
+            }, { cls: 'gr-rule' });
+            setPicked(freeB, false);
+            const freeBox = el('div', 'pk-rows');
+            freeBox.append(freeB);
+            box.append(optionList(ctx, list.map((s) => {
                 const c = costOf(ctx, s);
-                return { id: s.id, n: s.n, ok: true, why: `${s.lvl} круг · ${c.gp} зм · ${hours(c.h)}${c.half ? ' (Знаток школы)' : ''}` };
+                return { id: s.id, n: s.n, ok: true, lvl: s.lvl, say: `${c.gp} зм · ${hours(c.h)}` };
             }), [], (id) => {
                 pick = id;
                 label();
                 return [id];
-            }), freeB, note, go);
+            }), freeBox, note, go);
             label();
         },
     });

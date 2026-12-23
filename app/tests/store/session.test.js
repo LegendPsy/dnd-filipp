@@ -281,7 +281,9 @@ test('удаление: с телефона сразу и из списка, н�
   await s.ready;
   hit(s, 2);
   s.close();
+  d.kv.setItem(KEY.grow(s.id), '{}'); // начатый новый уровень
   assert.deepEqual(await deleteHero(s.id, d), { server: 'deleted' });
+  assert.equal(d.kv.getItem(KEY.grow(s.id)), null);
   assert.equal(readLocal(d.kv, s.id), null);
   assert.equal(d.kv.getItem(KEY.prev(s.id)), null);
   assert.equal(d.kv.getItem(MODE_KEY.play(s.id)), null);

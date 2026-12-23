@@ -262,7 +262,7 @@ export function mountSide(app, ctx) {
         };
         const infoRow = (n, text, src, prof, main) => {
             var _a;
-            const r = el('div', 'si-row' + (main ? ' is-main' : ''));
+            const r = el('div', 'si-row' + (main ? ' is-main' : '') + (text ? '' : ' is-solo'));
             const nm = el('div', 'si-n');
             if (prof !== undefined)
                 nm.append(el('i', 'prof prof-' + String(prof).replace('.', '_')));

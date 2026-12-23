@@ -182,6 +182,8 @@ export function whoComes(ctx, sum) {
   if (list.length === 1) return (ctx.rules?.creatures?.get?.(list[0])?.n || '').toLowerCase();
   if (list.length > 1) return `на выбор из ${list.length}`;
   const types = sum?.from?.type ? [].concat(sum.from.type) : [];
+  // длинный перечень не помещается в подпись («Планарные узы»: четыре вида), кто именно — в описании
+  if (types.length > 2) return 'существо на выбор';
   if (types.length) return types.map((t) => (CREATURE_TYPES[/** @type {keyof typeof CREATURE_TYPES} */ (t)] || '').toLowerCase()).join(', ') + ' на выбор';
   return '';
 }

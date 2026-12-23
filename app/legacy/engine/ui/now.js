@@ -1,0 +1,258 @@
+// СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
+// Исходник: engine/ui/now.js
+import { CONDITIONS, GIFTS } from '../format/dict.js';
+import { conditionTexts, condGist } from '../../texts/ru/features/conditions.js';
+import { spellTexts } from '../../texts/ru/spells/index.js';
+import { actText } from '../../texts/ru/describe.js';
+import { onMeEff, onMeNote, otherRec } from '../core/onme.js';
+import { ONME_GROUPS, ONME_ICON, ONME_SHORT, onMeGroup } from './onme-groups.js';
+import { el, btn, say, sayMarked, fitLabels } from './tabs/parts.js';
+import { actName, concRings, giftShort, leftWords, logOf, onMeTagShort, zoneRow } from './tabs/fight.js';
+import { EXH_STEPS } from './tabs/character.js';
+import { actRef, descLink } from './desc.js';
+import { effWords } from './side.js';
+import { formNow, formSheet, leftText } from './form.js';
+import { spellGist } from './tile.js';
+import { lineIcon } from './icons.js';
+import { span, SPAN_WORDS } from './words.js';
+const SIDES = ([[['hold', 'Держу'], ['good', 'Помогает'], ['them', 'На других']], [['bad', 'Мешает']]]);
+const cap = (t) => t.replace(/^./, (c) => c.toUpperCase());
+const leftShort = (t) => (!t || t === 'special' || t === 'inst' ? '' : SPAN_WORDS[t] || span(t));
+const EXH_SHORT = ['помеха проверкам', 'скорость пополам', 'помеха броскам', 'хиты пополам', 'скорость 0', 'смерть'];
+const GIVE_TO = { 'aura-of-protection': 'к спасброскам', 'flash-of-genius': 'к броску', 'emboldening-bond': 'к броску' };
+const gistShort = (s) => s.replace(/^защита: /, '').replace(/(^| · )концентрация$/, '').replace(/^.*на выбор( из \d+)?$/, '')
+    .replace(/^преимущество на /, 'преим. на ').replace(/ая энергия/g, 'ая');
+function longGist(t) {
+    const g = (t.querySelector('.nw-g'));
+    const cut = () => !!g && g.scrollWidth > g.clientWidth;
+    if (!cut())
+        return;
+    if (t.classList.contains('is-two')) {
+        t.classList.add('no-left');
+        if (cut()) {
+            t.classList.remove('no-left');
+            t.classList.add('no-gist');
+        }
+        return;
+    }
+    t.classList.add('is-long');
+    if ((t.querySelector('.nw-t')).offsetHeight > t.clientHeight - 6)
+        t.classList.add('no-left');
+}
+function cameWords(ctx, id) {
+    var _a, _b, _c, _d;
+    const came = (((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.sum) || []).filter((s) => s.via === id || String(s.via).endsWith(`:${id}`));
+    const n = came.length ? String(((_d = (_c = (_b = ctx.rules.creatures) === null || _b === void 0 ? void 0 : _b.get) === null || _c === void 0 ? void 0 : _c.call(_b, came[0].id)) === null || _d === void 0 ? void 0 : _d.n) || '').toLowerCase() : '';
+    return n && came.length > 1 ? `${n} × ${came.length}` : n;
+}
+function actItem(ctx, a) {
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o;
+    const st = ctx.hero.state || {};
+    const other = a.src === 'other';
+    const spell = other ? a.spell : a.src === 'spell' ? a.id : undefined;
+    const sp = spell ? ctx.rules.spells.get(spell) : undefined;
+    const gift = other && a.gift ? (GIFTS)[a.gift] : undefined;
+    const rec = sp ? (other ? otherRec(sp) : sp) : gift || ((_c = (_b = (_a = ctx.rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a);
+    const foe = ((_d = a.opts) === null || _d === void 0 ? void 0 : _d.foe) ? (_e = (st.foes || []).find((f) => f.id === a.opts.foe)) === null || _e === void 0 ? void 0 : _e.n : '';
+    const way = other && ((_f = a.opts) === null || _f === void 0 ? void 0 : _f.way) && sp ? (_h = (_g = onMeEff(sp).pick) === null || _g === void 0 ? void 0 : _g.find((w) => w.id === a.opts.way)) === null || _h === void 0 ? void 0 : _h.n : '';
+    const id = spell || a.gift || a.id;
+    const k = sp ? onMeGroup(sp, false) : gift ? onMeGroup({ id: a.gift, ...gift }, true) : '';
+    const words = effWords(rec === null || rec === void 0 ? void 0 : rec.eff);
+    const grp = a.conc ? 'hold' : other ? (k === 'foe' ? 'bad' : 'good') : foe || ((_j = rec === null || rec === void 0 ? void 0 : rec.eff) === null || _j === void 0 ? void 0 : _j.foe) ? 'them' : 'good';
+    const n = gift ? gift.n : actName(ctx, a);
+    const give = gift && (a.die || a.num) ? `${gift.sign === -1 ? '−' : '+'}${a.die ? 'к' : ''}${a.die || a.num}` : '';
+    const gist = give ? `${give}${GIVE_TO[id] ? ` ${GIVE_TO[id]}` : ''}` : other
+        ? [ONME_SHORT[id] || words[0] || (gift ? giftShort(gift) : sp ? onMeTagShort(sp) : ''), way].filter(Boolean).join(': ').replace(' 1 хар.', '')
+        : cameWords(ctx, a.id) || (sp ? spellGist(ctx, sp) : words[0]) || words[0] || '';
+    const what = other ? (sp ? onMeNote(sp) : (gift === null || gift === void 0 ? void 0 : gift.note) || '')
+        : sp ? (((_k = spellTexts[spell]) === null || _k === void 0 ? void 0 : _k.s) || sp.note || words.join('; ')).replace(/^(Реакция|Действие|Бонусное действие|Бонусным действием): /, '')
+            : words.join('; ') || (rec === null || rec === void 0 ? void 0 : rec.note) || (a.src === 'act' ? (_l = actText(a.id)) === null || _l === void 0 ? void 0 : _l.s : '') || '';
+    const it = {
+        key: `act:${a.id}`, grp, n, ref: actRef(ctx, a), conc: !!a.conc,
+        ic: ONME_ICON[id] || ((_m = ONME_GROUPS.find((g) => g.k === k)) === null || _m === void 0 ? void 0 : _m.ic) || 'act-on-me',
+        gist: gist.toLowerCase() === n.toLowerCase() ? '' : gistShort(gist), left: leftShort(a.left), what,
+        facts: [leftShort(a.left) ? leftWords(a.left) : '', foe ? `на цели «${foe}»` : '', way ? `выбрано: ${way}` : '', give ? `прибавка ${give}`.replace('прибавка −', 'вычесть ') : '',
+            other ? (a.by ? `наложил ${a.by}` : 'наложил другой') : '', a.held ? 'концентрацию держит он' : ''].filter(Boolean),
+        acts: [{
+                n: a.conc ? 'Прекратить' : 'Закончить',
+                run: (tell) => {
+                    const r = ctx.play(a.conc ? { t: 'conc.drop' } : { t: 'act.end', id: a.id });
+                    tell(r.no ? r.no.n : `«${n}» закончилось.`);
+                },
+            }],
+    };
+    if (a.conc && ((_o = st.conc) === null || _o === void 0 ? void 0 : _o.id) === a.id)
+        it.acts.push({ n: 'Мастер просит спасбросок', run: (tell) => concCheck(ctx, tell) });
+    if (a.src === 'spell' && (sp === null || sp === void 0 ? void 0 : sp.zone))
+        it.zone = sp;
+    return it;
+}
+function concCheck(ctx, tell) {
+    let first;
+    const done = (r) => {
+        var _a, _b;
+        if (r.cancelled) {
+            tell('');
+            return;
+        }
+        if (r.no) {
+            tell(r.no.n);
+            return;
+        }
+        if ((_a = r.out) === null || _a === void 0 ? void 0 : _a.conc)
+            first = r;
+        const c = first.out.conc;
+        const e = logOf(ctx, c.roll);
+        tell(`Концентрация ${(e ? e.ok : c.ok) ? 'удержана' : 'прервана'} (спасбросок ${(_b = e === null || e === void 0 ? void 0 : e.total) !== null && _b !== void 0 ? _b : ''}, нужно ${c.dc}).`);
+    };
+    done(ctx.play({ t: 'conc.check' }, done));
+}
+function condItem(ctx, c) {
+    var _a;
+    const it = {
+        key: `cond:${c.id}`, grp: c.id === 'invisible' ? 'good' : 'bad', n: CONDITIONS[(c.id)] || c.id, ref: `cond:${c.id}`,
+        ic: 'cond', gist: condGist[c.id] || '', left: leftShort(c.left), what: ((_a = conditionTexts[c.id]) === null || _a === void 0 ? void 0 : _a.s) || '',
+        facts: [leftShort(c.left) ? leftWords(c.left) : '', c.by ? `от чего: ${c.by}` : ''].filter(Boolean), acts: [],
+    };
+    if (c.id === 'prone') {
+        it.acts.push({ n: 'Встать', run: (tell) => {
+                var _a;
+                const r = ctx.play({ t: 'stand' });
+                tell(r.no ? r.no.n : `Вы встали: ушло ${(_a = r.out.move) !== null && _a !== void 0 ? _a : 'полскорости'} футов передвижения.`);
+            } });
+    }
+    if (c.src !== 'zero') {
+        it.acts.push({ n: 'Снять', run: (tell) => { const r = ctx.play({ t: 'cond.off', id: c.id }); tell(r.no ? r.no.n : `«${it.n}» снято.`); } });
+    }
+    return it;
+}
+export function nowList(ctx) {
+    const st = ctx.hero.state || {};
+    const out = (st.act || []).map((a) => actItem(ctx, a));
+    const f = formNow(ctx);
+    if (f) {
+        out.push({
+            key: 'form', grp: 'good', n: f.n, ic: 'on-g-move', gist: 'облик', left: leftText(ctx).replace('осталось ', ''),
+            what: 'Вы в облике: хиты, класс доспеха и атаки этого существа. Хиты облика кончатся — вернётесь в свой.',
+            facts: ['облик', leftText(ctx)].filter(Boolean), acts: [{ n: 'Открыть облик', run: () => formSheet(ctx) }],
+        });
+    }
+    for (const c of st.cond || [])
+        out.push(condItem(ctx, c));
+    if (st.exh) {
+        out.push({
+            key: 'exh', grp: 'bad', n: `${CONDITIONS.exhaustion} ${st.exh}`, ref: 'cond:exhaustion', ic: 'cond', gist: EXH_SHORT[st.exh - 1], left: '',
+            what: `${cap(EXH_STEPS.slice(0, st.exh).join('; '))}. Долгий отдых с едой и водой снимает одну ступень.`, facts: [`ступень ${st.exh} из 6`],
+            acts: [{ n: 'Снять ступень', run: (tell) => { const r = ctx.play({ t: 'exh.set', n: st.exh - 1 }); tell(r.no ? r.no.n : 'Одна ступень истощения снята.'); } }],
+        });
+    }
+    return out;
+}
+function pane(ctx, it, tell) {
+    const p = el('div', 'nw-pane ft-act');
+    p.dataset.grp = it.grp;
+    const h = el('div', 'nw-h');
+    h.append(it.conc ? concRings() : lineIcon(it.ic, 'nw-ic'), descLink(ctx, it.n, it.ref));
+    const act = (a) => {
+        const b = btn('nw-b', () => a.run(tell));
+        b.textContent = a.n;
+        return b;
+    };
+    h.append(...it.acts.filter((a) => a.n.length < 16).map(act));
+    p.append(h);
+    if (it.what)
+        sayMarked(p, /[.!?…]$/.test(it.what) ? cap(it.what) : `${cap(it.what)}.`, { self: it.ref });
+    if (it.conc)
+        sayMarked(p, `Концентрация${it.facts.map((f) => `, ${f}`).join('')}. При уроне лист сам бросит спасбросок.`, { self: it.ref });
+    else if (it.facts.length)
+        p.append(el('p', 'nw-facts', cap(it.facts.join(' · '))));
+    if (it.zone)
+        p.append(zoneRow(ctx, it.zone, tell));
+    p.append(...it.acts.filter((a) => a.n.length >= 16).map(act));
+    return p;
+}
+export function nowSheet(ctx, note) {
+    let at = '';
+    ctx.drawer.show({
+        title: 'Действует сейчас',
+        body: (box) => {
+            const root = el('div', 'nw');
+            root.dataset.stay = '';
+            box.append(root);
+            const tell = (t) => { ctx.redraw(); draw(t); };
+            const draw = (t) => {
+                root.replaceChildren();
+                if (t)
+                    root.append(el('p', 'ft-note', t));
+                const list = nowList(ctx);
+                const seen = ctx.ui.nowSeen;
+                const fresh = seen && !at ? list.filter((x) => !seen.has(x.key)).pop() : undefined;
+                ctx.ui.nowSeen = new Set(list.map((x) => x.key));
+                if (!list.length) {
+                    say(root, 'Сейчас на вас ничего не действует. Заклинания с длительностью, чужие эффекты и состояния появятся здесь сами.');
+                    return;
+                }
+                if (!list.some((x) => x.key === at))
+                    at = (fresh || list.find((x) => x.conc) || list[0]).key;
+                const panes = el('div', 'nw-panes');
+                const all = [];
+                const pick = (key) => {
+                    var _a;
+                    at = key;
+                    for (const x of all) {
+                        const on = x.key === key;
+                        (_a = x.tile) === null || _a === void 0 ? void 0 : _a.setAttribute('aria-pressed', String(on));
+                        x.pane.classList.toggle('is-off', !on);
+                        x.pane.inert = !on;
+                    }
+                };
+                const groups = el('div', 'nw-groups');
+                for (const side of SIDES) {
+                    const col = el('div', 'nw-side');
+                    groups.append(col);
+                    for (const [k, n] of side) {
+                        const mine = list.filter((x) => x.grp === k);
+                        if (!mine.length)
+                            continue;
+                        const sec = el('section', 'nw-group');
+                        sec.dataset.grp = k;
+                        const tiles = el('div', 'nw-tiles');
+                        for (const it of mine) {
+                            const b = btn('nw-tile', () => pick(it.key));
+                            b.dataset.now = it.key;
+                            const w = el('span', 'nw-t');
+                            w.append(el('b', 'nw-n', it.n));
+                            if (it.gist)
+                                w.append(el('span', 'nw-g', it.gist));
+                            if (it.left)
+                                w.append(el('span', 'nw-l', it.left));
+                            b.append(it.conc ? concRings() : lineIcon(it.ic, 'nw-ic'), w);
+                            tiles.append(b);
+                            all.push({ key: it.key, tile: b, pane: pane(ctx, it, tell) });
+                        }
+                        sec.append(el('div', 'nw-gh', n), tiles);
+                        col.append(sec);
+                    }
+                    if (!col.children.length)
+                        col.remove();
+                }
+                groups.classList.toggle('is-both', groups.children.length > 1);
+                if (list.length > 1)
+                    root.append(groups);
+                panes.append(...all.map((x) => x.pane));
+                root.append(panes);
+                pick(at);
+                if (list.length > 1) {
+                    fitLabels(groups, '.nw-n', '--nw-fit', (x) => {
+                        const t = (x.closest('.nw-tile'));
+                        t.classList.remove('is-long', 'no-left', 'no-gist');
+                        t.classList.toggle('is-two', x.offsetHeight > 1.7 * parseFloat(getComputedStyle(x).lineHeight));
+                        longGist(t);
+                        return (x.parentElement).clientWidth;
+                    });
+                }
+            };
+            draw(note);
+        },
+    });
+}

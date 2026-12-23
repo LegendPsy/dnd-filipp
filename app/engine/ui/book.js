@@ -4,8 +4,7 @@
 
 import { castOf, maxSpellLvl } from '../format/hero.js';
 import { el, btn, say } from './tabs/parts.js';
-import { optionList } from './grow.js';
-import { pickRow, setPicked } from './picks.js';
+import { optionPicker, pickRow, setPicked } from './picks.js';
 
 /** Классы героя с книгой заклинаний (волшебник). @param {any} ctx */
 function bookClasses(ctx) {
@@ -108,7 +107,7 @@ function copySheet(ctx, sc, back) {
       setPicked(freeB, false);
       const freeBox = el('div', 'pk-rows');
       freeBox.append(freeB);
-      box.append(optionList(ctx, list.map((s) => {
+      box.append(optionPicker(ctx, 'pick.opt', list.map((s) => {
         const c = costOf(ctx, s);
         return { id: s.id, n: s.n, ok: true, lvl: s.lvl, say: `${c.gp} зм · ${hours(c.h)}` };
       }), [], (id) => {

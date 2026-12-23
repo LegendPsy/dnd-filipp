@@ -320,8 +320,15 @@ function rolledAdd(c, cmd, raw) {
     putSummons(c, { creature: cmd.creature, n: got.n, via: cmd.via, slot: got.slot, cls: got.cls, turn: raw.turn, order: raw.order, fresh: true, ...summonMeta(raw) });
 }
 export function summonEnd(c, cmd) {
-    find(c, cmd.uid);
-    dropOne(c, cmd.uid, 'gone');
+    const s = find(c, cmd.uid);
+    if (cmd.act && c.fight) {
+        if (!c.st.turn.me)
+            c.no('not-my-turn', 'Это делают в свой ход. Нажмите «Мой ход»', { go: 'turn.start' });
+        c.spend('action');
+    }
+    const gone = cmd.all ? c.st.sum.filter((o) => o.via === s.via) : [s];
+    for (const o of gone)
+        dropOne(c, o.uid, 'gone');
 }
 function dropOne(c, uid, why) {
     const st = c.st;
@@ -735,7 +742,7 @@ export function summonOrder(c, cmd) {
     if (how !== undefined && !(how in D.SUMMON_HOW))
         c.no('bad', 'Выберите приказ: обычный, вместо своей атаки или бонусным действием');
     if (s.away)
-        c.no('away', 'Фамильяр в кармане. Сначала позовите его', { go: 'summon.away' });
+        c.no('away', 'Фамильяр спрятан. Сначала позовите его обратно', { go: 'summon.away' });
     if (c.fight && !c.st.turn.me)
         c.no('not-my-turn', 'Приказ отдают в свой ход. Нажмите «Мой ход», когда очередь дойдёт до вас', { go: 'turn.start' });
     if (s.loose)
@@ -837,9 +844,9 @@ export function summonRide(c, cmd) {
 export function summonAway(c, cmd) {
     const s = find(c, cmd.uid);
     if (s.kind !== 'familiar')
-        c.no('not-familiar', 'В карман прячется только фамильяр');
+        c.no('not-familiar', 'Спрятать на время можно только фамильяра');
     if (!cmd.off === !!s.away)
-        c.no('already', s.away ? 'Фамильяр уже в кармане' : 'Фамильяр уже рядом');
+        c.no('already', s.away ? 'Фамильяр уже спрятан' : 'Фамильяр уже рядом');
     if (c.fight) {
         if (!c.st.turn.me)
             c.no('not-my-turn', 'Это делают в свой ход. Нажмите «Мой ход»', { go: 'turn.start' });
@@ -863,7 +870,7 @@ export function touchBy(c, rec, uid) {
     if (rec.range !== 'touch')
         c.no('not-touch', `У «${rec.n}» дальность не «касание»: фамильяр передаёт только такие заклинания`);
     if (s.away)
-        c.no('away', 'Фамильяр в кармане. Сначала позовите его', { go: 'summon.away' });
+        c.no('away', 'Фамильяр спрятан. Сначала позовите его обратно', { go: 'summon.away' });
     if ((s.cond || []).some((k) => NO_ACT.includes(k)))
         c.no('incapacitated', `«${x.n}» сейчас не может действовать. Наложите заклинание сам`);
     if (c.fight) {
@@ -890,7 +897,7 @@ function spendSum(c, s, x, a, o) {
     var _a, _b;
     const name = x.n;
     if (s.away)
-        c.no('away', `«${name}» в кармане. Сначала позовите его`, { go: 'summon.away' });
+        c.no('away', `«${name}» спрятан. Сначала позовите его обратно`, { go: 'summon.away' });
     if ((s.cond || []).some((k) => NO_ACT.includes(k)))
         c.no('incapacitated', `«${name}» сейчас не может действовать. Снимите состояние, когда оно закончится`, { go: 'summon.cond' });
     if (s.ride && !o.react && !(o.basic && ['dash', 'disengage', 'dodge'].includes(a.id))) {
@@ -1125,7 +1132,7 @@ export function summonAttack(c, cmd) {
     let react = !!cmd.react;
     if (s.kind === 'familiar') {
         if (s.away)
-            c.no('away', `«${x.n}» в кармане. Сначала позовите его`, { go: 'summon.away' });
+            c.no('away', `«${x.n}» спрятан. Сначала позовите его обратно`, { go: 'summon.away' });
         if (!s.atkOk) {
             c.no('no-attack', s.chain || s.invest ? 'Фамильяр атакует только по приказу. Отдайте приказ' : 'Фамильяр не атакует: он помогает, разведывает и передаёт заклинания касанием', s.chain || s.invest ? { go: 'summon.order' } : {});
         }

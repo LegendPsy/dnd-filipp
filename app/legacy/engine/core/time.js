@@ -3,9 +3,10 @@
 import { actRec, durSecs, durText } from './ctx.js';
 import { walkHero } from '../format/hero.js';
 import { Report } from '../format/check.js';
-import { breakConc, endAct, endOn, healBy } from './life.js';
+import { breakConc, endAct, endOn, healBy, tempBy } from './life.js';
 import { surgeTurn } from './surge.js';
 import { foesAfterFight } from './foes.js';
+import { PACT_RES } from './derive.js';
 import { summonsOnTurn, summonsRecharge, summonsTick } from './summons.js';
 export function tick(c, s) {
     const st = c.st;
@@ -111,7 +112,7 @@ export function fightEnd(c) {
     c.dirty();
 }
 export function turnStart(c, cmd = {}) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o;
     const st = c.st;
     if (!st.turn)
         fightStart(c);
@@ -137,9 +138,13 @@ export function turnStart(c, cmd = {}) {
     recharge(c, ['turn', 'each-turn', 'round']);
     summonsOnTurn(c, 'start');
     for (const a of [...(st.act || [])]) {
-        const t = (_b = (_a = actRec(c.rules, a)) === null || _a === void 0 ? void 0 : _a.eff) === null || _b === void 0 ? void 0 : _b.turn;
+        const eff = (_a = actRec(c.rules, a)) === null || _a === void 0 ? void 0 : _a.eff;
+        const t = (eff === null || eff === void 0 ? void 0 : eff.turn) || ((_c = (_b = eff === null || eff === void 0 ? void 0 : eff.pick) === null || _b === void 0 ? void 0 : _b.find((w) => { var _a; return w.id === ((_a = a.opts) === null || _a === void 0 ? void 0 : _a.way); })) === null || _c === void 0 ? void 0 : _c.turn);
         if (!t || !(st.act || []).includes(a))
             continue;
+        if (t.thp !== undefined && (a.src === 'other' || ((_d = a.opts) === null || _d === void 0 ? void 0 : _d.self)) && !((_e = st.death) === null || _e === void 0 ? void 0 : _e.dead)) {
+            tempBy(c, c.num(t.thp, { kind: 'spell', id: a.id, cls: (_f = a.opts) === null || _f === void 0 ? void 0 : _f.cls }, { slot: a.slot }));
+        }
         if (t.heal !== undefined) {
             const e = c.dice(String(t.heal), { kind: 'heal', of: a.id });
             healBy(c, e.total);
@@ -147,8 +152,8 @@ export function turnStart(c, cmd = {}) {
         if (t.hook === 'wild-surge')
             surgeTurn(c);
     }
-    if (((_c = st.hp.cur) !== null && _c !== void 0 ? _c : 1) <= 0 && !st.form && !((_d = st.death) === null || _d === void 0 ? void 0 : _d.dead) && !((_e = st.death) === null || _e === void 0 ? void 0 : _e.stable) && c.sheet().flags.autoStable) {
-        st.death = { ok: (_g = (_f = st.death) === null || _f === void 0 ? void 0 : _f.ok) !== null && _g !== void 0 ? _g : 0, fail: (_j = (_h = st.death) === null || _h === void 0 ? void 0 : _h.fail) !== null && _j !== void 0 ? _j : 0, stable: true };
+    if (((_g = st.hp.cur) !== null && _g !== void 0 ? _g : 1) <= 0 && !st.form && !((_h = st.death) === null || _h === void 0 ? void 0 : _h.dead) && !((_j = st.death) === null || _j === void 0 ? void 0 : _j.stable) && c.sheet().flags.autoStable) {
+        st.death = { ok: (_l = (_k = st.death) === null || _k === void 0 ? void 0 : _k.ok) !== null && _l !== void 0 ? _l : 0, fail: (_o = (_m = st.death) === null || _m === void 0 ? void 0 : _m.fail) !== null && _o !== void 0 ? _o : 0, stable: true };
         c.emit('death.stable');
         c.dirty();
     }
@@ -239,6 +244,21 @@ function openModes(c, kinds) {
         return;
     c.st.modesOpen = [...new Set([...(c.st.modesOpen || []), ...ids])];
 }
+const DAY_BEGINS = ['fight.start', 'turn.start', 'rest.short', 'time.pass'];
+export function prepSet(c, cmd) {
+    if (!c.st.prepOpen)
+        c.no('rest', 'Сменить подготовленные заклинания можно после долгого отдыха', { go: 'rest.long' });
+    c.st.prep = { ...(c.st.prep || {}), ...cmd.prep };
+    c.dirty();
+}
+export function prepTidy(c, cmd) {
+    if (!c.st.prepOpen)
+        return;
+    const spent = cmd.t !== 'slot.set' && cmd.t !== 'res.set'
+        && c.events.some((e) => e.t === 'slot.spend' || (e.t === 'res.spend' && e.res === PACT_RES));
+    if (spent || DAY_BEGINS.includes(cmd.t))
+        delete c.st.prepOpen;
+}
 export function restLong(c, cmd) {
     var _a, _b, _c, _d, _e, _f, _g;
     canRest(c);
@@ -283,6 +303,8 @@ export function restLong(c, cmd) {
     st.death = { ok: 0, fail: 0 };
     if (cmd.prep)
         st.prep = { ...(st.prep || {}), ...cmd.prep };
+    if (sh.spellcasting.some((x) => x.prep))
+        st.prepOpen = true;
     openModes(c, ['short', 'long']);
     if (cmd.modes) {
         st.modes = { ...(st.modes || {}), ...cmd.modes };
