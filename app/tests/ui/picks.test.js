@@ -27,10 +27,14 @@ const WINDOWS = {
   Настройка: ['tab=gear&hero=hoard', (p) => p.click('.g2-full'), 3],
   'Наготове к бою': ['tab=gear&hero=hoard', (p) => p.click('text=изменить'), 1],
   'Под рукой': ['tab=bag&hero=hoard', (p) => p.click('.b2-edit'), 14],
-  'Дикий облик': ['tab=fight&hero=druid', (p) => p.locator('.fm-go').first().click(), 14],
+  'Дикий облик': ['tab=fight&hero=druid', async (p) => {
+    await p.locator('.ft-cls .ft-card', { hasText: 'Дикий облик' }).first().click();
+    await p.locator('.drawer-layer.is-open .use-btn', { hasText: 'Выбрать облик' }).click();
+  }, 14],
   'Подготовка заклинаний': ['tab=char&hero=druid', async (p) => {
     await p.click('.foot-rest');
-    await p.locator('.drawer .rest-kind[data-rest="long"] .go').click();
+    await p.click('.rs-tile[data-rest="long"]');
+    await p.click('.rest-prep .nw-b');
   }, 14],
   'Известные заклинания': ['', async (p) => {
     await p.click('.who');

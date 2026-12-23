@@ -73,7 +73,7 @@ test('Круг Луны: облик действием, бонусным дей�
     // кнопка называет следующий шаг, описание уходит, на его месте — выбор зверя (Алексей 2026-12-23)
     await page.locator('.drawer-layer.is-open .use-btn', { hasText: 'Выбрать облик' }).click();
     await page.locator('.fm-c').first().waitFor();
-    assert.match(await page.locator('.fm-list').innerText(), some, String(name));
+    assert.match(await page.locator('.drawer .fm-out').innerText(), some, String(name));
     await page.locator('.fm-c').first().click();
     await page.locator('.fm-row', { hasText: 'В облике:' }).waitFor();
     // превратились — ни выбора зверя, ни описания под ним не осталось

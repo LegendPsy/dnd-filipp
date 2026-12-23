@@ -34,7 +34,7 @@ async function open(url, hero) {
 
 /** «Поиск фамильяра» из книги до вопроса о компоненте. @param {import('playwright').Page} page */
 async function toComp(page) {
-  await page.click('.ft-foot .ft-allmg');
+  await page.click('.foot-all');
   await page.locator('.mg2 .ft-card', { hasText: 'Поиск фамильяра' }).first().click();
   await page.locator('.drawer .use-btn:visible, .drawer .go:visible').first().click();
   for (let i = 0; i < 8 && !await page.locator('.cq').count(); i++) {
@@ -71,7 +71,7 @@ test('«Сколько потратить?» из ста: шаги вместо 
   let h = null;
   walk(bundle.subclasses.find((/** @type {any} */ s) => s.cls === 'paladin').id, bundle, (l, x) => { if (l === 20) h = structuredClone(x); }, 'paladin');
   const { page, errors, done } = await open('tab=fight', h);
-  await page.click('.ft-foot .ft-allmg');
+  await page.click('.foot-all');
   await page.locator('.mg2 .ft-card', { hasText: /Наложение рук.*лечение/s }).first().click();
   await page.waitForTimeout(400);
   await page.locator('.drawer .use-btn:visible, .drawer .go:visible').first().click();

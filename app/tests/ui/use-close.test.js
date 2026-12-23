@@ -28,7 +28,7 @@ async function sheet(own) {
   const open = async () => {
     await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
     await waitReady(page);
-    await page.locator('.ft-foot .ft-allmg').click();
+    await page.locator('.foot-all').click();
     await page.locator('.mg2-layer.is-open').waitFor();
     await page.waitForTimeout(350);
   };

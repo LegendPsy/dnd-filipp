@@ -44,7 +44,9 @@ test('заклинание из кольца при чужой концентр�
   // «Героизм» из кольца (1 круг, одна цель): на кого — себе, следующим шагом того же окошка
   await page.locator(NOTICE).locator('.ft-chip', { hasText: 'На себя' }).click();
   await page.waitForTimeout(300);
-  assert.match(await page.locator('.drawer').innerText(), /Героизм: наложено/);
+  // наложили — карточка вещи закрылась сама (Алексей 2026-12-23), заклинание держится
+  await page.locator('.drawer-layer').waitFor({ state: 'hidden' });
+  assert.match(JSON.stringify(await page.evaluate(() => /** @type {any} */ (globalThis).APP_SHEET.journal.hero.state.act)), /heroism/);
   assert.deepEqual(errors, []);
 });
 
