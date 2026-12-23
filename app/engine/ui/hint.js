@@ -77,9 +77,13 @@ export function closeHint() {
   cur = null;
   c.off();
   c.at.classList.remove('is-hint-on');
-  c.node.classList.remove('is-in');
-  c.node.classList.add('is-out');
-  setTimeout(() => c.node.remove(), 170);
+  // уходит створками, как карточка (cards.css, hint-shut): края смыкаются к середине подсказки
+  const node = c.node;
+  node.classList.remove('is-in');
+  node.classList.add('is-out');
+  if (getComputedStyle(node).animationName === 'none') { node.remove(); return; }
+  node.addEventListener('animationend', (e) => { if (e.target === node) node.remove(); });
+  setTimeout(() => node.remove(), 230);
 }
 
 /** Открыта ли подсказка. */
