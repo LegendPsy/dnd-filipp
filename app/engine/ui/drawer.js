@@ -26,6 +26,7 @@
 // из-под нажатой плитки. «Назад» — строкой над названием, закрытие — крестиком или нажатием мимо. Жеста «вниз» нет.
 // Все ветки версии 2.0 в этом файле помечены isV2(); нынешний вид они не меняют.
 
+import { plop } from './plop.js';
 import { markHead, markLive } from './marks.js';
 import { resPipsEl } from './res.js';
 import { tipSheet } from './tips.js';
@@ -424,6 +425,7 @@ export function createDrawer(host) {
       const done = () => { if (!gone) { gone = true; sec.remove(); } };
       // движения нет (телефон просит без движения): снять сразу
       if (getComputedStyle(sec).animationName === 'none') { done(); return; }
+      plop(layer, sec);
       sec.addEventListener('animationend', (e) => { if (e.target === sec) done(); });
       setTimeout(done, LEAVE_MS + 60);
       return;
