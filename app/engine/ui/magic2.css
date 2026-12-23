@@ -47,6 +47,9 @@
 /* длинное имя и длинный ряд знаков вместе в строку не входят: желобок уходит на вторую строку, к правому краю */
 .m2-gh { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 7px; min-height: 26px; margin: 0 0 4px; font: 600 13.5px/1.15 var(--f-text); color: var(--c-ink); text-align: left; }
 button.m2-gh { appearance: none; width: 100%; min-height: 44px; margin-bottom: 0; padding: 0; border: 0; background: none; cursor: pointer; }
+/* заголовок с запасом или ячейками: нажимается, а выглядит как обычный. Поля добирают кнопку до 44 точек, а такие же
+   отрицательные отступы возвращают всё на прежние места */
+button.m2-gh.is-quiet { position: relative; z-index: 1; box-sizing: content-box; min-height: 26px; padding: 9px 0; margin: -9px 0 -5px; }
 .m2-gh-n { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .m2-gh .tk-lvl { min-width: 19px; box-sizing: border-box; padding: 2px 3px; font-size: 11px; text-align: center; }
 .m2-gh-s { flex: none; font: 400 12px/1.15 var(--f-text); color: var(--c-ink-soft); }
