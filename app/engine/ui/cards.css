@@ -6,23 +6,44 @@
 /* безопасные поля телефона числами (cards.js safeOf) */
 html[data-ui='2'] .card-probe { position: absolute; left: 0; top: 0; width: 0; height: 0; visibility: hidden; pointer-events: none; padding: var(--safe-t, 0px) 0 var(--safe-b, 0px); }
 
-/* УХОД (Алексей 2026-12-23: «классно появляются, а вот исчезают не классно, сделай чтобы исчезали так же классно, как
-   появляются»). Сценарий: палец нажал крестик, мимо карточки или дело сделано; карточка — та же пластина на том же пазу
-   под плиткой, целая, ни одна её часть не меняется; она сразу трогается с места, идёт обратно тем же путём и мягко
-   входит под край плитки (ящик задвинули, а не захлопнули); тень сходит с экрана вместе с ней, свет с плитки снимается,
-   когда карточка вошла; экран такой же, как до нажатия. Раньше уход был короче появления в полтора раза и шёл
-   «стоит, стоит и схлопнулась» (за первую половину времени пятая часть пути), а сама карточка на первом кадре теряла вид.
+/* УХОД (Алексей 2026-12-23: «как будто бы она сверху начинает закрываться и снизу начинает закрываться. И в центре себя
+   просто раз и закончилось схлопывание… такое сделай исчезновение этих всех карточек, подсказок, вот этого всего»).
+   Сценарий: палец нажал крестик, мимо карточки или дело сделано; карточка стоит на месте и никуда не едет; её верхний
+   и нижний край одновременно трогаются навстречу друг другу и закрывают содержимое, как смыкаются створки (содержимое
+   не сплющивается и не тает: его закрывают края); ход разгоняется, края встречаются на средней линии карточки, щель
+   сомкнулась — и на этом всё; тень карточки втягивается первой, тень с экрана и свет с плитки сходят за то же время;
+   экран такой же, как до нажатия. Так же смыкаются вопрос у кнопки и подсказка у слова.
+   Что было раньше и не понравилось: 1) уходила «тень» карточки, теряла вид на первом кадре и схлопывалась рывком;
+   2) карточка целой задвигалась обратно под плитку («мне просто не нравится этот вариант тоже»).
    --leave: то же число, что LEAVE_MS в drawer.js. */
-html[data-ui='2'] { --leave: .22s; --leave-ease: cubic-bezier(.4, 0, .2, 1); }
+html[data-ui='2'] { --leave: .22s; }
+/* ход створок, cubic-bezier(.3, .12, .75, .6): трогаются сразу, с первого кадра (палец уже толкнул), разгоняются и
+   смыкаются на скорости, без торможения в конце: за первую пятую времени десятая часть пути, за половину — треть,
+   последняя пятая — почти треть. Числом в каждом кадре движения: переменная в ходе кадра не работает. */
+/* створки: первые 12% времени втягивается тень (обрезка доходит до краёв самой карточки), дальше края идут к середине */
+@keyframes card-shut {
+  12% { clip-path: inset(0 0 0 0 round 18px); animation-timing-function: cubic-bezier(.3, .12, .75, .6); }
+  100% { clip-path: inset(50% 0 50% 0 round 18px); }
+}
+/* рамка уходящей карточки: её верхняя и нижняя кромка едут вместе с обрезкой, чтобы закрывался край, а не маска */
+@keyframes card-shut-rim {
+  0%, 12% { top: -1px; bottom: -1px; animation-timing-function: cubic-bezier(.3, .12, .75, .6); }
+  100% { top: 50%; bottom: 50%; }
+}
+@keyframes hint-shut {
+  0% { clip-path: inset(-40px -40px -40px -40px round 14px); }
+  14% { clip-path: inset(-11px 0 -11px 0 round 14px); animation-timing-function: cubic-bezier(.3, .12, .75, .6); }
+  100% { clip-path: inset(50% 0 50% 0 round 14px); }
+}
 
 /* ── экран под карточкой: в её тени, но виден; нажатая плитка остаётся на свету ── */
 html[data-ui='2'] .drawer-dim { background: rgba(8, 6, 12, .5); transition-duration: .16s; }
-html[data-ui='2'] .drawer-layer:not(.is-open) .drawer-dim { transition-duration: var(--leave); transition-timing-function: var(--leave-ease); }
+html[data-ui='2'] .drawer-layer:not(.is-open) .drawer-dim { transition-duration: var(--leave); transition-timing-function: linear; }
 html[data-ui='2'] .drawer-layer.has-spot .drawer-dim { background: none; }
 html[data-ui='2'] .card-spot {
   position: absolute; pointer-events: none; border-radius: 12px;
   box-shadow: 0 0 0 200vmax rgba(8, 6, 12, .5); outline: 1.5px solid rgba(243, 217, 164, .8); outline-offset: 0;
-  opacity: 0; transition: opacity var(--leave) var(--leave-ease); /* уход: тень сходит вместе с карточкой */
+  opacity: 0; transition: opacity var(--leave) linear; /* уход: тень сходит за то же время, что смыкается карточка */
 }
 html[data-ui='2'] .drawer-layer.is-open .card-spot { opacity: 1; transition: opacity .16s ease; }
 
@@ -33,7 +54,7 @@ html[data-ui='2'] .drawer, html[data-ui='2'] .dghost {
   padding: 12px 14px;
   box-shadow: 0 16px 38px rgba(0, 0, 0, .6), inset 0 1px 0 rgba(243, 217, 164, .16);
   transform: none; transform-origin: var(--ax, 50%) 50%;
-  transition: none; /* движется только выход из-под плитки (.is-in) и возврат под неё (.is-out) */
+  transition: none; /* движется только выход из-под плитки (.is-in); уход — створки (.is-out) */
 }
 /* сложена под плиткой: над плиткой выдвигается вверх, под плиткой — вниз; край у плитки стоит на месте.
    Обрезка идёт ровно по краю у плитки (карточка выходит из-под него), с остальных сторон тень карточки цела. */
@@ -48,10 +69,19 @@ html[data-ui='2'] .drawer.is-in {
 }
 html[data-ui='2'] .drawer.is-in[data-side='up'] { clip-path: inset(-60px -60px 0 -60px); }
 html[data-ui='2'] .drawer.is-in[data-side='down'] { clip-path: inset(0 -60px -60px -60px); }
-/* уходит сама карточка (.drawer без .is-in, с .is-out; drawer.js drop): тем же путём, целая */
-html[data-ui='2'] .drawer.is-out {
-  transition: clip-path var(--leave) var(--leave-ease), transform var(--leave) var(--leave-ease), opacity .16s linear;
+/* уходит сама карточка (.drawer без .is-in, с .is-out; drawer.js drop): стоит на месте, края смыкаются к середине.
+   Обрезка под движением та же, что у раскрытой карточки: от неё створки и трогаются. */
+html[data-ui='2'] .drawer.drawer.is-out {
+  transform: none; opacity: 1; transition: none; clip-path: inset(-60px);
+  animation: card-shut var(--leave) linear forwards;
   pointer-events: none; z-index: 40 !important;
+}
+html[data-ui='2'] .drawer.drawer.is-out[data-side='up'] { clip-path: inset(-60px -60px 0 -60px); }
+html[data-ui='2'] .drawer.drawer.is-out[data-side='down'] { clip-path: inset(0 -60px -60px -60px); }
+html[data-ui='2'] .drawer.drawer.is-out::after {
+  content: ''; position: absolute; left: -1px; right: -1px; top: -1px; bottom: -1px; z-index: 5;
+  border: var(--frame-strong); border-radius: 18px; box-shadow: inset 0 1px 0 rgba(243, 217, 164, .16); pointer-events: none;
+  animation: card-shut-rim var(--leave) linear forwards;
 }
 /* страницы под верхней не видны: стопки нет */
 html[data-ui='2'] .dghost.is-behind { display: none; }
@@ -255,7 +285,7 @@ html[data-ui='2'] .drawer-body:not(.is-clip):is(.is-cut-top, .is-cut-end) {
 }
 
 /* ── вопрос у кнопки (cards.js placeAsk; окошко notice в tabs/fight.js): встаёт нижним краем на нажатую кнопку и
-   раскрывается от неё вверх; уходит тем же путём ── */
+   раскрывается от неё вверх; уходит створками, как карточка ── */
 html[data-ui='2'] .app-notice[data-at] { align-items: flex-end; padding-bottom: var(--nb, 10px); }
 html[data-ui='2'] .app-notice[data-at] .app-notice-card {
   max-height: 100%; border-radius: 18px; border: var(--frame-strong);
@@ -265,10 +295,16 @@ html[data-ui='2'] .app-notice[data-at].is-on .app-notice-card {
   transform: none; clip-path: inset(-60px -60px -60px -60px);
   transition: clip-path .24s cubic-bezier(.2, .8, .25, 1), transform .24s cubic-bezier(.2, .8, .25, 1);
 }
-html[data-ui='2'] .app-notice[data-at].is-off { transition-duration: var(--leave); transition-timing-function: var(--leave-ease); }
+html[data-ui='2'] .app-notice[data-at].is-off { transition-duration: var(--leave); transition-timing-function: linear; }
 html[data-ui='2'] .app-notice[data-at].is-off .app-notice-card {
-  transform: translateY(12px); clip-path: inset(100% -60px -60px -60px);
-  transition: clip-path var(--leave) var(--leave-ease), transform var(--leave) var(--leave-ease);
+  position: relative; transform: none; clip-path: inset(-60px); transition: none;
+  animation: card-shut var(--leave) linear forwards;
+}
+/* кромка идёт внутри окошка: у него своя прокрутка, наружу за край ей нельзя */
+html[data-ui='2'] .app-notice[data-at].is-off .app-notice-card::after {
+  content: ''; position: absolute; left: 0; right: 0; top: 0; bottom: 0;
+  border: 1px solid var(--c-line-strong); border-width: 1px 0; border-radius: 17px; pointer-events: none;
+  animation: card-shut-rim var(--leave) linear forwards;
 }
 
 /* ── подсказка у слова (hint.js) ── */
@@ -282,7 +318,7 @@ html[data-ui='2'] .card-hint {
 }
 html[data-ui='2'] .card-hint[data-side='down'] { transform: translateY(-7px) scale(.95); transform-origin: var(--tx, 50%) 0; }
 html[data-ui='2'] .card-hint.is-in { opacity: 1; transform: none; }
-html[data-ui='2'] .card-hint.is-out { transition: transform .14s var(--leave-ease), opacity .12s linear; pointer-events: none; }
+html[data-ui='2'] .card-hint.is-out { opacity: 1; transform: none; transition: none; animation: hint-shut .17s linear forwards; pointer-events: none; }
 html[data-ui='2'] .card-hint-t { display: block; margin: 0 0 3px; font: 600 15px/1.2 var(--f-text); color: var(--c-ink); }
 html[data-ui='2'] .card-hint-x { margin: 0; font: 400 14px/1.4 var(--f-text); color: var(--c-ink); }
 html[data-ui='2'] .card-hint-more {
@@ -298,8 +334,33 @@ html[data-ui='2'] .card-hint[data-side='down'] .card-hint-tail { bottom: auto; t
 /* слово, у которого открыта подсказка */
 html[data-ui='2'] .is-hint-on { background: rgba(243, 217, 164, .2); box-shadow: 0 0 0 3px rgba(243, 217, 164, .2); border-radius: 4px; }
 
+/* ── «бульк» в конце схлопывания карточки (plop.js): щель стянулась в точку, от точки разошёлся один круг.
+   Слой над карточкой, но под окном броска ── */
+html[data-ui='2'] .card-plop { --t0: calc(var(--leave) - .012s); --t1: calc(var(--t0) + .11s); position: absolute; z-index: 23; width: 0; height: 0; pointer-events: none; }
+.card-plop i { position: absolute; display: block; }
+.card-plop-slit {
+  left: calc(var(--w) / -2); top: -1px; width: var(--w); height: 2px; border-radius: 1px; opacity: 0;
+  background: linear-gradient(90deg, rgba(243, 217, 164, .5), #fff3d6 50%, rgba(243, 217, 164, .5));
+  animation: plop-slit .13s linear var(--t0) forwards;
+}
+@keyframes plop-slit {
+  0% { opacity: .75; transform: scale(1, 1); animation-timing-function: cubic-bezier(.4, .1, .85, .6); }
+  85% { opacity: 1; transform: scale(.016, 3); }
+  100% { opacity: 1; transform: scale(0, 0); }
+}
+.card-plop-ring {
+  left: -23px; top: -23px; width: 46px; height: 46px; box-sizing: border-box; border: 2px solid #f3d9a4; border-radius: 50%; opacity: 0;
+  animation: plop-ring .38s linear var(--t1) forwards;
+}
+@keyframes plop-ring { 0% { opacity: 1; transform: scale(.12); animation-timing-function: cubic-bezier(.2, .6, .5, 1); } 40% { opacity: .75; transform: scale(.68); } 100% { opacity: 0; transform: scale(1); } }
+
 @media (prefers-reduced-motion: reduce) {
   html[data-ui='2'] .drawer, html[data-ui='2'] .dghost, html[data-ui='2'] .card-hint, html[data-ui='2'] .card-spot,
   html[data-ui='2'] .app-notice[data-at] .app-notice-card { transition: none !important; }
   html[data-ui='2'] .drawer[data-swap].is-in > * { animation: none; }
+  /* без движения уходящее снимается сразу (drawer.js, hint.js и окошко вопроса видят, что движения нет) */
+  html[data-ui='2'] .drawer.drawer.is-out, html[data-ui='2'] .card-hint.is-out,
+  html[data-ui='2'] .app-notice[data-at].is-off .app-notice-card { animation: none; opacity: 0; }
+  html[data-ui='2'] .card-plop { display: none; }
+  html[data-ui='2'] .drawer.drawer.is-out::after, html[data-ui='2'] .app-notice[data-at].is-off .app-notice-card::after { animation: none; }
 }

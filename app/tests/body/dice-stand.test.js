@@ -235,8 +235,13 @@ test('из-под пальца и отдача: кубик вылетает от
     const btn = await page.locator(`[data-roll="${roll}"]`).boundingBox();
     assert.ok(btn);
     await page.click(`[data-roll="${roll}"]`);
-    await advance(page, 17);
-    const ds = (await diceOnScreen(page)).filter((d) => d.state === 'fly');
+    // полёт считается кусками настоящего времени (tray.js, SLICE): на занятой машине расчёт не всегда успевает в первый
+    // кадр, и кубик честно ждёт в точке вылета. Поэтому идём по кадру до самого вылета и смотрим именно его первый кадр
+    let ds = [];
+    for (let i = 0; i < 60 && !ds.length; i++) {
+      await advance(page, 17);
+      ds = (await diceOnScreen(page)).filter((d) => d.state === 'fly');
+    }
     assert.ok(ds.length > 0, 'кубик не полетел');
     const near = ds.some((d) => Math.abs(d.x - (btn.x + btn.width / 2)) < d.r * 2.5);
     assert.ok(near, `к${roll}: кубик вылетел не от кнопки`);
