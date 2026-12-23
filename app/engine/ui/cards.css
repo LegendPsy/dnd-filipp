@@ -6,15 +6,25 @@
 /* безопасные поля телефона числами (cards.js safeOf) */
 html[data-ui='2'] .card-probe { position: absolute; left: 0; top: 0; width: 0; height: 0; visibility: hidden; pointer-events: none; padding: var(--safe-t, 0px) 0 var(--safe-b, 0px); }
 
+/* УХОД (Алексей 2026-12-23: «классно появляются, а вот исчезают не классно, сделай чтобы исчезали так же классно, как
+   появляются»). Сценарий: палец нажал крестик, мимо карточки или дело сделано; карточка — та же пластина на том же пазу
+   под плиткой, целая, ни одна её часть не меняется; она сразу трогается с места, идёт обратно тем же путём и мягко
+   входит под край плитки (ящик задвинули, а не захлопнули); тень сходит с экрана вместе с ней, свет с плитки снимается,
+   когда карточка вошла; экран такой же, как до нажатия. Раньше уход был короче появления в полтора раза и шёл
+   «стоит, стоит и схлопнулась» (за первую половину времени пятая часть пути), а сама карточка на первом кадре теряла вид.
+   --leave: то же число, что LEAVE_MS в drawer.js. */
+html[data-ui='2'] { --leave: .22s; --leave-ease: cubic-bezier(.4, 0, .2, 1); }
+
 /* ── экран под карточкой: в её тени, но виден; нажатая плитка остаётся на свету ── */
 html[data-ui='2'] .drawer-dim { background: rgba(8, 6, 12, .5); transition-duration: .16s; }
+html[data-ui='2'] .drawer-layer:not(.is-open) .drawer-dim { transition-duration: var(--leave); transition-timing-function: var(--leave-ease); }
 html[data-ui='2'] .drawer-layer.has-spot .drawer-dim { background: none; }
 html[data-ui='2'] .card-spot {
   position: absolute; pointer-events: none; border-radius: 12px;
   box-shadow: 0 0 0 200vmax rgba(8, 6, 12, .5); outline: 1.5px solid rgba(243, 217, 164, .8); outline-offset: 0;
-  opacity: 0; transition: opacity .16s ease;
+  opacity: 0; transition: opacity var(--leave) var(--leave-ease); /* уход: тень сходит вместе с карточкой */
 }
-html[data-ui='2'] .drawer-layer.is-open .card-spot { opacity: 1; }
+html[data-ui='2'] .drawer-layer.is-open .card-spot { opacity: 1; transition: opacity .16s ease; }
 
 /* ── карточка ── */
 html[data-ui='2'] .drawer, html[data-ui='2'] .dghost {
@@ -27,10 +37,10 @@ html[data-ui='2'] .drawer, html[data-ui='2'] .dghost {
 }
 /* сложена под плиткой: над плиткой выдвигается вверх, под плиткой — вниз; край у плитки стоит на месте.
    Обрезка идёт ровно по краю у плитки (карточка выходит из-под него), с остальных сторон тень карточки цела. */
-html[data-ui='2'] .drawer[data-side='up']:not(.is-in), html[data-ui='2'] .dghost.is-out[data-side='up'] { transform: translateY(100%); clip-path: inset(-60px -60px 100% -60px); }
-html[data-ui='2'] .drawer[data-side='down']:not(.is-in), html[data-ui='2'] .dghost.is-out[data-side='down'] { transform: translateY(-100%); clip-path: inset(100% -60px -60px -60px); }
+html[data-ui='2'] .drawer[data-side='up']:not(.is-in) { transform: translateY(100%); clip-path: inset(-60px -60px 100% -60px); }
+html[data-ui='2'] .drawer[data-side='down']:not(.is-in) { transform: translateY(-100%); clip-path: inset(100% -60px -60px -60px); }
 /* свободная (поверх плитки или посередине): вырастает от места нажатия */
-html[data-ui='2'] .drawer[data-side='free']:not(.is-in), html[data-ui='2'] .dghost.is-out[data-side='free'],
+html[data-ui='2'] .drawer[data-side='free']:not(.is-in),
 html[data-ui='2'] .drawer:not([data-side]):not(.is-in) { transform: scale(.94); opacity: 0; }
 html[data-ui='2'] .drawer.is-in {
   transform: none; opacity: 1;
@@ -38,8 +48,9 @@ html[data-ui='2'] .drawer.is-in {
 }
 html[data-ui='2'] .drawer.is-in[data-side='up'] { clip-path: inset(-60px -60px 0 -60px); }
 html[data-ui='2'] .drawer.is-in[data-side='down'] { clip-path: inset(0 -60px -60px -60px); }
-html[data-ui='2'] .dghost.is-out {
-  transition: clip-path .16s cubic-bezier(.5, 0, .8, .4), transform .16s cubic-bezier(.5, 0, .8, .4), opacity .12s linear;
+/* уходит сама карточка (.drawer без .is-in, с .is-out; drawer.js drop): тем же путём, целая */
+html[data-ui='2'] .drawer.is-out {
+  transition: clip-path var(--leave) var(--leave-ease), transform var(--leave) var(--leave-ease), opacity .16s linear;
   pointer-events: none; z-index: 40 !important;
 }
 /* страницы под верхней не видны: стопки нет */
@@ -72,7 +83,6 @@ html[data-ui='2'] .drawer-close, html[data-ui='2'] .dghost-close {
 html[data-ui='2'] :is(.drawer-close, .dghost-close)::before, html[data-ui='2'] :is(.drawer-close, .dghost-close)::after {
   content: ''; position: absolute; left: 50%; top: 50%; width: 13px; height: 1.6px; margin: -.8px 0 0 -6.5px; border-radius: 1px; background: var(--c-ink-soft);
 }
-html[data-ui='2'] .dghost.is-out .dghost-close { visibility: visible; } /* уходящая карточка уходит целой */
 html[data-ui='2'] :is(.drawer-close, .dghost-close)::before { transform: rotate(45deg); }
 html[data-ui='2'] :is(.drawer-close, .dghost-close)::after { transform: rotate(-45deg); }
 
@@ -155,22 +165,23 @@ html[data-ui='2'] :is(.drawer-sub, .dghost-sub) .mk-lvl .tk-lvl { display: inlin
       ОПАСНАЯ (выбросить, подтверждение) — тихая с красным словом, после первого нажатия краснеет вся.
    2. Текст сверху, кнопки снизу: что это и что делает читается подряд, без кнопок между абзацами.
    3. Уход за вещью (под рукой, куда убрать, цена, выбросить) — одной строкой тихих кнопок (tabs/bag.js careBar).
-   4. Край прокрутки тает: текст уходит под название и под кнопки дела мягко, а не обрезается по живому. ══ */
-html[data-ui='2'] :is(.drawer, .dghost) {
+   4. Край прокрутки тает: текст уходит под название и под кнопки дела мягко, а не обрезается по живому.
+   Те же три веса у кнопок окошка-вопроса у кнопки (.app-notice-card: «Наложить» — дело, «Отмена» — тихая). ══ */
+html[data-ui='2'] :is(.drawer, .dghost, .app-notice-card) {
   --k-glass: rgba(255, 255, 255, .055); --k-glass-on: rgba(243, 217, 164, .13); --k-line: rgba(239, 231, 216, .2);
   --k-jade-bg: linear-gradient(180deg, rgba(74, 176, 136, .62), rgba(34, 112, 86, .55)); --k-jade-line: rgba(130, 226, 186, .62); --k-jade-ink: #f4fff9;
 }
 
 /* 1. ДЕЛО */
-html[data-ui='2'] :is(.drawer, .dghost) .go:not(.go-soft):not(.go-2):not(.use-btn),
+html[data-ui='2'] :is(.drawer, .dghost, .app-notice-card) .go:not(.go-soft):not(.go-2):not(.use-btn),
 html[data-ui='2'] :is(.drawer, .dghost) .bg-mini-gold {
   border: 1px solid var(--k-jade-line); border-radius: 14px; background: var(--k-jade-bg);
   box-shadow: inset 0 1px 0 rgba(214, 255, 236, .3), 0 3px 10px rgba(0, 0, 0, .35);
   color: var(--k-jade-ink) !important;
 }
-html[data-ui='2'] :is(.drawer, .dghost) .go:not(.go-soft):not(.go-2):not(.use-btn) { min-height: 44px; padding: 8px 18px; font: 600 15px/1.15 var(--f-text) !important; }
+html[data-ui='2'] :is(.drawer, .dghost, .app-notice-card) .go:not(.go-soft):not(.go-2):not(.use-btn) { min-height: 44px; padding: 8px 18px; font: 600 15px/1.15 var(--f-text) !important; }
 /* компактная и по центру, как «Использовать» на нижнем краю; в ряду с другими кнопками или полем делит ряд как делила */
-html[data-ui='2'] :is(.drawer, .dghost) .go:not(.go-soft):not(.go-2):not(.use-btn) {
+html[data-ui='2'] :is(.drawer, .dghost, .app-notice-card) .go:not(.go-soft):not(.go-2):not(.use-btn) {
   display: flex; align-items: center; justify-content: center; width: fit-content; min-width: min(178px, 100%); max-width: 100%; margin-inline: auto; justify-self: center;
 }
 html[data-ui='2'] :is(.drawer-acts, .dghost-acts) > .go:not(.go-soft):not(.go-2):not(.use-btn) { flex: 0 1 auto; }
@@ -183,15 +194,15 @@ html[data-ui='2'] :is(.drawer-acts, .dghost-acts) .cond-sum { margin: 0 2px 6px;
 html[data-ui='2'] :is(.drawer, .dghost) .menu-go {
   min-height: 44px; border: 1px solid var(--k-line); border-radius: 12px; background: var(--k-glass); color: var(--c-ink); font: 500 15px/1.15 var(--f-text);
 }
-html[data-ui='2'] :is(.drawer, .dghost) .go.is-armed, html[data-ui='2'] :is(.drawer, .dghost) .go.is-sure:not(.go-soft) {
+html[data-ui='2'] :is(.drawer, .dghost, .app-notice-card) .go.is-armed, html[data-ui='2'] :is(.drawer, .dghost, .app-notice-card) .go.is-sure:not(.go-soft) {
   border-color: rgba(255, 170, 150, .6); background: var(--c-warn); color: #fff6f2 !important;
 }
 /* ТИХАЯ */
-html[data-ui='2'] :is(.drawer, .dghost) .go.go-soft {
+html[data-ui='2'] :is(.drawer, .dghost, .app-notice-card) .go.go-soft {
   min-height: 44px; padding: 8px 14px; border: 1px solid var(--k-line); border-radius: 12px; background: var(--k-glass); box-shadow: none;
   color: var(--c-ink) !important; font: 500 15px/1.15 var(--f-text) !important;
 }
-html[data-ui='2'] :is(.drawer, .dghost) .go.go-2 {
+html[data-ui='2'] :is(.drawer, .dghost, .app-notice-card) .go.go-2 {
   min-height: 44px; padding: 8px 14px; border: 1px solid var(--k-line) !important; border-radius: 12px; background: var(--k-glass) !important; box-shadow: none;
   font: 500 15px/1.15 var(--f-text) !important;
 }
@@ -254,9 +265,10 @@ html[data-ui='2'] .app-notice[data-at].is-on .app-notice-card {
   transform: none; clip-path: inset(-60px -60px -60px -60px);
   transition: clip-path .24s cubic-bezier(.2, .8, .25, 1), transform .24s cubic-bezier(.2, .8, .25, 1);
 }
+html[data-ui='2'] .app-notice[data-at].is-off { transition-duration: var(--leave); transition-timing-function: var(--leave-ease); }
 html[data-ui='2'] .app-notice[data-at].is-off .app-notice-card {
   transform: translateY(12px); clip-path: inset(100% -60px -60px -60px);
-  transition: clip-path .16s cubic-bezier(.5, 0, .8, .4), transform .16s cubic-bezier(.5, 0, .8, .4);
+  transition: clip-path var(--leave) var(--leave-ease), transform var(--leave) var(--leave-ease);
 }
 
 /* ── подсказка у слова (hint.js) ── */
@@ -270,7 +282,7 @@ html[data-ui='2'] .card-hint {
 }
 html[data-ui='2'] .card-hint[data-side='down'] { transform: translateY(-7px) scale(.95); transform-origin: var(--tx, 50%) 0; }
 html[data-ui='2'] .card-hint.is-in { opacity: 1; transform: none; }
-html[data-ui='2'] .card-hint.is-out { transition-duration: .11s; pointer-events: none; }
+html[data-ui='2'] .card-hint.is-out { transition: transform .14s var(--leave-ease), opacity .12s linear; pointer-events: none; }
 html[data-ui='2'] .card-hint-t { display: block; margin: 0 0 3px; font: 600 15px/1.2 var(--f-text); color: var(--c-ink); }
 html[data-ui='2'] .card-hint-x { margin: 0; font: 400 14px/1.4 var(--f-text); color: var(--c-ink); }
 html[data-ui='2'] .card-hint-more {

@@ -51,6 +51,11 @@ const SHADE_STEP = 0.12;
 const SHOW_BEHIND = 3;
 /** Сколько точек раздела остаётся видно над стопкой: туда можно нажать и закрыть всё. */
 const KEEP_SECTION = 64;
+/**
+ * Версия 2.0: сколько карточка едет обратно под плитку, мс (то же число в cards.css, --leave). Появляется она за 240:
+ * уход чуть короче, но не рывок, чтобы глаз успел проводить её под край.
+ */
+const LEAVE_MS = 220;
 
 /**
  * Полоса действий шторки, в которой лежит текст box: кнопки «Использовать», «Наложить», «Бросить атаку», «Выпить»…
@@ -403,13 +408,27 @@ export function createDrawer(host) {
       // версия 2.0: видимая карточка задвигается под плитку тем же путём; страницы под ней не видны — просто уходят
       const seen = !sec.classList.contains('is-behind') && sec.classList.contains('is-in') && !open;
       if (!seen) { sec.remove(); return; }
-      // узел остаётся на своём месте в слое: перенос оборвал бы движение
-      if (!sec.classList.contains('dghost')) rename(p, true);
+      // УХОДИТ САМА КАРТОЧКА, целая, какой была (Алексей 2026-12-23: «классно появляются, а вот исчезают не классно,
+      // сделай чтобы исчезали так же классно, как появляются»). Раньше уходящую переименовывали в «тень» (dghost), и на
+      // первом же кадре ухода она теряла свой вид: ряд режима броска сжимался, «Использовать» уезжала влево, — а потом
+      // схлопывалась рывком. Теперь её части не трогаем: она остаётся .drawer без .is-in (нажатия и поиск её не видят:
+      // inert, aria-hidden), едет обратно под край плитки и снимается, когда доехала. Новая карточка, открытая в этот
+      // миг, снимает её сразу (show чистит слой): живая .drawer в слое всегда одна.
+      // Узел остаётся на своём месте в слое: перенос оборвал бы движение.
       sec.setAttribute('aria-hidden', 'true');
-      delete sec.dataset.swap;
+      sec.inert = true;
+      if (sec.dataset.swap) {
+        // после смены страницы карточка стоит без обрезки (clip-path: none), а из «none» обрезка не едет, а прыгает:
+        // сначала вернуть ей обрезку раскрытой карточки, потом трогать с места
+        delete sec.dataset.swap;
+        void sec.offsetWidth;
+      }
       sec.classList.remove('is-in');
       sec.classList.add('is-out');
-      setTimeout(() => sec.remove(), 200);
+      let gone = false;
+      const done = () => { if (!gone) { gone = true; sec.remove(); } };
+      sec.addEventListener('transitionend', (e) => { if (e.target === sec && (e.propertyName === 'transform' || e.propertyName === 'opacity')) done(); });
+      setTimeout(done, LEAVE_MS + 60);
       return;
     }
     // откуда падает: где карточка сейчас (в том числе посреди движения)
@@ -568,7 +587,7 @@ export function createDrawer(host) {
     for (const p of pages) drop(p);
     pages.length = 0;
     clearTimeout(hideTimer);
-    hideTimer = window.setTimeout(() => { if (!open) { layer.hidden = true; clearSpot(layer); } }, 300);
+    hideTimer = window.setTimeout(() => { if (!open) { layer.hidden = true; clearSpot(layer); } }, isV2() ? LEAVE_MS + 80 : 300);
   }
   dim.addEventListener('click', hide);
 
