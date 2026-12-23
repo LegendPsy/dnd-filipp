@@ -35,7 +35,7 @@
 .p2-cap { display: flex; align-items: center; gap: 8px; margin: 1px 0 -4px; padding-left: 2px; font: 500 11px/1 var(--f-text); color: var(--c-ink-soft); }
 .p2-cap::after { content: ''; flex: 1; height: 1px; background: var(--p2-line); }
 
-/* ряд заклинаний: первое место — подпись ряда без рамки, дальше числа теми же ячейками */
+/* ряд заклинаний: первое место — подпись ряда без рамки (не кнопка), дальше числа теми же ячейками */
 .sheet .p2-cell.p2-head { align-items: flex-start; gap: 2px; padding: 2px 4px 2px 2px; border-color: transparent; background: none; text-align: left; }
 .p2-head-n { font: 600 13px/1.1 var(--f-text); color: var(--c-ink); }
 .p2-head-h { max-width: 100%; font: 500 11px/1.1 var(--f-text); color: var(--c-ink-soft); }

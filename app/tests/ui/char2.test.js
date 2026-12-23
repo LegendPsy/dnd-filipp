@@ -125,6 +125,27 @@ test('числа одного размера и на одних местах у 
   }
 });
 
+test('две кнопки не делают одно и то же: у каждого числа своё окно', { timeout: 120000 }, async () => {
+  const { page, errs, close } = await openChar(browser, sorc());
+  const count = await page.locator('.p2 button').count();
+  /** @type {Map<string, string>} */ const seen = new Map();
+  for (let i = 0; i < count; i++) {
+    const b = page.locator('.p2 button').nth(i);
+    const what = (await b.getAttribute('data-k')) || (await b.getAttribute('data-res')) || (await b.getAttribute('class')) || '';
+    await b.evaluate((x) => /** @type {HTMLElement} */ (x).click());
+    await page.locator('.drawer-layer .drawer-title').first().waitFor();
+    await page.waitForTimeout(380);
+    const title = (await page.locator('.drawer-layer .drawer-title').last().innerText()).trim();
+    assert.ok(!seen.has(title), `окно «${title}» открывают две кнопки вкладки: ${seen.get(title)} и ${what}`);
+    seen.set(title, what);
+    await page.locator('.drawer-layer .drawer-close').last().click();
+    await page.waitForTimeout(380);
+  }
+  assert.ok(seen.size >= 16, `окон открыто: ${seen.size}`);
+  assert.deepEqual(errs, []);
+  await close();
+});
+
 test('сдвинутое сейчас помечено и объяснено; без состояний пометок нет', { timeout: 120000 }, async () => {
   const calm = await openChar(browser, sorc());
   assert.equal(await calm.page.locator('.p2 .is-over, .p2 .is-under, .p2 .is-now').count(), 0, 'в покое ничего не помечено');
@@ -153,7 +174,7 @@ test('сдвинутое сейчас помечено и объяснено; б
   await rage.close();
 });
 
-test('запасы: всё, что возвращает отдых; больше шести — «ещё N» и окно всех запасов', { timeout: 120000 }, async () => {
+test('запасы: всё, что возвращает отдых; больше шести — «ещё N» и окно остальных запасов', { timeout: 120000 }, async () => {
   const a = await openChar(browser, sorc());
   const ids = await a.page.locator('.p2-now .p2-st').evaluateAll((xs) => xs.map((x) => /** @type {HTMLElement} */ (x).dataset.res));
   assert.deepEqual(ids.slice(0, 2), ['hd6', 'insp'], 'кости хитов и вдохновение всегда первыми');
@@ -174,9 +195,12 @@ test('запасы: всё, что возвращает отдых; больше
   await more.tap();
   const cells = b.page.locator('.drawer-layer .p2-stocks-all .p2-st');
   await cells.first().waitFor();
-  assert.equal(await cells.count(), total, 'в окне все запасы героя');
-  const name = await cells.nth(3).getAttribute('aria-label') || '';
-  await cells.nth(3).tap();
+  assert.equal(await cells.count(), total - 5, 'в окне запасы, которые не вошли на полку');
+  const onShelf = await b.page.locator('.p2-now .p2-st[data-res]').evaluateAll((xs) => xs.map((x) => /** @type {HTMLElement} */ (x).dataset.res));
+  const inCard = await cells.evaluateAll((xs) => xs.map((x) => /** @type {HTMLElement} */ (x).dataset.res));
+  assert.deepEqual(inCard.filter((x) => onShelf.includes(x)), [], 'запас с полки в окне не повторяется');
+  const name = await cells.nth(2).getAttribute('aria-label') || '';
+  await cells.nth(2).tap();
   await b.page.waitForFunction((t) => [...document.querySelectorAll('.drawer-layer .drawer-title')].some((x) => t.startsWith(/** @type {HTMLElement} */ (x).innerText.trim() + ':')), name);
   // шаг назад возвращает к списку запасов, а не закрывает окно
   await b.page.locator('.drawer-layer .drawer-up, .drawer-layer .drawer-back').last().tap();
@@ -231,7 +255,7 @@ for (let part = 0; part < 3; part++) {
     for (const { tag, hero } of ALL.filter((_, i) => i % 3 === part)) {
       const f = apply(hero, { t: 'turn.start' }, rules, { src: () => 9 });
       // покой; в бою с состояниями: длинные названия на кнопке, пометки сдвинутых чисел
-      const sick = f.no ? null : apply(f.hero, { t: 'cond.on', id: 'frightened' }, rules, { src: () => 9 });
+      const sick = f.no ? null : apply(f.hero, { t: 'cond.on', id: 'prone' }, rules, { src: () => 9 });
       const worse = sick && !sick.no ? apply(sick.hero, { t: 'exh.set', n: 3 }, rules, { src: () => 9 }) : null;
       for (const [vn, h] of /** @type {[string, any][]} */ ([['покой', hero], ['бой, состояния', worse && !worse.no ? worse.hero : null]])) {
         if (!h) continue;

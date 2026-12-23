@@ -123,18 +123,32 @@ export function mountCharacter(pane, ctx) {
 }
 
 /**
- * Окно «Заклинания»: сложность и атака заклинанием одного класса, из чего сложены. Его же открывает версия 2.0.
+ * Окно «Заклинания»: сложность и атака заклинанием одного класса, из чего сложены. Его же открывает версия 2.0:
+ * там у сложности и у атаки свои ячейки, и каждая открывает только своё (part), чтобы две кнопки не делали одно и то же.
  * @param {any} ctx @param {any} sc запись sheet.spellcasting @param {(box: HTMLElement) => void} [more] что дописать в конце окна
+ * @param {'dc' | 'atk'} [part] только сложность или только атака; без него — обе, как в нынешнем виде
  */
-export function magSheet(ctx, sc, more) {
+export function magSheet(ctx, sc, more, part) {
   const s = ctx.sheet;
+  const dc = `Столько цель должна выбросить на спасброске, чтобы устоять перед вашим заклинанием.\nОткуда: 8 + бонус мастерства ${s.pb} + ${ABILITY_NAMES[sc.ab]} ${signed(sc.mod)}.`;
+  const atk = `Прибавка к к20, когда заклинание бьёт атакой.\nОткуда: бонус мастерства ${s.pb} + ${ABILITY_NAMES[sc.ab]} ${signed(sc.mod)}.`;
+  if (part) {
+    // у героя двух классов заклинателей в подписи сказано, чьё это число
+    const cls = (s.spellcasting || []).length > 1 ? ctx.rules.classes?.get?.(sc.cls)?.n || '' : '';
+    const v = part === 'dc' ? `${sc.dc}` : signed(sc.atk);
+    ctx.drawer.show({
+      title: part === 'dc' ? 'Сложность заклинаний' : 'Атака заклинанием', sub: cls ? `${cls} · ${v}` : v,
+      body: (b) => { say(b, part === 'dc' ? dc : atk); more?.(b); },
+    });
+    return;
+  }
   ctx.drawer.show({
     title: 'Заклинания', sub: `сложность ${sc.dc} · атака ${signed(sc.atk)}`,
     body: (b) => {
       b.append(el('h3', 'rest-h', 'Сложность заклинаний'));
-      say(b, `Столько цель должна выбросить на спасброске, чтобы устоять перед вашим заклинанием.\nОткуда: 8 + бонус мастерства ${s.pb} + ${ABILITY_NAMES[sc.ab]} ${signed(sc.mod)}.`);
+      say(b, dc);
       b.append(el('h3', 'rest-h', 'Атака заклинанием'));
-      say(b, `Прибавка к к20, когда заклинание бьёт атакой.\nОткуда: бонус мастерства ${s.pb} + ${ABILITY_NAMES[sc.ab]} ${signed(sc.mod)}.`);
+      say(b, atk);
       more?.(b);
     },
   });

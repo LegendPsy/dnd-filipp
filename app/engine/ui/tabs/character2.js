@@ -211,14 +211,13 @@ function markChanged(node, chg, show) {
 function spellRow(ctx, calm, sc, many) {
   const row = el('div', 'p2-grid p2-mag');
   row.dataset.cls = sc.cls;
-  /** @param {(box: HTMLElement) => void} [more] */
-  const open = (more) => magSheet(ctx, sc, more);
   const cls = ctx.rules.classes?.get?.(sc.cls)?.n || '';
-  const head = btn('p2-cell p2-head', () => open());
+  // первое место — подпись ряда, не кнопка: у каждого числа своё окно, третьей кнопки с тем же ответом нет
+  const head = el('div', 'p2-cell p2-head');
   head.append(el('span', 'p2-head-n', 'Заклинания'), el('span', 'p2-head-h', many && cls ? `${cls} · от ${ABILITY_OF[sc.ab]}` : `от ${ABILITY_OF[sc.ab]}`));
   row.append(head,
-    cell(ctx, calm, { k: 'dc.' + sc.cls, n: 'Сложность', v: `${sc.dc}`, open }),
-    cell(ctx, calm, { k: 'atk.' + sc.cls, n: 'Атака', v: signed(sc.atk), open }));
+    cell(ctx, calm, { k: 'dc.' + sc.cls, n: 'Сложность', v: `${sc.dc}`, open: (more) => magSheet(ctx, sc, more, 'dc') }),
+    cell(ctx, calm, { k: 'atk.' + sc.cls, n: 'Атака', v: signed(sc.atk), open: (more) => magSheet(ctx, sc, more, 'atk') }));
   return row;
 }
 
@@ -306,7 +305,7 @@ function profsStrip(ctx) {
 
 // ——— полка запасов ———
 
-/** Мест на полке запасов: два ряда по три. Запасов больше — на последнем месте «ещё N ›» с окном всех запасов. */
+/** Мест на полке запасов: два ряда по три. Запасов больше — на последнем месте «ещё N ›» с окном остальных. */
 const STOCK_PLACES = 6;
 
 /**
@@ -396,17 +395,22 @@ function fitStockNames(box) {
   document.fonts?.ready.then(() => requestAnimationFrame(fit));
 }
 
+/** Запасы, которые стоят на полке, и те, что не вошли. @param {any} ctx @returns {{shown: Stock[], rest: Stock[]}} */
+function shelf(ctx) {
+  const list = stockList(ctx);
+  const n = list.length > STOCK_PLACES ? STOCK_PLACES - 1 : list.length;
+  return { shown: list.slice(0, n), rest: list.slice(n) };
+}
+
 /** Полка запасов: до шести мест на той же сетке, что числа. @param {any} ctx */
 function stocks(ctx) {
   const box = el('div', 'p2-grid p2-stocks');
-  const list = stockList(ctx);
-  const shown = list.length > STOCK_PLACES ? list.slice(0, STOCK_PLACES - 1) : list;
+  const { shown, rest } = shelf(ctx);
   for (const r of shown) box.append(stockCell(r, () => r.open()));
-  if (shown.length < list.length) {
-    const rest = list.length - shown.length;
-    const m = btn('p2-st p2-st-more', () => allStocksSheet(ctx));
-    m.append(el('span', 'p2-l', 'Запасы'), el('span', 'p2-st-n', `ещё ${rest} ›`));
-    m.setAttribute('aria-label', `Все запасы: ещё ${rest}`);
+  if (rest.length) {
+    const m = btn('p2-st p2-st-more', () => moreStocksSheet(ctx));
+    m.append(el('span', 'p2-l', 'Запасы'), el('span', 'p2-st-n', `ещё ${rest.length} ›`));
+    m.setAttribute('aria-label', `Остальные запасы: ещё ${rest.length}`);
     box.append(m);
   }
   fitStockNames(box);
@@ -414,18 +418,18 @@ function stocks(ctx) {
 }
 
 /**
- * Окно «Запасы»: все запасы героя теми же местами. Запас открывается следующей страницей, «Назад» возвращает к списку.
+ * Окно «Ещё запасы»: те, что не вошли на полку (те, что на ней, здесь не повторяются), теми же местами.
+ * Запас открывается следующей страницей, шаг назад возвращает к списку.
  * @param {any} ctx
  */
-function allStocksSheet(ctx) {
-  const list = stockList(ctx);
+function moreStocksSheet(ctx) {
   // окна запасов открываются через show; отсюда им нужна следующая страница, а не замена списка
   const deep = Object.create(ctx, { drawer: { value: Object.assign(Object.create(ctx.drawer), { show: ctx.drawer.push }) } });
   ctx.drawer.show({
-    title: 'Запасы', sub: 'возвращаются после отдыха',
+    title: 'Ещё запасы', sub: 'возвращаются после отдыха',
     body: (box) => {
       const grid = el('div', 'p2-grid p2-stocks p2-stocks-all');
-      for (const r of list) grid.append(stockCell(r, () => r.open(deep)));
+      for (const r of shelf(ctx).rest) grid.append(stockCell(r, () => r.open(deep)));
       box.append(grid);
       fitStockNames(grid);
     },
