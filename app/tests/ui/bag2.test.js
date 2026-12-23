@@ -88,6 +88,9 @@ test('имя любой вещи из правил входит в плитку 
     const own = hero(all.slice(i, i + 700).map((/** @type {any} */ x, /** @type {number} */ k) => ({ uid: `q${k}`, id: x.id })));
     const { ctx, page, errors } = await open('tab=bag', { ph: PHONES[0], own });
     bad.push(...(await tiles(page, '.b2-it')).cut.map(String), ...errors);
+    // шрифт листа системный: на машине сборки и на части телефонов он шире
+    await wide(page);
+    bad.push(...(await tiles(page, '.b2-it')).cut.map((x) => 'широкий шрифт: ' + x));
     await ctx.close();
   }
   assert.deepEqual(bad, []);
