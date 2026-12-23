@@ -42,7 +42,7 @@
 .sm2-fill { display: block; height: 100%; border-radius: inherit; background: var(--c-hp, #d9694f); }
 
 /* стая: пять мест в ряд */
-.sm2-pack { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+.sm2-pack { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .sheet .sm2-one { appearance: none; box-sizing: border-box; min-width: 0; min-height: 44px; margin: 0; padding: 4px 6px 6px; display: flex; flex-direction: column; justify-content: space-between; gap: 4px; border: 1px solid transparent; border-radius: 8px; background: var(--sm2-soft); box-shadow: none; color: var(--c-ink); }
 .sheet .sm2-one.is-on { border-color: var(--c-accent); background: var(--mode-on-bg); }
 .sm2-one-t { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 4px; }
@@ -63,25 +63,22 @@
 .sm2-now .sm2-note { margin-bottom: 2px; color: var(--c-accent); }
 .sm2-now-b { display: flex; flex-wrap: wrap; gap: 6px; }
 .sm2-now.is-wide { grid-template-columns: minmax(0, 1fr); row-gap: 6px; }
-.sheet .sm2 .sm2-now-b .go { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: auto; min-height: 44px; margin: 0; padding: 0 14px; border-radius: 12px; font: 600 13.5px/1.1 var(--f-text); }
-.sheet .sm2-now-b .go:not(.go-2) { background: linear-gradient(180deg, rgba(74, 176, 136, .62), rgba(34, 112, 86, .55)); border: 1px solid rgba(130, 226, 186, .62); color: #eefaf4 !important; box-shadow: none; }
-.sheet .sm2-now-b .go.go-2 { background: var(--sm2-soft); border: 1px solid var(--sm2-line); color: var(--c-ink); box-shadow: none; }
+.sm2-now-b .go { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: auto; margin: 0; }
 .sm2-now-b .go.is-spent { opacity: .5; }
 .sm2-out:empty { display: none; }
 .sm2-out { grid-column: 1 / -1; }
 
-/* середина: поля его хода и то, что работает само; не вошло — листается она, шапка и низ стоят */
-.sheet .sm2 .sm2-mid { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; justify-content: flex-start; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; }
+/* середина: поля его хода и то, что работает само; не вошло — листается она, шапка и низ стоят. Отступ сверху — под
+   монету на углу первого поля: у листаемой середины край срезает всё, что выступает */
+.sheet .sm2 .sm2-mid { flex: 1 1 auto; min-height: 0; padding-top: 11px; display: flex; flex-direction: column; justify-content: flex-start; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; }
 .sm2-mid::-webkit-scrollbar { display: none; }
 .sm2-mid > * { flex: none; }
 .sm2-mid.has-more { -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 24px), transparent); }
 .sm2-cap { margin: -4px 0 6px; padding-left: 16px; font: 500 12px/1.2 var(--f-text); color: var(--c-ink-soft); }
 .sm2-acts.ft-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 8px; }
 .sm2-acts.ft-grid.is-solo { grid-template-columns: minmax(0, 1fr); }
-.sm2-basic { display: flex; flex-wrap: wrap; gap: 5px; }
+.sm2-basic { margin: 0; }
 .sm2-acts + .sm2-basic { margin-top: 6px; }
-.sheet .sm2-ba { appearance: none; box-sizing: border-box; flex: 1 1 auto; min-width: 0; min-height: 44px; margin: 0; padding: 0 5px; border: 1px solid var(--sm2-line); border-radius: 8px; background: none; box-shadow: none; font: 500 clamp(11px, 3.1vw, 13px)/1 var(--f-text); color: var(--c-ink); }
-.sm2-ba.is-spent { opacity: .45; }
 
 /* работает само: пунктир, как у пассивных плиток, текст целиком; тесно (.is-names) — имена по два в ряд, текст по нажатию */
 .sm2-traits .ft-cls-mark { pointer-events: none; }

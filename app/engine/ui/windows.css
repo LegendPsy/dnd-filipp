@@ -114,8 +114,6 @@
 .tk-top .ch-mono { font-size: clamp(34px, 10vw, 46px); margin: 0; }
 .tk-top-r { min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 5px; padding-right: 0; }
 .tk-top-r .ch-name { font: 700 calc(clamp(19px, 6vw, 25px) * var(--who-fit, 1))/1.15 var(--f-title); white-space: nowrap; width: max-content; padding-right: 22px; }
-.sheet .mode { grid-template-columns: 1fr 1fr 1.4fr; padding: 2px; border-radius: 3px; }
-.sheet .mode-b { border-radius: 2px; min-height: 30px; padding: 0 3px; font: 500 max(11px, clamp(10.5px, 3.1vw, 13px))/1.1 var(--f-text) !important; min-width: 0; }
 .talk .tk-skills { padding: 0; border-radius: 3px; gap: 0; border: 0; display: grid; gap: 3px; }
 .talk .tk-row { grid-template-columns: auto 6px minmax(0, 1fr) auto; column-gap: 8px; min-height: 0; padding: 1px 10px 1px 4px; border: var(--frame); border-radius: 3px; }
 .talk .tk-row + .tk-row { border-top: var(--frame); }
@@ -457,7 +455,6 @@
 .sheet .side-spine { width: 6px; }
 .sheet .side-r { border-radius: 3px; }
 
-.sheet .side .rr-go { font: 600 14px/1.25 var(--f-win-text); border-radius: 3px; }
 
 .rp-notes-t.is-empty { font-style: italic; opacity: .75; }
 /* перечни (языки, владения…): каждое значение отдельно, не сплошной строкой через запятую (Алексей 2026-12-13) */
@@ -651,10 +648,6 @@
 .ft-pick-acts > .go { margin: 0; min-height: 48px; }
 @media (prefers-reduced-motion: reduce) { .ft-pick-cell.is-jiggle { animation: none; outline: 1px dashed var(--c-accent); outline-offset: 2px; } }
 
-/* «Начать бой» вне боя (Алексей 2026-12-18, шаг 2 доделки): явная золотая кнопка на месте тусклой монеты хода */
-.sheet .ft-start { align-self: stretch; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 4px 12px; border-radius: 12px; border: 1.5px solid var(--cost-act); background: color-mix(in srgb, var(--cost-act) 22%, transparent); color: var(--c-ink); font: 600 clamp(14px, 4.2vw, 17px)/1.1 var(--f-text); }
-.ft-start .ft-swords { width: 22px; height: 22px; flex: none; color: var(--cost-act); }
-.ft-start-t { white-space: nowrap; }
 /* 0 хитов: строка «только спасбросок от смерти», плитки ниже гаснут (решает всё равно ядро) */
 .sheet .ft-down { flex: none; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 6px 12px; border-radius: 12px; border: 1.5px solid var(--c-warn); background: color-mix(in srgb, var(--c-warn) 12%, transparent); text-align: left; }
 .ft-down-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -664,11 +657,6 @@
 .ft-new.is-down .ft-side .ft-card, .ft-new.is-down .ft-side .ft-gem, .ft-new.is-down .ft-top3 > .ft-basic { opacity: .35; filter: saturate(.3); }
 /* имя не влезло и на 12 точках (wholeWords): поля плитки по бокам уже, имени можно третью строку */
 .ft-new .ft-fields .ft-card.is-snug .ft-card-nm { -webkit-line-clamp: 3; line-clamp: 3; }
-/* «Начать бой» вне боя — квадрат на месте монеты хода (Алексей 2026-12-20): мечи и слова в две строки мелко,
-   всё место справа в том же ряду — кнопке «Держу: …» / «Действует» */
-.ft-new .ft-top3 .ft-start { flex-direction: column; gap: 1px; width: clamp(48px, 13vw, 52px); aspect-ratio: 1; min-height: 0; padding: 3px 2px; border-radius: 10px; }
-.ft-new .ft-top3 .ft-start .ft-swords { width: 18px; height: 18px; }
-.ft-new .ft-top3 .ft-start .ft-start-t { white-space: normal; width: min-content; text-align: center; font: 600 11px/1.05 var(--f-text); }
 .ft-new .ft-top3 .ft-now.is-empty { color: var(--c-ink-soft); border-style: dashed; }
 /* «Держу: Призыв духа зверя» целиком рядом с квадратом: без пустого места под значок (кольца сами знак), кольца меньше,
    имени до трёх строк, скругление меньше, чтобы углы не съедали строки */
@@ -702,7 +690,7 @@
 /* ── Под палец (отчёт проверки 2026-12-18, шаг 5): нажимаемое не меньше 44 точек, текст не мельче 11 (проверка tests/ui/touch.test.js).
    Что крупное по виду, растёт само (min-height); что мелкое по виду (значки, «?», «i»), получает невидимую зону ::after вокруг себя —
    вид не меняется, палец попадает. Узкая высота экрана (@media выше) не отменяет: правила ниже идут последними. ── */
-.sheet :is(.tile:not(.vit-ac):not(.vit-hp), .pin, .chip, .bg-it, .ft-card, .ft-basic, .fm-row, .side-r, .mode-b, .party-tag, .tk-slots) { min-height: 44px; }
+.sheet :is(.tile:not(.vit-ac):not(.vit-hp), .pin, .chip, .bg-it, .ft-card, .ft-basic, .fm-row, .side-r, .party-tag, .tk-slots) { min-height: 44px; }
 
 .sheet .tk-slots { align-items: center; align-content: center; }
 .hero-top .ch-who { min-height: 44px; display: flex; align-items: center; position: relative; z-index: 1; margin-top: -10px; margin-bottom: -12px; } /* нижние 8 точек зоны над пустым верхом плашки хитов */
@@ -828,9 +816,10 @@
    было написано. Места постоянные: слева круг, под ним знак концентрации; посередине название (до двух строк), под ним
    последствия (одна строка); справа по центру ресурс: первый знак по центру, второй над ним, третий под ним (tile.js
    placeMarks), больше трёх — знак и число. Рамка — цена хода. Шрифт меньше обычного только у слова, которое шире плитки. ── */
-.ft-new { --tile-h: 51px; }
+/* высота плитки одна на всё приложение: «Бой», шторки, окна */
+:root { --tile-h: 51px; }
 /* низкий экран (iPhone SE, Safari с панелями): свой размер плитки, тоже один на все; поля и промежутки плотнее */
-@media (max-height: 700px) { .ft-new { --tile-h: 47px; } .sheet .ft-new .ft-card[data-tile] { padding-top: 0; padding-bottom: 0; } }
+@media (max-height: 700px) { :root { --tile-h: 47px; } .sheet .ft-new .ft-card[data-tile] { padding-top: 0; padding-bottom: 0; } }
 .sheet .ft-new .ft-card[data-tile] { box-sizing: border-box; height: var(--tile-h); min-height: var(--tile-h); padding: 2px 7px 2px 8px; gap: 1px; border-radius: 6px; overflow: hidden; }
 .sheet .ft-new .ft-card.has-lvl { padding-left: 27px; }
 .sheet .ft-new .ft-card.has-res { padding-right: 19px; }

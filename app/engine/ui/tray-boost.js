@@ -17,6 +17,7 @@ import { AFTER_ROLL, offers } from '../core/offers.js';
 import { actText } from '../../texts/ru/describe.js';
 import { ruleTips } from '../../texts/ru/rules.js';
 import { el, btn } from './tabs/parts.js';
+import { advSwitch } from './kit.js';
 import { plural } from './words.js';
 import { RECHARGE_NAMES, DAMAGE } from '../format/dict.js';
 import { rollOffers, REST_WHEN } from '../core/gather.js';
@@ -768,35 +769,17 @@ export function drawBoost(zone, m, act) {
   const out = el('p', 'tb-no');
   out.setAttribute('aria-live', 'polite');
   if ((/** @type {any} */ (m)).kind === 'dmg') { drawDmg(); return; }
-  // режим от мастера: хуже — обычно — лучше
-  const mode = el('div', 'tb-mode');
-  mode.setAttribute('role', 'radiogroup');
-  mode.setAttribute('aria-label', 'Мастер сказал');
-
-  // горит то, каким бросок пойдёт на самом деле (слово мастера вместе с применёнными умениями);
-  // если режим дало умение, его имя мелко в самой кнопке. Выбрал другой режим — умение, которое ему мешает, снимается
-  // (использование вернётся), как в левой шторке.
+  // режим от мастера — та же деталь, что в левой шторке (kit.js). Горит то, каким бросок пойдёт на самом деле (слово
+  // мастера вместе с применёнными умениями); режим дало умение — его имя под словом. Выбрал другой режим или погасил
+  // горящий — умение, которое ему мешает, снимается (использование вернётся).
   const eff = m.eff ?? m.adv;
-  for (const [v, n] of /** @type {[number, string][]} */ ([[-1, 'Помеха'], [0, 'Обычно'], [1, 'Преимущество']])) {
-    const b = btn('tb-mode-b' + (v > 0 ? ' is-adv' : v < 0 ? ' is-dis' : ''), () => {
-      if (eff === v && m.adv === v) return;
-      const clash = (/** @type {number|undefined} */ d) => !!d && d !== v;
-      const drop = m.on.filter((it) => clash(it.dir)).map((it) => it.key);
-      const end = (m.armed || []).filter((a) => clash(a.dir)).map((a) => a.id);
-      const no = act.mode(v, { drop, end });
-      if (no) say(no);
-    });
-    b.setAttribute('role', 'radio');
-    b.setAttribute('aria-checked', String(eff === v));
-    if (eff === v) b.classList.add('is-on');
-    if (eff === v && v !== 0 && m.adv !== v && m.by?.length) {
-      b.classList.add('is-auto');
-      const tag = el('small', 'tb-mode-by', m.by[0] + (m.by.length > 1 ? ` +${m.by.length - 1}` : ''));
-      tag.title = m.by.join(', ');
-      b.append(el('span', 'tb-mode-n', n), tag);
-    } else b.textContent = n;
-    mode.append(b);
-  }
+  const mode = advSwitch({ on: eff, by: eff && m.adv !== eff ? m.by : [] }, (v) => {
+    const clash = (/** @type {number|undefined} */ d) => !!d && d !== v;
+    const drop = m.on.filter((it) => clash(it.dir)).map((it) => it.key);
+    const end = (m.armed || []).filter((a) => clash(a.dir)).map((a) => a.id);
+    const no = act.mode(v, { drop, end });
+    if (no) say(no);
+  });
   zone.append(el('p', 'tb-mode-l', 'Мастер сказал'), mode);
 
   // вопросы «Да / Нет»: сначала те, на которые уже ответили «Да» (бросок идёт с ними), потом новые

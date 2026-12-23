@@ -29,7 +29,7 @@ export function acWhy(s) {
  * @property {string} [cls] свой класс шапки
  * @property {HTMLElement} pic портрет (рисунок или знак); углы портрета шапка ставит сама
  * @property {string} n имя крупно
- * @property {() => void} onName нажатие на имя и строку под хитами
+ * @property {() => void} [onName] нажатие на имя и строку под хитами (нет — строки просто читаются)
  * @property {string} [say] что откроет имя (для чтеца экрана)
  * @property {HTMLElement | string} [sub] мелкая строка под хитами
  * @property {number | null} [ac] класс доспеха на щите; null — щита нет
@@ -62,15 +62,16 @@ export function sheetTop(ctx, v) {
   pic.append(undoBtn(ctx), help, gear);
 
   const right = el('div', 'ch-right');
-  const who = btn('ch-who who', v.onName);
-  who.setAttribute('aria-label', v.say || v.n);
+  // имя нажимается, только когда ему есть что открыть
+  const who = v.onName ? btn('ch-who who', v.onName) : el('div', 'ch-who who');
+  if (v.onName) who.setAttribute('aria-label', v.say || v.n);
   who.append(el('div', 'ch-name who-name', v.n));
   right.append(who);
   if (v.hp) right.append(hpPlate(v.hp));
   else if (v.noHp) right.append(el('p', 'hp-none', v.noHp));
   if (v.sub) {
     // мелкая строка под полосой хитов (Алексей 2026-12-13), нажатие — то же, что у имени
-    const sub = btn('ch-subb', v.onName);
+    const sub = v.onName ? btn('ch-subb', v.onName) : el('div', 'ch-subb');
     if (typeof v.sub === 'string') sub.append(el('div', 'ch-sub who-sub', v.sub)); else sub.append(v.sub);
     right.append(sub);
   }

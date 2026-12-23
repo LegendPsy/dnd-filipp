@@ -188,13 +188,15 @@ export {};
 /**
  * Использование: действие, реакция, «само».
  * @typedef {Do & {
- *   id: Id, n?: string, cost: Time, when?: string, at?: number,
+ *   id: Id, n?: string, as?: Id, cost: Time, when?: string, at?: number,
  *   pay?: Cost[], payAlt?: Cost[], use?: {n:Num, on:Recharge|Recharge[]},
  *   if?: If, combo?: boolean, recharge?: number,
  *   multi?: Array<{a:Id, n:Num}>, tags?: string[], fx?: string, note?: string, ab?: string, dc?: number,
  *   next?: true, after?: true, swap?: true, crit?: true, scroll?: number,
  *   store?: {max?: number, min?: number, lvl?: number, check?: true, keep?: true}
  * }} Act
+ *   as    — то же самое дело, что умение с этим id, за другую цену хода («Дикий облик» Круга Луны бонусным действием):
+ *           на экране одна плитка, цена выбирается в карточке (core/places.js actsOnce)
  *   dc    — своя Сл заклинания из вещи (жезл огненных шаров: Сл 15); своя атака — hit. Без них — Сл и атака героя
  *   next  — заряд на одно ближайшее подходящее попадание (кары): сработал — уходит, а с ним и эффект, если у эффекта нет stay;
  *   after — доступно, только когда заряд эффекта уже сработал (пламя Палящей кары в начале хода цели);

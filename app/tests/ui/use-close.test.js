@@ -82,7 +82,7 @@ test('призыв и облик: описание уходит, на его м�
   const { ctx, page, errors, open } = await sheet(DRUID14);
   for (const [tile, id, word] of /** @type {[string, string, string][]} */ ([
     ['act', 'wild-companion', 'Выбрать спутника'],
-    ['act', 'wild-shape', 'Выбрать облик'],
+    ['act', 'wild-shape-bonus', 'Выбрать облик'], // Круг Луны: плитка одна, на ней то, чем сейчас можно, — бонусное
     ['spell', 'conjure-animals', 'Выбрать, кого призвать'],
     ['spell', 'conjure-woodland-beings', 'Выбрать, кого призвать'],
     ['spell', 'conjure-elemental', 'Выбрать, кого призвать'],

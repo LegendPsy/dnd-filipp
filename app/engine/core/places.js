@@ -10,7 +10,7 @@ import { grantFits } from './actions.js';
  * key — постоянное имя плитки (его помнит выбор игрока); place — имя места; rank — порядок внутри места;
  * g — группа блока класса: id общего запаса, 'own' (запас только этого умения) или 'none'.
  * @typedef {{key: string, place: string, kind: 'atk'|'spell'|'act'|'basic'|'sum', cost: string, rank: number,
- *   a?: any, rec?: any, sp?: any, act?: any, id?: string, g?: string}} PlaceRef
+ *   a?: any, rec?: any, sp?: any, act?: any, id?: string, g?: string, also?: string[]}} PlaceRef
  * @typedef {{id: string, all: PlaceRef[], items: PlaceRef[], picked: boolean}} PlaceList
  */
 
@@ -84,7 +84,14 @@ export function fightAttacks(hero, sheet) {
   // одно и то же оружие одной карточкой: топор в руке и запасной наготове — карточка того, что в руке;
   // брошенные одного вида — одной карточкой «лежит»
   const seen = new Set();
+  // одно заклинание одной плиткой: «Адское возмездие» и от расы, и от класса — это одно дело; берём тот вход, где
+  // попадание или сложность выше (Алексей 2026-12-23: одно и то же дело не показывать двумя кнопками)
+  /** @type {Map<string, any>} */
+  const best = new Map();
+  const strong = (/** @type {any} */ a) => (a.dc || a.hit || 0) + (a.cls ? 0.5 : 0);
+  for (const a of sorted) if (a.kind === 'spell' && (!best.has(a.with) || strong(a) > strong(best.get(a.with)))) best.set(a.with, a);
   return sorted.filter((a) => {
+    if (a.kind === 'spell') return best.get(a.with) === a;
     if (a.kind !== 'weapon') return true;
     const k = `${a.away ? 'away:' : ''}${a.with}`;
     if (seen.has(k) && !(a.eq && !a.away)) return false;
@@ -98,10 +105,10 @@ const ammoAct = (rules, a) => !!a.item && rules.items?.get?.(a.src?.id)?.cat ===
 
 /**
  * Заклинания боя без атаки и умения с ценой хода (то, что нажимают в бою, кроме атак).
- * @param {any} sheet @param {any} rules
+ * @param {any} sheet @param {any} rules @param {any} [hero] чем сейчас можно платить за дело с двумя ценами хода (actsOnce)
  * @returns {({kind: 'spell', rec: any, sp: any, cost: string} | {kind: 'act', act: any, cost: string})[]}
  */
-export function fightMore(sheet, rules) {
+export function fightMore(sheet, rules, hero = {}) {
   const inAtk = new Set((sheet.attacks || []).filter((/** @type {any} */ a) => a.kind === 'spell').map((/** @type {any} */ a) => a.with));
   /** @type {any[]} */
   const out = [];
@@ -114,7 +121,7 @@ export function fightMore(sheet, rules) {
     out.push({ kind: 'spell', rec, sp, cost: rec.time });
   }
   out.sort((x, y) => x.rec.lvl - y.rec.lvl || x.rec.n.localeCompare(y.rec.n, 'ru'));
-  for (const a of sheet.acts || []) {
+  for (const a of actsOnce(hero, sheet, rules)) {
     // метамагия выбирается при накладывании; «когда случится» — ядро предложит само после события; «само» — не нажимается
     if (a.src?.kind === 'option' || a.when || a.cost === 'auto' || !a.cost || seen.has(a.id)) continue;
     // умение-атака — карточкой среди атак
@@ -130,6 +137,52 @@ export function fightMore(sheet, rules) {
     out.push({ kind: 'act', act: a, cost: a.cost });
   }
   return out;
+}
+
+/**
+ * ОДНО ДЕЛО — ОДНА ПЛИТКА (Алексей 2026-12-23). Умение с полем as делает то же самое, что другое умение героя, только за
+ * другую цену хода: «Дикий облик» Круга Луны бонусным действием. Списки берут умения отсюда, а не из sheet.acts: стоит
+ * одно, то, чем сейчас можно (сначала as: оно дешевле), второе выбирают в карточке (actWays).
+ * @param {any} hero @param {any} sheet @param {any} rules @returns {any[]}
+ */
+export function actsOnce(hero, sheet, rules) {
+  const acts = /** @type {any[]} */ (sheet.acts || []);
+  const hide = new Set();
+  for (const a of acts) {
+    const ways = actWays(sheet, rules, a);
+    if (ways.length < 2) continue;
+    const t = hero.state?.turn;
+    const face = (t?.me && ways.find((x) => !t.used?.[x.cost])) || ways[0];
+    for (const x of ways) if (x !== face) hide.add(x);
+  }
+  // одно умение, которое в каждом режиме действует по-своему («Лунные дары»: фаза луны), стоит одной плиткой: та, чей
+  // режим сейчас выбран; ни один не выбран — первая
+  /** @type {Map<string, {a: any, on: boolean}[]>} */
+  const byMode = new Map();
+  for (const a of acts) {
+    const m = /(?:^|& *)mode:([\w-]+)=([\w-]+)/.exec(String(rules.acts?.get?.(a.id)?.a?.if || ''));
+    if (!m || !a.n) continue;
+    const key = `${a.src?.id}|${a.n}|${m[1]}`;
+    byMode.set(key, [...(byMode.get(key) || []), { a, on: hero.state?.modes?.[m[1]] === m[2] }]);
+  }
+  for (const l of byMode.values()) {
+    const face = l.find((x) => x.on) || l[0];
+    for (const x of l) if (x !== face) hide.add(x.a);
+  }
+  return hide.size ? acts.filter((a) => !hide.has(a)) : acts;
+}
+
+/**
+ * Чем делается то же самое дело: умение и его пара по полю as. Одно — пары нет.
+ * @param {any} sheet @param {any} rules @param {any} act @returns {any[]}
+ */
+export function actWays(sheet, rules, act) {
+  const as = (/** @type {any} */ a) => rules.acts?.get?.(a.id)?.a?.as;
+  const base = as(act) || act.id;
+  const acts = /** @type {any[]} */ (sheet.acts || []);
+  const fast = acts.filter((a) => as(a) === base);
+  const own = fast.length ? acts.find((a) => a.id === base) : null;
+  return own ? [...fast, own] : [act];
 }
 
 /** @type {WeakMap<object, Map<string, any[]>>} */
@@ -182,8 +235,9 @@ function picked(hero, k, all, auto = all) {
   /** @type {string[] | undefined} */
   const keys = hero.prefs?.fight?.[k];
   if (!keys) return { items: auto, picked: false };
-  const at = new Map(all.map((x) => [x.key, x]));
-  return { items: /** @type {PlaceRef[]} */ (keys.map((key) => at.get(key)).filter((x) => !!x)), picked: true };
+  // also — прежние имена той же плитки: выбор игрока не пропадает, когда два дела стали одним
+  const at = new Map(all.flatMap((x) => [x.key, ...(x.also || [])].map((key) => /** @type {const} */ ([key, x]))));
+  return { items: /** @type {PlaceRef[]} */ ([...new Set(keys.map((key) => at.get(key)).filter((x) => !!x))]), picked: true };
 }
 
 /**
@@ -224,9 +278,10 @@ export function fightPlaces(hero, sheet, rules) {
   }
   /** @type {PlaceRef[]} */
   const cls = [];
-  for (const x of fightMore(sheet, rules)) {
+  for (const x of fightMore(sheet, rules, hero)) {
     if (x.kind === 'act' && !x.act.item) {
-      cls.push({ key: `act:${x.act.id}`, place: 'fight.class', kind: 'act', cost: x.act.cost, rank: 0, act: x.act, g: poolOf(sheet, rules, x.act) });
+      const ways = actWays(sheet, rules, x.act);
+      cls.push({ key: `act:${/** @type {any} */ (ways[ways.length - 1]).id}`, ...(ways.length > 1 ? { also: ways.map((a) => `act:${a.id}`) } : {}), place: 'fight.class', kind: 'act', cost: x.act.cost, rank: 0, act: x.act, g: poolOf(sheet, rules, x.act) });
       continue;
     }
     if (x.kind === 'spell') put({ key: `spell:${x.rec.id}`, kind: 'spell', cost: x.cost, rank: 2, rec: x.rec, sp: x.sp });

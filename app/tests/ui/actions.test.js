@@ -25,7 +25,9 @@ after(async () => {
 
 /** @param {import('playwright').Page} page */
 const closeDrawer = async (page) => {
-  await page.tap('.drawer-close');
+  // после применения окно закрывается само; закрываем рукой только то, что осталось
+  await page.waitForTimeout(450);
+  if (await page.locator('.drawer-layer.is-open').count()) await page.tap('.drawer-layer.is-open .drawer-close');
   await page.waitForSelector('.drawer-layer', { state: 'hidden' });
 };
 
@@ -117,7 +119,7 @@ for (const phone of PHONES) {
     assert.equal(await page.locator('.ft-top3 .ft-basic svg').count(), 0);
     assert.equal(String(await page.textContent('.ft-top3 .ft-basic-n')), 'Общие действия');
     await page.tap('.ft-basic');
-    await page.waitForSelector('.drawer .ft-bgroups[data-fit="1"]', { state: 'attached' });
+    await page.waitForSelector('.drawer .ft-bgroups', { state: 'attached' });
     await page.waitForTimeout(400);
     assert.equal(await sideways(page), false);
     // все плитки видны целиком без прокрутки, даже на iPhone SE (Алексей 2026-12-14)

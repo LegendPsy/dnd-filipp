@@ -21,6 +21,7 @@ import { icon, lineIcon } from '../icons.js';
 import { num, pounds, plural } from '../words.js';
 import { el, btn } from './parts.js';
 import { tileOf, tileEl } from '../tile.js';
+import { coinEl } from '../kit.js';
 import { markPlace, wholeWords } from '../place.js';
 import {
   GROUPS, COLLATOR, shelfOf, carried, matches, rowName, moneySheet, loadSheet, compNeeds, compSheet, handSheet, addSheet, itemSheet, holdPinItem,
@@ -181,11 +182,7 @@ function topRow(ctx) {
   // золото первым (его ищут глазами) и всегда, остальные — если они есть
   for (const k of ['gp', 'pp', 'ep', 'sp', 'cp']) {
     if (k !== 'gp' && !money[k]) continue;
-    const c = el('span', 'bg-cn bg-cn-' + k);
-    const t = el('span', 'bg-cn-t');
-    t.append(el('small', '', COIN_N[k]), el('b', '', num(money[k] || 0)));
-    c.append(el('i', 'bg-cn-ic'), t);
-    purse.append(c);
+    purse.append(coinEl(k, COIN_N[k], money[k] || 0));
   }
   const have = carried(ctx), max = ctx.sheet.carry;
   const load = btn('b2-cell b2-load', () => loadSheet(ctx));

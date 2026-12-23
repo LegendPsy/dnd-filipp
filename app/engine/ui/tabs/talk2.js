@@ -29,6 +29,8 @@ import { LANGS, ABOUT, ALIGNMENTS } from '../../format/dict.js';
 import { backgroundTexts } from '../../../texts/ru/backgrounds/index.js';
 import { raceTexts } from '../../../texts/ru/races/index.js';
 import { el, btn, say } from './parts.js';
+import { modeSwitch, modeShow } from '../modes.js';
+import { softBtn } from '../kit.js';
 import { ALIGN_WHY, noteGroups, noteView } from './talk.js';
 import { strip, edgeMelt } from './character2.js';
 import { openPinned } from './fight.js';
@@ -446,10 +448,7 @@ function noteForm(ctx, x) {
  * @param {any} ctx @param {HTMLElement} top @param {HTMLElement} notes
  */
 function navRow(ctx, top, notes) {
-  const row = el('div', 'p2-nav rl-nav');
-  const seg = el('div', 'rl-seg');
-  seg.setAttribute('role', 'group');
-  seg.setAttribute('aria-label', 'Докатить лист');
+  const row = el('div', 'rl-nav');
   const count = notes.querySelectorAll('.rl-row').length;
   const total = noteGroups(ctx.hero).reduce((n, g) => n + g.list.length, 0) || count;
   const calm = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -457,15 +456,11 @@ function navRow(ctx, top, notes) {
   const at = () => notes.getBoundingClientRect().top - top.getBoundingClientRect().top + top.scrollTop;
   /** @param {number} y */
   const roll = (y) => top.scrollTo({ top: y, behavior: calm() ? 'auto' : 'smooth' });
-  const role = btn('rl-seg-b', () => roll(0));
-  role.textContent = 'Роль';
-  const list = btn('rl-seg-b', () => roll(at()));
-  list.append('Записи');
-  if (total) list.append(el('i', 'rl-seg-c', String(total)));
-  seg.append(role, list);
-  const add = btn('p2-go rl-add', () => ctx.drawer.show(noteForm(ctx, null)));
-  add.append(el('span', 'p2-go-t', '+ Запись'));
-  row.append(seg, add);
+  /** Куда лист едет сам после нажатия: пока не доехал, пластинка стоит там, куда её толкнули. */
+  let aim = '';
+  const seg = modeSwitch([{ v: 'role', n: 'Роль' }, { v: 'notes', n: total ? `Записи ${total}` : 'Записи' }], 'role',
+    (v) => { aim = v; roll(v === 'notes' ? at() : 0); }, { label: 'Что видно на листе', hide: true, key: 'talk' });
+  row.append(seg, softBtn('+ Запись', () => ctx.drawer.show(noteForm(ctx, null)), 'rl-add'));
   const seeking = () => !!notes.querySelector('.rl-find') && !!ctx.ui.noteFind;
   const spy = () => {
     const room = top.scrollHeight - top.clientHeight;
@@ -473,12 +468,13 @@ function navRow(ctx, top, notes) {
     if (!seeking()) seg.hidden = room <= 2;
     // «Записи» — когда их начало поднялось выше середины экрана или лист докачен до конца
     const on = top.scrollTop > 2 && (at() - top.scrollTop < top.clientHeight * 0.4 || top.scrollTop >= room - 2);
-    for (const [b, is] of /** @type {[HTMLElement, boolean][]} */ ([[role, !on], [list, on]])) {
-      b.classList.toggle('is-on', is);
-      b.setAttribute('aria-pressed', String(is));
-    }
+    const now = on ? 'notes' : 'role';
+    if (aim && aim !== now) return;
+    aim = '';
+    modeShow(seg, now);
   };
   top.addEventListener('scroll', spy, { passive: true });
+  for (const e of ['touchstart', 'wheel']) top.addEventListener(e, () => { aim = ''; }, { passive: true });
   if (typeof ResizeObserver === 'function') new ResizeObserver(() => { if (top.isConnected) spy(); }).observe(top);
   requestAnimationFrame(spy);
   document.fonts?.ready.then(() => requestAnimationFrame(spy));

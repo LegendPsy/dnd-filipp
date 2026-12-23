@@ -73,8 +73,8 @@ test('левая шторка: режим, выбранный рукой, пос
   const { ctx, page, errors } = await open('?tab=talk');
   await openSide(page);
   // «Обычного» нет (side2.js): не горит ни одна кнопка — бросок обычный
-  const row = '.s2-mode';
-  const on = async () => (!await page.locator(`${row} .mode-b.is-on`).count() ? 'Обычный' : (await page.locator(`${row} .mode-b.is-on`).innerText()).split('\n')[0]);
+  const row = '.s2-top';
+  const on = async () => (!await page.locator(`${row} .mode-sw-b.is-on`).count() ? 'Обычный' : (await page.locator(`${row} .mode-sw-b.is-on`).innerText()).split('\n')[0]);
   const roll = async () => {
     const was = (await lastRoll(page)).n;
     await tapRow(page);
@@ -84,11 +84,11 @@ test('левая шторка: режим, выбранный рукой, пос
   assert.equal(await on(), 'Обычный');
   for (const word of ['Преимущество', 'Помеха']) {
     // после броска над шторкой висит плашка с итогом: нажатие отдаётся кнопке режима напрямую
-    await page.locator(`${row} .mode-b`, { hasText: word }).evaluate((b) => /** @type {HTMLElement} */ (b).click());
+    await page.locator(`${row} .mode-sw-b`, { hasText: word }).evaluate((b) => /** @type {HTMLElement} */ (b).click());
     assert.equal(await on(), word);
     assert.equal(await roll(), 2, `${word}: два к20`);
     assert.equal(await on(), 'Обычный', `${word}: после броска режим сам вернулся`);
-    assert.equal(await page.locator(`${row} .mode-b.is-on`).count(), 0, 'лишнего не горит');
+    assert.equal(await page.locator(`${row} .mode-sw-b.is-on`).count(), 0, 'лишнего не горит');
     assert.equal(await roll(), 1, 'следующий бросок обычный: один к20');
     assert.equal(await on(), 'Обычный');
   }
@@ -100,7 +100,7 @@ test('окно броска с листа и карточка атаки: реж
   // режим выбран в левой шторке; «Персонаж» → характеристика: шапка окна говорит «с преимуществом»
   let o = await open('?tab=char');
   await openSide(o.page);
-  await o.page.locator('.s2-mode .mode-b', { hasText: 'Преимущество' }).click();
+  await o.page.locator('.s2-top .mode-sw-b', { hasText: 'Преимущество' }).click();
   await closeSide(o.page);
   await o.page.locator('.p2-abs .p2-cell').first().click();
   assert.match(await o.page.locator('.drawer .drawer-sub').last().innerText(), /с преимуществом/);
@@ -119,7 +119,7 @@ test('окно броска с листа и карточка атаки: реж
   // карточка атаки: помеха на этот удар, следующая карточка открывается с «Обычный»
   o = await open('?hero=berserk&tab=fight');
   await o.page.locator('.ft-fields .ft-card[data-atk]').first().click();
-  await o.page.locator('.drawer .mode-b', { hasText: 'Помеха' }).click();
+  await o.page.locator('.drawer [data-modes="adv"] .mode-sw-b', { hasText: 'Помеха' }).click();
   was = (await lastRoll(o.page)).n;
   await o.page.locator('.drawer .ft-flow > .use-btn').click();
   await o.page.waitForFunction((was) => (/** @type {any} */ (window).APP_SHEET.journal.hero.log || []).length > was, was);
@@ -127,7 +127,7 @@ test('окно броска с листа и карточка атаки: реж
   await o.page.locator('.drawer-close').last().click();
   await o.page.waitForSelector('.drawer-layer', { state: 'hidden' });
   await o.page.locator('.ft-fields .ft-card[data-atk]').first().click();
-  assert.equal(await o.page.locator('.drawer .mode-b.is-on').innerText(), 'Обычный', 'следующий удар без помехи');
+  assert.equal(await o.page.locator('.drawer [data-modes="adv"] .mode-sw-b.is-on').count(), 0, 'следующий удар без помехи');
   assert.deepEqual(o.errors, []);
   await o.ctx.close();
 });
@@ -144,7 +144,7 @@ test('помеха от состояния держится, пока состо
     await tapRow(page);
     await page.waitForFunction((was) => (/** @type {any} */ (window).APP_SHEET.journal.hero.log || []).length > was, was);
     assert.equal((await lastRoll(page)).d20, 2, `бросок ${k}: отравлен — проверка с помехой`);
-    assert.equal(await page.locator('.s2-mode .mode-b.is-on').count(), 0, 'рукой ничего не выбрано');
+    assert.equal(await page.locator('.s2-top .mode-sw-b.is-on').count(), 0, 'рукой ничего не выбрано');
   }
   assert.deepEqual(errors, []);
   await ctx.close();

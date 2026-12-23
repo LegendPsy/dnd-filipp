@@ -170,7 +170,7 @@ test('в карточке нет золота: дело — нефрит, ост
   /** Все кнопки открытой карточки: фон, цвет слов и насколько слова отличаются от фона. */
   const paint = () => page.evaluate(() => {
     const lum = (/** @type {string} */ c) => { const [r = 0, g = 0, b = 0] = (c.match(/[\d.]+/g) || []).map(Number); return (0.299 * r + 0.587 * g + 0.114 * b) / 255; };
-    return [...document.querySelectorAll('.drawer :is(.go, .menu-go, .bg-step, .it-care-row > button)')].filter((b) => (/** @type {HTMLElement} */ (b)).offsetParent).map((b) => {
+    return [...document.querySelectorAll('.drawer :is(.go, .menu-go, .k-step, .it-care-row > button)')].filter((b) => (/** @type {HTMLElement} */ (b)).offsetParent).map((b) => {
       const cs = getComputedStyle(b);
       return { text: (b.textContent || '').trim().slice(0, 30), main: b.matches('.go:not(.go-soft):not(.go-2)'), bg: cs.backgroundImage + ' ' + cs.backgroundColor, ink: lum(cs.color) };
     });

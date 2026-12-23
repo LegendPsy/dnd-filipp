@@ -8,6 +8,7 @@ import { formNow } from './form.js';
 import { roman, spellFacts } from './words.js';
 import { spellSheet } from './tabs/fight.js';
 import { castWays } from '../core/gather.js';
+import { actsOnce } from '../core/places.js';
 import { spendsSelf } from './tile.js';
 import { resClass } from './res.js';
 import { featureText } from '../../texts/ru/describe.js';
@@ -57,7 +58,7 @@ export function pips(left, max, kind = 'pip-stone ' + resClass('pool')) {
 export function magicOf(ctx) {
   const s = ctx.sheet;
   const rules = ctx.rules;
-  const acts = /** @type {any[]} */ (s.acts || []);
+  const acts = actsOnce(ctx.hero, s, rules);
   // запас — счётчик, который тратят несколько умений (единицы чародейства, ци); у самого умения его нет
   const own = new Set(acts.map((a) => a.res || a.id));
   const spellRes = new Set((s.spells || []).map((/** @type {any} */ x) => x.res).filter(Boolean));

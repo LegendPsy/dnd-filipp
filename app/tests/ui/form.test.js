@@ -55,7 +55,7 @@ test('Дикий облик: стать волком, бить укусом, у�
 
 test('Круг Луны: облик действием, бонусным действием и облик элементаля открываются со своих плиток', async () => {
   const { DRUID14 } = await import('../../samples/druid14.js');
-  for (const [name, some] of /** @type {[RegExp, RegExp][]} */ ([[/^Дикий облик$/, /опасность/i], [/^Дикий облик: быстрый$/, /опасность/i], [/^Облик элементаля$/, /Элементаль|элементаль/]])) {
+  for (const [name, some, way] of /** @type {[RegExp, RegExp, string][]} */ ([[/^Дикий облик$/, /опасность/i, 'Действием'], [/^Дикий облик$/, /опасность/i, 'Бонусным'], [/^Облик элементаля$/, /Элементаль|элементаль/, '']])) {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
     await ctx.addInitScript((h) => { /** @type {any} */ (globalThis).APP_STAND_HERO = h; }, DRUID14);
     const page = await ctx.newPage();
@@ -70,6 +70,8 @@ test('Круг Луны: облик действием, бонусным дей�
     await cell.click();
     await page.locator('.drawer .use-btn', { hasText: 'Открыть карточку' }).click();
     await page.locator('.drawer-title', { hasText: /облик/i }).waitFor();
+    // одно умение — одна плитка: чем превратиться, выбирают переключателем внутри (Алексей 2026-12-23)
+    if (way) await page.locator('.drawer-layer.is-open .mode-sw[data-modes="way"] .mode-sw-b', { hasText: way }).click();
     // кнопка называет следующий шаг, описание уходит, на его месте — выбор зверя (Алексей 2026-12-23)
     await page.locator('.drawer-layer.is-open .use-btn', { hasText: 'Выбрать облик' }).click();
     await page.locator('.fm-c').first().waitFor();

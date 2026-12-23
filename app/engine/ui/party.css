@@ -40,15 +40,11 @@
 .party-box { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--r-card); background: var(--card-bg); box-shadow: var(--card-shadow); }
 .party-box .party-h { margin: 0; }
 .party-in {
-  width: 100%; min-height: 46px; padding: 10px 12px; border-radius: var(--r-card); border: var(--frame);
+  width: 100%; min-height: 44px; padding: 8px 12px; border-radius: var(--r-card); border: var(--frame);
   background: rgba(0, 0, 0, .18); color: var(--c-ink); font: 400 16px/1.2 var(--f-text);
 }
 .party-in-code { font: var(--w-num) 18px/1.2 var(--f-num); letter-spacing: .08em; text-transform: uppercase; }
 .party-in::placeholder { color: var(--c-ink-soft); opacity: .8; letter-spacing: 0; font: 400 14px/1.2 var(--f-text); text-transform: none; }
-.party-go {
-  appearance: none; border: 0; min-height: 48px; padding: 10px 14px; border-radius: 999px;
-  background: var(--go-bg); color: var(--go-ink); font: 700 15.5px/1.2 var(--f-text); text-align: center;
-}
 .party-own { margin-top: 6px; }
 .party-own .party-in { flex: 1; min-width: 0; }
 .party-own .party-go { flex: none; }
@@ -76,59 +72,25 @@
 .party-hp-v { font: 400 12.5px/1.2 var(--f-text); color: var(--c-ink-soft); }
 .party-hp-v b { font: var(--w-num) 15px/1 var(--f-num); color: var(--c-ink); }
 .party-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
-.party-tag { padding: 3px 8px; border-radius: 999px; border: var(--frame); font: 500 12px/1.2 var(--f-text); color: var(--c-ink); }
+.party-tag { box-sizing: border-box; display: inline-flex; align-items: center; padding: 3px 12px; border-radius: 999px; border: var(--frame); font: 500 12px/1.2 var(--f-text); color: var(--c-ink); }
 .party-tag[role=button] { cursor: pointer; }
 .party-m-at { font: 400 11.5px/1.2 var(--f-text); color: var(--c-ink-soft); }
 
 /* казна */
 .party-money { appearance: none; text-align: left; padding: 10px; border-radius: var(--r-card); background: var(--card-bg); box-shadow: var(--card-shadow); border: 0; color: var(--c-ink); }
-.party-coins { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 6px; }
-.party-coin { display: grid; justify-items: center; gap: 2px; }
-.party-coin-ic { width: 26px; height: 26px; border-radius: 50%; background: var(--coin-bg, var(--c-accent)); box-shadow: inset 0 0 0 2px var(--coin-ring, rgba(0, 0, 0, .25)); }
-.party-coin-gp .party-coin-ic { --coin-bg: #d9a93a; }
-.party-coin-sp .party-coin-ic { --coin-bg: #c9ccd2; }
-.party-coin-cp .party-coin-ic { --coin-bg: #b8743f; }
-.party-coin-pp .party-coin-ic { --coin-bg: #e6e9ef; }
-.party-coin-ep .party-coin-ic { --coin-bg: #cdbb79; }
-.party-coin b { font: var(--w-num) 17px/1 var(--f-num); color: var(--c-ink); }
-.party-coin small { font: 400 11.5px/1 var(--f-text); color: var(--c-ink-soft); }
-.party-mode { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
-.party-mode-b {
-  appearance: none; min-height: 48px; padding: 6px 8px; border-radius: var(--r-card); border: var(--frame);
-  background: none; color: var(--c-ink); font: 500 13.5px/1.2 var(--f-text);
-}
-.party-mode-b.is-on { background: var(--mode-on-bg, var(--cond-on-bg)); color: var(--mode-on-ink, var(--c-ink)); border-color: transparent; }
+.party-coins { display: flex; flex-wrap: wrap; gap: 6px 18px; }
 .party-coin-rows { display: flex; flex-direction: column; gap: 6px; }
 .party-coin-row { display: flex; align-items: center; gap: 6px; }
 .party-coin-n { flex: 1; min-width: 0; display: flex; flex-direction: column; font: var(--w-num) 17px/1.1 var(--f-num); color: var(--c-ink); }
 .party-coin-n b { font: var(--w-num) 18px/1.1 var(--f-num); }
 .party-coin-n small { font: 400 12px/1.2 var(--f-text); color: var(--c-ink-soft); }
-.party-step {
-  appearance: none; flex: none; min-width: 46px; min-height: 44px; border-radius: var(--r-card); border: var(--frame);
-  background: var(--card-bg); color: var(--c-ink); font: var(--w-num) 15px/1 var(--f-num);
-}
-.party-step:disabled { opacity: .35; }
 
 /* запасы */
 .party-stock { gap: 6px; padding: 10px; border-radius: var(--r-card); background: var(--card-bg); box-shadow: var(--card-shadow); }
 .party-stock .party-h { margin: 0; }
+.party-stock .party-add { margin-top: 2px; }
+.drawer .party-things { margin-bottom: 12px; }
 .party-empty { margin: 0; font: 400 13px/1.35 var(--f-text); color: var(--c-ink-soft); }
-.party-it { gap: 6px; }
-.party-it-n {
-  appearance: none; flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  padding: 6px 10px; border: var(--frame); border-radius: var(--r-card); background: none; color: var(--c-ink); text-align: left;
-  font: 500 14px/1.2 var(--f-text);
-}
-.party-it-n b { flex: none; font: var(--w-num) 15px/1 var(--f-num); color: var(--c-accent); }
-.party-take {
-  appearance: none; flex: none; min-height: 44px; padding: 6px 12px; border-radius: 999px; border: 0;
-  background: var(--go-bg); color: var(--go-ink); font: 600 13.5px/1.15 var(--f-text);
-}
-.drawer .party-take { width: 100%; margin-top: 10px; min-height: 48px; font-size: 15px; }
-.party-add {
-  appearance: none; min-height: 44px; border-radius: 999px; border: 1px dashed var(--c-line-strong); background: none;
-  color: var(--c-ink); font: 600 14px/1.2 var(--f-text);
-}
 
 /* журнал */
 .party-log { gap: 3px; padding: 0 2px; }
@@ -138,7 +100,6 @@
 
 /* приглашение */
 .party-big { margin: 4px 0 10px; text-align: center; font: var(--w-num) 40px/1.1 var(--f-num); letter-spacing: .1em; color: var(--c-accent); }
-.drawer .party-go { width: 100%; }
 .party-leave { margin-top: 18px !important; }
 
 /* дневник: бумага и корешок, как у левой шторки */
@@ -149,3 +110,4 @@
 @media (prefers-reduced-motion: reduce) { .party, .party-dim { transition: none; } }
 /* вкладка «Партия» под общей шапкой героя: занимает остаток окна, а не всю высоту */
 .sheet-pane > .hero-top + .party-tab { height: auto; padding-top: 4px; }
+.drawer .go + .party-h { margin-top: 14px; }

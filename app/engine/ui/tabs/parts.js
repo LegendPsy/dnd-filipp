@@ -5,10 +5,11 @@ import { markInto, markText } from '../marks.js';
 import { signed } from '../words.js';
 import { offers, AFTER_ROLL } from '../../core/offers.js';
 import { tipRow } from '../tips.js';
-import { nameNode, descLink, actRef } from '../desc.js';
+import { nameNode, descLink, descSheet, actRef } from '../desc.js';
 import { actRec } from '../../core/ctx.js';
 import { inspReroll } from '../../core/derive.js';
 import { explainTap } from '../roll-explain.js';
+import { advSwitch } from '../kit.js';
 
 /** @param {string} tag @param {string} [cls] @param {string} [text] */
 export function el(tag, cls, text) {
@@ -354,9 +355,9 @@ export function setMode(ctx, v) {
 const MODE_MAKE = new WeakMap();
 
 /**
- * Режим броска сменился сам: выбранные рукой преимущество или помеха действуют на один бросок и после него возвращаются
- * на «Обычный» (Алексей 2026-12-23); бросок отменили — режим вернулся. Ряды режима, что сейчас на экране, показывают
- * новый. Зовёт лист (sheet.js), окнам ничего делать не надо.
+ * Режим броска сменился сам: выбранные рукой преимущество или помеха действуют на один бросок и после него гаснут
+ * (Алексей 2026-12-23); бросок отменили — режим вернулся. Ряды режима, что сейчас на экране, показывают новый.
+ * Зовёт лист (sheet.js), окнам ничего делать не надо.
  * @param {ParentNode} root
  */
 export function modeRefresh(root) {
@@ -367,68 +368,40 @@ export function modeRefresh(root) {
 }
 
 /**
- * Режим броска (общий для всего листа): обычный, преимущество, помеха. Ставится в шторке броска.
- * Выбор рукой — на один бросок: после броска режим сам возвращается на «Обычный» (sheet.js, ctx.play). Преимущество
- * или помеху от состояния, заклинания или включённого умения считает ядро: они держатся, пока действует причина.
- * Включено умение «на следующий бросок» (Поток хаоса): «Преимущество» горит само, под переключателем — что включено
- * и «Отменить»; выбор другого режима тоже отменяет его (использование возвращается).
- * compact (левая шторка, где каждая точка высоты на счету): без строки под переключателем — имя умения мелко
- * в самой горящей кнопке, отмена — выбрать другой режим или нажать умение ещё раз.
- * @param {any} ctx @param {() => void} redo перерисовать шторку после выбора @param {{compact?: boolean}} [o]
+ * Режим броска героя (один на весь лист: левая шторка и окна): «Помеха | Преимущество» (kit.js advSwitch), не горит ни
+ * одна — бросок обычный. Выбор рукой — на один бросок: после броска режим сам гаснет (sheet.js, ctx.play).
+ * Преимущество или помеху от состояния, заклинания или включённого умения считает ядро: они держатся, пока действует
+ * причина. Включено умение «на следующий бросок» (Поток хаоса) — «Преимущество» горит само, под словом — чьё оно;
+ * второе нажатие или другая половина снимает умение, использование возвращается.
+ * @param {any} ctx @param {() => void} redo перерисовать шторку после выбора
+ * @param {{compact?: boolean}} [o] compact — левая шторка: без строк о костях к следующему броску (они на плитках усилений)
  */
 export function modeRow(ctx, redo, o = {}) {
   const wrap = el('div', 'mode-wrap');
-  const mode = el('div', 'row mode ft-mode');
-  mode.setAttribute('role', 'radiogroup');
   const armed = armedRolls(ctx);
   const auto = armed.reduce((s, a) => (a.adv && !s ? a.adv : s), 0);
-  /** Снять включённое «на следующий бросок». @param {(a: any) => boolean} which */
-  const drop = (which) => {
-    let did = false;
-    for (const a of armed.filter(which)) did = !ctx.play({ t: 'act.end', id: a.id }).no || did;
-    if (did) ctx.redraw();
-  };
-  // по шкале: хуже — обычно — лучше (образец «Дневника странника»)
-  for (const [v, n] of /** @type {[number, string][]} */ ([[-1, 'Помеха'], [0, 'Обычный'], [1, 'Преимущество']])) {
-    const b = btn('mode-b' + (v > 0 ? ' mode-adv' : v < 0 ? ' mode-dis' : ''), () => {
-      setMode(ctx, v);
-      redo();
-    });
-    b.textContent = n;
-    b.setAttribute('role', 'radio');
-    const by = armed.filter((a) => a.adv === v && v !== 0);
-    // выбранный рукой режим главнее; не выбран — горит включённое умением, иначе «Обычный»
-    const on = ctx.adv ? ctx.adv === v : auto ? auto === v : v === 0;
-    b.setAttribute('aria-checked', String(on));
-    if (on) b.classList.add('is-on');
-    if (on && auto === v && v !== 0 && !ctx.adv) {
-      b.classList.add('is-auto');
-      if (o.compact) {
-        // длинные или несколько названий: первое целиком (до двух строк), остальные числом
-        const names = by.map((a) => a.n);
-        const tag = el('small', 'mode-by', names[0] + (names.length > 1 ? ` +${names.length - 1}` : ''));
-        tag.title = names.join(', ');
-        b.textContent = '';
-        const word = el('span', 'mode-n', n);
-        b.append(word, tag);
-        // шрифты на телефонах разной ширины: если слово режима не влезло, мельчим до влезания (не меньше 8 px)
-        requestAnimationFrame(() => {
-          let px = parseFloat(getComputedStyle(word).fontSize) || 12;
-          while (word.scrollWidth > word.clientWidth + 0.5 && px > 8) { px -= 0.5; word.style.fontSize = px + 'px'; }
-        });
-      }
+  // выбранный рукой режим главнее; не выбран — горит включённое умением
+  const on = ctx.adv || auto;
+  const by = armed.filter((a) => a.adv === on);
+  wrap.append(advSwitch({ on, by: ctx.adv ? [] : by.map((a) => a.n) }, (v) => {
+    // горит от чужого действия, снять его нажатием нельзя: показать, что это и откуда
+    if (!v && on && !ctx.adv && !by.some((a) => a.own)) {
+      const a = by.find((x) => x.ref);
+      wrap.replaceWith(modeRow(ctx, redo, o));
+      if (a?.ref) descSheet(ctx, a.ref);
+      return;
     }
-    mode.append(b);
-  }
-  wrap.append(mode);
+    setMode(ctx, v);
+    redo();
+  }));
   MODE_MAKE.set(wrap, () => modeRow(ctx, redo, o));
-  if (o.compact) return wrap;
-  for (const a of armed) {
+  // кость к следующему броску (Указание) режимом не показать: своя строка, где есть место
+  if (!o.compact) for (const a of armed.filter((x) => !x.adv)) {
     const line = el('div', 'mode-armed');
     line.dataset.act = a.id;
     line.append(descLink(ctx, a.n, a.ref), el('span', '', a.what));
     if (a.own) {
-      const x = btn('mode-x', () => { drop((y) => y.id === a.id); redo(); });
+      const x = btn('mode-x', () => { if (!ctx.play({ t: 'act.end', id: a.id }).no) ctx.redraw(); redo(); });
       x.textContent = 'Отменить';
       line.append(x);
     }

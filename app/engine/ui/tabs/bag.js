@@ -10,6 +10,7 @@ import { castOf } from '../../format/hero.js';
 import { sellPrice, priceHint } from '../../core/things.js';
 import { coins, costWords, num, pounds, plural, roman, span, COIN_WORDS } from '../words.js';
 import { el, btn, useBtn, say, sayMarked } from './parts.js';
+import { stepBtn, softBtn } from '../kit.js';
 import { holdToPin, goLabel, askNeed, noLine, concAsk, saveWords, actSheet, actRollWords, useHead, useOne, useOneDone, blowCmd, blowNext, blowSteps } from './fight.js';
 import { loadOf } from '../../core/load.js';
 import { tipRow } from '../tips.js';
@@ -238,15 +239,12 @@ export function moneySheet(ctx) {
         n.append(el('b', '', num(have)), el('small', '', COIN_WORDS[k][2]));
         row.append(n);
         for (const d of [-10, -1, 1, 10]) {
-          const b = btn('bg-step', () => {
+          row.append(stepBtn(d, () => {
             const r = ctx.play({ t: 'money.add', [k]: Math.max(d, -have) || d });
             if (r.no) return;
             ctx.redraw();
             show();
-          });
-          b.textContent = d > 0 ? `+${d}` : `−${-d}`;
-          b.disabled = d < 0 && have === 0;
-          row.append(b);
+          }, { num: true, off: d < 0 && have === 0 }));
         }
         rows.append(row);
       }
@@ -363,14 +361,13 @@ export function compSheet(ctx) {
         if (x.have) row.append(el('span', 'bg-crow-ok', (x.have.n ?? 1) > 1 ? `в сумке: ${x.have.n}` : 'в сумке'));
         else {
           const acts = el('div', 'bg-crow-acts');
-          const put = btn('bg-mini', () => { if (putComp(ctx, x.rec)) { ctx.redraw(); show(); } });
-          put.textContent = 'Положить';
+          // те же слова, что в вопросе про компонент при накладывании (asks.js): дело одно
+          const put = softBtn('Уже есть', () => { if (putComp(ctx, x.rec)) { ctx.redraw(); show(); } });
           const plan = compPlan(ctx, x.rec);
-          const buy = btn('bg-mini bg-mini-gold', () => { if (buyComp(ctx, x.rec)) { ctx.redraw(); show(); } });
-          buy.textContent = `Купить за ${coins(x.rec.mat.gp, 'gp')}`;
+          const buy = softBtn(`Купить за ${coins(x.rec.mat.gp, 'gp')}`, () => { if (buyComp(ctx, x.rec)) { ctx.redraw(); show(); } });
           buy.disabled = !plan;
           acts.append(put, buy);
-          if (!plan) acts.append(el('small', 'bg-crow-why', 'Денег не хватает: если компонент уже есть, нажмите «Положить».'));
+          if (!plan) acts.append(el('small', 'bg-crow-why', 'Денег не хватает: если компонент уже есть, нажмите «Положить в сумку».'));
           row.append(acts);
         }
         list.append(row);
@@ -753,13 +750,11 @@ function countPart(box, { ctx, it, rec, uid, show, out }) {
   const have = it.n ?? 1;
   const step = rec?.qty && rec.qty > 1 ? Math.min(rec.qty, 10) : 1;
   for (const d of [-step, step]) {
-    const s = btn('bg-step', () => {
+    const s = stepBtn(d, () => {
       const r = ctx.play({ t: 'item.n', uid, n: have + d });
       if (r.no) { out.textContent = r.no.n; return; }
       ctx.redraw(); show();
-    });
-    s.textContent = d > 0 ? `+${d}` : `−${-d}`;
-    s.disabled = have + d < 1;
+    }, { off: have + d < 1, say: d < 0 ? 'Меньше' : 'Больше' });
     if (d < 0) cnt.append(s, el('b', 'bg-count-v', num(have)));
     else cnt.append(s);
   }
