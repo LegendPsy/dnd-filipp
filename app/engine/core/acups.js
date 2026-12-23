@@ -20,7 +20,7 @@ import { derive } from './derive.js';
 import { naturalSlot } from './wear.js';
 
 /** Ключи, которые меняют класс доспеха. */
-const AC_KEYS = new Set(['ac', 'ac.calc', 'ac.min']);
+const AC_KEYS = new Set(['ac', 'ac.calc', 'ac.natural', 'ac.min']);
 /** «По вам труднее попасть», но КД тот же. */
 const HARD_KEYS = new Set(['dis.attacked']);
 

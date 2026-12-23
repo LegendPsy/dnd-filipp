@@ -2,9 +2,22 @@
 // багбир, гоблин, хобгоблин, кобольд, орк, чистокровный юань-ти (тред E2). Сверено с dnd.su, тексты свои (E5).
 // Варианты тех же рас из «Мультивселенной Морденкайнена» (2022) в эту часть не входят: у них другие прибавки и особенности.
 
+import { weaponPick } from '../feats/parts.js';
 import { dark, resist, skills, sp, once } from './parts.js';
 
 const M = { size: 'medium', type: 'humanoid' };
+
+/**
+ * Раз в свой ход лишний урон, равный уровню, пока идёт преображение аасимара: атакой — после попадания, заклинанием — после урона.
+ * @param {string} id @param {string} n @param {string} t вид урона
+ */
+const lvlDmg = (id, n, t) => {
+  const note = 'раз в свой ход, одной цели атаки или заклинания';
+  return [
+    { id: `${id}-hit`, n: `${n}: урон`, cost: 'free', when: 'my-hit', if: 'turn:own', dmg: [{ d: 'lvl', t }], note },
+    { id: `${id}-spell`, n: `${n}: урон заклинанию`, cost: 'free', when: 'cast-dmg', if: 'turn:own', hook: 'extra-dmg', dmg: [{ d: 'lvl', t }], note },
+  ];
+};
 
 /** @type {any} */
 export const aasimar = {
@@ -26,7 +39,7 @@ export const aasimar = {
         id: 'radiant-soul', n: 'Сияющая душа', en: 'Radiant Soul',
         acts: [{
           id: 'radiant-soul', cost: 'action', at: 3, use: { n: 1, on: 'long' },
-          eff: { id: 'radiant-soul', dur: '1 min', mods: [{ k: 'speed.fly', v: 30 }] },
+          eff: { id: 'radiant-soul', dur: '1 min', mods: [{ k: 'speed.fly', v: 30 }], acts: lvlDmg('radiant-soul', 'Сияющая душа', 'rad') },
           note: 'раз в свой ход одной цели, которой вы нанесли урон атакой или заклинанием: дополнительный урон излучением, равный вашему уровню; прекратить можно бонусным действием',
         }],
       }],
@@ -37,7 +50,7 @@ export const aasimar = {
         id: 'radiant-consumption', n: 'Испускание сияния', en: 'Radiant Consumption',
         acts: [{
           id: 'radiant-consumption', cost: 'action', at: 3, use: { n: 1, on: 'long' },
-          eff: { id: 'radiant-consumption', dur: '1 min' },
+          eff: { id: 'radiant-consumption', dur: '1 min', acts: lvlDmg('radiant-consumption', 'Испускание сияния', 'rad') },
           note: 'яркий свет 10 футов и тусклый ещё 10; в конце каждого вашего хода вы и все в 10 футах получаете урон излучением, равный половине вашего уровня (вверх); раз в ход дополнительный урон излучением, равный вашему уровню; прекратить можно бонусным действием',
         }],
       }],
@@ -47,9 +60,9 @@ export const aasimar = {
       feats: [{
         id: 'necrotic-shroud', n: 'Саван смерти', en: 'Necrotic Shroud',
         acts: [{
-          id: 'necrotic-shroud', cost: 'action', at: 3, use: { n: 1, on: 'long' }, range: 10,
+          id: 'necrotic-shroud', cost: 'action', at: 3, use: { n: 1, on: 'long' }, range: 'self', area: { shape: 'sphere', size: 10 },
           save: { ab: 'cha', dc: '8 + pb + mod.cha' }, cond: [{ id: 'frightened', dur: '1 round' }],
-          eff: { id: 'necrotic-shroud', dur: '1 min' },
+          eff: { id: 'necrotic-shroud', dur: '1 min', acts: lvlDmg('necrotic-shroud', 'Саван смерти', 'necro') },
           note: 'существа в 10 футах, которые вас видят, пугаются до конца вашего следующего хода; раз в ход дополнительный урон некротической энергией, равный вашему уровню; прекратить можно бонусным действием',
         }],
       }],
@@ -91,7 +104,7 @@ export const goliath = {
       acts: [{ id: 'stones-endurance', cost: 'reaction', when: 'damage', use: { n: 1, on: 'short' }, roll: '1d12 + mod.con', hook: 'add-to-roll', note: 'уменьшить полученный урон на выпавшую сумму' }],
     },
     { id: 'goliath-powerful-build', n: 'Сильные руки', en: 'Powerful Build', mods: [{ k: 'carry.mul', v: 2 }] },
-    { ...resist('mountain-born', 'Рождённый в горах', 'Mountain Born', 'cold'), note: 'привыкли к высоте выше 20 000 футов и к холодному климату' },
+    { ...resist('mountain-born', 'Рождённый в горах', 'Mountain Born', 'cold'), note: 'привыкли к высоте, даже выше 20 000 футов' },
   ],
 };
 
@@ -115,7 +128,7 @@ export const lizardfolk = {
     { id: 'bite', n: 'Укус', en: 'Bite', mods: [{ k: 'unarmed.die', v: 6 }, { k: 'unarmed.type.pierce' }], note: 'безоружный удар укусом: колющий урон 1к6 + мод. Силы' },
     { id: 'cunning-artisan', n: 'Умелый ремесленник', en: 'Cunning Artisan', note: 'за короткий отдых из останков Маленького или большего зверя, конструкта, дракона, монстра или растения: щит, дубинка, метательное копьё или 1к4 дротиков или игл для духовой трубки' },
     { id: 'hold-breath', n: 'Задерживание дыхания', en: 'Hold Breath', note: 'можно не дышать 15 минут' },
-    { id: 'natural-armor', n: 'Природный доспех', en: 'Natural Armor', mods: [{ k: 'ac.calc', v: '13 + mod.dex' }], note: 'КД 13 + мод. Ловкости без доспеха или если он даёт меньше; щит прибавляется как обычно' },
+    { id: 'natural-armor', n: 'Природный доспех', en: 'Natural Armor', mods: [{ k: 'ac.natural', v: '13 + mod.dex' }], note: 'КД 13 + мод. Ловкости без доспеха или если он даёт меньше; щит прибавляется как обычно' },
     {
       id: 'hungry-jaws', n: 'Голодная пасть', en: 'Hungry Jaws',
       // VGM: бонусным действием особая атака укусом; попала — обычный урон и временные хиты (Телосложение, минимум 1)
@@ -155,8 +168,8 @@ export const triton = {
       id: 'control-air-and-water', n: 'Управление воздухом и водой', en: 'Control Air and Water',
       spells: [once('fog-cloud', 'cha', 1), once('gust-of-wind', 'cha', 3), once('wall-of-water', 'cha', 5)],
     },
-    { id: 'emissary-of-the-sea', n: 'Посланник моря', en: 'Emissary of the Sea', note: 'простые мысли можно передавать животным, дышащим под водой' },
-    { ...resist('guardians-of-the-depths', 'Стражи глубин', 'Guardians of the Depths', 'cold'), note: 'вы игнорируете негативные эффекты глубины и подводной среды' },
+    { id: 'emissary-of-the-sea', n: 'Посланник моря', en: 'Emissary of the Sea', note: 'простые мысли можно передавать зверям, дышащим водой; они понимают вас, но вы их не обязательно' },
+    resist('guardians-of-the-depths', 'Стражи глубин', 'Guardians of the Depths', 'cold'),
   ],
 };
 
@@ -171,7 +184,7 @@ export const bugbear = {
     skills('sneaky', 'Скрытность', 'Sneaky', ['stealth']),
     {
       id: 'surprise-attack', n: 'Внезапное нападение', en: 'Surprise Attack',
-      acts: [{ id: 'surprise-attack', cost: 'free', use: { n: 1, on: 'init' }, roll: '2d6', note: 'если цель застигнута врасплох и вы попали в свой первый ход в бою: ещё 2к6 урона того же вида' }],
+      acts: [{ id: 'surprise-attack', cost: 'free', when: 'my-hit', if: 'turn:own & target:surprised', use: { n: 1, on: 'init' }, dmg: [{ d: '2d6', t: 'weapon' }], note: 'раз за бой, в ваш первый ход: ещё 2к6 урона' }],
     },
   ],
 };
@@ -184,7 +197,8 @@ export const goblin = {
     dark('goblin'),
     {
       id: 'fury-of-the-small', n: 'Разъярённая мелкота', en: 'Fury of the Small',
-      acts: [{ id: 'fury-of-the-small', cost: 'free', use: { n: 1, on: ['short', 'long'] }, roll: 'lvl', note: 'когда вы наносите урон существу крупнее вас атакой или заклинанием: дополнительный урон, равный вашему уровню' }],
+      acts: [{ id: 'fury-of-the-small', cost: 'free', when: 'my-hit', if: 'target:bigger', use: { n: 1, on: ['short', 'long'] }, dmg: [{ d: 'lvl', t: 'weapon' }], note: 'урон существу крупнее вас атакой или заклинанием: ещё столько, каков ваш уровень' },
+        { id: 'fury-of-the-small-spell', n: 'Разъярённая мелкота: заклинанию', cost: 'free', when: 'cast-dmg', if: 'target:bigger', pay: [{ res: 'fury-of-the-small' }], hook: 'extra-dmg', dmg: [{ d: 'lvl', t: 'weapon' }], note: 'урон существу крупнее вас заклинанием: ещё столько, каков ваш уровень' }],
     },
     { id: 'nimble-escape', n: 'Шустрый побег', en: 'Nimble Escape', note: 'действие Отход или Засада — бонусным действием в каждый ваш ход' },
   ],
@@ -196,10 +210,10 @@ export const hobgoblin = {
   speed: { walk: 30 }, asi: { con: 2, int: 1 }, langs: ['common', 'goblin'],
   feats: [
     dark('hobgoblin'),
-    { id: 'martial-training', n: 'Боевая подготовка', en: 'Martial Training', mods: [{ k: 'prof.armor.light' }], note: 'владение двумя видами воинского оружия на выбор' },
+    { id: 'martial-training', n: 'Боевая подготовка', en: 'Martial Training', mods: [{ k: 'prof.armor.light' }], choose: [{ ...weaponPick('hobgoblin-weapons', 2, ['martial']), n: 'Два вида воинского оружия' }], note: 'владение двумя видами воинского оружия на выбор' },
     {
       id: 'saving-face', n: 'Сохранить лицо', en: 'Saving Face',
-      acts: [{ id: 'saving-face', cost: 'free', use: { n: 1, on: ['short', 'long'] }, note: 'если вы промахнулись, провалили проверку или спасбросок: бонус к броску, равный числу видимых союзников в 30 футах (не больше +5)' }],
+      acts: [{ id: 'saving-face', cost: 'free', when: ['miss', 'fail-check', 'fail-save'], use: { n: 1, on: ['short', 'long'] }, hook: 'add-to-roll', roll: 'n', upTo: { n: 5, ask: 'Сколько союзников видите в 30 футах?' }, note: 'если вы промахнулись, провалили проверку или спасбросок: бонус к броску, равный числу видимых союзников в 30 футах (не больше +5)' }],
     },
   ],
 };
@@ -207,7 +221,7 @@ export const hobgoblin = {
 /** @type {any} */
 export const kobold = {
   id: 'kobold', n: 'Кобольд', en: 'Kobold', book: 'vgm', size: 'small', type: 'humanoid',
-  speed: { walk: 30 }, asi: { dex: 2, str: -2 }, langs: ['common', 'draconic'],
+  speed: { walk: 30 }, asi: { dex: 2 }, langs: ['common', 'draconic'],
   feats: [
     dark('kobold'),
     {

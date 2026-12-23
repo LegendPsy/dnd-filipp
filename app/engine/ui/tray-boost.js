@@ -1043,16 +1043,19 @@ export function afterItems(ctx, roll, t, extra = {}, then) {
     const rr = sh.res?.[rid];
     const view = (sh.acts || []).find((/** @type {any} */ x) => x.id === o.id);
     const tx = view ? actText(view) : undefined;
+    // сколько прибавить, называет игрок («Сохранить лицо»: по 1 за союзника): каждое число — свой пункт
+    const nums = hook === 'add-to-roll' && o.need?.field === 'n' ? /** @type {number[]} */ (o.need.from) : [undefined];
     const what = next ? 'ещё одна атака, бросок откроется следом'
       : re ? (def?.advReroll ? 'перебросить к20 с преимуществом, берётся лучший' : 'если провал: перебросить к20, берётся новый')
       : hook === 'lucky' ? 'ещё к20, берётся больший'
         : hook === 'roll-pass' ? 'если провал: считать успехом'
           : hook === 'roll-twenty' ? 'если провал: на к20 считать 20'
             : `прибавить ${rollW(o.roll)}`;
-    out.push({
-      key: o.id, n: o.n, what, res: rr ? { id: rid, r: rr } : undefined, cost: payWords(def, sh, rid),
+    for (const v of nums) out.push({
+      key: v === undefined ? o.id : `${o.id}:${v}`, n: v === undefined ? o.n : `${o.n} +${v}`, what: v === undefined ? what : `прибавить ${v}`, res: rr ? { id: rid, r: rr } : undefined, cost: payWords(def, sh, rid),
       text: tx ? [tx.f || tx.s, tx.up].filter(Boolean).join('\n') : def?.note || '', src: view?.src,
-      cmd: re ? { t: 'reroll', roll, via: o.id } : next ? { t: 'use', act: o.id, ...(o.cmd?.opts ? { opts: o.cmd.opts } : {}) } : o.cmd,
+      cmd: re ? { t: 'reroll', roll, via: o.id } : next ? { t: 'use', act: o.id, ...(o.cmd?.opts ? { opts: o.cmd.opts } : {}) } : { t: 'use', ...o.cmd, ...(v === undefined ? {} : { opts: { ...o.cmd?.opts, n: v } }) },
+      ...(v === undefined ? {} : { way: String(v) }),
       ...(next ? { then } : {}),
       tile: view ? tileOf(ctx, { kind: 'act', act: view }) : undefined,
       throw: re || hook === 'lucky' || (hook === 'add-to-roll' && /d/.test(String(o.roll ?? ''))),

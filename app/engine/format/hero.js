@@ -102,6 +102,12 @@ export function onClassList(s, list, tce, adds) {
   return !!(s.lists?.includes(list) || (tce && s.listsOpt?.includes(list)) || adds.has(s.id));
 }
 
+/**
+ * Языки расы и разновидности; langsNot — язык, которого разновидность не знает (гругач не говорит на Общем).
+ * @param {any} race @param {any} sub @returns {string[]}
+ */
+export const raceLangs = (race, sub) => [...new Set([...(race?.langs || []), ...(sub?.langs || [])])].filter((l) => !sub?.langsNot?.includes(l));
+
 /** Больше этого не поднимет никакая вещь: характеристика 30 и гримуар на +3. */
 const PREP_TOP = { score: 30, more: 3 };
 

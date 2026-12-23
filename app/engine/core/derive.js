@@ -14,7 +14,7 @@
 import * as D from '../format/dict.js';
 import { evaluate, toDice, average, FormulaError } from '../format/formula.js';
 import { makeRules, Report } from '../format/check.js';
-import { walkHero, spellSlots, castOf, bookOf, alwaysPrepared, classAdds } from '../format/hero.js';
+import { walkHero, spellSlots, castOf, bookOf, alwaysPrepared, classAdds, raceLangs } from '../format/hero.js';
 import { isDiceF } from './rolls.js';
 import { otherRec, onMeEff } from './onme.js';
 import { bodyOf, castBody, bodySpell, bodyAct, bodyFeat, bodyMods, bodyShows, lookOf } from './forms.js';
@@ -578,7 +578,7 @@ export function derive(hero, rulesIn, opt = {}) {
     (kind === 'armor' ? profArmor : kind === 'weapon' ? profWeapon : tools).add(what);
   }
   /** @type {Set<string>} */
-  const langs = new Set([...(race?.langs || []), ...(sub?.langs || [])]);
+  const langs = new Set(raceLangs(race, sub));
   /** @type {Set<string>} */
   const skillProf = new Set(bg?.skills || []);
   for (const [cid, list] of w.picked) {
@@ -767,7 +767,22 @@ export function derive(hero, rulesIn, opt = {}) {
     /** @type {Array<{what:string, v:number, src?:any}>} */
     const parts = [];
     let base;
-    if (armorIt) {
+    // природный доспех (ac.natural): без доспеха и в доспехе, который даёт меньше; панцирь тортла доспехом не меняется вовсе
+    /** @type {{v: number, src: any}|null} */
+    let natural = null;
+    for (const e of bc ? [] : bag.get('ac.natural', undefined, hpOk)) {
+      const v = val(e);
+      if (!natural || v > natural.v) natural = { v, src: e.src };
+    }
+    // прибавка волшебного доспеха — часть этого доспеха: с природным доспехом она не складывается
+    const own = armorIt ? why('ac').filter((/** @type {any} */ x) => x.src?.uid === armorIt.it.uid) : [];
+    const worn = () => {
+      const a = armorIt.armor;
+      const cap = typeof a.dex === 'number' && a.cat === 'medium' ? Math.max(a.dex, most('ac.dex.medium') ?? 0) : a.dex;
+      return a.ac + (cap === true ? mod.dex : typeof cap === 'number' ? Math.min(mod.dex, cap) : 0) + own.reduce((/** @type {number} */ s, /** @type {any} */ x) => s + x.v, 0);
+    };
+    const skin = !!armorIt && !!natural && (flag('ac.armor.none') || natural.v > worn());
+    if (armorIt && !skin) {
       const a = armorIt.armor;
       // предел Ловкости в среднем доспехе может подняться (Мастер средних доспехов: 3 вместо 2)
       const cap = typeof a.dex === 'number' && a.cat === 'medium' ? Math.max(a.dex, most('ac.dex.medium') ?? 0) : a.dex;
@@ -781,12 +796,16 @@ export function derive(hero, rulesIn, opt = {}) {
       base = hide ?? 10 + mod.dex;
       /** @type {any} */
       let best = null;
-      for (const e of bag.get('ac.calc', undefined, hpOk)) {
+      for (const e of skin ? [] : bag.get('ac.calc', undefined, hpOk)) {
         const v = val(e);
         if (v > base) {
           base = v;
           best = e;
         }
+      }
+      if (natural && natural.v > base) {
+        base = natural.v;
+        best = natural;
       }
       parts.push(best ? { what: 'calc', v: base, src: best.src } : { what: hide === undefined ? 'unarmored' : 'hide', v: base });
     }
@@ -796,6 +815,7 @@ export function derive(hero, rulesIn, opt = {}) {
       parts.push({ what: 'shield', v: shieldIt.armor.ac, src: { uid: shieldIt.it.uid, id: shieldIt.it.id } });
     }
     for (const x of why('ac')) {
+      if (skin && own.some((/** @type {any} */ y) => y.src === x.src)) continue;
       v += x.v;
       parts.push({ what: 'mod', v: x.v, src: x.src });
     }

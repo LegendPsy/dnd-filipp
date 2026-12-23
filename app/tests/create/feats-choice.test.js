@@ -12,7 +12,9 @@ import { rules2014 } from '../../rules/2014/index.js';
 import { standInBundle, blankSorcerer } from '../rules/helpers.js';
 
 const real = rules2014();
-const pickRaces = (/** @type {string[]} */ ids) => real.races.filter((/** @type {any} */ r) => ids.includes(r.id));
+// уменьшение характеристики в настоящих расах отменили исправления к книгам, формат его понимает: кобольд здесь — с прежней Силой −2
+const races = real.races.map((/** @type {any} */ r) => (r.id === 'kobold' ? { ...r, asi: { dex: 2, str: -2 } } : r));
+const pickRaces = (/** @type {string[]} */ ids) => races.filter((/** @type {any} */ r) => ids.includes(r.id));
 
 /** Подставной набор: бумажные черты (боевой заклинатель, стихийный адепт, наблюдательный) + настоящие расы с выбором черты. */
 function bundle() {
@@ -45,7 +47,7 @@ test('формат: уменьшение больше чем на 2 или пр�
   assert.equal(e.length, 2, JSON.stringify(e));
 });
 
-test('кобольд: Ловкость +2 и Сила −2 в листе', () => {
+test('кобольд с прежним уменьшением: Ловкость +2 и Сила −2 в листе', () => {
   const h = hero((x) => { x.build.race = 'kobold'; });
   assert.deepEqual(errs(h), []);
   const s = derive(h, rules);

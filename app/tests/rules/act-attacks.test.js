@@ -52,6 +52,8 @@ const BOOK = {
   'thunder-gauntlets': { row: 'melee-weapon', cost: 'action' }, 'lightning-launcher': { row: 'ranged-weapon', cost: 'action' },
   // Ящеролюд (VGM): особая атака укусом бонусным действием; Кентавр (GGR): копыта бонусным действием после разбега
   'hungry-jaws': { row: 'melee-weapon', cost: 'bonus' }, charge: { row: 'melee-weapon', cost: 'bonus' },
+  // Минотавр (GGR): рога бонусным действием после Рывка; Длиннозуб (ERLW): клыки бонусным действием, пока форма изменена
+  'goring-rush': { row: 'melee-weapon', cost: 'bonus' }, 'longtooth-fangs': { row: 'melee-weapon', cost: 'bonus' },
   // Дампир (VRGR): клыки — простое рукопашное оружие, одна из атак действия Атака
   'vampiric-bite': { row: 'melee-weapon', cost: 'action' },
   // Мастер древкового оружия (PHB): бонусным действием удар другим концом, 1к4 дробящего

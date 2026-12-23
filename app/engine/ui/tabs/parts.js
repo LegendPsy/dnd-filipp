@@ -195,21 +195,24 @@ export function rerollOffer(ctx, box, roll, t = 'fail-save') {
     const rid = (ctx.sheet.acts || []).find((/** @type {any} */ a) => a.id === o.id)?.res || o.id;
     const rr = ctx.sheet.res?.[rid];
     const more = '';
-    const b = btn('cond-b rr-go', () => {
-      const r = ctx.play(re ? { t: 'reroll', roll, via: o.id } : o.cmd);
-      if (r.no) { b.replaceWith(el('p', 'roll-no', r.no.n)); return; }
-      const e = (ctx.hero.log || []).find((/** @type {any} */ x) => x.id === roll);
-      ctx.redraw();
-      const now = e ? `${e.total}${e.pass ? ', успех' : ''} (${diceText(e)})` : '';
-      b.replaceWith(el('p', 'gr-note', re ? `${o.n}: новый бросок ${now}. Берётся он, даже если хуже.` : `${o.n}: теперь ${now}.`));
-    });
-    b.textContent = re ? `Провалили? ${o.n}: перебросить${more}`
-      : hook === 'lucky' ? `${o.n}: ещё к20, возьмётся больший${more}`
-        : hook === 'roll-pass' ? `Провалили? ${o.n}: считать успехом${more}`
-          : hook === 'roll-twenty' ? `Провалили? ${o.n}: на к20 считать 20${more}`
-            : `${o.n}: прибавить ${rollWord(o.roll)}${more}`;
-    if (rr) b.append(resPipsEl(rid, rr));
-    box.append(b);
+    // сколько прибавить, называет игрок («Сохранить лицо»: по 1 за союзника): каждое число — своя кнопка
+    for (const v of hook === 'add-to-roll' && o.need?.field === 'n' ? /** @type {number[]} */ (o.need.from) : [undefined]) {
+      const b = btn('cond-b rr-go', () => {
+        const r = ctx.play(re ? { t: 'reroll', roll, via: o.id } : v === undefined ? o.cmd : { ...o.cmd, opts: { ...o.cmd?.opts, n: v } });
+        if (r.no) { b.replaceWith(el('p', 'roll-no', r.no.n)); return; }
+        const e = (ctx.hero.log || []).find((/** @type {any} */ x) => x.id === roll);
+        ctx.redraw();
+        const now = e ? `${e.total}${e.pass ? ', успех' : ''} (${diceText(e)})` : '';
+        b.replaceWith(el('p', 'gr-note', re ? `${o.n}: новый бросок ${now}. Берётся он, даже если хуже.` : `${o.n}: теперь ${now}.`));
+      });
+      b.textContent = re ? `Провалили? ${o.n}: перебросить${more}`
+        : hook === 'lucky' ? `${o.n}: ещё к20, возьмётся больший${more}`
+          : hook === 'roll-pass' ? `Провалили? ${o.n}: считать успехом${more}`
+            : hook === 'roll-twenty' ? `Провалили? ${o.n}: на к20 считать 20${more}`
+              : `${o.n}: прибавить ${v ?? rollWord(o.roll)}${more}`;
+      if (rr) b.append(resPipsEl(rid, rr));
+      box.append(b);
+    }
   }
   portentOffer(ctx, box, roll);
 }

@@ -623,7 +623,7 @@ export const HOOK_RUN = {
       if (!e || e.nat === undefined) c.no('none', 'Такого броска к20 в журнале нет');
       const when = /** @type {string[]} */ ([]).concat(a.when ?? []);
       // только к такому броску (Благословение бога войны — к броску атаки)
-      if (a.kinds && !a.kinds.includes(e.kind)) c.no('not-this', `«${a.n || a.id}» — только к броску атаки`);
+      if (a.kinds && !a.kinds.includes(e.kind)) c.no('not-this', `«${a.n || a.id}» — только ${a.kinds.includes('attack') ? 'к броску атаки' : 'к проверке навыка'}`);
       // Сл не названа (ok не записан) — провал решает игрок: ядро не мешает прибавить
       const isCheck = e.kind === 'check' || e.kind === 'skill';
       // спасбросок концентрации — тоже спасбросок
@@ -2643,6 +2643,8 @@ export function use(c, cmd) {
   // время хода; действие режима в том же бонусном действии, что и смена режима («Лунный феномен» при «Убывании и росте»)
   // атак оплачено столько, сколько назовёт игрок (Залп, Вихревая атака: по атаке на каждую цель) — до оплаты
   if (raw.grant?.n === 'n' && !(Number.isInteger(opts.n) && opts.n >= 1)) c.no('need', 'Сколько целей атакуете?', { need: { field: 'n', n: 'Сколько целей', from: range(1, 8) } });
+  // прибавку к броску называет игрок («Сохранить лицо»: по 1 за видимого союзника) — до оплаты
+  if (raw.upTo && !(Number.isInteger(opts.n) && opts.n >= 1 && opts.n <= raw.upTo.n)) c.no('need', raw.upTo.ask, { need: { field: 'n', n: raw.upTo.ask, from: range(1, raw.upTo.n) } });
   const sameBonus = raw.cost === 'bonus' && c.fight && st.turn.me && st.turn.used?.mode && raw.if === `mode:${st.turn.used.mode}`;
   if (sameBonus) delete st.turn.used.mode;
   // умение-атака ценой «действие» — одна из атак действия «Атака»: её ведёт сама команда attack

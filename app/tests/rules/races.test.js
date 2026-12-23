@@ -28,7 +28,7 @@ test('расы: id не повторяются, у каждой есть наз�
 const SUM = {
   dwarf: [2, { mountain: 2, hill: 1 }], elf: [2, { high: 1, wood: 1, drow: 1 }], halfling: [2, { lightfoot: 1, stout: 1 }],
   dragonborn: [3], gnome: [2, { forest: 1, rock: 1 }], 'half-orc': [3], goliath: [3], tabaxi: [3], firbolg: [3],
-  kenku: [3], lizardfolk: [3], triton: [3], bugbear: [3], goblin: [3], hobgoblin: [3], kobold: [0], 'yuan-ti-pureblood': [3],
+  kenku: [3], lizardfolk: [3], triton: [3], bugbear: [3], goblin: [3], hobgoblin: [3], kobold: [2], 'yuan-ti-pureblood': [3],
   vedalken: [3], loxodon: [3], minotaur: [3], centaur: [3], leonin: [3], satyr: [3], grung: [3], tortle: [3], locathah: [3],
 };
 
@@ -46,8 +46,8 @@ test('расы: суммы увеличений характеристик ра�
   }
   const hum = races.find((/** @type {any} */ r) => r.id === 'human');
   assert.deepEqual(hum.asi, { str: 1, dex: 1, con: 1, int: 1, wis: 1, cha: 1 });
-  // кобольд VGM: Ловкость +2 и Сила −2
-  assert.deepEqual(races.find((/** @type {any} */ r) => r.id === 'kobold').asi, { dex: 2, str: -2 });
+  // кобольд VGM: только Ловкость +2 (Силу −2 убрали исправления к книге)
+  assert.deepEqual(races.find((/** @type {any} */ r) => r.id === 'kobold').asi, { dex: 2 });
 });
 
 test('расы: герой с настоящей расой проходит проверку героя', () => {
