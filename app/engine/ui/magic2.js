@@ -42,14 +42,16 @@ import { roman, signed } from './words.js';
 import { itemSheet } from './tabs/bag.js';
 import { tabIcon } from './magic-tabs.js';
 import { srcRef, hasDesc, onName, descSheet } from './desc.js';
+import { openStock } from './tabs/character2.js';
 import { originOfFeat } from './origin.js';
 
 /** @typedef {import('./tile.js').Tile} Tile */
 /**
  * Плитка листа: что на ней (tile.js), что делает нажатие, класс и добавка окна.
  * @typedef {{t: Tile, tap: (e: Event) => void, cls: string, note?: string, lit?: boolean, alt?: string}} Cell
- * Группа: заголовок словами (имя, круг, остаток в желобке, тихая приписка; open — заголовок сам открывает описание) и плитки.
- * @typedef {{n: string, lvl?: number, res?: () => HTMLElement, small?: string, open?: () => void}} Head
+ * Группа: заголовок словами (имя, круг, остаток в желобке, тихая приписка; open — заголовок сам открывает описание;
+ * quiet — нажимается, но выглядит как обычный заголовок: ни стрелки, ни новой высоты) и плитки.
+ * @typedef {{n: string, lvl?: number, res?: () => HTMLElement, small?: string, open?: () => void, quiet?: boolean}} Head
  * @typedef {{key: string, head?: Head, cells: Cell[]}} Group
  * @typedef {{key: string, title: string, tab: string, note?: string, groups: Group[]}} Section
  */
@@ -104,7 +106,11 @@ export function magicSections(ctx) {
     const ref = p.acts.length ? undefined : srcRef(ctx, src);
     acts.push({
       key: `pool:${p.id}`,
-      head: { n: p.n, res: () => pips(p.left, p.max, 'pip-stone ' + resLook(p.id, src)), open: ref && hasDesc(ctx, ref) ? () => descSheet(ctx, ref) : undefined },
+      head: {
+        n: p.n, res: () => pips(p.left, p.max, 'pip-stone ' + resLook(p.id, src)),
+        // запас без кнопок читает своё умение; запас с кнопками — то же окно, что место запаса на «Персонаже»
+        ...(ref && hasDesc(ctx, ref) ? { open: () => descSheet(ctx, ref) } : { open: () => openStock(ctx, p.id), quiet: true }),
+      },
       cells: p.acts.map((/** @type {any} */ x) => actCell(x.a, p.id)),
     });
   }
@@ -139,13 +145,14 @@ export function magicSections(ctx) {
     const groups = [];
     const pact = m.pact?.n > 0 ? m.pact : null;
     // ячейки договора колдуна — свой запас на все круги: одной строкой над кругами
-    if (pact) groups.push({ key: 'pact', head: { n: 'Ячейки договора', small: `${roman(pact.lvl)} круга`, res: () => pips(pact.left, pact.n, 'pip-gem ' + resClass('slot')) }, cells: [] });
+    const slotsRead = { open: () => descSheet(ctx, 'rule:slots'), quiet: true };
+    if (pact) groups.push({ key: 'pact', head: { n: 'Ячейки договора', small: `${roman(pact.lvl)} круга`, res: () => pips(pact.left, pact.n, 'pip-gem ' + resClass('slot')), ...slotsRead }, cells: [] });
     for (const lvl of [...new Set(m.spells.map((x) => x.rec.lvl))]) {
       const slot = m.slots.find((/** @type {any} */ x) => x.lvl === lvl);
       groups.push({
         key: `c${lvl}`,
         head: lvl
-          ? { n: 'круг', lvl, res: slot ? () => pips(slot.left, slot.max, 'pip-gem ' + resClass('slot')) : undefined }
+          ? { n: 'круг', lvl, ...(slot ? { res: () => pips(slot.left, slot.max, 'pip-gem ' + resClass('slot')), ...slotsRead } : {}) }
           : { n: 'Заговоры', small: 'без ячеек' },
         cells: m.spells.filter((x) => x.rec.lvl === lvl).map((x) => ({
           t: tileOf(ctx, { kind: 'spell', rec: x.rec, sp: x.sp, srcs: x.srcs }), cls: 'm2-sp',
@@ -392,7 +399,7 @@ export function mountMagic2(app, ctx) {
 
   /** Заголовок группы. @param {Head} h */
   function headEl(h) {
-    const row = h.open ? btn('m2-gh is-open', h.open) : el('div', 'm2-gh');
+    const row = h.open ? btn(h.quiet ? 'm2-gh is-quiet' : 'm2-gh is-open', h.open) : el('div', 'm2-gh');
     const n = el('span', 'm2-gh-n');
     if (h.lvl) n.append(el('i', 'tk-lvl', roman(h.lvl)), ' ');
     n.append(h.n);
@@ -400,7 +407,7 @@ export function mountMagic2(app, ctx) {
     if (h.small) row.append(el('small', 'm2-gh-s', h.small));
     const res = h.res?.();
     if (res) { const well = el('span', 'm2-well'); well.append(res); row.append(well); }
-    if (h.open) row.append(el('span', 'm2-gh-go', '›'));
+    if (h.open && !h.quiet) row.append(el('span', 'm2-gh-go', '›'));
     return row;
   }
 
