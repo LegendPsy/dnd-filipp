@@ -711,7 +711,7 @@ export const COMMANDS = {
   // one — заклинание с несколькими лучами (Палящий луч): атаки не бросаются сразу, каждый луч — attack {ray: true}
   // ready — подготовить заклинание (Подготовка): условие словами; ячейка тратится сейчас, заклинание держится концентрацией.
   // held — выпустить подготовленное заклинание реакцией, когда условие случилось (ячейку не тратит, цели и броски — сейчас)
-  cast: { n: 'наложить заклинание', f: { spell: 'id', slot: 'int?', via: 'str?', meta: 'ids?', opts: 'obj?', one: 'bool?', ready: 'str?', held: 'bool?', res: 'str?', adv: 'int?', insp: 'bool?', yes: 'list?' } },
+  cast: { n: 'наложить заклинание', f: { spell: 'id', slot: 'int?', via: 'str?', meta: 'ids?', opts: 'obj?', one: 'bool?', ready: 'str?', held: 'bool?', res: 'str?', adv: 'int?', insp: 'bool?', yes: 'list?', quick: 'bool?' } },
   // Подготовка (действием): when — условие словами, what — attack | move | other (заклинание — cast {ready})
   ready: { n: 'подготовить действие', f: { when: 'str', what: 'str' } },
   // подготовленное перемещение или другое действие случилось (реакция); атака — attack {ready}, заклинание — cast {held}

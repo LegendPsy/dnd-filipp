@@ -17,7 +17,8 @@ import { askNeed, concAsk, rollAt } from './tabs/fight.js';
 import { tileOf, tileEl } from './tile.js';
 import { markPlace } from './place.js';
 import { isV2 } from './ver.js';
-import { abilityOf, modePair, rollSection, drawFoot, helpSheet, fit2 } from './side2.js';
+import { sideWay } from './side-way.js';
+import { abilityOf, abilityBlock, blocksNote, modePair, rollSection, drawFoot, helpSheet, fit2 } from './side2.js';
 const SOFT = {
     Проницательность: 'Проница\u00ADтельность', Внимательность: 'Внима\u00ADтельность', Телосложение: 'Тело\u00ADсложение',
     Запугивание: 'Запуги\u00ADвание', Выступление: 'Высту\u00ADпление', Акробатика: 'Акроба\u00ADтика', Спасбросок: 'Спас\u00ADбросок',
@@ -243,7 +244,9 @@ export function mountSide(app, ctx) {
         const n = f ? f : s;
         panel.classList.toggle('is-form', !!f);
         v2 = isV2();
+        const blocks = v2 && sideWay() === 'blocks';
         panel.classList.toggle('side2', v2);
+        panel.classList.toggle('is-blocks', blocks);
         body.classList.toggle('ft-new', v2);
         if (v2) {
             panel.classList.remove('is-two');
@@ -320,7 +323,7 @@ export function mountSide(app, ctx) {
                 if (m.why)
                     b.title = m.why;
             }
-            if (v2 && cmd.skill)
+            if (v2 && !blocks && cmd.skill)
                 b.append(abilityOf(cmd.ab, ABILITY_NAMES[(cmd.ab)]));
             b.append(val, nm);
             return b;
@@ -371,6 +374,8 @@ export function mountSide(app, ctx) {
             top.className = 's2-top';
             top.append(initB, modePair(ctx, () => { draw(); layout(); }));
             body.append(top);
+            if (blocks && f)
+                body.append(blocksNote(f.n));
         }
         else {
             const initW = el('span', 'side-init');
@@ -389,7 +394,7 @@ export function mountSide(app, ctx) {
             chk.setAttribute('aria-label', `Проверка: ${name} ${signed(check)}`);
             chk.dataset.score = String(n.scores[ab]);
             grid.append(chk);
-            const sv = rb('is-save', v2 ? name : 'Спасбросок', n.saves[ab].v, { t: 'roll.save', ab }, n.saves[ab].prof ? 1 : 0, `Спасбросок: ${name}`);
+            const sv = rb('is-save', v2 && !blocks ? name : 'Спасбросок', n.saves[ab].v, { t: 'roll.save', ab }, n.saves[ab].prof ? 1 : 0, `Спасбросок: ${name}`);
             sv.setAttribute('aria-label', `Спасбросок: ${name} ${signed(n.saves[ab].v)}`);
             grid.append(sv);
             const skills = [];
@@ -425,16 +430,20 @@ export function mountSide(app, ctx) {
                 },
             });
             if (v2) {
-                all2.chk.push(chk);
-                all2.sv.push(sv);
-                all2.sk.push(...skills);
+                if (blocks)
+                    body.append(abilityBlock(ab, name, [chk, sv, ...skills]));
+                else {
+                    all2.chk.push(chk);
+                    all2.sv.push(sv);
+                    all2.sk.push(...skills);
+                }
                 all2.help.push({ n: name, sub: tx.lead, open: abInfo });
                 continue;
             }
             box.append(infoBtn(`Что значит ${name}`, abInfo));
             p1.append(box);
         }
-        if (v2) {
+        if (v2 && !blocks) {
             body.append(rollSection('check', 'Характеристики', all2.chk, f === null || f === void 0 ? void 0 : f.n), rollSection('save', 'Спасброски', all2.sv), rollSection('skill', 'Навыки', all2.sk));
         }
         const poly = !!f && ((_h = (_g = ctx.rules.spells.get(f.via)) === null || _g === void 0 ? void 0 : _g.form) === null || _h === void 0 ? void 0 : _h.kind) === 'poly';
@@ -605,7 +614,7 @@ export function mountSide(app, ctx) {
                     const b = (body.querySelector('.side-boost'));
                     body.scrollTo({ top: panel.classList.contains('is-low') ? 0 : b.offsetTop - 8, behavior: 'smooth' });
                 },
-                help: () => helpSheet(ctx, (spec) => info.show(spec), all2.help.map((r) => ({ ...r, open: r.open }))),
+                help: () => helpSheet((spec) => info.show(spec), all2.help, blocks),
             });
             if (at)
                 body.scrollTop = at;

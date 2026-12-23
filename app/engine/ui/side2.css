@@ -53,6 +53,20 @@
 /* двойной бонус мастерства: кружок в кольце */
 .side2 .prof-2 { box-shadow: 0 0 0 1.5px #2b2535, 0 0 0 2.5px var(--c-accent); }
 
+/* порядок «Блоками» (side-way.js): блок — плитки одной характеристики на общей подложке; высоту плитки ставит
+   fitRows (side2.js): рядов тринадцать, на низком экране плитка ниже, чтобы все броски остались на первом экране */
+.is-blocks .s2-grid { gap: 2px 5px; }
+.is-blocks .s2-block { margin-top: 5px; border-radius: 7px; background: var(--side-ab-bg, rgba(255, 255, 255, .045)); box-shadow: 0 0 0 2px var(--side-ab-bg, rgba(255, 255, 255, .045)); }
+/* классов с запасом: общее «от 44 точек» в windows.css весит много, здесь до 44 дотягивают щели (::after) */
+.sheet .side.side2.is-blocks .side-r.side-r, .sheet .side.side2.is-blocks .s2-top > .s2-mode { height: var(--roll-h, var(--tile-h)); min-height: 0; }
+.sheet .is-blocks .side-r { padding-top: 2px; padding-bottom: 2px; }
+.sheet .side.side2.is-blocks .s2-mode > .mode-b { min-height: 0; }
+.side2.is-blocks .is-save .prof { width: 9px; height: 11px; }
+.is-blocks .is-save .side-r-t { letter-spacing: -.01em; }
+.is-blocks .s2-mode > .mode-b::after { content: ''; position: absolute; inset: -3px 0; }
+.is-blocks .side-r-t:not(.is-line) { line-height: 1; }
+.s2-blocks-h { margin-top: 3px; }
+
 /* усиления: общая плитка в две колонки, как в правой шторке; без своего свечения и рамки */
 .sheet .side2 .side-boost { display: block; margin: 12px 0 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
 .side2 .side-boost .s2-h { font-size: 18px; line-height: 1.2; }

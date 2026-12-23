@@ -790,7 +790,7 @@ export function derive(hero, rulesIn, opt = {}) {
                 if (ch.how === 'prepared' && !ch.use)
                     continue;
                 const innate = !lvl0 && (ch.use || ch.how === 'innate');
-                addSpell(id, { cls: o.cls, how: lvl0 ? 'cantrip' : innate ? 'innate' : 'known', by: ch.id, ab, res: !lvl0 && ch.use ? useKey(id, o.f.id) : undefined, from: o.kind, ...(ch.slots && !lvl0 ? { slots: true } : {}) });
+                addSpell(id, { cls: o.cls, how: lvl0 ? 'cantrip' : innate ? 'innate' : 'known', by: ch.id, ab, res: !lvl0 && ch.use ? useKey(id, o.f.id) : undefined, from: o.kind, ...(ch.slots && !lvl0 ? { slots: true } : {}), ...(ch.ritual ? { ritual: ch.ritual } : {}) });
             }
         }
         const ow = ownerOf(o);
@@ -808,7 +808,7 @@ export function derive(hero, rulesIn, opt = {}) {
             if (g.slots)
                 info.slots = true;
             if (g.ritual)
-                info.ritual = true;
+                info.ritual = g.ritual;
             if (g.self)
                 info.self = true;
             if (g.payAlt)

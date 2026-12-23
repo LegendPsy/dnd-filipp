@@ -38,11 +38,11 @@ export const cantrip = (id, ab) => /** @type {any} */ ({ id, how: 'known', ...(a
 
 /**
  * Выбор заклинаний черты.
- * @param {string} id @param {string} n @param {any} spells from.spells @param {{count?:number, ab?:string, use?:'long'|'short', slots?:boolean}} [o]
+ * @param {string} id @param {string} n @param {any} spells from.spells @param {{count?:number, ab?:string, use?:'long'|'short', slots?:boolean, ritual?:'only'}} [o]
  */
 export const spellPick = (id, n, spells, o = {}) => /** @type {any} */ ({
   id, n, from: { spells }, ...(o.count && o.count > 1 ? { count: o.count } : {}),
-  ...(o.ab ? { ab: o.ab } : {}), ...(o.use ? { use: { n: 1, on: o.use } } : {}), ...(o.slots ? { slots: true } : {}),
+  ...(o.ab ? { ab: o.ab } : {}), ...(o.use ? { use: { n: 1, on: o.use } } : {}), ...(o.slots ? { slots: true } : {}), ...(o.ritual ? { ritual: o.ritual } : {}),
 });
 
 /** Классы для «Посвящённого в магию», «Ритуального заклинателя», «Снайпера заклинаний»: список и характеристика. */

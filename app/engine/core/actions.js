@@ -8,6 +8,7 @@
 import * as D from '../format/dict.js';
 import { average } from '../format/formula.js';
 import { castOf } from '../format/hero.js';
+import { slotOwn, ritualOf, quickRitual, longCast, QUICK_RITUAL } from './ritual.js';
 import { actRec, d20Total, durSecs, durText } from './ctx.js';
 import { PACT_RES, attunedCount, inspReroll } from './derive.js';
 import { breakConc, concAfterRoll, condOff, damage, endAct, endOn, healBy, tempBy } from './life.js';
@@ -909,7 +910,7 @@ const SPELL_HOOKS = new Set(['chaos-bolt', 'absorb-elements']);
  * cast {spell, slot?, via?, meta?, opts?}.
  * via: 'slot' — ячейкой (по умолчанию для известных и подготовленных), 'res' — врождённое с ограничением (раса;
  * res: id запаса, если источников несколько),
- * 'ritual' — ритуалом (без ячейки, +10 минут, не в бою), 'free' — заговор или врождённое без ограничения.
+ * 'ritual' — ритуалом (без ячейки, +10 минут, не в бою; quick — «Быстрый ритуал» за обычное время), 'free' — заговор или врождённое без ограничения.
  * opts: self (наложено на себя), type (вид урона на выбор), comp (uid вещи-компонента с ценой), res (виды урона).
  * @param {Ctx} c @param {any} cmd
  */
@@ -962,7 +963,7 @@ export function cast(c, cmd) {
 
   const mine = sh.spells.filter((/** @type {any} */ s) => s.id === rec.id);
   // своё заклинание класса или врождённое, которое по книге можно и ячейками («Затронутый феями»)
-  const classOwn = (/** @type {any} */ s) => s.how !== 'innate' || !!s.slots;
+  const classOwn = slotOwn;
   /** @type {any} */
   let entry = null;
   let slot = rec.lvl;
@@ -989,11 +990,10 @@ export function cast(c, cmd) {
     }
     slot = c.viaAct.slot ?? rec.lvl;
   } else {
-    // ритуал прямо из книги заклинаний, без подготовки (волшебник: cast.ritual 'book')
+    // чем накладывается ритуалом; у волшебника — и прямо из книги, без подготовки (ritual.js)
+    const rit = via === 'ritual' ? ritualOf(sh, rules, rec) : null;
     const bookCls = rec.lvl > 0 ? sh.spellcasting.find((/** @type {any} */ x) => sh.book?.[x.cls]?.includes(rec.id)) : null;
-    if (!mine.length && bookCls && via === 'ritual' && rec.ritual && (castOf(rules, bookCls.cls, sh.subs[bookCls.cls])?.ritual === 'book' || sh.flags.ritualBook)) {
-      mine.push({ id: rec.id, cls: bookCls.cls, how: 'book', ab: bookCls.ab, dc: bookCls.dc, atk: bookCls.atk });
-    }
+    if (rit?.book) mine.push(rit.entry);
     if (!mine.length) {
       if (bookCls) c.no('not-prepared', rec.ritual ? `«${rec.n}» в книге, но не подготовлено. Подготовьте его после продолжительного отдыха или наложите ритуалом` : `«${rec.n}» в книге, но не подготовлено. Подготовьте его после продолжительного отдыха`, { go: 'rest.long' });
       const prepCls = sh.spellcasting.find((/** @type {any} */ x) => x.prep && rec.lists.includes(castOf(rules, x.cls, sh.subs[x.cls])?.list));
@@ -1006,10 +1006,10 @@ export function cast(c, cmd) {
     // врождённое «и ячейками тоже» без выбора: сначала бесплатный раз, пока он есть, потом ячейка
     const hasRes = mine.some((/** @type {any} */ s) => s.res);
     const freeLeft = mine.some((/** @type {any} */ s) => s.res && sh.res[s.res]?.left > 0);
-    via = via || (rec.lvl === 0 ? 'free' : mine.some(pactOwn) ? 'pact' : mine.some((/** @type {any} */ s) => s.how !== 'innate') ? 'slot' : freeLeft ? 'res' : mine.some(classOwn) ? 'slot' : hasRes ? 'res' : 'free');
+    via = via || (rec.lvl === 0 ? 'free' : cmd.slot === undefined && mine.every((/** @type {any} */ s) => s.ritual === 'only') ? 'ritual' : mine.some(pactOwn) ? 'pact' : mine.some((/** @type {any} */ s) => s.how !== 'innate') ? 'slot' : freeLeft ? 'res' : mine.some(classOwn) ? 'slot' : hasRes ? 'res' : 'free');
     switch (via) {
       case 'free':
-        entry = mine.find((/** @type {any} */ s) => rec.lvl === 0 || (s.how === 'innate' && !s.res));
+        entry = mine.find((/** @type {any} */ s) => rec.lvl === 0 || (s.how === 'innate' && !s.res && s.ritual !== 'only'));
         if (!entry) c.no('need-slot', `«${rec.n}» накладывается ячейкой`, { go: 'slot' });
         slot = entry.slot ?? rec.lvl;
         break;
@@ -1050,10 +1050,13 @@ export function cast(c, cmd) {
       }
       case 'ritual': {
         if (!rec.ritual) c.no('no-ritual', `«${rec.n}» не ритуал: только ячейкой`);
-        // Книга древних секретов (ritual.book): известное заклинание класса с пометкой ритуала — тоже ритуалом
-        entry = mine.find((/** @type {any} */ s) => classOwn(s) && (castOf(rules, s.cls, sh.subs[s.cls])?.ritual || s.ritual || (sh.flags.ritualBook && s.cls)));
+        entry = ritualOf(sh, rules, rec)?.entry;
         if (!entry) c.no('no-ritual', 'Класс героя не накладывает заклинания ритуалом');
-        if (c.fight) c.no('fight', 'Ритуал идёт на 10 минут дольше: в бою не успеть. Закончите бой', { go: 'fight.end' });
+        if (cmd.quick) {
+          const q = quickRitual(sh, { entry });
+          if (!q) c.no('no-ritual', 'Быстрого ритуала у героя нет: ритуал займёт на 10 минут дольше');
+          if (q.left <= 0) c.no('used', `«Быстрый ритуал» уже потрачен. Вернётся: ${onText(q.on)}`, { go: onGo(q.on) });
+        } else if (c.fight) c.no('fight', 'Ритуал идёт на 10 минут дольше: в бою не успеть. Закончите бой', { go: 'fight.end' });
         break;
       }
       default:
@@ -1173,7 +1176,7 @@ export function cast(c, cmd) {
     }
   }
   // время хода
-  if (!c.viaAct && via !== 'ritual') c.spend(time, { spell: { lvl: rec.lvl, time } });
+  if (!c.viaAct && (via !== 'ritual' || cmd.quick)) c.spend(time, { spell: { lvl: rec.lvl, time } });
 
   // компонент с ценой: вещь должна быть в сумке; золото не списывается (правило мастера и книга),
   // вещь тратится, только если заклинание её расходует
@@ -1217,6 +1220,10 @@ export function cast(c, cmd) {
     st.res = { ...(st.res || {}), [entry.res]: (st.res?.[entry.res] || 0) + 1 };
     c.emit('res.spend', { res: entry.res, n: 1 });
   }
+  if (via === 'ritual' && cmd.quick) {
+    st.res = { ...(st.res || {}), [QUICK_RITUAL]: (st.res?.[QUICK_RITUAL] || 0) + 1 };
+    c.emit('res.spend', { res: QUICK_RITUAL, n: 1 });
+  }
   if (via === 'alt') pay(c, entry.payAlt, { owner, opts: { slot }, name: rec.id });
 
   // подготовлено: ячейка потрачена, заклинание держится концентрацией (прежняя прерывается) до начала следующего хода
@@ -1234,6 +1241,8 @@ export function cast(c, cmd) {
   // концентрация и действующий эффект; заклинание волны без концентрации и на всю длительность
   const dur = c.viaAct?.dur ?? scaleDur(durBySlot(rec.eff, slot) ?? rec.eff?.dur ?? rec.dur, durMul);
   const conc = rec.conc && !surge && !c.viaAct?.noConc;
+  // наложение дольше действия само держится концентрацией: прежняя кончилась, даже если это заклинание её не требует
+  if (!conc && !c.viaAct && st.conc && longCast(rec, { ...cmd, via })) breakConc(c, 'new');
   if (conc) startConc(c, rec.id, slot || undefined);
   if (rec.hook === 'absorb-elements') {
     if (!opts.type || !D.DAMAGE[opts.type]) c.no('need', 'Какой вид урона поглотить?', { need: { field: 'type', n: 'Вид урона', from: ['acid', 'cold', 'fire', 'elec', 'snd'] } });

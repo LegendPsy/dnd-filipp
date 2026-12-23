@@ -3,7 +3,8 @@
 import { el, btn, say, sayMarked } from './tabs/parts.js';
 import { formNow } from './form.js';
 import { roman, spellFacts } from './words.js';
-import { openPinned, actLabel, COST_WORDS } from './tabs/fight.js';
+import { openPinned, spellSheet, actLabel, COST_WORDS } from './tabs/fight.js';
+import { castWays } from '../core/gather.js';
 import { tile, costSign, spendsSelf } from './tile.js';
 import { markPlace } from './place.js';
 import { resClass, resLook } from './res.js';
@@ -199,7 +200,7 @@ function bookSection(ctx, m) {
             tiles: m.book.filter((b) => b.rec.lvl === lvl).map((b) => bookRow(ctx, b)),
         });
     }
-    return { key: 'book', title: 'Книга заклинаний', tab: 'Книга', kind: 'book', groups, note: `Записаны, но не подготовлены: ${m.book.length}. Ритуалы можно наложить прямо из книги.` };
+    return { key: 'book', title: 'Книга заклинаний', tab: 'Книга', kind: 'book', groups, note: `Записаны, но не подготовлены: ${m.book.length}. Ритуалы можно провести прямо из книги, готовить их не нужно.` };
 }
 function circleGroups(ctx, m, list) {
     const groups = [];
@@ -260,10 +261,14 @@ function bookRow(ctx, b, lvl) {
     return row;
 }
 export function bookSheet(ctx, rec) {
+    if (castWays(ctx.sheet, ctx.rules, rec.id).length) {
+        spellSheet(ctx, { rec, sp: null }, { book: true });
+        return;
+    }
     const f = spellFacts(rec);
     const t = spellTexts[rec.id];
     ctx.drawer.show({
-        title: rec.n, sub: [`${roman(rec.lvl)} круг`, 'в книге, не подготовлено', rec.conc && isV2() ? 'концентрация' : '', rec.ritual ? 'ритуал' : ''].filter(Boolean).join(' · '),
+        title: rec.n, sub: [`${roman(rec.lvl)} круг`, 'в книге, не подготовлено', rec.conc && isV2() ? 'концентрация' : ''].filter(Boolean).join(' · '),
         body: (box) => {
             const facts = el('dl', 'tk-facts');
             for (const [k, v] of [['Время', f.time], ['Дальность', f.range], ['Длительность', f.dur], ['Компоненты', f.comp]])
@@ -276,7 +281,7 @@ export function bookSheet(ctx, rec) {
                 sayMarked(box, t.s);
             if (t === null || t === void 0 ? void 0 : t.up)
                 sayMarked(box, t.up);
-            say(box, rec.ritual ? 'Можно наложить ритуалом прямо из книги: на 10 минут дольше, ячейка не тратится. Подготовить — после продолжительного отдыха.' : 'Подготовить его можно после продолжительного отдыха.');
+            say(box, 'Подготовить его можно после продолжительного отдыха.');
         },
     });
 }

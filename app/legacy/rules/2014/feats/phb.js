@@ -107,7 +107,7 @@ export const phb = [
                 from: {
                     opts: CASTER_CLASSES.map(([cls, n, ab]) => ({
                         id: `ritual-caster-${cls}`, n, data: { ab },
-                        choose: [spellPick(`ritual-caster-${cls}-rituals`, 'Два ритуала 1 круга', { lists: [cls], lvl: [1], ritual: true }, { count: 2, ab })],
+                        choose: [spellPick(`ritual-caster-${cls}-rituals`, 'Два ритуала 1 круга', { lists: [cls], lvl: [1], ritual: true }, { count: 2, ab, ritual: 'only' })],
                     })),
                 },
             }],

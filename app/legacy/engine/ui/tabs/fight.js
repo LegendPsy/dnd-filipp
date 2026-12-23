@@ -15,7 +15,7 @@ import { slotsSheet } from '../fix.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
 import { SPELL_GIST } from '../../../texts/ru/spells/gist.js';
 import { actText } from '../../../texts/ru/describe.js';
-import { signed, plural, roman, spellFacts, span, SPAN_WORDS } from '../words.js';
+import { signed, plural, roman, minsWords, spellFacts, span, SPAN_WORDS } from '../words.js';
 import { PROPS, dice } from './bag.js';
 import { el, btn, useBtn, say, sayMarked, modeRow, heroPic, rerollOffer, fitLabels, soft, warnNote } from './parts.js';
 import { castFlow, castWords, spellCost, spellReady, spendMarkOf } from './charges.js';
@@ -28,6 +28,7 @@ import { icon, lineIcon } from '../icons.js';
 import { resKind, resLook, costPips, resPipsEl, leftOf, SPENT_WORDS, backWords, timesWords } from '../res.js';
 import { dmgMark, markHead, concSign } from '../marks.js';
 import { castWays } from '../../core/gather.js';
+import { longCast, ritualMins } from '../../core/ritual.js';
 import { evaluate } from '../../format/formula.js';
 import { tierOf, inspReroll } from '../../core/derive.js';
 import { raceGlyph } from '../race-signs.js';
@@ -38,7 +39,7 @@ import { tabIcon } from '../magic-tabs.js';
 import { placeAsk } from '../cards.js';
 import { fightPlaces, fightAttacks, fightMore, fightSpell, attackCost, heldWeapon, grantOk } from '../../core/places.js';
 import { fillPlace, needRows, fitPlaces, hintAlts, fitHints, wholeWords } from '../place.js';
-import { COST_WORDS, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, actN, itemVerb, actHint, tile, tileOf, tileEl, tilePay, payMarks, isAuto, autoMark, marksOf, raceSign } from '../tile.js';
+import { COST_WORDS, RITUAL_WAIT, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, actN, itemVerb, actHint, tile, tileOf, tileEl, tilePay, payMarks, isAuto, autoMark, marksOf, raceSign } from '../tile.js';
 export { COST_WORDS, dmgWord, costOpen, costSign, spellLack, spellGist, isAuto, autoMark } from '../tile.js';
 const dd = (d) => dice(d);
 export const AB_SAVE = { str: 'Силы', dex: 'Ловкости', con: 'Телосложения', int: 'Интеллекта', wis: 'Мудрости', cha: 'Харизмы' };
@@ -1192,7 +1193,7 @@ function concStarts(ctx, cmd) {
         const rec = ctx.rules.spells.get(cmd.spell);
         if (cmd.ready)
             return `Подготовка: ${(rec === null || rec === void 0 ? void 0 : rec.n) || cmd.spell}`;
-        return (rec === null || rec === void 0 ? void 0 : rec.conc) ? rec.n || cmd.spell : '';
+        return (rec === null || rec === void 0 ? void 0 : rec.conc) || longStart(ctx, cmd) ? rec.n || cmd.spell : '';
     }
     if (cmd.t === 'use') {
         const raw = (_a = ctx.rules.acts.get(cmd.act)) === null || _a === void 0 ? void 0 : _a.a;
@@ -1209,12 +1210,19 @@ function concStarts(ctx, cmd) {
     }
     return '';
 }
+const longStart = (ctx, cmd) => {
+    const rec = ctx.rules.spells.get(cmd.spell);
+    return !!rec && !cmd.act && longCast(rec, cmd);
+};
+const castSpan = (rec, cmd) => (cmd.via === 'ritual' && !cmd.quick ? minsWords(ritualMins(rec)) : spellFacts(rec).time);
 export function concAsk(ctx, out, cmd, go, _back) {
     const st = ctx.hero.state || {};
     const nw = st.conc ? concStarts(ctx, cmd) : '';
     if (!nw)
         return false;
     const old = concName(ctx);
+    const rec = cmd.t === 'cast' ? ctx.rules.spells.get(cmd.spell) : null;
+    const long = !!rec && !rec.conc && longStart(ctx, cmd);
     const same = old === nw;
     const row = (n, h, cls) => {
         const r = el('div', `ft-conc-row ${cls}`);
@@ -1228,12 +1236,14 @@ export function concAsk(ctx, out, cmd, go, _back) {
         body.append(row(old, 'держите сейчас · закончится', 'is-old'), el('p', 'drawer-foot', `Держать можно только одно. Наложите «${nw}» заново — прежняя закончится, новая начнётся с полной длительностью.`));
     }
     else {
-        body.append(row(old, 'держите сейчас · закончится', 'is-old'), el('div', 'ft-conc-arrow', '↓'), row(nw, 'новое, тоже с концентрацией', 'is-new'), el('p', 'drawer-foot', `Держать можно только одно. Сделаете «${nw}» — и «${old}» закончится.`));
+        body.append(row(old, 'держите сейчас · закончится', 'is-old'), el('div', 'ft-conc-arrow', '↓'), row(nw, long ? `концентрация, пока накладываете: ${castSpan(rec, cmd)}` : 'новое, тоже с концентрацией', 'is-new'), el('p', 'drawer-foot', long
+            ? `Заклинание дольше одного действия накладывают, не отвлекаясь: «${old}» в это время не удержать, оно закончится.`
+            : `Держать можно только одно. Сделаете «${nw}» — и «${old}» закончится.`));
     }
     notice(out, {
-        title: same ? `Наложить «${nw}» заново?` : 'Сменить концентрацию?',
+        title: same ? `Наложить «${nw}» заново?` : long ? `Отпустить «${old}»?` : 'Сменить концентрацию?',
         body,
-        yes: same ? 'Наложить заново' : `Сменить на «${nw}»`,
+        yes: same ? 'Наложить заново' : long ? `Отпустить и наложить «${nw}»` : `Сменить на «${nw}»`,
         no: same ? 'Оставить прежнюю' : `Оставить «${old}»`,
         onYes: go,
     });
@@ -3472,6 +3482,8 @@ export function withList(ctx, rec) {
     var _a, _b;
     const list = [];
     const seen = new Set();
+    const ways = castWays(ctx.sheet, ctx.rules, rec.id);
+    const rite = ways.length > 0 && ways.every((w) => w.via === 'ritual');
     for (const v of ctx.sheet.acts || []) {
         if (seen.has(v.id))
             continue;
@@ -3483,7 +3495,7 @@ export function withList(ctx, rec) {
             continue;
         seen.add(v.id);
         const key = meta ? v.id.slice(3) : v.id;
-        const cmd = { t: 'cast', spell: rec.id, ...(rec.lvl ? { slot: rec.lvl } : {}), ...(meta ? { meta: [key] } : { opts: { with: [v.id] } }) };
+        const cmd = { t: 'cast', spell: rec.id, ...(rite ? { via: 'ritual' } : rec.lvl ? { slot: rec.lvl } : {}), ...(meta ? { meta: [key] } : { opts: { with: [v.id] } }) };
         let no;
         try {
             no = apply(ctx.hero, cmd, ctx.rules, { src: () => 0 }).no;
@@ -3545,7 +3557,7 @@ function withPicked(cmd, p) {
     return c;
 }
 export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m;
     const wrap = el('div', 'tk-cast');
     const out = el('div', 'ft-note');
     const pre = el('div', 'app-notice-pre');
@@ -3654,7 +3666,7 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
     const ways = castWays(sh, ctx.rules, rec.id).filter((w) => {
         var _a, _b;
         return !(mode.prep && (w.via === 'act' || w.via === 'ritual' || w.via === 'alt'))
-            && !(w.via === 'ritual' && inFight)
+            && !(w.via === 'ritual' && !w.quick && inFight)
             && !(w.via === 'alt' && !w.ok && ((_a = w.left) !== null && _a !== void 0 ? _a : 0) >= ((_b = w.price) !== null && _b !== void 0 ? _b : 1));
     });
     if (!rec.lvl) {
@@ -3739,8 +3751,13 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
             const sub = w.price ? `Потратится ${w.price} ${plural(w.price, 'заряд', 'заряда', 'зарядов')} вещи.${left}` : `Свойство вещи.${left}`;
             way(mark, String(w.n), sub, { t: 'cast', spell: rec.id, act: (w.cmd).act });
         }
-        for (const w of waysOf('ritual'))
-            way(el('i', 'way-inf', '◷'), w.n === 'ритуалом' ? 'Ритуалом' : 'Ритуалом из книги', 'Без ячейки, но на 10 минут дольше.', w.cmd);
+        for (const w of waysOf('ritual')) {
+            const r = w.quick && w.res ? (_m = sh.res) === null || _m === void 0 ? void 0 : _m[w.res] : null;
+            if (r)
+                way(resPipsEl((w.res), r), 'Быстрым ритуалом', `Ячейка не тратится, время обычное: ${spellFacts(rec).time}. ${leftOf(r.left, r.max)}. ${backWords(r)}`.trim(), w.cmd);
+            else
+                way(el('i', 'way-inf', '◷'), w.n === 'ритуалом' ? 'Ритуалом' : 'Ритуалом из книги', `Ячейка не тратится. Займёт ${minsWords(ritualMins(rec))}.`, w.cmd);
+        }
         const spendMark = () => {
             var _a, _b, _c, _d, _e;
             if (ok.some((x) => x.left)) {
@@ -3765,14 +3782,29 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
             return null;
         };
         if (ways.some((w) => w.ok && (w.via !== 'slot' || ok.some((x) => x.left)))) {
+            const live = ways.filter((w) => w.ok);
+            const rite = live.length === 1 && live[0].via === 'ritual' && !live[0].quick ? live[0] : null;
             wrap.append(useBtn(() => {
                 var _a;
+                if (rite) {
+                    const body = el('div', 'app-notice-pick');
+                    body.append(pre, el('p', 'drawer-foot', `Займёт ${minsWords(ritualMins(rec))}. Ячейка не тратится, круг свой: ${roman(rec.lvl)}, усилить нельзя. Всё это время нужно не отвлекаться: собьют концентрацию — ритуал не выйдет.`));
+                    card = notice(wrap, { title: `Провести ритуал «${rec.n}»?`, body, yes: 'Провести ритуал', no: 'Не сейчас', onYes: () => send(rite.cmd), onNo: () => { card = null; } });
+                    return;
+                }
                 const body = el('div', 'app-notice-pick');
                 (_a = pick.querySelector('.slot-pick-t')) === null || _a === void 0 ? void 0 : _a.remove();
                 body.append(pre, pick);
                 card = notice(wrap, { title: `${mode.prep ? 'Чем подготовить' : 'Чем наложить'} «${rec.n}»?`, body, onNo: () => { card = null; } });
-            }, { label: mode.prep ? 'Подготовить' : undefined, mark: spendMark(), say: 'потратится ячейка или запас, выбор в окошке' }));
+            }, { label: mode.prep ? 'Подготовить' : undefined, mark: rite ? null : spendMark(), say: rite ? 'провести ритуал, ячейка не тратится' : 'потратится ячейка или запас, выбор в окошке' }));
         }
+    }
+    const all = wrap.childElementCount || !inFight ? [] : castWays(sh, ctx.rules, rec.id);
+    if (all.length && all.every((w) => w.via === 'ritual' && !w.quick)) {
+        const p = el('p', 'ft-note ft-lack');
+        noLine(ctx, p, RITUAL_WAIT, () => { wrap.remove(); out.remove(); castButtons(ctx, box, rec, sp, done, more, mode); });
+        wrap.append(p);
+        return;
     }
     if (!wrap.childElementCount) {
         const resOnly = ways.length > 0 && ways.every((w) => w.via === 'res');
@@ -3888,9 +3920,13 @@ export function spellSheet(ctx, x, mode = {}) {
     var _a, _b;
     const { rec, sp } = x;
     const f = spellFacts(rec, (_b = (_a = ctx.sheet.attacks) === null || _a === void 0 ? void 0 : _a.find((a) => a.with === rec.id)) === null || _b === void 0 ? void 0 : _b.far);
+    const ways = mode.held ? [] : castWays(ctx.sheet, ctx.rules, rec.id);
+    const rite = ways.length > 0 && ways.every((w) => w.via === 'ritual') ? `ритуал, ${minsWords(ritualMins(rec))}` : '';
+    if (rite)
+        f.time = rite;
     ctx.drawer.push({
-        title: rec.n, sub: [mode.held ? 'подготовленное заклинание' : '', rec.lvl ? `${roman(rec.lvl)} круг` : 'заговор', mode.held ? COST_WORDS.reaction : COST_WORDS[rec.time] || f.time, rec.conc ? 'концентрация' : ''].filter(Boolean).join(' · '),
-        marks: mode.held ? [] : marksOf(ctx, { kind: 'spell', rec, sp, srcs: x.srcs }),
+        title: rec.n, sub: [mode.held ? 'подготовленное заклинание' : mode.book ? 'в книге, не подготовлено' : '', rec.lvl ? `${roman(rec.lvl)} круг` : 'заговор', mode.held ? COST_WORDS.reaction : rite || COST_WORDS[rec.time] || f.time, rec.conc ? 'концентрация' : ''].filter(Boolean).join(' · '),
+        marks: mode.held ? [] : marksOf(ctx, mode.book ? { kind: 'book', rec } : { kind: 'spell', rec, sp, srcs: x.srcs }),
         body: (box) => {
             var _a, _b;
             const facts = el('dl', 'tk-facts');
@@ -3907,26 +3943,31 @@ export function spellSheet(ctx, x, mode = {}) {
                 sayMarked(box, t.s);
             if (t === null || t === void 0 ? void 0 : t.up)
                 sayMarked(box, t.up);
+            if (mode.book)
+                say(box, 'Сейчас его можно провести ритуалом прямо из книги. Чтобы накладывать ячейкой, подготовьте его после продолжительного отдыха.');
             const flow = el('div', 'ft-flow');
             actsOf(box).append(flow);
-            (_a = ctx.useFlow) === null || _a === void 0 ? void 0 : _a.call(ctx, flow, { name: rec.n, tile: useHead(tileOf(ctx, { kind: 'spell', rec, sp }), 'spell:' + rec.id) });
+            (_a = ctx.useFlow) === null || _a === void 0 ? void 0 : _a.call(ctx, flow, { name: rec.n, tile: useHead(tileOf(ctx, mode.book ? { kind: 'book', rec } : { kind: 'spell', rec, sp }), 'spell:' + rec.id) });
             useMark(flow, true);
             delete flow.dataset.surge;
             const fl = ((_b = rec.eff) === null || _b === void 0 ? void 0 : _b.foe) ? foeLine(ctx) : '';
             if (fl)
                 flow.append(el('p', 'drawer-foot', fl));
             castButtons(ctx, flow, rec, sp, (r, cmd) => {
-                var _a, _b, _c;
-                const slot = (_a = r.out.cast) === null || _a === void 0 ? void 0 : _a.slot;
-                flow.replaceChildren(el('p', 'ft-note', `${rec.n}: ${mode.held ? 'выпущено' : 'наложено'}${slot ? `, ${mode.held ? '' : 'ячейка '}${roman(slot)} круг${mode.held ? '' : 'а'}` : ''}.${rollsLine(ctx, r)}`));
+                var _a, _b;
+                const { slot, via } = r.out.cast || {};
+                const how = mode.held ? `выпущено${slot ? `, ${roman(slot)} круг` : ''}`
+                    : via === 'ritual' ? `ритуал проведён${cmd.quick ? '' : ` за ${minsWords(ritualMins(rec))}`}, ячейка не потрачена`
+                        : `наложено${slot ? (via === 'slot' || via === 'pact' ? `, ячейка ${roman(slot)} круга` : `, ${roman(slot)} круг`) : ''}`;
+                flow.replaceChildren(el('p', 'ft-note', `${rec.n}: ${how}.${rollsLine(ctx, r)}`));
                 useMark(flow, false);
-                if ((_b = r.out.cast) === null || _b === void 0 ? void 0 : _b.surgeAsk) {
+                if ((_a = r.out.cast) === null || _a === void 0 ? void 0 : _a.surgeAsk) {
                     if (inWin(flow))
                         flow.dataset.surge = '1';
                     else
                         flow.append(surgeAsk(ctx));
                 }
-                if ((_c = r.out.cast) === null || _c === void 0 ? void 0 : _c.grant)
+                if ((_b = r.out.cast) === null || _b === void 0 ? void 0 : _b.grant)
                     grantAtks(ctx, flow, r.out.cast.grant);
                 useTail(ctx, flow, false);
             }, undefined, mode);

@@ -5,6 +5,7 @@ import { SPELL_GIST } from '../../texts/ru/spells/gist.js';
 import { evaluate } from '../format/formula.js';
 import { tierOf } from '../core/derive.js';
 import { castWays, spendsOf } from '../core/gather.js';
+import { slotOwn } from '../core/ritual.js';
 import { poolUsers } from '../core/places.js';
 import { roman, spellFacts, plural } from './words.js';
 import { el, btn } from './tabs/parts.js';
@@ -53,6 +54,7 @@ export function costSign(cost) {
     return s;
 }
 export const POINTS_FOR_SLOT = ({ 1: 2, 2: 3, 3: 5, 4: 6, 5: 7 });
+export const RITUAL_WAIT = { n: 'Ритуал идёт на 10 минут дольше обычного: в бою не успеть. Проведите его, когда бой закончится.', go: 'fight.end' };
 export function spellLack(ctx, rec, sp) {
     var _a, _b, _c, _d, _e;
     if (!(rec === null || rec === void 0 ? void 0 : rec.lvl))
@@ -63,9 +65,12 @@ export function spellLack(ctx, rec, sp) {
     if (!mine.length)
         return null;
     const inFight = !!((_b = (_a = ctx.hero) === null || _a === void 0 ? void 0 : _a.state) === null || _b === void 0 ? void 0 : _b.turn);
-    if (castWays(s, ctx.rules, rec.id).some((w) => w.ok && !(w.via === 'ritual' && inFight)))
+    const ways = castWays(s, ctx.rules, rec.id);
+    if (ways.some((w) => w.ok && !(w.via === 'ritual' && !w.quick && inFight)))
         return null;
-    const bySlot = mine.some((x) => x.how !== 'innate' || x.slots);
+    if (ways.length && ways.every((w) => w.via === 'ritual'))
+        return RITUAL_WAIT;
+    const bySlot = mine.some(slotOwn);
     if (!bySlot)
         return { n: 'Бесплатный раз уже потрачен. Он вернётся после долгого отдыха на «Персонаже».', go: 'rest.long' };
     const top = Math.max(0, ...(s.slots || []).filter((y) => y.max > 0).map((y) => y.lvl), ((_c = s.pact) === null || _c === void 0 ? void 0 : _c.lvl) || 0);
@@ -284,11 +289,12 @@ function tileWhat(ctx, x) {
         const rec = x.rec;
         const f = spellFacts(rec);
         return { kind: 'spell', id: rec.id, n: rec.n, lvl: rec.lvl || 0, cost: '', gist: spellGist(ctx, rec) || (rec.dur === 'inst' ? f.range : f.dur) || '',
-            res: null, pay: [], spent: !rec.ritual, conc: !!rec.conc, more: [rec.conc ? 'концентрация' : '', rec.ritual ? 'ритуал' : ''].filter(Boolean) };
+            res: null, pay: [], spent: !castWays(ctx.sheet, ctx.rules, rec.id).some((w) => { var _a, _b; return w.ok && (w.quick || !((_b = (_a = ctx.hero) === null || _a === void 0 ? void 0 : _a.state) === null || _b === void 0 ? void 0 : _b.turn)); }), conc: !!rec.conc, more: [rec.conc ? 'концентрация' : '', rec.ritual ? 'ритуал' : ''].filter(Boolean) };
     }
     if (x.kind === 'spell') {
         const rec = x.rec;
-        const cost = (_b = (_a = x.cost) !== null && _a !== void 0 ? _a : rec.time) !== null && _b !== void 0 ? _b : '';
+        const ways = rec.ritual ? castWays(ctx.sheet, ctx.rules, rec.id) : [];
+        const cost = ways.length && ways.every((w) => w.via === 'ritual') ? '' : (_b = (_a = x.cost) !== null && _a !== void 0 ? _a : rec.time) !== null && _b !== void 0 ? _b : '';
         const far = (_d = (_c = ctx.sheet.attacks) === null || _c === void 0 ? void 0 : _c.find((a) => a.with === rec.id)) === null || _d === void 0 ? void 0 : _d.far;
         const f = spellFacts(rec, far);
         const srcs = ((_e = x.srcs) === null || _e === void 0 ? void 0 : _e.length) ? x.srcs : (ctx.sheet.spells || []).filter((y) => y.id === rec.id);
