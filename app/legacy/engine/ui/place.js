@@ -86,16 +86,19 @@ export function hintAlts(t) {
         add(parts.slice(0, i).join(' · '));
     return out;
 }
+export function shortHint(h) {
+    if (h.dataset.short === undefined || !h.closest('.ft-new'))
+        return;
+    h.textContent = h.dataset.short;
+    delete h.dataset.short;
+    h.classList.toggle('is-gone', !h.textContent);
+    delete h.dataset.mk;
+    markHead(h);
+}
 export function fitHints(grid) {
     var _a;
     for (const h of (grid.querySelectorAll('.ft-card-h'))) {
-        if (h.dataset.short !== undefined && h.closest('.ft-new')) {
-            h.textContent = h.dataset.short;
-            delete h.dataset.short;
-            h.classList.toggle('is-gone', !h.textContent);
-            delete h.dataset.mk;
-            markHead(h);
-        }
+        shortHint(h);
         const cut = () => h.scrollWidth > h.clientWidth + 0.5;
         if (!((_a = h.textContent) === null || _a === void 0 ? void 0 : _a.trim()) || !cut())
             continue;

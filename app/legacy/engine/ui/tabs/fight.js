@@ -34,6 +34,7 @@ import { raceGlyph } from '../race-signs.js';
 import { classGlyph } from '../class-signs.js';
 import { actsOf } from '../drawer.js';
 import { isV2 } from '../ver.js';
+import { tabIcon } from '../magic-tabs.js';
 import { placeAsk } from '../cards.js';
 import { fightPlaces, fightAttacks, fightMore, fightSpell, attackCost, heldWeapon, grantOk } from '../../core/places.js';
 import { fillPlace, needRows, fitPlaces, hintAlts, fitHints, wholeWords } from '../place.js';
@@ -4100,6 +4101,16 @@ function footRow(ctx) {
     c.append(ct, el('span', 'ft-basic-more', '›'));
     row.append(m, c);
     row.classList.add('is-two');
+    if (isV2() && ctx.openMagic) {
+        const a = btn('ft-basic ft-allmg has-ic', () => ctx.openMagic());
+        const ic = tabIcon('book');
+        ic.classList.add('ft-basic-ic');
+        const at = el('span', 'ft-basic-t');
+        at.append(el('span', 'ft-basic-n', 'Все умения'));
+        a.append(ic, at, el('span', 'ft-basic-more', '›'));
+        row.append(a);
+        row.classList.add('is-three');
+    }
     row.style.setProperty('--ft-foot-n', String(row.children.length));
     return row;
 }

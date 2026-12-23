@@ -3,7 +3,7 @@
 // Вкладки внизу значками на телефоне; на широком экране сверху с подписями.
 
 import { skinClass } from './skin.js';
-import { paintUiVer, isV2 } from './ver.js';
+import { paintUiVer, isV2, onUiVer } from './ver.js';
 import { wordHint } from './hint.js';
 import { derive } from '../core/derive.js';
 import { journal, play } from '../core/journal.js';
@@ -17,6 +17,7 @@ import { mountSide } from './side.js';
 import { mountParty } from './party.js';
 import { mountSwipe } from './swipe.js';
 import { mountMagic, gearIcon } from './magic.js';
+import { mountMagic2 } from './magic2.js';
 import { mountTray } from './tray.js';
 import { mountRoll2 } from './roll2.js';
 import { boostModel, rollQuery, withOn, afterItems, AFTER_EVENT } from './tray-boost.js';
@@ -444,7 +445,25 @@ export function mountSheet(root, opts) {
   // вкладка «Партия» внизу рисует то же, что шторка
   ctx.partyTab = (/** @type {HTMLElement} */ pane) => party.mountTab(pane);
   // правая шторка «Умения и магия» (Алексей 2026-12-12): свайп влево; раскладку игрок выбирает шестерёнкой
-  const magic = mountMagic(app, ctx, { kv: opts.party?.kv });
+  const magic1 = mountMagic(app, ctx, { kv: opts.party?.kv });
+  // версия 2.0 шторки (magic2.js, выбор игрока в «Настройках»): строится при первой надобности; какая из двух
+  // отвечает, решается в миг показа. Нынешняя шторка остаётся как была.
+  /** @type {ReturnType<typeof mountMagic2> | null} */
+  let magic2 = null;
+  const magicNow = () => (isV2() ? (magic2 ||= mountMagic2(app, ctx)) : magic1);
+  const magic = {
+    open: () => magicNow().open(),
+    close: () => { magic1.close(); magic2?.close(); },
+    get isOpen() { return magic1.isOpen || !!magic2?.isOpen; },
+    get panel() { return magicNow().panel; },
+    get dim() { return magicNow().dim; },
+    prep: () => magicNow().prep(),
+    unprep: () => magicNow().unprep(),
+    refresh: () => { magic1.refresh(); magic2?.refresh(); },
+  };
+  // переключили вид при открытой шторке: она уходит, следующая откроется уже в выбранном виде (вкладку перерисует
+  // само окно «Настроек», и на «Бое» встанет или уйдёт вход «Все умения»)
+  onUiVer(() => magic.close());
   mountSwipe(app, { left: side, right: opts.right === 'party' ? party : magic, drawer });
 
   /** Видна ли вкладка: по бою, архиву и призванным. @param {any} t @param {boolean} inFight */

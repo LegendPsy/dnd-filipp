@@ -279,6 +279,12 @@ function tileWhat(ctx, x) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o;
     if (x.kind === 'feat')
         return { kind: 'feat', id: x.f.id, n: x.f.n, lvl: 0, cost: '', gist: '', res: null, spent: false };
+    if (x.kind === 'book') {
+        const rec = x.rec;
+        const f = spellFacts(rec);
+        return { kind: 'spell', id: rec.id, n: rec.n, lvl: rec.lvl || 0, cost: '', gist: spellGist(ctx, rec) || (rec.dur === 'inst' ? f.range : f.dur) || '',
+            res: null, pay: [], spent: !rec.ritual, conc: !!rec.conc, more: [rec.conc ? 'концентрация' : '', rec.ritual ? 'ритуал' : ''].filter(Boolean) };
+    }
     if (x.kind === 'spell') {
         const rec = x.rec;
         const cost = (_b = (_a = x.cost) !== null && _a !== void 0 ? _a : rec.time) !== null && _b !== void 0 ? _b : '';

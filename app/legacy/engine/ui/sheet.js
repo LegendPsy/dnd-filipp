@@ -1,7 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/sheet.js
 import { skinClass } from './skin.js';
-import { paintUiVer, isV2 } from './ver.js';
+import { paintUiVer, isV2, onUiVer } from './ver.js';
 import { wordHint } from './hint.js';
 import { derive } from '../core/derive.js';
 import { journal, play } from '../core/journal.js';
@@ -15,6 +15,7 @@ import { mountSide } from './side.js';
 import { mountParty } from './party.js';
 import { mountSwipe } from './swipe.js';
 import { mountMagic, gearIcon } from './magic.js';
+import { mountMagic2 } from './magic2.js';
 import { mountTray } from './tray.js';
 import { mountRoll2 } from './roll2.js';
 import { boostModel, rollQuery, withOn, afterItems, AFTER_EVENT } from './tray-boost.js';
@@ -325,7 +326,20 @@ export function mountSheet(root, opts) {
     app.dataset.side = '1';
     const party = mountParty(app, ctx, opts.party);
     ctx.partyTab = (pane) => party.mountTab(pane);
-    const magic = mountMagic(app, ctx, { kv: (_c = opts.party) === null || _c === void 0 ? void 0 : _c.kv });
+    const magic1 = mountMagic(app, ctx, { kv: (_c = opts.party) === null || _c === void 0 ? void 0 : _c.kv });
+    let magic2 = null;
+    const magicNow = () => (isV2() ? (magic2 || (magic2 = mountMagic2(app, ctx))) : magic1);
+    const magic = {
+        open: () => magicNow().open(),
+        close: () => { magic1.close(); magic2 === null || magic2 === void 0 ? void 0 : magic2.close(); },
+        get isOpen() { return magic1.isOpen || !!(magic2 === null || magic2 === void 0 ? void 0 : magic2.isOpen); },
+        get panel() { return magicNow().panel; },
+        get dim() { return magicNow().dim; },
+        prep: () => magicNow().prep(),
+        unprep: () => magicNow().unprep(),
+        refresh: () => { magic1.refresh(); magic2 === null || magic2 === void 0 ? void 0 : magic2.refresh(); },
+    };
+    onUiVer(() => magic.close());
     mountSwipe(app, { left: side, right: opts.right === 'party' ? party : magic, drawer });
     const shownTab = (t, inFight) => {
         var _a, _b, _c;
