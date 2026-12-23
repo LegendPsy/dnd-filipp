@@ -3,6 +3,7 @@
 // Экран ничего не считает: переброс и трата — ядро (reroll {via: 'insp'}, insp.set, флаг insp у броска).
 
 import { SKILLS, ABILITY_NAMES } from '../format/dict.js';
+import { pickRow, setPicked } from './picks.js';
 import { el, btn, say } from './tabs/parts.js';
 import { inspReroll } from '../core/derive.js';
 import { ROLL_NAMES } from './roll-meaning.js';
@@ -62,24 +63,23 @@ export function inspSheet(ctx, note) {
         box.append(el('h3', 'gr-h', 'Перебросить кубик'));
         const log = [...(ctx.hero.log || [])].reverse().filter((e) => e.dice?.length && e.kind !== 'hd').slice(0, 6);
         if (!log.length) box.append(el('p', 'pr-always', 'Бросков пока не было: бросьте, потом возвращайся сюда.'));
-        const list = el('div', 'gr-list');
+        const list = el('div', 'pk-rows');
         for (const e of log) {
-          const b = btn('cond-b gr-opt', () => pickDie(ctx, e));
+          const b = pickRow(rollName(ctx, e), diceLine(e), () => pickDie(ctx, e), { cls: 'gr-opt' });
           b.dataset.roll = e.id;
-          b.append(el('b', '', rollName(ctx, e)), el('span', '', diceLine(e)));
           list.append(b);
         }
-        box.append(list);
+        if (log.length) box.append(list);
       } else {
         const on = !!ctx.ui.insp;
-        const t = btn('cond-b gr-rule', () => {
+        const t = pickRow('С вдохновением', 'следующая атака, проверка или спасбросок — с преимуществом', () => {
           ctx.ui.insp = !on;
           inspSheet(ctx);
-        });
-        if (on) t.classList.add('is-on');
-        t.setAttribute('aria-pressed', String(on));
-        t.append(el('b', '', 'С вдохновением'), el('span', '', on ? 'следующая атака, проверка или спасбросок — с преимуществом' : 'выключено'));
-        box.append(t);
+        }, { cls: 'gr-rule', side: on ? 'включено' : 'выключено' });
+        setPicked(t, on);
+        const rows = el('div', 'pk-rows');
+        rows.append(t);
+        box.append(rows);
       }
       const take = btn('go go-2', () => {
         const r = ctx.play({ t: 'insp.set', n: 0 });

@@ -4,7 +4,7 @@
 
 import { prepPlan } from '../create/prep.js';
 import { el, btn, say } from './tabs/parts.js';
-import { optionList } from './grow.js';
+import { optionPicker } from './picks.js';
 
 /**
  * Долгий отдых с подготовкой: если готовящих классов нет — сразу отдых.
@@ -15,28 +15,32 @@ export function restLongFlow(ctx, done) {
   if (!plan.length) return done(ctx.play({ t: 'rest.long' }));
   /** @type {Record<string, string[]>} */
   const pick = Object.fromEntries(plan.map((p) => [p.cls, [...p.have]]));
+  // счёт стоит под названием окна: оно не уезжает с прокруткой, и видно, сколько ещё можно взять
+  const score = () => plan.map((p) => `${p.n}: ${pick[p.cls].length} из ${p.max}`).join(' · ');
   ctx.drawer.show({
-    title: 'Подготовка заклинаний', sub: 'после долгого отдыха',
+    title: 'Подготовка заклинаний', sub: score(),
     body: (box) => {
-      say(box, 'Утром можно заново выбрать, какие заклинания готовы на день. Отмеченные сейчас — те, что были вчера.');
+      const tell = (/** @type {string} */ more) => {
+        const sub = box.closest('.drawer')?.querySelector('.drawer-sub');
+        if (sub) sub.textContent = more || score();
+      };
+      say(box, 'Выберите, какие заклинания готовы на день.');
       for (const p of plan) {
         const part = el('section', 'pr-cls');
         part.dataset.cls = p.cls;
-        const head = el('h3', 'gr-h');
-        const count = () => `${p.n}: подготовлено ${pick[p.cls].length} из ${p.max}`;
-        head.textContent = count();
-        part.append(head);
+        if (plan.length > 1) part.append(el('h3', 'gr-h', p.n));
         if (p.always.length) part.append(el('p', 'pr-always', `Всегда готовы, в счёт не идут: ${p.always.map((s) => s.n).join(', ')}.`));
         if (!p.options.length) {
           part.append(el('p', 'pr-always', p.book ? 'В книге пока нет заклинаний, которые можно подготовить: перепишите новые в «Книге заклинаний».' : 'Готовить пока нечего.'));
         } else {
-          part.append(optionList(p.options.map((o) => ({ ...o, ok: true })), pick[p.cls], (id) => {
+          part.append(optionPicker(ctx, `prep.${p.cls}`, p.options.map((o) => ({ ...o, ok: true })), pick[p.cls], (id) => {
             const list = pick[p.cls];
+            const full = !list.includes(id) && list.length >= p.max;
             if (list.includes(id)) pick[p.cls] = list.filter((x) => x !== id);
-            else if (list.length < p.max) pick[p.cls] = [...list, id];
-            head.textContent = count();
+            else if (!full) pick[p.cls] = [...list, id];
+            tell(full ? `${p.n}: уже ${list.length} из ${p.max}. Сначала снимите одно` : '');
             return pick[p.cls];
-          }));
+          }, { top: 'Готовы сейчас' }));
         }
         box.append(part);
       }

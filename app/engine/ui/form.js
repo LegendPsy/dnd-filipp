@@ -7,7 +7,9 @@
 
 import { ABILITY_NAMES, ABILITIES } from '../format/dict.js';
 import { el, btn, say } from './tabs/parts.js';
-import { signed, plural } from './words.js';
+import { signed, plural, MOVE_WORDS } from './words.js';
+import { tileOf, tileEl } from './tile.js';
+import { pickList } from './picks.js';
 
 /** Облик сейчас (лист зверя), если он есть. @param {any} ctx */
 export function formNow(ctx) {
@@ -23,8 +25,7 @@ export function crText(cr) {
 
 /** «ходит 40, плавает 30, летает 60». @param {Record<string, number>} sp */
 function moveText(sp) {
-  const w = { walk: 'ходит', swim: 'плавает', fly: 'летает', climb: 'лазает', burrow: 'копает' };
-  return Object.entries(sp || {}).filter(([, v]) => typeof v === 'number' && v > 0).map(([k, v]) => `${/** @type {any} */ (w)[k] || k} ${v}`).join(', ');
+  return Object.entries(sp || {}).filter(([, v]) => typeof v === 'number' && v > 0).map(([k, v]) => `${MOVE_WORDS[k] || k} ${v}`).join(', ');
 }
 
 /** «Осталось 2 ч» по state.form.left ('7200 s', '2 h', '9 min'). @param {any} ctx */
@@ -144,31 +145,16 @@ export function enterSheet(ctx, act, from) {
 }
 
 /**
- * Выбор существа из списка ядра (need: creature): поиск по имени, показатель опасности, хиты, движение.
+ * Выбор существа из списка ядра (need: creature): плитки по две в ряд, группы по опасности, поиск.
  * @param {any} ctx @param {HTMLElement} out куда @param {string[]} ids @param {(id: string) => void} pick
  */
 export function creatureChooser(ctx, out, ids, pick) {
   const recs = ids.map((id) => ctx.rules.creatures.get(id)).filter(Boolean)
     .sort((/** @type {any} */ a, /** @type {any} */ b) => (b.cr ?? 0) - (a.cr ?? 0) || String(a.n).localeCompare(String(b.n), 'ru'));
-  const find = /** @type {HTMLInputElement} */ (el('input', 'gr-find'));
-  find.type = 'search';
-  find.placeholder = 'Найти по названию';
-  find.setAttribute('aria-label', 'Найти по названию');
-  const list = el('div', 'gr-list fm-list');
-  /** @type {Array<{b: HTMLElement, n: string}>} */
-  const rows = [];
-  for (const c of recs) {
-    const b = btn('cond-b gr-opt fm-c', () => pick(c.id));
-    b.dataset.creature = c.id;
-    const hp = c.hpAvg ?? '?';
-    b.append(el('b', '', c.n), el('span', '', `опасность ${crText(c.cr)} · хиты ${hp} · КД ${typeof c.ac === 'number' ? c.ac : '?'} · ${moveText(c.speed)}`));
-    rows.push({ b, n: String(c.n).toLowerCase() });
-    list.append(b);
-  }
-  find.addEventListener('input', () => {
-    const t = find.value.trim().toLowerCase().replace(/ё/g, 'е');
-    for (const r of rows) r.b.hidden = !!t && !r.n.replace(/ё/g, 'е').includes(t);
+  const picks = recs.map((/** @type {any} */ c) => {
+    const t = tileEl(tileOf(ctx, { kind: 'being', c }), () => pick(c.id), { cls: 'gr-opt fm-c' });
+    t.dataset.creature = c.id;
+    return { el: t, n: c.n, g: crText(c.cr) };
   });
-  if (recs.length >= 8) out.append(find);
-  out.append(list);
+  out.append(pickList('being.pick', picks, { findCls: 'gr-find', groups: [...new Set(picks.map((p) => p.g))].map((g) => ({ key: g, title: `Опасность ${g}` })) }));
 }

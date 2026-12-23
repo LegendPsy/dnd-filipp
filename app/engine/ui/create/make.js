@@ -348,7 +348,11 @@ export function mountCreate(root, opts) {
     const spells = items.some((x) => x.o.lvl !== undefined);
     if (spells) items.sort((x, y) => x.o.lvl - y.o.lvl);
 
-    const compact = ['pick'].includes(q.kind) && !items.some((x) => x.a.s && x.a.s.length > 24) && !items.some((x) => x.a.f || (x.a.parts || []).length);
+    // описание, которое лишь повторяет имя («Лира» · «Музыкальный инструмент: лира.»), нового не говорит
+    const echo = (/** @type {any} */ x) => { const s = norm(x.a.s || ''), n = norm(x.o.n || ''); return !s || (s.includes(n) && s.length - n.length <= 28); };
+    // хватает почти всех: чем отличается редкий остаток («Шалмей»), говорит «!»
+    const names = ['pick', 'gear-any'].includes(q.kind) && items.filter(echo).length >= items.length * 0.8;
+    const compact = names || ['pick'].includes(q.kind) && !items.some((x) => x.a.s && x.a.s.length > 24) && !items.some((x) => x.a.f || (x.a.parts || []).length);
     const wrap = el('div', 'mk-opts');
     if (items.length >= SEARCH_FROM) {
       const inp = /** @type {HTMLInputElement} */ (el('input', 'mk-search'));
@@ -404,7 +408,7 @@ export function mountCreate(root, opts) {
       if (recSet.has(o.id)) t.append(el('span', 'mk-rec', 'совет'));
       const lines = el('span', 'mk-opt-s');
       if (!o.ok && o.why) lines.textContent = o.why;
-      else if (a.s && q.kind !== 'gen') lines.textContent = a.s;
+      else if (a.s && q.kind !== 'gen') lines.textContent = names ? '' : a.s;
       else if (q.kind === 'gen') lines.textContent = o.why || '';
       const ic = q.kind === 'class' ? `cls-${o.id}` : q.kind === 'race' ? `rc-${o.id}` : q.kind === 'race-sub' ? `rc-${d.race} rc-${d.race}--${o.id}` : '';
       if (ic) { row.classList.add('has-ic'); pick.append(el('i', 'mk-ic ' + ic)); }

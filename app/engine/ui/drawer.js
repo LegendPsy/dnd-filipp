@@ -45,7 +45,7 @@ export function actsOf(box) {
  * его (закрепить, цена, проклятие, снять, настройка, ступени истощения, «показать ещё» в списке, отмена уровня) — и всё,
  * что шторка пометила data-stay. Тот же список в проверке tests/ui/sweep-acts.test.js.
  */
-export const STAY = '.bg-drop, .bg-pin, .bg-more, .bg-curse-tell, .bg-curse, .bg-price, .bg-sell, .bg-off, .bg-own-add, .gr-acts, .cond-exh-pm, .ft-pick-wrap, .ft-grid, .ft-bact, .fx-row, [data-stay]';
+export const STAY = '.pk, .bg-drop, .bg-pin, .bg-more, .bg-curse-tell, .bg-curse, .bg-price, .bg-sell, .bg-off, .bg-own-add, .gr-acts, .cond-exh-pm, .ft-pick-wrap, .ft-grid, .ft-bact, .fx-row, [data-stay]';
 /** Что считается кнопкой использования. */
 const ACT_BTN = 'button, [role="button"]:not([data-desc]):not([data-tip])';
 /** Текст вне кнопок, длиннее которого блок уже описание, а не кнопки. */

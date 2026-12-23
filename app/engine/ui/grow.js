@@ -9,6 +9,8 @@ import { featureText, pickText } from '../../texts/ru/describe.js';
 import { el, btn, say, sayMarked } from './tabs/parts.js';
 import { signed } from './words.js';
 import { descLink } from './desc.js';
+import { optionPicker, pickRow, tray, setPicked, settle } from './picks.js';
+import { tileOf, tileEl } from './tile.js';
 
 /** Механика повышения одна на правила (вопросы считаются пробными проходами формата — их не повторяем зря). */
 const cache = new WeakMap();
@@ -77,18 +79,16 @@ export function growSheet(ctx, note) {
       }
 
       box.append(el('h3', 'gr-h', 'Правила мастера'));
-      const rules = el('div', 'gr-rules');
+      const rules = el('div', 'pk-rows');
       for (const r of RULES) {
         const on = r.kind === 'opt' ? hero.house?.opt?.[r.k] === true : hero.house?.rules?.[r.k] === true;
-        const b = btn('cond-b gr-rule', () => {
+        const b = pickRow(r.n, '', () => {
           const res = ctx.play({ t: 'house.set', [r.kind === 'opt' ? 'opt' : 'rule']: r.k, on: !on });
           if (res.no) return growSheet(ctx, res.no.n);
           ctx.redraw();
           growSheet(ctx);
-        });
-        if (on) b.classList.add('is-on');
-        b.setAttribute('aria-pressed', String(on));
-        b.append(el('b', '', r.n), el('span', '', on ? 'включено' : 'выключено'));
+        }, { cls: 'gr-rule', side: on ? 'включено' : 'выключено' });
+        setPicked(b, on);
         b.title = r.kind === 'opt' ? OPTIONAL[r.k] : HOUSE_RULES[r.k];
         rules.append(b);
       }
@@ -111,14 +111,7 @@ function levelFlow(ctx) {
     title: `${ctx.sheet.lvl + 1} уровень`, sub: 'в каком классе',
     body: (box) => {
       say(box, 'Уровень можно взять в своём классе или, если мастер разрешил мультикласс, начать второй.');
-      const list = el('div', 'gr-list');
-      for (const o of opts) {
-        const b = btn('cond-b gr-opt', () => draftSheet(ctx, L.start(hero, o.id)));
-        b.disabled = !o.ok;
-        b.append(el('b', '', o.n), el('span', '', o.ok ? `${o.v} уровень класса` : o.why || ''));
-        list.append(b);
-      }
-      box.append(list);
+      box.append(optionList(ctx, opts.map((o) => (o.ok ? { ...o, why: `${o.v} уровень класса` } : o)), [], (id) => { draftSheet(ctx, L.start(hero, id)); }, 'class'));
     },
   });
 }
@@ -257,7 +250,7 @@ function pickSheet(ctx, dr, q) {
     body: (box) => {
       const back = btn('go go-2', () => draftSheet(ctx, L.answer(hero, dr, q.id, q.n === 1 ? chosen[0] : chosen)));
       back.textContent = q.n > 1 ? 'Готово' : 'Назад к уровню';
-      const list = optionList(q.options, chosen, (id) => {
+      const list = optionList(ctx, q.options, chosen, (id) => {
         if (q.n === 1) {
           chosen = [id];
           return draftSheet(ctx, L.answer(hero, dr, q.id, id));
@@ -284,44 +277,13 @@ function pickSheet(ctx, dr, q) {
 }
 
 /**
- * Варианты карточками; при 14+ — поиск. Нажатие вызывает onTap; если он вернул список, отметки обновляются на месте.
- * @param {any[]} options @param {string[]} chosen @param {(id: string) => any} onTap @param {string} [choiceId] id выбора: по нему ищется описание варианта
+ * Варианты вопроса общим списком выбора (picks.js): коротко — плитками, с описанием — строками; при 14+ — поиск.
+ * Нажатие вызывает onTap; если он вернул список, отметки обновляются на месте.
+ * @param {any} ctx @param {any[]} options @param {string[]} chosen @param {(id: string) => any} onTap
+ * @param {string} [choiceId] id выбора: по нему ищется описание варианта
  */
-export function optionList(options, chosen, onTap, choiceId = '') {
-  const wrap = el('div', 'gr-pickbox');
-  /** @type {HTMLInputElement|null} */
-  let find = null;
-  if (options.length >= 14) {
-    find = /** @type {HTMLInputElement} */ (el('input', 'gr-find'));
-    find.type = 'search';
-    find.placeholder = 'Найти по названию';
-    find.setAttribute('aria-label', 'Найти по названию');
-    wrap.append(find);
-  }
-  const list = el('div', 'gr-list');
-  /** @type {Array<{b: HTMLButtonElement, o: any}>} */
-  const rows = [];
-  for (const o of options) {
-    const b = btn('cond-b gr-opt', () => {
-      const r = onTap(o.id);
-      if (Array.isArray(r)) for (const x of rows) x.b.classList.toggle('is-on', r.includes(x.o.id));
-    });
-    b.disabled = !o.ok;
-    if (chosen.includes(o.id)) b.classList.add('is-on');
-    const sub = o.lvl !== undefined ? (o.lvl ? `${o.lvl} круг` : 'заговор') : o.why || pickText(choiceId, o)?.s || '';
-    b.append(el('b', '', o.n), el('span', '', o.ok ? sub : o.why || sub));
-    rows.push({ b, o });
-    list.append(b);
-  }
-  wrap.append(list);
-  if (find) {
-    const f = find;
-    f.addEventListener('input', () => {
-      const t = f.value.trim().toLowerCase();
-      for (const x of rows) x.b.hidden = !!t && !String(x.o.n).toLowerCase().includes(t);
-    });
-  }
-  return wrap;
+export function optionList(ctx, options, chosen, onTap, choiceId = '') {
+  return optionPicker(ctx, `pick.${choiceId || 'opt'}`, options.map((o) => (o.lvl !== undefined || o.why ? o : { ...o, s: pickText(choiceId, o)?.s || '' })), chosen, onTap);
 }
 
 /**
@@ -337,24 +299,24 @@ function asiSheet(ctx, dr, q) {
     title: q.title, sub: '+2 одной или по +1 двум',
     body: (box) => {
       say(box, 'Нажмите на характеристику: +1, ещё раз +2, ещё раз сброс. Выше 20 подняться нельзя.');
-      const list = el('div', 'gr-list');
+      const list = tray('pick.asi');
       const draw = () => {
         list.replaceChildren();
         const sum = Object.values(ab).reduce((s, x) => s + x, 0);
         for (const o of q.options) {
           const add = ab[o.id] || 0;
-          const b = btn('cond-b gr-opt gr-ab', () => {
+          const b = /** @type {HTMLButtonElement} */ (tileEl(tileOf(ctx, { kind: 'opt', id: o.id, n: `${o.n} ${o.v}${add ? ` → ${o.v + add}` : ''}`, gist: add ? `+${add}` : o.ok ? '' : o.why }), () => {
             const next = add === 0 ? 1 : add === 1 && o.v + 2 <= q.cap[o.id] && sum - add + 2 <= 2 ? 2 : 0;
             if (next && sum - add + next > 2) return;
             if (next) ab[o.id] = next;
             else delete ab[o.id];
             draw();
-          });
+          }, { cls: 'gr-opt gr-ab' }));
           b.disabled = !o.ok && !add;
-          if (add) b.classList.add('is-on');
-          b.append(el('b', '', `${o.n} ${o.v}${add ? ` → ${o.v + add}` : ''}`), el('span', '', add ? `+${add}` : o.ok ? '' : o.why));
+          setPicked(b, !!add);
           list.append(b);
         }
+        settle(list);
       };
       draw();
       box.append(list);
@@ -363,7 +325,7 @@ function asiSheet(ctx, dr, q) {
       box.append(done);
       if (q.feats.length) {
         box.append(el('h3', 'gr-h', 'Или черта'));
-        box.append(optionList(q.feats, q.value?.feat ? [q.value.feat] : [], (id) => draftSheet(ctx, L.answer(hero, dr, q.id, { feat: id })), 'feat'));
+        box.append(optionList(ctx, q.feats, q.value?.feat ? [q.value.feat] : [], (id) => draftSheet(ctx, L.answer(hero, dr, q.id, { feat: id })), 'feat'));
       }
     },
   });
@@ -376,7 +338,7 @@ function plusSheet(ctx, dr, q) {
   ctx.drawer.push({
     title: q.title, sub: q.n > 1 ? `+1 к ${q.n}` : '+1 к одной',
     body: (/** @type {HTMLElement} */ box) => {
-      const list = optionList(q.options.map((/** @type {any} */ o) => ({ ...o, why: `сейчас ${o.v}` })), picked, (id) => {
+      const list = optionList(ctx, q.options.map((/** @type {any} */ o) => ({ ...o, why: `сейчас ${o.v}` })), picked, (id) => {
         if (q.n === 1) return draftSheet(ctx, L.answer(ctx.hero, dr, q.id, { [id]: 1 }));
         picked = picked.includes(id) ? picked.filter((x) => x !== id) : picked.length < q.n ? [...picked, id] : picked;
         return picked;
@@ -398,9 +360,9 @@ function swapSheet(ctx, dr, q) {
     body: (box) => {
       say(box, out ? 'Выберите новое вместо убранного.' : 'На новом уровне можно заменить одно из выбранного раньше. Это необязательно.');
       if (!out) {
-        box.append(optionList(q.from, [], (id) => draftSheet(ctx, L.answer(hero, dr, q.id, { out: id }))));
+        box.append(optionList(ctx, q.from, [], (id) => draftSheet(ctx, L.answer(hero, dr, q.id, { out: id }))));
       } else {
-        box.append(optionList(q.options, q.value?.in ? [q.value.in] : [], (id) => draftSheet(ctx, L.answer(hero, dr, q.id, { out, in: id }))));
+        box.append(optionList(ctx, q.options, q.value?.in ? [q.value.in] : [], (id) => draftSheet(ctx, L.answer(hero, dr, q.id, { out, in: id }))));
       }
       const no = btn('go go-2', () => draftSheet(ctx, L.answer(hero, dr, q.id, null)));
       no.textContent = 'Не менять';

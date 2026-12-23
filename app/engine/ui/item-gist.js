@@ -84,6 +84,33 @@ export function itemTitle(ctx, it) {
 const WEAR = ['ring', 'wondrous', 'armor', 'shield'];
 
 /**
+ * Что вещь даёт сама по себе, по записи правил: действие расходника, урон, Класс Доспеха, прибавки. Нечего сказать — ''.
+ * @param {any} rules @param {any} rec @param {string} [baseId] основа волшебной вещи
+ * @returns {string}
+ */
+function whatGives(rules, rec, baseId) {
+  const use = (rec?.acts || []).find((/** @type {any} */ a) => (a.pay || []).some((/** @type {any} */ p) => p.item));
+  if (use) { const w = useWords(use); if (w) return w; }
+  if (rec?.cat === 'pack') return `внутри ${rec.contains.length} ${plural(rec.contains.length, 'вещь', 'вещи', 'вещей')}`;
+  // у волшебного оружия и доспеха основа своя («Доспех +1» на кирасе): цифры от основы, прибавка вещи сверху
+  const base = baseId !== undefined ? rules?.items.get(baseId) : undefined;
+  const wp = rec?.weapon || base?.weapon;
+  if (wp) return `${dice(wp.d)} ${(DAMAGE[wp.t] || '').toLowerCase()}`;
+  const body = rec?.armor && rec.cat === 'armor' ? rec.armor : base?.armor && base.cat === 'armor' ? base.armor : null;
+  const more = (rec?.mods || []).find((/** @type {any} */ m) => m.k === 'ac' && typeof m.v === 'number' && !m.if)?.v || 0;
+  if (body) return `КД ${body.ac + more}${body.dex === true ? ' + Ловкость' : body.dex ? ' + Ловкость · до 2' : ''}`;
+  const shield = rec?.cat === 'shield' && rec.armor ? rec.armor : base?.cat === 'shield' ? base.armor : null;
+  if (shield) return `КД +${shield.ac + more}`;
+  return gainWords(rec).join(' · ');
+}
+
+/** Вещь из правил, пока она не в сумке («Добавить вещь»): что даёт, иначе какого она вида
+ * (у снаряжения и чудесных вещей вид ничего не прибавляет). @param {any} rec */
+export function recGist(rec) {
+  return whatGives(null, rec) || (['gear', 'wondrous'].includes(rec.cat) ? '' : CAT_WORDS[rec.cat] || '');
+}
+
+/**
  * Одна строка под именем вещи. Порядок — от того, что мешает вещи работать, к тому, что она даёт, потом где она.
  * @param {any} ctx @param {any} it
  */
@@ -108,20 +135,8 @@ export function itemGist(ctx, it) {
     return 'вместилище';
   }
   if (rec?.cat === 'scroll' && it.sp !== undefined) return ['свиток', /\(([^)]+)\)/.exec(rec.n)?.[1] || ''].filter(Boolean).join(' · ');
-  const use = (rec?.acts || []).find((/** @type {any} */ a) => (a.pay || []).some((/** @type {any} */ p) => p.item));
-  if (use) { const w = useWords(use); if (w) return w; }
-  if (rec?.cat === 'pack') return `внутри ${rec.contains.length} ${plural(rec.contains.length, 'вещь', 'вещи', 'вещей')}`;
-  // у волшебного оружия и доспеха основа своя («Доспех +1» на кирасе): цифры от основы, прибавка вещи сверху
-  const base = it.base !== undefined ? ctx.rules.items.get(it.base) : undefined;
-  const wp = rec?.weapon || base?.weapon;
-  if (wp) return `${dice(wp.d)} ${(DAMAGE[wp.t] || '').toLowerCase()}`;
-  const body = rec?.armor && rec.cat === 'armor' ? rec.armor : base?.armor && base.cat === 'armor' ? base.armor : null;
-  const more = (rec?.mods || []).find((/** @type {any} */ m) => m.k === 'ac' && typeof m.v === 'number' && !m.if)?.v || 0;
-  if (body) return `КД ${body.ac + more}${body.dex === true ? ' + Ловкость' : body.dex ? ' + Ловкость · до 2' : ''}`;
-  const shield = rec?.cat === 'shield' && rec.armor ? rec.armor : base?.cat === 'shield' ? base.armor : null;
-  if (shield) return `КД +${shield.ac + more}`;
-  const gain = gainWords(rec);
-  if (gain.length) return gain.join(' · ');
+  const given = whatGives(ctx.rules, rec, it.base);
+  if (given) return given;
   if (where) return where;
   if (rec?.cat === 'focus') return 'фокусировка';
   if (!rec) return 'своя вещь';

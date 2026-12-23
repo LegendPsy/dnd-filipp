@@ -356,20 +356,8 @@
 .gq-body .gq-hoof { fill: rgba(255, 240, 215, .22); }
 
 /* строки шторки вида: надето (яркая плашка с полосой и отметкой), есть что надеть (пунктир золотом), нечего надеть (тусклая, без нажатия) */
-.sheet .gq-place.is-on { border-color: var(--c-accent); box-shadow: inset 3px 0 0 var(--c-accent); }
-.sheet .gq-place.is-on .gr-pick-n { color: var(--c-ink); font-weight: 600; }
-.sheet .gq-place.is-can { border: 1.5px dashed var(--c-accent); background: none; }
-.sheet .gq-place.is-can .gr-pick-n { color: var(--c-ink-soft); font-weight: 400; }
-.sheet .gq-place.is-nothing { border: 1px solid transparent; background: none; box-shadow: none; opacity: .55; }
-.sheet .gq-place.is-nothing .gr-pick-n { color: var(--c-ink-soft); font-weight: 400; font-style: italic; }
-.sheet .gq-place.is-warn .gr-pick-n { color: var(--c-warn); }
-.sheet .gq-place.is-warn.is-on { border-color: var(--c-warn); box-shadow: inset 3px 0 0 var(--c-warn); }
-.gq-put { flex: none; margin-left: auto; padding: 5px 12px; border-radius: 999px; background: var(--c-accent); font: 600 13px/1.2 var(--f-text); color: #201810; }
-.gq-mark { flex: none; margin-left: auto; display: flex; align-items: center; gap: 5px; font: 400 12px/1.2 var(--f-text); color: var(--c-accent); }
-.gq-mark::before { content: ''; width: 16px; height: 16px; border-radius: 50%; background: var(--c-accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23201810' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 11px no-repeat; }
 .gq-race { margin: 10px 0 0; padding: 8px 12px; border-left: 2px solid var(--c-accent); font: italic 400 14px/1.4 var(--f-text); color: var(--c-ink); }
 
-.sheet .gq-place { gap: 10px; }
 /* ── облик зверя на «Бою»: рисунок зверя вместо портрета, свой портрет медальоном со своими хитами, следы когтей ── */
 .ft-head.is-form { grid-template-columns: minmax(0, 48%) minmax(0, 1fr); }
 .ft-head .ft-beast { min-height: 0; aspect-ratio: 5 / 3; }

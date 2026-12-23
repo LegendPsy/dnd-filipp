@@ -234,9 +234,11 @@ test('длинное значение факта стоит строкой по�
   await page.locator('.drawer-close').tap();
   await page.waitForSelector('.drawer-layer[hidden]', { state: 'attached' });
 
-  // длинное окно («Положить находку»): сверху край целый, после прокрутки тает; внизу тает, пока есть что листать
+  // длинное окно (из чего сделано «Оружие +1»): сверху край целый, после прокрутки тает; внизу тает, пока есть что листать
   await page.locator('.b2-add').tap();
-  await page.waitForSelector('.drawer.is-in');
+  await page.fill('.bg-find', 'Оружие +1');
+  await page.locator('.bg-pick-r').tap();
+  await page.locator('.bg-pick-r[data-id="rapier"]').waitFor();
   await page.waitForTimeout(300);
   const edge = () => page.evaluate(() => { const b = /** @type {HTMLElement} */ (document.querySelector('.drawer > .drawer-body')); return { top: b.classList.contains('is-cut-top'), end: b.classList.contains('is-cut-end'), mask: getComputedStyle(b).maskImage || getComputedStyle(b).webkitMaskImage }; });
   let e = await edge();

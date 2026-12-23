@@ -51,6 +51,35 @@ export function tryOn(ctx, uid, slot) {
   };
 }
 
+/**
+ * Что изменится, если вещь снять или убрать в сумку. @param {any} ctx @param {string} uid @returns {Shift[]}
+ */
+export function tryOff(ctx, uid) {
+  const r = apply(ctx.hero, { t: 'item.off', uid }, ctx.rules);
+  return r.no ? [] : diff(ctx.sheet, derive(r.hero, ctx.rules), uid);
+}
+
+/**
+ * Примерка словами плитки: «1к8 + 3 рубящий · попадание +5», «КД 14 → 16», «после настройки».
+ * off — что изменится и без этой вещи, раз прежняя уйдёт (tryOff): это сказано над списком один раз и на каждой плитке
+ * не повторяется; если новая вещь число сохранит, плитка говорит об этом: «КД 20 как сейчас».
+ * @param {ReturnType<typeof tryOn>} t @param {Shift[]} [off]
+ * @returns {{words: string, dir: 'up' | 'low' | ''}}
+ */
+export function tryWords(t, off = []) {
+  if (!t) return { words: '', dir: '' };
+  const news = t.shifts.filter((s) => !off.some((o) => o.n === s.n && o.now === s.now));
+  const kept = off.filter((o) => o.was && !t.shifts.some((s) => s.n === o.n));
+  const say = (/** @type {Shift} */ s) => [s.n, s.was ? `${s.was} → ${s.now}` : s.now].filter(Boolean).join(' ');
+  // урон первым: он главное, а при тесноте с конца отпадает меньшее
+  const hit = t.hit.split(' · ').reverse().filter(Boolean);
+  const bad = news.filter((s) => !s.up), good = news.filter((s) => s.up);
+  return {
+    words: [...hit, ...good.map(say), ...kept.map((o) => `${o.n} ${o.was} как сейчас`), ...bad.map(say), t.tune ? 'после настройки' : ''].filter(Boolean).join(' · '),
+    dir: news.length ? (good.length && !bad.length ? 'up' : bad.length && !good.length ? 'low' : '') : '',
+  };
+}
+
 /** Чем лист b отличается от листа a. @param {any} a @param {any} b @param {string} uid вещь, которую примеряют */
 function diff(a, b, uid) {
   /** @type {Shift[]} */

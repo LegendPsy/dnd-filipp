@@ -41,7 +41,7 @@ test('книга: переписать заклинание за золото; �
   await drawer(page, 'Переписать в книгу');
   const go = page.locator('.drawer .go').last();
   assert.equal(await go.isDisabled(), true, 'сначала выбрать');
-  await page.locator('.gr-opt:has-text("1 круг")').first().click();
+  await page.locator('[data-sec="1"] .gr-opt').first().click();
   assert.match(await go.textContent() || '', /50 зм, 2 часа/);
   await go.click();
   await drawer(page, 'Переписано');
@@ -71,16 +71,20 @@ test('долгий отдых: подготовка заклинаний, не �
   await drawer(page, 'Отдых');
   await page.click('.rest-kind[data-rest="long"] .go');
   await drawer(page, 'Подготовка заклинаний');
-  const head = page.locator('.pr-cls .gr-h');
-  const m = /подготовлено (\d+) из (\d+)/.exec(await head.textContent() || '');
+  const head = page.locator('.drawer .drawer-sub').last();
+  const m = /(\d+) из (\d+)/.exec(await head.textContent() || '');
   assert.ok(m, 'счётчик');
   const max = Number(m[2]);
+  // уже готовые собраны первой группой, а не теряются среди остальных
+  assert.equal(await page.locator('.pr-cls [data-sec="top"] .gr-opt.is-on').count(), Number(m[1]));
+  assert.equal(await page.locator('.pr-cls .gr-opt.is-on').count(), Number(m[1]));
   // снять всё и отметить больше предела: лишнее не отмечается
   for (const b of await page.locator('.pr-cls .gr-opt.is-on').all()) await b.click();
   const all = page.locator('.pr-cls .gr-opt');
   const n = await all.count();
   for (let i = 0; i < Math.min(n, max + 2); i++) await all.nth(i).click();
   assert.equal(await page.locator('.pr-cls .gr-opt.is-on').count(), Math.min(n, max));
+  if (n > max) assert.match(await head.innerText(), /Сначала снимите одно/, 'отказ виден: предел назван словами');
   await page.screenshot({ path: join(OUT_DIR, 'book-2-prep.png') });
   await page.click('.drawer .go:has-text("Отдохнуть с этими заклинаниями")');
   await page.waitForTimeout(400);

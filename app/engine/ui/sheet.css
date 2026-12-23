@@ -406,7 +406,7 @@ button.mk-cnd {
 /* ── «Инвентарь» (C5): верх на месте, список вещей прокручивается сам ── */
 .bag { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--gap); }
 
-.bg-it, .bg-coin, .bg-crow, .bg-pick-r {
+.bg-it, .bg-coin, .bg-crow {
   appearance: none; border: var(--frame); border-radius: var(--r-card); background: var(--card-bg); box-shadow: var(--card-shadow); color: var(--c-ink);
 }
 
@@ -451,10 +451,6 @@ button.mk-cnd {
 .bg-cats { margin: 8px 0; }
 .bg-cats .tk-chip { appearance: none; background: none; min-height: 36px; }
 .tk-chip.is-on { border-color: var(--c-accent); color: var(--c-accent); }
-.bg-pick { display: grid; gap: 5px; }
-.bg-pick-r { display: grid; gap: 2px; padding: 8px 12px; min-height: 44px; box-shadow: none; }
-.bg-pick-n { font: 500 15px/1.2 var(--f-text); }
-.bg-pick-h { font: 400 12px/1.2 var(--f-text); color: var(--c-ink-soft); }
 .bg-own { display: grid; gap: 6px; margin-top: 14px; padding-top: 12px; border-top: var(--frame); }
 /* свой текст вещи (И5): под цифрами, до кнопок; таблица — подписью; длинный текст разворачивается кнопкой */
 .bg-text { margin-top: 4px; }
@@ -518,7 +514,7 @@ button.mk-cnd {
 .gr-sec { display: grid; gap: 5px; }
 .gr-title { margin: 0; font: 500 11px/1.1 var(--f-text); color: var(--c-ink-soft); text-transform: var(--tt-label); letter-spacing: var(--ls-label); }
 .gr-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); }
-.gr-cell, .gr-pick-r {
+.gr-cell {
   appearance: none; border: var(--frame); border-radius: var(--r-card); background: var(--card-bg); box-shadow: var(--card-shadow); color: var(--c-ink);
 }
 
@@ -528,7 +524,6 @@ button.mk-cnd {
 
 .gr-rest-row { display: flex; gap: var(--gap); }
 
-.gr-rdy-list { display: grid; gap: 6px; margin: 8px 0; }
 
 .gr-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .gr-cell { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 8px; padding: 6px 11px; min-height: 42px; min-width: 0; }
@@ -536,12 +531,10 @@ button.mk-cnd {
 .gr-cell-n { font: 500 13.5px/1.2 var(--f-text); color: var(--c-ink); overflow-wrap: break-word; text-align: right; }
 .gr-cell.is-empty .gr-cell-n { color: var(--c-ink-soft); font-weight: 400; opacity: .7; }
 /* шторка места */
-.gr-held { display: grid; gap: 2px; padding-bottom: 10px; margin-bottom: 10px; border-bottom: var(--frame); }
 
 .gr-atk { color: var(--c-accent) !important; font-weight: 500 !important; }
 .gr-bad { color: var(--c-warn) !important; }
 .gr-acts { display: grid; gap: 0; }
-.gr-pick { display: grid; gap: 5px; }
 .gr-ptitle { margin: 2px 0 2px; font: 500 11px/1 var(--f-text); color: var(--c-ink-soft); text-transform: var(--tt-label); letter-spacing: var(--ls-label); }
 /* заряды и заклинания вещи (И4б): точки зарядов, кнопки, заклинания из вещи */
 .ch-box { display: grid; gap: 4px; margin-top: 6px; }
@@ -555,10 +548,6 @@ button.mk-cnd {
 .ch-spell-f { margin: 2px 0 0; }
 .ch-flow .ft-types, .ch-flow .ft-chip-go { margin: 4px 0 0; }
 .ch-box .go.is-spent { opacity: .45; }
-.gr-pick-r { display: flex; align-items: center; padding: 8px 12px; min-height: 46px; box-shadow: none; }
-.gr-pick-t { display: grid; gap: 2px; min-width: 0; }
-.gr-pick-n { font: 500 15px/1.2 var(--f-text); }
-.gr-pick-h { font: 400 12px/1.2 var(--f-text); color: var(--c-ink-soft); }
 @media (min-width: 820px) {
   .gear { display: grid; grid-template-columns: 1fr 1fr; align-content: start; column-gap: 18px; max-width: 1100px; margin: 0 auto; width: 100%; }
 
@@ -928,7 +917,6 @@ button.mk-cnd {
 .bg-study .tk-chips { margin: 2px 0 4px; }
 /* список с потолком высоты обязан прокручиваться сам, иначе строки вылезают вниз поверх следующих блоков окна
    (свиток 6 круга у волшебника 20 ур.: 35 заклинаний наехали на «Цену и продажу», 2026-12-19) */
-.bg-pick-short { max-height: 40vh; overflow-y: auto; overscroll-behavior: contain; }
 .bg-price .go { padding-inline: 16px; }
 
 /* лучи заклинания (Палящий луч): выбор «все сразу / по одному», список бросков, урон по лучам */
@@ -947,29 +935,12 @@ button.mk-cnd {
 .ft-ray-d { margin: 4px 0 0; }
 
 /* ── «Добавить вещь»: поиск и фильтры (И7) ── */
-.bg-filters { position: sticky; top: 0; z-index: 2; background: var(--drawer-bg); background-attachment: fixed; padding-bottom: 4px; }
-.bg-stat { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 28px; padding-top: 4px; }
-.bg-found { font: 500 13px/1.2 var(--f-text); color: var(--c-ink-soft); }
-.bg-reset { appearance: none; border: 0; background: none; padding: 6px 2px; font: 500 13px/1.2 var(--f-text) !important; color: var(--c-accent) !important; text-decoration: underline; text-underline-offset: 3px; }
-.bg-reset[hidden] { display: none; }
-.bg-fbtn { appearance: none; border: var(--frame-strong); background: none; border-radius: 999px; padding: 7px 14px; min-height: 36px; font: 500 14px/1 var(--f-text) !important; color: var(--c-ink) !important; margin-left: auto; }
-.bg-fbtn.is-on, .bg-fbtn[aria-expanded="true"] { border-color: var(--c-accent); color: var(--c-accent) !important; }
-.bg-stat { gap: 12px; }
-.bg-sels[hidden] { display: none; }
-.bg-sel-wide { grid-column: 1 / -1; }
-.bg-sels { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 10px; }
-.bg-sel { display: grid; gap: 3px; min-width: 0; }
-.bg-sel-l { font: 500 11px/1.1 var(--f-text); color: var(--c-ink-soft); text-transform: var(--tt-label); letter-spacing: var(--ls-label); }
-.bg-sel-s { width: 100%; min-width: 0; box-sizing: border-box; min-height: 44px; border: var(--frame-strong); background: var(--card-bg); color: var(--c-ink); border-radius: var(--r-card); padding: 8px 10px; font: 400 15px/1.2 var(--f-text); text-overflow: ellipsis; }
-.bg-sel-s.is-on { border-color: var(--c-accent); color: var(--c-accent); }
-.bg-more { margin-top: 4px; }
-.bg-pick-r { text-align: left; }
 
 /* ── рост героя: шторка «Уровень» (engine/ui/grow.js) ── */
 .sheet-head .who { appearance: none; border: 0; background: none; padding: 0; margin: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; }
 .gr-note, .gr-todo { margin: 0 0 10px; font: 500 14px/1.35 var(--f-text); color: var(--c-accent); }
 .gr-todo { margin: 12px 0 0; }
-.gr-classes, .gr-news, .gr-qs, .gr-list, .gr-rules { display: grid; gap: 8px; margin-bottom: 12px; }
+.gr-classes, .gr-news, .gr-qs { display: grid; gap: 8px; margin-bottom: 12px; }
 .gr-class { display: flex; justify-content: space-between; gap: 10px; padding: 10px 12px; border: var(--frame); border-radius: var(--r-card); }
 .gr-class b { font: 600 16px/1.2 var(--f-text); color: var(--c-ink); }
 .gr-class span { font: 400 14px/1.2 var(--f-text); color: var(--c-ink-soft); text-align: right; }
@@ -977,11 +948,9 @@ button.mk-cnd {
 .gr-q .gr-h { margin-top: 4px; }
 .gr-fact { font: 500 15px/1.3 var(--f-text); color: var(--c-ink); }
 .gr-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.gr-opt, .gr-pick, .gr-feat, .gr-rule { text-align: left; width: 100%; }
+.gr-pick, .gr-feat, .cond-b.gr-opt { text-align: left; width: 100%; }
 .gr-opt:disabled { opacity: .45; }
 .gr-q.is-todo .gr-pick { border-color: var(--c-line-strong); }
-.gr-find { width: 100%; box-sizing: border-box; margin-bottom: 8px; padding: 11px 12px; border-radius: var(--r-card); border: var(--frame); background: none; color: var(--c-ink); font: 400 16px/1.2 var(--f-text); }
-.gr-list [hidden] { display: none !important; }
 .go.is-armed { background: var(--c-warn); }
 .pr-cls + .pr-cls { margin-top: 10px; }
 .pr-always { margin: 0 0 8px; font: 400 14px/1.35 var(--f-text); color: var(--c-ink-soft); }
@@ -996,7 +965,6 @@ button.mk-cnd {
 .fm-abs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
 .fm-ab { display: grid; gap: 2px; padding: 6px 8px; border: var(--frame); border-radius: var(--r-card); font: 400 12px/1.2 var(--f-text); color: var(--c-ink-soft); }
 .fm-ab b { font: 600 15px/1.2 var(--f-text); color: var(--c-ink); }
-.fm-list { max-height: 52vh; overflow-y: auto; margin-top: 6px; }
 
 /* Волна дикой магии (engine/ui/surge.js) */
 .sg-ask { margin-top: 10px; }
@@ -1654,8 +1622,8 @@ button.mk-name {
    Шторка прокручивается, место есть; на вкладках свои правила (tests/ui/touch.test.js). ── */
 .go { min-height: 44px; }
 .drawer .ft-chip, .drawer .hp-care-b .ft-chip, .drawer .ft-types .ft-chip { min-height: 44px; }
-.bg-step, .bg-fbtn { min-height: 44px; }
-.bg-find, .gr-find { min-height: 44px; }
+.bg-step { min-height: 44px; }
+.bg-find { min-height: 44px; }
 .bg-mini { min-height: 44px; }
 /* подписи-пояснения «действие / реакция / бесплатно» над «Общими действиями»: вид прежний, зона нажатия 44 точки по высоте */
 .ft-legend-i.mk-desc { position: relative; padding-top: 3px; padding-bottom: 3px; }

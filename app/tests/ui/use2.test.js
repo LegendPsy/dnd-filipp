@@ -494,7 +494,7 @@ test('вещи: зелье и палочка с зарядами в том же 
   const gone = () => page.waitForFunction(() => /** @type {HTMLElement} */ (document.querySelector('.r2-layer')).hidden, null, { timeout: 15000 });
   await openTab(page, 'bag');
   await addItem('зелье лечения', 'potion-of-healing');
-  await addItem('палочка огненных шаров', 'wand-of-fireballs');
+  await addItem('волшебная палочка огненных шаров', 'wand-of-fireballs');
 
   // зелье: сверху плитка вещи, итог словами в панели, внизу «Отменить всё» и «Готово»
   await page.click('.b2-it >> text=Зелье лечения');
