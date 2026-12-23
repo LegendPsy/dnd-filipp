@@ -16,6 +16,8 @@ import { hasDesc } from './desc.js';
 import { askNeed, concAsk, rollAt } from './tabs/fight.js';
 import { tileOf, tileEl } from './tile.js';
 import { markPlace } from './place.js';
+import { isV2 } from './ver.js';
+import { abilityOf, modePair, rollSection, drawFoot, helpSheet, fit2 } from './side2.js';
 const SOFT = {
     Проницательность: 'Проница\u00ADтельность', Внимательность: 'Внима\u00ADтельность', Телосложение: 'Тело\u00ADсложение',
     Запугивание: 'Запуги\u00ADвание', Выступление: 'Высту\u00ADпление', Акробатика: 'Акроба\u00ADтика', Спасбросок: 'Спас\u00ADбросок',
@@ -93,7 +95,9 @@ export function mountSide(app, ctx) {
             return;
         float.classList.remove('is-on');
     });
-    panel.append(body, float, el('i', 'side-spine'));
+    const foot = el('div', 's2-foot');
+    panel.append(body, foot, float, el('i', 'side-spine'));
+    let v2 = false;
     layer.append(dim, panel);
     app.append(layer);
     const info = {
@@ -166,9 +170,21 @@ export function mountSide(app, ctx) {
             layer.classList.add('is-open'); }));
     };
     dim.addEventListener('click', close);
+    app.addEventListener('app-adv', () => { var _a; if (v2)
+        (_a = body.querySelector('.s2-mode')) === null || _a === void 0 ? void 0 : _a.replaceWith(modePair(ctx, () => { draw(); layout(); })); });
     addEventListener('resize', () => { if (open)
         layout(); });
-    body.addEventListener('scroll', () => body.classList.toggle('is-p2', body.scrollTop > 40), { passive: true });
+    body.addEventListener('scroll', () => {
+        if (v2)
+            lowMark();
+        else
+            body.classList.toggle('is-p2', body.scrollTop > 40);
+    }, { passive: true });
+    const lowMark = () => {
+        const b = (body.querySelector('.side-boost'));
+        const low = !!b && body.scrollTop > 40 && (b.offsetTop - body.scrollTop < body.clientHeight / 2 || body.scrollTop + body.clientHeight >= body.scrollHeight - 2);
+        panel.classList.toggle('is-low', low);
+    };
     const fit = () => {
         for (const b of (body.querySelectorAll('.side-r:not(.is-init)'))) {
             const t = (b.querySelector('.side-r-t'));
@@ -190,6 +206,12 @@ export function mountSide(app, ctx) {
         }
     };
     const layout = () => {
+        if (v2) {
+            fit2(body);
+            lowMark();
+            panel.dataset.fit = '1';
+            return;
+        }
         const p1 = body.querySelector('.side-p1'), p2 = body.querySelector('.side-p2'), boost = body.querySelector('.side-boost');
         panel.classList.remove('is-two');
         body.classList.remove('is-p2');
@@ -220,10 +242,20 @@ export function mountSide(app, ctx) {
         const f = formNow(ctx);
         const n = f ? f : s;
         panel.classList.toggle('is-form', !!f);
+        v2 = isV2();
+        panel.classList.toggle('side2', v2);
+        body.classList.toggle('ft-new', v2);
+        if (v2) {
+            panel.classList.remove('is-two');
+            body.classList.remove('is-p2');
+            delete panel.dataset.pages;
+        }
+        const at = v2 ? body.scrollTop : 0;
         body.replaceChildren();
         const p1 = el('div', 'side-page side-p1');
         const p2 = el('div', 'side-page side-p2');
-        body.append(p1, p2);
+        if (!v2)
+            body.append(p1, p2);
         let formHead = null;
         if (f) {
             const fh = formHead = el('div', 'side-form');
@@ -288,6 +320,8 @@ export function mountSide(app, ctx) {
                 if (m.why)
                     b.title = m.why;
             }
+            if (v2 && cmd.skill)
+                b.append(abilityOf(cmd.ab, ABILITY_NAMES[(cmd.ab)]));
             b.append(val, nm);
             return b;
         };
@@ -325,17 +359,26 @@ export function mountSide(app, ctx) {
         const init = f ? f.mod.dex + (s.init - s.mod.dex) : s.init;
         const top = el('div', 'side-top');
         const initB = rb('is-init', 'Инициатива', init, { t: 'roll.init' });
-        const initW = el('span', 'side-init');
-        initW.append(initB, infoBtn('Что такое инициатива', () => info.show({
+        const initInfo = () => info.show({
             title: 'Инициатива', sub: ruleTips.init.s,
             body: (box) => {
                 for (const t of ruleTips.init.f.split('\n'))
                     box.append(el('p', 'drawer-text', t));
                 box.append(infoRow('Бросить инициативу', '', initB, undefined, true));
             },
-        })));
-        top.append(formHead || initW, modeRow(ctx, () => { draw(); layout(); }, { compact: true }));
-        p1.append(top);
+        });
+        if (v2) {
+            top.className = 's2-top';
+            top.append(initB, modePair(ctx, () => { draw(); layout(); }));
+            body.append(top);
+        }
+        else {
+            const initW = el('span', 'side-init');
+            initW.append(initB, infoBtn('Что такое инициатива', initInfo));
+            top.append(formHead || initW, modeRow(ctx, () => { draw(); layout(); }, { compact: true }));
+            p1.append(top);
+        }
+        const all2 = { chk: [], sv: [], sk: [], help: [{ n: 'Инициатива', sub: ruleTips.init.s, open: initInfo }] };
         for (const ab of ABILITIES) {
             const box = el('section', 'side-ab');
             box.dataset.ab = ab;
@@ -346,9 +389,10 @@ export function mountSide(app, ctx) {
             chk.setAttribute('aria-label', `Проверка: ${name} ${signed(check)}`);
             chk.dataset.score = String(n.scores[ab]);
             grid.append(chk);
-            const sv = rb('is-save', 'Спасбросок', n.saves[ab].v, { t: 'roll.save', ab }, n.saves[ab].prof ? 1 : 0, `Спасбросок: ${name}`);
+            const sv = rb('is-save', v2 ? name : 'Спасбросок', n.saves[ab].v, { t: 'roll.save', ab }, n.saves[ab].prof ? 1 : 0, `Спасбросок: ${name}`);
             sv.setAttribute('aria-label', `Спасбросок: ${name} ${signed(n.saves[ab].v)}`);
             grid.append(sv);
+            const skills = [];
             for (const [id, x] of Object.entries(SKILLS)) {
                 if (x.ab !== ab)
                     continue;
@@ -356,21 +400,22 @@ export function mountSide(app, ctx) {
                 const b = rb('is-skill', x.n, k.v, { t: 'roll.check', ab, skill: id }, k.prof);
                 b.dataset.skill = id;
                 b.setAttribute('aria-label', `${x.n} (${ABILITY_OF[ab]}) ${signed(k.v)}`);
+                skills.push(b);
                 grid.append(b);
             }
-            if (f && ab === 'dex')
+            if (f && ab === 'dex' && !v2)
                 grid.append(initB);
             const rows = Math.ceil(grid.children.length / 3);
             box.style.flexGrow = String(rows);
             box.style.maxHeight = rows * 56 + 'px';
             box.append(grid);
             const tx = abilityTexts[ab];
-            box.append(infoBtn(`Что значит ${name}`, () => info.show({
+            const abInfo = () => info.show({
                 title: `${name} ${n.scores[ab]}`, sub: tx.lead,
                 body: (sb) => {
                     sb.append(infoRow('Проверка', tx.chk, chk, undefined, true));
                     sb.append(infoRow('Спасбросок', tx.sv, sv, n.saves[ab].prof ? 1 : 0));
-                    for (const b of (grid.querySelectorAll('.is-skill'))) {
+                    for (const b of skills) {
                         const id = (b.dataset.skill);
                         sb.append(infoRow(SKILLS[id].n, skillTexts[id], b, n.skills[id].prof));
                     }
@@ -378,8 +423,19 @@ export function mountSide(app, ctx) {
                         sb.append(infoRow('Инициатива', ruleTips.init.s, initB));
                     sb.append(el('p', 'si-foot', ROLLS_FOOT));
                 },
-            })));
+            });
+            if (v2) {
+                all2.chk.push(chk);
+                all2.sv.push(sv);
+                all2.sk.push(...skills);
+                all2.help.push({ n: name, sub: tx.lead, open: abInfo });
+                continue;
+            }
+            box.append(infoBtn(`Что значит ${name}`, abInfo));
             p1.append(box);
+        }
+        if (v2) {
+            body.append(rollSection('check', 'Характеристики', all2.chk, f === null || f === void 0 ? void 0 : f.n), rollSection('save', 'Спасброски', all2.sv), rollSection('skill', 'Навыки', all2.sk));
         }
         const poly = !!f && ((_h = (_g = ctx.rules.spells.get(f.via)) === null || _g === void 0 ? void 0 : _g.form) === null || _h === void 0 ? void 0 : _h.kind) === 'poly';
         const all = poly ? [] : rollActs(ctx.rules, s, ctx.hero);
@@ -394,32 +450,40 @@ export function mountSide(app, ctx) {
                 (body.querySelector(at2 ? '.side-p1' : '.side-p2')).scrollIntoView({ behavior: 'smooth' });
             });
             go.append(el('i', ''), el('span', 'side-go-1', 'Открыть'), el('span', 'side-go-2', 'Назад'));
-            hd.append(el('b', 'side-bt', 'Усиления бросков'), el('span', 'side-bn', String(acts.length)), go);
+            if (!v2)
+                hd.append(el('b', 'side-bt', 'Усиления бросков'), el('span', 'side-bn', String(acts.length)), go);
             hd.addEventListener('click', (e) => {
                 if ((e.target).closest('button') || !panel.classList.contains('is-two') || body.classList.contains('is-p2'))
                     return;
                 (body.querySelector('.side-p2')).scrollIntoView({ behavior: 'smooth' });
             });
-            boost.append(hd);
-            boost.append(infoBtn('Что делают усиления бросков', () => info.show({
-                title: 'Усиления бросков', sub: 'Нажатие на усиление сразу его включает. Ниже — что делает каждое; название открывает полное описание.',
-                body: (sb) => {
-                    for (const a of acts) {
-                        const r = el('div', 'si-row');
-                        const nm = el('div', 'si-n');
-                        const ref = a.spell ? 'spell:' + a.spell : 'act:' + a.id;
-                        const t = el('span', hasDesc(ctx, ref) ? 'mk-desc' : '', a.n);
-                        if (hasDesc(ctx, ref)) {
-                            t.dataset.desc = ref;
-                            t.setAttribute('role', 'button');
-                            t.tabIndex = 0;
+            if (v2) {
+                const h = el('h3', 's2-h');
+                h.append(el('span', '', 'Усиления бросков'));
+                boost.append(h);
+            }
+            else
+                boost.append(hd);
+            if (!v2)
+                boost.append(infoBtn('Что делают усиления бросков', () => info.show({
+                    title: 'Усиления бросков', sub: 'Нажатие на усиление сразу его включает. Ниже — что делает каждое; название открывает полное описание.',
+                    body: (sb) => {
+                        for (const a of acts) {
+                            const r = el('div', 'si-row');
+                            const nm = el('div', 'si-n');
+                            const ref = a.spell ? 'spell:' + a.spell : 'act:' + a.id;
+                            const t = el('span', hasDesc(ctx, ref) ? 'mk-desc' : '', a.n);
+                            if (hasDesc(ctx, ref)) {
+                                t.dataset.desc = ref;
+                                t.setAttribute('role', 'button');
+                                t.tabIndex = 0;
+                            }
+                            nm.append(t);
+                            r.append(nm, el('div', 'si-t', boostText(ctx, a)));
+                            sb.append(r);
                         }
-                        nm.append(t);
-                        r.append(nm, el('div', 'si-t', boostText(ctx, a)));
-                        sb.append(r);
-                    }
-                },
-            })));
+                    },
+                })));
             const fire = (cmd) => {
                 const r = ctx.play(cmd);
                 if (r.no) {
@@ -532,7 +596,19 @@ export function mountSide(app, ctx) {
             group('Предметы', acts.filter((a) => a.now && a.item), 'side.items');
             group('Сами предложат себя после броска', acts.filter((a) => !a.now), 'side.later');
             boost.dataset.now = String(nNow);
-            p1.append(boost);
+            (v2 ? body : p1).append(boost);
+        }
+        if (v2) {
+            drawFoot(foot, {
+                n: acts.length, on: armedRolls(ctx).filter((x) => x.own).length,
+                jump: () => {
+                    const b = (body.querySelector('.side-boost'));
+                    body.scrollTo({ top: panel.classList.contains('is-low') ? 0 : b.offsetTop - 8, behavior: 'smooth' });
+                },
+                help: () => helpSheet(ctx, (spec) => info.show(spec), all2.help.map((r) => ({ ...r, open: r.open }))),
+            });
+            if (at)
+                body.scrollTop = at;
         }
     }
     return { open: show, close, get isOpen() { return open; }, panel, dim, prep, unprep };
