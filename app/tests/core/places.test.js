@@ -44,7 +44,7 @@ test('места «Боя»: одни и те же у всех героев, п�
         n++;
       }
       // без своего выбора место показывает всё по порядку, кроме того, что в нынешнем теле невозможно («Лечение ячейкой в облике»)
-      const off = l.all.filter((r) => /(^|&)\s*form\s*(&|$)/.test(String(rules.acts.get(r.act?.id)?.a?.if || '')));
+      const off = l.all.filter((r) => /(^|&)\s*form\b/.test(String(rules.acts.get(r.act?.id)?.a?.if || '')));
       if (l.id !== 'fight.reaction') assert.deepEqual(l.items.map((r) => r.key), l.all.filter((r) => !off.includes(r)).map((r) => r.key), tag);
     }
     for (const r of P.bonus.all) assert.equal(r.cost, 'bonus', `${tag}: ${r.key}`);

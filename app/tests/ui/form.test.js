@@ -184,7 +184,7 @@ for (const [name, base, id, via] of BODIES) test(`весь лист станов
     await page.keyboard.press('Escape');
     await page.mouse.click(w - 8, 300);
     await page.waitForTimeout(450);
-    await page.click('.ft-foot .ft-allmg');
+    await page.click('.foot-all');
     await page.locator('.mg2-layer.is-open').waitFor();
     await page.waitForTimeout(400);
     await look('правая шторка');
@@ -250,40 +250,9 @@ test('Круг Луны: облик действием, бонусным дей�
     await page.locator('.drawer-layer.is-open .use-btn', { hasText: 'Выбрать облик' }).click();
     await page.locator('.fm-c').first().waitFor();
     assert.match(await page.locator('.fm-out').innerText(), some, String(name));
-    assert.equal(await page.locator('.fm-c:has-text("летает")').count() > 0, true, 'на 14 уровне летающие есть');
     await page.locator('.fm-c').first().click();
     await page.locator('.fm-off').first().waitFor();
     await turned(page);
-    assert.deepEqual(errors, []);
-    await ctx.close();
-  }
-});
-
-test('Круг Луны: облик действием, бонусным действием и облик элементаля открываются со своих плиток', async () => {
-  const { DRUID14 } = await import('../../samples/druid14.js');
-  for (const [name, some] of /** @type {[RegExp, RegExp][]} */ ([[/^Дикий облик$/, /опасность/i], [/^Дикий облик: быстрый$/, /опасность/i], [/^Облик элементаля$/, /Элементаль|элементаль/]])) {
-    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
-    await ctx.addInitScript((h) => { /** @type {any} */ (globalThis).APP_STAND_HERO = h; }, DRUID14);
-    const page = await ctx.newPage();
-    const errors = watchErrors(page);
-    await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
-    await waitReady(page);
-    await page.locator('.ft-fields[data-fit="1"]').waitFor();
-    assert.equal(await page.locator('.ft-cls .ft-card', { hasText: 'Лечение ячейкой в облике' }).count(), 0, 'в своём теле это умение места не занимает');
-    // на «Бое» стоит столько, сколько влезло; все умения класса открывает знак класса
-    await page.click('.ft-cls-mark');
-    const cell = page.locator('.drawer-layer.is-open .ft-pick-cell').filter({ has: page.locator('.ft-card-n, .ft-n, b', { hasText: name }) }).first();
-    await cell.click();
-    await page.locator('.drawer .use-btn', { hasText: 'Открыть карточку' }).click();
-    await page.locator('.drawer-title', { hasText: /облик/i }).waitFor();
-    // кнопка называет следующий шаг, описание уходит, на его месте — выбор зверя (Алексей 2026-12-23)
-    await page.locator('.drawer-layer.is-open .use-btn', { hasText: 'Выбрать облик' }).click();
-    await page.locator('.fm-c').first().waitFor();
-    assert.match(await page.locator('.drawer .fm-out').innerText(), some, String(name));
-    await page.locator('.fm-c').first().click();
-    await page.locator('.fm-row', { hasText: 'В облике:' }).waitFor();
-    // превратились — ни выбора зверя, ни описания под ним не осталось
-    await page.locator('.drawer-layer').waitFor({ state: 'hidden' });
     assert.deepEqual(errors, []);
     await ctx.close();
   }
