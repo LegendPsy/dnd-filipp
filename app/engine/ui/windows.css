@@ -644,6 +644,9 @@
 .ft-new .ft-top3 .ft-now .ft-conc-g { width: 20px; height: 20px; }
 .ft-new .ft-top3 .ft-now .ft-now-v { font-size: clamp(12px, 3.4vw, 14px); line-height: 1.1; -webkit-line-clamp: 3; line-clamp: 3; }
 .ft-new .ft-top3 .ft-now.is-empty::before { display: none; }
+/* «Держу» в три строки встаёт в ту же высоту ряда (--top-h) */
+.ft-new .ft-top3 .ft-now.is-conc { padding-block: 2px; min-height: var(--top-h); }
+.ft-new .ft-top3 .ft-now.is-conc .ft-now-v { font-size: 12.5px; line-height: 1.08; }
 .ft-new .ft-top3 .ft-now-v { white-space: normal; text-overflow: clip; }
 .ft-new .ft-fields .ft-card.is-break .ft-card-nm { overflow-wrap: anywhere; }
 /* «Имя и портрет» (Настройки): поле имени, портрет слева, кнопки справа */
