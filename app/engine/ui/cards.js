@@ -74,6 +74,19 @@ const boxOf = (n) => {
 };
 
 /**
+ * Место нажатого без отдачи под пальцем: кнопка в миг нажатия сжата (press.js, scale .95), и рамка-окошко вставала
+ * меньше плитки, вплотную к её тексту. Берётся размер в покое вокруг той же середины. @param {Element} n @returns {Box}
+ */
+const restBox = (n) => {
+  const b = boxOf(n);
+  if (!(n instanceof HTMLElement)) return b;
+  const k = (b.r - b.l) / (n.offsetWidth || 1);
+  if (!(k > 0.9 && k < 0.999)) return b;
+  const x = (b.l + b.r) / 2, y = (b.t + b.b) / 2, w = n.offsetWidth / 2, h = n.offsetHeight / 2;
+  return { l: x - w, t: y - h, r: x + w, b: y + h };
+};
+
+/**
  * Запоминать последнее нажатие на странице: что нажали и где оно стояло в этот миг (после нажатия экран может
  * перерисоваться, и плитка станет другим узлом). Повторный вызов ничего не делает.
  * @param {Document} doc
@@ -87,7 +100,7 @@ export function watchTaps(doc) {
     const t = e.target instanceof Element ? e.target.closest(TAP_SEL) : null;
     if (!t) return;
     tap.el = t;
-    tap.box = boxOf(t);
+    tap.box = restBox(t);
     const p = /** @type {any} */ (e);
     if (typeof p.clientX === 'number' && (p.clientX || p.clientY)) { tap.x = p.clientX; tap.y = p.clientY; }
     tap.at = Date.now();
@@ -111,11 +124,11 @@ export const tapPoint = () => ({ x: tap.x, y: tap.y, fresh: Date.now() - tap.at 
 export function tapAnchor(layer) {
   const f = forced;
   forced = null;
-  if (f && Date.now() - f.at < TAP_AGE && f.el.isConnected && !layer.contains(f.el)) return { el: f.el, box: boxOf(f.el) };
+  if (f && Date.now() - f.at < TAP_AGE && f.el.isConnected && !layer.contains(f.el)) return { el: f.el, box: restBox(f.el) };
   if (!tap.el || !tap.box || Date.now() - tap.at > TAP_AGE) return null;
   if (layer.contains(tap.el)) return null;
   // плитку уже перерисовали — берём место, где она стояла в миг нажатия
-  const box = tap.el.isConnected ? boxOf(tap.el) : tap.box;
+  const box = tap.el.isConnected ? restBox(tap.el) : tap.box;
   if (box.r - box.l < 1 || box.b - box.t < 1) return null;
   return { el: tap.el, box };
 }
@@ -211,7 +224,8 @@ export function placeCard(layer, sec, body, more, st) {
   // на телефоне карточка во всю ширину; на широком экране стоит над своей плиткой (или под ней), а не посередине
   const x = a ? Math.max(EDGE, Math.min((a.l + a.r) / 2 - w / 2, vw - w - EDGE)) : (vw - w) / 2;
 
-  // настоящая высота: без пределов и без обрезки
+  // настоящая высота: без пределов и без обрезки (без пределов прокручивать нечего — место прокрутки вернём в конце)
+  const y = body.scrollTop;
   const was = sec.getBoundingClientRect();
   sec.style.setProperty('--cx', `${x}px`);
   sec.style.setProperty('--cw', `${w}px`);
@@ -268,6 +282,7 @@ export function placeCard(layer, sec, body, more, st) {
     sec.style.bottom = 'auto';
     sec.style.top = `${Math.round(top)}px`;
   }
+  if (y && body.scrollTop !== y) body.scrollTop = y;
   st.side = /** @type {any} */ (side);
   st.top = top;
   sec.dataset.side = side;

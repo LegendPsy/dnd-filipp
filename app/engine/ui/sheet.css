@@ -1106,11 +1106,16 @@ button.mk-cnd {
 .si-n { display: flex; align-items: center; gap: 6px; font: 600 14px/1.2 var(--f-text); color: var(--c-ink); }
 .si-n .prof { width: 7px; height: 7px; border-width: 1px; }
 .si-row.is-main .si-n { font: var(--w-title) 15px/1.2 var(--f-title); }
+/* строка без пояснения: название посередине своей кнопки */
+.si-row.is-solo .si-n { grid-row: 1 / 3; }
+/* в полосе действий черта над строкой уже есть */
+.drawer-acts > .si-row:first-child { border-top: 0; padding: 0; }
 .si-t { grid-column: 1; font: 400 12.5px/1.3 var(--f-text); color: var(--c-ink-soft); }
 .si-go {
   appearance: none; grid-row: 1 / 3; grid-column: 2; min-width: 52px; min-height: 34px; padding: 0 8px; border-radius: var(--r-card);
   border: var(--frame-strong); background: var(--mode-on-bg); color: var(--c-accent) !important; font: var(--w-num) 15px/1 var(--f-num) !important;
 }
+.sheet .si-go { text-align: center; }
 .si-foot { margin: 6px 0 0; font: 400 12px/1.3 var(--f-text); color: var(--c-ink-soft); }
 
 .side-r.is-wide { grid-column: 1 / -1; }
@@ -1212,7 +1217,7 @@ button.tb-after-r { appearance: none; padding: 2px 0; border: 0; background: non
 .tb-ask-q { font-weight: 600; font-size: 13.5px; overflow-wrap: anywhere; }
 .tb-ask-w { font-size: 11.5px; opacity: .78; overflow-wrap: anywhere; }
 .tray-zone .tb-ask-b {
-  appearance: none; flex: none; min-width: 48px; min-height: 36px; padding: 0 8px; border-radius: 8px;
+  appearance: none; flex: none; min-width: 48px; min-height: 36px; padding: 0 8px; border-radius: 8px; text-align: center;
   border: 1px solid rgba(241, 228, 200, .35); background: none; color: inherit; font: 600 13.5px/1 var(--f-win-text, var(--f-text));
 }
 .tray-zone .tb-ask-yes.is-on { border-color: #7fc48a; background: rgba(90, 170, 105, .32); }
@@ -1232,10 +1237,10 @@ button.tb-after-r { appearance: none; padding: 2px 0; border: 0; background: non
 .tb-desc-t .drawer-text { margin: 0 0 4px; font: inherit; color: inherit; }
 .tb-desc-t .mk-end { margin: 2px 0 6px; font-size: 13px; }
 .tb-desc-go { display: flex; gap: 8px; flex: none; }
-.tray-zone .tb-back, .tray-zone .tb-apply {
+.tray-zone .tb-apply {
   appearance: none; flex: 1 1 0; min-height: 40px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font: 600 14px/1 var(--f-win-text, var(--f-text));
 }
-.tray-zone .tb-back { border: 1px solid rgba(241, 228, 200, .35); background: none; color: inherit; }
+.tray-zone .up-line { flex: none; align-self: flex-start; }
 .tray-zone .tb-apply { border: 1px solid #e9cf94; background: #e9cf94; color: #2a1d14; }
 
 /* ── «Бросок на листе»: подача бросков (engine/ui/roll2.js). Лотка нет: лист темнеет под тёмным стеклом,
