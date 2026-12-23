@@ -910,7 +910,6 @@ button.mk-cnd {
 .sm-ab-n { font: 400 11px/1 var(--f-text); color: var(--c-ink-soft); }
 .sm-ab b { font: 600 17px/1 var(--f-num); color: var(--c-ink); }
 .sm-ab small { font: 400 11px/1 var(--f-text); color: var(--c-ink-soft); white-space: nowrap; }
-.sm-end { margin-top: 4px; }
 
 /* Инвентарь: находки, цена и продажа (этап И2–И3) */
 .bg-study .tk-chips { margin: 2px 0 4px; }

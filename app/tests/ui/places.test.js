@@ -136,8 +136,10 @@ test('«Призванные»: плитки дел существа и плит
       return { places, stray: all('[data-tile]').filter((t) => !t.closest('[data-place]')).length };
     });
     assert.equal(s.stray, 0, `${ph.name}: плитка вне места`);
-    assert.deepEqual(s.places.map((p) => p.id), SUM_PLACES, `${ph.name}: порядок мест`);
-    assert.ok(s.places[1].tiles.length >= 1, `${ph.name}: призывы не показаны`);
+    const ids = s.places.map((p) => p.id);
+    assert.deepEqual(ids, SUM_PLACES.filter((id) => ids.includes(id)), `${ph.name}: порядок мест`);
+    assert.ok(ids.includes('sum.action') && ids.includes('sum.call'), `${ph.name}: места: ${ids}`);
+    assert.ok(s.places[s.places.length - 1].tiles.length >= 1, `${ph.name}: призывы не показаны`);
     assert.deepEqual(errors, [], ph.name);
     await ctx.close();
   }

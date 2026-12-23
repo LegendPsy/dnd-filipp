@@ -285,6 +285,20 @@ test('ограниченные использования и перезаряд�
   assert.equal(d.sheet.sum[0].acts[0].recharge.ready, true);
 });
 
+test('отозвать: всех одного призыва разом; фамильяр и скакун стоят действия в бою', () => {
+  const r = withSpirit();
+  const two = run(r.hero, [{ t: 'summon.add', creature: 'draconic-spirit', via: 'summon-draconic-spirit', slot: 6, pick: PICK }]);
+  assert.equal(two.hero.state.sum.length, 2);
+  assert.equal(run(two.hero, [{ t: 'summon.end', uid: 's1' }]).hero.state.sum.length, 1, 'ушёл один');
+  assert.equal(run(two.hero, [{ t: 'summon.end', uid: 's1', all: true }]).hero.state.sum, undefined, 'ушли все');
+  const calm = run(r.hero, [{ t: 'summon.end', uid: 's1', act: true }]);
+  assert.equal(calm.hero.state.sum, undefined, 'вне боя действие не считают');
+  const mine = run(r.hero, [{ t: 'turn.start' }]);
+  const gone = run(mine.hero, [{ t: 'summon.end', uid: 's1', act: true }]);
+  assert.ok(gone.hero.state.turn.used.action, 'в бою потрачено действие');
+  assert.equal(refused(run(mine.hero, [{ t: 'turn.end' }]).hero, { t: 'summon.end', uid: 's1', act: true }).code, 'not-my-turn');
+});
+
 test('отпустить призванного и призвать «вручную» (слово мастера)', () => {
   const r = withSpirit();
   const a = run(r.hero, [{ t: 'summon.end', uid: 's1' }]);

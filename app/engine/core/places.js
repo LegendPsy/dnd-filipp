@@ -21,8 +21,8 @@ export const SIDE_PLACES = ['side.acts', 'side.spells', 'side.items', 'side.late
 export const TRAY_PLACES = ['tray.before', 'tray.more'];
 /** Места правой шторки «Умения и магия»: по одному на раздел (умения, заклинания, книга, предметы, особенности); группы раздела лежат в его месте. */
 export const RIGHT_PLACES = ['right.acts', 'right.spells', 'right.book', 'right.items', 'right.feats'];
-/** Места «Призванных»: что делает существо (на листе), чем призвать (окно «Призвать»). */
-export const SUM_PLACES = ['sum.do', 'sum.call'];
+/** Места «Призванных»: поля хода существа и то, что срабатывает само (на листе), чем призвать (окно «Призвать»). */
+export const SUM_PLACES = ['sum.action', 'sum.bonus', 'sum.reaction', 'sum.auto', 'sum.call'];
 export const FIGHT_PLACES = ['fight.action', 'fight.bonus', 'fight.reaction', 'fight.class'];
 
 /** Облик зверя сейчас (лист зверя), если герой в облике. @param {any} hero @param {any} sheet */
