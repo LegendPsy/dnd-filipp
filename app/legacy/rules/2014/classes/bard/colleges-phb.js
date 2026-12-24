@@ -8,7 +8,7 @@ export const lore = {
         { id: 'lore-proficiencies', n: 'Дополнительные владения', en: 'Bonus Proficiencies', choose: [{ id: 'lore-skills', n: 'Три навыка', from: { skills: 'any' }, count: 3 }] },
         {
             id: 'cutting-words', n: 'Острое словцо', en: 'Cutting Words',
-            acts: [{ id: 'cutting-words', n: 'Острое словцо', cost: 'reaction', when: 'other-roll', pay: BI, range: 60, roll: '1d(die)', note: 'выпавшее вычитается из атаки, проверки или урона существа; на тех, кто не слышит или невосприимчив к очарованию, не действует' }],
+            acts: [{ id: 'cutting-words', n: 'Острое словцо', cost: 'reaction', when: ['other-roll', 'hit', 'ally-hit'], pay: BI, range: 60, roll: '1d(die)', note: 'выпавшее вычитается из атаки, проверки или урона существа; на тех, кто не слышит или невосприимчив к очарованию, не действует' }],
         },
         {
             id: 'additional-magical-secrets', n: 'Дополнительные тайны магии', en: 'Additional Magical Secrets',

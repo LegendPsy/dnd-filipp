@@ -66,7 +66,7 @@ export const runeKnight = {
         },
         {
             id: 'runic-shield', n: 'Рунический щит', en: 'Runic Shield',
-            acts: [{ id: 'runic-shield', n: 'Рунический щит', cost: 'reaction', when: 'ally-hit', use: { n: 'pb', on: 'long' }, note: 'атакующий перебрасывает к20 и берёт новый бросок' }],
+            acts: [{ id: 'runic-shield', n: 'Рунический щит', cost: 'reaction', when: 'ally-hit', range: 60, use: { n: 'pb', on: 'long' }, note: 'атакующий перебрасывает к20 и берёт новый бросок' }],
         },
         { id: 'great-stature', n: 'Великий рост', en: 'Great Stature', note: 'вырастаешь на 3к4 дюйма; кость «Мощи великана» к8' },
         { id: 'master-of-runes', n: 'Мастер рун', en: 'Master of Runes', note: 'каждую руну можно пробудить дважды до короткого или продолжительного отдыха (формула use у рун)' },

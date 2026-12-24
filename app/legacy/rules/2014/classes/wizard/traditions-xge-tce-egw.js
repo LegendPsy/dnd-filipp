@@ -92,7 +92,7 @@ export const orderOfScribes = {
         {
             id: 'one-with-the-word', n: 'Единство со словом', en: 'One with the Word',
             mods: [{ k: 'adv.skill-arcana' }],
-            acts: [{ id: 'one-with-the-word', n: 'Единство со словом', cost: 'reaction', when: 'damage', use: { n: 1, on: 'long' }, roll: '3d6', note: 'только когда дух книги проявлен; книга теряет заклинания суммой кругов не меньше выпавшего' }],
+            acts: [{ id: 'one-with-the-word', n: 'Единство со словом', cost: 'reaction', when: 'damage', use: { n: 1, on: 'long' }, roll: '3d6', note: 'только когда дух книги проявлен; весь урон этого удара пропадает (можно не записывать); книга теряет заклинания суммой кругов не меньше выпавшего' }],
         },
     ],
 };
@@ -104,7 +104,7 @@ export const chronurgyMagic = {
             id: 'chronal-shift', n: 'Хроно-сдвиг', en: 'Chronal Shift',
             res: [{ id: 'chronal-shift', n: 'Хроно-сдвиг', max: 2, on: 'long' }],
             acts: [
-                { id: 'chronal-shift', n: 'Хроно-сдвиг: чужой бросок', cost: 'reaction', when: 'other-roll', range: 30, pay: [{ res: 'chronal-shift' }], note: 'видимое существо бросает заново; после броска, зная исход; берётся второй бросок' },
+                { id: 'chronal-shift', n: 'Хроно-сдвиг: чужой бросок', cost: 'reaction', when: ['other-roll', 'hit', 'ally-hit'], range: 30, pay: [{ res: 'chronal-shift' }], note: 'видимое существо бросает заново; после броска, зная исход; берётся второй бросок' },
                 { id: 'chronal-shift-self', n: 'Хроно-сдвиг: свой бросок', cost: 'reaction', when: ['miss', 'fail-check', 'fail-save'], pay: [{ res: 'chronal-shift' }], hook: 'reroll-fail', note: 'к20 заново, берётся второй бросок' },
             ],
             note: 'традиции доступны заклинания дунамантии («Руководство исследователя Уайлдмаунта»)',
@@ -120,7 +120,7 @@ export const chronurgyMagic = {
         },
         {
             id: 'convergent-future', n: 'Вероятное будущее', en: 'Convergent Future',
-            acts: [{ id: 'convergent-future', n: 'Вероятное будущее', cost: 'reaction', when: 'other-roll', range: 60, exh: 1, note: 'успех ровно впритык или провал на 1; ступень истощения снимает только продолжительный отдых' }],
+            acts: [{ id: 'convergent-future', n: 'Вероятное будущее', cost: 'reaction', when: ['other-roll', 'hit', 'ally-hit', 'check-or-save'], range: 60, exh: 1, note: 'к броску любого видимого существа и к своему: успех ровно впритык или провал на 1; ступень истощения снимает только продолжительный отдых' }],
         },
     ],
 };
@@ -144,7 +144,7 @@ export const graviturgyMagic = {
         { id: 'gravity-well', n: 'Гравитационный колодец', en: 'Gravity Well', note: 'после заклинания на существо — сдвинуть его на 5 футов в свободное место' },
         {
             id: 'violent-attraction', n: 'Агрессивное притяжение', en: 'Violent Attraction',
-            acts: [{ id: 'violent-attraction', n: 'Агрессивное притяжение', cost: 'reaction', when: ['ally-hit', 'fall'], range: 60, use: { n: 'max(1, mod.int)', on: 'long' }, dmg: [{ d: '1d10', t: 'weapon' }], note: 'при падении вместо этого +2к10 урона от падения' }],
+            acts: [{ id: 'violent-attraction', n: 'Агрессивное притяжение', cost: 'reaction', when: ['ally-hit', 'fall'], range: 60, use: { n: 'max(1, mod.int)', on: 'long' }, dmg: [{ d: '1d10', t: 'weapon' }], note: 'видимое существо попало атакой оружием: её урон больше; при падении вместо этого +2к10 урона от падения' }],
         },
         {
             id: 'event-horizon', n: 'Горизонт событий', en: 'Event Horizon',

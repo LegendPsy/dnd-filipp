@@ -447,6 +447,11 @@ export const HOOK_RUN = {
             c.no('in-damage', `«${a.n}» отмечается в «Меня ранили»: впишите урон и включите его там`, { go: 'hp.damage' });
         },
     },
+    'void-dmg': {
+        check(c, a) {
+            c.no('in-damage', `«${a.n}» отмечается в «Меня ранили»: впишите урон и включите его там`, { go: 'hp.damage' });
+        },
+    },
     'res-dmg': {
         check(c, a) {
             var _b;

@@ -10,9 +10,9 @@ export function whenOf(raw) {
 export function triggersOf(ev, atk) {
     const set = new Set([ev.t]);
     const kind = atk || new Set(ev.atk || []);
-    if (ev.t === 'hit' && kind.has('melee'))
+    if (ev.t === 'hit' && (kind.has('melee') || !kind.size))
         set.add('hit-melee');
-    if (ev.t === 'damage' && ev.type && ELEMENTAL.includes(ev.type))
+    if (ev.t === 'damage' && (ev.type ? ELEMENTAL.includes(ev.type) : true))
         set.add('damage-elemental');
     if (ev.t === 'my-hit' && ev.crit)
         set.add('crit');
@@ -27,6 +27,17 @@ export function triggersOf(ev, atk) {
     if (ev.t === 'my-heal')
         set.add('heal-roll');
     return set;
+}
+export function guessed(raw, ev, atk) {
+    const when = whenOf(raw);
+    const kind = atk || new Set(ev.atk || []);
+    if (when.includes(ev.t))
+        return undefined;
+    if (ev.t === 'hit' && !kind.size && when.includes('hit-melee'))
+        return 'atk:melee';
+    if (ev.t === 'damage' && !ev.type && when.includes('damage-elemental'))
+        return `type:${ELEMENTAL.join('|')}`;
+    return undefined;
 }
 export function whenFits(raw, trig) {
     return whenOf(raw).some((w) => trig.has(w));

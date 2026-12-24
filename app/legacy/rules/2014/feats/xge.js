@@ -23,7 +23,7 @@ export const xge = [
         mods: [{ k: 'third.attack', if: '!ab:str|con' }],
         note: 'атака с преимуществом с Ловкостью, Интеллектом, Мудростью или Харизмой: одну из костей можно перебросить один раз' },
     { id: 'fade-away', n: 'Исчезновение', en: 'Fade Away', book: 'xge', page: 74, pre: { race: GNOME }, asi: half('dex', 'int'),
-        acts: [{ id: 'fade-away', cost: 'reaction', when: 'damage', use: { n: 1, on: 'short' }, eff: { id: 'fade-away', dur: '1 round', cond: ['invisible'], end: ['attack', 'cast-dmg', 'cast-save'] }, note: 'сразу после урона: невидимы до конца следующего хода или пока не атакуете, не нанесёте урон и не заставите кого-то спасаться' }] },
+        acts: [{ id: 'fade-away', cost: 'reaction', when: 'damage', use: { n: 1, on: 'short' }, eff: { id: 'fade-away', dur: 'next-turn-end', cond: ['invisible'], end: ['attack', 'cast-dmg', 'cast-save'] }, note: 'сразу после урона: невидимы до конца следующего хода или пока не атакуете, не нанесёте урон и не заставите кого-то спасаться' }] },
     { id: 'fey-teleportation', n: 'Телепортация фей', en: 'Fey Teleportation', book: 'xge', page: 74, pre: { race: ELF, sub: ['high'] }, asi: half('int', 'cha'),
         mods: [{ k: 'lang.sylvan' }],
         spells: [sp('misty-step', 'int', 'short')] },
@@ -31,7 +31,7 @@ export const xge = [
         mods: [{ k: 'dmg.reroll', v: 1, if: 'spell & type:fire' }],
         acts: [{
                 id: 'flames-of-phlegethos', cost: 'free', when: 'cast-dmg', if: 'type:fire', range: 'self',
-                eff: { id: 'flames-of-phlegethos', dur: '1 round', acts: [{ id: 'phlegethos-burn', n: 'Пламя Флегетоса: ответ', cost: 'free', when: 'hit-melee', range: 5, dmg: [{ d: '1d4', t: 'fire' }], note: 'существо в 5 футах попало по вам рукопашной атакой: оно получает урон огнём' }] },
+                eff: { id: 'flames-of-phlegethos', dur: 'next-turn-end', acts: [{ id: 'phlegethos-burn', n: 'Пламя Флегетоса: ответ', cost: 'free', when: 'hit-melee', range: 5, dmg: [{ d: '1d4', t: 'fire' }], note: 'существо в 5 футах попало по вам рукопашной атакой: оно получает урон огнём' }] },
                 note: 'пламя вокруг вас до конца следующего хода: яркий свет 30 футов и тусклый ещё 30; вам и вашим вещам оно не вредит',
             }],
         note: 'переброшенную 1 приходится оставить; заклинание с огнём может окутать вас пламенем до конца следующего хода: яркий свет 30 футов и тусклый ещё 30, попавший по вам в рукопашную с 5 футов получает 1к4 огнём' },

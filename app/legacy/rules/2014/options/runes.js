@@ -27,7 +27,7 @@ export const runes = [
     rune('stone-rune', 'Руна камня', 'Stone Rune', {
         mods: [{ k: 'adv.skill-insight' }, { k: 'sense.darkvision', v: 120 }],
         acts: [{
-                id: 'stone-rune', n: 'Пробудить руну камня', cost: 'reaction', when: 'end-turn-near', use: USE, save: { ab: 'wis', dc: DC }, cond: [{ id: 'charmed', dur: '1 min' }],
+                id: 'stone-rune', n: 'Пробудить руну камня', cost: 'reaction', when: 'end-turn-near', range: 30, use: USE, save: { ab: 'wis', dc: DC }, cond: [{ id: 'charmed', dur: '1 min' }],
                 note: 'очарованное: скорость 0, недееспособно; спасбросок в конце каждого его хода',
             }],
     }),

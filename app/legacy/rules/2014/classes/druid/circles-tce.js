@@ -94,7 +94,7 @@ export const circleOfStars = {
             modes: [{ id: 'cosmic-omen', n: 'Знамение', set: 'long', opts: [{ id: 'weal', n: 'Благо (чётное)' }, { id: 'woe', n: 'Горе (нечётное)' }] }],
             acts: [
                 { id: 'cosmic-omen-weal', n: 'Благо', cost: 'reaction', when: 'other-roll', if: 'mode:cosmic-omen=weal', range: 30, pay: [{ res: 'cosmic-omen' }], roll: '1d6', hook: 'add-to-roll', note: 'прибавить к6 к атаке, проверке или спасброску' },
-                { id: 'cosmic-omen-woe', n: 'Горе', cost: 'reaction', when: 'other-roll', if: 'mode:cosmic-omen=woe', range: 30, pay: [{ res: 'cosmic-omen' }], roll: '1d6', hook: 'add-to-roll', note: 'вычесть к6 из атаки, проверки или спасброска' },
+                { id: 'cosmic-omen-woe', n: 'Горе', cost: 'reaction', when: ['other-roll', 'hit', 'ally-hit'], if: 'mode:cosmic-omen=woe', range: 30, pay: [{ res: 'cosmic-omen' }], roll: '1d6', hook: 'add-to-roll', note: 'вычесть к6 из атаки, проверки или спасброска' },
             ],
             note: 'вид знамения — бросок любой кости после продолжительного отдыха: чётное Благо, нечётное Горе',
         },

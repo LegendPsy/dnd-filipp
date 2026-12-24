@@ -66,7 +66,7 @@ export const wildMagic = {
         },
         {
             id: 'bend-luck', n: 'Подчинение удачи', en: 'Bend Luck',
-            acts: [{ id: 'bend-luck', cost: 'reaction', when: 'other-roll', pay: [{ res: 'sorcery-points', n: 2 }], roll: '1d4', hook: 'add-to-roll', note: 'прибавить или вычесть; после броска, до исхода' }],
+            acts: [{ id: 'bend-luck', cost: 'reaction', when: ['other-roll', 'hit', 'ally-hit'], pay: [{ res: 'sorcery-points', n: 2 }], roll: '1d4', hook: 'add-to-roll', note: 'прибавить или вычесть; после броска, до исхода' }],
         },
         { id: 'controlled-chaos', n: 'Контролируемый хаос', en: 'Controlled Chaos', hook: 'controlled-chaos' },
         {

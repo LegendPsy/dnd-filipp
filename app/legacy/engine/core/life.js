@@ -143,6 +143,8 @@ export function damage(c, cmd) {
     let res;
     const resHit = c.resHit;
     c.resHit = false;
+    const gone = c.voidHit;
+    c.voidHit = null;
     if (!type && resHit)
         n = Math.floor(n / 2);
     if (type) {
@@ -163,6 +165,15 @@ export function damage(c, cmd) {
                 res = res ? undefined : 'vuln';
             }
         }
+    }
+    if (gone) {
+        c.emit('hp.hit', { n: 0, type, crit: cmd.crit || undefined, res: 'imm' });
+        c.out.taken = 0;
+        c.out.gone = n;
+        const back = gone === 'all' ? n : gone === 'half' ? Math.floor(n / 2) : 0;
+        if (back)
+            healBy(c, back);
+        return;
     }
     c.emit('hp.hit', { n, type, crit: cmd.crit || undefined, res });
     c.out.taken = n;
@@ -200,7 +211,12 @@ export function damage(c, cmd) {
     if (st.hp.cur > 0)
         concCheck(c, n, cmd);
 }
-export const HALVES = new Set(['half-dmg', 'res-dmg']);
+export const HALVES = new Set(['half-dmg', 'res-dmg', 'void-dmg']);
+export const onlyFromAttack = (raw) => {
+    var _a;
+    const when = ([]).concat((_a = raw === null || raw === void 0 ? void 0 : raw.when) !== null && _a !== void 0 ? _a : []);
+    return when.length > 0 && when.every((w) => w === 'hit' || w === 'hit-melee' || w === 'ally-hit');
+};
 function halved(c, sh, cmd) {
     var _a, _b, _c, _d;
     let n = cmd.n;
@@ -247,6 +263,8 @@ function halved(c, sh, cmd) {
         c.emit('use', { act: a.id });
         if (raw.hook === 'half-dmg')
             n = Math.floor(n / 2);
+        else if (raw.hook === 'void-dmg')
+            c.voidHit = raw.back || 'none';
         else
             c.resHit = true;
     }

@@ -4,7 +4,7 @@ import * as D from '../format/dict.js';
 import { Ctx, Refuse } from './ctx.js';
 import { cast, use, anyRollOk } from './actions.js';
 import { rulesOf } from './apply.js';
-import { whenFits, triggersOf, rowCtx, fitIf, condsText, foeMods, throwRow } from './when.js';
+import { whenFits, guessed, triggersOf, rowCtx, fitIf, condsText, foeMods, throwRow } from './when.js';
 import { foesOf, foeCtx, foeAdv } from './foes.js';
 import { allyOffers } from './allies.js';
 import { lowDice } from './after.js';
@@ -114,8 +114,10 @@ export function offers(hero, ev, rulesIn) {
             continue;
         seen.add(view.id);
         const o = { id: view.id, kind: 'act', n: raw.n || ((_c = view.src) === null || _c === void 0 ? void 0 : _c.n) || view.id, cost: raw.cost, can: true };
-        if (fit.ask.length)
-            o.ask = condsText(fit.ask, nameOf);
+        const guess = guessed(raw, ev, ctx.atk);
+        const asks = guess && !fit.ask.some((x) => x.startsWith(guess.split(':')[0] + ':')) ? [...fit.ask, guess] : fit.ask;
+        if (asks.length)
+            o.ask = condsText(asks, nameOf);
         if (view.dmg)
             o.dmg = view.dmg.map((d) => ({ ...d, t: d.t === 'weapon' && row ? row.t : d.t }));
         if (view.save)
@@ -188,6 +190,9 @@ export function offers(hero, ev, rulesIn) {
             o.save = { ab: rec.save.ab, dc: s.dc };
         if (rec.note)
             o.note = rec.note;
+        const guess = guessed(rec, ev, ctx.atk);
+        if (guess)
+            o.ask = condsText([guess], nameOf);
         const cmd = { t: 'cast', spell: s.id };
         if (rec.lvl > 0) {
             const sl = free(rec.lvl);

@@ -89,7 +89,7 @@ export const armorer = {
         {
             id: 'perfected-armor', n: 'Идеальная броня', en: 'Perfected Armor',
             acts: [
-                { id: 'perfected-guardian-pull', n: 'Притяжение стража', cost: 'reaction', when: 'end-turn-near', if: GUARDIAN, use: { n: 'pb', on: 'long' }, range: 30, tgt: { n: 1 }, save: { ab: 'str' }, note: 'существо Огромное и меньше; провал — притянуть до 25 футов; оказалось в 5 футах — рукопашная атака оружием этой же реакцией' },
+                { id: 'perfected-guardian-pull', n: 'Притяжение стража', cost: 'reaction', when: 'end-turn-near', if: GUARDIAN, use: { n: 'pb', on: 'long' }, range: 30, tgt: { n: 1 }, save: { ab: 'str' }, grant: { n: 1, only: 'melee-weapon' }, note: 'существо Огромное и меньше; провал — притянуть до 25 футов; оказалось в 5 футах — рукопашная атака оружием этой же реакцией' },
                 { id: 'perfected-infiltrator-glimmer', n: 'Мерцание лазутчика', cost: 'free', when: 'my-hit', if: INFILTRATOR, dmg: [{ d: '1d6', t: 'elec' }], note: 'получивший урон молниемёта до начала вашего хода светится: помеха на атаки по вам, следующая атака по нему с преимуществом, при попадании ею ещё 1к6 электричеством' },
             ],
         },

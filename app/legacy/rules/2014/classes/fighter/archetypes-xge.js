@@ -55,7 +55,7 @@ export const cavalier = {
         },
         {
             id: 'warding-maneuver', n: 'Защитный манёвр', en: 'Warding Maneuver',
-            acts: [{ id: 'warding-maneuver', n: 'Защитный манёвр', cost: 'reaction', when: ['hit', 'ally-hit'], use: { n: 'max(1, mod.con)', on: 'long' }, roll: '1d8', note: 'с рукопашным оружием или щитом в руке; выпавшее — к КД цели против этой атаки; если всё равно попала — сопротивление её урону' }],
+            acts: [{ id: 'warding-maneuver', n: 'Защитный манёвр', cost: 'reaction', when: ['hit', 'ally-hit'], range: 5, use: { n: 'max(1, mod.con)', on: 'long' }, roll: '1d8', note: 'с рукопашным оружием или щитом в руке; выпавшее — к КД цели против этой атаки; если всё равно попала — сопротивление её урону' }],
         },
         { id: 'hold-the-line', n: 'Держать строй', en: 'Hold the Line', note: 'провоцированная атака уже при перемещении на 5 футов в досягаемости; попадание — скорость цели 0 до конца хода' },
         {
