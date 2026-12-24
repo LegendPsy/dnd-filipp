@@ -265,13 +265,14 @@ export function bodyThings(ctx, tab) {
 
 /**
  * Подпись над действиями существа: «За одно действие: 2 × Клешня и Жало». Одна и та же у призванного и у облика.
- * @param {{a: string, n: any}[]|null|undefined} list состав мультиатаки @param {(id: string) => string|undefined} nameOf
+ * Мультиатак на выбор бывает несколько: «2 × Меч, или 2 × Длинный лук».
+ * @param {{a: string, n: any}[][]|null|undefined} lists составы мультиатак @param {(id: string) => string|undefined} nameOf
  * @returns {HTMLElement|null} null — за действие одна атака
  */
-export function multiCap(list, nameOf) {
-  const l = (list || []).map((m) => ({ a: m.a, n: Math.floor(Number(m.n)) || 1 }));
-  if (l.reduce((k, m) => k + m.n, 0) < 2) return null;
-  return el('p', 'sm2-cap', `За одно действие: ${l.map((m) => `${m.n > 1 ? `${m.n}\u00a0×\u00a0` : ''}${nameOf(m.a) || m.a}`).join(' и ')}`);
+export function multiCap(lists, nameOf) {
+  const all = (lists || []).map((list) => list.map((m) => ({ a: m.a, n: Math.floor(Number(m.n)) || 1 }))).filter((l) => l.reduce((k, m) => k + m.n, 0) > 1);
+  if (!all.length) return null;
+  return el('p', 'sm2-cap', `За одно действие: ${all.map((l) => l.map((m) => `${m.n > 1 ? `${m.n}\u00a0×\u00a0` : ''}${nameOf(m.a) || m.a}`).join(' и ')).join(', или ')}`);
 }
 
 /**

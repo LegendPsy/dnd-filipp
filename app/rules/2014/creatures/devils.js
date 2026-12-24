@@ -22,7 +22,7 @@ export const devils = [
     traits: [
       { id: 'lemure-speech', n: 'Понимает Инфернальный', note: 'понимает Инфернальный, но не говорит' },
       SIGHT('lemure-sight'),
-      { id: 'lemure-rebirth', n: 'Адское возрождение', note: 'умерший в Девяти Преисподних через 1к10 дней оживает со всеми хитами, если его не убило доброе существо под Благословением и останки не окропили святой водой' },
+      { id: 'lemure-rebirth', n: 'Адское возрождение', note: 'умерший в Девяти Преисподних через 1к10 дней оживает со всеми хитами; не оживает, если его убило доброе существо под Благословением или останки окропили святой водой' },
     ],
     actions: [melee('lemure-fist', 'Кулак', 3, [{ d: '1d4', t: 'blunt' }])],
   },
@@ -40,10 +40,11 @@ export const devils = [
       TELE('spined-devil-telepathy'),
     ],
     actions: [
-      { id: 'spined-devil-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'spined-devil-bite', n: 1 }, { a: 'spined-devil-fork', n: 1 }], note: 'укус и вилы — или две иглы из хвоста' },
+      { id: 'spined-devil-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'spined-devil-bite', n: 1 }, { a: 'spined-devil-fork', n: 1 }], note: 'укус и вилы' },
+      { id: 'spined-devil-multi-spines', n: 'Мультиатака иглами', cost: 'action', multi: [{ a: 'spined-devil-spine', n: 2 }], note: 'две иглы из хвоста' },
       melee('spined-devil-bite', 'Укус', 2, [{ d: '2d4', t: 'slash' }]),
       melee('spined-devil-fork', 'Вилы', 2, [{ d: '1d6', t: 'pierce' }]),
-      { id: 'spined-devil-spine', n: 'Игла из хвоста', cost: 'action', atk: 'ranged-weapon', hit: 4, range: 20, dmg: [{ d: '1d4 + 2', t: 'pierce' }, { d: '1d6', t: 'fire' }], note: 'дальность 20/80 футов; тратит одну иглу' },
+      { id: 'spined-devil-spine', n: 'Игла из хвоста', cost: 'action', atk: 'ranged-weapon', hit: 4, range: 20, dmg: [{ d: '1d4 + 2', t: 'pierce' }, { d: '1d6', t: 'fire' }], use: { n: 12, on: 'long' }, note: 'дальность 20/80 футов; тратит одну иглу из двенадцати' },
     ],
   },
   {
@@ -84,7 +85,8 @@ export const devils = [
       TELE('barbed-devil-telepathy'),
     ],
     actions: [
-      { id: 'barbed-devil-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'barbed-devil-tail', n: 1 }, { a: 'barbed-devil-claw', n: 2 }], note: 'хвост и два когтя — или дважды Метание пламени' },
+      { id: 'barbed-devil-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'barbed-devil-tail', n: 1 }, { a: 'barbed-devil-claw', n: 2 }], note: 'хвост и два когтя' },
+      { id: 'barbed-devil-multi-flame', n: 'Мультиатака пламенем', cost: 'action', multi: [{ a: 'barbed-devil-flame', n: 2 }], note: 'дважды Метание пламени' },
       melee('barbed-devil-claw', 'Коготь', 6, [{ d: '1d6 + 3', t: 'pierce' }]),
       melee('barbed-devil-tail', 'Хвост', 6, [{ d: '2d6 + 3', t: 'pierce' }]),
       { id: 'barbed-devil-flame', n: 'Метание пламени', cost: 'action', atk: 'ranged-spell', hit: 5, range: 150, dmg: [{ d: '3d6', t: 'fire' }], note: 'горючий предмет, который не несут и не носят, загорается' },
@@ -98,10 +100,14 @@ export const devils = [
     senses: { darkvision: 120, pp: 11 }, langs: ['infernal'], cr: 8, xp: 3900,
     traits: [NONMAGIC('chain-devil-nonmagic'), SIGHT('chain-devil-sight'), MAGICRES('chain-devil-magic-res'), TELE('chain-devil-telepathy')],
     actions: [
-      { id: 'chain-devil-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'chain-devil-chain', n: 2 }], note: 'две атаки цепями; каждая оживлённая цепь — ещё одна атака' },
+      { id: 'chain-devil-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'chain-devil-chain', n: 2 }, { a: 'chain-devil-animated', n: 4 }], note: 'две атаки цепями; каждая оживлённая цепь — ещё одна атака' },
       {
         ...melee('chain-devil-chain', 'Цепь', 8, [{ d: '2d6 + 4', t: 'slash' }], { reach: 10 }), cond: [{ id: 'grappled' }, { id: 'restrained' }],
         note: 'если дьявол ещё никого не держит — цель схвачена (вырваться Сл 14); пока держит, цель опутана и в начале каждого своего хода получает 2к6 колющего урона',
+      },
+      {
+        ...melee('chain-devil-animated', 'Оживлённая цепь', 8, [{ d: '2d6 + 4', t: 'slash' }], { reach: 10 }), cond: [{ id: 'grappled' }, { id: 'restrained' }],
+        note: 'только после «Оживить цепи», по одной атаке на каждую оживлённую цепь; цепь хватает одну свою цель (вырваться Сл 14) и, пока держит, не атакует',
       },
       {
         id: 'chain-devil-animate', n: 'Оживить цепи', cost: 'action', use: { n: 1, on: 'short' }, range: 60,

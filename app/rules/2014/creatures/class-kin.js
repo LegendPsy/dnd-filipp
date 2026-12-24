@@ -63,6 +63,20 @@ function drake(lv) {
 const ALL_COND = ['blinded', 'charmed', 'deafened', 'exhaustion', 'frightened', 'grappled', 'incapacitated', 'invisible', 'paralyzed', 'petrified', 'poisoned', 'prone', 'restrained', 'stunned', 'unconscious'];
 
 export const classKin = [
+  // ——— Танцующий предмет (бард, Коллегия созидания; «Котёл Таши», с. 28): хиты от уровня барда, удар атакой его заклинаний ———
+  {
+    id: 'dancing-item', n: 'Танцующий предмет', en: 'Dancing Item', book: 'tce', size: 'large', type: 'construct', align: 'none',
+    ac: 16, acNote: 'природный доспех', hp: '10 + 5 * lvl.bard', speed: { walk: 30, fly: 30, hover: true },
+    ab: { str: 18, dex: 14, con: 16, int: 4, wis: 10, cha: 6 },
+    imm: ['poi', 'psy'], cimm: ['charmed', 'exhaustion', 'poisoned', 'frightened'],
+    senses: { darkvision: 60, pp: 10 }, cr: null, pb: 'pb', made: true,
+    traits: [
+      { id: 'dancing-item-form', n: 'Неизменная форма', note: 'неуязвим к заклинаниям и эффектам, которые изменили бы его форму' },
+      { id: 'dancing-item-dance', n: 'Неудержимый танец', note: 'существо начинает ход в 10 футах от предмета: он может увеличить или уменьшить скорость ходьбы этого существа на 10 футов до конца хода (решаете вы); не работает, пока предмет недееспособен' },
+    ],
+    actions: [{ id: 'dancing-item-slam', n: 'Удар силы', cost: 'action', atk: 'melee-weapon', hit: 'spell.atk', reach: 5, dmg: [{ d: '1d10 + pb', t: 'force' }], note: 'по одной видимой цели; бонус атаки как у ваших заклинаний' }],
+    note: 'понимает языки, на которых говорите вы; размер как у предмета, не больше Большого; на 0 хитов замирает',
+  },
   drake(3), drake(7), drake(15),
   {
     id: 'echo', n: 'Эхо', en: 'Echo', book: 'egw', size: 'medium', type: 'construct', align: 'none', made: true,

@@ -37,7 +37,7 @@ test('дьяволы Адского зова: шесть из SRD, по книг
   const devils = real.creatures.filter((/** @type {any} */ x) => x.sub === 'devil').map((/** @type {any} */ x) => x.id).sort();
   assert.deepEqual(devils, ['barbed-devil', 'bearded-devil', 'bone-devil', 'chain-devil', 'imp', 'lemure', 'spined-devil']);
   const b = by('barbed-devil');
-  assert.deepEqual([b.ac, b.hpAvg, b.cr, b.xp, b.saves.str, b.senses.pp, b.actions[3].dmg[0].d], [15, 110, 5, 1800, 6, 18, '3d6']);
+  assert.deepEqual([b.ac, b.hpAvg, b.cr, b.xp, b.saves.str, b.senses.pp, b.actions.find((/** @type {any} */ a) => a.id === 'barbed-devil-flame').dmg[0].d], [15, 110, 5, 1800, 6, 18, '3d6']);
   const c = by('chain-devil');
   assert.deepEqual([c.ac, c.hpAvg, c.cr, c.actions[1].reach, c.reactions[0].save.dc], [16, 85, 8, 10, 14]);
   const bone = by('bone-devil');

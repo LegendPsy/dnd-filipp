@@ -99,7 +99,7 @@ export function hasFeat(c, id) {
 export function summonMeta(sum) {
   /** @type {any} */
   const out = {};
-  for (const k of ['kind', 'group', 'pb', 'hpMin', 'atks', 'add']) if (sum[k] !== undefined) out[k] = sum[k];
+  for (const k of ['kind', 'group', 'pb', 'hpMin', 'atks', 'add', 'hitAdd']) if (sum[k] !== undefined) out[k] = sum[k];
   return out;
 }
 
@@ -273,7 +273,7 @@ export function summonRoll(c, sum, via, owner, more, meta) {
  * fresh — прежние призванные тем же заклинанием или умением уходят (второй стальной защитник, новый фамильяр).
  * group — одновременно один из группы: прежний уходит (скакун и высший скакун).
  * @param {{creature:string, n?:number, via:string, slot?:number, cls?:string, pick?:Record<string,string>, turn?:string, order?:string, thp?:number, hp?:number, opts?:any, fresh?:boolean,
- *   kind?:string, group?:string, as?:string, pb?:boolean, hpMin?:any, atks?:any, add?:any, ctrl?:string}} o
+ *   kind?:string, group?:string, as?:string, pb?:boolean, hpMin?:any, atks?:any, add?:any, hitAdd?:any, ctrl?:string}} o
  */
 export function putSummons(c, o) {
   const x = c.rules.creatures.get(o.creature);
@@ -292,7 +292,7 @@ export function putSummons(c, o) {
   if (turn !== TURN_DEFAULT) proto.turn = turn;
   if (order !== ORDER_DEFAULT) proto.order = order;
   if (o.opts) proto.opts = o.opts;
-  for (const k of /** @type {const} */ (['kind', 'group', 'as', 'pb', 'hpMin', 'atks', 'add', 'ctrl'])) if (o[k] !== undefined) proto[k] = o[k];
+  for (const k of /** @type {const} */ (['kind', 'group', 'as', 'pb', 'hpMin', 'atks', 'add', 'hitAdd', 'ctrl'])) if (o[k] !== undefined) proto[k] = o[k];
   if (looseRule(c, o.via)?.start) proto.loose = true;
   if (o.kind === 'familiar') {
     if (hasFeat(c, 'pact-of-the-chain')) proto.chain = true;
@@ -1016,9 +1016,26 @@ function actOf(x, id) {
   return null;
 }
 
-/** Мультиатака существа, в которой есть эта атака. @param {any} x @param {string} id */
-function multiWith(x, id) {
-  return (x.actions || []).find((/** @type {any} */ a) => (a.multi || []).some((/** @type {any} */ m) => m.a === id));
+/**
+ * Помещается ли ещё одна такая атака в мультиатаку: сделанные в этом ходу и новая не выходят за её состав.
+ * @param {Array<{a: string, n: number}>} list состав @param {Record<string, number>} done сделано за ход @param {string} id
+ */
+export function multiFits(list, done, id) {
+  const now = { ...done, [id]: (done[id] || 0) + 1 };
+  return Object.entries(now).every(([k, n]) => n <= (list.find((m) => m.a === k)?.n || 0));
+}
+
+/** Сколько атак уже сделано за ход. @param {Record<string, number>} done */
+const madeAll = (done) => Object.values(done).reduce((k, n) => k + n, 0);
+
+/**
+ * Мультиатаки существа, в которых есть это действие, с посчитанным составом. Их бывает несколько: «две атаки мечом
+ * или две луком» — две записи, и ходу подходит любая, в которую укладывается сделанное.
+ * @param {Ctx} c @param {any} s @param {any} x @param {string} id
+ */
+function multisWith(c, s, x, id) {
+  return (x.actions || []).filter((/** @type {any} */ a) => (a.multi || []).some((/** @type {any} */ m) => m.a === id))
+    .map((/** @type {any} */ a) => ({ rec: a, list: a.multi.map((/** @type {any} */ m) => ({ a: m.a, n: Math.floor(numOf(c, s, m.n)) })) }));
 }
 
 /**
@@ -1067,19 +1084,21 @@ function spendSum(c, s, x, a, o) {
     return;
   }
   // действие: мультиатака даёт несколько атак за одно действие
-  const m = o.basic ? null : multiWith(x, a.id);
-  // Звериная ярость: по приказу Атака одиночная атака спутника — дважды
-  const fury = !m && !o.basic && a.atk && s.atks !== undefined ? Math.floor(numOf(c, s, s.atks)) : 0;
-  if (m || fury > 1) {
-    const mid = m ? m.id : 'fury';
-    const allow = m ? (m.multi.find((/** @type {any} */ y) => y.a === a.id)?.n) : fury;
-    const n = Math.floor(numOf(c, s, allow)); // «половина круга, вниз»
-    if (u.action && u.multi !== mid) c.no('no-action', `Действие «${name}» уже потрачено`);
-    const done = u.atk?.[a.id] || 0;
-    if (u.action && done >= n) c.no('no-action', `Все атаки «${name}» в этом ходу сделаны`);
+  const ms = o.basic ? [] : multisWith(c, s, x, a.id);
+  // Звериная ярость: по приказу Атака спутник бьёт дважды
+  const fury = !ms.length && !o.basic && a.atk && s.atks !== undefined ? Math.floor(numOf(c, s, s.atks)) : 0;
+  if (ms.length || fury > 1) {
+    /** @type {Record<string, number>} */
+    const done = u.atk || {};
+    if (u.action && !u.multi) c.no('no-action', `Действие «${name}» уже потрачено`);
+    // первая атака хода проходит всегда: одиночной атакой, даже если мультиатаки пока нет («половина круга, вниз»)
+    const m = ms.find((/** @type {any} */ y) => multiFits(y.list, done, a.id)) ?? (u.action ? null : ms[0]);
+    if (ms.length ? !m : madeAll(done) >= fury) c.no('no-action', `Все атаки «${name}» в этом ходу сделаны`);
+    // перезаряжается вся мультиатака (Огненные удары мирмидона): платится один раз, первой атакой
+    if (m?.rec.recharge && !u.action) payUses(c, s, m.rec);
     u.action = 1;
-    u.multi = mid;
-    u.atk = { ...(u.atk || {}), [a.id]: done + 1 };
+    u.multi = m ? m.rec.id : 'fury';
+    u.atk = { ...done, [a.id]: (done[a.id] || 0) + 1 };
     return;
   }
   if (u.action) c.no('no-action', `Действие «${name}» уже потрачено`);
@@ -1097,7 +1116,8 @@ export function sumFree(s, a, o) {
   const atk = a.with !== undefined;
   if (s.missing || s.away || (s.cond || []).some((/** @type {string} */ k) => NO_ACT.includes(k))) return false;
   if (a.left !== undefined && a.left <= 0) return false;
-  if (a.recharge && !a.recharge.ready) return false;
+  // перезарядка целой мультиатаки (of): начатую в этом ходу добивают, хотя новая ещё не готова
+  if (a.recharge && !a.recharge.ready && !(a.recharge.of && o.fight && (s.used?.atk?.[id] || 0) > 0)) return false;
   if (atk && s.kind === 'familiar' && !s.atkOk) return false;
   const react = atk && s.kind === 'familiar' && s.atkOk === 'react';
   if (s.ride && !react && !(o.basic && ['dash', 'disengage', 'dodge'].includes(id))) return false;
@@ -1114,9 +1134,10 @@ export function sumFree(s, a, o) {
   if (cost === 'bonus') return !u.bonus;
   if (!u.action) return true;
   // действие начато мультиатакой (или Звериной яростью): остались ли в нём такие атаки
-  const n = o.basic ? 0 : s.multi ? s.multi.list.find((/** @type {any} */ m) => m.a === id)?.n || 0 : atk ? s.fury || 0 : 0;
   const done = u.atk || {};
-  return n > 0 && Object.keys(done).length > 0 && (done[id] || 0) < n;
+  if (o.basic || !Object.keys(done).length) return false;
+  const ms = (s.multis || []).filter((/** @type {any} */ m) => m.list.some((/** @type {any} */ y) => y.a === id));
+  return ms.length ? ms.some((/** @type {any} */ m) => multiFits(m.list, done, id)) : atk && madeAll(done) < (s.fury || 0);
 }
 
 /** Ограниченные использования и перезарядка действия существа. @param {Ctx} c @param {any} s @param {any} a */
@@ -1261,8 +1282,9 @@ export function summonAttack(c, cmd) {
     if (s.atkOk === 'react') react = true;
   }
   spendSum(c, s, x, a, { react });
+  payUses(c, s, a);
   if (s.kind === 'familiar') delete s.atkOk;
-  const hit = numOf(c, s, a.hit) + (s.pb ? c.num('pb', ownerOf(s)) : 0) + (s.add !== undefined ? numOf(c, s, s.add) : 0);
+  const hit = numOf(c, s, a.hit) + (s.pb ? c.num('pb', ownerOf(s)) : 0) + (s.add !== undefined ? numOf(c, s, s.add) : 0) + (s.hitAdd !== undefined ? numOf(c, s, s.hitAdd) : 0);
   const { how, why, ask, used } = atkAdv(c, s, x, a, cmd);
   const r = rollD20({ adv: how }, c.src);
   for (const u of used) if ((c.st.act || []).includes(u)) endAct(c, u);
