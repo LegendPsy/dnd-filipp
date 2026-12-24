@@ -80,12 +80,12 @@ export const editBtn = (onTap, cls) => word('edit-b' + and(cls), 'изменит
 /** Слово-ссылка, которое само что-то делает («Впишите число»): точки под словом, как у ссылок в тексте. @param {string} label @param {(e: MouseEvent) => void} onTap @param {string} [cls] */
 export const linkBtn = (label, onTap, cls) => word('lnk' + and(cls), label, onTap);
 
-/** Знак «i»: правило или описание. must — перед выбором это надо учесть, знак закрашен. @param {{must?: boolean, cls?: string}} [o] */
+/** Знак «i»: правило или описание. must — перед выбором это надо учесть, знак закрашен. in — стоит внутри своей кнопки, сам не нажимается. @param {{must?: boolean, cls?: string, in?: boolean}} [o] */
 export function infoEl(o = {}) {
   const i = document.createElement('span');
   i.className = 'i-b' + (o.must ? ' is-must' : '') + and(o.cls);
   i.textContent = 'i';
-  i.setAttribute('role', 'button');
+  if (!o.in) i.setAttribute('role', 'button');
   return i;
 }
 

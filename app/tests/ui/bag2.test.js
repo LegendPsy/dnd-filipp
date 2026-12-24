@@ -190,7 +190,7 @@ test('заряды и заклинания вещи — в её карточке
   const card = (/** @type {string} */ uid) => page.evaluate((u) => {
     const d = [...document.querySelectorAll('.drawer')].pop();
     const box = d?.querySelector(`.ch-box[data-uid="${u}"]`);
-    const names = [...(d?.querySelectorAll('button') || [])].map((b) => (b.textContent || '').trim()).filter((t) => t && !/^\d+ заряд/.test(t));
+    const names = [...(d?.querySelectorAll('button:not([hidden])') || [])].map((b) => (b.textContent || '').trim()).filter((t) => t && !/^\d+ заряд/.test(t));
     return { box: box?.textContent || '', spells: box?.querySelectorAll('.ch-spell').length || 0, twice: names.filter((t, i) => names.indexOf(t) !== i), wide: d ? d.scrollWidth - d.clientWidth : 0 };
   }, uid);
   for (const [uid, works] of /** @type {Array<[string, boolean]>} */ ([[wand, true], [spare, false]])) {

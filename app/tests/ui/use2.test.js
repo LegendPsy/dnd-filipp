@@ -202,7 +202,7 @@ test('«Палящий луч»: от нажатия до урона одно о
 
   // закрыть незаконченное молча нельзя
   await page.locator('.r2-x').click();
-  assert.deepEqual(await page.locator('.r2-quit-b b').allInnerTexts(), ['Продолжить применение', 'Отменить всё', 'Оборвать здесь']);
+  assert.deepEqual(await page.locator('.r2-quit-b').evaluateAll((xs) => xs.map((x) => (x.querySelector('b') || x).textContent)), ['Продолжить применение', 'Отменить всё', 'Оборвать здесь']);
   assert.match(await page.locator('.r2-quit-card').innerText(), /Применение не закончено[\s\S]*«Палящий луч»/);
   await fits(page, 'вопрос');
   await page.locator('.r2-quit-stay').click();

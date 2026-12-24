@@ -228,7 +228,7 @@ test('вход «Все умения» на «Бое» открывает, по�
   const ph = PHONES[0];
   const w = ph.options.viewport?.width || 360;
   const { ctx, page, errors } = await sheet(browser, ph);
-  assert.equal(await page.locator('.foot-b').count(), 3, 'на «Бое» три перехода в ряд');
+  assert.equal(await page.locator('.foot-row > .foot-b').count(), 3, 'на «Бое» три перехода в ряд');
   assert.match(await page.innerText('.foot-all'), /Все умения/);
   assert.deepEqual([...await page.evaluate(scanLook), ...await page.evaluate(scanTouch, { minFont: MIN_FONT, minTap: MIN_TAP })], [], '«Бой» с третьим переходом: ничего не обрезано, всё нажимается');
   await openByPill(page);
