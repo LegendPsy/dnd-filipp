@@ -533,7 +533,6 @@ html:root body .home-open-ok { margin-top: 8px; }
 .ft-pick-ghost.is-drop { scale: 1; filter: none; transition: translate .18s cubic-bezier(.3, 1.2, .5, 1), scale .18s ease-out, filter .18s ease-out; }
 .ft-pick.is-dragging { touch-action: none; }
 .ft-pick-ask { display: grid; gap: 8px; margin: 4px 0 6px; padding: 10px 12px; border-left: 3px solid var(--c-accent); border-radius: 4px; background: color-mix(in srgb, var(--c-accent) 8%, transparent); font: 500 15px/1.4 var(--f-text); color: var(--c-ink); }
-.ft-pick-ask > .go { justify-self: start; min-height: 44px; }
 @media (prefers-reduced-motion: reduce) { .ft-pick-cell.is-jiggle { animation: none; outline: 1px dashed var(--c-accent); outline-offset: 2px; } }
 
 /* 0 хитов: строка «только спасбросок от смерти», плитки ниже гаснут (решает всё равно ядро) */

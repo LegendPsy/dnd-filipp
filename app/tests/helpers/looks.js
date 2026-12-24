@@ -43,6 +43,26 @@ export function readButtons(o = {}) {
   }
   const hash = (s) => { let x = 7; for (const c of s) x = (x * 31 + c.charCodeAt(0)) | 0; return (x >>> 0).toString(36); };
   const px = (v) => Math.round(parseFloat(v) * 10) / 10;
+  // Пустое место по бокам главной кнопки: идём от неё вверх до края окна, пока рядом на той же высоте никого нет.
+  // Поля самих рамок не считаются. Сосед есть — смотрим место до него.
+  const sideRoom = (e) => {
+    let most = 0;
+    for (let c = e; c !== root && c.parentElement; c = c.parentElement) {
+      const p = c.parentElement, r = c.getBoundingClientRect(), b = p.getBoundingClientRect(), s = getComputedStyle(p);
+      if (s.display === 'contents') continue;
+      let left = b.left + parseFloat(s.borderLeftWidth) + parseFloat(s.paddingLeft), right = b.right - parseFloat(s.borderRightWidth) - parseFloat(s.paddingRight), near = false;
+      for (const o of p.children) {
+        if (o === c || !vis(o) || /absolute|fixed/.test(getComputedStyle(o).position)) continue;
+        const q = o.getBoundingClientRect();
+        if (Math.min(q.bottom, r.bottom) - Math.max(q.top, r.top) < 4) continue;
+        near = true;
+        if (q.right <= r.left + 1) left = Math.max(left, q.right); else if (q.left >= r.right - 1) right = Math.min(right, q.left);
+      }
+      most = Math.max(most, Math.round(r.left - left + right - r.right));
+      if (near) return { near, most };
+    }
+    return { near: false, most };
+  };
   const buttons = [];
   els.forEach((e, i) => {
     const s = getComputedStyle(e), r = e.getBoundingClientRect();
@@ -64,6 +84,7 @@ export function readButtons(o = {}) {
       cls: [...e.classList].filter((c) => !/^(is|has)-/.test(c)).join('.'),
       // где стоит: классы трёх рамок вокруг
       inn: [e.parentElement, e.parentElement?.parentElement, e.parentElement?.parentElement?.parentElement].map((x) => x?.className || '').join(' '),
+      room: e.matches('.go:not(.go-soft)') ? sideRoom(e) : null,
       w: Math.round(r.width), h: Math.round(r.height), x: Math.round(r.left),
       look: {
         'высота': Math.round(r.height), 'скругление': s.borderRadius, 'рамка': px(s.borderTopWidth) ? `${px(s.borderTopWidth)} ${s.borderTopStyle} ${s.borderTopColor}` : 'нет',
