@@ -34,7 +34,7 @@ export const PARTS = {
   'motes-stand': ['tests/body/motes-stand.test.js'],
   // «Можно ещё к этому броску», умения «после промаха», «Назад», любой бросок: настоящий WebGL (~4 минуты)
   // сверка «окно броска показывает всё, что знает ядро» на 250 героях (~1 минута, 2026-12-20)
-  'roll-more': ['tests/ui/roll-boost.test.js', 'tests/ui/roll-more.test.js', 'tests/ui/roll-miss.test.js', 'tests/ui/roll-back.test.js', 'tests/ui/roll-any.test.js', 'tests/core/tray-audit.test.js'],
+  'roll-more': ['tests/ui/roll-boost.test.js', 'tests/ui/roll-more.test.js', 'tests/ui/roll-miss.test.js', 'tests/ui/roll-back.test.js', 'tests/ui/roll-any.test.js', 'tests/ui/roll-idle.test.js', 'tests/core/tray-audit.test.js'],
   // «Бросок на листе»: настоящий WebGL, оба режима броска на четырёх телефонах (~1–3 минуты, 2026-12-23)
   // окно применения (от нажатия до урона одно окно): тот же WebGL, ~2 минуты (2026-12-23)
   // броски спрашивают «попал или мимо», в «Бросаю сам» до броска итога не видно (~1 минута, 2026-12-23)

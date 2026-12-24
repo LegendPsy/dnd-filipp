@@ -138,19 +138,24 @@ export function withOn(cmd, on) {
   return out;
 }
 
+/** Бросок не луч заклинания. */
+const NO_RAY = { ray: false, twice: '', both: false, kept: false };
+
 /**
  * Список для лотка.
  * @param {any} rules
  * @param {{cmd: any, base: any, on: BoostItem[], adv?: number, rolled?: string[]}} spec  base — журнал до броска; on — уже применённое в лотке;
  *   rolled — виды бросков, что выпали (у заклинания по ним видно, атака это или урон)
- * @returns {{q: any, items: BoostItem[], asks: BoostItem[], no: Set<string>, on: BoostItem[], adv: number, eff: number, by: string[], armed: {id: string, n: string, dir: number}[], active: string[], activeSrc: any[], after: string[], afterInfo: Array<{n: string, cost: string, text: string, src?: any}>, rules: any, sheet: any}|null}
+ *   ray — луч заклинания: twice — почему второе преимущество не предложено, both — преимущество и помеха гасят друг друга,
+ *   kept — слово мастера осталось от прошлого луча (ставит окно)
+ * @returns {{ray: boolean, twice: string, both: boolean, kept: boolean, q: any, items: BoostItem[], asks: BoostItem[], no: Set<string>, on: BoostItem[], adv: number, eff: number, by: string[], armed: {id: string, n: string, dir: number}[], active: string[], activeSrc: any[], after: string[], afterInfo: Array<{n: string, cost: string, text: string, src?: any}>, rules: any, sheet: any}|null}
  */
 export function boostModel(rules, spec) {
   const sh0 = derive(spec.base.hero, rules);
   const q0 = rollQuery(spec.cmd, sh0, spec.rolled, rules);
   if (!q0) return null;
-  if (q0.kind === 'dmg') return dmgModel(rules, spec, q0, sh0);
-  if (q0.kind === 'sdmg') return spellDmgModel(rules, spec, q0, sh0);
+  if (q0.kind === 'dmg') return { ...NO_RAY, ...dmgModel(rules, spec, q0, sh0) };
+  if (q0.kind === 'sdmg') return { ...NO_RAY, ...spellDmgModel(rules, spec, q0, sh0) };
   // условия, на которые игрок уже ответил «Да» (бросок идёт с ними)
   const yes = yesOf(spec.on, spec.cmd);
   const q = yes.length ? { ...q0, yes: [...(q0.yes || []), ...yes] } : q0;
@@ -388,7 +393,26 @@ export function boostModel(rules, spec) {
   const armedOwn = (spec.base.hero.state?.act || []).filter((/** @type {any} */ a) => a.src !== 'other' && (a.left === 'roll' || rules.acts?.get?.(a.id)?.a?.eff?.once));
   const armedDir = (/** @type {string} */ id) => (info.why.adv.some((/** @type {any} */ x) => x.src?.id === id) ? 1 : info.why.dis.some((/** @type {any} */ x) => x.src?.id === id) ? -1 : 0);
   const armedL = armedOwn.map((/** @type {any} */ a) => ({ id: a.id, n: rules.acts?.get?.(a.id)?.a?.n || a.id, dir: armedDir(a.id) })).filter((/** @type {any} */ a) => a.dir);
-  return { q, items, asks, no, on: spec.on, adv, eff, by, armed: armedL, active, activeSrc: [...activeSrc.values()], after: [...new Set(afterL)], afterInfo: info2, rules, sheet: sh };
+  // Луч заклинания (лучи по одному, tabs/rays.js). Преимущество не складывается: оно уже есть — другие способы его
+  // получить не предлагаются. Слово мастера умения не снимает: преимущество и помеха гасят друг друга, как в книге.
+  // Везунчик — только после броска: ещё один к20 к тому, что выпало.
+  const ray = !!spec.cmd.ray;
+  const advAny = info.why.adv.length > 0 || said > 0 || !!patch.insp || foeBy.some((x) => x.d > 0);
+  const disAny = info.why.dis.length > 0 || said < 0 || foeBy.some((x) => x.d < 0);
+  let twice = '';
+  if (ray) {
+    const lucky = (/** @type {BoostItem} */ x) => /^act:lucky/.test(x.key);
+    const drop = items.filter((x) => (advAny && ((x.dir || 0) > 0 || x.key === 'insp')) || (disAny && (x.dir || 0) < 0) || lucky(x));
+    if (drop.some((x) => (x.dir || 0) > 0 || x.key === 'insp')) twice = 'Преимущество уже есть. Второе ничего не добавит, поэтому другие способы скрыты.';
+    for (const x of drop) items.splice(items.indexOf(x), 1);
+    const own = spec.on.find((/** @type {any} */ x) => x.dir > 0 || x.key === 'insp');
+    if (own && adv > 0) twice = `Преимущество уже дал мастер. Отмените «${own.n}», чтобы не тратить впустую.`;
+    for (const x of drop.filter(lucky)) {
+      const y = info2.some((z) => z.n === x.n) ? null : afterInfo.find((z) => z.n === x.n);
+      if (y) { info2.push(y); afterL.push(y.n); }
+    }
+  }
+  return { ray, twice, both: ray && advAny && disAny, kept: false, q, items, asks, no, on: spec.on, adv, eff, by, armed: armedL, active, activeSrc: [...activeSrc.values()], after: [...new Set(afterL)], afterInfo: info2, rules, sheet: sh };
 }
 
 /** Какое событие ядра (offers) отвечает за бросок после того, как кубики легли. */
@@ -627,9 +651,12 @@ function metaItem(rules, base, cur, sh0, r0, id, patch, nope) {
   const h0 = r0.no ? base.hero : r0.journal.hero;
   const to = patch.to || patch.opts?.to;
   const toW = to ? dmgW(to) : '';
+  // Усиленное заклинание на следующем луче: заплачено один раз, костей осталось столько
+  const emp = alter?.k === 'dmg.reroll' && cur.t === 'attack' && cur.from > 0 ? base.hero.state?.emp : null;
+  const left = emp && emp.spell === cur.with ? emp.left : 0;
   return [{
     key: (patch.meta ? 'meta:' : 'with:') + (patch.meta?.[0] || id) + (to ? ':' + to : ''), n: to ? `${n}: ${toW}` : n,
-    what: alter?.k === 'dmg.max' ? 'урон по максимуму' : alter?.k === 'dmg.type' ? `вид урона станет: ${toW}` : 'перебросить кубики урона',
+    what: alter?.k === 'dmg.max' ? 'урон по максимуму' : alter?.k === 'dmg.type' ? `вид урона станет: ${toW}` : left ? `уже оплачено, осталось костей: ${left}` : 'перебросить кубики урона',
     cost: costOf({ cost: def.cost }, derive(h0, rules), derive(r1.journal.hero, rules), h0, r1.journal.hero, view.res || id),
     text: t ? [t.s, t.f].filter(Boolean).filter((v, k, all) => all.indexOf(v) === k).join('\n') : def.note || '',
     osrc: view.src,
@@ -810,14 +837,19 @@ export function drawBoost(zone, m, act) {
   // мастера вместе с применёнными умениями); режим дало умение — его имя под словом. Выбрал другой режим или погасил
   // горящий — умение, которое ему мешает, снимается (использование вернётся).
   const eff = m.eff ?? m.adv;
-  const mode = advSwitch({ on: eff, by: eff && m.adv !== eff ? m.by : [] }, (v) => {
+  const mode = m.ray ? advSwitch({ on: m.adv, by: [] }, (v) => { const no = act.mode(v, {}); if (no) say(no); }) : advSwitch({ on: eff, by: eff && m.adv !== eff ? m.by : [] }, (v) => {
     const clash = (/** @type {number|undefined} */ d) => !!d && d !== v;
     const drop = m.on.filter((it) => clash(it.dir)).map((it) => it.key);
     const end = (m.armed || []).filter((a) => clash(a.dir)).map((a) => a.id);
     const no = act.mode(v, { drop, end });
     if (no) say(no);
   });
-  zone.append(el('p', 'tb-mode-l', 'Мастер сказал'), mode);
+  zone.append(el('p', 'tb-mode-l', m.ray ? 'Мастер сказал про этот луч' : 'Мастер сказал'), mode);
+  if (m.ray) {
+    if (m.kept) zone.append(el('p', 'tb-calm ray-kept', 'Осталось от прошлого луча. Этот летит в другую цель? Нажмите ещё раз, чтобы снять.'));
+    if (m.both) zone.append(el('p', 'ray-say', 'Преимущество и помеха гасят друг друга: обычный бросок'));
+    else if (m.twice) zone.append(el('p', 'tb-calm', m.twice));
+  }
 
   // вопросы «Да / Нет»: сначала те, на которые уже ответили «Да» (бросок идёт с ними), потом новые
   const asksOn = m.on.filter((it) => it.ask);
@@ -832,7 +864,7 @@ export function drawBoost(zone, m, act) {
   for (const it of m.on) if (!it.hide && !it.ask) list.append(card(it, true));
   for (const it of m.items) list.append(card(it, false));
   if (list.children.length) zone.append(list);
-  else if (!asksOn.length && !asksNew.length) zone.append(el('p', 'tb-calm', 'Умений и вещей, которые меняют этот бросок, сейчас нет'));
+  else if (!asksOn.length && !asksNew.length && !m.twice) zone.append(el('p', 'tb-calm', 'Умений и вещей, которые меняют этот бросок, сейчас нет'));
   const mine = new Set(m.on.map((x) => x.n));
   const active = (m.activeSrc || []).filter((x) => !mine.has(x.n || x.id));
   if (active.length) {
@@ -961,7 +993,7 @@ export function drawBoostDone(zone, m) {
 }
 
 /** Шаг назад из описания в окне броска: та же строка «‹ откуда пришли», что у карточек. @param {() => void} onTap @param {string} [from] */
-function zoneUp(onTap, from = 'К броску') {
+export function zoneUp(onTap, from = 'К броску') {
   const { b, say } = upLine('tb-back', onTap);
   say(from);
   return b;

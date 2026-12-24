@@ -1,8 +1,20 @@
 // Окно броска «Бросок на листе» (engine/ui/roll2.js) в проверках: бросить кубик рукой и дождаться итога.
-// Проверки идут в режиме «Бросаю сам» (адрес …&roll=self): кубик ждёт в руке, до броска видно, что к нему применили.
+// Проверки идут в режиме «Бросаю сам» (адрес …&roll=self): «Бросить» кладёт кубик в руку, до броска видно, что к нему применили.
+
+/** Окно ждёт кнопки «Бросить»: кубика на экране ещё нет. @param {import('playwright').Page} page */
+export async function idleRoll(page) {
+  await page.waitForSelector('.r2-foot .r2-throw', { timeout: 15000 });
+}
+
+/** Нажать «Бросить», если бросок её ждёт. @param {import('playwright').Page} page */
+export async function pressThrow(page) {
+  await page.waitForFunction(() => document.querySelector('.r2-foot .r2-throw') || /** @type {any} */ (window).APP_TRAY?.holding || /** @type {any} */ (window).APP_TRAY?.busy, null, { timeout: 15000 });
+  await page.evaluate(() => /** @type {HTMLElement|null} */ (document.querySelector('.r2-foot .r2-throw'))?.click());
+}
 
 /** Кубики в руке, рука их уже донесла. @param {import('playwright').Page} page @param {number} [n] сколько именно */
 export async function inHand(page, n = 0) {
+  await pressThrow(page);
   await page.waitForFunction((n) => {
     const t = /** @type {any} */ (window).APP_TRAY;
     if (!t?.holding || t.dice.some((/** @type {any} */ d) => d.state === 'in')) return false;

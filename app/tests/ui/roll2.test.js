@@ -496,7 +496,7 @@ test('«Настройки»: «Бросок кубика» виден, выбо
   await page.locator('.set-roll .mode-sw-b', { hasText: 'Бросаю сам' }).click();
   assert.equal(await page.getAttribute('.set-roll .mode-sw-b[data-mode="self"]', 'aria-checked'), 'true');
   assert.equal(await page.evaluate(() => localStorage.getItem('app-roll-way')), 'self');
-  assert.match(await page.innerText('.set-roll .set-say'), /ждёт в руке/);
+  assert.match(await page.innerText('.set-roll .set-say'), /ложится в руку/);
   await page.reload();
   await waitReady(page);
   await page.click('.hero-top .ft-gear');
