@@ -1185,6 +1185,8 @@ function state(r, hero, rules, w) {
   for (const it of hero.bag?.items || []) scan(rules.items.get(it.id)?.acts);
   // действия внутри эффекта заклинания (Рывок «Поспешного отступления»): их свой эффект может пережить само заклинание до конца хода
   for (const sp of effActSpells(rules)) scan(sp.eff.acts);
+  // действия эффекта вещи, которой в сумке уже нет (выпитое зелье огненного дыхания: три выдоха)
+  for (const a of s.act || []) if (a.src === 'item') scan(rules.acts?.get(a.id)?.a?.eff?.acts);
   // действия тела, чей облик принят (Чернильное облако осьминога)
   const body = s.form ? rules.creatures.get(s.form.id) : undefined;
   for (const k of ['actions', 'bonus', 'reactions']) scan(body?.[k]);
@@ -1361,7 +1363,8 @@ function state(r, hero, rules, w) {
     if (uids.has(x.uid)) r.add(p, `uid «${x.uid}» повторяется`);
     uids.add(x.uid);
     if (!rules.creatures.has(x.id)) r.add(p, `существа «${x.id}» нет`);
-    if (!acts.has(x.via) && !rules.spells.has(x.via)) r.add(p + '.via', `«${x.via}» — у героя нет такого умения или заклинания`);
+    // призванный вещью остаётся, даже если саму вещь продали или отдали (зверь из сумки фокусов живёт до рассвета)
+    if (!acts.has(x.via) && !rules.spells.has(x.via) && rules.acts?.get(x.via)?.owner?.kind !== 'item') r.add(p + '.via', `«${x.via}» — у героя нет такого умения или заклинания`);
     if (x.left !== undefined && !/^\d+ (round|min|h)$/.test(String(x.left))) r.add(p + '.left', 'срок: «3 round», «10 min», «1 h»');
     hpOk(p + '.hp', x.hp);
   }

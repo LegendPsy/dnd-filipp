@@ -146,7 +146,7 @@ export class Ctx {
 
   /**
    * Переменные формул для хозяина (умение класса — его уровень, заклинание — круг ячейки).
-   * @param {{cls?: string, ab?: string}} [owner] @param {Record<string, number>} [more]
+   * @param {{cls?: string, ab?: string, item?: string}} [owner] @param {Record<string, number>} [more]
    */
   vars(owner = {}, more = {}) {
     const sh = this.sheet();
@@ -162,9 +162,12 @@ export class Ctx {
         case 'pact': return sh.pact?.lvl ?? 0;
         case 'hp.max': return sh.hp.max;
         case 'attuned': return attunedCount(this.h, this.rules);
-        case 'spell.mod': return owner.ab ? sh.mod[owner.ab] : cast?.mod;
-        case 'spell.dc': return owner.ab ? 8 + sh.pb + sh.mod[owner.ab] : cast?.dc;
-        case 'spell.atk': return owner.ab ? sh.pb + sh.mod[owner.ab] : cast?.atk;
+        // сколько зарядов осталось у вещи, которой принадлежит кнопка
+        case 'charges': return owner.item ? sh.charges[owner.item]?.left : undefined;
+        // нет заклинательной характеристики (воин колдует из вещи): модификатор +0, бонус мастерства остаётся (DMG 141)
+        case 'spell.mod': return owner.ab ? sh.mod[owner.ab] : cast?.mod ?? 0;
+        case 'spell.dc': return owner.ab ? 8 + sh.pb + sh.mod[owner.ab] : cast?.dc ?? 8 + sh.pb;
+        case 'spell.atk': return owner.ab ? sh.pb + sh.mod[owner.ab] : cast?.atk ?? sh.pb;
       }
       const m = /^(mod|score|save|lvl|col|speed|x)\.(.+)$/.exec(name);
       if (!m) return undefined;

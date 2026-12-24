@@ -20,6 +20,7 @@ import { FIX } from './fix.js';
 import { withRolls } from './rolls.js';
 import { ADV } from './adv.js';
 import { ANSWERS } from './answers.js';
+import { DMG } from './check-dmg.js';
 
 /**
  * Расходники (этап И8): действия «выпить», «прочесть», «применить» из use.js ложатся на записи вещей. Зелье, свиток или боеприпас,
@@ -192,8 +193,67 @@ const withAnswers = (list) => {
   return res;
 };
 
+/**
+ * Последняя сверка с книгой (check-dmg.js и такие же слои других книг): ложится поверх всего, и поверх бросков.
+ * Поля записи: check-dmg.js. Ошибка, если вещи или кнопки нет.
+ * @param {any[]} list @param {Record<string, any>} book @returns {any[]}
+ */
+const withCheck = (list, book) => {
+  const left = new Set(Object.keys(book));
+  const clean = (/** @type {any} */ o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
+  const res = list.map((it) => {
+    const f = book[it.id];
+    if (!f) return it;
+    left.delete(it.id);
+    /** @type {any} */
+    const out = { ...it };
+    for (const k of f.drop || []) if (!(it.mods || []).some((/** @type {any} */ m) => m.k === k)) throw new Error(`сверка: у вещи ${it.id} нет изменения ${k}`);
+    const mods = [...(it.mods || []).filter((/** @type {any} */ m) => !f.drop?.includes(m.k)), ...(f.mods || [])];
+    if (mods.length) out.mods = mods; else delete out.mods;
+    for (const id of [...Object.keys(f.act || {}), ...(f.dropActs || [])]) if (!(it.acts || []).some((/** @type {any} */ x) => x.id === id)) throw new Error(`сверка: у вещи ${it.id} нет кнопки ${id}`);
+    const acts = [...(it.acts || []).filter((/** @type {any} */ x) => !f.dropActs?.includes(x.id)).map((/** @type {any} */ x) => (f.act?.[x.id] ? clean({ ...x, ...f.act[x.id] }) : x)), ...(f.acts || [])];
+    if (acts.length) out.acts = acts; else delete out.acts;
+    for (const k of /** @type {const} */ (['when', 'base', 'weapon', 'lb'])) if (f[k] !== undefined) out[k] = f[k];
+    if (f.magic) out.magic = clean({ ...it.magic, ...f.magic });
+    if (f.curse) out.curse = { ...(it.curse === true ? {} : it.curse), ...f.curse };
+    if (!out.mods && !out.acts) delete out.when;
+    else if (!out.when) out.when = ['staff', 'wand', 'rod', 'weapon'].includes(out.cat) ? 'held' : 'worn';
+    return out;
+  });
+  if (left.size) throw new Error(`сверка: нет таких вещей: ${[...left].join(', ')}`);
+  return res;
+};
+
+/** Кому достаётся лишний урон: слово цели → «по кому». @type {Record<string, string>} */
+const FOE = { aberration: 'аберрации', construct: 'конструкту', dragon: 'дракону', fiend: 'исчадию', giant: 'великану', good: 'доброму существу', human: 'человеку', plant: 'растению', undead: 'нежити' };
+/**
+ * Лишний урон оружия только по своей цели (Убийца драконов: +3к6 по дракону) игрок бросает кнопкой после попадания:
+ * кого он ударил, приложение знает не всегда, а изменение с таким условием осталось бы словами.
+ * @param {any[]} list @returns {any[]}
+ */
+const withFoeDice = (list) => list.map((it) => {
+  if (!it.weapon && it.base?.cat !== 'weapon') return it;
+  const mine = (it.mods || []).filter((/** @type {any} */ m) => /^dmg(\.dice)?\.weapon$/.test(m.k) && /target:/.test(m.if || ''));
+  if (!mine.length) return it;
+  const out = { ...it, acts: [...(it.acts || [])], mods: it.mods.filter((/** @type {any} */ m) => !mine.includes(m)) };
+  for (const [i, m] of mine.entries()) {
+    const [, not, words] = /** @type {RegExpExecArray} */ (/(!?)target:([\w|]+)/.exec(m.if));
+    const who = words.split('|').map((w) => FOE[w]);
+    if (who.some((w) => !w)) throw new Error(`лишний урон: у вещи ${it.id} цель ${words} без названия`);
+    const thrown = /atk:throw/.test(m.if);
+    out.acts.push({
+      id: `${it.id}-foe${i ? i + 1 : ''}`, n: not ? 'Урон по живым' : `Урон по ${who.join(' или ')}`, cost: 'free', when: 'my-hit',
+      if: /with:/.test(m.if) ? m.if : `with:${it.id} & ${m.if}`,
+      dmg: [{ d: String(m.v), t: m.t ?? 'weapon' }],
+      note: `${thrown ? 'метнули это оружие и попали' : 'попали этим оружием'} ${not ? `не по ${who.join(' и не по ')}` : `по ${who.join(' или ')}`}: добавьте этот урон`,
+    });
+  }
+  if (!out.mods.length) delete out.mods;
+  return out;
+});
+
 /** Обычное снаряжение книги игрока (E4) без вещей этапа И. @type {any[]} */
 export const basicItems = withBox(withUse([...weapons, ...armor, ...gear, ...tools, ...packs]));
 
 /** @type {any[]} */
-export const items = withRolls(withAnswers(withFix(withBox(withAdv(withSpecial(withUse([...weapons, ...armor, ...gear, ...tools, ...packs, ...gearMore, ...treasure, ...withLast(withMore(magicItems)), ...campaignItems])))))));
+export const items = withFoeDice(withCheck(withRolls(withAnswers(withFix(withBox(withAdv(withSpecial(withUse([...weapons, ...armor, ...gear, ...tools, ...packs, ...gearMore, ...treasure, ...withLast(withMore(magicItems)), ...campaignItems]))))))), DMG));

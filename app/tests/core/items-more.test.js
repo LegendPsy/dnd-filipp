@@ -69,11 +69,12 @@ test('Лук воспламенения (BMT): +1к6 огнём только в�
   assert.equal(atk(s, b.uid).extra, undefined);
 });
 
-test('Бедренная кость дракона (SKT): лишние 2к8 только против драконов — подсказкой, не молча', () => {
+test('Бедренная кость дракона (SKT): лишние 2к8 только против драконов — кнопкой после попадания, не молча', () => {
   const a = put(hero(), 'dragon-thighbone-club', { base: 'greatclub', slot: 'both', att: true });
   const s = sheet(a.h);
   assert.equal(atk(s, a.uid).extra, undefined);
-  assert.ok(hintKeys(s).includes('dmg.dice.weapon target:dragon'));
+  const foe = s.acts.find((/** @type {any} */ x) => x.id === 'dragon-thighbone-club-foe');
+  assert.deepEqual([foe.n, foe.dmg], ['Урон по дракону', [{ d: '2d8', t: 'blunt' }]]);
 });
 
 test('Язык пламени (DMG 170): зажёг бонусным действием — +2к6 огнём только этим мечом', () => {

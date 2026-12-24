@@ -450,10 +450,9 @@ text('свет, звук или вид без чисел', [
   'lantern-of-tracking-monstrosities', 'lantern-of-tracking-undead', 'pearl-of-undead-detection', 'portal-compass',
 ]);
 text('бытовое свойство без броска: хранит, чинит, клеит, открывает только по слову мастера', [
-  'bag-of-devouring', 'chest-of-preserving', 'infernal-puzzle-box', 'lock-of-trickery', 'enduring-spellbook', 'sovereign-glue', 'smokepowder',
+  'bag-of-devouring', 'chest-of-preserving', 'infernal-puzzle-box', 'lock-of-trickery', 'enduring-spellbook', 'smokepowder',
   'nolzurs-marvelous-pigments', 'pot-of-awakening', 'pole-of-angling', 'keycharm', 'scribes-pen', 'wand-sheath', 'armblade', 'ersatz-eye',
   'prosthetic-limb', 'cast-off-armor', 'ruby-of-the-war-mage', 'ring-of-water-walking', 'charlatans-die', 'adamantine-weapon', 'silvered-weapon',
   'ioun-stone-sustenance', 'ioun-stone-language-knowledge', 'psi-crystal',
 ]);
-text('создание голема: месяцы работы и десятки тысяч золотых, решает мастер', ['manual-of-clay-golems', 'manual-of-flesh-golems', 'manual-of-iron-golems', 'manual-of-stone-golems']);
 text('при находке выпадает разновидность: у разновидностей свои кнопки', ['elemental-essence-shard', 'outer-essence-shard', 'deck-of-many-things']);
