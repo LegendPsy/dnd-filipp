@@ -7,7 +7,7 @@ import { castOf, onClassList } from '../format/hero.js';
 import { slotOwn, ritualOf, quickRitual, longCast, QUICK_RITUAL } from './ritual.js';
 import { actRec, condWhy, d20Total, durSecs, durText } from './ctx.js';
 import { PACT_RES, attunedCount, inspReroll } from './derive.js';
-import { bodyResOff, breakConc, concAfterRoll, condAfter, condOff, damage, endAct, endOn, exhTo, formOff, healBy, rooted, tempBy } from './life.js';
+import { bodyResOff, breakConc, concAfterRoll, condAfter, condOff, damage, endAct, endOn, exhTo, formOff, healBy, lessAlone, rooted, tempBy } from './life.js';
 import { BODY_GO, bodyBasic, bodySpell, bodyWords } from './forms.js';
 import { summonPlan, summonCast, touchBy } from './summons.js';
 import { rollDie } from './dice.js';
@@ -2697,6 +2697,8 @@ export function use(c, cmd) {
             c.no('combo', 'Одно и то же дважды не берут');
         also.push({ view: v2, raw: r2 });
     }
+    if (raw.less !== undefined && !c.inDmg && !lessAlone(raw, view))
+        c.no('in-damage', `«${name}» отмечается в «Меня ранили»: впишите урон и включите его там`, { go: 'hp.damage' });
     (_v = hook === null || hook === void 0 ? void 0 : hook.check) === null || _v === void 0 ? void 0 : _v.call(hook, c, raw, opts);
     if (raw.form && st.form)
         c.no('form', 'Герой уже в облике. Сначала снимите облик', { go: 'form.leave' });

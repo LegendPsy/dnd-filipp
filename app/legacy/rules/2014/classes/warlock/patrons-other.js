@@ -111,7 +111,7 @@ export const fathomless = {
         },
         {
             id: 'guardian-coil', n: 'Защитное кольцо', en: 'Guardian Coil',
-            acts: [{ id: 'guardian-coil', n: 'Защитное кольцо', cost: 'reaction', when: ['damage', 'ally-damage'], if: 'act:tentacle-of-the-deeps', roll: '(step(clvl, 6:1, 10:2))d8', note: 'урон вам или видимому существу в 10 футах от щупальца меньше на выпавшее' }],
+            acts: [{ id: 'guardian-coil', n: 'Защитное кольцо', cost: 'reaction', when: ['damage', 'ally-damage'], if: 'act:tentacle-of-the-deeps', roll: '(step(clvl, 6:1, 10:2))d8', less: 'roll', note: 'урон вам или видимому существу в 10 футах от щупальца меньше на выпавшее' }],
         },
         {
             id: 'grasping-tentacles', n: 'Хватающие щупальца', en: 'Grasping Tentacles',

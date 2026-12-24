@@ -1,8 +1,8 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/core/life.js
 import * as D from '../format/dict.js';
-import { actRec } from './ctx.js';
-import { addAct, wayOf, spellFormPick, spellFormEnter, advFrom } from './actions.js';
+import { actRec, Refuse } from './ctx.js';
+import { addAct, wayOf, spellFormPick, spellFormEnter, advFrom, use } from './actions.js';
 import { summonsGone } from './summons.js';
 import { foesEffGone } from './foes.js';
 import { GIFTS, giftName } from './gifts.js';
@@ -184,7 +184,8 @@ export function damage(c, cmd) {
             healBy(c, back);
         return;
     }
-    c.emit('hp.hit', { n, type, crit: cmd.crit || undefined, res });
+    const cut = (c.out.less || []).reduce((s, x) => s + x.cut, 0);
+    c.emit('hp.hit', { n, type, crit: cmd.crit || undefined, res, less: c.out.less ? cut : undefined });
     c.out.taken = n;
     if (type && (res || (sh.defense.res.includes(type) && sh.defense.vuln.includes(type)))) {
         const from = (k) => { var _a; return ((_a = sh.defense.from) === null || _a === void 0 ? void 0 : _a[`${k}.${type}`]) || []; };
@@ -221,6 +222,8 @@ export function damage(c, cmd) {
         concCheck(c, n, cmd);
 }
 export const HALVES = new Set(['half-dmg', 'res-dmg', 'void-dmg']);
+export const withDamage = (raw) => !!raw && (HALVES.has(raw.hook) || raw.less !== undefined);
+export const lessAlone = (raw, view) => { var _a; return !!(view === null || view === void 0 ? void 0 : view.from) || ([]).concat((_a = raw === null || raw === void 0 ? void 0 : raw.when) !== null && _a !== void 0 ? _a : []).some((w) => w.startsWith('ally-') || w === 'other-roll'); };
 export const onlyFromAttack = (raw) => {
     var _a;
     const when = ([]).concat((_a = raw === null || raw === void 0 ? void 0 : raw.when) !== null && _a !== void 0 ? _a : []);
@@ -251,13 +254,25 @@ function halved(c, sh, cmd) {
         else if (ok)
             n = Math.floor(n / 2);
     }
-    if (cmd.dodge) {
-        const a = acts((raw) => HALVES.has(raw.hook) && (cmd.by === undefined || raw.id === cmd.by))[0];
+    if (!cmd.dodge)
+        return n;
+    const by = ([cmd.by, ...(cmd.also || [])]);
+    const picked = by.map((id) => {
+        const a = acts((raw) => (id === undefined ? HALVES.has(raw.hook) : withDamage(raw) && raw.id === id))[0];
         if (!a)
-            c.no('none', 'У героя нет умения, которое делит урон атаки');
+            c.no('none', 'У героя нет умения, которое уменьшает этот урон');
+        return a;
+    });
+    const isLess = (a) => { var _a, _b; return ((_b = (_a = c.rules.acts.get(a.id)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.less) !== undefined; };
+    picked.sort((a, b) => Number(isLess(b)) - Number(isLess(a)));
+    for (const a of picked) {
         const raw = ((_c = c.rules.acts.get(a.id)) === null || _c === void 0 ? void 0 : _c.a) || a;
         if (raw.if && cmd.type && !fitIf(String(c.subst()(raw.if)), { type: [cmd.type] }).ok)
             c.no('type', `«${raw.n || a.n}» не помогает от урона этого вида`);
+        if (raw.less !== undefined) {
+            n -= lessen(c, raw, n, cmd.opts || {});
+            continue;
+        }
         if (raw.use) {
             const r = sh.res[raw.id];
             if (!r || r.left <= 0)
@@ -278,6 +293,27 @@ function halved(c, sh, cmd) {
             c.resHit = true;
     }
     return n;
+}
+function lessen(c, raw, n, o) {
+    var _a, _b, _c, _d;
+    const { dice, ...rest } = o;
+    c.inDmg = true;
+    try {
+        use(c, { t: 'use', act: raw.id, opts: { ...rest, ...(dice !== undefined ? { n: dice } : {}) } });
+    }
+    catch (err) {
+        if (err instanceof Refuse && ((_a = err.need) === null || _a === void 0 ? void 0 : _a.field) === 'n')
+            err.need = { ...err.need, field: 'dice' };
+        throw err;
+    }
+    finally {
+        c.inDmg = false;
+    }
+    const rolled = (c.h.log || []).find((e) => e.id === c.out.use.rolls.at(-1));
+    const v = raw.less === 'all' ? n : raw.less === 'roll' ? rolled.total : c.num(raw.less, { cls: (_c = (_b = c.sheet().acts.find((x) => x.id === raw.id)) === null || _b === void 0 ? void 0 : _b.src) === null || _c === void 0 ? void 0 : _c.cls }, { slot: (_d = o.slot) !== null && _d !== void 0 ? _d : 0 });
+    const cut = Math.min(n, Math.max(0, v));
+    c.out.less = [...(c.out.less || []), { act: raw.id, v, cut, from: n }];
+    return cut;
 }
 const HIT_ASK = {
     'vs:nonmagical': { field: 'magic', ok: (cmd) => cmd.magic === false, n: 'Удар был магическим (волшебное оружие или заклинание)?', name: 'Магический удар' },

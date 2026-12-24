@@ -892,7 +892,7 @@ function doPart(r, path, o, ctx) {
     if (o.hook !== undefined)
         oneOf(r, path + '.hook', o.hook, D.HOOKS, 'особая механика (dict.HOOKS)');
 }
-const ACT_FIELDS = ['id', 'held', 'n', 'bare', 'as', 'cost', 'when', 'at', 'pay', 'payAlt', 'use', 'if', 'combo', 'advReroll', 'recharge', 'multi', 'till', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'exh', 'turnOnce', 'table', 'noConc', 'spellDur', 'anyRoll', 'kinds', 'upTo', 'critAt', 'back', ...DO_FIELDS, ...ATK_ROW_FIELDS];
+const ACT_FIELDS = ['id', 'held', 'n', 'bare', 'as', 'cost', 'when', 'at', 'pay', 'payAlt', 'use', 'if', 'combo', 'advReroll', 'recharge', 'multi', 'till', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'exh', 'turnOnce', 'table', 'noConc', 'spellDur', 'anyRoll', 'kinds', 'upTo', 'critAt', 'back', 'less', ...DO_FIELDS, ...ATK_ROW_FIELDS];
 export const GRANT_ONLY = ['unarmed', 'weapon', 'melee', 'melee-weapon', 'ranged-weapon', 'thrown'];
 function act(r, path, a, ctx) {
     var _a, _b;
@@ -904,6 +904,8 @@ function act(r, path, a, ctx) {
         ctx.needItem(r, path + '.held', id, 'weapon');
     if (a.back !== undefined && !(a.hook === 'void-dmg' && ['half', 'all'].includes(a.back)))
         r.add(path + '.back', "только при hook 'void-dmg': 'half' или 'all'");
+    if (a.less !== undefined && !(typeof a.less === 'string' && a.less && (a.less !== 'roll' || a.roll !== undefined) && a.when !== undefined))
+        r.add(path + '.less', "'roll' (тогда нужен roll), 'all' или формула, и вместе с when");
     if (a.turnOnce !== undefined && !(typeof a.turnOnce === 'string' && a.turnOnce))
         r.add(path + '.turnOnce', 'имя счёта «раз в ход»');
     if (a.exh !== undefined && !(isInt(a.exh) && a.exh > 0 && a.exh < 6))

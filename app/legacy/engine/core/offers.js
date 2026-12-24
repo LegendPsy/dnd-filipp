@@ -3,6 +3,7 @@
 import * as D from '../format/dict.js';
 import { Ctx, Refuse } from './ctx.js';
 import { cast, use, anyRollOk } from './actions.js';
+import { lessAlone } from './life.js';
 import { rulesOf } from './apply.js';
 import { whenFits, guessed, triggersOf, rowCtx, fitIf, condsText, foeMods, throwRow } from './when.js';
 import { foesOf, foeCtx, foeAdv } from './foes.js';
@@ -156,10 +157,12 @@ export function offers(hero, ev, rulesIn) {
             o.no = { code: 'no-slot', n: 'Ячейки кончились. Они вернутся после продолжительного отдыха', go: 'rest.long' };
         }
         else {
-            judge(o, dry((c) => { c.viaReroll = raw.hook === 'reroll-fail'; return use(c, { t: 'use', act: view.id, opts }); }));
+            judge(o, dry((c) => { c.viaReroll = raw.hook === 'reroll-fail'; c.inDmg = raw.less !== undefined; return use(c, { t: 'use', act: view.id, opts }); }));
         }
         const optsOut = Object.keys(opts).length ? { opts } : {};
         o.cmd = ev.t === 'my-hit' || ev.t === 'miss' ? { act: view.id, ...optsOut } : { t: 'use', act: view.id, ...optsOut };
+        if (raw.less !== undefined && !lessAlone(raw, view))
+            o.cmd = { t: 'hp.damage', ...(ev.n !== undefined ? { n: ev.n } : {}), ...(ev.type ? { type: ev.type } : {}), dodge: true, by: view.id, ...optsOut };
         list.push(o);
     }
     const spendRolls = sumRoll ? [] : ev.roll !== undefined ? [(hero.log || []).find((x) => x.id === ev.roll)].filter(Boolean) : ev.t === 'my-dmg' ? rolled : [];

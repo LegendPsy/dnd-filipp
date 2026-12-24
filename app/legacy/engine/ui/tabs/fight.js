@@ -7,7 +7,7 @@ import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES, GIFTS
 import { onMeSpells, onMeNote, onMeEff } from '../../core/onme.js';
 import { ONME_GROUPS, ONME_SHORT, ONME_ICON, ONME_OTHER, onMeGroup, onMeLayout } from '../onme-groups.js';
 import { offers, selfCare, AFTER_ROLL } from '../../core/offers.js';
-import { HALVES, onlyFromAttack } from '../../core/life.js';
+import { onlyFromAttack, withDamage } from '../../core/life.js';
 import { attackItems, afterItems } from '../tray-boost.js';
 import { apply } from '../../core/apply.js';
 import { secondWhy as secondWhyCore } from '../../core/time.js';
@@ -1703,7 +1703,11 @@ export function defenseInto(ctx, box, text) {
             box.append((((_f = (_e = (_d = ctx.sheet) === null || _d === void 0 ? void 0 : _d.defense) === null || _e === void 0 ? void 0 : _e.from) === null || _f === void 0 ? void 0 : _f[b]) || []).join(', '));
     });
 }
-function halfWords(raw) {
+function halfWords(raw, roll = '') {
+    if ((raw === null || raw === void 0 ? void 0 : raw.less) === 'all')
+        return 'урона нет';
+    if ((raw === null || raw === void 0 ? void 0 : raw.less) !== undefined)
+        return raw.less === 'roll' ? (roll && !/[(]/.test(roll) ? `урон меньше на ${dd(roll)}` : 'урон меньше на выпавшее') : 'урон меньше';
     if ((raw === null || raw === void 0 ? void 0 : raw.hook) === 'void-dmg')
         return raw.back === 'all' ? 'урона нет, хиты вернутся на столько же' : raw.back === 'half' ? 'урона нет, хиты вернутся на половину' : 'урона нет';
     if ((raw === null || raw === void 0 ? void 0 : raw.hook) === 'half-dmg')
@@ -1711,13 +1715,20 @@ function halfWords(raw) {
     return 'сопротивление этому урону';
 }
 function hurtPart(ctx, box, done) {
-    var _a;
+    var _a, _b, _c, _d, _e;
     const hit = offers(ctx.hero, { t: 'hit' }, ctx.rules);
     const rawOf = (id) => { var _a; return (_a = ctx.rules.acts.get(id)) === null || _a === void 0 ? void 0 : _a.a; };
-    const halves = (id) => { var _a; return HALVES.has((_a = rawOf(id)) === null || _a === void 0 ? void 0 : _a.hook); };
-    const dodgeActs = ctx.sheet.acts.filter((a) => { var _a, _b; return a.ok !== false && halves(a.id) && ((_b = (_a = ctx.sheet.res[a.id]) === null || _a === void 0 ? void 0 : _a.left) !== null && _b !== void 0 ? _b : 1) > 0; });
+    const halves = (id) => withDamage(rawOf(id));
+    const lessNow = new Map();
+    for (const t of ['hit', 'damage', 'fall']) {
+        for (const o of offers(ctx.hero, { t }, ctx.rules).list)
+            if (o.can && ((_a = rawOf(o.id)) === null || _a === void 0 ? void 0 : _a.less) !== undefined && !lessNow.has(o.id))
+                lessNow.set(o.id, o);
+    }
+    const onMe = (a) => { var _a, _b; return !a.from || ((_b = (_a = (ctx.hero.state.act || []).find((x) => x.id === a.from)) === null || _a === void 0 ? void 0 : _a.opts) === null || _b === void 0 ? void 0 : _b.self) !== false; };
+    const dodgeActs = ctx.sheet.acts.filter((a) => { var _a, _b, _c; return a.ok !== false && halves(a.id) && (((_a = rawOf(a.id)) === null || _a === void 0 ? void 0 : _a.less) !== undefined ? lessNow.has(a.id) && onMe(a) : ((_c = (_b = ctx.sheet.res[a.id]) === null || _b === void 0 ? void 0 : _b.left) !== null && _c !== void 0 ? _c : 1) > 0); });
     const halfSave = ctx.sheet.acts.some((a) => { var _a; return a.ok !== false && ([]).concat((_a = rawOf(a.id)) === null || _a === void 0 ? void 0 : _a.when).includes('half-save'); });
-    hit.list = hit.list.filter((o) => o.can && !halves(o.id));
+    hit.list = hit.list.filter((o) => { var _a; return o.can && (!halves(o.id) || ([]).concat((_a = rawOf(o.id)) === null || _a === void 0 ? void 0 : _a.when).includes('other-roll')); });
     if (hit.list.length && !done) {
         const sec = el('div', 'ft-before');
         sec.append(el('h3', 'ft-h3', 'По вам попали? До урона можно ответить'));
@@ -1726,6 +1737,8 @@ function hurtPart(ctx, box, done) {
     }
     const { lab, inp } = numField('Сколько урона');
     box.append(lab);
+    const cuts = el('div', 'ft-cuts');
+    box.append(cuts);
     box.append(el('h3', 'ft-h3', 'Вид урона'));
     const types = el('div', 'ft-types');
     let type;
@@ -1752,13 +1765,14 @@ function hurtPart(ctx, box, done) {
     box.append(defNote);
     let dex;
     let dodge;
+    const also = new Set();
     const dexChips = [];
     const dodgeChips = [];
     const mark = () => {
         for (const x of dexChips)
             x.classList.toggle('is-on', x.dataset.dex === dex);
         for (const x of dodgeChips)
-            x.classList.toggle('is-on', x.dataset.act === dodge);
+            x.classList.toggle('is-on', x.dataset.act === dodge || also.has(x.dataset.act || ''));
     };
     if (halfSave) {
         const ask = btn('ft-chip ft-half', () => {
@@ -1789,14 +1803,27 @@ function hurtPart(ctx, box, done) {
         row.append(hint);
     }
     for (const a of dodgeActs) {
-        const chip = btn('ft-chip ft-dodge', () => { dodge = dodge === a.id ? undefined : a.id; if (dodge && onlyFromAttack(rawOf(a.id)))
+        const free = ((_b = rawOf(a.id)) === null || _b === void 0 ? void 0 : _b.cost) === 'free';
+        const chip = btn('ft-chip ft-dodge', () => { if (free) {
+            if (!also.delete(a.id))
+                also.add(a.id);
+            mark();
+            return;
+        } dodge = dodge === a.id ? undefined : a.id; if (dodge && onlyFromAttack(rawOf(a.id)))
             dex = undefined; mark(); });
         chip.dataset.act = a.id;
-        chip.textContent = `${((_a = rawOf(a.id)) === null || _a === void 0 ? void 0 : _a.n) || a.n}: ${halfWords(rawOf(a.id))}, тратит реакцию`;
+        const o = lessNow.get(a.id);
+        chip.textContent = `${((_c = rawOf(a.id)) === null || _c === void 0 ? void 0 : _c.n) || ((_d = a.src) === null || _d === void 0 ? void 0 : _d.n) || a.n}: ${halfWords(rawOf(a.id), o === null || o === void 0 ? void 0 : o.roll)}${free ? '' : ', тратит реакцию'}`;
         dodgeChips.push(chip);
-        box.append(chip);
+        cuts.append(chip);
+        if ((_e = o === null || o === void 0 ? void 0 : o.ask) === null || _e === void 0 ? void 0 : _e.length)
+            cuts.append(el('p', 'drawer-text ft-def ft-dodge-if', `Если ${o.ask.join('; ')}.`));
     }
     const out = el('p', 'ft-note');
+    const by = () => {
+        const all = [...(dodge ? [dodge] : []), ...also];
+        return all.length ? { dodge: true, by: all[0], ...(all.length > 1 ? { also: all.slice(1) } : {}) } : {};
+    };
     const send = (extra = {}) => {
         const n = Number(inp.value);
         if (!Number.isInteger(n) || n <= 0) {
@@ -1804,7 +1831,7 @@ function hurtPart(ctx, box, done) {
             inp.focus();
             return;
         }
-        const cmd = { t: 'hp.damage', n, ...(type ? { type } : {}), ...(dex ? { dex } : {}), ...(dodge ? { dodge: true, by: dodge } : {}), ...extra };
+        const cmd = { t: 'hp.damage', n, ...(type ? { type } : {}), ...(dex ? { dex } : {}), ...by(), ...extra };
         let first;
         let closed = false;
         const r = ctx.play(cmd, (r2) => {
@@ -1826,7 +1853,7 @@ function hurtPart(ctx, box, done) {
         });
         if (r.no) {
             if (r.no.need) {
-                askNeed(ctx, out, r.no, cmd, (c2) => send({ ...extra, [r.no.need.field]: c2[r.no.need.field] }));
+                askNeed(ctx, out, r.no, cmd, (c2) => send({ ...extra, ...(c2.opts ? { opts: c2.opts } : {}), ...(r.no.need.field in c2 ? { [r.no.need.field]: c2[r.no.need.field] } : {}) }));
                 return;
             }
             out.textContent = r.no.n;
@@ -1836,26 +1863,34 @@ function hurtPart(ctx, box, done) {
         ctx.redraw();
         shown(r);
         function shown(r) {
-            var _a, _b, _c, _d, _e, _f, _g, _h, _j;
+            var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
             const sh = ctx.sheet;
             const parts = [`Получено ${(_a = r.out.taken) !== null && _a !== void 0 ? _a : n}.`];
-            if (dodge && ((_b = rawOf(dodge)) === null || _b === void 0 ? void 0 : _b.hook) === 'void-dmg')
-                parts.push(`${(_c = rawOf(dodge)) === null || _c === void 0 ? void 0 : _c.n}: урона нет.${r.out.healed ? ` Хитов вернулось: ${r.out.healed}.` : ''}`);
+            for (const x of r.out.less || []) {
+                const name = ((_b = rawOf(x.act)) === null || _b === void 0 ? void 0 : _b.n) || ((_c = sh.acts.find((a) => a.id === x.act)) === null || _c === void 0 ? void 0 : _c.n) || '';
+                parts.push(x.cut >= x.from ? `«${name}»: урон снят целиком.` : `«${name}»: урон меньше на ${x.cut}.`);
+            }
+            if (r.out.less) {
+                if (r.out.def)
+                    parts.push(defenseWords(ctx.sheet, r.out.def, 'after'));
+            }
+            else if (dodge && ((_d = rawOf(dodge)) === null || _d === void 0 ? void 0 : _d.hook) === 'void-dmg')
+                parts.push(`${(_e = rawOf(dodge)) === null || _e === void 0 ? void 0 : _e.n}: урона нет.${r.out.healed ? ` Хитов вернулось: ${r.out.healed}.` : ''}`);
             else if (dodge)
-                parts.push(`${(_d = rawOf(dodge)) === null || _d === void 0 ? void 0 : _d.n}: урон вдвое.`);
+                parts.push(`${(_f = rawOf(dodge)) === null || _f === void 0 ? void 0 : _f.n}: урон вдвое.`);
             else if (dex) {
-                if (((_e = r.out.taken) !== null && _e !== void 0 ? _e : n) === 0)
+                if (((_g = r.out.taken) !== null && _g !== void 0 ? _g : n) === 0)
                     parts.push('Спасбросок удался: урона нет.');
             }
             else if (r.out.def)
                 parts.push(defenseWords(ctx.sheet, r.out.def, 'after'));
-            else if (((_f = r.out.taken) !== null && _f !== void 0 ? _f : n) < n)
+            else if (((_h = r.out.taken) !== null && _h !== void 0 ? _h : n) < n)
                 parts.push('Часть урона поглотили временные хиты.');
             const plain = parts.length === 1;
             const ce = r.out.conc ? logOf(ctx, r.out.conc.roll) : null;
             if (r.out.conc)
-                parts.push((ce ? ce.ok : r.out.conc.ok) ? `Концентрация удержана (спасбросок ${(_g = ce === null || ce === void 0 ? void 0 : ce.total) !== null && _g !== void 0 ? _g : ''}, нужно ${r.out.conc.dc}).` : `Концентрация прервана (спасбросок ${(_h = ce === null || ce === void 0 ? void 0 : ce.total) !== null && _h !== void 0 ? _h : ''}, нужно ${r.out.conc.dc}).`);
-            const after = offers(ctx.hero, { t: 'damage', n: (_j = r.out.taken) !== null && _j !== void 0 ? _j : n, ...(type ? { type } : {}) }, ctx.rules);
+                parts.push((ce ? ce.ok : r.out.conc.ok) ? `Концентрация удержана (спасбросок ${(_j = ce === null || ce === void 0 ? void 0 : ce.total) !== null && _j !== void 0 ? _j : ''}, нужно ${r.out.conc.dc}).` : `Концентрация прервана (спасбросок ${(_k = ce === null || ce === void 0 ? void 0 : ce.total) !== null && _k !== void 0 ? _k : ''}, нужно ${r.out.conc.dc}).`);
+            const after = offers(ctx.hero, { t: 'damage', n: (_l = r.out.taken) !== null && _l !== void 0 ? _l : n, ...(type ? { type } : {}) }, ctx.rules);
             after.list = after.list.filter((o) => !halves(o.id));
             if (sh.hp.cur <= 0)
                 after.list.push(...offers(ctx.hero, { t: 'zero' }, ctx.rules).list.filter((o) => !o.auto));

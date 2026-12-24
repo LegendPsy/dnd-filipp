@@ -233,7 +233,7 @@ wood('imbued-wood-mabaran-ebony', 'necro');
 wood('imbued-wood-risian-pine', 'cold');
 wood('imbued-wood-shavarran-birch', 'force');
 wood('imbued-wood-xorian-wenge', 'psy');
-const orb = (id, what) => btn(id, 'held', 'Заслониться сферой', 'reaction', `держа сферу, получили урон ${what}: урон меньше на 1к4 (не ниже 0)`, { when: 'damage', roll: '1d4' });
+const orb = (id, what) => btn(id, 'held', 'Заслониться сферой', 'reaction', `держа сферу, получили урон ${what}: урон меньше на 1к4 (не ниже 0)`, { when: 'damage', roll: '1d4', less: 'roll' });
 orb('orb-of-shielding-fernian-basalt', 'огнём');
 orb('orb-of-shielding-irian-quartz', 'излучением');
 orb('orb-of-shielding-kythrian-skarn', 'кислотой или ядом');

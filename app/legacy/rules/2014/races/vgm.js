@@ -87,7 +87,7 @@ export const goliath = {
         skills('natural-athlete', 'Истинный атлет', 'Natural Athlete', ['athletics']),
         {
             id: 'stones-endurance', n: 'Выносливость камня', en: "Stone's Endurance",
-            acts: [{ id: 'stones-endurance', cost: 'reaction', when: 'damage', use: { n: 1, on: 'short' }, roll: '1d12 + mod.con', hook: 'add-to-roll', note: 'уменьшить полученный урон на выпавшую сумму' }],
+            acts: [{ id: 'stones-endurance', cost: 'reaction', when: 'damage', use: { n: 1, on: 'short' }, roll: '1d12 + mod.con', less: 'roll', note: 'уменьшить полученный урон на выпавшую сумму' }],
         },
         { id: 'goliath-powerful-build', n: 'Сильные руки', en: 'Powerful Build', mods: [{ k: 'carry.mul', v: 2 }] },
         { ...resist('mountain-born', 'Рождённый в горах', 'Mountain Born', 'cold'), note: 'привыкли к высоте, даже выше 20 000 футов' },
