@@ -89,7 +89,7 @@ export const wildMagic = {
     {
       // Видимое существо бросает атаку, проверку или спасбросок: реакцией 2 единицы, 1к4 — прибавить или вычесть.
       id: 'bend-luck', n: 'Подчинение удачи', en: 'Bend Luck',
-      acts: [{ id: 'bend-luck', cost: 'reaction', when: 'other-roll', pay: [{ res: 'sorcery-points', n: 2 }], roll: '1d4', hook: 'add-to-roll', note: 'прибавить или вычесть; после броска, до исхода' }],
+      acts: [{ id: 'bend-luck', cost: 'reaction', when: ['other-roll', 'hit', 'ally-hit'], pay: [{ res: 'sorcery-points', n: 2 }], roll: '1d4', hook: 'add-to-roll', note: 'прибавить или вычесть; после броска, до исхода' }],
     },
     // По таблице волн бросают дважды и берут любой из двух (ядро: engine/core/surge.js).
     { id: 'controlled-chaos', n: 'Контролируемый хаос', en: 'Controlled Chaos', hook: 'controlled-chaos' },

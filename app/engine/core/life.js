@@ -189,6 +189,8 @@ export function damage(c, cmd) {
   let res;
   const resHit = c.resHit;
   c.resHit = false;
+  const gone = c.voidHit;
+  c.voidHit = null;
   if (!type && resHit) n = Math.floor(n / 2);
   if (type) {
     const form = sh.form && !sh.form.missing ? sh.form : null;
@@ -207,6 +209,15 @@ export function damage(c, cmd) {
         res = res ? undefined : 'vuln'; // сопротивление и уязвимость вместе: урон половина × 2
       }
     }
+  }
+  // урон исчез целиком (Татуировка поглощения, Маска Шута): хиты возвращаются от того, что пришло бы после сопротивлений
+  if (gone) {
+    c.emit('hp.hit', { n: 0, type, crit: cmd.crit || undefined, res: 'imm' });
+    c.out.taken = 0;
+    c.out.gone = n;
+    const back = gone === 'all' ? n : gone === 'half' ? Math.floor(n / 2) : 0;
+    if (back) healBy(c, back);
+    return;
   }
   c.emit('hp.hit', { n, type, crit: cmd.crit || undefined, res });
   c.out.taken = n;
@@ -246,8 +257,17 @@ export function damage(c, cmd) {
   if (st.hp.cur > 0) concCheck(c, n, cmd);
 }
 
-/** Умения, которые отмечают вместе с уроном: урон вдвое или сопротивление ему. */
-export const HALVES = new Set(['half-dmg', 'res-dmg']);
+/** Умения, которые отмечают вместе с уроном: урон вдвое, сопротивление ему или урона нет совсем. */
+export const HALVES = new Set(['half-dmg', 'res-dmg', 'void-dmg']);
+
+/**
+ * Половина урона только от атаки (Невероятное уклонение), а не от любого удара (Теневая защита татуировки):
+ * со спасброском Ловкости такое вместе не бывает. @param {any} raw
+ */
+export const onlyFromAttack = (raw) => {
+  const when = /** @type {string[]} */ ([]).concat(raw?.when ?? []);
+  return when.length > 0 && when.every((w) => w === 'hit' || w === 'hit-melee' || w === 'ally-hit');
+};
 
 /**
  * Урон делится до прибавок и сопротивлений.
@@ -255,7 +275,7 @@ export const HALVES = new Set(['half-dmg', 'res-dmg']);
  *   Увёртливость (when half-save, само): успех — 0, провал — половина; без неё: успех — половина, провал — весь.
  *   Мастер щитов (реакция, со щитом): при успехе 0 — если реакция ещё есть, тратится сама.
  * dodge: true (by — каким умением, если их несколько) — реакцией урон вдвое (hook half-dmg, Невероятное уклонение) или сопротивление ему
- *   (hook res-dmg, Спектральная защита, Растворение в рое); тратит и своё использование.
+ *   (hook res-dmg, Спектральная защита, Растворение в рое), или урона нет совсем (hook void-dmg, татуировки поглощения); тратит и своё использование.
  * @param {Ctx} c @param {any} sh @param {any} cmd
  */
 function halved(c, sh, cmd) {
@@ -297,6 +317,7 @@ function halved(c, sh, cmd) {
     c.emit('use', { act: a.id });
     // сопротивление этому урону считается вместе с остальными: два сопротивления урон вчетверо не делят
     if (raw.hook === 'half-dmg') n = Math.floor(n / 2);
+    else if (raw.hook === 'void-dmg') c.voidHit = raw.back || 'none';
     else c.resHit = true;
   }
   return n;

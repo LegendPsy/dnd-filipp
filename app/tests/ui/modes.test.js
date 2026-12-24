@@ -61,7 +61,11 @@ for (const ph of [PHONES[0], PHONES[1]]) {
     for (const t of m.taps) assert.ok(t.h >= 44 && t.w >= 44 && !t.cut && t.font >= 11, JSON.stringify(t));
     assert.ok(Math.abs(m.taps[0].w - m.taps[1].w) <= 1, 'половинки одной ширины');
 
-    // дальше выбранный режим и применяется
+    // дальше выбранный режим и применяется; к20 честный, но здесь всегда 12: на 20 и на 1 «Мимо» не спрашивают
+    await page.evaluate(() => {
+      const real = crypto.getRandomValues.bind(crypto);
+      crypto.getRandomValues = (/** @type {any} */ a) => { real(a); if (a instanceof Uint32Array) a.fill(11); return a; };
+    });
     await go.click();
     await page.locator('.drawer .go', { hasText: 'Мимо' }).first().waitFor();
     assert.deepEqual(errors, []);

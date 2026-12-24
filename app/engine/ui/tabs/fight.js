@@ -12,7 +12,7 @@ import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES, GIFTS
 import { onMeSpells, onMeNote, onMeEff } from '../../core/onme.js';
 import { ONME_GROUPS, ONME_SHORT, ONME_ICON, ONME_OTHER, onMeGroup, onMeLayout } from '../onme-groups.js';
 import { offers, selfCare, AFTER_ROLL } from '../../core/offers.js';
-import { HALVES } from '../../core/life.js';
+import { HALVES, onlyFromAttack } from '../../core/life.js';
 import { attackItems, afterItems } from '../tray-boost.js';
 import { apply } from '../../core/apply.js';
 import { secondWhy as secondWhyCore } from '../../core/time.js';
@@ -1786,6 +1786,13 @@ export function defenseInto(ctx, box, text) {
   });
 }
 
+/** Что сделает реакция, которую отмечают вместе с уроном. @param {any} raw */
+function halfWords(raw) {
+  if (raw?.hook === 'void-dmg') return raw.back === 'all' ? 'урона нет, хиты вернутся на столько же' : raw.back === 'half' ? 'урона нет, хиты вернутся на половину' : 'урона нет';
+  if (raw?.hook === 'half-dmg') return onlyFromAttack(raw) ? 'урон атаки вдвое' : 'урон вдвое';
+  return 'сопротивление этому урону';
+}
+
 /** @param {any} ctx @param {HTMLElement} box @param {boolean} [done] урон уже записан: «до урона» не показываем */
 function hurtPart(ctx, box, done) {
   // реакции «по вам попали» (до урона): Щит, Парирование… — только если у героя такие есть
@@ -1869,9 +1876,9 @@ function hurtPart(ctx, box, done) {
     row.append(hint);
   }
   for (const a of dodgeActs) {
-    const chip = btn('ft-chip ft-dodge', () => { dodge = dodge === a.id ? undefined : a.id; if (dodge && rawOf(a.id)?.hook === 'half-dmg') dex = undefined; mark(); });
+    const chip = btn('ft-chip ft-dodge', () => { dodge = dodge === a.id ? undefined : a.id; if (dodge && onlyFromAttack(rawOf(a.id))) dex = undefined; mark(); });
     chip.dataset.act = a.id;
-    chip.textContent = `${rawOf(a.id)?.n || a.n}: ${rawOf(a.id)?.hook === 'half-dmg' ? 'урон атаки вдвое' : 'сопротивление этому урону'}, тратит реакцию`;
+    chip.textContent = `${rawOf(a.id)?.n || a.n}: ${halfWords(rawOf(a.id))}, тратит реакцию`;
     dodgeChips.push(chip);
     box.append(chip);
   }
@@ -1906,7 +1913,8 @@ function hurtPart(ctx, box, done) {
     function shown(r) {
       const sh = ctx.sheet;
       const parts = [`Получено ${r.out.taken ?? n}.`];
-      if (dodge) parts.push(rawOf(dodge)?.hook === 'half-dmg' ? 'Уклонение: урон вдвое.' : `${rawOf(dodge)?.n}: урон вдвое.`);
+      if (dodge && rawOf(dodge)?.hook === 'void-dmg') parts.push(`${rawOf(dodge)?.n}: урона нет.${r.out.healed ? ` Хитов вернулось: ${r.out.healed}.` : ''}`);
+      else if (dodge) parts.push(`${rawOf(dodge)?.n}: урон вдвое.`);
       else if (dex) { if ((r.out.taken ?? n) === 0) parts.push('Спасбросок удался: урона нет.'); }
       else if (r.out.def) parts.push(defenseWords(ctx.sheet, r.out.def, 'after'));
       else if ((r.out.taken ?? n) < n) parts.push('Часть урона поглотили временные хиты.');
