@@ -9,7 +9,7 @@ import { el, btn, sayMarked } from './tabs/parts.js';
 import { defTag } from './tabs/character.js';
 import { lineIcon } from './icons.js';
 import { classGlyph } from './class-signs.js';
-import { optionPicker, pickRow, pickHead, setPicked, settle, tray, fitTiles } from './picks.js';
+import { optionPicker, sayCard, setPicked, settle, tray, fitTiles } from './picks.js';
 import { tileOf, tileEl, freeTile } from './tile.js';
 import { modeSwitch } from './modes.js';
 import { deedBtn, softBtn, closeBtn, linkBtn } from './kit.js';
@@ -20,6 +20,8 @@ import { takeFx, openFx, shutFx, flyTo, nudge } from './level-fx.js';
 import { gainCells, gainPower, gainTags, gainFeats, newCircle, effectChips, stepWords, optionRef } from './level-words.js';
 import { signed, spellFacts, roman } from './words.js';
 import { tagEl, numTile, stepNum } from './nums.js';
+import { partHead, stepHead } from './heads.js';
+import { pickRow, rowList } from './rows.js';
 const mech = new WeakMap();
 export function levelerOf(rules) {
     let L = mech.get(rules);
@@ -213,29 +215,28 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     function drawName() {
         var _a, _b, _c, _d, _e, _f;
         const s = now();
-        const h = el('h2', '', s.title);
-        const p = el('div', 'lv-sub');
+        let p = '';
         const many = Object.keys(ctx.sheet.levels || {}).length > 1 || !((_a = ctx.sheet.levels) === null || _a === void 0 ? void 0 : _a[dr.cls]);
         if (s.kind === 'new' || s.kind === 'end')
-            p.append([clsName(), subName()].filter(Boolean).join(', ') + (many ? `: ${L.nextK(hero(), dr.cls)} уровень класса` : ''));
+            p = [clsName(), subName()].filter(Boolean).join(', ') + (many ? `: ${L.nextK(hero(), dr.cls)} уровень класса` : '');
         else if (s.kind === 'class')
-            p.append('Своего класса или нового');
+            p = 'Своего класса или нового';
         else if (s.kind === 'swap')
-            p.append(((_c = (_b = s.q) === null || _b === void 0 ? void 0 : _b.value) === null || _c === void 0 ? void 0 : _c.out) ? `Что взять вместо «${optN((s.q), s.q.value.out)}»?` : 'Что убрать? Можно ничего не менять');
+            p = ((_c = (_b = s.q) === null || _b === void 0 ? void 0 : _b.value) === null || _c === void 0 ? void 0 : _c.out) ? `Что взять вместо «${optN((s.q), s.q.value.out)}»?` : 'Что убрать? Можно ничего не менять';
         else if (s.kind === 'sub')
-            p.append('Выбор на всю игру: от него зависят умения');
+            p = 'Выбор на всю игру: от него зависят умения';
         else {
             const src = (_d = s.q) === null || _d === void 0 ? void 0 : _d.src, own = (_e = src === null || src === void 0 ? void 0 : src.owner) === null || _e === void 0 ? void 0 : _e.kind;
             const ref = own === 'feat' ? `feat:${src === null || src === void 0 ? void 0 : src.id}` : [`cf:${(_f = src === null || src === void 0 ? void 0 : src.owner) === null || _f === void 0 ? void 0 : _f.id}:${src === null || src === void 0 ? void 0 : src.id}`, `opt:${src === null || src === void 0 ? void 0 : src.id}`].find((r) => hasDesc(ctx, r)) || '';
             if (src && src.n !== s.title && hasDesc(ctx, ref)) {
                 const b = btn('lv-src', () => descSheet(ctx, ref));
                 b.append(`${own === 'feat' ? 'Черта ' : ref.startsWith('cf:') ? 'Умение ' : ''}«${src.n}»`, el('i', 'lv-more', '›'));
-                p.append(b);
+                p = b;
             }
             else
-                p.append([clsName(), subName()].filter(Boolean).join(', '));
+                p = [clsName(), subName()].filter(Boolean).join(', ');
         }
-        name.replaceChildren(h, p);
+        name.replaceChildren(stepHead(s.title, p));
     }
     function drawBody(dir) {
         const s = now();
@@ -277,7 +278,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
             const n = small.length, pairs = n === 1 ? 0 : n % 3 === 0 ? 0 : n % 3 === 1 ? 4 : 2;
             small.forEach((c, i) => c.classList.add(n === 1 ? 'is-wide' : i >= n - pairs ? 'is-half' : 'is-third'));
             grid.append(...small, ...power.map(cell));
-            box.append(pickHead('Станет больше'), grid);
+            box.append(partHead('Станет больше'), grid);
             if (g.pb.from !== g.pb.to)
                 box.append(el('p', 'lv-note', 'С бонусом мастерства растёт всё, чем вы владеете: атаки, навыки, спасброски.'));
         }
@@ -298,7 +299,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
                     row.append(x.d || x.c ? defTag(x) : nameTag(x.n));
                 list2.append(row);
             }
-            box.append(pickHead('Теперь у вас есть'), list2);
+            box.append(partHead('Теперь у вас есть'), list2);
         }
     }
     function newPage(box) {
@@ -313,21 +314,21 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
             if (f.n === sub)
                 f.ask = true;
         if (feats.length) {
-            const rows = el('div', 'pk-rows');
+            const rows = rowList();
             for (const f of feats) {
-                const r = pickRow(f.n, f.s, () => descSheet(ctx, f.ref), { cls: 'lv-feat', side: '›' });
+                const r = pickRow(f.n, f.s, () => descSheet(ctx, f.ref), { cls: 'lv-feat', go: true });
                 if (f.ask)
                     (_b = r.querySelector('b')) === null || _b === void 0 ? void 0 : _b.append(' ', el('i', 'lv-ask', 'выбор дальше'));
                 r.dataset.feat = f.id;
                 rows.append(r);
             }
-            box.append(pickHead(feats.length > 1 ? 'Новые умения' : 'Новое умение'), rows);
+            box.append(partHead(feats.length > 1 ? 'Новые умения' : 'Новое умение'), rows);
         }
         const given = g.given.filter((x) => ctx.rules.spells.has(x.id));
         if (given.length) {
             const then = { ...ctx, sheet: L.after(hero(), dr) || ctx.sheet };
             const t = tray('lv.given', given.map((x) => tileEl(tileOf(then, { kind: 'spell', rec: ctx.rules.spells.get(x.id) }), () => descSheet(ctx, 'spell:' + x.id), { lit: true })));
-            box.append(pickHead(given.length > 1 ? 'Новые заклинания, всегда с вами' : 'Новое заклинание, всегда с вами'), t);
+            box.append(partHead(given.length > 1 ? 'Новые заклинания, всегда с вами' : 'Новое заклинание, всегда с вами'), t);
             settle(t);
         }
         const c = newCircle(g);
@@ -348,7 +349,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
         const opts = L.classes(hero());
         const rows = (list) => {
             var _a;
-            const r = el('div', 'pk-rows');
+            const r = rowList();
             for (const o of list) {
                 const feats = o.ok ? (((_a = L.diff(hero(), o.id === dr.cls ? dr : L.start(hero(), o.id))) === null || _a === void 0 ? void 0 : _a.feats) || []).filter((f) => f.kind !== 'common').map((f) => f.n) : [];
                 const b = pickRow(o.n, o.ok ? (feats.length ? `Даст: ${feats.join(', ')}.` : 'Растут числа, новых умений нет.') : o.why || '', () => pickClass(o.id), { side: o.ok ? `${o.v} уровень` : '' });
@@ -362,11 +363,11 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
         const own = opts.filter((o) => { var _a; return (_a = ctx.sheet.levels) === null || _a === void 0 ? void 0 : _a[o.id]; });
         const other = opts.filter((o) => { var _a; return !((_a = ctx.sheet.levels) === null || _a === void 0 ? void 0 : _a[o.id]) && o.ok; });
         const no = opts.filter((o) => { var _a; return !((_a = ctx.sheet.levels) === null || _a === void 0 ? void 0 : _a[o.id]) && !o.ok; });
-        box.append(pickHead('Дальше в своём'), rows(own));
+        box.append(partHead('Дальше в своём'), rows(own));
         if (other.length)
-            box.append(pickHead('Начать новый'), rows(other));
+            box.append(partHead('Начать новый'), rows(other));
         if (no.length)
-            box.append(pickHead('Пока нельзя'), rows(no));
+            box.append(partHead('Пока нельзя'), rows(no));
     }
     function pickClass(cls) {
         if (cls === dr.cls) {
@@ -388,7 +389,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
             return spellTexts[oid];
         if (q.kind === 'asi' || f.feats)
             return featureText(({ id: oid, kind: 'feat' }));
-        return pickText(((_b = q.data) === null || _b === void 0 ? void 0 : _b.id) || q.id, { id: oid });
+        return pickText(((_b = q.data) === null || _b === void 0 ? void 0 : _b.id) || q.id, { id: oid }, f);
     }
     const refOf = (q, oid) => { var _a; return (q.kind === 'sub' ? 'sub:' + oid : q.kind === 'asi' ? 'feat:' + oid : optionRef((_a = q.data) === null || _a === void 0 ? void 0 : _a.from, oid)); };
     function read(q, oid) {
@@ -494,28 +495,28 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
         setPicked(b, ids.includes(b.dataset.id || '')); };
     function jumps(box, pk) {
         const secs = ([...pk.querySelectorAll('.pk-sec')]).filter((x) => /^\d$/.test(x.dataset.sec || ''));
-        const find = (pk.querySelector('.pk-look'));
+        const find = (pk.querySelector('.fld-find'));
         if (!find || secs.length < 2)
             return;
         const inp = (find.querySelector('input'));
         const row = el('div', 'lv-jump');
-        row.setAttribute('role', 'group');
-        row.setAttribute('aria-label', 'К какому кругу перейти');
         const rail = el('div', 'lv-jump-rail');
-        for (const x of secs) {
-            const c = Number(x.dataset.sec);
-            const b = btn('lv-jump-b', () => { body.scrollTo({ top: x.offsetTop - row.offsetHeight + 2, behavior: still() ? 'auto' : 'smooth' }); });
-            b.append(el('span', '', c ? roman(c) : '0'));
-            b.setAttribute('aria-label', c ? `${c} круг` : 'Заговоры');
-            rail.append(b);
-        }
+        const sw = modeSwitch(secs.map((x) => { const c = Number(x.dataset.sec); return { v: c, n: c ? roman(c) : '0', data: { word: c ? `${c} круг` : 'Заговоры' } }; }), Number(secs[0].dataset.sec), (c) => {
+            const x = secs.find((y) => Number(y.dataset.sec) === c);
+            if (x)
+                body.scrollTo({ top: x.offsetTop - row.offsetHeight + 2, behavior: still() ? 'auto' : 'smooth' });
+        }, { label: 'К какому кругу перейти', hide: true, again: true, key: 'jump', cols: secs.length });
+        for (const b of (sw.querySelectorAll('.mode-sw-b')))
+            b.setAttribute('aria-label', b.dataset.word || '');
+        sw.style.setProperty('--many', String(secs.length));
+        rail.append(sw);
         const edge = () => {
             rail.classList.toggle('is-long', rail.scrollWidth > rail.clientWidth + 1);
             rail.classList.toggle('is-end', rail.scrollLeft + rail.clientWidth > rail.scrollWidth - 2);
         };
         rail.addEventListener('scroll', edge, { passive: true });
         requestAnimationFrame(edge);
-        const look = btn('lv-jump-b lv-jump-q', () => {
+        const look = btn('lv-jump-q', () => {
             const on = !row.classList.contains('is-find');
             row.classList.toggle('is-find', on);
             look.setAttribute('aria-label', on ? 'Закрыть поиск' : 'Найти по названию');
@@ -536,7 +537,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     function subPage(box, s) {
         var _a;
         const q = (s.q);
-        const rows = el('div', 'pk-rows');
+        const rows = rowList();
         for (const o of q.options) {
             const b = pickRow(o.n, ((_a = textOf(q, o.id)) === null || _a === void 0 ? void 0 : _a.s) || '', () => { take(now(), o.id); mark(rows, answerOf(now())); });
             b.dataset.id = o.id;
@@ -555,14 +556,14 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
                 for (const line of [t === null || t === void 0 ? void 0 : t.s, t === null || t === void 0 ? void 0 : t.f])
                     if (line)
                         sayMarked(x, line);
-                x.append(el('h3', 'rest-h', 'Что даст по уровням'));
-                const list = el('div', 'pk-rows');
+                x.append(partHead('Что даст по уровням'));
+                const list = rowList();
                 const names = (ids) => ids.map((fid) => { var _a; return (rec.feats || []).find((f) => f.id === fid) || ((_a = ctx.rules.features.get(fid)) === null || _a === void 0 ? void 0 : _a.f); }).filter((f) => f === null || f === void 0 ? void 0 : f.n);
                 for (const [k, ids] of Object.entries((rec === null || rec === void 0 ? void 0 : rec.levels) || {})) {
                     for (const f of names((ids))) {
                         const ft = featureText(({ id: f.id, kind: 'subclass', from: sid, cls: rec.cls }));
                         const ref = `cf:${sid}:${f.id}`;
-                        list.append(pickRow(f.n, (ft === null || ft === void 0 ? void 0 : ft.s) || '', () => descSheet(ctx, ref), { side: `${k} уровень` }));
+                        list.append(pickRow(f.n, (ft === null || ft === void 0 ? void 0 : ft.s) || '', () => descSheet(ctx, ref), { side: `${k} уровень`, go: true }));
                     }
                 }
                 x.append(list);
@@ -650,15 +651,15 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
         const list = swaps();
         if (!list.length)
             return;
-        const rows = el('div', 'pk-rows');
+        const rows = rowList();
         for (const q of list) {
             const v = q.value;
-            const b = pickRow(stepWords(q).swap, (v === null || v === void 0 ? void 0 : v.in) ? `${optN(q, v.out)} → ${optN(q, v.in)}` : 'Одно из прежних можно сменить на другое.', () => go(q.id), { side: (v === null || v === void 0 ? void 0 : v.in) ? 'изменить' : '›' });
+            const b = pickRow(stepWords(q).swap, (v === null || v === void 0 ? void 0 : v.in) ? `${optN(q, v.out)} → ${optN(q, v.in)}` : 'Одно из прежних можно сменить на другое.', () => go(q.id), { side: (v === null || v === void 0 ? void 0 : v.in) ? 'изменить' : '', go: true });
             b.dataset.swap = q.id;
             setPicked(b, !!(v === null || v === void 0 ? void 0 : v.in));
             rows.append(b);
         }
-        box.append(pickHead('По желанию'), rows);
+        box.append(partHead('По желанию'), rows);
     }
     function swapPage(box, s) {
         var _a, _b, _c, _d, _e, _f;
@@ -687,18 +688,18 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     function endPage(box) {
         var _a;
         const g = L.diff(hero(), dr);
-        const rows = el('div', 'pk-rows');
+        const rows = rowList();
         for (const s of steps) {
             if (s.kind === 'end')
                 continue;
-            const b = pickRow(s.kind === 'new' ? 'Хиты' : s.title, s.kind === 'new' ? '' : answerWords(s), () => go(s.id), { cls: 'lv-ans', side: s.done ? 'изменить' : 'выбрать' });
+            const b = pickRow(s.kind === 'new' ? 'Хиты' : s.title, s.kind === 'new' ? '' : answerWords(s), () => go(s.id), { cls: 'lv-ans', side: s.done ? 'изменить' : 'выбрать', go: true });
             if (s.kind === 'new')
                 (_a = b.querySelector('.pk-row-t')) === null || _a === void 0 ? void 0 : _a.append(hpWords(g));
             b.classList.toggle('is-todo', !s.done);
             b.dataset.step = s.id;
             rows.append(b);
         }
-        box.append(pickHead('Ваш выбор'), rows);
+        box.append(partHead('Ваш выбор'), rows);
         wishes(box);
         if (g)
             cells(box, g, true);
@@ -748,7 +749,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
         else if (s.kind === 'pick' || s.kind === 'sub' || s.kind === 'asi')
             slotDock(s, words);
         else if (words)
-            dock.append(stopLine(words));
+            dock.append(sayCard({ stop: words }));
         dock.append(acts(s));
     }
     function acts(s) {
@@ -878,27 +879,16 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
         }
         return row;
     }
-    function stopLine(words) {
-        const p = el('p', 'lv-say is-stop', words);
-        p.setAttribute('role', 'status');
-        return p;
-    }
     function sayBox(q, words, hint) {
         var _a, _b;
-        if (words)
-            return stopLine(words);
         const oid = look;
-        const t = oid ? textOf(q, oid) : null;
-        if (!oid || (!t && !hasDesc(ctx, refOf(q, oid))))
-            return el('p', 'lv-say', hint || ' ');
-        const b = btn('lv-say', () => read(q, oid));
+        const t = oid && !words ? textOf(q, oid) : null;
+        if (words || !oid || (!t && !hasDesc(ctx, refOf(q, oid))))
+            return sayCard({ stop: words, hint });
         const rec = ((_b = (_a = q.data) === null || _a === void 0 ? void 0 : _a.from) === null || _b === void 0 ? void 0 : _b.spells) ? ctx.rules.spells.get(oid) : null;
-        if (rec) {
-            const f = spellFacts(rec);
-            b.append(el('span', 'lv-say-f', [f.time, f.range, `${f.dur}${rec.conc ? ', концентрация' : ''}`].filter(Boolean).join(' · ')));
-        }
-        b.append(el('span', 'lv-say-t', (t === null || t === void 0 ? void 0 : t.s) || optN(q, oid)), el('span', 'lv-say-m', q.kind === 'sub' ? 'Что даст по уровням' : 'Читать целиком'));
-        return b;
+        const f = rec ? spellFacts(rec) : null;
+        return sayCard({ s: (t === null || t === void 0 ? void 0 : t.s) || optN(q, oid), facts: f ? [f.time, f.range, `${f.dur}${rec.conc ? ', концентрация' : ''}`].filter(Boolean).join(' · ') : '',
+            more: q.kind === 'sub' ? 'Что даст по уровням' : undefined, onTap: () => read(q, oid) });
     }
     function asiDock(s, words) {
         var _a;
@@ -972,7 +962,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
             line.append(el('span', 'lv-hp-w', [`к${die}`, plusOf(con, 'от Телосложения')].filter(Boolean).join(' ')));
         dock.append(line);
         if (only) {
-            dock.append(el('p', 'lv-say', 'Мастер велел брать среднее. Это правило можно выключить в «Пути героя»: нажмите на имя героя.'));
+            dock.append(sayCard({ hint: 'Мастер велел брать среднее. Это правило можно выключить в «Пути героя»: нажмите на имя героя.' }));
             return;
         }
         const two = tray('lv.hp');

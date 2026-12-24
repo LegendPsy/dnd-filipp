@@ -16,7 +16,7 @@ export function actsOf(box) {
     const bar = sec && (sec.querySelector(':scope > .drawer-acts, :scope > .dghost-acts'));
     return bar || box;
 }
-export const STAY = '.pk, .bg-drop, .bg-pin, .bg-more, .bg-curse-tell, .bg-curse, .bg-price, .bg-sell, .bg-off, .bg-own-add, .gr-acts, .cond-exh-pm, .ft-pick-wrap, .ft-grid, .ft-bact, .fx-row, [data-stay]';
+export const STAY = '.pk, .bg-drop, .bg-pin, .bg-more, .bg-curse-tell, .bg-curse, .bg-price, .bg-sell, .bg-off, .bg-own-add, .gr-acts, .step-r, .ft-pick-wrap, .ft-grid, .ft-bact, [data-stay]';
 const ACT_BTN = 'button, [role="button"]:not([data-desc]):not([data-tip])';
 const ACT_TEXT = 48;
 const DESC_TEXT = 80;

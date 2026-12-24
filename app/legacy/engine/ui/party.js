@@ -11,6 +11,8 @@ import { pickList } from './picks.js';
 import { descNames } from './desc.js';
 import { normCode, showCode, cardOf, PARTY_KEY, PARTY_MAX } from '../store/party.js';
 import { tagEl, numTile } from './nums.js';
+import { partHead } from './heads.js';
+import { stepRow, textField } from './fields.js';
 const COIN_ORDER = ['pp', 'gp', 'ep', 'sp', 'cp'];
 const COIN_NAME = ({ pp: 'Платина', gp: 'Золото', ep: 'Электрум', sp: 'Серебро', cp: 'Медь' });
 const QUICK = ['potion-of-healing', 'potion-of-greater-healing', 'antitoxin', 'holy-water', 'rations', 'torch'];
@@ -227,21 +229,15 @@ export function mountParty(app, ctx, link) {
         if (link === null || link === void 0 ? void 0 : link.readonly)
             return;
         const make = el('section', 'party-box');
-        make.append(el('h3', 'party-h', 'Собрать партию'));
-        const name = (el('input', 'party-in'));
-        name.placeholder = 'Название (можно не писать)';
-        name.maxLength = 40;
-        name.setAttribute('aria-label', 'Название партии');
+        make.append(partHead('Собрать партию'));
+        const name = textField({ hint: 'Название (можно не писать)', max: 40, label: 'Название партии' });
         const go = deedBtn('Собрать и получить код', () => step(() => (link).api.make((link).hero, card(), name.value.trim())), 'party-go');
         make.append(name, go);
         const join = el('section', 'party-box');
-        join.append(el('h3', 'party-h', 'Войти по коду'));
-        const code = (el('input', 'party-in party-in-code'));
-        code.placeholder = 'Шесть знаков, например K7M-4PX';
-        code.maxLength = 9;
+        join.append(partHead('Войти по коду'));
+        const code = textField({ hint: 'Шесть знаков, например K7M-4PX', max: 9, label: 'Код партии', cls: 'party-in-code' });
         code.autocapitalize = 'characters';
         code.spellcheck = false;
-        code.setAttribute('aria-label', 'Код партии');
         const enter = deedBtn('Войти', () => {
             if (!normCode(code.value)) {
                 note = 'В коде шесть знаков: латинские буквы и цифры. Спросите код у того, кто собрал партию.';
@@ -257,7 +253,7 @@ export function mountParty(app, ctx, link) {
         var _a, _b;
         const p = (party);
         const sec = el('section', 'party-sec party-team');
-        sec.append(el('h3', 'party-h', `Соратники · ${p.members.length}`));
+        sec.append(partHead(`Соратники · ${p.members.length}`));
         for (const m of p.members) {
             const c = m.me && !(link === null || link === void 0 ? void 0 : link.readonly) ? card() : m.card || {};
             const row = el('div', 'party-m' + (m.me ? ' is-me' : ''));
@@ -302,7 +298,7 @@ export function mountParty(app, ctx, link) {
         const p = (party);
         const b = btn('party-sec party-money', () => moneySheet());
         b.setAttribute('aria-label', 'Общая казна');
-        b.append(el('h3', 'party-h', 'Общая казна'));
+        b.append(partHead('Общая казна'));
         const row = el('div', 'party-coins');
         for (const k of COIN_ORDER) {
             if (!p.money[k] && (k === 'pp' || k === 'ep'))
@@ -315,7 +311,7 @@ export function mountParty(app, ctx, link) {
     function drawStock() {
         const p = (party);
         const sec = el('section', 'party-sec party-stock');
-        sec.append(el('h3', 'party-h', 'Общие запасы'));
+        sec.append(partHead('Общие запасы'));
         if (!p.stock.length)
             sec.append(el('p', 'party-empty', 'Пока пусто. Положите сюда зелья, факелы, верёвку — то, чем пользуется вся партия.'));
         if (p.stock.length)
@@ -344,7 +340,7 @@ export function mountParty(app, ctx, link) {
         if (!((_a = p.log) === null || _a === void 0 ? void 0 : _a.length))
             return;
         const sec = el('section', 'party-sec party-log');
-        sec.append(el('h3', 'party-h', 'Что менялось'));
+        sec.append(partHead('Что менялось'));
         for (const l of p.log.slice(0, 6)) {
             const r = el('p', 'party-log-r');
             r.append(el('b', '', l.who + ':'), ` ${l.what} `, el('small', '', ago(l.at)));
@@ -383,14 +379,8 @@ export function mountParty(app, ctx, link) {
                 for (const k of COIN_ORDER) {
                     const have = party.money[k] || 0;
                     const mine = ((_b = (_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.money) === null || _b === void 0 ? void 0 : _b[k]) || 0;
-                    const row = el('div', 'party-coin-row');
+                    const row = stepRow([-10, -1, 1, 10].map((d) => stepBtn(d, () => moveCoins(k, d, fromBag), { num: true, off: !!(link === null || link === void 0 ? void 0 : link.readonly) || (d < 0 ? have < -d : fromBag && mine < d) })), num(have), { w: COIN_NAME[k] + (fromBag ? ` · у вас ${num(mine)}` : ''), cls: 'party-coin-row' });
                     row.dataset.coin = k;
-                    const n = el('span', 'party-coin-n');
-                    n.append(el('b', '', num(have)), el('small', '', COIN_NAME[k] + (fromBag ? ` · у вас ${num(mine)}` : '')));
-                    row.append(n);
-                    for (const d of [-10, -1, 1, 10]) {
-                        row.append(stepBtn(d, () => moveCoins(k, d, fromBag), { num: true, off: !!(link === null || link === void 0 ? void 0 : link.readonly) || (d < 0 ? have < -d : fromBag && mine < d) }));
-                    }
                     rows.append(row);
                 }
                 box.append(rows);
@@ -428,10 +418,8 @@ export function mountParty(app, ctx, link) {
                         return;
                     }
                     say(box, '«+» и «−» — партия нашла или потратила. «Взять себе» кладёт одну в вашу сумку.');
-                    const row = el('div', 'bg-count');
                     const by = (d, say) => stepBtn(d, () => change({ stock: { k: x.k, id: x.id, name: x.name, d }, note: `партия ${d > 0 ? 'нашла' : 'потратила'}: ${x.name}` }), { say });
-                    row.append(el('span', 'bg-count-l', 'Сколько'), by(-1, 'Партия потратила одну'), el('b', 'bg-count-v', num(x.n)), by(1, 'Партия нашла ещё одну'));
-                    box.append(row, deedBtn('Взять себе', () => takeItem(x), 'party-take'));
+                    box.append(stepRow([by(-1, 'Партия потратила одну'), by(1, 'Партия нашла ещё одну')], num(x.n), { w: 'в общих запасах' }), deedBtn('Взять себе', () => takeItem(x), 'party-take'));
                 },
             });
         };
@@ -448,7 +436,7 @@ export function mountParty(app, ctx, link) {
                     box.append(el('p', 'party-net', note));
                 const mine = (((_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.items) || []).filter((it) => !it.eq && !it.hid && !it.curse);
                 if (mine.length) {
-                    box.append(el('h3', 'party-h', 'Из своей сумки'));
+                    box.append(partHead('Из своей сумки'));
                     box.append(pickList('party.bag', mine.map((it) => {
                         var _a, _b, _c;
                         const name = it.id !== undefined ? ((_c = (_b = (_a = ctx.rules.items) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, it.id)) === null || _c === void 0 ? void 0 : _c.n) || it.id : it.name;
@@ -462,13 +450,10 @@ export function mountParty(app, ctx, link) {
                         return { el: t, n: name };
                     })));
                 }
-                box.append(el('h3', 'party-h', 'Партия нашла'));
+                box.append(partHead('Партия нашла'));
                 box.append(pickList('party.quick', QUICK.map((id) => { var _a, _b; return (_b = (_a = ctx.rules.items) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, id); }).filter(Boolean).map((rec) => ({ el: tileEl(tileOf(ctx, { kind: 'ware', rec }), () => change({ stock: { k: rec.id, id: rec.id, name: rec.n, d: 1 }, note: `партия нашла: ${rec.n}` }), { cls: 'party-pick-b' }), n: rec.n }))));
                 const own = el('div', 'party-own ctl-row');
-                const inp = (el('input', 'party-in'));
-                inp.placeholder = 'Своё название';
-                inp.maxLength = 60;
-                inp.setAttribute('aria-label', 'Своё название вещи');
+                const inp = textField({ hint: 'Своё название', max: 60, label: 'Своё название вещи' });
                 const go = deedBtn('Положить', () => {
                     var _a;
                     const name = inp.value.trim();
@@ -514,12 +499,9 @@ export function mountParty(app, ctx, link) {
                 box.append(share);
                 if (link === null || link === void 0 ? void 0 : link.readonly)
                     return;
-                box.append(el('h3', 'party-h', 'Название партии'));
+                box.append(partHead('Название партии'));
                 const own = el('div', 'party-own ctl-row');
-                const inp = (el('input', 'party-in'));
-                inp.value = p.name;
-                inp.maxLength = 40;
-                inp.setAttribute('aria-label', 'Название партии');
+                const inp = textField({ value: p.name, max: 40, label: 'Название партии' });
                 const save = softBtn('Переименовать', () => change({ name: inp.value.trim(), note: `новое название партии: ${inp.value.trim() || 'без названия'}` }, () => ctx.drawer.hide()), 'party-save');
                 own.append(inp, save);
                 box.append(own);

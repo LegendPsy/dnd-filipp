@@ -286,7 +286,7 @@ export function creator(bundle, opt = {}) {
         const value = ((_c = d.from) === null || _c === void 0 ? void 0 : _c.feats) ? featId(raw) : raw;
         const have = asList(value).length;
         return {
-            id: d.id, step: stepOf(d), kind: 'pick', title: titleOf(d), n: d.n, options: opts, value,
+            id: d.id, step: stepOf(d), kind: 'pick', from: d.from, title: titleOf(d), n: d.n, options: opts, value,
             rec: advise(dr, d, opts), need: true, done: have === d.n,
             todo: have === d.n ? undefined : d.n - have === 1 ? 'Выберите ещё один вариант.' : `Выберите ещё ${d.n - have}.`,
         };
@@ -395,7 +395,7 @@ export function creator(bundle, opt = {}) {
             const opts = Object.keys(D.SKILLS).map((s) => ({ id: s, n: D.SKILLS[s].n, ok: !had.has(s), why: had.get(s) }));
             const recList = opts.filter((o) => o.ok).sort((a, b) => order.indexOf(D.SKILLS[a.id].ab) - order.indexOf(D.SKILLS[b.id].ab)).slice(0, dups).map((o) => o.id);
             push({
-                id: 'dup-skill', step: 'skills', kind: 'pick', title: 'Навык взамен повторного', n: dups, value: v, rec: recList, need: true,
+                id: 'dup-skill', step: 'skills', kind: 'pick', from: { skills: 'any' }, title: 'Навык взамен повторного', n: dups, value: v, rec: recList, need: true,
                 options: opts, done: asList(v).length === dups,
                 about: 'Один и тот же навык пришёл дважды. По правилам вместо повтора берут любой другой.',
             });

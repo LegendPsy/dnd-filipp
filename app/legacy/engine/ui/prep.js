@@ -4,6 +4,7 @@ import { prepPlan } from '../create/prep.js';
 import { el, say } from './tabs/parts.js';
 import { deedBtn } from './kit.js';
 import { optionPicker } from './picks.js';
+import { partHead } from './heads.js';
 export function prepSheet(ctx, { rest = false, done }) {
     const plan = prepPlan(ctx.hero, ctx.rules);
     const pick = Object.fromEntries(plan.map((p) => [p.cls, [...p.have]]));
@@ -22,7 +23,7 @@ export function prepSheet(ctx, { rest = false, done }) {
                 const part = el('section', 'pr-cls');
                 part.dataset.cls = p.cls;
                 if (plan.length > 1)
-                    part.append(el('h3', 'gr-h', p.n));
+                    part.append(partHead(p.n));
                 if (p.always.length)
                     part.append(el('p', 'pr-always', `Всегда готовы, в счёт не идут: ${p.always.map((s) => s.n).join(', ')}.`));
                 if (!p.options.length) {

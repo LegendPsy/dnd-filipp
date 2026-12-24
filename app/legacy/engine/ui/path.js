@@ -3,7 +3,7 @@
 import { ABILITY_NAMES } from '../format/dict.js';
 import { featureText } from '../../texts/ru/describe.js';
 import { el, btn } from './tabs/parts.js';
-import { pickRow, pickHead, setPicked, settle, tray } from './picks.js';
+import { setPicked, settle, tray } from './picks.js';
 import { tileOf, tileEl } from './tile.js';
 import { descSheet, hasDesc } from './desc.js';
 import { raceOf } from './origin.js';
@@ -11,6 +11,8 @@ import { deedBtn, softBtn, riskBtn } from './kit.js';
 import { medal, takeWords } from './level-sign.js';
 import { featRef, stepWords, optionRef } from './level-words.js';
 import { levelerOf } from './level.js';
+import { partHead } from './heads.js';
+import { pickRow, rowList } from './rows.js';
 const RULES = ([
     { kind: 'opt', k: 'feats', n: 'Черты', s: 'Там, где растут характеристики, вместо +2 можно взять черту.' },
     { kind: 'opt', k: 'multi', n: 'Второй класс', s: 'Новый уровень можно взять в другом классе, если хватает характеристик.' },
@@ -70,20 +72,20 @@ export function pathSheet(ctx, note, o = {}) {
                 p.setAttribute('role', 'status');
                 box.append(p);
             }
-            const who = el('div', 'pk-rows');
+            const who = rowList();
             const race = raceOf(ctx.rules, ctx.hero.build);
             if (race)
-                who.append(pickRow(race.n, '', () => descSheet(ctx, race.ref), { side: 'Раса ›' }));
+                who.append(pickRow(race.n, '', () => descSheet(ctx, race.ref), { side: 'Раса', go: true }));
             for (const [cls, k] of Object.entries(s.levels || {})) {
                 const c = ctx.rules.classes.get(cls), sub = ctx.rules.subclasses.get((_a = s.subs) === null || _a === void 0 ? void 0 : _a[cls]);
-                who.append(pickRow((c === null || c === void 0 ? void 0 : c.n) || cls, '', () => descSheet(ctx, 'cls:' + cls), { side: `${k} уровень ›` }));
+                who.append(pickRow((c === null || c === void 0 ? void 0 : c.n) || cls, '', () => descSheet(ctx, 'cls:' + cls), { side: `${k} уровень`, go: true }));
                 if (sub)
-                    who.append(pickRow(sub.n, '', () => descSheet(ctx, 'sub:' + sub.id), { side: `${(c === null || c === void 0 ? void 0 : c.sub.n) || ''} ›` }));
+                    who.append(pickRow(sub.n, '', () => descSheet(ctx, 'sub:' + sub.id), { side: (c === null || c === void 0 ? void 0 : c.sub.n) || '', go: true }));
             }
-            const rules = pickRow('Правила мастера', rulesText(ctx), () => rulesSheet(ctx), { side: '›' });
+            const rules = pickRow('Правила мастера', rulesText(ctx), () => rulesSheet(ctx), { go: true });
             rules.dataset.rules = '';
             who.append(rules);
-            const h = pickHead('Уровни');
+            const h = partHead('Уровни');
             h.classList.add('pt-h');
             box.append(who, h);
             const list = el('div', 'pt');
@@ -170,12 +172,12 @@ function stairSheet(ctx, x) {
             const box = el('div', 'lv-page');
             host.append(box);
             if (x.feats.length) {
-                const rows = el('div', 'pk-rows');
+                const rows = rowList();
                 for (const f of x.feats) {
                     const ref = featRef(f.kind === 'subclass' ? { ...f, from: ((_a = ctx.sheet.subs) === null || _a === void 0 ? void 0 : _a[x.cls]) || f.from } : f);
-                    rows.append(pickRow(f.n, ((_c = featureText((f.kind === 'subclass' ? { ...f, from: (_b = ctx.sheet.subs) === null || _b === void 0 ? void 0 : _b[x.cls] } : f))) === null || _c === void 0 ? void 0 : _c.s) || '', () => descSheet(ctx, ref), { side: hasDesc(ctx, ref) ? '›' : '' }));
+                    rows.append(pickRow(f.n, ((_c = featureText((f.kind === 'subclass' ? { ...f, from: (_b = ctx.sheet.subs) === null || _b === void 0 ? void 0 : _b[x.cls] } : f))) === null || _c === void 0 ? void 0 : _c.s) || '', () => descSheet(ctx, ref), { go: hasDesc(ctx, ref) }));
                 }
-                box.append(pickHead(x.feats.length > 1 ? 'Новые умения' : 'Новое умение'), rows);
+                box.append(partHead(x.feats.length > 1 ? 'Новые умения' : 'Новое умение'), rows);
             }
             const has = new Set((ctx.sheet.spells || []).map((s) => s.id));
             for (const p of x.picks) {
@@ -184,16 +186,16 @@ function stairSheet(ctx, x) {
                     return tileEl(tileOf(ctx, rec ? { kind: has.has(v.id) ? 'spell' : 'book', rec } : { kind: 'opt', id: v.id, n: v.n, gist: '' }), () => { if (hasDesc(ctx, v.ref))
                         descSheet(ctx, v.ref); }, { lit: true });
                 }));
-                box.append(pickHead(p.n), t);
+                box.append(partHead(p.n), t);
                 settle(t);
             }
             if (x.swaps.length) {
                 const rows = el('div', 'lv-tags');
                 for (const v of x.swaps)
                     rows.append(el('p', 'lv-tag', `${v.from} → ${v.to}`));
-                box.append(pickHead('Заменено'), rows);
+                box.append(partHead('Заменено'), rows);
             }
-            box.append(pickHead('Хиты'), el('p', 'lv-note', `${hpText(ctx, x)}.`));
+            box.append(partHead('Хиты'), el('p', 'lv-note', `${hpText(ctx, x)}.`));
             if (x.lvl === ctx.sheet.lvl && x.lvl > 1)
                 box.append(el('p', 'lv-note', 'Ошиблись с выбором? Отмените этот уровень и возьмите снова: прежние выборы уже будут стоять, поправите нужный.'));
         },
@@ -213,7 +215,7 @@ function rulesSheet(ctx, note) {
                 p.setAttribute('role', 'status');
                 box.append(p);
             }
-            const rows = el('div', 'pk-rows');
+            const rows = rowList();
             for (const r of RULES) {
                 const on = isOn(ctx, r);
                 const b = pickRow(r.n, r.s, () => {

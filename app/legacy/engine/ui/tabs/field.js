@@ -7,10 +7,11 @@ import { allyView } from '../../core/allies.js';
 import { roman, signed } from '../words.js';
 import { dice } from './bag.js';
 import { el, btn, say } from './parts.js';
-import { modeSwitch } from '../modes.js';
+import { modeSwitch, manySwitch } from '../modes.js';
 import { AB_SAVE, COST_WORDS, askNeed, costSign, dmgWord, noLine, numField } from './fight.js';
-import { dmgMark, condMark } from '../marks.js';
+import { dmgPart } from '../marks.js';
 import { deedBtn, softBtn } from '../kit.js';
+import { textField } from '../fields.js';
 const COUNTS = [1, 2, 3, 4, 5, 6, 8, 10];
 const CONDS = Object.keys(CONDITIONS).filter((k) => k !== 'exhaustion');
 const condWord = (k) => (CONDITIONS[(k)] || k).toLowerCase();
@@ -133,15 +134,7 @@ function addFoesSheet(ctx, st = {}) {
             if (st.note)
                 box.append(el('p', 'ft-note', st.note));
             box.append(el('h3', 'ft-h3', 'Сколько'));
-            const nums = el('div', 'ft-types');
-            for (const n of COUNTS) {
-                const b = btn('ft-chip', () => addFoesSheet(ctx, { count: n, same }));
-                b.textContent = String(n);
-                if (n === count)
-                    b.classList.add('is-on');
-                nums.append(b);
-            }
-            box.append(nums);
+            box.append(modeSwitch(COUNTS.map((n) => ({ v: n, n: String(n) })), count, (n) => addFoesSheet(ctx, { count: n, same }), { label: 'Сколько врагов', hide: true, key: 'count', cols: 8 }));
             const rows = [];
             if (count > 1) {
                 box.append(modeSwitch([{ v: true, n: 'Все одинаковые' }, { v: false, n: 'Все разные' }], same, (v) => addFoesSheet(ctx, { count, same: v }), { label: 'Какие враги', hide: true, key: 'same' }));
@@ -149,10 +142,7 @@ function addFoesSheet(ctx, st = {}) {
             const lines = same ? 1 : count;
             for (let i = 0; i < lines; i++) {
                 const r = el('div', 'fd-form');
-                const name = (el('input', 'ft-input'));
-                name.placeholder = same ? (count > 1 ? 'Имя: «Гоблин» → Гоблин 1, 2 …' : 'Имя, например «Гоблин»') : `Враг ${i + 1}: имя`;
-                name.maxLength = 36;
-                name.setAttribute('aria-label', 'Имя');
+                const name = textField({ hint: same ? (count > 1 ? 'Имя: «Гоблин» → Гоблин 1, 2 …' : 'Имя, например «Гоблин»') : `Враг ${i + 1}: имя`, max: 36, label: 'Имя' });
                 const hp = numInput('Хиты');
                 const ac = numInput('КД');
                 r.append(name, hp, ac);
@@ -186,16 +176,7 @@ function addFoesSheet(ctx, st = {}) {
         },
     });
 }
-function numInput(label) {
-    const i = (el('input', 'ft-input fd-num'));
-    i.type = 'number';
-    i.inputMode = 'numeric';
-    i.min = '1';
-    i.max = '999';
-    i.placeholder = label;
-    i.setAttribute('aria-label', label);
-    return i;
-}
+const numInput = (label) => textField({ hint: label, label, num: { min: 1, max: 999 }, cls: 'fd-num' });
 function foeSheet(ctx, id, note) {
     var _a;
     const f = (((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.foes) || []).find((x) => x.id === id);
@@ -231,58 +212,19 @@ function foeSheet(ctx, id, note) {
             hpRow.append(set);
             box.append(hpRow);
             box.append(el('h3', 'ft-h3', 'Состояния на цели'));
-            const cs = el('div', 'ft-types');
-            for (const k of CONDS) {
-                const on = (f.cond || []).includes(k);
-                const b = btn('ft-chip', () => play({ t: 'foe.cond', foe: f.id, id: k, ...(on ? { off: true } : {}) }, on ? `Снято: ${condWord(k)}.` : `На цели: ${condWord(k)}.`));
-                b.textContent = CONDITIONS[(k)];
-                condMark(b);
-                if (on)
-                    b.classList.add('is-on');
-                cs.append(b);
-            }
-            box.append(cs);
+            box.append(manySwitch(CONDS.map((k) => ({ v: k, n: CONDITIONS[(k)], on: (f.cond || []).includes(k), data: { cond: k } })), (k, yes) => play({ t: 'foe.cond', foe: f.id, id: k, ...(yes ? {} : { off: true }) }, yes ? `На цели: ${condWord(k)}.` : `Снято: ${condWord(k)}.`), { label: 'Состояния на цели', hide: true, key: 'cond', cols: 3 }));
             const round = ((_b = (_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.turn) === null || _b === void 0 ? void 0 : _b.round) || 0;
             if (round <= 1) {
-                const ex = el('div', 'ft-types');
-                const surp = btn('ft-chip', () => play({ t: 'foe.set', foe: f.id, surp: !f.surp }, f.surp ? 'Уже не врасплох.' : 'Застигнут врасплох.'));
-                surp.textContent = 'Застигнут врасплох';
-                if (f.surp)
-                    surp.classList.add('is-on');
-                const acted = btn('ft-chip', () => play({ t: 'foe.set', foe: f.id, acted: !f.acted }, f.acted ? 'Ещё не ходил.' : 'Уже ходил в этом раунде.'));
-                acted.textContent = 'Уже ходил';
-                if (f.acted)
-                    acted.classList.add('is-on');
-                ex.append(surp, acted);
+                const ex = manySwitch([{ v: 'surp', n: 'Застигнут врасплох', on: !!f.surp }, { v: 'acted', n: 'Уже ходил', on: !!f.acted }], (k, yes) => play({ t: 'foe.set', foe: f.id, [k]: yes }, k === 'surp' ? (yes ? 'Застигнут врасплох.' : 'Уже не врасплох.') : yes ? 'Уже ходил в этом раунде.' : 'Ещё не ходил.'), { label: 'Первый раунд', hide: true, key: 'first' });
                 box.append(el('h3', 'ft-h3', 'Первый раунд'), ex);
             }
             box.append(el('h3', 'ft-h3', 'Вид существа'));
-            const kinds = el('div', 'ft-types');
-            for (const [k, v] of Object.entries(CREATURE_TYPES)) {
-                const b = btn('ft-chip', () => play({ t: 'foe.set', foe: f.id, kind: f.kind === k ? '' : k }, `Вид: ${v.toLowerCase()}.`));
-                b.textContent = v;
-                if (f.kind === k)
-                    b.classList.add('is-on');
-                kinds.append(b);
-            }
-            box.append(kinds);
+            box.append(modeSwitch(Object.entries(CREATURE_TYPES).map(([k, v]) => ({ v: k, n: v, data: { kind: k } })), f.kind, (k) => play({ t: 'foe.set', foe: f.id, kind: k || '' }, k ? `Вид: ${CREATURE_TYPES[(k)].toLowerCase()}.` : 'Вид снят.'), { label: 'Вид существа', hide: true, off: true, key: 'kind', cols: 3 }));
             box.append(el('h3', 'ft-h3', 'Сопротивление урону'));
-            const res = el('div', 'ft-types');
-            for (const [k, v] of Object.entries(DAMAGE)) {
-                const on = (f.res || []).includes(k);
-                const b = btn('ft-chip', () => play({ t: 'foe.set', foe: f.id, res: on ? (f.res || []).filter((x) => x !== k) : [...(f.res || []), k] }, on ? 'Сопротивление снято.' : `Сопротивление: ${v.toLowerCase()}.`));
-                b.textContent = v;
-                dmgMark(b, k);
-                if (on)
-                    b.classList.add('is-on');
-                res.append(b);
-            }
-            box.append(res);
+            box.append(manySwitch(Object.entries(DAMAGE).map(([k, v]) => ({ ...dmgPart(k, v), on: (f.res || []).includes(k) })), (k, yes) => play({ t: 'foe.set', foe: f.id, res: yes ? [...(f.res || []), k] : (f.res || []).filter((x) => x !== k) }, yes ? `Сопротивление: ${DAMAGE[(k)].toLowerCase()}.` : 'Сопротивление снято.'), { label: 'Сопротивление урону', hide: true, key: 'res', cols: 3 }));
             const name = el('label', 'ft-name');
             name.append(el('span', 'tk-field-n', 'Имя цели'));
-            const ni = (el('input', 'ft-input'));
-            ni.value = f.n;
-            ni.maxLength = 40;
+            const ni = textField({ value: f.n, max: 40 });
             const save = softBtn('Назвать', () => { const v = ni.value.trim(); if (v && v !== f.n)
                 play({ t: 'foe.name', foe: f.id, n: v }, 'Имя записано.'); });
             name.append(ni, save);
@@ -464,10 +406,7 @@ function addAllySheet(ctx) {
         title: 'Добавить союзника', sub: 'сопартиец рядом с вами',
         body: (box) => {
             const r = el('div', 'fd-form');
-            const name = (el('input', 'ft-input'));
-            name.placeholder = 'Имя, например «Торн»';
-            name.maxLength = 40;
-            name.setAttribute('aria-label', 'Имя');
+            const name = textField({ hint: 'Имя, например «Торн»', max: 40, label: 'Имя' });
             const hp = numInput('Хиты');
             const ac = numInput('КД');
             r.append(name, hp, ac);
@@ -506,6 +445,7 @@ function allySheet(ctx, id, note) {
     ctx.drawer.show({
         title: a.n, sub: [a.hp ? `хиты ${a.hp.cur} из ${a.hp.max}${a.hp.temp ? `, временные ${a.hp.temp}` : ''}` : 'хиты не записаны', a.ac ? `КД ${a.ac}` : ''].filter(Boolean).join(' · '),
         body: (box) => {
+            var _a;
             if (note)
                 box.append(el('p', 'ft-note', note));
             if (a.live)
@@ -526,33 +466,17 @@ function allySheet(ctx, id, note) {
             hpRow.append(set);
             box.append(hpRow);
             box.append(el('h3', 'ft-h3', 'Состояния'));
-            const cs = el('div', 'ft-types');
-            for (const k of CONDS) {
-                const on = (a.cond || []).includes(k);
-                const b = btn('ft-chip', () => play({ t: 'ally.cond', ally: a.id, id: k, ...(on ? { off: true } : {}) }, on ? `Снято: ${condWord(k)}.` : `На нём: ${condWord(k)}.`));
-                b.textContent = CONDITIONS[(k)];
-                condMark(b);
-                if (on)
-                    b.classList.add('is-on');
-                cs.append(b);
-            }
-            box.append(cs);
+            box.append(manySwitch(CONDS.map((k) => ({ v: k, n: CONDITIONS[(k)], on: (a.cond || []).includes(k), data: { cond: k } })), (k, yes) => play({ t: 'ally.cond', ally: a.id, id: k, ...(yes ? {} : { off: true }) }, yes ? `На нём: ${condWord(k)}.` : `Снято: ${condWord(k)}.`), { label: 'Состояния', hide: true, key: 'cond', cols: 3 }));
             if (a.mine.length) {
                 box.append(el('h3', 'ft-h3', 'Ваше на нём'));
                 say(box, a.mine.map((x) => x.n + (x.conc ? ' (концентрация)' : '')).join(', '));
             }
             box.append(el('h3', 'ft-h3', 'Что ещё на нём (наложил кто-то другой)'));
-            const effs = el('div', 'ft-types');
-            for (const e of a.eff || []) {
-                const b = btn('ft-chip is-on', () => play({ t: 'ally.eff', ally: a.id, n: e.n, off: true }, `Снято: ${e.n}.`));
-                b.textContent = `${e.n} ✕`;
-                effs.append(b);
-            }
-            box.append(effs);
+            if ((_a = a.eff) === null || _a === void 0 ? void 0 : _a.length)
+                box.append(manySwitch(a.eff.map((e) => ({ v: e.n, n: `${e.n} ✕`, on: true })), (n) => play({ t: 'ally.eff', ally: a.id, n, off: true }, `Снято: ${n}.`), { label: 'Что ещё на нём', hide: true, key: 'eff' }));
             const er = el('label', 'ft-name');
             er.append(el('span', 'tk-field-n', 'Эффект словами: «Ускорение», «проклятие»'));
-            const ei = (el('input', 'ft-input'));
-            ei.maxLength = 40;
+            const ei = textField({ max: 40 });
             const add = softBtn('Записать', () => { const v = ei.value.trim(); if (v)
                 play({ t: 'ally.eff', ally: a.id, n: v }, `Записано: ${v}.`); });
             er.append(ei, add);

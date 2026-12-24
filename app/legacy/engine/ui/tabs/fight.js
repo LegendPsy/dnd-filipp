@@ -22,7 +22,7 @@ import { el, btn, useBtn, say, sayMarked, modeRow, rerollOffer, soft, warnNote, 
 import { castFlow, castWords, spellCost, spendMarkOf } from './charges.js';
 import { formNow, creatureChooser, creatureSheet, enterSheet, leaveSheet, multiCap } from '../form.js';
 import { compAsk, numAsk, isLongNum } from '../asks.js';
-import { modeSwitch } from '../modes.js';
+import { modeSwitch, manySwitch, modeShow } from '../modes.js';
 import { dressFacts } from '../cards.js';
 import { tipRow } from '../tips.js';
 import { nowSheet } from '../now.js';
@@ -32,7 +32,7 @@ import { descOf, actRef, nameNode, onName, srcLinks, srcRef, hasDesc, originBox,
 import { acSheet } from './ac.js';
 import { icon, lineIcon } from '../icons.js';
 import { resKind, resLook, costPips, resPipsEl, leftOf, backWords, timesWords } from '../res.js';
-import { dmgMark, concSign } from '../marks.js';
+import { concSign, dmgPart } from '../marks.js';
 import { castWays } from '../../core/gather.js';
 import { longCast, ritualMins } from '../../core/ritual.js';
 import { inspReroll } from '../../core/derive.js';
@@ -46,7 +46,9 @@ import { shortStock } from '../../../texts/ru/short-names.js';
 import { fightPlaces, fightAttacks, fightMore, fightSpell, actWays, attackCost, heldWeapon, grantOk } from '../../core/places.js';
 import { fillPlace, needRows, fitPlaces, hintAlts, fitHints, wholeWords } from '../place.js';
 import { COST_WORDS, RITUAL_WAIT, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, actN, actHint, tile, tileOf, tileEl, isAuto, autoMark, marksOf, raceSign, actTile, signTile, freeTile } from '../tile.js';
-import { rollRow } from '../nums.js';
+import { rollRow, totalLine } from '../nums.js';
+import { partHead } from '../heads.js';
+import { findBox, textField } from '../fields.js';
 export { COST_WORDS, dmgWord, costOpen, costSign, spellLack, spellGist, isAuto, autoMark } from '../tile.js';
 const dd = (d) => dice(d);
 export const AB_SAVE = { str: 'Силы', dex: 'Ловкости', con: 'Телосложения', int: 'Интеллекта', wis: 'Мудрости', cha: 'Харизмы' };
@@ -562,7 +564,7 @@ function clsBlock(ctx, l, pools) {
     field.dataset.field = 'cls';
     field.dataset.place = l.id;
     const head = el('div', 'ft-cls-h');
-    head.append(el('h2', 'ft-cls-t', 'Умения класса и расы'));
+    head.append(partHead('Умения класса и расы', { s: true }));
     const grid = el('div', 'ft-grid ft-cls-grid');
     const mark = btn('ft-cls-mark', () => pickSheet(ctx, 'cls'));
     mark.setAttribute('aria-label', `${clsTitle(ctx)}. Нажмите — выбрать, что держать на «Бое»`);
@@ -1022,9 +1024,7 @@ function foeSheet(ctx, id, note, fresh) {
             }
             const name = el('label', 'ft-name');
             name.append(el('span', 'tk-field-n', 'Имя цели'));
-            const inp = (el('input', 'ft-input'));
-            inp.value = f.n;
-            inp.maxLength = 40;
+            const inp = textField({ value: f.n, max: 40 });
             inp.enterKeyHint = 'done';
             const save = softBtn('Назвать', () => {
                 const v = inp.value.trim();
@@ -1391,9 +1391,7 @@ export function othersSheet(ctx, back) {
         body: (box) => {
             var _a;
             const wrap = el('div', 'ft-acts ft-onme-t');
-            const find = (el('input', 'ft-input ft-find'));
-            find.placeholder = `Найти среди ${total}: название или класс`;
-            find.setAttribute('aria-label', 'Найти, что на вас наложили');
+            const { el: findEl, inp: find } = findBox(`Найти среди ${total}: название или класс`, () => draw(), { label: 'Найти, что на вас наложили', cls: 'ft-find', boxCls: 'ft-onme-q' });
             const area = el('div', 'ft-onme-area');
             const tile = (r, k, short) => {
                 const g = ONME_GROUPS.find((x) => x.k === k);
@@ -1438,8 +1436,7 @@ export function othersSheet(ctx, back) {
                 sec.dataset.group = g.k;
                 if (ids.length === 1)
                     sec.classList.add('is-one');
-                const h = el('div', 'ft-bgroup-h');
-                h.append(el('span', '', g.n));
+                const h = partHead(g.n, { s: true });
                 const tiles = el('div', 'ft-btiles');
                 for (const id of ids) {
                     const r = onMeRec(ctx, id);
@@ -1485,8 +1482,7 @@ export function othersSheet(ctx, back) {
                     settle(grid);
                 }
             };
-            find.addEventListener('input', draw);
-            wrap.append(find, area);
+            wrap.append(findEl, area);
             box.append(wrap);
             draw();
         },
@@ -1520,9 +1516,7 @@ function onMeDetail(ctx, r, back) {
                 wrap.append(el('p', 'ft-note', 'Уже действует. Наложили снова — новое заменит прежнее.'));
             const byLab = el('label', 'ft-num ft-text');
             byLab.append(el('span', 'tk-field-n', 'Кто наложил (по желанию)'));
-            const by = (el('input', 'ft-input'));
-            by.maxLength = 40;
-            by.placeholder = 'Жрец, паладин…';
+            const by = textField({ max: 40, hint: 'Жрец, паладин…' });
             byLab.append(by);
             const out = el('p', 'ft-note');
             const send = (cmd) => {
@@ -1642,12 +1636,7 @@ function fixHeight(box, stack) {
 export function numField(label) {
     const lab = el('label', 'ft-num');
     lab.append(el('span', 'tk-field-n', label));
-    const inp = (el('input', 'ft-input ft-input-n'));
-    inp.type = 'number';
-    inp.inputMode = 'numeric';
-    inp.min = '0';
-    inp.max = '999';
-    inp.enterKeyHint = 'done';
+    const inp = textField({ num: { max: 999 } });
     lab.append(inp);
     return { lab, inp };
 }
@@ -1703,7 +1692,7 @@ function halfWords(raw, roll = '') {
     return 'сопротивление этому урону';
 }
 function hurtPart(ctx, box, done) {
-    var _a, _b, _c, _d, _e;
+    var _a, _b, _c;
     const hit = offers(ctx.hero, { t: 'hit' }, ctx.rules);
     const rawOf = (id) => { var _a; return (_a = ctx.rules.acts.get(id)) === null || _a === void 0 ? void 0 : _a.a; };
     const halves = (id) => withDamage(rawOf(id));
@@ -1728,84 +1717,64 @@ function hurtPart(ctx, box, done) {
     const cuts = el('div', 'ft-cuts');
     box.append(cuts);
     box.append(el('h3', 'ft-h3', 'Вид урона'));
-    const types = el('div', 'ft-types');
     let type;
     const defNote = el('p', 'drawer-text ft-def');
     const showDef = () => defenseInto(ctx, defNote, type ? defenseWords(ctx.sheet, type, 'before') : 'Вид урона важен для сопротивлений: не помните — не выбирайте.');
-    for (const [k, n] of Object.entries(DAMAGE)) {
-        const b = btn('ft-chip', () => {
-            type = type === k ? undefined : k;
-            for (const x of types.children)
-                x.classList.toggle('is-on', (x).dataset.t === type);
-            showDef();
-        });
-        b.dataset.t = k;
-        b.dataset.dmg = k;
-        const def = ['imm', 'res', 'vuln'].find((x) => { var _a, _b; return (_b = (_a = ctx.sheet.defense) === null || _a === void 0 ? void 0 : _a[x]) === null || _b === void 0 ? void 0 : _b.includes(k); });
-        if (def)
-            b.dataset.def = def;
-        b.textContent = n;
-        dmgMark(b, k);
-        types.append(b);
-    }
-    box.append(types);
+    const defOf = (k) => ['imm', 'res', 'vuln'].find((x) => { var _a, _b; return (_b = (_a = ctx.sheet.defense) === null || _a === void 0 ? void 0 : _a[x]) === null || _b === void 0 ? void 0 : _b.includes(k); });
+    box.append(modeSwitch(Object.entries(DAMAGE).map(([k, n]) => { const p = dmgPart(k, n), def = defOf(k); return def ? { ...p, data: { ...p.data, def } } : p; }), type, (k) => { type = k; showDef(); }, { label: 'Вид урона', hide: true, off: true, key: 'dmg', cols: 3 }));
     showDef();
     box.append(defNote);
     let dex;
     let dodge;
     const also = new Set();
-    const dexChips = [];
-    const dodgeChips = [];
+    let dexSw = null;
+    let dodgeSw = null;
     const mark = () => {
-        for (const x of dexChips)
-            x.classList.toggle('is-on', x.dataset.dex === dex);
-        for (const x of dodgeChips)
-            x.classList.toggle('is-on', x.dataset.act === dodge || also.has(x.dataset.act || ''));
+        if (dexSw)
+            modeShow(dexSw, dex);
+        if (dodgeSw)
+            modeShow(dodgeSw, [...(dodge ? [dodge] : []), ...also]);
     };
     if (halfSave) {
-        const ask = btn('ft-chip ft-half', () => {
-            const open = row.hidden;
+        const row = el('div', 'ft-half-b');
+        row.hidden = true;
+        const ask = manySwitch([{ v: 'half', n: 'Урон от эффекта со спасброском Ловкости «на половину»' }], (_, open) => {
             row.hidden = !open;
-            ask.classList.toggle('is-on', open);
-            ask.setAttribute('aria-expanded', String(open));
             if (!open) {
                 dex = undefined;
                 mark();
             }
-        });
-        ask.textContent = 'Урон от эффекта со спасброском Ловкости «на половину»';
-        ask.setAttribute('aria-expanded', 'false');
-        const row = el('div', 'ft-types');
-        row.hidden = true;
-        for (const [k, n] of [['ok', 'Спасбросок удался'], ['fail', 'Спасбросок провален']]) {
-            const b = btn('ft-chip', () => { dex = dex === k ? undefined : (k); if (dex)
-                dodge = undefined; mark(); });
-            b.dataset.dex = k;
-            b.textContent = n;
-            dexChips.push(b);
-            row.append(b);
-        }
+        }, { label: 'Урон от эффекта со спасброском', hide: true, key: 'half' });
+        dexSw = modeSwitch([{ v: 'ok', n: 'Спасбросок удался' }, { v: 'fail', n: 'Спасбросок провален' }], dex, (k) => { dex = k; if (dex)
+            dodge = undefined; mark(); }, { label: 'Спасбросок Ловкости', hide: true, off: true, key: 'dex' });
+        row.append(dexSw);
         box.append(ask, row);
         const hint = el('p', 'drawer-text');
         hint.textContent = 'Впишите полный урон, который назвал мастер: Увёртливость сама оставит половину или ноль.';
         row.append(hint);
     }
-    for (const a of dodgeActs) {
-        const free = ((_b = rawOf(a.id)) === null || _b === void 0 ? void 0 : _b.cost) === 'free';
-        const chip = btn('ft-chip ft-dodge', () => { if (free) {
-            if (!also.delete(a.id))
-                also.add(a.id);
+    if (dodgeActs.length) {
+        const freeOf = (id) => { var _a; return ((_a = rawOf(id)) === null || _a === void 0 ? void 0 : _a.cost) === 'free'; };
+        dodgeSw = manySwitch(dodgeActs.map((a) => { var _a, _b, _c; return ({ v: a.id, n: `${((_a = rawOf(a.id)) === null || _a === void 0 ? void 0 : _a.n) || ((_b = a.src) === null || _b === void 0 ? void 0 : _b.n) || a.n}: ${halfWords(rawOf(a.id), (_c = lessNow.get(a.id)) === null || _c === void 0 ? void 0 : _c.roll)}${freeOf(a.id) ? '' : ', тратит реакцию'}`, data: { act: a.id } }); }), (id, yes) => {
+            if (freeOf(id)) {
+                if (yes)
+                    also.add(id);
+                else
+                    also.delete(id);
+            }
+            else {
+                dodge = yes ? id : undefined;
+                if (dodge && onlyFromAttack(rawOf(id)))
+                    dex = undefined;
+            }
             mark();
-            return;
-        } dodge = dodge === a.id ? undefined : a.id; if (dodge && onlyFromAttack(rawOf(a.id)))
-            dex = undefined; mark(); });
-        chip.dataset.act = a.id;
-        const o = lessNow.get(a.id);
-        chip.textContent = `${((_c = rawOf(a.id)) === null || _c === void 0 ? void 0 : _c.n) || ((_d = a.src) === null || _d === void 0 ? void 0 : _d.n) || a.n}: ${halfWords(rawOf(a.id), o === null || o === void 0 ? void 0 : o.roll)}${free ? '' : ', тратит реакцию'}`;
-        dodgeChips.push(chip);
-        cuts.append(chip);
-        if ((_e = o === null || o === void 0 ? void 0 : o.ask) === null || _e === void 0 ? void 0 : _e.length)
-            cuts.append(el('p', 'drawer-text ft-def ft-dodge-if', `Если ${o.ask.join('; ')}.`));
+        }, { label: 'Чем уменьшить урон', hide: true, key: 'dodge', cols: 1 });
+        cuts.append(dodgeSw);
+        for (const a of dodgeActs) {
+            const o = lessNow.get(a.id);
+            if ((_b = o === null || o === void 0 ? void 0 : o.ask) === null || _b === void 0 ? void 0 : _b.length)
+                cuts.append(el('p', 'drawer-text ft-def ft-dodge-if', `${dodgeActs.length > 1 ? `${((_c = rawOf(a.id)) === null || _c === void 0 ? void 0 : _c.n) || a.n}: если` : 'Если'} ${o.ask.join('; ')}.`));
+        }
     }
     const out = el('p', 'ft-note');
     const by = () => {
@@ -2694,10 +2663,8 @@ function hitResult(ctx, flow, a, base, roll, afterMiss) {
     flow.replaceChildren();
     useMark(flow, true, 0);
     const win = inWin(flow);
-    const res = el('div', 'ft-roll');
-    res.append(rollAt(el('b', 'ft-roll-v', `${(_a = roll === null || roll === void 0 ? void 0 : roll.total) !== null && _a !== void 0 ? _a : '?'}`), roll === null || roll === void 0 ? void 0 : roll.id), roll ? explainTap(ctx, el('span', '', `к20: ${d20Text(roll)} ${signed(roll.mod)}`), roll) : el('span', '', ''));
     if (!win)
-        flow.append(res);
+        flow.append(rollOut((_a = roll === null || roll === void 0 ? void 0 : roll.total) !== null && _a !== void 0 ? _a : '?', roll === null || roll === void 0 ? void 0 : roll.id, roll ? explainTap(ctx, el('small', 'tot-s', `к20: ${d20Text(roll)} ${signed(roll.mod)}`), roll) : ''));
     if (roll === null || roll === void 0 ? void 0 : roll.crit) {
         flow.append(el('p', 'ft-note', win ? 'Кости урона бросаются дважды.' : '20 на кубике: критическое попадание. Кости урона бросаются дважды.'));
         const c = deedBtn('Бросить урон крита', () => dmgStep(ctx, flow, a, base, true, true));
@@ -2800,6 +2767,11 @@ export function rollAt(node, ids) {
     if (list.length)
         node.dataset.rollAt = list.join(' ');
     return node;
+}
+export function rollOut(v, ids, how) {
+    const r = totalLine(v, { how });
+    rollAt(r.v, ids);
+    return r.b;
 }
 function reveal(flow) {
     requestAnimationFrame(() => { if (flow.lastElementChild)
@@ -2970,10 +2942,8 @@ function dmgResult(ctx, flow, r) {
     const win = inWin(flow);
     const sum = r.out.sum || { total: 0, by: {} };
     const rolls = (r.events || []).filter((e) => e.t === 'roll');
-    const res = el('div', 'ft-roll');
-    res.append(rollAt(el('b', 'ft-roll-v', `${sum.total}`), rolls.map((e) => e.id)), el('span', '', byWords(sum.by)));
     if (!win)
-        flow.append(res);
+        flow.append(rollOut(sum.total, rolls.map((e) => e.id), byWords(sum.by)));
     else if (!rolls.some((e) => { var _a; return (_a = e.dice) === null || _a === void 0 ? void 0 : _a.length; }))
         (_a = ctx.trayFlat) === null || _a === void 0 ? void 0 : _a.call(ctx, sum.total, `Назовите урон мастеру${kindsOf(sum.by)}`, rolls[0]);
     else
@@ -3035,10 +3005,8 @@ function spellStep(ctx, flow, a, rec, sp, mode = {}) {
         const dmg = ids.map((id) => logOf(ctx, id)).filter((x) => (x === null || x === void 0 ? void 0 : x.kind) === 'dmg');
         if (dmg.length) {
             const total = dmg.reduce((s, x) => s + x.total, 0);
-            const res = el('div', 'ft-roll');
-            res.append(rollAt(el('b', 'ft-roll-v', `${total}`), dmg.map((x) => x.id)), el('span', '', dmg.length > 1 ? dmg.map((x) => x.total).join(' + ') : dmgWord((_d = dmg[0].tags) === null || _d === void 0 ? void 0 : _d[0])));
             if (!win)
-                flow.append(res);
+                flow.append(rollOut(total, dmg.map((x) => x.id), dmg.length > 1 ? dmg.map((x) => x.total).join(' + ') : dmgWord((_d = dmg[0].tags) === null || _d === void 0 ? void 0 : _d[0])));
         }
         flow.append(el('p', 'ft-note', [`${rec.n}: наложено${cmd.slot ? `, ячейка ${roman(cmd.slot)} круга` : ''}.`,
             a.dc ? `Цели бросают спасбросок ${AB_SAVE[a.save] || a.save} против Сл ${a.dc}${a.half ? ': при успехе половина урона' : a.full ? ': урон проходит и при успехе' : ''}.` : '',
@@ -3302,9 +3270,7 @@ function raysDmg(ctx, flow, base, hits, way) {
         const fin = done.length >= hits.length;
         useMark(flow, !fin, 1);
         if (done.length && !win) {
-            const res = el('div', 'ft-roll');
-            res.append(el('b', 'ft-roll-v', `${total}`), el('span', '', byWords(by)));
-            tally.append(res);
+            tally.append(rollOut(total, [], byWords(by)));
             for (const x of done)
                 tally.append(el('p', 'drawer-foot ft-ray-d', `Луч ${x.i + 1}${x.crit ? ', крит' : ''}: ${x.total} (${byWords(x.by)})`));
         }
@@ -3552,7 +3518,7 @@ export function afterRolls(ctx, box, ev) {
         ctx.redraw();
         used.add(x.id);
         const a = (_a = r.out) === null || _a === void 0 ? void 0 : _a.after;
-        const big = (box.querySelector('.ft-roll-v'));
+        const big = (box.querySelector('.tot-v'));
         if (big && (a === null || a === void 0 ? void 0 : a.total) !== undefined && ev.t === 'my-dmg' && /^\d+$/.test(big.textContent || ''))
             big.textContent = String(Number(big.textContent) + a.total - a.was);
         draw(afterWords(ctx, x, r, cmd));
@@ -3643,23 +3609,10 @@ function withChips(ctx, box, rec) {
         return null;
     const on = new Set();
     box.append(el('p', 'drawer-foot', 'Изменить заклинание (по желанию):'));
-    const row = el('div', 'ft-types ft-with');
-    for (const x of list) {
-        const chip = btn('ft-chip', () => {
-            const was = on.has(x);
-            if (was)
-                on.delete(x);
-            else
-                on.add(x);
-            chip.classList.toggle('is-on', !was);
-            chip.setAttribute('aria-pressed', String(!was));
-        });
-        chip.dataset.with = x.id;
-        chip.textContent = x.cost ? `${x.n} · ${x.cost}` : x.n;
-        chip.setAttribute('aria-pressed', 'false');
-        row.append(chip);
-    }
-    box.append(row);
+    box.append(manySwitch(list.map((x) => ({ v: x, n: x.cost ? `${x.n} · ${x.cost}` : x.n, data: { with: x.id } })), (x, yes) => { if (yes)
+        on.add(x);
+    else
+        on.delete(x); }, { label: 'Изменить заклинание', hide: true, key: 'with', cols: 2 }));
     return () => ({ meta: [...on].filter((x) => x.meta).map((x) => x.id), with: [...on].filter((x) => !x.meta).map((x) => x.id) });
 }
 function withPicked(cmd, p) {
@@ -3683,23 +3636,10 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
     const alive = (((_b = ctx.hero.state) === null || _b === void 0 ? void 0 : _b.foes) || []).filter((f) => !f.down);
     if (rec.save && !rec.atk && !((_c = rec.eff) === null || _c === void 0 ? void 0 : _c.foe) && alive.length && !mode.prep) {
         pre.append(el('p', 'drawer-foot', 'По кому? Отметьте цели: урон и состояния лягут на них сами.'));
-        const row = el('div', 'ft-types');
-        for (const f of alive) {
-            const chip = btn('ft-chip', () => {
-                const i = foes.indexOf(f.id);
-                if (i >= 0)
-                    foes.splice(i, 1);
-                else
-                    foes.push(f.id);
-                chip.classList.toggle('is-on', i < 0);
-                chip.setAttribute('aria-pressed', String(i < 0));
-            });
-            chip.dataset.foe = f.id;
-            chip.textContent = f.n;
-            chip.setAttribute('aria-pressed', 'false');
-            row.append(chip);
-        }
-        pre.append(row);
+        pre.append(manySwitch(alive.map((f) => ({ v: f.id, n: f.n, data: { foe: f.id } })), (id, yes) => { if (yes)
+            foes.push(id);
+        else
+            foes.splice(foes.indexOf(id), 1); }, { label: 'По кому', hide: true, key: 'foes' }));
     }
     const picks = mode.held ? null : withChips(ctx, pre, rec);
     box.append(wrap, out);
@@ -4524,8 +4464,7 @@ export function basicSheet(ctx, note, open) {
                 sec.dataset.group = g.k;
                 if (ids.length === 1)
                     sec.classList.add('is-one');
-                const h = el('div', 'ft-bgroup-h');
-                h.append(el('span', '', g.n));
+                const h = partHead(g.n, { s: true });
                 const tiles = el('div', 'ft-btiles');
                 for (const id of ids) {
                     const a = BASIC_ACTS.find((x) => x.id === id);
@@ -4732,50 +4671,31 @@ function oppBody(ctx, body, out) {
     body.append(row);
 }
 function readyBody(ctx, body, out) {
-    const when = (el('input', 'ft-input'));
-    when.placeholder = 'Когда… например, «гоблин выйдет из-за угла»';
-    when.maxLength = 120;
-    when.setAttribute('aria-label', 'Что должно случиться');
-    when.value = ctx.ui.readyWhen || '';
+    const when = textField({ hint: 'Когда… например, «гоблин выйдет из-за угла»', max: 120, label: 'Что должно случиться', value: ctx.ui.readyWhen || '' });
     when.addEventListener('input', () => { ctx.ui.readyWhen = when.value; });
     body.append(el('p', 'drawer-foot', 'Что должно случиться?'), when, el('p', 'drawer-foot', 'Что тогда сделаете?'));
-    const chips = el('div', 'ft-types');
     const sub = el('div', 'ft-flow');
     const spells = readySpells(ctx);
-    for (const k of ['attack', 'spell', 'move', 'other']) {
-        if (k === 'spell' && !spells.length)
-            continue;
-        const b = btn('ft-chip', () => {
-            for (const x of chips.children) {
-                x.classList.remove('is-on');
-                x.setAttribute('aria-pressed', 'false');
-            }
-            b.classList.add('is-on');
-            b.setAttribute('aria-pressed', 'true');
-            out.replaceChildren();
-            sub.replaceChildren();
-            const text = () => when.value.trim();
-            if (k === 'spell') {
-                readySpellPick(ctx, sub, spells, text, out);
+    const text = () => when.value.trim();
+    const chips = modeSwitch(['attack', 'spell', 'move', 'other'].filter((k) => k !== 'spell' || spells.length).map((k) => ({ v: k, n: READY_WHAT[k], data: { what: k } })), undefined, (k) => {
+        out.replaceChildren();
+        sub.replaceChildren();
+        if (k === 'spell') {
+            readySpellPick(ctx, sub, spells, text, out);
+            return;
+        }
+        const go = deedBtn('Подготовить', () => {
+            const r = ctx.play({ t: 'ready', what: k, when: text() });
+            if (r.no) {
+                noLine(ctx, out, r.no, () => { });
                 return;
             }
-            const go = deedBtn('Подготовить', () => {
-                const r = ctx.play({ t: 'ready', what: k, when: text() });
-                if (r.no) {
-                    noLine(ctx, out, r.no, () => { });
-                    return;
-                }
-                ctx.ui.readyWhen = '';
-                ctx.redraw();
-                basicSheet(ctx, `Подготовлено: ${text()}. Когда это случится, нажмите «Сработало» — это ваша реакция.`);
-            });
-            sub.append(go);
+            ctx.ui.readyWhen = '';
+            ctx.redraw();
+            basicSheet(ctx, `Подготовлено: ${text()}. Когда это случится, нажмите «Сработало» — это ваша реакция.`);
         });
-        b.textContent = READY_WHAT[k];
-        b.dataset.what = k;
-        b.setAttribute('aria-pressed', 'false');
-        chips.append(b);
-    }
+        sub.append(go);
+    }, { label: 'Что тогда сделаете', hide: true, key: 'ready' });
     body.append(chips, sub);
 }
 function readySpells(ctx) {
@@ -4795,28 +4715,19 @@ function readySpells(ctx) {
 }
 function readySpellPick(ctx, sub, spells, text, out) {
     sub.append(el('p', 'drawer-foot', 'Ячейка тратится сейчас, а заклинание держится концентрацией до условия. Прервётся концентрация — заклинание пропадёт.'));
-    const row = el('div', 'ft-types');
     const slotBox = el('div', 'ft-flow');
-    for (const x of spells) {
-        const b = btn('ft-chip', () => {
-            for (const y of row.children)
-                y.classList.remove('is-on');
-            b.classList.add('is-on');
-            slotBox.replaceChildren();
-            if (!text()) {
-                out.textContent = 'Сначала напишите, что должно случиться.';
-                return;
-            }
-            out.replaceChildren();
-            castButtons(ctx, slotBox, x.rec, x.sp, () => {
-                ctx.ui.readyWhen = '';
-                basicSheet(ctx, `Подготовлено: «${x.rec.n}» — ${text()}. Когда это случится, нажмите «Выпустить» — это ваша реакция.`);
-            }, undefined, { prep: text() });
-        });
-        b.textContent = x.rec.n;
-        b.dataset.spell = x.rec.id;
-        row.append(b);
-    }
+    const row = modeSwitch(spells.map((x) => ({ v: x, n: x.rec.n, data: { spell: x.rec.id } })), undefined, (x) => {
+        slotBox.replaceChildren();
+        if (!text()) {
+            out.textContent = 'Сначала напишите, что должно случиться.';
+            return;
+        }
+        out.replaceChildren();
+        castButtons(ctx, slotBox, x.rec, x.sp, () => {
+            ctx.ui.readyWhen = '';
+            basicSheet(ctx, `Подготовлено: «${x.rec.n}» — ${text()}. Когда это случится, нажмите «Выпустить» — это ваша реакция.`);
+        }, undefined, { prep: text() });
+    }, { label: 'Какое заклинание подготовить', hide: true, again: true, key: 'spells', cols: 2 });
     sub.append(row, slotBox);
 }
 function readyCard(ctx, rd) {

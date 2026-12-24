@@ -10,12 +10,12 @@ import { signed, roman, spellFacts } from '../words.js';
 import { el, btn, useBtn, say, sayMarked, vals } from './parts.js';
 import { spendMarkOf, spellReady } from './charges.js';
 import { dice } from './bag.js';
-import { dmgMark } from '../marks.js';
-import { askNeed, askThen, askOf, pickLabel, noLine, fixLine, castButtons, numField, logOf, d20Text, useHead, dmgWord, COST_WORDS, rollAt, useMark, inWin, useTail, saveLine, } from './fight.js';
+import { dmgPart } from '../marks.js';
+import { askNeed, askThen, askOf, pickLabel, noLine, fixLine, castButtons, numField, logOf, d20Text, useHead, dmgWord, COST_WORDS, rollOut, useMark, inWin, useTail, saveLine, } from './fight.js';
 import { actsOf } from '../drawer.js';
 import { tileOf, marksOf } from '../tile.js';
 import { rollTile, fitRolls, condTile, deedBtn, advSwitch, softBtn } from '../kit.js';
-import { modeSwitch } from '../modes.js';
+import { modeSwitch, manySwitch } from '../modes.js';
 import { sumPick } from './summon2.js';
 import { SENSES, SENSE_TEXT } from './character.js';
 import { numTile } from '../nums.js';
@@ -185,9 +185,7 @@ function hitResult(ctx, flow, x, a, roll, at) {
     useMark(flow, true, 0);
     const win = inWin(flow);
     if (!win) {
-        const res = el('div', 'ft-roll');
-        res.append(rollAt(el('b', 'ft-roll-v', `${(_b = (_a = at === null || at === void 0 ? void 0 : at.total) !== null && _a !== void 0 ? _a : roll === null || roll === void 0 ? void 0 : roll.total) !== null && _b !== void 0 ? _b : '?'}`), roll === null || roll === void 0 ? void 0 : roll.id), roll ? explainTap(ctx, el('span', '', `к20: ${d20Text(roll)} ${signed(roll.mod)}`), roll) : el('span', '', ''));
-        flow.append(res);
+        flow.append(rollOut((_b = (_a = at === null || at === void 0 ? void 0 : at.total) !== null && _a !== void 0 ? _a : roll === null || roll === void 0 ? void 0 : roll.total) !== null && _b !== void 0 ? _b : '?', roll === null || roll === void 0 ? void 0 : roll.id, roll ? explainTap(ctx, el('small', 'tot-s', `к20: ${d20Text(roll)} ${signed(roll.mod)}`), roll) : ''));
     }
     const dmgGo = (crit, charge = false) => {
         const out = el('div', 'ft-note');
@@ -202,9 +200,7 @@ function hitResult(ctx, flow, x, a, roll, at) {
                     flow.append(el('p', 'ft-note', ran));
                 return;
             }
-            const d = el('div', 'ft-roll');
-            d.append(rollAt(el('b', 'ft-roll-v', `${sum.total}`), r.out.rolls), el('span', '', byWords(sum.by)));
-            flow.append(d, el('p', 'drawer-foot', 'Назовите урон мастеру.'));
+            flow.append(rollOut(sum.total, r.out.rolls, byWords(sum.by)), el('p', 'drawer-foot', 'Назовите урон мастеру.'));
             if (ran)
                 flow.append(el('p', 'ft-note', ran));
         }, () => { });
@@ -305,19 +301,7 @@ function hpPart(ctx, box, x, st) {
     if (kinds.length) {
         const nmWord = nm.length ? `${s.props.nm.imm ? 'иммунитет' : 'сопротивление'} к немагическому оружию${s.props.nm.but === 'silver' ? ' (кроме посеребрённого)' : s.props.nm.but === 'adamantine' ? ' (кроме адамантинового)' : ''}` : '';
         box.append(el('p', 'drawer-foot', `Вид урона важен: ${[resWords(s), nmWord].filter(Boolean).join('; ')}. Если урон другой, не выбирайте.`));
-        const wrap = el('div', 'ft-types');
-        for (const t of kinds) {
-            const b = btn('ft-chip', () => {
-                type = type === t ? undefined : t;
-                for (const c of wrap.children)
-                    c.classList.toggle('is-on', (c).dataset.type === type);
-            });
-            b.dataset.type = t;
-            b.textContent = DAMAGE[(t)];
-            dmgMark(b, t);
-            wrap.append(b);
-        }
-        box.append(wrap);
+        box.append(modeSwitch(kinds.map((t) => dmgPart(t, DAMAGE[(t)])), type, (t) => { type = t; }, { label: 'Вид урона', hide: true, off: true, key: 'dmg' }));
     }
     const go = deedBtn('Записать урон', () => {
         const n = Math.floor(Number(hurt.inp.value));
@@ -348,25 +332,10 @@ function packPart(ctx, box, x) {
         return null;
     const mates = all.filter((y) => y.s.uid !== x.s.uid);
     const on = new Set();
-    const wrap = el('div', 'ft-types sm2-hit');
-    for (const y of all) {
-        if (y.s.uid === x.s.uid) {
-            wrap.append(el('span', 'ft-chip is-on', x.name));
-            continue;
-        }
-        const b = btn('ft-chip', () => {
-            if (on.has(y.s.uid))
-                on.delete(y.s.uid);
-            else
-                on.add(y.s.uid);
-            b.classList.toggle('is-on', on.has(y.s.uid));
-            b.setAttribute('aria-pressed', String(on.has(y.s.uid)));
-        });
-        b.dataset.uid = y.s.uid;
-        b.setAttribute('aria-pressed', 'false');
-        b.textContent = y.name;
-        wrap.append(b);
-    }
+    const wrap = manySwitch(all.map((y) => ({ v: y.s.uid, n: y.name, fix: y.s.uid === x.s.uid, data: { uid: y.s.uid } })), (uid, yes) => { if (yes)
+        on.add(uid);
+    else
+        on.delete(uid); }, { label: 'Кого задело тем же уроном', hide: true, key: 'hit' });
     box.append(el('p', 'tk-field-n', 'Кого задело тем же уроном'), wrap);
     return {
         others: () => [...on],
@@ -400,9 +369,7 @@ function rollPart(ctx, box, x, st) {
     const advOpt = adv ? { adv } : {};
     box.append(el('h3', 'ft-h3', 'Спасбросок'));
     if ((_b = s.props) === null || _b === void 0 ? void 0 : _b.magicRes) {
-        const m = btn('ft-chip sm-magic' + (magic ? ' is-on' : ''), () => sumSheet(ctx, s.uid, { mode: 'roll', adv, magic: !magic }));
-        m.textContent = 'Против заклинания или магии';
-        m.setAttribute('aria-pressed', String(magic));
+        const m = manySwitch([{ v: 'magic', n: 'Против заклинания или магии', on: magic }], () => sumSheet(ctx, s.uid, { mode: 'roll', adv, magic: !magic }), { label: 'Против заклинания или магии', hide: true, key: 'magic' });
         box.append(m, el('p', 'drawer-foot', 'Сопротивление магии: против заклинаний и магии спасается с преимуществом.'));
     }
     const own = (v, ab) => { var _a, _b; return ((v !== null && v !== void 0 ? v : 0) > ((_b = (_a = s.mod) === null || _a === void 0 ? void 0 : _a[ab]) !== null && _b !== void 0 ? _b : 0) ? 1 : 0); };

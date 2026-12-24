@@ -1,8 +1,9 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/who-edit.js
-import { el, btn, say } from './tabs/parts.js';
+import { el, say } from './tabs/parts.js';
 import { shrink } from './portrait.js';
 import { deedBtn, softBtn } from './kit.js';
+import { textField } from './fields.js';
 export function whoEditSheet(ctx) {
     const body = (box) => {
         const who = ctx.hero.who || {};
@@ -18,12 +19,7 @@ export function whoEditSheet(ctx) {
         };
         const lab = el('label', 'tk-field we-name');
         lab.append(el('span', 'tk-field-n', 'Имя героя'));
-        const inp = (el('input', 'tk-ta we-input'));
-        inp.type = 'text';
-        inp.name = 'name';
-        inp.maxLength = 60;
-        inp.autocomplete = 'off';
-        inp.value = who.name || '';
+        const inp = textField({ name: 'name', max: 60, value: who.name || '' });
         lab.append(inp);
         const saveName = deedBtn('Записать имя', () => {
             if (inp.value.trim() === (who.name || '')) {
