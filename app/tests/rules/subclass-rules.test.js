@@ -1,0 +1,200 @@
+// Умения подклассов по книгам (сверка 2026-12-24, часть 4 очереди): к чему умение, когда, сколько раз и как сочетается с другими.
+// Ожидания выписаны руками из английских изданий (PHB 2014, SCAG, XGE, TCE, DMG и других), а не из данных приложения.
+// Что подкласс даёт на каком уровне, проверяют тесты классов: barbarian.test.js, cleric.test.js и так далее.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { makeRules } from '../../engine/format/check.js';
+import { heroPlan } from '../../engine/format/hero.js';
+import { derive } from '../../engine/core/derive.js';
+import { apply } from '../../engine/core/apply.js';
+import { offers } from '../../engine/core/offers.js';
+import { rules2014 } from '../../rules/2014/index.js';
+import { blankSorcerer } from './helpers.js';
+
+const rules = makeRules(rules2014());
+
+/**
+ * Герой одного класса с подклассом. Невзятые выборы умениям ниже не мешают.
+ * @param {string} cls @param {number} n @param {string} sub
+ * @param {{score?: any, picks?: Record<string, any>, items?: any[]}} [o] items — вещи [id, где]
+ */
+function hero(cls, n, sub, o = {}) {
+  /** @type {any} */
+  const h = blankSorcerer('wild-magic');
+  h.build.race = 'dwarf';
+  h.build.sub = 'hill';
+  h.build.base = { str: 14, dex: 14, con: 14, int: 14, wis: 14, cha: 14, ...(o.score || {}) };
+  h.build.lv = Array.from({ length: n }, () => ({ cls, hp: 'avg', picks: {} }));
+  h.build.lv[0].hp = 'max';
+  h.build.lv[rules.classes.get(cls).sub.at - 1].sub = sub;
+  const ids = Object.keys(o.picks || {});
+  heroPlan(h, rules).slice(1).forEach((/** @type {any[]} */ q, /** @type {number} */ i) => { for (const d of q) if (ids.includes(d.id)) h.build.lv[i].picks[d.id] = o.picks?.[d.id]; });
+  h.bag.items = (o.items || []).map(([id, eq], i) => ({ uid: `w${i}`, id, ...(eq ? { eq } : {}) }));
+  h.state.hp.cur = derive(h, rules).hp.max;
+  return h;
+}
+/** Команды подряд; отказ — ошибка. vals — что выпадет. @param {any} h @param {any[]} cmds @param {number[]} [vals] */
+function run(h, cmds, vals = []) {
+  let i = 0;
+  /** @type {any} */
+  let r = { hero: h };
+  for (const cmd of cmds) {
+    r = apply(r.hero, cmd, rules, { src: () => (vals[i++] ?? 1) - 1 });
+    assert.equal(r.no, undefined, `${JSON.stringify(cmd)}: ${r.no?.n}`);
+  }
+  return r;
+}
+const no = (/** @type {any} */ h, /** @type {any} */ cmd) => apply(h, cmd, rules, { src: () => 0 }).no;
+const act = (/** @type {any} */ h, /** @type {string} */ id) => derive(h, rules).acts.find((/** @type {any} */ a) => a.id === id);
+const offer = (/** @type {any} */ h, /** @type {any} */ ev, /** @type {string} */ id) => offers(h, ev, rules).list.find((x) => x.id === id);
+const on = (/** @type {any} */ h, /** @type {string} */ id) => (h.state.act || []).some((/** @type {any} */ a) => a.id === id);
+const FIGHT = [{ t: 'fight.start' }, { t: 'turn.start' }];
+const RAGE = [...FIGHT, { t: 'use', act: 'rage' }];
+
+// ——— варвар ———
+
+test('Бешенство (PHB): держится, пока идёт Ярость, после — одна степень истощения', () => {
+  const h = run(hero('barbarian', 5, 'berserker'), [...RAGE, { t: 'use', act: 'frenzy' }]).hero;
+  assert.ok(on(h, 'frenzy'));
+  assert.equal(h.state.exh || 0, 0);
+  const off = run(h, [{ t: 'act.end', id: 'rage' }]).hero;
+  assert.ok(!on(off, 'frenzy'));
+  assert.equal(off.state.exh, 1);
+  assert.equal(run(run(hero('barbarian', 5, 'berserker'), RAGE).hero, [{ t: 'act.end', id: 'rage' }]).hero.state.exh || 0, 0, 'без Бешенства истощения нет');
+});
+
+test('Форма зверя (TCE): природное оружие уходит вместе с Яростью', () => {
+  const h = run(hero('barbarian', 5, 'beast'), [...RAGE, { t: 'use', act: 'beast-claws' }]).hero;
+  assert.ok(act(h, 'claws'));
+  assert.ok(!act(run(h, [{ t: 'act.end', id: 'rage' }]).hero, 'claws'));
+});
+
+test('Древние защитники (XGE): первое попадание в свой ход, не в чужой', () => {
+  const h = run(hero('barbarian', 5, 'ancestral-guardian', { items: [['greataxe', 'main']] }), RAGE).hero;
+  assert.ok(offer(h, { t: 'my-hit', with: 'greataxe' }, 'ancestral-protectors')?.can);
+  assert.ok(!offer(run(h, [{ t: 'turn.end' }]).hero, { t: 'my-hit', with: 'greataxe' }, 'ancestral-protectors')?.can);
+});
+
+test('Совет предков (XGE): Гадание или Ясновидение без ячейки, одно на двоих до отдыха, Мудрость', () => {
+  const h = hero('barbarian', 10, 'ancestral-guardian');
+  const r = run(h, [{ t: 'use', act: 'consult-the-spirits-augury' }]).hero;
+  assert.equal(no(r, { t: 'use', act: 'consult-the-spirits-clairvoyance' })?.code, 'no-res');
+  assert.equal(derive(run(r, [{ t: 'rest.short' }]).hero, rules).res['consult-the-spirits'].left, 1);
+});
+
+test('Концентрация фанатика (XGE): раз за одну Ярость', () => {
+  const h = run(hero('barbarian', 6, 'zealot'), RAGE).hero;
+  assert.equal(derive(h, rules).res['fanatical-focus'].left, 1);
+  h.state.res = { ...h.state.res, 'fanatical-focus': 1 };
+  assert.equal(derive(h, rules).res['fanatical-focus'].left, 0);
+  const again = run(h, [{ t: 'act.end', id: 'rage' }, { t: 'turn.end' }, { t: 'turn.start' }, { t: 'use', act: 'rage' }]).hero;
+  assert.equal(derive(again, rules).res['fanatical-focus'].left, 1);
+});
+
+test('Ярость превыше смерти (XGE): в Ярости 0 хитов не валит; Ярость кончилась — без сознания или смерть', () => {
+  const start = run(hero('barbarian', 14, 'zealot'), RAGE).hero;
+  const h = run(start, [{ t: 'hp.damage', n: derive(start, rules).hp.max, type: 'force' }]).hero;
+  assert.equal(h.state.hp.cur, 0);
+  assert.ok(on(h, 'rage'), 'Ярость идёт');
+  assert.ok(!derive(h, rules).cond.includes('unconscious'));
+  const fell = run(h, [{ t: 'act.end', id: 'rage' }]).hero;
+  assert.ok(derive(fell, rules).cond.includes('unconscious'), 'без Ярости падает');
+  // три провала в Ярости не убивают, пока она идёт
+  const three = run(h, [{ t: 'hp.damage', n: 1, type: 'force' }, { t: 'hp.damage', n: 1, type: 'force' }, { t: 'hp.damage', n: 1, type: 'force' }]).hero;
+  assert.equal(three.state.death.fail, 3);
+  assert.ok(!three.state.death.dead);
+  assert.ok(run(three, [{ t: 'act.end', id: 'rage' }]).hero.state.death.dead);
+  const healed = run(three, [{ t: 'hp.heal', n: 5 }, { t: 'act.end', id: 'rage' }]).hero;
+  assert.ok(!healed.state.death?.dead, 'вылечили до конца Ярости — жив');
+  // до 14 уровня Ярость не держит
+  const low = run(hero('barbarian', 13, 'zealot'), RAGE).hero;
+  assert.ok(derive(run(low, [{ t: 'hp.damage', n: derive(low, rules).hp.max, type: 'force' }]).hero, rules).cond.includes('unconscious'));
+});
+
+// ——— бард ———
+
+test('Росчерк клинка (XGE): только один за ход, и за вдохновение, и мастерский', () => {
+  const h = run(hero('bard', 14, 'swords', { items: [['rapier', 'main']] }), FIGHT).hero;
+  const hit = { t: 'my-hit', with: 'rapier' };
+  assert.ok(offer(h, hit, 'slashing-flourish')?.can);
+  const used = run(h, [{ t: 'attack', with: 'rapier', mode: 'dmg', add: [{ act: 'slashing-flourish' }] }], [4, 4]).hero;
+  for (const id of ['defensive-flourish', 'slashing-flourish', 'masters-mobile-flourish']) assert.equal(offer(used, hit, id)?.can ?? false, false, id);
+  assert.ok(offer(run(used, [{ t: 'turn.end' }, { t: 'turn.start' }]).hero, hit, 'masters-mobile-flourish')?.can);
+});
+
+test('Несокрушимое величие (XGE): кончается, если бард недееспособен', () => {
+  const h = run(hero('bard', 14, 'glamour'), [...FIGHT, { t: 'use', act: 'unbreakable-majesty' }]).hero;
+  assert.ok(on(h, 'unbreakable-majesty'));
+  assert.ok(!on(run(h, [{ t: 'cond.on', id: 'stunned' }]).hero, 'unbreakable-majesty'));
+});
+
+test('Направляющий шёпот (VRGR): «Указание» на 60 футов', () => {
+  assert.equal(derive(hero('bard', 3, 'spirits'), rules).spells.find((/** @type {any} */ s) => s.id === 'guidance')?.range, 60);
+});
+
+// ——— жрец ———
+
+test('Круг смертности (XGE): «Уход за умирающим» бонусным действием на 30 футов', () => {
+  const h = run(hero('cleric', 1, 'grave-domain'), FIGHT).hero;
+  const s = derive(h, rules).spells.find((/** @type {any} */ x) => x.id === 'spare-the-dying');
+  assert.deepEqual([s.time, s.range], ['bonus', 30]);
+  const r = run(h, [{ t: 'cast', spell: 'spare-the-dying' }]).hero;
+  assert.ok(r.state.turn.used.bonus && !r.state.turn.used.action);
+});
+
+test('Гнев порядка (XGE): проклятие, урон наносит союзник, а не свой удар', () => {
+  const h = run(hero('cleric', 17, 'order-domain', { items: [['mace', 'main']] }), FIGHT).hero;
+  assert.equal(offer(h, { t: 'my-hit', with: 'mace' }, 'orders-wrath')?.dmg, undefined);
+});
+
+test('Воплощение закона (XGE): очарование действием — бонусным действием', () => {
+  const h = run(hero('cleric', 6, 'order-domain', { picks: {} }), FIGHT).hero;
+  h.state.prep = { cleric: ['command'] };
+  const r = run(h, [{ t: 'cast', spell: 'command', slot: 1, opts: { with: ['embodiment-of-the-law'] } }]).hero;
+  assert.ok(r.state.turn.used.bonus && !r.state.turn.used.action);
+});
+
+test('Ночное зрение (TCE): второй раз — за ячейку', () => {
+  const h = run(hero('cleric', 3, 'twilight-domain'), [{ t: 'use', act: 'eyes-of-night' }]).hero;
+  const r = run(h, [{ t: 'use', act: 'eyes-of-night', opts: { alt: true, slot: 1 } }]).hero;
+  const left = (/** @type {any} */ x) => JSON.stringify(derive(x, rules).slots);
+  assert.notEqual(left(r), left(h), 'ячейка потрачена');
+});
+
+test('Сумеречное святилище (TCE): хиты в конце каждого хода, Канал один раз; с 17 уровня половинное укрытие', () => {
+  const h = run(hero('cleric', 17, 'twilight-domain'), FIGHT).hero;
+  const was = derive(h, rules);
+  const r = run(h, [{ t: 'use', act: 'twilight-sanctuary' }]).hero;
+  const now = derive(r, rules);
+  assert.equal(now.ac, was.ac + 2);
+  assert.equal(now.saves.dex.v ?? now.saves.dex, (was.saves.dex.v ?? was.saves.dex) + 2);
+  const left = now.res['channel-divinity'].left;
+  const t1 = run(r, [{ t: 'use', act: 'twilight-sanctuary-hp', opts: { self: true } }], [4]).hero;
+  assert.equal(t1.state.hp.temp, 4 + 17);
+  assert.equal(derive(t1, rules).res['channel-divinity'].left, left);
+  assert.ok(!on(run(r, [{ t: 'cond.on', id: 'incapacitated' }]).hero, 'twilight-sanctuary'));
+});
+
+test('Плащ теней (PHB): невидимость до атаки или заклинания', () => {
+  const h = run(hero('cleric', 6, 'trickery-domain', { items: [['mace', 'main']] }), [...FIGHT, { t: 'use', act: 'cloak-of-shadows' }]).hero;
+  assert.ok(derive(h, rules).cond.includes('invisible'));
+  const next = run(h, [{ t: 'turn.end' }, { t: 'turn.start' }]).hero;
+  assert.ok(derive(next, rules).cond.includes('invisible'), 'до конца следующего хода');
+  assert.ok(!derive(run(next, [{ t: 'attack', with: 'mace' }]).hero, rules).cond.includes('invisible'));
+  assert.ok(!derive(run(next, [{ t: 'turn.end' }]).hero, rules).cond.includes('invisible'));
+});
+
+test('Ослабление стихий (PHB): только пять стихий', () => {
+  const h = hero('cleric', 6, 'nature-domain');
+  assert.ok(offer(h, { t: 'ally-damage', type: 'fire' }, 'dampen-elements')?.can);
+  assert.ok(!offer(h, { t: 'ally-damage', type: 'necro' }, 'dampen-elements')?.can);
+});
+
+test('Жнец (DMG): заговор некромантии на двоих, с 17 уровня и заклинания 1–5 круга', () => {
+  const two = (/** @type {number} */ n, /** @type {any} */ ctx) => derive(hero('cleric', n, 'death-domain'), rules).changes.get('spell.two', { spell: true, cls: 'cleric', ...ctx }, false).length > 0;
+  assert.ok(two(1, { school: 'necromancy', lvl: 0 }));
+  assert.ok(!two(1, { school: 'evocation', lvl: 0 }));
+  assert.ok(!two(1, { school: 'necromancy', lvl: 1 }));
+  assert.ok(two(17, { school: 'necromancy', lvl: 5 }));
+  assert.ok(!two(17, { school: 'necromancy', lvl: 6 }));
+});

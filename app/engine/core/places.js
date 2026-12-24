@@ -112,7 +112,7 @@ export function fightMore(sheet, rules, hero = {}) {
     const rec = rules.spells.get(sp.id);
     if (!rec || !fightSpell(rec)) continue;
     seen.add(sp.id);
-    out.push({ kind: 'spell', rec, sp, cost: rec.time });
+    out.push({ kind: 'spell', rec, sp, cost: (sheet.spells || []).find((/** @type {any} */ s) => s.id === rec.id && s.time)?.time ?? rec.time });
   }
   out.sort((x, y) => x.rec.lvl - y.rec.lvl || x.rec.n.localeCompare(y.rec.n, 'ru'));
   for (const a of actsOnce(hero, sheet, rules)) {
@@ -353,7 +353,7 @@ export function callList(sheet, rules) {
   const out = [];
   for (const sp of sheet.spells || []) {
     const rec = rules.spells.get(sp.id);
-    if (rec?.summon && !out.some((y) => y.kind === 'spell' && y.rec.id === rec.id)) out.push({ kind: 'spell', rec, sp, cost: rec.time });
+    if (rec?.summon && !out.some((y) => y.kind === 'spell' && y.rec.id === rec.id)) out.push({ kind: 'spell', rec, sp, cost: (sheet.spells || []).find((/** @type {any} */ s) => s.id === rec.id && s.time)?.time ?? rec.time });
   }
   for (const a of sheet.acts || []) {
     if (rules.acts.get(a.id)?.a?.summon) out.push({ kind: 'act', act: a, cost: a.cost });

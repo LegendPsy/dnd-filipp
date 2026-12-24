@@ -91,7 +91,7 @@ export function mountFight(pane, ctx) {
   const main = el('div', 'ft-main');
   main.append(topRow(ctx));
   const down = downRow(ctx);
-  if (down) { main.append(down); box.classList.add('is-down'); }
+  if (down) { main.append(down); if (!ctx.sheet.flags?.zeroAwake) box.classList.add('is-down'); }
   // «Любимого» на «Бое» нет (Алексей 2026-12-20: звёздочку и строку убрать целиком, место отдано полю)
   const side = el('div', 'ft-side ft-fields');
   const f = fieldsOf(ctx);
@@ -148,6 +148,7 @@ function downRow(ctx) {
     ? ['Герой погиб', 'Ошибка — нажмите «Отменить» на портрете']
     : d.stable
       ? ['0 хитов · вы стабильны', 'Бросать не нужно: очнётесь, когда вылечат, или через 1к4 часа']
+      : ctx.sheet.flags?.zeroAwake ? ['0 хитов · Ярость держит вас на ногах', 'Вы действуете, но в свой ход бросаете спасбросок от смерти. Нажмите, чтобы бросить']
       : ['0 хитов · вы без сознания', 'В свой ход только спасбросок от смерти. Нажмите, чтобы бросить'];
   tx.append(el('b', 'ft-down-t', t), el('span', 'ft-down-h', sub));
   b.append(tx, deathPips(d));
@@ -2606,7 +2607,7 @@ export function atkSheet(ctx, a, mode = {}) {
           if (a.hand === 'off' || mode.off) fact('Вторая рука', `бонусным действием, после атаки лёгким оружием основной рукой${a.offNoMod || mode.off ? '; к урону без прибавки характеристики' : ''}`);
         }
         if (rec) {
-          const f = spellFacts(rec, ctx.sheet.attacks?.find((/** @type {any} */ y) => y.with === rec.id)?.far);
+          const f = spellFacts(rec, ctx.sheet.attacks?.find((/** @type {any} */ y) => y.with === rec.id)?.far, ctx.sheet);
           fact('Время', f.time); fact('Дальность', f.range); fact('Длительность', f.dur); fact('Компоненты', f.comp);
         }
         info.append(facts);
@@ -4145,7 +4146,7 @@ function spendOf(ctx, a) {
 /** Шторка заклинания без атаки: основа, текст, наложить. */
 export function spellSheet(ctx, x, mode = {}) {
   const { rec, sp } = x;
-  const f = spellFacts(rec, ctx.sheet.attacks?.find((/** @type {any} */ a) => a.with === rec.id)?.far);
+  const f = spellFacts(rec, ctx.sheet.attacks?.find((/** @type {any} */ a) => a.with === rec.id)?.far, ctx.sheet);
   // только ритуалом (книга, черта, тотемный воин): «действие» было бы неправдой — называем время ритуала
   const ways = mode.held ? [] : castWays(ctx.sheet, ctx.rules, rec.id);
   const rite = ways.length > 0 && ways.every((w) => w.via === 'ritual') ? `ритуал, ${minsWords(ritualMins(rec))}` : '';
@@ -4553,7 +4554,7 @@ function contestAsk(ctx, out, a, total, plus = '') {
 /** Шторка заклинания из вещи: из какой вещи, цена, Сл, текст заклинания, кнопки наложения. @param {any} ctx @param {any} a @param {string} [note] */
 function itemSpellSheet(ctx, a, note) {
   const rec = ctx.rules.spells.get(a.spell);
-  const f = spellFacts(rec, ctx.sheet.attacks?.find((/** @type {any} */ a) => a.with === rec.id)?.far);
+  const f = spellFacts(rec, ctx.sheet.attacks?.find((/** @type {any} */ a) => a.with === rec.id)?.far, ctx.sheet);
   ctx.drawer.push({
     title: a.n, sub: [a.src?.n, COST_WORDS[a.cost] || f.time].filter(Boolean).join(' · '),
     marks: marksOf(ctx, { kind: 'act', act: a }),

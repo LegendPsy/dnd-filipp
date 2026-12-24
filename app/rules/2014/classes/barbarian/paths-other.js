@@ -48,7 +48,7 @@ export const ancestralGuardian = {
       // В Ярости первое существо, по которому вы попали атакой в свой ход, до начала вашего следующего хода атакует с помехой
       // всех, кроме вас, а тот, по кому оно попало (не вы), сопротивляется урону этой атаки.
       id: 'ancestral-protectors', n: 'Древние защитники', en: 'Ancestral Protectors',
-      acts: [{ id: 'ancestral-protectors', n: 'Древние защитники', cost: 'auto', when: 'my-hit', if: RAGING, use: { n: 1, on: 'turn' }, note: 'цель до начала вашего следующего хода атакует с помехой всех, кроме вас; её жертвы (кроме вас) сопротивляются урону; кончается с Яростью' }],
+      acts: [{ id: 'ancestral-protectors', n: 'Древние защитники', cost: 'auto', when: 'my-hit', if: `${RAGING} & turn:own`, use: { n: 1, on: 'turn' }, note: 'первое попадание в ваш ход: цель до начала вашего следующего хода атакует с помехой всех, кроме вас; её жертвы (кроме вас) сопротивляются урону; кончается с Яростью' }],
     },
     {
       // В Ярости видимое существо в 30 футах получает урон — реакцией урон меньше на 2к6 (3к6 с 10, 4к6 с 14).
@@ -58,12 +58,16 @@ export const ancestralGuardian = {
     {
       // «Гадание» или «Ясновидение» без ячейки и материальных компонентов, Мудрость; потом — после короткого или продолжительного отдыха.
       id: 'consult-the-spirits', n: 'Совет предков', en: 'Consult the Spirits',
-      acts: [{ id: 'consult-the-spirits', n: 'Совет предков', cost: 'action', use: { n: 1, on: 'short' }, note: '«Гадание» или «Ясновидение» без ячейки и материальных компонентов, Мудрость; вместо датчика — невидимый дух предка' }],
+      res: [{ id: 'consult-the-spirits', n: 'Совет предков', max: 1, on: 'short' }],
+      acts: [
+        { id: 'consult-the-spirits-augury', n: 'Совет предков: Гадание', cost: '1 min', pay: [{ res: 'consult-the-spirits' }], spell: 'augury', ab: 'wis', note: 'без ячейки и материальных компонентов; раз до отдыха на оба заклинания' },
+        { id: 'consult-the-spirits-clairvoyance', n: 'Совет предков: Ясновидение', cost: '10 min', pay: [{ res: 'consult-the-spirits' }], spell: 'clairvoyance', ab: 'wis', note: 'без ячейки и материальных компонентов; вместо датчика — невидимый дух предка; раз до отдыха на оба заклинания' },
+      ],
     },
     // Щит предков уменьшил урон атаки — атакующий получает столько же урона силовым полем.
     {
       id: 'vengeful-ancestors', n: 'Мстительные предки', en: 'Vengeful Ancestors',
-      acts: [{ id: 'vengeful-ancestors', n: 'Мстительные предки', cost: 'auto', when: 'ally-damage', if: 'act:spirit-shield', note: 'атакующий получает урон силовым полем, равный предотвращённому Щитом духов' }],
+      acts: [{ id: 'vengeful-ancestors', n: 'Мстительные предки', cost: 'auto', when: 'ally-damage', if: RAGING, note: 'когда сработал Щит предков: атакующий получает урон силовым полем, равный предотвращённому Щитом духов' }],
     },
   ],
 };
@@ -134,7 +138,7 @@ export const zealot = {
     {
       // В Ярости провалили спасбросок — перебросить и взять новый; раз за Ярость.
       id: 'fanatical-focus', n: 'Концентрация фанатика', en: 'Fanatical Focus',
-      acts: [{ id: 'fanatical-focus', n: 'Концентрация фанатика', hook: 'reroll-fail', cost: 'free', when: 'fail-save', if: RAGING, note: 'перебросить проваленный спасбросок, взять новый; раз за одну Ярость' }],
+      acts: [{ id: 'fanatical-focus', n: 'Концентрация фанатика', hook: 'reroll-fail', cost: 'free', when: 'fail-save', if: RAGING, use: { n: 1, on: 'rage' }, note: 'перебросить проваленный спасбросок, взять новый; раз за одну Ярость' }],
     },
     {
       // Бонусным действием: до десяти других существ в 60 футах, которые слышат вас, — преимущество на атаки и спасброски
@@ -142,7 +146,7 @@ export const zealot = {
       id: 'zealous-presence', n: 'Фанатичное присутствие', en: 'Zealous Presence',
       acts: [{ id: 'zealous-presence', n: 'Фанатичное присутствие', cost: 'bonus', use: { n: 1, on: 'long' }, range: 60, tgt: { n: 10 }, note: 'другие существа, которые слышат вас: преимущество на атаки и спасброски до начала вашего следующего хода' }],
     },
-    { id: 'rage-beyond-death', n: 'Ярость превыше смерти', en: 'Rage beyond Death', note: 'в Ярости 0 хитов не лишает сознания; спасброски от смерти идут, но умираете только когда Ярость кончится и хитов всё ещё 0' },
+    { id: 'rage-beyond-death', n: 'Ярость превыше смерти', en: 'Rage beyond Death', mods: [{ k: 'zero.awake', if: RAGING }], note: 'в Ярости 0 хитов не лишает сознания; спасброски от смерти идут, но умираете только когда Ярость кончится и хитов всё ещё 0' },
   ],
 };
 
@@ -159,18 +163,18 @@ export const beast = {
       acts: [
         {
           id: 'beast-bite', n: 'Форма зверя: укус', cost: 'free', if: RAGING,
-          eff: { id: 'beast-bite', dur: '1 min', end: ['zero', 'unconscious'], acts: [
+          eff: { id: 'beast-bite', dur: '1 min', with: 'rage', acts: [
             { id: 'bite', n: 'Укус', cost: 'action', atk: 'melee-weapon', reach: 5, dmg: [{ d: '1d8', t: 'pierce' }], note: 'раз в ход, если хитов меньше половины и укус нанёс урон, — лечитесь на бонус мастерства' },
             { id: 'bite-heal', n: 'Укус лечит', cost: 'free', when: 'my-hit', if: 'hp:half & with:bite', use: { n: 1, on: 'turn' }, tgt: { self: 'only' }, heal: 'pb' },
           ] },
         },
         {
           id: 'beast-claws', n: 'Форма зверя: когти', cost: 'free', if: RAGING,
-          eff: { id: 'beast-claws', dur: '1 min', end: ['zero', 'unconscious'], acts: [{ id: 'claws', n: 'Когти', cost: 'action', atk: 'melee-weapon', reach: 5, moreAtk: 1, dmg: [{ d: '1d6', t: 'slash' }], note: 'рука должна быть пуста; раз в ход в действии Атака — ещё одна атака когтями' }] },
+          eff: { id: 'beast-claws', dur: '1 min', with: 'rage', acts: [{ id: 'claws', n: 'Когти', cost: 'action', atk: 'melee-weapon', reach: 5, moreAtk: 1, dmg: [{ d: '1d6', t: 'slash' }], note: 'рука должна быть пуста; раз в ход в действии Атака — ещё одна атака когтями' }] },
         },
         {
           id: 'beast-tail', n: 'Форма зверя: хвост', cost: 'free', if: RAGING,
-          eff: { id: 'beast-tail', dur: '1 min', end: ['zero', 'unconscious'], acts: [
+          eff: { id: 'beast-tail', dur: '1 min', with: 'rage', acts: [
             { id: 'tail', n: 'Хвост', cost: 'action', atk: 'melee-weapon', reach: 10, dmg: [{ d: '1d8', t: 'pierce' }], note: 'досягаемость' },
             { id: 'tail-swipe', n: 'Взмах хвостом', cost: 'reaction', when: 'hit', roll: '1d8', note: 'видимый атакующий в 10 футах: выпавшее прибавляется к КД против этой атаки' },
           ] },
@@ -194,7 +198,7 @@ export const beast = {
       // В Ярости попали природным оружием: спасбросок Мудрости (8 + Телосложение + бонус мастерства) или — реакцией атакует
       // другого по вашему выбору, или 2к12 психической энергией. Раз — бонус мастерства до продолжительного отдыха.
       id: 'infectious-fury', n: 'Заразная ярость', en: 'Infectious Fury',
-      acts: [{ id: 'infectious-fury', n: 'Заразная ярость', cost: 'free', when: 'my-hit', if: `${RAGING} & with:bite|claws|tail`, use: { n: 'pb', on: 'long' }, save: { ab: 'wis', dc: CON_DC }, dmg: [{ d: '2d12', t: 'psy' }], note: 'только природным оружием; вместо урона можно заставить цель реакцией атаковать другое существо по вашему выбору' }],
+      acts: [{ id: 'infectious-fury', n: 'Заразная ярость', cost: 'free', when: 'my-hit', if: `${RAGING} & with:bite|claws|tail`, use: { n: 'pb', on: 'long' }, save: { ab: 'wis', dc: CON_DC }, dmg: [{ d: '2d12', t: 'psy', apart: true }], note: 'только природным оружием; вместо урона можно заставить цель реакцией атаковать другое существо по вашему выбору' }],
     },
     {
       // Впадая в Ярость: союзники в 30 футах, не больше Телосложения (не меньше 1); по 5 временных хитов за каждого согласного;
@@ -212,7 +216,7 @@ const WILD_ROWS = [
   { lo: 3, hi: 3, id: 'barb-surge-3', n: 'Взрывной дух', cost: 'auto', save: { ab: 'dex', dc: CON_DC }, dmg: [{ d: '1d6', t: 'force' }], note: 'дух в 5 футах от существа в 30 футах взрывается в конце хода (5 футов); до конца Ярости — снова бонусным действием' },
   { lo: 4, hi: 4, id: 'barb-surge-4', n: 'Оружие силы', cost: 'auto', note: 'до конца Ярости оружие в руке: урон силовым полем, лёгкое и метательное (20/60), возвращается в руку в конце хода' },
   { lo: 5, hi: 5, id: 'barb-surge-5', n: 'Магическое возмездие', cost: 'auto', note: 'до конца Ярости: кто попал по вам атакой — 1к6 силовым полем' },
-  { lo: 6, hi: 6, id: 'barb-surge-6', n: 'Защитные огни', cost: 'auto', eff: { id: 'barb-surge-6', dur: '1 min', mods: [{ k: 'ac', v: 1 }] }, note: 'до конца Ярости +1 к КД вам и союзникам в 10 футах' },
+  { lo: 6, hi: 6, id: 'barb-surge-6', n: 'Защитные огни', cost: 'auto', eff: { id: 'barb-surge-6', dur: '1 min', with: 'rage', mods: [{ k: 'ac', v: 1 }] }, note: 'до конца Ярости +1 к КД вам и союзникам в 10 футах' },
   { lo: 7, hi: 7, id: 'barb-surge-7', n: 'Цветы и лозы', cost: 'auto', note: 'до конца Ярости земля в 15 футах — труднопроходимая для врагов' },
   { lo: 8, hi: 8, id: 'barb-surge-8', n: 'Луч света', cost: 'auto', save: { ab: 'con', dc: CON_DC }, dmg: [{ d: '1d6', t: 'rad' }], cond: [{ id: 'blinded', dur: 'special' }], note: 'другое видимое существо в 30 футах; ослеплено до начала вашего следующего хода; до конца Ярости — снова бонусным действием' },
 ];

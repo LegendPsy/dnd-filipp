@@ -327,7 +327,7 @@ function hurt(c, n, crit, hit = {}) {
     if (n >= max) return die(c, 'massive');
     st.death.fail = Math.min(3, st.death.fail + (crit ? 2 : 1));
     c.emit('death.save', { ok: false, v: 0 });
-    if (st.death.fail >= 3) die(c, 'fails');
+    if (st.death.fail >= 3 && !c.sheet().flags.zeroAwake) die(c, 'fails');
     c.dirty();
     return;
   }
@@ -412,10 +412,24 @@ function graveSave(c, view, taken) {
 function zero(c) {
   const st = c.st;
   st.death = { ok: 0, fail: 0 };
+  // Ярость превыше смерти (Фанатик, 14 уровень): 0 хитов не лишает сознания; то, что держит сознание, идёт дальше
+  if (c.sheet().flags.zeroAwake && !c.sheet().cond.includes('unconscious')) {
+    c.emit('hp.zero');
+    c.dirty();
+    const hold = (st.act || []).filter((/** @type {any} */ a) => [].concat(actRec(c.rules, a)?.eff?.end ?? []).includes(/** @type {never} */ ('unconscious')));
+    endOn(c, 'zero', undefined, new Set(hold.map((/** @type {any} */ a) => a.id)));
+    return;
+  }
+  c.emit('hp.zero');
+  faint(c);
+}
+
+/** Без сознания от 0 хитов: падает, роняет вещи, концентрация и эффекты «пока в сознании» кончаются. @param {Ctx} c */
+function faint(c) {
+  const st = c.st;
   st.cond = (st.cond || []).filter((/** @type {any} */ x) => x.id !== 'unconscious');
   const before = new Set(c.sheet().cond);
   st.cond.push({ id: 'unconscious', src: 'zero' });
-  c.emit('hp.zero');
   c.emit('cond.on', { id: 'unconscious' });
   fallProne(c);
   c.dirty();
@@ -469,7 +483,8 @@ export function deathOutcome(c, nat, total, fail) {
   if (ok) d.ok++;
   else d.fail = Math.min(3, d.fail + (nat === 1 ? 2 : 1));
   c.emit('death.save', { ok, v: nat, okN: d.ok, failN: d.fail });
-  if (d.fail >= 3) die(c, 'fails');
+  // Ярость превыше смерти: от проваленных спасбросков умирают, только когда Ярость кончится
+  if (d.fail >= 3 && !c.sheet().flags.zeroAwake) die(c, 'fails');
   else if (d.ok >= 3) {
     d.stable = true;
     c.emit('death.stable');
@@ -736,6 +751,16 @@ export function endAct(c, a) {
   formGone(c, [a.id]);
   foesEffGone(c, [a]);
   c.dirty();
+  // что держалось на этом эффекте, кончается вместе с ним (Форма зверя, Бешенство — вместе с Яростью)
+  for (const x of [...(st.act || [])]) if (st.act.includes(x) && actRec(c.rules, x)?.eff?.with === a.id) endAct(c, x);
+  // цена, которая приходит, когда эффект кончился (Бешенство: степень истощения)
+  const exh = actRec(c.rules, a)?.eff?.exh;
+  if (exh && !st.death?.dead) exhTo(c, (st.exh || 0) + exh);
+  // в сознании при 0 хитов держал этот эффект (Ярость превыше смерти): теперь беспамятство или смерть
+  if (st.hp?.cur === 0 && !st.form && !st.death?.dead && !(st.cond || []).some((/** @type {any} */ x) => x.id === 'unconscious') && !c.sheet().flags.zeroAwake) {
+    if ((st.death?.fail ?? 0) >= 3) die(c, 'fails');
+    else faint(c);
+  }
 }
 
 /** act.end {id}: снять действующий эффект. @param {Ctx} c @param {any} cmd */

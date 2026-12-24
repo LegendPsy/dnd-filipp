@@ -307,6 +307,6 @@ test('Мир: Ободряющая связь = бонус мастерства 
 test('Сумерки: тёмное зрение 300 футов; Сумеречное святилище 1к6 + уровень временных хитов', () => {
   const { hero, sh } = at('twilight-domain', 2);
   assert.equal(sh.senses?.darkvision ?? sh.sense?.darkvision, 300);
-  const r = run(hero, [{ t: 'use', act: 'twilight-sanctuary' }], [4]);
+  const r = run(hero, [{ t: 'use', act: 'twilight-sanctuary' }, { t: 'use', act: 'twilight-sanctuary-hp' }], [4]);
   assert.ok(r.events.some((/** @type {any} */ e) => e.t === 'roll' && e.total === 4 + 2));
 });

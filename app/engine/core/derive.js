@@ -949,6 +949,9 @@ export function derive(hero, rulesIn, opt = {}) {
       if (g.ritual) info.ritual = g.ritual;
       // только на себя (Доспех теней: Доспехи мага на себя по желанию) — «на кого» не спрашивается
       if (g.self) info.self = true;
+      // время и дальность у этого героя свои (Круг смертности: «Уход за умирающим»)
+      if (g.time) info.time = g.time;
+      if (g.range) info.range = g.range;
       // другая оплата (за единицы чародейства) и как она меняет заклинание: «Глаза тьмы», «Псионическое чародейство»
       if (g.payAlt) Object.assign(info, { payAlt: g.payAlt, alter: g.alter });
       addSpell(id, info);
@@ -1597,6 +1600,7 @@ export function derive(hero, rulesIn, opt = {}) {
       breatheWater: flag('breathe.water'),
       critTakenNear: flag('crit.taken.near'),
       autoStable: flag('death.stable.auto'),
+      zeroAwake: flag('zero.awake'),
       atkMagic: flag('atk.magic'),
       reroll1: flag('d20.reroll1'),
       // школы, заклинания которых переписываются в книгу вдвое дешевле (Знаток школы)

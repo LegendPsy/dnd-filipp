@@ -489,7 +489,7 @@ function uses(r, path, u, ctx) {
 
 /** @param {Report} r @param {string} path @param {any} e @param {Ctx} ctx */
 function effect(r, path, e, ctx) {
-  if (!shape(r, path, e, [], ['id', 'dur', 'rolled', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'alter', 'turn', 'cap', 'foe', 'durUp', 'stay', 'once', 'spend', 'pick', 'ask', 'them', 'foeAdv', 'hit', 'att', 'weapon', 'types', 'from', 'condEnd'])) return;
+  if (!shape(r, path, e, [], ['id', 'dur', 'rolled', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'alter', 'turn', 'cap', 'foe', 'durUp', 'stay', 'once', 'spend', 'pick', 'ask', 'them', 'foeAdv', 'hit', 'att', 'weapon', 'types', 'with', 'exh', 'from', 'condEnd'])) return;
   // эффект на одном оружии: not 'magic' — только обычное, only — какое, other — можно и чужое
   if (e.weapon !== undefined && shape(r, path + '.weapon', e.weapon, [], ['not', 'only', 'other'])) {
     if (e.weapon.not !== undefined && e.weapon.not !== 'magic') r.add(path + '.weapon.not', "только 'magic'");
@@ -505,6 +505,9 @@ function effect(r, path, e, ctx) {
   if (e.hit !== undefined && e.hit !== true) r.add(path + '.hit', 'только true');
   // один раз: эффект гаснет после первого броска, к которому подошли его изменения (Указание — одна проверка)
   if (e.once !== undefined && e.once !== true) r.add(path + '.once', 'только true');
+  // кончается вместе с другим эффектом (Форма зверя — с Яростью); exh — столько ступеней истощения, когда кончился (Бешенство)
+  if (e.with !== undefined) ctx.later(() => { if (!ctx.rules.acts.get(e.with)?.a?.eff && !ctx.rules.spells.get(e.with)) r.add(path + '.with', `эффекта «${e.with}» нет`); });
+  if (e.exh !== undefined && !(isInt(e.exh) && e.exh > 0 && e.exh < 6)) r.add(path + '.exh', 'целое 1–5');
   // тратит сам игрок (Вдохновение барда, Указание): к броску, который выберет, до или после к20 — не включается сам (core/spend.js)
   if (e.spend !== undefined && e.spend !== true) r.add(path + '.spend', 'только true');
   // эффект живёт на цели (Порча, Расщепление разума): наложивший его не держит, если наложил не на себя
@@ -858,8 +861,11 @@ function actList(r, path, list, ctx) {
 
 /** @param {Report} r @param {string} path @param {any} g @param {Ctx} ctx */
 function grant(r, path, g, ctx) {
-  if (!shape(r, path, g, ['id', 'how'], ['at', 'cls', 'ab', 'slot', 'use', 'payAlt', 'swap', 'if', 'alter', 'pact', 'ritual', 'slots', 'self'])) return;
+  if (!shape(r, path, g, ['id', 'how'], ['at', 'cls', 'ab', 'slot', 'use', 'payAlt', 'swap', 'if', 'alter', 'pact', 'ritual', 'slots', 'self', 'time', 'range'])) return;
   ctx.needSpell(r, path + '.id', g.id);
+  // у этого героя заклинание накладывается за другое время и дальше (Круг смертности)
+  if (g.time !== undefined) oneOf(r, path + '.time', g.time, D.TIMES, 'время');
+  if (g.range !== undefined && !(isInt(g.range) && g.range > 0)) r.add(path + '.range', 'футы числом');
   // book — записано в книгу заклинаний класса (волшебник): накладывается, только когда подготовлено (или ритуалом)
   oneOf(r, path + '.how', g.how, ['known', 'prepared', 'innate', 'list', 'book'], 'как получено');
   if (g.at !== undefined && !(isInt(g.at) && g.at >= 1 && g.at <= 20)) r.add(path + '.at', 'уровень 1–20');
