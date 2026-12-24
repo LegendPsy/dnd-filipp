@@ -37,7 +37,7 @@ function d20Lines(e) {
     const why = e.why || {};
     const re = (d) => (d.was !== undefined ? ` (сначала было ${d.was}, перебросили)` : '');
     if (e.fate)
-        out.push(`к20: ${nat}. Знамение: это число выбрано заранее и встаёт вместо броска`);
+        out.push(`к20: ${nat}. ${e.fate === 'set' ? 'Это' : 'Знамение: это'} число выбрано заранее и встаёт вместо броска`);
     else if (e.dice.length === 1)
         out.push(`к20: выпало ${nat}${re(kept)}`);
     else if (e.luck)

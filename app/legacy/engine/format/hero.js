@@ -1398,7 +1398,9 @@ function state(r, hero, rules, w) {
             r.add('state.surge.rolls', 'одно или два выпавших на кости таблицы');
         }
     }
-    if (s.form != null && shape(r, 'state.form', s.form, ['id', 'via', 'hp'], ['left', 'by', 'gear', 'rc'])) {
+    if (s.form != null && shape(r, 'state.form', s.form, ['id', 'via', 'hp'], ['left', 'by', 'gear', 'rc', 'kind'])) {
+        if (s.form.kind !== undefined && !rules.forms.kinds[s.form.kind])
+            r.add('state.form.kind', `вида облика «${s.form.kind}» нет`);
         if (!rules.creatures.has(s.form.id))
             r.add('state.form', `существа «${s.form.id}» нет`);
         if (s.form.gear !== undefined && s.form.gear !== 'on' && s.form.gear !== 'melt')

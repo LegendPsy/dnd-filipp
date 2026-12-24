@@ -20,13 +20,16 @@ import { withRolls } from './rolls.js';
 import { ADV } from './adv.js';
 import { ANSWERS } from './answers.js';
 import { DMG } from './check-dmg.js';
+import { BOOKS } from './check-books.js';
 const withUse = (list) => list.map((it) => {
     if (it.sp && it.acts)
         return it;
     const u = USE[it.id];
     if (u)
         return { ...it, ...u };
-    if (it.cat === 'potion' || it.cat === 'scroll' || it.cat === 'ammo') {
+    if (it.cat === 'ammo')
+        return { ...it, when: 'carried', acts: [{ id: `${it.id}-use`, n: 'Выстрелить', cost: 'free', pay: [{ item: 1 }], note: 'один ушёл с выстрелом; после боя за минуту можно подобрать половину' }] };
+    if (it.cat === 'potion' || it.cat === 'scroll') {
         return { ...it, when: 'carried', acts: [{ id: `${it.id}-use`, n: 'Использовать', cost: 'action', pay: [{ item: 1 }], note: 'что вещь делает, сказано в её описании; мастер решает остальное' }] };
     }
     return it;
@@ -232,8 +235,10 @@ const withCheck = (list, book) => {
             out.acts = acts;
         else
             delete out.acts;
-        for (const k of (['when', 'base', 'weapon', 'lb']))
-            if (f[k] !== undefined)
+        for (const k of (['when', 'base', 'weapon', 'lb', 'holds', 'inForm']))
+            if (f[k] === null)
+                delete out[k];
+            else if (f[k] !== undefined)
                 out[k] = f[k];
         if (f.magic)
             out.magic = clean({ ...it.magic, ...f.magic });
@@ -276,4 +281,4 @@ const withFoeDice = (list) => list.map((it) => {
     return out;
 });
 export const basicItems = withBox(withUse([...weapons, ...armor, ...gear, ...tools, ...packs]));
-export const items = withFoeDice(withCheck(withRolls(withAnswers(withFix(withBox(withAdv(withSpecial(withUse([...weapons, ...armor, ...gear, ...tools, ...packs, ...gearMore, ...treasure, ...withLast(withMore(magicItems)), ...campaignItems]))))))), DMG));
+export const items = withFoeDice(withCheck(withCheck(withRolls(withAnswers(withFix(withBox(withAdv(withSpecial(withUse([...weapons, ...armor, ...gear, ...tools, ...packs, ...gearMore, ...treasure, ...withLast(withMore(magicItems)), ...campaignItems]))))))), DMG), BOOKS));

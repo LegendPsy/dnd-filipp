@@ -26,6 +26,7 @@ const thrower = (id, weapon) => put(id, {
     mods: [
         { k: 'dmg.dice.weapon', v: '1d8', t: weapon.t, if: `with:${id} & atk:throw` },
         { k: 'dmg.dice.weapon', v: '1d8', t: weapon.t, if: `with:${id} & atk:throw & target:giant` },
+        { k: 'weapon.returns' },
     ],
 });
 const HAMMER = { cat: 'martial', range: 'melee', d: '1d8', vers: '1d10', t: 'blunt', props: ['versatile', 'thrown'], rng: [20, 60] };

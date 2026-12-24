@@ -142,13 +142,15 @@ export function rollInfo(sheet, q) {
         for (const e of bag.get(`total.min.${k}`, ctx, sheet.hpOk))
             low = Math.max(low, sheet.valueOf(e));
     const luck = keys.some((k) => bag.get(`luck.${k}`, ctx, sheet.hpOk).length > 0);
-    const fate = keys.some((k) => bag.get(`fate.${k}`, ctx, sheet.hpOk).length > 0);
+    const fixed = keys.flatMap((k) => bag.get(`d20.set.${k}`, ctx, sheet.hpOk)).map((e) => sheet.valueOf(e))[0];
+    const fate = fixed !== undefined || keys.some((k) => bag.get(`fate.${k}`, ctx, sheet.hpOk).length > 0);
     const third = keys.some((k) => bag.get(`third.${k}`, ctx, sheet.hpOk).length > 0);
     return {
         keys,
         luck,
         third,
         fate,
+        fixed,
         plus: plusKeys(q),
         dice,
         mod,

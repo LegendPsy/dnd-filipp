@@ -82,4 +82,4 @@ export function loadOf(hero, rules) {
     }
     return { lb: lbItems + coins, items: lbItems, coins, boxes };
 }
-export const RIFT = ['bag-of-holding', 'hewards-handy-haversack', 'portable-hole'];
+export const RIFT = ['bag-of-holding', 'hewards-handy-haversack', 'portable-hole', 'hewards-hireling-armor', 'living-loot-satchel'];

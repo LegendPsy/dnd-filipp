@@ -22,7 +22,7 @@ export const forms = {
         'radiant-soul', 'radiant-consumption', 'necrotic-shroud',
         'alter-self', 'gaseous-form', 'guardian-of-nature', 'tashas-otherworldly-guise', 'tensers-transformation',
         'wind-walk-cloud', 'draconic-transformation', 'investiture-of-flame', 'investiture-of-ice', 'investiture-of-stone', 'investiture-of-wind',
-        'potion-of-gaseous-form-use', 'potion-of-aqueous-form-use', 'potion-of-dragons-majesty-use',
+        'potion-of-gaseous-form-use', 'potion-of-aqueous-form-use', 'potion-of-dragons-majesty-use', 'nimbus-coronet-k1',
     ],
     one: [
         ['starry-form-archer', 'starry-form-chalice', 'starry-form-dragon'],
@@ -31,6 +31,7 @@ export const forms = {
     skins: [
         'disguise-self', 'seeming', 'shapechanger', 'mantle-of-whispers', 'hide-in-plain-sight', 'libram-of-souls-and-flesh-p2',
         'crown-of-lies-b1', 'surge-41', 'surge-77',
+        'blade-of-broken-mirrors-dormant-k1', 'blade-of-broken-mirrors-awakened-k1', 'blade-of-broken-mirrors-exalted-k1',
     ],
     handed: [
         'ape', 'baboon', 'azer', 'dust-mephit', 'ice-mephit', 'magma-mephit', 'mud-mephit', 'smoke-mephit', 'steam-mephit', 'magmin', 'gargoyle', 'salamander',

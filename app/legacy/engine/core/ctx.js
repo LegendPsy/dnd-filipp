@@ -179,22 +179,24 @@ export class Ctx {
             }
         }
         else {
-            const fate = info.fate ? (this.st.act || []).find((a) => { var _a; return a.id === 'portent-self' && ((_a = a.opts) === null || _a === void 0 ? void 0 : _a.v) !== undefined; }) : undefined;
-            const r = fate ? { dice: [fate.opts.v] } : rollD20({ adv, min: info.min, reroll1: info.reroll1 }, this.src);
-            if (info.third && adv > 0 && !fate)
+            const own = info.fate ? (this.st.act || []).find((a) => { var _a; return a.id === 'portent-self' && ((_a = a.opts) === null || _a === void 0 ? void 0 : _a.v) !== undefined; }) : undefined;
+            const set = info.fate && !own ? (this.st.act || []).map((a) => { var _a, _b; return (_b = (_a = actRec(this.rules, a)) === null || _a === void 0 ? void 0 : _a.eff) === null || _b === void 0 ? void 0 : _b.d20; }).find((v) => v !== undefined) : undefined;
+            const fate = own ? own.opts.v : set !== null && set !== void 0 ? set : info.fixed;
+            const r = fate !== undefined ? { dice: [fate] } : rollD20({ adv, min: info.min, reroll1: info.reroll1 }, this.src);
+            if (info.third && adv > 0 && fate === undefined)
                 r.dice.push(rollDie(20, this.src));
             const plus = this.plusDice(info.dice);
             const add = plus.reduce((s, x) => s + (x.neg ? -x.v : x.v), 0);
-            e = { kind, dice: r.dice.map((v) => ({ d: 20, v })), mod: mod + add, adv: fate ? 0 : adv, min: info.min || undefined, ...(info.low ? { low: info.low } : {}), crit20: info.crit, of: o.of, tags: o.tags, dc: o.dc };
+            e = { kind, dice: r.dice.map((v) => ({ d: 20, v })), mod: mod + add, adv: fate !== undefined ? 0 : adv, min: info.min || undefined, ...(info.low ? { low: info.low } : {}), crit20: info.crit, of: o.of, tags: o.tags, dc: o.dc };
             e.parts = partsOf(sh, q, info, o, mod);
             const why = whyOf(info, o);
             if (why)
                 e.why = why;
-            if (fate)
-                e.fate = true;
+            if (fate !== undefined)
+                e.fate = own ? true : 'set';
             if (plus.length)
                 e.plus = plus;
-            if (info.luck && !fate) {
+            if (info.luck && fate === undefined) {
                 e.dice.push({ d: 20, v: rollDie(20, this.src) });
                 e.adv = 1;
                 e.luck = true;

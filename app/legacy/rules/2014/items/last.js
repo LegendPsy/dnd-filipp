@@ -355,19 +355,19 @@ export const TEXT_ONLY = {};
 const text = (why, ids) => { for (const id of ids)
     TEXT_ONLY[id] = why; };
 text('сюжетная вещь или артефакт приключения: что она делает, решает мастер по ходу истории', [
-    'amulet-of-harmony', 'prismatic-well', 'draakhorn', 'keystone-of-creation', 'stone-of-creation', 'mighty-servant-of-leuk-o', 'ruinstone',
-    'deck-of-several-things', 'horned-ring', 'teleporter-ring', 'gravenhollow-compass-ring', 'horizon-puzzle-cube', 'jade-serpent-staff',
+    'amulet-of-harmony', 'prismatic-well', 'draakhorn', 'keystone-of-creation', 'stone-of-creation', 'ruinstone',
+    'horned-ring', 'teleporter-ring', 'gravenhollow-compass-ring', 'jade-serpent-staff',
     'orcus-figurine', 'sekolahian-worshiping-statuette', 'hill-axe', 'saints-statuette', 'devastation-orb-of-air', 'devastation-orb-of-earth',
-    'devastation-orb-of-fire', 'devastation-orb-of-water', 'telescopic-transporter', 'helm-of-the-scavenger', 'wheel-of-wind-and-water', 'wildspace-orrery',
+    'devastation-orb-of-fire', 'devastation-orb-of-water', 'helm-of-the-scavenger', 'wheel-of-wind-and-water', 'wildspace-orrery',
 ]);
 text('вещь чудовища (карги, мозгоеда, щитостража): у героя её свойство не работает', [
-    'hag-eye', 'heartstone', 'soul-bag', 'mind-lash', 'shield-of-far-sight', 'mind-flayer-skull', 'masters-amulet', 'shield-guardian-amulet', 'vox-seeker',
+    'hag-eye', 'heartstone', 'soul-bag', 'shield-of-far-sight', 'mind-flayer-skull', 'masters-amulet', 'shield-guardian-amulet',
 ]);
 text('для скакуна или повозки, а не для героя', ['horseshoes-of-a-zephyr', 'horseshoes-of-speed', 'barding', 'saddle-of-the-cavalier']);
 text('свет, звук или вид без чисел', [
     'everbright-lantern', 'candle-of-the-deep', 'strixhaven-pennant', 'moon-touched-sword', 'armor-of-gleaming', 'smoldering-armor', 'dread-helm',
-    'dagger-of-guitar-solos', 'instrument-of-illusions', 'orb-of-gonging', 'shield-of-shouting', 'shiftweave', 'clothes-of-mending', 'thermal-cube',
-    'coin-of-delving', 'moodmark-paint', 'pipe-of-remembrance', 'talking-doll', 'circlet-of-human-perfection', 'boots-of-false-tracks',
+    'dagger-of-guitar-solos', 'instrument-of-illusions', 'orb-of-gonging', 'shield-of-shouting', 'clothes-of-mending', 'thermal-cube',
+    'coin-of-delving', 'pipe-of-remembrance', 'talking-doll', 'circlet-of-human-perfection', 'boots-of-false-tracks',
     'brooch-of-living-essence', 'hellfire-weapon', 'bottle-of-boundless-coffee',
     'lantern-of-tracking-aberrations', 'lantern-of-tracking-celestials', 'lantern-of-tracking-constructs', 'lantern-of-tracking-dragons',
     'lantern-of-tracking-elementals', 'lantern-of-tracking-fey', 'lantern-of-tracking-fiends', 'lantern-of-tracking-giants',
@@ -377,6 +377,5 @@ text('бытовое свойство без броска: хранит, чин�
     'bag-of-devouring', 'chest-of-preserving', 'infernal-puzzle-box', 'lock-of-trickery', 'enduring-spellbook', 'smokepowder',
     'nolzurs-marvelous-pigments', 'pot-of-awakening', 'pole-of-angling', 'keycharm', 'scribes-pen', 'wand-sheath', 'armblade', 'ersatz-eye',
     'prosthetic-limb', 'cast-off-armor', 'ruby-of-the-war-mage', 'ring-of-water-walking', 'charlatans-die', 'adamantine-weapon', 'silvered-weapon',
-    'ioun-stone-sustenance', 'ioun-stone-language-knowledge', 'psi-crystal',
+    'ioun-stone-sustenance', 'psi-crystal',
 ]);
-text('при находке выпадает разновидность: у разновидностей свои кнопки', ['elemental-essence-shard', 'outer-essence-shard', 'deck-of-many-things']);

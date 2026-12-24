@@ -19,7 +19,7 @@ export function bodyOf(st, rules) {
         cast: k.cast === 'yes' ? 'yes' : 'no', ...(k.list ? { list: k.list } : {}), atk: true,
     };
 }
-export const formKind = (f, rules) => { var _a, _b, _c, _d, _e, _f; return (_f = (_e = ((_b = (_a = rules.spells.get(f.via)) === null || _a === void 0 ? void 0 : _a.form) !== null && _b !== void 0 ? _b : (_d = (_c = rules.acts.get(f.via)) === null || _c === void 0 ? void 0 : _c.a) === null || _d === void 0 ? void 0 : _d.form)) === null || _e === void 0 ? void 0 : _e.kind) !== null && _f !== void 0 ? _f : 'wild'; };
+export const formKind = (f, rules) => { var _a, _b, _c, _d, _e, _f, _g; return (_g = (_a = f.kind) !== null && _a !== void 0 ? _a : (_f = ((_c = (_b = rules.spells.get(f.via)) === null || _b === void 0 ? void 0 : _b.form) !== null && _c !== void 0 ? _c : (_e = (_d = rules.acts.get(f.via)) === null || _d === void 0 ? void 0 : _d.a) === null || _e === void 0 ? void 0 : _e.form)) === null || _f === void 0 ? void 0 : _f.kind) !== null && _g !== void 0 ? _g : 'wild'; };
 export function castBody(body, rules, flag, o) {
     var _a;
     if (body) {

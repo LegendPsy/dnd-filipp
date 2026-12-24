@@ -136,7 +136,7 @@ export function rollSheet(ctx, spec) {
     });
 }
 export function rerollOffer(ctx, box, roll, t = 'fail-save') {
-    var _a, _b, _c, _d, _e, _f;
+    var _a, _b, _c, _d, _e, _f, _g, _h;
     box.replaceChildren();
     if ((_a = ctx.trayMore) === null || _a === void 0 ? void 0 : _a.call(ctx, roll, t))
         return;
@@ -169,15 +169,16 @@ export function rerollOffer(ctx, box, roll, t = 'fail-save') {
         if (o.kind !== 'act' || !o.can)
             continue;
         const hook = (_c = (_b = ctx.rules.acts.get(o.id)) === null || _b === void 0 ? void 0 : _b.a) === null || _c === void 0 ? void 0 : _c.hook;
+        const to = (_e = (_d = ctx.rules.acts.get(o.id)) === null || _d === void 0 ? void 0 : _d.a) === null || _e === void 0 ? void 0 : _e.to;
         const re = hook === 'reroll-fail';
-        if (!re && !(AFTER_ROLL.has(hook) && ((_e = (_d = o.cmd) === null || _d === void 0 ? void 0 : _d.opts) === null || _e === void 0 ? void 0 : _e.roll) === roll))
+        if (!re && !(AFTER_ROLL.has(hook) && ((_g = (_f = o.cmd) === null || _f === void 0 ? void 0 : _f.opts) === null || _g === void 0 ? void 0 : _g.roll) === roll))
             continue;
         const act = (ctx.sheet.acts || []).find((a) => a.id === o.id);
-        for (const v of hook === 'add-to-roll' && ((_f = o.need) === null || _f === void 0 ? void 0 : _f.field) === 'n' ? (o.need.from) : [undefined]) {
+        for (const v of hook === 'add-to-roll' && ((_h = o.need) === null || _h === void 0 ? void 0 : _h.field) === 'n' ? (o.need.from) : [undefined]) {
             const what = re ? 'провалили? перебросить'
                 : hook === 'lucky' ? 'ещё к20, берётся больший'
                     : hook === 'roll-pass' ? 'провалили? считать успехом'
-                        : hook === 'roll-twenty' ? 'провалили? на к20 считать 20'
+                        : hook === 'roll-twenty' ? (to ? `на к20 считать ${to}` : 'провалили? на к20 считать 20')
                             : `прибавить ${v !== null && v !== void 0 ? v : rollWord(o.roll)}`;
             const go = () => {
                 var _a;

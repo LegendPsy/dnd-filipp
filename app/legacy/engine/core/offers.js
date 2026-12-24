@@ -2,7 +2,7 @@
 // Исходник: engine/core/offers.js
 import * as D from '../format/dict.js';
 import { Ctx, Refuse } from './ctx.js';
-import { foeSides, cast, use, anyRollOk } from './actions.js';
+import { DICE_V, foeSides, cast, use, anyRollOk } from './actions.js';
 import { lessAlone } from './life.js';
 import { rulesOf } from './apply.js';
 import { whenFits, guessed, triggersOf, rowCtx, fitIf, condsText, foeMods, throwRow } from './when.js';
@@ -437,10 +437,12 @@ export function selfCare(hero, kind, rulesIn) {
         else if (!ok(dry((c) => cast(c, cmd))))
             continue;
         const hctx = { spell: true, spellId: rec.id, cls: s.cls, lvl: rec.lvl, school: rec.school, has: new Set(['heal']) };
-        const plus = (slot) => (kind !== 'heal' ? 0 : sh.changes.get('heal.spell', hctx, sh.hpOk)
+        const more = kind !== 'heal' ? [] : sh.changes.get('heal.spell', hctx, sh.hpOk);
+        const dice = more.filter((x) => { var _a; return DICE_V.test(String((_a = x.v) !== null && _a !== void 0 ? _a : '')); }).map((x) => ` + ${x.v}`).join('');
+        const plus = (slot) => (more.filter((x) => { var _a; return !DICE_V.test(String((_a = x.v) !== null && _a !== void 0 ? _a : '')); })
             .reduce((a, x) => a + (x.v === undefined ? 1 : Number(base.num(x.v, owner, { slot })) || 0), 0));
         const at = (slot) => {
-            const t = diceAt(rec[field], owner, { slot });
+            const t = diceAt(dice ? rec[field] + dice : rec[field], owner, { slot });
             const p = plus(slot);
             if (!p)
                 return t;
