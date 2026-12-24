@@ -171,7 +171,36 @@ export function actsOnce(hero, sheet, rules) {
     const face = l.find((x) => x.on) || l[0];
     for (const x of l) if (x !== face) hide.add(x.a);
   }
-  return hide.size ? acts.filter((a) => !hide.has(a)) : acts;
+  // общий запас, у которого есть своё имя («Божественный канал»): все способы его потратить стоят одной плиткой
+  /** @type {Map<any, any>} */
+  const one = new Map();
+  for (const id of Object.keys(ONE_TILE)) {
+    const g = actGroup(sheet, rules, id);
+    if (!g) continue;
+    // лицо — то, что нажимают сами: «когда случится» на «Бое» своей плитки не имеет
+    const pick = g.ways.filter((x) => !x.when && !hide.has(x));
+    const face = pick.find((x) => x.cost === 'action') || pick[0];
+    if (!face) continue;
+    for (const x of g.ways) if (x !== face) hide.add(x);
+    one.set(face, { ...face, one: g });
+  }
+  if (!hide.size && !one.size) return acts;
+  return acts.filter((a) => !hide.has(a)).map((a) => one.get(a) || a);
+}
+
+/** Запасы, все умения которых — одна плитка (Алексей 2026-12-24): запас → имя плитки. @type {Record<string, string>} */
+const ONE_TILE = { 'lay-on-hands': 'Наложение рук', 'channel-divinity': 'Божественный канал' };
+
+/**
+ * Одна плитка общего запаса: имя и способы его потратить. Способ один — собирать нечего.
+ * @param {any} sheet @param {any} rules @param {any} x id запаса или умение, которое из него платит
+ * @returns {{id: string, n: string, ways: any[]} | null}
+ */
+export function actGroup(sheet, rules, x) {
+  const id = typeof x === 'string' ? x : x.item ? undefined : (x.pay || []).map((/** @type {any} */ p) => p.res).find((/** @type {any} */ r) => typeof r === 'string' && ONE_TILE[r]);
+  if (!id || !sheet.res?.[id]) return null;
+  const ways = (sheet.acts || []).filter((/** @type {any} */ a) => !a.item && a.cost !== 'auto' && (a.pay || []).some((/** @type {any} */ p) => p.res === id));
+  return ways.length > 1 ? { id, n: ONE_TILE[id], ways } : null;
 }
 
 /**
@@ -298,6 +327,12 @@ export function fightPlaces(hero, sheet, rules) {
   const cls = [];
   for (const x of fightMore(sheet, rules, hero)) {
     if (x.kind === 'act' && isCls(x.act)) {
+      // одна плитка запаса: also — прежние плитки её способов, выбор игрока не пропадает
+      const g = x.act.one;
+      if (g) {
+        cls.push({ key: `act:${g.id}`, also: g.ways.map((/** @type {any} */ a) => `act:${a.id}`), place: 'fight.class', kind: 'act', cost: x.act.cost, rank: 0, act: x.act, g: 'own' });
+        continue;
+      }
       const ways = actWays(sheet, rules, x.act);
       cls.push({ key: `act:${/** @type {any} */ (ways[ways.length - 1]).id}`, ...(ways.length > 1 ? { also: ways.map((a) => `act:${a.id}`) } : {}), place: 'fight.class', kind: 'act', cost: x.act.cost, rank: ofLook(x.act) ? -1 : 0, act: x.act, g: poolOf(sheet, rules, x.act) });
       continue;

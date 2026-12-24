@@ -16,7 +16,7 @@ import { cast, use, anyRollOk } from './actions.js';
 import { lessAlone } from './life.js';
 import { rulesOf } from './apply.js';
 import { whenFits, guessed, triggersOf, rowCtx, fitIf, condsText, foeMods, throwRow } from './when.js';
-import { foesOf, foeCtx, foeAdv } from './foes.js';
+import { OTHER, foesOf, foeCtx, foeAdv } from './foes.js';
 import { allyOffers } from './allies.js';
 import { lowDice } from './after.js';
 import { diceText } from './derive.js';
@@ -99,7 +99,7 @@ export function offers(hero, ev, rulesIn) {
     }
   }
   // цель боя названа: отметки героя на ней ядро решает само (Сглаз по этой цели — само, по другой — не показывается)
-  const foe = ev.foe !== undefined && foesOf(base.st).some((x) => x.id === ev.foe) ? ev.foe : undefined;
+  const foe = ev.foe !== undefined && (ev.foe === OTHER || foesOf(base.st).some((x) => x.id === ev.foe)) ? ev.foe : undefined;
   if (foe) Object.assign(ctx, foeCtx(base.st, foe));
   const nameOf = (/** @type {string} */ id) => rules.spells.get(id)?.n || rules.acts.get(id)?.a?.n || id;
   const trig = triggersOf(ev, ctx.atk);
@@ -392,7 +392,7 @@ export function hitPlan(hero, q, rulesIn) {
   const dmg = [];
   if (row.dmg) dmg.push({ d: String(row.dmg), t: Array.isArray(row.t) ? row.t[0] : row.t });
   for (const x of row.extra || []) dmg.push({ d: x.d, t: x.t || (Array.isArray(row.t) ? row.t[0] : row.t), n: x.n || rules.spells.get(x.from)?.n || rules.acts.get(x.from)?.a?.n });
-  const foe = q.foe !== undefined && foesOf(base.st).some((x) => x.id === q.foe) ? q.foe : undefined;
+  const foe = q.foe !== undefined && (q.foe === OTHER || foesOf(base.st).some((x) => x.id === q.foe)) ? q.foe : undefined;
   const o = offers(hero, { t: 'my-hit', with: q.with, ...(foe ? { foe } : {}) }, rules);
   for (const x of o.list) if (x.auto && x.can && !x.ask && x.dmg) for (const d of x.dmg) dmg.push({ d: d.d, t: d.t, n: x.n });
   /** @type {string[]} */
@@ -419,6 +419,25 @@ export function hitPlan(hero, q, rulesIn) {
     }
   }
   return out;
+}
+
+/**
+ * Что удар получает от метки на цели (Метка охотника, Сглаз, Клятва вражды): разница между ударом по отмеченному и по
+ * другому. Нет разницы — null: эта атака метку не замечает (Метка охотника и заклинание).
+ * @param {any} hero @param {{with: string, foe: string}} q @param {any} rulesIn
+ * @returns {{dice: string[], plus: number, adv: boolean, crit: boolean} | null} dice — кости урона сверху
+ */
+export function markGain(hero, q, rulesIn) {
+  const on = hitPlan(hero, q, rulesIn), off = hitPlan(hero, { ...q, foe: OTHER }, rulesIn);
+  if (!on || !off) return null;
+  // добавка, которую отмечают сами (Добыча убийцы), в hitPlan не входит, но от метки зависит так же
+  const byHand = (/** @type {string} */ foe) => offers(hero, { t: 'my-hit', with: q.with, foe }, rulesIn).list
+    .filter((x) => x.can && !x.auto && x.dmg).flatMap((x) => (x.dmg || []).map((/** @type {any} */ d) => ({ d: d.d, n: x.n })));
+  const mine = [...on.dmg, ...byHand(q.foe)], rest = [...off.dmg, ...byHand(OTHER)].map((x) => `${x.n}|${x.d}`);
+  const dice = mine.filter((x) => !rest.includes(`${x.n}|${x.d}`)).map((x) => String(x.d));
+  const sum = (/** @type {{v: number}[]} */ l) => l.reduce((n, x) => n + x.v, 0);
+  const out = { dice, plus: sum(on.plus) - sum(off.plus), adv: on.adv > off.adv, crit: (!!on.autoCrit && !off.autoCrit) || (!!on.critNear && !off.critNear) };
+  return dice.length || out.plus || out.adv || out.crit ? out : null;
 }
 
 /** Имя умения или заклинания по id. @param {any} rules @param {string} id */

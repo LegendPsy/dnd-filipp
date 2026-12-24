@@ -31,6 +31,12 @@ import { endAct } from './life.js';
 const BASE = 'Враг';
 
 /**
+ * «Другой»: бьём не того, на ком отметка (attack {foe: 'other'}, offers {foe: 'other'}). Кто он, приложение не знает и в
+ * список целей не пишет: важно только, что добавки по отмеченной цели (Метка охотника, Сглаз) к этому удару не идут.
+ */
+export const OTHER = 'other';
+
+/**
  * @typedef {{id:string, n:string, down?:boolean, hp?:{cur:number, max:number}, ac?:number, cond?:string[], kind?:string,
  *   res?:string[], vul?:string[], imm?:string[], surp?:boolean, acted?:boolean}} Foe
  */
@@ -100,7 +106,7 @@ export function foeNew(c, name, more = {}) {
  */
 export function pickFoe(c, want) {
   const st = c.st;
-  if (want === 'new') return foeNew(c).id;
+  if (want === 'new' || want === OTHER) return foeNew(c).id;
   if (want !== undefined) {
     if (typeof want !== 'string') c.no('bad', 'Выберите цель из списка целей боя или добавьте новую');
     const f = foeGet(c, want);
@@ -465,8 +471,8 @@ export function moveCost(sheet, eff) {
 }
 
 /**
- * mark.move {id, foe}: перенести метку (Сглаз, Метка охотника) на новую цель. Можно, только когда у прежней цели
- * 0 хитов (foe.down), ценой eff.foe.move (бонусное действие) и не в тот же ход, когда эффект наложен
+ * mark.move {id, foe, down?}: перенести метку (Сглаз, Метка охотника) на новую цель. Можно, только когда у прежней цели
+ * 0 хитов (foe.down; down: true — отметить это той же командой), ценой eff.foe.move (бонусное действие) и не в тот же ход, когда эффект наложен
  * («в один из следующих ходов»). Длительность и концентрация остаются прежними.
  * @param {Ctx} c @param {any} cmd
  */
@@ -478,6 +484,7 @@ export function markMove(c, cmd) {
   const name = markName(c, a);
   const cost = moveCost(c.sheet(), eff);
   if (!cost) c.no('no-move', `«${name}» на другую цель не переносится`);
+  if (cmd.down && foesOf(st).some((x) => x.id === a.opts.foe && !x.down)) foeDown(c, { foe: a.opts.foe });
   const was = foesOf(st).find((x) => x.id === a.opts.foe);
   if (was && !was.down) c.no('foe-up', `Перенести «${name}» можно, когда у «${was.n}» 0 хитов. Отметьте, что цель упала`, { go: 'foe.down' });
   if (cost !== 'free' && c.fight && st.turn.me && a.opts.r === st.turn.round) c.no('same-turn', `«${name}» переносится в следующий свой ход`, { go: 'turn.end' });
