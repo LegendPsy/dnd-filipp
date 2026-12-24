@@ -117,6 +117,7 @@ export function concAfterRoll(c, e) {
 export function concTidy(c) {
     var _a, _b, _c;
     const st = c.st;
+    dodgeTidy(c);
     if (!st.conc)
         return;
     const sh = c.sheet();
@@ -145,8 +146,16 @@ export function damage(c, cmd) {
     c.resHit = false;
     const gone = c.voidHit;
     c.voidHit = null;
-    if (!type && resHit)
-        n = Math.floor(n / 2);
+    if (!type) {
+        const every = (k) => sh.changes.get(`${k}.all`, undefined, sh.hpOk).length > 0;
+        const half = resHit || every('res');
+        if (half)
+            n = Math.floor(n / 2);
+        if (every('vuln'))
+            n *= 2;
+        if (half !== every('vuln'))
+            res = half ? 'res' : 'vuln';
+    }
     if (type) {
         const form = sh.form && !sh.form.missing ? sh.form : null;
         const ask = askDefense(c, sh, cmd);
@@ -299,18 +308,19 @@ function hurt(c, n, crit, hit = {}) {
     var _a, _b, _c, _d, _e, _f;
     const st = c.st;
     const hp = st.hp;
+    const came = n;
     const t = Math.min(hp.temp, n);
     hp.temp -= t;
     n -= t;
     if (t && !hp.temp)
         endOn(c, 'temp-out');
-    if (n <= 0)
-        return;
     const max = c.sheet().hp.max;
     const before = (_a = hp.cur) !== null && _a !== void 0 ? _a : max;
+    if (n <= 0 && before > 0)
+        return;
     if (before === 0) {
         st.death = { ok: (_c = (_b = st.death) === null || _b === void 0 ? void 0 : _b.ok) !== null && _c !== void 0 ? _c : 0, fail: (_e = (_d = st.death) === null || _d === void 0 ? void 0 : _d.fail) !== null && _e !== void 0 ? _e : 0 };
-        if (n >= max)
+        if (came >= max)
             return die(c, 'massive');
         st.death.fail = Math.min(3, st.death.fail + (crit ? 2 : 1));
         c.emit('death.save', { ok: false, v: 0 });
@@ -414,6 +424,8 @@ function die(c, why) {
     st.hp.cur = 0;
     st.death = { ok: (_b = (_a = st.death) === null || _a === void 0 ? void 0 : _a.ok) !== null && _b !== void 0 ? _b : 0, fail: Math.max((_d = (_c = st.death) === null || _c === void 0 ? void 0 : _c.fail) !== null && _d !== void 0 ? _d : 0, why === 'fails' ? 3 : 0), dead: true };
     breakConc(c, 'dead');
+    if (st.form)
+        formOff(c);
     c.emit('death.dead');
     c.out.dead = why;
     c.dirty();
@@ -441,7 +453,7 @@ export function deathOutcome(c, nat, total, fail) {
         revive(c, 1);
         return;
     }
-    const ok = !fail && total >= 10;
+    const ok = !fail && nat !== 1 && total >= 10;
     if (ok)
         d.ok++;
     else
@@ -450,20 +462,23 @@ export function deathOutcome(c, nat, total, fail) {
     if (d.fail >= 3 && !c.sheet().flags.zeroHold)
         die(c, 'fails');
     else if (d.ok >= 3) {
-        d.stable = true;
-        c.emit('death.stable');
+        steady(c);
     }
     c.dirty();
 }
 export function stabilize(c) {
-    var _a, _b, _c, _d, _e, _f;
+    var _a, _b;
     const st = c.st;
     if ((_a = st.death) === null || _a === void 0 ? void 0 : _a.dead)
         c.no('dead', 'Герой мёртв: вернуть его может только мастер. Если это ошибка нажатия, отмените последний шаг');
     if (((_b = st.hp.cur) !== null && _b !== void 0 ? _b : 1) > 0)
         c.no('awake', 'Герой в сознании: стабилизировать не нужно');
-    st.death = { ok: (_d = (_c = st.death) === null || _c === void 0 ? void 0 : _c.ok) !== null && _d !== void 0 ? _d : 0, fail: (_f = (_e = st.death) === null || _e === void 0 ? void 0 : _e.fail) !== null && _f !== void 0 ? _f : 0, stable: true };
+    steady(c);
+}
+export function steady(c) {
+    c.st.death = { ok: 0, fail: 0, stable: true };
     c.emit('death.stable');
+    c.dirty();
 }
 export function raise(c, cmd) {
     var _a, _b;
@@ -475,7 +490,12 @@ export function raise(c, cmd) {
         c.no('bad', 'Хитов после воскрешения — целое число не меньше 1');
     const max = c.sheet().hp.max;
     st.hp.cur = 0;
-    revive(c, Math.min(max, n));
+    if ((st.exh || 0) >= c.rules.play.exhaustion.death) {
+        st.exh = c.rules.play.exhaustion.death - 1;
+        c.emit('exh', { n: st.exh });
+        c.dirty();
+    }
+    revive(c, Math.min(max, c.sheet().hp.max, n));
     c.out.healed = st.hp.cur;
 }
 function revive(c, hpNow) {
@@ -530,6 +550,8 @@ export function tempBy(c, n) {
         c.no('bad', 'Временные хиты — число не меньше 0');
     const hp = st.form ? st.form.hp : st.hp;
     if (n > hp.temp) {
+        if (hp.temp > 0 && !st.form)
+            endOn(c, 'temp-out');
         hp.temp = n;
         c.emit('hp.temp', { n });
     }
@@ -539,18 +561,18 @@ export function tempBy(c, n) {
 }
 const cname = (id) => { var _a; return `«${(_a = D.CONDITIONS[id]) !== null && _a !== void 0 ? _a : id}»`; };
 export function condAfter(c, before) {
-    var _a, _b;
+    var _a;
     c.dirty();
     const st = c.st;
     const sh = c.sheet();
     const now = new Set(sh.cond);
     if (st.conc && now.has('incapacitated'))
         breakConc(c, 'incapacitated');
-    const dodge = (st.act || []).find((a) => a.id === 'dodge' && a.src === 'basic');
-    if (dodge && (now.has('incapacitated') || ((_a = sh.speed.walk) !== null && _a !== void 0 ? _a : 0) === 0))
-        endAct(c, dodge);
+    dodgeTidy(c);
+    if (st.form && now.has('unconscious') && !c.rules.spells.get(st.form.via))
+        formOff(c);
     if (now.has('unconscious') && !before.has('unconscious')) {
-        for (const it of ((_b = c.h.bag) === null || _b === void 0 ? void 0 : _b.items) || []) {
+        for (const it of ((_a = c.h.bag) === null || _a === void 0 ? void 0 : _a.items) || []) {
             if (!['main', 'off', 'both'].includes(it.eq))
                 continue;
             delete it.eq;
@@ -564,12 +586,24 @@ export function condAfter(c, before) {
     const hp = st.hp;
     if (hp && hp.cur > sh.hp.max)
         hp.cur = sh.hp.max;
+    const fm = st.form ? c.sheet().form : null;
+    if (fm && !fm.missing && st.form.hp.cur > fm.hp.max)
+        st.form.hp.cur = fm.hp.max;
     const after = new Set(c.sheet().cond);
     const on = [...after].filter((x) => !before.has(x));
     const off = [...before].filter((x) => !after.has(x));
     if (on.length || off.length)
         c.out.cond = { on, off };
     c.dirty();
+}
+export const rooted = (sh) => Math.max(0, ...Object.values(sh.speed).map(Number)) === 0;
+function dodgeTidy(c) {
+    const dodge = (c.st.act || []).find((a) => a.id === 'dodge' && a.src === 'basic');
+    if (!dodge)
+        return;
+    const sh = c.sheet();
+    if (sh.cond.includes('incapacitated') || rooted(sh))
+        endAct(c, dodge);
 }
 function fallProne(c) {
     const st = c.st;
@@ -593,7 +627,7 @@ export function condOn(c, cmd) {
     if (cmd.far !== undefined && cmd.id !== 'frightened')
         c.no('bad', 'Видит ли герой источник, важно только для «Испуганного»');
     const before = new Set(sh.cond);
-    st.cond = (st.cond || []).filter((x) => x.id !== cmd.id);
+    st.cond = (st.cond || []).filter((x) => x.id !== cmd.id || (x.src === 'zero' && cmd.src !== 'zero') || (cmd.by && x.by && x.by !== cmd.by));
     const x = { id: cmd.id };
     if (cmd.src)
         x.src = cmd.src;
@@ -619,7 +653,8 @@ export function condOff(c, cmd) {
         return;
     }
     const sh = c.sheet();
-    if (!(st.cond || []).some((x) => x.id === cmd.id)) {
+    const mine = (x) => x.id === cmd.id && (cmd.by === undefined || x.by === cmd.by);
+    if (!(st.cond || []).some(mine)) {
         if (sh.cond.includes(cmd.id)) {
             const by = holders(c, cmd.id);
             c.no('implied', `${cname(cmd.id)} держится, пока на герое ${by.map(cname).join(', ')}. Снимите сначала его`, { go: 'cond' });
@@ -630,8 +665,9 @@ export function condOff(c, cmd) {
         c.no('none', `Состояния ${cname(cmd.id)} на герое нет`);
     }
     const before = new Set(sh.cond);
-    st.cond = st.cond.filter((x) => x.id !== cmd.id);
-    c.emit('cond.off', { id: cmd.id });
+    st.cond = st.cond.filter((x) => !mine(x));
+    if (!st.cond.some((x) => x.id === cmd.id))
+        c.emit('cond.off', { id: cmd.id });
     condAfter(c, before);
 }
 function holders(c, id) {

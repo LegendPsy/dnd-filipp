@@ -2261,6 +2261,7 @@ export const PLAY_SHAPE = {
     offhand: { melee: 'bool', light: 'bool', mainLight: 'bool', dmgMod: 'bool' },
     insp: ['adv', 'reroll'],
     spellsPerTurn: ['bonus-cantrip'],
+    heavy: ['small-dis'],
 };
 function playRec(r, p) {
     const val = (path, v, want) => {

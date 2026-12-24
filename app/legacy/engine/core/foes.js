@@ -357,7 +357,7 @@ export function foeAdv(st, id, row, rules) {
             out.adv.push(1);
             out.why.push(`цель ${name(k)}: преимущество`);
         }
-        if (k === 'prone') {
+        if (k === 'prone' || (k === 'unconscious' && row.range === 'ranged' && !(f.cond || []).includes('prone'))) {
             if (row.range === 'ranged') {
                 out.adv.push(-1);
                 out.why.push('цель сбита с ног: дальнобойная атака с помехой');

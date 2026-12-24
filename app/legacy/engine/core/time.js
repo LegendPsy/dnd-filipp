@@ -3,7 +3,7 @@
 import { actRec, durSecs, durText } from './ctx.js';
 import { walkHero, alwaysPrepared } from '../format/hero.js';
 import { Report } from '../format/check.js';
-import { breakConc, endAct, endOn, formOff, healBy, tempBy } from './life.js';
+import { breakConc, endAct, endOn, formOff, healBy, steady, tempBy } from './life.js';
 import { surgeTurn } from './surge.js';
 import { foesAfterFight } from './foes.js';
 import { PACT_RES } from './derive.js';
@@ -33,7 +33,8 @@ export function tick(c, s) {
             x.left = durText(left - s);
         else {
             st.cond = st.cond.filter((y) => y !== x);
-            c.emit('cond.off', { id: x.id });
+            if (!st.cond.some((y) => y.id === x.id))
+                c.emit('cond.off', { id: x.id });
         }
     }
     if (st.form && durSecs(st.form.left) !== null) {
@@ -130,7 +131,7 @@ export function fightEnd(c) {
     c.dirty();
 }
 export function turnStart(c, cmd = {}) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p;
     const st = c.st;
     if (!st.turn)
         fightStart(c);
@@ -178,9 +179,7 @@ export function turnStart(c, cmd = {}) {
             surgeTurn(c);
     }
     if (((_m = st.hp.cur) !== null && _m !== void 0 ? _m : 1) <= 0 && !st.form && !((_o = st.death) === null || _o === void 0 ? void 0 : _o.dead) && !((_p = st.death) === null || _p === void 0 ? void 0 : _p.stable) && c.sheet().flags.autoStable) {
-        st.death = { ok: (_r = (_q = st.death) === null || _q === void 0 ? void 0 : _q.ok) !== null && _r !== void 0 ? _r : 0, fail: (_t = (_s = st.death) === null || _s === void 0 ? void 0 : _s.fail) !== null && _t !== void 0 ? _t : 0, stable: true };
-        c.emit('death.stable');
-        c.dirty();
+        steady(c);
     }
 }
 export function secondWhy(c) {
@@ -224,12 +223,14 @@ export function timePass(c, cmd) {
     tick(c, cmd.min * 60);
 }
 function canRest(c) {
-    var _a, _b;
+    var _a, _b, _c, _d;
     if (c.st.turn)
         c.no('fight', 'В бою не отдохнуть. Сначала закончите бой', { go: 'fight.end' });
     if ((_a = c.st.death) === null || _a === void 0 ? void 0 : _a.dead)
         c.no('dead', 'Герой мёртв: вернуть его может только мастер. Если это ошибка нажатия, отмените последний шаг');
-    if (((_b = c.st.hp.cur) !== null && _b !== void 0 ? _b : 1) <= 0)
+    if (((_b = c.st.hp.cur) !== null && _b !== void 0 ? _b : 1) <= 0 && ((_c = c.st.death) === null || _c === void 0 ? void 0 : _c.stable))
+        c.no('zero', 'Стабилизированный герой сам очнётся с 1 хитом через 1к4 часа. Когда мастер скажет, что он очнулся, впишите лечение на 1 хит и отдыхайте', { go: 'hp.heal' });
+    if (((_d = c.st.hp.cur) !== null && _d !== void 0 ? _d : 1) <= 0)
         c.no('zero', 'Отдых даёт силы, только если хитов хотя бы 1. Сначала вылечите героя', { go: 'hp.heal' });
 }
 export function restShort(c, cmd) {

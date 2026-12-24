@@ -110,10 +110,11 @@ function concCheck(ctx, tell) {
     done(ctx.play({ t: 'conc.check' }, done));
 }
 function condItem(ctx, c) {
-    var _a;
+    var _a, _b;
+    const twin = (((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.cond) || []).filter((x) => x.id === c.id).length > 1;
     const it = {
-        key: `cond:${c.id}`, grp: c.id === 'invisible' ? 'good' : 'bad', n: CONDITIONS[(c.id)] || c.id, ref: `cond:${c.id}`,
-        ic: 'cond', gist: condGist[c.id] || '', left: leftShort(c.left), what: ((_a = conditionTexts[c.id]) === null || _a === void 0 ? void 0 : _a.s) || '',
+        key: `cond:${c.id}${twin ? `:${c.by}` : ''}`, grp: c.id === 'invisible' ? 'good' : 'bad', n: CONDITIONS[(c.id)] || c.id, ref: `cond:${c.id}`,
+        ic: 'cond', gist: condGist[c.id] || '', left: leftShort(c.left), what: ((_b = conditionTexts[c.id]) === null || _b === void 0 ? void 0 : _b.s) || '',
         facts: [leftShort(c.left) ? leftWords(c.left) : '', c.by ? `от чего: ${c.by}` : ''].filter(Boolean), acts: [],
     };
     if (c.id === 'prone') {
@@ -124,7 +125,7 @@ function condItem(ctx, c) {
             } });
     }
     if (c.src !== 'zero') {
-        it.acts.push({ n: 'Снять', run: (tell) => { const r = ctx.play({ t: 'cond.off', id: c.id }); tell(r.no ? r.no.n : `«${it.n}» снято.`); } });
+        it.acts.push({ n: 'Снять', run: (tell) => { const r = ctx.play({ t: 'cond.off', id: c.id, ...(c.by ? { by: c.by } : {}) }); tell(r.no ? r.no.n : `«${it.n}» снято.`); } });
     }
     return it;
 }

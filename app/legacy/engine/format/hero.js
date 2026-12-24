@@ -1214,9 +1214,10 @@ function state(r, hero, rules, w) {
             continue;
         if (!(c.id in D.CONDITIONS) || c.id === 'exhaustion')
             r.add(p, `состояния «${c.id}» нет (истощение — state.exh)`);
-        if (seen.has(c.id))
+        const key = `${c.id}|${c.src === 'zero' ? 'zero' : ''}|${c.by || ''}`;
+        if (seen.has(key))
             r.add(p, `«${c.id}» уже есть`);
-        seen.add(c.id);
+        seen.add(key);
     }
     if (s.exh !== undefined && !(isInt(s.exh) && s.exh >= 0 && s.exh <= 6))
         r.add('state.exh', 'истощение 0–6');

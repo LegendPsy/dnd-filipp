@@ -426,7 +426,7 @@ export function d20Total(e) {
     if (e.dc !== undefined)
         e.ok = e.total >= e.dc;
 }
-function condWhy(sh) {
+export function condWhy(sh) {
     const names = sh.cond.filter((c) => c !== 'incapacitated').map((c) => { var _a; return (_a = D.CONDITIONS[c]) === null || _a === void 0 ? void 0 : _a.toLowerCase(); });
     return names.length ? names.join(', ') : D.CONDITIONS.incapacitated.toLowerCase();
 }

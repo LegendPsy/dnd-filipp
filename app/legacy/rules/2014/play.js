@@ -8,4 +8,5 @@ export const play = {
     offhand: { melee: true, light: true, mainLight: true, dmgMod: false },
     insp: 'adv',
     spellsPerTurn: 'bonus-cantrip',
+    heavy: 'small-dis',
 };

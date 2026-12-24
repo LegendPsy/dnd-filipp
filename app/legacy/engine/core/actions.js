@@ -5,9 +5,9 @@ import * as D from '../format/dict.js';
 import { average } from '../format/formula.js';
 import { castOf, onClassList } from '../format/hero.js';
 import { slotOwn, ritualOf, quickRitual, longCast, QUICK_RITUAL } from './ritual.js';
-import { actRec, d20Total, durSecs, durText } from './ctx.js';
+import { actRec, condWhy, d20Total, durSecs, durText } from './ctx.js';
 import { PACT_RES, attunedCount, inspReroll } from './derive.js';
-import { bodyResOff, breakConc, concAfterRoll, condOff, damage, endAct, endOn, exhTo, formOff, healBy, tempBy } from './life.js';
+import { bodyResOff, breakConc, concAfterRoll, condAfter, condOff, damage, endAct, endOn, exhTo, formOff, healBy, rooted, tempBy } from './life.js';
 import { BODY_GO, bodyBasic, bodySpell, bodyWords } from './forms.js';
 import { summonPlan, summonCast, touchBy } from './summons.js';
 import { rollDie } from './dice.js';
@@ -44,7 +44,7 @@ function alive(c) {
         c.no('zero', 'Герой без сознания: сейчас только спасброски от смерти', { go: 'roll.death' });
 }
 export function addAct(c, a) {
-    var _b, _c;
+    var _b, _c, _e, _f, _g;
     const st = c.st;
     if (a.left === 'next-turn-end')
         a = { ...a, opts: { ...(a.opts || {}), r: (_c = (_b = st.turn) === null || _b === void 0 ? void 0 : _b.round) !== null && _c !== void 0 ? _c : 0 } };
@@ -52,6 +52,9 @@ export function addAct(c, a) {
     if (kin)
         for (const x of (st.act || []).filter((x) => x.id !== a.id && kin.includes(x.id)))
             endAct(c, x);
+    const eff = (_e = actRec(c.rules, a)) === null || _e === void 0 ? void 0 : _e.eff;
+    const conds = !!(((_f = eff === null || eff === void 0 ? void 0 : eff.cond) === null || _f === void 0 ? void 0 : _f.length) || ((_g = eff === null || eff === void 0 ? void 0 : eff.pick) === null || _g === void 0 ? void 0 : _g.some((w) => w.cond)));
+    const before = conds ? new Set(c.sheet().cond) : null;
     st.act = (st.act || []).filter((x) => !(x.id === a.id && x.src === a.src));
     const x = {};
     for (const [k, v] of Object.entries(a))
@@ -62,6 +65,8 @@ export function addAct(c, a) {
     c.dirty();
     if (a.id === 'rage')
         recharge(c, ['rage']);
+    if (before)
+        condAfter(c, before);
 }
 function capEff(c, r, owner, more) {
     var _b;
@@ -2007,6 +2012,8 @@ export function attack(c, cmd) {
         c.no('bad', 'Метают только оружие');
     if (mode === 'hit') {
         alive(c);
+        if (sh.cond.includes('incapacitated'))
+            c.no('incapacitated', `Сейчас нельзя атаковать: ${condWhy(sh)}. Снимите состояние, когда оно закончится`, { go: 'cond' });
         charmedBy(c, (_l = cmd.vs) !== null && _l !== void 0 ? _l : foeRec === null || foeRec === void 0 ? void 0 : foeRec.n);
         if (row.kind === 'weapon') {
             if (row.away)
@@ -2096,13 +2103,19 @@ export function attack(c, cmd) {
             else if (!t.me)
                 c.spend('reaction');
             else {
-                if ((((_t = t.used) === null || _t === void 0 ? void 0 : _t.atk) || 0) > 0)
+                if ((((_t = t.used) === null || _t === void 0 ? void 0 : _t.atk) || 0) > 0) {
+                    if (row.one && (t.used.one || []).includes(row.uid))
+                        c.no('loading', `«${row.n}» ${row.one === 'net' ? 'бросают один раз за действие' : 'стреляет один раз за действие: его надо перезарядить'}. Оставшуюся атаку сделайте другим оружием`, { go: 'attack' });
                     t.used.atk--;
+                }
                 else {
                     c.spend('action');
                     const per = form ? Math.max(multiCount(c, form), sh.attacksPerAction) : sh.attacksPerAction;
                     st.turn.used.atk = per - 1;
+                    delete st.turn.used.one;
                 }
+                if (row.one)
+                    st.turn.used.one = [...(st.turn.used.one || []), row.uid];
                 if (row.moreAtk && !(st.turn.used.more || []).includes(row.with)) {
                     st.turn.used.atk = (st.turn.used.atk || 0) + row.moreAtk;
                     st.turn.used.more = [...(st.turn.used.more || []), row.with];
@@ -2623,6 +2636,8 @@ export function use(c, cmd) {
     }
     if (!view && !basic)
         c.no('none', 'Такого умения у героя нет');
+    if ((basic === null || basic === void 0 ? void 0 : basic.id) === 'dodge' && rooted(sh) && !sh.cond.includes('incapacitated'))
+        c.no('speed', 'Скорость 0: Уклонение сейчас ничего не даст. Сначала верните себе скорость', { go: 'cond' });
     if ((view === null || view === void 0 ? void 0 : view.recharge) && !view.recharge.ready)
         c.no('recharge', `«${view.n}» ещё не готово: в начале вашего хода бросается к6, на ${view.recharge.at}–6 оно вернётся. Короткий отдых возвращает его сразу`);
     if ((basic === null || basic === void 0 ? void 0 : basic.id) === 'ready')
@@ -3199,6 +3214,12 @@ function formPick(c, raw, view, id) {
     if (((_h = x.speed) === null || _h === void 0 ? void 0 : _h.fly) && !f.fly)
         c.no('form-fly', 'Зверя с полётом можно с 8 уровня');
 }
+function formFull(c) {
+    c.dirty();
+    const f = c.sheet().form;
+    if (f && !f.missing)
+        c.st.form.hp.cur = Math.min(c.st.form.hp.cur, f.hp.max);
+}
 function enterForm(c, raw, view, id) {
     var _b, _c;
     const x = c.rules.creatures.get(id);
@@ -3210,7 +3231,7 @@ function enterForm(c, raw, view, id) {
     c.st.form = f;
     bodyResOff(c, id);
     c.emit('form.in', { creature: id });
-    c.dirty();
+    formFull(c);
 }
 export function spellFormPick(c, rec, id) {
     var _b, _c, _e, _f;
@@ -3241,7 +3262,7 @@ export function spellFormEnter(c, rec, id) {
     c.st.form = { id, via: rec.id, hp: { cur: hp, temp: 0 } };
     bodyResOff(c, id);
     c.emit('form.in', { creature: id });
-    c.dirty();
+    formFull(c);
 }
 export function formEnter(c, cmd) {
     use(c, { t: 'use', act: cmd.via, opts: { creature: cmd.creature } });
