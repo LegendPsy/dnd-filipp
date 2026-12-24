@@ -74,7 +74,7 @@ const BOOK = {
   'war-priest': { grant: 'weapon', n: 1 },
   // Душа мщения (PHB): рукопашная атака оружием по цели Клятвы вражды
   'soul-of-vengeance': { grant: 'melee-weapon', n: 1 },
-  'glorious-defense': { grant: 'weapon', n: 1 }, 'horde-breaker': { grant: 'weapon', n: 1 }, 'slayers-counter': { grant: 'weapon', n: 1 },
+  'glorious-defense': { grant: 'weapon', n: 1 }, 'horde-breaker': { grant: 'weapon', n: 1 }, 'giant-killer': { grant: 'weapon', n: 1 }, 'dread-ambusher': { grant: 'weapon', n: 1, dmg: true }, 'sudden-strike': { grant: 'weapon', n: 1 }, 'slayers-counter': { grant: 'weapon', n: 1 },
   // Охотник (PHB): Залп — дальнобойная атака по каждой цели в 10 футах от точки; Вихревая атака — рукопашная по каждому в 5 футах
   volley: { grant: 'ranged-weapon', n: 'n' }, 'whirlwind-attack': { grant: 'melee', n: 'n' },
   'frenzy-attack': { grant: 'melee-weapon', n: 1 }, retaliation: { grant: 'melee-weapon', n: 1 },

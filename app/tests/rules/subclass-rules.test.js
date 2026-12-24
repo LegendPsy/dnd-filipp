@@ -369,3 +369,358 @@ test('Неживые рабы (PHB): ещё один поднятый, хиты 
   assert.equal(s[0].hp.max, 13 + 6);
   assert.equal(s[0].attacks[0].dmg[0].d, '1d6 + 5', '1к6 + 2 и мастерство 3');
 });
+
+// ——— следопыт ———
+
+test('Угроза из засады (XGE): одна атака с +1к8 и +10 футов только до конца хода', () => {
+  const h = hero('ranger', 3, 'gloom-stalker', { items: [['longsword', 'main']] });
+  const r = run(h, [...FIGHT, { t: 'use', act: 'dread-ambusher' }]);
+  assert.equal(r.out.use.rolls.length, 0, 'урон бросается только после попадания');
+  assert.equal(r.hero.state.turn.used.grant.n, 1);
+  assert.equal(derive(r.hero, rules).speed.walk, derive(h, rules).speed.walk + 10);
+  assert.equal(derive(run(r.hero, [{ t: 'turn.end' }]).hero, rules).speed.walk, derive(h, rules).speed.walk);
+});
+
+test('Теневой взор (XGE): тёмное зрение 60 футов, а у кого есть, на 30 дальше', () => {
+  const h = hero('ranger', 3, 'gloom-stalker');
+  assert.equal(derive(h, rules).senses.darkvision, 90, 'дварф: 60 + 30');
+  const man = structuredClone(h);
+  man.build.race = 'human';
+  delete man.build.sub;
+  assert.equal(derive(man, rules).senses.darkvision, 60);
+});
+
+test('Планарный воин (XGE): кость только при попадании по выбранной цели, один раз и до конца хода', () => {
+  const h = run(hero('ranger', 3, 'horizon-walker', { items: [['longsword', 'main']] }), [...FIGHT, { t: 'use', act: 'planar-warrior', opts: { foe: 'new' } }]);
+  assert.equal(h.out.use.rolls.length, 0);
+  const foe = h.hero.state.act.find((/** @type {any} */ a) => a.id === 'planar-warrior').opts.foe;
+  assert.ok(offer(h.hero, { t: 'my-hit', with: 'longsword', foe }, 'planar-warrior-hit')?.can);
+  assert.ok(!on(run(h.hero, [{ t: 'use', act: 'planar-warrior-hit' }]).hero, 'planar-warrior'));
+  assert.ok(!on(run(h.hero, [{ t: 'turn.end' }]).hero, 'planar-warrior'));
+});
+
+test('Спектральная защита и Растворение в рое: сопротивление только этому урону, реакцией', () => {
+  const taken = (/** @type {any} */ h, /** @type {any} */ more) => run(h, [{ t: 'hp.damage', n: 20, type: 'fire', ...more }]);
+  const h = run(hero('ranger', 15, 'horizon-walker'), [{ t: 'fight.start' }]).hero;
+  const a = taken(h, { dodge: true, by: 'spectral-defense' });
+  assert.equal(a.out.taken, 10);
+  assert.ok(a.hero.state.turn.used.reaction);
+  assert.equal(taken(a.hero, {}).out.taken, 20, 'следующий урон уже целиком');
+  const s = hero('ranger', 15, 'swarmkeeper');
+  const b = taken(s, { dodge: true, by: 'swarming-dispersal' });
+  assert.equal(b.out.taken, 10);
+  assert.equal(derive(b.hero, rules).res['swarming-dispersal'].left, derive(s, rules).res['swarming-dispersal'].max - 1);
+});
+
+test('Собранный рой (TCE): один способ за ход; с 11 уровня перенос даёт укрытие до следующего хода', () => {
+  const h = run(hero('ranger', 11, 'swarmkeeper', { items: [['longsword', 'main']] }), FIGHT).hero;
+  const ac = derive(h, rules).ac;
+  const r = run(h, [{ t: 'use', act: 'gathered-swarm-cover' }]).hero;
+  assert.equal(derive(r, rules).ac, ac + 2);
+  assert.ok(no(r, { t: 'use', act: 'gathered-swarm-bite' }));
+  const next = run(r, [{ t: 'turn.end' }, { t: 'turn.start' }]).hero;
+  assert.equal(derive(next, rules).ac, ac);
+  assert.equal(no(next, { t: 'use', act: 'gathered-swarm-bite' }), undefined);
+});
+
+test('Подкрепление фей (TCE): «Призыв духа феи» можно без концентрации, тогда на минуту', () => {
+  const h = hero('ranger', 11, 'fey-wanderer');
+  const creature = 'fey-spirit-fuming';
+  const cast = (/** @type {any} */ opts) => run(h, [{ t: 'cast', spell: 'summon-fey', via: 'res', opts: { creature, ...opts } }]).hero;
+  assert.equal(cast({}).state.conc?.id, 'summon-fey');
+  const r = cast({ with: ['fey-reinforcements'] });
+  assert.equal(r.state.conc ?? null, null);
+  assert.equal(derive(r, rules).sum.length, 1);
+  assert.equal(derive(run(r, [{ t: 'time.pass', min: 1 }]).hero, rules).sum.length, 0);
+});
+
+test('Дрейк (FTD): с 7 уровня герой устойчив к урону сущности, пока дрейк рядом', () => {
+  const h = hero('ranger', 7, 'drakewarden', { picks: { 'draconic-gift-lang': ['draconic'] } });
+  const r = run(h, [{ t: 'use', act: 'drake-companion', opts: { pick: { 'drake-essence-7': 'drake7-fire' } } }]).hero;
+  assert.ok(derive(r, rules).defense.res.includes('fire'));
+});
+
+// ——— плут ———
+
+test('Скрытая атака и «раз в ход»: в чужой ход снова можно (провоцированная атака)', () => {
+  const h = run(hero('rogue', 5, 'thief', { items: [['shortsword', 'main']] }), [...FIGHT, { t: 'use', act: 'sneak-attack' }]).hero;
+  assert.ok(no(h, { t: 'use', act: 'sneak-attack' }));
+  assert.equal(no(run(h, [{ t: 'turn.end' }]).hero, { t: 'use', act: 'sneak-attack' }), undefined);
+});
+
+test('Внезапный удар (XGE): ещё одна атака бонусным действием и вторая Скрытая атака', () => {
+  const h = run(hero('rogue', 17, 'scout', { items: [['shortsword', 'main']] }), [...FIGHT, { t: 'use', act: 'sneak-attack' }, { t: 'use', act: 'sudden-strike' }]).hero;
+  assert.ok(h.state.turn.used.bonus && h.state.turn.used.grant.n === 1);
+  const r = run(h, [{ t: 'use', act: 'sudden-strike-sneak' }]);
+  assert.equal(r.hero.log.find((/** @type {any} */ x) => x.id === r.out.use.rolls[0]).dice.length, 9);
+  assert.ok(!act(r.hero, 'sudden-strike-sneak'));
+});
+
+test('Мастер засад (XGE): преимущество на атаки по первой цели до начала следующего хода', () => {
+  const h = run(hero('rogue', 13, 'scout'), [...FIGHT, { t: 'use', act: 'ambush-master', opts: { foe: 'new' } }]).hero;
+  assert.ok(on(h, 'ambush-master') && no(h, { t: 'use', act: 'ambush-master', opts: { foe: 'new' } }));
+  assert.ok(on(run(h, [{ t: 'turn.end' }]).hero, 'ambush-master'));
+  assert.ok(!on(run(h, [{ t: 'turn.end' }, { t: 'turn.start' }]).hero, 'ambush-master'));
+});
+
+test('Взгляд на слабость (XGE): +3к6 только цели Проницательного боя, раз в ход', () => {
+  const h = run(hero('rogue', 17, 'inquisitive', { items: [['shortsword', 'main']] }), [...FIGHT, { t: 'use', act: 'insightful-fighting', opts: { foe: 'new' } }]).hero;
+  const foe = h.state.act.find((/** @type {any} */ a) => a.id === 'insightful-fighting').opts.foe;
+  assert.ok(offer(h, { t: 'my-hit', with: 'shortsword', foe }, 'eye-for-weakness')?.can);
+  assert.ok(no(run(h, [{ t: 'use', act: 'eye-for-weakness' }]).hero, { t: 'use', act: 'eye-for-weakness' }));
+});
+
+test('Безделушки души (TCE): сначала ни одной, даёт реакция; пока есть, преимущество; Друг смерти даёт одну после отдыха', () => {
+  const h = hero('rogue', 9, 'phantom');
+  const left = (/** @type {any} */ x) => derive(x, rules).res['soul-trinkets'].left;
+  const adv = (/** @type {any} */ x) => derive(x, rules).changes.byKey.has('adv.save-con');
+  assert.equal(left(h), 0);
+  assert.ok(!adv(h));
+  const one = run(h, [{ t: 'use', act: 'soul-trinket' }]).hero;
+  assert.equal(left(one), 1);
+  assert.ok(adv(one));
+  assert.equal(left(run(one, [{ t: 'rest.long' }]).hero), 1, 'отдых их не прибавляет и не убирает');
+  const zero = run(one, [{ t: 'use', act: 'soul-trinket-question' }]).hero;
+  assert.equal(left(zero), 0);
+  assert.ok(!adv(zero));
+  const four = run(h, Array.from({ length: 4 }, () => ({ t: 'use', act: 'soul-trinket' }))).hero;
+  assert.equal(left(four), 4);
+  assert.ok(no(four, { t: 'use', act: 'soul-trinket' }), 'не больше бонуса мастерства');
+  assert.equal(left(run(hero('rogue', 17, 'phantom'), [{ t: 'rest.long' }]).hero), 1);
+});
+
+test('Психическая завеса (TCE): спадает, когда нанёс урон; призванные и лечение её не трогают', () => {
+  const h = run(hero('rogue', 13, 'soulknife', { items: [['shortsword', 'main']] }), [...FIGHT, { t: 'use', act: 'psychic-veil' }]).hero;
+  assert.ok(on(h, 'psychic-veil'));
+  assert.ok(on(run(h, [{ t: 'hp.damage', n: 3 }]).hero, 'psychic-veil'), 'полученный урон не в счёт');
+  assert.ok(!on(run(h, [{ t: 'use', act: 'sneak-attack' }]).hero, 'psychic-veil'));
+});
+
+test('Раздирание разума и Самонаводящиеся удары (TCE): только Психическими клинками, обоими', () => {
+  const h = run(hero('rogue', 17, 'soulknife', { items: [['shortsword', 'main']] }), FIGHT).hero;
+  for (const w of ['psychic-blade', 'psychic-blade-bonus']) {
+    assert.ok(offer(h, { t: 'my-hit', with: w }, 'rend-mind')?.can, w);
+    assert.ok(offer(h, { t: 'miss', with: w }, 'homing-strikes'), w);
+  }
+  assert.ok(!offer(h, { t: 'my-hit', with: 'shortsword' }, 'rend-mind'));
+});
+
+test('Магическая засада (PHB): заклинание со спасброском, цель с помехой', () => {
+  const h = hero('rogue', 9, 'arcane-trickster');
+  h.build.lv.push({ cls: 'wizard', hp: 'avg', picks: { 'wizard-cantrips': ['acid-splash'] } });
+  const cast = (/** @type {string} */ spell) => apply(h, { t: 'cast', spell, opts: { with: ['magical-ambush'] } }, rules, { src: () => 0 });
+  assert.deepEqual(cast('acid-splash').out.cast?.alter, [{ k: 'save.dis', v: 1 }], JSON.stringify(cast('acid-splash').no));
+  assert.equal(cast('mage-hand').no?.code, 'with-if', 'без спасброска не подходит');
+});
+
+// ——— чародей ———
+
+test('Псионическое чародейство (TCE): за единицы чародейства материальный компонент не нужен', () => {
+  const h = hero('sorcerer', 7, 'aberrant-mind');
+  const cast = (/** @type {any} */ more) => no(h, { t: 'cast', spell: 'summon-aberration', slot: 4, opts: { creature: 'aberrant-spirit-eyes' }, ...more });
+  assert.equal(cast({})?.need?.field, 'comp');
+  assert.equal(cast({ via: 'alt' }), undefined);
+});
+
+test('Крылья Божественной души и Мрачная форма (XGE) кончаются у недееспособного', () => {
+  for (const [n, sub, id] of /** @type {[number, string, string][]} */ ([[14, 'divine-soul', 'otherworldly-wings'], [18, 'shadow-magic', 'umbral-form']])) {
+    const h = run(hero('sorcerer', n, sub), [{ t: 'use', act: id }]).hero;
+    assert.ok(on(h, id));
+    assert.ok(!on(run(h, [{ t: 'cond.on', id: 'stunned' }]).hero, id));
+  }
+});
+
+test('Душа ветра (XGE): пока другие летят, своя скорость полёта 30', () => {
+  const h = hero('sorcerer', 18, 'storm-sorcery');
+  assert.equal(derive(h, rules).speed.fly, 60);
+  assert.equal(derive(run(h, [{ t: 'use', act: 'wind-soul' }]).hero, rules).speed.fly, 30);
+});
+
+test('Лунное усиление (DSotDQ): преимущество полнолуния только в своём свете', () => {
+  const h = hero('sorcerer', 14, 'lunar-sorcery');
+  h.state.modes = { 'lunar-phase': 'full' };
+  const adv = (/** @type {any} */ x) => derive(x, rules).changes.byKey.has('adv.skill-perception');
+  assert.ok(!adv(h));
+  assert.ok(adv(run(h, [{ t: 'use', act: 'lunar-empowerment-light' }]).hero));
+});
+
+// ——— колдун ———
+
+test('Туманный побег (PHB): невидимость до начала хода, своей атаки или заклинания', () => {
+  const h = run(hero('warlock', 6, 'archfey', { items: [['dagger', 'main']] }), [{ t: 'fight.start' }, { t: 'use', act: 'misty-escape' }]).hero;
+  assert.ok(derive(h, rules).cond.includes('invisible'));
+  const own = run(hero('warlock', 6, 'archfey', { items: [['dagger', 'main']] }), [...FIGHT, { t: 'use', act: 'misty-escape' }, { t: 'attack', with: 'dagger' }], [10]).hero;
+  assert.ok(!on(own, 'misty-escape'));
+});
+
+test('Палящее возмездие (XGE) и Вызов смерти (SCAG): работают при 0 хитов', () => {
+  for (const [n, sub, id, hp] of /** @type {[number, string, string, (sh: any) => number][]} */ ([
+    [14, 'celestial', 'searing-vengeance', (sh) => Math.floor(sh.hp.max / 2)], [6, 'undying', 'defy-death', (sh) => 1 + sh.mod.con]])) {
+    const h = hero('warlock', n, sub);
+    h.state.hp.cur = 5;
+    const down = run(h, [{ t: 'hp.damage', n: 5 }]).hero;
+    const up = run(down, [{ t: 'use', act: id }]).hero;
+    assert.equal(up.state.hp.cur, hp(derive(h, rules)), id);
+    assert.ok(!derive(up, rules).cond.includes('unconscious'), id);
+  }
+});
+
+test('Некротическая оболочка (VRGR): вместо 0 хитов один, и степень истощения', () => {
+  const h = hero('warlock', 10, 'undead');
+  h.state.hp.cur = 5;
+  const up = run(h, [{ t: 'hp.damage', n: 5 }, { t: 'use', act: 'necrotic-husk' }]).hero;
+  assert.equal(up.state.hp.cur, 1);
+  assert.equal(up.state.exh, 1);
+});
+
+test('Воин проклятий (XGE): Харизма к оружию без «двуручного»; двуручным только с Договором клинка', () => {
+  const o = { score: { str: 8, dex: 10, cha: 18 }, items: [['longsword', 'main'], ['greatsword'], ['hand-crossbow']] };
+  const ab = (/** @type {any} */ h) => Object.fromEntries(derive(h, rules).attacks.filter((/** @type {any} */ a) => a.kind === 'weapon').map((/** @type {any} */ a) => [a.with, a.ab]));
+  assert.deepEqual(ab(hero('warlock', 3, 'hexblade', o)), { longsword: 'spell', greatsword: 'str', 'hand-crossbow': 'spell' });
+  assert.equal(ab(hero('warlock', 3, 'hexblade', { ...o, picks: { 'pact-boon': 'pact-of-the-blade' } })).greatsword, 'spell');
+});
+
+test('Проклятие Ведьмовского клинка (XGE): кончается у недееспособного; с 14 уровня переходит с умершей цели', () => {
+  const curse = [{ t: 'fight.start' }, { t: 'foe.add' }, { t: 'foe.add' }, { t: 'turn.start' }, { t: 'use', act: 'hexblades-curse', opts: { foe: 'f1' } }];
+  const h = run(hero('warlock', 14, 'hexblade'), curse).hero;
+  assert.ok(!on(run(h, [{ t: 'cond.on', id: 'stunned' }]).hero, 'hexblades-curse'));
+  assert.ok(no(h, { t: 'mark.move', id: 'hexblades-curse', foe: 'f2' }), 'пока цель жива, не переносится');
+  const moved = run(h, [{ t: 'foe.down', foe: 'f1' }, { t: 'mark.move', id: 'hexblades-curse', foe: 'f2' }]).hero;
+  assert.equal(moved.state.act.find((/** @type {any} */ a) => a.id === 'hexblades-curse').opts.foe, 'f2');
+  const low = run(hero('warlock', 13, 'hexblade'), [...curse, { t: 'foe.down', foe: 'f1' }]).hero;
+  assert.equal(no(low, { t: 'mark.move', id: 'hexblades-curse', foe: 'f2' })?.code, 'no-move');
+});
+
+test('Хватающие щупальца (TCE) и Фокусированный вызов (PHB): урон не прерывает концентрацию на своём заклинании', () => {
+  const keep = (/** @type {any} */ h, /** @type {string} */ spell) => {
+    h.state.conc = { id: spell };
+    return !!run(h, [{ t: 'hp.damage', n: 4 }], [1]).hero.state.conc;
+  };
+  assert.ok(keep(hero('warlock', 10, 'fathomless'), 'evards-black-tentacles'));
+  assert.ok(!keep(hero('warlock', 10, 'fathomless'), 'hex'));
+  assert.ok(keep(hero('wizard', 10, 'school-of-conjuration'), 'web'));
+  assert.ok(!keep(hero('wizard', 10, 'school-of-conjuration'), 'haste'));
+  const thp = run(hero('warlock', 10, 'fathomless'), [{ t: 'use', act: 'grasping-tentacles' }]).hero;
+  assert.equal(thp.state.hp.temp, 10);
+});
+
+// ——— волшебник ———
+
+test('Безопасное перемещение (PHB): возвращается после заклинания вызова 1 круга и выше', () => {
+  const h = hero('wizard', 6, 'school-of-conjuration');
+  h.state.book = { wizard: ['fog-cloud', 'shield'] };
+  h.state.prep = { wizard: ['fog-cloud', 'shield'] };
+  const used = run(h, [{ t: 'use', act: 'benign-transposition' }]).hero;
+  assert.ok(no(used, { t: 'use', act: 'benign-transposition' }));
+  assert.ok(no(run(used, [{ t: 'cast', spell: 'shield', slot: 1 }]).hero, { t: 'use', act: 'benign-transposition' }), 'ограждение не возвращает');
+  assert.equal(no(run(used, [{ t: 'cast', spell: 'fog-cloud', slot: 1 }]).hero, { t: 'use', act: 'benign-transposition' }), undefined);
+});
+
+test('Эксперт прорицания (PHB): ячейка ниже круга прорицания и не выше 5', () => {
+  const h = hero('wizard', 13, 'school-of-divination');
+  h.state.slots = { ...(h.state.slots || {}), used: { 1: 1, 2: 1, 6: 1 } };
+  const o = offer(h, { t: 'cast', spell: 'detect-thoughts', slot: 2 }, 'expert-divination');
+  assert.deepEqual(o?.need?.from, [1]);
+  assert.ok(!offer(h, { t: 'cast', spell: 'detect-magic', slot: 1 }, 'expert-divination'), 'с 2 круга');
+  assert.equal(no(h, { t: 'use', act: 'expert-divination', opts: { lvl: 7, slot: 6 } })?.code, 'bad');
+  assert.equal(run(h, [{ t: 'use', act: 'expert-divination', opts: { lvl: 2, slot: 1 } }]).hero.state.slots.used[1], undefined);
+});
+
+test('Знамение (PHB): в бою раз в ход', () => {
+  const h = run(hero('wizard', 14, 'school-of-divination'), [{ t: 'use', act: 'portent-roll' }, ...FIGHT], [7, 7, 7]).hero;
+  const one = run(h, [{ t: 'use', act: 'portent-self', opts: { v: 7 } }, { t: 'roll.check', ab: 'str' }]).hero;
+  assert.equal(no(one, { t: 'use', act: 'portent', opts: { v: 7 } })?.code, 'once');
+  assert.equal(no(run(one, [{ t: 'turn.end' }]).hero, { t: 'use', act: 'portent', opts: { v: 7 } }), undefined);
+});
+
+test('Третий глаз (PHB): одно на выбор', () => {
+  const h = hero('wizard', 10, 'school-of-divination');
+  h.build.race = 'human';
+  delete h.build.sub;
+  assert.equal(no(h, { t: 'use', act: 'the-third-eye' })?.need?.field, 'way');
+  const see = (/** @type {string} */ way) => derive(run(h, [{ t: 'use', act: 'the-third-eye', opts: { way } }]).hero, rules).senses?.darkvision ?? 0;
+  assert.equal(see('dark'), 60);
+  assert.equal(see('read'), 0);
+});
+
+test('Всплеск мощи (XGE): сначала пусто, после долгого отдыха ровно один, Контрзаклинание прибавляет', () => {
+  const left = (/** @type {any} */ h) => derive(h, rules).res['power-surge'].left;
+  const h = hero('wizard', 6, 'war-magic', { score: { int: 16 } });
+  assert.equal(left(h), 0);
+  const store = { t: 'use', act: 'power-surge-store' };
+  const three = run(h, [store, store, store]).hero;
+  assert.equal(left(three), 3);
+  assert.ok(no(three, store), 'не больше Интеллекта');
+  assert.equal(left(run(three, [{ t: 'rest.long' }]).hero), 1);
+});
+
+test('Магическое отражение (XGE): +4 к проваленному спасброску', () => {
+  const h = hero('wizard', 2, 'war-magic');
+  const r = run(h, [{ t: 'roll.save', ab: 'str', dc: 15 }], [5]);
+  const e = r.hero.log.at(-1);
+  const after = run(r.hero, [{ t: 'use', act: 'arcane-deflection-save', opts: { roll: e.id } }]).hero.log.find((/** @type {any} */ x) => x.id === e.id);
+  assert.equal(after.total, e.total + 4);
+});
+
+test('Вероятное будущее (EGW): степень истощения сразу', () => {
+  assert.equal(run(hero('wizard', 14, 'chronurgy-magic'), [{ t: 'use', act: 'convergent-future' }]).hero.state.exh, 1);
+});
+
+test('Горизонт событий (EGW): при включении никого не жжёт, враг в начале хода; Управление тяжестью: легче или тяжелее', () => {
+  const h = hero('wizard', 14, 'graviturgy-magic');
+  const r = run(h, [{ t: 'use', act: 'event-horizon' }]);
+  assert.ok(!r.events.some((/** @type {any} */ e) => e.t === 'roll' && e.kind === 'dmg'));
+  assert.equal(act(r.hero, 'event-horizon-pull')?.save.half, true);
+  const fast = run(h, [{ t: 'use', act: 'adjust-density', opts: { self: true, way: 'light' } }]).hero;
+  assert.equal(derive(fast, rules).speed.walk, derive(h, rules).speed.walk + 10);
+});
+
+test('Песнь клинка (TCE) кончается у недееспособного', () => {
+  const h = run(hero('wizard', 2, 'bladesinging'), [{ t: 'use', act: 'bladesong' }]).hero;
+  assert.ok(!on(run(h, [{ t: 'cond.on', id: 'stunned' }]).hero, 'bladesong'));
+});
+
+// ——— изобретатель ———
+
+test('Боевая готовность и Магическая встряска (TCE): волшебным оружием; встряска раз в ход на урон и лечение', () => {
+  const o = { score: { str: 8, int: 18 }, items: [['longsword', 'main']] };
+  const h = hero('artificer', 9, 'battle-smith', o);
+  const row = (/** @type {any} */ x) => derive(x, rules).attacks.find((/** @type {any} */ a) => a.uid === 'w0');
+  assert.equal(row(h).ab, 'str');
+  assert.ok(!offer(h, { t: 'my-hit', with: 'longsword' }, 'arcane-jolt-harm'));
+  const m = structuredClone(h);
+  m.state.act = [{ id: 'magic-weapon', src: 'spell', left: '1 h', opts: { uid: 'w0' } }];
+  assert.equal(row(m).ab, 'spell');
+  const f = run(m, FIGHT).hero;
+  assert.ok(offer(f, { t: 'my-hit', with: 'longsword' }, 'arcane-jolt-harm')?.can);
+  const one = run(f, [{ t: 'use', act: 'arcane-jolt-harm' }]).hero;
+  assert.equal(no(one, { t: 'use', act: 'arcane-jolt-heal', opts: { self: true } })?.code, 'once');
+});
+
+test('Химическое мастерство (TCE): Высшее восстановление и Исцеление без материальных компонентов', () => {
+  const h = hero('artificer', 15, 'alchemist');
+  assert.equal(no(h, { t: 'cast', spell: 'greater-restoration', via: 'res', opts: { self: true } }), undefined);
+});
+
+test('Метатель молний (TCE): лишний разряд только им и раз в ход', () => {
+  const h = hero('artificer', 3, 'armorer', { items: [['dagger', 'main']] });
+  h.state.modes = { 'armor-model': 'infiltrator' };
+  const f = run(h, FIGHT).hero;
+  assert.ok(offer(f, { t: 'my-hit', with: 'lightning-launcher' }, 'lightning-launcher-extra')?.can);
+  assert.ok(!offer(f, { t: 'my-hit', with: 'dagger' }, 'lightning-launcher-extra'));
+  assert.equal(no(run(f, [{ t: 'use', act: 'lightning-launcher-extra' }]).hero, { t: 'use', act: 'lightning-launcher-extra' })?.code, 'once');
+});
+
+test('Надёжный призыв (PHB): призванное заклинанием вызова с 30 временными хитами', () => {
+  const h = hero('wizard', 14, 'school-of-conjuration');
+  h.state.book = { wizard: ['find-familiar'] };
+  h.state.prep = { wizard: ['find-familiar'] };
+  const r = run(h, [{ t: 'cast', spell: 'find-familiar', slot: 1, opts: { creature: 'owl', comp: 'gm', as: 'fey' } }]);
+  assert.equal(r.hero.state.sum[0].hp.temp, 30);
+});
+
+test('Взрывоопасная пушка (TCE): +1к8 только к урону; временные хиты защитника не растут', () => {
+  const h = run(hero('artificer', 9, 'artillerist'), [{ t: 'use', act: 'eldritch-cannon' }]).hero;
+  assert.match(String(act(h, 'cannon-protector').thp), /^1d8/);
+  assert.match(String(act(h, 'cannon-force-ballista').dmg[0].d), /^\(?3\)?d8/);
+});

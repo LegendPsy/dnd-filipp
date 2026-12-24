@@ -1124,6 +1124,8 @@ function state(r, hero, rules, w) {
   // ресурсы, режимы, действия героя
   /** @type {Set<string>} */
   const res = new Set();
+  /** запасы, которые копят @type {Set<string>} */
+  const gains = new Set();
   /** @type {Map<string, any>} */
   const modes = new Map();
   /** @type {Set<string>} */
@@ -1137,7 +1139,10 @@ function state(r, hero, rules, w) {
     }
   };
   for (const o of w.owned) {
-    for (const x of o.f.res || []) res.add(x.id);
+    for (const x of o.f.res || []) {
+      res.add(x.id);
+      if (x.gain) gains.add(x.id);
+    }
     // врождённое заклинание с ограничением: ресурс по id заклинания; второй источник того же заклинания — «id@источник»
     for (const g of o.f.spells || []) if (g.use) res.add(g.id).add(`${g.id}@${o.f.id}`);
     // выбранное заклинание с ограничением (черты, «Фирменные заклинания»): ресурс по id заклинания
@@ -1154,7 +1159,8 @@ function state(r, hero, rules, w) {
   for (const k of ['actions', 'bonus', 'reactions']) scan(body?.[k]);
   for (const [id, v] of Object.entries(s.res || {})) {
     if (!res.has(id)) r.add('state.res', `ресурса «${id}» у героя нет`);
-    count(`state.res.${id}`, v);
+    // запас, который копят (gain), помнит накопленное с минусом
+    count(`state.res.${id}`, gains.has(id) && typeof v === 'number' ? Math.abs(v) : v);
   }
   if (s.prepOpen !== undefined && s.prepOpen !== true) r.add('state.prepOpen', 'ждал true: подготовку ещё можно сменить');
   if (s.modesOpen !== undefined && !(Array.isArray(s.modesOpen) && s.modesOpen.every((/** @type {any} */ id) => modes.has(id)))) r.add('state.modesOpen', 'ждал список режимов героя');

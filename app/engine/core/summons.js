@@ -309,6 +309,7 @@ export function putSummons(c, o) {
   }
   if (proto.hpMin !== undefined) hp = Math.max(hp, numOf(c, proto, proto.hpMin));
   const more = summonBoost(c, x, o.via, o.as);
+  const thp = Math.max(o.thp ?? 0, more.thp ?? 0);
   if (more.hp) {
     hp += more.hp;
     proto.hpMax = hp;
@@ -318,7 +319,7 @@ export function putSummons(c, o) {
   const uids = [];
   for (let i = 0; i < (o.n ?? 1); i++) {
     const uid = newUid(st.sum.map((/** @type {any} */ s) => s.uid));
-    const one = { uid, ...structuredClone(proto), hp: { cur: hp, temp: o.thp ?? 0 } };
+    const one = { uid, ...structuredClone(proto), hp: { cur: hp, temp: thp } };
     // в бою призванный приходит без своего хода: его ход начнётся по правилу хода
     st.sum.push(one);
     uids.push(uid);
@@ -333,9 +334,17 @@ export function putSummons(c, o) {
  * Чем призванный сильнее от умений героя: Могучий призыватель (друид, Круг Пастыря: +2 хита за каждую кость хитов зверю
  * или фее, призванным заклинанием), Неживые рабы (волшебник, школа Некромантии: нежити, созданной заклинанием некромантии,
  * + уровень волшебника к хитам и бонус мастерства к урону оружием).
- * @param {Ctx} c @param {any} x существо @param {string} via @param {string} [as] вид духа вместо своего @returns {{hp: number, dmgAdd?: string}}
+ * @param {Ctx} c @param {any} x существо @param {string} via @param {string} [as] вид духа вместо своего @returns {{hp: number, dmgAdd?: string, thp?: number}}
  */
 function summonBoost(c, x, via, as) {
+  const sp = c.rules.spells.get(c.rules.acts.get(via)?.a?.spell ?? via);
+  // Надёжный призыв (школа Вызова): созданное или призванное заклинанием вызова — с 30 временными хитами
+  const thp = sp?.school === 'conjuration' && hasFeat(c, 'durable-summons') ? { thp: 30 } : {};
+  return { ...summonHp(c, x, via, as), ...thp };
+}
+
+/** @param {Ctx} c @param {any} x @param {string} via @param {string} [as] @returns {{hp:number, dmgAdd?:any, thp?:number}} */
+function summonHp(c, x, via, as) {
   const sp = c.rules.spells.get(c.rules.acts.get(via)?.a?.spell ?? via);
   const type = as ?? x.type;
   if (sp && (type === 'beast' || type === 'fey') && hasFeat(c, 'mighty-summoner')) {

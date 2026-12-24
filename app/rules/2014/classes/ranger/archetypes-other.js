@@ -21,20 +21,20 @@ export const gloomStalker = {
       // ещё одна атака оружием, при попадании +1к8 урона того же вида.
       id: 'dread-ambusher', n: 'Угроза из засады', en: 'Dread Ambusher',
       mods: [{ k: 'init', v: 'mod.wis' }],
-      acts: [{ id: 'dread-ambusher', n: 'Угроза из засады', cost: 'free', when: 'turn-start', use: { n: 1, on: 'init' }, range: 'self', eff: { id: 'dread-ambusher', dur: '1 round', mods: [{ k: 'speed.walk.add', v: 10 }] }, dmg: [{ d: '1d8', t: 'weapon' }], note: 'только первый ход боя; действием Атака — ещё одна атака оружием, при попадании ей +1к8 урона вида оружия; скорость — до конца хода' }],
+      acts: [{ id: 'dread-ambusher', n: 'Угроза из засады', cost: 'free', when: 'turn-start', use: { n: 1, on: 'init' }, range: 'self', eff: { id: 'dread-ambusher', dur: '1 round', end: 'turn-end', mods: [{ k: 'speed.walk.add', v: 10 }] }, grant: { n: 1, only: 'weapon', dmg: [{ d: '1d8', t: 'weapon' }] }, note: 'только первый ход боя; в действии Атака — ещё одна атака оружием, при попадании ей +1к8 урона вида оружия; скорость — до конца хода' }],
     },
     {
       // Тёмное зрение 60 футов (если уже есть от расы — дальше на 30). В темноте невидимы для тех, кто видит вас тёмным зрением.
       id: 'umbral-sight', n: 'Теневой взор', en: 'Umbral Sight',
-      mods: [{ k: 'sense.darkvision', v: 60 }],
-      note: 'тёмное зрение расы становится на 30 футов дальше (считает лист героя словами, пока ядро не умеет «если уже есть»); в темноте вы невидимы для существ, которые видят вас тёмным зрением',
+      mods: [{ k: 'sense.darkvision.or', v: 30 }, { k: 'sense.darkvision.else', v: 30 }],
+      note: 'тёмное зрение 60 футов, а если оно уже есть, на 30 футов дальше; в темноте вы невидимы для существ, которые видят вас тёмным зрением',
     },
     // Владение спасбросками Мудрости; если уже есть — Интеллекта или Харизмы (на выбор).
     { id: 'iron-mind', n: 'Железный разум', en: 'Iron Mind', mods: [{ k: 'save.prof.wis' }], note: 'если владение спасбросками Мудрости уже было (первый класс), вместо него — Интеллекта или Харизмы' },
     {
       // Раз в свой ход, промахнувшись атакой оружием, — ещё одна атака оружием в том же действии.
       id: 'stalkers-flurry', n: 'Охотничья ярость', en: "Stalker's Flurry",
-      acts: [{ id: 'stalkers-flurry', n: 'Охотничья ярость', cost: 'free', when: 'miss', hook: 'new-attack', if: 'atk:weapon', use: { n: 1, on: 'turn' }, note: 'ещё одна атака оружием в том же действии' }],
+      acts: [{ id: 'stalkers-flurry', n: 'Охотничья ярость', cost: 'free', when: 'miss', hook: 'new-attack', if: 'turn:own & atk:weapon', use: { n: 1, on: 'turn' }, note: 'ещё одна атака оружием в том же действии' }],
     },
     {
       // Атака по вам без преимущества — реакцией помеха ей, до того как известен итог.
@@ -59,19 +59,19 @@ export const horizonWalker = {
       // Бонусным действием выбрать видимое существо в 30 футах: следующее попадание по нему в этот ход оружием — весь урон силовым полем
       // и ещё 1к8 силовым полем; с 11 уровня 2к8.
       id: 'planar-warrior', n: 'Планарный воин', en: 'Planar Warrior',
-      acts: [{ id: 'planar-warrior', n: 'Планарный воин', cost: 'bonus', range: 30, tgt: { n: 1 }, dmg: [{ d: '(step(clvl, 3:1, 11:2))d8', t: 'force' }], note: 'следующее попадание по цели атакой оружием в этот ход: весь урон атаки — силовым полем, и ещё эти кости' }],
+      acts: [{ id: 'planar-warrior', n: 'Планарный воин', cost: 'bonus', if: 'turn:own', range: 30, tgt: { n: 1 }, eff: { id: 'planar-warrior', dur: '1 round', end: 'turn-end', foe: {}, acts: [{ id: 'planar-warrior-hit', n: 'Планарный воин: попадание', cost: 'free', when: 'my-hit', if: 'foe:planar-warrior & atk:weapon', dmg: [{ d: '(step(clvl, 3:1, 11:2))d8', t: 'force' }], next: true, note: 'весь урон этой атаки — силовым полем' }] }, note: 'следующее попадание по цели атакой оружием в этот ход: весь урон атаки — силовым полем, и ещё 1к8 (с 11 уровня 2к8)' }],
     },
     {
       // Бонусным действием «Эфирность» без ячейки, но только до конца хода. Раз до короткого отдыха.
       id: 'ethereal-step', n: 'Эфирный шаг', en: 'Ethereal Step',
-      acts: [{ id: 'ethereal-step', n: 'Эфирный шаг', cost: 'bonus', use: SHORT, spell: 'etherealness', note: 'без ячейки; заклинание кончается в конце этого хода' }],
+      acts: [{ id: 'ethereal-step', n: 'Эфирный шаг', cost: 'bonus', use: SHORT, spell: 'etherealness', spellDur: '1 round', note: 'без ячейки; заклинание кончается в конце этого хода' }],
     },
     // Действием Атака: перед каждой атакой телепорт до 10 футов в видимое свободное место; атаковали двух разных существ — ещё атака по третьему.
     { id: 'distant-strike', n: 'Далёкий удар', en: 'Distant Strike', note: 'действием Атака: перед каждой атакой телепорт до 10 футов в видимое место; атаковали двух разных — ещё одна атака по третьему существу' },
     {
       // Получили урон от атаки — реакцией сопротивление всему урону этой атаки в этот ход.
       id: 'spectral-defense', n: 'Спектральная защита', en: 'Spectral Defense',
-      acts: [{ id: 'spectral-defense', n: 'Спектральная защита', cost: 'reaction', when: 'hit', range: 'self', eff: { id: 'spectral-defense', dur: '1 round', mods: [{ k: 'res.all' }] }, note: 'сопротивление всему урону этой атаки, в этот ход' }],
+      acts: [{ id: 'spectral-defense', n: 'Спектральная защита', cost: 'reaction', when: 'hit', hook: 'res-dmg', note: 'сопротивление всему урону этой атаки' }],
     },
   ],
 };
@@ -94,7 +94,7 @@ export const monsterSlayer = {
       id: 'slayers-prey', n: 'Добыча убийцы', en: "Slayer's Prey",
       acts: [
         { id: 'slayers-prey', n: 'Добыча убийцы', cost: 'bonus', range: 60, tgt: { n: 1 }, eff: { id: 'slayers-prey', dur: 'special', end: ['rest-short', 'rest-long'], foe: {} }, note: 'держится до короткого или продолжительного отдыха; новая цель снимает отметку с прежней' },
-        { id: 'slayers-prey-hit', n: 'Удар по добыче', cost: 'free', when: 'my-hit', use: { n: 1, on: 'turn' }, if: 'act:slayers-prey & foe:slayers-prey & atk:weapon', dmg: [{ d: '1d6', t: 'weapon' }], note: 'первое попадание по отмеченной цели атакой оружием в каждый ход' },
+        { id: 'slayers-prey-hit', n: 'Удар по добыче', cost: 'free', when: 'my-hit', use: { n: 1, on: 'each-turn' }, if: 'act:slayers-prey & foe:slayers-prey & atk:weapon', dmg: [{ d: '1d6', t: 'weapon' }], note: 'первое попадание по отмеченной цели атакой оружием в каждый ход' },
       ],
     },
     {
@@ -150,9 +150,10 @@ export const feyWanderer = {
       // Начиная накладывать, можно сделать без концентрации — тогда длительность минута.
       id: 'fey-reinforcements', n: 'Подкрепление фей', en: 'Fey Reinforcements',
       spells: [
-        { id: 'summon-fey', how: 'known', cls: RANGER, alter: [{ k: 'comp', v: 'VS' }] },
-        { id: 'summon-fey', how: 'innate', cls: RANGER, use: { n: 1, on: 'long' }, alter: [{ k: 'comp', v: 'VS' }] },
+        { id: 'summon-fey', how: 'known', cls: RANGER, alter: [{ k: 'comp', v: 'M' }] },
+        { id: 'summon-fey', how: 'innate', cls: RANGER, use: { n: 1, on: 'long' }, alter: [{ k: 'comp', v: 'M' }] },
       ],
+      acts: [{ id: 'fey-reinforcements', n: 'Без концентрации', cost: 'free', when: 'cast', if: 'spell:summon-fey', alter: [{ k: 'no-conc', v: '1 min' }], note: '«Призыв духа феи» без концентрации длится 1 минуту' }],
       note: 'можно наложить без концентрации — тогда длительность 1 минута',
     },
     {
@@ -165,6 +166,9 @@ export const feyWanderer = {
   ],
 };
 
+/** Рой: раз в свой ход один из трёх способов. */
+const SWARM = [{ res: 'gathered-swarm' }];
+
 /** @type {any} */
 export const swarmkeeper = {
   id: 'swarmkeeper', n: 'Хранитель роя', en: 'Swarmkeeper', book: 'tce', page: 60, cls: RANGER,
@@ -174,10 +178,12 @@ export const swarmkeeper = {
       // Раз в свой ход, сразу после попадания атакой, рой помогает одним из способов: цель получает 1к6 колющего (с 11 уровня 1к8);
       // или цель — спасбросок Силы, провал — рой двигает её до 15 футов по горизонтали; или рой двигает вас на 5 футов.
       id: 'gathered-swarm', n: 'Собранный рой', en: 'Gathered Swarm',
+      res: [{ id: 'gathered-swarm', n: 'Собранный рой', max: 1, on: 'turn' }],
       acts: [
-        { id: 'gathered-swarm-bite', n: 'Рой: укусы', cost: 'free', if: 'turn:own', when: 'my-hit', use: { n: 1, on: 'turn' }, dmg: [{ d: '1d(step(clvl, 3:6, 11:8))', t: 'pierce' }], note: 'раз в ход на все три способа роя' },
-        { id: 'gathered-swarm-push', n: 'Рой: оттолкнуть', cost: 'free', if: 'turn:own', when: 'my-hit', use: { n: 1, on: 'turn' }, save: { ab: 'str' }, note: 'провал — до 15 футов по горизонтали в выбранную сторону; с 11 уровня ещё и сбить с ног; раз в ход на все три способа роя' },
-        { id: 'gathered-swarm-move', n: 'Рой: перенести вас', cost: 'free', if: 'turn:own', when: 'my-hit', use: { n: 1, on: 'turn' }, range: 'self', note: 'вы сдвигаетесь на 5 футов по горизонтали; с 11 уровня — укрытие до начала вашего следующего хода; раз в ход на все три способа роя' },
+        { id: 'gathered-swarm-bite', n: 'Рой: укусы', cost: 'free', if: 'turn:own', when: 'my-hit', pay: SWARM, dmg: [{ d: '1d(step(clvl, 3:6, 11:8))', t: 'pierce' }], note: 'раз в ход на все три способа роя' },
+        { id: 'gathered-swarm-push', n: 'Рой: оттолкнуть', cost: 'free', if: 'turn:own', when: 'my-hit', pay: SWARM, save: { ab: 'str' }, note: 'провал — до 15 футов по горизонтали в выбранную сторону; с 11 уровня ещё и сбить с ног; раз в ход на все три способа роя' },
+        { id: 'gathered-swarm-move', n: 'Рой: перенести вас', till: 10, cost: 'free', if: 'turn:own', when: 'my-hit', pay: SWARM, range: 'self', note: 'вы сдвигаетесь на 5 футов по горизонтали; раз в ход на все три способа роя' },
+        { id: 'gathered-swarm-cover', n: 'Рой: перенести и укрыть вас', at: 11, cost: 'free', if: 'turn:own', when: 'my-hit', pay: SWARM, range: 'self', eff: { id: 'gathered-swarm-cover', dur: '1 round', end: 'turn-start', mods: [{ k: 'ac', v: 2 }, { k: 'save.dex', v: 2 }] }, note: 'вы сдвигаетесь на 5 футов по горизонтали, укрытие наполовину до начала вашего следующего хода; раз в ход на все три способа роя' },
       ],
       note: 'облик роя — насекомые, веточники, птицы или пикси; три способа — один на ход',
     },
@@ -189,14 +195,14 @@ export const swarmkeeper = {
     {
       // Бонусным действием скорость полёта 10 футов и парение на минуту или пока не станете недееспособны. Раз — бонус мастерства.
       id: 'writhing-tide', n: 'Извивающаяся волна', en: 'Writhing Tide',
-      acts: [{ id: 'writhing-tide', n: 'Извивающаяся волна', cost: 'bonus', use: PB_LONG, range: 'self', eff: { id: 'writhing-tide', dur: '1 min', mods: [{ k: 'speed.fly', v: 10 }, { k: 'hover' }] }, note: 'кончается раньше, если вы недееспособны' }],
+      acts: [{ id: 'writhing-tide', n: 'Извивающаяся волна', cost: 'bonus', use: PB_LONG, range: 'self', eff: { id: 'writhing-tide', dur: '1 min', end: 'incapacitated', mods: [{ k: 'speed.fly', v: 10 }, { k: 'hover' }] }, note: 'кончается раньше, если вы недееспособны' }],
     },
     // Рой сильнее: укусы 1к8, оттолкнутого можно сбить с ног, перенесённый рой даёт укрытие — записано у Собранного роя.
     { id: 'mighty-swarm', n: 'Могущественный рой', en: 'Mighty Swarm', note: 'укусы 1к8 (формулой у Собранного роя); проваливший спасбросок ещё и сбит с ног; перенесённые роем вы — в укрытии до начала вашего следующего хода' },
     {
       // Получили урон — реакцией сопротивление ему и телепорт до 30 футов в видимое свободное место. Раз — бонус мастерства.
       id: 'swarming-dispersal', n: 'Растворение в рое', en: 'Swarming Dispersal',
-      acts: [{ id: 'swarming-dispersal', n: 'Растворение в рое', cost: 'reaction', when: 'damage', use: PB_LONG, range: 'self', note: 'сопротивление этому урону; вы растворяетесь в рое и появляетесь в видимом свободном месте в 30 футах' }],
+      acts: [{ id: 'swarming-dispersal', n: 'Растворение в рое', cost: 'reaction', when: 'damage', hook: 'res-dmg', use: PB_LONG, note: 'сопротивление этому урону; вы растворяетесь в рое и появляетесь в видимом свободном месте в 30 футах' }],
     },
   ],
 };
@@ -250,7 +256,7 @@ export const drakewarden = {
       // Укус дракончика ещё +1к6 (всего +2к6), дракончик Большой и летает с вами верхом. Вы или он получили урон в 30 футах друг от друга —
       // реакцией сопротивление этому урону себе или ему. Раз — бонус мастерства.
       id: 'perfected-bond', n: 'Превосходная связь', en: 'Perfected Bond',
-      acts: [{ id: 'reflexive-resistance', n: 'Рефлективное сопротивление', cost: 'reaction', when: ['damage', 'ally-damage'], use: PB_LONG, note: 'вам или дракончику, если вы в 30 футах друг от друга: сопротивление этому урону' }],
+      acts: [{ id: 'reflexive-resistance', n: 'Рефлективное сопротивление', cost: 'reaction', when: ['damage', 'ally-damage'], hook: 'res-dmg', use: PB_LONG, note: 'вам или дракончику, если вы в 30 футах друг от друга: сопротивление этому урону' }],
       note: 'укус дракончика +2к6 урона его сущности; дракончик Большой; верхом может летать',
     },
   ],

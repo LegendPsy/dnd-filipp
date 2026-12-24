@@ -378,7 +378,7 @@ function setDown(c, f, up) {
     if (eff.foe?.end === 'down') {
       endAct(c, a);
       ended.push(a.id);
-    } else if (eff.foe?.move) move.push(a.id);
+    } else if (moveCost(c.sheet(), eff)) move.push(a.id);
   }
   c.out.down = { foe: f.id, ...(ended.length ? { ended } : {}), ...(move.length ? { move } : {}) };
 }
@@ -456,6 +456,14 @@ export function foeOff(c, cmd) {
 }
 
 /**
+ * Чем платят за перенос метки: цена хода; нет — метка не переносится (или ещё рано: foe.at — уровень колдуна).
+ * @param {any} sheet @param {any} eff @returns {string|undefined}
+ */
+export function moveCost(sheet, eff) {
+  return eff?.foe?.at !== undefined && (sheet?.levels?.warlock ?? 0) < eff.foe.at ? undefined : eff?.foe?.move;
+}
+
+/**
  * mark.move {id, foe}: перенести метку (Сглаз, Метка охотника) на новую цель. Можно, только когда у прежней цели
  * 0 хитов (foe.down), ценой eff.foe.move (бонусное действие) и не в тот же ход, когда эффект наложен
  * («в один из следующих ходов»). Длительность и концентрация остаются прежними.
@@ -467,13 +475,14 @@ export function markMove(c, cmd) {
   if (!a) c.no('none', 'Такой метки на цели нет');
   const eff = actRec(c.rules, a)?.eff || {};
   const name = markName(c, a);
-  if (!eff.foe?.move) c.no('no-move', `«${name}» на другую цель не переносится`);
+  const cost = moveCost(c.sheet(), eff);
+  if (!cost) c.no('no-move', `«${name}» на другую цель не переносится`);
   const was = foesOf(st).find((x) => x.id === a.opts.foe);
   if (was && !was.down) c.no('foe-up', `Перенести «${name}» можно, когда у «${was.n}» 0 хитов. Отметьте, что цель упала`, { go: 'foe.down' });
-  if (c.fight && st.turn.me && a.opts.r === st.turn.round) c.no('same-turn', `«${name}» переносится в следующий свой ход`, { go: 'turn.end' });
+  if (cost !== 'free' && c.fight && st.turn.me && a.opts.r === st.turn.round) c.no('same-turn', `«${name}» переносится в следующий свой ход`, { go: 'turn.end' });
   const foe = pickFoe(c, cmd.foe);
   if (foe === a.opts.foe) c.no('same', 'Метка уже на этой цели');
-  c.spend(eff.foe.move);
+  c.spend(cost);
   st.act = st.act.map((/** @type {any} */ x) => (x === a ? { ...x, opts: { ...x.opts, foe, ...(c.fight ? { r: st.turn.round } : {}) } } : x));
   c.emit('mark', { id: a.id, foe });
   c.out.mark = { id: a.id, foe };

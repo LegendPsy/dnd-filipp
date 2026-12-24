@@ -304,11 +304,11 @@ test('Военная магия: инициатива + Интеллект; Ст
   // всплесков максимум Интеллект 3; пустой запас на коротком отдыхе даёт один, на продолжительном — один
   assert.equal(sh.res['power-surge'].max, 3);
   const empty = structuredClone(hero);
-  empty.state.res = { 'power-surge': 3 };
+  empty.state.res = {};
   const r = run(empty, [{ t: 'rest.short' }]);
   assert.equal(derive(r.hero, rules).res['power-surge'].left, 1);
   const one = structuredClone(hero);
-  one.state.res = { 'power-surge': 2 };
+  one.state.res = { 'power-surge': -1 };
   assert.equal(derive(run(one, [{ t: 'rest.short' }]).hero, rules).res['power-surge'].left, 1, 'не пуст — короткий отдых не добавляет');
   const r2 = run(empty, [{ t: 'rest.long' }]);
   assert.equal(derive(r2.hero, rules).res['power-surge'].left, 1);

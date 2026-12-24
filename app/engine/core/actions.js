@@ -12,7 +12,7 @@ import { castOf, onClassList } from '../format/hero.js';
 import { slotOwn, ritualOf, quickRitual, longCast, QUICK_RITUAL } from './ritual.js';
 import { actRec, d20Total, durSecs, durText } from './ctx.js';
 import { PACT_RES, attunedCount, inspReroll } from './derive.js';
-import { bodyResOff, breakConc, concAfterRoll, condOff, damage, endAct, endOn, formOff, healBy, tempBy } from './life.js';
+import { bodyResOff, breakConc, concAfterRoll, condOff, damage, endAct, endOn, exhTo, formOff, healBy, tempBy } from './life.js';
 import { BODY_GO, bodyBasic, bodySpell, bodyWords } from './forms.js';
 import { summonPlan, summonCast, touchBy } from './summons.js';
 import { rollDie } from './dice.js';
@@ -266,7 +266,7 @@ function spendHd(c, n) {
 // ——— особые механики (hook) ———
 
 /** Умение (hook regain-one) → запас, одну потраченную единицу которого оно возвращает. @type {Record<string, string>} */
-const REGAIN_ONE = { 'psi-replenish': 'psionic-energy', 'psionic-recover': 'soulknife-energy' };
+const REGAIN_ONE = { 'power-surge-store': 'power-surge', 'psi-replenish': 'psionic-energy', 'psionic-recover': 'soulknife-energy', 'soul-trinket': 'soul-trinkets' };
 
 /**
  * Особые механики, которые ядро уже умеет. Остальные (волна дикой магии, приёмы, архидруид…) добавят треды их классов:
@@ -448,16 +448,23 @@ export const HOOK_RUN = {
       c.no('in-damage', `«${a.n}» отмечается в «Меня ранили»: впишите урон и включите его там`, { go: 'hp.damage' });
     },
   },
+  // сопротивление одному урону: себе — вместе с уроном; союзнику или дрейку («Рефлективное сопротивление») — кнопкой
+  'res-dmg': {
+    check(c, a) {
+      if (!/** @type {string[]} */ ([]).concat(a.when ?? []).includes('ally-damage')) c.no('in-damage', `«${a.n}» отмечается в «Меня ранили»: впишите урон и включите его там`, { go: 'hp.damage' });
+    },
+  },
   // Всплеск действий: ещё одно действие в этот ход, не больше раза за ход
   // вернуть одну потраченную единицу своего запаса (Псионическая сила пси-воина и клинка души, TCE): какой запас — REGAIN_ONE
   'regain-one': {
     check(c, a) {
-      const res = REGAIN_ONE[a.id];
-      if (!(c.st.res?.[res] > 0)) c.no('full', 'Все кости на месте: возвращать нечего');
+      const r = c.sheet().res[REGAIN_ONE[a.id]];
+      if (r?.gain && r.left >= r.max) c.no('full', `Больше ${r.max} держать нельзя`);
+      if (!r || r.left >= r.max) c.no('full', 'Все кости на месте: возвращать нечего');
     },
     run(c, a) {
       const res = REGAIN_ONE[a.id];
-      c.st.res[res] -= 1;
+      c.st.res = { ...(c.st.res || {}), [res]: (c.sheet().res[res].gain ? Math.min(0, c.st.res?.[res] || 0) : c.st.res?.[res] || 0) - 1 };
       if (!c.st.res[res]) delete c.st.res[res];
       c.emit('res.gain', { res, n: 1 });
       c.dirty();
@@ -569,6 +576,26 @@ export const HOOK_RUN = {
         c.emit('slot.gain', { lvl: l });
       }
       c.out.slots = [...opts.slots];
+    },
+  },
+  // Эксперт прорицания (PHB 2014): прорицание 2 круга и выше ячейкой — вернуть одну потраченную ячейку ниже его круга и
+  // не выше 5. opts.lvl — круг наложенного прорицания (из события); не назван — предел только 5 круг
+  'divination-slot': {
+    check(c, _a, opts) {
+      const cap = Math.min(5, Number.isInteger(opts.lvl) ? opts.lvl - 1 : 5);
+      const used = c.st.slots?.used || {};
+      const from = Object.keys(used).map(Number).filter((l) => l <= cap && used[l] > 0).sort((x, y) => x - y);
+      if (!from.length) c.no('none', `Потраченных ячеек до ${cap} круга нет. Возвращать нечего`, { go: 'cast' });
+      if (!Number.isInteger(opts.slot)) c.no('need', 'Ячейку какого круга вернуть? Она ниже круга прорицания', { need: { field: 'slot', n: 'Круг ячейки', from } });
+      if (!from.includes(opts.slot)) c.no('bad', `Вернуть можно потраченную ячейку до ${cap} круга. Выберите другую`);
+    },
+    run(c, _a, opts) {
+      const used = c.st.slots.used;
+      used[opts.slot] -= 1;
+      if (!used[opts.slot]) delete used[opts.slot];
+      c.emit('slot.gain', { lvl: opts.slot });
+      c.out.slots = [opts.slot];
+      c.dirty();
     },
   },
   // Кольцо восполнения заклинаний (вливание изобретателя, TCE): действием вернуть одну потраченную ячейку 3 круга или ниже
@@ -1130,7 +1157,8 @@ export function cast(c, cmd) {
     }
   }
   // заклинание с другой оплатой: как оно меняется (без компонентов, видит сквозь свою тьму)
-  if (via === 'alt') for (const al of entry.alter || []) if (!al.if || al.if === 'pay:alt') alters.push({ k: al.k, v: al.v });
+  // или всегда («Подкрепление фей»: без материального компонента)
+  for (const al of entry?.alter || []) if (!al.if || (via === 'alt' && al.if === 'pay:alt')) alters.push({ k: al.k, v: al.v });
   // действующие эффекты меняют заклинания (волна: бонусным действием, по максимуму, с помехой на спасбросок)
   // эффект с изменением, которое к этому заклинанию не подошло (кристалл «Ускоренное» и заклинание бонусным действием),
   // на нём не кончается: ждёт подходящего
@@ -1163,7 +1191,7 @@ export function cast(c, cmd) {
       else if (al.k === 'time') time = al.v;
       else if (al.k === 'dur') durMul = Number(al.v) || 1;
       else if (al.k === 'dmg.max') maxDmg = true;
-      else alters.push({ k: al.k, v: typeof al.v === 'string' ? safeNum(c, al.v) : al.v, from: raw.id });
+      else alters.push({ k: al.k, v: typeof al.v === 'string' && al.k !== 'no-conc' ? safeNum(c, al.v) : al.v, from: raw.id });
     }
     withActs.push({ view, raw });
   }
@@ -1227,7 +1255,8 @@ export function cast(c, cmd) {
   // дешевле золотой — это не драгоценность, а само оружие для взмаха (Удар стального ветра): лишь бы оно было
   if (rec.mat?.gp && rec.mat.gp < 1 && !c.viaAct && !rec.grant) {
     if (!(c.h.bag?.items || []).some((/** @type {any} */ x) => c.rules.items.get(x.id ?? '')?.weapon?.range === 'melee')) c.no('need-weapon', `«${rec.n}» требует взмаха рукопашным оружием: добавьте его в сумку`, { go: 'item.add' });
-  } else if (rec.mat?.gp && !c.viaAct && !rec.grant) {
+  // «без материального компонента, если он не расходуется» (Псионическое чародейство, Подкрепление фей)
+  } else if (rec.mat?.gp && !c.viaAct && !rec.grant && !(noComp.includes('M') && (!rec.mat.eat || noComp.includes('E')))) {
     const items = c.h.bag?.items || [];
     // вещь, отмеченная компонентом этого заклинания, берётся сама; иначе вопрос: подходящее из сумки (from), остальное
     // отдельно (rest) — его берут, только если разрешил мастер; 'gm' — мастер разрешил обойтись без компонента
@@ -1284,11 +1313,21 @@ export function cast(c, cmd) {
   const types = (rec.dmg || []).map((/** @type {any} */ d) => d.t);
   const oneType = types.length === 1 && typeof types[0] === 'string' && D.DAMAGE[types[0]] ? types[0] : opts.type;
   c.emit('cast', { spell: rec.id, slot, school: rec.school, type: oneType });
+  // умение, которое возвращает и заклинание (use.cast: Безопасное перемещение после вызова 1 круга и выше)
+  for (const v of sh.acts) {
+    const u = c.rules.acts.get(v.id)?.a?.use;
+    if (!u?.cast || !st.res?.[v.id] || !castFits(c, u.cast, rec, new Set(), rec.time, slot, entry)) continue;
+    delete st.res[v.id];
+    c.emit('res.gain', { res: v.id, n: 1 });
+    c.dirty();
+  }
 
   // концентрация и действующий эффект; заклинание волны без концентрации и на всю длительность
-  const dur = c.viaAct?.dur ?? scaleDur(durBySlot(rec.eff, slot) ?? durBySlot(rec, slot) ?? rec.eff?.dur ?? rec.dur, durMul);
+  const dur = c.viaAct?.dur ?? alters.find((a) => a.k === 'no-conc')?.v ?? scaleDur(durBySlot(rec.eff, slot) ?? durBySlot(rec, slot) ?? rec.eff?.dur ?? rec.dur, durMul);
   // старшей ячейкой заклинание держится само (Проклятие с 5 круга, Образ с 6): rec.freeAt
-  const conc = rec.conc && !surge && !c.viaAct?.noConc && !(rec.freeAt && slot >= rec.freeAt);
+  // «Подкрепление фей»: по выбору без концентрации, тогда длительность своя
+  const calm = alters.find((a) => a.k === 'no-conc');
+  const conc = rec.conc && !surge && !calm && !c.viaAct?.noConc && !(rec.freeAt && slot >= rec.freeAt);
   // наложение дольше действия само держится концентрацией: прежняя кончилась, даже если это заклинание её не требует
   if (!conc && !c.viaAct && st.conc && longCast(rec, { ...cmd, via })) breakConc(c, 'new');
   if (conc) startConc(c, rec.id, slot || undefined);
@@ -1451,7 +1490,10 @@ export function cast(c, cmd) {
   endOn(c, 'cast', rec.id, idle);
   // заклинание, которое касается врага (Убежище кончается только на таком, эррата PHB)
   if (rec.save || rec.atk || rec.dmg || rec.later || rec.eff?.foe || rec.eff?.them) endOn(c, 'cast-foe', rec.id, idle);
-  if (rec.save) endOn(c, 'cast-save', undefined, idle);
+  if (rec.save) {
+    endOn(c, 'cast-save', undefined, idle);
+    c.harm = true;
+  }
   if (rec.dmg && !rec.atk) endOn(c, 'cast-dmg', undefined, idle);
 
   /** @type {any} */
@@ -1728,7 +1770,8 @@ function castFits(c, cond, rec, has, time, slot, entry) {
     else if (key === 'mode') {
       const [m, o] = val.split('=');
       ok = c.st.modes?.[m] === o;
-    } else if (key === 'turn') ok = c.fight ? (c.st.turn.me ? 'own' : 'other') === vals[0] : true;
+    } else if (key === 'spell') ok = !vals[0] || vals.includes(rec.id);
+    else if (key === 'turn') ok = c.fight ? (c.st.turn.me ? 'own' : 'other') === vals[0] : true;
     return neg ? !ok : ok;
   });
 }
@@ -2673,6 +2716,8 @@ export function use(c, cmd) {
     const i = (raw.dmg || []).findIndex((/** @type {any} */ d, /** @type {number} */ k) => Array.isArray(d.t) && !typeOf(d, k));
     if (i >= 0) c.no('need', 'Какой вид урона?', { need: { field: 'type', n: 'Вид урона', from: raw.dmg[i].t } });
   }
+  // «не чаще раза в ход» (Знамение, Магическая встряска): счёт на ход, у нескольких умений бывает общий; вне боя ходов нет
+  if (raw.turnOnce && c.fight && (st.turn.used?.once || []).includes(raw.turnOnce)) c.no('once', `«${name}» — раз в ход. В этот ход уже было`);
   // время хода; действие режима в том же бонусном действии, что и смена режима («Лунный феномен» при «Убывании и росте»)
   // атак оплачено столько, сколько назовёт игрок (Залп, Вихревая атака: по атаке на каждую цель) — до оплаты
   if (raw.grant?.n === 'n' && !(Number.isInteger(opts.n) && opts.n >= 1)) c.no('need', 'Сколько целей атакуете?', { need: { field: 'n', n: 'Сколько целей', from: range(1, 8) } });
@@ -2695,6 +2740,8 @@ export function use(c, cmd) {
   const paid = pay(c, alt ? raw.payAlt : raw.pay, { owner, item: view?.item, opts, name });
   for (const x of also) pay(c, x.raw.pay, { owner, opts, name: x.raw.id });
   c.emit('use', { act: raw.id });
+  if (raw.turnOnce && c.fight) st.turn.used = { ...(st.turn.used || {}), once: [...(st.turn.used?.once || []), raw.turnOnce] };
+  if (raw.exh && !st.death?.dead) exhTo(c, (st.exh || 0) + raw.exh);
   for (const x of also) c.emit('use', { act: x.raw.id });
   if ((raw.pay || []).some((/** @type {any} */ p) => [].concat(p.res ?? []).includes(/** @type {never} */ ('wild-shape')))) endOn(c, 'wild-shape');
   // атаки, оплаченные этим умением (Шквал ударов — два безоружных удара): следующие такие атаки идут без своей цены хода
@@ -2839,6 +2886,7 @@ export function use(c, cmd) {
     c.lastOf = undefined;
     lastCharge(c, uid);
   }
+  if (raw.save && raw.tgt?.self !== 'only') c.harm = true;
   c.out.use = { act: raw.id, rolls, save: view?.save, also: also.length ? also.map((x) => x.raw.id) : undefined };
 }
 

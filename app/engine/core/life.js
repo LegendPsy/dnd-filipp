@@ -79,6 +79,9 @@ export function bodyResOff(c, id) {
 export function concCheck(c, dmg, cmd) {
   const st = c.st;
   if (!st.conc || dmg <= 0) return;
+  // «урон не прерывает концентрацию на таком заклинании» (Фокусированный вызов, Хватающие щупальца)
+  const sp = c.rules.spells.get(st.conc.id);
+  if (sp && c.sheet().changes.get('conc.keep', { spell: true, spellId: sp.id, school: sp.school }, c.sheet().hpOk).length) return;
   concRoll(c, Math.max(10, Math.floor(dmg / 2)), cmd);
 }
 
@@ -183,6 +186,9 @@ export function damage(c, cmd) {
   if (n > 0 && plus) n = Math.max(0, n + plus);
   /** @type {string|undefined} */
   let res;
+  const resHit = c.resHit;
+  c.resHit = false;
+  if (!type && resHit) n = Math.floor(n / 2);
   if (type) {
     const form = sh.form && !sh.form.missing ? sh.form : null;
     const ask = askDefense(c, sh, cmd);
@@ -191,7 +197,7 @@ export function damage(c, cmd) {
       n = 0;
       res = 'imm';
     } else {
-      if (has('res')) {
+      if (resHit || has('res')) {
         n = Math.floor(n / 2);
         res = 'res';
       }
@@ -239,12 +245,16 @@ export function damage(c, cmd) {
   if (st.hp.cur > 0) concCheck(c, n, cmd);
 }
 
+/** Умения, которые отмечают вместе с уроном: урон вдвое или сопротивление ему. */
+export const HALVES = new Set(['half-dmg', 'res-dmg']);
+
 /**
  * Урон делится до прибавок и сопротивлений.
  * dex: 'ok'|'fail' — спасбросок Ловкости от эффекта «при успехе половина урона», n — полный урон.
  *   Увёртливость (when half-save, само): успех — 0, провал — половина; без неё: успех — половина, провал — весь.
  *   Мастер щитов (реакция, со щитом): при успехе 0 — если реакция ещё есть, тратится сама.
- * dodge: true — Невероятное уклонение (hook half-dmg): реакцией урон этой атаки вдвое.
+ * dodge: true (by — каким умением, если их несколько) — реакцией урон вдвое (hook half-dmg, Невероятное уклонение) или сопротивление ему
+ *   (hook res-dmg, Спектральная защита, Растворение в рое); тратит и своё использование.
  * @param {Ctx} c @param {any} sh @param {any} cmd
  */
 function halved(c, sh, cmd) {
@@ -252,7 +262,7 @@ function halved(c, sh, cmd) {
   const acts = (/** @type {(raw:any) => boolean} */ f) => sh.acts.filter((/** @type {any} */ a) => a.ok !== false && f(c.rules.acts.get(a.id)?.a || a));
   if (cmd.dex !== undefined) {
     if (cmd.dex !== 'ok' && cmd.dex !== 'fail') c.no('bad', 'Отметьте, спасся ли герой: спасбросок Ловкости успешен или провален');
-    if (cmd.dodge) c.no('bad', 'Невероятное уклонение — от атаки, а не от спасброска');
+    if (cmd.dodge && cmd.by === undefined) c.no('bad', 'Невероятное уклонение — от атаки, а не от спасброска');
     const half = (/** @type {any} */ raw) => /** @type {string[]} */ ([]).concat(raw.when).includes('half-save');
     const evade = acts((raw) => half(raw) && raw.cost === 'auto')[0];
     const shield = acts((raw) => half(raw) && raw.cost === 'reaction')[0];
@@ -267,11 +277,24 @@ function halved(c, sh, cmd) {
     } else if (ok) n = Math.floor(n / 2);
   }
   if (cmd.dodge) {
-    const a = acts((raw) => raw.hook === 'half-dmg')[0];
+    const a = acts((raw) => HALVES.has(raw.hook) && (cmd.by === undefined || raw.id === cmd.by))[0];
     if (!a) c.no('none', 'У героя нет умения, которое делит урон атаки');
-    c.spend((c.rules.acts.get(a.id)?.a || a).cost);
+    const raw = c.rules.acts.get(a.id)?.a || a;
+    // «Растворение в рое» — столько раз, каков бонус мастерства
+    if (raw.use) {
+      const r = sh.res[raw.id];
+      if (!r || r.left <= 0) c.no('used', `«${raw.n}» уже использовано: вернётся после отдыха`, { go: 'rest.long' });
+    }
+    c.spend(raw.cost);
+    if (raw.use) {
+      c.st.res = { ...(c.st.res || {}), [raw.id]: (c.st.res?.[raw.id] || 0) + 1 };
+      c.emit('res.spend', { res: raw.id, n: 1 });
+      c.dirty();
+    }
     c.emit('use', { act: a.id });
-    n = Math.floor(n / 2);
+    // сопротивление этому урону считается вместе с остальными: два сопротивления урон вчетверо не делят
+    if (raw.hook === 'half-dmg') n = Math.floor(n / 2);
+    else c.resHit = true;
   }
   return n;
 }
@@ -725,7 +748,7 @@ export function stand(c) {
 }
 
 /** Ступень истощения стала n (0 – play.exhaustion.max): на ступени death — смерть. @param {Ctx} c @param {number} to */
-function exhTo(c, to) {
+export function exhTo(c, to) {
   const st = c.st;
   const ex = c.rules.play.exhaustion;
   const n = Math.max(0, Math.min(ex.max, to));

@@ -308,10 +308,13 @@ export function derive(hero, rulesIn, opt = {}) {
     conc: !!st.conc,
     cond: conds,
     act: actIds,
+    // запасы, которые копят: в записи героя накопленное лежит с минусом
+    have: new Set(Object.entries(st.res || {}).filter(([, v]) => Number(v) < 0).map(([k]) => k)),
     modes: st.modes || {},
     // чей ход: экран может сказать явно; иначе — из боя героя (state.turn.me)
     turn: opt.turn ?? (st.turn ? (st.turn.me ? 'own' : 'other') : undefined),
     see,
+    own: new Set(owned.map((/** @type {any} */ o) => o.f.id)),
     race: new Set([b.race, b.sub ? `${b.race}-${b.sub}` : ''].filter(Boolean)),
   };
 
@@ -956,7 +959,8 @@ export function derive(hero, rulesIn, opt = {}) {
       if (g.time) info.time = g.time;
       if (g.range) info.range = g.range;
       // другая оплата (за единицы чародейства) и как она меняет заклинание: «Глаза тьмы», «Псионическое чародейство»
-      if (g.payAlt) Object.assign(info, { payAlt: g.payAlt, alter: g.alter });
+      if (g.payAlt) info.payAlt = g.payAlt;
+      if (g.alter) info.alter = g.alter;
       addSpell(id, info);
     }
   }
@@ -986,22 +990,24 @@ export function derive(hero, rulesIn, opt = {}) {
   // ——— ресурсы ———
   /** @type {Record<string, any>} */
   const res = {};
-  /** @param {string} id @param {any} max @param {any} on @param {Owner} ow @param {any} [die] @param {string} [n] @param {any} [roll] */
-  const addRes = (id, max, on, ow, die, n, roll) => {
+  /** @param {string} id @param {any} max @param {any} on @param {Owner} ow @param {any} [die] @param {string} [n] @param {any} [roll] @param {true} [gain] */
+  const addRes = (id, max, on, ow, die, n, roll, gain) => {
     const m = calc(max, ow) ?? 0;
     // общий запас двух классов (share: Божественный канал жреца и паладина) — наибольший max
     if (res[id]) {
       if (m > res[id].max) Object.assign(res[id], { max: m, left: Math.max(0, m - res[id].used), src: ow });
       return;
     }
-    const used = st.res?.[id] ?? 0;
+    // запас, который копят (Безделушки души): сначала пуст, накоплено n — в записи −n
+    const used = gain ? Math.max(0, m + (st.res?.[id] ?? 0)) : st.res?.[id] ?? 0;
     res[id] = { id, n, max: m, used, left: Math.max(0, m - used), on, src: ow };
     if (die !== undefined) res[id].die = calc(die, ow);
     if (roll !== undefined) res[id].roll = roll;
+    if (gain) res[id].gain = true;
   };
   for (const o of owned) {
     const ow = ownerOf(o);
-    for (const r of o.f.res || []) addRes(r.id, r.max, r.on, ow, r.die, r.n, r.roll);
+    for (const r of o.f.res || []) addRes(r.id, r.max, r.on, ow, r.die, r.n, r.roll, r.gain);
     for (const g of o.f.spells || []) if (g.use && !(g.at && ownerLvl(ow) < g.at)) addRes(useKey(g.id, o.f.id), g.use.n, g.use.on, ow, undefined, rules.spells.get(g.id)?.n);
     for (const ch of o.f.choose || []) {
       if (!ch.use || !ch.from?.spells) continue;
@@ -1120,8 +1126,9 @@ export function derive(hero, rulesIn, opt = {}) {
     let abv = mod[ab];
     // умение «вместо Силы — своя характеристика» (Дубинка друида): только рукопашное
     // «только этим оружием» (with:club|quarterstaff): Дубинка друида — лишь дубинке и боевому посоху
+    const magic = !!x.rec?.magic || (local.get(x.it.uid) || []).some((e) => e.k === 'atk.magic') || !!flag('atk.magic', { uid: x.it.uid, with: x.it.id ?? x.it.base });
     /** @type {RollCtx} */
-    const mine = { uid: x.it.uid, with: x.it.id ?? x.it.base, ...(baseOf(x) !== undefined ? { base: baseOf(x) } : {}) };
+    const mine = { uid: x.it.uid, magic, weapon: props, with: x.it.id ?? x.it.base, ...(baseOf(x) !== undefined ? { base: baseOf(x) } : {}) };
     if (range === 'melee') {
       for (const e of bag.get('weapon.ab', mine, hpOk)) {
         const v = val(e);
@@ -1141,7 +1148,7 @@ export function derive(hero, rulesIn, opt = {}) {
     const atkSet = new Set(['weapon', range]);
     /** @type {RollCtx} */
     // with — чем бьют (id вещи и основа): «+2 к урону длинным и коротким луком», эффект «Языка пламени» только этим мечом
-    const ctx = { uid: x.it.uid, atk: atkSet, weapon: props, ab: ab === 'spell' ? undefined : ab, prof, type: [wp.t], with: x.it.id ?? x.it.base, ...(baseOf(x) !== undefined ? { base: baseOf(x) } : {}) };
+    const ctx = { uid: x.it.uid, atk: atkSet, weapon: props, ab: ab === 'spell' ? undefined : ab, prof, magic, type: [wp.t], with: x.it.id ?? x.it.base, ...(baseOf(x) !== undefined ? { base: baseOf(x) } : {}) };
     const loc = local.get(x.it.uid) || [];
     /** @param {string} k */
     const plus = (k) => [k, ...['all', 'weapon', range, `${range}-weapon`].map((t) => `${k}.${t}`)];

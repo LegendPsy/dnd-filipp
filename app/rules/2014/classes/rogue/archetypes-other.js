@@ -22,7 +22,7 @@ export const inquisitive = {
       // Бонусным действием Мудрость (Проницательность) против Харизмы (Обман) видимого существа (не недееспособного). Успех — минуту
       // (или пока не сработает на другом) Скрытая атака по нему и без преимущества, но не с помехой.
       id: 'insightful-fighting', n: 'Проницательный бой', en: 'Insightful Fighting',
-      acts: [{ id: 'insightful-fighting', n: 'Проницательный бой', cost: 'bonus', check: { skill: 'insight', vs: 'deception' }, tgt: { n: 1 }, eff: { id: 'insightful-fighting', dur: '1 min' }, note: 'Проницательность против Обмана цели; успех — Скрытая атака по ней без преимущества (но не с помехой); кончается, если сработает на другой цели' }],
+      acts: [{ id: 'insightful-fighting', n: 'Проницательный бой', cost: 'bonus', check: { skill: 'insight', vs: 'deception' }, tgt: { n: 1 }, eff: { id: 'insightful-fighting', dur: '1 min', foe: {} }, note: 'Проницательность против Обмана цели; успех — Скрытая атака по ней без преимущества (но не с помехой); кончается, если сработает на другой цели' }],
     },
     // Преимущество на Мудрость (Восприятие) и Интеллект (Анализ), если в этот ход переместились не больше чем на половину скорости.
     { id: 'steady-eye', n: 'Неторопливый взгляд', en: 'Steady Eye', mods: [{ k: 'adv.skill-perception', if: 'moved:half' }, { k: 'adv.skill-investigation', if: 'moved:half' }] },
@@ -35,7 +35,7 @@ export const inquisitive = {
     {
       // Пока Проницательный бой действует на существо, Скрытая атака по нему на 3к6 больше.
       id: 'eye-for-weakness', n: 'Взгляд на слабость', en: 'Eye for Weakness',
-      acts: [{ id: 'eye-for-weakness', n: 'Взгляд на слабость', cost: 'free', when: 'my-hit', if: 'act:insightful-fighting & weapon:finesse|ammunition', dmg: [{ d: '3d6', t: 'weapon' }], note: 'только вместе со Скрытой атакой по цели Проницательного боя' }],
+      acts: [{ id: 'eye-for-weakness', n: 'Взгляд на слабость', cost: 'free', when: 'my-hit', if: 'act:insightful-fighting & foe:insightful-fighting & weapon:finesse|ammunition', use: { n: 1, on: 'each-turn' }, dmg: [{ d: '3d6', t: 'weapon' }], note: 'только вместе со Скрытой атакой по цели Проницательного боя' }],
     },
   ],
 };
@@ -102,12 +102,12 @@ export const scout = {
       // с преимуществом (у всех).
       id: 'ambush-master', n: 'Мастер засад', en: 'Ambush Master',
       mods: [{ k: 'adv.init' }],
-      acts: [{ id: 'ambush-master', n: 'Метка засады', cost: 'auto', when: 'my-hit', note: 'первое существо, по которому вы попали в первом раунде боя: до начала вашего следующего хода атаки по нему с преимуществом' }],
+      acts: [{ id: 'ambush-master', n: 'Метка засады', cost: 'free', when: 'my-hit', use: { n: 1, on: 'init' }, eff: { id: 'ambush-master', dur: '1 round', end: 'turn-start', foe: {}, mods: [{ k: 'adv.attack', if: 'foe:ambush-master' }] }, note: 'первое существо, по которому вы попали в первом раунде боя: до начала вашего следующего хода атаки по нему с преимуществом' }],
     },
     {
       // Сделали действие Атака — бонусным действием ещё одна атака; к ней Скрытая атака, даже если уже была в этот ход, но не по той же цели.
       id: 'sudden-strike', n: 'Внезапный удар', en: 'Sudden Strike',
-      acts: [{ id: 'sudden-strike', n: 'Внезапный удар', cost: 'bonus', note: 'после действия Атака; Скрытая атака ещё раз в этот ход — по другой цели' }],
+      acts: [{ id: 'sudden-strike', n: 'Внезапный удар', cost: 'bonus', if: 'turn:own', grant: { n: 1, only: 'weapon' }, eff: { id: 'sudden-strike', dur: '1 round', end: 'turn-end', acts: [{ id: 'sudden-strike-sneak', n: 'Внезапный удар: Скрытая атака', cost: 'free', when: 'my-hit', if: 'turn:own & weapon:finesse|ammunition', dmg: [{ d: '(col.sneak)d6', t: 'weapon' }], next: true, note: 'если Скрытая атака в этот ход уже была: по другой цели, условия Скрытой атаки те же' }] }, note: 'после действия Атака: ещё одна атака оружием; Скрытая атака ещё раз в этот ход — по другой цели' }],
     },
   ],
 };
@@ -169,14 +169,14 @@ export const phantom = {
       // Пока она при вас — преимущество на спасброски от смерти и Телосложения. Скрытая атака — разбить и Вопли без траты.
       // Действием разбить (где бы ни была) — один вопрос духу.
       id: 'tokens-of-the-departed', n: 'Частица души усопшего', en: 'Tokens of the Departed',
-      res: [{ id: 'soul-trinkets', n: 'Безделушки души', max: 'pb', on: 'never' }],
-      mods: [{ k: 'adv.death', if: 'act:soul-trinket' }, { k: 'adv.save-con', if: 'act:soul-trinket' }],
+      res: [{ id: 'soul-trinkets', n: 'Безделушки души', max: 'pb', on: 'never', gain: true }],
+      mods: [{ k: 'adv.death', if: 'have:soul-trinkets' }, { k: 'adv.save-con', if: 'have:soul-trinkets' }],
       acts: [
-        { id: 'soul-trinket', n: 'Безделушка души', cost: 'reaction', when: 'near-death', range: 30, eff: { id: 'soul-trinket', dur: 'special' }, note: 'не больше бонуса мастерства безделушек; пока хоть одна при вас — эффект держится' },
-        { id: 'soul-trinket-wail', n: 'Разбить ради Воплей', cost: 'free', when: 'my-hit', if: 'weapon:finesse|ammunition', pay: [{ res: 'soul-trinkets' }], note: 'Могильные вопли без траты использования' },
+        { id: 'soul-trinket', n: 'Безделушка души', cost: 'reaction', when: 'near-death', range: 30, hook: 'regain-one', note: 'видимое существо в 30 футах умерло; безделушек не больше бонуса мастерства; пока хоть одна при вас — преимущество на спасброски от смерти и Телосложения' },
+        { id: 'soul-trinket-wail', n: 'Разбить ради Воплей', cost: 'free', when: 'my-hit', if: 'turn:own & weapon:finesse|ammunition', pay: [{ res: 'soul-trinkets' }], tgt: { n: 1 }, dmg: [{ d: '((clvl + 3) / 4)d6', t: 'necro' }], note: 'сразу после Скрытой атаки: Могильные вопли без траты использования' },
         { id: 'soul-trinket-question', n: 'Вопрос духу', cost: 'action', pay: [{ res: 'soul-trinkets' }], note: 'дух отвечает на одном известном ему языке, кратко и не обязательно правдиво' },
       ],
-      note: 'безделушки — вещи: запас soul-trinkets считает разбитые, новые появляются реакцией (ядро пока не прибавляет их само)',
+      note: 'безделушка — маленькая вещь с частицей души; новые появляются реакцией',
     },
     {
       // Бонусным действием призрачный облик на 10 минут: полёт 10 футов, парение, атаки по вам с помехой, сквозь существ и предметы
@@ -186,6 +186,7 @@ export const phantom = {
     },
     {
       id: 'deaths-friend', n: 'Друг смерти', en: "Death's Friend",
+      mods: [{ k: 'back.soul-trinkets.long-empty', v: 1 }],
       note: 'Могильные вопли — урон и по первой цели тоже; после продолжительного отдыха без безделушек одна появляется в руке',
     },
   ],
@@ -224,7 +225,7 @@ export const soulknife = {
       id: 'soul-blades', n: 'Клинки души', en: 'Soul Blades',
       acts: [
         // промахнулись Психическим клинком — + кость к атаке; тратится, только если попали
-        { id: 'homing-strikes', n: 'Самонаводящиеся удары', cost: 'free', when: 'miss', hook: 'add-to-roll', if: 'with:psychic-blade', pay: PSI, roll: '1d(die)', note: 'только атака Психическим клинком; кость тратится, только если стало попаданием' },
+        { id: 'homing-strikes', n: 'Самонаводящиеся удары', cost: 'free', when: 'miss', hook: 'add-to-roll', if: 'with:psychic-blade|psychic-blade-bonus', pay: PSI, roll: '1d(die)', note: 'только атака Психическим клинком; кость тратится, только если стало попаданием' },
         // бонусным действием бросить клинок в видимое свободное место на 10 × кость футов и телепортироваться туда
         { id: 'psychic-teleportation', n: 'Психическая телепортация', cost: 'bonus', pay: PSI, roll: '1d(die)', note: 'футов — в 10 раз больше выпавшего; в видимое свободное место' },
       ],
@@ -233,13 +234,13 @@ export const soulknife = {
       // Действием невидимы со снаряжением на час (или пока не отпустите); кончается сразу после урона или спасброска, к которому вы вынудили.
       // Раз до продолжительного отдыха или за кость.
       id: 'psychic-veil', n: 'Психическая завеса', en: 'Psychic Veil',
-      acts: [{ id: 'psychic-veil', n: 'Психическая завеса', cost: 'action', use: { n: 1, on: 'long' }, payAlt: PSI, range: 'self', eff: { id: 'psychic-veil', dur: '1 h', cond: ['invisible'] }, note: 'кончается сразу после того, как вы нанесли урон или вынудили к спасброску' }],
+      acts: [{ id: 'psychic-veil', n: 'Психическая завеса', cost: 'action', use: { n: 1, on: 'long' }, payAlt: PSI, range: 'self', eff: { id: 'psychic-veil', dur: '1 h', end: 'harm', cond: ['invisible'] }, note: 'кончается сразу после того, как вы нанесли урон или вынудили к спасброску' }],
     },
     {
       // Скрытая атака Психическим клинком — спасбросок Мудрости (8 + бонус мастерства + Ловкость), провал — ошеломлена на минуту,
       // повтор в конце каждого её хода. Раз до продолжительного отдыха или за три кости.
       id: 'rend-mind', n: 'Раздирание разума', en: 'Rend Mind',
-      acts: [{ id: 'rend-mind', n: 'Раздирание разума', cost: 'free', when: 'my-hit', use: { n: 1, on: 'long' }, payAlt: [{ res: 'soulknife-energy', n: 3 }], save: { ab: 'wis', dc: DEX_DC }, cond: [{ id: 'stunned', dur: '1 min' }], note: 'вместе со Скрытой атакой Психическим клинком; ошеломлена минуту, повтор спасброска в конце каждого её хода' }],
+      acts: [{ id: 'rend-mind', n: 'Раздирание разума', cost: 'free', when: 'my-hit', if: 'with:psychic-blade|psychic-blade-bonus', use: { n: 1, on: 'long' }, payAlt: [{ res: 'soulknife-energy', n: 3 }], save: { ab: 'wis', dc: DEX_DC }, cond: [{ id: 'stunned', dur: '1 min' }], note: 'вместе со Скрытой атакой Психическим клинком; ошеломлена минуту, повтор спасброска в конце каждого её хода' }],
     },
   ],
 };

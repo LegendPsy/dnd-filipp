@@ -16,7 +16,10 @@ export const warMagic = {
       // Реакцией, когда по тебе попали или ты провалил спасбросок: +2 к КД против этой атаки или +4 к этому спасброску.
       // До конца следующего хода — только заговоры.
       id: 'arcane-deflection', n: 'Магическое отражение', en: 'Arcane Deflection',
-      acts: [{ id: 'arcane-deflection', n: 'Магическое отражение', cost: 'reaction', when: ['hit', 'fail-save'], note: '+2 к КД против этой атаки или +4 к этому спасброску; до конца следующего хода — только заговоры' }],
+      acts: [
+        { id: 'arcane-deflection', n: 'Магическое отражение: КД', cost: 'reaction', when: 'hit', note: '+2 к КД против этой атаки; до конца следующего хода — только заговоры' },
+        { id: 'arcane-deflection-save', n: 'Магическое отражение: спасбросок', cost: 'reaction', when: 'fail-save', roll: '4', hook: 'add-to-roll', note: '+4 к этому спасброску; до конца следующего хода — только заговоры' },
+      ],
     },
     // + модификатор Интеллекта к инициативе
     { id: 'tactical-wit', n: 'Тактическая смекалка', en: 'Tactical Wit', mods: [{ k: 'init', v: 'mod.int' }] },
@@ -25,10 +28,11 @@ export const warMagic = {
       // всплесков — один. Успешные «Рассеивание магии» и «Контрзаклинание» дают по одному. Раз в ход, нанося урон заклинанием
       // волшебника, — потратить всплеск: + половина уровня волшебника урона силовым полем этой цели.
       id: 'power-surge', n: 'Всплеск мощи', en: 'Power Surge',
-      res: [{ id: 'power-surge', n: 'Магические всплески', max: 'max(1, mod.int)', on: 'never' }],
-      mods: [{ k: 'back.power-surge.long', v: 1 }, { k: 'back.power-surge.short-empty', v: 1 }],
-      acts: [{ id: 'power-surge', n: 'Всплеск мощи', cost: 'free', when: 'cast-dmg', if: 'cls:wizard', pay: [{ res: 'power-surge' }], hook: 'extra-dmg', dmg: [{ d: 'clvl / 2', t: 'force' }], note: 'раз в ход, урон заклинанием волшебника' }],
-      note: 'всплеск за успешные «Рассеивание магии» и «Контрзаклинание» — вручную (res.set); после продолжительного отдыха всплеск ровно один',
+      res: [{ id: 'power-surge', n: 'Магические всплески', max: 'max(1, mod.int)', on: 'never', gain: true }],
+      mods: [{ k: 'back.power-surge.long-set', v: 1 }, { k: 'back.power-surge.short-empty', v: 1 }],
+      acts: [{ id: 'power-surge', n: 'Всплеск мощи', cost: 'free', when: 'cast-dmg', if: 'cls:wizard', pay: [{ res: 'power-surge' }], hook: 'extra-dmg', dmg: [{ d: 'clvl / 2', t: 'force' }], note: 'раз в ход, урон заклинанием волшебника' },
+        { id: 'power-surge-store', n: 'Поглотить всплеск', cost: 'free', when: 'cast', if: 'spell:dispel-magic|counterspell', hook: 'regain-one', note: 'когда Рассеивание магии или Контрзаклинание прервали заклинание: +1 всплеск' }],
+      note: 'после продолжительного отдыха всплеск ровно один',
     },
     // Пока держишь концентрацию: +2 к КД и ко всем спасброскам
     { id: 'durable-magic', n: 'Стойкая магия', en: 'Durable Magic', mods: [{ k: 'ac', v: 2, if: 'conc' }, { k: 'save.all', v: 2, if: 'conc' }] },
@@ -66,7 +70,7 @@ export const bladesinging = {
       acts: [{
         id: 'bladesong', n: 'Песнь клинка', cost: 'bonus', use: { n: 'pb', on: 'long' }, if: 'armor:none|light & !shield',
         eff: {
-          id: 'bladesong', dur: '1 min',
+          id: 'bladesong', dur: '1 min', end: 'incapacitated',
           mods: [
             { k: 'ac', v: 'max(1, mod.int)', if: 'armor:none|light & !shield' },
             { k: 'speed.walk.add', v: 10 },
@@ -144,7 +148,11 @@ export const chronurgyMagic = {
       // Реакцией после броска атаки, проверки или спасброска (своего или видимого существа в 30 футах), увидев исход: перебросить,
       // берётся второй. Два раза до продолжительного отдыха.
       id: 'chronal-shift', n: 'Хроно-сдвиг', en: 'Chronal Shift',
-      acts: [{ id: 'chronal-shift', n: 'Хроно-сдвиг', cost: 'reaction', when: 'other-roll', range: 30, use: { n: 2, on: 'long' }, note: 'после броска, зная исход; берётся второй бросок' }],
+      res: [{ id: 'chronal-shift', n: 'Хроно-сдвиг', max: 2, on: 'long' }],
+      acts: [
+        { id: 'chronal-shift', n: 'Хроно-сдвиг: чужой бросок', cost: 'reaction', when: 'other-roll', range: 30, pay: [{ res: 'chronal-shift' }], note: 'видимое существо бросает заново; после броска, зная исход; берётся второй бросок' },
+        { id: 'chronal-shift-self', n: 'Хроно-сдвиг: свой бросок', cost: 'reaction', when: ['miss', 'fail-check', 'fail-save'], pay: [{ res: 'chronal-shift' }], hook: 'reroll-fail', note: 'к20 заново, берётся второй бросок' },
+      ],
       note: 'традиции доступны заклинания дунамантии («Руководство исследователя Уайлдмаунта»)',
     },
     // + модификатор Интеллекта к инициативе
@@ -165,7 +173,7 @@ export const chronurgyMagic = {
       // Реакцией на бросок атаки, проверку или спасбросок (свой или видимого существа в 60 футах): кубик не считается,
       // выпало ровно сколько нужно для успеха или на одно меньше. Ступень истощения, снимается только продолжительным отдыхом.
       id: 'convergent-future', n: 'Вероятное будущее', en: 'Convergent Future',
-      acts: [{ id: 'convergent-future', n: 'Вероятное будущее', cost: 'reaction', when: 'other-roll', range: 60, note: 'успех ровно впритык или провал на 1; ты получаешь ступень истощения (exh.set)' }],
+      acts: [{ id: 'convergent-future', n: 'Вероятное будущее', cost: 'reaction', when: 'other-roll', range: 60, exh: 1, note: 'успех ровно впритык или провал на 1; ступень истощения снимает только продолжительный отдых' }],
     },
   ],
 };
@@ -180,7 +188,15 @@ export const graviturgyMagic = {
       // или больше на минуту, концентрация. Легче: скорость +10, прыжок вдвое, помеха на проверки и спасброски Силы.
       // Тяжелее: скорость −10, преимущество на проверки и спасброски Силы.
       id: 'adjust-density', n: 'Управление тяжестью', en: 'Adjust Density',
-      acts: [{ id: 'adjust-density', n: 'Управление тяжестью', cost: 'action', range: 30, tgt: { n: 1 }, eff: { id: 'adjust-density', dur: '1 min', conc: true }, note: 'Большое или меньше (Огромное с 10 уровня)' }],
+      acts: [{ id: 'adjust-density', n: 'Управление тяжестью', cost: 'action', range: 30, tgt: { n: 1, self: true },
+        eff: {
+          id: 'adjust-density', dur: '1 min', conc: true, ask: 'легче или тяжелее?',
+          pick: [
+            { id: 'light', n: 'Легче', mods: [{ k: 'speed.walk.add', v: 10 }, { k: 'dis.check-str' }, { k: 'dis.save-str' }] },
+            { id: 'heavy', n: 'Тяжелее', mods: [{ k: 'speed.walk.add', v: -10 }, { k: 'adv.check-str' }, { k: 'adv.save-str' }] },
+          ],
+        },
+        note: 'легче: прыжок вдвое дальше. Большое или меньше (Огромное с 10 уровня)' }],
       note: 'традиции доступны заклинания дунамантии («Руководство исследователя Уайлдмаунта»)',
     },
     // Заклинание на существо: сдвинуть его на 5 футов, если оно согласно, по нему попала атака заклинания или оно провалило спасбросок
@@ -198,8 +214,11 @@ export const graviturgyMagic = {
       id: 'event-horizon', n: 'Горизонт событий', en: 'Event Horizon',
       acts: [{
         id: 'event-horizon', n: 'Горизонт событий', cost: 'action', use: { n: 1, on: 'long' }, payAlt: [{ slot: 3 }],
-        area: { shape: 'emanation', size: 30 }, save: { ab: 'str' }, dmg: [{ d: '2d10', t: 'force' }],
-        eff: { id: 'event-horizon', dur: '1 min', conc: true },
+        range: 'self', area: { shape: 'emanation', size: 30 },
+        eff: {
+          id: 'event-horizon', dur: '1 min', conc: true,
+          acts: [{ id: 'event-horizon-pull', n: 'Горизонт событий: враг начал ход', cost: 'free', save: { ab: 'str', half: true }, dmg: [{ d: '2d10', t: 'force' }], note: 'враг начинает ход в 30 футах; провал — скорость 0 до начала его следующего хода; успех — половина урона, перемещение втрое дороже' }],
+        },
         note: 'каждый враг, начинающий ход в 30 футах; провал — скорость 0; успех — половина урона, перемещение втрое дороже',
       }],
     },

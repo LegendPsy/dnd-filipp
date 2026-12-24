@@ -58,20 +58,19 @@ export const lunarSorcery = {
         pay: [{ res: 'lunar-boons' }], alter: [{ k: 'cost.down', v: 1 }],
       })),
     },
-    { id: 'waxing-and-waning', n: 'Убывание и рост', en: 'Waxing and Waning', note: 'смена фазы — modes.change у «Лунного воплощения» (с 6 уровня); 1 круг каждой фазы без ячейки — Grant.if' },
+    { id: 'waxing-and-waning', n: 'Убывание и рост', en: 'Waxing and Waning', note: 'с 6 уровня фазу можно сменить бонусным действием; заклинание 1 круга каждой фазы раз до отдыха без ячейки' },
     {
       // Пока выбрана фаза: полнолуние — бонусным действием свет (яркий 10 футов + тусклый 10), в нём вы и выбранные
       // с преимуществом на Анализ и Восприятие; новолуние — преимущество на Скрытность, в темноте атаки по вам с помехой;
       // полумесяц — сопротивление некротической энергии и излучению.
       id: 'lunar-empowerment', n: 'Лунное усиление', en: 'Lunar Empowerment',
       mods: [
-        { k: 'adv.skill-investigation', if: PHASE('full') }, { k: 'adv.skill-perception', if: PHASE('full') },
         { k: 'adv.skill-stealth', if: PHASE('new') }, { k: 'dis.attacked', if: `${PHASE('new')} & light:dark` },
         { k: 'res.necro', if: PHASE('crescent') }, { k: 'res.rad', if: PHASE('crescent') },
       ],
       acts: [{
         id: 'lunar-empowerment-light', n: 'Лунный свет', cost: 'bonus', if: PHASE('full'),
-        eff: { id: 'lunar-light', dur: 'disp', tags: ['light'] }, note: 'яркий свет 10 футов и тусклый ещё 10; преимущество Анализа и Восприятия — пока в этом свете (союзники по выбору тоже)',
+        eff: { id: 'lunar-light', dur: 'disp', tags: ['light'], mods: [{ k: 'adv.skill-investigation', if: PHASE('full') }, { k: 'adv.skill-perception', if: PHASE('full') }] }, note: 'яркий свет 10 футов и тусклый ещё 10; преимущество Анализа и Восприятия — пока в этом свете (союзники по выбору тоже)',
       }],
     },
     {
@@ -84,7 +83,7 @@ export const lunarSorcery = {
         }),
         phenomenon('new', {
           n: 'Новолуние', range: 'self', area: { shape: 'emanation', size: 30 }, save: { ab: 'dex' }, dmg: [{ d: '3d10', t: 'necro' }],
-          eff: { id: 'lunar-new-veil', dur: '1 round', end: ['attack', 'cast'], cond: ['invisible'] },
+          eff: { id: 'lunar-new-veil', dur: 'next-turn-end', end: ['attack', 'cast'], cond: ['invisible'] },
           note: 'существа по выбору; при провале ещё и скорость 0 до конца их следующего хода; невидимость — на вас до конца следующего хода',
         }),
         phenomenon('crescent', {
