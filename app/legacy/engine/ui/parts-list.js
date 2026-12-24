@@ -46,6 +46,7 @@ export const CATALOG = [
     { code: 'ВК-7', n: 'Кто призван', parts: { 'sm2-tab': 'tabs/summon2.js', 'sm2-one': 'tabs/summon2.js' } },
     { code: 'ВК-10', n: 'Дорожка шагов', parts: { 'st-node': 'steps.js', 'st-seg': 'steps.js', 'lv-to': 'level.js', 'mk-step': 'create/make.js' } },
     { code: 'ВК-11', n: 'Свёрнутый раздел', parts: { 'pk-fold': 'picks.js' } },
+    { code: 'ВК-12', n: 'Боковые закладки', parts: { 'side-t': 'side-tabs.js' } },
     { code: 'СТ-1', n: 'Строка', parts: { 'pk-row': 'rows.js' } },
     { code: 'СТ-2', n: 'Ступень пути героя', parts: { 'pt-row': 'path.js' } },
     { code: 'СТ-6', n: 'Строка монет', parts: { 'bg-coin': 'tabs/bag.js' } },
