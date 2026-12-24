@@ -168,7 +168,7 @@ html:root body .purse { flex-flow: row wrap; align-items: center; justify-conten
 .bar-n { font: 700 15px/1 var(--f-win-num, var(--f-num)); color: var(--c-ink); }
 .bar-b { display: block; height: 4px; border-radius: 3px; background: rgba(0, 0, 0, .45); overflow: hidden; }
 /* помеха и преимущество над кнопкой дела */
-html:root .drawer-acts :is(.mode-wrap, .mode-sw) { margin-bottom: 8px; }
+html:root body .drawer-acts .mode-sw.mode-sw { margin-bottom: 8px; }
 .bar-b.is-top { height: 6px; margin: 2px 0 10px; }
 .bar-b > i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #e9c27c, #f6e2b7); }
 .bar-p.is-hp .bar-b > i { background: linear-gradient(90deg, #c7564a, #ee8a5e); }
