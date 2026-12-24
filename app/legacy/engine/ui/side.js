@@ -20,6 +20,7 @@ import { sideWay } from './side-way.js';
 import { abilityBlock, blocksNote, rollSection, drawFoot, helpSheet, fit2 } from './side2.js';
 import { rollNum, totalLine, numTop } from './nums.js';
 import { partHead } from './heads.js';
+import { petOf, petOnOpen, petRolls, petSwitch } from './tabs/drake.js';
 function spellPrice(a) {
     const c = a.cmd || {};
     const what = !a.lvl ? 'заговор' : c.via === 'res' ? 'бесплатно' : c.slot ? `ячейка ${['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'][c.slot]}` : '';
@@ -187,6 +188,17 @@ export function mountSide(app, ctx) {
         panel.classList.toggle('is-blocks', blocks);
         const at = body.scrollTop;
         body.replaceChildren();
+        const pet = petOf(ctx);
+        if (pet) {
+            if (!open)
+                petOnOpen(ctx, app);
+            body.append(petSwitch(ctx, pet, () => { draw(); layout(); body.scrollTop = 0; }));
+            if (ctx.ui.pet) {
+                petRolls(ctx, body, pet, () => { played = true; draw(); layout(); });
+                foot.replaceChildren();
+                return;
+            }
+        }
         const roll = (name, cmd, b) => {
             const insp = ctx.ui.insp && !inspReroll(ctx.hero, ctx.rules) && (cmd.t === 'roll.check' || cmd.t === 'roll.save') ? { insp: true } : {};
             const armedBefore = armedRolls(ctx).map((x) => x.id).join();

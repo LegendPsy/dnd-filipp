@@ -1,5 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/roll-meaning.js
+import { ABILITY_OF } from './words.js';
 export const ROLL_NAMES = ({
     check: 'Проверка', save: 'Спасбросок', skill: 'Проверка', attack: 'Атака', dmg: 'Урон', heal: 'Лечение', init: 'Инициатива',
     conc: 'Концентрация', death: 'Спасбросок от смерти', hd: 'Кость хитов', lvhp: 'Хиты нового уровня', thp: 'Временные хиты', charges: 'Заряды',
@@ -40,7 +41,7 @@ export function rollMeaning(e, events) {
         case 'init':
             return 'Назовите мастеру: это ваша инициатива';
         case 'dmg':
-            return 'Назовите урон мастеру';
+            return whomWords(e.whom) || 'Назовите урон мастеру';
         case 'heal':
             return 'Столько хитов лечит';
         case 'hd':
@@ -66,3 +67,11 @@ export function rollMeaning(e, events) {
         return 'Назовите число мастеру';
     return '';
 }
+function whomWords(w) {
+    if ((w === null || w === void 0 ? void 0 : w.who) === 'near')
+        return `Врагам в ${w.r} футах, кто провалит спасбросок ${ABILITY_OF[(w.ab)]}, сложность ${w.dc}${w.half ? '. Остальным половина' : ''}`;
+    if (!(w === null || w === void 0 ? void 0 : w.alone))
+        return '';
+    return w.who === 'both' ? 'Урон воплей: и раненому, и ещё одному врагу' : 'Урон воплей: другому врагу в 30 футах от раненого';
+}
+export const whomRow = (e) => { var _a, _b; return (((_a = e.whom) === null || _a === void 0 ? void 0 : _a.who) === 'both' ? 'Вопли: и второму столько же' : ((_b = e.whom) === null || _b === void 0 ? void 0 : _b.who) === 'other' ? 'Вопли: другому врагу' : ''); };

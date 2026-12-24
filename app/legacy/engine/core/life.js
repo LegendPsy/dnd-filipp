@@ -3,11 +3,13 @@
 import * as D from '../format/dict.js';
 import { actRec, Refuse } from './ctx.js';
 import { addAct, wayOf, spellFormPick, spellFormEnter, advFrom, use } from './actions.js';
-import { summonsGone } from './summons.js';
+import { summonsAsleep, summonsGone } from './summons.js';
 import { foesEffGone } from './foes.js';
 import { GIFTS, giftName } from './gifts.js';
 import { onMeOk, otherRec } from './onme.js';
 import { fitIf } from './when.js';
+import { rageSaw } from './rage.js';
+import { wardTakes } from './ward.js';
 export function breakConc(c, why) {
     const st = c.st;
     if (!st.conc)
@@ -142,6 +144,8 @@ export function damage(c, cmd) {
     const type = cmd.type;
     const ctx = type ? { type: [type] } : {};
     let n = halved(c, sh, cmd);
+    const ward = c.voidHit ? 0 : wardTakes(c, n);
+    n -= ward;
     const plus = sh.changes.get('dmg.taken', ctx, sh.hpOk).reduce((s, e) => s + sh.valueOf(e), 0);
     if (n > 0 && plus)
         n = Math.max(0, n + plus);
@@ -189,7 +193,7 @@ export function damage(c, cmd) {
         return;
     }
     const cut = (c.out.less || []).reduce((s, x) => s + x.cut, 0);
-    c.emit('hp.hit', { n, type, crit: cmd.crit || undefined, res, less: c.out.less ? cut : undefined });
+    c.emit('hp.hit', { n, type, crit: cmd.crit || undefined, res, less: c.out.less ? cut : undefined, ward: ward || undefined });
     c.out.taken = n;
     if (type && (res || (sh.defense.res.includes(type) && sh.defense.vuln.includes(type)))) {
         const from = (k) => { var _a; return ((_a = sh.defense.from) === null || _a === void 0 ? void 0 : _a[`${k}.${type}`]) || []; };
@@ -198,6 +202,7 @@ export function damage(c, cmd) {
     }
     if (n <= 0)
         return;
+    rageSaw(c, { hurt: true });
     let rest = n;
     if (st.form) {
         const f = st.form;
@@ -608,6 +613,8 @@ export function condAfter(c, before) {
     const now = new Set(sh.cond);
     if (st.conc && now.has('incapacitated'))
         breakConc(c, 'incapacitated');
+    if (now.has('incapacitated'))
+        summonsAsleep(c);
     dodgeTidy(c);
     if (st.form && now.has('unconscious') && !c.rules.spells.get(st.form.via))
         formOff(c);
@@ -817,6 +824,11 @@ export function endAct(c, a) {
 }
 export function actEnd(c, cmd) {
     var _a, _b, _c;
+    if (cmd.also) {
+        for (const id of [cmd.id, ...cmd.also])
+            actEnd(c, { id });
+        return;
+    }
     const a = (c.st.act || []).find((x) => x.id === cmd.id);
     if (!a)
         c.no('none', 'Такого действующего эффекта нет');

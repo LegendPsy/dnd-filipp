@@ -2,8 +2,8 @@
 // Исходник: engine/ui/roll2.js
 import { createTray3d } from '../body/dice/box3d.js';
 import { shapeFor, splitD100, SHAPES } from '../body/dice/shapes.js';
+import { rollMeaning, whomRow, ROLL_NAMES } from './roll-meaning.js';
 import { drawBoost, drawBoostDone, drawAfter, pairAfter, read, readLink, zoneUp } from './tray-boost.js';
-import { rollMeaning, ROLL_NAMES } from './roll-meaning.js';
 import { explainRoll, explainShort } from './roll-explain.js';
 import { DAMAGE } from '../format/dict.js';
 import { rollWay } from './roll-way.js';
@@ -1326,6 +1326,8 @@ export function mountRoll2(app, opts = {}) {
     const sums = (rolls) => ['dmg', 'heal', 'hd'].some((k) => rolls.every((e) => e.kind === k));
     function rowName(e, many) {
         var _a, _b, _c, _d, _e, _f;
+        if (many && whomRow(e))
+            return whomRow(e);
         const what = (many && ((_a = e.tags) === null || _a === void 0 ? void 0 : _a[0]) ? String((DAMAGE)[e.tags[0]] || '') : '') || KIND[e.kind] || 'Кость';
         const away = many && ((sumOf === null || sumOf === void 0 ? void 0 : sumOf.apart) || []).includes(String(e.id)) ? ', отдельно' : '';
         let own = nameOf[String(e.id)];

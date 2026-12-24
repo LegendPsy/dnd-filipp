@@ -4,6 +4,7 @@ import { CONDITIONS } from '../../format/dict.js';
 import { signed, ABILITY_OF } from '../words.js';
 import { lineIcon } from '../icons.js';
 import { footRow, footBtn, condBtn } from '../foot.js';
+import { foeStock } from './foes.js';
 import { el, btn, say } from './parts.js';
 import { shortStock } from '../../../texts/ru/short-names.js';
 import { resLook, resPipsEl, leftOf } from '../res.js';
@@ -243,11 +244,16 @@ function stockSheet(ctx, id) {
 function stockCell(r, onTap) {
     const b = btn('p2-st', onTap);
     b.dataset.res = r.id;
-    b.setAttribute('aria-label', `${r.n}: ${leftOf(r.left, r.max)}`);
+    b.setAttribute('aria-label', r.say || `${r.n}: ${leftOf(r.left, r.max)}`);
     const l = el('span', 'p2-l', r.n);
     l.dataset.full = r.n;
     b.append(l);
-    if (r.id === 'insp') {
+    if (r.signs) {
+        const box = el('span', 'p2-st-s' + (r.signs.length > 6 ? ' is-many' : ''));
+        box.append(...r.signs);
+        b.append(box);
+    }
+    else if (r.id === 'insp') {
         const box = el('span', 'rs-left');
         const star = el('i', 'pip pip-gem ' + resLook('insp') + ' p2-star');
         if (!r.left)
@@ -283,7 +289,7 @@ function fitStockNames(box) {
     (_a = document.fonts) === null || _a === void 0 ? void 0 : _a.ready.then(() => requestAnimationFrame(fit));
 }
 function shelf(ctx) {
-    const list = stockList(ctx);
+    const foes = foeStock(ctx), list = [...stockList(ctx), ...(foes ? [foes] : [])];
     const n = list.length > STOCK_PLACES ? STOCK_PLACES - 1 : list.length;
     return { shown: list.slice(0, n), rest: list.slice(n) };
 }
@@ -304,7 +310,7 @@ function stocks(ctx) {
 function moreStocksSheet(ctx) {
     const deep = Object.create(ctx, { drawer: { value: Object.assign(Object.create(ctx.drawer), { show: ctx.drawer.push }) } });
     ctx.drawer.show({
-        title: 'Ещё запасы', sub: 'возвращаются после отдыха',
+        title: 'Ещё запасы', sub: shelf(ctx).rest.some((r) => r.signs) ? '' : 'возвращаются после отдыха',
         body: (box) => {
             const grid = el('div', 'p2-grid p2-stocks p2-stocks-all');
             for (const r of shelf(ctx).rest)

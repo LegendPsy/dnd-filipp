@@ -24,6 +24,9 @@ import { lineIcon } from './icons.js';
 import { flagSign, flagMark, markOf, markWho } from './foe-mark.js';
 import { VESSEL } from '../core/vessel.js';
 import { powerTile } from './power.js';
+import { soulTile } from './souls.js';
+import { astralTile } from './astral.js';
+import { DRAKE, isDrake } from '../core/drake.js';
 export const COST_WORDS = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция', free: 'без траты действия' };
 export const dmgWord = (t) => (DAMAGE[(t)] || '').toLowerCase();
 export function turnState(ctx) {
@@ -180,13 +183,15 @@ export function actHint(ctx, a) {
     return '';
 }
 export function whoComes(ctx, sum) {
-    var _a, _b, _c, _d, _e;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o;
     const list = (sum === null || sum === void 0 ? void 0 : sum.creature) ? [].concat(sum.creature) : (sum === null || sum === void 0 ? void 0 : sum.by) ? sum.by.flatMap((r) => [].concat(r.creature)) : [];
+    if (list.length && list.every((c) => isDrake({ via: DRAKE, id: c })))
+        return `на выбор из ${((_h = (_g = (_f = (_e = (_d = (_c = (_b = (_a = ctx.rules) === null || _a === void 0 ? void 0 : _a.creatures) === null || _b === void 0 ? void 0 : _b.get) === null || _c === void 0 ? void 0 : _c.call(_b, list[0])) === null || _d === void 0 ? void 0 : _d.choose) === null || _e === void 0 ? void 0 : _e[0]) === null || _f === void 0 ? void 0 : _f.from) === null || _g === void 0 ? void 0 : _g.opts) === null || _h === void 0 ? void 0 : _h.length) || 5}`;
     if (list.length === 1)
-        return (((_d = (_c = (_b = (_a = ctx.rules) === null || _a === void 0 ? void 0 : _a.creatures) === null || _b === void 0 ? void 0 : _b.get) === null || _c === void 0 ? void 0 : _c.call(_b, list[0])) === null || _d === void 0 ? void 0 : _d.n) || '').toLowerCase();
+        return (((_m = (_l = (_k = (_j = ctx.rules) === null || _j === void 0 ? void 0 : _j.creatures) === null || _k === void 0 ? void 0 : _k.get) === null || _l === void 0 ? void 0 : _l.call(_k, list[0])) === null || _m === void 0 ? void 0 : _m.n) || '').toLowerCase();
     if (list.length > 1)
         return `на выбор из ${list.length}`;
-    const types = ((_e = sum === null || sum === void 0 ? void 0 : sum.from) === null || _e === void 0 ? void 0 : _e.type) ? [].concat(sum.from.type) : [];
+    const types = ((_o = sum === null || sum === void 0 ? void 0 : sum.from) === null || _o === void 0 ? void 0 : _o.type) ? [].concat(sum.from.type) : [];
     if (types.length > 2)
         return 'существо на выбор';
     if (types.length)
@@ -301,7 +306,7 @@ export function actGist(ctx, a) {
 export const spendsSelf = (a) => (a.pay || []).some((p) => p.item !== undefined);
 export function tileOf(ctx, x) {
     const t = tileWhat(ctx, x);
-    const own = x.kind === 'act' ? powerTile(ctx, x.act) : null;
+    const own = x.kind === 'act' ? powerTile(ctx, x.act) || soulTile(ctx, x.act) || astralTile(ctx, x.act) : null;
     if (own)
         Object.assign(t, own, { spent: own.spent || !costOpen(ctx, t.cost) });
     if (t.gist && plain(t.gist) === plain(t.n))
@@ -625,7 +630,8 @@ export function tileEl(t, onTap, o = {}) {
         b.classList.add('is-spent');
     return b;
 }
-export const tile = (ctx, x, onTap, o) => tileEl(tileOf(ctx, x), onTap, o);
+const ON_STATE = ['rage', 'echo-avatar'];
+export const tile = (ctx, x, onTap, o) => { var _a, _b, _c; return tileEl(tileOf(ctx, x), onTap, x.kind === 'act' && ON_STATE.includes((_a = x.act) === null || _a === void 0 ? void 0 : _a.id) && ((_c = (_b = ctx.hero.state) === null || _b === void 0 ? void 0 : _b.act) === null || _c === void 0 ? void 0 : _c.some((e) => e.id === x.act.id)) ? { ...o, state: 'действует', lit: true } : o); };
 export function signTile(ic, n, onTap, o = {}) {
     const card = el('div', 'ft-bact k-act ft-new');
     card.append(tileEl({ kind: 'sign', id: ic, n, lvl: 0, cost: o.cost || '', gist: o.sub || '', res: null, spent: !!o.spent, sign: ic }, onTap, { cls: 'ft-bact-h' }));

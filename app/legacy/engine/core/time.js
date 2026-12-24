@@ -5,6 +5,7 @@ import { walkHero, alwaysPrepared } from '../format/hero.js';
 import { Report } from '../format/check.js';
 import { breakConc, endAct, endOn, formOff, healBy, steady, tempBy } from './life.js';
 import { surgeTurn } from './surge.js';
+import { rageFightEnd, rageTurnEnd } from './rage.js';
 import { foesAfterFight } from './foes.js';
 import { PACT_RES } from './derive.js';
 import { summonsOnTurn, summonsRecharge, summonsTick } from './summons.js';
@@ -117,6 +118,7 @@ export function fightEnd(c) {
     if (!c.st.turn)
         c.no('none', 'Боя сейчас нет');
     c.st.turn = null;
+    rageFightEnd(c);
     delete c.st.rays;
     delete c.st.shot;
     delete c.st.ride;
@@ -196,13 +198,14 @@ export function secondWhy(c) {
         return 'Вас застали врасплох: второго хода в этом бою нет';
     return '';
 }
-export function turnEnd(c) {
+export function turnEnd(c, cmd = {}) {
     var _a, _b, _c;
     const st = c.st;
     if (!st.turn)
         c.no('none', 'Боя сейчас нет');
     if (!st.turn.me)
         c.no('not-my-turn', 'Сейчас не ваш ход');
+    rageTurnEnd(c, cmd);
     const round = st.turn.round;
     st.turn = { ...st.turn, me: false, used: ((_a = st.turn.used) === null || _a === void 0 ? void 0 : _a.reaction) ? { reaction: 1 } : {} };
     delete st.turn.surp;

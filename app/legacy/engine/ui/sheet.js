@@ -426,6 +426,7 @@ export function mountSheet(root, opts) {
     });
     const side = mountSide(app, ctx);
     app.dataset.side = '1';
+    (ctx).openSide = () => side.open();
     const party = mountParty(app, ctx, opts.party);
     ctx.partyGive = () => party.give();
     ctx.partyMates = () => party.mates();
@@ -446,9 +447,9 @@ export function mountSheet(root, opts) {
     const levelNow = () => { var _a; return (level || (level = mountLevel(app, ctx, { kv: growKv, id: (_a = opts.save) === null || _a === void 0 ? void 0 : _a.id }))); };
     mountSwipe(app, { left: side, right: opts.right === 'party' ? party : magic, drawer: { get open() { return drawer.open || !!(level === null || level === void 0 ? void 0 : level.isOpen); } } });
     const shownTab = (t, inFight) => {
-        var _a, _b, _c;
+        var _a, _b, _c, _d;
         return (!t.archived || !!opts.archive) && (inFight || !t.fight)
-            && (!t.sum || ((_c = (_b = (_a = j.hero.state) === null || _a === void 0 ? void 0 : _a.sum) === null || _b === void 0 ? void 0 : _b.length) !== null && _c !== void 0 ? _c : 0) > 0);
+            && (!t.sum || ((_c = (_b = (_a = j.hero.state) === null || _a === void 0 ? void 0 : _a.sum) === null || _b === void 0 ? void 0 : _b.length) !== null && _c !== void 0 ? _c : 0) > 0 || (((_d = ctx.sheet) === null || _d === void 0 ? void 0 : _d.acts) || []).some((a) => a.id === 'drake-companion'));
     };
     function tabNow() {
         var _a;

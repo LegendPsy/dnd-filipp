@@ -14,7 +14,7 @@ function whoWords(list) {
     return [...m].map(([n, k]) => (k > 1 ? `${n} ×${k}` : n)).join(', ');
 }
 export function recallPlan(ctx, x) {
-    var _a, _b, _c, _d;
+    var _a, _b, _c, _d, _e, _f, _g;
     const s = x.s;
     const uid = s.uid;
     const st = ctx.hero.state || {};
@@ -68,13 +68,14 @@ export function recallPlan(ctx, x) {
         const same = s.via === 'phantom-steed' ? `Новый придёт, когда вы снова наложите ${by}.` : `Снова наложите ${by}, и он вернётся с полными хитами.`;
         return { say: 'Скакун исчезнет.', ways: [{ n: 'Отозвать', cost: 'action', cmd: { t: 'summon.end', uid, act: true }, hint: same, done: `${x.name}: отозван.` }] };
     }
+    const out = (_g = (_f = (_e = ctx.rules.acts.get(s.via)) === null || _e === void 0 ? void 0 : _e.a) === null || _f === void 0 ? void 0 : _f.summon) === null || _g === void 0 ? void 0 : _g.out;
     const again = `Чтобы призвать снова, примените ${by} ещё раз.`;
     const ways = [];
     if ((st.act || []).some((a) => a.id === s.via)) {
         ways.push({ n: kin.length > 1 ? `Отозвать всех (${kin.length})` : 'Отозвать', cmd: { t: 'act.end', id: s.via }, hint: again, done: `${kin.length > 1 ? 'Все отозваны' : `${x.name}: отозван`}.` });
     }
     else {
-        ways.push({ n: kin.length > 1 ? `Отозвать всех (${kin.length})` : 'Отозвать', cmd: { t: 'summon.end', uid, ...(kin.length > 1 ? { all: true } : {}) }, hint: again, done: `${kin.length > 1 ? 'Все отозваны' : `${x.name}: отозван`}.` });
+        ways.push({ n: kin.length > 1 ? `Отозвать всех (${kin.length})` : 'Отозвать', ...(out ? { cost: out } : {}), cmd: { t: 'summon.end', uid, ...(out ? { act: true } : {}), ...(kin.length > 1 ? { all: true } : {}) }, hint: again, done: `${kin.length > 1 ? 'Все отозваны' : `${x.name}: отозван`}.` });
     }
     if (kin.length > 1)
         ways.push({ n: `Ушёл только ${x.name}`, hint: 'Остальные останутся.', cmd: { t: 'summon.end', uid }, done: `${x.name}: ушёл.`, soft: true });
@@ -97,7 +98,7 @@ export function recallSheet(ctx, uid) {
             const list = askActs(p.ways.length > 1 ? {} : { no: 'Оставить', onNo: () => ctx.drawer.hide() });
             for (const w of p.ways) {
                 const cost = fight ? w.cost : undefined;
-                const hint = [cost ? 'Тратит ваше действие.' : '', w.hint].filter(Boolean).join(' ');
+                const hint = [cost ? (cost === 'bonus' ? 'Тратит ваше бонусное действие.' : 'Тратит ваше действие.') : '', w.hint].filter(Boolean).join(' ');
                 if (hint) {
                     const t = el('p', 'drawer-text');
                     if (p.ways.length > 1)

@@ -1,6 +1,9 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tray-boost.js
 import { upLine } from './up-line.js';
+import { askWords } from './foes-lands.js';
+import { soulPick, wailWords } from './souls.js';
+import { SOULS, soulsOf } from '../core/souls.js';
 import { play } from '../core/journal.js';
 import { derive } from '../core/derive.js';
 import { rollInfo } from '../core/rolls.js';
@@ -259,7 +262,7 @@ export function boostModel(rules, spec) {
         asks.push({
             key,
             n: from,
-            ask: phrase.charAt(0).toUpperCase() + phrase.slice(1) + '?',
+            ask: askWords(sh, words) || phrase.charAt(0).toUpperCase() + phrase.slice(1) + '?',
             from,
             src: hs[0].src,
             what,
@@ -431,7 +434,7 @@ const diceLine = (e) => {
     return parts.join(e.mod < 0 && parts.length > 1 ? ' − ' : ' + ') || '0';
 };
 function dmgModel(rules, spec, q, sh0) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _o, _p, _q, _r, _s, _t;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _o, _p, _q, _r, _s, _t, _u, _v, _w;
     const hero = spec.base.hero;
     const cmd0 = spec.cmd;
     const onKeys = new Set(spec.on.map((x) => x.key));
@@ -478,24 +481,26 @@ function dmgModel(rules, spec, q, sh0) {
         }
         const def = ((_h = (_f = (_e = rules.acts) === null || _e === void 0 ? void 0 : _e.get) === null || _f === void 0 ? void 0 : _f.call(_e, (_g = x.cmd) === null || _g === void 0 ? void 0 : _g.act)) === null || _h === void 0 ? void 0 : _h.a) || ((_k = (_j = rules.spells) === null || _j === void 0 ? void 0 : _j.get) === null || _k === void 0 ? void 0 : _k.call(_j, (_l = x.cmd) === null || _l === void 0 ? void 0 : _l.act)) || {};
         const t = actText({ id: ((_o = x.cmd) === null || _o === void 0 ? void 0 : _o.act) || x.id });
-        const what = [((_p = x.dmg) === null || _p === void 0 ? void 0 : _p.length) ? x.dmg.map((d) => `+${String(d.d).replace(/^1d/, 'к').replace(/(\d+)d/, '$1к')} ${dmgW(d.t)}`.trim()).join(', ') : '', x.save ? 'цель делает спасбросок' : ''].filter(Boolean).join(' · ');
+        const cry = wailWords(sh0, ((_p = x.cmd) === null || _p === void 0 ? void 0 : _p.act) || x.id);
+        const what = [((_q = x.dmg) === null || _q === void 0 ? void 0 : _q.length) ? x.dmg.map((d) => `+${String(d.d).replace(/^1d/, 'к').replace(/(\d+)d/, '$1к')} ${dmgW(d.t)}`.trim()).join(', ') : '', x.save ? 'цель делает спасбросок' : ''].filter(Boolean).join(' · ');
         items.push({
             key: 'add:' + x.id,
             n: x.n,
-            what: what || 'добавка к урону',
-            cost: costOf({ cost: x.cost || def.cost }, sh1, derive(r1.journal.hero, rules), r0.no ? hero : r0.journal.hero, r1.journal.hero, ((_q = x.cmd) === null || _q === void 0 ? void 0 : _q.act) || x.id),
-            text: [x.note ? `Когда можно: ${x.note}.` : '', ((_r = x.ask) === null || _r === void 0 ? void 0 : _r.length) ? `Только если ${x.ask.join('; ')}.` : '', t ? [t.s, t.f].filter(Boolean).filter((v, k, all) => all.indexOf(v) === k).join('\n') : (def.note || '')].filter(Boolean).join('\n'),
+            what: (cry === null || cry === void 0 ? void 0 : cry.what) || what || 'добавка к урону',
+            cost: costOf({ cost: x.cost || def.cost }, sh1, derive(r1.journal.hero, rules), r0.no ? hero : r0.journal.hero, r1.journal.hero, ((_r = x.cmd) === null || _r === void 0 ? void 0 : _r.act) || x.id),
+            text: (cry === null || cry === void 0 ? void 0 : cry.text) || [x.note ? `Когда можно: ${x.note}.` : '', ((_s = x.ask) === null || _s === void 0 ? void 0 : _s.length) ? `Только если ${x.ask.join('; ')}.` : '', t ? [t.s, t.f].filter(Boolean).filter((v, k, all) => all.indexOf(v) === k).join('\n') : (def.note || '')].filter(Boolean).join('\n'),
             patch: { add: [x.cmd] },
+            ...(((_t = def.pay) === null || _t === void 0 ? void 0 : _t.some((p) => p.res === SOULS)) ? { souls: { names: soulsOf(hero, sh0), src: (_u = sh0.res[SOULS]) === null || _u === void 0 ? void 0 : _u.src } } : {}),
         });
     }
-    if (((_s = q.attack) === null || _s === void 0 ? void 0 : _s.kind) === 'spell') {
+    if (((_v = q.attack) === null || _v === void 0 ? void 0 : _v.kind) === 'spell') {
         for (const mm of ['empowered', 'transmuted']) {
             if ((cur.meta || []).includes(mm) || [...onKeys].some((k) => k === 'meta:' + mm || k.startsWith(`meta:${mm}:`)))
                 continue;
             items.push(...metaItem(rules, spec.base, cur, sh0, r0, 'mm-' + mm, { meta: [mm] }, nope));
         }
     }
-    if (((_t = q.attack) === null || _t === void 0 ? void 0 : _t.savage) && !cur.savage && !onKeys.has('savage')) {
+    if (((_w = q.attack) === null || _w === void 0 ? void 0 : _w.savage) && !cur.savage && !onKeys.has('savage')) {
         items.push({ key: 'savage', n: 'Дикий атакующий', what: 'кости оружия дважды, лучшее', text: 'Перебросить кости урона оружия и взять лучший результат. Раз в ход.', patch: { savage: true } });
     }
     items.push(...inspDmg(sh0, spec, r0));
@@ -843,8 +848,9 @@ export function drawBoost(zone, m, act) {
         const row = el('div', 'tb-desc-go');
         const no = el('p', 'tb-no');
         const back = zoneUp(again);
+        let one = it;
         const go = (on ? softBtn : deedBtn)(on ? 'Отменить' : it.spend ? 'Добавить' : 'Применить', () => {
-            const r = on ? act.drop(it.key) : act.apply(it);
+            const r = on ? act.drop(it.key) : act.apply(one);
             if (r)
                 no.textContent = r;
         }, 'tb-apply');
@@ -853,8 +859,13 @@ export function drawBoost(zone, m, act) {
             zone.append(back, head, el('p', 'tb-pick', `Нажмите на кубики, которые перебросить: ${it.pick.max === 1 ? 'один' : `до ${it.pick.max}`}`), row, no, body);
             act.pick(it, (go));
         }
-        else
-            zone.append(back, head, body, no, row);
+        else {
+            const soul = !on && it.souls ? soulPick(it.souls.names, it.souls.src, (go), (i) => {
+                var _a;
+                one = { ...it, patch: { add: (((_a = it.patch) === null || _a === void 0 ? void 0 : _a.add) || []).map((c) => ({ ...c, opts: { ...(c.opts || {}), soul: i } })) } };
+            }) : null;
+            zone.append(back, head, body, ...(soul ? [soul] : []), no, row);
+        }
     }
 }
 export function drawBoostDone(zone, m) {

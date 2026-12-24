@@ -8,6 +8,14 @@ import { CONDITIONS } from '../format/dict.js';
 import { infoEl } from './buttons.js';
 import { numTile } from './nums.js';
 export { deedBtn, goldBtn, softBtn, foldBtn, riskBtn, addBtn, closeBtn, moreBtn, editBtn, linkBtn, infoEl } from './buttons.js';
+export function stripBar(name, state, open, o) {
+    const b = btn('ps-bar' + (o.cls ? ' ' + o.cls : ''), open);
+    b.setAttribute('aria-label', o.say);
+    if (o.pic)
+        b.append(o.pic);
+    b.append(el('span', 'ps-bar-n', name), ...state, el('span', 'ps-bar-g', '›'));
+    return b;
+}
 export function stepBtn(d, onTap, o = {}) {
     const b = btn('k-step', onTap);
     b.textContent = (d < 0 ? '−' : '+') + (Math.abs(d) > 1 || o.num ? Math.abs(d) : '');
@@ -25,7 +33,7 @@ export function startBtn(onTap) {
 export function rollTile(kind, label, v, onTap, o = {}) {
     const b = (numTile({
         n: el('span', 'num-lt side-r-t', soft(label)), v: el('b', 'num-n side-r-v', signed(v)),
-        unit: o.sub, ab: kind === 'check', prof: o.prof, save: kind === 'save',
+        unit: o.sub, note: o.note, ab: kind === 'check', prof: o.prof, save: kind === 'save',
     }, () => onTap(b), `side-r is-${kind}`));
     return b;
 }

@@ -9,6 +9,7 @@ import { fitLevel, giveBack, levelState, putAside } from './level-fit.js';
 import { fightPrefs } from './places.js';
 import { restShort } from './time.js';
 import { isArm, isUse } from './ready.js';
+import { SOULS, soulDrop } from './souls.js';
 import { boxOf, boxContents, isInside, ownWeight, RIFT } from './load.js';
 function newUid(have, pre) {
     let n = 1;
@@ -441,6 +442,8 @@ export function resSet(c, cmd) {
         st.res[cmd.res] = next;
     else
         delete st.res[cmd.res];
+    if (cmd.res === SOULS && cmd.used > was)
+        soulDrop(st, cmd.used - was);
     if (cmd.used > was)
         c.emit('res.spend', { res: cmd.res, n: cmd.used - was });
     if (cmd.used < was)

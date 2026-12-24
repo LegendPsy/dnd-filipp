@@ -23,6 +23,8 @@ import { lineIcon } from '../icons.js';
 import { barPlate, factBox } from '../nums.js';
 import { settle, pickList } from '../picks.js';
 import { partHead } from '../heads.js';
+import { echoFields, echoHit, echoSay, isEcho } from './echo.js';
+import { callDrake, drakeHero, drakeSub, essence, isDrake, nameSheet } from './drake.js';
 import { edgeMelt } from '../melt.js';
 const PACK_MAX = 10;
 const TABS_MAX = 3;
@@ -41,10 +43,10 @@ function current(ctx, list) {
     return x;
 }
 const mute = (s) => s.kind === 'familiar' && !s.chain && !s.invest;
-function doings(s) {
+export function doings(s) {
     return [...(mute(s) ? [] : s.attacks || []), ...(s.acts || [])];
 }
-const costOf = (s, a) => { var _a; return (a.with !== undefined && s.kind === 'familiar' && (s.atkOk ? s.atkOk === 'react' : !s.invest) ? 'reaction' : (_a = a.cost) !== null && _a !== void 0 ? _a : 'action'); };
+export const costOf = (s, a) => { var _a; return (a.with !== undefined && s.kind === 'familiar' && (s.atkOk ? s.atkOk === 'react' : !s.invest) ? 'reaction' : (_a = a.cost) !== null && _a !== void 0 ? _a : 'action'); };
 function acted(ctx, s) {
     var _a;
     if (!inFight(ctx) || !s.on || !((_a = s.used) === null || _a === void 0 ? void 0 : _a.action))
@@ -61,15 +63,17 @@ export function summonHead(ctx, o) {
     const s = x.s;
     const pic = el('div', 'ch-pic sm2-pic');
     pic.append(sign(s, 'sm2-face'));
+    if (isDrake(s))
+        pic.dataset.ess = essence(ctx, s) || '';
     const beast = ((_a = ctx.rules.creatures.get(s.id)) === null || _a === void 0 ? void 0 : _a.type) === 'beast';
     const m = /^(.*?) \(([^)]*)\)( \d+)?$/.exec(x.name);
     return sheetTop(ctx, {
-        cls: 'sm2-head', pic, n: m ? m[1] + (m[3] || '') : x.name,
-        sub: s.missing ? '' : cap([(m === null || m === void 0 ? void 0 : m[2]) || '', kindWord(ctx, s).toLowerCase(), speedWords(s)].filter(Boolean).join(' · ')),
+        cls: 'sm2-head', ...(isDrake(s) ? { onName: () => nameSheet(ctx), say: `${x.name}: дать имя` } : {}), pic, n: m ? m[1] + (m[3] || '') : x.name,
+        sub: s.missing ? '' : isDrake(s) ? drakeSub(ctx, s, speedWords(s)) : cap([(m === null || m === void 0 ? void 0 : m[2]) || '', kindWord(ctx, s).toLowerCase(), speedWords(s)].filter(Boolean).join(' · ')),
         ac: s.noHarm || s.missing ? null : s.ac, onAc: () => acCard(ctx, x),
         hp: s.noHarm || s.missing ? null : {
             cur: s.hp.cur, max: s.hp.max, temp: s.hp.temp, seal: beast ? 'beast' : '', zero: s.hp.cur <= 0,
-            say: `${x.name}: хиты ${s.hp.cur} из ${s.hp.max}. Ранили или вылечили`, onTap: () => sumSheet(ctx, s.uid, { mode: 'hp' }),
+            say: `${x.name}: хиты ${s.hp.cur} из ${s.hp.max}. Ранили или вылечили`, onTap: () => (isEcho(s) ? echoHit(ctx, x) : sumSheet(ctx, s.uid, { mode: 'hp' })),
         },
         noHp: s.missing ? '' : 'Ранить нельзя',
         help: () => { var _a; return (_a = o.help) === null || _a === void 0 ? void 0 : _a.call(o); },
@@ -103,6 +107,11 @@ export function mountSummon2(pane, ctx) {
     const list = sumList(ctx);
     const call = callBtn(ctx);
     if (!list.length) {
+        const drake = drakeHero(ctx) ? callDrake(ctx, true) : null;
+        if (drake) {
+            mid.append(drake);
+            return;
+        }
         mid.append(el('p', 'ft-empty', 'Рядом никого нет. Призвать можно заклинанием или умением.'));
         if (call)
             main.append(rosterRow([], call));
@@ -173,7 +182,7 @@ function costField(ctx, x, k, tiles, solo) {
     const s = x.s;
     const field = el('section', `ft-field is-${k}`);
     field.dataset.field = k;
-    const back = inFight(ctx) && (k === 'action' ? acted(ctx, s) : !!((_a = s.used) === null || _a === void 0 ? void 0 : _a[k]));
+    const back = isEcho(s) ? !costOpen(ctx, k) : inFight(ctx) && (k === 'action' ? acted(ctx, s) : !!((_a = s.used) === null || _a === void 0 ? void 0 : _a[k]));
     const all = ctx.ui.sumCoins || (ctx.ui.sumCoins = {});
     const c = coin(all[s.uid] || (all[s.uid] = {}), k, back, () => coinCard(ctx, x, k, back), costSign(k), costSign(k));
     c.classList.add('ft-fcoin');
@@ -199,6 +208,10 @@ function coinCard(ctx, x, k, back) {
     ctx.drawer.show({
         title: COIN_WORDS[k], sub: x.name,
         body: (box) => {
+            if (isEcho(x.s)) {
+                say(box, `Это ваша часть хода: своей у эха нет. ${back ? 'Уже потрачена.' : 'Ещё не потрачена.'}`);
+                return;
+            }
             say(box, `${T[k]} Это его часть хода, вашу она не тратит.`);
             say(box, back ? 'Уже потрачено. Вернётся в начале его следующего хода.' : 'Не потрачено.');
         },
@@ -207,6 +220,8 @@ function coinCard(ctx, x, k, back) {
 function fieldsOf(ctx, x) {
     var _a, _b;
     const s = x.s;
+    if (isEcho(s))
+        return echoFields(ctx, x, { costField, traitField });
     const by = { action: [], bonus: [], reaction: [], auto: [] };
     for (const a of doings(s)) {
         const cost = costOf(s, a);
@@ -247,7 +262,7 @@ function fieldsOf(ctx, x) {
 function noteTile(ctx, x, n, gist, a, go) {
     return tile(ctx, { kind: 'sum', s: x.s, a: { ...a, n }, gist }, go);
 }
-const oppAttacks = (s) => (s.noHarm || s.noCheck || s.kind === 'familiar' || s.ride ? [] : (s.attacks || []).filter((a) => { var _a; return a.range === 'melee' && !a.recharge && ((_a = a.cost) !== null && _a !== void 0 ? _a : 'action') === 'action'; }));
+export const oppAttacks = (s) => (s.noHarm || s.noCheck || s.kind === 'familiar' || s.ride ? [] : (s.attacks || []).filter((a) => { var _a; return a.range === 'melee' && !a.recharge && ((_a = a.cost) !== null && _a !== void 0 ? _a : 'action') === 'action'; }));
 function traitField(ctx, x, auto) {
     const f = el('section', 'ft-cls sm2-traits');
     f.dataset.field = 'traits';
@@ -419,6 +434,8 @@ function nowOf(ctx, x, list) {
     const fight = inFight(ctx);
     const me = !!((_b = (_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.turn) === null || _b === void 0 ? void 0 : _b.me);
     const btns = [];
+    if (isEcho(s))
+        return { text: echoSay(ctx), btns };
     if (s.away)
         return { text: 'Спрятан в другом месте: его не видно и не ранить. Вернётся рядом с вами.', btns: [{ label: 'Позвать обратно', cost: fight ? 'action' : null, cmd: { t: 'summon.away', uid, off: true } }] };
     if (s.free)
@@ -499,7 +516,7 @@ function nowStrip(ctx, x, list, call) {
             g.dataset.cmd = b.cmd.t + (b.cmd.how ? `:${b.cmd.how}` : '');
         row.append(g);
     }
-    if (call)
+    if (call && !isEcho(x.s))
         row.append(call);
     if (row.children.length)
         sec.append(row);
@@ -526,7 +543,7 @@ function traitTile(ctx, x, t) {
     b.dataset.trait = t.id;
     return b;
 }
-function traitGist(s) {
+export function traitGist(s) {
     const sense = /^преимущество на (?:проверки )?Мудрост[ьи] \(Восприятие\), если .*полага(?:ется|ются) на (.+)$/.exec(s);
     if (sense)
         return `преимущество: ${sense[1].replace(/обоняние/, 'нюх')}`;
@@ -547,7 +564,7 @@ function beingFoot(ctx, x) {
     const s = x.s;
     const as = (mode, b) => { b.dataset.mode = mode; return b; };
     const go = (mode) => () => sumSheet(ctx, s.uid, { mode });
-    const row = footRow(s.noHarm ? null : as('roll', footBtn('foot-roll', lineIcon('rolls'), 'Броски', go('roll'))), s.noHarm ? null : as('cond', statesBtn((s.cond || []).map(condName), go('cond'))), as('info', footBtn('foot-info', lineIcon('about'), 'О существе', go('info'))));
+    const row = footRow(s.noHarm ? null : as('roll', footBtn('foot-roll', lineIcon('rolls'), 'Броски', isDrake(s) && ctx.openSide ? () => ctx.openSide() : go('roll'))), s.noHarm ? null : as('cond', statesBtn((s.cond || []).map(condName), go('cond'))), as('info', footBtn('foot-info', lineIcon('about'), 'О существе', go('info'))));
     row.classList.add('sm2-foot');
     return row;
 }
@@ -556,7 +573,7 @@ function nearTrait(ctx, s) {
     const t = (((_a = ctx.rules.creatures.get(s.id)) === null || _a === void 0 ? void 0 : _a.traits) || []).find((y) => (y.mods || []).some((m) => m.k === 'adv.attack' && m.if === 'ally:near'));
     return (t === null || t === void 0 ? void 0 : t.n) || '';
 }
-function doSheet(ctx, uid, key, note, react = false) {
+export function doSheet(ctx, uid, key, note, react = false) {
     const x = sumList(ctx).find((y) => y.s.uid === uid);
     const a0 = x && doings(x.s).find((y) => { var _a; return ((_a = y.with) !== null && _a !== void 0 ? _a : y.id) === key; });
     const a = x && a0 ? { ...a0, cost: react ? 'reaction' : costOf(x.s, a0) } : null;
@@ -620,7 +637,7 @@ function doSheet(ctx, uid, key, note, react = false) {
         },
     });
 }
-function oppSheet(ctx, uid) {
+export function oppSheet(ctx, uid) {
     const x = sumList(ctx).find((y) => y.s.uid === uid);
     const hits = x ? oppAttacks(x.s) : [];
     if (!x || !hits.length) {
@@ -681,7 +698,7 @@ const BASIC_SUM = {
     help: 'Кто-то из вас получает преимущество: на следующую проверку в деле, где он помогает, или на первую атаку по существу в 5 футах от него.',
     hide: 'Он пробует спрятаться: проверка его Ловкости (Скрытность). Мастер сверяет итог с пассивной Внимательностью врагов.',
 };
-function basicCard(ctx, uid, a) {
+export function basicCard(ctx, uid, a) {
     const x = sumList(ctx).find((y) => y.s.uid === uid);
     if (!x) {
         sumPick(ctx, uid);

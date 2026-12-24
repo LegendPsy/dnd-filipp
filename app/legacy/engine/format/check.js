@@ -374,6 +374,10 @@ function cond(r, path, v, ctx) {
                 }
                 if (key === 'cls' && !val.split('|').every((x) => x in D.CLASS_IDS))
                     r.add(path, `класса «${val}» нет`);
+                if (key === 'sum')
+                    for (const id of val.split('|'))
+                        ctx.later(() => { var _a, _b; if (!ctx.rules.creatures.get(id) && !((_b = (_a = ctx.rules.acts.get(id)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.summon))
+                            r.add(path, `призванного «${id}» нет`); });
                 if (key === 'with')
                     for (const id of val.split('|'))
                         ctx.needWith(r, path, id);
@@ -530,7 +534,7 @@ function uses(r, path, u, ctx) {
     recharge(r, path + '.on', u.on);
 }
 function effect(r, path, e, ctx) {
-    if (!shape(r, path, e, [], ['id', 'dur', 'rolled', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'alter', 'turn', 'cap', 'foe', 'durUp', 'stay', 'once', 'spend', 'pick', 'ask', 'them', 'foeAdv', 'hit', 'att', 'weapon', 'types', 'with', 'exh', 'from', 'condEnd', 'guests']))
+    if (!shape(r, path, e, [], ['id', 'dur', 'rolled', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'alter', 'turn', 'cap', 'foe', 'durUp', 'stay', 'once', 'spend', 'pick', 'ask', 'them', 'foeAdv', 'hit', 'att', 'weapon', 'types', 'with', 'exh', 'from', 'condEnd', 'guests', 'over', 'quit']))
         return;
     if (e.weapon !== undefined && shape(r, path + '.weapon', e.weapon, [], ['not', 'only', 'other'])) {
         if (e.weapon.not !== undefined && !['magic', 'bonus'].includes(e.weapon.not))
@@ -618,6 +622,16 @@ function effect(r, path, e, ctx) {
     }
     if (e.guests !== undefined && shape(r, path + '.guests', e.guests, ['n', 'feat'], []) && !(isInt(e.guests.n) && ID.test(e.guests.feat)))
         r.add(path + '.guests', 'ждал {n, feat}');
+    if (e.over !== undefined) {
+        if (!Array.isArray(e.over) || !e.over.length)
+            r.add(path + '.over', 'список умений');
+        else
+            ctx.later(() => { var _a, _b; for (const id of e.over)
+                if (!((_b = (_a = ctx.rules.acts.get(id)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.eff))
+                    r.add(path + '.over', `умения с эффектом «${id}» нет`); });
+    }
+    if (e.quit !== undefined && !['bonus', 'action'].includes(e.quit))
+        r.add(path + '.quit', "ждал 'bonus' или 'action'");
     if (e.foe !== undefined && shape(r, path + '.foe', e.foe, [], ['move', 'at', 'end'])) {
         if (e.foe.move !== undefined)
             oneOf(r, path + '.foe.move', e.foe.move, D.TIMES, 'цена хода');
@@ -777,7 +791,7 @@ function doPart(r, path, o, ctx) {
     }
     if (o.eff !== undefined)
         effect(r, path + '.eff', o.eff, ctx);
-    if (o.summon !== undefined && shape(r, path + '.summon', o.summon, [], ['creature', 'from', 'table', 'n', 'mul', 'thp', 'hp', 'tags', 'turn', 'order', 'kind', 'group', 'as', 'more', 'pb', 'hpMin', 'atks', 'roll', 'loose', 'by', 'renew', 'keep', 'ctrl', 'add', 'hitAdd'])) {
+    if (o.summon !== undefined && shape(r, path + '.summon', o.summon, [], ['creature', 'from', 'table', 'n', 'mul', 'thp', 'hp', 'tags', 'turn', 'order', 'kind', 'group', 'as', 'more', 'pb', 'hpMin', 'atks', 'roll', 'loose', 'by', 'renew', 'keep', 'ctrl', 'add', 'hitAdd', 'out', 'awake'])) {
         const s = o.summon;
         if (s.kind !== undefined)
             oneOf(r, path + '.summon.kind', s.kind, D.SUMMON_KINDS, 'вид призванного');
@@ -820,6 +834,10 @@ function doPart(r, path, o, ctx) {
             num(r, path + '.summon.renew', s.renew, ctx, { dice: false });
         if (s.keep !== undefined && s.keep !== true)
             r.add(path + '.summon.keep', 'только true');
+        if (s.awake !== undefined && s.awake !== true)
+            r.add(path + '.summon.awake', 'только true');
+        if (s.out !== undefined && !['bonus', 'action'].includes(s.out))
+            r.add(path + '.summon.out', "ждал 'bonus' или 'action'");
         if (s.add !== undefined)
             num(r, path + '.summon.add', s.add, ctx, { dice: false });
         if (s.hitAdd !== undefined)
@@ -1141,8 +1159,10 @@ function choice(r, path, c, ctx) {
     var _a, _b, _c, _d, _e, _f;
     if ((c === null || c === void 0 ? void 0 : c.multi) !== undefined && !(isInt(c.multi) && c.multi >= 0 && isInt(c.count) && c.multi < c.count))
         r.add(path + '.multi', 'целое от 0, меньше count');
-    if (!shape(r, path, c, ['id', 'from'], ['n', 'multi', 'count', 'total', 'each', 'swap', 'opt', 'ab', 'use', 'how', 'slots', 'ritual']))
+    if (!shape(r, path, c, ['id', 'from'], ['n', 'multi', 'count', 'total', 'each', 'swap', 'opt', 'ab', 'use', 'how', 'slots', 'ritual', 'late']))
         return;
+    if (c.late !== undefined && c.late !== true)
+        r.add(path + '.late', 'только true');
     if (c.n !== undefined && typeof c.n !== 'string')
         r.add(path + '.n', 'имя строкой');
     if (!ID.test(c.id))

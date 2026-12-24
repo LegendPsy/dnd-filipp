@@ -1,7 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tabs/power.js
-import { el, btn, useBtn, sayMarked } from './parts.js';
-import { stepBtn, softBtn, moreBtn } from '../kit.js';
+import { el, useBtn, sayMarked } from './parts.js';
+import { stepBtn, softBtn, moreBtn, stripBar } from '../kit.js';
 import { stepRow } from '../fields.js';
 import { fromTo } from '../nums.js';
 import { partHead } from '../heads.js';
@@ -24,18 +24,14 @@ function dice(id, r, cls, go = 0) {
 }
 const psiName = (ctx, id) => { var _a; return (psiPools(ctx).length > 1 ? `Псионика: ${(_a = ctx.rules.subclasses.get(id === 'psionic-energy' ? 'psi-warrior' : 'soulknife')) === null || _a === void 0 ? void 0 : _a.n.toLowerCase()}` : 'Псионика'); };
 export const psiBars = (ctx) => psiPools(ctx).map((id) => {
-    const r = ctx.sheet.res[id], b = btn('ps-bar', () => psiSheet(ctx, id));
-    b.dataset.res = id;
-    b.setAttribute('aria-label', `${psiName(ctx, id)}: ${leftOf(r.left, r.max)}. Открыть все силы`);
-    b.append(el('span', 'ps-bar-n', psiName(ctx, id)));
+    const r = ctx.sheet.res[id];
+    let have = dice(id, r, '');
     if (r.max > 8) {
-        const box = el('span', 'ps-dice');
-        box.append(die(id, r, r.left ? '' : 'is-spent'), el('b', 'ps-bar-c', String(r.left)), el('small', '', `/${r.max}`));
-        b.append(box);
+        have = el('span', 'ps-dice');
+        have.append(die(id, r, r.left ? '' : 'is-spent'), el('b', 'ps-bar-c', String(r.left)), el('small', '', `/${r.max}`));
     }
-    else
-        b.append(dice(id, r, ''));
-    b.append(el('span', 'ps-bar-k', `к${r.die}`), el('span', 'ps-bar-g', '›'));
+    const b = stripBar(psiName(ctx, id), [have, el('span', 'ps-bar-k', `к${r.die}`)], () => psiSheet(ctx, id), { say: `${psiName(ctx, id)}: ${leftOf(r.left, r.max)}. Открыть все силы` });
+    b.dataset.res = id;
     return b;
 });
 const WHEN = [['self', 'Когда захотите'], ['hit', 'Когда вы попали'], ['hurt', 'Когда вас ранят или пугают'], ['miss', 'Когда не вышло']];

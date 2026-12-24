@@ -154,6 +154,7 @@ export class Ctx {
             parts: (_b = e.parts) === null || _b === void 0 ? void 0 : _b.map((x) => ({ ...x })), why: e.why ? structuredClone(e.why) : undefined,
             min: e.min || undefined, low: e.low || undefined, luck: e.luck || undefined, fate: e.fate || undefined, max: e.max || undefined,
             sum: e.sum || undefined,
+            whom: e.whom ? { ...e.whom } : undefined,
         });
     }
     d20(q, o = {}) {
@@ -299,6 +300,8 @@ export class Ctx {
         const e = { kind: o.kind, dice: out, mod: plan.k + (o.plus || 0), total: Math.max((_d = plan.floor) !== null && _d !== void 0 ? _d : 0, total), of: o.of, tags: o.tags, crit: o.crit || undefined, min: o.min };
         if (o.max)
             e.max = true;
+        if (o.whom)
+            e.whom = o.whom;
         const fromF = o.parts ? [] : [...String(f).matchAll(/\+\s*(spell\.mod|mod\.(str|dex|con|int|wis|cha))\b/g)].map((m) => {
             const v = Number(this.vars(o.owner, o.more)(m[1])) || 0;
             return { n: m[1] === 'spell.mod' ? 'модификатор заклинательной характеристики' : `модификатор ${AB_GEN[m[2]]}`, v };
