@@ -76,7 +76,8 @@ test('каждый дар «потрачу сам» сам в бросок не 
     const h = ok(hero(), { t: 'eff.add', gift: id, ...(g.dice ? { die: g.dice.at(-1) } : {}), ...(g.nums ? { num: g.nums[0] } : {}) }).hero;
     const kind = (g.keys || g.mods.map((/** @type {any} */ m) => m.k)).includes('save.all') ? 'save' : (g.keys || g.mods.map((/** @type {any} */ m) => m.k)).includes('check.all') ? 'check' : 'attack';
     const cmd = kind === 'save' ? { t: 'roll.save', ab: 'dex' } : kind === 'check' ? { t: 'roll.check', ab: 'wis' } : { t: 'attack', with: 'dagger' };
-    const r = ok(h, cmd);
+    // к20 задан: выпавшая сама 1 у атаки — всегда мимо, прибавку к ней верно не предлагают, и проверка падала раз в 20
+    const r = ok(h, cmd, [10]);
     const e = r.hero.log.find((/** @type {any} */ x) => x.nat !== undefined);
     assert.ok(e, `${id}: бросок к20`);
     assert.equal((e.plus || []).length, 0, `${id}: само не прибавилось`);
