@@ -30,9 +30,11 @@ const overflow = (page) => page.evaluate(() => {
   const bad = [];
   const doc = document.documentElement;
   if (doc.scrollHeight > innerHeight + 1 || doc.scrollWidth > innerWidth + 1) bad.push('страница');
-  for (const e of document.querySelectorAll('.sheet-pane, .b2, .b2-top, .b2-cell, .b2-find, .b2-it, .b2 .leaf-t, .tab')) {
+  for (const e of document.querySelectorAll('.sheet-pane, .b2, .b2-top, .b2-cell, .b2-find, .b2-it, .b2 .side-t, .tab')) {
     // открытая закладка полки нарочно выдвинута за лист (bag2.css): у неё смотрим только край экрана
-    if (!e.matches('.b2, .b2 .leaf-t, .tab') && (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1)) bad.push(`${e.className} ширина ${e.scrollWidth}/${e.clientWidth} высота ${e.scrollHeight}/${e.clientHeight}`);
+    // край листа с закладками рисует слой .sd-box, он шире самого листа на 8 точек: ровно до края экрана телефона
+    const out = e.matches('.sheet-pane') && e.querySelector(':scope > .sd-box') ? 8 : 0;
+    if (!e.matches('.b2, .b2 .side-t, .tab') && (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + out + 1)) bad.push(`${e.className} ширина ${e.scrollWidth}/${e.clientWidth} высота ${e.scrollHeight}/${e.clientHeight}`);
     const r = e.getBoundingClientRect();
     if (r.right > innerWidth + 0.5) bad.push('за краем: ' + e.className);
   }

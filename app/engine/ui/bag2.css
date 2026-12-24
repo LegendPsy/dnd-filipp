@@ -1,6 +1,6 @@
 /* ── Вид «Предметов» (engine/ui/tabs/bag2.js; замысел в шапке того файла) и общая плитка вещи (tile.js kind 'item') ──
    Лист вещей = две плитки «Боя» ((экран − 86) / 2) и промежуток 10; оставшиеся справа 40 точек — закладки полок. Они
-   выходят за край листа на 10 точек, до рамки, поэтому сама закладка 44. Проверка tests/ui/bag2.test.js. */
+   выходят за поле листа на 10 точек, до его края, поэтому сама закладка 44 (вид и ход — side-tabs.js). Проверка tests/ui/bag2.test.js. */
 
 /* ПЛИТКА ВЕЩИ: значок вида на месте круга заклинания. Надетая вещь — золотой значок, лежащая — серый: узнаётся, не читая */
 .sheet .ft-new .ft-card[data-tile] .ft-kind {
@@ -29,8 +29,8 @@
 .b2-list { flex: 1; min-width: 0; min-height: 0; position: relative; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 14px; }
 .b2-list::-webkit-scrollbar { display: none; }
 .b2-list .m2-grid { width: calc(100vw - 76px); max-width: 100%; }
-.b2 .leaf-tabs { display: none; }
-.b2.has-tabs .leaf-tabs { flex: none; width: 44px; margin: 6px -10px 6px 6px; display: flex; }
+.b2 .side-tabs { display: none; }
+.b2.has-tabs .side-tabs { flex: none; width: 44px; margin: 17px -10px 20px 6px; display: flex; }
 
 .b2-sec:first-child { padding-top: 0; }
 .b2-h.b2-h.b2-h { min-height: 24px; margin: 0 0 3px; }
