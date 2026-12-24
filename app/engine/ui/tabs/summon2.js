@@ -579,7 +579,7 @@ const multiName = (s) => (id) => doings(s).find((/** @type {any} */ a) => (a.wit
 
 /** Общие действия одним рядом. @param {any} ctx @param {Being} x */
 function basicRow(ctx, x) {
-  const row = el('div', 'k-acts sm2-basic');
+  const row = markPlace(el('div', 'k-acts sm2-basic'), 'sum.basic');
   row.setAttribute('aria-label', 'Общие действия');
   const on = { fight: inFight(ctx), basic: true };
   for (const id of SUM_BASIC) {

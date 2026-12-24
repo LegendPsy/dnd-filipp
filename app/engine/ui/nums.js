@@ -82,7 +82,10 @@ export function barPlate(o, onTap, cls) {
  */
 export function tagPlate(cap, onTap, o = {}) {
   const b = box('tag-p' + (o.empty ? ' is-empty' : '') + and(o.cls), (e) => { if (!(e.target instanceof Element && e.target.closest('.tag.is-tap'))) onTap(); });
-  b.append(node('span', 'tag-l', cap));
+  const l = node('span', 'tag-l', cap);
+  // палец у подписи: телефон ищет рядом то, что нажимается само, и без своего слушателя отдал бы нажатие соседней метке
+  l.addEventListener('click', () => {});
+  b.append(l);
   const tags = node('span', 'tag-row');
   if (o.empty) b.append(node('span', 'tag-add', o.empty));
   else if (o.text) b.append(node('span', 'tag-tx', o.text));
