@@ -52,10 +52,10 @@ export function rollKeys(q) {
 
 /**
  * Что знаем о броске для условий изменений.
- * @param {RollQuery} q
+ * @param {RollQuery} q @param {any} [sheet]
  * @returns {import('./mods.js').RollCtx}
  */
-function ctxOf(q) {
+function ctxOf(q, sheet) {
   if (q.kind === 'attack' && q.attack) {
     const a = q.attack;
     // умение-атака заклинанием (Звёздная стрела) — атака заклинанием, но не заклинание
@@ -64,7 +64,8 @@ function ctxOf(q) {
     if (a.thrown) atk.add('throw');
     return { atk, ab: a.ab, weapon: new Set(a.props || []), prof: a.prof, spell: a.kind === 'spell', spellId: a.kind === 'spell' ? a.with : undefined, cls: a.cls, lvl: a.lvl, ...(a.with !== undefined && a.kind !== 'spell' ? { with: a.with } : {}), ...(a.uid !== undefined ? { uid: a.uid } : {}), ...(q.ctx || {}) };
   }
-  if (q.kind === 'skill') return { ab: D.SKILLS[q.skill || '']?.ab, ...(q.ctx || {}) };
+  // владеет ли герой навыком, решает лист: «избранная местность» удваивает мастерство только у таких проверок
+  if (q.kind === 'skill') return { ab: D.SKILLS[q.skill || '']?.ab, ...(sheet ? { prof: profOf(sheet, q) } : {}), ...(q.ctx || {}) };
   if (q.kind === 'init') return { ab: 'dex', ...(q.ctx || {}) };
   if (q.kind === 'conc') return { ab: 'con', ...(q.ctx || {}) };
   return { ab: q.ab, ...(q.ctx || {}) };
@@ -78,7 +79,7 @@ function ctxOf(q) {
 export function rollInfo(sheet, q) {
   const bag = sheet.changes;
   const keys = rollKeys(q);
-  const ctx = ctxOf(q);
+  const ctx = ctxOf(q, sheet);
   /** @param {string} kind */
   const found = (kind) => keys.flatMap((k) => bag.get(`${kind}.${k}`, ctx, sheet.hpOk).map((/** @type {any} */ e) => ({ roll: k, src: e.src })));
   const adv = found('adv');
@@ -183,7 +184,7 @@ const AB_OF = /** @type {Record<string, string>} */ ({ str: 'Силы', dex: 'Л
  */
 export function modParts(sheet, q, info) {
   const bag = sheet.changes;
-  const ctx = ctxOf(q);
+  const ctx = ctxOf(q, sheet);
   /** @type {Array<{n: string, v: number, k?: string}>} */
   const out = [];
   /** @param {string} n @param {number} v @param {string} [k] */
@@ -259,7 +260,7 @@ export function isDiceF(v) {
 export function plusKeys(q) {
   switch (q.kind) {
     case 'save': return ['save.all', `save.${q.ab}`];
-    case 'conc': return ['save.all', 'save.con'];
+    case 'conc': return ['save.all', 'save.con', 'save.conc'];
     case 'death': return ['save.all'];
     case 'check': return ['check.all', `check.${q.ab}`];
     case 'skill': return ['check.all', `check.${D.SKILLS[q.skill || '']?.ab}`, `skill.${q.skill}`];

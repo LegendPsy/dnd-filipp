@@ -341,7 +341,7 @@ test('Слава: Вдохновляющая кара 2к8 + уровень; С�
   assert.equal(at('oath-of-glory', 18).sh.x.glory_aura, 10);
   const { hero } = at('oath-of-glory', 20);
   const once = run(hero, [{ t: 'use', act: 'living-legend' }]);
-  assert.equal(refused(once.hero, { t: 'use', act: 'living-legend' }), 'used');
+  assert.equal(refused(once.hero, { t: 'use', act: 'living-legend' }), 'need', 'раз потрачен: ядро предлагает ячейку');
   const again = run(once.hero, [{ t: 'use', act: 'living-legend', opts: { alt: true, slot: 5 } }]);
   assert.deepEqual(again.hero.state.slots.used, { 5: 1 });
 });

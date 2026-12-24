@@ -2135,6 +2135,7 @@ function offersBlock(ctx, box, o, done, bare) {
 function offerFacts(x) {
   const p = [];
   if (x.auto) p.push('само');
+  if (x.pay) p.push(x.pay);
   if (x.dmg?.length) p.push(x.dmg.map((/** @type {any} */ d) => `${dd(d.d)} ${dmgWord(d.t)}`.trim()).join(' + '));
   if (x.save) p.push(`спасбросок ${AB_SAVE[x.save.ab] || x.save.ab}, Сл ${x.save.dc}`);
   if (x.roll) p.push(`кость ${dd(x.roll)}`);
@@ -3038,7 +3039,9 @@ const noteLine = (note) => (note ? `${note.charAt(0).toUpperCase()}${note.slice(
  * @param {any} ctx @param {any} r ответ ядра на урон @returns {string[]}
  */
 function addLines(ctx, r) {
-  const apart = new Set(r.out.apart?.rolls || []);
+  // both — тот же урон получает и цель удара, и второе существо (Могильные вопли с 17 уровня)
+  const both = new Set(r.out.both || []);
+  const apart = new Set([...(r.out.apart?.rolls || []), ...both]);
   /** @type {string[]} */
   const out = [];
   for (const x of r.out.adds || []) {
@@ -3051,7 +3054,7 @@ function addLines(ctx, r) {
     const kind = own.length ? dmgWord(logOf(ctx, own[0])?.tags?.[0]) : '';
     out.push([
       `${def.n || view?.n || spell?.n || 'Добавка'}.`,
-      own.length ? `Отдельно ${n} (${kind || 'урон'}), в сумму удара не входит.` : '',
+      own.length ? (own.some((/** @type {string} */ id) => both.has(id)) ? `Второму существу тоже ${n} (${kind || 'урон'}).` : `Отдельно ${n} (${kind || 'урон'}), в сумму удара не входит.`) : '',
       x.save ? saveWords(ctx, { save: x.save }, { out: { use: { rolls: x.rolls, save: x.save } } }) : '',
       noteLine(def.note || spell?.note),
     ].filter(Boolean).join(' '));
@@ -4360,7 +4363,7 @@ export function saveWords(ctx, a, done) {
   const ab = abs.length > 2 ? 'той характеристикой, которой колдует' : abs.map((x) => AB_SAVE[/** @type {keyof typeof AB_SAVE} */ (x)] || x).join(' или ');
   const dc = s.dc ?? done?.out?.use?.save?.dc;
   const head = `Цель бросает спасбросок ${ab}${dc != null ? `, Сл ${dc}` : ', Сл считается в момент действия'}.`;
-  const dmg = (done?.out?.use?.rolls || []).map((/** @type {string} */ id) => logOf(ctx, id)).filter((/** @type {any} */ e) => e?.kind === 'dmg').reduce((/** @type {number} */ n, /** @type {any} */ e) => n + e.total, 0);
+  const dmg = [...(done?.out?.use?.rolls || []), ...(done?.out?.cast?.rolls || [])].map((/** @type {string} */ id) => logOf(ctx, id)).filter((/** @type {any} */ e) => e?.kind === 'dmg').reduce((/** @type {number} */ n, /** @type {any} */ e) => n + e.total, 0);
   // full — урон проходит и при успехе, спасбросок решает только остальное (Дрожащая ладонь: провал — 0 хитов)
   const fail = s.fail ? ` Провалила — ${s.fail}.` : '';
   if (!dmg) return head + (s.half ? ' При успехе урон вдвое меньше.' : '') + fail + ' Назовите Сл мастеру.';

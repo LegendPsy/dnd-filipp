@@ -64,6 +64,7 @@ export function goFor(code, cmd, st = {}) {
   if (t.startsWith('hp.') || t === 'death.stable' || t === 'death.revive') return t === 'hp.damage' ? 'hp.damage' : 'hp.heal';
   if (t.startsWith('cond.') || t === 'stand' || t === 'exh.set') return 'cond';
   if (t === 'conc.drop' || t === 'conc.check' || t === 'act.end' || t === 'eff.add' || t === 'eff.spend') return 'onme';
+  if (t === 'die.back') return 'fight';
   if (t.startsWith('form.')) return t === 'form.leave' ? 'again' : 'form.take';
   if (t.startsWith('rest.') || t === 'time.pass' || t === 'res.set' || t === 'insp.set' || t === 'house.set' || t === 'mode.set' || t === 'prep.set') return 'char';
   if (t.startsWith('level.')) return 'grow';

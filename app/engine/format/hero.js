@@ -1113,7 +1113,7 @@ function effActSpells(rules) {
  */
 function state(r, hero, rules, w) {
   const s = hero.state;
-  if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'act', 'death', 'insp', 'form', 'sum', 'sumRoll', 'turn', 'prep', 'prepOpen', 'modes', 'modesOpen', 'surge', 'book', 'dice', 'foes', 'rays', 'blow', 'shot', 'allies'])) return;
+  if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'act', 'death', 'insp', 'form', 'sum', 'sumRoll', 'turn', 'prep', 'prepOpen', 'modes', 'modesOpen', 'surge', 'ride', 'book', 'dice', 'foes', 'rays', 'blow', 'shot', 'allies'])) return;
   // заранее брошенные кости умений (Знамение): {id умения: [числа к20]}
   for (const [k, v] of Object.entries(s.dice || {})) if (!Array.isArray(v) || !v.every((x) => isInt(x) && x >= 1 && x <= 20)) r.add(`state.dice.${k}`, 'ждал список чисел 1–20');
   /** @param {string} p @param {any} hp */
@@ -1220,6 +1220,7 @@ function state(r, hero, rules, w) {
   }
   // цели боя (тред Б3): {id: f1…, n: имя, down?: у цели 0 хитов}; отметка эффекта (act[].opts.foe) — только на цель из списка
   const foeIds = new Set();
+  if (s.ride !== undefined && !(s.ride && typeof s.ride.with === 'string' && typeof s.ride.by === 'string' && Array.isArray(s.ride.d))) r.add('state.ride', 'ждал {with, by, d}: кость к урону брошенной атаки');
   if (s.blow !== undefined) {
     const y = s.blow;
     if (!y || typeof y !== 'object' || typeof y.act !== 'string' || !Number.isInteger(y.n) || y.n < 1 || !y.more || typeof y.more !== 'object') r.add('state.blow', 'ждал {act, n, more}: удар вещью, чей урон ещё не бросили');
