@@ -154,7 +154,7 @@ test('сдвинутое сейчас помечено и объяснено; б
 
   const rage = await openChar(browser, run(at('berserker', 'barbarian', 11), { t: 'turn.start' }, { t: 'use', act: 'rage' }));
   assert.ok(await rage.page.locator('.p2-def .is-now').count() >= 3, 'сопротивления от ярости помечены «сейчас»');
-  await rage.page.locator('.p2-def').first().tap();
+  await rage.page.locator('.p2-def .tag-l').first().tap();
   await rage.page.locator('.drawer-layer .p2-chg-note').waitFor();
   assert.deepEqual(rage.errs, []);
   await rage.close();
