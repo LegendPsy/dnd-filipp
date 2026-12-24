@@ -22,6 +22,8 @@ import { actName, concRings, giftShort, leftWords, logOf, onMeTagShort, zoneRow 
 import { EXH_STEPS } from './tabs/character.js';
 import { actRef, descLink } from './desc.js';
 import { effWords } from './side.js';
+import { VESSEL } from '../core/vessel.js';
+import { vesselSheet } from './tabs/vessel.js';
 import { formNow, leaveSheet, leftText } from './form.js';
 import { spellGist, tileEl } from './tile.js';
 import { lineIcon } from './icons.js';
@@ -96,7 +98,7 @@ function actItem(ctx, a) {
     gist: gist.toLowerCase() === n.toLowerCase() ? '' : gistShort(gist), left: leftShort(a.left), what,
     facts: [leftShort(a.left) ? leftWords(a.left) : '', foe ? `на цели «${foe}»` : '', way ? `выбрано: ${way}` : '', give ? `прибавка ${give}`.replace('прибавка −', 'вычесть ') : '',
       other ? (a.by ? `наложил ${a.by}` : 'наложил другой') : '', a.held ? 'концентрацию держит он' : ''].filter(Boolean),
-    acts: ctx.sheet.look?.own && ctx.sheet.look.id === a.id ? [takeOff(ctx)] : [{
+    acts: ctx.sheet.look?.own && ctx.sheet.look.id === a.id ? [takeOff(ctx)] : a.id === VESSEL ? [{ n: 'Кто внутри и выход', run: () => vesselSheet(ctx) }] : [{
       n: a.conc ? 'Прекратить' : 'Закончить',
       run: (tell) => {
         const r = ctx.play(a.conc ? { t: 'conc.drop' } : { t: 'act.end', id: a.id });
@@ -134,7 +136,7 @@ function condItem(ctx, c) {
   /** @type {NowItem} */
   const it = {
     key: `cond:${c.id}${twin ? `:${c.by}` : ''}`, grp: c.id === 'invisible' ? 'good' : 'bad', n: CONDITIONS[/** @type {keyof typeof CONDITIONS} */ (c.id)] || c.id, ref: `cond:${c.id}`,
-    ic: 'cond', gist: condGist[c.id] || '', left: leftShort(c.left), what: conditionTexts[c.id]?.s || '',
+    ic: 'cond', gist: c.id === 'poisoned' && c.by ? c.by : condGist[c.id] || '', left: leftShort(c.left), what: conditionTexts[c.id]?.s || '',
     facts: [leftShort(c.left) ? leftWords(c.left) : '', c.by ? `от чего: ${c.by}` : ''].filter(Boolean), acts: [],
   };
   if (c.id === 'prone') {
@@ -166,6 +168,11 @@ export function nowList(ctx) {
     });
   }
   for (const c of st.cond || []) out.push(condItem(ctx, c));
+  // болезни: у каждой своё название, что она делает, говорит мастер
+  for (const n of st.ills || []) {
+    out.push({ key: `ill:${n}`, grp: 'bad', n, ic: 'cond', gist: 'болезнь', left: '', what: 'Болезнь. Что она делает и как проходит, скажет мастер. Снимают её руки паладина и заклинания лечения болезней.', facts: [],
+      acts: [{ n: 'Снять', run: (tell) => { const r = ctx.play({ t: 'ill.off', n }); tell(r.no ? r.no.n : `«${n}» снята.`); } }] });
+  }
   if (st.exh) {
     out.push({
       key: 'exh', grp: 'bad', n: `${CONDITIONS.exhaustion} ${st.exh}`, ref: 'cond:exhaustion', ic: 'cond', gist: EXH_SHORT[st.exh - 1], left: '',

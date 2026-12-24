@@ -102,6 +102,33 @@ export function barPlate(o, onTap, cls) {
   return b;
 }
 
+/**
+ * Ряд «было и станет»: чей запас, сколько было и станет, полоска. Здоровье и запас всегда двумя рядами, у каждого свой знак
+ * (Алексей 2026-12-24). Не нажимается: число меняют «−» и «+» под рядом.
+ * @param {{n: string, sign: Node, kind?: string}} o kind — цвет полоски: hp — здоровье, pool — запас
+ */
+export function fromTo(o) {
+  const m = node('div', `ft-row${o.kind ? ` is-${o.kind}` : ''}`), i = node('i', 'ft-row-i', o.sign), n = node('span', 'ft-row-n', o.n), v = node('span', 'ft-row-v');
+  const bar = node('span', 'ft-row-b'), was = node('u', ''), more = node('s', '');
+  bar.append(was, more);
+  m.append(i, n, v, bar);
+  return {
+    el: m,
+    /**
+     * @param {string} name @param {number | null} from нет — прибавка тому, чьё число приложение не знает
+     * @param {number} to @param {number} max
+     */
+    set: (name, from, to, max) => {
+      n.textContent = name;
+      bar.hidden = from === null;
+      v.replaceChildren(...(from === null ? [node('b', '', `+${to}`)] : [node('small', '', String(from)), ' → ', node('b', '', String(to))]));
+      if (from === null || !max) return;
+      was.style.width = `${(100 * Math.min(from, to)) / max}%`;
+      more.style.width = `${(100 * Math.abs(to - from)) / max}%`;
+    },
+  };
+}
+
 /** Одна полоска: в плашке и сверху окна «Груз». @param {number} part сколько занято, 0–1 @param {string} [cls] */
 export function barLine(part, cls) {
   const bar = node('span', 'bar-b' + and(cls)), fill = node('i', '');

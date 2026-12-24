@@ -74,6 +74,7 @@ import { mountBar2, flipBody, flipRev } from './tabbar2.js';
  * @property {() => void} home           выйти в начальное меню (шторка «Настройки»)
  * @property {import('./tabs/top.js').SaveInfo} [save]  где сохранён герой, ссылка и код переноса (шторка «Настройки»)
  * @property {() => ((it: any, n: number, then: () => void) => Promise<boolean>) | null} [partyGive]  отдать вещь в запасы партии; null — партии нет
+ * @property {() => string[]} [partyMates]  имена соратников из «Партии»
  * @property {(pane: HTMLElement) => void} [partyTab]  нарисовать вкладку «Партия»
  * @property {boolean} [coins]  нижние вкладки монетками (Персонаж ↔ Отыгрыш, Предметы ↔ Экипировка); false — все сразу
  * @property {(on: boolean) => void} [setCoins]  выбор в «Настройках», помнит устройство
@@ -556,6 +557,7 @@ export function mountSheet(root, opts) {
   const party = mountParty(app, ctx, opts.party);
   // вкладка «Партия» внизу рисует то же, что шторка
   ctx.partyGive = () => party.give();
+  ctx.partyMates = () => party.mates();
   ctx.partyTab = (/** @type {HTMLElement} */ pane) => party.mountTab(pane);
   // правая шторка «Умения и магия» (magic2.js): свайп влево; строится при первой надобности
   /** @type {ReturnType<typeof mountMagic2> | null} */
