@@ -726,12 +726,28 @@ export function mountSheet(root, opts) {
   };
   /**
    * Имена бросков команды по порядку событий; счёт начинается с ord0 (сколько таких уже было в окне до команды).
-   * Изменённый бросок (re: Везунчик, переброс) нового имени не получает. @param {any[]|undefined} events @param {Map<string, number>} ord0
+   * Изменённый бросок (re: Везунчик, переброс) нового имени не получает. Кости, переброшенные той же командой, что бросила
+   * их впервые (Усиленное заклинание), ядро берёт после всех: они идут отдельной горстью «re». Раньше их числа
+   * приписывались самому броску, и после «Отменить» кости лучей менялись местами.
+   * @param {any[]|undefined} events @param {Map<string, number>} ord0
    * @returns {{e: any, name: string|null}[]}
    */
   const namesOf = (events, ord0) => {
     const c = new Map();
-    return (events || []).filter((e) => e.t === 'roll' && e.dice?.length).map((e) => {
+    /** @type {Map<string, any>} */
+    const seen = new Map();
+    /** @type {any[]} */
+    const list = [];
+    for (const e of (events || []).filter((x) => x.t === 'roll' && x.dice?.length)) {
+      const first = seen.get(String(e.id));
+      seen.set(String(e.id), e);
+      if (!e.re || !first) { list.push(e); continue; }
+      const dice = e.dice.filter((/** @type {any} */ x, /** @type {number} */ i) => x.was !== undefined && x.was !== first.dice[i]?.was).map((/** @type {any} */ x) => ({ d: x.d, v: x.v }));
+      const last = list[list.length - 1];
+      if (last?.kind === 're') last.dice.push(...dice);
+      else if (dice.length) list.push({ t: 'roll', kind: 're', id: `re:${e.id}`, dice });
+    }
+    return list.map((e) => {
       if (e.re) return { e, name: null };
       const k = rollKey(e);
       const i = (ord0.get(k) || 0) + (c.get(k) || 0);

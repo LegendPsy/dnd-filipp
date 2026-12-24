@@ -223,7 +223,7 @@ test('закрыл посередине и перезагрузил: выбор�
   await page.waitForFunction(() => /^5 уровень/.test(/** @type {HTMLElement} */ (document.querySelector('.ch-sub')).innerText));
   assert.match(await page.locator('.lv-plus').getAttribute('aria-label') || '', /Продолжить/);
   await openLevel(page);
-  await page.locator('.lv-node[data-step="sorcerer-spells"]').click();
+  await page.locator('.st-node[data-step="sorcerer-spells"]').click();
   assert.equal(await page.locator('.lv-slots .lv-got').getAttribute('data-id'), picked);
   assert.deepEqual(errors.filter((e) => !/supabase|Failed to load resource|ERR_FAILED/.test(e)), []); // сервер в проверке отключён
   await ctx.close();
@@ -268,7 +268,7 @@ test('черта вместо характеристик: прибавка на 
   let at = await levelAt(page);
   assert.ok(at.wait);
   assert.equal(at.go, 'Выберите характеристику');
-  assert.equal(await page.locator('.lv-node.is-now.is-done').count(), 0, 'шаг ещё не сделан');
+  assert.equal(await page.locator('.st-node.is-now.is-done').count(), 0, 'шаг ещё не сделан');
   assert.match(await page.locator('.lv-p1[data-ab="dex"]').innerText(), /не вырастет/);
   await page.locator('.lv-p1[data-ab="dex"]').click();
   assert.equal((await levelAt(page)).wait, false);
@@ -365,8 +365,8 @@ test('выбирать не из чего (Фирменное заклинани
   const { ctx, page, errors } = await stand(hero);
   await openLevel(page);
   await page.locator('.lv-two .ft-card').first().click();
-  const sign = await page.evaluate(() => [...document.querySelectorAll('.lv-node')].map((n) => /** @type {HTMLElement} */ (n).dataset.step).find((s) => /signature/.test(s || '')));
-  await page.locator(`.lv-node[data-step="${sign}"]`).click();
+  const sign = await page.evaluate(() => [...document.querySelectorAll('.st-node')].map((n) => /** @type {HTMLElement} */ (n).dataset.step).find((s) => /signature/.test(s || '')));
+  await page.locator(`.st-node[data-step="${sign}"]`).click();
   await page.locator('.lv-fix').waitFor();
   assert.match(await page.locator('.lv-page').innerText(), /в ней пока нет/);
   await page.locator('.lv-fix').click();

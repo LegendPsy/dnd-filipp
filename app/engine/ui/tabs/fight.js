@@ -3462,6 +3462,8 @@ export function withList(ctx, rec) {
     if (!raw?.alter) continue;
     const meta = v.id.startsWith('mm-');
     if (!meta && !/** @type {string[]} */ ([]).concat(raw.when || []).includes('cast')) continue;
+    // Усиленное заклинание решают по выпавшим костям: его предлагает окно броска под уроном, здесь выбирали бы вслепую
+    if (raw.alter.some((/** @type {any} */ a) => a.k === 'dmg.reroll')) continue;
     seen.add(v.id);
     const key = meta ? v.id.slice(3) : v.id;
     const cmd = { t: 'cast', spell: rec.id, ...(rite ? { via: 'ritual' } : rec.lvl ? { slot: rec.lvl } : {}), ...(meta ? { meta: [key] } : { opts: { with: [v.id] } }) };

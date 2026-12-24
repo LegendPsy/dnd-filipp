@@ -178,7 +178,7 @@ test('«Палящий луч»: от нажатия до урона одно о
   assert.equal(await top.locator('.ft-card-nm').innerText(), fightTile.n);
   assert.equal(await top.locator('.ft-card-h').innerText(), fightTile.h, 'подпись плитки та же, что на «Бое»');
   assert.match(await page.locator('.r2-track').innerText(), /Попадание[\s\S]*Урон/);
-  assert.equal(await page.locator('.r2-track-s.is-on').innerText(), 'Попадание');
+  assert.equal(await page.locator('.r2-track .st-node.is-now').innerText(), 'Попадание');
   // три луча; пока мастер не сказал, ни у одного ответа нет (Алексей 2026-12-23: «сразу отмечено мимо… никто не спрашивал»)
   assert.equal(await page.locator('.r2-row').count(), 3);
   assert.deepEqual(await page.locator('.r2-dock .ft-ray').allInnerTexts().then((t) => t.map((x) => x.replace(/\s+/g, ' '))), ['Луч 1: 18 Попал Мимо', 'Луч 2: 19 Попал Мимо', 'Луч 3: 20 Попал Мимо']);
@@ -213,7 +213,7 @@ test('«Палящий луч»: от нажатия до урона одно о
   const n = await lands(page);
   await page.locator('.r2-foot .r2-step', { hasText: 'Урон 2 лучей разом' }).click();
   await landed(page, n);
-  assert.equal(await page.locator('.r2-track-s.is-done').count(), 2, 'оба шага пройдены');
+  assert.equal(await page.locator('.r2-track .st-node.is-done').count(), 2, 'оба шага пройдены');
   assert.equal(await page.locator('.r2-row').count(), 2, 'урон двух попавших лучей');
   assert.equal((await page.locator('.r2-total-l').innerText()).trim(), 'Всего');
   assert.deepEqual(await foot(page), ['Отменить всё', 'Готово'], 'в конце закрывает одна кнопка; рядом «Отменить всё» на случай, если нажали не то');
@@ -448,7 +448,7 @@ test('призванное существо: атака в том же окне 
   await landed(page, n);
   // сверху та же плитка, что нажали на листе, рядом шаги
   assert.match(await page.locator('.r2-layer .ft-card').first().innerText(), /Растерзание/);
-  assert.equal(await page.locator('.r2-track-s.is-on').innerText(), 'Попадание');
+  assert.equal(await page.locator('.r2-track .st-node.is-now').innerText(), 'Попадание');
   assert.deepEqual(await foot(page), ['Попал', 'Мимо']);
   assert.equal(await page.locator('.r2-layer .tot-v').count(), 0, 'второго числа в панели нет: оно под кубиком');
   await fits(page, 'существо, попадание');

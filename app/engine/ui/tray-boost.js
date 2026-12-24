@@ -104,6 +104,7 @@ export function rollQuery(cmd, sheet, rolled, rules) {
  * @property {string} [way]    вариант этого пункта: число знамения, характеристика («Знамение» · 17)
  * @property {any} [osrc]     у умения: его хозяин (Owner) — в описании «откуда это» (вид, цепочка, уровень)
  * @property {string} [econ]  цена хода (action/bonus/reaction): рамка карточки её цветом, как у плиток «Боя»
+ * @property {{max: number, of: string}} [pick] нужны выбранные кубики: сколько не больше и чьего урона
  * @property {boolean} [spend] кость, которую игрок тратит сам (Вдохновение барда): «Добавить» вместо «Применить»
  */
 
@@ -606,11 +607,13 @@ function metaItem(rules, base, cur, sh0, r0, id, patch, nope) {
   const toW = to ? dmgW(to) : '';
   return [{
     key: (patch.meta ? 'meta:' : 'with:') + (patch.meta?.[0] || id) + (to ? ':' + to : ''), n: to ? `${n}: ${toW}` : n,
-    what: alter?.k === 'dmg.max' ? 'урон по максимуму' : alter?.k === 'dmg.type' ? `вид урона станет: ${toW}` : 'перебросить меньшие кости урона',
+    what: alter?.k === 'dmg.max' ? 'урон по максимуму' : alter?.k === 'dmg.type' ? `вид урона станет: ${toW}` : 'перебросить кубики урона',
     cost: costOf({ cost: def.cost }, derive(h0, rules), derive(r1.journal.hero, rules), h0, r1.journal.hero, view.res || id),
     text: t ? [t.s, t.f].filter(Boolean).filter((v, k, all) => all.indexOf(v) === k).join('\n') : def.note || '',
     osrc: view.src,
     patch,
+    // кости выбирает игрок, нажимая на них (Усиленное заклинание): сколько можно и чей это урон
+    ...(alter?.k === 'dmg.reroll' && r1.out?.empowered ? { pick: { max: r1.out.empowered.max, of: cur.id || cur.with } } : {}),
   }];
 }
 
@@ -763,7 +766,9 @@ function whatOf(a, b) {
  * Нарисовать зону под лотком.
  * @param {HTMLElement} zone
  * @param {ReturnType<typeof boostModel>} m  null — бросок не к20
- * @param {{apply: (it: BoostItem) => string|void, drop: (key: string) => string|void, mode: (v: number, o?: {drop?: string[], end?: string[]}) => string|void, again?: () => void}} act
+ * @param {{apply: (it: BoostItem) => string|void, drop: (key: string) => string|void, mode: (v: number, o?: {drop?: string[], end?: string[]}) => string|void, again?: () => void,
+ *   pick?: (it: BoostItem, go: HTMLButtonElement) => void}} act
+ *   pick — пункту нужны выбранные кубики (it.pick): окно включает выбор на стекле и само подписывает кнопку go;
  *   каждый возвращает текст отказа, если не вышло; again — нарисовать зону заново целиком («Назад» из описания)
  */
 export function drawBoost(zone, m, act) {
@@ -907,7 +912,11 @@ export function drawBoost(zone, m, act) {
       if (r) no.textContent = r;
     }, 'tb-apply');
     row.append(go);
-    zone.append(back, head, body, no, row);
+    // выбор кубиков: дело сразу под названием, описание ниже — кнопка видна без прокрутки
+    if (!on && it.pick && act.pick) {
+      zone.append(back, head, el('p', 'tb-pick', `Нажмите на кубики, которые перебросить: ${it.pick.max === 1 ? 'один' : `до ${it.pick.max}`}`), row, no, body);
+      act.pick(it, /** @type {HTMLButtonElement} */ (go));
+    } else zone.append(back, head, body, no, row);
   }
 }
 

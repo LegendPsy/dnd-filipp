@@ -30,6 +30,7 @@ export const CATALOG = [
   { code: 'КН-22', n: 'Знак «i»', parts: { 'i-b': 'buttons.js' } },
   { code: 'КН-25', n: 'Кубик на главной', parts: { 'emblem': 'home.js' } },
   { code: 'КН-26', n: 'Удалить героя с полки', parts: { 'home-del': 'home.js' } },
+  { code: 'КН-27', n: 'Кубик на поле броска', parts: { 'r2-die': 'roll2.js' } }, // невидимая кнопка над кубиком: выбрать его для переброса
 
   // ── плитки ──
   { code: 'ПЛ-1', n: 'Главная плитка', parts: { 'ft-card': ['tile.js', 'place.js'], 'ft-bact-h': 'tile.js' } }, // заклинание, умение, вещь, общее действие, действующее, свободное место; «ещё N» — место плиток
@@ -50,7 +51,7 @@ export const CATALOG = [
   { code: 'ВК-2', n: 'Половинки', parts: { 'mode-sw': 'modes.js', 'mode-sw-b': 'modes.js', 'lv-jump-q': 'level.js' } }, // в них же «Помеха | Преимущество»; лупа стоит в ряду кругов
   { code: 'ВК-6', n: 'Отбор по цвету действия', parts: { 'mg-coin': ['magic2.js', 'magic-tabs.js'] } },
   { code: 'ВК-7', n: 'Кто призван', parts: { 'sm2-tab': 'tabs/summon2.js', 'sm2-one': 'tabs/summon2.js' } },
-  { code: 'ВК-10', n: 'Дорожка шагов', parts: { 'mk-step': 'create/make.js', 'lv-node': 'level.js', 'lv-to': 'level.js' } },
+  { code: 'ВК-10', n: 'Дорожка шагов', parts: { 'st-node': 'steps.js', 'st-seg': 'steps.js', 'lv-to': 'level.js', 'mk-step': 'create/make.js' } }, // повышение уровня, окно броска, создание героя
   { code: 'ВК-11', n: 'Свёрнутый раздел', parts: { 'pk-fold': 'picks.js' } },
 
   // ── строки ──
