@@ -1,4 +1,4 @@
-// «На меня наложили» плитками по смыслу (Алексей 2026-12-14: «группы рядом», компактно, записка о частом):
+// «Де/бафф» плитками по смыслу (Алексей 2026-12-14: «группы рядом», компактно, записка о частом):
 // без поиска — 18 частых плиток в 5 группах и записка, всё без прокрутки; поиск показывает найденное такими же плитками,
 // против вас — красной рамкой. Нажатие на плитку — страница: что делает, «Кто наложил», «Наложено на меня» / кость / хиты.
 // Сглаз спрашивает характеристику, Удержание личности включает состояние, лечение ведёт в окно хитов.
@@ -25,16 +25,16 @@ after(async () => {
 /** @param {import('playwright').Page} page @param {string} id */
 const tile = (page, id) => page.locator(`.drawer .ft-bact[data-onme="${id}"] .ft-bact-h`);
 
-/** «На меня наложили» ещё раз: в самом окне «Действует сейчас» этой кнопки нет, она на «Бое» (Алексей 2026-12-23). @param {import('playwright').Page} page */
+/** «Де/бафф» ещё раз: в самом окне «Действует сейчас» этой кнопки нет, она на «Бое» (Алексей 2026-12-23). @param {import('playwright').Page} page */
 const again = async (page) => {
-  assert.equal(await page.locator('.drawer .nw').getByText(/На меня наложили|Все состояния/).count(), 0);
+  assert.equal(await page.locator('.drawer .nw').getByText(/Де\/бафф|Все состояния/).count(), 0);
   await page.locator('.drawer-close').click();
   await page.waitForTimeout(450);
   await page.locator('.foot-onme').click();
 };
 
 for (const ph of PHONES) {
-  test(`«На меня наложили»: ${ph.name} — плитки одного размера по две в ряд, поиск плитками, Сглаз, Удержание`, async () => {
+  test(`«Де/бафф»: ${ph.name} — плитки одного размера по две в ряд, поиск плитками, Сглаз, Удержание`, async () => {
     const ctx = await browser.newContext({ ...ph.options, hasTouch: true });
     const page = await ctx.newPage();
     const errors = watchErrors(page);
@@ -103,7 +103,7 @@ for (const ph of PHONES) {
   });
 }
 
-test('«На меня наложили»: Лечение ран ведёт в «Меня вылечили»; уже действующее с галочкой', async () => {
+test('«Де/бафф»: Лечение ран ведёт в «Меня вылечили»; уже действующее с галочкой', async () => {
   const ctx = await browser.newContext({ ...PHONES[0].options, hasTouch: true });
   const page = await ctx.newPage();
   const errors = watchErrors(page);
@@ -123,7 +123,7 @@ test('«На меня наложили»: Лечение ран ведёт в «
   await ctx.close();
 });
 
-test('«На меня наложили»: поиск по классу «паладин» — Аура защиты +3 одним нажатием', async () => {
+test('«Де/бафф»: поиск по классу «паладин» — Аура защиты +3 одним нажатием', async () => {
   const ctx = await browser.newContext({ ...PHONES[0].options, hasTouch: true });
   const page = await ctx.newPage();
   const errors = watchErrors(page);
@@ -152,7 +152,7 @@ const hold = async (page, id) => {
   await h.dispatchEvent('pointerup', at).catch(() => {}); // плитка уже перерисована
 };
 
-test('«На меня наложили»: удержание закрепляет плитку в её группе, частая уходит, всего 18; удержание снова — открепляет', async () => {
+test('«Де/бафф»: удержание закрепляет плитку в её группе, частая уходит, всего 18; удержание снова — открепляет', async () => {
   const ctx = await browser.newContext({ ...PHONES[1].options, hasTouch: true });
   const page = await ctx.newPage();
   const errors = watchErrors(page);

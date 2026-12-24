@@ -82,7 +82,9 @@ for (const phone of PHONES) {
     // языки — на «Отыгрыше» (Алексей 2026-12-18: на «Персонаже» числа и механика, на «Отыгрыше» то, что для игры роли)
     assert.doesNotMatch(String(await page.textContent('.p2')), /Инфернальный/);
     assert.equal(await page.locator('.ch-party').count(), 0, '«Партия» — своя вкладка, полосы на «Персонаже» нет');
-    assert.equal(await page.textContent('.p2-st[data-res="hd6"] .p2-l'), 'Кости хитов к6');
+    // запасов на самой вкладке нет: все за кнопкой «Запасы» (Алексей 2026-12-24: «эту строчку мы вообще освобождаем»)
+    assert.equal(await page.locator('.p2 .p2-st').count(), 0);
+    assert.equal(await page.locator('.p2-now .foot-stocks').count(), 1);
     await page.screenshot({ path: join(OUT_DIR, `sheet-${phone.file}.png`) });
     assert.deepEqual(errors, []);
     await ctx.close();
@@ -175,7 +177,7 @@ test('лист: число сначала объясняет, «Партия» �
   assert.equal(await page.locator('.foot-cond .foot-on').count(), 0, 'состояний нет — на кнопке только её имя');
 
   // Отдых: сверху две плитки, под ними только выбранный вид с одной кнопкой; высота окна при выборе не меняется
-  await page.tap('.foot-rest');
+  await page.tap('.rest-moon');
   await page.waitForSelector('.drawer-layer.is-open');
   assert.deepEqual(await page.$$eval('.rest-kind', (els) => els.map((e) => [e.querySelector('.part-h')?.textContent, e.querySelector('.go')?.textContent])),
     [['Короткий отдых', 'Отдохнуть час'], ['Долгий отдых', 'Отдохнуть ночь']]);

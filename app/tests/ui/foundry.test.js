@@ -1,4 +1,4 @@
-// Удобства по образцу Foundry (2026-12-12) на экране: «Любимого» на «Бое» нет (2026-12-20), история бросков, «На меня наложили…»,
+// Удобства по образцу Foundry (2026-12-12) на экране: «Любимого» на «Бое» нет (2026-12-20), история бросков, «Де/бафф»,
 // защита в «Меня ранили», вместилища в «Предметах», подсказки правил. «Бой» не уходит за край.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -96,14 +96,14 @@ test('история бросков: бросок навыка попадает 
   await ctx.close();
 });
 
-test('бой: «На меня наложили» Благословение и урон огнём у тифлинга — защита видна до и после', async () => {
+test('бой: «Де/бафф» Благословение и урон огнём у тифлинга — защита видна до и после', async () => {
   const ph = PHONES[0];
   const ctx = await browser.newContext({ ...ph.options, hasTouch: true });
   const page = await ctx.newPage();
   const errors = watchErrors(page);
   await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
   await waitReady(page);
-  // ничего не действует — строки «Действует» нет, вход в «На меня наложили» — своя кнопка внизу «Боя»
+  // ничего не действует — строки «Действует» нет, вход в «Де/бафф» — своя кнопка внизу «Боя»
   assert.equal(await page.locator('.ft-now:not(.is-empty)').count(), 0);
   await page.locator('.foot-onme').click();
   await page.locator('.drawer .ft-bact[data-onme="bless"] .ft-bact-h').click();

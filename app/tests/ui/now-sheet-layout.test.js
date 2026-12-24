@@ -111,7 +111,7 @@ test('«Действует сейчас»: одно действующее — �
   assert.equal(await page.locator('.nw-tile').count(), 0);
   const text = await page.locator('.drawer').innerText();
   assert.match(text, /Щит[\s\S]*1 раунд/);
-  assert.doesNotMatch(text, /онцентраци|На меня наложили|Все состояния/);
+  assert.doesNotMatch(text, /онцентраци|Де\/бафф|Все состояния/);
   await page.locator('.nw-b', { hasText: 'Закончить' }).click();
   await page.locator('.nw', { hasText: 'ничего не действует' }).waitFor();
   assert.deepEqual(errors, []);

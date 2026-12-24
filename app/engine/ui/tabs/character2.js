@@ -2,14 +2,14 @@
 //
 // ЗАМЫСЕЛ. Вкладка отвечает на два вопроса, и они разнесены по экрану:
 //   сверху «кто я»: числа героя, которые спрашивает мастер. Только почитать, нажатие объясняет, что это и откуда;
-//   снизу «что со мной сейчас»: запасы, отдых и состояния. Под большим пальцем, на одном месте у любого героя.
+//   снизу «что со мной сейчас»: вдохновение, состояния, запасы, отдых. Под большим пальцем, на одном месте у любого героя.
 // Четыре вида деталей различаются на глаз (решение Алексея 2026-12-22: справка, запас и переход не должны быть похожи):
 //   ЯЧЕЙКА ЧИСЛА  — одного размера на всей вкладке, три в ряд, подпись над числом. Характеристики тёплые, как в левой шторке;
 //     Владения, особые чувства и другие скорости — такие же ячейки: слово или число, список целиком в окне;
 //   ПЛАШКА ЗАЩИТ  — сопротивление, иммунитет, уязвимость. Метки одной строкой, остальные за «ещё N»;
-//   МЕСТО ЗАПАСА — той же меры, что ячейка числа, но утоплено (тёмное, как ряд ячеек на «Бое»): кости хитов, вдохновение
-//     и всё, что возвращает отдых; название над значками. Полка в два ряда, остальное за «ещё N ›»;
-//   ПЕРЕХОД — «Отдых» и «Состояния» без рамки и со «›», как нижняя строка «Боя»; «Состояния» на том же месте, что там.
+//   МЕСТО ЗАПАСА — та же плитка, что у числа, из серого стекла (Алексей 2026-12-24): кости хитов, всё, что возвращает отдых,
+//     «Враги и земли»; название над значками. Стоят в окне «Запасы», на вкладке их нет: «эту строчку мы вообще освобождаем»;
+//   НИЖНИЙ РЯД — один и тот же, что на «Бое» (foot.js heroRow): звезда вдохновения, три перехода без рамки, луна отдыха.
 // Места постоянные (закон «место от героя к герою не переезжает»): двенадцать чисел есть у каждого героя и стоят всегда
 // там же; ряд заклинаний добавляется под ними; остальное идёт в одном порядке; низ экрана всегда один и тот же.
 // ВСЁ НА ОДНОМ ЭКРАНЕ (Алексей 2026-12-24: «какой-то скролл появился непонятный»): длина списков высоту не меняет.
@@ -21,16 +21,14 @@
 
 import { CONDITIONS } from '../../format/dict.js';
 import { signed, ABILITY_OF } from '../words.js';
-import { lineIcon } from '../icons.js';
-import { footRow, footBtn, condBtn } from '../foot.js';
+import { heroRow } from '../foot.js';
 import { foeStock } from './foes.js';
 import { el, btn, say } from './parts.js';
 import { shortStock } from '../../../texts/ru/short-names.js';
-import { resLook, resPipsEl, leftOf } from '../res.js';
+import { resPipsEl, leftOf } from '../res.js';
 import { nameNode, fromLine } from '../desc.js';
 import { formNow } from '../form.js';
 import { stockWindow, resFixes } from '../fix.js';
-import { inspSheet } from '../insp.js';
 import { surgeSheet, hasSurge } from '../surge.js';
 import { derive, PACT_RES } from '../../core/derive.js';
 import { actName, backWords } from './fight.js';
@@ -38,7 +36,6 @@ import {
   numSheet, vitList, abilityList, quietList, defGroups, defTag, defName, profList,
   magSheet, defSheet, profsSheet, resSheet, resList,
 } from './character.js';
-import { restSheet } from '../rest.js';
 import { numTile, tagPlate, fitTags } from '../nums.js';
 import { partHead } from '../heads.js';
 import { edgeMelt } from '../melt.js';
@@ -82,11 +79,21 @@ export function mountCharacter2(pane, ctx) {
   const defs = defRow(ctx, calm);
   if (defs) top.append(defs);
 
-  // ——— что со мной сейчас: запасы, отдых, состояния ———
-  now.append(stocks(ctx), navRow(ctx));
-
-  // верх не вошёл в экран (низкий телефон, герой нескольких классов): он листается, низ стоит на месте
-  edgeMelt(top);
+  // ——— что со мной сейчас: один закреплённый ряд, тот же, что на «Бое» ———
+  // Числам не хватило места (низкий телефон, герой нескольких классов) — листаются они, ряд стоит на месте
+  now.append(heroRow(ctx));
+  const melt = edgeMelt(top);
+  melt();
+  if (typeof ResizeObserver === 'function') {
+    const ro = new ResizeObserver(melt);
+    for (const x of [root, ...top.children]) ro.observe(x);
+  } else {
+    requestAnimationFrame(melt);
+    document.fonts?.ready.then(() => requestAnimationFrame(melt));
+  }
+  // после любого нажатия лист рисуется заново: пролистанное остаётся на месте
+  top.scrollTop = ctx.ui.charAt || 0;
+  top.addEventListener('scroll', () => { ctx.ui.charAt = top.scrollTop; }, { passive: true });
 }
 
 // ——— «сейчас изменено» ———
@@ -284,13 +291,11 @@ function kitGrid(ctx, calm, body) {
 
 // ——— полка запасов ———
 
-/** Мест на полке запасов: два ряда по три. Запасов больше — на последнем месте «ещё N ›» с окном остальных. */
-const STOCK_PLACES = 6;
-
 /**
- * Запасы героя, которые возвращает отдых: кости хитов, вдохновение и свои запасы умений (ци, ярость, единицы чародейства…).
+ * Запасы героя, которые возвращает отдых: кости хитов и свои запасы умений (ци, ярость, единицы чародейства…).
+ * Вдохновение даёт мастер, а не отдых: оно звездой в нижнем ряду (insp.js).
  * Счётчики «раз в ход», вещей, бесплатных заклинаний и ячейки договора живут на своих плитках и кнопках (как в правой шторке).
- * Порядок постоянный: кости хитов, вдохновение, дальше запасы умений в порядке листа.
+ * Порядок постоянный: кости хитов, дальше запасы умений в порядке листа.
  * @param {any} ctx @returns {Stock[]}
  * @typedef {{id: string, n: string, left: number, max: number, src?: any, open: (c?: any) => void, signs?: Node[], say?: string}} Stock
  * signs — не запас, а вход в своё окно: вместо остатка знаки того, что внутри, say — вся плитка словами
@@ -300,9 +305,10 @@ export function stockList(ctx) {
   /** @type {Stock[]} */
   const out = [];
   const base = resList(ctx);
-  for (const r of base.filter((x) => x.id.startsWith('hd'))) out.push({ id: r.id, n: `Кости хитов к${r.id.slice(2)}`, left: r.left, max: r.max, open: (c = ctx) => resSheet(c, r.id) });
-  const insp = base.find((x) => x.id === 'insp');
-  if (insp) out.push({ id: 'insp', n: insp.n, left: insp.left, max: 1, open: (c = ctx) => inspSheet(c) });
+  // у героя нескольких классов кости разные: место одно, какая от какого класса — в окне
+  const dice = dieStocks(ctx);
+  if (dice.length > 1) out.push({ id: 'hd', n: 'Кости хитов', left: dice.reduce((n, r) => n + r.left, 0), max: dice.reduce((n, r) => n + r.max, 0), open: (c = ctx) => dieSheet(c) });
+  else out.push(...dice);
   for (const [id, r] of Object.entries(/** @type {Record<string, any>} */ (s.res || {}))) {
     const on = /** @type {string[]} */ ([]).concat(r.on || []);
     if (!on.some((x) => x === 'short' || x === 'long' || x === 'dawn')) continue;
@@ -316,9 +322,34 @@ export function stockList(ctx) {
   return out;
 }
 
+/** Кости хитов по видам. @param {any} ctx @returns {Stock[]} */
+const dieStocks = (ctx) => resList(ctx).filter((x) => x.id.startsWith('hd'))
+  .map((r) => ({ id: r.id, n: `Кости хитов к${r.id.slice(2)}`, left: r.left, max: r.max, open: (c = ctx) => resSheet(c, r.id) }));
+
+/** Окна запасов открываются через show; из списка им нужна следующая страница, а не замена списка. @param {any} ctx */
+const deeper = (ctx) => Object.create(ctx, { drawer: { value: Object.assign(Object.create(ctx.drawer), { show: ctx.drawer.push }) } });
+
+/** Кости хитов героя нескольких классов: какая кость от какого класса. @param {any} ctx */
+function dieSheet(ctx) {
+  const deep = deeper(ctx);
+  ctx.drawer.show({
+    title: 'Кости хитов', sub: 'по одной за каждый уровень',
+    body: (/** @type {HTMLElement} */ box) => {
+      say(box, 'Ими вы лечитесь на коротком отдыхе. У каждого класса кость своя: чем она больше, тем больше хитов может вернуть.');
+      const grid = el('div', 'p2-grid p2-stocks'), dice = dieStocks(ctx);
+      grid.append(...dice.map((r) => stockCell(r, () => r.open(deep))));
+      box.append(grid);
+      for (const r of dice) {
+        const who = Object.keys(ctx.sheet.levels || {}).map((c) => ctx.rules.classes.get(c)).filter((c) => `hd${c?.hd}` === r.id).map((c) => c.n.toLowerCase());
+        if (who.length) say(box, `к${r.id.slice(2)}: ${who.join(', ')}.`);
+      }
+    },
+  });
+}
+
 /** Открыть окно запаса по id — то же, что по нажатию на его место на «Персонаже». @param {any} ctx @param {string} id */
 export function openStock(ctx, id) {
-  const r = stockList(ctx).find((x) => x.id === id);
+  const r = [...stockList(ctx), ...dieStocks(ctx)].find((x) => x.id === id);
   if (r) r.open(ctx); else stockSheet(ctx, id);
 }
 
@@ -338,7 +369,7 @@ function stockSheet(ctx, id) {
 }
 
 /**
- * Место запаса: та же мера, что у ячейки числа (подпись над значением), но утоплено — это не число, а то, что тратится.
+ * Место запаса: та же плитка, что у числа (подпись над значением), своего цвета — это не число, а то, что тратится.
  * Значение — значки запаса («значок = какой запас»): горят оставшиеся, потраченные тускнеют; больше шести — значок и «осталось/всего».
  * @param {Stock} r @param {() => void} onTap
  */
@@ -352,14 +383,6 @@ function stockCell(r, onTap) {
   if (r.signs) {
     const box = el('span', 'p2-st-s' + (r.signs.length > 6 ? ' is-many' : ''));
     box.append(...r.signs);
-    b.append(box);
-  } else if (r.id === 'insp') {
-    // вдохновение — одна звезда: есть или нет, видно по яркости (Алексей 2026-12-19)
-    const box = el('span', 'rs-left');
-    const star = el('i', 'pip pip-gem ' + resLook('insp') + ' p2-star');
-    if (!r.left) star.classList.add('is-spent');
-    box.append(star);
-    b.classList.add('p2-insp');
     b.append(box);
   } else b.append(resPipsEl(r.id, { left: r.left, max: r.max, src: r.src }, 6));
   if (!r.left) b.classList.add('is-out');
@@ -387,55 +410,20 @@ function fitStockNames(box) {
   document.fonts?.ready.then(() => requestAnimationFrame(fit));
 }
 
-/** Запасы, которые стоят на полке, и те, что не вошли; за запасами — входы в свои окна («Враги и земли»). @param {any} ctx @returns {{shown: Stock[], rest: Stock[]}} */
-function shelf(ctx) {
-  const foes = foeStock(ctx), list = [...stockList(ctx), ...(foes ? [foes] : [])];
-  const n = list.length > STOCK_PLACES ? STOCK_PLACES - 1 : list.length;
-  return { shown: list.slice(0, n), rest: list.slice(n) };
-}
-
-/** Полка запасов: до шести мест на той же сетке, что числа. @param {any} ctx */
-function stocks(ctx) {
-  const box = el('div', 'p2-grid p2-stocks');
-  const { shown, rest } = shelf(ctx);
-  for (const r of shown) box.append(stockCell(r, () => r.open()));
-  if (rest.length) {
-    const m = btn('p2-st p2-st-more', () => moreStocksSheet(ctx));
-    m.append(el('span', 'p2-l', 'Запасы'), el('span', 'p2-st-n', `ещё ${rest.length} ›`));
-    m.setAttribute('aria-label', `Остальные запасы: ещё ${rest.length}`);
-    box.append(m);
-  }
-  fitStockNames(box);
-  return box;
-}
-
 /**
- * Окно «Ещё запасы»: те, что не вошли на полку (те, что на ней, здесь не повторяются), теми же местами.
+ * Окно за кнопкой «Запасы»: запасы героя, за ними вход в своё окно («Враги и земли»).
  * Запас открывается следующей страницей, шаг назад возвращает к списку.
  * @param {any} ctx
  */
-function moreStocksSheet(ctx) {
-  // окна запасов открываются через show; отсюда им нужна следующая страница, а не замена списка
-  const deep = Object.create(ctx, { drawer: { value: Object.assign(Object.create(ctx.drawer), { show: ctx.drawer.push }) } });
+export function stocksSheet(ctx) {
+  const deep = deeper(ctx), foes = foeStock(ctx);
   ctx.drawer.show({
-    title: 'Ещё запасы', sub: shelf(ctx).rest.some((r) => r.signs) ? '' : 'возвращаются после отдыха',
+    title: 'Запасы', sub: 'кости хитов и умения героя',
     body: (box) => {
-      const grid = el('div', 'p2-grid p2-stocks p2-stocks-all');
-      for (const r of shelf(ctx).rest) grid.append(stockCell(r, () => r.open(deep)));
+      const grid = el('div', 'p2-grid p2-stocks');
+      for (const r of [...stockList(ctx), ...(foes ? [foes] : [])]) grid.append(stockCell(r, () => r.open(deep)));
       box.append(grid);
       fitStockNames(grid);
     },
   });
-}
-
-// ——— переходы ———
-
-/** После отдыха ничего не спрашиваем, а тихо пишем на кнопке «Отдых»: выбор ещё открыт. @param {any} ctx */
-const restOpen = (ctx) => !!(ctx.hero.state?.prepOpen || ctx.hero.state?.modesOpen?.length);
-
-/** Нижний ряд: переходы общей деталью (foot.js), «Состояния» и «Все умения» те же и на тех же местах, что на «Бое». @param {any} ctx */
-function navRow(ctx) {
-  const rest = footBtn('foot-rest', lineIcon('rest-long'), 'Отдых', () => restSheet(ctx), restOpen(ctx) ? 'есть выбор' : '');
-  if (restOpen(ctx)) rest.setAttribute('aria-label', ctx.hero.state.prepOpen ? 'Отдых: можно сменить заклинания на день' : 'Отдых: можно сменить выбор');
-  return footRow(rest, condBtn(ctx));
 }

@@ -142,9 +142,7 @@ html:root :is(.drawer, .dghost) :is(.mk-desc, .mk-r) {
   text-decoration: underline dotted; text-decoration-thickness: 1px; text-decoration-color: rgba(239, 231, 216, .4); text-underline-offset: .24em;
 }
 
-/* «Использовать» в карточке: компактная, стеклянная, по центру нижней полосы. Форма и размер одобрены Алексеем
-   2026-12-22, цвет «нефрит» выбран им 2026-12-23 (картинка /mnt/project-files/бой-новый-вид/7-…). */
-html:root :is(.drawer, .dghost) .go.use-btn { flex: 0 0 auto; margin: 0 auto !important; }
+/* «Использовать» в карточке: стеклянная, цвет «нефрит» выбран Алексеем 2026-12-23. Ширина — общая, kit.css */
 html:root :is(.drawer, .dghost) .go.use-btn .use-btn-mark { background: none; padding: 0 0 0 10px; border-left: 1px solid rgba(214, 255, 236, .34); border-radius: 0; min-height: 18px; }
 
 /* ══ ЗНАКИ ПЛИТКИ В ОПИСАНИИ (Алексей 2026-12-23: «если на плитке есть значок… в описании должно быть тоже упоминание
@@ -170,7 +168,7 @@ html:root :is(.drawer-sub, .dghost-sub) .mk-lvl .tk-lvl { display: inline-block;
 /* ══ ПОРЯДОК ВНУТРИ КАРТОЧКИ (Алексей 2026-12-23: «решение подачи понравилось, но то, что внутри, оставляет желать
    лучшего… внутри тоже нужно навести порядок»). Правила для содержимого любой карточки:
    1. Кнопки трёх весов, все стеклянные, золота в карточке нет:
-      ДЕЛО (.go) — нефрит, тот же вид, что у «Использовать»; сама по себе стоит компактно по центру;
+      ДЕЛО (.go) — нефрит, тот же вид, что у «Использовать»; одна в строке стоит во всю ширину окна;
       ТИХАЯ (.go-soft) — прозрачное стекло с тонкой рамкой, слова цветом текста;
       ОПАСНАЯ (выбросить, подтверждение) — тихая с красным словом, после первого нажатия краснеет вся.
    2. Текст сверху, кнопки снизу: что это и что делает читается подряд, без кнопок между абзацами.
@@ -182,9 +180,6 @@ html:root :is(.drawer-sub, .dghost-sub) .mk-lvl .tk-lvl { display: inline-block;
 html:root :is(.drawer-acts, .dghost-acts) > :is(p, .drawer-foot, .ft-note), html:root :is(.drawer-acts, .dghost-acts) .cond-sum { text-align: center; }
 html:root :is(.drawer-acts, .dghost-acts) .ft-sticky { position: static; padding: 0; background: none; }
 html:root :is(.drawer-acts, .dghost-acts) .cond-sum { margin: 0 2px 6px; }
-/* кнопка внутри своей строки нижней полосы: серединой её ставят поля. justify-self у обычного блока понимает только Chrome,
-   на айфоне «Применить» стояла слева (Алексей 2026-12-23, снимок окна «Состояния») */
-html:root :is(.drawer-acts, .dghost-acts) > :not(.ctl-row, .rp-acts, .we-btns, .ft-two, .pt-acts, .si-acts) > .go:not(.go-soft) { margin-inline: auto !important; }
 
 /* 2. блоки под текстом: одна мера отступов и одна тонкая черта */
 html:root :is(.drawer, .dghost) .bg-own { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--c-line); }

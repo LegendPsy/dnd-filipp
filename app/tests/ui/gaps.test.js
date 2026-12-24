@@ -2,7 +2,7 @@
 //  — нижние кнопки вкладки не стоят на краю листа и на ярлычке открытой вкладки;
 //  — круги на углах портрета не касаются края листа и следующего ряда;
 //  — монета поля на «Бое» не заходит на полосу ячеек;
-//  — нижний ряд «Персонажа» стоит по той же сетке, что ячейки над ним; «Состояния» и «Все умения» на «Бое» и «Персонаже»
+//  — нижний ряд «Персонажа» стоит в ширину ячеек над ним, звезда вдохновения впереди; «Состояния» на «Бое» и «Персонаже»
 //    одинаковые точка в точку (место, размер, шрифт, слова), и с включённым состоянием тоже;
 //  — окно «Состояния»: знак «i» или «!» целиком внутри своей плитки, не на названии и не срезан краем окна;
 //  — окно «Класс и раса»: знак класса не заходит на первую плитку.
@@ -61,8 +61,13 @@ for (const ph of PHONES) {
       if (tab === 'char') {
         const cells = await boxes(page, '.p2-grid:first-child > .p2-cell');
         const foot = await boxes(page, FOOT.char);
-        assert.equal(foot.length, 2, `${at}: третье место ряда пустое (Алексей 2026-12-23)`);
-        for (const i of [0, 1]) assert.ok(Math.abs(foot[i].l - cells[i].l) < 0.6 && Math.abs(foot[i].r - cells[i].r) < 0.6, `${at}: нижний ряд по сетке ячеек`);
+        // звезда, «Де/бафф», «Состояния», «Запасы», луна (Алексей 2026-12-24: «слева… звезда, справа, симметрично… луна»)
+        assert.equal(foot.length, 5, `${at}: в ряду пять мест`);
+        assert.ok(Math.abs(foot[0].l - cells[0].l) < 0.6, `${at}: звезда у левого края ячеек`);
+        assert.ok(Math.abs(foot[4].r - cells[2].r) < 0.6, `${at}: луна у правого края ячеек`);
+        const wide = foot.map((b) => b.r - b.l), mid = wide.slice(1, 4);
+        assert.ok(Math.abs(wide[0] - wide[4]) < 0.6, `${at}: звезда и луна одной ширины`);
+        assert.ok(Math.max(...mid) - Math.min(...mid) < 0.6, `${at}: переходы одной ширины`);
       }
     }
     await ctx.close();
@@ -100,7 +105,7 @@ for (const ph of PHONES) {
     });
     /** Слова целиком внутри кнопок. */
     const over = () => page.$$eval('.foot-b', (bs) => bs.filter((b) => { const r = b.getBoundingClientRect();
-      return [...b.querySelectorAll('.foot-n, .foot-on')].some((x) => { const g = document.createRange(); g.selectNodeContents(x); const q = g.getBoundingClientRect(), m = /** @type {Element} */ (b.querySelector('.foot-more')).getBoundingClientRect(); return q.right > m.left + 1 || q.top < r.top - 0.5 || q.bottom > r.bottom + 0.5; }); }).map((b) => b.textContent));
+      return [...b.querySelectorAll('.foot-n, .foot-on')].some((x) => { const g = document.createRange(); g.selectNodeContents(x); const q = g.getBoundingClientRect(), m = /** @type {Element} */ (b.querySelector('.foot-more')).getBoundingClientRect(); return q.right > (m.width ? m.left + 1 : r.right - 1) || q.top < r.top - 0.5 || q.bottom > r.bottom + 0.5; }); }).map((b) => b.textContent));
     const both = async (/** @type {string} */ at) => {
       const go = (/** @type {string} */ t) => page.locator(`.tab[data-tab="${t}"]`).tap().then(() => page.locator(`.sheet-pane[data-tab="${t}"] .foot-row`).waitFor());
       for (const sel of ['.foot-cond']) {

@@ -48,7 +48,8 @@ test('ячейки и ресурсы вручную, время вне боя', 
 
   await page.goto(server.appUrl + 'stand/sheet/?tab=char');
   await waitReady(page);
-  await page.click('.p2-st[data-res="sorcery-points"]');
+  await page.click('.foot-stocks');
+  await page.locator('.drawer-layer .p2-st[data-res="sorcery-points"]').click();
   await drawer(page, 'Единицы чародейства');
   const sp = await leftIn(page.locator('.drawer .fx-row'));
   const n = Number((/осталось (\d+)/.exec(sp) || [])[1]);
@@ -59,7 +60,8 @@ test('ячейки и ресурсы вручную, время вне боя', 
   await page.waitForTimeout(350);
 
   // кости хитов правятся так же (ОК-22, раньше было нельзя)
-  await page.click('.p2-st[data-res="hd6"]');
+  await page.click('.foot-stocks');
+  await page.locator('.drawer-layer .p2-st[data-res="hd6"]').click();
   await drawer(page, 'Кости хитов');
   const hd = Number((/осталось (\d+)/.exec(await leftIn(page.locator('.drawer .fx-row'))) || [])[1]);
   await page.locator('.drawer .k-step').first().click();
@@ -71,7 +73,7 @@ test('ячейки и ресурсы вручную, время вне боя', 
   await page.click('.drawer-close');
   await page.waitForTimeout(350);
 
-  await page.click('.foot-rest');
+  await page.click('.rest-moon');
   await drawer(page, 'Отдых');
   await page.click('.drawer [data-modes="spans"] .mode-sw-b:has-text("10 мин")');
   await page.locator('.drawer .fx-time .gr-todo', { hasText: 'Прошло: 10 минут' }).waitFor();
