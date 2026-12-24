@@ -10,6 +10,7 @@ import { actRec } from '../../core/ctx.js';
 import { inspReroll } from '../../core/derive.js';
 import { explainTap } from '../roll-explain.js';
 import { advSwitch } from '../kit.js';
+import { deedBtn } from '../buttons.js';
 export function el(tag, cls, text) {
     const e = document.createElement(tag);
     if (cls)
@@ -25,7 +26,7 @@ export function btn(cls, onTap) {
     return b;
 }
 export function useBtn(onTap, o = {}) {
-    const b = btn('go use-btn', onTap);
+    const b = deedBtn('', onTap, 'use-btn');
     b.append(el('span', 'use-btn-t', o.label || 'Использовать'));
     if (o.mark) {
         const m = el('span', 'use-btn-mark');

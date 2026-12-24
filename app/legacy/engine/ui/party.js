@@ -1,7 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/party.js
 import { el, btn, say } from './tabs/parts.js';
-import { stepBtn, deedBtn, softBtn, riskBtn, coinEl } from './kit.js';
+import { stepBtn, deedBtn, softBtn, riskBtn, coinEl, addBtn } from './kit.js';
 import { modeSwitch } from './modes.js';
 import { tileOf, tileEl } from './tile.js';
 import { wholeWords, markPlace } from './place.js';
@@ -331,7 +331,7 @@ export function mountParty(app, ctx, link) {
         if (p.stock.length)
             sec.append(things(p.stock.map((x) => ({ it: x, k: x.k, tap: () => stockSheet(x.k) }))));
         if (!(link === null || link === void 0 ? void 0 : link.readonly))
-            sec.append(softBtn('Положить в запасы', () => addSheet(), 'party-add'));
+            sec.append(addBtn('В запасы партии', () => addSheet(), 'party-add'));
         body.append(sec);
     }
     function things(list) {

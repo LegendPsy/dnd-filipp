@@ -12,7 +12,7 @@ import { classGlyph } from './class-signs.js';
 import { optionPicker, pickRow, pickHead, setPicked, settle, tray, fitTiles } from './picks.js';
 import { tileOf, tileEl } from './tile.js';
 import { modeSwitch } from './modes.js';
-import { deedBtn, softBtn } from './kit.js';
+import { deedBtn, softBtn, closeBtn, linkBtn } from './kit.js';
 import { descSheet, hasDesc } from './desc.js';
 import { anchorNext } from './cards.js';
 import { medal, takeWords } from './level-sign.js';
@@ -166,8 +166,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
         const k = `${lvl}|${dr.cls}|${path.map((s) => s.id).join()}`;
         if (k !== headKey) {
             headKey = k;
-            const x = btn('lv-x', () => close());
-            x.setAttribute('aria-label', 'Закрыть. Выборы сохранятся');
+            const x = closeBtn(() => close(), 'lv-x', 'Закрыть. Выборы сохранятся');
             const way = el('nav', 'lv-way');
             way.setAttribute('aria-label', `Шаги ${lvl} уровня`);
             way.append(medal(lvl - 1, { cls: 'lv-from' }), seg());
@@ -355,9 +354,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
         if (home() === 'new')
             wishes(box);
         if (!askCls && ((_g = (_f = hero().house) === null || _f === void 0 ? void 0 : _f.opt) === null || _g === void 0 ? void 0 : _g.multi) === true) {
-            const b = btn('lv-link', () => { askCls = true; steps = stepsNow(); go('class'); });
-            b.textContent = 'Взять уровень в другом классе ›';
-            box.append(b);
+            box.append(linkBtn('Взять уровень в другом классе', () => { askCls = true; steps = stepsNow(); go('class'); }, 'lv-link'));
         }
     }
     function classPage(box) {
@@ -637,15 +634,13 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
         }
         box.append(grid, el('p', 'lv-note', 'Прибавка к броскам растёт на каждом чётном числе: 14, 16, 18, 20. Нажмите ещё раз, чтобы дать +2, и ещё раз, чтобы убрать.'));
         if (!feats) {
-            const b = btn('lv-link', () => {
+            box.append(linkBtn('Мастер разрешает черты? Взять черту', () => {
                 const r = ctx.play({ t: 'house.set', opt: 'feats', on: true });
                 if (r.no)
                     return;
                 byFeat = true;
                 ctx.redraw();
-            });
-            b.textContent = 'Мастер разрешает черты? Взять черту ›';
-            box.append(b);
+            }, 'lv-link'));
         }
     }
     function bump(ab) {
@@ -730,7 +725,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
         wishes(box);
         if (g)
             cells(box, g, true);
-        const again = btn('lv-link is-quiet', () => {
+        const again = linkBtn('Выбрать всё заново', () => {
             if (sure !== 'again') {
                 sure = 'again';
                 again.textContent = 'Нажмите ещё раз: выборы этого уровня сотрутся';
@@ -740,8 +735,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
             dr = L.start(hero(), dr.cls);
             byFeat = false;
             go('new');
-        });
-        again.textContent = 'Выбрать всё заново';
+        }, 'lv-link is-quiet');
         box.append(again);
     }
     function hpWords(g) {
@@ -1047,9 +1041,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
         fitTiles(two);
         settle(two);
         if (!dr.roll) {
-            const t = btn('lv-link is-quiet lv-table', () => tableSheet(die));
-            t.textContent = own ? 'Исправить число' : `Бросили настоящий к${die}? Впишите число ›`;
-            dock.append(t);
+            dock.append(linkBtn(own ? 'Исправить число' : `Бросили настоящий к${die}? Впишите число`, () => tableSheet(die), 'lv-link is-quiet lv-table'));
         }
     }
     function tableSheet(die) {

@@ -5,6 +5,8 @@ import { fitRolls } from './kit.js';
 import { wholeWords } from './place.js';
 import { descSheet } from './desc.js';
 import { markHead } from './marks.js';
+import { footBtn } from './buttons.js';
+import { lineIcon } from './icons.js';
 const HELP = [
     ['Характеристика', 'Мастер просит проверить силу, ловкость или ум, а подходящего навыка нет.'],
     ['Спасбросок', 'Герой защищается: уворачивается, терпит, не поддаётся.'],
@@ -34,16 +36,13 @@ export function rollSection(key, title, tiles, note) {
 export function drawFoot(foot, o) {
     foot.replaceChildren();
     if (o.n) {
-        const b = btn('s2-go s2-boosts', o.jump);
-        const t = el('span', 's2-go-t');
-        t.append(el('span', 's2-down', `Усиления · ${o.on ? 'включено' : o.n}`), el('span', 's2-up', 'К броскам'));
+        const b = footBtn('s2-boosts', lineIcon('on-bless'), '', o.jump);
+        (b.querySelector('.foot-n')).append(el('span', 's2-down', `Усиления · ${o.on ? 'включено' : o.n}`), el('span', 's2-up', 'К броскам'));
         if (o.on)
             b.classList.add('is-lit');
-        b.append(t, el('i', 's2-arr'));
         foot.append(b);
     }
-    const q = btn('s2-go s2-help', o.help);
-    q.append(el('span', 's2-go-t', 'Что это?'));
+    const q = footBtn('s2-help', lineIcon('about'), 'Что это?', o.help);
     foot.append(q);
 }
 export function abilityBlock(ab, name, tiles) {
