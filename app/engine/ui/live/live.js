@@ -1,0 +1,88 @@
+// ЖИВЫЕ ЭФФЕКТЫ ИНТЕРФЕЙСА, РЕЖИССЁР. Алексей 2026-12-24: «выбери, где ещё может быть уместно что-то подобное… просто
+// относящиеся к интерфейсу… где броски кубиков вообще не задействуются».
+//
+// КАК УСТРОЕНО. Эффект не привязан к кнопке: лист перерисовался, и режиссёр сравнивает героя «до» и «после». Призвали
+// существо, вышел облик, вернулись хиты — событие узнаётся по самому листу, каким бы путём к нему ни пришли.
+//  1. take() — до перерисовки: что случилось (when) и что запомнить со старого листа (pre).
+//  2. вернувшаяся функция — после неё: новый лист придерживает прежний вид там, где сейчас всё случится (post).
+//  3. окна закрылись (free) — эффект идёт (go). Новое событие или нажатие убирает недоигранное сразу.
+// «Отменить» ничего из этого не играет, у него свой эффект.
+
+import { can } from './kit.js';
+
+/**
+ * @typedef {{hero: any, sheet: any, tab: string}} Shot лист в один миг
+ * @typedef {{a: Shot, b: Shot, cmds: any[], app: HTMLElement, rules: any}} News что изменилось: a — было, b — стало, cmds — команды между ними
+ * @typedef {{id: string, look?: boolean, undo?: boolean, more?: boolean, when: (n: News) => any, pre?: (n: News, d: any) => any,
+ *   post: (n: News, d: any, was: any) => {go: () => void, drop?: () => void} | null}} Effect
+ *   undo — играет только на «Отменить», остальные на нём молчат
+ *   more — повторы, пока окно открыто, складываются в один раз
+ *   look — эффект сам показывает смену облика, переворот листа не нужен
+ * @typedef {{e: Effect, n: News, d: any, was: any, act: {go: () => void, drop?: () => void} | null}} Wait
+ */
+
+/**
+ * @param {HTMLElement} app @param {{free: () => boolean, rules: any, effects: Effect[]}} o
+ */
+export function mountLive(app, { free, rules, effects }) {
+  /** @type {Shot | null} */
+  let shown = null;
+  /** @type {any[]} */
+  let cmds = [];
+  /** Ждёт, пока закроются окна. @type {Wait | null} */
+  let wait = /** @type {Wait | null} */ (null);
+
+  /** Вернуть прежний вид на лист заново. @param {Wait} w */
+  const hold = (w) => { w.act?.drop?.(); w.act = w.e.post(w.n, w.d, w.was); };
+  const drop = () => { wait?.act?.drop?.(); wait = null; };
+  /** @param {Wait} w */
+  const start = (w) => {
+    let clear = 0, first = true;
+    const tick = () => {
+      if (wait !== w) return;
+      if (!app.isConnected) { drop(); return; }
+      // ряды плиток раскладываются по местам кадром позже перерисовки (place.js) — придержать прежний вид и на них
+      if (first) { first = false; hold(w); }
+      clear = free() ? clear + 1 : 0;
+      if (clear < 2) { requestAnimationFrame(tick); return; }
+      wait = null;
+      w.act?.go();
+    };
+    requestAnimationFrame(tick);
+  };
+
+  return {
+    /** Команда сыграна. @param {any} cmd */
+    did(cmd) { cmds.push(cmd); },
+    /**
+     * Перед перерисовкой: что случилось с прошлой.
+     * @param {Shot} next @returns {{look: boolean, id: string, after: () => void} | null}
+     */
+    take(next) {
+      const a = shown, list = cmds;
+      shown = next;
+      if (!a || !can()) { cmds = []; return null; }
+      if (a.hero === next.hero) {
+        // тот же герой: лист перерисовали, пока эффект ждёт, — придержать прежний вид заново
+        if (!wait) return null;
+        const w = wait;
+        return { look: false, id: w.e.id, after: () => { if (wait === w) hold(w); } };
+      }
+      cmds = [];
+      const prev = /** @type {Wait | null} */ (wait);
+      drop();
+      const n = { a, b: next, cmds: list, app, rules }, back = list.some((c) => c.t === 'undo');
+      for (const e of effects) {
+        if (back !== !!e.undo) continue;
+        const d0 = e.when(n);
+        if (!d0) continue;
+        // пока окно открыто, то же самое повторили («+10», ещё «+10»): сыграет один раз и сразу за всё
+        const sum = e.more && prev?.e === e && e.when({ ...n, a: prev.n.a });
+        if (sum) n.a = /** @type {Wait} */ (prev).n.a;
+        const d = sum || d0, was = sum ? /** @type {Wait} */ (prev).was : e.pre?.(n, d);
+        return { look: !!e.look, id: e.id, after: () => { const act = e.post(n, d, was); if (!act) return; wait = { e, n, d, was, act }; start(wait); } };
+      }
+      return null;
+    },
+  };
+}

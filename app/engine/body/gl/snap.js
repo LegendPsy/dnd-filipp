@@ -156,7 +156,9 @@ function paintText(ctx, node, cs, a) {
   const tt = cs.textTransform;
   const fix = (/** @type {string} */ t) => (tt === 'uppercase' ? t.toUpperCase() : tt === 'lowercase' ? t.toLowerCase() : t);
   const range = document.createRange();
-  range.selectNodeContents(node);
+  // пробелы по краям не рисуются, но место занимают
+  range.setStart(node, raw.length - raw.trimStart().length);
+  range.setEnd(node, raw.trimEnd().length);
   const rects = range.getClientRects();
   // одна строка — целиком; несколько — по словам (у каждого своё место)
   /** @type {[string, DOMRect][]} */
@@ -170,6 +172,21 @@ function paintText(ctx, node, cs, a) {
       range.setStart(node, m.index);
       range.setEnd(node, m.index + m[0].length);
       const rr0 = range.getBoundingClientRect();
+      // слово перенесено по слогам: каждый кусок на своей строке
+      if (range.getClientRects().length > 1) {
+        let from = m.index;
+        for (let i = m.index + 1; i <= m.index + m[0].length; i++) {
+          range.setStart(node, from);
+          range.setEnd(node, i);
+          const over = range.getClientRects().length > 1;
+          if (!over && i < m.index + m[0].length) continue;
+          if (over) range.setEnd(node, i - 1);
+          const r1 = range.getBoundingClientRect();
+          if (r1.width) parts.push([raw.slice(from, over ? i - 1 : i), r1]);
+          if (over) from = i - 1;
+        }
+        continue;
+      }
       if (rr0.width) parts.push([m[0], rr0]);
     }
   }
