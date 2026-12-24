@@ -11,7 +11,7 @@ export const levelAt = (page) => page.evaluate(() => {
   const q = (/** @type {string} */ s) => /** @type {HTMLElement | null} */ (document.querySelector(s));
   const go = q('.lv-dock .lv-go') || q('.lv-dock .go');
   return {
-    kind: q('.lv-page')?.dataset.kind || '', id: q('.lv-node.is-now')?.dataset.step || (q('.lv-to.is-now') ? 'end' : ''),
+    kind: q('.lv-page')?.dataset.kind || '', id: q('.st-node.is-now')?.dataset.step || (q('.lv-to.is-now') ? 'end' : ''),
     wait: !!go?.classList.contains('is-wait'), go: (go?.textContent || '').trim(), title: (q('.lv-title h2')?.textContent || '').trim(),
   };
 });

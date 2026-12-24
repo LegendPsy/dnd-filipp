@@ -209,7 +209,7 @@ test('«Бросаю сам»: кубик ждёт в руке, числа до 
   await landed(page, n);
   // атака из карточки идёт в окне применения: вместо названия броска сверху плитка и строка шагов
   assert.match(await page.locator('.r2-tile .ft-card-nm').innerText(), /Секира/);
-  assert.equal(await page.locator('.r2-track-s.is-on').innerText(), 'Попадание');
+  assert.equal(await page.locator('.r2-track .st-node.is-now').innerText(), 'Попадание');
   assert.match(await page.locator('.r2-mean').innerText(), /мастеру/);
   assert.deepEqual(await page.locator('.r2-foot .r2-step').allInnerTexts(), ['Попал', 'Мимо']);
   await fits(page, 'атака');
@@ -219,7 +219,7 @@ test('«Бросаю сам»: кубик ждёт в руке, числа до 
   await page.locator('.r2-foot .r2-step', { hasText: 'Попал' }).click();
   await throwDice(page);
   await landed(page, n);
-  assert.equal(await page.locator('.r2-track-s.is-done').count(), 2, 'шаги «Попадание» и «Урон» пройдены');
+  assert.equal(await page.locator('.r2-track .st-node.is-done').count(), 2, 'шаги «Попадание» и «Урон» пройдены');
   const d = await dice(page);
   assert.deepEqual(d.map((x) => x.id), ['d12'], 'к20 атаки убран, лежит кубик урона');
   assert.equal(d[0].shown, d[0].value);
@@ -484,6 +484,10 @@ test('«Настройки»: «Бросок кубика» виден, выбо
   await page.click('.hero-top .ft-gear');
   assert.equal(await page.locator('.set-roll').isVisible(), true);
   assert.equal(await page.getAttribute('.set-roll .mode-sw-b[data-mode="auto"]', 'aria-checked'), 'true', 'пока не выбрано: «Сразу результат»');
+  // окно раскрывается с увеличением: меряем, когда оно встало (на медленной машине кнопка ловилась ещё маленькой)
+  await page.locator('.set-roll').evaluate(async (e) => {
+    for (let x = /** @type {Element|null} */ (e); x; x = x.parentElement) await Promise.all(x.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => 0)));
+  });
   for (const b of await page.locator('.set-roll .mode-sw-b').all()) {
     const r = /** @type {{width: number, height: number}} */ (await b.boundingBox());
     assert.ok(r.height >= 44 && r.width >= 44, 'кнопка не меньше 44 точек');

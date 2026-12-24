@@ -1,0 +1,122 @@
+// КАСАНИЕ НЕ МЕНЯЕТ КНОПОК НА ЭКРАНЕ (Алексей 2026-12-24, айфон: «попал или мимо луч, они не работают… работают только
+// кнопки попали все или все мимо»; так же молчал «Мастер попросил к20»).
+// Айфон следит за страницей от касания до конца нажатия (WebKit, ContentChangeObserver): если за это время появилось
+// новое нажимаемое, он считает касание «наведением мыши» и нажатие странице не присылает. Кнопка молчит, ошибок нет.
+// Другие браузеры так не делают, поэтому обычная проверка нажатием этого не видит. Здесь палец касается каждой видимой
+// кнопки и отпускает БЕЗ нажатия: за это время на экране не должно появиться ни одной новой кнопки.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { startServer } from '../helpers/server.js';
+import { launch, watchErrors, waitReady, openTab } from '../helpers/browser.js';
+import { PHONES } from '../helpers/phones.js';
+import { SORC5 } from '../../samples/sorc5.js';
+
+/** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
+/** @type {import('playwright').Browser} */ let browser;
+before(async () => { server = await startServer(); browser = await launch({ tray: true, leave: true }); });
+after(async () => { await browser?.close(); await server?.close(); });
+
+const SE = PHONES.find((p) => p.file === 'iphone-se') ?? PHONES[0];
+/** Чародей с Палящим лучом, Усиленным заклинанием и дикой магией. */
+const HERO = structuredClone(SORC5);
+for (const lv of HERO.build.lv) if (lv.picks?.metamagic) lv.picks.metamagic = ['twinned', 'empowered'];
+
+/** @param {string} tab */
+async function open(tab) {
+  const ctx = await browser.newContext({ ...SE.options, hasTouch: true });
+  await ctx.addInitScript((h) => {
+    /** @type {any} */ (globalThis).APP_STAND_HERO = h;
+    let k = 0;
+    const real = crypto.getRandomValues.bind(crypto);
+    crypto.getRandomValues = (/** @type {any} */ a) => {
+      if (!(a instanceof Uint32Array) || a.length !== 1) return real(a);
+      a[0] = 10 + (k++ % 7);
+      return a;
+    };
+  }, HERO);
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(15000);
+  const errors = watchErrors(page);
+  await page.goto(`${server.appUrl}stand/sheet/?tab=fight&roll=auto`);
+  await waitReady(page);
+  if (tab !== 'fight') await openTab(page, tab);
+  return { ctx, page, errors };
+}
+
+/**
+ * Коснуться каждой видимой кнопки и отпустить без нажатия. Возвращает, сколько проверено и у каких появилось новое.
+ * @param {import('playwright').Page} page @param {string} root
+ */
+const touchAll = (page, root) => page.evaluate(async (root) => {
+  const CLICK = 'button, a[href], [data-press], [role="button"], input, select, textarea';
+  const seen = (/** @type {Element} */ e) => {
+    const r = e.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden';
+  };
+  const now = () => new Set([...document.querySelectorAll(CLICK)].filter(seen));
+  const frame = () => new Promise((ok) => { requestAnimationFrame(() => setTimeout(ok, 0)); });
+  /** @type {string[]} */
+  const bad = [];
+  let n = 0;
+  for (const b of [...document.querySelectorAll(`${root} button`)]) {
+    if (!b.isConnected || !seen(b) || /** @type {HTMLButtonElement} */ (b).disabled) continue;
+    n++;
+    const was = now();
+    const o = { bubbles: true, cancelable: true, composed: true, pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: -50, clientY: -50 };
+    b.dispatchEvent(new PointerEvent('pointerdown', o));
+    b.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, cancelable: true }));
+    await frame();
+    b.dispatchEvent(new PointerEvent('pointerup', o));
+    b.dispatchEvent(new TouchEvent('touchend', { bubbles: true, cancelable: true }));
+    await frame();
+    const born = [...now()].filter((e) => !was.has(e));
+    if (born.length || !b.isConnected) bad.push(`«${(b.textContent || b.getAttribute('aria-label') || b.className).trim().slice(0, 40)}»: появилось ${born.length}`);
+  }
+  return { n, bad };
+}, root);
+
+/** @param {import('playwright').Page} page @param {() => Promise<any>} act */
+async function rolls(page, act) {
+  const n = await page.evaluate(() => /** @type {any} */ (window).APP_ROLL2_LANDS || 0);
+  await act();
+  await page.waitForFunction((was) => {
+    const w = /** @type {any} */ (window);
+    return (w.APP_ROLL2_LANDS || 0) > was && !w.APP_TRAY?.busy && !!document.querySelector('.r2-res.is-shown');
+  }, n, { timeout: 30000 });
+  await page.waitForTimeout(400);
+}
+
+test('окно броска: касание любой кнопки ничего на экране не пересобирает, на каждом шаге Палящего луча', async () => {
+  const { ctx, page, errors } = await open('fight');
+  await page.locator('.ft-fields .ft-card[data-atk="scorching-ray"]').click();
+  await page.locator('.drawer .ft-flow .use-btn').click();
+  await rolls(page, () => page.locator('.slot-tile[data-lvl="2"]').click());
+  const step = async (/** @type {string} */ name, /** @type {number} */ least) => {
+    const r = await touchAll(page, '.r2-layer');
+    assert.ok(r.n >= least, `${name}: проверено кнопок ${r.n}`);
+    assert.deepEqual(r.bad, [], name);
+  };
+  await step('ответы по лучам', 8);
+  for (const [k, hit] of [[1, 1], [2, 0], [3, 1]]) await page.locator(`.r2-dock [data-ray="${k}"] [data-hit="${hit}"]`).click();
+  await step('лучи отмечены', 8);
+  await rolls(page, () => page.locator('.r2-foot .r2-btn', { hasText: 'лучей разом' }).click());
+  assert.equal(await page.locator('.r2-die').count(), 4, 'урон лежит, кубики нажимаются');
+  await step('урон', 6);
+  await page.locator('.r2-die').first().click();
+  await step('выбор кубиков', 6);
+  await rolls(page, () => page.locator('.r2-dock .sg-go').click());
+  await step('после к20 мастера', 1);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+for (const tab of ['char', 'fight', 'bag', 'gear']) {
+  test(`вкладка «${tab}»: касание кнопок не добавляет новых`, async () => {
+    const { ctx, page, errors } = await open(tab);
+    const r = await touchAll(page, '.sheet');
+    assert.ok(r.n > 5, `проверено кнопок ${r.n}`);
+    assert.deepEqual(r.bad, []);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  });
+}

@@ -38,6 +38,7 @@ import { deedBtn, softBtn, closeBtn, linkBtn } from './kit.js';
 import { descSheet, hasDesc, nameTag } from './desc.js';
 import { anchorNext } from './cards.js';
 import { medal, takeWords } from './level-sign.js';
+import { stepNode, stepSeg, stepIc, stepMark } from './steps.js';
 import { takeFx, openFx, shutFx, flyTo, nudge } from './level-fx.js';
 import { gainCells, gainPower, gainTags, gainFeats, newCircle, effectChips, stepWords, optionRef } from './level-words.js';
 import { signed, spellFacts, roman } from './words.js';
@@ -69,9 +70,9 @@ const HEART = '<path d="M12 19.6C7.4 15.9 4.2 13 4.2 9.3c0-2.5 1.9-4.3 4.2-4.3 1
 
 /** Значок шага. @param {Step} s @param {string} cls класс героя */
 function stepIcon(s, cls) {
-  const line = (/** @type {string} */ id) => lineIcon(id, 'lv-ic');
-  const own = (/** @type {string} */ d) => { const x = line(''); x.innerHTML = d; return x; };
-  const glyph = () => { const g = el('i', 'lv-ic lv-gl'); g.innerHTML = classGlyph(cls); return g; };
+  const line = (/** @type {string} */ id) => stepIc(id);
+  const own = (/** @type {string} */ d) => stepIc('', d);
+  const glyph = () => { const g = el('i', 'st-ic st-gl'); g.innerHTML = classGlyph(cls); return g; };
   // сердце без плюса: плюс в сердце читается как лечение (Алексей: «не медицинский плюсик»)
   if (s.kind === 'new') return own(HEART);
   // развилка: дальше герой идёт одним из путей
@@ -227,31 +228,28 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
       const x = closeBtn(() => close(), 'lv-x', 'Закрыть. Выборы сохранятся');
       const way = el('nav', 'lv-way');
       way.setAttribute('aria-label', `Шаги ${lvl} уровня`);
-      way.append(medal(lvl - 1, { cls: 'lv-from' }), seg());
+      way.append(medal(lvl - 1, { cls: 'lv-from' }), stepSeg());
       path.forEach((s, i) => {
-        const b = btn('lv-node', () => { if (at !== s.id) go(s.id); });
+        const b = stepNode({ icon: stepIcon(s, dr.cls), onTap: () => { if (at !== s.id) go(s.id); } });
         b.dataset.step = s.id;
-        b.append(stepIcon(s, dr.cls));
         b.dataset.i = String(i + 1);
-        way.append(b, seg());
+        way.append(b, stepSeg());
       });
       const to = btn('lv-to', () => { if (steps.some((s) => s.id === 'end') && at !== 'end') go('end'); });
       to.append(medal(lvl, { up: true }));
       way.append(to);
       head.replaceChildren(way, x);
       // палец у каждого узла до середины отрезка; пять узлов на узком телефоне стоят теснее 44 точек
-      const nodes = /** @type {HTMLElement[]} */ ([...way.querySelectorAll('.lv-node')]);
+      const nodes = /** @type {HTMLElement[]} */ ([...way.querySelectorAll('.st-node')]);
       const w = nodes[0].offsetWidth, gap = (way.clientWidth - 38 - 48 - nodes.length * w) / (nodes.length + 1);
       way.style.setProperty('--reach', `${Math.max(3, Math.min(14, gap / 2 + 1.5))}px`);
       if (w + gap < 45) for (const b of nodes) b.dataset.small = 'узлы стоят тесно, то же делают «Назад» и «Дальше»';
     }
-    const segs = /** @type {HTMLElement[]} */ ([...head.querySelectorAll('.lv-seg')]);
+    const segs = /** @type {HTMLElement[]} */ ([...head.querySelectorAll('.st-seg')]);
     segs[0].classList.add('is-on');
     path.forEach((s, i) => {
-      const b = /** @type {HTMLElement} */ (head.querySelectorAll('.lv-node')[i]);
-      b.classList.toggle('is-done', s.done);
-      b.classList.toggle('is-now', at === s.id);
-      b.setAttribute('aria-current', at === s.id ? 'step' : 'false');
+      const b = /** @type {HTMLElement} */ (head.querySelectorAll('.st-node')[i]);
+      stepMark(b, { now: at === s.id, done: s.done });
       b.setAttribute('aria-label', `Шаг ${i + 1} из ${path.length}: ${s.short}${s.done ? ', сделан' : ''}`);
       segs[i + 1].classList.toggle('is-on', s.done);
     });
@@ -261,7 +259,6 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     to.setAttribute('aria-label', steps.some((s) => s.id === 'end') ? `Итог: ${lvl} уровень` : `${lvl} уровень`);
     /** @type {HTMLButtonElement} */ (to).disabled = !steps.some((s) => s.id === 'end');
   }
-  const seg = () => { const s = el('i', 'lv-seg'); s.append(el('i')); return s; };
 
   const clsName = () => ctx.rules.classes.get(dr.cls)?.n || dr.cls;
   const subName = () => ctx.rules.subclasses.get(dr.sub || hero().build.lv.find((/** @type {any} */ e) => e.cls === dr.cls && e.sub)?.sub)?.n || '';

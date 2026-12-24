@@ -35,6 +35,15 @@ import { explainRoll, explainShort } from './roll-explain.js';
 import { DAMAGE } from '../format/dict.js';
 import { rollWay } from './roll-way.js';
 import { deedBtn, softBtn, closeBtn } from './buttons.js';
+import { plural } from './words.js';
+import { stepNode, stepSeg, stepIc, stepMark } from './steps.js';
+
+/** Значок шага применения. @param {string} n */
+const stepIcon = (n) => {
+  if (n === 'Попадание') return stepIc('', '<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.6"/><path d="M12 2.6v4M12 17.4v4M2.6 12h4M17.4 12h4"/>');
+  if (n === 'Урон') return stepIc('', '<path d="M12 3l1.9 5.2 5-2.4-2.4 5l4.700 1.200-4.700 1.200 2.400 5-5-2.400L12 21l-1.900-5.400-5 2.400 2.400-5L2.800 11.800l4.700-1.200-2.400-5 5 2.400z"/>');
+  return stepIc('chaos');
+};
 
 /** В окне броска атака названа шагом: «Попадание», потом «Урон». */
 const KIND = { ...ROLL_NAMES, attack: 'Попадание' };
@@ -117,7 +126,8 @@ export function mountRoll2(app, opts = {}) {
   tileBox.hidden = true;
   const xB = closeBtn((ev) => { ev.stopPropagation(); quitAsk(); }, 'r2-x', 'Закрыть: применение не закончено, сначала спросим');
   xB.hidden = true;
-  const track = el('p', 'r2-track');
+  const track = el('div', 'r2-track');
+  track.setAttribute('role', 'img');
   track.hidden = true;
   head.append(title, tileBox, track, histB, xB);
   const field = el('div', 'r2-field');
@@ -167,6 +177,10 @@ export function mountRoll2(app, opts = {}) {
   /** броски, чей итог сейчас на стекле, и их кубики по броскам */
   let curRolls = /** @type {any[]} */ ([]);
   let curGroups = /** @type {any[][]} */ ([]);
+  /** игрок выбирает кубики для пункта it (Усиленное заклинание): chosen — их номера, go — кнопка дела в панели */
+  let picking = /** @type {null | {it: any, chosen: Set<number>, go: HTMLButtonElement}} */ (null);
+  /** выбранные кубики сейчас полетят заново: `бросок:кость` — даже если выпадет то же число */
+  let again3 = /** @type {Set<string> | null} */ (null);
   /** кубики, что лежат на листе */
   let lying = /** @type {any[]} */ ([]);
   /** чей это бросок среди нескольких (урон луча 1 и луча 3): номер броска → имя, его даёт шаг (names) */
@@ -193,7 +207,18 @@ export function mountRoll2(app, opts = {}) {
     footQ = true;
     queueMicrotask(() => { footQ = false; if (use && open) { useFoot(); useTrack(); } });
   };
-  const mo = typeof MutationObserver === 'function' ? new MutationObserver(footSoon) : null;
+  /**
+   * Касание кнопки в панели само меняет её класс (press.js: is-down, «сжалась под пальцем»). Шаг от этого другим не
+   * становится, и низ окна собирать заново нельзя: айфон, увидев, что от касания на экране появились новые кнопки,
+   * считает касание наведением и НАЖАТИЕ НЕ ПРИСЫЛАЕТ (WebKit, ContentChangeObserver). Так молчали «Попал / Мимо» у лучей
+   * и «Мастер попросил к20» (Алексей 2026-12-24). Проверка: tests/ui/tap-ios.test.js.
+   * @param {MutationRecord[]} list
+   */
+  const changed = (list) => {
+    const bare = (/** @type {string|null} */ c) => (c || '').split(/\s+/).filter((x) => x && x !== 'is-down').sort().join(' ');
+    if (list.some((m) => m.attributeName !== 'class' || bare(m.oldValue) !== bare(/** @type {Element} */ (m.target).getAttribute('class')))) footSoon();
+  };
+  const mo = typeof MutationObserver === 'function' ? new MutationObserver(changed) : null;
 
   /**
    * КУБИК ЕЩЁ НЕ ЛЁГ — ИТОГА НЕ ВИДНО НИГДЕ (Алексей 2026-12-23, «бросаю сам»: «там уже отображается результат броска
@@ -320,7 +345,7 @@ export function mountRoll2(app, opts = {}) {
     title.hidden = !!t;
     if (t) tileBox.replaceChildren(t);
     answers = null;
-    mo?.observe(dock, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'disabled', 'hidden', 'data-pend', 'data-step', 'data-step-more'] });
+    mo?.observe(dock, { subtree: true, childList: true, attributes: true, attributeOldValue: true, attributeFilter: ['class', 'disabled', 'hidden', 'data-pend', 'data-step', 'data-step-more'] });
     useTrack();
   }
 
@@ -391,7 +416,8 @@ export function mountRoll2(app, opts = {}) {
     foot.classList.toggle('is-many', foot.children.length > 2);
   }
 
-  /** Строка шагов под плиткой: где мы в применении. Не нажимается. */
+  let trackKey = '';
+  /** Дорожка шагов рядом с плиткой: где мы в применении. Та же деталь, что в повышении уровня (steps.js), только не нажимается. */
   function useTrack() {
     // шаг, которого не было в начале (волна дикой магии после заклинания): его называет сам узел шагов
     const more = /** @type {HTMLElement|null} */ (dock.querySelector('[data-step-more]'))?.dataset.stepMore;
@@ -400,10 +426,26 @@ export function mountRoll2(app, opts = {}) {
     if (track.hidden) return;
     const at = Math.min(steps.length - 1, Number(/** @type {HTMLElement|null} */ (dock.querySelector('[data-step]'))?.dataset.step || 0));
     const done = !usePend() && foot.dataset.st === 'close';
-    track.replaceChildren();
-    steps.forEach((n, i) => {
-      if (i) track.append(el('i', 'r2-track-sep'));
-      track.append(el('span', 'r2-track-s' + (i === at && !done ? ' is-on' : i < at || done ? ' is-done' : ''), n));
+    // шаги те же — меняются только отметки: золото доливается в желобок, а не рисуется заново
+    const key = steps.join();
+    if (key !== trackKey) {
+      trackKey = key;
+      const old = track.querySelectorAll('.st-node, .st-seg');
+      // добавился шаг (волна дикой магии): прежние кружки остаются на месте
+      const keep = old.length && steps.length * 2 - 1 > old.length && steps.slice(0, (old.length + 1) / 2).every((n, i) => old[i * 2].textContent === n);
+      if (!keep) track.replaceChildren();
+      for (let i = keep ? (old.length + 1) / 2 : 0; i < steps.length; i++) {
+        if (i) track.append(stepSeg());
+        track.append(stepNode({ icon: stepIcon(steps[i]), n: steps[i] }));
+      }
+      track.classList.toggle('is-many', steps.length > 2);
+    }
+    const nodes = track.querySelectorAll('.st-node');
+    const segs = track.querySelectorAll('.st-seg');
+    nodes.forEach((b, i) => {
+      const ok = i < at || (done && i === at);
+      stepMark(b, { now: i === at && !done, done: ok });
+      segs[i]?.classList.toggle('is-on', i < at);
     });
     track.setAttribute('aria-label', `Шаг ${Math.min(at + 1, steps.length)} из ${steps.length}: ${steps[Math.min(at, steps.length - 1)]}`);
   }
@@ -563,14 +605,109 @@ export function mountRoll2(app, opts = {}) {
       model = null;
     }
     const rest = pairAfter(model, after);
+    picking = null;
+    // кубики выбирают по выпавшему: пока они в руке, пункт только назван («После броска можно»)
+    if (!landed && model?.items?.some((/** @type {any} */ x) => x.pick)) {
+      const late = model.items.filter((/** @type {any} */ x) => x.pick);
+      model.items = model.items.filter((/** @type {any} */ x) => !x.pick);
+      model.afterInfo = [...late.map((/** @type {any} */ x) => ({ n: x.n, cost: (x.cost || []).join(', '), text: x.text, src: x.osrc })), ...(model.afterInfo || [])];
+      model.after = model.afterInfo.map((/** @type {any} */ x) => x.n);
+    }
     drawBoost(zone, model, {
-      apply: (it) => applyNow({ add: it }),
+      apply: (it) => (it.pick ? applyPick() : applyNow({ add: it })),
+      pick: pickOn,
       drop: (key) => applyNow({ drop: key }),
       mode: (v, o) => applyNow({ adv: v, drop: o?.drop, end: o?.end }),
-      again: () => { if (landed) drawLanded(); else drawZone(); },
+      again: () => { if (landed) { drawLanded(); paint(curRolls, curGroups); drawTaps(); } else drawZone(); },
     });
     return rest;
   };
+
+  // ───────────── выбрать кубики пальцем (Усиленное заклинание) ─────────────
+  // Как в старом листе Филиппа (Алексей 2026-12-24: «там работает более интуитивно»): игрок видит, что выпало, нажимает
+  // сами кубики, выбранные золотятся, кнопка говорит, сколько полетит заново. Числа остальных не меняются.
+
+  /** Кубики, которые можно выбрать: кости урона самого заклинания по порядку, как их считает ядро (empower). @param {string} of */
+  const ownDice = (of) => curRolls.flatMap((e, ri) => (e.kind === 'dmg' && e.of === of ? e.dice.map((/** @type {any} */ d, /** @type {number} */ di) => ({ ri, di, v: d.v, sides: d.d, die: curGroups[ri]?.[di] })) : []));
+
+  /** Невидимые кнопки ровно над кубиками на стекле: пока есть чем перебросить. */
+  function drawTaps() {
+    field.querySelector('.r2-taps')?.remove();
+    const it = landed && !moved ? model?.items?.find((/** @type {any} */ x) => x.pick) : null;
+    if (!it || !t3) return;
+    const c = cv.getBoundingClientRect();
+    const f = field.getBoundingClientRect();
+    const at = ownDice(it.pick.of).map((o) => ({ ...o, p: o.die ? t3?.look(o.die) : null }));
+    const box = el('div', 'r2-taps');
+    at.forEach((o, n) => {
+      if (!o.p) return;
+      const p = o.p;
+      // соседние кубики не делят одно место: кнопка не шире расстояния до ближайшего
+      const near = Math.min(...at.filter((x, k) => k !== n && x.p).map((x) => Math.max(Math.abs(/** @type {any} */ (x.p).x - p.x), Math.abs(/** @type {any} */ (x.p).y - p.y))));
+      const w = Math.max(24, Math.min(Math.max(44, p.r * 2), near));
+      const b = /** @type {HTMLButtonElement} */ (el('button', 'r2-die'));
+      b.type = 'button';
+      if (w < 44) b.dataset.small = 'кубики лежат тесно';
+      b.dataset.n = String(n);
+      b.setAttribute('aria-pressed', String(!!picking?.chosen.has(n)));
+      b.setAttribute('aria-label', `Кубик к${o.sides}, выпало ${o.v}: перебросить`);
+      Object.assign(b.style, { left: `${p.x + c.left - f.left - w / 2}px`, top: `${p.y + c.top - f.top - w / 2}px`, width: `${w}px`, height: `${w}px` });
+      b.addEventListener('click', (ev) => { ev.stopPropagation(); pickDie(n); });
+      box.append(b);
+    });
+    field.append(box);
+  }
+
+  /** Открылся шаг выбора. @param {any} it @param {HTMLButtonElement} go */
+  function pickOn(it, go) {
+    picking = { it, chosen: new Set(), go };
+    pickSay();
+  }
+
+  /** Нажали кубик на стекле: выбрать или отпустить. Шаг выбора ещё не открыт — открывается сам. @param {number} n */
+  function pickDie(n) {
+    if (!landed || foot.dataset.st === 'wait') return;
+    const step = () => {
+      const it = model?.items?.find((/** @type {any} */ x) => x.pick);
+      /** @type {HTMLElement | null} */ (it && zone.querySelector(`.tb-item[data-key="${CSS.escape(it.key)}"]`))?.click();
+    };
+    if (!picking) step();
+    // в панели открыто чтение: сначала назад к броску
+    if (!picking) { drawLanded(); step(); }
+    if (!picking) return;
+    const { chosen, it } = picking;
+    if (chosen.has(n)) chosen.delete(n);
+    else {
+      // выбрано уже сколько можно: новый кубик встаёт вместо выбранного первым
+      if (chosen.size >= it.pick.max) chosen.delete([...chosen][0]);
+      chosen.add(n);
+    }
+    pickSay();
+  }
+
+  /** Цвет кубиков и слова кнопки по выбору. */
+  function pickSay() {
+    if (!picking) return;
+    const { it, chosen, go } = picking;
+    paint(curRolls, curGroups);
+    ownDice(it.pick.of).forEach((o, n) => { if (o.die && chosen.has(n)) t3?.tone(o.die, 'gold'); });
+    for (const b of /** @type {HTMLElement[]} */ ([...field.querySelectorAll('.r2-die')])) b.setAttribute('aria-pressed', String(chosen.has(Number(b.dataset.n))));
+    const k = chosen.size;
+    go.textContent = k ? `Перебросить ${k} ${plural(k, 'кубик', 'кубика', 'кубиков')}` : 'Выберите кубики';
+    go.disabled = !k;
+  }
+
+  /** «Перебросить»: выбранные кубики рука бросает заново, остальные лежат, как лежали. */
+  function applyPick() {
+    if (!picking || !picking.chosen.size) return 'Нажмите на кубики, которые перебросить';
+    const { it, chosen } = picking;
+    const redice = [...chosen].sort((a, b) => a - b);
+    const own = ownDice(it.pick.of);
+    again3 = new Set(redice.map((n) => `${own[n].ri}:${own[n].di}`));
+    const no = applyNow({ add: { ...it, patch: { ...it.patch, redice } } });
+    again3 = null;
+    return no;
+  }
 
   /** Панель, когда кубики легли: к тому, что меняет сам бросок, добавляется то, что можно только после него. */
   function drawLanded() {
@@ -714,13 +851,29 @@ export function mountRoll2(app, opts = {}) {
   /**
    * На листе должны лежать кубики этих бросков. Те, что уже лежат с нужным числом, остаются; лишние рука убирает;
    * недостающие падают (режим «сразу результат») или ждут в руке (режим «бросаю сам»).
-   * @param {any[]} rolls @param {{roll: number, die: number} | null} [force] эту кость бросить заново, даже если число то же
+   * @param {any[]} rolls @param {Set<string> | null} [force] эти кости (`бросок:кость`) бросить заново, даже если число то же
    */
   function settle(rolls, force = null) {
     const s = /** @type {NonNullable<typeof t3>} */ (t3);
     const left = lying.slice();
-    const plan = unitsOf(rolls).map((us, ri) => us.map((u, di) => {
-      if (force && force.roll === ri && force.die === di) return { u, dice: /** @type {any[] | null} */ (null) };
+    const units = unitsOf(rolls);
+    // сначала каждый кубик ищет себя на своём прежнем месте: двойка первого луча остаётся у первого луча
+    /** @type {Map<string, any[]>} */
+    const own = new Map();
+    units.forEach((us, ri) => {
+      let k = 0;
+      us.forEach((u, di) => {
+        const ps = pieces(u);
+        const was = (curGroups[ri] || []).slice(k, (k += ps.length));
+        if (force?.has(`${ri}:${di}`) || !ps.every((p, n) => was[n] && left.includes(was[n]) && was[n].shape.id === p.id && was[n].value === p.value)) return;
+        for (const d of was) left.splice(left.indexOf(d), 1);
+        own.set(`${ri}:${di}`, was);
+      });
+    });
+    const plan = units.map((us, ri) => us.map((u, di) => {
+      if (force?.has(`${ri}:${di}`)) return { u, dice: /** @type {any[] | null} */ (null) };
+      const mine = own.get(`${ri}:${di}`);
+      if (mine) return { u, dice: mine };
       const ps = pieces(u);
       /** @type {any[]} */
       const got = [];
@@ -833,7 +986,12 @@ export function mountRoll2(app, opts = {}) {
    * @param {UseSpec} [useSpec] бросок идёт из карточки с шагами применения: окно становится окном применения
    */
   function show(events, spec, cancel, same = false, useSpec) {
-    const rolls = events.filter((e) => e.t === 'roll' && e.dice?.length);
+    // кости, переброшенные той же командой (Усиленное заклинание), ядро присылает вторым событием того же броска: бросок
+    // один, и берётся его последний вид. Раньше он вставал на лист дважды, и «Всего» считало лишнее
+    /** @type {Map<string, any>} */
+    const last = new Map();
+    for (const e of events) if (e.t === 'roll' && e.dice?.length) last.set(String(e.id), e);
+    const rolls = [...last.values()];
     // проверки экранов жмут броски подряд: там показ бросков выключен (tests/helpers/browser.js)
     if (!rolls.length || broken || /** @type {any} */ (globalThis).APP_TRAY_OFF) return;
     layer.hidden = false;
@@ -859,7 +1017,7 @@ export function mountRoll2(app, opts = {}) {
     // к лежащему броску применили то, что «до броска» (преимущество от мастера, умение, ответ «Да»): кубики остаются
     if (spec?.redo && open && landed && lying.length) {
       cur = spec;
-      settle(rolls);
+      settle(rolls, again3);
       return;
     }
     // новый бросок
@@ -939,7 +1097,9 @@ export function mountRoll2(app, opts = {}) {
     footSet('close');
     drawLanded();
     const spots = drawSum(rolls, groups);
-    if (spots.length) t3.place(spots);
+    // кнопки над кубиками встают, когда рука разложила их по местам
+    if (spots.length) t3.place(spots).then(() => { if (my === turn && open && landed) drawTaps(); });
+    else drawTaps();
     paint(rolls, groups);
   }
 
@@ -965,7 +1125,8 @@ export function mountRoll2(app, opts = {}) {
 
   /** «12 и 7 (7 не в счёт) + 3» @param {any} e */
   const diceLine = (e) => {
-    const on = e.dice.filter((/** @type {any} */ d) => !d.off).map((/** @type {any} */ d) => d.v);
+    // переброшенная кость урона помнит, сколько на ней было
+    const on = e.dice.filter((/** @type {any} */ d) => !d.off).map((/** @type {any} */ d) => (e.kind === 'dmg' && d.was !== undefined ? `${d.v} (было ${d.was})` : d.v));
     const off = e.dice.filter((/** @type {any} */ d) => d.off).map((/** @type {any} */ d) => d.v);
     const sides = [...new Set(e.dice.map((/** @type {any} */ d) => d.d))].map((d) => 'к' + d).join(', ');
     const mod = e.mod ? (e.mod > 0 ? ` + ${e.mod}` : ` − ${-e.mod}`) : '';
@@ -1264,7 +1425,7 @@ export function mountRoll2(app, opts = {}) {
     const own = events.filter((e) => e.t === 'roll' && !e.re && e.dice?.length).flatMap((e) => e.dice.map((/** @type {any} */ d) => ({ sides: d.d, value: Math.abs(d.v) })));
     if (own.length) extra.set(String(re[0].id), [...(extra.get(String(re[0].id)) || []), ...own]);
     // переброс выпал тем же числом (8 → 8): кубик всё равно бросили заново — он падает ещё раз
-    /** @type {{roll: number, die: number} | null} */
+    /** @type {Set<string> | null} */
     let force = null;
     for (const e of re) {
       const old = was.get(e.id);
@@ -1277,7 +1438,7 @@ export function mountRoll2(app, opts = {}) {
       });
       if (same >= 0 || sig(e) === sig(old)) {
         const n = same >= 0 ? same : e.dice.findIndex((/** @type {any} */ x) => x.was !== undefined);
-        force = { roll: rolls.indexOf(e), die: Math.max(0, n) };
+        force = new Set([`${rolls.indexOf(e)}:${Math.max(0, n)}`]);
         break;
       }
     }

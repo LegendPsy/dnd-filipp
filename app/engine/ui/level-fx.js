@@ -158,8 +158,8 @@ const heavy = (s) => s ** 2.4;
  */
 function gather(layer, head, { x0, x1, y, stop }) {
   const left = layer.getBoundingClientRect().left;
-  const segs = /** @type {HTMLElement[]} */ ([...head.querySelectorAll('.lv-seg > i')]).map((el) => { const r = el.getBoundingClientRect(); return { el, l: r.left - left, w: r.width }; });
-  const nodes = /** @type {HTMLElement[]} */ ([...head.querySelectorAll('.lv-node')]).map((el) => { const r = el.getBoundingClientRect(); return { el, x: r.left - left + r.width / 2 }; });
+  const segs = /** @type {HTMLElement[]} */ ([...head.querySelectorAll('.st-seg > i')]).map((el) => { const r = el.getBoundingClientRect(); return { el, l: r.left - left, w: r.width }; });
+  const nodes = /** @type {HTMLElement[]} */ ([...head.querySelectorAll('.st-node')]).map((el) => { const r = el.getBoundingClientRect(); return { el, x: r.left - left + r.width / 2 }; });
   const bead = el('i', 'lv-bead');
   // капля: острый хвост, круглая голова, сверху свет
   bead.innerHTML = '<svg viewBox="0 0 24 10" aria-hidden="true"><defs><linearGradient id="lvbead" x1="0" x2="1"><stop offset="0" stop-color="#a87632" stop-opacity="0"/><stop offset=".4" stop-color="#d9a452"/><stop offset=".8" stop-color="#ffe3a4"/><stop offset="1" stop-color="#fff6dc"/></linearGradient></defs>'
