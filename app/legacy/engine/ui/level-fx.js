@@ -132,8 +132,8 @@ function splash(layer, at) {
 const heavy = (s) => s ** 2.4;
 function gather(layer, head, { x0, x1, y, stop }) {
     const left = layer.getBoundingClientRect().left;
-    const segs = ([...head.querySelectorAll('.lv-seg > i')]).map((el) => { const r = el.getBoundingClientRect(); return { el, l: r.left - left, w: r.width }; });
-    const nodes = ([...head.querySelectorAll('.lv-node')]).map((el) => { const r = el.getBoundingClientRect(); return { el, x: r.left - left + r.width / 2 }; });
+    const segs = ([...head.querySelectorAll('.st-seg > i')]).map((el) => { const r = el.getBoundingClientRect(); return { el, l: r.left - left, w: r.width }; });
+    const nodes = ([...head.querySelectorAll('.st-node')]).map((el) => { const r = el.getBoundingClientRect(); return { el, x: r.left - left + r.width / 2 }; });
     const bead = el('i', 'lv-bead');
     bead.innerHTML = '<svg viewBox="0 0 24 10" aria-hidden="true"><defs><linearGradient id="lvbead" x1="0" x2="1"><stop offset="0" stop-color="#a87632" stop-opacity="0"/><stop offset=".4" stop-color="#d9a452"/><stop offset=".8" stop-color="#ffe3a4"/><stop offset="1" stop-color="#fff6dc"/></linearGradient></defs>'
         + '<path d="M0 5C8 4.3 11 .2 18.5 .2A4.8 4.8 0 0 1 18.5 9.8C11 9.8 8 5.7 0 5Z" fill="url(#lvbead)"/><path d="M12 2.9C14 1.9 16.5 1.5 19 1.9" fill="none" stroke="#fffdf4" stroke-width="1.1" stroke-linecap="round" opacity=".85"/></svg>';

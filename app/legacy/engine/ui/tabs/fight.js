@@ -3573,6 +3573,8 @@ export function withList(ctx, rec) {
         const meta = v.id.startsWith('mm-');
         if (!meta && !([]).concat(raw.when || []).includes('cast'))
             continue;
+        if (raw.alter.some((a) => a.k === 'dmg.reroll'))
+            continue;
         seen.add(v.id);
         const key = meta ? v.id.slice(3) : v.id;
         const cmd = { t: 'cast', spell: rec.id, ...(rite ? { via: 'ritual' } : rec.lvl ? { slot: rec.lvl } : {}), ...(meta ? { meta: [key] } : { opts: { with: [v.id] } }) };

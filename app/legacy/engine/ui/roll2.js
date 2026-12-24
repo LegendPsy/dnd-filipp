@@ -8,6 +8,15 @@ import { explainRoll, explainShort } from './roll-explain.js';
 import { DAMAGE } from '../format/dict.js';
 import { rollWay } from './roll-way.js';
 import { deedBtn, softBtn, closeBtn } from './buttons.js';
+import { plural } from './words.js';
+import { stepNode, stepSeg, stepIc, stepMark } from './steps.js';
+const stepIcon = (n) => {
+    if (n === 'Попадание')
+        return stepIc('', '<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.6"/><path d="M12 2.6v4M12 17.4v4M2.6 12h4M17.4 12h4"/>');
+    if (n === 'Урон')
+        return stepIc('', '<path d="M12 3l1.9 5.2 5-2.4-2.4 5l4.700 1.200-4.700 1.200 2.400 5-5-2.400L12 21l-1.900-5.400-5 2.400 2.400-5L2.800 11.800l4.700-1.200-2.400-5 5 2.400z"/>');
+    return stepIc('chaos');
+};
 const KIND = { ...ROLL_NAMES, attack: 'Попадание' };
 const D20 = new Set(['attack', 'save', 'check', 'skill', 'init', 'conc', 'death']);
 const FLY_MS = 420;
@@ -43,7 +52,8 @@ export function mountRoll2(app, opts = {}) {
     tileBox.hidden = true;
     const xB = closeBtn((ev) => { ev.stopPropagation(); quitAsk(); }, 'r2-x', 'Закрыть: применение не закончено, сначала спросим');
     xB.hidden = true;
-    const track = el('p', 'r2-track');
+    const track = el('div', 'r2-track');
+    track.setAttribute('role', 'img');
     track.hidden = true;
     head.append(title, tileBox, track, histB, xB);
     const field = el('div', 'r2-field');
@@ -83,6 +93,8 @@ export function mountRoll2(app, opts = {}) {
     let evs = ([]);
     let curRolls = ([]);
     let curGroups = ([]);
+    let picking = (null);
+    let again3 = (null);
     let lying = ([]);
     let nameOf = ({});
     let sumOf = null;
@@ -105,7 +117,12 @@ export function mountRoll2(app, opts = {}) {
             useTrack();
         } });
     };
-    const mo = typeof MutationObserver === 'function' ? new MutationObserver(footSoon) : null;
+    const changed = (list) => {
+        const bare = (c) => (c || '').split(/\s+/).filter((x) => x && x !== 'is-down').sort().join(' ');
+        if (list.some((m) => m.attributeName !== 'class' || bare(m.oldValue) !== bare((m.target).getAttribute('class'))))
+            footSoon();
+    };
+    const mo = typeof MutationObserver === 'function' ? new MutationObserver(changed) : null;
     const quietSet = (on) => {
         var _a;
         if (layer.classList.contains('is-wait') === on)
@@ -226,7 +243,7 @@ export function mountRoll2(app, opts = {}) {
         if (t)
             tileBox.replaceChildren(t);
         answers = null;
-        mo === null || mo === void 0 ? void 0 : mo.observe(dock, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'disabled', 'hidden', 'data-pend', 'data-step', 'data-step-more'] });
+        mo === null || mo === void 0 ? void 0 : mo.observe(dock, { subtree: true, childList: true, attributes: true, attributeOldValue: true, attributeFilter: ['class', 'disabled', 'hidden', 'data-pend', 'data-step', 'data-step-more'] });
         useTrack();
     }
     const usePend = () => !!dock.querySelector('[data-pend="1"]');
@@ -290,6 +307,7 @@ export function mountRoll2(app, opts = {}) {
         }
         foot.classList.toggle('is-many', foot.children.length > 2);
     }
+    let trackKey = '';
     function useTrack() {
         var _a, _b;
         const more = (_a = (dock.querySelector('[data-step-more]'))) === null || _a === void 0 ? void 0 : _a.dataset.stepMore;
@@ -299,11 +317,27 @@ export function mountRoll2(app, opts = {}) {
             return;
         const at = Math.min(steps.length - 1, Number(((_b = (dock.querySelector('[data-step]'))) === null || _b === void 0 ? void 0 : _b.dataset.step) || 0));
         const done = !usePend() && foot.dataset.st === 'close';
-        track.replaceChildren();
-        steps.forEach((n, i) => {
-            if (i)
-                track.append(el('i', 'r2-track-sep'));
-            track.append(el('span', 'r2-track-s' + (i === at && !done ? ' is-on' : i < at || done ? ' is-done' : ''), n));
+        const key = steps.join();
+        if (key !== trackKey) {
+            trackKey = key;
+            const old = track.querySelectorAll('.st-node, .st-seg');
+            const keep = old.length && steps.length * 2 - 1 > old.length && steps.slice(0, (old.length + 1) / 2).every((n, i) => old[i * 2].textContent === n);
+            if (!keep)
+                track.replaceChildren();
+            for (let i = keep ? (old.length + 1) / 2 : 0; i < steps.length; i++) {
+                if (i)
+                    track.append(stepSeg());
+                track.append(stepNode({ icon: stepIcon(steps[i]), n: steps[i] }));
+            }
+            track.classList.toggle('is-many', steps.length > 2);
+        }
+        const nodes = track.querySelectorAll('.st-node');
+        const segs = track.querySelectorAll('.st-seg');
+        nodes.forEach((b, i) => {
+            var _a;
+            const ok = i < at || (done && i === at);
+            stepMark(b, { now: i === at && !done, done: ok });
+            (_a = segs[i]) === null || _a === void 0 ? void 0 : _a.classList.toggle('is-on', i < at);
         });
         track.setAttribute('aria-label', `Шаг ${Math.min(at + 1, steps.length)} из ${steps.length}: ${steps[Math.min(at, steps.length - 1)]}`);
     }
@@ -451,26 +485,122 @@ export function mountRoll2(app, opts = {}) {
         return (r === null || r === void 0 ? void 0 : r.no) ? r.no.n : undefined;
     };
     const drawZone = (after = []) => {
+        var _a;
         if (!opts.boost)
             return after;
         try {
             model = cur ? opts.boost.model(cur) : null;
         }
-        catch (_a) {
+        catch (_b) {
             model = null;
         }
         const rest = pairAfter(model, after);
+        picking = null;
+        if (!landed && ((_a = model === null || model === void 0 ? void 0 : model.items) === null || _a === void 0 ? void 0 : _a.some((x) => x.pick))) {
+            const late = model.items.filter((x) => x.pick);
+            model.items = model.items.filter((x) => !x.pick);
+            model.afterInfo = [...late.map((x) => ({ n: x.n, cost: (x.cost || []).join(', '), text: x.text, src: x.osrc })), ...(model.afterInfo || [])];
+            model.after = model.afterInfo.map((x) => x.n);
+        }
         drawBoost(zone, model, {
-            apply: (it) => applyNow({ add: it }),
+            apply: (it) => (it.pick ? applyPick() : applyNow({ add: it })),
+            pick: pickOn,
             drop: (key) => applyNow({ drop: key }),
             mode: (v, o) => applyNow({ adv: v, drop: o === null || o === void 0 ? void 0 : o.drop, end: o === null || o === void 0 ? void 0 : o.end }),
-            again: () => { if (landed)
+            again: () => { if (landed) {
                 drawLanded();
+                paint(curRolls, curGroups);
+                drawTaps();
+            }
             else
                 drawZone(); },
         });
         return rest;
     };
+    const ownDice = (of) => curRolls.flatMap((e, ri) => (e.kind === 'dmg' && e.of === of ? e.dice.map((d, di) => { var _a; return ({ ri, di, v: d.v, sides: d.d, die: (_a = curGroups[ri]) === null || _a === void 0 ? void 0 : _a[di] }); }) : []));
+    function drawTaps() {
+        var _a, _b;
+        (_a = field.querySelector('.r2-taps')) === null || _a === void 0 ? void 0 : _a.remove();
+        const it = landed && !moved ? (_b = model === null || model === void 0 ? void 0 : model.items) === null || _b === void 0 ? void 0 : _b.find((x) => x.pick) : null;
+        if (!it || !t3)
+            return;
+        const c = cv.getBoundingClientRect();
+        const f = field.getBoundingClientRect();
+        const at = ownDice(it.pick.of).map((o) => ({ ...o, p: o.die ? t3 === null || t3 === void 0 ? void 0 : t3.look(o.die) : null }));
+        const box = el('div', 'r2-taps');
+        at.forEach((o, n) => {
+            if (!o.p)
+                return;
+            const p = o.p;
+            const near = Math.min(...at.filter((x, k) => k !== n && x.p).map((x) => Math.max(Math.abs((x.p).x - p.x), Math.abs((x.p).y - p.y))));
+            const w = Math.max(24, Math.min(Math.max(44, p.r * 2), near));
+            const b = (el('button', 'r2-die'));
+            b.type = 'button';
+            if (w < 44)
+                b.dataset.small = 'кубики лежат тесно';
+            b.dataset.n = String(n);
+            b.setAttribute('aria-pressed', String(!!(picking === null || picking === void 0 ? void 0 : picking.chosen.has(n))));
+            b.setAttribute('aria-label', `Кубик к${o.sides}, выпало ${o.v}: перебросить`);
+            Object.assign(b.style, { left: `${p.x + c.left - f.left - w / 2}px`, top: `${p.y + c.top - f.top - w / 2}px`, width: `${w}px`, height: `${w}px` });
+            b.addEventListener('click', (ev) => { ev.stopPropagation(); pickDie(n); });
+            box.append(b);
+        });
+        field.append(box);
+    }
+    function pickOn(it, go) {
+        picking = { it, chosen: new Set(), go };
+        pickSay();
+    }
+    function pickDie(n) {
+        if (!landed || foot.dataset.st === 'wait')
+            return;
+        const step = () => {
+            var _a, _b;
+            const it = (_a = model === null || model === void 0 ? void 0 : model.items) === null || _a === void 0 ? void 0 : _a.find((x) => x.pick);
+            (_b = (it && zone.querySelector(`.tb-item[data-key="${CSS.escape(it.key)}"]`))) === null || _b === void 0 ? void 0 : _b.click();
+        };
+        if (!picking)
+            step();
+        if (!picking) {
+            drawLanded();
+            step();
+        }
+        if (!picking)
+            return;
+        const { chosen, it } = picking;
+        if (chosen.has(n))
+            chosen.delete(n);
+        else {
+            if (chosen.size >= it.pick.max)
+                chosen.delete([...chosen][0]);
+            chosen.add(n);
+        }
+        pickSay();
+    }
+    function pickSay() {
+        if (!picking)
+            return;
+        const { it, chosen, go } = picking;
+        paint(curRolls, curGroups);
+        ownDice(it.pick.of).forEach((o, n) => { if (o.die && chosen.has(n))
+            t3 === null || t3 === void 0 ? void 0 : t3.tone(o.die, 'gold'); });
+        for (const b of ([...field.querySelectorAll('.r2-die')]))
+            b.setAttribute('aria-pressed', String(chosen.has(Number(b.dataset.n))));
+        const k = chosen.size;
+        go.textContent = k ? `Перебросить ${k} ${plural(k, 'кубик', 'кубика', 'кубиков')}` : 'Выберите кубики';
+        go.disabled = !k;
+    }
+    function applyPick() {
+        if (!picking || !picking.chosen.size)
+            return 'Нажмите на кубики, которые перебросить';
+        const { it, chosen } = picking;
+        const redice = [...chosen].sort((a, b) => a - b);
+        const own = ownDice(it.pick.of);
+        again3 = new Set(redice.map((n) => `${own[n].ri}:${own[n].di}`));
+        const no = applyNow({ add: { ...it, patch: { ...it.patch, redice } } });
+        again3 = null;
+        return no;
+    }
     function drawLanded() {
         if (!opts.boost)
             return;
@@ -605,9 +735,26 @@ export function mountRoll2(app, opts = {}) {
     function settle(rolls, force = null) {
         const s = (t3);
         const left = lying.slice();
-        const plan = unitsOf(rolls).map((us, ri) => us.map((u, di) => {
-            if (force && force.roll === ri && force.die === di)
+        const units = unitsOf(rolls);
+        const own = new Map();
+        units.forEach((us, ri) => {
+            let k = 0;
+            us.forEach((u, di) => {
+                const ps = pieces(u);
+                const was = (curGroups[ri] || []).slice(k, (k += ps.length));
+                if ((force === null || force === void 0 ? void 0 : force.has(`${ri}:${di}`)) || !ps.every((p, n) => was[n] && left.includes(was[n]) && was[n].shape.id === p.id && was[n].value === p.value))
+                    return;
+                for (const d of was)
+                    left.splice(left.indexOf(d), 1);
+                own.set(`${ri}:${di}`, was);
+            });
+        });
+        const plan = units.map((us, ri) => us.map((u, di) => {
+            if (force === null || force === void 0 ? void 0 : force.has(`${ri}:${di}`))
                 return { u, dice: (null) };
+            const mine = own.get(`${ri}:${di}`);
+            if (mine)
+                return { u, dice: mine };
             const ps = pieces(u);
             const got = [];
             for (const p of ps) {
@@ -701,8 +848,12 @@ export function mountRoll2(app, opts = {}) {
         pool.classList.remove('is-gold', 'is-red');
     };
     function show(events, spec, cancel, same = false, useSpec) {
-        var _a;
-        const rolls = events.filter((e) => { var _a; return e.t === 'roll' && ((_a = e.dice) === null || _a === void 0 ? void 0 : _a.length); });
+        var _a, _b;
+        const last = new Map();
+        for (const e of events)
+            if (e.t === 'roll' && ((_a = e.dice) === null || _a === void 0 ? void 0 : _a.length))
+                last.set(String(e.id), e);
+        const rolls = [...last.values()];
         if (!rolls.length || broken || (globalThis).APP_TRAY_OFF)
             return;
         layer.hidden = false;
@@ -729,7 +880,7 @@ export function mountRoll2(app, opts = {}) {
         }
         if ((spec === null || spec === void 0 ? void 0 : spec.redo) && open && landed && lying.length) {
             cur = spec;
-            settle(rolls);
+            settle(rolls, again3);
             return;
         }
         const my = ++turn;
@@ -748,7 +899,7 @@ export function mountRoll2(app, opts = {}) {
         undo = cancel || null;
         cur = spec || null;
         clearRes();
-        title.textContent = (use && !tileBox.firstChild ? use.name : '') || ((_a = opts.name) === null || _a === void 0 ? void 0 : _a.call(opts, rolls[0])) || KIND[rolls[0].kind] || 'Бросок';
+        title.textContent = (use && !tileBox.firstChild ? use.name : '') || ((_b = opts.name) === null || _b === void 0 ? void 0 : _b.call(opts, rolls[0])) || KIND[rolls[0].kind] || 'Бросок';
         zone.replaceChildren();
         zone.classList.remove('is-desc', 'has-why', 'is-landed');
         layer.classList.remove('is-leaving', 'is-gone');
@@ -802,7 +953,10 @@ export function mountRoll2(app, opts = {}) {
         drawLanded();
         const spots = drawSum(rolls, groups);
         if (spots.length)
-            t3.place(spots);
+            t3.place(spots).then(() => { if (my === turn && open && landed)
+                drawTaps(); });
+        else
+            drawTaps();
         paint(rolls, groups);
     }
     function paint(rolls, groups) {
@@ -829,7 +983,7 @@ export function mountRoll2(app, opts = {}) {
         pool.classList.toggle('is-red', red && !gold);
     }
     const diceLine = (e) => {
-        const on = e.dice.filter((d) => !d.off).map((d) => d.v);
+        const on = e.dice.filter((d) => !d.off).map((d) => (e.kind === 'dmg' && d.was !== undefined ? `${d.v} (было ${d.was})` : d.v));
         const off = e.dice.filter((d) => d.off).map((d) => d.v);
         const sides = [...new Set(e.dice.map((d) => d.d))].map((d) => 'к' + d).join(', ');
         const mod = e.mod ? (e.mod > 0 ? ` + ${e.mod}` : ` − ${-e.mod}`) : '';
@@ -1112,7 +1266,7 @@ export function mountRoll2(app, opts = {}) {
             });
             if (same >= 0 || sig(e) === sig(old)) {
                 const n = same >= 0 ? same : e.dice.findIndex((x) => x.was !== undefined);
-                force = { roll: rolls.indexOf(e), die: Math.max(0, n) };
+                force = new Set([`${rolls.indexOf(e)}:${Math.max(0, n)}`]);
                 break;
             }
         }

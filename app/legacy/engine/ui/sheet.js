@@ -583,7 +583,23 @@ export function mountSheet(root, opts) {
     };
     const namesOf = (events, ord0) => {
         const c = new Map();
-        return (events || []).filter((e) => { var _a; return e.t === 'roll' && ((_a = e.dice) === null || _a === void 0 ? void 0 : _a.length); }).map((e) => {
+        const seen = new Map();
+        const list = [];
+        for (const e of (events || []).filter((x) => { var _a; return x.t === 'roll' && ((_a = x.dice) === null || _a === void 0 ? void 0 : _a.length); })) {
+            const first = seen.get(String(e.id));
+            seen.set(String(e.id), e);
+            if (!e.re || !first) {
+                list.push(e);
+                continue;
+            }
+            const dice = e.dice.filter((x, i) => { var _a; return x.was !== undefined && x.was !== ((_a = first.dice[i]) === null || _a === void 0 ? void 0 : _a.was); }).map((x) => ({ d: x.d, v: x.v }));
+            const last = list[list.length - 1];
+            if ((last === null || last === void 0 ? void 0 : last.kind) === 're')
+                last.dice.push(...dice);
+            else if (dice.length)
+                list.push({ t: 'roll', kind: 're', id: `re:${e.id}`, dice });
+        }
+        return list.map((e) => {
             if (e.re)
                 return { e, name: null };
             const k = rollKey(e);
