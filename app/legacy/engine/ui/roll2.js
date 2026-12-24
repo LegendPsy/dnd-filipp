@@ -2,7 +2,7 @@
 // Исходник: engine/ui/roll2.js
 import { createTray3d } from '../body/dice/box3d.js';
 import { shapeFor, splitD100, SHAPES } from '../body/dice/shapes.js';
-import { drawBoost, drawBoostDone, drawAfter, pairAfter, read, readLink } from './tray-boost.js';
+import { drawBoost, drawBoostDone, drawAfter, pairAfter, read, readLink, zoneUp } from './tray-boost.js';
 import { rollMeaning, ROLL_NAMES } from './roll-meaning.js';
 import { explainRoll, explainShort } from './roll-explain.js';
 import { DAMAGE } from '../format/dict.js';
@@ -19,6 +19,7 @@ const stepIcon = (n) => {
 };
 const KIND = { ...ROLL_NAMES, attack: 'Попадание' };
 const D20 = new Set(['attack', 'save', 'check', 'skill', 'init', 'conc', 'death']);
+export const RAYS = new WeakMap();
 const FLY_MS = 420;
 const LEAVE_MS = 260;
 let lastPt = (null);
@@ -122,15 +123,83 @@ export function mountRoll2(app, opts = {}) {
             footSoon();
     };
     const mo = typeof MutationObserver === 'function' ? new MutationObserver(changed) : null;
+    const rays = () => (use && RAYS.get(use.flow)) || null;
+    const rayHit = () => { var _a; return !!rays() && !!((_a = cur === null || cur === void 0 ? void 0 : cur.cmd) === null || _a === void 0 ? void 0 : _a.ray); };
+    let idle = (null);
+    const inHand = () => !!idle || !!(t3 === null || t3 === void 0 ? void 0 : t3.holding);
+    const idleSay = () => {
+        var _a, _b;
+        (_a = field.querySelector('.r2-idle')) === null || _a === void 0 ? void 0 : _a.remove();
+        const mod = (m) => (m ? ` ${m < 0 ? '−' : '+'} ${Math.abs(m)}` : '');
+        const plus = (e) => (e.plus || []).filter((p) => p.d).map((p) => ` ${p.v < 0 ? '−' : '+'} 1к${p.d}`).join('');
+        const lines = [];
+        let sub = '';
+        const twenty = curRolls.filter((e) => D20.has(e.kind));
+        for (const e of twenty) {
+            const n = e.dice.length;
+            const l = `${n}к20${mod(e.mod)}${plus(e)}`;
+            if (!lines.includes(l))
+                lines.push(l);
+            if (n > 1)
+                sub = e.adv < 0 ? 'берём меньший' : 'берём больший';
+        }
+        if (twenty.length > 1)
+            sub = [`${twenty.length} ${plural(twenty.length, 'бросок', 'броска', 'бросков')}`, sub].filter(Boolean).join(', ');
+        const by = new Map();
+        let m = 0;
+        for (const e of curRolls.filter((x) => !D20.has(x.kind))) {
+            for (const d of [...e.dice, ...(e.plus || []).filter((p) => p.d)])
+                by.set(d.d, (by.get(d.d) || 0) + 1);
+            m += e.mod || 0;
+        }
+        if (by.size)
+            lines.push([...by].map(([d, n]) => `${n}к${d}`).join(' + ') + mod(m));
+        const box = el('div', 'r2-idle');
+        if (rayHit())
+            box.append(el('span', 'r2-idle-n', (_b = rays()) === null || _b === void 0 ? void 0 : _b.name(0)));
+        for (const l of lines)
+            box.append(el('b', '', l.replace(/ ([+−]) /g, '\u00a0$1\u00a0')));
+        if (sub)
+            box.append(el('span', '', sub));
+        field.append(box);
+    };
+    const clearIdle = () => {
+        var _a;
+        (_a = field.querySelector('.r2-idle')) === null || _a === void 0 ? void 0 : _a.remove();
+        layer.classList.remove('is-idle');
+    };
+    const throwNow = () => {
+        const go = idle;
+        if (!go || !open || landed)
+            return;
+        idle = null;
+        clearIdle();
+        go();
+    };
+    const hurry = (rolls) => {
+        if (!use || rolls.some((e) => D20.has(e.kind)))
+            return false;
+        let m = null;
+        try {
+            m = cur && opts.boost ? opts.boost.model(cur) : null;
+        }
+        catch (_a) {
+            m = null;
+        }
+        return !m || !(m.items || []).some((x) => !x.pick);
+    };
     const quietSet = (on) => {
         var _a;
         if (layer.classList.contains('is-wait') === on)
             return;
         layer.classList.toggle('is-wait', on);
+        if (!on)
+            layer.classList.remove('is-idle');
         layer.classList.toggle('is-self', on && rollWay() === 'self');
         (_a = opts.quiet) === null || _a === void 0 ? void 0 : _a.call(opts, on, !!use);
     };
     const button = (main, cls, text, go) => (main ? deedBtn : softBtn)(text, (ev) => { ev.stopPropagation(); go(); }, cls);
+    const throwBtn = (text = 'Бросить') => button(true, 'r2-btn r2-throw', text, throwNow);
     const footSet = (st) => {
         foot.dataset.st = st;
         if (use) {
@@ -142,7 +211,7 @@ export function mountRoll2(app, opts = {}) {
         histB.hidden = st !== 'close' || !opts.history;
         if (st === 'cancel') {
             const b = button(false, 'r2-btn r2-cancel', 'Отменить бросок', () => {
-                if (!(t3 === null || t3 === void 0 ? void 0 : t3.holding) || landed)
+                if (!inHand() || landed)
                     return;
                 const u = undo;
                 undo = null;
@@ -150,7 +219,10 @@ export function mountRoll2(app, opts = {}) {
                 u === null || u === void 0 ? void 0 : u();
             });
             b.disabled = !undo;
-            foot.append(b);
+            if (undo || !idle)
+                foot.append(b);
+            if (idle)
+                foot.append(throwBtn());
             return;
         }
         if (opts.back) {
@@ -193,6 +265,7 @@ export function mountRoll2(app, opts = {}) {
             return;
         open = false;
         turn++;
+        idle = null;
         quietSet(false);
         hideSt.textContent = '';
         answers = null;
@@ -253,14 +326,33 @@ export function mountRoll2(app, opts = {}) {
         histB.hidden = true;
         const pend = usePend();
         xB.hidden = st === 'cancel' || (!pend && st === 'close');
+        foot.classList.remove('is-many');
+        const R = rays();
+        if (st === 'cancel' && idle && R && rayHit()) {
+            const left = R.n - R.cur;
+            xB.hidden = false;
+            foot.append(throwBtn(`Бросить луч ${R.cur + 1}`));
+            if (left > 1)
+                foot.append(button(false, 'r2-btn r2-step', left === R.n ? (left === 2 ? 'Бросить оба вместе' : `Бросить все ${left} вместе`) : left === 2 ? 'Оба оставшихся вместе' : `Остальные ${left} вместе`, () => {
+                    var _a;
+                    if (!idle || landed)
+                        return;
+                    const r = (_a = opts.boost) === null || _a === void 0 ? void 0 : _a.apply(cur, { cmd: { count: left } });
+                    if (!(r === null || r === void 0 ? void 0 : r.no))
+                        throwNow();
+                }));
+            return;
+        }
         if (st === 'cancel') {
             const b = button(false, 'r2-btn r2-cancel', 'Отменить бросок', () => {
-                if (!(t3 === null || t3 === void 0 ? void 0 : t3.holding) || landed || !undo)
+                if (!inHand() || landed || !undo)
                     return;
                 const u = undo;
                 undo = null;
+                idle = null;
+                clearIdle();
                 turn++;
-                t3.gather();
+                t3 === null || t3 === void 0 ? void 0 : t3.gather();
                 lying = [];
                 curRolls = [];
                 cur = null;
@@ -275,7 +367,10 @@ export function mountRoll2(app, opts = {}) {
                     useFoot();
             });
             b.disabled = !undo;
-            foot.append(b);
+            if (undo || !idle)
+                foot.append(b);
+            if (idle)
+                foot.append(throwBtn());
             return;
         }
         const wait = st === 'wait';
@@ -306,8 +401,43 @@ export function mountRoll2(app, opts = {}) {
         foot.classList.toggle('is-many', foot.children.length > 2);
     }
     let trackKey = '';
+    function rayTrack(R) {
+        const key = 'rays' + R.n;
+        if (key !== trackKey) {
+            trackKey = key;
+            track.replaceChildren();
+            for (let i = 0; i < R.n; i++) {
+                if (i)
+                    track.append(stepSeg());
+                track.append(stepNode({ icon: el('b', 'ray-num', String(i + 1)), n: ' ' }));
+            }
+            track.classList.add('is-many');
+        }
+        track.hidden = false;
+        const segs = track.querySelectorAll('.st-seg');
+        const say = [];
+        track.querySelectorAll('.st-node').forEach((b, i) => {
+            var _a;
+            const x = R.mark(i);
+            stepMark(b, { now: x.now, done: x.done });
+            b.classList.toggle('is-miss', !!x.miss);
+            const w = b.querySelector('.st-n');
+            if (w)
+                w.textContent = x.t;
+            (_a = segs[i]) === null || _a === void 0 ? void 0 : _a.classList.toggle('is-on', x.done);
+            if (x.t)
+                say.push(`${i + 1}: ${x.t}`);
+        });
+        track.setAttribute('aria-label', `Лучи по порядку. ${say.join(', ')}`);
+    }
     function useTrack() {
         var _a, _b;
+        const R = rays();
+        track.classList.toggle('is-rays', !!R);
+        if (R) {
+            rayTrack(R);
+            return;
+        }
         const more = (_a = (dock.querySelector('[data-step-more]'))) === null || _a === void 0 ? void 0 : _a.dataset.stepMore;
         const steps = [...((use === null || use === void 0 ? void 0 : use.steps) || []), ...(more ? [more] : [])];
         track.hidden = steps.length < 2;
@@ -344,7 +474,13 @@ export function mountRoll2(app, opts = {}) {
         const u = use;
         if (!u || !open)
             return;
+        const held = idle && undo;
+        const R = rays();
+        if (R)
+            R.dead = true;
         close();
+        if (held && how !== 'done')
+            held();
         if (how === 'undo') {
             (_a = u.undo) === null || _a === void 0 ? void 0 : _a.call(u);
             return;
@@ -475,7 +611,7 @@ export function mountRoll2(app, opts = {}) {
             const r = (_a = opts.boost) === null || _a === void 0 ? void 0 : _a.apply(cur, change, curRolls);
             return (r === null || r === void 0 ? void 0 : r.no) ? r.no.n : undefined;
         }
-        if (!(t3 === null || t3 === void 0 ? void 0 : t3.holding))
+        if (!inHand())
             return 'Кубик уже летит';
         if (part)
             return 'Сначала бросьте кубик, который в руке';
@@ -492,6 +628,9 @@ export function mountRoll2(app, opts = {}) {
         catch (_b) {
             model = null;
         }
+        const R = rays();
+        if (model && R && rayHit())
+            model.kept = !landed && R.cur > 0 && !!R.word && model.adv === R.word;
         const rest = pairAfter(model, after);
         picking = null;
         if (!landed && ((_a = model === null || model === void 0 ? void 0 : model.items) === null || _a === void 0 ? void 0 : _a.some((x) => x.pick))) {
@@ -600,14 +739,45 @@ export function mountRoll2(app, opts = {}) {
         again3 = null;
         return no;
     }
+    function rayZone() {
+        var _a;
+        const R = rays();
+        if (!R)
+            return;
+        const many = curRolls.length > 1;
+        zone.replaceChildren();
+        zone.classList.remove('is-desc', 'has-why');
+        zone.classList.add('is-landed');
+        [...field.querySelectorAll('.r2-row')].forEach((x, i) => x.classList.toggle('is-sel', many && R.sel === i));
+        if (many && R.sel === null) {
+            zone.append(el('p', 'tb-calm', R.any() ? 'Коснитесь кубика: увидите, что ещё можно сделать с этим лучом' : 'Изменить эти броски уже нечем'));
+            return;
+        }
+        const i = many ? (R.sel) : 0;
+        if (many) {
+            zone.append(zoneUp(() => { R.sel = null; rayZone(); }, 'Ко всем лучам'));
+            zone.append(el('p', 'ray-say', `${R.name(i)}: выпало ${(_a = curRolls[i]) === null || _a === void 0 ? void 0 : _a.total}`));
+        }
+        const list = R.items(i).filter((it) => !moreUsed.has(it.key));
+        if (!list.length)
+            zone.append(el('p', 'tb-calm', R.closed(i) ? 'Мастер уже ответил про этот луч: менять бросок поздно' : 'Изменить этот бросок больше нечем'));
+        else
+            zone.append(el('p', 'tb-mode-l', 'Можно, пока мастер не ответил'));
+        drawAfter(zone, list, playMore);
+    }
     function drawLanded() {
+        var _a;
         if (!opts.boost)
             return;
+        if (rayHit() && ((_a = curRolls[0]) === null || _a === void 0 ? void 0 : _a.kind) === 'attack') {
+            rayZone();
+            return;
+        }
         let list = ([]);
         try {
             list = ((moreFn === null || moreFn === void 0 ? void 0 : moreFn()) || []).filter((it) => !moreUsed.has(it.key));
         }
-        catch (_a) {
+        catch (_b) {
             list = [];
         }
         if (moved)
@@ -615,29 +785,30 @@ export function mountRoll2(app, opts = {}) {
         else
             list = drawZone(list);
         zone.classList.add('is-landed');
-        drawAfter(zone, list, (it) => {
-            var _a, _b;
-            if (!open || !landed)
-                return 'Бросок уже закрыт';
-            moreThrow = !!it.throw;
-            moreUsed.add(it.key);
-            const r = (_b = (_a = opts.boost) === null || _a === void 0 ? void 0 : _a.play) === null || _b === void 0 ? void 0 : _b.call(_a, it.cmd);
-            moreThrow = false;
-            if (!r || r.no)
-                moreUsed.delete(it.key);
-            if (!r)
-                return 'Сейчас нельзя';
-            if (r.no)
-                return r.no.n;
-            if (it.then) {
-                close();
-                it.then();
-                return undefined;
-            }
-            if (landed)
-                drawLanded();
+        drawAfter(zone, list, playMore);
+    }
+    function playMore(it) {
+        var _a, _b;
+        if (!open || !landed)
+            return 'Бросок уже закрыт';
+        moreThrow = !!it.throw;
+        moreUsed.add(it.key);
+        const r = (_b = (_a = opts.boost) === null || _a === void 0 ? void 0 : _a.play) === null || _b === void 0 ? void 0 : _b.call(_a, it.cmd);
+        moreThrow = false;
+        if (!r || r.no)
+            moreUsed.delete(it.key);
+        if (!r)
+            return 'Сейчас нельзя';
+        if (r.no)
+            return r.no.n;
+        if (it.then) {
+            close();
+            it.then();
             return undefined;
-        });
+        }
+        if (landed)
+            drawLanded();
+        return undefined;
     }
     let reborn = false;
     const scene = () => {
@@ -870,10 +1041,17 @@ export function mountRoll2(app, opts = {}) {
             useClear();
         evs = events;
         hideNums(rolls);
-        if ((spec === null || spec === void 0 ? void 0 : spec.redo) && open && s.holding && !landed) {
+        if ((spec === null || spec === void 0 ? void 0 : spec.redo) && open && (s.holding || idle) && !landed) {
             const my = ++turn;
             cur = spec;
             curRolls = rolls;
+            if (idle) {
+                idle = thrower(my, rolls, same);
+                roomFor(rolls);
+                drawZone();
+                idleSay();
+                return;
+            }
             drawZone();
             const dice = unitsOf(rolls).flat();
             await3(my, () => s.hold({ dice, keep: true }), (got) => {
@@ -888,6 +1066,7 @@ export function mountRoll2(app, opts = {}) {
             return;
         }
         const my = ++turn;
+        idle = null;
         landed = false;
         quietSet(true);
         moved = false;
@@ -914,12 +1093,26 @@ export function mountRoll2(app, opts = {}) {
         }
         roomFor(rolls);
         s.fit();
-        const dice = unitsOf(rolls).flat();
-        const to = aim(dice.length === 1);
-        pool.style.top = `${to.sy}px`;
+        pool.style.top = `${aim(true).sy}px`;
         s.gather();
         lying = [];
-        const self = rollWay() === 'self';
+        const go = thrower(my, rolls, same);
+        if (hurry(rolls)) {
+            go();
+            return;
+        }
+        idle = go;
+        layer.classList.add('is-idle');
+        footSet('cancel');
+        drawZone();
+        hint.textContent = '';
+        idleSay();
+    }
+    const thrower = (my, rolls, same) => () => {
+        const s = t3;
+        if (!s || my !== turn)
+            return;
+        const dice = unitsOf(rolls).flat();
         const done = (got) => {
             if (my !== turn || !got.length)
                 return;
@@ -927,26 +1120,33 @@ export function mountRoll2(app, opts = {}) {
             afterLand(my, rolls, unitsOf(rolls).map((us) => us.flatMap((u) => got.slice(k, (k += u.sides === 100 ? 2 : 1)))));
         };
         const bare = () => afterLand(my, rolls, rolls.map(() => []));
+        const self = rollWay() === 'self';
+        footSet(self ? 'cancel' : 'wait');
+        drawZone();
+        if (!self)
+            zone.classList.add('is-landed');
+        s.fit();
+        const to = aim(dice.length === 1);
+        pool.style.top = `${to.sy}px`;
         if (self) {
-            footSet('cancel');
-            drawZone();
             hint.textContent = same ? 'Кубики те же, что до «Назад»: лягут так же. Смахните или нажмите' : dice.length > 1 ? 'Смахните кубики пальцем или просто нажмите' : 'Смахните кубик пальцем или просто нажмите';
             await3(my, () => s.hold({ dice, from: fromPoint(), to, stay: true }), done, bare);
         }
         else {
-            footSet('wait');
-            drawZone();
-            zone.classList.add('is-landed');
             hint.textContent = same ? 'Кубики те же, что до «Назад»' : '';
             await3(my, () => s.toss({ dice, from: fromPoint(), to, keep: true }), done, bare);
         }
-    }
+    };
     function afterLand(my, rolls, groups) {
+        var _a, _b;
         if (my !== turn || !t3)
             return;
         landed = true;
         quietSet(false);
         part = false;
+        const R = rays();
+        if (R && rayHit())
+            R.word = (_b = (_a = cur.adv) !== null && _a !== void 0 ? _a : cur.cmd.adv) !== null && _b !== void 0 ? _b : 0;
         (globalThis).APP_ROLL2_LANDS = ((globalThis).APP_ROLL2_LANDS || 0) + 1;
         undo = null;
         curRolls = rolls;
@@ -1066,10 +1266,25 @@ export function mountRoll2(app, opts = {}) {
                 const t = el('button', 'r2-row-t');
                 (t).type = 'button';
                 t.setAttribute('aria-label', `Откуда ${e.total}`);
-                t.addEventListener('click', (ev) => { ev.stopPropagation(); why(e); });
+                const R = rayHit() && e.kind === 'attack' ? rays() : null;
+                const pickRay = () => {
+                    if (!R || !landed)
+                        return;
+                    R.sel = R.sel === i ? null : i;
+                    rayZone();
+                };
+                if (R) {
+                    row.classList.add('is-ray');
+                    slot.addEventListener('click', (ev) => { ev.stopPropagation(); pickRay(); });
+                    t.setAttribute('aria-label', `${R.name(i)}: ${e.total}. Что с ним можно сделать`);
+                }
+                t.addEventListener('click', (ev) => { ev.stopPropagation(); if (R)
+                    pickRay();
+                else
+                    why(e); });
                 const h = el('span', 'r2-row-h');
-                const name = rowName(e, many);
-                if (name && !two)
+                const name = R ? R.name(i) : rowName(e, many);
+                if (name && (!two || R))
                     h.append(el('span', 'r2-row-n', name));
                 h.append(el('b', 'r2-v', String(e.total)));
                 t.append(h);
@@ -1152,6 +1367,7 @@ export function mountRoll2(app, opts = {}) {
         if (!open || !use || !t3 || broken)
             return false;
         turn++;
+        idle = null;
         landed = true;
         part = false;
         undo = null;

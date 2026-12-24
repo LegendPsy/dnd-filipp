@@ -86,6 +86,7 @@ export function withOn(cmd, on) {
         delete out.yes;
     return out;
 }
+const NO_RAY = { ray: false, twice: '', both: false, kept: false };
 export function boostModel(rules, spec) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _0;
     const sh0 = derive(spec.base.hero, rules);
@@ -93,9 +94,9 @@ export function boostModel(rules, spec) {
     if (!q0)
         return null;
     if (q0.kind === 'dmg')
-        return dmgModel(rules, spec, q0, sh0);
+        return { ...NO_RAY, ...dmgModel(rules, spec, q0, sh0) };
     if (q0.kind === 'sdmg')
-        return spellDmgModel(rules, spec, q0, sh0);
+        return { ...NO_RAY, ...spellDmgModel(rules, spec, q0, sh0) };
     const yes = yesOf(spec.on, spec.cmd);
     const q = yes.length ? { ...q0, yes: [...(q0.yes || []), ...yes] } : q0;
     let jj = spec.base;
@@ -306,7 +307,29 @@ export function boostModel(rules, spec) {
     const armedOwn = (((_0 = spec.base.hero.state) === null || _0 === void 0 ? void 0 : _0.act) || []).filter((a) => { var _a, _b, _c, _d, _e; return a.src !== 'other' && (a.left === 'roll' || ((_e = (_d = (_c = (_b = (_a = rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a) === null || _d === void 0 ? void 0 : _d.eff) === null || _e === void 0 ? void 0 : _e.once)); });
     const armedDir = (id) => (info.why.adv.some((x) => { var _a; return ((_a = x.src) === null || _a === void 0 ? void 0 : _a.id) === id; }) ? 1 : info.why.dis.some((x) => { var _a; return ((_a = x.src) === null || _a === void 0 ? void 0 : _a.id) === id; }) ? -1 : 0);
     const armedL = armedOwn.map((a) => { var _a, _b, _c, _d; return ({ id: a.id, n: ((_d = (_c = (_b = (_a = rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a) === null || _d === void 0 ? void 0 : _d.n) || a.id, dir: armedDir(a.id) }); }).filter((a) => a.dir);
-    return { q, items, asks, no, on: spec.on, adv, eff, by, armed: armedL, active, activeSrc: [...activeSrc.values()], after: [...new Set(afterL)], afterInfo: info2, rules, sheet: sh };
+    const ray = !!spec.cmd.ray;
+    const advAny = info.why.adv.length > 0 || said > 0 || !!patch.insp || foeBy.some((x) => x.d > 0);
+    const disAny = info.why.dis.length > 0 || said < 0 || foeBy.some((x) => x.d < 0);
+    let twice = '';
+    if (ray) {
+        const lucky = (x) => /^act:lucky/.test(x.key);
+        const drop = items.filter((x) => (advAny && ((x.dir || 0) > 0 || x.key === 'insp')) || (disAny && (x.dir || 0) < 0) || lucky(x));
+        if (drop.some((x) => (x.dir || 0) > 0 || x.key === 'insp'))
+            twice = 'Преимущество уже есть. Второе ничего не добавит, поэтому другие способы скрыты.';
+        for (const x of drop)
+            items.splice(items.indexOf(x), 1);
+        const own = spec.on.find((x) => x.dir > 0 || x.key === 'insp');
+        if (own && adv > 0)
+            twice = `Преимущество уже дал мастер. Отмените «${own.n}», чтобы не тратить впустую.`;
+        for (const x of drop.filter(lucky)) {
+            const y = info2.some((z) => z.n === x.n) ? null : afterInfo.find((z) => z.n === x.n);
+            if (y) {
+                info2.push(y);
+                afterL.push(y.n);
+            }
+        }
+    }
+    return { ray, twice, both: ray && advAny && disAny, kept: false, q, items, asks, no, on: spec.on, adv, eff, by, armed: armedL, active, activeSrc: [...activeSrc.values()], after: [...new Set(afterL)], afterInfo: info2, rules, sheet: sh };
 }
 function trayTile(it, onTap, o = {}) {
     const t = it.tile || { kind: 'basic', id: it.key, n: it.n, lvl: 0, cost: '', gist: '', res: null, spent: false };
@@ -480,7 +503,7 @@ function dmgModel(rules, spec, q, sh0) {
 }
 const DMG_ALTER = new Set(['dmg.reroll', 'dmg.max', 'dmg.type']);
 function metaItem(rules, base, cur, sh0, r0, id, patch, nope) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k;
     const view = (sh0.acts || []).find((a) => a.id === id);
     const def = (_c = (_b = (_a = rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, id)) === null || _c === void 0 ? void 0 : _c.a;
     if (!view || !def)
@@ -500,14 +523,16 @@ function metaItem(rules, base, cur, sh0, r0, id, patch, nope) {
     const h0 = r0.no ? base.hero : r0.journal.hero;
     const to = patch.to || ((_g = patch.opts) === null || _g === void 0 ? void 0 : _g.to);
     const toW = to ? dmgW(to) : '';
+    const emp = (alter === null || alter === void 0 ? void 0 : alter.k) === 'dmg.reroll' && cur.t === 'attack' && cur.from > 0 ? (_h = base.hero.state) === null || _h === void 0 ? void 0 : _h.emp : null;
+    const left = emp && emp.spell === cur.with ? emp.left : 0;
     return [{
-            key: (patch.meta ? 'meta:' : 'with:') + (((_h = patch.meta) === null || _h === void 0 ? void 0 : _h[0]) || id) + (to ? ':' + to : ''), n: to ? `${n}: ${toW}` : n,
-            what: (alter === null || alter === void 0 ? void 0 : alter.k) === 'dmg.max' ? 'урон по максимуму' : (alter === null || alter === void 0 ? void 0 : alter.k) === 'dmg.type' ? `вид урона станет: ${toW}` : 'перебросить кубики урона',
+            key: (patch.meta ? 'meta:' : 'with:') + (((_j = patch.meta) === null || _j === void 0 ? void 0 : _j[0]) || id) + (to ? ':' + to : ''), n: to ? `${n}: ${toW}` : n,
+            what: (alter === null || alter === void 0 ? void 0 : alter.k) === 'dmg.max' ? 'урон по максимуму' : (alter === null || alter === void 0 ? void 0 : alter.k) === 'dmg.type' ? `вид урона станет: ${toW}` : left ? `уже оплачено, осталось костей: ${left}` : 'перебросить кубики урона',
             cost: costOf({ cost: def.cost }, derive(h0, rules), derive(r1.journal.hero, rules), h0, r1.journal.hero, view.res || id),
             text: t ? [t.s, t.f].filter(Boolean).filter((v, k, all) => all.indexOf(v) === k).join('\n') : def.note || '',
             osrc: view.src,
             patch,
-            ...((alter === null || alter === void 0 ? void 0 : alter.k) === 'dmg.reroll' && ((_j = r1.out) === null || _j === void 0 ? void 0 : _j.empowered) ? { pick: { max: r1.out.empowered.max, of: cur.id || cur.with } } : {}),
+            ...((alter === null || alter === void 0 ? void 0 : alter.k) === 'dmg.reroll' && ((_k = r1.out) === null || _k === void 0 ? void 0 : _k.empowered) ? { pick: { max: r1.out.empowered.max, of: cur.id || cur.with } } : {}),
         }];
 }
 function spellDmgModel(rules, spec, q, sh0) {
@@ -682,7 +707,8 @@ export function drawBoost(zone, m, act) {
         return;
     }
     const eff = (_a = m.eff) !== null && _a !== void 0 ? _a : m.adv;
-    const mode = advSwitch({ on: eff, by: eff && m.adv !== eff ? m.by : [] }, (v) => {
+    const mode = m.ray ? advSwitch({ on: m.adv, by: [] }, (v) => { const no = act.mode(v, {}); if (no)
+        say(no); }) : advSwitch({ on: eff, by: eff && m.adv !== eff ? m.by : [] }, (v) => {
         const clash = (d) => !!d && d !== v;
         const drop = m.on.filter((it) => clash(it.dir)).map((it) => it.key);
         const end = (m.armed || []).filter((a) => clash(a.dir)).map((a) => a.id);
@@ -690,7 +716,15 @@ export function drawBoost(zone, m, act) {
         if (no)
             say(no);
     });
-    zone.append(el('p', 'tb-mode-l', 'Мастер сказал'), mode);
+    zone.append(el('p', 'tb-mode-l', m.ray ? 'Мастер сказал про этот луч' : 'Мастер сказал'), mode);
+    if (m.ray) {
+        if (m.kept)
+            zone.append(el('p', 'tb-calm ray-kept', 'Осталось от прошлого луча. Этот летит в другую цель? Нажмите ещё раз, чтобы снять.'));
+        if (m.both)
+            zone.append(el('p', 'ray-say', 'Преимущество и помеха гасят друг друга: обычный бросок'));
+        else if (m.twice)
+            zone.append(el('p', 'tb-calm', m.twice));
+    }
     const asksOn = m.on.filter((it) => it.ask);
     const asksNew = (m.asks || []).filter((it) => { var _a; return !((_a = m.no) === null || _a === void 0 ? void 0 : _a.has(it.key)); });
     if (asksOn.length || asksNew.length) {
@@ -707,7 +741,7 @@ export function drawBoost(zone, m, act) {
         list.append(card(it, false));
     if (list.children.length)
         zone.append(list);
-    else if (!asksOn.length && !asksNew.length)
+    else if (!asksOn.length && !asksNew.length && !m.twice)
         zone.append(el('p', 'tb-calm', 'Умений и вещей, которые меняют этот бросок, сейчас нет'));
     const mine = new Set(m.on.map((x) => x.n));
     const active = (m.activeSrc || []).filter((x) => !mine.has(x.n || x.id));
@@ -829,7 +863,7 @@ export function drawBoostDone(zone, m) {
     const used = [...((m === null || m === void 0 ? void 0 : m.on) || []).filter((x) => !x.hide).map((x) => (x.ask ? `${x.from} (${x.ask.replace(/\?$/, '').toLowerCase()})` : x.n)), ...(m && m.adv ? [m.adv > 0 ? 'преимущество от мастера' : 'помеха от мастера'] : [])];
     zone.append(el('p', 'tb-calm', used.length ? `В этом броске: ${used.join(', ')}` : 'Бросок сделан'));
 }
-function zoneUp(onTap, from = 'К броску') {
+export function zoneUp(onTap, from = 'К броску') {
     const { b, say } = upLine('tb-back', onTap);
     say(from);
     return b;
