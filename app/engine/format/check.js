@@ -795,7 +795,7 @@ function act(r, path, a, ctx) {
   }
   if ((a.hook === 'swap-prep') !== !!a.swapPrep) r.add(path + '.swapPrep', "только вместе с hook 'swap-prep'");
   if (a.swapPrep && (typeof a.swapPrep.cls !== 'string' || (a.swapPrep.school !== undefined && !(a.swapPrep.school in D.SCHOOLS)))) r.add(path + '.swapPrep', '{cls, school}');
-  if (a.drain !== undefined && a.drain !== 'last' && !(['all', 'half'].includes(a.drain) && a.dmg && !a.save)) r.add(path + '.drain', "'last' или 'all' и 'half' вместе с dmg и без спасброска");
+  if (a.drain !== undefined && a.drain !== 'last' && a.drain !== 'last-half' && !(['all', 'half'].includes(a.drain) && a.dmg && !a.save)) r.add(path + '.drain', "'last' или 'all' и 'half' вместе с dmg и без спасброска");
   if (a.back !== undefined && !(a.hook === 'void-dmg' && ['half', 'all'].includes(a.back))) r.add(path + '.back', "только при hook 'void-dmg': 'half' или 'all'");
   // less — реакция уменьшает урон: 'roll' — на итог roll, 'all' — весь, иначе формула числа
   if (a.less !== undefined && !(typeof a.less === 'string' && a.less && (a.less !== 'roll' || a.roll !== undefined) && a.when !== undefined)) r.add(path + '.less', "'roll' (тогда нужен roll), 'all' или формула, и вместе с when");

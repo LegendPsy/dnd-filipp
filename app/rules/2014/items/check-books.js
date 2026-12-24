@@ -562,8 +562,7 @@ put('masque-charm', { acts: [{ id: 'masque-charm-long', n: 'Маскировка
 {
   const id = 'mastix-whip-of-erebos';
   const DUSK = { n: 1, on: 'dusk' };
-  put(id, { drop: ['dmg.dice.weapon'] });
-  add(id, 'Кнут мёртвых', 'free', 'попали этим кнутом: лишний урон, а вы восстанавливаете половину нанесённого им', { when: 'my-hit', if: `with:${id}`, dmg: [{ d: '2d8', t: 'necro' }], drain: 'half' });
+  add(id, 'Кнут мёртвых', 'free', 'попали этим кнутом: вы восстанавливаете половину нанесённого им некротического урона', { when: 'my-dmg', if: `with:${id}`, drain: 'last-half', drainT: 'necro' });
   add(id, 'Удар на 300 футов', 'free', 'атакуете кнутом в свой ход: эта атака достаёт на 300 футов', { use: DUSK });
   cast(id, 'circle-of-death', { use: DUSK, dc: 18 });
   cast(id, 'dominate-monster', { use: DUSK, dc: 18, note: 'только нежить' });
@@ -766,7 +765,6 @@ for (const [st, dc] of /** @type {[string, number][]} */ ([['dormant', 13], ['aw
   add(id, 'Яд на клинок', 'action', 'минуту или до первого попадания по существу', { eff: { dur: '1 min', acts: [{ id: `${id}-poison`, n: 'Яд рапиры', cost: 'auto', when: 'my-hit', next: true, if: `with:${id}`, save: { ab: 'con', dc }, note: 'провал: отравлено на час; не хватило 5 и больше — ещё и без сознания, пока его не ранят или не растолкают действием' }] } });
   if (st !== 'dormant') for (const s of ['cloudkill', 'darkness', 'levitate', 'web']) fix(id, `cast-${s}`, { dc });
 }
-put('silken-spite-exalted', { note: 'магическая тьма не мешает вашему тёмному зрению' });
 add('silken-spite-exalted', 'Шаг паука', 'bonus', 'в тусклом свете или темноте, рапира в руке: телепорт до 60 футов в свободное видимое место, тоже в тусклом свете или темноте', { use: DAWN });
 put('silver-sword', { base: { cat: 'weapon', of: ['greatsword'] } });
 add('silver-sword', 'Перерубить нить', 'free', 'критическое попадание по цели в астральном теле: вместо урона рвётся серебристая нить, что связывает её с настоящим телом', { when: 'crit', if: 'with:silver-sword' });
@@ -791,7 +789,7 @@ const MAGIC2 = [{ k: 'atk.ranged-weapon', v: 2 }, { k: 'dmg.ranged-weapon', v: 2
   add(id, 'Гром вокруг цели', 'free', 'снаряд молнии попал: все остальные в 10 футах от цели, провал — урон', { save: { ab: 'con', dc: 15 }, dmg: [{ d: '1d8', t: 'snd' }] });
   add(id, 'Какие снаряды?', 'special', 'мешочек только что найден (в нём 1к4 + 4 снаряда): бросьте за каждый', { roll: '1d4', table: cards('Изгнание, Молния, Ошеломление, Выслеживание') });
 }
-put('speaking-stone', { dropActs: ['speaking-stone-b1'], acts: [{ id: 'speaking-stone-cast-sending', cost: 'action', spell: 'sending', note: 'только гном с Меткой письма, касаясь камня. Цель — другой камень общения, чьё место или знаки вы знаете; весть слышит существо в 5 футах от него' }] });
+put('speaking-stone', { act: { 'speaking-stone-b1': { n: undefined, spell: 'sending', note: 'только гном с Меткой письма, касаясь камня. Цель — другой камень общения, чьё место или знаки вы знаете; весть слышит существо в 5 футах от него' } } });
 fix('spell-bottle', 'l2', { range: 60 });
 add('spell-bottle', 'Поймать: 4 круг и выше', 'free', 'та же реакция, заклинание 4 круга или выше: Сл 10 + его круг. Успех — оно не действует и попало в бутылку', { check: { skill: 'int' } });
 add('spelljamming-helm', 'Вести корабль', 'special', 'сидите в кресле и держите концентрацию: корабль идёт до своей скорости, а вы видите и слышите всё на нём и вокруг', { eff: { dur: 'disp', conc: true } });
@@ -942,7 +940,7 @@ for (const [s, die, cone, dc, n] of /** @type {[string, number, number, number, 
   const id = 'blade-of-the-medusa';
   put(id, { when: 'held' });
   add(id, 'Взгляд медузы', 'free', 'на к20 этой атаки выпало 20. Провал — цель опутана и спасается в конце каждого своего хода: три успеха — свободна, три провала — окаменела на час. Не действует на бесплотных, на тех, у кого есть легендарные действия или иммунитет к урону меча', { when: 'crit', if: `with:${id}`, save: { ab: 'con', dc: 15 } });
-  add(id, 'Выпала 1: каменею', 'free', 'проклятие: на к20 атаки этим мечом выпала 1, и вы провалили спасбросок Телосложения Сл 15. Спасайтесь в конце каждого своего хода: три успеха — снимите эффект, три провала — вы окаменели на час', { when: 'miss', if: `with:${id}`, eff: { dur: 'disp', cond: ['restrained'] } });
+  add(id, 'Выпала 1: каменею', 'special', 'проклятие: на к20 атаки этим мечом выпала 1, и вы провалили спасбросок Телосложения Сл 15. Спасайтесь в конце каждого своего хода: три успеха — снимите эффект, три провала — вы окаменели на час', { eff: { dur: 'disp', cond: ['restrained'] } });
 }
 put('bloodseeker-ammunition', { drop: ['adv.attack'] });
 shoot('bloodseeker-ammunition', [{ k: 'adv.attack', if: 'atk:ranged & vs:bloodseeker' }, { k: 'atk.magic' }], 'Преимущество, если у цели не все хиты');
@@ -967,7 +965,7 @@ put('mithral-plus-1-armor', { mods: [{ k: 'armor.str.none' }] });
   const table = FORMS.map((n, i) => [i + 1, i + 1, n]);
   put(id, { when: 'held' });
   add(id, 'Обратить цель', 'free', 'на к20 этой атаки выпало 20. Провал — на цель действует «Превращение», облик по к20. Не действует на перевёртышей, на тех, у кого есть легендарные действия или иммунитет к урону меча', { when: 'crit', if: `with:${id}`, save: { ab: 'wis', dc: 15 }, roll: '1d20', table });
-  add(id, 'Выпала 1: какой облик', 'free', 'проклятие: на к20 атаки этим мечом выпала 1, и на час вы превращаетесь. Узнайте облик и нажмите «Превратиться»', { when: 'miss', if: `with:${id}`, roll: '1d20', table });
+  add(id, 'Выпала 1: какой облик', 'special', 'проклятие: на к20 атаки этим мечом выпала 1, и на час вы превращаетесь. Узнайте облик и нажмите «Превратиться»', { roll: '1d20', table });
   add(id, 'Превратиться', 'special', 'проклятие меча, на час: выберите облик, который выпал. Тираннозавра, обезьяну или кролика, если их нет в списке, ведёт мастер', { spell: 'polymorph', tgt: { self: 'only' }, noConc: true, spellDur: '1 h' });
 }
 shoot('silvered-ammunition', [], 'Оно посеребрено: скажите об этом мастеру, если цель боится серебра');
@@ -975,3 +973,15 @@ add('sword-of-the-planes', 'Рассечь границу миров', 'action',
 add('vicious-plus-1-weapon', 'Жестокий удар', 'free', 'на к20 атаки этим оружием выпало 20', { when: 'crit', if: 'with:vicious-plus-1-weapon', dmg: [{ d: '7', t: 'weapon', apart: true }] });
 shoot('walloping-ammunition', [{ k: 'atk.magic' }], 'Попали — цель спасается', [{ id: 'walloping-ammunition-hit', n: 'Опрокинуть', cost: 'free', when: 'my-hit', next: true, if: 'atk:ranged & atk:weapon', save: { ab: 'str', dc: 10 }, note: 'провал — цель падает ничком' }]);
 shoot('winged-ammunition', [{ k: 'cover.ignore', if: 'atk:ranged' }, { k: 'atk.magic' }], 'Дальняя дистанция ему не помеха, укрытия на половину и на три четверти не считаются');
+
+// ——— найдено повторной сверкой ———
+add('kyrzins-ooze', 'Бесформенность', 'action', 'минуту вы и всё, что на вас, проходите в щель шириной 1 дюйм, не протискиваясь', { use: DAWN, eff: { dur: '1 min' } });
+add('kyrzins-ooze', 'Кислотное дыхание', 'action', 'вы выдыхаете кислоту линией шириной 5 футов', { use: DAWN, range: 'self', area: { shape: 'line', size: 30, w: 5 }, save: { ab: 'dex', dc: 15, half: true }, dmg: [{ d: '8d8', t: 'acid' }] });
+put('murgaxors-orb', { when: 'held' });
+add('murgaxors-orb', 'Коснуться гуманоида', 'special', 'коснулись гуманоида, держа сферу. Провал — проклят; что с ним сделает сфера, решает мастер', { range: 'touch', save: { ab: 'wis', dc: 10 } });
+add('horizon-puzzle-cube', 'Решить головоломку', 'special', '30 минут работы. Успех — перед вами на 10 минут открывается портал на площадку демиплана', { check: { skill: 'investigation', dc: 25 } });
+put('horizon-puzzle-cube', { when: 'held' });
+add('mighty-servant-of-leuk-o', 'Приказать машине', 'action', 'сидя внутри: одно из действий самой машины или другое действие. Двигать её по скорости и раз в ход открыть или закрыть люк можно без действия');
+add('mighty-servant-of-leuk-o', 'Удар кулаком вдогонку', 'reaction', 'сидя внутри: существо провоцирует атаку машины, и она один раз бьёт его Разрушительным кулаком', { when: 'enemy-leaves' });
+add('mighty-servant-of-leuk-o', 'Взрыв машины', 'special', 'код самоуничтожения, три раунда подряд действиями двух пилотов: все в 100 футах от машины. Пилоты внутри погибают', { area: { shape: 'sphere', size: 100 }, save: { ab: 'dex', dc: 25, half: true }, dmg: [{ d: '25d6', t: 'force' }, { d: '25d6', t: 'elec' }, { d: '25d6', t: 'snd' }] });
+put('mighty-servant-of-leuk-o', { when: 'carried' });

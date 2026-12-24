@@ -62,7 +62,7 @@ export const forms = {
     'alter-self', 'gaseous-form', 'guardian-of-nature', 'tashas-otherworldly-guise', 'tensers-transformation',
     'wind-walk-cloud', 'draconic-transformation', 'investiture-of-flame', 'investiture-of-ice', 'investiture-of-stone', 'investiture-of-wind',
     // вещи
-    'potion-of-gaseous-form-use', 'potion-of-aqueous-form-use', 'potion-of-dragons-majesty-use',
+    'potion-of-gaseous-form-use', 'potion-of-aqueous-form-use', 'potion-of-dragons-majesty-use', 'nimbus-coronet-k1',
   ],
 
   /**
@@ -78,6 +78,7 @@ export const forms = {
   skins: [
     'disguise-self', 'seeming', 'shapechanger', 'mantle-of-whispers', 'hide-in-plain-sight', 'libram-of-souls-and-flesh-p2',
     'crown-of-lies-b1', 'surge-41', 'surge-77',
+    'blade-of-broken-mirrors-dormant-k1', 'blade-of-broken-mirrors-awakened-k1', 'blade-of-broken-mirrors-exalted-k1',
   ],
 
   /** У кого есть руки: ими можно схватить, взять вещь и оружие. */

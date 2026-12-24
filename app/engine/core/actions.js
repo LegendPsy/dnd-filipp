@@ -3397,12 +3397,12 @@ function drain(c, raw, ids, opts = {}) {
   if (!raw.drain) return;
   const log = c.h.log || [];
   // 'last' — урон самого удара (Сеющий разорение: добили — вернули столько же): его броски присылает экран, иначе последние в журнале
-  const last = raw.drain === 'last';
+  const last = raw.drain === 'last' || raw.drain === 'last-half';
   const hit = !last ? log.filter((/** @type {any} */ e) => ids.includes(e.id)) : opts.rolls?.length ? rollsOf(c, opts) : log.slice(log.findLastIndex((/** @type {any} */ e) => e.kind !== 'dmg') + 1);
   // drainT — только добавочный урон этого вида от самой вещи (Хрустальный клинок: его к8 излучением)
   const n = hit.filter((/** @type {any} */ e) => e.kind === 'dmg' && (!raw.drainT || (e.tags?.includes(raw.drainT) && e.of === hit[0].of))).reduce((/** @type {number} */ s, /** @type {any} */ e) => s + e.total, 0);
   if (last && !n) c.no('need-roll', 'Сначала бросьте урон удара: столько хитов и вернётся');
-  healBy(c, raw.drain === 'half' ? Math.floor(n / 2) : n);
+  healBy(c, raw.drain.endsWith('half') ? Math.floor(n / 2) : n);
 }
 
 /** Сл спасброска и бонус атаки заклинания со свитка по кругу свитка (DMG, «Spell Scrolls»). */

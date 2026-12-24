@@ -513,7 +513,7 @@
 {"k":"sub:swarmkeeper/swarming-dispersal","b":"tce","p":59}
 {"k":"sub:drakewarden","b":"ftd","p":15}
 {"k":"sub:drakewarden/draconic-gift","b":"ftd","p":15}
-{"k":"sub:drakewarden/drake-companion","b":"ftd","p":15,"w":["состояние incapacitated только словами","нет кнопки с ценой bonus"]}
+{"k":"sub:drakewarden/drake-companion","b":"ftd","p":15,"s":["кости 1d6 есть в описании, в книге нет"],"w":["состояние incapacitated только словами","нет кнопки с ценой bonus"]}
 {"k":"sub:drakewarden/bond-of-fang-and-scale","b":"ftd","p":15,"w":["кости 1d6 только словами"]}
 {"k":"sub:drakewarden/drakes-breath","b":"ftd","p":15}
 {"k":"sub:drakewarden/perfected-bond","b":"ftd","p":15,"w":["кости 1d6 только словами","кости 2d6 только словами"]}

@@ -40,9 +40,10 @@ const put = (h, id, o = {}) => {
 /** @param {any} h @param {string} uid */
 const it = (h, uid) => h.bag.items.find((/** @type {any} */ x) => x.uid === uid);
 
-test('Данные: у всех 41 проклятой вещи проклятие расписано, у каждой записи CURSE вещь проклята', () => {
+test('Данные: у всех 47 проклятых и вросших вещи проклятие расписано, у каждой записи CURSE вещь проклята', () => {
+  // шесть симбионтов (ERLW) не снять, пока не подействует заклинание, снимающее проклятие
   const cursed = real.items.filter((/** @type {any} */ x) => x.curse);
-  assert.equal(cursed.length, 41);
+  assert.equal(cursed.length, 47);
   for (const x of cursed) assert.ok(x.curse !== true && x.curse.note, `${x.id}: проклятие без описания`);
   for (const id of Object.keys(CURSE)) assert.ok(rules.items.get(id)?.curse, `${id}: такой проклятой вещи нет`);
 });

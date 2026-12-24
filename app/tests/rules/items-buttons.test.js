@@ -3,7 +3,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { items } from '../../rules/2014/items/index.js';
 import { BUTTONS } from '../../rules/2014/items/buttons.js';
+import { BOOKS } from '../../rules/2014/items/check-books.js';
 
+/** Кнопки, которые последняя сверка с книгой заменила другими. */
+const gone = new Set(Object.values(BOOKS).flatMap((x) => x.dropActs || []));
 const by = new Map(items.map((x) => [x.id, /** @type {any} */ (x)]));
 
 test('кнопки вещей: каждая вещь есть, у каждой кнопки пометка, id не повторяются', () => {
@@ -15,7 +18,7 @@ test('кнопки вещей: каждая вещь есть, у каждой �
       assert.ok(a.note && a.note.length > 10, `${a.id}: нет пометки`);
       assert.ok(!ids.has(a.id), `${a.id} повторяется`);
       ids.add(a.id);
-      assert.ok(item.acts.some((/** @type {any} */ x) => x.id === a.id), `${a.id} не попала в вещь`);
+      assert.ok(gone.has(a.id) || item.acts.some((/** @type {any} */ x) => x.id === a.id), `${a.id} не попала в вещь`);
     }
   }
   assert.ok(Object.keys(BUTTONS).length >= 150);
