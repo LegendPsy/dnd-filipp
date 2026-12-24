@@ -538,7 +538,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
    */
   function jumps(box, pk) {
     const secs = /** @type {HTMLElement[]} */ ([...pk.querySelectorAll('.pk-sec')]).filter((x) => /^\d$/.test(x.dataset.sec || ''));
-    const find = /** @type {HTMLElement | null} */ (pk.querySelector('.pk-look'));
+    const find = /** @type {HTMLElement | null} */ (pk.querySelector('.fld-find'));
     if (!find || secs.length < 2) return;
     const inp = /** @type {HTMLInputElement} */ (find.querySelector('input'));
     const row = el('div', 'lv-jump');

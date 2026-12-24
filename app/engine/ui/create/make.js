@@ -322,12 +322,12 @@ export function mountCreate(root, opts) {
     const say = el('div', 'mk-say');
     const wrap = el('div', 'mk-opts');
     // поиск стоит над списком и не катается вместе с ним
-    const find = pk.querySelector('.pk-look');
+    const find = pk.querySelector('.fld-find');
     if (find) wrap.append(find);
     wrap.append(listEl, say);
     body.append(wrap);
 
-    const inp = /** @type {HTMLInputElement | null} */ (wrap.querySelector('.pk-look input'));
+    const inp = /** @type {HTMLInputElement | null} */ (wrap.querySelector('.fld-find input'));
     if (inp) {
       inp.addEventListener('input', () => { search[q.id] = inp.value; });
       if (search[q.id]) { inp.value = search[q.id]; inp.dispatchEvent(new Event('input')); }

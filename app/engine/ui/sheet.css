@@ -1350,7 +1350,7 @@ html:root body .ft-onme-q { position: sticky; top: 0; z-index: 2; background: #1
    Шторка прокручивается, место есть; на вкладках свои правила (tests/ui/touch.test.js). ── */
 .bg-fbtn { min-height: 44px; }
 /* подписи-пояснения «действие / реакция / бесплатно» над «Общими действиями»: вид прежний, зона нажатия 44 точки по высоте */
-.ft-legend-i.mk-desc { position: relative; padding-top: 3px; padding-bottom: 3px; }
+.ft-legend-i.mk-desc { position: relative; z-index: 1; padding-top: 3px; padding-bottom: 3px; }
 .ft-legend-i.mk-desc::after { content: ''; position: absolute; inset: -3px -2px -24px; } /* вверх некуда: край прокрутки окна */
 
 /* КНОПКА ИСПОЛЬЗОВАНИЯ — одна на всё приложение (parts.js useBtn), Алексей 2026-12-23: не золотая и не во всю ширину,

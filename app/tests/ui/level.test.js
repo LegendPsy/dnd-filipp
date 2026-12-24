@@ -122,7 +122,7 @@ test('чародей 5 → 6: хиты, заклинание в гнездо, и
   assert.ok(at.wait);
   // лупа раскрывает поле на месте кругов
   await page.locator('.lv-jump-q').click();
-  await page.locator('.lv-jump .pk-look input').fill('полёт');
+  await page.locator('.lv-jump .fld-find input').fill('полёт');
   assert.equal(await page.locator('.lv-page [data-id]:visible').count(), 1);
   await page.locator('.lv-page [data-id]:visible').first().click();
   const got = page.locator('.lv-slots .lv-got');

@@ -62,7 +62,7 @@ test('правило мастера: вдохновение перебрасыв
   await rollDex(page);
   await page.click('.p2-st[data-res="insp"]');
   await drawer(page, 'Вдохновение');
-  const row = page.locator('.gr-opt[data-roll]').first();
+  const row = page.locator('.pk-row[data-roll]').first();
   assert.match(await row.textContent() || '', /Ловкость/);
   await row.click();
   await page.locator('.gr-note', { hasText: 'теперь' }).waitFor();
