@@ -20,6 +20,7 @@ import { softBtn } from '../kit.js';
 import { modeSwitch } from '../modes.js';
 import { partHead } from '../heads.js';
 import { facePic, pickRow } from '../rows.js';
+import { wardHeart } from './ward.js';
 
 /** Из чего сложен класс доспеха. @param {any} s */
 export function acWhy(s) {
@@ -88,7 +89,7 @@ export function sheetTop(ctx, v) {
   if (v.mark) { v.mark.classList.add('top-mark'); right.append(v.mark); }
   top.append(pic, right);
   // имя целиком между портретом и сердцем, строка под полосой целиком: не влезают — чуть уменьшаются
-  const heart = () => /** @type {HTMLElement | null} */ (right.querySelector('.hp-seal'))?.offsetWidth || 0;
+  const heart = () => (/** @type {HTMLElement | null} */ (right.querySelector('.hp-seal'))?.offsetWidth || 0) + (top.classList.contains('has-ward') ? 50 : 0);
   fitLabels(right, '.ch-name', '--who-fit', () => right.clientWidth - heart() - 6);
   fitLabels(right, '.ch-sub', '--sub-fit', () => right.clientWidth - heart() * .55);
   return top;
@@ -136,12 +137,12 @@ export function heroTop(ctx, o = {}) {
     hint = el('span', 'hp-hint');
     hint.append(deathPips(s.death), ' спасбросок от смерти');
   }
-  return sheetTop(ctx, {
+  return wardHeart(ctx, sheetTop(ctx, {
     pic: heroPic(ctx), n: name, say: `${name}, ${s.lvl} уровень: открыть «Путь героя»`, onName: () => ctx.grow(), sub: lvlLine(ctx),
     plus: o.plus && s.lvl < 20 ? levelPlus(ctx) : null,
     ac: s.ac, onAc, mark, help,
     hp: { cur: s.hp.cur, max: s.hp.max, temp: s.hp.temp, hint, zero: s.hp.cur <= 0, onTap: () => hpSheet(ctx, s.hp.cur > 0 ? 'hurt' : 'death') },
-  });
+  }));
 }
 
 /** Щит класса доспеха на правом нижнем углу портрета. @param {number} v @param {() => void} onTap */

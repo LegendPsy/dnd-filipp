@@ -26,6 +26,7 @@ import { sideWay } from './side-way.js';
 import { abilityBlock, blocksNote, rollSection, drawFoot, helpSheet, fit2 } from './side2.js';
 import { rollNum, totalLine, numTop } from './nums.js';
 import { partHead } from './heads.js';
+import { petOf, petOnOpen, petRolls, petSwitch } from './tabs/drake.js';
 
 /** Цена заклинания по нажатию: заговор, бесплатный раз или ячейка (самая дешёвая), концентрация. @param {RollAct} a */
 function spellPrice(a) {
@@ -197,6 +198,16 @@ export function mountSide(app, ctx) {
     // перерисовка после включённого усиления: лист остаётся там, где его читали
     const at = body.scrollTop;
     body.replaceChildren();
+    const pet = petOf(ctx);
+    if (pet) {
+      if (!open) petOnOpen(ctx, app);
+      body.append(petSwitch(ctx, pet, () => { draw(); layout(); body.scrollTop = 0; }));
+      if (ctx.ui.pet) {
+        petRolls(ctx, body, pet, () => { played = true; draw(); layout(); });
+        foot.replaceChildren();
+        return;
+      }
+    }
 
     /** @param {string} name @param {any} cmd @param {HTMLElement} b */
     const roll = (name, cmd, b) => {

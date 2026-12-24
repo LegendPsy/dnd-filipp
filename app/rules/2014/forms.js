@@ -48,10 +48,11 @@ export const forms = {
     'beast-bite', 'beast-claws', 'beast-tail', 'giants-might',
     // чародей: Аберрантный разум, Теневая магия
     'revelation-sight', 'revelation-fly', 'revelation-swim', 'revelation-slick', 'umbral-form',
-    // колдун: Нежить; плут: Призрак
-    'form-of-dread', 'spirit-projection', 'ghost-walk',
-    // монах: Путь астрального тела, «Пустое тело»
-    'arms-of-the-astral-self', 'visage-of-the-astral-self', 'awakened-astral-self', 'empty-body',
+    // колдун: Нежить. Призрачной походки Фантома и астрального тела монаха здесь нет нарочно (Алексей 2026-12-24):
+    // тело своё, лист не переворачивается, у обоих своё окно (ui/tabs/souls.js, ui/tabs/astral.js)
+    'form-of-dread', 'spirit-projection',
+    // монах: «Пустое тело»
+    'empty-body',
     // паладин: облики клятв 20 уровня
     'avenging-angel', 'elder-champion', 'holy-nimbus', 'living-legend',
     // расы: шифтеры, аасимары

@@ -240,7 +240,7 @@ export const astralSelf = {
       id: 'awakened-astral-self', n: 'Пробуждение астрального тела', en: 'Awakened Astral Self',
       acts: [{
         id: 'awakened-astral-self', n: 'Пробуждение астрального тела', cost: 'bonus', pay: ki(5),
-        eff: { id: 'awakened-astral-self', dur: '10 min', end: 'incapacitated', mods: [...ARMS_MODS, ...VISAGE_MODS, { k: 'ac', v: 2 }] },
+        eff: { id: 'awakened-astral-self', dur: '10 min', end: 'incapacitated', over: ['arms-of-the-astral-self', 'visage-of-the-astral-self'], mods: [...ARMS_MODS, ...VISAGE_MODS, { k: 'ac', v: 2 }] },
         note: 'руки, лик и тело вместе; действием Атака — три атаки руками вместо двух; кончается, если вы недееспособны',
       }],
     },

@@ -23,6 +23,7 @@ import { CONDITIONS } from '../../format/dict.js';
 import { signed, ABILITY_OF } from '../words.js';
 import { lineIcon } from '../icons.js';
 import { footRow, footBtn, condBtn } from '../foot.js';
+import { foeStock } from './foes.js';
 import { el, btn, say } from './parts.js';
 import { shortStock } from '../../../texts/ru/short-names.js';
 import { resLook, resPipsEl, leftOf } from '../res.js';
@@ -291,7 +292,8 @@ const STOCK_PLACES = 6;
  * Счётчики «раз в ход», вещей, бесплатных заклинаний и ячейки договора живут на своих плитках и кнопках (как в правой шторке).
  * Порядок постоянный: кости хитов, вдохновение, дальше запасы умений в порядке листа.
  * @param {any} ctx @returns {Stock[]}
- * @typedef {{id: string, n: string, left: number, max: number, src?: any, open: (c?: any) => void}} Stock
+ * @typedef {{id: string, n: string, left: number, max: number, src?: any, open: (c?: any) => void, signs?: Node[], say?: string}} Stock
+ * signs — не запас, а вход в своё окно: вместо остатка знаки того, что внутри, say — вся плитка словами
  */
 export function stockList(ctx) {
   const s = ctx.sheet;
@@ -343,11 +345,15 @@ function stockSheet(ctx, id) {
 function stockCell(r, onTap) {
   const b = btn('p2-st', onTap);
   b.dataset.res = r.id;
-  b.setAttribute('aria-label', `${r.n}: ${leftOf(r.left, r.max)}`);
+  b.setAttribute('aria-label', r.say || `${r.n}: ${leftOf(r.left, r.max)}`);
   const l = el('span', 'p2-l', r.n);
   l.dataset.full = r.n;
   b.append(l);
-  if (r.id === 'insp') {
+  if (r.signs) {
+    const box = el('span', 'p2-st-s' + (r.signs.length > 6 ? ' is-many' : ''));
+    box.append(...r.signs);
+    b.append(box);
+  } else if (r.id === 'insp') {
     // вдохновение — одна звезда: есть или нет, видно по яркости (Алексей 2026-12-19)
     const box = el('span', 'rs-left');
     const star = el('i', 'pip pip-gem ' + resLook('insp') + ' p2-star');
@@ -381,9 +387,9 @@ function fitStockNames(box) {
   document.fonts?.ready.then(() => requestAnimationFrame(fit));
 }
 
-/** Запасы, которые стоят на полке, и те, что не вошли. @param {any} ctx @returns {{shown: Stock[], rest: Stock[]}} */
+/** Запасы, которые стоят на полке, и те, что не вошли; за запасами — входы в свои окна («Враги и земли»). @param {any} ctx @returns {{shown: Stock[], rest: Stock[]}} */
 function shelf(ctx) {
-  const list = stockList(ctx);
+  const foes = foeStock(ctx), list = [...stockList(ctx), ...(foes ? [foes] : [])];
   const n = list.length > STOCK_PLACES ? STOCK_PLACES - 1 : list.length;
   return { shown: list.slice(0, n), rest: list.slice(n) };
 }
@@ -412,7 +418,7 @@ function moreStocksSheet(ctx) {
   // окна запасов открываются через show; отсюда им нужна следующая страница, а не замена списка
   const deep = Object.create(ctx, { drawer: { value: Object.assign(Object.create(ctx.drawer), { show: ctx.drawer.push }) } });
   ctx.drawer.show({
-    title: 'Ещё запасы', sub: 'возвращаются после отдыха',
+    title: 'Ещё запасы', sub: shelf(ctx).rest.some((r) => r.signs) ? '' : 'возвращаются после отдыха',
     body: (box) => {
       const grid = el('div', 'p2-grid p2-stocks p2-stocks-all');
       for (const r of shelf(ctx).rest) grid.append(stockCell(r, () => r.open(deep)));
@@ -431,6 +437,5 @@ const restOpen = (ctx) => !!(ctx.hero.state?.prepOpen || ctx.hero.state?.modesOp
 function navRow(ctx) {
   const rest = footBtn('foot-rest', lineIcon('rest-long'), 'Отдых', () => restSheet(ctx), restOpen(ctx) ? 'есть выбор' : '');
   if (restOpen(ctx)) rest.setAttribute('aria-label', ctx.hero.state.prepOpen ? 'Отдых: можно сменить заклинания на день' : 'Отдых: можно сменить выбор');
-  // третье место пустое нарочно (Алексей 2026-12-23): оно для будущей уникальной кнопки класса или подкласса
   return footRow(rest, condBtn(ctx));
 }

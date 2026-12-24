@@ -24,6 +24,10 @@ import { recharge } from './time.js';
 import { lastCharge, itemWear, itemAway } from './things.js';
 import { retotal, healTo, rollMoved, rollsOf, lowDice } from './after.js';
 import { otherRec } from './onme.js';
+import { rageSaw } from './rage.js';
+import { wardCheck, wardOnCast, wardTakes } from './ward.js';
+import { drakeStrike } from './drake.js';
+import { SOULS, soulCheck, soulDrop, soulTake } from './souls.js';
 
 /** @typedef {import('./ctx.js').Ctx} Ctx */
 
@@ -65,6 +69,8 @@ export function addAct(c, a) {
   if (kin) for (const x of (st.act || []).filter((/** @type {any} */ x) => x.id !== a.id && kin.includes(x.id))) endAct(c, x);
   // эффект сам накладывает состояния (Гипнотический узор: недееспособен): они действуют как любые другие
   const eff = actRec(c.rules, a)?.eff;
+  // целое вместо частей (Пробуждение астрального тела): призванное по отдельности кончается
+  if (eff?.over) for (const x of (st.act || []).filter((/** @type {any} */ x) => eff.over.includes(x.id))) endAct(c, x);
   const conds = !!(eff?.cond?.length || eff?.pick?.some((/** @type {any} */ w) => w.cond));
   const before = conds ? new Set(c.sheet().cond) : null;
   st.act = (st.act || []).filter((/** @type {any} */ x) => !(x.id === a.id && x.src === a.src));
@@ -77,6 +83,26 @@ export function addAct(c, a) {
   // «раз за Ярость» (Концентрация фанатика): новая Ярость — новое использование
   if (a.id === 'rage') recharge(c, ['rage']);
   if (before) condAfter(c, before);
+}
+
+/**
+ * Кому этот урон, когда не цели удара: другому врагу или и ему тоже (Могильные вопли), всем рядом, кто провалил
+ * спасбросок (появляются руки астрального тела). Пишется в сам бросок: по нему окно броска говорит, что назвать мастеру.
+ * @param {Ctx} c @param {any} raw @param {any} view @param {any} d часть урона
+ */
+function whomOf(c, raw, view, d) {
+  if (d.both !== undefined) return { who: (c.sheet().levels[view?.src?.cls ?? ''] ?? 0) >= d.both ? 'both' : 'other', ...(c.hit ? {} : { alone: true }) };
+  if (raw.eff && raw.area?.size && view?.save?.dc && !c.hit) return { who: 'near', r: raw.area.size, ab: view.save.ab, dc: view.save.dc, ...(view.save.half ? { half: true } : {}) };
+  return undefined;
+}
+
+/**
+ * Целое уже держится (eff.over: Пробуждение астрального тела — это и руки, и лик): часть отдельно не призвать.
+ * @param {Ctx} c @param {any} raw
+ */
+function overCheck(c, raw) {
+  const big = (c.st.act || []).map((/** @type {any} */ a) => actRec(c.rules, a)).find((/** @type {any} */ r) => r?.eff?.over?.includes(raw.id));
+  if (big) c.no('already', `«${raw.n}» уже с вами: действует «${big.n}»`);
 }
 
 /**
@@ -174,7 +200,10 @@ function pay(c, list, o) {
       // soft: засчитать, если ещё есть; уже потрачено — не отказ (кость Предпочтительного противника в ход отметки)
       if (p.soft && (!r || r.left < n)) continue;
       if (!r || r.left < n) c.no('no-res', `Не хватает: «${r?.n ?? id}» осталось ${r?.left ?? 0}, нужно ${n}. Вернётся: ${onText(r?.on)}`, { go: onGo(r?.on) });
+      if (id === SOULS) soulCheck(c, o.opts);
       st.res = { ...(st.res || {}), [id]: (st.res?.[id] || 0) + n };
+      // какую душу разбить, выбрал игрок (opts.soul)
+      if (id === SOULS) soulDrop(st, n, o.opts.soul);
       if (Array.isArray(p.res)) paid.res = id;
       c.emit('res.spend', { res: id, n });
     } else if (p.slot !== undefined) {
@@ -363,44 +392,16 @@ export const HOOK_RUN = {
       c.dirty();
     },
   },
-  // Магическая защита школы Ограждения (PHB 2014): хиты защиты — ресурс ward-hp (осталось = хиты защиты).
-  // arcane-ward — создать (раз до продолжительного отдыха, вместе с заклинанием ограждения 1 круга и выше): хиты полные;
-  // arcane-ward-charge — заклинание ограждения 1+ круга: +2 хита за круг ячейки (opts.slot), не выше максимума;
-  // arcane-ward-absorb, projected-ward — урон opts.n сначала берёт защита; остаток в c.out.ward.rest (его получает герой или союзник).
+  // Проекция защиты (школа Ограждения): урон другого, opts.n, сначала берёт защита; остаток (c.out.ward.rest) получает он.
+  // Создание, наполнение и свой урон идут сами: core/ward.js.
   'arcane-ward': {
-    check(c, a, opts) {
-      const sh = c.sheet();
-      const hp = sh.res['ward-hp'];
-      if (!hp) c.no('none', 'У героя нет магической защиты');
-      const made = (sh.res['arcane-ward']?.used ?? 0) > 0;
-      if (a.id === 'arcane-ward') return;
-      if (!made) c.no('no-ward', 'Защиты ещё нет: она появляется вместе с заклинанием ограждения 1 круга и выше', { go: 'cast' });
-      if (a.id === 'arcane-ward-charge' && !(Number.isInteger(opts.slot) && opts.slot >= 1 && opts.slot <= 9)) c.no('need', 'Каким кругом наложено заклинание ограждения?', { need: { field: 'slot', n: 'Круг ячейки', from: range(1, 9) } });
-      if (a.id !== 'arcane-ward-charge' && !(Number.isInteger(opts.n) && opts.n >= 0)) c.no('need', 'Сколько урона пришло?', { need: { field: 'n', n: 'Урон' } });
-    },
-    run(c, a, opts) {
-      const hp = c.sheet().res['ward-hp'];
-      const st = c.st;
-      st.res = st.res || {};
-      let used = st.res['ward-hp'] ?? 0;
-      /** @type {any} */
-      const out = {};
-      if (a.id === 'arcane-ward') used = 0;
-      else if (a.id === 'arcane-ward-charge') used = Math.max(0, used - 2 * opts.slot);
-      else {
-        const took = Math.min(hp.max - used, opts.n);
-        used += took;
-        out.took = took;
-        out.rest = opts.n - took;
-      }
-      const was = hp.left;
-      st.res['ward-hp'] = used;
-      out.hp = hp.max - used;
-      if (out.hp > was) c.emit('res.gain', { res: 'ward-hp', n: out.hp - was });
-      else if (out.hp < was) c.emit('res.spend', { res: 'ward-hp', n: was - out.hp });
-      c.out.ward = out;
-      c.dirty();
-    },
+    check: (c, _a, opts) => wardCheck(c, opts),
+    run: (c, _a, opts) => { wardTakes(c, opts.n); },
+  },
+  // Наполненные удары дрейка: вид урона даёт его сущность, реакция тоже его
+  'drake-strike': {
+    check: (c, _a, opts) => { opts.type = drakeStrike(c).type; },
+    run: (c) => { const { s } = drakeStrike(c); if (c.fight) s.used = { ...(s.used || {}), reaction: 1 }; c.dirty(); },
   },
   // Высвободиться из захвата (rules.play.grapple; 2014 — состязание): действием навыком из play.grapple.skills
   // (Атлетика или Акробатика) против Силы (Атлетики) схватившего. opts.skill — чем вырываться; opts.vs — итог
@@ -492,10 +493,11 @@ export const HOOK_RUN = {
       if (r?.gain && r.left >= r.max) c.no('full', `Больше ${r.max} держать нельзя`);
       if (!r || r.left >= r.max) c.no('full', 'Все кости на месте: возвращать нечего');
     },
-    run(c, a) {
+    run(c, a, opts) {
       const res = REGAIN_ONE[a.id];
       c.st.res = { ...(c.st.res || {}), [res]: (c.sheet().res[res].gain ? Math.min(0, c.st.res?.[res] || 0) : c.st.res?.[res] || 0) - 1 };
       if (!c.st.res[res]) delete c.st.res[res];
+      if (res === SOULS) soulTake(c, opts?.name);
       c.emit('res.gain', { res, n: 1 });
       c.dirty();
     },
@@ -1579,6 +1581,8 @@ export function cast(c, cmd) {
   if (maxDmg) out.max = true;
   // волна дикой магии: мастер может попросить к20 (заклинание чародея 1 круга и выше, раз в ход)
   if (!surge && rec.lvl >= 1 && entry?.cls === 'sorcerer' && sh.hooks?.['wild-surge'] && !(c.fight && st.turn?.used?.surge)) out.surgeAsk = true;
+  // подготовленное своё уже дало при накладывании: выпустить — не наложить снова
+  if (!c.viaAct?.held) wardOnCast(c, rec, slot);
   c.out.cast = out;
 }
 
@@ -2294,6 +2298,7 @@ export function attack(c, cmd) {
     }
     const e = c.d20({ kind: 'attack', attack: q }, { adv, advBy, of: row.with, tags: cmd.tags, yes: cmd.yes, add: cmd.power ? [{ n: 'мощный удар: −5 к попаданию ради +10 к урону', v: -5 }] : undefined });
     for (const a of used) if ((st.act || []).includes(a)) endAct(c, a);
+    rageSaw(c, { atk: row.uid || row.with });
     c.out.attack = { roll: e.id, total: e.total, crit: !!e.crit, fumble: !!e.fumble, ...(cmd.power ? { power: true } : {}) };
     // кость, заявленная до броска (Финт, Атака с выпадом): к урону этой атаки, если она попадёт
     delete st.ride;
@@ -2930,13 +2935,16 @@ export function use(c, cmd) {
   for (const id of opts.also || []) {
     const v2 = sh.acts.find((/** @type {any} */ a) => a.id === id);
     const r2 = v2 && c.rules.acts.get(id)?.a;
-    if (!r2 || !raw.combo || !r2.combo || r2.cost !== raw.cost || v2.src?.id !== view?.src?.id) c.no('combo', `«${r2?.n ?? id}» вместе с «${name}» одним действием нельзя`);
+    // joins — разные умения, но бонусное действие на них одно (руки и лик астрального тела)
+    const joint = !!r2 && !!raw.joins?.includes(id);
+    if (!r2 || (!joint && (!raw.combo || !r2.combo || r2.cost !== raw.cost || v2.src?.id !== view?.src?.id))) c.no('combo', `«${r2?.n ?? id}» вместе с «${name}» одним действием нельзя`);
     if (id === raw.id || also.some((x) => x.raw.id === id)) c.no('combo', 'Одно и то же дважды не берут');
     also.push({ view: v2, raw: r2 });
   }
   // Парирование и другие «урон меньше»: число вычитает сама запись урона, отдельным нажатием кость пропала бы зря
   if (raw.less !== undefined && !c.inDmg && !lessAlone(raw, view)) c.no('in-damage', `«${name}» отмечается в «Меня ранили»: впишите урон и включите его там`, { go: 'hp.damage' });
   hook?.check?.(c, raw, opts);
+  for (const x of [raw, ...also.map((y) => y.raw)]) overCheck(c, x);
   if (raw.form && st.form) c.no('form', 'Герой уже в облике. Сначала снимите облик', { go: 'form.leave' });
   if (raw.form) formPick(c, raw, view, opts.creature);
   // призыв: кого и сколько — до оплаты (нет выбора — отказ need, ничего не потрачено)
@@ -3003,7 +3011,7 @@ export function use(c, cmd) {
   const paid = pay(c, alt ? raw.payAlt : raw.pay, { owner, item: view?.item, opts, name });
   for (const x of also) pay(c, x.raw.pay, { owner, opts, name: x.raw.id });
   c.emit('use', { act: raw.id });
-  if (raw.joins && cost === 'bonus' && c.fight && !joined) st.turn.used = { ...(st.turn.used || {}), bonusBy: raw.id };
+  if (raw.joins && cost === 'bonus' && c.fight && !joined && !also.length) st.turn.used = { ...(st.turn.used || {}), bonusBy: raw.id };
   if (raw.turnOnce && c.fight) st.turn.used = { ...(st.turn.used || {}), once: [...(st.turn.used?.once || []), raw.turnOnce] };
   if (raw.exh && !st.death?.dead) exhTo(c, (st.exh || 0) + raw.exh);
   for (const x of also) c.emit('use', { act: x.raw.id });
@@ -3091,7 +3099,7 @@ export function use(c, cmd) {
     // отдельный урон (Град шипов вокруг цели) на крите не удваивается
     const cr = c.hit?.crit || crits[i];
     // своя формула крита (Клинок разрушения: 12к12) вместо двойных костей
-    rolls.push(c.dice(cr && d.crit ? d.crit : d.d, { kind: 'dmg', of: raw.id, tags: t ? [t] : undefined, owner, more, crit: (cr && !d.crit && !d.apart) || undefined }).id);
+    rolls.push(c.dice(cr && d.crit ? d.crit : d.d, { kind: 'dmg', of: raw.id, tags: t ? [t] : undefined, owner, more, crit: (cr && !d.crit && !d.apart) || undefined, whom: whomOf(c, raw, view, d) }).id);
   }
   if (raw.roll && !byStep) rolls.push(c.dice(raw.roll, { kind: 'die', of: raw.id, owner, more }).id);
   // снимает состояния: болезнь и яд (эликсир здоровья), истощение целиком (зелье живучести)
@@ -3406,7 +3414,10 @@ function guestsOf(c, raw, list) {
  */
 export function actLeave(c, cmd) {
   const a = (c.st.act || []).find((/** @type {any} */ x) => x.id === cmd.id);
-  const g = a && actRec(c.rules, a)?.eff?.guests;
+  const eff = a && actRec(c.rules, a)?.eff;
+  // закончить раньше срока стоит хода (Призрачная походка)
+  if (eff?.quit && cmd.who === undefined) { c.spend(eff.quit); endAct(c, a); return; }
+  const g = eff?.guests;
   if (!g) c.no('none', 'Герой сейчас не внутри');
   const in_ = a.opts?.who || [];
   if (cmd.who !== undefined && (!Array.isArray(cmd.who) || !cmd.who.length || cmd.who.some((/** @type {string} */ x) => !in_.includes(x)))) c.no('bad', 'Отметьте, кого выпустить');
@@ -3471,6 +3482,7 @@ function ifText(c, cond) {
       const on = md?.opts.find((/** @type {any} */ x) => x.id === o)?.n ?? o;
       return `выберите «${on}» (${(md?.n ?? 'режим').toLowerCase()}) в «Отдыхе»`;
     }
+    if (k === 'hp' && v === 'temp') return neg ? 'нужно, чтобы временных хитов не было' : 'нужны временные хиты';
     if (k === 'hp' && v === 'half') return 'только когда хитов не больше половины';
     if (k === 'armor' && v === 'none') return neg ? 'нужен доспех' : 'снимите доспех';
     if (k === 'shield') return neg ? 'уберите щит' : 'возьмите щит';
@@ -3479,6 +3491,7 @@ function ifText(c, cond) {
     // имя эффекта по id: «Ярость», «Сглаз», «Проклятие Ведьмовского клинка» (раньше в отказ попадало служебное «действует эффект (id)»)
     const nm = (/** @type {string} */ id) => `«${c.rules.spells.get(id)?.n || c.rules.acts.get(id)?.a?.n || c.rules.items?.get?.(id)?.n || c.rules.creatures?.get?.(id)?.n || id}»`;
     const vals = (v || '').split('|');
+    if (k === 'sum') return neg ? `пока рядом ${vals.map(nm).join(' или ')}, нельзя` : `сначала призовите: ${vals.map(nm).join(' или ')}`;
     if (k === 'act') return neg ? `пока действует ${vals.map(nm).join(' или ')}, нельзя` : `сначала включите ${vals.map(nm).join(' или ')}`;
     if (k === 'turn') return v === 'own' ? (neg ? 'только не в свой ход' : 'только в свой ход') : (neg ? 'только в свой ход' : 'только в чужой ход');
     if (k === 'foe') return `${neg ? 'цель — не та' : 'выберите цель'}, на ком ${vals.map(nm).join(' или ')}`;
@@ -3517,6 +3530,11 @@ function ifGo(c, cond) {
     if (k === 'form' && !!c.st.form === neg) return neg ? 'form.leave' : 'form.take';
     if (k === 'conc' && !!c.st.conc === neg) return neg ? 'conc' : 'cast';
     if (k === 'hp') return 'hp.damage';
+    // призвать: умением, которое его приводит
+    if (k === 'sum' && !neg && !(c.st.sum || []).some((/** @type {any} */ x) => vals.includes(x.id) || vals.includes(x.via))) {
+      const by = sh.acts.find((/** @type {any} */ a) => vals.includes(a.id) || [].concat(a.summon?.creature ?? []).some((x) => vals.includes(x)));
+      return by ? 'act:' + by.id : 'cast';
+    }
     if (k === 'act' && neg && vals.some((x) => on.has(x))) return 'act:' + vals.find((x) => on.has(x));
     // «сначала включите» заклинание (Дух дикого огня): его накладывают из заклинаний
     if (k === 'act' && !neg && !vals.some((x) => on.has(x)) && vals.some((x) => c.rules.spells.has(x))) return 'cast';

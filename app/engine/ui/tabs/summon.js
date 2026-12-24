@@ -25,6 +25,8 @@ import { sumPick } from './summon2.js';
 import { SENSES, SENSE_TEXT } from './character.js';
 import { numTile, addFact, factBox } from '../nums.js';
 import { linkBtn } from '../buttons.js';
+import { isEcho } from './echo.js';
+import { drakeN, drakeOpen, isDrake } from './drake.js';
 
 /** Когда ходит призванный. @type {Record<string,string>} */
 const TURN_WORDS = {
@@ -54,7 +56,7 @@ export function sumList(ctx) {
   const many = (/** @type {string} */ id) => all.filter((x) => x.id === id).length > 1;
   return all.map((s) => {
     seen[s.id] = (seen[s.id] || 0) + 1;
-    return { s, name: many(s.id) ? `${s.n} ${seen[s.id]}` : s.n || s.id };
+    return { s, name: many(s.id) ? `${s.n} ${seen[s.id]}` : (isDrake(s) && drakeN(ctx)) || s.n || s.id };
   });
 }
 
@@ -388,15 +390,15 @@ const SENSE_BY = { smell: 'на нюх', hear: 'на слух', sight: 'на з�
  * Часть «Броски»: спасброски и проверки призванного. Мастер говорит «пусть волк спасается Ловкостью» — одно нажатие,
  * кубик катится в лотке. Ядро само учитывает состояния (парализован — провал Силы и Ловкости, отравлен — помеха),
  * сопротивление магии и острые чувства; здесь только выбор режима и чем бросать.
- * @param {any} ctx @param {HTMLElement} box @param {{s:any,name:string}} x @param {{adv?: number, magic?: boolean}} st
+ * @param {any} ctx @param {HTMLElement} box @param {{s:any,name:string}} x @param {{adv?: number, magic?: boolean, again?: (note: string, more?: any) => void}} st again — рисовать заново не окно, а шторку
  */
-function rollPart(ctx, box, x, st) {
+export function rollPart(ctx, box, x, st) {
   const s = x.s;
   const adv = st.adv ?? 0;
   const magic = !!st.magic;
-  const again = (/** @type {string} */ note, /** @type {any} */ more = {}) => sumSheet(ctx, s.uid, { mode: 'roll', note, adv, magic, ...more });
+  const again = st.again || ((/** @type {string} */ note, /** @type {any} */ more = {}) => sumSheet(ctx, s.uid, { mode: 'roll', note, adv, magic, ...more }));
   // режим броска призванного, не героя: та же деталь, что в левой шторке
-  box.append(advSwitch({ on: adv }, (v) => sumSheet(ctx, s.uid, { mode: 'roll', adv: v, magic })));
+  box.append(advSwitch({ on: adv }, (v) => (st.again ? st.again('', { adv: v }) : sumSheet(ctx, s.uid, { mode: 'roll', adv: v, magic }))));
   const out = el('div', 'ft-note');
   const advOpt = adv ? { adv } : {};
   // спасброски
@@ -599,6 +601,7 @@ function afterCall(ctx, r, name) {
   }
   const uid = r.out?.uids?.[0];
   const n = r.out?.uids?.length || 0;
+  if (uid && (ctx.sheet.sum || []).some((/** @type {any} */ y) => y.uid === uid && isEcho(y))) { sumPick(ctx, uid, ''); ctx.go('summon'); return; }
   if (uid) sumSheet(ctx, uid, { note: `${name}: ${n > 1 ? `пришли ${n}, у каждого свои хиты` : 'пришёл'}.` });
   else ctx.drawer.hide();
 }
@@ -636,6 +639,7 @@ function callSpellSheet(ctx, x) {
 
 /** Шторка умения призыва. @param {any} ctx @param {any} a */
 function callActSheet(ctx, a) {
+  if (drakeOpen(ctx, a)) return;
   const t = actText(a);
   ctx.drawer.push({
     title: a.n, sub: COST_WORDS[a.cost] || '',

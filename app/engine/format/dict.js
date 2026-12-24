@@ -301,7 +301,8 @@ export const HOOKS = {
   'void-dmg': 'реакцией этого урона нет совсем (отмечается вместе с уроном); back: half | all — хитов вернётся половина или весь (татуировки поглощения)',
   'regain-one': 'вернуть одну потраченную единицу своего запаса (Псионическая сила: кость псионической энергии)',
   'overchannel': 'Перегрузка: урон заклинания по максимуму; со второго раза до долгого отдыха — некротический урон себе (2к12 за круг, потом на 1к12 больше)',
-  'arcane-ward': 'Магическая защита (школа Ограждения): создать с полными хитами, подзарядить заклинанием ограждения (+2 за круг), принять урон на себя (и за союзника — Проекция защиты)',
+  'arcane-ward': 'Магическая защита (школа Ограждения): Проекция защиты — урон другого берёт защита (свой урон и наполнение идут сами: core/ward.js)',
+  'drake-strike': 'Наполненные удары: вид урона — сущность дрейка, платит он своей реакцией',
   portent: 'Знамение (школа Прорицания): после продолжительного отдыха бросить к20 заранее (state.dice.portent), потом заменить бросок одним из чисел',
   'item-slot': 'Жемчужина силы и похожие вещи: вернуть одну потраченную ячейку; за ячейку 4 круга и выше приходит ячейка 3 круга; opts.slot — какой круг потрачен',
   'blazing-revival': 'Пылающее возрождение: дух дикого огня отдаёт себя — уходит с 0 хитов (эффект «Дух дикого огня» кончается)',
@@ -501,13 +502,14 @@ export const IF = {
   type: { kind: 'core', values: Object.keys(DAMAGE), n: 'вид урона этого броска' },
   prof: { kind: 'core', values: null, n: 'бросок с владением' },
   act: { kind: 'core', values: 'any', n: 'действует эффект (id)' },
+  sum: { kind: 'core', values: 'any', n: 'рядом призванный (sum:echo): его вид или чем призван' },
   have: { kind: 'core', values: 'any', n: 'в запасе, который копят, есть хоть один (have:soul-trinkets)' },
   cond: { kind: 'core', values: Object.keys(CONDITIONS), n: 'есть состояние' },
   form: { kind: 'core', values: ['wild', 'poly', 'shape'], n: 'в чужом теле: Дикий облик, Превращение, Изменение формы (rules/<год>/forms.js)' },
   own: { kind: 'core', values: 'any', n: 'есть умение или вариант (own:pact-of-the-blade)' },
   race: { kind: 'core', values: 'any', n: 'раса героя (race:dwarf) или её разновидность (race:dwarf-mark-of-warding)' },
   conc: { kind: 'core', values: null, n: 'держит концентрацию' },
-  hp: { kind: 'core', values: ['half', 'zero'], n: 'хиты не больше половины / ноль' },
+  hp: { kind: 'core', values: ['half', 'zero', 'temp'], n: 'хиты не больше половины / ноль / есть временные' },
   mode: { kind: 'core', values: 'any', n: 'режим=вариант (mode:lunar-phase=full)' },
   turn: { kind: 'core', values: ['own', 'other'], n: 'в свой ход / в чужой' },
   see: { kind: 'core', values: Object.keys(CONDITIONS), n: 'источник состояния в поле зрения (state.cond[].far не стоит)' },
@@ -615,6 +617,9 @@ export const TAGS = {
   'candle-align': 'вы в свете свечи, и ваше мировоззрение совпадает с её', 'item-spell': 'концентрация на заклинании, наложенном этой вещью',
   feint: 'цель вашего финта', good: 'доброе существо', evil: 'злое существо', 'not-evil': 'не злое существо', human: 'человек',
 };
+
+/** Самое длинное имя дрейка (prefs.drake). */
+export const DRAKE_N_MAX = 18;
 
 /** Как выглядит сосуд гения: на правила не влияет (prefs.vessel). @type {Record<string,string>} */
 export const VESSEL_LOOKS = { lamp: 'Лампа', bottle: 'Бутылка', urn: 'Урна', ring: 'Перстень', idol: 'Статуэтка', lantern: 'Фонарь' };
@@ -780,7 +785,7 @@ export const COMMANDS = {
   'conc.drop': { n: 'прекратить концентрацию', f: {} },
   // мастер просит спасбросок концентрации без урона (волна, землетрясение): Сл по умолчанию 10
   'conc.check': { n: 'спасбросок концентрации по просьбе мастера', f: { dc: 'int?', adv: 'int?', insp: 'bool?', yes: 'list?' } },
-  'act.end': { n: 'закончить действующий эффект', f: { id: 'id' } },
+  'act.end': { n: 'закончить действующий эффект', f: { id: 'id', also: 'ids?' } },
   // by — кто наложил (очаровал, испугал, схватил); far — источник страха вне поля зрения; n — сколько ступеней истощения
   'cond.on': { n: 'состояние наложено', f: { id: 'cond', src: 'str?', dur: 'str?', by: 'str?', far: 'bool?', n: 'int?' } },
   // by — снять только наложенное этим источником (очарован двумя)
@@ -797,7 +802,8 @@ export const COMMANDS = {
   'fight.end': { n: 'конец боя', f: {} },
   // second — второй ход в первом раунде (Воровские рефлексы Вора 17 уровня): раунд тот же, время не идёт
   'turn.start': { n: 'мой ход', f: { second: 'bool?' } },
-  'turn.end': { n: 'ход окончен', f: {} },
+  // rage — ответ, держится ли Ярость, когда приложение само не видело ни атаки, ни урона (core/rage.js)
+  'turn.end': { n: 'ход окончен', f: { rage: 'bool?' } },
   'time.pass': { n: 'прошло время вне боя', f: { min: 'int' } },
   // comp — id заклинания, для которого вещь служит компонентом с ценой (заклинание само найдёт её в сумке)
   'item.add': { n: 'взять вещь', f: { id: 'id?', n: 'int?', name: 'str?', comp: 'id?', base: 'id?', hid: 'bool?', price: 'num?' } },
@@ -830,6 +836,7 @@ export const COMMANDS = {
   pin: { n: 'закрепить наверху листа', f: { k: 'str', id: 'str', on: 'bool' } },
   'onme.pin': { n: 'закрепить плитку в «На меня наложили»', f: { id: 'str', on: 'bool' } },
   'fight.pick': { n: 'выбрать плитки поля «Боя»', f: { field: 'str', list: 'list?' } },
+  'drake.name': { n: 'дать имя дрейку', f: { n: 'str' } },
   'vessel.look': { n: 'выбрать, как выглядит сосуд гения', f: { id: 'str' } },
   // эффект от другого (идея 4): spell — заклинание из правил (цифры листа меняются сами), n — своими словами, by — кто наложил
   'eff.add': { n: 'на героя наложили эффект', f: { spell: 'id?', gift: 'id?', die: 'int?', n: 'str?', by: 'str?', slot: 'int?', way: 'id?', creature: 'id?', num: 'int?' } },
@@ -925,7 +932,11 @@ export const COMMANDS = {
   // down — прежняя цель упала: отметить это той же командой
   'mark.move': { n: 'перенести метку на новую цель', f: { id: 'id', foe: 'str', down: 'bool?' } },
   // выйти из места, куда привело умение (Сосуд гения); who — выпустить только их
-  'act.leave': { n: 'выйти из сосуда или выпустить других', f: { id: 'id', who: 'list?' } },
+  // или закончить раньше срока то, что стоит хода (Призрачная походка)
+  'act.leave': { n: 'выйти из сосуда или выпустить других; вернуться в тело', f: { id: 'id', who: 'list?' } },
+  // безделушки души (Фантом): i — какая по счёту с нуля; пустое имя — безымянная
+  'soul.name': { n: 'назвать душу в безделушке', f: { i: 'int', n: 'str' } },
+  'soul.lose': { n: 'безделушка потерялась или её отняли', f: { i: 'int' } },
   undo: { n: 'отменить последнее действие', f: {} },
 };
 
@@ -938,8 +949,9 @@ export const EVENTS = {
   // of — чей бросок (заклинание, оружие, навык); re — это переброс броска id; fail — провал сам по правилам; ok — успех против Сл.
   // parts — из чего сложен mod [{n: имя, v: число}] (прибавки костями — в plus); why — чьё преимущество и помеха {adv, dis, no: [имена]};
   // min — наименьшее на к20 («Надёжный талант»); luck — Везунчик (ещё к20); fate — к20 заменён Знамением; max — урон по максимуму
-  roll: { n: 'брошены кости', f: { kind: 'str', dice: 'list', mod: 'int', total: 'int', adv: 'int?', crit: 'bool?', fumble: 'bool?', tags: 'list?', id: 'str?', of: 'str?', re: 'bool?', fail: 'bool?', ok: 'bool?', dc: 'int?', plus: 'list?', parts: 'list?', why: 'obj?', min: 'int?', low: 'int?', luck: 'bool?', fate: 'bool?', max: 'bool?', sum: 'str?' } },
-  'hp.hit': { n: 'получен урон', f: { n: 'int', type: 'dmg?', crit: 'bool?', res: 'str?', less: 'int?' } },
+  roll: { n: 'брошены кости', f: { kind: 'str', dice: 'list', mod: 'int', total: 'int', adv: 'int?', crit: 'bool?', fumble: 'bool?', tags: 'list?', id: 'str?', of: 'str?', re: 'bool?', fail: 'bool?', ok: 'bool?', dc: 'int?', plus: 'list?', parts: 'list?', why: 'obj?', min: 'int?', low: 'int?', luck: 'bool?', fate: 'bool?', max: 'bool?', sum: 'str?', whom: 'obj?' } },
+  // ward — сколько из пришедшего взяла магическая защита
+  'hp.hit': { n: 'получен урон', f: { ward: 'int?', n: 'int', type: 'dmg?', crit: 'bool?', res: 'str?', less: 'int?' } },
   'hp.heal': { n: 'хиты восстановлены', f: { n: 'int' } },
   'hp.temp': { n: 'временные хиты', f: { n: 'int' } },
   'hp.zero': { n: 'хиты упали до 0', f: {} },
@@ -963,6 +975,7 @@ export const EVENTS = {
   'cond.off': { n: 'состояние снято', f: { id: 'cond' } },
   'ill.on': { n: 'герой заболел', f: { n: 'str' } },
   'ill.off': { n: 'болезнь прошла', f: { n: 'str' } },
+  'soul.name': { n: 'душа в безделушке названа', f: { i: 'int', n: 'str' } },
   exh: { n: 'истощение', f: { n: 'int' } },
   rest: { n: 'отдых', f: { kind: 'str' } },
   level: { n: 'новый уровень', f: { to: 'int', cls: 'id' } },
@@ -1014,6 +1027,7 @@ export const EVENTS = {
   pin: { n: 'закреплено наверху листа или убрано', f: { k: 'str', id: 'str', on: 'bool' } },
   'onme.pin': { n: 'плитка «На меня наложили» закреплена или откреплена', f: { id: 'str', on: 'bool' } },
   'fight.pick': { n: 'выбраны плитки поля «Боя»', f: { field: 'str', n: 'int' } },
+  'drake.name': { n: 'дрейк назван', f: { n: 'str' } },
   'vessel.look': { n: 'выбран облик сосуда гения', f: { id: 'str' } },
   money: { n: 'деньги изменились', f: { cp: 'int?', sp: 'int?', ep: 'int?', gp: 'int?', pp: 'int?' } },
   cost: { n: 'потрачено время хода', f: { what: 'str' } },

@@ -26,6 +26,20 @@ import { numTile } from './nums.js';
 export { deedBtn, goldBtn, softBtn, foldBtn, riskBtn, addBtn, closeBtn, moreBtn, editBtn, linkBtn, infoEl } from './buttons.js';
 
 /**
+ * Полоса своего умения на «Бое»: имя, что сейчас, «›»; нажатие открывает его окно (псионика, безделушки души,
+ * астральное тело). Стоит над плитками «Умений класса и расы».
+ * @param {string} name @param {Node[]} state что справа @param {() => void} open @param {{say: string, cls?: string, pic?: Node}} o
+ *   say — вся полоса словами, для чтения с экрана; cls — чья (свой цвет рамки); pic — рисунок перед именем
+ */
+export function stripBar(name, state, open, o) {
+  const b = btn('ps-bar' + (o.cls ? ' ' + o.cls : ''), open);
+  b.setAttribute('aria-label', o.say);
+  if (o.pic) b.append(o.pic);
+  b.append(el('span', 'ps-bar-n', name), ...state, el('span', 'ps-bar-g', '›'));
+  return b;
+}
+
+/**
  * Шаг счёта: «−», «+», а где рядом стоят шаги разной величины — «−10», «−1», «+1», «+10».
  * @param {number} d на сколько (знак — направление) @param {() => void} onTap
  * @param {{off?: boolean, say?: string, num?: boolean}} [o] off — дальше некуда; say — что изменится, для чтения с экрана;
@@ -52,13 +66,13 @@ export function startBtn(onTap) {
  * Бросок: общая плитка числа (nums.js), нажали — кубик полетел. Характеристика золотистая; у навыка кружок владения,
  * у спасброска щиток. Стоит в сетке .k-rolls по три в ряд.
  * @param {'check' | 'save' | 'skill' | 'init'} kind @param {string} label @param {number} v @param {(b: HTMLButtonElement) => void} onTap
- * @param {{prof?: number, sub?: string}} [o] prof — владение (0, 0.5, 1, 2); sub — чем этот бросок отличается от
+ * @param {{prof?: number, sub?: string, note?: string}} [o] note — строка под числом («было +5»); prof — владение (0, 0.5, 1, 2); sub — чем этот бросок отличается от
  *   такого же рядом («слухом»). Характеристику навыка сюда не писать: мешает видеть (Алексей 2026-12-24)
  */
 export function rollTile(kind, label, v, onTap, o = {}) {
   const b = /** @type {HTMLButtonElement} */ (numTile({
     n: el('span', 'num-lt side-r-t', soft(label)), v: el('b', 'num-n side-r-v', signed(v)),
-    unit: o.sub, ab: kind === 'check', prof: o.prof, save: kind === 'save',
+    unit: o.sub, note: o.note, ab: kind === 'check', prof: o.prof, save: kind === 'save',
   }, () => onTap(b), `side-r is-${kind}`));
   return b;
 }

@@ -436,7 +436,8 @@ function rolledAdd(c, cmd, raw) {
 
 /**
  * summon.end {uid, act?, all?}: призванный ушёл (отпустили, исчез по слову мастера).
- * act — отпускает сам хозяин и это стоит действия (фамильяр, скакун: PHB, «Поиск фамильяра», «Поиск скакуна»), в бою оно тратится;
+ * act — отпускает сам хозяин и это стоит действия (фамильяр, скакун: PHB, «Поиск фамильяра», «Поиск скакуна») или того,
+ *   что названо в правиле призыва (summon.out: эхо — бонусным действием), в бою оно тратится;
  * all — уходят все, кто пришёл тем же заклинанием или умением.
  * @param {Ctx} c @param {any} cmd
  */
@@ -444,7 +445,7 @@ export function summonEnd(c, cmd) {
   const s = find(c, cmd.uid);
   if (cmd.act && c.fight) {
     if (!c.st.turn.me) c.no('not-my-turn', 'Это делают в свой ход. Нажмите «Мой ход»', { go: 'turn.start' });
-    c.spend('action');
+    c.spend(ruleOf(c, s)?.out ?? 'action');
   }
   const gone = cmd.all ? c.st.sum.filter((/** @type {any} */ o) => o.via === s.via) : [s];
   for (const o of gone) dropOne(c, o.uid, 'gone');
@@ -457,6 +458,20 @@ function dropOne(c, uid, why) {
   if (!st.sum.length) delete st.sum;
   c.emit('summon.out', { uid, why });
   c.dirty();
+  // что держится на нём (Аватар эха: смотреть больше неоткуда), кончается, когда ушёл последний такой
+  const here = new Set((st.sum || []).flatMap((/** @type {any} */ s) => [s.id, s.via]));
+  for (const a of [...(st.act || [])]) {
+    const need = /(?:^|& )sum:([^ ]+)/.exec(String(c.rules.acts.get(a.id)?.a?.if ?? ''));
+    if (a.src === 'act' && need && !need[1].split('|').some((v) => here.has(v)) && st.act.includes(a)) endAct(c, a);
+  }
+}
+
+/** Правило призыва, которым он пришёл. @param {Ctx} c @param {any} s */
+const ruleOf = (c, s) => c.rules.spells.get(s.via)?.summon ?? c.rules.acts.get(s.via)?.a?.summon;
+
+/** Герой недееспособен: уходят те, кто держится, пока он в себе (summon.awake: эхо). @param {Ctx} c */
+export function summonsAsleep(c) {
+  for (const s of [...(c.st.sum || [])]) if (ruleOf(c, s)?.awake) dropOne(c, s.uid, 'gone');
 }
 
 /**
