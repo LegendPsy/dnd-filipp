@@ -209,7 +209,7 @@ test('«Бросаю сам»: кубик ждёт в руке, числа до 
   await landed(page, n);
   // атака из карточки идёт в окне применения: вместо названия броска сверху плитка и строка шагов
   assert.match(await page.locator('.r2-tile .ft-card-nm').innerText(), /Секира/);
-  assert.equal(await page.locator('.r2-track-s.is-on').innerText(), 'Попадание');
+  assert.equal(await page.locator('.r2-track .st-node.is-now').innerText(), 'Попадание');
   assert.match(await page.locator('.r2-mean').innerText(), /мастеру/);
   assert.deepEqual(await page.locator('.r2-foot .r2-step').allInnerTexts(), ['Попал', 'Мимо']);
   await fits(page, 'атака');
@@ -219,7 +219,7 @@ test('«Бросаю сам»: кубик ждёт в руке, числа до 
   await page.locator('.r2-foot .r2-step', { hasText: 'Попал' }).click();
   await throwDice(page);
   await landed(page, n);
-  assert.equal(await page.locator('.r2-track-s.is-done').count(), 2, 'шаги «Попадание» и «Урон» пройдены');
+  assert.equal(await page.locator('.r2-track .st-node.is-done').count(), 2, 'шаги «Попадание» и «Урон» пройдены');
   const d = await dice(page);
   assert.deepEqual(d.map((x) => x.id), ['d12'], 'к20 атаки убран, лежит кубик урона');
   assert.equal(d[0].shown, d[0].value);

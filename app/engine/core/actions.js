@@ -1473,7 +1473,7 @@ export function cast(c, cmd) {
       rolls.push(spellDamage(c, rec, entry, slot, dopts, i, k, false, maxDmg, rolls).id);
     }
     const emp = alters.find((a) => a.k === 'dmg.reroll');
-    if (emp && !maxDmg) c.out.empowered = empower(c, rolls, Number(emp.v) || 1);
+    if (emp && !maxDmg) c.out.empowered = empower(c, rolls, Number(emp.v) || 1, rec.id, cmd.redice);
   }
   // урон самому заклинателю (Передача жизни, Создание гомункула): его ничем не уменьшить
   if (rec.hurts) {
@@ -1606,29 +1606,75 @@ export function zoneHit(c, cmd) {
  * Бросает игрок «разумно»: кости с самым малым выпавшим из тех, что ниже среднего значения грани (среднее у кости
  * с d гранями — (d + 1) / 2; кость выше среднего перебрасывать невыгодно, «до» значит «не больше»). Кости всех
  * бросков урона этого заклинания считаются вместе (у Волшебной стрелы каждый дротик — свой бросок).
+ * Игрок может выбрать кости сам (redice): номера костей по порядку, как они лежат на столе, считая только броски урона
+ * самого заклинания (кость Сглаза к ним не относится). Не выбрал — берутся слабые, как описано выше.
  * @param {Ctx} c @param {string[]} ids номера бросков урона в журнале @param {number} n сколько костей не больше
- * @returns {{n: number, ids: string[]}} сколько перебросили и какие броски поменялись
+ * @param {string} spell чей урон @param {any} [redice] выбранные кости
+ * @returns {{n: number, max: number, ids: string[], add: Record<string, number>}} сколько перебросили, сколько можно было, какие броски поменялись и на сколько
  */
-function empower(c, ids, n) {
+function empower(c, ids, n, spell, redice) {
   const log = c.h.log || [];
-  const entries = ids.map((id) => log.find((/** @type {any} */ x) => x.id === id)).filter(Boolean);
-  const pool = [];
-  for (const e of entries) e.dice.forEach((/** @type {any} */ x, /** @type {number} */ i) => { if (x.v * 2 < x.d + 1) pool.push({ e, i, v: x.v, d: x.d }); });
-  pool.sort((a, b) => a.v / a.d - b.v / b.d);
+  const entries = ids.map((id) => log.find((/** @type {any} */ x) => x.id === id)).filter((/** @type {any} */ e) => e && e.of === spell);
+  /** @type {{e: any, i: number, v: number, d: number, at: number}[]} */
+  const all = [];
+  for (const e of entries) e.dice.forEach((/** @type {any} */ x, /** @type {number} */ i) => all.push({ e, i, v: x.v, d: x.d, at: all.length }));
+  let pool = all.filter((p) => p.v * 2 < p.d + 1).sort((a, b) => a.v / a.d - b.v / b.d).slice(0, n);
+  if (redice !== undefined) {
+    if (!Array.isArray(redice) || !redice.length || new Set(redice).size !== redice.length || redice.some((x) => !Number.isInteger(x) || !all[x])) c.no('bad', 'Выберите кубики, которые перебросить');
+    if (redice.length > n) c.no('meta-many', `Перебросить можно не больше ${n}: столько даёт модификатор Харизмы`);
+    pool = redice.map((/** @type {number} */ x) => all[x]);
+  }
+  // бросаются по порядку на столе: так окно бросков узнаёт, какое число какой кости досталось
+  pool.sort((a, b) => a.at - b.at);
   /** @type {Set<any>} */
   const changed = new Set();
-  for (const p of pool.slice(0, n)) {
+  for (const p of pool) {
     const old = p.e.dice[p.i];
     p.e.dice[p.i] = { d: old.d, v: rollDie(old.d, c.src), was: old.v };
     changed.add(p.e);
   }
+  /** @type {Record<string, number>} */
+  const add = {};
   for (const e of changed) {
+    const was = e.total;
     e.re = (e.re || 0) + 1;
     e.total = Math.max(0, e.dice.reduce((/** @type {number} */ s, /** @type {any} */ x) => s + (e.min && x.v < e.min ? e.min : x.v), 0) + e.mod);
+    add[e.id] = e.total - was;
     c.emitRoll(e, true);
   }
   c.h.log = [...log];
-  return { n: Math.min(n, pool.length), ids: [...changed].map((e) => e.id) };
+  return { n: pool.length, max: n, ids: [...changed].map((e) => e.id), add };
+}
+
+/** Урон следующего заклинания по максимуму (строка волны дикой магии) действует сейчас. @param {Ctx} c */
+function maxDmgOn(c) {
+  return (c.st.act || []).some((/** @type {any} */ a) => (actRec(c.rules, a)?.eff?.alter || []).some((/** @type {any} */ al) => al.k === 'dmg.max'));
+}
+
+/**
+ * Усиленное заклинание к урону атаки заклинанием: после того как брошены все кости этого шага — и всех попавших лучей
+ * сразу (раньше доставалось только первому лучу: выпало на нём высоко — единица уходила, а не менялось ничего).
+ * Суммы шага поправляются на разницу. @param {Ctx} c @param {any} cmd @param {any} row @param {boolean} max урон по максимуму
+ */
+function empowerShot(c, cmd, row, max) {
+  const view = c.sheet().acts.find((/** @type {any} */ a) => a.id === 'mm-empowered');
+  const raw = view && c.rules.acts.get(view.id)?.a;
+  if (!raw) c.no('none', 'Такого варианта метамагии у героя нет');
+  if (max) c.no('meta-max', 'Урон и так по максимуму: перебрасывать нечего');
+  const slot = cmd.slot ?? c.rules.spells.get(row.with)?.lvl;
+  pay(c, raw.pay, { owner: { cls: view.src?.cls }, opts: { slot }, name: raw.id });
+  c.emit('use', { act: raw.id });
+  const al = (raw.alter || []).find((/** @type {any} */ a) => a.k === 'dmg.reroll');
+  const r = (c.out.empowered = empower(c, c.out.dmg || [], Number(safeNum(c, al.v)) || 1, row.with, cmd.redice));
+  for (const [id, d] of Object.entries(r.add)) {
+    const t = (c.h.log || []).find((/** @type {any} */ e) => e.id === id)?.tags?.[0];
+    const ray = (c.out.rays || []).find((/** @type {any} */ x) => x.rolls.includes(id));
+    for (const sum of [c.out.sum, ray]) {
+      if (!sum) continue;
+      sum.total += d;
+      if (t && sum.by) sum.by[t] = (sum.by[t] || 0) + d;
+    }
+  }
 }
 
 /**
@@ -2237,6 +2283,7 @@ export function attack(c, cmd) {
     // from — номер первого луча этого шага (урон по очереди: второй луч — from 1)
     const from = cmd.from ?? 0;
     if (!Number.isInteger(from) || from < 0) c.no('bad', 'Выберите луч, с которого бросать урон');
+    const wasMax = maxDmgOn(c);
     const all = { dmg: /** @type {string[]} */ ([]), adds: /** @type {any[]} */ ([]), by: /** @type {Record<string, number>} */ ({}), total: 0 };
     /** @type {any[]} */
     const each = [];
@@ -2249,7 +2296,8 @@ export function attack(c, cmd) {
       /** @type {any} */ (c).rayIdx = ri;
       try {
         // Преобразованное заклинание меняет вид урона всех лучей, а платится один раз — с первым лучом
-        const meta = ri ? (cmd.meta || []).filter((/** @type {string} */ m) => m === 'transmuted') : cmd.meta;
+        // Усиленное заклинание — после всех лучей этого шага: кости всех лучей лежат на столе вместе (ниже)
+        const meta = (cmd.meta || []).filter((/** @type {string} */ m) => (ri ? m === 'transmuted' : m !== 'empowered'));
         attack(c, { ...cmd, rays: undefined, from: undefined, mode: cr ? 'crit' : 'dmg', add: ri ? undefined : cmd.add, meta: meta?.length ? meta : undefined });
       } finally {
         /** @type {any} */ (c).keepMax = false;
@@ -2266,6 +2314,7 @@ export function attack(c, cmd) {
     if (all.adds.length) c.out.adds = all.adds; else delete c.out.adds;
     c.out.sum = { total: all.total, by: all.by };
     c.out.rays = each;
+    if ((cmd.meta || []).includes('empowered')) empowerShot(c, cmd, row, wasMax);
     return;
   }
   // попадание по застигнутой врасплох цели — критическое (Ликвидация убийцы): умение с crit, условие решено по цели
@@ -2283,7 +2332,7 @@ export function attack(c, cmd) {
     const entry = shot ? { id: row.with, ...row.own } : sh.spells.find((/** @type {any} */ s) => s.id === row.with && s.cls === row.cls) || sh.spells.find((/** @type {any} */ s) => s.id === row.with);
     const slot = cmd.slot ?? (shot ? row.slot : rec.lvl);
     // волна дикой магии: урон следующего заклинания по максимуму
-    const max = (st.act || []).some((/** @type {any} */ a) => (actRec(c.rules, a)?.eff?.alter || []).some((/** @type {any} */ al) => al.k === 'dmg.max'));
+    const max = maxDmgOn(c);
     /** @type {string[]} */
     const more = [];
     // номер луча: прибавка «раз за заклинание» (Родство со стихией) — только к первому
@@ -2316,15 +2365,8 @@ export function attack(c, cmd) {
     const ids = (rec.dmg || []).map((/** @type {any} */ _d, /** @type {number} */ k) => spellDamage(c, rec, entry, slot, { type: cmd.type, ...(swap ? { swap } : {}) }, ri, k, crit, max, more).id);
     ids.push(...more);
     if (max && !(/** @type {any} */ (c).keepMax)) endOn(c, 'cast-dmg');
-    if (meta.includes('empowered')) {
-      const { view, raw } = metaRaw('empowered');
-      if (max) c.no('meta-max', 'Урон и так по максимуму: перебрасывать нечего');
-      pay(c, raw.pay, { owner: { cls: view.src?.cls }, opts: { slot }, name: raw.id });
-      c.emit('use', { act: raw.id });
-      const al = (raw.alter || []).find((/** @type {any} */ a) => a.k === 'dmg.reroll');
-      c.out.empowered = empower(c, ids, Number(safeNum(c, al.v)) || 1);
-    }
     afterHit(c, row, crit, ids, cmd.add, foeRec?.id);
+    if (meta.includes('empowered')) empowerShot(c, cmd, row, max);
     return;
   }
   const t = Array.isArray(row.t) ? row.t[0] : row.t;

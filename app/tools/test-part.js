@@ -38,7 +38,7 @@ export const PARTS = {
   // «Бросок на листе»: настоящий WebGL, оба режима броска на четырёх телефонах (~1–3 минуты, 2026-12-23)
   // окно применения (от нажатия до урона одно окно): тот же WebGL, ~2 минуты (2026-12-23)
   // броски спрашивают «попал или мимо», в «Бросаю сам» до броска итога не видно (~1 минута, 2026-12-23)
-  roll2: ['tests/ui/roll2.test.js', 'tests/ui/use2.test.js', 'tests/ui/damage-less.test.js', 'tests/ui/ritual.test.js', 'tests/ui/roll-ask.test.js'],
+  roll2: ['tests/ui/roll2.test.js', 'tests/ui/use2.test.js', 'tests/ui/damage-less.test.js', 'tests/ui/ritual.test.js', 'tests/ui/roll-ask.test.js', 'tests/ui/tap-ios.test.js', 'tests/ui/empowered.test.js'],
   // «Персонаж»: герои всех 13 классов на трёх уровнях, покой и бой с состояниями (~5 минут, 2026-12-23)
   char2: ['tests/ui/char2.test.js', 'tests/ui/bag2.test.js', 'tests/ui/gear2.test.js'],
   // «Отыгрыш»: все расы и предыстории, герои всех классов (~3 минуты, 2026-12-23)

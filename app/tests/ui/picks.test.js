@@ -40,7 +40,7 @@ const WINDOWS = {
   }, 14],
   'Новое заклинание': ['tab=char', async (p) => {
     await openLevel(p);
-    await p.click('.lv-node[data-step="sorcerer-spells"]');
+    await p.click('.st-node[data-step="sorcerer-spells"]');
   }, 14],
 };
 

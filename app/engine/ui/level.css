@@ -33,7 +33,7 @@
 }
 .lv > * { min-width: 0; }
 
-/* дорожка: ромб прежнего уровня, шаги, ромб нового */
+/* дорожка: ромб прежнего уровня, шаги (steps.js, вид в kit.css), ромб нового */
 .lv-head { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: center; gap: 4px; padding: calc(var(--safe-t) + 7px) calc(var(--safe-r) + 5px) 0 calc(var(--safe-l) + 11px); }
 .lv-way { display: flex; align-items: center; min-width: 0; height: 48px; }
 .lv-way > .lv-from { flex: none; width: 38px; height: 38px; opacity: .78; }
@@ -45,26 +45,6 @@
 .lv-to.is-lit .lv-m-n { fill: #ffe9b8; }
 .lv-to.is-lit .lv-m-up { opacity: 1; }
 .lv-to.is-won .lv-m-n { fill: #3a2410; transition-duration: .07s; }
-/* желобок, который наполняется золотом */
-.lv-seg {
-  position: relative; top: 3px; flex: 1 1 0; min-width: 5px; height: 5px; margin: 0 1px; overflow: hidden; border-radius: 3px;
-  background: rgba(0, 0, 0, .42); box-shadow: inset 0 1px 1.5px rgba(0, 0, 0, .7), 0 1px 0 rgba(255, 244, 220, .07);
-}
-.lv-seg > i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(180deg, #ffeec4, #dca955 60%, #a87632); transform: scaleX(0); transform-origin: 0 50%; transition: transform .28s cubic-bezier(.4, 0, .3, 1); }
-.lv-seg.is-on > i { transform: none; }
-.lv-node {
-  appearance: none; position: relative; z-index: 1; top: 3px; flex: none; box-sizing: border-box; width: 28px; height: 28px; min-width: 0; min-height: 0; margin: 0; padding: 0; display: grid; place-items: center;
-  border: 1.5px solid rgba(239, 231, 216, .3); border-radius: 50%; background: #1b1722; box-shadow: none; color: var(--c-ink-soft);
-  transition: background-color .2s ease, border-color .2s ease, color .2s ease;
-}
-/* палец шире кружка: до середины соседнего отрезка (--reach считает level.js) */
-.lv-node::after { content: ''; position: absolute; inset: -11px calc(-1 * var(--reach, 5px)); }
-.lv-ic { display: block; width: 16px; height: 16px; }
-.lv-gl { display: grid; place-items: center; font-style: normal; }
-.lv-gl svg { display: block; width: 100%; height: 100%; }
-.lv-node.is-done { border-color: #ffe9b8; background: #d9ad63; color: #2a1c0c; }
-.lv-node.is-now { border-color: var(--c-accent); color: var(--c-accent); box-shadow: 0 0 0 3.5px rgba(243, 217, 164, .16); }
-.lv-node.is-now.is-done { color: #2a1c0c; box-shadow: 0 0 0 2px #1f1a26, 0 0 0 3.5px var(--c-accent); }
 
 /* название шага и откуда этот выбор */
 .lv-title { flex: none; padding: 5px calc(var(--safe-r) + 14px) 7px calc(var(--safe-l) + 14px); }
@@ -139,6 +119,7 @@ html:root body .lv-cell.is-wide { grid-column: 1 / -1; min-height: 44px; padding
 .lv-jump > .pk-look { display: none; }
 .lv-jump.is-find > .pk-look { display: flex; flex: 1; min-width: 0; margin: 0; height: 44px; box-sizing: border-box; }
 .lv-jump.is-find > .lv-jump-rail { display: none; }
+.lv-jump-q .lv-ic { display: block; width: 16px; height: 16px; }
 .lv-jump.is-find .lv-jump-q .lv-ic { display: none; }
 .lv-jump.is-find .lv-jump-q > span::before, .lv-jump.is-find .lv-jump-q > span::after { content: ''; grid-area: 1 / 1; width: 14px; height: 1.6px; border-radius: 1px; background: currentColor; transform: rotate(45deg); }
 .lv-jump.is-find .lv-jump-q > span::after { transform: rotate(-45deg); }
@@ -275,8 +256,8 @@ html:root body .lv-ab.is-full { opacity: .5; }
 }
 @media (max-width: 370px) {
   .lv-title h2 { font-size: 19.5px; }
-  .lv-node { width: 26px; height: 26px; }
+  .lv-way .st-node { width: 26px; height: 26px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .lv-seg > i, .lv-node, .lv-to .lv-m-n, .lv-to .lv-m-up { transition: none; }
+  .lv-to .lv-m-n, .lv-to .lv-m-up { transition: none; }
 }
