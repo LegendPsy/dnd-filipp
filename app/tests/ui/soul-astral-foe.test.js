@@ -18,7 +18,17 @@ after(async () => { await browser?.close(); await server?.close(); });
 /** @param {any} hero @param {string} [tab] */
 async function open(hero, tab = 'fight') {
   const ctx = await browser.newContext({ ...PHONES[0].options, viewport: { width: 320, height: 640 }, reducedMotion: 'reduce' });
-  await ctx.addInitScript((h) => { /** @type {any} */ (globalThis).APP_STAND_HERO = h; }, hero);
+  await ctx.addInitScript((h) => {
+    /** @type {any} */ (globalThis).APP_STAND_HERO = h;
+    // к20 без 1 и 20: иначе удар решается сам и «Попал» не спрашивают
+    let k = 0;
+    const real = crypto.getRandomValues.bind(crypto);
+    crypto.getRandomValues = (/** @type {any} */ a) => {
+      if (!(a instanceof Uint32Array) || a.length !== 1) return real(a);
+      a[0] = 10 + (k++ % 7);
+      return a;
+    };
+  }, hero);
   const page = await ctx.newPage();
   page.setDefaultTimeout(15000);
   const errors = watchErrors(page);
