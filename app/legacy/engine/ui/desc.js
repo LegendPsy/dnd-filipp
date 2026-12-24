@@ -17,7 +17,7 @@ import { sayMarked } from './tabs/parts.js';
 import { actsOf } from './drawer.js';
 import { BASIC_TEXT } from './tabs/fight.js';
 import { originOfRef, originOfSrc, originNode, optRec, subRaceName } from './origin.js';
-import { tagEl } from './nums.js';
+import { tagEl, factBox } from './nums.js';
 const full = (t) => (t ? [t.f || t.s || '', t.up || ''].filter(Boolean) : []);
 function all(src) {
     if (!src)
@@ -179,18 +179,8 @@ export function descSheet(ctx, ref, act) {
             const o = originBox(ctx, d.origin, d.title);
             if (o)
                 box.append(o);
-            if ((_a = d.facts) === null || _a === void 0 ? void 0 : _a.length) {
-                const dl = document.createElement('dl');
-                dl.className = 'tk-facts';
-                for (const [k, v] of d.facts) {
-                    const dt = document.createElement('dt');
-                    dt.textContent = k;
-                    const dd = document.createElement('dd');
-                    dd.textContent = v;
-                    dl.append(dt, dd);
-                }
-                box.append(dl);
-            }
+            if ((_a = d.facts) === null || _a === void 0 ? void 0 : _a.length)
+                box.append(factBox(d.facts));
             sayMarked(box, d.text, { self: ref });
         },
     });
@@ -203,17 +193,9 @@ export function descLink(ctx, label, ref, cls = '') {
         s.textContent = label;
         return s;
     }
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = ('desc-link ' + cls).trim();
-    b.dataset.desc = ref;
-    b.textContent = label;
-    return b;
+    return wordLink(label, ref, cls);
 }
-export function nameNode(label, cls = '', inline = false) {
-    const ref = current.get(String(label).trim().toLowerCase());
-    if (!ref)
-        return document.createTextNode(label);
+export function wordLink(label, ref, cls = '', inline = false) {
     const b = document.createElement(inline ? 'span' : 'button');
     if (b instanceof HTMLButtonElement)
         b.type = 'button';
@@ -228,6 +210,12 @@ export function nameNode(label, cls = '', inline = false) {
         b.dataset.desc = ref;
     b.textContent = label;
     return b;
+}
+export function nameNode(label, cls = '', inline = false) {
+    const ref = current.get(String(label).trim().toLowerCase());
+    if (!ref)
+        return document.createTextNode(label);
+    return wordLink(label, ref, cls, inline);
 }
 export const nameTag = (label, cls) => tagEl(label, current.get(String(label).trim().toLowerCase()), cls);
 export function buildIndex(rules) {

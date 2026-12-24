@@ -1,6 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/picks.js
 import { el, btn } from './tabs/parts.js';
+import { deedBtn, setWords } from './buttons.js';
 import { markHead } from './marks.js';
 import { markPlace, wholeWords, hintAlts, itemAlts } from './place.js';
 import { tileEl, tileOf } from './tile.js';
@@ -74,6 +75,26 @@ export function setPicked(b, on) {
     b.classList.toggle('is-on', on);
     b.setAttribute('aria-pressed', String(on));
 }
+export function chooseOne(acts, o) {
+    let now = null;
+    const go = (deedBtn(o.wait, () => { if (now)
+        o.run(now.x); }, 'pk-go is-wait'));
+    go.disabled = true;
+    acts.append(go);
+    return (tile, x) => {
+        const on = (now === null || now === void 0 ? void 0 : now.tile) !== tile;
+        if (now)
+            setPicked(now.tile, false);
+        if (on)
+            setPicked(tile, true);
+        now = on ? { tile, x } : null;
+        setWords(go, now ? o.word(x) : o.wait);
+        go.classList.toggle('is-wait', !now);
+        go.disabled = !now;
+    };
+}
+export const pickActs = () => el('div', 'pk-acts');
+export const doneBtn = (ctx) => deedBtn('Готово', () => ctx.drawer.hide(), 'pk-done');
 export function sayCard({ n, s, facts, more = 'Читать целиком', hint, stop, onTap }) {
     if (stop || (!s && !n)) {
         const p = el('p', 'pk-say' + (stop ? ' is-stop' : ''), stop || hint || '\u00a0');

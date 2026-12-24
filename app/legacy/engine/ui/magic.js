@@ -16,6 +16,7 @@ import { spellTexts } from '../../texts/ru/spells/index.js';
 import { originBox } from './desc.js';
 import { actsOf } from './drawer.js';
 import { originOfFeat } from './origin.js';
+import { factBox } from './nums.js';
 const CHOICE_FEAT = /^(asi|spellcasting(-.+)?|.+-extra-spells|sorcerous-origin|arcane-tradition|divine-domain|druid-circle|otherworldly-patron|.+-archetype|primal-path|bard-college|monastic-tradition|sacred-oath|ranger-archetype|roguish-archetype|martial-archetype|artificer-specialist|fighting-style|metamagic|eldritch-invocations|pact-boon)$/;
 export function gearIcon() {
     const ns = 'http://www.w3.org/2000/svg';
@@ -136,11 +137,7 @@ export function bookSheet(ctx, rec) {
         title: rec.n, sub: [`${roman(rec.lvl)} круг`, 'в книге, не подготовлено', rec.conc ? 'концентрация' : ''].filter(Boolean).join(' · '),
         body: (box) => {
             var _a;
-            const facts = el('dl', 'tk-facts');
-            for (const [k, v] of [['Время', f.time], ['Дальность', f.range], ['Длительность', f.dur], ['Компоненты', f.comp]])
-                if (v)
-                    facts.append(el('dt', '', k), el('dd', '', v));
-            box.append(facts);
+            box.append(factBox([['Время', f.time], ['Дальность', f.range], ['Длительность', f.dur], ['Компоненты', f.comp]]));
             if (t === null || t === void 0 ? void 0 : t.f)
                 sayMarked(box, t.f);
             else if (t === null || t === void 0 ? void 0 : t.s)

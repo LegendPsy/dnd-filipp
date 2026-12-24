@@ -1,7 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/history.js
 import { SKILLS, ABILITY_NAMES } from '../format/dict.js';
-import { el, btn, say } from './tabs/parts.js';
+import { el, say } from './tabs/parts.js';
 import { rollName } from './insp.js';
 import { explainRoll } from './roll-explain.js';
 const GAP = 3 * 60 * 60 * 1000;
@@ -81,9 +81,4 @@ export function historySheet(ctx) {
             box.append(list);
         },
     });
-}
-export function historyBtn(ctx, cls = 'hist-btn') {
-    const b = btn(cls, () => historySheet(ctx));
-    b.textContent = 'История бросков';
-    return b;
 }

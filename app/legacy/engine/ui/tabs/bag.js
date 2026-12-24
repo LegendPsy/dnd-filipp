@@ -7,7 +7,7 @@ import { castOf, onClassList } from '../../format/hero.js';
 import { sellPrice, priceHint } from '../../core/things.js';
 import { coins, costWords, num, pounds, plural, roman, span, COIN_WORDS } from '../words.js';
 import { el, btn, useBtn, say, sayMarked } from './parts.js';
-import { stepBtn, softBtn, deedBtn, riskBtn, foldBtn, moreBtn } from '../kit.js';
+import { stepBtn, softBtn, deedBtn, foldBtn, moreBtn } from '../kit.js';
 import { holdToPin, goLabel, askNeed, noLine, concAsk, saveWords, actSheet, actRollWords, useHead, useOne, useOneDone, blowCmd, blowNext, blowSteps } from './fight.js';
 import { loadOf } from '../../core/load.js';
 import { tipRow } from '../tips.js';
@@ -15,15 +15,17 @@ import { itemText } from '../../../texts/ru/items/index.js';
 import { actRef, descSheet } from '../desc.js';
 import { tileOf, tileEl, wayTile } from '../tile.js';
 import { markPlace, wholeWords } from '../place.js';
-import { pickList, setPicked, tray, settle } from '../picks.js';
+import { pickList, setPicked, tray, settle, chooseOne, doneBtn, pickActs } from '../picks.js';
 import { actsOf } from '../drawer.js';
 import { placesOf, placeSheet, placeOfWorn, gripOf, wornSay, battleList } from './gear.js';
 import { chargeBlock, itemSpells } from './charges.js';
 import { tryOn, tryLine } from '../tryon.js';
 import { partHead } from '../heads.js';
-import { findBox, stepRow, textField } from '../fields.js';
+import { findBox, stepRow, textField, stepLine } from '../fields.js';
 import { pickRow, rowList } from '../rows.js';
 import { modeSwitch } from '../modes.js';
+import { sureAsk } from '../ask-box.js';
+import { addFact, barLine, factBox } from '../nums.js';
 export const GROUPS = [
     { id: 'use', n: 'Расходное', c: 'Расходное' },
     { id: 'magic', n: 'Волшебное', c: 'Волшебное' },
@@ -112,9 +114,10 @@ export function holdPinItem(b, ctx, uid, draw) {
     });
 }
 export function handSheet(ctx) {
+    var _a;
     ctx.drawer.show({
         title: 'Под рукой',
-        sub: 'закреплённые вещи',
+        sub: `закреплено ${(((_a = ctx.hero.prefs) === null || _a === void 0 ? void 0 : _a.pins) || []).length} из 6`,
         body: (box) => {
             var _a, _b;
             const pins = ((_a = ctx.hero.prefs) === null || _a === void 0 ? void 0 : _a.pins) || [];
@@ -139,6 +142,7 @@ export function handSheet(ctx) {
             });
             box.append(pickList('bag.hand', picks, { findCls: 'gr-find', groups: [{ key: 'top', title: 'Закреплены' }, ...GROUPS.map((g) => ({ key: g.id, title: g.n }))] }));
             box.append(out);
+            actsOf(box).append(doneBtn(ctx));
         },
     });
 }
@@ -257,9 +261,16 @@ export function loadSheet(ctx) {
     ctx.drawer.show({
         title: 'Груз', sub: `${pounds(have)} из ${pounds(max)}`,
         body: (box) => {
-            say(box, `Нести можно до ${pounds(max)}: это Сила × 15. Больше нести нельзя. Толкать, тащить волоком или поднимать можно вдвое больше, ${pounds(max * 2)}, но, пока везёте больше, чем можете нести, скорость падает до 5 футов.`);
-            say(box, 'Считается вес всех вещей в списке, и надетых тоже, и монет: пятьдесят штук весят фунт. Свои вещи веса не имеют: если вещь тяжёлая, скажите мастеру.');
-            say(box, 'Что лежит в сумке хранения или другом волшебном вместилище, веса не прибавляет: такое вместилище весит всегда одинаково.');
+            box.append(barLine(max ? have / max : 0, 'is-top'));
+            say(box, `Нести можно до ${pounds(max)}: это Сила × 15. Больше нести нельзя.`);
+            say(box, `Толкать или тащить волоком можно вдвое больше, ${pounds(max * 2)}, но скорость падает до 5 футов.`);
+            const more = moreBtn(() => {
+                more.remove();
+                say(whole, 'Считается вес всех вещей в списке, и надетых тоже, и монет: пятьдесят штук весят фунт. Свои вещи веса не имеют: если вещь тяжёлая, скажите мастеру.');
+                say(whole, 'Что лежит в сумке хранения или другом волшебном вместилище, веса не прибавляет: такое вместилище весит всегда одинаково.');
+            });
+            const whole = el('div', '');
+            box.append(whole, more);
             tipRow(ctx, box, ['carry', 'box']);
         },
     });
@@ -528,8 +539,10 @@ function scrollPicker(ctx, wrap, it, raw, show, out) {
         wrap.append(el('p', 'drawer-text', 'В списках ваших классов заклинаний этого круга нет: этот свиток вам не прочесть.'));
         return;
     }
-    wrap.append(pickList('bag.scroll', mine.map((s) => {
-        const t = tileEl(tileOf(ctx, { kind: 'book', rec: s }), () => {
+    const acts = pickActs();
+    const mark = chooseOne(acts, {
+        wait: 'Выберите заклинание', word: (s) => ['Записать на свиток', s.n],
+        run: (s) => {
             const r = ctx.play({ t: 'item.write', uid: it.uid, spell: s.id });
             if (r.no) {
                 out.textContent = r.no.n;
@@ -537,10 +550,13 @@ function scrollPicker(ctx, wrap, it, raw, show, out) {
             }
             ctx.redraw();
             show();
-        }, { cls: 'bg-pick-r', lit: true });
+        },
+    });
+    wrap.append(pickList('bag.scroll', mine.map((s) => {
+        const t = tileEl(tileOf(ctx, { kind: 'book', rec: s }), () => mark(t, s), { cls: 'bg-pick-r', lit: true });
         t.dataset.id = s.id;
         return { el: t, n: s.n };
-    }), { find: 'Название заклинания', findCls: 'bg-find', none: 'Такого заклинания в ваших списках нет.' }));
+    }), { find: 'Название заклинания', findCls: 'bg-find', none: 'Такого заклинания в ваших списках нет.' }), acts);
 }
 const UNCURSE = [['spell', 'Снято «Снятием проклятия»'], ['wish', 'Снято «Исполнением желаний»'], ['dm', 'Мастер сказал: снято']];
 const LOCK_WORDS = { attune: 'снять настройку', wear: 'снять вещь с себя', part: 'выбросить, продать или отдать вещь' };
@@ -558,8 +574,7 @@ function curseBlock(ctx, box, it, rec, show, out) {
         show();
     };
     if (!it.cu) {
-        const tell = softBtn('Мастер говорит: вещь проклята', () => send({ t: 'item.curse', uid: it.uid }), 'bg-curse-tell');
-        box.append(tell);
+        box.append(pickRow('Мастер говорит: вещь проклята', '', () => send({ t: 'item.curse', uid: it.uid }), { cls: 'bg-curse-tell' }));
         return;
     }
     const cu = rec.curse && rec.curse !== true ? rec.curse : {};
@@ -594,29 +609,40 @@ function sayItem(box, text) {
             sayMarked(box, line);
     }
 }
-export function textBlock(box, it, rec) {
+export function textBlock(box, it, rec, mean = []) {
     if (!rec || (it === null || it === void 0 ? void 0 : it.hid))
         return;
     const t = itemText(rec.id);
-    if (!t) {
-        if (rec.note)
-            say(box, rec.note[0].toUpperCase() + rec.note.slice(1) + '.');
-        return;
-    }
     const wrap = el('div', 'bg-text');
     wrap.dataset.text = rec.id;
-    const full = t.f || t.s;
-    if (full.length <= TEXT_ROOM || OPEN_TEXT.has(rec.id))
-        sayItem(wrap, full);
+    const full = t ? t.f || t.s : rec.note ? rec.note[0].toUpperCase() + rec.note.slice(1) + '.' : '';
+    if (!full && !mean.length)
+        return;
+    const whole = (text) => { sayItem(wrap, text); for (const m of mean)
+        sayMarked(wrap, m); };
+    const long = !!t && full.length > TEXT_ROOM;
+    if (!full || OPEN_TEXT.has(rec.id) || (!long && !mean.length))
+        whole(full);
     else {
-        sayItem(wrap, t.s);
+        sayItem(wrap, long ? (t).s : full);
         wrap.append(moreBtn(() => {
             OPEN_TEXT.add(rec.id);
             wrap.replaceChildren();
-            sayItem(wrap, full);
+            whole(full);
         }, { cls: 'bg-text-more' }));
     }
     box.append(wrap);
+}
+function meanOf(ctx, it, rec) {
+    var _a;
+    const wp = (rec === null || rec === void 0 ? void 0 : rec.weapon) || ((it === null || it === void 0 ? void 0 : it.base) !== undefined ? (_a = ctx.rules.items.get(it.base)) === null || _a === void 0 ? void 0 : _a.weapon : undefined);
+    if (!wp)
+        return [];
+    const out = (wp.props || []).filter((p) => PROP_TEXT[p])
+        .map((p) => `${PROPS[p][0].toUpperCase()}${PROPS[p].slice(1)}: ${PROP_TEXT[p]}.`);
+    if (wp.rng)
+        out.unshift(`Дальность: до ${wp.rng[0]} футов обычная атака, от ${wp.rng[0]} до ${wp.rng[1]} футов атака с помехой, дальше не достать.`);
+    return out;
 }
 export function itemSheet(ctx, uid, o = {}) {
     let first = true;
@@ -661,7 +687,7 @@ function aboutPart(box, { ctx, it, rec }) {
         if (sp)
             say(box, `Компонент для заклинания «${sp.n}»: заклинание возьмёт его из сумки само. ${sp.mat.eat ? 'Заклинание его расходует.' : 'Заклинание его не тратит.'}`);
     }
-    textBlock(box, it, rec);
+    textBlock(box, it, rec, meanOf(ctx, it, rec));
 }
 function acPart(box, { ctx, it, uid, o, show, out }, go) {
     if (!o.ac)
@@ -692,7 +718,7 @@ function countPart(box, { ctx, it, rec, uid, show, out }) {
         return;
     const have = (_a = it.n) !== null && _a !== void 0 ? _a : 1;
     const step = (rec === null || rec === void 0 ? void 0 : rec.qty) && rec.qty > 1 ? Math.min(rec.qty, 10) : 1;
-    box.append(stepRow([-step, step].map((d) => stepBtn(d, () => {
+    const by = (d) => stepBtn(d, () => {
         const r = ctx.play({ t: 'item.n', uid, n: have + d });
         if (r.no) {
             out.textContent = r.no.n;
@@ -700,7 +726,8 @@ function countPart(box, { ctx, it, rec, uid, show, out }) {
         }
         ctx.redraw();
         show();
-    }, { off: have + d < 1, say: d < 0 ? 'Меньше' : 'Больше' })), num(have), { w: 'в сумке', cls: 'bg-count' }));
+    }, { off: have + d < 1, say: d < 0 ? 'Меньше' : 'Больше' });
+    box.append(stepLine('Сколько штук', [by(-step), by(step)], num(have), 'bg-count'));
 }
 function unpackPart(box, { ctx, rec, uid, out }) {
     if ((rec === null || rec === void 0 ? void 0 : rec.cat) !== 'pack')
@@ -777,63 +804,63 @@ function pinPart(box, { ctx, it, uid, show, out }, short = false) {
 }
 function dropPart(box, { ctx, it, uid, out }) {
     var _a;
-    const drop = riskBtn(((_a = it.n) !== null && _a !== void 0 ? _a : 1) > 1 ? 'Выбросить все' : 'Выбросить', () => {
-        var _a;
-        if (!drop.classList.contains('is-sure')) {
-            drop.classList.add('is-sure');
-            drop.textContent = ((_a = it.n) !== null && _a !== void 0 ? _a : 1) > 1 ? `Точно выбросить все ${num(it.n)}? Нажмите ещё раз` : 'Точно выбросить? Нажмите ещё раз';
-            return;
-        }
-        const r = ctx.play({ t: 'item.drop', uid });
-        if (r.no) {
-            out.textContent = r.no.n;
-            return;
-        }
-        ctx.redraw();
-        ctx.drawer.hide();
-    });
+    const many = ((_a = it.n) !== null && _a !== void 0 ? _a : 1) > 1;
+    const drop = pickRow(many ? `Выбросить все ${num(it.n)}` : 'Выбросить', '', () => sureAsk(drop, {
+        title: many ? `Выбросить все ${num(it.n)}?` : 'Выбросить?', sub: nameOf(ctx, it), text: 'Вещь уйдёт из сумки.', yes: 'Выбросить',
+        run: () => {
+            const r = ctx.play({ t: 'item.drop', uid });
+            if (r.no) {
+                out.textContent = r.no.n;
+                return;
+            }
+            ctx.redraw();
+            ctx.drawer.hide();
+        },
+    }), { go: true, cls: 'is-risk bg-drop' });
     box.append(drop);
+}
+function givePart(box, { ctx, it, show, out }) {
+    var _a, _b;
+    const give = (_a = ctx.partyGive) === null || _a === void 0 ? void 0 : _a.call(ctx);
+    if (!give || it.eq !== undefined || it.hid || it.cu)
+        return;
+    const n = (_b = it.n) !== null && _b !== void 0 ? _b : 1;
+    const row = pickRow('Отдать в запасы партии', '', () => {
+        var _a;
+        const send = (k) => give(it, k, () => { if (k < n)
+            show();
+        else
+            ctx.drawer.hide(); })
+            .then((ok) => { if (!ok)
+            out.textContent = 'Нет связи с сервером. Попробуйте, когда появится интернет.'; });
+        const card = sureAsk(row, { title: 'Отдать в запасы партии?', sub: nameOf(ctx, it), text: 'Взять оттуда сможет любой из партии.', yes: n > 1 ? `Все ${num(n)}` : 'Отдать', run: () => send(n) });
+        if (n > 1)
+            (_a = card.querySelector('.ask-yes')) === null || _a === void 0 ? void 0 : _a.before(softBtn('Одну', () => card.run(() => send(1))));
+    }, { go: true, cls: 'it-give' });
+    box.append(row);
 }
 function careBar(state) {
     const wrap = el('div', 'it-care');
     wrap.dataset.stay = '1';
     const row = el('div', 'it-care-row');
-    const panels = el('div', 'it-care-panels');
-    wrap.append(row, panels);
-    const folds = [];
+    const more = rowList();
+    more.classList.add('it-care-more');
     const sync = () => {
-        for (const f of folds) {
-            const on = state.open === f.id;
-            f.b.classList.toggle('is-on', on);
-            f.b.setAttribute('aria-expanded', String(on));
-            f.p.hidden = !on;
-        }
+        const on = state.open === 'more';
+        fold.classList.toggle('is-on', on);
+        fold.setAttribute('aria-expanded', String(on));
+        more.hidden = !on;
     };
+    const fold = foldBtn('Ещё', () => { state.open = state.open === 'more' ? '' : 'more'; sync(); }, 'it-care-f');
+    fold.dataset.care = 'more';
     return {
-        wrap, row,
-        fold(id, label) {
-            const p = el('div', 'it-care-p');
-            p.dataset.care = id;
-            const b = foldBtn(label, () => { state.open = state.open === id ? '' : id; sync(); }, 'it-care-f');
-            b.dataset.care = id;
-            row.append(b);
-            panels.append(p);
-            folds.push({ id, b, p });
-            return p;
-        },
+        row, more,
         mount(box) {
-            for (const f of folds)
-                if (!f.p.childNodes.length) {
-                    f.b.remove();
-                    f.p.remove();
-                    if (state.open === f.id)
-                        state.open = '';
-                }
+            if (more.childNodes.length)
+                row.append(fold);
+            wrap.append(row, more);
             sync();
-            const n = row.childNodes.length;
-            if (n > 4)
-                row.dataset.n = String(n % 3);
-            if (n)
+            if (row.childNodes.length)
                 box.append(wrap);
         },
     };
@@ -894,7 +921,7 @@ function wearPart(box, acts, { ctx, it, rec, uid, o, show, out }) {
 function untunePart(box, { ctx, it, uid, show, out }) {
     if (!it.att)
         return;
-    const b = softBtn('Снять настройку', () => {
+    box.append(pickRow('Снять настройку', 'место освободится сразу', () => {
         const r = ctx.play({ t: 'item.attune', uid, on: false });
         if (r.no) {
             noLine(ctx, out, r.no, show);
@@ -902,8 +929,7 @@ function untunePart(box, { ctx, it, uid, show, out }) {
         }
         ctx.redraw();
         show();
-    }, 'it-untune');
-    box.append(b);
+    }, { cls: 'it-untune' }));
 }
 function chargePart(box, { ctx, it, rec, show }) {
     var _a, _b, _c, _d;
@@ -939,21 +965,21 @@ function bodyV2(box, P, care) {
     if (it.hid)
         studyBlock(ctx, box, it, rec, show, out);
     acPart(box, P, actsOf(box));
-    countPart(box, P);
     unpackPart(box, P);
     wearPart(box, actsOf(box), P);
     const bar = careBar(care);
     offPart(bar.row, P, ['main', 'off', 'both', 'shield'].includes(it.eq) ? 'Убрать' : 'Снять');
     swapPart(bar.row, P);
     readyPart(bar.row, P);
-    untunePart(bar.row, P);
     pinPart(bar.row, P, true);
-    boxBlock(ctx, bar.fold('box', it.in !== undefined ? 'Достать' : 'В сумку'), it, rec, show, out, 'put');
-    priceBlock(ctx, bar.fold('price', 'Цена'), it, show, out);
-    const more = bar.fold('more', 'Ещё');
+    countPart(bar.more, P);
+    boxBlock(ctx, bar.more, it, rec, show, out, 'put');
+    pricePart(bar.more, P);
+    givePart(bar.more, P);
+    untunePart(bar.more, P);
     if (!it.hid && !it.cu)
-        curseBlock(ctx, more, it, rec, show, out);
-    dropPart(more, P);
+        curseBlock(ctx, bar.more, it, rec, show, out);
+    dropPart(bar.more, P);
     bar.mount(box);
     actsOf(box).append(out);
 }
@@ -981,31 +1007,21 @@ function boxBlock(ctx, box, it, rec, show, out, part) {
     }
     if (it.eq !== undefined || part === null)
         return;
-    const row = el('div', 'ft-types bg-boxes');
+    const move = (n, cmd) => box.append(pickRow(n, '', () => go(cmd), { cls: 'bg-box' }));
     if (it.in !== undefined) {
         const from = items.find((x) => x.uid === it.in);
-        const b = softBtn(`Достать из «${from ? nameOf(ctx, from) : 'вместилища'}»`, () => go({ t: 'item.put', uid: it.uid }));
-        row.append(b);
+        move(`Достать из «${from ? nameOf(ctx, from) : 'вместилища'}»`, { t: 'item.put', uid: it.uid });
     }
     for (const x of items) {
         if (x === it || x.uid === it.in || !((_c = recOf(ctx, x)) === null || _c === void 0 ? void 0 : _c.box))
             continue;
-        const b = softBtn(`В «${nameOf(ctx, x)}»`, () => go({ t: 'item.put', uid: it.uid, into: x.uid }));
-        row.append(b);
-    }
-    if (row.children.length) {
-        if (part === 'put')
-            box.append(row);
-        else
-            box.append(el('h3', 'ft-h3', it.in !== undefined ? 'Где лежит' : 'Положить во вместилище'), row);
-        tipRow(ctx, box, ['box']);
+        move(`Положить в «${nameOf(ctx, x)}»`, { t: 'item.put', uid: it.uid, into: x.uid });
     }
 }
 export function facts(ctx, it, rec) {
     var _a, _b, _c, _d, _e;
-    const dl = el('dl', 'tk-facts');
-    const add = (k, v) => { if (v)
-        dl.append(el('dt', '', k), el('dd', '', v)); };
+    const dl = factBox();
+    const add = (k, v) => addFact(dl, k, v);
     if (rec && !it.hid && rec.magic) {
         add('Редкость', RARITY_WORDS[rec.magic.rarity] || '');
         const at = rec.magic.attune;
@@ -1025,18 +1041,20 @@ export function facts(ctx, it, rec) {
             return factsBase(ctx, it, rec, b, dl, add);
     }
     if (rec) {
+        const wp = rec.weapon;
+        if (wp) {
+            add('Урон', `${dice(wp.d)} ${(DAMAGE[wp.t] || '').toLowerCase()}${wp.vers ? `, двумя руками ${dice(wp.vers)}` : ''}`);
+            if (wp.rng)
+                add('Дальность', `${wp.rng[0]} / ${wp.rng[1]} футов`);
+        }
         if (!it.hid)
             add('Цена', costWords(rec.cost) + (rec.qty > 1 ? ` за ${rec.qty} ${plural(rec.qty, 'штуку', 'штуки', 'штук')}` : ((_c = it.n) !== null && _c !== void 0 ? _c : 1) > 1 ? ' за штуку' : ''));
         const w = weightOf(ctx, it);
         add('Вес', w ? pounds(w) + (((_d = it.n) !== null && _d !== void 0 ? _d : 1) > 1 ? ` за ${num(it.n)} ${plural(it.n, 'штуку', 'штуки', 'штук')}` : '') : '');
-        const wp = rec.weapon;
         if (wp) {
-            add('Урон', `${dice(wp.d)} ${(DAMAGE[wp.t] || '').toLowerCase()}${wp.vers ? `, двумя руками ${dice(wp.vers)}` : ''}`);
             add('Оружие', `${wp.cat === 'martial' ? 'воинское' : 'простое'}, ${wp.range === 'melee' ? 'рукопашное' : 'дальнобойное'}`);
-            if (wp.rng)
-                add('Дистанция', `${wp.rng[0]} футов, дальше до ${wp.rng[1]} футов с помехой`);
             if ((_e = wp.props) === null || _e === void 0 ? void 0 : _e.length)
-                add('Свойства', wp.props.map((p) => `${PROPS[p] || p}: ${PROP_TEXT[p] || ''}`).join('; '));
+                add('Свойства', wp.props.map((p) => PROPS[p] || p).join(', '));
         }
         const ar = rec.armor;
         if (ar && rec.cat === 'armor') {
@@ -1092,7 +1110,6 @@ function studyBlock(ctx, box, it, rec, show, out) {
     const wrap = el('div', 'bg-own bg-study');
     wrap.append(el('span', 'tk-field-n', 'Не изучено'));
     say(wrap, 'Что это и волшебная ли, пока неизвестно. Короткий отдых с вещью в руках занимает час и идёт по-настоящему: вернётся то, что возвращается после него. «Опознание» герой может наложить сам ячейкой или ритуалом (нужна жемчужина в сумке) или попросить другого, тогда оно ничего не стоит. Зелье можно пригубить. «Обнаружение магии» скажет только, волшебная ли она.');
-    const how = el('div', 'tk-chips');
     let mode = 'rest';
     const HOW = ([
         ['rest', 'Короткий отдых', { how: 'rest' }],
@@ -1102,13 +1119,7 @@ function studyBlock(ctx, box, it, rec, show, out) {
         ['spell', '«Опознание» наложил другой', { how: 'spell' }],
         ['taste', 'Пригубить', { how: 'taste' }],
     ]);
-    for (const [id, n] of HOW) {
-        const b = btn('tk-chip', () => { mode = id; for (const x of how.children)
-            x.classList.toggle('is-on', x === b); });
-        b.textContent = n;
-        b.classList.toggle('is-on', id === mode);
-        how.append(b);
-    }
+    const how = modeSwitch(HOW.map(([v, n]) => ({ v, n })), mode, (v) => { mode = v; }, { label: 'Как изучаем', hide: true, key: 'study', cols: 2 });
     wrap.append(how, el('span', 'tk-field-n', 'Что сказал мастер: чем она оказалась?'));
     const study = (cmd) => {
         var _a, _b, _c, _d, _e;
@@ -1147,65 +1158,94 @@ function studyBlock(ctx, box, it, rec, show, out) {
     }, { label: 'Что увидел мастер', hide: true, key: 'detect' }));
     box.append(wrap);
 }
-function priceBlock(ctx, box, it, show, out) {
-    var _a, _b, _c;
-    const wrap = el('div', 'bg-own bg-sell');
-    wrap.append(el('span', 'tk-field-n', 'Цена и продажа'));
+const buyable = (it, rec) => !it.hid && !(rec === null || rec === void 0 ? void 0 : rec.magic) && !!costCopper(rec === null || rec === void 0 ? void 0 : rec.cost);
+function pricePart(box, { ctx, it, rec, uid }) {
+    var _a;
     const sp = sellPrice(ctx.rules, it);
-    const many = ((_a = it.n) !== null && _a !== void 0 ? _a : 1) > 1;
-    if (sp.why === 'ask')
-        say(wrap, 'Сколько за неё дадут, скажет мастер или торговец. Впишите цену за штуку в золотых.');
-    else if (sp.why === 'price')
-        say(wrap, `Мастер назвал цену: ${cpWords(sp.cp)}${many ? ' за штуку' : ''}.`);
-    else if (sp.why === 'full')
-        say(wrap, `Камни, украшения, искусство и товары продаются за полную цену: ${cpWords(sp.cp)}${many ? ' за штуку' : ''}.`);
-    else
-        say(wrap, `Снаряжение продаётся за половину цены: ${cpWords(sp.cp)}${many ? ' за штуку' : ''}. Если торговец даёт другую цену, впишите её.`);
-    const rec0 = it.id !== undefined ? ctx.rules.items.get(it.id) : undefined;
-    const hint = !it.hid && it.price === undefined ? priceHint(rec0) : undefined;
-    if (hint)
-        say(wrap, `Ориентир по книге мастера: ${hint.to === null ? `от ${num(hint.from)} зм` : `${num(hint.from)}–${num(hint.to)} зм`}${hint.half ? ' (расходуемая вещь стоит вдвое меньше обычной)' : ''}. Это совет, настоящую цену называет мастер или торговец.`);
-    const row = el('div', 'bg-price ctl-row');
-    const gp = textField({ hint: 'Цена, зм', label: 'Цена за штуку в золотых', num: { step: 0.01 }, cls: 'bg-price-in', ...(it.price !== undefined ? { value: String(it.price) } : {}) });
-    const save = softBtn('Записать цену', () => {
-        const v = gp.value.trim() === '' ? undefined : Number(gp.value.replace(',', '.'));
-        const r = ctx.play({ t: 'item.price', uid: it.uid, ...(v === undefined ? {} : { gp: v }) });
-        if (r.no) {
-            out.textContent = r.no.n;
-            return;
-        }
-        ctx.redraw();
-        show();
-    });
-    row.append(gp, save);
-    wrap.append(row);
-    if (sp.cp !== undefined) {
-        const sell = (n, label) => {
-            const b = deedBtn(label, () => {
-                var _a;
-                if (!b.classList.contains('is-sure')) {
-                    b.classList.add('is-sure');
-                    b.textContent = `Точно продать за ${cpWords(sp.cp * n)}? Нажмите ещё раз`;
-                    return;
-                }
-                const r = ctx.play({ t: 'item.sell', uid: it.uid, n });
+    box.append(pickRow(buyable(it, rec) ? 'Продать или купить ещё' : 'Цена и продажа', sp.cp === undefined ? 'цену назовёт мастер' : `${cpWords(sp.cp)}${((_a = it.n) !== null && _a !== void 0 ? _a : 1) > 1 ? ' за штуку' : ''}`, () => priceSheet(ctx, uid), { go: true, cls: 'it-price' }));
+}
+function priceSheet(ctx, uid, said) {
+    var _a, _b;
+    const it = (((_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.items) || []).find((x) => x.uid === uid);
+    if (!it) {
+        ctx.drawer.hide();
+        return;
+    }
+    const rec = it.id !== undefined ? ctx.rules.items.get(it.id) : undefined;
+    const sp = sellPrice(ctx.rules, it);
+    const n = (_b = it.n) !== null && _b !== void 0 ? _b : 1, each = n > 1 ? ' за штуку' : '';
+    const show = (t) => priceSheet(ctx, uid, t);
+    ctx.drawer.show({
+        title: 'Цена и продажа', sub: nameOf(ctx, it) + (n > 1 ? ` · ${num(n)} шт.` : ''),
+        body: (box) => {
+            var _a;
+            const out = el('p', 'drawer-foot bg-out', said || '');
+            if (sp.why === 'ask')
+                say(box, 'Сколько за неё дадут, скажет мастер или торговец. Впишите цену за штуку в золотых.');
+            else if (sp.why === 'price')
+                say(box, `Мастер назвал цену: ${cpWords(sp.cp)}${each}.`);
+            else if (sp.why === 'full')
+                say(box, `Камни, украшения, искусство и товары продаются за полную цену: ${cpWords(sp.cp)}${each}.`);
+            else
+                say(box, `Снаряжение продаётся за половину цены: ${cpWords(sp.cp)}${each}. Если торговец даёт другую цену, впишите её.`);
+            const hint = !it.hid && it.price === undefined ? priceHint(rec) : undefined;
+            if (hint)
+                say(box, `Ориентир по книге мастера: ${hint.to === null ? `от ${num(hint.from)} зм` : `${num(hint.from)}–${num(hint.to)} зм`}${hint.half ? ' (расходуемая вещь стоит вдвое меньше обычной)' : ''}. Это не цена: последнее слово за мастером.`);
+            const row = el('div', 'bg-price ctl-row');
+            const gp = textField({ hint: 'Цена, зм', label: 'Цена за штуку в золотых', num: { step: 0.01 }, cls: 'bg-price-in', ...(it.price !== undefined ? { value: String(it.price) } : {}) });
+            row.append(gp, softBtn('Записать цену', () => {
+                const v = gp.value.trim() === '' ? undefined : Number(gp.value.replace(',', '.'));
+                const r = ctx.play({ t: 'item.price', uid, ...(v === undefined ? {} : { gp: v }) });
                 if (r.no) {
                     out.textContent = r.no.n;
                     return;
                 }
                 ctx.redraw();
-                if (n < ((_a = it.n) !== null && _a !== void 0 ? _a : 1))
-                    show();
-                else
-                    ctx.drawer.hide();
-            });
-            wrap.append(b);
-        };
-        if (many)
-            sell(1, `Продать одну за ${cpWords(sp.cp)}`);
-        sell((_b = it.n) !== null && _b !== void 0 ? _b : 1, many ? `Продать все ${num(it.n)} за ${cpWords(sp.cp * ((_c = it.n) !== null && _c !== void 0 ? _c : 1))}` : `Продать за ${cpWords(sp.cp)}`);
-    }
-    box.append(wrap);
+                show('Цена записана.');
+            }));
+            box.append(row);
+            const acts = el('div', 'bg-sell');
+            if (sp.cp !== undefined) {
+                const sell = (k, label, make) => {
+                    const b = make(label, () => sureAsk(b, {
+                        title: `Продать за ${cpWords(sp.cp * k)}?`, sub: nameOf(ctx, it) + (n > 1 ? ` · ${num(k)} шт.` : ''), text: 'Деньги лягут в ваш кошелёк.', yes: 'Продать', no: 'Не продавать',
+                        run: () => {
+                            const r = ctx.play({ t: 'item.sell', uid, n: k });
+                            if (r.no) {
+                                out.textContent = r.no.n;
+                                return;
+                            }
+                            ctx.redraw();
+                            if (k < n)
+                                show(`Продано за ${cpWords(sp.cp * k)}.`);
+                            else
+                                ctx.drawer.hide();
+                        },
+                    }));
+                    acts.append(b);
+                };
+                if (n > 1)
+                    sell(1, `Продать одну за ${cpWords(sp.cp)}`, softBtn);
+                sell(n, n > 1 ? `Продать все ${num(n)} за ${cpWords(sp.cp * n)}` : `Продать за ${cpWords(sp.cp)}`, deedBtn);
+            }
+            if (buyable(it, rec)) {
+                const cost = costCopper(rec.cost), pack = rec.qty > 1 ? rec.qty : 1;
+                const plan = payPlan(((_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.money) || {}, cost);
+                const buy = softBtn(`Купить ещё ${pack > 1 ? num(pack) : 'одну'} за ${costWords(rec.cost)}`, () => {
+                    if (!plan || ctx.play({ t: 'money.add', ...plan }).no)
+                        return;
+                    ctx.play({ t: 'item.n', uid, n: n + pack });
+                    ctx.redraw();
+                    show(`Куплено за ${costWords(rec.cost)}.`);
+                }, 'bg-buy');
+                buy.disabled = !plan;
+                acts.append(buy);
+                if (!plan)
+                    out.textContent || (out.textContent = 'Чтобы купить ещё, денег не хватает.');
+            }
+            actsOf(box).append(acts, out);
+        },
+    });
 }
 export const normFind = (s) => String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/[’'`]/g, '');
 export const COLLATOR = new Intl.Collator('ru');
@@ -1310,7 +1350,7 @@ function pickSheet(ctx, rec, baseId) {
             box.append(facts(ctx, { id: rec.id, n: n > 1 ? n : undefined, ...extra }, rec));
             if (rec.cat === 'focus')
                 say(box, FOCUS_WORDS[rec.focus] || '');
-            textBlock(box, {}, rec);
+            textBlock(box, {}, rec, meanOf(ctx, extra, rec));
             const out = el('p', 'drawer-foot bg-out');
             const put = softBtn(n > 1 ? `Положить в сумку (${n} ${plural(n, 'штука', 'штуки', 'штук')})` : 'Положить в сумку', () => {
                 const r = ctx.play({ t: 'item.add', id: rec.id, ...extra, ...(n > 1 ? { n } : {}) });

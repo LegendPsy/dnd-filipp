@@ -1,55 +1,60 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/fix.js
-import { el } from './tabs/parts.js';
+import { el, say } from './tabs/parts.js';
 import { stepBtn } from './kit.js';
 import { roman } from './words.js';
-import { resPipsEl, leftOf } from './res.js';
+import { resPipsEl } from './res.js';
 import { modeSwitch } from './modes.js';
 import { partHead } from './heads.js';
 import { stepRow } from './fields.js';
-function fixRow(ctx, label, v, send, out, again, id) {
-    var _a;
-    const minus = stepBtn(-1, () => go(v.used + 1), { off: v.left <= 0, say: label ? `${label}: потратить одну` : 'Потратить одну' });
-    const plus = stepBtn(1, () => go(v.used - 1), { off: v.used <= 0, say: label ? `${label}: вернуть одну` : 'Вернуть одну' });
-    const mid = el('span', 'fx-mid');
-    mid.append(el('b', '', label), el('span', '', ` ${leftOf(v.left, v.max)}`));
-    if (id && ((_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a[id]))
-        mid.append(resPipsEl(id, ctx.sheet.res[id]));
-    const row = stepRow([minus, plus], mid, { cls: 'fx-row' });
-    function go(used) {
-        const r = send(used);
-        if (r.no) {
-            out.textContent = r.no.n;
-            return;
-        }
-        ctx.redraw();
-        again();
-    }
-    return row;
-}
-export function slotsSheet(ctx) {
-    ctx.drawer.show({
-        title: 'Ячейки заклинаний', sub: 'поправить вручную',
-        body: (box) => {
-            box.append(el('p', 'gr-note', 'Ячейки тратятся сами, когда накладываете заклинание здесь. Если сыграли словами или ошиблись: «−» потратит ячейку, «+» вернёт.'));
-            const out = el('p', 'gr-todo');
-            for (const sl of ctx.sheet.slots || []) {
-                const max = sl.max + (sl.extra || 0);
-                if (!max)
-                    continue;
-                box.append(fixRow(ctx, `${roman(sl.lvl)} круг:`, { left: sl.left, max, used: sl.used }, (used) => ctx.play({ t: 'slot.set', lvl: sl.lvl, used }), out, () => slotsSheet(ctx)));
-            }
-            box.append(out);
-        },
-    });
-}
-export function resFix(ctx, box, id, again) {
-    var _a;
-    const r = (_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a[id];
-    if (!r || r.free)
+export function fixPart(ctx, box, list, again) {
+    if (!list.length)
         return;
     const out = el('p', 'gr-todo');
-    box.append(partHead('Поправить вручную'), fixRow(ctx, '', { left: r.left, max: r.max, used: r.used }, (used) => ctx.play({ t: 'res.set', res: id, used }), out, again, id), out);
+    box.append(partHead('Поправить вручную'));
+    for (const x of list) {
+        const used = x.max - x.left;
+        const go = (n) => {
+            const r = x.send(n);
+            if (r.no) {
+                out.textContent = r.no.n;
+                return;
+            }
+            ctx.redraw();
+            again();
+        };
+        const aria = (t) => (x.label ? `${x.label}: ${t}` : t[0].toUpperCase() + t.slice(1));
+        const mid = el('span', 'fx-mid');
+        if (x.label)
+            mid.append(el('b', '', x.label));
+        mid.append(x.none && !x.left ? el('b', '', x.none) : resPipsEl(x.id, { left: x.left, max: x.max, src: x.src }));
+        box.append(stepRow([
+            stepBtn(-1, () => go(used + 1), { off: x.left <= 0, say: aria('потратить одну') }),
+            stepBtn(1, () => go(used - 1), { off: used <= 0, say: aria('вернуть одну') }),
+        ], mid, { cls: 'fx-row' }));
+    }
+    box.append(out);
+}
+export function resFixes(ctx, id) {
+    var _a;
+    const r = (_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a[id];
+    return !r || r.free ? [] : [{ id, left: r.left, max: r.max, src: r.src, send: (used) => ctx.play({ t: 'res.set', res: id, used }) }];
+}
+export function stockWindow(ctx, o) {
+    ctx.drawer.show({ title: o.title, sub: o.sub, body: (box) => { o.body(box); fixPart(ctx, box, o.fix, o.again); } });
+}
+export function slotsSheet(ctx) {
+    const fix = [];
+    for (const sl of ctx.sheet.slots || []) {
+        const max = sl.max + (sl.extra || 0);
+        if (max)
+            fix.push({ id: 'slot', label: `${roman(sl.lvl)} круг`, left: sl.left, max, send: (used) => ctx.play({ t: 'slot.set', lvl: sl.lvl, used }) });
+    }
+    stockWindow(ctx, {
+        title: 'Ячейки заклинаний', sub: 'вернутся после долгого отдыха',
+        body: (box) => say(box, 'Тратятся сами, когда накладываете заклинание. Сыграли словами или ошиблись: поправьте здесь.'),
+        fix, again: () => slotsSheet(ctx),
+    });
 }
 const SPANS = ([[1, '1 минута', '1 мин'], [10, '10 минут', '10 мин'], [60, '1 час', '1 час'], [480, '8 часов', '8 часов']]);
 export function timeBlock(ctx, box) {

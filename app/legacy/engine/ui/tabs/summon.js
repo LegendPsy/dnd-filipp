@@ -7,7 +7,7 @@ import { actText } from '../../../texts/ru/describe.js';
 import { descLink, srcRef, originBox, actOrigin, onName } from '../desc.js';
 import { conditionTexts } from '../../../texts/ru/features/conditions.js';
 import { signed, roman, spellFacts } from '../words.js';
-import { el, btn, useBtn, say, sayMarked, vals } from './parts.js';
+import { el, useBtn, say, sayMarked, vals } from './parts.js';
 import { spendMarkOf, spellReady } from './charges.js';
 import { dice } from './bag.js';
 import { dmgPart } from '../marks.js';
@@ -18,7 +18,8 @@ import { rollTile, fitRolls, condTile, deedBtn, advSwitch, softBtn } from '../ki
 import { modeSwitch, manySwitch } from '../modes.js';
 import { sumPick } from './summon2.js';
 import { SENSES, SENSE_TEXT } from './character.js';
-import { numTile } from '../nums.js';
+import { numTile, addFact, factBox } from '../nums.js';
+import { linkBtn } from '../buttons.js';
 const TURN_WORDS = {
     'after-me': 'ходит сразу после вас',
     'own-init': 'ходит в свою очередь инициативы',
@@ -167,7 +168,8 @@ export function atkStart(ctx, flow, x, a, more) {
         const out = el('div', 'ft-note');
         const go = deedBtn(`Бросить атаку ${signed((_a = a.hit) !== null && _a !== void 0 ? _a : 0)}`, () => {
             useNow(ctx, flow, x, a.n, ['Попадание', 'Урон'], a);
-            sumPlay(ctx, out, { t: 'summon.attack', uid: x.s.uid, with: a.with, ...(ctx.adv ? { adv: ctx.adv } : {}), ...(a.cost === 'reaction' ? { react: true } : {}), ...((more === null || more === void 0 ? void 0 : more()) || {}) }, (r) => { var _a; return hitResult(ctx, flow, x, a, logOf(ctx, (_a = r.out.attack) === null || _a === void 0 ? void 0 : _a.roll), r.out.attack); }, start);
+            const m = (more === null || more === void 0 ? void 0 : more()) || {};
+            sumPlay(ctx, out, { t: 'summon.attack', uid: x.s.uid, with: a.with, ...(ctx.adv && !m.near ? { adv: ctx.adv } : {}), ...(a.cost === 'reaction' ? { react: true } : {}), ...m }, (r) => { var _a; return hitResult(ctx, flow, x, a, logOf(ctx, (_a = r.out.attack) === null || _a === void 0 ? void 0 : _a.roll), r.out.attack); }, start);
         });
         flow.append(go, out);
     };
@@ -492,21 +494,15 @@ function condPart(ctx, box, x) {
 function infoPart(ctx, box, x) {
     var _a, _b, _c, _d, _e, _f, _g, _h;
     const s = x.s;
-    const facts = el('dl', 'tk-facts');
-    const fact = (k, v) => { if (v)
-        facts.append(el('dt', '', k), el('dd', '', v)); };
-    const factList = (k, v) => { if (v.length) {
-        const dd = el('dd', '');
-        dd.append(vals('', v));
-        facts.append(el('dt', '', k), dd);
-    } };
+    const facts = factBox();
+    const fact = (k, v) => addFact(facts, k, v);
+    const factList = (k, v) => { if (v.length)
+        addFact(facts, k, vals('', v)); };
     fact('Существо', s.made ? `${SIZES[(s.size)] || ''} ${ctx.rules.spells.has(s.via) ? 'создание заклинания' : 'создание умения'}`.trim()
         : [SIZES[(s.size)], (CREATURE_TYPES[(s.type)] || '').toLowerCase()].filter(Boolean).join(' '));
     const viaN = ((_a = ctx.rules.spells.get(s.via)) === null || _a === void 0 ? void 0 : _a.n) || ((_b = ctx.sheet.acts.find((a) => a.id === s.via)) === null || _b === void 0 ? void 0 : _b.n) || ((_d = (_c = ctx.rules.acts.get(s.via)) === null || _c === void 0 ? void 0 : _c.a) === null || _d === void 0 ? void 0 : _d.n);
     if (viaN) {
-        const dd = el('dd', '');
-        dd.append(descLink(ctx, viaN, srcRef(ctx, { kind: ctx.rules.spells.has(s.via) ? 'spell' : 'act', id: s.via }), 'src-link'));
-        facts.append(el('dt', '', 'Призван'), dd);
+        addFact(facts, 'Призван', descLink(ctx, viaN, srcRef(ctx, { kind: ctx.rules.spells.has(s.via) ? 'spell' : 'act', id: s.via }), 'src-link'));
     }
     if (s.ctrl)
         fact('Власть', `ещё ${leftWord(s.ctrl)}; чтобы продлить, наложите заклинание снова до конца срока`);
@@ -533,8 +529,7 @@ function infoPart(ctx, box, x) {
                 dd.append(`${SENSE_WORDS[k] || k} ${v} футов`);
                 return;
             }
-            const w = btn('desc-link', () => ctx.drawer.push({ title: SENSES[k], sub: 'чувство', read: true, body: (b) => say(b, SENSE_TEXT[k]) }));
-            w.textContent = SENSE_WORDS[k];
+            const w = linkBtn(SENSE_WORDS[k], () => ctx.drawer.push({ title: SENSES[k], sub: 'чувство', read: true, body: (b) => say(b, SENSE_TEXT[k]) }));
             dd.append(w, ` ${v} футов`);
         });
         facts.append(el('dt', '', 'Чувства'), dd);
@@ -596,13 +591,7 @@ function callSpellSheet(ctx, x) {
         marks: marksOf(ctx, { kind: 'spell', rec, sp }),
         body: (box) => {
             var _a, _b, _c, _d;
-            const facts = el('dl', 'tk-facts');
-            for (const [k, v] of [['Время', f.time], ['Дальность', f.range], ['Длительность', f.dur], ['Компоненты', f.comp]])
-                if (v)
-                    facts.append(el('dt', '', k), el('dd', '', v));
-            if (saveLine(rec, sp))
-                facts.append(el('dt', '', 'Спасбросок'), el('dd', '', saveLine(rec, sp)));
-            box.append(facts);
+            box.append(factBox([['Время', f.time], ['Дальность', f.range], ['Длительность', f.dur], ['Компоненты', f.comp], ['Спасбросок', saveLine(rec, sp)]]));
             const t = spellTexts[rec.id];
             if (t === null || t === void 0 ? void 0 : t.f)
                 sayMarked(box, t.f);

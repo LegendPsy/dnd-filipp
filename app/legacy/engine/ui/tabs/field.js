@@ -12,6 +12,7 @@ import { AB_SAVE, COST_WORDS, askNeed, costSign, dmgWord, noLine, numField } fro
 import { dmgPart } from '../marks.js';
 import { deedBtn, softBtn } from '../kit.js';
 import { textField } from '../fields.js';
+import { pickRow } from '../rows.js';
 const COUNTS = [1, 2, 3, 4, 5, 6, 8, 10];
 const CONDS = Object.keys(CONDITIONS).filter((k) => k !== 'exhaustion');
 const condWord = (k) => (CONDITIONS[(k)] || k).toLowerCase();
@@ -287,16 +288,8 @@ function foeNote(ctx, card, f) {
         const plan = hitPlan(ctx.hero, { with: a.uid || a.with, foe: f.id }, ctx.rules);
         if (!plan)
             continue;
-        const r = btn('fd-atk', () => { ctx.ui.foe = f.id; ctx.go('fight'); });
-        r.append(el('span', 'fd-atk-n', a.kind === 'unarmed' ? 'Удар без оружия' : a.n || ((_a = ctx.rules.spells.get(a.with)) === null || _a === void 0 ? void 0 : _a.n) || a.with));
-        r.append(el('b', 'fd-atk-hit', plan.hit !== undefined ? signed(plan.hit) : ''));
-        const d = el('span', 'fd-atk-d', dmgText(plan));
-        if (plan.adv)
-            d.append(el('em', '', plan.adv > 0 ? ' · с преимуществом' : ' · с помехой'));
-        if (plan.autoCrit)
-            d.append(el('em', '', ' · попадание критическое'));
-        r.append(d);
-        list.append(r);
+        const say = [dmgText(plan), plan.adv ? (plan.adv > 0 ? 'с преимуществом' : 'с помехой') : '', plan.autoCrit ? 'попадание критическое' : ''].filter(Boolean).join(' · ');
+        list.append(pickRow(a.kind === 'unarmed' ? 'Удар без оружия' : a.n || ((_a = ctx.rules.spells.get(a.with)) === null || _a === void 0 ? void 0 : _a.n) || a.with, say, () => { ctx.ui.foe = f.id; ctx.go('fight'); }, { cls: 'fd-atk', side: plan.hit !== undefined ? signed(plan.hit) : '', go: true }));
     }
     if (list.childElementCount)
         card.append(list);
@@ -363,19 +356,12 @@ function allyNote(ctx, card, a) {
         ctx.redraw();
     };
     for (const o of list.slice(0, 4)) {
-        const b = btn('fd-offer', () => { if (o.can)
+        const sign = costSign(o.cost);
+        const what = o.why === 'heal' ? `вылечить${o.heal ? ` ${dice(o.heal)}` : ''}` : o.why === 'down' ? 'поднять с 0 хитов' : o.why === 'cure' ? `снять: ${(o.cure || []).map(condWord).join(', ')}` : 'усилить';
+        const b = pickRow(sign ? [sign, ' ', o.n] : o.n, [what, ((_a = o.cmd) === null || _a === void 0 ? void 0 : _a.slot) ? `ячейкой ${roman(o.cmd.slot)}` : '', COST_WORDS[o.cost] && !sign ? COST_WORDS[o.cost] : ''].filter(Boolean).join(' · '), () => { if (o.can)
             run(o.cmd);
         else if (o.no)
-            noLine(ctx, out, o.no, () => ctx.redraw()); });
-        if (!o.can)
-            b.classList.add('is-no');
-        const sign = costSign(o.cost);
-        const t = el('span', 'fd-offer-n');
-        if (sign)
-            t.append(sign, ' ');
-        t.append(o.n);
-        const what = o.why === 'heal' ? `вылечить${o.heal ? ` ${dice(o.heal)}` : ''}` : o.why === 'down' ? 'поднять с 0 хитов' : o.why === 'cure' ? `снять: ${(o.cure || []).map(condWord).join(', ')}` : 'усилить';
-        b.append(t, el('span', 'fd-offer-w', [what, ((_a = o.cmd) === null || _a === void 0 ? void 0 : _a.slot) ? `ячейкой ${roman(o.cmd.slot)}` : '', COST_WORDS[o.cost] && !sign ? COST_WORDS[o.cost] : ''].filter(Boolean).join(' · ')));
+            noLine(ctx, out, o.no, () => ctx.redraw()); }, { cls: 'fd-offer' + (o.can ? '' : ' is-no') });
         offs.append(b);
     }
     card.append(offs, out);

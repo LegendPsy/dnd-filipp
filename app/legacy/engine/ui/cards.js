@@ -133,7 +133,10 @@ export function placeCard(layer, sec, body, more, st) {
     const topLim = safe.t + EDGE, botLim = vh - safe.b - EDGE;
     const room = Math.max(120, botLim - topLim);
     const w = Math.min(vw - EDGE * 2, MAX_W);
-    const a = st.anchor ? { l: st.anchor.l - L.left, t: st.anchor.t - L.top, r: st.anchor.r - L.left, b: st.anchor.b - L.top } : null;
+    const a = st.anchor ? {
+        l: st.anchor.l - L.left, r: st.anchor.r - L.left,
+        t: Math.min(st.anchor.t - L.top, botLim + GAP), b: Math.max(st.anchor.b - L.top, topLim - GAP),
+    } : null;
     const x = a ? Math.max(EDGE, Math.min((a.l + a.r) / 2 - w / 2, vw - w - EDGE)) : (vw - w) / 2;
     const y = body.scrollTop;
     const was = sec.getBoundingClientRect();

@@ -7,7 +7,7 @@ import { rollMeaning, ROLL_NAMES } from './roll-meaning.js';
 import { explainRoll, explainShort } from './roll-explain.js';
 import { DAMAGE } from '../format/dict.js';
 import { rollWay } from './roll-way.js';
-import { deedBtn, softBtn, closeBtn } from './buttons.js';
+import { deedBtn, softBtn, closeBtn, linkBtn } from './buttons.js';
 import { plural } from './words.js';
 import { stepNode, stepSeg, stepIc, stepMark } from './steps.js';
 const stepIcon = (n) => {
@@ -44,8 +44,7 @@ export function mountRoll2(app, opts = {}) {
     const stage = el('div', 'r2-stage');
     const head = el('header', 'r2-head');
     const title = el('b', 'r2-title');
-    const histB = (el('button', 'r2-hist', 'История'));
-    histB.type = 'button';
+    const histB = (linkBtn('История', (ev) => { var _a; ev.stopPropagation(); close(); (_a = opts.history) === null || _a === void 0 ? void 0 : _a.call(opts); }, 'r2-hist'));
     histB.setAttribute('aria-label', 'История бросков');
     histB.hidden = true;
     const tileBox = el('div', 'r2-tile ft-new');
@@ -189,7 +188,6 @@ export function mountRoll2(app, opts = {}) {
             for (const b of ([...foot.children]))
                 b.disabled = true;
     };
-    histB.addEventListener('click', (ev) => { var _a; ev.stopPropagation(); close(); (_a = opts.history) === null || _a === void 0 ? void 0 : _a.call(opts); });
     const close = () => {
         if (!open)
             return;

@@ -5,14 +5,14 @@ import { summonPlaces } from '../../core/places.js';
 import { castWays } from '../../core/gather.js';
 import { sumFree } from '../../core/summons.js';
 import { leftOf } from '../res.js';
-import { el, btn, useBtn, say } from './parts.js';
+import { el, btn, useBtn, say, setMode } from './parts.js';
 import { dice } from './bag.js';
 import { heroTop, sheetTop } from './top.js';
-import { costSign, costOpen, modeRow, COST_WORDS, BASIC_TEXT, useMark, inWin, coin, turnKey, roundLine, hpSheet, spellSheet, atkSheet, } from './fight.js';
+import { costSign, costOpen, COST_WORDS, BASIC_TEXT, useMark, inWin, coin, turnKey, roundLine, hpSheet, spellSheet, atkSheet } from './fight.js';
 import { actsOf } from '../drawer.js';
 import { formNow, multiCap } from '../form.js';
 import { tile, actTile, tileEl } from '../tile.js';
-import { deedBtn, softBtn, addBtn } from '../kit.js';
+import { deedBtn, softBtn, addBtn, advSwitch } from '../kit.js';
 import { markPlace, wholeWords } from '../place.js';
 import { beingGlyph } from '../being-signs.js';
 import { signed } from '../words.js';
@@ -20,9 +20,8 @@ import { sumList, leftWord, sumSheet, sumPlay, atkStart, useNow, useNote, abWord
 import { recallSheet } from './recall.js';
 import { footBtn, footRow, statesBtn } from '../foot.js';
 import { lineIcon } from '../icons.js';
-import { barPlate } from '../nums.js';
-import { settle } from '../picks.js';
-import { manySwitch } from '../modes.js';
+import { barPlate, factBox } from '../nums.js';
+import { settle, pickList } from '../picks.js';
 import { partHead } from '../heads.js';
 const PACK_MAX = 10;
 const TABS_MAX = 3;
@@ -569,18 +568,18 @@ function doSheet(ctx, uid, key, note, react = false) {
     ctx.drawer.show({
         title: react ? 'Провоцированная атака' : a.n, sub: [react ? a.n : '', x.name, COST_WORDS[cost] || (cost === 'auto' ? 'срабатывает само' : '')].filter(Boolean).join(' · '),
         body: (box) => {
-            var _a;
             if (note)
                 box.append(el('p', 'ft-note', note));
-            const save = a.save ? `спасбросок ${abWord(a.save.ab)}, Сл ${a.save.dc}${a.save.half ? ', при успехе половина' : ''}` : '';
-            const stock = [a.left !== undefined ? leftOf(a.left) : '', a.recharge ? (a.recharge.ready ? `перезарядка ${a.recharge.at}–6` : `ждёт перезарядки ${a.recharge.at}–6`) : ''];
-            const facts = a.with !== undefined
-                ? [a.hit === null || a.hit === undefined ? '' : `${signed(a.hit)} к попаданию`, a.feet ? `${a.range === 'melee' ? 'досягаемость' : 'дальность'} ${a.feet} футов` : '', dmgLine(a.dmg), save, ...stock]
-                : [save, a.dmg ? dmgLine(a.dmg) : '', a.heal ? `лечит ${dice(a.heal)}` : '',
-                    a.thp ? `временные хиты ${dice(a.thp)}` : '', ...stock];
-            const line = facts.filter(Boolean).join(' · ');
-            if (line)
-                box.append(el('p', 'drawer-text', cap(line)));
+            box.append(factBox([
+                ['Попадание', a.with !== undefined && a.hit !== null && a.hit !== undefined && `${signed(a.hit)} к к20`],
+                ['Спасбросок', a.save && `${abWord(a.save.ab)}, Сл ${a.save.dc}${a.save.half ? ', при успехе половина' : ''}`],
+                ['Урон', a.dmg && dmgLine(a.dmg)],
+                [a.range === 'melee' ? 'Досягаемость' : 'Дальность', a.with !== undefined && a.feet && `${a.feet} футов`],
+                ['Лечит', a.heal && dice(a.heal)],
+                ['Временные хиты', a.thp && dice(a.thp)],
+                ['Осталось', a.left !== undefined && leftOf(a.left).replace(/^осталось /, '')],
+                ['Перезарядка', a.recharge && `${a.recharge.ready ? '' : 'ждёт '}${a.recharge.at}–6 на к6`],
+            ]));
             if (a.note)
                 say(box, cap(a.note));
             const many = a.with !== undefined && a.inMulti && !react ? multiCap(s.multis.map((m) => m.list).filter((l) => l.some((m) => m.a === a.with)), multiName(s)) : null;
@@ -589,15 +588,14 @@ function doSheet(ctx, uid, key, note, react = false) {
             const flow = el('div', 'ft-flow');
             if (a.with !== undefined) {
                 const near = nearTrait(ctx, s);
-                let on = false;
-                if (near) {
-                    const b = manySwitch([{ v: 'near', n: 'Рядом с целью есть союзник' }], (_, yes) => { on = yes; }, { label: 'Рядом с целью есть союзник', hide: true, key: 'near' });
-                    box.append(b, el('p', 'drawer-foot', `${near}: тогда бросок с преимуществом. Отметьте до броска.`));
-                }
-                if (!((_a = ctx.useOn) === null || _a === void 0 ? void 0 : _a.call(ctx)))
-                    box.append(modeRow(ctx, () => doSheet(ctx, uid, key, undefined, react)));
-                actsOf(box).append(flow);
-                atkStart(ctx, flow, x, a, () => (near ? { near: on } : {}));
+                if (near)
+                    say(box, `${near}: если рядом с целью союзник, бросок с преимуществом.`);
+                const acts = actsOf(box);
+                const adv = () => (near && ctx.adv === 1 ? { near: true } : {});
+                const mode = () => advSwitch({ on: ctx.adv || 0, by: near && ctx.adv === 1 ? [near] : [] }, (v) => { setMode(ctx, v); const m = mode(); sw.replaceWith(m); sw = m; });
+                let sw = mode();
+                acts.append(sw, flow);
+                atkStart(ctx, flow, x, a, adv);
                 return;
             }
             const out = el('div', 'ft-note');
@@ -703,13 +701,11 @@ function callBtn(ctx) {
         return null;
     const list = items.map((r) => (r.kind === 'spell' ? { kind: 'spell', rec: r.rec, sp: r.sp, cost: r.cost } : { kind: 'act', act: r.act, cost: r.cost }));
     return addBtn('Призвать', () => ctx.drawer.show({
-        title: 'Призвать', sub: 'заклинания и умения призыва', cls: 'ft-new',
+        title: 'Призвать', sub: 'чем позвать существо', cls: 'ft-new',
         body: (box) => {
-            const g = markPlace(el('div', 'ft-grid sm2-acts'), 'sum.call');
-            for (const c of list)
-                g.append(tile(ctx, c, () => callSheet(ctx, c)));
-            box.append(g);
-            requestAnimationFrame(() => wholeWords(g));
+            box.append(pickList('sum.call', list.map((c) => ({ el: tile(ctx, c, () => callSheet(ctx, c)), n: '', g: c.kind })), {
+                find: false, groups: [{ key: 'act', title: 'Умения' }, { key: 'spell', title: 'Заклинания' }],
+            }));
         },
     }), 'sm2-call');
 }
