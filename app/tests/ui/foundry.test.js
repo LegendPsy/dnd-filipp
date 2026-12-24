@@ -79,7 +79,8 @@ test('история бросков: бросок навыка попадает 
     t.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [at(260)] }));
   });
   await page.locator('.side-layer.is-open .side-r[data-skill="stealth"]').click();
-  // кубик летит сам; лёг — в окне броска кнопка «История»
+  // кубик летит от кнопки «Бросить»; лёг — в окне броска кнопка «История»
+  await page.locator('.r2-foot .r2-throw').click();
   await page.locator('.r2-res.is-shown').waitFor({ timeout: 15000 });
   await page.waitForFunction(() => !(/** @type {any} */ (window).APP_TRAY.busy));
   await page.locator('.r2-hist').click();
