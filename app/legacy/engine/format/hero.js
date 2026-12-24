@@ -297,7 +297,7 @@ function walkRaw(hero, rules, r) {
         }
     };
     const dueCount = (c, k, k0, appears, cls) => {
-        var _a, _b, _c, _d;
+        var _a, _b, _c, _d, _e, _f;
         if (c.opt && !opt(c.opt))
             return 0;
         if (k < k0)
@@ -311,7 +311,9 @@ function walkRaw(hero, rules, r) {
             const before = k > k0 ? (_c = safeEval(c.total, vars(cls, k - 1, Math.max(1, charLvl - 1)))) !== null && _c !== void 0 ? _c : 0 : 0;
             return Math.max(0, now - before);
         }
-        return k === k0 ? (_d = c.count) !== null && _d !== void 0 ? _d : 1 : 0;
+        if (c.multi !== undefined && cls && ((_e = (_d = b.lv) === null || _d === void 0 ? void 0 : _d[0]) === null || _e === void 0 ? void 0 : _e.cls) !== cls)
+            return k === k0 ? c.multi : 0;
+        return k === k0 ? (_f = c.count) !== null && _f !== void 0 ? _f : 1 : 0;
     };
     const meets = (p) => {
         var _a;
@@ -489,6 +491,8 @@ function walkRaw(hero, rules, r) {
                 return bad('— не ритуал');
             if (f.spells.atk && !s.atk)
                 return bad('— без броска атаки');
+            if (f.spells.time && s.time !== f.spells.time)
+                return bad('— накладывается не действием');
             const lv = f.spells.lvl;
             if (Array.isArray(lv) && !lv.includes(s.lvl))
                 return bad(`— круг ${s.lvl}, а нужен ${lv.join(' или ')}`);
@@ -742,6 +746,8 @@ function walkRaw(hero, rules, r) {
             if (!src)
                 continue;
             for (const [f, k0] of featuresAt(rules, src, k)) {
+                if (f.sole && owned.some((o) => o.f.sole === f.sole && o.f !== f))
+                    continue;
                 const appears = (src.levels[k] || []).includes(f.id);
                 if (k0 === k)
                     owned.push({ f, kind: src === cls ? (rules.common.get(f.id) === f ? 'common' : 'class') : 'subclass', id: f.id, cls: e.cls, k0 });

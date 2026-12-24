@@ -63,7 +63,7 @@ export const artificer = {
         },
         {
             id: 'artificer-tools', n: 'Инструменты ремесленника', en: 'Tool Proficiencies',
-            choose: [{ id: 'artificer-artisan-tool', n: 'Инструменты ремесленника', from: { tools: 'artisan' }, count: 1 }],
+            choose: [{ id: 'artificer-artisan-tool', n: 'Инструменты ремесленника', from: { tools: 'artisan' }, count: 1, multi: 0 }],
         },
         { id: 'artificer-firearms', n: 'Владение огнестрельным оружием', en: 'Optional Rule: Firearm Proficiency', note: 'только если мастер вводит огнестрельное оружие «Руководства мастера»; такого оружия в данных пока нет' },
         {
@@ -79,21 +79,20 @@ export const artificer = {
         { id: 'tool-expertise', n: 'Компетентность во владении инструментами', en: 'Tool Expertise', mods: tools.map((t) => ({ k: `tool.exp.${t.id}` })), note: 'ядро прибавляет только к инструментам, которыми владеете' },
         {
             id: 'flash-of-genius', n: 'Проблеск гениальности', en: 'Flash of Genius',
-            acts: [{ id: 'flash-of-genius', n: 'Проблеск гениальности', roll: 'max(1, mod.int)', hook: 'add-to-roll', cost: 'reaction', when: 'check-or-save', use: { n: 'max(1, mod.int)', on: 'long' }, range: 30, anyRoll: true, note: 'к броску прибавляется модификатор Интеллекта' }],
+            acts: [{ id: 'flash-of-genius', n: 'Проблеск гениальности', roll: 'mod.int', hook: 'add-to-roll', cost: 'reaction', when: 'check-or-save', use: { n: 'max(1, mod.int)', on: 'long' }, range: 30, anyRoll: true, note: 'к броску прибавляется модификатор Интеллекта' }],
         },
         { id: 'magic-item-adept', n: 'Эксперт в обращении с магическими предметами', en: 'Magic Item Adept', mods: [{ k: 'x.attune', v: 4 }], note: 'обычную и необычную волшебную вещь создаёте за четверть времени и половину золота' },
         {
             id: 'spell-storing-item', n: 'Хранящий заклинания предмет', en: 'Spell-Storing Item',
-            choose: [{ id: 'spell-storing-spell', n: 'Заклинание в хранилище', from: { spells: { lists: [ARTIFICER], lvl: [1, 2] } }, count: 1, swap: 'long' }],
-            res: [{ id: 'spell-storing-item', n: 'Хранящий заклинания предмет', max: 'max(2, 2 * mod.int)', on: 'long' }],
-            note: 'только заклинание со временем «действие»; вызывает любой держащий вещь, действием, вашими Сл и атакой; концентрация — на нём; новое сохранение стирает прежнее',
+            choose: [{ id: 'spell-storing-spell', n: 'Заклинание в хранилище', from: { spells: { lists: [ARTIFICER], lvl: [1, 2], time: 'action' } }, count: 1, swap: 'long', use: { n: 'max(2, 2 * mod.int)', on: 'long' } }],
+            note: 'накладывается из предмета без ячейки; вызывает любой держащий вещь, действием, вашими Сл и атакой; концентрация — на нём; новое сохранение стирает прежнее',
         },
         { id: 'magic-item-savant', n: 'Учёный по магическим предметам', en: 'Magic Item Savant', mods: [{ k: 'x.attune', v: 5 }], note: 'требования класса, расы, заклинания и уровня у волшебных вещей вас не касаются' },
         { id: 'magic-item-master', n: 'Мастер в обращении с магическими предметами', en: 'Magic Item Master', mods: [{ k: 'x.attune', v: 6 }] },
         {
             id: 'soul-of-artifice', n: 'Душа изобретения', en: 'Soul of Artifice',
             mods: [{ k: 'save.all', v: 'attuned' }],
-            acts: [{ id: 'soul-of-artifice', n: 'Душа изобретения: остаться на 1 хите', cost: 'reaction', when: 'zero', note: 'хиты опустились до 0, но вы не умерли сразу: снимите одно своё вливание — хиты 1 вместо 0' }],
+            acts: [{ id: 'soul-of-artifice', n: 'Душа изобретения: остаться на 1 хите', cost: 'reaction', when: 'zero', tgt: { self: 'only' }, heal: '1', cure: ['prone'], note: 'хиты опустились до 0, но вы не умерли сразу: хиты 1 вместо 0; одно своё вливание при этом кончается, снимите его сами' }],
         },
     ],
     sub: { n: 'Специальность изобретателя', at: 3 },

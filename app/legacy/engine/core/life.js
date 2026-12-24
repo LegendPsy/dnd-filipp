@@ -502,6 +502,9 @@ export function condAfter(c, before) {
             (c.out.dropped = c.out.dropped || []).push(it.uid);
         }
     }
+    for (const id of ['unconscious', 'incapacitated'])
+        if (now.has(id) && !before.has(id))
+            endOn(c, id);
     const hp = st.hp;
     if (hp && hp.cur > sh.hp.max)
         hp.cur = sh.hp.max;
@@ -663,7 +666,7 @@ export function concDrop(c) {
     breakConc(c, 'drop');
 }
 export function endOn(c, trigger, keep, idle) {
-    var _a, _b, _c, _d;
+    var _a, _b, _c, _d, _e, _f;
     for (const a of [...(c.st.act || [])]) {
         if (idle === null || idle === void 0 ? void 0 : idle.has(a.id))
             continue;
@@ -674,7 +677,11 @@ export function endOn(c, trigger, keep, idle) {
             a.opts = { ...(a.opts || {}), bare: true };
             c.dirty();
         }
-        const end = (_d = rec === null || rec === void 0 ? void 0 : rec.eff) === null || _d === void 0 ? void 0 : _d.end;
+        if (!((_d = a.opts) === null || _d === void 0 ? void 0 : _d.shot) && (((_e = rec === null || rec === void 0 ? void 0 : rec.eff) === null || _e === void 0 ? void 0 : _e.mods) || []).some((m) => m.once === 'attack' && trigger === 'attack')) {
+            a.opts = { ...(a.opts || {}), shot: true };
+            c.dirty();
+        }
+        const end = (_f = rec === null || rec === void 0 ? void 0 : rec.eff) === null || _f === void 0 ? void 0 : _f.end;
         const list = Array.isArray(end) ? end : end ? [end] : [];
         if (!list.includes(trigger))
             continue;

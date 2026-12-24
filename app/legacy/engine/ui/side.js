@@ -51,6 +51,8 @@ function modWords(m) {
         return 'к20 заменяется числом знамения';
     if (/^roll\.min\./.test(k))
         return `на к20 не меньше ${m.v}`;
+    if (/^total\.min\./.test(k))
+        return 'итог не меньше значения характеристики';
     if ((r = /^(save|check)\.(all|[a-z]+)$/.exec(k)))
         return `+${v} к ${r[1] === 'save' ? 'спасброскам' : 'проверкам'}${r[2] === 'all' ? '' : ab(r[2])}`;
     if (/^skill\./.test(k))

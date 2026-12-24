@@ -45,7 +45,7 @@ export const monk = {
         20: ['perfect-self'],
     },
     feats: [
-        { id: 'monk-unarmored-defense', n: 'Защита без доспехов', en: 'Unarmored Defense', mods: [{ k: 'ac.calc', v: '10 + mod.dex + mod.wis', if: UNARMORED }] },
+        { id: 'monk-unarmored-defense', n: 'Защита без доспехов', en: 'Unarmored Defense', sole: 'unarmored-defense', mods: [{ k: 'ac.calc', v: '10 + mod.dex + mod.wis', if: UNARMORED }] },
         {
             id: 'martial-arts', n: 'Боевые искусства', en: 'Martial Arts',
             mods: [{ k: 'martial.die', v: 'col.martial', if: UNARMORED }, { k: 'x.martial', v: 'col.martial' }],
@@ -53,7 +53,7 @@ export const monk = {
         },
         {
             id: 'monk-tool', n: 'Инструмент монаха', en: 'Tool Proficiency',
-            choose: [{ id: 'monk-tool-pick', n: 'Инструмент ремесленника или музыкальный инструмент', from: { tools: TOOLS_FROM }, count: 1 }],
+            choose: [{ id: 'monk-tool-pick', n: 'Инструмент ремесленника или музыкальный инструмент', from: { tools: TOOLS_FROM }, count: 1, multi: 0 }],
         },
         {
             id: 'ki', n: 'Ци', en: 'Ki',

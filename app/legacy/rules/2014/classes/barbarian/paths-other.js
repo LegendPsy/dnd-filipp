@@ -122,18 +122,18 @@ export const beast = {
             acts: [
                 {
                     id: 'beast-bite', n: 'Форма зверя: укус', cost: 'free', if: RAGING,
-                    eff: { id: 'beast-bite', dur: '1 min', end: 'zero', acts: [
+                    eff: { id: 'beast-bite', dur: '1 min', end: ['zero', 'unconscious'], acts: [
                             { id: 'bite', n: 'Укус', cost: 'action', atk: 'melee-weapon', reach: 5, dmg: [{ d: '1d8', t: 'pierce' }], note: 'раз в ход, если хитов меньше половины и укус нанёс урон, — лечитесь на бонус мастерства' },
                             { id: 'bite-heal', n: 'Укус лечит', cost: 'free', when: 'my-hit', if: 'hp:half & with:bite', use: { n: 1, on: 'turn' }, tgt: { self: 'only' }, heal: 'pb' },
                         ] },
                 },
                 {
                     id: 'beast-claws', n: 'Форма зверя: когти', cost: 'free', if: RAGING,
-                    eff: { id: 'beast-claws', dur: '1 min', end: 'zero', acts: [{ id: 'claws', n: 'Когти', cost: 'action', atk: 'melee-weapon', reach: 5, moreAtk: 1, dmg: [{ d: '1d6', t: 'slash' }], note: 'рука должна быть пуста; раз в ход в действии Атака — ещё одна атака когтями' }] },
+                    eff: { id: 'beast-claws', dur: '1 min', end: ['zero', 'unconscious'], acts: [{ id: 'claws', n: 'Когти', cost: 'action', atk: 'melee-weapon', reach: 5, moreAtk: 1, dmg: [{ d: '1d6', t: 'slash' }], note: 'рука должна быть пуста; раз в ход в действии Атака — ещё одна атака когтями' }] },
                 },
                 {
                     id: 'beast-tail', n: 'Форма зверя: хвост', cost: 'free', if: RAGING,
-                    eff: { id: 'beast-tail', dur: '1 min', end: 'zero', acts: [
+                    eff: { id: 'beast-tail', dur: '1 min', end: ['zero', 'unconscious'], acts: [
                             { id: 'tail', n: 'Хвост', cost: 'action', atk: 'melee-weapon', reach: 10, dmg: [{ d: '1d8', t: 'pierce' }], note: 'досягаемость' },
                             { id: 'tail-swipe', n: 'Взмах хвостом', cost: 'reaction', when: 'hit', roll: '1d8', note: 'видимый атакующий в 10 футах: выпавшее прибавляется к КД против этой атаки' },
                         ] },

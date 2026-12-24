@@ -2,6 +2,7 @@
 // Исходник: engine/ui/res-icons.js
 export const COLORS = ["#f0d2c4", "#8a4e3e", "#9a8cff", "#2a1d6e", "#8fe6ff", "#145a9e", "#e0e6f0", "#efe6d4", "#7a6f5c", "#e3e9f0", "#56657a", "#a8d8ff", "#8b1212", "#7af0dc", "#ffd36b", "#c08aff", "#7fb2ff", "#ffd88a", "#d8e0e8", "#9a5b12", "#7affd0", "#8fb8ff", "#f3e2b8", "#ff6a4a", "#ffffff", "#ff4a4a", "#11807a", "#cdd96a", "#4d6a1a", "#ff5a47", "#2b2626", "#c0f0ff", "#ff7a3a", "#2f7d32", "#ff8a4a", "#17904c", "#6fa0ff", "#ff8af0", "#8e9bb5", "#ffe14d", "#c0127a", "#8ad8ff", "#c8d0dc", "#f4f2ff", "#d6a57a", "#dde4f0", "#ff9ad8", "#ff5a3a", "#7a8070", "#ffd38a", "#ff5a5a", "#e0e8e8", "#9ab8ff", "#fff2b0", "#7ae0c0", "#5a6080", "#7a3a5a", "#8ee07a", "#ffd27a", "#a8f0d8", "#b8a8ff", "#ff7cc0", "#fff6d0", "#7affb0", "#3ad0e0", "#6a5aff", "#8a7ad8", "#b0b8c8", "#b0e36a", "#ff4a6a", "#a8b0a0", "#c8b8a0", "#e8e06a", "#8a93c9", "#fff06a", "#9aa88a", "#ff9bb5", "#ffb8e0", "#ff6a5a", "#c8a8ff", "#f4f1ff", "#c03a4a", "#8a6a3a", "#fff27a", "#ffe9a0", "#6fdc6f", "#ff9a6a", "#141836", "#7ae0a0", "#b8f04a", "#7ad8d8", "#c8a26a", "#ff8a6a", "#a8b8ff", "#8fd8ff", "#5a5470", "#f2f4f8", "#6a73a9", "#9fe8ff", "#9be05a", "#fff6e0", "#c4f6ff", "#1f8aa3", "#e2f8c4", "#78c45a"];
 export const ICON = {
+    "*|spell-storing-item": ["gem", 49, 19],
     "*|aberrant-dragonmark": ["gs_dragon_balls", 0, 1],
     "*|adept-of-the-black-robes": ["sr_robe_black", 0, 1],
     "*|adept-of-the-red-robes": ["sr_robe_red", 0, 1],
@@ -138,6 +139,7 @@ export const ICON = {
     "dispel-magic|drow-high-magic": ["gs_cancel", 0, 1],
     "divine-fury": ["gs_fire_punch", 53, 12],
     "divine-intervention": ["gSun", 24, 16],
+    "divine-intervention-sure": ["gSun", 24, 16],
     "divine-sense": ["eyeRays", 24, 38],
     "draconic-presence": ["gs_dragon_spiral", 22, 23],
     "drake-companion": ["gs_wyvern", 27, 54],
@@ -376,7 +378,6 @@ export const ICON = {
     "speak-with-plants|primal-awareness": ["gs_flower_emblem", 27, 28],
     "spell-bombardment": ["gs_fire_zone", 35, 40],
     "spell-refueling": ["gs_ring", 49, 19],
-    "spell-storing-item": ["gem", 49, 19],
     "spell-thief": ["gs_robber_hand", 73, 94],
     "spike-growth|child-of-the-wood": ["gs_thorny_vine", 7, 8],
     "spirit-projection": ["gs_floating_ghost", 70, 3],

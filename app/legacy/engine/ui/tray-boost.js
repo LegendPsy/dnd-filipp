@@ -596,6 +596,8 @@ export function payWords(def, sh, own) {
         out.push('1 использование');
     for (const p of def.pay || []) {
         const n = typeof p.n === 'number' ? p.n : typeof p.charges === 'number' ? p.charges : typeof p.hp === 'number' ? p.hp : undefined;
+        if (p.soft)
+            continue;
         if (p.res && !Array.isArray(p.res)) {
             const r = (_c = sh.res) === null || _c === void 0 ? void 0 : _c[p.res];
             if (r === null || r === void 0 ? void 0 : r.free)

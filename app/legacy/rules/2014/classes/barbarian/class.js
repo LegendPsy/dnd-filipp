@@ -43,7 +43,7 @@ export const barbarian = {
             acts: [{
                     id: 'rage', n: 'Ярость', cost: 'bonus', if: 'turn:own', use: { n: 'col.rages', on: 'long' },
                     eff: {
-                        id: 'rage', dur: '1 min', end: 'zero',
+                        id: 'rage', dur: '1 min', end: ['zero', 'unconscious'],
                         mods: [
                             { k: 'adv.check-str', if: NO_HEAVY },
                             { k: 'adv.save-str', if: NO_HEAVY },
@@ -59,7 +59,7 @@ export const barbarian = {
                 }],
             mods: [{ k: 'free.rage', at: 20 }],
         },
-        { id: 'unarmored-defense', n: 'Защита без доспехов', en: 'Unarmored Defense', mods: [{ k: 'ac.calc', v: '10 + mod.dex + mod.con', if: 'armor:none' }] },
+        { id: 'unarmored-defense', n: 'Защита без доспехов', en: 'Unarmored Defense', sole: 'unarmored-defense', mods: [{ k: 'ac.calc', v: '10 + mod.dex + mod.con', if: 'armor:none' }] },
         {
             id: 'reckless-attack', n: 'Безрассудная атака', en: 'Reckless Attack',
             acts: [{
@@ -95,7 +95,7 @@ export const barbarian = {
                 }],
         },
         { id: 'persistent-rage', n: 'Непрерывная ярость', en: 'Persistent Rage', note: 'Ярость не кончается от хода без атак и урона' },
-        { id: 'indomitable-might', n: 'Неукротимая мощь', en: 'Indomitable Might', note: 'итог проверки Силы не меньше значения Силы' },
+        { id: 'indomitable-might', n: 'Неукротимая мощь', en: 'Indomitable Might', mods: [{ k: 'total.min.check-str', v: 'score.str' }], note: 'итог проверки Силы не меньше значения Силы' },
         {
             id: 'primal-champion', n: 'Дикий чемпион', en: 'Primal Champion',
             mods: [{ k: 'ab.str', v: 4 }, { k: 'ab.con', v: 4 }, { k: 'ab.str.cap', v: 24 }, { k: 'ab.con.cap', v: 24 }],

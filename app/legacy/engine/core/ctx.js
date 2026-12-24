@@ -148,7 +148,7 @@ export class Ctx {
             crit: e.crit || undefined, fumble: e.fumble || undefined, tags: e.tags, id: e.id, of: e.of, re: re || undefined,
             fail: e.fail || undefined, ok: e.ok, dc: e.dc, plus: (_a = e.plus) === null || _a === void 0 ? void 0 : _a.map((x) => ({ ...x })),
             parts: (_b = e.parts) === null || _b === void 0 ? void 0 : _b.map((x) => ({ ...x })), why: e.why ? structuredClone(e.why) : undefined,
-            min: e.min || undefined, luck: e.luck || undefined, fate: e.fate || undefined, max: e.max || undefined,
+            min: e.min || undefined, low: e.low || undefined, luck: e.luck || undefined, fate: e.fate || undefined, max: e.max || undefined,
             sum: e.sum || undefined,
         });
     }
@@ -177,7 +177,7 @@ export class Ctx {
             const r = fate ? { dice: [fate.opts.v] } : rollD20({ adv, min: info.min, reroll1: info.reroll1 }, this.src);
             const plus = this.plusDice(info.dice);
             const add = plus.reduce((s, x) => s + (x.neg ? -x.v : x.v), 0);
-            e = { kind, dice: r.dice.map((v) => ({ d: 20, v })), mod: mod + add, adv: fate ? 0 : adv, min: info.min || undefined, crit20: info.crit, of: o.of, tags: o.tags, dc: o.dc };
+            e = { kind, dice: r.dice.map((v) => ({ d: 20, v })), mod: mod + add, adv: fate ? 0 : adv, min: info.min || undefined, ...(info.low ? { low: info.low } : {}), crit20: info.crit, of: o.of, tags: o.tags, dc: o.dc };
             e.parts = partsOf(sh, q, info, o, mod);
             const why = whyOf(info, o);
             if (why)
@@ -307,8 +307,10 @@ export class Ctx {
         return !!this.st.turn;
     }
     spend(time, o = {}) {
+        const lies = !!o.zero && time === 'reaction' && (this.st.cond || []).some((x) => x.id === 'unconscious' && x.src === 'zero')
+            && !(this.st.cond || []).some((x) => { var _a, _b; return x.src !== 'zero' && ((_b = (_a = this.rules.conditions.get(x.id)) === null || _a === void 0 ? void 0 : _a.implies) === null || _b === void 0 ? void 0 : _b.includes('incapacitated')); });
         if (!this.fight) {
-            if (time === 'action' || time === 'bonus' || time === 'reaction') {
+            if ((time === 'action' || time === 'bonus' || time === 'reaction') && !lies) {
                 const sh = this.sheet();
                 if ((time === 'reaction' ? sh.no.reaction : sh.no.action))
                     this.no('incapacitated', `Сейчас нельзя ${time === 'reaction' ? 'реагировать' : 'действовать'}: ${condWhy(sh)}. Снимите состояние, когда оно закончится`, { go: 'cond' });
@@ -330,7 +332,7 @@ export class Ctx {
                 this.no('not-my-turn', 'Сейчас ход другого. Нажмите «Мой ход», когда очередь дойдёт до вас', { go: 'turn.start' });
         }
         else if (time === 'reaction') {
-            if (sh.no.reaction)
+            if (sh.no.reaction && !lies)
                 this.no('incapacitated', `Сейчас нельзя реагировать: ${condWhy(sh)}`, { go: 'cond' });
         }
         else {
@@ -396,6 +398,7 @@ function whyOf(info, o) {
     return Object.keys(out).length ? out : undefined;
 }
 export function d20Total(e) {
+    var _a;
     const vals = e.dice.map((x) => x.v);
     const taken = e.luck && Number.isInteger(e.take) && e.take >= 0 && e.take < vals.length;
     if (!taken)
@@ -410,7 +413,7 @@ export function d20Total(e) {
     });
     e.nat = pick;
     const kept = e.min && pick < e.min ? e.min : pick;
-    e.total = kept + e.mod;
+    e.total = Math.max(kept + e.mod, (_a = e.low) !== null && _a !== void 0 ? _a : -Infinity);
     e.crit = e.crit20 !== undefined && pick >= e.crit20 ? true : undefined;
     e.fumble = pick === 1 ? true : undefined;
     if (e.dc !== undefined)

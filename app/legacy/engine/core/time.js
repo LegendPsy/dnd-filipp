@@ -241,6 +241,12 @@ export function restShort(c, cmd) {
         healBy(c, healed);
         c.out.rested = { hd: want, healed };
     }
+    const less = st.exh ? sh.exhShort : 0;
+    if (less) {
+        st.exh = Math.max(0, st.exh - less);
+        c.emit('exh', { n: st.exh });
+        c.dirty();
+    }
     recharge(c, ['short', 'rest-short']);
     openModes(c, ['short']);
     c.emit('rest', { kind: 'short' });

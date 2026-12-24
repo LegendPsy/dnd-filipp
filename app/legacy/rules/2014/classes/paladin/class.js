@@ -45,14 +45,14 @@ export const paladin = {
             res: [{ id: 'lay-on-hands', n: 'Запас наложения рук', max: '5 * clvl', on: 'long' }],
             acts: [
                 { id: 'lay-on-hands-heal', n: 'Наложение рук: лечение', cost: 'action', range: 'touch', tgt: { n: 1, self: true }, pay: [{ res: 'lay-on-hands', n: 'n', min: 1, max: '5 * clvl' }], heal: 'n', note: 'сколько хитов вылечить — столько уходит из запаса; не действует на нежить и конструктов' },
-                { id: 'lay-on-hands-cure', n: 'Наложение рук: болезнь или яд', cost: 'action', range: 'touch', tgt: { n: 1, self: true }, pay: [{ res: 'lay-on-hands', n: 'n', min: 5, max: '5 * clvl' }], cure: ['poisoned'], note: 'по 5 из запаса на каждую болезнь или каждый яд, все тем же действием; не действует на нежить и конструктов' },
+                { id: 'lay-on-hands-cure', n: 'Наложение рук: болезнь или яд', cost: 'action', range: 'touch', tgt: { n: 1, self: true }, pay: [{ res: 'lay-on-hands', n: 'n', min: 5, step: 5, max: '5 * clvl' }], cure: ['poisoned'], note: 'по 5 из запаса на каждую болезнь или каждый яд, все тем же действием; не действует на нежить и конструктов' },
             ],
         },
         {
             id: 'divine-smite', n: 'Божественная кара', en: 'Divine Smite',
             acts: [
-                { id: 'divine-smite', n: 'Божественная кара', cost: 'free', when: 'my-hit', if: 'atk:melee & atk:weapon', pay: [{ slot: 1 }], dmg: [{ d: '(min(slot, 4) + 1)d8', t: 'rad' }], note: 'после попадания рукопашной атакой оружием по существу' },
-                { id: 'divine-smite-undead', n: 'Божественная кара по нежити или исчадию', cost: 'free', when: 'my-hit', if: 'atk:melee & atk:weapon & target:undead|fiend', pay: [{ slot: 1 }], dmg: [{ d: '(min(slot, 4) + 2)d8', t: 'rad' }], note: 'после попадания рукопашной атакой оружием по нежити или исчадию' },
+                { id: 'divine-smite', n: 'Божественная кара', cost: 'free', when: 'my-hit', if: 'atk:melee & atk:weapon & !atk:unarmed', pay: [{ slot: 1 }], dmg: [{ d: '(min(slot, 4) + 1)d8', t: 'rad' }], note: 'после попадания рукопашной атакой оружием по существу' },
+                { id: 'divine-smite-undead', n: 'Божественная кара по нежити или исчадию', cost: 'free', when: 'my-hit', if: 'atk:melee & atk:weapon & !atk:unarmed & target:undead|fiend', pay: [{ slot: 1 }], dmg: [{ d: '(min(slot, 4) + 2)d8', t: 'rad' }], note: 'после попадания рукопашной атакой оружием по нежити или исчадию' },
             ],
         },
         {
@@ -91,7 +91,7 @@ export const paladin = {
         },
         {
             id: 'improved-divine-smite', n: 'Улучшенная божественная кара', en: 'Improved Divine Smite',
-            acts: [{ id: 'improved-divine-smite', n: 'Улучшенная божественная кара', cost: 'auto', when: 'my-hit', if: 'atk:melee & atk:weapon', dmg: [{ d: '1d8', t: 'rad' }], note: 'каждое попадание рукопашным оружием по существу, вместе с Божественной карой тоже' }],
+            acts: [{ id: 'improved-divine-smite', n: 'Улучшенная божественная кара', cost: 'auto', when: 'my-hit', if: 'atk:melee & atk:weapon & !atk:unarmed', dmg: [{ d: '1d8', t: 'rad' }], note: 'каждое попадание рукопашным оружием по существу, вместе с Божественной карой тоже' }],
         },
         {
             id: 'cleansing-touch', n: 'Очищающее касание', en: 'Cleansing Touch',

@@ -137,6 +137,10 @@ export function rollInfo(sheet, q) {
     for (const h of on)
         if (h.k.startsWith('roll.min.'))
             min = Math.max(min, sheet.valueOf(h));
+    let low = 0;
+    for (const k of keys)
+        for (const e of bag.get(`total.min.${k}`, ctx, sheet.hpOk))
+            low = Math.max(low, sheet.valueOf(e));
     const luck = keys.some((k) => bag.get(`luck.${k}`, ctx, sheet.hpOk).length > 0);
     const fate = keys.some((k) => bag.get(`fate.${k}`, ctx, sheet.hpOk).length > 0);
     return {
@@ -152,6 +156,7 @@ export function rollInfo(sheet, q) {
         yes: on,
         fail,
         min,
+        low,
         reroll1: !!((_k = sheet.flags) === null || _k === void 0 ? void 0 : _k.reroll1),
         crit: q.kind === 'attack' ? (_m = (_l = q.attack) === null || _l === void 0 ? void 0 : _l.crit) !== null && _m !== void 0 ? _m : sheet.crit : 20,
     };

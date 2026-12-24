@@ -224,7 +224,7 @@ export function leveler(rules) {
                 .filter((s) => !sp.ids || sp.ids.includes(s.id))
                 .filter((s) => { var _a, _b; return !sp.lists || more.has(s.id) || ((_a = s.lists) === null || _a === void 0 ? void 0 : _a.some((l) => lists.has(l))) || (tce && ((_b = s.listsOpt) === null || _b === void 0 ? void 0 : _b.some((l) => lists.has(l)))); })
                 .filter((s) => !sp.school || sp.school.includes(s.school))
-                .filter((s) => (!sp.ritual || s.ritual) && (!sp.atk || s.atk))
+                .filter((s) => (!sp.ritual || s.ritual) && (!sp.atk || s.atk) && (!sp.time || s.time === sp.time))
                 .sort((a, b) => a.lvl - b.lvl || String(a.n).localeCompare(String(b.n), 'ru'))
                 .map((s) => ({ id: s.id, n: s.n, lvl: s.lvl }));
         }

@@ -108,9 +108,11 @@ function pay(c, list, o) {
             n = o.opts.n;
             const max = p.max === undefined ? undefined : c.num(p.max, o.owner, {});
             if (!Number.isInteger(n))
-                c.no('need', 'Сколько потратить?', { need: { field: 'n', n: 'Сколько потратить', from: range((_f = p.min) !== null && _f !== void 0 ? _f : 1, max !== null && max !== void 0 ? max : 20) } });
+                c.no('need', 'Сколько потратить?', { need: { field: 'n', n: 'Сколько потратить', from: range((_f = p.min) !== null && _f !== void 0 ? _f : 1, max !== null && max !== void 0 ? max : 20).filter((v) => !p.step || (v % p.step === 0 && v <= 12 * p.step)) } });
             if ((p.min !== undefined && n < p.min) || (max !== undefined && n > max))
                 c.no('bad', `Можно потратить от ${(_g = p.min) !== null && _g !== void 0 ? _g : 1} до ${max}`);
+            if (p.step && n % p.step)
+                c.no('bad', `Тратится по ${p.step}: ${p.step}, ${2 * p.step}, ${3 * p.step} и так далее`);
             paid.n = n;
         }
         else if (amt !== undefined)
@@ -121,6 +123,8 @@ function pay(c, list, o) {
             if ((r === null || r === void 0 ? void 0 : r.die) !== undefined)
                 paid.die = r.die;
             if (r === null || r === void 0 ? void 0 : r.free)
+                continue;
+            if (p.soft && (!r || r.left < n))
                 continue;
             if (!r || r.left < n)
                 c.no('no-res', `Не хватает: «${(_j = r === null || r === void 0 ? void 0 : r.n) !== null && _j !== void 0 ? _j : id}» осталось ${(_k = r === null || r === void 0 ? void 0 : r.left) !== null && _k !== void 0 ? _k : 0}, нужно ${n}. Вернётся: ${onText(r === null || r === void 0 ? void 0 : r.on)}`, { go: onGo(r === null || r === void 0 ? void 0 : r.on) });
@@ -2468,7 +2472,7 @@ export function rerollFits(c, id, e) {
     return null;
 }
 export function use(c, cmd) {
-    var _b, _c, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _y, _z, _0, _1, _2, _3, _4, _5, _6, _7, _8, _9, _10, _11, _12, _13, _14, _15, _16, _17, _18, _19, _20, _21, _22, _23, _24, _25, _26, _27, _28, _29, _30, _31;
+    var _b, _c, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _y, _z, _0, _1, _2, _3, _4, _5, _6, _7, _8, _9, _10, _11, _12, _13, _14, _15, _16, _17, _18, _19, _20, _21, _22, _23, _24, _25, _26, _27, _28, _29, _30, _31, _32;
     if (cmd.mode === 'dmg') {
         blowDmg(c, cmd);
         return;
@@ -2582,14 +2586,14 @@ export function use(c, cmd) {
     if (sameBonus)
         delete st.turn.used.mode;
     else if (!(asAtk && raw.cost === 'action'))
-        c.spend(cost);
+        c.spend(cost, { zero: ([]).concat((_5 = raw.when) !== null && _5 !== void 0 ? _5 : []).includes('zero') });
     if (raw.use && !alt) {
         const r = sh.res[raw.id];
         if (!r || r.left <= 0) {
             const or = raw.payAlt ? `. Или заплатите другим: ${payText(c, raw.payAlt)}` : '';
-            c.no('used', `«${name}» уже использовано. Вернётся: ${onText((_5 = r === null || r === void 0 ? void 0 : r.on) !== null && _5 !== void 0 ? _5 : raw.use.on)}${or}`, { go: onGo((_6 = r === null || r === void 0 ? void 0 : r.on) !== null && _6 !== void 0 ? _6 : raw.use.on) });
+            c.no('used', `«${name}» уже использовано. Вернётся: ${onText((_6 = r === null || r === void 0 ? void 0 : r.on) !== null && _6 !== void 0 ? _6 : raw.use.on)}${or}`, { go: onGo((_7 = r === null || r === void 0 ? void 0 : r.on) !== null && _7 !== void 0 ? _7 : raw.use.on) });
         }
-        st.res = { ...(st.res || {}), [raw.id]: (((_7 = st.res) === null || _7 === void 0 ? void 0 : _7[raw.id]) || 0) + 1 };
+        st.res = { ...(st.res || {}), [raw.id]: (((_8 = st.res) === null || _8 === void 0 ? void 0 : _8[raw.id]) || 0) + 1 };
         c.emit('res.spend', { res: raw.id, n: 1 });
     }
     if (view === null || view === void 0 ? void 0 : view.recharge)
@@ -2606,13 +2610,13 @@ export function use(c, cmd) {
         c.out.grant = { ...u.grant };
     }
     const dieRes = [...(raw.pay || []), ...(raw.payAlt || [])].map((p) => { var _b; return [].concat((_b = p.res) !== null && _b !== void 0 ? _b : []); }).flat().find((id) => { var _b; return ((_b = sh.res[id]) === null || _b === void 0 ? void 0 : _b.die) !== undefined; });
-    const more = { slot: (_10 = (_9 = (_8 = paid.slot) !== null && _8 !== void 0 ? _8 : opts.slot) !== null && _9 !== void 0 ? _9 : pool === null || pool === void 0 ? void 0 : pool.slot) !== null && _10 !== void 0 ? _10 : 0, n: (_12 = (_11 = paid.n) !== null && _11 !== void 0 ? _11 : opts.n) !== null && _12 !== void 0 ? _12 : 0, die: (_13 = paid.die) !== null && _13 !== void 0 ? _13 : (dieRes ? sh.res[dieRes].die : 0) };
+    const more = { slot: (_11 = (_10 = (_9 = paid.slot) !== null && _9 !== void 0 ? _9 : opts.slot) !== null && _10 !== void 0 ? _10 : pool === null || pool === void 0 ? void 0 : pool.slot) !== null && _11 !== void 0 ? _11 : 0, n: (_13 = (_12 = paid.n) !== null && _12 !== void 0 ? _12 : opts.n) !== null && _13 !== void 0 ? _13 : 0, die: (_14 = paid.die) !== null && _14 !== void 0 ? _14 : (dieRes ? sh.res[dieRes].die : 0) };
     if (raw.then && c.fight) {
         const u = (st.turn.used = st.turn.used || {});
         u.again = { with: raw.then, n: 1 };
         c.out.then = raw.then;
     }
-    if (((_14 = raw.grant) === null || _14 === void 0 ? void 0 : _14.dmg) && c.fight && ((_16 = (_15 = st.turn.used) === null || _15 === void 0 ? void 0 : _15.grant) === null || _16 === void 0 ? void 0 : _16.by) === raw.id)
+    if (((_15 = raw.grant) === null || _15 === void 0 ? void 0 : _15.dmg) && c.fight && ((_17 = (_16 = st.turn.used) === null || _16 === void 0 ? void 0 : _16.grant) === null || _17 === void 0 ? void 0 : _17.by) === raw.id)
         st.turn.used.grant.dmg = { d: raw.grant.dmg, owner, more };
     const rolls = [];
     const blow = !!raw.atk && raw.hit !== undefined && !asAtk;
@@ -2624,7 +2628,7 @@ export function use(c, cmd) {
     if (blow) {
         const range = raw.atk.startsWith('melee') ? 'melee' : 'ranged';
         const abs = [...new Set([...String(raw.hit).matchAll(/\bmod\.(str|dex|con|int|wis|cha)\b/g)].map((m) => m[1]))];
-        const row = { kind: 'item', with: raw.id, range, hit: c.num(raw.hit, owner, more), crit: Math.min((_17 = raw.critAt) !== null && _17 !== void 0 ? _17 : 20, raw.atk.endsWith('-spell') ? (_18 = sh.critSpell) !== null && _18 !== void 0 ? _18 : 20 : sh.crit), ...(abs.length === 1 ? { ab: abs[0] } : {}), ...(/\bpb\b/.test(String(raw.hit)) ? { prof: true } : {}) };
+        const row = { kind: 'item', with: raw.id, range, hit: c.num(raw.hit, owner, more), crit: Math.min((_18 = raw.critAt) !== null && _18 !== void 0 ? _18 : 20, raw.atk.endsWith('-spell') ? (_19 = sh.critSpell) !== null && _19 !== void 0 ? _19 : 20 : sh.crit), ...(abs.length === 1 ? { ab: abs[0] } : {}), ...(/\bpb\b/.test(String(raw.hit)) ? { prof: true } : {}) };
         for (let i = 0; i < atkN; i++) {
             const e = c.d20({ kind: 'attack', attack: row }, { of: raw.id, yes: cmd.yes, ...(byStep ? advFrom(c, i ? { adv: cmd.adv } : cmd) : { adv: opts.adv }) });
             rolls.push(e.id);
@@ -2636,24 +2640,24 @@ export function use(c, cmd) {
                 (c.out.attacks = c.out.attacks || []).push(one);
         }
         if (byStep)
-            st.blow = { act: raw.id, n: atkN, more, ...(typeof ((_19 = opts.type) !== null && _19 !== void 0 ? _19 : (_20 = pool === null || pool === void 0 ? void 0 : pool.opts) === null || _20 === void 0 ? void 0 : _20.type) === 'string' ? { type: (_21 = opts.type) !== null && _21 !== void 0 ? _21 : pool.opts.type } : {}) };
+            st.blow = { act: raw.id, n: atkN, more, ...(typeof ((_20 = opts.type) !== null && _20 !== void 0 ? _20 : (_21 = pool === null || pool === void 0 ? void 0 : pool.opts) === null || _21 === void 0 ? void 0 : _21.type) === 'string' ? { type: (_22 = opts.type) !== null && _22 !== void 0 ? _22 : pool.opts.type } : {}) };
     }
     if (raw.heal) {
         const e = c.dice(raw.heal, { kind: 'heal', of: raw.id, owner, more });
         if (raw.healMin !== undefined && e.total < raw.healMin)
             e.total = raw.healMin;
         rolls.push(e.id);
-        const selfHeal = ((_22 = raw.tgt) === null || _22 === void 0 ? void 0 : _22.self) === 'only' || !!opts.self;
+        const selfHeal = ((_23 = raw.tgt) === null || _23 === void 0 ? void 0 : _23.self) === 'only' || !!opts.self;
         if (selfHeal)
             healBy(c, e.total);
         if (uAllies.length)
             c.out.allyHeal = uAllies.map((id) => ({ ally: id, n: healAlly(c, id, e.total) }));
-        healTo(e, selfHeal ? (_23 = c.out.healed) !== null && _23 !== void 0 ? _23 : 0 : undefined, c.out.allyHeal);
+        healTo(e, selfHeal ? (_24 = c.out.healed) !== null && _24 !== void 0 ? _24 : 0 : undefined, c.out.allyHeal);
     }
     if (raw.thp) {
         const e = c.dice(raw.thp, { kind: 'thp', of: raw.id, owner, more });
         rolls.push(e.id);
-        if (((_24 = raw.tgt) === null || _24 === void 0 ? void 0 : _24.self) === 'only' || opts.self)
+        if (((_25 = raw.tgt) === null || _25 === void 0 ? void 0 : _25.self) === 'only' || opts.self)
             tempBy(c, e.total);
         for (const id of uAllies)
             tempAlly(c, id, e.total);
@@ -2662,9 +2666,9 @@ export function use(c, cmd) {
         for (let i = 0; i < atkN; i++)
             for (const [k, d] of (raw.dmg || []).entries()) {
                 let t = typeOf(d, k);
-                if (t === 'weapon' && ((_25 = c.hit) === null || _25 === void 0 ? void 0 : _25.t))
+                if (t === 'weapon' && ((_26 = c.hit) === null || _26 === void 0 ? void 0 : _26.t))
                     t = c.hit.t;
-                const cr = ((_26 = c.hit) === null || _26 === void 0 ? void 0 : _26.crit) || crits[i];
+                const cr = ((_27 = c.hit) === null || _27 === void 0 ? void 0 : _27.crit) || crits[i];
                 rolls.push(c.dice(cr && d.crit ? d.crit : d.d, { kind: 'dmg', of: raw.id, tags: t ? [t] : undefined, owner, more, crit: (cr && !d.crit && !d.apart) || undefined }).id);
             }
     if (raw.roll && !byStep)
@@ -2673,7 +2677,7 @@ export function use(c, cmd) {
         c.out.allyCured = uAllies.map((id) => ({ ally: id, ids: cureAlly(c, id, raw.cure) }));
     else if (raw.cure)
         c.out.cured = cureConds(c, raw.cure);
-    if (pool && /\(n\)/.test(String((_27 = raw.roll) !== null && _27 !== void 0 ? _27 : ''))) {
+    if (pool && /\(n\)/.test(String((_28 = raw.roll) !== null && _28 !== void 0 ? _28 : ''))) {
         pool.opts = { ...pool.opts, n: pool.opts.n - opts.n };
         c.out.left = pool.opts.n;
         if (pool.opts.n <= 0)
@@ -2695,7 +2699,7 @@ export function use(c, cmd) {
         if (r.eff.cap)
             capEff(c, r, owner, more);
         if (r.eff.att && opts.self === true && !(c.st.act || []).some((a) => { var _b; return a.id === r.id && ((_b = a.opts) === null || _b === void 0 ? void 0 : _b.self) === true; })) {
-            const max = Math.max(3, (_29 = (_28 = c.sheet().x) === null || _28 === void 0 ? void 0 : _28.attune) !== null && _29 !== void 0 ? _29 : 0);
+            const max = Math.max(3, (_30 = (_29 = c.sheet().x) === null || _29 === void 0 ? void 0 : _29.attune) !== null && _30 !== void 0 ? _30 : 0);
             if (attunedCount(c.h, c.rules) >= max)
                 c.no('three', `Настроено уже ${max} вещей: этой вещи нужна настройка. Снимите настройку с одной вещи или отдайте эту вещь союзнику`, { go: 'bag' });
         }
@@ -2720,7 +2724,7 @@ export function use(c, cmd) {
         addAct(c, { id: r.id, src: basic ? 'basic' : (view === null || view === void 0 ? void 0 : view.item) ? 'item' : 'act', left, conc: r.eff.conc || undefined, opts: Object.keys(o2).length ? o2 : undefined });
     }
     if (sumPlan)
-        summonCast(c, raw.summon, sumPlan, raw.id, owner, more, { cls: (_30 = view === null || view === void 0 ? void 0 : view.src) === null || _30 === void 0 ? void 0 : _30.cls });
+        summonCast(c, raw.summon, sumPlan, raw.id, owner, more, { cls: (_31 = view === null || view === void 0 ? void 0 : view.src) === null || _31 === void 0 ? void 0 : _31.cls });
     if ((raw.alter || []).some((a) => a.k === 'heal.reroll'))
         rerollHeal(c, opts);
     if (raw.form)
@@ -2735,7 +2739,7 @@ export function use(c, cmd) {
         scrollRun(c, raw, scroll, view, opts, said);
     if (stored)
         storeRun(c, raw, stored, view, opts, said);
-    (_31 = hook === null || hook === void 0 ? void 0 : hook.run) === null || _31 === void 0 ? void 0 : _31.call(hook, c, raw, opts, paid);
+    (_32 = hook === null || hook === void 0 ? void 0 : hook.run) === null || _32 === void 0 ? void 0 : _32.call(hook, c, raw, opts, paid);
     if (raw.next && pool)
         spendCharge(c, pool);
     if (c.lastOf) {

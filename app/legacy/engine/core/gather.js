@@ -84,7 +84,7 @@ export function castWays(sh, rules, id) {
     }
     return out;
 }
-const ROLL_MOD = /^(adv|dis|noadv)\.|^roll\.min\.|^(save|check|skill)\.|^init$/;
+const ROLL_MOD = /^(adv|dis|noadv)\.|^(roll|total)\.min\.|^(save|check|skill)\.|^init$/;
 const NOT_ROLL = /^(save|check|skill)\.(prof|exp|or|half|fail)/;
 export function keyFits(k, q, keys) {
     var _a;
@@ -93,7 +93,7 @@ export function keyFits(k, q, keys) {
     let m = /^(?:adv|dis|noadv)\.(.+)$/.exec(k);
     if (m)
         return keys.includes(m[1]);
-    m = /^roll\.min\.(.+)$/.exec(k);
+    m = /^(?:roll|total)\.min\.(.+)$/.exec(k);
     if (m)
         return keys.includes(m[1]);
     if (k === 'init')

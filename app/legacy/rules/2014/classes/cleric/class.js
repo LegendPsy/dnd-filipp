@@ -69,9 +69,10 @@ export const cleric = {
         },
         {
             id: 'divine-intervention', n: 'Божественное вмешательство', en: 'Divine Intervention',
-            acts: [{ id: 'divine-intervention', n: 'Божественное вмешательство', cost: 'action', use: { n: 1, on: 'long' }, roll: '1d100', note: 'успех, если выпало не больше уровня жреца; после успеха — снова только через 7 дней (поставь ресурс вручную); с 20 уровня успех без броска' }],
+            acts: [{ id: 'divine-intervention', n: 'Божественное вмешательство', cost: 'action', till: 19, use: { n: 1, on: 'long' }, roll: '1d100', note: 'успех, если выпало не больше уровня жреца; после успеха — снова только через 7 дней (поставь ресурс вручную)' }],
         },
-        { id: 'divine-intervention-improvement', n: 'Улучшенное божественное вмешательство', en: 'Divine Intervention Improvement', note: 'вмешательство удаётся само, без броска к100' },
+        { id: 'divine-intervention-improvement', n: 'Улучшенное божественное вмешательство', en: 'Divine Intervention Improvement',
+            acts: [{ id: 'divine-intervention-sure', n: 'Божественное вмешательство', cost: 'action', use: { n: 1, on: 'long' }, note: 'удаётся само, без броска к100; снова только через 7 дней (поставь ресурс вручную)' }] },
     ],
     sub: { n: 'Божественный домен', at: 1 },
 };

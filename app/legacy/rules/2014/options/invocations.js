@@ -106,7 +106,7 @@ export const invocations = [
         lvl: 5,
         acts: [{
                 id: 'tomb-of-levistus', n: 'Гробница Левистуса', cost: 'reaction', when: 'damage', use: { n: 1, on: 'short' }, tgt: { self: 'only' }, thp: '10 * lvl.warlock',
-                eff: { id: 'tomb-of-levistus', dur: 'special', end: 'turn-end', mods: [{ k: 'vuln.fire' }, { k: 'speed.walk', v: 0 }], cond: ['incapacitated'] },
+                eff: { id: 'tomb-of-levistus', dur: 'special', end: 'turn-end', mods: [{ k: 'vuln.fire' }, { k: 'speed.mul', v: 0 }], cond: ['incapacitated'] },
                 note: 'временные хиты принимают урон, вызвавший реакцию; лёд тает в конце вашего следующего хода, с ним уходят уязвимость, неподвижность, недееспособность и остаток временных хитов',
             }],
     }),
@@ -134,7 +134,7 @@ export const invocations = [
     }),
     tce('rebuke-of-the-talisman', 'Возмездие талисмана', 'Rebuke of the Talisman', {
         pre: TALISMAN,
-        acts: [{ id: 'rebuke-of-the-talisman', n: 'Возмездие талисмана', cost: 'reaction', when: 'ally-hit', range: 30, dmg: [{ d: 'pb', t: 'psy' }], note: 'по носящему талисман попал видимый вами атакующий в 30 футах: урон ему и толчок до 10 футов от носящего' }],
+        acts: [{ id: 'rebuke-of-the-talisman', n: 'Возмездие талисмана', cost: 'reaction', when: ['hit', 'ally-hit'], range: 30, dmg: [{ d: 'pb', t: 'psy' }], note: 'по носящему талисман попал видимый вами атакующий в 30 футах: урон ему и толчок до 10 футов от носящего' }],
     }),
     tce('undying-servitude', 'Бессмертное служение', 'Undying Servitude', { lvl: 5, spells: [onceFree('animate-dead')] }),
 ];
