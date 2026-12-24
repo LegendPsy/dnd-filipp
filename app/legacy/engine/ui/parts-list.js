@@ -20,6 +20,8 @@ export const CATALOG = [
     { code: 'КН-25', n: 'Кубик на главной', parts: { 'emblem': 'home.js' } },
     { code: 'КН-26', n: 'Удалить героя с полки', parts: { 'home-del': 'home.js' } },
     { code: 'КН-27', n: 'Кубик на поле броска', parts: { 'r2-die': 'roll2.js' } },
+    { code: 'КН-28', n: 'Звезда вдохновения', parts: { 'insp-star': 'insp.js' } },
+    { code: 'КН-29', n: 'Луна отдыха', parts: { 'rest-moon': 'foot.js' } },
     { code: 'ПЛ-1', n: 'Главная плитка', parts: { 'ft-card': ['tile.js', 'place.js'], 'ft-bact-h': 'tile.js' } },
     { code: 'ПЛ-2', n: 'Место плитки', parts: { 'ft-pick-cell': 'tabs/fight.js' } },
     { code: 'ПЛ-3', n: 'Плитка числа', parts: { 'num-t': ['nums.js', 'cards.js'], 'num-top': 'nums.js', 'side-r': 'kit.js' } },

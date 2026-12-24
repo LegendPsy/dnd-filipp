@@ -40,7 +40,7 @@ import { dressFacts } from '../cards.js';
 import { tipRow } from '../tips.js';
 import { nowSheet } from '../now.js';
 import { prepSheet } from '../prep.js';
-import { footRow, onMeBtn, condBtn, allBtn, footBtn } from '../foot.js';
+import { heroRow, footBtn } from '../foot.js';
 import { actRef, nameNode, wordLink, onName, srcLinks, srcRef, hasDesc, originBox, actOrigin } from '../desc.js';
 import { icon, lineIcon } from '../icons.js';
 import { resKind, resLook, costPips, resPipsEl, leftOf, backWords, timesWords, backShort } from '../res.js';
@@ -106,7 +106,7 @@ export function mountFight(pane, ctx) {
     const f = fieldsOf(ctx);
     const bar = slotBar(ctx);
     side.append(...(bar ? [bar] : []), f.action.field, f.pair, ...(f.cls ? [f.cls.field] : []));
-    box.append(main, side, fightFoot(ctx));
+    box.append(main, side, heroRow(ctx));
     fitFields(side, f, ctx.ui);
 }
 function topRow(ctx) {
@@ -849,6 +849,7 @@ function helpSheet(ctx) {
             ['Цели', 'кого бьёте, метки на враге', '«+ враг» добавляет цель одним нажатием; нажмите на неё, чтобы назвать по-своему. Выбранная цель светится: атаки и метки (Сглаз, Метка охотника) идут по ней. Упала цель — отметьте это в её окне, метку можно перенести.'],
             ['Хиты', 'урон и лечение', 'Нажмите на сердце, чтобы записать урон или лечение. Лист сам проверит концентрацию и спасброски от смерти и скажет, чем можно ответить.'],
             ['Отменить шаг', 'стрелка «↶» наверху', 'Возвращает последний шаг. Выпавшее на кубиках не отменяется.'],
+            ['Нижний ряд', 'звезда, три кнопки, луна', 'Тот же, что на «Персонаже». Звезда: вдохновение от мастера. «Де/бафф»: что на вас наложили другие, помощь или вред. «Состояния»: отравлен, сбит с ног и другие. «Запасы»: кости хитов и всё, что возвращает отдых. Луна: отдых.'],
             ['Вкладки внизу', 'как переходить и переставлять', BAR],
         ]),
     });
@@ -1241,7 +1242,7 @@ export function othersSheet(ctx, back) {
     const all = onMeSpells(ctx.rules);
     const total = all.length + Object.keys(GIFTS).length;
     ctx.drawer.push({
-        title: 'На меня наложили', sub: 'эффект от другого',
+        title: 'Де/бафф', sub: 'что на вас наложили другие',
         body: (box) => {
             var _a;
             const wrap = el('div', 'ft-acts ft-onme-t');
@@ -2135,7 +2136,7 @@ export function noLine(ctx, out, no, again) {
         cast: ['Открыть заклинания', () => { var _a; ctx.drawer.hide(); (_a = ctx.openMagic) === null || _a === void 0 ? void 0 : _a.call(ctx); }],
         surge: ['Открыть «Волну дикой магии»', () => surgeSheet(ctx)],
         cond: ['Открыть «Персонаж»: состояния', () => ctx.go('char')],
-        onme: ['Открыть «На меня наложили»', () => othersSheet(ctx, () => nowSheet(ctx))],
+        onme: ['Открыть «Де/бафф»', () => othersSheet(ctx, () => nowSheet(ctx))],
         conc: ['Закончить концентрацию', () => step({ t: 'conc.drop' })],
         attack: ['Атаковать основной рукой', () => { const m = (ctx.sheet.attacks || []).find((a) => a.twfMain); if (m)
                 atkSheet(ctx, m);
@@ -4219,9 +4220,6 @@ function itemSpellSheet(ctx, a, note) {
 function readyNow(ctx) {
     var _a;
     return (((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.act) || []).find((a) => a.id === 'ready' && a.src === 'basic') || null;
-}
-function fightFoot(ctx) {
-    return footRow(onMeBtn(ctx, () => nowSheet(ctx)), condBtn(ctx), allBtn(ctx));
 }
 function actsBtn(ctx) {
     var _a;

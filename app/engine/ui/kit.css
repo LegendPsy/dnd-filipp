@@ -24,12 +24,14 @@ html:root body .go:not(.go-soft) {
 html:root body .go.go-gold { border-color: #f8e6c2; background: linear-gradient(180deg, #f6ddb0, #d9b06c); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), 0 3px 10px rgba(0, 0, 0, .35); color: #2a1c08 !important; }
 /* тусклая: на ней написано, чего не хватает */
 html:root body .go:not(.go-soft):is(.is-wait, .go-gold:disabled) { border-color: var(--k-line); background: var(--k-glass); box-shadow: none; color: var(--c-ink-soft) !important; opacity: 1; }
-/* компактная и по центру; в ряду с другими кнопками или полем делит ряд как делила */
-html:root :is(body, .drawer) .go:not(.go-soft) { width: fit-content; min-width: min(178px, 100%); max-width: 100%; margin-inline: auto; justify-self: center; }
-html:root :is(.drawer-acts, .dghost-acts) > .go:not(.go-soft) { flex: 0 1 auto; }
-html:root :is(.drawer-acts, .dghost-acts):not(:has(> .go ~ .go)) > .go:not(.go-soft) { margin-inline: auto !important; }
-html:root :is(body, .drawer) :is(.ctl-row, .rp-acts, .we-btns, .ft-two, .sm2-now-b, .nw-h, .pt-acts, .si-acts, .r2-foot) > .go:not(.go-soft) { min-width: 0; margin-inline: 0; }
-html:root :is(body, .drawer) :is(.ctl-row, .rp-acts, .we-btns, .ft-two, .pt-acts, .si-acts) > .go:not(.go-soft):only-child { min-width: min(178px, 100%); margin-inline: auto !important; }
+/* ШИРИНА ПО ОКНУ (Алексей 2026-12-24: «если слева и справа ничего… она занимает всю ширину. Если должна с чем-то делить,
+   тогда как-то меняется»; прежняя, по слову и по центру, складывала окно пирамидкой). Одна в строке — от края до края;
+   рядом тихая кнопка — та по своим словам, главная берёт всё остальное; рядом поле или название — по своим словам.
+   Экран ширину ей не задаёт. Держит tests/ui/same-buttons.test.js. */
+html:root :is(body, .drawer) .go:not(.go-soft) { width: 100%; min-width: 0; max-width: 100%; margin-inline: 0; justify-self: stretch; }
+html:root :is(body, .drawer) :is(.drawer-acts, .dghost-acts, .ctl-row, .we-btns, .sm2-now-b, .nw-h, .pt-acts, .si-acts, .r2-foot, .ask-acts, .pk-row.is-work) > .go:not(.go-soft) { flex: 1 1 auto; width: auto; }
+html:root :is(body, .drawer) :is(.nw-h, .pk-row.is-work, .ctl-row:has(> :is(input, select, textarea, .ctl-grow))) > .go:not(.go-soft) { flex: none; }
+html:root :is(body, .drawer) :is(.rp-acts, .ft-two) > .go:not(.go-soft):only-child { grid-column: 1 / -1; }
 /* ТИХАЯ */
 html:root body .go.go-soft {
   padding: 3px 14px; border: 1px solid var(--k-line); border-radius: 12px; background: var(--k-glass); box-shadow: none;
@@ -71,6 +73,8 @@ html:root body :is(.desc-link, .tip-link, .mk-desc, .lnk) { text-decoration: und
 
 .lnk { appearance: none; border: 0; background: none; box-shadow: none; color: inherit; font: 500 14px/1.25 var(--f-text); text-align: left; }
 /* ссылка одна в строке низкая: невидимая зона вокруг доводит её до пальца. Под заголовком шага зона уходит вверх, в его слова */
+/* второе, тихое дело под главной кнопкой окна */
+html:root body :is(.drawer-acts, .dghost-acts) > .lnk { text-align: center; color: var(--c-ink-soft); }
 :is(.step-h-s, .mode-armed, dd) > .lnk { position: relative; }
 :is(.step-h-s, .mode-armed, dd) > .lnk::after { content: ''; position: absolute; inset: -14px -12px; }
 .step-h-s > .lnk::after { inset: -21px -12px -7px; }
@@ -86,7 +90,27 @@ html:root body .i-b.is-no { border-color: var(--c-bad, #e0635a); background: var
 html:root {
   --num-line: color-mix(in srgb, var(--c-ink) 17%, transparent); --num-bg: linear-gradient(180deg, #2c2637, #221d2b);
   --num-ab-line: rgba(243, 217, 164, .42); --num-ab-bg: linear-gradient(180deg, #4a4043, #393134);
+  /* запас (character2.js .p2-st): та же плитка, серое стекло (выбрал Алексей 2026-12-24: цветные и светлые «не подходят») */
+  --st-line: rgba(255, 255, 255, .2); --st-bg: linear-gradient(180deg, rgba(255, 255, 255, .13), rgba(255, 255, 255, .05));
 }
+
+/* ── ЗНАКИ ПО КРАЯМ НИЖНЕГО РЯДА (foot.js heroRow): падающая звезда вдохновения и луна отдыха. Без рамки и слов, часть
+   листа; нажатый знак вдавливается в лист. ── */
+html:root body :is(.insp-star, .rest-moon) {
+  appearance: none; position: relative; display: block; width: 100%; min-width: 0; height: 44px; min-height: 44px; margin: 0; padding: 0;
+  border: 0; border-radius: 12px; background: none; box-shadow: none;
+}
+:is(.insp-star, .rest-moon) > svg, .insp-fx svg { display: block; width: 48px; height: 44px; overflow: visible; }
+:is(.insp-star, .rest-moon) > svg { transition: transform .12s ease-out; }
+:is(.insp-star, .rest-moon):active > svg { transform: scale(.93); }
+.insp-star > svg { transform-origin: 16px 28px; }
+.rest-moon > svg { float: right; transform-origin: 32px 28px; }
+html:root body .rest-moon > .i-b { position: absolute; right: -3px; top: -1px; width: 16px; height: 16px; font-size: 11px; }
+.insp-hole { position: absolute; left: 0; top: 0; }
+/* полёт звезды (insp-fx.js): поверх листа и закрывающегося окна, нажатий не ловит */
+.insp-fx { position: absolute; inset: 0; z-index: 24; overflow: hidden; pointer-events: none; }
+.insp-fx > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.insp-fx > svg { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 html:root body .num-t {
   appearance: none; box-sizing: border-box; position: relative; min-width: 0; min-height: 44px; margin: 0; padding: 2px 4px;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
@@ -166,7 +190,7 @@ html:root body .purse { flex-flow: row wrap; align-items: center; justify-conten
 .bar-n { font: 700 15px/1 var(--f-win-num, var(--f-num)); color: var(--c-ink); }
 .bar-b { display: block; height: 4px; border-radius: 3px; background: rgba(0, 0, 0, .45); overflow: hidden; }
 /* помеха и преимущество над кнопкой дела */
-html:root .drawer-acts :is(.mode-wrap, .mode-sw) { margin-bottom: 4px; }
+html:root body .drawer-acts .mode-sw.mode-sw { margin-bottom: 8px; }
 .bar-b.is-top { height: 6px; margin: 2px 0 10px; }
 .bar-b > i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #e9c27c, #f6e2b7); }
 .bar-p.is-hp .bar-b > i { background: linear-gradient(90deg, #c7564a, #ee8a5e); }
@@ -372,6 +396,8 @@ html:root .app-notice-q { font: var(--w-title) 21px/1.15 var(--f-title); letter-
 .ask-acts { display: flex; flex-wrap: wrap-reverse; align-items: center; justify-content: center; gap: 8px 10px; }
 .app-notice-in > .ask-acts { margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--c-line); }
 html:root body .ask-acts > .go.go.go { width: auto; min-width: 104px; max-width: 100%; margin: 0 !important; }
+/* ответы делят всю строку; не влезли рядом — каждый во всю ширину */
+html:root body .ask-acts:has(> .ask-yes) > .go.go.go { flex: 1 1 auto; }
 html:root body .ask-acts > .go.ask-yes:not(.go-soft) { min-width: 144px; }
 .app-notice.is-page { position: fixed; z-index: 60; }
 
@@ -382,7 +408,7 @@ html:root body .ask-acts > .go.ask-yes:not(.go-soft) { min-width: 144px; }
 .pk-row.is-step > .step-v { min-width: 30px; font: 600 16px/1 var(--f-text); text-align: center; }
 html:root body .pk-row.is-risk .pk-row-t > b { color: #f0a394; }
 .bg-sell { display: grid; gap: 8px; }
-html:root body .bg-sell > .go.go.go { margin: 0 auto; }
+html:root body .bg-sell > .go.go.go { margin-block: 0; }
 
 /* ── ДОРОЖКА ШАГОВ (steps.js): повышение уровня и окно броска ── */
 /* желобок, который наполняется золотом */

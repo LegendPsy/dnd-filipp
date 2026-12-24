@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { startServer } from '../helpers/server.js';
 import { launch, watchErrors, waitReady, OUT_DIR, beShape, leaveShape, turned, openTab } from '../helpers/browser.js';
+import { openRight } from '../helpers/magic.js';
 import { scanLook } from '../helpers/sweep.js';
 import { badTouch } from '../helpers/touch.js';
 import { rules2014 } from '../../rules/2014/index.js';
@@ -164,9 +165,7 @@ async function sides(page, w, look) {
   await page.keyboard.press('Escape');
   await page.mouse.click(w - 8, 300);
   await page.waitForTimeout(450);
-  await page.click('.foot-all');
-  await page.locator('.mg2-layer.is-open').waitFor();
-  await page.waitForTimeout(400);
+  await openRight(page);
   const right = await tilesOf(page, '.mg2-body');
   await look('правая шторка');
   return { left, right };

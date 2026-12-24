@@ -844,7 +844,7 @@ export const COMMANDS = {
   'item.put': { n: 'положить во вместилище или достать', f: { uid: 'str', into: 'str?' } },
   // любимые наверху листа (идея 1): k — act | spell | atk | item | skill | save; on — закрепить или убрать
   pin: { n: 'закрепить наверху листа', f: { k: 'str', id: 'str', on: 'bool' } },
-  'onme.pin': { n: 'закрепить плитку в «На меня наложили»', f: { id: 'str', on: 'bool' } },
+  'onme.pin': { n: 'закрепить плитку в «Де/бафф»', f: { id: 'str', on: 'bool' } },
   'fight.pick': { n: 'выбрать плитки поля «Боя»', f: { field: 'str', list: 'list?' } },
   'drake.name': { n: 'дать имя дрейку', f: { n: 'str' } },
   'vessel.look': { n: 'выбрать, как выглядит сосуд гения', f: { id: 'str' } },
@@ -1035,7 +1035,7 @@ export const EVENTS = {
   // into — куда положили, from — откуда достали
   'item.put': { n: 'вещь переложена', f: { uid: 'str', into: 'str?', from: 'str?' } },
   pin: { n: 'закреплено наверху листа или убрано', f: { k: 'str', id: 'str', on: 'bool' } },
-  'onme.pin': { n: 'плитка «На меня наложили» закреплена или откреплена', f: { id: 'str', on: 'bool' } },
+  'onme.pin': { n: 'плитка «Де/бафф» закреплена или откреплена', f: { id: 'str', on: 'bool' } },
   'fight.pick': { n: 'выбраны плитки поля «Боя»', f: { field: 'str', n: 'int' } },
   'drake.name': { n: 'дрейк назван', f: { n: 'str' } },
   'vessel.look': { n: 'выбран облик сосуда гения', f: { id: 'str' } },

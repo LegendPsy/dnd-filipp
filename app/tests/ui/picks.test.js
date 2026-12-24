@@ -34,7 +34,7 @@ const WINDOWS = {
     await p.locator('.drawer-layer.is-open .use-btn', { hasText: 'Выбрать облик' }).click();
   }, 14],
   'Подготовка заклинаний': ['tab=char&hero=druid', async (p) => {
-    await p.click('.foot-rest');
+    await p.click('.rest-moon');
     await p.click('.rs-tile[data-rest="long"]');
     await p.click('.rest-prep .nw-b');
   }, 14],

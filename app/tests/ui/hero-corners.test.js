@@ -93,7 +93,9 @@ test('волшебник 20 уровня на ширине айфона: шап�
     await page.goto(server.appUrl + 'stand/sheet/?hero=wiz20&tab=char');
     await waitReady(page);
     await corners(page, `${vp.width}: волшебник 20`);
-    const over = await page.evaluate(() => [...document.querySelectorAll('.p2 .p2-st')].map((b) => {
+    await page.locator('.foot-stocks').click();
+    await page.locator('.drawer-layer .p2-st').first().waitFor();
+    const over = await page.evaluate(() => [...document.querySelectorAll('.drawer-layer .p2-st')].map((b) => {
       const r = b.getBoundingClientRect();
       return [...b.querySelectorAll('.pip')].filter((p) => p.getBoundingClientRect().right > r.right + .5).length;
     }).reduce((a, x) => a + x, 0));

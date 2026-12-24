@@ -1021,7 +1021,7 @@ export function checkHero(hero, rules) {
     if (((_d = hero.prefs) === null || _d === void 0 ? void 0 : _d.onMe) !== undefined) {
         const ids = hero.prefs.onMe;
         if (!Array.isArray(ids) || ids.length > 18 || ids.some((x) => typeof x !== 'string' || !x))
-            r.add('hero.prefs.onMe', 'свои плитки «На меня наложили» — список до 18 id');
+            r.add('hero.prefs.onMe', 'свои плитки «Де/бафф» — список до 18 id');
     }
     const fightSet = (at, f) => {
         if (!isObj(f))

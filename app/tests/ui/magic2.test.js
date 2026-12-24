@@ -5,11 +5,12 @@
 //  — у героев всех 13 классов на 1, 11 и 20 уровне ничего не обрезано, всё нажимается пальцем, шрифт от 11 точек;
 //  — ленты внизу докатывают лист до раздела, открытая лента идёт за листом;
 //  — монета цены хода оставляет на листе только то, что тратит эту часть хода; ещё раз — лист как был;
-//  — вход «Все умения» на «Бое» открывает, полоса листа слева закрывает, шторка помнит, где её оставили;
+//  — жест от правого края открывает, полоса листа слева закрывает, шторка помнит, где её оставили;
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
 import { launch, watchErrors, waitReady, beShape, leaveShape } from '../helpers/browser.js';
+import { openRight } from '../helpers/magic.js';
 import { PHONES } from '../helpers/phones.js';
 import { scanTouch, SCAN } from '../helpers/touch.js';
 import { scanLook } from '../helpers/sweep.js';
@@ -50,13 +51,6 @@ async function sheet(b, ph, o = {}) {
   return { ctx, page, errors };
 }
 
-/** Открыть шторку входом с «Боя». @param {import('playwright').Page} page */
-async function openByPill(page) {
-  await page.locator('.foot-all').click();
-  await page.locator('.mg2-layer.is-open').waitFor();
-  await page.waitForTimeout(350);
-}
-
 /** Размеры плиток: на «Бое» и все разные на листе шторки. @param {import('playwright').Page} page */
 const tileSizes = (page) => page.evaluate(() => {
   const size = (/** @type {Element} */ e) => { const r = e.getBoundingClientRect(); return `${r.width.toFixed(2)}×${r.height.toFixed(2)}`; };
@@ -81,7 +75,7 @@ test('плитка шторки того же размера, что на «Бо
   for (const ph of PHONES) {
     for (const hero of ['', 'wiz20']) {
       const { ctx, page, errors } = await sheet(browser, ph, { hero });
-      await openByPill(page);
+      await openRight(page);
       const s = await tileSizes(page);
       assert.ok(s.n > 20, `${ph.name} ${hero || 'чародей'}: на листе есть плитки`);
       assert.deepEqual(s.sizes, [s.fight], `${ph.name} ${hero || 'чародей'}: плитка шторки = плитка «Боя»`);
@@ -110,7 +104,7 @@ test('герои всех классов на 1, 11 и 20 уровне: плит
       for (const ph of phones) {
         const who = `${cls.n} ${lvl}, ${ph.name}`;
         const { ctx, page, errors } = await sheet(browser, ph, { own });
-        await openByPill(page);
+        await openRight(page);
         const s = await tileSizes(page);
         if (s.sizes.length > 1 || (s.fight && s.sizes.length && s.sizes[0] !== s.fight)) bad.push(`${who}: плитки ${s.sizes.join(', ')}, на «Бое» ${s.fight}`);
         // весь лист по экрану: сканеры вида и касаний видят только то, что на экране
@@ -134,7 +128,7 @@ test('герои всех классов на 1, 11 и 20 уровне: плит
 
 test('ленты: нажатие докатывает лист до раздела, открытая лента идёт за листом', async () => {
   const { ctx, page, errors } = await sheet(browser, PHONES[0]);
-  await openByPill(page);
+  await openRight(page);
   const pages = await page.$$eval('.mg2 .leaf-t', (ts) => ts.map((t) => /** @type {HTMLElement} */ (t).dataset.page));
   assert.deepEqual(pages, ['acts', 'spells', 'items', 'feats'], 'у чародея четыре раздела, книги нет');
   assert.deepEqual(await page.$$eval('.mg2 .leaf-t', (ts) => ts.map((t) => (t.textContent || '').trim())), ['Умения', 'Заклинания', 'Предметы', 'Особенности'], 'ленты подписаны словами');
@@ -166,7 +160,7 @@ test('ленты: нажатие докатывает лист до раздел
 
   // пять разделов на узком экране: слова стоят у всех, а не поместились (шрифт шире) — только у открытой
   const w = await sheet(browser, PHONES[0], { hero: 'wiz20' });
-  await openByPill(w.page);
+  await openRight(w.page);
   assert.deepEqual(await w.page.$$eval('.mg2 .leaf-t', (ts) => ts.map((t) => /** @type {HTMLElement} */ (t).dataset.page)), ['acts', 'spells', 'items', 'feats', 'book'], 'книга заклинаний стоит последней');
   const shown = await w.page.$$eval('.mg2 .leaf-t-n', (ns) => ns.filter((x) => getComputedStyle(x).display !== 'none').map((x) => x.textContent));
   if (shown.length !== 5) assert.deepEqual(shown, ['Умения'], 'слово только у открытой ленты');
@@ -182,7 +176,7 @@ test('ленты: нажатие докатывает лист до раздел
 
 test('монета цены хода оставляет только то, что тратит эту часть хода; ещё раз — лист как был', async () => {
   const { ctx, page, errors } = await sheet(browser, PHONES[0]);
-  await openByPill(page);
+  await openRight(page);
   const all = await page.locator('.mg2 .ft-card[data-tile]').count();
   await page.evaluate(() => { const b = /** @type {HTMLElement} */ (document.querySelector('.mg2-body')); b.dispatchEvent(new Event('touchstart')); b.scrollTop = 240; });
   const coin = page.locator('.mg2-filters .mg-coin[data-c="bonus"]');
@@ -218,21 +212,22 @@ test('монета цены хода оставляет только то, чт�
   await page.waitForTimeout(500);
   await page.mouse.click(20, 400);
   await page.locator('.mg2-layer').waitFor({ state: 'hidden' });
-  await openByPill(page);
+  await openRight(page);
   assert.equal(await page.locator('.mg2 .ft-card[data-tile]').count(), all);
   assert.equal(await coin.getAttribute('aria-pressed'), 'false');
   assert.deepEqual(errors, []);
   await ctx.close();
 });
 
-test('вход «Все умения» на «Бое» открывает, полоса листа слева закрывает, шторка помнит место; жест открывает её же', async () => {
+test('жест от правого края открывает, полоса листа слева закрывает, шторка помнит место', async () => {
   const ph = PHONES[0];
   const w = ph.options.viewport?.width || 360;
   const { ctx, page, errors } = await sheet(browser, ph);
   assert.equal(await page.locator('.foot-row > .foot-b').count(), 3, 'на «Бое» три перехода в ряд');
-  assert.match(await page.innerText('.foot-all'), /Все умения/);
   assert.deepEqual([...await page.evaluate(scanLook), ...await page.evaluate(scanTouch, SCAN)], [], '«Бой» с третьим переходом: ничего не обрезано, всё нажимается');
-  await openByPill(page);
+  await swipe(page, w - 40, w - 260);
+  await page.locator('.mg2-layer.is-open').waitFor();
+  await page.waitForTimeout(350);
   assert.equal(await page.locator('.mg2-title').innerText(), 'Умения и магия');
   assert.equal(await page.locator('.mg-layer.is-open .mg').count(), 0, 'прежняя шторка в 2.0 не открывается');
   await page.evaluate(() => { const b = /** @type {HTMLElement} */ (document.querySelector('.mg2-body')); b.dispatchEvent(new Event('touchstart')); b.scrollTop = 300; });
@@ -260,14 +255,14 @@ test('облик зверя: шторка остаётся шторкой гер
   const shut = async () => { await swipe(page, 60, 300); await page.waitForTimeout(450); };
   const names = () => page.$$eval('.mg2 .ft-card .ft-card-nm', (l) => l.map((x) => x.textContent));
   const spells = page.locator('.mg2 .ft-card[data-tile="spell"]'), dim = page.locator('.mg2 .ft-card[data-tile="spell"].is-spent');
-  await openByPill(page);
+  await openRight(page);
   const before = await names(), bright = await dim.count();
   assert.ok(await spells.count() > 0, 'у друида есть заклинания');
   assert.equal(await page.locator('.mg2 .m2-say').count(), 0);
   await shut();
   await beShape(page, 'black-bear', { find: 'медведь' });
   await page.waitForSelector('.drawer-layer', { state: 'hidden' });
-  await openByPill(page);
+  await openRight(page);
   assert.deepEqual(await names(), before, 'всё на своих местах, действий и особенностей зверя среди них нет');
   assert.equal(await dim.count(), await spells.count(), 'в Диком облике заклинания не накладываются');
   assert.match(await page.locator('.mg2 .m2-say').innerText(), /Чёрный медведь.*вернётся/, 'сказано, почему тускло');
@@ -278,7 +273,7 @@ test('облик зверя: шторка остаётся шторкой гер
   await page.click('.drawer-close');
   await page.waitForSelector('.drawer-layer', { state: 'hidden' });
   await leaveShape(page);
-  await openByPill(page);
+  await openRight(page);
   assert.deepEqual(await names(), before);
   assert.equal(await dim.count(), bright);
   assert.deepEqual(errors, []);
@@ -287,7 +282,7 @@ test('облик зверя: шторка остаётся шторкой гер
 
 test('запас без кнопок не висит пустым: у группы есть плитки, иначе её заголовок сам открывает описание', async () => {
   const { ctx, page, errors } = await sheet(browser, PHONES[0], { hero: 'art20' });
-  await openByPill(page);
+  await openRight(page);
   const pools = await page.$$eval('.m2-group[data-group^="pool:"]', (gs) => gs.map((g) => ({
     n: g.querySelector('.m2-gh-n')?.textContent || '', tiles: g.querySelectorAll('.ft-card').length, read: !!g.querySelector('button.m2-gh'),
   })));
@@ -304,7 +299,7 @@ test('запас без кнопок не висит пустым: у групп
 
 test('заголовок с запасом или ячейками нажимается: то же окно, что на «Персонаже», и правило ячеек; вид обычного заголовка', async () => {
   const { ctx, page, errors } = await sheet(browser, PHONES[0]);
-  await openByPill(page);
+  await openRight(page);
   const pool = page.locator('.m2-group[data-group="pool:sorcery-points"] button.m2-gh.is-quiet');
   assert.equal(await pool.locator('.m2-gh-go').count(), 0, 'без стрелки и лишних кнопок');
   await pool.click();
@@ -312,7 +307,7 @@ test('заголовок с запасом или ячейками нажима�
   await page.keyboard.press('Escape');
   await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
   await waitReady(page);
-  await openByPill(page);
+  await openRight(page);
   await page.locator('.m2-group[data-group="c1"] button.m2-gh.is-quiet .m2-well').click();
   await page.locator('.drawer-layer.is-open .drawer', { hasText: 'тратит ячейку не ниже своего круга' }).first().waitFor();
   assert.deepEqual(errors, []);

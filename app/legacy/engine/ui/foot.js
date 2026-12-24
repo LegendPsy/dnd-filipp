@@ -2,10 +2,14 @@
 // Исходник: engine/ui/foot.js
 import { CONDITIONS } from '../format/dict.js';
 import { lineIcon } from './icons.js';
-import { tabIcon } from './magic-tabs.js';
-import { footBtn } from './buttons.js';
-import { el } from './tabs/parts.js';
+import { footBtn, infoEl } from './buttons.js';
+import { btn, el } from './tabs/parts.js';
 import { condSheet } from './tabs/character.js';
+import { inspStar } from './insp.js';
+import { moonSign } from './moon-sign.js';
+import { nowSheet } from './now.js';
+import { restSheet } from './rest.js';
+import { stocksSheet } from './tabs/character2.js';
 import { othersSheet } from './tabs/fight.js';
 const soft = (s) => s.replace(/^(Бессозна|Парализо|Ошелом|Недееспо|Окаме|Ослеп|Очаро|Отрав|Схва|Неви|Опу|Испу)(?=[а-яё]{4})/, '$1\u00AD');
 export function statesBtn(on, tap) {
@@ -20,14 +24,29 @@ export function condBtn(ctx) {
     return statesBtn(on, () => condSheet(ctx));
 }
 export function onMeBtn(ctx, done = () => { }) {
-    return footBtn('foot-onme', lineIcon('act-on-me'), 'На меня наложили…', () => othersSheet(ctx, done));
+    return footBtn('foot-onme', lineIcon('act-on-me'), 'Де/бафф', () => othersSheet(ctx, done));
 }
-export function allBtn(ctx) {
-    return ctx.openMagic ? footBtn('foot-all', tabIcon('book'), 'Все умения', () => ctx.openMagic()) : null;
+export function stocksBtn(ctx) {
+    return footBtn('foot-stocks', lineIcon('stocks'), 'Запасы', () => stocksSheet(ctx));
+}
+export function restMoon(ctx) {
+    var _a;
+    const st = ctx.hero.state || {}, open = st.prepOpen ? 'можно сменить заклинания на день' : ((_a = st.modesOpen) === null || _a === void 0 ? void 0 : _a.length) ? 'можно сменить выбор' : '';
+    const b = btn('rest-moon', () => restSheet(ctx));
+    b.setAttribute('aria-label', 'Отдых' + (open ? `: ${open}` : ''));
+    b.append(moonSign());
+    if (open)
+        b.append(infoEl({ must: true, in: true }));
+    return b;
 }
 export { footBtn };
 export function footRow(...list) {
     const row = el('div', 'foot-row');
     row.append(...(list.filter(Boolean)));
+    return row;
+}
+export function heroRow(ctx) {
+    const row = footRow(inspStar(ctx), onMeBtn(ctx, () => nowSheet(ctx)), condBtn(ctx), stocksBtn(ctx), restMoon(ctx));
+    row.classList.add('is-hero');
     return row;
 }

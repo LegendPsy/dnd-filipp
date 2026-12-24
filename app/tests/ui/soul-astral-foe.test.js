@@ -126,9 +126,10 @@ test('Астральное тело: руки и лик вместе, потом
   await s.done();
 });
 
-test('Враги и земли: плитка на «Персонаже», «было и стало», бросок с двойным мастерством', async () => {
+test('Враги и земли: плитка в «Запасах», «было и стало», бросок с двойным мастерством', async () => {
   const s = await open(foeHero(), 'char');
-  await s.tap('.p2-st[data-res="foes"]');
+  await s.tap('.foot-stocks');
+  await s.tap('.drawer-layer .p2-st[data-res="foes"]');
   await s.narrow();
   assert.equal(await s.page.locator('.fo-out .k-rolls:visible').count(), 0, 'без отметок бросков нет');
   await s.tap('.fo-it >> nth=0');

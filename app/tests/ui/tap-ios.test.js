@@ -136,7 +136,7 @@ test('окна псионики, стихий, безделушек, астра�
     [phantomHero(), ['.ps-bar', '.drawer .ft-card[data-act="soul-trinket-question"]'], 4],
     [astralHero(), ['.ps-bar'], 4],
     [astralHero(20), ['.ps-bar'], 5],
-    [foeHero(), ['.p2-st[data-res="foes"]'], 4, 'char'],
+    [foeHero(), ['.foot-stocks', '.p2-st[data-res="foes"]'], 4, 'char'],
     [rageHero(), ['button:has-text("Начать бой")', '.ft-card[data-act="rage"]', '.use-btn', '[data-gem="turn"]'], 4],
     [echoHero(20), ['.ft-card[data-act="manifest-echo"]', '.use-btn', '.vit-hp'], 2],
     [wardHero(), ['.ward-seal'], 10],

@@ -73,7 +73,7 @@ export function spendWord(mods) {
 export function effSpend(c, cmd) {
   const st = c.st;
   const a = (st.act || []).find((/** @type {any} */ x) => x.id === cmd.id);
-  if (!a) c.no('none', 'Этого эффекта на герое уже нет. Отметьте его заново в «На меня наложили»', { go: 'onme' });
+  if (!a) c.no('none', 'Этого эффекта на герое уже нет. Отметьте его заново в «Де/бафф»', { go: 'onme' });
   const rec = actRec(c.rules, a);
   const name = spendName(a, rec, c.rules);
   if (!rec?.eff?.spend) c.no('bad', `«${name}» действует само, тратить его не нужно`);

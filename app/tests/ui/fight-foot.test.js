@@ -1,4 +1,4 @@
-// Низ «Боя» без «Случилось рядом» (Алексей 2026-12-13): «Действия» узкой кнопкой под портретом, внизу «На меня наложили…» и «Состояния» (2026-12-20); значки действий,
+// Низ «Боя» без «Случилось рядом» (Алексей 2026-12-13): «Действия» узкой кнопкой под портретом, внизу «Де/бафф» и «Состояния» (2026-12-20); значки действий,
 // Вдохновение барда от другого героя кнопкой кости, полосы прокрутки не видны. Четыре телефона.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -20,16 +20,19 @@ after(async () => {
 });
 
 for (const ph of PHONES) {
-  test(`низ «Боя»: ${ph.name} — «Действия» под портретом и «На меня наложили…» внизу помещаются, у каждого действия свой значок, полосы прокрутки нет`, async () => {
+  test(`низ «Боя»: ${ph.name} — «Действия» под портретом и «Де/бафф» внизу помещаются, у каждого действия свой значок, полосы прокрутки нет`, async () => {
     const ctx = await browser.newContext({ ...ph.options, hasTouch: true });
     const page = await ctx.newPage();
     const errors = watchErrors(page);
     await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
     await waitReady(page);
     assert.equal(await page.locator('.ft-around').count(), 0, '«Случилось рядом» убрана');
-    // внизу три кнопки рядом: «На меня наложили…», «Состояния» (Алексей 2026-12-20) и «Все умения» — вход в правую шторку
+    // нижний ряд тот же, что на «Персонаже» (Алексей 2026-12-24): звезда вдохновения, «Де/бафф», «Состояния», «Запасы», луна;
+    // кнопки «Все умения» нет нигде (Алексей 2026-12-24: «для этого есть шторка»)
     assert.equal(await page.locator('.foot-row > .foot-b').count(), 3);
-    assert.equal(await page.locator('.foot-all').count(), 1);
+    assert.equal(await page.locator('.foot-row > .foot-stocks').count(), 1);
+    assert.equal(await page.locator('.foot-row > .insp-star:first-child').count(), 1);
+    assert.equal(await page.locator('.foot-row > .rest-moon:last-child').count(), 1);
     assert.equal(await page.locator('.foot-cond', { hasText: 'Состояния' }).count(), 1);
     const tops = await page.$$eval('.foot-row > .foot-b', (bs) => bs.map((b) => Math.round(b.getBoundingClientRect().top)));
     assert.equal(new Set(tops).size, 1, 'кнопки в одной строке');
@@ -37,7 +40,7 @@ for (const ph of PHONES) {
     // текст кнопок не вылезает за рамку
     const over = await page.evaluate(() => [...document.querySelectorAll('.foot-b, .ft-top3 .ft-basic')].filter((b) => {
       const r = b.getBoundingClientRect();
-      return [...b.querySelectorAll('.foot-n, svg')].some((x) => { const q = x.getBoundingClientRect(); return q.right > r.right + 0.5 || q.left < r.left - 0.5 || q.bottom > r.bottom + 0.5; });
+      return [...b.querySelectorAll('.foot-n, svg')].some((x) => { const q = x.getBoundingClientRect(); return q.width > 0 && (q.right > r.right + 0.5 || q.left < r.left - 0.5 || q.bottom > r.bottom + 0.5); });
     }).length);
     assert.equal(over, 0);
     await page.screenshot({ path: join(OUT_DIR, `fight-foot-${ph.file}.png`) });
@@ -46,7 +49,8 @@ for (const ph of PHONES) {
     const rows = await page.locator('.drawer .ft-bact').count();
     const withIcon = await page.locator('.drawer .ft-bact .ft-bact-ic path').evaluateAll((ps) => new Set(ps.map((p) => p.closest('.ft-bact')?.getAttribute('data-basic'))).size);
     assert.equal(withIcon, rows, 'у каждой строки нарисован значок');
-    assert.equal(await page.locator('.drawer .go', { hasText: 'На меня наложили' }).count(), 0, 'вход теперь снаружи');
+    assert.equal(await page.locator('.drawer .go', { hasText: 'Де/бафф' }).count(), 0, 'вход теперь снаружи');
+    assert.equal(await page.locator('button', { hasText: 'Все умения' }).count(), 0, 'кнопки «Все умения» нет');
     // полоса прокрутки не занимает места и не видна
     const bars = await page.evaluate(() => [.../** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.drawer *'))].filter((e) => e.scrollHeight > e.clientHeight + 1 && getComputedStyle(e).overflowY !== 'visible' && e.offsetWidth - e.clientWidth - parseFloat(getComputedStyle(e).borderLeftWidth) - parseFloat(getComputedStyle(e).borderRightWidth) > 0.5).length);
     assert.equal(bars, 0);
@@ -74,7 +78,7 @@ test('«Состояния» с «Боя»: мастер сказал «испу
   await ctx.close();
 });
 
-test('«На меня наложили»: Вдохновение барда к8 — кость ждёт, игрок потратит её сам', async () => {
+test('«Де/бафф»: Вдохновение барда к8 — кость ждёт, игрок потратит её сам', async () => {
   const ph = PHONES[1];
   const ctx = await browser.newContext({ ...ph.options, hasTouch: true });
   const page = await ctx.newPage();

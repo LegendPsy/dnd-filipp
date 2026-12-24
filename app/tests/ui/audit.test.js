@@ -82,7 +82,7 @@ test('Знамение Круга звёзд: выбор в «Отдыхе», п
   await waitReady(page);
   await page.goto(server.appUrl + 'stand/sheet/?hero=stars');
   await waitReady(page);
-  await page.click('.foot-rest');
+  await page.click('.rest-moon');
   const mode = page.locator('.rest-mode[data-mode="cosmic-omen"]');
   await mode.waitFor();
   assert.match(await mode.innerText(), /Ещё не выбрано/);
@@ -91,13 +91,13 @@ test('Знамение Круга звёзд: выбор в «Отдыхе», п
   // сменить без отдыха нельзя: лист говорит, что сделать
   await page.locator('.rest-mode[data-mode="cosmic-omen"] .mode-sw-b', { hasText: 'Горе' }).click();
   assert.match(await page.locator('.rest-modes .drawer-foot').innerText(), /после долгого отдыха/);
-  // долгий отдых ничего не спрашивает; что выбор открыт, пишет кнопка «Отдых», сам выбор в том же окне
+  // долгий отдых ничего не спрашивает; что выбор открыт, показывает «i» на луне, сам выбор в том же окне
   await page.click('.rs-tile[data-rest="long"]');
   await page.click('.rest-kind[data-rest="long"] .go');
   await page.waitForTimeout(400);
   assert.equal(await page.locator('.drawer-layer.is-open').count(), 0, 'отдых прошёл, окон нет');
-  assert.match(await page.locator('.foot-rest').innerText(), /есть выбор/);
-  await page.click('.foot-rest');
+  assert.equal(await page.locator('.rest-moon > .i-b').count(), 1, 'на луне «i»: есть выбор');
+  await page.click('.rest-moon');
   await page.locator('.rest-mode[data-mode="cosmic-omen"] .mode-sw-b', { hasText: 'Горе' }).click();
   await page.locator('.rest-mode[data-mode="cosmic-omen"] .mode-sw-b.is-on', { hasText: 'Горе' }).waitFor();
   assert.deepEqual(errors, []);

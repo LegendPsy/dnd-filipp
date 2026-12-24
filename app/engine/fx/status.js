@@ -108,7 +108,7 @@ export const ANSWER = {
   'item.uncurse': { how: 'number' },
   'item.put': { how: 'number' },
   pin: { how: 'number' },
-  // закреплённая плитка «На меня наложили»: ответ — булавка на плитке и её место в шторке, без эффекта
+  // закреплённая плитка «Де/бафф»: ответ — булавка на плитке и её место в шторке, без эффекта
   'onme.pin': { how: 'number' },
   'fight.pick': { how: 'number' },
   'vessel.look': { how: 'number' },

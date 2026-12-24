@@ -11,6 +11,7 @@ import { startServer } from '../helpers/server.js';
 import { launch, watchErrors, waitReady } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 import { rageHero, echoHero, wardHero, drakeHero } from '../helpers/feature-heroes.js';
+import { openRight } from '../helpers/magic.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
@@ -187,7 +188,7 @@ test('Дрейк: призыв на вкладке, имя, шторки «Вы 
   await s.page.waitForTimeout(400);
   // правая шторка: с листа героя открывается на герое
   await s.tap('[data-tab="fight"]');
-  await s.tap('.foot-all');
+  await openRight(s.page);
   assert.equal(await s.vis('.drake-whose .is-on').innerText(), 'Вы');
   assert.match(await s.vis(`.mg2 ${act('drake-companion')}`).innerText(), /на выбор из 5/, 'сущностей пять; вид решает уровень');
   await s.tap('.drake-whose .mode-sw-b[data-mode="pet"]');
