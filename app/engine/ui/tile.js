@@ -30,6 +30,7 @@ import { effWords } from './side.js';
 import { lineIcon } from './icons.js';
 import { flagSign, flagMark, markOf, markWho } from './foe-mark.js';
 import { VESSEL } from '../core/vessel.js';
+import { powerTile } from './power.js';
 
 /** Цена хода словами (знак рядом с названием). @type {Record<string,string>} */
 export const COST_WORDS = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция', free: 'без траты действия' };
@@ -224,7 +225,7 @@ export function autoMark() {
  *    осталось, показывает заголовок запаса над плитками; цена «сколько решите» (Наложение рук) — сколько осталось.
  * Кто чей запас тратит, считает ядро (core/places.js poolUsers).
  * @param {any} ctx @param {any} a
- * @returns {{id: string, r: any, price?: number, per?: string} | null}
+ * @returns {{id: string, r: any, price?: number, per?: string, from?: boolean} | null} from — цена «не меньше стольких»
  */
 export function tileRes(ctx, a) {
   const def = ctx.rules.acts?.get?.(a.id)?.a;
@@ -241,6 +242,9 @@ export function tileRes(ctx, a) {
     // общий запас: число в цене написано явно — цена знаками; «сколько решите» — сколько осталось (трата видна всегда)
     const explicit = raw.some((p) => /** @type {string[]} */ ([]).concat(p?.res ?? []).includes(s.id) && typeof p.n === 'number');
     if (explicit && s.n !== null) return { id: s.id, r: s.r, price: s.n };
+    // «от 2 до 5 очков»: на плитке самая малая цена, больше вложить предложит карточка
+    const least = raw.find((p) => /** @type {string[]} */ ([]).concat(p?.res ?? []).includes(s.id) && p.n === 'n' && typeof p.min === 'number');
+    if (least) return { id: s.id, r: s.r, price: least.min, from: true };
     // «столько, какой круг» (Удвоенное заклинание): одна единица «за круг»
     const perSlot = raw.some((p) => /** @type {string[]} */ ([]).concat(p?.res ?? []).includes(s.id) && typeof p.n === 'string' && /^max\(1,\s*slot\)$/.test(p.n));
     return perSlot ? { id: s.id, r: s.r, price: 1, per: 'за круг' } : { id: s.id, r: s.r };
@@ -342,7 +346,7 @@ export const spendsSelf = (a) => (a.pay || []).some((/** @type {any} */ p) => p.
 
 /**
  * @typedef {{kind: 'spell'|'act'|'atk'|'basic'|'feat'|'sum'|'item'|'ware'|'being'|'opt'|'sign'|'free', id: string, n: string, lvl: number, cost: string, gist: string,
- *   res: {id: string, r: any, price?: number, per?: string} | null, pay?: ReturnType<typeof tilePay>, spent: boolean,
+ *   res: {id: string, r: any, price?: number, per?: string, from?: boolean} | null, pay?: ReturnType<typeof tilePay>, spent: boolean,
  *   flag?: string, auto?: boolean, q?: number, race?: string, more?: string[], conc?: boolean, also?: ReturnType<typeof tilePay>,
  *   ic?: string, glyph?: string, sign?: string, att?: boolean, worn?: boolean, hid?: boolean, bad?: boolean}} Tile
  *   flag — метка на враге (foe-mark.js): слова, что она даёт; на плитке флажок
@@ -364,6 +368,9 @@ export const spendsSelf = (a) => (a.pay || []).some((/** @type {any} */ p) => p.
  */
 export function tileOf(ctx, x) {
   const t = tileWhat(ctx, x);
+  // силы псионики и приёмы стихий: своя подпись и цена костью или ци (power.js)
+  const own = x.kind === 'act' ? powerTile(ctx, x.act) : null;
+  if (own) Object.assign(t, own, { spent: own.spent || !costOpen(ctx, t.cost) });
   // подпись, которая повторяет имя («Волшебная рука» · «волшебная рука»), нового не говорит (вариант Б)
   if (t.gist && plain(t.gist) === plain(t.n)) t.gist = '';
   // метка уже стоит: плитка говорит, на ком она, а не сколько стоит наложить заново
@@ -584,9 +591,9 @@ export function tileMarks(ctx, t) {
       // больше шести знаков плитка не рисует (costPips): тогда и объяснять нечего
       if (per || (price >= 1 && price <= 6)) out.push({
         k: 'price', mark: () => costPips(kind, price, per, id, r.src),
-        say: `${t.res.per ? `цена: 1 ${t.res.per}` : `цена: ${t.res.price}`}${name ? ` из запаса «${name}»` : ''}`,
+        say: `${t.res.per ? `цена: 1 ${t.res.per}` : `цена: ${t.res.from ? 'от ' : ''}${t.res.price}`}${name ? ` из запаса «${name}»` : ''}`,
         title: name || 'Цена из запаса',
-        text: [per ? `Одно применение стоит по одному знаку ${per} заклинания.` : `Одно применение стоит ${price} из этого запаса: столько знаков и нарисовано.`,
+        text: [per ? `Одно применение стоит по одному знаку ${per} заклинания.` : `Одно применение стоит ${t.res.from ? 'не меньше ' : ''}${price} из этого запаса: столько знаков и нарисовано.`,
           `В запасе сейчас: ${leftOf(r.left, r.max)}.`, back].filter(Boolean).join(' '),
         more: rule || src,
       });

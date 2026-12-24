@@ -48,6 +48,7 @@ export const CATALOG = [
   { code: 'ПЛ-27', n: 'Сосуд гения в карточке', parts: { 'vessel-b': 'tabs/vessel.js' } },
   { code: 'ПЛ-28', n: 'Вид сосуда в выборе', parts: { 'vessel-look': 'tabs/vessel.js' } },
   { code: 'ПЛ-29', n: 'Кто в сосуде', parts: { 'vessel-seat': 'tabs/vessel.js' } },
+  { code: 'ПЛ-30', n: 'Полоса псионики', parts: { 'ps-bar': 'tabs/power.js' } },
 
   // ── вкладки и переключатели ──
   { code: 'ВК-1', n: 'Вкладки', parts: { 'tab': 'sheet.js', 'leaf-t': 'leaf-tabs.js' } }, // внизу листа и внутри листа
@@ -79,6 +80,7 @@ export const CATALOG = [
   { code: 'ЗН-14', n: 'Монета', parts: { 'bg-cn': 'kit.js' } },
   { code: 'ЗН-15', n: 'Флажок метки', parts: { 'tk-mk-flag': 'foe-mark.js' } },
   { code: 'ЗН-16', n: 'Ряд «было и станет»', parts: { 'ft-row': 'nums.js' } },
+  { code: 'ЗН-17', n: 'Кость псионики', parts: { 'rs-die': 'res.js' } },
 
   // ── шапка, заголовки, итог ──
   { code: 'ЗГ-1', n: 'Шапка героя', parts: { 'ch-who': 'tabs/top.js', 'ch-subb': 'tabs/top.js', 'who': ['tabs/top.js', 'sheet.js'], 'vit-hp': 'tabs/top.js', 'vit-ac': 'tabs/top.js' } },

@@ -33,7 +33,7 @@ test('места «Боя»: одни и те же у всех героев, п�
   let n = 0;
   everyHero((tag, hero, sheet) => {
     const P = fightPlaces(hero, sheet, rules);
-    const lists = [P.action, P.bonus, P.reaction, P.cls];
+    const lists = [P.action, P.bonus, P.reaction, P.elements, P.cls];
     assert.deepEqual(lists.map((l) => l.id), FIGHT_PLACES, tag);
     const seen = new Set();
     for (const l of lists) {
@@ -66,13 +66,15 @@ test('блок класса: группа общего запаса — запа
     const users = poolUsers(sheet, rules);
     for (const id of P.pools) { assert.ok((users.get(id) || []).length > 1, `${tag}: общий запас ${id}`); assert.ok(sheet.res[id], `${tag}: запас ${id} есть у героя`); pools++; }
     let last = -1;
-    const order = ['own', 'none', ...P.pools];
+    // под полем стихий первыми стоят умения за те же очки ци
+    const ki = P.elements.items.length ? ['ki'] : [];
+    const order = [...ki, 'own', 'none', ...P.pools];
     for (const r of P.cls.items) {
       assert.equal(r.g, poolOf(sheet, rules, r.act), `${tag}: ${r.key}`);
       assert.ok(r.g === 'own' || r.g === 'none' || P.pools.includes(/** @type {string} */ (r.g)), `${tag}: ${r.key} в группе ${r.g}`);
       if (r.g === 'own') own++;
       // свой запас и без запаса — одним потоком первыми, общие запасы — следом, каждая группа подряд
-      const at = r.g === 'own' || r.g === 'none' ? 0 : order.indexOf(/** @type {string} */ (r.g));
+      const at = r.g === 'own' || r.g === 'none' ? order.indexOf('own') : order.indexOf(/** @type {string} */ (r.g));
       assert.ok(at >= last, `${tag}: группы блока класса идут подряд (${r.key})`);
       last = at;
     }

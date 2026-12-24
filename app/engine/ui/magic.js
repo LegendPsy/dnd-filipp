@@ -10,6 +10,7 @@ import { spellSheet } from './tabs/fight.js';
 import { castWays } from '../core/gather.js';
 import { actsOnce } from '../core/places.js';
 import { spendsSelf } from './tile.js';
+import { psiOf, elementOf } from './power.js';
 import { resClass } from './res.js';
 import { featureText } from '../../texts/ru/describe.js';
 import { nameOf } from './tabs/bag.js';
@@ -82,6 +83,8 @@ export function magicOf(ctx) {
   }
   /** @type {any[]} */
   const solo = [];
+  /** приёмы стихий монаха — своей группой @type {any[]} */
+  const elements = [];
   /** @type {Map<string, {uid: string, n: string, acts: any[], ch?: any, q?: number}>} */
   const items = new Map();
   for (const a of acts) {
@@ -102,7 +105,11 @@ export function magicOf(ctx) {
     const payRes = (/** @type {any} */ p) => /** @type {string[]} */ ([]).concat(p.res || []).find((id) => pools.has(id)) || '';
     const pay = (a.pay || []).find((/** @type {any} */ p) => payRes(p));
     const kin = [...pools.values()].find((p) => p.src && p.src === a.src?.id);
-    if (pay) pools.get(payRes(pay))?.acts.push({ a, price: typeof pay.n === 'number' ? pay.n : null, per: typeof pay.n === 'string' && /^max\(1,\s*slot\)$/.test(pay.n) ? 'за круг' : '' });
+    // сила псионики лежит под своими костями, даже пока её первый раз даром
+    const psi = psiOf(ctx, a);
+    if (psi && pools.has(psi.pool)) pools.get(psi.pool)?.acts.push({ a, price: psi.price || null });
+    else if (elementOf(ctx, a)) elements.push(a);
+    else if (pay) pools.get(payRes(pay))?.acts.push({ a, price: typeof pay.n === 'number' ? pay.n : null, per: typeof pay.n === 'string' && /^max\(1,\s*slot\)$/.test(pay.n) ? 'за круг' : '' });
     else if (kin) kin.acts.push({ a, price: null });
     // остальные умения — отдельно, под именем своего класса (Алексей 2026-12-19): в карточке запаса только то,
     // что этот запас тратит, иначе «Заряды сияющего оружия» собирали все умения изобретателя
@@ -131,7 +138,7 @@ export function magicOf(ctx) {
   const srcIds = new Set(acts.map((a) => a.src?.id));
   const feats = (s.feats || []).filter((/** @type {any} */ f) => (whole || !f.no) && !srcIds.has(f.id) && !CHOICE_FEAT.test(f.id) && f.kind !== 'option');
   const out = {
-    pools: [...pools.values()], solo, items: [...items.values()], book, feats,
+    pools: [...pools.values()], solo, elements, items: [...items.values()], book, feats,
     spells: [...spells.values()].sort((a, b) => a.rec.lvl - b.rec.lvl || a.rec.n.localeCompare(b.rec.n, 'ru')),
     slots: (s.slots || []).filter((/** @type {any} */ x) => x.max > 0), pact: s.pact,
     /** @type {{n: string} | null} */

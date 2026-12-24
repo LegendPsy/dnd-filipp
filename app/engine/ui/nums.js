@@ -106,13 +106,14 @@ export function barPlate(o, onTap, cls) {
 /**
  * Ряд «было и станет»: чей запас, сколько было и станет, полоска. Здоровье и запас всегда двумя рядами, у каждого свой знак
  * (Алексей 2026-12-24). Не нажимается: число меняют «−» и «+» под рядом.
- * @param {{n: string, sign: Node, kind?: string}} o kind — цвет полоски: hp — здоровье, pool — запас
+ * @param {{n: string, sign: Node, kind?: string, under?: Node}} o kind — цвет полоски: hp — здоровье, pool — запас; under — вместо
+ *   полоски сам запас знаками (кости псионики)
  */
 export function fromTo(o) {
   const m = node('div', `ft-row${o.kind ? ` is-${o.kind}` : ''}`), i = node('i', 'ft-row-i', o.sign), n = node('span', 'ft-row-n', o.n), v = node('span', 'ft-row-v');
   const bar = node('span', 'ft-row-b'), was = node('u', ''), more = node('s', '');
   bar.append(was, more);
-  m.append(i, n, v, bar);
+  m.append(i, n, v, o.under || bar);
   return {
     el: m,
     /**
@@ -122,7 +123,7 @@ export function fromTo(o) {
     set: (name, from, to, max) => {
       n.textContent = name;
       bar.hidden = from === null;
-      v.replaceChildren(...(from === null ? [node('b', '', `+${to}`)] : [node('small', '', String(from)), ' → ', node('b', '', String(to))]));
+      v.replaceChildren(...(from === null ? [node('b', '', `+${to}`)] : from === to ? [node('b', '', String(to))] : [node('small', '', String(from)), ' → ', node('b', '', String(to))]));
       if (from === null || !max) return;
       was.style.width = `${(100 * Math.min(from, to)) / max}%`;
       more.style.width = `${(100 * Math.abs(to - from)) / max}%`;

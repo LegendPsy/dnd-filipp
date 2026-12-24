@@ -119,7 +119,7 @@ test('одно дело — одна плитка: у героев всех кл
         if (lvl !== 3 && lvl !== 11 && lvl !== 20) return;
         n++;
         const sheet = derive(hero, rules), p = fightPlaces(hero, sheet, rules), who = `${sub.id}@${lvl}`;
-        for (const list of [p.action, p.bonus, p.reaction, p.cls]) {
+        for (const list of [p.action, p.bonus, p.reaction, p.elements, p.cls]) {
           const keys = list.all.map((/** @type {any} */ x) => x.key);
           for (const k of keys) if (keys.indexOf(k) !== keys.lastIndexOf(k)) twice.add(`«Бой», ${list.id}: ${k} дважды (${who})`);
         }

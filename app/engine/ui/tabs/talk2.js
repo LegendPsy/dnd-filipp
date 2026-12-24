@@ -244,7 +244,7 @@ function helpTiles(ctx) {
   const talk = new Set((ctx.sheet.feats || []).filter((/** @type {any} */ f) => f.kind === 'bg' || f.where?.includes('talk')).map((/** @type {any} */ f) => f.id));
   /** @type {HTMLElement[]} */
   const tiles = [];
-  for (const a of [...m.pools.flatMap((p) => p.acts.map((/** @type {any} */ x) => x.a)), ...m.solo]) {
+  for (const a of [...m.pools.flatMap((p) => p.acts.map((/** @type {any} */ x) => x.a)), ...m.elements, ...m.solo]) {
     if (talk.has(a.src?.id)) tiles.push(tileEl(tileOf(ctx, { kind: 'act', act: a }), () => { openPinned(ctx, { k: 'act', id: a.id }); }, { cls: 'm2-act' }));
   }
   for (const f of m.feats) {

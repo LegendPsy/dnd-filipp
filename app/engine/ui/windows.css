@@ -655,6 +655,7 @@ html:root body .home-open-ok { margin-top: 8px; }
 .ft-slotbar .tk-slot .pip { width: 8px; height: 8px; }
 .ft-slotbar .tk-slot.is-none b { color: color-mix(in srgb, var(--c-ink) 30%, transparent); border-color: color-mix(in srgb, var(--c-ink) 16%, transparent); }
 .ft-cls-h { justify-content: flex-start; }
+.ft-cls-h > .part-h { flex: 1 1 100%; }
 /* общие запасы класса — одной полоской над плитками (их не больше двух: делят строку по длине имени) */
 .ft-cls-gs { display: flex; gap: var(--gap, 6px); }
 .ft-cls-gs[hidden] { display: none; }

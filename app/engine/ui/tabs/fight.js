@@ -8,11 +8,12 @@
 import { moveCost } from '../../core/foes.js';
 import { OTHER } from '../../core/foes.js';
 import { VESSEL } from '../../core/vessel.js';
-import { actGroup } from '../../core/places.js';
+import { actGroup, PSI_POOLS } from '../../core/places.js';
 import { flagFor, flagMark, markOf, marksNow } from '../foe-mark.js';
 import { handsSheet } from './hands.js';
 import { vesselSheet, inVessel } from './vessel.js';
 import { markSheet, markSwitch } from './mark.js';
+import { psiBars, elementField, powerCard } from './power.js';
 import { rollMeaning } from '../roll-meaning.js';
 import { helpWindow, BAR } from './help.js';
 import { explainTap } from '../roll-explain.js';
@@ -217,7 +218,7 @@ function fieldsOf(ctx) {
   const pair = el('div', shared ? 'ft-pair is-shared' : 'ft-pair');
   pair.append(bonus.field, reaction.field);
   if (shared) { bonus.cols = 1; reaction.cols = 1; }
-  const cls = clsBlock(ctx, list(P.cls), P.pools);
+  const cls = clsBlock(ctx, list(P.cls), P.pools, P.elements);
   // пустое поле говорит, где его цена всё же тратится: «внизу: Ярость» (умения класса живут в блоке класса)
   // (Алексей 2026-12-18, шаг 2 доделки: «внизу: Звёздный о…», «в «Общих действиях»», «нет» непонятны) — словами целиком;
   // у пустой реакции рабочая плитка «Провоцированная атака»: она есть у каждого героя
@@ -599,14 +600,15 @@ function slotBar(ctx) {
  * начинал новый ряд, и рядом с одиночной плиткой оставалось место, которое нельзя было занять (Алексей 2026-12-23:
  * «ставятся на одно место, но занимают два»). Теперь плитки стоят подряд по 2, ровно в том порядке, как их поставил игрок.
  * Нет умений — блока нет. Что в блоке и в каком порядке, решает ядро (core/places.js: fightPlaces → cls, pools).
- * @param {any} ctx @param {{id: string, all: FieldItem[], items: FieldItem[], picked: boolean, mine: boolean}} l @param {string[]} pools @returns {Field | null}
+ * @param {any} ctx @param {{id: string, all: FieldItem[], items: FieldItem[], picked: boolean, mine: boolean}} l @param {string[]} pools
+ * @param {import('../../core/places.js').PlaceList} elements приёмы стихий: своё поле над умениями
+ * @returns {Field | null}
  */
-function clsBlock(ctx, l, pools) {
+function clsBlock(ctx, l, pools, elements) {
   const s = ctx.sheet;
-  if (!l.all.length) return null;
+  if (!l.all.length && !elements.items.length) return null;
   const field = el('section', 'ft-cls');
   field.dataset.field = 'cls';
-  field.dataset.place = l.id;
   const head = el('div', 'ft-cls-h');
   // «Жрец и полуэльф» новичку непонятно (шаг 2 доделки): что это за блок — словами; чьи умения — знак в углу и шторка
   head.append(partHead('Умения класса и расы', { s: true }));
@@ -622,7 +624,13 @@ function clsBlock(ctx, l, pools) {
   // общие запасы (их у героя не больше двух) — одной полоской над плитками: на ней остаток, на плитке — цена тем же знаком.
   // Свой запас одного умения живёт в его плитке
   const strip = el('div', 'ft-cls-gs');
-  head.after(strip);
+  // кости псионики стоят своей полосой: она же открывает окно со всеми силами
+  const bars = psiBars(ctx);
+  head.after(...bars, strip);
+  // приёмы стихий: своё место внутри блока; без них место умений — весь блок
+  const el4 = elementField(elements, (a) => clsChip(ctx, a));
+  strip.after(...el4.els);
+  (elements.items.length ? grid : field).dataset.place = l.id;
   /** @param {string} g @param {number} _ @param {string[]} two сколько полосок в строке: две — имя короткое */
   const poolHead = (g, _, two) => {
     const r = s.res[g];
@@ -639,7 +647,9 @@ function clsBlock(ctx, l, pools) {
   };
   /** Полоска: запасы тех плиток, что видны. @param {FieldItem[]} shown */
   const top = (shown) => {
-    strip.replaceChildren(...pools.filter((g) => s.res[g] && shown.some((x) => x.g === g)).map(poolHead));
+    el4.fit();
+    const uses = [...shown, ...elements.items];
+    strip.replaceChildren(...pools.filter((g) => s.res[g] && !PSI_POOLS.includes(g) && uses.some((x) => x.g === g)).map(poolHead));
     strip.hidden = !strip.childElementCount;
     strip.classList.toggle('is-two', strip.childElementCount > 1);
   };
@@ -2637,6 +2647,7 @@ function hitResult(ctx, flow, a, base, roll, afterMiss) {
     if (auto.length) {
       const r = ctx.play({ t: 'attack', ...base, mode: 'miss', ...(foe ? { foe } : {}) });
       ctx.redraw();
+      if (!r.no && r.out.back) note = 'Мимо. Не помогло, поэтому кость осталась у вас.';
       if (!r.no && r.out.sum?.total) note = `Мимо, но ${auto.map((x) => x.n).join(', ')}: урон ${r.out.sum.total} (${byWords(r.out.sum.by)}).`;
     }
     flow.replaceChildren(el('p', 'ft-note', note));
@@ -3947,7 +3958,9 @@ export function actSheet(ctx, a, note, done) {
   const t = actText(a);
   const def = ctx.rules.acts?.get?.(a.id)?.a || {};
   // свой запас умения стоит плашкой «Осталось», знак с плитки внутри неё; остальные знаки строкой под названием
-  const stock = spendOf(ctx, a), marks = marksOf(ctx, { kind: 'act', act: a });
+  // сила псионики и приём стихий: короткий текст, сколько костей или ци останется, одна кнопка (power.js)
+  const pw = done ? null : powerCard(ctx, a);
+  const stock = pw ? [] : spendOf(ctx, a), marks = pw ? [] : marksOf(ctx, { kind: 'act', act: a });
   const left = stock.some((c) => c.id === a.res) ? marks.find((m) => m.k === 'left') : undefined;
   /** @param {{id: string, r: any}} c */
   const stockV = (c) => {
@@ -3956,7 +3969,7 @@ export function actSheet(ctx, a, note, done) {
     return v;
   };
   ctx.drawer.push({
-    title: g ? g.n : actN(a), sub: [...new Set([COST_WORDS[a.cost] || '', actHint(ctx, a)])].filter(Boolean).join(' · '),
+    title: g ? g.n : actN(a), sub: [...new Set([COST_WORDS[a.cost] || '', pw ? '' : actHint(ctx, a)])].filter(Boolean).join(' · '),
     marks: marks.filter((m) => m !== left),
     body: (box) => {
       if (note) box.append(el('p', 'ft-note', note));
@@ -3972,7 +3985,7 @@ export function actSheet(ctx, a, note, done) {
       }
       if (stock.length) box.append(factBox([...stock.map((c) => /** @type {[string, Node]} */ ([c.id === a.res || !c.r.n ? 'Осталось' : c.r.n, stockV(c)])), ['Вернётся', backShort(stock[0].r)]]));
       // откуда умение (Алексей 2026-12-19): вид, «Варвар → …», на каком уровне — до текста, родители нажимаются
-      const og = originBox(ctx, actOrigin(ctx, a, actN(a)), actN(a), true);
+      const og = pw ? null : originBox(ctx, actOrigin(ctx, a, actN(a)), actN(a), true);
       if (og) box.append(og);
       // одно дело двумя ценами хода («Дикий облик» Круга Луны): плитка одна, цену выбирают здесь
       const ways = done ? [] : actWays(ctx.sheet, ctx.rules, a);
@@ -3980,9 +3993,9 @@ export function actSheet(ctx, a, note, done) {
         box.append(modeSwitch(ways.map((x) => ({ v: x.id, n: WAY_WORDS[x.cost] || COST_WORDS[x.cost] })), a.id,
           (id) => actSheet(ctx, ways.find((x) => x.id === id)), { label: 'Чем', key: 'way' }));
       }
-      if (t?.f) sayMarked(box, t.f); else if (t?.s) sayMarked(box, t.s); else if (a.note) say(box, a.note);
-      if (t?.up) sayMarked(box, t.up);
-      const sv = saveWords(ctx, a, done);
+      if (pw) pw.text(box); else if (t?.f) sayMarked(box, t.f); else if (t?.s) sayMarked(box, t.s); else if (a.note) say(box, a.note);
+      if (t?.up && !pw) sayMarked(box, t.up);
+      const sv = pw ? '' : saveWords(ctx, a, done);
       if (sv) box.append(el('p', 'drawer-foot act-save', sv));
       // кнопки и то, что они ответили, — сверху под названием (полоса действий шторки), текст листается под ними
       const top = actsOf(box);
@@ -3993,9 +4006,10 @@ export function actSheet(ctx, a, note, done) {
       // до конца
       const flow = ctx.useOn?.() ? el('div', 'ft-flow') : null;
       const host = flow || top;
+      const face = tileOf(ctx, { kind: 'act', act: a });
       if (flow) {
         top.append(flow);
-        ctx.useFlow?.(flow, { name: actN(a), tile: useHead(tileOf(ctx, { kind: 'act', act: a }), actRef(ctx, a)), steps: blowSteps(ctx, a) });
+        ctx.useFlow?.(flow, { name: actN(a), tile: useHead(face, pw ? `act:${a.id}` : actRef(ctx, a)), steps: blowSteps(ctx, a) });
         useMark(flow, true);
       }
       /** память шагов «попал или мимо» у дела с броском атаки */
@@ -4061,6 +4075,9 @@ export function actSheet(ctx, a, note, done) {
         // облик — своим окном: описание закрывается, на его месте список; прочих существ так же спросит askNeed
         if (a.form && need?.field === 'creature') enterSheet(ctx, a, need.from); else send(cmd);
       };
+      // приём уже применён, итог выше: второй раз тратить кость или ци отсюда незачем
+      if (done && powerCard(ctx, a)) { host.append(out); return; }
+      if (pw) { host.append(...pw.pay(host, cmd, face, go), out); return; }
       host.append(useBtn(go, { label: a.form ? 'Выбрать облик' : pickLabel(need, actN(a)) || grantLabel(ctx, def.grant), mark: spendMarkOf(ctx, a), spent: !!c && !c.r.left, say: spendSay }), out);
     },
   });
@@ -4756,6 +4773,7 @@ export function fitFields(side, f, ui) {
     for (const b of [f.bonus, f.reaction]) fill(b, b.picked ? need(b) : 1);
     if (cls) fill(cls, need(cls));
     tight(false);
+    cls?.field.classList.remove('is-lean', 'is-bare');
     // не влезло: сначала уступает то, что заполнено само
     if (cls && !cls.picked) yieldTo(cls, floor(cls));
     if (!f.action.picked) yieldTo(f.action, floor(f.action));
@@ -4766,6 +4784,8 @@ export function fitFields(side, f, ui) {
     yieldTo(f.reaction, 1);
     yieldTo(f.bonus, 1);
     yieldTo(f.action, 1);
+    // самый маленький экран у монаха стихий: приёмы важнее, прочие умения остаются во «Всех умениях»
+    if (cls && over() && cls.field.querySelector('.el-grid')) { fill(cls, 0); cls.field.classList.add('is-lean'); if (over()) cls.field.classList.add('is-bare'); }
     // место осталось: ряд действию, потом бонусному и реакции (если не делят строку), потом блоку класса, по кругу
     const order = [f.action, ...(f.shared ? [] : [f.bonus, f.reaction]), ...(cls ? [cls] : [])];
     let grew = true;
