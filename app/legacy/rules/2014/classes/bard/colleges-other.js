@@ -2,6 +2,7 @@
 // Исходник: rules/2014/classes/bard/colleges-other.js
 import { BARD, BI, BI_DIE, ALL_LISTS } from './parts.js';
 const CHA1 = 'max(1, mod.cha)';
+const ONE_FLOURISH = { res: 'flourish-turn' };
 export const glamour = {
     id: 'glamour', n: 'Коллегия очарования', en: 'College of Glamour', book: 'xge', page: 14, cls: BARD,
     levels: { 3: ['mantle-of-inspiration', 'enthralling-performance'], 6: ['mantle-of-majesty'], 14: ['unbreakable-majesty'] },
@@ -24,7 +25,7 @@ export const glamour = {
         },
         {
             id: 'unbreakable-majesty', n: 'Несокрушимое величие', en: 'Unbreakable Majesty',
-            acts: [{ id: 'unbreakable-majesty', n: 'Несокрушимое величие', cost: 'bonus', use: { n: 1, on: 'short' }, save: { ab: 'cha', dc: 'spell' }, eff: { id: 'unbreakable-majesty', dur: '1 min' }, note: 'кончается раньше, если вы недееспособны; атакующий впервые за ход — спасбросок Харизмы против Сл заклинаний: провал — ищет другую цель, успех — помеха на спасброски от ваших заклинаний в ваш следующий ход' }],
+            acts: [{ id: 'unbreakable-majesty', n: 'Несокрушимое величие', cost: 'bonus', use: { n: 1, on: 'short' }, save: { ab: 'cha', dc: 'spell' }, eff: { id: 'unbreakable-majesty', dur: '1 min', end: 'incapacitated' }, note: 'кончается раньше, если вы недееспособны; атакующий впервые за ход — спасбросок Харизмы против Сл заклинаний: провал — ищет другую цель, успех — помеха на спасброски от ваших заклинаний в ваш следующий ход' }],
         },
     ],
 };
@@ -37,20 +38,21 @@ export const swords = {
         { id: 'swords-fighting-style', n: 'Боевой стиль', en: 'Fighting Style', choose: [{ id: 'swords-style', n: 'Боевой стиль', from: { grp: 'fighting-style', only: ['dueling', 'two-weapon-fighting'] } }] },
         {
             id: 'blade-flourish', n: 'Росчерк клинка', en: 'Blade Flourish',
+            res: [{ id: 'flourish-turn', n: 'Росчерк за ход', max: 1, on: 'turn' }],
             acts: [
                 { id: 'blade-flourish', n: 'Росчерк клинка', cost: 'free', if: 'turn:own', eff: { id: 'blade-flourish', dur: '1 round', end: 'turn-end', mods: [{ k: 'speed.walk.add', v: 10 }] }, note: 'когда в свой ход совершаете действие Атака' },
-                { id: 'defensive-flourish', n: 'Защитный росчерк', cost: 'free', when: 'my-hit', if: 'turn:own & atk:weapon', pay: BI, dmg: [{ d: '1d(die)', t: 'weapon' }], note: `${FLOURISH_NOTE}; выпавшее и к КД до начала вашего следующего хода` },
-                { id: 'slashing-flourish', n: 'Режущий росчерк', cost: 'free', when: 'my-hit', if: 'turn:own & atk:weapon', pay: BI, dmg: [{ d: '1d(die)', t: 'weapon' }], note: `${FLOURISH_NOTE}; столько же урона и другим выбранным существам в 5 футах от вас` },
-                { id: 'mobile-flourish', n: 'Подвижный росчерк', cost: 'free', when: 'my-hit', if: 'turn:own & atk:weapon', pay: BI, dmg: [{ d: '1d(die)', t: 'weapon' }], note: `${FLOURISH_NOTE}; толкнуть цель на 5 футов + выпавшее, затем реакцией переместиться на ходьбу в 5 футов от неё` },
+                { id: 'defensive-flourish', n: 'Защитный росчерк', cost: 'free', when: 'my-hit', if: 'turn:own & atk:weapon', pay: [...BI, ONE_FLOURISH], dmg: [{ d: '1d(die)', t: 'weapon' }], note: `${FLOURISH_NOTE}; выпавшее и к КД до начала вашего следующего хода` },
+                { id: 'slashing-flourish', n: 'Режущий росчерк', cost: 'free', when: 'my-hit', if: 'turn:own & atk:weapon', pay: [...BI, ONE_FLOURISH], dmg: [{ d: '1d(die)', t: 'weapon' }], note: `${FLOURISH_NOTE}; столько же урона и другим выбранным существам в 5 футах от вас` },
+                { id: 'mobile-flourish', n: 'Подвижный росчерк', cost: 'free', when: 'my-hit', if: 'turn:own & atk:weapon', pay: [...BI, ONE_FLOURISH], dmg: [{ d: '1d(die)', t: 'weapon' }], note: `${FLOURISH_NOTE}; толкнуть цель на 5 футов + выпавшее, затем реакцией переместиться на ходьбу в 5 футов от неё` },
             ],
         },
         { id: 'swords-extra-attack', n: 'Дополнительная атака', en: 'Extra Attack', mods: [{ k: 'attacks', v: 2 }] },
         {
             id: 'masters-flourish', n: 'Мастерский росчерк', en: "Master's Flourish",
             acts: [
-                { id: 'masters-defensive-flourish', n: 'Защитный росчерк (к6)', cost: 'free', when: 'my-hit', if: 'turn:own & atk:weapon', dmg: [{ d: '1d6', t: 'weapon' }], note: `${FLOURISH_NOTE}; без траты вдохновения; выпавшее и к КД до начала вашего следующего хода` },
-                { id: 'masters-slashing-flourish', n: 'Режущий росчерк (к6)', cost: 'free', when: 'my-hit', if: 'turn:own & atk:weapon', dmg: [{ d: '1d6', t: 'weapon' }], note: `${FLOURISH_NOTE}; без траты вдохновения; столько же урона другим выбранным существам в 5 футах от вас` },
-                { id: 'masters-mobile-flourish', n: 'Подвижный росчерк (к6)', cost: 'free', when: 'my-hit', if: 'turn:own & atk:weapon', dmg: [{ d: '1d6', t: 'weapon' }], note: `${FLOURISH_NOTE}; без траты вдохновения; толкнуть на 5 футов + выпавшее, реакцией подойти` },
+                { id: 'masters-defensive-flourish', n: 'Защитный росчерк (к6)', cost: 'free', when: 'my-hit', if: 'turn:own & atk:weapon', pay: [ONE_FLOURISH], dmg: [{ d: '1d6', t: 'weapon' }], note: `${FLOURISH_NOTE}; без траты вдохновения; выпавшее и к КД до начала вашего следующего хода` },
+                { id: 'masters-slashing-flourish', n: 'Режущий росчерк (к6)', cost: 'free', when: 'my-hit', if: 'turn:own & atk:weapon', pay: [ONE_FLOURISH], dmg: [{ d: '1d6', t: 'weapon' }], note: `${FLOURISH_NOTE}; без траты вдохновения; столько же урона другим выбранным существам в 5 футах от вас` },
+                { id: 'masters-mobile-flourish', n: 'Подвижный росчерк (к6)', cost: 'free', when: 'my-hit', if: 'turn:own & atk:weapon', pay: [ONE_FLOURISH], dmg: [{ d: '1d6', t: 'weapon' }], note: `${FLOURISH_NOTE}; без траты вдохновения; толкнуть на 5 футов + выпавшее, реакцией подойти` },
             ],
         },
     ],
@@ -94,7 +96,7 @@ export const creation = {
         },
         {
             id: 'animating-performance', n: 'Оживляющее выступление', en: 'Animating Performance',
-            acts: [{ id: 'animating-performance', n: 'Оживляющее выступление', cost: 'action', use: { n: 1, on: 'long' }, payAlt: [{ slot: 3 }], range: 30, note: 'Танцующий предмет (существо ждёт тредов существ); ходит сразу после вас, без приказа только Уклонение' }],
+            acts: [{ id: 'animating-performance', n: 'Оживляющее выступление', cost: 'action', use: { n: 1, on: 'long' }, payAlt: [{ slot: 3 }], range: 30, note: 'Танцующий предмет до Большого: КД 16, хиты 10 + 5 × уровень барда, удар силовым полем 1к10 + бонус мастерства; служит 1 час; ходит сразу после вас, без приказа только Уклонение' }],
         },
         {
             id: 'creative-crescendo', n: 'Крещендо созидания', en: 'Creative Crescendo',
@@ -140,7 +142,7 @@ export const spirits = {
     id: 'spirits', n: 'Коллегия духов', en: 'College of Spirits', book: 'vrgr', page: 28, cls: BARD,
     levels: { 3: ['guiding-whispers', 'spiritual-focus', 'tales-from-beyond'], 6: ['spirit-session'], 14: ['mystical-connection'] },
     feats: [
-        { id: 'guiding-whispers', n: 'Направляющий шёпот', en: 'Guiding Whispers', spells: [{ id: 'guidance', how: 'known', cls: BARD }], note: 'у вас «Указание» с дальностью 60 футов' },
+        { id: 'guiding-whispers', n: 'Направляющий шёпот', en: 'Guiding Whispers', spells: [{ id: 'guidance', how: 'known', cls: BARD, range: 60 }], note: 'у вас «Указание» с дальностью 60 футов' },
         {
             id: 'spiritual-focus', n: 'Спиритическая фокусировка', en: 'Spiritual Focus',
             acts: [{ id: 'spiritual-focus', n: 'Спиритическая фокусировка', cost: 'free', at: 6, when: ['dmg-roll', 'heal-roll'], if: 'cls:bard', roll: '1d6', hook: 'add-die', note: 'заклинание барда через духовный фокус; выпавшее — к одному броску урона или лечения' }],

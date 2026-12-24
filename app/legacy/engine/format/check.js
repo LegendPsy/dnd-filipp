@@ -515,7 +515,7 @@ function uses(r, path, u, ctx) {
     recharge(r, path + '.on', u.on);
 }
 function effect(r, path, e, ctx) {
-    if (!shape(r, path, e, [], ['id', 'dur', 'rolled', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'alter', 'turn', 'cap', 'foe', 'durUp', 'stay', 'once', 'spend', 'pick', 'ask', 'them', 'foeAdv', 'hit', 'att', 'weapon', 'types', 'from', 'condEnd']))
+    if (!shape(r, path, e, [], ['id', 'dur', 'rolled', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'alter', 'turn', 'cap', 'foe', 'durUp', 'stay', 'once', 'spend', 'pick', 'ask', 'them', 'foeAdv', 'hit', 'att', 'weapon', 'types', 'with', 'exh', 'from', 'condEnd']))
         return;
     if (e.weapon !== undefined && shape(r, path + '.weapon', e.weapon, [], ['not', 'only', 'other'])) {
         if (e.weapon.not !== undefined && e.weapon.not !== 'magic')
@@ -539,6 +539,11 @@ function effect(r, path, e, ctx) {
         r.add(path + '.hit', 'только true');
     if (e.once !== undefined && e.once !== true)
         r.add(path + '.once', 'только true');
+    if (e.with !== undefined)
+        ctx.later(() => { var _a, _b; if (!((_b = (_a = ctx.rules.acts.get(e.with)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.eff) && !ctx.rules.spells.get(e.with))
+            r.add(path + '.with', `эффекта «${e.with}» нет`); });
+    if (e.exh !== undefined && !(isInt(e.exh) && e.exh > 0 && e.exh < 6))
+        r.add(path + '.exh', 'целое 1–5');
     if (e.spend !== undefined && e.spend !== true)
         r.add(path + '.spend', 'только true');
     if (e.them !== undefined && e.them !== true)
@@ -1027,9 +1032,13 @@ function actList(r, path, list, ctx) {
     list.forEach((a, i) => act(r, `${path}[${i}]`, a, ctx));
 }
 function grant(r, path, g, ctx) {
-    if (!shape(r, path, g, ['id', 'how'], ['at', 'cls', 'ab', 'slot', 'use', 'payAlt', 'swap', 'if', 'alter', 'pact', 'ritual', 'slots', 'self']))
+    if (!shape(r, path, g, ['id', 'how'], ['at', 'cls', 'ab', 'slot', 'use', 'payAlt', 'swap', 'if', 'alter', 'pact', 'ritual', 'slots', 'self', 'time', 'range']))
         return;
     ctx.needSpell(r, path + '.id', g.id);
+    if (g.time !== undefined)
+        oneOf(r, path + '.time', g.time, D.TIMES, 'время');
+    if (g.range !== undefined && !(isInt(g.range) && g.range > 0))
+        r.add(path + '.range', 'футы числом');
     oneOf(r, path + '.how', g.how, ['known', 'prepared', 'innate', 'list', 'book'], 'как получено');
     if (g.at !== undefined && !(isInt(g.at) && g.at >= 1 && g.at <= 20))
         r.add(path + '.at', 'уровень 1–20');

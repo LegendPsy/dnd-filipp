@@ -8,7 +8,7 @@ import { castWays, spendsOf } from '../core/gather.js';
 import { slotOwn } from '../core/ritual.js';
 import { poolUsers } from '../core/places.js';
 import { sumFree } from '../core/summons.js';
-import { roman, signed, spellFacts, plural, costShort, num, MOVE_WORDS } from './words.js';
+import { roman, signed, spellFacts, spellTime, plural, costShort, num, MOVE_WORDS } from './words.js';
 import { el, btn } from './tabs/parts.js';
 import { dice, nameOf, recOf, iconOf } from './tabs/bag.js';
 import { itemGist, itemTitle, itemBad, recGist } from './item-gist.js';
@@ -343,16 +343,16 @@ function tileWhat(ctx, x) {
     }
     if (x.kind === 'book') {
         const rec = x.rec;
-        const f = spellFacts(rec);
+        const f = spellFacts(rec, undefined, ctx.sheet);
         return { kind: 'spell', id: rec.id, n: rec.n, lvl: rec.lvl || 0, cost: '', gist: spellGist(ctx, rec) || (rec.dur === 'inst' ? f.range : f.dur) || '',
             res: null, pay: [], spent: !castWays(ctx.sheet, ctx.rules, rec.id).some((w) => { var _a, _b; return w.ok && (w.quick || !((_b = (_a = ctx.hero) === null || _a === void 0 ? void 0 : _a.state) === null || _b === void 0 ? void 0 : _b.turn)); }), conc: !!rec.conc, more: [rec.conc ? 'концентрация' : '', rec.ritual ? 'ритуал' : ''].filter(Boolean) };
     }
     if (x.kind === 'spell') {
         const rec = x.rec;
         const ways = rec.ritual ? castWays(ctx.sheet, ctx.rules, rec.id) : [];
-        const cost = ways.length && ways.every((w) => w.via === 'ritual') ? '' : (_h = (_g = x.cost) !== null && _g !== void 0 ? _g : rec.time) !== null && _h !== void 0 ? _h : '';
+        const cost = ways.length && ways.every((w) => w.via === 'ritual') ? '' : (_h = (_g = x.cost) !== null && _g !== void 0 ? _g : spellTime(ctx.sheet, rec)) !== null && _h !== void 0 ? _h : '';
         const far = (_k = (_j = ctx.sheet.attacks) === null || _j === void 0 ? void 0 : _j.find((a) => a.with === rec.id)) === null || _k === void 0 ? void 0 : _k.far;
-        const f = spellFacts(rec, far);
+        const f = spellFacts(rec, far, ctx.sheet);
         const srcs = ((_l = x.srcs) === null || _l === void 0 ? void 0 : _l.length) ? x.srcs : (ctx.sheet.spells || []).filter((y) => y.id === rec.id);
         const free = spellFreeRes(ctx, rec.id);
         const race = free && srcs.some((y) => y.res === free.id && y.from === 'race') ? ((_m = ctx.hero.build) === null || _m === void 0 ? void 0 : _m.race) || 'human' : '';

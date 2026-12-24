@@ -29,7 +29,8 @@ export const lunarSorcery = {
         },
         {
             id: 'moon-fire', n: 'Лунный огонь', en: 'Moon Fire',
-            spells: [{ id: 'sacred-flame', how: 'known', cls: SORC, alter: [{ k: 'tgt.near', v: 5 }] }],
+            spells: [{ id: 'sacred-flame', how: 'known', cls: SORC }],
+            mods: [{ k: 'spell.two', if: 'spell:sacred-flame' }],
         },
         {
             id: 'lunar-boons', n: 'Лунные дары', en: 'Lunar Boons',

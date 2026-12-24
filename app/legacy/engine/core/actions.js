@@ -14,6 +14,7 @@ import { rollDie } from './dice.js';
 import { rowCtx, triggersOf, whenFits, fitIf, condsText, foeMods, throwRow } from './when.js';
 import { foesOf, markOn, pickFoe, foeCtx, foeAdv, hurtFoe, foesPlan, foesApply, markTo } from './foes.js';
 import { allyTargets, healAlly, tempAlly, cureAlly } from './allies.js';
+import { recharge } from './time.js';
 import { lastCharge, itemWear, itemAway } from './things.js';
 import { retotal, healTo, rollMoved, rollsOf } from './after.js';
 import { otherRec } from './onme.js';
@@ -39,7 +40,7 @@ function alive(c) {
     const st = c.st;
     if ((_b = st.death) === null || _b === void 0 ? void 0 : _b.dead)
         c.no('dead', 'Герой мёртв: вернуть его может только мастер. Если это ошибка нажатия, отмените последний шаг');
-    if (((_c = st.hp.cur) !== null && _c !== void 0 ? _c : 1) <= 0 && !st.form)
+    if (((_c = st.hp.cur) !== null && _c !== void 0 ? _c : 1) <= 0 && !st.form && !c.sheet().flags.zeroAwake)
         c.no('zero', 'Герой без сознания: сейчас только спасброски от смерти', { go: 'roll.death' });
 }
 export function addAct(c, a) {
@@ -59,6 +60,8 @@ export function addAct(c, a) {
     st.act.push(x);
     c.emit('act.on', { id: a.id });
     c.dirty();
+    if (a.id === 'rage')
+        recharge(c, ['rage']);
 }
 function capEff(c, r, owner, more) {
     var _b;
@@ -1098,7 +1101,8 @@ export function cast(c, cmd) {
     }
     const surge = via === 'surge';
     const owner = { cls: entry === null || entry === void 0 ? void 0 : entry.cls, ab: entry && !entry.cls ? entry.ab : undefined };
-    let time = rec.time;
+    const mineTime = c.viaAct ? undefined : (_q = mine.find((s) => s.time)) === null || _q === void 0 ? void 0 : _q.time;
+    let time = mineTime !== null && mineTime !== void 0 ? mineTime : rec.time;
     let durMul = 1;
     let maxDmg = false;
     const alters = [];
@@ -1112,15 +1116,15 @@ export function cast(c, cmd) {
     const metaActs = [];
     for (const id of meta) {
         const view = sh.acts.find((a) => a.id === id || a.id === `mm-${id}`);
-        const raw = view && ((_q = rules.acts.get(view.id)) === null || _q === void 0 ? void 0 : _q.a);
+        const raw = view && ((_r = rules.acts.get(view.id)) === null || _r === void 0 ? void 0 : _r.a);
         if (!raw)
             c.no('none', 'Такого варианта метамагии у героя нет');
         if (raw.when && !([]).concat(raw.when).includes('cast'))
-            c.no('meta-if', `«${(_s = (_r = view.src) === null || _r === void 0 ? void 0 : _r.n) !== null && _s !== void 0 ? _s : id}» выбирают не при накладывании: кнопка появится под броском`);
+            c.no('meta-if', `«${(_t = (_s = view.src) === null || _s === void 0 ? void 0 : _s.n) !== null && _t !== void 0 ? _t : id}» выбирают не при накладывании: кнопка появится под броском`);
         if (raw.if && !fits(raw.if))
-            c.no('meta-if', `«${(_u = (_t = view.src) === null || _t === void 0 ? void 0 : _t.n) !== null && _u !== void 0 ? _u : id}» к этому заклинанию не подходит`);
+            c.no('meta-if', `«${(_v = (_u = view.src) === null || _u === void 0 ? void 0 : _u.n) !== null && _v !== void 0 ? _v : id}» к этому заклинанию не подходит`);
         if (rec.atk && (raw.alter || []).some((a) => a.k === 'dmg.reroll' || a.k === 'dmg.type')) {
-            c.no('meta-atk', `«${(_w = (_v = view.src) === null || _v === void 0 ? void 0 : _v.n) !== null && _w !== void 0 ? _w : id}» к заклинанию с броском атаки выбирают, когда бросаете урон: сначала атака, потом урон с этим вариантом`);
+            c.no('meta-atk', `«${(_y = (_w = view.src) === null || _w === void 0 ? void 0 : _w.n) !== null && _y !== void 0 ? _y : id}» к заклинанию с броском атаки выбирают, когда бросаете урон: сначала атака, потом урон с этим вариантом`);
         }
         metaActs.push({ view, raw });
     }
@@ -1142,7 +1146,7 @@ export function cast(c, cmd) {
                 alters.push({ k: al.k, v: al.v });
     const idle = new Set();
     for (const a of st.act || []) {
-        const list = ((_z = (_y = actRec(rules, a)) === null || _y === void 0 ? void 0 : _y.eff) === null || _z === void 0 ? void 0 : _z.alter) || [];
+        const list = ((_0 = (_z = actRec(rules, a)) === null || _z === void 0 ? void 0 : _z.eff) === null || _0 === void 0 ? void 0 : _0.alter) || [];
         if (list.length && !list.some((al) => fits(al.if)))
             idle.add(a.id);
         for (const al of list) {
@@ -1162,11 +1166,11 @@ export function cast(c, cmd) {
     let costDown = 0;
     for (const id of opts.with || []) {
         const view = sh.acts.find((a) => a.id === id);
-        const raw = view && ((_0 = rules.acts.get(id)) === null || _0 === void 0 ? void 0 : _0.a);
+        const raw = view && ((_1 = rules.acts.get(id)) === null || _1 === void 0 ? void 0 : _1.a);
         if (!raw || !([]).concat(raw.when).includes('cast'))
             c.no('none', 'Такого умения к заклинанию у героя нет');
         if (view.ok === false || !fits(raw.if))
-            c.no('with-if', `«${(_3 = (_1 = raw.n) !== null && _1 !== void 0 ? _1 : (_2 = view.src) === null || _2 === void 0 ? void 0 : _2.n) !== null && _3 !== void 0 ? _3 : id}» к этому заклинанию не подходит`);
+            c.no('with-if', `«${(_4 = (_2 = raw.n) !== null && _2 !== void 0 ? _2 : (_3 = view.src) === null || _3 === void 0 ? void 0 : _3.n) !== null && _4 !== void 0 ? _4 : id}» к этому заклинанию не подходит`);
         for (const al of raw.alter || []) {
             if (al.k === 'cost.down')
                 costDown += Number(al.v) || 0;
@@ -1183,12 +1187,13 @@ export function cast(c, cmd) {
     }
     if (costDown && !metaActs.length)
         c.no('with-meta', 'Скидка — на метамагию: сначала выберите вариант метамагии');
-    const noComp = alters.filter((a) => a.k === 'comp').map((a) => String(a.v)).join('') + (((_4 = sh.hooks) === null || _4 === void 0 ? void 0 : _4.archdruid) && owner.cls === 'druid' ? 'VS' : '');
+    const noComp = alters.filter((a) => a.k === 'comp').map((a) => String(a.v)).join('') + (((_5 = sh.hooks) === null || _5 === void 0 ? void 0 : _5.archdruid) && owner.cls === 'druid' ? 'VS' : '');
     if (rec.comp.includes('V') && !noComp.includes('V') && sh.no.speech)
         c.no('speech', 'Заклинанию нужен голос, а герой сейчас не может говорить');
-    const foe = !ready && ((_5 = rec.eff) === null || _5 === void 0 ? void 0 : _5.foe) ? pickFoe(c, opts.foe) : undefined;
-    const allies = ready ? [] : allyTargets(c, opts, rec, tgtCap(c, rec, owner, { slot }));
-    const group = ready ? null : foesPlan(c, rec, opts, (_6 = tgtCap(c, rec, owner, { slot })) !== null && _6 !== void 0 ? _6 : (rec.area ? 20 : 1), entry === null || entry === void 0 ? void 0 : entry.dc);
+    const foe = !ready && ((_6 = rec.eff) === null || _6 === void 0 ? void 0 : _6.foe) ? pickFoe(c, opts.foe) : undefined;
+    const cap = twoCap(sh, rec, entry, slot, tgtCap(c, rec, owner, { slot }));
+    const allies = ready ? [] : allyTargets(c, opts, rec, cap);
+    const group = ready ? null : foesPlan(c, rec, opts, cap !== null && cap !== void 0 ? cap : (rec.area ? 20 : 1), entry === null || entry === void 0 ? void 0 : entry.dc);
     const sumPlan = rec.summon && !ready ? summonPlan(c, rec.summon, opts, owner, { slot }, rec.id) : null;
     if (opts.by !== undefined && !ready)
         touchBy(c, rec, opts.by);
@@ -1600,6 +1605,12 @@ function tgtCap(c, rec, owner, more) {
     catch (_c) {
         return undefined;
     }
+}
+function twoCap(sh, rec, entry, slot, cap) {
+    if (rec.area || rec.range === 'self' || (cap !== undefined && cap !== 1) || rec.rep !== undefined)
+        return cap;
+    const ctx = { spell: true, spellId: rec.id, cls: entry === null || entry === void 0 ? void 0 : entry.cls, lvl: rec.lvl ? slot : 0, school: rec.school };
+    return sh.changes.get('spell.two', ctx, sh.hpOk).length ? 2 : cap;
 }
 function safeNum(c, f) {
     try {

@@ -17,6 +17,7 @@ export const deathDomain = {
         {
             id: 'reaper', n: 'Жнец', en: 'Reaper',
             choose: [{ id: 'reaper-cantrip', n: 'Заговор некромантии', from: { spells: { lists: ['bard', 'cleric', 'druid', 'paladin', 'ranger', 'sorcerer', 'warlock', 'wizard'], lvl: [0], school: ['necromancy'] } }, count: 1 }],
+            mods: [{ k: 'spell.two', if: 'school:necromancy & cantrip' }],
             note: 'заговор некромантии на одно существо можно направить на двух существ в 5 футах друг от друга',
         },
         {
@@ -25,7 +26,7 @@ export const deathDomain = {
         },
         { id: 'inescapable-destruction', n: 'Неотвратимое разрушение', en: 'Inescapable Destruction', mods: [{ k: 'ignore.res.necro' }] },
         divineStrike('death', 'necro'),
-        { id: 'improved-reaper', n: 'Улучшенный жнец', en: 'Improved Reaper', note: 'заклинание некромантии 1–5 круга на одно существо — на двух в 5 футах друг от друга; расходуемый компонент — на каждую цель' },
+        { id: 'improved-reaper', n: 'Улучшенный жнец', en: 'Improved Reaper', mods: [{ k: 'spell.two', if: 'school:necromancy & lvl:1 & !lvl:6' }], note: 'заклинание некромантии 1–5 круга на одно существо — на двух в 5 футах друг от друга; расходуемый компонент — на каждую цель' },
     ],
 };
 export const arcanaDomain = {
@@ -79,7 +80,7 @@ export const graveDomain = {
         {
             id: 'circle-of-mortality', n: 'Круг смертности', en: 'Circle of Mortality',
             mods: [{ k: 'heal.max', if: 'target:dying' }],
-            spells: [{ id: 'spare-the-dying', how: 'known', cls: CLERIC }],
+            spells: [{ id: 'spare-the-dying', how: 'known', cls: CLERIC, time: 'bonus', range: 30 }],
             note: '«Уход за умирающим» — бонусным действием и на дальность 30 футов',
         },
         {
@@ -117,12 +118,12 @@ export const orderDomain = {
         },
         {
             id: 'embodiment-of-the-law', n: 'Воплощение закона', en: 'Embodiment of the Law',
-            acts: [{ id: 'embodiment-of-the-law', n: 'Воплощение закона', cost: 'free', when: 'cast', if: 'school:enchantment & lvl:1 & time:action', use: WIS_USES, note: 'заклинание очарования 1 круга и выше, накладываемое действием, — бонусным действием' }],
+            acts: [{ id: 'embodiment-of-the-law', n: 'Воплощение закона', cost: 'free', when: 'cast', if: 'school:enchantment & lvl:1 & time:action', use: WIS_USES, alter: [{ k: 'time', v: 'bonus' }], note: 'заклинание очарования 1 круга и выше, накладываемое действием, — бонусным действием' }],
         },
         divineStrike('order', 'psy'),
         {
             id: 'orders-wrath', n: 'Гнев порядка', en: "Order's Wrath",
-            acts: [{ id: 'orders-wrath', n: 'Гнев порядка', cost: 'free', when: 'my-hit', if: 'turn:own & atk:weapon', use: { n: 1, on: 'turn' }, dmg: [{ d: '2d8', t: 'psy' }], note: 'после урона Божественным ударом в свой ход цель проклята до начала вашего следующего хода: следующий союзник, попавший по ней атакой, наносит +2к8; проклятие снимается' }],
+            acts: [{ id: 'orders-wrath', n: 'Гнев порядка', cost: 'free', when: 'my-hit', if: 'turn:own & atk:weapon', use: { n: 1, on: 'turn' }, eff: { id: 'orders-wrath', dur: '1 round', end: 'turn-start', acts: [{ id: 'orders-wrath-ally', n: 'Гнев порядка: удар союзника', cost: 'free', dmg: [{ d: '2d8', t: 'psy' }], note: 'первый союзник, попавший атакой по проклятой цели; потом снимите проклятие' }] }, note: 'после урона Божественным ударом в свой ход цель проклята до начала вашего следующего хода: следующий союзник, попавший по ней атакой, наносит +2к8; проклятие снимается' }],
         },
     ],
 };
@@ -138,7 +139,7 @@ export const peaceDomain = {
         },
         {
             id: 'balm-of-peace', n: 'Божественный канал: Бальзам мира', en: 'Channel Divinity: Balm of Peace',
-            acts: [{ id: 'balm-of-peace', n: 'Бальзам мира', cost: 'action', pay: CHANNEL, heal: '2d6 + max(1, mod.wis)', note: 'движение до своей скорости без провоцированных атак; лечит каждое выбранное существо, мимо которого прошли в 5 футах, один раз' }],
+            acts: [{ id: 'balm-of-peace', n: 'Бальзам мира', cost: 'action', pay: CHANNEL, heal: 'max(1, 2d6 + mod.wis)', note: 'движение до своей скорости без провоцированных атак; лечит каждое выбранное существо, мимо которого прошли в 5 футах, один раз' }],
         },
         {
             id: 'protective-bond', n: 'Защитная связь', en: 'Protective Bond',
@@ -156,7 +157,7 @@ export const twilightDomain = {
         { id: 'twilight-bonus-proficiencies', n: 'Дополнительные владения', en: 'Bonus Proficiencies', mods: [...MARTIAL, ...HEAVY] },
         {
             id: 'eyes-of-night', n: 'Ночное зрение', en: 'Eyes of Night', mods: [{ k: 'sense.darkvision', v: 300 }],
-            acts: [{ id: 'eyes-of-night', n: 'Поделиться ночным зрением', cost: 'action', use: { n: 1, on: 'long' }, range: 10, tgt: { n: 'max(1, mod.wis)' }, eff: { dur: '1 h' }, note: 'тёмное зрение 300 футов на час; снова — за ячейку любого круга' }],
+            acts: [{ id: 'eyes-of-night', n: 'Поделиться ночным зрением', cost: 'action', use: { n: 1, on: 'long' }, range: 10, tgt: { n: 'max(1, mod.wis)' }, payAlt: [{ slot: 1 }], eff: { dur: '1 h' }, note: 'тёмное зрение 300 футов на час; снова — за ячейку любого круга' }],
         },
         {
             id: 'vigilant-blessing', n: 'Бдительное благословение', en: 'Vigilant Blessing',
@@ -164,14 +165,14 @@ export const twilightDomain = {
         },
         {
             id: 'twilight-sanctuary', n: 'Божественный канал: Сумеречное святилище', en: 'Channel Divinity: Twilight Sanctuary',
-            acts: [{ id: 'twilight-sanctuary', n: 'Сумеречное святилище', cost: 'action', pay: CHANNEL, area: { shape: 'emanation', size: 30 }, eff: { dur: '1 min' }, thp: '1d6 + clvl', note: 'каждое выбранное существо, заканчивая ход в сфере: временные хиты или конец очарования или испуга; тусклый свет' }],
+            acts: [{ id: 'twilight-sanctuary', n: 'Сумеречное святилище', cost: 'action', pay: CHANNEL, range: 'self', area: { shape: 'emanation', size: 30 }, eff: { id: 'twilight-sanctuary', dur: '1 min', end: 'incapacitated', acts: [{ id: 'twilight-sanctuary-hp', n: 'Святилище: временные хиты', cost: 'free', thp: '1d6 + clvl', note: 'вам или другому выбранному существу, которое закончило ход в сфере; вместо хитов — конец очарования или испуга' }] }, note: 'каждое выбранное существо, заканчивая ход в сфере: временные хиты или конец очарования или испуга; тусклый свет' }],
         },
         {
             id: 'steps-of-night', n: 'Шаги ночи', en: 'Steps of Night',
             acts: [{ id: 'steps-of-night', n: 'Шаги ночи', cost: 'bonus', use: PB_USES, tgt: { self: 'only' }, eff: { dur: '1 min', mods: [{ k: 'speed.fly', v: 'speed.walk' }] }, note: 'только в тусклом свете или темноте' }],
         },
         divineStrike('twilight', 'rad'),
-        { id: 'twilight-shroud', n: 'Сумеречный покров', en: 'Twilight Shroud', note: 'вы и союзники в сфере Сумеречного святилища — за половинным укрытием' },
+        { id: 'twilight-shroud', n: 'Сумеречный покров', en: 'Twilight Shroud', mods: [{ k: 'ac', v: 2, if: 'act:twilight-sanctuary' }, { k: 'save.dex', v: 2, if: 'act:twilight-sanctuary' }], note: 'вы и союзники в сфере Сумеречного святилища — за половинным укрытием' },
     ],
 };
 export const domainsOther = [deathDomain, arcanaDomain, forgeDomain, graveDomain, orderDomain, peaceDomain, twilightDomain];

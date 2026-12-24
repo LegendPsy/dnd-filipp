@@ -96,7 +96,7 @@ export const natureDomain = {
         },
         {
             id: 'dampen-elements', n: 'Ослабление стихий', en: 'Dampen Elements',
-            acts: [{ id: 'dampen-elements', n: 'Ослабление стихий', cost: 'reaction', when: ['damage-elemental', 'ally-damage'], range: 30, note: 'сопротивление этому урону кислотой, холодом, огнём, электричеством или звуком' }],
+            acts: [{ id: 'dampen-elements', n: 'Ослабление стихий', cost: 'reaction', when: ['damage-elemental', 'ally-damage'], range: 30, if: 'type:acid|cold|fire|elec|snd', note: 'сопротивление этому урону кислотой, холодом, огнём, электричеством или звуком' }],
         },
         divineStrike('nature', ['cold', 'fire', 'elec']),
         {
@@ -139,7 +139,7 @@ export const trickeryDomain = {
         },
         {
             id: 'cloak-of-shadows', n: 'Божественный канал: Плащ теней', en: 'Channel Divinity: Cloak of Shadows',
-            acts: [{ id: 'cloak-of-shadows', n: 'Плащ теней', cost: 'action', pay: CHANNEL, tgt: { self: 'only' }, eff: { dur: 'next-turn-end' }, note: 'вы невидимы; атака или заклинание делают видимым' }],
+            acts: [{ id: 'cloak-of-shadows', n: 'Плащ теней', cost: 'action', pay: CHANNEL, tgt: { self: 'only' }, eff: { dur: 'next-turn-end', cond: ['invisible'], end: ['attack', 'cast'] }, note: 'вы невидимы; атака или заклинание делают видимым' }],
         },
         divineStrike('trickery', 'poi'),
         { id: 'improved-duplicity', n: 'Улучшенный двойник', en: 'Improved Duplicity', note: 'Призыв двойника создаёт до четырёх двойников; бонусным действием двигать любых на 30 футов, не дальше 120 футов' },
@@ -163,7 +163,7 @@ export const warDomain = {
             id: 'war-gods-blessing', n: 'Божественный канал: Благословение бога войны', en: "Channel Divinity: War God's Blessing",
             acts: [{ id: 'war-gods-blessing', n: 'Благословение бога войны', cost: 'reaction', when: 'other-roll', range: 30, kinds: ['attack'], pay: CHANNEL, roll: '10', hook: 'add-to-roll', note: 'только к броску атаки; после броска, пока не ясен итог' }],
         },
-        divineStrike('war', ['blunt', 'pierce', 'slash'], 'раз в свой ход, при попадании атакой оружием; вид урона — как у оружия'),
+        divineStrike('war', 'weapon', 'раз в свой ход, при попадании атакой оружием; вид урона — как у оружия'),
         { id: 'avatar-of-battle', n: 'Аватар битвы', en: 'Avatar of Battle', mods: ['blunt', 'pierce', 'slash'].map((t) => ({ k: `res.${t}`, if: 'vs:nonmagical' })) },
     ],
 };

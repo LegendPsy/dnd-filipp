@@ -893,6 +893,10 @@ export function derive(hero, rulesIn, opt = {}) {
                 info.ritual = g.ritual;
             if (g.self)
                 info.self = true;
+            if (g.time)
+                info.time = g.time;
+            if (g.range)
+                info.range = g.range;
             if (g.payAlt)
                 Object.assign(info, { payAlt: g.payAlt, alter: g.alter });
             addSpell(id, info);
@@ -1505,6 +1509,7 @@ export function derive(hero, rulesIn, opt = {}) {
             breatheWater: flag('breathe.water'),
             critTakenNear: flag('crit.taken.near'),
             autoStable: flag('death.stable.auto'),
+            zeroAwake: flag('zero.awake'),
             atkMagic: flag('atk.magic'),
             reroll1: flag('d20.reroll1'),
             copyHalf: Object.keys(D.SCHOOLS).filter((k) => flag(`copy.half.${k}`)),

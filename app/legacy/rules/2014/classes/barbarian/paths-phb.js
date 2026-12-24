@@ -11,8 +11,8 @@ export const berserker = {
             id: 'frenzy', n: 'Бешенство', en: 'Frenzy',
             acts: [{
                     id: 'frenzy', n: 'Бешенство', cost: 'free', if: RAGING,
-                    eff: { id: 'frenzy', dur: '1 min', end: ['zero', 'unconscious'], acts: [{ id: 'frenzy-attack', n: 'Атака в бешенстве', cost: 'bonus', grant: { n: 1, only: 'melee-weapon' }, note: 'одна рукопашная атака оружием; со следующего хода после начала бешенства' }] },
-                    note: 'только когда впадаете в Ярость; когда Ярость кончится — одна степень истощения (поставить вручную)',
+                    eff: { id: 'frenzy', dur: '1 min', with: 'rage', exh: 1, acts: [{ id: 'frenzy-attack', n: 'Атака в бешенстве', cost: 'bonus', grant: { n: 1, only: 'melee-weapon' }, note: 'одна рукопашная атака оружием; со следующего хода после начала бешенства' }] },
+                    note: 'только когда впадаете в Ярость; когда Ярость кончится — одна степень истощения (приложение поставит само)',
                 }],
         },
         { id: 'mindless-rage', n: 'Бездумная ярость', en: 'Mindless Rage', mods: [{ k: 'cimm.charmed', if: RAGING }, { k: 'cimm.frightened', if: RAGING }] },

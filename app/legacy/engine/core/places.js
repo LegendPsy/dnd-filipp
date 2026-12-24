@@ -65,7 +65,7 @@ export function fightAttacks(hero, sheet) {
 }
 const ammoAct = (rules, a) => { var _a, _b, _c, _d; return !!a.item && ((_d = (_b = (_a = rules.items) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, (_c = a.src) === null || _c === void 0 ? void 0 : _c.id)) === null || _d === void 0 ? void 0 : _d.cat) === 'ammo'; };
 export function fightMore(sheet, rules, hero = {}) {
-    var _a, _b;
+    var _a, _b, _c, _d;
     const inAtk = new Set((sheet.attacks || []).filter((a) => a.kind === 'spell').map((a) => a.with));
     const out = [];
     const seen = new Set();
@@ -76,11 +76,11 @@ export function fightMore(sheet, rules, hero = {}) {
         if (!rec || !fightSpell(rec))
             continue;
         seen.add(sp.id);
-        out.push({ kind: 'spell', rec, sp, cost: rec.time });
+        out.push({ kind: 'spell', rec, sp, cost: (_b = (_a = (sheet.spells || []).find((s) => s.id === rec.id && s.time)) === null || _a === void 0 ? void 0 : _a.time) !== null && _b !== void 0 ? _b : rec.time });
     }
     out.sort((x, y) => x.rec.lvl - y.rec.lvl || x.rec.n.localeCompare(y.rec.n, 'ru'));
     for (const a of actsOnce(hero, sheet, rules)) {
-        if (((_a = a.src) === null || _a === void 0 ? void 0 : _a.kind) === 'option' || (a.when && ((_b = a.src) === null || _b === void 0 ? void 0 : _b.kind) !== 'creature') || a.cost === 'auto' || !a.cost || seen.has(a.id))
+        if (((_c = a.src) === null || _c === void 0 ? void 0 : _c.kind) === 'option' || (a.when && ((_d = a.src) === null || _d === void 0 ? void 0 : _d.kind) !== 'creature') || a.cost === 'auto' || !a.cost || seen.has(a.id))
             continue;
         if (a.row)
             continue;
@@ -249,15 +249,15 @@ export function fightPlaces(hero, sheet, rules) {
     return { action: mk('action'), bonus: mk('bonus'), reaction: mk('reaction'), cls: mk('cls'), pools };
 }
 export function callList(sheet, rules) {
-    var _a, _b;
+    var _a, _b, _c, _d;
     const out = [];
     for (const sp of sheet.spells || []) {
         const rec = rules.spells.get(sp.id);
         if ((rec === null || rec === void 0 ? void 0 : rec.summon) && !out.some((y) => y.kind === 'spell' && y.rec.id === rec.id))
-            out.push({ kind: 'spell', rec, sp, cost: rec.time });
+            out.push({ kind: 'spell', rec, sp, cost: (_b = (_a = (sheet.spells || []).find((s) => s.id === rec.id && s.time)) === null || _a === void 0 ? void 0 : _a.time) !== null && _b !== void 0 ? _b : rec.time });
     }
     for (const a of sheet.acts || []) {
-        if ((_b = (_a = rules.acts.get(a.id)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.summon)
+        if ((_d = (_c = rules.acts.get(a.id)) === null || _c === void 0 ? void 0 : _c.a) === null || _d === void 0 ? void 0 : _d.summon)
             out.push({ kind: 'act', act: a, cost: a.cost });
     }
     return out.sort((p, q) => { var _a, _b, _c, _d; return ((_b = (_a = p.rec) === null || _a === void 0 ? void 0 : _a.lvl) !== null && _b !== void 0 ? _b : 0) - ((_d = (_c = q.rec) === null || _c === void 0 ? void 0 : _c.lvl) !== null && _d !== void 0 ? _d : 0); });

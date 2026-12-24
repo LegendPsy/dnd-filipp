@@ -269,7 +269,7 @@ function hurt(c, n, crit, hit = {}) {
             return die(c, 'massive');
         st.death.fail = Math.min(3, st.death.fail + (crit ? 2 : 1));
         c.emit('death.save', { ok: false, v: 0 });
-        if (st.death.fail >= 3)
+        if (st.death.fail >= 3 && !c.sheet().flags.zeroAwake)
             die(c, 'fails');
         c.dirty();
         return;
@@ -341,10 +341,21 @@ function graveSave(c, view, taken) {
 function zero(c) {
     const st = c.st;
     st.death = { ok: 0, fail: 0 };
+    if (c.sheet().flags.zeroAwake && !c.sheet().cond.includes('unconscious')) {
+        c.emit('hp.zero');
+        c.dirty();
+        const hold = (st.act || []).filter((a) => { var _a, _b, _c; return [].concat((_c = (_b = (_a = actRec(c.rules, a)) === null || _a === void 0 ? void 0 : _a.eff) === null || _b === void 0 ? void 0 : _b.end) !== null && _c !== void 0 ? _c : []).includes(('unconscious')); });
+        endOn(c, 'zero', undefined, new Set(hold.map((a) => a.id)));
+        return;
+    }
+    c.emit('hp.zero');
+    faint(c);
+}
+function faint(c) {
+    const st = c.st;
     st.cond = (st.cond || []).filter((x) => x.id !== 'unconscious');
     const before = new Set(c.sheet().cond);
     st.cond.push({ id: 'unconscious', src: 'zero' });
-    c.emit('hp.zero');
     c.emit('cond.on', { id: 'unconscious' });
     fallProne(c);
     c.dirty();
@@ -391,7 +402,7 @@ export function deathOutcome(c, nat, total, fail) {
     else
         d.fail = Math.min(3, d.fail + (nat === 1 ? 2 : 1));
     c.emit('death.save', { ok, v: nat, okN: d.ok, failN: d.fail });
-    if (d.fail >= 3)
+    if (d.fail >= 3 && !c.sheet().flags.zeroAwake)
         die(c, 'fails');
     else if (d.ok >= 3) {
         d.stable = true;
@@ -624,7 +635,7 @@ export function exhSet(c, cmd) {
     exhTo(c, cmd.n);
 }
 export function endAct(c, a) {
-    var _a;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k;
     const st = c.st;
     st.act = (st.act || []).filter((x) => x !== a);
     c.emit('act.off', { id: a.id });
@@ -634,6 +645,18 @@ export function endAct(c, a) {
     formGone(c, [a.id]);
     foesEffGone(c, [a]);
     c.dirty();
+    for (const x of [...(st.act || [])])
+        if (st.act.includes(x) && ((_c = (_b = actRec(c.rules, x)) === null || _b === void 0 ? void 0 : _b.eff) === null || _c === void 0 ? void 0 : _c.with) === a.id)
+            endAct(c, x);
+    const exh = (_e = (_d = actRec(c.rules, a)) === null || _d === void 0 ? void 0 : _d.eff) === null || _e === void 0 ? void 0 : _e.exh;
+    if (exh && !((_f = st.death) === null || _f === void 0 ? void 0 : _f.dead))
+        exhTo(c, (st.exh || 0) + exh);
+    if (((_g = st.hp) === null || _g === void 0 ? void 0 : _g.cur) === 0 && !st.form && !((_h = st.death) === null || _h === void 0 ? void 0 : _h.dead) && !(st.cond || []).some((x) => x.id === 'unconscious') && !c.sheet().flags.zeroAwake) {
+        if (((_k = (_j = st.death) === null || _j === void 0 ? void 0 : _j.fail) !== null && _k !== void 0 ? _k : 0) >= 3)
+            die(c, 'fails');
+        else
+            faint(c);
+    }
 }
 export function actEnd(c, cmd) {
     var _a, _b, _c;

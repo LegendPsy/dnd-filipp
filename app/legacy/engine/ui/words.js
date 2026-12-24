@@ -48,9 +48,12 @@ export function span(t) {
                 : (up ? plural(n, 'раунда', 'раундов', 'раундов') : plural(n, 'раунд', 'раунда', 'раундов'));
     return `${up ? 'до ' : ''}${n} ${word}`;
 }
-export function spellFacts(rec, far) {
-    const time = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция' }[(rec.time)] || span(String(rec.time));
-    const r = far !== null && far !== void 0 ? far : rec.range;
+export const spellTime = (sheet, rec) => { var _a, _b, _c; return (_c = (_b = (_a = sheet === null || sheet === void 0 ? void 0 : sheet.spells) === null || _a === void 0 ? void 0 : _a.find((s) => s.id === rec.id && s.time)) === null || _b === void 0 ? void 0 : _b.time) !== null && _c !== void 0 ? _c : rec.time; };
+export function spellFacts(rec, far, sheet) {
+    var _a, _b, _c;
+    const own = (_a = sheet === null || sheet === void 0 ? void 0 : sheet.spells) === null || _a === void 0 ? void 0 : _a.find((s) => s.id === rec.id && (s.time || s.range));
+    const time = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция' }[((_b = own === null || own === void 0 ? void 0 : own.time) !== null && _b !== void 0 ? _b : rec.time)] || span(String(rec.time));
+    const r = (_c = far !== null && far !== void 0 ? far : own === null || own === void 0 ? void 0 : own.range) !== null && _c !== void 0 ? _c : rec.range;
     const range = typeof r === 'number' ? `${r} ${plural(r, 'фут', 'фута', 'футов')}`
         : { self: 'на себя', touch: 'касание', unlimited: 'без ограничений', '1 mi': '1 миля' }[(r)] || String(r);
     const dur = { inst: 'мгновенно', special: 'по-разному' }[(rec.dur)] || span(String(rec.dur));

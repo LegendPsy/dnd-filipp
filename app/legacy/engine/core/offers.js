@@ -25,7 +25,7 @@ export const AFTER_ROLL = new Set(['add-to-roll', 'lucky', 'roll-pass', 'roll-tw
 const OWN_ATTACK = (t) => t === 'my-hit' || t === 'attack' || t === 'miss';
 export const AFTER_ROLLED = (t) => t === 'my-dmg' || t === 'my-heal';
 export function offers(hero, ev, rulesIn) {
-    var _a, _b, _c, _d, _e;
+    var _a, _b, _c, _d, _e, _f;
     const rules = rulesOf(rulesIn);
     const base = new Ctx(hero, rules, { src: () => 0 });
     const sh = base.sheet();
@@ -178,7 +178,7 @@ export function offers(hero, ev, rulesIn) {
         if (!rec || !whenFits(rec, trig))
             continue;
         spellSeen.add(s.id);
-        const o = { id: s.id, kind: 'spell', n: rec.n, cost: rec.time, can: true };
+        const o = { id: s.id, kind: 'spell', n: rec.n, cost: (_f = s.time) !== null && _f !== void 0 ? _f : rec.time, can: true };
         const srow = sh.attacks.find((a) => a.kind === 'spell' && a.with === s.id);
         if (srow === null || srow === void 0 ? void 0 : srow.dmg)
             o.dmg = [{ d: srow.dmg, t: srow.t }];
@@ -331,7 +331,7 @@ function nameOfSrc(rules, id) {
     return ((_a = rules.spells.get(id)) === null || _a === void 0 ? void 0 : _a.n) || ((_c = (_b = rules.acts.get(id)) === null || _b === void 0 ? void 0 : _b.a) === null || _c === void 0 ? void 0 : _c.n) || id;
 }
 export function selfCare(hero, kind, rulesIn) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o;
     const rules = rulesOf(rulesIn);
     const base = new Ctx(hero, rules, { src: () => 0 });
     const sh = base.sheet();
@@ -374,7 +374,7 @@ export function selfCare(hero, kind, rulesIn) {
             continue;
         seen.add(s.id);
         const cmd = { t: 'cast', spell: rec.id, opts: { self: true } };
-        const o = { id: rec.id, kind: 'spell', n: rec.n, cost: rec.time, can: true };
+        const o = { id: rec.id, kind: 'spell', n: rec.n, cost: (_a = s.time) !== null && _a !== void 0 ? _a : rec.time, can: true };
         const owner = { cls: s.cls, ab: !s.cls ? s.ab : undefined };
         if (rec.lvl > 0) {
             const sl = slotLvls(rec.lvl).filter((lvl) => ok(dry((c) => cast(c, { ...cmd, slot: lvl }))));
@@ -398,45 +398,45 @@ export function selfCare(hero, kind, rulesIn) {
             const m = /^(.*\S)\s*\+\s*(\d+)$/.exec(t);
             return m ? `${m[1]} + ${Number(m[2]) + p}` : `${t} + ${p}`;
         };
-        (o)[field] = at((_a = cmd.slot) !== null && _a !== void 0 ? _a : rec.lvl);
+        (o)[field] = at((_b = cmd.slot) !== null && _b !== void 0 ? _b : rec.lvl);
         if (o.slots && o.slots.length > 1)
             (o).byLvl = Object.fromEntries(o.slots.map((l) => [l, at(l)]));
         o.cmd = cmd;
         list.push(o);
     }
-    const bag = ((_b = hero.bag) === null || _b === void 0 ? void 0 : _b.items) || [];
+    const bag = ((_c = hero.bag) === null || _c === void 0 ? void 0 : _c.items) || [];
     for (const view of sh.acts) {
         if (seen.has(view.id) || view.ok === false)
             continue;
-        const raw = ((_c = rules.acts.get(view.id)) === null || _c === void 0 ? void 0 : _c.a) || view;
+        const raw = ((_d = rules.acts.get(view.id)) === null || _d === void 0 ? void 0 : _d.a) || view;
         if (raw.cost === 'auto' || raw.when)
             continue;
         const it = view.item ? bag.find((x) => x.uid === view.item) : null;
-        const spellId = (_d = raw.spell) !== null && _d !== void 0 ? _d : (raw.scroll !== undefined || raw.store ? it === null || it === void 0 ? void 0 : it.sp : undefined);
+        const spellId = (_e = raw.spell) !== null && _e !== void 0 ? _e : (raw.scroll !== undefined || raw.store ? it === null || it === void 0 ? void 0 : it.sp : undefined);
         const rec = spellId ? rules.spells.get(spellId) : null;
         const fromSpell = !view[field] && !raw[field] && fits(rec);
-        const how = (_f = (_e = view[field]) !== null && _e !== void 0 ? _e : raw[field]) !== null && _f !== void 0 ? _f : (fromSpell ? diceAt(rec[field], {}, { slot: (_g = view.slot) !== null && _g !== void 0 ? _g : rec.lvl }) : undefined);
+        const how = (_g = (_f = view[field]) !== null && _f !== void 0 ? _f : raw[field]) !== null && _g !== void 0 ? _g : (fromSpell ? diceAt(rec[field], {}, { slot: (_h = view.slot) !== null && _h !== void 0 ? _h : rec.lvl }) : undefined);
         if (!how)
             continue;
-        if (!raw[field] && ((_h = raw.tgt) === null || _h === void 0 ? void 0 : _h.self) === false)
+        if (!raw[field] && ((_j = raw.tgt) === null || _j === void 0 ? void 0 : _j.self) === false)
             continue;
         seen.add(view.id);
         const cmd = { t: 'use', act: view.id, opts: { self: true } };
         if (!ok(dry((c) => use(c, cmd))))
             continue;
-        const itemN = view.item ? (_j = view.src) === null || _j === void 0 ? void 0 : _j.n : undefined;
+        const itemN = view.item ? (_k = view.src) === null || _k === void 0 ? void 0 : _k.n : undefined;
         const n = rec && (raw.scroll !== undefined || raw.store) ? `${raw.scroll !== undefined ? 'Свиток' : itemN}: ${rec.n}`
-            : rec && itemN ? `${rec.n} (${itemN})` : itemN || raw.n || view.n || ((_k = view.src) === null || _k === void 0 ? void 0 : _k.n) || view.id;
+            : rec && itemN ? `${rec.n} (${itemN})` : itemN || raw.n || view.n || ((_l = view.src) === null || _l === void 0 ? void 0 : _l.n) || view.id;
         const o = { id: view.id, kind: 'act', n, cost: raw.cost, can: true, cmd, [field]: String(how) };
         if (view.item) {
             o.item = view.item;
             if (raw.n && (!rec || raw.scroll !== undefined))
                 o.word = raw.n;
-            const n = Number((_l = it === null || it === void 0 ? void 0 : it.n) !== null && _l !== void 0 ? _l : 1);
+            const n = Number((_m = it === null || it === void 0 ? void 0 : it.n) !== null && _m !== void 0 ? _m : 1);
             if (n > 1)
                 o.qty = n;
         }
-        if (view.res && ((_m = sh.res) === null || _m === void 0 ? void 0 : _m[view.res]))
+        if (view.res && ((_o = sh.res) === null || _o === void 0 ? void 0 : _o[view.res]))
             o.left = { n: sh.res[view.res].left, max: sh.res[view.res].max };
         list.push(o);
     }

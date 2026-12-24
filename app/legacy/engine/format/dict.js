@@ -146,10 +146,10 @@ export const TIME_NAMES = {
     free: 'Без действия (в свой ход)', auto: 'Само, без решения игрока', special: 'Особое',
 };
 export const DUR_UNITS = ['round', 'min', 'h', 'd'];
-export const RECHARGE = ['short', 'long', 'dawn', 'dusk', 'turn', 'each-turn', 'round', 'init', 'never'];
+export const RECHARGE = ['short', 'long', 'dawn', 'dusk', 'turn', 'each-turn', 'round', 'init', 'rage', 'never'];
 export const RECHARGE_NAMES = {
     short: 'Короткий или продолжительный отдых', long: 'Продолжительный отдых', dawn: 'Рассвет', dusk: 'Закат',
-    turn: 'Начало вашего хода', 'each-turn': 'Каждый ход, свой и чужой (раз в ход)', round: 'Каждый раунд', init: 'Бросок инициативы', never: 'Не возвращается',
+    turn: 'Начало вашего хода', 'each-turn': 'Каждый ход, свой и чужой (раз в ход)', round: 'Каждый раунд', init: 'Бросок инициативы', rage: 'Новая Ярость', never: 'Не возвращается',
 };
 export const AREAS = ['sphere', 'cube', 'cone', 'line', 'cylinder', 'square', 'wall', 'emanation'];
 export const RANGES = ['self', 'touch', 'sight', 'unlimited', 'special'];
@@ -287,6 +287,8 @@ export const MODS = [
     ['stealth.armor', 'flag', 'доспех не даёт помехи на Скрытность (мифрил)'],
     ['armor.str.none', 'flag', 'у доспеха нет требования Силы (мифрил)'],
     ['hd.heal.mul', 'mul', 'множитель хитов от кости хитов (медальон затягивающихся ран: 2)'],
+    ['zero.awake', 'flag', '0 хитов не лишает сознания, а от проваленных спасбросков от смерти умирают, только когда условие кончится (Ярость превыше смерти)'],
+    ['spell.two', 'flag', 'заклинание на одну цель можно направить на две цели в 5 футах друг от друга (Жнец)'],
     ['death.stable.auto', 'flag', 'умирая, в начале своего хода стабилизируется сам (медальон затягивающихся ран)'],
     ['cover.ignore', 'flag', 'атака не замечает укрытия на половину и на три четверти (Меткий стрелок, Меткие заклинания)'],
     ['dmg.die.min', 'max', 'кость урона ниже числа считается этим числом'],

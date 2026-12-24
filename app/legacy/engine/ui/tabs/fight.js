@@ -66,6 +66,7 @@ export const BASIC_TEXT = {
     'cover-three': 'Вы на три четверти за преградой: бойница, толстый ствол дерева. +5 к классу доспеха и спасброскам Ловкости, но только против атак и эффектов с противоположной стороны преграды.',
 };
 export function mountFight(pane, ctx) {
+    var _a;
     const box = el('div', 'fight ft-new');
     if (formNow(ctx))
         box.classList.add('is-form');
@@ -75,7 +76,8 @@ export function mountFight(pane, ctx) {
     const down = downRow(ctx);
     if (down) {
         main.append(down);
-        box.classList.add('is-down');
+        if (!((_a = ctx.sheet.flags) === null || _a === void 0 ? void 0 : _a.zeroAwake))
+            box.classList.add('is-down');
     }
     const side = el('div', 'ft-side ft-fields');
     const f = fieldsOf(ctx);
@@ -107,7 +109,7 @@ export function turnKey(ctx) {
     return startBtn(() => toggleFight(ctx));
 }
 function downRow(ctx) {
-    var _a, _b;
+    var _a, _b, _c;
     if (formNow(ctx) || ((_b = (_a = ctx.sheet.hp) === null || _a === void 0 ? void 0 : _a.cur) !== null && _b !== void 0 ? _b : 1) > 0)
         return null;
     const d = ctx.sheet.death || { ok: 0, fail: 0 };
@@ -117,7 +119,8 @@ function downRow(ctx) {
         ? ['Герой погиб', 'Ошибка — нажмите «Отменить» на портрете']
         : d.stable
             ? ['0 хитов · вы стабильны', 'Бросать не нужно: очнётесь, когда вылечат, или через 1к4 часа']
-            : ['0 хитов · вы без сознания', 'В свой ход только спасбросок от смерти. Нажмите, чтобы бросить'];
+            : ((_c = ctx.sheet.flags) === null || _c === void 0 ? void 0 : _c.zeroAwake) ? ['0 хитов · Ярость держит вас на ногах', 'Вы действуете, но в свой ход бросаете спасбросок от смерти. Нажмите, чтобы бросить']
+                : ['0 хитов · вы без сознания', 'В свой ход только спасбросок от смерти. Нажмите, чтобы бросить'];
     tx.append(el('b', 'ft-down-t', t), el('span', 'ft-down-h', sub));
     b.append(tx, deathPips(d));
     return b;
@@ -2482,7 +2485,7 @@ export function atkSheet(ctx, a, mode = {}) {
                         fact('Вторая рука', `бонусным действием, после атаки лёгким оружием основной рукой${a.offNoMod || mode.off ? '; к урону без прибавки характеристики' : ''}`);
                 }
                 if (rec) {
-                    const f = spellFacts(rec, (_b = (_a = ctx.sheet.attacks) === null || _a === void 0 ? void 0 : _a.find((y) => y.with === rec.id)) === null || _b === void 0 ? void 0 : _b.far);
+                    const f = spellFacts(rec, (_b = (_a = ctx.sheet.attacks) === null || _a === void 0 ? void 0 : _a.find((y) => y.with === rec.id)) === null || _b === void 0 ? void 0 : _b.far, ctx.sheet);
                     fact('Время', f.time);
                     fact('Дальность', f.range);
                     fact('Длительность', f.dur);
@@ -3994,7 +3997,7 @@ function spendOf(ctx, a) {
 export function spellSheet(ctx, x, mode = {}) {
     var _a, _b;
     const { rec, sp } = x;
-    const f = spellFacts(rec, (_b = (_a = ctx.sheet.attacks) === null || _a === void 0 ? void 0 : _a.find((a) => a.with === rec.id)) === null || _b === void 0 ? void 0 : _b.far);
+    const f = spellFacts(rec, (_b = (_a = ctx.sheet.attacks) === null || _a === void 0 ? void 0 : _a.find((a) => a.with === rec.id)) === null || _b === void 0 ? void 0 : _b.far, ctx.sheet);
     const ways = mode.held ? [] : castWays(ctx.sheet, ctx.rules, rec.id);
     const rite = ways.length > 0 && ways.every((w) => w.via === 'ritual') ? `ритуал, ${minsWords(ritualMins(rec))}` : '';
     if (rite)
@@ -4396,7 +4399,7 @@ function contestAsk(ctx, out, a, total, plus = '') {
 function itemSpellSheet(ctx, a, note) {
     var _a, _b, _c;
     const rec = ctx.rules.spells.get(a.spell);
-    const f = spellFacts(rec, (_b = (_a = ctx.sheet.attacks) === null || _a === void 0 ? void 0 : _a.find((a) => a.with === rec.id)) === null || _b === void 0 ? void 0 : _b.far);
+    const f = spellFacts(rec, (_b = (_a = ctx.sheet.attacks) === null || _a === void 0 ? void 0 : _a.find((a) => a.with === rec.id)) === null || _b === void 0 ? void 0 : _b.far, ctx.sheet);
     ctx.drawer.push({
         title: a.n, sub: [(_c = a.src) === null || _c === void 0 ? void 0 : _c.n, COST_WORDS[a.cost] || f.time].filter(Boolean).join(' · '),
         marks: marksOf(ctx, { kind: 'act', act: a }),
