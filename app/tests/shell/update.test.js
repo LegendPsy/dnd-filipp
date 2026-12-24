@@ -49,10 +49,14 @@ const checkUpdate = (page) =>
   page.evaluate(async () => {
     const reg = await navigator.serviceWorker.getRegistration();
     if (!reg) return 'нет регистрации';
+    // битая версия падает быстро: на медленной машине её установка успевала кончиться раньше, чем проверка на неё смотрела,
+    // поэтому запоминаем её в миг появления
+    /** @type {ServiceWorker | null} */ let born = null;
+    reg.addEventListener('updatefound', () => { born = reg.installing; }, { once: true });
     await reg.update().catch(() => {});
-    const w = reg.installing || reg.waiting;
+    const w = born || reg.installing || reg.waiting;
     if (!w) return 'нет новой версии';
-    if (w.state === 'installed') return 'installed';
+    if (w.state === 'installed' || w.state === 'redundant') return w.state;
     return new Promise((resolve) => {
       const done = () => {
         if (w.state === 'installed' || w.state === 'redundant') resolve(w.state);
