@@ -17,6 +17,7 @@ import { normCode, showCode, cardOf, PARTY_KEY, PARTY_MAX } from '../store/party
 import { tagEl, numTile } from './nums.js';
 import { partHead } from './heads.js';
 import { stepRow, textField } from './fields.js';
+import { facePic } from './rows.js';
 
 /** Монеты казны по старшинству. */
 const COIN_ORDER = ['pp', 'gp', 'ep', 'sp', 'cp'];
@@ -282,7 +283,8 @@ export function mountParty(app, ctx, link) {
       const hp = Array.isArray(c.hp) ? c.hp : [0, 0, 0];
       const down = hp[1] > 0 && hp[0] <= 0;
       if (down) row.classList.add('is-down');
-      const pic = el('span', 'party-pic', String(c.n || '?').trim().charAt(0).toUpperCase());
+      const pic = facePic(undefined, c.n || '?');
+      pic.classList.add('party-pic');
       const ac = el('span', 'party-ac');
       ac.setAttribute('aria-label', `Класс доспеха ${c.ac ?? '?'}`);
       ac.append(el('b', '', String(c.ac ?? '?')));

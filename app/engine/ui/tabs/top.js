@@ -19,6 +19,7 @@ import { levelPlus } from '../level-sign.js';
 import { softBtn } from '../kit.js';
 import { modeSwitch } from '../modes.js';
 import { partHead } from '../heads.js';
+import { facePic, pickRow } from '../rows.js';
 
 /** Из чего сложен класс доспеха. @param {any} s */
 export function acWhy(s) {
@@ -224,14 +225,14 @@ export function settingsSheet(ctx) {
   ctx.drawer.show({
     title: 'Настройки',
     body: (/** @type {HTMLElement} */ box) => {
+      const who = ctx.hero.who || {};
+      const hero = pickRow(who.name || 'Герой', 'имя и портрет', () => whoEditSheet(ctx), { go: true, pic: facePic(who.portrait, who.name || ''), cls: 'set-who' });
+      box.append(hero, rollBlock(), sideBlock());
+      if (ctx.setCoins) box.append(tabsBlock(ctx));
       /** @type {SaveInfo | undefined} */
       const save = ctx.save;
       if (save) box.append(saveBlock(save));
-      box.append(rollBlock(), sideBlock());
-      if (ctx.setCoins) box.append(tabsBlock(ctx));
-      const who = softBtn('Имя и портрет', () => whoEditSheet(ctx), 'set-who');
-      const out = softBtn('Выйти в начальное меню', () => ctx.home(), 'set-home');
-      box.append(who, out);
+      box.append(softBtn('Выйти в начальное меню', () => ctx.home(), 'set-home'));
     },
   });
 }
@@ -248,7 +249,7 @@ function setBlock(cls, title, opts, now, set) {
   const paint = () => { hint.textContent = (opts.find((o) => o[0] === now()) || opts[0])[2]; };
   const sw = modeSwitch(opts.map(([v, n]) => ({ v, n })), now(), (v) => { set(v); paint(); }, { label: title, hide: true, key: cls });
   paint();
-  wrap.append(partHead(title), sw, hint);
+  wrap.append(partHead(title, { s: true }), sw, hint);
   return wrap;
 }
 
@@ -257,17 +258,17 @@ function setBlock(cls, title, opts, now, set) {
  * с возможностью бросить кубик самому и без возможности»). Выбор помнит устройство (engine/ui/roll-way.js).
  */
 const rollBlock = () => setBlock('set-roll', 'Бросок кубика', /** @type {[import('../roll-way.js').RollWay, string, string][]} */ ([
-  ['auto', 'Сразу результат', 'Нажали бросок: кубик сам вылетает из-под пальца и падает, итог сразу на экране. Преимущество и умения применяются уже к лежащему кубику.'],
-  ['self', 'Бросаю сам', 'Кубик ждёт в руке: смахните его пальцем или просто нажмите. До броска можно выбрать преимущество и умения.'],
+  ['auto', 'Сразу результат', 'Кубик вылетает и падает сам, итог сразу на экране.'],
+  ['self', 'Бросаю сам', 'Кубик ждёт в руке: смахните его или нажмите.'],
 ]), rollWay, setRollWay);
 
 /**
  * Порядок бросков в левой шторке (Алексей 2026-12-23: «люди разделятся, кому удобнее искать… выбор, как расположить,
  * должен быть в настройках»).  Выбор помнит устройство (engine/ui/side-way.js).
  */
-const sideBlock = () => setBlock('set-side', 'Порядок бросков', /** @type {[import('../side-way.js').SideWay, string, string][]} */ ([
-  ['kinds', 'По видам', 'Левая шторка: сначала все характеристики, потом все спасброски, потом все навыки.'],
-  ['blocks', 'Блоками', 'Левая шторка: у каждой характеристики свой блок, в нём проверка, спасбросок и её навыки.'],
+const sideBlock = () => setBlock('set-side', 'Порядок бросков в левой шторке', /** @type {[import('../side-way.js').SideWay, string, string][]} */ ([
+  ['kinds', 'По видам', 'Сначала характеристики, потом спасброски, потом навыки.'],
+  ['blocks', 'Блоками', 'У каждой характеристики свой блок с её навыками.'],
 ]), sideWay, setSideWay);
 
 /**
@@ -276,8 +277,8 @@ const sideBlock = () => setBlock('set-side', 'Порядок бросков', /*
  * @param {any} ctx
  */
 const tabsBlock = (ctx) => setBlock('set-tabs', 'Вкладки внизу', /** @type {[boolean, string, string][]} */ ([
-  [true, 'Монетками', '«Персонаж» и «Предметы» двусторонние: за монеткой виден значок второй стороны. Нажмите ещё раз, и она перевернётся на «Отыгрыш» или «Экипировку».'],
-  [false, 'Все сразу', 'Каждый раздел своей вкладкой, все видны внизу.'],
+  [true, 'Монетками', 'Второе нажатие переворачивает «Персонаж» на «Отыгрыш», «Предметы» на «Экипировку».'],
+  [false, 'Все сразу', 'Каждый раздел своей вкладкой.'],
 ]), () => !!ctx.coins, (v) => ctx.setCoins(v));
 
 /** Блок «Сохранение» и «Перенос на другой телефон». @param {SaveInfo} save */
@@ -290,7 +291,7 @@ function saveBlock(save) {
     line.replaceChildren(el('i', 'set-dot'), el('span', '', saveWords(st)));
   };
   paint();
-  wrap.append(partHead('Сохранение'), line);
+  wrap.append(partHead('Сохранение', { s: true }), line);
   const st = save.status().server;
   // ждёт сети: пробуем отправить сейчас и сразу пишем, что вышло
   if (st === 'waiting') save.flush().catch(() => {}).finally(() => { if (line.isConnected) paint(); });

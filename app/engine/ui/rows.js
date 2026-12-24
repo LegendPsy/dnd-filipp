@@ -35,3 +35,20 @@ export function rowList(rows = []) {
   box.append(...rows);
   return box;
 }
+
+/**
+ * Портрет: рисунок, а нет его — знак или первая буква имени. Один на строку героя, «Настройки», соратников и окно портрета.
+ * Размер задаёт место.
+ * @param {string | undefined} src @param {string} name @param {string} [sign] знак класса (svg, свои данные class-signs.js)
+ */
+export function facePic(src, name, sign) {
+  const p = el('span', 'face' + (!src && sign ? ' is-sign' : ''));
+  if (src) {
+    const img = /** @type {HTMLImageElement} */ (el('img'));
+    img.src = src;
+    img.alt = '';
+    p.append(img);
+  } else if (sign) p.innerHTML = sign;
+  else p.textContent = (name || '?').trim().charAt(0).toUpperCase();
+  return p;
+}
