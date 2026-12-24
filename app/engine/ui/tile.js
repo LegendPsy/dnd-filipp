@@ -193,7 +193,7 @@ export function actHint(ctx, a) {
 export function whoComes(ctx, sum) {
   const list = sum?.creature ? [].concat(sum.creature) : sum?.by ? sum.by.flatMap((/** @type {any} */ r) => [].concat(r.creature)) : [];
   // вид дрейка решает уровень, игрок выбирает только сущность
-  if (list.length && list.every((/** @type {string} */ c) => isDrake({ via: DRAKE, id: c }))) return 'сущность на выбор';
+  if (list.length && list.every((/** @type {string} */ c) => isDrake({ via: DRAKE, id: c }))) return `на выбор из ${ctx.rules?.creatures?.get?.(list[0])?.choose?.[0]?.from?.opts?.length || 5}`;
   if (list.length === 1) return (ctx.rules?.creatures?.get?.(list[0])?.n || '').toLowerCase();
   if (list.length > 1) return `на выбор из ${list.length}`;
   const types = sum?.from?.type ? [].concat(sum.from.type) : [];
