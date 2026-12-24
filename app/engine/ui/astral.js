@@ -23,7 +23,9 @@ export const partsN = (n) => (n.wake ? 'пробуждено' : listWords([n.arm
 /** Плитка умения (правая шторка, «Закрепить»): одно астральное тело вместо трёх. @param {any} ctx @param {any} a @returns {Partial<import('./tile.js').Tile> | null} */
 export function astralTile(ctx, a) {
   if (a.id !== ARMS) return null;
-  return { n: 'Астральное тело', gist: partsN(astralNow(ctx)) || 'призвать', res: null, pay: [], more: [], spent: false };
+  const on = partsN(astralNow(ctx)), r = ctx.sheet.res?.ki;
+  // пока ничего не призвано, цена на виду: 1 ци за часть
+  return { n: 'Астральное тело', gist: on || 'призвать', res: on || !r ? null : { id: 'ki', r, price: 1 }, pay: [], more: [], spent: false };
 }
 
 /** Имя атаки: пока есть астральные руки, безоружный удар бьёт ими. @param {any} ctx @param {any} a строка sheet.attacks */

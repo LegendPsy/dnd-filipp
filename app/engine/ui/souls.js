@@ -47,13 +47,13 @@ export function soulTile(ctx, a) {
   const r = ctx.sheet.res?.[SOULS], w = wailWords(ctx.sheet, a.id);
   if (a.id === OWN_WAIL && w) return { gist: w.what };
   if (!r) return null;
-  const one = (/** @type {string} */ gist, /** @type {boolean} */ spent) => ({ gist, res: null, pay: [], more: [], spent });
+  const one = (/** @type {string} */ gist, /** @type {boolean} */ spent, pay = false) => ({ gist, res: pay ? { id: SOULS, r, price: 1 } : null, pay: [], more: [], spent });
   if (a.id === 'soul-trinket') return one(r.left >= r.max ? 'мест нет' : 'рядом кто-то умер', r.left >= r.max);
-  if (a.id === ASK) return one('один вопрос', !r.left);
-  if (a.id === WAIL && w) return one(w.what, !r.left);
+  if (a.id === ASK) return one('один вопрос', !r.left, true);
+  if (a.id === WAIL && w) return one(w.what, !r.left, true);
   if (a.id !== 'ghost-walk') return null;
   const on = ghostNow(ctx), free = ctx.sheet.res['ghost-walk']?.left > 0;
-  return one(on ? 'вы призрак' : free ? 'первый раз даром' : 'разбить безделушку', !on && !free && !r.left);
+  return one(on ? 'вы призрак' : free ? 'первый раз даром' : 'разбить безделушку', !on && !free && !r.left, !on && !free);
 }
 
 /**
