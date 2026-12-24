@@ -90,3 +90,15 @@ test('неверные лучи — отказ', () => {
     { t: 'attack', with: SR, mode: 'dmg', rays: [false], from: -1 },
   ]) assert.ok(apply(B(), cmd, rules, { src: seq([]) }).no, JSON.stringify(cmd));
 });
+
+test('оставшиеся лучи вместе (attack ray, count): каждый — свой бросок, лучей больше, чем осталось, не бросить', () => {
+  let h = ok(B(), { t: 'cast', spell: SR, slot: 2, one: true }).hero;
+  h = ok(h, { t: 'attack', with: SR, ray: true }, [10]).hero;
+  const r = ok(h, { t: 'attack', with: SR, ray: true, count: 2, adv: 1 }, [5, 9, 12, 3]);
+  assert.equal(r.out.rayRolls.length, 2);
+  assert.equal(new Set(r.out.rayRolls).size, 2);
+  const at = r.out.rayRolls.map((/** @type {string} */ id) => r.hero.log.find((/** @type {any} */ e) => e.id === id));
+  assert.deepEqual(at.map((/** @type {any} */ e) => e.nat), [9, 12], 'слово мастера — каждому из них');
+  assert.equal(r.hero.state.rays, undefined, 'лучи кончились');
+  assert.ok(apply(h, { t: 'attack', with: SR, ray: true, count: 3 }, rules, { src: seq([5, 9, 12]) }).no, 'осталось только два');
+});

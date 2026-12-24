@@ -27,6 +27,7 @@ async function open(tab, hero = HERO) {
   const ctx = await browser.newContext({ ...SE.options, hasTouch: true });
   await ctx.addInitScript((h) => {
     /** @type {any} */ (globalThis).APP_STAND_HERO = h;
+    /** @type {any} */ (globalThis).RAYS_TOGETHER = true;
     let k = 0;
     const real = crypto.getRandomValues.bind(crypto);
     crypto.getRandomValues = (/** @type {any} */ a) => {
@@ -98,9 +99,11 @@ test('окно броска: касание любой кнопки ничего
     assert.deepEqual(r.bad, [], name);
   };
   await step('ответы по лучам', 8);
+  await page.locator('.r2-row .r2-row-t').first().click();
+  await step('выбран один луч', 8);
   for (const [k, hit] of [[1, 1], [2, 0], [3, 1]]) await page.locator(`.r2-dock [data-ray="${k}"] [data-hit="${hit}"]`).click();
   await step('лучи отмечены', 8);
-  await rolls(page, () => page.locator('.r2-foot .r2-btn', { hasText: 'лучей разом' }).click());
+  await rolls(page, () => page.locator('.r2-foot .r2-btn', { hasText: 'Бросить урон' }).click());
   assert.equal(await page.locator('.r2-die').count(), 4, 'урон лежит, кубики нажимаются');
   await step('урон', 6);
   await page.locator('.r2-die').first().click();

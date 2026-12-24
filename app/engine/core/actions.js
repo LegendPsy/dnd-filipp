@@ -2125,6 +2125,16 @@ function actAtkPay(c, row, cmd) {
  * @param {Ctx} c @param {any} cmd
  */
 export function attack(c, cmd) {
+  // оставшиеся лучи вместе: каждый — свой бросок, своё преимущество умения тратится на первом
+  if (cmd.ray && cmd.count > 1) {
+    const ids = [];
+    for (let i = 0; i < cmd.count; i++) {
+      attack(c, { ...cmd, count: undefined, insp: i ? undefined : cmd.insp });
+      ids.push(c.out.attack?.roll);
+    }
+    c.out.rayRolls = ids;
+    return;
+  }
   let sh = c.sheet();
   const st = c.st;
   const mode = cmd.mode || 'hit';

@@ -20,7 +20,6 @@ import { mountMagic2 } from './magic2.js';
 import { mountRoll2 } from './roll2.js';
 import { boostModel, rollQuery, withOn, afterItems, AFTER_EVENT } from './tray-boost.js';
 import { historySheet, historyName } from './history.js';
-import { rollWay } from './roll-way.js';
 import { enablePress } from './press.js';
 import { mountCharacter2 } from './tabs/character2.js';
 import { mountTalk2 } from './tabs/talk2.js';
@@ -196,14 +195,14 @@ export function mountSheet(root, opts) {
    * КУБИК ЕЩЁ НЕ ЛЁГ — ЛИСТ МОЛЧИТ (Алексей 2026-12-23: «уже отображается результат броска… хотя я ещё даже
    * не бросил»). Ядро бросает первым: хиты, счёт спасбросков от смерти, слова «Волны нет» уже известны, и под тёмным
    * стеклом их можно прочесть. Поэтому до падения кубика слова карточки под окном и плашки итога спрятаны (sheet.css
-   * .is-rolling), а в режиме «бросаю сам», где кубик ждёт в руке сколько угодно, вкладка не перерисовывается: draw()
-   * только запоминает, что должен (late), и рисует, когда кубик лёг.
+   * .is-rolling), а вкладка не перерисовывается: бросок ждёт кнопки «Бросить» сколько угодно (roll2.js). draw() только
+   * запоминает, что должен (late), и рисует, когда кубик лёг.
    */
   let hush = false;
   let late = false;
   /** @param {boolean} on @param {boolean} use */
   function quiet(on, use) {
-    hush = on && rollWay() === 'self';
+    hush = on;
     app.classList.toggle('is-rolling', on && !use);
     // лист рисуется следом за итогом, а не в одном кадре с ним: кубик лёг без запинки
     if (!on && late) requestAnimationFrame(() => setTimeout(() => { if (late && !hush) draw(); }));
@@ -1045,6 +1044,7 @@ export function mountSheet(root, opts) {
       jj = rr.journal;
     }
     // добавки к урону, ответы «Да», метамагия складываются, а не перекрывают друг друга
+    if (change.cmd) spec = { ...spec, cmd: { ...spec.cmd, ...change.cmd } };
     const cmd2 = withOn(spec.cmd, on);
     if (adv !== undefined) {
       if (adv) cmd2.adv = adv;

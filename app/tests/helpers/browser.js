@@ -12,13 +12,23 @@ mkdirSync(OUT_DIR, { recursive: true });
  * проверки экранов жмут броски подряд, поэтому лоток в них выключен (APP_TRAY_OFF). Свои проверки лотка:
  * launch({ tray: true }). После броска лоток ждёт нажатия «Закрыть» или ответа (Алексей 2026-12-19);
  * APP_TRAY_STAY остался безвредным флагом старых проверок, проверка ухода — launch({ tray: true, leave: true }).
- * @param {{tray?: boolean, leave?: boolean}} [o]
+ * До броска окно ждёт кнопки «Бросить» (Алексей 2026-12-24). Проверкам, которые смотрят на итог, её жмёт сама страница,
+ * как только кнопка появилась; что до нажатия кубика нет, смотрит tests/ui/roll-idle.test.js — launch({ tray: true, hold: true }).
+ * @param {{tray?: boolean, leave?: boolean, hold?: boolean}} [o]
  */
 export async function launch(o = {}) {
   const b = await chromium.launch();
-  if (o.tray && o.leave) return b;
+  if (o.tray && o.hold) return b;
   const off = o.tray
-    ? () => { /** @type {any} */ (globalThis).APP_TRAY_STAY = true; }
+    ? () => {
+      const press = () => {
+        if (!document.querySelector('.r2-layer.is-idle')) return;
+        // лучи по одному; проверка, которой нужны все вместе, ставит RAYS_TOGETHER
+        const all = /** @type {any} */ (globalThis).RAYS_TOGETHER ? document.querySelector('.r2-foot .r2-step') : null;
+        /** @type {HTMLElement|null} */ (all || document.querySelector('.r2-foot .r2-throw'))?.click();
+      };
+      new MutationObserver(press).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+    }
     : () => { /** @type {any} */ (globalThis).APP_TRAY_OFF = true; };
   const ctx = b.newContext.bind(b);
   b.newContext = async (opts) => {
