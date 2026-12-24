@@ -100,9 +100,9 @@ test('вещь на листе один раз; закладка докатыв�
   const uids = () => page.$$eval('.b2-it', (xs) => xs.map((x) => /** @type {HTMLElement} */ (x).dataset.uid));
   const all = await uids();
   assert.equal(new Set(all).size, all.length, 'второй такой же плитки нет');
-  await page.locator('.b2 .leaf-t[data-shelf="arms"]').tap();
+  await page.locator('.b2 .side-t[data-shelf="arms"]').tap();
   await page.waitForTimeout(700);
-  assert.equal(await page.locator('.b2 .leaf-t.is-on').getAttribute('data-shelf'), 'arms');
+  assert.equal(await page.locator('.b2 .side-t.is-on').getAttribute('data-shelf'), 'arms');
   const pos = await page.evaluate(() => { const l = /** @type {Element} */ (document.querySelector('.b2-list')).getBoundingClientRect(), s = /** @type {Element} */ (document.querySelector('[data-sec="arms"]')).getBoundingClientRect(); return s.top < l.bottom - 60 && s.bottom > l.top; });
   assert.ok(pos, 'полка на виду');
   assert.deepEqual(await uids(), all, 'остальные вещи на месте');
@@ -113,6 +113,47 @@ test('вещь на листе один раз; закладка докатыв�
   assert.match(await page.locator('.b2-say').innerText(), /Находка/);
   await page.locator('.fld-q').fill('');
   assert.deepEqual(await uids(), all);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('боковые закладки: разделитель выезжает со своим словом и без рывков; выбранная держится, пока лист не увели; лист продолжает край', async () => {
+  const { ctx, page, errors } = await open('tab=bag&hero=hoard');
+  const on = () => page.locator('.side-t.is-on').getAttribute('data-shelf');
+  // след края каждой закладки по кадрам: за кадр сдвигается не больше, чем на половину хода
+  await page.evaluate(() => {
+    const w = /** @type {any} */ (globalThis);
+    w.sideJump = 0; w.sideOut = 0;
+    /** @type {Record<string, number>} */
+    const was = {};
+    const look = () => {
+      for (const e of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.side-t'))) {
+        const x = parseFloat(e.style.getPropertyValue('--dx')) || 0, k = String(e.dataset.shelf);
+        if (k in was) w.sideJump = Math.max(w.sideJump, Math.abs(x - was[k]));
+        was[k] = x; w.sideOut = Math.max(w.sideOut, x);
+      }
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  for (const k of ['magic', 'use', 'other', 'arms']) { await page.locator(`.side-t[data-shelf="${k}"]`).tap(); await page.waitForTimeout(60); }
+  await page.waitForTimeout(900);
+  assert.equal(await on(), 'arms');
+  const run = await page.evaluate(() => { const w = /** @type {any} */ (globalThis); return { jump: w.sideJump, out: w.sideOut }; });
+  assert.ok(run.out >= 4.9, `открытая выступила на ${run.out}`);
+  assert.ok(run.jump <= 4.5, `рывок ${run.jump}`);
+  // лист тронули, но не увели: открытой остаётся выбранная, а не самая нижняя полка
+  await page.evaluate(() => { const l = /** @type {Element} */ (document.querySelector('.b2-list')); l.dispatchEvent(new Event('touchstart')); l.dispatchEvent(new Event('scroll')); });
+  assert.equal(await on(), 'arms');
+  await page.evaluate(() => { /** @type {Element} */ (document.querySelector('.b2-list')).scrollTop = 0; });
+  await page.waitForTimeout(500);
+  assert.equal(await on(), 'hand');
+  // слой листа есть только здесь: на соседней вкладке у листа снова свой фон
+  assert.equal(await page.locator('.sheet-pane > .sd-box').count(), 1);
+  await page.locator('.tab[data-tab="fight"]').tap();
+  await page.waitForTimeout(400);
+  assert.equal(await page.locator('.sd-box').count(), 0);
+  assert.notEqual(await page.$eval('.sheet-pane', (p) => getComputedStyle(p).backgroundImage), 'none');
   assert.deepEqual(errors, []);
   await ctx.close();
 });
