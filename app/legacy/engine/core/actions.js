@@ -2079,6 +2079,8 @@ export function attack(c, cmd) {
             const t = st.turn;
             if (row.kind === 'spell')
                 c.spend('action');
+            else if (row.kind === 'creature' && row.cost === 'bonus')
+                c.spend('bonus');
             else if (row.hand === 'off') {
                 if (t.me && !((_s = t.used) === null || _s === void 0 ? void 0 : _s.twf)) {
                     const m = sh.attacks.find((a) => a.twfMain);
@@ -2110,6 +2112,8 @@ export function attack(c, cmd) {
             if (!(u.hitWith || []).includes(row.with))
                 u.hitWith = [...(u.hitWith || []), row.with];
         }
+        if (row.kind === 'creature' && row.recharge)
+            bodyRecharge(c, row);
         const adv = [(_u = cmd.adv) !== null && _u !== void 0 ? _u : 0];
         if (cmd.insp)
             adv.push(inspAdv(c));
@@ -2512,18 +2516,28 @@ function powerWhy(c, row) {
     return '−5/+10 дают черты «Мастер большого оружия» (тяжёлое рукопашное) и «Меткий стрелок» (дальнобойное оружие)';
 }
 function multiCount(c, form) {
-    if (!form.multi)
-        return 1;
-    let n = 0;
-    for (const m of form.multi) {
+    const sizes = (form.multis || []).map((list) => list.reduce((n, m) => {
         try {
-            n += typeof m.n === 'number' ? m.n : c.num(m.n);
+            return n + (typeof m.n === 'number' ? m.n : c.num(m.n));
         }
         catch (_b) {
-            n += 1;
+            return n + 1;
         }
-    }
-    return Math.max(1, n);
+    }, 0));
+    return Math.max(1, ...sizes);
+}
+function bodyRecharge(c, row) {
+    const st = c.st;
+    const { at, ready, of } = row.recharge;
+    const id = of !== null && of !== void 0 ? of : row.with;
+    const u = c.fight && st.turn.me ? (st.turn.used = st.turn.used || {}) : null;
+    if (of && (u === null || u === void 0 ? void 0 : u.rcMulti) === of)
+        return;
+    if (!ready)
+        c.no('recharge', `«${row.n}» перезаряжается: к6 в начале вашего хода, на ${at}–6 снова готово`);
+    st.form.rc = [...(st.form.rc || []), id];
+    if (of && u)
+        u.rcMulti = of;
 }
 export function advFrom(c, cmd) {
     var _b;

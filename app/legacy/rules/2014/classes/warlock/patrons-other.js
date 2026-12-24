@@ -78,7 +78,9 @@ export const hexblade = {
         },
         {
             id: 'accursed-specter', n: 'Проклятый призрак', en: 'Accursed Specter',
-            acts: [{ id: 'accursed-specter', n: 'Проклятый призрак', cost: 'free', when: 'kill', use: LONG, note: 'дух убитого гуманоида становится призраком: временные хиты — половина уровня колдуна, к атакам +модификатор Харизмы (не меньше +0), слушается ваших слов; уходит в конце вашего следующего продолжительного отдыха' }],
+            acts: [{ id: 'accursed-specter', n: 'Проклятый призрак', cost: 'free', when: 'kill', use: LONG, tags: ['summon'],
+                    summon: { creature: 'specter', thp: 'floor(lvl.warlock / 2)', hitAdd: 'max(0, mod.cha)', turn: 'own-init' }, eff: { id: 'accursed-specter', dur: 'disp', end: 'rest-long-end' },
+                    note: 'дух убитого вами гуманоида встаёт призраком: временные хиты — половина уровня колдуна, к атакам модификатор Харизмы (не меньше +0); своя инициатива, слушается ваших слов; уходит в конце вашего следующего продолжительного отдыха' }],
         },
         {
             id: 'armor-of-hexes', n: 'Доспех проклятий', en: 'Armor of Hexes',

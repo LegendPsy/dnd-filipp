@@ -231,11 +231,11 @@ export function bodyThings(ctx, tab) {
     }
     return box;
 }
-export function multiCap(list, nameOf) {
-    const l = (list || []).map((m) => ({ a: m.a, n: Math.floor(Number(m.n)) || 1 }));
-    if (l.reduce((k, m) => k + m.n, 0) < 2)
+export function multiCap(lists, nameOf) {
+    const all = (lists || []).map((list) => list.map((m) => ({ a: m.a, n: Math.floor(Number(m.n)) || 1 }))).filter((l) => l.reduce((k, m) => k + m.n, 0) > 1);
+    if (!all.length)
         return null;
-    return el('p', 'sm2-cap', `За одно действие: ${l.map((m) => `${m.n > 1 ? `${m.n}\u00a0×\u00a0` : ''}${nameOf(m.a) || m.a}`).join(' и ')}`);
+    return el('p', 'sm2-cap', `За одно действие: ${all.map((l) => l.map((m) => `${m.n > 1 ? `${m.n}\u00a0×\u00a0` : ''}${nameOf(m.a) || m.a}`).join(' и ')).join(', или ')}`);
 }
 export function creatureSheet(ctx, o) {
     ctx.drawer.show({

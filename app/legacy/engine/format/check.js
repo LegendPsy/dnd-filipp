@@ -771,7 +771,7 @@ function doPart(r, path, o, ctx) {
     }
     if (o.eff !== undefined)
         effect(r, path + '.eff', o.eff, ctx);
-    if (o.summon !== undefined && shape(r, path + '.summon', o.summon, [], ['creature', 'from', 'table', 'n', 'mul', 'thp', 'hp', 'tags', 'turn', 'order', 'kind', 'group', 'as', 'more', 'pb', 'hpMin', 'atks', 'roll', 'loose', 'by', 'renew', 'keep', 'ctrl', 'add'])) {
+    if (o.summon !== undefined && shape(r, path + '.summon', o.summon, [], ['creature', 'from', 'table', 'n', 'mul', 'thp', 'hp', 'tags', 'turn', 'order', 'kind', 'group', 'as', 'more', 'pb', 'hpMin', 'atks', 'roll', 'loose', 'by', 'renew', 'keep', 'ctrl', 'add', 'hitAdd'])) {
         const s = o.summon;
         if (s.kind !== undefined)
             oneOf(r, path + '.summon.kind', s.kind, D.SUMMON_KINDS, 'вид призванного');
@@ -816,6 +816,8 @@ function doPart(r, path, o, ctx) {
             r.add(path + '.summon.keep', 'только true');
         if (s.add !== undefined)
             num(r, path + '.summon.add', s.add, ctx, { dice: false });
+        if (s.hitAdd !== undefined)
+            num(r, path + '.summon.hitAdd', s.hitAdd, ctx, { dice: false });
         if (s.ctrl !== undefined) {
             const okDur = (d) => typeof d === 'string' && /^\d+ (round|min|h|d)$/.test(d);
             if (!(okDur(s.ctrl) || (isObj(s.ctrl) && Object.entries(s.ctrl).every(([k, d]) => isInt(Number(k)) && okDur(d)))))

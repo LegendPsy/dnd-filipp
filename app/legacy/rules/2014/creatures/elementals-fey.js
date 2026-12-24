@@ -1,5 +1,21 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: rules/2014/creatures/elementals-fey.js
+import { innate } from './innate.js';
+const MEPHIT = (id, spell, mod, note = {}) => innate(id, { ab: 'cha', dc: 10 + mod, mod }, { 1: [spell] }, note);
+const INNATE = {
+    dust: MEPHIT('dust-mephit', 'sleep', 0, { sleep: 'бросьте 5к8: столько хитов всего уснёт в шаре радиусом 20 футов, начиная с наименьших; нежить и невосприимчивые к очарованию не спят; будит урон или тряска' }),
+    ice: MEPHIT('ice-mephit', 'fog-cloud', 1),
+    magma: MEPHIT('magma-mephit', 'heat-metal', 0),
+    smoke: MEPHIT('smoke-mephit', 'dancing-lights', 0),
+    steam: MEPHIT('steam-mephit', 'blur', 1),
+    dryad: innate('dryad', { ab: 'cha', dc: 14, mod: 4 }, { 0: ['druidcraft'], 3: ['entangle', 'goodberry'], 1: ['barkskin', 'pass-without-trace', 'shillelagh'] }),
+    pixie: innate('pixie', { ab: 'cha', dc: 12, mod: 2, comp: 'из компонентов нужна только её пыльца' }, {
+        0: ['druidcraft'],
+        1: ['confusion', 'dancing-lights', 'detect-evil-and-good', 'detect-thoughts', 'dispel-magic', 'entangle', 'fly', 'phantasmal-force', 'polymorph', 'sleep'],
+    }, { sleep: 'бросьте 5к8: столько хитов всего уснёт в шаре радиусом 20 футов, начиная с наименьших; нежить и невосприимчивые к очарованию не спят; будит урон или тряска' }),
+    greenHag: innate('green-hag', { ab: 'cha', dc: 12, mod: 2 }, { 0: ['dancing-lights', 'minor-illusion', 'vicious-mockery'] }),
+    annis: innate('annis-hag', { ab: 'cha', dc: 13, mod: 2, comp: 'с обычными компонентами' }, { 3: ['disguise-self', 'fog-cloud'] }),
+};
 const melee = (id, n, hit, dmg, o = {}) => ({ id, n, cost: 'action', atk: 'melee-weapon', hit, reach: 5, dmg, ...o });
 const breath = (id, n, o) => ({ id, n, cost: 'action', recharge: 6, area: { shape: 'cone', size: 15 }, ...o });
 const burst = (id, note, b = {}) => ({ id, n: 'Взрыв при смерти', prop: { burst: b }, note });
@@ -26,10 +42,11 @@ export const elementalsFey = [
         ac: 12, hp: '5d6', hpAvg: 17, speed: { walk: 30, fly: 30 },
         ab: { str: 5, dex: 14, con: 10, int: 9, wis: 11, cha: 10 }, skills: { perception: 2, stealth: 4 }, vuln: ['fire'], imm: ['poi'], cimm: MEPHIT_CIMM,
         senses: { darkvision: 60, pp: 12 }, langs: ['auran', 'terran'], cr: 0.5, xp: 100,
-        traits: [burst('dust-mephit-burst', 'умирая, рассыпается пылью: каждый в 5 футах спасается Телосложением Сл 10 или ослеплён на минуту (повторяет спасбросок в конце своих ходов)', { save: { ab: 'con', dc: 10 }, cond: ['blinded'] })],
+        traits: [burst('dust-mephit-burst', 'умирая, рассыпается пылью: каждый в 5 футах спасается Телосложением Сл 10 или ослеплён на минуту (повторяет спасбросок в конце своих ходов)', { save: { ab: 'con', dc: 10 }, cond: ['blinded'] }), ...INNATE.dust.traits],
         actions: [
             melee('dust-mephit-claws', 'Когти', 4, [{ d: '1d4 + 2', t: 'slash' }]),
             breath('dust-mephit-breath', 'Слепящее дыхание', { save: { ab: 'dex', dc: 10 }, cond: [{ id: 'blinded', dur: '1 min' }], note: 'в конусе спасбросок Ловкости Сл 10 или ослеплён на минуту; в конце каждого своего хода можно повторить' }),
+            ...INNATE.dust.actions,
         ],
     },
     {
@@ -40,10 +57,12 @@ export const elementalsFey = [
         traits: [
             burst('ice-mephit-burst', 'умирая, взрывается льдом: каждый в 5 футах спасается Ловкостью Сл 10, провал — 1к8 рубящего, успех — половина', { save: { ab: 'dex', dc: 10, half: true }, dmg: [{ d: '1d8', t: 'slash' }] }),
             FALSE('ice-mephit-false', 'льдинка'),
+            ...INNATE.ice.traits,
         ],
         actions: [
             melee('ice-mephit-claws', 'Когти', 3, [{ d: '1d4 + 1', t: 'slash' }, { d: '1d4', t: 'cold' }]),
             breath('ice-mephit-breath', 'Ледяное дыхание', { save: { ab: 'dex', dc: 10, half: true }, dmg: [{ d: '2d4', t: 'cold' }] }),
+            ...INNATE.ice.actions,
         ],
     },
     {
@@ -54,10 +73,12 @@ export const elementalsFey = [
         traits: [
             burst('magma-mephit-burst', 'умирая, взрывается лавой: каждый в 5 футах спасается Ловкостью Сл 11, провал — 2к6 огня, успех — половина', { save: { ab: 'dex', dc: 11, half: true }, dmg: [{ d: '2d6', t: 'fire' }] }),
             FALSE('magma-mephit-false', 'груда магмы'),
+            ...INNATE.magma.traits,
         ],
         actions: [
             melee('magma-mephit-claws', 'Когти', 3, [{ d: '1d4 + 1', t: 'slash' }, { d: '1d4', t: 'fire' }]),
             breath('magma-mephit-breath', 'Огненное дыхание', { save: { ab: 'dex', dc: 11, half: true }, dmg: [{ d: '2d6', t: 'fire' }] }),
+            ...INNATE.magma.actions,
         ],
     },
     {
@@ -79,10 +100,11 @@ export const elementalsFey = [
         ac: 12, hp: '5d6 + 5', hpAvg: 22, speed: { walk: 30, fly: 30 },
         ab: { str: 6, dex: 14, con: 12, int: 10, wis: 10, cha: 11 }, skills: { perception: 2, stealth: 4 }, imm: ['fire', 'poi'], cimm: MEPHIT_CIMM,
         senses: { darkvision: 60, pp: 12 }, langs: ['auran', 'ignan'], cr: 0.25, xp: 50,
-        traits: [burst('smoke-mephit-burst', 'умирая, оставляет облако дыма шаром радиусом 5 футов; в нём ничего не видно, ветер рассеивает, иначе держится минуту')],
+        traits: [burst('smoke-mephit-burst', 'умирая, оставляет облако дыма шаром радиусом 5 футов; в нём ничего не видно, ветер рассеивает, иначе держится минуту'), ...INNATE.smoke.traits],
         actions: [
             melee('smoke-mephit-claws', 'Когти', 4, [{ d: '1d4 + 2', t: 'slash' }]),
             breath('smoke-mephit-breath', 'Дыхание золой', { save: { ab: 'dex', dc: 10 }, cond: [{ id: 'blinded' }], note: 'в конусе спасбросок Ловкости Сл 10 или ослеплён до конца следующего хода мефита' }),
+            ...INNATE.smoke.actions,
         ],
     },
     {
@@ -90,10 +112,11 @@ export const elementalsFey = [
         ac: 10, hp: '6d6', hpAvg: 21, speed: { walk: 30, fly: 30 },
         ab: { str: 5, dex: 11, con: 10, int: 11, wis: 10, cha: 12 }, imm: ['fire', 'poi'], cimm: MEPHIT_CIMM,
         senses: { darkvision: 60, pp: 10 }, langs: ['aquan', 'ignan'], cr: 0.25, xp: 50,
-        traits: [burst('steam-mephit-burst', 'умирая, взрывается паром: каждый в 5 футах спасается Ловкостью Сл 10 или получает 1к8 огня', { save: { ab: 'dex', dc: 10 }, dmg: [{ d: '1d8', t: 'fire' }] })],
+        traits: [burst('steam-mephit-burst', 'умирая, взрывается паром: каждый в 5 футах спасается Ловкостью Сл 10 или получает 1к8 огня', { save: { ab: 'dex', dc: 10 }, dmg: [{ d: '1d8', t: 'fire' }] }), ...INNATE.steam.traits],
         actions: [
             melee('steam-mephit-claws', 'Когти', 2, [{ d: '1d4', t: 'slash' }, { d: '1d4', t: 'fire' }]),
             breath('steam-mephit-breath', 'Паровое дыхание', { save: { ab: 'dex', dc: 10, half: true }, dmg: [{ d: '1d8', t: 'fire' }] }),
+            ...INNATE.steam.actions,
         ],
     },
     {
@@ -104,9 +127,9 @@ export const elementalsFey = [
         traits: [
             NONMAGIC('magmin-tough'),
             burst('magmin-burst', 'умирая, взрывается огнём и магмой: каждый в 10 футах спасается Ловкостью Сл 11, провал — 2к6 огня, успех — половина; горючее ничьё загорается', { save: { ab: 'dex', dc: 11, half: true }, dmg: [{ d: '2d6', t: 'fire' }], near: 10 }),
-            { id: 'magmin-flame', n: 'Разжигаемое пламя', note: 'бонусным действием загорается или гасит себя; горя, светит ярко на 10 футов и тускло ещё на 10' },
         ],
         actions: [{ id: 'magmin-touch', n: 'Касание', cost: 'action', atk: 'melee-weapon', hit: 4, reach: 5, dmg: [{ d: '2d6', t: 'fire' }], note: 'существо или горючий предмет загорается; пока кто-то не потушит действием, в конце каждого своего хода цель получает 1к6 огня' }],
+        bonus: [{ id: 'magmin-flame', n: 'Разжигаемое пламя', cost: 'bonus', note: 'загорается или гасит себя; горя, светит ярко на 10 футов и тускло ещё на 10' }],
     },
     {
         id: 'fire-snake', n: 'Огненная змея', en: 'Fire Snake', book: 'mm', size: 'medium', type: 'elemental', align: 'ne',
@@ -143,8 +166,9 @@ export const elementalsFey = [
         ac: 13, hp: '4d8 + 4', hpAvg: 22, speed: { walk: 40 },
         ab: { str: 12, dex: 17, con: 12, int: 10, wis: 13, cha: 11 }, skills: { perception: 3, stealth: 5 },
         senses: { pp: 13 }, note: 'говорит на языке мерцающих собак, понимает сильван, но не говорит на нём', cr: 0.25, xp: 50,
-        traits: [{ id: 'blink-dog-keen', n: 'Острые чувства', mods: [{ k: 'adv.skill-perception', if: 'sense:hear' }], note: 'преимущество на Мудрость (Восприятие), если проверка полагается на слух или нюх' }],
+        traits: [{ id: 'blink-dog-keen', n: 'Острые чувства', mods: [{ k: 'adv.skill-perception', if: 'sense:hear|smell' }], note: 'преимущество на Мудрость (Восприятие), если проверка полагается на слух или нюх' }],
         actions: [
+            { id: 'blink-dog-multi', n: 'Телепорт с укусом', cost: 'action', multi: [{ a: 'blink-dog-teleport', n: 1 }, { a: 'blink-dog-bite', n: 1 }], note: 'укус до или после переноса, одним действием' },
             melee('blink-dog-bite', 'Укус', 3, [{ d: '1d6 + 1', t: 'pierce' }]),
             { id: 'blink-dog-teleport', n: 'Телепорт', cost: 'action', recharge: 4, range: 40, note: 'с вещами переносится до 40 футов в видимое свободное место; до или после переноса может раз укусить' },
         ],
@@ -158,20 +182,22 @@ export const elementalsFey = [
             MAGICRES('dryad-magic-res'),
             { id: 'dryad-speak', n: 'Речь зверей и растений', note: 'общается со зверями и растениями, как будто у них один язык' },
             { id: 'dryad-stride', n: 'Шаг по деревьям', note: 'раз за ход тратит 10 футов движения, чтобы шагнуть в живое дерево рядом и выйти из другого живого дерева в 60 футах от первого, у самого его ствола; оба дерева должны быть Большими или больше' },
+            ...INNATE.dryad.traits,
         ],
         actions: [
-            melee('dryad-club', 'Дубинка', 2, [{ d: '1d4', t: 'blunt' }], { note: 'с «Дубинкой-заступницей» бонус +6 и урон 1к8 + 4' }),
-            { id: 'dryad-charm', n: 'Чарующая лесная прелесть', cost: 'action', range: 30, save: { ab: 'wis', dc: 14 }, cond: [{ id: 'charmed', dur: '24 h' }], note: 'гуманоид или зверь, который видит дриаду, спасается Мудростью или очарован на сутки: считает её другом и толкует её просьбы в лучшую сторону; при каждом вреде от дриады или её союзников повторяет спасбросок; прошедший его неуязвим к этому очарованию сутки; удерживает одного гуманоида и до трёх зверей' },
+            melee('dryad-club', 'Дубинка', 2, [{ d: '1d4', t: 'blunt' }], { note: 'с «Дубинкой» бонус +6 и урон 1к8 + 4' }),
+            { id: 'dryad-charm', n: 'Чарующая лесная прелесть', cost: 'action', range: 30, save: { ab: 'wis', dc: 14 }, cond: [{ id: 'charmed', dur: '24 h' }], note: 'гуманоид или зверь, который видит дриаду, спасается Мудростью или очарован на сутки: считает её другом и толкует её просьбы в лучшую сторону; при каждом вреде от дриады или её союзников повторяет спасбросок; прошедший его неуязвим к этому очарованию сутки; удерживает одного гуманоида и до трёх зверей; закончить очарование может бонусным действием' },
+            ...INNATE.dryad.actions,
         ],
+        bonus: INNATE.dryad.bonus,
     },
     {
         id: 'pixie', n: 'Пикси', en: 'Pixie', book: 'mm', size: 'tiny', type: 'fey', align: 'ng',
         ac: 15, hp: '1d4 - 1', hpAvg: 1, speed: { walk: 10, fly: 30 },
         ab: { str: 2, dex: 20, con: 8, int: 10, wis: 14, cha: 15 }, skills: { perception: 4, stealth: 7 },
         senses: { pp: 14 }, langs: ['sylvan'], cr: 0.25, xp: 50,
-        traits: [MAGICRES('pixie-magic-res')],
-        actions: [{ id: 'pixie-invisibility', n: 'Совершенная невидимость', cost: 'action', cond: [{ id: 'invisible' }], note: 'невидима, пока держит концентрацию, как заклинание; вместе со снаряжением. Сама пикси бьёт только словом и магией: в бою её удел — прятаться' }],
-        note: 'врождённые заклинания пикси из книги (Друидизм неограниченно; по разу в день «Путаница», «Мерцающие огоньки», «Обнаружение добра и зла», «Обнаружение мыслей», «Рассеивание магии», «Опутывание», «Полёт», «Фантомная сила», «Превращение», «Сон») в записи не ведутся',
+        traits: [MAGICRES('pixie-magic-res'), ...INNATE.pixie.traits],
+        actions: [{ id: 'pixie-invisibility', n: 'Совершенная невидимость', cost: 'action', cond: [{ id: 'invisible' }], note: 'невидима, пока держит концентрацию, как заклинание; вместе со снаряжением' }, ...INNATE.pixie.actions],
     },
     {
         id: 'satyr', n: 'Сатир', en: 'Satyr', book: 'mm', srd: true, size: 'medium', type: 'fey', align: 'cn',
@@ -207,13 +233,16 @@ export const elementalsFey = [
         ab: { str: 8, dex: 18, con: 13, int: 6, wis: 12, cha: 7 }, skills: { perception: 3, sleight: 6, stealth: 6 }, res: ['fire'],
         senses: { darkvision: 60, pp: 13 }, langs: ['sylvan'], cr: 0.125, xp: 25,
         traits: [
-            { id: 'boggle-oil', n: 'Масло боггла', note: 'выделяет негорючее масло: скользкое (преимущество на Ловкость (Акробатика), чтобы вырваться из пут, пролезть в узкое место, прекратить захват) или липкое (преимущество на Силу (Атлетика) для захвата и на удержание; лазает по любым поверхностям, в том числе вверх ногами); меняет бонусным действием' },
-            { id: 'boggle-rift', n: 'Складка пространства', note: 'бонусным действием создаёт невидимую неподвижную складку в проёме или раме в 5 футах (не больше 10 футов в стороне) и выводит её в любую видимую точку в 30 футах; пользоваться может только боггл; держится до конца его следующего хода' },
+            { id: 'boggle-oil', n: 'Масло боггла', note: 'выделяет негорючее масло: скользкое (преимущество на Ловкость (Акробатика), чтобы вырваться из пут, пролезть в узкое место, прекратить захват) или липкое (преимущество на Силу (Атлетика) для захвата и на удержание; лазает по любым поверхностям, в том числе вверх ногами)' },
             { id: 'boggle-smell', n: 'Редкостный нюх', mods: [{ k: 'adv.skill-perception', if: 'sense:smell' }], note: 'преимущество на Мудрость (Восприятие), если проверка полагается на нюх' },
         ],
         actions: [
             melee('boggle-pummel', 'Колотушка', 1, [{ d: '1d6 - 1', t: 'blunt' }]),
-            { id: 'boggle-puddle', n: 'Лужа масла', cost: 'action', save: { ab: 'dex', dc: 11 }, note: 'в своём пространстве лужа глубиной в дюйм на час, трудная для всех, кроме боггов; скользкая — вошедший или начавший ход там спасается Ловкостью Сл 11 или падает ничком; липкая — спасается Силой Сл 11 или опутан; выпутаться действием: Сила Сл 11' },
+            { id: 'boggle-puddle', n: 'Лужа масла', cost: 'action', save: { ab: 'dex', dc: 11 }, note: 'в своём пространстве лужа глубиной в дюйм на час, трудная для всех, кроме богглов; скользкая — вошедший или начавший ход там спасается Ловкостью Сл 11 или падает ничком; липкая — спасается Силой Сл 11 или опутан; выпутаться действием: Сила Сл 11' },
+        ],
+        bonus: [
+            { id: 'boggle-oil-change', n: 'Сменить масло', cost: 'bonus', note: 'масло боггла становится скользким или липким' },
+            { id: 'boggle-rift', n: 'Складка пространства', cost: 'bonus', range: 30, note: 'создаёт невидимую неподвижную складку в проёме или раме в 5 футах (не больше 10 футов в стороне) и выводит её в любую видимую точку в 30 футах; пользоваться может только боггл; держится до конца его следующего хода' },
         ],
     },
     {
@@ -222,7 +251,7 @@ export const elementalsFey = [
         ab: { str: 9, dex: 16, con: 12, int: 10, wis: 12, cha: 10 }, skills: { acrobatics: 5, deception: 2, perception: 5, stealth: 7 },
         senses: { blindsight: 30, darkvision: 120, pp: 15 }, langs: ['elvish', 'sylvan'], cr: 0.5, xp: 100,
         traits: [
-            { id: 'darkling-flash', n: 'Вспышка при смерти', note: 'умирая, вспыхивает обычным светом в 10 футах, а тело и вещи (кроме металлических и магических) сгорают в пепел; видящий свет спасается Телосложением Сл 10 или ослеплён до конца своего следующего хода' },
+            { id: 'darkling-flash', prop: { burst: { save: { ab: 'con', dc: 10 }, cond: ['blinded'], near: 10 } }, n: 'Вспышка при смерти', note: 'умирая, вспыхивает обычным светом в 10 футах, а тело и вещи (кроме металлических и магических) сгорают в пепел; видящий свет спасается Телосложением Сл 10 или ослеплён до конца своего следующего хода' },
             LIGHTSENS('darkling-light'),
         ],
         actions: [{ id: 'darkling-dagger', n: 'Кинжал', cost: 'action', atk: 'melee-weapon', hit: 5, reach: 5, dmg: [{ d: '1d4 + 3', t: 'pierce' }], note: 'можно метать (20/60 футов); с преимуществом на бросок — ещё 2к6 колющего' }],
@@ -232,7 +261,7 @@ export const elementalsFey = [
         ac: 15, acNote: 'клёпаный кожаный доспех', hp: '5d8 + 5', hpAvg: 27, speed: { walk: 30 },
         ab: { str: 13, dex: 17, con: 12, int: 10, wis: 14, cha: 13 }, skills: { acrobatics: 5, deception: 3, perception: 6, stealth: 7 },
         senses: { blindsight: 30, darkvision: 120, pp: 16 }, langs: ['elvish', 'sylvan'], cr: 2, xp: 450,
-        traits: [{ id: 'darkling-elder-burn', n: 'Сожжение при смерти', note: 'умирая, вспыхивает магическим светом в 10 футах, тело и вещи (кроме металлических и магических) сгорают; каждый там спасается Телосложением Сл 11: провал — 2к6 излучения и ослепление до конца следующего хода (если видит свет), успех — половина урона' }],
+        traits: [{ id: 'darkling-elder-burn', prop: { burst: { save: { ab: 'con', dc: 11, half: true }, dmg: [{ d: '2d6', t: 'rad' }], cond: ['blinded'], near: 10 } }, n: 'Сожжение при смерти', note: 'умирая, вспыхивает магическим светом в 10 футах, тело и вещи (кроме металлических и магических) сгорают; каждый там спасается Телосложением Сл 11: провал — 2к6 излучения и ослепление до конца следующего хода (если видит свет), успех — половина урона' }],
         actions: [
             { id: 'darkling-elder-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'darkling-elder-shortsword', n: 2 }] },
             melee('darkling-elder-shortsword', 'Короткий меч', 5, [{ d: '1d6 + 3', t: 'pierce' }], { note: 'с преимуществом на бросок — ещё 3к6 колющего' }),
@@ -258,7 +287,7 @@ export const elementalsFey = [
         ab: { str: 4, dex: 23, con: 13, int: 10, wis: 12, cha: 7 }, skills: { acrobatics: 8, perception: 5, sleight: 8, stealth: 8 },
         senses: { darkvision: 60, pp: 15 }, langs: ['common', 'sylvan'], cr: 1, xp: 200,
         traits: [
-            { id: 'quickling-blur', n: 'Смазанное движение', note: 'броски атаки против быстрика с помехой, пока он не недееспособен и не опутан' },
+            { id: 'quickling-blur', n: 'Смазанное движение', note: 'броски атаки против квиклинга с помехой, пока он не недееспособен и не опутан' },
             { id: 'quickling-evasion', n: 'Увёртливость', note: 'спасбросок Ловкости на половину урона: успех — без урона, провал — половина' },
         ],
         actions: [
@@ -274,11 +303,13 @@ export const elementalsFey = [
         traits: [
             { id: 'green-hag-amphibious', n: 'Амфибия', note: 'дышит и воздухом, и под водой' },
             { id: 'green-hag-mimic', n: 'Подражание', note: 'подражает звукам зверей и голосам гуманоидов; распознать подделку — Мудрость (Проницательность) Сл 14' },
+            ...INNATE.greenHag.traits,
         ],
         actions: [
             melee('green-hag-claws', 'Когти', 6, [{ d: '2d8 + 4', t: 'slash' }]),
             { id: 'green-hag-illusion', n: 'Иллюзорная внешность', cost: 'action', note: 'накрывает себя иллюзией другого гуманоида того же размера; снимается бонусным действием или со смертью; на ощупь не держится; распознать — действием Интеллект (Анализ) Сл 20' },
             { id: 'green-hag-invisible', n: 'Невидимый проход', cost: 'action', cond: [{ id: 'invisible' }], note: 'невидима, пока не атакует, не колдует или не потеряет концентрацию; следов не оставляет, выследить можно только магией' },
+            ...INNATE.greenHag.actions,
         ],
     },
     {
@@ -302,14 +333,14 @@ export const elementalsFey = [
         ab: { str: 18, dex: 17, con: 16, int: 5, wis: 12, cha: 7 }, cimm: ['charmed', 'exhaustion', 'frightened'],
         senses: { darkvision: 60, pp: 11 }, note: 'понимает общий, эльфийский и сильван, но не говорит', cr: 4, xp: 1100,
         traits: [
-            { id: 'yeth-hound-keen', n: 'Острые чувства', mods: [{ k: 'adv.skill-perception', if: 'sense:hear' }], note: 'преимущество на Мудрость (Восприятие), если проверка полагается на слух или нюх' },
+            { id: 'yeth-hound-keen', n: 'Острые чувства', mods: [{ k: 'adv.skill-perception', if: 'sense:hear|smell' }], note: 'преимущество на Мудрость (Восприятие), если проверка полагается на слух или нюх' },
             { id: 'yeth-hound-tough', prop: { nm: { imm: true, but: 'silver' } }, n: 'Неуязвимость к простому оружию', note: 'иммунитет к дробящему, колющему и рубящему урону от немагического оружия, если оно не посеребрено (говорит мастер)' },
             { id: 'yeth-hound-sun', n: 'Изгнание солнцем', note: 'начав ход под солнцем, переносится в Эфирное измерение и остаётся в Глубоком эфире, пока на то место светит солнце; после заката возвращается на то же место в Пограничный эфир; к хозяину или рядом стоящему стайному собрату в Пограничном эфире может вернуться действием' },
             { id: 'yeth-hound-bond', n: 'Телепатическая связь', note: 'пока на одном плане с хозяином, передаёт ему то, что чувствует, и общается с ним телепатией' },
         ],
         actions: [
             melee('yeth-hound-bite', 'Укус', 6, [{ d: '2d6 + 4', t: 'pierce' }], { note: 'по испуганной цели ещё 4к6 психической энергии' }),
-            { id: 'yeth-hound-bay', n: 'Зловещий вой', cost: 'action', range: 300, save: { ab: 'wis', dc: 13 }, cond: [{ id: 'frightened' }], note: 'каждый враг в 300 футах, слышащий вой, спасается Мудростью Сл 13 или испуган до конца следующего хода гончей; испуганный в 30 футах обязан весь ход уходить от неё и завершить движение до действия; удачный спасбросок — неуязвимость к вою всех лающих гончих на сутки' },
+            { id: 'yeth-hound-bay', n: 'Зловещий вой', cost: 'action', range: 300, save: { ab: 'wis', dc: 13 }, cond: [{ id: 'frightened' }], note: 'каждый враг в 300 футах, слышащий вой, спасается Мудростью Сл 13 или испуган до конца следующего хода гончей; испуганный в 30 футах обязан весь ход уходить от неё и завершить движение до действия; удачный спасбросок — неуязвимость к вою всех гончих йет на сутки' },
         ],
     },
     {
@@ -317,12 +348,13 @@ export const elementalsFey = [
         ac: 17, acNote: 'природный доспех', hp: '10d10 + 20', hpAvg: 75, speed: { walk: 40 },
         ab: { str: 21, dex: 12, con: 14, int: 13, wis: 14, cha: 15 }, saves: { con: 5 }, skills: { deception: 5, perception: 5 }, res: ['cold'],
         senses: { darkvision: 60, pp: 15 }, langs: ['common', 'giant', 'sylvan'], cr: 6, xp: 2300,
-        traits: [NONMAGIC('annis-hag-tough')],
+        traits: [NONMAGIC('annis-hag-tough'), ...INNATE.annis.traits],
         actions: [
             { id: 'annis-hag-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'annis-hag-bite', n: 1 }, { a: 'annis-hag-claw', n: 2 }] },
             melee('annis-hag-bite', 'Укус', 8, [{ d: '3d6 + 5', t: 'pierce' }]),
             melee('annis-hag-claw', 'Коготь', 8, [{ d: '3d6 + 5', t: 'slash' }]),
             melee('annis-hag-hug', 'Сокрушительное объятие', 8, [{ d: '9d6 + 5', t: 'blunt' }], { cond: [{ id: 'grappled' }], note: 'Большая или меньшая цель схвачена (вырваться: Сл 15) и в начале каждого хода карги получает ещё 9к6 + 5 дробящего; пока держит, другие атаки ей недоступны' }),
+            ...INNATE.annis.actions,
         ],
     },
 ];

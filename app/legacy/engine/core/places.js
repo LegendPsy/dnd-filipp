@@ -34,6 +34,8 @@ export function attackCost(hero, rules, a) {
     }
     if (a.kind === 'weapon' && a.hand === 'off')
         return 'bonus';
+    if (a.kind === 'creature')
+        return a.cost || 'action';
     if (a.kind !== 'spell')
         return 'action';
     return ((_c = rules.spells.get(a.with)) === null || _c === void 0 ? void 0 : _c.time) || 'action';

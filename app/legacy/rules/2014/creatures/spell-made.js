@@ -3,12 +3,12 @@
 const FLAT = { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 };
 const PP10 = { pp: 10 };
 const thing = (o) => ({ book: 'phb', size: 'small', type: 'construct', align: 'none', ac: 10, hp: '1', speed: { fly: 0 }, ab: FLAT, senses: PP10, cr: null, made: true, noHarm: true, ...o });
-const OBJ_CIMM = ['blinded', 'charmed', 'deafened', 'exhaustion', 'frightened', 'paralyzed', 'petrified', 'poisoned'];
+const SERVANT_CIMM = ['blinded', 'charmed', 'deafened', 'exhaustion', 'frightened', 'paralyzed', 'petrified', 'poisoned'];
 function animated(size, n, hp, ac, str, dex, hit, d) {
     return {
         id: `animated-object-${size}`, n: `Оживлённая вещь (${n})`, en: `Animated Object (${size[0].toUpperCase() + size.slice(1)})`, book: 'phb',
         size, type: 'construct', align: 'none', ac, hp: String(hp), speed: { walk: 30 },
-        ab: { str, dex, con: 10, int: 3, wis: 3, cha: 1 }, cimm: OBJ_CIMM,
+        ab: { str, dex, con: 10, int: 3, wis: 3, cha: 1 },
         senses: { blindsight: 30, pp: 6 }, cr: null, made: true,
         traits: [
             { id: `animated-${size}-blind`, n: 'Чутьё вещи', note: 'дальше 30 футов слепа' },
@@ -28,7 +28,7 @@ export const spellMade = [
     thing({
         id: 'flaming-sphere', n: 'Пылающий шар', en: 'Flaming Sphere', size: 'medium', speed: { walk: 30 },
         traits: [{ id: 'flaming-sphere-near', n: 'Жар рядом', note: 'кто закончил ход в 5 футах от шара — спасбросок Ловкости, провал — урон огнём, успех — половина; поджигает ничьи горючие вещи в 5 футах; яркий свет 20 футов и тусклый ещё 20' }],
-        actions: [{ id: 'flaming-sphere-ram', n: 'Таран', cost: 'action', save: { ab: 'dex', dc: 'spell', half: true }, dmg: [{ d: '(slot)d6', t: 'fire' }], note: 'бонусным действием катится на 30 футов; врезавшись в существо, останавливается: спасбросок Ловкости; перепрыгивает ямы до 10 футов и катится по стенам' }],
+        actions: [{ id: 'flaming-sphere-ram', n: 'Таран', cost: 'action', save: { ab: 'dex', dc: 'spell', half: true }, dmg: [{ d: '(slot)d6', t: 'fire' }], note: 'бонусным действием катится на 30 футов; врезавшись в существо, останавливается: спасбросок Ловкости; перекатывается через преграды до 5 футов высотой и перепрыгивает ямы до 10 футов шириной' }],
     }),
     thing({
         id: 'dancing-lights', n: 'Пляшущие огоньки', en: 'Dancing Lights', size: 'tiny', speed: { fly: 60, hover: true },
@@ -46,11 +46,20 @@ export const spellMade = [
     },
     {
         id: 'tiny-servant', n: 'Крошечный слуга', en: 'Tiny Servant', book: 'xge', size: 'tiny', type: 'construct', align: 'none',
-        ac: 15, acNote: 'природный доспех', hp: '10', speed: { walk: 30, climb: 30 }, ab: { str: 4, dex: 16, con: 10, int: 2, wis: 10, cha: 1 },
-        imm: ['poi', 'psy'], cimm: OBJ_CIMM, senses: { blindsight: 60, pp: 10 }, cr: null, made: true,
+        ac: 15, acNote: 'природный доспех', hp: '4d4', hpAvg: 10, speed: { walk: 30, climb: 30 }, ab: { str: 4, dex: 16, con: 10, int: 2, wis: 10, cha: 1 },
+        imm: ['poi', 'psy'], cimm: SERVANT_CIMM, senses: { blindsight: 60, pp: 10 }, cr: null, made: true,
         traits: [{ id: 'tiny-servant-blind', n: 'Чутьё вещи', note: 'дальше 60 футов слеп' }],
-        actions: [{ id: 'tiny-servant-slam', n: 'Удар', cost: 'action', atk: 'melee-weapon', hit: 4, reach: 5, dmg: [{ d: '1d4 + 2', t: 'blunt' }] }],
+        actions: [{ id: 'tiny-servant-slam', n: 'Удар', cost: 'action', atk: 'melee-weapon', hit: 5, reach: 5, dmg: [{ d: '1d4 + 3', t: 'blunt' }] }],
         note: 'оживлённый Крошечный немагический предмет; на 0 хитов снова вещь',
+    },
+    {
+        id: 'homunculus', n: 'Гомункул', en: 'Homunculus', book: 'mm', srd: true, size: 'tiny', type: 'construct', align: 'n',
+        ac: 13, acNote: 'природный доспех', hp: '2d4', hpAvg: 5, speed: { walk: 20, fly: 40 },
+        ab: { str: 4, dex: 15, con: 11, int: 10, wis: 10, cha: 7 }, imm: ['poi'], cimm: ['charmed', 'poisoned'],
+        senses: { darkvision: 60, pp: 10 }, cr: 0, xp: 10,
+        traits: [{ id: 'homunculus-bond', n: 'Телепатическая связь', note: 'пока вы на одном плане, передаёт вам то, что чувствует, и вы общаетесь мысленно' }],
+        actions: [{ id: 'homunculus-bite', n: 'Укус', cost: 'action', atk: 'melee-weapon', hit: 4, reach: 5, dmg: [{ d: '1', t: 'pierce' }], save: { ab: 'con', dc: 10 }, cond: [{ id: 'poisoned', dur: '1 min' }], note: 'и спасбросок Телосложения Сл 10 или отравлен на минуту; провал на 5 и больше — отравлен на 1к10 минут и всё это время без сознания' }],
+        note: 'понимает ваши языки, но не говорит',
     },
     {
         id: 'phantom-steed', n: 'Призрачный скакун', en: 'Phantom Steed', book: 'phb', size: 'large', type: 'beast', align: 'none',
@@ -66,7 +75,7 @@ export const spellMade = [
     thing({
         id: 'faithful-hound', n: 'Верный пёс', en: 'Faithful Hound', size: 'medium', speed: { walk: 0 },
         senses: { truesight: 30, pp: 10 },
-        traits: [{ id: 'faithful-hound-watch', n: 'Сторож', note: 'видит его только хозяин; лает на чужих в 30 футах (видит невидимое и эфирное), хозяин слышит лай в 1 миле; уходит, если вы дальше 100 футов' }],
+        traits: [{ id: 'faithful-hound-watch', n: 'Сторож', note: 'невидим для всех, кроме вас; громко лает, когда существо Маленького размера или больше подходит на 30 футов, не сказав пароль; видит невидимое и Эфирный план, иллюзии его не обманывают; исчезает, если вы дальше 100 футов' }],
         actions: [{ id: 'faithful-hound-bite', n: 'Укус', cost: 'auto', atk: 'melee-spell', hit: 'spell.atk', reach: 5, dmg: [{ d: '4d8', t: 'pierce' }], note: 'в начале вашего хода кусает враждебное существо в 5 футах от себя' }],
     }),
     thing({
@@ -75,7 +84,7 @@ export const spellMade = [
     }),
     thing({
         id: 'dust-devil', n: 'Пылевой вихрь', en: 'Dust Devil', book: 'xge', size: 'medium', type: 'elemental', speed: { walk: 30 },
-        actions: [{ id: 'dust-devil-whirl', n: 'Вихрь', cost: 'auto', save: { ab: 'str', dc: 'spell', half: true }, dmg: [{ d: '(slot - 1)d8', t: 'blunt' }], note: 'кто закончил ход в 5 футах от вихря: спасбросок Силы, провал — урон и отброшен на 10 футов, успех — половина без толчка; бонусным действием вихрь сдвигается на 30 футов и поднимает пыль (лёгкая заслонённость)' }],
+        actions: [{ id: 'dust-devil-whirl', n: 'Вихрь', cost: 'auto', save: { ab: 'str', dc: 'spell', half: true }, dmg: [{ d: '(slot - 1)d8', t: 'blunt' }], note: 'кто закончил ход в 5 футах от вихря: спасбросок Силы, провал — урон и отброшен на 10 футов, успех — половина без толчка; бонусным действием вихрь сдвигается на 30 футов и над песком, пылью, сухой землёй или мелким гравием поднимает облако радиусом 10 футов до начала вашего следующего хода: местность в нём сильно заслонена' }],
     }),
     {
         id: 'arcane-hand', n: 'Могучая рука', en: 'Arcane Hand', book: 'phb', size: 'large', type: 'construct', align: 'none',
@@ -83,9 +92,9 @@ export const spellMade = [
         traits: [{ id: 'arcane-hand-form', n: 'Рука силы', note: 'хиты равны вашему максимуму хитов; на 0 хитов исчезает; не занимает пространство' }],
         actions: [
             { id: 'arcane-hand-fist', n: 'Сжатый кулак', cost: 'action', atk: 'melee-spell', hit: 'spell.atk', reach: 5, dmg: [{ d: '(4 + 2 * (slot - 5))d8', t: 'force' }], note: 'бьёт существо или предмет в 5 футах от руки' },
-            { id: 'arcane-hand-push', n: 'Могучая длань', cost: 'action', note: 'толкает существо в 5 футах: проверка Силы руки с преимуществом против Силы (Атлетики) цели; Средняя и меньше — с преимуществом для руки; победа — отталкивает на 5 футов + 5 × модификатор заклинательной характеристики и идёт следом' },
+            { id: 'arcane-hand-push', n: 'Могучая длань', cost: 'action', note: 'толкает существо в 5 футах: проверка Силы руки против Силы (Атлетики) цели, с преимуществом, если цель Средняя или меньше; победа — отталкивает на 5 футов + 5 × модификатор заклинательной характеристики и идёт следом' },
             { id: 'arcane-hand-grasp', n: 'Сжимающая длань', cost: 'action', note: 'хватает Огромное и меньше существо: проверка Силы руки против Силы или Ловкости цели; держит, пока не отпустит; пока держит, бонусным действием давит: урон ниже', dmg: [{ d: '(2 + 2 * (slot - 5))d6 + spell.mod', t: 'blunt' }] },
-            { id: 'arcane-hand-block', n: 'Преграждающая длань', cost: 'action', note: 'встаёт между вами и существом: вы в половинном укрытии от него, пока не прикажете другое; оно проходит сквозь руку, только если его Сила выше Силы руки, иначе пространство руки для него труднопроходимо' },
+            { id: 'arcane-hand-block', n: 'Преграждающая длань', cost: 'action', note: 'встаёт между вами и существом: вы в половинном укрытии от него, пока не прикажете другое; если его Сила не выше Силы руки (26), сквозь её пространство к вам не пройти; если выше, пройти можно, но это труднопроходимая местность' },
         ],
     },
     thing({

@@ -22,7 +22,7 @@ export const undead = [
         senses: { darkvision: 60, pp: 10 }, langs: ['common'], cr: 1, xp: 200,
         actions: [
             { id: 'ghoul-bite', n: 'Укус', cost: 'action', atk: 'melee-weapon', hit: 2, reach: 5, dmg: [{ d: '2d6 + 2', t: 'pierce' }] },
-            { id: 'ghoul-claws', n: 'Когти', cost: 'action', atk: 'melee-weapon', hit: 4, reach: 5, dmg: [{ d: '2d4 + 2', t: 'slash' }], note: 'цель — не эльф и не нежить — спасается Телосложением Сл 10 или парализована на минуту; повторяет спасбросок в конце каждого своего хода' },
+            { id: 'ghoul-claws', n: 'Когти', cost: 'action', atk: 'melee-weapon', hit: 4, reach: 5, save: { ab: 'con', dc: 10 }, cond: [{ id: 'paralyzed', dur: '1 min' }], dmg: [{ d: '2d4 + 2', t: 'slash' }], note: 'цель — не эльф и не нежить — спасается Телосложением Сл 10 или парализована на минуту; повторяет спасбросок в конце каждого своего хода' },
         ],
     },
     {
@@ -37,7 +37,7 @@ export const undead = [
         ],
         actions: [
             { id: 'ghast-bite', n: 'Укус', cost: 'action', atk: 'melee-weapon', hit: 3, reach: 5, dmg: [{ d: '2d8 + 3', t: 'pierce' }] },
-            { id: 'ghast-claws', n: 'Когти', cost: 'action', atk: 'melee-weapon', hit: 5, reach: 5, dmg: [{ d: '2d6 + 3', t: 'slash' }], note: 'цель — не нежить — спасается Телосложением Сл 10 или парализована на минуту; повторяет спасбросок в конце каждого своего хода' },
+            { id: 'ghast-claws', n: 'Когти', cost: 'action', atk: 'melee-weapon', hit: 5, reach: 5, save: { ab: 'con', dc: 10 }, cond: [{ id: 'paralyzed', dur: '1 min' }], dmg: [{ d: '2d6 + 3', t: 'slash' }], note: 'цель — не нежить — спасается Телосложением Сл 10 или парализована на минуту; повторяет спасбросок в конце каждого своего хода' },
         ],
     },
     {
@@ -52,11 +52,29 @@ export const undead = [
             SUN('wight-sun'),
         ],
         actions: [
-            { id: 'wight-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'wight-longsword', n: 2 }, { a: 'wight-drain', n: 1 }, { a: 'wight-longbow', n: 2 }], note: 'две атаки длинным мечом или две длинным луком; одну атаку мечом можно заменить Высасыванием жизни' },
-            { id: 'wight-drain', n: 'Высасывание жизни', cost: 'action', atk: 'melee-weapon', hit: 4, reach: 5, dmg: [{ d: '1d6 + 2', t: 'necro' }], note: 'цель спасается Телосложением Сл 13 или её максимум хитов уменьшается на полученный урон до продолжительного отдыха; на 0 максимума — умирает; убитый гуманоид через 24 часа встаёт зомби под властью умертвия (не больше 12)' },
+            { id: 'wight-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'wight-longsword', n: 2 }], note: 'две атаки длинным мечом' },
+            { id: 'wight-multi-drain', n: 'Мультиатака с высасыванием', cost: 'action', multi: [{ a: 'wight-longsword', n: 1 }, { a: 'wight-drain', n: 1 }], note: 'вместо одной из двух атак мечом — Высасывание жизни' },
+            { id: 'wight-multi-bow', n: 'Мультиатака луком', cost: 'action', multi: [{ a: 'wight-longbow', n: 2 }], note: 'две атаки длинным луком' },
+            { id: 'wight-drain', n: 'Высасывание жизни', cost: 'action', atk: 'melee-weapon', hit: 4, reach: 5, save: { ab: 'con', dc: 13 }, dmg: [{ d: '1d6 + 2', t: 'necro' }], note: 'цель спасается Телосложением Сл 13 или её максимум хитов уменьшается на полученный урон до продолжительного отдыха; на 0 максимума — умирает; убитый гуманоид через 24 часа встаёт зомби под властью умертвия (не больше 12)' },
             { id: 'wight-longsword', n: 'Длинный меч', cost: 'action', atk: 'melee-weapon', hit: 4, reach: 5, dmg: [{ d: '1d8 + 2', t: 'slash' }], note: 'двумя руками — 1к10 + 2' },
             { id: 'wight-longbow', n: 'Длинный лук', cost: 'action', atk: 'ranged-weapon', hit: 4, range: 150, dmg: [{ d: '1d8 + 2', t: 'pierce' }], note: 'дальность 150/600 футов' },
         ],
+    },
+    {
+        id: 'specter', n: 'Призрак', en: 'Specter', book: 'mm', srd: true, size: 'medium', type: 'undead', align: 'ce',
+        ac: 12, hp: '5d8', hpAvg: 22, speed: { walk: 0, fly: 50, hover: true },
+        ab: { str: 1, dex: 14, con: 11, int: 10, wis: 10, cha: 11 },
+        res: ['acid', 'cold', 'fire', 'elec', 'snd'], imm: ['necro', 'poi'], cimm: ['charmed', 'exhaustion', 'grappled', 'paralyzed', 'petrified', 'poisoned', 'prone', 'restrained', 'unconscious'],
+        senses: { darkvision: 60, pp: 10 }, cr: 1, xp: 200,
+        traits: [
+            { id: 'specter-nonmagic', prop: { nm: {} }, n: 'Призрачная плоть', note: 'сопротивление дробящему, колющему и рубящему урону от немагического оружия' },
+            { id: 'specter-incorporeal', n: 'Бестелесное движение', note: 'проходит сквозь существ и предметы, как через труднопроходимую местность; закончив ход внутри предмета, получает 1к10 урона силовым полем' },
+            SUN('specter-sun'),
+        ],
+        actions: [
+            { id: 'specter-drain', n: 'Вытягивание жизни', cost: 'action', atk: 'melee-spell', hit: 4, reach: 5, dmg: [{ d: '3d6', t: 'necro' }], save: { ab: 'con', dc: 10 }, note: 'цель спасается Телосложением Сл 10 или её максимум хитов уменьшается на полученный урон до продолжительного отдыха; на 0 максимума умирает' },
+        ],
+        note: 'понимает языки, которые знал при жизни, но не говорит',
     },
     {
         id: 'mummy', n: 'Мумия', en: 'Mummy', book: 'mm', srd: true, size: 'medium', type: 'undead', align: 'le',
@@ -67,7 +85,7 @@ export const undead = [
         traits: [{ id: 'mummy-nonmagic', prop: { nm: {} }, n: 'Высохшая плоть', note: 'сопротивление дробящему, колющему и рубящему урону от немагического оружия' }],
         actions: [
             { id: 'mummy-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'mummy-glare', n: 1 }, { a: 'mummy-fist', n: 1 }], note: 'Жуткий взгляд и удар гниющим кулаком' },
-            { id: 'mummy-fist', n: 'Гниющий кулак', cost: 'action', atk: 'melee-weapon', hit: 5, reach: 5, dmg: [{ d: '2d6 + 3', t: 'blunt' }, { d: '3d6', t: 'necro' }], note: 'цель спасается Телосложением Сл 12 или проклята мумийной гнилью: не лечится, максимум хитов −3к6 каждые 24 часа, на 0 — умирает прахом; снимает «Снятие проклятия» и подобная магия' },
+            { id: 'mummy-fist', n: 'Гниющий кулак', cost: 'action', atk: 'melee-weapon', hit: 5, reach: 5, save: { ab: 'con', dc: 12 }, dmg: [{ d: '2d6 + 3', t: 'blunt' }, { d: '3d6', t: 'necro' }], note: 'цель спасается Телосложением Сл 12 или проклята мумийной гнилью: не лечится, максимум хитов −3к6 каждые 24 часа, на 0 — умирает прахом; снимает «Снятие проклятия» и подобная магия' },
             { id: 'mummy-glare', n: 'Жуткий взгляд', cost: 'action', range: 60, save: { ab: 'wis', dc: 11 }, cond: [{ id: 'frightened' }], note: 'существо в 60 футах, которое мумия видит: спасбросок Мудрости, провал — испугано до конца следующего хода мумии, провал на 5 и больше — ещё и парализовано на то же время; успех — сутки не боится взгляда мумий и мумий-лордов' },
         ],
         note: 'понимает языки, которые знала при жизни, но не говорит',

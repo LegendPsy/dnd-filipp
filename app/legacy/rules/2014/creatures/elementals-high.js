@@ -1,5 +1,14 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: rules/2014/creatures/elementals-high.js
+import { innate } from './innate.js';
+const INNATE = {
+    couatl: innate('couatl', { ab: 'cha', dc: 14, mod: 4, comp: 'только словесные компоненты' }, {
+        0: ['detect-evil-and-good', 'detect-magic', 'detect-thoughts'],
+        3: ['bless', 'create-food-and-water', 'cure-wounds', 'lesser-restoration', 'protection-from-poison', 'sanctuary', 'shield'],
+        1: ['dream', 'greater-restoration', 'scrying'],
+    }),
+    unicorn: innate('unicorn', { ab: 'cha', dc: 14, mod: 3, comp: 'без компонентов' }, { 0: ['detect-evil-and-good', 'druidcraft', 'pass-without-trace'], 1: ['calm-emotions', 'dispel-evil-and-good', 'entangle'] }),
+};
 const NONMAGIC = (id) => ({ id, prop: { nm: {} }, n: 'Крепкая плоть стихии', note: 'сопротивление дробящему, колющему и рубящему урону от немагического оружия (говорит мастер)' });
 const MAGICWEAP = (id) => ({ id, prop: { magicAtk: true }, n: 'Магическое оружие', note: 'его атаки оружием считаются магическими' });
 const ELEM_CIMM = ['exhaustion', 'grappled', 'paralyzed', 'petrified', 'poisoned', 'prone', 'restrained', 'unconscious'];
@@ -19,7 +28,7 @@ export const elementalsHigh = [
             { id: 'water-weird-bound', n: 'Привязан к воде', note: 'умирает, если покинет воду, к которой привязан, или та будет уничтожена' },
         ],
         actions: [{
-                ...melee('water-weird-constrict', 'Удушение', 5, [{ d: '3d6 + 3', t: 'blunt' }], { reach: 10 }), cond: [{ id: 'grappled' }],
+                ...melee('water-weird-constrict', 'Удушение', 5, [{ d: '3d6 + 3', t: 'blunt' }], { reach: 10 }), cond: [{ id: 'grappled' }, { id: 'restrained' }],
                 note: 'Средний или меньше схвачен (освободиться Сл 13) и подтянут на 5 футов; пока держит, цель опутана, дух пытается её утопить и не душит других',
             }],
     },
@@ -36,7 +45,7 @@ export const elementalsHigh = [
         actions: [
             { id: 'salamander-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'salamander-spear', n: 1 }, { a: 'salamander-tail', n: 1 }], note: 'копьё и хвост' },
             melee('salamander-spear', 'Копьё', 7, [{ d: '2d6 + 4', t: 'pierce' }, { d: '1d6', t: 'fire' }], { note: 'или метание 20/60 футов; двумя руками в ближнем бою 2к8 + 4 колющего' }),
-            { ...melee('salamander-tail', 'Хвост', 7, [{ d: '2d6 + 4', t: 'blunt' }, { d: '2d6', t: 'fire' }], { reach: 10 }), cond: [{ id: 'grappled' }], note: 'цель схвачена (освободиться Сл 14); пока держит, цель опутана, хвост всегда попадает, а другие цели хвостом не бить' },
+            { ...melee('salamander-tail', 'Хвост', 7, [{ d: '2d6 + 4', t: 'blunt' }, { d: '2d6', t: 'fire' }], { reach: 10 }), cond: [{ id: 'grappled' }, { id: 'restrained' }], note: 'цель схвачена (освободиться Сл 14); пока держит, цель опутана, хвост всегда попадает, а другие цели хвостом не бить' },
         ],
     },
     {
@@ -65,7 +74,7 @@ export const elementalsHigh = [
             NONMAGIC('galeb-duhr-nonmagic'),
             { id: 'galeb-duhr-roll', n: 'Катится', note: 'скорость 15 футов, при качении 30, под гору 60' },
             { id: 'galeb-duhr-false', n: 'Ложный облик', note: 'пока не двигается, не отличить от обычного валуна' },
-            { id: 'galeb-duhr-charge', n: 'Катящийся натиск', note: 'прокатился по прямой не меньше 20 футов и попал ударом в этот же ход: ещё 2к6 дробящего, а существо спасается Силой Сл 16 или падает ничком' },
+            { id: 'galeb-duhr-charge', prop: { charge: { a: ['galeb-duhr-slam'], dmg: [{ d: '2d6', t: 'blunt' }], save: { ab: 'str', dc: 16 }, cond: ['prone'] } }, n: 'Катящийся натиск', note: 'прокатился по прямой не меньше 20 футов и попал ударом в этот же ход: ещё 2к6 дробящего, а существо спасается Силой Сл 16 или падает ничком' },
         ],
         actions: [
             melee('galeb-duhr-slam', 'Удар', 8, [{ d: '2d6 + 5', t: 'blunt' }]),
@@ -125,7 +134,8 @@ export const elementalsHigh = [
         actions: [
             { id: 'fire-myrmidon-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'fire-myrmidon-scimitar', n: 3 }], note: 'три удара скимитаром' },
             melee('fire-myrmidon-scimitar', 'Скимитар', 7, [{ d: '1d6 + 4', t: 'slash' }]),
-            { id: 'fire-myrmidon-strikes', n: 'Огненные удары', cost: 'action', recharge: 6, multi: [{ a: 'fire-myrmidon-scimitar', n: 3 }], note: 'Мультиатака, и каждая попавшая атака наносит ещё 1к10 огня' },
+            { id: 'fire-myrmidon-strikes', n: 'Огненные удары', cost: 'action', recharge: 6, multi: [{ a: 'fire-myrmidon-scimitar-fire', n: 3 }], note: 'три удара скимитаром, каждый жжёт ещё на 1к10 огня' },
+            melee('fire-myrmidon-scimitar-fire', 'Огненный удар', 7, [{ d: '1d6 + 4', t: 'slash' }, { d: '1d10', t: 'fire' }], { note: 'три таких удара за одно действие, потом перезарядка' }),
         ],
     },
     {
@@ -137,7 +147,8 @@ export const elementalsHigh = [
         actions: [
             { id: 'water-myrmidon-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'water-myrmidon-trident', n: 3 }], note: 'три удара трезубцем' },
             melee('water-myrmidon-trident', 'Трезубец', 7, [{ d: '1d6 + 4', t: 'pierce' }], { note: 'или метание 20/60 футов; двумя руками в ближнем бою 1к8 + 4' }),
-            { id: 'water-myrmidon-strikes', n: 'Ледяные удары', cost: 'action', recharge: 6, multi: [{ a: 'water-myrmidon-trident', n: 3 }], note: 'Мультиатака, и каждая попавшая атака наносит ещё 1к10 холода; цель, получившая холод, теряет 10 футов скорости до конца следующего хода мирмидона' },
+            { id: 'water-myrmidon-strikes', n: 'Ледяные удары', cost: 'action', recharge: 6, multi: [{ a: 'water-myrmidon-trident-cold', n: 3 }], note: 'три удара трезубцем, каждый морозит ещё на 1к10 холода' },
+            melee('water-myrmidon-trident-cold', 'Ледяной удар', 7, [{ d: '1d6 + 4', t: 'pierce' }, { d: '1d10', t: 'cold' }], { note: 'три таких удара за одно действие, потом перезарядка; двумя руками в ближнем бою 1к8 + 4; скорость цели меньше на 10 футов до конца следующего хода мирмидона' }),
         ],
     },
     {
@@ -150,13 +161,16 @@ export const elementalsHigh = [
             { id: 'couatl-lang', n: 'Языки и телепатия', note: 'понимает и говорит на всех языках; телепатия 120 футов' },
             MAGICWEAP('couatl-magic-weapons'),
             { id: 'couatl-mind', n: 'Защищённый разум', note: 'не поддаётся наблюдению заклинаниями и всему, что считывает эмоции, мысли или местонахождение' },
-            { id: 'couatl-spells', n: 'Врождённая магия', note: 'харизма, Сл 14, только словесные компоненты: сколько угодно — обнаружение добра и зла, обнаружение магии, обнаружение мыслей; трижды в день каждое — благословение, сотворение пищи и воды, лечение ран, малое восстановление, защита от яда, святилище, щит; раз в день — сон (видения), высшее восстановление, наблюдение' },
+            ...INNATE.couatl.traits,
         ],
         actions: [
             { ...melee('couatl-bite', 'Укус', 8, [{ d: '1d6 + 5', t: 'pierce' }]), save: { ab: 'con', dc: 13 }, cond: [{ id: 'poisoned' }], note: 'и спасбросок Телосложения Сл 13: провал — отравлен на 24 часа и без сознания, пока яд не кончится (другое существо может растолкать действием)' },
-            { ...melee('couatl-constrict', 'Удушение', 6, [{ d: '2d6 + 3', t: 'blunt' }], { reach: 10 }), cond: [{ id: 'grappled' }], note: 'Средний или меньше схвачен (освободиться Сл 15), цель опутана; удав не душит других' },
+            { ...melee('couatl-constrict', 'Удушение', 6, [{ d: '2d6 + 3', t: 'blunt' }], { reach: 10 }), cond: [{ id: 'grappled' }, { id: 'restrained' }], note: 'Средний или меньше схвачен (освободиться Сл 15), и пока схвачен, опутан; других коатль в это время не душит' },
+            ...INNATE.couatl.actions,
             { id: 'couatl-shape', n: 'Смена облика', cost: 'action', note: 'магически принимает облик гуманоида или зверя с ПО не выше своего (или возвращается); числа и умение говорить остаются, а КД, скорости, Сила, Ловкость и прочее — как у нового облика' },
         ],
+        reactions: INNATE.couatl.reactions,
+        bonus: INNATE.couatl.bonus,
     },
     {
         id: 'unicorn', n: 'Единорог', en: 'Unicorn', book: 'mm', srd: true, size: 'large', type: 'celestial', align: 'lg',
@@ -168,7 +182,8 @@ export const elementalsHigh = [
             { id: 'unicorn-charge', prop: { charge: { a: ['unicorn-horn'], dmg: [{ d: '2d8', t: 'pierce' }], save: { ab: 'str', dc: 15 }, cond: ['prone'] } }, n: 'Натиск', note: 'пробежал к цели не меньше 20 футов по прямой и попал рогом в этот же ход: ещё 2к8 колющего, а существо спасается Силой Сл 15 или падает ничком' },
             { id: 'unicorn-magic-res', prop: { magicRes: true }, n: 'Сопротивление магии', note: 'преимущество на спасброски против заклинаний и других магических эффектов' },
             MAGICWEAP('unicorn-magic-weapons'),
-            { id: 'unicorn-spells', n: 'Врождённая магия', note: 'харизма, Сл 14, без компонентов: сколько угодно — обнаружение добра и зла, наставление друидов, бесследное передвижение; раз в день — усмирение чувств, развеивание добра и зла, западня' },
+            ...INNATE.unicorn.traits,
+            { id: 'unicorn-legendary', n: 'Легендарные действия', note: 'три очка на круг, тратит в конце чужого хода, по одному делу за раз: удар копытами (1); Мерцающий щит (2): +2 к КД себе или видимому существу в 60 футах до конца своего следующего хода; Исцелить себя (3): 2к8 + 2 хитов. Очки возвращаются в начале его хода, счёт за вами' },
         ],
         actions: [
             { id: 'unicorn-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'unicorn-hooves', n: 1 }, { a: 'unicorn-horn', n: 1 }], note: 'копыта и рог' },
@@ -176,6 +191,7 @@ export const elementalsHigh = [
             melee('unicorn-horn', 'Рог', 7, [{ d: '1d8 + 4', t: 'pierce' }]),
             { id: 'unicorn-heal', n: 'Исцеляющее касание', cost: 'action', use: { n: 3, on: 'long' }, range: 'touch', heal: '2d8 + 2', note: 'трижды в день: касается рогом другого существа, оно получает 2к8 + 2 хитов; снимает болезни и яды' },
             { id: 'unicorn-teleport', n: 'Телепорт', cost: 'action', use: { n: 1, on: 'long' }, note: 'раз в день переносит себя и до трёх согласных существ в 5 футах, видимых им, со снаряжением в знакомое место до мили' },
+            ...INNATE.unicorn.actions,
         ],
     },
 ];

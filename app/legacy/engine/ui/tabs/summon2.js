@@ -231,7 +231,7 @@ function fieldsOf(ctx, x) {
     const thing = s.noHarm || s.noCheck;
     if (by.action.length || !thing) {
         const f = costField(ctx, x, 'action', by.action);
-        const cap = multiCap((_a = s.multi) === null || _a === void 0 ? void 0 : _a.list, multiName(s));
+        const cap = multiCap((_a = s.multis) === null || _a === void 0 ? void 0 : _a.map((m) => m.list), multiName(s));
         if (cap)
             f.insertBefore(cap, f.querySelector('.ft-grid'));
         if (!thing)
@@ -256,7 +256,7 @@ function fieldsOf(ctx, x) {
 function noteTile(ctx, x, n, gist, a, go) {
     return tile(ctx, { kind: 'sum', s: x.s, a: { ...a, n }, gist }, go);
 }
-const oppAttacks = (s) => (s.noHarm || s.noCheck || s.kind === 'familiar' || s.ride ? [] : (s.attacks || []).filter((a) => { var _a; return a.range === 'melee' && ((_a = a.cost) !== null && _a !== void 0 ? _a : 'action') === 'action'; }));
+const oppAttacks = (s) => (s.noHarm || s.noCheck || s.kind === 'familiar' || s.ride ? [] : (s.attacks || []).filter((a) => { var _a; return a.range === 'melee' && !a.recharge && ((_a = a.cost) !== null && _a !== void 0 ? _a : 'action') === 'action'; }));
 function traitField(ctx, x, auto) {
     const f = el('section', 'ft-cls sm2-traits');
     f.dataset.field = 'traits';
@@ -566,16 +566,18 @@ function doSheet(ctx, uid, key, note, react = false) {
             var _a;
             if (note)
                 box.append(el('p', 'ft-note', note));
+            const save = a.save ? `спасбросок ${abWord(a.save.ab)}, Сл ${a.save.dc}${a.save.half ? ', при успехе половина' : ''}` : '';
+            const stock = [a.left !== undefined ? leftOf(a.left) : '', a.recharge ? (a.recharge.ready ? `перезарядка ${a.recharge.at}–6` : `ждёт перезарядки ${a.recharge.at}–6`) : ''];
             const facts = a.with !== undefined
-                ? [a.hit === null || a.hit === undefined ? '' : `${signed(a.hit)} к попаданию`, a.feet ? `${a.range === 'melee' ? 'досягаемость' : 'дальность'} ${a.feet} футов` : '', dmgLine(a.dmg)]
-                : [a.save ? `спасбросок ${abWord(a.save.ab)}, Сл ${a.save.dc}${a.save.half ? ', при успехе половина' : ''}` : '', a.dmg ? dmgLine(a.dmg) : '', a.heal ? `лечит ${dice(a.heal)}` : '',
-                    a.thp ? `временные хиты ${dice(a.thp)}` : '', a.left !== undefined ? leftOf(a.left) : '', a.recharge ? (a.recharge.ready ? `перезарядка ${a.recharge.at}–6` : `ждёт перезарядки ${a.recharge.at}–6`) : ''];
+                ? [a.hit === null || a.hit === undefined ? '' : `${signed(a.hit)} к попаданию`, a.feet ? `${a.range === 'melee' ? 'досягаемость' : 'дальность'} ${a.feet} футов` : '', dmgLine(a.dmg), save, ...stock]
+                : [save, a.dmg ? dmgLine(a.dmg) : '', a.heal ? `лечит ${dice(a.heal)}` : '',
+                    a.thp ? `временные хиты ${dice(a.thp)}` : '', ...stock];
             const line = facts.filter(Boolean).join(' · ');
             if (line)
                 box.append(el('p', 'drawer-text', cap(line)));
             if (a.note)
                 say(box, cap(a.note));
-            const many = a.with !== undefined && a.inMulti && !react ? multiCap(s.multi.list, multiName(s)) : null;
+            const many = a.with !== undefined && a.inMulti && !react ? multiCap(s.multis.map((m) => m.list).filter((l) => l.some((m) => m.a === a.with)), multiName(s)) : null;
             if (many)
                 box.append(el('p', 'drawer-foot', `${many.textContent}. Каждая атака бросается отдельно.`));
             const flow = el('div', 'ft-flow');

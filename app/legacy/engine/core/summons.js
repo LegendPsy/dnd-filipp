@@ -41,7 +41,7 @@ export function hasFeat(c, id) {
 }
 export function summonMeta(sum) {
     const out = {};
-    for (const k of ['kind', 'group', 'pb', 'hpMin', 'atks', 'add'])
+    for (const k of ['kind', 'group', 'pb', 'hpMin', 'atks', 'add', 'hitAdd'])
         if (sum[k] !== undefined)
             out[k] = sum[k];
     return out;
@@ -211,7 +211,7 @@ export function putSummons(c, o) {
         proto.order = order;
     if (o.opts)
         proto.opts = o.opts;
-    for (const k of (['kind', 'group', 'as', 'pb', 'hpMin', 'atks', 'add', 'ctrl']))
+    for (const k of (['kind', 'group', 'as', 'pb', 'hpMin', 'atks', 'add', 'hitAdd', 'ctrl']))
         if (o[k] !== undefined)
             proto[k] = o[k];
     if ((_c = looseRule(c, o.via)) === null || _c === void 0 ? void 0 : _c.start)
@@ -918,11 +918,17 @@ function actOf(x, id) {
     }
     return null;
 }
-function multiWith(x, id) {
-    return (x.actions || []).find((a) => (a.multi || []).some((m) => m.a === id));
+export function multiFits(list, done, id) {
+    const now = { ...done, [id]: (done[id] || 0) + 1 };
+    return Object.entries(now).every(([k, n]) => { var _a; return n <= (((_a = list.find((m) => m.a === k)) === null || _a === void 0 ? void 0 : _a.n) || 0); });
+}
+const madeAll = (done) => Object.values(done).reduce((k, n) => k + n, 0);
+function multisWith(c, s, x, id) {
+    return (x.actions || []).filter((a) => (a.multi || []).some((m) => m.a === id))
+        .map((a) => ({ rec: a, list: a.multi.map((m) => ({ a: m.a, n: Math.floor(numOf(c, s, m.n)) })) }));
 }
 function spendSum(c, s, x, a, o) {
-    var _a, _b;
+    var _a;
     const name = x.n;
     if (s.away)
         c.no('away', `«${name}» спрятан. Сначала позовите его обратно`, { go: 'summon.away' });
@@ -966,20 +972,20 @@ function spendSum(c, s, x, a, o) {
         u.bonus = 1;
         return;
     }
-    const m = o.basic ? null : multiWith(x, a.id);
-    const fury = !m && !o.basic && a.atk && s.atks !== undefined ? Math.floor(numOf(c, s, s.atks)) : 0;
-    if (m || fury > 1) {
-        const mid = m ? m.id : 'fury';
-        const allow = m ? ((_a = m.multi.find((y) => y.a === a.id)) === null || _a === void 0 ? void 0 : _a.n) : fury;
-        const n = Math.floor(numOf(c, s, allow));
-        if (u.action && u.multi !== mid)
+    const ms = o.basic ? [] : multisWith(c, s, x, a.id);
+    const fury = !ms.length && !o.basic && a.atk && s.atks !== undefined ? Math.floor(numOf(c, s, s.atks)) : 0;
+    if (ms.length || fury > 1) {
+        const done = u.atk || {};
+        if (u.action && !u.multi)
             c.no('no-action', `Действие «${name}» уже потрачено`);
-        const done = ((_b = u.atk) === null || _b === void 0 ? void 0 : _b[a.id]) || 0;
-        if (u.action && done >= n)
+        const m = (_a = ms.find((y) => multiFits(y.list, done, a.id))) !== null && _a !== void 0 ? _a : (u.action ? null : ms[0]);
+        if (ms.length ? !m : madeAll(done) >= fury)
             c.no('no-action', `Все атаки «${name}» в этом ходу сделаны`);
+        if ((m === null || m === void 0 ? void 0 : m.rec.recharge) && !u.action)
+            payUses(c, s, m.rec);
         u.action = 1;
-        u.multi = mid;
-        u.atk = { ...(u.atk || {}), [a.id]: done + 1 };
+        u.multi = m ? m.rec.id : 'fury';
+        u.atk = { ...done, [a.id]: (done[a.id] || 0) + 1 };
         return;
     }
     if (u.action)
@@ -987,14 +993,14 @@ function spendSum(c, s, x, a, o) {
     u.action = 1;
 }
 export function sumFree(s, a, o) {
-    var _a, _b, _c;
+    var _a, _b, _c, _d;
     const id = (_a = a.with) !== null && _a !== void 0 ? _a : a.id;
     const atk = a.with !== undefined;
     if (s.missing || s.away || (s.cond || []).some((k) => NO_ACT.includes(k)))
         return false;
     if (a.left !== undefined && a.left <= 0)
         return false;
-    if (a.recharge && !a.recharge.ready)
+    if (a.recharge && !a.recharge.ready && !(a.recharge.of && o.fight && (((_c = (_b = s.used) === null || _b === void 0 ? void 0 : _b.atk) === null || _c === void 0 ? void 0 : _c[id]) || 0) > 0))
         return false;
     if (atk && s.kind === 'familiar' && !s.atkOk)
         return false;
@@ -1004,7 +1010,7 @@ export function sumFree(s, a, o) {
     if (!o.fight)
         return true;
     const u = s.used || {};
-    const cost = react ? 'reaction' : (_b = a.cost) !== null && _b !== void 0 ? _b : 'action';
+    const cost = react ? 'reaction' : (_d = a.cost) !== null && _d !== void 0 ? _d : 'action';
     if (cost === 'auto')
         return true;
     if (cost === 'reaction')
@@ -1022,9 +1028,11 @@ export function sumFree(s, a, o) {
         return !u.bonus;
     if (!u.action)
         return true;
-    const n = o.basic ? 0 : s.multi ? ((_c = s.multi.list.find((m) => m.a === id)) === null || _c === void 0 ? void 0 : _c.n) || 0 : atk ? s.fury || 0 : 0;
     const done = u.atk || {};
-    return n > 0 && Object.keys(done).length > 0 && (done[id] || 0) < n;
+    if (o.basic || !Object.keys(done).length)
+        return false;
+    const ms = (s.multis || []).filter((m) => m.list.some((y) => y.a === id));
+    return ms.length ? ms.some((m) => multiFits(m.list, done, id)) : atk && madeAll(done) < (s.fury || 0);
 }
 function payUses(c, s, a) {
     var _a;
@@ -1169,9 +1177,10 @@ export function summonAttack(c, cmd) {
             react = true;
     }
     spendSum(c, s, x, a, { react });
+    payUses(c, s, a);
     if (s.kind === 'familiar')
         delete s.atkOk;
-    const hit = numOf(c, s, a.hit) + (s.pb ? c.num('pb', ownerOf(s)) : 0) + (s.add !== undefined ? numOf(c, s, s.add) : 0);
+    const hit = numOf(c, s, a.hit) + (s.pb ? c.num('pb', ownerOf(s)) : 0) + (s.add !== undefined ? numOf(c, s, s.add) : 0) + (s.hitAdd !== undefined ? numOf(c, s, s.hitAdd) : 0);
     const { how, why, ask, used } = atkAdv(c, s, x, a, cmd);
     const r = rollD20({ adv: how }, c.src);
     for (const u of used)

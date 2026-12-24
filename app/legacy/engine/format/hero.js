@@ -1395,7 +1395,7 @@ function state(r, hero, rules, w) {
     for (const [j, x] of (s.sum || []).entries()) {
         const p = `state.sum[${j}]`;
         if (!shape(r, p, x, ['uid', 'id', 'via', 'hp'], ['opts', 'slot', 'cls', 'pick', 'turn', 'order', 'on', 'used', 'ord', 'go', 'cond', 'uses', 'rc', 'hpMax',
-            'kind', 'group', 'as', 'pb', 'hpMin', 'atks', 'chain', 'invest', 'ride', 'away', 'lim', 'atkOk', 'loose', 'free', 'left', 'add', 'dmgAdd', 'ctrl', 'wild']))
+            'kind', 'group', 'as', 'pb', 'hpMin', 'atks', 'chain', 'invest', 'ride', 'away', 'lim', 'atkOk', 'loose', 'free', 'left', 'add', 'hitAdd', 'dmgAdd', 'ctrl', 'wild']))
             continue;
         if (x.kind !== undefined && !(x.kind in D.SUMMON_KINDS))
             r.add(p + '.kind', `«${x.kind}» — нет такого вида призванного`);
@@ -1412,6 +1412,8 @@ function state(r, hero, rules, w) {
             r.add(p + '.ctrl', 'срок власти: «24 h»');
         if (x.add !== undefined && typeof x.add !== 'string' && !isInt(x.add))
             r.add(p + '.add', 'прибавка к атакам и урону: формула');
+        if (x.hitAdd !== undefined && typeof x.hitAdd !== 'string' && !isInt(x.hitAdd))
+            r.add(p + '.hitAdd', 'прибавка только к атакам: формула');
         if (x.slot !== undefined && !(isInt(x.slot) && x.slot >= 0 && x.slot <= 9))
             r.add(p + '.slot', 'круг 0–9');
         if (x.turn !== undefined && !(x.turn in D.SUMMON_TURNS))

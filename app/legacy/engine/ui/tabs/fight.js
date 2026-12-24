@@ -151,7 +151,7 @@ function fieldsOf(ctx) {
     const mk = (k) => costField(ctx, k, list(P[k]), ts, prev);
     const action = mk('action'), bonus = mk('bonus'), reaction = mk('reaction');
     const body = formNow(ctx);
-    const cap = body && multiCap(body.multi, (id) => { var _a, _b; return (_b = (((_a = ctx.rules.creatures.get(body.id)) === null || _a === void 0 ? void 0 : _a.actions) || []).find((a) => a.id === id)) === null || _b === void 0 ? void 0 : _b.n; });
+    const cap = body && multiCap(body.multis, (id) => { var _a, _b; return (_b = (((_a = ctx.rules.creatures.get(body.id)) === null || _a === void 0 ? void 0 : _a.actions) || []).find((a) => a.id === id)) === null || _b === void 0 ? void 0 : _b.n; });
     if (cap)
         action.field.insertBefore(cap, action.grid);
     const shared = bonus.items.length <= 1 && reaction.items.length <= 1;
@@ -2370,8 +2370,8 @@ function atkTile(ctx, a) {
         pay: (st === null || st === void 0 ? void 0 : st.pay) || [],
         conc: a.kind === 'spell' && !!((_a = ctx.rules.spells.get(a.with)) === null || _a === void 0 ? void 0 : _a.conc),
         n: a.kind === 'unarmed' ? 'Удар без оружия' : a.n || ((_b = ctx.rules.spells.get(a.with)) === null || _b === void 0 ? void 0 : _b.n) || a.with,
-        gist: a.away ? `лежит${lie > 1 ? ` ${lie} шт.` : ''}: поднять` : atkDmg(a) || atkLine(a),
-        spent: !costOpen(ctx, cost) || twfWait(ctx, a) || (a.kind === 'spell' && !!spellLack(ctx, ctx.rules.spells.get(a.with))),
+        gist: a.away ? `лежит${lie > 1 ? ` ${lie} шт.` : ''}: поднять` : a.recharge && !a.recharge.ready ? `ждёт ${a.recharge.at}–6 на к6` : atkDmg(a) || atkLine(a),
+        spent: !costOpen(ctx, cost) || twfWait(ctx, a) || (!!a.recharge && !a.recharge.ready && !a.recharge.of) || (a.kind === 'spell' && !!spellLack(ctx, ctx.rules.spells.get(a.with))),
     });
 }
 function atkCard(ctx, a) {

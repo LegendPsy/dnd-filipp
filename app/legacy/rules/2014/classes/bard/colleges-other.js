@@ -96,7 +96,9 @@ export const creation = {
         },
         {
             id: 'animating-performance', n: 'Оживляющее выступление', en: 'Animating Performance',
-            acts: [{ id: 'animating-performance', n: 'Оживляющее выступление', cost: 'action', use: { n: 1, on: 'long' }, payAlt: [{ slot: 3 }], range: 30, note: 'Танцующий предмет до Большого: КД 16, хиты 10 + 5 × уровень барда, удар силовым полем 1к10 + бонус мастерства; служит 1 час; ходит сразу после вас, без приказа только Уклонение' }],
+            acts: [{ id: 'animating-performance', n: 'Оживляющее выступление', cost: 'action', use: { n: 1, on: 'long' }, payAlt: [{ slot: 3 }], range: 30, tags: ['summon'],
+                    summon: { creature: 'dancing-item', turn: 'after-me', order: 'bonus' }, eff: { id: 'animating-performance', dur: '1 h' },
+                    note: 'немагический предмет до Большого, который никто не несёт, становится Танцующим предметом на 1 час; ходит сразу после вас, без приказа только уклоняется; приказ стоит бонусного действия, и то же бонусное действие может дать Вдохновение барда; новый предмет сменяет прежний' }],
         },
         {
             id: 'creative-crescendo', n: 'Крещендо созидания', en: 'Creative Crescendo',
