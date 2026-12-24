@@ -204,7 +204,7 @@ export class Ctx {
       crit: e.crit || undefined, fumble: e.fumble || undefined, tags: e.tags, id: e.id, of: e.of, re: re || undefined,
       fail: e.fail || undefined, ok: e.ok, dc: e.dc, plus: e.plus?.map((/** @type {any} */ x) => ({ ...x })),
       parts: e.parts?.map((/** @type {any} */ x) => ({ ...x })), why: e.why ? structuredClone(e.why) : undefined,
-      min: e.min || undefined, luck: e.luck || undefined, fate: e.fate || undefined, max: e.max || undefined,
+      min: e.min || undefined, low: e.low || undefined, luck: e.luck || undefined, fate: e.fate || undefined, max: e.max || undefined,
       // бросок призванного (uid): к нему из умений героя подходит только то, что по книге меняет бросок другого существа
       sum: e.sum || undefined,
     });
@@ -245,7 +245,7 @@ export class Ctx {
       // прибавки костями (Благословение +к4, Порча −к4) бросаются сразу после к20 и входят в бонус броска
       const plus = this.plusDice(info.dice);
       const add = plus.reduce((s, x) => s + (x.neg ? -x.v : x.v), 0);
-      e = { kind, dice: r.dice.map((v) => ({ d: 20, v })), mod: mod + add, adv: fate ? 0 : adv, min: info.min || undefined, crit20: info.crit, of: o.of, tags: o.tags, dc: o.dc };
+      e = { kind, dice: r.dice.map((v) => ({ d: 20, v })), mod: mod + add, adv: fate ? 0 : adv, min: info.min || undefined, ...(info.low ? { low: info.low } : {}), crit20: info.crit, of: o.of, tags: o.tags, dc: o.dc };
       // из чего сложен бонус и откуда преимущество или помеха (Алексей 2026-12-19: «откуда эти 17?», «почему 3 не в счёт?»)
       e.parts = partsOf(sh, q, info, o, mod);
       const why = whyOf(info, o);
@@ -393,12 +393,15 @@ export class Ctx {
   /**
    * Потратить время хода. Вне боя ничего не считается.
    * @param {string} time action | bonus | reaction | free | auto | '1 min' …
-   * @param {{spell?: {lvl:number, time:string}, what?: string}} [o]
+   * @param {{spell?: {lvl:number, time:string}, what?: string, zero?: boolean}} [o] zero — реакция на «хиты опустились до 0»
+   *   (Душа изобретения): она раньше беспамятства от этих нуля хитов, поэтому беспамятство ей не мешает
    */
   spend(time, o = {}) {
+    const lies = !!o.zero && time === 'reaction' && (this.st.cond || []).some((/** @type {any} */ x) => x.id === 'unconscious' && x.src === 'zero')
+      && !(this.st.cond || []).some((/** @type {any} */ x) => x.src !== 'zero' && this.rules.conditions.get(x.id)?.implies?.includes('incapacitated'));
     if (!this.fight) {
       // недееспособный не совершает действий и реакций и вне боя (SRD 5.1, «Недееспособный»)
-      if (time === 'action' || time === 'bonus' || time === 'reaction') {
+      if ((time === 'action' || time === 'bonus' || time === 'reaction') && !lies) {
         const sh = this.sheet();
         if ((time === 'reaction' ? sh.no.reaction : sh.no.action)) this.no('incapacitated', `Сейчас нельзя ${time === 'reaction' ? 'реагировать' : 'действовать'}: ${condWhy(sh)}. Снимите состояние, когда оно закончится`, { go: 'cond' });
       }
@@ -417,7 +420,7 @@ export class Ctx {
       if (sh.no.action) this.no('incapacitated', `Сейчас нельзя действовать: ${condWhy(sh)}. Снимите состояние, когда оно закончится`, { go: 'cond' });
       if (!t.me) this.no('not-my-turn', 'Сейчас ход другого. Нажмите «Мой ход», когда очередь дойдёт до вас', { go: 'turn.start' });
     } else if (time === 'reaction') {
-      if (sh.no.reaction) this.no('incapacitated', `Сейчас нельзя реагировать: ${condWhy(sh)}`, { go: 'cond' });
+      if (sh.no.reaction && !lies) this.no('incapacitated', `Сейчас нельзя реагировать: ${condWhy(sh)}`, { go: 'cond' });
     } else {
       this.no('long', `Это занимает ${timeText(time)}: в бою не успеть. Закончите бой, потом используйте`, { go: 'fight.end' });
     }
@@ -499,7 +502,7 @@ export function d20Total(e) {
   });
   e.nat = pick;
   const kept = e.min && pick < e.min ? e.min : pick;
-  e.total = kept + e.mod;
+  e.total = Math.max(kept + e.mod, e.low ?? -Infinity);
   e.crit = e.crit20 !== undefined && pick >= e.crit20 ? true : undefined;
   e.fumble = pick === 1 ? true : undefined;
   if (e.dc !== undefined) e.ok = e.total >= e.dc;

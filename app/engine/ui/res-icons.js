@@ -17,6 +17,7 @@ export const COLORS = ["#f0d2c4","#8a4e3e","#9a8cff","#2a1d6e","#8fe6ff","#145a9
 
 /** @type {Record<string, [string, number, number]>} */
 export const ICON = {
+  "*|spell-storing-item":["gem",49,19],
   "*|aberrant-dragonmark":["gs_dragon_balls",0,1],
   "*|adept-of-the-black-robes":["sr_robe_black",0,1],
   "*|adept-of-the-red-robes":["sr_robe_red",0,1],
@@ -153,6 +154,7 @@ export const ICON = {
   "dispel-magic|drow-high-magic":["gs_cancel",0,1],
   "divine-fury":["gs_fire_punch",53,12],
   "divine-intervention":["gSun",24,16],
+  "divine-intervention-sure":["gSun",24,16],
   "divine-sense":["eyeRays",24,38],
   "draconic-presence":["gs_dragon_spiral",22,23],
   "drake-companion":["gs_wyvern",27,54],
@@ -391,7 +393,6 @@ export const ICON = {
   "speak-with-plants|primal-awareness":["gs_flower_emblem",27,28],
   "spell-bombardment":["gs_fire_zone",35,40],
   "spell-refueling":["gs_ring",49,19],
-  "spell-storing-item":["gem",49,19],
   "spell-thief":["gs_robber_hand",73,94],
   "spike-growth|child-of-the-wood":["gs_thorny_vine",7,8],
   "spirit-projection":["gs_floating_ghost",70,3],

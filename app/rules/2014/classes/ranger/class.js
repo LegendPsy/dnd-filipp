@@ -89,7 +89,7 @@ export const ranger = {
               id: 'favored-foe', n: 'Предпочтительный противник', en: 'Favored Foe', book: 'tce', opt: 'tce',
               res: [{ id: 'favored-foe', n: 'Предпочтительный противник', max: 'pb', on: 'long' }],
               acts: [
-                { id: 'favored-foe', n: 'Предпочтительный противник', cost: 'free', when: 'my-hit', pay: [{ res: 'favored-foe' }], tgt: { n: 1 }, eff: { id: 'favored-foe', dur: '1 min', conc: true, foe: {} }, dmg: [{ d: '1d(step(clvl, 1:4, 6:6, 14:8))', t: 'weapon' }], note: 'отмечаете существо, по которому попали атакой; держится минуту, как концентрация на заклинании' },
+                { id: 'favored-foe', n: 'Предпочтительный противник', cost: 'free', when: 'my-hit', pay: [{ res: 'favored-foe' }, { res: 'favored-foe-hit', soft: true }], tgt: { n: 1 }, eff: { id: 'favored-foe', dur: '1 min', conc: true, foe: {} }, dmg: [{ d: '1d(step(clvl, 1:4, 6:6, 14:8))', t: 'weapon' }], note: 'отмечаете существо, по которому попали атакой; держится минуту, как концентрация на заклинании; кость — только в свой ход и раз в ход' },
                 { id: 'favored-foe-hit', n: 'Удар по отмеченному врагу', cost: 'free', when: 'my-hit', use: { n: 1, on: 'turn' }, if: 'act:favored-foe & foe:favored-foe & turn:own', dmg: [{ d: '1d(step(clvl, 1:4, 6:6, 14:8))', t: 'weapon' }], note: 'первое попадание по отмеченному врагу в каждый ваш ход, с уроном' },
               ],
             },
@@ -119,6 +119,7 @@ export const ranger = {
               // раз — бонус мастерства; после короткого отдыха истощение на 1 меньше.
               id: 'deft-explorer', n: 'Искусный исследователь', en: 'Deft Explorer', book: 'tce', opt: 'tce',
               mods: [
+                { k: 'exh.short', v: 1, at: 10 },
                 { k: 'speed.walk.add', v: 5, at: 6 },
                 { k: 'speed.climb', v: 'speed.walk', at: 6 },
                 { k: 'speed.swim', v: 'speed.walk', at: 6 },
@@ -228,7 +229,11 @@ export const ranger = {
     {
       // Раз в свой ход + модификатор Мудрости к броску атаки или урона по избранному врагу (до или после броска, но до итога).
       id: 'foe-slayer', n: 'Убийца врагов', en: 'Foe Slayer',
-      acts: [{ id: 'foe-slayer', n: 'Убийца врагов', cost: 'free', when: 'attack', use: { n: 1, on: 'turn' }, if: 'target:favored-enemy', roll: 'mod.wis', note: 'к броску атаки или к урону, на выбор; по избранному врагу (с «Котлом Таши» — и по отмеченному)' }],
+      res: [{ id: 'foe-slayer', n: 'Убийца врагов', max: 1, on: 'turn' }],
+      acts: [
+        { id: 'foe-slayer', n: 'Убийца врагов: к атаке', cost: 'free', when: 'attack', kinds: ['attack'], pay: [{ res: 'foe-slayer' }], if: 'turn:own & target:favored-enemy', roll: 'mod.wis', hook: 'add-to-roll', note: 'раз в свой ход, к броску атаки или к урону, на выбор; по избранному врагу (с «Котлом Таши» — и по отмеченному)' },
+        { id: 'foe-slayer-dmg', n: 'Убийца врагов: к урону', cost: 'free', when: 'my-hit', pay: [{ res: 'foe-slayer' }], if: 'turn:own & target:favored-enemy', dmg: [{ d: 'mod.wis', t: 'weapon' }], note: 'раз в свой ход, к броску атаки или к урону, на выбор; по избранному врагу (с «Котлом Таши» — и по отмеченному)' },
+      ],
     },
   ],
   sub: { n: 'Архетип следопыта', at: 3 },

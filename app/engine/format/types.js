@@ -37,7 +37,7 @@ export {};
  * @property {Num|string|boolean} [v]  величина; у флага можно не писать
  * @property {If} [if]
  * @property {number} [at]       с какого уровня владельца (класса для умения класса, персонажа для расы)
- * @property {'cast'|'turn'|'attack'|'round'} [once]  не чаще раза за …
+ * @property {'cast'|'turn'|'attack'|'round'} [once]  не чаще раза за …; 'attack' у эффекта — до следующей атаки (Точное прицеливание)
  * @property {string|string[]} [t]  у лишней кости урона (dmg.dice.*): её вид урона; не задан — как у самого броска;
  *                              список — выбирают при накладывании (Стихийное оружие: cast {opts.type}) (тред Б4)
  */
@@ -54,6 +54,8 @@ export {};
  * @property {Num} [n]           сколько (по умолчанию 1); 'n' — сколько решит игрок
  * @property {number} [min]
  * @property {number} [max]
+ * @property {true} [soft]       засчитать, если ещё есть; уже потрачено — не отказ (кость Предпочтительного противника)
+ * @property {number} [step]     тратится порциями по столько («Наложение рук»: по 5 на болезнь или яд)
  * @property {number} [at]        с какого уровня владельца эта цена доступна («Псионическое чародейство» с 6)
  */
 
@@ -188,13 +190,14 @@ export {};
 /**
  * Использование: действие, реакция, «само».
  * @typedef {Do & {
- *   id: Id, n?: string, as?: Id, cost: Time, when?: string, at?: number,
+ *   id: Id, n?: string, as?: Id, cost: Time, when?: string, at?: number, till?: number,
  *   pay?: Cost[], payAlt?: Cost[], use?: {n:Num, on:Recharge|Recharge[]},
  *   if?: If, combo?: boolean, recharge?: number,
  *   multi?: Array<{a:Id, n:Num}>, tags?: string[], fx?: string, note?: string, ab?: string, dc?: number,
  *   next?: true, after?: true, swap?: true, crit?: true, scroll?: number,
  *   store?: {max?: number, min?: number, lvl?: number, check?: true, keep?: true}
  * }} Act
+ *   till  — до какого уровня владельца умение есть (Божественное вмешательство с броском: до 19)
  *   as    — то же самое дело, что умение с этим id, за другую цену хода («Дикий облик» Круга Луны бонусным действием):
  *           на экране одна плитка, цена выбирается в карточке (core/places.js actsOnce)
  *   dc    — своя Сл заклинания из вещи (жезл огненных шаров: Сл 15); своя атака — hit. Без них — Сл и атака героя
@@ -240,6 +243,7 @@ export {};
  * @property {ChoiceFrom} from
  * @property {number|Record<string,number>} [count]  сколько новых выборов на уровнях владельца
  * @property {Formula} [total]   сколько всего должно быть выбрано на уровне владельца
+ * @property {number} [multi]    сколько выбирают, если класс взят вторым (PHB гл. 6, владения мультикласса): 0 — ничего
  * @property {boolean} [each]    спрашивается каждый раз, когда умение стоит в таблице класса (увеличение характеристик)
  * @property {string|string[]} [swap]  когда можно заменить (check.SWAPS): level, learn, asi, asi-tce, long, never
  * @property {string} [opt]
@@ -259,7 +263,7 @@ export {};
  * @property {string[]|'any'} [skills]
  * @property {string[]|'any'} [langs]
  * @property {Id[]|'any'|'artisan'|'gaming'|'music'} [tools]
- * @property {{lists?:Id[], ids?:Id[], lvl?:number[]|'slot'|'slot+0', school?:string[], ritual?:true, atk?:true, book?:true}} [spells]  lists или ids (названные заклинания); book — только из книги заклинаний класса
+ * @property {{lists?:Id[], ids?:Id[], lvl?:number[]|'slot'|'slot+0', school?:string[], ritual?:true, atk?:true, time?:Time, book?:true}} [spells]  lists или ids (названные заклинания); book — только из книги заклинаний класса
  * @property {true} [asi]        увеличение характеристик или черта
  * @property {Id[]|'any'} [feats] одна черта (вариант человека, своё происхождение, предыстория); ответ 'id' или {feat, ab}
  * @property {string[]|string} [dmg]  виды урона или '$выбор.поле'
@@ -293,7 +297,7 @@ export {};
  * @typedef {Base & {
  *   lvl?: number, grp?: string, pre?: Prereq,
  *   mods?: Mod[], res?: Resource[], acts?: Act[], spells?: Grant[], choose?: Choice[], modes?: Mode[],
- *   asi?: {from:string[], n:number, flex?:boolean}, steps?: Mod[][], implies?: string[], hook?: string, again?: boolean,
+ *   asi?: {from:string[], n:number, flex?:boolean}, steps?: Mod[][], implies?: string[], hook?: string, again?: boolean, sole?: string,
  *   table?: Table,
  *   where?: Array<'fight'|'talk'|'road'>
  * }} Feature

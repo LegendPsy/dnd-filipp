@@ -11,6 +11,7 @@ import { iconKey } from '../../engine/ui/res.js';
 // в разных доменах (герою не взять два домена жреца).
 const SHARED = [
   ['superiority-dice', 'superior-technique-die', 'martial-adept-die'], // кости превосходства: «добавляются к уже имеющимся»
+  ['divine-intervention', 'divine-intervention-sure'], // одно умение жреца: до 19 уровня с броском, с 20 без него
   /-blessed-strikes$/, // Благословенные удары разных доменов
   /-divine-strike$/, // Божественный удар разных доменов
 ];

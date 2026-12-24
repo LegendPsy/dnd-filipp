@@ -279,7 +279,7 @@ export function leveler(rules) {
         .filter((s) => !sp.ids || sp.ids.includes(s.id))
         .filter((s) => !sp.lists || more.has(s.id) || s.lists?.some((/** @type {string} */ l) => lists.has(l)) || (tce && s.listsOpt?.some((/** @type {string} */ l) => lists.has(l))))
         .filter((s) => !sp.school || sp.school.includes(s.school))
-        .filter((s) => (!sp.ritual || s.ritual) && (!sp.atk || s.atk))
+        .filter((s) => (!sp.ritual || s.ritual) && (!sp.atk || s.atk) && (!sp.time || s.time === sp.time))
         .sort((a, b) => a.lvl - b.lvl || String(a.n).localeCompare(String(b.n), 'ru'))
         .map((s) => ({ id: s.id, n: s.n, lvl: s.lvl }));
     }

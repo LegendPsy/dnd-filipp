@@ -100,7 +100,7 @@ for (const sub of COLLEGES) {
       const acts = sh.acts.map((/** @type {any} */ a) => a.id);
       assert.ok(acts.includes('bardic-inspiration'));
       assert.equal(acts.includes('song-of-rest'), L >= 2, `Песнь отдыха на ${L}`);
-      if (song) assert.equal(sh.acts.find((/** @type {any} */ a) => a.id === 'song-of-rest').roll, `1d${song}`, `кость Песни отдыха на ${L}`);
+      if (song) assert.equal(sh.acts.find((/** @type {any} */ a) => a.id === 'song-of-rest').heal, `1d${song}`, `кость Песни отдыха на ${L}`);
       assert.equal(acts.includes('countercharm'), L >= 6, `Контрочарование на ${L}`);
       // Мастер на все руки: Сила (Атлетика) без владения — половина бонуса мастерства вниз; инициатива тоже
       const half = L >= 2 ? Math.floor(pb / 2) : 0;

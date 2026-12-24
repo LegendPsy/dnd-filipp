@@ -142,6 +142,9 @@ export function rollInfo(sheet, q) {
   let min = 0;
   for (const k of keys) for (const e of bag.get(`roll.min.${k}`, { ...ctx, prof: profOf(sheet, q) }, sheet.hpOk)) min = Math.max(min, sheet.valueOf(e));
   for (const h of on) if (h.k.startsWith('roll.min.')) min = Math.max(min, sheet.valueOf(h));
+  // наименьший итог вместе с бонусом (Неукротимая мощь: проверка Силы не меньше значения Силы): total.min.<бросок>
+  let low = 0;
+  for (const k of keys) for (const e of bag.get(`total.min.${k}`, ctx, sheet.hpOk)) low = Math.max(low, sheet.valueOf(e));
   // Везунчик до броска (luck.<бросок>): ещё один к20, берётся наибольший; Знамение на свой бросок (fate.<бросок>): к20 заменён
   const luck = keys.some((k) => bag.get(`luck.${k}`, ctx, sheet.hpOk).length > 0);
   const fate = keys.some((k) => bag.get(`fate.${k}`, ctx, sheet.hpOk).length > 0);
@@ -158,6 +161,7 @@ export function rollInfo(sheet, q) {
     yes: on,
     fail,
     min,
+    low,
     reroll1: !!sheet.flags?.reroll1,
     crit: q.kind === 'attack' ? q.attack?.crit ?? sheet.crit : 20,
   };

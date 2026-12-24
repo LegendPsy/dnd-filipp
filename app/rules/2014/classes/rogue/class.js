@@ -96,7 +96,7 @@ export const rogue = {
       // «Котёл Таши»: бонусным действием преимущество на следующую атаку в этот ход; только если в этот ход не перемещались,
       // и после него скорость 0 до конца хода.
       id: 'steady-aim', n: 'Точное прицеливание', en: 'Steady Aim', book: 'tce', opt: 'tce',
-      acts: [{ id: 'steady-aim', n: 'Точное прицеливание', cost: 'bonus', if: 'turn:own', eff: { id: 'steady-aim', dur: 'special', end: 'turn-end', mods: [{ k: 'adv.attack' }, { k: 'speed.mul', v: 0 }] }, note: 'только если в этот ход вы не перемещались; преимущество — на следующую атаку в этот ход' }],
+      acts: [{ id: 'steady-aim', n: 'Точное прицеливание', cost: 'bonus', if: 'turn:own', eff: { id: 'steady-aim', dur: 'special', end: 'turn-end', mods: [{ k: 'adv.attack', once: 'attack' }, { k: 'speed.mul', v: 0 }] }, note: 'только если в этот ход вы не перемещались; преимущество — на следующую атаку в этот ход' }],
     },
     {
       // Видимый вами атакующий попал по вам атакой — реакцией урон этой атаки вдвое меньше.
