@@ -44,7 +44,7 @@ const things = (id, mount) => (pane, ctx) => {
 };
 export const TABS = [
     { id: 'char', n: 'Персонаж', icon: 'tab-char', mount: mountCharacter2, top: (ctx) => ({ ...helpTop('char')(ctx), plus: true }) },
-    { id: 'talk', n: 'Отыгрыш', icon: 'tab-talk', mount: mountTalk2, calm: true, top: helpTop('talk'), back: 'char' },
+    { id: 'talk', n: 'Отыгрыш', icon: 'tab-talk', mount: mountTalk2, top: helpTop('talk'), back: 'char' },
     { id: 'fight', n: 'Бой', icon: 'tab-fight', mount: mountFight, top: fightTop },
     { id: 'field', n: 'Поле боя', icon: 'tab-field', mount: mountField, fight: true, archived: true },
     { id: 'bag', n: 'Предметы', icon: 'tab-bag', mount: things('bag', mountBag2), top: helpTop('bag') },
@@ -233,15 +233,10 @@ export function mountSheet(root, opts) {
             requestAnimationFrame(() => refit());
     }
     function flipTab(b, slot) {
-        var _a;
         const to = face[slot] === slot ? FLIPS[slot] : slot;
         const target = TABS.find((x) => x.id === to);
-        if (!target || !shownTab(target, !!((_a = j.hero.state) === null || _a === void 0 ? void 0 : _a.turn))) {
-            wobble(b);
-            app.dispatchEvent(new CustomEvent('app-refused', { bubbles: true, detail: { cmd: { t: 'tab' },
-                    no: { n: `«${target === null || target === void 0 ? void 0 : target.n}» уходит, пока идёт бой, и вернётся, когда бой закончится.`, go: 'fight.end' } } }));
+        if (!target)
             return;
-        }
         face[slot] = to;
         tab = to;
         const dir = to === slot ? -1 : 1;
@@ -271,25 +266,13 @@ export function mountSheet(root, opts) {
         };
         up.oncancel = () => { delete b.dataset.flip; showFace(b, to); };
     }
-    function wobble(b) {
-        if (matchMedia('(prefers-reduced-motion: reduce)').matches || typeof b.animate !== 'function')
-            return;
-        const P = 'perspective(120px)';
-        flipBody(b).animate([
-            { transform: `${P} translateY(0) rotateY(0deg)` },
-            { transform: `${P} translateY(-4px) rotateY(34deg)`, offset: .4 },
-            { transform: `${P} translateY(0) rotateY(-6deg)`, offset: .8 },
-            { transform: `${P} translateY(0) rotateY(0deg)` },
-        ], { duration: 260, easing: 'ease-out' });
-    }
     const tabOrder = mountTabOrder(app, bar, { ids: TABS.map((t) => t.id), kv: (_c = opts.party) === null || _c === void 0 ? void 0 : _c.kv, moved: () => bar2.edge() });
     const bar2 = mountBar2(app, bar, { other: (b) => {
-            var _a;
             const id = b.dataset.tab || '';
             if (!coins || !FLIPS[id])
                 return null;
             const t = TABS.find((x) => x.id === (b.dataset.face === id ? FLIPS[id] : id));
-            return t ? { n: t.n, icon: t.icon, off: !shownTab(t, !!((_a = j.hero.state) === null || _a === void 0 ? void 0 : _a.turn)) } : null;
+            return t ? { n: t.n, icon: t.icon } : null;
         } });
     const refit = fitLabels(bar, '.tab-n', '--tab-fit', (n) => {
         const t = (n.parentElement);
@@ -464,7 +447,7 @@ export function mountSheet(root, opts) {
     mountSwipe(app, { left: side, right: opts.right === 'party' ? party : magic, drawer: { get open() { return drawer.open || !!(level === null || level === void 0 ? void 0 : level.isOpen); } } });
     const shownTab = (t, inFight) => {
         var _a, _b, _c;
-        return (!t.archived || !!opts.archive) && (inFight ? !t.calm : !t.fight)
+        return (!t.archived || !!opts.archive) && (inFight || !t.fight)
             && (!t.sum || ((_c = (_b = (_a = j.hero.state) === null || _a === void 0 ? void 0 : _a.sum) === null || _b === void 0 ? void 0 : _b.length) !== null && _c !== void 0 ? _c : 0) > 0);
     };
     function tabNow() {
@@ -521,9 +504,6 @@ export function mountSheet(root, opts) {
             else if (FLIPS[t.id]) {
                 if (on)
                     face[t.id] = tab;
-                const back = TABS.find((x) => x.id === FLIPS[t.id]);
-                if (face[t.id] !== t.id && back && !shown(back))
-                    face[t.id] = t.id;
                 if (!b.dataset.flip)
                     showFace(b, face[t.id]);
                 const lbl = (b.querySelector('.tab-n'));

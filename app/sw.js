@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = 'e4213724aca1';
+const VERSION = 'a707fde09d44';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -105,11 +105,11 @@ const FILES = {
  "engine/shell/boot.js": "56668fdf28b38192",
  "engine/shell/fresh.js": "7e06836f6a3ccc7f",
  "engine/shell/loader.js": "f6a7f6bbd1e8ecdc",
- "engine/shell/loadmap.js": "c8fed510d4718deb",
+ "engine/shell/loadmap.js": "169c8361b10b4ae5",
  "engine/shell/route.js": "ed66c128083e3931",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "b1e5a8aac62ec4b3",
+ "engine/shell/version.js": "0611fb5cace15442",
  "engine/shell/viewport.js": "a5ef5dbeae9e2791",
  "engine/store/cloud.js": "6fe9aca6c3368667",
  "engine/store/local.js": "c45d86be4e6b1ce1",
@@ -195,7 +195,7 @@ const FILES = {
  "engine/ui/rows.js": "0e83ca82dfea45bc",
  "engine/ui/samples.js": "a7dc5aaeb2de20b6",
  "engine/ui/sheet.css": "5839c76a94c7558a",
- "engine/ui/sheet.js": "306203f24fccd228",
+ "engine/ui/sheet.js": "56b62ad47d18477b",
  "engine/ui/side-way.js": "591bda5493429b94",
  "engine/ui/side.js": "04965a0d32147bf7",
  "engine/ui/side2.css": "ee08fda84147b3ca",
@@ -206,9 +206,9 @@ const FILES = {
  "engine/ui/surge-result.js": "84bd85269dd7120f",
  "engine/ui/surge.js": "27b159e33999d59f",
  "engine/ui/swipe.js": "51ad05a0482ee9f5",
- "engine/ui/tab-order.js": "085bda4956807349",
+ "engine/ui/tab-order.js": "69ea5942ed9ded95",
  "engine/ui/tabbar2.css": "b304fa6800767bf0",
- "engine/ui/tabbar2.js": "26d7fae3e47f6537",
+ "engine/ui/tabbar2.js": "d92239f64bcc8d2a",
  "engine/ui/tabs/ac.js": "85b197a72dde0d8d",
  "engine/ui/tabs/bag.js": "5597eb85fe6d1057",
  "engine/ui/tabs/bag2.js": "8341818d0ff135fd",
@@ -220,7 +220,7 @@ const FILES = {
  "engine/ui/tabs/gear.js": "24be051e2ded080b",
  "engine/ui/tabs/gear2.js": "1d449702f2691c30",
  "engine/ui/tabs/hands.js": "5cf3fabfa309305f",
- "engine/ui/tabs/help.js": "4f2c312b0382c246",
+ "engine/ui/tabs/help.js": "125a9a18e7d94ed5",
  "engine/ui/tabs/ills.js": "731cf2c90f8471ef",
  "engine/ui/tabs/mark.js": "65d938c8487e3312",
  "engine/ui/tabs/parts.js": "42ae713fe87c01a0",

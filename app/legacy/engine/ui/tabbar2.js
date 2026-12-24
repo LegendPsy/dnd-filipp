@@ -15,7 +15,7 @@ export function mountBar2(app, bar, o) {
     function side(b) {
         const old = (b.querySelector('.tab-rev'));
         const t = o.other(b);
-        if (!t || t.off) {
+        if (!t) {
             old === null || old === void 0 ? void 0 : old.remove();
             return;
         }
