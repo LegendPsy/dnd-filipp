@@ -52,3 +52,23 @@ test('неверный выбор — отказ, единица цела', () =
     assert.ok(r.no, JSON.stringify(redice));
   }
 });
+
+test('лучи по очереди: единица и запас костей одни на всё заклинание (Sage Advice)', () => {
+  const cha = Math.max(1, derive(j0.hero, rules).mod.cha);
+  assert.ok(cha >= 3, 'Харизма героя не меньше +3');
+  // первый луч: одна кость; второй: две; дальше — остаток, без новой платы
+  const a = play(j0, { ...rays, rays: [false], redice: [0] }, rules, dice(1, 6, 5));
+  const b = play(a.journal, { ...rays, rays: [false], from: 1, redice: [0, 1] }, rules, dice(1, 1, 4, 4));
+  assert.equal(b.no, undefined);
+  assert.equal(b.out.empowered.max, cha - 1);
+  assert.equal(sp(j0) - sp(b.journal), 1, 'заплачено один раз');
+  let j = b.journal;
+  if (cha > 3) j = play(j, { ...rays, rays: [false], from: 2, redice: Array.from({ length: cha - 3 }, (_, i) => i) }, rules, dice(1, 1, ...Array(cha - 3).fill(4))).journal;
+  const over = play(j, { ...rays, rays: [false], from: 2, redice: [0] }, rules, dice(1, 1, 4));
+  assert.equal(over.no?.code, 'meta-many');
+  // новое заклинание — новый запас
+  const next = play(j, { t: 'cast', spell: 'scorching-ray', slot: 2 }, rules, { src: () => 4 });
+  const c = play(next.journal, { ...rays, rays: [false], redice: [0] }, rules, dice(1, 1, 4));
+  assert.equal(c.out.empowered.max, cha);
+  assert.equal(sp(j0) - sp(c.journal), 2);
+});

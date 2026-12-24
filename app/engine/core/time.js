@@ -132,6 +132,7 @@ export function fightEnd(c) {
   delete c.st.rays; // лучи, которые не бросили, сгорают вместе с ходом
   delete c.st.shot;
   delete c.st.ride;
+  delete c.st.emp;
   delete c.st.blow; // и урон удара вещью, до которого не дошли
   endOn(c, 'turn-end');
   endOn(c, 'turn-start');
@@ -224,6 +225,7 @@ export function turnEnd(c) {
   delete st.shot;
   delete st.blow;
   delete st.ride;
+  delete st.emp;
   endOn(c, 'turn-end');
   // дальше чужие ходы: «раз в ход» (Скрытая атака, Убийца колоссов) можно снова — провоцированной атакой
   recharge(c, ['each-turn']);

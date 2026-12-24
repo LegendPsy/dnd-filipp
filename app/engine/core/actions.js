@@ -1450,6 +1450,7 @@ export function cast(c, cmd) {
   const rolls = [];
   // прошлые лучи, которые не успели бросить, уходят вместе с новым заклинанием
   delete st.rays;
+  delete st.emp;
   if (rec.atk) delete st.shot;
   if (rec.atk) {
     const fixedRow = entry?.fixed && entry.atk !== undefined ? { kind: 'spell', with: rec.id, range: rec.atk.startsWith('melee') ? 'melee' : 'ranged', hit: entry.atk, crit: sh.critSpell ?? 20, lvl: rec.lvl, fixed: true } : null;
@@ -1681,10 +1682,19 @@ function empowerShot(c, cmd, row, max) {
   if (!raw) c.no('none', 'Такого варианта метамагии у героя нет');
   if (max) c.no('meta-max', 'Урон и так по максимуму: перебрасывать нечего');
   const slot = cmd.slot ?? c.rules.spells.get(row.with)?.lvl;
-  pay(c, raw.pay, { owner: { cls: view.src?.cls }, opts: { slot }, name: raw.id });
-  c.emit('use', { act: raw.id });
   const al = (raw.alter || []).find((/** @type {any} */ a) => a.k === 'dmg.reroll');
-  const r = (c.out.empowered = empower(c, c.out.dmg || [], Number(safeNum(c, al.v)) || 1, row.with, cmd.redice));
+  // лучи по очереди: единица и запас костей одни на всё заклинание (Sage Advice: по одной на каждый из трёх лучей или
+  // две и одна), у следующего луча остаётся то, что не перебросили у прошлых
+  const was = cmd.from > 0 && c.st.emp?.spell === row.with ? c.st.emp.left : undefined;
+  if (was === 0) c.no('meta-many', 'Все кости Усиленного заклинания уже переброшены у прошлых лучей: запас один на всё заклинание');
+  if (was === undefined) {
+    pay(c, raw.pay, { owner: { cls: view.src?.cls }, opts: { slot }, name: raw.id });
+    c.emit('use', { act: raw.id });
+  }
+  const n = was ?? (Number(safeNum(c, al.v)) || 1);
+  const r = (c.out.empowered = empower(c, c.out.dmg || [], n, row.with, cmd.redice));
+  c.st.emp = { spell: row.with, left: n - r.n };
+  c.dirty();
   for (const [id, d] of Object.entries(r.add)) {
     const t = (c.h.log || []).find((/** @type {any} */ e) => e.id === id)?.tags?.[0];
     const ray = (c.out.rays || []).find((/** @type {any} */ x) => x.rolls.includes(id));
