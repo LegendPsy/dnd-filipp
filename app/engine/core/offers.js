@@ -236,7 +236,8 @@ export function offers(hero, ev, rulesIn) {
   // кость, которая тратится, только если бросок удался: всё равно не вышло — она возвращается (после промаха сама)
   if (evRoll?.back && (ev.t === 'miss' || ev.t === 'fail-check')) {
     const n = nameOf(evRoll.back[0].by);
-    list.push({ id: 'die-back', kind: 'back', n: 'Не помогло: вернуть кость', cost: 'free', can: true, ...(ev.t === 'miss' ? { auto: true } : {}), note: `«${n}»: кость тратится, только если бросок удался`, cmd: { t: 'die.back', roll: evRoll.id } });
+    const what = evRoll.back[0].res === evRoll.back[0].by ? 'использование' : 'кость';
+    list.push({ id: 'die-back', kind: 'back', n: `Не помогло: вернуть ${what}`, cost: 'free', can: true, ...(ev.t === 'miss' ? { auto: true } : {}), note: `«${n}»: ${what} тратится, только если бросок удался`, cmd: { t: 'die.back', roll: evRoll.id } });
   }
 
   // ——— заклинания-реакции героя (Щит, Поглощение стихий, Контрзаклинание…) ———

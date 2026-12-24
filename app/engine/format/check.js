@@ -831,7 +831,7 @@ function act(r, path, a, ctx) {
   if (a.payAlt !== undefined) costs(r, path + '.payAlt', a.payAlt, ctx);
   if (a.use !== undefined) uses(r, path + '.use', a.use, ctx);
   // ifOk — кость к броску тратится, только если бросок после неё удался
-  if (a.ifOk !== undefined && !(a.ifOk === true && a.hook === 'add-to-roll' && a.pay)) r.add(path + '.ifOk', "только true, при hook 'add-to-roll' и pay");
+  if (a.ifOk !== undefined && !(a.ifOk === true && ((a.hook === 'add-to-roll' && a.pay) || (a.hook === 'reroll-fail' && a.use)))) r.add(path + '.ifOk', "только true, при hook 'add-to-roll' с pay или 'reroll-fail' с use");
   // needs — срабатывает только вместе с этим умением к тому же попаданию; joins — тем же бонусным действием, что и эти
   // ride — кость заявлена до броска: ложится к урону этой атаки, если она попала; не попала — пропала
   if (a.ride !== undefined && !(a.ride === true && a.dmg && a.eff)) r.add(path + '.ride', 'только true, вместе с dmg и eff');

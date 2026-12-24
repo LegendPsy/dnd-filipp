@@ -2967,7 +2967,7 @@ function raysStep(ctx, flow, base, n, rolls, surge, was, blow) {
     const foe = pickedFoe(ctx);
     const first = list.find((x) => x && !x.fumble);
     if (first) ctx.trayMore?.(first.id, () => list.flatMap((x, i) => (!x || x.fumble ? [] : attackItems(ctx, { t: 'attack', with: base.with, roll: x.id, ...(foe ? { foe } : {}) })
-      .map((it) => ({ ...it, key: `${it.key}@${i + 1}`, n: `${it.n} · ${blow ? 'атака' : 'луч'} ${i + 1}` })))));
+      .map((it) => ({ ...it, key: `${it.key}@${i + 1}`, same: it.n, n: `${it.n} · ${blow ? 'атака' : 'луч'} ${i + 1}`, way: `${blow ? 'атака' : 'луч'} ${i + 1}: ${x.total}` })))));
   }
   /** Ответ мастера по лучам: номер → попал; ещё не сказали — номера нет. @type {Map<number, boolean>} */
   const said = new Map([...(was?.said || [])].filter(([i]) => list[i] && list[i].total === was?.list[i]?.total));
@@ -3569,7 +3569,9 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
     const c = by && c01.opts?.by === undefined ? { ...c01, opts: { ...(c01.opts || {}), by } } : c01;
     const foe = pickedFoe(ctx);
     const eff = rec.eff?.foe;
-    const c2 = eff && foe && !c.opts?.foe ? { ...c, opts: { ...(c.opts || {}), foe } } : c;
+    const c1f = eff && foe && !c.opts?.foe ? { ...c, opts: { ...(c.opts || {}), foe } } : c;
+    // атака заклинанием по отмеченной цели: ядро само учтёт её состояние (сбита с ног, опутана, невидима)
+    const c2 = rec.atk && foe && !c1f.act && !c1f.ready && c1f.foe === undefined ? { ...c1f, foe } : c1f;
     // бросок атаки заклинания: помеха или преимущество из переключателя над кнопкой
     const cmd = mode.roll && ctx.adv && c2.adv === undefined ? { ...c2, adv: ctx.adv } : c2;
     /** @type {any} последнее накладывание: «Можно ещё» в лотке поменяло его бросок — шторка перерисовывается по нему */

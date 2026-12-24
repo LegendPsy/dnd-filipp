@@ -743,6 +743,8 @@ export const HOOK_RUN = {
       if (opts.roll === undefined) c.no('need', 'К какому броску?', { need: { field: 'roll', n: 'Бросок к20', from: (c.h.log || []).filter((/** @type {any} */ x) => x.nat !== undefined).slice(-3).map((/** @type {any} */ x) => x.id) } });
       const e = (c.h.log || []).find((/** @type {any} */ x) => x.id === opts.roll);
       if (!e || e.nat === undefined || !e.dice.length) c.no('none', 'Такого броска к20 в журнале нет');
+      // по книге: одно очко — один дополнительный к20 к этому броску, второе очко к нему же не тратят
+      if (e.luck) c.no('once', 'К этому броску очко удачи уже потрачено. Следующее можно потратить на другой бросок');
     },
     run(c, _a, opts) {
       const log = c.h.log || [];
@@ -1068,6 +1070,12 @@ export function cast(c, cmd) {
   if (sh.cond.includes('incapacitated')) c.no('incapacitated', 'Герой недееспособен: заклинания сейчас нельзя. Снимите состояние, когда оно закончится', { go: 'cond' });
   // вредное заклинание (урон, спасбросок, атака) в очаровавшего — нельзя
   if (opts.vs && (rec.dmg || rec.save || rec.atk)) charmedBy(c, opts.vs);
+  // цель броска атаки (всех лучей сразу): её состояние даёт преимущество и помеху так же, как удару оружием
+  if (cmd.foe !== undefined && rec.atk) {
+    const f = foesOf(st).find((x) => x.id === cmd.foe);
+    if (!f) c.no('no-foe', 'Такой цели нет. Добавьте её кнопкой «+ враг»', { go: 'foe.add' });
+    if (!opts.vs) charmedBy(c, f?.n);
+  }
   if (rec.hook && !SPELL_HOOKS.has(rec.hook)) c.no('later', `«${rec.n}» лист пока не считает сам: сыграйте по описанию, а ячейку поправьте вручную`);
   // лишняя кость урона с видом на выбор (Стихийное оружие): вид выбирают при накладывании и помнят в эффекте
   const pickT = (rec.eff?.mods || []).find((/** @type {any} */ m) => typeof m.k === 'string' && m.k.startsWith('dmg.dice.') && Array.isArray(m.t));
@@ -1455,9 +1463,14 @@ export function cast(c, cmd) {
       // (как Везунчик и Знамение, включённые до броска: их тратит первый к20); условия из лотка — ко всем
       const insp = cmd.insp ? inspAdv(c) : 0;
       for (let i = 0; i < rep; i++) {
-        const adv = [cmd.adv ?? 0, ...(i === 0 && insp ? [insp] : [])];
-        const advBy = [...(cmd.adv ? [{ d: cmd.adv, n: 'слово мастера' }] : []), ...(i === 0 && insp ? [{ d: insp, n: 'вдохновение' }] : [])];
-        rolls.push(c.d20({ kind: 'attack', attack: row }, { of: rec.id, adv, advBy, yes: cmd.yes }).id);
+        // состояние цели и «следующая атака по ней» — каждый луч смотрит заново: одноразовое достаётся только первому
+        const f = cmd.foe !== undefined ? foeSides(c, row, cmd.foe) : { adv: [], advBy: [], q: row, used: [] };
+        const adv = [cmd.adv ?? 0, ...(i === 0 && insp ? [insp] : []), ...f.adv];
+        const advBy = [...(cmd.adv ? [{ d: cmd.adv, n: 'слово мастера' }] : []), ...(i === 0 && insp ? [{ d: insp, n: 'вдохновение' }] : []), ...f.advBy];
+        rolls.push(c.d20({ kind: 'attack', attack: f.q }, { of: rec.id, adv, advBy, yes: cmd.yes }).id);
+        for (const a of f.used) if ((st.act || []).includes(a)) endAct(c, a);
+        // «до первой атаки» (Меткий удар) кончается на первом же луче, остальные летят без него
+        endOn(c, 'attack', rec.id);
       }
     }
     // заклинание вещи (свиток, диадема): его атаки нет в списке героя — запоминается, чем и каким кругом наложено,
@@ -2245,29 +2258,13 @@ export function attack(c, cmd) {
     }
     /** @type {any[]} */
     let used = [];
-    // по отмеченной цели: преимущество (Клятва вражды), крит с меньшего числа (Проклятие Ведьмовского клинка)
     let q = row;
     if (foeRec) {
-      const fctx = { ...rowCtx(row), ...foeCtx(st, foeRec.id) };
-      const range = row.range;
-      const advKeys = ['adv.d20', 'adv.attack', ...(range ? [`adv.attack-${range}`] : [])];
-      const disKeys = advKeys.map((k) => k.replace('adv.', 'dis.'));
-      const fAdv = foeMods(sh, advKeys, fctx);
-      const fDis = foeMods(sh, disKeys, fctx);
-      if (fAdv.length) adv.push(1);
-      if (fDis.length) adv.push(-1);
-      for (const x of fAdv) advBy.push({ d: 1, n: `${x.src?.n || 'отметка'} на цели` });
-      for (const x of fDis) advBy.push({ d: -1, n: `${x.src?.n || 'отметка'} на цели` });
-      const crit = foeMods(sh, ['crit.range'], fctx).map((/** @type {any} */ x) => sh.valueOf(x));
-      if (crit.length) q = { ...row, crit: Math.min(row.crit ?? 20, ...crit) };
-      // состояния цели (Поле боя): сбита с ног, опутана, невидима — преимущество или помеха сами
-      const fa = foeAdv(st, foeRec.id, row, c.rules);
-      adv.push(...fa.adv);
-      if (fa.why.length) c.out.foeAdv = fa.why;
-      fa.adv.forEach((d, i) => advBy.push({ d, n: (fa.why[i] || 'состояние цели').replace(/: (преимущество|помеха)$/, '') }));
-      if (fa.critNear) c.out.critNear = true;
-      // одноразовое «следующая атака по цели с преимуществом» (Направляющий снаряд) уходит с этой атакой
-      used = fa.used || [];
+      const f = foeSides(c, row, foeRec.id);
+      adv.push(...f.adv);
+      advBy.push(...f.advBy);
+      q = f.q;
+      used = f.used;
     }
     // −5 к атаке ради +10 к урону (Мастер большого оружия, Меткий стрелок): тот же power и в команде урона
     if (cmd.power) {
@@ -2631,7 +2628,7 @@ function autoCrit(c, row, foe) {
  * Вернуть кость, потраченную на этот бросок: по правилам она тратится, только если бросок после неё удался
  * (Самонаводящиеся удары, Пси-усиленная сноровка). @param {Ctx} c @param {any} e бросок из журнала
  */
-function dieBack(c, e) {
+export function dieBack(c, e) {
   for (const x of e.back || []) {
     const left = (c.st.res?.[x.res] || 0) - x.n;
     c.st.res = { ...(c.st.res || {}), [x.res]: left };
@@ -2707,6 +2704,43 @@ function bodyRecharge(c, row) {
   if (!ready) c.no('recharge', `«${row.n}» перезаряжается: к6 в начале вашего хода, на ${at}–6 снова готово`);
   st.form.rc = [...(st.form.rc || []), id];
   if (of && u) u.rcMulti = of;
+}
+
+/**
+ * Что даёт атаке названная цель: отметка героя (Клятва вражды, Проклятие Ведьмовского клинка), состояния цели и
+ * «атаки по цели с преимуществом» (Огонь фей). Одно и то же для удара оружием и для атаки заклинанием.
+ * @param {Ctx} c @param {any} row @param {string} foe
+ * @returns {{adv: number[], advBy: Array<{d: number, n: string}>, q: any, used: any[]}} used — одноразовое, гаснет с этой атакой
+ */
+function foeSides(c, row, foe) {
+  const { st } = c;
+  const sh = c.sheet();
+  /** @type {number[]} */
+  const adv = [];
+  /** @type {Array<{d: number, n: string}>} */
+  const advBy = [];
+  let q = row;
+  // по отмеченной цели: преимущество (Клятва вражды), крит с меньшего числа (Проклятие Ведьмовского клинка)
+  const fctx = { ...rowCtx(row), ...foeCtx(st, foe) };
+  const range = row.range;
+  const advKeys = ['adv.d20', 'adv.attack', ...(range ? [`adv.attack-${range}`] : [])];
+  const disKeys = advKeys.map((k) => k.replace('adv.', 'dis.'));
+  const fAdv = foeMods(sh, advKeys, fctx);
+  const fDis = foeMods(sh, disKeys, fctx);
+  if (fAdv.length) adv.push(1);
+  if (fDis.length) adv.push(-1);
+  for (const x of fAdv) advBy.push({ d: 1, n: `${x.src?.n || 'отметка'} на цели` });
+  for (const x of fDis) advBy.push({ d: -1, n: `${x.src?.n || 'отметка'} на цели` });
+  const crit = foeMods(sh, ['crit.range'], fctx).map((/** @type {any} */ x) => sh.valueOf(x));
+  if (crit.length) q = { ...row, crit: Math.min(row.crit ?? 20, ...crit) };
+  // состояния цели (Поле боя): сбита с ног, опутана, невидима — преимущество или помеха сами
+  const fa = foeAdv(st, foe, row, c.rules);
+  adv.push(...fa.adv);
+  if (fa.why.length) c.out.foeAdv = fa.why;
+  fa.adv.forEach((d, i) => advBy.push({ d, n: (fa.why[i] || 'состояние цели').replace(/: (преимущество|помеха)$/, '') }));
+  if (fa.critNear) c.out.critNear = true;
+  // одноразовое «следующая атака по цели с преимуществом» (Направляющий снаряд) уходит с этой атакой
+  return { adv, advBy, q, used: fa.used || [] };
 }
 
 /**

@@ -159,6 +159,11 @@ function reroll(c, cmd) {
     const sum = e.dice.reduce((/** @type {number} */ s, /** @type {any} */ x) => s + (e.min && x.v < e.min ? e.min : x.v), 0);
     e.total = Math.max(0, sum + e.mod);
   }
+  // использование тратится, только если провал стал успехом (Драконье присутствие монаха): бросок помнит, что вернуть
+  if (cmd.via !== 'insp' && c.rules.acts.get(cmd.via)?.a?.ifOk) {
+    e.back = [{ res: cmd.via, n: 1, by: cmd.via }];
+    if (e.ok === false) act.dieBack(c, e);
+  }
   c.emitRoll(e, true);
   c.out.roll = e.id;
   // последствия (концентрация, спасбросок от смерти) решаются заново

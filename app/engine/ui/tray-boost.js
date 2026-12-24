@@ -410,12 +410,16 @@ function costSay(c) {
  * Везунчик, Знамение и кость «потрачу сам» ядро знает дважды: до броска и после. Когда кубики легли, это одно и то же.
  * Остаётся пункт «до броска»: его можно отменить, и к броску после него можно применить остальное; слова у него —
  * от пункта «после», знаки плитки свои (у Везунчика весь запас очков, как на «Бое»). Уже применённое второй раз не предлагается.
- * @template {{key: string, n: string, what: string, text: string, tile?: any, way?: string}} T
+ * @template {{key: string, n: string, what: string, text: string, tile?: any, way?: string, same?: string}} T
  * @param {{items: BoostItem[], on: BoostItem[]} | null} m @param {T[]} list что можно после броска @returns {T[]}
  */
 export function pairAfter(m, list) {
   if (!m) return list;
+  // к какому лучу: у каждого своя плитка с номером, а общая «до броска» (она знает только первый луч) уходит
+  const many = new Set(list.filter((a) => a.same).map((a) => a.same));
+  if (many.size) m.items = m.items.filter((x) => !many.has(x.n));
   return list.filter((a) => {
+    if (a.same) return true;
     if (m.on.some((x) => !x.ask && x.n === a.n)) return false;
     const i = m.items.findIndex((x) => x.n === a.n);
     if (i < 0) return true;
@@ -1007,6 +1011,7 @@ function rollW(f) {
  * @property {string} text описание @property {any} [src] откуда умение (описание «что это и откуда»)
  * @property {any} cmd команда ядру @property {boolean} throw бросает новый кубик (переброс, ещё к20, кость умения)
  * @property {import('./tile.js').Tile} [tile] общая плитка умения (tile.js) @property {string} [way] вариант (число знамения)
+ * @property {string} [same] имя без номера луча: пункт к одному из нескольких лучей
  * @property {() => void} [then] что сделать после применения (ещё одна атака: лоток закрывается, шторка открывает новый бросок)
  */
 
