@@ -160,6 +160,7 @@ export function concAfterRoll(c, e) {
  */
 export function concTidy(c) {
   const st = c.st;
+  dodgeTidy(c);
   if (!st.conc) return;
   const sh = c.sheet();
   if (!sh.no?.conc) return;
@@ -191,7 +192,14 @@ export function damage(c, cmd) {
   c.resHit = false;
   const gone = c.voidHit;
   c.voidHit = null;
-  if (!type && resHit) n = Math.floor(n / 2);
+  // вид урона не назван: сопротивление и уязвимость «всему урону» (Окаменевший) работают и без него
+  if (!type) {
+    const every = (/** @type {string} */ k) => sh.changes.get(`${k}.all`, undefined, sh.hpOk).length > 0;
+    const half = resHit || every('res');
+    if (half) n = Math.floor(n / 2);
+    if (every('vuln')) n *= 2;
+    if (half !== every('vuln')) res = half ? 'res' : 'vuln';
+  }
   if (type) {
     const form = sh.form && !sh.form.missing ? sh.form : null;
     const ask = askDefense(c, sh, cmd);
@@ -362,17 +370,20 @@ function askDefense(c, sh, cmd) {
 function hurt(c, n, crit, hit = {}) {
   const st = c.st;
   const hp = st.hp;
+  // весь пришедший урон: временные хиты принимают его, но герой всё равно ранен (Советы мудреца)
+  const came = n;
   const t = Math.min(hp.temp, n);
   hp.temp -= t;
   n -= t;
   if (t && !hp.temp) endOn(c, 'temp-out');
-  if (n <= 0) return;
   const max = c.sheet().hp.max;
   const before = hp.cur ?? max;
+  // при 0 хитов любой урон — провал спасброска от смерти, и тот, что приняли временные хиты
+  if (n <= 0 && before > 0) return;
   if (before === 0) {
     // урон по лежащему без сознания: провал спасброска от смерти, крит — два; урон не меньше максимума — смерть
     st.death = { ok: st.death?.ok ?? 0, fail: st.death?.fail ?? 0 };
-    if (n >= max) return die(c, 'massive');
+    if (came >= max) return die(c, 'massive');
     st.death.fail = Math.min(3, st.death.fail + (crit ? 2 : 1));
     c.emit('death.save', { ok: false, v: 0 });
     if (st.death.fail >= 3 && !c.sheet().flags.zeroHold) die(c, 'fails');
@@ -492,6 +503,7 @@ function die(c, why) {
   st.hp.cur = 0;
   st.death = { ok: st.death?.ok ?? 0, fail: Math.max(st.death?.fail ?? 0, why === 'fails' ? 3 : 0), dead: true };
   breakConc(c, 'dead');
+  if (st.form) formOff(c); // мёртвый возвращается в своё тело (Дикий облик, Превращение)
   c.emit('death.dead');
   c.out.dead = why;
   c.dirty();
@@ -527,15 +539,15 @@ export function deathOutcome(c, nat, total, fail) {
     revive(c, 1);
     return;
   }
-  const ok = !fail && total >= 10;
+  // 1 на кубике — два провала, с какими бы прибавками ни вышел итог (аура паладина, Благословение)
+  const ok = !fail && nat !== 1 && total >= 10;
   if (ok) d.ok++;
   else d.fail = Math.min(3, d.fail + (nat === 1 ? 2 : 1));
   c.emit('death.save', { ok, v: nat, okN: d.ok, failN: d.fail });
   // Ярость превыше смерти: от проваленных спасбросков умирают, только когда Ярость кончится
   if (d.fail >= 3 && !c.sheet().flags.zeroHold) die(c, 'fails');
   else if (d.ok >= 3) {
-    d.stable = true;
-    c.emit('death.stable');
+    steady(c);
   }
   c.dirty();
 }
@@ -545,8 +557,17 @@ export function stabilize(c) {
   const st = c.st;
   if (st.death?.dead) c.no('dead', 'Герой мёртв: вернуть его может только мастер. Если это ошибка нажатия, отмените последний шаг');
   if ((st.hp.cur ?? 1) > 0) c.no('awake', 'Герой в сознании: стабилизировать не нужно');
-  st.death = { ok: st.death?.ok ?? 0, fail: st.death?.fail ?? 0, stable: true };
+  steady(c);
+}
+
+/**
+ * Стабилен: успехи и провалы обнуляются (PHB гл. 9: «The number of both is reset to zero when you regain any hit points
+ * or become stable»). Ранили снова — счёт идёт с нуля. @param {Ctx} c
+ */
+export function steady(c) {
+  c.st.death = { ok: 0, fail: 0, stable: true };
   c.emit('death.stable');
+  c.dirty();
 }
 
 /**
@@ -561,7 +582,13 @@ export function raise(c, cmd) {
   if (!Number.isInteger(n) || n < 1) c.no('bad', 'Хитов после воскрешения — целое число не меньше 1');
   const max = c.sheet().hp.max;
   st.hp.cur = 0;
-  revive(c, Math.min(max, n));
+  // умер от истощения: на ступени смерти живых не бывает, остаётся ступень ниже
+  if ((st.exh || 0) >= c.rules.play.exhaustion.death) {
+    st.exh = c.rules.play.exhaustion.death - 1;
+    c.emit('exh', { n: st.exh });
+    c.dirty();
+  }
+  revive(c, Math.min(max, c.sheet().hp.max, n));
   c.out.healed = st.hp.cur;
 }
 
@@ -623,6 +650,8 @@ export function tempBy(c, n) {
   if (n < 0) c.no('bad', 'Временные хиты — число не меньше 0');
   const hp = st.form ? st.form.hp : st.hp;
   if (n > hp.temp) {
+    // прежние временные хиты заменены новыми: то, что держалось на них (Доспех Агатиса), кончается (Советы мудреца)
+    if (hp.temp > 0 && !st.form) endOn(c, 'temp-out');
     hp.temp = n;
     c.emit('hp.temp', { n });
   } else c.out.kept = hp.temp;
@@ -647,9 +676,9 @@ export function condAfter(c, before) {
   const now = new Set(sh.cond);
   // Недееспособный (и всё, что его включает) прерывает концентрацию
   if (st.conc && now.has('incapacitated')) breakConc(c, 'incapacitated');
-  // «Уклонение» пропадает, если недееспособен или скорость 0
-  const dodge = (st.act || []).find((/** @type {any} */ a) => a.id === 'dodge' && a.src === 'basic');
-  if (dodge && (now.has('incapacitated') || (sh.speed.walk ?? 0) === 0)) endAct(c, dodge);
+  dodgeTidy(c);
+  // Дикий облик спадает, когда герой без сознания (PHB, «Дикий облик»); облик заклинания держит само заклинание
+  if (st.form && now.has('unconscious') && !c.rules.spells.get(st.form.via)) formOff(c);
   // Без сознания: роняет то, что держит в руках (щит на руке остаётся)
   if (now.has('unconscious') && !before.has('unconscious')) {
     for (const it of c.h.bag?.items || []) {
@@ -664,12 +693,25 @@ export function condAfter(c, before) {
   // максимум хитов меньше (истощение 4): текущие хиты не выше максимума
   const hp = st.hp;
   if (hp && hp.cur > sh.hp.max) hp.cur = sh.hp.max;
+  const fm = st.form ? c.sheet().form : null;
+  if (fm && !fm.missing && st.form.hp.cur > fm.hp.max) st.form.hp.cur = fm.hp.max;
   // что изменилось в листе целиком (с подразумеваемыми): экрану
   const after = new Set(c.sheet().cond);
   const on = [...after].filter((x) => !before.has(x));
   const off = [...before].filter((x) => !after.has(x));
   if (on.length || off.length) c.out.cond = { on, off };
   c.dirty();
+}
+
+/** Скорость 0 у всех способов передвижения. @param {any} sh */
+export const rooted = (sh) => Math.max(0, ...Object.values(sh.speed).map(Number)) === 0;
+
+/** «Уклонение» пропадает, если герой недееспособен или его скорость 0 (PHB гл. 9). @param {Ctx} c */
+function dodgeTidy(c) {
+  const dodge = (c.st.act || []).find((/** @type {any} */ a) => a.id === 'dodge' && a.src === 'basic');
+  if (!dodge) return;
+  const sh = c.sheet();
+  if (sh.cond.includes('incapacitated') || rooted(sh)) endAct(c, dodge);
 }
 
 /** Без сознания падает ничком: «Сбит с ног» отдельной записью — очнувшись, герой всё ещё лежит. @param {Ctx} c */
@@ -681,7 +723,8 @@ function fallProne(c) {
 }
 
 /**
- * cond.on {id, src?, dur?, by?, far?, n?}: наложить состояние (то же заново — заменяет прежнее: новая длительность, новый источник).
+ * cond.on {id, src?, dur?, by?, far?, n?}: наложить состояние. То же от того же — заменяет прежнее (новая длительность);
+ * от другого источника (by) — отдельная запись со своей длительностью: короткое не обрывает долгое, а действие не усиливается (PHB, приложение А).
  * by — кто наложил (очаровал, испугал, схватил); far — источник страха вне поля зрения.
  * Истощение — ступени: +n (по умолчанию 1).
  * @param {Ctx} c @param {any} cmd
@@ -697,7 +740,7 @@ export function condOn(c, cmd) {
   if (sh.defense.cimm.includes(cmd.id)) c.no('immune', `У героя иммунитет к состоянию ${cname(cmd.id)}: оно не действует. Скажите мастеру`);
   if (cmd.far !== undefined && cmd.id !== 'frightened') c.no('bad', 'Видит ли герой источник, важно только для «Испуганного»');
   const before = new Set(sh.cond);
-  st.cond = (st.cond || []).filter((/** @type {any} */ x) => x.id !== cmd.id);
+  st.cond = (st.cond || []).filter((/** @type {any} */ x) => x.id !== cmd.id || (x.src === 'zero' && cmd.src !== 'zero') || (cmd.by && x.by && x.by !== cmd.by));
   /** @type {any} */
   const x = { id: cmd.id };
   if (cmd.src) x.src = cmd.src;
@@ -711,7 +754,7 @@ export function condOn(c, cmd) {
 }
 
 /**
- * cond.off {id, n?}: снять состояние. Истощение — на n ступеней (по умолчанию 1).
+ * cond.off {id, n?, by?}: снять состояние (все его записи; by — только от этого источника). Истощение — на n ступеней (по умолчанию 1).
  * Состояние, которое держит другое (Недееспособный при Параличе), само не снимается: подсказка, что снять.
  * @param {Ctx} c @param {any} cmd
  */
@@ -723,7 +766,8 @@ export function condOff(c, cmd) {
     return;
   }
   const sh = c.sheet();
-  if (!(st.cond || []).some((/** @type {any} */ x) => x.id === cmd.id)) {
+  const mine = (/** @type {any} */ x) => x.id === cmd.id && (cmd.by === undefined || x.by === cmd.by);
+  if (!(st.cond || []).some(mine)) {
     if (sh.cond.includes(cmd.id)) {
       const by = holders(c, cmd.id);
       c.no('implied', `${cname(cmd.id)} держится, пока на герое ${by.map(cname).join(', ')}. Снимите сначала его`, { go: 'cond' });
@@ -734,8 +778,8 @@ export function condOff(c, cmd) {
     c.no('none', `Состояния ${cname(cmd.id)} на герое нет`);
   }
   const before = new Set(sh.cond);
-  st.cond = st.cond.filter((/** @type {any} */ x) => x.id !== cmd.id);
-  c.emit('cond.off', { id: cmd.id });
+  st.cond = st.cond.filter((/** @type {any} */ x) => !mine(x));
+  if (!st.cond.some((/** @type {any} */ x) => x.id === cmd.id)) c.emit('cond.off', { id: cmd.id });
   condAfter(c, before);
 }
 

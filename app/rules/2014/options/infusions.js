@@ -106,7 +106,7 @@ const base = [
     ],
   }),
   inf('repeating-shot', 'Многозарядное оружие', 'Repeating Shot', {
-    acts: [infuse('repeating-shot', 'Многозарядное оружие', [{ k: 'atk.weapon', v: 1, if: `${THIS} & atk:ranged` }, { k: 'dmg.weapon', v: 1, if: `${THIS} & atk:ranged` }], 'простое или воинское оружие со свойством «боеприпас», с настройкой; +1 только к дальнобойным атакам им')],
+    acts: [infuse('repeating-shot', 'Многозарядное оружие', [{ k: 'atk.weapon', v: 1, if: `${THIS} & atk:ranged` }, { k: 'dmg.weapon', v: 1, if: `${THIS} & atk:ranged` }, { k: 'loading.none', if: THIS }], 'простое или воинское оружие со свойством «боеприпас», с настройкой; +1 только к дальнобойным атакам им')],
     note: 'не нужно перезаряжать; без боеприпасов само создаёт их, и они исчезают после попадания или промаха',
   }),
   inf('repulsion-shield', 'Отталкивающий щит', 'Repulsion Shield', {

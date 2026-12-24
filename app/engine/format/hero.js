@@ -1204,8 +1204,10 @@ function state(r, hero, rules, w) {
     const p = `state.cond[${j}]`;
     if (!shape(r, p, c, ['id'], ['src', 'left', 'by', 'far'])) continue;
     if (!(c.id in D.CONDITIONS) || c.id === 'exhaustion') r.add(p, `состояния «${c.id}» нет (истощение — state.exh)`);
-    if (seen.has(c.id)) r.add(p, `«${c.id}» уже есть`);
-    seen.add(c.id);
+    // то же состояние от другого источника — своя запись со своей длительностью (core/life.js, condOn)
+    const key = `${c.id}|${c.src === 'zero' ? 'zero' : ''}|${c.by || ''}`;
+    if (seen.has(key)) r.add(p, `«${c.id}» уже есть`);
+    seen.add(key);
   }
   if (s.exh !== undefined && !(isInt(s.exh) && s.exh >= 0 && s.exh <= 6)) r.add('state.exh', 'истощение 0–6');
   // действующее

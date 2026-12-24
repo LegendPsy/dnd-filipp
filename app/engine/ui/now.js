@@ -143,9 +143,11 @@ function concCheck(ctx, tell) {
 
 /** Состояние на герое. @param {any} ctx @param {any} c @returns {NowItem} */
 function condItem(ctx, c) {
+  // то же состояние от двух источников — две строки, снимаются по отдельности
+  const twin = (ctx.hero.state?.cond || []).filter((/** @type {any} */ x) => x.id === c.id).length > 1;
   /** @type {NowItem} */
   const it = {
-    key: `cond:${c.id}`, grp: c.id === 'invisible' ? 'good' : 'bad', n: CONDITIONS[/** @type {keyof typeof CONDITIONS} */ (c.id)] || c.id, ref: `cond:${c.id}`,
+    key: `cond:${c.id}${twin ? `:${c.by}` : ''}`, grp: c.id === 'invisible' ? 'good' : 'bad', n: CONDITIONS[/** @type {keyof typeof CONDITIONS} */ (c.id)] || c.id, ref: `cond:${c.id}`,
     ic: 'cond', gist: condGist[c.id] || '', left: leftShort(c.left), what: conditionTexts[c.id]?.s || '',
     facts: [leftShort(c.left) ? leftWords(c.left) : '', c.by ? `от чего: ${c.by}` : ''].filter(Boolean), acts: [],
   };
@@ -157,7 +159,7 @@ function condItem(ctx, c) {
   }
   // «без сознания» при 0 хитов снимается лечением, не рукой
   if (c.src !== 'zero') {
-    it.acts.push({ n: 'Снять', run: (tell) => { const r = ctx.play({ t: 'cond.off', id: c.id }); tell(r.no ? r.no.n : `«${it.n}» снято.`); } });
+    it.acts.push({ n: 'Снять', run: (tell) => { const r = ctx.play({ t: 'cond.off', id: c.id, ...(c.by ? { by: c.by } : {}) }); tell(r.no ? r.no.n : `«${it.n}» снято.`); } });
   }
   return it;
 }

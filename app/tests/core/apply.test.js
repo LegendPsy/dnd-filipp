@@ -135,7 +135,8 @@ test('спасбросок от смерти 20: 1 хит и в сознании
   assert.deepEqual(up.hero.state.death, { ok: 0, fail: 0 });
   assert.ok(!up.sheet.cond.includes('unconscious'));
   const st = run(down, [{ t: 'roll.death' }, { t: 'roll.death' }, { t: 'roll.death' }], [10, 12, 19]);
-  assert.deepEqual(st.hero.state.death, { ok: 3, fail: 0, stable: true });
+  // SRD 5.1: «The number of both is reset to zero when you regain any hit points or become stable»
+  assert.deepEqual(st.hero.state.death, { ok: 0, fail: 0, stable: true });
   assert.equal(ev(st.events, 'death.stable').length, 1);
   refused(st.hero, { t: 'roll.death' });
 });

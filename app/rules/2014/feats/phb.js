@@ -20,6 +20,7 @@ export const phb = [
     acts: [{ id: 'charger-strike', cost: 'bonus', grant: { n: 1, only: 'melee-weapon' }, note: 'после действия Рывок: одна рукопашная атака оружием или толчок; если перед этим прошли не меньше 10 футов по прямой — +5 к урону или толчок на 10 футов' }] },
   { id: 'crossbow-expert', n: 'Эксперт в арбалетах', en: 'Crossbow Expert', book: 'phb', page: 165,
     acts: [{ id: 'crossbow-expert-shot', cost: 'bonus', grant: { n: 1, only: 'with:hand-crossbow' }, note: 'после действия Атака одноручным оружием: атака ручным арбалетом в руке' }],
+    mods: [{ k: 'loading.none', if: 'prof & with:light-crossbow|heavy-crossbow|hand-crossbow' }],
     note: 'свойство «перезарядка» не мешает арбалетам, которыми вы владеете; враг в 5 футах не даёт помехи на дальнобойные атаки' },
   { id: 'defensive-duelist', n: 'Оборонительный дуэлянт', en: 'Defensive Duelist', book: 'phb', page: 165, pre: { score: { dex: 13 } },
     acts: [{ id: 'defensive-duelist-parry', cost: 'reaction', when: 'hit-melee', if: 'wield:finesse', note: 'в руке фехтовальное оружие, которым вы владеете: +бонус мастерства к КД против этой атаки' }] },

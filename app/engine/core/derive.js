@@ -45,6 +45,8 @@ export function inspReroll(h, rules) {
   return !!h.house?.rules?.insp_any || rules.play.insp === 'reroll';
 }
 
+/** Размеры по порядку: от Крошечного к Громадному. */
+const SIZES = Object.keys(D.SIZES);
 /** Источники изменений, которые действуют и на чужое тело: наложенное, надетое, состояния, правка листа. */
 const BODY_SRC = new Set(['item', 'spell', 'act', 'cond', 'over']);
 /**
@@ -653,6 +655,12 @@ export function derive(hero, rulesIn, opt = {}) {
     if (x.armor.stealth === 'dis' && !flag('stealth.armor') && !(x.armor.cat === 'medium' && flag('stealth.armor.medium'))) synth('dis.skill-stealth', src);
   }
 
+  // Маленькому тяжёлое оружие велико: помеха на атаки им (PHB гл. 5, «Тяжёлое»). Размер — тела, в котором герой, с тем, что его меняет
+  const sizeAt = SIZES.indexOf(body0?.c.size ?? sub?.size ?? race?.size ?? 'medium') + bag.get('size', undefined, hpOk).reduce((s, e) => s + val(e), 0);
+  if (rules.play.heavy === 'small-dis' && sizeAt < SIZES.indexOf('medium')) synth('dis.attack', { kind: 'over', id: 'heavy-small', n: 'тяжёлое оружие для Маленького' }, 'weapon:heavy');
+  // длинное копьё вплотную: помеха, расстояние знает игрок (PHB гл. 5, «Длинное копьё»)
+  if (heldWeapons.some((/** @type {any} */ x) => (x.it.base ?? x.it.id) === 'lance')) synth('dis.attack', { kind: 'over', id: 'lance-near', n: 'длинное копьё вплотную' }, 'with:lance & near:5');
+
   // ——— проверки, навыки, спасброски ———
   const half = flag('check.half');
   // чужое тело: владения существа рядом со своими, берётся больший бонус; у Превращения своих владений нет
@@ -710,7 +718,9 @@ export function derive(hero, rulesIn, opt = {}) {
   // свои хиты в чужом теле ждут возвращения и от его Телосложения не меняются: их считает лист без облика
   const home = body0 ? derive({ ...hero, state: { ...st, form: undefined } }, rules, opt) : null;
   const hp = home ? home.hp : { max: hpMaxNow, cur: st.hp?.cur ?? hpMaxNow, temp: st.hp?.temp ?? 0 };
-  const formHp = body0 ? body0.c.hpAvg ?? avgOf(body0.c.hp, varsFor({ kind: 'creature', id: body0.c.id })) : 0;
+  // истощение 4 делит вдвое максимум хитов того тела, в котором герой сейчас
+  const less = bag.get('hp.max.mul').filter((e) => !e.hp.length && e.src?.kind === 'cond').reduce((s, e) => s * val(e), 1);
+  const formHp = body0 ? Math.max(1, Math.floor((body0.c.hpAvg ?? avgOf(body0.c.hp, varsFor({ kind: 'creature', id: body0.c.id }))) * less)) : 0;
   if (body0) hpMaxNow = formHp;
 
   // ——— скорость, чувства ———
@@ -1231,6 +1241,8 @@ export function derive(hero, rulesIn, opt = {}) {
       ...(xeq === 'main' && twfFits(x, true) ? { twfMain: true } : {}),
       ...(offWhy ? { twfNo: offWhy } : {}),
       ...(offNoMod ? { offNoMod: true } : {}),
+      // один выстрел за действие, бонусное действие или реакцию: «перезарядка» и сеть
+      ...(props.has('loading') && !flag('loading.none', ctx) ? { one: 'loading' } : ctx.with === 'net' || ctx.base === 'net' ? { one: 'net' } : {}),
       reach: range === 'melee' ? (props.has('reach') ? 10 : 5) : undefined, rng: wp.rng,
       // крит с меньшего числа может дать само оружие (Меч Каса: 19–20) — только этой атакой
       crit: Math.min(critOf(ctx), ...loc.filter((e) => e.k === 'crit.range').map(val)), critDice: sum('crit.dice', ctx) + locSum('crit.dice'),
