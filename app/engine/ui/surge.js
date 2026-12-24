@@ -4,61 +4,16 @@
 // При «Контролируемом хаосе» (два броска) или когда строке не хватает числа (сколько существ) выпавшее ждёт выбора.
 // Экран ничего не считает: броски, лечение, урон, заклинание строки — ядро (surge, surge.pick).
 
-import { surgeTexts } from '../../texts/ru/features/index.js';
-import { el, say, sayMarked } from './tabs/parts.js';
+import { el, say } from './tabs/parts.js';
 import { fixPart, resFixes } from './fix.js';
-import { deedBtn, softBtn } from './kit.js';
+import { deedBtn, softBtn, stepBtn } from './kit.js';
 import { tileEl } from './tile.js';
 import { tray, settle } from './picks.js';
-import { modeSwitch } from './modes.js';
-import { partHead } from './heads.js';
+import { stepRow } from './fields.js';
+import { surgeResult, surgePeek, surgeRow } from './surge-result.js';
 
 /** У героя есть волна. @param {any} ctx */
 export const hasSurge = (ctx) => !!ctx.sheet?.hooks?.['wild-surge'];
-
-/** Номер строки словами: «01–02». @param {any} ctx @param {string} id */
-function rowName(ctx, id) {
-  const tid = ctx.sheet.hooks['wild-surge'];
-  const t = ctx.rules.features.get(tid)?.f.table;
-  const r = t?.rows.find((/** @type {any} */ x) => x.id === id);
-  const p = (/** @type {number} */ n) => String(n).padStart(2, '0');
-  return r ? (r.lo === r.hi ? p(r.lo) : `${p(r.lo)}–${p(r.hi)}`) : '';
-}
-
-/** Итог волны строкой: что выпало и что ядро уже сделало. @param {any} ctx @param {any} s out.surge */
-export function surgeWords(ctx, s) {
-  if (!s) return '';
-  if (s.d20 !== undefined && s.d20 !== 1) return `к20: ${s.d20}. Волны нет.`;
-  const head = s.d20 === 1 ? 'к20: 1. Волна! ' : '';
-  if (s.wait) return `${head}к100: ${s.rolls.join(' и ')}. Выберите, что взять: «Поток хаоса» на «Персонаже».`;
-  return `${head}к100: ${s.roll}. ${plain(surgeTexts[s.row]?.f || '')}`.trim();
-}
-
-/** Текст строки без меток. @param {string} f */
-const plain = (f) => f.replace(/\{[dhre](?::[a-z]+)?\|([^{}]*)\}/g, '$1');
-
-/** Что ядро досчитало к строке: кость, урон, лечение, спасбросок. @param {any} ctx @param {any} s */
-function factsOf(ctx, s) {
-  const log = ctx.hero.log || [];
-  const total = (/** @type {string} */ id) => log.find((/** @type {any} */ x) => x.id === id)?.total;
-  const out = [];
-  if (s.die !== undefined) out.push(`Выпало на кости строки: ${s.die}.`);
-  if (s.dmg?.length) out.push(`Урон: ${s.dmg.map(total).filter((/** @type {any} */ x) => x !== undefined).join(' + ')}.`);
-  if (s.heal !== undefined) out.push(`Вернулось хитов: ${s.heal}.`);
-  if (s.saved !== undefined) out.push(s.saved ? 'Спасбросок удался: эффект не подействовал.' : 'Спасбросок провален.');
-  if (s.spell?.missing) out.push('Это заклинание ещё не внесено в приложение: сыграйте его словами с мастером.');
-  if (s.skip) out.push('Повторный бросок: эта строка в этот раз ничего не даёт.');
-  return out.join(' ');
-}
-
-/** Показать строку таблицы: номер, текст, досчитанное. @param {any} ctx @param {HTMLElement} box @param {any} s */
-function rowBlock(ctx, box, s) {
-  box.append(partHead(`к100: ${s.roll} · строка ${rowName(ctx, s.row)}`));
-  const t = surgeTexts[s.row]?.f;
-  if (t) sayMarked(box, t);
-  const f = factsOf(ctx, s);
-  if (f) box.append(el('p', 'gr-note', f));
-}
 
 /**
  * Вопрос под заклинанием, после которого мастер может попросить к20.
@@ -120,10 +75,9 @@ function surgeShow(ctx, at, s) {
     box.append(b);
     ctx.trayAsk?.([{ n: 'Бросить к100', main: true, go: () => b.click() }]);
   } else if (s.wait) {
-    const out = el('p', 'ft-note');
-    pickBlock(ctx, box, ctx.hero.state.surge, out, (/** @type {any} */ x) => surgeShow(ctx, at, x));
+    pickBlock(ctx, box, ctx.hero.state.surge, s.diff, (/** @type {any} */ x) => surgeShow(ctx, at, x));
   } else if (s.row === undefined) box.append(el('p', 'ft-note', `к20: ${s.d20}. Волны нет.`));
-  else rowBlock(ctx, box, s);
+  else surgeResult(ctx, box, s);
 }
 
 /**
@@ -148,7 +102,7 @@ export function surgeSheet(ctx, last) {
       };
       if (last && !wait) {
         if (last.row === undefined) box.append(el('p', 'gr-note', `к20: ${last.d20}. Волны нет.`));
-        else rowBlock(ctx, box, last);
+        else surgeResult(ctx, box, last);
       }
       if (wait?.due) {
         say(box, 'На к20 выпала единица: случается волна дикой магии. Что именно, решит бросок к100 по таблице.');
@@ -157,7 +111,7 @@ export function surgeSheet(ctx, last) {
         return;
       }
       if (wait) {
-        pickBlock(ctx, box, wait, out, (/** @type {any} */ s) => surgeSheet(ctx, s));
+        pickBlock(ctx, box, wait, last?.diff, (/** @type {any} */ s) => surgeSheet(ctx, s));
         return;
       }
       if (!last) {
@@ -177,33 +131,63 @@ export function surgeSheet(ctx, last) {
 }
 
 /**
- * Выбор из двух бросков («Контролируемый хаос») и число существ, если строке его не хватает.
- * @param {any} ctx @param {HTMLElement} box @param {{table:string, rolls:number[]}} wait @param {HTMLElement} out
+ * Выпавшее ждёт игрока: какой из двух исходов случится («Контролируемый хаос») и сколько существ рядом, если исход
+ * считает по ним. Вопрос стоит сразу, без лишнего «Дальше»; кнопка выбора названа самим исходом.
+ * @param {any} ctx @param {HTMLElement} box @param {{rolls: number[]}} wait @param {any[] | undefined} diff что бросок уже поменял
  * @param {(s: any) => void} done строка сыграна (out.surge)
  */
-function pickBlock(ctx, box, wait, out, done) {
-  const t = ctx.rules.tables.get(wait.table)?.t;
-  const rowOf = (/** @type {number} */ v) => t?.rows.find((/** @type {any} */ r) => v >= r.lo && v <= r.hi);
-  say(box, wait.rolls.length > 1 ? 'Выпало два броска по таблице: выберите, какой случится.' : 'Строке нужно ещё одно число, чтобы сработать.');
-  for (const v of wait.rolls) {
-    const row = rowOf(v);
-    const card = el('div', 'sg-card');
-    rowBlock(ctx, card, { roll: v, row: row?.id });
-    const take = deedBtn(wait.rolls.length > 1 ? `Взять ${v}` : 'Дальше', () => pick(v));
-    card.append(take);
-    box.append(card);
-  }
-  box.append(out);
+function pickBlock(ctx, box, wait, diff, done) {
+  const need = (/** @type {number} */ v) => /\bn\b/.test(String(surgeRow(ctx, v)?.heal ?? ''));
+  const out = el('p', 'gr-todo');
   /** @param {number} v @param {any} [opts] */
-  function pick(v, opts) {
+  const take = (v, opts) => {
     const r = ctx.play({ t: 'surge.pick', roll: v, ...(opts ? { opts } : {}) }, () => ctx.redraw());
-    if (r.no?.need) {
-      out.replaceChildren(el('span', '', r.no.n));
-      out.append(modeSwitch(r.no.need.from.map((/** @type {any} */ n) => ({ v: n, n: String(n) })), undefined, (n) => pick(v, { [r.no.need.field]: n }), { label: r.no.n, hide: true, again: true, key: 'surge' }));
-      return;
-    }
     if (r.no) { out.textContent = r.no.n; return; }
     ctx.redraw();
-    done(r.out.surge);
+    done({ ...r.out.surge, diff: [...(r.out.surge.diff || []), ...(diff || [])] });
+  };
+  /** @param {number} v */
+  const ask = (v) => {
+    let n = 1;
+    const val = el('b', 'step-v nq-n');
+    val.setAttribute('aria-live', 'polite');
+    const go = deedBtn('', () => take(v, { n }));
+    const less = stepBtn(-1, () => set(n - 1), { say: 'Меньше на 1' });
+    const more = stepBtn(1, () => set(n + 1), { say: 'Больше на 1' });
+    const set = (/** @type {number} */ to) => {
+      n = Math.max(0, Math.min(20, to));
+      val.textContent = String(n);
+      go.textContent = n ? 'Бросить урон' : 'Рядом никого';
+      less.disabled = !n;
+      more.disabled = n === 20;
+    };
+    set(1);
+    const w = surgePeek(ctx, v);
+    w.append(el('p', 'sgn-q', 'Сколько существ в 30 футах от вас?'), stepRow([less, more], val, { cls: 'nq-row' }));
+    box.replaceChildren(w, go, out);
+  };
+  if (wait.rolls.length === 1) { ask(wait.rolls[0]); return; }
+  box.append(el('p', 'sgn-q', 'Выпало два исхода. Какой случится?'));
+  for (const v of wait.rolls) {
+    const c = surgePeek(ctx, v);
+    c.append(softBtn(surgeRow(ctx, v)?.n || '', () => (need(v) ? ask(v) : take(v))));
+    box.append(c);
   }
+  box.append(out);
+}
+
+/**
+ * Волна в начале хода (исход «Хаос не утихает»): что дорисовать в шторке хода; нечего — undefined.
+ * @param {any} ctx @param {any} r ответ ядра на turn.start @param {(draw: (box: HTMLElement) => void) => void} redo показать шторку хода заново
+ * @returns {((box: HTMLElement) => void) | undefined}
+ */
+export function surgeTurn(ctx, r, redo) {
+  const s = r?.out?.surge;
+  if (!s) return undefined;
+  if (!s.wait) return (box) => surgeResult(ctx, box, s);
+  return (box) => {
+    const at = el('div', 'sg-ask');
+    box.append(at);
+    if (ctx.hero.state.surge) pickBlock(ctx, at, ctx.hero.state.surge, s.diff, (x) => redo((b) => surgeResult(ctx, b, x)));
+  };
 }

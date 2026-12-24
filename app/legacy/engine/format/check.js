@@ -727,15 +727,19 @@ function doPart(r, path, o, ctx) {
         else
             o.dmg.forEach((d, i) => {
                 const p = `${path}.dmg[${i}]`;
-                if (!shape(r, p, d, ['d', 't'], ['apart', 'half', 'crit', 'up']))
+                if (!shape(r, p, d, ['d', 't'], ['apart', 'half', 'crit', 'up', 'both', 'hurt']))
                     return;
                 num(r, p + '.d', d.d, ctx);
                 if (d.up !== undefined && d.up !== true)
                     r.add(p + '.up', 'только true: часть, которая появляется со старшей ячейки');
                 if (d.crit !== undefined)
                     num(r, p + '.crit', d.crit, ctx);
+                if (d.hurt !== undefined)
+                    num(r, p + '.hurt', d.hurt, ctx);
                 if (d.apart !== undefined && d.apart !== true && d.apart !== 'other')
                     r.add(p + '.apart', 'true или other');
+                if (d.both !== undefined && !(isInt(d.both) && d.both > 1 && d.both <= 20 && d.apart === 'other'))
+                    r.add(p + '.both', "уровень класса 2–20, только при apart 'other'");
                 if (d.half !== undefined && d.half !== true)
                     r.add(p + '.half', 'только true');
                 if (d.t === 'roll') {
@@ -892,7 +896,7 @@ function doPart(r, path, o, ctx) {
     if (o.hook !== undefined)
         oneOf(r, path + '.hook', o.hook, D.HOOKS, 'особая механика (dict.HOOKS)');
 }
-const ACT_FIELDS = ['id', 'held', 'n', 'bare', 'as', 'cost', 'when', 'at', 'pay', 'payAlt', 'use', 'if', 'combo', 'advReroll', 'recharge', 'multi', 'till', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'exh', 'turnOnce', 'table', 'noConc', 'spellDur', 'anyRoll', 'kinds', 'upTo', 'critAt', 'back', 'less', ...DO_FIELDS, ...ATK_ROW_FIELDS];
+const ACT_FIELDS = ['id', 'held', 'n', 'bare', 'as', 'cost', 'when', 'at', 'pay', 'payAlt', 'ifOk', 'needs', 'joins', 'ride', 'use', 'if', 'combo', 'advReroll', 'recharge', 'multi', 'till', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'exh', 'turnOnce', 'table', 'noConc', 'spellDur', 'anyRoll', 'kinds', 'upTo', 'critAt', 'back', 'less', ...DO_FIELDS, ...ATK_ROW_FIELDS];
 export const GRANT_ONLY = ['unarmed', 'weapon', 'melee', 'melee-weapon', 'ranged-weapon', 'thrown'];
 function act(r, path, a, ctx) {
     var _a, _b;
@@ -994,6 +998,24 @@ function act(r, path, a, ctx) {
         costs(r, path + '.payAlt', a.payAlt, ctx);
     if (a.use !== undefined)
         uses(r, path + '.use', a.use, ctx);
+    if (a.ifOk !== undefined && !(a.ifOk === true && a.hook === 'add-to-roll' && a.pay))
+        r.add(path + '.ifOk', "только true, при hook 'add-to-roll' и pay");
+    if (a.ride !== undefined && !(a.ride === true && a.dmg && a.eff))
+        r.add(path + '.ride', 'только true, вместе с dmg и eff');
+    if (a.needs !== undefined) {
+        if (a.when !== 'my-hit')
+            r.add(path + '.needs', "только при when 'my-hit'");
+        ctx.later(() => { if (!ctx.rules.acts.get(a.needs))
+            r.add(path + '.needs', `умения «${a.needs}» нет`); });
+    }
+    if (a.joins !== undefined) {
+        if (!Array.isArray(a.joins) || !a.joins.length || a.cost !== 'bonus')
+            r.add(path + '.joins', "список умений, только при cost 'bonus'");
+        else
+            ctx.later(() => { for (const id of a.joins)
+                if (!ctx.rules.acts.get(id))
+                    r.add(path + '.joins', `умения «${id}» нет`); });
+    }
     if (a.if !== undefined)
         cond(r, path + '.if', a.if, ctx);
     if (a.combo !== undefined && typeof a.combo !== 'boolean')

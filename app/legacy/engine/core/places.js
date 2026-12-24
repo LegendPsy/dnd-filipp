@@ -67,7 +67,7 @@ export function fightAttacks(hero, sheet) {
 }
 const ammoAct = (rules, a) => { var _a, _b, _c, _d; return !!a.item && ((_d = (_b = (_a = rules.items) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, (_c = a.src) === null || _c === void 0 ? void 0 : _c.id)) === null || _d === void 0 ? void 0 : _d.cat) === 'ammo'; };
 export function fightMore(sheet, rules, hero = {}) {
-    var _a, _b, _c, _d;
+    var _a, _b, _c;
     const inAtk = new Set((sheet.attacks || []).filter((a) => a.kind === 'spell').map((a) => a.with));
     const out = [];
     const seen = new Set();
@@ -82,7 +82,7 @@ export function fightMore(sheet, rules, hero = {}) {
     }
     out.sort((x, y) => x.rec.lvl - y.rec.lvl || x.rec.n.localeCompare(y.rec.n, 'ru'));
     for (const a of actsOnce(hero, sheet, rules)) {
-        if (((_c = a.src) === null || _c === void 0 ? void 0 : _c.kind) === 'option' || (a.when && ((_d = a.src) === null || _d === void 0 ? void 0 : _d.kind) !== 'creature') || a.cost === 'auto' || !a.cost || seen.has(a.id))
+        if (a.id.startsWith('mm-') || (a.when && ((_c = a.src) === null || _c === void 0 ? void 0 : _c.kind) !== 'creature') || a.cost === 'auto' || !a.cost || seen.has(a.id))
             continue;
         if (a.row)
             continue;
