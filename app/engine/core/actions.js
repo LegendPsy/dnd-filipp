@@ -2117,6 +2117,8 @@ export function attack(c, cmd) {
     } else if (c.fight && !ray) {
       const t = st.turn;
       if (row.kind === 'spell') c.spend('action');
+      // удар тела бонусным действием: укус после «Прыжка на добычу»
+      else if (row.kind === 'creature' && row.cost === 'bonus') c.spend('bonus');
       else if (row.hand === 'off') {
         // бой двумя оружиями: второй рукой — бонусным действием и только после атаки лёгким оружием основной руки
         if (t.me && !t.used?.twf) {
@@ -2148,6 +2150,7 @@ export function attack(c, cmd) {
       const u = (st.turn.used = st.turn.used || {});
       if (!(u.hitWith || []).includes(row.with)) u.hitWith = [...(u.hitWith || []), row.with];
     }
+    if (row.kind === 'creature' && row.recharge) bodyRecharge(c, row);
     const adv = [cmd.adv ?? 0];
     if (cmd.insp) adv.push(inspAdv(c));
     // имена этих преимуществ и помех: итог в лотке объясняет, откуда второй к20
@@ -2558,18 +2561,33 @@ function powerWhy(c, row) {
   return '−5/+10 дают черты «Мастер большого оружия» (тяжёлое рукопашное) и «Меткий стрелок» (дальнобойное оружие)';
 }
 
-/** Сколько атак даёт мультиатака облика. @param {Ctx} c @param {any} form */
+/** Сколько атак даёт мультиатака облика; из нескольких на выбор — самая длинная. @param {Ctx} c @param {any} form */
 function multiCount(c, form) {
-  if (!form.multi) return 1;
-  let n = 0;
-  for (const m of form.multi) {
+  const sizes = (form.multis || []).map((/** @type {any[]} */ list) => list.reduce((/** @type {number} */ n, /** @type {any} */ m) => {
     try {
-      n += typeof m.n === 'number' ? m.n : c.num(m.n);
+      return n + (typeof m.n === 'number' ? m.n : c.num(m.n));
     } catch {
-      n += 1;
+      return n + 1;
     }
-  }
-  return Math.max(1, n);
+  }, 0));
+  return Math.max(1, ...sizes);
+}
+
+/**
+ * Атака чужого тела с перезарядкой (Паутина гигантского паука): платится при броске, вернётся на к6 в начале хода.
+ * Перезаряжается вся мультиатака (of) — платит её первый удар, остальные удары этого хода идут за него.
+ * @param {Ctx} c @param {any} row
+ */
+function bodyRecharge(c, row) {
+  const st = c.st;
+  const { at, ready, of } = row.recharge;
+  const id = of ?? row.with;
+  /** @type {any} */
+  const u = c.fight && st.turn.me ? (st.turn.used = st.turn.used || {}) : null;
+  if (of && u?.rcMulti === of) return;
+  if (!ready) c.no('recharge', `«${row.n}» перезаряжается: к6 в начале вашего хода, на ${at}–6 снова готово`);
+  st.form.rc = [...(st.form.rc || []), id];
+  if (of && u) u.rcMulti = of;
 }
 
 /**

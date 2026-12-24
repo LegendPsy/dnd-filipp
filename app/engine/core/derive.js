@@ -1684,7 +1684,7 @@ export function derive(hero, rulesIn, opt = {}) {
       id: body0.c.id, n: body0.c.n, via: st.form.via, size: body0.c.size, kind: body0.kind,
       ac: sheet.ac, hp: { max: formHp, cur: st.form.hp?.cur ?? formHp, temp: st.form.hp?.temp ?? 0 },
       speed, scores, mod, saves, skills, checks, senses, passive: { ...sheet.passive },
-      ...bodyAttacks(body0, { sheet, calc, dice, sum, flag, extraDice, withExtra, critOf }),
+      ...bodyAttacks(body0, { sheet, calc, dice, sum, flag, extraDice, withExtra, critOf, rc: st.form.rc || [] }),
       res: body0.c.res ?? [], imm: body0.c.imm ?? [], vuln: body0.c.vuln ?? [], cimm: body0.c.cimm ?? [],
     } : { id: st.form.id, missing: true };
   }
@@ -1761,7 +1761,16 @@ function summonSheet(s, rules, varsFor, problems) {
   for (const [k, v] of Object.entries(x.senses || {})) senses[k] = num(v) ?? 0;
   if (plus && x.skills?.perception !== undefined && senses.pp !== undefined) senses.pp += plus;
   const used = s.used || {};
-  const multi = (x.actions || []).find((/** @type {any} */ a) => a.multi);
+  /** Мультиатаки: их бывает несколько на выбор («две атаки мечом или две луком»). @type {any[]} */
+  const multis = (x.actions || []).filter((/** @type {any} */ a) => a.multi)
+    .map((/** @type {any} */ a) => ({ id: a.id, n: a.n, list: a.multi.map((/** @type {any} */ m) => ({ a: m.a, n: Math.floor(num(m.n) ?? 1) })), ...(a.recharge ? { recharge: a.recharge } : {}) }));
+  /** Перезарядка действия: своя или мультиатаки, в которую входят только эти удары (of). @param {any} a */
+  const recharge = (a) => {
+    const mine = multis.filter((m) => m.list.some((/** @type {any} */ y) => y.a === a.id));
+    const m = a.recharge || !mine.length || mine.some((y) => !y.recharge) ? null : mine[0];
+    if (!a.recharge && !m) return undefined;
+    return { at: a.recharge ?? m.recharge, ready: !(s.rc || []).includes(m ? m.id : a.id), ...(m ? { of: m.id } : {}) };
+  };
   /** @param {any} a */
   const usesLeft = (a) => (a.use ? Math.max(0, (num(a.use.n) ?? 0) - (s.uses?.[a.id] || 0)) : undefined);
   /** @type {any[]} */
@@ -1775,22 +1784,22 @@ function summonSheet(s, rules, varsFor, problems) {
       // bare — урон без прибавок призванного (Наполненные удары дрейка: ровно 1к6)
       const extra = a.bare ? '' : (plus ? ' + pb' : '') + (s.add !== undefined ? ` + (${s.add})` : '') + (s.dmgAdd !== undefined && a.atk?.endsWith('-weapon') ? ` + ${s.dmgAdd}` : '');
       const dmg = (a.dmg || []).map((/** @type {any} */ d, /** @type {number} */ i) => ({ d: dice(extra && i === 0 ? `${d.d}${extra}` : d.d), t: sub(d.t) }));
+      const save = a.save && { ab: a.save.ab, dc: a.save.dc === undefined || a.save.dc === 'spell' ? num('spell.dc') : num(a.save.dc), half: a.save.half || undefined };
+      const rc = recharge(a);
+      const more = { ...(save ? { save } : {}), ...(a.use ? { left: usesLeft(a) } : {}), ...(rc ? { recharge: rc } : {}) };
       if (a.atk) {
         attacks.push({
           with: a.id, n: a.n, cost,
           range: a.atk.startsWith('melee') ? 'melee' : 'ranged', feet: a.reach ?? a.range,
-          hit: (num(a.hit) ?? 0) + plus + (s.add !== undefined ? (num(s.add) ?? 0) : 0), dmg, inMulti: !!multi?.multi.some((/** @type {any} */ m) => m.a === a.id), note: a.note,
+          hit: (num(a.hit) ?? 0) + plus + (s.add !== undefined ? (num(s.add) ?? 0) : 0) + (s.hitAdd !== undefined ? (num(s.hitAdd) ?? 0) : 0), dmg, inMulti: multis.some((m) => m.list.some((/** @type {any} */ y) => y.a === a.id)), note: a.note, ...more,
         });
       } else {
         /** @type {any} */
-        const row = { id: a.id, n: a.n, cost, note: a.note };
-        if (a.save) row.save = { ab: a.save.ab, dc: a.save.dc === undefined || a.save.dc === 'spell' ? num('spell.dc') : num(a.save.dc), half: a.save.half || undefined };
+        const row = { id: a.id, n: a.n, cost, note: a.note, ...more };
         if (dmg.length) row.dmg = dmg;
         if (a.heal) row.heal = dice(a.heal);
         if (a.thp) row.thp = dice(a.thp);
         if (a.area) row.area = a.area;
-        if (a.use) row.left = usesLeft(a);
-        if (a.recharge) row.recharge = { at: a.recharge, ready: !(s.rc || []).includes(a.id) };
         if (a.when) row.when = a.when;
         acts.push(row);
       }
@@ -1814,7 +1823,7 @@ function summonSheet(s, rules, varsFor, problems) {
     props: Object.assign({}, ...(x.traits || []).filter((/** @type {any} */ t) => t.prop).map((/** @type {any} */ t) => t.prop)),
     noHarm: !!x.noHarm, made: !!x.made, ctrl: s.ctrl, wild: !!s.wild,
     attacks, acts,
-    multi: multi ? { id: multi.id, n: multi.n, list: multi.multi.map((/** @type {any} */ m) => ({ a: m.a, n: Math.floor(num(m.n) ?? 1) })) } : null,
+    multi: multis[0] ?? null, multis,
     turn: s.ride ? 'my-turn' : s.turn ?? 'after-me', order: s.ride ? 'none' : s.order ?? 'none',
     on: !!s.on, ordered: !!(s.ord || s.go), go: !!s.go, loose: !!s.loose, free: !!s.free, left: s.left,
     used: { action: !!used.action, bonus: !!used.bonus, reaction: !!used.reaction, atk: used.atk || {} },
@@ -1853,7 +1862,15 @@ function bodyAttacks(body, k) {
   const ow = { kind: 'creature', id: c.id, n: c.n };
   /** @type {any[]} */
   const attacks = [];
-  for (const a of c.actions || []) {
+  /** Перезаряжается сама атака или мультиатака, в которую входят только эти удары (of). @param {any} a */
+  const recharge = (a) => {
+    const mine = (c.actions || []).filter((/** @type {any} */ y) => y.multi?.some((/** @type {any} */ m) => m.a === a.id));
+    const m = a.recharge || mine.some((/** @type {any} */ y) => !y.recharge) ? null : mine[0];
+    return a.recharge || m ? { recharge: { at: a.recharge ?? m.recharge, ready: !k.rc.includes(m ? m.id : a.id), ...(m ? { of: m.id } : {}) } } : {};
+  };
+  // удар бонусным действием («Прыжок на добычу», «Буйство») стоит бонусное действие и в этом теле
+  const all = [...(c.actions || []), ...(c.bonus || []).map((/** @type {any} */ a) => ({ ...a, cost: 'bonus' }))];
+  for (const a of all) {
     if (a.multi || !a.atk) continue;
     const range = a.atk.startsWith('melee') ? 'melee' : 'ranged';
     const spell = a.atk.endsWith('-spell');
@@ -1870,12 +1887,14 @@ function bodyAttacks(body, k) {
       t: a.dmg?.length === 1 ? a.dmg[0].t : (a.dmg || []).map((/** @type {any} */ d) => d.t),
       crit: k.critOf(ctx), critDice: k.sum('crit.dice', ctx),
       magic: !!a.magic || k.flag('atk.magic', ctx),
+      ...(a.cost === 'bonus' ? { cost: 'bonus' } : {}),
+      ...recharge(a),
       ...(a.note ? { note: a.note } : {}),
       ...k.withExtra(k.extraDice(keys, ctx)),
     });
   }
-  const multi = (c.actions || []).find((/** @type {any} */ a) => a.multi);
-  return { attacks, multi: multi ? multi.multi : null };
+  const multis = (c.actions || []).filter((/** @type {any} */ a) => a.multi).map((/** @type {any} */ a) => a.multi);
+  return { attacks, multi: multis[0] ?? null, multis };
 }
 
 /**

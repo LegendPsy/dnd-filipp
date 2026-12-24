@@ -2,9 +2,17 @@
 // последняя часть призывов. Источники: «Бестиарий» 2014 (дретч, врок, хезру, глабрезу — SRD 5.1, CC-BY-4.0; остальные не из SRD),
 // «Справочник Воло» (булезау, бабау), «Том врагов Морденкайнена» (руттеркин, арманит, маурежи). Сверено с английским оригиналом
 // (зеркало 5etools, bestiary-mm/vgm/mtf.json). Тексты свои. Квазит (ПО 1) живёт в companions.js. Поле `sub: 'demon'` — подвид:
-// по нему заклинания выбирают демонов среди исчадий. Сопротивление немагическому оружию и врождённые заклинания записаны
-// словами (ядро пока не спрашивает «удар магический?» и не ведёт врождённую магию существ). Русские названия — по dnd.su
+// по нему заклинания выбирают демонов среди исчадий. Врождённые заклинания — innate.js, у каждого своя плитка. Русские названия — по dnd.su
 // на память, сверить при включённом компьютере. Демоны от призыва враждебны всем (правило заклинаний: говорит мастер).
+
+import { innate } from './innate.js';
+
+const INNATE = {
+  babau: innate('babau', { ab: 'wis', dc: 11, mod: 1 }, { 0: ['darkness', 'dispel-magic', 'fear', 'heat-metal', 'levitate'] }),
+  barlgura: innate('barlgura', { ab: 'wis', dc: 13, mod: 2 }, { 1: ['entangle', 'phantasmal-force'], 2: ['disguise-self', 'invisibility'] }, { invisibility: 'только на себя; кончается, когда он атакует или накладывает заклинание' }),
+  glabrezu: innate('glabrezu', { ab: 'int', dc: 16, mod: 4 }, { 0: ['darkness', 'detect-magic', 'dispel-magic'], 1: ['confusion', 'fly', 'power-word-stun'] }),
+  yochlol: innate('yochlol', { ab: 'cha', dc: 14, mod: 2 }, { 0: ['detect-thoughts', 'web'], 1: ['dominate-person'] }),
+};
 
 const RES = ['cold', 'fire', 'elec'];
 const NONMAGIC = (/** @type {string} */ id) => ({ id, prop: { nm: {} }, n: 'Шкура исчадия', note: 'сопротивление дробящему, колющему и рубящему урону от немагического оружия (говорит мастер)' });
@@ -50,7 +58,7 @@ export const fiends = [
     }],
   },
   {
-    id: 'bulezau', n: 'Булезау', en: 'Bulezau', book: 'vgm', size: 'medium', type: 'fiend', sub: 'demon', align: 'ce',
+    id: 'bulezau', n: 'Булезау', en: 'Bulezau', book: 'mtf', size: 'medium', type: 'fiend', sub: 'demon', align: 'ce',
     ac: 14, acNote: 'природный доспех', hp: '7d8 + 21', hpAvg: 52, speed: { walk: 40 },
     ab: { str: 15, dex: 14, con: 17, int: 8, wis: 9, cha: 6 }, res: RES, imm: ['poi'], cimm: ['charmed', 'frightened', 'poisoned'],
     senses: { darkvision: 120, pp: 9 }, langs: ['abyssal'], cr: 3, xp: 700,
@@ -72,13 +80,16 @@ export const fiends = [
     senses: { darkvision: 120, pp: 15 }, langs: ['abyssal'], cr: 4, xp: 1100,
     traits: [
       NONMAGIC('babau-nonmagic'),
-      { id: 'babau-spells', n: 'Врождённая магия', note: 'мудрость, Сл 11, без компонентов: сколько угодно — тьма, развеивание магии, страх, раскалённый металл, левитация' },
+      ...INNATE.babau.traits,
     ],
     actions: [
-      { id: 'babau-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'babau-claw', n: 2 }], note: 'две рукопашные атаки; до или после них — Ослабляющий взгляд' },
+      { id: 'babau-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'babau-claw', n: 2 }, { a: 'babau-gaze', n: 1 }], note: 'две рукопашные атаки и до или после них Ослабляющий взгляд' },
+      { id: 'babau-multi-spear', n: 'Мультиатака копьём', cost: 'action', multi: [{ a: 'babau-spear', n: 2 }, { a: 'babau-gaze', n: 1 }], note: 'два удара копьём и Ослабляющий взгляд' },
+      { id: 'babau-multi-both', n: 'Мультиатака когтем и копьём', cost: 'action', multi: [{ a: 'babau-claw', n: 1 }, { a: 'babau-spear', n: 1 }, { a: 'babau-gaze', n: 1 }], note: 'коготь, копьё и Ослабляющий взгляд' },
       melee('babau-claw', 'Коготь', 6, [{ d: '1d8 + 4', t: 'slash' }]),
       melee('babau-spear', 'Копьё', 6, [{ d: '1d6 + 4', t: 'pierce' }], { note: 'двумя руками в ближнем бою 1к8 + 4; метание 20/60 футов' }),
       { id: 'babau-gaze', n: 'Ослабляющий взгляд', cost: 'action', range: 20, save: { ab: 'con', dc: 13 }, note: 'видимая цель в 20 футах спасается Телосложением: провал — на минуту наносит половину урона оружием, использующим Силу; повторяет спасбросок в конце каждого своего хода' },
+      ...INNATE.babau.actions,
     ],
   },
   {
@@ -92,9 +103,9 @@ export const fiends = [
       TELE('shadow-demon-telepathy'),
       { id: 'shadow-demon-incorporeal', n: 'Бестелесное движение', note: 'проходит сквозь существ и предметы, как через трудную местность; закончив ход внутри предмета, получает 1к10 силового урона' },
       { id: 'shadow-demon-light', n: 'Боязнь света', note: 'при ярком свете помеха на атаки и на Мудрость (Восприятие), если проверка полагается на зрение' },
-      { id: 'shadow-demon-stealth', n: 'Теневая скрытность', note: 'в тусклом свете или темноте прячется бонусным действием' },
     ],
     actions: [melee('shadow-demon-claws', 'Когти', 5, [{ d: '2d6 + 3', t: 'psy' }], { note: 'если у демона было преимущество на бросок атаки — 4к6 + 3 психической энергии' })],
+    bonus: [{ id: 'shadow-demon-stealth', n: 'Теневая скрытность', cost: 'bonus', note: 'только в тусклом свете или темноте: прячется (Засада) бонусным действием' }],
   },
   {
     id: 'barlgura', n: 'Барлгура', en: 'Barlgura', book: 'mm', size: 'large', type: 'fiend', sub: 'demon', align: 'ce',
@@ -105,12 +116,13 @@ export const fiends = [
       TELE('barlgura-telepathy'),
       { id: 'barlgura-reckless', n: 'Безрассудство', note: 'в начале своего хода может получить преимущество на все рукопашные атаки оружием в этом ходу, но атаки по нему до начала его следующего хода тоже с преимуществом' },
       { id: 'barlgura-leap', n: 'Прыжок с разбега', note: 'с разбега прыгает в длину на 40 футов и в высоту на 20' },
-      { id: 'barlgura-spells', n: 'Врождённая магия', note: 'мудрость, Сл 13, без компонентов: раз в день — западня и иллюзорная сила; дважды в день — маскировка и невидимость (только на себя)' },
+      ...INNATE.barlgura.traits,
     ],
     actions: [
       { id: 'barlgura-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'barlgura-bite', n: 1 }, { a: 'barlgura-fist', n: 2 }], note: 'укус и два удара кулаком' },
       melee('barlgura-bite', 'Укус', 7, [{ d: '2d6 + 4', t: 'pierce' }]),
       melee('barlgura-fist', 'Кулак', 7, [{ d: '1d10 + 4', t: 'blunt' }]),
+      ...INNATE.barlgura.actions,
     ],
   },
   {
@@ -205,12 +217,13 @@ export const fiends = [
       NONMAGIC('glabrezu-nonmagic'),
       TELE('glabrezu-telepathy'),
       MAGICRES('glabrezu-magic-res'),
-      { id: 'glabrezu-spells', n: 'Врождённая магия', note: 'интеллект, Сл 16, без компонентов: сколько угодно — тьма, обнаружение магии, развеивание магии; раз в день — смятение, полёт, слово силы «Оглушение»' },
+      ...INNATE.glabrezu.traits,
     ],
     actions: [
       { id: 'glabrezu-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'glabrezu-pincer', n: 2 }, { a: 'glabrezu-fist', n: 2 }], note: 'две клешни и два кулака; вместо двух кулаков — заклинание' },
       { ...melee('glabrezu-pincer', 'Клешня', 9, [{ d: '2d10 + 5', t: 'blunt' }], { reach: 10 }), cond: [{ id: 'grappled' }], note: 'Средний или меньше схвачен (освободиться Сл 15); каждая клешня держит одну цель' },
       melee('glabrezu-fist', 'Кулак', 9, [{ d: '2d4 + 2', t: 'blunt' }]),
+      ...INNATE.glabrezu.actions,
     ],
   },
   {
@@ -222,15 +235,16 @@ export const fiends = [
     traits: [
       NONMAGIC('yochlol-nonmagic'),
       TELE('yochlol-telepathy'),
-      { id: 'yochlol-shape', n: 'Оборотень', note: 'действием принимает облик, похожий на женщину-дроу или гигантского паука, или возвращается; числа те же; снаряжение не меняется' },
       MAGICRES('yochlol-magic-res'),
       { id: 'yochlol-climb', n: 'Паучье лазание', note: 'лазает по любым поверхностям без проверок' },
       { id: 'yochlol-web', n: 'Ходок по паутине', note: 'паутина его не стесняет' },
-      { id: 'yochlol-spells', n: 'Врождённая магия', note: 'харизма, Сл 14, без компонентов: сколько угодно — обнаружение мыслей, паутина; раз в день — подчинение личности' },
+      ...INNATE.yochlol.traits,
     ],
     actions: [
       { id: 'yochlol-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'yochlol-slam', n: 2 }], note: 'две рукопашные атаки' },
       melee('yochlol-slam', 'Удар (укус в облике паука)', 6, [{ d: '1d6 + 2', t: 'blunt' }, { d: '6d6', t: 'poi', apart: true }], { reach: 10, note: 'досягаемость 10 футов в облике демона, 5 в облике паука; в облике паука урон колющий' }),
+      { id: 'yochlol-shape', n: 'Перевёртыш', cost: 'action', note: 'принимает облик, похожий на женщину-дроу или гигантского паука, или возвращается в свой; числа те же; снаряжение не меняется' },
+      ...INNATE.yochlol.actions,
       { id: 'yochlol-mist', n: 'Облик тумана', cost: 'action', note: 'превращается в ядовитый туман (полёт 30, парит, проходит всюду, где не герметично; недееспособен, не говорит; преимущество на спасброски Силы, Ловкости, Телосложения; неуязвим к немагическому урону) или возвращается; войдя в пространство существа, отравляет его: спасбросок Телосложения Сл 14 в начале его хода' },
     ],
   },

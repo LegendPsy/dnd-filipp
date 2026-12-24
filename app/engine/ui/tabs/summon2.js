@@ -299,7 +299,7 @@ function fieldsOf(ctx, x) {
   const thing = s.noHarm || s.noCheck;
   if (by.action.length || !thing) {
     const f = costField(ctx, x, 'action', by.action);
-    const cap = multiCap(s.multi?.list, multiName(s));
+    const cap = multiCap(s.multis?.map((/** @type {any} */ m) => m.list), multiName(s));
     if (cap) f.insertBefore(cap, f.querySelector('.ft-grid'));
     if (!thing) f.append(basicRow(ctx, x));
     out.push(f);
@@ -322,7 +322,7 @@ function noteTile(ctx, x, n, gist, a, go) {
 }
 
 /** Чем он ударит уходящего врага: атаки вблизи. Фамильяр не атакует, под седлом ходит ваш ход. @param {any} s @returns {any[]} */
-const oppAttacks = (s) => (s.noHarm || s.noCheck || s.kind === 'familiar' || s.ride ? [] : (s.attacks || []).filter((/** @type {any} */ a) => a.range === 'melee' && (a.cost ?? 'action') === 'action'));
+const oppAttacks = (s) => (s.noHarm || s.noCheck || s.kind === 'familiar' || s.ride ? [] : (s.attacks || []).filter((/** @type {any} */ a) => a.range === 'melee' && !a.recharge && (a.cost ?? 'action') === 'action'));
 
 /** Особенности: работают сами, поэтому не плитки дел, а пунктир с текстом. @param {any} ctx @param {Being} x @param {HTMLElement[]} auto */
 function traitField(ctx, x, auto) {
@@ -646,15 +646,17 @@ function doSheet(ctx, uid, key, note, react = false) {
     title: react ? 'Провоцированная атака' : a.n, sub: [react ? a.n : '', x.name, COST_WORDS[cost] || (cost === 'auto' ? 'срабатывает само' : '')].filter(Boolean).join(' · '),
     body: (box) => {
       if (note) box.append(el('p', 'ft-note', note));
+      const save = a.save ? `спасбросок ${abWord(a.save.ab)}, Сл ${a.save.dc}${a.save.half ? ', при успехе половина' : ''}` : '';
+      const stock = [a.left !== undefined ? leftOf(a.left) : '', a.recharge ? (a.recharge.ready ? `перезарядка ${a.recharge.at}–6` : `ждёт перезарядки ${a.recharge.at}–6`) : ''];
       const facts = a.with !== undefined
-        ? [a.hit === null || a.hit === undefined ? '' : `${signed(a.hit)} к попаданию`, a.feet ? `${a.range === 'melee' ? 'досягаемость' : 'дальность'} ${a.feet} футов` : '', dmgLine(a.dmg)]
-        : [a.save ? `спасбросок ${abWord(a.save.ab)}, Сл ${a.save.dc}${a.save.half ? ', при успехе половина' : ''}` : '', a.dmg ? dmgLine(a.dmg) : '', a.heal ? `лечит ${dice(a.heal)}` : '',
-          a.thp ? `временные хиты ${dice(a.thp)}` : '', a.left !== undefined ? leftOf(a.left) : '', a.recharge ? (a.recharge.ready ? `перезарядка ${a.recharge.at}–6` : `ждёт перезарядки ${a.recharge.at}–6`) : ''];
+        ? [a.hit === null || a.hit === undefined ? '' : `${signed(a.hit)} к попаданию`, a.feet ? `${a.range === 'melee' ? 'досягаемость' : 'дальность'} ${a.feet} футов` : '', dmgLine(a.dmg), save, ...stock]
+        : [save, a.dmg ? dmgLine(a.dmg) : '', a.heal ? `лечит ${dice(a.heal)}` : '',
+          a.thp ? `временные хиты ${dice(a.thp)}` : '', ...stock];
       const line = facts.filter(Boolean).join(' · ');
       if (line) box.append(el('p', 'drawer-text', cap(line)));
       if (a.note) say(box, cap(a.note));
       // одна атака за действие (дух зверя из ячейки 2 круга) — говорить нечего
-      const many = a.with !== undefined && a.inMulti && !react ? multiCap(s.multi.list, multiName(s)) : null;
+      const many = a.with !== undefined && a.inMulti && !react ? multiCap(s.multis.map((/** @type {any} */ m) => m.list).filter((/** @type {any[]} */ l) => l.some((m) => m.a === a.with)), multiName(s)) : null;
       if (many) box.append(el('p', 'drawer-foot', `${many.textContent}. Каждая атака бросается отдельно.`));
       const flow = el('div', 'ft-flow');
       if (a.with !== undefined) {

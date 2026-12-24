@@ -60,6 +60,8 @@ export function attackCost(hero, rules, a) {
   }
   // вторая рука в бою двумя оружиями — бонусное действие
   if (a.kind === 'weapon' && a.hand === 'off') return 'bonus';
+  // удар чужого тела бонусным действием (укус после «Прыжка на добычу»)
+  if (a.kind === 'creature') return a.cost || 'action';
   if (a.kind !== 'spell') return 'action';
   return rules.spells.get(a.with)?.time || 'action';
 }
