@@ -1,9 +1,9 @@
-// ВРАГИ И ЗЕМЛИ следопыта: своя кнопка внизу «Персонажа» и окно (показ одобрен Алексеем 2026-12-24). Отметил, кого ищешь
+// ВРАГИ И ЗЕМЛИ следопыта: плитка на полке запасов «Персонажа» и окно (показ одобрен Алексеем 2026-12-24). Отметил, кого ищешь
 // и где ты, — видно, каким броскам это помогает и насколько; нажатие бросает уже с этим. Что меняется, считает ядро
 // (rollInfo с ответами yes), здесь только сравнение «было и стало». Смысл и знаки — ui/foes-lands.js.
 import { el, btn, sayMarked } from './parts.js';
 import { rollTile } from '../kit.js';
-import { ownFootBtn, moreBtn } from '../buttons.js';
+import { moreBtn } from '../buttons.js';
 import { partHead } from '../heads.js';
 import { signed } from '../words.js';
 import { beingGlyph } from '../being-signs.js';
@@ -15,14 +15,15 @@ import { foesOf, foesName, landGlyph, landIn, low } from '../foes-lands.js';
 /** Рисунок узлом. @param {string} html */
 const pic = (html) => { const s = el('span'); s.innerHTML = html; return /** @type {Element} */ (s.firstElementChild); };
 
-/** Кнопка в свободном месте внизу «Персонажа»; врагов и земель нет — нет и кнопки. @param {any} ctx */
-export function foeBtn(ctx) {
+/**
+ * Плитка на полке запасов «Персонажа» (character2.js): имя и знаки того, что внутри; врагов и земель нет — нет и плитки.
+ * @param {any} ctx @returns {import('./character2.js').Stock | null}
+ */
+export function foeStock(ctx) {
   const x = foesOf(ctx.sheet);
   if (!x) return null;
   const signs = [...x.e.map((y) => pic(beingGlyph('', y.k))), ...(x.e.length && x.t.length ? [el('i')] : []), ...x.t.map((y) => pic(landGlyph(y.k)))];
-  const b = ownFootBtn('foot-foes', foesName(x), signs, () => foeSheet(ctx), `${foesName(x)}: ${[...x.e, ...x.t].map((y) => y.n).join(', ')}. Открыть`);
-  b.classList.toggle('is-many', signs.length > 6);
-  return b;
+  return { id: 'foes', n: foesName(x), left: 1, max: 1, signs, say: `${foesName(x)}: ${[...x.e, ...x.t].map((y) => y.n).join(', ')}. Открыть`, open: (c = ctx) => foeSheet(c) };
 }
 
 const TRAVEL = ['Отряд не вязнет в трудных местах', 'Отряд не заблудится, разве что собьёт магия', 'Вы замечаете опасность, даже когда заняты другим', 'В одиночку крадётесь обычным шагом', 'Еды находите вдвое больше', 'По следам узнаёте, сколько их, какие и когда прошли'];

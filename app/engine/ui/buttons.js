@@ -115,19 +115,3 @@ export function footBtn(cls, icon, name, tap, on = '') {
   b.append(icon, t, span('foot-more', '›'));
   return b;
 }
-
-/**
- * Своя кнопка героя в нижнем ряду «Персонажа» (третье место): имя, под ним знаки того, что внутри.
- * @param {string} cls имя кнопки @param {string} name @param {Node[]} signs @param {() => void} tap @param {string} say вся кнопка словами
- */
-export function ownFootBtn(cls, name, signs, tap, say) {
-  const b = word(`foot-b foot-own ${cls}`, '', tap);
-  const n = document.createElement('span'), s = document.createElement('span');
-  n.className = 'foot-own-n';
-  n.textContent = name;
-  s.className = 'foot-own-s';
-  s.append(...signs);
-  b.append(n, s);
-  b.setAttribute('aria-label', say);
-  return b;
-}
