@@ -268,8 +268,9 @@ export function profList(ctx) {
   /** @param {string[]} xs @returns {{v: string, unit?: string}} */
   const count = (xs) => (xs.length ? { v: `${xs.length}`, unit: plural(xs.length, 'вид', 'вида', 'видов') } : { v: 'Нет' });
   // всё простое и ещё несколько видов: считаем и простые виды из книги правил, чтобы число было честным
-  const simple = weapons.includes('simple') && weapons.length > 1
-    ? [...ctx.rules.items.values()].filter((/** @type {any} */ it) => it.cat === 'weapon' && it.weapon?.cat === 'simple' && it.book === 'phb').map((/** @type {any} */ it) => it.id) : [];
+  /** @type {any[]} */
+  const all = weapons.includes('simple') && weapons.length > 1 ? [...ctx.rules.items.values()] : []; // закон находки: здесь только счёт, самих вещей не видно
+  const simple = all.filter((it) => it.cat === 'weapon' && it.weapon?.cat === 'simple' && it.book === 'phb').map((it) => it.id);
   const w = weapons.includes('martial') && weapons.includes('simple') ? { v: 'Всё' }
     : weapons.includes('simple') && !simple.length ? { v: 'Простое' }
       : count([...new Set([...simple, ...weapons.filter((/** @type {string} */ x) => x !== 'simple')])]);
