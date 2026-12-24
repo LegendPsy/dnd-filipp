@@ -292,7 +292,7 @@ export function foeDown(c, cmd) {
     }
 }
 function setDown(c, f, up) {
-    var _a, _b;
+    var _a;
     c.st.foes = foesOf(c.st).map((x) => {
         if (x.id !== f.id)
             return x;
@@ -310,7 +310,7 @@ function setDown(c, f, up) {
             endAct(c, a);
             ended.push(a.id);
         }
-        else if ((_b = eff.foe) === null || _b === void 0 ? void 0 : _b.move)
+        else if (moveCost(c.sheet(), eff))
             move.push(a.id);
     }
     c.out.down = { foe: f.id, ...(ended.length ? { ended } : {}), ...(move.length ? { move } : {}) };
@@ -388,25 +388,30 @@ export function foeOff(c, cmd) {
     c.emit('foe.off', { foe: f.id });
     c.dirty();
 }
+export function moveCost(sheet, eff) {
+    var _a, _b, _c, _e;
+    return ((_a = eff === null || eff === void 0 ? void 0 : eff.foe) === null || _a === void 0 ? void 0 : _a.at) !== undefined && ((_c = (_b = sheet === null || sheet === void 0 ? void 0 : sheet.levels) === null || _b === void 0 ? void 0 : _b.warlock) !== null && _c !== void 0 ? _c : 0) < eff.foe.at ? undefined : (_e = eff === null || eff === void 0 ? void 0 : eff.foe) === null || _e === void 0 ? void 0 : _e.move;
+}
 export function markMove(c, cmd) {
-    var _a, _b;
+    var _a;
     const st = c.st;
     const a = (st.act || []).find((x) => { var _a; return x.id === cmd.id && ((_a = x.opts) === null || _a === void 0 ? void 0 : _a.foe); });
     if (!a)
         c.no('none', 'Такой метки на цели нет');
     const eff = ((_a = actRec(c.rules, a)) === null || _a === void 0 ? void 0 : _a.eff) || {};
     const name = markName(c, a);
-    if (!((_b = eff.foe) === null || _b === void 0 ? void 0 : _b.move))
+    const cost = moveCost(c.sheet(), eff);
+    if (!cost)
         c.no('no-move', `«${name}» на другую цель не переносится`);
     const was = foesOf(st).find((x) => x.id === a.opts.foe);
     if (was && !was.down)
         c.no('foe-up', `Перенести «${name}» можно, когда у «${was.n}» 0 хитов. Отметьте, что цель упала`, { go: 'foe.down' });
-    if (c.fight && st.turn.me && a.opts.r === st.turn.round)
+    if (cost !== 'free' && c.fight && st.turn.me && a.opts.r === st.turn.round)
         c.no('same-turn', `«${name}» переносится в следующий свой ход`, { go: 'turn.end' });
     const foe = pickFoe(c, cmd.foe);
     if (foe === a.opts.foe)
         c.no('same', 'Метка уже на этой цели');
-    c.spend(eff.foe.move);
+    c.spend(cost);
     st.act = st.act.map((x) => (x === a ? { ...x, opts: { ...x.opts, foe, ...(c.fight ? { r: st.turn.round } : {}) } } : x));
     c.emit('mark', { id: a.id, foe });
     c.out.mark = { id: a.id, foe };

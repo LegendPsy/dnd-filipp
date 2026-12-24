@@ -38,9 +38,9 @@ export const schoolOfConjuration = {
         },
         {
             id: 'benign-transposition', n: 'Безопасное перемещение', en: 'Benign Transposition',
-            acts: [{ id: 'benign-transposition', n: 'Безопасное перемещение', cost: 'action', range: 30, tags: ['teleport'], use: { n: 1, on: 'long' }, note: 'возвращается и после заклинания вызова 1 круга и выше' }],
+            acts: [{ id: 'benign-transposition', n: 'Безопасное перемещение', cost: 'action', range: 30, tags: ['teleport'], use: { n: 1, on: 'long', cast: 'school:conjuration & lvl:1' }, note: 'возвращается и после заклинания вызова 1 круга и выше' }],
         },
-        { id: 'focused-conjuration', n: 'Фокусированный вызов', en: 'Focused Conjuration', note: 'концентрацию на заклинании вызова урон не прерывает' },
+        { id: 'focused-conjuration', n: 'Фокусированный вызов', en: 'Focused Conjuration', mods: [{ k: 'conc.keep', if: 'school:conjuration' }], note: 'концентрацию на заклинании вызова урон не прерывает' },
         { id: 'durable-summons', n: 'Надёжный призыв', en: 'Durable Summons', note: 'призванное заклинанием вызова существо получает 30 временных хитов' },
     ],
 };
@@ -54,20 +54,27 @@ export const schoolOfDivination = {
             res: [{ id: 'portent', n: 'Знамения', max: 'step(clvl, 2:2, 14:3)', on: 'long' }],
             acts: [
                 { id: 'portent-roll', n: 'Бросить знамения', cost: 'free', when: 'rest-long', hook: 'portent', note: 'после продолжительного отдыха; прежние числа пропадают' },
-                { id: 'portent', n: 'Знамение', cost: 'free', when: 'other-roll', hook: 'portent', note: 'до броска, раз в ход; бросок атаки, спасбросок или проверка — свои или видимого существа' },
-                { id: 'portent-self', n: 'Знамение', cost: 'free', hook: 'portent', eff: { dur: 'inst', mods: [{ k: 'fate.d20' }] }, note: 'до своего броска: к20 следующей атаки, проверки или спасброска заменяется выбранным числом знамения' },
+                { id: 'portent', n: 'Знамение', cost: 'free', when: 'other-roll', turnOnce: 'portent', hook: 'portent', note: 'до броска, раз в ход; бросок атаки, спасбросок или проверка — свои или видимого существа' },
+                { id: 'portent-self', n: 'Знамение', cost: 'free', turnOnce: 'portent', hook: 'portent', eff: { dur: 'inst', mods: [{ k: 'fate.d20' }] }, note: 'до своего броска: к20 следующей атаки, проверки или спасброска заменяется выбранным числом знамения' },
             ],
         },
-        { id: 'expert-divination', n: 'Эксперт прорицания', en: 'Expert Divination', note: 'после прорицания 2+ круга ячейкой вернуть потраченную ячейку ниже его круга, не выше 5 (slot.set)' },
+        { id: 'expert-divination', n: 'Эксперт прорицания', en: 'Expert Divination', acts: [{ id: 'expert-divination', n: 'Эксперт прорицания', cost: 'free', when: 'cast', if: 'school:divination & lvl:2', hook: 'divination-slot', note: 'после прорицания 2 круга и выше ячейкой: вернуть потраченную ячейку ниже его круга, не выше 5' }] },
         {
             id: 'the-third-eye', n: 'Третий глаз', en: 'The Third Eye',
             acts: [{
                     id: 'the-third-eye', n: 'Третий глаз', cost: 'action', use: { n: 1, on: 'short' },
-                    eff: { id: 'the-third-eye', dur: 'special', end: ['rest-short', 'rest-long'] },
-                    note: 'одно на выбор: тёмное зрение 60 футов, эфирное зрение 60 футов, читать любой язык, видеть невидимое в 10 футах; кончается и от недееспособности',
+                    eff: { id: 'the-third-eye', dur: 'special', end: ['rest-short', 'rest-long', 'incapacitated'], ask: 'какое зрение?',
+                        pick: [
+                            { id: 'dark', n: 'Тёмное зрение 60 футов', mods: [{ k: 'sense.darkvision', v: 60 }] },
+                            { id: 'ethereal', n: 'Видеть Эфирный план в 60 футах' },
+                            { id: 'read', n: 'Читать любой язык' },
+                            { id: 'unseen', n: 'Видеть невидимое в 10 футах' },
+                        ],
+                    },
+                    note: 'одно на выбор: тёмное зрение 60 футов, эфирное зрение 60 футов, читать любой язык, видеть невидимое в 10 футах',
                 }],
         },
-        { id: 'greater-portent', n: 'Великое знамение', en: 'Greater Portent', note: 'знамений три (ресурс portent)' },
+        { id: 'greater-portent', n: 'Великое знамение', en: 'Greater Portent', note: 'знамений три' },
     ],
 };
 export const schoolOfEnchantment = {
@@ -170,7 +177,7 @@ export const schoolOfTransmutation = {
         {
             id: 'transmuters-stone', n: 'Камень преобразования', en: "Transmuter's Stone",
             choose: [{ id: 'transmuters-stone', n: 'Свойство камня', from: { opts: STONE }, swap: 'level' }],
-            note: 'действует у того, у кого камень; сменить свойство можно после заклинания преобразования 1+ круга (ядро пока меняет выбор только с уровнем)',
+            note: 'действует у того, у кого камень; сменить свойство можно после заклинания преобразования 1+ круга; в приложении оно меняется при повышении уровня',
         },
         {
             id: 'shapechanger', n: 'Перевёртыш', en: 'Shapechanger',

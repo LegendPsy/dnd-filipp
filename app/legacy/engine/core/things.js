@@ -434,10 +434,11 @@ export function resSet(c, cmd) {
     if (cmd.used < 0 || cmd.used > r.max)
         c.no('bad', `Потрачено от 0 до ${r.max}`);
     const st = c.st;
-    const was = ((_a = st.res) === null || _a === void 0 ? void 0 : _a[cmd.res]) || 0;
+    const was = r.gain ? r.used : ((_a = st.res) === null || _a === void 0 ? void 0 : _a[cmd.res]) || 0;
     st.res = { ...(st.res || {}) };
-    if (cmd.used)
-        st.res[cmd.res] = cmd.used;
+    const next = r.gain ? cmd.used - r.max : cmd.used;
+    if (next)
+        st.res[cmd.res] = next;
     else
         delete st.res[cmd.res];
     if (cmd.used > was)

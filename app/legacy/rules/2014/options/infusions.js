@@ -139,6 +139,6 @@ const REPLICA = [
 const replicas = REPLICA.flatMap(([lvl, list]) => list.map(([id, n, en, att]) => inf(`replicate-${id}`, `Копия: ${n}`, `Replicate Magic Item: ${en}`, {
     ...(lvl > 2 ? { lvl } : {}),
     acts: [noSelf(infuse(`replicate-${id}`, n, undefined, att ? 'по описанию вещи, с настройкой' : 'по описанию вещи'))],
-    note: `вещь «${n}» (${en}) — её свойства ждут тредов волшебных вещей${att ? '; нужна настройка' : ''}${['ventilating-lungs', 'arcane-propulsion-arm'].includes(id) ? '; описание — «Эберрон: Восстание после Последней войны», глава 5' : ''}`,
+    note: `вещь «${n}» (${en}) — её свойства в карточке вещи${att ? '; нужна настройка' : ''}${['ventilating-lungs', 'arcane-propulsion-arm'].includes(id) ? '; описание — «Эберрон: Восстание после Последней войны», глава 5' : ''}`,
 })));
 export const infusions = [...base, ...replicas];

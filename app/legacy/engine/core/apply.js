@@ -294,6 +294,8 @@ export function apply(hero, cmd, rulesIn, env = {}) {
     const c = new Ctx(hero, rules, env);
     try {
         run(c, cmd);
+        if (c.harm && !cmd.t.startsWith('sum'))
+            life.endOn(c, 'harm');
         time.prepTidy(c, cmd);
         life.concTidy(c);
         foes.foesTidy(c, hero.state);

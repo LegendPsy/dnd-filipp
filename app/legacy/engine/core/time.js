@@ -49,13 +49,30 @@ export function tick(c, s) {
     c.dirty();
 }
 export function recharge(c, when) {
-    var _a, _b, _c, _d, _e, _f, _g;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m;
     const sh = c.sheet();
     const st = c.st;
     st.res = st.res || {};
     for (const r of Object.values(sh.res)) {
         const on = Array.isArray(r.on) ? r.on : [r.on];
         const used = st.res[r.id] || 0;
+        if (r.gain) {
+            const empty = r.left <= 0;
+            let n = when.includes('long') && empty ? Math.min(r.max, (_b = (_a = r.back) === null || _a === void 0 ? void 0 : _a['long-empty']) !== null && _b !== void 0 ? _b : 0) : 0;
+            if (when.includes('short') && empty)
+                n = Math.max(n, Math.min(r.max, (_d = (_c = r.back) === null || _c === void 0 ? void 0 : _c['short-empty']) !== null && _d !== void 0 ? _d : 0));
+            const set = when.includes('long') ? (_e = r.back) === null || _e === void 0 ? void 0 : _e['long-set'] : undefined;
+            if (set !== undefined) {
+                st.res[r.id] = -Math.min(r.max, set);
+                if (r.left < set)
+                    c.emit('res.gain', { res: r.id, n: set - r.left });
+            }
+            else if (n > 0) {
+                st.res[r.id] = -n;
+                c.emit('res.gain', { res: r.id, n });
+            }
+            continue;
+        }
         if (!used)
             continue;
         let back = 0;
@@ -63,11 +80,11 @@ export function recharge(c, when) {
             back = r.roll ? Math.min(used, c.dice(String(r.roll), { kind: 'charges', of: r.id }).total) : used;
         else
             for (const w of when)
-                back = Math.max(back, Math.min(used, (_b = (_a = r.back) === null || _a === void 0 ? void 0 : _a[w]) !== null && _b !== void 0 ? _b : 0));
+                back = Math.max(back, Math.min(used, (_g = (_f = r.back) === null || _f === void 0 ? void 0 : _f[w]) !== null && _g !== void 0 ? _g : 0));
         if (when.includes('init') && r.left <= 0)
-            back = Math.max(back, Math.min(used, (_d = (_c = r.back) === null || _c === void 0 ? void 0 : _c['init-empty']) !== null && _d !== void 0 ? _d : 0));
+            back = Math.max(back, Math.min(used, (_j = (_h = r.back) === null || _h === void 0 ? void 0 : _h['init-empty']) !== null && _j !== void 0 ? _j : 0));
         if (when.includes('short') && r.left <= 0)
-            back = Math.max(back, Math.min(used, (_f = (_e = r.back) === null || _e === void 0 ? void 0 : _e['short-empty']) !== null && _f !== void 0 ? _f : 0));
+            back = Math.max(back, Math.min(used, (_l = (_k = r.back) === null || _k === void 0 ? void 0 : _k['short-empty']) !== null && _l !== void 0 ? _l : 0));
         if (back <= 0)
             continue;
         const left = used - back;
@@ -77,7 +94,7 @@ export function recharge(c, when) {
             delete st.res[r.id];
         c.emit('res.gain', { res: r.id, n: back });
     }
-    if (((_g = st.form) === null || _g === void 0 ? void 0 : _g.rc) && when.includes('short'))
+    if (((_m = st.form) === null || _m === void 0 ? void 0 : _m.rc) && when.includes('short'))
         delete st.form.rc;
     summonsRecharge(c, when);
     c.dirty();
@@ -192,6 +209,7 @@ export function turnEnd(c) {
     delete st.shot;
     delete st.blow;
     endOn(c, 'turn-end');
+    recharge(c, ['each-turn']);
     for (const a of [...(st.act || [])])
         if (a.left === 'next-turn-end' && round > ((_c = (_b = a.opts) === null || _b === void 0 ? void 0 : _b.r) !== null && _c !== void 0 ? _c : -1))
             endAct(c, a);

@@ -25,7 +25,7 @@ export const AFTER_ROLL = new Set(['add-to-roll', 'lucky', 'roll-pass', 'roll-tw
 const OWN_ATTACK = (t) => t === 'my-hit' || t === 'attack' || t === 'miss';
 export const AFTER_ROLLED = (t) => t === 'my-dmg' || t === 'my-heal';
 export function offers(hero, ev, rulesIn) {
-    var _a, _b, _c, _d, _e, _f;
+    var _a, _b, _c, _d, _e, _f, _g;
     const rules = rulesOf(rulesIn);
     const base = new Ctx(hero, rules, { src: () => 0 });
     const sh = base.sheet();
@@ -131,6 +131,8 @@ export function offers(hero, ev, rulesIn) {
             opts.foe = foe;
         if (AFTER_ROLL.has(raw.hook) && ev.roll)
             opts.roll = ev.roll;
+        if (raw.hook === 'divination-slot' && castRec)
+            opts.lvl = Math.max(castRec.lvl, (_e = ev.slot) !== null && _e !== void 0 ? _e : 0);
         if (after)
             Object.assign(opts, afterOpts(raw, ev, rolled));
         const paySlot = (raw.pay || []).find((p) => p.slot !== undefined);
@@ -147,7 +149,7 @@ export function offers(hero, ev, rulesIn) {
             o.can = false;
             o.no = { code: 'nothing', n: 'Все кости лечения выпали не ниже среднего: перебрасывать нечего' };
         }
-        else if (paySlot && !((_e = o.slots) === null || _e === void 0 ? void 0 : _e.length)) {
+        else if (paySlot && !((_f = o.slots) === null || _f === void 0 ? void 0 : _f.length)) {
             o.can = false;
             o.no = { code: 'no-slot', n: 'Ячейки кончились. Они вернутся после продолжительного отдыха', go: 'rest.long' };
         }
@@ -178,7 +180,7 @@ export function offers(hero, ev, rulesIn) {
         if (!rec || !whenFits(rec, trig))
             continue;
         spellSeen.add(s.id);
-        const o = { id: s.id, kind: 'spell', n: rec.n, cost: (_f = s.time) !== null && _f !== void 0 ? _f : rec.time, can: true };
+        const o = { id: s.id, kind: 'spell', n: rec.n, cost: (_g = s.time) !== null && _g !== void 0 ? _g : rec.time, can: true };
         const srow = sh.attacks.find((a) => a.kind === 'spell' && a.with === s.id);
         if (srow === null || srow === void 0 ? void 0 : srow.dmg)
             o.dmg = [{ d: srow.dmg, t: srow.t }];

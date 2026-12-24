@@ -52,6 +52,9 @@ export function concCheck(c, dmg, cmd) {
     const st = c.st;
     if (!st.conc || dmg <= 0)
         return;
+    const sp = c.rules.spells.get(st.conc.id);
+    if (sp && c.sheet().changes.get('conc.keep', { spell: true, spellId: sp.id, school: sp.school }, c.sheet().hpOk).length)
+        return;
     concRoll(c, Math.max(10, Math.floor(dmg / 2)), cmd);
 }
 export function concAsk(c, cmd) {
@@ -137,6 +140,10 @@ export function damage(c, cmd) {
     if (n > 0 && plus)
         n = Math.max(0, n + plus);
     let res;
+    const resHit = c.resHit;
+    c.resHit = false;
+    if (!type && resHit)
+        n = Math.floor(n / 2);
     if (type) {
         const form = sh.form && !sh.form.missing ? sh.form : null;
         const ask = askDefense(c, sh, cmd);
@@ -146,7 +153,7 @@ export function damage(c, cmd) {
             res = 'imm';
         }
         else {
-            if (has('res')) {
+            if (resHit || has('res')) {
                 n = Math.floor(n / 2);
                 res = 'res';
             }
@@ -192,14 +199,15 @@ export function damage(c, cmd) {
     if (st.hp.cur > 0)
         concCheck(c, n, cmd);
 }
+export const HALVES = new Set(['half-dmg', 'res-dmg']);
 function halved(c, sh, cmd) {
-    var _a, _b, _c;
+    var _a, _b, _c, _d;
     let n = cmd.n;
     const acts = (f) => sh.acts.filter((a) => { var _a; return a.ok !== false && f(((_a = c.rules.acts.get(a.id)) === null || _a === void 0 ? void 0 : _a.a) || a); });
     if (cmd.dex !== undefined) {
         if (cmd.dex !== 'ok' && cmd.dex !== 'fail')
             c.no('bad', 'Отметьте, спасся ли герой: спасбросок Ловкости успешен или провален');
-        if (cmd.dodge)
+        if (cmd.dodge && cmd.by === undefined)
             c.no('bad', 'Невероятное уклонение — от атаки, а не от спасброска');
         const half = (raw) => ([]).concat(raw.when).includes('half-save');
         const evade = acts((raw) => half(raw) && raw.cost === 'auto')[0];
@@ -218,12 +226,26 @@ function halved(c, sh, cmd) {
             n = Math.floor(n / 2);
     }
     if (cmd.dodge) {
-        const a = acts((raw) => raw.hook === 'half-dmg')[0];
+        const a = acts((raw) => HALVES.has(raw.hook) && (cmd.by === undefined || raw.id === cmd.by))[0];
         if (!a)
             c.no('none', 'У героя нет умения, которое делит урон атаки');
-        c.spend((((_c = c.rules.acts.get(a.id)) === null || _c === void 0 ? void 0 : _c.a) || a).cost);
+        const raw = ((_c = c.rules.acts.get(a.id)) === null || _c === void 0 ? void 0 : _c.a) || a;
+        if (raw.use) {
+            const r = sh.res[raw.id];
+            if (!r || r.left <= 0)
+                c.no('used', `«${raw.n}» уже использовано: вернётся после отдыха`, { go: 'rest.long' });
+        }
+        c.spend(raw.cost);
+        if (raw.use) {
+            c.st.res = { ...(c.st.res || {}), [raw.id]: (((_d = c.st.res) === null || _d === void 0 ? void 0 : _d[raw.id]) || 0) + 1 };
+            c.emit('res.spend', { res: raw.id, n: 1 });
+            c.dirty();
+        }
         c.emit('use', { act: a.id });
-        n = Math.floor(n / 2);
+        if (raw.hook === 'half-dmg')
+            n = Math.floor(n / 2);
+        else
+            c.resHit = true;
     }
     return n;
 }
@@ -620,7 +642,7 @@ export function stand(c) {
         c.emit('cost', { what: 'move' });
     condAfter(c, before);
 }
-function exhTo(c, to) {
+export function exhTo(c, to) {
     const st = c.st;
     const ex = c.rules.play.exhaustion;
     const n = Math.max(0, Math.min(ex.max, to));

@@ -509,8 +509,10 @@ function costs(r, path, list, ctx) {
     list.forEach((c, i) => cost(r, `${path}[${i}]`, c, ctx));
 }
 function uses(r, path, u, ctx) {
-    if (!shape(r, path, u, ['n', 'on'], []))
+    if (!shape(r, path, u, ['n', 'on'], ['cast']))
         return;
+    if (u.cast !== undefined)
+        cond(r, path + '.cast', u.cast, ctx);
     num(r, path + '.n', u.n, ctx, { dice: false });
     recharge(r, path + '.on', u.on);
 }
@@ -601,9 +603,11 @@ function effect(r, path, e, ctx) {
             r.add(path + '.cap.tag', 'слово предела должно быть и в tags самого эффекта');
         num(r, path + '.cap.n', e.cap.n, ctx, { dice: false });
     }
-    if (e.foe !== undefined && shape(r, path + '.foe', e.foe, [], ['move', 'end'])) {
+    if (e.foe !== undefined && shape(r, path + '.foe', e.foe, [], ['move', 'at', 'end'])) {
         if (e.foe.move !== undefined)
             oneOf(r, path + '.foe.move', e.foe.move, D.TIMES, 'цена хода');
+        if (e.foe.at !== undefined && !(isInt(e.foe.at) && e.foe.move !== undefined))
+            r.add(path + '.foe.at', 'уровень, вместе с move');
         if (e.foe.end !== undefined && e.foe.end !== 'down')
             r.add(path + '.foe.end', "только 'down'");
     }
@@ -873,12 +877,16 @@ function doPart(r, path, o, ctx) {
     if (o.hook !== undefined)
         oneOf(r, path + '.hook', o.hook, D.HOOKS, 'особая механика (dict.HOOKS)');
 }
-const ACT_FIELDS = ['id', 'n', 'bare', 'as', 'cost', 'when', 'at', 'pay', 'payAlt', 'use', 'if', 'combo', 'advReroll', 'recharge', 'multi', 'till', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'table', 'noConc', 'spellDur', 'anyRoll', 'kinds', 'upTo', 'critAt', ...DO_FIELDS, ...ATK_ROW_FIELDS];
+const ACT_FIELDS = ['id', 'n', 'bare', 'as', 'cost', 'when', 'at', 'pay', 'payAlt', 'use', 'if', 'combo', 'advReroll', 'recharge', 'multi', 'till', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'exh', 'turnOnce', 'table', 'noConc', 'spellDur', 'anyRoll', 'kinds', 'upTo', 'critAt', ...DO_FIELDS, ...ATK_ROW_FIELDS];
 export const GRANT_ONLY = ['unarmed', 'weapon', 'melee', 'melee-weapon', 'ranged-weapon', 'thrown'];
 function act(r, path, a, ctx) {
     var _a, _b;
     if (!shape(r, path, a, ['id', 'cost'], ACT_FIELDS))
         return;
+    if (a.turnOnce !== undefined && !(typeof a.turnOnce === 'string' && a.turnOnce))
+        r.add(path + '.turnOnce', 'имя счёта «раз в ход»');
+    if (a.exh !== undefined && !(isInt(a.exh) && a.exh > 0 && a.exh < 6))
+        r.add(path + '.exh', 'целое 1–5');
     if (a.healMin !== undefined && !(Number.isInteger(a.healMin) && a.heal !== undefined))
         r.add(`${path}.healMin`, 'целое, только вместе с heal');
     if (a.check !== undefined && shape(r, path + '.check', a.check, ['skill'], ['vs', 'adv', 'dc'])) {
@@ -1301,8 +1309,10 @@ function feature(r, path, f, ctx, want = {}) {
     if (f.res !== undefined) {
         f.res.forEach((x, i) => {
             const p = `${path}.res[${i}]`;
-            if (!shape(r, p, x, ['id', 'n', 'max', 'on'], ['die', 'share', 'roll']))
+            if (!shape(r, p, x, ['id', 'n', 'max', 'on'], ['die', 'share', 'roll', 'gain']))
                 return;
+            if (x.gain !== undefined && x.gain !== true)
+                r.add(p + '.gain', 'только true');
             if (x.share !== undefined && x.share !== true)
                 r.add(p + '.share', 'только true');
             if (!ID.test(x.id))

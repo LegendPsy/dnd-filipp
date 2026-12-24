@@ -14,7 +14,7 @@ export const archfey = {
         },
         {
             id: 'misty-escape', n: 'Туманный побег', en: 'Misty Escape',
-            acts: [{ id: 'misty-escape', n: 'Туманный побег', cost: 'reaction', when: 'damage', use: SHORT, eff: { id: 'misty-escape', dur: 'special', end: 'turn-start', cond: ['invisible'] }, note: 'телепорт до 60 футов в свободное видимое место; невидимость кончается и от вашей атаки или заклинания' }],
+            acts: [{ id: 'misty-escape', n: 'Туманный побег', cost: 'reaction', when: 'damage', use: SHORT, eff: { id: 'misty-escape', dur: 'special', end: ['turn-start', 'attack', 'cast'], cond: ['invisible'] }, tags: ['teleport'], note: 'телепорт до 60 футов в свободное видимое место; невидимость кончается и от вашей атаки или заклинания' }],
         },
         {
             id: 'beguiling-defenses', n: 'Чарующая защита', en: 'Beguiling Defenses',

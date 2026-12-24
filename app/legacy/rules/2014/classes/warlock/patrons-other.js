@@ -18,11 +18,11 @@ export const undying = {
         },
         {
             id: 'defy-death', n: 'Вызов смерти', en: 'Defy Death',
-            acts: [{ id: 'defy-death', n: 'Вызов смерти', cost: 'free', use: LONG, tgt: SELF, heal: '1d8 + mod.con', healMin: 1, note: 'после успешного спасброска от смерти или когда стабилизировали существо Уходом за умирающим' }],
+            acts: [{ id: 'defy-death', n: 'Вызов смерти', cost: 'free', when: 'zero', use: LONG, tgt: SELF, heal: '1d8 + mod.con', healMin: 1, note: 'после успешного спасброска от смерти или когда стабилизировали существо Уходом за умирающим' }],
         },
         {
             id: 'undying-nature', n: 'Бессмертная природа', en: 'Undying Nature',
-            note: 'задерживаете дыхание сколько угодно; не нужны еда, вода и сон (отдых нужен); за 10 лет стареете на год',
+            note: 'задерживаете дыхание сколько угодно; не нужны еда, вода и сон (отдых нужен); за 10 лет стареете на год, магически вас не состарить',
         },
         {
             id: 'indestructible-life', n: 'Неразрушимая жизнь', en: 'Indestructible Life',
@@ -39,7 +39,7 @@ export const celestial = {
         {
             id: 'healing-light', n: 'Исцеляющий свет', en: 'Healing Light',
             res: [{ id: 'healing-light', n: 'Кости исцеляющего света', max: '1 + clvl', on: 'long' }],
-            acts: [{ id: 'healing-light', n: 'Исцеляющий свет', cost: 'bonus', range: 60, tgt: { n: 1 }, pay: [{ res: 'healing-light', n: 'n', max: 'max(1, mod.cha)' }], heal: '(n)d6' }],
+            acts: [{ id: 'healing-light', n: 'Исцеляющий свет', cost: 'bonus', range: 60, tgt: { n: 1, self: true }, pay: [{ res: 'healing-light', n: 'n', max: 'max(1, mod.cha)' }], heal: '(n)d6' }],
         },
         {
             id: 'radiant-soul', n: 'Сияющая душа', en: 'Radiant Soul',
@@ -47,11 +47,11 @@ export const celestial = {
         },
         {
             id: 'celestial-resilience', n: 'Небесная стойкость', en: 'Celestial Resilience',
-            acts: [{ id: 'celestial-resilience', n: 'Небесная стойкость', cost: 'free', when: 'rest-short', tgt: SELF, thp: 'clvl + mod.cha', note: 'ещё до пяти видимых существ получают по половине уровня колдуна (вниз) + модификатор Харизмы временных хитов' }],
+            acts: [{ id: 'celestial-resilience', n: 'Небесная стойкость', cost: 'free', when: ['rest-short', 'rest-long'], tgt: SELF, thp: 'clvl + mod.cha', note: 'ещё до пяти видимых существ получают по половине уровня колдуна (вниз) + модификатор Харизмы временных хитов' }],
         },
         {
             id: 'searing-vengeance', n: 'Палящее возмездие', en: 'Searing Vengeance',
-            acts: [{ id: 'searing-vengeance', n: 'Палящее возмездие', cost: 'free', use: LONG, tgt: SELF, heal: 'hp.max / 2', dmg: [{ d: '2d8 + mod.cha', t: 'rad' }], note: 'в начале хода вместо спасброска от смерти; урон и ослепление до конца хода — существам на ваш выбор в 30 футах' }],
+            acts: [{ id: 'searing-vengeance', n: 'Палящее возмездие', cost: 'free', when: 'zero', use: LONG, tgt: SELF, heal: 'hp.max / 2', cure: ['prone'], dmg: [{ d: '2d8 + mod.cha', t: 'rad' }], note: 'в начале хода вместо спасброска от смерти; урон и ослепление до конца хода — существам на ваш выбор в 30 футах' }],
         },
     ],
 };
@@ -65,7 +65,7 @@ export const hexblade = {
             acts: [
                 {
                     id: 'hexblades-curse', n: 'Проклятие Ведьмовского клинка', cost: 'bonus', use: SHORT, range: 30, tgt: { n: 1 },
-                    eff: { id: 'hexblades-curse', dur: '1 min', foe: {}, mods: [{ k: 'dmg.all', v: 'pb', if: 'foe:hexblades-curse' }, { k: 'crit.range', v: 19, if: 'foe:hexblades-curse' }] },
+                    eff: { id: 'hexblades-curse', dur: '1 min', end: 'incapacitated', foe: { move: 'free', at: 14 }, mods: [{ k: 'dmg.all', v: 'pb', if: 'foe:hexblades-curse' }, { k: 'crit.range', v: 19, if: 'foe:hexblades-curse' }] },
                     note: 'кончается раньше, если цель или вы умерли или вы недееспособны',
                 },
                 { id: 'hexblades-curse-kill', n: 'Проклятый умер', cost: 'free', when: 'kill', if: 'act:hexblades-curse & foe:hexblades-curse', tgt: SELF, heal: 'max(1, clvl + mod.cha)' },
@@ -73,12 +73,12 @@ export const hexblade = {
         },
         {
             id: 'hex-warrior', n: 'Воин проклятий', en: 'Hex Warrior',
-            mods: [{ k: 'prof.armor.medium' }, { k: 'prof.armor.shield' }, { k: 'prof.weapon.martial' }, { k: 'weapon.ab', v: 'mod.cha' }],
+            mods: [{ k: 'prof.armor.medium' }, { k: 'prof.armor.shield' }, { k: 'prof.weapon.martial' }, ...['weapon.ab', 'weapon.ab.ranged'].flatMap((k) => [{ k, v: 'mod.cha', if: '!weapon:two-handed' }, { k, v: 'mod.cha', if: 'weapon:two-handed & own:pact-of-the-blade' }])],
             note: 'Харизма к атаке и урону — только выбранным после продолжительного отдыха оружием без свойства «двуручное» (с Договором клинка — любым оружием договора)',
         },
         {
             id: 'accursed-specter', n: 'Проклятый призрак', en: 'Accursed Specter',
-            acts: [{ id: 'accursed-specter', n: 'Проклятый призрак', cost: 'free', when: 'kill', use: LONG, note: 'дух убитого гуманоида становится призраком: временные хиты — половина уровня колдуна, к атакам +модификатор Харизмы (не меньше +0), слушается ваших слов; уходит в конце вашего следующего продолжительного отдыха; существо появится в тредах существ' }],
+            acts: [{ id: 'accursed-specter', n: 'Проклятый призрак', cost: 'free', when: 'kill', use: LONG, note: 'дух убитого гуманоида становится призраком: временные хиты — половина уровня колдуна, к атакам +модификатор Харизмы (не меньше +0), слушается ваших слов; уходит в конце вашего следующего продолжительного отдыха' }],
         },
         {
             id: 'armor-of-hexes', n: 'Доспех проклятий', en: 'Armor of Hexes',
@@ -114,6 +114,8 @@ export const fathomless = {
         {
             id: 'grasping-tentacles', n: 'Хватающие щупальца', en: 'Grasping Tentacles',
             spells: [{ id: 'evards-black-tentacles', how: 'known', cls: WARLOCK }, { id: 'evards-black-tentacles', how: 'innate', cls: WARLOCK, use: LONG }],
+            mods: [{ k: 'conc.keep', if: 'spell:evards-black-tentacles' }],
+            acts: [{ id: 'grasping-tentacles', n: 'Хватающие щупальца', cost: 'free', when: 'cast', if: 'spell:evards-black-tentacles', tgt: SELF, thp: 'clvl', note: 'каждый раз, когда накладываете Чёрные щупальца' }],
             note: 'накладывая его, получаете временные хиты, равные уровню колдуна; урон не прерывает концентрацию на этом заклинании',
         },
         {
@@ -160,7 +162,7 @@ export const genie = {
         },
         {
             id: 'limited-wish', n: 'Малое желание', en: 'Limited Wish',
-            acts: [{ id: 'limited-wish', n: 'Малое желание', cost: 'action', use: LONG, note: 'действие любого заклинания до 6 круга со временем накладывания «действие»; снова — только через 1к4 продолжительных отдыха (поставь ресурс вручную)' }],
+            acts: [{ id: 'limited-wish', n: 'Малое желание', cost: 'action', use: LONG, note: 'действие любого заклинания до 6 круга со временем накладывания «действие»; снова — только через 1к4 продолжительных отдыха: бросьте к4 и считайте отдыхи сами' }],
         },
     ],
 };
@@ -173,7 +175,7 @@ export const undead = {
             id: 'form-of-dread', n: 'Облик ужаса', en: 'Form of Dread',
             acts: [
                 { id: 'form-of-dread', n: 'Облик ужаса', cost: 'bonus', use: PB_LONG, tgt: SELF, thp: '1d10 + clvl', eff: { id: 'form-of-dread', dur: '1 min', mods: [{ k: 'cimm.frightened' }] } },
-                { id: 'form-of-dread-fear', n: 'Облик ужаса: испуг', cost: 'free', when: 'my-hit', if: 'act:form-of-dread', use: { n: 1, on: 'turn' }, save: { ab: 'wis' }, note: 'провал — цель испугана вами до конца вашего следующего хода' },
+                { id: 'form-of-dread-fear', n: 'Облик ужаса: испуг', cost: 'free', when: 'my-hit', if: 'act:form-of-dread & turn:own', use: { n: 1, on: 'turn' }, save: { ab: 'wis' }, note: 'провал — цель испугана вами до конца вашего следующего хода' },
             ],
         },
         {
@@ -183,7 +185,7 @@ export const undead = {
         {
             id: 'necrotic-husk', n: 'Некротическая оболочка', en: 'Necrotic Husk',
             mods: [{ k: 'res.necro' }, { k: 'imm.necro', if: 'act:form-of-dread' }],
-            acts: [{ id: 'necrotic-husk', n: 'Некротическая оболочка', cost: 'reaction', when: 'zero', use: LONG, dmg: [{ d: '2d10 + clvl', t: 'necro' }], note: 'вместо 0 хитов остаётся 1; урон — существам на ваш выбор в 30 футах; вы получаете 1 степень истощения; снова — через 1к4 продолжительных отдыха (поставь ресурс вручную)' }],
+            acts: [{ id: 'necrotic-husk', n: 'Некротическая оболочка', cost: 'reaction', when: 'zero', use: LONG, tgt: SELF, heal: '1', cure: ['prone'], exh: 1, dmg: [{ d: '2d10 + clvl', t: 'necro' }], note: 'вместо 0 хитов остаётся 1; урон — существам на ваш выбор в 30 футах; вы получаете 1 степень истощения; снова — через 1к4 продолжительных отдыха: бросьте к4 и считайте отдыхи сами' }],
         },
         {
             id: 'spirit-projection', n: 'Проекция духа', en: 'Spirit Projection',

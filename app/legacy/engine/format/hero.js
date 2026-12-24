@@ -1127,6 +1127,7 @@ function state(r, hero, rules, w) {
         }
     }
     const res = new Set();
+    const gains = new Set();
     const modes = new Map();
     const acts = new Set();
     const scan = (list) => {
@@ -1139,8 +1140,11 @@ function state(r, hero, rules, w) {
         }
     };
     for (const o of w.owned) {
-        for (const x of o.f.res || [])
+        for (const x of o.f.res || []) {
             res.add(x.id);
+            if (x.gain)
+                gains.add(x.id);
+        }
         for (const g of o.f.spells || [])
             if (g.use)
                 res.add(g.id).add(`${g.id}@${o.f.id}`);
@@ -1163,7 +1167,7 @@ function state(r, hero, rules, w) {
     for (const [id, v] of Object.entries(s.res || {})) {
         if (!res.has(id))
             r.add('state.res', `ресурса «${id}» у героя нет`);
-        count(`state.res.${id}`, v);
+        count(`state.res.${id}`, gains.has(id) && typeof v === 'number' ? Math.abs(v) : v);
     }
     if (s.prepOpen !== undefined && s.prepOpen !== true)
         r.add('state.prepOpen', 'ждал true: подготовку ещё можно сменить');

@@ -66,7 +66,7 @@ export const arcaneTrickster = {
             id: 'mage-hand-legerdemain', n: 'Улучшенная волшебная рука', en: 'Mage Hand Legerdemain',
             acts: [{ id: 'mage-hand-legerdemain', n: 'Управлять рукой', cost: 'bonus', note: 'рука невидима; положить или достать предмет у другого существа, вскрыть замок или обезвредить ловушку на расстоянии; незаметно — Ловкость рук против Восприятия' }],
         },
-        { id: 'magical-ambush', n: 'Магическая засада', en: 'Magical Ambush', note: 'спрятаны от цели, когда накладываете заклинание: её спасброски от него в этот ход с помехой' },
+        { id: 'magical-ambush', n: 'Магическая засада', en: 'Magical Ambush', acts: [{ id: 'magical-ambush', n: 'Магическая засада', cost: 'free', when: 'cast', if: 'has:save', alter: [{ k: 'save.dis', v: 1 }], note: 'только если вы спрятаны от цели' }], note: 'спрятаны от цели, когда накладываете заклинание: её спасброски от него в этот ход с помехой' },
         {
             id: 'versatile-trickster', n: 'Многогранный ловкач', en: 'Versatile Trickster',
             acts: [{ id: 'versatile-trickster', n: 'Отвлечь рукой', cost: 'bonus', if: 'turn:own', eff: { id: 'versatile-trickster', dur: 'special', end: 'turn-end', mods: [{ k: 'adv.attack', if: 'target:chosen' }] }, note: 'существо в 5 футах от «Волшебной руки»' }],

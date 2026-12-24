@@ -50,11 +50,11 @@ export function rowCtx(row) {
         atk.add('unarmed');
     if (row.thrown)
         atk.add('throw');
-    return { full: true, atk, weapon: new Set(row.props || []), ab: row.ab, prof: !!row.prof, type: [row.t].flat(), spell: false, with: row.with, ...(row.base !== undefined ? { base: row.base } : {}), ...(row.uid !== undefined ? { uid: row.uid } : {}) };
+    return { full: true, atk, weapon: new Set(row.props || []), ab: row.ab, prof: !!row.prof, type: [row.t].flat(), spell: false, magic: !!row.magic, with: row.with, ...(row.base !== undefined ? { base: row.base } : {}), ...(row.uid !== undefined ? { uid: row.uid } : {}) };
 }
 const FIELD = ({
     atk: 'atk', weapon: 'weapon', ab: 'ab', spell: 'spell', cls: 'cls', lvl: 'lvl', cantrip: 'lvl', school: 'school',
-    type: 'type', prof: 'prof', has: 'has', time: 'time', pay: 'alt', with: 'with',
+    type: 'type', prof: 'prof', has: 'has', time: 'time', pay: 'alt', with: 'with', magic: 'magic',
 });
 export function fitIf(cond, ctx) {
     const out = { ok: true, ask: [], bad: [], roll: [] };

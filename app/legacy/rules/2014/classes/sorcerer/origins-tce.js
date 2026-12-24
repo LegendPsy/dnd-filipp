@@ -28,11 +28,11 @@ export const aberrantMind = {
         {
             id: 'telepathic-speech', n: 'Телепатическая речь', en: 'Telepathic Speech',
             acts: [{
-                    id: 'telepathic-speech', cost: 'bonus', range: 30, tgt: { n: 1 }, eff: { id: 'telepathic-speech', dur: 'special' },
+                    id: 'telepathic-speech', cost: 'bonus', range: 30, tgt: { n: 1 }, eff: { id: 'telepathic-speech', dur: 'special', end: 'incapacitated' },
                     note: 'длится минут — уровень чародея; действует в милях — модификатор Харизмы (не меньше 1); нужен общий язык',
                 }],
         },
-        { id: 'psionic-sorcery', n: 'Псионическое чародейство', en: 'Psionic Sorcery', note: 'цена в единицах — payAlt с at: 6 у заклинаний «Псионических заклинаний»' },
+        { id: 'psionic-sorcery', n: 'Псионическое чародейство', en: 'Psionic Sorcery', note: 'Псионические заклинания можно оплатить единицами чародейства вместо ячейки' },
         { id: 'psychic-defenses', n: 'Психическая защита', en: 'Psychic Defenses', mods: [{ k: 'res.psy' }, { k: 'adv.save', if: 'vs:charmed|frightened' }] },
         {
             id: 'revelation-in-flesh', n: 'Откровение во плоти', en: 'Revelation in Flesh',

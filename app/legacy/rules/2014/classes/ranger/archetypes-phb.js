@@ -11,11 +11,11 @@ export const hunter = {
             choose: [pick('hunters-prey', 'Добыча охотника', [
                     {
                         id: 'colossus-slayer', n: 'Убийца колоссов', en: 'Colossus Slayer',
-                        acts: [{ id: 'colossus-slayer', n: 'Убийца колоссов', cost: 'free', if: 'atk:weapon', when: 'my-hit', use: { n: 1, on: 'turn' }, dmg: [{ d: '1d8', t: 'weapon' }], note: 'атака оружием по существу, у которого хитов уже меньше максимума' }],
+                        acts: [{ id: 'colossus-slayer', n: 'Убийца колоссов', cost: 'free', if: 'atk:weapon', when: 'my-hit', use: { n: 1, on: 'each-turn' }, dmg: [{ d: '1d8', t: 'weapon' }], note: 'атака оружием по существу, у которого хитов уже меньше максимума' }],
                     },
                     {
                         id: 'giant-killer', n: 'Убийца великанов', en: 'Giant Killer',
-                        acts: [{ id: 'giant-killer', n: 'Убийца великанов', cost: 'reaction', when: 'attacked', if: 'target:large', range: 5, note: 'Большое или крупнее существо в 5 футах атаковало вас (попало или нет): атака по нему сразу после его атаки; вы его видите' }],
+                        acts: [{ id: 'giant-killer', n: 'Убийца великанов', cost: 'reaction', when: ['hit', 'missed-me'], if: 'target:large', range: 5, grant: { n: 1, only: 'weapon' }, note: 'Большое или крупнее существо в 5 футах атаковало вас (попало или нет): атака по нему сразу после его атаки; вы его видите' }],
                     },
                     {
                         id: 'horde-breaker', n: 'Сокрушитель орд', en: 'Horde Breaker',
@@ -103,7 +103,7 @@ export const beastMaster = {
             id: 'exceptional-training', n: 'Исключительная дрессировка', en: 'Exceptional Training',
             note: 'в ход, когда спутник не атакует, бонусным действием прикажите ему Рывок, Отход или Помощь (кнопка у спутника во вкладке «Призванные»); его атаки — магические против сопротивления и иммунитета',
         },
-        { id: 'bestial-fury', n: 'Звериная ярость', en: 'Bestial Fury', note: 'по приказу Атака спутник атакует дважды или использует свою Мультиатаку (ядро считает само)' },
+        { id: 'bestial-fury', n: 'Звериная ярость', en: 'Bestial Fury', note: 'по приказу Атака спутник атакует дважды или использует свою Мультиатаку' },
         { id: 'share-spells', n: 'Общие заклинания', en: 'Share Spells', note: 'заклинание, нацеленное на вас, может действовать и на спутника в 30 футах' },
     ],
 };

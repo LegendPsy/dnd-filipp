@@ -15,7 +15,7 @@ export const alchemist = {
     id: 'alchemist', n: 'Алхимик', en: 'Alchemist', book: 'tce', page: 14, cls: ARTIFICER,
     levels: { 3: ['alchemist-tools', 'alchemist-spells', 'experimental-elixir'], 5: ['alchemical-savant'], 9: ['restorative-reagents'], 15: ['chemical-mastery'] },
     feats: [
-        { id: 'alchemist-tools', n: 'Владение инструментами', en: 'Tool Proficiency', mods: [{ k: 'prof.tool.alchemists-supplies' }], note: 'если уже владеете инструментами алхимика — другой набор инструментов ремесленника на выбор (решает мастер, ядро пока не знает «если уже»)' },
+        { id: 'alchemist-tools', n: 'Владение инструментами', en: 'Tool Proficiency', mods: [{ k: 'prof.tool.alchemists-supplies' }], note: 'если уже владеете инструментами алхимика — другой набор инструментов ремесленника на выбор' },
         { id: 'alchemist-spells', n: 'Заклинания алхимика', en: 'Alchemist Spells', spells: specialistSpells([['healing-word', 'ray-of-sickness'], ['flaming-sphere', 'melfs-acid-arrow'], ['gaseous-form', 'mass-healing-word'], ['blight', 'death-ward'], ['cloudkill', 'raise-dead']]) },
         {
             id: 'experimental-elixir', n: 'Экспериментальный эликсир', en: 'Experimental Elixir',
@@ -37,14 +37,14 @@ export const alchemist = {
         {
             id: 'restorative-reagents', n: 'Восстанавливающие реагенты', en: 'Restorative Reagents',
             spells: [{ id: 'lesser-restoration', how: 'innate', cls: ARTIFICER, use: { n: INT1, on: 'long' } }],
-            acts: [{ id: 'restorative-reagents', n: 'Восстанавливающие реагенты', cost: 'auto', thp: '2d6 + mod.int', note: 'выпивший ваш эликсир получает временные хиты (не меньше 1)' }],
+            acts: [{ id: 'restorative-reagents', n: 'Восстанавливающие реагенты', cost: 'free', tgt: { n: 1, self: true }, thp: '2d6 + mod.int', note: 'выпивший ваш эликсир получает временные хиты (не меньше 1)' }],
             note: '«Малое восстановление» этим умением — только через инструменты алхимика',
         },
         {
             id: 'chemical-mastery', n: 'Химическое мастерство', en: 'Chemical Mastery',
             mods: [{ k: 'res.acid' }, { k: 'res.poi' }, { k: 'cimm.poisoned' }],
             spells: [
-                { id: 'greater-restoration', how: 'innate', cls: ARTIFICER, use: LONG1 },
+                { id: 'greater-restoration', how: 'innate', cls: ARTIFICER, use: LONG1, alter: [{ k: 'comp', v: 'ME' }] },
                 { id: 'heal', how: 'innate', cls: ARTIFICER, use: LONG1 },
             ],
             note: 'оба заклинания этим умением — без материальных компонентов, через инструменты алхимика',
@@ -76,7 +76,7 @@ export const armorer = {
                 { id: 'thunder-gauntlets', n: 'Громовые перчатки', cost: 'action', if: GUARDIAN, atk: 'melee-weapon', reach: 5, hit: 'pb + mod.int', dmg: [{ d: '1d8 + mod.int', t: 'snd' }], note: 'рука ничего не держит; попавший до начала вашего следующего хода атакует с помехой всех, кроме вас; можно и как атака действия Атака' },
                 { id: 'defensive-field', n: 'Защитное поле', cost: 'bonus', if: GUARDIAN, pay: [{ res: 'defensive-field' }], tgt: { self: 'only' }, thp: 'clvl', note: 'пропадают, если снимете доспех' },
                 { id: 'lightning-launcher', n: 'Метатель молний', cost: 'action', if: INFILTRATOR, atk: 'ranged-weapon', range: 90, hit: 'pb + mod.int', dmg: [{ d: '1d6 + mod.int', t: 'elec' }], note: 'дальность 90/300; можно и как атака действия Атака' },
-                { id: 'lightning-launcher-extra', n: 'Метатель молний: ещё разряд', cost: 'free', when: 'my-hit', if: `${INFILTRATOR} & turn:own`, dmg: [{ d: '1d6', t: 'elec' }], note: 'раз в свой ход, когда попали молниемётом' },
+                { id: 'lightning-launcher-extra', n: 'Метатель молний: ещё разряд', cost: 'free', when: 'my-hit', if: `${INFILTRATOR} & turn:own & with:lightning-launcher`, turnOnce: 'lightning-launcher-extra', dmg: [{ d: '1d6', t: 'elec' }], note: 'раз в свой ход, когда попали молниемётом' },
             ],
             note: 'модель меняют после короткого или продолжительного отдыха, с инструментами кузнеца в руке; всё — пока на вас магический доспех',
         },
@@ -90,7 +90,7 @@ export const armorer = {
             id: 'perfected-armor', n: 'Идеальная броня', en: 'Perfected Armor',
             acts: [
                 { id: 'perfected-guardian-pull', n: 'Притяжение стража', cost: 'reaction', when: 'end-turn-near', if: GUARDIAN, use: { n: 'pb', on: 'long' }, range: 30, tgt: { n: 1 }, save: { ab: 'str' }, note: 'существо Огромное и меньше; провал — притянуть до 25 футов; оказалось в 5 футах — рукопашная атака оружием этой же реакцией' },
-                { id: 'perfected-infiltrator-glimmer', n: 'Мерцание лазутчика', cost: 'auto', if: INFILTRATOR, dmg: [{ d: '1d6', t: 'elec' }], note: 'получивший урон молниемёта до начала вашего хода светится: помеха на атаки по вам, следующая атака по нему с преимуществом, при попадании ещё 1к6 электричеством' },
+                { id: 'perfected-infiltrator-glimmer', n: 'Мерцание лазутчика', cost: 'free', when: 'my-hit', if: INFILTRATOR, dmg: [{ d: '1d6', t: 'elec' }], note: 'получивший урон молниемёта до начала вашего хода светится: помеха на атаки по вам, следующая атака по нему с преимуществом, при попадании ею ещё 1к6 электричеством' },
             ],
         },
     ],
@@ -109,7 +109,7 @@ export const artillerist = {
                 { id: 'eldritch-cannon', n: 'Создать мистическую пушку', cost: 'action', use: LONG1, payAlt: [{ slot: 1 }], range: 5, eff: { id: 'eldritch-cannon', dur: '1 h' }, summon: { creature: 'eldritch-cannon', turn: 'my-turn' }, note: 'вид пушки — огнемёт, силовая баллиста или защитник; КД 18, хиты 5 × уровень изобретателя; одна пушка (с 15 уровня две); убрать — действием; «Починка» лечит ей 2к6' },
                 { id: 'cannon-flamethrower', n: 'Пушка: огнемёт', cost: 'bonus', if: CANNON, area: { shape: 'cone', size: 15 }, save: { ab: 'dex', half: true }, dmg: [{ d: CANNON_DIE, t: 'fire' }], note: 'конус от пушки; горючие бесхозные предметы загораются; вы в 60 футах от пушки' },
                 { id: 'cannon-force-ballista', n: 'Пушка: силовая баллиста', cost: 'bonus', if: CANNON, atk: 'ranged-spell', range: 120, tgt: { n: 1 }, dmg: [{ d: CANNON_DIE, t: 'force' }], note: 'дальность — от пушки; попавшее существо отлетает от пушки на 5 футов' },
-                { id: 'cannon-protector', n: 'Пушка: защитник', cost: 'bonus', if: CANNON, area: { shape: 'emanation', size: 10 }, thp: '(step(clvl, 3:1, 9:2))d8 + max(1, mod.int)', note: 'пушке и выбранным существам в 10 футах от неё; с 9 уровня ещё 1к8' },
+                { id: 'cannon-protector', n: 'Пушка: защитник', cost: 'bonus', if: CANNON, area: { shape: 'emanation', size: 10 }, thp: '1d8 + max(1, mod.int)', note: 'пушке и выбранным существам в 10 футах от неё' },
             ],
         },
         {
@@ -132,7 +132,7 @@ export const battleSmith = {
         { id: 'battle-smith-tools', n: 'Владение инструментами', en: 'Tool Proficiency', mods: [{ k: 'prof.tool.smiths-tools' }], note: 'если уже владеете инструментами кузнеца — другой набор инструментов ремесленника на выбор' },
         {
             id: 'battle-ready', n: 'Боевая готовность', en: 'Battle Ready',
-            mods: [{ k: 'prof.weapon.martial' }, { k: 'weapon.ab', v: 'mod.int', if: 'item:magic' }],
+            mods: [{ k: 'prof.weapon.martial' }, { k: 'weapon.ab', v: 'mod.int', if: 'magic' }, { k: 'weapon.ab.ranged', v: 'mod.int', if: 'magic' }],
         },
         { id: 'battle-smith-spells', n: 'Заклинания боевого кузнеца', en: 'Battle Smith Spells', spells: specialistSpells([['heroism', 'shield'], ['branding-smite', 'warding-bond'], ['aura-of-vitality', 'conjure-barrage'], ['aura-of-purity', 'fire-shield'], ['banishing-smite', 'mass-cure-wounds']]) },
         {
@@ -149,8 +149,8 @@ export const battleSmith = {
             id: 'arcane-jolt', n: 'Магическая встряска', en: 'Arcane Jolt',
             res: [{ id: 'arcane-jolt', n: 'Магическая встряска', max: INT1, on: 'long' }],
             acts: [
-                { id: 'arcane-jolt-harm', n: 'Разряд: урон', cost: 'free', when: 'my-hit', pay: [{ res: 'arcane-jolt' }], dmg: [{ d: JOLT, t: 'force' }], note: 'попадание волшебным оружием или атакой стального защитника; не чаще раза в ход' },
-                { id: 'arcane-jolt-heal', n: 'Разряд: лечение', cost: 'free', when: 'my-hit', pay: [{ res: 'arcane-jolt' }], range: 30, tgt: { n: 1, self: true }, heal: JOLT, note: 'существо или предмет в 30 футах от цели; попадание волшебным оружием или защитником; не чаще раза в ход' },
+                { id: 'arcane-jolt-harm', n: 'Разряд: урон', cost: 'free', when: 'my-hit', if: 'magic', turnOnce: 'arcane-jolt', pay: [{ res: 'arcane-jolt' }], dmg: [{ d: JOLT, t: 'force' }], note: 'попадание волшебным оружием или атакой стального защитника; не чаще раза в ход' },
+                { id: 'arcane-jolt-heal', n: 'Разряд: лечение', cost: 'free', when: 'my-hit', if: 'magic', turnOnce: 'arcane-jolt', pay: [{ res: 'arcane-jolt' }], range: 30, tgt: { n: 1, self: true }, heal: JOLT, note: 'существо или предмет в 30 футах от цели; попадание волшебным оружием или защитником; не чаще раза в ход' },
             ],
         },
         { id: 'improved-defender', n: 'Улучшенный защитник', en: 'Improved Defender', note: 'стальной защитник +2 к КД; его «Отражение атаки» наносит атакующему 1к4 + ваш Интеллект силовым полем; разряд 4к6 уже посчитан' },

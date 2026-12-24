@@ -57,6 +57,8 @@ export class Ctx {
         this._sheet = null;
         this._subst = null;
         this.viaAct = null;
+        this.harm = false;
+        this.resHit = false;
         this.viaReroll = false;
         this.lastOf = undefined;
         this.hit = null;
@@ -264,7 +266,7 @@ export class Ctx {
         }
     }
     dice(f, o) {
-        var _a;
+        var _a, _b, _c, _d;
         const plan = toDice(this.subst()(f), this.vars(o.owner, o.more));
         let dice = plan.dice.filter((q) => q.n);
         if (o.crit) {
@@ -274,6 +276,8 @@ export class Ctx {
         }
         const out = [];
         let total = plan.k + (o.plus || 0);
+        if (o.kind === 'dmg' && !(o.of && ((_c = (_b = (_a = this.rules.acts.get(o.of)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.tgt) === null || _c === void 0 ? void 0 : _c.self) === 'only'))
+            this.harm = true;
         for (const { n, d } of dice) {
             const sign = n < 0 ? -1 : 1;
             for (let i = 0; i < Math.abs(n); i++) {
@@ -288,7 +292,7 @@ export class Ctx {
                 total += sign * (o.min && v < o.min ? o.min : v);
             }
         }
-        const e = { kind: o.kind, dice: out, mod: plan.k + (o.plus || 0), total: Math.max((_a = plan.floor) !== null && _a !== void 0 ? _a : 0, total), of: o.of, tags: o.tags, crit: o.crit || undefined, min: o.min };
+        const e = { kind: o.kind, dice: out, mod: plan.k + (o.plus || 0), total: Math.max((_d = plan.floor) !== null && _d !== void 0 ? _d : 0, total), of: o.of, tags: o.tags, crit: o.crit || undefined, min: o.min };
         if (o.max)
             e.max = true;
         const fromF = o.parts ? [] : [...String(f).matchAll(/\+\s*(spell\.mod|mod\.(str|dex|con|int|wis|cha))\b/g)].map((m) => {

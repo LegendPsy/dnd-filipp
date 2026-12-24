@@ -3,7 +3,7 @@
 import * as D from '../format/dict.js';
 import { evaluate } from '../format/formula.js';
 import { modRule } from '../format/check.js';
-export const ROLL_WORDS = new Set(['weapon', 'atk', 'ab', 'spell', 'cls', 'lvl', 'cantrip', 'school', 'type', 'prof', 'has', 'time', 'pay', 'with']);
+export const ROLL_WORDS = new Set(['weapon', 'atk', 'ab', 'spell', 'cls', 'lvl', 'cantrip', 'school', 'type', 'prof', 'has', 'time', 'pay', 'with', 'magic']);
 export const STATE_WORDS = new Set(['armor', 'shield', 'wield', 'form', 'conc', 'hp', 'cond', 'act', 'mode', 'turn', 'see']);
 const PLACE = /\$([a-z0-9]+(?:-[a-z0-9]+)*)(?:\.([a-z_]+))?/g;
 export function makeSubst(rules, picked) {
@@ -71,6 +71,9 @@ export function stateToken(t, s) {
         case 'act':
             ok = t.vals.some((v) => s.act.has(v));
             break;
+        case 'have':
+            ok = t.vals.some((v) => { var _a; return !!((_a = s.have) === null || _a === void 0 ? void 0 : _a.has(v)); });
+            break;
         case 'mode':
             ok = t.vals.some((v) => {
                 const [m, o] = v.split('=');
@@ -82,6 +85,9 @@ export function stateToken(t, s) {
             break;
         case 'see':
             ok = t.vals.some((v) => { var _a; return !!((_a = s.see) === null || _a === void 0 ? void 0 : _a.has(v)); });
+            break;
+        case 'own':
+            ok = t.vals.some((v) => { var _a; return !!((_a = s.own) === null || _a === void 0 ? void 0 : _a.has(v)); });
             break;
         case 'race':
             ok = s.race ? t.vals.some((v) => { var _a; return !!((_a = s.race) === null || _a === void 0 ? void 0 : _a.has(v)); }) : undefined;
@@ -131,6 +137,9 @@ export function rollToken(t, c) {
             break;
         case 'pay':
             ok = !!c.alt;
+            break;
+        case 'magic':
+            ok = !!c.magic;
             break;
         case 'with':
             ok = (!!c.with && t.vals.includes(c.with)) || (!!c.base && t.vals.includes(c.base));

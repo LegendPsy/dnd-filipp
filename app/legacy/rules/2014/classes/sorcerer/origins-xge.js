@@ -34,7 +34,7 @@ export const divineSoul = {
         },
         {
             id: 'otherworldly-wings', n: 'Крылья из другого мира', en: 'Otherworldly Wings',
-            acts: [{ id: 'otherworldly-wings', cost: 'bonus', eff: { id: 'otherworldly-wings', dur: 'disp', mods: [{ k: 'speed.fly', v: 30 }] }, note: 'исчезают, если вы недееспособны или умерли' }],
+            acts: [{ id: 'otherworldly-wings', cost: 'bonus', eff: { id: 'otherworldly-wings', dur: 'disp', end: 'incapacitated', mods: [{ k: 'speed.fly', v: 30 }] }, note: 'исчезают, если вы недееспособны или умерли' }],
         },
         {
             id: 'unearthly-recovery', n: 'Неземное восстановление', en: 'Unearthly Recovery',
@@ -77,7 +77,7 @@ export const shadowMagic = {
             id: 'umbral-form', n: 'Мрачная форма', en: 'Umbral Form',
             acts: [{
                     id: 'umbral-form', cost: 'bonus', pay: [{ res: 'sorcery-points', n: 6 }],
-                    eff: { id: 'umbral-form', dur: '1 min', mods: NOT_FORCE_RAD.map((t) => ({ k: `res.${t}` })) },
+                    eff: { id: 'umbral-form', dur: '1 min', end: 'incapacitated', mods: NOT_FORCE_RAD.map((t) => ({ k: `res.${t}` })) },
                     note: 'проходит сквозь существ и предметы как по труднопроходимой местности (5 урона силовым полем, если кончил ход внутри); отменить — бонусным действием; кончается, если вы недееспособны',
                 }],
         },
@@ -114,7 +114,7 @@ export const stormSorcery = {
         },
         {
             id: 'wind-soul', n: 'Душа ветра', en: 'Wind Soul',
-            mods: [{ k: 'imm.snd' }, { k: 'imm.elec' }, { k: 'speed.fly', v: 60 }],
+            mods: [{ k: 'imm.snd' }, { k: 'imm.elec' }, { k: 'speed.fly', v: 60, if: '!act:wind-soul' }, { k: 'speed.fly', v: 30, if: 'act:wind-soul' }],
             acts: [{
                     id: 'wind-soul', cost: 'action', use: { n: 1, on: 'short' }, range: 30, tgt: { n: '3 + mod.cha' },
                     eff: { id: 'wind-soul', dur: '1 h', mods: [{ k: 'speed.fly', v: 30 }] }, note: 'ваша скорость полёта на этот час 30 футов',

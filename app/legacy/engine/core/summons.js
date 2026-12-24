@@ -184,7 +184,7 @@ export function summonRoll(c, sum, via, owner, more, meta) {
     c.dirty();
 }
 export function putSummons(c, o) {
-    var _a, _b, _c, _d, _e, _f, _g;
+    var _a, _b, _c, _d, _e, _f, _g, _h;
     const x = c.rules.creatures.get(o.creature);
     if (!x)
         c.no('unknown', 'Такого существа нет в правилах');
@@ -229,13 +229,14 @@ export function putSummons(c, o) {
         try {
             hp = Math.floor(average(substOf(c, proto)(x.hp), c.vars(ownerOf(proto), { slot: (_e = proto.slot) !== null && _e !== void 0 ? _e : 0 })));
         }
-        catch (_h) {
+        catch (_j) {
             hp = 1;
         }
     }
     if (proto.hpMin !== undefined)
         hp = Math.max(hp, numOf(c, proto, proto.hpMin));
     const more = summonBoost(c, x, o.via, o.as);
+    const thp = Math.max((_f = o.thp) !== null && _f !== void 0 ? _f : 0, (_g = more.thp) !== null && _g !== void 0 ? _g : 0);
     if (more.hp) {
         hp += more.hp;
         proto.hpMax = hp;
@@ -243,9 +244,9 @@ export function putSummons(c, o) {
     if (more.dmgAdd)
         proto.dmgAdd = more.dmgAdd;
     const uids = [];
-    for (let i = 0; i < ((_f = o.n) !== null && _f !== void 0 ? _f : 1); i++) {
+    for (let i = 0; i < ((_h = o.n) !== null && _h !== void 0 ? _h : 1); i++) {
         const uid = newUid(st.sum.map((s) => s.uid));
-        const one = { uid, ...structuredClone(proto), hp: { cur: hp, temp: (_g = o.thp) !== null && _g !== void 0 ? _g : 0 } };
+        const one = { uid, ...structuredClone(proto), hp: { cur: hp, temp: thp } };
         st.sum.push(one);
         uids.push(uid);
         c.emit('summon.in', { uid, creature: x.id });
@@ -255,6 +256,12 @@ export function putSummons(c, o) {
     return uids;
 }
 function summonBoost(c, x, via, as) {
+    var _a, _b, _c;
+    const sp = c.rules.spells.get((_c = (_b = (_a = c.rules.acts.get(via)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.spell) !== null && _c !== void 0 ? _c : via);
+    const thp = (sp === null || sp === void 0 ? void 0 : sp.school) === 'conjuration' && hasFeat(c, 'durable-summons') ? { thp: 30 } : {};
+    return { ...summonHp(c, x, via, as), ...thp };
+}
+function summonHp(c, x, via, as) {
     var _a, _b, _c, _d;
     const sp = c.rules.spells.get((_c = (_b = (_a = c.rules.acts.get(via)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.spell) !== null && _c !== void 0 ? _c : via);
     const type = as !== null && as !== void 0 ? as : x.type;
