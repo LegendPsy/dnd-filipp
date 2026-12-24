@@ -112,7 +112,7 @@ test('спасбросок от смерти: смысл под числом, б
   // ранили ровно до нуля (не больше: урон сверх максимума убивает сразу)
   const hp = (await page.locator('.vit-hp .tile-v b').innerText()).trim();
   await page.locator('.vit-hp').click();
-  await page.fill('.drawer .ft-input-n', hp);
+  await page.fill('.drawer .fld-num', hp);
   await page.locator('.drawer .go', { hasText: 'Записать урон' }).click();
   await page.locator('.drawer .go', { hasText: 'Спасбросок от смерти' }).click();
   await page.locator('.r2-layer.is-open').waitFor();

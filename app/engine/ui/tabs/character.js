@@ -5,7 +5,7 @@ import { ABILITY_NAMES, CONDITIONS, DAMAGE } from '../../format/dict.js';
 import { conditionTexts } from '../../../texts/ru/features/conditions.js';
 import { signed, plural } from '../words.js';
 import { el, btn, say, sayMarked, vals, rollSheet } from './parts.js';
-import { condTile, deedBtn, softBtn } from '../kit.js';
+import { condTile, deedBtn, stepBtn } from '../kit.js';
 import { resFix } from '../fix.js';
 import { dmgMark, condMark } from '../marks.js';
 import { walkHero } from '../../format/hero.js';
@@ -17,6 +17,7 @@ import { formNow } from '../form.js';
 import { abilityTexts } from '../../../texts/ru/rolls.js';
 import { modeSwitch } from '../modes.js';
 import { partHead } from '../heads.js';
+import { stepRow } from '../fields.js';
 
 /**
  * Окно «Заклинания»: сложность и атака заклинанием одного класса, из чего сложены. Открывает
@@ -348,15 +349,10 @@ function exhRow(d, now, draw) {
   nm.dataset.tip = 'exhaustion';
   nm.setAttribute('role', 'button');
   nm.dataset.small = 'название в плитке';
-  row.append(nm, el('span', '', n ? `${n === now ? 'Сейчас' : 'Будет'}: ${list}.` : `Ступеней ${list}.`));
   const set = (/** @type {number} */ v) => { d.exh = Math.max(0, Math.min(6, v)); draw(); };
-  const pm = el('div', 'cond-exh-pm');
-  const minus = softBtn('Снять ступень', () => set(n - 1));
-  minus.disabled = n <= 0;
-  const plus = softBtn(n === 5 ? 'Шестая ступень: смерть' : 'Ещё ступень', () => set(n + 1), 'cond-exh-up');
-  plus.disabled = n >= 6;
-  pm.append(minus, plus);
-  row.append(pm);
+  const minus = stepBtn(-1, () => set(n - 1), { off: n <= 0, say: 'Снять ступень истощения' });
+  const plus = stepBtn(1, () => set(n + 1), { off: n >= 6, say: n === 5 ? 'Шестая ступень истощения: смерть' : 'Ещё ступень истощения' });
+  row.append(stepRow([minus, plus], nm, { w: n ? `${n === now ? 'Сейчас' : 'Будет'}: ${list}.` : `Ступеней ${list}.` }));
   return row;
 }
 

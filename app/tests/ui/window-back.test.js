@@ -38,7 +38,7 @@ test('его путь: «Что это?» → «Инициатива» → на�
   const title = page.locator('.drawer-title'), up = page.locator('.drawer .drawer-up');
   await page.locator('.drawer.is-in').waitFor();
   assert.equal(await up.isVisible(), false, 'на первом окне возвращаться некуда');
-  await page.locator('.s2-row', { hasText: 'Инициатива' }).tap();
+  await page.locator('.pk-row', { hasText: 'Инициатива' }).tap();
   assert.equal(await title.textContent(), 'Инициатива');
   assert.equal(await up.textContent(), 'Как читать броски');
   assert.equal(await up.getAttribute('aria-label'), 'Назад: Как читать броски');
@@ -46,7 +46,7 @@ test('его путь: «Что это?» → «Инициатива» → на�
   await up.tap();
   assert.equal(await title.textContent(), 'Как читать броски');
   await page.waitForTimeout(300);
-  await page.locator('.s2-row', { hasText: 'Телесная мощь' }).tap();
+  await page.locator('.pk-row', { hasText: 'Телесная мощь' }).tap();
   await page.waitForTimeout(300);
   await page.locator('.drawer-close').tap();
   await page.waitForFunction(() => /** @type {HTMLElement} */ (document.querySelector('.drawer-layer')).hidden);

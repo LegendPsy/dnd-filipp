@@ -90,8 +90,8 @@ test('главная: создать героя, он сохранён и отк
   assert.equal(await page.locator('.home-hero').first().isVisible(), false, 'герои в шторке, пока её не открыли');
   await page.locator('.home-ready').click();
   await page.locator('.home-shelf.is-open').waitFor();
-  assert.equal(await page.locator('.home-row:not(.is-test) .home-hero .home-name').first().textContent(), 'Мирра');
-  assert.match(await page.locator('.home-row:not(.is-test) .home-hero .home-sub').first().textContent() || '', /^1 уровень · \S/);
+  assert.equal(await page.locator('.home-row:not(.is-test) .home-hero b').first().textContent(), 'Мирра');
+  assert.match(await page.locator('.home-row:not(.is-test) .home-hero .pk-row-t > span').first().textContent() || '', /^1 уровень · \S/);
   await page.screenshot({ path: join(OUT_DIR, 'home-heroes.png') });
 
   // режим «Играю» забыт: лист сначала спрашивает

@@ -22,8 +22,10 @@ import { shrink } from '../portrait.js';
 import { aboutOf, gistOf } from './about.js';
 import { numTile } from '../nums.js';
 import { partHead, stepHead } from '../heads.js';
-import { lvlTitle, pickList, pickRow, sayCard, setPicked } from '../picks.js';
+import { lvlTitle, pickList, sayCard, setPicked } from '../picks.js';
 import { tileEl, tileOf } from '../tile.js';
+import { pickRow } from '../rows.js';
+import { stepRow, textField } from '../fields.js';
 
 /** Сколько вариантов, чтобы появился поиск по названию. */
 const SEARCH_FROM = 14;
@@ -414,8 +416,7 @@ export function mountCreate(root, opts) {
         };
         const minus = stepBtn(-1, () => step(-1), { say: `${abN} меньше` });
         const plusB = stepBtn(1, () => step(1), { say: `${abN} больше` });
-        const ctl = el('div', 'mk-ab-ctl');
-        ctl.append(minus, num, plusB);
+        const ctl = stepRow([minus, plusB], num, { cls: 'mk-ab-ctl' });
         tile = numTile({ n: abN, v: ctl, note: [race, mod && `прибавка ${mod}`].filter(Boolean).join(', ') || ' ', ab: true }, null, 'mk-ab');
       } else {
         tile = numTile({ n: abN, v: num, mod, note: race, ab: true }, () => {
@@ -492,13 +493,7 @@ export function mountCreate(root, opts) {
   /** @param {any} q */
   function drawName(q) {
     const box = el('div', 'mk-name');
-    const inp = /** @type {HTMLInputElement} */ (el('input', 'mk-input'));
-    inp.type = 'text';
-    inp.maxLength = 60;
-    inp.autocomplete = 'off';
-    inp.setAttribute('aria-label', 'Имя героя');
-    inp.placeholder = 'Например, Мирра';
-    inp.value = q.value || '';
+    const inp = textField({ max: 60, label: 'Имя героя', hint: 'Например, Мирра', value: q.value || '', cls: 'mk-input' });
     inp.addEventListener('input', () => {
       d = c.answer(d, 'name', inp.value);
       save();

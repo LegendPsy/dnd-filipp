@@ -106,12 +106,12 @@ test('вещь на листе один раз; закладка докатыв�
   const pos = await page.evaluate(() => { const l = /** @type {Element} */ (document.querySelector('.b2-list')).getBoundingClientRect(), s = /** @type {Element} */ (document.querySelector('[data-sec="arms"]')).getBoundingClientRect(); return s.top < l.bottom - 60 && s.bottom > l.top; });
   assert.ok(pos, 'полка на виду');
   assert.deepEqual(await uids(), all, 'остальные вещи на месте');
-  await page.locator('.b2-q').fill('лечения');
+  await page.locator('.fld-q').fill('лечения');
   const found = await page.$$eval('.b2-it', (xs) => xs.map((x) => x.textContent));
   assert.equal(found.length, 2);
-  await page.locator('.b2-q').fill('нет такой');
+  await page.locator('.fld-q').fill('нет такой');
   assert.match(await page.locator('.b2-say').innerText(), /Находка/);
-  await page.locator('.b2-q').fill('');
+  await page.locator('.fld-q').fill('');
   assert.deepEqual(await uids(), all);
   assert.deepEqual(errors, []);
   await ctx.close();

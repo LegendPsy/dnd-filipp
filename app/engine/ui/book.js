@@ -3,9 +3,10 @@
 // Экран ничего не считает: цена и проверка — ядро (book.copy), список — правила класса и то, что уже в книге.
 
 import { castOf, maxSpellLvl, onClassList } from '../format/hero.js';
-import { el, btn, say } from './tabs/parts.js';
-import { optionPicker, pickRow, setPicked } from './picks.js';
+import { el, say } from './tabs/parts.js';
+import { optionPicker, setPicked } from './picks.js';
 import { deedBtn, softBtn } from './kit.js';
+import { pickRow, rowList } from './rows.js';
 
 /** Классы героя с книгой заклинаний (волшебник). @param {any} ctx */
 function bookClasses(ctx) {
@@ -104,7 +105,7 @@ function copySheet(ctx, sc, back) {
         label();
       }, { cls: 'gr-rule' });
       setPicked(freeB, false);
-      const freeBox = el('div', 'pk-rows');
+      const freeBox = rowList();
       freeBox.append(freeB);
       box.append(optionPicker(ctx, 'pick.opt', list.map((s) => {
         const c = costOf(ctx, s);

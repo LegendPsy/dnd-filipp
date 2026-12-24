@@ -40,9 +40,7 @@ html:root body .nw .nw-tile :is(.tk-sign, .ft-conc) { color: var(--nw-c); }
 .rs .nw-h { margin-bottom: 6px; }
 .rs-line { margin: 0 0 5px; font: 400 14.5px/1.38 var(--f-text); color: var(--c-ink); }
 .rs-k { color: var(--c-ink-soft); }
-.rs .rest-hd { grid-template-columns: minmax(0, 1fr) 44px 26px 44px; gap: 4px; margin: 4px 0 0; }
 .rest-hd-t { display: grid; gap: 1px; min-width: 0; font: 600 14.5px/1.2 var(--f-text); color: var(--c-ink); }
 .rest-hd-of { font: 400 12.5px/1.25 var(--f-text); color: var(--c-ink-soft); }
-.rest-hd-n { text-align: center; font: 600 19px/1 var(--f-text); color: var(--c-ink); }
-.rs .rest-prep { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin: 4px 0 0; }
+.rest-prep { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; margin: 4px 0 0; }
 .rs > .rest-prep { margin-top: 10px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent); }

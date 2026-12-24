@@ -9,6 +9,7 @@ import { roman } from './words.js';
 import { resPipsEl, leftOf } from './res.js';
 import { modeSwitch } from './modes.js';
 import { partHead } from './heads.js';
+import { stepRow } from './fields.js';
 
 /**
  * Строка «−  осталось X из Y  +». −: потратить одну, +: вернуть одну.
@@ -16,14 +17,13 @@ import { partHead } from './heads.js';
  * @param {(used:number) => any} send @param {HTMLElement} out @param {() => void} again
  * @param {string} [id] запас героя — тогда остаток его значками
  */
-function stepRow(ctx, label, v, send, out, again, id) {
-  const row = el('div', 'fx-row');
+function fixRow(ctx, label, v, send, out, again, id) {
   const minus = stepBtn(-1, () => go(v.used + 1), { off: v.left <= 0, say: label ? `${label}: потратить одну` : 'Потратить одну' });
   const plus = stepBtn(1, () => go(v.used - 1), { off: v.used <= 0, say: label ? `${label}: вернуть одну` : 'Вернуть одну' });
   const mid = el('span', 'fx-mid');
   mid.append(el('b', '', label), el('span', '', ` ${leftOf(v.left, v.max)}`));
   if (id && ctx.sheet.res?.[id]) mid.append(resPipsEl(id, ctx.sheet.res[id]));
-  row.append(minus, mid, plus);
+  const row = stepRow([minus, plus], mid, { cls: 'fx-row' });
   /** @param {number} used */
   function go(used) {
     const r = send(used);
@@ -47,7 +47,7 @@ export function slotsSheet(ctx) {
       for (const sl of ctx.sheet.slots || []) {
         const max = sl.max + (sl.extra || 0);
         if (!max) continue;
-        box.append(stepRow(ctx, `${roman(sl.lvl)} круг:`, { left: sl.left, max, used: sl.used }, (used) => ctx.play({ t: 'slot.set', lvl: sl.lvl, used }), out, () => slotsSheet(ctx)));
+        box.append(fixRow(ctx, `${roman(sl.lvl)} круг:`, { left: sl.left, max, used: sl.used }, (used) => ctx.play({ t: 'slot.set', lvl: sl.lvl, used }), out, () => slotsSheet(ctx)));
       }
       box.append(out);
     },
@@ -63,7 +63,7 @@ export function resFix(ctx, box, id, again) {
   if (!r || r.free) return;
   const out = el('p', 'gr-todo');
   box.append(partHead('Поправить вручную'),
-    stepRow(ctx, '', { left: r.left, max: r.max, used: r.used }, (used) => ctx.play({ t: 'res.set', res: id, used }), out, again, id), out);
+    fixRow(ctx, '', { left: r.left, max: r.max, used: r.used }, (used) => ctx.play({ t: 'res.set', res: id, used }), out, again, id), out);
 }
 
 /** Сколько минут: кнопки. */

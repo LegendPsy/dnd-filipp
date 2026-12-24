@@ -15,7 +15,7 @@ import { dice } from './bag.js';
 import { dmgPart } from '../marks.js';
 import {
   askNeed, askThen, askOf, pickLabel, noLine, fixLine, castButtons, numField,
-  logOf, d20Text, useHead, dmgWord, COST_WORDS, rollAt, useMark, inWin, useTail, saveLine,
+  logOf, d20Text, useHead, dmgWord, COST_WORDS, rollOut, useMark, inWin, useTail, saveLine,
 } from './fight.js';
 import { actsOf } from '../drawer.js';
 import { tileOf, marksOf } from '../tile.js';
@@ -209,9 +209,7 @@ function hitResult(ctx, flow, x, a, roll, at) {
   // в панели остаются только кнопки шага (их двойники встают вниз окна)
   const win = inWin(flow);
   if (!win) {
-    const res = el('div', 'ft-roll');
-    res.append(rollAt(el('b', 'ft-roll-v', `${at?.total ?? roll?.total ?? '?'}`), roll?.id), roll ? explainTap(ctx, el('span', '', `к20: ${d20Text(roll)} ${signed(roll.mod)}`), roll) : el('span', '', ''));
-    flow.append(res);
+    flow.append(rollOut(at?.total ?? roll?.total ?? '?', roll?.id, roll ? explainTap(ctx, el('small', 'tot-s', `к20: ${d20Text(roll)} ${signed(roll.mod)}`), roll) : ''));
   }
   const dmgGo = (/** @type {boolean} */ crit, charge = false) => {
     const out = el('div', 'ft-note');
@@ -222,9 +220,7 @@ function hitResult(ctx, flow, x, a, roll, at) {
       useMark(flow, false, 1);
       const ran = charge ? chargeNote(r.out.charge) : '';
       if (inWin(flow)) { if (ran) flow.append(el('p', 'ft-note', ran)); return; }
-      const d = el('div', 'ft-roll');
-      d.append(rollAt(el('b', 'ft-roll-v', `${sum.total}`), r.out.rolls), el('span', '', byWords(sum.by)));
-      flow.append(d, el('p', 'drawer-foot', 'Назовите урон мастеру.'));
+      flow.append(rollOut(sum.total, r.out.rolls, byWords(sum.by)), el('p', 'drawer-foot', 'Назовите урон мастеру.'));
       if (ran) flow.append(el('p', 'ft-note', ran));
     }, () => {});
     flow.append(out);

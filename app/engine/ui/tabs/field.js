@@ -17,6 +17,7 @@ import { modeSwitch, manySwitch } from '../modes.js';
 import { AB_SAVE, COST_WORDS, askNeed, costSign, dmgWord, noLine, numField } from './fight.js';
 import { dmgPart } from '../marks.js';
 import { deedBtn, softBtn } from '../kit.js';
+import { textField } from '../fields.js';
 
 /** Сколько врагов в пачке можно выбрать кнопками. */
 const COUNTS = [1, 2, 3, 4, 5, 6, 8, 10];
@@ -164,10 +165,7 @@ function addFoesSheet(ctx, st = {}) {
       const lines = same ? 1 : count;
       for (let i = 0; i < lines; i++) {
         const r = el('div', 'fd-form');
-        const name = /** @type {HTMLInputElement} */ (el('input', 'ft-input'));
-        name.placeholder = same ? (count > 1 ? 'Имя: «Гоблин» → Гоблин 1, 2 …' : 'Имя, например «Гоблин»') : `Враг ${i + 1}: имя`;
-        name.maxLength = 36;
-        name.setAttribute('aria-label', 'Имя');
+        const name = textField({ hint: same ? (count > 1 ? 'Имя: «Гоблин» → Гоблин 1, 2 …' : 'Имя, например «Гоблин»') : `Враг ${i + 1}: имя`, max: 36, label: 'Имя' });
         const hp = numInput('Хиты');
         const ac = numInput('КД');
         r.append(name, hp, ac);
@@ -199,12 +197,7 @@ function addFoesSheet(ctx, st = {}) {
 }
 
 /** Маленькое числовое поле. @param {string} label */
-function numInput(label) {
-  const i = /** @type {HTMLInputElement} */ (el('input', 'ft-input fd-num'));
-  i.type = 'number'; i.inputMode = 'numeric'; i.min = '1'; i.max = '999'; i.placeholder = label;
-  i.setAttribute('aria-label', label);
-  return i;
-}
+const numInput = (label) => textField({ hint: label, label, num: { min: 1, max: 999 }, cls: 'fd-num' });
 
 /** Шторка врага: хиты, состояния, врасплох, имя, «0 хитов», «ушёл». @param {any} ctx @param {string} id @param {string} [note] */
 function foeSheet(ctx, id, note) {
@@ -251,8 +244,7 @@ function foeSheet(ctx, id, note) {
       // имя
       const name = el('label', 'ft-name');
       name.append(el('span', 'tk-field-n', 'Имя цели'));
-      const ni = /** @type {HTMLInputElement} */ (el('input', 'ft-input'));
-      ni.value = f.n; ni.maxLength = 40;
+      const ni = textField({ value: f.n, max: 40 });
       const save = softBtn('Назвать', () => { const v = ni.value.trim(); if (v && v !== f.n) play({ t: 'foe.name', foe: f.id, n: v }, 'Имя записано.'); });
       name.append(ni, save);
       box.append(name);
@@ -416,9 +408,7 @@ function addAllySheet(ctx) {
     title: 'Добавить союзника', sub: 'сопартиец рядом с вами',
     body: (box) => {
       const r = el('div', 'fd-form');
-      const name = /** @type {HTMLInputElement} */ (el('input', 'ft-input'));
-      name.placeholder = 'Имя, например «Торн»'; name.maxLength = 40;
-      name.setAttribute('aria-label', 'Имя');
+      const name = textField({ hint: 'Имя, например «Торн»', max: 40, label: 'Имя' });
       const hp = numInput('Хиты');
       const ac = numInput('КД');
       r.append(name, hp, ac);
@@ -474,8 +464,7 @@ function allySheet(ctx, id, note) {
       if (a.eff?.length) box.append(manySwitch(a.eff.map((/** @type {any} */ e) => ({ v: e.n, n: `${e.n} ✕`, on: true })), (n) => play({ t: 'ally.eff', ally: a.id, n, off: true }, `Снято: ${n}.`), { label: 'Что ещё на нём', hide: true, key: 'eff' }));
       const er = el('label', 'ft-name');
       er.append(el('span', 'tk-field-n', 'Эффект словами: «Ускорение», «проклятие»'));
-      const ei = /** @type {HTMLInputElement} */ (el('input', 'ft-input'));
-      ei.maxLength = 40;
+      const ei = textField({ max: 40 });
       const add = softBtn('Записать', () => { const v = ei.value.trim(); if (v) play({ t: 'ally.eff', ally: a.id, n: v }, `Записано: ${v}.`); });
       er.append(ei, add);
       box.append(er);

@@ -590,7 +590,7 @@ export function condMark(el) {
 }
 
 /** Что в шторке размечать по мере появления: факты, итоги бросков, строки и подписи. */
-export const LIVE = '.tk-facts dd, .drawer-text, .drawer-foot, .ft-note, .ft-roll > span, .ft-offer span, .ft-card-h, .fd-offer-w, .gr-atk';
+export const LIVE = '.tk-facts dd, .drawer-text, .drawer-foot, .ft-note, .tot-s, .ft-offer span, .ft-card-h, .fd-offer-w, .gr-atk';
 
 /**
  * Следит за коробкой: всё новое по LIVE получает разметку (итог броска появляется уже после открытия шторки).

@@ -4,8 +4,7 @@
 // ЗАМЫСЕЛ
 //  • Вариант с коротким смыслом — общая плитка (tile.js) того же размера, что на «Бое», по две в ряд, в лотке, как на
 //    «Экипировке». Где раньше входило восемь строк, входит шестнадцать.
-//  • Вариант, который выбирают по описанию (черта, архетип, воззвание), — строка общего листка: рамка одна на всех, между
-//    строками тонкая черта. Описание видно целиком.
+//  • Вариант, который выбирают по описанию (черта, архетип, воззвание), — строка (rows.js): описание видно целиком.
 //    Чем показать, решает длина слов (optionPicker), а не окно.
 //  • Группы с заголовками; то, за чем окно открывают, первым; редкое свёрнуто одной строкой («Другое · 22»).
 //  • Длинный список с поиском. Поиск прячет пустые группы и раскрывает свёрнутую.
@@ -13,12 +12,14 @@
 // Окно само плиток не собирает и своих размеров не задаёт. Вид — picks.css, проверка tests/ui/picks.test.js.
 
 import { el, btn } from './tabs/parts.js';
-import { lineIcon } from './icons.js';
+
 import { markHead } from './marks.js';
 import { markPlace, wholeWords, hintAlts, itemAlts } from './place.js';
 import { tileEl, tileOf } from './tile.js';
 import { num } from './words.js';
 import { partHead } from './heads.js';
+import { findBox } from './fields.js';
+import { rowList, pickRow } from './rows.js';
 
 /**
  * Вариант: el — готовая плитка или строка, n — по чему ищут, g — ключ группы.
@@ -34,23 +35,6 @@ const TILE_WORDS = 34;
 
 /** Слово для поиска: без регистра, «ё» как «е». @param {string} s */
 const plain = (s) => String(s || '').toLowerCase().replace(/ё/g, 'е').trim();
-
-/**
- * Поле поиска: тёмный желобок с лупой, тот же, что в сумке.
- * @param {string} hint @param {(q: string) => void} onInput @param {{cls?: string, value?: string, label?: string}} [o]
- */
-export function findBox(hint, onInput, o = {}) {
-  const look = el('label', 'b2-look pk-look');
-  const inp = /** @type {HTMLInputElement} */ (el('input', 'b2-q' + (o.cls ? ' ' + o.cls : '')));
-  inp.type = 'search';
-  inp.placeholder = hint;
-  inp.autocomplete = 'off';
-  inp.setAttribute('aria-label', o.label || hint);
-  inp.value = o.value || '';
-  inp.addEventListener('input', () => onInput(inp.value));
-  look.append(lineIcon('act-search', 'b2-look-ic'), inp);
-  return { el: look, inp };
-}
 
 /** Лоток плиток. @param {string} id имя места (place.js) @param {HTMLElement[]} [tiles] */
 export function tray(id, tiles = []) {
@@ -114,20 +98,6 @@ export function settle(root) {
 export function setPicked(b, on) {
   b.classList.toggle('is-on', on);
   b.setAttribute('aria-pressed', String(on));
-}
-
-/**
- * Строка общего листка: имя, под ним описание целиком, справа слово состояния.
- * @param {string} n @param {string} s @param {(e: MouseEvent) => void} onTap @param {{cls?: string, side?: string}} [o]
- */
-export function pickRow(n, s, onTap, o = {}) {
-  const b = btn('pk-row' + (o.cls ? ' ' + o.cls : ''), onTap);
-  const t = el('span', 'pk-row-t');
-  t.append(el('b', '', n));
-  if (s) t.append(el('span', '', s));
-  b.append(t);
-  if (o.side) b.append(el('span', 'pk-row-s', o.side));
-  return b;
 }
 
 /**
@@ -198,7 +168,7 @@ export function pickList(id, picks, o = {}) {
     if (!mine.length) continue;
     const sec = el('section', 'pk-sec');
     sec.dataset.sec = g.key;
-    const list = o.rows ? el('div', 'pk-rows') : tray(`${id}${g.key ? '.' + g.key : ''}`);
+    const list = o.rows ? rowList() : tray(`${id}${g.key ? '.' + g.key : ''}`);
     list.append(...mine.map((x) => x.el));
     const s = { sec, mine, fold: !!g.fold, on: !g.fold, open: (/** @type {boolean} */ _on) => {} };
     if (g.fold && g.title) {

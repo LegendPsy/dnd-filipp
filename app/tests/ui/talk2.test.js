@@ -166,15 +166,15 @@ test('записи: без имени, своя категория, правка
   await save(page);
   await closed(page);
   const row = page.locator('.rl-cat[data-cat="Мастера"] .rl-row');
-  assert.equal(await row.locator('.rl-row-n').innerText(), 'Кузнец Торвальд обещал починить меч');
-  assert.equal(await row.locator('.rl-row-t').innerText(), 'к пятнице');
+  assert.equal(await row.locator('.pk-row-t > b').innerText(), 'Кузнец Торвальд обещал починить меч');
+  assert.equal(await row.locator('.pk-row-t > span').innerText(), 'к пятнице');
   assert.match(await row.getAttribute('class') || '', /is-fresh/);
   const seen = await row.evaluate((e) => { const a = e.getBoundingClientRect(), b = /** @type {Element} */ (document.querySelector('.rl-top')).getBoundingClientRect(); return a.top >= b.top && a.bottom <= b.bottom; });
   assert.ok(seen, 'лист докатился до новой записи');
   // поиск по тексту: находится то место, где слово стоит
   await page.fill('.rl-find', 'КЛЮЧ');
   assert.equal(await page.locator('.rl-row').count(), 1);
-  assert.match(await page.locator('.rl-row-t').innerText(), /ключ/);
+  assert.match(await page.locator('.pk-row-t > span').innerText(), /ключ/);
   await page.fill('.rl-find', 'дракон');
   assert.match(await page.locator('.rl-none').innerText(), /другое слово/);
   await page.fill('.rl-find', '');

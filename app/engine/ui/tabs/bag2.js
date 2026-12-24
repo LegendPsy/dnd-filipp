@@ -30,6 +30,7 @@ import {
 import { barPlate } from '../nums.js';
 import { leafTabs, leafTab, markTab } from '../leaf-tabs.js';
 import { partHead } from '../heads.js';
+import { findBox } from '../fields.js';
 
 /** Что было на экране: поиск и место листа; держится, пока открыт тот же герой. */
 const VIEW = { hero: '', q: '', top: 0 };
@@ -195,16 +196,8 @@ function topRow(ctx) {
 /** Поиск по всей сумке и «Находка». @param {any} ctx @param {() => void} refill */
 function findRow(ctx, refill) {
   const row = el('div', 'b2-find');
-  const look = el('label', 'b2-look');
-  look.append(lineIcon('act-search', 'b2-look-ic'));
-  const inp = /** @type {HTMLInputElement} */ (el('input', 'b2-q'));
-  inp.type = 'search';
-  inp.placeholder = 'Найти в сумке';
-  inp.setAttribute('aria-label', 'Найти в сумке');
-  inp.value = VIEW.q;
-  inp.addEventListener('input', () => { VIEW.q = inp.value; refill(); });
-  look.append(inp);
-  row.append(look, addBtn('Находка', () => addSheet(ctx), 'b2-add'));
+  const look = findBox('Найти в сумке', (q) => { VIEW.q = q; refill(); }, { value: VIEW.q });
+  row.append(look.el, addBtn('Находка', () => addSheet(ctx), 'b2-add'));
   return row;
 }
 

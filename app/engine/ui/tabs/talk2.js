@@ -28,7 +28,7 @@
 import { LANGS, ABOUT, ALIGNMENTS } from '../../format/dict.js';
 import { backgroundTexts } from '../../../texts/ru/backgrounds/index.js';
 import { raceTexts } from '../../../texts/ru/races/index.js';
-import { el, btn, say } from './parts.js';
+import { el, say } from './parts.js';
 import { modeSwitch, modeShow } from '../modes.js';
 import { deedBtn, addBtn, linkBtn } from '../kit.js';
 import { ALIGN_WHY, noteGroups, noteView } from './talk.js';
@@ -42,6 +42,8 @@ import { raceOf } from '../origin.js';
 import { tagPlate } from '../nums.js';
 import { nameTag } from '../desc.js';
 import { partHead } from '../heads.js';
+import { pickRow, rowList } from '../rows.js';
+import { textArea, textField } from '../fields.js';
 
 /** @typedef {{id: string, cat: string, n: string, t: string, old?: boolean}} Note */
 
@@ -186,11 +188,7 @@ function wayForm(ctx, k) {
     body: (/** @type {HTMLElement} */ box) => {
       const ask = el('ul', 'rl-ask');
       for (const q of WAY_ASK[k] || []) ask.append(el('li', '', q));
-      const ta = /** @type {HTMLTextAreaElement} */ (el('textarea', 'tk-ta rl-ta'));
-      ta.name = k;
-      ta.rows = 5;
-      ta.maxLength = 600;
-      ta.setAttribute('aria-label', ABOUT[k]);
+      const ta = textArea({ name: k, max: 600, label: ABOUT[k] });
       const form = el('div', 'tk-form');
       form.append(ta);
       const out = el('p', 'drawer-foot');
@@ -306,8 +304,7 @@ function notesPart(ctx, changed) {
       const box = el('section', 'rl-cat');
       box.dataset.cat = g.cat;
       const h = partHead(g.cat, { s: true, count: hit.length });
-      const rows = el('div', 'rl-rows');
-      for (const x of hit) rows.append(noteRow(ctx, x, q));
+      const rows = rowList(hit.map((/** @type {Note} */ x) => noteRow(ctx, x, q)));
       box.append(h, rows);
       list.append(box);
     }
@@ -337,11 +334,9 @@ function notesPart(ctx, changed) {
 
 /** Строка журнала: имя и начало текста; нажатие — запись целиком. @param {any} ctx @param {Note} x @param {string} q */
 function noteRow(ctx, x, q) {
-  const b = btn('rl-row' + (ctx.ui.noteFresh && ctx.ui.noteFresh === x.id ? ' is-fresh' : ''), () => noteView(ctx, x, () => ctx.drawer.push(noteForm(ctx, x))));
+  const b = pickRow(x.n, noteGist(x.t || '', q, x.n) || '', () => noteView(ctx, x, () => ctx.drawer.push(noteForm(ctx, x))), { go: true, one: true, cls: 'rl-row' });
+  b.classList.toggle('is-fresh', !!ctx.ui.noteFresh && ctx.ui.noteFresh === x.id);
   b.dataset.note = x.id || 'old';
-  b.append(el('b', 'rl-row-n', x.n));
-  const g = noteGist(x.t || '', q, x.n);
-  if (g) b.append(el('span', 'rl-row-t', g));
   return b;
 }
 
@@ -378,22 +373,11 @@ function noteForm(ctx, x) {
       const cats = [...own, ...CATS.filter((c) => !own.includes(c))];
       const first = (!x?.old && x?.cat) || ctx.ui.noteCat || mine[mine.length - 1]?.cat || CATS[0];
       const form = el('div', 'tk-form rp-form rl-form');
-      const ni = /** @type {HTMLInputElement} */ (el('input', 'tk-ta rp-in'));
-      ni.name = 'n';
-      ni.maxLength = 80;
-      ni.placeholder = 'Трактирщик Орм';
-      const ta = /** @type {HTMLTextAreaElement} */ (el('textarea', 'tk-ta rl-ta'));
-      ta.name = 'text';
-      ta.rows = 5;
-      ta.maxLength = 3000;
-      ta.placeholder = 'Кто это, что обещали, что сказал мастер';
+      const ni = textField({ name: 'n', max: 80, hint: 'Трактирщик Орм' });
+      const ta = textArea({ name: 'text', max: 3000, hint: 'Кто это, что обещали, что сказал мастер' });
       // категория: нажать готовую; «Своя» открывает поле для слова
       let cat = first;
-      const ci = /** @type {HTMLInputElement} */ (el('input', 'tk-ta rp-in'));
-      ci.name = 'cat';
-      ci.maxLength = 40;
-      ci.placeholder = 'Например: Задания';
-      ci.setAttribute('aria-label', 'Своя категория');
+      const ci = textField({ name: 'cat', max: 40, hint: 'Например: Задания', label: 'Своя категория' });
       const chips = modeSwitch([...cats, ''].map((c) => ({ v: c, n: c || 'Своя…', data: { cat: c } })), cat, (c) => { cat = c; paint(); draft.keep(); }, { label: 'Куда положить', hide: true, key: 'cat' });
       const paint = () => { ci.hidden = cat !== ''; modeShow(chips, cat); };
       /** @param {string} n @param {HTMLElement[]} nodes @param {string} [tag] */

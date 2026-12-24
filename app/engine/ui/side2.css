@@ -52,8 +52,4 @@ html:root body .is-blocks .mode-sw .mode-sw-b { min-height: 0; }
 /* окно «Что это?» */
 .s2-say { margin: 0 0 7px; font: 400 13.5px/1.35 var(--f-text); color: var(--c-ink-soft); }
 .s2-say b { font-weight: 600; color: var(--c-ink); }
-.s2-rows { display: grid; margin-top: 4px; }
-.s2-row { appearance: none; display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 10px; align-items: center; min-height: 44px; padding: 4px 0; border: 0; border-top: 1px solid var(--c-line); background: none; color: var(--c-ink); text-align: left; font: inherit; }
-.s2-row-n { font: 600 14px/1.15 var(--f-text); color: var(--c-accent); }
-.s2-row-s { font: 400 12.5px/1.25 var(--f-text); color: var(--c-ink-soft); }
 

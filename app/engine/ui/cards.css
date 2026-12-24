@@ -181,8 +181,7 @@ html:root :is(.drawer-acts, .dghost-acts) .ft-sticky { position: static; padding
 html:root :is(.drawer-acts, .dghost-acts) .cond-sum { margin: 0 2px 6px; }
 /* кнопка внутри своей строки нижней полосы: серединой её ставят поля. justify-self у обычного блока понимает только Chrome,
    на айфоне «Применить» стояла слева (Алексей 2026-12-23, снимок окна «Состояния») */
-html:root :is(.drawer-acts, .dghost-acts) > :not(.ctl-row, .ft-pick-acts, .rp-acts, .we-btns, .ft-two, .bg-count, .pt-acts, .si-acts) > .go:not(.go-soft) { margin-inline: auto !important; }
-html:root :is(.drawer, .dghost) .bg-count { margin: 10px 0 0; }
+html:root :is(.drawer-acts, .dghost-acts) > :not(.ctl-row, .ft-pick-acts, .rp-acts, .we-btns, .ft-two, .pt-acts, .si-acts) > .go:not(.go-soft) { margin-inline: auto !important; }
 
 /* 2. блоки под текстом: одна мера отступов и одна тонкая черта */
 html:root :is(.drawer, .dghost) .bg-own { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--c-line); }

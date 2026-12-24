@@ -27,16 +27,6 @@
 }
 .sheet .b2-money { flex: 1 1 auto; flex-wrap: wrap; }
 .sheet .b2-load { flex: 0 0 auto; min-width: 128px; }
-/* поиск — тёмный желобок: в него пишут, а не нажимают */
-.b2-look {
-  flex: 1 1 auto; min-width: 0; min-height: 44px; box-sizing: border-box; display: flex; align-items: center; gap: 6px; padding: 0 6px 0 12px; border-radius: 8px;
-  background: var(--groove-bg, rgba(0, 0, 0, .26)); box-shadow: inset 0 1px 3px var(--groove-in, rgba(0, 0, 0, .5)); color: var(--c-ink-soft);
-}
-.b2-look:focus-within { box-shadow: inset 0 1px 3px var(--groove-in, rgba(0, 0, 0, .5)), inset 0 0 0 1px var(--c-accent); }
-.b2-look-ic { flex: none; width: 18px; height: 18px; }
-/* 16 точек: на айфоне поле мельче увеличивает весь экран при нажатии */
-.b2-q { flex: 1; min-width: 0; width: 100%; align-self: stretch; min-height: 44px; padding: 0; border: 0; outline: none; background: none; color: var(--c-ink); font: 400 16px/1.2 var(--f-text); }
-.b2-q::placeholder { color: var(--c-ink-soft); opacity: .8; }
 
 /* лист вещей и закладки */
 .b2-leaf { flex: 1; min-height: 0; display: flex; }
@@ -68,7 +58,6 @@
 /* «ДОБАВИТЬ ВЕЩЬ» и «чем оказалась находка» (bag.js exactFinder): поле и место, где появится плитка вещи.
    Место одной высоты и со словами, и с плиткой: окно не прыгает, пока печатают */
 .fx { display: grid; gap: 8px; }
-.fx .b2-look { margin: 0; }
 .fx-spot {
   box-sizing: border-box; min-height: calc(var(--tile-h) + 14px); display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; padding: 7px 9px; border-radius: 10px;
   background: var(--groove-bg, rgba(0, 0, 0, .26)); box-shadow: inset 0 1px 3px var(--groove-in, rgba(0, 0, 0, .5));

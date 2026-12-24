@@ -21,6 +21,7 @@ import { prepSheet } from './prep.js';
 import { timeBlock } from './fix.js';
 import { tileEl } from './tile.js';
 import { partHead } from './heads.js';
+import { stepRow } from './fields.js';
 
 /** Виды отдыха. */
 const RESTS = [
@@ -74,14 +75,13 @@ function hdPick(ctx) {
   const have = left.reduce((k, x) => k + x.n, 0);
   let n = 0;
   if (!have) return { node: el('p', 'rs-line rest-hd-no', 'Костей хитов не осталось: вернутся после долгого отдыха.'), n: () => 0 };
-  const row = el('div', 'fx-row rest-hd');
   const minus = stepBtn(-1, () => step(-1), { say: 'Бросить на одну кость хитов меньше' });
   const plus = stepBtn(1, () => step(1), { say: 'Бросить на одну кость хитов больше' });
-  const t = el('span', 'rest-hd-t');
-  t.append(el('b', '', 'Кости хитов'), el('small', 'rest-hd-of', `есть ${left.map((x) => `${x.n}к${x.d}`).join(', ')}, к каждой ${signed(s.mod?.con ?? 0)}`));
   const num = el('b', 'rest-hd-n');
   num.setAttribute('aria-live', 'polite');
-  row.append(t, minus, num, plus);
+  const mid = el('b');
+  mid.append('Кости хитов: ', num);
+  const row = stepRow([minus, plus], mid, { w: `есть ${left.map((x) => `${x.n}к${x.d}`).join(', ')}, к каждой ${signed(s.mod?.con ?? 0)}`, cls: 'rest-hd' });
   /** @param {number} d */
   const step = (d) => {
     n = Math.max(0, Math.min(have, n + d));
@@ -141,7 +141,7 @@ export function restSheet(ctx, note) {
  * @param {any} ctx @param {boolean} rest до отдыха (выбор уйдёт вместе с ним) или уже после @param {(res: any) => void} done
  */
 function prepRow(ctx, rest, done) {
-  const row = el('div', 'fx-row rest-prep');
+  const row = el('div', 'rest-prep');
   const t = el('span', 'rest-hd-t');
   const have = prepPlan(ctx.hero, ctx.rules).map((p) => `${p.have.length} из ${p.max}`).join(', ');
   t.append(el('b', '', 'Заклинания на день'), el('small', 'rest-hd-of', rest ? `останутся прежние, ${have}` : `${have}, сменить можно до боя, первой ячейки и короткого отдыха`));

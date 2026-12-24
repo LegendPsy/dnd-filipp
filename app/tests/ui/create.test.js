@@ -144,7 +144,7 @@ test('создание: покупка очками, бросок один ра�
 
   // раса фэйри: +2 и +1 или три по +1
   await reach(page, 'race');
-  await page.locator('.mk-body .b2-q').fill('фэйри');
+  await page.locator('.mk-body .fld-q').fill('фэйри');
   assert.equal(await page.locator('.mk-opt[data-id="elf"]').isHidden(), true, 'поиск прячет остальное');
   await page.locator('.mk-opt[data-id="fairy"]').click();
   await next(page);
@@ -204,7 +204,7 @@ test('создание: покупка очками, бросок один ра�
 
   // вариант человека: черта и её «+1»
   await page.locator('.mk-step[data-step="race"]').click();
-  await page.locator('.mk-body .b2-q').fill('человек');
+  await page.locator('.mk-body .fld-q').fill('человек');
   await page.locator('.mk-opt[data-id="human-variant"]').click();
   /** @type {string[]} */
   const seen = [];
@@ -214,7 +214,7 @@ test('создание: покупка очками, бросок один ра�
     if ((await kindOf(page)) === 'pick' && (await page.locator('.mk-opt[data-id="alert"]').count())) break;
   }
   assert.ok(await page.locator('.mk-opt[data-id="alert"]').count(), 'список черт: ' + seen.join(' / '));
-  await page.locator('.mk-body .b2-q').fill('внимательный');
+  await page.locator('.mk-body .fld-q').fill('внимательный');
   await page.locator('.mk-opt[data-id="observant"]').click();
   await next(page);
   assert.equal(await kindOf(page), 'plus', 'полуторная черта спрашивает «+1 к чему»');

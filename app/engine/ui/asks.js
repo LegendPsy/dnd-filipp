@@ -13,6 +13,7 @@ import { compWords, compPlan, buyComp, putComp, rowName } from './tabs/bag.js';
 import { tileEl, tileOf, wayTile } from './tile.js';
 import { pickList, setPicked, tray, settle } from './picks.js';
 import { num } from './words.js';
+import { stepRow } from './fields.js';
 
 /**
  * @param {any} ctx @param {HTMLElement} out строка ответа в карточке
@@ -100,8 +101,7 @@ export function numAsk(ctx, out, no, go) {
   const lack = Math.min(hi, (ctx.sheet.hp?.max ?? 0) - hp);
   let v = lack >= lo ? lack : lo;
   const body = el('div', 'cq');
-  const row = el('div', 'nq-row');
-  const val = el('b', 'nq-n');
+  const val = el('b', 'step-v nq-n');
   val.setAttribute('aria-live', 'polite');
   const main = deedBtn('', () => { if (card) card.run(() => go(v)); else go(v); }, 'cq-main');
   /** @type {Array<[HTMLButtonElement, number]>} */
@@ -111,12 +111,8 @@ export function numAsk(ctx, out, no, go) {
     main.textContent = `Потратить ${num(v)}`;
     for (const [b, d] of steps) b.disabled = d < 0 ? v <= lo : v >= hi;
   };
-  for (const d of [-10, -1, 0, 1, 10]) {
-    if (!d) { row.append(val); continue; }
-    const b = stepBtn(d, () => { v = Math.max(lo, Math.min(hi, v + d)); draw(); }, { num: true, say: d > 0 ? `Больше на ${d}` : `Меньше на ${-d}` });
-    steps.push([b, d]);
-    row.append(b);
-  }
+  for (const d of [-10, -1, 1, 10]) steps.push([stepBtn(d, () => { v = Math.max(lo, Math.min(hi, v + d)); draw(); }, { num: true, say: d > 0 ? `Больше на ${d}` : `Меньше на ${-d}` }), d]);
+  const row = stepRow(steps.map(([b]) => b), val);
   const fast = el('div', 'cq-acts');
   /** @param {string} n @param {number} to */
   const jump = (n, to) => { const b = softBtn(n, () => { v = to; draw(); }); fast.append(b); };

@@ -14,22 +14,10 @@
 
 /* ── записи: журнал строками ── */
 .rl-notes { display: grid; align-content: start; gap: 8px; padding-bottom: 10px; }
-.sheet .rl-find { min-height: 44px; padding: 8px 12px; border-radius: 10px; }
 .rl-cats { display: grid; gap: 10px; }
 .rl-cat { display: grid; gap: 5px; min-width: 0; }
-/* строки лежат на одном листке: общая рамка, между строками тонкая черта */
-.rl-rows { display: grid; min-width: 0; border: 1px solid var(--p2-line); border-radius: 8px; background: var(--p2-fill); overflow: hidden; }
-.sheet .rl-row {
-  appearance: none; position: relative; box-sizing: border-box; width: 100%; min-width: 0; min-height: 44px; margin: 0; padding: 6px 10px;
-  display: flex; flex-direction: column; justify-content: center; gap: 3px;
-  border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--c-ink); text-align: left;
-}
-.sheet .rl-row + .rl-row { border-top: 1px solid var(--p2-line); }
-.rl-row-n { font: 600 13.5px/1.18 var(--f-text); overflow-wrap: anywhere; }
-/* начало текста: одна строка, «…» — дальше в карточке */
-.rl-row-t { width: 100%; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; font: 400 12.5px/1.25 var(--f-text); color: var(--c-ink-soft); }
 /* только что записано: ровная черта слева, пока экран не нарисуют снова */
-.rl-row.is-fresh::before { content: ''; position: absolute; left: 0; top: 7px; bottom: 7px; width: 3px; border-radius: 0 3px 3px 0; background: var(--c-accent); }
+.rl-row.is-fresh::before { content: ''; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px; border-radius: 0 3px 3px 0; background: var(--c-accent); }
 .rl-none { margin: 0; font: 400 13px/1.35 var(--f-text); color: var(--c-ink-soft); }
 
 /* ── низ: общий переключатель (modes.js) и «+ Запись» (kit.js) ── */
@@ -41,7 +29,6 @@
 /* ── карточки: поле характера и запись ── */
 .rl-ask { margin: 0 0 10px; padding: 0 0 0 16px; font: 400 14px/1.35 var(--f-text); color: var(--c-ink-soft); }
 .rl-ask li + li { margin-top: 4px; }
-.rl-ta { min-height: 112px; }
 .rl-acts { grid-template-columns: auto; justify-content: center; }
 .rl-form [hidden] { display: none; }
 .rl-draft { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0; font: 400 13px/1.3 var(--f-text); color: var(--c-ink-soft); }

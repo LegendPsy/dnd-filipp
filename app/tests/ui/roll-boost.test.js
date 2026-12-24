@@ -63,7 +63,7 @@ for (const ph of PHONES.filter((p) => /SE|Pixel/.test(p.name)).slice(0, 2)) {
     await inHand(page, 2);
     await throwDice(page);
     // итог в шторке — бросок с двумя к20; зона говорит, что было применено
-    assert.match(await page.locator('.side-out-d').innerText(), /не в счёт/);
+    assert.match(await page.locator('.side-out .tot-s').innerText(), /не в счёт/);
     assert.match(await page.locator('.r2-zone').innerText(), /Поток хаоса\s+применено/);
     // кубики легли — внизу «Готово», оно закрывает окно
     assert.equal(await page.locator('.r2-done').innerText(), 'Готово');

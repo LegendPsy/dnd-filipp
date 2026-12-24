@@ -47,7 +47,6 @@
 .mk-abs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .mk-abs.is-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .mk-ab-v { min-width: 2ch; }
-.mk-ab-ctl { display: flex; align-items: center; gap: 10px; }
 
 .mk-rolls { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; }
 .mk-roll { display: flex; align-items: center; gap: 4px; }
@@ -82,12 +81,6 @@
 
 /* ── имя и портрет ── */
 .mk-name { display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
-.mk-input {
-  appearance: none; width: 100%; border: var(--frame-strong); border-radius: var(--r-card);
-  background: rgba(0, 0, 0, .25); color: var(--c-ink);
-  padding: 14px; font: var(--w-title) 26px/1.1 var(--f-title);
-}
-.mk-input:focus { outline: none; border-color: var(--c-accent); }
 .mk-portrait {
   align-self: center; width: 132px; height: 132px; border-radius: 50%;
   background: var(--mono-bg) center / cover no-repeat; border: var(--frame-strong);
@@ -110,7 +103,6 @@
 html:root body .mk-btns > .go.go { width: 100%; min-width: 0; margin: 0; }
 html:root body .mk-top > .go { width: auto; margin: 0; padding-inline: 12px; font-size: 14px !important; }
 .make .mk-back:disabled { opacity: .35; }
-
 
 /* ── низкие телефоны ── */
 @media (max-height: 700px) {

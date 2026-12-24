@@ -37,8 +37,8 @@ const rollDex = async (page) => {
   await page.locator('.side-layer.is-open').waitFor();
   await page.waitForTimeout(300);
   await page.locator('.side-r.is-check[aria-label^="Проверка: Ловкость"]').click();
-  await page.locator('.side-out-d').waitFor();
-  const t = await page.locator('.side-out-d').textContent();
+  await page.locator('.side-out .tot-s').waitFor();
+  const t = await page.locator('.side-out .tot-s').textContent();
   await page.mouse.click(385, 30);
   await page.locator('.side-layer').waitFor({ state: 'hidden' });
   await page.locator('.r2-layer').waitFor({ state: 'hidden' }).catch(() => {});

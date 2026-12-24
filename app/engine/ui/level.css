@@ -165,7 +165,6 @@ html:root body .lv-ab.is-full { opacity: .5; }
 .lv-slots.is-swap { position: relative; }
 .lv-slots.is-swap::after { content: '→'; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -54%); font: 400 13px/1 var(--f-text); color: var(--c-accent); }
 
-
 /* «+1 к чему» у черты */
 .lv-plus1 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .lv-plus1-n { flex: 1 0 100%; font: 500 13px/1.2 var(--f-text); color: var(--c-ink-soft); }

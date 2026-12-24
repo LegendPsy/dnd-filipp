@@ -63,7 +63,7 @@ test('Действия: подготовить заклинание, выпус�
   await page.tap('.ft-basic');
   await page.screenshot({ path: join(OUT_DIR, 'actions-1-list.png') });
   await page.tap('.drawer .ft-bact[data-basic="ready"] .ft-bact-h');
-  await page.fill('.drawer .ft-bact[data-basic="ready"] .ft-input', 'орки войдут в дверь');
+  await page.fill('.drawer .ft-bact[data-basic="ready"] .fld', 'орки войдут в дверь');
   await page.tap('.drawer .ft-bact[data-basic="ready"] .mode-sw-b[data-what="spell"]');
   const first = page.locator('.drawer .ft-bact[data-basic="ready"] .mode-sw-b[data-spell]').first();
   const spell = String(await first.getAttribute('data-spell'));

@@ -15,7 +15,7 @@
 import { ABILITY_NAMES } from '../format/dict.js';
 import { featureText } from '../../texts/ru/describe.js';
 import { el, btn } from './tabs/parts.js';
-import { pickRow, setPicked, settle, tray } from './picks.js';
+import { setPicked, settle, tray } from './picks.js';
 import { tileOf, tileEl } from './tile.js';
 import { descSheet, hasDesc } from './desc.js';
 import { raceOf } from './origin.js';
@@ -24,6 +24,7 @@ import { medal, takeWords } from './level-sign.js';
 import { featRef, stepWords, optionRef } from './level-words.js';
 import { levelerOf } from './level.js';
 import { partHead } from './heads.js';
+import { pickRow, rowList } from './rows.js';
 
 /** Правила мастера, от которых зависит рост: что за правило и что будет, если его включить. */
 const RULES = /** @type {Array<{kind: 'opt'|'rule', k: string, n: string, s: string}>} */ ([
@@ -91,15 +92,15 @@ export function pathSheet(ctx, note, o = {}) {
     title: 'Путь героя', sub: `${s.lvl} уровень`, now: o.now,
     body: (/** @type {HTMLElement} */ box) => {
       if (note) { const p = el('p', 'pt-note', note); p.setAttribute('role', 'status'); box.append(p); }
-      const who = el('div', 'pk-rows');
+      const who = rowList();
       const race = raceOf(ctx.rules, ctx.hero.build);
-      if (race) who.append(pickRow(race.n, '', () => descSheet(ctx, race.ref), { side: 'Раса ›' }));
+      if (race) who.append(pickRow(race.n, '', () => descSheet(ctx, race.ref), { side: 'Раса', go: true }));
       for (const [cls, k] of Object.entries(s.levels || {})) {
         const c = ctx.rules.classes.get(cls), sub = ctx.rules.subclasses.get(s.subs?.[cls]);
-        who.append(pickRow(c?.n || cls, '', () => descSheet(ctx, 'cls:' + cls), { side: `${k} уровень ›` }));
-        if (sub) who.append(pickRow(sub.n, '', () => descSheet(ctx, 'sub:' + sub.id), { side: `${c?.sub.n || ''} ›` }));
+        who.append(pickRow(c?.n || cls, '', () => descSheet(ctx, 'cls:' + cls), { side: `${k} уровень`, go: true }));
+        if (sub) who.append(pickRow(sub.n, '', () => descSheet(ctx, 'sub:' + sub.id), { side: c?.sub.n || '', go: true }));
       }
-      const rules = pickRow('Правила мастера', rulesText(ctx), () => rulesSheet(ctx), { side: '›' });
+      const rules = pickRow('Правила мастера', rulesText(ctx), () => rulesSheet(ctx), { go: true });
       rules.dataset.rules = '';
       who.append(rules);
       const h = partHead('Уровни');
@@ -186,10 +187,10 @@ function stairSheet(ctx, x) {
       const box = el('div', 'lv-page');
       host.append(box);
       if (x.feats.length) {
-        const rows = el('div', 'pk-rows');
+        const rows = rowList();
         for (const f of x.feats) {
           const ref = featRef(f.kind === 'subclass' ? { ...f, from: ctx.sheet.subs?.[x.cls] || f.from } : f);
-          rows.append(pickRow(f.n, featureText(/** @type {any} */ (f.kind === 'subclass' ? { ...f, from: ctx.sheet.subs?.[x.cls] } : f))?.s || '', () => descSheet(ctx, ref), { side: hasDesc(ctx, ref) ? '›' : '' }));
+          rows.append(pickRow(f.n, featureText(/** @type {any} */ (f.kind === 'subclass' ? { ...f, from: ctx.sheet.subs?.[x.cls] } : f))?.s || '', () => descSheet(ctx, ref), { go: hasDesc(ctx, ref) }));
         }
         box.append(partHead(x.feats.length > 1 ? 'Новые умения' : 'Новое умение'), rows);
       }
@@ -229,7 +230,7 @@ function rulesSheet(ctx, note) {
     title: 'Правила мастера', sub: 'что разрешено за вашим столом',
     body: (/** @type {HTMLElement} */ box) => {
       if (note) { const p = el('p', 'pt-note', note); p.setAttribute('role', 'status'); box.append(p); }
-      const rows = el('div', 'pk-rows');
+      const rows = rowList();
       for (const r of RULES) {
         const on = isOn(ctx, r);
         const b = pickRow(r.n, r.s, () => {

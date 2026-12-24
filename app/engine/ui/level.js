@@ -31,7 +31,7 @@ import { el, btn, sayMarked } from './tabs/parts.js';
 import { defTag } from './tabs/character.js';
 import { lineIcon } from './icons.js';
 import { classGlyph } from './class-signs.js';
-import { optionPicker, pickRow, sayCard, setPicked, settle, tray, fitTiles } from './picks.js';
+import { optionPicker, sayCard, setPicked, settle, tray, fitTiles } from './picks.js';
 import { tileOf, tileEl, freeTile } from './tile.js';
 import { modeSwitch } from './modes.js';
 import { deedBtn, softBtn, closeBtn, linkBtn } from './kit.js';
@@ -43,6 +43,7 @@ import { gainCells, gainPower, gainTags, gainFeats, newCircle, effectChips, step
 import { signed, spellFacts, roman } from './words.js';
 import { tagEl, numTile, stepNum } from './nums.js';
 import { partHead, stepHead } from './heads.js';
+import { pickRow, rowList } from './rows.js';
 
 /** Механика повышения одна на правила: она помнит посчитанное. @type {WeakMap<object, ReturnType<typeof leveler>>} */
 const mech = new WeakMap();
@@ -365,9 +366,9 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     const sub = steps.find((s) => s.kind === 'sub')?.title;
     for (const f of feats) if (f.n === sub) f.ask = true;
     if (feats.length) {
-      const rows = el('div', 'pk-rows');
+      const rows = rowList();
       for (const f of feats) {
-        const r = pickRow(f.n, f.s, () => descSheet(ctx, f.ref), { cls: 'lv-feat', side: '›' });
+        const r = pickRow(f.n, f.s, () => descSheet(ctx, f.ref), { cls: 'lv-feat', go: true });
         if (f.ask) r.querySelector('b')?.append(' ', el('i', 'lv-ask', 'выбор дальше'));
         r.dataset.feat = f.id;
         rows.append(r);
@@ -401,7 +402,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
   function classPage(box) {
     const opts = L.classes(hero());
     const rows = (/** @type {Option[]} */ list) => {
-      const r = el('div', 'pk-rows');
+      const r = rowList();
       for (const o of list) {
         const feats = o.ok ? (L.diff(hero(), o.id === dr.cls ? dr : L.start(hero(), o.id))?.feats || []).filter((f) => f.kind !== 'common').map((f) => f.n) : [];
         const b = pickRow(o.n, o.ok ? (feats.length ? `Даст: ${feats.join(', ')}.` : 'Растут числа, новых умений нет.') : o.why || '', () => pickClass(o.id), { side: o.ok ? `${o.v} уровень` : '' });
@@ -576,7 +577,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
   /** @param {HTMLElement} box @param {Step} s */
   function subPage(box, s) {
     const q = /** @type {Question} */ (s.q);
-    const rows = el('div', 'pk-rows');
+    const rows = rowList();
     for (const o of q.options) {
       const b = pickRow(o.n, textOf(q, o.id)?.s || '', () => { take(now(), o.id); mark(rows, answerOf(now())); });
       b.dataset.id = o.id;
@@ -594,13 +595,13 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
       body: (/** @type {HTMLElement} */ x) => {
         for (const line of [t?.s, t?.f]) if (line) sayMarked(x, line);
         x.append(partHead('Что даст по уровням'));
-        const list = el('div', 'pk-rows');
+        const list = rowList();
         const names = (/** @type {string[]} */ ids) => ids.map((fid) => (rec.feats || []).find((/** @type {any} */ f) => f.id === fid) || ctx.rules.features.get(fid)?.f).filter((/** @type {any} */ f) => f?.n);
         for (const [k, ids] of Object.entries(rec?.levels || {})) {
           for (const f of names(/** @type {string[]} */ (ids))) {
             const ft = featureText(/** @type {any} */ ({ id: f.id, kind: 'subclass', from: sid, cls: rec.cls }));
             const ref = `cf:${sid}:${f.id}`;
-            list.append(pickRow(f.n, ft?.s || '', () => descSheet(ctx, ref), { side: `${k} уровень` }));
+            list.append(pickRow(f.n, ft?.s || '', () => descSheet(ctx, ref), { side: `${k} уровень`, go: true }));
           }
         }
         x.append(list);
@@ -680,10 +681,10 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
   function wishes(box) {
     const list = swaps();
     if (!list.length) return;
-    const rows = el('div', 'pk-rows');
+    const rows = rowList();
     for (const q of list) {
       const v = q.value;
-      const b = pickRow(stepWords(q).swap, v?.in ? `${optN(q, v.out)} → ${optN(q, v.in)}` : 'Одно из прежних можно сменить на другое.', () => go(q.id), { side: v?.in ? 'изменить' : '›' });
+      const b = pickRow(stepWords(q).swap, v?.in ? `${optN(q, v.out)} → ${optN(q, v.in)}` : 'Одно из прежних можно сменить на другое.', () => go(q.id), { side: v?.in ? 'изменить' : '', go: true });
       b.dataset.swap = q.id;
       setPicked(b, !!v?.in);
       rows.append(b);
@@ -715,10 +716,10 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
   /** @param {HTMLElement} box */
   function endPage(box) {
     const g = L.diff(hero(), dr);
-    const rows = el('div', 'pk-rows');
+    const rows = rowList();
     for (const s of steps) {
       if (s.kind === 'end') continue;
-      const b = pickRow(s.kind === 'new' ? 'Хиты' : s.title, s.kind === 'new' ? '' : answerWords(s), () => go(s.id), { cls: 'lv-ans', side: s.done ? 'изменить' : 'выбрать' });
+      const b = pickRow(s.kind === 'new' ? 'Хиты' : s.title, s.kind === 'new' ? '' : answerWords(s), () => go(s.id), { cls: 'lv-ans', side: s.done ? 'изменить' : 'выбрать', go: true });
       if (s.kind === 'new') b.querySelector('.pk-row-t')?.append(hpWords(g));
       b.classList.toggle('is-todo', !s.done);
       b.dataset.step = s.id;

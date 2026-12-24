@@ -130,7 +130,7 @@ test('главная: кнопка тестового волшебника со�
   await page.locator('.home-ready').click();
   // сохранённая копия стоит в «Тестовых» с крестиком, своих героев нет
   const wiz = page.locator('.home-row.is-test', { hasText: 'Тестовый волшебник' });
-  assert.equal(await wiz.locator('.home-sub').textContent(), '20 уровень · Волшебник');
+  assert.equal(await wiz.locator('.pk-row-t > span').textContent(), '20 уровень · Волшебник');
   assert.equal(await wiz.locator('.home-del').count(), 1);
   assert.equal(await page.locator('.home-row.is-test', { hasText: 'Тембель' }).locator('.home-del').count(), 0);
   assert.equal(await page.locator('.home-row:not(.is-test)').count(), 0);

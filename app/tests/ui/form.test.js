@@ -120,7 +120,7 @@ test('лист переворачивается обратно при любом
   await watchTurn(page);
   await page.click('.vit-hp');
   await page.locator('.drawer-layer.is-open').waitFor();
-  await page.locator('.drawer-layer.is-open .ft-input-n').fill('10');
+  await page.locator('.drawer-layer.is-open .fld-num').fill('10');
   await page.locator('.drawer-layer.is-open .hp-pane .go').first().click();
   await page.locator('.fm-off').waitFor({ state: 'detached' });
   await turned(page);

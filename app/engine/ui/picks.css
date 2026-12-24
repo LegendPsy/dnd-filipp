@@ -41,21 +41,6 @@
 .pk-fold-v { flex: none; width: 7px; height: 7px; margin: -4px 6px 0 2px; border: solid var(--c-ink-soft); border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); transition: transform .14s ease; }
 .pk-fold[aria-expanded='true'] .pk-fold-v { margin-top: 4px; transform: rotate(-135deg); }
 
-/* варианты с описанием: один листок, между строками тонкая черта */
-.pk-rows { display: grid; min-width: 0; border: 1px solid var(--c-line); border-radius: 10px; background: rgba(255, 255, 255, .03); overflow: hidden; }
-.sheet .pk-row {
-  appearance: none; position: relative; box-sizing: border-box; width: 100%; min-width: 0; min-height: 44px; margin: 0; padding: 6px 10px;
-  display: flex; align-items: center; gap: 10px; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--c-ink); text-align: left;
-}
-.sheet .pk-row + .pk-row { border-top: 1px solid var(--c-line); }
-.pk-row-t { flex: 1; min-width: 0; display: grid; gap: 2px; }
-.pk-row-t b { font: 600 14px/1.2 var(--f-text); overflow-wrap: anywhere; }
-.pk-row-t span { font: 400 12.5px/1.28 var(--f-text); color: var(--c-ink-soft); }
-.pk-row-s { flex: none; font: 500 12.5px/1.2 var(--f-text); color: var(--c-ink-soft); }
-.sheet .pk-row.is-on { background: rgba(243, 217, 164, .11); box-shadow: inset 3px 0 0 var(--c-accent); }
-.pk-row.is-on .pk-row-s { color: var(--c-accent); }
-.sheet .pk-row:disabled { opacity: .5; }
-
 /* ОКНО МЕСТА («Основная рука», «Плащ»…): вещь и «Убрать в сумку» рядом, одной высоты */
 .gr-held { display: grid; gap: 6px; }
 .sheet .pk-held > .go.go.go { height: var(--tile-h); min-height: 44px; margin: 0; padding: 4px 8px; border-radius: 6px; font-size: 13.5px !important; line-height: 1.15 !important; }
@@ -69,8 +54,6 @@
 .cq-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .cq-acts > :nth-child(3) { grid-column: 1 / -1; }
 .cq-acts:empty { display: none; }
-.nq-row { display: grid; grid-template-columns: 1fr 1fr 1.4fr 1fr 1fr; gap: 6px; align-items: center; }
-.nq-row > .k-step { justify-self: center; }
 .nq-n { text-align: center; font: 600 28px/1 var(--f-head, var(--f-text)); color: var(--c-accent); }
 .cq-acts > :only-child { grid-column: 1 / -1; }
 

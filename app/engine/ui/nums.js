@@ -125,3 +125,18 @@ export function rollRow(n, v, onTap, o = {}) {
   b.append(l, out, node('b', 'num-b', v));
   return { b, out };
 }
+
+/**
+ * Итог броска в карточке и в шторке: слева крупное число, справа что оно значит и под ним, из чего сложилось. Тот же
+ * порядок, что в окне броска. @param {string | number} v @param {{mean?: string, how?: string | Node, cls?: string}} [o]
+ * @returns {{b: HTMLElement, v: HTMLElement}} v — само число: туда прилетает число из окна броска (rollAt)
+ */
+export function totalLine(v, o = {}) {
+  const b = node('div', 'tot' + and(o.cls));
+  const n = node('b', 'tot-v', String(v));
+  const t = node('span', 'tot-t');
+  if (o.mean) t.append(node('b', 'tot-m', o.mean));
+  if (o.how) t.append(typeof o.how === 'string' ? node('small', 'tot-s', o.how) : o.how);
+  b.append(n, t);
+  return { b, v: n };
+}

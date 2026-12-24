@@ -202,7 +202,7 @@ test('«Бросаю сам»: кубик ждёт в руке, числа до 
   // кубик в руке: итога нет ни в окне, ни в шторке под ним; бросок можно отменить
   await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY?.holding, null, { timeout: 8000 });
   assert.equal(await page.locator('.r2-res.is-shown').count(), 0, 'до броска числа нет');
-  assert.equal(await page.locator('.r2-layer .ft-roll-v').count(), 0, 'и в шаге под кубиком числа нет');
+  assert.equal(await page.locator('.r2-layer .tot-v').count(), 0, 'и в шаге под кубиком числа нет');
   assert.match(await page.locator('.r2-foot').innerText(), /Отменить бросок/);
   assert.match(await page.locator('.r2-hint').innerText(), /Смахните/);
   await throwDice(page);

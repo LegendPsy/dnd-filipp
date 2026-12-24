@@ -102,7 +102,7 @@ test('инвентарь: шторка вещи, число, набор, пок�
   assert.equal(await page.textContent('.drawer-title'), 'Арбалетные болты');
   assert.match(await page.textContent('.drawer-body') || '', /Цена.*1 золотая за 20 штук/);
   await page.click('.bg-count .k-step:first-of-type');
-  await page.waitForFunction(() => document.querySelector('.bg-count-v')?.textContent === '10');
+  await page.waitForFunction(() => document.querySelector('.bg-count .step-v')?.textContent === '10');
   assert.equal((await page.textContent('.b2-it[data-uid="t2"] .tk-q'))?.replace(/\D/g, ''), '10');
   await page.click('.drawer-close');
   await page.waitForSelector('.drawer-layer[hidden]', { state: 'attached' });
@@ -151,8 +151,8 @@ test('инвентарь: находка «не изучено», опознан
   // «Обнаружение магии»: волшебная; короткий отдых: это кольцо защиты
   await row.click();
   await page.waitForSelector('.bg-study');
-  await page.click('.bg-study .bg-count .go:first-child');
-  await page.waitForFunction(() => document.querySelector('.bg-study .bg-count .go.is-on'));
+  await page.click('.bg-study .mode-sw-b');
+  await page.waitForFunction(() => document.querySelector('.bg-study .mode-sw-b.is-on'));
   await page.fill('.bg-study .bg-find', 'кольцо защиты');
   await page.click('.bg-study .bg-pick-r[data-id="ring-of-protection"]');
   await page.waitForFunction(() => document.querySelector('.drawer-title')?.textContent === 'Кольцо защиты');
