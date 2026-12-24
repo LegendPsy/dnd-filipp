@@ -13,6 +13,7 @@ import { evaluate } from '../format/formula.js';
 import { tierOf } from '../core/derive.js';
 import { castWays, spendsOf } from '../core/gather.js';
 import { slotOwn } from '../core/ritual.js';
+import { altOpen } from '../core/spend.js';
 import { poolUsers } from '../core/places.js';
 import { sumFree } from '../core/summons.js';
 import { roman, signed, spellFacts, spellTime, plural, costShort, num, MOVE_WORDS } from './words.js';
@@ -466,7 +467,9 @@ function tileWhat(ctx, x) {
   const cost = x.cost ?? a.cost ?? '';
   const head = x.head || '';
   let res = tileRes(ctx, a);
-  const out = (!!res && res.price === undefined && !res.r.left) || (!!res && res.price !== undefined && res.r.left < res.price)
+  // бесплатный раз потрачен, но можно заплатить другим (кость псионики, ци): умение не кончилось
+  const alt = !a.item && altOpen(ctx.sheet, ctx.rules.acts.get(a.id)?.a, a.src?.cls);
+  const out = (!alt && !!res && res.price === undefined && !res.r.left) || (!!res && res.price !== undefined && res.r.left < res.price)
     || (!!a.item && !!a.spell && !spellReady(ctx, a));
   // остаток запаса уже в шапке карточки запаса — на плитке только цена
   if (res && res.price === undefined && res.id === head) res = null;

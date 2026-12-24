@@ -1370,6 +1370,9 @@ export function derive(hero, rulesIn, opt = {}) {
         half: a.save.half, ...(a.save.full ? { full: true } : {}), ...(a.save.fail ? { fail: a.save.fail } : {}), ...(later ? { dcF: a.save.dc } : {}),
       };
     }
+    // заклинание за ци («Пламя феникса»): спасбросок цели — из заклинания, Сл — от характеристики умения
+    const spellSave = a.spell && a.ab && a.tgt?.self !== 'only' ? rules.spells.get(a.spell)?.save : undefined;
+    if (spellSave && !a.save) out.save = { ab: spellSave.ab, dc: 8 + pb + mod[a.ab], half: spellSave.half, ...(spellSave.full ? { full: true } : {}) };
     // формула от потраченного «n» («Бальзам Летнего двора»: столько к6, сколько костей потрачено) считается в момент действия
     const byN = (/** @type {any} */ f) => typeof f === 'string' && /\bn\b/.test(f) && (a.pay || []).some((/** @type {any} */ p) => p.n === 'n');
     if (a.dmg) out.dmg = a.dmg.map((/** @type {any} */ d) => ({ d: byN(d.d) ? d.d : dice(d.d, ow), t: Array.isArray(d.t) ? (ow.type && d.t.includes(ow.type) ? ow.type : d.t) : subst(d.t) }));

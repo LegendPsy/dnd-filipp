@@ -119,6 +119,8 @@ export {};
  * @typedef {Object} Damage
  * @property {Formula} d
  * @property {string|string[]} t  вид урона; массив — на выбор; 'roll' — решает бросок (hook); 'weapon' — как у оружия
+ * @property {Num} [hurt]        кость вместо d, если цель уже ранена (Погребальный звон)
+ * @property {number} [both]     вместе с apart 'other': с этого уровня класса тот же урон получает и цель удара
  * @property {true|'other'} [apart] у добавки после попадания: отдельный урон, не часть удара (Град шипов — цель и всё вокруг
  *                              со спасброском): на крите не удваивается и в сумму удара не входит; other — его получает
  *                              не цель удара, а другое существо (Широкий удар): хиты цели он не трогает
@@ -198,11 +200,16 @@ export {};
  * @typedef {Do & {
  *   id: Id, n?: string, as?: Id, cost: Time, when?: string, at?: number, till?: number,
  *   pay?: Cost[], payAlt?: Cost[], use?: {n:Num, on:Recharge|Recharge[]},
+ *   ifOk?: true, needs?: Id, joins?: Id[], ride?: true,
  *   if?: If, combo?: boolean, recharge?: number,
  *   multi?: Array<{a:Id, n:Num}>, tags?: string[], fx?: string, note?: string, ab?: string, dc?: number,
  *   next?: true, after?: true, swap?: true, crit?: true, scroll?: number,
  *   store?: {max?: number, min?: number, lvl?: number, check?: true, keep?: true}
  * }} Act
+ *   ifOk  — кость к броску тратится, только если бросок после неё удался (Самонаводящиеся удары)
+ *   needs — только вместе с этим умением к тому же попаданию (Могильные вопли — сразу после Скрытой атаки)
+ *   ride  — кость заявлена до броска атаки (Финт, Атака с выпадом): к урону той атаки, если она попала, на крите вдвое
+ *   joins — тем же бонусным действием, которым в этот ход сделано одно из этих умений (руки и лик астрального тела)
  *   till  — до какого уровня владельца умение есть (Божественное вмешательство с броском: до 19)
  *   as    — то же самое дело, что умение с этим id, за другую цену хода («Дикий облик» Круга Луны бонусным действием):
  *           на экране одна плитка, цена выбирается в карточке (core/places.js actsOnce)

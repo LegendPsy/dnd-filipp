@@ -120,3 +120,22 @@ export function effSpend(c, cmd) {
   if (a.conc && st.conc?.id === a.id) breakConc(c, 'used');
   else endAct(c, a);
 }
+
+/**
+ * Хватает ли на другую оплату умения (payAlt: кость псионики, ци, единицы чародейства, ячейка) и дорос ли до неё герой.
+ * Бесплатный раз потрачен, а другая оплата есть — умение не кончилось.
+ * @param {any} sh лист @param {any} raw запись умения @param {string} [cls] класс умения @returns {boolean}
+ */
+export function altOpen(sh, raw, cls) {
+  if (!raw?.payAlt) return false;
+  const lvl = cls ? sh.levels[cls] ?? 0 : sh.lvl;
+  return raw.payAlt.every((/** @type {any} */ p) => {
+    if ((p.at ?? 0) > lvl) return false;
+    if (p.res) {
+      const r = sh.res[p.res];
+      return !!r && (r.free || r.left >= (typeof p.n === 'number' ? p.n : 1));
+    }
+    if (p.slot !== undefined) return sh.slots.some((/** @type {any} */ s) => s.left > 0 && (p.slot === 'any' || s.lvl >= p.slot));
+    return true;
+  });
+}

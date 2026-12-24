@@ -257,6 +257,7 @@ const RUN = {
   'vessel.look': vesselLook,
   'eff.add': life.effAdd,
   'eff.spend': spend.effSpend,
+  'die.back': act.dieBackCmd,
   'money.add': things.moneyAdd,
   'book.copy': things.bookCopy,
   'form.enter': act.formEnter,

@@ -118,9 +118,9 @@ export function fightMore(sheet, rules, hero = {}) {
   }
   out.sort((x, y) => x.rec.lvl - y.rec.lvl || x.rec.n.localeCompare(y.rec.n, 'ru'));
   for (const a of actsOnce(hero, sheet, rules)) {
-    // метамагия выбирается при накладывании; «когда случится» — ядро предложит само после события; «само» — не нажимается
+    // метамагия (mm-) выбирается при накладывании, а приёмы, руны, дисциплины стихий и воззвания нажимают в бою; «когда случится» — ядро предложит само после события; «само» — не нажимается
     // (действия тела, чей облик принят, на виду всегда: Чернильное облако осьминога)
-    if (a.src?.kind === 'option' || (a.when && a.src?.kind !== 'creature') || a.cost === 'auto' || !a.cost || seen.has(a.id)) continue;
+    if (a.id.startsWith('mm-') || (a.when && a.src?.kind !== 'creature') || a.cost === 'auto' || !a.cost || seen.has(a.id)) continue;
     // умение-атака — карточкой среди атак
     if (a.row) continue;
     if (wornAct(sheet, a.id)) continue;
