@@ -223,8 +223,13 @@ export const press = (S, n, k = 1) => S.move(n, [{ transform: `scale(${1 - .14 *
 /** Теплеет и остывает: число или плитка сменились. @param {Stage} S @param {Element | null | undefined} n @param {number} [delay] */
 export const warm = (S, n, delay = 0) => S.move(n, [{ filter: 'brightness(1)' }, { filter: 'brightness(1.75) sepia(.3)', offset: .12 }, { filter: 'brightness(1.25) sepia(.12)', offset: .45 }, { filter: 'brightness(1)' }], { duration: 760, delay, easing: 'ease-out' });
 
+/**
+ * Детали самого листа. Такие же плитки стоят и в шторках, и в окнах: их эффект не трогает, там всё меняется сразу.
+ * @param {HTMLElement} app @param {string} q @returns {HTMLElement[]}
+ */
+const onSheet = (app, q) => /** @type {HTMLElement[]} */ ([...app.querySelectorAll(q)]).filter((n) => !n.closest('.drawer-layer, .side-layer, .mg-layer, .party-layer, .app-notice'));
 /** Первый видимый элемент. @param {HTMLElement} app @param {string} q @returns {HTMLElement | null} */
-export const seen = (app, q) => /** @type {HTMLElement[]} */ ([...app.querySelectorAll(q)]).find((n) => n.getClientRects().length) || null;
+export const seen = (app, q) => onSheet(app, q).find((n) => n.getClientRects().length) || null;
 
 /** @param {Element} n @param {number} i */
 const keyOf = (n, i) => { const d = /** @type {HTMLElement} */ (n).dataset || {}; return `${n.classList[0]}|${d.k || d.act || d.spell || d.atk || d.item || d.basic || d.lvl || d.res || `#${i}`}`; };
@@ -235,7 +240,7 @@ export function oldParts(app, q) {
   /** @type {Record<string, number>} */
   const nth = {};
   const m = new Map();
-  for (const n of app.querySelectorAll(q)) { const c = n.classList[0]; nth[c] = (nth[c] ?? -1) + 1; if (n.getClientRects().length) m.set(keyOf(n, nth[c]), n); }
+  for (const n of onSheet(app, q)) { const c = n.classList[0]; nth[c] = (nth[c] ?? -1) + 1; if (n.getClientRects().length) m.set(keyOf(n, nth[c]), n); }
   return m;
 }
 /**
@@ -250,7 +255,7 @@ export function holdParts(app, was, q) {
   const each = (f) => {
     /** @type {Record<string, number>} */
     const nth = {};
-    for (const n of /** @type {HTMLElement[]} */ ([...app.querySelectorAll(q)])) { const c = n.classList[0]; nth[c] = (nth[c] ?? -1) + 1; f(n, keyOf(n, nth[c])); }
+    for (const n of onSheet(app, q)) { const c = n.classList[0]; nth[c] = (nth[c] ?? -1) + 1; f(n, keyOf(n, nth[c])); }
   };
   // сама деталь остаётся на месте (её ряд мог бы разложить плитки заново), меняется её нутро и вид
   const dress = (/** @type {Held} */ x, /** @type {HTMLElement} */ n) => { x.n = n; x.mine = [...n.childNodes]; x.cls = n.className; n.replaceChildren(...x.keep); n.className = x.look; };
