@@ -27,6 +27,8 @@ const OK = [...ALLOW, ['latin', /^div\.version$/, 'номер сборки на 
 
 /** Находки экрана. @param {import('playwright').Page} page @param {string} where @param {Map<string, string>} bad */
 async function scan(page, where, bad) {
+  // имена и подписи плиток подбираются к следующему кадру (picks.js settle): смотреть то, что видит глаз, а не до него
+  await page.evaluate(() => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); }));
   for (const x of [...await page.evaluate(scanLook), ...await page.evaluate(scanTouch, { minFont: MIN_FONT, minTap: MIN_TAP })]) {
     if (OK.some(([k, re]) => k === x.kind && /** @type {RegExp} */ (re).test(x.sel))) continue;
     const k = `${x.kind} | ${x.sel}`;

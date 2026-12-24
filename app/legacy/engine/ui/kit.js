@@ -1,13 +1,13 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/kit.js
 import { el, btn, soft } from './tabs/parts.js';
-import { lineIcon, icon } from './icons.js';
+import { icon } from './icons.js';
 import { signed, num } from './words.js';
-import { costSign } from './tile.js';
 import { condMark } from './marks.js';
 import { modeSwitch } from './modes.js';
 import { CONDITIONS } from '../format/dict.js';
 import { infoEl } from './buttons.js';
+import { numTile } from './nums.js';
 export { deedBtn, goldBtn, softBtn, foldBtn, riskBtn, addBtn, closeBtn, moreBtn, editBtn, linkBtn, infoEl } from './buttons.js';
 export function stepBtn(d, onTap, o = {}) {
     const b = btn('k-step', onTap);
@@ -23,58 +23,11 @@ export function startBtn(onTap) {
     b.setAttribute('aria-label', 'Начать бой: лист начнёт считать ход');
     return b;
 }
-const fresh = new Set();
-function twoLines(name) {
-    if (!fresh.size) {
-        requestAnimationFrame(() => {
-            const list = [...fresh].filter((e) => e.isConnected);
-            fresh.clear();
-            const tall = (e, px) => e.offsetHeight > px * 1.15 * 2 + 2;
-            let px = 12.5;
-            for (let long = list.filter((e) => tall(e, px)); long.length && px > 11; long = long.filter((e) => tall(e, px))) {
-                px -= 0.5;
-                for (const e of long)
-                    e.style.fontSize = `${px}px`;
-            }
-        });
-    }
-    fresh.add(name);
-}
-export function signTile(ic, n, onTap, o = {}) {
-    const card = el('div', 'ft-bact k-act');
-    const head = btn('ft-bact-h', onTap);
-    const t = el('span', 'ft-bact-t');
-    const name = el('b', 'ft-bact-n', soft(n));
-    t.append(name);
-    twoLines(name);
-    if (o.sub)
-        t.append(el('span', '', o.sub));
-    head.append(lineIcon(ic, 'ft-bact-ic'), t);
-    card.append(head);
-    return card;
-}
-export function actTile(a, onTap, o = {}) {
-    var _a;
-    const cost = o.cost || 'action';
-    const card = signTile(`act-${a.id}`, a.n, onTap);
-    card.dataset.basic = a.id;
-    card.dataset.cost = cost;
-    if (o.spent)
-        card.classList.add('is-spent');
-    const sign = costSign(cost === 'attack' ? 'action' : cost);
-    if (sign)
-        (_a = card.firstElementChild) === null || _a === void 0 ? void 0 : _a.prepend(sign);
-    return card;
-}
 export function rollTile(kind, label, v, onTap, o = {}) {
-    const b = btn(`side-r is-${kind}`, () => onTap(b));
-    const nm = el('span', 'side-r-n');
-    if (o.prof !== undefined)
-        nm.append(el('i', 'prof prof-' + String(o.prof).replace('.', '_')));
-    nm.append(el('span', 'side-r-t', soft(label)));
-    if (o.sub)
-        b.append(typeof o.sub === 'string' ? el('span', 'side-r-h', o.sub) : o.sub);
-    b.append(el('b', 'side-r-v', signed(v)), nm);
+    const b = (numTile({
+        n: el('span', 'num-lt side-r-t', soft(label)), v: el('b', 'num-n side-r-v', signed(v)),
+        unit: typeof o.sub === 'string' ? el('small', 'num-u side-r-h', o.sub) : o.sub, ab: kind === 'check', prof: o.prof, save: kind === 'save',
+    }, () => onTap(b), `side-r is-${kind}`));
     return b;
 }
 export function fitRolls(box) {

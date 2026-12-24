@@ -17,6 +17,7 @@ import { sayMarked } from './tabs/parts.js';
 import { actsOf } from './drawer.js';
 import { BASIC_TEXT } from './tabs/fight.js';
 import { originOfRef, originOfSrc, originNode, optRec, subRaceName } from './origin.js';
+import { tagEl } from './nums.js';
 const full = (t) => (t ? [t.f || t.s || '', t.up || ''].filter(Boolean) : []);
 function all(src) {
     if (!src)
@@ -228,6 +229,7 @@ export function nameNode(label, cls = '', inline = false) {
     b.textContent = label;
     return b;
 }
+export const nameTag = (label, cls) => tagEl(label, current.get(String(label).trim().toLowerCase()), cls);
 export function buildIndex(rules) {
     const m = new Map();
     const put = (n, ref) => { const k = String(n || '').trim().toLowerCase(); if (k && !m.has(k))

@@ -67,7 +67,7 @@ export function onMeGroup(x, gift) {
         return 'move';
     return '';
 }
-export const ONME_A = { guard: 3, roll: 6, hp: 3, move: 3, foe: 3 };
+export const ONME_A = { guard: 4, roll: 6, hp: 2, move: 2, foe: 4 };
 export const ONME_OTHER = { k: 'other', n: 'Другое', ic: 'act-on-me', ids: ([]) };
 export function onMeLayout(pins) {
     const TOTAL = Object.values(ONME_A).reduce((a, b) => a + b, 0);

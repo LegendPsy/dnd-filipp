@@ -7,7 +7,7 @@ import { footRow, footBtn, condBtn } from '../foot.js';
 import { el, btn, say } from './parts.js';
 import { shortStock } from '../../../texts/ru/short-names.js';
 import { resLook, resPipsEl, leftOf } from '../res.js';
-import { nameNode, fromLine } from '../desc.js';
+import { nameNode, fromLine, nameTag } from '../desc.js';
 import { formNow } from '../form.js';
 import { resFix } from '../fix.js';
 import { inspSheet } from '../insp.js';
@@ -16,6 +16,7 @@ import { derive, PACT_RES } from '../../core/derive.js';
 import { actName, backWords } from './fight.js';
 import { vitList, abilityList, quietList, defGroups, defTag, defName, profGroups, magSheet, defSheet, profsSheet, resSheet, resList, } from './character.js';
 import { restSheet } from '../rest.js';
+import { numTile, tagPlate, tagEl } from '../nums.js';
 export function mountCharacter2(pane, ctx) {
     const s = ctx.sheet;
     const calm = calmSheet(ctx);
@@ -26,7 +27,7 @@ export function mountCharacter2(pane, ctx) {
     pane.append(root);
     const abs = el('div', 'p2-grid p2-abs');
     for (const x of abilityList(ctx)) {
-        abs.append(cell(ctx, calm, { k: 'ab.' + x.a, n: x.n, v: `${x.v}`, mod: signed(x.m), open: x.open, cls: 'is-ab' }));
+        abs.append(cell(ctx, calm, { k: 'ab.' + x.a, n: x.n, v: `${x.v}`, mod: signed(x.m), open: x.open, ab: true }));
     }
     const vit = el('div', 'p2-grid p2-vit');
     for (const x of vitList(ctx))
@@ -45,7 +46,7 @@ export function mountCharacter2(pane, ctx) {
         top.append(defStrip(ctx, calm, g));
     top.append(bodyStrip(ctx, calm, quiet.filter((x) => x.kind !== 'pas')));
     if (s.shows.gear)
-        top.append(profsStrip(ctx));
+        top.append(...profPlates(ctx));
     now.append(stocks(ctx), navRow(ctx));
     edgeMelt(top);
 }
@@ -133,16 +134,8 @@ function changedNote(ctx, box, key, chg, show = String) {
 function cell(ctx, calm, o) {
     const chg = changeOf(ctx, calm, o.k);
     const show = (n) => (/^[+−-]/.test(o.v) ? signed(n) : `${n}`) + (o.unit ? ` ${o.unit}` : '');
-    const b = btn('p2-cell' + (o.cls ? ' ' + o.cls : ''), () => o.open(chg ? (box) => changedNote(ctx, box, o.k, chg, show) : undefined));
+    const b = numTile({ n: o.n, v: o.v, unit: o.unit, mod: o.mod, ab: o.ab }, () => o.open(chg ? (box) => changedNote(ctx, box, o.k, chg, show) : undefined), 'p2-cell');
     b.dataset.k = o.k;
-    b.append(el('span', 'p2-l', o.n));
-    const v = el('span', 'p2-v');
-    v.append(el('b', 'p2-n', o.v));
-    if (o.unit)
-        v.append(el('small', 'p2-u', o.unit));
-    if (o.mod)
-        v.append(el('i', 'p2-mod', o.mod));
-    b.append(v);
     if (chg)
         markChanged(b, chg, show);
     return b;
@@ -162,21 +155,14 @@ function spellRow(ctx, calm, sc, many) {
     row.append(head, cell(ctx, calm, { k: 'dc.' + sc.cls, n: 'Сложность', v: `${sc.dc}`, open: (more) => magSheet(ctx, sc, more, 'dc') }), cell(ctx, calm, { k: 'atk.' + sc.cls, n: 'Атака', v: signed(sc.atk), open: (more) => magSheet(ctx, sc, more, 'atk') }));
     return row;
 }
-export function strip(cls, cap, onTap) {
-    const b = btn('p2-strip ' + cls, onTap);
-    b.append(el('span', 'p2-sl', cap));
-    const tags = el('span', 'p2-tags');
-    b.append(tags);
-    return { b, tags };
-}
 function defStrip(ctx, calm, g) {
     const fresh = g.xs.filter((x) => changeOf(ctx, calm, x.key));
-    const { b, tags } = strip('p2-def', g.n, () => defSheet(ctx, g, fresh.length ? (box) => {
+    const { b, tags } = tagPlate(g.n, () => defSheet(ctx, g, fresh.length ? (box) => {
         const p = el('p', 'drawer-text p2-chg-note');
         p.dataset.chg = g.n;
         p.append(el('b', 'p2-up', 'Сейчас, пока действует эффект: '), fresh.map(defName).join(', '), '.');
         box.append(p);
-    } : undefined));
+    } : undefined), { cls: 'p2-def' });
     b.dataset.def = g.n;
     for (const x of g.xs) {
         const t = defTag(x);
@@ -190,7 +176,7 @@ function defStrip(ctx, calm, g) {
 }
 function bodyStrip(ctx, calm, list) {
     const changed = list.map((q) => ({ q, chg: changeOf(ctx, calm, q.id) })).filter((x) => x.chg);
-    const { b, tags } = strip('p2-body', 'Тело', () => ctx.drawer.show({
+    const { b, tags } = tagPlate('Тело', () => ctx.drawer.show({
         title: list.length === 1 ? list[0].title : 'Тело', sub: list.length === 1 ? list[0].v : 'чувства, движение, ноша',
         body: (box) => {
             for (const q of list) {
@@ -202,11 +188,11 @@ function bodyStrip(ctx, calm, list) {
                     changedNote(ctx, box, q.id, c.chg, (n) => q.v.replace(/\d+/, String(n)));
             }
         },
-    }));
+    }), { cls: 'p2-body' });
     for (const q of list) {
-        const t = el('span', 'val p2-tag');
+        const t = tagEl(q.n, undefined, 'p2-tag');
         t.dataset.k = q.id;
-        t.append(q.n, ' ', el('b', '', q.v));
+        t.append(' ', el('b', '', q.v));
         const c = changed.find((x) => x.q === q);
         if (c === null || c === void 0 ? void 0 : c.chg)
             markChanged(t, c.chg, (n) => q.v.replace(/\d+/, String(n)));
@@ -214,23 +200,13 @@ function bodyStrip(ctx, calm, list) {
     }
     return b;
 }
-function profsStrip(ctx) {
-    const { b, tags } = strip('p2-profs', 'Владения', () => profsSheet(ctx));
-    const groups = profGroups(ctx).filter(([, v]) => v.length);
-    for (const [n, v] of groups) {
-        const g = el('span', 'p2-pg');
-        g.dataset.prof = n;
-        const head = el('span', 'p2-pg-h');
-        head.append(el('i', 'p2-pg-n', n), el('span', 'val p2-tag', v[0]));
-        g.append(head);
-        for (const x of v.slice(1))
-            g.append(el('span', 'val p2-tag', x));
-        tags.append(g);
-    }
-    if (!groups.length)
-        tags.append(el('span', 'val-none', 'нет'));
+const profPlates = (ctx) => profGroups(ctx).filter(([, v]) => v.length).map((g) => {
+    const { b, tags } = tagPlate(g[0], () => profsSheet(ctx, g[0]), { cls: 'p2-profs' });
+    b.dataset.prof = g[0];
+    for (const x of g[1])
+        tags.append(nameTag(x, 'p2-tag'));
     return b;
-}
+});
 const STOCK_PLACES = 6;
 export function stockList(ctx) {
     var _a, _b, _c, _d;

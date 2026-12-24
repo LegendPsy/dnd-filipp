@@ -5,7 +5,7 @@ import { rollMeaning } from '../roll-meaning.js';
 import { explainTap } from '../roll-explain.js';
 import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES, GIFTS, ABILITIES, TRIGGERS } from '../../format/dict.js';
 import { onMeSpells, onMeNote, onMeEff } from '../../core/onme.js';
-import { ONME_GROUPS, ONME_SHORT, ONME_ICON, ONME_OTHER, onMeGroup, onMeLayout } from '../onme-groups.js';
+import { ONME_GROUPS, ONME_SHORT, ONME_ICON, onMeGroup, onMeLayout } from '../onme-groups.js';
 import { offers, selfCare, AFTER_ROLL } from '../../core/offers.js';
 import { onlyFromAttack, withDamage } from '../../core/life.js';
 import { attackItems, afterItems } from '../tray-boost.js';
@@ -15,12 +15,11 @@ import { surgeAsk, surgeWords, surgeSheet } from '../surge.js';
 import { GO_SAME } from '../../core/go.js';
 import { slotsSheet } from '../fix.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
-import { SPELL_GIST } from '../../../texts/ru/spells/gist.js';
 import { actText } from '../../../texts/ru/describe.js';
 import { signed, plural, roman, minsWords, spellFacts, span, SPAN_WORDS } from '../words.js';
 import { PROPS, dice } from './bag.js';
-import { el, btn, useBtn, say, sayMarked, modeRow, heroPic, rerollOffer, fitLabels, soft, warnNote, scrollNear } from './parts.js';
-import { castFlow, castWords, spellCost, spellReady, spendMarkOf } from './charges.js';
+import { el, btn, useBtn, say, sayMarked, modeRow, rerollOffer, soft, warnNote, scrollNear } from './parts.js';
+import { castFlow, castWords, spellCost, spendMarkOf } from './charges.js';
 import { formNow, creatureChooser, creatureSheet, enterSheet, leaveSheet, multiCap } from '../form.js';
 import { compAsk, numAsk, isLongNum } from '../asks.js';
 import { modeSwitch } from '../modes.js';
@@ -29,24 +28,25 @@ import { tipRow } from '../tips.js';
 import { nowSheet } from '../now.js';
 import { prepSheet } from '../prep.js';
 import { footRow, onMeBtn, condBtn, allBtn, footBtn } from '../foot.js';
-import { descLink, descOf, actRef, nameNode, onName, srcLinks, srcRef, hasDesc, originBox, actOrigin } from '../desc.js';
+import { descOf, actRef, nameNode, onName, srcLinks, srcRef, hasDesc, originBox, actOrigin } from '../desc.js';
 import { acSheet } from './ac.js';
 import { icon, lineIcon } from '../icons.js';
-import { resKind, resLook, costPips, resPipsEl, leftOf, SPENT_WORDS, backWords, timesWords } from '../res.js';
-import { dmgMark, markHead, concSign } from '../marks.js';
+import { resKind, resLook, costPips, resPipsEl, leftOf, backWords, timesWords } from '../res.js';
+import { dmgMark, concSign } from '../marks.js';
 import { castWays } from '../../core/gather.js';
 import { longCast, ritualMins } from '../../core/ritual.js';
-import { evaluate } from '../../format/formula.js';
-import { tierOf, inspReroll } from '../../core/derive.js';
+import { inspReroll } from '../../core/derive.js';
 import { raceGlyph } from '../race-signs.js';
 import { classGlyph } from '../class-signs.js';
 import { actsOf } from '../drawer.js';
-import { startBtn, actTile, signTile, deedBtn, softBtn } from '../kit.js';
+import { startBtn, deedBtn, softBtn } from '../kit.js';
+import { settle } from '../picks.js';
 import { placeAsk } from '../cards.js';
 import { shortStock } from '../../../texts/ru/short-names.js';
 import { fightPlaces, fightAttacks, fightMore, fightSpell, actWays, attackCost, heldWeapon, grantOk } from '../../core/places.js';
 import { fillPlace, needRows, fitPlaces, hintAlts, fitHints, wholeWords } from '../place.js';
-import { COST_WORDS, RITUAL_WAIT, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, actN, itemVerb, actHint, tile, tileOf, tileEl, tilePay, payMarks, isAuto, autoMark, marksOf, raceSign } from '../tile.js';
+import { COST_WORDS, RITUAL_WAIT, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, actN, actHint, tile, tileOf, tileEl, isAuto, autoMark, marksOf, raceSign, actTile, signTile, freeTile } from '../tile.js';
+import { rollRow } from '../nums.js';
 export { COST_WORDS, dmgWord, costOpen, costSign, spellLack, spellGist, isAuto, autoMark } from '../tile.js';
 const dd = (d) => dice(d);
 export const AB_SAVE = { str: 'Силы', dex: 'Ловкости', con: 'Телосложения', int: 'Интеллекта', wis: 'Мудрости', cha: 'Харизмы' };
@@ -304,7 +304,8 @@ function pickSheet(ctx, k, note, want, fav = false) {
                 }
                 else {
                     c.classList.add('is-free');
-                    c.append(el('span', 'ft-pick-free', wantIt ? 'сюда' : 'свободно'));
+                    const free = freeTile('Свободно', wantIt ? 'поставить сюда' : 'перетащите плитку', null);
+                    c.append(free);
                     c.setAttribute('aria-label', `Место ${i + 1}: свободно`);
                 }
                 if (wantIt) {
@@ -1435,7 +1436,8 @@ export function othersSheet(ctx, back) {
             const group = (g, ids, short) => {
                 const sec = el('div', 'ft-bgroup');
                 sec.dataset.group = g.k;
-                sec.style.setProperty('--n', String(Math.min(3, ids.length)));
+                if (ids.length === 1)
+                    sec.classList.add('is-one');
                 const h = el('div', 'ft-bgroup-h');
                 h.append(el('span', '', g.n));
                 const tiles = el('div', 'ft-btiles');
@@ -1470,6 +1472,7 @@ export function othersSheet(ctx, back) {
                     else
                         area.append(el('p', 'ft-onme-hint', hintText || (found.length > 30 ? `Нашлось ${found.length}, видно 30: уточните название.` : `Нашлось: ${found.length}. Красные — против вас. Удержите плитку — закрепится.`)));
                     area.append(grid);
+                    settle(grid);
                 }
                 else {
                     area.append(el('p', 'ft-onme-hint', hintText || (pins.length
@@ -1479,6 +1482,7 @@ export function othersSheet(ctx, back) {
                     for (const x of lay)
                         grid.append(group(x.g, x.ids, false));
                     area.append(grid);
+                    settle(grid);
                 }
             };
             find.addEventListener('input', draw);
@@ -4332,8 +4336,7 @@ function actChecks(ctx, box, a, spec, send, out) {
     for (const id of ([]).concat(spec.skill)) {
         const isAb = (ABILITIES).includes(id);
         const k = isAb ? { v: (_f = (_d = (formNow(ctx) && ((_c = (_b = ctx.sheet.form) === null || _b === void 0 ? void 0 : _b.checks) === null || _c === void 0 ? void 0 : _c[id]))) !== null && _d !== void 0 ? _d : (_e = ctx.sheet.checks) === null || _e === void 0 ? void 0 : _e[id]) !== null && _f !== void 0 ? _f : 0, prof: 0 } : (sk === null || sk === void 0 ? void 0 : sk[id]) || { v: 0, prof: 0 };
-        const res = el('span', 'roll-out');
-        const b = btn('roll', () => {
+        const { b, out: res } = rollRow(skillName(id), signed(k.v || 0), () => {
             out.replaceChildren();
             let die = 0;
             const shown = (r) => {
@@ -4371,11 +4374,8 @@ function actChecks(ctx, box, a, spec, send, out) {
                 else
                     noLine(ctx, out, r.no, () => actSheet(ctx, a));
             });
-        });
+        }, { prof: k.prof || 0 });
         b.dataset.skill = id;
-        const n = el('span', 'roll-n');
-        n.append(el('i', 'prof prof-' + String(k.prof || 0).replace('.', '_')), skillName(id));
-        b.append(n, el('b', 'roll-v', signed(k.v || 0)), res);
         list.append(b);
     }
     box.append(list, foot);
@@ -4476,8 +4476,8 @@ const BASIC_MEANING = [
     { k: 'guard', n: 'Защититься', ids: ['dodge', 'cover-half', 'cover-three'] },
     { k: 'move', n: 'Двигаться', ids: ['dash', 'disengage'] },
     { k: 'wait', n: 'Ждать', ids: ['ready'] },
-    { k: 'wrestle', n: 'Бороться', ids: ['grapple', 'shove', 'escape'] },
     { k: 'reaction', n: 'Реакцией', ids: ['opportunity'] },
+    { k: 'wrestle', n: 'Бороться', ids: ['grapple', 'shove', 'escape'] },
     { k: 'aid', n: 'Помочь', ids: ['help', 'stabilize'] },
     { k: 'item', n: 'Предмет', ids: ['use-object'] },
     { k: 'look', n: 'Спрятаться и искать', ids: ['hide', 'search'] },
@@ -4522,7 +4522,8 @@ export function basicSheet(ctx, note, open) {
                     continue;
                 const sec = el('div', 'ft-bgroup');
                 sec.dataset.group = g.k;
-                sec.style.setProperty('--n', String(ids.length));
+                if (ids.length === 1)
+                    sec.classList.add('is-one');
                 const h = el('div', 'ft-bgroup-h');
                 h.append(el('span', '', g.n));
                 const tiles = el('div', 'ft-btiles');
@@ -4536,6 +4537,7 @@ export function basicSheet(ctx, note, open) {
             }
             wrap.append(grid);
             box.append(wrap);
+            settle(grid);
         },
     });
 }
@@ -4621,16 +4623,14 @@ const BASIC_ROLLS = ({
     escape: { skills: ['athletics', 'acrobatics'] },
 });
 function basicRolls(ctx, a, body, out) {
-    var _a, _b;
+    var _a;
     const spec = BASIC_ROLLS[a.id];
     const list = el('div', 'rolls ft-brolls');
     const foot = el('div', 'rr-box');
     const sk = formNow(ctx) && ((_a = ctx.sheet.form) === null || _a === void 0 ? void 0 : _a.skills) ? ctx.sheet.form.skills : ctx.sheet.skills;
     for (const id of spec.skills) {
         const k = (sk === null || sk === void 0 ? void 0 : sk[id]) || { v: 0, prof: 0 };
-        const name = ((_b = (SKILLS)[id]) === null || _b === void 0 ? void 0 : _b.n) || id;
-        const res = el('span', 'roll-out');
-        const b = btn('roll', () => {
+        const { b, out: res } = rollRow(skillName(id), signed(k.v || 0), () => {
             var _a;
             out.replaceChildren();
             const shown = (r) => {
@@ -4672,11 +4672,8 @@ function basicRolls(ctx, a, body, out) {
             const r = ctx.play(cmd, (r2) => shown(r2));
             ctx.redraw();
             shown(r);
-        });
+        }, { prof: k.prof || 0 });
         b.dataset.skill = id;
-        const n = el('span', 'roll-n');
-        n.append(el('i', 'prof prof-' + String(k.prof || 0).replace('.', '_')), name);
-        b.append(n, el('b', 'roll-v', signed(k.v || 0)), res);
         list.append(b);
     }
     body.append(list, foot);

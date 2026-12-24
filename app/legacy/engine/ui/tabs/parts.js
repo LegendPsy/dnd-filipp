@@ -1,16 +1,18 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tabs/parts.js
-import { resPipsEl } from '../res.js';
 import { markInto, markText } from '../marks.js';
 import { signed } from '../words.js';
 import { offers, AFTER_ROLL } from '../../core/offers.js';
 import { tipRow } from '../tips.js';
-import { nameNode, descLink, descSheet, actRef } from '../desc.js';
+import { descLink, descSheet, actRef, nameTag } from '../desc.js';
 import { actRec } from '../../core/ctx.js';
 import { inspReroll } from '../../core/derive.js';
 import { explainTap } from '../roll-explain.js';
 import { advSwitch } from '../kit.js';
 import { deedBtn } from '../buttons.js';
+import { tagEl, rollRow, rollNum } from '../nums.js';
+import { tile, wayTile } from '../tile.js';
+import { tray, settle } from '../picks.js';
 export function el(tag, cls, text) {
     const e = document.createElement(tag);
     if (cls)
@@ -55,8 +57,7 @@ export function vals(cls, values, none = 'нет', links = true) {
         return box;
     }
     values.forEach((v, i) => {
-        const n = links ? nameNode(v, 'val') : null;
-        box.append(n instanceof HTMLElement ? n : el('span', 'val', v));
+        box.append(links ? nameTag(v) : tagEl(v));
         if (i < values.length - 1)
             box.append(el('span', 'val-sep', ', '));
     });
@@ -96,7 +97,7 @@ export function rollSheet(ctx, spec) {
                 say(box, spec.text);
             const list = el('div', 'rolls');
             for (const r of spec.rows) {
-                const b = btn('roll', () => {
+                const { b, out } = rollRow(r.n, signed(r.v), () => {
                     const insp = ctx.ui.insp && !inspReroll(ctx.hero, ctx.rules) && (r.cmd.t === 'roll.check' || r.cmd.t === 'roll.save') ? { insp: true } : {};
                     const res = ctx.play({ ...r.cmd, ...(ctx.adv ? { adv: ctx.adv } : {}), ...insp }, (r2) => { subFix(); shown(r2); });
                     if (!res.no && insp.insp) {
@@ -105,7 +106,7 @@ export function rollSheet(ctx, spec) {
                     }
                     subFix();
                     shown(res);
-                });
+                }, { prof: r.prof });
                 const shown = (res) => {
                     const ev = res.events.find((e) => e.t === 'roll');
                     out.replaceChildren();
@@ -120,12 +121,6 @@ export function rollSheet(ctx, spec) {
                     if (r.cmd.t === 'roll.save' || r.cmd.t === 'roll.check')
                         rerollOffer(ctx, foot, ev.id, r.cmd.t === 'roll.save' ? 'fail-save' : 'fail-check');
                 };
-                const n = el('span', 'roll-n');
-                if (r.prof !== undefined)
-                    n.append(el('i', 'prof prof-' + String(r.prof).replace('.', '_')));
-                n.append(r.n);
-                const out = el('span', 'roll-out');
-                b.append(n, el('b', 'roll-v', signed(r.v)), out);
                 list.append(b);
             }
             const foot = el('div', 'rr-box');
@@ -139,13 +134,15 @@ export function rollSheet(ctx, spec) {
     });
 }
 export function rerollOffer(ctx, box, roll, t = 'fail-save') {
-    var _a, _b, _c, _d, _e, _f, _g, _h;
+    var _a, _b, _c, _d, _e, _f;
     box.replaceChildren();
     if ((_a = ctx.trayMore) === null || _a === void 0 ? void 0 : _a.call(ctx, roll, t))
         return;
+    const row = tray('roll.after');
     for (const o of offers(ctx.hero, { t, roll }, ctx.rules).list) {
         if (o.kind === 'spend' && o.can) {
-            const b = btn('cond-b rr-go rr-spend', () => {
+            const neg = String(o.roll).startsWith('-');
+            const b = wayTile(o.n, neg ? `вычесть ${rollWord(String(o.roll).slice(1))}` : `прибавить ${rollWord(o.roll)}`, () => {
                 const r = ctx.play(o.cmd);
                 if (r.no) {
                     b.replaceWith(el('p', 'roll-no', r.no.n));
@@ -154,9 +151,8 @@ export function rerollOffer(ctx, box, roll, t = 'fail-save') {
                 const e = (ctx.hero.log || []).find((x) => x.id === roll);
                 ctx.redraw();
                 b.replaceWith(el('p', 'gr-note', `${o.n}: теперь ${e ? `${e.total}${e.pass ? ', успех' : ''} (${diceText(e)})` : ''}.`));
-            });
-            b.textContent = String(o.roll).startsWith('-') ? `Вычесть: ${o.n} ${rollWord(String(o.roll).slice(1))}` : `Добавить: ${o.n} ${rollWord(o.roll)}`;
-            box.append(b);
+            }, 'rr-go rr-spend');
+            row.append(b);
             continue;
         }
         if (o.kind !== 'act' || !o.can)
@@ -165,11 +161,14 @@ export function rerollOffer(ctx, box, roll, t = 'fail-save') {
         const re = hook === 'reroll-fail';
         if (!re && !(AFTER_ROLL.has(hook) && ((_e = (_d = o.cmd) === null || _d === void 0 ? void 0 : _d.opts) === null || _e === void 0 ? void 0 : _e.roll) === roll))
             continue;
-        const rid = ((_f = (ctx.sheet.acts || []).find((a) => a.id === o.id)) === null || _f === void 0 ? void 0 : _f.res) || o.id;
-        const rr = (_g = ctx.sheet.res) === null || _g === void 0 ? void 0 : _g[rid];
-        const more = '';
-        for (const v of hook === 'add-to-roll' && ((_h = o.need) === null || _h === void 0 ? void 0 : _h.field) === 'n' ? (o.need.from) : [undefined]) {
-            const b = btn('cond-b rr-go', () => {
+        const act = (ctx.sheet.acts || []).find((a) => a.id === o.id);
+        for (const v of hook === 'add-to-roll' && ((_f = o.need) === null || _f === void 0 ? void 0 : _f.field) === 'n' ? (o.need.from) : [undefined]) {
+            const what = re ? 'провалили? перебросить'
+                : hook === 'lucky' ? 'ещё к20, берётся больший'
+                    : hook === 'roll-pass' ? 'провалили? считать успехом'
+                        : hook === 'roll-twenty' ? 'провалили? на к20 считать 20'
+                            : `прибавить ${v !== null && v !== void 0 ? v : rollWord(o.roll)}`;
+            const go = () => {
                 var _a;
                 const r = ctx.play(re ? { t: 'reroll', roll, via: o.id } : v === undefined ? o.cmd : { ...o.cmd, opts: { ...(_a = o.cmd) === null || _a === void 0 ? void 0 : _a.opts, n: v } });
                 if (r.no) {
@@ -180,17 +179,13 @@ export function rerollOffer(ctx, box, roll, t = 'fail-save') {
                 ctx.redraw();
                 const now = e ? `${e.total}${e.pass ? ', успех' : ''} (${diceText(e)})` : '';
                 b.replaceWith(el('p', 'gr-note', re ? `${o.n}: новый бросок ${now}. Берётся он, даже если хуже.` : `${o.n}: теперь ${now}.`));
-            });
-            b.textContent = re ? `Провалили? ${o.n}: перебросить${more}`
-                : hook === 'lucky' ? `${o.n}: ещё к20, возьмётся больший${more}`
-                    : hook === 'roll-pass' ? `Провалили? ${o.n}: считать успехом${more}`
-                        : hook === 'roll-twenty' ? `Провалили? ${o.n}: на к20 считать 20${more}`
-                            : `${o.n}: прибавить ${v !== null && v !== void 0 ? v : rollWord(o.roll)}${more}`;
-            if (rr)
-                b.append(resPipsEl(rid, rr));
-            box.append(b);
+            };
+            const b = act ? tile(ctx, { kind: 'act', act }, go, { cls: 'rr-go', state: what }) : wayTile(o.n, what, go, 'rr-go');
+            row.append(b);
         }
     }
+    if (row.children.length)
+        box.append(settle(row));
     portentOffer(ctx, box, roll);
 }
 function portentOffer(ctx, box, roll) {
@@ -202,7 +197,7 @@ function portentOffer(ctx, box, roll) {
     const row = el('div', 'rr-portent');
     row.append(el('span', 'rr-portent-h', 'Заменить Знамением'));
     for (const v of [...new Set(nums)]) {
-        const b = btn('cond-b rr-go rr-num', () => {
+        const b = rollNum(String(v), () => {
             var _a;
             const r = ctx.play({ t: 'use', act: 'portent', opts: { v, roll } });
             if (r.no) {
@@ -212,8 +207,7 @@ function portentOffer(ctx, box, roll) {
             const now = (ctx.hero.log || []).find((x) => x.id === roll);
             ctx.redraw();
             row.replaceWith(el('p', 'gr-note', `Знамение: к20 стал ${v}. Итог ${(_a = now === null || now === void 0 ? void 0 : now.total) !== null && _a !== void 0 ? _a : ''}.`));
-        });
-        b.textContent = String(v);
+        }, 'rr-go rr-num');
         b.setAttribute('aria-label', `Заменить Знамением: к20 станет ${v}`);
         row.append(b);
     }
