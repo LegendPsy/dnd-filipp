@@ -122,3 +122,6 @@ export function pounds(lb) {
   const word = Number.isInteger(r) ? plural(r, 'фунт', 'фунта', 'фунтов') : 'фунта';
   return `${num(r)} ${word}`;
 }
+
+/** Список словами: «руки, лик и торс»; w — «или» вместо «и». @param {string[]} l @param {string} [w] */
+export const listWords = (l, w = 'и') => (l.length > 1 ? `${l.slice(0, -1).join(', ')} ${w} ${l[l.length - 1]}` : l[0] || '');

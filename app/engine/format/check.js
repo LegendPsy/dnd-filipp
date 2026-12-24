@@ -499,7 +499,7 @@ function uses(r, path, u, ctx) {
 
 /** @param {Report} r @param {string} path @param {any} e @param {Ctx} ctx */
 function effect(r, path, e, ctx) {
-  if (!shape(r, path, e, [], ['id', 'dur', 'rolled', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'alter', 'turn', 'cap', 'foe', 'durUp', 'stay', 'once', 'spend', 'pick', 'ask', 'them', 'foeAdv', 'hit', 'att', 'weapon', 'types', 'with', 'exh', 'from', 'condEnd', 'guests'])) return;
+  if (!shape(r, path, e, [], ['id', 'dur', 'rolled', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'alter', 'turn', 'cap', 'foe', 'durUp', 'stay', 'once', 'spend', 'pick', 'ask', 'them', 'foeAdv', 'hit', 'att', 'weapon', 'types', 'with', 'exh', 'from', 'condEnd', 'guests', 'over', 'quit'])) return;
   // эффект на одном оружии: not 'magic' — только обычное, 'bonus' — без своей прибавки к атаке и урону, only — какое, other — можно и чужое
   if (e.weapon !== undefined && shape(r, path + '.weapon', e.weapon, [], ['not', 'only', 'other'])) {
     if (e.weapon.not !== undefined && !['magic', 'bonus'].includes(e.weapon.not)) r.add(path + '.weapon.not', "только 'magic' или 'bonus'");
@@ -561,6 +561,12 @@ function effect(r, path, e, ctx) {
   }
   // кого берут с собой туда, куда ведёт умение (Сосуд гения): сколько и с каким умением
   if (e.guests !== undefined && shape(r, path + '.guests', e.guests, ['n', 'feat'], []) && !(isInt(e.guests.n) && ID.test(e.guests.feat))) r.add(path + '.guests', 'ждал {n, feat}');
+  // целое вместо частей (Пробуждение астрального тела) и цена досрочного конца (Призрачная походка)
+  if (e.over !== undefined) {
+    if (!Array.isArray(e.over) || !e.over.length) r.add(path + '.over', 'список умений');
+    else ctx.later(() => { for (const id of e.over) if (!ctx.rules.acts.get(id)?.a?.eff) r.add(path + '.over', `умения с эффектом «${id}» нет`); });
+  }
+  if (e.quit !== undefined && !['bonus', 'action'].includes(e.quit)) r.add(path + '.quit', "ждал 'bonus' или 'action'");
   // эффект на цели боя (тред Б3): перенос метки ценой хода, конец при 0 хитов цели
   if (e.foe !== undefined && shape(r, path + '.foe', e.foe, [], ['move', 'at', 'end'])) {
     if (e.foe.move !== undefined) oneOf(r, path + '.foe.move', e.foe.move, D.TIMES, 'цена хода');
@@ -938,7 +944,8 @@ function grant(r, path, g, ctx) {
 function choice(r, path, c, ctx) {
   // multi — сколько выбирают, если класс взят вторым (PHB гл. 6, таблица владений мультикласса): число, можно 0
   if (c?.multi !== undefined && !(isInt(c.multi) && c.multi >= 0 && isInt(c.count) && c.multi < c.count)) r.add(path + '.multi', 'целое от 0, меньше count');
-  if (!shape(r, path, c, ['id', 'from'], ['n', 'multi', 'count', 'total', 'each', 'swap', 'opt', 'ab', 'use', 'how', 'slots', 'ritual'])) return;
+  if (!shape(r, path, c, ['id', 'from'], ['n', 'multi', 'count', 'total', 'each', 'swap', 'opt', 'ab', 'use', 'how', 'slots', 'ritual', 'late'])) return;
+  if (c.late !== undefined && c.late !== true) r.add(path + '.late', 'только true');
   if (c.n !== undefined && typeof c.n !== 'string') r.add(path + '.n', 'имя строкой');
   if (!ID.test(c.id)) r.add(path + '.id', `id «${c.id}» не по форме`);
   if (c.count !== undefined) {

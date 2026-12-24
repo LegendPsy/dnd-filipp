@@ -23,6 +23,7 @@ import { CONDITIONS } from '../../format/dict.js';
 import { signed, ABILITY_OF } from '../words.js';
 import { lineIcon } from '../icons.js';
 import { footRow, footBtn, condBtn } from '../foot.js';
+import { foeBtn } from './foes.js';
 import { el, btn, say } from './parts.js';
 import { shortStock } from '../../../texts/ru/short-names.js';
 import { resLook, resPipsEl, leftOf } from '../res.js';
@@ -439,6 +440,6 @@ const restOpen = (ctx) => !!(ctx.hero.state?.prepOpen || ctx.hero.state?.modesOp
 function navRow(ctx) {
   const rest = footBtn('foot-rest', lineIcon('rest-long'), 'Отдых', () => restSheet(ctx), restOpen(ctx) ? 'есть выбор' : '');
   if (restOpen(ctx)) rest.setAttribute('aria-label', ctx.hero.state.prepOpen ? 'Отдых: можно сменить заклинания на день' : 'Отдых: можно сменить выбор');
-  // третье место пустое нарочно (Алексей 2026-12-23): оно для будущей уникальной кнопки класса или подкласса
-  return footRow(rest, condBtn(ctx));
+  // третье место — своя кнопка героя (Алексей 2026-12-24: «Враги и земли» следопыта); у кого её нет, место пустое
+  return footRow(rest, condBtn(ctx), foeBtn(ctx));
 }

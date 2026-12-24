@@ -14,6 +14,16 @@ html:root body .foot-b {
 .foot-on { font: 500 11px/1.05 var(--f-text); color: var(--c-accent); hyphens: manual; }
 .has-on > .foot-t > .foot-n { font-size: 11px; line-height: 1.05; }
 .foot-more { flex: none; font: 400 20px/1 var(--f-text); }
+/* своя кнопка героя в третьем месте: имя и под ним знаки того, что внутри («Враги и земли») */
+html:root body .foot-b.foot-own { display: grid; justify-items: center; align-content: center; gap: 4px; padding: 0 4px; border-color: rgba(224, 189, 132, .5); }
+.foot-own-n { font: 500 12px/1 var(--f-text); color: var(--c-ink); white-space: nowrap; }
+.foot-own-s { display: flex; align-items: center; gap: 3px; }
+.foot-own-s svg { width: 15px; height: 15px; color: #e0bd84; }
+.foot-own-s svg.ln { color: #a5cfa8; }
+.foot-own-s i { width: 1px; height: 13px; margin: 0 1px; background: rgba(239, 231, 216, .3); }
+.is-many > .foot-own-s { gap: 2px; }
+.is-many > .foot-own-s svg { width: 13px; height: 13px; }
+.is-many > .foot-own-s i { margin: 0; }
 /* наверху «Боя» и «Призванных»: в рост ряда */
 html:root body .ft-top3 > .foot-b { height: auto; align-self: stretch; }
 /* состояние мешает шагу: ровная рамка, как у нынешнего отказа (refuse.js) */

@@ -2,6 +2,8 @@
 // Ядро уже знает, что значит бросок: события после него (death.save, conc.check) и поля самого броска
 // (Сл и успех, крит, единица). Здесь только слова, без расчётов правил.
 
+import { ABILITY_OF } from './words.js';
+
 /** Вид броска словами: заголовок окна броска, строка «Истории бросков», лоток. Новый вид броска дописывать сюда. */
 export const ROLL_NAMES = /** @type {Record<string, string>} */ ({
   check: 'Проверка', save: 'Спасбросок', skill: 'Проверка', attack: 'Атака', dmg: 'Урон', heal: 'Лечение', init: 'Инициатива',
@@ -40,7 +42,7 @@ export function rollMeaning(e, events) {
     case 'init':
       return 'Назовите мастеру: это ваша инициатива';
     case 'dmg':
-      return 'Назовите урон мастеру';
+      return whomWords(e.whom) || 'Назовите урон мастеру';
     case 'heal':
       return 'Столько хитов лечит';
     case 'hd':
@@ -64,3 +66,13 @@ export function rollMeaning(e, events) {
   if (e.kind === 'check' || e.kind === 'skill' || e.kind === 'save') return 'Назовите число мастеру';
   return '';
 }
+
+/** Урон не цели удара, а кому-то ещё: кому именно (core/actions.js whomOf). @param {any} w @returns {string} */
+function whomWords(w) {
+  if (w?.who === 'near') return `Врагам в ${w.r} футах, кто провалит спасбросок ${ABILITY_OF[/** @type {'dex'} */ (w.ab)]}, сложность ${w.dc}${w.half ? '. Остальным половина' : ''}`;
+  if (!w?.alone) return '';
+  return w.who === 'both' ? 'Урон воплей: и раненому, и ещё одному врагу' : 'Урон воплей: другому врагу в 30 футах от раненого';
+}
+
+/** Имя строки такого урона среди других бросков. @param {any} e */
+export const whomRow = (e) => (e.whom?.who === 'both' ? 'Вопли: и второму столько же' : e.whom?.who === 'other' ? 'Вопли: другому врагу' : '');

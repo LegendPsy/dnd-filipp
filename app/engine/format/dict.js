@@ -780,7 +780,7 @@ export const COMMANDS = {
   'conc.drop': { n: 'прекратить концентрацию', f: {} },
   // мастер просит спасбросок концентрации без урона (волна, землетрясение): Сл по умолчанию 10
   'conc.check': { n: 'спасбросок концентрации по просьбе мастера', f: { dc: 'int?', adv: 'int?', insp: 'bool?', yes: 'list?' } },
-  'act.end': { n: 'закончить действующий эффект', f: { id: 'id' } },
+  'act.end': { n: 'закончить действующий эффект', f: { id: 'id', also: 'ids?' } },
   // by — кто наложил (очаровал, испугал, схватил); far — источник страха вне поля зрения; n — сколько ступеней истощения
   'cond.on': { n: 'состояние наложено', f: { id: 'cond', src: 'str?', dur: 'str?', by: 'str?', far: 'bool?', n: 'int?' } },
   // by — снять только наложенное этим источником (очарован двумя)
@@ -925,7 +925,11 @@ export const COMMANDS = {
   // down — прежняя цель упала: отметить это той же командой
   'mark.move': { n: 'перенести метку на новую цель', f: { id: 'id', foe: 'str', down: 'bool?' } },
   // выйти из места, куда привело умение (Сосуд гения); who — выпустить только их
-  'act.leave': { n: 'выйти из сосуда или выпустить других', f: { id: 'id', who: 'list?' } },
+  // или закончить раньше срока то, что стоит хода (Призрачная походка)
+  'act.leave': { n: 'выйти из сосуда или выпустить других; вернуться в тело', f: { id: 'id', who: 'list?' } },
+  // безделушки души (Фантом): i — какая по счёту с нуля; пустое имя — безымянная
+  'soul.name': { n: 'назвать душу в безделушке', f: { i: 'int', n: 'str' } },
+  'soul.lose': { n: 'безделушка потерялась или её отняли', f: { i: 'int' } },
   undo: { n: 'отменить последнее действие', f: {} },
 };
 
@@ -938,7 +942,7 @@ export const EVENTS = {
   // of — чей бросок (заклинание, оружие, навык); re — это переброс броска id; fail — провал сам по правилам; ok — успех против Сл.
   // parts — из чего сложен mod [{n: имя, v: число}] (прибавки костями — в plus); why — чьё преимущество и помеха {adv, dis, no: [имена]};
   // min — наименьшее на к20 («Надёжный талант»); luck — Везунчик (ещё к20); fate — к20 заменён Знамением; max — урон по максимуму
-  roll: { n: 'брошены кости', f: { kind: 'str', dice: 'list', mod: 'int', total: 'int', adv: 'int?', crit: 'bool?', fumble: 'bool?', tags: 'list?', id: 'str?', of: 'str?', re: 'bool?', fail: 'bool?', ok: 'bool?', dc: 'int?', plus: 'list?', parts: 'list?', why: 'obj?', min: 'int?', low: 'int?', luck: 'bool?', fate: 'bool?', max: 'bool?', sum: 'str?' } },
+  roll: { n: 'брошены кости', f: { kind: 'str', dice: 'list', mod: 'int', total: 'int', adv: 'int?', crit: 'bool?', fumble: 'bool?', tags: 'list?', id: 'str?', of: 'str?', re: 'bool?', fail: 'bool?', ok: 'bool?', dc: 'int?', plus: 'list?', parts: 'list?', why: 'obj?', min: 'int?', low: 'int?', luck: 'bool?', fate: 'bool?', max: 'bool?', sum: 'str?', whom: 'obj?' } },
   'hp.hit': { n: 'получен урон', f: { n: 'int', type: 'dmg?', crit: 'bool?', res: 'str?', less: 'int?' } },
   'hp.heal': { n: 'хиты восстановлены', f: { n: 'int' } },
   'hp.temp': { n: 'временные хиты', f: { n: 'int' } },
@@ -963,6 +967,7 @@ export const EVENTS = {
   'cond.off': { n: 'состояние снято', f: { id: 'cond' } },
   'ill.on': { n: 'герой заболел', f: { n: 'str' } },
   'ill.off': { n: 'болезнь прошла', f: { n: 'str' } },
+  'soul.name': { n: 'душа в безделушке названа', f: { i: 'int', n: 'str' } },
   exh: { n: 'истощение', f: { n: 'int' } },
   rest: { n: 'отдых', f: { kind: 'str' } },
   level: { n: 'новый уровень', f: { to: 'int', cls: 'id' } },

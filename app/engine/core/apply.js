@@ -22,6 +22,7 @@ import * as spend from './spend.js';
 import * as time from './time.js';
 import * as act from './actions.js';
 import { vesselLook } from './vessel.js';
+import * as souls from './souls.js';
 import * as things from './things.js';
 import * as surge from './surge.js';
 import * as foes from './foes.js';
@@ -230,6 +231,8 @@ const RUN = {
   'cond.off': life.condOff,
   'ill.on': life.illOn,
   'ill.off': life.illOff,
+  'soul.name': souls.soulName,
+  'soul.lose': souls.soulLose,
   stand: (c) => life.stand(c),
   'exh.set': life.exhSet,
   'rest.short': time.restShort,

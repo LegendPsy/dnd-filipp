@@ -31,6 +31,8 @@ import { lineIcon } from './icons.js';
 import { flagSign, flagMark, markOf, markWho } from './foe-mark.js';
 import { VESSEL } from '../core/vessel.js';
 import { powerTile } from './power.js';
+import { soulTile } from './souls.js';
+import { astralTile } from './astral.js';
 
 /** Цена хода словами (знак рядом с названием). @type {Record<string,string>} */
 export const COST_WORDS = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция', free: 'без траты действия' };
@@ -368,8 +370,8 @@ export const spendsSelf = (a) => (a.pay || []).some((/** @type {any} */ p) => p.
  */
 export function tileOf(ctx, x) {
   const t = tileWhat(ctx, x);
-  // силы псионики и приёмы стихий: своя подпись и цена костью или ци (power.js)
-  const own = x.kind === 'act' ? powerTile(ctx, x.act) : null;
+  // силы псионики и приёмы стихий (power.js), безделушки души (souls.js), астральное тело (astral.js): своя подпись и цена
+  const own = x.kind === 'act' ? powerTile(ctx, x.act) || soulTile(ctx, x.act) || astralTile(ctx, x.act) : null;
   if (own) Object.assign(t, own, { spent: own.spent || !costOpen(ctx, t.cost) });
   // подпись, которая повторяет имя («Волшебная рука» · «волшебная рука»), нового не говорит (вариант Б)
   if (t.gist && plain(t.gist) === plain(t.n)) t.gist = '';

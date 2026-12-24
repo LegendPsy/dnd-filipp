@@ -10,7 +10,7 @@ import { startServer } from '../helpers/server.js';
 import { launch, watchErrors, waitReady, openTab } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 import { SORC5 } from '../../samples/sorc5.js';
-import { psiHero, elementHero } from '../helpers/feature-heroes.js';
+import { psiHero, elementHero, phantomHero, astralHero, foeHero } from '../helpers/feature-heroes.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
@@ -122,15 +122,21 @@ for (const tab of ['char', 'fight', 'bag', 'gear']) {
   });
 }
 
-test('окна псионики и стихий: касание кнопок не добавляет новых', async () => {
-  /** @type {[any, string[], number][]} */
+test('окна псионики, стихий, безделушек, астрального тела, врагов и земель: касание кнопок не добавляет новых', async () => {
+  /** @type {[any, string[], number, string?][]} */
   const windows = [
     [psiHero(), ['.ps-bar'], 7],
     [psiHero(), ['.ps-bar', '.drawer .ft-card[data-act="protective-field"]'], 3],
     [elementHero(), ['.ft-card[data-act="water-whip"]'], 4],
+    [phantomHero(), ['.ps-bar'], 7],
+    [phantomHero(), ['.ps-bar', '.drawer .so-it >> nth=0'], 5],
+    [phantomHero(), ['.ps-bar', '.drawer .ft-card[data-act="soul-trinket-question"]'], 4],
+    [astralHero(), ['.ps-bar'], 4],
+    [astralHero(20), ['.ps-bar'], 5],
+    [foeHero(), ['.foot-foes'], 4, 'char'],
   ];
-  for (const [hero, steps, least] of windows) {
-    const { ctx, page, errors } = await open('fight', hero);
+  for (const [hero, steps, least, tab = 'fight'] of windows) {
+    const { ctx, page, errors } = await open(tab, hero);
     for (const s of steps) { await page.locator(s).filter({ visible: true }).last().click(); await page.waitForTimeout(400); }
     const r = await touchAll(page, '.drawer-layer.is-open');
     assert.ok(r.n >= least, `${steps.join(' ')}: проверено кнопок ${r.n}`);
