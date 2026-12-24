@@ -17,6 +17,7 @@ html:root body .foot-b {
 /* в ряду переходы без значка и «›»: место отдано словам */
 .foot-row :is(.foot-ic, .foot-more) { display: none; }
 html:root body .foot-row > .foot-b { padding: 2px 5px; text-align: center; }
+html:root body .foot-row > .foot-b.has-on { padding: 2px 0; }
 /* ряд героя: по краям знаки, звезда вдохновения и луна отдыха, переходы делят середину поровну */
 .foot-row.is-hero { grid-template-columns: 48px repeat(3, minmax(0, 1fr)) 48px; gap: 4px; }
 @media (max-width: 380px) { .foot-row.is-hero { grid-template-columns: 44px repeat(3, minmax(0, 1fr)) 44px; } }
