@@ -278,6 +278,8 @@ export function restShort(c, cmd) {
     }
   }
   if (want) {
+    // отдых внутри сосуда гения: ко всему вылеченному костями раз прибавляется бонус мастерства
+    healed += sh.hdHealAdd ?? 0;
     healBy(c, healed);
     c.out.rested = { hd: want, healed };
   }

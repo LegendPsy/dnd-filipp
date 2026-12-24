@@ -552,5 +552,7 @@ export function mountParty(app, ctx, link) {
     }, 4000);
   };
 
-  return { give: () => (party && link && !link.readonly ? give : null), open: show, close, get isOpen() { return open; }, panel, dim, prep, unprep, touch, get party() { return party; }, mountTab };
+  return { give: () => (party && link && !link.readonly ? give : null), open: show, close, get isOpen() { return open; }, panel, dim, prep, unprep, touch, get party() { return party; }, mountTab,
+    /** Имена соратников без самого героя (Сосуд гения: кого взять с собой). */
+    mates: () => (party?.members || []).filter((m) => !m.me && m.card?.n).map((m) => String(m.card.n)) };
 }

@@ -27,6 +27,8 @@ import { markHead, concSign } from './marks.js';
 import { raceGlyph } from './race-signs.js';
 import { effWords } from './side.js';
 import { lineIcon } from './icons.js';
+import { flagSign, flagMark, markOf, markWho } from './foe-mark.js';
+import { VESSEL } from '../core/vessel.js';
 
 /** Цена хода словами (знак рядом с названием). @type {Record<string,string>} */
 export const COST_WORDS = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция', free: 'без траты действия' };
@@ -233,7 +235,8 @@ export function tileRes(ctx, a) {
     if (s.k !== 'res' || !s.r) continue;
     // платит только это умение — запас целиком на его плитке
     const u = users.get(s.id) || [];
-    if (u.length <= 1 && (!u.length || u[0].id === a.id)) return { id: s.id, r: s.r };
+    // (способ внутри общей плитки запаса — «Божественный канал» — говорит свою цену: остаток сказан на общей плитке)
+    if (u.length <= 1 && (!u.length || (u[0].id === a.id && !u[0].one))) return { id: s.id, r: s.r };
     // общий запас: число в цене написано явно — цена знаками; «сколько решите» — сколько осталось (трата видна всегда)
     const explicit = raw.some((p) => /** @type {string[]} */ ([]).concat(p?.res ?? []).includes(s.id) && typeof p.n === 'number');
     if (explicit && s.n !== null) return { id: s.id, r: s.r, price: s.n };
@@ -339,8 +342,9 @@ export const spendsSelf = (a) => (a.pay || []).some((/** @type {any} */ p) => p.
 /**
  * @typedef {{kind: 'spell'|'act'|'atk'|'basic'|'feat'|'sum'|'item'|'ware'|'being'|'opt'|'sign'|'free', id: string, n: string, lvl: number, cost: string, gist: string,
  *   res: {id: string, r: any, price?: number, per?: string} | null, pay?: ReturnType<typeof tilePay>, spent: boolean,
- *   auto?: boolean, q?: number, race?: string, more?: string[], conc?: boolean, also?: ReturnType<typeof tilePay>,
+ *   flag?: string, auto?: boolean, q?: number, race?: string, more?: string[], conc?: boolean, also?: ReturnType<typeof tilePay>,
  *   ic?: string, glyph?: string, sign?: string, att?: boolean, worn?: boolean, hid?: boolean, bad?: boolean}} Tile
+ *   flag — метка на враге (foe-mark.js): слова, что она даёт; на плитке флажок
  *   also — траты, которых на этой плитке не видно (их место занял остаток зарядов вещи), но описание о них говорит;
  *   у плитки вещи (kind 'item'): ic — общий значок её вида (один на все мечи, один на все зелья), att — на вещь настроились,
  *   worn — надета или в руке, hid — находка ещё не изучена, bad — мешает герою (нет владения, проклята);
@@ -361,6 +365,9 @@ export function tileOf(ctx, x) {
   const t = tileWhat(ctx, x);
   // подпись, которая повторяет имя («Волшебная рука» · «волшебная рука»), нового не говорит (вариант Б)
   if (t.gist && plain(t.gist) === plain(t.n)) t.gist = '';
+  // метка уже стоит: плитка говорит, на ком она, а не сколько стоит наложить заново
+  const m = t.kind === 'spell' || t.kind === 'act' ? markOf(ctx, t.id) : null;
+  if (m) Object.assign(t, { gist: markWho(ctx, m), spent: false, res: null, race: undefined, pay: [], flag: 'метка стоит' });
   return t;
 }
 
@@ -449,6 +456,13 @@ function tileWhat(ctx, x) {
     };
   }
   const a = x.act;
+  // одна плитка общего запаса (core/places.js actGroup): имя, сколько способов, сколько осталось
+  if (a.one) {
+    const g = a.one, r = ctx.sheet.res[g.id];
+    const what = g.id === 'lay-on-hands' ? 'лечение или яд' : `на выбор из ${g.ways.length}`;
+    return { kind: 'act', id: g.id, n: g.n, lvl: 0, cost: a.cost || '', gist: r.left ? what : SPENT_WORDS, res: { id: g.id, r }, pay: [],
+      spent: !r.left || !g.ways.some((/** @type {any} */ y) => costOpen(ctx, y.cost)) };
+  }
   const cost = x.cost ?? a.cost ?? '';
   const head = x.head || '';
   let res = tileRes(ctx, a);
@@ -461,6 +475,12 @@ function tileWhat(ctx, x) {
   /** @type {Tile} */
   const t = { kind: /** @type {const} */ ('act'), id: a.id, n: actN(a), lvl: 0, cost: auto ? '' : cost, gist: auto ? SRC_WORDS[a.src?.kind] || '' : actGist(ctx, a), res, pay,
     spent: out || pay.some((p) => p.off) || (!auto && !costOpen(ctx, cost)), auto };
+  // сосуд гения: внутри он говорит об этом, и нажатие ведёт к выходу, а не к потраченному входу
+  if (a.id === VESSEL) {
+    const inside = (ctx.hero.state?.act || []).some((/** @type {any} */ y) => y.id === VESSEL);
+    if (inside) Object.assign(t, { gist: 'вы внутри', spent: false });
+    else if (!out) t.gist = 'укрыться внутри';
+  }
   // кнопка вещи: на плитке имя вещи (сколько штук — рядом), что делает кнопка — подписью
   // (Алексей 2026-12-19: «Сапоги скорости» → «щёлкнуть каблуками»); под шапкой самой вещи — имя кнопки
   const uid = a.src?.kind === 'item' && !a.spell ? a.item || a.src.uid : '';
@@ -500,7 +520,7 @@ const raceMark = (t) => raceSign(t.race || '', !!t.res && t.res.r.left > 0);
 const RES_RULE = { sorc: 'rule:sorc', hd: 'rule:hd', charge: 'rule:charges', insp: 'rule:insp' };
 
 /**
- * @typedef {{k: 'race'|'left'|'price'|'slot'|'charge'|'hd', mark: () => HTMLElement|null, say: string, title: string, text: string, more?: string}} TileMark
+ * @typedef {{k: 'mark'|'race'|'left'|'price'|'slot'|'charge'|'hd', mark: () => HTMLElement|null, say: string, title: string, text: string, more?: string}} TileMark
  * k — какой знак; mark — собрать его самого, как на плитке; say — что он значит, коротко; title и text — подсказка
  * по нажатию; more — что открыть по «Читать целиком» (ссылка справки: правило или источник запаса).
  */
@@ -517,7 +537,7 @@ const RES_RULE = { sorc: 'rule:sorc', hd: 'rule:hd', charge: 'rule:charges', ins
  */
 export function tileMarks(ctx, t) {
   /** @type {TileMark[]} */
-  const out = [];
+  const out = t.flag ? [flagMark(t.flag)] : [];
   const r = t.res?.r;
   let free = false;
   if (t.res && r) {
@@ -674,6 +694,7 @@ export function tileEl(t, onTap, o = {}) {
     if (cp) res.append(cp);
   }
   res.append(...payMarks(t.pay || []));
+  if (t.flag) { const w = el('span', 'rs-cost'); w.dataset.pay = 'mark'; w.append(flagSign()); res.append(w); }
   // на вещь настроились: ромб настройки тем же местом, что знаки трат (тот же ромб, что в ряду «Настройка» на «Экипировке»)
   if (t.att) res.append(attSign());
   if (res.childNodes.length) { placeMarks(res, t); n.append(res); b.classList.add('has-res'); }

@@ -1045,6 +1045,7 @@ export function checkHero(hero, rules) {
     }
   };
   if (hero.prefs?.fight !== undefined) fightSet('hero.prefs.fight', hero.prefs.fight);
+  if (hero.prefs?.vessel !== undefined && !(hero.prefs.vessel in D.VESSEL_LOOKS)) r.add('hero.prefs.vessel', 'облика сосуда с таким именем нет');
   // у каждого облика свой набор: существо или облик своего тела
   if (hero.prefs?.forms !== undefined) {
     const forms = hero.prefs.forms;
@@ -1113,7 +1114,7 @@ function effActSpells(rules) {
  */
 function state(r, hero, rules, w) {
   const s = hero.state;
-  if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'act', 'death', 'insp', 'form', 'sum', 'sumRoll', 'turn', 'prep', 'prepOpen', 'modes', 'modesOpen', 'surge', 'book', 'dice', 'foes', 'rays', 'blow', 'shot', 'allies'])) return;
+  if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'act', 'death', 'insp', 'form', 'sum', 'sumRoll', 'turn', 'prep', 'prepOpen', 'modes', 'modesOpen', 'surge', 'book', 'dice', 'foes', 'rays', 'blow', 'shot', 'allies', 'ills'])) return;
   // заранее брошенные кости умений (Знамение): {id умения: [числа к20]}
   for (const [k, v] of Object.entries(s.dice || {})) if (!Array.isArray(v) || !v.every((x) => isInt(x) && x >= 1 && x <= 20)) r.add(`state.dice.${k}`, 'ждал список чисел 1–20');
   /** @param {string} p @param {any} hp */
@@ -1209,6 +1210,8 @@ function state(r, hero, rules, w) {
     if (seen.has(key)) r.add(p, `«${c.id}» уже есть`);
     seen.add(key);
   }
+  // болезни по названиям (яд — «Отравленный» с названием в by)
+  if (s.ills !== undefined && !(Array.isArray(s.ills) && s.ills.length && new Set(s.ills).size === s.ills.length && s.ills.every((/** @type {any} */ x) => typeof x === 'string' && x.trim() && x.length <= 40))) r.add('state.ills', 'болезни: названия до 40 знаков, без повторов');
   if (s.exh !== undefined && !(isInt(s.exh) && s.exh >= 0 && s.exh <= 6)) r.add('state.exh', 'истощение 0–6');
   // действующее
   /** @param {string} id */

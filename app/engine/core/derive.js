@@ -1655,6 +1655,7 @@ export function derive(hero, rulesIn, opt = {}) {
     carry: Math.floor(scores.str * 15 * mul('carry.mul')),
     hdHealMul: mul('hd.heal.mul'),
     hdHealMin: most('hd.heal.min'),
+    hdHealAdd: sum('hd.heal.add'),
     exhShort: sum('exh.short'),
     warn,
     hints: bag.hints.map((e) => ({ k: e.k, v: e.v, if: e.if, ask: e.ask, roll: e.roll, src: e.src })),

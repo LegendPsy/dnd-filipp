@@ -45,6 +45,9 @@ export const CATALOG = [
   { code: 'ПЛ-22', n: 'Карточка соратника', parts: { 'party-m': 'party.js' } },
   { code: 'ПЛ-23', n: 'Плитка ячейки в вопросе', parts: { 'slot-tile': 'tabs/fight.js' } },
   { code: 'ПЛ-24', n: 'Полоса «0 хитов»', parts: { 'ft-down': 'tabs/fight.js' } },
+  { code: 'ПЛ-27', n: 'Сосуд гения в карточке', parts: { 'vessel-b': 'tabs/vessel.js' } },
+  { code: 'ПЛ-28', n: 'Вид сосуда в выборе', parts: { 'vessel-look': 'tabs/vessel.js' } },
+  { code: 'ПЛ-29', n: 'Кто в сосуде', parts: { 'vessel-seat': 'tabs/vessel.js' } },
 
   // ── вкладки и переключатели ──
   { code: 'ВК-1', n: 'Вкладки', parts: { 'tab': 'sheet.js', 'leaf-t': 'leaf-tabs.js' } }, // внизу листа и внутри листа
@@ -74,6 +77,8 @@ export const CATALOG = [
   { code: 'ЗН-6', n: 'Знак в шапке карточки', parts: { 'card-mk': 'cards.js' } },
   { code: 'ЗН-8', n: 'Метка', parts: { 'tag': 'nums.js' } },
   { code: 'ЗН-14', n: 'Монета', parts: { 'bg-cn': 'kit.js' } },
+  { code: 'ЗН-15', n: 'Флажок метки', parts: { 'tk-mk-flag': 'foe-mark.js' } },
+  { code: 'ЗН-16', n: 'Ряд «было и станет»', parts: { 'ft-row': 'nums.js' } },
 
   // ── шапка, заголовки, итог ──
   { code: 'ЗГ-1', n: 'Шапка героя', parts: { 'ch-who': 'tabs/top.js', 'ch-subb': 'tabs/top.js', 'who': ['tabs/top.js', 'sheet.js'], 'vit-hp': 'tabs/top.js', 'vit-ac': 'tabs/top.js' } },
