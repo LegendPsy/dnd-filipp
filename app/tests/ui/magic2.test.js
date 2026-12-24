@@ -135,13 +135,13 @@ test('герои всех классов на 1, 11 и 20 уровне: плит
 test('ленты: нажатие докатывает лист до раздела, открытая лента идёт за листом', async () => {
   const { ctx, page, errors } = await sheet(browser, PHONES[0]);
   await openByPill(page);
-  const pages = await page.$$eval('.m2-tab', (ts) => ts.map((t) => /** @type {HTMLElement} */ (t).dataset.page));
+  const pages = await page.$$eval('.mg2 .leaf-t', (ts) => ts.map((t) => /** @type {HTMLElement} */ (t).dataset.page));
   assert.deepEqual(pages, ['acts', 'spells', 'items', 'feats'], 'у чародея четыре раздела, книги нет');
-  assert.deepEqual(await page.$$eval('.m2-tab', (ts) => ts.map((t) => (t.textContent || '').trim())), ['Умения', 'Заклинания', 'Предметы', 'Особенности'], 'ленты подписаны словами');
-  const on = () => page.$eval('.m2-tab.is-on', (t) => /** @type {HTMLElement} */ (t).dataset.page);
+  assert.deepEqual(await page.$$eval('.mg2 .leaf-t', (ts) => ts.map((t) => (t.textContent || '').trim())), ['Умения', 'Заклинания', 'Предметы', 'Особенности'], 'ленты подписаны словами');
+  const on = () => page.$eval('.mg2 .leaf-t.is-on', (t) => /** @type {HTMLElement} */ (t).dataset.page);
   assert.equal(await on(), 'acts', 'лист в начале: открыта первая лента');
 
-  await page.locator('.m2-tab[data-page="spells"]').click();
+  await page.locator('.mg2 .leaf-t[data-page="spells"]').click();
   await settled(page);
   assert.equal(await on(), 'spells');
   const gap = await page.evaluate(() => {
@@ -167,12 +167,12 @@ test('ленты: нажатие докатывает лист до раздел
   // ленты не поместились словами (пять разделов на узком экране): слово только у открытой
   const w = await sheet(browser, PHONES[0], { hero: 'wiz20' });
   await openByPill(w.page);
-  assert.deepEqual(await w.page.$$eval('.m2-tab', (ts) => ts.map((t) => /** @type {HTMLElement} */ (t).dataset.page)), ['acts', 'spells', 'items', 'feats', 'book'], 'книга заклинаний стоит последней');
-  const shown = await w.page.$$eval('.m2-tab-n', (ns) => ns.filter((x) => getComputedStyle(x).display !== 'none').map((x) => x.textContent));
+  assert.deepEqual(await w.page.$$eval('.mg2 .leaf-t', (ts) => ts.map((t) => /** @type {HTMLElement} */ (t).dataset.page)), ['acts', 'spells', 'items', 'feats', 'book'], 'книга заклинаний стоит последней');
+  const shown = await w.page.$$eval('.mg2 .leaf-t-n', (ns) => ns.filter((x) => getComputedStyle(x).display !== 'none').map((x) => x.textContent));
   assert.deepEqual(shown, ['Умения'], 'слово только у открытой ленты');
-  await w.page.locator('.m2-tab[data-page="book"]').click();
+  await w.page.locator('.mg2 .leaf-t[data-page="book"]').click();
   await settled(w.page);
-  assert.equal(await w.page.$eval('.m2-tab.is-on', (t) => /** @type {HTMLElement} */ (t).dataset.page), 'book');
+  assert.equal(await w.page.$eval('.mg2 .leaf-t.is-on', (t) => /** @type {HTMLElement} */ (t).dataset.page), 'book');
   assert.deepEqual(await w.page.evaluate(scanTouch, { minFont: MIN_FONT, minTap: MIN_TAP }), [], 'ленты без слов нажимаются пальцем');
   assert.deepEqual([...errors, ...w.errors], []);
   await w.ctx.close();
@@ -194,8 +194,8 @@ test('монета цены хода оставляет только то, чт�
   assert.match(await page.innerText('.m2-say.is-foot'), /тратит бонусное действие.*Нажмите монету ещё раз/s, 'сказано, что отобрано и как вернуть всё');
   assert.equal(await page.locator('.mg2-body .is-out').count(), 0, 'на листе нет ничего в тени: отбор закончен');
   // ленты на месте все: у раздела, где отбирать нечего, лента в тени и не нажимается
-  assert.equal(await page.locator('.m2-tab').count(), 4);
-  assert.deepEqual(await page.$$eval('.m2-tab:disabled', (ts) => ts.map((t) => /** @type {HTMLElement} */ (t).dataset.page)), ['items', 'feats']);
+  assert.equal(await page.locator('.mg2 .leaf-t').count(), 4);
+  assert.deepEqual(await page.$$eval('.mg2 .leaf-t:disabled', (ts) => ts.map((t) => /** @type {HTMLElement} */ (t).dataset.page)), ['items', 'feats']);
   assert.deepEqual([...await page.evaluate(scanLook), ...await page.evaluate(scanTouch, { minFont: MIN_FONT, minTap: MIN_TAP })], [], 'отобранный лист: ничего не обрезано, всё нажимается');
 
   // другая монета сразу: отбор сменился, а не сложился
@@ -210,7 +210,7 @@ test('монета цены хода оставляет только то, чт�
   assert.equal(await page.locator('.mg2 .ft-card[data-tile]').count(), all, 'все плитки вернулись');
   assert.equal(await page.locator('.m2-say.is-foot').count(), 0);
   assert.equal(await page.evaluate(() => /** @type {HTMLElement} */ (document.querySelector('.mg2-body')).scrollTop), 240, 'лист там же, где был до отбора');
-  assert.equal(await page.locator('.m2-tab:disabled').count(), 0);
+  assert.equal(await page.locator('.mg2 .leaf-t:disabled').count(), 0);
 
   // отбор снимается вместе со шторкой: в следующий раз лист целый
   await coin.click();
@@ -243,7 +243,7 @@ test('вход «Все умения» на «Бое» открывает, по�
   await page.locator('.mg2-layer.is-open').waitFor();
   await page.waitForTimeout(350);
   assert.equal(await page.evaluate(() => /** @type {HTMLElement} */ (document.querySelector('.mg2-body')).scrollTop), 300, 'шторка открылась там, где её оставили');
-  assert.equal(await page.$eval('.m2-tab.is-on', (t) => /** @type {HTMLElement} */ (t).dataset.page), 'spells', 'и лента показывает этот раздел');
+  assert.equal(await page.$eval('.mg2 .leaf-t.is-on', (t) => /** @type {HTMLElement} */ (t).dataset.page), 'spells', 'и лента показывает этот раздел');
 
   // плитка открывает то же окно, что и на «Бое» (в 2.0 — карточка у плитки)
   await page.locator('.mg2 .ft-card[data-tile="spell"]', { hasText: 'Огненный шар' }).click();

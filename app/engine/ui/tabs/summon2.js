@@ -47,6 +47,7 @@ import { footBtn, footRow, statesBtn } from '../foot.js';
 import { lineIcon } from '../icons.js';
 import { barPlate } from '../nums.js';
 import { settle } from '../picks.js';
+import { manySwitch } from '../modes.js';
 
 /** @typedef {{s: any, name: string}} Being */
 
@@ -663,10 +664,7 @@ function doSheet(ctx, uid, key, note, react = false) {
         const near = nearTrait(ctx, s);
         let on = false;
         if (near) {
-          const b = btn('ft-chip sm2-near', () => { on = !on; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', String(on)); });
-          b.textContent = 'Рядом с целью есть союзник';
-          b.setAttribute('aria-pressed', 'false');
-          b.dataset.stay = '1';
+          const b = manySwitch([{ v: 'near', n: 'Рядом с целью есть союзник' }], (_, yes) => { on = yes; }, { label: 'Рядом с целью есть союзник', hide: true, key: 'near' });
           box.append(b, el('p', 'drawer-foot', `${near}: тогда бросок с преимуществом. Отметьте до броска.`));
         }
         // преимущество и помеху выбирают у кубика («Мастер сказал»); без окна применения — здесь

@@ -371,7 +371,7 @@ test('выбирать не из чего (Фирменное заклинани
   assert.match(await page.locator('.lv-page').innerText(), /в ней пока нет/);
   await page.locator('.lv-fix').click();
   assert.equal((await levelAt(page)).title, 'Новые заклинания в книгу');
-  await page.locator('.lv-jump-b', { hasText: /^III$/ }).click();
+  await page.locator('.lv-jump .mode-sw-b', { hasText: /^III$/ }).click();
   for (let i = 0; i < 2; i++) await page.locator('.lv-page [data-sec="3"] [data-id]:not(.is-on):not(:disabled)').first().click();
   assert.equal((await walkLevel(page)).no, '');
   assert.equal((await heroNow(page)).build.lv.length, 20);

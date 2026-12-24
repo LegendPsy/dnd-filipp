@@ -86,10 +86,10 @@ test('Знамение Круга звёзд: выбор в «Отдыхе», п
   const mode = page.locator('.rest-mode[data-mode="cosmic-omen"]');
   await mode.waitFor();
   assert.match(await mode.innerText(), /Ещё не выбрано/);
-  await mode.locator('.ft-chip', { hasText: 'Благо' }).click();
-  await page.locator('.rest-mode[data-mode="cosmic-omen"] .ft-chip.is-on', { hasText: 'Благо' }).waitFor();
+  await mode.locator('.mode-sw-b', { hasText: 'Благо' }).click();
+  await page.locator('.rest-mode[data-mode="cosmic-omen"] .mode-sw-b.is-on', { hasText: 'Благо' }).waitFor();
   // сменить без отдыха нельзя: лист говорит, что сделать
-  await page.locator('.rest-mode[data-mode="cosmic-omen"] .ft-chip', { hasText: 'Горе' }).click();
+  await page.locator('.rest-mode[data-mode="cosmic-omen"] .mode-sw-b', { hasText: 'Горе' }).click();
   assert.match(await page.locator('.rest-modes .drawer-foot').innerText(), /после долгого отдыха/);
   // долгий отдых ничего не спрашивает; что выбор открыт, пишет кнопка «Отдых», сам выбор в том же окне
   await page.click('.rs-tile[data-rest="long"]');
@@ -98,8 +98,8 @@ test('Знамение Круга звёзд: выбор в «Отдыхе», п
   assert.equal(await page.locator('.drawer-layer.is-open').count(), 0, 'отдых прошёл, окон нет');
   assert.match(await page.locator('.foot-rest').innerText(), /есть выбор/);
   await page.click('.foot-rest');
-  await page.locator('.rest-mode[data-mode="cosmic-omen"] .ft-chip', { hasText: 'Горе' }).click();
-  await page.locator('.rest-mode[data-mode="cosmic-omen"] .ft-chip.is-on', { hasText: 'Горе' }).waitFor();
+  await page.locator('.rest-mode[data-mode="cosmic-omen"] .mode-sw-b', { hasText: 'Горе' }).click();
+  await page.locator('.rest-mode[data-mode="cosmic-omen"] .mode-sw-b.is-on', { hasText: 'Горе' }).waitFor();
   assert.deepEqual(errors, []);
 });
 

@@ -705,9 +705,6 @@ html:root body .home-open-ok { margin-top: 8px; }
 .rp-del.is-ask { background: var(--c-warn) !important; color: var(--go-ink) !important; border-color: transparent !important; }
 .rp-form .tk-field { display: flex; flex-direction: column; gap: 4px; }
 .rp-in { min-height: 44px; }
-.rp-cat-chips { display: flex; flex-wrap: wrap; gap: 4px; }
-.rp-cat-chips .ft-chip { min-height: 44px; }
-.rp-cat-chips .ft-chip.is-on { border-color: var(--c-accent); color: var(--c-accent); }
 .rp-form .rp-notes-ta { min-height: 28vh; }
 
 

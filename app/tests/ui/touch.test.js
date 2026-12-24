@@ -25,10 +25,10 @@ const swipe = (page, x0, x1, y0 = 400) => page.evaluate(([x0, x1, y0]) => {
 const addNote = async (page, cat, n) => {
   await page.tap('.rl-add');
   await page.waitForSelector('.rl-form');
-  const ready = page.locator(`.rl-form .ft-chip[data-cat="${cat}"]`);
+  const ready = page.locator(`.rl-form .mode-sw-b[data-cat="${cat}"]`);
   if (await ready.count()) await ready.tap();
   else {
-    await page.locator('.rl-form .ft-chip', { hasText: 'Своя' }).tap();
+    await page.locator('.rl-form .mode-sw-b', { hasText: 'Своя' }).tap();
     await page.fill('.drawer.is-in [name="cat"]', cat);
   }
   await page.fill('.drawer.is-in [name="n"]', n);

@@ -72,32 +72,8 @@ button.m2-gh.is-quiet { position: relative; z-index: 1; box-sizing: content-box;
 .mg2-body .is-out .is-out { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .mg2-body .is-out { transition: none; } }
 
-/* ЛЕНТЫ РАЗДЕЛОВ (вид выбрал Алексей 2026-12-14: тканевые ленты с вырезом «ласточкин хвост»): значок и слово.
-   Открытая лента свисает ниже и светлее. Слова у всех, когда входят в ряд; иначе слово только у открытой. */
-.mg2-tabs { display: none; }
-.mg2.has-tabs .mg2-tabs {
-  flex: none; height: calc(var(--safe-b) + 66px); box-sizing: border-box; display: flex; justify-content: center; align-items: flex-start; gap: 4px;
-  padding: 0 calc(var(--safe-r) + 6px) var(--safe-b) 6px; border-top: 1px solid var(--side-ab-line, rgba(239, 231, 216, .14));
-}
-.m2-tab {
-  appearance: none; position: relative; flex: 0 0 auto; box-sizing: border-box; min-width: 46px; height: 52px; padding: 6px 5px 0;
-  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px;
-  border: 0; color: var(--c-ink-soft); font: inherit;
-  background: linear-gradient(90deg, rgba(0, 0, 0, .22), transparent 22%, transparent 78%, rgba(0, 0, 0, .22)), linear-gradient(180deg, #3b3349, #2d2739);
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 8px), 0 100%);
-  transition: height .16s ease;
-}
-.m2-tab.is-on {
-  height: 61px; color: var(--c-ink);
-  background: linear-gradient(90deg, rgba(0, 0, 0, .2), transparent 22%, transparent 78%, rgba(0, 0, 0, .2)), linear-gradient(180deg, #5a4a66, #43384f);
-}
-/* при отборе монетой: в разделе нечего отбирать — его лента в тени */
-.m2-tab.is-out { opacity: .3; transition: opacity .14s ease-out, height .16s ease; }
-.m2-tab-ic { flex: none; display: grid; place-items: center; width: 22px; height: 22px; }
-.m2-tab-ic svg { display: block; width: 21px; height: 21px; }
-.m2-tab:not(.is-on) .m2-tab-ic { opacity: .62; }
-.m2-tab-n { display: none; font: 500 11px/1.1 var(--f-text); white-space: nowrap; }
-.mg2-tabs.is-words .m2-tab-n, .m2-tab.is-on .m2-tab-n { display: block; }
-.m2-tab.is-on .m2-tab-n { color: var(--c-accent); }
-@media (prefers-reduced-motion: reduce) { .mg2, .m2-tab { transition: none; } }
+/* вкладки разделов: вид в kit.css, здесь только место */
+.mg2 .leaf-tabs { display: none; }
+.mg2.has-tabs .leaf-tabs { display: flex; height: calc(var(--safe-b) + 62px); padding: 0 calc(var(--safe-r) + 6px) calc(var(--safe-b) + 4px) 6px; }
+@media (prefers-reduced-motion: reduce) { .mg2 { transition: none; } }
 

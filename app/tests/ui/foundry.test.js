@@ -117,9 +117,9 @@ test('бой: «На меня наложили» Благословение и �
   await page.locator('.drawer-close').click();
   await page.waitForTimeout(350);
   await page.locator('.vit-hp').click();
-  await page.locator('.drawer .ft-chip[data-t="fire"]').click();
+  await page.locator('.drawer .mode-sw-b[data-dmg="fire"]').click();
   assert.match(await page.locator('.drawer .ft-def').innerText(), /Сопротивление к виду «огонь» \(Адское сопротивление\): урон вдвое меньше/);
-  assert.equal(await page.locator('.drawer .ft-chip[data-t="fire"]').getAttribute('data-def'), 'res');
+  assert.equal(await page.locator('.drawer .mode-sw-b[data-dmg="fire"]').getAttribute('data-def'), 'res');
   await page.locator('.drawer .ft-input-n').fill('11');
   await page.screenshot({ path: join(OUT_DIR, 'foundry-hurt.png') });
   await page.locator('.drawer .go', { hasText: 'Записать урон' }).click();

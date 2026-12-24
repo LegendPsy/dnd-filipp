@@ -540,16 +540,14 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     if (!find || secs.length < 2) return;
     const inp = /** @type {HTMLInputElement} */ (find.querySelector('input'));
     const row = el('div', 'lv-jump');
-    row.setAttribute('role', 'group');
-    row.setAttribute('aria-label', 'К какому кругу перейти');
     const rail = el('div', 'lv-jump-rail');
-    for (const x of secs) {
-      const c = Number(x.dataset.sec);
-      const b = btn('lv-jump-b', () => { body.scrollTo({ top: x.offsetTop - row.offsetHeight + 2, behavior: still() ? 'auto' : 'smooth' }); });
-      b.append(el('span', '', c ? roman(c) : '0'));
-      b.setAttribute('aria-label', c ? `${c} круг` : 'Заговоры');
-      rail.append(b);
-    }
+    const sw = modeSwitch(secs.map((x) => { const c = Number(x.dataset.sec); return { v: c, n: c ? roman(c) : '0', data: { word: c ? `${c} круг` : 'Заговоры' } }; }), Number(secs[0].dataset.sec), (c) => {
+      const x = secs.find((y) => Number(y.dataset.sec) === c);
+      if (x) body.scrollTo({ top: x.offsetTop - row.offsetHeight + 2, behavior: still() ? 'auto' : 'smooth' });
+    }, { label: 'К какому кругу перейти', hide: true, again: true, key: 'jump', cols: secs.length });
+    for (const b of /** @type {NodeListOf<HTMLElement>} */ (sw.querySelectorAll('.mode-sw-b'))) b.setAttribute('aria-label', b.dataset.word || '');
+    sw.style.setProperty('--many', String(secs.length));
+    rail.append(sw);
     // не помещаются — край тает, пока за ним есть круги
     const edge = () => {
       rail.classList.toggle('is-long', rail.scrollWidth > rail.clientWidth + 1);
@@ -557,7 +555,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     };
     rail.addEventListener('scroll', edge, { passive: true });
     requestAnimationFrame(edge);
-    const look = btn('lv-jump-b lv-jump-q', () => {
+    const look = btn('lv-jump-q', () => {
       const on = !row.classList.contains('is-find');
       row.classList.toggle('is-find', on);
       look.setAttribute('aria-label', on ? 'Закрыть поиск' : 'Найти по названию');

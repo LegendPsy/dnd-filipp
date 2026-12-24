@@ -3,10 +3,11 @@
 // ячейки кругов (slot.set), ресурсы умений (res.set). Прошло время без боя — отметить минуты (time.pass):
 // заклинания и эффекты кончаются своим временем. Экран ничего не считает, только просит ядро.
 
-import { el, btn } from './tabs/parts.js';
+import { el } from './tabs/parts.js';
 import { stepBtn } from './kit.js';
 import { roman } from './words.js';
 import { resPipsEl, leftOf } from './res.js';
+import { modeSwitch } from './modes.js';
 
 /**
  * Строка «−  осталось X из Y  +». −: потратить одну, +: вернуть одну.
@@ -75,21 +76,16 @@ export function timeBlock(ctx, box) {
   const part = el('div', 'fx-time');
   part.append(el('h3', 'rest-h', 'Прошло время'));
   part.append(el('p', 'fx-why', 'Дорога, разговор, поиски: заклинания и эффекты кончатся вовремя.'));
-  const row = el('div', 'fx-spans');
   const out = el('p', 'gr-todo');
-  for (const [min, label, short] of SPANS) {
-    const b = btn('cond-b', () => {
-      const act = (ctx.hero.state?.act || []).length;
-      const r = ctx.play({ t: 'time.pass', min });
-      if (r.no) { out.textContent = r.no.n; return; }
-      ctx.redraw();
-      const gone = act - (ctx.hero.state?.act || []).length;
-      out.textContent = `Прошло: ${label}.${gone > 0 ? ` Закончилось действующих эффектов: ${gone}.` : ''}`;
-    });
-    b.textContent = short;
-    b.setAttribute('aria-label', `Прошло: ${label}`);
-    row.append(b);
-  }
+  const row = modeSwitch(SPANS.map(([min, label, short]) => ({ v: min, n: short, data: { span: label } })), undefined, (min) => {
+    const label = SPANS.find((x) => x[0] === min)?.[1];
+    const act = (ctx.hero.state?.act || []).length;
+    const r = ctx.play({ t: 'time.pass', min });
+    if (r.no) { out.textContent = r.no.n; return; }
+    ctx.redraw();
+    const gone = act - (ctx.hero.state?.act || []).length;
+    out.textContent = `Прошло: ${label}.${gone > 0 ? ` Закончилось действующих эффектов: ${gone}.` : ''}`;
+  }, { label: 'Сколько времени прошло', hide: true, again: true, key: 'spans' });
   part.append(row, out);
   box.append(part);
 }

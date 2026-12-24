@@ -28,6 +28,7 @@ import {
   GROUPS, COLLATOR, shelfOf, carried, matches, rowName, moneySheet, loadSheet, compNeeds, compSheet, handSheet, addSheet, itemSheet, holdPinItem,
 } from './bag.js';
 import { barPlate } from '../nums.js';
+import { leafTabs, leafTab, markTab } from '../leaf-tabs.js';
 
 /** Что было на экране: поиск и место листа; держится, пока открыт тот же герой. */
 const VIEW = { hero: '', q: '', top: 0 };
@@ -57,8 +58,7 @@ export function mountBag2(pane, ctx) {
   const pins = new Set((ctx.hero.prefs?.pins || []).filter((/** @type {any} */ p) => p.k === 'item').map((/** @type {any} */ p) => p.id));
 
   const list = el('div', 'b2-list');
-  const tabs = el('nav', 'b2-tabs');
-  tabs.setAttribute('aria-label', 'Полки сумки');
+  const tabs = leafTabs('Полки сумки', true);
   const leaf = el('div', 'b2-leaf');
   leaf.append(list, tabs);
   box.append(topRow(ctx), findRow(ctx, () => { VIEW.top = 0; build(); }), leaf);
@@ -136,11 +136,10 @@ export function mountBag2(pane, ctx) {
     if (!box.classList.contains('has-tabs')) return;
     for (const key of keys) {
       const i = secs.findIndex((s) => s.key === key);
-      const b = btn('b2-tab', () => go(i));
+      const ic = TAB[key].ic ? el('i', 'bg-ic it-' + TAB[key].ic) : lineIcon('on-pin', '');
+      const b = leafTab(ic, TAB[key].n, i < 0 ? null : () => go(i), key === 'hand' ? 'Под рукой' : GROUPS.find((g) => g.id === key)?.n);
       b.dataset.shelf = key;
-      b.setAttribute('aria-label', key === 'hand' ? 'Под рукой' : GROUPS.find((g) => g.id === key)?.n || '');
-      b.append(TAB[key].ic ? el('i', 'bg-ic b2-tab-ic it-' + TAB[key].ic) : lineIcon('on-pin', 'b2-tab-ic'), el('span', 'b2-tab-n', TAB[key].n));
-      if (i < 0) { b.disabled = true; b.classList.add('is-out'); } else secs[i].tab = b;
+      if (i >= 0) secs[i].tab = b;
       tabs.append(b);
     }
   }
@@ -154,7 +153,7 @@ export function mountBag2(pane, ctx) {
     list.scrollTo({ top: i ? secs[i].el.offsetTop + 5 : 0, behavior: calm() ? 'auto' : 'smooth' });
   }
   function mark() {
-    secs.forEach((s, i) => { s.tab?.classList.toggle('is-on', i === cur); s.tab?.setAttribute('aria-current', i === cur ? 'true' : 'false'); });
+    secs.forEach((s, i) => markTab(s.tab, i === cur));
   }
   /** Какая полка сейчас у верхнего края листа; в самом низу — последняя. */
   function spy() {

@@ -271,7 +271,6 @@ button.mk-cnd {
 .mk-tag-cond { --mk-c: var(--mk-cond); }
 .mk-tag { color: var(--mk-c, inherit) !important; }
 .mk-tag > .mk-g { flex: none; }
-.ft-chip.mk-tag.is-on { border-color: var(--mk-c, var(--c-accent)); background: color-mix(in srgb, var(--mk-c, var(--c-accent)) 16%, transparent); }
 .tk-cast { display: grid; gap: 6px; }
 .tk-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .tk-chip { border: var(--frame); border-radius: 999px; padding: 7px 14px; font: 500 14px/1 var(--f-text); color: var(--c-ink); }
@@ -347,7 +346,6 @@ button.mk-cnd {
 .drawer-acts .slot-pick { margin-top: 0; }
 .drawer-acts .slot-pick-t { margin-bottom: 4px; }
 .drawer-acts .slot-tile { min-height: 44px; gap: 4px; padding-top: 4px; padding-bottom: 4px; }
-.drawer-acts .ft-chip { padding-top: 6px; padding-bottom: 6px; font-size: 14px; }
 .drawer-acts .gr-ptitle, .drawer-acts h3 { margin: 4px 0 2px; }
 
 .prof { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--c-line-strong); flex: none; display: block; }
@@ -556,9 +554,6 @@ button.mk-cnd {
 .sheet .set-status[data-st='waiting'] .set-dot { background: #e8c47e; }
 .sheet .set-status[data-st='none'] .set-dot { background: rgba(255, 236, 200, .45); }
 .sheet .set-btn { display: block; width: 100%; appearance: none; min-height: 48px; border-radius: 999px; border: var(--frame); background: none; color: var(--c-ink); font: 700 16px/1.2 var(--f-text); text-align: center; padding: 8px 16px; }
-.sheet .set-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
-.sheet .set-pick-b { padding: 8px 6px; }
-.sheet .set-pick-b.is-on { border-color: var(--c-accent); color: var(--c-tab-on, var(--c-ink)); background: rgba(243, 217, 164, .12); }
 .sheet .set-say { margin: 6px 0 0; font: 400 15px/1.4 var(--f-text); color: var(--c-ink-soft); }
 .sheet .set-link { font: 400 13px/1.35 var(--f-text); color: var(--c-ink-soft); word-break: break-all; user-select: all; -webkit-user-select: all; }
 .sheet .set-code { padding: 10px 8px; border: 1px dashed rgba(255, 236, 200, .35); border-radius: 12px; font: 600 18px/1.4 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .04em; text-align: center; color: var(--c-ink); user-select: all; -webkit-user-select: all; }
@@ -567,7 +562,7 @@ button.mk-cnd {
 .fight { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--gap); }
 .ft-main { display: contents; }
 .ft-side { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
-.ft-turn, .ft-ic, .ft-foe, .ft-card, .ft-chip, .ft-offer {
+.ft-turn, .ft-ic, .ft-foe, .ft-card, .ft-offer {
   appearance: none; border: var(--frame); border-radius: var(--r-card); background: var(--card-bg); box-shadow: var(--card-shadow); color: var(--c-ink); min-width: 0;
 }
 /* знаки цены: ромб — действие, треугольник — бонусное, молния — реакция */
@@ -694,8 +689,6 @@ button.mk-cnd {
 .ft-note { margin: 8px 0 0; font: 400 15px/1.4 var(--f-text); color: var(--c-ink); }
 .ft-note:empty { display: none; }
 .ft-h3 { margin: 12px 0 6px; font: 500 12px/1.1 var(--f-text); color: var(--c-ink-soft); text-transform: var(--tt-label); letter-spacing: var(--ls-label); }
-.ft-chip { display: inline-flex; align-items: center; justify-content: center; padding: 8px 14px; min-height: 40px; border-radius: 999px; font: 500 14px/1.1 var(--f-text) !important; box-shadow: none; text-align: center !important; }
-.ft-chip.is-on { border-color: var(--c-accent); background: var(--cond-on-bg); color: var(--c-accent) !important; }
 .ft-types { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
 .ft-moves { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
 .ft-num { display: grid; gap: 5px; margin-top: 8px; }
@@ -731,7 +724,6 @@ button.mk-cnd {
 .ft-act { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0; border-bottom: var(--frame); }
 /* название и подпись на всю ширину сверху, кнопки своим рядом ниже (Алексей 2026-12-20: кнопки налезали на текст) */
 .ft-act-t { display: grid; gap: 2px; flex: 1 1 100%; min-width: 0; }
-.ft-act > .ft-chip { flex: 1 1 auto; min-height: 44px; }
 .ft-act-t b { font: 600 15px/1.2 var(--f-text); color: var(--c-ink); }
 .ft-act-t span { font: 400 13px/1.3 var(--f-text); color: var(--c-ink-soft); }
 /* «На меня наложили»: дар с костью кнопками под названием; урон своей области в «Действует» */
@@ -819,14 +811,11 @@ button.mk-cnd {
 @container (max-height: 54px) { .hp-art { display: none; } }
 .hp-rule { margin: 6px 0 0; font: 400 13px/1.35 var(--f-text); color: var(--c-ink-soft); }
 .ft-def { font-size: 13px; line-height: 1.35; color: var(--c-ink-soft); margin: 2px 0 4px; }
-.ft-types .ft-chip { min-height: 36px; padding: 6px 11px; font-size: 13.5px !important; }
 
 .sm-note { margin-bottom: 4px; }
 
-.ft-chip.is-spent { opacity: .5; }
 /* «Броски» призванного: шесть спасбросков и шесть проверок по три в ряд, полные названия */
 .sm-adv { margin-bottom: 2px; }
-.sm-magic { margin-bottom: 2px; }
 .sm-abs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin: 10px 0; }
 
 /* Инвентарь: находки, цена и продажа (этап И2–И3) */
@@ -855,8 +844,6 @@ button.mk-cnd {
 .gr-note, .gr-todo { margin: 0 0 10px; font: 500 14px/1.35 var(--f-text); color: var(--c-accent); }
 .gr-todo { margin: 12px 0 0; }
 .gr-h { margin: 14px 0 6px; font: 600 15px/1.2 var(--f-text); color: var(--c-ink); }
-.gr-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.cond-b.gr-opt { text-align: left; width: 100%; }
 .gr-opt:disabled { opacity: .45; }
 .pr-cls + .pr-cls { margin-top: 10px; }
 .pr-always { margin: 0 0 8px; font: 400 14px/1.35 var(--f-text); color: var(--c-ink-soft); }
@@ -867,20 +854,15 @@ button.mk-cnd {
 .sg-ask { margin-top: 10px; }
 .sheet .sg-go { width: 100%; text-align: center; }
 .sg-card { border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); padding-top: 8px; margin-top: 8px; }
-.sg-nums { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 8px; }
-.sheet .sg-nums .cond-b { text-align: center; }
 
 /* Поправить вручную и время вне боя (engine/ui/fix.js) */
 .sheet button.tk-slots { cursor: pointer; padding: 2px 0; }
 .fx-row { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 8px; margin: 6px 0; }
 .fx-mid { text-align: center; }
-.fx-spans { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-.sheet .fx-spans .cond-b { display: grid; place-items: center; min-height: 44px; padding: 0 2px; text-align: center; font: 500 14px/1.1 var(--f-text); }
 .fx-time { margin-top: 12px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent); }
 .fx-time > .rest-h { font-size: 16px; margin: 0; }
 .fx-why { margin: 1px 0 7px; font: 400 12.5px/1.3 var(--f-text); color: var(--c-ink-soft); }
 .fx-time > .gr-todo:empty { display: none; }
-.sheet .ft-dodge { display: block; width: 100%; margin-top: 10px; text-align: center; }
 .ft-dodge-if { text-align: center; }
 .rr-box:not(:empty) { margin-top: 8px; }
 .rr-portent { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
@@ -1234,7 +1216,6 @@ html:root body .r2-foot > .r2-btn:disabled { opacity: .35; }
 .r2-dock .ft-offer-t b { color: #fbf1dc; }
 .r2-dock .ft-offer-t span { color: rgba(241, 228, 200, .82); }
 .r2-dock .ft-add-o.is-on { border-color: rgba(140, 226, 186, .8); background: rgba(74, 176, 136, .28); }
-.r2-dock .ft-chip { border: 1px solid rgba(241, 228, 200, .4); background: rgba(255, 255, 255, .07); color: #f1e4c8 !important; min-height: 44px; }
 .r2-dock .sg-ask { margin: 0; }
 .r2-dock .sg-go { align-content: center; min-height: 44px; width: 100%; border: 1px solid rgba(241, 228, 200, .3); border-radius: 12px; background: rgba(255, 255, 255, .05); color: #f1e4c8; font: 500 14px/1.2 var(--f-win-text, var(--f-text)); }
 .r2-dock .desc-link { color: inherit; }
@@ -1333,10 +1314,6 @@ button.mk-name {
 .tip-row-l { margin-right: 2px; }
 .tip-row .tip-link + .tip-link::before { content: ''; }
 /* Защита при уроне: пометка на виде урона и строка «что лист учтёт» */
-.ft-chip[data-def] { border-style: dashed; }
-.ft-chip[data-def]::after { content: ' ½'; font-size: .85em; opacity: .8; }
-.ft-chip[data-def="imm"]::after { content: ' 0'; }
-.ft-chip[data-def="vuln"]::after { content: ' ×2'; }
 .ft-def { margin-top: 4px; }
 /* Эффекты от других */
 .ft-other { appearance: none; width: 100%; display: grid; gap: 2px; text-align: left; background: none; border-top: 0; border-left: 0; border-right: 0; color: var(--c-ink); font: inherit; }
@@ -1434,7 +1411,6 @@ html:root body .ft-onme-t .k-act.is-on > .ft-card { border-color: var(--ca); }
 .auto-note .auto-mark { transform: translateY(-1px); }
 /* ── Под палец в шторках (обход нажатиями 2026-12-19): всё нажимаемое в шторке не ниже 44 точек.
    Шторка прокручивается, место есть; на вкладках свои правила (tests/ui/touch.test.js). ── */
-.drawer .ft-chip, .drawer .hp-care-b .ft-chip, .drawer .ft-types .ft-chip { min-height: 44px; }
 .bg-fbtn { min-height: 44px; }
 .bg-find { min-height: 44px; }
 /* подписи-пояснения «действие / реакция / бесплатно» над «Общими действиями»: вид прежний, зона нажатия 44 точки по высоте */

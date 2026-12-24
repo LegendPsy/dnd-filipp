@@ -58,7 +58,7 @@ test('поле боя: только в бою, на месте «Общения�
   assert.equal(await page.getAttribute('.tab[data-tab="char"]', 'data-face'), 'char', 'в бою «Отыгрыш» уходит');
   // четыре гоблина по 7 хитов, КД 15
   await page.click('.fd-add >> nth=0');
-  await page.click('.drawer .ft-chip:text-is("4")');
+  await page.click('.drawer [data-modes="count"] [data-mode="4"]');
   await page.fill('.drawer .fd-form input >> nth=0', 'Гоблин');
   await page.fill('.drawer .fd-form input >> nth=1', '7');
   await page.fill('.drawer .fd-form input >> nth=2', '15');
@@ -106,7 +106,7 @@ for (const phone of [...PHONES, { name: 'широкий экран', file: 'wide
     await waitReady(page);
     await toField(page);
     await page.click('.fd-add >> nth=0');
-    await page.click('.drawer .ft-chip:text-is("3")');
+    await page.click('.drawer [data-modes="count"] [data-mode="3"]');
     await page.fill('.drawer .fd-form input >> nth=1', '11');
     await page.click('.drawer .go:has-text("Добавить врагов: 3")');
     await page.waitForSelector('.drawer-layer', { state: 'hidden' });

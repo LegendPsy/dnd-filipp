@@ -574,6 +574,15 @@ export function dmgMark(el, type) {
   return el;
 }
 
+/** Коротко, чтобы слово вошло в часть переключателя. @type {Record<string, string>} */
+const DMG_SHORT = { necrotic: 'Некротика', psychic: 'Психика' };
+
+/**
+ * Вид урона частью переключателя (modes.js): слово со своим значком. @param {string} type @param {string} n
+ * @returns {import('./modes.js').ModePart}
+ */
+export const dmgPart = (type, n) => ({ v: type, n: DMG_SHORT[type] || n, ic: SVG[type] ? glyph(type) : null, data: { dmg: type } });
+
 /** Кнопка или плашка состояния: цвет состояний, как в описаниях. @param {HTMLElement} el */
 export function condMark(el) {
   el.classList.add('mk-tag', 'mk-tag-cond');

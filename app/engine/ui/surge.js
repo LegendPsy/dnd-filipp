@@ -5,11 +5,12 @@
 // Экран ничего не считает: броски, лечение, урон, заклинание строки — ядро (surge, surge.pick).
 
 import { surgeTexts } from '../../texts/ru/features/index.js';
-import { el, btn, say, sayMarked } from './tabs/parts.js';
+import { el, say, sayMarked } from './tabs/parts.js';
 import { resFix } from './fix.js';
 import { deedBtn, softBtn } from './kit.js';
 import { tileEl } from './tile.js';
 import { tray, settle } from './picks.js';
+import { modeSwitch } from './modes.js';
 
 /** У героя есть волна. @param {any} ctx */
 export const hasSurge = (ctx) => !!ctx.sheet?.hooks?.['wild-surge'];
@@ -197,13 +198,7 @@ function pickBlock(ctx, box, wait, out, done) {
     const r = ctx.play({ t: 'surge.pick', roll: v, ...(opts ? { opts } : {}) }, () => ctx.redraw());
     if (r.no?.need) {
       out.replaceChildren(el('span', '', r.no.n));
-      const nums = el('div', 'sg-nums');
-      for (const n of r.no.need.from) {
-        const b = btn('cond-b', () => pick(v, { [r.no.need.field]: n }));
-        b.textContent = String(n);
-        nums.append(b);
-      }
-      out.append(nums);
+      out.append(modeSwitch(r.no.need.from.map((/** @type {any} */ n) => ({ v: n, n: String(n) })), undefined, (n) => pick(v, { [r.no.need.field]: n }), { label: r.no.n, hide: true, again: true, key: 'surge' }));
       return;
     }
     if (r.no) { out.textContent = r.no.n; return; }

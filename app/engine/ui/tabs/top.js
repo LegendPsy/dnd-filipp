@@ -17,6 +17,7 @@ import { sideWay, setSideWay } from '../side-way.js';
 import { beingGlyph } from '../being-signs.js';
 import { levelPlus } from '../level-sign.js';
 import { softBtn } from '../kit.js';
+import { modeSwitch } from '../modes.js';
 
 /** Из чего сложен класс доспеха. @param {any} s */
 export function acWhy(s) {
@@ -235,106 +236,48 @@ export function settingsSheet(ctx) {
 }
 
 /**
+ * Выбор в «Настройках»: заголовок, половинки и строка о том, что значит выбранное. Помнит устройство.
+ * @template T
+ * @param {string} cls @param {string} title @param {[T, string, string][]} opts значение, слово, что значит
+ * @param {() => T} now @param {(v: T) => void} set
+ */
+function setBlock(cls, title, opts, now, set) {
+  const wrap = el('div', cls);
+  const hint = el('p', 'set-say');
+  const paint = () => { hint.textContent = (opts.find((o) => o[0] === now()) || opts[0])[2]; };
+  const sw = modeSwitch(opts.map(([v, n]) => ({ v, n })), now(), (v) => { set(v); paint(); }, { label: title, hide: true, key: cls });
+  paint();
+  wrap.append(el('h3', 'set-h', title), sw, hint);
+  return wrap;
+}
+
+/**
  * Как бросается кубик (Алексей 2026-12-23: «в двух вариантах, чтобы в настройках был выбор для игроков:
  * с возможностью бросить кубик самому и без возможности»). Выбор помнит устройство (engine/ui/roll-way.js).
  */
-function rollBlock() {
-  const wrap = el('div', 'set-roll');
-  wrap.append(el('h3', 'set-h', 'Бросок кубика'));
-  const row = el('div', 'set-pick');
-  /** @type {[import('../roll-way.js').RollWay, string, string][]} */
-  const opts = [
-    ['auto', 'Сразу результат', 'Нажали бросок: кубик сам вылетает из-под пальца и падает, итог сразу на экране. Преимущество и умения применяются уже к лежащему кубику.'],
-    ['self', 'Бросаю сам', 'Кубик ждёт в руке: смахните его пальцем или просто нажмите. До броска можно выбрать преимущество и умения.'],
-  ];
-  const hint = el('p', 'set-say');
-  const paint = () => {
-    const v = rollWay();
-    for (const b of /** @type {HTMLElement[]} */ ([...row.children])) {
-      const on = b.dataset.v === v;
-      b.classList.toggle('is-on', on);
-      b.setAttribute('aria-pressed', String(on));
-    }
-    hint.textContent = (opts.find((o) => o[0] === v) || opts[0])[2];
-  };
-  for (const [v, n] of opts) {
-    const b = btn('set-btn set-pick-b set-roll-b', () => { setRollWay(v); paint(); });
-    b.dataset.v = v;
-    b.textContent = n;
-    row.append(b);
-  }
-  paint();
-  wrap.append(row, hint);
-  return wrap;
-}
+const rollBlock = () => setBlock('set-roll', 'Бросок кубика', /** @type {[import('../roll-way.js').RollWay, string, string][]} */ ([
+  ['auto', 'Сразу результат', 'Нажали бросок: кубик сам вылетает из-под пальца и падает, итог сразу на экране. Преимущество и умения применяются уже к лежащему кубику.'],
+  ['self', 'Бросаю сам', 'Кубик ждёт в руке: смахните его пальцем или просто нажмите. До броска можно выбрать преимущество и умения.'],
+]), rollWay, setRollWay);
 
 /**
  * Порядок бросков в левой шторке (Алексей 2026-12-23: «люди разделятся, кому удобнее искать… выбор, как расположить,
  * должен быть в настройках»).  Выбор помнит устройство (engine/ui/side-way.js).
  */
-function sideBlock() {
-  const wrap = el('div', 'set-side');
-  wrap.append(el('h3', 'set-h', 'Порядок бросков'));
-  const row = el('div', 'set-pick');
-  /** @type {[import('../side-way.js').SideWay, string, string][]} */
-  const opts = [
-    ['kinds', 'По видам', 'Левая шторка: сначала все характеристики, потом все спасброски, потом все навыки.'],
-    ['blocks', 'Блоками', 'Левая шторка: у каждой характеристики свой блок, в нём проверка, спасбросок и её навыки.'],
-  ];
-  const hint = el('p', 'set-say');
-  const paint = () => {
-    const v = sideWay();
-    for (const b of /** @type {HTMLElement[]} */ ([...row.children])) {
-      const on = b.dataset.v === v;
-      b.classList.toggle('is-on', on);
-      b.setAttribute('aria-pressed', String(on));
-    }
-    hint.textContent = (opts.find((o) => o[0] === v) || opts[0])[2];
-  };
-  for (const [v, n] of opts) {
-    const b = btn('set-btn set-pick-b set-side-b', () => { setSideWay(v); paint(); });
-    b.dataset.v = v;
-    b.textContent = n;
-    row.append(b);
-  }
-  paint();
-  wrap.append(row, hint);
-  return wrap;
-}
+const sideBlock = () => setBlock('set-side', 'Порядок бросков', /** @type {[import('../side-way.js').SideWay, string, string][]} */ ([
+  ['kinds', 'По видам', 'Левая шторка: сначала все характеристики, потом все спасброски, потом все навыки.'],
+  ['blocks', 'Блоками', 'Левая шторка: у каждой характеристики свой блок, в нём проверка, спасбросок и её навыки.'],
+]), sideWay, setSideWay);
 
 /**
  * Вид нижних вкладок (Алексей 2026-12-20: «кто как хочет»): монетки — «Персонаж» и «Предметы» двусторонние, второе
  * нажатие переворачивает на «Отыгрыш» и «Экипировку»; или все вкладки сразу видны внизу. Помнит устройство.
  * @param {any} ctx
  */
-function tabsBlock(ctx) {
-  const wrap = el('div', 'set-tabs');
-  wrap.append(el('h3', 'set-h', 'Вкладки внизу'));
-  const row = el('div', 'set-pick');
-  /** @type {[boolean, string, string][]} */
-  const opts = [
-    [true, 'Монетками', '«Персонаж» и «Предметы» двусторонние: за монеткой виден значок второй стороны. Нажмите ещё раз, и она перевернётся на «Отыгрыш» или «Экипировку».'],
-    [false, 'Все сразу', 'Каждый раздел своей вкладкой, все видны внизу.'],
-  ];
-  const hint = el('p', 'set-say');
-  const paint = () => {
-    for (const b of /** @type {HTMLElement[]} */ ([...row.children])) {
-      const on = (b.dataset.v === '1') === !!ctx.coins;
-      b.classList.toggle('is-on', on);
-      b.setAttribute('aria-pressed', String(on));
-    }
-    hint.textContent = (opts.find((o) => o[0] === !!ctx.coins) || opts[0])[2];
-  };
-  for (const [v, n] of opts) {
-    const b = btn('set-btn set-pick-b', () => { ctx.setCoins(v); paint(); });
-    b.dataset.v = v ? '1' : '0';
-    b.textContent = n;
-    row.append(b);
-  }
-  paint();
-  wrap.append(row, hint);
-  return wrap;
-}
+const tabsBlock = (ctx) => setBlock('set-tabs', 'Вкладки внизу', /** @type {[boolean, string, string][]} */ ([
+  [true, 'Монетками', '«Персонаж» и «Предметы» двусторонние: за монеткой виден значок второй стороны. Нажмите ещё раз, и она перевернётся на «Отыгрыш» или «Экипировку».'],
+  [false, 'Все сразу', 'Каждый раздел своей вкладкой, все видны внизу.'],
+]), () => !!ctx.coins, (v) => ctx.setCoins(v));
 
 /** Блок «Сохранение» и «Перенос на другой телефон». @param {SaveInfo} save */
 function saveBlock(save) {

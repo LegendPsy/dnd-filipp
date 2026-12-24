@@ -45,6 +45,7 @@ import { srcRef, hasDesc, onName, descSheet } from './desc.js';
 import { openStock } from './tabs/character2.js';
 import { originOfFeat } from './origin.js';
 import { heroCtx, offSheet } from './form.js';
+import { leafTabs, leafTab, markTab, fitTabs } from './leaf-tabs.js';
 
 /** @typedef {import('./tile.js').Tile} Tile */
 /**
@@ -390,9 +391,7 @@ export function mountMagic2(app, ctx) {
   top.append(filt);
   // лист: несёт класс плитки одного размера (.ft-new, windows.css) — размер и места плиток те же, что на «Бое»
   const body = el('div', 'mg2-body ft-new');
-  const tabs = el('nav', 'mg2-tabs');
-  tabs.setAttribute('aria-label', 'Разделы');
-  tabs.dataset.rowFree = 'открытая лента длиннее остальных (выбор Алексея 2026-12-14)';
+  const tabs = leafTabs('Разделы');
   main.append(top, body, tabs);
   const spine = el('i', 'mg2-spine');
   panel.append(spine, main);
@@ -471,8 +470,8 @@ export function mountMagic2(app, ctx) {
   }
 
   /**
-   * Ленты разделов: значок и слово. Слова у всех, пока входят в ряд; иначе слово только у открытой. При отборе монетой
-   * ленты остаются все: у раздела, где отбирать нечего, лента в тени и не нажимается.
+   * Вкладки разделов (leaf-tabs.js). При отборе монетой остаются все: у раздела, где отбирать нечего, вкладка в тени и
+   * не нажимается.
    * @param {Section[]} all
    */
   function drawTabs(all) {
@@ -481,17 +480,12 @@ export function mountMagic2(app, ctx) {
     if (all.length < 2) return;
     for (const sec of all) {
       const i = secs.findIndex((x) => x.key === sec.key);
-      const t = btn('m2-tab', () => go(i));
+      const t = leafTab(tabIcon(sec.key), sec.tab, i < 0 ? null : () => go(i), sec.title);
       t.dataset.page = sec.key;
-      t.setAttribute('aria-label', sec.title);
-      const ic = el('span', 'm2-tab-ic');
-      ic.append(tabIcon(sec.key));
-      t.append(ic, el('span', 'm2-tab-n', sec.tab));
       tabs.append(t);
-      if (i < 0) { t.disabled = true; t.classList.add('is-out'); } else secs[i].tab = t;
+      if (i >= 0) secs[i].tab = t;
     }
-    tabs.classList.add('is-words');
-    if (tabs.scrollWidth > tabs.clientWidth + 1) tabs.classList.remove('is-words');
+    fitTabs(tabs);
   }
 
   /** Докатить лист до раздела одним ходом (при «меньше движения» в системе лист встаёт сразу). @param {number} i */
@@ -509,7 +503,7 @@ export function mountMagic2(app, ctx) {
   }
 
   function mark() {
-    secs.forEach((s, i) => { s.tab?.classList.toggle('is-on', i === cur); s.tab?.setAttribute('aria-current', i === cur ? 'true' : 'false'); });
+    secs.forEach((s, i) => markTab(s.tab, i === cur));
   }
 
   /** Какой раздел сейчас у верхнего края листа; в самом низу — последний. */

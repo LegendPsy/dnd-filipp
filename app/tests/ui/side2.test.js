@@ -236,13 +236,13 @@ test('порядок бросков выбирается в «Настройка
   await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
   await waitReady(page);
   await page.click('.hero-top .ft-gear');
-  assert.equal(await page.getAttribute('.set-side-b[data-v="kinds"]', 'aria-pressed'), 'true');
-  for (const b of await page.locator('.set-side-b').all()) {
+  assert.equal(await page.getAttribute('.set-side .mode-sw-b[data-mode="kinds"]', 'aria-checked'), 'true');
+  for (const b of await page.locator('.set-side .mode-sw-b').all()) {
     const r = /** @type {{height: number}} */ (await b.boundingBox());
     assert.ok(r.height >= 44);
     assert.equal(await b.evaluate((x) => x.scrollWidth > x.clientWidth + 1), false, 'подпись не обрезана');
   }
-  await page.locator('.set-side-b', { hasText: 'Блоками' }).click();
+  await page.locator('.set-side .mode-sw-b', { hasText: 'Блоками' }).click();
   await page.click('.drawer-close');
   await page.waitForTimeout(400);
   await swipeOpen(page);

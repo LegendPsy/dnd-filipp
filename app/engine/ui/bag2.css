@@ -43,20 +43,8 @@
 .b2-list { flex: 1; min-width: 0; min-height: 0; position: relative; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 14px; }
 .b2-list::-webkit-scrollbar { display: none; }
 .b2-list .m2-grid { width: calc(100vw - 76px); max-width: 100%; }
-.b2-tabs { display: none; }
-.b2.has-tabs .b2-tabs { flex: none; width: 44px; margin: 6px -10px 6px 6px; display: flex; flex-direction: column; gap: 4px; }
-.sheet .b2-tab {
-  appearance: none; flex: 1 1 44px; min-height: 44px; max-height: 58px; box-sizing: border-box; width: 44px; margin: 0; padding: 0; position: relative;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: 0; border-radius: 0 8px 8px 0;
-  color: var(--c-ink-soft); background: linear-gradient(90deg, rgba(0, 0, 0, .32), transparent 30%), var(--card-bg);
-}
-.b2-tab::after { content: ''; position: absolute; inset: -2px 0 -2px -6px; }
-.sheet .b2-tab.is-on { color: var(--c-ink); background: linear-gradient(90deg, rgba(0, 0, 0, .28), transparent 30%), linear-gradient(180deg, #5a4a66, #43384f); }
-.b2-tab.is-out { opacity: .3; }
-.sheet .b2-tab-ic { flex: none; width: 19px; height: 19px; border-radius: 0; -webkit-mask-size: 100%; mask-size: 100%; }
-.sheet i.b2-tab-ic { background-color: currentColor; }
-.b2-tab-n { font: 500 11px/1 var(--f-text); letter-spacing: -.3px; white-space: nowrap; }
-.b2-tab.is-on .b2-tab-n { color: var(--c-accent); }
+.b2 .leaf-tabs { display: none; }
+.b2.has-tabs .leaf-tabs { flex: none; width: 44px; margin: 6px -10px 6px 6px; display: flex; }
 
 .b2-sec:first-child { padding-top: 0; }
 .b2-h { min-height: 24px; margin-bottom: 3px; font-size: 16px; }

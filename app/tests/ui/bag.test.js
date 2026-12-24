@@ -30,9 +30,9 @@ const overflow = (page) => page.evaluate(() => {
   const bad = [];
   const doc = document.documentElement;
   if (doc.scrollHeight > innerHeight + 1 || doc.scrollWidth > innerWidth + 1) bad.push('страница');
-  for (const e of document.querySelectorAll('.sheet-pane, .b2, .b2-top, .b2-cell, .b2-find, .b2-it, .b2-tab, .tab')) {
+  for (const e of document.querySelectorAll('.sheet-pane, .b2, .b2-top, .b2-cell, .b2-find, .b2-it, .b2 .leaf-t, .tab')) {
     // открытая закладка полки нарочно выдвинута за лист (bag2.css): у неё смотрим только край экрана
-    if (!e.matches('.b2, .b2-tab, .tab') && (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1)) bad.push(`${e.className} ширина ${e.scrollWidth}/${e.clientWidth} высота ${e.scrollHeight}/${e.clientHeight}`);
+    if (!e.matches('.b2, .b2 .leaf-t, .tab') && (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1)) bad.push(`${e.className} ширина ${e.scrollWidth}/${e.clientWidth} высота ${e.scrollHeight}/${e.clientHeight}`);
     const r = e.getBoundingClientRect();
     if (r.right > innerWidth + 0.5) bad.push('за краем: ' + e.className);
   }

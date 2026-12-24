@@ -10,6 +10,7 @@ import { signed, roman } from './words.js';
 import { el, btn, say, rollSheet } from './tabs/parts.js';
 import { openPinned, actLabel } from './tabs/fight.js';
 import { itemSheet, nameOf } from './tabs/bag.js';
+import { manySwitch } from './modes.js';
 
 /** Родительный падеж для спасброска. @type {Record<string, string>} */
 const AB_OF = { str: 'Силы', dex: 'Ловкости', con: 'Телосложения', int: 'Интеллекта', wis: 'Мудрости', cha: 'Харизмы' };
@@ -116,19 +117,11 @@ export function pinsSheet(ctx, note) {
       const group = (title, list) => {
         if (!list.length) return;
         box.append(el('h3', 'ft-h3', title));
-        const g = el('div', 'ft-types pins-pick');
-        for (const x of list) {
-          const b = btn('ft-chip', () => {
-            const r = ctx.play({ t: 'pin', k: x.k, id: x.id, on: !on(x.k, x.id) });
-            if (r.no) { out.textContent = r.no.n; return; }
-            ctx.redraw();
-            pinsSheet(ctx);
-          });
-          if (on(x.k, x.id)) b.classList.add('is-on');
-          b.textContent = x.n;
-          g.append(b);
-        }
-        box.append(g);
+        box.append(manySwitch(list.map((x) => ({ v: x, n: x.n, on: on(x.k, x.id) })), (x, yes) => {
+          const r = ctx.play({ t: 'pin', k: x.k, id: x.id, on: yes });
+          if (!r.no) ctx.redraw();
+          pinsSheet(ctx, r.no?.n);
+        }, { label: title, hide: true, key: 'pins', cols: 2 }));
       };
       // закреплённое, которого у героя больше нет, — убрать
       const gone = pins.filter((p) => !pinView(ctx, p).ok).map((p) => ({ ...p, n: `${pinView(ctx, p).n} (нет)` }));

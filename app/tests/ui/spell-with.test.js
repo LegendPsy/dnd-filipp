@@ -39,7 +39,7 @@ for (const [w, h] of [[390, 844], [360, 640]]) {
     // метамагия отмечается в окошке «Чем наложить» вместе с кругом (Алексей 2026-12-20)
     await openUse(page);
     const n = page.locator(NOTICE);
-    const chip = n.locator('.ft-with .ft-chip[data-with="quickened"]');
+    const chip = n.locator('[data-modes="with"] .mode-sw-b[data-with="quickened"]');
     await fits(chip, w);
     assert.match(await chip.textContent() || '', /Ускоренное заклинание · 2 единицы/);
     await chip.click();
@@ -83,7 +83,7 @@ test('волшебник Воплощения: Перегрузка — урон
     const d = page.locator('.drawer');
     await openUse(page);
     const n = page.locator(NOTICE);
-    await n.locator('.ft-with .ft-chip[data-with="overchannel"]').click();
+    await n.locator('[data-modes="with"] .mode-sw-b[data-with="overchannel"]').click();
     await n.locator('.slot-tile[data-lvl="1"]').click();
     await page.locator('.app-notice').waitFor({ state: 'detached' });
     await d.locator('.act-with').waitFor();

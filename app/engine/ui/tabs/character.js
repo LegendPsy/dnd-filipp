@@ -15,6 +15,7 @@ import { noLine } from './fight.js';
 import { condCheck } from '../cond-check.js';
 import { formNow } from '../form.js';
 import { abilityTexts } from '../../../texts/ru/rolls.js';
+import { modeSwitch } from '../modes.js';
 
 /**
  * Окно «Заклинания»: сложность и атака заклинанием одного класса, из чего сложены. Открывает
@@ -316,18 +317,12 @@ export function modesBlock(ctx, box) {
       part.append(el('b', '', m.n));
       say(part, now === undefined ? 'Ещё не выбрано: выберите, иначе умения, которые от этого зависят, не работают.'
         : open ? `Можно выбрать заново (меняется ${when}).` : `Меняется ${when}${m.change ? ` или умением «${m.change.n}»` : ''}.`);
-      const chips = el('div', 'ft-types');
-      for (const o of m.opts) {
-        const b = btn('ft-chip', () => {
-          const r = ctx.play({ t: 'mode.set', mode: m.id, opt: o.id });
-          out.textContent = r.no ? r.no.n : `${m.n}: ${o.n}.`;
-          if (!r.no) { ctx.redraw(); draw(); }
-        });
-        b.textContent = o.n;
-        if (now === o.id) { b.classList.add('is-on'); b.setAttribute('aria-pressed', 'true'); }
-        chips.append(b);
-      }
-      part.append(chips);
+      part.append(modeSwitch(m.opts.map((/** @type {any} */ o) => ({ v: o.id, n: o.n })), now, (id) => {
+        const r = ctx.play({ t: 'mode.set', mode: m.id, opt: id });
+        out.textContent = r.no ? r.no.n : `${m.n}: ${m.opts.find((/** @type {any} */ o) => o.id === id)?.n}.`;
+        if (!r.no) ctx.redraw();
+        draw();
+      }, { label: m.n, hide: true, key: 'rest' }));
       wrap.insertBefore(part, out);
     }
   };

@@ -159,7 +159,7 @@ test('записи: без имени, своя категория, правка
   assert.equal(await page.locator('.drawer.is-in .drawer-foot').innerText(), 'Напишите название или текст.');
   // только текст: имя из его начала, категория уже выбрана
   await page.fill('.drawer.is-in [name="text"]', 'Кузнец Торвальд обещал починить меч к пятнице');
-  await page.locator('.rl-form .ft-chip', { hasText: 'Своя' }).tap();
+  await page.locator('.rl-form .mode-sw-b', { hasText: 'Своя' }).tap();
   await save(page);
   assert.match(await page.locator('.drawer.is-in .drawer-foot').innerText(), /категорию/);
   await page.fill('.drawer.is-in [name="cat"]', 'Мастера');
@@ -183,7 +183,7 @@ test('записи: без имени, своя категория, правка
   await page.locator('.rl-row[data-note="n1"]').tap();
   await page.locator('.drawer.is-in .go', { hasText: 'Изменить' }).tap();
   assert.equal(await page.inputValue('.drawer.is-in [name="n"]'), 'Запись 1');
-  await page.locator('.rl-form .ft-chip[data-cat="Места"]').tap();
+  await page.locator('.rl-form .mode-sw-b[data-cat="Места"]').tap();
   await save(page);
   await closed(page);
   assert.equal(await page.locator('.rl-cat[data-cat="Места"] .rl-row[data-note="n1"]').count(), 1);

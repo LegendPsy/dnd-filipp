@@ -389,26 +389,13 @@ function noteForm(ctx, x) {
       ta.placeholder = 'Кто это, что обещали, что сказал мастер';
       // категория: нажать готовую; «Своя» открывает поле для слова
       let cat = first;
-      const chips = el('div', 'rp-cat-chips');
       const ci = /** @type {HTMLInputElement} */ (el('input', 'tk-ta rp-in'));
       ci.name = 'cat';
       ci.maxLength = 40;
       ci.placeholder = 'Например: Задания';
       ci.setAttribute('aria-label', 'Своя категория');
-      const paint = () => {
-        ci.hidden = cat !== '';
-        for (const c of /** @type {NodeListOf<HTMLElement>} */ (chips.querySelectorAll('.ft-chip'))) {
-          const on = c.dataset.cat === cat;
-          c.classList.toggle('is-on', on);
-          c.setAttribute('aria-pressed', String(on));
-        }
-      };
-      for (const c of [...cats, '']) {
-        const b = btn('ft-chip', () => { cat = c; paint(); draft.keep(); });
-        b.dataset.cat = c;
-        b.textContent = c || 'Своя…';
-        chips.append(b);
-      }
+      const chips = modeSwitch([...cats, ''].map((c) => ({ v: c, n: c || 'Своя…', data: { cat: c } })), cat, (c) => { cat = c; paint(); draft.keep(); }, { label: 'Куда положить', hide: true, key: 'cat' });
+      const paint = () => { ci.hidden = cat !== ''; modeShow(chips, cat); };
       /** @param {string} n @param {HTMLElement[]} nodes @param {string} [tag] */
       const field = (n, nodes, tag = 'label') => { const f = el(tag, 'tk-field'); f.append(el('span', 'tk-field-n', n), ...nodes); return f; };
       form.append(field('Название (можно не писать)', [ni]), field('Текст', [ta]), field('Куда положить', [chips, ci], 'div'));

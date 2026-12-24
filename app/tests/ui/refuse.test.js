@@ -89,7 +89,7 @@ test('отказ простыми словами получает кнопку �
   await page.tap('.foot-rest');
   // бой начался, пока окно открыто (в бою «Прошло время» в окне нет: его кнопка была бы второй такой же)
   await page.evaluate((t) => { /** @type {any} */ (globalThis).APP_SHEET.journal.hero.state.turn = t; }, turn);
-  await page.locator('.fx-spans .cond-b').first().tap();
+  await page.locator('[data-modes="spans"] .mode-sw-b').first().tap();
   const fix = page.locator('.fx-time .fix');
   await fix.waitFor();
   assert.match(await fix.innerText(), /В бою время идёт ходами/);
