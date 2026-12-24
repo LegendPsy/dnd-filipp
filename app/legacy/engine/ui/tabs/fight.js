@@ -3,12 +3,15 @@
 import { moveCost } from '../../core/foes.js';
 import { OTHER } from '../../core/foes.js';
 import { VESSEL } from '../../core/vessel.js';
-import { actGroup, PSI_POOLS } from '../../core/places.js';
+import { actGroup, BAR_POOLS } from '../../core/places.js';
 import { flagFor, flagMark, markOf, marksNow } from '../foe-mark.js';
 import { handsSheet } from './hands.js';
 import { vesselSheet, inVessel } from './vessel.js';
 import { markSheet, markSwitch } from './mark.js';
 import { psiBars, elementField, powerCard } from './power.js';
+import { soulBars, soulOpen } from './souls.js';
+import { astralBars, astralOpen } from './astral.js';
+import { atkName } from '../astral.js';
 import { raysNew } from './rays.js';
 import { rollMeaning } from '../roll-meaning.js';
 import { helpWindow, BAR } from './help.js';
@@ -60,6 +63,11 @@ import { partHead } from '../heads.js';
 import { findBox, textField } from '../fields.js';
 import { pickRow, workRow } from '../rows.js';
 import { deathPips } from './top.js';
+import { askRage, furySay, rageOpen } from './rage.js';
+import { echoOpen } from './echo.js';
+import { wardOpen, wardRows, wardUp } from './ward.js';
+import { drakeOpen } from './drake.js';
+import { sumPick } from './summon2.js';
 export { COST_WORDS, dmgWord, costOpen, costSign, spellLack, spellGist, isAuto, autoMark } from '../tile.js';
 const dd = (d) => dice(d);
 export const AB_SAVE = { str: 'Силы', dex: 'Ловкости', con: 'Телосложения', int: 'Интеллекта', wis: 'Мудрости', cha: 'Харизмы' };
@@ -114,7 +122,7 @@ function topRow(ctx) {
         row.append(actsBtn(ctx), turnKey(ctx), said);
         return row;
     }
-    row.append(actsBtn(ctx), turnKey(ctx), now || roundLine(ctx, ts));
+    row.append(actsBtn(ctx), turnKey(ctx), (!ctx.ui.fury && now) || roundLine(ctx, ts));
     return row;
 }
 export function turnKey(ctx) {
@@ -144,10 +152,9 @@ const FIELD_WORDS = { action: 'Действием', bonus: 'Бонусным д�
 function fieldsOf(ctx) {
     const P = fightPlaces(ctx.hero, ctx.sheet, ctx.rules);
     const item = (r) => {
-        var _a;
         if (r.kind === 'atk') {
             const a = r.a;
-            const n = a.kind === 'unarmed' ? 'Удар без оружия' : a.n || ((_a = ctx.rules.spells.get(a.with)) === null || _a === void 0 ? void 0 : _a.n) || a.with;
+            const n = atkName(ctx, a);
             const ref = a.kind === 'spell' ? `spell:${a.with}` : a.kind === 'weapon' ? `item:${a.with}` : a.kind === 'act' && ctx.rules.acts.get(a.with) ? actRef(ctx, ctx.rules.acts.get(a.with).a) : undefined;
             return { key: r.key, cost: r.cost, rank: r.rank, n, ref, make: () => atkCard(ctx, a) };
         }
@@ -551,7 +558,8 @@ function slotBar(ctx) {
 }
 function clsBlock(ctx, l, pools, elements) {
     const s = ctx.sheet;
-    if (!l.all.length && !elements.items.length)
+    const bars = [...psiBars(ctx), ...soulBars(ctx), ...astralBars(ctx)];
+    if (!l.all.length && !elements.items.length && !bars.length)
         return null;
     const field = el('section', 'ft-cls');
     field.dataset.field = 'cls';
@@ -564,7 +572,6 @@ function clsBlock(ctx, l, pools, elements) {
     mark.append(card('cls', classGlyph(Object.keys(s.levels || {})[0])));
     field.append(mark, head, grid);
     const strip = el('div', 'ft-cls-gs');
-    const bars = psiBars(ctx);
     head.after(...bars, strip);
     const el4 = elementField(elements, (a) => clsChip(ctx, a));
     strip.after(...el4.els);
@@ -585,7 +592,7 @@ function clsBlock(ctx, l, pools, elements) {
     const top = (shown) => {
         el4.fit();
         const uses = [...shown, ...elements.items];
-        strip.replaceChildren(...pools.filter((g) => s.res[g] && !PSI_POOLS.includes(g) && uses.some((x) => x.g === g)).map(poolHead));
+        strip.replaceChildren(...pools.filter((g) => s.res[g] && !BAR_POOLS.includes(g) && uses.some((x) => x.g === g)).map(poolHead));
         strip.hidden = !strip.childElementCount;
         strip.classList.toggle('is-two', strip.childElementCount > 1);
     };
@@ -660,6 +667,8 @@ function turnTap(ctx) {
         return;
     }
     if (ts.me) {
+        if (askRage(ctx))
+            return;
         if (offers(ctx.hero, { t: 'turn-end' }, ctx.rules).list.length) {
             turnSheet(ctx);
             return;
@@ -723,8 +732,11 @@ export function roundLine(ctx, ts) {
     const undone = ctx.ui.undone;
     ctx.ui.undone = '';
     let text;
+    const fury = furySay(ctx);
     if (undone)
         text = `Отменено: ${undone}`;
+    else if (fury)
+        text = fury;
     else if (ts)
         text = `${ts.round ? `Раунд ${ts.round}` : 'Бой начался'} · ${ts.me ? 'ваш ход' : 'ожидание'}`;
     else if (((_a = ctx.lastCmd) === null || _a === void 0 ? void 0 : _a.t) === 'fight.end')
@@ -763,6 +775,8 @@ function turnSheet(ctx, note, after) {
             }
             const go = (label, cmds, after, make = deedBtn) => {
                 box.append(make(label, () => {
+                    if (cmds.some((c) => c.t === 'turn.end') && askRage(ctx))
+                        return;
                     let last = null;
                     for (const c of cmds) {
                         const r = ctx.play(c);
@@ -1418,8 +1432,9 @@ export const logOf = (ctx, id) => (ctx.hero.log || []).find((x) => x.id === id);
 export function hpSheet(ctx, mode, st = {}) {
     const s = ctx.sheet;
     const hp = s.hp;
+    const byWard = mode === 'hurt' && wardUp(ctx);
     ctx.drawer.show({
-        title: 'Хиты', sub: `${hp.cur} из ${hp.max}${hp.temp ? `, временные ${hp.temp}` : ''}`,
+        title: byWard ? 'Магическая защита' : 'Хиты', sub: byWard ? 'урон сначала берёт она' : `${hp.cur} из ${hp.max}${hp.temp ? `, временные ${hp.temp}` : ''}`,
         body: (box) => {
             const modes = [['hurt', 'Ранили'], ['heal', 'Вылечили'], ['temp', 'Временные']];
             if (hp.cur <= 0)
@@ -1554,6 +1569,7 @@ function hurtPart(ctx, box, done) {
     }
     const { lab, inp } = numField('Сколько урона');
     box.append(lab);
+    const ward = done ? null : wardRows(ctx, box, inp, (n) => (dodge || also.size ? null : { t: 'hp.damage', n, ...(type ? { type } : {}), ...(dex ? { dex } : {}) }));
     const cuts = el('div', 'ft-cuts');
     box.append(cuts);
     box.append(el('h3', 'ft-h3', 'Вид урона'));
@@ -1561,7 +1577,7 @@ function hurtPart(ctx, box, done) {
     const defNote = el('p', 'drawer-text ft-def');
     const showDef = () => defenseInto(ctx, defNote, type ? defenseWords(ctx.sheet, type, 'before') : 'Вид урона важен для сопротивлений: не помните — не выбирайте.');
     const defOf = (k) => ['imm', 'res', 'vuln'].find((x) => { var _a, _b; return (_b = (_a = ctx.sheet.defense) === null || _a === void 0 ? void 0 : _a[x]) === null || _b === void 0 ? void 0 : _b.includes(k); });
-    box.append(modeSwitch(Object.entries(DAMAGE).map(([k, n]) => { const p = dmgPart(k, n), def = defOf(k); return def ? { ...p, data: { ...p.data, def } } : p; }), type, (k) => { type = k; showDef(); }, { label: 'Вид урона', hide: true, off: true, key: 'dmg', cols: 3 }));
+    box.append(modeSwitch(Object.entries(DAMAGE).map(([k, n]) => { const p = dmgPart(k, n), def = defOf(k); return def ? { ...p, data: { ...p.data, def } } : p; }), type, (k) => { type = k; showDef(); ward === null || ward === void 0 ? void 0 : ward(); }, { label: 'Вид урона', hide: true, off: true, key: 'dmg', cols: 3 }));
     showDef();
     box.append(defNote);
     let dex;
@@ -1574,6 +1590,7 @@ function hurtPart(ctx, box, done) {
             modeShow(dexSw, dex);
         if (dodgeSw)
             modeShow(dodgeSw, [...(dodge ? [dodge] : []), ...also]);
+        ward === null || ward === void 0 ? void 0 : ward();
     };
     if (halfSave) {
         const row = el('div', 'ft-half-b');
@@ -1662,7 +1679,8 @@ function hurtPart(ctx, box, done) {
         function shown(r) {
             var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
             const sh = ctx.sheet;
-            const parts = [`Получено ${(_a = r.out.taken) !== null && _a !== void 0 ? _a : n}.`];
+            const wd = r.out.ward;
+            const parts = [!(wd === null || wd === void 0 ? void 0 : wd.took) ? `Получено ${(_a = r.out.taken) !== null && _a !== void 0 ? _a : n}.` : r.out.taken ? `Защита приняла ${wd.took}, вам досталось ${r.out.taken}.` : `Защита приняла весь урон: ${wd.took}.`];
             for (const x of r.out.less || []) {
                 const name = ((_b = rawOf(x.act)) === null || _b === void 0 ? void 0 : _b.n) || ((_c = sh.acts.find((a) => a.id === x.act)) === null || _c === void 0 ? void 0 : _c.n) || '';
                 parts.push(x.cut >= x.from ? `«${name}»: урон снят целиком.` : `«${name}»: урон меньше на ${x.cut}.`);
@@ -1681,7 +1699,7 @@ function hurtPart(ctx, box, done) {
             }
             else if (r.out.def)
                 parts.push(defenseWords(ctx.sheet, r.out.def, 'after'));
-            else if (((_h = r.out.taken) !== null && _h !== void 0 ? _h : n) < n)
+            else if (((_h = r.out.taken) !== null && _h !== void 0 ? _h : n) < (wd ? wd.rest : n))
                 parts.push('Часть урона поглотили временные хиты.');
             const plain = parts.length === 1;
             const ce = r.out.conc ? logOf(ctx, r.out.conc.roll) : null;
@@ -2185,7 +2203,7 @@ function awayLike(ctx, a) {
     return (ctx.sheet.attacks || []).filter((x) => x.kind === 'weapon' && x.away && x.with === a.with);
 }
 function atkTile(ctx, a) {
-    var _a, _b;
+    var _a;
     const cost = atkCost(ctx, a);
     const lie = a.away ? awayLike(ctx, a).length : 0;
     const rec = a.kind === 'spell' ? ctx.rules.spells.get(a.with) : null;
@@ -2195,14 +2213,15 @@ function atkTile(ctx, a) {
         pay: (st === null || st === void 0 ? void 0 : st.pay) || [],
         conc: a.kind === 'spell' && !!((_a = ctx.rules.spells.get(a.with)) === null || _a === void 0 ? void 0 : _a.conc),
         flag: flagFor(ctx, a) || undefined,
-        n: a.kind === 'unarmed' ? 'Удар без оружия' : a.n || ((_b = ctx.rules.spells.get(a.with)) === null || _b === void 0 ? void 0 : _b.n) || a.with,
+        n: atkName(ctx, a),
         gist: a.away ? `лежит${lie > 1 ? ` ${lie} шт.` : ''}: поднять` : a.recharge && !a.recharge.ready ? `ждёт ${a.recharge.at}–6 на к6` : atkDmg(a) || atkLine(a),
         spent: !costOpen(ctx, cost) || twfWait(ctx, a) || (!!a.recharge && !a.recharge.ready && !a.recharge.of) || (a.kind === 'spell' && !!spellLack(ctx, ctx.rules.spells.get(a.with))),
     });
 }
-function atkCard(ctx, a) {
+export function atkCard(ctx, a) {
     return tileEl(atkTile(ctx, a), () => atkSheet(ctx, a), a.away ? { cls: 'is-off' } : {});
 }
+export const atkFrom = (ctx, a, mode) => tileEl({ ...atkTile(ctx, a), ...(mode.opp ? { cost: 'reaction' } : {}) }, () => atkSheet(ctx, a, mode));
 function twfWait(ctx, a) {
     var _a, _b;
     const t = (_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.turn;
@@ -2255,9 +2274,10 @@ export function atkSheet(ctx, a, mode = {}) {
     const rec = a.kind === 'spell' ? ctx.rules.spells.get(a.with) : null;
     const sp = rec ? ctx.sheet.spells.find((x) => x.id === rec.id) : null;
     const cost = mode.opp || mode.ready || mode.held ? 'reaction' : mode.off ? 'bonus' : atkCost(ctx, a);
-    const name = a.kind === 'unarmed' ? 'Удар без оружия' : a.n || (rec === null || rec === void 0 ? void 0 : rec.n) || a.with;
+    const name = atkName(ctx, a);
     const canThrow = (a.kind === 'weapon' || a.kind === 'act') && !!a.throw && !mode.opp && !a.away;
     const sub = [
+        mode.from || '',
         a.away ? 'брошено' : mode.opp ? 'провоцированная атака' : mode.ready ? 'подготовленная атака' : mode.held ? 'подготовленное заклинание' : mode.off ? 'вторая рука' : '',
         a.away ? '' : a.kind === 'spell' ? (a.lvl ? `${roman(a.lvl)} круг` : 'заговор') : canThrow ? (a.throw.impro ? 'рукопашная атака, можно бросить' : 'рукопашная атака, можно метнуть') : `${a.range === 'ranged' ? 'дальнобойная атака' : 'рукопашная атака'}${a.kind === 'act' && a.spell ? ' заклинанием' : ''}`,
         a.away ? '' : COST_WORDS[cost] || '', (rec === null || rec === void 0 ? void 0 : rec.conc) ? 'концентрация' : '',
@@ -3768,6 +3788,8 @@ export function actSheet(ctx, a, note, done) {
         atkSheet(ctx, asRow);
         return;
     }
+    if (!done && (rageOpen(ctx, a) || echoOpen(ctx, a) || wardOpen(ctx, a) || drakeOpen(ctx, a)))
+        return;
     if (!done) {
         const m = markOf(ctx, a.id);
         if (m) {
@@ -3778,6 +3800,8 @@ export function actSheet(ctx, a, note, done) {
             vesselSheet(ctx);
             return;
         }
+        if (soulOpen(ctx, a) || astralOpen(ctx, a))
+            return;
     }
     const g = done ? null : actGroup(ctx.sheet, ctx.rules, a);
     if ((g === null || g === void 0 ? void 0 : g.id) === 'lay-on-hands') {
@@ -3853,6 +3877,7 @@ export function actSheet(ctx, a, note, done) {
             const blow = ({ end: (r1) => actDone(ctx, (flow), a, `${actN(a)}: готово.${actRollWords(ctx, r1)}`, r1) });
             let swapOk = false;
             const send = (c, then) => {
+                var _a;
                 if (!swapOk && concAsk(ctx, out, c, () => { swapOk = true; send(c, then); }))
                     return;
                 const shown = (r1) => { if (!blowNext(ctx, flow, a, r1, blow))
@@ -3875,6 +3900,11 @@ export function actSheet(ctx, a, note, done) {
                     return;
                 }
                 ctx.redraw();
+                if (a.id === 'manifest-echo' && ((_a = r.out.uids) === null || _a === void 0 ? void 0 : _a[0])) {
+                    sumPick(ctx, r.out.uids[0], '');
+                    ctx.go('summon');
+                    return;
+                }
                 if (then) {
                     then(r);
                     return;

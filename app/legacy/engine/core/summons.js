@@ -348,23 +348,38 @@ function rolledAdd(c, cmd, raw) {
     putSummons(c, { creature: cmd.creature, n: got.n, via: cmd.via, slot: got.slot, cls: got.cls, turn: raw.turn, order: raw.order, fresh: true, ...summonMeta(raw) });
 }
 export function summonEnd(c, cmd) {
+    var _a, _b;
     const s = find(c, cmd.uid);
     if (cmd.act && c.fight) {
         if (!c.st.turn.me)
             c.no('not-my-turn', 'Это делают в свой ход. Нажмите «Мой ход»', { go: 'turn.start' });
-        c.spend('action');
+        c.spend((_b = (_a = ruleOf(c, s)) === null || _a === void 0 ? void 0 : _a.out) !== null && _b !== void 0 ? _b : 'action');
     }
     const gone = cmd.all ? c.st.sum.filter((o) => o.via === s.via) : [s];
     for (const o of gone)
         dropOne(c, o.uid, 'gone');
 }
 function dropOne(c, uid, why) {
+    var _a, _b, _c;
     const st = c.st;
     st.sum = (st.sum || []).filter((s) => s.uid !== uid);
     if (!st.sum.length)
         delete st.sum;
     c.emit('summon.out', { uid, why });
     c.dirty();
+    const here = new Set((st.sum || []).flatMap((s) => [s.id, s.via]));
+    for (const a of [...(st.act || [])]) {
+        const need = /(?:^|& )sum:([^ ]+)/.exec(String((_c = (_b = (_a = c.rules.acts.get(a.id)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.if) !== null && _c !== void 0 ? _c : ''));
+        if (a.src === 'act' && need && !need[1].split('|').some((v) => here.has(v)) && st.act.includes(a))
+            endAct(c, a);
+    }
+}
+const ruleOf = (c, s) => { var _a, _b, _c, _d; return (_b = (_a = c.rules.spells.get(s.via)) === null || _a === void 0 ? void 0 : _a.summon) !== null && _b !== void 0 ? _b : (_d = (_c = c.rules.acts.get(s.via)) === null || _c === void 0 ? void 0 : _c.a) === null || _d === void 0 ? void 0 : _d.summon; };
+export function summonsAsleep(c) {
+    var _a;
+    for (const s of [...(c.st.sum || [])])
+        if ((_a = ruleOf(c, s)) === null || _a === void 0 ? void 0 : _a.awake)
+            dropOne(c, s.uid, 'gone');
 }
 export function summonsGone(c, ids, o = {}) {
     var _a;

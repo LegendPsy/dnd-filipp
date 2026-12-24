@@ -159,6 +159,8 @@ export function offers(hero, ev, rulesIn) {
         else {
             judge(o, dry((c) => { c.viaReroll = raw.hook === 'reroll-fail'; c.inDmg = raw.less !== undefined; return use(c, { t: 'use', act: view.id, opts }); }));
         }
+        if (raw.hook === 'drake-strike' && opts.type && o.dmg)
+            o.dmg = o.dmg.map((d) => ({ ...d, t: opts.type }));
         if (((_g = o.need) === null || _g === void 0 ? void 0 : _g.field) === 'alt' && ev.t === 'my-hit') {
             opts.alt = true;
             o.pay = (_h = o.need.words) === null || _h === void 0 ? void 0 : _h.true;

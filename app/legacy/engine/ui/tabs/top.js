@@ -15,6 +15,7 @@ import { softBtn } from '../kit.js';
 import { modeSwitch } from '../modes.js';
 import { partHead } from '../heads.js';
 import { facePic, pickRow } from '../rows.js';
+import { wardHeart } from './ward.js';
 export function acWhy(s) {
     const what = { unarmored: 'без доспеха: 10 + Ловкость', armor: 'доспех', shield: 'щит' };
     return (s.acParts || []).map((p) => `${(what)[p.what] || p.n || p.what} ${p.v}`).join(', ') || `${s.ac}`;
@@ -58,7 +59,7 @@ export function sheetTop(ctx, v) {
         right.append(v.mark);
     }
     top.append(pic, right);
-    const heart = () => { var _a; return ((_a = (right.querySelector('.hp-seal'))) === null || _a === void 0 ? void 0 : _a.offsetWidth) || 0; };
+    const heart = () => { var _a; return (((_a = (right.querySelector('.hp-seal'))) === null || _a === void 0 ? void 0 : _a.offsetWidth) || 0) + (top.classList.contains('has-ward') ? 50 : 0); };
     fitLabels(right, '.ch-name', '--who-fit', () => right.clientWidth - heart() - 6);
     fitLabels(right, '.ch-sub', '--sub-fit', () => right.clientWidth - heart() * .55);
     return top;
@@ -95,12 +96,12 @@ export function heroTop(ctx, o = {}) {
         hint = el('span', 'hp-hint');
         hint.append(deathPips(s.death), ' спасбросок от смерти');
     }
-    return sheetTop(ctx, {
+    return wardHeart(ctx, sheetTop(ctx, {
         pic: heroPic(ctx), n: name, say: `${name}, ${s.lvl} уровень: открыть «Путь героя»`, onName: () => ctx.grow(), sub: lvlLine(ctx),
         plus: o.plus && s.lvl < 20 ? levelPlus(ctx) : null,
         ac: s.ac, onAc, mark, help,
         hp: { cur: s.hp.cur, max: s.hp.max, temp: s.hp.temp, hint, zero: s.hp.cur <= 0, onTap: () => hpSheet(ctx, s.hp.cur > 0 ? 'hurt' : 'death') },
-    });
+    }));
 }
 function acTile(v, onTap) {
     const ac = btn('tile vit-ac', onTap);

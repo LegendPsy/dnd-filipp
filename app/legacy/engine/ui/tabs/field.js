@@ -10,6 +10,7 @@ import { el, btn, say } from './parts.js';
 import { modeSwitch, manySwitch } from '../modes.js';
 import { AB_SAVE, COST_WORDS, askNeed, costSign, dmgWord, noLine, numField } from './fight.js';
 import { dmgPart } from '../marks.js';
+import { atkName } from '../astral.js';
 import { deedBtn, softBtn } from '../kit.js';
 import { textField } from '../fields.js';
 import { pickRow } from '../rows.js';
@@ -269,7 +270,7 @@ function dmgText(plan) {
     return parts.join(' + ');
 }
 function foeNote(ctx, card, f) {
-    var _a, _b;
+    var _a;
     const top = el('div', 'fd-note-top');
     top.append(el('b', 'fd-note-n', f.n));
     const facts = [f.ac ? `КД ${f.ac}` : '', f.kind ? CREATURE_TYPES[(f.kind)] : '', ...(f.cond || []).map(condWord)].filter(Boolean);
@@ -289,11 +290,11 @@ function foeNote(ctx, card, f) {
         if (!plan)
             continue;
         const say = [dmgText(plan), plan.adv ? (plan.adv > 0 ? 'с преимуществом' : 'с помехой') : '', plan.autoCrit ? 'попадание критическое' : ''].filter(Boolean).join(' · ');
-        list.append(pickRow(a.kind === 'unarmed' ? 'Удар без оружия' : a.n || ((_a = ctx.rules.spells.get(a.with)) === null || _a === void 0 ? void 0 : _a.n) || a.with, say, () => { ctx.ui.foe = f.id; ctx.go('fight'); }, { cls: 'fd-atk', side: plan.hit !== undefined ? signed(plan.hit) : '', go: true }));
+        list.append(pickRow(atkName(ctx, a), say, () => { ctx.ui.foe = f.id; ctx.go('fight'); }, { cls: 'fd-atk', side: plan.hit !== undefined ? signed(plan.hit) : '', go: true }));
     }
     if (list.childElementCount)
         card.append(list);
-    const why = atks.length ? ((_b = hitPlan(ctx.hero, { with: atks[0].uid || atks[0].with, foe: f.id }, ctx.rules)) === null || _b === void 0 ? void 0 : _b.why) || [] : [];
+    const why = atks.length ? ((_a = hitPlan(ctx.hero, { with: atks[0].uid || atks[0].with, foe: f.id }, ctx.rules)) === null || _a === void 0 ? void 0 : _a.why) || [] : [];
     if (why.length)
         card.append(el('p', 'fd-why', why.join('; ')));
     const zone = moments(ctx.hero, ctx.rules).find((m) => m.t === 'zone');

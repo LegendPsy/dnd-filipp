@@ -11,9 +11,7 @@ export const schoolOfAbjuration = {
             id: 'arcane-ward', n: 'Магическая защита', en: 'Arcane Ward',
             res: [{ id: 'ward-hp', n: 'Хиты магической защиты', max: 'clvl * 2 + mod.int', on: 'long' }],
             acts: [
-                { id: 'arcane-ward', n: 'Создать магическую защиту', cost: 'free', when: 'cast', if: 'school:abjuration & lvl:1', use: { n: 1, on: 'long' }, hook: 'arcane-ward', note: 'вместе с заклинанием ограждения 1 круга и выше; держится до продолжительного отдыха' },
-                { id: 'arcane-ward-charge', n: 'Подзарядить защиту', cost: 'free', when: 'cast', if: 'school:abjuration & lvl:1', hook: 'arcane-ward', note: 'заклинание ограждения 1 круга и выше: +2 хита за круг ячейки' },
-                { id: 'arcane-ward-absorb', n: 'Защита принимает урон', cost: 'free', when: 'damage', hook: 'arcane-ward', note: 'остаток урона получает герой' },
+                { id: 'arcane-ward', n: 'Магическая защита', cost: 'auto', use: { n: 1, on: 'long' }, note: 'сама, вместе с заклинанием ограждения 1 круга и выше; держится до продолжительного отдыха' },
             ],
         },
         {

@@ -20,6 +20,8 @@ import { sumPick } from './summon2.js';
 import { SENSES, SENSE_TEXT } from './character.js';
 import { numTile, addFact, factBox } from '../nums.js';
 import { linkBtn } from '../buttons.js';
+import { isEcho } from './echo.js';
+import { drakeN, drakeOpen, isDrake } from './drake.js';
 const TURN_WORDS = {
     'after-me': 'ходит сразу после вас',
     'own-init': 'ходит в свою очередь инициативы',
@@ -36,7 +38,7 @@ export function sumList(ctx) {
     const many = (id) => all.filter((x) => x.id === id).length > 1;
     return all.map((s) => {
         seen[s.id] = (seen[s.id] || 0) + 1;
-        return { s, name: many(s.id) ? `${s.n} ${seen[s.id]}` : s.n || s.id };
+        return { s, name: many(s.id) ? `${s.n} ${seen[s.id]}` : (isDrake(s) && drakeN(ctx)) || s.n || s.id };
     });
 }
 export function leftWord(left) {
@@ -360,13 +362,13 @@ function packPart(ctx, box, x) {
     };
 }
 const SENSE_BY = { smell: 'на нюх', hear: 'на слух', sight: 'на зрение' };
-function rollPart(ctx, box, x, st) {
+export function rollPart(ctx, box, x, st) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
     const s = x.s;
     const adv = (_a = st.adv) !== null && _a !== void 0 ? _a : 0;
     const magic = !!st.magic;
-    const again = (note, more = {}) => sumSheet(ctx, s.uid, { mode: 'roll', note, adv, magic, ...more });
-    box.append(advSwitch({ on: adv }, (v) => sumSheet(ctx, s.uid, { mode: 'roll', adv: v, magic })));
+    const again = st.again || ((note, more = {}) => sumSheet(ctx, s.uid, { mode: 'roll', note, adv, magic, ...more }));
+    box.append(advSwitch({ on: adv }, (v) => (st.again ? st.again('', { adv: v }) : sumSheet(ctx, s.uid, { mode: 'roll', adv: v, magic }))));
     const out = el('div', 'ft-note');
     const advOpt = adv ? { adv } : {};
     box.append(el('h3', 'ft-h3', 'Спасбросок'));
@@ -577,6 +579,11 @@ function afterCall(ctx, r, name) {
     }
     const uid = (_d = (_c = r.out) === null || _c === void 0 ? void 0 : _c.uids) === null || _d === void 0 ? void 0 : _d[0];
     const n = ((_f = (_e = r.out) === null || _e === void 0 ? void 0 : _e.uids) === null || _f === void 0 ? void 0 : _f.length) || 0;
+    if (uid && (ctx.sheet.sum || []).some((y) => y.uid === uid && isEcho(y))) {
+        sumPick(ctx, uid, '');
+        ctx.go('summon');
+        return;
+    }
     if (uid)
         sumSheet(ctx, uid, { note: `${name}: ${n > 1 ? `пришли ${n}, у каждого свои хиты` : 'пришёл'}.` });
     else
@@ -617,6 +624,8 @@ function callSpellSheet(ctx, x) {
     });
 }
 function callActSheet(ctx, a) {
+    if (drakeOpen(ctx, a))
+        return;
     const t = actText(a);
     ctx.drawer.push({
         title: a.n, sub: COST_WORDS[a.cost] || '',

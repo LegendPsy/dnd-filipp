@@ -8,6 +8,13 @@ const ENEMIES = [
     ['elemental', 'Элементали'], ['fey', 'Феи'], ['fiend', 'Исчадия'], ['giant', 'Великаны'], ['monstrosity', 'Монстры'],
     ['ooze', 'Слизи'], ['plant', 'Растения'], ['undead', 'Нежить'], ['humanoids', 'Две расы гуманоидов'],
 ];
+const HUMANOIDS = [
+    ['gnoll', 'Гноллы'], ['orc', 'Орки'], ['goblin', 'Гоблины'], ['hobgoblin', 'Хобгоблины'], ['bugbear', 'Багбиры'], ['kobold', 'Кобольды'],
+    ['lizardfolk', 'Ящеролюды'], ['sahuagin', 'Сахуагины'], ['merfolk', 'Морской народ'], ['drow', 'Дроу'], ['duergar', 'Дуэргары'], ['deep-gnome', 'Глубинные гномы'],
+    ['human', 'Люди'], ['elf', 'Эльфы'], ['dwarf', 'Дварфы'], ['halfling', 'Полурослики'], ['gnome', 'Гномы'], ['dragonborn', 'Драконорождённые'],
+    ['tiefling', 'Тифлинги'], ['half-elf', 'Полуэльфы'], ['half-orc', 'Полуорки'],
+];
+const HUMANOID_PICK = { id: 'favored-enemy-humanoid', n: 'Какие две расы гуманоидов', from: { opts: HUMANOIDS.map(([id, n]) => ({ id: `favored-humanoid-${id}`, n })) }, count: 2, late: true };
 const TERRAINS = [
     ['arctic', 'Полярная тундра'], ['coast', 'Побережье'], ['desert', 'Пустыня'], ['forest', 'Лес'],
     ['grassland', 'Луга'], ['mountain', 'Горы'], ['swamp', 'Болото'], ['underdark', 'Подземье'],
@@ -55,7 +62,7 @@ export const ranger = {
                                 id: 'favored-enemy', n: 'Избранный враг', en: 'Favored Enemy',
                                 mods: [{ k: 'adv.skill-survival', if: 'target:favored-enemy' }, { k: 'adv.check-int', if: 'target:favored-enemy' }],
                                 choose: [
-                                    { id: 'favored-enemy-type', n: 'Избранный враг', from: { opts: ENEMIES.map(([id, n]) => ({ id: `favored-enemy-${id}`, n })) }, count: { 1: 1, 6: 1, 14: 1 } },
+                                    { id: 'favored-enemy-type', n: 'Избранный враг', from: { opts: ENEMIES.map(([id, n]) => ({ id: `favored-enemy-${id}`, n, ...(id === 'humanoids' ? { choose: [HUMANOID_PICK] } : {}) })) }, count: { 1: 1, 6: 1, 14: 1 } },
                                     { id: 'favored-enemy-lang', n: 'Язык избранного врага', from: { langs: 'any' }, count: { 1: 1, 6: 1, 14: 1 } },
                                 ],
                                 note: 'преимущество: выследить Мудростью (Выживание) и вспомнить Интеллектом; язык — на котором говорят эти враги, если говорят',

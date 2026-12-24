@@ -71,6 +71,9 @@ export function stateToken(t, s) {
         case 'act':
             ok = t.vals.some((v) => s.act.has(v));
             break;
+        case 'sum':
+            ok = t.vals.some((v) => { var _a; return !!((_a = s.sum) === null || _a === void 0 ? void 0 : _a.has(v)); });
+            break;
         case 'have':
             ok = t.vals.some((v) => { var _a; return !!((_a = s.have) === null || _a === void 0 ? void 0 : _a.has(v)); });
             break;

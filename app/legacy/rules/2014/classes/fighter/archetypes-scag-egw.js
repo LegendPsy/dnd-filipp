@@ -31,28 +31,28 @@ export const echoKnight = {
             acts: [
                 {
                     id: 'manifest-echo', n: 'Призвать эхо', cost: 'bonus', range: 15,
-                    summon: { creature: 'echo', n: 'step(lvl.fighter, 1:1, 18:2)', turn: 'my-turn' },
+                    summon: { creature: 'echo', n: 'step(lvl.fighter, 1:1, 18:2)', turn: 'my-turn', out: 'bonus', awake: true },
                     note: 'эхо: КД 14 + бонус мастерства, 1 хит, иммунитет к состояниям, спасброски как у вас; новое эхо прогоняет старое',
                 },
-                { id: 'echo-swap', n: 'Поменяться с эхом', cost: 'bonus', note: 'телепорт на место эха за 15 футов перемещения, на любом расстоянии' },
-                { id: 'echo-opportunity', n: 'Провоцированная атака от эха', cost: 'reaction', when: 'enemy-leaves', grant: { n: 1, only: 'melee-weapon' }, note: 'существо в 5 футах от эха отходит от него на 5 футов и больше' },
+                { id: 'echo-swap', n: 'Поменяться с эхом', cost: 'bonus', if: 'sum:echo', note: 'телепорт на место эха за 15 футов перемещения, на любом расстоянии' },
+                { id: 'echo-opportunity', n: 'Провоцированная атака от эха', cost: 'reaction', when: 'enemy-leaves', if: 'sum:echo', grant: { n: 1, only: 'melee-weapon' }, note: 'существо в 5 футах от эха отходит от него на 5 футов и больше' },
             ],
         },
         {
             id: 'unleash-incarnation', n: 'Раскрыть потенциал', en: 'Unleash Incarnation',
-            acts: [{ id: 'unleash-incarnation', n: 'Раскрыть потенциал', cost: 'free', use: { n: 'max(1, mod.con)', on: 'long' }, grant: { n: 1, only: 'melee' }, note: 'ещё одна рукопашная атака с места эха в действии Атака' }],
+            acts: [{ id: 'unleash-incarnation', n: 'Раскрыть потенциал', cost: 'free', if: 'sum:echo', use: { n: 'max(1, mod.con)', on: 'long' }, grant: { n: 1, only: 'melee' }, note: 'ещё одна рукопашная атака с места эха в действии Атака' }],
         },
         {
             id: 'echo-avatar', n: 'Аватар эха', en: 'Echo Avatar',
-            acts: [{ id: 'echo-avatar', n: 'Аватар эха', cost: 'action', eff: { id: 'echo-avatar', dur: '10 min', cond: ['blinded', 'deafened'] }, note: 'эхо держится до 1000 футов от тебя; закончить — без действия' }],
+            acts: [{ id: 'echo-avatar', n: 'Аватар эха', cost: 'action', if: 'sum:echo & !act:echo-avatar', eff: { id: 'echo-avatar', dur: '10 min', cond: ['blinded', 'deafened'] }, note: 'эхо держится до 1000 футов от тебя; закончить — без действия' }],
         },
         {
             id: 'shadow-martyr', n: 'Эхо-мученик', en: 'Shadow Martyr',
-            acts: [{ id: 'shadow-martyr', n: 'Эхо-мученик', cost: 'reaction', when: 'ally-attacked', use: { n: 1, on: 'short' }, note: 'бросок атаки идёт по эху' }],
+            acts: [{ id: 'shadow-martyr', n: 'Эхо-мученик', cost: 'reaction', if: 'sum:echo', when: 'ally-attacked', use: { n: 1, on: 'short' }, note: 'бросок атаки идёт по эху' }],
         },
         {
             id: 'reclaim-potential', n: 'Поглотить потенциал', en: 'Reclaim Potential',
-            acts: [{ id: 'reclaim-potential', n: 'Поглотить потенциал', cost: 'free', when: 'echo-gone', use: { n: 'max(1, mod.con)', on: 'long' }, tgt: { self: 'only' }, thp: '2d6 + mod.con', note: 'только если временных хитов нет' }],
+            acts: [{ id: 'reclaim-potential', n: 'Поглотить потенциал', cost: 'free', when: 'echo-gone', if: '!hp:temp', use: { n: 'max(1, mod.con)', on: 'long' }, tgt: { self: 'only' }, thp: '2d6 + mod.con', note: 'только если временных хитов нет' }],
         },
         {
             id: 'legion-of-one', n: 'Легион единого', en: 'Legion of One',

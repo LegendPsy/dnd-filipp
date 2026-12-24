@@ -89,3 +89,4 @@ export function pounds(lb) {
     const word = Number.isInteger(r) ? plural(r, 'фунт', 'фунта', 'фунтов') : 'фунта';
     return `${num(r)} ${word}`;
 }
+export const listWords = (l, w = 'и') => (l.length > 1 ? `${l.slice(0, -1).join(', ')} ${w} ${l[l.length - 1]}` : l[0] || '');

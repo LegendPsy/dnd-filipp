@@ -246,6 +246,7 @@ export function derive(hero, rulesIn, opt = {}) {
         conc: !!st.conc,
         cond: conds,
         act: actIds,
+        sum: new Set((st.sum || []).flatMap((s) => [s.id, s.via])),
         have: new Set(Object.entries(st.res || {}).filter(([, v]) => Number(v) < 0).map(([k]) => k)),
         modes: st.modes || {},
         turn: (_x = opt.turn) !== null && _x !== void 0 ? _x : (st.turn ? (st.turn.me ? 'own' : 'other') : undefined),
@@ -451,7 +452,7 @@ export function derive(hero, rulesIn, opt = {}) {
         const t = parseToken(raw);
         if (!hpNow)
             return t.neg;
-        const ok = t.vals.some((v) => (v === 'zero' ? hpNow.cur === 0 : v === 'half' ? hpNow.cur <= Math.floor(hpMaxNow / 2) : false));
+        const ok = t.vals.some((v) => (v === 'zero' ? hpNow.cur === 0 : v === 'half' ? hpNow.cur <= Math.floor(hpMaxNow / 2) : v === 'temp' ? (hpNow.temp || 0) > 0 : false));
         return t.neg ? !ok : ok;
     });
     const sum = (k, c) => bag.get(k, c, hpOk).reduce((s, e) => s + val(e), 0);
