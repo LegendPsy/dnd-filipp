@@ -369,7 +369,7 @@ function missSheet(ctx, rec, done) {
       const ok = (/** @type {boolean} */ yes) => { if (yes) { ctx.redraw(); done(); } };
       const buy = softBtn(`Купить за ${coins(rec.mat.gp, 'gp')}`, () => ok(buyComp(ctx, rec)));
       buy.disabled = !plan;
-      box.append(moreBtn(() => descSheet(ctx, 'spell:' + rec.id)), deedBtn('Уже есть, положить в сумку', () => ok(putComp(ctx, rec))), buy);
+      box.append(moreBtn(() => descSheet(ctx, 'spell:' + rec.id), { away: true }), deedBtn('Уже есть, положить в сумку', () => ok(putComp(ctx, rec))), buy);
     },
   });
 }
@@ -1183,7 +1183,7 @@ function priceBlock(ctx, box, it, show, out) {
   const hint = !it.hid && it.price === undefined ? priceHint(rec0) : undefined;
   if (hint) say(wrap, `Ориентир по книге мастера: ${hint.to === null ? `от ${num(hint.from)} зм` : `${num(hint.from)}–${num(hint.to)} зм`}${hint.half ? ' (расходуемая вещь стоит вдвое меньше обычной)' : ''}. Это совет, настоящую цену называет мастер или торговец.`);
   const row = el('div', 'bg-price ctl-row');
-  const gp = textField({ hint: 'Цена, зм', label: 'Цена за штуку в золотых', num: { step: 0.01 }, ...(it.price !== undefined ? { value: String(it.price) } : {}) });
+  const gp = textField({ hint: 'Цена, зм', label: 'Цена за штуку в золотых', num: { step: 0.01 }, cls: 'bg-price-in', ...(it.price !== undefined ? { value: String(it.price) } : {}) });
   const save = softBtn('Записать цену', () => {
     const v = gp.value.trim() === '' ? undefined : Number(gp.value.replace(',', '.'));
     const r = ctx.play({ t: 'item.price', uid: it.uid, ...(v === undefined ? {} : { gp: v }) });

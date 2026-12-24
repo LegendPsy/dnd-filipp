@@ -301,7 +301,7 @@ html:root body .fld-num { font: 600 20px/1.2 var(--f-num); }
 html:root body .fld-area { display: block; min-height: 112px; resize: vertical; }
 html:root body .fld-find { display: flex; align-items: center; gap: 8px; padding: 0 8px 0 13px; color: var(--c-ink-soft); }
 .fld-ic { flex: none; width: 18px; height: 18px; }
-.fld-q { appearance: none; flex: 1; min-width: 0; width: 100%; align-self: stretch; min-height: 42px; margin: 0; padding: 0; border: 0; outline: none; background: none; color: var(--c-ink); font: 400 16px/1.2 var(--f-text); }
+.fld-q { appearance: none; flex: 1; min-width: 0; width: 100%; align-self: stretch; min-height: 44px; margin: -1px 0; padding: 0; border: 0; outline: none; background: none; color: var(--c-ink); font: 400 16px/1.2 var(--f-text); }
 
 /* СЧЁТ (fields.js stepRow): минус и плюс по краям, слово посередине */
 .step-r { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; min-width: 0; margin: 6px 0; }

@@ -43,7 +43,7 @@ import { tagPlate } from '../nums.js';
 import { nameTag } from '../desc.js';
 import { partHead } from '../heads.js';
 import { pickRow, rowList } from '../rows.js';
-import { textArea, textField } from '../fields.js';
+import { textArea, textField, findBox } from '../fields.js';
 
 /** @typedef {{id: string, cat: string, n: string, t: string, old?: boolean}} Note */
 
@@ -312,20 +312,15 @@ function notesPart(ctx, changed) {
     else if (!list.childElementCount) list.append(el('p', 'rl-none', 'Такого в записях нет. Попробуйте другое слово или его начало.'));
   };
   if (count >= FIND_FROM) {
-    const find = /** @type {HTMLInputElement} */ (el('input', 'bg-find rl-find'));
-    find.type = 'search';
-    find.placeholder = 'Найти в записях';
-    find.setAttribute('aria-label', 'Найти в записях');
-    find.value = ctx.ui.noteFind || '';
-    find.addEventListener('input', () => {
+    const find = findBox('Найти в записях', (q) => {
       // нашлось мало — лист не съезжает из-под пальца: раздел держит высоту, пока ищут
       if (!sec.style.minHeight) sec.style.minHeight = `${sec.offsetHeight}px`;
-      ctx.ui.noteFind = find.value;
-      if (!find.value.trim()) sec.style.minHeight = '';
+      ctx.ui.noteFind = q;
+      if (!q.trim()) sec.style.minHeight = '';
       fill();
       changed();
-    });
-    sec.append(find);
+    }, { value: ctx.ui.noteFind || '', cls: 'rl-find' });
+    sec.append(find.el);
   }
   fill();
   sec.append(list);

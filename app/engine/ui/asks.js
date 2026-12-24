@@ -112,7 +112,7 @@ export function numAsk(ctx, out, no, go) {
     for (const [b, d] of steps) b.disabled = d < 0 ? v <= lo : v >= hi;
   };
   for (const d of [-10, -1, 1, 10]) steps.push([stepBtn(d, () => { v = Math.max(lo, Math.min(hi, v + d)); draw(); }, { num: true, say: d > 0 ? `Больше на ${d}` : `Меньше на ${-d}` }), d]);
-  const row = stepRow(steps.map(([b]) => b), val);
+  const row = stepRow(steps.map(([b]) => b), val, { cls: 'nq-row' });
   const fast = el('div', 'cq-acts');
   /** @param {string} n @param {number} to */
   const jump = (n, to) => { const b = softBtn(n, () => { v = to; draw(); }); fast.append(b); };
