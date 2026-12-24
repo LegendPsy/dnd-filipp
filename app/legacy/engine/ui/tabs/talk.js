@@ -1,6 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tabs/talk.js
 import { el, btn } from './parts.js';
+import { deedBtn } from '../kit.js';
 export const ALIGN_WHY = ({
     lg: 'Держит слово, чтит закон и помогает тем, кто в беде.',
     ng: 'Делает добро, как умеет, без оглядки на правила.',
@@ -45,10 +46,9 @@ export function noteView(ctx, x, onEdit = () => noteEdit(ctx, x, x.cat, true)) {
             if (x.old)
                 box.append(el('p', 'drawer-foot', 'Это ваши заметки из прежнего поля. Нажмите «Изменить», чтобы дать им своё название и категорию.'));
             const row = el('div', 'rp-acts');
-            const edit = btn('go', onEdit);
-            edit.textContent = 'Изменить';
+            const edit = deedBtn('Изменить', onEdit);
             const out = el('p', 'drawer-foot');
-            const del = btn('go rp-del', () => {
+            const del = deedBtn('Удалить', () => {
                 if (!del.classList.contains('is-ask')) {
                     del.classList.add('is-ask');
                     del.textContent = 'Точно удалить';
@@ -62,8 +62,7 @@ export function noteView(ctx, x, onEdit = () => noteEdit(ctx, x, x.cat, true)) {
                 }
                 ctx.drawer.hide();
                 ctx.redraw();
-            });
-            del.textContent = 'Удалить';
+            }, 'rp-del');
             row.append(edit, del);
             box.append(row, out);
         },
@@ -119,7 +118,7 @@ function noteEdit(ctx, x, cat, over = false) {
             lt.append(ta);
             form.append(lc, ln, lt);
             const out = el('p', 'drawer-foot');
-            const save = btn('go', () => {
+            const save = deedBtn('Сохранить', () => {
                 var _a, _b, _c, _d, _e;
                 const cmd = { t: 'note.set', cat: ci.value, n: ni.value, text: ta.value, ...((x === null || x === void 0 ? void 0 : x.id) ? { id: x.id } : {}), ...((x === null || x === void 0 ? void 0 : x.old) ? { old: true } : {}) };
                 const r = ctx.play(cmd);
@@ -137,7 +136,6 @@ function noteEdit(ctx, x, cat, over = false) {
                 else
                     ctx.drawer.hide();
             });
-            save.textContent = 'Сохранить';
             box.append(form, save, out);
         },
     };

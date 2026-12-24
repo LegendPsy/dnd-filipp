@@ -6,6 +6,7 @@ import { plain } from '../../texts/markup.js';
 import { descOf, descSheet } from './desc.js';
 import { tipOf, tipSheet } from './tips.js';
 import { anchorNext, tapPoint } from './cards.js';
+import { moreBtn } from './buttons.js';
 const TERMS = new Set(['rule', 'cond', 'dmg', 'skill', 'lang']);
 const MAX = 190;
 let cur = null;
@@ -81,17 +82,12 @@ export function showHint(host, at, d) {
     node.append(title, text);
     if (d.more) {
         const go = d.more;
-        const more = document.createElement('button');
-        more.type = 'button';
-        more.className = 'card-hint-more';
-        more.textContent = 'Подробнее';
-        more.addEventListener('click', (e) => {
+        node.append(moreBtn((e) => {
             e.stopPropagation();
             closeHint();
             anchorNext(at);
             go();
-        });
-        node.append(more);
+        }, { away: true, cls: 'card-hint-more' }));
     }
     const tail = document.createElement('i');
     tail.className = 'card-hint-tail';

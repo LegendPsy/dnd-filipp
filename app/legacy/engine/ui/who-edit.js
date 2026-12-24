@@ -2,6 +2,7 @@
 // Исходник: engine/ui/who-edit.js
 import { el, btn, say } from './tabs/parts.js';
 import { shrink } from './portrait.js';
+import { deedBtn, softBtn } from './kit.js';
 export function whoEditSheet(ctx) {
     const body = (box) => {
         const who = ctx.hero.who || {};
@@ -24,14 +25,13 @@ export function whoEditSheet(ctx) {
         inp.autocomplete = 'off';
         inp.value = who.name || '';
         lab.append(inp);
-        const saveName = btn('go', () => {
+        const saveName = deedBtn('Записать имя', () => {
             if (inp.value.trim() === (who.name || '')) {
                 out.textContent = 'Имя то же самое: впишите новое.';
                 return;
             }
             run({ name: inp.value }, 'Имя записано.');
         });
-        saveName.textContent = 'Записать имя';
         inp.addEventListener('keydown', (e) => { if (e.key === 'Enter')
             saveName.click(); });
         const pic = el('div', 'we-pic ch-pic');
@@ -59,14 +59,12 @@ export function whoEditSheet(ctx) {
             }
             run({ portrait: url }, 'Портрет записан.');
         });
-        const pick = btn('go go-soft', () => file.click());
-        pick.textContent = who.portrait ? 'Выбрать другую картинку' : 'Выбрать картинку';
+        const pick = softBtn(who.portrait ? 'Выбрать другую картинку' : 'Выбрать картинку', () => file.click());
         const row = el('div', 'we-row');
         row.append(pic, el('div', 'we-btns'));
         (row.lastChild).append(pick, file);
         if (who.portrait) {
-            const del = btn('go go-soft', () => run({ portrait: '' }, 'Портрет убран: на его месте первая буква имени.'));
-            del.textContent = 'Убрать портрет';
+            const del = softBtn('Убрать портрет', () => run({ portrait: '' }, 'Портрет убран: на его месте первая буква имени.'));
             (row.lastChild).append(del);
         }
         box.append(lab, saveName);

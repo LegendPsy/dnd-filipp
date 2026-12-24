@@ -8,6 +8,7 @@ import { tipSheet } from './tips.js';
 import { descSheet } from './desc.js';
 import { watchTaps, tapAnchor, cardState, placeCard, dressFacts, dressMarks, spotAnchor, clearSpot, growFrom, edgeFade } from './cards.js';
 import { wordHint, closeHint } from './hint.js';
+import { closeBtn, moreBtn } from './buttons.js';
 const LEAVE_MS = 220;
 const STEP_MS = 1200;
 export function actsOf(box) {
@@ -101,10 +102,7 @@ export function createDrawer(host) {
         title.className = 'drawer-title';
         const sub = document.createElement('div');
         sub.className = 'drawer-sub';
-        const close = document.createElement('button');
-        close.type = 'button';
-        close.className = 'drawer-close';
-        close.setAttribute('aria-label', 'Закрыть');
+        const close = closeBtn(() => { }, 'drawer-close');
         const titles = document.createElement('div');
         titles.append(title, sub);
         head.append(titles, close);
@@ -115,12 +113,8 @@ export function createDrawer(host) {
         const { b: up, say: upSay } = upLine('drawer-up', () => api.back());
         up.hidden = true;
         titles.prepend(up);
-        const more = document.createElement('button');
-        more.type = 'button';
-        more.className = 'drawer-more';
-        more.textContent = 'Читать целиком';
+        const more = moreBtn(() => { const from = sec.getBoundingClientRect(); card.full = true; layout(); growFrom(sec, from); }, { cls: 'drawer-more' });
         more.hidden = true;
-        more.addEventListener('click', () => { const from = sec.getBoundingClientRect(); card.full = true; layout(); growFrom(sec, from); });
         const acts = document.createElement('div');
         acts.className = 'drawer-acts';
         const body = document.createElement('div');
