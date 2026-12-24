@@ -29,7 +29,7 @@ test('«Откуда» у сопротивления и в «Меня ранил
   assert.equal(await waitReady(page), '1');
 
   // полоска «Сопротивление»: сопротивление огню тифлинга
-  await page.locator('.p2-def', { hasText: /огонь/i }).click();
+  await page.locator('.p2-def', { hasText: /огонь/i }).locator('.tag-l').click();
   const from = page.locator('.drawer-layer.is-open .src-of');
   await from.waitFor();
   assert.match(await from.innerText(), /Адское сопротивление/);

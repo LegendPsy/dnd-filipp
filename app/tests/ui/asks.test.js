@@ -51,12 +51,12 @@ test('«Нужен компонент»: сумка свёрнута, чужая
   const { page, errors, done } = await open('tab=fight&hero=hoard');
   await toComp(page);
   assert.match(await page.locator('.app-notice-q').innerText(), /Нужен компонент: уголь, благовония и травы не дешевле 10/);
-  assert.equal(await page.locator('.cq .ft-card:visible').count(), 0, 'сумка на виду');
+  assert.equal(await page.locator('.cq .ft-card:not(.cq-way):visible').count(), 0, 'сумка на виду');
   const box = await page.locator('.app-notice-card').boundingBox();
   assert.ok(box && box.height < 480, `окошко высотой ${box?.height}`);
   assert.ok(!await page.locator('.cq-main').isVisible(), 'тратить пока нечего');
   await page.click('.cq .pk-fold');
-  await page.locator('.cq .ft-card:visible').first().click();
+  await page.locator('.cq .ft-card:not(.cq-way):visible').first().click();
   assert.match(await page.locator('.cq-main').innerText(), /^Потратить «.+»/);
   await page.locator('.cq-way[data-way="buy"]').click();
   await page.waitForTimeout(500);

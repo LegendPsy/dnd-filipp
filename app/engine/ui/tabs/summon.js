@@ -23,6 +23,7 @@ import { rollTile, fitRolls, condTile, deedBtn, advSwitch, softBtn } from '../ki
 import { modeSwitch } from '../modes.js';
 import { sumPick } from './summon2.js';
 import { SENSES, SENSE_TEXT } from './character.js';
+import { numTile } from '../nums.js';
 
 /** Когда ходит призванный. @type {Record<string,string>} */
 const TURN_WORDS = {
@@ -585,9 +586,9 @@ function infoPart(ctx, box, x) {
   box.append(facts);
   const ab = el('div', 'sm-abs');
   for (const [k, n] of [['str', 'Сил'], ['dex', 'Лов'], ['con', 'Тел'], ['int', 'Инт'], ['wis', 'Мдр'], ['cha', 'Хар']]) {
-    const c = el('div', 'sm-ab');
-    c.append(el('span', 'sm-ab-n', n), el('b', '', `${s.scores?.[k] ?? '—'}`), el('small', '', `спас ${signed(s.saves?.[k] ?? 0)}`));
-    ab.append(c);
+    const score = s.scores?.[k], mod = Math.floor(((score ?? 10) - 10) / 2), save = s.saves?.[k] ?? mod;
+    // спасбросок пишем, когда он не равен прибавке: иначе одно число стояло бы дважды
+    ab.append(numTile({ n, v: `${score ?? '—'}`, mod: signed(mod), note: save !== mod ? `спас ${signed(save)}` : undefined, sm: true }, null, 'sm-ab'));
   }
   box.append(ab);
   for (const t of s.traits || []) {

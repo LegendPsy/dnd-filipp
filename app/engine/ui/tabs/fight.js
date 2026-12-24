@@ -10,7 +10,7 @@ import { rollMeaning } from '../roll-meaning.js';
 import { explainTap } from '../roll-explain.js';
 import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES, GIFTS, ABILITIES, TRIGGERS } from '../../format/dict.js';
 import { onMeSpells, onMeNote, onMeEff } from '../../core/onme.js';
-import { ONME_GROUPS, ONME_SHORT, ONME_ICON, ONME_OTHER, onMeGroup, onMeLayout } from '../onme-groups.js';
+import { ONME_GROUPS, ONME_SHORT, ONME_ICON, onMeGroup, onMeLayout } from '../onme-groups.js';
 import { offers, selfCare, AFTER_ROLL } from '../../core/offers.js';
 import { onlyFromAttack, withDamage } from '../../core/life.js';
 import { attackItems, afterItems } from '../tray-boost.js';
@@ -20,12 +20,11 @@ import { surgeAsk, surgeWords, surgeSheet } from '../surge.js';
 import { GO_SAME } from '../../core/go.js';
 import { slotsSheet } from '../fix.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
-import { SPELL_GIST } from '../../../texts/ru/spells/gist.js';
 import { actText } from '../../../texts/ru/describe.js';
 import { signed, plural, roman, minsWords, spellFacts, span, SPAN_WORDS } from '../words.js';
 import { PROPS, dice } from './bag.js';
-import { el, btn, useBtn, say, sayMarked, modeRow, heroPic, rerollOffer, fitLabels, soft, warnNote, scrollNear } from './parts.js';
-import { castFlow, castWords, spellCost, spellReady, spendMarkOf } from './charges.js';
+import { el, btn, useBtn, say, sayMarked, modeRow, rerollOffer, soft, warnNote, scrollNear } from './parts.js';
+import { castFlow, castWords, spellCost, spendMarkOf } from './charges.js';
 import { formNow, creatureChooser, creatureSheet, enterSheet, leaveSheet, multiCap } from '../form.js';
 import { compAsk, numAsk, isLongNum } from '../asks.js';
 import { modeSwitch } from '../modes.js';
@@ -34,24 +33,25 @@ import { tipRow } from '../tips.js';
 import { nowSheet } from '../now.js';
 import { prepSheet } from '../prep.js';
 import { footRow, onMeBtn, condBtn, allBtn, footBtn } from '../foot.js';
-import { descLink, descOf, actRef, nameNode, onName, srcLinks, srcRef, hasDesc, originBox, actOrigin } from '../desc.js';
+import { descOf, actRef, nameNode, onName, srcLinks, srcRef, hasDesc, originBox, actOrigin } from '../desc.js';
 import { acSheet } from './ac.js';
 import { icon, lineIcon } from '../icons.js';
-import { resKind, resLook, costPips, resPipsEl, leftOf, SPENT_WORDS, backWords, timesWords } from '../res.js';
-import { dmgMark, markHead, concSign } from '../marks.js';
+import { resKind, resLook, costPips, resPipsEl, leftOf, backWords, timesWords } from '../res.js';
+import { dmgMark, concSign } from '../marks.js';
 import { castWays } from '../../core/gather.js';
 import { longCast, ritualMins } from '../../core/ritual.js';
-import { evaluate } from '../../format/formula.js';
-import { tierOf, inspReroll } from '../../core/derive.js';
+import { inspReroll } from '../../core/derive.js';
 import { raceGlyph } from '../race-signs.js';
 import { classGlyph } from '../class-signs.js';
 import { actsOf } from '../drawer.js';
-import { startBtn, actTile, signTile, deedBtn, softBtn } from '../kit.js';
+import { startBtn, deedBtn, softBtn } from '../kit.js';
+import { settle } from '../picks.js';
 import { placeAsk } from '../cards.js';
 import { shortStock } from '../../../texts/ru/short-names.js';
 import { fightPlaces, fightAttacks, fightMore, fightSpell, actWays, attackCost, heldWeapon, grantOk } from '../../core/places.js';
 import { fillPlace, needRows, fitPlaces, hintAlts, fitHints, wholeWords } from '../place.js';
-import { COST_WORDS, RITUAL_WAIT, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, actN, itemVerb, actHint, tile, tileOf, tileEl, tilePay, payMarks, isAuto, autoMark, marksOf, raceSign } from '../tile.js';
+import { COST_WORDS, RITUAL_WAIT, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, actN, actHint, tile, tileOf, tileEl, isAuto, autoMark, marksOf, raceSign, actTile, signTile, freeTile } from '../tile.js';
+import { rollRow } from '../nums.js';
 export { COST_WORDS, dmgWord, costOpen, costSign, spellLack, spellGist, isAuto, autoMark } from '../tile.js';
 
 /** «1d8 + 2» → «1к8 + 2». @param {string} d */
@@ -372,7 +372,8 @@ function pickSheet(ctx, k, note, want, fav = false) {
           c.setAttribute('aria-label', `${x.n}: место ${i + 1}. Нажмите — описание, удержите — переставить`);
         } else {
           c.classList.add('is-free');
-          c.append(el('span', 'ft-pick-free', wantIt ? 'сюда' : 'свободно'));
+          const free = freeTile('Свободно', wantIt ? 'поставить сюда' : 'перетащите плитку', null);
+          c.append(free);
           c.setAttribute('aria-label', `Место ${i + 1}: свободно`);
         }
         if (wantIt) {
@@ -1521,7 +1522,7 @@ export function othersSheet(ctx, back) {
       const group = (g, ids, short) => {
         const sec = el('div', 'ft-bgroup');
         sec.dataset.group = g.k;
-        sec.style.setProperty('--n', String(Math.min(3, ids.length)));
+        if (ids.length === 1) sec.classList.add('is-one');
         const h = el('div', 'ft-bgroup-h');
         h.append(el('span', '', g.n));
         const tiles = el('div', 'ft-btiles');
@@ -1550,6 +1551,7 @@ export function othersSheet(ctx, back) {
           if (!found.length) area.append(el('p', 'drawer-text', 'Не нашлось. Можно искать по части слова или по классу («паладин»).'));
           else area.append(el('p', 'ft-onme-hint', hintText || (found.length > 30 ? `Нашлось ${found.length}, видно 30: уточните название.` : `Нашлось: ${found.length}. Красные — против вас. Удержите плитку — закрепится.`)));
           area.append(grid);
+          settle(grid);
         } else {
           // записка: здесь только частое, остальное — поиском (Алексей 2026-12-14)
           // записка: здесь частое и своё, остальное — поиском; удержание закрепляет (Алексей 2026-12-14)
@@ -1559,6 +1561,7 @@ export function othersSheet(ctx, back) {
           const lay = onMeLayout(pins.map((id) => { const r = onMeRec(ctx, id); return { id, k: r ? onMeGroup(r.g ? { id, ...r.g } : r.sp, !!r.g) : '' }; }));
           for (const x of lay) grid.append(group(x.g, x.ids, false));
           area.append(grid);
+          settle(grid);
         }
       };
       find.addEventListener('input', draw);
@@ -4479,8 +4482,7 @@ function actChecks(ctx, box, a, spec, send, out) {
     // проверка характеристики без навыка (Интеллект Сл 15): число — из проверок листа
     const isAb = /** @type {readonly string[]} */ (ABILITIES).includes(id);
     const k = isAb ? { v: (formNow(ctx) && ctx.sheet.form?.checks?.[id]) ?? ctx.sheet.checks?.[id] ?? 0, prof: 0 } : sk?.[id] || { v: 0, prof: 0 };
-    const res = el('span', 'roll-out');
-    const b = btn('roll', () => {
+    const { b, out: res } = rollRow(skillName(id), signed(k.v || 0), () => {
       out.replaceChildren();
       // кость умения (приём «Засада»: кость превосходства к Скрытности) прибавляется к итогу проверки
       let die = 0;
@@ -4510,11 +4512,8 @@ function actChecks(ctx, box, a, spec, send, out) {
         ctx.redraw();
         if (!r.no) shown(r); else noLine(ctx, out, r.no, () => actSheet(ctx, a));
       });
-    });
+    }, { prof: k.prof || 0 });
     b.dataset.skill = id;
-    const n = el('span', 'roll-n');
-    n.append(el('i', 'prof prof-' + String(k.prof || 0).replace('.', '_')), skillName(id));
-    b.append(n, el('b', 'roll-v', signed(k.v || 0)), res);
     list.append(b);
   }
   box.append(list, foot);
@@ -4617,13 +4616,13 @@ function actsBtn(ctx) {
 }
 
 /** Группы общих действий по смыслу — чего хочется (Алексей 2026-12-14, вариант В); цена хода — цветом рамки плитки.
- * Реакции наверху, когда ход чужой. Плитки по 3 в ряд; группы делят ряд по числу плиток. */
+ * Реакции наверху, когда ход чужой. Плитки по две в ряд; две группы по одной плитке стоят рядом. */
 const BASIC_MEANING = [
   { k: 'guard', n: 'Защититься', ids: ['dodge', 'cover-half', 'cover-three'] },
   { k: 'move', n: 'Двигаться', ids: ['dash', 'disengage'] },
   { k: 'wait', n: 'Ждать', ids: ['ready'] },
-  { k: 'wrestle', n: 'Бороться', ids: ['grapple', 'shove', 'escape'] },
   { k: 'reaction', n: 'Реакцией', ids: ['opportunity'] },
+  { k: 'wrestle', n: 'Бороться', ids: ['grapple', 'shove', 'escape'] },
   { k: 'aid', n: 'Помочь', ids: ['help', 'stabilize'] },
   { k: 'item', n: 'Предмет', ids: ['use-object'] },
   { k: 'look', n: 'Спрятаться и искать', ids: ['hide', 'search'] },
@@ -4676,7 +4675,7 @@ export function basicSheet(ctx, note, open) {
         if (!ids.length) continue;
         const sec = el('div', 'ft-bgroup');
         sec.dataset.group = g.k;
-        sec.style.setProperty('--n', String(ids.length));
+        if (ids.length === 1) sec.classList.add('is-one');
         const h = el('div', 'ft-bgroup-h');
         h.append(el('span', '', g.n));
         const tiles = el('div', 'ft-btiles');
@@ -4689,6 +4688,7 @@ export function basicSheet(ctx, note, open) {
       }
       wrap.append(grid);
       box.append(wrap);
+      settle(grid);
     },
   });
 }
@@ -4787,9 +4787,7 @@ function basicRolls(ctx, a, body, out) {
   const sk = formNow(ctx) && ctx.sheet.form?.skills ? ctx.sheet.form.skills : ctx.sheet.skills;
   for (const id of spec.skills) {
     const k = sk?.[id] || { v: 0, prof: 0 };
-    const name = /** @type {any} */ (SKILLS)[id]?.n || id;
-    const res = el('span', 'roll-out');
-    const b = btn('roll', () => {
+    const { b, out: res } = rollRow(skillName(id), signed(k.v || 0), () => {
       out.replaceChildren();
       /** @param {any} r */
       const shown = (r) => {
@@ -4820,11 +4818,8 @@ function basicRolls(ctx, a, body, out) {
       const r = ctx.play(cmd, (r2) => shown(r2));
       ctx.redraw();
       shown(r);
-    });
+    }, { prof: k.prof || 0 });
     b.dataset.skill = id;
-    const n = el('span', 'roll-n');
-    n.append(el('i', 'prof prof-' + String(k.prof || 0).replace('.', '_')), name);
-    b.append(n, el('b', 'roll-v', signed(k.v || 0)), res);
     list.append(b);
   }
   body.append(list, foot);

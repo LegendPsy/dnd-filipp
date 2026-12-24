@@ -1,0 +1,130 @@
+// @ts-check
+// ПЛИТКА ЧИСЛА И ПЛАШКИ, одни на всё приложение: лист, шторки, окна, новый уровень, создание героя.
+// Каталог одобрен Алексеем 2026-12-24 («её одну мы сделаем в разных цветах и размерах, но она будет одна»).
+// Вид — kit.css, раздел «ПЛИТКА ЧИСЛА». Экран говорит, что за число и что по нажатию, вида не касается.
+// Файл ничего не подключает: его берёт и создание героя.
+//
+//   numTile   сверху слово, под ним крупное число, рядом мелкая добавка (футы, прибавка, характеристика навыка), ниже —
+//             строка пояснения. ab — золотистая (шесть характеристик), sm — маленькая (существо, плашки в карточке)
+//   barPlate  «сколько из скольки»: слово, число и полоска; груз золотой, хиты красные
+//   tagPlate  сверху о чём, под этим метки; вся плашка нажимается и открывает объяснение
+//   tagEl     метка: пилюля, нажатие открывает объяснение именно её
+//   rollNum   кнопка-число в строке: слова слева, справа золотистое число; нажали — кубик полетел
+
+/** @param {string} tag @param {string} cls @param {string | Node} [text] */
+function node(tag, cls, text) {
+  const e = document.createElement(tag);
+  e.className = cls;
+  if (text !== undefined) e.append(text);
+  return e;
+}
+/** @param {string} cls @param {((e: MouseEvent) => void) | null} [onTap] нет дела — это не кнопка */
+function box(cls, onTap) {
+  const b = node(onTap ? 'button' : 'div', cls);
+  if (onTap) { /** @type {HTMLButtonElement} */ (b).type = 'button'; b.addEventListener('click', onTap); }
+  return b;
+}
+/** @param {string} [cls] */
+const and = (cls) => (cls ? ' ' + cls : '');
+
+/** Знак владения: кружок у навыка, щиток у спасброска. @param {number} prof 0, 0.5, 1, 2 @param {boolean} [save] */
+export const profMark = (prof, save) => node('i', `prof prof-${String(prof).replace('.', '_')}${save ? ' is-shield' : ''}`);
+
+/**
+ * Плитка числа.
+ * @param {{n: string | Node, v: string | Node, unit?: string | Node | null, mod?: string, note?: string | Node, ab?: boolean, sm?: boolean, prof?: number, save?: boolean}} o
+ *   n — слово сверху; v — число; unit — мелко рядом («футов», «Лов»); mod — прибавка в овале; note — строка под числом;
+ *   ab — золотистая; sm — маленькая; prof — владение (save — щитком)
+ * @param {((e: MouseEvent) => void) | null} [onTap] @param {string} [cls]
+ */
+export function numTile(o, onTap, cls) {
+  const b = box('num-t' + (o.ab ? ' is-ab' : '') + (o.sm ? ' is-sm' : '') + and(cls), onTap);
+  const l = node('span', 'num-l');
+  if (o.prof !== undefined) l.append(profMark(o.prof, o.save));
+  l.append(typeof o.n === 'string' ? node('span', 'num-lt', o.n) : o.n);
+  const v = node('span', 'num-v');
+  v.append(typeof o.v === 'string' ? node('b', 'num-n', o.v) : o.v);
+  if (o.unit) v.append(typeof o.unit === 'string' ? node('small', 'num-u', o.unit) : o.unit);
+  if (o.mod) v.append(node('i', 'num-m', o.mod));
+  b.append(l, v);
+  if (o.note) b.append(typeof o.note === 'string' ? node('small', 'num-s', o.note) : o.note);
+  return b;
+}
+
+/** «Было → стало» на месте числа: «5 → 6», «5к6 → 6к6». @param {string} from пусто — раньше не было @param {string} to @param {boolean} [up] стало больше */
+export function stepNum(from, to, up = true) {
+  const v = node('span', 'num-step' + (from.length + to.length > 8 ? ' is-long' : '')); // «13к10 → 14к10» в треть ряда крупно не входит
+  if (from) v.append(node('span', 'num-was', from), node('i', 'num-arr', '→'));
+  v.append(node('b', `num-n ${up ? 'is-up' : 'is-low'}`, to));
+  return v;
+}
+
+/**
+ * Плашка с полоской.
+ * @param {{n: string, v: string, of: string, part: number, hp?: boolean, over?: boolean}} o part — доля от 0 до 1; hp — хиты (красная); over — больше, чем можно
+ * @param {(e: MouseEvent) => void} onTap @param {string} [cls]
+ */
+export function barPlate(o, onTap, cls) {
+  const b = box('bar-p' + (o.hp ? ' is-hp' : '') + (o.over ? ' is-over' : '') + and(cls), onTap);
+  const t = node('span', 'bar-t');
+  t.append(node('small', 'bar-l', o.n), node('b', 'bar-n', o.v), node('small', 'bar-of', `из ${o.of}`));
+  const bar = node('span', 'bar-b'), fill = node('i', '');
+  fill.style.width = `${Math.max(0, Math.min(100, o.part * 100))}%`;
+  bar.append(fill);
+  b.append(t, bar);
+  return b;
+}
+
+/**
+ * Плашка с метками: tags — куда их класть. Пустая с empty («+ вписать») стоит на том же месте.
+ * Нажали на метку — откроется её объяснение (справка листа, desc.js), мимо меток — объяснение всей плашки.
+ * @param {string} cap о чём @param {() => void} onTap @param {{cls?: string, text?: string, empty?: string}} [o] text — вместо меток слова игрока
+ */
+export function tagPlate(cap, onTap, o = {}) {
+  const b = box('tag-p' + (o.empty ? ' is-empty' : '') + and(o.cls), (e) => { if (!(e.target instanceof Element && e.target.closest('.tag.is-tap'))) onTap(); });
+  const l = node('span', 'tag-l', cap);
+  // палец у подписи: телефон ищет рядом то, что нажимается само, и без своего слушателя отдал бы нажатие соседней метке
+  l.addEventListener('click', () => {});
+  b.append(l);
+  const tags = node('span', 'tag-row');
+  if (o.empty) b.append(node('span', 'tag-add', o.empty));
+  else if (o.text) b.append(node('span', 'tag-tx', o.text));
+  else b.append(tags);
+  return { b, tags };
+}
+
+/**
+ * Метка-пилюля: «Огонь», «Общий», «Кинжал». С ref нажимается и открывает объяснение именно этой метки.
+ * @param {string | Node} label @param {string} [ref] ссылка справки: 'dmg:fire', 'lang:common', 'item:dagger', 'cond:prone' @param {string} [cls]
+ */
+export function tagEl(label, ref, cls) {
+  const t = node('span', 'tag' + and(cls), label);
+  if (!ref) return t;
+  t.classList.add('is-tap');
+  t.setAttribute('role', 'button');
+  t.tabIndex = 0;
+  t.dataset.small = 'метка: пилюля в плашке, мимо неё откроется вся плашка';
+  if (ref.startsWith('cond:')) t.dataset.tip = ref.slice(5); else t.dataset.desc = ref;
+  return t;
+}
+
+/** Кнопка-число справа в строке: бросок. @param {string} v @param {(e: MouseEvent) => void} onTap @param {string} [cls] */
+export function rollNum(v, onTap, cls) {
+  const b = box('num-b' + and(cls), onTap);
+  b.textContent = v;
+  return /** @type {HTMLButtonElement} */ (b);
+}
+
+/**
+ * Строка броска: слова слева, справа золотистое число; нажимается вся строка. Итог встаёт между ними (out).
+ * @param {string} n @param {string} v @param {(e: MouseEvent) => void} onTap @param {{prof?: number}} [o]
+ */
+export function rollRow(n, v, onTap, o = {}) {
+  const b = /** @type {HTMLButtonElement} */ (box('roll', onTap));
+  const l = node('span', 'roll-n');
+  if (o.prof !== undefined) l.append(profMark(o.prof));
+  l.append(n);
+  const out = node('span', 'roll-out');
+  b.append(l, out, node('b', 'num-b', v));
+  return { b, out };
+}

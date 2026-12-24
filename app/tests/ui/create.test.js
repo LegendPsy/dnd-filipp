@@ -150,16 +150,16 @@ test('создание: покупка очками, бросок один ра�
   assert.equal(await kindOf(page), 'plus');
   // совет уже стоит (три по +1); снимаем и ставим +2 к Харизме и +1 к Ловкости
   for (const a of ['str', 'dex', 'con', 'int', 'wis', 'cha']) {
-    while ((await page.locator(`.mk-ab[data-ab="${a}"] .mk-ab-v`).textContent()) !== '—') await page.locator(`.mk-ab[data-ab="${a}"] .mk-ab-b`).click();
+    while ((await page.locator(`.mk-ab[data-ab="${a}"] .mk-ab-v`).textContent()) !== '—') await page.locator(`.mk-ab[data-ab="${a}"]`).click();
   }
   assert.equal(await page.locator('.mk-next').isDisabled(), true);
-  await page.locator('.mk-ab[data-ab="cha"] .mk-ab-b').click();
-  await page.locator('.mk-ab[data-ab="cha"] .mk-ab-b').click();
+  await page.locator('.mk-ab[data-ab="cha"]').click();
+  await page.locator('.mk-ab[data-ab="cha"]').click();
   assert.equal(await page.locator('.mk-ab[data-ab="cha"] .mk-ab-v').textContent(), '+2');
-  await page.locator('.mk-ab[data-ab="dex"] .mk-ab-b').click();
+  await page.locator('.mk-ab[data-ab="dex"]').click();
   assert.equal(await page.locator('.mk-next').isDisabled(), false, '+2 и +1 годится');
   // третья прибавка к +2/+1 не встаёт: подсказка говорит, что сделать
-  await page.locator('.mk-ab[data-ab="str"] .mk-ab-b').click();
+  await page.locator('.mk-ab[data-ab="str"]').click();
   assert.equal(await page.locator('.mk-ab[data-ab="str"] .mk-ab-v').textContent(), '—');
   assert.match(await page.locator('.mk-todo').textContent() || '', /снимите/);
   await page.screenshot({ path: join(OUT_DIR, 'create-plus-flex.png') });
@@ -189,8 +189,8 @@ test('создание: покупка очками, бросок один ра�
   // обмен чисел двумя нажатиями
   const s0 = await page.locator('.mk-ab[data-ab="str"] .mk-ab-v').textContent();
   const c0 = await page.locator('.mk-ab[data-ab="cha"] .mk-ab-v').textContent();
-  await page.locator('.mk-ab[data-ab="str"] .mk-ab-b').click();
-  await page.locator('.mk-ab[data-ab="cha"] .mk-ab-b').click();
+  await page.locator('.mk-ab[data-ab="str"]').click();
+  await page.locator('.mk-ab[data-ab="cha"]').click();
   assert.equal(await page.locator('.mk-ab[data-ab="str"] .mk-ab-v').textContent(), c0);
   assert.equal(await page.locator('.mk-ab[data-ab="cha"] .mk-ab-v').textContent(), s0);
   await page.screenshot({ path: join(OUT_DIR, 'create-roll.png') });
@@ -221,7 +221,7 @@ test('создание: покупка очками, бросок один ра�
 
   // «Начать заново» стирает только со второго нажатия
   await page.locator('.mk-reset').click();
-  assert.match(await page.locator('.mk-reset').textContent() || '', /ещё раз/);
+  assert.match(await page.locator('.mk-reset').textContent() || '', /Точно стереть/);
   assert.equal(await kindOf(page), 'plus');
   await page.locator('.mk-reset').click();
   assert.equal(await kindOf(page), 'camp', 'заново — снова с выбора мира');

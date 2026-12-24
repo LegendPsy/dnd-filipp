@@ -6,12 +6,9 @@
 
 
 /* ── ряд под шапкой: отозвать (на месте «Общих действий» «Боя»), ход, хозяин ── */
-.sheet .sm2 .sm2-me { appearance: none; box-sizing: border-box; min-width: 0; min-height: 44px; align-self: stretch; margin: 0; padding: 4px 8px; display: flex; align-items: center; gap: 7px; border: 1px solid var(--sm2-line); border-radius: 14px; background: none; box-shadow: none; text-align: left; color: var(--c-ink-soft); }
-.sm2-me .ft-me { position: static; flex: none; width: 26px; height: 26px; min-height: 0; margin: 0; border-radius: 50%; overflow: hidden; display: grid; place-items: center; }
-.sm2-me .ft-me .ch-face { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
-.sm2-me .ft-me .ch-mono { font-size: 15px; line-height: 1; margin: 0; }
-.sm2-me-t { min-width: 0; display: flex; flex-direction: column; gap: 3px; font: 400 clamp(12px, 3.3vw, 13px)/1.1 var(--f-text); }
-.sm2-me-hp b { font: 700 14px/1 var(--f-num); color: var(--c-ink); }
+/* хозяин: общая плашка с полоской (nums.js) в рост ряда; под полоской раунд */
+.sm2-me { align-self: stretch; }
+.sm2-me-r { font: 400 11px/1.1 var(--f-text); color: var(--c-ink-soft); }
 .sm2-me-r.is-me { color: var(--c-accent); }
 
 /* ── закладки: кто рядом; в конце ряда «+ Призвать» ── */
@@ -77,14 +74,7 @@
 .sm2-basic { margin: 0; }
 .sm2-acts + .sm2-basic { margin-top: 6px; }
 
-/* работает само: пунктир, как у пассивных плиток, текст целиком; тесно (.is-names) — имена по два в ряд, текст по нажатию */
 .sm2-traits .ft-cls-mark { pointer-events: none; }
-.sm2-tlist { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; }
-.sheet .sm2-trait { appearance: none; box-sizing: border-box; width: 100%; min-height: 44px; margin: 0; padding: 6px 9px; display: block; border: 1px dashed var(--sm2-line); border-radius: 8px; background: none; box-shadow: none; text-align: left; color: var(--c-ink-soft); font: 400 12px/1.3 var(--f-text); }
-.sm2-trait b { display: block; font: 500 13px/1.2 var(--f-text); color: var(--c-ink); }
-.sm2-traits.is-names .sm2-tlist { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.sm2-traits.is-names .sm2-trait { display: flex; align-items: center; }
-.sm2-traits.is-names .sm2-trait span { display: none; }
 
 /* низ листа: вид из foot.css; у создания без хитов один переход, и он на своём месте справа */
 .sm2-foot > .foot-info { grid-column: 3; }
@@ -93,7 +83,6 @@
 .sm2-near { margin: 4px 0; }
 .sm2-hit { margin-bottom: 8px; }
 /* «О существе»: шесть чисел по три в ряд — «спас +4» входит целиком */
-html:root :is(.drawer, .dghost) .sm-abs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 /* действие уже потрачено: нажать можно, приложение скажет, что сделать */
 .sm2-way .go.is-spent { opacity: .5; }
 /* «Отозвать существо»: пути один под другим, под каждой кнопкой — что она значит */

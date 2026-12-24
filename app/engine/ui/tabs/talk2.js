@@ -30,15 +30,17 @@ import { backgroundTexts } from '../../../texts/ru/backgrounds/index.js';
 import { raceTexts } from '../../../texts/ru/races/index.js';
 import { el, btn, say } from './parts.js';
 import { modeSwitch, modeShow } from '../modes.js';
-import { softBtn, deedBtn, addBtn, linkBtn } from '../kit.js';
+import { deedBtn, addBtn, linkBtn } from '../kit.js';
 import { ALIGN_WHY, noteGroups, noteView } from './talk.js';
-import { strip, edgeMelt } from './character2.js';
+import { edgeMelt } from './character2.js';
 import { openPinned } from './fight.js';
 import { magicOf, featSheet } from '../magic.js';
 import { featSrc, fitCells } from '../magic2.js';
 import { tileOf, tileEl } from '../tile.js';
 import { markPlace } from '../place.js';
 import { raceOf } from '../origin.js';
+import { tagPlate } from '../nums.js';
+import { nameTag } from '../desc.js';
 
 /** @typedef {{id: string, cat: string, n: string, t: string, old?: boolean}} Note */
 
@@ -119,7 +121,7 @@ function whoStrip(ctx) {
   if (bg) parts.push({ k: 'bg', n: bg.n, texts: [textOf(backgroundTexts[b.bg])] });
   if (al && ALIGN_WHY[al]) parts.push({ k: 'align', n: ALIGNMENTS[al], texts: [`${ALIGN_WHY[al]}\nМировоззрение подсказывает, как герой обычно поступает. Это не запрет: можно сыграть иначе, если есть причина.`] });
   if (!parts.length) return null;
-  const { b: node, tags } = strip('rl-who', 'Кто я', () => ctx.drawer.show({
+  const { b: node, tags } = tagPlate('Кто я', () => ctx.drawer.show({
     title: 'Кто я', sub: 'происхождение, прошлое, взгляды',
     body: (/** @type {HTMLElement} */ box) => {
       for (const p of parts) {
@@ -127,9 +129,9 @@ function whoStrip(ctx) {
         for (const t of p.texts.filter(Boolean)) tale(box, t);
       }
     },
-  }));
+  }), { cls: 'rl-who' });
   for (const p of parts) {
-    const t = el('span', 'val p2-tag', p.n);
+    const t = nameTag(p.n, 'p2-tag');
     t.dataset.who = p.k;
     tags.append(t);
   }
@@ -139,11 +141,11 @@ function whoStrip(ctx) {
 /** Языки метками; в карточке — что значит знать язык. @param {any} ctx */
 function langStrip(ctx) {
   const langs = (ctx.sheet.langs || []).map((/** @type {string} */ id) => LANGS[id] || id);
-  const { b, tags } = strip('rl-langs', ctx.sheet.shows.voice ? 'Языки' : 'Языки: понимаете, но в облике не говорите', () => ctx.drawer.show({
+  const { b, tags } = tagPlate(ctx.sheet.shows.voice ? 'Языки' : 'Языки: понимаете, но в облике не говорите', () => ctx.drawer.show({
     title: 'Языки', sub: langs.join(', '),
     body: (/** @type {HTMLElement} */ x) => say(x, 'На этих языках вы говорите, читаете и пишете. Чужую речь без общего языка поймёт только магия: например, заклинания «Понимание языков» и «Языки».'),
-  }));
-  for (const n of langs) tags.append(el('span', 'val p2-tag', n));
+  }), { cls: 'rl-langs' });
+  for (const n of langs) tags.append(nameTag(n, 'p2-tag'));
   if (!langs.length) tags.append(el('span', 'val-none', 'нет'));
   return b;
 }
@@ -156,10 +158,8 @@ function langStrip(ctx) {
  */
 function wayCell(ctx, k) {
   const v = ctx.hero.who?.about?.[k] || '';
-  const b = btn('p2-strip rl-way' + (v ? '' : ' is-empty'), () => (v ? wayRead(ctx, k) : ctx.drawer.show(wayForm(ctx, k))));
+  const { b } = tagPlate(ABOUT[k], () => (v ? wayRead(ctx, k) : ctx.drawer.show(wayForm(ctx, k))), { cls: 'rl-way', ...(v ? { text: v } : { empty: '+ вписать' }) });
   b.dataset.about = k;
-  const t = el('span', 'rl-way-t', v || '+ вписать');
-  b.append(el('span', 'p2-sl', ABOUT[k]), t);
   return b;
 }
 

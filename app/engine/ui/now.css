@@ -14,30 +14,11 @@
 .nw-tiles { display: grid; gap: var(--nw-gap); grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .is-both .nw-tiles { grid-template-columns: minmax(0, 1fr); }
 
-.nw-tile {
-  appearance: none; display: flex; align-items: center; gap: 8px; min-width: 0; height: 60px; padding: 2px 6px 2px 8px; text-align: left;
-  border: 1.5px solid color-mix(in srgb, var(--nw-c) 45%, transparent); border-radius: var(--r-card); background: var(--card-bg); color: var(--c-ink);
-}
-.nw-tile[aria-pressed='true'] { border-color: var(--nw-c); background: color-mix(in srgb, var(--nw-c) 17%, var(--card-bg)); }
+/* плитка — общая (tile.js): цвет рамки и значка говорит, за вас или против; открытая ниже — ярче */
+html:root body .nw .nw-tile { border: 1.5px solid color-mix(in srgb, var(--nw-c) 45%, transparent); }
+html:root body .nw .nw-tile[aria-pressed='true'] { border-color: var(--nw-c); background: color-mix(in srgb, var(--nw-c) 17%, var(--card-bg)); }
+html:root body .nw .nw-tile :is(.tk-sign, .ft-conc) { color: var(--nw-c); }
 .nw-ic, .nw .ft-conc-g { flex: none; width: 22px; height: 22px; color: var(--nw-c); }
-.nw-t { flex: 1; display: grid; gap: 1px; min-width: 0; }
-.nw-n { font: 600 calc(14px * var(--nw-fit, 1))/1.1 var(--f-text); color: var(--c-ink); }
-.nw-g, .nw-l { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.nw-g { font: 400 11.5px/1.2 var(--f-text); color: var(--c-ink); opacity: .86; }
-.nw-l { font: 400 11px/1.2 var(--f-text); color: var(--c-ink-soft); }
-
-.nw-tile.is-two .nw-t { display: flex; flex-wrap: wrap; column-gap: 4px; }
-.nw-tile.is-two .nw-n { flex: 1 1 100%; }
-.nw-tile.is-two .nw-g { flex: 0 1 auto; min-width: 0; }
-.nw-tile.is-two .nw-l { flex: none; }
-.nw-tile.is-two .nw-g + .nw-l::before { content: '· '; }
-.nw-tile.is-long .nw-t { display: block; font: 400 11.5px/1.2 var(--f-text); }
-.nw-tile.is-long .nw-n { display: block; }
-.nw-tile.is-long :is(.nw-g, .nw-l) { white-space: normal; }
-.nw-tile.is-long .nw-g + .nw-l::before { content: ' · '; }
-.nw-tile.no-left .nw-l, .nw-tile.no-gist .nw-g { display: none; }
-.nw-tile.no-gist .nw-g + .nw-l::before { content: none; }
-
 /* про выбранную: без рамки и без больших кнопок (Алексей: «громоздко, тяжеловесно»); все в одной ячейке, видна одна,
    поэтому окно не меняет высоту при переключении */
 .nw-panes { display: grid; }
@@ -54,7 +35,6 @@
 .nw-h > .desc-link, .nw-h > b { margin-right: auto; }
 
 /* окно «Отдых» (rest.js): те же плитки и панель; одна кнопка дела в строке названия */
-.rs-tile { height: 52px; }
 .rs .nw-panes { margin-top: 8px; }
 .rs .nw-h > .rest-h { margin: 0 auto 0 0; font-size: 18px; min-width: 0; }
 .rs .nw-h > .go { flex: none; }

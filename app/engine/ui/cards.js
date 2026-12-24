@@ -188,15 +188,16 @@ export function dressFacts(sec) {
     for (const n of [...dl.children]) {
       if (n.tagName === 'DT') {
         cell = document.createElement('div');
-        cell.className = 'fact';
+        cell.className = 'fact num-t is-sm'; // та же маленькая плитка числа (nums.js), подпись и значение остаются парой dt/dd
         n.before(cell);
+        n.classList.add('num-l');
         cell.append(n);
       } else if (cell) {
         cell.append(n);
         const said1 = String(n.textContent || '').trim();
         if (said.has(said1.toLowerCase())) cell.hidden = true;
         // длинное значение в плашку не влезает: строкой во всю ширину, под плашками
-        if (said1.length > FACT_LONG) cell.classList.add('is-long');
+        if (said1.length > FACT_LONG) { cell.className = 'fact is-long'; cell.querySelector('dt')?.classList.remove('num-l'); }
       }
     }
   }

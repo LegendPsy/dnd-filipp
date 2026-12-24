@@ -25,8 +25,10 @@
 .mk-step-n { display: none; font: 500 12px/1.1 var(--f-text); text-align: center; }
 .make .mk-step:disabled { opacity: .45; }
 
-.mk-top { flex-wrap: wrap; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
-.mk-where { font: 500 13px/1.2 var(--f-text); color: var(--c-ink-soft); letter-spacing: var(--ls-label); text-transform: var(--tt-label); }
+.mk-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+.mk-where { flex: 1; min-width: 0; text-align: center; font: 500 13px/1.2 var(--f-text); color: var(--c-ink-soft); letter-spacing: var(--ls-label); text-transform: var(--tt-label); }
+
+.mk-where-n { display: block; }
 
 .mk-q { margin: 4px 0 0; font: var(--w-title) 30px/1.05 var(--f-title); color: var(--c-ink); letter-spacing: var(--ls-title); }
 .mk-sub { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 4px; }
@@ -91,18 +93,9 @@
 /* ── характеристики ── */
 .mk-scores { display: flex; flex-direction: column; gap: 8px; min-height: 0; flex: 1; }
 .mk-hint { margin: 0; font: 400 15px/1.35 var(--f-text); color: var(--c-ink-soft); }
-.mk-abs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.mk-ab { min-width: 0; border-radius: var(--r-card); }
-.make .mk-ab-b, .mk-ab:has(.mk-ab-ctl) {
-  appearance: none; width: 100%; min-height: 84px;
-  border: var(--frame); border-radius: var(--r-card);
-  background: var(--ab-bg); box-shadow: var(--card-shadow); color: var(--c-ink);
-  display: grid; justify-items: center; align-content: center; gap: 2px; padding: 8px 6px; font: inherit;
-}
-.mk-ab.is-on .make .mk-ab-b, .mk-ab.is-on:has(.mk-ab-ctl) { border: var(--frame-strong); background: var(--cond-on-bg); }
-.mk-ab-n { font: 600 var(--fs-ab)/1.1 var(--f-title); color: var(--c-ink); }
-.mk-ab-v { font: var(--w-num) 28px/1.05 var(--f-num); color: var(--c-accent); min-width: 2ch; text-align: center; }
-.mk-ab-f { font: 400 12.5px/1.2 var(--f-text); color: var(--c-ink-soft); text-align: center; }
+.mk-abs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.mk-abs.is-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.mk-ab-v { min-width: 2ch; }
 .mk-ab-ctl { display: flex; align-items: center; gap: 10px; }
 
 .mk-rolls { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; }
@@ -156,10 +149,6 @@
 .mk-card-n { margin: 0; font: var(--w-title) 28px/1.1 var(--f-title); color: var(--c-ink); }
 .mk-card-s { margin: 4px 0 0; font: 400 15px/1.35 var(--f-text); color: var(--c-ink-soft); }
 .mk-card-abs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
-.mk-card-ab { display: grid; justify-items: center; gap: 1px; padding: 6px 2px; border: var(--frame); border-radius: 10px; background: var(--ab-bg); }
-.mk-card-ab span { font: 600 14px/1.1 var(--f-title); color: var(--c-ink); }
-.mk-card-ab b { font: var(--w-num) 22px/1 var(--f-num); color: var(--c-accent); }
-.mk-card-ab small { font: 400 12px/1 var(--f-text); color: var(--c-ink-soft); }
 .mk-left { display: flex; flex-direction: column; gap: 6px; }
 
 /* ── низ ── */
@@ -177,7 +166,6 @@ html:root body .mk-top > .go { width: auto; margin: 0; padding-inline: 12px; fon
 @media (max-height: 700px) {
   .mk-q { font-size: 26px; }
   .mk-top { margin-top: 6px; }
-  .make .mk-ab-b, .mk-ab:has(.mk-ab-ctl) { min-height: 74px; }
 }
 
 /* ── широкий экран: шаги с подписями ── */
@@ -185,7 +173,7 @@ html:root body .mk-top > .go { width: auto; margin: 0; padding-inline: 12px; fon
   .mk-step-n { display: block; }
   .make .mk-step { min-height: 44px; }
   .mk-q { font-size: 36px; }
-  .mk-abs { grid-template-columns: repeat(3, 1fr); }
+  .mk-abs.is-steps { grid-template-columns: repeat(3, 1fr); }
 }
 
 /* поиск прячет строки атрибутом hidden: раскладка flex не должна его перебивать */

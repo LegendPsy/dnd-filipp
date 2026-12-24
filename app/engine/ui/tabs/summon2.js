@@ -26,7 +26,7 @@ import { summonPlaces } from '../../core/places.js';
 import { castWays } from '../../core/gather.js';
 import { sumFree } from '../../core/summons.js';
 import { leftOf } from '../res.js';
-import { el, btn, useBtn, say, heroPic } from './parts.js';
+import { el, btn, useBtn, say } from './parts.js';
 import { dice } from './bag.js';
 import { heroTop, sheetTop } from './top.js';
 import {
@@ -34,8 +34,8 @@ import {
 } from './fight.js';
 import { actsOf } from '../drawer.js';
 import { formNow, multiCap } from '../form.js';
-import { tile } from '../tile.js';
-import { actTile, deedBtn, softBtn, addBtn } from '../kit.js';
+import { tile, actTile, tileEl } from '../tile.js';
+import { deedBtn, softBtn, addBtn } from '../kit.js';
 import { markPlace, wholeWords } from '../place.js';
 import { beingGlyph } from '../being-signs.js';
 import { signed } from '../words.js';
@@ -45,6 +45,8 @@ import {
 import { recallSheet } from './recall.js';
 import { footBtn, footRow, statesBtn } from '../foot.js';
 import { lineIcon } from '../icons.js';
+import { barPlate } from '../nums.js';
+import { settle } from '../picks.js';
 
 /** @typedef {{s: any, name: string}} Being */
 
@@ -178,15 +180,10 @@ export function mountSummon2(pane, ctx) {
   box.append(beingFoot(ctx, x));
 
   for (const grid of /** @type {NodeListOf<HTMLElement>} */ (mid.querySelectorAll('.ft-grid'))) requestAnimationFrame(() => wholeWords(grid));
-  // не вошло — особенности становятся плитками с именами (текст по нажатию); и так не вошло (низкий телефон) — листается
-  // середина, а шапка, «Отозвать» и низ стоят; край тает, пока есть что ниже
-  const over = () => mid.scrollHeight - mid.clientHeight > 2;
-  const traits = mid.querySelector('.sm2-traits');
+  // не вошло — листается середина, а шапка, «Отозвать» и низ стоят; край тает, пока есть что ниже
   const more = () => mid.classList.toggle('has-more', mid.scrollHeight - mid.scrollTop - mid.clientHeight > 2);
   const fit = () => {
     if (!mid.isConnected) return;
-    traits?.classList.remove('is-names');
-    if (over()) traits?.classList.add('is-names');
     // после броска или урона лист рисуется заново: середина остаётся там, где её оставили (у того же существа)
     if (ctx.ui.sumTopOf === s.id && ctx.ui.sumTop) mid.scrollTop = ctx.ui.sumTop; else ctx.ui.sumTop = 0;
     ctx.ui.sumTopOf = s.id;
@@ -216,17 +213,10 @@ function topRow(ctx, x) {
 /** Хозяин: лицо, его хиты и раунд. Единственное место вкладки, где речь о герое. @param {any} ctx */
 function ownerChip(ctx) {
   const hp = formNow(ctx)?.hp || ctx.sheet.hp;
-  const b = btn('sm2-me', () => hpSheet(ctx, hp.cur > 0 ? 'hurt' : 'death'));
-  const face = heroPic(ctx);
-  face.classList.add('ft-me');
-  const t = el('span', 'sm2-me-t');
-  const line = el('span', 'sm2-me-hp', 'Вы: хиты ');
-  line.append(el('b', '', `${hp.cur}`), ` / ${hp.max}`);
-  t.append(line);
+  const b = barPlate({ n: 'Ваши хиты', v: `${hp.cur}`, of: `${hp.max}`, part: hp.max ? hp.cur / hp.max : 0, hp: true }, () => hpSheet(ctx, hp.cur > 0 ? 'hurt' : 'death'), 'sm2-me');
   const r = roundLine(ctx, ctx.hero.state?.turn);
-  if (r.textContent) t.append(el('span', `sm2-me-r${r.classList.contains('is-me') ? ' is-me' : ''}`, r.textContent));
+  if (r.textContent) b.append(el('span', `sm2-me-r${r.classList.contains('is-me') ? ' is-me' : ''}`, r.textContent));
   b.setAttribute('aria-label', `Вы: хиты ${hp.cur} из ${hp.max}. Ранили или вылечили вас`);
-  b.append(face, t);
   return b;
 }
 
@@ -323,7 +313,7 @@ function noteTile(ctx, x, n, gist, a, go) {
 /** Чем он ударит уходящего врага: атаки вблизи. Фамильяр не атакует, под седлом ходит ваш ход. @param {any} s @returns {any[]} */
 const oppAttacks = (s) => (s.noHarm || s.noCheck || s.kind === 'familiar' || s.ride ? [] : (s.attacks || []).filter((/** @type {any} */ a) => a.range === 'melee' && !a.recharge && (a.cost ?? 'action') === 'action'));
 
-/** Особенности: работают сами, поэтому не плитки дел, а пунктир с текстом. @param {any} ctx @param {Being} x @param {HTMLElement[]} auto */
+/** Особенности: работают сами, поэтому пунктиром. @param {any} ctx @param {Being} x @param {HTMLElement[]} auto */
 function traitField(ctx, x, auto) {
   const f = el('section', 'ft-cls sm2-traits');
   f.dataset.field = 'traits';
@@ -337,9 +327,9 @@ function traitField(ctx, x, auto) {
     g.append(...auto);
     f.append(g);
   }
-  const list = el('div', 'sm2-tlist');
-  for (const t of x.s.traits || []) list.append(traitRow(ctx, x, t));
-  if (list.children.length) f.append(list);
+  const list = markPlace(el('div', 'ft-grid sm2-acts is-roomy'), 'sum.trait');
+  for (const t of x.s.traits || []) list.append(traitTile(ctx, x, t));
+  if (list.children.length) f.append(settle(list));
   return f;
 }
 
@@ -589,7 +579,7 @@ const multiName = (s) => (id) => doings(s).find((/** @type {any} */ a) => (a.wit
 
 /** Общие действия одним рядом. @param {any} ctx @param {Being} x */
 function basicRow(ctx, x) {
-  const row = el('div', 'k-acts sm2-basic');
+  const row = markPlace(el('div', 'k-acts sm2-basic'), 'sum.basic');
   row.setAttribute('aria-label', 'Общие действия');
   const on = { fight: inFight(ctx), basic: true };
   for (const id of SUM_BASIC) {
@@ -600,12 +590,23 @@ function basicRow(ctx, x) {
   return row;
 }
 
-/** Особенность: работает сама, на листе видно имя и суть, целиком — по нажатию. @param {any} ctx @param {Being} x @param {any} t */
-function traitRow(ctx, x, t) {
-  const b = btn('sm2-trait', () => ctx.drawer.show({ title: t.n, sub: `${x.name} · особенность`, body: (/** @type {HTMLElement} */ box) => { say(box, cap(t.note || '')); box.append(el('p', 'drawer-foot', 'Работает само, действие не тратится.')); } }));
-  b.append(el('b', '', t.n), el('span', '', cap(t.note || '')));
+/** Особенность: главная плитка пунктиром (работает сама), под именем суть, если входит; целиком — по нажатию. @param {any} ctx @param {Being} x @param {any} t */
+function traitTile(ctx, x, t) {
+  const b = tileEl({ kind: 'opt', id: t.id, n: t.n, lvl: 0, cost: '', gist: traitGist(t.note || ''), res: null, spent: false, auto: true },
+    () => ctx.drawer.show({ title: t.n, sub: `${x.name} · особенность`, body: (/** @type {HTMLElement} */ box) => { say(box, cap(t.note || '')); box.append(el('p', 'drawer-foot', 'Работает само, действие не тратится.')); } }), { cls: 'sm2-trait' });
   b.dataset.trait = t.id;
   return b;
+}
+/** Суть особенности двумя-тремя словами: частые обороты короче, остальное как есть (не войдёт — останется имя). @param {string} s */
+function traitGist(s) {
+  const sense = /^преимущество на (?:проверки )?Мудрост[ьи] \(Восприятие\), если .*полага(?:ется|ются) на (.+)$/.exec(s);
+  if (sense) return `преимущество: ${sense[1].replace(/обоняние/, 'нюх')}`;
+  if (/^преимущество на спасброски (?:против|от) заклинаний/.test(s)) return 'преимущество на спасброски';
+  if (/^преимущество на атаку, если рядом с целью/.test(s)) return 'рядом с союзником';
+  if (/^сопротивление .*урону от немагического оружия/.test(s)) return 'половина от простого оружия';
+  if (/^(?:неуязвим|иммунитет) к .*урону от немагического оружия/.test(s)) return 'простое оружие не ранит';
+  if (/^накладывает без ячеек/.test(s)) return 'заклинания без ячеек';
+  return s.replace(/(\d)d(?=\d)/g, '$1к');
 }
 /** С большой буквы, кости по-русски: «1к4». @param {string} t */
 const cap = (t) => (t ? t[0].toUpperCase() + t.slice(1).replace(/(\d)d(?=\d)/g, '$1к') : t);

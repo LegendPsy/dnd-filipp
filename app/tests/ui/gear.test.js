@@ -82,7 +82,7 @@ test('экипировка: руки, щит, доспех через ядро',
 
   // лёгкий арбалет двуручный: «Обе руки», второе место занято им же и не нажимается
   await take(page, 'main', 't1');
-  assert.equal(await page.locator('button[data-hand="off"]').count(), 0);
+  assert.equal(await page.locator('button[data-hand="off"]:not(:disabled)').count(), 0);
   assert.match(await page.textContent('[data-sec="ready"]') || '', /Обе руки.*Арбалет, лёгкий/);
 
   // кинжал вместо арбалета — из карточки самой вещи; арбалет уходит из рук, вторая рука снова есть

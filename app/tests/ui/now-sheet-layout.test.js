@@ -57,7 +57,7 @@ for (const phone of PHONES) {
       const tiles = [...document.querySelectorAll('.nw-tile')];
       return {
         n: tiles.length, w: [...new Set(tiles.map((t) => Math.round(box(t).width)))], h: [...new Set(tiles.map((t) => Math.round(box(t).height)))],
-        out: tiles.filter((t) => { const s = /** @type {Element} */ (t.querySelector('.nw-t')); return box(s).top < box(t).top || box(s).bottom > box(t).bottom + 0.5 || box(s).right > box(t).right; }).map((t) => t.textContent),
+        out: tiles.filter((t) => { return [...t.querySelectorAll('.ft-card-nm, .ft-card-h:not(.is-gone)')].some((s) => box(s).top < box(t).top || box(s).bottom > box(t).bottom + 0.5 || box(s).right > box(t).right || s.scrollWidth > s.clientWidth + 1); }).map((t) => t.textContent),
         sides: [...document.querySelectorAll('.nw-side')].map((c) => [...c.querySelectorAll('.nw-gh')].map((x) => x.textContent)),
       };
     });
@@ -96,8 +96,8 @@ test('«Действует сейчас»: длинная польза вход�
   hero.state.act.push({ id: 'summon-beast', src: 'spell', left: '1 h' });
   const { ctx, page } = await open(browser, phone, hero);
   const out = await page.evaluate(() => [...document.querySelectorAll('.nw-tile')].filter((t) => {
-    const w = /** @type {Element} */ (t.querySelector('.nw-t')), a = w.getBoundingClientRect(), b = t.getBoundingClientRect();
-    return a.top < b.top || a.bottom > b.bottom || [...t.querySelectorAll('.nw-g, .nw-l')].some((x) => x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).whiteSpace === 'nowrap');
+    const b = t.getBoundingClientRect();
+    return [...t.querySelectorAll('.ft-card-nm, .ft-card-h:not(.is-gone)')].some((w) => { const a = w.getBoundingClientRect(); return a.top < b.top || a.bottom > b.bottom || w.scrollWidth > w.clientWidth + 1; });
   }).map((t) => t.textContent));
   assert.deepEqual(out, []);
   assert.doesNotMatch(String(await page.locator('.nw-groups').textContent()), /на выбор|концентрация/);

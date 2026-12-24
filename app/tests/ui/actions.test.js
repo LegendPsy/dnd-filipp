@@ -134,7 +134,7 @@ for (const phone of PHONES) {
       assert.ok(box && box.y + box.height <= vh, `${id}: плитка на экране`);
     }
     // текст плитки не вылезает за рамку
-    const over = await page.evaluate(() => [...document.querySelectorAll('.drawer .ft-bact-h')].filter((b) => { const r = b.getBoundingClientRect(); const q = /** @type {HTMLElement} */ (b.querySelector('b')).getBoundingClientRect(); return q.right > r.right + 0.5 || q.left < r.left - 0.5; }).length);
+    const over = await page.evaluate(() => [...document.querySelectorAll('.drawer .ft-bact-h')].filter((b) => { const r = b.getBoundingClientRect(); const q = /** @type {HTMLElement} */ (b.querySelector('.ft-card-nm')).getBoundingClientRect(); return q.right > r.right + 0.5 || q.left < r.left - 0.5; }).length);
     assert.equal(over, 0);
     // все плитки одного размера (Алексей 2026-12-14: «бросается в глаза, что по размеру разные»)
     const hs = await page.locator('.drawer .ft-bact-h').evaluateAll((l) => [...new Set(l.map((e) => Math.round(e.getBoundingClientRect().height)))]);

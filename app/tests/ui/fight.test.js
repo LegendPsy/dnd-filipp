@@ -204,7 +204,7 @@ test('бой: ход, цели, атака заклинанием, меня ра
   // действие уже потрачено — «что сделать». «Высвободиться» — только когда героя схватили.
   await page.tap('.ft-basic');
   assert.equal(await page.locator('.drawer .ft-bact').count(), 14);
-  assert.deepEqual(await page.locator('.drawer .ft-bgroup').evaluateAll((l) => l.map((e) => /** @type {HTMLElement} */ (e).dataset.group)), ['guard', 'move', 'wait', 'wrestle', 'reaction', 'aid', 'item', 'look']);
+  assert.deepEqual(await page.locator('.drawer .ft-bgroup').evaluateAll((l) => l.map((e) => /** @type {HTMLElement} */ (e).dataset.group)), ['guard', 'move', 'wait', 'reaction', 'wrestle', 'aid', 'item', 'look']);
   assert.equal(await page.locator('.drawer .ft-bact[data-basic="dodge"] .go').isVisible(), false, 'описание свёрнуто');
   await page.tap('.drawer .ft-bact[data-basic="dodge"] .ft-bact-h');
   await page.tap('.drawer .ft-bact[data-basic="dodge"] .go');

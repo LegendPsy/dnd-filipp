@@ -7,7 +7,7 @@
 
 import { ABILITIES, ABILITY_NAMES, SKILLS } from '../format/dict.js';
 import { signed, ABILITY_OF, roman } from './words.js';
-import { el, btn, rerollOffer, diceText, armedRolls, modeRow } from './tabs/parts.js';
+import { el, rerollOffer, diceText, armedRolls, modeRow } from './tabs/parts.js';
 import { rollInfo } from '../core/rolls.js';
 import { inspReroll } from '../core/derive.js';
 import { explainTap } from './roll-explain.js';
@@ -24,6 +24,7 @@ import { rollTile, deedBtn, moreBtn } from './kit.js';
 import { markPlace } from './place.js';
 import { sideWay } from './side-way.js';
 import { abilityOf, abilityBlock, blocksNote, rollSection, drawFoot, helpSheet, fit2 } from './side2.js';
+import { rollNum } from './nums.js';
 
 /** Мягкие переносы в длинных словах: в узкой кнопке «Проница-тельность» встаёт в две строки, а не вылезает. */
 const SOFT = {
@@ -283,8 +284,7 @@ export function mountSide(app, ctx) {
       const nm = el('div', 'si-n');
       if (prof !== undefined) nm.append(el('i', 'prof prof-' + String(prof).replace('.', '_')));
       nm.append(el('span', '', n));
-      const go = btn('si-go', () => { info.hide(); src.click(); });
-      go.textContent = /** @type {HTMLElement} */ (src.querySelector('.side-r-v')).firstChild?.textContent || '';
+      const go = rollNum(/** @type {HTMLElement} */ (src.querySelector('.side-r-v')).firstChild?.textContent || '', () => { info.hide(); src.click(); }, 'si-go');
       go.setAttribute('aria-label', `Бросить: ${n} ${go.textContent}`);
       r.append(nm, go);
       if (text) r.append(el('div', 'si-t', text));

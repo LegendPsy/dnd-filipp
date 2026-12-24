@@ -98,34 +98,17 @@
 .lv-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
 .lv-cell.is-third { grid-column: span 2; }
 .lv-cell.is-half { grid-column: span 3; }
-.sheet .lv-cell {
-  appearance: none; box-sizing: border-box; min-width: 0; min-height: 52px; margin: 0; padding: 5px 4px 6px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 3px;
-  border: 1px solid rgba(239, 231, 216, .13); border-radius: 9px; background: rgba(255, 255, 255, .028); box-shadow: none; color: var(--c-ink); text-align: center;
-}
-.lv-cell-n { font: 500 11.5px/1.14 var(--f-text); color: var(--c-ink-soft); }
-.lv-v { display: inline-flex; align-items: baseline; justify-content: center; gap: 4px; white-space: nowrap; font: 600 17px/1 var(--f-num); }
-.lv-was { font-size: .84em; color: var(--c-ink-soft); }
-.lv-cell:not(.is-wide) .lv-v.is-long { font-size: 14px; gap: 3px; }
-.lv-arr { font: 400 max(.72em, 11px)/1 var(--f-text); color: var(--c-ink-soft); }
-.lv-v b { font-weight: 600; }
-.lv-v .is-up { color: var(--mk-adv); }
-.lv-v .is-low { color: var(--mk-dis); }
 /* кости умений: строка во всю ширину, имя и формула не теснят друг друга */
-.sheet .lv-cell.is-wide { grid-column: 1 / -1; min-height: 40px; padding: 4px 11px; flex-direction: row; align-items: center; gap: 12px; text-align: left; }
-.sheet button.lv-cell.is-wide { min-height: 44px; }
-.is-wide .lv-cell-n { min-width: 0; font: 500 14px/1.2 var(--f-text); color: var(--c-ink); }
-.is-wide .lv-v { flex: none; font-size: 16px; }
+html:root body .lv-cell.is-wide { grid-column: 1 / -1; min-height: 44px; padding: 4px 11px; flex-direction: row; justify-content: space-between; text-align: left; }
+.lv-cell.is-wide > .num-l { flex: 1; justify-content: flex-start; font-size: 14px; color: var(--c-ink); }
+.lv-cell.is-wide > .num-v { flex: none; font-size: 16px; }
 
 /* чего раньше не было: владения, защиты */
 .lv-tags { display: grid; gap: 5px; }
 .lv-tag { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 5px 6px; font: 500 13.5px/1.25 var(--f-text); }
 .lv-tag-n { margin-right: 2px; color: var(--c-ink-soft); }
-.lv-tag .lv-val { appearance: none; position: relative; overflow: visible; min-height: 0; margin: 0; box-shadow: none; color: var(--c-ink); font: inherit; }
-.lv-tag .val { padding: 4px 9px; border: 1px solid var(--c-line); border-radius: 999px; background: rgba(255, 255, 255, .035); }
 /* имена умений нажимаются: ряд через 44 точки, палец не достаёт до соседнего */
 .lv-tag.is-tap { gap: 12px 6px; padding: 5px 0; }
-.lv-tag.is-tap .val { min-height: 34px; padding: 0 12px; }
-.lv-val::after { content: ''; position: absolute; inset: -7px -3px; }
 
 /* новое умение и выбор дальше */
 .lv-feat .pk-row-s { color: var(--c-accent); }
@@ -161,21 +144,9 @@
 .lv-jump.is-find .lv-jump-q > span::after { transform: rotate(-45deg); }
 
 /* характеристики: шесть мест, у каждого «сколько есть → сколько станет» */
-.lv-abs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-.sheet .lv-ab {
-  appearance: none; position: relative; box-sizing: border-box; min-width: 0; min-height: 60px; margin: 0; padding: 7px 10px 7px 11px; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; align-items: center; gap: 3px 8px;
-  border: 1px solid rgba(239, 231, 216, .16); border-radius: 10px; background: var(--card-bg); box-shadow: none; color: var(--c-ink); text-align: left;
-}
-.lv-ab-n { font: 600 14.5px/1.15 var(--f-text); }
-.lv-ab .lv-v { font-size: 20px; }
-.lv-ab-m { grid-column: 1 / -1; font: 400 12.5px/1.2 var(--f-text); color: var(--c-ink-soft); }
-.lv-ab-m b { font-weight: 600; color: var(--c-ink); }
-.lv-ab-m b.is-up { color: var(--mk-adv); }
-.lv-ab-main { position: absolute; right: 9px; bottom: 7px; font: 500 11px/1.2 var(--f-text); color: var(--c-accent); }
-.sheet .lv-ab.is-on { border-color: var(--c-accent); background: linear-gradient(rgba(243, 217, 164, .13), rgba(243, 217, 164, .13)), var(--card-bg); }
-.sheet .lv-ab.is-full { opacity: .5; }
-/* сколько очков легло: золотая печать на углу, как галочка у плитки */
-.lv-ab-up { position: absolute; right: -5px; top: -7px; min-width: 24px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; background: var(--c-accent); box-shadow: 0 1px 2px rgba(0, 0, 0, .5); color: #241b12; font: 700 12px/18px var(--f-num); text-align: center; }
+.lv-abs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+html:root body .lv-ab { position: relative; }
+html:root body .lv-ab.is-full { opacity: .5; }
 
 /* ── НИЗ: что выбрано, что это, что дальше ── */
 .lv-dock {
@@ -192,9 +163,6 @@
 
 /* гнёзда: плитка той же ширины, что в списке */
 .lv-slots > :only-child { grid-column: 1 / -1; justify-self: center; width: min(calc((100vw - 86px) / 2), calc(50% - 3px)); }
-.lv-hole {
-  box-sizing: border-box; height: var(--tile-h); padding: 0 8px; display: grid; place-items: center; border: 1px dashed rgba(243, 217, 164, .38); border-radius: 6px; font: 500 12.5px/1.15 var(--f-text); color: var(--c-ink-soft); text-align: center;
-}
 .lv-slots .lv-got.is-off { opacity: .55; }
 .lv-slots .lv-got.is-off .ft-card-nm { text-decoration: line-through; }
 .lv-slots.is-swap { position: relative; }
@@ -231,14 +199,14 @@
 .lv-gem + .lv-gem { margin-right: 5px; }
 .lv-chips { height: 76px; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 5px; overflow: hidden; }
 .lv-chip { display: inline-flex; align-items: baseline; gap: 5px; padding: 4px 9px; border: 1px solid var(--c-line); border-radius: 999px; background: rgba(255, 255, 255, .04); font: 500 12.5px/1.2 var(--f-text); color: var(--c-ink); }
-.lv-chip .lv-v { font-size: 13.5px; }
+.lv-chip .num-step { font: 600 13.5px/1 var(--f-num); }
 .lv-chips-h { font: 400 13.5px/1.34 var(--f-text); color: var(--c-ink-soft); }
 
 /* хиты */
 .lv-hp { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 7px; min-height: 22px; }
 .lv-hp-i { align-self: center; width: 20px; height: 20px; color: #e8806c; fill: rgba(232, 128, 108, .3); }
 .lv-hp-n { font: 600 15px/1.2 var(--f-text); }
-.lv-hp .lv-v { font-size: 20px; }
+.lv-hp .num-step { font: 600 20px/1 var(--f-num); }
 .lv-hp-w { margin-left: auto; font: 400 12.5px/1.2 var(--f-text); color: var(--c-ink-soft); }
 .sheet .lv-table { min-height: 44px; margin: -10px 0 -8px; }
 .lv-two { position: relative; }
@@ -308,7 +276,6 @@
 @media (max-width: 370px) {
   .lv-title h2 { font-size: 19.5px; }
   .lv-node { width: 26px; height: 26px; }
-  .lv-ab-n { font-size: 13.5px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .lv-seg > i, .lv-node, .lv-to .lv-m-n, .lv-to .lv-m-up { transition: none; }

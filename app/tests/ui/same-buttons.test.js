@@ -33,7 +33,7 @@ const UI = fileURLToPath(new URL('../../engine/ui/', import.meta.url));
  * @type {{as: string, why: string, cls?: RegExp, inn?: RegExp, title?: RegExp, label?: RegExp, free?: string[]}[]}
  */
 const OTHER_THING = [
-  { as: 'сведения', cls: /(^|\.)p2-(strip|cell)/, free: ['высота'], why: 'число и полоса сведений на «Персонаже»: читать, а не делать; высоту полосы задаёт её текст' },
+  { as: 'сведения', cls: /(^|\.)(p2-cell|tag-p)/, free: ['высота'], why: 'число и полоса сведений на «Персонаже»: читать, а не делать; высоту полосы задаёт её текст' },
   { as: 'справка', cls: /(^|\.)s2-row/, why: 'строка справки «Как читать броски»' },
   { as: 'наложили', title: /^На меня наложили/, why: 'заклинание чужое: союзник или враг наложил его на героя, своё так не выглядит' },
   { as: 'строка выбора', cls: /(^|\.)(gr-pick-r|gr-opt)/, why: 'строка списка: выбрать из многих, а не сделать' },
@@ -42,7 +42,6 @@ const OTHER_THING = [
   { as: 'закладка', cls: /(^|\.)sm2-tab/, why: 'закладка на листе призванных: чей лист открыт' },
   { as: 'действует', cls: /(^|\.)nw-tile/, why: 'плитка того, что уже действует: выбрать, про что рассказать' },
   { as: 'существо', inn: /sm2-head/, why: 'хиты призванного в его листе, рядом с хитами героя' },
-  { as: 'поле «Боя»', label: /^Провоцированная атака/, cls: /ft-card/, why: 'в поле реакции плитка того же размера, что соседние; в «Общих действиях» — плитка со значком, как соседние там' },
 ];
 
 /**
@@ -228,8 +227,8 @@ test('кнопка на второй вкладке — только если т
   /** @type {Map<string, Set<string>>} */ const on = new Map();
   /** @type {Map<string, any>} */ const some = new Map();
   for (const r of await crawlAll()) {
-    // плитка вещи или умения (tile.js) и запас на «Персонаже» — содержимое героя: стоят там, где ими пользуются
-    if (r.path || r.scope !== 'вкладка' || NOT_BUTTON.test(r.cls) || r.tile || /(^|\.)(ft-card|p2-st)(\.|$)/.test(r.cls) || /hero-top|tabbar|(^| )tabs( |$)/.test(r.inn)) continue;
+    // плитка вещи или умения (tile.js), запас и плашка сведений — содержимое героя: стоят там, где ими пользуются
+    if (r.path || r.scope !== 'вкладка' || NOT_BUTTON.test(r.cls) || r.tile || /(^|\.)(ft-card|p2-st|tag-p)(\.|$)/.test(r.cls) || /hero-top|tabbar|(^| )tabs( |$)/.test(r.inn)) continue;
     const key = keyOf(r.label);
     if (r.label.startsWith('знак ') || key.replace(/[^а-яё]/gi, '').length < 3) continue;
     const tab = r.where.split(' ')[1];

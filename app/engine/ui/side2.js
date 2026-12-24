@@ -22,7 +22,6 @@
 import { el, btn } from './tabs/parts.js';
 import { fitRolls } from './kit.js';
 import { wholeWords } from './place.js';
-import { descSheet } from './desc.js';
 import { markHead } from './marks.js';
 import { footBtn } from './buttons.js';
 import { lineIcon } from './icons.js';
@@ -31,7 +30,7 @@ import { lineIcon } from './icons.js';
 const HELP = [
   ['Характеристика', 'Мастер просит проверить силу, ловкость или ум, а подходящего навыка нет.'],
   ['Спасбросок', 'Герой защищается: уворачивается, терпит, не поддаётся.'],
-  ['Навык', 'Дело, которому учатся. Под названием характеристика, от которой он считается.'],
+  ['Навык', 'Дело, которому учатся. Рядом с числом характеристика, от которой он считается.'],
   ['Закрашенный знак', 'Герой этим владеет: бонус мастерства уже в числе. Знак в кольце: бонус удвоен.'],
   ['Помеха и преимущество', 'Бросаются два к20 и берётся худший или лучший. Нажмите ещё раз, чтобы выключить.'],
 ];
@@ -39,11 +38,10 @@ const HELP = [
 /** Сокращения характеристик для узкого места. @type {Record<string, string>} */
 const ABBR = { str: 'Сил', dex: 'Лов', con: 'Тел', int: 'Инт', wis: 'Мдр', cha: 'Хар' };
 
-/** Характеристика под названием навыка. @param {string} ab @param {string} n */
+/** Характеристика навыка рядом с числом: «+5 Лов». @param {string} ab @param {string} n */
 export function abilityOf(ab, n) {
-  const h = el('span', 'side-r-h', n);
-  h.dataset.full = n;
-  h.dataset.abbr = ABBR[ab];
+  const h = el('small', 'num-u side-r-h', ABBR[ab] || n);
+  h.title = n;
   return h;
 }
 
@@ -139,16 +137,12 @@ export function helpSheet(show, rows, blocks) {
 }
 
 /**
- * Подгонка шторки под экран: ряды, названия бросков (kit.js fitRolls), подписи.
+ * Подгонка шторки под экран: ряды, названия бросков (kit.js fitRolls), подписи усилений.
  * @param {HTMLElement} body
  */
 export function fit2(body) {
   fitRows(body);
   fitRolls(body);
-  // характеристика под навыком: шрифт телефона шире нашего и слово упёрлось в число — принятое в листах сокращение
-  const subs = [.../** @type {NodeListOf<HTMLElement>} */ (body.querySelectorAll('.side-r-h'))];
-  for (const h of subs) h.textContent = h.dataset.full || '';
-  for (const h of subs.filter((x) => x.scrollWidth > x.clientWidth + 0.5)) h.textContent = h.dataset.abbr || '';
   const boost = /** @type {HTMLElement | null} */ (body.querySelector('.side-boost'));
   if (!boost) return;
   const hints = [.../** @type {NodeListOf<HTMLElement>} */ (boost.querySelectorAll('.ft-card-h'))].map((h) => ({ h, t: (h.textContent || '').trim() }));

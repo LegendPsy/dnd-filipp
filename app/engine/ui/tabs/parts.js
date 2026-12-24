@@ -1,16 +1,17 @@
 // Общие детали вкладок листа: элементы, шторка с бросками, текст с разметкой важного.
-
-import { resPipsEl } from '../res.js';
 import { markInto, markText } from '../marks.js';
 import { signed } from '../words.js';
 import { offers, AFTER_ROLL } from '../../core/offers.js';
 import { tipRow } from '../tips.js';
-import { nameNode, descLink, descSheet, actRef } from '../desc.js';
+import { descLink, descSheet, actRef, nameTag } from '../desc.js';
 import { actRec } from '../../core/ctx.js';
 import { inspReroll } from '../../core/derive.js';
 import { explainTap } from '../roll-explain.js';
 import { advSwitch } from '../kit.js';
 import { deedBtn } from '../buttons.js';
+import { tagEl, rollRow, rollNum } from '../nums.js';
+import { tile, wayTile } from '../tile.js';
+import { tray, settle } from '../picks.js';
 
 /** @param {string} tag @param {string} [cls] @param {string} [text] */
 export function el(tag, cls, text) {
@@ -76,8 +77,7 @@ export function vals(cls, values, none = 'нет', links = true) {
   // запятая между значениями невидима глазу, но остаётся для чтения вслух и копирования
   // значение с описанием (язык, инструмент, оружие, навык) нажимается: справка шторкой (desc.js)
   values.forEach((v, i) => {
-    const n = links ? nameNode(v, 'val') : null;
-    box.append(n instanceof HTMLElement ? n : el('span', 'val', v));
+    box.append(links ? nameTag(v) : tagEl(v));
     if (i < values.length - 1) box.append(el('span', 'val-sep', ', '));
   });
   return box;
@@ -127,7 +127,7 @@ export function rollSheet(ctx, spec) {
       if (spec.text) say(box, spec.text);
       const list = el('div', 'rolls');
       for (const r of spec.rows) {
-        const b = btn('roll', () => {
+        const { b, out } = rollRow(r.n, signed(r.v), () => {
           // вдохновение по книге (включено в шторке «Вдохновение»): преимущество на проверку или спасбросок, вдохновение уходит
           const insp = ctx.ui.insp && !inspReroll(ctx.hero, ctx.rules) && (r.cmd.t === 'roll.check' || r.cmd.t === 'roll.save') ? { insp: true } : {};
           // в лотке к броску применили умение до броска — бросок прошёл заново: итог в строке тот же
@@ -135,7 +135,7 @@ export function rollSheet(ctx, spec) {
           if (!res.no && insp.insp) { ctx.ui.insp = false; ctx.redraw(); }
           subFix();
           shown(res);
-        });
+        }, { prof: r.prof });
         /** @param {any} res */
         const shown = (res) => {
           const ev = res.events.find((/** @type {any} */ e) => e.t === 'roll');
@@ -146,11 +146,6 @@ export function rollSheet(ctx, spec) {
           b.classList.add('is-rolled');
           if (r.cmd.t === 'roll.save' || r.cmd.t === 'roll.check') rerollOffer(ctx, foot, ev.id, r.cmd.t === 'roll.save' ? 'fail-save' : 'fail-check');
         };
-        const n = el('span', 'roll-n');
-        if (r.prof !== undefined) n.append(el('i', 'prof prof-' + String(r.prof).replace('.', '_')));
-        n.append(r.n);
-        const out = el('span', 'roll-out');
-        b.append(n, el('b', 'roll-v', signed(r.v)), out);
         list.append(b);
       }
       const foot = el('div', 'rr-box');
@@ -175,46 +170,48 @@ export function rerollOffer(ctx, box, roll, t = 'fail-save') {
   // лоток открыт с этим броском — всё это предлагается в нём, до закрытия; закрыли — бросок окончательный
   // (Алексей 2026-12-19: «когда уже закрылся лоток с кубом, уже не надо больше ничего»)
   if (ctx.trayMore?.(roll, t)) return;
+  const row = tray('roll.after');
   for (const o of offers(ctx.hero, { t, roll }, ctx.rules).list) {
     // кость, которую тратите сами (Вдохновение барда, Указание): прибавить к этому броску, пока мастер не объявил итог
     if (o.kind === 'spend' && o.can) {
-      const b = btn('cond-b rr-go rr-spend', () => {
+      const neg = String(o.roll).startsWith('-');
+      const b = wayTile(o.n, neg ? `вычесть ${rollWord(String(o.roll).slice(1))}` : `прибавить ${rollWord(o.roll)}`, () => {
         const r = ctx.play(o.cmd);
         if (r.no) { b.replaceWith(el('p', 'roll-no', r.no.n)); return; }
         const e = (ctx.hero.log || []).find((/** @type {any} */ x) => x.id === roll);
         ctx.redraw();
         b.replaceWith(el('p', 'gr-note', `${o.n}: теперь ${e ? `${e.total}${e.pass ? ', успех' : ''} (${diceText(e)})` : ''}.`));
-      });
-      b.textContent = String(o.roll).startsWith('-') ? `Вычесть: ${o.n} ${rollWord(String(o.roll).slice(1))}` : `Добавить: ${o.n} ${rollWord(o.roll)}`;
-      box.append(b);
+      }, 'rr-go rr-spend');
+      row.append(b);
       continue;
     }
     if (o.kind !== 'act' || !o.can) continue;
     const hook = ctx.rules.acts.get(o.id)?.a?.hook;
     const re = hook === 'reroll-fail';
     if (!re && !(AFTER_ROLL.has(hook) && o.cmd?.opts?.roll === roll)) continue;
-    const rid = (ctx.sheet.acts || []).find((/** @type {any} */ a) => a.id === o.id)?.res || o.id;
-    const rr = ctx.sheet.res?.[rid];
-    const more = '';
+    const act = (ctx.sheet.acts || []).find((/** @type {any} */ a) => a.id === o.id);
     // сколько прибавить, называет игрок («Сохранить лицо»: по 1 за союзника): каждое число — своя кнопка
     for (const v of hook === 'add-to-roll' && o.need?.field === 'n' ? /** @type {number[]} */ (o.need.from) : [undefined]) {
-      const b = btn('cond-b rr-go', () => {
+      const what = re ? 'провалили? перебросить'
+        : hook === 'lucky' ? 'ещё к20, берётся больший'
+          : hook === 'roll-pass' ? 'провалили? считать успехом'
+            : hook === 'roll-twenty' ? 'провалили? на к20 считать 20'
+              : `прибавить ${v ?? rollWord(o.roll)}`;
+      const go = () => {
         const r = ctx.play(re ? { t: 'reroll', roll, via: o.id } : v === undefined ? o.cmd : { ...o.cmd, opts: { ...o.cmd?.opts, n: v } });
         if (r.no) { b.replaceWith(el('p', 'roll-no', r.no.n)); return; }
         const e = (ctx.hero.log || []).find((/** @type {any} */ x) => x.id === roll);
         ctx.redraw();
         const now = e ? `${e.total}${e.pass ? ', успех' : ''} (${diceText(e)})` : '';
         b.replaceWith(el('p', 'gr-note', re ? `${o.n}: новый бросок ${now}. Берётся он, даже если хуже.` : `${o.n}: теперь ${now}.`));
-      });
-      b.textContent = re ? `Провалили? ${o.n}: перебросить${more}`
-        : hook === 'lucky' ? `${o.n}: ещё к20, возьмётся больший${more}`
-          : hook === 'roll-pass' ? `Провалили? ${o.n}: считать успехом${more}`
-            : hook === 'roll-twenty' ? `Провалили? ${o.n}: на к20 считать 20${more}`
-              : `${o.n}: прибавить ${v ?? rollWord(o.roll)}${more}`;
-      if (rr) b.append(resPipsEl(rid, rr));
-      box.append(b);
+      };
+      // та же плитка умения, что на «Бое» и в окне броска: на ней видно и цену
+      /** @type {HTMLElement} */
+      const b = act ? tile(ctx, { kind: 'act', act }, go, { cls: 'rr-go', state: what }) : wayTile(o.n, what, go, 'rr-go');
+      row.append(b);
     }
   }
+  if (row.children.length) box.append(settle(row));
   portentOffer(ctx, box, roll);
 }
 
@@ -230,14 +227,13 @@ function portentOffer(ctx, box, roll) {
   const row = el('div', 'rr-portent');
   row.append(el('span', 'rr-portent-h', 'Заменить Знамением'));
   for (const v of [...new Set(nums)]) {
-    const b = btn('cond-b rr-go rr-num', () => {
+    const b = rollNum(String(v), () => {
       const r = ctx.play({ t: 'use', act: 'portent', opts: { v, roll } });
       if (r.no) { row.replaceWith(el('p', 'roll-no', r.no.n)); return; }
       const now = (ctx.hero.log || []).find((/** @type {any} */ x) => x.id === roll);
       ctx.redraw();
       row.replaceWith(el('p', 'gr-note', `Знамение: к20 стал ${v}. Итог ${now?.total ?? ''}.`));
-    });
-    b.textContent = String(v);
+    }, 'rr-go rr-num');
     b.setAttribute('aria-label', `Заменить Знамением: к20 станет ${v}`);
     row.append(b);
   }

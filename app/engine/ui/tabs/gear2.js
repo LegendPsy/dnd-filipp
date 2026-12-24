@@ -16,12 +16,12 @@
 // Меры: плитки как на «Бое» ((экран − 86) / 2), лоток общий со списками выбора (picks.js), места настройки по три в ряд.
 // Проверка tests/ui/gear2.test.js.
 
-import { el, btn } from './parts.js';
-import { tileOf, tileEl, attSign } from '../tile.js';
+import { el } from './parts.js';
+import { tileOf, tileEl, attSign, freeTile } from '../tile.js';
 import { num } from '../words.js';
 import { pickList, tray, settle } from '../picks.js';
 import { nameOf, recOf, itemSheet, SLOT_WORDS } from './bag.js';
-import { PLACES, at, placeSheet, readyGroups, readySheet, battleList, wornOf, wearable, wearSheet, gives, attuneLimit, attuneSheet, slotEl, fitSlot } from './gear.js';
+import { PLACES, at, placeSheet, readyGroups, readySheet, battleList, wornOf, wearable, wearSheet, gives, attuneLimit, attuneSheet } from './gear.js';
 import { editBtn } from '../kit.js';
 
 /** Место листа: держится, пока открыт тот же герой. */
@@ -42,12 +42,9 @@ export function mountGear2(pane, ctx) {
   box.append(body);
   pane.append(box);
 
-  const fit = () => { for (const s of /** @type {NodeListOf<HTMLElement>} */ (body.querySelectorAll('.g2-slot'))) fitSlot(s); };
-  fit();
-  document.fonts?.ready.then(() => { if (body.isConnected) fit(); });
   body.scrollTop = VIEW.top;
   body.addEventListener('scroll', () => { VIEW.top = body.scrollTop; }, { passive: true });
-  const wide = () => { if (body.isConnected) { fit(); settle(body); } else removeEventListener('resize', wide); };
+  const wide = () => { if (body.isConnected) settle(body); else removeEventListener('resize', wide); };
   addEventListener('resize', wide);
 }
 
@@ -79,15 +76,10 @@ function thing(ctx, it, n) {
 }
 
 /** Пунктирная плитка: чего ещё нет и сколько такого в сумке. @param {string} n @param {string} small @param {() => void} onTap */
-function blank(n, small, onTap) {
-  const b = btn('b2-empty g2-free', onTap);
-  b.append(el('span', '', n));
-  if (small) b.append(el('small', '', small));
-  return b;
-}
+const blank = (n, small, onTap) => freeTile(n, small, onTap, 'b2-empty g2-free');
 
 /** Пунктирная плитка, на которой нажимать нечего. @param {string} words */
-const none = (words) => el('div', 'b2-empty g2-same', words);
+const none = (words) => freeTile(words, '', null, 'b2-empty g2-same');
 
 // ——— в руках и к бою ———
 
@@ -171,21 +163,17 @@ function attuneBlock(ctx) {
   side.append(pips);
   const sec = block('attune', 'Настройка', side);
 
-  const row = el('div', 'g2-seats');
-  row.dataset.place = 'gear.attune';
+  // занятое место — та же плитка вещи, под именем сказано, где она; ждущая и свободная — пунктиром
+  const row = tray('gear.attune');
   const seat = (/** @type {any} */ it, /** @type {string} */ cap, /** @type {string} */ cls) => {
-    const s = slotEl(() => itemSheet(ctx, it.uid), cap, nameOf(ctx, it));
-    s.classList.add(cls);
+    const s = tileEl(tileOf(ctx, { kind: 'item', it }), () => itemSheet(ctx, it.uid), { cls: `g2-slot ${cls}`, state: cap });
     s.dataset.uid = it.uid;
     row.append(s);
   };
-  for (const it of on) seat(it, it.eq === undefined ? 'при себе' : ['main', 'off'].includes(it.eq) ? 'в руке' : SLOT_WORDS[it.eq] || 'надето', 'is-on');
+  for (const it of on) seat(it, it.eq === undefined ? 'при себе' : ['main', 'off'].includes(it.eq) ? 'в руке' : SLOT_WORDS[it.eq] || 'надето', 'is-att');
   for (const it of seats) seat(it, 'ждёт настройки', 'is-wait');
-  for (let i = on.length + seats.length; i < max; i++) {
-    const s = slotEl(null, 'свободно', '');
-    s.classList.add('is-none');
-    row.append(s);
-  }
+  for (let i = on.length + seats.length; i < max; i++) row.append(freeTile('Настройка', 'свободно', null, 'g2-slot is-none'));
+  settle(row);
   sec.append(row);
   return sec;
 }

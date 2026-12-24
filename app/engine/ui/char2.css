@@ -14,61 +14,26 @@
 .p2-top.has-more { -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 24px), transparent); }
 .p2-now { flex: none; display: grid; gap: 6px; }
 
-/* ── ячейка числа: одна на всю вкладку ── */
+/* ── числа: общая плитка числа (nums.js numTile), здесь только сетка и высота ряда ── */
 .p2-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 5px; }
-.sheet .p2-cell {
-  appearance: none; box-sizing: border-box; position: relative; min-width: 0; height: var(--p2-h); min-height: var(--p2-h); margin: 0; padding: 2px 3px;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-  border: 1px solid var(--p2-line); border-radius: 8px; background: var(--p2-fill); box-shadow: none; color: var(--c-ink); text-align: center;
-}
+.sheet .p2 :is(.p2-cell, .p2-st) { height: var(--p2-h); min-height: var(--p2-h); }
 .p2-l { max-width: 100%; font: 500 11px/1.05 var(--f-text); color: var(--c-ink-soft); }
-.p2-v { display: flex; align-items: center; justify-content: center; gap: 4px; white-space: nowrap; }
-.p2-n { font: 700 19px/1 var(--f-num); color: var(--c-accent); }
-.p2-u { font: 500 11px/1 var(--f-text); color: var(--c-ink-soft); align-self: flex-end; padding-bottom: 1px; }
-/* прибавка рядом со значением характеристики: меньше и тише числа */
-.p2-mod { padding: 2px 5px; border-radius: 999px; background: rgba(239, 231, 216, .09); font: 600 12px/1 var(--f-num); font-style: normal; color: var(--c-ink); }
-/* характеристики тёплые, как их кнопки в левой шторке: глаз узнаёт их по цвету в обоих местах */
-.sheet .p2-cell.is-ab { background: var(--mode-on-bg); border-color: rgba(243, 217, 164, .32); }
-.p2-cell.is-ab .p2-l { color: var(--c-ink); }
 
 /* подпись ряда «Без броска»: тонкая строка с чертой до края */
 .p2-cap { display: flex; align-items: center; gap: 8px; margin: 1px 0 -4px; padding-left: 2px; font: 500 11px/1 var(--f-text); color: var(--c-ink-soft); }
 .p2-cap::after { content: ''; flex: 1; height: 1px; background: var(--p2-line); }
 
 /* ряд заклинаний: первое место — подпись ряда без рамки (не кнопка), дальше числа теми же ячейками */
-.sheet .p2-cell.p2-head { align-items: flex-start; gap: 2px; padding: 2px 4px 2px 2px; border-color: transparent; background: none; text-align: left; }
+.sheet .p2-cell.p2-head { box-sizing: border-box; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; padding: 2px 4px 2px 2px; text-align: left; }
 .p2-head-n { font: 600 13px/1.1 var(--f-text); color: var(--c-ink); }
 .p2-head-h { max-width: 100%; font: 500 11px/1.1 var(--f-text); color: var(--c-ink-soft); }
 
-/* сейчас сдвинуто состоянием или эффектом: цвет числа и стрелка (те же ▲ ▼ и цвета, что у преимущества и помехи в описаниях) */
-.p2-cell.is-over .p2-n, .p2-tag.is-over b, .p2-up { color: var(--mk-adv); }
-.p2-cell.is-under .p2-n, .p2-tag.is-under b, .p2-down { color: var(--mk-dis); }
-.p2-cell.is-over .p2-v::before, .p2-tag.is-over b::before { content: '▲'; font: 400 9px/1 var(--f-text); color: var(--mk-adv); }
-.p2-cell.is-under .p2-v::before, .p2-tag.is-under b::before { content: '▼'; font: 400 9px/1 var(--f-text); color: var(--mk-dis); }
-.p2-tag b::before { margin-right: 3px; vertical-align: 1px; }
-.sheet .p2-cell.is-over { border-color: color-mix(in srgb, var(--mk-adv) 46%, transparent); }
-.sheet .p2-cell.is-under { border-color: color-mix(in srgb, var(--mk-dis) 46%, transparent); }
 .p2-chg-note { margin-top: 8px; }
 .p2-chg-note .p2-who { font: inherit; }
 
-/* ── строка сведений: подпись над метками, как подпись над числом ── */
-.sheet .p2-strip {
-  appearance: none; box-sizing: border-box; width: 100%; min-width: 0; min-height: var(--p2-h); margin: 0; padding: 3px 8px 4px;
-  display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px;
-  border: 1px solid var(--p2-line); border-radius: 8px; background: var(--p2-fill); box-shadow: none; color: var(--c-ink); text-align: left;
-}
-.p2-sl { font: 500 11px/1.05 var(--f-text); color: var(--c-ink-soft); }
-.p2-tags { max-width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font: 500 12.5px/1.25 var(--f-text); }
-.sheet .p2-tags .val { display: inline-flex; align-items: center; padding: 1px 7px; white-space: nowrap; overflow: visible; }
-.p2-tag b { font: 700 13px/1 var(--f-num); color: var(--c-accent); margin-left: 3px; }
-/* защита, которой в покое нет (ярость, заклинание): точка «сейчас» перед названием */
-.p2-tags .is-now::after { content: ''; flex: none; width: 5px; height: 5px; margin-left: 5px; border-radius: 50%; background: var(--mk-adv); }
-/* владения: род тихим словом, за ним его метки; роды идут подряд в одну строку и переносятся вместе с метками */
-.p2-pg { display: contents; }
-.p2-pg-h { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
-.p2-pg-n { font: 500 11px/1 var(--f-text); font-style: normal; color: var(--c-ink-soft); }
-.p2-pg + .p2-pg > .p2-pg-h { margin-left: 4px; }
-.p2-tags .val-none { font-style: italic; color: var(--c-ink-soft); }
+/* защита, которой в покое нет (ярость, заклинание): точка «сейчас» после названия */
+.p2 .tag.is-now::before { content: ''; order: 9; flex: none; width: 5px; height: 5px; border-radius: 50%; background: var(--mk-adv); }
+.tag-row .val-none { font-style: italic; color: var(--c-ink-soft); }
 
 /* ── место запаса: той же меры, что ячейка числа, но утоплено (тёмный желобок, как ряд ячеек на «Бое»). Число выпуклое
    и только читается; запас вдавлен и тратится. Название над значками, как подпись над числом ── */
@@ -89,7 +54,5 @@
 .p2-st-n { font: 500 13px/1 var(--f-win-text, var(--f-text)); color: var(--c-ink); }
 .p2-stocks-all { margin: 4px 0 2px; }
 
-/* узкий телефон: подпись «Бонус мастерства» встаёт в две строки, число чуть ниже ростом — размер ячейки тот же */
-@media (max-width: 370px) { .p2-n { font-size: 18px; } .sheet .p2-cell { gap: 2px; } }
 /* широкий экран (планшет, компьютер): вкладка не растягивается на всю ширину, держит телефонную меру */
 @media (min-width: 820px) { .p2 { width: 100%; max-width: 560px; margin: 0 auto; } }

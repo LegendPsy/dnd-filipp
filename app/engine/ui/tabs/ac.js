@@ -7,16 +7,16 @@
 import { BASIC_ACTS } from '../../format/dict.js';
 import { acUps } from '../../core/acups.js';
 import { signed } from '../words.js';
-import { el, btn, useBtn, say } from './parts.js';
+import { el, useBtn, say } from './parts.js';
 import { costSign, costOpen, spellSheet, actSheet, basicSheet, noLine, BASIC_TEXT } from './fight.js';
 import { acParts } from './gear.js';
 import { itemSheet } from './bag.js';
 import { formNow } from '../form.js';
 import { tipRow } from '../tips.js';
 import { descLink, srcRef } from '../desc.js';
-import { tile } from '../tile.js';
+import { tile, actTile } from '../tile.js';
 import { wholeWords, markPlace } from '../place.js';
-import { actTile, softBtn } from '../kit.js';
+import { softBtn } from '../kit.js';
 import { footRow, onMeBtn } from '../foot.js';
 
 /** Группы по цене хода: реакция первой (по вам попали — решать сразу). */
