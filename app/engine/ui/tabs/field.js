@@ -16,6 +16,7 @@ import { el, btn, say } from './parts.js';
 import { modeSwitch, manySwitch } from '../modes.js';
 import { AB_SAVE, COST_WORDS, askNeed, costSign, dmgWord, noLine, numField } from './fight.js';
 import { dmgPart } from '../marks.js';
+import { atkName } from '../astral.js';
 import { deedBtn, softBtn } from '../kit.js';
 import { textField } from '../fields.js';
 import { pickRow } from '../rows.js';
@@ -308,7 +309,7 @@ function foeNote(ctx, card, f) {
     const plan = hitPlan(ctx.hero, { with: a.uid || a.with, foe: f.id }, ctx.rules);
     if (!plan) continue;
     const say = [dmgText(plan), plan.adv ? (plan.adv > 0 ? 'с преимуществом' : 'с помехой') : '', plan.autoCrit ? 'попадание критическое' : ''].filter(Boolean).join(' · ');
-    list.append(pickRow(a.kind === 'unarmed' ? 'Удар без оружия' : a.n || ctx.rules.spells.get(a.with)?.n || a.with, say, () => { ctx.ui.foe = f.id; ctx.go('fight'); },
+    list.append(pickRow(atkName(ctx, a), say, () => { ctx.ui.foe = f.id; ctx.go('fight'); },
       { cls: 'fd-atk', side: plan.hit !== undefined ? signed(plan.hit) : '', go: true }));
   }
   if (list.childElementCount) card.append(list);

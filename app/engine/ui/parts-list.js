@@ -48,7 +48,10 @@ export const CATALOG = [
   { code: 'ПЛ-27', n: 'Сосуд гения в карточке', parts: { 'vessel-b': 'tabs/vessel.js' } },
   { code: 'ПЛ-28', n: 'Вид сосуда в выборе', parts: { 'vessel-look': 'tabs/vessel.js' } },
   { code: 'ПЛ-29', n: 'Кто в сосуде', parts: { 'vessel-seat': 'tabs/vessel.js' } },
-  { code: 'ПЛ-30', n: 'Полоса псионики', parts: { 'ps-bar': 'tabs/power.js' } },
+  { code: 'ПЛ-30', n: 'Полоса своего умения', parts: { 'ps-bar': 'kit.js' } }, // псионика, безделушки души, астральное тело
+  { code: 'ПЛ-31', n: 'Место с безделушкой', parts: { 'so-it': 'souls.js' } }, // и дело с душой в её окне
+  { code: 'ПЛ-32', n: 'Часть астрального тела', parts: { 'as-row': 'tabs/astral.js' } },
+  { code: 'ПЛ-33', n: 'Враг или местность', parts: { 'fo-it': 'tabs/foes.js' } },
 
   // ── вкладки и переключатели ──
   { code: 'ВК-1', n: 'Вкладки', parts: { 'tab': 'sheet.js', 'leaf-t': 'leaf-tabs.js' } }, // внизу листа и внутри листа

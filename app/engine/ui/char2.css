@@ -46,6 +46,13 @@
 .p2-st .pip.rs.p2-star.is-spent { opacity: .32; }
 /* последнее место полки, когда запасов больше шести: переход к окну всех запасов */
 .p2-st-n { font: 500 13px/1 var(--f-win-text, var(--f-text)); color: var(--c-ink); }
+.p2-st-s { display: flex; align-items: center; gap: 3px; }
+.p2-st-s svg { width: 14px; height: 14px; color: #e0bd84; }
+.p2-st-s svg.ln { color: #a5cfa8; }
+.p2-st-s i { width: 1px; height: 12px; margin: 0 1px; background: rgba(239, 231, 216, .3); }
+.p2-st-s.is-many { gap: 2px; }
+.p2-st-s.is-many svg { width: 12px; height: 12px; }
+.p2-st-s.is-many i { margin: 0; }
 .p2-stocks-all { margin: 4px 0 2px; }
 
 /* широкий экран (планшет, компьютер): вкладка не растягивается на всю ширину, держит телефонную меру */

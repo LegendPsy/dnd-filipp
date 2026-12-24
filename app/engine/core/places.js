@@ -34,6 +34,12 @@ export const FIGHT_PLACES = ['fight.action', 'fight.bonus', 'fight.reaction', 'f
 export const PSI_POOLS = ['psionic-energy', 'soulknife-energy'];
 /** Вернуть одну кость: кнопка внизу окна «Псионика», своей плитки на «Бое» не занимает. */
 export const PSI_BACK = ['psi-replenish', 'psionic-recover'];
+/** Общие запасы, у которых на «Бое» своя полоса с окном: обычной полоской запаса они второй раз не стоят. */
+export const BAR_POOLS = [...PSI_POOLS, 'soul-trinkets'];
+/** Астральное тело монаха: руки, лик, пробуждение. Призывают их в одном окне, оно открывается полосой (ui/tabs/astral.js). */
+export const ASTRAL = ['arms-of-the-astral-self', 'visage-of-the-astral-self', 'awakened-astral-self'];
+/** Что делают в окне, которое открывает полоса: своей плитки на «Бое» не занимает. */
+const IN_BAR = [...PSI_BACK, ...ASTRAL, 'soul-trinket-question'];
 /** Сколько мест в поле «Стихии»: приёмов стихий у монаха к 17 уровню четыре. */
 const ELEMENT_SEATS = 4;
 /** Мелкие чудеса есть у каждого монаха стихий: занимают место, пока приёмов меньше четырёх. */
@@ -346,7 +352,7 @@ export function fightPlaces(hero, sheet, rules) {
   /** @type {PlaceRef[]} */
   const elements = seats.map((a, i) => ({ key: `act:${a.id}`, place: 'fight.elements', kind: 'act', cost: a.cost, rank: i, act: a, g: poolOf(sheet, rules, a) }));
   for (const x of more) {
-    if (x.kind === 'act' && (PSI_BACK.includes(x.act.id) || seats.includes(x.act))) continue;
+    if (x.kind === 'act' && (IN_BAR.includes(x.act.id) || seats.includes(x.act))) continue;
     if (x.kind === 'act' && isCls(x.act)) {
       // одна плитка запаса: also — прежние плитки её способов, выбор игрока не пропадает
       const g = x.act.one;

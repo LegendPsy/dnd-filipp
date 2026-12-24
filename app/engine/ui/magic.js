@@ -11,6 +11,9 @@ import { castWays } from '../core/gather.js';
 import { actsOnce } from '../core/places.js';
 import { spendsSelf } from './tile.js';
 import { psiOf, elementOf } from './power.js';
+import { FACE, WAKE, hasAstral } from './astral.js';
+import { isFoeFeat, foeFeats } from './foes-lands.js';
+import { foeSheet } from './tabs/foes.js';
 import { resClass } from './res.js';
 import { featureText } from '../../texts/ru/describe.js';
 import { nameOf } from './tabs/bag.js';
@@ -87,7 +90,10 @@ export function magicOf(ctx) {
   const elements = [];
   /** @type {Map<string, {uid: string, n: string, acts: any[], ch?: any, q?: number}>} */
   const items = new Map();
+  // лик и пробуждение призывают в том же окне, что и руки: плитка одна, «Астральное тело»
+  const astral = hasAstral(ctx);
   for (const a of acts) {
+    if (astral && (a.id === FACE || a.id === WAKE)) continue;
     if (a.src?.kind === 'item') {
       // кнопка, которую открывает другая кнопка вещи (заклинание, выпавшее Палочке чудес), — только пока открыта
       if (a.ok === false) continue;
@@ -136,7 +142,7 @@ export function magicOf(ctx) {
   book.sort((a, b) => a.rec.lvl - b.rec.lvl || a.rec.n.localeCompare(b.rec.n, 'ru'));
   // особенности: умения без кнопки (Алексей 2026-12-13: последним листом — кому не надо, туда не листает)
   const srcIds = new Set(acts.map((a) => a.src?.id));
-  const feats = (s.feats || []).filter((/** @type {any} */ f) => (whole || !f.no) && !srcIds.has(f.id) && !CHOICE_FEAT.test(f.id) && f.kind !== 'option');
+  const feats = foeFeats(s, (s.feats || []).filter((/** @type {any} */ f) => (whole || !f.no) && !srcIds.has(f.id) && !CHOICE_FEAT.test(f.id) && f.kind !== 'option'));
   const out = {
     pools: [...pools.values()], solo, elements, items: [...items.values()], book, feats,
     spells: [...spells.values()].sort((a, b) => a.rec.lvl - b.rec.lvl || a.rec.n.localeCompare(b.rec.n, 'ru')),
@@ -189,6 +195,8 @@ export function bookSheet(ctx, rec) {
  * @param {any} ctx @param {any} f @param {(box: HTMLElement) => void} [act] что стоит под названием (offSheet, form.js)
  */
 export function featSheet(ctx, f, act) {
+  // избранные враги и земли следопыта — своё окно
+  if (!act && isFoeFeat(ctx.sheet, f)) { foeSheet(ctx); return; }
   const t = f.beast && f.note ? /** @type {{s: string, f?: string, up?: string}} */ ({ s: f.note }) : featureText(f);
   // откуда это у героя: вид, цепочка «Фирболг → …», когда получено (облик зверя — своё, у зверя)
   const og = f.beast ? null : originOfFeat(ctx, f);

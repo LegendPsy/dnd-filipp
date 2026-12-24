@@ -959,8 +959,15 @@ export function endAct(c, a) {
   }
 }
 
-/** act.end {id}: снять действующий эффект. @param {Ctx} c @param {any} cmd */
+/**
+ * act.end {id, also}: снять действующий эффект; also — вместе с ним и эти, одним шагом (10 минут рук и лика прошли).
+ * @param {Ctx} c @param {any} cmd
+ */
 export function actEnd(c, cmd) {
+  if (cmd.also) {
+    for (const id of [cmd.id, ...cmd.also]) actEnd(c, { id });
+    return;
+  }
   const a = (c.st.act || []).find((/** @type {any} */ x) => x.id === cmd.id);
   if (!a) c.no('none', 'Такого действующего эффекта нет');
   // «до следующего броска» (Поток хаоса), а броска ещё не было: передумал — использование возвращается

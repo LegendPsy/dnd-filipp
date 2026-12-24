@@ -34,3 +34,20 @@ const LEARN = /** @type {Record<number, string>} */ ({ 3: 'water-whip', 6: 'clen
 export const elementHero = (n = 11) => hero('f-elem', 'Монахиня', [12, 15, 13, 8, 14, 10],
   lv('monk', n, 'way-of-the-four-elements', 2).map((x, i) => (LEARN[i + 1] ? { ...x, picks: { 'elemental-disciplines': [LEARN[i + 1]] } } : x)),
   { hp: { cur: 58, temp: 0 }, res: { ki: 2 } }, [{ uid: 'e1', id: 'quarterstaff', eq: 'main', rdy: true }]);
+/** Фантом: 13 уровень, три безделушки, две с именами. @returns {any} */
+export const phantomHero = (n = 13) => hero('f-phantom', 'Фантом', [8, 15, 13, 12, 14, 10], lv('rogue', n, 'phantom', 2),
+  { hp: { cur: 71, temp: 0 }, res: { 'soul-trinkets': -3 }, souls: ['Капитан стражи', 'Старый волк', ''] },
+  [{ uid: 't1', id: 'rapier', eq: 'main', rdy: true }, { uid: 't2', id: 'shortbow', rdy: true }, { uid: 't3', id: 'arrows', n: 20 }]);
+/** Монах астрального тела: 11 уровень (без пробуждения) или 20. @returns {any} */
+export const astralHero = (n = 11) => hero('f-astral', 'Монах', [12, 14, 13, 8, 15, 10], lv('monk', n, 'way-of-the-astral-self', 2),
+  { hp: { cur: 58, temp: 0 }, res: { ki: 3 } }, [{ uid: 'e1', id: 'quarterstaff', eq: 'main', rdy: true }]);
+const foeAt = (/** @type {string} */ e, /** @type {string} */ l) => ({ 'favored-enemy-type': [`favored-enemy-${e}`], 'favored-enemy-lang': [l] });
+const landAt = (/** @type {string} */ t) => ({ 'favored-terrain': [`favored-terrain-${t}`] });
+/** @type {Record<number, any>} */
+const FOE_PICKS = {
+  1: { 'ranger-favored-enemy-pick': ['favored-enemy'], 'ranger-explorer-pick': ['natural-explorer'], ...foeAt('undead', 'abyssal'), ...landAt('forest'), 'ranger-skills': ['survival', 'nature', 'perception'] },
+  6: { ...foeAt('dragon', 'draconic'), ...landAt('swamp') }, 10: landAt('underdark'), 14: foeAt('fiend', 'infernal'),
+};
+/** Следопыт с избранными врагами и землями. @returns {any} */
+export const foeHero = (n = 7) => hero('f-foes', 'Следопыт', [12, 15, 13, 10, 14, 8], lv('ranger', n, 'hunter', 2).map((x, i) => ({ ...x, picks: FOE_PICKS[i + 1] || {} })),
+  { hp: { cur: 50, temp: 0 } }, [{ uid: 'r1', id: 'longbow', eq: 'both', rdy: true }, { uid: 'r2', id: 'shortsword', rdy: true }, { uid: 'r3', id: 'arrows', n: 40 }]);

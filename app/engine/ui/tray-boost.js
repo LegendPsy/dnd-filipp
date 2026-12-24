@@ -10,6 +10,9 @@
 // у этого броска меняется преимущество, помеха, прибавка костью или наименьшее на к20, оно в списке.
 
 import { upLine } from './up-line.js';
+import { askWords } from './foes-lands.js';
+import { soulPick, wailWords } from './souls.js';
+import { SOULS, soulsOf } from '../core/souls.js';
 import { play } from '../core/journal.js';
 import { derive } from '../core/derive.js';
 import { rollInfo } from '../core/rolls.js';
@@ -105,6 +108,7 @@ export function rollQuery(cmd, sheet, rolled, rules) {
  * @property {any} [osrc]     у умения: его хозяин (Owner) — в описании «откуда это» (вид, цепочка, уровень)
  * @property {string} [econ]  цена хода (action/bonus/reaction): рамка карточки её цветом, как у плиток «Боя»
  * @property {{max: number, of?: string}} [pick] нужны выбранные кубики: сколько не больше и чьего урона
+ * @property {{names: string[], src: any}} [souls] платят безделушкой души: какой, отмечают перед «Применить»
  * @property {boolean} [spend] кость, которую игрок тратит сам (Вдохновение барда): «Добавить» вместо «Применить»
  */
 
@@ -323,7 +327,7 @@ export function boostModel(rules, spec) {
     asks.push({
       key,
       n: from,
-      ask: phrase.charAt(0).toUpperCase() + phrase.slice(1) + '?',
+      ask: askWords(sh, words) || phrase.charAt(0).toUpperCase() + phrase.slice(1) + '?',
       from,
       src: hs[0].src,
       what,
@@ -563,14 +567,18 @@ function dmgModel(rules, spec, q, sh0) {
     if (r1.no) { nope.push({ n: x.n, no: r1.no.n }); continue; }
     const def = rules.acts?.get?.(x.cmd?.act)?.a || rules.spells?.get?.(x.cmd?.act) || {};
     const t = actText({ id: x.cmd?.act || x.id });
+    // вопли ранят другого врага: сразу видно, кому урон
+    const cry = wailWords(sh0, x.cmd?.act || x.id);
     const what = [x.dmg?.length ? x.dmg.map((/** @type {any} */ d) => `+${String(d.d).replace(/^1d/, 'к').replace(/(\d+)d/, '$1к')} ${dmgW(d.t)}`.trim()).join(', ') : '', x.save ? 'цель делает спасбросок' : ''].filter(Boolean).join(' · ');
     items.push({
       key: 'add:' + x.id,
       n: x.n,
-      what: what || 'добавка к урону',
+      what: cry?.what || what || 'добавка к урону',
       cost: costOf({ cost: x.cost || def.cost }, sh1, derive(r1.journal.hero, rules), r0.no ? hero : r0.journal.hero, r1.journal.hero, x.cmd?.act || x.id),
-      text: [x.note ? `Когда можно: ${x.note}.` : '', x.ask?.length ? `Только если ${x.ask.join('; ')}.` : '', t ? [t.s, t.f].filter(Boolean).filter((v, k, all) => all.indexOf(v) === k).join('\n') : (def.note || '')].filter(Boolean).join('\n'),
+      text: cry?.text || [x.note ? `Когда можно: ${x.note}.` : '', x.ask?.length ? `Только если ${x.ask.join('; ')}.` : '', t ? [t.s, t.f].filter(Boolean).filter((v, k, all) => all.indexOf(v) === k).join('\n') : (def.note || '')].filter(Boolean).join('\n'),
       patch: { add: [x.cmd] },
+      // платят безделушкой души: какой, отметит игрок
+      ...(def.pay?.some((/** @type {any} */ p) => p.res === SOULS) ? { souls: { names: soulsOf(hero, sh0), src: sh0.res[SOULS]?.src } } : {}),
     });
   }
   // Усиленное и Преобразованное заклинание к урону атаки заклинанием (луч попал): выбирают, когда бросают урон — до броска
@@ -922,8 +930,9 @@ export function drawBoost(zone, m, act) {
     const row = el('div', 'tb-desc-go');
     const no = el('p', 'tb-no');
     const back = zoneUp(again);
+    let one = it;
     const go = (on ? softBtn : deedBtn)(on ? 'Отменить' : it.spend ? 'Добавить' : 'Применить', () => {
-      const r = on ? act.drop(it.key) : act.apply(it);
+      const r = on ? act.drop(it.key) : act.apply(one);
       if (r) no.textContent = r;
     }, 'tb-apply');
     row.append(go);
@@ -931,7 +940,12 @@ export function drawBoost(zone, m, act) {
     if (!on && it.pick && act.pick) {
       zone.append(back, head, el('p', 'tb-pick', `Нажмите на кубики, которые перебросить: ${it.pick.max === 1 ? 'один' : `до ${it.pick.max}`}`), row, no, body);
       act.pick(it, /** @type {HTMLButtonElement} */ (go));
-    } else zone.append(back, head, body, no, row);
+    } else {
+      const soul = !on && it.souls ? soulPick(it.souls.names, it.souls.src, /** @type {HTMLButtonElement} */ (go), (i) => {
+        one = { ...it, patch: { add: (it.patch?.add || []).map((/** @type {any} */ c) => ({ ...c, opts: { ...(c.opts || {}), soul: i } })) } };
+      }) : null;
+      zone.append(back, head, body, ...(soul ? [soul] : []), no, row);
+    }
   }
 }
 

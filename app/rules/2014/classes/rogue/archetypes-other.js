@@ -175,8 +175,8 @@ export const phantom = {
       res: [{ id: 'soul-trinkets', n: 'Безделушки души', max: 'pb', on: 'never', gain: true }],
       mods: [{ k: 'adv.death', if: 'have:soul-trinkets' }, { k: 'adv.save-con', if: 'have:soul-trinkets' }],
       acts: [
-        { id: 'soul-trinket', n: 'Безделушка души', cost: 'reaction', when: 'near-death', range: 30, hook: 'regain-one', note: 'видимое существо в 30 футах умерло; безделушек не больше бонуса мастерства; пока хоть одна при вас — преимущество на спасброски от смерти и Телосложения' },
-        { id: 'soul-trinket-wail', n: 'Разбить ради Воплей', cost: 'free', when: 'my-hit', if: 'turn:own & weapon:finesse|ammunition', needs: 'sneak-attack', pay: [{ res: 'soul-trinkets' }], tgt: { n: 1 }, dmg: WAIL, note: 'сразу после Скрытой атаки: Могильные вопли без траты использования' },
+        { id: 'soul-trinket', n: 'Забрать душу', cost: 'reaction', when: 'near-death', range: 30, hook: 'regain-one', note: 'видимое существо в 30 футах умерло; безделушек не больше бонуса мастерства; пока хоть одна при вас — преимущество на спасброски от смерти и Телосложения' },
+        { id: 'soul-trinket-wail', n: 'Вопли за безделушку', cost: 'free', when: 'my-hit', if: 'turn:own & weapon:finesse|ammunition', needs: 'sneak-attack', pay: [{ res: 'soul-trinkets' }], tgt: { n: 1 }, dmg: WAIL, note: 'сразу после Скрытой атаки: Могильные вопли без траты использования' },
         { id: 'soul-trinket-question', n: 'Вопрос духу', cost: 'action', pay: [{ res: 'soul-trinkets' }], note: 'дух отвечает на одном известном ему языке, кратко и не обязательно правдиво' },
       ],
       note: 'безделушка — маленькая вещь с частицей души; новые появляются реакцией',
@@ -185,7 +185,7 @@ export const phantom = {
       // Бонусным действием призрачный облик на 10 минут: полёт 10 футов, парение, атаки по вам с помехой, сквозь существ и предметы
       // как по труднопроходимой местности (закончили ход внутри — 1к10 силовым полем). Раз до продолжительного отдыха или разбить безделушку.
       id: 'ghost-walk', n: 'Призрачная походка', en: 'Ghost Walk',
-      acts: [{ id: 'ghost-walk', n: 'Призрачная походка', cost: 'bonus', use: { n: 1, on: 'long' }, payAlt: [{ res: 'soul-trinkets' }], range: 'self', eff: { id: 'ghost-walk', dur: '10 min', mods: [{ k: 'speed.fly', v: 10 }, { k: 'hover' }, { k: 'dis.attacked' }], acts: [{ id: 'ghost-walk-inside', n: 'Ход кончился внутри предмета', cost: 'free', when: 'turn-end', tgt: { self: 'only' }, dmg: [{ d: '1d10', t: 'force' }], note: 'вы закончили ход внутри существа или предмета — получаете этот урон' }] }, note: 'сквозь существ и предметы как по труднопроходимой местности; закончили ход внутри — 1к10 урона силовым полем; закончить бонусным действием' }],
+      acts: [{ id: 'ghost-walk', n: 'Призрачная походка', cost: 'bonus', use: { n: 1, on: 'long' }, payAlt: [{ res: 'soul-trinkets' }], range: 'self', eff: { id: 'ghost-walk', dur: '10 min', quit: 'bonus', mods: [{ k: 'speed.fly', v: 10 }, { k: 'hover' }, { k: 'dis.attacked' }], acts: [{ id: 'ghost-walk-inside', n: 'Ход кончился внутри предмета', cost: 'free', when: 'turn-end', tgt: { self: 'only' }, dmg: [{ d: '1d10', t: 'force' }], note: 'вы закончили ход внутри существа или предмета — получаете этот урон' }] }, note: 'сквозь существ и предметы как по труднопроходимой местности; закончили ход внутри — 1к10 урона силовым полем; закончить бонусным действием' }],
     },
     {
       id: 'deaths-friend', n: 'Друг смерти', en: "Death's Friend",

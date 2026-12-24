@@ -30,7 +30,7 @@
 import { createTray3d } from '../body/dice/box3d.js';
 import { shapeFor, splitD100, SHAPES } from '../body/dice/shapes.js';
 import { drawBoost, drawBoostDone, drawAfter, pairAfter, read, readLink } from './tray-boost.js';
-import { rollMeaning, ROLL_NAMES } from './roll-meaning.js';
+import { rollMeaning, whomRow, ROLL_NAMES } from './roll-meaning.js';
 import { explainRoll, explainShort } from './roll-explain.js';
 import { DAMAGE } from '../format/dict.js';
 import { rollWay } from './roll-way.js';
@@ -1266,6 +1266,7 @@ export function mountRoll2(app, opts = {}) {
 
   /** Имя строки, когда бросков несколько: вид урона или броска, у лучей — ещё и какой это луч. @param {any} e @param {boolean} many все броски — урон */
   function rowName(e, many) {
+    if (many && whomRow(e)) return whomRow(e);
     const what = (many && e.tags?.[0] ? String(/** @type {any} */ (DAMAGE)[e.tags[0]] || '') : '') || KIND[e.kind] || 'Кость';
     const away = many && (sumOf?.apart || []).includes(String(e.id)) ? ', отдельно' : '';
     let own = nameOf[String(e.id)];

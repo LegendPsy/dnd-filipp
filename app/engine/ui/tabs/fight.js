@@ -8,12 +8,15 @@
 import { moveCost } from '../../core/foes.js';
 import { OTHER } from '../../core/foes.js';
 import { VESSEL } from '../../core/vessel.js';
-import { actGroup, PSI_POOLS } from '../../core/places.js';
+import { actGroup, BAR_POOLS } from '../../core/places.js';
 import { flagFor, flagMark, markOf, marksNow } from '../foe-mark.js';
 import { handsSheet } from './hands.js';
 import { vesselSheet, inVessel } from './vessel.js';
 import { markSheet, markSwitch } from './mark.js';
 import { psiBars, elementField, powerCard } from './power.js';
+import { soulBars, soulOpen } from './souls.js';
+import { astralBars, astralOpen } from './astral.js';
+import { atkName } from '../astral.js';
 import { rollMeaning } from '../roll-meaning.js';
 import { helpWindow, BAR } from './help.js';
 import { explainTap } from '../roll-explain.js';
@@ -192,7 +195,7 @@ function fieldsOf(ctx) {
   const item = (r) => {
     if (r.kind === 'atk') {
       const a = r.a;
-      const n = a.kind === 'unarmed' ? 'Удар без оружия' : a.n || ctx.rules.spells.get(a.with)?.n || a.with;
+      const n = atkName(ctx, a);
       const ref = a.kind === 'spell' ? `spell:${a.with}` : a.kind === 'weapon' ? `item:${a.with}` : a.kind === 'act' && ctx.rules.acts.get(a.with) ? actRef(ctx, ctx.rules.acts.get(a.with).a) : undefined;
       return { key: r.key, cost: r.cost, rank: r.rank, n, ref, make: () => atkCard(ctx, a) };
     }
@@ -606,7 +609,9 @@ function slotBar(ctx) {
  */
 function clsBlock(ctx, l, pools, elements) {
   const s = ctx.sheet;
-  if (!l.all.length && !elements.items.length) return null;
+  // свои полосы: кости псионики, безделушки души, астральное тело
+  const bars = [...psiBars(ctx), ...soulBars(ctx), ...astralBars(ctx)];
+  if (!l.all.length && !elements.items.length && !bars.length) return null;
   const field = el('section', 'ft-cls');
   field.dataset.field = 'cls';
   const head = el('div', 'ft-cls-h');
@@ -624,8 +629,7 @@ function clsBlock(ctx, l, pools, elements) {
   // общие запасы (их у героя не больше двух) — одной полоской над плитками: на ней остаток, на плитке — цена тем же знаком.
   // Свой запас одного умения живёт в его плитке
   const strip = el('div', 'ft-cls-gs');
-  // кости псионики стоят своей полосой: она же открывает окно со всеми силами
-  const bars = psiBars(ctx);
+  // полоса своего умения открывает его окно
   head.after(...bars, strip);
   // приёмы стихий: своё место внутри блока; без них место умений — весь блок
   const el4 = elementField(elements, (a) => clsChip(ctx, a));
@@ -649,7 +653,7 @@ function clsBlock(ctx, l, pools, elements) {
   const top = (shown) => {
     el4.fit();
     const uses = [...shown, ...elements.items];
-    strip.replaceChildren(...pools.filter((g) => s.res[g] && !PSI_POOLS.includes(g) && uses.some((x) => x.g === g)).map(poolHead));
+    strip.replaceChildren(...pools.filter((g) => s.res[g] && !BAR_POOLS.includes(g) && uses.some((x) => x.g === g)).map(poolHead));
     strip.hidden = !strip.childElementCount;
     strip.classList.toggle('is-two', strip.childElementCount > 1);
   };
@@ -2306,7 +2310,7 @@ function atkTile(ctx, a) {
     conc: a.kind === 'spell' && !!ctx.rules.spells.get(a.with)?.conc,
     // на враге стоит метка, и этому удару она помогает: флажок, как на самой метке
     flag: flagFor(ctx, a) || undefined,
-    n: a.kind === 'unarmed' ? 'Удар без оружия' : a.n || ctx.rules.spells.get(a.with)?.n || a.with,
+    n: atkName(ctx, a),
     // вторая строка — только урон: сколько костей какого вида (попадание и Сл — в шторке атаки; Алексей 2026-12-14)
     gist: a.away ? `лежит${lie > 1 ? ` ${lie} шт.` : ''}: поднять` : a.recharge && !a.recharge.ready ? `ждёт ${a.recharge.at}–6 на к6` : atkDmg(a) || atkLine(a),
     // нечем наложить (ячеек нужного круга нет) — карточка гаснет; нажатие скажет, что сделать
@@ -2315,7 +2319,7 @@ function atkTile(ctx, a) {
 }
 
 /** Карточка атаки на «Бое»: общая плитка, нажатие открывает атаку. */
-function atkCard(ctx, a) {
+export function atkCard(ctx, a) {
   return tileEl(atkTile(ctx, a), () => atkSheet(ctx, a), a.away ? { cls: 'is-off' } : {});
 }
 
@@ -2395,7 +2399,7 @@ export function atkSheet(ctx, a, mode = {}) {
   const sp = rec ? ctx.sheet.spells.find((/** @type {any} */ x) => x.id === rec.id) : null;
   // провоцированная, подготовленная атака и выпуск подготовленного заклинания — реакцией; вторая рука — бонусным
   const cost = mode.opp || mode.ready || mode.held ? 'reaction' : mode.off ? 'bonus' : atkCost(ctx, a);
-  const name = a.kind === 'unarmed' ? 'Удар без оружия' : a.n || rec?.n || a.with;
+  const name = atkName(ctx, a);
   // оружие можно и метнуть (метательное — по своей дистанции, остальное рукопашное — как подручный предмет);
   // провоцированная атака бывает только рукопашной
   const canThrow = (a.kind === 'weapon' || a.kind === 'act') && !!a.throw && !mode.opp && !a.away;
@@ -3950,6 +3954,7 @@ export function actSheet(ctx, a, note, done) {
     const m = markOf(ctx, a.id);
     if (m) { markSheet(ctx, m); return; }
     if (a.id === VESSEL) { vesselSheet(ctx); return; }
+    if (soulOpen(ctx, a) || astralOpen(ctx, a)) return;
   }
   // одна плитка общего запаса: окно одно, способ выбирают в нём
   const g = done ? null : actGroup(ctx.sheet, ctx.rules, a);

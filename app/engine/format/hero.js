@@ -153,7 +153,7 @@ export function alwaysPrepared(w, cls) {
 
 /**
  * Что выбрать на одном уровне героя.
- * @typedef {{id:string, n:number, from:any, cls?:string, k:number, asi?:boolean}} Due
+ * @typedef {{id:string, n:number, from:any, cls?:string, k:number, asi?:boolean, late?:boolean}} Due
  */
 
 /**
@@ -458,6 +458,7 @@ function walkRaw(hero, rules, r) {
   const answer = (path, d, a) => {
     const f = d.from;
     if (a === undefined) {
+      if (d.late) return [];
       r.add(path, `не выбрано «${d.id}»: нужно ${d.n}`);
       return [];
     }
@@ -673,7 +674,7 @@ function walkRaw(hero, rules, r) {
         owned.push({ f: rec, kind: isFeat ? 'feat' : 'option', id: rec.id, cls: isFeat ? undefined : at.cls, k0: at.k, ch: d.id, ...(at.cls ? { by: at.cls } : {}) });
         for (const c of rec.choose || []) {
           const n = dueCount(c, at.k, at.k, true, at.cls);
-          if (n > 0) queue.push({ id: c.id, n, from: c.from, cls: at.cls, k: at.k });
+          if (n > 0) queue.push({ id: c.id, n, from: c.from, cls: at.cls, k: at.k, ...(c.late ? { late: true } : {}) });
         }
       }
     }
@@ -1114,7 +1115,7 @@ function effActSpells(rules) {
  */
 function state(r, hero, rules, w) {
   const s = hero.state;
-  if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'act', 'death', 'insp', 'form', 'sum', 'sumRoll', 'turn', 'prep', 'prepOpen', 'modes', 'modesOpen', 'surge', 'ride', 'emp', 'book', 'dice', 'foes', 'rays', 'blow', 'shot', 'allies', 'ills'])) return;
+  if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'act', 'death', 'insp', 'form', 'sum', 'sumRoll', 'turn', 'prep', 'prepOpen', 'modes', 'modesOpen', 'surge', 'ride', 'emp', 'book', 'dice', 'foes', 'rays', 'blow', 'shot', 'allies', 'ills', 'souls'])) return;
   // заранее брошенные кости умений (Знамение): {id умения: [числа к20]}
   for (const [k, v] of Object.entries(s.dice || {})) if (!Array.isArray(v) || !v.every((x) => isInt(x) && x >= 1 && x <= 20)) r.add(`state.dice.${k}`, 'ждал список чисел 1–20');
   /** @param {string} p @param {any} hp */
@@ -1212,6 +1213,8 @@ function state(r, hero, rules, w) {
   }
   // болезни по названиям (яд — «Отравленный» с названием в by)
   if (s.ills !== undefined && !(Array.isArray(s.ills) && s.ills.length && new Set(s.ills).size === s.ills.length && s.ills.every((/** @type {any} */ x) => typeof x === 'string' && x.trim() && x.length <= 40))) r.add('state.ills', 'болезни: названия до 40 знаков, без повторов');
+  // чьи души в безделушках (Фантом), по одной строке на безделушку, '' — безымянная
+  if (s.souls !== undefined && !(Array.isArray(s.souls) && s.souls.some(Boolean) && s.souls.every((/** @type {any} */ x) => typeof x === 'string' && x === x.trim() && x.length <= 40))) r.add('state.souls', 'души: имена до 40 знаков, хоть одно не пустое');
   if (s.exh !== undefined && !(isInt(s.exh) && s.exh >= 0 && s.exh <= 6)) r.add('state.exh', 'истощение 0–6');
   // действующее
   /** @param {string} id */
