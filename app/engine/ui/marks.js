@@ -291,12 +291,13 @@ function lookupDmg(t) { return !!damageTexts[t]; }
 /** Какой вид разметки каким правилом объясняется. @type {Record<string, string>} */
 const RULE_OF = { conc: 'conc', adv: 'adv', dis: 'adv', res: 'res', tr: 'reaction', atk: 'attack', save: 'save', ta: 'action', tb: 'action', heal: 'heal', dmg: 'damage', area: 'area', dist: 'range', dur: 'dur', inst: 'inst' };
 
-/** Сделать узел нажимаемым: откроет описание по ссылке. @param {HTMLElement} n @param {string} ref */
-function linkDesc(n, ref) {
-  n.dataset.desc = ref;
+/** Сделать слово нажимаемым: откроет описание по ссылке, у состояния (cond:…) подсказку. @param {HTMLElement} n @param {string} ref */
+export function linkDesc(n, ref) {
+  if (ref.startsWith('cond:')) n.dataset.tip = ref.slice(5); else n.dataset.desc = ref;
   n.classList.add('mk-desc');
   n.setAttribute('role', 'button');
   n.tabIndex = 0;
+  return n;
 }
 
 /** @param {string} k @param {string} v @param {string} txt @param {Opts} o @returns {Node} */
@@ -590,7 +591,7 @@ export function condMark(el) {
 }
 
 /** Что в шторке размечать по мере появления: факты, итоги бросков, строки и подписи. */
-export const LIVE = '.tk-facts dd, .drawer-text, .drawer-foot, .ft-note, .tot-s, .ft-offer span, .ft-card-h, .fd-offer-w, .gr-atk';
+export const LIVE = '.tk-facts dd, .drawer-text, .drawer-foot, .ft-note, .tot-s, .ft-offer .pk-row-t > span, .ft-card-h, .fd-offer .pk-row-t > span, .gr-atk';
 
 /**
  * Следит за коробкой: всё новое по LIVE получает разметку (итог броска появляется уже после открытия шторки).

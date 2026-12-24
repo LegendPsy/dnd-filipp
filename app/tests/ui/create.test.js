@@ -220,11 +220,11 @@ test('создание: покупка очками, бросок один ра�
   assert.equal(await kindOf(page), 'plus', 'полуторная черта спрашивает «+1 к чему»');
   await page.screenshot({ path: join(OUT_DIR, 'create-feat-plus.png') });
 
-  // «Начать заново» стирает только со второго нажатия
+  // «Начать заново» стирает только после вопроса
   await page.locator('.mk-reset').click();
-  assert.match(await page.locator('.mk-reset').textContent() || '', /Точно стереть/);
+  assert.match(await page.locator('.app-notice').innerText(), /Начать заново\?/);
   assert.equal(await kindOf(page), 'plus');
-  await page.locator('.mk-reset').click();
+  await page.locator('.app-notice .ask-yes').click();
   assert.equal(await kindOf(page), 'camp', 'заново — снова с выбора мира');
   assert.deepEqual(errors, []);
   await ctx.close();

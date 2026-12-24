@@ -1,13 +1,13 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/side2.js
-import { el } from './tabs/parts.js';
+import { el, say } from './tabs/parts.js';
 import { fitRolls } from './kit.js';
 import { wholeWords } from './place.js';
 import { markHead } from './marks.js';
 import { footBtn } from './buttons.js';
 import { lineIcon } from './icons.js';
 import { partHead } from './heads.js';
-import { pickRow, rowList } from './rows.js';
+import { helpWindow } from './tabs/help.js';
 const HELP = [
     ['Характеристика', 'Мастер просит проверить силу, ловкость или ум, а подходящего навыка нет.'],
     ['Спасбросок', 'Герой защищается: уворачивается, терпит, не поддаётся.'],
@@ -63,16 +63,17 @@ function fitRows(body) {
     body.style.setProperty('--roll-h', `${Math.max(42, Math.min(h, Math.floor((body.clientHeight - rest - 2) / 13 * 4) / 4))}px`);
 }
 export function helpSheet(show, rows, blocks) {
-    show({
-        title: 'Как читать броски', sub: 'Нажмите плитку, и кубик полетит.',
-        body: (box) => {
-            for (const [n, t] of HELP) {
-                const p = el('p', 's2-say');
-                p.append(el('b', '', `${n}.`), ' ', blocks && n === 'Навык' ? 'Дело, которому учатся. Лежит в блоке той характеристики, от которой считается.' : t);
-                box.append(p);
-            }
-            box.append(rowList(rows.map((r) => pickRow(r.n, r.sub, r.open, { go: true }))));
-        },
+    helpWindow(show, {
+        title: 'Как читать броски', sub: 'справка', lead: 'Нажмите плитку, и кубик полетит.',
+        parts: [
+            ['Что значат плитки', 'характеристика, спасбросок, навык, знаки', (box) => {
+                    for (const [n, t] of HELP) {
+                        box.append(partHead(n));
+                        say(box, blocks && n === 'Навык' ? 'Дело, которому учатся. Лежит в блоке той характеристики, от которой считается.' : t);
+                    }
+                }],
+            ...rows.map((r) => ([r.n, r.sub, { open: r.open }])),
+        ],
     });
 }
 export function fit2(body) {

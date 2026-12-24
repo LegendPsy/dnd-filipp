@@ -29,7 +29,7 @@ import { sayMarked } from './tabs/parts.js';
 import { actsOf } from './drawer.js';
 import { BASIC_TEXT } from './tabs/fight.js';
 import { originOfRef, originOfSrc, originNode, optRec, subRaceName } from './origin.js';
-import { tagEl } from './nums.js';
+import { tagEl, factBox } from './nums.js';
 
 /** @typedef {{title: string, sub?: string, facts?: Array<[string, string]>, text: string, more?: string[], origin?: import('./origin.js').Origin}} Desc */
 
@@ -204,18 +204,7 @@ export function descSheet(ctx, ref, act) {
       act?.(actsOf(box));
       const o = originBox(ctx, d.origin, d.title);
       if (o) box.append(o);
-      if (d.facts?.length) {
-        const dl = document.createElement('dl');
-        dl.className = 'tk-facts';
-        for (const [k, v] of d.facts) {
-          const dt = document.createElement('dt');
-          dt.textContent = k;
-          const dd = document.createElement('dd');
-          dd.textContent = v;
-          dl.append(dt, dd);
-        }
-        box.append(dl);
-      }
+      if (d.facts?.length) box.append(factBox(d.facts));
       sayMarked(box, d.text, { self: ref });
     },
   });
@@ -233,10 +222,19 @@ export function descLink(ctx, label, ref, cls = '') {
     s.textContent = label;
     return s;
   }
-  const b = document.createElement('button');
-  b.type = 'button';
+  return wordLink(label, ref, cls);
+}
+
+/**
+ * Само нажимаемое слово: открывает описание по ссылке, у состояния (cond:…) подсказку. inline — слово внутри другой кнопки.
+ * @param {string} label @param {string} ref @param {string} [cls] @param {boolean} [inline] @returns {HTMLElement}
+ */
+export function wordLink(label, ref, cls = '', inline = false) {
+  const b = document.createElement(inline ? 'span' : 'button');
+  if (b instanceof HTMLButtonElement) b.type = 'button';
+  else { b.setAttribute('role', 'button'); b.tabIndex = 0; }
   b.className = ('desc-link ' + cls).trim();
-  b.dataset.desc = ref;
+  if (ref.startsWith('cond:')) b.dataset.tip = ref.slice(5); else b.dataset.desc = ref;
   b.textContent = label;
   return b;
 }
@@ -251,13 +249,7 @@ export function descLink(ctx, label, ref, cls = '') {
 export function nameNode(label, cls = '', inline = false) {
   const ref = current.get(String(label).trim().toLowerCase());
   if (!ref) return document.createTextNode(label);
-  const b = document.createElement(inline ? 'span' : 'button');
-  if (b instanceof HTMLButtonElement) b.type = 'button';
-  else { b.setAttribute('role', 'button'); b.tabIndex = 0; }
-  b.className = ('desc-link ' + cls).trim();
-  if (ref.startsWith('cond:')) b.dataset.tip = ref.slice(5); else b.dataset.desc = ref;
-  b.textContent = label;
-  return b;
+  return wordLink(label, ref, cls, inline);
 }
 
 /**

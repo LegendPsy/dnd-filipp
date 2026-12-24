@@ -16,18 +16,23 @@
 
 /** Слова кнопки: одна строка или две — [что сделать, пояснение]. @typedef {string | [string, string]} Words */
 
+/** Сменить слова на готовой кнопке. @param {HTMLElement} b @param {Words} label */
+export function setWords(b, label) {
+  const two = Array.isArray(label);
+  b.classList.toggle('go-two', two);
+  if (!two) { b.textContent = label; return; }
+  const [n, sub] = [document.createElement('b'), document.createElement('small')];
+  n.textContent = label[0];
+  sub.textContent = label[1];
+  b.replaceChildren(n, sub);
+}
+
 /** @param {string} cls @param {Words} label @param {(e: MouseEvent) => void} onTap */
 function word(cls, label, onTap) {
   const b = document.createElement('button');
   b.type = 'button';
   b.className = cls;
-  if (Array.isArray(label)) {
-    b.classList.add('go-two');
-    const [n, sub] = [document.createElement('b'), document.createElement('small')];
-    n.textContent = label[0];
-    sub.textContent = label[1];
-    b.append(n, sub);
-  } else b.textContent = label;
+  setWords(b, label);
   b.addEventListener('click', onTap);
   return b;
 }

@@ -7,12 +7,13 @@ import { setPicked, settle, tray } from './picks.js';
 import { tileOf, tileEl } from './tile.js';
 import { descSheet, hasDesc } from './desc.js';
 import { raceOf } from './origin.js';
-import { deedBtn, softBtn, riskBtn } from './kit.js';
+import { deedBtn, riskBtn } from './kit.js';
 import { medal, takeWords } from './level-sign.js';
 import { featRef, stepWords, optionRef } from './level-words.js';
 import { levelerOf } from './level.js';
 import { partHead } from './heads.js';
 import { pickRow, rowList } from './rows.js';
+import { sureAsk } from './ask-box.js';
 const RULES = ([
     { kind: 'opt', k: 'feats', n: 'Черты', s: 'Там, где растут характеристики, вместо +2 можно взять черту.' },
     { kind: 'opt', k: 'multi', n: 'Второй класс', s: 'Новый уровень можно взять в другом классе, если хватает характеристик.' },
@@ -97,44 +98,32 @@ export function pathSheet(ctx, note, o = {}) {
             acts.dataset.acts = '';
             const go = s.lvl < 20 ? takeWords(deedBtn('', () => ctx.level(go === null || go === void 0 ? void 0 : go.querySelector('.lv-m')), 'lv-go'), next) : null;
             if (lv.length > 1)
-                acts.append(...downBtns(ctx, go));
+                acts.append(downBtn(ctx));
             if (go)
                 acts.append(go);
             box.append(acts);
         },
     });
 }
-function downBtns(ctx, go) {
+function downBtn(ctx) {
     const was = ctx.sheet.lvl;
-    let sure = false;
-    const ask = (on) => {
-        sure = on;
-        b.classList.toggle('is-sure', on);
-        b.textContent = on ? 'Точно отменить?' : `Отменить ${was}`;
-        b.setAttribute('aria-label', on ? `Точно отменить ${was} уровень?` : `Отменить ${was} уровень`);
-        keep.hidden = !on;
-        if (go)
-            go.hidden = on;
-    };
-    const keep = softBtn('Оставить', () => ask(false), 'pt-keep');
-    const b = riskBtn('', () => {
-        var _a;
-        if (!sure) {
-            ask(true);
-            return;
-        }
-        const last = ctx.hero.build.lv[ctx.hero.build.lv.length - 1];
-        const r = ctx.play({ t: 'level.down' });
-        if (r.no) {
-            pathSheet(ctx, r.no.n);
-            return;
-        }
-        (_a = ctx.levelKeep) === null || _a === void 0 ? void 0 : _a.call(ctx, last);
-        ctx.redraw();
-        pathSheet(ctx, `${was} уровень отменён. Ваши выборы сохранены: возьмите его снова, и они уже будут стоять.${asideWords(ctx, was)}`);
-    }, 'pt-down');
-    ask(false);
-    return [b, keep];
+    const b = riskBtn(`Отменить ${was}`, () => sureAsk(b, {
+        title: `Отменить ${was} уровень?`, text: 'Всё, что он дал, уйдёт. Ваши выборы сохранятся: возьмёте уровень снова, и они уже будут стоять.', yes: 'Отменить уровень',
+        run: () => {
+            var _a;
+            const last = ctx.hero.build.lv[ctx.hero.build.lv.length - 1];
+            const r = ctx.play({ t: 'level.down' });
+            if (r.no) {
+                pathSheet(ctx, r.no.n);
+                return;
+            }
+            (_a = ctx.levelKeep) === null || _a === void 0 ? void 0 : _a.call(ctx, last);
+            ctx.redraw();
+            pathSheet(ctx, `${was} уровень отменён. Ваши выборы сохранены: возьмите его снова, и они уже будут стоять.${asideWords(ctx, was)}`);
+        },
+    }), 'pt-down');
+    b.setAttribute('aria-label', `Отменить ${was} уровень`);
+    return b;
 }
 function asideWords(ctx, lvl) {
     var _a, _b;

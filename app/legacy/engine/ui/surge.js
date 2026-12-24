@@ -2,7 +2,7 @@
 // Исходник: engine/ui/surge.js
 import { surgeTexts } from '../../texts/ru/features/index.js';
 import { el, say, sayMarked } from './tabs/parts.js';
-import { resFix } from './fix.js';
+import { fixPart, resFixes } from './fix.js';
 import { deedBtn, softBtn } from './kit.js';
 import { tileEl } from './tile.js';
 import { tray, settle } from './picks.js';
@@ -167,7 +167,7 @@ export function surgeSheet(ctx, last) {
             }
             box.append(out);
             if (tides)
-                resFix(ctx, box, 'tides-of-chaos', () => surgeSheet(ctx));
+                fixPart(ctx, box, resFixes(ctx, 'tides-of-chaos'), () => surgeSheet(ctx));
         },
     });
 }

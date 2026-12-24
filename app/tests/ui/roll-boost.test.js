@@ -77,7 +77,7 @@ for (const ph of PHONES.filter((p) => /SE|Pixel/.test(p.name)).slice(0, 2)) {
 test('окно броска: «Отменить бросок» до броска — Поток хаоса не потрачен, броска не было; «После броска» отдельной ячейкой', async () => {
   const { ctx, page, errors } = await open(PHONES[0]);
   await rollFromSide(page, 'insight');
-  assert.match(await page.locator('.tb-after').innerText(), /После броска можно[\s\S]*Волшебное указание[\s\S]*тратит: 1 · Единицы чародейства/);
+  assert.match(await page.locator('.tb-after').innerText(), /После броска можно[\s\S]*Волшебное указание[\s\S]*Единицы чародейства: 1/);
   await page.locator('.tb-item[data-key="act:tides-of-chaos"]').click();
   await page.locator('.tb-apply').click();
   await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY.dice.filter((/** @type {any} */ d) => d.state !== 'out').length === 2, null, { timeout: 5000 });
@@ -116,7 +116,7 @@ test('окно броска: «Мастер сказал» добавляет и
 test('окно броска: «После броска можно» — название нажимается, описание в зоне, слово в нём — ещё шаг, «Назад» по шагу', async () => {
   const { ctx, page, errors } = await open(PHONES[0]);
   await rollFromSide(page, 'insight');
-  const row = page.locator('.tb-after button.tb-after-r', { hasText: 'Волшебное указание' });
+  const row = page.locator('.tb-after .ft-card', { hasText: 'Волшебное указание' });
   await row.click();
   await page.waitForFunction(() => document.querySelector('.tb-desc-n')?.textContent === 'Волшебное указание');
   assert.match(await page.locator('.tb-desc-t').innerText(), /к20|кость|переброс|бросок/i, 'описание умения');
@@ -198,16 +198,16 @@ test('окно броска: волшебник 20 — Мантия архима
   assert.match(await row.innerText(), /Против: заклинания[\s\S]*\?[\s\S]*преимущество/);
   const live = () => page.evaluate(() => /** @type {any} */ (window).APP_TRAY.dice.filter((/** @type {any} */ d) => d.state !== 'out').length);
   assert.equal(await live(), 1);
-  await row.locator('.tb-ask-yes').click();
+  await row.locator('[data-mode="yes"]').click();
   await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY.dice.filter((/** @type {any} */ d) => d.state !== 'out').length === 2, null, { timeout: 5000 });
   const on = page.locator('.tb-ask.is-yes');
   assert.match(await on.innerText(), /Мантия архимага/);
-  assert.equal(await page.locator('.r2-layer .mode-sw-b.is-on').getAttribute('data-mode'), '1', 'горит «Преимущество»');
+  assert.equal(await page.locator('.r2-layer .mode-sw-b.is-on[aria-pressed]').getAttribute('data-mode'), '1', 'горит «Преимущество»');
   // «Нет» снимает: снова один к20
-  await on.locator('.tb-ask-no').click();
+  await on.locator('[data-mode="no"]').click();
   await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY.dice.filter((/** @type {any} */ d) => d.state !== 'out').length === 1, null, { timeout: 5000 });
   // «Нет» на вопрос без ответа — строка уходит, бросок не меняется
-  await page.locator('.tb-ask').filter({ hasText: 'Мантия архимага' }).locator('.tb-ask-no').click();
+  await page.locator('.tb-ask').filter({ hasText: 'Мантия архимага' }).locator('[data-mode="no"]').click();
   assert.equal(await page.locator('.tb-ask').filter({ hasText: 'Мантия архимага' }).count(), 0);
   assert.deepEqual(errors, []);
   await ctx.close();

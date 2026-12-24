@@ -21,11 +21,7 @@
 .bag.b2 { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; max-width: none; }
 .b2-top, .b2-find { flex: none; display: flex; gap: 6px; }
 .b2-find > .b2-add { flex: 0 0 116px; margin: 0; }
-.sheet .b2-cell {
-  box-sizing: border-box; min-width: 0; min-height: 44px; margin: 0; padding: 3px 10px; display: flex; align-items: center; gap: 3px 12px;
-  border: var(--frame, 1px solid rgba(239, 231, 216, .16)); border-radius: 8px; background: var(--card-bg); color: var(--c-ink); text-align: left; font: 400 13px/1.15 var(--f-text);
-}
-.sheet .b2-money { flex: 1 1 auto; flex-wrap: wrap; }
+.b2-top > .purse { flex: 1 1 auto; }
 .sheet .b2-load { flex: 0 0 auto; min-width: 128px; }
 
 /* лист вещей и закладки */
@@ -44,14 +40,8 @@
 /* зона «изменить» 44 точки: высота ей отдана над заголовком, плиток она не накрывает */
 .sheet .m2-sec:has(.b2-edit) { padding-top: 17px; }
 .b2-say { margin: 22px 8px; text-align: center; font: 400 15px/1.4 var(--f-text); color: var(--c-ink-soft); }
-.sheet .b2-comp {
-  appearance: none; box-sizing: border-box; width: 100%; min-height: 44px; margin: 0 0 8px; padding: 4px 12px; display: flex; align-items: center; gap: 9px; border: 0; border-radius: 999px;
-  background: color-mix(in srgb, var(--c-warn) 12%, transparent); color: var(--c-ink); text-align: left; font: 400 12px/1.2 var(--f-text);
-}
-.b2-comp-ic { flex: none; width: 18px; height: 18px; color: var(--c-warn); }
-.b2-comp-t { flex: 1; min-width: 0; display: grid; gap: 1px; }
-.b2-comp-t b { font: 500 13px/1.15 var(--f-text); }
-.b2-comp-t span { color: var(--c-ink-soft); }
+html:root body .pk-row.b2-comp { margin-bottom: 8px; }
+.b2-comp-ic { width: 18px; height: 18px; color: var(--c-warn); }
 /* вещь, которую переносят, едет поверх соседей и отбрасывает на них тень; легла — тени нет */
 .sheet .b2-it.is-carried { z-index: 2; box-shadow: 0 8px 14px rgba(0, 0, 0, .45); }
 

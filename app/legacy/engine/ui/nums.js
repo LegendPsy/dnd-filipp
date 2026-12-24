@@ -34,6 +34,24 @@ export function numTile(o, onTap, cls) {
         b.append(typeof o.note === 'string' ? node('small', 'num-s', o.note) : o.note);
     return b;
 }
+export function addFact(dl, k, v) {
+    if (!v)
+        return;
+    const dd = node('dd', '');
+    dd.append(v);
+    dl.append(node('dt', '', k), dd);
+}
+export function factBox(list = []) {
+    const dl = node('dl', 'tk-facts');
+    for (const [k, v] of list)
+        addFact(dl, k, v);
+    return dl;
+}
+export function numTop(o, from) {
+    const b = node('div', 'num-top');
+    b.append(numTile(o, null), node('p', 'num-from', from));
+    return b;
+}
 export function stepNum(from, to, up = true) {
     const v = node('span', 'num-step' + (from.length + to.length > 8 ? ' is-long' : ''));
     if (from)
@@ -45,11 +63,14 @@ export function barPlate(o, onTap, cls) {
     const b = box('bar-p' + (o.hp ? ' is-hp' : '') + (o.over ? ' is-over' : '') + and(cls), onTap);
     const t = node('span', 'bar-t');
     t.append(node('small', 'bar-l', o.n), node('b', 'bar-n', o.v), node('small', 'bar-of', `из ${o.of}`));
-    const bar = node('span', 'bar-b'), fill = node('i', '');
-    fill.style.width = `${Math.max(0, Math.min(100, o.part * 100))}%`;
-    bar.append(fill);
-    b.append(t, bar);
+    b.append(t, barLine(o.part));
     return b;
+}
+export function barLine(part, cls) {
+    const bar = node('span', 'bar-b' + and(cls)), fill = node('i', '');
+    fill.style.width = `${Math.max(0, Math.min(100, part * 100))}%`;
+    bar.append(fill);
+    return bar;
 }
 export function tagPlate(cap, onTap, o = {}) {
     const b = box('tag-p' + (o.empty ? ' is-empty' : '') + and(o.cls), (e) => { if (!(e.target instanceof Element && e.target.closest('.tag.is-tap')))

@@ -343,7 +343,7 @@ test('версия 2.0: вопрос у кнопки — «Наложить» н
     const cs = getComputedStyle(b);
     const r = b.getBoundingClientRect();
     const card = /** @type {Element} */ (b.closest('.app-notice-card')).getBoundingClientRect();
-    return { t: b.textContent || '', quiet: b.classList.contains('go-soft'), bg: cs.backgroundImage + cs.backgroundColor, h: r.height, w: r.width, mid: Math.abs(r.left + r.width / 2 - (card.left + card.width / 2)), cardW: card.width };
+    return { t: b.textContent || '', quiet: b.classList.contains('go-soft'), bg: cs.backgroundImage + cs.backgroundColor, h: r.height, w: r.width, x: r.left + r.width / 2 - (card.left + card.width / 2), y: r.top + r.height / 2, cardW: card.width };
   }));
   const main = btns.find((b) => !b.quiet);
   const quiet = btns.find((b) => b.quiet);
@@ -353,7 +353,9 @@ test('версия 2.0: вопрос у кнопки — «Наложить» н
     assert.ok(b.h >= 44, `«${b.t}» нажимается пальцем`);
   }
   assert.match(main.bg, /74, 176, 136/, 'дело — нефрит, как «Использовать»');
-  assert.ok(main.w < main.cardW * 0.75 && main.mid <= 1.5, `дело компактное и по центру (${JSON.stringify(main)})`);
+  // ответы рядом (каталог, ОК-12): слева тихая, справа дело, вся пара по центру окошка
+  assert.ok(main.w < main.cardW * 0.75 && quiet.x < main.x && Math.abs(quiet.y - main.y) <= 1, `дело компактное, справа от отказа (${JSON.stringify([quiet, main])})`);
+  assert.ok(Math.abs((quiet.x - quiet.w / 2 + main.x + main.w / 2) / 2) <= 1.5, `пара по центру (${JSON.stringify([quiet, main])})`);
   // отказ: окошко смыкается к своей середине за то же время, что карточка
   const off = await page.evaluate(() => {
     const c = /** @type {HTMLElement} */ (document.querySelector('.app-notice.is-on .app-notice-card'));

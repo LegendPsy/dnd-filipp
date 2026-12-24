@@ -1,18 +1,22 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/buttons.js
+export function setWords(b, label) {
+    const two = Array.isArray(label);
+    b.classList.toggle('go-two', two);
+    if (!two) {
+        b.textContent = label;
+        return;
+    }
+    const [n, sub] = [document.createElement('b'), document.createElement('small')];
+    n.textContent = label[0];
+    sub.textContent = label[1];
+    b.replaceChildren(n, sub);
+}
 function word(cls, label, onTap) {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = cls;
-    if (Array.isArray(label)) {
-        b.classList.add('go-two');
-        const [n, sub] = [document.createElement('b'), document.createElement('small')];
-        n.textContent = label[0];
-        sub.textContent = label[1];
-        b.append(n, sub);
-    }
-    else
-        b.textContent = label;
+    setWords(b, label);
     b.addEventListener('click', onTap);
     return b;
 }

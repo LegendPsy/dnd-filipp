@@ -2,6 +2,7 @@
 // Исходник: engine/ui/fields.js
 import { el } from './tabs/parts.js';
 import { lineIcon } from './icons.js';
+import { workRow } from './rows.js';
 function dress(f, o) {
     if (o.hint)
         f.placeholder = o.hint;
@@ -61,4 +62,7 @@ export function stepRow(steps, v, o = {}) {
     }
     row.append(side(steps.slice(0, half)), mid, side(steps.slice(half)));
     return row;
+}
+export function stepLine(n, steps, v, cls) {
+    return workRow(n, '', [steps[0], el('b', 'step-v', v), steps[1]], 'is-step' + (cls ? ' ' + cls : ''));
 }

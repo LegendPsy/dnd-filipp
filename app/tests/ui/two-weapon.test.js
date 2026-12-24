@@ -45,6 +45,7 @@ test('два кинжала: стопка делится на две руки, �
   // кинжал из стопки в основную руку; второй кинжал остаётся в сумке и берётся во вторую
   await page.click('[data-hand="main"]');
   await page.click('.gr-pick-r[data-uid="t3"]');
+  await page.click('.pk-go');
   await page.waitForSelector('.gr-held[data-uid="t3"]');
   await close();
   await page.click('[data-hand="off"]');
@@ -52,6 +53,7 @@ test('два кинжала: стопка делится на две руки, �
   const rest = await page.$$eval('.gr-pick-r', (els) => els.map((e) => /** @type {HTMLElement} */ (e)).find((e) => e.dataset.uid !== 't3' && /Кинжал/.test(e.textContent || ''))?.dataset.uid);
   assert.ok(rest && rest !== 't3', 'второй кинжал — отдельной строкой');
   await page.click(`.gr-pick-r[data-uid="${rest}"]`);
+  await page.click('.pk-go');
   await page.waitForSelector(`.gr-held[data-uid="${rest}"]`);
   assert.match(await page.textContent('.gr-twf') || '', /бонусным действием/);
   await close();

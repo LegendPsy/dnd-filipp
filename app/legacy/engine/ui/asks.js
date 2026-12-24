@@ -2,7 +2,7 @@
 // Исходник: engine/ui/asks.js
 import { el, say } from './tabs/parts.js';
 import { stepBtn, deedBtn, softBtn } from './kit.js';
-import { notice } from './tabs/fight.js';
+import { notice } from './ask-box.js';
 import { compWords, compPlan, buyComp, putComp, rowName } from './tabs/bag.js';
 import { tileEl, tileOf, wayTile } from './tile.js';
 import { pickList, setPicked, tray, settle } from './picks.js';

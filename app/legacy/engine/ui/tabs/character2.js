@@ -9,12 +9,12 @@ import { shortStock } from '../../../texts/ru/short-names.js';
 import { resLook, resPipsEl, leftOf } from '../res.js';
 import { nameNode, fromLine, nameTag } from '../desc.js';
 import { formNow } from '../form.js';
-import { resFix } from '../fix.js';
+import { stockWindow, resFixes } from '../fix.js';
 import { inspSheet } from '../insp.js';
 import { surgeSheet, hasSurge } from '../surge.js';
 import { derive, PACT_RES } from '../../core/derive.js';
 import { actName, backWords } from './fight.js';
-import { vitList, abilityList, quietList, defGroups, defTag, defName, profGroups, magSheet, defSheet, profsSheet, resSheet, resList, } from './character.js';
+import { numSheet, vitList, abilityList, quietList, defGroups, defTag, defName, profGroups, magSheet, defSheet, profsSheet, resSheet, resList, } from './character.js';
 import { restSheet } from '../rest.js';
 import { numTile, tagPlate, tagEl } from '../nums.js';
 import { partHead } from '../heads.js';
@@ -36,7 +36,7 @@ export function mountCharacter2(pane, ctx) {
     const quiet = quietList(ctx);
     const pas = el('div', 'p2-grid p2-pas');
     for (const q of quiet.filter((x) => x.kind === 'pas')) {
-        pas.append(cell(ctx, calm, { k: q.id, n: q.n, v: q.v, open: (more) => ctx.drawer.show({ title: q.title, sub: q.v, body: (b) => { say(b, q.text); more === null || more === void 0 ? void 0 : more(b); } }) }));
+        pas.append(cell(ctx, calm, { k: q.id, n: q.n, v: q.v, open: (more) => numSheet(ctx, { title: q.title, tile: { n: q.n, v: q.v }, from: q.from || '', text: q.text, more }) }));
     }
     const cap = partHead('Без броска', { s: true });
     top.append(abs, vit, cap, pas);
@@ -213,7 +213,7 @@ export function stockList(ctx) {
     var _a, _b, _c, _d;
     const s = ctx.sheet;
     const out = [];
-    const base = resList(s, ctx.hero);
+    const base = resList(ctx);
     for (const r of base.filter((x) => x.id.startsWith('hd')))
         out.push({ id: r.id, n: `Кости хитов к${r.id.slice(2)}`, left: r.left, max: r.max, open: (c = ctx) => resSheet(c, r.id) });
     const insp = base.find((x) => x.id === 'insp');
@@ -245,15 +245,15 @@ function stockSheet(ctx, id) {
     const r = (_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a[id];
     if (!r)
         return;
-    ctx.drawer.show({
+    stockWindow(ctx, {
         title: r.n || ((_b = r.src) === null || _b === void 0 ? void 0 : _b.n) || 'Запас', sub: leftOf(r.left, r.max),
         body: (box) => {
             say(box, `${backWords(r)} Тратится умениями: они на вкладке «Бой» и в правой шторке (проведите пальцем влево).`.trim());
             const f = fromLine(ctx, r.src ? [r.src] : []);
             if (f)
                 box.append(f);
-            resFix(ctx, box, id, () => stockSheet(ctx, id));
         },
+        fix: resFixes(ctx, id), again: () => stockSheet(ctx, id),
     });
 }
 function stockCell(r, onTap) {

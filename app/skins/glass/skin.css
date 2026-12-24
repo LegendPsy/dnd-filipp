@@ -71,8 +71,6 @@
 .skin-glass .talk .tk-eye { background: transparent; }
 .skin-glass .talk .tk-dc { background: none; box-shadow: none; }
 .skin-glass .talk .tk-sp { background: none; box-shadow: none; }
-.skin-glass .ft-head .ch-pic .ft-ac { box-shadow: none; }
-.skin-glass .fight .ft-hp { background: none !important; box-shadow: none !important; }
 .skin-glass button.tk-slots { background: none !important; box-shadow: none !important; }
 .skin-glass .fd-face { box-shadow: none; }
 .skin-glass .fd-medal.is-on .fd-face { box-shadow: none; }
@@ -81,17 +79,17 @@
 /* значки: у кого есть линейный слой, рисованный прячется */
 .skin-glass svg.has-line .ic-art { display: none; }
 /* плашка: стекло, рамка, скругление */
-.skin-glass .card, .skin-glass .tile, .skin-glass .chip {
+.skin-glass .card, .skin-glass .tile {
   border: 0; background: var(--card-bg); box-shadow: var(--card-shadow); border-radius: var(--r-card);
 }
 /* тихая кнопка остаётся тихой: без этого правило выше красило её фон, а слова оставались цвета текста и не читались */
 /* монета: круг, фиолетовое стекло, латунный ободок, число с засечками */
-.skin-glass .ab-score, .skin-glass .talk .tk-row-v, .skin-glass .fd-atk-hit {
+.skin-glass .ab-score, .skin-glass .talk .tk-row-v {
   border-radius: 50%; background: var(--coin-bg); box-shadow: var(--coin-ring);
   color: var(--c-accent); font-family: var(--f-num); font-weight: 600;
 }
 /* щит «Класс доспеха»: форма щита кодом, латунная рамка */
-.skin-glass .ch-pic .vit-ac, .skin-glass .ft-head .ch-pic .ft-ac, .skin-glass .fd-ac {
+.skin-glass .ch-pic .vit-ac, .skin-glass .fd-ac {
   border: 0;
   border-radius: 10px 10px 50% 50% / 10px 10px 42% 42%;
   background: linear-gradient(180deg, #3a3249, #262130);
@@ -99,15 +97,15 @@
   color: var(--c-ink);
 }
 .skin-glass .ch-pic .vit-ac { bottom: -4px; }
-.skin-glass .ch-pic .vit-ac .tile-l, .skin-glass .ft-head .ft-ac .tile-l { color: var(--c-ink-soft); }
-.skin-glass .ch-pic .vit-ac .tile-v b, .skin-glass .ft-head .ft-ac .tile-v b, .skin-glass .fd-ac { color: var(--c-accent); font-family: var(--f-num); }
+.skin-glass .ch-pic .vit-ac .tile-l { color: var(--c-ink-soft); }
+.skin-glass .ch-pic .vit-ac .tile-v b, .skin-glass .fd-ac { color: var(--c-accent); font-family: var(--f-num); }
 /* сердце хитов: маска-сердце (ниже), цвет стенда */
-.skin-glass .hp-seal, .skin-glass .ft-heart { background: #e7a29a; -webkit-mask-size: 78% auto; mask-size: 78% auto; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; }
+.skin-glass .hp-seal { background: #e7a29a; -webkit-mask-size: 78% auto; mask-size: 78% auto; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; }
 /* полоса хитов: тонкое стекло, заливка тёплая */
 .skin-glass .hp-bar, .skin-glass .fd-hp { background: var(--hp-track); box-shadow: inset 0 0 0 1px rgba(239, 231, 216, .14); border-radius: 99px; overflow: hidden; }
 .skin-glass .hp-fill, .skin-glass .fd-hp-fill { background: var(--c-hp); border-radius: 99px; }
-.skin-glass .vit-hp .tile-v, .skin-glass .ft-hp .tile-v, .skin-glass .fd-hp-t { color: var(--c-ink); text-shadow: 0 1px 2px rgba(0, 0, 0, .7); }
-.skin-glass .vit-hp .tile-v b, .skin-glass .ft-hp .tile-v b { color: #fff4e4; font-family: var(--f-num); }
+.skin-glass .vit-hp .tile-v, .skin-glass .fd-hp-t { color: var(--c-ink); text-shadow: 0 1px 2px rgba(0, 0, 0, .7); }
+.skin-glass .vit-hp .tile-v b { color: #fff4e4; font-family: var(--f-num); }
 /* линейные значки-маски: цвет текста, размер по месту */
 .skin-glass .bg-ic, .skin-glass .ab-pic {
   border: 0; background: var(--c-icon); opacity: .85;
@@ -141,8 +139,6 @@
 .skin-glass .char .ab-skl .prof, .skin-glass .ab-save .prof { background: transparent; box-shadow: inset 0 0 0 1px rgba(239, 231, 216, .3); }
 .skin-glass .char .ab-skl.is-prof .prof, .skin-glass .ab-save .prof { background: var(--c-accent); box-shadow: none; }
 
-.skin-glass .char .chip-v { color: var(--c-accent); }
-
 /* ── «Общение» ── */
 .skin-glass .talk .tk-row, .skin-glass .talk .tk-pas, .skin-glass .talk .tk-magic, .skin-glass .talk .tk-feats, .skin-glass .talk .tk-about, .skin-glass .talk .tk-f { background: var(--card-bg); box-shadow: var(--card-shadow); border-radius: 10px; }
 .skin-glass .talk .tk-row .prof { background: transparent; }
@@ -156,7 +152,6 @@
 .skin-glass .ft-head .ft-undo, .skin-glass .hero-top .ft-undo, .skin-glass .ft-head .ft-help, .skin-glass .hero-top .ft-help, .skin-glass .hero-top .ft-gear { border-radius: 50%; background: rgba(233, 189, 108, .12); border: 1.5px solid #e9bd6c; box-shadow: 0 0 10px rgba(233, 189, 108, .3); color: #f6ce80 !important; }
 .skin-glass .ft-head .ft-help b, .skin-glass .hero-top .ft-help b { color: #f6ce80; font: 700 17px/1 var(--f-num); }
 .skin-glass .ft-head .ft-undo.is-quiet, .skin-glass .hero-top .ft-undo.is-quiet { opacity: .3; box-shadow: none; }
-.skin-glass .fight .ft-hp { background: none !important; box-shadow: none !important; }
 .skin-glass .fight .ft-turn, .skin-glass .fight .ft-help { background: var(--card-bg); box-shadow: var(--card-shadow); border-radius: 12px; }
 .skin-glass .fight .ft-turn.is-idle .ft-turn-n { color: var(--c-accent); }
 /* монеты хода: круг стекла; потраченная — тёмная, знак гаснет */
@@ -179,7 +174,6 @@
 .skin-glass .fd-medal.is-down { opacity: .55; }
 .skin-glass .fd-medal.is-down .fd-face::before { background: none; }
 .skin-glass .fd-add .fd-face { background: none; box-shadow: none; border: 1.5px dashed rgba(239, 231, 216, .3); }
-.skin-glass .fd-atk, .skin-glass .fd-offer { background: var(--card-bg); box-shadow: var(--card-shadow); border-radius: 10px; }
 .skin-glass .bg-cn-ic { border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25), inset 0 -2px 3px rgba(0, 0, 0, .35); }
 .skin-glass .bg-cn-gp .bg-cn-ic { background: radial-gradient(circle at 35% 30%, #f6dc9a, #b98a38 75%); }
 .skin-glass .bg-cn-sp .bg-cn-ic { background: radial-gradient(circle at 35% 30%, #eef0f4, #8e95a3 75%); }
@@ -242,7 +236,7 @@
 .skin-glass .ab-pic-int { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 6c3-1.5 6-1.5 8.5.5v13c-2.5-2-5.5-2-8.5-.5zM20.5 6c-3-1.5-6-1.5-8.5.5v13c2.5-2 5.5-2 8.5-.5z'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 6c3-1.5 6-1.5 8.5.5v13c-2.5-2-5.5-2-8.5-.5zM20.5 6c-3-1.5-6-1.5-8.5.5v13c2.5-2 5.5-2 8.5-.5z'/%3E%3C/svg%3E"); }
 .skin-glass .ab-pic-wis { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 6.5c-3.5-3.5-8.5-1.5-8.5 3 0 5 5 9 8.5 11 3.5-2 8.5-6 8.5-11 0-4.5-5-6.5-8.5-3z'/%3E%3Ccircle cx='9' cy='10.5' r='1.6'/%3E%3Ccircle cx='15' cy='10.5' r='1.6'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 6.5c-3.5-3.5-8.5-1.5-8.5 3 0 5 5 9 8.5 11 3.5-2 8.5-6 8.5-11 0-4.5-5-6.5-8.5-3z'/%3E%3Ccircle cx='9' cy='10.5' r='1.6'/%3E%3Ccircle cx='15' cy='10.5' r='1.6'/%3E%3C/svg%3E"); }
 .skin-glass .ab-pic-cha { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 5.5h7v6a3.5 3.5 0 0 1-7 0zM12.5 9.5h7v5a3.5 3.5 0 0 1-7 0z'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 5.5h7v6a3.5 3.5 0 0 1-7 0zM12.5 9.5h7v5a3.5 3.5 0 0 1-7 0z'/%3E%3C/svg%3E"); }
-.skin-glass .hp-seal, .skin-glass .ft-heart { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20.5s-7.5-4.6-9.3-9.4C1.4 7.6 3.6 4 7.1 4c2 0 3.6 1.1 4.9 2.9C13.3 5.1 14.9 4 16.9 4c3.5 0 5.7 3.6 4.4 7.1-1.8 4.8-9.3 9.4-9.3 9.4z' fill='black'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20.5s-7.5-4.6-9.3-9.4C1.4 7.6 3.6 4 7.1 4c2 0 3.6 1.1 4.9 2.9C13.3 5.1 14.9 4 16.9 4c3.5 0 5.7 3.6 4.4 7.1-1.8 4.8-9.3 9.4-9.3 9.4z' fill='black'/%3E%3C/svg%3E"); }
+.skin-glass .hp-seal { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20.5s-7.5-4.6-9.3-9.4C1.4 7.6 3.6 4 7.1 4c2 0 3.6 1.1 4.9 2.9C13.3 5.1 14.9 4 16.9 4c3.5 0 5.7 3.6 4.4 7.1-1.8 4.8-9.3 9.4-9.3 9.4z' fill='black'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20.5s-7.5-4.6-9.3-9.4C1.4 7.6 3.6 4 7.1 4c2 0 3.6 1.1 4.9 2.9C13.3 5.1 14.9 4 16.9 4c3.5 0 5.7 3.6 4.4 7.1-1.8 4.8-9.3 9.4-9.3 9.4z' fill='black'/%3E%3C/svg%3E"); }
 
 /* бой идёт: вкладка «Бой» ровно красная, открыта она или нет */
 .skin-glass .tabbar .tab.is-war, .skin-glass .tabbar .tab.is-war.is-on { background: linear-gradient(180deg, rgba(206, 64, 44, .62), rgba(128, 30, 22, .5)); box-shadow: inset 0 0 0 1.5px rgba(255, 146, 116, .85); color: #ffe1d2; }

@@ -12,8 +12,9 @@ import { classGlyph } from './class-signs.js';
 import { askFresh } from '../shell/fresh.js';
 import { goldLink, goldBtn, softBtn, closeBtn } from './buttons.js';
 import { partHead } from './heads.js';
-import { pickRow } from './rows.js';
+import { pickRow, facePic } from './rows.js';
 import { textField } from './fields.js';
+import { sureAsk } from './ask-box.js';
 
 /** Ключ черновика создания на телефоне (общий с экраном создания). */
 export const DRAFT_KEY = 'app-create-draft';
@@ -153,35 +154,6 @@ function freshRow() {
   return row;
 }
 
-/** Ссылка-кнопка с отдачей под пальцем. @param {string} cls @param {string} text @param {string} href */
-function link(cls, text, href) {
-  const a = document.createElement('a');
-  a.className = cls;
-  a.textContent = text;
-  a.href = href;
-  a.dataset.press = '';
-  return a;
-}
-
-/**
- * Медальон: портрет героя или знак его класса (нет класса — первая буква имени).
- * @param {string | undefined} face @param {string} cls @param {string} name
- */
-function medal(face, cls, name) {
-  const pic = document.createElement('span');
-  pic.className = 'home-pic';
-  if (typeof face === 'string' && face) {
-    const img = document.createElement('img');
-    img.src = face;
-    img.alt = '';
-    pic.append(img);
-  } else if (classGlyph(cls)) {
-    pic.classList.add('is-sign');
-    pic.innerHTML = classGlyph(cls); // знаки классов — свои данные (class-signs.js), не текст игрока
-  } else pic.textContent = name.trim().charAt(0).toUpperCase();
-  return pic;
-}
-
 /**
  * Строка героя: медальон, имя, «уровень · класс»; del — удалить с телефона и сервера (крестик, второе нажатие удаляет).
  * @param {{href: string, name: string, line: string, face?: string, cls: string, test?: boolean, del?: () => Promise<void>}} o
@@ -189,7 +161,7 @@ function medal(face, cls, name) {
 function heroRow(o) {
   const row = document.createElement('div');
   row.className = 'home-row' + (o.test ? ' is-test' : '');
-  const a = pickRow(o.name, o.line, null, { href: o.href, pic: medal(o.face, o.cls, o.name), cls: 'home-hero' });
+  const a = pickRow(o.name, o.line, null, { href: o.href, pic: facePic(o.face, o.name, classGlyph(o.cls)), cls: 'home-hero' });
   a.setAttribute('aria-label', [o.name, o.line].filter(Boolean).join(', '));
   row.append(a);
   if (o.del) {
@@ -198,18 +170,11 @@ function heroRow(o) {
     del.className = 'home-del';
     del.setAttribute('aria-label', `Удалить героя ${o.name}`.trim());
     del.dataset.press = '';
-    let armed = false;
     const go = o.del;
-    del.addEventListener('click', async () => {
-      if (!armed) {
-        armed = true;
-        row.classList.add('is-armed');
-        del.textContent = 'Удалить?';
-        return;
-      }
-      del.disabled = true;
-      await go();
-    });
+    del.addEventListener('click', () => sureAsk(del, {
+      title: 'Удалить героя?', sub: o.name, text: 'Герой пропадёт с этого телефона, вернуть его будет нельзя.', yes: 'Удалить',
+      run: () => { del.disabled = true; go(); },
+    }));
     row.append(del);
   }
   return row;

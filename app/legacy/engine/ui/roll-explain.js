@@ -1,5 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/roll-explain.js
+import { rollInfo, modParts } from '../core/rolls.js';
 const D20 = new Set(['attack', 'save', 'check', 'skill', 'init', 'conc', 'death']);
 const signed = (v) => (v < 0 ? `−${-v}` : `+${v}`);
 const list = (l) => ((l === null || l === void 0 ? void 0 : l.length) ? l.join(', ') : '');
@@ -139,39 +140,41 @@ function addLines(e, base, many) {
         out.push(low);
     return out;
 }
-export function explainTap(ctx, node, e) {
+export function fromRoll(sheet, q, v) {
+    const info = rollInfo(sheet, q);
+    const parts = modParts(sheet, q, info);
+    const words = parts.map((x) => x.n.replace(/^модификатор /, 'прибавка ') + (parts.length > 1 ? ` ${signed(x.v)}` : '')).join(', ');
+    return `Откуда ${signed(v !== null && v !== void 0 ? v : info.mod)}: ${words || 'ничего не прибавляет'}`;
+}
+export const abilityFrom = (v, m) => `Откуда ${signed(m)}: (${v} − 10) ÷ 2, с округлением вниз`;
+export function explainTap(_ctx, node, e) {
     const lines = explainRoll(e);
-    if (!lines.length || !(ctx === null || ctx === void 0 ? void 0 : ctx.drawer))
+    if (!lines.length)
         return node;
     node.classList.add('desc-link', 'roll-why');
     node.setAttribute('role', 'button');
+    node.setAttribute('aria-expanded', 'false');
     node.tabIndex = 0;
     node.title = 'Откуда число';
+    let box = null;
     const open = (ev) => {
         ev.stopPropagation();
         ev.preventDefault();
-        const spec = {
-            title: 'Откуда число', sub: `итог ${e.total}`,
-            body: (box) => {
-                const w = document.createElement('div');
-                w.className = 'roll-why-box';
-                const big = document.createElement('b');
-                big.className = 'roll-why-v';
-                big.textContent = String(e.total);
-                w.append(big);
-                for (const t of lines) {
-                    const p = document.createElement('p');
-                    p.className = t.startsWith('Итого') ? 'roll-why-l is-total' : 'roll-why-l';
-                    p.textContent = t;
-                    w.append(p);
-                }
-                box.append(w);
-            },
-        };
-        if (ctx.drawer.open && ctx.drawer.push)
-            ctx.drawer.push(spec);
-        else
-            ctx.drawer.show(spec);
+        if (box === null || box === void 0 ? void 0 : box.isConnected) {
+            box.remove();
+            node.setAttribute('aria-expanded', 'false');
+            return;
+        }
+        box = document.createElement('div');
+        box.className = 'roll-why-box';
+        for (const t of lines) {
+            const p = document.createElement('p');
+            p.className = t.startsWith('Итого') ? 'roll-why-l is-total' : 'roll-why-l';
+            p.textContent = t;
+            box.append(p);
+        }
+        (node.closest('.roll, .tot') || node).after(box);
+        node.setAttribute('aria-expanded', 'true');
     };
     node.addEventListener('click', open);
     node.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ')

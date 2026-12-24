@@ -1,5 +1,5 @@
 // Вдохновение на стенде (волна 1): тестовый чародей, у мастера правило «переброс любого кубика».
-//  — «Мастер дал вдохновение» → бросок → в шторке вдохновения бросок из журнала → переброс, вдохновение ушло;
+//  — «+» (мастер дал) → бросок → в шторке вдохновения бросок из журнала → переброс, вдохновение ушло;
 //  — по книге (правило выключено): «С вдохновением» → следующая проверка с преимуществом, вдохновение ушло.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -54,7 +54,7 @@ test('правило мастера: вдохновение перебрасыв
   await waitReady(page);
   await page.click('.p2-st[data-res="insp"]');
   await drawer(page, 'Вдохновение');
-  await page.click('.drawer .go:has-text("Мастер дал вдохновение")');
+  await page.locator('.drawer .fx-row .k-step').last().click();
   await drawer(page, 'Вдохновение');
   assert.match(await page.locator('.drawer-sub').textContent() || '', /есть/);
   await page.click('.drawer-close');
@@ -86,7 +86,7 @@ test('по книге: «С вдохновением» — следующая п
   await page.waitForTimeout(350);
   await page.click('.p2-st[data-res="insp"]');
   await drawer(page, 'Вдохновение');
-  await page.click('.drawer .go:has-text("Мастер дал вдохновение")');
+  await page.locator('.drawer .fx-row .k-step').last().click();
   await drawer(page, 'Вдохновение');
   await page.click('.gr-rule:has-text("С вдохновением")');
   await drawer(page, 'Вдохновение');

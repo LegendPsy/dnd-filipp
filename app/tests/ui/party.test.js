@@ -130,6 +130,7 @@ test('партия: «Взять себе» — зелье уходит из з�
   await swipe(page, 330, 80);
   await page.locator('.party-add').click();
   await page.locator('.drawer .party-pick-b', { hasText: 'Зелье лечения' }).first().click();
+  await page.locator('.drawer .pk-go').click();
   await page.waitForFunction(() => /· 3/.test(/** @type {any} */ (document.querySelector('.party-stock [data-k="potion-of-healing"]'))?.textContent));
   assert.deepEqual(errors, []);
   await ctx.close();

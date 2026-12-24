@@ -48,6 +48,7 @@ for (const phone of [PHONES[0], PHONES[1]]) {
     await page.waitForSelector('.drawer-layer.is-open');
     const uid = await page.$eval('.gr-pick-r >> text=огненных шаров', (e) => /** @type {HTMLElement} */ (e.closest('.gr-pick-r')).dataset.uid);
     await page.click(`.gr-pick-r[data-uid="${uid}"]`);
+    await page.click('.pk-go');
     await page.waitForSelector(`.gr-held[data-uid="${uid}"]`);
     await closeDrawer(page);
     await openTab(page, 'bag');

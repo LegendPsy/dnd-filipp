@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
 import { launch, watchErrors, waitReady } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
-import { badTouch, scanTouch } from '../helpers/touch.js';
+import { badTouch, scanTouch, SCAN } from '../helpers/touch.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
@@ -120,7 +120,7 @@ test('проверка ловит мелкий текст и тесную кно
   await page.setContent(`<p style="font-size:9px">мелко</p>
     <button id="a" style="width:30px;height:30px;margin:60px">а</button>
     <button id="b" style="position:relative;width:30px;height:30px;margin:60px">б<span style="position:absolute;inset:-10px"></span></button>`);
-  const bad = await page.evaluate(scanTouch, { minFont: 11, minTap: 44 });
+  const bad = await page.evaluate(scanTouch, SCAN);
   assert.ok(bad.some((x) => x.kind === 'font' && x.v === '9.00'), 'мелкий текст найден');
   assert.ok(bad.some((x) => x.kind === 'tap' && x.text === 'а'), 'тесная кнопка найдена');
   assert.ok(!bad.some((x) => x.kind === 'tap' && x.text.startsWith('б')), 'кнопка с зоной вокруг цела');

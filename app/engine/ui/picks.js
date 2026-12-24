@@ -8,10 +8,13 @@
 //    Чем показать, решает длина слов (optionPicker), а не окно.
 //  • Группы с заголовками; то, за чем окно открывают, первым; редкое свёрнуто одной строкой («Другое · 22»).
 //  • Длинный список с поиском. Поиск прячет пустые группы и раскрывает свёрнутую.
+//  • Нажали на плитку — на ней галочка, а дело делает главная кнопка внизу (Каталог, ОК-11, одобрено 2026-12-24):
+//    берут одно — chooseOne («Взять», «Принять облик»), отмечают несколько — doneBtn («Готово»).
 //  • Подпись плитки здесь может занять две строки, если имя заняло одну: размер плитки тот же, а «что изменится» целиком.
 // Окно само плиток не собирает и своих размеров не задаёт. Вид — picks.css, проверка tests/ui/picks.test.js.
 
 import { el, btn } from './tabs/parts.js';
+import { deedBtn, setWords } from './buttons.js';
 
 import { markHead } from './marks.js';
 import { markPlace, wholeWords, hintAlts, itemAlts } from './place.js';
@@ -99,6 +102,37 @@ export function setPicked(b, on) {
   b.classList.toggle('is-on', on);
   b.setAttribute('aria-pressed', String(on));
 }
+
+/**
+ * Берут одно: нажали — на плитке галочка, внизу главная кнопка с самим делом; нажали ту же ещё раз — галочка снята.
+ * Пока ничего не выбрано, кнопка тусклая и говорит, что выбрать.
+ * @template T
+ * @param {HTMLElement} acts полоса кнопок: окна (actsOf) или своя под списком (pickActs)
+ * @param {{wait: string, word: (x: T) => import('./buttons.js').Words, run: (x: T) => void}} o
+ * @returns {(tile: HTMLElement, x: T) => void} нажали плитку
+ */
+export function chooseOne(acts, o) {
+  /** @type {{tile: HTMLElement, x: T} | null} */
+  let now = null;
+  const go = /** @type {HTMLButtonElement} */ (deedBtn(o.wait, () => { if (now) o.run(now.x); }, 'pk-go is-wait'));
+  go.disabled = true;
+  acts.append(go);
+  return (tile, x) => {
+    const on = now?.tile !== tile;
+    if (now) setPicked(now.tile, false);
+    if (on) setPicked(tile, true);
+    now = on ? { tile, x } : null;
+    setWords(go, now ? o.word(x) : o.wait);
+    go.classList.toggle('is-wait', !now);
+    go.disabled = !now;
+  };
+}
+
+/** Кнопка под списком, который стоит не в своём окне, а посреди карточки: прилипает к низу, пока список листают. */
+export const pickActs = () => el('div', 'pk-acts');
+
+/** Отмечают несколько: отметки уже записаны, кнопка закрывает окно. @param {any} ctx */
+export const doneBtn = (ctx) => deedBtn('Готово', () => ctx.drawer.hide(), 'pk-done');
 
 /**
  * Слова о варианте под списком: что это, коротко; нажатие открывает целиком. Место занимает всегда одно и то же, лист не

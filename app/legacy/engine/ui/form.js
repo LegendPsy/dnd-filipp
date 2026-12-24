@@ -4,7 +4,7 @@ import { CREATURE_TYPES, SIZES } from '../format/dict.js';
 import { el, btn, say, sayMarked } from './tabs/parts.js';
 import { plural, MOVE_WORDS } from './words.js';
 import { tileOf, tileEl, costSign, costOpen } from './tile.js';
-import { pickList } from './picks.js';
+import { pickList, chooseOne, pickActs } from './picks.js';
 import { hideGlyph } from './being-signs.js';
 import { actsOf } from './drawer.js';
 import { leftOf } from './res.js';
@@ -16,6 +16,7 @@ import { descSheet, hasDesc } from './desc.js';
 import { featSheet } from './magic.js';
 import { BODY_GO, heroSheet, heroWords } from '../core/forms.js';
 import { deedBtn } from './kit.js';
+import { askActs } from './ask-box.js';
 export function formNow(ctx) {
     var _a;
     const f = ctx.sheet.form;
@@ -113,6 +114,7 @@ export function leaveSheet(ctx) {
                 list.append(el('dt', '', r.k), el('dd', '', r.v));
             box.append(list);
             const out = el('div', 'ft-note');
+            say(box, [cost ? 'Тратит бонусное действие.' : '', p.again].filter(Boolean).join(' '));
             const b = deedBtn('', () => {
                 const r = ctx.play(p.cmd);
                 if (r.no) {
@@ -125,15 +127,11 @@ export function leaveSheet(ctx) {
             const c = cost ? costSign(cost) : null;
             if (c)
                 b.append(c);
-            b.append(el('span', '', 'Да, снять облик'));
+            b.append(el('span', '', 'Снять облик'));
             if (cost && !costOpen(ctx, cost))
                 b.classList.add('is-spent');
             b.dataset.cmd = p.cmd.t;
-            const way = el('div', 'sm2-way');
-            way.append(b, el('p', 'drawer-foot', [cost ? 'Тратит бонусное действие.' : '', p.again].filter(Boolean).join(' ')));
-            const ways = el('div', 'sm2-ways');
-            ways.append(way);
-            actsOf(box).append(ways, out);
+            actsOf(box).append(askActs({ no: 'Остаться', onNo: () => ctx.drawer.hide(), yes: b }), out);
         },
     });
 }
@@ -247,7 +245,7 @@ export function creatureSheet(ctx, o) {
             const out = el('div', 'ft-note');
             const list = el('div', 'fm-out');
             box.append(out, list);
-            creatureChooser(ctx, list, o.from, (id) => o.pick(id, out));
+            creatureChooser(ctx, list, o.from, (id) => o.pick(id, out), { acts: actsOf(box), go: o.go });
         },
     });
 }
@@ -260,7 +258,7 @@ export function enterSheet(ctx, act, from) {
     const only = (_g = (_f = (_e = (_d = ctx.rules.acts.get(act.id)) === null || _d === void 0 ? void 0 : _d.a) === null || _e === void 0 ? void 0 : _e.form) === null || _f === void 0 ? void 0 : _f.from) === null || _g === void 0 ? void 0 : _g.only;
     const limits = only ? [hours] : [`опасность до ${crText(fm.cr)}`, fm.swim ? 'можно плавающих' : 'без плавающих', fm.fly ? 'можно летающих' : 'без летающих', hours];
     creatureSheet(ctx, {
-        title: act.n, pips: r ? { id: res, r } : null, from,
+        title: act.n, pips: r ? { id: res, r } : null, from, go: 'Принять облик',
         text: `${only ? 'Стать элементалем' : 'Стать зверем, которого вы видели'}: ${limits.filter(Boolean).join(', ')}.`,
         pick: (id, out) => {
             const r1 = ctx.play({ t: 'form.enter', via: act.id, creature: id });
@@ -273,13 +271,17 @@ export function enterSheet(ctx, act, from) {
         },
     });
 }
-export function creatureChooser(ctx, out, ids, pick) {
+export function creatureChooser(ctx, out, ids, pick, o = {}) {
     const recs = ids.map((id) => ctx.rules.creatures.get(id)).filter(Boolean)
         .sort((a, b) => { var _a, _b; return ((_a = b.cr) !== null && _a !== void 0 ? _a : 0) - ((_b = a.cr) !== null && _b !== void 0 ? _b : 0) || String(a.n).localeCompare(String(b.n), 'ru'); });
+    const acts = o.acts || pickActs();
+    const mark = chooseOne(acts, { wait: 'Выберите существо', word: (c) => [o.go || 'Выбрать', c.n], run: (c) => pick(c.id) });
     const picks = recs.map((c) => {
-        const t = tileEl(tileOf(ctx, { kind: 'being', c }), () => pick(c.id), { cls: 'gr-opt fm-c' });
+        const t = tileEl(tileOf(ctx, { kind: 'being', c }), () => mark(t, c), { cls: 'gr-opt fm-c' });
         t.dataset.creature = c.id;
         return { el: t, n: c.n, g: crText(c.cr) };
     });
     out.append(pickList('being.pick', picks, { findCls: 'gr-find', groups: [...new Set(picks.map((p) => p.g))].map((g) => ({ key: g, title: `Опасность ${g}` })) }));
+    if (!o.acts)
+        out.append(acts);
 }

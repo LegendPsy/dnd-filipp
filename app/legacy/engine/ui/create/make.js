@@ -18,6 +18,8 @@ import { lvlTitle, pickList, sayCard, setPicked } from '../picks.js';
 import { tileEl, tileOf } from '../tile.js';
 import { pickRow } from '../rows.js';
 import { stepRow, textField } from '../fields.js';
+import { sureAsk } from '../ask-box.js';
+import { deedBtn } from '../buttons.js';
 const SEARCH_FROM = 14;
 const LONG_NAME = 40;
 const CAMP_GROUP = { world: 'Миры', adv: 'Приключения' };
@@ -35,7 +37,6 @@ export function mountCreate(root, opts) {
     let cur = ((_b = opts.saved) === null || _b === void 0 ? void 0 : _b.cur) || '';
     const advised = new Set(Object.keys(((_c = opts.saved) === null || _c === void 0 ? void 0 : _c.d) ? { ...d.picks0, ...d.picks1 } : {}));
     let swapA = null;
-    let resetArmed = false;
     const search = {};
     const scrollAt = {};
     root.replaceChildren();
@@ -72,7 +73,6 @@ export function mountCreate(root, opts) {
         cur = id;
         fresh = null;
         swapA = null;
-        resetArmed = false;
         save();
         draw();
     };
@@ -135,22 +135,17 @@ export function mountCreate(root, opts) {
                 b.disabled = true;
             row.append(b);
         });
-        const reset = softBtn('', () => {
-            if (!resetArmed) {
-                resetArmed = true;
+        const reset = softBtn('Начать заново', () => sureAsk(reset, {
+            title: 'Начать заново?', text: 'Всё, что вы уже выбрали, сотрётся.', yes: 'Стереть и начать',
+            run: () => {
+                d = c.start();
+                advised.clear();
+                cur = '';
+                fresh = null;
+                save();
                 draw();
-                return;
-            }
-            d = c.start();
-            advised.clear();
-            cur = '';
-            fresh = null;
-            resetArmed = false;
-            save();
-            draw();
-        }, 'mk-reset');
-        reset.textContent = resetArmed ? 'Точно стереть?' : 'Начать заново';
-        reset.classList.toggle('is-armed', resetArmed);
+            },
+        }), 'mk-reset');
         const top = el('div', 'mk-top');
         if (opts.onMenu) {
             const menu = softBtn('В меню', () => { var _a; save(); (_a = opts.onMenu) === null || _a === void 0 ? void 0 : _a.call(opts); }, 'mk-menu');
@@ -363,8 +358,7 @@ export function mountCreate(root, opts) {
         const sheet = c.preview(d);
         const box = el('div', 'mk-scores');
         if (d.gen === 'roll' && !d.rolls) {
-            const r = btn('mk-big', () => { d = c.roll(d, 'scores'); advised.delete('scores'); save(); draw(); });
-            r.textContent = 'Бросить кубики';
+            const r = deedBtn('Бросить кубики', () => { d = c.roll(d, 'scores'); advised.delete('scores'); save(); draw(); }, 'mk-big');
             box.append(el('p', 'mk-hint', 'Шесть раз по четыре к6, младший кубик откладывается. Бросок один, переиграть нельзя.'), r);
             body.append(box);
             return;
@@ -488,8 +482,7 @@ export function mountCreate(root, opts) {
         const box = el('div', 'mk-scores');
         if (!q.value) {
             box.append(el('p', 'mk-hint', `Начальное золото: ${ruDice((cls === null || cls === void 0 ? void 0 : cls.gold) || '')} золотых. Бросок один, переиграть нельзя.`));
-            const r = btn('mk-big', () => { d = c.roll(d, 'gold'); save(); draw(); });
-            r.textContent = 'Бросить кубики';
+            const r = deedBtn('Бросить кубики', () => { d = c.roll(d, 'gold'); save(); draw(); }, 'mk-big');
             box.append(r);
         }
         else {
@@ -536,13 +529,10 @@ export function mountCreate(root, opts) {
             if (url)
                 put('portrait', url);
         });
-        const pickB = btn('mk-big', () => file.click());
-        pickB.textContent = q.value ? 'Выбрать другую картинку' : 'Выбрать картинку';
+        const pickB = deedBtn(q.value ? 'Выбрать другую картинку' : 'Выбрать картинку', () => file.click(), 'mk-big');
         box.append(pic, pickB, file, el('p', 'mk-hint', 'Портрет необязателен: его можно добавить потом.'));
         if (q.value) {
-            const del = btn('mk-plain', () => put('portrait', null));
-            del.textContent = 'Убрать портрет';
-            box.append(del);
+            box.append(softBtn('Убрать портрет', () => put('portrait', null), 'mk-plain'));
         }
         body.append(box);
     }
@@ -572,9 +562,7 @@ export function mountCreate(root, opts) {
             box.append(el('p', 'mk-hint', 'Осталось ответить:'));
             const todo = el('div', 'mk-left');
             for (const q of left) {
-                const b = btn('mk-plain', () => go(q.id));
-                b.textContent = `${(_d = STEPS.find((s) => s.id === q.step)) === null || _d === void 0 ? void 0 : _d.n}: ${subTitle(q)}`;
-                todo.append(b);
+                todo.append(softBtn(`${(_d = STEPS.find((s) => s.id === q.step)) === null || _d === void 0 ? void 0 : _d.n}: ${subTitle(q)}`, () => go(q.id), 'mk-plain'));
             }
             box.append(todo);
         }

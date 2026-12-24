@@ -98,7 +98,7 @@ test('призванные: атака, урон, состояние, прика
   assert.equal(await page.evaluate(() => !!/** @type {any} */ (window).APP_SHEET.journal.hero.state.turn.used.bonus), true, 'бонусное действие потрачено');
 
   // Отозвать духа дикого огня: закладка уходит
-  const end = async () => { await page.tap('.sm2-recall'); await page.locator('.drawer .sm2-way .go').first().tap(); await page.waitForTimeout(300); if (await page.isVisible('.drawer-close')) await closeDrawer(); };
+  const end = async () => { await page.tap('.sm2-recall'); await page.locator('.drawer .sm2-way').first().tap(); await page.waitForTimeout(300); if (await page.isVisible('.drawer-close')) await closeDrawer(); };
   await end();
   assert.equal(await page.locator(`.sm2-tab[data-id="${fire}"]`).count(), 0);
   assert.match(await page.locator('.sm2-head .ch-name').innerText(), /Дух зверя/);

@@ -11,6 +11,10 @@ export function backWords(r) {
         return 'Вернётся после долгого отдыха.';
     return '';
 }
+export function backShort(r) {
+    const on = [].concat((r === null || r === void 0 ? void 0 : r.on) || []);
+    return on.includes('short') ? 'любой отдых' : on.includes('long') || on.includes('dawn') ? 'долгий отдых' : '';
+}
 export const FROM_KIND = { feat: 'от черты', race: 'от расы', item: 'от вещи', background: 'от предыстории', class: 'от умения класса', subclass: 'от умения класса' };
 export const timesWords = (r) => { var _a; return `раз${([]).concat((r === null || r === void 0 ? void 0 : r.on) || []).includes('short') ? '' : ' в день'}${FROM_KIND[(_a = r === null || r === void 0 ? void 0 : r.src) === null || _a === void 0 ? void 0 : _a.kind] ? ' ' + FROM_KIND[r.src.kind] : ''}`; };
 export function resKind(id = '') {
@@ -20,6 +24,8 @@ export function resKind(id = '') {
         return 'chaos';
     if (id === 'insp')
         return 'insp';
+    if (id === 'slot')
+        return 'slot';
     if (/^hd\d*$/.test(id))
         return 'hd';
     if (/-charges$/.test(id))

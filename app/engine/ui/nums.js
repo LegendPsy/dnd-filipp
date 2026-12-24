@@ -9,6 +9,8 @@
 //   barPlate  «сколько из скольки»: слово, число и полоска; груз золотой, хиты красные
 //   tagPlate  сверху о чём, под этим метки; вся плашка нажимается и открывает объяснение
 //   tagEl     метка: пилюля, нажатие открывает объяснение именно её
+//   factBox   факты карточки плашками: «Попадание», «Урон», «Дальность» (addFact — ещё одна)
+//   numTop    верх окна числа: сама плитка и рядом, откуда оно взялось
 //   rollNum   кнопка-число в строке: слова слева, справа золотистое число; нажали — кубик полетел
 
 /** @param {string} tag @param {string} cls @param {string | Node} [text] */
@@ -51,6 +53,34 @@ export function numTile(o, onTap, cls) {
   return b;
 }
 
+/**
+ * Факт карточки: слово и значение. Пустое значение не ставится. @param {HTMLElement} dl @param {string} k
+ * @param {string | Node | null | undefined | false} v
+ */
+export function addFact(dl, k, v) {
+  if (!v) return;
+  const dd = node('dd', '');
+  dd.append(v);
+  dl.append(node('dt', '', k), dd);
+}
+
+/** Факты карточки (заклинание, атака, умение, вещь, существо); плашками их одевает cards.js dressFacts. @param {[string, string | Node | null | undefined | false][]} [list] */
+export function factBox(list = []) {
+  const dl = node('dl', 'tk-facts');
+  for (const [k, v] of list) addFact(dl, k, v);
+  return dl;
+}
+
+/**
+ * Верх окна числа (ОК-16): сама плитка, которую нажали, и рядом слова, откуда число взялось.
+ * @param {Parameters<typeof numTile>[0]} o @param {string} from «Откуда −1: (8 − 10) ÷ 2, с округлением вниз»
+ */
+export function numTop(o, from) {
+  const b = node('div', 'num-top');
+  b.append(numTile(o, null), node('p', 'num-from', from));
+  return b;
+}
+
 /** «Было → стало» на месте числа: «5 → 6», «5к6 → 6к6». @param {string} from пусто — раньше не было @param {string} to @param {boolean} [up] стало больше */
 export function stepNum(from, to, up = true) {
   const v = node('span', 'num-step' + (from.length + to.length > 8 ? ' is-long' : '')); // «13к10 → 14к10» в треть ряда крупно не входит
@@ -68,11 +98,16 @@ export function barPlate(o, onTap, cls) {
   const b = box('bar-p' + (o.hp ? ' is-hp' : '') + (o.over ? ' is-over' : '') + and(cls), onTap);
   const t = node('span', 'bar-t');
   t.append(node('small', 'bar-l', o.n), node('b', 'bar-n', o.v), node('small', 'bar-of', `из ${o.of}`));
-  const bar = node('span', 'bar-b'), fill = node('i', '');
-  fill.style.width = `${Math.max(0, Math.min(100, o.part * 100))}%`;
-  bar.append(fill);
-  b.append(t, bar);
+  b.append(t, barLine(o.part));
   return b;
+}
+
+/** Одна полоска: в плашке и сверху окна «Груз». @param {number} part сколько занято, 0–1 @param {string} [cls] */
+export function barLine(part, cls) {
+  const bar = node('span', 'bar-b' + and(cls)), fill = node('i', '');
+  fill.style.width = `${Math.max(0, Math.min(100, part * 100))}%`;
+  bar.append(fill);
+  return bar;
 }
 
 /**

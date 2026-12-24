@@ -16,7 +16,7 @@ export function actsOf(box) {
     const bar = sec && (sec.querySelector(':scope > .drawer-acts, :scope > .dghost-acts'));
     return bar || box;
 }
-export const STAY = '.pk, .bg-drop, .bg-pin, .bg-more, .bg-curse-tell, .bg-curse, .bg-price, .bg-sell, .bg-off, .bg-own-add, .gr-acts, .step-r, .ft-pick-wrap, .ft-grid, .ft-bact, [data-stay]';
+export const STAY = '.pk, .more-b, .bg-drop, .bg-pin, .bg-curse-tell, .bg-curse, .bg-price, .bg-sell, .bg-off, .bg-own-add, .gr-acts, .step-r, .ft-pick-wrap, .ft-grid, .ft-bact, [data-stay]';
 const ACT_BTN = 'button, [role="button"]:not([data-desc]):not([data-tip])';
 const ACT_TEXT = 48;
 const DESC_TEXT = 80;
@@ -207,8 +207,9 @@ export function createDrawer(host) {
             done(); });
         setTimeout(done, LEAVE_MS + 60);
     };
+    let extra = null;
     const render = (p, spec) => {
-        var _a, _b;
+        var _a, _b, _c;
         if ((_a = p.spec) === null || _a === void 0 ? void 0 : _a.cls)
             p.sec.classList.remove(p.spec.cls);
         if (spec.cls)
@@ -228,9 +229,15 @@ export function createDrawer(host) {
         p.body.scrollTop = 0;
         spec.body(p.body);
         hoistActs(p.body, p.acts);
+        if (extra) {
+            p.extra = { title: spec.title, add: extra };
+            extra = null;
+        }
+        if (((_b = p.extra) === null || _b === void 0 ? void 0 : _b.title) === spec.title)
+            p.extra.add(p.acts);
         dressFacts(p.sec);
         markHead(p.sub);
-        const said = !!((_b = spec.marks) === null || _b === void 0 ? void 0 : _b.some((m) => m.k === 'left'));
+        const said = !!((_c = spec.marks) === null || _c === void 0 ? void 0 : _c.some((m) => m.k === 'left'));
         dressMarks(p.marks, spec.marks);
         if (spec.pips && !said)
             p.sub.append(resPipsEl(spec.pips.id, spec.pips.r));
@@ -400,6 +407,7 @@ export function createDrawer(host) {
         goTo(i) { if (i >= 0 && i < pages.length - 1)
             goTo(i); },
         bind(ctx) { owner = ctx; },
+        extra(add) { extra = add; },
         get owner() { return owner; },
         get title() { var _a; return open && ((_a = top()) === null || _a === void 0 ? void 0 : _a.spec) ? (top().spec).title : ''; },
         get depth() { return Math.max(0, pages.length - 1); },

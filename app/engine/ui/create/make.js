@@ -26,6 +26,8 @@ import { lvlTitle, pickList, sayCard, setPicked } from '../picks.js';
 import { tileEl, tileOf } from '../tile.js';
 import { pickRow } from '../rows.js';
 import { stepRow, textField } from '../fields.js';
+import { sureAsk } from '../ask-box.js';
+import { deedBtn } from '../buttons.js';
 
 /** Сколько вариантов, чтобы появился поиск по названию. */
 const SEARCH_FROM = 14;
@@ -66,7 +68,6 @@ export function mountCreate(root, opts) {
   /** Характеристика, выбранная первой для обмена чисел. @type {string|null} */
   let swapA = null;
   /** Второе нажатие «Начать заново». */
-  let resetArmed = false;
   /** Поиск по длинному списку: id вопроса → строка. @type {Record<string, string>} */
   const search = {};
   /** Прокрутка списка: id вопроса → место (после ответа список строится заново, место сохраняется). @type {Record<string, number>} */
@@ -111,7 +112,6 @@ export function mountCreate(root, opts) {
     cur = id;
     fresh = null;
     swapA = null;
-    resetArmed = false;
     save();
     draw();
   };
@@ -167,18 +167,17 @@ export function mountCreate(root, opts) {
       if (!first) b.disabled = true;
       row.append(b);
     });
-    const reset = softBtn('', () => {
-      if (!resetArmed) { resetArmed = true; draw(); return; }
-      d = c.start();
-      advised.clear();
-      cur = '';
-      fresh = null;
-      resetArmed = false;
-      save();
-      draw();
-    }, 'mk-reset');
-    reset.textContent = resetArmed ? 'Точно стереть?' : 'Начать заново';
-    reset.classList.toggle('is-armed', resetArmed);
+    const reset = softBtn('Начать заново', () => sureAsk(reset, {
+      title: 'Начать заново?', text: 'Всё, что вы уже выбрали, сотрётся.', yes: 'Стереть и начать',
+      run: () => {
+        d = c.start();
+        advised.clear();
+        cur = '';
+        fresh = null;
+        save();
+        draw();
+      },
+    }), 'mk-reset');
     const top = el('div', 'mk-top');
     if (opts.onMenu) {
       const menu = softBtn('В меню', () => { save(); opts.onMenu?.(); }, 'mk-menu');
@@ -369,8 +368,7 @@ export function mountCreate(root, opts) {
     const sheet = c.preview(d);
     const box = el('div', 'mk-scores');
     if (d.gen === 'roll' && !d.rolls) {
-      const r = btn('mk-big', () => { d = c.roll(d, 'scores'); advised.delete('scores'); save(); draw(); });
-      r.textContent = 'Бросить кубики';
+      const r = deedBtn('Бросить кубики', () => { d = c.roll(d, 'scores'); advised.delete('scores'); save(); draw(); }, 'mk-big');
       box.append(el('p', 'mk-hint', 'Шесть раз по четыре к6, младший кубик откладывается. Бросок один, переиграть нельзя.'), r);
       body.append(box);
       return;
@@ -478,8 +476,7 @@ export function mountCreate(root, opts) {
     const box = el('div', 'mk-scores');
     if (!q.value) {
       box.append(el('p', 'mk-hint', `Начальное золото: ${ruDice(cls?.gold || '')} золотых. Бросок один, переиграть нельзя.`));
-      const r = btn('mk-big', () => { d = c.roll(d, 'gold'); save(); draw(); });
-      r.textContent = 'Бросить кубики';
+      const r = deedBtn('Бросить кубики', () => { d = c.roll(d, 'gold'); save(); draw(); }, 'mk-big');
       box.append(r);
     } else {
       const dice = el('div', 'mk-roll is-gold');
@@ -523,13 +520,10 @@ export function mountCreate(root, opts) {
       const url = await shrink(f, 384);
       if (url) put('portrait', url);
     });
-    const pickB = btn('mk-big', () => file.click());
-    pickB.textContent = q.value ? 'Выбрать другую картинку' : 'Выбрать картинку';
+    const pickB = deedBtn(q.value ? 'Выбрать другую картинку' : 'Выбрать картинку', () => file.click(), 'mk-big');
     box.append(pic, pickB, file, el('p', 'mk-hint', 'Портрет необязателен: его можно добавить потом.'));
     if (q.value) {
-      const del = btn('mk-plain', () => put('portrait', null));
-      del.textContent = 'Убрать портрет';
-      box.append(del);
+      box.append(softBtn('Убрать портрет', () => put('portrait', null), 'mk-plain'));
     }
     body.append(box);
   }
@@ -562,9 +556,7 @@ export function mountCreate(root, opts) {
       box.append(el('p', 'mk-hint', 'Осталось ответить:'));
       const todo = el('div', 'mk-left');
       for (const q of left) {
-        const b = btn('mk-plain', () => go(q.id));
-        b.textContent = `${STEPS.find((s) => s.id === q.step)?.n}: ${subTitle(q)}`;
-        todo.append(b);
+        todo.append(softBtn(`${STEPS.find((s) => s.id === q.step)?.n}: ${subTitle(q)}`, () => go(q.id), 'mk-plain'));
       }
       box.append(todo);
     } else box.append(el('p', 'mk-hint', 'Проверьте и нажмите «Создать героя». Любой шаг можно открыть сверху и поменять.'));

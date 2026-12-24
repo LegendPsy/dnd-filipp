@@ -179,6 +179,7 @@ const RUN = {
     'roll.take': rollTake,
     'res.set': things.resSet,
     'slot.set': things.slotSet,
+    'hd.set': things.hdSet,
     'hp.damage': life.damage,
     'hp.heal': life.heal,
     'hp.temp': life.temp,

@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
 import { launch, waitReady } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
-import { scanTouch, MIN_FONT, MIN_TAP } from '../helpers/touch.js';
+import { scanTouch, SCAN } from '../helpers/touch.js';
 import { scanLook } from '../helpers/sweep.js';
 import { walk } from '../rules/helpers.js';
 import { rules2014 } from '../../rules/2014/index.js';
@@ -99,7 +99,7 @@ test('числа одного размера и на одних местах у 
       assert.deepEqual(g.keys, ['ab.str', 'ab.dex', 'ab.con', 'ab.int', 'ab.wis', 'ab.cha', 'init', 'speed', 'pb', 'pas.perception', 'pas.insight', 'pas.investigation'], tag);
       const sizes = new Set(g.all.map((c) => `${c.w}×${c.h}`));
       assert.equal(sizes.size, 1, `ячейки чисел и места запасов одной меры, а их ${[...sizes].join(', ')} — ${tag}`);
-      assert.ok(g.all[0].h >= MIN_TAP, `ячейка под палец — ${tag}`);
+      assert.ok(g.all[0].h >= SCAN.minTap, `ячейка под палец — ${tag}`);
       assert.ok(g.wide <= 0, `вкладка не шире телефона — ${tag}`);
       assert.ok(g.nowIn, `запасы, «Отдых» и «Состояния» на экране — ${tag}`);
       const p = JSON.stringify(g.nums.map((c) => [c.x, c.y]));
@@ -258,7 +258,7 @@ for (let part = 0; part < 3; part++) {
         // верх листается: смотрим и начало, и конец
         for (const where of ['верх', 'низ']) {
           if (where === 'низ') { await page.evaluate(() => { const t = /** @type {HTMLElement} */ (document.querySelector('.p2-top')); t.scrollTop = t.scrollHeight; }); await page.waitForTimeout(60); }
-          for (const x of [...await page.evaluate(scanLook), ...await page.evaluate(scanTouch, { minFont: MIN_FONT, minTap: MIN_TAP })]) {
+          for (const x of [...await page.evaluate(scanLook), ...await page.evaluate(scanTouch, SCAN)]) {
             const k = `${x.kind} | ${x.sel}`;
             if (!bad.has(k)) bad.set(k, `${k}: «${x.text}» ${x.v} — ${tag}, ${vn}, ${where}`);
           }

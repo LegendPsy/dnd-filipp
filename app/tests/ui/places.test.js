@@ -123,7 +123,7 @@ test('«Призванные»: плитки дел существа и плит
     // окно «Призвать» открыто поверх листа: видны оба места раздела
     await waitReady(page);
     await page.locator('.sm2-call').click();
-    await page.locator('.drawer-layer.is-open [data-place="sum.call"] .ft-card').first().waitFor();
+    await page.locator('.drawer-layer.is-open [data-place^="sum.call"] .ft-card').first().waitFor();
     await page.waitForTimeout(300);
     const s = await page.evaluate(() => {
       const boxes = [/** @type {HTMLElement} */ (document.querySelector('.sheet-pane')), /** @type {HTMLElement} */ (document.querySelector('.drawer-layer.is-open'))];
@@ -136,7 +136,8 @@ test('«Призванные»: плитки дел существа и плит
       return { places, stray: all('[data-tile]').filter((t) => !t.closest('[data-place]')).length };
     });
     assert.equal(s.stray, 0, `${ph.name}: плитка вне места`);
-    const ids = s.places.map((p) => p.id);
+    // окно «Призвать» делит своё место на умения и заклинания
+    const ids = [...new Set(s.places.map((p) => p.id.replace(/^sum\.call\..*/, 'sum.call')))];
     assert.deepEqual(ids, SUM_PLACES.filter((id) => ids.includes(id)), `${ph.name}: порядок мест`);
     assert.ok(ids.includes('sum.action') && ids.includes('sum.call'), `${ph.name}: места: ${ids}`);
     assert.ok(s.places[s.places.length - 1].tiles.length >= 1, `${ph.name}: призывы не показаны`);

@@ -23,6 +23,7 @@ import { signed, spellFacts, roman } from './words.js';
 import { tagEl, numTile, stepNum } from './nums.js';
 import { partHead, stepHead } from './heads.js';
 import { pickRow, rowList } from './rows.js';
+import { sureAsk } from './ask-box.js';
 const mech = new WeakMap();
 export function levelerOf(rules) {
     let L = mech.get(rules);
@@ -226,9 +227,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
             const src = (_d = s.q) === null || _d === void 0 ? void 0 : _d.src, own = (_e = src === null || src === void 0 ? void 0 : src.owner) === null || _e === void 0 ? void 0 : _e.kind;
             const ref = own === 'feat' ? `feat:${src === null || src === void 0 ? void 0 : src.id}` : [`cf:${(_f = src === null || src === void 0 ? void 0 : src.owner) === null || _f === void 0 ? void 0 : _f.id}:${src === null || src === void 0 ? void 0 : src.id}`, `opt:${src === null || src === void 0 ? void 0 : src.id}`].find((r) => hasDesc(ctx, r)) || '';
             if (src && src.n !== s.title && hasDesc(ctx, ref)) {
-                const b = btn('lv-src', () => descSheet(ctx, ref));
-                b.append(`${own === 'feat' ? 'Черта ' : ref.startsWith('cf:') ? 'Умение ' : ''}«${src.n}»`, el('i', 'lv-more', '›'));
-                p = b;
+                p = linkBtn(`${own === 'feat' ? 'Черта ' : ref.startsWith('cf:') ? 'Умение ' : ''}«${src.n}»`, () => descSheet(ctx, ref), 'lv-src');
             }
             else
                 p = [clsName(), subName()].filter(Boolean).join(', ');
@@ -701,15 +700,11 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
         if (g)
             cells(box, g, true);
         const again = linkBtn('Выбрать всё заново', () => {
-            if (sure !== 'again') {
-                sure = 'again';
-                again.textContent = 'Нажмите ещё раз: выборы этого уровня сотрутся';
-                again.classList.add('is-sure');
-                return;
-            }
-            dr = L.start(hero(), dr.cls);
-            byFeat = false;
-            go('new');
+            sureAsk(again, { title: 'Выбрать всё заново?', text: 'Выборы этого уровня сотрутся.', yes: 'Стереть выборы', run: () => {
+                    dr = L.start(hero(), dr.cls);
+                    byFeat = false;
+                    go('new');
+                } });
         }, 'lv-link is-quiet');
         box.append(again);
     }
@@ -860,17 +855,14 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
         row.classList.toggle('is-many', p.options.length > 3);
         row.append(el('span', 'lv-plus1-n', p.n > 1 ? `+1 к ${p.n} характеристикам на выбор` : '+1 к характеристике на выбор'));
         for (const o of p.options) {
-            const b = btn('lv-p1', () => {
+            const b = numTile({ n: o.n, v: have.includes(o.id) && !o.why ? `${o.v} → ${Number(o.v) + 1}` : `${o.v}`, note: o.why ? 'не вырастет' : undefined, sm: true }, () => {
                 const next = have.includes(o.id) ? have.filter((x) => x !== o.id) : p.n > 1 ? [...have, o.id].slice(-p.n) : [o.id];
                 put(p.id, Object.fromEntries(next.map((x) => [x, 1])));
                 drawHead();
                 drawDock();
-            });
+            }, 'lv-p1');
             b.dataset.ab = o.id;
-            b.disabled = !o.ok;
-            b.append(el('span', '', o.n), el('b', '', have.includes(o.id) && !o.why ? `${o.v} → ${Number(o.v) + 1}` : `${o.v}`));
-            if (o.why)
-                b.append(el('span', '', 'не вырастет'));
+            (b).disabled = !o.ok;
             setPicked(b, have.includes(o.id));
             row.append(b);
         }
@@ -1013,8 +1005,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
             body: (x) => {
                 const grid = el('div', 'lv-nums');
                 for (let i = 1; i <= die; i++) {
-                    const b = btn('lv-n', () => { put('hp', i); ctx.drawer.hide(); drawHead(); drawDock(); });
-                    b.textContent = String(i);
+                    const b = numTile({ n: '', v: String(i) }, () => { put('hp', i); ctx.drawer.hide(); drawHead(); drawDock(); }, 'lv-n');
                     setPicked(b, dr.hp === i);
                     grid.append(b);
                 }

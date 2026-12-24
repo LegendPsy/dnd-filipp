@@ -19,6 +19,7 @@ import { spellTexts } from '../../texts/ru/spells/index.js';
 import { originBox } from './desc.js';
 import { actsOf } from './drawer.js';
 import { originOfFeat } from './origin.js';
+import { factBox } from './nums.js';
 
 /** Умения «выбора при росте» — сами ничего не делают, их суть уже разложена по другим умениям. */
 const CHOICE_FEAT = /^(asi|spellcasting(-.+)?|.+-extra-spells|sorcerous-origin|arcane-tradition|divine-domain|druid-circle|otherworldly-patron|.+-archetype|primal-path|bard-college|monastic-tradition|sacred-oath|ranger-archetype|roguish-archetype|martial-archetype|artificer-specialist|fighting-style|metamagic|eldritch-invocations|pact-boon)$/;
@@ -168,9 +169,7 @@ export function bookSheet(ctx, rec) {
     // запись книги — плитка со знаком концентрации (magic2.js), и шапка описания называет его тоже
     title: rec.n, sub: [`${roman(rec.lvl)} круг`, 'в книге, не подготовлено', rec.conc ? 'концентрация' : ''].filter(Boolean).join(' · '),
     body: (box) => {
-      const facts = el('dl', 'tk-facts');
-      for (const [k, v] of [['Время', f.time], ['Дальность', f.range], ['Длительность', f.dur], ['Компоненты', f.comp]]) if (v) facts.append(el('dt', '', k), el('dd', '', v));
-      box.append(facts);
+      box.append(factBox([['Время', f.time], ['Дальность', f.range], ['Длительность', f.dur], ['Компоненты', f.comp]]));
       if (t?.f) sayMarked(box, t.f); else if (t?.s) sayMarked(box, t.s);
       if (t?.up) sayMarked(box, t.up);
       say(box, ctx.hero.state?.prepOpen ? 'Его ещё можно подготовить: «Персонаж», «Отдых», «Сменить».' : 'Подготовить его можно после долгого отдыха.');

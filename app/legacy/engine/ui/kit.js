@@ -3,7 +3,6 @@
 import { el, btn, soft } from './tabs/parts.js';
 import { icon } from './icons.js';
 import { signed, num } from './words.js';
-import { condMark } from './marks.js';
 import { modeSwitch } from './modes.js';
 import { CONDITIONS } from '../format/dict.js';
 import { infoEl } from './buttons.js';
@@ -68,13 +67,21 @@ export function condTile(id, onTap, o = {}) {
     if (o.warn)
         i.setAttribute('aria-label', o.no ? `Не включится: ${n}` : `Что учесть: ${n}`);
     else {
-        condMark(i).classList.add('mk-desc');
         i.dataset.tip = id;
         i.setAttribute('aria-label', `Правило: ${n}`);
     }
     i.dataset.small = 'знак на плитке, своя зона нажатия 44 точки';
     t.append(i);
     return t;
+}
+const PURSE = [['gp', 'Золото'], ['pp', 'Платина'], ['ep', 'Электрум'], ['sp', 'Серебро'], ['cp', 'Медь']];
+export function pursePlate(money, label, onTap, cls) {
+    const b = btn('purse' + (cls ? ' ' + cls : ''), onTap);
+    b.setAttribute('aria-label', label);
+    for (const [k, n] of PURSE)
+        if (k === 'gp' || money[k])
+            b.append(coinEl(k, n, money[k] || 0));
+    return b;
 }
 export function coinEl(k, name, n) {
     const c = el('span', 'bg-cn bg-cn-' + k);

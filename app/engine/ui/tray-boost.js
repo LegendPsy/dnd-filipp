@@ -16,12 +16,12 @@ import { rollInfo } from '../core/rolls.js';
 import { AFTER_ROLL, offers } from '../core/offers.js';
 import { actText } from '../../texts/ru/describe.js';
 import { ruleTips } from '../../texts/ru/rules.js';
-import { el, btn } from './tabs/parts.js';
+import { el } from './tabs/parts.js';
 import { advSwitch, deedBtn, softBtn } from './kit.js';
 import { plural } from './words.js';
 import { RECHARGE_NAMES, DAMAGE } from '../format/dict.js';
 import { rollOffers, REST_WHEN } from '../core/gather.js';
-import { tileOf, tileEl } from './tile.js';
+import { tileOf, tileEl, wayTile } from './tile.js';
 import { markPlace, wholeWords } from './place.js';
 import { markInto } from './marks.js';
 import { descOf, srcLinks, originBox, actOrigin } from './desc.js';
@@ -29,6 +29,8 @@ import { tipOf } from './tips.js';
 import { condsText } from '../core/when.js';
 import { spendable, spendName } from '../core/spend.js';
 import { GIFTS } from '../format/dict.js';
+import { modeSwitch } from './modes.js';
+import { workRow } from './rows.js';
 
 /**
  * Броски к20, к которым можно что-то применить до броска. Спасбросок концентрации рождается из урона («Меня ранили»)
@@ -395,6 +397,12 @@ function trayTile(it, onTap, o = {}) {
   const b = tileEl(t, onTap, { cls: 'tb-item' + (o.cls ? ' ' + o.cls : '') + (o.on ? ' is-on' : ''), state, note: num ? undefined : it.way, lit: true });
   b.dataset.key = it.key;
   return b;
+}
+
+/** «1 · Единицы чародейства» → «Единицы чародейства: 1»: на плитке сначала то, что тратится. @param {string} c */
+function costSay(c) {
+  const [n, what] = c.split(' · ');
+  return what ? `${what}: ${n}` : c;
 }
 
 /**
@@ -840,9 +848,7 @@ export function drawBoost(zone, m, act) {
       const box = el('div', 'tb-after');
       box.append(el('p', 'tb-after-h', 'Сейчас нельзя'));
       for (const x of dm.nope) {
-        const row = el('div', 'tb-after-r');
-        row.append(el('span', 'tb-after-n', x.n), el('span', 'tb-item-c', x.no));
-        box.append(row);
+        box.append(workRow(x.n, x.no, []));
       }
       zone.append(box);
     }
@@ -857,9 +863,7 @@ export function drawBoost(zone, m, act) {
     const box = el('div', 'tb-after tb-later');
     box.append(el('p', 'tb-after-h', 'После броска можно'));
     for (const a of list) {
-      const row = btn('tb-after-r', () => { const c0 = ZONE_CTX.get(zone) || { rules: m?.rules, sheet: m?.sheet }; read(zone, { title: a.n, sub: a.cost ? `после броска · тратит: ${a.cost}` : 'после броска', text: a.text || 'Предложит себя после броска.', origin: a.src ? actOrigin(c0, { src: a.src }, a.n) : undefined, kind: true }, m?.rules); });
-      row.append(el('span', 'tb-after-n', a.n));
-      if (a.cost) row.append(el('span', 'tb-item-c', 'тратит: ' + a.cost));
+      const row = wayTile(a.n, a.cost ? costSay(a.cost) : 'после броска', () => { const c0 = ZONE_CTX.get(zone) || { rules: m?.rules, sheet: m?.sheet }; read(zone, { title: a.n, sub: a.cost ? `после броска · тратит: ${a.cost}` : 'после броска', text: a.text || 'Предложит себя после броска.', origin: a.src ? actOrigin(c0, { src: a.src }, a.n) : undefined, kind: true }, m?.rules); });
       box.append(row);
     }
     return box;
@@ -867,32 +871,17 @@ export function drawBoost(zone, m, act) {
 
   /** Вопрос лотка: «Против: заклинания?» — Да / Нет. @param {BoostItem} it @param {boolean} on ответили «Да» */
   function askRow(it, on) {
-    const row = el('div', 'tb-ask' + (on ? ' is-yes' : ''));
-    row.dataset.key = it.key;
-    const t = el('div', 'tb-ask-t');
     const w = el('span', 'tb-ask-w');
     // чьё это (Мантия архимага) нажимается: описание вещи или умения в зоне лотка
     if (it.src) w.append(srcLinks(ZONE_CTX.get(zone) || { rules: m?.rules }, [it.src]), `: ${it.what}`);
     else w.textContent = `${it.from || it.n}: ${it.what}`;
-    t.append(el('b', 'tb-ask-q', it.ask || it.n), w);
-    const yes = btn('tb-ask-b tb-ask-yes' + (on ? ' is-on' : '') + (it.dir && it.dir < 0 ? ' is-dis' : ''), () => {
-      if (on) return;
-      const r = act.apply(it);
+    const sw = modeSwitch([{ v: 'yes', n: 'Да' }, { v: 'no', n: 'Нет' }], on ? 'yes' : undefined, (v) => {
+      if (v === 'no' && !on) { m?.no?.add(it.key); again(); return; }
+      const r = v === 'yes' ? act.apply(it) : act.drop(it.key);
       if (r) say(r);
-    });
-    yes.textContent = 'Да';
-    yes.setAttribute('aria-pressed', String(on));
-    const nope = btn('tb-ask-b tb-ask-no', () => {
-      if (on) {
-        const r = act.drop(it.key);
-        if (r) say(r);
-        return;
-      }
-      m?.no?.add(it.key);
-      again();
-    });
-    nope.textContent = 'Нет';
-    row.append(t, yes, nope);
+    }, { label: it.ask || it.n, hide: true, key: 'ask' });
+    const row = workRow(it.ask || it.n, w, [sw], 'tb-ask' + (on ? ' is-yes' : ''));
+    row.dataset.key = it.key;
     return row;
   }
 

@@ -235,11 +235,15 @@ function costRule(txt) {
 const COST_RULE = { sorc: 'sorc', charge: 'charges', hd: 'hd', ki: 'ki', slot: 'slots' };
 function lookupDmg(t) { return !!damageTexts[t]; }
 const RULE_OF = { conc: 'conc', adv: 'adv', dis: 'adv', res: 'res', tr: 'reaction', atk: 'attack', save: 'save', ta: 'action', tb: 'action', heal: 'heal', dmg: 'damage', area: 'area', dist: 'range', dur: 'dur', inst: 'inst' };
-function linkDesc(n, ref) {
-    n.dataset.desc = ref;
+export function linkDesc(n, ref) {
+    if (ref.startsWith('cond:'))
+        n.dataset.tip = ref.slice(5);
+    else
+        n.dataset.desc = ref;
     n.classList.add('mk-desc');
     n.setAttribute('role', 'button');
     n.tabIndex = 0;
+    return n;
 }
 function wrap0(k, v, txt, o) {
     switch (k) {
@@ -512,7 +516,7 @@ export function condMark(el) {
     el.classList.add('mk-tag', 'mk-tag-cond');
     return el;
 }
-export const LIVE = '.tk-facts dd, .drawer-text, .drawer-foot, .ft-note, .tot-s, .ft-offer span, .ft-card-h, .fd-offer-w, .gr-atk';
+export const LIVE = '.tk-facts dd, .drawer-text, .drawer-foot, .ft-note, .tot-s, .ft-offer .pk-row-t > span, .ft-card-h, .fd-offer .pk-row-t > span, .gr-atk';
 export function markLive(box) {
     const run = () => box.querySelectorAll(LIVE).forEach((e) => markHead(e));
     new MutationObserver(run).observe(box, { childList: true, subtree: true });

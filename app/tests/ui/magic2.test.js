@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
 import { launch, watchErrors, waitReady, beShape, leaveShape } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
-import { scanTouch, MIN_FONT, MIN_TAP } from '../helpers/touch.js';
+import { scanTouch, SCAN } from '../helpers/touch.js';
 import { scanLook } from '../helpers/sweep.js';
 import { walk } from '../rules/helpers.js';
 import { rules2014 } from '../../rules/2014/index.js';
@@ -119,7 +119,7 @@ test('герои всех классов на 1, 11 и 20 уровне: плит
         const seen = new Set();
         for (let i = 0; i < Math.min(screens, 24); i++) {
           await page.evaluate((k) => { const b = /** @type {HTMLElement} */ (document.querySelector('.mg2-body')); b.scrollTop = k * (b.clientHeight - 60); }, i);
-          for (const x of [...await page.evaluate(scanLook), ...await page.evaluate(scanTouch, { minFont: MIN_FONT, minTap: MIN_TAP })]) {
+          for (const x of [...await page.evaluate(scanLook), ...await page.evaluate(scanTouch, SCAN)]) {
             const k = `${x.kind} ${x.sel} «${x.text}» ${x.v}`;
             if (!seen.has(k)) { seen.add(k); bad.push(`${who}: ${k}`); }
           }
@@ -174,7 +174,7 @@ test('ленты: нажатие докатывает лист до раздел
   await w.page.locator('.mg2 .leaf-t[data-page="book"]').click();
   await settled(w.page);
   assert.equal(await w.page.$eval('.mg2 .leaf-t.is-on', (t) => /** @type {HTMLElement} */ (t).dataset.page), 'book');
-  assert.deepEqual(await w.page.evaluate(scanTouch, { minFont: MIN_FONT, minTap: MIN_TAP }), [], 'ленты без слов нажимаются пальцем');
+  assert.deepEqual(await w.page.evaluate(scanTouch, SCAN), [], 'ленты без слов нажимаются пальцем');
   assert.deepEqual([...errors, ...w.errors], []);
   await w.ctx.close();
   await ctx.close();
@@ -197,7 +197,7 @@ test('монета цены хода оставляет только то, чт�
   // ленты на месте все: у раздела, где отбирать нечего, лента в тени и не нажимается
   assert.equal(await page.locator('.mg2 .leaf-t').count(), 4);
   assert.deepEqual(await page.$$eval('.mg2 .leaf-t:disabled', (ts) => ts.map((t) => /** @type {HTMLElement} */ (t).dataset.page)), ['items', 'feats']);
-  assert.deepEqual([...await page.evaluate(scanLook), ...await page.evaluate(scanTouch, { minFont: MIN_FONT, minTap: MIN_TAP })], [], 'отобранный лист: ничего не обрезано, всё нажимается');
+  assert.deepEqual([...await page.evaluate(scanLook), ...await page.evaluate(scanTouch, SCAN)], [], 'отобранный лист: ничего не обрезано, всё нажимается');
 
   // другая монета сразу: отбор сменился, а не сложился
   await page.locator('.mg2-filters .mg-coin[data-c="reaction"]').click();
@@ -231,7 +231,7 @@ test('вход «Все умения» на «Бое» открывает, по�
   const { ctx, page, errors } = await sheet(browser, ph);
   assert.equal(await page.locator('.foot-row > .foot-b').count(), 3, 'на «Бое» три перехода в ряд');
   assert.match(await page.innerText('.foot-all'), /Все умения/);
-  assert.deepEqual([...await page.evaluate(scanLook), ...await page.evaluate(scanTouch, { minFont: MIN_FONT, minTap: MIN_TAP })], [], '«Бой» с третьим переходом: ничего не обрезано, всё нажимается');
+  assert.deepEqual([...await page.evaluate(scanLook), ...await page.evaluate(scanTouch, SCAN)], [], '«Бой» с третьим переходом: ничего не обрезано, всё нажимается');
   await openByPill(page);
   assert.equal(await page.locator('.mg2-title').innerText(), 'Умения и магия');
   assert.equal(await page.locator('.mg-layer.is-open .mg').count(), 0, 'прежняя шторка в 2.0 не открывается');

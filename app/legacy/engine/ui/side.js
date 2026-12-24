@@ -5,7 +5,7 @@ import { signed, ABILITY_OF, roman } from './words.js';
 import { el, rerollOffer, diceText, armedRolls, modeRow } from './tabs/parts.js';
 import { rollInfo } from '../core/rolls.js';
 import { inspReroll } from '../core/derive.js';
-import { explainTap } from './roll-explain.js';
+import { explainTap, fromRoll, abilityFrom } from './roll-explain.js';
 import { NOW_MOD, effMods, helpsOwnRoll, ownEff, rollActs } from '../core/gather.js';
 export { effMods, helpsOwnRoll, ownEff, rollActs };
 import { formNow, heroCtx, offSheet } from './form.js';
@@ -18,14 +18,8 @@ import { rollTile, deedBtn, moreBtn } from './kit.js';
 import { markPlace } from './place.js';
 import { sideWay } from './side-way.js';
 import { abilityOf, abilityBlock, blocksNote, rollSection, drawFoot, helpSheet, fit2 } from './side2.js';
-import { rollNum, totalLine } from './nums.js';
+import { rollNum, totalLine, numTop } from './nums.js';
 import { partHead } from './heads.js';
-const SOFT = {
-    Проницательность: 'Проница\u00ADтельность', Внимательность: 'Внима\u00ADтельность', Телосложение: 'Тело\u00ADсложение',
-    Запугивание: 'Запуги\u00ADвание', Выступление: 'Высту\u00ADпление', Акробатика: 'Акроба\u00ADтика', Спасбросок: 'Спас\u00ADбросок',
-    Скрытность: 'Скрыт\u00ADность', Интеллект: 'Интел\u00ADлект', Харизма: 'Хариз\u00ADма', животными: 'живот\u00ADными',
-};
-const soft = (s) => s.split(' ').map((w) => (SOFT)[w] || w).join(' ');
 function spellPrice(a) {
     const c = a.cmd || {};
     const what = !a.lvl ? 'заговор' : c.via === 'res' ? 'бесплатно' : c.slot ? `ячейка ${['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'][c.slot]}` : '';
@@ -277,8 +271,9 @@ export function mountSide(app, ctx) {
         const top = el('div', 's2-top');
         const initB = rb('init', 'Инициатива', init, { t: 'roll.init' });
         const initInfo = () => info.show({
-            title: 'Инициатива', sub: ruleTips.init.s,
+            title: 'Инициатива', sub: 'число героя',
             body: (box) => {
+                box.append(numTop({ n: 'Инициатива', v: signed(init) }, fromRoll(s, { kind: 'init' }, init)));
                 for (const t of ruleTips.init.f.split('\n'))
                     box.append(el('p', 'drawer-text', t));
                 box.append(infoRow('Бросить инициативу', '', initB, undefined, true));
@@ -309,8 +304,9 @@ export function mountSide(app, ctx) {
             }
             const tx = abilityTexts[ab];
             const abInfo = () => info.show({
-                title: `${name} ${n.scores[ab]}`, sub: tx.lead,
+                title: name, sub: 'характеристика',
                 body: (sb) => {
+                    sb.append(numTop({ n: name, v: String(n.scores[ab]), mod: signed(n.mod[ab]), ab: true }, abilityFrom(n.scores[ab], n.mod[ab])), el('p', 'drawer-text', tx.lead));
                     sb.append(infoRow('Проверка', tx.chk, chk, undefined, true));
                     sb.append(infoRow('Спасбросок', tx.sv, sv, n.saves[ab].prof ? 1 : 0));
                     for (const b of skills) {

@@ -598,6 +598,7 @@ export const COMMANDS = {
     use: { n: 'использовать умение (Act)', f: { act: 'id', opts: 'obj?', mode: 'str?', hits: 'list?', adv: 'int?', insp: 'bool?', yes: 'list?' } },
     'res.set': { n: 'поправить ресурс вручную', f: { res: 'id', used: 'int' } },
     'slot.set': { n: 'поправить ячейки вручную', f: { lvl: 'int', used: 'int' } },
+    'hd.set': { n: 'поправить кости хитов вручную', f: { die: 'int', used: 'int' } },
     'hp.damage': { n: 'меня ранили', f: { n: 'int', type: 'dmg?', crit: 'bool?', magic: 'bool?', weapon: 'bool?', dex: 'str?', dodge: 'bool?', by: 'str?', also: 'ids?', opts: 'obj?', adv: 'int?', insp: 'bool?', yes: 'list?' } },
     'hp.heal': { n: 'меня вылечили', f: { n: 'int' } },
     'hp.temp': { n: 'временные хиты', f: { n: 'int' } },

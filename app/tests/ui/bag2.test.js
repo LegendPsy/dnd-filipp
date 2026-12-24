@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
 import { launch, watchErrors, waitReady } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
-import { scanTouch, MIN_FONT, MIN_TAP } from '../helpers/touch.js';
+import { scanTouch, SCAN } from '../helpers/touch.js';
 import { scanLook } from '../helpers/sweep.js';
 import { rules2014 } from '../../rules/2014/index.js';
 
@@ -71,7 +71,7 @@ test('четыре телефона, два шрифта: плитка вещи 
     const seen = new Set();
     for (let y = 0; y < end; y += 300) {
       await page.evaluate((t) => { /** @type {Element} */ (document.querySelector('.b2-list')).scrollTop = t; }, y);
-      for (const x of [...await page.evaluate(scanLook), ...await page.evaluate(scanTouch, { minFont: MIN_FONT, minTap: MIN_TAP })]) seen.add(`${name}: ${x.kind} ${x.sel} «${x.text}» ${x.v}`);
+      for (const x of [...await page.evaluate(scanLook), ...await page.evaluate(scanTouch, SCAN)]) seen.add(`${name}: ${x.kind} ${x.sel} «${x.text}» ${x.v}`);
     }
     bad.push(...seen, ...errors.map((e) => `${name}: ${e}`));
     await ctx.close();

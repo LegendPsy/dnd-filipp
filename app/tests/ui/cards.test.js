@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
 import { launch, watchErrors, waitReady } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
-import { scanTouch, MIN_FONT, MIN_TAP } from '../helpers/touch.js';
+import { scanTouch, SCAN } from '../helpers/touch.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
@@ -77,9 +77,9 @@ for (const ph of PHONES) {
       if (c.spot) assert.ok(Math.abs(c.spot.top - t.y) <= 1.5 && Math.abs(c.spot.left - t.x) <= 1.5 && Math.abs(c.spot.bottom - (t.y + t.height)) <= 1.5, `${name}: свет стоит на плитке`);
       assert.equal(c.cards, 1, 'карточка одна, стопки нет');
       // кнопка дела — на нижнем краю карточки, под палец
-      assert.ok(c.actsH >= MIN_TAP && c.actsGap >= 0 && c.actsGap < 24, `${name}: «Использовать» на нижнем краю (${c.actsGap.toFixed(1)})`);
-      assert.ok(c.closeW >= MIN_TAP && c.closeH >= MIN_TAP, `${name}: крестик под палец (${c.closeW}×${c.closeH})`);
-      const small = await page.evaluate(scanTouch, { minFont: MIN_FONT, minTap: MIN_TAP });
+      assert.ok(c.actsH >= SCAN.minTap && c.actsGap >= 0 && c.actsGap < 24, `${name}: «Использовать» на нижнем краю (${c.actsGap.toFixed(1)})`);
+      assert.ok(c.closeW >= SCAN.minTap && c.closeH >= SCAN.minTap, `${name}: крестик под палец (${c.closeW}×${c.closeH})`);
+      const small = await page.evaluate(scanTouch, SCAN);
       assert.deepEqual(small.filter((x) => /drawer|card-|fact/.test(x.sel)).map((x) => `${x.kind} ${x.sel} «${x.text}» ${x.v}`), [], `${name}: в карточке всё крупно и под палец`);
       // закрыть нажатием мимо: карточка уходит, свет гаснет
       await page.locator('.drawer-close').tap();
@@ -93,7 +93,7 @@ for (const ph of PHONES) {
 
 test('короткое объяснение занимает столько места, сколько в нём текста', async () => {
   const { ctx, page, errors } = await openSheet(IPHONE, 'hero');
-  await tapTile(page, 'Бонус мастерства');
+  await tapTile(page, 'Мастерство');
   const c = await cardInfo(page);
   assert.equal(c.title, 'Бонус мастерства');
   assert.ok(c.h < c.vh * 0.4, `карточка невысокая (${Math.round(c.h)} из ${c.vh})`);
@@ -108,7 +108,7 @@ test('длинный текст у плитки показан не весь; «
   const a = await cardInfo(page);
   assert.ok(a.clip && a.more, 'текст тает к низу, под ним «Читать целиком»');
   const m = /** @type {{x: number, y: number, width: number, height: number}} */ (await page.locator('.drawer-more').boundingBox());
-  assert.ok(m.height >= MIN_TAP, `«Читать целиком» под палец (${m.height})`);
+  assert.ok(m.height >= SCAN.minTap, `«Читать целиком» под палец (${m.height})`);
   await page.locator('.drawer-more').tap();
   await page.waitForTimeout(400);
   const b = await cardInfo(page);
@@ -153,7 +153,7 @@ test('слово-правило отвечает подсказкой у сло�
   assert.equal(h.card, 'Огненный снаряд', 'карточка под подсказкой осталась как была');
   assert.ok(h.left >= 0 && h.right <= h.vw && h.top >= 0 && h.bottom <= h.vh, 'подсказка целиком на экране');
   assert.ok(h.bottom <= w.y + 2 || h.top >= w.y + w.height - 2, 'подсказка не закрывает само слово');
-  assert.ok(h.moreH >= MIN_TAP, `«Подробнее» под палец (${h.moreH})`);
+  assert.ok(h.moreH >= SCAN.minTap, `«Подробнее» под палец (${h.moreH})`);
   // второе нажатие на то же слово убирает подсказку
   await word.tap();
   await page.waitForFunction(() => !document.querySelector('.card-hint.is-in'));
@@ -170,7 +170,7 @@ test('слово-правило отвечает подсказкой у сло�
   const up = page.locator('.drawer-up');
   assert.match(await up.textContent() || '', /Огненный снаряд/, 'над названием — откуда пришли');
   const ub = /** @type {{x: number, y: number, width: number, height: number}} */ (await up.boundingBox());
-  assert.ok(ub.height >= MIN_TAP, `«назад» под палец (${ub.height})`);
+  assert.ok(ub.height >= SCAN.minTap, `«назад» под палец (${ub.height})`);
   await up.tap();
   await page.waitForFunction(() => document.querySelector('.drawer-title')?.textContent === 'Огненный снаряд');
   assert.equal(await page.locator('.drawer-up:visible').count(), 0, 'на первой странице «назад» нет');

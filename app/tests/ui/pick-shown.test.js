@@ -65,7 +65,7 @@ for (const ph of [PHONES[1], PHONES[3]]) {
           const pool = page.locator('.drawer-layer.is-open .ft-pick-pool .ft-pick-cell');
           if (!(await pool.count())) break;
           await pool.first().click();
-          await page.locator('.drawer-layer.is-open .ft-pick-acts .go', { hasText: 'Сделать избранным' }).click();
+          await page.locator('.drawer-layer.is-open .ft-pick-out', { hasText: 'Сделать избранным' }).click();
           await page.locator('.drawer-layer.is-open .ft-pick-ask').waitFor();
           const place = page.locator('.drawer-layer.is-open .ft-pick-slots .ft-pick-cell').last();
           const free = await place.evaluate((c) => c.classList.contains('is-free'));
@@ -109,7 +109,7 @@ test('блок класса: рядом с «Везунчиком» нет пу�
   // у тестового изобретателя выбрано несколько умений; добавляем, пока в окне не станет четыре
   for (let i = await page.locator('.drawer-layer.is-open .ft-pick-slots .ft-pick-cell[data-key]').count(); i < 4; i++) {
     await page.locator('.drawer-layer.is-open .ft-pick-pool .ft-pick-cell').first().click();
-    await page.locator('.drawer-layer.is-open .ft-pick-acts .go', { hasText: 'Сделать избранным' }).click();
+    await page.locator('.drawer-layer.is-open .ft-pick-out', { hasText: 'Сделать избранным' }).click();
     await page.locator('.drawer-layer.is-open .ft-pick-ask').waitFor();
     const place = page.locator('.drawer-layer.is-open .ft-pick-slots .ft-pick-cell.is-free').first();
     assert.equal(await place.count(), 1, `плитка ${i + 1}: в окне есть свободное место`);

@@ -8,8 +8,9 @@ import { classGlyph } from './class-signs.js';
 import { askFresh } from '../shell/fresh.js';
 import { goldLink, goldBtn, softBtn, closeBtn } from './buttons.js';
 import { partHead } from './heads.js';
-import { pickRow } from './rows.js';
+import { pickRow, facePic } from './rows.js';
 import { textField } from './fields.js';
+import { sureAsk } from './ask-box.js';
 export const DRAFT_KEY = 'app-create-draft';
 export const CLASS_N = {
     artificer: 'Изобретатель', barbarian: 'Варвар', bard: 'Бард', cleric: 'Жрец', druid: 'Друид', fighter: 'Воин',
@@ -116,35 +117,10 @@ function freshRow() {
     run();
     return row;
 }
-function link(cls, text, href) {
-    const a = document.createElement('a');
-    a.className = cls;
-    a.textContent = text;
-    a.href = href;
-    a.dataset.press = '';
-    return a;
-}
-function medal(face, cls, name) {
-    const pic = document.createElement('span');
-    pic.className = 'home-pic';
-    if (typeof face === 'string' && face) {
-        const img = document.createElement('img');
-        img.src = face;
-        img.alt = '';
-        pic.append(img);
-    }
-    else if (classGlyph(cls)) {
-        pic.classList.add('is-sign');
-        pic.innerHTML = classGlyph(cls);
-    }
-    else
-        pic.textContent = name.trim().charAt(0).toUpperCase();
-    return pic;
-}
 function heroRow(o) {
     const row = document.createElement('div');
     row.className = 'home-row' + (o.test ? ' is-test' : '');
-    const a = pickRow(o.name, o.line, null, { href: o.href, pic: medal(o.face, o.cls, o.name), cls: 'home-hero' });
+    const a = pickRow(o.name, o.line, null, { href: o.href, pic: facePic(o.face, o.name, classGlyph(o.cls)), cls: 'home-hero' });
     a.setAttribute('aria-label', [o.name, o.line].filter(Boolean).join(', '));
     row.append(a);
     if (o.del) {
@@ -153,18 +129,11 @@ function heroRow(o) {
         del.className = 'home-del';
         del.setAttribute('aria-label', `Удалить героя ${o.name}`.trim());
         del.dataset.press = '';
-        let armed = false;
         const go = o.del;
-        del.addEventListener('click', async () => {
-            if (!armed) {
-                armed = true;
-                row.classList.add('is-armed');
-                del.textContent = 'Удалить?';
-                return;
-            }
-            del.disabled = true;
-            await go();
-        });
+        del.addEventListener('click', () => sureAsk(del, {
+            title: 'Удалить героя?', sub: o.name, text: 'Герой пропадёт с этого телефона, вернуть его будет нельзя.', yes: 'Удалить',
+            run: () => { del.disabled = true; go(); },
+        }));
         row.append(del);
     }
     return row;
