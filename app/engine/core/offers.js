@@ -14,7 +14,7 @@ import * as D from '../format/dict.js';
 import { Ctx, Refuse } from './ctx.js';
 import { cast, use, anyRollOk } from './actions.js';
 import { rulesOf } from './apply.js';
-import { whenFits, triggersOf, rowCtx, fitIf, condsText, foeMods, throwRow } from './when.js';
+import { whenFits, guessed, triggersOf, rowCtx, fitIf, condsText, foeMods, throwRow } from './when.js';
 import { foesOf, foeCtx, foeAdv } from './foes.js';
 import { allyOffers } from './allies.js';
 import { lowDice } from './after.js';
@@ -164,7 +164,10 @@ export function offers(hero, ev, rulesIn) {
     seen.add(view.id);
     /** @type {Offer} */
     const o = { id: view.id, kind: 'act', n: raw.n || view.src?.n || view.id, cost: raw.cost, can: true };
-    if (fit.ask.length) o.ask = condsText(fit.ask, nameOf);
+    // вид атаки или урона не назван, а умению он важен (Парирование: только от рукопашной): вопрос рядом с умением
+    const guess = guessed(raw, ev, ctx.atk);
+    const asks = guess && !fit.ask.some((x) => x.startsWith(guess.split(':')[0] + ':')) ? [...fit.ask, guess] : fit.ask;
+    if (asks.length) o.ask = condsText(asks, nameOf);
     if (view.dmg) o.dmg = view.dmg.map((/** @type {any} */ d) => ({ ...d, t: d.t === 'weapon' && row ? row.t : d.t }));
     if (view.save) o.save = view.save;
     if (view.roll) o.roll = view.roll;
@@ -232,6 +235,8 @@ export function offers(hero, ev, rulesIn) {
     if (srow?.dmg) o.dmg = [{ d: srow.dmg, t: srow.t }];
     if (rec.save) o.save = { ab: rec.save.ab, dc: s.dc };
     if (rec.note) o.note = rec.note;
+    const guess = guessed(rec, ev, ctx.atk);
+    if (guess) o.ask = condsText([guess], nameOf);
     /** @type {any} */
     const cmd = { t: 'cast', spell: s.id };
     if (rec.lvl > 0) {

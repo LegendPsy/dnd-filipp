@@ -42,8 +42,9 @@ export function whenOf(raw) {
 export function triggersOf(ev, atk) {
   const set = new Set([ev.t]);
   const kind = atk || new Set(ev.atk || []);
-  if (ev.t === 'hit' && kind.has('melee')) set.add('hit-melee');
-  if (ev.t === 'damage' && ev.type && ELEMENTAL.includes(ev.type)) set.add('damage-elemental');
+  // вид атаки или урона не назван (окно «Меня ранили» его не спрашивает): слово подходит, но с вопросом игроку (guessed)
+  if (ev.t === 'hit' && (kind.has('melee') || !kind.size)) set.add('hit-melee');
+  if (ev.t === 'damage' && (ev.type ? ELEMENTAL.includes(ev.type) : true)) set.add('damage-elemental');
   if (ev.t === 'my-hit' && ev.crit) set.add('crit');
   if (ev.t === 'miss' && kind.has('spell')) set.add('spell-miss');
   // провал — это и просто проверка или спасбросок: умения «к любой проверке» (Непревзойдённый навык) тоже к месту
@@ -53,6 +54,20 @@ export function triggersOf(ev, atk) {
   if (ev.t === 'my-dmg' && ev.spell) set.add('dmg-roll').add('cast-dmg');
   if (ev.t === 'my-heal') set.add('heal-roll');
   return set;
+}
+
+/**
+ * Слово подошло только «может быть»: по вам попали, а вблизи или издали, не сказано; ранили, а чем, не сказано.
+ * Возвращает условие, которое нужно спросить у игрока, или undefined, если всё известно.
+ * @param {any} raw умение или заклинание @param {FightEvent} ev @param {Set<string>} [atk] @returns {string|undefined}
+ */
+export function guessed(raw, ev, atk) {
+  const when = whenOf(raw);
+  const kind = atk || new Set(ev.atk || []);
+  if (when.includes(ev.t)) return undefined;
+  if (ev.t === 'hit' && !kind.size && when.includes('hit-melee')) return 'atk:melee';
+  if (ev.t === 'damage' && !ev.type && when.includes('damage-elemental')) return `type:${ELEMENTAL.join('|')}`;
+  return undefined;
 }
 
 /** Подходит ли умение к словам события. @param {any} raw @param {Set<string>} trig */

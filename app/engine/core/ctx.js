@@ -94,6 +94,8 @@ export class Ctx {
     this.harm = false;
     /** реакцией взято сопротивление этому урону (hook res-dmg) */
     this.resHit = false;
+    /** реакцией урона нет совсем (hook void-dmg): сколько хитов вернётся @type {'none'|'half'|'all'|null} */
+    this.voidHit = null;
     /** Умение-переброс вызвано командой reroll (а не отдельной кнопкой): только так оно тратит цену. */
     this.viaReroll = false;
     /** Вещь, у которой сейчас потрачен последний заряд: бросок к20 после действия (И4б). @type {string|undefined} */

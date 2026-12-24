@@ -52,7 +52,7 @@ const dir = new URL('../../texts/ru/items/', import.meta.url);
 for (const f of readdirSync(dir)) for (const v of Object.values(await import(new URL(f, dir).href))) if (v && typeof v === 'object') Object.assign(TEXT, v);
 
 test('каждая волшебная вещь со словом «преимущество» в описании даёт его данными или названа в ADV_TEXT с причиной', () => {
-  const has = (/** @type {any} */ it) => /"(adv|dis)\.[a-z]/.test(JSON.stringify([it.mods || [], it.acts || [], it.curse || null]));
+  const has = (/** @type {any} */ it) => /"(adv|dis)\.[a-z]|"adv":true/.test(JSON.stringify([it.mods || [], it.acts || [], it.curse || null]));
   const lost = real.items.filter((/** @type {any} */ it) => it.magic && /преимуществ/i.test(TEXT[it.id]?.f || TEXT[it.id]?.s || '') && !has(it) && !ADV_TEXT[it.id]).map((/** @type {any} */ it) => it.id);
   assert.deepEqual(lost, [], 'новая вещь с преимуществом в тексте: внесите её в adv.js или в ADV_TEXT');
   const ids = new Set(real.items.map((/** @type {any} */ i) => i.id));

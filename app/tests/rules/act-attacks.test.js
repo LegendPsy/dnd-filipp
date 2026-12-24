@@ -86,6 +86,14 @@ const BOOK = {
   'man-riposte': { grant: 'melee-weapon', n: 1, dmg: true }, 'man-brace': { grant: 'melee-weapon', n: 1, dmg: true },
   'man-quick-toss': { grant: 'thrown', n: 1, dmg: true },
 
+  // Эхо воина (EGW): провоцированная атака от эха; Страж (TCE): удар той же реакцией, что притянула
+  'echo-opportunity': { grant: 'melee-weapon', n: 1 }, 'perfected-guardian-pull': { grant: 'melee-weapon', n: 1 },
+  // вещи, которые отвечают ударом (DMG, EGW, TCE, MOT, CoA): реакция платит за атаку этой вещью
+  ...Object.fromEntries(['answerer', 'back-talker', 'concluder', 'last-quip', 'rebutter', 'replier', 'retorter', 'scather', 'squelcher'].map((s) => [`sword-of-answering-${s}-a1`, { grant: `with:sword-of-answering-${s}`, n: 1, adv: true }])),
+  'ruins-wake-dormant-a1': { grant: 'with:ruins-wake-dormant', n: 1, adv: true }, 'ruins-wake-awakened-r1': { grant: 'with:ruins-wake-awakened', n: 1, adv: true }, 'ruins-wake-exalted-r1': { grant: 'with:ruins-wake-exalted', n: 1, adv: true },
+  'demonbone-polearm-r1': { grant: 'with:demonbone-polearm', n: 1 }, 'khrusor-spear-of-heliod-r1': { grant: 'with:khrusor-spear-of-heliod', n: 1 },
+  'blood-fury-tattoo-p2': { grant: 'melee', n: 1, adv: true },
+
   // ——— словами ———
   'tale-2': { text: 'строка таблицы «Истории духов»: рассказы из таблицы лист пока не ведёт' },
   // ——— вещи и заклинания: бросок одним нажатием со своей прибавкой ———

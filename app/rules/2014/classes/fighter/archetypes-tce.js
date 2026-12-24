@@ -87,7 +87,7 @@ export const runeKnight = {
     {
       // реакцией: по видимому существу в 60 футах попали — атакующий перебрасывает к20; раз — бонус мастерства до продолжительного отдыха
       id: 'runic-shield', n: 'Рунический щит', en: 'Runic Shield',
-      acts: [{ id: 'runic-shield', n: 'Рунический щит', cost: 'reaction', when: 'ally-hit', use: { n: 'pb', on: 'long' }, note: 'атакующий перебрасывает к20 и берёт новый бросок' }],
+      acts: [{ id: 'runic-shield', n: 'Рунический щит', cost: 'reaction', when: 'ally-hit', range: 60, use: { n: 'pb', on: 'long' }, note: 'атакующий перебрасывает к20 и берёт новый бросок' }],
     },
     // рост +3к4 дюйма; кость Мощи великана к8
     { id: 'great-stature', n: 'Великий рост', en: 'Great Stature', note: 'вырастаешь на 3к4 дюйма; кость «Мощи великана» к8' },
