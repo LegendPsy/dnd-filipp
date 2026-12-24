@@ -186,6 +186,16 @@ export function rerollOffer(ctx, box, roll, t = 'fail-save') {
       row.append(b);
       continue;
     }
+    // кость не помогла (Пси-усиленная сноровка): по правилам она не тратится
+    if (o.kind === 'back') {
+      const b = wayTile(o.n, 'проверка всё равно не удалась', () => {
+        const r = ctx.play(o.cmd);
+        ctx.redraw();
+        b.replaceWith(el('p', 'gr-note', r.no ? r.no.n : 'Кость вернулась.'));
+      }, 'rr-go');
+      row.append(b);
+      continue;
+    }
     if (o.kind !== 'act' || !o.can) continue;
     const hook = ctx.rules.acts.get(o.id)?.a?.hook;
     const re = hook === 'reroll-fail';

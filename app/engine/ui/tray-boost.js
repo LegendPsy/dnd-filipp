@@ -1031,6 +1031,11 @@ export function afterItems(ctx, roll, t, extra = {}, then) {
       out.push(spendItem(ctx, o));
       continue;
     }
+    // кость не помогла (Пси-усиленная сноровка): по правилам она не тратится
+    if (o.kind === 'back' && !o.auto) {
+      out.push({ key: 'die-back', n: o.n, what: 'проверка всё равно не удалась', cost: [], text: o.note || '', cmd: o.cmd, throw: false });
+      continue;
+    }
     if (o.kind !== 'act' || !o.can) continue;
     const def = ctx.rules.acts.get(o.id)?.a;
     const hook = def?.hook;
