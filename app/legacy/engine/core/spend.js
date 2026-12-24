@@ -102,3 +102,21 @@ export function effSpend(c, cmd) {
     else
         endAct(c, a);
 }
+export function altOpen(sh, raw, cls) {
+    var _a;
+    if (!(raw === null || raw === void 0 ? void 0 : raw.payAlt))
+        return false;
+    const lvl = cls ? (_a = sh.levels[cls]) !== null && _a !== void 0 ? _a : 0 : sh.lvl;
+    return raw.payAlt.every((p) => {
+        var _a;
+        if (((_a = p.at) !== null && _a !== void 0 ? _a : 0) > lvl)
+            return false;
+        if (p.res) {
+            const r = sh.res[p.res];
+            return !!r && (r.free || r.left >= (typeof p.n === 'number' ? p.n : 1));
+        }
+        if (p.slot !== undefined)
+            return sh.slots.some((s) => s.left > 0 && (p.slot === 'any' || s.lvl >= p.slot));
+        return true;
+    });
+}

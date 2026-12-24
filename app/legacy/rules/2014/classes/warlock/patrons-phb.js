@@ -48,7 +48,7 @@ export const fiend = {
         },
         {
             id: 'hurl-through-hell', n: 'Бросок сквозь ад', en: 'Hurl Through Hell',
-            acts: [{ id: 'hurl-through-hell', n: 'Бросок сквозь ад', cost: 'free', when: 'my-hit', use: { n: 1, on: 'long' }, dmg: [{ d: '10d10', t: 'psy' }], note: 'цель исчезает до конца вашего следующего хода и возвращается на своё место; урон — только если она не исчадие' }],
+            acts: [{ id: 'hurl-through-hell', n: 'Бросок сквозь ад', cost: 'free', when: 'my-hit', use: { n: 1, on: 'long' }, dmg: [{ d: '10d10', t: 'psy', apart: true }], note: 'цель исчезает до конца вашего следующего хода и возвращается на своё место; урон — только если она не исчадие' }],
         },
     ],
 };

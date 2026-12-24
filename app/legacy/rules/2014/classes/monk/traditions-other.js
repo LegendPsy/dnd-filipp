@@ -139,7 +139,10 @@ export const mercy = {
         },
     ],
 };
-const ARMS_MODS = [{ k: 'unarmed.ab.wis' }];
+const ARMS_MODS = [
+    { k: 'unarmed.ab.wis' }, { k: 'unarmed.type.force' },
+    { k: 'check.str', v: 'max(0, mod.wis - mod.str)' }, { k: 'save.str', v: 'max(0, mod.wis - mod.str)' },
+];
 const VISAGE_MODS = [{ k: 'sense.darkvision', v: 120 }, { k: 'adv.skill-insight' }, { k: 'adv.skill-intimidation' }];
 const ARMS_ON = 'act:arms-of-the-astral-self|awakened-astral-self';
 const BODY_ON = 'act:arms-of-the-astral-self|awakened-astral-self & act:visage-of-the-astral-self|awakened-astral-self';
@@ -150,7 +153,7 @@ export const astralSelf = {
         {
             id: 'arms-of-the-astral-self', n: 'Руки астрального тела', en: 'Arms of the Astral Self',
             acts: [{
-                    id: 'arms-of-the-astral-self', n: 'Руки астрального тела', cost: 'bonus', pay: ki(1), range: 'self', area: { shape: 'emanation', size: 10 },
+                    id: 'arms-of-the-astral-self', n: 'Руки астрального тела', cost: 'bonus', joins: ['visage-of-the-astral-self'], pay: ki(1), range: 'self', area: { shape: 'emanation', size: 10 },
                     save: { ab: 'dex', dc: KI_DC }, dmg: [{ d: `2d(${MA})`, t: 'force' }],
                     eff: { id: 'arms-of-the-astral-self', dur: '10 min', end: 'incapacitated', mods: ARMS_MODS },
                     note: 'существа на выбор; пока руки есть: проверки и спасброски Силы — Мудростью, удары руками — досягаемость +5 футов в свой ход и урон силовым полем; исчезают, если вы недееспособны',
@@ -158,7 +161,7 @@ export const astralSelf = {
         },
         {
             id: 'visage-of-the-astral-self', n: 'Лик астрального тела', en: 'Visage of the Astral Self',
-            acts: [{ id: 'visage-of-the-astral-self', n: 'Лик астрального тела', cost: 'bonus', pay: ki(1), eff: { id: 'visage-of-the-astral-self', dur: '10 min', end: 'incapacitated', mods: VISAGE_MODS }, note: 'можно тем же бонусным действием, что и руки; темнота и магическая; голос — одному существу в 60 футах или всем в 600' }],
+            acts: [{ id: 'visage-of-the-astral-self', n: 'Лик астрального тела', cost: 'bonus', joins: ['arms-of-the-astral-self'], pay: ki(1), eff: { id: 'visage-of-the-astral-self', dur: '10 min', end: 'incapacitated', mods: VISAGE_MODS }, note: 'можно тем же бонусным действием, что и руки; темнота и магическая; голос — одному существу в 60 футах или всем в 600' }],
         },
         {
             id: 'body-of-the-astral-self', n: 'Торс астрального тела', en: 'Body of the Astral Self',
