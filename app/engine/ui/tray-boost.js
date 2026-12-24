@@ -393,7 +393,7 @@ export function boostModel(rules, spec) {
  * (Алексей 2026-12-23: «везде плитки шли одинаковые, если мы об одной и той же говорим»). Что умение даст этому броску
  * и что потратит, написано в описании по нажатию. Своё здесь только «применено» и вариант («Бычья сила»).
  * У пункта без общей плитки (вдохновение, «Взять к20») подпись — что он сделает.
- * @param {{key: string, n: string, what: string, tile?: import('./tile.js').Tile, way?: string}} it
+ * @param {{key: string, n: string, what: string, tile?: import('./tile.js').Tile, way?: string, same?: string}} it
  * @param {(e: Event) => void} onTap @param {{on?: boolean, cls?: string}} [o]
  */
 function trayTile(it, onTap, o = {}) {
@@ -401,8 +401,9 @@ function trayTile(it, onTap, o = {}) {
   const t = it.tile || { kind: 'basic', id: it.key, n: it.n, lvl: 0, cost: '', gist: '', res: null, spent: false };
   // вариант числом (Знамение 17) важнее общей подписи: плиток с одним именем бывает две
   const num = /^\d+$/.test(it.way || '');
-  const state = o.on ? 'применено' : num || !t.gist ? it.what : undefined;
-  const b = tileEl(t, onTap, { cls: 'tb-item' + (o.cls ? ' ' + o.cls : '') + (o.on ? ' is-on' : ''), state, note: num ? undefined : it.way, lit: true });
+  // к какому лучу — главное слово плитки: рядом с общей подписью оно на узком телефоне срезалось
+  const state = o.on ? 'применено' : it.same ? it.way : num || !t.gist ? it.what : undefined;
+  const b = tileEl(t, onTap, { cls: 'tb-item' + (o.cls ? ' ' + o.cls : '') + (o.on ? ' is-on' : ''), state, note: num || it.same ? undefined : it.way, lit: true });
   b.dataset.key = it.key;
   return b;
 }

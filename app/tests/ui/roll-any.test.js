@@ -129,7 +129,8 @@ test('окно броска: спасбросок концентрации по�
   const zone = page.locator('.r2-zone');
   await zone.locator('.tb-list').first().waitFor();
   const names = await zone.locator('.tb-list .ft-card-nm').allInnerTexts();
-  assert.ok(names.includes('Вдохновение'), `вдохновение до броска концентрации: ${names.join(', ')}`);
+  // «Боевой заклинатель» уже даёт преимущество на концентрацию: вдохновение потратилось бы зря (SRD 5.1)
+  assert.ok(!names.includes('Вдохновение'), `второе преимущество не предлагается: ${names.join(', ')}`);
   // общая плитка: имя «Знамение», число — в словах плитки
   const cards = await zone.locator('.tb-list .tb-item').allInnerTexts();
   for (const v of WIZ20.state.dice.portent) assert.ok(cards.some((c) => c.includes('Знамение') && c.includes(`к20 станет ${v}`)), `Знамение ${v}: ${cards.join(' | ')}`);
