@@ -68,6 +68,11 @@ import { partHead } from '../heads.js';
 import { findBox, textField } from '../fields.js';
 import { pickRow, workRow } from '../rows.js';
 import { deathPips } from './top.js';
+import { askRage, furySay, rageOpen } from './rage.js';
+import { echoOpen } from './echo.js';
+import { wardOpen, wardRows, wardUp } from './ward.js';
+import { drakeOpen } from './drake.js';
+import { sumPick } from './summon2.js';
 export { COST_WORDS, dmgWord, costOpen, costSign, spellLack, spellGist, isAuto, autoMark } from '../tile.js';
 
 /** «1d8 + 2» → «1к8 + 2». @param {string} d */
@@ -141,7 +146,8 @@ function topRow(ctx) {
     row.append(actsBtn(ctx), turnKey(ctx), said);
     return row;
   }
-  row.append(actsBtn(ctx), turnKey(ctx), now || roundLine(ctx, ts));
+  // слово о Ярости после конца хода встаёт первым, дальше опять то, что действует
+  row.append(actsBtn(ctx), turnKey(ctx), (!ctx.ui.fury && now) || roundLine(ctx, ts));
   return row;
 }
 
@@ -747,6 +753,7 @@ function turnTap(ctx) {
   const ts = turnState(ctx);
   if (!ts) { turnSheet(ctx); return; }
   if (ts.me) {
+    if (askRage(ctx)) return;
     // есть что сделать перед концом хода (Дух-защитник) — сначала шторка хода
     if (offers(ctx.hero, { t: 'turn-end' }, ctx.rules).list.length) { turnSheet(ctx); return; }
     const r = ctx.play({ t: 'turn.end' });
@@ -810,7 +817,9 @@ export function roundLine(ctx, ts) {
   const undone = ctx.ui.undone;
   ctx.ui.undone = '';
   let text;
+  const fury = furySay(ctx);
   if (undone) text = `Отменено: ${undone}`;
+  else if (fury) text = fury;
   else if (ts) text = `${ts.round ? `Раунд ${ts.round}` : 'Бой начался'} · ${ts.me ? 'ваш ход' : 'ожидание'}`;
   else if (ctx.lastCmd?.t === 'fight.end') text = 'Бой закончен · ↶ вернёт';
   // вне боя подписи нет (Алексей 2026-12-13: «просто надо убрать»); бой включается вкладкой «Бой», это сказано в «?»
@@ -851,6 +860,7 @@ function turnSheet(ctx, note, after) {
       /** @param {string} label @param {any[]} cmds @param {(r: any, start: any[]) => string | ((box: HTMLElement) => void) | undefined} [after] @param {typeof deedBtn} [make] */
       const go = (label, cmds, after, make = deedBtn) => {
         box.append(make(label, () => {
+          if (cmds.some((c) => c.t === 'turn.end') && askRage(ctx)) return;
           let last = null;
           for (const c of cmds) {
             const r = ctx.play(c);
@@ -1518,8 +1528,9 @@ export const logOf = (ctx, id) => (ctx.hero.log || []).find((/** @type {any} */ 
 export function hpSheet(ctx, mode, st = {}) {
   const s = ctx.sheet;
   const hp = s.hp;
+  const byWard = mode === 'hurt' && wardUp(ctx);
   ctx.drawer.show({
-    title: 'Хиты', sub: `${hp.cur} из ${hp.max}${hp.temp ? `, временные ${hp.temp}` : ''}`,
+    title: byWard ? 'Магическая защита' : 'Хиты', sub: byWard ? 'урон сначала берёт она' : `${hp.cur} из ${hp.max}${hp.temp ? `, временные ${hp.temp}` : ''}`,
     body: (box) => {
       /** @type {[string, string][]} */
       const modes = [['hurt', 'Ранили'], ['heal', 'Вылечили'], ['temp', 'Временные']];
@@ -1659,6 +1670,8 @@ function hurtPart(ctx, box, done) {
   }
   const { lab, inp } = numField('Сколько урона');
   box.append(lab);
+  // магическая защита берёт урон первой: два ряда сразу под числом; кубик или реакция в счёте — хиты заранее не известны
+  const ward = done ? null : wardRows(ctx, box, inp, (n) => (dodge || also.size ? null : { t: 'hp.damage', n, ...(type ? { type } : {}), ...(dex ? { dex } : {}) }));
   // чем уменьшить урон: сразу под числом. Ниже видов урона строки уходили под край, и про реакцию легко забыть
   const cuts = el('div', 'ft-cuts');
   box.append(cuts);
@@ -1670,7 +1683,7 @@ function hurtPart(ctx, box, done) {
   const showDef = () => defenseInto(ctx, defNote, type ? defenseWords(ctx.sheet, type, 'before') : 'Вид урона важен для сопротивлений: не помните — не выбирайте.');
   // у героя есть защита к этому виду — тонкая пометка у слова
   const defOf = (/** @type {string} */ k) => ['imm', 'res', 'vuln'].find((x) => ctx.sheet.defense?.[x]?.includes(k));
-  box.append(modeSwitch(Object.entries(DAMAGE).map(([k, n]) => { const p = dmgPart(k, n), def = defOf(k); return def ? { ...p, data: { ...p.data, def } } : p; }), type, (k) => { type = k; showDef(); },
+  box.append(modeSwitch(Object.entries(DAMAGE).map(([k, n]) => { const p = dmgPart(k, n), def = defOf(k); return def ? { ...p, data: { ...p.data, def } } : p; }), type, (k) => { type = k; showDef(); ward?.(); },
     { label: 'Вид урона', hide: true, off: true, key: 'dmg', cols: 3 }));
   showDef();
   box.append(defNote);
@@ -1687,6 +1700,7 @@ function hurtPart(ctx, box, done) {
   const mark = () => {
     if (dexSw) modeShow(dexSw, dex);
     if (dodgeSw) modeShow(dodgeSw, [...(dodge ? [dodge] : []), ...also]);
+    ward?.();
   };
   if (halfSave) {
     // Увёртливость, Мастер щитов: вопрос про спасбросок только тому, у кого урон был от эффекта «на половину при успехе» (шаг 6 доделки):
@@ -1753,7 +1767,8 @@ function hurtPart(ctx, box, done) {
     /** @param {any} r */
     function shown(r) {
       const sh = ctx.sheet;
-      const parts = [`Получено ${r.out.taken ?? n}.`];
+      const wd = r.out.ward;
+      const parts = [!wd?.took ? `Получено ${r.out.taken ?? n}.` : r.out.taken ? `Защита приняла ${wd.took}, вам досталось ${r.out.taken}.` : `Защита приняла весь урон: ${wd.took}.`];
       for (const x of r.out.less || []) {
         const name = rawOf(x.act)?.n || sh.acts.find((/** @type {any} */ a) => a.id === x.act)?.n || '';
         parts.push(x.cut >= x.from ? `«${name}»: урон снят целиком.` : `«${name}»: урон меньше на ${x.cut}.`);
@@ -1763,7 +1778,7 @@ function hurtPart(ctx, box, done) {
       else if (dodge) parts.push(`${rawOf(dodge)?.n}: урон вдвое.`);
       else if (dex) { if ((r.out.taken ?? n) === 0) parts.push('Спасбросок удался: урона нет.'); }
       else if (r.out.def) parts.push(defenseWords(ctx.sheet, r.out.def, 'after'));
-      else if ((r.out.taken ?? n) < n) parts.push('Часть урона поглотили временные хиты.');
+      else if ((r.out.taken ?? n) < (wd ? wd.rest : n)) parts.push('Часть урона поглотили временные хиты.');
       // урон записан как есть, отвечать нечем: окно закрывается само (проверка 2026-12-18), хиты видны в шапке;
       // итог спасброска концентрации показал лоток. Защита, уклонение, временные хиты — остаёмся и объясняем
       const plain = parts.length === 1;
@@ -2323,6 +2338,9 @@ export function atkCard(ctx, a) {
   return tileEl(atkTile(ctx, a), () => atkSheet(ctx, a), a.away ? { cls: 'is-off' } : {});
 }
 
+/** Та же плитка удара, открытая с пометкой: с места эха, провоцированной атакой. @param {any} ctx @param {any} a @param {{opp?: boolean, from?: string}} mode */
+export const atkFrom = (ctx, a, mode) => tileEl({ ...atkTile(ctx, a), ...(mode.opp ? { cost: 'reaction' } : {}) }, () => atkSheet(ctx, a, mode));
+
 /** Удар второй рукой ждёт атаки основной рукой (свой ход, действие «Атака» ещё не било лёгким оружием). @param {any} ctx @param {any} a */
 function twfWait(ctx, a) {
   const t = ctx.hero.state?.turn;
@@ -2404,6 +2422,7 @@ export function atkSheet(ctx, a, mode = {}) {
   // провоцированная атака бывает только рукопашной
   const canThrow = (a.kind === 'weapon' || a.kind === 'act') && !!a.throw && !mode.opp && !a.away;
   const sub = [
+    mode.from || '',
     a.away ? 'брошено' : mode.opp ? 'провоцированная атака' : mode.ready ? 'подготовленная атака' : mode.held ? 'подготовленное заклинание' : mode.off ? 'вторая рука' : '',
     a.away ? '' : a.kind === 'spell' ? (a.lvl ? `${roman(a.lvl)} круг` : 'заговор') : canThrow ? (a.throw.impro ? 'рукопашная атака, можно бросить' : 'рукопашная атака, можно метнуть') : `${a.range === 'ranged' ? 'дальнобойная атака' : 'рукопашная атака'}${a.kind === 'act' && a.spell ? ' заклинанием' : ''}`,
     a.away ? '' : COST_WORDS[cost] || '', rec?.conc ? 'концентрация' : '',
@@ -3949,6 +3968,8 @@ export function actSheet(ctx, a, note, done) {
   // умение-атака (Психический клинок): шторка атаки — к20, «попал / мимо», урон с добавками
   const asRow = a.row && !done ? (ctx.sheet.attacks || []).find((/** @type {any} */ x) => x.kind === 'act' && x.act === a.id) : null;
   if (asRow) { atkSheet(ctx, asRow); return; }
+  // свои окна: идущая Ярость, умения эха, магическая защита, призыв дрейка
+  if (!done && (rageOpen(ctx, a) || echoOpen(ctx, a) || wardOpen(ctx, a) || drakeOpen(ctx, a))) return;
   if (!done) {
     // метка уже стоит: карточка про неё, а не про то, как её поставить
     const m = markOf(ctx, a.id);
@@ -4037,6 +4058,8 @@ export function actSheet(ctx, a, note, done) {
           return;
         }
         ctx.redraw();
+        // эхо пришло: дальше им действуют на его листе
+        if (a.id === 'manifest-echo' && r.out.uids?.[0]) { sumPick(ctx, r.out.uids[0], ''); ctx.go('summon'); return; }
         if (then) { then(r); return; }
         // бросок умения открыл окно применения: итог встаёт в нём же, карточка под окном не открывается заново
         if (flow && inWin(flow)) { shown(r); return; }

@@ -553,6 +553,7 @@ export function mountSheet(root, opts) {
   // левая шторка «Все броски»: свайп вправо на любом окне
   const side = mountSide(app, ctx);
   app.dataset.side = '1';
+  /** @type {any} */ (ctx).openSide = () => side.open();
   // правая шторка «Партия»: свайп влево на любом окне
   const party = mountParty(app, ctx, opts.party);
   // вкладка «Партия» внизу рисует то же, что шторка
@@ -582,7 +583,7 @@ export function mountSheet(root, opts) {
 
   /** Видна ли вкладка: по бою, архиву и призванным. @param {any} t @param {boolean} inFight */
   const shownTab = (t, inFight) => (!t.archived || !!opts.archive) && (inFight ? !t.calm : !t.fight)
-    && (!t.sum || (j.hero.state?.sum?.length ?? 0) > 0);
+    && (!t.sum || (j.hero.state?.sum?.length ?? 0) > 0 || (ctx.sheet?.acts || []).some((/** @type {any} */ a) => a.id === 'drake-companion'));
 
   /** Какая вкладка будет открыта (до перерисовки): ушедшая из-за боя сменяется «Боем». */
   function tabNow() {

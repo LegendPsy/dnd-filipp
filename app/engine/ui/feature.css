@@ -186,3 +186,39 @@ html:root body .mode-sw[data-modes="mark"] .mode-sw-r { grid-column: 1; }
 .k-rolls.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 html:root body .k-rolls.is-two .side-r:has(.num-s) { height: auto; min-height: 64px; padding-block: 5px; }
 .fo-out .num-s { color: #a9dcc4; }
+
+/* ── магическая защита: второе сердце в шапке и ряды урона ── */
+.ward-rows { display: grid; gap: 6px; margin: 8px 0; }
+.ward-pic { display: block; width: 26px; height: 26px; }
+.ward-pic svg { width: 100%; height: 100%; display: block; }
+.ward-pic .b { fill: rgba(120, 175, 225, .16); }
+.ward-pic .f { fill: #7fb4e4; }
+.ward-pic .l { fill: none; stroke: #b9dcf8; stroke-width: 1; }
+.ward-pic.is-hp .b { fill: rgba(231, 162, 154, .2); }
+.ward-pic.is-hp .f { fill: #e7a29a; }
+.ward-pic.is-hp .l { stroke: none; }
+.ft-row.is-ward u { background: #7fb4e4; }
+.ft-row.is-ward s { background: rgba(185, 220, 248, .5); }
+.hero-top.has-ward .ch-right { position: relative; }
+.hero-top.has-ward .hp-line { padding-right: calc(var(--heart) * .5 + 50px); }
+.hero-top.has-ward .hp-seal { right: 50px; }
+.hero-top.has-ward .ch-who { padding-right: calc(var(--heart) + 54px); }
+html:root body .ward-seal { position: absolute; z-index: 2; right: -4px; top: 0; width: 60px; height: 64px; display: grid; place-items: center; padding: 0; border: 0; background: none; box-shadow: none; }
+.ward-seal > * { grid-area: 1 / 1; }
+.ward-seal .ward-pic { width: 60px; height: 60px; }
+.ward-seal b { position: relative; font: 700 19px/1 var(--f-num); color: #0f1a26; margin-top: -4px; }
+.ward-seal.is-empty b { color: #cfe6fa; }
+
+/* ── дрейк: призыв на вкладке, «Вы | Дрейк» в шторках, цвет сущности ── */
+.drake-call { display: grid; gap: 10px; padding: 4px 2px; }
+.drake-call-a { display: grid; gap: 6px; }
+.drake-whose { margin: 0 0 10px; }
+.drake-rolls { display: grid; gap: 8px; }
+.sm2-pic[data-ess="fire"] .sm2-face { color: #f0986b; }
+.sm2-pic[data-ess="cold"] .sm2-face { color: #9fd2f2; }
+.sm2-pic[data-ess="acid"] .sm2-face { color: #bcd873; }
+.sm2-pic[data-ess="lightning"] .sm2-face { color: #b7b3f7; }
+.sm2-pic[data-ess="poison"] .sm2-face { color: #7fc78f; }
+
+/* ── вопрос о Ярости ── */
+.rage-note:empty { display: none; }

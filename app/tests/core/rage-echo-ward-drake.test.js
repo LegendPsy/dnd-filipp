@@ -203,7 +203,7 @@ test('Наполненные удары предложены к своему п�
   assert.ok(o?.can, JSON.stringify(o));
   assert.equal(o?.dmg?.[0].t, 'cold');
   const hit = run(h, [{ t: 'attack', with: 'r1', mode: 'dmg', add: [o?.cmd] }]);
-  assert.ok(hit.out.dmg.by.cold > 0, JSON.stringify(hit.out));
+  assert.ok(hit.out.sum.by.cold > 0, JSON.stringify(hit.out));
   assert.equal(hit.hero.state.sum[0].used.reaction, 1);
   assert.ok(!hit.hero.state.turn.used.reaction, 'реакция героя цела');
   const o2 = offers(hit.hero, { t: 'my-hit', with: 'r1' }, rules).list.find((x) => x.id === 'drake-infused-strikes');
