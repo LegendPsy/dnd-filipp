@@ -19,41 +19,21 @@
 .s2-h-note { order: 2; font: 500 12px/14px var(--f-text); color: var(--c-ink-soft); }
 .s2-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px 5px; }
 
-/* ПЛИТКА БРОСКА (kit.js rollTile): в левой шторке и в сетке .k-rolls любого окна одна и та же. Знак и название сверху, характеристика и число снизу; места одни у всех тридцати одной */
-.sheet :is(.side2, .k-rolls) .side-r {
-  position: relative; box-sizing: border-box; height: var(--tile-h); min-height: var(--tile-h); min-width: 0; padding: 4px 5px 3px;
-  display: grid; grid-template: minmax(0, 1fr) auto / auto minmax(0, 1fr) auto; gap: 0 3px; align-items: center; border-radius: 6px;
-}
+/* БРОСКИ: общая плитка числа (nums.js); здесь только высота ряда. В левой шторке и в сетке .k-rolls любого окна одна и та же */
+html:root body :is(.side2, .k-rolls) .side-r { height: var(--tile-h); min-height: var(--tile-h); padding: 1px 3px; gap: 2px; }
 :is(.side2, .k-rolls) .side-r::after { content: ''; position: absolute; inset: -1.5px -2.5px; }
-:is(.side2, .k-rolls) .side-r-n { display: contents; }
-:is(.side2, .k-rolls) .side-r-n > .prof { grid-area: 1 / 1; width: 7px; height: 7px; }
-:is(.side2, .k-rolls) .side-r-t { grid-area: 1 / 2 / 2 / 4; min-width: 0; max-height: 100%; font: 500 12.5px/1.05 var(--f-text); hyphens: manual; overflow: hidden; }
-:is(.side2, .k-rolls) .side-r-t.is-line { white-space: nowrap; line-height: 1.25; }
-:is(.side2, .k-rolls) .side-r-n > .side-r-t:first-child { grid-column-start: 1; }
-:is(.side2, .k-rolls) .side-r-h { grid-area: 2 / 1 / 3 / 3; min-width: 0; font: 400 11px/14px var(--f-text); color: var(--c-ink-soft); white-space: nowrap; overflow: hidden; }
-:is(.side2, .k-rolls) .side-r-v { grid-area: 2 / 3; font: var(--w-num) 15px/14px var(--f-num); }
-@media (max-height: 700px) { .sheet :is(.side2, .k-rolls) .side-r { padding-top: 2px; padding-bottom: 2px; } :is(.side2, .k-rolls) .side-r-t:not(.is-line) { line-height: 1; } }
-/* характеристика тёплая; рамка у всех одна: яркая рамка в приложении значит «цена хода» */
-.sheet :is(.side2, .k-rolls) .side-r.is-check { border: var(--frame); }
-:is(.side2, .k-rolls) .side-r.is-check .side-r-t { font: var(--w-title) 13.5px/1.05 var(--f-title); }
-/* спасбросок: владение щитком, а не кружком */
-:is(.side2, .k-rolls) .is-save .prof { position: relative; width: 11px; height: 12px; border: 0; border-radius: 0; background: var(--c-ink-soft); clip-path: polygon(0 12%, 50% 0, 100% 12%, 100% 55%, 82% 80%, 50% 100%, 18% 80%, 0 55%); }
-:is(.side2, .k-rolls) .is-save .prof::after { content: ''; position: absolute; inset: 1.5px; background: #2b2535; clip-path: inherit; }
-:is(.side2, .k-rolls) .is-save .prof-1 { background: var(--c-accent); }
-:is(.side2, .k-rolls) .is-save .prof-1::after { display: none; }
-/* двойной бонус мастерства: кружок в кольце */
-:is(.side2, .k-rolls) .prof-2 { box-shadow: 0 0 0 1.5px #2b2535, 0 0 0 2.5px var(--c-accent); }
+:is(.side2, .k-rolls) .side-r > .num-v { font-size: 17px; }
+.side-r-t { font-size: 12.5px; line-height: 1.05; }
+.side-r-t.is-line { white-space: nowrap; overflow: hidden; line-height: 1.15; }
 
 /* порядок «Блоками» (side-way.js): блок — плитки одной характеристики на общей подложке; высоту плитки ставит
    fitRows (side2.js): рядов тринадцать, на низком экране плитка ниже, чтобы все броски остались на первом экране */
 .is-blocks .s2-grid { gap: 2px 5px; }
 .is-blocks .s2-block { margin-top: 5px; border-radius: 7px; background: var(--side-ab-bg, rgba(255, 255, 255, .045)); box-shadow: 0 0 0 2px var(--side-ab-bg, rgba(255, 255, 255, .045)); }
 /* классов с запасом: общее «от 44 точек» в windows.css весит много, здесь до 44 дотягивают щели (::after) */
-.sheet .side.side2.is-blocks .side-r.side-r, html:root body .is-blocks .s2-top .mode-sw .mode-sw-r { height: var(--roll-h, var(--tile-h)); min-height: 0; }
-.sheet .is-blocks .side-r { padding-top: 2px; padding-bottom: 2px; }
+html:root body .side.side2.is-blocks .side-r.side-r, html:root body .is-blocks .s2-top .mode-sw .mode-sw-r { height: var(--roll-h, var(--tile-h)); min-height: 0; }
 html:root body .is-blocks .mode-sw .mode-sw-b { min-height: 0; }
-.side2.is-blocks .is-save .prof { width: 9px; height: 11px; }
-.is-blocks .is-save .side-r-t { letter-spacing: -.01em; }
+.is-blocks .side-r-t { letter-spacing: -.01em; }
 .is-blocks .mode-sw-b::after { content: ''; position: absolute; inset: -3px 0; }
 .is-blocks .side-r-t:not(.is-line) { line-height: 1; }
 .s2-blocks-h { margin-top: 3px; }

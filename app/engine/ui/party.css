@@ -27,12 +27,8 @@
 .party-t { flex: 1; min-width: 0; }
 .party-title { margin: 0; font: var(--w-title) 22px/1.1 var(--f-title); color: var(--c-ink); }
 .party-sub { font: 400 13px/1.25 var(--f-text); color: var(--c-ink-soft); }
-.party-code {
-  flex: none; appearance: none; display: grid; justify-items: center; gap: 1px; padding: 6px 10px; min-height: 44px;
-  border: var(--frame); border-radius: var(--r-card); background: var(--card-bg); color: var(--c-ink);
-}
-.party-code small { font: 400 11px/1 var(--f-text); color: var(--c-ink-soft); }
-.party-code b { font: var(--w-num) 16px/1 var(--f-num); letter-spacing: .06em; color: var(--c-accent); }
+.party-code { flex: none; }
+.party-code b { letter-spacing: .06em; }
 .party-net { margin: 0; padding: 8px 10px; border-radius: var(--r-card); border: var(--frame); font: 400 13.5px/1.35 var(--f-text); color: var(--c-ink); }
 
 .party-h { margin: 0 0 6px; font: var(--w-title) 16px/1.15 var(--f-title); color: var(--c-ink); }
@@ -72,8 +68,6 @@
 .party-hp-v { font: 400 12.5px/1.2 var(--f-text); color: var(--c-ink-soft); }
 .party-hp-v b { font: var(--w-num) 15px/1 var(--f-num); color: var(--c-ink); }
 .party-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
-.party-tag { box-sizing: border-box; display: inline-flex; align-items: center; padding: 3px 12px; border-radius: 999px; border: var(--frame); font: 500 12px/1.2 var(--f-text); color: var(--c-ink); }
-.party-tag[role=button] { cursor: pointer; }
 .party-m-at { font: 400 11.5px/1.2 var(--f-text); color: var(--c-ink-soft); }
 
 /* казна */

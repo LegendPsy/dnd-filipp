@@ -39,7 +39,7 @@ const scan = async ({ url, only }) => {
     const s = (n.nodeValue || '').trim();
     if (!s) continue;
     const p = /** @type {HTMLElement} */ (n.parentElement);
-    if (p.closest('button, [data-desc], [data-tip], [role=button], a, label, select, input, h2, h3, .drawer-head, .g2-cap, [hidden]')) continue; // .g2-cap — имя места («Щит»), а не заклинание
+    if (p.closest('button, [data-desc], [data-tip], [role=button], a, label, select, input, h2, h3, .drawer-head, [hidden]')) continue;
     const ref = idx.get(s.toLowerCase());
     if (ref) { res.push(`«${s}» (${ref}) в <${p.tagName.toLowerCase()} class="${p.className}">`); continue; }
     // источник внутри строки: «Откуда: Медведь.», «(Адское сопротивление)» — каждое имя должно нажиматься (2026-12-18)
@@ -67,7 +67,7 @@ async function walkTab(page, where, bad) {
   for (const x of await page.evaluate(scan, { url })) bad.push(`${where}: ${x}`);
   // первые кнопки вкладки и все плитки, где лист пишет «Откуда» (Без броска: сопротивления, чувства — 2026-12-18)
   const btns = page.locator('.sheet-pane button:visible');
-  const quiet = page.locator('.sheet-pane .p2-strip:visible');
+  const quiet = page.locator('.sheet-pane .tag-p:visible');
   const n = Math.min(await btns.count(), 10);
   const all = [...Array(n).keys()].map((i) => btns.nth(i));
   for (let i = 0; i < await quiet.count(); i++) all.push(quiet.nth(i));

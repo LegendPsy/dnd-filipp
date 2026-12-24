@@ -20,13 +20,14 @@
 import { icon, lineIcon } from '../icons.js';
 import { num, pounds, plural } from '../words.js';
 import { el, btn } from './parts.js';
-import { tileOf, tileEl } from '../tile.js';
+import { tileOf, tileEl, freeTile } from '../tile.js';
 import { fitTiles } from '../picks.js';
 import { coinEl, addBtn, editBtn } from '../kit.js';
 import { markPlace } from '../place.js';
 import {
   GROUPS, COLLATOR, shelfOf, carried, matches, rowName, moneySheet, loadSheet, compNeeds, compSheet, handSheet, addSheet, itemSheet, holdPinItem,
 } from './bag.js';
+import { barPlate } from '../nums.js';
 
 /** Что было на экране: поиск и место листа; держится, пока открыт тот же герой. */
 const VIEW = { hero: '', q: '', top: 0 };
@@ -109,9 +110,7 @@ export function mountBag2(pane, ctx) {
         grid.append(b);
       }
       if (!s.items.length) {
-        const b = btn('b2-empty', () => handSheet(ctx));
-        b.append(lineIcon('on-pin', 'b2-empty-ic'), el('span', '', 'Закрепить вещь'));
-        grid.append(b);
+        grid.append(freeTile('Свободно', 'закрепить вещь', () => handSheet(ctx), 'b2-empty'));
       }
       sec.append(grid);
       list.append(sec);
@@ -187,16 +186,8 @@ function topRow(ctx) {
     purse.append(coinEl(k, COIN_N[k], money[k] || 0));
   }
   const have = carried(ctx), max = ctx.sheet.carry;
-  const load = btn('b2-cell b2-load', () => loadSheet(ctx));
-  load.classList.toggle('is-over', have > max);
+  const load = barPlate({ n: 'Груз', v: num(have), of: num(max), part: max ? have / max : 0, over: have > max }, () => loadSheet(ctx), 'b2-load');
   load.setAttribute('aria-label', `Груз: ${pounds(have)} из ${pounds(max)}`);
-  const t = el('span', 'b2-load-t');
-  t.append(el('small', '', 'Груз'), el('b', '', num(have)), el('small', '', `из ${num(max)}`));
-  const bar = el('span', 'b2-bar');
-  const fill = el('i', '');
-  fill.style.width = `${Math.min(100, max ? (have / max) * 100 : 0)}%`;
-  bar.append(fill);
-  load.append(t, bar);
   row.append(purse, load);
   return row;
 }

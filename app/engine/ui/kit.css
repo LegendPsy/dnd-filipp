@@ -75,6 +75,109 @@ html:root body .i-b { box-sizing: border-box; display: grid; place-items: center
 html:root body .i-b.is-must { border-color: var(--c-accent); background: var(--c-accent); color: #2a1c08; }
 html:root body .i-b.is-no { border-color: var(--c-bad, #e0635a); background: var(--c-bad, #e0635a); color: #fff; }
 
+/* ── ПЛИТКА ЧИСЛА (nums.js): сверху слово, под ним крупное число, рядом мелкая добавка. Одна на весь лист, шторки, окна,
+   новый уровень и создание героя: золотистая (.is-ab) — шесть характеристик, маленькая (.is-sm) — существо и плашки в карточке.
+   Экран задаёт только сетку и высоту ряда ── */
+html:root {
+  --num-line: color-mix(in srgb, var(--c-ink) 17%, transparent); --num-bg: linear-gradient(180deg, #2c2637, #221d2b);
+  --num-ab-line: rgba(243, 217, 164, .42); --num-ab-bg: linear-gradient(180deg, #4a4043, #393134);
+}
+html:root body .num-t {
+  appearance: none; box-sizing: border-box; position: relative; min-width: 0; min-height: 44px; margin: 0; padding: 2px 4px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  border: 1px solid var(--num-line); border-radius: 10px; background: var(--num-bg); box-shadow: none; color: var(--c-ink); text-align: center;
+}
+html:root body .num-t[hidden] { display: none; }
+.num-l { max-width: 100%; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 4px; font: 500 12px/1.1 var(--f-win-text, var(--f-text)); color: var(--c-ink-soft); }
+.num-lt { min-width: 0; hyphens: manual; }
+.num-v { max-width: 100%; display: flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; font: 700 19px/1 var(--f-win-num, var(--f-num)); color: var(--c-accent); }
+.num-n { font: inherit; color: inherit; }
+.num-u { font: 500 12px/1 var(--f-win-text, var(--f-text)); color: var(--c-ink-soft); align-self: flex-end; padding-bottom: 1px; }
+.num-m { padding: 2px 6px; border-radius: 9px; background: rgba(0, 0, 0, .28); font: 600 12.5px/1 var(--f-win-num, var(--f-num)); font-style: normal; color: var(--c-ink); }
+.num-s { font: 400 11.5px/1.2 var(--f-win-text, var(--f-text)); color: var(--c-ink-soft); }
+/* шесть характеристик тёплые везде, где их видно: глаз узнаёт их по цвету */
+html:root body .num-t.is-ab { border-color: var(--num-ab-line); background: var(--num-ab-bg); }
+.num-t.is-ab > .num-l { color: var(--c-ink); }
+/* маленькая */
+html:root body .num-t.is-sm { padding: 4px 9px; }
+.num-t.is-sm > .num-l { font-size: 11.5px; }
+.num-t.is-sm > .num-v { font-size: 15px; }
+/* отмечено, выбрано */
+html:root body .num-t:is(.is-on, .is-rolled) { border-color: var(--c-accent); background: linear-gradient(rgba(243, 217, 164, .15), rgba(243, 217, 164, .15)), var(--num-bg); }
+/* сейчас сдвинуто состоянием или эффектом: цвет числа и стрелка (те же ▲ ▼ и цвета, что у преимущества и помехи) */
+.num-t.is-over > .num-v, .tag.is-over b, .p2-up { color: var(--mk-adv); }
+.num-t.is-under > .num-v, .tag.is-under b, .p2-down { color: var(--mk-dis); }
+.num-t.is-over > .num-v::before, .tag.is-over b::before { content: '▲'; font: 400 9px/1 var(--f-text); }
+.num-t.is-under > .num-v::before, .tag.is-under b::before { content: '▼'; font: 400 9px/1 var(--f-text); }
+.tag b::before { margin-right: 3px; vertical-align: 1px; }
+html:root body .num-t.is-over { border-color: color-mix(in srgb, var(--mk-adv) 46%, transparent); }
+html:root body .num-t.is-under { border-color: color-mix(in srgb, var(--mk-dis) 46%, transparent); }
+/* было → стало */
+.num-step { display: inline-flex; align-items: baseline; gap: 4px; }
+.num-step.is-long { font-size: 14px; gap: 3px; }
+.num-was { font-size: .84em; color: var(--c-ink-soft); }
+.num-arr { font: 400 max(.72em, 11px)/1 var(--f-text); color: var(--c-ink-soft); }
+.num-v .is-up, .num-m.is-up { color: var(--mk-adv); }
+.num-v .is-low { color: var(--mk-dis); }
+/* знак владения: кружок у навыка, щиток у спасброска; двойной бонус — в кольце */
+.num-l > .prof { width: 8px; height: 8px; border-width: 1.2px; }
+.prof.is-shield { position: relative; width: 11px; height: 12px; border: 0; border-radius: 0; background: var(--c-ink-soft); clip-path: polygon(0 12%, 50% 0, 100% 12%, 100% 55%, 82% 80%, 50% 100%, 18% 80%, 0 55%); }
+.prof.is-shield::after { content: ''; position: absolute; inset: 1.5px; background: #2b2535; clip-path: inherit; }
+.prof.is-shield:is(.prof-1, .prof-2) { background: var(--c-accent); }
+.prof.is-shield:is(.prof-1, .prof-2)::after { display: none; }
+.num-l > .prof-2:not(.is-shield) { box-shadow: 0 0 0 1.5px #2b2535, 0 0 0 2.5px var(--c-accent); }
+
+/* КНОПКА-ЧИСЛО в строке: слова слева, справа золотистое число; нажали — кубик полетел */
+html:root body .num-b {
+  appearance: none; box-sizing: border-box; flex: none; min-width: 64px; height: 44px; min-height: 44px; margin: 0; padding: 0 10px; display: grid; place-items: center;
+  border: 1px solid rgba(243, 217, 164, .55); border-radius: 12px; background: var(--num-ab-bg); box-shadow: none; color: var(--c-accent); font: 700 18px/1 var(--f-win-num, var(--f-num)); text-align: center;
+}
+
+.rolls { display: grid; gap: 6px; margin-top: 4px; }
+html:root body .roll {
+  appearance: none; box-sizing: border-box; width: 100%; min-height: 58px; margin: 0; padding: 6px 12px; display: flex; align-items: center; gap: 10px;
+  border: 1px solid var(--num-line); border-radius: 12px; background: var(--num-bg); box-shadow: none; color: var(--c-ink); text-align: left;
+}
+.roll-n { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; font: 500 15px/1.2 var(--f-text); }
+.roll-out { display: grid; justify-items: end; gap: 2px; min-width: 0; }
+.roll-total { font: 700 22px/1 var(--f-win-num, var(--f-num)); color: var(--c-ink); }
+.roll-dice { font: 400 11px/1.15 var(--f-text); color: var(--c-ink-soft); text-align: right; max-width: 110px; }
+.roll-no { font: 400 12px/1.2 var(--f-text); color: var(--c-ink-soft); }
+
+/* ПЛАШКА С ПОЛОСКОЙ: сколько из скольки */
+html:root body .bar-p {
+  appearance: none; box-sizing: border-box; min-width: 0; min-height: 44px; margin: 0; padding: 5px 10px; display: flex; flex-direction: column; justify-content: center; gap: 6px;
+  border: 1px solid var(--num-line); border-radius: 10px; background: var(--num-bg); box-shadow: none; color: var(--c-ink); text-align: left;
+}
+.bar-t { display: flex; align-items: baseline; gap: 5px; white-space: nowrap; }
+.bar-l, .bar-of { font: 400 12px/1.1 var(--f-win-text, var(--f-text)); color: var(--c-ink-soft); }
+.bar-n { font: 700 15px/1 var(--f-win-num, var(--f-num)); color: var(--c-ink); }
+.bar-b { display: block; height: 4px; border-radius: 3px; background: rgba(0, 0, 0, .45); overflow: hidden; }
+.bar-b > i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #e9c27c, #f6e2b7); }
+.bar-p.is-hp .bar-b > i { background: linear-gradient(90deg, #c7564a, #ee8a5e); }
+.bar-p.is-over .bar-n { color: var(--c-warn); }
+.bar-p.is-over .bar-b > i { background: var(--c-warn); }
+
+/* ПЛАШКА С МЕТКАМИ: сверху о чём, под этим метки; вся плашка нажимается, уголок справа */
+html:root body .tag-p {
+  appearance: none; box-sizing: border-box; position: relative; width: 100%; min-width: 0; min-height: 44px; margin: 0; padding: 6px 24px 7px 10px;
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 5px;
+  border: 1px solid var(--num-line); border-radius: 10px; background: var(--num-bg); box-shadow: none; color: var(--c-ink); text-align: left;
+}
+.tag-p::after { content: ''; position: absolute; right: 12px; top: 10px; width: 7px; height: 7px; border: solid var(--c-ink-soft); border-width: 0 1.6px 1.6px 0; transform: rotate(-45deg); opacity: .8; }
+.tag-l { font: 400 12px/1.15 var(--f-win-text, var(--f-text)); color: var(--c-ink-soft); }
+.tag-row { max-width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.tag-add { color: var(--c-accent); font: 500 14px/1.2 var(--f-win-text, var(--f-text)); }
+.tag-tx { font: 400 14px/1.3 var(--f-win-text, var(--f-text)); }
+/* МЕТКА: пилюля; нажали — открылось объяснение именно её (выбор Алексея 2026-12-24) */
+html:root body .tag {
+  box-sizing: border-box; position: relative; display: inline-flex; align-items: center; gap: 4px; max-width: 100%; min-height: 26px; padding: 3px 10px; border: 1px solid color-mix(in srgb, var(--c-ink) 20%, transparent);
+  border-radius: 999px; background: rgba(0, 0, 0, .24); color: var(--c-ink); font: 500 13px/1.2 var(--f-win-text, var(--f-text)); white-space: nowrap; text-decoration: none;
+}
+html:root body .tag.is-tap { cursor: pointer; }
+.tag.is-tap::after { content: ''; position: absolute; inset: -5px -3px; }
+.tag b { font: 700 13px/1 var(--f-win-num, var(--f-num)); color: var(--c-accent); }
+
 /* «−» и «+»: стекло 44 на 44 */
 html:root body .k-step {
   appearance: none; box-sizing: border-box; flex: none; width: 44px; height: 44px; min-width: 44px; min-height: 44px; margin: 0; padding: 0;
@@ -93,27 +196,19 @@ html:root body .ft-start {
 .ft-start .ft-swords { width: 16px; height: 16px; flex: none; color: var(--cost-act); }
 .ft-start .ft-start-t { white-space: normal; width: min-content; text-align: center; font: 600 11px/1.05 var(--f-text); }
 
-/* плитка со значком: рамка — цена хода (золото — действие, лиловая — реакция, тонкая — бесплатно) или польза и вред */
+/* ОБЩЕЕ ДЕЙСТВИЕ, ЧУЖОЙ ЭФФЕКТ: главная плитка со значком слева (tile.js signTile), по две в ряд. Рамка — цена хода */
 .k-act { min-width: 0; border: 0; }
-.k-act[data-cost='action'], .k-act[data-cost='attack'] { --act-line: var(--cost-act, #f3d9a4); }
-.k-act[data-cost='reaction'] { --act-line: var(--cost-rea, #b06bff); }
-html:root body .k-act > .ft-bact-h {
-  appearance: none; position: relative; box-sizing: border-box; width: 100%; height: 100%; min-height: 58px; margin: 0; padding: 6px 3px 5px;
-  display: grid; justify-items: center; align-content: center; gap: 3px; text-align: center; color: var(--c-ink);
-  border: 1.5px solid var(--act-line, var(--c-line)); border-radius: 10px; background: var(--card-bg); box-shadow: none;
-}
-.k-act > .ft-bact-h > .cost { display: none; }
-.k-act .ft-bact-ic { width: 22px; height: 22px; flex: none; color: var(--c-accent); opacity: .9; }
-.k-act .ft-bact-t { display: grid; flex: none; justify-items: center; gap: 1px; min-width: 0; max-width: 100%; }
-/* у имени всегда место под две строки, короткое стоит посередине: плитки одного размера (Алексей 2026-12-14); длинное
-   слово переносится по слогам, а не мельчит все остальные */
-.k-act .ft-bact-t b { display: grid; place-items: center; min-height: 28.75px; font: 600 12.5px/1.15 var(--f-text); color: var(--c-ink); hyphens: manual; }
-.k-act .ft-bact-t span { max-width: 100%; font: 400 11px/1.2 var(--f-text); color: var(--c-ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.k-act.is-spent { opacity: .45; }
-@media (max-height: 700px) { html:root body .k-act > .ft-bact-h { min-height: 50px; padding-top: 3px; padding-bottom: 3px; gap: 1px; } }
+html:root body .k-act > .ft-card { width: 100%; }
+html:root .ft-new .ft-card[data-tile] .ft-kind.tk-sign { background: none; -webkit-mask: none; mask: none; color: var(--c-accent); width: 20px; height: 20px; left: 5px; }
+.k-act .ft-bact-ic { display: block; width: 20px; height: 20px; opacity: .92; }
+html:root body .ft-new .ft-card[data-tile='sign'].has-lvl { padding-left: 30px; }
+.k-acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 
-/* общие действия по три в ряд */
-.k-acts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+/* СВОБОДНОЕ МЕСТО (tile.js freeTile): та же плитка пунктиром — чего нет и что сделать */
+html:root body .ft-card.is-free { border: 1px dashed color-mix(in srgb, var(--c-ink) 30%, transparent); background: none; box-shadow: none; }
+html:root body .ft-card.is-free .ft-card-h { color: var(--c-accent); }
+html:root body .ft-card.is-free:disabled { opacity: 1; cursor: default; }
+html:root body .ft-card.is-free:disabled .ft-card-h { color: var(--c-ink-soft); }
 
 /* сетка бросков вне левой шторки: плитки те же (вид плитки — side2.css, общий) */
 /* ширина плитки броска одна и та же: по левой шторке (экран − 44, поля 16), окно шире — больше просветы, а не плитки */

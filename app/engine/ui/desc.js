@@ -29,6 +29,7 @@ import { sayMarked } from './tabs/parts.js';
 import { actsOf } from './drawer.js';
 import { BASIC_TEXT } from './tabs/fight.js';
 import { originOfRef, originOfSrc, originNode, optRec, subRaceName } from './origin.js';
+import { tagEl } from './nums.js';
 
 /** @typedef {{title: string, sub?: string, facts?: Array<[string, string]>, text: string, more?: string[], origin?: import('./origin.js').Origin}} Desc */
 
@@ -258,6 +259,12 @@ export function nameNode(label, cls = '', inline = false) {
   b.textContent = label;
   return b;
 }
+
+/**
+ * Метка-пилюля по имени: известно справке («Огонь», «Общий», «Кинжал») — нажимается и открывает своё объяснение.
+ * @param {string} label @param {string} [cls]
+ */
+export const nameTag = (label, cls) => tagEl(label, current.get(String(label).trim().toLowerCase()), cls);
 
 /**
  * Словарь «название → ссылка» для текста: что в описаниях написано «в кавычках» и найдено здесь, нажимается.

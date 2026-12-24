@@ -26,6 +26,7 @@ import { srcRef, hasDesc } from './desc.js';
 import { markHead, concSign } from './marks.js';
 import { raceGlyph } from './race-signs.js';
 import { effWords } from './side.js';
+import { lineIcon } from './icons.js';
 
 /** Цена хода словами (знак рядом с названием). @type {Record<string,string>} */
 export const COST_WORDS = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция', free: 'без траты действия' };
@@ -336,14 +337,14 @@ export function actGist(ctx, a) {
 export const spendsSelf = (a) => (a.pay || []).some((/** @type {any} */ p) => p.item !== undefined);
 
 /**
- * @typedef {{kind: 'spell'|'act'|'atk'|'basic'|'feat'|'sum'|'item'|'ware'|'being'|'opt', id: string, n: string, lvl: number, cost: string, gist: string,
+ * @typedef {{kind: 'spell'|'act'|'atk'|'basic'|'feat'|'sum'|'item'|'ware'|'being'|'opt'|'sign'|'free', id: string, n: string, lvl: number, cost: string, gist: string,
  *   res: {id: string, r: any, price?: number, per?: string} | null, pay?: ReturnType<typeof tilePay>, spent: boolean,
  *   auto?: boolean, q?: number, race?: string, more?: string[], conc?: boolean, also?: ReturnType<typeof tilePay>,
- *   ic?: string, glyph?: string, att?: boolean, worn?: boolean, hid?: boolean, bad?: boolean}} Tile
+ *   ic?: string, glyph?: string, sign?: string, att?: boolean, worn?: boolean, hid?: boolean, bad?: boolean}} Tile
  *   also — траты, которых на этой плитке не видно (их место занял остаток зарядов вещи), но описание о них говорит;
  *   у плитки вещи (kind 'item'): ic — общий значок её вида (один на все мечи, один на все зелья), att — на вещь настроились,
  *   worn — надета или в руке, hid — находка ещё не изучена, bad — мешает герою (нет владения, проклята);
- *   glyph — знак существа (svg) на месте значка вида
+ *   glyph — знак существа (svg) на месте значка вида; sign — значок общего действия (lineIcon) там же
  */
 
 /**
@@ -658,6 +659,7 @@ export function tileEl(t, onTap, o = {}) {
   // вещь: общий значок вида стоит в левой колонке, на месте круга заклинания
   if (t.ic) { n.append(el('i', 'ft-kind bg-ic it-' + t.ic)); b.classList.add('has-ic'); }
   if (t.glyph) { const g = el('i', 'ft-kind tk-being'); g.innerHTML = t.glyph; n.append(g); }
+  if (t.sign) { const g = el('i', 'ft-kind tk-sign'); g.append(lineIcon(t.sign, 'ft-bact-ic')); n.append(g); }
   n.append(nm);
   if (t.auto) b.classList.add('is-auto');
   // концентрация — знаком под кругом (на «Бое»; в других окнах пока словом в подписи, знак там скрыт)
@@ -675,7 +677,7 @@ export function tileEl(t, onTap, o = {}) {
   // на вещь настроились: ромб настройки тем же местом, что знаки трат (тот же ромб, что в ряду «Настройка» на «Экипировке»)
   if (t.att) res.append(attSign());
   if (res.childNodes.length) { placeMarks(res, t); n.append(res); b.classList.add('has-res'); }
-  if (t.lvl || t.conc || t.ic || t.glyph) b.classList.add('has-lvl');
+  if (t.lvl || t.conc || t.ic || t.glyph || t.sign) b.classList.add('has-lvl');
   if (t.worn) b.classList.add('is-worn');
   if (t.hid) b.classList.add('is-hid');
   if (t.bad) b.classList.add('is-bad');
@@ -695,3 +697,45 @@ export function tileEl(t, onTap, o = {}) {
  * @param {any} ctx @param {Parameters<typeof tileOf>[1]} x @param {(e: Event) => void} onTap @param {Parameters<typeof tileEl>[2]} [o]
  */
 export const tile = (ctx, x, onTap, o) => tileEl(tileOf(ctx, x), onTap, o);
+
+/**
+ * Плитка со значком: общее действие, чужой эффект, укрытие. Та же главная плитка, значок слева (выбор Алексея 2026-12-24,
+ * «А. Как главная»). Обёртка нужна окнам: на ней висит, что это за дело (data-basic, data-onme) и польза оно или вред.
+ * @param {string} ic имя значка lineIcon @param {string} n @param {() => void} onTap
+ * @param {{sub?: string, cost?: string, spent?: boolean}} [o] sub — слово под именем
+ */
+export function signTile(ic, n, onTap, o = {}) {
+  const card = el('div', 'ft-bact k-act ft-new');
+  card.append(tileEl({ kind: 'sign', id: ic, n, lvl: 0, cost: o.cost || '', gist: o.sub || '', res: null, spent: !!o.spent, sign: ic }, onTap, { cls: 'ft-bact-h' }));
+  return card;
+}
+
+/**
+ * Общее действие боя (Рывок, Уклонение, Помощь…): цвет рамки — цена хода.
+ * @param {{id: string, n: string}} a @param {() => void} onTap
+ * @param {{cost?: string, spent?: boolean}} [o] cost: action, attack (вместо атаки), reaction, free
+ */
+export function actTile(a, onTap, o = {}) {
+  const cost = o.cost || 'action';
+  const card = signTile(`act-${a.id}`, a.n, onTap, { cost: cost === 'attack' ? 'action' : cost === 'free' ? '' : cost, spent: o.spent });
+  card.dataset.basic = a.id;
+  card.dataset.cost = cost;
+  return card;
+}
+
+/**
+ * Свободное место: та же плитка пунктиром. Сверху — чего нет, под ним — что сделать. Нажимать нечего — onTap пуст.
+ * Одна на всё приложение: рука, полка сумки, место на «Бое», место выбора нового уровня.
+ * @param {string} n @param {string} what @param {(() => void) | null} [onTap] @param {string} [cls]
+ */
+export function freeTile(n, what, onTap, cls) {
+  const b = tileEl({ kind: 'free', id: '', n, lvl: 0, cost: '', gist: what, res: null, spent: false }, onTap || (() => {}), { cls: 'is-free' + (cls ? ' ' + cls : '') });
+  if (!onTap) b.disabled = true;
+  return b;
+}
+
+/**
+ * Один из немногих путей («Уже есть» или «Купить», «Своя вещь» или «Неизученная»): обычная плитка, нажали — выбрано.
+ * @param {string} n @param {string} what что будет @param {() => void} onTap @param {string} [cls]
+ */
+export const wayTile = (n, what, onTap, cls) => tileEl({ kind: 'opt', id: '', n, lvl: 0, cost: '', gist: what, res: null, spent: false }, onTap, { cls });

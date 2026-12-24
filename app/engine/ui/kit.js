@@ -6,23 +6,24 @@
 // Проверка: tests/ui/same-buttons.test.js (одна подпись — один вид на всех экранах; два входа в одно дело на одном экране).
 //
 // Что где живёт:
-//   здесь           — «−»/«+» (stepBtn), «Начать бой» (startBtn), общее действие (actTile), бросок (rollTile),
+//   здесь           — «−»/«+» (stepBtn), «Начать бой» (startBtn), бросок (rollTile),
 //                     состояние (condTile, у героя и у призванного),
 //                     «Помеха | Преимущество» (advSwitch),
 //                     монета с числом (coinEl)
 //   buttons.js      — кнопки со словами и знаки: главная, тихая, добавить, переход, крестик, «Читать целиком», «i»
 //   modes.js        — переключатель режима (желобок с пластинкой); «Помеха | Преимущество» собрана на нём здесь
 //   tabs/parts.js   — «Использовать» (useBtn)
-//   tile.js         — плитка заклинания и умения
+//   tile.js         — главная плитка: заклинание, умение, вещь; общее действие (actTile) и чужой эффект (signTile)
+//   nums.js         — плитка числа, плашка с полоской, плашка с метками, метка, кнопка-число
 
 import { el, btn, soft } from './tabs/parts.js';
-import { lineIcon, icon } from './icons.js';
+import { icon } from './icons.js';
 import { signed, num } from './words.js';
-import { costSign } from './tile.js';
 import { condMark } from './marks.js';
 import { modeSwitch } from './modes.js';
 import { CONDITIONS } from '../format/dict.js';
 import { infoEl } from './buttons.js';
+import { numTile } from './nums.js';
 export { deedBtn, goldBtn, softBtn, foldBtn, riskBtn, addBtn, closeBtn, moreBtn, editBtn, linkBtn, infoEl } from './buttons.js';
 
 /**
@@ -47,76 +48,18 @@ export function startBtn(onTap) {
   return b;
 }
 
-/** Плитки со значком, у которых ещё не мерили имя. @type {Set<HTMLElement>} */
-const fresh = new Set();
-/**
- * Имя плитки со значком — не длиннее двух строк: у телефонов шрифты разной ширины, и третья строка делала плитку выше
- * соседних. Длинному имени шрифт чуть меньше (не мельче 11), остальным ничего. Меряем все новые плитки разом.
- * @param {HTMLElement} name
- */
-function twoLines(name) {
-  if (!fresh.size) {
-    requestAnimationFrame(() => {
-      const list = [...fresh].filter((e) => e.isConnected);
-      fresh.clear();
-      const tall = (/** @type {HTMLElement} */ e, /** @type {number} */ px) => e.offsetHeight > px * 1.15 * 2 + 2;
-      let px = 12.5;
-      for (let long = list.filter((e) => tall(e, px)); long.length && px > 11; long = long.filter((e) => tall(e, px))) {
-        px -= 0.5;
-        for (const e of long) e.style.fontSize = `${px}px`;
-      }
-    });
-  }
-  fresh.add(name);
-}
 
 /**
- * Плитка со значком: сверху знак, под ним имя. Стоит в «Общих действиях», «Призванных», «Классе доспеха» и «На меня
- * наложили». Цвет рамки говорит о деле (переменная --act-line), размер и шрифт одни.
- * @param {string} ic имя значка lineIcon @param {string} n @param {() => void} onTap @param {{sub?: string}} [o] sub — слово под именем
- */
-export function signTile(ic, n, onTap, o = {}) {
-  const card = el('div', 'ft-bact k-act');
-  const head = btn('ft-bact-h', onTap);
-  const t = el('span', 'ft-bact-t');
-  const name = el('b', 'ft-bact-n', soft(n));
-  t.append(name);
-  twoLines(name);
-  if (o.sub) t.append(el('span', '', o.sub));
-  head.append(lineIcon(ic, 'ft-bact-ic'), t);
-  card.append(head);
-  return card;
-}
-
-/**
- * Общее действие боя (Рывок, Уклонение, Помощь…): цвет рамки — цена хода.
- * @param {{id: string, n: string}} a @param {() => void} onTap
- * @param {{cost?: string, spent?: boolean}} [o] cost: action, attack (вместо атаки), reaction, free
- */
-export function actTile(a, onTap, o = {}) {
-  const cost = o.cost || 'action';
-  const card = signTile(`act-${a.id}`, a.n, onTap);
-  card.dataset.basic = a.id;
-  card.dataset.cost = cost;
-  if (o.spent) card.classList.add('is-spent');
-  const sign = costSign(cost === 'attack' ? 'action' : cost);
-  if (sign) card.firstElementChild?.prepend(sign);
-  return card;
-}
-
-/**
- * Бросок: название сверху, число справа внизу; под навыком — его характеристика. Стоит в сетке .k-rolls по три в ряд.
+ * Бросок: общая плитка числа (nums.js), нажали — кубик полетел. Характеристика золотистая; у навыка кружок владения и
+ * рядом с числом его характеристика; у спасброска щиток. Стоит в сетке .k-rolls по три в ряд.
  * @param {'check' | 'save' | 'skill' | 'init'} kind @param {string} label @param {number} v @param {(b: HTMLButtonElement) => void} onTap
- * @param {{prof?: number, sub?: Node | string | null}} [o] prof — владение (0, 0.5, 1, 2): кружок у навыка, щиток у спасброска
+ * @param {{prof?: number, sub?: Node | string | null}} [o] prof — владение (0, 0.5, 1, 2)
  */
 export function rollTile(kind, label, v, onTap, o = {}) {
-  const b = btn(`side-r is-${kind}`, () => onTap(b));
-  const nm = el('span', 'side-r-n');
-  if (o.prof !== undefined) nm.append(el('i', 'prof prof-' + String(o.prof).replace('.', '_')));
-  nm.append(el('span', 'side-r-t', soft(label)));
-  if (o.sub) b.append(typeof o.sub === 'string' ? el('span', 'side-r-h', o.sub) : o.sub);
-  // число идёт первым: оно прижато вправо-вниз, название обтекает его
-  b.append(el('b', 'side-r-v', signed(v)), nm);
+  const b = /** @type {HTMLButtonElement} */ (numTile({
+    n: el('span', 'num-lt side-r-t', soft(label)), v: el('b', 'num-n side-r-v', signed(v)),
+    unit: typeof o.sub === 'string' ? el('small', 'num-u side-r-h', o.sub) : o.sub, ab: kind === 'check', prof: o.prof, save: kind === 'save',
+  }, () => onTap(b), `side-r is-${kind}`));
   return b;
 }
 

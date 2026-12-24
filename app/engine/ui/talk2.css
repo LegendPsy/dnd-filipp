@@ -5,10 +5,8 @@
 
 /* ── характер: четыре места 2×2; пара в ряду одной высоты, пустая пара занимает одну строку ── */
 .rl-ways { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
-.sheet .rl-way { justify-content: flex-start; padding: 6px 9px 7px; }
 /* слова игрока — главное на вкладке: крупнее и ярче подписи; видно до пяти строк, «…» говорит, что в карточке есть ещё */
-.rl-way-t { width: 100%; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; line-clamp: 5; font: 400 13px/1.32 var(--f-text); color: var(--c-ink); white-space: pre-line; }
-.rl-way.is-empty .rl-way-t { color: var(--c-accent); }
+.rl-way > .tag-tx { width: 100%; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; line-clamp: 5; white-space: pre-line; }
 
 /* ── пригодится вне боя: плитки правой шторки под подписью с чертой ── */
 .rl-help { display: grid; gap: 6px; }

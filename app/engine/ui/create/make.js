@@ -27,6 +27,7 @@ import { classAboutTexts } from '../../../texts/ru/words.js';
 import { charFeatTexts } from '../../../texts/ru/feats/index.js';
 import { itemText } from '../../../texts/ru/items/index.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
+import { numTile } from '../nums.js';
 
 /** Сколько вариантов, чтобы появился поиск по названию. */
 const SEARCH_FROM = 14;
@@ -168,7 +169,7 @@ export function mountCreate(root, opts) {
       save();
       draw();
     }, 'mk-reset');
-    reset.textContent = resetArmed ? 'Нажмите ещё раз: всё выбранное сотрётся' : 'Начать заново';
+    reset.textContent = resetArmed ? 'Точно стереть?' : 'Начать заново';
     reset.classList.toggle('is-armed', resetArmed);
     const top = el('div', 'mk-top');
     if (opts.onMenu) {
@@ -176,7 +177,9 @@ export function mountCreate(root, opts) {
       menu.title = 'Выбор сохранится: в меню будет «Продолжить создание героя»';
       top.append(menu);
     }
-    top.append(el('span', 'mk-where', q ? `Шаг ${at + 1} из ${steps.length} · ${STEPS.find((s) => s.id === q.step)?.n}` : 'Всё готово'), reset);
+    const where = el('span', 'mk-where', q ? `Шаг ${at + 1} из ${steps.length}` : 'Всё готово');
+    if (q) where.append(el('span', 'mk-where-n', STEPS.find((s) => s.id === q.step)?.n));
+    top.append(where, reset);
 
     const title = el('h1', 'mk-q', q ? /** @type {string} */ (STEPS.find((s) => s.id === q.step)?.q) : 'Ваш герой');
     head.append(row, top, title);
@@ -468,21 +471,19 @@ export function mountCreate(root, opts) {
       const cost = buyCost(base);
       box.append(el('p', 'mk-hint', cost === null ? 'Каждая характеристика от 8 до 15.' : `Осталось очков: ${D.POINT_BUY_TOTAL - cost} из ${D.POINT_BUY_TOTAL}`));
     } else if (!manual) {
-      box.append(el('p', 'mk-hint', swapA ? `Теперь нажмите, с какой поменять ${D.ABILITY_NAMES[/** @type {keyof typeof D.ABILITY_NAMES} */ (swapA)]}.` : 'Нажмите две характеристики, чтобы поменять их числа местами.'));
+      box.append(el('p', 'mk-hint', swapA ? `Выбрано: ${D.ABILITY_NAMES[/** @type {keyof typeof D.ABILITY_NAMES} */ (swapA)]}. Теперь нажмите ту, с которой поменять.` : 'Нажмите две характеристики, чтобы поменять их числа местами.'));
     } else box.append(el('p', 'mk-hint', 'Числа, которые назвал мастер: от 3 до 20.'));
-    const grid = el('div', 'mk-abs');
+    const grid = el('div', 'mk-abs' + (buy || manual ? ' is-steps' : ''));
     for (const a of D.ABILITIES) {
       const v = base[a];
       const fin = sheet?.scores?.[a];
       const plus = typeof v === 'number' && typeof fin === 'number' ? fin - v : 0;
-      const tile = el('div', 'mk-ab' + (swapA === a ? ' is-on' : ''));
-      tile.dataset.ab = a;
-      const name = el('span', 'mk-ab-n', D.ABILITY_NAMES[/** @type {keyof typeof D.ABILITY_NAMES} */ (a)]);
-      const num = el('b', 'mk-ab-v', v === undefined ? '—' : String(v));
-      const fx = el('span', 'mk-ab-f');
-      if (typeof fin === 'number' && v !== undefined) {
-        fx.textContent = plus ? `${signed(plus)} от расы = ${fin}, модификатор ${signed(Math.floor((fin - 10) / 2))}` : `модификатор ${signed(Math.floor((fin - 10) / 2))}`;
-      }
+      const abN = D.ABILITY_NAMES[/** @type {keyof typeof D.ABILITY_NAMES} */ (a)];
+      const num = el('b', 'num-n mk-ab-v', v === undefined ? '—' : String(v));
+      const mod = typeof fin === 'number' && v !== undefined ? signed(Math.floor((fin - 10) / 2)) : '';
+      const race = plus ? `${signed(plus)} от расы: ${fin}` : '';
+      /** @type {HTMLElement} */
+      let tile;
       if (buy || manual) {
         const lo = buy ? 8 : 3, hi = buy ? 15 : 20;
         const step = (/** @type {number} */ k) => {
@@ -492,23 +493,22 @@ export function mountCreate(root, opts) {
           if (buy) { const cst = buyCost(next); if (cst === null || cst > D.POINT_BUY_TOTAL) return; }
           put('scores', next);
         };
-        const abN = D.ABILITY_NAMES[/** @type {keyof typeof D.ABILITY_NAMES} */ (a)];
         const minus = stepBtn(-1, () => step(-1), { say: `${abN} меньше` });
         const plusB = stepBtn(1, () => step(1), { say: `${abN} больше` });
         const ctl = el('div', 'mk-ab-ctl');
         ctl.append(minus, num, plusB);
-        tile.append(name, ctl, fx);
+        tile = numTile({ n: abN, v: ctl, note: [race, mod && `прибавка ${mod}`].filter(Boolean).join(', ') || ' ', ab: true }, null, 'mk-ab');
       } else {
-        const b = btn('mk-ab-b', () => {
+        tile = numTile({ n: abN, v: num, mod, note: race, ab: true }, () => {
           if (!swapA) { swapA = a; draw(); return; }
           if (swapA === a) { swapA = null; draw(); return; }
           const next = { ...base, [a]: base[swapA], [swapA]: base[a] };
           swapA = null;
           put('scores', next);
-        });
-        b.append(name, num, fx);
-        tile.append(b);
+        }, 'mk-ab');
       }
+      tile.dataset.ab = a;
+      tile.classList.toggle('is-on', swapA === a);
       grid.append(tile);
     }
     box.append(grid);
@@ -530,7 +530,7 @@ export function mountCreate(root, opts) {
     const grid = el('div', 'mk-abs');
     for (const o of q.options) {
       const have = Number(v[o.id] || 0);
-      const b = btn('mk-ab-b', () => {
+      const tile = numTile({ n: o.n, v: el('b', 'num-n mk-ab-v', have ? signed(have) : '—'), ab: true }, () => {
         const nv = q.flex ? (have + 1) % 3 : have ? 0 : 1;
         const next = { ...v };
         if (nv) next[o.id] = nv; else delete next[o.id];
@@ -543,11 +543,8 @@ export function mountCreate(root, opts) {
           else { fullHint(q); return; }
         }
         put(q.id, Object.keys(next).length ? next : null);
-      });
-      const tile = el('div', 'mk-ab' + (have ? ' is-on' : ''));
+      }, 'mk-ab' + (have ? ' is-on' : ''));
       tile.dataset.ab = o.id;
-      b.append(el('span', 'mk-ab-n', o.n), el('b', 'mk-ab-v', have ? signed(have) : '—'));
-      tile.append(b);
       grid.append(tile);
     }
     box.append(grid);
@@ -640,9 +637,7 @@ export function mountCreate(root, opts) {
     if (sheet) {
       const abs = el('div', 'mk-card-abs');
       for (const a of D.ABILITIES) {
-        const t = el('div', 'mk-card-ab');
-        t.append(el('span', '', D.ABILITY_NAMES[/** @type {keyof typeof D.ABILITY_NAMES} */ (a)]), el('b', '', String(sheet.scores[a])), el('small', '', signed(sheet.mod[a])));
-        abs.append(t);
+        abs.append(numTile({ n: D.ABILITY_NAMES[/** @type {keyof typeof D.ABILITY_NAMES} */ (a)], v: String(sheet.scores[a]), mod: signed(sheet.mod[a]), ab: true }, null));
       }
       card.append(abs);
       card.append(el('p', 'mk-card-s', `Хиты ${sheet.hp.max} · Класс доспеха ${sheet.ac} · Скорость ${sheet.speed?.walk ?? 30} футов`));

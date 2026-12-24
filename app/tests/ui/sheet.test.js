@@ -47,7 +47,7 @@ const overflow = (page) => page.evaluate(() => {
 /** «Без броска», «Тело» и защита чародея: посчитано руками (tests/rules/test-sorcerer.js): пассивные 10 + навык, тёмное зрение тифлинга, сопротивление огню. */
 const QUIET = [['Восприятие', '10'], ['Чутьё на ложь', '13'], ['Анализ', '10']];
 /** @param {import('playwright').Page} page */
-const quiet = (page) => page.$$eval('.p2-pas .p2-cell[data-k]', (els) => els.map((e) => [e.querySelector('.p2-l')?.textContent, e.querySelector('.p2-n')?.textContent]));
+const quiet = (page) => page.$$eval('.p2-pas .p2-cell[data-k]', (els) => els.map((e) => [e.querySelector('.num-l')?.textContent, e.querySelector('.num-n')?.textContent]));
 
 test('стенд листа: копия тестового чародея и бумажных записей не разошлась с проверками', () => {
   const paper = paperRules();
@@ -78,7 +78,7 @@ for (const phone of PHONES) {
     assert.match(String(await page.textContent('.p2-body')).replace(/\u00a0/g, ' '), /Тёмное зрение 60 фт.*Несёте до 120 фунтов/);
     assert.match(String(await page.textContent('.p2-def[data-def="Сопротивление"]')), /Огонь/);
     // перечни — каждое значение отдельной меткой, а не сплошной строкой через запятую (Алексей 2026-12-13)
-    const tags = await page.$$eval('.p2-profs .p2-tag', (e) => e.map((x) => x.textContent));
+    const tags = await page.$$eval('.p2-profs .tag', (e) => e.map((x) => x.textContent));
     for (const n of ['Боевой посох', 'Дротик', 'Кинжал', 'Арбалет, лёгкий', 'Праща']) assert.ok(tags.includes(n), `владение «${n}» меткой`);
     // языки — на «Отыгрыше» (Алексей 2026-12-18: на «Персонаже» числа и механика, на «Отыгрыше» то, что для игры роли)
     assert.doesNotMatch(String(await page.textContent('.p2')), /Инфернальный/);
@@ -142,13 +142,13 @@ test('лист: число сначала объясняет, «Партия» �
   await page.tap('.foot-cond');
   await page.tap('.cond-tile[data-cond="paralyzed"]');
   await page.tap('.cond-tile[data-cond="poisoned"]');
-  assert.equal(await page.textContent('.p2-cell[data-k="speed"] .p2-n'), '30');
+  assert.equal(await page.textContent('.p2-cell[data-k="speed"] .num-n'), '30');
   assert.match(String(await page.textContent('.cond-sum')), /Включится: Парализованный, Отравленный/);
   assert.equal(await page.locator('.cond-tile.is-changed').count(), 2);
   assert.deepEqual(await overflow(page), []);
   await page.tap('.cond-apply');
   await page.waitForSelector('.drawer-layer', { state: 'hidden' });
-  assert.equal(await page.textContent('.p2-cell[data-k="speed"] .p2-n'), '0');
+  assert.equal(await page.textContent('.p2-cell[data-k="speed"] .num-n'), '0');
   assert.match(String(await page.getAttribute('.foot-cond', 'aria-label')), /Парализованный, Отравленный/);
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   assert.deepEqual(await overflow(page), []);
@@ -165,7 +165,7 @@ test('лист: число сначала объясняет, «Партия» �
   assert.match(String(await page.textContent('.cond-sum')), /Снимется: Парализованный, Отравленный/);
   await page.tap('.cond-apply');
   await page.waitForSelector('.drawer-layer', { state: 'hidden' });
-  assert.equal(await page.textContent('.p2-cell[data-k="speed"] .p2-n'), '30');
+  assert.equal(await page.textContent('.p2-cell[data-k="speed"] .num-n'), '30');
   assert.equal(await page.locator('.foot-cond .foot-on').count(), 0, 'состояний нет — на кнопке только её имя');
 
   // Отдых: сверху две плитки, под ними только выбранный вид с одной кнопкой; высота окна при выборе не меняется

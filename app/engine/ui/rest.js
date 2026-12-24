@@ -11,7 +11,7 @@ import { CONDITIONS } from '../format/dict.js';
 import { apply } from '../core/apply.js';
 import { derive } from '../core/derive.js';
 import { signed, roman } from './words.js';
-import { el, btn } from './tabs/parts.js';
+import { el } from './tabs/parts.js';
 import { stepBtn, softBtn, deedBtn } from './kit.js';
 import { actName, noLine } from './tabs/fight.js';
 import { modesBlock } from './tabs/character.js';
@@ -19,7 +19,7 @@ import { nameNode } from './desc.js';
 import { prepPlan } from '../create/prep.js';
 import { prepSheet } from './prep.js';
 import { timeBlock } from './fix.js';
-import { lineIcon } from './icons.js';
+import { tileEl } from './tile.js';
 
 /** Виды отдыха. */
 const RESTS = [
@@ -104,7 +104,7 @@ export function restSheet(ctx, note) {
     title: 'Отдых', body: (/** @type {HTMLElement} */ box) => {
       const root = el('div', 'nw rs');
       root.dataset.stay = '';
-      const tiles = el('div', 'nw-tiles');
+      const tiles = el('div', 'nw-tiles ft-new is-roomy');
       const panes = el('div', 'nw-panes');
       /** @type {Array<{kind: string, tile: HTMLElement, pane: HTMLElement}>} */
       const all = [];
@@ -117,11 +117,8 @@ export function restSheet(ctx, note) {
         }
       };
       for (const r of RESTS) {
-        const tile = btn('nw-tile rs-tile', () => pick(r.kind));
+        const tile = tileEl({ kind: 'sign', id: r.kind, n: r.tile, lvl: 0, cost: '', gist: r.span, res: null, spent: false, sign: `rest-${r.kind}` }, () => pick(r.kind), { cls: 'nw-tile rs-tile' });
         tile.dataset.rest = r.kind;
-        const w = el('span', 'nw-t');
-        w.append(el('b', 'nw-n', r.tile), el('span', 'nw-g', r.span));
-        tile.append(lineIcon(`rest-${r.kind}`, 'nw-ic'), w);
         tiles.append(tile);
         const pane = restPane(ctx, r, note?.kind === r.kind ? note.no : undefined, (no) => again(r.kind, no));
         panes.append(pane);

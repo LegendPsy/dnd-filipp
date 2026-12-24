@@ -14,6 +14,7 @@ import { findExact } from './tabs/bag.js';
 import { pickList } from './picks.js';
 import { descNames } from './desc.js';
 import { normCode, showCode, cardOf, PARTY_KEY, PARTY_MAX } from '../store/party.js';
+import { tagEl, numTile } from './nums.js';
 
 /** Монеты казны по старшинству. */
 const COIN_ORDER = ['pp', 'gp', 'ep', 'sp', 'cp'];
@@ -221,9 +222,8 @@ export function mountParty(app, ctx, link) {
     if (party) t.append(el('div', 'party-sub', party.name || 'Без названия'));
     head.append(t);
     if (party) {
-      const code = btn('party-code', () => invite());
+      const code = numTile({ n: 'Код', v: showCode(party.code), sm: true }, () => invite(), 'party-code');
       code.setAttribute('aria-label', `Код партии ${showCode(party.code)}: пригласить друзей`);
-      code.append(el('small', '', 'Код'), el('b', '', showCode(party.code)));
       head.append(code);
     }
     body.append(head);
@@ -309,14 +309,7 @@ export function mountParty(app, ctx, link) {
         for (const x of tags) {
           // состояние и концентрация нажимаются: правило открывается шторкой листа (справка, desc.js)
           const ref = x === 'Без сознания' ? 'cond:unconscious' : descNames().get(x.toLowerCase());
-          const t = el('span', 'party-tag', x);
-          if (ref) {
-            t.setAttribute('role', 'button');
-            t.tabIndex = 0;
-            if (ref.startsWith('cond:')) t.dataset.tip = ref.slice(5); else t.dataset.desc = ref;
-            t.classList.add('mk-desc');
-          }
-          tg.append(t);
+          tg.append(tagEl(x, ref, 'party-tag'));
         }
         txt.append(tg);
       }

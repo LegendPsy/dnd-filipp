@@ -174,7 +174,7 @@ test('настройка по пределу героя: изобретател�
   const errors = watchErrors(page);
   await page.goto(server.appUrl + 'stand/sheet/?hero=art20&tab=gear');
   await waitReady(page);
-  assert.equal(await page.locator('.g2-slot.is-on').count(), 6);
+  assert.equal(await page.locator('.g2-slot.is-att').count(), 6);
   assert.equal(await page.locator('.g2-pips > *').count(), 6);
   // свободного гнезда нет — окно «Настройка» открывает заголовок с ромбами
   await page.locator('.g2-full').click();
@@ -182,7 +182,7 @@ test('настройка по пределу героя: изобретател�
   assert.match(await page.locator('.att-limit').textContent() || '', /шесть вещей/);
   await page.goto(server.appUrl + 'stand/sheet/?hero=wiz20&tab=gear');
   await waitReady(page);
-  assert.equal(await page.locator('.g2-slot.is-on').count(), 3);
+  assert.equal(await page.locator('.g2-slot.is-att').count(), 3);
   assert.equal(await page.locator('.g2-pips > *').count(), 3);
   assert.deepEqual(errors, []);
 });

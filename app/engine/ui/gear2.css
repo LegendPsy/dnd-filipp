@@ -14,23 +14,10 @@
 .sheet .g2 .m2-sec.g2-sec:has(.pk-fold[aria-expanded='false']) + .m2-sec.g2-sec:not(:has(.b2-edit)) { padding-top: 2px; }
 /* подписи рук: верхний ряд лотка */
 .g2-hand { height: 13px; margin: -2px 0 -3px; padding-left: 2px; font: 400 11px/13px var(--f-text); color: var(--c-ink-soft); white-space: nowrap; }
-.sheet .g2-free { flex-direction: column; gap: 1px; }
-.g2-free small { font: 400 11px/1.1 var(--f-text); color: var(--c-accent); }
-.sheet .g2-free > span { color: var(--c-ink); }
-.sheet .g2-same { cursor: default; font-size: 12px; }
 
-/* НАСТРОЙКА: по три места в ряд, ширина одна у занятого, ждущего и свободного */
-.g2-seats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; padding: 7px 9px; border-radius: 10px; background: var(--groove-bg, rgba(0, 0, 0, .26)); box-shadow: inset 0 1px 3px var(--groove-in, rgba(0, 0, 0, .5)); }
-.sheet .g2-slot {
-  appearance: none; position: relative; box-sizing: border-box; width: 100%; height: var(--tile-h); min-height: 44px; margin: 0; padding: 1px 5px 1px 7px; overflow: hidden;
-  display: flex; flex-direction: column; justify-content: center; gap: 0; border: var(--frame, 1px solid rgba(239, 231, 216, .16)); border-radius: 6px;
-  background: var(--card-bg); color: var(--c-ink); text-align: left; font: 400 11px/1.1 var(--f-text);
-}
-.g2-cap { flex: none; height: 13px; font: 400 11px/13px var(--f-text); letter-spacing: -.2px; color: var(--c-ink-soft); white-space: nowrap; }
-.g2-n { flex: none; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; font: 500 13px/1.1 var(--f-text); hyphens: manual; }
-.sheet .g2-slot.is-wait { background: none; border: 1px dashed var(--c-accent); }
-.g2-slot.is-wait .g2-cap { color: var(--c-accent); }
-.sheet .g2-slot.is-none { background: none; border: 1px dashed rgba(239, 231, 216, .3); align-items: center; }
+/* НАСТРОЙКА: занятое место — плитка вещи, ждущая вещь — золотым пунктиром */
+html:root body .g2-slot.is-wait { background: none; border: 1px dashed var(--c-accent); box-shadow: none; }
+html:root body .g2-slot.is-wait .ft-card-h { color: var(--c-accent); }
 .b2-h .g2-pips { margin-left: 0; gap: 4px; }
 .g2-pips .rs-cost { display: block; }
 .g2-pips .tk-mk-att:not(.is-on) { opacity: .4; }

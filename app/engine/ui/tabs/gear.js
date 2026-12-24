@@ -3,11 +3,9 @@
 // Украшения, Сумки (Алексей 2026-12-19).
 // Нажатие на место сначала показывает, что там и что можно взять; взять, надеть, снять — кнопками из окна.
 // Экран ничего не решает сам: куда что кладётся и что из этого следует, считает ядро (item.wear, item.off, derive).
-
-import { DAMAGE } from '../../format/dict.js';
-import { signed, num } from '../words.js';
-import { el, btn, say } from './parts.js';
-import { recOf, nameOf, dice, itemSheet, softBreaks, COLLATOR, CAT_WORDS, SLOT_WORDS } from './bag.js';
+import { signed } from '../words.js';
+import { el, say } from './parts.js';
+import { recOf, nameOf, dice, itemSheet, COLLATOR, SLOT_WORDS } from './bag.js';
 import { gainWords } from '../item-gist.js';
 import { takeNote } from './charges.js';
 import { markHead } from '../marks.js';
@@ -18,8 +16,6 @@ import { usesOf } from '../../core/ready.js';
 import { tryOn, tryOff, tryLine, tryWords } from '../tryon.js';
 import { softBtn } from '../kit.js';
 import { tileOf, tileEl } from '../tile.js';
-import { itemNames } from '../place.js';
-import { ITEM_SHORT } from '../../../texts/ru/short-names.js';
 import { pickList, tray, pickHead, setPicked, settle } from '../picks.js';
 
 /** Места на герое: подпись и как зовётся в шторке. @type {Record<string, {n: string, long?: string}>} */
@@ -512,40 +508,6 @@ export function readySheet(ctx) {
 }
 
 // ——— настройка ———
-
-/**
- * Место настройки: сверху — работает ли вещь, под этим её имя. Свободное место — без имени.
- * @param {(() => void) | null} onTap @param {string} cap @param {string} n
- */
-export function slotEl(onTap, cap, n) {
-  const b = onTap ? btn('g2-slot', onTap) : el('div', 'g2-slot');
-  b.append(el('span', 'g2-cap', cap));
-  if (n) {
-    const nm = el('span', 'g2-n', n);
-    nm.dataset.full = n;
-    b.append(nm);
-  }
-  b.setAttribute('aria-label', [n, cap].filter(Boolean).join(', '));
-  return b;
-}
-
-/** Имя в месте целиком: короче по смыслу, перенос по слогу, шрифт до 11. @param {HTMLElement} s */
-export function fitSlot(s) {
-  const nm = /** @type {HTMLElement | null} */ (s.querySelector('.g2-n'));
-  if (!nm) return;
-  const full = nm.dataset.full || '';
-  nm.style.removeProperty('font-size');
-  nm.textContent = full;
-  const cut = () => nm.scrollWidth > nm.clientWidth + 0.5 || nm.scrollHeight > nm.clientHeight + 3;
-  const names = [full, ITEM_SHORT[full] || full.replace(/^Волшебная палочка(?= )/, 'Палочка'), ...itemNames(full)];
-  for (const n of names) {
-    nm.style.removeProperty('font-size');
-    nm.textContent = n;
-    if (cut()) nm.textContent = softBreaks(n);
-    for (const size of [12.5, 12, 11.5, 11]) { if (!cut()) break; nm.style.fontSize = `${size}px`; }
-    if (!cut()) break;
-  }
-}
 
 /** «на три вещи», «на пять вещей». */
 const ATT_WORDS = /** @type {Record<number, string>} */ ({ 3: 'три вещи', 4: 'четыре вещи', 5: 'пять вещей', 6: 'шесть вещей' });

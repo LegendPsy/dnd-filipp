@@ -223,7 +223,7 @@ for (let part = 0; part < 2; part++) {
       const { page, errs, close } = await openTalk(browser, h);
       const tag = `${race}${sub ? '/' + sub : ''}, ${bg.n}`;
       assert.deepEqual(errs, [], tag);
-      assert.equal(await page.locator('.rl-who .p2-tag').count(), 3, tag);
+      assert.equal(await page.locator('.rl-who .tag').count(), 3, tag);
       if (bg.feats?.length) assert.ok(await page.locator('.rl-help .ft-card').count() >= 1, `умение предыстории на листе — ${tag}`);
       await scan(page, tag, bad);
       await close();

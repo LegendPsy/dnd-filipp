@@ -125,15 +125,13 @@ html:root body :is(.drawer-more, .dghost-more) { flex: none; align-self: center;
 
 /* факты плашками (cards.js dressFacts): подпись над значением, в ряд */
 html:root .tk-facts.is-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
-html:root .tk-facts > .fact {
-  display: grid; gap: 2px; min-width: 0; padding: 5px 10px 6px; border: 1px solid var(--c-line); border-radius: 12px; background: rgba(255, 255, 255, .035);
-}
+/* плашка — маленькая плитка числа (nums.js, kit.css): здесь только слова вместо числа */
 html:root .tk-facts > .fact[hidden] { display: none; }
 html:root .tk-facts > .fact > dt { font: 500 11px/1.15 var(--f-text); color: var(--c-ink-soft); }
 html:root .tk-facts > .fact > dd { font: 500 14px/1.25 var(--f-text); }
 /* длинное значение (список заклинаний посоха, свойства оружия) в плашку не влезает: оно стоит строкой во всю ширину
    под плашками, подпись над ним та же */
-html:root .tk-facts > .fact.is-long { flex: 1 1 100%; order: 1; padding: 2px 2px 0; border: 0; border-radius: 0; background: none; }
+html:root .tk-facts > .fact.is-long { flex: 1 1 100%; order: 1; display: grid; gap: 2px; min-width: 0; padding: 2px 2px 0; }
 html:root .tk-facts > .fact.is-long > dd { font: 400 14px/1.4 var(--f-text); }
 
 /* слова с объяснением в тексте карточки: одно тихое подчёркивание вместо двойных и пунктирных разного цвета */

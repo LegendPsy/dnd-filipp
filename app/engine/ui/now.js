@@ -16,16 +16,17 @@ import { spellTexts } from '../../texts/ru/spells/index.js';
 import { actText } from '../../texts/ru/describe.js';
 import { onMeEff, onMeNote, otherRec } from '../core/onme.js';
 import { ONME_GROUPS, ONME_ICON, ONME_SHORT, onMeGroup } from './onme-groups.js';
-import { el, btn, say, sayMarked, fitLabels } from './tabs/parts.js';
+import { el, say, sayMarked } from './tabs/parts.js';
 import { softBtn } from './kit.js';
 import { actName, concRings, giftShort, leftWords, logOf, onMeTagShort, zoneRow } from './tabs/fight.js';
 import { EXH_STEPS } from './tabs/character.js';
 import { actRef, descLink } from './desc.js';
 import { effWords } from './side.js';
 import { formNow, leaveSheet, leftText } from './form.js';
-import { spellGist } from './tile.js';
+import { spellGist, tileEl } from './tile.js';
 import { lineIcon } from './icons.js';
 import { span, SPAN_WORDS } from './words.js';
+import { settle } from './picks.js';
 
 /**
  * @typedef {{key: string, grp: 'hold'|'good'|'them'|'bad', n: string, ic: string, ref?: string, gist: string, left: string,
@@ -51,23 +52,6 @@ const GIVE_TO = { 'aura-of-protection': 'к спасброскам', 'flash-of-g
  */
 const gistShort = (s) => s.replace(/^защита: /, '').replace(/(^| · )концентрация$/, '').replace(/^.*на выбор( из \d+)?$/, '')
   .replace(/^преимущество на /, 'преим. на ').replace(/ая энергия/g, 'ая');
-
-/**
- * Длинная польза на плитке не обрезается: при имени в одну строку встаёт в две вместе со сроком, при имени в две —
- * одна из двух строк уходит, она есть в панели. @param {HTMLElement} t
- */
-function longGist(t) {
-  const g = /** @type {HTMLElement | null} */ (t.querySelector('.nw-g'));
-  const cut = () => !!g && g.scrollWidth > g.clientWidth;
-  if (!cut()) return;
-  if (t.classList.contains('is-two')) {
-    t.classList.add('no-left');
-    if (cut()) { t.classList.remove('no-left'); t.classList.add('no-gist'); }
-    return;
-  }
-  t.classList.add('is-long');
-  if (/** @type {HTMLElement} */ (t.querySelector('.nw-t')).offsetHeight > t.clientHeight - 6) t.classList.add('no-left');
-}
 
 /** Кто пришёл по этому призыву: «дух зверя». @param {any} ctx @param {string} id */
 function cameWords(ctx, id) {
@@ -257,15 +241,11 @@ export function nowSheet(ctx, note) {
             if (!mine.length) continue;
             const sec = el('section', 'nw-group');
             sec.dataset.grp = k;
-            const tiles = el('div', 'nw-tiles');
+            const tiles = el('div', 'nw-tiles ft-new is-roomy');
             for (const it of mine) {
-              const b = btn('nw-tile', () => pick(it.key));
+              const b = tileEl({ kind: 'sign', id: it.key, n: it.n, lvl: 0, cost: '', gist: it.gist, more: [it.left], res: null, spent: false, conc: !!it.conc, sign: it.conc ? '' : it.ic },
+                () => pick(it.key), { cls: 'nw-tile' });
               b.dataset.now = it.key;
-              const w = el('span', 'nw-t');
-              w.append(el('b', 'nw-n', it.n));
-              if (it.gist) w.append(el('span', 'nw-g', it.gist));
-              if (it.left) w.append(el('span', 'nw-l', it.left));
-              b.append(it.conc ? concRings() : lineIcon(it.ic, 'nw-ic'), w);
               tiles.append(b);
               all.push({ key: it.key, tile: b, pane: pane(ctx, it, tell) });
             }
@@ -279,16 +259,8 @@ export function nowSheet(ctx, note) {
         panes.append(...all.map((x) => x.pane));
         root.append(panes);
         pick(at);
-        // имя в две строки: польза и срок встают одной строкой, плитки остаются одного размера
-        if (list.length > 1) {
-          fitLabels(groups, '.nw-n', '--nw-fit', (x) => {
-            const t = /** @type {HTMLElement} */ (x.closest('.nw-tile'));
-            t.classList.remove('is-long', 'no-left', 'no-gist');
-            t.classList.toggle('is-two', x.offsetHeight > 1.7 * parseFloat(getComputedStyle(x).lineHeight));
-            longGist(t);
-            return /** @type {HTMLElement} */ (x.parentElement).clientWidth;
-          });
-        }
+        // имя целиком, подпись без обрезков: общая раскладка плиток (picks.js)
+        if (list.length > 1) settle(groups);
       };
       draw(note);
     },

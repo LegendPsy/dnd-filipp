@@ -5,7 +5,7 @@
 
 import { resPipsEl, leftOf } from '../res.js';
 import { bookBlock } from '../book.js';
-import { DAMAGE, COINS, BOOKS, CONDITIONS } from '../../format/dict.js';
+import { DAMAGE, COINS, CONDITIONS } from '../../format/dict.js';
 import { castOf, onClassList } from '../../format/hero.js';
 import { sellPrice, priceHint } from '../../core/things.js';
 import { coins, costWords, num, pounds, plural, roman, span, COIN_WORDS } from '../words.js';
@@ -16,10 +16,10 @@ import { loadOf } from '../../core/load.js';
 import { tipRow } from '../tips.js';
 import { itemText } from '../../../texts/ru/items/index.js';
 import { descLink, actRef } from '../desc.js';
-import { tileOf, tileEl } from '../tile.js';
+import { tileOf, tileEl, wayTile } from '../tile.js';
 import { markPlace, wholeWords } from '../place.js';
 import { lineIcon } from '../icons.js';
-import { pickList, setPicked } from '../picks.js';
+import { pickList, setPicked, tray, settle } from '../picks.js';
 import { actsOf } from '../drawer.js';
 import { placesOf, placeSheet, placeOfWorn, gripOf, wornSay, battleList } from './gear.js';
 import { chargeBlock, itemSpells } from './charges.js';
@@ -1341,12 +1341,13 @@ export function addSheet(ctx) {
         find.inp.dispatchEvent(new Event('input'));
         ctx.redraw();
       };
-      // обе кнопки тихие и равные: главное в окне — поле и плитка вещи
-      const mine = softBtn(['Своя вещь', 'придумал мастер'], () => put({}, 'в сумке.'));
+      // две равные плитки: главное в окне — поле и плитка вещи
+      const mine = wayTile('Своя вещь', 'придумал мастер', () => put({}, 'в сумке.'));
       // находка: что это и сколько стоит, пока неизвестно
-      const secret = softBtn(['Неизученная', 'что это, пока неясно'], () => put({ hid: true }, 'в сумке: не изучено.'));
-      const two = el('div', 'fx-two');
-      two.append(mine, secret);
+      const secret = wayTile('Неизученная', 'что это, пока неясно', () => put({ hid: true }, 'в сумке: не изучено.'));
+      const two = tray('bag.find.way', [mine, secret]);
+      two.classList.add('fx-two');
+      settle(two);
       own.append(two, out);
       box.append(find.el, own);
     },

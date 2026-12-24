@@ -64,7 +64,7 @@ test('герои с разными вещами на четырёх телефо
       if (new Set(uids).size !== uids.length) bad.push(`${name}: вещь стоит дважды`);
       bad.push(...(await page.$$eval('.g2-slot, .g2 .b2-it, .g2 .b2-edit, .g2 .m2-h', (xs) => xs.filter((x) => {
         const cut = (/** @type {Element | null} */ e) => !!e && (e.scrollWidth > e.clientWidth + 0.5 || e.scrollHeight > e.clientHeight + 3);
-        return cut(x.querySelector('.g2-n, .ft-card-nm')) || cut(x.querySelector('.g2-cap')) || cut(x.querySelector('.ft-card-h:not(.is-gone)')) || x.scrollWidth > x.clientWidth + 1;
+        return cut(x.querySelector('.ft-card-nm')) || cut(x.querySelector('.ft-card-h:not(.is-gone)')) || x.scrollWidth > x.clientWidth + 1;
       }).map((x) => /** @type {HTMLElement} */ (x).innerText.replace(/\n/g, ' | ')))).map((x) => `${name}: не вошло «${x}»`));
       const end = await page.evaluate(() => /** @type {Element} */ (document.querySelector('.g2-body')).scrollHeight);
       /** @type {Set<string>} */
@@ -139,7 +139,7 @@ test('настройка: занятое, ждущее и свободное м�
   const { ctx, page, errors } = await open('tab=gear', { own });
   const lit = () => page.locator('.g2-pips .is-on').count();
   assert.equal(await lit(), 1);
-  assert.deepEqual(await page.$$eval('.g2-slot', (xs) => xs.map((x) => (x.classList.contains('is-on') ? 'on' : x.classList.contains('is-wait') ? 'wait' : 'free'))), ['on', 'wait', 'free']);
+  assert.deepEqual(await page.$$eval('.g2-slot', (xs) => xs.map((x) => (x.classList.contains('is-att') ? 'on' : x.classList.contains('is-wait') ? 'wait' : 'free'))), ['on', 'wait', 'free']);
   await page.locator('.g2-slot.is-wait').tap();
   await page.waitForTimeout(350);
   assert.match((await page.locator('.it-try').innerText()).replace(/\s+/g, ' '), /С настройкой: КД \d+ → \d+/);

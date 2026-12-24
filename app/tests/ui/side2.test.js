@@ -72,7 +72,7 @@ const rolls = (page) => page.evaluate(() => {
       const t = /** @type {HTMLElement} */ (b.querySelector('.side-r-t'));
       const h = b.querySelector('.side-r-h');
       return text(t).some((r) => r.right > box.right - 1) || t.getBoundingClientRect().bottom > /** @type {Element} */ (b.querySelector('.side-r-v')).getBoundingClientRect().top + 1 || t.scrollHeight > t.clientHeight + 3
-        || (!!h && (h.scrollWidth > h.clientWidth + 0.5 || text(h).some((r) => r.right > v.left)));
+        || (!!h && (h.scrollWidth > h.clientWidth + 0.5 || text(h).some((r) => r.right > box.right - 1 || r.left < v.right)));
     }).map((b) => b.textContent),
   };
 });

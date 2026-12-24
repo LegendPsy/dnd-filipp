@@ -6,12 +6,12 @@
 // Другая вещь — за свёрнутой строкой: взять посох вместо алмаза можно, только раскрыв её и нажав кнопку с его именем.
 // Что подходит, решает ядро (core/comp.js). Проверка tests/ui/asks.test.js.
 
-import { el, btn, say } from './tabs/parts.js';
+import { el, say } from './tabs/parts.js';
 import { stepBtn, deedBtn, softBtn } from './kit.js';
 import { notice } from './tabs/fight.js';
 import { compWords, compPlan, buyComp, putComp, rowName } from './tabs/bag.js';
-import { tileEl, tileOf } from './tile.js';
-import { pickList, setPicked } from './picks.js';
+import { tileEl, tileOf, wayTile } from './tile.js';
+import { pickList, setPicked, tray, settle } from './picks.js';
 import { num } from './words.js';
 
 /**
@@ -45,12 +45,12 @@ export function compAsk(ctx, out, need, go) {
   if (fit.length) body.append(pickList('comp.fit', fit.map(tile)));
 
   const main = deedBtn('', () => { const v = sel; if (v !== undefined) run(() => go(v)); }, 'cq-main');
-  const acts = el('div', 'cq-acts');
+  const acts = tray('comp.way');
+  acts.classList.add('cq-acts');
   /** @param {string} n @param {string} s @param {() => void} fn @param {string} act */
   const way = (n, s, fn, act) => {
-    const b = softBtn('', fn, 'cq-way');
+    const b = wayTile(n, s, fn, 'cq-way');
     b.dataset.way = act;
-    b.append(el('b', '', n), el('small', '', s));
     acts.append(b);
     return b;
   };
@@ -60,7 +60,8 @@ export function compAsk(ctx, out, need, go) {
     way('Уже есть', 'положить в сумку', () => run(() => { if (putComp(ctx, rec)) { ctx.redraw(); go(); } }), 'put');
     way('Мастер разрешил без него', 'только на этот раз', () => run(() => go('gm')), 'gm');
   }
-  body.append(main, acts);
+  body.append(main);
+  if (acts.children.length) body.append(settle(acts));
   if (need.rest.length) {
     body.append(pickList('comp.rest', need.rest.map((uid) => ({ ...tile(uid), g: 'rest' })), {
       groups: [{ key: 'rest', title: 'Другая вещь, если разрешил мастер', fold: true }],
