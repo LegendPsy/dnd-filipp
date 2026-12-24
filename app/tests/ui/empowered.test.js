@@ -20,7 +20,17 @@ for (const lv of HERO.build.lv) if (lv.picks?.metamagic) lv.picks.metamagic = ['
 for (const roll of ['auto', 'self']) {
   test(`${roll === 'auto' ? '«Сразу результат»' : '«Бросаю сам»'}: выбрать кубики двух лучей, перебросить, отменить`, async () => {
     const ctx = await browser.newContext({ ...SE.options, hasTouch: true });
-    await ctx.addInitScript((h) => { /** @type {any} */ (globalThis).APP_STAND_HERO = h; }, HERO);
+    await ctx.addInitScript((h) => {
+      /** @type {any} */ (globalThis).APP_STAND_HERO = h;
+      // к20 без 1 и 20: иначе луч решается сам, и «Попали все» уже не про все; к6 при этом разные
+      let k = 0;
+      const real = crypto.getRandomValues.bind(crypto);
+      crypto.getRandomValues = (/** @type {any} */ a) => {
+        if (!(a instanceof Uint32Array) || a.length !== 1) return real(a);
+        a[0] = 10 + (k++ % 7);
+        return a;
+      };
+    }, HERO);
     const page = await ctx.newPage();
     page.setDefaultTimeout(15000);
     const errors = watchErrors(page);
