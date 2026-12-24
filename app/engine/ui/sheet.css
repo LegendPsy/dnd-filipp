@@ -683,6 +683,11 @@ html:root body .fd-num { padding-inline: 4px; text-align: center; }
 .ft-legend-i { border: 1.5px solid var(--ca); border-radius: 5px; padding: 1px 5px; }
 .ft-legend-i[data-cost="reaction"] { border-color: var(--cr); }
 .ft-legend-i[data-cost="free"] { border: var(--frame); }
+/* на телефоне повыше есть место: название группы ближе к своим плиткам, чем к чужим; на низком всё впритык, зато без прокрутки */
+@media (min-height: 800px) {
+  .ft-acts .ft-bgroups { row-gap: 7px; }
+  .ft-acts .ft-legend { margin-bottom: 7px; }
+}
 /* раскрытое действие: на месте плиток */
 .ft-acts.is-detail .ft-bact-b { display: block; }
 /* подготовленное ждёт условия: первым в шторке */

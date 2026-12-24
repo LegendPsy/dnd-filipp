@@ -67,7 +67,7 @@ html:root body .more-b[hidden] { display: none; }
 .edit-b { appearance: none; box-sizing: border-box; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 2px; border: 0; background: none; color: var(--c-ink-soft); font: 400 14px/1.2 var(--f-text); }
 
 /* ССЫЛКА В ТЕКСТЕ: точки под словом, цвет берёт у текста вокруг */
-html:root body :is(.desc-link, .tip-link, .mk-desc:not(.i-b), .lnk) { text-decoration: underline dotted; text-decoration-thickness: 1px; text-decoration-color: color-mix(in srgb, currentColor 65%, transparent); text-underline-offset: .24em; }
+html:root body :is(.desc-link, .tip-link, .mk-desc, .lnk) { text-decoration: underline dotted; text-decoration-thickness: 1px; text-decoration-color: color-mix(in srgb, currentColor 65%, transparent); text-underline-offset: .24em; }
 
 .lnk { appearance: none; border: 0; background: none; box-shadow: none; color: inherit; font: 500 14px/1.25 var(--f-text); text-align: left; }
 
