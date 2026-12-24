@@ -18,6 +18,7 @@ import { rollTile, fitRolls, condTile, deedBtn, advSwitch, softBtn } from '../ki
 import { modeSwitch } from '../modes.js';
 import { sumPick } from './summon2.js';
 import { SENSES, SENSE_TEXT } from './character.js';
+import { numTile } from '../nums.js';
 const TURN_WORDS = {
     'after-me': 'ходит сразу после вас',
     'own-init': 'ходит в свою очередь инициативы',
@@ -522,7 +523,7 @@ function condPart(ctx, box, x) {
     box.append(grid, hint, stick);
 }
 function infoPart(ctx, box, x) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j;
+    var _a, _b, _c, _d, _e, _f, _g, _h;
     const s = x.s;
     const facts = el('dl', 'tk-facts');
     const fact = (k, v) => { if (v)
@@ -575,9 +576,8 @@ function infoPart(ctx, box, x) {
     box.append(facts);
     const ab = el('div', 'sm-abs');
     for (const [k, n] of [['str', 'Сил'], ['dex', 'Лов'], ['con', 'Тел'], ['int', 'Инт'], ['wis', 'Мдр'], ['cha', 'Хар']]) {
-        const c = el('div', 'sm-ab');
-        c.append(el('span', 'sm-ab-n', n), el('b', '', `${(_g = (_f = s.scores) === null || _f === void 0 ? void 0 : _f[k]) !== null && _g !== void 0 ? _g : '—'}`), el('small', '', `спас ${signed((_j = (_h = s.saves) === null || _h === void 0 ? void 0 : _h[k]) !== null && _j !== void 0 ? _j : 0)}`));
-        ab.append(c);
+        const score = (_f = s.scores) === null || _f === void 0 ? void 0 : _f[k], mod = Math.floor(((score !== null && score !== void 0 ? score : 10) - 10) / 2), save = (_h = (_g = s.saves) === null || _g === void 0 ? void 0 : _g[k]) !== null && _h !== void 0 ? _h : mod;
+        ab.append(numTile({ n, v: `${score !== null && score !== void 0 ? score : '—'}`, mod: signed(mod), note: save !== mod ? `спас ${signed(save)}` : undefined, sm: true }, null, 'sm-ab'));
     }
     box.append(ab);
     for (const t of s.traits || []) {

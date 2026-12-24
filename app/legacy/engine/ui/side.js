@@ -2,7 +2,7 @@
 // Исходник: engine/ui/side.js
 import { ABILITIES, ABILITY_NAMES, SKILLS } from '../format/dict.js';
 import { signed, ABILITY_OF, roman } from './words.js';
-import { el, btn, rerollOffer, diceText, armedRolls, modeRow } from './tabs/parts.js';
+import { el, rerollOffer, diceText, armedRolls, modeRow } from './tabs/parts.js';
 import { rollInfo } from '../core/rolls.js';
 import { inspReroll } from '../core/derive.js';
 import { explainTap } from './roll-explain.js';
@@ -18,6 +18,7 @@ import { rollTile, deedBtn, moreBtn } from './kit.js';
 import { markPlace } from './place.js';
 import { sideWay } from './side-way.js';
 import { abilityOf, abilityBlock, blocksNote, rollSection, drawFoot, helpSheet, fit2 } from './side2.js';
+import { rollNum } from './nums.js';
 const SOFT = {
     Проницательность: 'Проница\u00ADтельность', Внимательность: 'Внима\u00ADтельность', Телосложение: 'Тело\u00ADсложение',
     Запугивание: 'Запуги\u00ADвание', Выступление: 'Высту\u00ADпление', Акробатика: 'Акроба\u00ADтика', Спасбросок: 'Спас\u00ADбросок',
@@ -262,8 +263,7 @@ export function mountSide(app, ctx) {
             if (prof !== undefined)
                 nm.append(el('i', 'prof prof-' + String(prof).replace('.', '_')));
             nm.append(el('span', '', n));
-            const go = btn('si-go', () => { info.hide(); src.click(); });
-            go.textContent = ((_a = (src.querySelector('.side-r-v')).firstChild) === null || _a === void 0 ? void 0 : _a.textContent) || '';
+            const go = rollNum(((_a = (src.querySelector('.side-r-v')).firstChild) === null || _a === void 0 ? void 0 : _a.textContent) || '', () => { info.hide(); src.click(); }, 'si-go');
             go.setAttribute('aria-label', `Бросить: ${n} ${go.textContent}`);
             r.append(nm, go);
             if (text)

@@ -3,22 +3,20 @@
 import { el, btn } from './tabs/parts.js';
 import { fitRolls } from './kit.js';
 import { wholeWords } from './place.js';
-import { descSheet } from './desc.js';
 import { markHead } from './marks.js';
 import { footBtn } from './buttons.js';
 import { lineIcon } from './icons.js';
 const HELP = [
     ['Характеристика', 'Мастер просит проверить силу, ловкость или ум, а подходящего навыка нет.'],
     ['Спасбросок', 'Герой защищается: уворачивается, терпит, не поддаётся.'],
-    ['Навык', 'Дело, которому учатся. Под названием характеристика, от которой он считается.'],
+    ['Навык', 'Дело, которому учатся. Рядом с числом характеристика, от которой он считается.'],
     ['Закрашенный знак', 'Герой этим владеет: бонус мастерства уже в числе. Знак в кольце: бонус удвоен.'],
     ['Помеха и преимущество', 'Бросаются два к20 и берётся худший или лучший. Нажмите ещё раз, чтобы выключить.'],
 ];
 const ABBR = { str: 'Сил', dex: 'Лов', con: 'Тел', int: 'Инт', wis: 'Мдр', cha: 'Хар' };
 export function abilityOf(ab, n) {
-    const h = el('span', 'side-r-h', n);
-    h.dataset.full = n;
-    h.dataset.abbr = ABBR[ab];
+    const h = el('small', 'num-u side-r-h', ABBR[ab] || n);
+    h.title = n;
     return h;
 }
 export function rollSection(key, title, tiles, note) {
@@ -90,11 +88,6 @@ export function fit2(body) {
     var _a;
     fitRows(body);
     fitRolls(body);
-    const subs = [...(body.querySelectorAll('.side-r-h'))];
-    for (const h of subs)
-        h.textContent = h.dataset.full || '';
-    for (const h of subs.filter((x) => x.scrollWidth > x.clientWidth + 0.5))
-        h.textContent = h.dataset.abbr || '';
     const boost = (body.querySelector('.side-boost'));
     if (!boost)
         return;

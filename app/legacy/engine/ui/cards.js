@@ -96,7 +96,7 @@ export function readOnly(body) {
     return true;
 }
 export function dressFacts(sec) {
-    var _a;
+    var _a, _b;
     const said = new Set(String(((_a = sec.querySelector('.drawer-sub, .dghost-sub')) === null || _a === void 0 ? void 0 : _a.textContent) || '').toLowerCase().split('·').map((x) => x.trim()).filter(Boolean));
     for (const dl of sec.querySelectorAll('dl.tk-facts')) {
         if (dl.querySelector(':scope > .fact'))
@@ -106,8 +106,9 @@ export function dressFacts(sec) {
         for (const n of [...dl.children]) {
             if (n.tagName === 'DT') {
                 cell = document.createElement('div');
-                cell.className = 'fact';
+                cell.className = 'fact num-t is-sm';
                 n.before(cell);
+                n.classList.add('num-l');
                 cell.append(n);
             }
             else if (cell) {
@@ -115,8 +116,10 @@ export function dressFacts(sec) {
                 const said1 = String(n.textContent || '').trim();
                 if (said.has(said1.toLowerCase()))
                     cell.hidden = true;
-                if (said1.length > FACT_LONG)
-                    cell.classList.add('is-long');
+                if (said1.length > FACT_LONG) {
+                    cell.className = 'fact is-long';
+                    (_b = cell.querySelector('dt')) === null || _b === void 0 ? void 0 : _b.classList.remove('num-l');
+                }
             }
         }
     }

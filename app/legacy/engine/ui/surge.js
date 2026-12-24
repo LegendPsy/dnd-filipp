@@ -4,6 +4,8 @@ import { surgeTexts } from '../../texts/ru/features/index.js';
 import { el, btn, say, sayMarked } from './tabs/parts.js';
 import { resFix } from './fix.js';
 import { deedBtn, softBtn } from './kit.js';
+import { tileEl } from './tile.js';
+import { tray, settle } from './picks.js';
 export const hasSurge = (ctx) => { var _a, _b; return !!((_b = (_a = ctx.sheet) === null || _a === void 0 ? void 0 : _a.hooks) === null || _b === void 0 ? void 0 : _b['wild-surge']); };
 function rowName(ctx, id) {
     var _a;
@@ -57,9 +59,8 @@ function rowBlock(ctx, box, s) {
 export function surgeAsk(ctx, flow) {
     const box = el('div', 'sg-ask');
     box.dataset.more = '';
-    const b = btn('cond-b sg-go', () => (flow ? surgeRoll(ctx, { flow, box, ask: b }, { t: 'surge', how: 'd20', step: true }) : surgeSheet(ctx)));
-    b.textContent = 'Мастер попросил к20 на волну: бросить';
-    box.append(b);
+    const b = tileEl({ kind: 'opt', id: 'surge', n: 'Дикая магия', lvl: 0, cost: '', gist: 'мастер попросил к20', res: null, spent: false }, () => (flow ? surgeRoll(ctx, { flow, box, ask: b }, { t: 'surge', how: 'd20', step: true }) : surgeSheet(ctx)), { cls: 'sg-go' });
+    box.append(settle(tray('surge.ask', [b])));
     return box;
 }
 function surgeRoll(ctx, at, cmd) {

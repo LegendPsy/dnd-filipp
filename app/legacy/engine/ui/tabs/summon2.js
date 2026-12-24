@@ -5,14 +5,14 @@ import { summonPlaces } from '../../core/places.js';
 import { castWays } from '../../core/gather.js';
 import { sumFree } from '../../core/summons.js';
 import { leftOf } from '../res.js';
-import { el, btn, useBtn, say, heroPic } from './parts.js';
+import { el, btn, useBtn, say } from './parts.js';
 import { dice } from './bag.js';
 import { heroTop, sheetTop } from './top.js';
 import { costSign, costOpen, modeRow, COST_WORDS, BASIC_TEXT, useMark, inWin, coin, turnKey, roundLine, hpSheet, spellSheet, atkSheet, } from './fight.js';
 import { actsOf } from '../drawer.js';
 import { formNow, multiCap } from '../form.js';
-import { tile } from '../tile.js';
-import { actTile, deedBtn, softBtn, addBtn } from '../kit.js';
+import { tile, actTile, tileEl } from '../tile.js';
+import { deedBtn, softBtn, addBtn } from '../kit.js';
 import { markPlace, wholeWords } from '../place.js';
 import { beingGlyph } from '../being-signs.js';
 import { signed } from '../words.js';
@@ -20,6 +20,8 @@ import { sumList, leftWord, sumSheet, sumPlay, atkStart, useNow, useNote, abWord
 import { recallSheet } from './recall.js';
 import { footBtn, footRow, statesBtn } from '../foot.js';
 import { lineIcon } from '../icons.js';
+import { barPlate } from '../nums.js';
+import { settle } from '../picks.js';
 const PACK_MAX = 10;
 const TABS_MAX = 3;
 const inFight = (ctx) => { var _a; return !!((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.turn); };
@@ -124,15 +126,10 @@ export function mountSummon2(pane, ctx) {
     box.append(beingFoot(ctx, x));
     for (const grid of (mid.querySelectorAll('.ft-grid')))
         requestAnimationFrame(() => wholeWords(grid));
-    const over = () => mid.scrollHeight - mid.clientHeight > 2;
-    const traits = mid.querySelector('.sm2-traits');
     const more = () => mid.classList.toggle('has-more', mid.scrollHeight - mid.scrollTop - mid.clientHeight > 2);
     const fit = () => {
         if (!mid.isConnected)
             return;
-        traits === null || traits === void 0 ? void 0 : traits.classList.remove('is-names');
-        if (over())
-            traits === null || traits === void 0 ? void 0 : traits.classList.add('is-names');
         if (ctx.ui.sumTopOf === s.id && ctx.ui.sumTop)
             mid.scrollTop = ctx.ui.sumTop;
         else
@@ -161,18 +158,11 @@ function topRow(ctx, x) {
 function ownerChip(ctx) {
     var _a, _b;
     const hp = ((_a = formNow(ctx)) === null || _a === void 0 ? void 0 : _a.hp) || ctx.sheet.hp;
-    const b = btn('sm2-me', () => hpSheet(ctx, hp.cur > 0 ? 'hurt' : 'death'));
-    const face = heroPic(ctx);
-    face.classList.add('ft-me');
-    const t = el('span', 'sm2-me-t');
-    const line = el('span', 'sm2-me-hp', 'Вы: хиты ');
-    line.append(el('b', '', `${hp.cur}`), ` / ${hp.max}`);
-    t.append(line);
+    const b = barPlate({ n: 'Ваши хиты', v: `${hp.cur}`, of: `${hp.max}`, part: hp.max ? hp.cur / hp.max : 0, hp: true }, () => hpSheet(ctx, hp.cur > 0 ? 'hurt' : 'death'), 'sm2-me');
     const r = roundLine(ctx, (_b = ctx.hero.state) === null || _b === void 0 ? void 0 : _b.turn);
     if (r.textContent)
-        t.append(el('span', `sm2-me-r${r.classList.contains('is-me') ? ' is-me' : ''}`, r.textContent));
+        b.append(el('span', `sm2-me-r${r.classList.contains('is-me') ? ' is-me' : ''}`, r.textContent));
     b.setAttribute('aria-label', `Вы: хиты ${hp.cur} из ${hp.max}. Ранили или вылечили вас`);
-    b.append(face, t);
     return b;
 }
 const COIN_WORDS = { action: 'Действие', bonus: 'Бонусное действие', reaction: 'Реакция' };
@@ -269,11 +259,11 @@ function traitField(ctx, x, auto) {
         g.append(...auto);
         f.append(g);
     }
-    const list = el('div', 'sm2-tlist');
+    const list = markPlace(el('div', 'ft-grid sm2-acts is-roomy'), 'sum.trait');
     for (const t of x.s.traits || [])
-        list.append(traitRow(ctx, x, t));
+        list.append(traitTile(ctx, x, t));
     if (list.children.length)
-        f.append(list);
+        f.append(settle(list));
     return f;
 }
 function groupsOf(list) {
@@ -518,7 +508,7 @@ function nowStrip(ctx, x, list, call) {
 }
 const multiName = (s) => (id) => { var _a; return (_a = doings(s).find((a) => { var _a; return ((_a = a.with) !== null && _a !== void 0 ? _a : a.id) === id; })) === null || _a === void 0 ? void 0 : _a.n; };
 function basicRow(ctx, x) {
-    const row = el('div', 'k-acts sm2-basic');
+    const row = markPlace(el('div', 'k-acts sm2-basic'), 'sum.basic');
     row.setAttribute('aria-label', 'Общие действия');
     const on = { fight: inFight(ctx), basic: true };
     for (const id of SUM_BASIC) {
@@ -529,11 +519,26 @@ function basicRow(ctx, x) {
     }
     return row;
 }
-function traitRow(ctx, x, t) {
-    const b = btn('sm2-trait', () => ctx.drawer.show({ title: t.n, sub: `${x.name} · особенность`, body: (box) => { say(box, cap(t.note || '')); box.append(el('p', 'drawer-foot', 'Работает само, действие не тратится.')); } }));
-    b.append(el('b', '', t.n), el('span', '', cap(t.note || '')));
+function traitTile(ctx, x, t) {
+    const b = tileEl({ kind: 'opt', id: t.id, n: t.n, lvl: 0, cost: '', gist: traitGist(t.note || ''), res: null, spent: false, auto: true }, () => ctx.drawer.show({ title: t.n, sub: `${x.name} · особенность`, body: (box) => { say(box, cap(t.note || '')); box.append(el('p', 'drawer-foot', 'Работает само, действие не тратится.')); } }), { cls: 'sm2-trait' });
     b.dataset.trait = t.id;
     return b;
+}
+function traitGist(s) {
+    const sense = /^преимущество на (?:проверки )?Мудрост[ьи] \(Восприятие\), если .*полага(?:ется|ются) на (.+)$/.exec(s);
+    if (sense)
+        return `преимущество: ${sense[1].replace(/обоняние/, 'нюх')}`;
+    if (/^преимущество на спасброски (?:против|от) заклинаний/.test(s))
+        return 'преимущество на спасброски';
+    if (/^преимущество на атаку, если рядом с целью/.test(s))
+        return 'рядом с союзником';
+    if (/^сопротивление .*урону от немагического оружия/.test(s))
+        return 'половина от простого оружия';
+    if (/^(?:неуязвим|иммунитет) к .*урону от немагического оружия/.test(s))
+        return 'простое оружие не ранит';
+    if (/^накладывает без ячеек/.test(s))
+        return 'заклинания без ячеек';
+    return s.replace(/(\d)d(?=\d)/g, '$1к');
 }
 const cap = (t) => (t ? t[0].toUpperCase() + t.slice(1).replace(/(\d)d(?=\d)/g, '$1к') : t);
 function beingFoot(ctx, x) {

@@ -9,7 +9,7 @@ import { resFix } from '../fix.js';
 import { dmgMark, condMark } from '../marks.js';
 import { walkHero } from '../../format/hero.js';
 import { Report } from '../../format/check.js';
-import { nameNode, onName, fromLine } from '../desc.js';
+import { onName, fromLine, nameTag } from '../desc.js';
 import { noLine } from './fight.js';
 import { condCheck } from '../cond-check.js';
 import { formNow } from '../form.js';
@@ -127,9 +127,8 @@ export function defGroups(ctx) {
     return groups;
 }
 export const defName = (x) => (x.d ? DAMAGE[x.d] || x.d : CONDITIONS[(x.c)] || x.c || '');
-export function defTag(x, link = false) {
-    const n = link ? nameNode(defName(x), 'val ch-qt') : null;
-    const t = n instanceof HTMLElement ? n : el('span', 'val ch-qt', defName(x));
+export function defTag(x) {
+    const t = nameTag(defName(x), 'ch-qt');
     if (x.d)
         dmgMark(t, x.d);
     else
@@ -150,7 +149,7 @@ export function defSheet(ctx, g, more) {
             }
             for (const vs of bySrc.values()) {
                 const tags = el('p', 'drawer-text ch-qtags');
-                vs.forEach((v, i) => { tags.append(defTag(v, true)); if (i < vs.length - 1)
+                vs.forEach((v, i) => { tags.append(defTag(v)); if (i < vs.length - 1)
                     tags.append(el('span', 'val-sep', ', ')); });
                 x.append(tags);
                 const f = fromLine(ctx, src[vs[0].key] || []);
@@ -187,12 +186,13 @@ export function profGroups(ctx) {
         ['Доспехи', (((_c = s.prof) === null || _c === void 0 ? void 0 : _c.armor) || []).map(name), 'В этих доспехах нет помехи на броски и можно колдовать.'],
     ];
 }
-export function profsSheet(ctx) {
+export function profsSheet(ctx, only) {
     ctx.drawer.show({
-        title: 'Владения',
+        title: only || 'Владения', sub: only ? 'чем герой владеет' : undefined,
         body: (x) => {
-            for (const [n, v, t] of profGroups(ctx)) {
-                x.append(el('h3', 'rest-h', n));
+            for (const [n, v, t] of profGroups(ctx).filter((g) => !only || g[0] === only)) {
+                if (!only)
+                    x.append(el('h3', 'rest-h', n));
                 x.append(vals('drawer-vals', v));
                 x.append(el('p', 'drawer-foot', t));
             }
