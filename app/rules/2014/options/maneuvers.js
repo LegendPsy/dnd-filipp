@@ -45,7 +45,7 @@ export const maneuvers = [
     cost: 'free', when: 'move', roll: DIE, note: 'выпавшее прибавляется к КД, пока вы не остановитесь',
   }),
   man('feinting-attack', 'Финт', 'Feinting Attack', {
-    cost: 'bonus', dmg: DMG, note: 'цель в 5 футах; следующая атака по ней в этот ход с преимуществом; кость к урону, если попали',
+    cost: 'bonus', dmg: DMG, eff: { id: 'feinting-attack', dur: '1 round', end: ['attack', 'turn-end'], mods: [{ k: 'adv.attack' }] }, note: 'цель в 5 футах; следующая атака по ней в этот ход с преимуществом; кость к урону, если попали',
   }),
   man('goading-attack', 'Провоцирующая атака', 'Goading Attack', {
     cost: 'free', if: 'atk:weapon', when: 'my-hit', dmg: DMG, save: { ab: 'wis', dc: DC, full: true }, note: 'провал — до конца вашего следующего хода цель атакует других с помехой',

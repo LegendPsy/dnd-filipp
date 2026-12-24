@@ -23,7 +23,7 @@ export const oathbreaker = {
       // Действием за канал: видимая нежить в 30 футах — спасбросок Мудрости; провал — 24 часа подчиняется вам
       // (или до следующего такого канала). Нежить с показателем опасности не ниже вашего уровня паладина не поддаётся.
       id: 'control-undead', n: 'Божественный канал: Контроль нежити', en: 'Channel Divinity: Control Undead',
-      acts: [{ id: 'control-undead', n: 'Контроль нежити', cost: 'action', pay: CHANNEL, range: 30, tgt: { n: 1 }, save: { ab: 'wis' }, note: 'нежить с показателем опасности не ниже вашего уровня паладина иммунна; провал — 24 часа выполняет ваши приказы' }],
+      acts: [{ id: 'control-undead', n: 'Контроль нежити', cost: 'action', pay: CHANNEL, range: 30, tgt: { n: 1 }, save: { ab: 'wis' }, note: 'нежить с показателем опасности не ниже вашего уровня паладина иммунна; провал — 24 часа выполняет ваши приказы или пока вы не примените этот вариант канала снова' }],
     },
     {
       // Действием за канал: выбранные существа в 30 футах, что видят вас, — спасбросок Мудрости; провал — испуганы вами минуту;
@@ -44,8 +44,8 @@ export const oathbreaker = {
       // рукопашная атака заклинанием, 3к10 + Харизма некротической энергией. Раз до продолжительного отдыха.
       id: 'dread-lord', n: 'Повелитель ужаса', en: 'Dread Lord',
       acts: [{
-        id: 'dread-lord', n: 'Повелитель ужаса', cost: 'action', use: LONG, range: 'self', area: { shape: 'emanation', size: 30 }, dmg: [{ d: '4d10', t: 'psy' }],
-        eff: { id: 'dread-lord', dur: '1 min', acts: [{ id: 'dread-lord-shadows', n: 'Удар теней', cost: 'bonus', range: 30, atk: 'melee-spell', hit: 'pb + mod.cha', dmg: [{ d: '3d10 + mod.cha', t: 'necro' }] }] },
+        id: 'dread-lord', n: 'Повелитель ужаса', cost: 'action', use: LONG, range: 'self', area: { shape: 'emanation', size: 30 },
+        eff: { id: 'dread-lord', dur: '1 min', acts: [{ id: 'dread-lord-gloom', n: 'Мрак ауры', cost: 'free', tgt: { n: 1 }, dmg: [{ d: '4d10', t: 'psy' }], note: 'испуганный вами враг начинает свой ход в ауре, спасброска нет' }, { id: 'dread-lord-shadows', n: 'Удар теней', cost: 'bonus', range: 30, atk: 'melee-spell', hit: 'pb + mod.cha', dmg: [{ d: '3d10 + mod.cha', t: 'necro' }] }] },
         note: '4к10 — испуганному вами врагу, что начинает ход в ауре; яркий свет в ауре тусклый; по вам и выбранным в ауре полагающиеся на зрение атакуют с помехой',
       }],
     },
@@ -67,7 +67,7 @@ export const crown = {
     {
       // Бонусным действием за канал: выбранные существа в 30 футах, что слышат вас и у кого не больше половины хитов, — 1к6 + Харизма (не меньше 1).
       id: 'turn-the-tide', n: 'Божественный канал: Переломить ход', en: 'Channel Divinity: Turn the Tide',
-      acts: [{ id: 'turn-the-tide', n: 'Переломить ход', cost: 'bonus', pay: CHANNEL, area: { shape: 'emanation', size: 30 }, heal: '1d6 + max(1, mod.cha)', note: 'только тем, у кого не больше половины хитов' }],
+      acts: [{ id: 'turn-the-tide', n: 'Переломить ход', cost: 'bonus', pay: CHANNEL, area: { shape: 'emanation', size: 30 }, tgt: { self: true }, heal: '1d6 + max(1, mod.cha)', note: 'только тем, у кого не больше половины хитов' }],
     },
     {
       // Реакцией: существо в 5 футах получает урон — вместо него получаете вы; этот урон нельзя уменьшить или предотвратить.
@@ -79,7 +79,7 @@ export const crown = {
       // Действием на час: сопротивление немагическому дробящему, колющему, рубящему; союзники в 30 футах — преимущество на спасброски от смерти;
       // вы и союзники в 30 футах — преимущество на спасброски Мудрости. Кончается, если вы недееспособны или умерли. Раз до продолжительного отдыха.
       id: 'exalted-champion', n: 'Возвышенный чемпион', en: 'Exalted Champion',
-      acts: [{ id: 'exalted-champion', n: 'Возвышенный чемпион', cost: 'action', use: LONG, range: 'self', eff: { id: 'exalted-champion', dur: '1 h', mods: [...NONMAGIC_RES, { k: 'adv.save-wis' }] }, note: 'союзники в 30 футах: преимущество на спасброски Мудрости и от смерти; кончается, если вы недееспособны' }],
+      acts: [{ id: 'exalted-champion', n: 'Возвышенный чемпион', cost: 'action', use: LONG, range: 'self', eff: { id: 'exalted-champion', dur: '1 h', end: 'incapacitated', mods: [...NONMAGIC_RES, { k: 'adv.save-wis' }] }, note: 'союзники в 30 футах: преимущество на спасброски Мудрости и от смерти; кончается, если вы недееспособны' }],
     },
   ],
 };
@@ -105,12 +105,12 @@ export const conquest = {
       // Пока вы не недееспособны, аура 10 футов (с 18 уровня — 30), не сквозь укрытие: испуганный вами в ней — скорость 0,
       // начинает там ход — психическая энергия, равная половине уровня паладина.
       id: 'aura-of-conquest', n: 'Аура покорения', en: 'Aura of Conquest',
-      acts: [{ id: 'aura-of-conquest', n: 'Аура покорения', cost: 'free', when: 'turn-start', dmg: [{ d: 'clvl / 2', t: 'psy' }], note: 'испуганному вами существу, которое начинает ход в ауре (x.aura, футов, не сквозь укрытие); его скорость там 0' }],
+      acts: [{ id: 'aura-of-conquest', n: 'Аура покорения', cost: 'free', when: 'turn-start', if: '!cond:incapacitated', dmg: [{ d: 'clvl / 2', t: 'psy' }], note: 'испуганному вами существу, которое начинает ход в ауре (x.aura, футов, не сквозь укрытие); его скорость там 0' }],
     },
     {
       // Существо попало по вам атакой — получает психическую энергию, равную модификатору Харизмы (не меньше 1), если вы не недееспособны.
       id: 'scornful-rebuke', n: 'Презрительный упрёк', en: 'Scornful Rebuke',
-      acts: [{ id: 'scornful-rebuke', n: 'Презрительный упрёк', cost: 'free', when: 'hit', dmg: [{ d: 'max(1, mod.cha)', t: 'psy' }], note: 'атаковавшему; если вы не недееспособны' }],
+      acts: [{ id: 'scornful-rebuke', n: 'Презрительный упрёк', cost: 'free', when: 'hit', if: '!cond:incapacitated', dmg: [{ d: 'max(1, mod.cha)', t: 'psy' }], note: 'атаковавшему; если вы не недееспособны' }],
     },
     {
       // Действием на минуту: сопротивление всему урону; Атака даёт ещё одну атаку; рукопашные атаки оружием критические на 19–20.
@@ -136,7 +136,7 @@ export const redemption = {
       // Реакцией за канал: атакующий в 30 футах только что нанёс урон атакой не вам — спасбросок Мудрости;
       // провал — излучение, равное нанесённому урону; успех — половина.
       id: 'rebuke-the-violent', n: 'Божественный канал: Упрёк жестоким', en: 'Channel Divinity: Rebuke the Violent',
-      acts: [{ id: 'rebuke-the-violent', n: 'Упрёк жестоким', cost: 'reaction', when: 'ally-damage', pay: CHANNEL, range: 30, tgt: { n: 1 }, save: { ab: 'wis', half: true }, note: 'атакующий в 30 футах сразу после урона атакой по другому существу (не вам); провал — излучение, сколько он нанёс, успех — половина (число урона вводится словами, ядро его пока не берёт)' }],
+      acts: [{ id: 'rebuke-the-violent', n: 'Упрёк жестоким', cost: 'reaction', when: 'ally-damage', pay: CHANNEL, range: 30, tgt: { n: 1 }, save: { ab: 'wis', half: true }, note: 'атакующий в 30 футах сразу после урона атакой по другому существу (не вам); провал — излучение, сколько он нанёс, успех — половина' }],
     },
     {
       // Реакцией: существо в 10 футах (с 18 уровня — в 30) получает урон — получаете его вы; другие эффекты урона не переходят, уменьшить нельзя.
@@ -193,7 +193,13 @@ export const glory = {
       // Бонусным действием на минуту: преимущество на все проверки Харизмы; раз в свой ход промах атакой оружием можно сделать попаданием;
       // проваленный спасбросок — реакцией перебросить (берёте новый). Раз до продолжительного отдыха или за ячейку 5 круга.
       id: 'living-legend', n: 'Живая легенда', en: 'Living Legend',
-      acts: [{ id: 'living-legend', n: 'Живая легенда', cost: 'bonus', use: LONG, payAlt: [{ slot: 5 }], range: 'self', eff: { id: 'living-legend', dur: '1 min', mods: [{ k: 'adv.check-cha' }] }, note: 'раз в свой ход промах атакой оружием становится попаданием; проваленный спасбросок — реакцией переброс' }],
+      acts: [{ id: 'living-legend', n: 'Живая легенда', cost: 'bonus', use: LONG, payAlt: [{ slot: 5 }], range: 'self', eff: {
+        id: 'living-legend', dur: '1 min', mods: [{ k: 'adv.check-cha' }],
+        acts: [
+          { id: 'living-legend-hit', n: 'Легендарное попадание', cost: 'free', when: 'miss', if: 'turn:own & atk:weapon', use: { n: 1, on: 'turn' }, hook: 'roll-twenty', note: 'раз в свой ход промах атакой оружием становится попаданием (не критическим)' },
+          { id: 'living-legend-save', n: 'Легендарная стойкость', cost: 'reaction', when: 'fail-save', hook: 'reroll-fail', note: 'перебросить проваленный спасбросок; новый результат обязателен' },
+        ],
+      }, note: 'раз в свой ход промах атакой оружием становится попаданием; проваленный спасбросок — реакцией переброс' }],
     },
   ],
 };
@@ -231,7 +237,8 @@ export const watchers = {
       // попали атакой и ранили — цель делает спасбросок Харизмы, провал — изгнана в родной план (успех — 24 часа так нельзя).
       // Раз до продолжительного отдыха или за ячейку 5 круга.
       id: 'mortal-bulwark', n: 'Оплот смертных', en: 'Mortal Bulwark',
-      acts: [{ id: 'mortal-bulwark', n: 'Оплот смертных', cost: 'bonus', use: LONG, payAlt: [{ slot: 5 }], range: 'self', eff: { id: 'mortal-bulwark', dur: '1 min', mods: [{ k: 'sense.truesight', v: 120 }, { k: 'adv.attack', if: 'target:aberration|celestial|elemental|fey|fiend' }] }, note: 'попали атакой и ранили — цель спасается Харизмой от изгнания в родной план; успех — 24 часа так нельзя' }],
+      acts: [{ id: 'mortal-bulwark', n: 'Оплот смертных', cost: 'bonus', use: LONG, payAlt: [{ slot: 5 }], range: 'self', eff: { id: 'mortal-bulwark', dur: '1 min', mods: [{ k: 'sense.truesight', v: 120 }, { k: 'adv.attack', if: 'target:aberration|celestial|elemental|fey|fiend' }],
+        acts: [{ id: 'mortal-bulwark-banish', n: 'Изгнать ударом', cost: 'free', when: 'my-hit', tgt: { n: 1 }, save: { ab: 'cha' }, note: 'атака ранила существо; провал — изгнано в родной план, если сейчас не в нём; успех — 24 часа изгнать этим умением нельзя' }] }, note: 'попали атакой и ранили — цель спасается Харизмой от изгнания в родной план; успех — 24 часа так нельзя' }],
     },
   ],
 };

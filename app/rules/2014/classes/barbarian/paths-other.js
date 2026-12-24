@@ -146,7 +146,7 @@ export const zealot = {
       id: 'zealous-presence', n: 'Фанатичное присутствие', en: 'Zealous Presence',
       acts: [{ id: 'zealous-presence', n: 'Фанатичное присутствие', cost: 'bonus', use: { n: 1, on: 'long' }, range: 60, tgt: { n: 10 }, note: 'другие существа, которые слышат вас: преимущество на атаки и спасброски до начала вашего следующего хода' }],
     },
-    { id: 'rage-beyond-death', n: 'Ярость превыше смерти', en: 'Rage beyond Death', mods: [{ k: 'zero.awake', if: RAGING }], note: 'в Ярости 0 хитов не лишает сознания; спасброски от смерти идут, но умираете только когда Ярость кончится и хитов всё ещё 0' },
+    { id: 'rage-beyond-death', n: 'Ярость превыше смерти', en: 'Rage beyond Death', mods: [{ k: 'zero.awake', if: RAGING }, { k: 'zero.hold', if: RAGING }], note: 'в Ярости 0 хитов не лишает сознания; спасброски от смерти идут, но умираете только когда Ярость кончится и хитов всё ещё 0' },
   ],
 };
 

@@ -203,6 +203,7 @@ test('Божественный канал: одно использование, 
 test('Божественный канал с жрецом: запас общий, использований не прибавляется (берётся больший)', () => {
   const { hero } = at('oath-of-devotion', 3);
   hero.build.base.wis = 13;
+  hero.bag.items = [...(hero.bag.items || []), { uid: 'w1', id: 'longsword', eq: 'main' }];
   for (let k = 1; k <= 6; k++) {
     const entry = /** @type {any} */ ({ cls: 'cleric', hp: 'avg', picks: {} });
     if (k === 1) entry.sub = 'life-domain';

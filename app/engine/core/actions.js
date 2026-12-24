@@ -619,6 +619,14 @@ export const HOOK_RUN = {
   },
   // эти умения целиком записаны кирпичиками (облик, эффект «до броска»), особого кода не нужно
   'wild-shape': {},
+  // Мерцающие созвездия (друид, Круг Звёзд, 10): другой облик на оставшееся время
+  'starry-switch': {
+    run(c, a) {
+      const on = (c.st.act || []).find((/** @type {any} */ x) => x.id.startsWith('starry-form-'));
+      on.id = a.id.replace('twinkling-', 'starry-form-');
+      c.dirty();
+    },
+  },
   'tides-of-chaos': {},
   // кость умения к уже сделанному броску к20 (opts.roll — номер в журнале): «Любимчик богов» к проваленному спасброску
   // или промаху; «Подчинение удачи» — к чужому броску (его нет в журнале: кость просто бросается), opts.sign −1 — вычесть
@@ -1583,12 +1591,13 @@ function weaponPick(c, rec, opts, field) {
     const base = [x.id, x.base, ...(Array.isArray(of) && of.length === 1 ? of : [])];
     if (!it?.weapon && !base.some((/** @type {any} */ id) => c.rules.items.get(id)?.weapon)) return false;
     if (w.only && !base.some((/** @type {any} */ id) => w.only.includes(id))) return false;
+    if (w.not === 'bonus' && (it?.mods || []).some((/** @type {any} */ m) => m.k === 'atk.weapon' || m.k === 'dmg.weapon')) return false;
     return !(w.not === 'magic' && it?.magic);
   });
   const uids = list.map((/** @type {any} */ x) => x.uid);
   if (opts.uid !== undefined) {
     if (uids.includes(opts.uid) || (w.other && opts.uid === 'other')) return opts.uid;
-    c.no('need-weapon', `«${rec.n}» на это оружие не ложится${w.not === 'magic' ? ': нужно обычное, не волшебное' : ''}. Возьмите подходящее в руку в «Экипировке»`, { go: 'item.wear' });
+    c.no('need-weapon', `«${rec.n}» на это оружие не ложится${w.not === 'magic' ? ': нужно обычное, не волшебное' : w.not === 'bonus' ? ': у него уже есть своя прибавка' : ''}. Возьмите подходящее в руку в «Экипировке»`, { go: 'item.wear' });
   }
   if (!w.other) return uids.length > 1 ? c.no('need', `«${rec.n}»: на какое оружие?`, { need: { field, n: 'Оружие', from: uids, words: weaponWords(c, list) } }) : uids[0];
   const kind = w.not === 'magic' ? 'обычное (не волшебное) оружие' : 'оружие';
@@ -2646,6 +2655,10 @@ export function use(c, cmd) {
   // эффект на цели боя (Клятва вражды, Предпочтительный противник): на кого — до оплаты
   const foe = raw.eff?.foe ? pickFoe(c, opts.foe) : undefined;
   const uAllies = allyTargets(c, opts, raw, tgtCap(c, raw, owner, {}));
+  // умение ложится на одно оружие в руке (Священное оружие, Заострённый клинок) или с вариантом на выбор (Аспект вирма)
+  const onUid = raw.eff?.weapon ? weaponPick(c, raw, opts, 'uid') : undefined;
+  if (raw.eff?.weapon && !onUid) c.no('need-weapon', `«${name}» ложится на оружие в руке${raw.eff.weapon.not === 'bonus' ? ' без своей прибавки к атаке' : ''}. Возьмите его в «Экипировке»`, { go: 'item.wear' });
+  const way = raw.eff?.pick ? wayOf(c, { n: name, eff: raw.eff }, opts.way) : undefined;
   // эффект на выбранную цель, которой по описанию может быть и сам герой (Воля смотрителя, вливания): на себя или нет
   if (opts.self === undefined && !uAllies.length && mayBeSelf(raw, false)) c.no('need', 'На кого?', selfNeed(c, raw, owner, opts.slot ?? 0, 'self'));
 
@@ -2683,6 +2696,7 @@ export function use(c, cmd) {
   for (const x of also) pay(c, x.raw.pay, { owner, opts, name: x.raw.id });
   c.emit('use', { act: raw.id });
   for (const x of also) c.emit('use', { act: x.raw.id });
+  if ((raw.pay || []).some((/** @type {any} */ p) => [].concat(p.res ?? []).includes(/** @type {never} */ ('wild-shape')))) endOn(c, 'wild-shape');
   // атаки, оплаченные этим умением (Шквал ударов — два безоружных удара): следующие такие атаки идут без своей цены хода
   if (raw.grant && c.fight) {
     /** @type {any} */
@@ -2790,6 +2804,8 @@ export function use(c, cmd) {
     if (opts.self !== undefined) o2.self = !!opts.self;
     // запас эффекта, оплаченный игроком (кости щита «Бастиона закона»)
     if (paid.n !== undefined && r === raw) o2.n = paid.n;
+    if (onUid && r === raw) o2.uid = onUid;
+    if (way !== undefined && r === raw) o2.way = way;
     if (pickT && r === raw) o2.type = opts.type;
     if (foe && r === raw) markOn(c, r.id, foe, o2);
     if (uAllies.length && r === raw) {

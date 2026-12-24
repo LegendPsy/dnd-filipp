@@ -68,7 +68,7 @@ export const sorcerer = {
     { id: 'sorcerous-origin', n: 'Происхождение чародея', en: 'Sorcerous Origin', note: 'выбор подкласса на 1 уровне (LevelEntry.sub); умения на 1, 6, 14, 18 уровнях' },
     {
       id: 'sorcerer-extra-spells', n: 'Дополнительные заклинания чародея', en: 'Additional Sorcerer Spells', book: 'tce', opt: 'tce',
-      note: 'расширяет список чародея: у заклинаний пометка listsOpt: sorcerer (тред заклинаний D2)',
+      note: 'расширяет список чародея: у заклинаний пометка listsOpt: sorcerer',
     },
     {
       // Единицы чародейства: столько, сколько в колонке, все возвращаются после продолжительного отдыха.
