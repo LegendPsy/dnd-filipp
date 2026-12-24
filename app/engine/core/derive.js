@@ -356,7 +356,8 @@ export function derive(hero, rulesIn, opt = {}) {
     }
   }
   for (const e of selfEff) {
-    addMods(e.eff.mods, e.owner);
+    // изменение «до следующей атаки» (once: 'attack') после атаки уже не действует
+    addMods(e.a.opts?.shot ? (e.eff.mods || []).filter((/** @type {any} */ m) => m.once !== 'attack') : e.eff.mods, e.owner);
     // вариант, выбранный при наложении (Улучшение характеристики: Кошачья грация) — opts.way в state.act
     const way = e.eff.pick && e.a.opts?.way ? e.eff.pick.find((/** @type {any} */ w) => w.id === e.a.opts.way) : undefined;
     if (way) addMods(way.mods, { ...e.owner, n: `${e.owner.n || ''}: ${way.n}` });
@@ -929,6 +930,8 @@ export function derive(hero, rulesIn, opt = {}) {
         if (ch.how === 'prepared' && !ch.use) continue;
         // innate без use: без ячейки на своём круге сколько угодно («Мастерство заклинаний»)
         const innate = !lvl0 && (ch.use || ch.how === 'innate');
+        // «Мастерство заклинателя» (PHB, волшебник 18): без ячейки, только пока заклинание подготовлено
+        if (innate && !ch.use && !(o.cls && ((st.prep?.[o.cls] || []).includes(id) || alwaysPrepared(w, o.cls).includes(id)))) continue;
         addSpell(id, { cls: o.cls, how: lvl0 ? 'cantrip' : innate ? 'innate' : 'known', by: ch.id, ab, res: !lvl0 && ch.use ? useKey(id, o.f.id) : undefined, from: o.kind, ...(ch.slots && !lvl0 ? { slots: true } : {}), ...(ch.ritual ? { ritual: ch.ritual } : {}) });
       }
     }
@@ -1001,7 +1004,7 @@ export function derive(hero, rulesIn, opt = {}) {
     /** @param {any[]|undefined} list */
     const actsRes = (list) => {
       for (const a of list || []) {
-        if (a.use && !(a.at && ownerLvl(ow) < a.at)) addRes(a.id, a.use.n, a.use.on, ow, undefined, a.n);
+        if (a.use && !(a.at && ownerLvl(ow) < a.at) && !(a.till && ownerLvl(ow) > a.till)) addRes(a.id, a.use.n, a.use.on, ow, undefined, a.n);
         actsRes(a.eff?.acts);
       }
     };
@@ -1358,7 +1361,7 @@ export function derive(hero, rulesIn, opt = {}) {
   for (const o of owned) {
     const ow = ownerOf(o);
     for (const a of o.f.acts || []) {
-      if (a.at && ownerLvl(ow) < a.at) continue;
+      if ((a.at && ownerLvl(ow) < a.at) || (a.till && ownerLvl(ow) > a.till)) continue;
       if (!barred(a, ow)) acts.push(actView(a, ow));
     }
   }
@@ -1601,6 +1604,7 @@ export function derive(hero, rulesIn, opt = {}) {
     },
     carry: Math.floor(scores.str * 15 * mul('carry.mul')),
     hdHealMul: mul('hd.heal.mul'),
+    exhShort: sum('exh.short'),
     warn,
     hints: bag.hints.map((e) => ({ k: e.k, v: e.v, if: e.if, ask: e.ask, roll: e.roll, src: e.src })),
     house: hero.house?.rules ?? {},

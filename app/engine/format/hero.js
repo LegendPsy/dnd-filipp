@@ -390,6 +390,8 @@ function walkRaw(hero, rules, r) {
       const before = k > k0 ? safeEval(c.total, vars(cls, k - 1, Math.max(1, charLvl - 1))) ?? 0 : 0;
       return Math.max(0, now - before);
     }
+    // класс взят вторым: владений даёт меньше (PHB гл. 6, «Мультиклассирование: владения»)
+    if (c.multi !== undefined && cls && b.lv?.[0]?.cls !== cls) return k === k0 ? c.multi : 0;
     return k === k0 ? c.count ?? 1 : 0;
   };
 
@@ -544,6 +546,7 @@ function walkRaw(hero, rules, r) {
       }
       if (f.spells.ritual && !s.ritual) return bad('— не ритуал');
       if (f.spells.atk && !s.atk) return bad('— без броска атаки');
+      if (f.spells.time && s.time !== f.spells.time) return bad('— накладывается не действием');
       const lv = f.spells.lvl;
       if (Array.isArray(lv) && !lv.includes(s.lvl)) return bad(`— круг ${s.lvl}, а нужен ${lv.join(' или ')}`);
       // 'slot' — круги 1 … доступный; 'slot+0' — то же или заговор (Магические тайны барда)
@@ -789,6 +792,8 @@ function walkRaw(hero, rules, r) {
     for (const src of [cls, s]) {
       if (!src) continue;
       for (const [f, k0] of featuresAt(rules, src, k)) {
+        // «Защита без доспехов» уже есть от другого класса: второй раз её не получают (PHB гл. 6)
+        if (f.sole && owned.some((o) => o.f.sole === f.sole && o.f !== f)) continue;
         const appears = (src.levels[k] || []).includes(f.id);
         if (k0 === k) owned.push({ f, kind: src === cls ? (rules.common.get(f.id) === f ? 'common' : 'class') : 'subclass', id: f.id, cls: e.cls, k0 });
         for (const c of f.choose || []) {

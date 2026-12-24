@@ -236,7 +236,7 @@ test('Алхимик: эликсир по таблице к6, Химическо
   assert.ok(sh.defense.res.includes('acid') && sh.defense.res.includes('poi'));
   assert.ok(sh.defense.cimm.includes('poisoned'));
   assert.ok(!at('alchemist', 14).sh.defense.res.includes('acid'), 'до 15 уровня сопротивления нет');
-  const innate = sh.spells.filter((/** @type {any} */ s) => s.how === 'innate' && s.cls === 'artificer').map((/** @type {any} */ s) => s.id).sort();
+  const innate = sh.spells.filter((/** @type {any} */ s) => s.how === 'innate' && s.cls === 'artificer' && s.by !== 'spell-storing-spell').map((/** @type {any} */ s) => s.id).sort();
   assert.deepEqual(innate, ['greater-restoration', 'heal', 'lesser-restoration']);
 });
 

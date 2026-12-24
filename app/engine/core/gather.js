@@ -125,7 +125,7 @@ export function castWays(sh, rules, id) {
 // ——— броски ———
 
 /** Ключ изменения меняет к20 или итог броска (не владение, не «половина», не провал сам). */
-const ROLL_MOD = /^(adv|dis|noadv)\.|^roll\.min\.|^(save|check|skill)\.|^init$/;
+const ROLL_MOD = /^(adv|dis|noadv)\.|^(roll|total)\.min\.|^(save|check|skill)\.|^init$/;
 const NOT_ROLL = /^(save|check|skill)\.(prof|exp|or|half|fail)/;
 
 /**
@@ -136,7 +136,7 @@ export function keyFits(k, q, keys) {
   if (typeof k !== 'string' || !ROLL_MOD.test(k) || NOT_ROLL.test(k)) return false;
   let m = /^(?:adv|dis|noadv)\.(.+)$/.exec(k);
   if (m) return keys.includes(m[1]);
-  m = /^roll\.min\.(.+)$/.exec(k);
+  m = /^(?:roll|total)\.min\.(.+)$/.exec(k);
   if (m) return keys.includes(m[1]);
   if (k === 'init') return q.kind === 'init';
   m = /^(save|check|skill)\.(.+)$/.exec(k);

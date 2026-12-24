@@ -596,6 +596,8 @@ export function condAfter(c, before) {
       (c.out.dropped = c.out.dropped || []).push(it.uid);
     }
   }
+  // Ярость кончается, когда герой без сознания, хоть бы и от сна; Контрочарование — когда недееспособен
+  for (const id of ['unconscious', 'incapacitated']) if (now.has(id) && !before.has(id)) endOn(c, id);
   // максимум хитов меньше (истощение 4): текущие хиты не выше максимума
   const hp = st.hp;
   if (hp && hp.cur > sh.hp.max) hp.cur = sh.hp.max;
@@ -784,6 +786,11 @@ export function endOn(c, trigger, keep, idle) {
     // само заклинание держится, а его состояние кончилось (Фальшивый двойник: вас снова видно, двойник остался)
     if ([].concat(rec?.eff?.condEnd ?? []).includes(/** @type {never} */ (trigger)) && !a.opts?.bare) {
       a.opts = { ...(a.opts || {}), bare: true };
+      c.dirty();
+    }
+    // изменение «до следующей атаки» (Точное прицеливание): преимущество ушло, а сам эффект (скорость 0) держится
+    if (!a.opts?.shot && (rec?.eff?.mods || []).some((/** @type {any} */ m) => m.once === 'attack' && trigger === 'attack')) {
+      a.opts = { ...(a.opts || {}), shot: true };
       c.dirty();
     }
     const end = rec?.eff?.end;

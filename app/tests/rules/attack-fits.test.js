@@ -69,8 +69,8 @@ const ACTS = {
   'unerring-accuracy': WEAPON.filter((k) => k !== 'fist'),
   // Татуировка кровавой ярости (TCE): атака оружием; Перчатки ловли душ: безоружный удар
   'blood-fury-tattoo-p1': WEAPON, 'gloves-of-soul-catching-a1': ['fist'],
-  // Божественная кара (PHB): рукопашная атака оружием
-  'divine-smite': ['sword', 'fist', 'bite'],
+  // Божественная кара (PHB; Советы мудреца): рукопашная атака оружием, безоружный удар не подходит
+  'divine-smite': ['sword', 'bite'], 'divine-smite-undead': ['sword', 'bite'], 'improved-divine-smite': ['sword', 'bite'],
 };
 test('умения «к атаке»: условие совпало с книгой', () => {
   for (const [id, want] of Object.entries(ACTS)) {

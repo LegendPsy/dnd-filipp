@@ -438,7 +438,7 @@ function mods(r, path, list, ctx) {
 
 /** @param {Report} r @param {string} path @param {any} c @param {Ctx} ctx */
 function cost(r, path, c, ctx) {
-  if (!shape(r, path, c, [], ['res', 'slot', 'hp', 'hd', 'charges', 'item', 'n', 'min', 'max', 'at'])) return;
+  if (!shape(r, path, c, [], ['res', 'slot', 'hp', 'hd', 'charges', 'item', 'n', 'min', 'max', 'at', 'soft', 'step'])) return;
   const kinds = ['res', 'slot', 'hp', 'hd', 'charges', 'item'].filter((k) => c[k] !== undefined);
   if (kinds.length !== 1) r.add(path, 'цена: ровно одно из res, slot, hp, hd, charges, item');
   // res списком — «одна кость из любого из этих запасов» (кости превосходства разных источников)
@@ -455,6 +455,8 @@ function cost(r, path, c, ctx) {
   if (c.item !== undefined && !(isInt(c.item) && c.item >= 1)) r.add(path + '.item', 'сколько штук расходуется: целое от 1');
   for (const k of ['hp', 'charges', 'n']) if (c[k] !== undefined && c[k] !== 'n') num(r, `${path}.${k}`, c[k], ctx);
   if (c.hd !== undefined && !(isInt(c.hd) && c.hd > 0)) r.add(path, 'кости хитов числом');
+  if (c.soft !== undefined && !(c.soft === true && c.res !== undefined)) r.add(path + '.soft', 'только true и только у ресурса');
+  if (c.step !== undefined && !(isInt(c.step) && c.step > 1)) r.add(path + '.step', 'по сколько тратится: целое больше 1');
   if (c.min !== undefined && !isInt(c.min)) r.add(`${path}.min`, 'ждал целое');
   // предел — целое или формула («не больше половины уровня друида»)
   if (c.max !== undefined && !isInt(c.max)) num(r, `${path}.max`, c.max, ctx);
@@ -739,7 +741,7 @@ function doPart(r, path, o, ctx) {
   if (o.hook !== undefined) oneOf(r, path + '.hook', o.hook, D.HOOKS, 'особая механика (dict.HOOKS)');
 }
 
-const ACT_FIELDS = ['id', 'n', 'bare', 'as', 'cost', 'when', 'at', 'pay', 'payAlt', 'use', 'if', 'combo', 'advReroll', 'recharge', 'multi', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'table', 'noConc', 'spellDur', 'anyRoll', 'kinds', 'upTo', 'critAt', ...DO_FIELDS, ...ATK_ROW_FIELDS];
+const ACT_FIELDS = ['id', 'n', 'bare', 'as', 'cost', 'when', 'at', 'pay', 'payAlt', 'use', 'if', 'combo', 'advReroll', 'recharge', 'multi', 'till', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'table', 'noConc', 'spellDur', 'anyRoll', 'kinds', 'upTo', 'critAt', ...DO_FIELDS, ...ATK_ROW_FIELDS];
 /** Что разрешает grant: какие атаки идут без своей цены хода (уже оплачены умением); thrown — метательным оружием (Быстрый бросок). */
 export const GRANT_ONLY = ['unarmed', 'weapon', 'melee', 'melee-weapon', 'ranged-weapon', 'thrown'];
 
@@ -794,6 +796,7 @@ function act(r, path, a, ctx) {
   time(r, path + '.cost', a.cost);
   if (a.cost === 'reaction' && a.when === undefined) r.add(path, 'у реакции должно быть when: на что она');
   if (a.when !== undefined) trigger(r, path + '.when', a.when);
+  if (a.till !== undefined && !(isInt(a.till) && a.till >= 1 && a.till < 20 && a.till >= (a.at ?? 1))) r.add(path + '.till', 'последний уровень умения: 1–19, не раньше at');
   if (a.at !== undefined && !(isInt(a.at) && a.at >= 1 && a.at <= 20)) r.add(path + '.at', 'уровень 1–20');
   if (a.as !== undefined && (!ID.test(String(a.as)) || a.as === a.id)) r.add(path + '.as', 'id умения, которое делает то же самое за другую цену хода');
   if (a.pay !== undefined) costs(r, path + '.pay', a.pay, ctx);
@@ -886,7 +889,9 @@ function grant(r, path, g, ctx) {
 
 /** @param {Report} r @param {string} path @param {any} c @param {Ctx} ctx */
 function choice(r, path, c, ctx) {
-  if (!shape(r, path, c, ['id', 'from'], ['n', 'count', 'total', 'each', 'swap', 'opt', 'ab', 'use', 'how', 'slots', 'ritual'])) return;
+  // multi — сколько выбирают, если класс взят вторым (PHB гл. 6, таблица владений мультикласса): число, можно 0
+  if (c?.multi !== undefined && !(isInt(c.multi) && c.multi >= 0 && isInt(c.count) && c.multi < c.count)) r.add(path + '.multi', 'целое от 0, меньше count');
+  if (!shape(r, path, c, ['id', 'from'], ['n', 'multi', 'count', 'total', 'each', 'swap', 'opt', 'ab', 'use', 'how', 'slots', 'ritual'])) return;
   if (c.n !== undefined && typeof c.n !== 'string') r.add(path + '.n', 'имя строкой');
   if (!ID.test(c.id)) r.add(path + '.id', `id «${c.id}» не по форме`);
   if (c.count !== undefined) {
@@ -939,7 +944,7 @@ function choice(r, path, c, ctx) {
   if (f.skills !== undefined && f.skills !== 'any') for (const s of f.skills) oneOf(r, p + '.skills', s, D.SKILLS, 'навык');
   if (f.langs !== undefined && f.langs !== 'any') for (const s of f.langs) oneOf(r, p + '.langs', s, D.LANGS, 'язык');
   if (f.tools !== undefined && !['any', 'artisan', 'gaming', 'music'].includes(f.tools)) for (const t of f.tools) ctx.needItem(r, p + '.tools', t, 'tool');
-  if (f.spells !== undefined && shape(r, p + '.spells', f.spells, [], ['lists', 'ids', 'lvl', 'school', 'ritual', 'atk', 'book'])) {
+  if (f.spells !== undefined && shape(r, p + '.spells', f.spells, [], ['lists', 'ids', 'lvl', 'school', 'ritual', 'atk', 'book', 'time'])) {
     // book — только из книги заклинаний класса (что записано выбором how: 'book', подарком how: 'book' и state.book)
     if (f.spells.book !== undefined && f.spells.book !== true) r.add(p + '.spells.book', 'только true');
     // lists — списки классов; ids — названные заклинания (черта даёт выбор из четырёх); ritual — только ритуалы
@@ -947,6 +952,7 @@ function choice(r, path, c, ctx) {
     for (const l of f.spells.lists || []) oneOf(r, p + '.spells.lists', l, D.CLASS_IDS, 'список класса');
     for (const id of f.spells.ids || []) ctx.needSpell(r, p + '.spells.ids', id);
     if (f.spells.ritual !== undefined && f.spells.ritual !== true) r.add(p + '.spells.ritual', 'только true');
+    if (f.spells.time !== undefined) oneOf(r, p + '.spells.time', f.spells.time, D.TIMES, 'время накладывания');
     if (f.spells.atk !== undefined && f.spells.atk !== true) r.add(p + '.spells.atk', 'только true');
     const lv = f.spells.lvl;
     if (lv !== undefined && lv !== 'slot' && lv !== 'slot+0' && !(Array.isArray(lv) && lv.every((x) => isInt(x) && x >= 0 && x <= 9))) r.add(p + '.spells.lvl', "круги списком [0], 'slot' или 'slot+0'");
@@ -1026,7 +1032,7 @@ function base(r, path, o, want = {}) {
   if (o.fx !== undefined && !ID.test(o.fx)) r.add(path + '.fx', 'id эффекта');
 }
 
-const FEATURE_FIELDS = [...BASE, 'lvl', 'grp', 'pre', 'mods', 'res', 'acts', 'spells', 'choose', 'modes', 'asi', 'steps', 'implies', 'hook', 'again', 'table', 'where'];
+const FEATURE_FIELDS = [...BASE, 'lvl', 'grp', 'pre', 'mods', 'res', 'acts', 'spells', 'choose', 'modes', 'asi', 'steps', 'implies', 'hook', 'again', 'table', 'where', 'sole'];
 
 /**
  * Умение, черта, вариант, состояние.
@@ -1037,6 +1043,8 @@ function feature(r, path, f, ctx, want = {}) {
   base(r, path, f, { book: want.book });
   if (f.lvl !== undefined && !(isInt(f.lvl) && f.lvl >= 1 && f.lvl <= 20)) r.add(path + '.lvl', 'уровень 1–20');
   if (f.grp !== undefined && !ID.test(f.grp)) r.add(path + '.grp', 'группа латиницей');
+  // sole — умение с этим именем второй раз не получают от другого класса (PHB гл. 6: «Защита без доспехов»)
+  if (f.sole !== undefined && !ID.test(f.sole)) r.add(path + '.sole', 'общее имя умения латиницей');
   if (f.pre !== undefined) prereq(r, path + '.pre', f.pre, ctx);
   if (f.mods !== undefined) mods(r, path + '.mods', f.mods, ctx);
   if (f.res !== undefined) {

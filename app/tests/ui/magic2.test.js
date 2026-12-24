@@ -293,8 +293,10 @@ test('запас без кнопок не висит пустым: у групп
   assert.ok(pools.length > 2, 'запасы есть');
   for (const n of ['Внушение', 'Послание']) assert.ok(!pools.some((p) => p.n === n), `запаса «${n}» без кнопок нет`);
   for (const p of pools) assert.ok(p.tiles || p.read, `«${p.n}»: есть плитки или описание`);
-  await page.locator('button.m2-gh', { hasText: 'Хранящий заклинания предмет' }).click();
-  await page.locator('.drawer-layer.is-open .drawer', { hasText: 'Хранящий заклинания предмет' }).first().waitFor();
+  // «Хранящий заклинания предмет» теперь считает само сохранённое заклинание, пустой группы у него нет
+  assert.ok(!pools.some((p) => p.n === 'Хранящий заклинания предмет'));
+  await page.locator('button.m2-gh', { hasText: 'Магическая встряска' }).click();
+  await page.locator('.drawer-layer.is-open .drawer', { hasText: 'Магическая встряска' }).first().waitFor();
   assert.deepEqual(errors, []);
   await ctx.close();
 });

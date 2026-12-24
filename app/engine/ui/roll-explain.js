@@ -143,22 +143,26 @@ function addLines(e, base, many) {
   }
   // число в итоге могли поменять после броска (переброс, прибавка «после броска»): разница одной строкой
   const counted = base + e.mod;
+  let low = '';
   const total = e.total;
   if (typeof total === 'number' && counted !== total) {
     if (counted < 0 && total === 0) out.push('Меньше нуля не бывает: итог 0');
+    else if (e.low === total && counted < total) low = `Вышло ${counted}, но итог этой проверки не бывает меньше ${total}: берётся ${total}`;
     else {
       out.push(`${signed(total - counted)} добавлено после броска`);
       terms.push(total - counted);
       labels.push('после броска');
     }
   }
+  const sum = low ? counted : total;
   // неразрывный пробел после знака: строка переносится только перед «+ число»
   if (terms.length > 1) {
     const term = (/** @type {number} */ v, /** @type {number} */ i, /** @type {boolean} */ lab) => `${v < 0 ? ` −\u00a0${-v}` : ` +\u00a0${v}`}${lab && labels[i + 1] ? `\u00a0(${labels[i + 1]})` : ''}`;
-    out.push(`Итого: ${terms[0]}${terms.slice(1).map((v, i) => term(v, i, false)).join('')} = ${total}`);
-    LABELED.set(e, `Итого: ${terms[0]}${terms.slice(1).map((v, i) => term(v, i, true)).join('')} = ${total}`);
+    out.push(`Итого: ${terms[0]}${terms.slice(1).map((v, i) => term(v, i, false)).join('')} = ${sum}`);
+    LABELED.set(e, `Итого: ${terms[0]}${terms.slice(1).map((v, i) => term(v, i, true)).join('')} = ${sum}${low ? `, берётся ${total}` : ''}`);
   }
-  else if (many && typeof total === 'number') out.push(`Итого: ${total}`);
+  else if (many && typeof total === 'number') out.push(`Итого: ${sum}`);
+  if (low) out.push(low);
   return out;
 }
 

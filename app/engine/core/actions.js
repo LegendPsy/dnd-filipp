@@ -136,8 +136,10 @@ function pay(c, list, o) {
       n = o.opts.n;
       // предел может быть формулой («Бальзам Летнего двора»: не больше половины уровня друида)
       const max = p.max === undefined ? undefined : c.num(p.max, o.owner, {});
-      if (!Number.isInteger(n)) c.no('need', 'Сколько потратить?', { need: { field: 'n', n: 'Сколько потратить', from: range(p.min ?? 1, max ?? 20) } });
+      if (!Number.isInteger(n)) c.no('need', 'Сколько потратить?', { need: { field: 'n', n: 'Сколько потратить', from: range(p.min ?? 1, max ?? 20).filter((v) => !p.step || (v % p.step === 0 && v <= 12 * p.step)) } });
       if ((p.min !== undefined && n < p.min) || (max !== undefined && n > max)) c.no('bad', `Можно потратить от ${p.min ?? 1} до ${max}`);
+      // по 5 за каждую болезнь или яд («Наложение рук»)
+      if (p.step && n % p.step) c.no('bad', `Тратится по ${p.step}: ${p.step}, ${2 * p.step}, ${3 * p.step} и так далее`);
       paid.n = n;
     } else if (amt !== undefined) n = c.num(amt, o.owner, { slot: o.opts.slot ?? 0 });
     if (p.res) {
@@ -145,6 +147,8 @@ function pay(c, list, o) {
       const r = sh.res[id];
       if (r?.die !== undefined) paid.die = r.die;
       if (r?.free) continue;
+      // soft: засчитать, если ещё есть; уже потрачено — не отказ (кость Предпочтительного противника в ход отметки)
+      if (p.soft && (!r || r.left < n)) continue;
       if (!r || r.left < n) c.no('no-res', `Не хватает: «${r?.n ?? id}» осталось ${r?.left ?? 0}, нужно ${n}. Вернётся: ${onText(r?.on)}`, { go: onGo(r?.on) });
       st.res = { ...(st.res || {}), [id]: (st.res?.[id] || 0) + n };
       if (Array.isArray(p.res)) paid.res = id;
@@ -2648,7 +2652,7 @@ export function use(c, cmd) {
   const sameBonus = raw.cost === 'bonus' && c.fight && st.turn.me && st.turn.used?.mode && raw.if === `mode:${st.turn.used.mode}`;
   if (sameBonus) delete st.turn.used.mode;
   // умение-атака ценой «действие» — одна из атак действия «Атака»: её ведёт сама команда attack
-  else if (!(asAtk && raw.cost === 'action')) c.spend(cost);
+  else if (!(asAtk && raw.cost === 'action')) c.spend(cost, { zero: /** @type {string[]} */ ([]).concat(raw.when ?? []).includes('zero') });
   if (raw.use && !alt) {
     const r = sh.res[raw.id];
     if (!r || r.left <= 0) {

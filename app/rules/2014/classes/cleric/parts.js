@@ -14,7 +14,12 @@ export function domainSpells(tiers) {
 /** Благословенные удары («Котёл Таши», вместо Божественного удара или Мощного колдовства): раз до начала вашего следующего хода +1к8 излучением. */
 const blessed = (/** @type {string} */ dom) => ({
   id: `${dom}-blessed-strikes`, n: 'Благословенные удары', en: 'Blessed Strikes', book: 'tce', opt: 'tce',
-  acts: [{ id: `${dom}-blessed-strikes`, n: 'Благословенные удары', cost: 'free', when: 'my-hit', if: 'atk:weapon|spell & !lvl:1', use: { n: 1, on: 'turn' }, dmg: [{ d: '1d8', t: 'rad' }], note: 'существо получило урон от вашего заговора или атаки оружием; раз до начала вашего следующего хода' }],
+  res: [{ id: `${dom}-blessed-strikes`, n: 'Благословенные удары', max: 1, on: 'turn' }],
+  acts: [
+    { id: `${dom}-blessed-strikes`, n: 'Благословенные удары', cost: 'free', when: 'my-hit', if: 'atk:weapon|spell & !lvl:1', pay: [{ res: `${dom}-blessed-strikes` }], dmg: [{ d: '1d8', t: 'rad' }], note: 'существо получило урон от вашего заговора или атаки оружием; раз до начала вашего следующего хода' },
+    // заговор со спасброском (Священное пламя): попадания нет, есть урон
+    { id: `${dom}-blessed-strikes-cantrip`, n: 'Благословенные удары: заговору', cost: 'free', when: 'cast-dmg', if: 'cantrip & !has:atk', pay: [{ res: `${dom}-blessed-strikes` }], hook: 'extra-dmg', dmg: [{ d: '1d8', t: 'rad' }], note: 'существо получило урон от вашего заговора; раз до начала вашего следующего хода' },
+  ],
 });
 
 /**

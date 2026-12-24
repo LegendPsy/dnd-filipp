@@ -85,9 +85,9 @@ export const bard = {
       acts: [{ id: 'bardic-inspiration', n: 'Вдохновение барда', cost: 'bonus', pay: BI, range: 60, tgt: { n: 1 }, note: 'другое существо, которое вас слышит; кость (к6–к12) 10 минут, раз к проверке, атаке или спасброску; у существа только одна такая кость' }],
     },
     {
-      // Три музыкальных инструмента на выбор (вторым классом — один: ядро пока не отличает первый класс, см. память).
+      // Три музыкальных инструмента на выбор (вторым классом — один).
       id: 'bard-instruments', n: 'Музыкальные инструменты', en: 'Tool Proficiency',
-      choose: [{ id: 'bard-instruments-pick', n: 'Музыкальные инструменты', from: { tools: 'music' }, count: 3 }],
+      choose: [{ id: 'bard-instruments-pick', n: 'Музыкальные инструменты', from: { tools: 'music' }, count: 3, multi: 1 }],
     },
     {
       id: 'bard-extra-spells', n: 'Дополнительные заклинания барда', en: 'Additional Bard Spells', book: 'tce', opt: 'tce',
@@ -98,7 +98,7 @@ export const bard = {
     {
       // Короткий отдых: вы и дружественные существа, слышавшие вас, восстанавливая хиты костями хитов, получают ещё кость песни.
       id: 'song-of-rest', n: 'Песнь отдыха', en: 'Song of Rest',
-      acts: [{ id: 'song-of-rest', n: 'Песнь отдыха', cost: 'free', when: 'rest-short', roll: '1d(col.song)', note: 'каждому, кто в конце короткого отдыха восстановил хиты костями хитов и слышал вас' }],
+      acts: [{ id: 'song-of-rest', n: 'Песнь отдыха', cost: 'free', when: 'rest-short', tgt: { n: 1, self: true }, heal: '1d(col.song)', note: 'вам и каждому, кто в конце короткого отдыха восстановил хиты костями хитов и слышал вас' }],
     },
     {
       // «Котёл Таши»: существо с вашей костью вдохновения прибавляет её к лечению или урону своего заклинания (одной цели).
@@ -124,7 +124,7 @@ export const bard = {
       id: 'countercharm', n: 'Контрочарование', en: 'Countercharm',
       acts: [{
         id: 'countercharm', n: 'Контрочарование', cost: 'action',
-        eff: { id: 'countercharm', dur: 'next-turn-end', mods: [{ k: 'adv.save', if: 'vs:charmed|frightened' }] },
+        eff: { id: 'countercharm', dur: 'next-turn-end', end: 'incapacitated', mods: [{ k: 'adv.save', if: 'vs:charmed|frightened' }] },
         note: 'и дружественным существам в 30 футах, которые вас слышат; кончается, если вы недееспособны, лишены голоса или прервали сами',
       }],
     },

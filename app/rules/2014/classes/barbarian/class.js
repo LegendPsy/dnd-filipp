@@ -61,7 +61,7 @@ export const barbarian = {
       acts: [{
         id: 'rage', n: 'Ярость', cost: 'bonus', if: 'turn:own', use: { n: 'col.rages', on: 'long' },
         eff: {
-          id: 'rage', dur: '1 min', end: 'zero',
+          id: 'rage', dur: '1 min', end: ['zero', 'unconscious'],
           mods: [
             { k: 'adv.check-str', if: NO_HEAVY },
             { k: 'adv.save-str', if: NO_HEAVY },
@@ -78,7 +78,7 @@ export const barbarian = {
       mods: [{ k: 'free.rage', at: 20 }],
     },
     // Без доспеха КД = 10 + Ловкость + Телосложение; щит можно.
-    { id: 'unarmored-defense', n: 'Защита без доспехов', en: 'Unarmored Defense', mods: [{ k: 'ac.calc', v: '10 + mod.dex + mod.con', if: 'armor:none' }] },
+    { id: 'unarmored-defense', n: 'Защита без доспехов', en: 'Unarmored Defense', sole: 'unarmored-defense', mods: [{ k: 'ac.calc', v: '10 + mod.dex + mod.con', if: 'armor:none' }] },
     {
       // Первая атака в свой ход — безрассудно: в этот ход преимущество на рукопашные атаки оружием на Силе,
       // но до начала вашего следующего хода атаки по вам с преимуществом.
@@ -126,7 +126,7 @@ export const barbarian = {
     // Ярость кончается раньше только без сознания или по вашему желанию.
     { id: 'persistent-rage', n: 'Непрерывная ярость', en: 'Persistent Rage', note: 'Ярость не кончается от хода без атак и урона' },
     // Итог проверки Силы меньше значения Силы — берётся значение Силы.
-    { id: 'indomitable-might', n: 'Неукротимая мощь', en: 'Indomitable Might', note: 'итог проверки Силы не меньше значения Силы' },
+    { id: 'indomitable-might', n: 'Неукротимая мощь', en: 'Indomitable Might', mods: [{ k: 'total.min.check-str', v: 'score.str' }], note: 'итог проверки Силы не меньше значения Силы' },
     // Сила и Телосложение +4, предел обеих — 24.
     {
       id: 'primal-champion', n: 'Дикий чемпион', en: 'Primal Champion',
