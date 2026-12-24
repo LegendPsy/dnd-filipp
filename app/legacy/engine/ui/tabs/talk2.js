@@ -13,6 +13,7 @@ import { magicOf, featSheet } from '../magic.js';
 import { featSrc, fitCells } from '../magic2.js';
 import { tileOf, tileEl } from '../tile.js';
 import { markPlace } from '../place.js';
+import { raceOf } from '../origin.js';
 const WAY_ASK = {
     traits: ['По чему вас узнают за пять минут разговора: привычка, словечко, манера?', 'Что вы делаете, когда страшно или неловко?'],
     ideals: ['Во что вы верите так, что не отступите?', 'Ради чего рискнёте собой, а ради чего ни за что?'],
@@ -50,7 +51,6 @@ export function mountTalk2(pane, ctx) {
     top.addEventListener('scroll', () => { ctx.ui.roleAt = top.scrollTop; }, { passive: true });
     showFresh(ctx, top);
 }
-const bare = (n) => n.replace(/\s*\([^)]*\)$/, '');
 function tale(box, text) {
     for (const t of text.split('\n')) {
         const p = el('p', 'drawer-text rp-note-t', t);
@@ -59,7 +59,7 @@ function tale(box, text) {
     }
 }
 function whoStrip(ctx) {
-    var _a, _b, _c, _d, _e, _f;
+    var _a, _b, _c, _d, _e, _f, _g;
     const b = ctx.hero.build || {};
     const race = (_b = (_a = ctx.rules.races) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, b.race);
     const sub = (_c = race === null || race === void 0 ? void 0 : race.subs) === null || _c === void 0 ? void 0 : _c.find((x) => x.id === b.sub);
@@ -68,7 +68,7 @@ function whoStrip(ctx) {
     const parts = [];
     const textOf = (t) => (t === null || t === void 0 ? void 0 : t.f) || (t === null || t === void 0 ? void 0 : t.s) || '';
     if (race)
-        parts.push({ k: 'race', n: bare((sub === null || sub === void 0 ? void 0 : sub.n) || race.n), texts: [textOf(raceTexts[b.race]), sub ? textOf(raceTexts[`${b.race}/${b.sub}`]) : ''] });
+        parts.push({ k: 'race', n: ((_g = raceOf(ctx.rules, b)) === null || _g === void 0 ? void 0 : _g.n) || race.n, texts: [textOf(raceTexts[b.race]), sub ? textOf(raceTexts[`${b.race}/${b.sub}`]) : ''] });
     if (bg)
         parts.push({ k: 'bg', n: bg.n, texts: [textOf(backgroundTexts[b.bg])] });
     if (al && ALIGN_WHY[al])

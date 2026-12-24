@@ -92,6 +92,13 @@ export function subRaceName(R, id) {
     const [r, s] = String(id).split('/');
     return (_b = (((_a = get(R === null || R === void 0 ? void 0 : R.races, r)) === null || _a === void 0 ? void 0 : _a.subs) || []).find((x) => x.id === s)) === null || _b === void 0 ? void 0 : _b.n;
 }
+export function raceOf(R, build) {
+    const race = get(R === null || R === void 0 ? void 0 : R.races, build === null || build === void 0 ? void 0 : build.race);
+    if (!race)
+        return null;
+    const sub = build.sub ? subRaceName(R, `${race.id}/${build.sub}`) : undefined;
+    return { n: (sub || race.n).replace(/\s*\([^)]*\)$/, ''), ref: `race:${race.id}${sub ? '/' + build.sub : ''}` };
+}
 function lvlIn(src, id) {
     let best = 0;
     for (const [k, ids] of Object.entries((src === null || src === void 0 ? void 0 : src.levels) || {}))

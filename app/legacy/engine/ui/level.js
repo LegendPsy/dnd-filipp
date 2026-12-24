@@ -1137,7 +1137,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
         ctx.drawer.hide();
         layer.classList.remove('is-open');
         ctx.redraw();
-        const to = (card && backToPath()) || ((from === null || from === void 0 ? void 0 : from.isConnected) ? from : (app.querySelector('.lv-plus') || app.querySelector('.hero-top .ch-pic')));
+        const to = (card && backToPath()) || ((from === null || from === void 0 ? void 0 : from.isConnected) ? from : (app.querySelector('.lv-plus') || app.querySelector('.hero-top .who-lvl b')));
         layer.classList.toggle('is-lift', card);
         shutFx({ layer, win, to, still: still(), done: () => { if (!open) {
                 layer.hidden = true;

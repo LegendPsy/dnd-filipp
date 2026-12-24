@@ -6,6 +6,12 @@ const NS = 'http://www.w3.org/2000/svg';
 const can = () => typeof document.body.animate === 'function' && !(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const mid = (n, box) => { const r = n.getBoundingClientRect(); return { x: r.left - box.left + r.width / 2, y: r.top - box.top + r.height / 2, w: r.width }; };
+const LINE = 3.5, HALF_AXIS = 20.5;
+const gem = (n, box) => {
+    const m = n.matches('.lv-m') ? n : n.querySelector('.lv-m');
+    const c = mid(m || n, box), k = c.w / 48;
+    return m ? { x: c.x, y: c.y + LINE * k, r: HALF_AXIS * k } : { x: c.x, y: c.y, r: c.w / 2 };
+};
 const rhomb = (c, r) => `polygon(${c.x}px ${c.y - r}px, ${c.x + r}px ${c.y}px, ${c.x}px ${c.y + r}px, ${c.x - r}px ${c.y}px)`;
 const reach = (c, b) => Math.max(c.x, b.width - c.x) + Math.max(c.y, b.height - c.y) + 6;
 function rim(layer) {
@@ -31,13 +37,13 @@ export function openFx({ layer, win, from, still }) {
         win.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'cubic-bezier(.2,.8,.3,1)' });
         return;
     }
-    const c = mid(from, box);
+    const c = gem(from, box);
     const r = reach(c, box);
     const o = { duration: 340, easing: 'cubic-bezier(.45,.05,.25,1)' };
     const frame = rim(layer);
-    frame.go(c, c.w / 2, r, o);
+    frame.go(c, c.r, r, o);
     layer.classList.toggle('is-lift', !!from.closest('.drawer-layer'));
-    const a = win.animate([{ clipPath: rhomb(c, c.w / 2) }, { clipPath: rhomb(c, r) }], { ...o, fill: 'backwards' });
+    const a = win.animate([{ clipPath: rhomb(c, c.r) }, { clipPath: rhomb(c, r) }], { ...o, fill: 'backwards' });
     const face = plusSign('lv-face');
     const m = (from.querySelector('.lv-m') || from);
     const f = mid(m, box);
@@ -57,11 +63,11 @@ export function shutFx({ layer, win, to, still, done, ms = 250 }) {
         a.onfinish = () => { done(); a.cancel(); };
         return;
     }
-    const c = mid(to, box);
+    const c = gem(to, box);
     const o = { duration: ms, easing: 'cubic-bezier(.5,.05,.75,.5)' };
     const frame = rim(layer);
-    frame.go(c, reach(c, box), c.w / 2, o);
-    const a = win.animate([{ clipPath: rhomb(c, reach(c, box)) }, { clipPath: rhomb(c, c.w / 2) }], { ...o, fill: 'forwards' });
+    frame.go(c, reach(c, box), c.r, o);
+    const a = win.animate([{ clipPath: rhomb(c, reach(c, box)) }, { clipPath: rhomb(c, c.r) }], { ...o, fill: 'forwards' });
     a.onfinish = () => {
         frame.el.remove();
         done();
@@ -123,7 +129,6 @@ function splash(layer, at) {
     requestAnimationFrame(step);
     return cv;
 }
-const LINE = 3.5;
 const heavy = (s) => s ** 2.4;
 function gather(layer, head, { x0, x1, y, stop }) {
     const left = layer.getBoundingClientRect().left;
@@ -166,7 +171,6 @@ function gather(layer, head, { x0, x1, y, stop }) {
 export async function takeFx({ app, layer, win, head, lvl, plus, grew, done }) {
     var _a, _b;
     const to = (head.querySelector('.lv-to'));
-    const place = () => plus() || (app.querySelector('.hero-top .ch-pic'));
     if (!can()) {
         done();
         warm(app, grew);
@@ -191,15 +195,15 @@ export async function takeFx({ app, layer, win, head, lvl, plus, grew, done }) {
         win.animate([{ transform: 'none' }, { transform: 'translateX(2.5px)', offset: .25 }, { transform: 'translateX(-1px)', offset: .6 }, { transform: 'none' }], { duration: 200, easing: 'ease-out' });
     }
     await pause(420);
-    const spot = place();
     const sign = plus();
+    const spot = ((sign === null || sign === void 0 ? void 0 : sign.querySelector('.lv-m')) || app.querySelector('.hero-top .who-lvl b'));
     const fly = el('span', 'lv-fly');
     fly.append(medal(lvl, { cls: 'is-won', up: true }));
     if (spot && !skip) {
         const abox = app.getBoundingClientRect();
         const p = mid(to, abox), q = mid(spot, abox);
         if (!sign)
-            q.y = spot.getBoundingClientRect().bottom - abox.top - 14;
+            q.y -= LINE * p.w / 48;
         fly.style.width = fly.style.height = `${p.w}px`;
         fly.style.left = `${q.x - p.w / 2}px`;
         fly.style.top = `${q.y - p.w / 2}px`;
@@ -209,7 +213,7 @@ export async function takeFx({ app, layer, win, head, lvl, plus, grew, done }) {
         if (sign)
             sign.style.visibility = 'hidden';
         const dx = p.x - q.x, dy = p.y - q.y;
-        const end = (sign ? 40 : 34) / p.w;
+        const end = sign ? q.w / p.w : 1;
         fly.animate([
             { transform: `translate(${dx}px, ${dy}px) scale(1)`, easing: 'cubic-bezier(.35,.0,.6,1)' },
             { transform: `translate(${dx * .5}px, ${Math.min(0, dy * .5) - 26}px) scale(1.32)`, offset: .5, easing: 'cubic-bezier(.45,0,.9,.6)' },
@@ -219,6 +223,10 @@ export async function takeFx({ app, layer, win, head, lvl, plus, grew, done }) {
         await pause(16);
     }
     layer.removeEventListener('pointerdown', hurry, { capture: true });
+    if (!sign && !skip && fly.isConnected) {
+        trash.splice(trash.indexOf(fly), 1);
+        fly.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'cubic-bezier(.5,0,.8,.6)', fill: 'forwards' }).onfinish = () => fly.remove();
+    }
     for (const x of trash)
         x.remove();
     for (const x of ((_b = win.getAnimations) === null || _b === void 0 ? void 0 : _b.call(win)) || [])
@@ -236,8 +244,8 @@ export async function takeFx({ app, layer, win, head, lvl, plus, grew, done }) {
         warm(app, grew);
         return;
     }
-    const pic = (app.querySelector('.hero-top .ch-pic'));
-    pic === null || pic === void 0 ? void 0 : pic.animate([{ transform: 'none' }, { transform: 'translateY(2px) scale(.988)', offset: .3 }, { transform: 'none' }], { duration: 190, easing: 'ease-out' });
+    const seat = (app.querySelector('.hero-top .ch-right'));
+    seat === null || seat === void 0 ? void 0 : seat.animate([{ transform: 'none' }, { transform: 'translateY(2px)', offset: .3 }, { transform: 'none' }], { duration: 190, easing: 'ease-out' });
     warm(app, grew);
     if (!(sign === null || sign === void 0 ? void 0 : sign.isConnected))
         return;
@@ -257,7 +265,7 @@ export async function takeFx({ app, layer, win, head, lvl, plus, grew, done }) {
     face.replaceWith(p2);
     await p2.animate(toss(.5, 1, -180), { duration: HALF }).finished.catch(() => { });
     p2.animate([{ transform: 'scale(1.03, .9)' }, { transform: 'none' }], { duration: 110, easing: 'cubic-bezier(.3,1.5,.6,1)' });
-    pic === null || pic === void 0 ? void 0 : pic.animate([{ transform: 'translateY(1px)' }, { transform: 'none' }], { duration: 110, easing: 'ease-out' });
+    seat === null || seat === void 0 ? void 0 : seat.animate([{ transform: 'translateY(1px)' }, { transform: 'none' }], { duration: 110, easing: 'ease-out' });
 }
 function warm(app, keys) {
     if (!can())

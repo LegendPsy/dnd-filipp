@@ -6,6 +6,7 @@ import { el, btn } from './tabs/parts.js';
 import { pickRow, pickHead, setPicked, settle, tray } from './picks.js';
 import { tileOf, tileEl } from './tile.js';
 import { descSheet, hasDesc } from './desc.js';
+import { raceOf } from './origin.js';
 import { deedBtn, softBtn, riskBtn } from './kit.js';
 import { medal, takeWords } from './level-sign.js';
 import { featRef, stepWords, optionRef } from './level-words.js';
@@ -70,6 +71,9 @@ export function pathSheet(ctx, note, o = {}) {
                 box.append(p);
             }
             const who = el('div', 'pk-rows');
+            const race = raceOf(ctx.rules, ctx.hero.build);
+            if (race)
+                who.append(pickRow(race.n, '', () => descSheet(ctx, race.ref), { side: 'Раса ›' }));
             for (const [cls, k] of Object.entries(s.levels || {})) {
                 const c = ctx.rules.classes.get(cls), sub = ctx.rules.subclasses.get((_a = s.subs) === null || _a === void 0 ? void 0 : _a[cls]);
                 who.append(pickRow((c === null || c === void 0 ? void 0 : c.n) || cls, '', () => descSheet(ctx, 'cls:' + cls), { side: `${k} уровень ›` }));

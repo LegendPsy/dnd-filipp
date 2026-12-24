@@ -27,8 +27,6 @@ export function sheetTop(ctx, v) {
     if (v.ac !== null && v.ac !== undefined)
         pic.append(acTile(v.ac, v.onAc || (() => { })));
     pic.append(undoBtn(ctx), help, gear);
-    if (v.plus)
-        pic.append(v.plus);
     const right = el('div', 'ch-right');
     const who = v.onName ? btn('ch-who who', v.onName) : el('div', 'ch-who who');
     if (v.onName)
@@ -40,12 +38,16 @@ export function sheetTop(ctx, v) {
     else if (v.noHp)
         right.append(el('p', 'hp-none', v.noHp));
     if (v.sub) {
+        const low = el('div', 'ch-low');
         const sub = v.onName ? btn('ch-subb', v.onName) : el('div', 'ch-subb');
         if (typeof v.sub === 'string')
             sub.append(el('div', 'ch-sub who-sub', v.sub));
         else
             sub.append(v.sub);
-        right.append(sub);
+        if (v.plus)
+            low.append(v.plus);
+        low.append(sub);
+        right.append(low);
     }
     if (v.mark) {
         v.mark.classList.add('top-mark');
@@ -90,7 +92,7 @@ export function heroTop(ctx, o = {}) {
         hint.append(deathPips(s.death), ' спасбросок от смерти');
     }
     return sheetTop(ctx, {
-        pic: heroPic(ctx), n: name, say: `${name}, ${s.lvl} уровень: открыть «Путь героя»`, onName: () => ctx.grow(), sub: whoLine(ctx),
+        pic: heroPic(ctx), n: name, say: `${name}, ${s.lvl} уровень: открыть «Путь героя»`, onName: () => ctx.grow(), sub: lvlLine(ctx),
         plus: o.plus && s.lvl < 20 ? levelPlus(ctx) : null,
         ac: s.ac, onAc, mark, help,
         hp: { cur: s.hp.cur, max: s.hp.max, temp: s.hp.temp, hint, zero: s.hp.cur <= 0, onTap: () => hpSheet(ctx, s.hp.cur > 0 ? 'hurt' : 'death') },
@@ -140,20 +142,11 @@ function deathPips(d) {
     }
     return p;
 }
-function whoLine(ctx) {
-    var _a, _b, _c, _d, _e, _f, _g, _h;
-    const { hero, sheet, rules } = ctx;
-    const parts = [];
-    const race = (_b = (_a = rules.races) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, (_c = hero.build) === null || _c === void 0 ? void 0 : _c.race);
-    if (race === null || race === void 0 ? void 0 : race.n)
-        parts.push(race.n);
-    for (const [cls] of Object.entries(sheet.levels || {})) {
-        const c = (_e = (_d = rules.classes) === null || _d === void 0 ? void 0 : _d.get) === null || _e === void 0 ? void 0 : _e.call(_d, cls);
-        const sub = (_g = (_f = rules.subclasses) === null || _f === void 0 ? void 0 : _f.get) === null || _g === void 0 ? void 0 : _g.call(_f, (_h = sheet.subs) === null || _h === void 0 ? void 0 : _h[cls]);
-        parts.push([c === null || c === void 0 ? void 0 : c.n, sub === null || sub === void 0 ? void 0 : sub.n].filter(Boolean).join(', '));
-    }
+function lvlLine(ctx) {
     const line = el('div', 'ch-sub who-sub');
-    line.append(el('span', 'who-lvl', `${sheet.lvl} уровень`), ' · ' + parts.join(' · '));
+    const t = el('span', 'who-lvl');
+    t.append(el('b', '', `${ctx.sheet.lvl}`), ' уровень');
+    line.append(t);
     return line;
 }
 export const codeGroups = (id) => (id.match(/.{1,4}/g) || []).join(' ');
@@ -337,7 +330,7 @@ function topHelp(ctx) {
             say(box, `Щит на углу портрета — класс доспеха ${ctx.sheet.ac}. Нажмите, чтобы узнать, из чего он сложен и что у вас может его поднять: заклинания, укрытие, щит, умения.`);
             say(box, 'Шестерёнка на левом верхнем углу открывает настройки: там видно, сохранён ли герой на сервере, ссылка и код, чтобы открыть его на другом телефоне, смена имени и портрета и выход в начальное меню.');
             say(box, 'Стрелка «↶» на левом нижнем углу одним нажатием возвращает последний шаг. Выпавшее на кубиках не отменяется: кубик честный.');
-            say(box, `Имя открывает «Путь героя»: что дал каждый уровень (сейчас ${ctx.sheet.lvl}, бонус мастерства ${signed(ctx.sheet.pb)}). Золотой плюс на портрете «Персонажа» берёт следующий.`);
+            say(box, `Имя и уровень открывают «Путь героя»: раса, класс и что дал каждый уровень (сейчас ${ctx.sheet.lvl}, бонус мастерства ${signed(ctx.sheet.pb)}). Золотой плюс рядом с уровнем на «Персонаже» берёт следующий.`);
         },
     });
 }
