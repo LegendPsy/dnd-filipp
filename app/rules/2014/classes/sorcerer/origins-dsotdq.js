@@ -45,7 +45,8 @@ export const lunarSorcery = {
     {
       // «Священное пламя» вне лимита заговоров; целью может быть одно существо или два в 5 футах друг от друга.
       id: 'moon-fire', n: 'Лунный огонь', en: 'Moon Fire',
-      spells: [{ id: 'sacred-flame', how: 'known', cls: SORC, alter: [{ k: 'tgt.near', v: 5 }] }],
+      spells: [{ id: 'sacred-flame', how: 'known', cls: SORC }],
+      mods: [{ k: 'spell.two', if: 'spell:sacred-flame' }],
     },
     {
       // Метамагия на заклинание школы своей фазы — на 1 единицу дешевле (не меньше 0); раз — бонус мастерства,

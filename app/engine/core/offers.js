@@ -225,7 +225,7 @@ export function offers(hero, ev, rulesIn) {
     if (!rec || !whenFits(rec, trig)) continue;
     spellSeen.add(s.id);
     /** @type {Offer} */
-    const o = { id: s.id, kind: 'spell', n: rec.n, cost: rec.time, can: true };
+    const o = { id: s.id, kind: 'spell', n: rec.n, cost: s.time ?? rec.time, can: true };
     const srow = sh.attacks.find((/** @type {any} */ a) => a.kind === 'spell' && a.with === s.id);
     if (srow?.dmg) o.dmg = [{ d: srow.dmg, t: srow.t }];
     if (rec.save) o.save = { ab: rec.save.ab, dc: s.dc };
@@ -450,7 +450,7 @@ export function selfCare(hero, kind, rulesIn) {
     /** @type {any} */
     const cmd = { t: 'cast', spell: rec.id, opts: { self: true } };
     /** @type {Offer} */
-    const o = { id: rec.id, kind: 'spell', n: rec.n, cost: rec.time, can: true };
+    const o = { id: rec.id, kind: 'spell', n: rec.n, cost: s.time ?? rec.time, can: true };
     const owner = { cls: s.cls, ab: !s.cls ? s.ab : undefined };
     if (rec.lvl > 0) {
       // ячейки: каждую годную проверяем отдельно (без ячейки — заговор, бесплатный раз, ячейка договора — решает сама команда)

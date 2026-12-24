@@ -60,14 +60,19 @@ export function span(t) {
   return `${up ? 'до ' : ''}${n} ${word}`;
 }
 
+/** Время накладывания у этого героя: умение может его менять (Круг смертности). @param {any} sheet @param {any} rec */
+export const spellTime = (sheet, rec) => sheet?.spells?.find((/** @type {any} */ s) => s.id === rec.id && s.time)?.time ?? rec.time;
+
 /**
  * Основа заклинания словами, без сокращений: время, дальность, длительность, компоненты.
  * @param {any} rec запись заклинания (rules/2014/spells) @param {number} [far] дальность с умением героя (Таинственное копьё)
+ * @param {any} [sheet] лист героя: своё время и дальность заклинания (Круг смертности: «Уход за умирающим» бонусным действием)
  * @returns {{time: string, range: string, dur: string, comp: string}}
  */
-export function spellFacts(rec, far) {
-  const time = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция' }[/** @type {string} */ (rec.time)] || span(String(rec.time));
-  const r = far ?? rec.range;
+export function spellFacts(rec, far, sheet) {
+  const own = sheet?.spells?.find((/** @type {any} */ s) => s.id === rec.id && (s.time || s.range));
+  const time = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция' }[/** @type {string} */ (own?.time ?? rec.time)] || span(String(rec.time));
+  const r = far ?? own?.range ?? rec.range;
   const range = typeof r === 'number' ? `${r} ${plural(r, 'фут', 'фута', 'футов')}`
     : { self: 'на себя', touch: 'касание', unlimited: 'без ограничений', '1 mi': '1 миля' }[/** @type {string} */ (r)] || String(r);
   const dur = { inst: 'мгновенно', special: 'по-разному' }[/** @type {string} */ (rec.dur)] || span(String(rec.dur));

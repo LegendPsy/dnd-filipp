@@ -640,7 +640,7 @@ function afterCall(ctx, r, name) {
 /** Шторка заклинания призыва: текст, ячейки, выбор существа — вопросом ядра. */
 function callSpellSheet(ctx, x) {
   const { rec, sp } = x;
-  const f = spellFacts(rec, ctx.sheet.attacks?.find((/** @type {any} */ a) => a.with === rec.id)?.far);
+  const f = spellFacts(rec, ctx.sheet.attacks?.find((/** @type {any} */ a) => a.with === rec.id)?.far, ctx.sheet);
   // список «Призвать» остаётся под описанием, «Назад» вернёт к нему
   ctx.drawer.push({
     title: rec.n, sub: [rec.lvl ? `${roman(rec.lvl)} круг` : 'заговор', COST_WORDS[rec.time] || f.time, rec.conc ? 'концентрация' : ''].filter(Boolean).join(' · '),

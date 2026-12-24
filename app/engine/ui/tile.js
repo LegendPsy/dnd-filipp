@@ -15,7 +15,7 @@ import { castWays, spendsOf } from '../core/gather.js';
 import { slotOwn } from '../core/ritual.js';
 import { poolUsers } from '../core/places.js';
 import { sumFree } from '../core/summons.js';
-import { roman, signed, spellFacts, plural, costShort, num, MOVE_WORDS } from './words.js';
+import { roman, signed, spellFacts, spellTime, plural, costShort, num, MOVE_WORDS } from './words.js';
 import { el, btn } from './tabs/parts.js';
 import { dice, nameOf, recOf, iconOf } from './tabs/bag.js';
 import { itemGist, itemTitle, itemBad, recGist } from './item-gist.js';
@@ -418,7 +418,7 @@ function tileWhat(ctx, x) {
     // но наложить его нельзя, поэтому ни цены хода, ни ячейки на ней нет и она погашена; ритуал проводится прямо из книги — горит,
     // пока не идёт бой
     const rec = x.rec;
-    const f = spellFacts(rec);
+    const f = spellFacts(rec, undefined, ctx.sheet);
     return { kind: 'spell', id: rec.id, n: rec.n, lvl: rec.lvl || 0, cost: '', gist: spellGist(ctx, rec) || (rec.dur === 'inst' ? f.range : f.dur) || '',
       res: null, pay: [], spent: !castWays(ctx.sheet, ctx.rules, rec.id).some((w) => w.ok && (w.quick || !ctx.hero?.state?.turn)), conc: !!rec.conc, more: [rec.conc ? 'концентрация' : '', rec.ritual ? 'ритуал' : ''].filter(Boolean) };
   }
@@ -426,9 +426,9 @@ function tileWhat(ctx, x) {
     const rec = x.rec;
     // только ритуалом (черта «Ритуальный заклинатель», тотемный воин): действие хода не тратится, монеты цены нет
     const ways = rec.ritual ? castWays(ctx.sheet, ctx.rules, rec.id) : [];
-    const cost = ways.length && ways.every((w) => w.via === 'ritual') ? '' : x.cost ?? rec.time ?? '';
+    const cost = ways.length && ways.every((w) => w.via === 'ritual') ? '' : x.cost ?? spellTime(ctx.sheet, rec) ?? '';
     const far = ctx.sheet.attacks?.find((/** @type {any} */ a) => a.with === rec.id)?.far;
-    const f = spellFacts(rec, far);
+    const f = spellFacts(rec, far, ctx.sheet);
     const srcs = x.srcs?.length ? x.srcs : (ctx.sheet.spells || []).filter((/** @type {any} */ y) => y.id === rec.id);
     const free = spellFreeRes(ctx, rec.id);
     // бесплатный раз от расы — знаком расы (Алексей 2026-12-13, вариант А): горит — можно, выгравирован — потрачен

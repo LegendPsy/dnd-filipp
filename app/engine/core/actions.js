@@ -19,6 +19,7 @@ import { rollDie } from './dice.js';
 import { rowCtx, triggersOf, whenFits, fitIf, condsText, foeMods, throwRow } from './when.js';
 import { foesOf, markOn, pickFoe, foeCtx, foeAdv, hurtFoe, foesPlan, foesApply, markTo } from './foes.js';
 import { allyTargets, healAlly, tempAlly, cureAlly } from './allies.js';
+import { recharge } from './time.js';
 import { lastCharge, itemWear, itemAway } from './things.js';
 import { retotal, healTo, rollMoved, rollsOf } from './after.js';
 import { otherRec } from './onme.js';
@@ -47,7 +48,7 @@ function onGo(on) {
 function alive(c) {
   const st = c.st;
   if (st.death?.dead) c.no('dead', 'Герой мёртв: вернуть его может только мастер. Если это ошибка нажатия, отмените последний шаг');
-  if ((st.hp.cur ?? 1) <= 0 && !st.form) c.no('zero', 'Герой без сознания: сейчас только спасброски от смерти', { go: 'roll.death' });
+  if ((st.hp.cur ?? 1) <= 0 && !st.form && !c.sheet().flags.zeroAwake) c.no('zero', 'Герой без сознания: сейчас только спасброски от смерти', { go: 'roll.death' });
 }
 
 /**
@@ -68,6 +69,8 @@ export function addAct(c, a) {
   st.act.push(x);
   c.emit('act.on', { id: a.id });
   c.dirty();
+  // «раз за Ярость» (Концентрация фанатика): новая Ярость — новое использование
+  if (a.id === 'rage') recharge(c, ['rage']);
 }
 
 /**
@@ -1084,7 +1087,9 @@ export function cast(c, cmd) {
 
   // метамагия: цена единицами, время и длительность меняются, остальное экран показывает.
   // Заклинание волны дикой магии метамагией не меняется.
-  let time = rec.time;
+  // умение меняет само заклинание у этого героя (Круг смертности: «Уход за умирающим» бонусным действием)
+  const mineTime = c.viaAct ? undefined : mine.find((/** @type {any} */ s) => s.time)?.time;
+  let time = mineTime ?? rec.time;
   let durMul = 1;
   let maxDmg = false;
   /** @type {any[]} */
@@ -1164,9 +1169,10 @@ export function cast(c, cmd) {
   // эффект на цели боя (Сглаз, Метка охотника): на кого — сразу, до оплаты; целей нет — новая одним нажатием
   const foe = !ready && rec.eff?.foe ? pickFoe(c, opts.foe) : undefined;
   // на союзников (Поле боя): лечение, снятие состояний, усиление — их записи; целей не больше, чем у заклинания
-  const allies = ready ? [] : allyTargets(c, opts, rec, tgtCap(c, rec, owner, { slot }));
+  const cap = twoCap(sh, rec, entry, slot, tgtCap(c, rec, owner, { slot }));
+  const allies = ready ? [] : allyTargets(c, opts, rec, cap);
   // спасбросок по целям боя (Порча, Удержание личности, Огненный шар): кто спасся — до оплаты, ответ мастера
-  const group = ready ? null : foesPlan(c, rec, opts, tgtCap(c, rec, owner, { slot }) ?? (rec.area ? 20 : 1), entry?.dc);
+  const group = ready ? null : foesPlan(c, rec, opts, cap ?? (rec.area ? 20 : 1), entry?.dc);
   // призыв: кого и сколько — до оплаты (нет выбора — отказ need, ячейка не тратится)
   const sumPlan = rec.summon && !ready ? summonPlan(c, rec.summon, opts, owner, { slot }, rec.id) : null;
   // заклинание касанием передаёт фамильяр (его реакция)
@@ -1606,7 +1612,6 @@ function twinCount(c, f, slot, owner) {
   }
 }
 
-/** Число из формулы метамагии; не вышло — строка как есть. @param {Ctx} c @param {string} f */
 /** Сколько целей у заклинания или умения (tgt.n, формула с кругом ячейки); не задано — без предела. @param {Ctx} c @param {any} rec @param {any} owner @param {any} more */
 function tgtCap(c, rec, owner, more) {
   if (rec.tgt?.n === undefined) return undefined;
@@ -1618,6 +1623,17 @@ function tgtCap(c, rec, owner, more) {
   }
 }
 
+/**
+ * Предел целей с умением «заклинание на одну цель — на две в 5 футах друг от друга» (spell.two: Жнец, Лунный огонь).
+ * @param {any} sh @param {any} rec @param {any} entry @param {number} slot @param {number|undefined} cap @returns {number|undefined}
+ */
+function twoCap(sh, rec, entry, slot, cap) {
+  if (rec.area || rec.range === 'self' || (cap !== undefined && cap !== 1) || rec.rep !== undefined) return cap;
+  const ctx = { spell: true, spellId: rec.id, cls: entry?.cls, lvl: rec.lvl ? slot : 0, school: rec.school };
+  return sh.changes.get('spell.two', ctx, sh.hpOk).length ? 2 : cap;
+}
+
+/** Число из формулы метамагии; не вышло — строка как есть. @param {Ctx} c @param {string} f */
 function safeNum(c, f) {
   try {
     return c.num(f);
