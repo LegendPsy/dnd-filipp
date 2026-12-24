@@ -376,3 +376,36 @@ test('Контролируемый хаос (14 уровень): по табли
   const one = run(low, [{ t: 'surge', how: 'table' }], [72]);
   assert.equal(one.hero.state.surge, undefined);
 });
+
+// ——— что волна поменяла в листе: числа «было → стало» для экрана ———
+
+/** Только то, что дала сама строка: «Поток хаоса» возвращает любая волна. @param {any} out */
+const own = (out) => out.surge.diff.filter((/** @type {any} */ d) => d.k !== 'tides');
+
+test('«Уже учтено»: хиты, КД, ячейки, единицы чародейства и «Поток хаоса» — сравнением листа до и после', () => {
+  const shield = surgeRow(inFight(), 52).out;
+  assert.deepEqual(shield.surge.diff, [{ k: 'ac', was: 12, now: 14 }, { k: 'tides', was: 0, now: 1 }]);
+  assert.deepEqual(own(surgeRow(inFight({ hp: { cur: 20, temp: 0 } }), 40, [7, 8]).out), [{ k: 'hp', was: 20, now: 32 }], 'не выше максимума');
+  assert.deepEqual(own(surgeRow(inFight(), 40, [7, 8]).out), [], 'хиты полные: числа нет');
+  // 4 ячейки I круга, потрачены 2: осталось 2, стало 3
+  assert.deepEqual(own(surgeRow(inFight({ slots: { used: { 1: 2 } } }), 60).out), [{ k: 'slot', lvl: 1, was: 2, now: 3 }]);
+  assert.deepEqual(own(surgeRow(inFight({ res: { 'tides-of-chaos': 1, 'sorcery-points': 4 } }), 100).out), [{ k: 'points', was: 1, now: 5 }]);
+  assert.deepEqual(own(surgeRow(inFight(), 30).out), [], 'телепорт чисел не меняет');
+});
+
+test('«Уже учтено»: вопрос «сколько существ» — «Поток хаоса» вернулся при броске, хиты после ответа', () => {
+  const w = surgeRow(inFight({ hp: { cur: 5, temp: 0 } }), 84);
+  assert.deepEqual(w.out.surge.diff, [{ k: 'tides', was: 0, now: 1 }]);
+  const r = run(w.hero, [{ t: 'surge.pick', roll: 84, opts: { n: 3 } }], [6]);
+  assert.deepEqual(r.out.surge.diff, [{ k: 'hp', was: 5, now: 23 }]);
+});
+
+test('горшок с цветком прерывает концентрацию, и ядро об этом говорит; лишнее действие — только в свой ход', () => {
+  const held = { conc: { id: 'haste', slot: 3 }, act: [{ id: 'haste', src: 'spell', slot: 3, left: '1 min', conc: true }] };
+  assert.equal(surgeRow(inFight(held), 41).out.surge.lost, true);
+  assert.equal(surgeRow(inFight(), 41).out.surge.lost, undefined);
+  assert.equal(surgeRow(inFight(held), 13).out.surge.lost, undefined);
+  assert.equal(surgeRow(inFight(), 82).out.surge.action, true);
+  const other = run(inFight(), [{ t: 'turn.end' }]).hero;
+  assert.equal(surgeRow(other, 82).out.surge.action, undefined);
+});

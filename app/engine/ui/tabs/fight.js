@@ -17,7 +17,7 @@ import { onlyFromAttack, withDamage } from '../../core/life.js';
 import { attackItems, afterItems } from '../tray-boost.js';
 import { apply } from '../../core/apply.js';
 import { secondWhy as secondWhyCore } from '../../core/time.js';
-import { surgeAsk, surgeWords, surgeSheet } from '../surge.js';
+import { surgeAsk, surgeTurn, surgeSheet } from '../surge.js';
 import { GO_SAME } from '../../core/go.js';
 import { slotsSheet } from '../fix.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
@@ -742,8 +742,16 @@ function myTurn(ctx) {
   ctx.redraw();
   if (r.no) { turnSheet(ctx, r.no.n); return; }
   const start = offers(ctx.hero, { t: 'turn-start' }, ctx.rules).list.filter((/** @type {any} */ o) => !o.auto);
-  const surge = surgeWords(ctx, r.out?.surge);
+  const surge = turnSurge(ctx, r, start);
   if (start.length || surge) turnSheet(ctx, surge, start.length ? start : undefined);
+}
+
+/**
+ * Волна «каждый ход» в шторке хода; выбор из двух исходов доигрывается там же, и то, что можно в начале хода, остаётся.
+ * @param {any} ctx @param {any} r @param {any[]} start
+ */
+function turnSurge(ctx, r, start) {
+  return surgeTurn(ctx, r, (draw) => turnSheet(ctx, draw, start.length ? start : undefined));
 }
 
 /** Песочные часы для обратной стороны монеты хода. */
@@ -808,17 +816,18 @@ export function toggleFight(ctx) {
   myTurn(ctx);
 }
 
-/** Шторка хода: мой ход, закончить ход; вне боя — «Начать бой»; выключается бой вкладкой «Бой». @param {any} ctx @param {string} [note] @param {any[]} [after] что можно в начале хода */
+/** Шторка хода: мой ход, закончить ход; вне боя — «Начать бой»; выключается бой вкладкой «Бой». @param {any} ctx @param {string | ((box: HTMLElement) => void)} [note] слова сверху или что там нарисовать @param {any[]} [after] что можно в начале хода */
 function turnSheet(ctx, note, after) {
   const ts = turnState(ctx);
   ctx.drawer.show({
     title: ts ? (ts.round ? `Раунд ${ts.round}` : 'Бой начался') : 'Бой',
     sub: ts ? [ts.me ? 'ваш ход' : 'ходят другие', ts.init !== undefined ? `инициатива ${ts.init}` : ''].filter(Boolean).join(' · ') : 'бой не идёт',
     body: (box) => {
-      if (note) box.append(el('p', 'ft-note', note));
+      if (typeof note === 'function') note(box);
+      else if (note) box.append(el('p', 'ft-note', note));
       // начало хода: что делается сейчас (Защищённый разум, Аура завоевания, Ужасающий засадчик)
       if (ts?.me && after) { box.append(el('h3', 'ft-h3', 'В начале хода можно')); offerTiles(ctx, box, after); }
-      /** @param {string} label @param {any[]} cmds @param {(r:any)=>string} [after] @param {typeof deedBtn} [make] */
+      /** @param {string} label @param {any[]} cmds @param {(r: any, start: any[]) => string | ((box: HTMLElement) => void) | undefined} [after] @param {typeof deedBtn} [make] */
       const go = (label, cmds, after, make = deedBtn) => {
         box.append(make(label, () => {
           let last = null;
@@ -829,7 +838,7 @@ function turnSheet(ctx, note, after) {
           }
           ctx.redraw();
           const start = cmds.some((c) => c.t === 'turn.start') ? offers(ctx.hero, { t: 'turn-start' }, ctx.rules).list.filter((/** @type {any} */ o) => !o.auto) : [];
-          turnSheet(ctx, after ? after(last) : '', start.length ? start : undefined);
+          turnSheet(ctx, after ? after(last, start) : '', start.length ? start : undefined);
         }));
       };
       if (!ts) {
@@ -847,7 +856,7 @@ function turnSheet(ctx, note, after) {
         go('Закончить ход', [{ t: 'turn.end' }], () => 'Ход окончен. Реакция остаётся до начала вашего следующего хода.');
       } else {
         say(box, 'Ходят другие. Реакцией можно ответить на чужое действие: например, Щитом, когда по вам попали. Когда очередь дойдёт до вас, нажмите «Мой ход».');
-        go('Мой ход', [{ t: 'turn.start' }], (r) => surgeWords(ctx, r?.out?.surge));
+        go('Мой ход', [{ t: 'turn.start' }], (r, start) => turnSurge(ctx, r, start));
         // Воровские рефлексы: в первом раунде второй ход на инициативе − 10
         if (!secondWhy(ctx)) {
           say(box, `Воровские рефлексы: в первом раунде у вас ещё один ход${ts.init !== undefined ? `, на инициативе ${ts.init - 10}` : ', на инициативе − 10'}. Когда до него дойдёт очередь, нажмите «Второй ход».`);
@@ -1866,6 +1875,8 @@ function deathPart(ctx, box) {
   box.append(roll, stab);
   // Мёртвого героя возвращает только мастер: говорит число хитов, по умолчанию 1
   if (d.dead) {
+    // волна дикой магии 91–92: смерть в эту минуту сразу отменяется. Сколько хитов, книга не говорит: решает мастер
+    if ((ctx.hero.state.act || []).some((/** @type {any} */ a) => a.id === 'surge-91')) say(box, '«Второй шанс» дикой магии ещё действует: вы сразу возвращаетесь к жизни в новом теле, как после «Реинкарнации». Спросите мастера, сколько у вас хитов, и нажмите «Меня воскресил мастер».');
     const { lab, inp } = numField('Хитов после возвращения');
     inp.min = '1'; inp.value = '1';
     const up = softBtn('Меня воскресил мастер', () => {
@@ -3481,6 +3492,9 @@ export function withList(ctx, rec) {
   return list;
 }
 
+/** Волна дикой магии «Спасброски с помехой» (21–22): спасбросок от этого заклинания у всех с помехой. @param {any} r */
+const saveDis = (r) => ((r.out?.cast?.alter || []).some((/** @type {any} */ a) => a.k === 'save.dis' && a.v === 'all') ? 'Волна дикой магии: все бросают спасбросок от этого заклинания с помехой, скажите мастеру.' : '');
+
 /**
  * Что изменили отмеченные умения: «Ускоренное заклинание, Перегрузка: урон по максимуму. Перегрузка ранила вас: 14 урона».
  * @param {any} ctx @param {any} r @param {any} cmd
@@ -3488,8 +3502,12 @@ export function withList(ctx, rec) {
 function withWords(ctx, r, cmd) {
   const names = [...(cmd.meta || []).map((/** @type {string} */ m) => `mm-${m}`), ...(cmd.opts?.with || [])]
     .map((id) => ctx.rules.acts.get(id)?.a?.n || ctx.sheet.acts.find((/** @type {any} */ v) => v.id === id)?.src?.n || id);
-  if (!names.length) return '';
-  const p = [`${names.join(', ')}${r.out?.cast?.max ? ': урон по максимуму' : ''}.`];
+  /** @type {string[]} */
+  const p = [];
+  if (names.length) p.push(`${names.join(', ')}${r.out?.cast?.max ? ': урон по максимуму' : ''}.`);
+  const dis = saveDis(r);
+  if (dis) p.push(dis);
+  if (!names.length) return p.join(' ');
   const h = r.out?.selfHurt;
   if (h && !h.t) p.push(`${ctx.rules.acts.get(h.by)?.a?.n || h.by} ранила вас: ${h.n} некротического урона, сопротивление не помогает. Хиты уже уменьшены.`);
   return p.join(' ');
@@ -3835,7 +3853,8 @@ export function spellSheet(ctx, x, mode = {}) {
         const how = mode.held ? `выпущено${slot ? `, ${roman(slot)} круг` : ''}`
           : via === 'ritual' ? `ритуал проведён${cmd.quick ? '' : ` за ${minsWords(ritualMins(rec))}`}, ячейка не потрачена`
             : `наложено${slot ? (via === 'slot' || via === 'pact' ? `, ячейка ${roman(slot)} круга` : `, ${roman(slot)} круг`) : ''}`;
-        flow.replaceChildren(el('p', 'ft-note', `${rec.n}: ${how}.${rollsLine(ctx, r)}`));
+        const dis = saveDis(r);
+        flow.replaceChildren(el('p', 'ft-note', `${rec.n}: ${how}.${rollsLine(ctx, r)}${dis ? ' ' + dis : ''}`));
         useMark(flow, false);
         // в окне применения вопрос о волне встаёт последним (useTail)
         if (r.out.cast?.surgeAsk) { if (inWin(flow)) flow.dataset.surge = '1'; else flow.append(surgeAsk(ctx, flow)); }
