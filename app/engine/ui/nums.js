@@ -4,10 +4,11 @@
 // Вид — kit.css, раздел «ПЛИТКА ЧИСЛА». Экран говорит, что за число и что по нажатию, вида не касается.
 // Файл ничего не подключает: его берёт и создание героя.
 //
-//   numTile   сверху слово, под ним крупное число, рядом мелкая добавка (футы, прибавка, характеристика навыка), ниже —
+//   numTile   сверху слово, под ним крупное число, рядом мелкая добавка (футы, прибавка), ниже —
 //             строка пояснения. ab — золотистая (шесть характеристик), sm — маленькая (существо, плашки в карточке)
 //   barPlate  «сколько из скольки»: слово, число и полоска; груз золотой, хиты красные
 //   tagPlate  сверху о чём, под этим метки; вся плашка нажимается и открывает объяснение
+//   fitTags   плашки с метками в ряд, метки одной строкой, остальные за «ещё N»
 //   tagEl     метка: пилюля, нажатие открывает объяснение именно её
 //   factBox   факты карточки плашками: «Попадание», «Урон», «Дальность» (addFact — ещё одна)
 //   numTop    верх окна числа: сама плитка и рядом, откуда оно взялось
@@ -35,7 +36,7 @@ export const profMark = (prof, save) => node('i', `prof prof-${String(prof).repl
 /**
  * Плитка числа.
  * @param {{n: string | Node, v: string | Node, unit?: string | Node | null, mod?: string, note?: string | Node, ab?: boolean, sm?: boolean, prof?: number, save?: boolean}} o
- *   n — слово сверху; v — число; unit — мелко рядом («футов», «Лов»); mod — прибавка в овале; note — строка под числом;
+ *   n — слово сверху; v — число; unit — мелко рядом («футов»); mod — прибавка в овале; note — строка под числом;
  *   ab — золотистая; sm — маленькая; prof — владение (save — щитком)
  * @param {((e: MouseEvent) => void) | null} [onTap] @param {string} [cls]
  */
@@ -168,6 +169,48 @@ export function tagEl(label, ref, cls) {
   t.dataset.small = 'метка: пилюля в плашке, мимо неё откроется вся плашка';
   if (ref.startsWith('cond:')) t.dataset.tip = ref.slice(5); else t.dataset.desc = ref;
   return t;
+}
+
+/**
+ * Плашки в ряд, метки одной строкой: что не вошло, прячется за «ещё N» (весь список в окне плашки). В одной из плашек не
+ * вошла ни одна метка — плашки встают друг под другом. Меряется на экране: ширина букв у телефонов разная.
+ * @param {HTMLElement} row ряд, внутри плашки tagPlate
+ */
+export function fitTags(row) {
+  row.classList.add('tag-line');
+  const plates = [...row.querySelectorAll('.tag-row')].map((r) => {
+    const more = node('span', 'tag-more');
+    const tags = /** @type {HTMLElement[]} */ ([...r.children]);
+    r.append(more);
+    return { r: /** @type {HTMLElement} */ (r), tags, more };
+  });
+  /** Вошла хоть одна метка. @param {typeof plates[number]} p */
+  const fitOne = ({ r, tags, more }) => {
+    for (const t of tags) t.hidden = false;
+    more.hidden = true;
+    const over = () => r.scrollWidth > r.clientWidth + 1;
+    const count = (word = 'ещё ') => {
+      const out = tags.filter((t) => t.hidden);
+      more.hidden = !out.length;
+      more.textContent = `${word}${out.length}`;
+      more.classList.toggle('is-now', out.some((t) => t.classList.contains('is-now')));
+    };
+    const wide = new Map(tags.map((t) => [t, t.offsetWidth]));
+    for (let n = tags.length; n > 0 && over();) { tags[--n].hidden = true; count(); }
+    if (tags.some((t) => !t.hidden) || !tags.length) return true;
+    // первая метка длинная: показываем самую короткую
+    /** @type {HTMLElement[]} */ (tags).reduce((a, b) => (Number(wide.get(b)) < Number(wide.get(a)) ? b : a)).hidden = false;
+    count();
+    if (over()) count('+'); // широкие буквы: «+1» вместо «ещё 1»
+    return !over();
+  };
+  const fit = () => {
+    if (!row.clientWidth) return;
+    row.classList.remove('is-tall');
+    if (plates.map(fitOne).includes(false)) { row.classList.add('is-tall'); plates.forEach(fitOne); }
+  };
+  requestAnimationFrame(fit);
+  document.fonts?.ready.then(() => requestAnimationFrame(fit));
 }
 
 /** Кнопка-число справа в строке: бросок. @param {string} v @param {(e: MouseEvent) => void} onTap @param {string} [cls] */

@@ -1,12 +1,12 @@
 /* Вкладка «Персонаж» (engine/ui/tabs/character2.js; замысел — в начале того файла).
    Всё под корнем .p2. Цвета и шрифты из облика (.sheet, skins/*).
    ЗАКОН РАЗМЕРА (Алексей 2026-12-22): внутри одного телефона деталь одного вида одного размера. Ячейка числа — всегда
-   треть ширины и --p2-h высотой, от подписи, тесноты и героя не меняется; меняться может только длина строки меток.
+   треть ширины и --p2-h высотой, от подписи, тесноты и героя не меняется; плашка защит всегда одной высоты.
    Ничего не двигается само: отклик только на нажатие (сжатие кнопки — общее, press.js). */
 
 .p2 { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; --f-text: var(--f-win-text); --f-num: var(--f-win-num); --p2-h: 44px; --p2-line: rgba(239, 231, 216, .13); --p2-fill: rgba(255, 255, 255, .028); }
 
-/* верх «кто я» листается, если не вошёл (низкий телефон, длинные владения); низ «что со мной сейчас» стоит на месте */
+/* верх «кто я» листается, если не вошёл (низкий телефон); низ «что со мной сейчас» стоит на месте */
 .p2-top { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 6px; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; }
 .p2-top::-webkit-scrollbar { display: none; }
 .p2-top > * { flex: none; }
@@ -19,9 +19,7 @@
 .sheet .p2 :is(.p2-cell, .p2-st) { height: var(--p2-h); min-height: var(--p2-h); }
 .p2-l { max-width: 100%; font: 500 11px/1.05 var(--f-text); color: var(--c-ink-soft); }
 
-/* подпись ряда «Без броска»: тонкая строка с чертой до края */
-
-/* ряд заклинаний: первое место — подпись ряда без рамки (не кнопка), дальше числа теми же ячейками */
+/* ряд заклинаний и владений: первое место — подпись ряда без рамки (не кнопка), дальше числа теми же ячейками */
 .sheet .p2-cell.p2-head { box-sizing: border-box; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; padding: 2px 4px 2px 2px; text-align: left; }
 .p2-head-n { font: 600 13px/1.1 var(--f-text); color: var(--c-ink); }
 .p2-head-h { max-width: 100%; font: 500 11px/1.1 var(--f-text); color: var(--c-ink-soft); }
@@ -30,7 +28,7 @@
 .p2-chg-note .p2-who { font: inherit; }
 
 /* защита, которой в покое нет (ярость, заклинание): точка «сейчас» после названия */
-.p2 .tag.is-now::before { content: ''; order: 9; flex: none; width: 5px; height: 5px; border-radius: 50%; background: var(--mk-adv); }
+.p2 :is(.tag, .tag-more).is-now::before { content: ''; order: 9; flex: none; width: 5px; height: 5px; border-radius: 50%; background: var(--mk-adv); }
 .tag-row .val-none { font-style: italic; color: var(--c-ink-soft); }
 
 /* ── место запаса: той же меры, что ячейка числа, но утоплено (тёмный желобок, как ряд ячеек на «Бое»). Число выпуклое

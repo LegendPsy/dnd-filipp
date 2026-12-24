@@ -66,13 +66,12 @@ const rolls = (page) => page.evaluate(() => {
     below: all.filter((b) => b.getBoundingClientRect().bottom > view.bottom + 0.5).map((b) => b.textContent),
     fight: fight ? size(fight) : '',
     boosts: [...new Set(boosts.map(size))],
+    // на плитке только имя и число: подпись «Инт», «Лов» у навыков мешала (Алексей 2026-12-24)
+    extra: all.filter((b) => b.querySelector('.num-u, .num-m, .num-s')).map((b) => b.textContent),
     cross: all.filter((b) => {
-      const v = text(/** @type {Element} */ (b.querySelector('.side-r-v')))[0];
       const box = b.getBoundingClientRect();
       const t = /** @type {HTMLElement} */ (b.querySelector('.side-r-t'));
-      const h = b.querySelector('.side-r-h');
-      return text(t).some((r) => r.right > box.right - 1) || t.getBoundingClientRect().bottom > /** @type {Element} */ (b.querySelector('.side-r-v')).getBoundingClientRect().top + 1 || t.scrollHeight > t.clientHeight + 3
-        || (!!h && (h.scrollWidth > h.clientWidth + 0.5 || text(h).some((r) => r.right > box.right - 1 || r.left < v.right)));
+      return text(t).some((r) => r.right > box.right - 1) || t.getBoundingClientRect().bottom > /** @type {Element} */ (b.querySelector('.side-r-v')).getBoundingClientRect().top + 1 || t.scrollHeight > t.clientHeight + 3;
     }).map((b) => b.textContent),
   };
 });
@@ -103,6 +102,7 @@ for (const side of ['kinds', 'blocks']) test(`${side === 'blocks' ? 'по хар
       if (r.sizes.length !== 1) bad.push(`${who}: плитки разного размера ${r.sizes.join(', ')}`);
       if (r.below.length) bad.push(`${who}: не на первом экране ${r.below.join(', ')}`);
       if (r.cross.length) bad.push(`${who}: название и число мешают друг другу: ${r.cross.join(', ')}`);
+      if (r.extra.length) bad.push(`${who}: у броска лишняя подпись: ${r.extra.join(', ')}`);
       if (r.boosts.length > 1 || (r.boosts.length && r.fight && r.boosts[0] !== r.fight)) bad.push(`${who}: усиления ${r.boosts.join(', ')}, на «Бое» ${r.fight}`);
       /** @type {Set<string>} */
       const seen = new Set();

@@ -49,15 +49,16 @@ export function startBtn(onTap) {
 
 
 /**
- * Бросок: общая плитка числа (nums.js), нажали — кубик полетел. Характеристика золотистая; у навыка кружок владения и
- * рядом с числом его характеристика; у спасброска щиток. Стоит в сетке .k-rolls по три в ряд.
+ * Бросок: общая плитка числа (nums.js), нажали — кубик полетел. Характеристика золотистая; у навыка кружок владения,
+ * у спасброска щиток. Стоит в сетке .k-rolls по три в ряд.
  * @param {'check' | 'save' | 'skill' | 'init'} kind @param {string} label @param {number} v @param {(b: HTMLButtonElement) => void} onTap
- * @param {{prof?: number, sub?: Node | string | null}} [o] prof — владение (0, 0.5, 1, 2)
+ * @param {{prof?: number, sub?: string}} [o] prof — владение (0, 0.5, 1, 2); sub — чем этот бросок отличается от
+ *   такого же рядом («слухом»). Характеристику навыка сюда не писать: мешает видеть (Алексей 2026-12-24)
  */
 export function rollTile(kind, label, v, onTap, o = {}) {
   const b = /** @type {HTMLButtonElement} */ (numTile({
     n: el('span', 'num-lt side-r-t', soft(label)), v: el('b', 'num-n side-r-v', signed(v)),
-    unit: typeof o.sub === 'string' ? el('small', 'num-u side-r-h', o.sub) : o.sub, ab: kind === 'check', prof: o.prof, save: kind === 'save',
+    unit: o.sub, ab: kind === 'check', prof: o.prof, save: kind === 'save',
   }, () => onTap(b), `side-r is-${kind}`));
   return b;
 }

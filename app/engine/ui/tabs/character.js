@@ -129,14 +129,14 @@ export function abilityList(ctx) {
 }
 
 /**
- * Числа «без броска» списком: пассивные, чувства, другие скорости, грузоподъёмность. Один список на оба вида вкладки.
- * kind: pas — пассивное число, sense — чувство, speed — другая скорость, carry — сколько несёте.
+ * Числа «без броска» списком: пассивные, чувства, другие скорости. Сколько герой несёт, видно на «Предметах» (груз). Один список на оба вида вкладки.
+ * kind: pas — пассивное число, sense — чувство, speed — другая скорость. unit — слово при числе.
  * @param {any} ctx
- * @returns {{id: string, kind: string, n: string, v: string, title: string, text: string, from?: string}[]}
+ * @returns {{id: string, kind: string, n: string, v: string, unit?: string, title: string, text: string, from?: string}[]}
  */
 export function quietList(ctx) {
   const s = ctx.sheet;
-  /** @type {{id: string, kind: string, n: string, v: string, title: string, text: string, from?: string}[]} */
+  /** @type {{id: string, kind: string, n: string, v: string, unit?: string, title: string, text: string, from?: string}[]} */
   const out = [];
   out.push({ id: 'pas.perception', kind: 'pas', n: 'Восприятие', v: `${s.passive.perception}`, title: 'Пассивное восприятие',
     text: 'Замечаете без броска: спрятавшегося врага, ловушку, тихие шаги. Мастер сравнивает с этим числом Скрытность противника.', from: `Откуда ${s.passive.perception}: 10 + Восприятие ${signed(s.skills.perception.v)}${tail(s.passive.perception, s.skills.perception.v)}` });
@@ -147,14 +147,12 @@ export function quietList(ctx) {
   for (const [k, v] of Object.entries(s.senses || {})) {
     const n = SENSES[k];
     if (!n || !v) continue;
-    out.push({ id: 'sense.' + k, kind: 'sense', n, v: `${v} фт`, title: n, text: `${SENSE_TEXT[k]} Дальность ${v} ${plural(v, 'фут', 'фута', 'футов')}.` });
+    out.push({ id: 'sense.' + k, kind: 'sense', n, v: `${v}`, unit: plural(v, 'фут', 'фута', 'футов'), title: n, text: `${SENSE_TEXT[k]} Дальность ${v} ${plural(v, 'фут', 'фута', 'футов')}.` });
   }
   for (const [k, v] of Object.entries(s.speed || {})) {
     if (k === 'walk' || !SPEED_N[k] || !v) continue;
-    out.push({ id: 'speed.' + k, kind: 'speed', n: SPEED_N[k], v: `${v} фт`, title: `Скорость: ${SPEED_N[k].toLowerCase()}`, text: `${SPEED_TEXT[k]} За ход до ${v} ${plural(v, 'фута', 'футов', 'футов')}.` });
+    out.push({ id: 'speed.' + k, kind: 'speed', n: SPEED_N[k], v: `${v}`, unit: plural(v, 'фут', 'фута', 'футов'), title: `Скорость: ${SPEED_N[k].toLowerCase()}`, text: `${SPEED_TEXT[k]} За ход до ${v} ${plural(v, 'фута', 'футов', 'футов')}.` });
   }
-  if (s.carry) out.push({ id: 'carry', kind: 'carry', n: 'Несёте до', v: `${s.carry} ${plural(s.carry, 'фунт', 'фунта', 'фунтов')}`, title: 'Грузоподъёмность',
-    text: `Столько фунтов вы можете нести без помех. Сколько уже несёте, видно на вкладке «Предметы».\nСчитается так: Сила ${s.scores?.str ?? ''} × 15${s.carry !== (s.scores?.str ?? 0) * 15 ? ', с поправкой на размер и умения' : ''}.` });
   return out;
 }
 
@@ -261,16 +259,35 @@ export function profGroups(ctx) {
   ];
 }
 
-/** Окно владений: что значит владеть, список целиком, каждое название нажимается. @param {any} ctx @param {string} [only] один род: «Оружие» */
-export function profsSheet(ctx, only) {
+/**
+ * Владения плитками числа: одно слово или счёт, весь список в окне плитки. Инструментов нет — нет и плитки, а оружие и
+ * доспехи есть всегда: «Нет» у доспехов тоже ответ.
+ * @param {any} ctx @returns {{id: string, n: string, v: string, unit?: string}[]}
+ */
+export function profList(ctx) {
+  const { weapons = [], armor = [], tools = [] } = ctx.sheet.prof || {};
+  /** @param {string[]} xs @returns {{v: string, unit?: string}} */
+  const count = (xs) => (xs.length ? { v: `${xs.length}`, unit: plural(xs.length, 'вид', 'вида', 'видов') } : { v: 'Нет' });
+  // всё простое и ещё несколько видов: считаем и простые виды из книги правил, чтобы число было честным
+  /** @type {any[]} */
+  const all = weapons.includes('simple') && weapons.length > 1 ? [...ctx.rules.items.values()] : []; // закон находки: здесь только счёт, самих вещей не видно
+  const simple = all.filter((it) => it.cat === 'weapon' && it.weapon?.cat === 'simple' && it.book === 'phb').map((it) => it.id);
+  const w = weapons.includes('martial') && weapons.includes('simple') ? { v: 'Всё' }
+    : weapons.includes('simple') && !simple.length ? { v: 'Простое' }
+      : count([...new Set([...simple, ...weapons.filter((/** @type {string} */ x) => x !== 'simple')])]);
+  const has = (/** @type {string} */ a) => armor.includes(a);
+  const a = has('heavy') ? (has('medium') && has('light') && has('shield') ? 'Все' : 'Тяжёлые') : has('medium') ? 'Средние' : has('light') ? 'Лёгкие' : has('shield') ? 'Щиты' : 'Нет';
+  return [{ id: 'weapons', n: 'Оружие', ...w }, { id: 'armor', n: 'Доспехи', v: a }, ...(tools.length ? [{ id: 'tools', n: 'Инструменты', ...count(tools) }] : [])];
+}
+
+/** Окно одного рода владений: список целиком, каждое название нажимается, и что значит владеть. @param {any} ctx @param {string} kind «Оружие» */
+export function profsSheet(ctx, kind) {
+  const [n, v, t] = /** @type {[string, string[], string]} */ (profGroups(ctx).find((g) => g[0] === kind));
   ctx.drawer.show({
-    title: only || 'Владения', sub: only ? 'чем герой владеет' : undefined,
+    title: n, sub: 'чем герой владеет',
     body: (x) => {
-      for (const [n, v, t] of profGroups(ctx).filter((g) => !only || g[0] === only)) {
-        if (!only) x.append(partHead(n));
-        x.append(vals('drawer-vals', v));
-        x.append(el('p', 'drawer-foot', t));
-      }
+      if (v.length) x.append(vals('drawer-vals', v), el('p', 'drawer-foot', t));
+      else say(x, n === 'Доспехи' ? 'Доспехам и щитам герой не обучен. Наденете их: помеха на броски Силы и Ловкости, и колдовать нельзя.' : 'Ничем из этого герой не владеет: бонус мастерства не прибавляется.');
     },
   });
 }

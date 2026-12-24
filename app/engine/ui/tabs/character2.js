@@ -5,15 +5,17 @@
 //   снизу «что со мной сейчас»: запасы, отдых и состояния. Под большим пальцем, на одном месте у любого героя.
 // Четыре вида деталей различаются на глаз (решение Алексея 2026-12-22: справка, запас и переход не должны быть похожи):
 //   ЯЧЕЙКА ЧИСЛА  — одного размера на всей вкладке, три в ряд, подпись над числом. Характеристики тёплые, как в левой шторке;
-//   СТРОКА СВЕДЕНИЙ — то, что есть не у каждого героя и разной длины: защиты, чувства и движение, владения. Метки в строку;
+//     Владения, особые чувства и другие скорости — такие же ячейки: слово или число, список целиком в окне;
+//   ПЛАШКА ЗАЩИТ  — сопротивление, иммунитет, уязвимость. Метки одной строкой, остальные за «ещё N»;
 //   МЕСТО ЗАПАСА — той же меры, что ячейка числа, но утоплено (тёмное, как ряд ячеек на «Бое»): кости хитов, вдохновение
 //     и всё, что возвращает отдых; название над значками. Полка в два ряда, остальное за «ещё N ›»;
 //   ПЕРЕХОД — «Отдых» и «Состояния» без рамки и со «›», как нижняя строка «Боя»; «Состояния» на том же месте, что там.
 // Места постоянные (закон «место от героя к герою не переезжает»): двенадцать чисел есть у каждого героя и стоят всегда
-// там же; ряд заклинаний добавляется под ними; строки идут в одном порядке; низ экрана всегда один и тот же.
+// там же; ряд заклинаний добавляется под ними; остальное идёт в одном порядке; низ экрана всегда один и тот же.
+// ВСЁ НА ОДНОМ ЭКРАНЕ (Алексей 2026-12-24: «какой-то скролл появился непонятный»): длина списков высоту не меняет.
 // «Видишь, что изменилось»: число, которое прямо сейчас сдвинуто состоянием, истощением, действующим эффектом или обликом,
 // окрашено и помечено стрелкой (▲ выше обычного, ▼ ниже), а в его окне сказано, сколько обычно и что его меняет.
-// Содержание (слова, окна, числа) общее с нынешней вкладкой: списки vitList, abilityList, quietList, defGroups, profGroups
+// Содержание (слова, окна, числа) общее с нынешней вкладкой: списки vitList, abilityList, quietList, defGroups, profList
 // и окна magSheet, defSheet, profsSheet, restSheet, condSheet из character.js. Здесь только раскладка и отметки.
 // Стили: engine/ui/char2.css. Проверка: tests/ui/char2.test.js.
 
@@ -24,7 +26,7 @@ import { footRow, footBtn, condBtn } from '../foot.js';
 import { el, btn, say } from './parts.js';
 import { shortStock } from '../../../texts/ru/short-names.js';
 import { resLook, resPipsEl, leftOf } from '../res.js';
-import { nameNode, fromLine, nameTag } from '../desc.js';
+import { nameNode, fromLine } from '../desc.js';
 import { formNow } from '../form.js';
 import { stockWindow, resFixes } from '../fix.js';
 import { inspSheet } from '../insp.js';
@@ -32,11 +34,11 @@ import { surgeSheet, hasSurge } from '../surge.js';
 import { derive, PACT_RES } from '../../core/derive.js';
 import { actName, backWords } from './fight.js';
 import {
-  numSheet, vitList, abilityList, quietList, defGroups, defTag, defName, profGroups,
+  numSheet, vitList, abilityList, quietList, defGroups, defTag, defName, profList,
   magSheet, defSheet, profsSheet, resSheet, resList,
 } from './character.js';
 import { restSheet } from '../rest.js';
-import { numTile, tagPlate, tagEl } from '../nums.js';
+import { numTile, tagPlate, fitTags } from '../nums.js';
 import { partHead } from '../heads.js';
 
 /**
@@ -72,11 +74,11 @@ export function mountCharacter2(pane, ctx) {
   const casts = /** @type {any[]} */ (s.shows.spells ? s.spellcasting || [] : []);
   for (const sc of casts) top.append(spellRow(ctx, calm, sc, casts.length > 1));
 
-  // ——— строки сведений: что есть не у каждого ———
-  for (const g of defGroups(ctx)) top.append(defStrip(ctx, calm, g));
-  top.append(bodyStrip(ctx, calm, quiet.filter((x) => x.kind !== 'pas')));
-  // чем владеете: в облике без рук ни оружия, ни инструментов не взять
-  if (s.shows.gear) top.append(...profPlates(ctx));
+  const kit = kitGrid(ctx, calm, quiet.filter((x) => x.kind !== 'pas'));
+  if (kit.childElementCount) top.append(kit);
+  // защиты последними: ярость и заклинания добавляют их посреди боя, и ничего выше от этого не сдвигается
+  const defs = defRow(ctx, calm);
+  if (defs) top.append(defs);
 
   // ——— что со мной сейчас: запасы, отдых, состояния ———
   now.append(stocks(ctx), navRow(ctx));
@@ -85,7 +87,7 @@ export function mountCharacter2(pane, ctx) {
 }
 
 /**
- * Верх не вошёл в экран (низкий телефон, длинные владения): он листается, низ стоит на месте; край листа тает, пока есть
+ * Верх не вошёл в экран (низкий телефон): он листается, низ стоит на месте; край листа тает, пока есть
  * что ниже. Общее с «Отыгрышем» 2.0 (tabs/talk2.js). @param {HTMLElement} top @returns {() => void} проверить заново
  */
 export function edgeMelt(top) {
@@ -124,7 +126,6 @@ function valOf(s, key, form) {
   if (a === 'pas') return s.passive?.[b] ?? 0;
   if (a === 'dc' || a === 'atk') return (s.spellcasting || []).find((/** @type {any} */ x) => x.cls === b)?.[a] ?? 0;
   if (a === 'sense') return s.senses?.[b] || 0;
-  if (a === 'carry') return s.carry || 0;
   if (a === 'res' || a === 'imm' || a === 'vuln' || a === 'cimm') return (s.defense?.[a] || []).includes(b) ? 1 : 0;
   return 0;
 }
@@ -218,23 +219,41 @@ function spellRow(ctx, calm, sc, many) {
   const row = el('div', 'p2-grid p2-mag');
   row.dataset.cls = sc.cls;
   const cls = ctx.rules.classes?.get?.(sc.cls)?.n || '';
-  // первое место — подпись ряда, не кнопка: у каждого числа своё окно, третьей кнопки с тем же ответом нет
-  const head = el('div', 'p2-cell p2-head');
-  head.append(el('span', 'p2-head-n', 'Заклинания'), el('span', 'p2-head-h', many && cls ? `${cls} · от ${ABILITY_OF[sc.ab]}` : `от ${ABILITY_OF[sc.ab]}`));
-  row.append(head,
+  row.append(rowHead('Заклинания', many && cls ? `${cls} · от ${ABILITY_OF[sc.ab]}` : `от ${ABILITY_OF[sc.ab]}`),
     cell(ctx, calm, { k: 'dc.' + sc.cls, n: 'Сложность', v: `${sc.dc}`, open: (more) => magSheet(ctx, sc, more, 'dc') }),
     cell(ctx, calm, { k: 'atk.' + sc.cls, n: 'Атака', v: signed(sc.atk), open: (more) => magSheet(ctx, sc, more, 'atk') }));
   return row;
 }
 
-// ——— строки сведений ———
+/** Подпись ряда на первом месте, не кнопка: у каждого числа своё окно, третьей кнопки с тем же ответом нет. @param {string} n @param {string} hint */
+function rowHead(n, hint) {
+  const head = el('div', 'p2-cell p2-head');
+  head.append(el('span', 'p2-head-n', n), el('span', 'p2-head-h', hint));
+  return head;
+}
+
+// ——— владения, тело, защиты: что есть не у каждого ———
+
+/**
+ * Защиты: плашка на каждый род (сопротивление, иммунитет, уязвимость). Две стоят рядом, так что высота одна у любого героя;
+ * метки одной строкой, что не вошло — «ещё N», весь список в окне плашки.
+ * @param {any} ctx @param {any} calm @returns {HTMLElement | null} защит нет — null
+ */
+function defRow(ctx, calm) {
+  const list = defGroups(ctx).map((g) => defPlate(ctx, calm, g));
+  if (!list.length) return null;
+  const row = el('div', 'p2-defs');
+  row.append(...list);
+  fitTags(row);
+  return row;
+}
 
 /**
  * Защита одного рода: метки видов урона и состояний тем же цветом и значком, что везде. Нажатие — что это и откуда каждое.
  * Вид, которого в покое нет (ярость, заклинание), помечен точкой «сейчас».
  * @param {any} ctx @param {any} calm @param {{n: string, what: string, text: string, xs: Array<{d?: string, c?: string, key: string}>}} g
  */
-function defStrip(ctx, calm, g) {
+function defPlate(ctx, calm, g) {
   const fresh = g.xs.filter((x) => changeOf(ctx, calm, x.key));
   const { b, tags } = tagPlate(g.n, () => defSheet(ctx, g, fresh.length ? (box) => {
     const p = el('p', 'drawer-text p2-chg-note');
@@ -252,43 +271,23 @@ function defStrip(ctx, calm, g) {
 }
 
 /**
- * «Тело»: особые чувства, другие скорости и сколько герой несёт. Одна строка, одно окно со всеми объяснениями.
- * @param {any} ctx @param {any} calm @param {{id: string, kind: string, n: string, v: string, title: string, text: string}[]} list
+ * Чем владеете и что ещё о теле: такие же плитки числа. Оружие и доспехи есть у каждого и стоят первыми, следом
+ * инструменты, особые чувства и другие скорости: чего у героя нет, того плитки нет, дырка бывает только в конце.
+ * Ноша живёт на «Предметах» полоской груза, второй раз её здесь нет.
+ * @param {any} ctx @param {any} calm @param {ReturnType<typeof quietList>} body
  */
-function bodyStrip(ctx, calm, list) {
-  const changed = list.map((q) => ({ q, chg: changeOf(ctx, calm, q.id) })).filter((x) => x.chg);
-  const { b, tags } = tagPlate('Тело', () => ctx.drawer.show({
-    title: list.length === 1 ? list[0].title : 'Тело', sub: list.length === 1 ? list[0].v : 'чувства, движение, ноша',
-    body: (box) => {
-      for (const q of list) {
-        if (list.length > 1) box.append(partHead(`${q.title}: ${q.v}`));
-        say(box, q.text);
-        const c = changed.find((x) => x.q === q);
-        if (c?.chg) changedNote(ctx, box, q.id, c.chg, (n) => q.v.replace(/\d+/, String(n)));
-      }
-    },
-  }), { cls: 'p2-body' });
-  for (const q of list) {
-    const t = tagEl(q.n, undefined, 'p2-tag');
-    t.dataset.k = q.id;
-    t.append(' ', el('b', '', q.v));
-    const c = changed.find((x) => x.q === q);
-    if (c?.chg) markChanged(t, c.chg, (n) => q.v.replace(/\d+/, String(n)));
-    tags.append(t);
+function kitGrid(ctx, calm, body) {
+  const grid = el('div', 'p2-grid p2-kit');
+  // чем владеете: в облике без рук ни оружия, ни инструментов не взять
+  if (ctx.sheet.shows.gear) {
+    grid.append(rowHead('Владения', 'чему обучены'));
+    for (const p of profList(ctx)) grid.append(cell(ctx, calm, { k: 'prof.' + p.id, n: p.n, v: p.v, unit: p.unit, open: () => profsSheet(ctx, p.n) }));
   }
-  return b;
+  for (const q of body) {
+    grid.append(cell(ctx, calm, { k: q.id, n: q.n, v: q.v, unit: q.unit, open: (more) => numSheet(ctx, { title: q.title, tile: { n: q.n, v: q.v, unit: q.unit }, from: q.from || '', text: q.text, more }) }));
+  }
+  return grid;
 }
-
-/**
- * Владения: одна плашка говорит об одном, поэтому оружие, инструменты и доспехи стоят отдельно (каталог 2026-12-24).
- * Пустой род не пишется; метка открывает саму вещь, плашка — что значит владеть. @param {any} ctx @returns {HTMLElement[]}
- */
-const profPlates = (ctx) => profGroups(ctx).filter(([, v]) => v.length).map((g) => {
-  const { b, tags } = tagPlate(g[0], () => profsSheet(ctx, g[0]), { cls: 'p2-profs' });
-  b.dataset.prof = g[0];
-  for (const x of g[1]) tags.append(nameTag(x, 'p2-tag'));
-  return b;
-});
 
 // ——— полка запасов ———
 
