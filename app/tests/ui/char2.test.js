@@ -138,6 +138,31 @@ test('без прокрутки: длинные владения, защиты �
   }
 });
 
+test('всё не вошло: листается только верх, запасы и отдых на месте, у каждого класса свой ряд заклинаний', { timeout: 120000 }, async () => {
+  // Алексей 2026-12-24: «там куча мультиклассов каких-нибудь… мне нужно понять, как это будет выглядеть»
+  const lv = (/** @type {string} */ cls, /** @type {number} */ n, /** @type {string} */ sub, /** @type {number} */ from) => Array.from({ length: n }, (_, i) => ({ cls, hp: 'avg', ...(i === from ? { sub } : {}), picks: {} }));
+  const hero = { ...at('circle-of-the-moon', 'druid', 5), id: 'char2-many' };
+  hero.build.lv = [...hero.build.lv, ...lv('cleric', 5, 'forge-domain', 0), ...lv('artificer', 5, 'artillerist', 2), ...lv('ranger', 5, 'hunter', 2)];
+  for (const ph of PHONES) {
+    const { page, errs, close } = await openChar(browser, hero, ph);
+    const look = () => page.evaluate(() => {
+      const top = /** @type {HTMLElement} */ (document.querySelector('.p2-top'));
+      return { cls: [...top.classList].filter((c) => /^(melt|has-)/.test(c)), over: top.scrollHeight - top.clientHeight, now: document.querySelector('.p2-now')?.getBoundingClientRect().top,
+        rows: [...top.querySelectorAll('.p2-mag .p2-head')].map((e) => [e.querySelector('.p2-head-n')?.textContent, e.querySelector('.p2-head-h')?.textContent]) };
+    });
+    const a = await look();
+    assert.ok(a.over > 60, `${ph.name}: герой должен быть перегружен, лишнего ${a.over}`);
+    assert.deepEqual(a.cls, ['melt', 'has-more'], `${ph.name}: ниже есть ещё — нижний край тает`);
+    assert.deepEqual(a.rows, [['Друид', 'заклинания от Мудрости'], ['Жрец', 'заклинания от Мудрости'], ['Изобретатель', 'заклинания от Интеллекта'], ['Следопыт', 'заклинания от Мудрости']], ph.name);
+    await page.evaluate(() => { const top = /** @type {HTMLElement} */ (document.querySelector('.p2-top')); top.scrollTop = top.scrollHeight; });
+    await page.waitForTimeout(80);
+    const z = await look();
+    assert.deepEqual([z.cls, z.now], [['melt', 'has-up'], a.now], `${ph.name}: в конце тает верхний край, низ не сдвинулся`);
+    assert.deepEqual(errs, [], ph.name);
+    await close();
+  }
+});
+
 test('две кнопки не делают одно и то же: у каждого числа своё окно', { timeout: 120000 }, async () => {
   const { page, errs, close } = await openChar(browser, sorc());
   const all = page.locator('.p2 button');

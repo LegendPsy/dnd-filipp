@@ -32,7 +32,7 @@ import { el, say } from './parts.js';
 import { modeSwitch, modeShow } from '../modes.js';
 import { deedBtn, addBtn, linkBtn } from '../kit.js';
 import { ALIGN_WHY, noteGroups, noteView } from './talk.js';
-import { edgeMelt } from './character2.js';
+import { edgeMelt } from '../melt.js';
 import { openPinned } from './fight.js';
 import { magicOf, featSheet } from '../magic.js';
 import { featSrc, fitCells } from '../magic2.js';
