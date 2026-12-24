@@ -78,6 +78,8 @@ export function stage(app, o = {}) {
   const crumbs = [];
   let now = 0;
 
+  // нажатие пропускает остаток. От касания до самого нажатия лист менять нельзя: айфон тогда теряет нажатие
+  const skip = () => { setTimeout(() => S.end(), 60); };
   const S = {
     app, layer, cv, g, k, w: box.width, h: box.height,
     get now() { return now; },
@@ -178,13 +180,17 @@ export function stage(app, o = {}) {
       if (!live) return;
       live = false;
       if (cur === S) cur = null;
-      app.removeEventListener('pointerdown', S.end, true);
+      app.removeEventListener('click', S.end, true);
+      app.removeEventListener('pointerup', skip, true);
+      app.removeEventListener('pointercancel', S.end, true);
       for (const f of undo.reverse()) f();
       layer.remove();
       o.end?.();
     },
   };
-  app.addEventListener('pointerdown', S.end, true);
+  app.addEventListener('click', S.end, true);
+  app.addEventListener('pointerup', skip, true);
+  app.addEventListener('pointercancel', S.end, true);
   cur = S;
   return S;
 }
