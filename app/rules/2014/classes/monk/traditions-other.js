@@ -269,7 +269,7 @@ export const ascendantDragon = {
     {
       // Используя Поступь ветра — призрачные крылья до конца хода: полёт со скоростью ходьбы. Раз — по бонусу мастерства до продолжительного отдыха.
       id: 'wings-unfurled', n: 'Расправленные крылья', en: 'Wings Unfurled',
-      acts: [{ id: 'wings-unfurled', n: 'Расправленные крылья', cost: 'free', if: 'turn:own', use: { n: 'pb', on: 'long' }, eff: { id: 'wings-unfurled', dur: '1 round', end: 'turn-end', mods: [{ k: 'speed.fly', v: 'speed.walk' }] }, note: 'вместе с Поступью ветра' }],
+      acts: [{ id: 'wings-unfurled', n: 'Расправленные крылья', cost: 'free', if: 'turn:own & act:step-of-the-wind-dash|step-of-the-wind-disengage', use: { n: 'pb', on: 'long' }, eff: { id: 'wings-unfurled', dur: '1 round', end: 'turn-end', mods: [{ k: 'speed.fly', v: 'speed.walk' }] }, note: 'вместе с Поступью ветра' }],
     },
     {
       // Бонусным действием аура 10 футов на минуту, один из двух видов. Раз до продолжительного отдыха, дальше — по 3 ци.
@@ -278,8 +278,9 @@ export const ascendantDragon = {
       acts: [
         {
           id: 'aspect-of-the-wyrm-fear', n: 'Аспект вирма: ужасающее присутствие', cost: 'bonus', pay: [{ res: 'aspect-of-the-wyrm' }], payAlt: ki(3), range: 'self', area: { shape: 'emanation', size: 10 },
+          tgt: { n: 1 }, save: { ab: 'wis', dc: KI_DC }, cond: [{ id: 'frightened', dur: '1 min' }],
           eff: { id: 'aspect-of-the-wyrm-fear', dur: '1 min', acts: [{ id: 'wyrm-frighten', n: 'Напугать в ауре', cost: 'bonus', range: 10, tgt: { n: 1 }, save: { ab: 'wis', dc: KI_DC }, cond: [{ id: 'frightened', dur: '1 min' }], note: 'испуганный повторяет спасбросок в конце каждого своего хода' }] },
-          note: 'при создании ауры можно сразу напугать одно существо в ней',
+          note: 'сразу пугает одно существо в ауре, дальше — по одному бонусным действием в свой ход; испуганный повторяет спасбросок в конце каждого своего хода',
         },
         {
           id: 'aspect-of-the-wyrm-resist', n: 'Аспект вирма: сопротивление', cost: 'bonus', pay: [{ res: 'aspect-of-the-wyrm' }], payAlt: ki(3), range: 'self', area: { shape: 'emanation', size: 10 },
@@ -294,7 +295,7 @@ export const ascendantDragon = {
     },
     {
       // Усиленное дыхание: +1 ци — конус 60 футов или линия 90×5, четыре кости Боевых искусств. Слепое зрение 10 футов.
-      // Взрывная ярость: создавая ауру Облика змия — видимые существа в ней на выбор: спасбросок Ловкости или 3к10 (вид на выбор).
+      // Взрывная ярость: создавая ауру Аспекта вирма — видимые существа в ней на выбор: спасбросок Ловкости или 3к10 (вид на выбор).
       id: 'ascendant-aspect', n: 'Аспект восхождения', en: 'Ascendant Aspect',
       mods: [{ k: 'sense.blindsight', v: 10 }],
       acts: [
@@ -303,7 +304,7 @@ export const ascendantDragon = {
           area: { shape: 'cone', size: 60 }, save: { ab: 'dex', dc: KI_DC, half: true }, dmg: [{ d: `4d(${MA})`, t: DRAGON_TYPES }],
           note: 'Дыхание дракона с доплатой 1 ци: конус 60 футов или линия 90 футов шириной 5',
         },
-        { id: 'explosive-fury', n: 'Взрывная ярость', cost: 'free', save: { ab: 'dex', dc: KI_DC }, dmg: [{ d: '3d10', t: DRAGON_TYPES }], note: 'когда создаёте ауру Облика змия: видимые существа в ней на выбор' },
+        { id: 'explosive-fury', n: 'Взрывная ярость', cost: 'free', if: 'turn:own & act:aspect-of-the-wyrm-fear|aspect-of-the-wyrm-resist', turnOnce: 'explosive-fury', save: { ab: 'dex', dc: KI_DC }, dmg: [{ d: '3d10', t: DRAGON_TYPES }], note: 'только когда создаёте ауру Аспекта вирма: видимые существа в ней на выбор; при успехе урона нет' },
       ],
     },
   ],
