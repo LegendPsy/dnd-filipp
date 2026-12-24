@@ -1,0 +1,511 @@
+{"k":"spell:acid-splash","b":"phb","p":211}
+{"k":"spell:blade-ward","b":"phb","p":218}
+{"k":"spell:booming-blade","b":"tce","p":106,"w":["бросок атаки заклинанием не в данных"]}
+{"k":"spell:chill-touch","b":"phb","p":221}
+{"k":"spell:control-flames","b":"xge","p":152,"s":["длительность: у нас special, в книге inst"]}
+{"k":"spell:create-bonfire","b":"xge","p":152}
+{"k":"spell:dancing-lights","b":"phb","p":230,"s":["20 фт из книги нет"]}
+{"k":"spell:fire-bolt","b":"phb","p":242}
+{"k":"spell:friends","b":"phb","p":244}
+{"k":"spell:frostbite","b":"xge","p":156}
+{"k":"spell:green-flame-blade","b":"tce","p":107,"w":["бросок атаки заклинанием не в данных"]}
+{"k":"spell:gust","b":"xge","p":157,"s":["10 фт из книги нет"]}
+{"k":"spell:infestation","b":"xge","p":158,"w":["кости 1d4 только словами"]}
+{"k":"spell:light","b":"phb","p":255,"s":["20 фт из книги нет"]}
+{"k":"spell:lightning-lure","b":"tce","p":107}
+{"k":"spell:mage-hand","b":"phb","p":256}
+{"k":"spell:mending","b":"phb","p":259}
+{"k":"spell:message","b":"phb","p":259,"s":["3 фт из книги нет"]}
+{"k":"spell:mind-sliver","b":"tce","p":108}
+{"k":"spell:minor-illusion","b":"phb","p":260}
+{"k":"spell:mold-earth","b":"xge","p":162,"s":["длительность: у нас special, в книге inst"]}
+{"k":"spell:poison-spray","b":"phb","p":266}
+{"k":"spell:prestidigitation","b":"phb","p":267}
+{"k":"spell:ray-of-frost","b":"phb","p":271}
+{"k":"spell:sacred-flame","b":"phb","p":272}
+{"k":"spell:shape-water","b":"xge","p":164,"s":["длительность: у нас special, в книге inst"]}
+{"k":"spell:thorn-whip","b":"phb","p":282}
+{"k":"spell:shocking-grasp","b":"phb","p":275}
+{"k":"spell:sword-burst","b":"tce","p":115}
+{"k":"spell:thunderclap","b":"xge","p":168}
+{"k":"spell:true-strike","b":"phb","p":284}
+{"k":"spell:druidcraft","b":"phb","p":236}
+{"k":"spell:produce-flame","b":"phb","p":269}
+{"k":"spell:thaumaturgy","b":"phb","p":282}
+{"k":"spell:vicious-mockery","b":"phb","p":285}
+{"k":"spell:guidance","b":"phb","p":248}
+{"k":"spell:spare-the-dying","b":"phb","p":277}
+{"k":"spell:toll-the-dead","b":"xge","p":169}
+{"k":"spell:resistance","b":"phb","p":272}
+{"k":"spell:word-of-radiance","b":"xge","p":171}
+{"k":"spell:eldritch-blast","b":"phb","p":237}
+{"k":"spell:magic-stone","b":"xge","p":160}
+{"k":"spell:shillelagh","b":"phb","p":275,"w":["кости 1d8 только словами"]}
+{"k":"spell:primal-savagery","b":"xge","p":163}
+{"k":"spell:absorb-elements","b":"xge","p":150}
+{"k":"spell:alarm","b":"phb","p":211,"s":["60 фт из книги нет"]}
+{"k":"spell:arms-of-hadar","b":"phb","p":215}
+{"k":"spell:bane","b":"phb","p":216}
+{"k":"spell:bless","b":"phb","p":219}
+{"k":"spell:burning-hands","b":"phb","p":220}
+{"k":"spell:catapult","b":"xge","p":150}
+{"k":"spell:chaos-bolt","b":"xge","p":151,"s":["костей 1d8 из книги нет","30 фт из книги нет"],"w":["урон acid не в данных","урон cold не в данных","урон fire не в данных","урон force не в данных","урон elec не в данных","урон poi не в данных","урон psy не в данных","урон snd не в данных"]}
+{"k":"spell:charm-person","b":"phb","p":221}
+{"k":"spell:chromatic-orb","b":"phb","p":221}
+{"k":"spell:color-spray","b":"phb","p":222,"s":["состояние unconscious из книги нет"]}
+{"k":"spell:comprehend-languages","b":"phb","p":224}
+{"k":"spell:cure-wounds","b":"phb","p":230}
+{"k":"spell:detect-magic","b":"phb","p":231,"s":["3 фт из книги нет"]}
+{"k":"spell:disguise-self","b":"phb","p":233}
+{"k":"spell:dissonant-whispers","b":"phb","p":234,"w":["состояние deafened только словами"]}
+{"k":"spell:distort-value","b":"ai","p":75}
+{"k":"spell:earth-tremor","b":"xge","p":155,"s":["5 фт из книги нет"]}
+{"k":"spell:expeditious-retreat","b":"phb","p":238}
+{"k":"spell:false-life","b":"phb","p":239}
+{"k":"spell:feather-fall","b":"phb","p":239}
+{"k":"spell:fog-cloud","b":"phb","p":243}
+{"k":"spell:grease","b":"phb","p":246}
+{"k":"spell:ice-knife","b":"xge","p":157}
+{"k":"spell:inflict-wounds","b":"phb","p":253}
+{"k":"spell:jump","b":"phb","p":254}
+{"k":"spell:mage-armor","b":"phb","p":256}
+{"k":"spell:magic-missile","b":"phb","p":257}
+{"k":"spell:protection-from-evil-and-good","b":"phb","p":270,"s":["компонент тратится в книге"]}
+{"k":"spell:ray-of-sickness","b":"phb","p":271}
+{"k":"spell:shield","b":"phb","p":275}
+{"k":"spell:silent-image","b":"phb","p":276}
+{"k":"spell:silvery-barbs","b":"scc","p":38}
+{"k":"spell:sleep","b":"phb","p":276,"w":["состояние charmed только словами"]}
+{"k":"spell:tashas-caustic-brew","b":"tce","p":115}
+{"k":"spell:thunderwave","b":"phb","p":282,"s":["300 фт из книги нет"]}
+{"k":"spell:witch-bolt","b":"phb","p":289}
+{"k":"spell:animal-friendship","b":"phb","p":212}
+{"k":"spell:armor-of-agathys","b":"phb","p":215}
+{"k":"spell:create-or-destroy-water","b":"phb","p":229}
+{"k":"spell:detect-poison-and-disease","b":"phb","p":231}
+{"k":"spell:entangle","b":"phb","p":238}
+{"k":"spell:faerie-fire","b":"phb","p":239,"w":["состояние invisible только словами"]}
+{"k":"spell:hellish-rebuke","b":"phb","p":250}
+{"k":"spell:hex","b":"phb","p":251}
+{"k":"spell:hunters-mark","b":"phb","p":251}
+{"k":"spell:purify-food-and-drink","b":"phb","p":270}
+{"k":"spell:searing-smite","b":"phb","p":274,"s":["5 фт из книги нет"]}
+{"k":"spell:speak-with-animals","b":"phb","p":277}
+{"k":"spell:tensers-floating-disk","b":"phb","p":282,"s":["100 фт из книги нет"]}
+{"k":"spell:unseen-servant","b":"phb","p":284,"w":["состояние invisible только словами"]}
+{"k":"spell:command","b":"phb","p":223,"s":["5 фт из книги нет"],"w":["состояние prone только словами"]}
+{"k":"spell:detect-evil-and-good","b":"phb","p":231}
+{"k":"spell:find-familiar","b":"phb","p":240,"s":["30 фт из книги нет","состояние deafened из книги нет","состояние blinded из книги нет"]}
+{"k":"spell:goodberry","b":"phb","p":246}
+{"k":"spell:longstrider","b":"phb","p":256}
+{"k":"spell:sanctuary","b":"phb","p":272,"w":["спасбросок wis не в данных"]}
+{"k":"spell:guiding-bolt","b":"phb","p":248}
+{"k":"spell:identify","b":"phb","p":252}
+{"k":"spell:cause-fear","b":"xge","p":151}
+{"k":"spell:frost-fingers","b":"idrotf","p":318}
+{"k":"spell:illusory-script","b":"phb","p":252}
+{"k":"spell:jims-magic-missile","b":"ai","p":76}
+{"k":"spell:snare","b":"xge","p":165,"s":["компонент тратится в книге"]}
+{"k":"spell:tashas-hideous-laughter","b":"phb","p":280}
+{"k":"spell:ceremony","b":"xge","p":151}
+{"k":"spell:divine-favor","b":"phb","p":234}
+{"k":"spell:healing-word","b":"phb","p":250}
+{"k":"spell:heroism","b":"phb","p":250}
+{"k":"spell:shield-of-faith","b":"phb","p":275}
+{"k":"spell:wrathful-smite","b":"phb","p":289,"w":["состояние frightened только словами"]}
+{"k":"spell:compelled-duel","b":"phb","p":224}
+{"k":"spell:ensnaring-strike","b":"phb","p":237,"w":["состояние restrained только словами"]}
+{"k":"spell:thunderous-smite","b":"phb","p":282,"w":["состояние prone только словами"]}
+{"k":"spell:hail-of-thorns","b":"phb","p":249}
+{"k":"spell:beast-bond","b":"xge","p":150,"w":["состояние charmed только словами"]}
+{"k":"spell:zephyr-strike","b":"xge","p":171}
+{"k":"spell:aganazzars-scorcher","b":"xge","p":150}
+{"k":"spell:aid","b":"phb","p":211}
+{"k":"spell:air-bubble","b":"sais","p":22}
+{"k":"spell:alter-self","b":"phb","p":211,"w":["кости 1d6 только словами","урон blunt не в данных","урон pierce не в данных","урон slash не в данных"]}
+{"k":"spell:blindness-deafness","b":"phb","p":219}
+{"k":"spell:blur","b":"phb","p":219}
+{"k":"spell:calm-emotions","b":"phb","p":221}
+{"k":"spell:cloud-of-daggers","b":"phb","p":222}
+{"k":"spell:crown-of-madness","b":"phb","p":229}
+{"k":"spell:darkness","b":"phb","p":230}
+{"k":"spell:darkvision","b":"phb","p":230}
+{"k":"spell:detect-thoughts","b":"phb","p":231,"s":["30 фт из книги нет"],"w":["спасбросок wis не в данных"]}
+{"k":"spell:dragons-breath","b":"xge","p":154}
+{"k":"spell:dust-devil","b":"xge","p":154,"w":["цель должна быть видна: нигде не сказано"]}
+{"k":"spell:earthbind","b":"xge","p":154}
+{"k":"spell:enhance-ability","b":"phb","p":237,"s":["состояние incapacitated из книги нет"]}
+{"k":"spell:enlarge-reduce","b":"phb","p":237}
+{"k":"spell:flame-blade","b":"phb","p":242}
+{"k":"spell:flaming-sphere","b":"phb","p":242,"s":["10 фт из книги нет","20 фт из книги нет"]}
+{"k":"spell:gust-of-wind","b":"phb","p":248}
+{"k":"spell:hold-person","b":"phb","p":251,"s":["30 фт из книги нет"]}
+{"k":"spell:invisibility","b":"phb","p":254}
+{"k":"spell:kinetic-jaunt","b":"scc","p":37}
+{"k":"spell:knock","b":"phb","p":254}
+{"k":"spell:lesser-restoration","b":"phb","p":255}
+{"k":"spell:levitate","b":"phb","p":255}
+{"k":"spell:magic-weapon","b":"phb","p":257}
+{"k":"spell:maximilians-earthen-grasp","b":"xge","p":161}
+{"k":"spell:mind-spike","b":"xge","p":162,"w":["состояние invisible только словами"]}
+{"k":"spell:mirror-image","b":"phb","p":260}
+{"k":"spell:misty-step","b":"phb","p":260}
+{"k":"spell:nathairs-mischief","b":"ftd","p":20,"w":["состояние charmed только словами","состояние blinded только словами","состояние incapacitated только словами","спасбросок wis не в данных","спасбросок dex не в данных"]}
+{"k":"spell:phantasmal-force","b":"phb","p":264}
+{"k":"spell:pyrotechnics","b":"xge","p":163}
+{"k":"spell:rimes-binding-ice","b":"ftd","p":21}
+{"k":"spell:scorching-ray","b":"phb","p":273}
+{"k":"spell:see-invisibility","b":"phb","p":274,"w":["состояние invisible только словами"]}
+{"k":"spell:shadow-blade","b":"xge","p":164}
+{"k":"spell:shatter","b":"phb","p":275}
+{"k":"spell:snillocs-snowball-swarm","b":"xge","p":165}
+{"k":"spell:spider-climb","b":"phb","p":277}
+{"k":"spell:spray-of-cards","b":"bmt","p":50}
+{"k":"spell:suggestion","b":"phb","p":279,"w":["состояние charmed только словами"]}
+{"k":"spell:tashas-mind-whip","b":"tce","p":115}
+{"k":"spell:vortex-warp","b":"scc","p":38}
+{"k":"spell:warding-wind","b":"xge","p":170}
+{"k":"spell:warp-sense","b":"paitm","p":12,"s":["3 фт из книги нет"]}
+{"k":"spell:web","b":"phb","p":287,"s":["5 фт из книги нет"],"w":["кости 2d4 только словами","урон fire не в данных"]}
+{"k":"spell:wither-and-bloom","b":"scc","p":38}
+{"k":"spell:arcane-lock","b":"phb","p":215,"s":["5 фт из книги нет"]}
+{"k":"spell:branding-smite","b":"phb","p":219,"w":["состояние invisible только словами"]}
+{"k":"spell:enthrall","b":"phb","p":238,"w":["состояние charmed только словами","состояние incapacitated только словами"]}
+{"k":"spell:locate-object","b":"phb","p":256,"s":["30 фт из книги нет"]}
+{"k":"spell:magic-mouth","b":"phb","p":257}
+{"k":"spell:pass-without-trace","b":"phb","p":264}
+{"k":"spell:spike-growth","b":"phb","p":277,"w":["область: у нас sphere, в книге R"]}
+{"k":"spell:augury","b":"phb","p":215}
+{"k":"spell:borrowed-knowledge","b":"scc","p":37}
+{"k":"spell:continual-flame","b":"phb","p":227}
+{"k":"spell:flock-of-familiars","b":"llk","p":57}
+{"k":"spell:gentle-repose","b":"phb","p":245}
+{"k":"spell:gift-of-gab","b":"ai","p":76}
+{"k":"spell:jims-glowing-coin","b":"ai","p":76,"w":["цель должна быть видна: нигде не сказано"]}
+{"k":"spell:melfs-acid-arrow","b":"phb","p":259}
+{"k":"spell:nystuls-magic-aura","b":"phb","p":263}
+{"k":"spell:ray-of-enfeeblement","b":"phb","p":271,"w":["спасбросок con не в данных"]}
+{"k":"spell:rope-trick","b":"phb","p":272,"w":["3 фт только словами","5 фт только словами"]}
+{"k":"spell:skywrite","b":"xge","p":165}
+{"k":"spell:barkskin","b":"phb","p":217}
+{"k":"spell:find-traps","b":"phb","p":241}
+{"k":"spell:heat-metal","b":"phb","p":250}
+{"k":"spell:moonbeam","b":"phb","p":261}
+{"k":"spell:prayer-of-healing","b":"phb","p":267}
+{"k":"spell:protection-from-poison","b":"phb","p":270}
+{"k":"spell:silence","b":"phb","p":275}
+{"k":"spell:spiritual-weapon","b":"phb","p":278}
+{"k":"spell:warding-bond","b":"phb","p":287}
+{"k":"spell:zone-of-truth","b":"phb","p":289}
+{"k":"spell:find-steed","b":"phb","p":240}
+{"k":"spell:animal-messenger","b":"phb","p":212}
+{"k":"spell:beast-sense","b":"phb","p":217,"w":["состояние blinded только словами","состояние deafened только словами"]}
+{"k":"spell:cordon-of-arrows","b":"phb","p":228}
+{"k":"spell:locate-animals-or-plants","b":"phb","p":256}
+{"k":"spell:healing-spirit","b":"xge","p":157}
+{"k":"spell:summon-beast","b":"tce","p":109}
+{"k":"spell:fortunes-favor","b":"egw","p":186,"s":["списки классов: у нас sorcerer+wizard, в книге —"],"w":["цель должна быть видна: нигде не сказано"]}
+{"k":"spell:antagonize","b":"bmt","p":50}
+{"k":"spell:ashardalons-stride","b":"ftd","p":19}
+{"k":"spell:blink","b":"phb","p":219,"s":["60 фт из книги нет"]}
+{"k":"spell:catnap","b":"xge","p":151}
+{"k":"spell:clairvoyance","b":"phb","p":222}
+{"k":"spell:counterspell","b":"phb","p":228}
+{"k":"spell:daylight","b":"phb","p":230}
+{"k":"spell:dispel-magic","b":"phb","p":234}
+{"k":"spell:enemies-abound","b":"xge","p":155,"w":["состояние frightened только словами"]}
+{"k":"spell:erupting-earth","b":"xge","p":155,"s":["5 фт из книги нет"]}
+{"k":"spell:fear","b":"phb","p":239}
+{"k":"spell:fireball","b":"phb","p":241}
+{"k":"spell:flame-arrows","b":"xge","p":156}
+{"k":"spell:fly","b":"phb","p":243}
+{"k":"spell:gaseous-form","b":"phb","p":244,"w":["состояние stunned только словами","состояние incapacitated только словами"]}
+{"k":"spell:haste","b":"phb","p":250}
+{"k":"spell:hunger-of-hadar","b":"phb","p":251,"s":["30 фт из книги нет"]}
+{"k":"spell:hypnotic-pattern","b":"phb","p":252}
+{"k":"spell:incite-greed","b":"ai","p":76}
+{"k":"spell:intellect-fortress","b":"tce","p":107}
+{"k":"spell:lightning-bolt","b":"phb","p":255}
+{"k":"spell:major-image","b":"phb","p":258}
+{"k":"spell:melfs-minute-meteors","b":"xge","p":161}
+{"k":"spell:phantom-steed","b":"phb","p":265,"s":["10 фт из книги нет"]}
+{"k":"spell:protection-from-energy","b":"phb","p":270}
+{"k":"spell:sending","b":"phb","p":274}
+{"k":"spell:sleet-storm","b":"phb","p":276,"w":["спасбросок con не в данных"]}
+{"k":"spell:slow","b":"phb","p":277}
+{"k":"spell:stinking-cloud","b":"phb","p":278}
+{"k":"spell:thunder-step","b":"xge","p":168}
+{"k":"spell:tidal-wave","b":"xge","p":168}
+{"k":"spell:tongues","b":"phb","p":283}
+{"k":"spell:vampiric-touch","b":"phb","p":285}
+{"k":"spell:wall-of-water","b":"xge","p":170}
+{"k":"spell:water-breathing","b":"phb","p":287}
+{"k":"spell:water-walk","b":"phb","p":287,"s":["60 фт из книги нет"]}
+{"k":"spell:nondetection","b":"phb","p":263}
+{"k":"spell:revivify","b":"phb","p":272}
+{"k":"spell:aura-of-vitality","b":"phb","p":216}
+{"k":"spell:beacon-of-hope","b":"phb","p":217}
+{"k":"spell:speak-with-dead","b":"phb","p":277}
+{"k":"spell:spirit-guardians","b":"phb","p":278}
+{"k":"spell:animate-dead","b":"phb","p":212}
+{"k":"spell:bestow-curse","b":"phb","p":218,"w":["кости 1d8 только словами","урон necro не в данных"]}
+{"k":"spell:fast-friends","b":"ai","p":75}
+{"k":"spell:feign-death","b":"phb","p":240,"w":["состояние poisoned только словами"]}
+{"k":"spell:galders-tower","b":"llk","p":57}
+{"k":"spell:glyph-of-warding","b":"phb","p":245,"s":["10 фт из книги нет"]}
+{"k":"spell:leomunds-tiny-hut","b":"phb","p":255,"w":["область: у нас sphere, в книге H"]}
+{"k":"spell:life-transference","b":"xge","p":160}
+{"k":"spell:magic-circle","b":"phb","p":256,"w":["состояние charmed только словами","состояние frightened только словами","спасбросок cha не в данных","цель должна быть видна: нигде не сказано"]}
+{"k":"spell:remove-curse","b":"phb","p":271}
+{"k":"spell:spirit-shroud","b":"tce","p":108}
+{"k":"spell:summon-fey","b":"tce","p":112}
+{"k":"spell:summon-lesser-demons","b":"xge","p":167}
+{"k":"spell:summon-shadowspawn","b":"tce","p":113}
+{"k":"spell:summon-undead","b":"tce","p":114}
+{"k":"spell:tiny-servant","b":"xge","p":168,"s":["кости 1d4 есть в описании, в книге нет"]}
+{"k":"spell:wall-of-sand","b":"xge","p":170,"s":["1 фт из книги нет"],"w":["состояние blinded только словами"]}
+{"k":"spell:call-lightning","b":"phb","p":220}
+{"k":"spell:conjure-animals","b":"phb","p":225}
+{"k":"spell:create-food-and-water","b":"phb","p":229}
+{"k":"spell:crusaders-mantle","b":"phb","p":230}
+{"k":"spell:elemental-weapon","b":"phb","p":237}
+{"k":"spell:mass-healing-word","b":"phb","p":258}
+{"k":"spell:meld-into-stone","b":"phb","p":259,"w":["кости 6d6 только словами","состояние prone только словами","урон blunt не в данных"]}
+{"k":"spell:motivational-speech","b":"ai","p":77}
+{"k":"spell:plant-growth","b":"phb","p":266,"s":["1 фт из книги нет"]}
+{"k":"spell:wind-wall","b":"phb","p":288}
+{"k":"spell:blinding-smite","b":"phb","p":219,"w":["состояние blinded только словами"]}
+{"k":"spell:conjure-barrage","b":"phb","p":225}
+{"k":"spell:lightning-arrow","b":"phb","p":255}
+{"k":"spell:speak-with-plants","b":"phb","p":277,"w":["состояние restrained только словами"]}
+{"k":"spell:pulse-wave","b":"egw","p":188,"s":["списки классов: у нас sorcerer+wizard, в книге —"]}
+{"k":"spell:banishment","b":"phb","p":217}
+{"k":"spell:blight","b":"phb","p":219}
+{"k":"spell:charm-monster","b":"xge","p":151}
+{"k":"spell:confusion","b":"phb","p":224,"w":["кости 1d10 только словами","кости 1d8 только словами"]}
+{"k":"spell:death-ward","b":"phb","p":230}
+{"k":"spell:dimension-door","b":"phb","p":233,"s":["200 фт из книги нет","300 фт из книги нет","5 фт из книги нет"],"w":["кости 4d6 только словами","урон force не в данных"]}
+{"k":"spell:dominate-beast","b":"phb","p":234}
+{"k":"spell:evards-black-tentacles","b":"phb","p":238}
+{"k":"spell:fire-shield","b":"phb","p":242}
+{"k":"spell:freedom-of-movement","b":"phb","p":244,"w":["состояние grappled только словами"]}
+{"k":"spell:gate-seal","b":"paitm","p":12,"s":["компонент тратится в книге"]}
+{"k":"spell:greater-invisibility","b":"phb","p":246}
+{"k":"spell:hallucinatory-terrain","b":"phb","p":249}
+{"k":"spell:ice-storm","b":"phb","p":252}
+{"k":"spell:polymorph","b":"phb","p":266}
+{"k":"spell:raulothims-psychic-lance","b":"ftd","p":21}
+{"k":"spell:sickening-radiance","b":"xge","p":164,"w":["состояние invisible только словами"]}
+{"k":"spell:spirit-of-death","b":"bmt","p":50}
+{"k":"spell:stoneskin","b":"phb","p":278}
+{"k":"spell:storm-sphere","b":"xge","p":166,"s":["30 фт из книги нет"]}
+{"k":"spell:summon-aberration","b":"tce","p":109}
+{"k":"spell:summon-construct","b":"tce","p":111}
+{"k":"spell:vitriolic-sphere","b":"xge","p":170,"w":["половина урона при успехе: расходится"]}
+{"k":"spell:wall-of-fire","b":"phb","p":285}
+{"k":"spell:watery-sphere","b":"xge","p":170,"w":["состояние prone только словами"]}
+{"k":"spell:arcane-eye","b":"phb","p":214}
+{"k":"spell:compulsion","b":"phb","p":224,"w":["состояние charmed только словами"]}
+{"k":"spell:control-water","b":"phb","p":227,"s":["50 фт из книги нет","5 фт из книги нет"],"w":["25 фт только словами"]}
+{"k":"spell:stone-shape","b":"phb","p":278}
+{"k":"spell:conjure-minor-elementals","b":"phb","p":226,"w":["цель должна быть видна: нигде не сказано"]}
+{"k":"spell:divination","b":"phb","p":234}
+{"k":"spell:elemental-bane","b":"xge","p":155,"w":["30 фт только словами"]}
+{"k":"spell:fabricate","b":"phb","p":239}
+{"k":"spell:galders-speedy-courier","b":"llk","p":57}
+{"k":"spell:leomunds-secret-chest","b":"phb","p":254}
+{"k":"spell:locate-creature","b":"phb","p":256,"w":["30 фт только словами"]}
+{"k":"spell:mordenkainens-faithful-hound","b":"phb","p":261,"w":["100 фт только словами","состояние invisible только словами"]}
+{"k":"spell:mordenkainens-private-sanctum","b":"phb","p":262,"s":["200 фт из книги нет"]}
+{"k":"spell:otilukes-resilient-sphere","b":"phb","p":264}
+{"k":"spell:phantasmal-killer","b":"phb","p":265}
+{"k":"spell:summon-elemental","b":"tce","p":111}
+{"k":"spell:summon-greater-demon","b":"xge","p":166}
+{"k":"spell:aura-of-life","b":"phb","p":216}
+{"k":"spell:aura-of-purity","b":"phb","p":216,"w":["состояние poisoned только словами"]}
+{"k":"spell:grasping-vine","b":"phb","p":246}
+{"k":"spell:guardian-of-faith","b":"phb","p":246,"w":["цель должна быть видна: нигде не сказано"]}
+{"k":"spell:staggering-smite","b":"phb","p":278}
+{"k":"spell:shadow-of-moil","b":"xge","p":164}
+{"k":"spell:find-greater-steed","b":"xge","p":156}
+{"k":"spell:conjure-woodland-beings","b":"phb","p":226,"w":["цель должна быть видна: нигде не сказано"]}
+{"k":"spell:guardian-of-nature","b":"xge","p":157}
+{"k":"spell:giant-insect","b":"phb","p":245}
+{"k":"spell:gravity-sinkhole","b":"egw","p":187,"s":["списки классов: у нас sorcerer+wizard, в книге —"],"w":["цель должна быть видна: нигде не сказано"]}
+{"k":"spell:animate-objects","b":"phb","p":213,"s":["500 фт из книги нет"],"w":["кости 1d4 только словами","кости 1d8 только словами","кости 2d6 только словами","кости 2d10 только словами","кости 2d12 только словами","30 фт только словами","урон blunt не в данных","урон pierce не в данных","урон slash не в данных"]}
+{"k":"spell:bigbys-hand","b":"phb","p":218}
+{"k":"spell:cloudkill","b":"phb","p":222}
+{"k":"spell:cone-of-cold","b":"phb","p":224}
+{"k":"spell:control-winds","b":"xge","p":152,"s":["10 фт из книги нет"],"w":["состояние prone только словами","половина урона при успехе: расходится"]}
+{"k":"spell:creation","b":"phb","p":229,"s":["усиления старшим кругом нет"]}
+{"k":"spell:dominate-person","b":"phb","p":235}
+{"k":"spell:enervation","b":"xge","p":155}
+{"k":"spell:far-step","b":"xge","p":155}
+{"k":"spell:greater-restoration","b":"phb","p":246,"w":["состояние exhaustion только словами"]}
+{"k":"spell:hold-monster","b":"phb","p":251}
+{"k":"spell:immolation","b":"xge","p":158}
+{"k":"spell:insect-plague","b":"phb","p":254}
+{"k":"spell:mislead","b":"phb","p":260,"w":["состояние blinded только словами","состояние deafened только словами"]}
+{"k":"spell:rarys-telepathic-bond","b":"phb","p":270}
+{"k":"spell:seeming","b":"phb","p":274,"s":["1 фт из книги нет"]}
+{"k":"spell:skill-empowerment","b":"xge","p":165}
+{"k":"spell:summon-draconic-spirit","b":"ftd","p":21,"w":["спасбросок dex не в данных"]}
+{"k":"spell:synaptic-static","b":"xge","p":167}
+{"k":"spell:telekinesis","b":"phb","p":280,"w":["состояние restrained только словами"]}
+{"k":"spell:teleportation-circle","b":"phb","p":282}
+{"k":"spell:wall-of-force","b":"phb","p":285}
+{"k":"spell:wall-of-light","b":"xge","p":170,"s":["0 фт из книги нет"]}
+{"k":"spell:wall-of-stone","b":"phb","p":287,"w":["спасбросок dex не в данных"]}
+{"k":"spell:antilife-shell","b":"phb","p":213}
+{"k":"spell:circle-of-power","b":"phb","p":221}
+{"k":"spell:conjure-elemental","b":"phb","p":225}
+{"k":"spell:flame-strike","b":"phb","p":242}
+{"k":"spell:legend-lore","b":"phb","p":254}
+{"k":"spell:passwall","b":"phb","p":264}
+{"k":"spell:contact-other-plane","b":"phb","p":226,"w":["кости 6d6 только словами","спасбросок int не в данных","урон psy не в данных"]}
+{"k":"spell:create-spelljamming-helm","b":"aag","p":22}
+{"k":"spell:danse-macabre","b":"xge","p":153}
+{"k":"spell:dawn","b":"xge","p":153}
+{"k":"spell:dream","b":"phb","p":236,"s":["дальность: у нас self, в книге special"],"w":["кости 3d6 только словами","спасбросок wis не в данных","урон psy не в данных"]}
+{"k":"spell:geas","b":"phb","p":244,"w":["кости 5d10 только словами","урон psy не в данных"]}
+{"k":"spell:infernal-calling","b":"xge","p":158}
+{"k":"spell:modify-memory","b":"phb","p":261}
+{"k":"spell:negative-energy-flood","b":"xge","p":163,"w":["временные хиты"]}
+{"k":"spell:planar-binding","b":"phb","p":265}
+{"k":"spell:scrying","b":"phb","p":273,"w":["состояние invisible только словами"]}
+{"k":"spell:steel-wind-strike","b":"xge","p":166}
+{"k":"spell:transmute-rock","b":"xge","p":169,"s":["10 фт из книги нет"],"w":["Сл 20 только словами","половина урона при успехе: расходится"]}
+{"k":"spell:commune","b":"phb","p":223}
+{"k":"spell:commune-with-nature","b":"phb","p":224}
+{"k":"spell:contagion","b":"phb","p":227,"w":["состояние blinded только словами","состояние stunned только словами","спасбросок wis не в данных","спасбросок str не в данных","спасбросок int не в данных","спасбросок dex не в данных"]}
+{"k":"spell:destructive-wave","b":"phb","p":231}
+{"k":"spell:dispel-evil-and-good","b":"phb","p":233,"w":["состояние charmed только словами","состояние frightened только словами","спасбросок cha не в данных","бросок атаки заклинанием не в данных"]}
+{"k":"spell:hallow","b":"phb","p":249,"w":["состояние charmed только словами","состояние frightened только словами"]}
+{"k":"spell:holy-weapon","b":"xge","p":157,"w":["состояние blinded только словами"]}
+{"k":"spell:mass-cure-wounds","b":"phb","p":258}
+{"k":"spell:raise-dead","b":"phb","p":270}
+{"k":"spell:summon-celestial","b":"tce","p":110}
+{"k":"spell:tree-stride","b":"phb","p":283}
+{"k":"spell:banishing-smite","b":"phb","p":216,"w":["состояние incapacitated только словами"]}
+{"k":"spell:conjure-volley","b":"phb","p":226}
+{"k":"spell:swift-quiver","b":"phb","p":279}
+{"k":"spell:wrath-of-nature","b":"xge","p":171,"w":["состояние restrained только словами","состояние prone только словами"]}
+{"k":"spell:awaken","b":"phb","p":216,"w":["состояние charmed только словами"]}
+{"k":"spell:reincarnate","b":"phb","p":271}
+{"k":"spell:maelstrom","b":"xge","p":160,"w":["область: у нас sphere, в книге R"]}
+{"k":"spell:arcane-gate","b":"phb","p":214}
+{"k":"spell:chain-lightning","b":"phb","p":221}
+{"k":"spell:circle-of-death","b":"phb","p":221}
+{"k":"spell:disintegrate","b":"phb","p":233,"w":["10 фт только словами"]}
+{"k":"spell:eyebite","b":"phb","p":238}
+{"k":"spell:fizbans-platinum-shield","b":"ftd","p":20}
+{"k":"spell:flesh-to-stone","b":"phb","p":243,"w":["состояние petrified только словами"]}
+{"k":"spell:globe-of-invulnerability","b":"phb","p":245,"s":["компонент тратится в книге"]}
+{"k":"spell:investiture-of-flame","b":"xge","p":159,"s":["30 фт из книги нет"]}
+{"k":"spell:investiture-of-ice","b":"xge","p":159}
+{"k":"spell:investiture-of-stone","b":"xge","p":159,"w":["состояние prone только словами","состояние stunned только словами"]}
+{"k":"spell:investiture-of-wind","b":"xge","p":160}
+{"k":"spell:mass-suggestion","b":"phb","p":258,"w":["состояние charmed только словами"]}
+{"k":"spell:mental-prison","b":"xge","p":161,"w":["состояние charmed только словами"]}
+{"k":"spell:move-earth","b":"phb","p":263,"s":["20 фт из книги нет"]}
+{"k":"spell:otilukes-freezing-sphere","b":"phb","p":263,"s":["40 фт из книги нет"]}
+{"k":"spell:scatter","b":"xge","p":164}
+{"k":"spell:sunbeam","b":"phb","p":279}
+{"k":"spell:tashas-otherworldly-guise","b":"tce","p":116}
+{"k":"spell:true-seeing","b":"phb","p":284}
+{"k":"spell:contingency","b":"phb","p":227}
+{"k":"spell:create-homunculus","b":"xge","p":152}
+{"k":"spell:create-undead","b":"phb","p":229,"s":["120 фт из книги нет"]}
+{"k":"spell:drawmijs-instant-summons","b":"phb","p":235}
+{"k":"spell:guards-and-wards","b":"phb","p":248,"s":["50 фт из книги нет","5 фт из книги нет","20 фт из книги нет"]}
+{"k":"spell:magic-jar","b":"phb","p":257}
+{"k":"spell:ottos-irresistible-dance","b":"phb","p":264,"w":["состояние charmed только словами","спасбросок wis не в данных"]}
+{"k":"spell:programmed-illusion","b":"phb","p":269}
+{"k":"spell:soul-cage","b":"xge","p":165,"w":["кости 2d8 только словами"]}
+{"k":"spell:summon-fiend","b":"tce","p":112}
+{"k":"spell:tensers-transformation","b":"xge","p":168,"w":["состояние exhaustion только словами"]}
+{"k":"spell:wall-of-ice","b":"phb","p":285}
+{"k":"spell:blade-barrier","b":"phb","p":218}
+{"k":"spell:find-the-path","b":"phb","p":240}
+{"k":"spell:forbiddance","b":"phb","p":243}
+{"k":"spell:harm","b":"phb","p":249,"w":["цель должна быть видна: нигде не сказано"]}
+{"k":"spell:heal","b":"phb","p":250}
+{"k":"spell:heroes-feast","b":"phb","p":250}
+{"k":"spell:planar-ally","b":"phb","p":265}
+{"k":"spell:word-of-recall","b":"phb","p":289}
+{"k":"spell:conjure-fey","b":"phb","p":226}
+{"k":"spell:wall-of-thorns","b":"phb","p":287}
+{"k":"spell:transport-via-plants","b":"phb","p":283}
+{"k":"spell:wind-walk","b":"phb","p":288,"w":["60 фт только словами","состояние incapacitated только словами"]}
+{"k":"spell:bones-of-the-earth","b":"xge","p":150,"w":["10 фт только словами","состояние restrained только словами"]}
+{"k":"spell:druid-grove","b":"xge","p":154,"s":["5 фт из книги нет","компонент тратится в книге"]}
+{"k":"spell:primordial-ward","b":"xge","p":163}
+{"k":"spell:crown-of-stars","b":"xge","p":152}
+{"k":"spell:delayed-blast-fireball","b":"phb","p":230}
+{"k":"spell:draconic-transformation","b":"ftd","p":19,"w":["состояние blinded только словами","состояние invisible только словами"]}
+{"k":"spell:dream-of-the-blue-veil","b":"tce","p":106,"w":["состояние unconscious только словами"]}
+{"k":"spell:etherealness","b":"phb","p":238,"s":["10 фт из книги нет"],"w":["урон force не в данных"]}
+{"k":"spell:finger-of-death","b":"phb","p":241}
+{"k":"spell:fire-storm","b":"phb","p":242}
+{"k":"spell:plane-shift","b":"phb","p":266}
+{"k":"spell:power-word-pain","b":"xge","p":163,"w":["состояние charmed только словами"]}
+{"k":"spell:prismatic-spray","b":"phb","p":267,"w":["кости 1d8 только словами","состояние restrained только словами","состояние petrified только словами","состояние blinded только словами","спасбросок con не в данных","спасбросок wis не в данных"]}
+{"k":"spell:reverse-gravity","b":"phb","p":272}
+{"k":"spell:teleport","b":"phb","p":281,"w":["кости 1d10 только словами","кости 1d8 только словами","кости 3d10 только словами","урон force не в данных"]}
+{"k":"spell:whirlwind","b":"xge","p":171,"s":["5 фт из книги нет"],"w":["кости 3d6 только словами"]}
+{"k":"spell:create-magen","b":"idrotf","p":318}
+{"k":"spell:forcecage","b":"phb","p":243,"w":["спасбросок cha не в данных"]}
+{"k":"spell:mirage-arcane","b":"phb","p":260}
+{"k":"spell:mordenkainens-magnificent-mansion","b":"phb","p":261,"s":["10 фт из книги нет","30 фт из книги нет"]}
+{"k":"spell:mordenkainens-sword","b":"phb","p":262}
+{"k":"spell:project-image","b":"phb","p":270,"w":["состояние blinded только словами","состояние deafened только словами"]}
+{"k":"spell:sequester","b":"phb","p":274,"w":["состояние invisible только словами"]}
+{"k":"spell:simulacrum","b":"phb","p":276}
+{"k":"spell:symbol","b":"phb","p":280,"s":["30 фт из книги нет"],"w":["кости 10d10 только словами","состояние frightened только словами","состояние incapacitated только словами","состояние unconscious только словами","состояние stunned только словами","спасбросок con не в данных","спасбросок wis не в данных","спасбросок cha не в данных","спасбросок int не в данных","урон necro не в данных","спасбросок con+wis+cha+int не в данных"]}
+{"k":"spell:conjure-celestial","b":"phb","p":225}
+{"k":"spell:divine-word","b":"phb","p":234}
+{"k":"spell:regenerate","b":"phb","p":271}
+{"k":"spell:resurrection","b":"phb","p":272}
+{"k":"spell:temple-of-the-gods","b":"xge","p":167}
+{"k":"spell:abi-dalzims-horrid-wilting","b":"xge","p":150}
+{"k":"spell:demiplane","b":"phb","p":231}
+{"k":"spell:dominate-monster","b":"phb","p":235}
+{"k":"spell:earthquake","b":"phb","p":236,"w":["кости 1d6 только словами","кости 1d10 только словами","кости 5d6 только словами","10 фт только словами","Сл 20 только словами","спасбросок con не в данных","урон blunt не в данных","половина урона при успехе: расходится","область: у нас cylinder, в книге R"]}
+{"k":"spell:incendiary-cloud","b":"phb","p":253}
+{"k":"spell:power-word-stun","b":"phb","p":267,"w":["спасбросок con не в данных"]}
+{"k":"spell:sunburst","b":"phb","p":279}
+{"k":"spell:antimagic-field","b":"phb","p":213}
+{"k":"spell:antipathy-sympathy","b":"phb","p":214,"s":["200 фт из книги нет"],"w":["состояние frightened только словами"]}
+{"k":"spell:clone","b":"phb","p":222}
+{"k":"spell:control-weather","b":"phb","p":228,"w":["кости 1d4 только словами"]}
+{"k":"spell:feeblemind","b":"phb","p":239,"w":["цель должна быть видна: нигде не сказано"]}
+{"k":"spell:illusory-dragon","b":"xge","p":157}
+{"k":"spell:maddening-darkness","b":"xge","p":160}
+{"k":"spell:maze","b":"phb","p":258,"w":["цель должна быть видна: нигде не сказано"]}
+{"k":"spell:mighty-fortress","b":"xge","p":161,"s":["20 фт из книги нет","80 фт из книги нет","10 фт из книги нет","50 фт из книги нет"],"w":["30 фт только словами"]}
+{"k":"spell:mind-blank","b":"phb","p":259}
+{"k":"spell:telepathy","b":"phb","p":281}
+{"k":"spell:holy-aura","b":"phb","p":251,"w":["состояние blinded только словами"]}
+{"k":"spell:glibness","b":"phb","p":245}
+{"k":"spell:tsunami","b":"phb","p":284,"s":["0 фт из книги нет"],"w":["кости 5d10 только словами","кости 1d10 только словами"]}
+{"k":"spell:animal-shapes","b":"phb","p":212,"s":["состояние unconscious из книги нет"]}
+{"k":"spell:blade-of-disaster","b":"tce","p":106,"s":["3 фт из книги нет","5 фт из книги нет"],"w":["кости 8d12 только словами"]}
+{"k":"spell:gate","b":"phb","p":244}
+{"k":"spell:mass-polymorph","b":"xge","p":160,"w":["временные хиты"]}
+{"k":"spell:meteor-swarm","b":"phb","p":259}
+{"k":"spell:power-word-kill","b":"phb","p":266}
+{"k":"spell:psychic-scream","b":"xge","p":163}
+{"k":"spell:time-stop","b":"phb","p":283,"w":["кости 1d4 только словами"]}
+{"k":"spell:wish","b":"phb","p":288,"s":["300 фт из книги нет"],"w":["кости 1d10 только словами","кости 2d4 только словами","урон necro не в данных"]}
+{"k":"spell:astral-projection","b":"phb","p":215,"s":["списки классов: у нас cleric+warlock+wizard, в книге cleric+warlock+wizard+monk"],"w":["состояние unconscious только словами"]}
+{"k":"spell:foresight","b":"phb","p":244}
+{"k":"spell:imprisonment","b":"phb","p":252,"w":["состояние restrained только словами"]}
+{"k":"spell:invulnerability","b":"xge","p":160}
+{"k":"spell:prismatic-wall","b":"phb","p":267,"s":["100 фт из книги нет","20 фт из книги нет"],"w":["кости 10d6 только словами","90 фт только словами","30 фт только словами","состояние blinded только словами","состояние restrained только словами","состояние petrified только словами","спасбросок con не в данных","спасбросок dex не в данных","спасбросок wis не в данных","урон acid не в данных","урон cold не в данных","урон fire не в данных","урон force не в данных","урон elec не в данных","урон poi не в данных","спасбросок con+dex+wis не в данных"]}
+{"k":"spell:shapechange","b":"phb","p":274,"w":["состояние unconscious только словами"]}
+{"k":"spell:true-polymorph","b":"phb","p":283,"w":["состояние unconscious только словами"]}
+{"k":"spell:weird","b":"phb","p":288}
+{"k":"spell:mass-heal","b":"phb","p":258}
+{"k":"spell:power-word-heal","b":"phb","p":266}
+{"k":"spell:true-resurrection","b":"phb","p":284,"s":["10 фт из книги нет"]}
+{"k":"spell:storm-of-vengeance","b":"phb","p":279}
