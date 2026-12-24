@@ -1,5 +1,5 @@
 // «Броски» призванного и дрейк с эхом на стенде (тред «Доделать призванных: броски, дрейк и эхо», 2026-12-13).
-//  — следопыт Наездник на дрейке (?hero=drake): у дрейка вкладка «Броски», шесть спасбросков и шесть проверок с полными
+//  — следопыт Наездник на дрейке (?hero=drake): «Броски» дрейка открывают левую шторку на нём (показ 2026-12-24), шесть спасбросков и шесть проверок с полными
 //    названиями помещаются на четырёх телефонах без прокрутки; спасбросок катится в лоток и пишет итог;
 //    у волка Восприятие «на нюх» и «на слух» с преимуществом;
 //  — воин Рыцарь эха 18 уровня (?hero=echo): два эха, «Броски» только со спасбросками, «создание умения» в «Сведениях».
@@ -31,7 +31,8 @@ async function openSum(page, hero, name, mode = 'roll') {
   if (await tab.count()) await tab.first().click();
   await page.locator('.sm2-head', { hasText: name }).waitFor();
   await page.locator(`.sm2-foot [data-mode="${mode}"]`).click();
-  await page.waitForSelector('.drawer-layer.is-open');
+  // у дрейка своя сторона левой шторки, у остальных окно
+  await page.waitForSelector(hero === 'drake' && name === 'Дрейк' && mode === 'roll' ? '.drake-rolls' : '.drawer-layer.is-open');
 }
 
 /** Шторка целиком на экране: ничего не вылезает вбок, кнопки не обрезаны. @param {import('playwright').Page} page */
@@ -39,7 +40,7 @@ const drawerBad = (page) => page.evaluate(() => {
   /** @type {string[]} */
   const bad = [];
   // у плитки броска зона нажатия шире самой плитки (::after), поэтому мерим её подпись
-  for (const e of document.querySelectorAll('.drawer .side-r-t, .drawer .mode-sw-b')) {
+  for (const e of document.querySelectorAll('.drawer .side-r-t, .drawer .mode-sw-b, .drake-rolls .side-r-t, .drake-rolls .mode-sw-b, .drake-whose .mode-sw-b')) {
     const r = e.getBoundingClientRect();
     if (r.right > innerWidth + 0.5 || r.left < -0.5) bad.push('за краем: ' + e.textContent);
     const box = e.closest('.side-r')?.getBoundingClientRect();
@@ -56,16 +57,17 @@ for (const phone of PHONES) {
     const errors = watchErrors(page);
     await openSum(page, 'drake', 'Дрейк');
     assert.deepEqual(await page.locator('.sm2-foot button').allTextContents(), ['Броски›', 'Состояния›', 'О существе›']);
-    await page.waitForSelector('.drawer .side-r[data-save="dex"]');
-    assert.equal(await page.locator('.drawer .side-r[data-save]').count(), 6);
-    assert.equal(await page.locator('.drawer .side-r.is-check').count(), 6);
-    assert.match((await page.locator('.drawer .side-r[data-save="con"]').innerText()).replace(/\u00ad/g, ''), /Телосложение/);
+    await page.waitForSelector('.drake-rolls .side-r[data-save="dex"]');
+    await page.waitForTimeout(500); // шторка доехала
+    assert.equal(await page.locator('.drake-rolls .side-r[data-save]').count(), 6);
+    assert.equal(await page.locator('.drake-rolls .side-r.is-check').count(), 6);
+    assert.match((await page.locator('.drake-rolls .side-r[data-save="con"]').innerText()).replace(/\u00ad/g, ''), /Телосложение/);
     assert.deepEqual(await drawerBad(page), []);
     await page.screenshot({ path: join(OUT_DIR, `summon-rolls-${phone.file}.png`) });
     // спасбросок Ловкости: итог словами (лоток в этих проверках выключен, его проверка ниже)
-    await page.locator('.drawer .side-r[data-save="dex"]').click();
-    await page.waitForSelector('.drawer .sm-note');
-    assert.match(await page.locator('.drawer .sm-note').innerText(), /Спасбросок Ловкости: \d+/);
+    await page.locator('.drake-rolls .side-r[data-save="dex"]').click();
+    await page.waitForSelector('.drake-rolls .sm-note');
+    assert.match(await page.locator('.drake-rolls .sm-note').innerText(), /Спасбросок Ловкости: \d+/);
     // волк: Восприятие на нюх с преимуществом
     await openSum(page, 'drake', 'Волк');
     const nose = page.locator('.drawer .side-r[data-sense="smell"]');
@@ -85,7 +87,7 @@ test('спасбросок призванного катится кубиком 
   const page = await ctx.newPage();
   const errors = watchErrors(page);
   await openSum(page, 'drake', 'Дрейк');
-  await page.locator('.drawer .side-r[data-save="wis"]').click();
+  await page.locator('.drake-rolls .side-r[data-save="wis"]').click();
   await page.locator('.r2-layer.is-open').waitFor();
   await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY?.dice?.length === 1, null, { timeout: 8000 });
   await page.waitForTimeout(2500);

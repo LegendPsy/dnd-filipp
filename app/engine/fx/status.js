@@ -62,6 +62,7 @@ export const ANSWER = {
   'ill.on': { how: 'number' },
   'ill.off': { how: 'number' },
   'soul.name': { how: 'number' },
+  'drake.name': { how: 'number' },
   exh: { how: 'number', later: true },
   rest: { how: 'number' },
   level: { how: 'number', later: true },
