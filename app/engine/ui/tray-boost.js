@@ -13,7 +13,7 @@ import { upLine } from './up-line.js';
 import { play } from '../core/journal.js';
 import { derive } from '../core/derive.js';
 import { rollInfo } from '../core/rolls.js';
-import { AFTER_ROLL, offers } from '../core/offers.js';
+import { AFTER_ROLL, foeSaid, offers } from '../core/offers.js';
 import { actText } from '../../texts/ru/describe.js';
 import { ruleTips } from '../../texts/ru/rules.js';
 import { el } from './tabs/parts.js';
@@ -160,10 +160,20 @@ export function boostModel(rules, spec) {
   const sh = derive(hero, rules);
   const info = rollInfo(sh, q);
   // Везунчик до броска (ещё к20) и Знамение тоже меняют бросок: без них в подписи Везунчик в лотке не предлагался до броска
-  const sig = (/** @type {any} */ i) => `${i.adv}|${i.dice.map((/** @type {any} */ d) => d.f).sort().join(',')}|${i.min}|${i.mod}|${i.luck ? 1 : 0}|${i.fate ? 1 : 0}`;
+  // слово мастера и вдохновение считаются вместе с умениями (как ядро, ctx.d20): преимущество уже есть — второе ничего
+  // не даст, а потратится (Алексей 2026-12-24: «не было двойного преимущества»)
+  const patch = Object.assign({}, ...spec.on.map((x) => x.patch || {}));
+  const said = spec.adv ?? spec.cmd.adv ?? 0;
+  // отмеченная цель (опутана, лежит, «Огонь фей») меняет бросок так же, как умение
+  const foeBy = q.kind === 'attack' ? foeSaid(hero, rules, q.attack, spec.cmd.foe) : [];
+  const effOf = (/** @type {any} */ i, insp = !!(patch.insp || spec.cmd.insp)) => {
+    const up = (i.why.adv.length > 0 && i.why.noadv.length === 0) || said > 0 || insp || foeBy.some((x) => x.d > 0);
+    const down = i.why.dis.length > 0 || said < 0 || foeBy.some((x) => x.d < 0);
+    return up === down ? 0 : up ? 1 : -1;
+  };
+  const sig = (/** @type {any} */ i) => `${effOf(i)}|${i.dice.map((/** @type {any} */ d) => d.f).sort().join(',')}|${i.min}|${i.mod}|${i.luck ? 1 : 0}|${i.fate ? 1 : 0}`;
   const s0 = sig(info);
   const onKeys = new Set(spec.on.map((x) => x.key));
-  const patch = Object.assign({}, ...spec.on.map((x) => x.patch || {}));
   // «Применить» — это умение, а потом сам бросок заново: если после умения бросок уже не сделать (в свой ход действие ушло
   // на заклинание, а бросок — атака действием), предлагать нечего. Ответ «нужно уточнить» (цель, вид) отказом не считается.
   const stillRolls = (/** @type {any} */ j1) => {
@@ -178,7 +188,7 @@ export function boostModel(rules, spec) {
   // вдохновение по книге: преимущество к атаке, спасброску или проверке (по правилу мастера — переброс после броска)
   const inspAny = !!sh.inspReroll;
   // инициатива — проверка Ловкости, спасбросок от смерти — спасбросок: вдохновение к ним тоже (раньше лоток их пропускал)
-  if (!inspAny && (sh.insp ?? 0) > 0 && ['check', 'skill', 'save', 'attack', 'init', 'death', 'conc'].includes(q.kind) && !spec.cmd.insp && !patch.insp) {
+  if (!inspAny && (sh.insp ?? 0) > 0 && ['check', 'skill', 'save', 'attack', 'init', 'death', 'conc'].includes(q.kind) && !spec.cmd.insp && !patch.insp && effOf(info, true) !== effOf(info)) {
     items.push({ key: 'insp', n: 'Вдохновение', what: 'преимущество', left: String(sh.insp), cost: ['вдохновение'], text: ruleTips.insp.f || ruleTips.insp.s, patch: { insp: true } });
   }
 
@@ -365,12 +375,10 @@ export function boostModel(rules, spec) {
   const afterL = after.filter((x) => !items.some((it) => x === it.n || x.startsWith(it.n + ' (')));
   // каким на самом деле пойдёт бросок: слово мастера вместе с умениями (как ядро, ctx.d20): есть и то и другое — обычный.
   // Переключатель «Мастер сказал» горит по нему (Алексей 2026-12-14: «включил Поток хаоса, а на преимущество не переключилось»).
-  const adv = spec.adv ?? spec.cmd.adv ?? 0;
-  const advAny = (info.why.adv.length > 0 && info.why.noadv.length === 0) || adv > 0 || !!patch.insp;
-  const disAny = info.why.dis.length > 0 || adv < 0;
-  const eff = advAny && disAny ? 0 : advAny ? 1 : disAny ? -1 : 0;
+  const adv = said;
+  const eff = effOf(info);
   const src = eff > 0 ? info.why.adv : eff < 0 ? info.why.dis : [];
-  const by = [...new Set([...src.map((/** @type {any} */ x) => x.src?.n).filter(Boolean), ...(eff > 0 && patch.insp ? ['Вдохновение'] : [])])];
+  const by = [...new Set([...src.map((/** @type {any} */ x) => x.src?.n).filter(Boolean), ...(eff > 0 && patch.insp ? ['Вдохновение'] : []), ...foeBy.filter((x) => x.d === eff).map((x) => x.n)])];
   // своё, включённое заранее «на следующий бросок» (Поток хаоса из левой шторки; не то, что применено в самом лотке):
   // другой режим в лотке его снимает
   const armedOwn = (spec.base.hero.state?.act || []).filter((/** @type {any} */ a) => a.src !== 'other' && (a.left === 'roll' || rules.acts?.get?.(a.id)?.a?.eff?.once));

@@ -12,7 +12,7 @@
 
 import * as D from '../format/dict.js';
 import { Ctx, Refuse } from './ctx.js';
-import { cast, use, anyRollOk } from './actions.js';
+import { foeSides, cast, use, anyRollOk } from './actions.js';
 import { lessAlone } from './life.js';
 import { rulesOf } from './apply.js';
 import { whenFits, guessed, triggersOf, rowCtx, fitIf, condsText, foeMods, throwRow } from './when.js';
@@ -271,6 +271,17 @@ export function offers(hero, ev, rulesIn) {
   for (let i = list.length - 1; i >= 0; i--) {
     const by = rules.acts.get(list[i].id)?.a?.needs;
     if (by && !list.some((x) => x.id === by && x.can)) list.splice(i, 1);
+  }
+
+  // на к20 атаки выпала единица: это промах при любых прибавках. К месту только то, что меняет сам к20 (Везунчик), а после
+  // промаха ещё переброс и «промах стал попаданием»; кости к итогу пропали бы зря
+  if (evRoll?.kind === 'attack' && evRoll.fumble && (ev.t === 'attack' || ev.t === 'miss')) {
+    for (let i = list.length - 1; i >= 0; i--) {
+      const o = list[i];
+      const raw = o.kind === 'act' ? rules.acts.get(o.id)?.a : undefined;
+      const adds = o.kind === 'spend' || raw?.hook === 'add-to-roll' || (ev.t === 'attack' && raw?.hook !== 'lucky');
+      if (adds && !o.auto) list.splice(i, 1);
+    }
   }
 
   const rank = (/** @type {Offer} */ o) => (!o.can ? 2 : o.auto ? 1 : 0);
@@ -541,4 +552,13 @@ export function selfCare(hero, kind, rulesIn) {
     list.push(o);
   }
   return list;
+}
+
+/**
+ * Что даёт броску атаки отмеченная цель, без самого броска: окну, чтобы не предлагать второе преимущество.
+ * @param {any} hero @param {any} rules @param {any} row @param {string|undefined} foe @returns {Array<{d: number, n: string}>}
+ */
+export function foeSaid(hero, rules, row, foe) {
+  if (!foe || !row || !foesOf(hero.state).some((/** @type {any} */ x) => x.id === foe)) return [];
+  return foeSides(new Ctx(structuredClone(hero), rules, { src: () => 0 }), row, foe).advBy;
 }

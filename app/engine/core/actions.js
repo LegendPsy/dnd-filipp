@@ -2722,7 +2722,7 @@ function bodyRecharge(c, row) {
  * @param {Ctx} c @param {any} row @param {string} foe
  * @returns {{adv: number[], advBy: Array<{d: number, n: string}>, q: any, used: any[]}} used — одноразовое, гаснет с этой атакой
  */
-function foeSides(c, row, foe) {
+export function foeSides(c, row, foe) {
   const { st } = c;
   const sh = c.sheet();
   /** @type {number[]} */

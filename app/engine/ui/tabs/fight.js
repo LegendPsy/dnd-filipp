@@ -2577,13 +2577,16 @@ function hitResult(ctx, flow, a, base, roll, afterMiss) {
   else if (!win) flow.append(el('p', 'ft-note', 'Назовите число мастеру. Что он скажет?'));
   let preHere = false;
   // к броску атаки, пока итог не объявлен (Направляемый удар, Точная атака, Убийца врагов)
-  if (roll && !roll.fumble) {
+  // единица на к20: ядро оставляет только то, что меняет сам к20 (Везунчик)
+  let trayMiss = false;
+  if (roll) {
     const ev = { t: 'attack', with: base.with, roll: roll.id, ...(pickedFoe(ctx) ? { foe: pickedFoe(ctx) } : {}) };
     const pre = offers(ctx.hero, ev, ctx.rules).list.filter((/** @type {any} */ o) => !o.auto);
     // лоток открыт с этим броском — предложения в нём, до «Попал / Мимо»; закрыли — больше ничего
     // (Алексей 2026-12-19: «когда уже закрылся лоток с кубом, уже не надо больше ничего»)
     const inTray = pre.length > 0 && !!ctx.trayMore?.(roll.id, () => attackItems(ctx, ev));
     preHere = pre.length > 0 && !inTray;
+    trayMiss = !!roll.fumble && inTray;
     if (preHere) offersBlock(ctx, flow, { list: pre, title: 'До ответа мастера можно' }, (n) => {
       hitResult(ctx, flow, a, base, logOf(ctx, roll.id));
       flow.prepend(el('p', 'ft-note', n));
@@ -2656,7 +2659,8 @@ function hitResult(ctx, flow, a, base, roll, afterMiss) {
   // «Попал / Мимо» прямо в лотке (Алексей 2026-12-18, вариант В: «если там ещё будут броски костей, смысла закрывать
   // нету»). Есть что сделать до ответа мастера (Направляемый удар…) или 1 на кубике — лоток уходит, решают в шторке
   const hitB = /** @type {HTMLButtonElement|null} */ (row.querySelector('.go:not(.go-soft)'));
-  if (hitB && !preHere) ctx.trayAsk?.([{ n: 'Попал', main: true, go: () => hitB.click() }, { n: 'Мимо', go: () => miss.click() }]);
+  if (trayMiss) ctx.trayAsk?.([{ n: 'Мимо', main: true, go: () => miss.click() }]);
+  else if (hitB && !preHere) ctx.trayAsk?.([{ n: 'Попал', main: true, go: () => hitB.click() }, { n: 'Мимо', go: () => miss.click() }]);
 }
 
 /**
@@ -2960,13 +2964,13 @@ function raysStep(ctx, flow, base, n, rolls, surge, was, blow) {
   useMark(flow, true, 0);
   /** К лучу, пока мастер не ответил (Везунчик после броска, Направляемый удар): в лотке «Можно ещё». @param {any} roll @param {string} [foe] */
   const more = (roll, foe) => {
-    if (roll && !roll.fumble) ctx.trayMore?.(roll.id, () => attackItems(ctx, { t: 'attack', with: base.with, roll: roll.id, ...(foe ? { foe } : {}) }));
+    if (roll && !roll.crit) ctx.trayMore?.(roll.id, () => attackItems(ctx, { t: 'attack', with: base.with, roll: roll.id, ...(foe ? { foe } : {}) }));
   };
   // все сразу: лоток держит все лучи — к каждому свои пункты, с номером луча
   if (list.length > 1) {
     const foe = pickedFoe(ctx);
-    const first = list.find((x) => x && !x.fumble);
-    if (first) ctx.trayMore?.(first.id, () => list.flatMap((x, i) => (!x || x.fumble ? [] : attackItems(ctx, { t: 'attack', with: base.with, roll: x.id, ...(foe ? { foe } : {}) })
+    const first = list.find((x) => x && !x.crit);
+    if (first) ctx.trayMore?.(first.id, () => list.flatMap((x, i) => (!x || x.crit ? [] : attackItems(ctx, { t: 'attack', with: base.with, roll: x.id, ...(foe ? { foe } : {}) })
       .map((it) => ({ ...it, key: `${it.key}@${i + 1}`, same: it.n, n: `${it.n} · ${blow ? 'атака' : 'луч'} ${i + 1}`, way: `${blow ? 'атака' : 'луч'} ${i + 1}: ${x.total}` })))));
   }
   /** Ответ мастера по лучам: номер → попал; ещё не сказали — номера нет. @type {Map<number, boolean>} */

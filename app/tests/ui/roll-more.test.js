@@ -148,3 +148,40 @@ test('окно броска: Везунчик к трём лучам — у ка
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
   await ctx.close();
 });
+
+test('окно броска: на к20 атаки единица — Везунчик всё равно предлагается, после него снова спрашивают «попал / мимо»', async () => {
+  const h = /** @type {any} */ (structuredClone(SORC5));
+  h.build.lv[3].picks.asi = { feat: 'lucky' };
+  const ctx = await browser.newContext({ ...PHONES[0].options, hasTouch: true });
+  await ctx.addInitScript((x) => {
+    const w = /** @type {any} */ (globalThis);
+    w.APP_STAND_HERO = x;
+    let k = 0;
+    const real = crypto.getRandomValues.bind(crypto);
+    crypto.getRandomValues = (/** @type {any} */ a) => {
+      if (!(a instanceof Uint32Array) || a.length !== 1) return real(a);
+      a[0] = k++ ? 14 : 0;
+      return a;
+    };
+  }, h);
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(`${server.appUrl}stand/sheet/?tab=fight&roll=auto`);
+  await waitReady(page);
+  await page.locator('.ft-fields .ft-card[data-atk]:not([data-atk="scorching-ray"])').first().click();
+  await page.locator('.drawer .ft-flow .use-btn').click();
+  await page.locator('button:visible', { hasText: /^Наложить$/ }).click();
+  const lucky = page.locator('.r2-zone .tb-item', { hasText: 'Везунчик' });
+  await lucky.first().waitFor({ timeout: 30000 });
+  const say = (/** @type {string} */ t) => page.locator('button:visible', { hasText: new RegExp(`^${t}$`) });
+  // кубик лёг: ответить «Мимо» можно и без удачи
+  await say('Мимо').first().waitFor({ timeout: 30000 });
+  assert.equal(await say('Попал').count(), 0, 'единица — не попадание');
+  if (process.env.SHOT1) await page.screenshot({ path: process.env.SHOT1 });
+  await lucky.first().click();
+  await page.locator('.tb-apply').click();
+  await say('Попал').first().waitFor({ timeout: 30000 });
+  assert.deepEqual(errors, []);
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+  await ctx.close();
+});

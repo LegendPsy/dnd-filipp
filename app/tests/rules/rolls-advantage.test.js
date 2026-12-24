@@ -7,6 +7,7 @@ import { heroPlan } from '../../engine/format/hero.js';
 import { derive } from '../../engine/core/derive.js';
 import { apply } from '../../engine/core/apply.js';
 import { offers } from '../../engine/core/offers.js';
+import { boostModel } from '../../engine/ui/tray-boost.js';
 import { rules2014 } from '../../rules/2014/index.js';
 import { blankSorcerer } from './helpers.js';
 
@@ -133,4 +134,28 @@ test('Драконье присутствие монаха (FTD): использ
   const back = offers(b, { t: 'fail-check', roll }, rules).list.find((x) => x.kind === 'back');
   assert.match(String(back?.n), /вернуть использование/);
   assert.equal(left(run(b, back?.cmd).hero), 1);
+});
+
+test('единица на к20 атаки: Везунчик предлагается (он меняет сам к20), прибавки к итогу — нет', () => {
+  const h = sorc({ act: [{ id: 'bless', src: 'other', left: '1 min', opts: { self: true } }] });
+  const a = run(h, { t: 'attack', with: 'scorching-ray', mode: 'hit' }, [1]).hero;
+  const roll = a.log.at(-1).id;
+  assert.ok(a.log.at(-1).fumble);
+  const list = offers(a, { t: 'attack', with: 'scorching-ray', roll }, rules).list.filter((x) => x.can && !x.auto);
+  assert.deepEqual(list.map((x) => x.id), ['lucky-roll']);
+  const e = run(a, { t: 'use', act: 'lucky-roll', opts: { roll } }, [15]).hero.log.find((/** @type {any} */ x) => x.id === roll);
+  assert.equal(e.nat, 15);
+  assert.ok(!e.fumble, 'это больше не промах');
+});
+
+test('преимущество уже есть: второе не предлагается; с помехой предлагается, потому что гасит её', () => {
+  const h = sorc({ insp: 1 });
+  const cmd = { t: 'attack', with: 'scorching-ray', mode: 'hit' };
+  const keys = (/** @type {any} */ x, /** @type {any} */ more = {}) => boostModel(rules, { cmd: { ...cmd, ...more }, base: { hero: x, past: [] }, on: [] })?.items.map((i) => i.key) || [];
+  const has = (/** @type {string[]} */ k) => [k.includes('insp'), k.some((x) => x.startsWith('act:tides'))];
+  assert.deepEqual(has(keys(h)), [true, true]);
+  assert.deepEqual(has(keys(h, { adv: 1 })), [false, false], 'мастер сказал: преимущество');
+  assert.deepEqual(has(keys(h, { adv: -1 })), [true, true], 'мастер сказал: помеха');
+  const { h: f, foe } = withFoe('restrained', { insp: 1 });
+  assert.deepEqual(has(keys(f, { foe })), [false, false], 'цель опутана');
 });

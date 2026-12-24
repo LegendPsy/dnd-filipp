@@ -188,7 +188,7 @@ test('Финт и Атака с выпадом (PHB): кость — к урон
   const next = run(f, [hit, { t: 'attack', with: 'w0', mode: 'miss' }, { t: 'turn.end' }, { t: 'turn.start' }, hit, { t: 'attack', with: 'w0', mode: 'dmg' }]);
   assert.equal(next.out.sum.total, 1 + 3, 'после промаха кость не переходит на следующую атаку');
   // выпад заявлен, когда к20 уже брошен
-  const l = run(h, [...FIGHT, hit]).hero;
+  const l = run(h, [...FIGHT, hit], Array(9).fill(8)).hero;
   const o = offer(l, { t: 'attack', with: 'w0', roll: l.log.at(-1).id }, 'man-lunging-attack');
   const l2 = run(l, [o?.cmd, { t: 'attack', with: 'w0', mode: 'dmg' }]);
   assert.equal(l2.out.sum.total, 1 + 1 + 3);

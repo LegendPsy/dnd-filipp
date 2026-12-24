@@ -143,6 +143,12 @@ function mustOffer(j0, rolls) {
   return want;
 }
 
+/** Каким пошёл бросок к20: 1, 0, −1. @param {any} r */
+const d20Adv = (r) => {
+  const e = r?.no ? undefined : r.events.find((/** @type {any} */ x) => x.t === 'roll' && x.dice?.some((/** @type {any} */ d) => d.d === 20));
+  return e && (e.adv || 0);
+};
+
 test('до броска: всё, что улучшает бросок, лоток предлагает, а предложенное применяется', () => {
   /** @type {string[]} */
   const miss = [];
@@ -170,7 +176,13 @@ test('до броска: всё, что улучшает бросок, лото�
       for (const id of rest) if (keys.some((/** @type {string} */ x) => x === 'act:' + id || x.startsWith('act:' + id + ':'))) miss.push(`${tag} ${q.kind}: дело отдыха ${id} предложено перед броском`);
       for (const key of must || []) if (!keys.some((/** @type {string} */ x) => x === key || x.startsWith(key + ':'))) miss.push(`${tag} ${q.kind}${q.ab ? ' ' + q.ab : ''}${q.skill ? ' ' + q.skill : ''}: нет ${key}`);
       // у мастера вдохновение — переброс после броска (правило стола): до броска его нет
-      if (!sh.inspReroll && !m.items.some((/** @type {any} */ x) => x.key === 'insp')) miss.push(`${tag} ${q.kind}: нет вдохновения`);
+      // преимущество у броска уже есть — второе ничего не даёт (SRD 5.1), и вдохновение зря не предлагается
+      if (!sh.inspReroll) {
+        const offers = m.items.some((/** @type {any} */ x) => x.key === 'insp');
+        const plain = d20Adv(r0);
+        const with1 = d20Adv(play(j0, { ...cmd, insp: true }, rules, { src: () => 0 }));
+        if (with1 !== undefined && plain !== undefined && offers !== (with1 !== plain)) miss.push(`${tag} ${q.kind}: ${offers ? 'вдохновение ничего не даст, а предложено' : 'нет вдохновения'}`);
+      }
       // предложенное применяется: умение, потом бросок
       for (const it of m.items) {
         offered++;
