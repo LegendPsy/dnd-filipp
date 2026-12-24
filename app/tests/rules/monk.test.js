@@ -283,7 +283,7 @@ test('Путь астрального «я»: Отражение энергии 
     const { hero } = at('way-of-the-astral-self', 11);
     hero.build.base.wis = wis;
     const mod = derive(hero, rules).mod.wis;
-    let h = run(hero, [{ t: 'use', act: 'arms-of-the-astral-self' }, { t: 'use', act: 'visage-of-the-astral-self' }, { t: 'hp.damage', n: 12, type: 'fire' }]).hero;
+    let h = run(hero, [{ t: 'use', act: 'arms-of-the-astral-self' }, { t: 'use', act: 'visage-of-the-astral-self' }]).hero;
     const sheet = derive(h, rules).acts.find((/** @type {any} */ a) => a.id === 'deflect-energy');
     assert.equal(sheet.roll, mod ? `1d10 ${mod > 0 ? '+' : '-'} ${Math.abs(mod)}` : '1d10', 'кость видна в описании умения');
     // тем же путём, что окно урона: ядро само предлагает ответ на урон огнём, окно шлёт его команду
@@ -292,6 +292,7 @@ test('Путь астрального «я»: Отражение энергии 
     assert.equal(offer.roll, sheet.roll);
     assert.equal(offers(h, { t: 'damage', n: 12, type: 'slashing' }, rules).list.some((/** @type {any} */ o) => o.id === 'deflect-energy'), false, 'на рубящий урон не предлагается');
     const r = run(h, [offer.cmd], [v]);
+    assert.equal(r.out.less[0].cut, Math.min(12, r.events.find((/** @type {any} */ x) => x.t === 'roll').total), 'урон уменьшен сам');
     const e = r.events.find((/** @type {any} */ x) => x.t === 'roll' && x.of === 'deflect-energy');
     assert.deepEqual(e.dice, [{ d: 10, v }]);
     return { total: e.total, mod };

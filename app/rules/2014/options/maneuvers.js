@@ -61,7 +61,7 @@ export const maneuvers = [
     note: 'провал — цель напугана вами до конца вашего следующего хода',
   }),
   man('parry', 'Парирование', 'Parry', {
-    cost: 'reaction', when: 'hit-melee', roll: `${DIE} + mod.dex`, note: 'урон от этой рукопашной атаки меньше на выпавшее',
+    cost: 'reaction', when: 'hit-melee', roll: `${DIE} + mod.dex`, less: 'roll', note: 'урон от этой рукопашной атаки меньше на выпавшее',
   }),
   man('precision-attack', 'Точная атака', 'Precision Attack', {
     cost: 'free', if: 'atk:weapon', when: ['attack', 'miss'], roll: DIE, hook: 'add-to-roll', note: 'до или после броска атаки оружием, пока не ясен итог',

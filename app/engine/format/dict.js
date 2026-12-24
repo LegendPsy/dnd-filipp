@@ -762,7 +762,9 @@ export const COMMANDS = {
   // magic — удар магический (волшебное оружие, заклинание); weapon — урон от атаки оружием.
   // Нужны только когда у героя есть сопротивление «немагическому» или «атакам оружием»: без них ядро спросит (need).
   // adv, insp, yes — для спасброска концентрации, если урон его вызовет (слово мастера, вдохновение, «Да» в лотке)
-  'hp.damage': { n: 'меня ранили', f: { n: 'int', type: 'dmg?', crit: 'bool?', magic: 'bool?', weapon: 'bool?', dex: 'str?', dodge: 'bool?', by: 'str?', adv: 'int?', insp: 'bool?', yes: 'list?' } },
+  // dodge, by — реакция, отмеченная вместе с уроном (вдвое, сопротивление, вычесть бросок); also — ещё умения без реакции
+  // (кости «Бастиона закона»); opts — их ответы: slot, pool, dice (сколько костей)
+  'hp.damage': { n: 'меня ранили', f: { n: 'int', type: 'dmg?', crit: 'bool?', magic: 'bool?', weapon: 'bool?', dex: 'str?', dodge: 'bool?', by: 'str?', also: 'ids?', opts: 'obj?', adv: 'int?', insp: 'bool?', yes: 'list?' } },
   'hp.heal': { n: 'меня вылечили', f: { n: 'int' } },
   'hp.temp': { n: 'временные хиты', f: { n: 'int' } },
   'death.stable': { n: 'стабилизировали (Медицина, «Уход за умирающим»)', f: {} },
@@ -920,7 +922,7 @@ export const EVENTS = {
   // parts — из чего сложен mod [{n: имя, v: число}] (прибавки костями — в plus); why — чьё преимущество и помеха {adv, dis, no: [имена]};
   // min — наименьшее на к20 («Надёжный талант»); luck — Везунчик (ещё к20); fate — к20 заменён Знамением; max — урон по максимуму
   roll: { n: 'брошены кости', f: { kind: 'str', dice: 'list', mod: 'int', total: 'int', adv: 'int?', crit: 'bool?', fumble: 'bool?', tags: 'list?', id: 'str?', of: 'str?', re: 'bool?', fail: 'bool?', ok: 'bool?', dc: 'int?', plus: 'list?', parts: 'list?', why: 'obj?', min: 'int?', low: 'int?', luck: 'bool?', fate: 'bool?', max: 'bool?', sum: 'str?' } },
-  'hp.hit': { n: 'получен урон', f: { n: 'int', type: 'dmg?', crit: 'bool?', res: 'str?' } },
+  'hp.hit': { n: 'получен урон', f: { n: 'int', type: 'dmg?', crit: 'bool?', res: 'str?', less: 'int?' } },
   'hp.heal': { n: 'хиты восстановлены', f: { n: 'int' } },
   'hp.temp': { n: 'временные хиты', f: { n: 'int' } },
   'hp.zero': { n: 'хиты упали до 0', f: {} },

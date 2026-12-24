@@ -4,8 +4,8 @@
 // лечение, временные хиты, концентрация, состояния, истощение.
 
 import * as D from '../format/dict.js';
-import { actRec } from './ctx.js';
-import { addAct, wayOf, spellFormPick, spellFormEnter, advFrom } from './actions.js';
+import { actRec, Refuse } from './ctx.js';
+import { addAct, wayOf, spellFormPick, spellFormEnter, advFrom, use } from './actions.js';
 import { summonsGone } from './summons.js';
 import { foesEffGone } from './foes.js';
 import { GIFTS, giftName } from './gifts.js';
@@ -227,7 +227,9 @@ export function damage(c, cmd) {
     if (back) healBy(c, back);
     return;
   }
-  c.emit('hp.hit', { n, type, crit: cmd.crit || undefined, res });
+  // less — сколько сняли умения (Парирование): окно броска пишет это под кубиком
+  const cut = (c.out.less || []).reduce((/** @type {number} */ s, /** @type {any} */ x) => s + x.cut, 0);
+  c.emit('hp.hit', { n, type, crit: cmd.crit || undefined, res, less: c.out.less ? cut : undefined });
   c.out.taken = n;
   // что сработало из защиты и откуда: экран пишет «Сопротивление огню (Тифлинг): урон вдвое меньше»
   if (type && (res || (sh.defense.res.includes(type) && sh.defense.vuln.includes(type)))) {
@@ -269,6 +271,19 @@ export function damage(c, cmd) {
 export const HALVES = new Set(['half-dmg', 'res-dmg', 'void-dmg']);
 
 /**
+ * Отмечают ли это умение вместе с уроном: делит его (HALVES) или уменьшает на число (less: Парирование, Отражение снарядов).
+ * @param {any} raw
+ */
+export const withDamage = (raw) => !!raw && (HALVES.has(raw.hook) || raw.less !== undefined);
+
+/**
+ * Можно ли нажать «уменьшить урон» и отдельно от своего урона: умение помогает и другим (союзнику, к чужому броску)
+ * или идёт от эффекта (кости «Бастиона закона» бывают и на другом). Только своё отмечают в «Меня ранили».
+ * @param {any} raw @param {any} view
+ */
+export const lessAlone = (raw, view) => !!view?.from || /** @type {string[]} */ ([]).concat(raw?.when ?? []).some((w) => w.startsWith('ally-') || w === 'other-roll');
+
+/**
  * Половина урона только от атаки (Невероятное уклонение), а не от любого удара (Теневая защита татуировки):
  * со спасброском Ловкости такое вместе не бывает. @param {any} raw
  */
@@ -284,6 +299,8 @@ export const onlyFromAttack = (raw) => {
  *   Мастер щитов (реакция, со щитом): при успехе 0 — если реакция ещё есть, тратится сама.
  * dodge: true (by — каким умением, если их несколько) — реакцией урон вдвое (hook half-dmg, Невероятное уклонение) или сопротивление ему
  *   (hook res-dmg, Спектральная защита, Растворение в рое), или урона нет совсем (hook void-dmg, татуировки поглощения); тратит и своё использование.
+ *   by бывает и умением с less (Парирование): его цена и бросок идут обычной командой use, число вычитается первым.
+ *   also — ещё умения, которые реакцию не тратят (кости «Бастиона закона» рядом с реакцией). opts — ответы умению: ячейка slot, запас pool, сколько костей dice.
  * @param {Ctx} c @param {any} sh @param {any} cmd
  */
 function halved(c, sh, cmd) {
@@ -305,12 +322,24 @@ function halved(c, sh, cmd) {
       n = 0;
     } else if (ok) n = Math.floor(n / 2);
   }
-  if (cmd.dodge) {
-    const a = acts((raw) => HALVES.has(raw.hook) && (cmd.by === undefined || raw.id === cmd.by))[0];
-    if (!a) c.no('none', 'У героя нет умения, которое делит урон атаки');
+  if (!cmd.dodge) return n;
+  const by = /** @type {(string|undefined)[]} */ ([cmd.by, ...(cmd.also || [])]);
+  const picked = by.map((id) => {
+    const a = acts((raw) => (id === undefined ? HALVES.has(raw.hook) : withDamage(raw) && raw.id === id))[0];
+    if (!a) c.no('none', 'У героя нет умения, которое уменьшает этот урон');
+    return a;
+  });
+  const isLess = (/** @type {any} */ a) => c.rules.acts.get(a.id)?.a?.less !== undefined;
+  // сначала вычеты, потом «вдвое»: сопротивление и половина считаются от уже уменьшенного урона (PHB гл. 9)
+  picked.sort((a, b) => Number(isLess(b)) - Number(isLess(a)));
+  for (const a of picked) {
     const raw = c.rules.acts.get(a.id)?.a || a;
     // только к урону своего вида («Дар цветного дракона»: стихии и яд)
     if (raw.if && cmd.type && !fitIf(String(c.subst()(raw.if)), { type: [cmd.type] }).ok) c.no('type', `«${raw.n || a.n}» не помогает от урона этого вида`);
+    if (raw.less !== undefined) {
+      n -= lessen(c, raw, n, cmd.opts || {});
+      continue;
+    }
     // «Растворение в рое» — столько раз, каков бонус мастерства
     if (raw.use) {
       const r = sh.res[raw.id];
@@ -329,6 +358,31 @@ function halved(c, sh, cmd) {
     else c.resHit = true;
   }
   return n;
+}
+
+/**
+ * Умение уменьшает урон на число: цену, запас и бросок ведёт обычная команда use, а здесь выпавшее вычитается.
+ * less: 'roll' — на итог броска умения; 'all' — весь урон; иначе формула (Песнь защиты: 5 × круг ячейки).
+ * @param {Ctx} c @param {any} raw @param {number} n сколько урона пришло @param {any} o ответы: slot, pool, dice (сколько костей)
+ * @returns {number} сколько урона снято (не больше пришедшего)
+ */
+function lessen(c, raw, n, o) {
+  const { dice, ...rest } = o;
+  c.inDmg = true;
+  try {
+    use(c, { t: 'use', act: raw.id, opts: { ...rest, ...(dice !== undefined ? { n: dice } : {}) } });
+  } catch (err) {
+    // n команды — сам урон: «сколько костей» спрашивается под своим именем
+    if (err instanceof Refuse && err.need?.field === 'n') err.need = { ...err.need, field: 'dice' };
+    throw err;
+  } finally {
+    c.inDmg = false;
+  }
+  const rolled = (c.h.log || []).find((/** @type {any} */ e) => e.id === c.out.use.rolls.at(-1));
+  const v = raw.less === 'all' ? n : raw.less === 'roll' ? rolled.total : c.num(raw.less, { cls: c.sheet().acts.find((/** @type {any} */ x) => x.id === raw.id)?.src?.cls }, { slot: o.slot ?? 0 });
+  const cut = Math.min(n, Math.max(0, v));
+  c.out.less = [...(c.out.less || []), { act: raw.id, v, cut, from: n }];
+  return cut;
 }
 
 /** Условия защиты, которые решает сам удар: немагический он или нет, от атаки оружием или нет. */

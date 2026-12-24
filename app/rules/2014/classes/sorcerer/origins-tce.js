@@ -122,7 +122,7 @@ export const clockworkSoul = {
         id: 'bastion-of-law', cost: 'action', pay: [{ res: 'sorcery-points', n: 'n', min: 1, max: 5 }], range: 30, tgt: { n: 1, self: true },
         eff: {
           id: 'bastion-of-law', dur: 'special', end: 'rest-long',
-          acts: [{ id: 'bastion-of-law-ward', cost: 'free', when: 'damage', roll: '(n)d8', note: 'тратит сколько угодно оставшихся костей щита; урон меньше на выпавшее' }],
+          acts: [{ id: 'bastion-of-law-ward', cost: 'free', when: 'damage', roll: '(n)d8', less: 'roll', note: 'тратит сколько угодно оставшихся костей щита; урон меньше на выпавшее' }],
         },
         note: 'новое использование заменяет прежний щит',
       }],
