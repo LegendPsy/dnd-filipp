@@ -75,11 +75,10 @@ for (const phone of PHONES) {
     // бросков на «Персонаже» нет: они в левой шторке
     assert.equal(await page.$$eval('.ab, .ab-skl', (e) => e.length), 0);
     assert.deepEqual(await quiet(page), QUIET);
-    assert.match(String(await page.textContent('.p2-body')).replace(/\u00a0/g, ' '), /Тёмное зрение 60 фт.*Несёте до 120 фунтов/);
+    // владения и чувства — плитки числа, списки целиком в их окнах; длина списков не заводит прокрутку (Алексей 2026-12-24)
+    const kit = await page.$$eval('.p2-kit .num-t', (els) => els.map((e) => [e.querySelector('.num-l')?.textContent, e.querySelector('.num-v')?.textContent]));
+    assert.deepEqual(kit, [['Оружие', '5видов'], ['Доспехи', 'Нет'], ['Инструменты', '2вида'], ['Тёмное зрение', '60футов']]);
     assert.match(String(await page.textContent('.p2-def[data-def="Сопротивление"]')), /Огонь/);
-    // перечни — каждое значение отдельной меткой, а не сплошной строкой через запятую (Алексей 2026-12-13)
-    const tags = await page.$$eval('.p2-profs .tag', (e) => e.map((x) => x.textContent));
-    for (const n of ['Боевой посох', 'Дротик', 'Кинжал', 'Арбалет, лёгкий', 'Праща']) assert.ok(tags.includes(n), `владение «${n}» меткой`);
     // языки — на «Отыгрыше» (Алексей 2026-12-18: на «Персонаже» числа и механика, на «Отыгрыше» то, что для игры роли)
     assert.doesNotMatch(String(await page.textContent('.p2')), /Инфернальный/);
     assert.equal(await page.locator('.ch-party').count(), 0, '«Партия» — своя вкладка, полосы на «Персонаже» нет');
@@ -123,9 +122,16 @@ test('лист: число сначала объясняет, «Партия» �
   await page.waitForSelector('.drawer-layer', { state: 'hidden' });
 
   // владения: что значит владеть
-  await page.tap('.p2-profs .tag-l');
+  await page.tap('.p2-cell[data-k="prof.tools"]');
   await page.waitForSelector('.drawer-layer.is-open');
   assert.match(String(await page.textContent('.drawer-body')), /Набор для грима/);
+  await page.tap('.drawer-close');
+  await page.waitForSelector('.drawer-layer', { state: 'hidden' });
+  // перечень — каждое значение отдельно, а не сплошной строкой через запятую (Алексей 2026-12-13)
+  await page.tap('.p2-cell[data-k="prof.weapons"]');
+  await page.waitForSelector('.drawer-layer.is-open');
+  const arms = (await page.$$eval('.drawer-body .drawer-vals > *', (e) => e.map((x) => (x.textContent || '').trim())));
+  for (const n of ['Боевой посох', 'Дротик', 'Кинжал', 'Арбалет, лёгкий', 'Праща']) assert.ok(arms.some((x) => x.replace(/,$/, '') === n), `владение «${n}» отдельно: ${arms.join(' | ')}`);
   await page.tap('.drawer-close');
   await page.waitForSelector('.drawer-layer', { state: 'hidden' });
 
@@ -136,7 +142,7 @@ test('лист: число сначала объясняет, «Партия» �
   assert.match(String(await page.textContent('.party-tab')), /Общая казна/);
   assert.equal(await page.locator('.party-tab').evaluate((e) => e.scrollWidth <= e.clientWidth + 1), true);
   await page.tap('.tab[data-tab="char"]');
-  await page.waitForSelector('.p2-profs');
+  await page.waitForSelector('.p2-kit');
 
   // Состояния плитками: отметка — черновик, на героя идёт только по «Применить»
   await page.tap('.foot-cond');

@@ -23,7 +23,7 @@ import { tileOf, tileEl } from './tile.js';
 import { rollTile, deedBtn, moreBtn } from './kit.js';
 import { markPlace } from './place.js';
 import { sideWay } from './side-way.js';
-import { abilityOf, abilityBlock, blocksNote, rollSection, drawFoot, helpSheet, fit2 } from './side2.js';
+import { abilityBlock, blocksNote, rollSection, drawFoot, helpSheet, fit2 } from './side2.js';
 import { rollNum, totalLine, numTop } from './nums.js';
 import { partHead } from './heads.js';
 
@@ -247,9 +247,7 @@ export function mountSide(app, ctx) {
      * @param {number} [prof] @param {string} [out] подпись итога, если не совпадает с надписью
      */
     const rb = (cls, label, v, cmd, prof, out) => {
-      // под названием навыка — его характеристика
-      const sub = !blocks && cmd.skill ? abilityOf(cmd.ab, ABILITY_NAMES[/** @type {keyof typeof ABILITY_NAMES} */ (cmd.ab)]) : null;
-      const b = rollTile(cls, label, v, (el) => roll(out || label, cmd, el), { prof, sub });
+      const b = rollTile(cls, label, v, (el) => roll(out || label, cmd, el), { prof });
       b.dataset.k = keyOf(cmd);
       // бросок пойдёт с преимуществом, помехой или костью сам: на кнопке знак не рисуем (Алексей: «грязно»),
       // ярко горит сам переключатель режима; здесь только пометка для подсказки и проверок

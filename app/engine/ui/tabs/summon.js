@@ -426,7 +426,7 @@ function rollPart(ctx, box, x, st) {
   }
   box.append(el('h3', 'ft-h3', 'Проверка'));
   const chips = el('div', 'k-rolls');
-  /** @param {string} label @param {number} v @param {any} cmd @param {string} what @param {string} sub */
+  /** @param {string} label @param {number} v @param {any} cmd @param {string} what @param {string} [sub] каким чувством */
   const chip = (label, v, cmd, what, sub) => {
     const b = rollTile('skill', label, v, () => sumPlay(ctx, out, { t: 'summon.check', uid: s.uid, ...cmd, ...advOpt }, (r) => {
       const c = r.out.check;
@@ -444,7 +444,7 @@ function rollPart(ctx, box, x, st) {
     const sk = SKILLS[/** @type {keyof typeof SKILLS} */ (k)];
     if (!sk) continue;
     const v = s.skills?.[k] ?? s.mod?.[sk.ab] ?? 0;
-    chip(sk.n, v, { skill: k }, sk.n, ABILITY_NAMES[/** @type {keyof typeof ABILITY_NAMES} */ (sk.ab)]);
+    chip(sk.n, v, { skill: k }, sk.n);
     if (k === 'perception') for (const sense of keen) chip(sk.n, v, { skill: k, sense }, `${sk.n} ${SENSE_BY[sense] || sense}`, SENSE_BY[sense] || sense);
   }
   if (keen.length) box.append(el('p', 'drawer-foot', `Острые чувства: Восприятие ${keen.map((k) => SENSE_BY[k] || k).join(' или ')} — с преимуществом.`));

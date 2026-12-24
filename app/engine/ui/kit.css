@@ -185,6 +185,14 @@ html:root body .tag-p {
 .tag-row { max-width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .tag-add { color: var(--c-accent); font: 500 14px/1.2 var(--f-win-text, var(--f-text)); }
 .tag-tx { font: 400 14px/1.3 var(--f-win-text, var(--f-text)); }
+/* плашки в ряд (fitTags): две рядом, одна или третья во всю ширину; метки одной строкой */
+.tag-line { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 5px; }
+.tag-line > :nth-child(odd):last-child, .tag-line.is-tall > * { grid-column: 1 / -1; }
+.tag-line .tag-row { width: calc(100% + 18px); max-width: none; flex-wrap: nowrap; overflow: hidden; }
+.tag-line .tag { flex: none; }
+.tag-line .tag[hidden] { display: none; }
+.tag-more { flex: none; display: inline-flex; align-items: center; gap: 4px; font: 500 13px/1.2 var(--f-win-text, var(--f-text)); color: var(--c-ink-soft); white-space: nowrap; }
+.tag-more[hidden] { display: none; }
 /* МЕТКА: пилюля; нажали — открылось объяснение именно её (выбор Алексея 2026-12-24) */
 html:root body .tag {
   box-sizing: border-box; position: relative; display: inline-flex; align-items: center; gap: 4px; max-width: 100%; min-height: 26px; padding: 3px 10px; border: 1px solid color-mix(in srgb, var(--c-ink) 20%, transparent);

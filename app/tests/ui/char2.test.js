@@ -3,6 +3,7 @@
 // Что здесь держится:
 //   • закон размера: ячейка числа и место запаса одной меры на всей вкладке, двенадцать чисел у любого героя на тех же местах;
 //   • низ («что со мной сейчас») всегда на экране, вкладка не шире телефона;
+//   • всё помещается на одном экране без прокрутки на телефоне Алексея, какими бы длинными ни были списки героя;
 //   • сдвинутое сейчас число помечено и объяснено в своём окне, без состояний пометок нет;
 //   • запасы: все, что возвращает отдых; больше шести — «ещё N» и окно всех; названия входят в место;
 //   • обход героев всех 13 классов на 1, 11 и 20 уровне: ничего не обрезано, текст от 11 точек, нажимаемое от 44.
@@ -107,6 +108,33 @@ test('числа одного размера и на одних местах у 
       else assert.equal(p, places, `числа стоят на тех же местах, что у прошлого героя — ${tag}`);
       await close();
     }
+  }
+});
+
+test('без прокрутки: длинные владения, защиты и чувства не растят вкладку', { timeout: 120000 }, async () => {
+  // Алексей 2026-12-24: «какой-то скролл появился непонятный». Айфон 402 × 874 с вырезом сверху и полоской снизу
+  const ph = { name: 'iPhone 16 Pro', file: 'iphone-16-pro', options: { ...PHONES[2].options, viewport: { width: 402, height: 874 } } };
+  const druid = at('circle-of-the-moon', 'druid', 5);
+  for (const [n, hero] of /** @type {[string, any][]} */ ([
+    ['чародей 5', sorc()], ['друид 5', druid], ['чародей бури 20', at('storm-sorcery', 'sorcerer', 20)], ['паладин искупления 20', at('oath-of-redemption', 'paladin', 20)],
+    ['друид спор 20', at('circle-of-spores', 'druid', 20)], ['плут 20', at('thief', 'rogue', 20)], ['варвар в ярости', run(at('berserker', 'barbarian', 11), { t: 'turn.start' }, { t: 'use', act: 'rage' })],
+  ])) {
+    const { page, errs, close } = await openChar(browser, hero, ph);
+    await page.addStyleTag({ content: ':root, html, body, .sheet { --safe-t: 62px !important; --safe-b: 34px !important; }' });
+    await page.evaluate(() => dispatchEvent(new Event('resize')));
+    await page.waitForTimeout(150);
+    const g = await page.evaluate(() => {
+      const top = /** @type {HTMLElement} */ (document.querySelector('.p2-top'));
+      return {
+        over: top.scrollHeight - top.clientHeight,
+        cut: [...document.querySelectorAll('.p2-defs .tag-row')].filter((r) => r.scrollWidth > r.clientWidth + 1).map((r) => r.textContent),
+        out: [...document.querySelectorAll('.p2 .num-t')].filter((e) => { const b = e.getBoundingClientRect(); return [...e.querySelectorAll('.num-n, .num-u, .num-lt')].some((k) => { const r = k.getBoundingClientRect(); return r.left < b.left + 1 || r.right > b.right - 1; }); }).map((e) => e.textContent),
+      };
+    });
+    assert.ok(g.over <= 1, `прокрутки нет, а лишнего ${g.over} — ${n}`);
+    assert.deepEqual([g.cut, g.out], [[], []], `ничего не обрезано — ${n}`);
+    assert.deepEqual(errs, [], n);
+    await close();
   }
 });
 
