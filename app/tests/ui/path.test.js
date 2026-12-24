@@ -55,6 +55,13 @@ test('лестница: ступени сверху вниз, что дала и
   assert.equal(await rows.count(), 5);
   assert.deepEqual(await rows.evaluateAll((xs) => xs.map((x) => Number(/** @type {HTMLElement} */ (x).dataset.lvl))), [5, 4, 3, 2, 1], 'нынешний уровень сверху');
   assert.match(await rows.first().getAttribute('class') || '', /is-now/);
+  // кто герой: раса, класс, подкласс (в шапке их больше нет); раса открывается описанием
+  const who = page.locator('.drawer .pk-rows').first();
+  assert.match(await who.innerText(), /^Тифлинг\s+Раса[\s\S]*Чародей\s+5 уровень/);
+  await who.locator('.pk-row').first().click();
+  await page.locator('.drawer-title', { hasText: 'Тифлинг' }).waitFor();
+  await page.locator('.drawer [aria-label^="Назад"]').first().click();
+  await page.locator('.drawer-title', { hasText: 'Путь героя' }).waitFor();
   assert.doesNotMatch(await page.locator('.drawer').innerText(), /undefined|NaN|\[object|[a-z]+-[a-z]+/, 'внутренних имён на экране нет');
   await page.screenshot({ path: join(OUT_DIR, 'path-1.png') });
   await page.locator('.pt-row[data-lvl="3"]').click();
