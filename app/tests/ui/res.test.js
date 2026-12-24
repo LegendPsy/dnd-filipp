@@ -123,13 +123,13 @@ test('монета поля открывает выбор плиток: убра
   // убрать первую плитку: нажатие — описание, там «Убрать с «Боя»»
   const key = await page.locator(`${L} .ft-pick-slots .ft-pick-cell[data-key]`).first().getAttribute('data-key');
   await page.locator(`${L} .ft-pick-slots .ft-pick-cell[data-key]`).first().click();
-  await page.locator(`${L} .ft-pick-acts .go`, { hasText: 'Убрать с «Боя»' }).click();
+  await page.locator(`${L} .ft-pick-out`, { hasText: 'Убрать с «Боя»' }).click();
   await page.waitForTimeout(400);
   assert.equal(await page.locator(`${L} .ft-pick-slots .ft-pick-cell[data-key="${key}"]`).count(), 0, 'место освободилось');
   assert.equal(await react.count(), before - 1, 'на «Бое» плитки нет');
   // поставить обратно: «Сделать избранным» и нажать на свободное место
   await page.locator(`${L} .ft-pick-pool .ft-pick-cell[data-key="${key}"]`).click();
-  await page.locator(`${L} .ft-pick-acts .go`, { hasText: 'Сделать избранным' }).click();
+  await page.locator(`${L} .ft-pick-out`, { hasText: 'Сделать избранным' }).click();
   await page.locator(`${L} .ft-pick-ask`).waitFor();
   await page.locator(`${L} .ft-pick-slots .ft-pick-cell.is-free`).first().evaluate((c) => /** @type {HTMLElement} */ (c).click());
   await page.waitForTimeout(400);
@@ -164,7 +164,7 @@ test('нет ячеек нужного круга: заклинание гасн
   await page.locator('button.tk-slots').first().click();
   await page.locator('.drawer-layer.is-open').waitFor();
   const row = page.locator('.drawer .fx-row').nth(2);
-  assert.match(await row.locator('.fx-mid').textContent() || '', /осталось 2 из 2/);
+  assert.equal(await row.locator('.rs-left').getAttribute('aria-label'), 'осталось 2 из 2');
   await row.locator('.k-step').first().click();
   await page.waitForTimeout(250);
   await page.locator('.drawer .fx-row').nth(2).locator('.k-step').first().click();

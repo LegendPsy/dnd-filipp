@@ -23,7 +23,7 @@ import { rollTile, fitRolls, condTile, deedBtn, advSwitch, softBtn } from '../ki
 import { modeSwitch, manySwitch } from '../modes.js';
 import { sumPick } from './summon2.js';
 import { SENSES, SENSE_TEXT } from './character.js';
-import { numTile } from '../nums.js';
+import { numTile, addFact, factBox } from '../nums.js';
 
 /** Когда ходит призванный. @type {Record<string,string>} */
 const TURN_WORDS = {
@@ -180,7 +180,9 @@ export function atkStart(ctx, flow, x, a, more) {
     const out = el('div', 'ft-note');
     const go = deedBtn(`Бросить атаку ${signed(a.hit ?? 0)}`, () => {
       useNow(ctx, flow, x, a.n, ['Попадание', 'Урон'], a);
-      sumPlay(ctx, out, { t: 'summon.attack', uid: x.s.uid, with: a.with, ...(ctx.adv ? { adv: ctx.adv } : {}), ...(a.cost === 'reaction' ? { react: true } : {}), ...(more?.() || {}) },
+      const m = more?.() || {};
+      // преимущество дала Тактика стаи (near): второй раз его не называем
+      sumPlay(ctx, out, { t: 'summon.attack', uid: x.s.uid, with: a.with, ...(ctx.adv && !m.near ? { adv: ctx.adv } : {}), ...(a.cost === 'reaction' ? { react: true } : {}), ...m },
         (r) => hitResult(ctx, flow, x, a, logOf(ctx, r.out.attack?.roll), r.out.attack), start);
     });
     flow.append(go, out);
@@ -516,19 +518,17 @@ function condPart(ctx, box, x) {
 /** Часть «Сведения»: вид, скорость, характеристики, чувства, особенности. @param {any} ctx @param {HTMLElement} box @param {{s:any,name:string}} x */
 function infoPart(ctx, box, x) {
   const s = x.s;
-  const facts = el('dl', 'tk-facts');
+  const facts = factBox();
   /** @param {string} k @param {string} v */
-  const fact = (k, v) => { if (v) facts.append(el('dt', '', k), el('dd', '', v)); };
+  const fact = (k, v) => addFact(facts, k, v);
   /** Перечень: каждое значение отдельной меткой. @param {string} k @param {string[]} v */
-  const factList = (k, v) => { if (v.length) { const dd = el('dd', ''); dd.append(vals('', v)); facts.append(el('dt', '', k), dd); } };
+  const factList = (k, v) => { if (v.length) addFact(facts, k, vals('', v)); };
   fact('Существо', s.made ? `${SIZES[/** @type {keyof typeof SIZES} */ (s.size)] || ''} ${ctx.rules.spells.has(s.via) ? 'создание заклинания' : 'создание умения'}`.trim()
     : [SIZES[/** @type {keyof typeof SIZES} */ (s.size)], (CREATURE_TYPES[/** @type {keyof typeof CREATURE_TYPES} */ (s.type)] || '').toLowerCase()].filter(Boolean).join(' '));
   // чем призван: нажимается, описание заклинания или умения (Алексей 2026-12-18: источник всегда можно почитать)
   const viaN = ctx.rules.spells.get(s.via)?.n || ctx.sheet.acts.find((/** @type {any} */ a) => a.id === s.via)?.n || ctx.rules.acts.get(s.via)?.a?.n;
   if (viaN) {
-    const dd = el('dd', '');
-    dd.append(descLink(ctx, viaN, srcRef(ctx, { kind: ctx.rules.spells.has(s.via) ? 'spell' : 'act', id: s.via }), 'src-link'));
-    facts.append(el('dt', '', 'Призван'), dd);
+    addFact(facts, 'Призван', descLink(ctx, viaN, srcRef(ctx, { kind: ctx.rules.spells.has(s.via) ? 'spell' : 'act', id: s.via }), 'src-link'));
   }
   if (s.ctrl) fact('Власть', `ещё ${leftWord(s.ctrl)}; чтобы продлить, наложите заклинание снова до конца срока`);
   if (s.wild) fact('Власть', 'кончилась: он больше не слушается, но остаётся');
@@ -612,10 +612,7 @@ function callSpellSheet(ctx, x) {
     title: rec.n, sub: [rec.lvl ? `${roman(rec.lvl)} круг` : 'заговор', COST_WORDS[rec.time] || f.time, rec.conc ? 'концентрация' : ''].filter(Boolean).join(' · '),
     marks: marksOf(ctx, { kind: 'spell', rec, sp }),
     body: (box) => {
-      const facts = el('dl', 'tk-facts');
-      for (const [k, v] of [['Время', f.time], ['Дальность', f.range], ['Длительность', f.dur], ['Компоненты', f.comp]]) if (v) facts.append(el('dt', '', k), el('dd', '', v));
-      if (saveLine(rec, sp)) facts.append(el('dt', '', 'Спасбросок'), el('dd', '', saveLine(rec, sp)));
-      box.append(facts);
+      box.append(factBox([['Время', f.time], ['Дальность', f.range], ['Длительность', f.dur], ['Компоненты', f.comp], ['Спасбросок', saveLine(rec, sp)]]));
       const t = spellTexts[rec.id];
       if (t?.f) sayMarked(box, t.f); else if (t?.s) sayMarked(box, t.s);
       if (t?.up) sayMarked(box, t.up);

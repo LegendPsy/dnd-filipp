@@ -4,8 +4,8 @@
 // стеной золотые полосы с бледными словами («Закрепить под рукой», «Мастер говорит: вещь проклята», «Записать цену»,
 // «Выбросить все»), цена с двумя абзацами и полем, и «Использовать» в самом низу.
 // Здесь проверяется порядок, который это исправил:
-//  1. карточка вещи: текст сверху, счёт, одна строка ухода с постоянными местами, кнопка дела на нижнем краю;
-//  2. части строки ухода раскрываются по одной, переживают перерисовку и делают то же, что делали прежние кнопки;
+//  1. карточка вещи: текст сверху, один ряд частого, кнопка дела на нижнем краю;
+//  2. всё редкое (сколько штук, цена, положить, отдать, выбросить) строками под «Ещё»; раскрытое переживает перерисовку;
 //  3. в карточке нет золота: кнопка дела — нефрит, остальные — тихое стекло со словами цвета текста;
 //  4. длинное значение факта стоит строкой, а не плашкой; край прокрутки тает;
 import { test, before, after } from 'node:test';
@@ -57,8 +57,9 @@ const itemInfo = (page) => page.evaluate(() => {
   const use = d.querySelector(':scope > .drawer-acts .use-btn')?.getBoundingClientRect();
   const r = d.getBoundingClientRect();
   return {
-    facts: top('.tk-facts'), text: top('.bg-text'), count: top('.bg-count'), care: top('.it-care'),
-    btns, open: [...body.querySelectorAll('.it-care-p')].filter((p) => !(/** @type {HTMLElement} */ (p)).hidden).map((p) => (/** @type {HTMLElement} */ (p)).dataset.care),
+    facts: top('.tk-facts'), text: top('.bg-text'), care: top('.it-care'),
+    btns, open: !!body.querySelector('.it-care-more:not([hidden])'),
+    rows: [...body.querySelectorAll('.it-care-more > *')].filter((e) => e.getBoundingClientRect().height).map((e) => (e.querySelector('.pk-row-t > b')?.textContent || '').trim()),
     use: use ? { top: use.top, bottom: use.bottom } : null,
     h: r.height, bottom: r.bottom, vh: innerHeight, side: d.dataset.side || '',
     // кнопки и абзацы не перемешаны: после первой кнопки ухода текста описания уже нет
@@ -70,18 +71,18 @@ const itemInfo = (page) => page.evaluate(() => {
 const GOLD = /243, 220, 171|212, 171, 104/;
 
 for (const ph of PHONES) {
-  test(`карточка вещи: текст, счёт, одна строка ухода, «Использовать» внизу — ${ph.name}`, async () => {
+  test(`карточка вещи: цифры, текст, один ряд частого, «Использовать» внизу — ${ph.name}`, async () => {
     const { ctx, page, errors } = await openSheet(ph, 'bag');
     await openItem(page, 'Зелье лечения');
     const c = await itemInfo(page);
-    assert.ok(c.facts < c.text && c.text < c.count && c.count < c.care, `порядок: цифры → текст → счёт → уход (${[c.facts, c.text, c.count, c.care].map(Math.round)})`);
+    assert.ok(c.facts < c.text && c.text < c.care, `порядок: цифры → текст → ряд частого (${[c.facts, c.text, c.care].map(Math.round)})`);
     assert.ok(c.use && c.use.top > c.care, '«Использовать» стоит под всем, на нижнем краю');
     assert.equal(c.textAfterCare, 0, 'под строкой ухода текста описания нет');
-    // ряд ухода: постоянные места, до четырёх кнопок одна строка, больше — ровно по три; всё под палец
-    assert.deepEqual(c.btns.map((b) => b.text), ['✓ К бою', '☆ Под рукой', 'В сумку', 'Цена', 'Ещё']);
-    assert.deepEqual(c.btns.map((b) => c.btns.filter((x) => x.top === b.top).length), [3, 3, 3, 2, 2], `кнопки ухода стоят ровными рядами (${c.btns.map((b) => b.top)})`);
+    // ряд частого: постоянные места, одна строка; всё под палец
+    assert.deepEqual(c.btns.map((b) => b.text), ['✓ К бою', '☆ Под рукой', 'Ещё']);
+    assert.equal(new Set(c.btns.map((b) => b.top)).size, 1, `кнопки стоят одним рядом (${c.btns.map((b) => b.top)})`);
     for (const b of c.btns) assert.ok(b.h >= MIN_TAP && b.w >= MIN_TAP, `«${b.text}» под палец (${b.w}×${b.h})`);
-    assert.deepEqual(c.open, [], 'пока не нажали, ничего не раскрыто');
+    assert.equal(c.open, false, 'пока не нажали, ничего не раскрыто');
     // зелье — короткая карточка: ей хватает места рядом со своей строкой, экран под ней виден
     assert.ok(c.h < c.vh * 0.8, `карточка зелья не на весь экран (${Math.round(c.h)} из ${c.vh})`);
     assert.ok(c.bottom <= c.vh + 0.5, 'и целиком на экране');
@@ -92,74 +93,76 @@ for (const ph of PHONES) {
   });
 }
 
-test('части строки ухода раскрываются по одной и переживают перерисовку', async () => {
+test('«Ещё»: редкое строками, раскрытое переживает перерисовку', async () => {
   const { ctx, page, errors } = await openSheet(IPHONE, 'bag');
   await openItem(page, 'Зелье лечения');
-  await fold(page, 'price');
-  let c = await itemInfo(page);
-  assert.deepEqual(c.open, ['price']);
-  assert.equal(c.btns.find((b) => b.text === 'Цена')?.on, true, 'раскрытая кнопка подсвечена');
-  assert.equal(await page.locator('.it-care-f[data-care="price"]').getAttribute('aria-expanded'), 'true');
-  assert.ok(await page.locator('.it-care-p[data-care="price"] .bg-price-in').isVisible(), 'в части «Цена» поле цены');
   await fold(page, 'more');
-  c = await itemInfo(page);
-  assert.deepEqual(c.open, ['more'], 'раскрыта всегда одна часть');
+  let c = await itemInfo(page);
+  assert.equal(c.open, true);
+  assert.deepEqual(c.rows, ['Сколько штук', 'Положить в «Сумка хранения»', 'Цена и продажа', 'Мастер говорит: вещь проклята', 'Выбросить все 5']);
+  assert.equal(c.btns.find((b) => b.text === 'Ещё')?.on, true, 'раскрытая кнопка подсвечена');
+  assert.equal(await page.locator('.it-care-f[data-care="more"]').getAttribute('aria-expanded'), 'true');
   assert.ok(c.bottom <= c.vh + 0.5, 'карточка осталась на экране');
-  // «Под рукой» перерисовывает карточку: раскрытая часть остаётся раскрытой, кнопка помечена
+  // «Под рукой» перерисовывает карточку: раскрытое остаётся раскрытым, кнопка помечена
   await page.locator('.it-care-row .bg-pin').tap();
   await page.waitForFunction(() => document.querySelector('.drawer .it-care-row .bg-pin')?.classList.contains('is-on'));
   c = await itemInfo(page);
-  assert.deepEqual(c.open, ['more']);
+  assert.equal(c.open, true);
   assert.ok(c.btns.some((b) => b.text === '★ Под рукой'));
   assert.equal(await page.locator('.it-care-row .bg-pin').getAttribute('aria-pressed'), 'true');
   await fold(page, 'more');
-  assert.deepEqual((await itemInfo(page)).open, [], 'второе нажатие сворачивает');
+  assert.equal((await itemInfo(page)).open, false, 'второе нажатие сворачивает');
   assert.deepEqual(errors, []);
   await ctx.close();
 });
 
-test('строка ухода делает то же, что прежние кнопки: убрать во вместилище, цена и продажа, выбросить, проклятие', async () => {
+test('строки под «Ещё» делают своё: положить во вместилище, цена и продажа, выбросить, проклятие', async () => {
   const { ctx, page, errors } = await openSheet(IPHONE, 'bag');
   // во вместилище и обратно
   await openItem(page, 'Зелье лечения');
-  await fold(page, 'box');
-  await page.locator('.it-care-p[data-care="box"] .go', { hasText: 'Сумка хранения' }).tap();
-  await page.waitForFunction(() => document.querySelector('.drawer .it-care-f[data-care="box"]')?.textContent === 'Достать');
-  assert.deepEqual((await itemInfo(page)).open, ['box'], 'часть осталась раскрытой: видно, где вещь теперь');
-  await page.locator('.it-care-p[data-care="box"] .go', { hasText: 'Достать из' }).tap();
-  await page.waitForFunction(() => document.querySelector('.drawer .it-care-f[data-care="box"]')?.textContent === 'В сумку');
-  // выбросить: в «Ещё», со второго нажатия
   await fold(page, 'more');
-  const drop = page.locator('.it-care-p[data-care="more"] .bg-drop');
-  await drop.tap();
-  assert.match(await drop.textContent() || '', /Точно выбросить все 5\?/);
-  await drop.tap();
+  await page.locator('.bg-box', { hasText: 'Положить в «Сумка хранения»' }).tap();
+  await page.locator('.bg-box', { hasText: 'Достать из «Сумка хранения»' }).waitFor();
+  assert.equal((await itemInfo(page)).open, true, 'строки остались раскрытыми: видно, где вещь теперь');
+  await page.locator('.bg-box', { hasText: 'Достать из «Сумка хранения»' }).tap();
+  await page.locator('.bg-box', { hasText: 'Положить в «Сумка хранения»' }).waitFor();
+  // выбросить: вопрос; «Оставить» ничего не меняет
+  await page.locator('.bg-drop').tap();
+  assert.match(await page.locator('.app-notice').innerText(), /Выбросить все 5\?/);
+  await page.locator('.ask-no').tap();
+  await page.locator('.app-notice').waitFor({ state: 'detached' });
+  await page.locator('.bg-drop').tap();
+  await page.locator('.ask-yes').tap();
   await page.waitForSelector('.drawer-layer[hidden]', { state: 'attached' });
   assert.equal(await page.locator('.b2-it', { hasText: /^Зелье лечения/ }).count(), 0, 'зелья в сумке больше нет');
 
-  // цена и продажа: книга продаётся за половину, деньги ложатся в кошелёк
+  // цена и продажа своим окном: книга продаётся за половину, деньги ложатся в кошелёк
   const money0 = Number((await page.textContent('.b2-money b'))?.replace(/\s/g, ''));
   await openItem(page, 'Книга заклинаний');
-  await fold(page, 'price');
-  const sell = page.locator('.it-care-p[data-care="price"] .bg-sell .go:not(.go-soft)');
+  await fold(page, 'more');
+  await page.locator('.it-price').tap();
+  await page.locator('.drawer.is-in .bg-price-in').waitFor();
+  const sell = page.locator('.drawer.is-in .bg-sell .go:not(.go-soft)');
   assert.match(await sell.textContent() || '', /Продать за 25 золотых/);
   await sell.tap();
-  await sell.tap();
+  await page.locator('.ask-yes').tap();
   await page.waitForSelector('.drawer-layer[hidden]', { state: 'attached' });
   await page.waitForFunction((m) => Number(document.querySelector('.b2-money b')?.textContent?.replace(/\s/g, '')) === m + 25, money0);
 
-  // проклятие: тихая кнопка в «Ещё»; сработало — предупреждение встаёт под описанием, выше счёта и ухода
+  // проклятие: строка под «Ещё»; сработало — предупреждение встаёт под описанием, выше ряда кнопок
   await openItem(page, 'Кольцо защиты');
-  assert.deepEqual((await itemInfo(page)).btns.map((b) => b.text), ['Снять', 'Заменить', 'Снять настройку', '☆ Под рукой', 'Цена', 'Ещё'], 'надетая вещь: «Снять» на первом месте, за ним настройка, во вместилище её не убирают');
   await fold(page, 'more');
-  await page.locator('.it-care-p[data-care="more"] .bg-curse-tell').tap();
+  const ring = await itemInfo(page);
+  assert.deepEqual(ring.btns.map((b) => b.text), ['Снять', 'Заменить', '☆ Под рукой', 'Ещё'], 'надетая вещь: «Снять» на первом месте');
+  assert.ok(ring.rows.includes('Снять настройку') && !ring.rows.some((x) => x.startsWith('Положить')), `настройка строкой, надетое во вместилище не убирают (${ring.rows})`);
+  await page.locator('.bg-curse-tell').tap();
   await page.waitForSelector('.drawer-body > .bg-curse');
   const order = await page.evaluate(() => {
     const y = (/** @type {string} */ s) => /** @type {HTMLElement} */ (document.querySelector(`.drawer-body ${s}`)).getBoundingClientRect().top;
     return { curse: y('.bg-curse'), care: y('.it-care'), tell: document.querySelectorAll('.drawer .bg-curse-tell').length };
   });
-  assert.ok(order.curse < order.care, 'проклятие стоит выше строки ухода');
-  assert.equal(order.tell, 0, 'кнопки «Мастер говорит» больше нет');
+  assert.ok(order.curse < order.care, 'проклятие стоит выше ряда кнопок');
+  assert.equal(order.tell, 0, 'строки «Мастер говорит» больше нет');
   assert.match(await page.textContent('.drawer-sub') || '', /проклята/);
   assert.deepEqual(errors, []);
   await ctx.close();
@@ -177,9 +180,10 @@ test('в карточке нет золота: дело — нефрит, ост
   });
   for (const name of ['Зелье лечения', 'Книга заклинаний', 'Набор учёного']) {
     await openItem(page, name);
-    await fold(page, 'price');
-    const a = await paint();
     await fold(page, 'more');
+    const a = await paint();
+    await page.locator('.it-price').tap();
+    await page.locator('.drawer.is-in .bg-price').waitFor();
     const all = [...a, ...await paint()];
     assert.ok(all.length >= 6, `${name}: кнопки найдены (${all.length})`);
     for (const b of all) {

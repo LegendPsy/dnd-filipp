@@ -100,7 +100,7 @@ test('Дикий облик: лист переворачивается в вол
   await page.locator('.drawer-title', { hasText: 'Снять облик?' }).waitFor();
   const words = await page.locator('.drawer-layer.is-open .drawer').innerText();
   for (const re of [/Хиты\s+Станут вашими: \d+ из \d+/, /Вернётся\s+Заклинания, умения, вещи/, /Чтобы превратиться снова/]) assert.match(words, re);
-  assert.equal(await page.locator('.drawer-layer.is-open .go').count(), 1, 'согласие одно, «нет» — закрыть окно');
+  assert.deepEqual(await page.locator('.drawer-layer.is-open .ask-acts .go').allInnerTexts(), ['Остаться', 'Снять облик'], 'два ответа рядом');
   await page.waitForTimeout(350);
   await page.screenshot({ path: join(OUT_DIR, 'form-2-ask.png') });
   await page.click('.drawer-close');
@@ -283,13 +283,13 @@ test('Круг Луны: облик действием, бонусным дей�
     await page.click('.ft-cls-mark');
     const card = page.locator('.drawer-layer.is-open .ft-pick-cell, .drawer-layer.is-open .ft-pick-scroll .ft-card').filter({ has: page.locator('.ft-card-nm', { hasText: name }) }).first();
     await card.click();
-    await page.locator('.drawer-layer.is-open .use-btn', { hasText: 'Открыть карточку' }).click();
     // одно умение — одна плитка: чем превратиться, выбирают переключателем внутри (Алексей 2026-12-23)
     if (way) await page.locator('.drawer-layer.is-open .mode-sw[data-modes="way"] .mode-sw-b', { hasText: way }).click();
     await page.locator('.drawer-layer.is-open .use-btn', { hasText: 'Выбрать облик' }).click();
     await page.locator('.fm-c').first().waitFor();
     assert.match(await page.locator('.fm-out').innerText(), some, String(name));
     await page.locator('.fm-c').first().click();
+    await page.locator('.pk-go').click();
     await page.locator('.fm-off').first().waitFor();
     await turned(page);
     assert.deepEqual(errors, []);

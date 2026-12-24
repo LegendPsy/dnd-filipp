@@ -71,7 +71,7 @@ test('фамильяр: без атак; спрятать и позвать; Л�
   const { ctx, page, errors, closeDrawer, fight } = await open('familiar', phone);
   assert.equal(await page.locator('.sm2-acts .ft-card.is-lit, .sm2-now [data-cmd^="summon.order"]').count(), 0, 'фамильяр не атакует');
   await page.tap('.sm2-recall');
-  await page.tap('.drawer .sm2-way .go:has-text("Спрятать на время")');
+  await page.tap('.drawer .sm2-way:has-text("Спрятать на время")');
   await page.waitForFunction(() => /Спрятан в другом месте/.test(document.querySelector('.sm2-now')?.textContent || ''));
   await page.tap('.sm2-now .go:has-text("Позвать обратно")');
   await page.waitForFunction(() => !/Спрятан/.test(document.querySelector('.sm2-now')?.textContent || ''));

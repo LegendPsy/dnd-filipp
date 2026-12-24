@@ -118,7 +118,6 @@ html:root body .lv-cell.is-wide { grid-column: 1 / -1; min-height: 44px; padding
   justify-self: start; min-height: 44px; margin: 0; padding: 0 2px; color: var(--c-accent);
 }
 .sheet .lv-link.is-quiet { color: var(--c-ink-soft); }
-.sheet .lv-link.is-sure { color: #f0a394; }
 .lv-fix { justify-self: start; }
 
 /* длинный список заклинаний: круги под рукой */
@@ -133,8 +132,8 @@ html:root body .lv-cell.is-wide { grid-column: 1 / -1; min-height: 44px; padding
 .sheet .lv-jump-q { appearance: none; flex: none; display: grid; place-items: center; width: 48px; height: 44px; min-height: 44px; margin: 0; padding: 0; border: 0; border-radius: 14px; background: var(--groove-bg, rgba(0, 0, 0, .26)); box-shadow: inset 0 1px 3px var(--groove-in, rgba(0, 0, 0, .5)); color: var(--c-accent); }
 .lv-jump-q > span { display: grid; place-items: center; }
 /* поиск встаёт на место кругов, лупа становится крестиком */
-.lv-jump > .pk-look { display: none; }
-.lv-jump.is-find > .pk-look { display: flex; flex: 1; min-width: 0; margin: 0; height: 44px; box-sizing: border-box; }
+html:root body .lv-jump > .fld-find { display: none; }
+html:root body .lv-jump.is-find > .fld-find { display: flex; flex: 1; min-width: 0; margin: 0; height: 44px; box-sizing: border-box; }
 .lv-jump.is-find > .lv-jump-rail { display: none; }
 .lv-jump.is-find .lv-jump-q .lv-ic { display: none; }
 .lv-jump.is-find .lv-jump-q > span::before, .lv-jump.is-find .lv-jump-q > span::after { content: ''; grid-area: 1 / 1; width: 14px; height: 1.6px; border-radius: 1px; background: currentColor; transform: rotate(45deg); }
@@ -244,8 +243,6 @@ html:root body .lv-ab.is-full { opacity: .5; }
 .pt-acts { display: flex; justify-content: center; gap: 8px; }
 .pt-acts > .go.go.go.go { flex: 1 1 auto; width: auto; margin: 0; }
 .sheet .pt-acts > .go.go-soft.pt-down { flex: none; }
-.sheet .pt-acts > .go.go-soft.pt-down.is-sure { flex: 1 1 0; }
-.sheet .pt-acts > .go.go-soft.pt-keep { flex: none; }
 .sheet .pt-acts > .go[hidden] { display: none !important; }
 /* узкий телефон: слова в одну строку важнее знака; шрифт шире обычного — в две, высота кнопки от этого не меняется */
 .pt-acts > .go { white-space: nowrap; }

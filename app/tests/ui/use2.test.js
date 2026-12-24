@@ -533,6 +533,7 @@ test('вещи: зелье и палочка с зарядами в том же 
   await page.waitForSelector('.drawer-layer.is-open');
   const uid = await page.$eval('.gr-pick-r >> text=огненных шаров', (e) => /** @type {HTMLElement} */ (e.closest('.gr-pick-r')).dataset.uid);
   await page.click(`.gr-pick-r[data-uid="${uid}"]`);
+  await page.click('.pk-go');
   await page.waitForSelector(`.gr-held[data-uid="${uid}"]`);
   await page.click('.gr-held .go >> text=Настроиться');
   await page.waitForFunction(() => !/Настроиться/.test(document.querySelector('.gr-held .gr-acts')?.textContent || 'Настроиться'));

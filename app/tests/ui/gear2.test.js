@@ -118,6 +118,8 @@ test('«Надеть»: примерка равна тому, что вышло;
   assert.equal(Number(m[1]), was);
   assert.equal(await ac(), was, 'пока не нажали, доспех прежний');
   await page.locator('.gr-pick-r[data-uid="a"]').tap();
+  assert.equal(await ac(), was, 'отметили, но ещё не надели');
+  await page.locator('.pk-go').tap();
   await page.waitForTimeout(300);
   assert.equal(await ac(), Number(m[2]));
   assert.deepEqual(await page.$$eval('[data-sec="worn"] .b2-it', (xs) => xs.map((x) => /** @type {HTMLElement} */ (x).dataset.uid)), ['a']);

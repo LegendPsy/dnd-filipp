@@ -33,14 +33,16 @@ test('ячейки и ресурсы вручную, время вне боя', 
   await page.locator('button.tk-slots').first().click();
   await drawer(page, 'Ячейки заклинаний');
   const row = page.locator('.drawer .fx-row').first();
-  const before = await row.locator('.fx-mid').textContent() || '';
+  /** Остаток строки словами: значки подписаны для чтения с экрана. */
+  const leftIn = (/** @type {import('playwright').Locator} */ r) => r.locator('.rs-left').getAttribute('aria-label').then((x) => x || '');
+  const before = await leftIn(row);
   const [, left, max] = /осталось (\d+) из (\d+)/.exec(before) || [];
   await row.locator('.k-step').first().click();
   await page.waitForTimeout(350);
-  assert.match(await page.locator('.drawer .fx-row').first().locator('.fx-mid').textContent() || '', new RegExp(`осталось ${Number(left) - 1} из ${max}`));
+  assert.match(await leftIn(page.locator('.drawer .fx-row').first()), new RegExp(`осталось ${Number(left) - 1} из ${max}`));
   await page.locator('.drawer .fx-row').first().locator('.k-step').last().click();
   await page.waitForTimeout(350);
-  assert.match(await page.locator('.drawer .fx-row').first().locator('.fx-mid').textContent() || '', new RegExp(`осталось ${left} из ${max}`));
+  assert.match(await leftIn(page.locator('.drawer .fx-row').first()), new RegExp(`осталось ${left} из ${max}`));
   await page.click('.drawer-close');
   await page.waitForTimeout(350);
 
@@ -48,11 +50,24 @@ test('ячейки и ресурсы вручную, время вне боя', 
   await waitReady(page);
   await page.click('.p2-st[data-res="sorcery-points"]');
   await drawer(page, 'Единицы чародейства');
-  const sp = await page.locator('.drawer .fx-mid').textContent() || '';
+  const sp = await leftIn(page.locator('.drawer .fx-row'));
   const n = Number((/осталось (\d+)/.exec(sp) || [])[1]);
   await page.locator('.drawer .k-step').first().click();
   await page.waitForTimeout(350);
-  assert.match(await page.locator('.drawer .fx-mid').textContent() || '', new RegExp(`осталось ${n - 1} из`));
+  assert.match(await leftIn(page.locator('.drawer .fx-row')), new RegExp(`осталось ${n - 1} из`));
+  await page.click('.drawer-close');
+  await page.waitForTimeout(350);
+
+  // кости хитов правятся так же (ОК-22, раньше было нельзя)
+  await page.click('.p2-st[data-res="hd6"]');
+  await drawer(page, 'Кости хитов');
+  const hd = Number((/осталось (\d+)/.exec(await leftIn(page.locator('.drawer .fx-row'))) || [])[1]);
+  await page.locator('.drawer .k-step').first().click();
+  await page.waitForTimeout(350);
+  assert.match(await leftIn(page.locator('.drawer .fx-row')), new RegExp(`осталось ${hd - 1} из`));
+  await page.locator('.drawer .k-step').last().click();
+  await page.waitForTimeout(350);
+  assert.match(await leftIn(page.locator('.drawer .fx-row')), new RegExp(`осталось ${hd} из`));
   await page.click('.drawer-close');
   await page.waitForTimeout(350);
 

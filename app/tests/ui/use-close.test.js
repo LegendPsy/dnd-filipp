@@ -96,6 +96,7 @@ test('призыв и облик: описание уходит, на его м�
     assert.equal(await page.locator('.drawer.is-in .use-btn, .drawer.is-in .tk-facts').count(), 0, `${id}: описания в окне выбора нет`);
     assert.equal(await page.locator('.drawer.is-in').count(), 1, `${id}: окно одно`);
     await page.locator('.drawer.is-in [data-creature]').first().click();
+    await page.locator('.drawer.is-in .pk-go').click();
     await gone(page);
     const st = await page.evaluate(() => /** @type {any} */ (window).APP_SHEET.journal.hero.state);
     assert.ok(st.form || st.sum?.length, `${id}: дело сделано`);
@@ -123,6 +124,7 @@ test('фамильяр ритуалом из книги и демоны посл
     await page.locator('.drawer.is-in [data-creature]').first().waitFor();
     assert.equal(await page.locator('.drawer.is-in .use-btn, .drawer.is-in .tk-facts').count(), 0, `${id}: описания в окне выбора нет`);
     await page.locator('.drawer.is-in [data-creature]').first().click();
+    await page.locator('.drawer.is-in .pk-go').click();
     await answer(page);
     await gone(page);
     assert.ok(await page.evaluate(() => /** @type {any} */ (window).APP_SHEET.journal.hero.state.sum?.length), `${id}: призван`);

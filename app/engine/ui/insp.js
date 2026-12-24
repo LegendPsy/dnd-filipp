@@ -7,7 +7,7 @@ import { setPicked, settle } from './picks.js';
 import { el, say } from './tabs/parts.js';
 import { inspReroll } from '../core/derive.js';
 import { ROLL_NAMES } from './roll-meaning.js';
-import { deedBtn, softBtn } from './kit.js';
+import { stockWindow } from './fix.js';
 import { wayTile } from './tile.js';
 import { partHead } from './heads.js';
 import { pickRow, rowList } from './rows.js';
@@ -44,28 +44,20 @@ function diceLine(e) {
 export function inspSheet(ctx, note) {
   const n = ctx.hero.state?.insp || 0;
   const any = inspReroll(ctx.hero, ctx.rules);
-  ctx.drawer.show({
-    title: 'Вдохновение', sub: n ? 'есть' : 'нет',
+  stockWindow(ctx, {
+    title: 'Вдохновение', sub: n ? 'сейчас есть' : 'сейчас нет',
+    again: () => inspSheet(ctx),
+    fix: [{ id: 'insp', left: Math.min(n, 1), max: 1, none: 'нет', send: (used) => { if (used) ctx.ui.insp = false; return ctx.play({ t: 'insp.set', n: 1 - used }); } }],
     body: (box) => {
       if (note) box.append(el('p', 'gr-note', note));
       say(box, any
-        ? `Даёт мастер за хорошую игру. ${ctx.hero.house?.rules?.insp_any ? 'По правилу вашего мастера: после' : 'После'} любого броска можно перебросить один его кубик. Новое выпавшее берётся, даже если хуже.`
+        ? `Даёт мастер за хорошую игру. ${ctx.hero.house?.rules?.insp_any ? 'По правилу вашего мастера: после' : 'После'} любого броска можно перебросить один его кубик. Новое выпавшее берёте обязательно.`
         : 'Даёт мастер за хорошую игру. Можно бросить с преимуществом одну атаку, проверку или спасбросок: включите «С вдохновением» здесь, потом бросайте.');
-      const out = el('p', 'gr-todo');
-      if (!n) {
-        const give = deedBtn('Мастер дал вдохновение', () => {
-          const r = ctx.play({ t: 'insp.set', n: 1 });
-          if (r.no) { out.textContent = r.no.n; return; }
-          ctx.redraw();
-          inspSheet(ctx, 'Вдохновение есть.');
-        });
-        box.append(give, out);
-        return;
-      }
+      if (!n) return;
       if (any) {
         box.append(partHead('Перебросить кубик'));
         const log = [...(ctx.hero.log || [])].reverse().filter((e) => e.dice?.length && e.kind !== 'hd' && e.kind !== 'lvhp').slice(0, 6);
-        if (!log.length) box.append(el('p', 'pr-always', 'Бросков пока не было: бросьте, потом возвращайся сюда.'));
+        if (!log.length) box.append(el('p', 'pr-always', 'Бросков пока не было: бросьте, потом возвращайтесь сюда.'));
         const list = rowList();
         for (const e of log) {
           const b = pickRow(rollName(ctx, e), diceLine(e), () => pickDie(ctx, e), { go: true });
@@ -73,25 +65,17 @@ export function inspSheet(ctx, note) {
           list.append(b);
         }
         if (log.length) box.append(list);
-      } else {
-        const on = !!ctx.ui.insp;
-        const t = pickRow('С вдохновением', 'следующая атака, проверка или спасбросок — с преимуществом', () => {
-          ctx.ui.insp = !on;
-          inspSheet(ctx);
-        }, { cls: 'gr-rule', side: on ? 'включено' : 'выключено' });
-        setPicked(t, on);
-        const rows = rowList();
-        rows.append(t);
-        box.append(rows);
+        return;
       }
-      const take = softBtn('Убрать вдохновение', () => {
-        const r = ctx.play({ t: 'insp.set', n: 0 });
-        if (r.no) { out.textContent = r.no.n; return; }
-        ctx.ui.insp = false;
-        ctx.redraw();
+      const on = !!ctx.ui.insp;
+      const t = pickRow('С вдохновением', 'следующая атака, проверка или спасбросок с преимуществом', () => {
+        ctx.ui.insp = !on;
         inspSheet(ctx);
-      });
-      box.append(take, out);
+      }, { cls: 'gr-rule', side: on ? 'включено' : 'выключено' });
+      setPicked(t, on);
+      const rows = rowList();
+      rows.append(t);
+      box.append(rows);
     },
   });
 }

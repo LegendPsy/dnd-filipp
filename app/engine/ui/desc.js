@@ -29,7 +29,7 @@ import { sayMarked } from './tabs/parts.js';
 import { actsOf } from './drawer.js';
 import { BASIC_TEXT } from './tabs/fight.js';
 import { originOfRef, originOfSrc, originNode, optRec, subRaceName } from './origin.js';
-import { tagEl } from './nums.js';
+import { tagEl, factBox } from './nums.js';
 
 /** @typedef {{title: string, sub?: string, facts?: Array<[string, string]>, text: string, more?: string[], origin?: import('./origin.js').Origin}} Desc */
 
@@ -204,18 +204,7 @@ export function descSheet(ctx, ref, act) {
       act?.(actsOf(box));
       const o = originBox(ctx, d.origin, d.title);
       if (o) box.append(o);
-      if (d.facts?.length) {
-        const dl = document.createElement('dl');
-        dl.className = 'tk-facts';
-        for (const [k, v] of d.facts) {
-          const dt = document.createElement('dt');
-          dt.textContent = k;
-          const dd = document.createElement('dd');
-          dd.textContent = v;
-          dl.append(dt, dd);
-        }
-        box.append(dl);
-      }
+      if (d.facts?.length) box.append(factBox(d.facts));
       sayMarked(box, d.text, { self: ref });
     },
   });

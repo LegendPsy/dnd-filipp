@@ -28,6 +28,12 @@ export function backWords(r) {
   return '';
 }
 
+/** То же плашкой «Вернётся»: «долгий отдых». @param {any} r */
+export function backShort(r) {
+  const on = [].concat(r?.on || []);
+  return on.includes('short') ? 'любой отдых' : on.includes('long') || on.includes('dawn') ? 'долгий отдых' : '';
+}
+
 /** Откуда бесплатный раз, словами. @type {Record<string, string>} */
 export const FROM_KIND = { feat: 'от черты', race: 'от расы', item: 'от вещи', background: 'от предыстории', class: 'от умения класса', subclass: 'от умения класса' };
 
@@ -42,6 +48,7 @@ export function resKind(id = '') {
   if (id === 'sorcery-points') return 'sorc';
   if (id === 'tides-of-chaos') return 'chaos';
   if (id === 'insp') return 'insp';
+  if (id === 'slot') return 'slot';
   if (/^hd\d*$/.test(id)) return 'hd';
   if (/-charges$/.test(id)) return 'charge';
   return 'pool';

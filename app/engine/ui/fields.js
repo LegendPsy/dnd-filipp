@@ -79,3 +79,15 @@ export function stepRow(steps, v, o = {}) {
   row.append(side(steps.slice(0, half)), mid, side(steps.slice(half)));
   return row;
 }
+
+/**
+ * Счёт в строке списка: слева слова, справа «− 1 +» («Сколько штук» под «Ещё» у вещи).
+ * @param {string} n @param {[HTMLElement, HTMLElement]} steps минус и плюс @param {string} v @param {string} [cls]
+ */
+export function stepLine(n, steps, v, cls) {
+  const row = el('div', 'pk-row is-step' + (cls ? ' ' + cls : ''));
+  const t = el('span', 'pk-row-t');
+  t.append(el('b', '', n));
+  row.append(t, steps[0], el('b', 'step-v', v), steps[1]);
+  return row;
+}

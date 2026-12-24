@@ -9,7 +9,7 @@ import { inspReroll } from '../../core/derive.js';
 import { explainTap } from '../roll-explain.js';
 import { advSwitch } from '../kit.js';
 import { deedBtn } from '../buttons.js';
-import { tagEl, rollRow, rollNum } from '../nums.js';
+import { tagEl, rollRow, rollNum, numTop } from '../nums.js';
 import { tile, wayTile } from '../tile.js';
 import { tray, settle } from '../picks.js';
 
@@ -105,8 +105,8 @@ export function sayMarked(box, text, o) {
 /**
  * Шторка с бросками: нажал строку — ядро бросает к20 в текущем режиме, итог виден в самой строке.
  * @param {import('../sheet.js').SheetCtx} ctx
- * @param {{title: string, sub?: string, text?: string, rows: any[], foot?: string, mode?: boolean, more?: (box: HTMLElement) => void}} spec
- *   mode — режим броска строкой в шторке; more — что ещё показать под бросками
+ * @param {{title: string, sub?: string, tile?: any, from?: string, text?: string, rows: any[], foot?: string, mode?: boolean, more?: (box: HTMLElement) => void}} spec
+ *   tile, from — сама плитка числа и откуда оно (nums.js numTop); mode — режим броска строкой в шторке; more — что ещё показать под бросками
  */
 export function rollSheet(ctx, spec) {
   const subOf = () => {
@@ -124,6 +124,7 @@ export function rollSheet(ctx, spec) {
         head.hidden = !head.textContent;
       };
       if (spec.mode) box.append(modeRow(ctx, () => rollSheet(ctx, spec)));
+      if (spec.tile) box.append(numTop(spec.tile, spec.from || ''));
       if (spec.text) say(box, spec.text);
       const list = el('div', 'rolls');
       for (const r of spec.rows) {

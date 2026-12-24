@@ -50,6 +50,4 @@ html:root body .is-blocks .mode-sw .mode-sw-b { min-height: 0; }
 .side2 > .side-float { top: auto; bottom: calc(var(--safe-b) + 3px); left: 8px; right: 12px; min-height: 46px; box-sizing: border-box; padding: 6px 12px; justify-content: center; }
 
 /* окно «Что это?» */
-.s2-say { margin: 0 0 7px; font: 400 13.5px/1.35 var(--f-text); color: var(--c-ink-soft); }
-.s2-say b { font-weight: 600; color: var(--c-ink); }
 

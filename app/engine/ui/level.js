@@ -44,6 +44,7 @@ import { signed, spellFacts, roman } from './words.js';
 import { tagEl, numTile, stepNum } from './nums.js';
 import { partHead, stepHead } from './heads.js';
 import { pickRow, rowList } from './rows.js';
+import { sureAsk } from './ask-box.js';
 
 /** Механика повышения одна на правила: она помнит посчитанное. @type {WeakMap<object, ReturnType<typeof leveler>>} */
 const mech = new WeakMap();
@@ -538,7 +539,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
    */
   function jumps(box, pk) {
     const secs = /** @type {HTMLElement[]} */ ([...pk.querySelectorAll('.pk-sec')]).filter((x) => /^\d$/.test(x.dataset.sec || ''));
-    const find = /** @type {HTMLElement | null} */ (pk.querySelector('.pk-look'));
+    const find = /** @type {HTMLElement | null} */ (pk.querySelector('.fld-find'));
     if (!find || secs.length < 2) return;
     const inp = /** @type {HTMLInputElement} */ (find.querySelector('input'));
     const row = el('div', 'lv-jump');
@@ -729,10 +730,11 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     wishes(box);
     if (g) cells(box, g, true);
     const again = linkBtn('Выбрать всё заново', () => {
-      if (sure !== 'again') { sure = 'again'; again.textContent = 'Нажмите ещё раз: выборы этого уровня сотрутся'; again.classList.add('is-sure'); return; }
-      dr = L.start(hero(), dr.cls);
-      byFeat = false;
-      go('new');
+      sureAsk(again, { title: 'Выбрать всё заново?', text: 'Выборы этого уровня сотрутся.', yes: 'Стереть выборы', run: () => {
+        dr = L.start(hero(), dr.cls);
+        byFeat = false;
+        go('new');
+      } });
     }, 'lv-link is-quiet');
     box.append(again);
   }

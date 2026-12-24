@@ -320,10 +320,10 @@ button.mk-cnd {
 .drawer-acts:not(:has(> :not(:empty))), .dghost-acts:not(:has(> :not(:empty))) { display: none; }
 .drawer-acts > * { flex: 1 1 100%; min-width: 0; margin: 0; }
 .drawer-acts > .go { flex: 1 1 130px; }
-/* важнее своих стилей ряда кнопок у шторки (ft-pick-acts 48 точек, отступ сверху): в полосе всё одной меры */
+/* важнее своих стилей ряда кнопок у шторки (отступ сверху): в полосе всё одной меры */
 .drawer-acts .go { min-height: 44px !important; padding: 3px 10px !important; font-size: 14px !important; line-height: 1.15 !important; margin: 0 !important; }
 .drawer-acts > * { margin-top: 0; }
-.drawer-acts .ft-pick-acts, .drawer-acts .ctl-row, .drawer-acts .rp-acts { margin: 0; gap: 6px; }
+.drawer-acts .ctl-row, .drawer-acts .rp-acts { margin: 0; gap: 6px; }
 .drawer-acts .drawer-text { margin: 0 0 4px; font-size: 13px; line-height: 1.3; color: var(--c-ink-soft); }
 .drawer-acts .ch-box .gr-acts { margin-bottom: 2px; }
 .drawer-acts .ft-note:empty, .drawer-acts .drawer-foot:empty { display: none; }
@@ -336,7 +336,6 @@ button.mk-cnd {
 .drawer-acts .way-mark .rs-left .pip.rs, .drawer-acts .way-mark .rs-left .pip.rs.rs-ic { width: 18px; height: 18px; }
 .drawer-acts .slot-pick { margin-top: 0; }
 .drawer-acts .slot-pick-t { margin-bottom: 4px; }
-.drawer-acts .slot-tile { min-height: 44px; gap: 4px; padding-top: 4px; padding-bottom: 4px; }
 .drawer-acts .gr-ptitle, .drawer-acts h3 { margin: 4px 0 2px; }
 
 .prof { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--c-line-strong); flex: none; display: block; }
@@ -390,8 +389,6 @@ button.mk-cnd {
 .bg-it { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 12px; min-height: 46px; }
 
 .bg-it-w { font: 400 11.5px/1 var(--f-text); color: var(--c-ink-soft); white-space: nowrap; }
-
-.bg-drop.is-sure { border-color: var(--c-warn); color: var(--c-warn) !important; }
 .go:disabled { opacity: .4; }
 .bg-coins { display: grid; gap: 6px; margin-top: 4px; }
 .bg-cats { margin: 8px 0; }
@@ -505,9 +502,6 @@ button.mk-cnd {
 
 /* ── «Герои» в шапке (в самом приложении): на главную, удалить героя ── */
 .sheet-head .head-menu { margin-left: auto; flex: none; appearance: none; border: var(--frame); background: none; border-radius: 999px; padding: 8px 14px; font: 500 14px/1 var(--f-text); color: var(--c-ink-soft); }
-.sheet .menu-del { display: block; width: 100%; appearance: none; min-height: 50px; border-radius: 999px; font: 700 16px/1.2 var(--f-text); text-align: center; margin-top: 8px; padding: 8px 16px; }
-.sheet .menu-del { border: var(--frame); background: none; color: var(--c-ink-soft); }
-.sheet .menu-del.is-armed { border-color: var(--c-warn); color: var(--c-warn); }
 
 /* ── «Настройки»: где сохранён герой, перенос на другой телефон ссылкой или кодом (tabs/top.js saveBlock) ── */
 .sheet .set-save { display: flex; flex-direction: column; gap: 6px; }
@@ -1215,9 +1209,8 @@ html:root body .r2-quit-b { width: 100%; max-width: none; margin: 0; }
 .hist-d { font: 400 12.5px/1.25 var(--f-text); color: var(--c-ink-soft); }
 .hist-d.is-total { font-weight: 600; color: var(--c-ink); }
 /* «Откуда число» шторкой: нажатие по короткой строке кубиков (roll-explain.js explainTap) */
-.roll-why-box { display: flex; flex-direction: column; gap: 4px; }
-.roll-why-v { font: var(--w-num) 34px/1 var(--f-num); color: var(--c-accent); margin-bottom: 4px; }
-.roll-why-l { margin: 0; font: 400 15px/1.35 var(--f-text); color: var(--c-ink); }
+.roll-why-box { display: flex; flex-direction: column; gap: 2px; margin: 6px 4px 8px; padding-left: 10px; border-left: 2px solid var(--c-line); }
+.roll-why-l { margin: 0; font: 400 14px/1.35 var(--f-text); color: var(--c-ink); }
 .roll-why-l.is-total { margin-top: 4px; font-weight: 600; }
 .hist-v { display: grid; justify-items: end; gap: 2px; flex: none; }
 .hist-total { font: var(--w-num) 22px/1 var(--f-num); color: var(--c-accent); }
@@ -1267,7 +1260,6 @@ button.mk-name {
 .ft-others { display: flex; flex-direction: column; margin-top: 4px; }
 /* Вместилища: вещь внутри — со сдвигом под вместилищем */
 .bg-it.is-in { margin-left: calc(14px * var(--in-depth, 1)); width: calc(100% - 14px * var(--in-depth, 1)); }
-.bg-boxes { margin-top: 2px; }
 
 /* Включено «на следующий бросок» (Поток хаоса, Указание): строка под переключателем режима, «Отменить» рядом.
    Обёртка не мешает раскладке: её строки встают прямо в родителя. */
@@ -1319,7 +1311,6 @@ html:root body .ft-onme-t .k-act.is-on > .ft-card { border-color: var(--ca); }
 /* компактнее «Общих действий» (Алексей 2026-12-14: «покомпактнее», чтобы осталось место для записки) */
 .ft-onme-t { --gap-t: 5px; }
 .ft-onme-d .ft-num { display: grid; gap: 4px; margin: 10px 0 6px; }
-.ft-onme-d .go { margin-top: 10px; width: 100%; }
 .ft-onme-go { margin: 4px 0; }
 /* поиск «На меня наложили» остаётся наверху, когда найденное листается внутри шторки (высота при поиске закреплена) */
 html:root body .ft-onme-q { position: sticky; top: 0; z-index: 2; background: #131019; box-shadow: 0 -8px 0 #1c1922, 0 8px 10px -6px rgba(0, 0, 0, .7); }
@@ -1352,7 +1343,7 @@ html:root body .ft-onme-q { position: sticky; top: 0; z-index: 2; background: #1
    Шторка прокручивается, место есть; на вкладках свои правила (tests/ui/touch.test.js). ── */
 .bg-fbtn { min-height: 44px; }
 /* подписи-пояснения «действие / реакция / бесплатно» над «Общими действиями»: вид прежний, зона нажатия 44 точки по высоте */
-.ft-legend-i.mk-desc { position: relative; padding-top: 3px; padding-bottom: 3px; }
+.ft-legend-i.mk-desc { position: relative; z-index: 1; padding-top: 3px; padding-bottom: 3px; }
 .ft-legend-i.mk-desc::after { content: ''; position: absolute; inset: -3px -2px -24px; } /* вверх некуда: край прокрутки окна */
 
 /* КНОПКА ИСПОЛЬЗОВАНИЯ — одна на всё приложение (parts.js useBtn), Алексей 2026-12-23: не золотая и не во всю ширину,

@@ -14,6 +14,7 @@ import { goldLink, goldBtn, softBtn, closeBtn } from './buttons.js';
 import { partHead } from './heads.js';
 import { pickRow, facePic } from './rows.js';
 import { textField } from './fields.js';
+import { sureAsk } from './ask-box.js';
 
 /** Ключ черновика создания на телефоне (общий с экраном создания). */
 export const DRAFT_KEY = 'app-create-draft';
@@ -179,18 +180,11 @@ function heroRow(o) {
     del.className = 'home-del';
     del.setAttribute('aria-label', `Удалить героя ${o.name}`.trim());
     del.dataset.press = '';
-    let armed = false;
     const go = o.del;
-    del.addEventListener('click', async () => {
-      if (!armed) {
-        armed = true;
-        row.classList.add('is-armed');
-        del.textContent = 'Удалить?';
-        return;
-      }
-      del.disabled = true;
-      await go();
-    });
+    del.addEventListener('click', () => sureAsk(del, {
+      title: 'Удалить героя?', sub: o.name, text: 'Герой пропадёт с этого телефона, вернуть его будет нельзя.', yes: 'Удалить',
+      run: () => { del.disabled = true; go(); },
+    }));
     row.append(del);
   }
   return row;

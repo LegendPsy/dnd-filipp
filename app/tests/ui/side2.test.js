@@ -200,7 +200,7 @@ test('усиление: «Усиления» докатывают, плитка 
 test('«Что это?»: разделы и знаки словами, строка открывает характеристику, оттуда можно бросить', async () => {
   const { ctx, page, errors } = await openSide(browser, PHONES[1]);
   await page.locator('.s2-help').click();
-  assert.equal(await page.locator('.pk-row').count(), 7, 'инициатива и шесть характеристик');
+  assert.equal(await page.locator('.pk-row').count(), 8, 'что значат плитки, инициатива и шесть характеристик');
   await page.locator('.pk-row', { hasText: 'Ловкость' }).last().click();
   await page.waitForTimeout(400);
   await page.getByRole('button', { name: /Бросить: Скрытность/ }).click();

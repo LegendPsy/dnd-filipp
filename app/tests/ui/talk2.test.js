@@ -127,22 +127,22 @@ test('характер: пустое место зовёт вписать, не�
   assert.match(await cell.innerText(), /вписать/);
   await cell.tap();
   assert.ok(await page.locator('.rl-ask li').count() >= 2, 'вопросы помогают придумать');
-  await page.fill('.rl-ta', 'Свобода важнее');
+  await page.fill('.drawer.is-in textarea', 'Свобода важнее');
   await page.tap('.drawer.is-in .drawer-close');
   await closed(page);
   assert.match(await cell.innerText(), /вписать/, 'не сохранено — на листе не появилось');
   await cell.tap();
-  assert.equal(await page.inputValue('.rl-ta'), 'Свобода важнее', 'недописанное на месте');
+  assert.equal(await page.inputValue('.drawer.is-in textarea'), 'Свобода важнее', 'недописанное на месте');
   await page.tap('.rl-anew');
-  assert.equal(await page.inputValue('.rl-ta'), '', '«Начать заново» возвращает сохранённое');
-  await page.fill('.rl-ta', 'Свобода важнее золота.');
+  assert.equal(await page.inputValue('.drawer.is-in textarea'), '', '«Начать заново» возвращает сохранённое');
+  await page.fill('.drawer.is-in textarea', 'Свобода важнее золота.');
   await save(page);
   await closed(page);
   assert.match(await cell.innerText(), /Свобода важнее золота\./);
   await cell.tap();
   assert.equal(await page.locator('.drawer.is-in textarea').count(), 0, 'заполненное сначала читают');
   await page.locator('.drawer.is-in .go', { hasText: 'Изменить' }).tap();
-  await page.fill('.rl-ta', '');
+  await page.fill('.drawer.is-in textarea', '');
   await save(page);
   await closed(page);
   assert.match(await cell.innerText(), /вписать/, 'стёртое поле снова пустое');
@@ -187,10 +187,10 @@ test('записи: без имени, своя категория, правка
   await save(page);
   await closed(page);
   assert.equal(await page.locator('.rl-cat[data-cat="Места"] .rl-row[data-note="n1"]').count(), 1);
-  // удаление со второго нажатия
+  // удаление: вопрос, «Удалить»
   await page.locator('.rl-row[data-note="n1"]').tap();
   await page.tap('.drawer.is-in .rp-del');
-  await page.tap('.drawer.is-in .rp-del');
+  await page.tap('.app-notice .ask-yes');
   await closed(page);
   assert.equal(await page.locator('.rl-row').count(), 7);
   assert.deepEqual(errs, []);

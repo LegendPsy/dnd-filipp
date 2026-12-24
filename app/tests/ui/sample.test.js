@@ -142,9 +142,9 @@ test('главная: кнопка тестового волшебника со�
   await waitReady(page);
   await page.locator('.home-ready').click();
   assert.equal(await page.locator('.home-del').count(), 1);
-  // удалить со второго нажатия — строка снова ведёт к созданию копии
+  // удалить: вопрос, «Удалить» — строка снова ведёт к созданию копии
   await page.click('.home-del');
-  await page.click('.home-del');
+  await page.click('.app-notice .ask-yes');
   await page.locator('.home-row.is-test a[href="?sample=wiz20"]').waitFor({ state: 'attached' });
   assert.equal(await page.locator('.home-del').count(), 0);
   // сервер в проверке отключён: его отказы не ошибки листа

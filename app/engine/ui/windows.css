@@ -339,7 +339,6 @@
 /* крестик удаления отодвинут от имени (2026-12-18): случайно не нажать вместо героя */
 .home-row { display: flex; gap: 10px; align-items: center; }
 .home-del { flex: none; min-width: 44px; min-height: 44px; padding: 0 8px; border-radius: 999px; border: 1px solid rgba(255, 236, 200, .22); background: none; color: var(--c-ink-soft); font: 600 13px/1 var(--f-home, Georgia), Georgia, serif; }
-.home-row.is-armed .home-del { padding: 0 12px; border-color: var(--c-warn, #e08a6e); color: var(--c-warn, #e08a6e); }
 /* «Открыть героя по ссылке или коду» (перенос с другого телефона) */
 .home-open { width: 100%; }
 .home-open-form { display: flex; flex-direction: column; gap: 6px; }
@@ -374,11 +373,9 @@ html:root body .home-open-ok { margin-top: 8px; }
 .home-shelf-t { margin: 0; font: 700 22px/1.15 Georgia, 'Noto Serif', serif; color: var(--c-ink); }
 .home-shelf-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding: 0 16px calc(20px + var(--safe-b, 0px)); display: flex; flex-direction: column; gap: 8px; }
 .home-shelf-empty { margin: 0 2px 4px; color: var(--c-ink-soft); font: 500 14px/1.35 var(--f-text); }
-html:root body .home-row.is-armed > .home-hero { border-color: var(--c-warn, #e08a6e); }
 .home-shelf .home-open { margin-top: 10px; }
 @media (prefers-reduced-motion: reduce) { .home-shelf-box, .home-shelf-dim { transition: none; } }
 .home-del::before { content: '×'; font: 400 24px/1 Georgia, serif; }
-.home-row.is-armed .home-del::before { content: none; }
 /* ── левая шторка «Все броски»: лист бумаги, правый край — кожаный корешок дневника, по углам бронза.
    В облике зверя — тёмная шторка облика со следами когтей, чтобы было видно, что броски звериные. ── */
 .sheet .side { --f-text: var(--f-win-text); --f-num: var(--f-win-num); }
@@ -561,9 +558,6 @@ html:root body .home-row.is-armed > .home-hero { border-color: var(--c-warn, #e0
 .ft-pick.is-dragging { touch-action: none; }
 .ft-pick-ask { display: grid; gap: 8px; margin: 4px 0 6px; padding: 10px 12px; border-left: 3px solid var(--c-accent); border-radius: 4px; background: color-mix(in srgb, var(--c-accent) 8%, transparent); font: 500 15px/1.4 var(--f-text); color: var(--c-ink); }
 .ft-pick-ask > .go { justify-self: start; min-height: 44px; }
-.ft-pick-look { pointer-events: none; width: min(100%, 260px); margin: 2px 0 10px; }
-.ft-pick-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
-.ft-pick-acts > .go { margin: 0; min-height: 48px; }
 @media (prefers-reduced-motion: reduce) { .ft-pick-cell.is-jiggle { animation: none; outline: 1px dashed var(--c-accent); outline-offset: 2px; } }
 
 /* 0 хитов: строка «только спасбросок от смерти», плитки ниже гаснут (решает всё равно ядро) */
@@ -657,8 +651,6 @@ html:root body .home-row.is-armed > .home-hero { border-color: var(--c-warn, #e0
 .rp-note-t.is-empty { font-style: italic; opacity: .75; }
 .rp-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .rp-acts .go { margin-top: 10px; }
-.rp-del { background: none !important; border: var(--frame-strong) !important; color: var(--c-ink) !important; }
-.rp-del.is-ask { background: var(--c-warn) !important; color: var(--go-ink) !important; border-color: transparent !important; }
 .rp-form .tk-field { display: flex; flex-direction: column; gap: 4px; }
 
 /* Обход 2026-12-19 (708 тестовых героев на 360 точках): нажимаемое не меньше 44 у любого героя, не только у героя стенда */

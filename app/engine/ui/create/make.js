@@ -26,6 +26,7 @@ import { lvlTitle, pickList, sayCard, setPicked } from '../picks.js';
 import { tileEl, tileOf } from '../tile.js';
 import { pickRow } from '../rows.js';
 import { stepRow, textField } from '../fields.js';
+import { sureAsk } from '../ask-box.js';
 
 /** Сколько вариантов, чтобы появился поиск по названию. */
 const SEARCH_FROM = 14;
@@ -66,7 +67,6 @@ export function mountCreate(root, opts) {
   /** Характеристика, выбранная первой для обмена чисел. @type {string|null} */
   let swapA = null;
   /** Второе нажатие «Начать заново». */
-  let resetArmed = false;
   /** Поиск по длинному списку: id вопроса → строка. @type {Record<string, string>} */
   const search = {};
   /** Прокрутка списка: id вопроса → место (после ответа список строится заново, место сохраняется). @type {Record<string, number>} */
@@ -111,7 +111,6 @@ export function mountCreate(root, opts) {
     cur = id;
     fresh = null;
     swapA = null;
-    resetArmed = false;
     save();
     draw();
   };
@@ -167,18 +166,17 @@ export function mountCreate(root, opts) {
       if (!first) b.disabled = true;
       row.append(b);
     });
-    const reset = softBtn('', () => {
-      if (!resetArmed) { resetArmed = true; draw(); return; }
-      d = c.start();
-      advised.clear();
-      cur = '';
-      fresh = null;
-      resetArmed = false;
-      save();
-      draw();
-    }, 'mk-reset');
-    reset.textContent = resetArmed ? 'Точно стереть?' : 'Начать заново';
-    reset.classList.toggle('is-armed', resetArmed);
+    const reset = softBtn('Начать заново', () => sureAsk(reset, {
+      title: 'Начать заново?', text: 'Всё, что вы уже выбрали, сотрётся.', yes: 'Стереть и начать',
+      run: () => {
+        d = c.start();
+        advised.clear();
+        cur = '';
+        fresh = null;
+        save();
+        draw();
+      },
+    }), 'mk-reset');
     const top = el('div', 'mk-top');
     if (opts.onMenu) {
       const menu = softBtn('В меню', () => { save(); opts.onMenu?.(); }, 'mk-menu');
@@ -322,12 +320,12 @@ export function mountCreate(root, opts) {
     const say = el('div', 'mk-say');
     const wrap = el('div', 'mk-opts');
     // поиск стоит над списком и не катается вместе с ним
-    const find = pk.querySelector('.pk-look');
+    const find = pk.querySelector('.fld-find');
     if (find) wrap.append(find);
     wrap.append(listEl, say);
     body.append(wrap);
 
-    const inp = /** @type {HTMLInputElement | null} */ (wrap.querySelector('.pk-look input'));
+    const inp = /** @type {HTMLInputElement | null} */ (wrap.querySelector('.fld-find input'));
     if (inp) {
       inp.addEventListener('input', () => { search[q.id] = inp.value; });
       if (search[q.id]) { inp.value = search[q.id]; inp.dispatchEvent(new Event('input')); }

@@ -101,6 +101,7 @@ test('инвентарь: шторка вещи, число, набор, пок�
   await page.waitForSelector('.drawer-layer.is-open');
   assert.equal(await page.textContent('.drawer-title'), 'Арбалетные болты');
   assert.match(await page.textContent('.drawer-body') || '', /Цена.*1 золотая за 20 штук/);
+  await page.click('.it-care-f');
   await page.click('.bg-count .k-step:first-of-type');
   await page.waitForFunction(() => document.querySelector('.bg-count .step-v')?.textContent === '10');
   assert.equal((await page.textContent('.b2-it[data-uid="t2"] .tk-q'))?.replace(/\D/g, ''), '10');
@@ -158,17 +159,18 @@ test('инвентарь: находка «не изучено», опознан
   await page.waitForFunction(() => document.querySelector('.drawer-title')?.textContent === 'Кольцо защиты');
   assert.match(await page.textContent('.drawer-body') || '', /Нашли как «Серебряное кольцо из шкатулки»/);
   assert.match(await page.textContent('.drawer-body') || '', /Редкость.*редкая/);
-  assert.match(await page.textContent('.bg-sell') || '', /скажет мастер или торговец/);
   await page.screenshot({ path: join(OUT_DIR, 'bag-find-studied.png') });
 
-  // мастер назвал цену: 1000 зм; продать — двумя нажатиями, деньги в кошельке
+  // мастер назвал цену: 1000 зм; продать: вопрос, «Продать», деньги в кошельке
   const money0 = Number((await page.textContent('.b2-money .bg-cn-gp b'))?.replace(/\s/g, ''));
-  await page.click('.it-care-f[data-care="price"]');
+  await page.click('.it-care-f');
+  assert.match(await page.textContent('.it-price') || '', /цену назовёт мастер/);
+  await page.click('.it-price');
   await page.fill('.bg-price-in', '1000');
   await page.click('.bg-price .go');
   await page.waitForSelector('.bg-sell .go:not(.go-soft)');
   await page.click('.bg-sell .go:not(.go-soft)');
-  await page.click('.bg-sell .go:not(.go-soft)');
+  await page.click('.app-notice .ask-yes');
   await page.waitForSelector('.drawer-layer[hidden]', { state: 'attached' });
   await page.waitForFunction((m) => Number(document.querySelector('.b2-money .bg-cn-gp b')?.textContent?.replace(/\s/g, '')) === m + 1000, money0);
 

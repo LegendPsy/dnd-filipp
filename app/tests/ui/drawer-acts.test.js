@@ -70,7 +70,7 @@ for (const ph of PHONES) {
     await page.waitForTimeout(500);
     const pick = await page.evaluate(() => {
       const d = /** @type {HTMLElement} */ (document.querySelector('.drawer'));
-      const use = /** @type {HTMLElement|null} */ (d.querySelector(':scope > .drawer-acts .ft-pick-acts .go'));
+      const use = /** @type {HTMLElement|null} */ (d.querySelector(':scope > .drawer-acts .use-btn, :scope > .drawer-acts .go:not(.go-soft)'));
       const back = d.querySelector('.drawer-up:not([hidden])');
       const r = use?.getBoundingClientRect();
       return { title: d.querySelector('.drawer-title')?.textContent, use: !!use, h: r ? Math.round(r.height) : 0, inView: r ? r.bottom <= innerHeight : false, back: !!back };

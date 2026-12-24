@@ -11,6 +11,7 @@ import { el, btn, say, rollSheet } from './tabs/parts.js';
 import { openPinned, actLabel } from './tabs/fight.js';
 import { itemSheet, nameOf } from './tabs/bag.js';
 import { manySwitch } from './modes.js';
+import { fromRoll } from './roll-explain.js';
 
 /** Родительный падеж для спасброска. @type {Record<string, string>} */
 const AB_OF = { str: 'Силы', dex: 'Ловкости', con: 'Телосложения', int: 'Интеллекта', wis: 'Мудрости', cha: 'Харизмы' };
@@ -58,11 +59,11 @@ function openPin(ctx, p) {
   const s = ctx.sheet;
   if (p.k === 'skill' && SKILLS[/** @type {keyof typeof SKILLS} */ (p.id)]) {
     const x = SKILLS[/** @type {keyof typeof SKILLS} */ (p.id)];
-    rollSheet(ctx, { mode: true, title: x.n, sub: ABILITY_NAMES[x.ab], rows: [{ n: x.n, v: s.skills[p.id].v, prof: s.skills[p.id].prof, cmd: { t: 'roll.check', ab: x.ab, skill: p.id } }] });
+    rollSheet(ctx, { mode: true, title: x.n, sub: ABILITY_NAMES[x.ab], tile: { n: x.n, v: signed(s.skills[p.id].v), prof: s.skills[p.id].prof }, from: fromRoll(s, { kind: 'skill', skill: p.id }, s.skills[p.id].v), rows: [{ n: x.n, v: s.skills[p.id].v, prof: s.skills[p.id].prof, cmd: { t: 'roll.check', ab: x.ab, skill: p.id } }] });
     return;
   }
   if (p.k === 'save' && s.saves[p.id]) {
-    rollSheet(ctx, { mode: true, title: `Спасбросок ${AB_OF[p.id]}`, rows: [{ n: `Спасбросок ${AB_OF[p.id]}`, v: s.saves[p.id].v, prof: s.saves[p.id].prof ? 1 : 0, cmd: { t: 'roll.save', ab: p.id } }] });
+    rollSheet(ctx, { mode: true, title: `Спасбросок ${AB_OF[p.id]}`, tile: { n: ABILITY_NAMES[p.id], v: signed(s.saves[p.id].v), prof: s.saves[p.id].prof ? 1 : 0, save: true }, from: fromRoll(s, { kind: 'save', ab: p.id }, s.saves[p.id].v), rows: [{ n: `Спасбросок ${AB_OF[p.id]}`, v: s.saves[p.id].v, prof: s.saves[p.id].prof ? 1 : 0, cmd: { t: 'roll.save', ab: p.id } }] });
     return;
   }
   if (p.k === 'item' && (ctx.hero.bag?.items || []).some((/** @type {any} */ x) => x.uid === p.id)) {

@@ -106,9 +106,11 @@ test('стая: место каждого, атака, «Дальше», уро�
     assert.equal(await page.locator('.sm2-one.is-on').count(), 1);
     // Тактика стаи: союзник рядом с целью → преимущество
     await tap(page, '.sm2-acts .ft-card');
-    await page.waitForSelector('.drawer [data-modes="near"]');
-    await tap(page, '[data-modes="near"] .mode-sw-b');
-    assert.equal(await page.locator('[data-modes="near"] .mode-sw-b').getAttribute('aria-pressed'), 'true');
+    await page.waitForSelector('.drawer [data-modes="adv"]');
+    assert.match(await page.locator('.drawer-body').innerText(), /Тактика стаи: если рядом с целью союзник/);
+    await tap(page, '[data-modes="adv"] .is-adv');
+    assert.equal(await page.locator('[data-modes="adv"] .is-adv').getAttribute('aria-pressed'), 'true');
+    assert.match(await page.locator('[data-modes="adv"] .is-adv').innerText(), /Тактика стаи/, 'чьё преимущество, сказано под словом');
     await tap(page, '.drawer .ft-flow .go');
     await page.waitForFunction(() => /Преимущество|преимуществ/.test(document.querySelector('.drawer')?.textContent || '') && document.querySelector('.drawer [data-hit], .drawer .ft-flow .go'));
     await tap(page, '.drawer-close');
@@ -142,7 +144,7 @@ test('приказ отдаётся с листа и тратит бонусно
     await page.waitForFunction(() => /Приказ отдан/.test(document.querySelector('.sm2-now')?.textContent || ''));
     assert.equal(await page.locator('.sm2-now .go[data-cmd="summon.order"]').count(), 0, 'второй раз не приказать');
     await tap(page, '.sm2-recall');
-    await tap(page, '.drawer .sm2-way .go');
+    await tap(page, '.drawer .sm2-way');
     await page.waitForFunction(() => !document.querySelector('.sm2'));
   });
 });
@@ -199,8 +201,8 @@ test('разбег: боевой конь попал с разбега — яд�
 /** Открыть «Отозвать существо» и прочитать окно: слова и кнопки. @param {import('playwright').Page} page */
 const recall = async (page) => {
   await tap(page, '.sm2-recall');
-  await page.waitForSelector('.drawer-layer.is-open .sm2-ways');
-  return { say: await page.locator('.drawer').innerText(), go: await page.locator('.drawer .sm2-way .go').allInnerTexts() };
+  await page.waitForSelector('.drawer-layer.is-open .ask-acts');
+  return { say: await page.locator('.drawer').innerText(), go: await page.locator('.drawer .sm2-way').allInnerTexts() };
 };
 const state = (/** @type {import('playwright').Page} */ page) => page.evaluate(() => structuredClone(/** @type {any} */ (window).APP_SHEET.journal.hero.state));
 
@@ -213,11 +215,11 @@ test('отозвать: концентрация — уходят все, ког
     assert.match(r.say, new RegExp(`Волк ×${pack.length}`));
     assert.match(r.say, /ячейка не вернётся/);
     assert.deepEqual(r.go, [`Отозвать всех (${pack.length})`, 'Ушёл только Волк 1']);
-    await tap(page, '.drawer .sm2-way .go', 1);
+    await tap(page, '.drawer .sm2-way', 1);
     await page.waitForFunction((n) => document.querySelectorAll('.sm2-pack .sm2-one').length === n, pack.length - 1);
     assert.equal((await state(page)).conc?.id, 'conjure-animals', 'концентрация держится');
     await recall(page);
-    await tap(page, '.drawer .sm2-way .go');
+    await tap(page, '.drawer .sm2-way');
     await page.waitForFunction(() => !document.querySelector('.sm2-tab[data-id="wolf"], .sm2-pack'));
     const st = await state(page);
     assert.ok(!st.conc, 'концентрация отпущена');
@@ -229,21 +231,21 @@ test('отозвать фамильяра: на время — вернётся 
   const h = withThem(['octopus'], { via: 'find-familiar', kind: 'familiar', hp: { cur: 2 } });
   await open(run(h, { t: 'turn.start' }), async (page) => {
     assert.deepEqual((await recall(page)).go, ['Спрятать на время', 'Отозвать насовсем']);
-    await tap(page, '.drawer .sm2-way .go');
+    await tap(page, '.drawer .sm2-way');
     await page.waitForFunction(() => /Спрятан/.test(document.querySelector('.sm2-now')?.textContent || ''));
     let st = await state(page);
     assert.ok(st.sum[0].away && st.turn.used.action, 'спрятан, действие потрачено');
     assert.equal(st.sum[0].hp.cur, 2);
     // действие уже потрачено: насовсем в этот ход нельзя, окно говорит, что сделать, а не молчит
     assert.deepEqual((await recall(page)).go, ['Отозвать насовсем']);
-    await tap(page, '.drawer .sm2-way .go');
+    await tap(page, '.drawer .sm2-way');
     await page.waitForFunction(() => /действие/i.test(document.querySelector('.drawer .ft-note')?.textContent || ''));
     st = await state(page);
     assert.equal(st.sum.length, 1);
   });
   await open(h, async (page) => {
     await recall(page);
-    await tap(page, '.drawer .sm2-way .go', 1);
+    await tap(page, '.drawer .sm2-way', 1);
     await page.waitForFunction(() => !document.querySelector('.sm2'));
     assert.ok(!(await state(page)).sum, 'его больше нет');
   });

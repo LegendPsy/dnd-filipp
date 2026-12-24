@@ -93,7 +93,7 @@ for (const ph of PHONES) {
 
 test('короткое объяснение занимает столько места, сколько в нём текста', async () => {
   const { ctx, page, errors } = await openSheet(IPHONE, 'hero');
-  await tapTile(page, 'Бонус мастерства');
+  await tapTile(page, 'Мастерство');
   const c = await cardInfo(page);
   assert.equal(c.title, 'Бонус мастерства');
   assert.ok(c.h < c.vh * 0.4, `карточка невысокая (${Math.round(c.h)} из ${c.vh})`);

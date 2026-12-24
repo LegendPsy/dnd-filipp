@@ -5,13 +5,15 @@
 .pk + .drawer-text, .pk-tray + .drawer-text { margin-top: 10px; }
 .pk-sec { min-width: 0; }
 .pk-sec[hidden], .pk [hidden], .wr [hidden] { display: none !important; }
-.pk-look { margin: 0; }
 .pk-tray {
   display: grid; grid-template-columns: repeat(2, min(calc((100vw - 86px) / 2), calc(50% - 3px))); justify-content: space-between; gap: 5px 0;
   padding: 7px 9px; border-radius: 10px; background: var(--groove-bg, rgba(0, 0, 0, .26)); box-shadow: inset 0 1px 3px var(--groove-in, rgba(0, 0, 0, .5));
 }
 .pk-none { margin: 6px 2px; font: 400 14px/1.35 var(--f-text); color: var(--c-ink-soft); }
 .pk-lead { margin: 0 0 8px; font: 400 13px/1.35 var(--f-text); color: var(--c-ink-soft); }
+
+/* кнопка под списком посреди карточки */
+.pk-acts { position: sticky; bottom: 0; z-index: 3; display: flex; justify-content: center; padding: 8px 0 2px; }
 
 /* подпись в две строки: только когда имя заняло одну (fitTiles) */
 :is(.ft-new.pk-tray, .ft-new .is-roomy) .ft-card[data-tile] .ft-card-h.is-2 { white-space: normal; max-height: 26px; }

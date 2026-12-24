@@ -475,6 +475,18 @@ export function slotSet(c, cmd) {
   c.dirty();
 }
 
+/** hd.set {die, used}: поправить кости хитов вручную. @param {Ctx} c @param {any} cmd */
+export function hdSet(c, cmd) {
+  const h = c.sheet().hd[cmd.die];
+  if (!h) c.no('none', `Костей хитов к${cmd.die} у героя нет`);
+  if (cmd.used < 0 || cmd.used > h.max) c.no('bad', `Потрачено от 0 до ${h.max}`);
+  const hd = { ...(c.st.hd || {}) };
+  if (cmd.used) hd[cmd.die] = cmd.used;
+  else delete hd[cmd.die];
+  c.st.hd = hd;
+  c.dirty();
+}
+
 /** insp.set {n}: вдохновение (даёт мастер). @param {Ctx} c @param {any} cmd */
 export function inspSet(c, cmd) {
   if (cmd.n < 0) c.no('bad', 'Вдохновение — 0 и больше');
