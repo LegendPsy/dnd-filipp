@@ -162,18 +162,19 @@ export function fitTags(row) {
     for (const t of tags) t.hidden = false;
     more.hidden = true;
     const over = () => r.scrollWidth > r.clientWidth + 1;
-    const count = () => {
+    const count = (word = 'ещё ') => {
       const out = tags.filter((t) => t.hidden);
       more.hidden = !out.length;
-      more.textContent = `ещё ${out.length}`;
+      more.textContent = `${word}${out.length}`;
       more.classList.toggle('is-now', out.some((t) => t.classList.contains('is-now')));
     };
     const wide = new Map(tags.map((t) => [t, t.offsetWidth]));
-    for (let n = tags.length; n > 0 && over(); count()) tags[--n].hidden = true;
+    for (let n = tags.length; n > 0 && over();) { tags[--n].hidden = true; count(); }
     if (tags.some((t) => !t.hidden) || !tags.length) return true;
     // первая метка длинная: показываем самую короткую
     /** @type {HTMLElement[]} */ (tags).reduce((a, b) => (Number(wide.get(b)) < Number(wide.get(a)) ? b : a)).hidden = false;
     count();
+    if (over()) count('+'); // широкие буквы: «+1» вместо «ещё 1»
     return !over();
   };
   const fit = () => {
