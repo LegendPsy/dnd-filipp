@@ -252,7 +252,8 @@ test('Штормовое колдовство 14 и 18: Ярость шторм�
   assert.equal(r.hero.state.turn.used.reaction, 1);
   const w = run(sorc('storm-sorcery', 18), [{ t: 'use', act: 'wind-soul' }]);
   assert.ok(w.sheet.defense.imm.includes('snd') && w.sheet.defense.imm.includes('elec'));
-  assert.equal(w.sheet.speed.fly, 60);
+  assert.equal(derive(sorc('storm-sorcery', 18), rules).speed.fly, 60);
+  assert.equal(w.sheet.speed.fly, 30, 'отдал полёт другим: у самого на час 30 футов (XGE)');
   assert.equal(refused(nextTurn(w.hero), { t: 'use', act: 'wind-soul' }).code, 'used');
 });
 

@@ -295,6 +295,7 @@ export const HOOKS = {
   'regain-slot': 'вернуть самую младшую потраченную ячейку заклинаний (строка волны дикой магии)',
   'regain-points': 'вернуть все потраченные единицы чародейства (строка волны дикой магии)',
   'extra-action': 'ещё одно действие прямо сейчас (строка волны дикой магии)',
+  'res-dmg': 'реакцией сопротивление этому урону (отмечается вместе с уроном: Спектральная защита, Растворение в рое)',
   'regain-one': 'вернуть одну потраченную единицу своего запаса (Псионическая сила: кость псионической энергии)',
   'overchannel': 'Перегрузка: урон заклинания по максимуму; со второго раза до долгого отдыха — некротический урон себе (2к12 за круг, потом на 1к12 больше)',
   'arcane-ward': 'Магическая защита (школа Ограждения): создать с полными хитами, подзарядить заклинанием ограждения (+2 за круг), принять урон на себя (и за союзника — Проекция защиты)',
@@ -456,7 +457,7 @@ export const MOD_SLOTS = {
   armor: ['light', 'medium', 'heavy', 'shield'],
   atk: ['all', 'weapon', 'melee', 'ranged', 'spell', 'melee-weapon', 'ranged-weapon', 'melee-spell', 'ranged-spell', 'unarmed'],
   act: ['action', 'bonus', 'reaction', 'move', 'speech', 'cast', 'conc', 'opportunity', 'attack', 'item'],
-  rest: ['short', 'long', 'dawn', 'turn', 'init', 'init-empty', 'short-empty'],
+  rest: ['short', 'long', 'dawn', 'turn', 'init', 'init-empty', 'short-empty', 'long-empty'],
   // свободные слова: проверка смотрит, что такое есть в правилах
   weapon: null, tool: null, tag: null, choice: null, res: null, var: null, roll: null,
 };
@@ -489,6 +490,7 @@ export const IF = {
   type: { kind: 'core', values: Object.keys(DAMAGE), n: 'вид урона этого броска' },
   prof: { kind: 'core', values: null, n: 'бросок с владением' },
   act: { kind: 'core', values: 'any', n: 'действует эффект (id)' },
+  have: { kind: 'core', values: 'any', n: 'в запасе, который копят, есть хоть один (have:soul-trinkets)' },
   cond: { kind: 'core', values: Object.keys(CONDITIONS), n: 'есть состояние' },
   form: { kind: 'core', values: ['wild', 'poly', 'shape'], n: 'в чужом теле: Дикий облик, Превращение, Изменение формы (rules/<год>/forms.js)' },
   race: { kind: 'core', values: 'any', n: 'раса героя (race:dwarf) или её разновидность (race:dwarf-mark-of-warding)' },
@@ -532,6 +534,7 @@ export const ALTERS = {
   'heal.reroll': 'перебросить кости лечения (v — сколько, any — все)',
   'tgt.near': 'вместо одной цели две в пределах v футов друг от друга',
   'caster.sees': 'заклинатель видит сквозь то, что создал этим заклинанием',
+  'no-conc': 'без концентрации, длительность тогда v',
   'dmg.max': 'урон по максимуму: каждая кость считается наибольшей',
 };
 
@@ -624,6 +627,7 @@ export const TRIGGERS = {
   'see-cast': 'вы видите, как существо накладывает заклинание',
   fall: 'вы или существо падает',
   cast: 'вы наложили заклинание',
+  harm: 'вы нанесли урон или вынудили существо к спасброску',
   'cast-foe': 'вы наложили заклинание, которое касается врага',
   'cast-dmg': 'ваше заклинание наносит урон',
   'dmg-roll': 'вы бросаете урон заклинания',
@@ -740,7 +744,7 @@ export const COMMANDS = {
   // magic — удар магический (волшебное оружие, заклинание); weapon — урон от атаки оружием.
   // Нужны только когда у героя есть сопротивление «немагическому» или «атакам оружием»: без них ядро спросит (need).
   // adv, insp, yes — для спасброска концентрации, если урон его вызовет (слово мастера, вдохновение, «Да» в лотке)
-  'hp.damage': { n: 'меня ранили', f: { n: 'int', type: 'dmg?', crit: 'bool?', magic: 'bool?', weapon: 'bool?', dex: 'str?', dodge: 'bool?', adv: 'int?', insp: 'bool?', yes: 'list?' } },
+  'hp.damage': { n: 'меня ранили', f: { n: 'int', type: 'dmg?', crit: 'bool?', magic: 'bool?', weapon: 'bool?', dex: 'str?', dodge: 'bool?', by: 'str?', adv: 'int?', insp: 'bool?', yes: 'list?' } },
   'hp.heal': { n: 'меня вылечили', f: { n: 'int' } },
   'hp.temp': { n: 'временные хиты', f: { n: 'int' } },
   'death.stable': { n: 'стабилизировали (Медицина, «Уход за умирающим»)', f: {} },

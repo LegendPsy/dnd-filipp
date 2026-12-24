@@ -115,6 +115,8 @@ function mustOffer(j0, rolls) {
     const def = rules.acts.get(a.id)?.a;
     if (!def || def.cost === 'auto' || def.cost === 'special' || armed.has(a.id)) continue;
     if (def.hook === 'reroll-fail' || AFTER_ROLL.has(def.hook)) continue;
+    // «Безделушка души» — ответ на чужую смерть рядом, а не добавка к своему броску
+    if (def.hook === 'regain-one') continue;
     // дела отдыха (вливания изобретателя) перед броском не применить: лоток их не предлагает
     if (isRest(def)) continue;
     // другое тело — не добавка к броску: в облик превращаются ради облика, лоток его не предлагает

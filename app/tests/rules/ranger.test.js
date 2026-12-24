@@ -202,9 +202,9 @@ test('Сумрачный охотник: + Мудрость к инициати�
 });
 
 test('Странник горизонта: Воин планов 1к8 силовым полем, с 11 уровня 2к8; Эфирный шаг раз до короткого отдыха', () => {
-  const r3 = run(at('horizon-walker', 3).hero, [{ t: 'use', act: 'planar-warrior' }]);
+  const r3 = run(at('horizon-walker', 3).hero, [{ t: 'use', act: 'planar-warrior' }, { t: 'use', act: 'planar-warrior-hit' }]);
   assert.deepEqual(dmgRolls(r3).map((/** @type {any} */ e) => e.dice.map((/** @type {any} */ x) => x.d)), [[8]]);
-  const r11 = run(at('horizon-walker', 11).hero, [{ t: 'use', act: 'planar-warrior' }]);
+  const r11 = run(at('horizon-walker', 11).hero, [{ t: 'use', act: 'planar-warrior' }, { t: 'use', act: 'planar-warrior-hit' }]);
   assert.deepEqual(dmgRolls(r11).map((/** @type {any} */ e) => e.dice.map((/** @type {any} */ x) => x.d)), [[8, 8]]);
   const sh = at('horizon-walker', 7).sh;
   assert.equal(sh.res['ethereal-step'].max, 1);

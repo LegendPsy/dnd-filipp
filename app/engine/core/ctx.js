@@ -90,6 +90,10 @@ export class Ctx {
     this._subst = null;
     /** Наложение изнутри умения (палочка, «Дикий спутник») или волны дикой магии (surge): цена уже заплачена. @type {any} */
     this.viaAct = null;
+    /** команда нанесла урон или вынудила к спасброску: конец эффектов end 'harm' */
+    this.harm = false;
+    /** реакцией взято сопротивление этому урону (hook res-dmg) */
+    this.resHit = false;
     /** Умение-переброс вызвано командой reroll (а не отдельной кнопкой): только так оно тратит цену. */
     this.viaReroll = false;
     /** Вещь, у которой сейчас потрачен последний заряд: бросок к20 после действия (И4б). @type {string|undefined} */
@@ -350,6 +354,7 @@ export class Ctx {
     /** @type {Array<{d:number, v:number, was?:number}>} */
     const out = [];
     let total = plan.k + (o.plus || 0);
+    if (o.kind === 'dmg' && !(o.of && this.rules.acts.get(o.of)?.a?.tgt?.self === 'only')) this.harm = true;
     for (const { n, d } of dice) {
       const sign = n < 0 ? -1 : 1;
       for (let i = 0; i < Math.abs(n); i++) {

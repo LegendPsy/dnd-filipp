@@ -67,6 +67,15 @@ export function recharge(c, when) {
   for (const r of Object.values(sh.res)) {
     const on = Array.isArray(r.on) ? r.on : [r.on];
     const used = st.res[r.id] || 0;
+    // запас, который копят (r.gain): «если не осталось ни одной, после отдыха появляется одна» (Друг смерти)
+    if (r.gain) {
+      const n = when.includes('long') && r.left <= 0 ? Math.min(r.max, r.back?.['long-empty'] ?? 0) : 0;
+      if (n > 0) {
+        st.res[r.id] = -n;
+        c.emit('res.gain', { res: r.id, n });
+      }
+      continue;
+    }
     if (!used) continue;
     let back = 0;
     // «на рассвете возвращается 1к6 зарядов» (вещи изобретателя): бросок, но не больше потраченного
@@ -208,6 +217,8 @@ export function turnEnd(c) {
   delete st.shot;
   delete st.blow;
   endOn(c, 'turn-end');
+  // дальше чужие ходы: «раз в ход» (Скрытая атака, Убийца колоссов) можно снова — провоцированной атакой
+  recharge(c, ['each-turn']);
   // «до конца вашего следующего хода»: кончается в конце хода, начатого после эффекта
   for (const a of [...(st.act || [])]) if (a.left === 'next-turn-end' && round > (a.opts?.r ?? -1)) endAct(c, a);
   c.emit('turn', { phase: 'end', round: st.turn.round });

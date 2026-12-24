@@ -333,6 +333,8 @@ export function apply(hero, cmd, rulesIn, env = {}) {
   const c = new Ctx(hero, rules, env);
   try {
     run(c, cmd);
+    // нанёс урон или вынудил к спасброску (Психическая завеса спадает); удары призванных — не герой
+    if (c.harm && !cmd.t.startsWith('sum')) life.endOn(c, 'harm');
     time.prepTidy(c, cmd);
     life.concTidy(c);
     foes.foesTidy(c, hero.state);

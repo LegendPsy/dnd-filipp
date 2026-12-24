@@ -1056,7 +1056,8 @@ function feature(r, path, f, ctx, want = {}) {
   if (f.res !== undefined) {
     f.res.forEach((/** @type {any} */ x, /** @type {number} */ i) => {
       const p = `${path}.res[${i}]`;
-      if (!shape(r, p, x, ['id', 'n', 'max', 'on'], ['die', 'share', 'roll'])) return;
+      if (!shape(r, p, x, ['id', 'n', 'max', 'on'], ['die', 'share', 'roll', 'gain'])) return;
+      if (x.gain !== undefined && x.gain !== true) r.add(p + '.gain', 'только true');
       if (x.share !== undefined && x.share !== true) r.add(p + '.share', 'только true');
       if (!ID.test(x.id)) r.add(p + '.id', 'id не по форме');
       num(r, p + '.max', x.max, ctx, { dice: false });

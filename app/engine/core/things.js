@@ -448,9 +448,11 @@ export function resSet(c, cmd) {
   if (!r) c.no('none', 'Такого ресурса у героя нет');
   if (cmd.used < 0 || cmd.used > r.max) c.no('bad', `Потрачено от 0 до ${r.max}`);
   const st = c.st;
-  const was = st.res?.[cmd.res] || 0;
+  const was = r.gain ? r.used : st.res?.[cmd.res] || 0;
   st.res = { ...(st.res || {}) };
-  if (cmd.used) st.res[cmd.res] = cmd.used;
+  // запас, который копят, помнит накопленное с минусом
+  const next = r.gain ? cmd.used - r.max : cmd.used;
+  if (next) st.res[cmd.res] = next;
   else delete st.res[cmd.res];
   if (cmd.used > was) c.emit('res.spend', { res: cmd.res, n: cmd.used - was });
   if (cmd.used < was) c.emit('res.gain', { res: cmd.res, n: was - cmd.used });

@@ -266,7 +266,7 @@ function spendHd(c, n) {
 // ——— особые механики (hook) ———
 
 /** Умение (hook regain-one) → запас, одну потраченную единицу которого оно возвращает. @type {Record<string, string>} */
-const REGAIN_ONE = { 'psi-replenish': 'psionic-energy', 'psionic-recover': 'soulknife-energy' };
+const REGAIN_ONE = { 'psi-replenish': 'psionic-energy', 'psionic-recover': 'soulknife-energy', 'soul-trinket': 'soul-trinkets' };
 
 /**
  * Особые механики, которые ядро уже умеет. Остальные (волна дикой магии, приёмы, архидруид…) добавят треды их классов:
@@ -448,16 +448,23 @@ export const HOOK_RUN = {
       c.no('in-damage', `«${a.n}» отмечается в «Меня ранили»: впишите урон и включите его там`, { go: 'hp.damage' });
     },
   },
+  // сопротивление одному урону: себе — вместе с уроном; союзнику или дрейку («Рефлективное сопротивление») — кнопкой
+  'res-dmg': {
+    check(c, a) {
+      if (!/** @type {string[]} */ ([]).concat(a.when ?? []).includes('ally-damage')) c.no('in-damage', `«${a.n}» отмечается в «Меня ранили»: впишите урон и включите его там`, { go: 'hp.damage' });
+    },
+  },
   // Всплеск действий: ещё одно действие в этот ход, не больше раза за ход
   // вернуть одну потраченную единицу своего запаса (Псионическая сила пси-воина и клинка души, TCE): какой запас — REGAIN_ONE
   'regain-one': {
     check(c, a) {
-      const res = REGAIN_ONE[a.id];
-      if (!(c.st.res?.[res] > 0)) c.no('full', 'Все кости на месте: возвращать нечего');
+      const r = c.sheet().res[REGAIN_ONE[a.id]];
+      if (r?.gain && r.left >= r.max) c.no('full', `Больше ${r.max} держать нельзя`);
+      if (!r || r.left >= r.max) c.no('full', 'Все кости на месте: возвращать нечего');
     },
     run(c, a) {
       const res = REGAIN_ONE[a.id];
-      c.st.res[res] -= 1;
+      c.st.res = { ...(c.st.res || {}), [res]: (c.sheet().res[res].gain ? Math.min(0, c.st.res?.[res] || 0) : c.st.res?.[res] || 0) - 1 };
       if (!c.st.res[res]) delete c.st.res[res];
       c.emit('res.gain', { res, n: 1 });
       c.dirty();
@@ -1130,7 +1137,8 @@ export function cast(c, cmd) {
     }
   }
   // заклинание с другой оплатой: как оно меняется (без компонентов, видит сквозь свою тьму)
-  if (via === 'alt') for (const al of entry.alter || []) if (!al.if || al.if === 'pay:alt') alters.push({ k: al.k, v: al.v });
+  // или всегда («Подкрепление фей»: без материального компонента)
+  for (const al of entry?.alter || []) if (!al.if || (via === 'alt' && al.if === 'pay:alt')) alters.push({ k: al.k, v: al.v });
   // действующие эффекты меняют заклинания (волна: бонусным действием, по максимуму, с помехой на спасбросок)
   // эффект с изменением, которое к этому заклинанию не подошло (кристалл «Ускоренное» и заклинание бонусным действием),
   // на нём не кончается: ждёт подходящего
@@ -1163,7 +1171,7 @@ export function cast(c, cmd) {
       else if (al.k === 'time') time = al.v;
       else if (al.k === 'dur') durMul = Number(al.v) || 1;
       else if (al.k === 'dmg.max') maxDmg = true;
-      else alters.push({ k: al.k, v: typeof al.v === 'string' ? safeNum(c, al.v) : al.v, from: raw.id });
+      else alters.push({ k: al.k, v: typeof al.v === 'string' && al.k !== 'no-conc' ? safeNum(c, al.v) : al.v, from: raw.id });
     }
     withActs.push({ view, raw });
   }
@@ -1227,7 +1235,8 @@ export function cast(c, cmd) {
   // дешевле золотой — это не драгоценность, а само оружие для взмаха (Удар стального ветра): лишь бы оно было
   if (rec.mat?.gp && rec.mat.gp < 1 && !c.viaAct && !rec.grant) {
     if (!(c.h.bag?.items || []).some((/** @type {any} */ x) => c.rules.items.get(x.id ?? '')?.weapon?.range === 'melee')) c.no('need-weapon', `«${rec.n}» требует взмаха рукопашным оружием: добавьте его в сумку`, { go: 'item.add' });
-  } else if (rec.mat?.gp && !c.viaAct && !rec.grant) {
+  // «без материального компонента, если он не расходуется» (Псионическое чародейство, Подкрепление фей)
+  } else if (rec.mat?.gp && !c.viaAct && !rec.grant && !(noComp.includes('M') && !rec.mat.eat)) {
     const items = c.h.bag?.items || [];
     // вещь, отмеченная компонентом этого заклинания, берётся сама; иначе вопрос: подходящее из сумки (from), остальное
     // отдельно (rest) — его берут, только если разрешил мастер; 'gm' — мастер разрешил обойтись без компонента
@@ -1286,9 +1295,11 @@ export function cast(c, cmd) {
   c.emit('cast', { spell: rec.id, slot, school: rec.school, type: oneType });
 
   // концентрация и действующий эффект; заклинание волны без концентрации и на всю длительность
-  const dur = c.viaAct?.dur ?? scaleDur(durBySlot(rec.eff, slot) ?? durBySlot(rec, slot) ?? rec.eff?.dur ?? rec.dur, durMul);
+  const dur = c.viaAct?.dur ?? alters.find((a) => a.k === 'no-conc')?.v ?? scaleDur(durBySlot(rec.eff, slot) ?? durBySlot(rec, slot) ?? rec.eff?.dur ?? rec.dur, durMul);
   // старшей ячейкой заклинание держится само (Проклятие с 5 круга, Образ с 6): rec.freeAt
-  const conc = rec.conc && !surge && !c.viaAct?.noConc && !(rec.freeAt && slot >= rec.freeAt);
+  // «Подкрепление фей»: по выбору без концентрации, тогда длительность своя
+  const calm = alters.find((a) => a.k === 'no-conc');
+  const conc = rec.conc && !surge && !calm && !c.viaAct?.noConc && !(rec.freeAt && slot >= rec.freeAt);
   // наложение дольше действия само держится концентрацией: прежняя кончилась, даже если это заклинание её не требует
   if (!conc && !c.viaAct && st.conc && longCast(rec, { ...cmd, via })) breakConc(c, 'new');
   if (conc) startConc(c, rec.id, slot || undefined);
@@ -1451,7 +1462,10 @@ export function cast(c, cmd) {
   endOn(c, 'cast', rec.id, idle);
   // заклинание, которое касается врага (Убежище кончается только на таком, эррата PHB)
   if (rec.save || rec.atk || rec.dmg || rec.later || rec.eff?.foe || rec.eff?.them) endOn(c, 'cast-foe', rec.id, idle);
-  if (rec.save) endOn(c, 'cast-save', undefined, idle);
+  if (rec.save) {
+    endOn(c, 'cast-save', undefined, idle);
+    c.harm = true;
+  }
   if (rec.dmg && !rec.atk) endOn(c, 'cast-dmg', undefined, idle);
 
   /** @type {any} */
@@ -1728,7 +1742,8 @@ function castFits(c, cond, rec, has, time, slot, entry) {
     else if (key === 'mode') {
       const [m, o] = val.split('=');
       ok = c.st.modes?.[m] === o;
-    } else if (key === 'turn') ok = c.fight ? (c.st.turn.me ? 'own' : 'other') === vals[0] : true;
+    } else if (key === 'spell') ok = !vals[0] || vals.includes(rec.id);
+    else if (key === 'turn') ok = c.fight ? (c.st.turn.me ? 'own' : 'other') === vals[0] : true;
     return neg ? !ok : ok;
   });
 }
@@ -2839,6 +2854,7 @@ export function use(c, cmd) {
     c.lastOf = undefined;
     lastCharge(c, uid);
   }
+  if (raw.save && raw.tgt?.self !== 'only') c.harm = true;
   c.out.use = { act: raw.id, rolls, save: view?.save, also: also.length ? also.map((x) => x.raw.id) : undefined };
 }
 
