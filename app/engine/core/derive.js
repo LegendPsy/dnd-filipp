@@ -318,6 +318,7 @@ export function derive(hero, rulesIn, opt = {}) {
     turn: opt.turn ?? (st.turn ? (st.turn.me ? 'own' : 'other') : undefined),
     see,
     own: new Set(owned.map((/** @type {any} */ o) => o.f.id)),
+    gear: new Set(items.filter(itemOn).map((/** @type {any} */ x) => x.rec.id)),
     race: new Set([b.race, b.sub ? `${b.race}-${b.sub}` : ''].filter(Boolean)),
   };
 
@@ -340,9 +341,12 @@ export function derive(hero, rulesIn, opt = {}) {
   const exhRec = rules.conditions.get('exhaustion');
   for (let i = 0; i < exh; i++) addMods(exhRec?.steps?.[i], { kind: 'cond', id: 'exhaustion', n: `${D.CONDITIONS.exhaustion} ${exh}` });
   for (const x of items) {
-    if (!itemOn(x)) continue;
+    // часть свойств вещи может работать и без настройки (magic.free: Молот грома, +1 к атаке и урону)
+    const free = !itemOn(x) && x.rec?.magic?.free && itemOn({ ...x, it: { ...x.it, att: true } }) ? x.rec.magic.free : undefined;
+    if (!free && !itemOn(x)) continue;
     const src = { kind: 'item', id: x.rec.id, uid: x.it.uid, n: x.rec.n };
     for (const m of x.rec.mods || []) {
+      if (free && !free.includes(m.k)) continue;
       const e = toEntry(m, src, sctx, subst);
       if (!e) continue;
       // условие, которого ядро не знает (против драконов), — подсказкой листа, а не молча к этому оружию
@@ -441,6 +445,12 @@ export function derive(hero, rulesIn, opt = {}) {
     if (name === 'slot') return ow.slot;
     if (name === 'die') return ow.die;
     if (name === 'n' && ow.paid !== undefined) return ow.paid;
+    // сколько зарядов осталось у вещи, которой принадлежит кнопка (взрыв посоха силы: 8 × заряды)
+    if (name === 'charges' && ow.uid) {
+      const it = hero.bag?.items?.find((/** @type {any} */ x) => x.uid === ow.uid);
+      const max = it && rules.items.get(it.id)?.magic?.charges?.max;
+      return typeof max === 'number' ? Math.max(0, max - (it.ch || 0)) : undefined;
+    }
     if (name === 'hp.max') return hpMaxNow;
     if (name === 'attuned') return attunedCount(hero, rules);
     if (name === 'shield') return shieldIt ? shieldIt.armor.ac + bag.get('ac').filter((e) => e.src.uid === shieldIt.it.uid).reduce((s, e) => s + (typeof e.v === 'number' ? e.v : 0), 0) : 0;
@@ -556,7 +566,7 @@ export function derive(hero, rulesIn, opt = {}) {
     const caps = from(`ab.${a}.cap`);
     let s = base + add;
     if (add > 0) s = Math.min(s, Math.max(base, caps.length ? Math.max(...caps) : 20));
-    s = Math.max(s, ...from(`ab.${a}.min`));
+    s = Math.max(s, ...from(`ab.${a}.min`)) + from(`ab.${a}.top`).reduce((n, v) => n + v, 0);
     scores[a] = Math.max(1, Math.min(30, s));
     mod[a] = abMod(scores[a]);
   }
@@ -624,7 +634,9 @@ export function derive(hero, rulesIn, opt = {}) {
   const weaponProf = (x) => {
     const id = x.it.base ?? x.it.id;
     // посох бьёт как боевой посох (И9): владение боевым посохом годится
-    return profWeapon.has(x.weapon.cat) || profWeapon.has(id) || profWeapon.has(x.it.id) || (x.rec?.cat === 'staff' && profWeapon.has('quarterstaff'));
+    return profWeapon.has(x.weapon.cat) || profWeapon.has(id) || profWeapon.has(x.it.id) || (x.rec?.cat === 'staff' && profWeapon.has('quarterstaff'))
+      // солнечным клинком владеют и те, кто владеет коротким мечом
+      || (x.rec?.base?.prof || []).some((/** @type {string} */ w) => profWeapon.has(w));
   };
 
   if (heldWeapons.some((/** @type {any} */ x) => (x.weapon.props || []).includes('finesse') && weaponProf(x))) wield.add('finesse');
@@ -641,7 +653,7 @@ export function derive(hero, rulesIn, opt = {}) {
   for (const x of [armorIt, shieldIt]) {
     if (!x) continue;
     const src = { kind: 'armor', id: x.it.id ?? x.it.base ?? x.it.uid, uid: x.it.uid, n: x.rec?.n ?? x.it.name };
-    if (!profArmor.has(x.armor.cat)) {
+    if (!profArmor.has(x.armor.cat) && !(itemOn(x) && x.rec?.mods?.some((/** @type {any} */ m) => m.k === 'prof.worn'))) {
       warn.push(`no-prof-armor:${x.it.uid}`);
       for (const k of ['dis.check-str', 'dis.check-dex', 'dis.save-str', 'dis.save-dex']) synth(k, src);
       synth('dis.attack', src, 'ab:str|dex');
@@ -756,7 +768,7 @@ export function derive(hero, rulesIn, opt = {}) {
   const speed = {};
   // «не может перемещаться» (Парализованный, Ошеломлённый, Без сознания) — все скорости 0
   const stuck = flag('no.move');
-  for (const [m, v] of Object.entries(speedNow)) speed[m] = stuck ? 0 : Math.floor(v * speedMul);
+  for (const [m, v] of Object.entries(speedNow)) speed[m] = stuck ? 0 : Math.floor(v * speedMul * mul(`speed.mul.${m}`));
   /** @type {Record<string, number>} */
   const senses = {};
   for (const [s, v] of Object.entries(bc?.senses || {})) if (s !== 'pp' && typeof v === 'number') senses[s] = v;
@@ -1376,7 +1388,7 @@ export function derive(hero, rulesIn, opt = {}) {
     const spellSave = a.spell && a.ab && a.tgt?.self !== 'only' ? rules.spells.get(a.spell)?.save : undefined;
     if (spellSave && !a.save) out.save = { ab: spellSave.ab, dc: 8 + pb + mod[a.ab], half: spellSave.half, ...(spellSave.full ? { full: true } : {}) };
     // формула от потраченного «n» («Бальзам Летнего двора»: столько к6, сколько костей потрачено) считается в момент действия
-    const byN = (/** @type {any} */ f) => typeof f === 'string' && /\bn\b/.test(f) && (a.pay || []).some((/** @type {any} */ p) => p.n === 'n');
+    const byN = (/** @type {any} */ f) => typeof f === 'string' && /\bn\b/.test(f) && (a.pay || []).some((/** @type {any} */ p) => p.n === 'n' || p.charges === 'n');
     if (a.dmg) out.dmg = a.dmg.map((/** @type {any} */ d) => ({ d: byN(d.d) ? d.d : dice(d.d, ow), t: Array.isArray(d.t) ? (ow.type && d.t.includes(ow.type) ? ow.type : d.t) : subst(d.t) }));
     if (a.heal) out.heal = byN(a.heal) ? a.heal : dice(a.heal, ow);
     if (a.thp) out.thp = byN(a.thp) ? a.thp : dice(a.thp, ow);
@@ -1438,6 +1450,8 @@ export function derive(hero, rulesIn, opt = {}) {
     for (const a of e.eff.acts || []) {
       if ((a.next && spent) || (a.after && !spent)) continue;
       if (barred(a, e.owner, true)) continue;
+      // счёт кнопки, которую дал эффект вещи: сама вещь могла уже кончиться (зелье огненного дыхания — три выдоха)
+      if (a.use && !res[a.id]) addRes(a.id, a.use.n, a.use.on, e.owner, undefined, a.n);
       if (!acts.some((x) => x.id === a.id)) acts.push({ ...actView(a, e.owner), from: e.a.id });
     }
   }
@@ -1660,6 +1674,7 @@ export function derive(hero, rulesIn, opt = {}) {
     carry: Math.floor(scores.str * 15 * mul('carry.mul')),
     hdHealMul: mul('hd.heal.mul'),
     hdHealMin: most('hd.heal.min'),
+    hdMax: !!flag('hd.max'),
     hdHealAdd: sum('hd.heal.add'),
     exhShort: sum('exh.short'),
     warn,

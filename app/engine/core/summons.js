@@ -161,12 +161,13 @@ function crWord(cr) {
  * renew — продлить власть над прежними вместо новых (Восставший труп: до 4 + 2 за круг выше 3): спросит, если есть над кем.
  * @param {Ctx} c @param {any} sum запись summon @param {any} opts {creature?, pick?, renew?} @param {any} owner @param {Record<string, number>} more
  * @param {string} [via] чем призван (для продления власти)
- * @returns {{creature:string, n:number, pick?:Record<string,string>, roll?:boolean, renew?:boolean}}
+ * @returns {{creature:string, n:number, pick?:Record<string,string>, roll?:boolean, renew?:boolean, die?:boolean}}
  */
 export function summonPlan(c, sum, opts, owner, more, via) {
   const rules = c.rules;
   // сколько и какой силы — решает бросок после оплаты (summonRoll), кого — следующая команда summon.add
   if (sum.roll) return { creature: '', n: 0, roll: true };
+  if (sum.die) return { creature: '', n: 1, die: true };
   if (sum.renew !== undefined && via) {
     const mine = ruled(c, via);
     if (mine.length && opts.renew === undefined) {
@@ -230,7 +231,7 @@ export function summonPlan(c, sum, opts, owner, more, via) {
     }
     pick[ch.id] = v;
   }
-  /** @type {{creature:string, n:number, pick?:Record<string,string>, as?:string, roll?:boolean}} */
+  /** @type {{creature:string, n:number, pick?:Record<string,string>, as?:string, roll?:boolean, die?:boolean}} */
   const out = { creature: id, n };
   if (Object.keys(pick).length) out.pick = pick;
   // дух в облике зверя: небожитель, фея или исчадие (у фамильяра — только звериные облики)

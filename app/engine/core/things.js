@@ -99,6 +99,9 @@ export function itemAdd(c, cmd) {
   // свиток-находка книги приключения: заклинание на нём уже записано (И12)
   const rec0 = cmd.id !== undefined ? c.rules.items.get(cmd.id) : null;
   if (rec0?.sp) it.sp = rec0.sp;
+  // вещь приходит не полной: в ней копят (жезл поглощения начинает с нуля, сколько уже есть — говорит мастер)
+  const start = rec0?.magic?.charges?.start;
+  if (start !== undefined && Number.isInteger(rec0?.magic?.charges?.max)) it.ch = rec0.magic.charges.max - start;
   if (cmd.price !== undefined) {
     if (!(cmd.price >= 0)) c.no('bad', 'Цена: 0 и больше');
     it.price = cmd.price;

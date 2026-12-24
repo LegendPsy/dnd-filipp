@@ -128,7 +128,7 @@ const DICE = {
   'ranseur-of-torture': ['1d10', 'necro', 'good'], 'scourge-of-shadow': ['4d4', 'necro', 'good'], 'wrought-iron-tower': ['3d6', 'fire', 'good'],
   'gurts-greataxe': ['2d12', 'slash', 'human'],
 };
-test('лишняя кость урона: только этим оружием; по виду цели — подсказкой, не молча', () => {
+test('лишняя кость урона: только этим оружием; по виду цели — кнопкой после попадания, не молча', () => {
   for (const [id, [d, t, target]] of Object.entries(DICE)) {
     const two = rec(id).weapon?.props?.includes('two-handed') || rec(id).base?.of?.some((/** @type {string} */ b) => rules.items.get(b)?.weapon?.props?.includes('two-handed'));
     const a = put(hero(), id, { slot: two ? 'both' : 'main' });
@@ -141,7 +141,8 @@ test('лишняя кость урона: только этим оружием; 
     const ex = (row.extra || []).map((/** @type {any} */ x) => `${x.d} ${x.t}`);
     if (target) {
       assert.ok(!ex.includes(`${d} ${t}`), `${id}: по любой цели нельзя`);
-      assert.ok(s.hints.some((/** @type {any} */ h) => h.k === 'dmg.dice.weapon' && h.v === d && String(h.if).includes(`target:${target}`)), `${id}: подсказка «${target}»`);
+      const foe = rec(id).acts.find((/** @type {any} */ x) => x.id === `${id}-foe`);
+      assert.deepEqual([foe?.dmg, foe?.when, String(foe?.if).includes(`target:${target}`)], [[{ d, t }], 'my-hit', true], `${id}: кнопка «${target}»`);
     } else assert.ok(ex.includes(`${d} ${t}`), `${id}: ${ex}`);
     assert.ok(!(atk(s, b.uid)?.extra || []).some((/** @type {any} */ x) => x.from === id), `${id}: кинжал не получает`);
   }
@@ -149,7 +150,8 @@ test('лишняя кость урона: только этим оружием; 
 
 test('Уэлм: 1к8 брошенным, по великану ещё 1к8; вблизи — ничего', () => {
   const m = rec('whelm').mods.filter((/** @type {any} */ x) => x.k === 'dmg.dice.weapon');
-  assert.deepEqual(m.map((/** @type {any} */ x) => x.if), ['with:whelm & atk:ranged', 'with:whelm & atk:ranged & target:giant']);
+  assert.deepEqual(m.map((/** @type {any} */ x) => x.if), ['with:whelm & atk:throw']);
+  assert.equal(rec('whelm').acts.find((/** @type {any} */ x) => x.id === 'whelm-foe').if, 'with:whelm & atk:throw & target:giant');
 });
 
 // ——— вещь бьёт как оружие ———

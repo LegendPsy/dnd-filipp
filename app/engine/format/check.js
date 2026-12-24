@@ -444,7 +444,7 @@ function mods(r, path, list, ctx) {
 
 /** @param {Report} r @param {string} path @param {any} c @param {Ctx} ctx */
 function cost(r, path, c, ctx) {
-  if (!shape(r, path, c, [], ['res', 'slot', 'hp', 'hd', 'charges', 'item', 'n', 'min', 'max', 'at', 'soft', 'step', 'also', 'keep'])) return;
+  if (!shape(r, path, c, [], ['res', 'slot', 'hp', 'hd', 'charges', 'item', 'n', 'min', 'max', 'at', 'soft', 'step', 'also', 'keep', 'gain'])) return;
   const kinds = ['res', 'slot', 'hp', 'hd', 'charges', 'item'].filter((k) => c[k] !== undefined);
   if (kinds.length !== 1) r.add(path, 'цена: ровно одно из res, slot, hp, hd, charges, item');
   // res списком — «одна кость из любого из этих запасов» (кости превосходства разных источников)
@@ -463,6 +463,7 @@ function cost(r, path, c, ctx) {
   if (c.hd !== undefined && !(isInt(c.hd) && c.hd > 0)) r.add(path, 'кости хитов числом');
   if (c.soft !== undefined && !(c.soft === true && c.res !== undefined)) r.add(path + '.soft', 'только true и только у ресурса');
   if (c.keep !== undefined && !(c.keep === true && typeof c.res === 'string')) r.add(path + '.keep', 'только true и только у ресурса');
+  if (c.gain !== undefined && !(c.gain === true && c.charges !== undefined)) r.add(path + '.gain', 'только true и только у зарядов');
   if (c.also !== undefined && (typeof c.res !== 'string' || typeof c.also !== 'string')) r.add(path + '.also', 'второй запас — id, только рядом с одним res');
   if (typeof c.also === 'string') ctx.later(() => { if (!ctx.rules.resources.has(c.also)) r.add(path + '.also', `ресурса «${c.also}» нет`); });
   if (c.step !== undefined && !(isInt(c.step) && c.step > 1)) r.add(path + '.step', 'по сколько тратится: целое больше 1');
@@ -694,7 +695,7 @@ function doPart(r, path, o, ctx) {
     });
   }
   if (o.eff !== undefined) effect(r, path + '.eff', o.eff, ctx);
-  if (o.summon !== undefined && shape(r, path + '.summon', o.summon, [], ['creature', 'from', 'table', 'n', 'mul', 'thp', 'hp', 'tags', 'turn', 'order', 'kind', 'group', 'as', 'more', 'pb', 'hpMin', 'atks', 'roll', 'loose', 'by', 'renew', 'keep', 'ctrl', 'add', 'hitAdd', 'out', 'awake'])) {
+  if (o.summon !== undefined && shape(r, path + '.summon', o.summon, [], ['creature', 'from', 'table', 'n', 'mul', 'thp', 'hp', 'tags', 'turn', 'order', 'kind', 'group', 'as', 'more', 'pb', 'hpMin', 'atks', 'roll', 'die', 'loose', 'by', 'renew', 'keep', 'ctrl', 'add', 'hitAdd', 'out', 'awake'])) {
     const s = o.summon;
     if (s.kind !== undefined) oneOf(r, path + '.summon.kind', s.kind, D.SUMMON_KINDS, 'вид призванного');
     if (s.group !== undefined && !(typeof s.group === 'string' && s.group)) r.add(path + '.summon.group', 'слово: одновременно один из группы');
@@ -704,6 +705,8 @@ function doPart(r, path, o, ctx) {
       for (const c of [].concat(m.creature)) ctx.needCreature(r, `${path}.summon.more[${i}]`, c);
     }
     if (s.pb !== undefined && s.pb !== true) r.add(path + '.summon.pb', 'только true');
+    // существо выбирает кость самого умения (roll): число по порядку списка creature
+    if (s.die !== undefined && !(s.die === true && Array.isArray(s.creature) && o.roll === `1d${s.creature.length}`)) r.add(path + '.summon.die', 'только true; creature — список, roll — одна кость с числом граней по списку');
     if (s.hpMin !== undefined) num(r, path + '.summon.hpMin', s.hpMin, ctx, { dice: false });
     if (s.atks !== undefined) num(r, path + '.summon.atks', s.atks, ctx, { dice: false });
     if (s.turn !== undefined) oneOf(r, path + '.summon.turn', s.turn, D.SUMMON_TURNS, 'как ходит призванный');
@@ -772,7 +775,7 @@ function doPart(r, path, o, ctx) {
   if (o.hook !== undefined) oneOf(r, path + '.hook', o.hook, D.HOOKS, 'особая механика (dict.HOOKS)');
 }
 
-const ACT_FIELDS = ['id', 'held', 'n', 'bare', 'as', 'cost', 'when', 'at', 'pay', 'payAlt', 'ifOk', 'needs', 'joins', 'ride', 'use', 'if', 'combo', 'advReroll', 'recharge', 'multi', 'till', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'exh', 'turnOnce', 'table', 'noConc', 'spellDur', 'anyRoll', 'kinds', 'upTo', 'critAt', 'back', 'less', ...DO_FIELDS, ...ATK_ROW_FIELDS];
+const ACT_FIELDS = ['id', 'held', 'n', 'bare', 'as', 'cost', 'when', 'at', 'pay', 'payAlt', 'ifOk', 'needs', 'joins', 'ride', 'use', 'if', 'combo', 'advReroll', 'recharge', 'multi', 'till', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'exh', 'turnOnce', 'table', 'noConc', 'spellDur', 'set', 'anyRoll', 'kinds', 'upTo', 'critAt', 'back', 'less', ...DO_FIELDS, ...ATK_ROW_FIELDS];
 /** Что разрешает grant: какие атаки идут без своей цены хода (уже оплачены умением); thrown — метательным оружием (Быстрый бросок). */
 export const GRANT_ONLY = ['unarmed', 'weapon', 'melee', 'melee-weapon', 'ranged-weapon', 'thrown'];
 
@@ -830,6 +833,12 @@ function act(r, path, a, ctx) {
   // своя Сл заклинания, наложенного из вещи («Огненный шар (Сл 15)» жезла); атака — hit
   // заклинание из вещи без концентрации и со своей длительностью (DMG: «заклинание длится минуту и не требует концентрации»)
   if (a.noConc !== undefined && (a.noConc !== true || !a.spell)) r.add(path + '.noConc', 'true, только вместе со spell');
+  // выбор заклинания, который сделала вещь: какое существо (жаровня огненных элементалей) или какой вариант (лютня: только от огня)
+  if (a.set !== undefined && shape(r, path + '.set', a.set, [], ['creature', 'way'])) {
+    if (!a.spell) r.add(path + '.set', 'только вместе со spell');
+    if (a.set.creature !== undefined) ctx.needCreature(r, path + '.set', a.set.creature);
+    if (a.set.way !== undefined && !ID.test(a.set.way)) r.add(path + '.set.way', 'id варианта заклинания');
+  }
   if (a.spellDur !== undefined && (!a.spell || typeof a.spellDur !== 'string' || !a.spellDur)) r.add(path + '.spellDur', 'длительность строкой, только вместе со spell');
   if (a.dc !== undefined && (!(a.spell || a.store) || !(isInt(a.dc) && a.dc >= 1))) r.add(path + '.dc', 'Сл числом — только вместе со spell или store');
   if (!ID.test(a.id)) r.add(path + '.id', `id «${a.id}» не по форме`);
@@ -888,7 +897,7 @@ function act(r, path, a, ctx) {
     const st = a.store;
     const lv = (/** @type {any} */ v) => v === undefined || (isInt(v) && v >= 0 && v <= 9);
     if (!st || typeof st !== 'object' || !lv(st.max) || !lv(st.min) || !lv(st.lvl)) r.add(path + '.store', 'заклинание в вещи: {max?, min?, lvl?} — круги 0–9');
-    for (const k of Object.keys(st || {})) if (!['max', 'min', 'lvl', 'check', 'keep'].includes(k)) r.add(path + '.store', `лишнее поле ${k}`);
+    for (const k of Object.keys(st || {})) if (!['max', 'min', 'lvl', 'check', 'keep', 'time'].includes(k)) r.add(path + '.store', `лишнее поле ${k}`);
   }
   if (a.scroll !== undefined) {
     if (!(isInt(a.scroll) && a.scroll >= 0 && a.scroll <= 9)) r.add(path + '.scroll', 'круг свитка 0–9');
@@ -1561,7 +1570,7 @@ function itemRec(r, x, ctx) {
     if (!Array.isArray(x.holds) || !x.holds.length) r.add(path + '.holds', 'список заклинаний в книге');
     else for (const id of x.holds) ctx.needSpell(r, path + '.holds', id);
   }
-  if (x.magic !== undefined && shape(r, path + '.magic', x.magic, ['rarity'], ['attune', 'charges', 'by'])) {
+  if (x.magic !== undefined && shape(r, path + '.magic', x.magic, ['rarity'], ['attune', 'charges', 'by', 'free'])) {
     oneOf(r, path + '.magic.rarity', x.magic.rarity, D.RARITY, 'редкость');
     // кто может настроиться: классы и/или любой заклинатель (ядро проверяет при item.attune)
     // и раса, вид существа, предыстория, навык, язык, Интеллект (кто — любой из них), мировоззрение и размер (вместе с этим)
@@ -1589,8 +1598,11 @@ function itemRec(r, x, ctx) {
       if (by.int !== undefined && !(isInt(by.int) && by.int >= 1)) r.add(path + '.magic.by.int', 'Интеллект не ниже: целое');
       if (!['cls', 'caster', 'race', 'type', 'bg', 'skill', 'lang', 'int', 'align', 'size'].some((k) => by[k] !== undefined)) r.add(path + '.magic.by', 'нужно хотя бы одно условие');
     }
-    if (x.magic.charges !== undefined && shape(r, path + '.magic.charges', x.magic.charges, ['max'], ['back', 'on', 'last'])) {
+    // какие изменения работают и без настройки
+    if (x.magic.free !== undefined && !(x.magic.attune && Array.isArray(x.magic.free) && x.magic.free.length && x.magic.free.every((/** @type {any} */ k) => (x.mods || []).some((/** @type {any} */ m) => m.k === k)))) r.add(path + '.magic.free', 'ключи изменений этой вещи, у вещи с настройкой');
+    if (x.magic.charges !== undefined && shape(r, path + '.magic.charges', x.magic.charges, ['max'], ['back', 'on', 'last', 'start'])) {
       num(r, path + '.magic.charges.max', x.magic.charges.max, ctx);
+      if (x.magic.charges.start !== undefined && !(isInt(x.magic.charges.start) && x.magic.charges.start >= 0)) r.add(path + '.magic.charges.start', 'сколько зарядов у новой вещи: целое от 0');
       if (x.magic.charges.back !== undefined) num(r, path + '.magic.charges.back', x.magic.charges.back, ctx);
       if (x.magic.charges.on !== undefined) recharge(r, path + '.magic.charges.on', x.magic.charges.on);
       // последний заряд потрачен: бросок к20 (on — какие числа), вещь исчезает, становится другой или заряды возвращаются
@@ -1617,7 +1629,8 @@ function itemRec(r, x, ctx) {
   if (x.acts !== undefined) actList(r, path + '.acts', x.acts, ctx);
   (x.spells || []).forEach((/** @type {any} */ g, /** @type {number} */ i) => grant(r, `${path}.spells[${i}]`, g, ctx));
   // основа волшебной вещи: какой обычный предмет под ней (of — список, без of — любой такой категории)
-  if (x.base !== undefined && shape(r, path + '.base', x.base, ['cat'], ['of'])) {
+  if (x.base !== undefined && shape(r, path + '.base', x.base, ['cat'], ['of', 'prof'])) {
+    for (const id of x.base.prof || []) ctx.needItem(r, path + '.base.prof', id);
     oneOf(r, path + '.base.cat', x.base.cat, ['weapon', 'armor', 'shield', 'ammo', 'focus'], 'основа');
     if (x.base.of !== undefined && !(Array.isArray(x.base.of) && x.base.of.length)) r.add(path + '.base.of', 'список основ');
     for (const id of x.base.of || []) ctx.needItem(r, path + '.base.of', id);

@@ -57,6 +57,7 @@ export {};
  * @property {true} [soft]       засчитать, если ещё есть; уже потрачено — не отказ (кость Предпочтительного противника)
  * @property {Id} [also]        сначала платить из этого запаса, если он есть, остальное из res («Адепт метамагии»: свои 2 единицы)
  * @property {true} [keep]       запас должен быть, но не тратится
+ * @property {true} [gain]       только у зарядов: вещь их не тратит, а получает (посох магов поглотил заклинание)
  * @property {number} [step]     тратится порциями по столько («Наложение рук»: по 5 на болезнь или яд)
  * @property {number} [at]        с какого уровня владельца эта цена доступна («Псионическое чародейство» с 6)
  */
@@ -150,6 +151,7 @@ export {};
  * @property {Formula} [thp]                               временные хиты призванного (считает призвавший)
  * @property {Num} [hp]                                    хиты призванного вместо блока существа (зомби «Грибного заражения»: 1)
  * @property {'after-me'|'own-init'|'my-turn'} [turn]      как ходит: сразу после вас (по умолчанию), своя инициатива, в ваш ход
+ * @property {boolean} [die]                              существо выбирает кость самого умения (roll): число по порядку в creature
  * @property {'none'|'bonus'|'action'} [order]            чего стоит приказ (без приказа — только Уклонение); по умолчанию none
  * @property {string[]} [tags]
  */
@@ -192,6 +194,7 @@ export {};
  * @property {Id} [spell]        действие накладывает это заклинание
  * @property {string} [ab]       (у действия со spell) характеристика заклинания, если своего заклинательства нет: Сл 8 + бонус мастерства + она (монах)
  * @property {Num} [slot]        каким кругом
+ * @property {{creature?:Id, way?:Id}} [set]  (у действия со spell) выбор заклинания, который сделала сама вещь (жаровня: элементаль огня)
  * @property {Alter[]} [alter]
  * @property {string} [hook]     особая механика кодом (редко)
  * @property {string[]} [cure]   снять состояния (эликсир здоровья снимает слепоту, глухоту, паралич, отравление; истощение — целиком)
@@ -206,7 +209,7 @@ export {};
  *   if?: If, combo?: boolean, recharge?: number,
  *   multi?: Array<{a:Id, n:Num}>, tags?: string[], fx?: string, note?: string, ab?: string, dc?: number,
  *   next?: true, after?: true, swap?: true, crit?: true, scroll?: number,
- *   store?: {max?: number, min?: number, lvl?: number, check?: true, keep?: true}
+ *   store?: {max?: number, min?: number, lvl?: number, check?: true, keep?: true, time?: true}
  * }} Act
  *   ifOk  — кость к броску тратится, только если бросок после неё удался (Самонаводящиеся удары)
  *   needs — только вместе с этим умением к тому же попаданию (Могильные вопли — сразу после Скрытой атаки)
@@ -220,7 +223,7 @@ export {};
  *   after — доступно, только когда заряд эффекта уже сработал (пламя Палящей кары в начале хода цели);
  *   swap  — урон добавки идёт вместо урона самого оружия (Стрела-молния)
  *   crit  — попадание по такой цели критическое (Ликвидация: по застигнутой врасплох); решается, когда цель боя названа
- *   store — заклинание, сохранённое в вещи (кольцо хранения, самоцвет, татуировка): записано в вещи (sp) или названо при накладывании;
+ *   store — (time: тратится время самого заклинания, а не cost кнопки) заклинание, сохранённое в вещи (кольцо хранения, самоцвет, татуировка): записано в вещи (sp) или названо при накладывании;
  *           max/min — круги, lvl — только этот круг; check — выше ваших ячеек: проверка Сл 10 + круг; keep — не уходит из вещи
  *   scroll — свиток заклинания этого круга (0 — заговор): какое заклинание записано, решает вещь в сумке (sp) или игрок при чтении
  */
@@ -403,10 +406,10 @@ export {};
  *   weapon?: {cat:'simple'|'martial', range:'melee'|'ranged', d:Formula, t:string, props:string[], rng?:number[], vers?:Formula, ammo?:Id},
  *   armor?: {cat:'light'|'medium'|'heavy'|'shield', ac:number, dex?:boolean|number, str?:number, stealth?:'dis', metal?:boolean},
  *   kind?: string, focus?: string, contains?: Array<{id:Id, n?:number}>,
- *   magic?: {rarity:string, attune?:boolean|string, charges?: {max:Num, back?:Formula, on?:Recharge, last?: Array<{on:[number, number], gone?:true, into?:Id, base?:Id, gain?:Formula}>}, by?: {cls?: Id[], caster?: true}},
+ *   magic?: {rarity:string, attune?:boolean|string, charges?: {max:Num, start?:number, back?:Formula, on?:Recharge, last?: Array<{on:[number, number], gone?:true, into?:Id, base?:Id, gain?:Formula}>}, by?: {cls?: Id[], caster?: true}},
  *   when?: 'worn'|'held'|'attuned'|'carried',
  *   mods?: Mod[], acts?: Act[], spells?: Grant[],
- *   base?: {cat:'weapon'|'armor'|'shield'|'ammo'|'focus', of?: Id[]},
+ *   base?: {cat:'weapon'|'armor'|'shield'|'ammo'|'focus', of?: Id[], prof?: Id[]},
  *   sell?: 'full', curse?: true|Curse,
  *   sp?: Id, holds?: Id[]
  * }} Item

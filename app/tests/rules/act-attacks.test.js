@@ -92,6 +92,7 @@ const BOOK = {
   ...Object.fromEntries(['answerer', 'back-talker', 'concluder', 'last-quip', 'rebutter', 'replier', 'retorter', 'scather', 'squelcher'].map((s) => [`sword-of-answering-${s}-a1`, { grant: `with:sword-of-answering-${s}`, n: 1, adv: true }])),
   'ruins-wake-dormant-a1': { grant: 'with:ruins-wake-dormant', n: 1, adv: true }, 'ruins-wake-awakened-r1': { grant: 'with:ruins-wake-awakened', n: 1, adv: true }, 'ruins-wake-exalted-r1': { grant: 'with:ruins-wake-exalted', n: 1, adv: true },
   'demonbone-polearm-r1': { grant: 'with:demonbone-polearm', n: 1 }, 'khrusor-spear-of-heliod-r1': { grant: 'with:khrusor-spear-of-heliod', n: 1 },
+  'dancing-sword-l1': { grant: 'with:dancing-sword', n: 1 }, 'scimitar-of-speed-k1': { grant: 'with:scimitar-of-speed', n: 1 },
   'blood-fury-tattoo-p2': { grant: 'melee', n: 1, adv: true },
 
   // ——— словами ———
@@ -104,6 +105,9 @@ const BOOK = {
   ...Object.fromEntries(['flame-blade-hit', 'produce-flame-throw', 'vampiric-touch-more', 'crown-of-stars-shot', 'storm-sphere-bolt', 'wall-of-light-ray', 'wrath-of-nature-rock',
     'blade-of-disaster-more', 'plane-shift-banish'].map((id) => [id, { item: true }])),
   'shadow-blade-hit': { row: 'melee-weapon', cost: 'action', props: ['finesse', 'light', 'thrown'] },
+  // Руководство мастера: клешни аппарата, рука бога-лича, брошенный молот, оружие козла, кнут-пёрышко, посох гадюки
+  ...Object.fromEntries(['apparatus-of-kwalish-k1', 'apparatus-of-kwalish-k2', 'eye-of-vecna-k4', 'hammer-of-thunderbolts-p1', 'ivory-goat-lance', 'ivory-goat-sword',
+    'quaals-feather-token-whip-hit', 'staff-of-the-adder-bite'].map((id) => [id, { item: true }])),
   'tentacle-rod-b1': { item: true }, 'wand-of-viscid-globs-p1': { item: true }, 'magic-stone-throw': { item: true },
 };
 

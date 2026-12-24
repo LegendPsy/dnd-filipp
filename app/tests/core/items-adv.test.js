@@ -73,8 +73,10 @@ test('Жезл бдительности (DMG 196) в руке: инициати�
 test('Доспех из драконьей чешуи (DMG 165): против дыхания и Жуткого присутствия — вопрос, «Да» даёт преимущество', () => {
   const a = put(hero(), 'red-dragon-scale-mail', { slot: 'armor', att: true });
   const s = sheet(a.h);
+  // чешуйчатый доспех, а чародей им не владеет: у Силы и Ловкости помеха, поэтому смотрим Мудрость (Жуткое присутствие)
+  assert.equal(rollInfo(s, { kind: 'save', ab: 'dex' }).adv, -1);
   /** @type {any} */
-  const q = { kind: 'save', ab: 'dex' };
+  const q = { kind: 'save', ab: 'wis' };
   assert.equal(rollInfo(s, q).adv, 0, 'молча не включается');
   const h = askOf(s, q, 'adv.save');
   assert.ok(h, 'лоток спрашивает');

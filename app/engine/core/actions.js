@@ -171,8 +171,8 @@ function pay(c, list, o) {
       n = o.opts.n;
       // предел может быть формулой («Бальзам Летнего двора»: не больше половины уровня друида)
       const max = p.max === undefined ? undefined : c.num(p.max, o.owner, {});
-      if (!Number.isInteger(n)) c.no('need', 'Сколько потратить?', { need: { field: 'n', n: 'Сколько потратить', from: range(p.min ?? 1, max ?? 20).filter((v) => !p.step || (v % p.step === 0 && v <= 12 * p.step)) } });
-      if ((p.min !== undefined && n < p.min) || (max !== undefined && n > max)) c.no('bad', `Можно потратить от ${p.min ?? 1} до ${max}`);
+      if (!Number.isInteger(n)) c.no('need', p.gain ? 'Какого круга заклинание?' : 'Сколько потратить?', { need: { field: 'n', n: p.gain ? 'Круг заклинания' : 'Сколько потратить', from: range(p.min ?? 1, max ?? 20).filter((v) => !p.step || (v % p.step === 0 && v <= 12 * p.step)) } });
+      if ((p.min !== undefined && n < p.min) || (max !== undefined && n > max)) c.no('bad', `${p.gain ? 'Круг' : 'Можно потратить'} от ${p.min ?? 1} до ${max}`);
       // по 5 за каждую болезнь или яд («Наложение рук»)
       if (p.step && n % p.step) c.no('bad', `Тратится по ${p.step}: ${p.step}, ${2 * p.step}, ${3 * p.step} и так далее`);
       paid.n = n;
@@ -218,6 +218,11 @@ function pay(c, list, o) {
       paid.die = spendHd(c, p.hd);
     } else if (p.charges !== undefined) {
       const ch = o.item ? sh.charges[o.item] : undefined;
+      // gain: вещь не тратит заряды, а получает (посох магов поглотил заклинание)
+      if (p.gain) {
+        gainCharges(c, o.item, n, ch);
+        continue;
+      }
       if (!ch || ch.left < n) c.no('no-charges', `Зарядов осталось ${ch?.left ?? 0}, нужно ${n}.${ch?.on ? ' Вернутся на рассвете' : ''}`, { go: ch?.on ? 'rest.long' : undefined });
       const it = c.h.bag.items.find((/** @type {any} */ x) => x.uid === o.item);
       it.ch = (it.ch || 0) + n;
@@ -234,6 +239,19 @@ function pay(c, list, o) {
   }
   c.dirty();
   return paid;
+}
+
+/**
+ * Вещь получила заряды: до предела, лишнее пропадает (об этом говорит сама кнопка).
+ * @param {Ctx} c @param {string|undefined} uid @param {number} n @param {any} ch
+ */
+function gainCharges(c, uid, n, ch) {
+  const it = c.h.bag.items.find((/** @type {any} */ x) => x.uid === uid);
+  const got = Math.min(n, it?.ch || 0);
+  if (!it || !got) c.no('full', `Вещь полна: ${ch?.max ?? 0} из ${ch?.max ?? 0}. Больше она не вместит`);
+  it.ch -= got;
+  if (!it.ch) delete it.ch;
+  c.emit('charge.gain', { uid, n: got });
 }
 
 /**
@@ -543,6 +561,31 @@ export const HOOK_RUN = {
       c.dirty();
     },
   },
+  // Жезл поглощения (DMG): накопленные круги вместо своей ячейки. opts.n — круг: не выше 5 и не выше своих ячеек.
+  // Возвращается потраченная ячейка этого круга, а если все целы — лишняя до продолжительного отдыха.
+  'charge-slot': {
+    check(c, a, opts) {
+      const top = Math.max(0, ...c.sheet().slots.filter((/** @type {any} */ s) => s.max > 0).map((/** @type {any} */ s) => s.lvl));
+      if (!top) c.no('none', 'Своих ячеек заклинаний у вас нет: круги из вещи превращает в ячейки только заклинатель');
+      if (Number.isInteger(opts.n) && opts.n > top) c.no('bad', `Ваши ячейки не выше ${top} круга. Выберите круг ниже`);
+    },
+    run(c, a, opts) {
+      const st = c.st;
+      st.slots = st.slots || {};
+      const used = (st.slots.used = st.slots.used || {});
+      const l = opts.n;
+      if ((used[l] || 0) > 0) {
+        used[l] -= 1;
+        if (!used[l]) delete used[l];
+        c.emit('slot.gain', { lvl: l });
+      } else {
+        st.slots.extra = { ...(st.slots.extra || {}), [l]: (st.slots.extra?.[l] || 0) + 1 };
+        c.emit('slot.gain', { lvl: l, extra: true });
+      }
+      c.out.slots = [l];
+      c.dirty();
+    },
+  },
   'harness-divine-power': {
     check(c, a, opts) {
       const cap = Math.ceil(c.sheet().pb / 2);
@@ -565,6 +608,17 @@ export const HOOK_RUN = {
   // «Магическое восстановление» волшебника): суммарный круг не больше половины уровня класса (вверх), ячейки 6 круга
   // и выше нельзя. opts.slots — круги возвращаемых ячеек, например [2, 1]. Раз в день — use умения.
   // Таинственный мастер (колдун 20 уровня): вернуть все потраченные ячейки магии договора. Раз до продолжительного отдыха — use умения.
+  // жезл хранителя договора (DMG): одна ячейка магии договора; действие и раз в день платит сама кнопка
+  'pact-one': {
+    check(c, a, opts) { HOOK_RUN['pact-restore'].check?.(c, a, opts); },
+    run(c) {
+      c.st.res = { ...c.st.res, [PACT_RES]: c.st.res[PACT_RES] - 1 };
+      if (!c.st.res[PACT_RES]) delete c.st.res[PACT_RES];
+      c.emit('res.gain', { res: PACT_RES, n: 1 });
+      c.out.pact = 1;
+      c.dirty();
+    },
+  },
   'pact-restore': {
     check(c) {
       const p = c.sheet().pact;
@@ -2883,7 +2937,7 @@ export function use(c, cmd) {
   /** @type {any} */
   const raw = basic || c.rules.acts.get(view.id)?.a || view;
   const name = raw.n || view?.src?.n || raw.id;
-  const owner = { cls: view?.src?.cls };
+  const owner = { cls: view?.src?.cls, ...(view?.item ? { item: view.item } : {}) };
   if (raw.cost === 'auto' && !c.hit) c.no('auto', `«${name}» срабатывает само, нажимать не нужно`);
   // к броску призванного — только умения, которые по книге меняют бросок другого существа
   if (ROLL_FIX_HOOKS.has(raw.hook) && opts.roll !== undefined) {
@@ -2971,7 +3025,10 @@ export function use(c, cmd) {
   if (opts.self === undefined && !uAllies.length && mayBeSelf(raw, false)) c.no('need', 'На кого?', selfNeed(c, raw, owner, opts.slot ?? 0, 'self'));
 
   // действие эффекта на другом существе (Дыхание дракона на союзнике): его действие, герой свой ход не тратит
-  const cost = view?.from ? view.cost : raw.cost;
+  // свиток читают столько, сколько накладывают само заклинание («Лечащее слово» — бонусным действием); так же заклинание из кольца
+  // хранения и камня Йоун (store.time): оно накладывается, будто его наложили вы
+  const held = scroll?.rec ?? (raw.store?.time ? stored?.rec : undefined);
+  const cost = held?.time ?? (view?.from ? view.cost : raw.cost);
   // вид урона действия эффекта: выбран при накладывании (view) или спрашивается сейчас (Охранный знак)
   const typeOf = (/** @type {any} */ d, /** @type {number} */ i) => {
     const vt = view?.from ? view.dmg?.[i]?.t : undefined;
@@ -3127,6 +3184,8 @@ export function use(c, cmd) {
       c.out.durRoll = { roll: e.id, total: e.total, unit };
     }
     if (r.eff.cap) capEff(c, r, owner, more);
+    // кнопки, которые даёт эффект, со своим счётом на один раз («выдохнуть три раза» зелья огненного дыхания): новый эффект — счёт заново
+    for (const a of r.eff.acts || []) if (a.use?.on === 'never' && c.st.res?.[a.id]) { c.st.res = { ...c.st.res }; delete c.st.res[a.id]; }
     // вещь с вливанием, которой нужна настройка, на себе: место настройки должно быть свободно (TCE, «Вливание»)
     if (r.eff.att && opts.self === true && !(c.st.act || []).some((/** @type {any} */ a) => a.id === r.id && a.opts?.self === true)) {
       const max = Math.max(3, c.sheet().x?.attune ?? 0);
@@ -3153,6 +3212,8 @@ export function use(c, cmd) {
     addAct(c, { id: r.id, src: basic ? 'basic' : view?.item ? 'item' : 'act', left, conc: r.eff.conc || undefined, opts: Object.keys(o2).length ? o2 : undefined });
   }
   // призыв умением («Гончая дурного знамения», стальной защитник): существо, иногда с временными хитами
+  // кого — решил бросок самого умения (сумка фокусов: к8 по списку)
+  if (sumPlan?.die) sumPlan.creature = raw.summon.creature[(c.h.log || []).find((/** @type {any} */ x) => x.id === rolls[rolls.length - 1])?.total - 1];
   if (sumPlan) summonCast(c, raw.summon, sumPlan, raw.id, owner, more, { cls: view?.src?.cls });
   // переброс костей лечения из журнала («Усиленное лечение»)
   if ((raw.alter || []).some((/** @type {any} */ a) => a.k === 'heal.reroll')) rerollHeal(c, opts);
@@ -3164,7 +3225,8 @@ export function use(c, cmd) {
     // вещь может держать заклинание без концентрации (noConc) и со своей длительностью (spellDur): «Стена огня на минуту без концентрации»
     c.viaAct = { slot: raw.slot !== undefined ? c.num(raw.slot, owner, more) : undefined, ab: raw.ab, item: view?.item, dc: raw.dc, atk: raw.hit, noConc: raw.noConc, dur: raw.spellDur };
     // заклинание умения «только на себя» (Стойка тумана, Оседлать ветер): спрашивать, на кого, незачем
-    cast(c, { t: 'cast', spell: raw.spell, opts: raw.tgt?.self === 'only' ? { self: true, ...(opts.spell || {}) } : opts.spell, ...said });
+    // выбор, который сделала сама вещь (жаровня вызывает только огненного элементаля): raw.set
+    cast(c, { t: 'cast', spell: raw.spell, opts: raw.tgt?.self === 'only' || raw.set ? { ...(raw.tgt?.self === 'only' ? { self: true } : {}), ...(opts.spell || {}), ...(raw.set || {}) } : opts.spell, ...said });
     c.viaAct = null;
   }
   if (scroll) scrollRun(c, raw, scroll, view, opts, said);
@@ -3193,7 +3255,7 @@ function blowDmg(c, cmd) {
   /** @type {any} */
   const raw = c.rules.acts.get(cmd.act)?.a;
   const hits = Array.isArray(cmd.hits) && cmd.hits.length ? cmd.hits.slice(0, b.n) : [false];
-  const owner = { cls: view?.src?.cls };
+  const owner = { cls: view?.src?.cls, ...(view?.item ? { item: view.item } : {}) };
   delete c.st.blow;
   /** @type {string[]} */
   const rolls = [];
@@ -3472,7 +3534,9 @@ const ROLL_IF = new Set(['type', 'school', 'lvl', 'has', 'time', 'spell', 'cls',
 
 /** Условие умения словами: что сделать. @param {Ctx} c @param {string} cond */
 function ifText(c, cond) {
-  return cond.split(' & ').filter((raw) => !ROLL_IF.has(raw.trim().replace(/^!/, '').split(':')[0])).map((raw) => {
+  // про цель, местность и свет решает стол (вид 'ask'): отказа они не дают, поэтому и в «что сделать» их не пишем
+  const ours = (/** @type {string} */ k) => !ROLL_IF.has(k) && (k === 'foe' || D.IF[k]?.kind !== 'ask');
+  return cond.split(' & ').filter((raw) => ours(raw.trim().replace(/^!/, '').split(':')[0])).map((raw) => {
     const t = raw.trim();
     const neg = t.startsWith('!');
     const [k, v] = (neg ? t.slice(1) : t).split(':');
@@ -3486,6 +3550,7 @@ function ifText(c, cond) {
     if (k === 'hp' && v === 'half') return 'только когда хитов не больше половины';
     if (k === 'armor' && v === 'none') return neg ? 'нужен доспех' : 'снимите доспех';
     if (k === 'shield') return neg ? 'уберите щит' : 'возьмите щит';
+    if (k === 'gear') return `${neg ? 'снимите' : 'наденьте и настройте'} ${(v || '').split('|').slice(0, 2).map((id) => `«${c.rules.items.get(id)?.n || id}»`).join(' или ')}${(v || '').split('|').length > 2 ? ' (подойдёт любая из таких вещей)' : ''}`;
     if (k === 'form') return neg ? 'снимите облик' : 'только в облике зверя';
     if (k === 'conc') return neg ? 'нужна свободная концентрация' : 'только при концентрации';
     // имя эффекта по id: «Ярость», «Сглаз», «Проклятие Ведьмовского клинка» (раньше в отказ попадало служебное «действует эффект (id)»)
