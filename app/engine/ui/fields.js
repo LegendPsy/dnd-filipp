@@ -8,6 +8,7 @@
 // Экран говорит слова, вида не касается. Вид — kit.css, раздел «ПОЛЯ».
 import { el } from './tabs/parts.js';
 import { lineIcon } from './icons.js';
+import { workRow } from './rows.js';
 
 /** @typedef {{hint?: string, label?: string, value?: string, max?: number, name?: string, cls?: string}} FieldOpts */
 
@@ -78,4 +79,12 @@ export function stepRow(steps, v, o = {}) {
   if (o.w) { const w = el('small', 'step-w'); w.append(o.w); mid.append(w); }
   row.append(side(steps.slice(0, half)), mid, side(steps.slice(half)));
   return row;
+}
+
+/**
+ * Счёт в строке списка: слева слова, справа «− 1 +» («Сколько штук» под «Ещё» у вещи).
+ * @param {string} n @param {[HTMLElement, HTMLElement]} steps минус и плюс @param {string} v @param {string} [cls]
+ */
+export function stepLine(n, steps, v, cls) {
+  return workRow(n, '', [steps[0], el('b', 'step-v', v), steps[1]], 'is-step' + (cls ? ' ' + cls : ''));
 }

@@ -16,8 +16,9 @@ import { usesOf } from '../../core/ready.js';
 import { tryOn, tryOff, tryLine, tryWords } from '../tryon.js';
 import { softBtn } from '../kit.js';
 import { tileOf, tileEl } from '../tile.js';
-import { pickList, tray, setPicked, settle } from '../picks.js';
+import { pickList, tray, setPicked, settle, chooseOne, doneBtn } from '../picks.js';
 import { partHead } from '../heads.js';
+import { actsOf } from '../drawer.js';
 
 /** Места на герое: подпись и как зовётся в шторке. @type {Record<string, {n: string, long?: string}>} */
 export const PLACES = {
@@ -216,7 +217,7 @@ export function placeOfWorn(ctx, it) {
 }
 
 /**
- * Окно «Надеть»: всё, что есть в сумке на себя, по видам; на плитке видно, что изменится (tryon.js). Нажатие надевает.
+ * Окно «Надеть»: всё, что есть в сумке на себя, по видам; на плитке видно, что изменится (tryon.js).
  * Место занято другой вещью — сказано, что уйдёт; два занятых кольца — выбирают в карточке вещи.
  * @param {any} ctx
  */
@@ -227,6 +228,15 @@ export function wearSheet(ctx) {
       const out = el('p', 'drawer-foot gr-out');
       const list = wearable(ctx);
       const nm = (/** @type {string} */ uid) => nameOf(ctx, ctx.hero.bag.items.find((/** @type {any} */ y) => y.uid === uid));
+      const mark = list.length ? chooseOne(actsOf(box), {
+        wait: 'Выберите вещь', word: (/** @type {{it: any, slot: string}} */ x) => ['Надеть', nameOf(ctx, x.it)],
+        run: (x) => {
+          const r = ctx.play({ t: 'item.wear', uid: x.it.uid, slot: x.slot });
+          if (r.no) { out.textContent = r.no.n; out.scrollIntoView({ block: 'nearest' }); return; }
+          ctx.redraw();
+          show();
+        },
+      }) : () => {};
       const picks = list.sort((a, b) => COLLATOR.compare(nameOf(ctx, a.it), nameOf(ctx, b.it))).map(({ it, g, slots }) => {
         const ways = slots.map((slot) => ({ slot, t: tryOn(ctx, it.uid, slot) }));
         const way = ways.find((x) => x.t && !x.t.off.length) || ways[0];
@@ -235,13 +245,7 @@ export function wearSheet(ctx) {
         // оба места заняты: сначала выбрать, что снять, числа у каждого выбора свои — они в карточке
         const pick = off.length > 0 && ways.length > 1;
         const state = pick ? 'места заняты: выбрать' : [w.words || (g === 'own' || g === 'plain' ? '' : gainWords(recOf(ctx, it)).join(' · ')), off.length ? `вместо «${off.map(nm).join('», «')}»` : ''].filter(Boolean).join(' · ');
-        const t = tileEl(tileOf(ctx, { kind: 'item', it }), () => {
-          if (pick) { itemSheet(ctx, it.uid); return; }
-          const r = ctx.play({ t: 'item.wear', uid: it.uid, slot: way.slot });
-          if (r.no) { out.textContent = r.no.n; out.scrollIntoView({ block: 'nearest' }); return; }
-          ctx.redraw();
-          show();
-        }, { cls: `gr-pick-r${w.dir && !pick ? ` is-${w.dir}` : ''}`, ...(state ? { state } : {}) });
+        const t = tileEl(tileOf(ctx, { kind: 'item', it }), () => { if (pick) itemSheet(ctx, it.uid); else mark(t, { it, slot: way.slot }); }, { cls: `gr-pick-r${w.dir && !pick ? ` is-${w.dir}` : ''}`, ...(state ? { state } : {}) });
         t.dataset.uid = it.uid;
         return { el: t, n: nameOf(ctx, it), g };
       });
@@ -390,18 +394,22 @@ export function placeSheet(ctx, card) {
         const hand = card === 'main' || card === 'off';
         const ready = new Set((ctx.sheet.attacks || []).filter((/** @type {any} */ a) => a.ready).map((/** @type {any} */ a) => a.uid));
         const rank = (/** @type {any} */ x) => (card === 'off' && recOf(ctx, x)?.cat === 'shield' ? 0 : x.eq !== undefined ? 1 : ready.has(x.uid) ? 2 : 3);
+        const verb = one ? 'Заменить на' : hand ? 'Взять' : 'Надеть';
+        const mark = chooseOne(actsOf(box), {
+          wait: 'Выберите вещь', word: (/** @type {{x: any, slot: string}} */ p) => [one ? 'Заменить' : verb, nameOf(ctx, p.x)],
+          run: (p) => run({ t: 'item.wear', uid: p.x.uid, slot: p.slot }),
+        });
         const picks = can.sort((/** @type {any} */ a, /** @type {any} */ b) => rank(a) - rank(b) || COLLATOR.compare(nameOf(ctx, a), nameOf(ctx, b))).map((/** @type {any} */ x) => {
-          const slot = target(placesOf(ctx, x), card, ctx, x);
+          const slot = /** @type {string} */ (target(placesOf(ctx, x), card, ctx, x));
           const fit = tryOn(ctx, x.uid, slot);
           const w = tryWords(fit, off);
           // двуручное убирает и щит: о чужой вещи, которая уйдёт, сказано прямо
           const also = (fit?.off || []).filter((u) => !here.some((h) => h.uid === u)).map((u) => (ctx.hero.bag.items.find((/** @type {any} */ y) => y.uid === u))).filter(Boolean);
           const state = [w.words, x.eq !== undefined ? `сейчас: ${(PLACES[x.eq]?.n || '').toLowerCase()}` : '', ...also.map((y) => `уйдёт ${nameOf(ctx, y)}`)].filter(Boolean).join(' · ');
-          const t = tileEl(tileOf(ctx, { kind: 'item', it: x }), () => run({ t: 'item.wear', uid: x.uid, slot }), { cls: `gr-pick-r${w.dir ? ` is-${w.dir}` : ''}`, ...(state ? { state } : {}) });
+          const t = tileEl(tileOf(ctx, { kind: 'item', it: x }), () => mark(t, { x, slot }), { cls: `gr-pick-r${w.dir ? ` is-${w.dir}` : ''}`, ...(state ? { state } : {}) });
           t.dataset.uid = x.uid;
           return { el: t, n: nameOf(ctx, x), g: hand ? handGroup(ctx, x) : '' };
         });
-        const verb = one ? 'Заменить на' : hand ? 'Взять' : 'Надеть';
         const lead = picks.some((p) => p.g === 'arms') ? 'arms' : 'magic';
         const only = picks.every((p) => p.g === 'rest');
         box.append(pickList(`gear.${card}`, picks, {
@@ -485,7 +493,7 @@ export function battleList(ctx) {
 /** Окно «К бою»: оружие и вещи из сумки, отметка — показывать на «Бое». @param {any} ctx */
 export function readySheet(ctx) {
   const show = () => ctx.drawer.show({
-    title: 'К бою', sub: 'что показывать на «Бое»',
+    title: 'К бою', sub: `отмечено ${battleList(ctx).filter((x) => x.on).length}`,
     body: (/** @type {HTMLElement} */ box) => {
       const list = battleList(ctx);
       const out = el('p', 'drawer-foot gr-out');
@@ -503,6 +511,7 @@ export function readySheet(ctx) {
         return { el: t, n: nameOf(ctx, it), g: arm ? 'arms' : 'uses' };
       });
       box.append(out, pickList('gear.ready', picks, { findCls: 'gr-find', groups: [{ key: 'arms', title: 'Оружие' }, { key: 'uses', title: 'Зелья, свитки и прочее' }] }));
+      actsOf(box).append(doneBtn(ctx));
     },
   });
   show();
@@ -561,21 +570,25 @@ export function attuneSheet(ctx) {
 }
 
 /**
- * Вещи сумки, которым нужна настройка, — нажатие настраивает. Видно, что она даст («КД 15 → 16»).
+ * Вещи сумки, которым нужна настройка. Видно, что она даст («КД 15 → 16»).
  * @param {any} ctx @param {HTMLElement} box
  */
 function attunePick(ctx, box) {
   const can = (ctx.hero.bag?.items || []).filter((/** @type {any} */ x) => !x.att && !x.hid && recOf(ctx, x)?.magic?.attune);
   if (!can.length) return;
   const out = el('p', 'drawer-foot gr-out');
-  const picks = can.map((/** @type {any} */ x) => {
-    const w = x.eq !== undefined ? tryWords(tryOn(ctx, x.uid)) : { words: '', dir: '' };
-    const t = tileEl(tileOf(ctx, { kind: 'item', it: x }), () => {
+  const mark = chooseOne(actsOf(box), {
+    wait: 'Выберите вещь', word: (/** @type {any} */ x) => ['Настроиться', nameOf(ctx, x)],
+    run: (x) => {
       const a = ctx.play({ t: 'item.attune', uid: x.uid, on: true });
       if (a.no) { out.textContent = a.no.n; out.scrollIntoView({ block: 'nearest' }); return; }
       ctx.redraw();
       attuneSheet(ctx);
-    }, { cls: `gr-pick-r${w.dir ? ` is-${w.dir}` : ''}`, state: w.words || (x.eq !== undefined ? SLOT_WORDS[x.eq] || 'надето' : gainWords(recOf(ctx, x)).join(' · ') || 'лежит в сумке') });
+    },
+  });
+  const picks = can.map((/** @type {any} */ x) => {
+    const w = x.eq !== undefined ? tryWords(tryOn(ctx, x.uid)) : { words: '', dir: '' };
+    const t = tileEl(tileOf(ctx, { kind: 'item', it: x }), () => mark(t, x), { cls: `gr-pick-r${w.dir ? ` is-${w.dir}` : ''}`, state: w.words || (x.eq !== undefined ? SLOT_WORDS[x.eq] || 'надето' : gainWords(recOf(ctx, x)).join(' · ') || 'лежит в сумке') });
     t.dataset.uid = x.uid;
     return { el: t, n: nameOf(ctx, x) };
   });

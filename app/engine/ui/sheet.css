@@ -15,6 +15,7 @@
   background: var(--sheet-bg);
   padding-top: var(--safe-t);
   overflow: hidden;
+  overflow: clip; /* hidden можно сдвинуть изнутри (поле в выезжающей шторке встало в фокус — лист уехал вбок), clip нельзя */
 }
 
 /* ── шапка ── */
@@ -105,8 +106,7 @@
 }
 .row { display: grid; gap: var(--gap); flex: none; }
 .sheet button { font: inherit; color: inherit; text-align: inherit; }
-
-.card-like, .tile, .chip, .ab {
+.card-like, .tile, .ab {
   appearance: none;
   border: var(--frame);
   border-radius: var(--r-card);
@@ -123,10 +123,6 @@
 .tile-v small { font: 400 max(11px, clamp(10px, 3vw, 12px))/1 var(--f-text); color: var(--c-ink-soft); }
 .hp-bar { height: 4px; border-radius: 3px; background: var(--hp-track); overflow: hidden; margin-top: 3px; }
 .hp-fill { height: 100%; background: var(--c-hp); border-radius: 3px; }
-
-.chip { display: flex; align-items: center; gap: 7px; padding: 5px 8px; min-height: 40px; min-width: 0; }
-.chip-v { font: var(--w-num) 20px/1 var(--f-num); color: var(--c-accent); flex: none; }
-.chip-l { font: 400 11.5px/1.15 var(--f-text); color: var(--c-ink-soft); }
 
 /* Шесть характеристик тянутся на всё свободное место: значок растёт и сжимается вместе с экраном. */
 .abs {
@@ -269,8 +265,6 @@ button.mk-cnd {
 .mk-tag { color: var(--mk-c, inherit) !important; }
 .mk-tag > .mk-g { flex: none; }
 .tk-cast { display: grid; gap: 6px; }
-.tk-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.tk-chip { border: var(--frame); border-radius: 999px; padding: 7px 14px; font: 500 14px/1 var(--f-text); color: var(--c-ink); }
 .tk-form { display: grid; gap: 10px; margin-top: 4px; }
 .tk-field { display: grid; gap: 4px; }
 .tk-field-n { font: 500 13px/1 var(--f-text); color: var(--c-ink-soft); }
@@ -320,23 +314,17 @@ button.mk-cnd {
 .drawer-acts:not(:has(> :not(:empty))), .dghost-acts:not(:has(> :not(:empty))) { display: none; }
 .drawer-acts > * { flex: 1 1 100%; min-width: 0; margin: 0; }
 .drawer-acts > .go { flex: 1 1 130px; }
-/* важнее своих стилей ряда кнопок у шторки (ft-pick-acts 48 точек, отступ сверху): в полосе всё одной меры */
+/* важнее своих стилей ряда кнопок у шторки (отступ сверху): в полосе всё одной меры */
 .drawer-acts .go { min-height: 44px !important; padding: 3px 10px !important; font-size: 14px !important; line-height: 1.15 !important; margin: 0 !important; }
 .drawer-acts > * { margin-top: 0; }
-.drawer-acts .ft-pick-acts, .drawer-acts .ctl-row, .drawer-acts .rp-acts { margin: 0; gap: 6px; }
+.drawer-acts .ctl-row, .drawer-acts .rp-acts { margin: 0; gap: 6px; }
 .drawer-acts .drawer-text { margin: 0 0 4px; font-size: 13px; line-height: 1.3; color: var(--c-ink-soft); }
 .drawer-acts .ch-box .gr-acts { margin-bottom: 2px; }
 .drawer-acts .ft-note:empty, .drawer-acts .drawer-foot:empty { display: none; }
 .drawer-acts .ft-note, .drawer-acts .drawer-foot { margin: 0; font-size: 13px; }
-.drawer-acts .way-tile { min-height: 44px; margin: 0 0 6px; padding: 5px 10px; gap: 10px; }
-.drawer-acts .way-tile:last-child, .drawer-acts > .way-tile { margin-bottom: 0; }
-.drawer-acts .way-tx { gap: 1px; }
-.drawer-acts .way-tx b { font-size: 14px; }
-.drawer-acts .way-tx small { font-size: 12px; line-height: 1.2; }
 .drawer-acts .way-mark .rs-left .pip.rs, .drawer-acts .way-mark .rs-left .pip.rs.rs-ic { width: 18px; height: 18px; }
 .drawer-acts .slot-pick { margin-top: 0; }
 .drawer-acts .slot-pick-t { margin-bottom: 4px; }
-.drawer-acts .slot-tile { min-height: 44px; gap: 4px; padding-top: 4px; padding-bottom: 4px; }
 .drawer-acts .gr-ptitle, .drawer-acts h3 { margin: 4px 0 2px; }
 
 .prof { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--c-line-strong); flex: none; display: block; }
@@ -376,7 +364,8 @@ button.mk-cnd {
 .cond-foot.has-change .cond-sum { color: var(--c-ink); }
 
 /* ── «Инвентарь» (C5): верх на месте, список вещей прокручивается сам ── */
-.bag { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--gap); }.bg-it {
+.bag { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--gap); }
+.bg-it {
   appearance: none; border: var(--frame); border-radius: var(--r-card); background: var(--card-bg); box-shadow: var(--card-shadow); color: var(--c-ink);
 }
 
@@ -390,13 +379,9 @@ button.mk-cnd {
 .bg-it { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 12px; min-height: 46px; }
 
 .bg-it-w { font: 400 11.5px/1 var(--f-text); color: var(--c-ink-soft); white-space: nowrap; }
-
-.bg-drop.is-sure { border-color: var(--c-warn); color: var(--c-warn) !important; }
 .go:disabled { opacity: .4; }
 .bg-coins { display: grid; gap: 6px; margin-top: 4px; }
 .bg-cats { margin: 8px 0; }
-.bg-cats .tk-chip { appearance: none; background: none; min-height: 36px; }
-.tk-chip.is-on { border-color: var(--c-accent); color: var(--c-accent); }
 .bg-own { display: grid; gap: 6px; margin-top: 14px; padding-top: 12px; border-top: var(--frame); }
 /* свой текст вещи (И5): под цифрами, до кнопок; таблица — подписью; длинный текст разворачивается кнопкой */
 .bg-text { margin-top: 4px; }
@@ -505,24 +490,23 @@ button.mk-cnd {
 
 /* ── «Герои» в шапке (в самом приложении): на главную, удалить героя ── */
 .sheet-head .head-menu { margin-left: auto; flex: none; appearance: none; border: var(--frame); background: none; border-radius: 999px; padding: 8px 14px; font: 500 14px/1 var(--f-text); color: var(--c-ink-soft); }
-.sheet .menu-del { display: block; width: 100%; appearance: none; min-height: 50px; border-radius: 999px; font: 700 16px/1.2 var(--f-text); text-align: center; margin-top: 8px; padding: 8px 16px; }
-.sheet .menu-del { border: var(--frame); background: none; color: var(--c-ink-soft); }
-.sheet .menu-del.is-armed { border-color: var(--c-warn); color: var(--c-warn); }
 
 /* ── «Настройки»: где сохранён герой, перенос на другой телефон ссылкой или кодом (tabs/top.js saveBlock) ── */
-.sheet .set-save { display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px; }
+.sheet .set-save { display: flex; flex-direction: column; gap: 6px; }
+.sheet .set-home { width: 100%; margin-top: 14px; }
 .sheet .set-fold { margin-top: 4px; }
 .sheet .set-fold-t { display: flex; align-items: center; justify-content: space-between; min-height: 48px; list-style: none; cursor: pointer; font: 700 16px/1.2 var(--f-text); color: var(--c-ink); }
 .sheet .set-fold-t::-webkit-details-marker { display: none; }
 .sheet .set-fold-t::after { content: '▾'; color: var(--c-ink-soft); }
 .sheet .set-fold[open] .set-fold-t::after { content: '▴'; }
 .sheet .set-fold-body { display: flex; flex-direction: column; gap: 8px; padding-top: 4px; }
-.sheet .set-status { display: flex; gap: 10px; align-items: flex-start; margin: 0; font: 400 15px/1.4 var(--f-text); color: var(--c-ink); }
+.sheet .set-status { display: flex; gap: 10px; align-items: flex-start; margin: 0; font: 400 13.5px/1.35 var(--f-text); color: var(--c-ink-soft); }
 .sheet .set-dot { flex: none; width: 12px; height: 12px; margin-top: 4px; border-radius: 50%; background: #9fd69a; }
 .sheet .set-status[data-st='waiting'] .set-dot { background: #e8c47e; }
 .sheet .set-status[data-st='none'] .set-dot { background: rgba(255, 236, 200, .45); }
 .sheet .set-btn { display: block; width: 100%; appearance: none; min-height: 48px; border-radius: 999px; border: var(--frame); background: none; color: var(--c-ink); font: 700 16px/1.2 var(--f-text); text-align: center; padding: 8px 16px; }
-.sheet .set-say { margin: 6px 0 0; font: 400 15px/1.4 var(--f-text); color: var(--c-ink-soft); }
+.sheet :is(.set-roll, .set-side, .set-tabs, .set-save) { margin-top: 14px; }
+.sheet .set-say { margin: 5px 0 0; min-height: 35px; font: 400 13.5px/1.3 var(--f-text); color: var(--c-ink-soft); }
 .sheet .set-link { font: 400 13px/1.35 var(--f-text); color: var(--c-ink-soft); word-break: break-all; user-select: all; -webkit-user-select: all; }
 .sheet .set-code { padding: 10px 8px; border: 1px dashed rgba(255, 236, 200, .35); border-radius: 12px; font: 600 18px/1.4 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .04em; text-align: center; color: var(--c-ink); user-select: all; -webkit-user-select: all; }
 
@@ -530,7 +514,7 @@ button.mk-cnd {
 .fight { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--gap); }
 .ft-main { display: contents; }
 .ft-side { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
-.ft-turn, .ft-ic, .ft-foe, .ft-card, .ft-offer {
+.ft-turn, .ft-ic, .ft-card {
   appearance: none; border: var(--frame); border-radius: var(--r-card); background: var(--card-bg); box-shadow: var(--card-shadow); color: var(--c-ink); min-width: 0;
 }
 /* знаки цены: ромб — действие, треугольник — бонусное, молния — реакция */
@@ -555,25 +539,8 @@ button.mk-cnd {
 .ft-ic { display: flex; align-items: center; justify-content: center; gap: 5px; padding: 0 12px; min-height: 46px; min-width: 46px; font: 500 13px/1 var(--f-text) !important; color: var(--c-ink-soft) !important; }
 .ft-ic b { font: 600 19px/1 var(--f-num); color: var(--c-accent); }
 .ft-ic.is-quiet { opacity: .55; }
-
-.ft-foes { flex: none; display: flex; gap: 6px; align-items: stretch; min-width: 0; }
-.ft-foes-h { flex: 1; align-self: center; font: 400 13px/1.2 var(--f-text); color: var(--c-ink-soft); }
-.ft-foe { flex: 1 1 0; display: grid; align-content: center; gap: 1px; padding: 4px 10px; min-height: 42px; border-radius: 999px; text-align: center !important; box-shadow: none; }
-.ft-foe-n { font: 500 14px/1.1 var(--f-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ft-foe-m { font: 400 11px/1.1 var(--f-text); color: var(--c-accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ft-foe.is-on { border-color: var(--c-accent); background: var(--cond-on-bg); box-shadow: 0 0 0 1px var(--c-accent) inset; }
-.ft-foe.is-down { opacity: .55; }
-.ft-foe.is-down .ft-foe-n { text-decoration: line-through; text-decoration-color: var(--c-line-strong); }
 .ft-add { flex: 0 0 auto; border-style: dashed; background: none; padding: 4px 14px; }
-.ft-add .ft-foe-n { color: var(--c-accent); }
-.ft-foe-more { flex: 0 0 auto; border-style: dashed; background: none; }
-.ft-foe-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-
-.ft-vit { grid-template-columns: 1.15fr .85fr 1.2fr; }
-.ft-hp .hp-bar { margin-top: 1px; }
-.ft-hp-h { font: 400 11px/1.1 var(--f-text); color: var(--c-accent); }
 .ft-temp { color: var(--c-accent) !important; }
-.ft-hp.is-zero { border-color: var(--c-warn); }
 .ft-death { display: flex; align-items: center; gap: 4px; }
 .ft-death-gap { width: 6px; }
 .ft-dp { width: 10px; height: 10px; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); background: var(--c-line-strong); }
@@ -663,18 +630,7 @@ html:root body .fd-num { padding-inline: 4px; text-align: center; }
 .ft-name { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 8px; align-items: stretch; margin: 12px 0 4px; }
 .ft-name > .tk-field-n { grid-column: 1 / -1; }
 .ft-offers { display: grid; gap: 6px; }
-.ft-offer { display: flex; align-items: center; gap: 10px; padding: 8px 12px; min-height: 48px; box-shadow: none; width: 100%; text-align: left; }
-.ft-offer-t { display: grid; gap: 2px; flex: 1; min-width: 0; }
-.ft-offer-t b { font: 600 15px/1.2 var(--f-text); color: var(--c-ink); }
-.ft-offer-t span { font: 400 13px/1.3 var(--f-text); color: var(--c-ink-soft); }
-.ft-offer-t .ft-ask { color: var(--c-ink); }
-.ft-offer-t .ft-no { color: var(--c-warn); }
 .ft-offer.is-no { opacity: .7; }
-.ft-add-o + .ft-add-o { margin-top: 6px; }
-.ft-tick { width: 18px; height: 18px; flex: none; border-radius: 5px; border: 1.5px solid var(--c-line-strong); }
-.ft-add-o.is-on { border-color: var(--c-accent); background: var(--cond-on-bg); }
-.ft-add-o.is-on .ft-tick, .ft-add-o.is-auto .ft-tick { background: var(--c-accent); border-color: var(--c-accent); }
-.ft-add-o.is-no .ft-tick { opacity: .3; }
 .ft-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .ft-two .go { margin-top: 8px; }
 .ft-mark { display: grid; gap: 2px; margin-bottom: 4px; }
@@ -727,6 +683,11 @@ html:root body .fd-num { padding-inline: 4px; text-align: center; }
 .ft-legend-i { border: 1.5px solid var(--ca); border-radius: 5px; padding: 1px 5px; }
 .ft-legend-i[data-cost="reaction"] { border-color: var(--cr); }
 .ft-legend-i[data-cost="free"] { border: var(--frame); }
+/* на телефоне повыше есть место: название группы ближе к своим плиткам, чем к чужим; на низком всё впритык, зато без прокрутки */
+@media (min-height: 800px) {
+  .ft-acts .ft-bgroups { row-gap: 7px; }
+  .ft-acts .ft-legend { margin-bottom: 7px; }
+}
 /* раскрытое действие: на месте плиток */
 .ft-acts.is-detail .ft-bact-b { display: block; }
 /* подготовленное ждёт условия: первым в шторке */
@@ -737,7 +698,6 @@ html:root body .fd-num { padding-inline: 4px; text-align: center; }
 
 @media (max-height: 700px) {
   .ft-turn, .ft-ic { min-height: 42px; }
-  .ft-foe { min-height: 38px; }
   .ft-card { min-height: calc(46px + var(--ft-grow, 0px)); padding: 5px 10px; }
 }
 @media (min-width: 820px) {
@@ -769,23 +729,15 @@ html:root body .fd-num { padding-inline: 4px; text-align: center; }
 /* «Броски» призванного: шесть спасбросков и шесть проверок по три в ряд, полные названия */
 .sm-adv { margin-bottom: 2px; }
 .sm-abs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin: 10px 0; }
-
-/* Инвентарь: находки, цена и продажа (этап И2–И3) */
-.bg-study .tk-chips { margin: 2px 0 4px; }
 /* список с потолком высоты обязан прокручиваться сам, иначе строки вылезают вниз поверх следующих блоков окна
    (свиток 6 круга у волшебника 20 ур.: 35 заклинаний наехали на «Цену и продажу», 2026-12-19) */
 .bg-price .go { padding-inline: 16px; }
 
 /* лучи заклинания (Палящий луч): выбор «все сразу / по одному», список бросков, урон по лучам */
 .ft-rays { display: grid; gap: 6px; }
-.ft-ray { min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; padding: 8px 0 0; border: 1px solid var(--c-line-strong); border-radius: 12px; overflow: hidden; }
+.ft-ray { min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; padding: 8px 5px 5px; border: 1px solid var(--c-line-strong); border-radius: 12px; }
 .ft-ray-t { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 0 12px; }
 .ft-ray-t b { white-space: nowrap; }
-.ft-ray-a { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--c-line); }
-.ft-ray-b { appearance: none; min-width: 0; text-align: center; min-height: 44px; margin: 0; padding: 0 8px; border: 0; background: none; color: inherit; font: 500 14px/1.1 var(--f-text); }
-.sheet .ft-ray-b { text-align: center; }
-.ft-ray-b + .ft-ray-b { border-left: 1px solid var(--c-line); }
-.ft-ray-b.is-on { background: var(--cond-on-bg); color: var(--c-accent); font-weight: 600; }
 .ft-ray-auto { padding: 0 12px 10px; font: 500 13px/1.2 var(--f-text); }
 .ft-ray-d { margin: 4px 0 0; }
 
@@ -852,19 +804,11 @@ html:root body .fd-num { padding-inline: 4px; text-align: center; }
 .fd-on { margin: 0; font: 500 13.5px/1.3 var(--f-text); color: var(--c-accent); }
 .fd-why { margin: 0; font: 400 12.5px/1.3 var(--f-text); color: var(--c-ink-soft); }
 .fd-atks { display: grid; gap: 5px; }
-.fd-atk { appearance: none; border: var(--frame); border-radius: var(--r-card); background: var(--mode-bg); color: var(--c-ink); display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "n hit" "d d"; gap: 2px 8px; padding: 7px 10px; text-align: left; min-height: 44px; }
-.fd-atk-n { grid-area: n; font: 600 14px/1.2 var(--f-text); }
-.fd-atk-hit { grid-area: hit; font: 600 16px/1 var(--f-num); color: var(--c-accent); }
-.fd-atk-d { grid-area: d; font: 400 13px/1.3 var(--f-text); color: var(--c-ink-soft); }
-.fd-atk-d em { font-style: normal; color: var(--c-accent); }
 .fd-zone { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font: 400 13px/1.3 var(--f-text); color: var(--c-ink); }
 .fd-zone-out { color: var(--c-warn); }
 .fd-go { align-self: flex-start; }
 .fd-offers { display: grid; gap: 5px; }
-.fd-offer { appearance: none; border: var(--frame); border-radius: var(--r-card); background: var(--mode-bg); color: var(--c-ink); display: grid; gap: 2px; padding: 7px 10px; text-align: left; min-height: 44px; }
 .fd-offer.is-no { opacity: .65; }
-.fd-offer-n { font: 600 14px/1.2 var(--f-text); }
-.fd-offer-w { font: 400 12.5px/1.25 var(--f-text); color: var(--c-accent); }
 .fd-form { display: grid; grid-template-columns: minmax(0, 1fr) 76px 64px; gap: 6px; margin-top: 8px; }
 
 /* ── левая шторка «Все броски» (engine/ui/side.js): выезжает слева свайпом вправо ──
@@ -957,11 +901,10 @@ html:root body .fd-num { padding-inline: 4px; text-align: center; }
 .tb-calm { margin: auto 0; text-align: center; font-size: 14px; opacity: .85; }
 .tb-note { margin: 0; font-size: 12px; opacity: .7; }
 /* «После броска можно»: тихая ячейка, как пассивные заклинания — затемнённая, пунктир */
-.tb-after { flex: none; display: flex; flex-direction: column; gap: 3px; padding: 6px 9px; border: 1px dashed rgba(239, 231, 216, .24); border-radius: 9px; background: rgba(0, 0, 0, .22); }
-.tb-after-h { margin: 0; font-size: 11.5px; opacity: .65; }
-.tb-after-r { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; }
-button.tb-after-r { appearance: none; padding: 2px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.tb-after-n { font-size: 13px; opacity: .9; text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: .22em; }
+.tb-after { flex: none; display: grid; gap: 6px; }
+.tb-after-h { margin: 0; font-size: 12px; opacity: .75; }
+.tb-later { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tb-later > .tb-after-h { grid-column: 1 / -1; }
 .tb-no { margin: 0; min-height: 0; font-size: 12.5px; color: #f0b9a8; }
 .tb-no:empty { display: none; }
 .tb-mode-l { flex: none; margin: 0 0 -3px; font-size: 11.5px; opacity: .7; }
@@ -971,17 +914,6 @@ button.tb-after-r { appearance: none; padding: 2px 0; border: 0; background: non
 .tb-dmg-what span { opacity: .75; }
 /* вопросы лотка (Алексей 2026-12-15): «Против: заклинания?» — Да / Нет; «Да» — бросок заново с прибавкой */
 .tb-asks { flex: none; display: flex; flex-direction: column; gap: 5px; }
-.tb-ask { display: flex; align-items: center; gap: 6px; padding: 5px 6px 5px 9px; border: 1px solid rgba(241, 228, 200, .35); border-radius: 9px; background: rgba(255, 255, 255, .05); }
-.tb-ask.is-yes { border-color: #7fc48a; background: rgba(90, 170, 105, .16); }
-.tb-ask-t { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.tb-ask-q { font-weight: 600; font-size: 13.5px; overflow-wrap: anywhere; }
-.tb-ask-w { font-size: 11.5px; opacity: .78; overflow-wrap: anywhere; }
-.tray-zone .tb-ask-b {
-  appearance: none; flex: none; min-width: 48px; min-height: 36px; padding: 0 8px; border-radius: 8px; text-align: center;
-  border: 1px solid rgba(241, 228, 200, .35); background: none; color: inherit; font: 600 13.5px/1 var(--f-win-text, var(--f-text));
-}
-.tray-zone .tb-ask-yes.is-on { border-color: #7fc48a; background: rgba(90, 170, 105, .32); }
-.tray-zone .tb-ask-yes.is-dis.is-on { border-color: #e08a7c; background: rgba(200, 80, 66, .3); }
 .tb-list { flex: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 /* плитка лотка — общая плитка приложения (tile.js, .ft-card): здесь только место и цвета тёмной зоны лотка */
 /* цена: что потратится (ход, использования, очки, ячейки, заряды, сама вещь) — видно сразу, не мелким серым */
@@ -1032,11 +964,7 @@ button.tb-after-r { appearance: none; padding: 2px 0; border: 0; background: non
 }
 .r2-head { position: relative; flex: none; width: 100%; max-width: 560px; min-height: 44px; display: flex; align-items: center; justify-content: center; }
 .r2-title { padding: 0 78px; font: 600 17px/1.2 var(--f-win-text, var(--f-text)); text-align: center; text-wrap: balance; overflow-wrap: anywhere; }
-.r2-hist {
-  appearance: none; position: absolute; right: 0; top: 0; min-height: 44px; min-width: 44px; padding: 0 4px; border: 0; background: none; color: inherit;
-  font: 500 13px/1 var(--f-win-text, var(--f-text)); opacity: .72; text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: .22em;
-}
-.r2-hist[hidden] { display: none; }
+.r2-hist { position: absolute; right: 0; top: 0; min-height: 44px; padding: 0 4px; opacity: .72; }
 .r2-field { position: relative; flex: none; width: 100%; height: clamp(104px, 13vh, 124px); display: flex; align-items: center; justify-content: center; }
 .r2-field.is-rows { padding: 6px 0; box-sizing: border-box; }
 .r2-res { flex: none; width: 100%; max-width: 560px; display: flex; flex-direction: column; align-items: center; min-height: 92px; visibility: hidden; }
@@ -1148,22 +1076,13 @@ html:root body .r2-foot > .r2-btn:disabled { opacity: .35; }
 /* лучи: у каждого своё «Попал / Мимо», три на строку; ничего не отмечено, пока мастер не сказал */
 .r2-dock .ft-ray-q { text-align: center; }
 .r2-dock .ft-rays { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.r2-dock .ft-ray { padding: 6px 0 0; gap: 5px; border: 1px solid rgba(241, 228, 200, .3); background: rgba(255, 255, 255, .05); }
+.r2-dock .ft-ray { padding: 6px 4px 4px; gap: 5px; border: 1px solid rgba(241, 228, 200, .3); background: rgba(255, 255, 255, .05); }
 .r2-dock .ft-ray-t { justify-content: center; }
 .r2-dock .ft-ray-t b { font: 600 14px/1.15 var(--f-win-text, var(--f-text)); }
-.r2-dock .ft-ray-a { border-top: 1px solid rgba(241, 228, 200, .22); }
-.r2-dock .ft-ray-b { padding: 0 2px; font: 500 13px/1.1 var(--f-win-text, var(--f-text)); color: #f1e4c8; }
-.r2-dock .ft-ray-b + .ft-ray-b { border-left: 1px solid rgba(241, 228, 200, .22); }
-.r2-dock .ft-ray-b.is-on { background: rgba(241, 228, 200, .2); color: #fbf1dc; font-weight: 600; }
-.r2-dock .ft-ray-b[data-hit='1'].is-on { background: rgba(74, 176, 136, .42); color: #f3fff9; }
 .r2-dock .ft-ray.is-auto { border-color: rgba(246, 207, 115, .8); background: rgba(246, 207, 115, .16); }
 .r2-dock .ft-ray.is-no { opacity: .65; }
 .r2-dock .ft-ray-auto { min-height: 44px; display: flex; align-items: center; justify-content: center; padding: 0 4px; font: 600 13px/1.1 var(--f-win-text, var(--f-text)); }
 /* предложения «к этому урону можно», добавки после попадания: те же карточки на тёмном стекле панели */
-.r2-dock .ft-offer { border: 1px solid rgba(241, 228, 200, .3); border-radius: 12px; background: rgba(255, 255, 255, .05); color: #f1e4c8; }
-.r2-dock .ft-offer-t b { color: #fbf1dc; }
-.r2-dock .ft-offer-t span { color: rgba(241, 228, 200, .82); }
-.r2-dock .ft-add-o.is-on { border-color: rgba(140, 226, 186, .8); background: rgba(74, 176, 136, .28); }
 .r2-dock .sg-ask { margin: 0; }
 .r2-dock .sg-go { align-content: center; min-height: 44px; width: 100%; border: 1px solid rgba(241, 228, 200, .3); border-radius: 12px; background: rgba(255, 255, 255, .05); color: #f1e4c8; font: 500 14px/1.2 var(--f-win-text, var(--f-text)); }
 .r2-dock .desc-link { color: inherit; }
@@ -1179,38 +1098,6 @@ html:root body .r2-layer.is-use .r2-foot.is-many > .r2-btn { flex: 1 1 40%; max-
 .r2-quit-t { font: 600 17px/1.2 var(--f-win-text, var(--f-text)); color: #fbf1dc; }
 .r2-quit-p { margin: 0 0 4px; font: 400 14px/1.35 var(--f-win-text, var(--f-text)); }
 html:root body .r2-quit-b { width: 100%; max-width: none; margin: 0; }
-
-/* ── Удобства по образцу Foundry (2026-12-12): любимое, история бросков, подсказки правил, защита при уроне, вместилища ── */
-/* Любимое: до шести плиток сеткой в три столбца, справа узкая кнопка «изменить»; имя целиком (длинное — в две строки
-   мельче), без прокрутки. Высоту отдают строки характеристик. */
-.sheet .pins { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) 30px; gap: 3px; flex: none; }
-.sheet .pin {
-  appearance: none; display: flex; align-items: center; justify-content: space-between; gap: 4px; min-height: 28px; min-width: 0;
-  padding: 2px 6px; border: var(--frame); border-radius: var(--r-card); background: var(--card-bg); box-shadow: var(--card-shadow);
-  color: var(--c-ink); font: 500 12px/1.05 var(--f-text);
-}
-.sheet .pin-n { min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
-.sheet .pin-v { flex: none; font: var(--w-num) 12.5px/1 var(--f-num); color: var(--c-accent); }
-.sheet .pin.is-gone { opacity: .5; border-style: dashed; }
-.sheet .pin-add {
-  grid-column: 4; grid-row: 1; justify-content: center; padding: 0; min-height: 0;
-  color: var(--c-ink-soft); background: none; box-shadow: none; border-style: dashed; font: 500 16px/1 var(--f-text);
-}
-.sheet .pins:has(> .pin:nth-child(4):not(.pin-add)) .pin-add { grid-row: 1 / span 2; } /* одна строка плиток — «+» ровно в её высоту */
-.sheet .pin-add.is-empty { grid-column: 1 / -1; grid-row: auto; min-height: 26px; font-size: 12.5px; }
-/* Низкие телефоны (iPhone SE, iPhone 14): плитки ниже и мельче, чтобы все навыки под характеристиками оставались видны */
-@media (max-height: 760px) and (max-width: 819px) {
-  .sheet .pins { gap: 2px; }
-  .sheet .pin { min-height: 23px; padding: 1px 5px; font-size: 11px; line-height: 1; }
-  .sheet .pin-v { font-size: 11.5px; }
-}
-/* Когда любимое закреплено на совсем низком экране, строки характеристик отдают ещё по паре точек */
-@media (max-height: 700px) and (max-width: 819px) {
-  .char:has(.ch-pins .pin:not(.pin-add)) .abs { gap: 2px; }
-  .char:has(.ch-pins .pin:not(.pin-add)) .ab { padding-top: 1px; padding-bottom: 1px; }
-  .char:has(.ch-pins .pin:not(.pin-add)) .ab-skl { line-height: 1; }
-}
-@media (min-width: 820px) { .char > .ch-pins { grid-column: 2; grid-row: 4; align-self: start; } }
 /* История бросков */
 .hist { display: flex; flex-direction: column; }
 .hist-r { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: var(--frame); }
@@ -1219,9 +1106,8 @@ html:root body .r2-quit-b { width: 100%; max-width: none; margin: 0; }
 .hist-d { font: 400 12.5px/1.25 var(--f-text); color: var(--c-ink-soft); }
 .hist-d.is-total { font-weight: 600; color: var(--c-ink); }
 /* «Откуда число» шторкой: нажатие по короткой строке кубиков (roll-explain.js explainTap) */
-.roll-why-box { display: flex; flex-direction: column; gap: 4px; }
-.roll-why-v { font: var(--w-num) 34px/1 var(--f-num); color: var(--c-accent); margin-bottom: 4px; }
-.roll-why-l { margin: 0; font: 400 15px/1.35 var(--f-text); color: var(--c-ink); }
+.roll-why-box { display: flex; flex-direction: column; gap: 2px; margin: 6px 4px 8px; padding-left: 10px; border-left: 2px solid var(--c-line); }
+.roll-why-l { margin: 0; font: 400 14px/1.35 var(--f-text); color: var(--c-ink); }
 .roll-why-l.is-total { margin-top: 4px; font-weight: 600; }
 .hist-v { display: grid; justify-items: end; gap: 2px; flex: none; }
 .hist-total { font: var(--w-num) 22px/1 var(--f-num); color: var(--c-accent); }
@@ -1271,7 +1157,6 @@ button.mk-name {
 .ft-others { display: flex; flex-direction: column; margin-top: 4px; }
 /* Вместилища: вещь внутри — со сдвигом под вместилищем */
 .bg-it.is-in { margin-left: calc(14px * var(--in-depth, 1)); width: calc(100% - 14px * var(--in-depth, 1)); }
-.bg-boxes { margin-top: 2px; }
 
 /* Включено «на следующий бросок» (Поток хаоса, Указание): строка под переключателем режима, «Отменить» рядом.
    Обёртка не мешает раскладке: её строки встают прямо в родителя. */
@@ -1283,7 +1168,7 @@ button.mk-name {
 }
 .mode-armed b { font-weight: 600; }
 .mode-armed span { color: var(--c-ink-soft); flex: 1 1 auto; min-width: 0; }
-.mode-x { appearance: none; margin-left: auto; min-height: 28px; padding: 2px 10px; border: var(--frame); border-radius: 999px; background: none; color: var(--c-accent); font: 600 12px/1 var(--f-text); }
+.mode-armed > .lnk { flex: none; margin-left: auto; color: var(--c-accent); }
 
 /* Бросок пойдёт с преимуществом, помехой или костью (Ярость, Благословение, доспех без владения): знак у числа */
 /* знак мелко справа сверху от числа, как степень: ▲ преимущество, ▼ помеха, +к4 кость */
@@ -1323,7 +1208,6 @@ html:root body .ft-onme-t .k-act.is-on > .ft-card { border-color: var(--ca); }
 /* компактнее «Общих действий» (Алексей 2026-12-14: «покомпактнее», чтобы осталось место для записки) */
 .ft-onme-t { --gap-t: 5px; }
 .ft-onme-d .ft-num { display: grid; gap: 4px; margin: 10px 0 6px; }
-.ft-onme-d .go { margin-top: 10px; width: 100%; }
 .ft-onme-go { margin: 4px 0; }
 /* поиск «На меня наложили» остаётся наверху, когда найденное листается внутри шторки (высота при поиске закреплена) */
 html:root body .ft-onme-q { position: sticky; top: 0; z-index: 2; background: #131019; box-shadow: 0 -8px 0 #1c1922, 0 8px 10px -6px rgba(0, 0, 0, .7); }

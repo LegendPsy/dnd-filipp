@@ -231,6 +231,19 @@ test('Огненный шар ячейкой 5 круга: 10к6; ячеек к�
   assert.match(no.n, /4 круга/);
 });
 
+test('кости хитов вручную: hd.set тратит и возвращает, больше чем есть нельзя', () => {
+  const h = H().B;
+  const die = Number(Object.keys(derive(h, rules).hd)[0]);
+  const max = derive(h, rules).hd[die].max;
+  const a = run(h, [{ t: 'hd.set', die, used: 2 }]).hero;
+  assert.equal(derive(a, rules).hd[die].used, 2);
+  const b = run(a, [{ t: 'hd.set', die, used: 0 }]).hero;
+  assert.equal(derive(b, rules).hd[die].used, 0);
+  assert.equal(b.state.hd[die], undefined, 'нулей в записи не остаётся');
+  assert.equal(refused(h, { t: 'hd.set', die, used: max + 1 }).code, 'bad');
+  assert.equal(refused(h, { t: 'hd.set', die: 20, used: 1 }).code, 'none');
+});
+
 test('Волшебная стрела 1 круга: три дротика по 1к4 + 1, силовое поле', () => {
   const r = run(H().B, [{ t: 'cast', spell: 'magic-missile' }], [1, 2, 3]);
   assert.deepEqual(ev(r.events, 'roll').map((e) => e.total), [2, 3, 4]);

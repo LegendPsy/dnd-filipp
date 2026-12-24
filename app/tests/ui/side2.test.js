@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
 import { launch, watchErrors, waitReady, beShape } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
-import { scanTouch, MIN_FONT, MIN_TAP } from '../helpers/touch.js';
+import { scanTouch, SCAN } from '../helpers/touch.js';
 import { scanLook } from '../helpers/sweep.js';
 import { walk } from '../rules/helpers.js';
 import { rules2014 } from '../../rules/2014/index.js';
@@ -108,7 +108,7 @@ for (const side of ['kinds', 'blocks']) test(`${side === 'blocks' ? 'по хар
       const seen = new Set();
       for (const top of [0, 9999]) {
         await page.evaluate((y) => { /** @type {HTMLElement} */ (document.querySelector('.side-body')).scrollTop = y; }, top);
-        for (const x of [...await page.evaluate(scanLook), ...await page.evaluate(scanTouch, { minFont: MIN_FONT, minTap: MIN_TAP })]) {
+        for (const x of [...await page.evaluate(scanLook), ...await page.evaluate(scanTouch, SCAN)]) {
           const k = `${x.kind} ${x.sel} «${x.text}» ${x.v}`;
           if (!seen.has(k)) { seen.add(k); bad.push(`${who}: ${k}`); }
         }
@@ -200,7 +200,7 @@ test('усиление: «Усиления» докатывают, плитка 
 test('«Что это?»: разделы и знаки словами, строка открывает характеристику, оттуда можно бросить', async () => {
   const { ctx, page, errors } = await openSide(browser, PHONES[1]);
   await page.locator('.s2-help').click();
-  assert.equal(await page.locator('.pk-row').count(), 7, 'инициатива и шесть характеристик');
+  assert.equal(await page.locator('.pk-row').count(), 8, 'что значат плитки, инициатива и шесть характеристик');
   await page.locator('.pk-row', { hasText: 'Ловкость' }).last().click();
   await page.waitForTimeout(400);
   await page.getByRole('button', { name: /Бросить: Скрытность/ }).click();

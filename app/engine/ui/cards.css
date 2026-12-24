@@ -129,6 +129,9 @@ html:root .tk-facts.is-chips { display: flex; flex-wrap: wrap; gap: 6px; margin:
 html:root .tk-facts > .fact[hidden] { display: none; }
 html:root .tk-facts > .fact > dt { font: 500 11px/1.15 var(--f-text); color: var(--c-ink-soft); }
 html:root .tk-facts > .fact > dd { font: 500 14px/1.25 var(--f-text); }
+/* «Осталось»: знак запаса тот же, что на плитке, рядом число словами */
+html:root .fact-res { display: inline-flex; align-items: center; gap: 5px; }
+html:root .fact-res > .rs-left { flex-wrap: nowrap; margin: 0; gap: 3px; }
 /* длинное значение (список заклинаний посоха, свойства оружия) в плашку не влезает: оно стоит строкой во всю ширину
    под плашками, подпись над ним та же */
 html:root .tk-facts > .fact.is-long { flex: 1 1 100%; order: 1; display: grid; gap: 2px; min-width: 0; padding: 2px 2px 0; }
@@ -181,7 +184,7 @@ html:root :is(.drawer-acts, .dghost-acts) .ft-sticky { position: static; padding
 html:root :is(.drawer-acts, .dghost-acts) .cond-sum { margin: 0 2px 6px; }
 /* кнопка внутри своей строки нижней полосы: серединой её ставят поля. justify-self у обычного блока понимает только Chrome,
    на айфоне «Применить» стояла слева (Алексей 2026-12-23, снимок окна «Состояния») */
-html:root :is(.drawer-acts, .dghost-acts) > :not(.ctl-row, .ft-pick-acts, .rp-acts, .we-btns, .ft-two, .pt-acts, .si-acts) > .go:not(.go-soft) { margin-inline: auto !important; }
+html:root :is(.drawer-acts, .dghost-acts) > :not(.ctl-row, .rp-acts, .we-btns, .ft-two, .pt-acts, .si-acts) > .go:not(.go-soft) { margin-inline: auto !important; }
 
 /* 2. блоки под текстом: одна мера отступов и одна тонкая черта */
 html:root :is(.drawer, .dghost) .bg-own { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--c-line); }
@@ -198,13 +201,6 @@ html:root .it-care-row[data-n='2'] > button:nth-last-child(-n + 2), html:root .i
 @media (max-width: 389px) {
   html:root .it-care-f::after { display: none; }
 }
-html:root .it-care-p { margin-top: 8px; padding: 10px 12px 12px; border: 1px solid var(--c-line); border-radius: 12px; background: rgba(255, 255, 255, .03); }
-html:root .it-care-p[hidden] { display: none; }
-html:root .it-care-p > .bg-own { margin: 0; padding: 0; border: 0; }
-html:root .it-care-p > .bg-sell > .tk-field-n:first-child { display: none; } /* название части уже на кнопке строки */
-html:root .it-care-p > .go:first-child, html:root .it-care-p > .bg-boxes:first-child { margin-top: 0; }
-html:root .it-care-p .drawer-text { font-size: 14px; line-height: 1.4; }
-html:root .it-care-p .drawer-text:last-child, html:root .it-care-p .tip-row:last-child { margin-bottom: 0; }
 
 /* 4. край прокрутки (cards.js edgeFade) */
 html:root .drawer-body:not(.is-clip) { --ft: 0px; --fb: 0px; }

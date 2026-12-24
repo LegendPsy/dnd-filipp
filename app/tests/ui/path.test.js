@@ -81,16 +81,15 @@ test('лестница: ступени сверху вниз, что дала и
 test('назад и снова вперёд: отмена вторым нажатием, «Оставить» — передумал, прежние выборы стоят', async () => {
   const { ctx, page, errors } = await path(null);
   const last = (await heroNow(page)).build.lv[4];
-  const down = page.locator('.pt-down'), keep = page.locator('.pt-keep'), go = page.locator('.pt-acts .lv-go');
-  assert.equal(await keep.isVisible(), false);
+  const down = page.locator('.pt-down'), no = page.locator('.ask-no'), yes = page.locator('.ask-yes'), go = page.locator('.pt-acts .lv-go');
   await down.click();
-  assert.match(await down.innerText(), /Точно отменить/);
+  assert.match(await page.locator('.app-notice').innerText(), /Отменить 5 уровень\?/);
   assert.equal((await heroNow(page)).build.lv.length, 5, 'первое нажатие ещё ничего не меняет');
-  assert.equal(await go.isVisible(), false, 'на это время рядом только «Оставить»');
-  await keep.click();
-  assert.equal(await go.isVisible(), true);
+  await no.click();
+  await page.locator('.app-notice').waitFor({ state: 'detached' });
+  assert.equal((await heroNow(page)).build.lv.length, 5, '«Оставить» ничего не меняет');
   await down.click();
-  await down.click();
+  await yes.click();
   await page.locator('.pt-note').waitFor();
   assert.match(await page.locator('.pt-note').innerText(), /5 уровень отменён\. Ваши выборы сохранены/);
   assert.equal((await heroNow(page)).build.lv.length, 4);
@@ -110,7 +109,7 @@ test('подготовил заклинания до отказа: уровен�
   hero.state.prep = { cleric: plan.options.slice(-plan.max).map((x) => x.id) };
   const { ctx, page, errors } = await path(hero);
   await page.locator('.pt-down').click();
-  await page.locator('.pt-down').click();
+  await page.locator('.ask-yes').click();
   await page.locator('.pt-note').waitFor();
   assert.match(await page.locator('.pt-note').innerText(), /5 уровень отменён\. .*С ним вернётся и то, на что сейчас не хватает уровня: подготовленные заклинания/s);
   const less = await heroNow(page);

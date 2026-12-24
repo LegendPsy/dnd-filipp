@@ -4,6 +4,8 @@ import { el } from './parts.js';
 import { deedBtn } from '../kit.js';
 import { modeSwitch, modeShow } from '../modes.js';
 import { textArea, textField } from '../fields.js';
+import { riskBtn } from '../buttons.js';
+import { sureAsk } from '../ask-box.js';
 
 /** Мировоззрение простыми словами: как герой обычно поступает (свои слова по правилам 2014). */
 export const ALIGN_WHY = /** @type {Record<string, string>} */ ({
@@ -62,19 +64,16 @@ export function noteView(ctx, x, onEdit = () => noteEdit(ctx, x, x.cat, true)) {
       const row = el('div', 'rp-acts');
       const edit = deedBtn('Изменить', onEdit);
       const out = el('p', 'drawer-foot');
-      const del = deedBtn('Удалить', () => {
-        if (!del.classList.contains('is-ask')) {
-          del.classList.add('is-ask');
-          del.textContent = 'Точно удалить';
-          out.textContent = 'Нажмите ещё раз, чтобы удалить запись. Передумали — просто закройте.';
-          return;
-        }
-        const r = x.old ? ctx.play({ t: 'who.about', k: 'notes', v: '' }) : ctx.play({ t: 'note.del', id: x.id });
-        if (r.no) { out.textContent = r.no.n; return; }
-        ctx.drawer.hide();
-        ctx.redraw();
-      }, 'rp-del');
-      row.append(edit, del);
+      const del = riskBtn('Удалить', () => sureAsk(del, {
+        title: 'Удалить запись?', sub: x.n, yes: 'Удалить',
+        run: () => {
+          const r = x.old ? ctx.play({ t: 'who.about', k: 'notes', v: '' }) : ctx.play({ t: 'note.del', id: x.id });
+          if (r.no) { out.textContent = r.no.n; return; }
+          ctx.drawer.hide();
+          ctx.redraw();
+        },
+      }), 'rp-del');
+      row.append(del, edit);
       box.append(row, out);
     },
   });

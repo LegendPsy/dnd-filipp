@@ -81,8 +81,5 @@
 /* окна */
 /* «О существе»: шесть чисел по три в ряд — «спас +4» входит целиком */
 /* действие уже потрачено: нажать можно, приложение скажет, что сделать */
-.sm2-way .go.is-spent { opacity: .5; }
 /* «Отозвать существо»: пути один под другим, под каждой кнопкой — что она значит */
-.sm2-ways { display: grid; gap: 12px; }
-.sheet .sm2-ways .sm2-way .go { width: 100%; max-width: none; margin: 0; display: flex; align-items: center; justify-content: center; gap: 6px; }
-.sm2-way .drawer-foot { margin: 5px 2px 0; text-align: left; }
+.sm2-way.is-spent { opacity: .5; }

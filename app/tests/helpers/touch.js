@@ -1,19 +1,24 @@
 // «Крупно и под палец» (отчёт проверки 2026-12-18, шаг 5): текст не мельче 11 точек, нажимаемое не меньше 44 точек.
 // Сканер выполняется в странице и отдаёт нарушителей. Исключения для того, что мелким задумано
 // (значки-метки, декоративное), помечаются атрибутом data-small с причиной.
+// Заодно третий закон: всё нажимаемое и все поля собраны из деталей каталога (engine/ui/parts-list.js).
 
-export const MIN_FONT = 11;
-export const MIN_TAP = 44;
+import { PARTS } from '../../engine/ui/parts-list.js';
 
-/** Выполняется в странице. @returns {{ kind: 'font'|'tap', sel: string, text: string, v: string }[]} */
-export function scanTouch(/** @type {{minFont:number,minTap:number}} */ o) {
+const MIN_FONT = 11;
+const MIN_TAP = 44;
+/** Что передать сканеру; parts — классы каталога: нажимаемое и поле без такого класса сделано мимо общей детали. */
+export const SCAN = { minFont: MIN_FONT, minTap: MIN_TAP, parts: Object.keys(PARTS) };
+
+/** Выполняется в странице. @returns {{ kind: 'font'|'tap'|'мимо каталога', sel: string, text: string, v: string }[]} */
+export function scanTouch(/** @type {typeof SCAN} */ o) {
   const vis = (/** @type {Element} */ e) => {
     const r = e.getBoundingClientRect();
     const s = getComputedStyle(e);
     return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity > 0 && !e.closest('[hidden], [inert], [data-small]');
   };
   const name = (/** @type {Element} */ e) => `${e.tagName.toLowerCase()}${e.className && typeof e.className === 'string' ? '.' + e.className.trim().split(/\s+/).slice(0, 3).join('.') : ''}`;
-  /** @type {{ kind: 'font'|'tap', sel: string, text: string, v: string }[]} */
+  /** @type {{ kind: 'font'|'tap'|'мимо каталога', sel: string, text: string, v: string }[]} */
   const out = [];
   const seen = new Set();
   const root = document.body;
@@ -41,6 +46,10 @@ export function scanTouch(/** @type {{minFont:number,minTap:number}} */ o) {
   };
   for (const e of root.querySelectorAll(TAP)) {
     if (!vis(e)) continue;
+    if (!o.parts.some((c) => e.classList.contains(c)) && !seen.has('c' + name(e))) {
+      seen.add('c' + name(e));
+      out.push({ kind: 'мимо каталога', sel: name(e), text: (e.textContent || e.getAttribute('aria-label') || '').trim().slice(0, 24), v: 'возьмите готовую деталь: engine/ui/parts-list.js' });
+    }
     const r = e.getBoundingClientRect();
     const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     if (!hit(e, cx, cy)) continue; // закрыта другой деталью (шторкой, окном): сейчас не нажимается
@@ -64,4 +73,4 @@ export function scanTouch(/** @type {{minFont:number,minTap:number}} */ o) {
 }
 
 /** @param {import('playwright').Page} page */
-export const badTouch = (page) => page.evaluate(scanTouch, { minFont: MIN_FONT, minTap: MIN_TAP });
+export const badTouch = (page) => page.evaluate(scanTouch, SCAN);

@@ -48,8 +48,6 @@
 
 /* название шага и откуда этот выбор */
 .lv-title { flex: none; padding: 5px calc(var(--safe-r) + 14px) 7px calc(var(--safe-l) + 14px); }
-.sheet .lv-src { appearance: none; position: relative; margin: 0; padding: 0; min-height: 0; border: 0; background: none; box-shadow: none; color: var(--c-accent); font: 500 13px/1.3 var(--f-text); text-align: left; }
-.lv-src::after { content: ''; position: absolute; inset: -21px -12px -7px; }
 .lv-more { margin-left: 5px; font-style: normal; }
 
 /* лист: катится под пальцем, края тают */
@@ -98,7 +96,6 @@ html:root body .lv-cell.is-wide { grid-column: 1 / -1; min-height: 44px; padding
   justify-self: start; min-height: 44px; margin: 0; padding: 0 2px; color: var(--c-accent);
 }
 .sheet .lv-link.is-quiet { color: var(--c-ink-soft); }
-.sheet .lv-link.is-sure { color: #f0a394; }
 .lv-fix { justify-self: start; }
 
 /* длинный список заклинаний: круги под рукой */
@@ -149,13 +146,8 @@ html:root body .lv-ab.is-full { opacity: .5; }
 /* «+1 к чему» у черты */
 .lv-plus1 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .lv-plus1-n { flex: 1 0 100%; font: 500 13px/1.2 var(--f-text); color: var(--c-ink-soft); }
-.sheet .lv-p1 {
-  appearance: none; flex: 1 1 0; min-width: 0; min-height: 44px; margin: 0; padding: 3px 4px; display: grid; place-items: center; gap: 1px; border: 1px solid var(--c-line); border-radius: 9px; background: rgba(255, 255, 255, .04); box-shadow: none; color: var(--c-ink); font: 500 11.5px/1.1 var(--f-text);
-}
+.lv-p1 { flex: 1 1 0; }
 .lv-plus1.is-many .lv-p1 { flex-basis: 30%; }
-.lv-p1 b { font: 600 15px/1 var(--f-num); }
-.sheet .lv-p1.is-on { border-color: var(--c-accent); background: rgba(243, 217, 164, .13); }
-.sheet .lv-p1:disabled { opacity: .4; }
 
 /* два очка характеристик: ромбы лежат, пока не розданы */
 .lv-gems { display: flex; align-items: center; gap: 9px; min-height: 22px; font: 500 14px/1.2 var(--f-text); color: var(--c-ink); }
@@ -182,8 +174,6 @@ html:root body .lv-ab.is-full { opacity: .5; }
 
 /* «Что выпало»: число с настоящего кубика */
 .lv-nums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
-.sheet .lv-n { appearance: none; display: grid; place-items: center; min-width: 0; height: 52px; margin: 0; padding: 0; border: 1px solid var(--c-line); border-radius: 10px; background: rgba(255, 255, 255, .045); box-shadow: none; color: var(--c-ink); font: 600 20px/1 var(--f-num); }
-.sheet .lv-n.is-on { border-color: var(--c-accent); background: rgba(243, 217, 164, .13); color: var(--c-accent); }
 
 /* ── ДВИЖЕНИЕ (level-fx.js) ── */
 .lv-rim, .lv-splash, .lv-bead, .lv-fly, .lv-face, .lv-go-tile { position: absolute; pointer-events: none; }
@@ -225,8 +215,6 @@ html:root body .lv-ab.is-full { opacity: .5; }
 .pt-acts { display: flex; justify-content: center; gap: 8px; }
 .pt-acts > .go.go.go.go { flex: 1 1 auto; width: auto; margin: 0; }
 .sheet .pt-acts > .go.go-soft.pt-down { flex: none; }
-.sheet .pt-acts > .go.go-soft.pt-down.is-sure { flex: 1 1 0; }
-.sheet .pt-acts > .go.go-soft.pt-keep { flex: none; }
 .sheet .pt-acts > .go[hidden] { display: none !important; }
 /* узкий телефон: слова в одну строку важнее знака; шрифт шире обычного — в две, высота кнопки от этого не меняется */
 .pt-acts > .go { white-space: nowrap; }

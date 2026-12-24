@@ -19,12 +19,13 @@ import { setPicked, settle, tray } from './picks.js';
 import { tileOf, tileEl } from './tile.js';
 import { descSheet, hasDesc } from './desc.js';
 import { raceOf } from './origin.js';
-import { deedBtn, softBtn, riskBtn } from './kit.js';
+import { deedBtn, riskBtn } from './kit.js';
 import { medal, takeWords } from './level-sign.js';
 import { featRef, stepWords, optionRef } from './level-words.js';
 import { levelerOf } from './level.js';
 import { partHead } from './heads.js';
 import { pickRow, rowList } from './rows.js';
+import { sureAsk } from './ask-box.js';
 
 /** Правила мастера, от которых зависит рост: что за правило и что будет, если его включить. */
 const RULES = /** @type {Array<{kind: 'opt'|'rule', k: string, n: string, s: string}>} */ ([
@@ -116,40 +117,29 @@ export function pathSheet(ctx, note, o = {}) {
       const acts = el('div', 'pt-acts');
       acts.dataset.acts = '';
       const go = s.lvl < 20 ? takeWords(deedBtn('', () => ctx.level(go?.querySelector('.lv-m')), 'lv-go'), next) : null;
-      if (lv.length > 1) acts.append(...downBtns(ctx, go));
+      if (lv.length > 1) acts.append(downBtn(ctx));
       if (go) acts.append(go);
       box.append(acts);
     },
   });
 }
 
-/**
- * Отменить последний уровень: второе нажатие. Пока спрашиваем, «Взять» уступает место кнопке «Оставить». Выборы ложатся
- * в черновик, их не придётся вспоминать. @param {any} ctx @param {HTMLElement | null} go кнопка «Взять» @returns {HTMLElement[]}
- */
-function downBtns(ctx, go) {
+/** Отменить последний уровень: спросит. Выборы уходят в черновик, их не придётся вспоминать. @param {any} ctx @returns {HTMLElement} */
+function downBtn(ctx) {
   const was = ctx.sheet.lvl;
-  let sure = false;
-  const ask = (/** @type {boolean} */ on) => {
-    sure = on;
-    b.classList.toggle('is-sure', on);
-    b.textContent = on ? 'Точно отменить?' : `Отменить ${was}`;
-    b.setAttribute('aria-label', on ? `Точно отменить ${was} уровень?` : `Отменить ${was} уровень`);
-    keep.hidden = !on;
-    if (go) go.hidden = on;
-  };
-  const keep = softBtn('Оставить', () => ask(false), 'pt-keep');
-  const b = riskBtn('', () => {
-    if (!sure) { ask(true); return; }
-    const last = ctx.hero.build.lv[ctx.hero.build.lv.length - 1];
-    const r = ctx.play({ t: 'level.down' });
-    if (r.no) { pathSheet(ctx, r.no.n); return; }
-    ctx.levelKeep?.(last);
-    ctx.redraw();
-    pathSheet(ctx, `${was} уровень отменён. Ваши выборы сохранены: возьмите его снова, и они уже будут стоять.${asideWords(ctx, was)}`);
-  }, 'pt-down');
-  ask(false);
-  return [b, keep];
+  const b = riskBtn(`Отменить ${was}`, () => sureAsk(b, {
+    title: `Отменить ${was} уровень?`, text: 'Всё, что он дал, уйдёт. Ваши выборы сохранятся: возьмёте уровень снова, и они уже будут стоять.', yes: 'Отменить уровень',
+    run: () => {
+      const last = ctx.hero.build.lv[ctx.hero.build.lv.length - 1];
+      const r = ctx.play({ t: 'level.down' });
+      if (r.no) { pathSheet(ctx, r.no.n); return; }
+      ctx.levelKeep?.(last);
+      ctx.redraw();
+      pathSheet(ctx, `${was} уровень отменён. Ваши выборы сохранены: возьмите его снова, и они уже будут стоять.${asideWords(ctx, was)}`);
+    },
+  }), 'pt-down');
+  b.setAttribute('aria-label', `Отменить ${was} уровень`);
+  return b;
 }
 
 /** Что с уровнем не поместилось и ждёт его (prefs.back, core/level-fit.js) — игроку, иначе он решит, что оно пропало. @param {any} ctx @param {number} lvl */

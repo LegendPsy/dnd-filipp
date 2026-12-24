@@ -13,7 +13,7 @@ html:root, html:root [class*='skin-'] {
 html:root body .go {
   appearance: none; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; text-align: center !important; text-decoration: none; cursor: pointer;
 }
-html:root body :is(.go, .foot-b, .edit-b)[hidden] { display: none; }
+html:root body :is(.go, .foot-b, .edit-b, .lnk)[hidden] { display: none; }
 /* ГЛАВНАЯ: нефрит, делает дело; одна на окно */
 html:root body .go:not(.go-soft) {
   padding: 3px 18px; border: 1px solid var(--k-jade-line); border-radius: 14px; background: var(--k-jade-bg);
@@ -27,8 +27,9 @@ html:root body .go:not(.go-soft):is(.is-wait, .go-gold:disabled) { border-color:
 /* компактная и по центру; в ряду с другими кнопками или полем делит ряд как делила */
 html:root :is(body, .drawer) .go:not(.go-soft) { width: fit-content; min-width: min(178px, 100%); max-width: 100%; margin-inline: auto; justify-self: center; }
 html:root :is(.drawer-acts, .dghost-acts) > .go:not(.go-soft) { flex: 0 1 auto; }
-html:root :is(body, .drawer) :is(.ctl-row, .ft-pick-acts, .rp-acts, .we-btns, .ft-two, .sm2-now-b, .nw-h, .pt-acts, .si-acts, .r2-foot) > .go:not(.go-soft) { min-width: 0; margin-inline: 0; }
-html:root body .go.is-armed, html:root body .go.is-sure:not(.go-soft) { border-color: rgba(255, 170, 150, .6); background: var(--c-warn); color: #fff6f2 !important; }
+html:root :is(.drawer-acts, .dghost-acts):not(:has(> .go ~ .go)) > .go:not(.go-soft) { margin-inline: auto !important; }
+html:root :is(body, .drawer) :is(.ctl-row, .rp-acts, .we-btns, .ft-two, .sm2-now-b, .nw-h, .pt-acts, .si-acts, .r2-foot) > .go:not(.go-soft) { min-width: 0; margin-inline: 0; }
+html:root :is(body, .drawer) :is(.ctl-row, .rp-acts, .we-btns, .ft-two, .pt-acts, .si-acts) > .go:not(.go-soft):only-child { min-width: min(178px, 100%); margin-inline: auto !important; }
 /* ТИХАЯ */
 html:root body .go.go-soft {
   padding: 3px 14px; border: 1px solid var(--k-line); border-radius: 12px; background: var(--k-glass); box-shadow: none;
@@ -44,9 +45,9 @@ html:root body .go.go-soft.is-on { border-color: rgba(243, 217, 164, .6); backgr
 html:root body .go.go-two { flex-direction: column; gap: 2px; padding-block: 5px; white-space: normal; }
 .go-two > b { font: inherit; }
 .go-two > small { font: 400 12px/1.2 var(--f-text); color: var(--c-ink-soft); }
+.go:not(.go-soft).go-two > small { color: inherit; opacity: .85; }
 /* ОПАСНАЯ */
 html:root body .go.bg-drop { color: #f0a394 !important; }
-html:root body .go.bg-drop.is-sure { border-color: rgba(255, 170, 150, .6); background: var(--c-warn); color: #fff6f2 !important; }
 
 /* КРЕСТИК: круг 32, нажимается 44. Место (отрицательные поля у края окна) задаёт окно */
 html:root body .x-b { appearance: none; box-sizing: border-box; position: relative; flex: none; width: 44px; height: 44px; min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 50%; background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--c-ink) 12%, transparent) 0 16px, transparent 16.5px); font-size: 0; }
@@ -66,9 +67,13 @@ html:root body .more-b[hidden] { display: none; }
 .edit-b { appearance: none; box-sizing: border-box; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 2px; border: 0; background: none; color: var(--c-ink-soft); font: 400 14px/1.2 var(--f-text); }
 
 /* ССЫЛКА В ТЕКСТЕ: точки под словом, цвет берёт у текста вокруг */
-html:root body :is(.desc-link, .tip-link, .mk-desc:not(.i-b), .lnk) { text-decoration: underline dotted; text-decoration-thickness: 1px; text-decoration-color: color-mix(in srgb, currentColor 65%, transparent); text-underline-offset: .24em; }
+html:root body :is(.desc-link, .tip-link, .mk-desc, .lnk) { text-decoration: underline dotted; text-decoration-thickness: 1px; text-decoration-color: color-mix(in srgb, currentColor 65%, transparent); text-underline-offset: .24em; }
 
 .lnk { appearance: none; border: 0; background: none; box-shadow: none; color: inherit; font: 500 14px/1.25 var(--f-text); text-align: left; }
+/* ссылка одна в строке низкая: невидимая зона вокруг доводит её до пальца. Под заголовком шага зона уходит вверх, в его слова */
+:is(.step-h-s, .mode-armed, dd) > .lnk { position: relative; }
+:is(.step-h-s, .mode-armed, dd) > .lnk::after { content: ''; position: absolute; inset: -14px -12px; }
+.step-h-s > .lnk::after { inset: -21px -12px -7px; }
 
 /* ЗНАК «i»: описание или правило; закрашен — это надо учесть перед выбором */
 html:root body .i-b { box-sizing: border-box; display: grid; place-items: center; flex: none; width: 20px; height: 20px; border: 1.3px solid color-mix(in srgb, var(--c-ink) 75%, transparent); border-radius: 50%; background: none; color: var(--c-ink); font: italic 600 13px/1 Georgia, 'Times New Roman', serif; text-decoration: none; cursor: pointer; }
@@ -88,6 +93,7 @@ html:root body .num-t {
   border: 1px solid var(--num-line); border-radius: 10px; background: var(--num-bg); box-shadow: none; color: var(--c-ink); text-align: center;
 }
 html:root body .num-t[hidden] { display: none; }
+html:root body .num-t:disabled { opacity: .4; }
 .num-l { max-width: 100%; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 4px; font: 500 12px/1.1 var(--f-win-text, var(--f-text)); color: var(--c-ink-soft); }
 .num-lt { min-width: 0; hyphens: manual; }
 .num-v { max-width: 100%; display: flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; font: 700 19px/1 var(--f-win-num, var(--f-num)); color: var(--c-accent); }
@@ -99,6 +105,10 @@ html:root body .num-t[hidden] { display: none; }
 html:root body .num-t.is-ab { border-color: var(--num-ab-line); background: var(--num-ab-bg); }
 .num-t.is-ab > .num-l { color: var(--c-ink); }
 /* маленькая */
+/* верх окна числа (nums.js numTop): сама плитка и откуда она взялась */
+.num-top { display: grid; grid-template-columns: minmax(104px, 31%) minmax(0, 1fr); align-items: center; gap: 12px; margin: 2px 0 12px; }
+html:root body .num-top > .num-t { min-height: 52px; }
+.num-from { margin: 0; font: 400 14.5px/1.35 var(--f-text); color: var(--c-ink-soft); }
 html:root body .num-t.is-sm { padding: 4px 9px; }
 .num-t.is-sm > .num-l { font-size: 11.5px; }
 .num-t.is-sm > .num-v { font-size: 15px; }
@@ -145,14 +155,19 @@ html:root body .roll {
 .roll-no { font: 400 12px/1.2 var(--f-text); color: var(--c-ink-soft); }
 
 /* ПЛАШКА С ПОЛОСКОЙ: сколько из скольки */
-html:root body .bar-p {
+html:root body :is(.bar-p, .purse) {
   appearance: none; box-sizing: border-box; min-width: 0; min-height: 44px; margin: 0; padding: 5px 10px; display: flex; flex-direction: column; justify-content: center; gap: 6px;
   border: 1px solid var(--num-line); border-radius: 10px; background: var(--num-bg); box-shadow: none; color: var(--c-ink); text-align: left;
 }
+/* кошелёк (kit.js pursePlate): та же плашка, в ней монеты подряд */
+html:root body .purse { flex-flow: row wrap; align-items: center; justify-content: flex-start; gap: 3px 12px; }
 .bar-t { display: flex; align-items: baseline; gap: 5px; white-space: nowrap; }
 .bar-l, .bar-of { font: 400 12px/1.1 var(--f-win-text, var(--f-text)); color: var(--c-ink-soft); }
 .bar-n { font: 700 15px/1 var(--f-win-num, var(--f-num)); color: var(--c-ink); }
 .bar-b { display: block; height: 4px; border-radius: 3px; background: rgba(0, 0, 0, .45); overflow: hidden; }
+/* помеха и преимущество над кнопкой дела */
+html:root .drawer-acts :is(.mode-wrap, .mode-sw) { margin-bottom: 4px; }
+.bar-b.is-top { height: 6px; margin: 2px 0 10px; }
 .bar-b > i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #e9c27c, #f6e2b7); }
 .bar-p.is-hp .bar-b > i { background: linear-gradient(90deg, #c7564a, #ee8a5e); }
 .bar-p.is-over .bar-n { color: var(--c-warn); }
@@ -277,7 +292,7 @@ html:root body .pk-row {
   background: var(--num-bg); box-shadow: none; color: var(--c-ink); font: 400 12.5px/1.3 var(--f-text); text-align: left; text-decoration: none;
 }
 .pk-row.is-go::after { content: ''; flex: none; width: 8px; height: 8px; margin: 0 3px 0 -1px; border: solid var(--c-ink-soft); border-width: 0 1.6px 1.6px 0; transform: rotate(-45deg); }
-.pk-row-p { flex: none; width: 36px; height: 36px; }
+.pk-row-p { flex: none; }
 .pk-row-t { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .pk-row-t > b { font: 600 15px/1.2 var(--f-text); color: var(--c-ink); overflow-wrap: anywhere; }
 .pk-row-t > span { font: 400 12.5px/1.3 var(--f-text); color: var(--c-ink-soft); }
@@ -286,6 +301,15 @@ html:root body .pk-row {
 html:root body .pk-row.is-on { border-color: var(--c-accent); background: linear-gradient(rgba(243, 217, 164, .12), rgba(243, 217, 164, .12)), var(--num-bg); }
 .pk-row.is-on .pk-row-s { color: var(--c-accent); }
 html:root body .pk-row:disabled { opacity: .5; }
+/* строка, в которой дело делают кнопки справа (rows.js workRow): сама не нажимается; условие и «что сделать» под словами */
+.pk-row.is-work { cursor: default; flex-wrap: wrap; }
+.pk-row.is-work > .pk-row-t { flex: 1 1 150px; }
+.pk-row.is-work > :is(.mode-sw, .go, .ft-note) { flex: none; max-width: 100%; margin: 0; }
+.pk-row.is-work > .mode-sw { width: 112px; }
+.ft-offer-go { display: flex; flex-wrap: wrap; gap: 6px; }
+.pk-row.is-work > .ft-note:empty { display: none; }
+.pk-row-t > .ft-ask { color: var(--c-ink); }
+.pk-row-t > .ft-no { color: var(--c-warn); }
 
 /* ПОЛЯ (fields.js): тёмные, потому что в них пишут, а не нажимают */
 html:root body .fld {
@@ -308,7 +332,35 @@ html:root body .fld-find { display: flex; align-items: center; gap: 8px; padding
 .step-r-b { display: flex; gap: 6px; }
 .step-m { min-width: 0; font: 400 14.5px/1.25 var(--f-text); color: var(--c-ink); text-align: center; }
 .step-v { display: block; font: 600 22px/1.1 var(--f-num); }
+/* запас посередине: слово и остаток своими значками («II круг ▪▪▪») */
+.fx-mid { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; font-size: 16px; }
+.fx-mid > b { font-weight: 600; }
 .step-w { display: block; margin-top: 1px; font: 400 12.5px/1.25 var(--f-text); color: var(--c-ink-soft); }
+
+/* ПОРТРЕТ (rows.js facePic): рисунок, знак класса или буква имени; размер задаёт место */
+.face { flex: none; box-sizing: border-box; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 50% 30%, #44385c, #2a2338); box-shadow: inset 0 0 0 1px rgba(243, 217, 164, .5); font: 700 17px/1 var(--f-title); color: var(--c-accent); }
+.face > img { width: 100%; height: 100%; object-fit: cover; }
+.face.is-sign > svg { width: 58%; height: 58%; }
+
+/* ОКОШКО-ВОПРОС (ask-box.js, ОК-12): вопрос тем же шрифтом, что название окна, ниже строка пояснения и ряд ответов */
+html:root .app-notice-q { font: var(--w-title) 21px/1.15 var(--f-title); letter-spacing: var(--ls-title); }
+.app-notice-s { margin-top: -4px; font: 400 14px/1.3 var(--f-text); color: var(--c-ink-soft); }
+.ask-t > .drawer-text { margin: 0; }
+.ask-t > .drawer-text + .drawer-text { margin-top: 6px; }
+.ask-acts { display: flex; flex-wrap: wrap-reverse; align-items: center; justify-content: center; gap: 8px 10px; }
+.app-notice-in > .ask-acts { margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--c-line); }
+html:root body .ask-acts > .go.go.go { width: auto; min-width: 104px; max-width: 100%; margin: 0 !important; }
+html:root body .ask-acts > .go.ask-yes:not(.go-soft) { min-width: 144px; }
+.app-notice.is-page { position: fixed; z-index: 60; }
+
+/* КАРТОЧКА ВЕЩИ (tabs/bag.js, ОК-3): ряд частого и строки под «Ещё» */
+.it-care-more { margin-top: 8px; }
+.it-care-more[hidden] { display: none; }
+.pk-row.is-step { cursor: default; }
+.pk-row.is-step > .step-v { min-width: 30px; font: 600 16px/1 var(--f-text); text-align: center; }
+html:root body .pk-row.is-risk .pk-row-t > b { color: #f0a394; }
+.bg-sell { display: grid; gap: 8px; }
+html:root body .bg-sell > .go.go.go { margin: 0 auto; }
 
 /* ── ДОРОЖКА ШАГОВ (steps.js): повышение уровня и окно броска ── */
 /* желобок, который наполняется золотом */

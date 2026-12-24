@@ -1,7 +1,7 @@
 // Новый уровень нажатиями (окно engine/ui/level.js): открыть плюсом, пройти все шаги, взять. Общее для проверок окна
 // (tests/ui/level.test.js) и обхода экранов (tests/ui/sweep-screens.test.js).
 
-import { scanTouch, MIN_FONT, MIN_TAP } from './touch.js';
+import { scanTouch, SCAN } from './touch.js';
 import { scanLook, ALLOW } from './sweep.js';
 
 /** @typedef {{kind: string, id: string, wait: boolean, go: string, title: string}} At где сейчас окно */
@@ -87,7 +87,7 @@ export async function walkLevel(page, o = {}) {
  * @param {import('playwright').Page} page @param {string} [body] что прокручивается @returns {Promise<string[]>}
  */
 export async function lookAt(page, body = '.lv-body') {
-  const scan = async () => [...await page.evaluate(scanLook), ...await page.evaluate(scanTouch, { minFont: MIN_FONT, minTap: MIN_TAP })]
+  const scan = async () => [...await page.evaluate(scanLook), ...await page.evaluate(scanTouch, SCAN)]
     .filter((x) => !ALLOW.some(([k, re]) => k === x.kind && /** @type {RegExp} */ (re).test(x.sel)))
     .map((x) => `${x.kind} | ${x.sel}: «${x.text}» ${x.v}`);
   const key = (/** @type {string} */ t) => t.slice(0, t.lastIndexOf('»'));

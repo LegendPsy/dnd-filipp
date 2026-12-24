@@ -69,15 +69,7 @@
 }
 @media (prefers-reduced-motion: reduce) { .mk-die { animation: none; } }
 
-.make .mk-big {
-  appearance: none; text-align: center; align-self: center; margin-top: 10px; min-height: 52px; padding: 0 26px;
-  border: 0; border-radius: 999px; background: var(--go-bg); color: var(--go-ink);
-  font: 700 17px/1 var(--f-text);
-}
-.make .mk-plain {
-  appearance: none; border: var(--frame); background: none; border-radius: var(--r-card);
-  padding: 10px 12px; color: var(--c-ink); font: 500 15px/1.25 var(--f-text); text-align: left;
-}
+.make .mk-big { align-self: center; margin-top: 10px; }
 
 /* ── имя и портрет ── */
 .mk-name { display: flex; flex-direction: column; gap: 10px; align-items: stretch; }

@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
 import { launch, watchErrors, waitReady } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
-import { scanTouch, MIN_FONT, MIN_TAP } from '../helpers/touch.js';
+import { scanTouch, SCAN } from '../helpers/touch.js';
 import { scanLook } from '../helpers/sweep.js';
 import { rules2014 } from '../../rules/2014/index.js';
 
@@ -71,7 +71,7 @@ test('герои с разными вещами на четырёх телефо
       const seen = new Set();
       for (let y = 0; y < end; y += 300) {
         await page.evaluate((t) => { /** @type {Element} */ (document.querySelector('.g2-body')).scrollTop = t; }, y);
-        for (const x of [...await page.evaluate(scanLook), ...await page.evaluate(scanTouch, { minFont: MIN_FONT, minTap: MIN_TAP })].filter((v) => !v.sel.includes('who-name'))) seen.add(`${name}: ${x.kind} ${x.sel} «${x.text}» ${x.v}`);
+        for (const x of [...await page.evaluate(scanLook), ...await page.evaluate(scanTouch, SCAN)].filter((v) => !v.sel.includes('who-name'))) seen.add(`${name}: ${x.kind} ${x.sel} «${x.text}» ${x.v}`);
       }
       bad.push(...seen, ...errors.map((e) => `${name}: ${e}`));
       await ctx.close();
@@ -118,6 +118,8 @@ test('«Надеть»: примерка равна тому, что вышло;
   assert.equal(Number(m[1]), was);
   assert.equal(await ac(), was, 'пока не нажали, доспех прежний');
   await page.locator('.gr-pick-r[data-uid="a"]').tap();
+  assert.equal(await ac(), was, 'отметили, но ещё не надели');
+  await page.locator('.pk-go').tap();
   await page.waitForTimeout(300);
   assert.equal(await ac(), Number(m[2]));
   assert.deepEqual(await page.$$eval('[data-sec="worn"] .b2-it', (xs) => xs.map((x) => /** @type {HTMLElement} */ (x).dataset.uid)), ['a']);

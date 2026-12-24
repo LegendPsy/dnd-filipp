@@ -4,6 +4,8 @@
 // кто дал преимущество или помеху (why), прибавки костями (plus); здесь только слова, без расчёта правил.
 // Одна и та же разметка для лотка и истории бросков.
 
+import { rollInfo, modParts } from '../core/rolls.js';
+
 /** Кубики к20 — броски с выбором кубика (преимущество, помеха, Везунчик). */
 const D20 = new Set(['attack', 'save', 'check', 'skill', 'init', 'conc', 'death']);
 
@@ -167,41 +169,50 @@ function addLines(e, base, many) {
 }
 
 /**
- * Короткая строка кубиков на экране (шторка, «Бой») нажимается и открывает «Откуда число» целиком:
- * там, где места на объяснение нет, оно в одном нажатии (Алексей 2026-12-19: «везде понятным, развёрнутым»).
- * @param {any} ctx лист (ctx.drawer) @param {HTMLElement} node строка с кубиками @param {any} e бросок
+ * Откуда постоянная прибавка броска, для верха окна числа: «Откуда +5: модификатор Харизмы +2, бонус мастерства +3».
+ * @param {any} sheet @param {any} q какой бросок (core/rolls.js): {kind: 'init'}, {kind: 'check', ab}, {kind: 'skill', skill} @param {number} [v] само число, если на листе оно иное
+ */
+export function fromRoll(sheet, q, v) {
+  const info = rollInfo(sheet, q);
+  const parts = modParts(sheet, q, info);
+  const words = parts.map((/** @type {any} */ x) => x.n.replace(/^модификатор /, 'прибавка ') + (parts.length > 1 ? ` ${signed(x.v)}` : '')).join(', ');
+  return `Откуда ${signed(v ?? info.mod)}: ${words || 'ничего не прибавляет'}`;
+}
+
+/** Откуда прибавка характеристики. @param {number} v значение @param {number} m прибавка */
+export const abilityFrom = (v, m) => `Откуда ${signed(m)}: (${v} − 10) ÷ 2, с округлением вниз`;
+
+/**
+ * Короткая строка кубиков на экране (шторка, «Бой») нажимается и раскрывает под собой «откуда число» целиком, ещё раз:
+ * сворачивает. Отдельного окна нет (ОК-16, Алексей 2026-12-24); «везде понятным, развёрнутым» (2026-12-19) остаётся.
+ * @param {any} _ctx @param {HTMLElement} node строка с кубиками @param {any} e бросок
  * @returns {HTMLElement} та же строка
  */
-export function explainTap(ctx, node, e) {
+export function explainTap(_ctx, node, e) {
   const lines = explainRoll(e);
-  if (!lines.length || !ctx?.drawer) return node;
+  if (!lines.length) return node;
   node.classList.add('desc-link', 'roll-why');
   node.setAttribute('role', 'button');
+  node.setAttribute('aria-expanded', 'false');
   node.tabIndex = 0;
   node.title = 'Откуда число';
+  /** @type {HTMLElement | null} */
+  let box = null;
   const open = (/** @type {Event} */ ev) => {
     ev.stopPropagation();
     ev.preventDefault();
-    const spec = {
-      title: 'Откуда число', sub: `итог ${e.total}`,
-      body: (/** @type {HTMLElement} */ box) => {
-        const w = document.createElement('div');
-        w.className = 'roll-why-box';
-        const big = document.createElement('b');
-        big.className = 'roll-why-v';
-        big.textContent = String(e.total);
-        w.append(big);
-        for (const t of lines) {
-          const p = document.createElement('p');
-          p.className = t.startsWith('Итого') ? 'roll-why-l is-total' : 'roll-why-l';
-          p.textContent = t;
-          w.append(p);
-        }
-        box.append(w);
-      },
-    };
-    if (ctx.drawer.open && ctx.drawer.push) ctx.drawer.push(spec);
-    else ctx.drawer.show(spec);
+    if (box?.isConnected) { box.remove(); node.setAttribute('aria-expanded', 'false'); return; }
+    box = document.createElement('div');
+    box.className = 'roll-why-box';
+    for (const t of lines) {
+      const p = document.createElement('p');
+      p.className = t.startsWith('Итого') ? 'roll-why-l is-total' : 'roll-why-l';
+      p.textContent = t;
+      box.append(p);
+    }
+    // строка живёт внутри кнопки броска или итога: слова встают под ними, а не внутрь
+    (node.closest('.roll, .tot') || node).after(box);
+    node.setAttribute('aria-expanded', 'true');
   };
   node.addEventListener('click', open);
   node.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') open(ev); });

@@ -40,6 +40,7 @@ const close = async (page) => {
 const take = async (page, hand, uid) => {
   await page.click(`.g2-free[data-hand="${hand}"]`);
   await page.click(`.gr-pick-r[data-uid="${uid}"]`);
+  await page.click('.pk-go');
   await page.waitForSelector(`.gr-held[data-uid="${uid}"]`);
   await close(page);
 };
@@ -88,6 +89,7 @@ test('экипировка: руки, щит, доспех через ядро',
   // кинжал вместо арбалета — из карточки самой вещи; арбалет уходит из рук, вторая рука снова есть
   await swap(page, '[data-hand="main"]');
   await page.click('.gr-pick-r[data-uid="t3"]');
+  await page.click('.pk-go');
   await page.waitForSelector('.gr-held[data-uid="t3"]');
   await close(page);
   assert.match(await page.textContent('[data-hand="main"]') || '', /Кинжал.*1к4/);
@@ -99,6 +101,7 @@ test('экипировка: руки, щит, доспех через ядро',
   await page.waitForSelector('.drawer-layer.is-open');
   const uid = await page.locator('.gr-pick-r', { hasText: 'Щит' }).first().getAttribute('data-uid');
   await page.click(`.gr-pick-r[data-uid="${uid}"]`);
+  await page.click('.pk-go');
   await page.waitForSelector(`.gr-held[data-uid="${uid}"]`);
   await close(page);
   assert.equal(await ac(), ac0 + 2, 'щит на шапке героя: +2');
@@ -110,6 +113,7 @@ test('экипировка: руки, щит, доспех через ядро',
   const leather = page.locator('.gr-pick-r', { hasText: 'Кожаный' });
   assert.match(await leather.innerText(), /нет владения/);
   await leather.click();
+  await page.click('.pk-go');
   await page.waitForFunction(() => /Кожаный/.test(document.querySelector('[data-sec="worn"]')?.textContent || ''));
   await close(page);
   const worn = page.locator('[data-sec="worn"] .b2-it', { hasText: 'Кожаный' });

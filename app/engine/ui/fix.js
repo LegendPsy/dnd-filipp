@@ -1,69 +1,83 @@
 // @ts-check
 // Поправить вручную и время вне боя (волна 1, мелочи). Лист ошибся или мастер решил иначе — игрок правит сам:
-// ячейки кругов (slot.set), ресурсы умений (res.set). Прошло время без боя — отметить минуты (time.pass):
+// ячейки кругов (slot.set), запасы умений (res.set), кости хитов (hd.set), вдохновение (insp.set). Прошло время без боя — отметить минуты (time.pass):
 // заклинания и эффекты кончаются своим временем. Экран ничего не считает, только просит ядро.
 
-import { el } from './tabs/parts.js';
+import { el, say } from './tabs/parts.js';
 import { stepBtn } from './kit.js';
 import { roman } from './words.js';
-import { resPipsEl, leftOf } from './res.js';
+import { resPipsEl } from './res.js';
 import { modeSwitch } from './modes.js';
 import { partHead } from './heads.js';
 import { stepRow } from './fields.js';
 
 /**
- * Строка «−  осталось X из Y  +». −: потратить одну, +: вернуть одну.
- * @param {any} ctx @param {string} label @param {{left:number, max:number, used:number}} v
- * @param {(used:number) => any} send @param {HTMLElement} out @param {() => void} again
- * @param {string} [id] запас героя — тогда остаток его значками
+ * Запас, который правят рукой.
+ * @typedef {object} Fix
+ * @property {string} id чей значок: ключ в sheet.res, 'slot' — ячейки, 'hd8' — кости хитов, 'insp' — вдохновение
+ * @property {number} left @property {number} max
+ * @property {any} [src] откуда запас (sheet.res[id].src)
+ * @property {string} [label] слово перед значками («II круг»)
+ * @property {string} [none] слово вместо значков, когда запас пуст («нет»)
+ * @property {(used: number) => any} send команда ядру: сколько теперь потрачено
  */
-function fixRow(ctx, label, v, send, out, again, id) {
-  const minus = stepBtn(-1, () => go(v.used + 1), { off: v.left <= 0, say: label ? `${label}: потратить одну` : 'Потратить одну' });
-  const plus = stepBtn(1, () => go(v.used - 1), { off: v.used <= 0, say: label ? `${label}: вернуть одну` : 'Вернуть одну' });
-  const mid = el('span', 'fx-mid');
-  mid.append(el('b', '', label), el('span', '', ` ${leftOf(v.left, v.max)}`));
-  if (id && ctx.sheet.res?.[id]) mid.append(resPipsEl(id, ctx.sheet.res[id]));
-  const row = stepRow([minus, plus], mid, { cls: 'fx-row' });
-  /** @param {number} used */
-  function go(used) {
-    const r = send(used);
-    if (r.no) { out.textContent = r.no.n; return; }
-    ctx.redraw();
-    again();
-  }
-  return row;
-}
 
 /**
- * Шторка ячеек: правка по кругам.
- * @param {any} ctx
+ * «Поправить вручную»: заголовок и по строке на запас — минус, остаток своими значками, плюс (Алексей 2026-12-24, ОК-22).
+ * @param {any} ctx @param {HTMLElement} box @param {Fix[]} list @param {() => void} again открыть окно заново
  */
-export function slotsSheet(ctx) {
-  ctx.drawer.show({
-    title: 'Ячейки заклинаний', sub: 'поправить вручную',
-    body: (box) => {
-      box.append(el('p', 'gr-note', 'Ячейки тратятся сами, когда накладываете заклинание здесь. Если сыграли словами или ошиблись: «−» потратит ячейку, «+» вернёт.'));
-      const out = el('p', 'gr-todo');
-      for (const sl of ctx.sheet.slots || []) {
-        const max = sl.max + (sl.extra || 0);
-        if (!max) continue;
-        box.append(fixRow(ctx, `${roman(sl.lvl)} круг:`, { left: sl.left, max, used: sl.used }, (used) => ctx.play({ t: 'slot.set', lvl: sl.lvl, used }), out, () => slotsSheet(ctx)));
-      }
-      box.append(out);
-    },
-  });
-}
-
-/**
- * Правка ресурса внизу его шторки.
- * @param {any} ctx @param {HTMLElement} box @param {string} id @param {() => void} again
- */
-export function resFix(ctx, box, id, again) {
-  const r = ctx.sheet.res?.[id];
-  if (!r || r.free) return;
+export function fixPart(ctx, box, list, again) {
+  if (!list.length) return;
   const out = el('p', 'gr-todo');
-  box.append(partHead('Поправить вручную'),
-    fixRow(ctx, '', { left: r.left, max: r.max, used: r.used }, (used) => ctx.play({ t: 'res.set', res: id, used }), out, again, id), out);
+  box.append(partHead('Поправить вручную'));
+  for (const x of list) {
+    const used = x.max - x.left;
+    const go = (/** @type {number} */ n) => {
+      const r = x.send(n);
+      if (r.no) { out.textContent = r.no.n; return; }
+      ctx.redraw();
+      again();
+    };
+    const aria = (/** @type {string} */ t) => (x.label ? `${x.label}: ${t}` : t[0].toUpperCase() + t.slice(1));
+    const mid = el('span', 'fx-mid');
+    if (x.label) mid.append(el('b', '', x.label));
+    mid.append(x.none && !x.left ? el('b', '', x.none) : resPipsEl(x.id, { left: x.left, max: x.max, src: x.src }));
+    box.append(stepRow([
+      stepBtn(-1, () => go(used + 1), { off: x.left <= 0, say: aria('потратить одну') }),
+      stepBtn(1, () => go(used - 1), { off: used <= 0, say: aria('вернуть одну') }),
+    ], mid, { cls: 'fx-row' }));
+  }
+  box.append(out);
+}
+
+/** Запас из листа героя (sheet.res) для правки рукой; бесконечный не правят. @param {any} ctx @param {string} id @returns {Fix[]} */
+export function resFixes(ctx, id) {
+  const r = ctx.sheet.res?.[id];
+  return !r || r.free ? [] : [{ id, left: r.left, max: r.max, src: r.src, send: (used) => ctx.play({ t: 'res.set', res: id, used }) }];
+}
+
+/**
+ * ОКНО ЗАПАСА, одно на все запасы (ОК-22): сколько осталось и когда вернётся, на что тратится, правка рукой.
+ * @param {any} ctx
+ * @param {{title: string, sub: string, body: (box: HTMLElement) => void, fix: Fix[], again: () => void}} o
+ */
+export function stockWindow(ctx, o) {
+  ctx.drawer.show({ title: o.title, sub: o.sub, body: (box) => { o.body(box); fixPart(ctx, box, o.fix, o.again); } });
+}
+
+/** Окно ячеек: по строке на круг. @param {any} ctx */
+export function slotsSheet(ctx) {
+  /** @type {Fix[]} */
+  const fix = [];
+  for (const sl of ctx.sheet.slots || []) {
+    const max = sl.max + (sl.extra || 0);
+    if (max) fix.push({ id: 'slot', label: `${roman(sl.lvl)} круг`, left: sl.left, max, send: (used) => ctx.play({ t: 'slot.set', lvl: sl.lvl, used }) });
+  }
+  stockWindow(ctx, {
+    title: 'Ячейки заклинаний', sub: 'вернутся после долгого отдыха',
+    body: (box) => say(box, 'Тратятся сами, когда накладываете заклинание. Сыграли словами или ошиблись: поправьте здесь.'),
+    fix, again: () => slotsSheet(ctx),
+  });
 }
 
 /** Сколько минут: кнопки. */

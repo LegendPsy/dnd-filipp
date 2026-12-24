@@ -19,14 +19,14 @@
 //     прежней шторке: блок характеристики — проверка, спасбросок и её навыки. Плитки, места и низ шторки те же. Рядов
 //     тогда двенадцать, поэтому на низком экране плитка бросков ниже (fitRows), зато все броски по-прежнему на первом.
 
-import { el } from './tabs/parts.js';
+import { el, say } from './tabs/parts.js';
 import { fitRolls } from './kit.js';
 import { wholeWords } from './place.js';
 import { markHead } from './marks.js';
 import { footBtn } from './buttons.js';
 import { lineIcon } from './icons.js';
 import { partHead } from './heads.js';
-import { pickRow, rowList } from './rows.js';
+import { helpWindow } from './tabs/help.js';
 
 /** Что значат разделы: коротко, для окна «Что это?». */
 const HELP = [
@@ -115,16 +115,17 @@ function fitRows(body) {
  * @param {(spec: any) => void} show @param {{ n: string, sub: string, open: () => void }[]} rows @param {boolean} blocks порядок «Блоками»
  */
 export function helpSheet(show, rows, blocks) {
-  show({
-    title: 'Как читать броски', sub: 'Нажмите плитку, и кубик полетит.',
-    body: (/** @type {HTMLElement} */ box) => {
-      for (const [n, t] of HELP) {
-        const p = el('p', 's2-say');
-        p.append(el('b', '', `${n}.`), ' ', blocks && n === 'Навык' ? 'Дело, которому учатся. Лежит в блоке той характеристики, от которой считается.' : t);
-        box.append(p);
-      }
-      box.append(rowList(rows.map((/** @type {any} */ r) => pickRow(r.n, r.sub, r.open, { go: true }))));
-    },
+  helpWindow(show, {
+    title: 'Как читать броски', sub: 'справка', lead: 'Нажмите плитку, и кубик полетит.',
+    parts: [
+      ['Что значат плитки', 'характеристика, спасбросок, навык, знаки', (box) => {
+        for (const [n, t] of HELP) {
+          box.append(partHead(n));
+          say(box, blocks && n === 'Навык' ? 'Дело, которому учатся. Лежит в блоке той характеристики, от которой считается.' : t);
+        }
+      }],
+      ...rows.map((r) => /** @type {import('./tabs/help.js').HelpPart} */ ([r.n, r.sub, { open: r.open }])),
+    ],
   });
 }
 

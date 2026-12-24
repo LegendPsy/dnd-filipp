@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
 import { launch, waitReady } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
-import { scanTouch, MIN_FONT, MIN_TAP } from '../helpers/touch.js';
+import { scanTouch, SCAN } from '../helpers/touch.js';
 import { scanLook } from '../helpers/sweep.js';
 import { walk } from '../rules/helpers.js';
 import { rules2014 } from '../../rules/2014/index.js';
@@ -69,7 +69,7 @@ export async function sweepHero(hero) {
     await ctx.addInitScript((x) => { /** @type {any} */ (globalThis).APP_STAND_HERO = x; }, h);
     const page = await ctx.newPage();
     const scan = async (/** @type {string} */ where) => {
-      for (const x of [...await page.evaluate(scanLook), ...await page.evaluate(scanTouch, { minFont: MIN_FONT, minTap: MIN_TAP })]) found.push({ k: `${x.kind} | ${x.sel}`, where, text: x.text, v: x.v });
+      for (const x of [...await page.evaluate(scanLook), ...await page.evaluate(scanTouch, SCAN)]) found.push({ k: `${x.kind} | ${x.sel}`, where, text: x.text, v: x.v });
     };
     const open = async (/** @type {string} */ tab) => { await page.goto(server.appUrl + 'stand/sheet/?tab=' + tab); assert.equal(await waitReady(page), '1'); await page.waitForTimeout(100); };
     for (const tab of tabs) {

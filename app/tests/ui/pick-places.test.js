@@ -69,7 +69,7 @@ const inWindow = (page) => page.evaluate((o) => ({
 /** Поставить плитку из списка на место: описание → «Сделать избранным» → место. @param {import('playwright').Page} page @param {string} key @param {number} slot */
 async function put(page, key, slot) {
   await page.evaluate(({ o, key: k }) => { /** @type {HTMLElement} */ ([...document.querySelectorAll(o + '.ft-pick-pool .ft-pick-cell')].find((c) => /** @type {HTMLElement} */ (c).dataset.key === k)).click(); }, { o: OPEN, key });
-  await page.locator(OPEN + '.ft-pick-acts .go', { hasText: 'Сделать избранным' }).evaluate((b) => /** @type {HTMLElement} */ (b).click());
+  await page.locator(OPEN + '.ft-pick-out', { hasText: 'Сделать избранным' }).evaluate((b) => /** @type {HTMLElement} */ (b).click());
   await page.locator(OPEN + '.ft-pick-ask').waitFor({ state: 'attached' });
   await page.evaluate(({ o, i }) => { /** @type {HTMLElement} */ (document.querySelectorAll(o + '.ft-pick-slots .ft-pick-cell')[i]).click(); }, { o: OPEN, i: slot });
   await page.locator(OPEN + '.ft-pick-ask').waitFor({ state: 'detached' });

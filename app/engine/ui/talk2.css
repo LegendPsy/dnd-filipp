@@ -34,4 +34,3 @@
 .rl-draft { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0; font: 400 13px/1.3 var(--f-text); color: var(--c-ink-soft); }
 .rl-anew { flex: none; min-height: 44px; padding: 0 4px; color: var(--c-accent); }
 /* удаление — опасная кнопка: красным текстом, заливка только на втором нажатии (порядок внутри карточек, cards.css) */
-html:root .drawer .rp-del:not(.is-ask) { color: #f0a394 !important; }

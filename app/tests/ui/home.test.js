@@ -123,12 +123,12 @@ test('главная: создать героя, он сохранён и отк
   await page.locator('.home-ready').click();
   assert.equal(await page.locator('.home-row:not(.is-test) .home-hero').count(), 1);
 
-  // удаление в шторке только со второго нажатия; шторка остаётся открытой
+  // удаление в шторке только после вопроса; шторка остаётся открытой
   await page.locator('.home-row:not(.is-test) .home-del').first().click();
-  assert.match(await page.locator('.home-row:not(.is-test) .home-del').first().textContent() || '', /Удалить\?/);
+  assert.match(await page.locator('.app-notice').innerText(), /Удалить/);
   await page.screenshot({ path: join(OUT_DIR, 'home-delete.png') });
   assert.equal(await page.locator('.home-row:not(.is-test) .home-hero').count(), 1, 'первое нажатие ничего не удаляет');
-  await page.locator('.home-row:not(.is-test) .home-del').first().click();
+  await page.locator('.app-notice .ask-yes').click();
   await page.locator('.home-row:not(.is-test) .home-hero').waitFor({ state: 'detached' });
   assert.equal(await page.locator('.home-row:not(.is-test) .home-hero').count(), 0);
   assert.equal(await page.locator('.home-shelf.is-open').count(), 1);

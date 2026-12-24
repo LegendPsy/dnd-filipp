@@ -34,7 +34,7 @@ import { rollMeaning, ROLL_NAMES } from './roll-meaning.js';
 import { explainRoll, explainShort } from './roll-explain.js';
 import { DAMAGE } from '../format/dict.js';
 import { rollWay } from './roll-way.js';
-import { deedBtn, softBtn, closeBtn } from './buttons.js';
+import { deedBtn, softBtn, closeBtn, linkBtn } from './buttons.js';
 import { plural } from './words.js';
 import { stepNode, stepSeg, stepIc, stepMark } from './steps.js';
 
@@ -117,8 +117,7 @@ export function mountRoll2(app, opts = {}) {
   const stage = el('div', 'r2-stage');
   const head = el('header', 'r2-head');
   const title = el('b', 'r2-title');
-  const histB = /** @type {HTMLButtonElement} */ (el('button', 'r2-hist', 'История'));
-  histB.type = 'button';
+  const histB = /** @type {HTMLButtonElement} */ (linkBtn('История', (ev) => { ev.stopPropagation(); close(); opts.history?.(); }, 'r2-hist'));
   histB.setAttribute('aria-label', 'История бросков');
   histB.hidden = true;
   // окно применения: вместо названия — та же плитка, что везде (tile.js), рядом строка шагов, справа крестик
@@ -287,7 +286,6 @@ export function mountRoll2(app, opts = {}) {
     // пока кубик летит, кнопки ждут и выглядят ждущими: яркая кнопка, которая не отвечает, читается как зависание
     if (st === 'wait') for (const b of /** @type {HTMLButtonElement[]} */ ([...foot.children])) b.disabled = true;
   };
-  histB.addEventListener('click', (ev) => { ev.stopPropagation(); close(); opts.history?.(); });
 
   const close = () => {
     if (!open) return;

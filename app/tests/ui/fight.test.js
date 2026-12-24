@@ -207,7 +207,7 @@ test('бой: ход, цели, атака заклинанием, меня ра
   assert.deepEqual(await page.locator('.drawer .ft-bgroup').evaluateAll((l) => l.map((e) => /** @type {HTMLElement} */ (e).dataset.group)), ['guard', 'move', 'wait', 'reaction', 'wrestle', 'aid', 'item', 'look']);
   assert.equal(await page.locator('.drawer .ft-bact[data-basic="dodge"] .go').isVisible(), false, 'описание свёрнуто');
   await page.tap('.drawer .ft-bact[data-basic="dodge"] .ft-bact-h');
-  await page.tap('.drawer .ft-bact[data-basic="dodge"] .go');
+  await page.tap('.drawer-acts .use-btn');
   assert.match(String(await page.textContent('.drawer .ft-bact[data-basic="dodge"] .ft-note')), /Закончите ход/);
   await page.tap('.drawer .ft-bact[data-basic="dodge"] .go:has-text("Закончить ход")');
   assert.match(String(await page.textContent('.ft-round')), /ожидание/);
@@ -259,10 +259,10 @@ test('бой: Палящий луч — лучи по одному, отмети
   assert.match(String(await page.textContent('.drawer .ft-h3')), /брошено 0 из 3/);
   for (let k = 1; k <= 3; k++) await page.tap(`.drawer .go:has-text("Бросить луч ${k} из 3")`);
   assert.equal(await page.locator('.drawer .ft-ray').count(), 3);
-  assert.equal(await page.locator('.drawer .ft-ray-b.is-on:not([disabled])').count(), 0, 'пока мастер не ответил, ничего не отмечено');
+  assert.equal(await page.locator('.drawer .ft-ray .mode-sw-b.is-on:not([disabled])').count(), 0, 'пока мастер не ответил, ничего не отмечено');
   // попали первый и третий
   for (const [k, hit] of [[1, 1], [2, 0], [3, 1]]) await page.tap(`.drawer .ft-ray[data-ray="${k}"] [data-hit="${hit}"]`);
-  assert.equal(await page.locator('.drawer .ft-ray-b.is-on[data-hit="1"]').count(), 2);
+  assert.equal(await page.locator('.drawer .ft-ray .mode-sw-b.is-on[data-hit="1"]').count(), 2);
   await page.tap('.drawer .go:has-text("Урон по очереди")');
   await page.tap('.drawer .go:has-text("Урон луча 1")');
   const first = Number(await page.textContent('.drawer .tot-v'));

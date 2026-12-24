@@ -14,6 +14,7 @@ import { actsOf } from '../drawer.js';
 import { costSign, costOpen } from './fight.js';
 import { sumList, sumPlay } from './summon.js';
 import { sumPick } from './summon2.js';
+import { askActs } from '../ask-box.js';
 
 /**
  * Один путь: кнопка, её цена в бою и что будет.
@@ -115,24 +116,25 @@ export function recallSheet(ctx, uid) {
     body: (box) => {
       say(box, p.say);
       const out = el('div', 'ft-note');
-      const list = el('div', 'sm2-ways');
+      // дело одно — вопрос с двумя ответами; путей два — у каждого своя кнопка, а «оставить» — крестик
+      const list = askActs(p.ways.length > 1 ? {} : { no: 'Оставить', onNo: () => ctx.drawer.hide() });
       for (const w of p.ways) {
         const cost = fight ? w.cost : undefined;
-        const b = (w.soft ? softBtn : deedBtn)('', () => sumPlay(ctx, out, w.cmd, () => sumPick(ctx, w.cmd.t === 'summon.away' ? uid : '', w.done), () => ctx.redraw()));
+        const hint = [cost ? 'Тратит ваше действие.' : '', w.hint].filter(Boolean).join(' ');
+        if (hint) {
+          const t = el('p', 'drawer-text');
+          if (p.ways.length > 1) t.append(el('b', '', `${w.n}. `));
+          t.append(hint);
+          box.append(t);
+        }
+        const b = (w.soft ? softBtn : deedBtn)('', () => sumPlay(ctx, out, w.cmd, () => sumPick(ctx, w.cmd.t === 'summon.away' ? uid : '', w.done), () => ctx.redraw()), 'sm2-way');
         const c = cost ? costSign(cost) : null;
         if (c) b.append(c);
         b.append(el('span', '', w.n));
         if (cost && !costOpen(ctx, cost)) b.classList.add('is-spent');
         b.dataset.cmd = w.cmd.t;
-        const row = el('div', 'sm2-way');
-        row.append(b);
-        const hint = [cost ? 'Тратит ваше действие.' : '', w.hint].filter(Boolean).join(' ');
-        if (hint) row.append(el('p', 'drawer-foot', hint));
-        list.append(row);
+        list.append(b);
       }
-      const undo = el('div', 'sm2-way');
-      undo.append(el('p', 'drawer-foot', 'Нажали случайно? Стрелка на углу портрета вернёт всё, как было.'));
-      list.append(undo);
       actsOf(box).append(list, out);
     },
   });

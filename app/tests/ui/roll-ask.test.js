@@ -115,7 +115,7 @@ for (const roll of /** @type {('auto'|'self')[]} */ (['auto', 'self'])) {
     await page.locator('.ft-fields .ft-card[data-atk="scorching-ray"]').click();
     await page.locator('.drawer .ft-flow .use-btn').click();
     await rolls(page, roll, 'лучи', () => page.locator('.slot-tile[data-lvl="2"]').click());
-    assert.equal(await page.locator('.r2-dock .ft-ray-b.is-on').count(), 0, 'заранее не отмечено ничего');
+    assert.equal(await page.locator('.r2-dock .ft-ray .mode-sw-b.is-on').count(), 0, 'заранее не отмечено ничего');
     assert.deepEqual(await foot(page), ['Попали все', 'Все мимо']);
     for (const [k, hit] of [[1, 1], [2, 0], [3, 1]]) await page.locator(`.r2-dock [data-ray="${k}"] [data-hit="${hit}"]`).click();
     await rolls(page, roll, 'урон', () => press(page, 'лучей разом'));

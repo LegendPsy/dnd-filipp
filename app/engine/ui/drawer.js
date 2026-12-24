@@ -57,7 +57,7 @@ export function actsOf(box) {
  * его (закрепить, цена, проклятие, снять, настройка, ступени истощения, «показать ещё» в списке, отмена уровня) — и всё,
  * что шторка пометила data-stay. Тот же список в проверке tests/ui/sweep-acts.test.js.
  */
-export const STAY = '.pk, .bg-drop, .bg-pin, .bg-more, .bg-curse-tell, .bg-curse, .bg-price, .bg-sell, .bg-off, .bg-own-add, .gr-acts, .step-r, .ft-pick-wrap, .ft-grid, .ft-bact, [data-stay]';
+export const STAY = '.pk, .more-b, .bg-drop, .bg-pin, .bg-curse-tell, .bg-curse, .bg-price, .bg-sell, .bg-off, .bg-own-add, .gr-acts, .step-r, .ft-pick-wrap, .ft-grid, .ft-bact, [data-stay]';
 /** Что считается кнопкой использования. */
 const ACT_BTN = 'button, [role="button"]:not([data-desc]):not([data-tip])';
 /** Текст вне кнопок, длиннее которого блок уже описание, а не кнопки. */
@@ -121,7 +121,7 @@ export function createDrawer(host) {
   host.append(layer);
 
   /**
-   * @typedef {{ sec: HTMLElement, title: HTMLElement, sub: HTMLElement, body: HTMLElement, acts: HTMLElement, close: HTMLElement, parts: HTMLElement[], spec: DrawerSpec|null,
+   * @typedef {{ sec: HTMLElement, title: HTMLElement, sub: HTMLElement, body: HTMLElement, acts: HTMLElement, close: HTMLElement, parts: HTMLElement[], spec: DrawerSpec|null, extra?: {title: string, add: (acts: HTMLElement) => void},
    *   markBody: () => void, saved: Node[]|null, top: number, lock: string, up: HTMLButtonElement, upSay: (from: string) => void, more: HTMLButtonElement, marks: HTMLElement, hero: any, place: Partial<import('./cards.js').CardState>|null }} Page
    */
   /** Стопка: последняя — верхняя (открытая). @type {Page[]} */
@@ -274,6 +274,9 @@ export function createDrawer(host) {
     setTimeout(done, LEAVE_MS + 60);
   };
 
+  /** Что добавить в полосу кнопок следующей карточки (api.extra). @type {((acts: HTMLElement) => void) | null} */
+  let extra = null;
+
   /** @param {Page} p @param {DrawerSpec} spec */
   const render = (p, spec) => {
     if (p.spec?.cls) p.sec.classList.remove(p.spec.cls);
@@ -293,6 +296,8 @@ export function createDrawer(host) {
     p.body.scrollTop = 0;
     spec.body(p.body);
     hoistActs(p.body, p.acts);
+    if (extra) { p.extra = { title: spec.title, add: extra }; extra = null; }
+    if (p.extra?.title === spec.title) p.extra.add(p.acts);
     dressFacts(p.sec); // факты плашками
     markHead(p.sub);
     // знаки плитки стоят своей строкой и со словами; остаток запаса у шапки тогда не повторяется
@@ -455,6 +460,11 @@ export function createDrawer(host) {
     goTo(i) { if (i >= 0 && i < pages.length - 1) goTo(i); },
     /** Привязать к листу: справка по названиям берёт из него правила. @param {any} ctx */
     bind(ctx) { owner = ctx; },
+    /**
+     * Следующая карточка откроется с лишней кнопкой: «Убрать с «Боя»» у плитки из окна мест. Кнопка держится, пока
+     * держится карточка, и после её перерисовки тоже. @param {(acts: HTMLElement) => void} add
+     */
+    extra(add) { extra = add; },
     /** Лист, к которому привязана шторка. */
     get owner() { return owner; },
     /** Название открытой страницы. */

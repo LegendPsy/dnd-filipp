@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
 import { launch, waitReady } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
-import { scanTouch, MIN_FONT, MIN_TAP } from '../helpers/touch.js';
+import { scanTouch, SCAN } from '../helpers/touch.js';
 import { initObs, listTaps, pointOf, scanLook, ALLOW } from '../helpers/sweep.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
@@ -54,7 +54,7 @@ async function sweepTab(hero, tab, per, br = browser) {
     const l1 = await page.evaluate(listTaps);
     if (l1.scope === 'tab') continue;
     opened += 1;
-    for (const x of [...await page.evaluate(scanLook), ...await page.evaluate(scanTouch, { minFont: MIN_FONT, minTap: MIN_TAP })]) {
+    for (const x of [...await page.evaluate(scanLook), ...await page.evaluate(scanTouch, SCAN)]) {
       if (allowed(x)) continue;
       const k = `${x.kind} | ${x.sel}`;
       if (!bad.has(k)) bad.set(k, `${k}: «${x.text}» ${x.v} — ${hero || 'чародей'}, ${tab} → «${t.text}» [${l1.title}]`);
