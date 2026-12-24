@@ -124,6 +124,8 @@ export function summonPlan(c, sum, opts, owner, more, via) {
     if (rows) {
         const row = rows.find((r) => ([]).concat(r.creature).includes(id));
         n = Math.floor(c.num(row.n, owner, more));
+        if (via === 'animate-dead' && hasFeat(c, 'undead-thralls'))
+            n++;
         if (n < 1)
             c.no('bad-creature', `«${x.n}» этой ячейкой не призвать: нужна ячейка выше`);
     }
@@ -233,6 +235,13 @@ export function putSummons(c, o) {
     }
     if (proto.hpMin !== undefined)
         hp = Math.max(hp, numOf(c, proto, proto.hpMin));
+    const more = summonBoost(c, x, o.via, o.as);
+    if (more.hp) {
+        hp += more.hp;
+        proto.hpMax = hp;
+    }
+    if (more.dmgAdd)
+        proto.dmgAdd = more.dmgAdd;
     const uids = [];
     for (let i = 0; i < ((_f = o.n) !== null && _f !== void 0 ? _f : 1); i++) {
         const uid = newUid(st.sum.map((s) => s.uid));
@@ -244,6 +253,18 @@ export function putSummons(c, o) {
     c.out.uids = uids;
     c.dirty();
     return uids;
+}
+function summonBoost(c, x, via, as) {
+    var _a, _b, _c, _d;
+    const sp = c.rules.spells.get((_c = (_b = (_a = c.rules.acts.get(via)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.spell) !== null && _c !== void 0 ? _c : via);
+    const type = as !== null && as !== void 0 ? as : x.type;
+    if (sp && (type === 'beast' || type === 'fey') && hasFeat(c, 'mighty-summoner')) {
+        const dice = [...String(x.hp).matchAll(/(\d+)d\d+/g)].reduce((s, m) => s + Number(m[1]), 0);
+        return { hp: 2 * dice };
+    }
+    if ((sp === null || sp === void 0 ? void 0 : sp.school) === 'necromancy' && type === 'undead' && hasFeat(c, 'undead-thralls'))
+        return { hp: (_d = c.sheet().levels.wizard) !== null && _d !== void 0 ? _d : 0, dmgAdd: 'pb' };
+    return { hp: 0 };
 }
 export function summonCast(c, sum, plan, via, owner, more, meta) {
     var _a;
@@ -1023,8 +1044,9 @@ function dmgType(c, s, d, type) {
     return t;
 }
 function rollDmg(c, s, a, o) {
+    var _a;
     const sub = substOf(c, s);
-    const plus = a.bare ? '' : (s.pb ? ' + pb' : '') + (s.add !== undefined ? ` + (${s.add})` : '');
+    const plus = a.bare ? '' : (s.pb ? ' + pb' : '') + (s.add !== undefined ? ` + (${s.add})` : '') + (s.dmgAdd !== undefined && ((_a = a.atk) === null || _a === void 0 ? void 0 : _a.endsWith('-weapon')) ? ` + ${s.dmgAdd}` : '');
     return (a.dmg || []).map((d, i) => {
         var _a;
         return c.dice(sub(String(d.d)) + (i === 0 ? plus : ''), {

@@ -518,8 +518,8 @@ function effect(r, path, e, ctx) {
     if (!shape(r, path, e, [], ['id', 'dur', 'rolled', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'alter', 'turn', 'cap', 'foe', 'durUp', 'stay', 'once', 'spend', 'pick', 'ask', 'them', 'foeAdv', 'hit', 'att', 'weapon', 'types', 'with', 'exh', 'from', 'condEnd']))
         return;
     if (e.weapon !== undefined && shape(r, path + '.weapon', e.weapon, [], ['not', 'only', 'other'])) {
-        if (e.weapon.not !== undefined && e.weapon.not !== 'magic')
-            r.add(path + '.weapon.not', "только 'magic'");
+        if (e.weapon.not !== undefined && !['magic', 'bonus'].includes(e.weapon.not))
+            r.add(path + '.weapon.not', "только 'magic' или 'bonus'");
         if (e.weapon.other !== undefined && e.weapon.other !== true)
             r.add(path + '.weapon.other', 'только true');
         for (const id of e.weapon.only || [])

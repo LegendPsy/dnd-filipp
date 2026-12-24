@@ -25,7 +25,7 @@ export const arcaneArcher = {
         },
         {
             id: 'arcane-shot', n: 'Магический выстрел', en: 'Arcane Shot',
-            res: [{ id: 'arcane-shot', n: 'Магический выстрел', max: 2, on: 'short' }],
+            res: [{ id: 'arcane-shot', n: 'Магический выстрел', max: 2, on: 'short' }, { id: 'arcane-shot-turn', n: 'Магический выстрел за ход', max: 1, on: 'turn' }],
             choose: [{ id: 'arcane-shots', n: 'Варианты магического выстрела', from: { grp: 'arcane-shot' }, count: { 3: 2, 7: 1, 10: 1, 15: 1, 18: 1 } }],
             note: 'раз в ход, стрелой из короткого или длинного лука в действии Атака',
         },
@@ -55,12 +55,12 @@ export const cavalier = {
         },
         {
             id: 'warding-maneuver', n: 'Защитный манёвр', en: 'Warding Maneuver',
-            acts: [{ id: 'warding-maneuver', n: 'Защитный манёвр', cost: 'reaction', when: ['hit', 'ally-hit'], use: { n: 'max(1, mod.con)', on: 'long' }, roll: '1d8', note: 'выпавшее — к КД цели против этой атаки; если всё равно попала — сопротивление её урону' }],
+            acts: [{ id: 'warding-maneuver', n: 'Защитный манёвр', cost: 'reaction', when: ['hit', 'ally-hit'], use: { n: 'max(1, mod.con)', on: 'long' }, roll: '1d8', note: 'с рукопашным оружием или щитом в руке; выпавшее — к КД цели против этой атаки; если всё равно попала — сопротивление её урону' }],
         },
         { id: 'hold-the-line', n: 'Держать строй', en: 'Hold the Line', note: 'провоцированная атака уже при перемещении на 5 футов в досягаемости; попадание — скорость цели 0 до конца хода' },
         {
             id: 'ferocious-charger', n: 'Свирепый натиск', en: 'Ferocious Charger',
-            acts: [{ id: 'ferocious-charger', n: 'Свирепый натиск', cost: 'free', when: 'my-hit', save: { ab: 'str', dc: '8 + pb + mod.str' }, cond: [{ id: 'prone' }], note: 'перед атакой прошёл 10 футов по прямой; раз в ход' }],
+            acts: [{ id: 'ferocious-charger', n: 'Свирепый натиск', cost: 'free', when: 'my-hit', if: 'turn:own', use: { n: 1, on: 'turn' }, save: { ab: 'str', dc: '8 + pb + mod.str' }, cond: [{ id: 'prone' }], note: 'перед атакой прошёл 10 футов по прямой; раз в ход' }],
         },
         { id: 'vigilant-defender', n: 'Бдительный защитник', en: 'Vigilant Defender', note: 'особая реакция в ход каждого другого существа, только для провоцированной атаки' },
     ],
@@ -80,13 +80,14 @@ export const samurai = {
         {
             id: 'elegant-courtier', n: 'Элегантный придворный', en: 'Elegant Courtier',
             mods: [{ k: 'skill.persuasion', v: 'mod.wis' }, { k: 'save.prof.wis' }],
-            note: 'если спасбросками Мудрости уже владел — Интеллекта или Харизмы (подарок мастера gain)',
+            note: 'если спасбросками Мудрости уже владел — Интеллекта или Харизмы',
         },
         { id: 'tireless-spirit', n: 'Неутомимая душа', en: 'Tireless Spirit', mods: [{ k: 'back.fighting-spirit.init-empty', v: 1 }] },
         { id: 'rapid-strike', n: 'Быстрый удар', en: 'Rapid Strike', note: 'вместо преимущества одной атаки — ещё одна атака оружием по той же цели, раз в ход' },
         {
             id: 'strength-before-death', n: 'Стойкость перед смертью', en: 'Strength before Death',
-            acts: [{ id: 'strength-before-death', n: 'Стойкость перед смертью', cost: 'reaction', when: 'zero', use: { n: 1, on: 'long' }, note: 'лишний ход прерывает текущий; урон в нём даёт провалы спасбросков от смерти; после хода с 0 хитов — без сознания' }],
+            acts: [{ id: 'strength-before-death', n: 'Стойкость перед смертью', cost: 'reaction', when: 'zero', use: { n: 1, on: 'long' }, cure: ['unconscious', 'prone'],
+                    eff: { id: 'strength-before-death', dur: '1 round', end: 'turn-end', mods: [{ k: 'zero.awake' }] }, note: 'лишний ход прерывает текущий; урон в нём даёт провалы спасбросков от смерти; после хода с 0 хитов — без сознания' }],
         },
     ],
 };

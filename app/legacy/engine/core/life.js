@@ -259,6 +259,8 @@ function hurt(c, n, crit, hit = {}) {
     const t = Math.min(hp.temp, n);
     hp.temp -= t;
     n -= t;
+    if (t && !hp.temp)
+        endOn(c, 'temp-out');
     if (n <= 0)
         return;
     const max = c.sheet().hp.max;
@@ -269,7 +271,7 @@ function hurt(c, n, crit, hit = {}) {
             return die(c, 'massive');
         st.death.fail = Math.min(3, st.death.fail + (crit ? 2 : 1));
         c.emit('death.save', { ok: false, v: 0 });
-        if (st.death.fail >= 3 && !c.sheet().flags.zeroAwake)
+        if (st.death.fail >= 3 && !c.sheet().flags.zeroHold)
             die(c, 'fails');
         c.dirty();
         return;
@@ -402,7 +404,7 @@ export function deathOutcome(c, nat, total, fail) {
     else
         d.fail = Math.min(3, d.fail + (nat === 1 ? 2 : 1));
     c.emit('death.save', { ok, v: nat, okN: d.ok, failN: d.fail });
-    if (d.fail >= 3 && !c.sheet().flags.zeroAwake)
+    if (d.fail >= 3 && !c.sheet().flags.zeroHold)
         die(c, 'fails');
     else if (d.ok >= 3) {
         d.stable = true;

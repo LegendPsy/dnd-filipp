@@ -247,6 +247,7 @@ export function restShort(c, cmd) {
         c.emit('exh', { n: st.exh });
         c.dirty();
     }
+    endOn(c, 'rest-end');
     recharge(c, ['short', 'rest-short']);
     openModes(c, ['short']);
     c.emit('rest', { kind: 'short' });
@@ -319,6 +320,7 @@ export function restLong(c, cmd) {
         if (used)
             c.emit('slot.gain', { lvl: Number(l) });
     st.slots = {};
+    endOn(c, 'rest-end');
     recharge(c, ['short', 'long', 'dawn', 'dusk', 'turn', 'each-turn', 'round', 'init', 'rest-short', 'rest-long']);
     for (const it of ((_b = c.h.bag) === null || _b === void 0 ? void 0 : _b.items) || []) {
         const ch = (_d = (_c = c.rules.items.get(it.id)) === null || _c === void 0 ? void 0 : _c.magic) === null || _d === void 0 ? void 0 : _d.charges;

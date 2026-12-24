@@ -11,8 +11,8 @@ export const psiWarrior = {
             id: 'psionic-power', n: 'Псионическая сила', en: 'Psionic Power',
             res: [{ id: 'psionic-energy', n: 'Кости псионической энергии', max: 'pb * 2', on: 'long', die: 'step(clvl, 3:6, 5:8, 11:10, 17:12)' }],
             acts: [
-                { id: 'protective-field', n: 'Защитное поле', cost: 'reaction', when: ['damage', 'ally-damage'], pay: PSI, roll: '1d(die) + mod.int', note: 'урон меньше на выпавшее, не меньше чем на 1' },
-                { id: 'psionic-strike', n: 'Псионический удар', cost: 'free', if: 'atk:weapon & turn:own', when: 'my-hit', pay: PSI, dmg: [{ d: '1d(die) + mod.int', t: 'force' }], note: 'раз в свой ход; цель в 30 футах, урон оружием прошёл' },
+                { id: 'protective-field', n: 'Защитное поле', cost: 'reaction', when: ['damage', 'ally-damage'], range: 30, pay: PSI, roll: 'max(1, 1d(die) + mod.int)', note: 'урон меньше на выпавшее, не меньше чем на 1' },
+                { id: 'psionic-strike', n: 'Псионический удар', cost: 'free', if: 'atk:weapon & turn:own', when: 'my-hit', pay: PSI, use: { n: 1, on: 'turn' }, dmg: [{ d: '1d(die) + mod.int', t: 'force' }], note: 'раз в свой ход; цель в 30 футах, урон оружием прошёл' },
                 { id: 'telekinetic-movement', n: 'Телекинетическое передвижение', cost: 'action', range: 30, use: { n: 1, on: 'short' }, payAlt: PSI, note: 'по горизонтали, вертикали или обоим; в свободное видимое место' },
                 { id: 'psi-replenish', n: 'Вернуть кость псионической энергии', cost: 'bonus', use: { n: 1, on: 'short' }, hook: 'regain-one', note: 'одна потраченная кость возвращается' },
             ],
@@ -28,11 +28,12 @@ export const psiWarrior = {
         {
             id: 'guarded-mind', n: 'Защищённый разум', en: 'Guarded Mind',
             mods: [{ k: 'res.psy' }],
-            acts: [{ id: 'guarded-mind', n: 'Сбросить очарование и испуг', cost: 'free', when: 'turn-start', if: 'cond:charmed|frightened', pay: PSI, note: 'кончаются все эффекты, которые очаровывают или пугают' }],
+            acts: [{ id: 'guarded-mind', n: 'Сбросить очарование и испуг', cost: 'free', when: 'turn-start', if: 'cond:charmed|frightened', pay: PSI, cure: ['charmed', 'frightened'], note: 'кончаются все эффекты, которые очаровывают или пугают' }],
         },
         {
             id: 'bulwark-of-force', n: 'Оплот силы', en: 'Bulwark of Force',
-            acts: [{ id: 'bulwark-of-force', n: 'Оплот силы', cost: 'bonus', use: { n: 1, on: 'long' }, payAlt: PSI, tgt: { n: 'max(1, mod.int)' }, note: 'укрытие наполовину на 1 минуту или пока ты не недееспособен' }],
+            acts: [{ id: 'bulwark-of-force', n: 'Оплот силы', cost: 'bonus', use: { n: 1, on: 'long' }, payAlt: PSI, range: 30, tgt: { n: 'max(1, mod.int)', self: true },
+                    eff: { id: 'bulwark-of-force', dur: '1 min', end: 'incapacitated', mods: [{ k: 'ac', v: 2 }, { k: 'save.dex', v: 2 }] }, note: 'укрытие наполовину: +2 к КД и спасброскам Ловкости; с другим укрытием не складывается' }],
         },
         {
             id: 'telekinetic-master', n: 'Мастер телекинеза', en: 'Telekinetic Master',
@@ -55,7 +56,7 @@ export const runeKnight = {
                     eff: { id: 'giants-might', dur: '1 min', mods: [{ k: 'size', v: 1 }, { k: 'adv.check-str' }, { k: 'adv.save-str' }] },
                     note: 'становишься Большим, если меньше и хватает места; с 18 уровня — можно Огромным, досягаемость +5 футов',
                 },
-                { id: 'giants-might-hit', n: 'Удар великана', cost: 'free', when: 'my-hit', if: 'act:giants-might & atk:weapon & turn:own', dmg: [{ d: '1d(step(clvl, 3:6, 10:8, 18:10))', t: 'weapon' }], note: 'раз в ход' },
+                { id: 'giants-might-hit', n: 'Удар великана', cost: 'free', when: 'my-hit', if: 'act:giants-might & atk:weapon|unarmed & turn:own', use: { n: 1, on: 'turn' }, dmg: [{ d: '1d(step(clvl, 3:6, 10:8, 18:10))', t: 'weapon' }], note: 'раз в ход' },
             ],
         },
         {

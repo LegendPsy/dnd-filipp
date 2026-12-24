@@ -1,12 +1,12 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: rules/2014/options/arcane-shots.js
-const PAY = [{ res: 'arcane-shot' }];
+const PAY = [{ res: 'arcane-shot' }, { res: 'arcane-shot-turn' }];
 const DC = '8 + pb + mod.int';
 const BIG = '(step(lvl.fighter, 3:2, 18:4))d6';
 const SMALL = '(step(lvl.fighter, 3:1, 18:2))d6';
 const shot = (id, n, en, act) => ({
     id, n, en, book: 'xge', page: 29, grp: 'arcane-shot',
-    acts: [{ id: `shot-${id}`, n, cost: 'free', when: 'my-hit', if: 'with:shortbow|longbow', pay: PAY, ...act }],
+    acts: [{ id: `shot-${id}`, n, cost: 'free', when: 'my-hit', if: 'with:shortbow|longbow & turn:own', pay: PAY, ...act }],
 });
 export const arcaneShots = [
     shot('banishing-arrow', 'Изгоняющая стрела', 'Banishing Arrow', {
@@ -16,7 +16,7 @@ export const arcaneShots = [
         dmg: [{ d: BIG, t: 'psy' }], save: { ab: 'wis', dc: DC, full: true }, note: 'провал — очарована выбранным союзником в 30 футах от неё; кончается, если он её атакует или ранит',
     }),
     shot('bursting-arrow', 'Разрывная стрела', 'Bursting Arrow', {
-        dmg: [{ d: BIG, t: 'force' }], area: { shape: 'sphere', size: 10 }, note: 'цель и все существа в 10 футах от неё',
+        dmg: [{ d: BIG, t: 'force', apart: true }], area: { shape: 'sphere', size: 10 }, note: 'цель и все существа в 10 футах от неё',
     }),
     shot('enfeebling-arrow', 'Ослабляющая стрела', 'Enfeebling Arrow', {
         dmg: [{ d: BIG, t: 'necro' }], save: { ab: 'con', dc: DC, full: true }, note: 'провал — урон её атак оружием уменьшается вдвое до начала вашего следующего хода',

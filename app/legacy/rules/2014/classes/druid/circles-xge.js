@@ -9,7 +9,7 @@ export const circleOfDreams = {
             id: 'balm-of-the-summer-court', n: 'Бальзам Летнего двора', en: 'Balm of the Summer Court',
             res: [{ id: 'summer-balm', n: 'Кости бальзама (к6)', max: 'clvl', on: 'long', die: 6 }],
             acts: [{
-                    id: 'balm-of-the-summer-court', n: 'Бальзам Летнего двора', cost: 'bonus', range: 120, tgt: { n: 1 },
+                    id: 'balm-of-the-summer-court', n: 'Бальзам Летнего двора', cost: 'bonus', range: 120, tgt: { n: 1, self: true },
                     pay: [{ res: 'summer-balm', n: 'n', min: 1, max: 'max(1, clvl / 2)' }], heal: '(n)d6', thp: 'n',
                     note: 'костей за раз — не больше половины уровня друида (вниз); 1 временный хит за каждую кость',
                 }],
@@ -18,7 +18,7 @@ export const circleOfDreams = {
             id: 'hearth-of-moonlight-and-shadow', n: 'Очаг лунного света и тени', en: 'Hearth of Moonlight and Shadow',
             acts: [{
                     id: 'hearth-of-moonlight-and-shadow', n: 'Очаг лунного света и тени', cost: 'free', when: ['rest-short', 'rest-long'],
-                    area: { shape: 'sphere', size: 30 }, eff: { id: 'moonlit-hearth', dur: 'disp', mods: [{ k: 'skill.stealth', v: 5 }, { k: 'skill.perception', v: 5 }] },
+                    range: 'self', area: { shape: 'sphere', size: 30 }, eff: { id: 'moonlit-hearth', dur: 'disp', end: 'rest-end', mods: [{ k: 'skill.stealth', v: 5 }, { k: 'skill.perception', v: 5 }] },
                     note: 'в начале отдыха; +5 к Скрытности и Восприятию всем внутри; свет огня изнутри снаружи не виден; кончается с отдыхом или если друид ушёл',
                 }],
         },
@@ -40,9 +40,13 @@ export const circleOfDreams = {
         },
     ],
 };
-const totem = (kind, n, more) => ({
+const totem = (kind, n, more, inner = []) => ({
     id: `spirit-totem-${kind}`, n, cost: 'bonus', range: 60, area: { shape: 'sphere', size: 30 },
-    pay: [{ res: 'spirit-totem' }], eff: { id: `spirit-totem-${kind}`, dur: '1 min' }, ...more,
+    pay: [{ res: 'spirit-totem' }], ...more,
+    eff: {
+        id: `spirit-totem-${kind}`, dur: '1 min', end: 'incapacitated',
+        acts: [{ id: `spirit-totem-${kind}-move`, n: 'Передвинуть духа', cost: 'bonus', range: 60, note: 'на расстояние до 60 футов, в место, которое видите' }, ...inner],
+    },
 });
 export const circleOfTheShepherd = {
     id: 'circle-of-the-shepherd', n: 'Круг Пастыря', en: 'Circle of the Shepherd', book: 'xge', page: 23, cls: DRUID,
@@ -54,11 +58,11 @@ export const circleOfTheShepherd = {
             res: [{ id: 'spirit-totem', n: 'Дух-тотем', max: 1, on: 'short' }],
             acts: [
                 totem('bear', 'Дух медведя', { thp: '5 + clvl', note: 'временные хиты — существам по выбору в ауре при её появлении; преимущество на Силу (проверки и спасброски) в ауре' }),
-                totem('hawk', 'Дух ястреба', { note: 'реакцией: преимущество на атаку существа по цели в ауре; вы и союзники в ауре — преимущество на Мудрость (Восприятие)' }),
-                totem('unicorn', 'Дух единорога', { note: 'преимущество на проверки для поиска существ в ауре; лечащее заклинание ячейкой — существа по выбору в ауре получают хиты, равные уровню друида' }),
+                totem('hawk', 'Дух ястреба', { note: 'вы и союзники в ауре — преимущество на Мудрость (Восприятие)' }, [{ id: 'spirit-totem-hawk-aid', n: 'Помощь ястреба', cost: 'reaction', when: 'other-roll', note: 'существо атакует цель в ауре духа: дайте этому броску атаки преимущество' }]),
+                totem('unicorn', 'Дух единорога', { note: 'преимущество на проверки для поиска существ в ауре; лечащее заклинание ячейкой — существа по выбору в ауре получают хиты, равные уровню друида' }, [{ id: 'spirit-totem-unicorn-heal', n: 'Единорог лечит', cost: 'free', when: 'heal-roll', if: 'lvl:1', tgt: { self: true }, heal: 'clvl', note: 'существам по выбору в ауре духа, когда лечащее заклинание ячейкой восстановило хиты кому-то в ауре или вне её' }]),
             ],
         },
-        { id: 'mighty-summoner', n: 'Могучий призыватель', en: 'Mighty Summoner', note: 'призванные заклинанием звери и феи: +2 хита за кость хитов; их природное оружие магическое (тред призванных)' },
+        { id: 'mighty-summoner', n: 'Могучий призыватель', en: 'Mighty Summoner', note: 'призванные заклинанием звери и феи: +2 хита за кость хитов; их природное оружие магическое' },
         { id: 'guardian-spirit', n: 'Дух-хранитель', en: 'Guardian Spirit', note: 'призванный зверь или фея, закончивший ход в ауре духа-тотема, лечится на половину уровня друида' },
         {
             id: 'faithful-summons', n: 'Верный призыв', en: 'Faithful Summons',

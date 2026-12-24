@@ -28,7 +28,7 @@ export const circleOfSpores = {
             id: 'symbiotic-entity', n: 'Симбиотическая сущность', en: 'Symbiotic Entity',
             acts: [{
                     id: 'symbiotic-entity', n: 'Симбиотическая сущность', cost: 'action', pay: [{ res: 'wild-shape' }], tgt: { self: 'only' }, thp: '4 * clvl',
-                    eff: { id: 'symbiotic-entity', dur: '10 min', mods: [{ k: 'dmg.dice.melee-weapon', v: '1d6', t: 'necro' }] },
+                    eff: { id: 'symbiotic-entity', dur: '10 min', end: ['temp-out', 'wild-shape'], mods: [{ k: 'dmg.dice.melee-weapon', v: '1d6', t: 'necro' }] },
                     note: 'кончается раньше, если временные хиты кончились или снова применён Дикий облик; +1к6 некротического к рукопашным атакам оружием',
                 }],
         },
@@ -37,15 +37,18 @@ export const circleOfSpores = {
             res: [{ id: 'fungal-infestation', n: 'Грибное заражение', max: 'max(1, mod.wis)', on: 'long' }],
             acts: [{
                     id: 'fungal-infestation', n: 'Грибное заражение', cost: 'reaction', when: 'near-death', range: 10, pay: [{ res: 'fungal-infestation' }],
-                    summon: { creature: 'zombie', hp: 1, order: 'bonus' }, eff: { id: 'fungal-zombie', dur: '1 h' },
-                    note: 'Маленький или Средний зверь или гуманоид; у зомби 1 хит; ходит сразу после вас, бонусным действием — команда и одна атака',
+                    summon: { creature: 'zombie', hp: 1, order: 'none' }, eff: { id: 'fungal-zombie', dur: '1 h' },
+                    note: 'Маленький или Средний зверь или гуманоид; у зомби 1 хит; ходит сразу после вас и слушается мысленных приказов; из действий — только Атака, одна атака',
                 }],
         },
         {
             id: 'spreading-spores', n: 'Распространение спор', en: 'Spreading Spores',
             acts: [{
                     id: 'spreading-spores', n: 'Распространение спор', cost: 'bonus', if: 'act:symbiotic-entity', range: 30, area: { shape: 'cube', size: 10 },
-                    save: { ab: 'con' }, dmg: [{ d: `2d(${HALO})`, t: 'necro' }], eff: { id: 'spreading-spores', dur: '1 min' },
+                    eff: {
+                        id: 'spreading-spores', dur: '1 min', with: 'symbiotic-entity',
+                        acts: [{ id: 'spreading-spores-burn', n: 'Споры жгут', cost: 'free', tgt: { n: 1 }, save: { ab: 'con' }, dmg: [{ d: `2d(${HALO})`, t: 'necro' }], note: 'существо вошло в споры или начинает там ход; раз в ход на существо; урон только при провале' }],
+                    },
                     note: 'урон — тот же, что у Ореола (при сущности вдвое); раз за ход на существо; кончается вместе с сущностью или новым облаком',
                 }],
         },
@@ -61,7 +64,7 @@ const STAR_DIE = '(step(clvl, 2:1, 10:2))d8 + mod.wis';
 const starry = (kind, n, effMore, note) => ({
     id: `${STARRY}-${kind}`, n: `Звёздный облик: ${n}`, cost: 'bonus', pay: [{ res: 'wild-shape' }], tgt: { self: 'only' },
     ...(kind === 'archer' ? { then: 'starry-archer-shot' } : {}),
-    eff: { id: `${STARRY}-${kind}`, dur: '10 min', tags: ['light'], ...effMore }, note,
+    eff: { id: `${STARRY}-${kind}`, dur: '10 min', tags: ['light', 'starry'], cap: { tag: 'starry', n: 1 }, end: 'incapacitated', ...effMore }, note,
 });
 export const circleOfStars = {
     id: 'circle-of-stars', n: 'Круг Звёзд', en: 'Circle of Stars', book: 'tce', page: 38, cls: DRUID,
@@ -80,7 +83,7 @@ export const circleOfStars = {
             id: 'starry-form', n: 'Звёздный облик', en: 'Starry Form',
             acts: [
                 starry('archer', 'Лучник', { acts: [{ id: 'starry-archer-shot', n: 'Звёздная стрела', cost: 'bonus', range: 60, atk: 'ranged-spell', dmg: [{ d: STAR_DIE, t: 'rad' }], note: 'первый выстрел — в том же бонусном действии, что и вход в облик' }] }, 'дальнобойная атака заклинанием при входе и каждым следующим бонусным действием'),
-                starry('chalice', 'Чаша', { acts: [{ id: 'starry-chalice-heal', n: 'Чаша звёзд', cost: 'free', when: 'heal-roll', if: 'lvl:1', range: 30, tgt: { n: 1 }, heal: STAR_DIE, note: 'когда тратите ячейку на лечащее заклинание' }] }, 'лечащее заклинание ячейкой лечит ещё одно существо в 30 футах'),
+                starry('chalice', 'Чаша', { acts: [{ id: 'starry-chalice-heal', n: 'Чаша звёзд', cost: 'free', when: 'heal-roll', if: 'lvl:1', range: 30, tgt: { n: 1, self: true }, heal: STAR_DIE, note: 'когда тратите ячейку на лечащее заклинание' }] }, 'лечащее заклинание ячейкой лечит ещё одно существо в 30 футах'),
                 starry('dragon', 'Дракон', { mods: [{ k: 'roll.min.check-int', v: 10 }, { k: 'roll.min.check-wis', v: 10 }, { k: 'roll.min.conc', v: 10 }, { k: 'speed.fly', v: 'step(clvl, 2:0, 10:20)' }, { k: 'hover', if: 'act:starry-form-dragon' }] }, 'проверки Инт и Муд и концентрация: 9 и ниже на к20 считаются 10; с 10 уровня полёт 20 футов с парением'),
             ],
             note: 'свои показатели и заклинания остаются; кончается раньше при недееспособности или смерти; яркий свет 10 футов и тусклый ещё 10',
@@ -95,7 +98,14 @@ export const circleOfStars = {
             ],
             note: 'вид знамения — бросок любой кости после продолжительного отдыха: чётное Благо, нечётное Горе',
         },
-        { id: 'twinkling-constellations', n: 'Мерцающие созвездия', en: 'Twinkling Constellations', note: '2к8 и полёт — в формулах Звёздного облика; смена созвездия в начале своего хода' },
+        {
+            id: 'twinkling-constellations', n: 'Мерцающие созвездия', en: 'Twinkling Constellations',
+            acts: [['archer', 'Лучник'], ['chalice', 'Чаша'], ['dragon', 'Дракон']].map(([kind, n], i, all) => ({
+                id: `twinkling-${kind}`, n: `Сменить созвездие: ${n}`, cost: 'free', when: 'turn-start', hook: 'starry-switch',
+                if: `act:${all.filter((_, j) => j !== i).map(([k]) => `${STARRY}-${k}`).join('|')}`, note: 'в начале своего хода; облик длится, сколько оставалось',
+            })),
+            note: '2к8 и полёт — в формулах Звёздного облика; смена созвездия в начале своего хода',
+        },
         {
             id: 'full-of-stars', n: 'Состоящий из звёзд', en: 'Full of Stars',
             mods: ['blunt', 'pierce', 'slash'].flatMap((t) => ['archer', 'chalice', 'dragon'].map((k) => ({ k: `res.${t}`, if: `act:${STARRY}-${k}` }))),
@@ -129,7 +139,7 @@ export const circleOfWildfire = {
             id: 'cauterizing-flames', n: 'Прижигающее пламя', en: 'Cauterizing Flames',
             res: [{ id: 'cauterizing-flames', n: 'Прижигающее пламя', max: 'pb', on: 'long' }],
             acts: [
-                { id: 'cauterizing-flames-heal', n: 'Пламя лечит', cost: 'reaction', when: 'enter-flame', range: 120, pay: [{ res: 'cauterizing-flames' }], tgt: { n: 1 }, heal: '2d10 + mod.wis' },
+                { id: 'cauterizing-flames-heal', n: 'Пламя лечит', cost: 'reaction', when: 'enter-flame', range: 120, pay: [{ res: 'cauterizing-flames' }], tgt: { n: 1, self: true }, heal: '2d10 + mod.wis' },
                 { id: 'cauterizing-flames-burn', n: 'Пламя жжёт', cost: 'reaction', when: 'enter-flame', range: 120, pay: [{ res: 'cauterizing-flames' }], tgt: { n: 1 }, dmg: [{ d: '2d10 + mod.wis', t: 'fire' }] },
             ],
             note: 'пламя появляется само, когда в 30 футах от вас или духа умирает Маленькое или крупнее существо; держится минуту',

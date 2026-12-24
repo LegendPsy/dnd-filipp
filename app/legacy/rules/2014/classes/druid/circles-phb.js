@@ -60,9 +60,9 @@ export const circleOfTheMoon = {
         {
             id: 'elemental-wild-shape', n: 'Стихийный дикий облик', en: 'Elemental Wild Shape',
             acts: [{
-                    id: 'elemental-wild-shape', n: 'Облик элементаля', cost: 'action', pay: [{ res: 'wild-shape', n: 2 }], hook: 'wild-shape',
+                    id: 'elemental-wild-shape', n: 'Облик элементаля', cost: 'bonus', pay: [{ res: 'wild-shape', n: 2 }], hook: 'wild-shape',
                     form: { kind: 'wild', from: { type: 'elemental', only: ['air-elemental', 'earth-elemental', 'fire-elemental', 'water-elemental'] }, cr: 5, swim: 1, fly: 1, hours: 'clvl / 2' },
-                    note: 'по правилам Дикого облика; бонусным действием тоже (Боевой дикий облик)',
+                    note: 'по правилам Дикого облика; бонусное действие вместо действия даёт Боевой дикий облик',
                 }],
         },
         { id: 'thousand-forms', n: 'Тысяча обликов', en: 'Thousand Forms', spells: [{ id: 'alter-self', how: 'innate', ab: 'wis', cls: DRUID }] },

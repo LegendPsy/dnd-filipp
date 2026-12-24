@@ -43,7 +43,7 @@ export const druid = {
         },
         {
             id: 'druid-extra-spells', n: 'Дополнительные заклинания друида', en: 'Additional Druid Spells', book: 'tce', opt: 'tce',
-            note: 'расширяет список друида: у заклинаний пометка listsOpt: druid (тред заклинаний друида)',
+            note: 'расширяет список друида: у заклинаний пометка listsOpt: druid',
         },
         {
             id: 'wild-shape', n: 'Дикий облик', en: 'Wild Shape',
