@@ -755,6 +755,8 @@ export const HOOK_RUN = {
             const e = (c.h.log || []).find((x) => x.id === opts.roll);
             if (!e || e.nat === undefined || !e.dice.length)
                 c.no('none', 'Такого броска к20 в журнале нет');
+            if (e.luck)
+                c.no('once', 'К этому броску очко удачи уже потрачено. Следующее можно потратить на другой бросок');
         },
         run(c, _a, opts) {
             const log = c.h.log || [];
@@ -1079,6 +1081,13 @@ export function cast(c, cmd) {
         c.no('incapacitated', 'Герой недееспособен: заклинания сейчас нельзя. Снимите состояние, когда оно закончится', { go: 'cond' });
     if (opts.vs && (rec.dmg || rec.save || rec.atk))
         charmedBy(c, opts.vs);
+    if (cmd.foe !== undefined && rec.atk) {
+        const f = foesOf(st).find((x) => x.id === cmd.foe);
+        if (!f)
+            c.no('no-foe', 'Такой цели нет. Добавьте её кнопкой «+ враг»', { go: 'foe.add' });
+        if (!opts.vs)
+            charmedBy(c, f === null || f === void 0 ? void 0 : f.n);
+    }
     if (rec.hook && !SPELL_HOOKS.has(rec.hook))
         c.no('later', `«${rec.n}» лист пока не считает сам: сыграйте по описанию, а ячейку поправьте вручную`);
     const pickT = (((_e = rec.eff) === null || _e === void 0 ? void 0 : _e.mods) || []).find((m) => typeof m.k === 'string' && m.k.startsWith('dmg.dice.') && Array.isArray(m.t));
@@ -1451,6 +1460,7 @@ export function cast(c, cmd) {
     const rep = rec.rep !== undefined ? c.num(rec.rep, owner, { slot }) : 1;
     const rolls = [];
     delete st.rays;
+    delete st.emp;
     if (rec.atk)
         delete st.shot;
     if (rec.atk) {
@@ -1463,9 +1473,14 @@ export function cast(c, cmd) {
         else {
             const insp = cmd.insp ? inspAdv(c) : 0;
             for (let i = 0; i < rep; i++) {
-                const adv = [(_49 = cmd.adv) !== null && _49 !== void 0 ? _49 : 0, ...(i === 0 && insp ? [insp] : [])];
-                const advBy = [...(cmd.adv ? [{ d: cmd.adv, n: 'слово мастера' }] : []), ...(i === 0 && insp ? [{ d: insp, n: 'вдохновение' }] : [])];
-                rolls.push(c.d20({ kind: 'attack', attack: row }, { of: rec.id, adv, advBy, yes: cmd.yes }).id);
+                const f = cmd.foe !== undefined ? foeSides(c, row, cmd.foe) : { adv: [], advBy: [], q: row, used: [] };
+                const adv = [(_49 = cmd.adv) !== null && _49 !== void 0 ? _49 : 0, ...(i === 0 && insp ? [insp] : []), ...f.adv];
+                const advBy = [...(cmd.adv ? [{ d: cmd.adv, n: 'слово мастера' }] : []), ...(i === 0 && insp ? [{ d: insp, n: 'вдохновение' }] : []), ...f.advBy];
+                rolls.push(c.d20({ kind: 'attack', attack: f.q }, { of: rec.id, adv, advBy, yes: cmd.yes }).id);
+                for (const a of f.used)
+                    if ((st.act || []).includes(a))
+                        endAct(c, a);
+                endOn(c, 'attack', rec.id);
             }
         }
         if (c.viaAct) {
@@ -1648,7 +1663,7 @@ function maxDmgOn(c) {
     return (c.st.act || []).some((a) => { var _b, _c; return (((_c = (_b = actRec(c.rules, a)) === null || _b === void 0 ? void 0 : _b.eff) === null || _c === void 0 ? void 0 : _c.alter) || []).some((al) => al.k === 'dmg.max'); });
 }
 function empowerShot(c, cmd, row, max) {
-    var _b, _c, _e, _f, _g, _h;
+    var _b, _c, _e, _f, _g, _h, _j;
     const view = c.sheet().acts.find((a) => a.id === 'mm-empowered');
     const raw = view && ((_b = c.rules.acts.get(view.id)) === null || _b === void 0 ? void 0 : _b.a);
     if (!raw)
@@ -1656,12 +1671,20 @@ function empowerShot(c, cmd, row, max) {
     if (max)
         c.no('meta-max', 'Урон и так по максимуму: перебрасывать нечего');
     const slot = (_c = cmd.slot) !== null && _c !== void 0 ? _c : (_e = c.rules.spells.get(row.with)) === null || _e === void 0 ? void 0 : _e.lvl;
-    pay(c, raw.pay, { owner: { cls: (_f = view.src) === null || _f === void 0 ? void 0 : _f.cls }, opts: { slot }, name: raw.id });
-    c.emit('use', { act: raw.id });
     const al = (raw.alter || []).find((a) => a.k === 'dmg.reroll');
-    const r = (c.out.empowered = empower(c, c.out.dmg || [], Number(safeNum(c, al.v)) || 1, row.with, cmd.redice));
+    const was = cmd.from > 0 && ((_f = c.st.emp) === null || _f === void 0 ? void 0 : _f.spell) === row.with ? c.st.emp.left : undefined;
+    if (was === 0)
+        c.no('meta-many', 'Все кости Усиленного заклинания уже переброшены у прошлых лучей: запас один на всё заклинание');
+    if (was === undefined) {
+        pay(c, raw.pay, { owner: { cls: (_g = view.src) === null || _g === void 0 ? void 0 : _g.cls }, opts: { slot }, name: raw.id });
+        c.emit('use', { act: raw.id });
+    }
+    const n = was !== null && was !== void 0 ? was : (Number(safeNum(c, al.v)) || 1);
+    const r = (c.out.empowered = empower(c, c.out.dmg || [], n, row.with, cmd.redice));
+    c.st.emp = { spell: row.with, left: n - r.n };
+    c.dirty();
     for (const [id, d] of Object.entries(r.add)) {
-        const t = (_h = (_g = (c.h.log || []).find((e) => e.id === id)) === null || _g === void 0 ? void 0 : _g.tags) === null || _h === void 0 ? void 0 : _h[0];
+        const t = (_j = (_h = (c.h.log || []).find((e) => e.id === id)) === null || _h === void 0 ? void 0 : _h.tags) === null || _j === void 0 ? void 0 : _j[0];
         const ray = (c.out.rays || []).find((x) => x.rolls.includes(id));
         for (const sum of [c.out.sum, ray]) {
             if (!sum)
@@ -2037,7 +2060,7 @@ function actAtkPay(c, row, cmd) {
     delete c.out.use;
 }
 export function attack(c, cmd) {
-    var _b, _c, _e, _f, _g, _h, _j, _k, _l, _m, _p, _q, _r, _s, _t, _u, _v, _y, _z, _0, _1, _2, _3, _4, _5, _6, _7, _8;
+    var _b, _c, _e, _f, _g, _h, _j, _k, _l, _m, _p, _q, _r, _s, _t, _u, _v, _y, _z, _0, _1, _2, _3, _4, _5;
     let sh = c.sheet();
     const st = c.st;
     const mode = cmd.mode || 'hit';
@@ -2204,31 +2227,11 @@ export function attack(c, cmd) {
         let used = [];
         let q = row;
         if (foeRec) {
-            const fctx = { ...rowCtx(row), ...foeCtx(st, foeRec.id) };
-            const range = row.range;
-            const advKeys = ['adv.d20', 'adv.attack', ...(range ? [`adv.attack-${range}`] : [])];
-            const disKeys = advKeys.map((k) => k.replace('adv.', 'dis.'));
-            const fAdv = foeMods(sh, advKeys, fctx);
-            const fDis = foeMods(sh, disKeys, fctx);
-            if (fAdv.length)
-                adv.push(1);
-            if (fDis.length)
-                adv.push(-1);
-            for (const x of fAdv)
-                advBy.push({ d: 1, n: `${((_0 = x.src) === null || _0 === void 0 ? void 0 : _0.n) || 'отметка'} на цели` });
-            for (const x of fDis)
-                advBy.push({ d: -1, n: `${((_1 = x.src) === null || _1 === void 0 ? void 0 : _1.n) || 'отметка'} на цели` });
-            const crit = foeMods(sh, ['crit.range'], fctx).map((x) => sh.valueOf(x));
-            if (crit.length)
-                q = { ...row, crit: Math.min((_2 = row.crit) !== null && _2 !== void 0 ? _2 : 20, ...crit) };
-            const fa = foeAdv(st, foeRec.id, row, c.rules);
-            adv.push(...fa.adv);
-            if (fa.why.length)
-                c.out.foeAdv = fa.why;
-            fa.adv.forEach((d, i) => advBy.push({ d, n: (fa.why[i] || 'состояние цели').replace(/: (преимущество|помеха)$/, '') }));
-            if (fa.critNear)
-                c.out.critNear = true;
-            used = fa.used || [];
+            const f = foeSides(c, row, foeRec.id);
+            adv.push(...f.adv);
+            advBy.push(...f.advBy);
+            q = f.q;
+            used = f.used;
         }
         if (cmd.power) {
             if (!row.power)
@@ -2241,7 +2244,7 @@ export function attack(c, cmd) {
                 endAct(c, a);
         c.out.attack = { roll: e.id, total: e.total, crit: !!e.crit, fumble: !!e.fumble, ...(cmd.power ? { power: true } : {}) };
         delete st.ride;
-        const ride = (_3 = (st.act || []).find((x) => { var _b; return (_b = x.opts) === null || _b === void 0 ? void 0 : _b.ride; })) === null || _3 === void 0 ? void 0 : _3.opts.ride;
+        const ride = (_0 = (st.act || []).find((x) => { var _b; return (_b = x.opts) === null || _b === void 0 ? void 0 : _b.ride; })) === null || _0 === void 0 ? void 0 : _0.opts.ride;
         if (ride && fitIf(ride.if, rowCtx(row)).ok)
             st.ride = { with: row.uid || row.with, ...ride };
         endOn(c, 'attack');
@@ -2265,7 +2268,7 @@ export function attack(c, cmd) {
             c.no('bad', 'Отметьте, какие лучи попали и какие из них критические');
         if (cmd.foes !== undefined && (!Array.isArray(cmd.foes) || cmd.foes.length !== cmd.rays.length))
             c.no('bad', 'Скажите про каждый луч, в кого он летит');
-        const from = (_4 = cmd.from) !== null && _4 !== void 0 ? _4 : 0;
+        const from = (_1 = cmd.from) !== null && _1 !== void 0 ? _1 : 0;
         if (!Number.isInteger(from) || from < 0)
             c.no('bad', 'Выберите луч, с которого бросать урон');
         const wasMax = maxDmgOn(c);
@@ -2316,7 +2319,7 @@ export function attack(c, cmd) {
         const rec = c.rules.spells.get(row.with);
         const shot = row === sh.shot;
         const entry = shot ? { id: row.with, ...row.own } : sh.spells.find((s) => s.id === row.with && s.cls === row.cls) || sh.spells.find((s) => s.id === row.with);
-        const slot = (_5 = cmd.slot) !== null && _5 !== void 0 ? _5 : (shot ? row.slot : rec.lvl);
+        const slot = (_2 = cmd.slot) !== null && _2 !== void 0 ? _2 : (shot ? row.slot : rec.lvl);
         const max = maxDmgOn(c);
         const more = [];
         const ri = (c).rayIdx || 0;
@@ -2335,15 +2338,15 @@ export function attack(c, cmd) {
         if (meta.includes('transmuted')) {
             const { view, raw } = metaRaw('transmuted');
             if (raw.if && !castFits(c, raw.if, rec, spellHas(rec), rec.time, slot, entry))
-                c.no('meta-if', `«${raw.n || ((_6 = view.src) === null || _6 === void 0 ? void 0 : _6.n)}» к этому заклинанию не подходит`);
+                c.no('meta-if', `«${raw.n || ((_3 = view.src) === null || _3 === void 0 ? void 0 : _3.n)}» к этому заклинанию не подходит`);
             swap = transmuteOf(c, rec, (raw.alter || []).find((a) => a.k === 'dmg.type').v, cmd.to, { type: cmd.type });
             if (!ri) {
-                pay(c, raw.pay, { owner: { cls: (_7 = view.src) === null || _7 === void 0 ? void 0 : _7.cls }, opts: { slot }, name: raw.id });
+                pay(c, raw.pay, { owner: { cls: (_4 = view.src) === null || _4 === void 0 ? void 0 : _4.cls }, opts: { slot }, name: raw.id });
                 c.emit('use', { act: raw.id });
             }
             else {
                 const prev = [...(c.h.log || [])].reverse().find((x) => x.kind === 'dmg' && x.of === rec.id);
-                if (((_8 = prev === null || prev === void 0 ? void 0 : prev.tags) === null || _8 === void 0 ? void 0 : _8[0]) !== swap.to)
+                if (((_5 = prev === null || prev === void 0 ? void 0 : prev.tags) === null || _5 === void 0 ? void 0 : _5[0]) !== swap.to)
                     c.no('meta-paid', 'Преобразованное заклинание платится с первым лучом: бросьте урон первого луча с ним');
             }
             c.out.swap = swap;
@@ -2582,7 +2585,7 @@ function autoCrit(c, row, foe) {
     }
     return undefined;
 }
-function dieBack(c, e) {
+export function dieBack(c, e) {
     var _b;
     for (const x of e.back || []) {
         const left = (((_b = c.st.res) === null || _b === void 0 ? void 0 : _b[x.res]) || 0) - x.n;
@@ -2654,6 +2657,39 @@ function bodyRecharge(c, row) {
     st.form.rc = [...(st.form.rc || []), id];
     if (of && u)
         u.rcMulti = of;
+}
+export function foeSides(c, row, foe) {
+    var _b, _c, _e;
+    const { st } = c;
+    const sh = c.sheet();
+    const adv = [];
+    const advBy = [];
+    let q = row;
+    const fctx = { ...rowCtx(row), ...foeCtx(st, foe) };
+    const range = row.range;
+    const advKeys = ['adv.d20', 'adv.attack', ...(range ? [`adv.attack-${range}`] : [])];
+    const disKeys = advKeys.map((k) => k.replace('adv.', 'dis.'));
+    const fAdv = foeMods(sh, advKeys, fctx);
+    const fDis = foeMods(sh, disKeys, fctx);
+    if (fAdv.length)
+        adv.push(1);
+    if (fDis.length)
+        adv.push(-1);
+    for (const x of fAdv)
+        advBy.push({ d: 1, n: `${((_b = x.src) === null || _b === void 0 ? void 0 : _b.n) || 'отметка'} на цели` });
+    for (const x of fDis)
+        advBy.push({ d: -1, n: `${((_c = x.src) === null || _c === void 0 ? void 0 : _c.n) || 'отметка'} на цели` });
+    const crit = foeMods(sh, ['crit.range'], fctx).map((x) => sh.valueOf(x));
+    if (crit.length)
+        q = { ...row, crit: Math.min((_e = row.crit) !== null && _e !== void 0 ? _e : 20, ...crit) };
+    const fa = foeAdv(st, foe, row, c.rules);
+    adv.push(...fa.adv);
+    if (fa.why.length)
+        c.out.foeAdv = fa.why;
+    fa.adv.forEach((d, i) => advBy.push({ d, n: (fa.why[i] || 'состояние цели').replace(/: (преимущество|помеха)$/, '') }));
+    if (fa.critNear)
+        c.out.critNear = true;
+    return { adv, advBy, q, used: fa.used || [] };
 }
 export function advFrom(c, cmd) {
     var _b;

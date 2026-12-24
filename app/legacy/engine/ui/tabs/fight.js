@@ -2464,7 +2464,7 @@ function toggleCard(title, note, on, set) {
     return card;
 }
 function hitResult(ctx, flow, a, base, roll, afterMiss) {
-    var _a, _b, _c, _d;
+    var _a, _b, _c, _d, _e;
     flow.replaceChildren();
     useMark(flow, true, 0);
     const win = inWin(flow);
@@ -2485,11 +2485,13 @@ function hitResult(ctx, flow, a, base, roll, afterMiss) {
     else if (!win)
         flow.append(el('p', 'ft-note', 'Назовите число мастеру. Что он скажет?'));
     let preHere = false;
-    if (roll && !roll.fumble) {
+    let trayMiss = false;
+    if (roll) {
         const ev = { t: 'attack', with: base.with, roll: roll.id, ...(pickedFoe(ctx) ? { foe: pickedFoe(ctx) } : {}) };
         const pre = offers(ctx.hero, ev, ctx.rules).list.filter((o) => !o.auto);
         const inTray = pre.length > 0 && !!((_c = ctx.trayMore) === null || _c === void 0 ? void 0 : _c.call(ctx, roll.id, () => attackItems(ctx, ev)));
         preHere = pre.length > 0 && !inTray;
+        trayMiss = !!roll.fumble && inTray;
         if (preHere)
             offersBlock(ctx, flow, { list: pre, title: 'До ответа мастера можно' }, (n) => {
                 hitResult(ctx, flow, a, base, logOf(ctx, roll.id));
@@ -2561,8 +2563,10 @@ function hitResult(ctx, flow, a, base, roll, afterMiss) {
     flow.append(row);
     reveal(flow);
     const hitB = (row.querySelector('.go:not(.go-soft)'));
-    if (hitB && !preHere)
-        (_d = ctx.trayAsk) === null || _d === void 0 ? void 0 : _d.call(ctx, [{ n: 'Попал', main: true, go: () => hitB.click() }, { n: 'Мимо', go: () => miss.click() }]);
+    if (trayMiss)
+        (_d = ctx.trayAsk) === null || _d === void 0 ? void 0 : _d.call(ctx, [{ n: 'Мимо', main: true, go: () => miss.click() }]);
+    else if (hitB && !preHere)
+        (_e = ctx.trayAsk) === null || _e === void 0 ? void 0 : _e.call(ctx, [{ n: 'Попал', main: true, go: () => hitB.click() }, { n: 'Мимо', go: () => miss.click() }]);
 }
 export function rollAt(node, ids) {
     const list = ([]).concat(ids || []).filter(Boolean);
@@ -2831,15 +2835,15 @@ function raysStep(ctx, flow, base, n, rolls, surge, was, blow) {
     useMark(flow, true, 0);
     const more = (roll, foe) => {
         var _a;
-        if (roll && !roll.fumble)
+        if (roll && !roll.crit)
             (_a = ctx.trayMore) === null || _a === void 0 ? void 0 : _a.call(ctx, roll.id, () => attackItems(ctx, { t: 'attack', with: base.with, roll: roll.id, ...(foe ? { foe } : {}) }));
     };
     if (list.length > 1) {
         const foe = pickedFoe(ctx);
-        const first = list.find((x) => x && !x.fumble);
+        const first = list.find((x) => x && !x.crit);
         if (first)
-            (_a = ctx.trayMore) === null || _a === void 0 ? void 0 : _a.call(ctx, first.id, () => list.flatMap((x, i) => (!x || x.fumble ? [] : attackItems(ctx, { t: 'attack', with: base.with, roll: x.id, ...(foe ? { foe } : {}) })
-                .map((it) => ({ ...it, key: `${it.key}@${i + 1}`, n: `${it.n} · ${blow ? 'атака' : 'луч'} ${i + 1}` })))));
+            (_a = ctx.trayMore) === null || _a === void 0 ? void 0 : _a.call(ctx, first.id, () => list.flatMap((x, i) => (!x || x.crit ? [] : attackItems(ctx, { t: 'attack', with: base.with, roll: x.id, ...(foe ? { foe } : {}) })
+                .map((it) => ({ ...it, key: `${it.key}@${i + 1}`, same: it.n, n: `${it.n} · ${blow ? 'атака' : 'луч'} ${i + 1}`, way: `${blow ? 'атака' : 'луч'} ${i + 1}: ${x.total}` })))));
     }
     const said = new Map([...((was === null || was === void 0 ? void 0 : was.said) || [])].filter(([i]) => { var _a; return list[i] && list[i].total === ((_a = was === null || was === void 0 ? void 0 : was.list[i]) === null || _a === void 0 ? void 0 : _a.total); }));
     const auto = (i) => { var _a, _b; return !!(((_a = list[i]) === null || _a === void 0 ? void 0 : _a.crit) || ((_b = list[i]) === null || _b === void 0 ? void 0 : _b.fumble)); };
@@ -3429,7 +3433,8 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
         const c = by && ((_c = c01.opts) === null || _c === void 0 ? void 0 : _c.by) === undefined ? { ...c01, opts: { ...(c01.opts || {}), by } } : c01;
         const foe = pickedFoe(ctx);
         const eff = (_d = rec.eff) === null || _d === void 0 ? void 0 : _d.foe;
-        const c2 = eff && foe && !((_e = c.opts) === null || _e === void 0 ? void 0 : _e.foe) ? { ...c, opts: { ...(c.opts || {}), foe } } : c;
+        const c1f = eff && foe && !((_e = c.opts) === null || _e === void 0 ? void 0 : _e.foe) ? { ...c, opts: { ...(c.opts || {}), foe } } : c;
+        const c2 = rec.atk && foe && !c1f.act && !c1f.ready && c1f.foe === undefined ? { ...c1f, foe } : c1f;
         const cmd = mode.roll && ctx.adv && c2.adv === undefined ? { ...c2, adv: ctx.adv } : c2;
         let last = null;
         const finish = (r1, again = false) => {

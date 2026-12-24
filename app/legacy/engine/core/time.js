@@ -120,6 +120,7 @@ export function fightEnd(c) {
     delete c.st.rays;
     delete c.st.shot;
     delete c.st.ride;
+    delete c.st.emp;
     delete c.st.blow;
     endOn(c, 'turn-end');
     endOn(c, 'turn-start');
@@ -209,6 +210,7 @@ export function turnEnd(c) {
     delete st.shot;
     delete st.blow;
     delete st.ride;
+    delete st.emp;
     endOn(c, 'turn-end');
     recharge(c, ['each-turn']);
     for (const a of [...(st.act || [])])

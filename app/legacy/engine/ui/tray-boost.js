@@ -4,7 +4,7 @@ import { upLine } from './up-line.js';
 import { play } from '../core/journal.js';
 import { derive } from '../core/derive.js';
 import { rollInfo } from '../core/rolls.js';
-import { AFTER_ROLL, offers } from '../core/offers.js';
+import { AFTER_ROLL, foeSaid, offers } from '../core/offers.js';
 import { actText } from '../../texts/ru/describe.js';
 import { ruleTips } from '../../texts/ru/rules.js';
 import { el } from './tabs/parts.js';
@@ -108,10 +108,17 @@ export function boostModel(rules, spec) {
     const hero = jj.hero;
     const sh = derive(hero, rules);
     const info = rollInfo(sh, q);
-    const sig = (i) => `${i.adv}|${i.dice.map((d) => d.f).sort().join(',')}|${i.min}|${i.mod}|${i.luck ? 1 : 0}|${i.fate ? 1 : 0}`;
+    const patch = Object.assign({}, ...spec.on.map((x) => x.patch || {}));
+    const said = (_b = (_a = spec.adv) !== null && _a !== void 0 ? _a : spec.cmd.adv) !== null && _b !== void 0 ? _b : 0;
+    const foeBy = q.kind === 'attack' ? foeSaid(hero, rules, q.attack, spec.cmd.foe) : [];
+    const effOf = (i, insp = !!(patch.insp || spec.cmd.insp)) => {
+        const up = (i.why.adv.length > 0 && i.why.noadv.length === 0) || said > 0 || insp || foeBy.some((x) => x.d > 0);
+        const down = i.why.dis.length > 0 || said < 0 || foeBy.some((x) => x.d < 0);
+        return up === down ? 0 : up ? 1 : -1;
+    };
+    const sig = (i) => `${effOf(i)}|${i.dice.map((d) => d.f).sort().join(',')}|${i.min}|${i.mod}|${i.luck ? 1 : 0}|${i.fate ? 1 : 0}`;
     const s0 = sig(info);
     const onKeys = new Set(spec.on.map((x) => x.key));
-    const patch = Object.assign({}, ...spec.on.map((x) => x.patch || {}));
     const stillRolls = (j1) => {
         const r1 = play(j1, { ...spec.cmd, ...patch }, rules, {});
         return !r1.no || r1.no.code === 'need';
@@ -119,16 +126,16 @@ export function boostModel(rules, spec) {
     const items = [];
     const tctx = { rules, sheet: sh, hero };
     const inspAny = !!sh.inspReroll;
-    if (!inspAny && ((_a = sh.insp) !== null && _a !== void 0 ? _a : 0) > 0 && ['check', 'skill', 'save', 'attack', 'init', 'death', 'conc'].includes(q.kind) && !spec.cmd.insp && !patch.insp) {
+    if (!inspAny && ((_c = sh.insp) !== null && _c !== void 0 ? _c : 0) > 0 && ['check', 'skill', 'save', 'attack', 'init', 'death', 'conc'].includes(q.kind) && !spec.cmd.insp && !patch.insp && effOf(info, true) !== effOf(info)) {
         items.push({ key: 'insp', n: 'Вдохновение', what: 'преимущество', left: String(sh.insp), cost: ['вдохновение'], text: ruleTips.insp.f || ruleTips.insp.s, patch: { insp: true } });
     }
     const offered = rollOffers(sh, rules, hero);
-    const armed = new Set((((_b = hero.state) === null || _b === void 0 ? void 0 : _b.act) || []).map((a) => a.id));
+    const armed = new Set((((_d = hero.state) === null || _d === void 0 ? void 0 : _d.act) || []).map((a) => a.id));
     for (const { a, def } of offered.acts) {
         if (armed.has(a.id) || spec.on.some((x) => x.key === 'act:' + a.id || x.key.startsWith('act:' + a.id + ':')))
             continue;
-        const res = (_c = sh.res) === null || _c === void 0 ? void 0 : _c[a.res || a.id];
-        const item = ((_d = a.src) === null || _d === void 0 ? void 0 : _d.kind) === 'item';
+        const res = (_e = sh.res) === null || _e === void 0 ? void 0 : _e[a.res || a.id];
+        const item = ((_f = a.src) === null || _f === void 0 ? void 0 : _f.kind) === 'item';
         const t = actText(a);
         for (const v of actWays(jj, { t: 'use', act: a.id }, rules)) {
             const sh2 = derive(v.r.journal.hero, rules);
@@ -136,7 +143,7 @@ export function boostModel(rules, spec) {
             if (sig(i1) === s0 || !stillRolls(v.r.journal))
                 continue;
             const cost = costOf(def, sh, sh2, hero, v.r.journal.hero, a.res || a.id);
-            const n = (item ? a.src.n : def.n) || def.n || a.n || ((_e = a.src) === null || _e === void 0 ? void 0 : _e.n) || a.id;
+            const n = (item ? a.src.n : def.n) || def.n || a.n || ((_g = a.src) === null || _g === void 0 ? void 0 : _g.n) || a.id;
             items.push({
                 key: 'act:' + a.id + (v.tag ? ':' + v.tag : ''),
                 n: v.word ? `${n} ${v.word}` : n,
@@ -158,8 +165,8 @@ export function boostModel(rules, spec) {
     for (const a of offered.spells) {
         if (!a.now || a.on || a.lack || !a.cmd || onKeys.has('act:' + a.id))
             continue;
-        const rec = (_g = (_f = rules.spells) === null || _f === void 0 ? void 0 : _f.get) === null || _g === void 0 ? void 0 : _g.call(_f, a.spell);
-        const ways = ((_j = (_h = rec === null || rec === void 0 ? void 0 : rec.eff) === null || _h === void 0 ? void 0 : _h.pick) === null || _j === void 0 ? void 0 : _j.length) ? rec.eff.pick.map((p) => p.id) : [undefined];
+        const rec = (_j = (_h = rules.spells) === null || _h === void 0 ? void 0 : _h.get) === null || _j === void 0 ? void 0 : _j.call(_h, a.spell);
+        const ways = ((_l = (_k = rec === null || rec === void 0 ? void 0 : rec.eff) === null || _k === void 0 ? void 0 : _k.pick) === null || _l === void 0 ? void 0 : _l.length) ? rec.eff.pick.map((p) => p.id) : [undefined];
         for (const way of ways) {
             const cmd = way ? { ...a.cmd, opts: { ...a.cmd.opts, way } } : a.cmd;
             const r = play(jj, cmd, rules, {});
@@ -182,7 +189,7 @@ export function boostModel(rules, spec) {
                 continue;
             const pick = way ? rec.eff.pick.find((p) => p.id === way) : undefined;
             const cost = costOf({ cost: rec.time }, sh, sh2, hero, j2.hero, '');
-            if (rec.conc || ((_k = rec.eff) === null || _k === void 0 ? void 0 : _k.conc))
+            if (rec.conc || ((_o = rec.eff) === null || _o === void 0 ? void 0 : _o.conc))
                 cost.push('концентрация');
             items.push({
                 key: 'act:' + a.id,
@@ -226,11 +233,11 @@ export function boostModel(rules, spec) {
     const onKeysAll = new Set(spec.on.map((x) => x.key));
     const groups = new Map();
     for (const h of info.hints) {
-        if (!((_l = h.ask) === null || _l === void 0 ? void 0 : _l.length) || h.k === 'check.fail')
+        if (!((_p = h.ask) === null || _p === void 0 ? void 0 : _p.length) || h.k === 'check.fail')
             continue;
         if (q.kind === 'death')
             continue;
-        const g = `yes:${((_o = h.src) === null || _o === void 0 ? void 0 : _o.kind) || ''}:${((_p = h.src) === null || _p === void 0 ? void 0 : _p.id) || ((_q = h.src) === null || _q === void 0 ? void 0 : _q.n) || ''}:${h.k}`;
+        const g = `yes:${((_q = h.src) === null || _q === void 0 ? void 0 : _q.kind) || ''}:${((_r = h.src) === null || _r === void 0 ? void 0 : _r.id) || ((_s = h.src) === null || _s === void 0 ? void 0 : _s.n) || ''}:${h.k}`;
         const list = groups.get(g) || [];
         list.push(h);
         groups.set(g, list);
@@ -246,7 +253,7 @@ export function boostModel(rules, spec) {
         const phrase = vs
             ? condsText([`vs:${[...new Set(words.flatMap((w) => w.slice(3).split('|')))].join('|')}`])[0]
             : [...new Set(hs.map((h) => condsText(h.ask).join(' и ')))].join(' или ');
-        const from = ((_r = hs[0].src) === null || _r === void 0 ? void 0 : _r.n) || ((_s = hs[0].src) === null || _s === void 0 ? void 0 : _s.id) || '';
+        const from = ((_t = hs[0].src) === null || _t === void 0 ? void 0 : _t.n) || ((_u = hs[0].src) === null || _u === void 0 ? void 0 : _u.id) || '';
         const what = whatOf(info, i1);
         asks.push({
             key,
@@ -271,11 +278,11 @@ export function boostModel(rules, spec) {
     const after = [];
     const afterInfo = [];
     for (const o of afterWill(rules, hero, sh, q)) {
-        const def = (_v = (_u = (_t = rules.acts) === null || _t === void 0 ? void 0 : _t.get) === null || _u === void 0 ? void 0 : _u.call(_t, o.id)) === null || _v === void 0 ? void 0 : _v.a;
+        const def = (_x = (_w = (_v = rules.acts) === null || _v === void 0 ? void 0 : _v.get) === null || _w === void 0 ? void 0 : _w.call(_v, o.id)) === null || _x === void 0 ? void 0 : _x.a;
         const c = payWords(def, sh, o.id);
         const view = (sh.acts || []).find((x) => x.id === o.id);
         const t = view ? actText(view) : undefined;
-        const n = (((_w = view === null || view === void 0 ? void 0 : view.src) === null || _w === void 0 ? void 0 : _w.kind) === 'item' ? view.src.n : def === null || def === void 0 ? void 0 : def.n) || o.n;
+        const n = (((_y = view === null || view === void 0 ? void 0 : view.src) === null || _y === void 0 ? void 0 : _y.kind) === 'item' ? view.src.n : def === null || def === void 0 ? void 0 : def.n) || o.n;
         afterInfo.push({ n, cost: c.join(', '), src: view === null || view === void 0 ? void 0 : view.src, text: t ? [t.f || t.s, t.up].filter(Boolean).join('\n') : ((def === null || def === void 0 ? void 0 : def.note) || '') });
         after.push(c.length ? `${n} (${c.join(', ')})` : n);
     }
@@ -285,19 +292,17 @@ export function boostModel(rules, spec) {
         after.push(it.n);
         afterInfo.push({ n: it.n, cost: (it.cost || []).join(', '), text: `${it.text}\nМожно добавить и после броска, пока мастер не объявил итог: кнопка будет под броском.` });
     }
-    if (inspAny && ((_x = sh.insp) !== null && _x !== void 0 ? _x : 0) > 0) {
+    if (inspAny && ((_z = sh.insp) !== null && _z !== void 0 ? _z : 0) > 0) {
         after.push('Вдохновение, переброс (вдохновение)');
         afterInfo.push({ n: 'Вдохновение, переброс', cost: 'вдохновение', text: ruleTips.insp.f });
     }
     const seen = new Set(items.map((x) => x.n));
     const info2 = afterInfo.filter((x) => !seen.has(x.n) && seen.add(x.n));
     const afterL = after.filter((x) => !items.some((it) => x === it.n || x.startsWith(it.n + ' (')));
-    const adv = (_z = (_y = spec.adv) !== null && _y !== void 0 ? _y : spec.cmd.adv) !== null && _z !== void 0 ? _z : 0;
-    const advAny = (info.why.adv.length > 0 && info.why.noadv.length === 0) || adv > 0 || !!patch.insp;
-    const disAny = info.why.dis.length > 0 || adv < 0;
-    const eff = advAny && disAny ? 0 : advAny ? 1 : disAny ? -1 : 0;
+    const adv = said;
+    const eff = effOf(info);
     const src = eff > 0 ? info.why.adv : eff < 0 ? info.why.dis : [];
-    const by = [...new Set([...src.map((x) => { var _a; return (_a = x.src) === null || _a === void 0 ? void 0 : _a.n; }).filter(Boolean), ...(eff > 0 && patch.insp ? ['Вдохновение'] : [])])];
+    const by = [...new Set([...src.map((x) => { var _a; return (_a = x.src) === null || _a === void 0 ? void 0 : _a.n; }).filter(Boolean), ...(eff > 0 && patch.insp ? ['Вдохновение'] : []), ...foeBy.filter((x) => x.d === eff).map((x) => x.n)])];
     const armedOwn = (((_0 = spec.base.hero.state) === null || _0 === void 0 ? void 0 : _0.act) || []).filter((a) => { var _a, _b, _c, _d, _e; return a.src !== 'other' && (a.left === 'roll' || ((_e = (_d = (_c = (_b = (_a = rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a) === null || _d === void 0 ? void 0 : _d.eff) === null || _e === void 0 ? void 0 : _e.once)); });
     const armedDir = (id) => (info.why.adv.some((x) => { var _a; return ((_a = x.src) === null || _a === void 0 ? void 0 : _a.id) === id; }) ? 1 : info.why.dis.some((x) => { var _a; return ((_a = x.src) === null || _a === void 0 ? void 0 : _a.id) === id; }) ? -1 : 0);
     const armedL = armedOwn.map((a) => { var _a, _b, _c, _d; return ({ id: a.id, n: ((_d = (_c = (_b = (_a = rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a) === null || _d === void 0 ? void 0 : _d.n) || a.id, dir: armedDir(a.id) }); }).filter((a) => a.dir);
@@ -306,8 +311,8 @@ export function boostModel(rules, spec) {
 function trayTile(it, onTap, o = {}) {
     const t = it.tile || { kind: 'basic', id: it.key, n: it.n, lvl: 0, cost: '', gist: '', res: null, spent: false };
     const num = /^\d+$/.test(it.way || '');
-    const state = o.on ? 'применено' : num || !t.gist ? it.what : undefined;
-    const b = tileEl(t, onTap, { cls: 'tb-item' + (o.cls ? ' ' + o.cls : '') + (o.on ? ' is-on' : ''), state, note: num ? undefined : it.way, lit: true });
+    const state = o.on ? 'применено' : it.same ? it.way : num || !t.gist ? it.what : undefined;
+    const b = tileEl(t, onTap, { cls: 'tb-item' + (o.cls ? ' ' + o.cls : '') + (o.on ? ' is-on' : ''), state, note: num || it.same ? undefined : it.way, lit: true });
     b.dataset.key = it.key;
     return b;
 }
@@ -318,7 +323,12 @@ function costSay(c) {
 export function pairAfter(m, list) {
     if (!m)
         return list;
+    const many = new Set(list.filter((a) => a.same).map((a) => a.same));
+    if (many.size)
+        m.items = m.items.filter((x) => !many.has(x.n));
     return list.filter((a) => {
+        if (a.same)
+            return true;
         if (m.on.some((x) => !x.ask && x.n === a.n))
             return false;
         const i = m.items.findIndex((x) => x.n === a.n);

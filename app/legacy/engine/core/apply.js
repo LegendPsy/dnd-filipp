@@ -77,7 +77,7 @@ function rollFree(c, cmd) {
     c.out.roll = e.id;
 }
 function reroll(c, cmd) {
-    var _a, _b;
+    var _a, _b, _c, _d;
     const log = c.h.log || [];
     const e = log.find((x) => x.id === cmd.roll);
     if (!e)
@@ -134,6 +134,11 @@ function reroll(c, cmd) {
     else {
         const sum = e.dice.reduce((s, x) => s + (e.min && x.v < e.min ? e.min : x.v), 0);
         e.total = Math.max(0, sum + e.mod);
+    }
+    if (cmd.via !== 'insp' && ((_d = (_c = c.rules.acts.get(cmd.via)) === null || _c === void 0 ? void 0 : _c.a) === null || _d === void 0 ? void 0 : _d.ifOk)) {
+        e.back = [{ res: cmd.via, n: 1, by: cmd.via }];
+        if (e.ok === false)
+            act.dieBack(c, e);
     }
     c.emitRoll(e, true);
     c.out.roll = e.id;

@@ -192,7 +192,7 @@ export const ascendantDragon = {
         },
         {
             id: 'draconic-disciple', n: 'Ученик дракона', en: 'Draconic Disciple',
-            acts: [{ id: 'draconic-presence', n: 'Драконье присутствие', hook: 'reroll-fail', cost: 'reaction', when: 'fail-check', use: { n: 1, on: 'long' }, note: 'только Запугивание или Убеждение; использование тратится, только если провал стал успехом' }],
+            acts: [{ id: 'draconic-presence', n: 'Драконье присутствие', hook: 'reroll-fail', cost: 'reaction', when: 'fail-check', ifOk: true, use: { n: 1, on: 'long' }, note: 'только Запугивание или Убеждение; использование тратится, только если провал стал успехом' }],
             choose: [{ id: 'tongue-of-dragons', n: 'Язык драконов', from: { langs: 'any' }, count: 1 }],
             note: 'Драконий удар: урон безоружным ударом можно сменить на кислоту, холод, огонь, электричество или яд',
         },

@@ -1001,8 +1001,8 @@ function act(r, path, a, ctx) {
         costs(r, path + '.payAlt', a.payAlt, ctx);
     if (a.use !== undefined)
         uses(r, path + '.use', a.use, ctx);
-    if (a.ifOk !== undefined && !(a.ifOk === true && a.hook === 'add-to-roll' && a.pay))
-        r.add(path + '.ifOk', "только true, при hook 'add-to-roll' и pay");
+    if (a.ifOk !== undefined && !(a.ifOk === true && ((a.hook === 'add-to-roll' && a.pay) || (a.hook === 'reroll-fail' && a.use))))
+        r.add(path + '.ifOk', "только true, при hook 'add-to-roll' с pay или 'reroll-fail' с use");
     if (a.ride !== undefined && !(a.ride === true && a.dmg && a.eff))
         r.add(path + '.ride', 'только true, вместе с dmg и eff');
     if (a.needs !== undefined) {

@@ -2,7 +2,7 @@
 // Исходник: engine/core/offers.js
 import * as D from '../format/dict.js';
 import { Ctx, Refuse } from './ctx.js';
-import { cast, use, anyRollOk } from './actions.js';
+import { foeSides, cast, use, anyRollOk } from './actions.js';
 import { lessAlone } from './life.js';
 import { rulesOf } from './apply.js';
 import { whenFits, guessed, triggersOf, rowCtx, fitIf, condsText, foeMods, throwRow } from './when.js';
@@ -26,7 +26,7 @@ export const AFTER_ROLL = new Set(['add-to-roll', 'lucky', 'roll-pass', 'roll-tw
 const OWN_ATTACK = (t) => t === 'my-hit' || t === 'attack' || t === 'miss';
 export const AFTER_ROLLED = (t) => t === 'my-dmg' || t === 'my-heal';
 export function offers(hero, ev, rulesIn) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m;
     const rules = rulesOf(rulesIn);
     const base = new Ctx(hero, rules, { src: () => 0 });
     const sh = base.sheet();
@@ -185,7 +185,8 @@ export function offers(hero, ev, rulesIn) {
     }
     if ((evRoll === null || evRoll === void 0 ? void 0 : evRoll.back) && (ev.t === 'miss' || ev.t === 'fail-check')) {
         const n = nameOf(evRoll.back[0].by);
-        list.push({ id: 'die-back', kind: 'back', n: 'Не помогло: вернуть кость', cost: 'free', can: true, ...(ev.t === 'miss' ? { auto: true } : {}), note: `«${n}»: кость тратится, только если бросок удался`, cmd: { t: 'die.back', roll: evRoll.id } });
+        const what = evRoll.back[0].res === evRoll.back[0].by ? 'использование' : 'кость';
+        list.push({ id: 'die-back', kind: 'back', n: `Не помогло: вернуть ${what}`, cost: 'free', can: true, ...(ev.t === 'miss' ? { auto: true } : {}), note: `«${n}»: ${what} тратится, только если бросок удался`, cmd: { t: 'die.back', roll: evRoll.id } });
     }
     const spellSeen = new Set();
     for (const s of castRec || after || sumRoll ? [] : sh.spells) {
@@ -221,6 +222,15 @@ export function offers(hero, ev, rulesIn) {
         const by = (_l = (_k = rules.acts.get(list[i].id)) === null || _k === void 0 ? void 0 : _k.a) === null || _l === void 0 ? void 0 : _l.needs;
         if (by && !list.some((x) => x.id === by && x.can))
             list.splice(i, 1);
+    }
+    if ((evRoll === null || evRoll === void 0 ? void 0 : evRoll.kind) === 'attack' && evRoll.fumble && (ev.t === 'attack' || ev.t === 'miss')) {
+        for (let i = list.length - 1; i >= 0; i--) {
+            const o = list[i];
+            const raw = o.kind === 'act' ? (_m = rules.acts.get(o.id)) === null || _m === void 0 ? void 0 : _m.a : undefined;
+            const adds = o.kind === 'spend' || (raw === null || raw === void 0 ? void 0 : raw.hook) === 'add-to-roll' || (ev.t === 'attack' && (raw === null || raw === void 0 ? void 0 : raw.hook) !== 'lucky');
+            if (adds && !o.auto)
+                list.splice(i, 1);
+        }
     }
     const rank = (o) => (!o.can ? 2 : o.auto ? 1 : 0);
     list.sort((a, b) => rank(a) - rank(b));
@@ -478,4 +488,9 @@ export function selfCare(hero, kind, rulesIn) {
         list.push(o);
     }
     return list;
+}
+export function foeSaid(hero, rules, row, foe) {
+    if (!foe || !row || !foesOf(hero.state).some((x) => x.id === foe))
+        return [];
+    return foeSides(new Ctx(structuredClone(hero), rules, { src: () => 0 }), row, foe).advBy;
 }
