@@ -126,7 +126,7 @@ export function petSwitch(ctx, x, redo) {
 /** Левая шторка дрейка: его спасброски и проверки. @param {any} ctx @param {HTMLElement} box @param {any} x @param {() => void} redo */
 export function petRolls(ctx, box, x, redo) {
   const b = el('div', 'drake-rolls');
-  if (ctx.ui.petNote) b.append(el('p', 'ft-note', ctx.ui.petNote));
+  if (ctx.ui.petNote) b.append(el('p', 'ft-note sm-note', ctx.ui.petNote));
   rollPart(ctx, b, x, { adv: ctx.ui.petAdv || 0, again: (/** @type {string} */ note, /** @type {any} */ more) => { ctx.ui.petNote = note; ctx.ui.petAdv = more?.adv ?? 0; redo(); } });
   box.append(b);
 }
