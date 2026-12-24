@@ -79,6 +79,7 @@ test('бонусное действие не спрятано в пассивн�
 });
 
 test('числа по книге с исправлениями', () => {
+  for (const id of ['lion', 'panther', 'tiger']) assert.equal(place(id, `${id}-claw`)[1].n, 'Коготь');
   assert.deepEqual(cr('black-bear').actions.filter((/** @type {any} */ a) => a.atk).map((/** @type {any} */ a) => a.hit), [4, 4]);
   assert.equal(cr('crocodile').speed.swim, 30);
   assert.deepEqual(cr('giant-wasp').speed, { walk: 10, fly: 50 });
