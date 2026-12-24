@@ -10,7 +10,7 @@ import { startServer } from '../helpers/server.js';
 import { launch, watchErrors, waitReady, openTab } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 import { SORC5 } from '../../samples/sorc5.js';
-import { psiHero, elementHero, phantomHero, astralHero, foeHero } from '../helpers/feature-heroes.js';
+import { psiHero, elementHero, phantomHero, astralHero, foeHero, rageHero, echoHero, wardHero, drakeHero } from '../helpers/feature-heroes.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
@@ -122,7 +122,7 @@ for (const tab of ['char', 'fight', 'bag', 'gear']) {
   });
 }
 
-test('окна псионики, стихий, безделушек, астрального тела, врагов и земель: касание кнопок не добавляет новых', async () => {
+test('окна псионики, стихий, безделушек, астрального тела, врагов и земель, Ярости, эха, защиты, дрейка: касание кнопок не добавляет новых', async () => {
   /** @type {[any, string[], number, string?][]} */
   const windows = [
     [psiHero(), ['.ps-bar'], 7],
@@ -134,6 +134,11 @@ test('окна псионики, стихий, безделушек, астра�
     [astralHero(), ['.ps-bar'], 4],
     [astralHero(20), ['.ps-bar'], 5],
     [foeHero(), ['.p2-st[data-res="foes"]'], 4, 'char'],
+    [rageHero(), ['button:has-text("Начать бой")', '.ft-card[data-act="rage"]', '.use-btn', '[data-gem="turn"]'], 4],
+    [echoHero(20), ['.ft-card[data-act="manifest-echo"]', '.use-btn', '.vit-hp'], 2],
+    [wardHero(), ['.ward-seal'], 10],
+    [wardHero(), ['.ward-seal', '.drawer button:has-text("укрыть его")'], 2],
+    [drakeHero(), ['.mode-sw-b[data-mode="fire"]', '.use-btn', '.sm2-head .ch-who'], 2, 'summon'],
   ];
   for (const [hero, steps, least, tab = 'fight'] of windows) {
     const { ctx, page, errors } = await open(tab, hero);
