@@ -124,6 +124,8 @@ test('Всплеск мощи: всплеск тратится, половина
   const h = at('war-magic', 'wizard', 6);
   h.state.book = { wizard: ['fireball'] };
   h.state.prep = { wizard: ['fireball'] };
+  // всплески копят: в записи накопленное лежит с минусом
+  h.state.res = { ...(h.state.res || {}), 'power-surge': -2 };
   const base = all(h, [{ t: 'fight.start' }, { t: 'foe.add', count: 1, hp: 60, ac: 12 }, { t: 'turn.start' }]);
   // 8к6 по 3 = 24
   const cast = run(base, { t: 'cast', spell: 'fireball', slot: 3, opts: { foes: ['f1'], saves: { f1: 'fail' } } }, 2);
@@ -133,7 +135,7 @@ test('Всплеск мощи: всплеск тратится, половина
   // волшебник 6: +3 силового поля
   assert.equal(r.out.after.extra, 3);
   assert.deepEqual(hp(r.hero), [33]);
-  assert.equal(r.hero.state.res['power-surge'], 1);
+  assert.equal(r.hero.state.res['power-surge'], -1);
   const again = find(offers(r.hero, ev, rules), 'power-surge');
   assert.equal(again.no.code, 'once');
   ok(r.hero);

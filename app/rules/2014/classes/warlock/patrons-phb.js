@@ -22,7 +22,7 @@ export const archfey = {
     {
       // реакцией на урон: невидимы и телепорт до 60 футов; невидимость до начала следующего хода или до атаки или заклинания
       id: 'misty-escape', n: 'Туманный побег', en: 'Misty Escape',
-      acts: [{ id: 'misty-escape', n: 'Туманный побег', cost: 'reaction', when: 'damage', use: SHORT, eff: { id: 'misty-escape', dur: 'special', end: 'turn-start', cond: ['invisible'] }, note: 'телепорт до 60 футов в свободное видимое место; невидимость кончается и от вашей атаки или заклинания' }],
+      acts: [{ id: 'misty-escape', n: 'Туманный побег', cost: 'reaction', when: 'damage', use: SHORT, eff: { id: 'misty-escape', dur: 'special', end: ['turn-start', 'attack', 'cast'], cond: ['invisible'] }, tags: ['teleport'], note: 'телепорт до 60 футов в свободное видимое место; невидимость кончается и от вашей атаки или заклинания' }],
     },
     {
       // иммунитет к очарованию; реакцией на попытку очаровать — спасбросок Мудрости, провал: очарован вами минуту или пока не получит урон

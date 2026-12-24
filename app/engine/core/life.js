@@ -79,6 +79,9 @@ export function bodyResOff(c, id) {
 export function concCheck(c, dmg, cmd) {
   const st = c.st;
   if (!st.conc || dmg <= 0) return;
+  // «урон не прерывает концентрацию на таком заклинании» (Фокусированный вызов, Хватающие щупальца)
+  const sp = c.rules.spells.get(st.conc.id);
+  if (sp && c.sheet().changes.get('conc.keep', { spell: true, spellId: sp.id, school: sp.school }, c.sheet().hpOk).length) return;
   concRoll(c, Math.max(10, Math.floor(dmg / 2)), cmd);
 }
 
@@ -745,7 +748,7 @@ export function stand(c) {
 }
 
 /** Ступень истощения стала n (0 – play.exhaustion.max): на ступени death — смерть. @param {Ctx} c @param {number} to */
-function exhTo(c, to) {
+export function exhTo(c, to) {
   const st = c.st;
   const ex = c.rules.play.exhaustion;
   const n = Math.max(0, Math.min(ex.max, to));

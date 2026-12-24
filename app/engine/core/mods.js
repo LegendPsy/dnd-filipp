@@ -15,7 +15,7 @@ import { evaluate } from '../format/formula.js';
 import { modRule } from '../format/check.js';
 
 /** Слова условий, которые зависят от конкретного броска. */
-export const ROLL_WORDS = new Set(['weapon', 'atk', 'ab', 'spell', 'cls', 'lvl', 'cantrip', 'school', 'type', 'prof', 'has', 'time', 'pay', 'with']);
+export const ROLL_WORDS = new Set(['weapon', 'atk', 'ab', 'spell', 'cls', 'lvl', 'cantrip', 'school', 'type', 'prof', 'has', 'time', 'pay', 'with', 'magic']);
 /** Слова условий, которые ядро знает о герое прямо сейчас. */
 export const STATE_WORDS = new Set(['armor', 'shield', 'wield', 'form', 'conc', 'hp', 'cond', 'act', 'mode', 'turn', 'see']);
 
@@ -124,6 +124,7 @@ export function parseToken(raw) {
  * @property {Record<string,string>} modes
  * @property {string|undefined} turn  own | other | не знаем
  * @property {Set<string>} [see]     состояния, источник которых в поле зрения
+ * @property {Set<string>} [own]     умения и варианты героя (own:pact-of-the-blade)
  * @property {Set<string>} [race]    раса героя и раса-разновидность (dwarf, dwarf-mark-of-warding)
  */
 
@@ -153,6 +154,7 @@ export function stateToken(t, s) {
       break;
     case 'turn': ok = s.turn === undefined ? undefined : t.vals.includes(s.turn); break;
     case 'see': ok = t.vals.some((v) => !!s.see?.has(v)); break;
+    case 'own': ok = t.vals.some((v) => !!s.own?.has(v)); break;
     case 'race': ok = s.race ? t.vals.some((v) => !!s.race?.has(v)) : undefined; break;
     default: return undefined;
   }
@@ -174,6 +176,7 @@ export function stateToken(t, s) {
  * @property {boolean} [prof]
  * @property {Set<string>} [has]      что есть у заклинания: save, atk, dmg …
  * @property {string} [time]
+ * @property {boolean} [magic]        атака волшебным оружием
  * @property {boolean} [alt]          оплачено другим способом
  * @property {string} [uid]           какое оружие из сумки: эффект на одном оружии (eff.weapon)
  * @property {string} [with]          чем атака: id вещи из сумки (with:<id> — «этой вещью»: удар посохом с зарядом)
@@ -204,6 +207,7 @@ export function rollToken(t, c) {
     case 'has': ok = !!c.has && t.vals.some((v) => c.has?.has(v)); break;
     case 'time': ok = !!c.time && t.vals.includes(c.time); break;
     case 'pay': ok = !!c.alt; break;
+    case 'magic': ok = !!c.magic; break;
     case 'with': ok = (!!c.with && t.vals.includes(c.with)) || (!!c.base && t.vals.includes(c.base)); break;
   }
   return t.neg ? !ok : ok;

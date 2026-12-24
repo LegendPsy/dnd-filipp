@@ -89,7 +89,7 @@ export {};
  * @property {{heal?:Num, hook?:string}} [turn]  что случается в начале каждого вашего хода, пока идёт
  * @property {{tag:string, n:Num}} [cap]  одновременно не больше n эффектов со словом tag в tags (вливания изобретателя):
  *                              новый сверх предела снимает самый старый
- * @property {{move?:Time, end?:'down'}} [foe]  эффект лежит на одной цели боя (Сглаз, Клятва вражды): move — когда у цели 0 хитов,
+ * @property {{move?:Time, at?:number, end?:'down'}} [foe]  эффект лежит на одной цели боя (Сглаз, Клятва вражды): move — когда у цели 0 хитов,
  *                              метку переносят этой ценой хода; end 'down' — кончается, когда у цели 0 хитов (тред Б3)
  * @property {Record<string, Dur>} [durUp]  длительность от круга ячейки: {3: '8 h', 5: '24 h'} — с 3 круга 8 часов, с 5 — сутки
  * @property {true} [stay]       у эффекта с действием next (кары): после срабатывания эффект остаётся до конца заклинания
@@ -224,7 +224,9 @@ export {};
  * @property {Id} [cls]          считается заклинанием этого класса
  * @property {string} [ab]       базовая характеристика (для innate)
  * @property {number} [slot]     каким кругом
- * @property {{n:Num, on:Recharge|Recharge[]}} [use]
+ * @property {{n:Num, on:Recharge|Recharge[], cast?:string}} [use]  cast — возвращает и такое заклинание
+ * @property {string} [turnOnce] раз в ход; одно имя у нескольких умений — общий счёт (Магическая встряска: урон или лечение)
+ * @property {number} [exh]     столько ступеней истощения стоит само умение
  * @property {Cost[]} [payAlt]   другой способ наложить (единицы чародейства)
  * @property {{schools?:string[], lists?:Id[]}} [swap]   можно заменять при новом уровне класса:
  *   LevelEntry.swap {c: id умения, out, in}; новое того же круга, из этих школ и списков

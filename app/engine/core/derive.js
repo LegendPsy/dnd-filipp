@@ -314,6 +314,7 @@ export function derive(hero, rulesIn, opt = {}) {
     // чей ход: экран может сказать явно; иначе — из боя героя (state.turn.me)
     turn: opt.turn ?? (st.turn ? (st.turn.me ? 'own' : 'other') : undefined),
     see,
+    own: new Set(owned.map((/** @type {any} */ o) => o.f.id)),
     race: new Set([b.race, b.sub ? `${b.race}-${b.sub}` : ''].filter(Boolean)),
   };
 
@@ -1125,8 +1126,9 @@ export function derive(hero, rulesIn, opt = {}) {
     let abv = mod[ab];
     // умение «вместо Силы — своя характеристика» (Дубинка друида): только рукопашное
     // «только этим оружием» (with:club|quarterstaff): Дубинка друида — лишь дубинке и боевому посоху
+    const magic = !!x.rec?.magic || (local.get(x.it.uid) || []).some((e) => e.k === 'atk.magic') || !!flag('atk.magic', { uid: x.it.uid, with: x.it.id ?? x.it.base });
     /** @type {RollCtx} */
-    const mine = { uid: x.it.uid, with: x.it.id ?? x.it.base, ...(baseOf(x) !== undefined ? { base: baseOf(x) } : {}) };
+    const mine = { uid: x.it.uid, magic, weapon: props, with: x.it.id ?? x.it.base, ...(baseOf(x) !== undefined ? { base: baseOf(x) } : {}) };
     if (range === 'melee') {
       for (const e of bag.get('weapon.ab', mine, hpOk)) {
         const v = val(e);
@@ -1146,7 +1148,7 @@ export function derive(hero, rulesIn, opt = {}) {
     const atkSet = new Set(['weapon', range]);
     /** @type {RollCtx} */
     // with — чем бьют (id вещи и основа): «+2 к урону длинным и коротким луком», эффект «Языка пламени» только этим мечом
-    const ctx = { uid: x.it.uid, atk: atkSet, weapon: props, ab: ab === 'spell' ? undefined : ab, prof, type: [wp.t], with: x.it.id ?? x.it.base, ...(baseOf(x) !== undefined ? { base: baseOf(x) } : {}) };
+    const ctx = { uid: x.it.uid, atk: atkSet, weapon: props, ab: ab === 'spell' ? undefined : ab, prof, magic, type: [wp.t], with: x.it.id ?? x.it.base, ...(baseOf(x) !== undefined ? { base: baseOf(x) } : {}) };
     const loc = local.get(x.it.uid) || [];
     /** @param {string} k */
     const plus = (k) => [k, ...['all', 'weapon', range, `${range}-weapon`].map((t) => `${k}.${t}`)];

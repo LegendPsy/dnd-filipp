@@ -6,6 +6,7 @@
 // Экран ничего не считает: урон по цели, сопротивления, что подходит союзнику — решает ядро (foes.js, allies.js, offers.js).
 // Живой связи с сопартийцами пока нет: союзников записывают руками; формат записи под неё уже заложен (allies.js).
 
+import { moveCost } from '../../core/foes.js';
 import { CONDITIONS, DAMAGE, CREATURE_TYPES } from '../../format/dict.js';
 import { allyOffersOf, hitPlan, moments } from '../../core/offers.js';
 import { allyView } from '../../core/allies.js';
@@ -99,7 +100,7 @@ function marksOn(ctx, foe) {
   // своя метка (Сглаз) и эффект, от которого цель не спаслась (Порча, Удержание личности)
   return (ctx.hero.state?.act || []).filter((/** @type {any} */ a) => a.opts?.foe === foe || (a.opts?.foes || []).includes(foe)).map((/** @type {any} */ a) => {
     const rec = a.src === 'spell' ? ctx.rules.spells.get(a.id) : ctx.rules.acts.get(a.id)?.a;
-    return { a, n: rec?.n || a.id, move: rec?.eff?.foe?.move };
+    return { a, n: rec?.n || a.id, move: moveCost(ctx.sheet, rec?.eff) };
   });
 }
 

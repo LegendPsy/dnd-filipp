@@ -216,10 +216,10 @@ test('Артиллерист: пушка раз до отдыха (или за �
   assert.equal(r9.events.filter((/** @type {any} */ e) => e.t === 'roll' && e.kind === 'dmg').at(-1).total, 24);
 });
 
-test('Боевой кузнец: воинское оружие, Интеллект волшебным оружием — подсказкой; Магический разряд 2к6 → 4к6, Интеллект раз', () => {
+test('Боевой кузнец: воинское оружие, Интеллект волшебным оружием; Магический разряд 2к6 → 4к6, Интеллект раз', () => {
   const { sh } = at('battle-smith', 3);
   assert.ok(sh.prof.weapons.includes('martial'));
-  assert.ok(sh.hints.some((/** @type {any} */ h) => h.k === 'weapon.ab' && /item:magic/.test(h.if)));
+  assert.ok(!sh.hints.some((/** @type {any} */ h) => h.k === 'weapon.ab'), 'волшебное оружие ядро узнаёт само: subclass-rules.test.js');
   const nine = at('battle-smith', 9);
   assert.equal(nine.sh.res['arcane-jolt'].max, Math.max(1, nine.sh.mod.int));
   const r = run(nine.hero, [{ t: 'use', act: 'arcane-jolt-harm' }], [6, 6]);

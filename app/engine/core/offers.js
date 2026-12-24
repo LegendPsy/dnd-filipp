@@ -177,6 +177,8 @@ export function offers(hero, ev, rulesIn) {
     // кость к уже сделанному броску (Направляемый удар, Любимчик богов): к броску события
     // и другие «после броска»: ещё к20 (Везунчик), провал стал успехом, к20 считается 20
     if (AFTER_ROLL.has(raw.hook) && ev.roll) opts.roll = ev.roll;
+    // круг наложенного прорицания: ячейка возвращается ниже него
+    if (raw.hook === 'divination-slot' && castRec) opts.lvl = Math.max(castRec.lvl, ev.slot ?? 0);
     // после броска урона или лечения: броски события, заклинание и круг — умению (какой бросок менять, решает его код)
     if (after) Object.assign(opts, afterOpts(raw, ev, rolled));
     const paySlot = (raw.pay || []).find((/** @type {any} */ p) => p.slot !== undefined);

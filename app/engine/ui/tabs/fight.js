@@ -5,6 +5,7 @@
 // Экран ничего не считает: ядро решает, можно ли, сколько стоит и что сделать (no.n, no.go, need), а после события
 // говорит, что можно сейчас (offers): Щит после «по вам попали», Адское возмездие после урона, кары после попадания.
 
+import { moveCost } from '../../core/foes.js';
 import { rollMeaning } from '../roll-meaning.js';
 import { explainTap } from '../roll-explain.js';
 import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES, GIFTS, ABILITIES, TRIGGERS } from '../../format/dict.js';
@@ -982,7 +983,7 @@ function marksOn(ctx, foe) {
   return (ctx.hero.state?.act || []).filter((/** @type {any} */ a) => a.opts?.foe === foe).map((/** @type {any} */ a) => {
     const rec = a.src === 'spell' ? ctx.rules.spells.get(a.id) : ctx.rules.acts.get(a.id)?.a;
     const eff = rec?.eff;
-    return { a, n: rec?.n || a.id, move: eff?.foe?.move, spent: a.opts?.spent };
+    return { a, n: rec?.n || a.id, move: moveCost(ctx.sheet, eff), spent: a.opts?.spent };
   });
 }
 

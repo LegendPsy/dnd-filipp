@@ -69,8 +69,15 @@ export function recharge(c, when) {
     const used = st.res[r.id] || 0;
     // запас, который копят (r.gain): «если не осталось ни одной, после отдыха появляется одна» (Друг смерти)
     if (r.gain) {
-      const n = when.includes('long') && r.left <= 0 ? Math.min(r.max, r.back?.['long-empty'] ?? 0) : 0;
-      if (n > 0) {
+      const empty = r.left <= 0;
+      let n = when.includes('long') && empty ? Math.min(r.max, r.back?.['long-empty'] ?? 0) : 0;
+      // «после короткого отдыха, если пусто» и «после продолжительного ровно столько» (Магические всплески)
+      if (when.includes('short') && empty) n = Math.max(n, Math.min(r.max, r.back?.['short-empty'] ?? 0));
+      const set = when.includes('long') ? r.back?.['long-set'] : undefined;
+      if (set !== undefined) {
+        st.res[r.id] = -Math.min(r.max, set);
+        if (r.left < set) c.emit('res.gain', { res: r.id, n: set - r.left });
+      } else if (n > 0) {
         st.res[r.id] = -n;
         c.emit('res.gain', { res: r.id, n });
       }
