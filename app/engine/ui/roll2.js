@@ -625,13 +625,13 @@ export function mountRoll2(app, opts = {}) {
   // Как в старом листе Филиппа (Алексей 2026-12-24: «там работает более интуитивно»): игрок видит, что выпало, нажимает
   // сами кубики, выбранные золотятся, кнопка говорит, сколько полетит заново. Числа остальных не меняются.
 
-  /** Кубики, которые можно выбрать: кости урона самого заклинания по порядку, как их считает ядро (empower). @param {string} of */
-  const ownDice = (of) => curRolls.flatMap((e, ri) => (e.kind === 'dmg' && e.of === of ? e.dice.map((/** @type {any} */ d, /** @type {number} */ di) => ({ ri, di, v: d.v, sides: d.d, die: curGroups[ri]?.[di] })) : []));
+  /** Кубики, которые можно выбрать: кости урона самого заклинания по порядку, как их считает ядро (empower); of нет — любая кость урона (вдохновение). @param {string} [of] */
+  const ownDice = (of) => curRolls.flatMap((e, ri) => (e.kind === 'dmg' && (of === undefined || e.of === of) ? e.dice.map((/** @type {any} */ d, /** @type {number} */ di) => ({ ri, di, v: d.v, sides: d.d, die: curGroups[ri]?.[di] })) : []));
 
   /** Невидимые кнопки ровно над кубиками на стекле: пока есть чем перебросить. */
   function drawTaps() {
     field.querySelector('.r2-taps')?.remove();
-    const it = landed && !moved ? model?.items?.find((/** @type {any} */ x) => x.pick) : null;
+    const it = landed && !moved ? picking?.it || model?.items?.find((/** @type {any} */ x) => x.pick) : null;
     if (!it || !t3) return;
     const c = cv.getBoundingClientRect();
     const f = field.getBoundingClientRect();
@@ -659,6 +659,8 @@ export function mountRoll2(app, opts = {}) {
   /** Открылся шаг выбора. @param {any} it @param {HTMLButtonElement} go */
   function pickOn(it, go) {
     picking = { it, chosen: new Set(), go };
+    // у другого умения и кубики могут быть другие
+    drawTaps();
     pickSay();
   }
 
@@ -702,7 +704,7 @@ export function mountRoll2(app, opts = {}) {
     const redice = [...chosen].sort((a, b) => a - b);
     const own = ownDice(it.pick.of);
     again3 = new Set(redice.map((n) => `${own[n].ri}:${own[n].di}`));
-    const no = applyNow({ add: { ...it, patch: { ...it.patch, redice } } });
+    const no = applyNow(it.key === 'insp-die' ? { die: own[redice[0]] } : { add: { ...it, patch: { ...it.patch, redice } } });
     again3 = null;
     return no;
   }
