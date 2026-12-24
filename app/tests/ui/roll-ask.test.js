@@ -35,6 +35,7 @@ const result = (page) => page.locator('.r2-res').innerText();
 async function open(roll, o = {}) {
   const ctx = await browser.newContext({ ...SE.options, hasTouch: true });
   await ctx.addInitScript(() => {
+    /** @type {any} */ (globalThis).RAYS_TOGETHER = true;
     let k = 0;
     const real = crypto.getRandomValues.bind(crypto);
     crypto.getRandomValues = (/** @type {any} */ a) => {
@@ -73,7 +74,7 @@ const readable = (page) => page.evaluate(() => {
   for (let n = w.nextNode(); n; n = w.nextNode()) {
     const e = n.parentElement;
     const t = (n.textContent || '').replace(/\s+/g, ' ').trim();
-    if (!t || !e || e.closest('script, style')) continue;
+    if (!t || !e || e.closest('script, style, .r2-track')) continue;
     const r = e.getBoundingClientRect();
     if (r.width > 2 && r.height > 2 && r.right > 0 && r.left < innerWidth && seen(e)) out.push(t);
   }
@@ -118,8 +119,9 @@ for (const roll of /** @type {('auto'|'self')[]} */ (['auto', 'self'])) {
     assert.equal(await page.locator('.r2-dock .ft-ray .mode-sw-b.is-on').count(), 0, 'заранее не отмечено ничего');
     assert.deepEqual(await foot(page), ['Попали все', 'Все мимо']);
     for (const [k, hit] of [[1, 1], [2, 0], [3, 1]]) await page.locator(`.r2-dock [data-ray="${k}"] [data-hit="${hit}"]`).click();
-    await rolls(page, roll, 'урон', () => press(page, 'лучей разом'));
+    await rolls(page, roll, 'урон', () => press(page, 'Бросить урон'));
     assert.match(await result(page), /Назовите урон мастеру/);
+    assert.match(await page.locator('.r2-dock .ray-sum').innerText(), /Луч 2\s*мимо/);
     assert.match(await page.locator('.r2-field').innerText(), /Луч 1[\s\S]*Луч 3/);
     // мастер попросил к20: выпала 1 — тут же к100 по таблице
     await feed(page, [0, 41]);

@@ -106,14 +106,15 @@ test('окно броска: «Можно ещё» — Проблеск +5 пе�
 });
 
 // Алексей 2026-12-24 (снимок «Палящего луча»): три одинаковых «Везунчика после броска» и ещё один «заранее» — не понять,
-// какой к какому лучу. Теперь у каждого луча своя плитка с его номером и числом, а общей рядом нет.
-test('окно броска: Везунчик к трём лучам — у каждого номер и число луча; очко к одному лучу второй раз не предлагается', async () => {
+// какой к какому лучу. Теперь лучи, брошенные вместе, показывают умения только того луча, которого коснулись.
+test('окно броска: Везунчик к трём лучам — виден у выбранного луча; очко к одному лучу второй раз не предлагается', async () => {
   const h = /** @type {any} */ (structuredClone(SORC5));
   h.build.lv[3].picks.asi = { feat: 'lucky' };
   const ctx = await browser.newContext({ ...PHONES[0].options, hasTouch: true });
   await ctx.addInitScript((x) => {
     const w = /** @type {any} */ (globalThis);
     w.APP_STAND_HERO = x;
+    w.RAYS_TOGETHER = true;
     let k = 0;
     const real = crypto.getRandomValues.bind(crypto);
     crypto.getRandomValues = (/** @type {any} */ a) => {
@@ -130,20 +131,22 @@ test('окно броска: Везунчик к трём лучам — у ка
   await page.locator('.drawer .ft-flow .use-btn').click();
   await page.locator('.slot-tile[data-lvl="2"]').click();
   const lucky = page.locator('.r2-zone .tb-item', { hasText: 'Везунчик' });
-  await lucky.nth(2).waitFor({ timeout: 30000 });
-  const words = async () => (await lucky.allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim());
-  const rays = await page.locator('.ft-ray-t b').allInnerTexts();
-  const was = await words();
-  assert.equal(was.length, 3, was.join(' | '));
-  was.forEach((t, i) => assert.ok(t.includes(rays[i].toLowerCase()), `${t} — ${rays[i]}`));
-  await lucky.nth(1).click();
+  const ray = (/** @type {number} */ i) => page.locator('.r2-row .r2-row-t').nth(i).click();
+  await page.locator('.r2-foot .r2-btn', { hasText: 'Попали все' }).waitFor({ timeout: 30000 });
+  assert.equal(await lucky.count(), 0, 'луч не выбран');
+  await ray(1);
+  assert.equal(await lucky.count(), 1);
+  assert.match(await page.locator('.r2-zone .ray-say').innerText(), /^Луч 2: выпало \d+$/);
+  await lucky.click();
   await page.locator('.tb-apply').click();
   await page.waitForFunction(() => /** @type {any} */ (globalThis).APP_SHEET.journal.hero.state.res?.['luck-points'] === 1);
-  await lucky.nth(1).waitFor({ timeout: 30000 });
-  await page.waitForTimeout(1500);
-  const now = await words();
-  assert.equal(now.length, 2, now.join(' | '));
-  assert.ok(!now.some((t) => /луч 2/.test(t)), now.join(' | '));
+  await page.waitForFunction(() => !/** @type {any} */ (globalThis).APP_TRAY.busy && document.querySelector('.r2-res.is-shown'), null, { timeout: 30000 });
+  await page.waitForTimeout(500);
+  for (const [k, left] of [[0, 1], [1, 0], [2, 1]]) {
+    await ray(k);
+    assert.equal(await lucky.count(), left, `луч ${k + 1}`);
+    await ray(k);
+  }
   assert.deepEqual(errors, []);
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
   await ctx.close();

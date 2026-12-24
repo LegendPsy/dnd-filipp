@@ -17,6 +17,7 @@ import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
 import { launch, watchErrors, waitReady, openTab } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
+import { FIXTURE } from '../../stand/sheet/fixture.js';
 import { NOTICE } from '../helpers/notice.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
@@ -87,11 +88,16 @@ async function allClosed(page) {
 const spent2 = (page) => page.locator('.ft-slotbar .tk-slot >> nth=1 >> .pip.is-spent').count();
 
 /**
- * Страница листа в версии 2.0. @param {{hero?: string, roll?: 'auto'|'self', phone?: any, dice?: 'mid'|'crit'}} [o]
+ * Страница листа в версии 2.0. @param {{hero?: string, roll?: 'auto'|'self', phone?: any, dice?: 'mid'|'crit', insp?: boolean}} [o] insp — у героя есть вдохновение
  */
 async function open(o = {}) {
   const ctx = await browser.newContext({ ...(o.phone || SE).options, hasTouch: true });
   if (o.dice) await fixDice(ctx, o.dice);
+  if (o.insp) {
+    const h = /** @type {any} */ (structuredClone(FIXTURE.hero));
+    h.state.insp = 1;
+    await ctx.addInitScript((x) => { /** @type {any} */ (globalThis).APP_STAND_HERO = x; }, h);
+  }
   const page = await ctx.newPage();
   const errors = watchErrors(page);
   await page.goto(`${server.appUrl}stand/sheet/?${o.hero ? `hero=${o.hero}&` : ''}tab=fight&roll=${o.roll || 'auto'}`);
@@ -101,9 +107,9 @@ async function open(o = {}) {
 
 /** «Палящий луч» ячейкой II круга: три луча. @param {import('playwright').Page} page @param {'all'|'one'} [way] */
 async function castRays(page, way = 'all') {
+  await page.evaluate((all) => { /** @type {any} */ (globalThis).RAYS_TOGETHER = all; }, way === 'all');
   const n = await lands(page);
   await page.locator('.ft-fields .ft-card[data-atk="scorching-ray"]').click();
-  if (way === 'one') await page.locator('.drawer .mode-sw-b[data-mode="one"]').click();
   await page.locator('.drawer .ft-flow .use-btn').click();
   await page.locator(`${NOTICE} .slot-tile[data-lvl="2"]`).click();
   await page.locator('.r2-layer.is-open.is-use').waitFor();
@@ -168,7 +174,7 @@ test('«Палящий луч»: от нажатия до урона одно о
   await tileOn.click();
   // порядок карточки один (каталог, ОК-1): плашки, текст, «Помеха | Преимущество», одна кнопка дела
   assert.equal(await page.locator('.drawer .use-btn').count(), 1);
-  assert.equal(await page.locator('.drawer [data-modes="adv"]').count(), 1, 'один ряд «Помеха | Преимущество»');
+  assert.equal(await page.locator('.drawer .mode-sw').count(), 0, 'слово мастера у каждого луча своё: ряд режима в окне броска');
   await page.locator('.drawer-close').click();
   await page.waitForSelector('.drawer-layer', { state: 'hidden' });
 
@@ -177,11 +183,12 @@ test('«Палящий луч»: от нажатия до урона одно о
   const top = page.locator('.r2-tile .ft-card[data-atk="scorching-ray"]');
   assert.equal(await top.locator('.ft-card-nm').innerText(), fightTile.n);
   assert.equal(await top.locator('.ft-card-h').innerText(), fightTile.h, 'подпись плитки та же, что на «Бое»');
-  assert.match(await page.locator('.r2-track').innerText(), /Попадание[\s\S]*Урон/);
-  assert.equal(await page.locator('.r2-track .st-node.is-now').innerText(), 'Попадание');
+  // дорожка лучей: у каждого свой кружок
+  assert.equal(await page.locator('.r2-track .st-node').count(), 3);
+  assert.match(await page.locator('.r2-track .st-node.is-now').first().innerText(), /1\s*атака/);
   // три луча; пока мастер не сказал, ни у одного ответа нет (Алексей 2026-12-23: «сразу отмечено мимо… никто не спрашивал»)
   assert.equal(await page.locator('.r2-row').count(), 3);
-  assert.deepEqual(await page.locator('.r2-dock .ft-ray').allInnerTexts().then((t) => t.map((x) => x.replace(/\s+/g, ' '))), ['Луч 1: 18 Попал Мимо', 'Луч 2: 19 Попал Мимо', 'Луч 3: 20 Попал Мимо']);
+  assert.deepEqual(await page.locator('.r2-dock .ft-ray').allInnerTexts().then((t) => t.map((x) => x.replace(/\s+/g, ' ').replace(/: \d+/, ''))), ['Луч 1 Попал Мимо', 'Луч 2 Попал Мимо', 'Луч 3 Попал Мимо']);
   assert.equal(await page.locator('.r2-dock .ft-ray .mode-sw-b.is-on').count(), 0, 'заранее ничего не отмечено');
   assert.match(await page.locator('.r2-dock').innerText(), /Что сказал мастер про каждый луч\?/);
   assert.deepEqual(await foot(page), ['Попали все', 'Все мимо']);
@@ -194,10 +201,10 @@ test('«Палящий луч»: от нажатия до урона одно о
   await say(page, 1, true);
   assert.deepEqual(await foot(page), ['Остальные попали', 'Остальные мимо']);
   await say(page, 2, false);
-  assert.deepEqual(await foot(page), ['Ответьте про луч 3']);
+  assert.deepEqual(await foot(page), ['Остальные попали', 'Остальные мимо']);
   await say(page, 3, true);
   assert.deepEqual(await page.locator('.r2-dock .ft-ray .mode-sw-b.is-on').allInnerTexts(), ['Попал', 'Мимо', 'Попал']);
-  assert.deepEqual(await foot(page), ['Урон 2 лучей разом', 'Урон по очереди']);
+  assert.deepEqual(await foot(page), ['Бросить урон 2 лучей']);
   await fits(page, 'лучи отмечены');
 
   // закрыть незаконченное молча нельзя
@@ -211,9 +218,10 @@ test('«Палящий луч»: от нажатия до урона одно о
 
   // урон в том же окне
   const n = await lands(page);
-  await page.locator('.r2-foot .r2-step', { hasText: 'Урон 2 лучей разом' }).click();
+  await page.locator('.r2-foot .r2-step', { hasText: 'Бросить урон 2 лучей' }).click();
   await landed(page, n);
-  assert.equal(await page.locator('.r2-track .st-node.is-done').count(), 2, 'оба шага пройдены');
+  assert.equal(await page.locator('.r2-track .st-node.is-done').count(), 3, 'все лучи пройдены');
+  assert.match(await page.locator('.r2-track .st-node').nth(1).innerText(), /мимо/);
   assert.equal(await page.locator('.r2-row').count(), 2, 'урон двух попавших лучей');
   assert.equal((await page.locator('.r2-total-l').innerText()).trim(), 'Всего');
   assert.deepEqual(await foot(page), ['Отменить всё', 'Готово'], 'в конце закрывает одна кнопка; рядом «Отменить всё» на случай, если нажали не то');
@@ -233,35 +241,26 @@ test('«Палящий луч»: от нажатия до урона одно о
 });
 
 test('усиление одного луча окно не закрывает и чужих кубиков не трогает; «Отменить всё» возвращает ячейку, кубики те же', async () => {
-  const { ctx, page, errors } = await open({ dice: 'mid' });
+  const { ctx, page, errors } = await open({ dice: 'mid', insp: true });
   await castRays(page);
   const first = await diceValues(page);
   assert.equal(first.length, 3);
   const rows = () => page.locator('.r2-row').allInnerTexts().then((t) => t.map((x) => x.replace(/\s+/g, ' ')));
   const was = await rows();
 
-  // «Поток хаоса» (преимущество на первый луч) к уже лежащим кубикам: докидывается один к20, остальные лежат как лежали
+  // вдохновение (правило мастера: переброс) ко второму лучу: летит один кубик, остальные лежат как лежали
   let n = await lands(page);
-  await page.locator('.r2-zone .tb-item', { hasText: 'Поток хаоса' }).click();
+  await page.locator('.r2-row .r2-row-t').nth(1).click();
+  await page.locator('.r2-zone .tb-item', { hasText: 'Вдохновение' }).click();
   await page.locator('.r2-zone .tb-apply').click();
   await landed(page, n);
   assert.equal(await page.locator('.r2-layer.is-open.is-use').count(), 1, 'окно применения на месте');
-  let d = await diceValues(page);
-  assert.equal(d.length, 4, 'докинут один кубик');
-  for (const v of first) assert.ok(d.includes(v), `кубик ${v} остался на столе`);
-  let now = await rows();
-  assert.equal(now[1], was[1], 'второй луч не изменился');
+  assert.equal((await diceValues(page)).length, 3, 'на столе три кубика');
+  const now = await rows();
+  assert.equal(now[0], was[0], 'первый луч не изменился');
   assert.equal(now[2], was[2], 'третий луч не изменился');
-  assert.match(now[0], new RegExp(`\\b${first[0]}\\b`), 'у первого луча его прежний кубик и новый');
+  assert.notEqual(now[1], was[1], 'у второго новое число');
   assert.equal(await page.locator('.r2-dock .ft-ray').count(), 3, 'ответы по лучам на месте');
-
-  // убрать усиление: всё как было
-  n = await lands(page);
-  await page.locator('.r2-zone .tb-item', { hasText: 'Поток хаоса' }).click();
-  await page.locator('.r2-zone .tb-apply').click();
-  await landed(page, n);
-  assert.deepEqual(await diceValues(page), first);
-  assert.deepEqual(await rows(), was);
 
   // «Отменить всё»: ячейка вернулась, окно и карточка ушли
   assert.equal(await spent2(page), 1);
@@ -275,11 +274,10 @@ test('усиление одного луча окно не закрывает и
   assert.deepEqual(await diceValues(page), [first[0]], 'первый луч лёг тем же числом');
   for (const k of [1, 2]) {
     n = await lands(page);
-    await page.locator('.r2-foot .r2-step', { hasText: `Бросить луч ${k + 1} из 3` }).click();
+    await page.locator('.r2-foot .r2-btn', { hasText: 'Мимо' }).click();
     await landed(page, n);
-    assert.deepEqual(await diceValues(page), [first[k]], `луч ${k + 1} лёг своим прежним числом`);
+    assert.ok(k === 1 || (await diceValues(page))[0] === first[k], `луч ${k + 1} лёг своим прежним числом`);
   }
-  assert.equal(await page.locator('.r2-dock .ft-ray').count(), 3);
   await fits(page, 'лучи по одному');
 
   // «Оборвать здесь»: потраченное не возвращается
@@ -425,9 +423,9 @@ test('окно применения помещается на всех теле�
     await fits(page, `${phone.file}, вопрос`);
     await page.locator('.r2-quit-stay').click();
     const n = await lands(page);
-    await page.locator('.r2-foot .r2-step', { hasText: 'Урон по очереди' }).click();
+    await page.locator('.r2-foot .r2-step', { hasText: 'Бросить урон 2 лучей' }).click();
     await landed(page, n);
-    await fits(page, `${phone.file}, урон первого луча`);
+    await fits(page, `${phone.file}, урон лучей`);
     assert.deepEqual(errors, [], phone.file);
     await ctx.close();
   }

@@ -213,11 +213,21 @@ test('окно броска: волшебник 20 — Мантия архима
   await ctx.close();
 });
 
-// Лучи и урон заклинаний в окне броска (Алексей 2026-12-20: лоток «не всё собирает из ядра»): Палящий луч «все сразу» — это
-// атаки заклинанием, к ним до броска то же, что к атаке оружием (Поток хаоса — первому лучу), а не «ничего не влияет».
-test('окно броска: Палящий луч все сразу — Поток хаоса до броска даёт первому лучу второй к20, лучи в шторке по журналу', async () => {
+// Лучи и урон заклинаний в окне броска (Алексей 2026-12-20: лоток «не всё собирает из ядра»): каждый луч — атака
+// заклинанием, к нему до броска то же, что к атаке оружием, а не «ничего не влияет». Лучи по одному с 2026-12-24.
+test('окно броска: Палящий луч — Поток хаоса до броска даёт лучу второй к20, следующий летит без него', async () => {
   const ph = /** @type {any} */ (PHONES.find((p) => /SE/.test(p.name)));
   const ctx = await browser.newContext({ ...ph.options, hasTouch: true });
+  // числа без 1 и 20: после броска всегда спрашивают «Попал / Мимо»
+  await ctx.addInitScript(() => {
+    let k = 0;
+    const real = crypto.getRandomValues.bind(crypto);
+    crypto.getRandomValues = (/** @type {any} */ a) => {
+      if (!(a instanceof Uint32Array) || a.length !== 1) return real(a);
+      a[0] = 5 + (k++ % 9);
+      return a;
+    };
+  });
   const page = await ctx.newPage();
   const errors = watchErrors(page);
   await page.goto(server.appUrl + 'stand/sheet/?tab=fight&roll=self');
@@ -225,24 +235,27 @@ test('окно броска: Палящий луч все сразу — Пот�
   await page.waitForTimeout(500);
   if (await page.isVisible('.ft-fields .ft-card[data-atk="scorching-ray"]')) await page.tap('.ft-fields .ft-card[data-atk="scorching-ray"]');
   else await tapInMagic(page, 'Палящий луч');
-  if (await page.isVisible('.drawer .mode-sw-b[data-mode="all"]')) await page.tap('.drawer .mode-sw-b[data-mode="all"]');
   await openUse(page, 'tap');
   await page.tap(`${NOTICE} .slot-tile[data-lvl="2"]`);
   await page.locator('.r2-layer.is-open').waitFor();
   await inHand(page);
   const live = () => page.evaluate(() => /** @type {any} */ (window).APP_TRAY.dice.filter((/** @type {any} */ d) => d.state !== 'out').length);
-  assert.equal(await live(), 3, 'три луча — три к20');
+  assert.equal(await live(), 1, 'один луч — один к20');
   assert.doesNotMatch(await page.locator('.r2-zone').innerText(), /ничего не влияет/);
   const item = page.locator('.tb-item[data-key="act:tides-of-chaos"]');
   assert.match(await item.innerText(), /Поток хаоса/);
   await item.click();
   await page.locator('.tb-apply').click();
-  await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY.dice.filter((/** @type {any} */ d) => d.state !== 'out').length === 4, null, { timeout: 5000 });
+  await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY.dice.filter((/** @type {any} */ d) => d.state !== 'out').length === 2, null, { timeout: 5000 });
   assert.match(await page.locator('.tb-item.is-on').innerText(), /применено/);
-  // заклинание наложено заново с Потоком хаоса: бросили — в окне снова три луча
-  await inHand(page, 4);
+  await inHand(page, 2);
   await throwDice(page);
-  assert.equal(await page.locator('.r2-row').count(), 3);
+  assert.match(await page.locator('.r2-sum').innerText(), /преимущество/);
+  // Поток хаоса потрачен на этот луч: у следующего его нет, преимущество не осталось
+  await page.locator('.r2-foot .r2-btn', { hasText: 'Мимо' }).click();
+  await inHand(page, 1);
+  assert.equal(await page.locator('.r2-zone .mode-sw-b.is-on').count(), 0);
+  assert.equal(await item.count(), 0);
   assert.deepEqual(errors, []);
   await ctx.close();
 });

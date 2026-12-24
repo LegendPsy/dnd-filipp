@@ -8,15 +8,19 @@
 // Что осталось от приложения: ядро бросает первым (честность), кубик настоящий 3D с весом (box3d.js, сцена без лотка),
 // всё, что можно применить к броску, собирает ядро (tray-boost.js) и оно лежит на панели под итогом.
 //
-// Два режима («Настройки» → «Бросок кубика», roll-way.js):
-//  • «Сразу результат»: нажал бросок, кубик вылетел из-под пальца, упал, итог на экране. До броска ничего не спрашивают:
-//    преимущество от мастера, умения, вопросы «Да / Нет» применяются уже к лежащему кубику. Он остаётся тем же
-//    числом, падают только недостающие кубики (второй к20, к4 Благословения): это не переброс.
-//  • «Бросаю сам»: рука несёт кубик от пальца к месту броска и держит; игрок смахивает его или нажимает. Пока кубик
-//    в руке, к броску можно применить что угодно , после броска так же, как в первом режиме.
+// ДО БРОСКА КУБИКА НА ЭКРАНЕ НЕТ (Алексей 2026-12-24: «когда открываешь окно бросков, у тебя тут же появляется
+// кубик, и это сбивает с толку: ты его ещё не бросил, а он у тебя уже есть… лучше всего везде это убрать»). Окно
+// открылось: словами, что бросят, под ними всё, чем бросок усилить, внизу «Бросить». Кубик появляется от этой кнопки.
+// Не ждут кнопки только броски, до которых решать нечего: урон сразу после «Попал», к которому нечего добавить (hurry).
+//
+// Два режима («Настройки» → «Бросок кубика», roll-way.js), оба после «Бросить»:
+//  • «Сразу результат»: кубик вылетел из-под пальца, упал, итог на экране. Преимущество от мастера, умения, вопросы
+//    «Да / Нет» можно применить и к лежащему кубику. Он остаётся тем же числом, падают только недостающие кубики
+//    (второй к20, к4 Благословения): это не переброс.
+//  • «Бросаю сам»: рука несёт кубик от пальца к месту броска и держит; игрок смахивает его или нажимает.
 //
 // Сценарий по шести звеньям (скилл physical-truth-effects), движение кубика целиком в шапке box3d.js:
-//  • Причина: палец нажал бросок и ушёл с кнопки.
+//  • Причина: палец нажал «Бросить» и ушёл с кнопки.
 //  • Носитель: кубик, который был под пальцем; он летит по дуге и кувыркается, тень от лампы отстаёт от него.
 //  • Контакт: кубик падает на сам лист, в пятно света под названием броска; стенки те, что видно: края экрана
 //    и верхняя кромка панели.
@@ -29,7 +33,7 @@
 
 import { createTray3d } from '../body/dice/box3d.js';
 import { shapeFor, splitD100, SHAPES } from '../body/dice/shapes.js';
-import { drawBoost, drawBoostDone, drawAfter, pairAfter, read, readLink } from './tray-boost.js';
+import { drawBoost, drawBoostDone, drawAfter, pairAfter, read, readLink, zoneUp } from './tray-boost.js';
 import { rollMeaning, ROLL_NAMES } from './roll-meaning.js';
 import { explainRoll, explainShort } from './roll-explain.js';
 import { DAMAGE } from '../format/dict.js';
@@ -49,6 +53,19 @@ const stepIcon = (n) => {
 const KIND = { ...ROLL_NAMES, attack: 'Попадание' };
 /** Броски к20 с выбором кубика: у них двадцатка и единица на кубике значат своё. */
 const D20 = new Set(['attack', 'save', 'check', 'skill', 'init', 'conc', 'death']);
+/**
+ * Лучи одного заклинания по порядку (tabs/rays.js): узел шагов → что окну нужно знать о лучах.
+ * @typedef {object} RayTrack
+ * @property {number} n сколько лучей @property {number} cur какой сейчас бросают (с нуля)
+ * @property {number | null} sel какого луча касаются, когда их бросили вместе
+ * @property {number} word слово мастера у прошлого луча: преимущество или помеха остаются следующему
+ * @property {boolean} dead применение закрывают: лучу, что ещё не брошен, спрашивать нечего
+ * @property {(k: number) => string} name @property {(k: number) => any[]} items что можно сделать с лежащим лучом
+ * @property {() => boolean} any @property {(k: number) => boolean} closed мастер уже ответил
+ * @property {(i: number) => {done: boolean, now: boolean, miss?: boolean, t: string}} mark отметка на дорожке
+ */
+/** @type {WeakMap<HTMLElement, RayTrack>} */
+export const RAYS = new WeakMap();
 /** полёт числа на его место в листе; уход стекла (мс) */
 const FLY_MS = 420;
 const LEAVE_MS = 260;
@@ -219,16 +236,89 @@ export function mountRoll2(app, opts = {}) {
   };
   const mo = typeof MutationObserver === 'function' ? new MutationObserver(changed) : null;
 
+  /** Лучи, если применяют заклинание с лучами по одному. */
+  const rays = () => (use && RAYS.get(use.flow)) || null;
+  /** На стекле бросок попадания лучом (урон и волна в том же применении лучами не считаются). */
+  const rayHit = () => !!rays() && !!cur?.cmd?.ray;
+  /** Бросок ждёт кнопки «Бросить»: кубика на экране ещё нет. Функция бросает. */
+  let idle = /** @type {null | (() => void)} */ (null);
+  /** Не брошено: ждёт кнопки или уже в руке («бросаю сам»). */
+  const inHand = () => !!idle || !!t3?.holding;
+
+  /** Словами на пустом поле: что сейчас бросят. По числам ядра, но без единого слова о том, что выпало. */
+  const idleSay = () => {
+    field.querySelector('.r2-idle')?.remove();
+    const mod = (/** @type {number} */ m) => (m ? ` ${m < 0 ? '−' : '+'} ${Math.abs(m)}` : '');
+    const plus = (/** @type {any} */ e) => (e.plus || []).filter((/** @type {any} */ p) => p.d).map((/** @type {any} */ p) => ` ${p.v < 0 ? '−' : '+'} 1к${p.d}`).join('');
+    /** @type {string[]} */
+    const lines = [];
+    let sub = '';
+    const twenty = curRolls.filter((e) => D20.has(e.kind));
+    for (const e of twenty) {
+      const n = e.dice.length;
+      const l = `${n}к20${mod(e.mod)}${plus(e)}`;
+      if (!lines.includes(l)) lines.push(l);
+      if (n > 1) sub = e.adv < 0 ? 'берём меньший' : 'берём больший';
+    }
+    if (twenty.length > 1) sub = [`${twenty.length} ${plural(twenty.length, 'бросок', 'броска', 'бросков')}`, sub].filter(Boolean).join(', ');
+    /** @type {Map<number, number>} */
+    const by = new Map();
+    let m = 0;
+    for (const e of curRolls.filter((x) => !D20.has(x.kind))) {
+      for (const d of [...e.dice, ...(e.plus || []).filter((/** @type {any} */ p) => p.d)]) by.set(d.d, (by.get(d.d) || 0) + 1);
+      m += e.mod || 0;
+    }
+    if (by.size) lines.push([...by].map(([d, n]) => `${n}к${d}`).join(' + ') + mod(m));
+    const box = el('div', 'r2-idle');
+    if (rayHit()) box.append(el('span', 'r2-idle-n', rays()?.name(0)));
+    for (const l of lines) box.append(el('b', '', l.replace(/ ([+−]) /g, '\u00a0$1\u00a0')));
+    if (sub) box.append(el('span', '', sub));
+    field.append(box);
+  };
+
+  /** Слова с пустого поля убрать. */
+  const clearIdle = () => {
+    field.querySelector('.r2-idle')?.remove();
+    layer.classList.remove('is-idle');
+  };
+
+  /** «Бросить»: кубик появляется и летит («сразу результат») или ложится в руку («бросаю сам»). */
+  const throwNow = () => {
+    const go = idle;
+    if (!go || !open || landed) return;
+    idle = null;
+    clearIdle();
+    go();
+  };
+
+  /**
+   * До броска решать нечего, и он идёт следом за нажатой в этом же окне кнопкой шага («Попал», «Бросить к20»):
+   * второе «Бросить» было бы лишним нажатием. К к20 решать всегда есть что: слово мастера. У к20 таблицы волны (не бросок
+   * героя) спросить нечего. @param {any[]} rolls
+   */
+  const hurry = (rolls) => {
+    if (!use || rolls.some((e) => D20.has(e.kind))) return false;
+    let m = null;
+    try {
+      m = cur && opts.boost ? opts.boost.model(cur) : null;
+    } catch {
+      m = null;
+    }
+    return !m || !(m.items || []).some((/** @type {any} */ x) => !x.pick);
+  };
+
   /**
    * КУБИК ЕЩЁ НЕ ЛЁГ — ИТОГА НЕ ВИДНО НИГДЕ (Алексей 2026-12-23, «бросаю сам»: «там уже отображается результат броска
    * и показывает, что это мимо, хотя я ещё даже не бросил… это ужасно плохо»). Ядро бросает первым, и шаг применения
    * со словами итога уже нарисован. Поэтому, пока кубик в руке или летит, шаг в панели и его кнопки спрятаны (is-wait),
    * а лист под стеклом молчит (opts.quiet: карточка под окном спрятана, вкладка не перерисована). Лёг — всё встаёт сразу.
+   * То же, пока бросок ждёт кнопки «Бросить».
    * @param {boolean} on
    */
   const quietSet = (on) => {
     if (layer.classList.contains('is-wait') === on) return;
     layer.classList.toggle('is-wait', on);
+    if (!on) layer.classList.remove('is-idle');
     // «бросаю сам»: кубик в руке сколько угодно, пустого места под шаг в панели нет
     layer.classList.toggle('is-self', on && rollWay() === 'self');
     opts.quiet?.(on, !!use);
@@ -240,8 +330,11 @@ export function mountRoll2(app, opts = {}) {
    */
   const button = (main, cls, text, go) => (main ? deedBtn : softBtn)(text, (ev) => { ev.stopPropagation(); go(); }, cls);
 
+  /** @param {string} [text] */
+  const throwBtn = (text = 'Бросить') => button(true, 'r2-btn r2-throw', text, throwNow);
+
   /**
-   * Кнопки внизу: до броска (кубик в руке) «Отменить бросок»; кубик лёг — «Назад» и «Готово» или ответы на вопрос
+   * Кнопки внизу: до броска «Бросить» и «Отменить бросок» (кубик уже в руке — только отменить); кубик лёг — «Назад» и «Готово» или ответы на вопрос
    * («Попал / Мимо»). Пока кубик летит, те же кнопки уже стоят на местах, но ждут (не нажимаются): панель не прыгает.
    * @param {'cancel'|'wait'|'close'} st
    */
@@ -252,14 +345,15 @@ export function mountRoll2(app, opts = {}) {
     histB.hidden = st !== 'close' || !opts.history;
     if (st === 'cancel') {
       const b = button(false, 'r2-btn r2-cancel', 'Отменить бросок', () => {
-        if (!t3?.holding || landed) return;
+        if (!inHand() || landed) return;
         const u = undo;
         undo = null;
         close();
         u?.();
       });
       b.disabled = !undo;
-      foot.append(b);
+      if (undo || !idle) foot.append(b);
+      if (idle) foot.append(throwBtn());
       return;
     }
     if (opts.back) {
@@ -291,6 +385,7 @@ export function mountRoll2(app, opts = {}) {
     if (!open) return;
     open = false;
     turn++;
+    idle = null;
     quietSet(false);
     hideSt.textContent = '';
     answers = null;
@@ -363,14 +458,30 @@ export function mountRoll2(app, opts = {}) {
     const pend = usePend();
     // крестик нужен, пока применение не закончено. Кубик в руке — выход один, «Отменить бросок» (второй такой же не нужен)
     xB.hidden = st === 'cancel' || (!pend && st === 'close');
+    foot.classList.remove('is-many');
+    // луч ждёт: бросить его одного или все оставшиеся вместе; выйти — крестиком
+    const R = rays();
+    if (st === 'cancel' && idle && R && rayHit()) {
+      const left = R.n - R.cur;
+      xB.hidden = false;
+      foot.append(throwBtn(`Бросить луч ${R.cur + 1}`));
+      if (left > 1) foot.append(button(false, 'r2-btn r2-step', left === R.n ? (left === 2 ? 'Бросить оба вместе' : `Бросить все ${left} вместе`) : left === 2 ? 'Оба оставшихся вместе' : `Остальные ${left} вместе`, () => {
+        if (!idle || landed) return;
+        const r = opts.boost?.apply(cur, { cmd: { count: left } });
+        if (!r?.no) throwNow();
+      }));
+      return;
+    }
     if (st === 'cancel') {
       const b = button(false, 'r2-btn r2-cancel', 'Отменить бросок', () => {
-        if (!t3?.holding || landed || !undo) return;
+        if (!inHand() || landed || !undo) return;
         const u = undo;
         undo = null;
+        idle = null;
+        clearIdle();
         // посреди применения окно остаётся: рука уносит кубики, шаг снова ждёт в панели
         turn++;
-        t3.gather();
+        t3?.gather();
         lying = [];
         curRolls = [];
         cur = null;
@@ -384,7 +495,8 @@ export function mountRoll2(app, opts = {}) {
         if (use && open) useFoot();
       });
       b.disabled = !undo;
-      foot.append(b);
+      if (undo || !idle) foot.append(b);
+      if (idle) foot.append(throwBtn());
       return;
     }
     const wait = st === 'wait';
@@ -415,8 +527,39 @@ export function mountRoll2(app, opts = {}) {
   }
 
   let trackKey = '';
+  /** Дорожка лучей: у каждого свой кружок с номером, под ним «атака», «урон», число или «мимо». @param {RayTrack} R */
+  function rayTrack(R) {
+    const key = 'rays' + R.n;
+    if (key !== trackKey) {
+      trackKey = key;
+      track.replaceChildren();
+      for (let i = 0; i < R.n; i++) {
+        if (i) track.append(stepSeg());
+        track.append(stepNode({ icon: el('b', 'ray-num', String(i + 1)), n: ' ' }));
+      }
+      track.classList.add('is-many');
+    }
+    track.hidden = false;
+    const segs = track.querySelectorAll('.st-seg');
+    /** @type {string[]} */
+    const say = [];
+    track.querySelectorAll('.st-node').forEach((b, i) => {
+      const x = R.mark(i);
+      stepMark(b, { now: x.now, done: x.done });
+      b.classList.toggle('is-miss', !!x.miss);
+      const w = b.querySelector('.st-n');
+      if (w) w.textContent = x.t;
+      segs[i]?.classList.toggle('is-on', x.done);
+      if (x.t) say.push(`${i + 1}: ${x.t}`);
+    });
+    track.setAttribute('aria-label', `Лучи по порядку. ${say.join(', ')}`);
+  }
+
   /** Дорожка шагов рядом с плиткой: где мы в применении. Та же деталь, что в повышении уровня (steps.js), только не нажимается. */
   function useTrack() {
+    const R = rays();
+    track.classList.toggle('is-rays', !!R);
+    if (R) { rayTrack(R); return; }
     // шаг, которого не было в начале (волна дикой магии после заклинания): его называет сам узел шагов
     const more = /** @type {HTMLElement|null} */ (dock.querySelector('[data-step-more]'))?.dataset.stepMore;
     const steps = [...(use?.steps || []), ...(more ? [more] : [])];
@@ -456,7 +599,12 @@ export function mountRoll2(app, opts = {}) {
   function useEnd(how) {
     const u = use;
     if (!u || !open) return;
+    // бросок, который так и не сделали, не тратится; спрашивать про него уже некого
+    const held = idle && undo;
+    const R = rays();
+    if (R) R.dead = true;
     close();
+    if (held && how !== 'done') held();
     if (how === 'undo') { u.undo?.(); return; }
     opts.done?.();
     u.done?.();
@@ -589,7 +737,7 @@ export function mountRoll2(app, opts = {}) {
       const r = opts.boost?.apply(cur, change, curRolls);
       return r?.no ? r.no.n : undefined;
     }
-    if (!t3?.holding) return 'Кубик уже летит';
+    if (!inHand()) return 'Кубик уже летит';
     if (part) return 'Сначала бросьте кубик, который в руке';
     const r = opts.boost?.apply(cur, change);
     return r?.no ? r.no.n : undefined;
@@ -602,6 +750,9 @@ export function mountRoll2(app, opts = {}) {
     } catch {
       model = null;
     }
+    // слово мастера перешло от прошлого луча: об этом говорим, этот луч может лететь в другую цель
+    const R = rays();
+    if (model && R && rayHit()) model.kept = !landed && R.cur > 0 && !!R.word && model.adv === R.word;
     const rest = pairAfter(model, after);
     picking = null;
     // кубики выбирают по выпавшему: пока они в руке, пункт только назван («После броска можно»)
@@ -709,9 +860,34 @@ export function mountRoll2(app, opts = {}) {
     return no;
   }
 
+  /** Луч лёг: только то, что книга разрешает ПОСЛЕ броска. Лучей несколько: сначала касаются нужного. */
+  function rayZone() {
+    const R = rays();
+    if (!R) return;
+    const many = curRolls.length > 1;
+    zone.replaceChildren();
+    zone.classList.remove('is-desc', 'has-why');
+    zone.classList.add('is-landed');
+    [...field.querySelectorAll('.r2-row')].forEach((x, i) => x.classList.toggle('is-sel', many && R.sel === i));
+    if (many && R.sel === null) {
+      zone.append(el('p', 'tb-calm', R.any() ? 'Коснитесь кубика: увидите, что ещё можно сделать с этим лучом' : 'Изменить эти броски уже нечем'));
+      return;
+    }
+    const i = many ? /** @type {number} */ (R.sel) : 0;
+    if (many) {
+      zone.append(zoneUp(() => { R.sel = null; rayZone(); }, 'Ко всем лучам'));
+      zone.append(el('p', 'ray-say', `${R.name(i)}: выпало ${curRolls[i]?.total}`));
+    }
+    const list = R.items(i).filter((it) => !moreUsed.has(it.key));
+    if (!list.length) zone.append(el('p', 'tb-calm', R.closed(i) ? 'Мастер уже ответил про этот луч: менять бросок поздно' : 'Изменить этот бросок больше нечем'));
+    else zone.append(el('p', 'tb-mode-l', 'Можно, пока мастер не ответил'));
+    drawAfter(zone, list, playMore);
+  }
+
   /** Панель, когда кубики легли: к тому, что меняет сам бросок, добавляется то, что можно только после него. */
   function drawLanded() {
     if (!opts.boost) return;
+    if (rayHit() && curRolls[0]?.kind === 'attack') { rayZone(); return; }
     let list = /** @type {any[]} */ ([]);
     try {
       list = (moreFn?.() || []).filter((it) => !moreUsed.has(it.key));
@@ -721,21 +897,24 @@ export function mountRoll2(app, opts = {}) {
     if (moved) drawBoostDone(zone, model);
     else list = drawZone(list);
     zone.classList.add('is-landed');
-    drawAfter(zone, list, (it) => {
-      if (!open || !landed) return 'Бросок уже закрыт';
-      moreThrow = !!it.throw;
-      // к этому броску — один раз (до шага: панель перерисуется ещё внутри него)
-      moreUsed.add(it.key);
-      const r = opts.boost?.play?.(it.cmd);
-      moreThrow = false;
-      if (!r || r.no) moreUsed.delete(it.key);
-      if (!r) return 'Сейчас нельзя';
-      if (r.no) return r.no.n;
-      // ещё одна атака (Странствующая стрела): этот бросок закрывается, лист открывает новый
-      if (it.then) { close(); it.then(); return undefined; }
-      if (landed) drawLanded();
-      return undefined;
-    });
+    drawAfter(zone, list, playMore);
+  }
+
+  /** Применить к лежащему броску то, что бывает только после него. @param {any} it */
+  function playMore(it) {
+    if (!open || !landed) return 'Бросок уже закрыт';
+    moreThrow = !!it.throw;
+    // к этому броску — один раз (до шага: панель перерисуется ещё внутри него)
+    moreUsed.add(it.key);
+    const r = opts.boost?.play?.(it.cmd);
+    moreThrow = false;
+    if (!r || r.no) moreUsed.delete(it.key);
+    if (!r) return 'Сейчас нельзя';
+    if (r.no) return r.no.n;
+    // ещё одна атака (Странствующая стрела): этот бросок закрывается, лист открывает новый
+    if (it.then) { close(); it.then(); return undefined; }
+    if (landed) drawLanded();
+    return undefined;
   }
 
   /** Новую сцену из-за пропавших цифр уже заводили. */
@@ -1007,10 +1186,17 @@ export function mountRoll2(app, opts = {}) {
     evs = events;
     hideNums(rolls);
     // к ещё не брошенному кубику применили умение: та же горсть в руке, новые числа, лишние и новые кубики рукой
-    if (spec?.redo && open && s.holding && !landed) {
+    if (spec?.redo && open && (s.holding || idle) && !landed) {
       const my = ++turn;
       cur = spec;
       curRolls = rolls;
+      if (idle) {
+        idle = thrower(my, rolls, same);
+        roomFor(rolls);
+        drawZone();
+        idleSay();
+        return;
+      }
       drawZone();
       const dice = unitsOf(rolls).flat();
       await3(my, () => s.hold({ dice, keep: true }), (got) => {
@@ -1027,6 +1213,7 @@ export function mountRoll2(app, opts = {}) {
     }
     // новый бросок
     const my = ++turn;
+    idle = null;
     landed = false;
     quietSet(true);
     moved = false;
@@ -1054,13 +1241,28 @@ export function mountRoll2(app, opts = {}) {
     roomFor(rolls);
     // размер холста и стенки берутся сразу (слой только что показан)
     s.fit();
-    const dice = unitsOf(rolls).flat();
-    const to = aim(dice.length === 1);
-    pool.style.top = `${to.sy}px`;
+    pool.style.top = `${aim(true).sy}px`;
     // прежние кубики этого окна (к20 атаки перед уроном) рука сгребает
     s.gather();
     lying = [];
-    const self = rollWay() === 'self';
+    const go = thrower(my, rolls, same);
+    if (hurry(rolls)) { go(); return; }
+    idle = go;
+    layer.classList.add('is-idle');
+    footSet('cancel');
+    drawZone();
+    hint.textContent = '';
+    idleSay();
+  }
+
+  /**
+   * Сам бросок: кубики вылетают из-под пальца («сразу результат») или рука держит их у места броска («бросаю сам»).
+   * @param {number} my @param {any[]} rolls @param {boolean} same @returns {() => void}
+   */
+  const thrower = (my, rolls, same) => () => {
+    const s = t3;
+    if (!s || my !== turn) return;
+    const dice = unitsOf(rolls).flat();
     /** @param {any[]} got */
     const done = (got) => {
       if (my !== turn || !got.length) return;
@@ -1068,20 +1270,22 @@ export function mountRoll2(app, opts = {}) {
       afterLand(my, rolls, unitsOf(rolls).map((us) => us.flatMap((u) => got.slice(k, (k += u.sides === 100 ? 2 : 1)))));
     };
     const bare = () => afterLand(my, rolls, rolls.map(() => []));
+    const self = rollWay() === 'self';
+    // панель и кнопки стоят на местах сразу; нажимаются, когда кубик ляжет. Размеры — до броска: по ним летит кубик
+    footSet(self ? 'cancel' : 'wait');
+    drawZone();
+    if (!self) zone.classList.add('is-landed');
+    s.fit();
+    const to = aim(dice.length === 1);
+    pool.style.top = `${to.sy}px`;
     if (self) {
-      footSet('cancel');
-      drawZone();
       hint.textContent = same ? 'Кубики те же, что до «Назад»: лягут так же. Смахните или нажмите' : dice.length > 1 ? 'Смахните кубики пальцем или просто нажмите' : 'Смахните кубик пальцем или просто нажмите';
       await3(my, () => s.hold({ dice, from: fromPoint(), to, stay: true }), done, bare);
     } else {
-      // панель и кнопки стоят на местах сразу; нажимаются, когда кубик ляжет
-      footSet('wait');
-      drawZone();
-      zone.classList.add('is-landed');
       hint.textContent = same ? 'Кубики те же, что до «Назад»' : '';
       await3(my, () => s.toss({ dice, from: fromPoint(), to, keep: true }), done, bare);
     }
-  }
+  };
 
   /**
    * Кубики легли: итог, панель, цвет кубиков.
@@ -1092,6 +1296,8 @@ export function mountRoll2(app, opts = {}) {
     landed = true;
     quietSet(false);
     part = false;
+    const R = rays();
+    if (R && rayHit()) R.word = cur.adv ?? cur.cmd.adv ?? 0;
     // сколько раз кубики легли: проверка ждёт именно новый итог, а не прежний (как APP_TRAY_FLOWN у перелётов)
     /** @type {any} */ (globalThis).APP_ROLL2_LANDS = (/** @type {any} */ (globalThis).APP_ROLL2_LANDS || 0) + 1;
     undo = null;
@@ -1222,10 +1428,22 @@ export function mountRoll2(app, opts = {}) {
         const t = el('button', 'r2-row-t');
         /** @type {HTMLButtonElement} */ (t).type = 'button';
         t.setAttribute('aria-label', `Откуда ${e.total}`);
-        t.addEventListener('click', (ev) => { ev.stopPropagation(); why(e); });
+        const R = rayHit() && e.kind === 'attack' ? rays() : null;
+        // лучи вместе: касание кубика или числа открывает, что ещё можно сделать с этим лучом
+        const pickRay = () => {
+          if (!R || !landed) return;
+          R.sel = R.sel === i ? null : i;
+          rayZone();
+        };
+        if (R) {
+          row.classList.add('is-ray');
+          slot.addEventListener('click', (ev) => { ev.stopPropagation(); pickRay(); });
+          t.setAttribute('aria-label', `${R.name(i)}: ${e.total}. Что с ним можно сделать`);
+        }
+        t.addEventListener('click', (ev) => { ev.stopPropagation(); if (R) pickRay(); else why(e); });
         const h = el('span', 'r2-row-h');
-        const name = rowName(e, many);
-        if (name && !two) h.append(el('span', 'r2-row-n', name));
+        const name = R ? R.name(i) : rowName(e, many);
+        if (name && (!two || R)) h.append(el('span', 'r2-row-n', name));
         h.append(el('b', 'r2-v', String(e.total)));
         t.append(h);
         const m = rollMeaning(e, evs);
@@ -1314,6 +1532,7 @@ export function mountRoll2(app, opts = {}) {
   function flat(v, text, e) {
     if (!open || !use || !t3 || broken) return false;
     turn++;
+    idle = null;
     landed = true;
     part = false;
     undo = null;
