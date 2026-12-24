@@ -1,0 +1,105 @@
+{"k":"feat:actor","b":"phb","p":165}
+{"k":"feat:alert","b":"phb","p":165}
+{"k":"feat:athlete","b":"phb","p":165,"s":["состояние prone из книги нет"]}
+{"k":"feat:charger","b":"phb","p":165,"w":["нет кнопки с ценой action"]}
+{"k":"feat:crossbow-expert","b":"phb","p":165}
+{"k":"feat:defensive-duelist","b":"phb","p":165}
+{"k":"feat:dual-wielder","b":"phb","p":165}
+{"k":"feat:dungeon-delver","b":"phb","p":166}
+{"k":"feat:durable","b":"phb","p":166}
+{"k":"feat:elemental-adept","b":"phb","p":166}
+{"k":"feat:grappler","b":"phb","p":167,"w":["состояние restrained только словами"]}
+{"k":"feat:great-weapon-master","b":"phb","p":167,"s":["преимущество или помеха из книги нигде"]}
+{"k":"feat:healer","b":"phb","p":167}
+{"k":"feat:heavily-armored","b":"phb","p":167}
+{"k":"feat:heavy-armor-master","b":"phb","p":167}
+{"k":"feat:inspiring-leader","b":"phb","p":167}
+{"k":"feat:keen-mind","b":"phb","p":167}
+{"k":"feat:lightly-armored","b":"phb","p":167}
+{"k":"feat:linguist","b":"phb","p":167}
+{"k":"feat:lucky","b":"phb","p":167}
+{"k":"feat:mage-slayer","b":"phb","p":168}
+{"k":"feat:magic-initiate","b":"phb","p":168,"s":["кости 1d8 есть в описании, в книге нет","кости 1d6 есть в описании, в книге нет"]}
+{"k":"feat:martial-adept","b":"phb","p":168,"w":["кости 1d6 только словами"]}
+{"k":"feat:medium-armor-master","b":"phb","p":168}
+{"k":"feat:mobile","b":"phb","p":168}
+{"k":"feat:moderately-armored","b":"phb","p":168}
+{"k":"feat:mounted-combatant","b":"phb","p":168,"w":["состояние incapacitated только словами","спасбросок dex не в данных"]}
+{"k":"feat:observant","b":"phb","p":168}
+{"k":"feat:polearm-master","b":"phb","p":168}
+{"k":"feat:resilient","b":"phb","p":168}
+{"k":"feat:ritual-caster","b":"phb","p":169,"s":["кости 1d8 есть в описании, в книге нет","кости 1d6 есть в описании, в книге нет"]}
+{"k":"feat:savage-attacker","b":"phb","p":169,"s":["в книге есть предел применений, у нас его нет"],"w":["раз за ход"]}
+{"k":"feat:sentinel","b":"phb","p":169,"s":["преимущество или помеха из книги нигде"]}
+{"k":"feat:sharpshooter","b":"phb","p":170}
+{"k":"feat:shield-master","b":"phb","p":170,"w":["состояние incapacitated только словами"]}
+{"k":"feat:skilled","b":"phb","p":170}
+{"k":"feat:skulker","b":"phb","p":170}
+{"k":"feat:spell-sniper","b":"phb","p":170,"s":["кости 1d8 есть в описании, в книге нет","кости 1d6 есть в описании, в книге нет"]}
+{"k":"feat:tavern-brawler","b":"phb","p":170,"w":["кости 1d4 только словами"]}
+{"k":"feat:tough","b":"phb","p":170}
+{"k":"feat:war-caster","b":"phb","p":170,"s":["в книге reaction, у нас без кнопки"],"w":["спасбросок con не в данных"]}
+{"k":"feat:weapon-master","b":"phb","p":170,"s":["кости 1d6 есть в описании, в книге нет","кости 1d8 есть в описании, в книге нет","кости 1d4 есть в описании, в книге нет","кости 1d10 есть в описании, в книге нет","кости 2d6 есть в описании, в книге нет","кости 1d12 есть в описании, в книге нет","кости 2d4 есть в описании, в книге нет"]}
+{"k":"feat:bountiful-luck","b":"xge","p":73}
+{"k":"feat:dragon-fear","b":"xge","p":74}
+{"k":"feat:dragon-hide","b":"xge","p":74,"w":["кости 1d4 только словами"]}
+{"k":"feat:drow-high-magic","b":"xge","p":74}
+{"k":"feat:dwarven-fortitude","b":"xge","p":74}
+{"k":"feat:elven-accuracy","b":"xge","p":74}
+{"k":"feat:fade-away","b":"xge","p":74}
+{"k":"feat:fey-teleportation","b":"xge","p":74}
+{"k":"feat:flames-of-phlegethos","b":"xge","p":74}
+{"k":"feat:infernal-constitution","b":"xge","p":75,"w":["состояние poisoned только словами"]}
+{"k":"feat:orcish-fury","b":"xge","p":75}
+{"k":"feat:prodigy","b":"xge","p":75}
+{"k":"feat:second-chance","b":"xge","p":75}
+{"k":"feat:squat-nimbleness","b":"xge","p":75,"w":["состояние grappled только словами"]}
+{"k":"feat:wood-elf-magic","b":"xge","p":75}
+{"k":"feat:artificer-initiate","b":"tce","p":79}
+{"k":"feat:chef","b":"tce","p":79,"s":["в книге bonus, у нас без кнопки"],"w":["кости 1d8 только словами","временные хиты"]}
+{"k":"feat:crusher","b":"tce","p":79,"s":["в книге есть предел применений, у нас его нет"],"w":["раз за ход"]}
+{"k":"feat:eldritch-adept","b":"tce","p":79}
+{"k":"feat:fey-touched","b":"tce","p":79}
+{"k":"feat:fighting-initiate","b":"tce","p":80}
+{"k":"feat:gunner","b":"tce","p":80}
+{"k":"feat:metamagic-adept","b":"tce","p":80}
+{"k":"feat:piercer","b":"tce","p":80,"s":["в книге есть предел применений, у нас его нет"],"w":["раз за ход"]}
+{"k":"feat:poisoner","b":"tce","p":80,"w":["кости 2d8 только словами","состояние poisoned только словами","спасбросок con не в данных"]}
+{"k":"feat:shadow-touched","b":"tce","p":80}
+{"k":"feat:skill-expert","b":"tce","p":80}
+{"k":"feat:slasher","b":"tce","p":81,"s":["в книге есть предел применений, у нас его нет"],"w":["раз за ход"]}
+{"k":"feat:telekinetic","b":"tce","p":81,"w":["состояние invisible только словами"]}
+{"k":"feat:telepathic","b":"tce","p":81}
+{"k":"feat:gift-of-the-chromatic-dragon","b":"ftd","p":17}
+{"k":"feat:gift-of-the-gem-dragon","b":"ftd","p":17}
+{"k":"feat:gift-of-the-metallic-dragon","b":"ftd","p":17}
+{"k":"feat:aberrant-dragonmark","b":"erlw","p":52,"s":["кости 1d4 есть в описании, в книге нет"],"w":["кости 1d8 только словами","временные хиты"]}
+{"k":"feat:revenant-blade","b":"erlw","p":22}
+{"k":"feat:svirfneblin-magic","b":"mtf","p":114}
+{"k":"feat:cartomancer","b":"bmt","p":49}
+{"k":"feat:strixhaven-initiate","b":"scc","p":36}
+{"k":"feat:strixhaven-mascot","b":"scc","p":37}
+{"k":"feat:strike-of-the-giants","b":"bgg","p":19,"w":["раз за ход"]}
+{"k":"feat:ember-of-the-fire-giant","b":"bgg","p":17,"s":["раз за ход"]}
+{"k":"feat:fury-of-the-frost-giant","b":"bgg","p":17}
+{"k":"feat:guile-of-the-cloud-giant","b":"bgg","p":18}
+{"k":"feat:keenness-of-the-stone-giant","b":"bgg","p":18}
+{"k":"feat:soul-of-the-storm-giant","b":"bgg","p":19}
+{"k":"feat:vigor-of-the-hill-giant","b":"bgg","p":19}
+{"k":"feat:rune-shaper","b":"bgg","p":18}
+{"k":"feat:initiate-of-high-sorcery","b":"dsotdq","p":32}
+{"k":"feat:adept-of-the-black-robes","b":"dsotdq","p":31}
+{"k":"feat:adept-of-the-red-robes","b":"dsotdq","p":32}
+{"k":"feat:adept-of-the-white-robes","b":"dsotdq","p":32,"s":["кости 1d6 есть в описании, в книге нет"]}
+{"k":"feat:divinely-favored","b":"dsotdq","p":32}
+{"k":"feat:squire-of-solamnia","b":"dsotdq","p":34,"w":["раз за ход"]}
+{"k":"feat:knight-of-the-crown","b":"dsotdq","p":32,"w":["нет кнопки с ценой reaction"]}
+{"k":"feat:knight-of-the-rose","b":"dsotdq","p":33}
+{"k":"feat:knight-of-the-sword","b":"dsotdq","p":33,"w":["раз за ход"]}
+{"k":"feat:scion-of-the-outer-planes","b":"sato","p":12,"s":["требование: в книге есть"]}
+{"k":"feat:agent-of-order","b":"sato","p":10,"w":["раз за ход"]}
+{"k":"feat:baleful-scion","b":"sato","p":10,"w":["раз за ход"]}
+{"k":"feat:cohort-of-chaos","b":"sato","p":10,"w":["кости 1d4 только словами","кости 1d8 только словами","5 фт только словами","спасбросок wis не в данных"]}
+{"k":"feat:outlands-envoy","b":"sato","p":10}
+{"k":"feat:righteous-heritor","b":"sato","p":11}
+{"k":"feat:planar-wanderer","b":"sato","p":11,"s":["в книге action, у нас без кнопки","в книге есть предел применений, у нас его нет","в книге концентрация"],"w":["кости 3d8 только словами"]}

@@ -1,0 +1,740 @@
+{"k":"item:quarterstaff","b":"phb","p":149}
+{"k":"item:mace","b":"phb","p":149}
+{"k":"item:club","b":"phb","p":149}
+{"k":"item:dagger","b":"phb","p":149}
+{"k":"item:spear","b":"phb","p":149}
+{"k":"item:light-hammer","b":"phb","p":149}
+{"k":"item:javelin","b":"phb","p":149}
+{"k":"item:greatclub","b":"phb","p":149}
+{"k":"item:handaxe","b":"phb","p":149}
+{"k":"item:sickle","b":"phb","p":149}
+{"k":"item:light-crossbow","b":"phb","p":149}
+{"k":"item:dart","b":"phb","p":149}
+{"k":"item:shortbow","b":"phb","p":149}
+{"k":"item:sling","b":"phb","p":149}
+{"k":"item:halberd","b":"phb","p":149}
+{"k":"item:war-pick","b":"phb","p":149}
+{"k":"item:warhammer","b":"phb","p":149}
+{"k":"item:battleaxe","b":"phb","p":149}
+{"k":"item:glaive","b":"phb","p":149}
+{"k":"item:greatsword","b":"phb","p":149}
+{"k":"item:lance","b":"phb","p":149}
+{"k":"item:longsword","b":"phb","p":149}
+{"k":"item:whip","b":"phb","p":149}
+{"k":"item:shortsword","b":"phb","p":149}
+{"k":"item:maul","b":"phb","p":149}
+{"k":"item:morningstar","b":"phb","p":149}
+{"k":"item:pike","b":"phb","p":149}
+{"k":"item:rapier","b":"phb","p":149}
+{"k":"item:greataxe","b":"phb","p":149}
+{"k":"item:scimitar","b":"phb","p":149}
+{"k":"item:trident","b":"phb","p":149}
+{"k":"item:flail","b":"phb","p":149}
+{"k":"item:hand-crossbow","b":"phb","p":149}
+{"k":"item:heavy-crossbow","b":"phb","p":149}
+{"k":"item:longbow","b":"phb","p":149}
+{"k":"item:blowgun","b":"phb","p":149}
+{"k":"item:net","b":"phb","p":149,"w":["Сл 10 только словами","состояние restrained только словами","нет кнопки с ценой action","нет кнопки с ценой bonus"]}
+{"k":"item:double-bladed-scimitar","b":"erlw","p":21,"w":["кости 1d4 только словами","нет кнопки с ценой bonus"]}
+{"k":"item:iklwa","b":"toa","p":32}
+{"k":"item:hooked-shortspear","b":"oota","p":224,"w":["состояние prone только словами","спасбросок str не в данных"]}
+{"k":"item:light-repeating-crossbow","b":"oota","p":224,"s":["в книге action, у нас без кнопки"]}
+{"k":"item:great-longbow","b":"wdh","pair":0}
+{"k":"item:hoopak","b":"dsotdq","p":188,"w":["кости 1d4 только словами"]}
+{"k":"item:padded-armor","b":"phb","p":144}
+{"k":"item:leather-armor","b":"phb","p":144}
+{"k":"item:studded-leather-armor","b":"phb","p":144}
+{"k":"item:hide-armor","b":"phb","p":144}
+{"k":"item:chain-shirt","b":"phb","p":144}
+{"k":"item:scale-mail","b":"phb","p":144}
+{"k":"item:breastplate","b":"phb","p":145}
+{"k":"item:half-plate","b":"phb","p":145}
+{"k":"item:ring-mail","b":"phb","p":145}
+{"k":"item:chain-mail","b":"phb","p":145}
+{"k":"item:splint-armor","b":"phb","p":145}
+{"k":"item:plate-armor","b":"phb","p":145}
+{"k":"item:shield","b":"phb","p":144}
+{"k":"item:abacus","b":"phb","p":150}
+{"k":"item:alchemists-fire","b":"phb","p":148}
+{"k":"item:block-and-tackle","b":"phb","p":151}
+{"k":"item:bolt","b":"phb","p":150}
+{"k":"item:blowgun-needle","b":"phb","p":150}
+{"k":"item:sling-bullet","b":"phb","p":150}
+{"k":"item:arrow","b":"phb","p":150}
+{"k":"item:barrel","b":"phb","p":153}
+{"k":"item:paper","b":"phb","p":150}
+{"k":"item:waterskin","b":"phb","p":153}
+{"k":"item:bottle-glass","b":"phb","p":153}
+{"k":"item:bucket","b":"phb","p":153}
+{"k":"item:hempen-rope","b":"phb","p":153,"w":["Сл 17 только словами"]}
+{"k":"item:silk-rope","b":"phb","p":153,"w":["Сл 17 только словами"]}
+{"k":"item:merchants-scale","b":"phb","p":153}
+{"k":"item:sealing-wax","b":"phb","p":150}
+{"k":"item:iron-pot","b":"phb","p":153}
+{"k":"item:perfume","b":"phb","p":150}
+{"k":"item:lock","b":"phb","p":152,"w":["Сл 15 только словами"]}
+{"k":"item:steel-mirror","b":"phb","p":150}
+{"k":"item:caltrops","b":"phb","p":151,"w":["5 фт только словами","10 фт только словами","Сл 15 только словами","нет кнопки с ценой action","спасбросок dex не в данных"]}
+{"k":"item:manacles","b":"phb","p":152,"w":["Сл 20 только словами","Сл 15 только словами"]}
+{"k":"item:miners-pick","b":"phb","p":150}
+{"k":"item:acid-vial","b":"phb","p":148,"s":["5 фт из книги нет"]}
+{"k":"item:book","b":"phb","p":151}
+{"k":"item:spellbook","b":"phb","p":153}
+{"k":"item:bell","b":"phb","p":150}
+{"k":"item:quiver","b":"phb","p":153}
+{"k":"item:signet-ring","b":"phb","p":150}
+{"k":"item:climbers-kit","b":"phb","p":151,"w":["нет кнопки с ценой action"]}
+{"k":"item:fishing-tackle","b":"phb","p":151}
+{"k":"item:healers-kit","b":"phb","p":151}
+{"k":"item:crossbow-bolt-case","b":"phb","p":151}
+{"k":"item:map-scroll-case","b":"phb","p":151}
+{"k":"item:basket","b":"phb","p":153}
+{"k":"item:pouch","b":"phb","p":153}
+{"k":"item:grappling-hook","b":"phb","p":150}
+{"k":"item:jug","b":"phb","p":153}
+{"k":"item:lamp","b":"phb","p":152,"w":["15 фт только словами","30 фт только словами"]}
+{"k":"item:ladder","b":"phb","p":150}
+{"k":"item:crowbar","b":"phb","p":151}
+{"k":"item:shovel","b":"phb","p":150}
+{"k":"item:arcane-wand","b":"phb","p":151}
+{"k":"item:arcane-rod","b":"phb","p":151}
+{"k":"item:crystal","b":"phb","p":151}
+{"k":"item:arcane-staff","b":"phb","p":151}
+{"k":"item:orb","b":"phb","p":151}
+{"k":"item:oil-flask","b":"phb","p":152,"w":["раз за ход"]}
+{"k":"item:chalk","b":"phb","p":150}
+{"k":"item:ball-bearings","b":"phb","p":151,"w":["10 фт только словами","Сл 10 только словами","состояние prone только словами","нет кнопки с ценой action","спасбросок dex не в данных"]}
+{"k":"item:sack","b":"phb","p":153}
+{"k":"item:component-pouch","b":"phb","p":151}
+{"k":"item:sledgehammer","b":"phb","p":150}
+{"k":"item:hammer","b":"phb","p":150}
+{"k":"item:soap","b":"phb","p":150}
+{"k":"item:travelers-clothes","b":"phb","p":150}
+{"k":"item:costume-clothes","b":"phb","p":150}
+{"k":"item:common-clothes","b":"phb","p":150}
+{"k":"item:fine-clothes","b":"phb","p":150}
+{"k":"item:blanket","b":"phb","p":150}
+{"k":"item:hunting-trap","b":"phb","p":152,"w":["кости 1d4 только словами","3 фт только словами","Сл 13 только словами","нет кнопки с ценой action","спасбросок dex не в данных"]}
+{"k":"item:tent","b":"phb","p":153}
+{"k":"item:parchment","b":"phb","p":150}
+{"k":"item:hourglass","b":"phb","p":150}
+{"k":"item:ink-pen","b":"phb","p":150}
+{"k":"item:spyglass","b":"phb","p":153}
+{"k":"item:antitoxin","b":"phb","p":151}
+{"k":"item:rations","b":"phb","p":153}
+{"k":"item:backpack","b":"phb","p":153}
+{"k":"item:robes","b":"phb","p":150}
+{"k":"item:candle","b":"phb","p":151,"w":["5 фт только словами"]}
+{"k":"item:holy-water","b":"phb","p":151,"s":["кости 2d8 есть в описании, в книге нет","5 фт из книги нет"]}
+{"k":"item:amulet","b":"phb","p":151}
+{"k":"item:reliquary","b":"phb","p":151}
+{"k":"item:emblem","b":"phb","p":151}
+{"k":"item:signal-whistle","b":"phb","p":150}
+{"k":"item:bedroll","b":"phb","p":150}
+{"k":"item:mess-kit","b":"phb","p":152}
+{"k":"item:chest","b":"phb","p":153}
+{"k":"item:portable-ram","b":"phb","p":153}
+{"k":"item:whetstone","b":"phb","p":150}
+{"k":"item:tinderbox","b":"phb","p":153,"w":["нет кнопки с ценой action"]}
+{"k":"item:magnifying-glass","b":"phb","p":152}
+{"k":"item:torch","b":"phb","p":153,"w":["20 фт только словами"]}
+{"k":"item:vial","b":"phb","p":153}
+{"k":"item:flask","b":"phb","p":153}
+{"k":"item:sprig-of-mistletoe","b":"phb","p":151}
+{"k":"item:wooden-staff","b":"phb","p":151}
+{"k":"item:yew-wand","b":"phb","p":151}
+{"k":"item:totem","b":"phb","p":151}
+{"k":"item:hooded-lantern","b":"phb","p":152,"w":["30 фт только словами","нет кнопки с ценой action"]}
+{"k":"item:bullseye-lantern","b":"phb","p":152,"w":["60 фт только словами"]}
+{"k":"item:chain","b":"phb","p":151,"w":["Сл 20 только словами"]}
+{"k":"item:ink","b":"phb","p":150}
+{"k":"item:pole","b":"phb","p":150}
+{"k":"item:iron-spikes","b":"phb","p":150}
+{"k":"item:piton","b":"phb","p":150}
+{"k":"item:basic-poison","b":"phb","p":153}
+{"k":"item:string","b":"phb","pair":0}
+{"k":"item:alms-box","b":"phb","pair":0}
+{"k":"item:incense","b":"phb","pair":0}
+{"k":"item:censer","b":"phb","pair":0}
+{"k":"item:vestments","b":"phb","pair":0}
+{"k":"item:book-of-lore","b":"phb","pair":0}
+{"k":"item:sand-bag","b":"phb","pair":0}
+{"k":"item:small-knife","b":"phb","pair":0}
+{"k":"item:thieves-tools","b":"phb","p":154}
+{"k":"item:alchemists-supplies","b":"phb","p":154}
+{"k":"item:dragonchess-set","b":"phb","p":154}
+{"k":"item:potters-tools","b":"phb","p":154}
+{"k":"item:playing-card-set","b":"phb","p":154}
+{"k":"item:calligraphers-supplies","b":"phb","p":154}
+{"k":"item:dice-set","b":"phb","p":154}
+{"k":"item:masons-tools","b":"phb","p":154}
+{"k":"item:three-dragon-ante-set","b":"phb","p":154}
+{"k":"item:cartographers-tools","b":"phb","p":154}
+{"k":"item:navigators-tools","b":"phb","p":154}
+{"k":"item:leatherworkers-tools","b":"phb","p":154}
+{"k":"item:poisoners-kit","b":"phb","p":154}
+{"k":"item:smiths-tools","b":"phb","p":154}
+{"k":"item:brewers-supplies","b":"phb","p":154}
+{"k":"item:drum","b":"phb","p":154}
+{"k":"item:carpenters-tools","b":"phb","p":154}
+{"k":"item:viol","b":"phb","p":154}
+{"k":"item:cooks-utensils","b":"phb","p":154}
+{"k":"item:bagpipes","b":"phb","p":154}
+{"k":"item:woodcarvers-tools","b":"phb","p":154}
+{"k":"item:lyre","b":"phb","p":154}
+{"k":"item:tinkers-tools","b":"phb","p":154}
+{"k":"item:lute","b":"phb","p":154}
+{"k":"item:cobblers-tools","b":"phb","p":154,"s":["состояние exhaustion из книги нет"]}
+{"k":"item:horn","b":"phb","p":154}
+{"k":"item:glassblowers-tools","b":"phb","p":154}
+{"k":"item:pan-flute","b":"phb","p":154}
+{"k":"item:weavers-tools","b":"phb","p":154}
+{"k":"item:flute","b":"phb","p":154}
+{"k":"item:painters-supplies","b":"phb","p":154}
+{"k":"item:dulcimer","b":"phb","p":154}
+{"k":"item:jewelers-tools","b":"phb","p":154}
+{"k":"item:shawm","b":"phb","p":154,"alt":["scag"]}
+{"k":"item:disguise-kit","b":"phb","p":154}
+{"k":"item:forgery-kit","b":"phb","p":154}
+{"k":"item:herbalism-kit","b":"phb","p":154}
+{"k":"item:entertainers-pack","b":"phb","p":151}
+{"k":"item:burglars-pack","b":"phb","p":151,"w":["50 фт только словами"]}
+{"k":"item:diplomats-pack","b":"phb","p":151}
+{"k":"item:dungeoneers-pack","b":"phb","p":151,"w":["50 фт только словами"]}
+{"k":"item:explorers-pack","b":"phb","p":151,"w":["50 фт только словами"]}
+{"k":"item:priests-pack","b":"phb","p":151}
+{"k":"item:scholars-pack","b":"phb","p":151}
+{"k":"item:adjustable-stilts","b":"wdh","p":47,"w":["5 фт только словами","1 фт только словами"]}
+{"k":"item:alchemists-doom","b":"scc","p":179}
+{"k":"item:ale-gallon","b":"phb","p":158}
+{"k":"item:ale-mug","b":"phb","p":158}
+{"k":"item:antigravity-belt","b":"qftis","p":192,"s":["в книге action и bonus, у нас без кнопки"],"w":["20 фт только словами"]}
+{"k":"item:assassins-blood","b":"dmg","p":258,"w":["состояние poisoned только словами"]}
+{"k":"item:backpack-parachute","b":"wdh","p":47,"w":["нет кнопки с ценой action"]}
+{"k":"item:barking-box","b":"wdh","p":47,"s":["в книге action, у нас без кнопки"],"w":["15 фт только словами"]}
+{"k":"item:basic-fishing-equipment","b":"aag","p":21,"w":["кости 1d10 только словами","Сл 15 только словами"]}
+{"k":"item:bit-and-bridle","b":"phb","p":157}
+{"k":"item:bizas-breath","b":"jttrc","p":70,"w":["Сл 16 только словами","состояние poisoned только словами","спасбросок con не в данных"]}
+{"k":"item:black-ghost-orchid-seed","b":"jttrc","p":212,"w":["Сл 16 только словами","спасбросок con не в данных"]}
+{"k":"item:black-sap","b":"egw","p":152,"s":["в книге концентрация","нечувствительность к charmed из книги нет","нечувствительность к frightened из книги нет"],"w":["кости 1d6 только словами","кости 2d4 только словами","Сл 15 только словами","состояние charmed только словами","состояние frightened только словами","состояние poisoned только словами","спасбросок con не в данных"]}
+{"k":"item:blasting-powder","b":"egw","p":225,"w":["кости 1d6 только словами","кости 10d6 только словами"]}
+{"k":"item:blight-ichor","b":"egw","p":152,"s":["vuln.psy из книги нет","нечувствительность к frightened из книги нет"],"w":["кости 1d6 только словами","Сл 15 только словами","состояние poisoned только словами","состояние frightened только словами","спасбросок con не в данных"]}
+{"k":"item:blood-of-the-lycanthrope","b":"imr","p":93,"s":["состояние incapacitated из книги нет"],"w":["кости 1d6 только словами","Сл 12 только словами","спасбросок con не в данных"]}
+{"k":"item:bomb","b":"dmg","p":268}
+{"k":"item:burnt-othur-fumes","b":"dmg","p":258,"w":["кости 1d6 только словами"]}
+{"k":"item:carrion-crawler-mucus","b":"dmg","p":258,"s":["состояние incapacitated из книги нет"],"w":["состояние poisoned только словами","состояние paralyzed только словами","спасбросок con не в данных"]}
+{"k":"item:catapult-munition","b":"scc","p":174,"w":["кости 10d6 только словами","30 фт только словами","15 фт только словами","Сл 14 только словами","спасбросок dex не в данных"]}
+{"k":"item:chunk-of-meat","b":"phb","p":158}
+{"k":"item:clothing-cold-weather","b":"idrotf","p":20}
+{"k":"item:common-wine-pitcher","b":"phb","p":158}
+{"k":"item:concussion-grenade","b":"qftis","p":192}
+{"k":"item:crampons","b":"idrotf","p":20,"w":["состояние prone только словами"]}
+{"k":"item:dragons-blood","b":"erlw","p":244}
+{"k":"item:dreamlily","b":"erlw","p":244,"s":["нечувствительность к frightened из книги нет"],"w":["состояние poisoned только словами"]}
+{"k":"item:drow-poison","b":"dmg","p":258,"w":["состояние poisoned только словами","состояние unconscious только словами"]}
+{"k":"item:dust-of-the-mummy","b":"imr","p":93,"w":["кости 3d6 только словами","Сл 12 только словами","спасбросок con не в данных"]}
+{"k":"item:dynamite-stick","b":"dmg","p":268,"s":["в книге action, у нас без кнопки"],"w":["кости 3d6 только словами","кости 1d6 только словами","кости 10d6 только словами","60 фт только словами","5 фт только словами","20 фт только словами","Сл 12 только словами","спасбросок dex не в данных"]}
+{"k":"item:enchanted-three-dragon-ante-set","b":"llk","p":15}
+{"k":"item:essence-of-ether","b":"dmg","p":258,"w":["состояние poisoned только словами","состояние unconscious только словами","спасбросок con не в данных"]}
+{"k":"item:exotic-saddle","b":"phb","p":157}
+{"k":"item:explosive-seed","b":"egw","p":225,"s":["в книге action, у нас без кнопки"],"w":["кости 1d8 только словами","30 фт только словами","Сл 10 только словами","спасбросок dex не в данных"]}
+{"k":"item:eyescratch","b":"wdh","p":211,"w":["Сл 14 только словами","состояние poisoned только словами","состояние blinded только словами","спасбросок con не в данных"]}
+{"k":"item:fargab","b":"dsotdq","p":188,"s":["в книге action, у нас без кнопки"],"w":["10 фт только словами"]}
+{"k":"item:feed-per-day","b":"phb","p":157}
+{"k":"item:fine-wine-bottle","b":"phb","p":158}
+{"k":"item:flensing-claws-huge","b":"vgm","p":81}
+{"k":"item:flensing-claws-large","b":"vgm","p":81}
+{"k":"item:flensing-claws-medium","b":"vgm","p":81}
+{"k":"item:flensing-claws-small","b":"vgm","p":81}
+{"k":"item:fragmentation-grenade","b":"dmg","p":268}
+{"k":"item:grenade-launcher","b":"dmg","p":268}
+{"k":"item:gunpowder-horn","b":"dmg","p":268,"w":["кости 3d6 только словами","10 фт только словами","30 фт только словами","Сл 12 только словами","спасбросок dex не в данных"]}
+{"k":"item:gunpowder-keg","b":"dmg","p":268,"w":["кости 7d6 только словами","10 фт только словами","30 фт только словами","Сл 12 только словами","спасбросок dex не в данных"]}
+{"k":"item:hunk-of-cheese","b":"phb","p":158}
+{"k":"item:insect-repellent-block-of-incense","b":"toa","p":32,"w":["20 фт только словами"]}
+{"k":"item:insect-repellent-greasy-salve","b":"toa","p":32}
+{"k":"item:iron-ball","b":"idrotf","p":238}
+{"k":"item:ivanas-whisper","b":"vrgr","p":83,"s":["заклинания «dream» нет"],"w":["Сл 18 только словами","спасбросок con не в данных"]}
+{"k":"item:keg-of-alchemists-fire","b":"lox","p":35,"s":["в книге action, у нас без кнопки"],"w":["кости 6d6 только словами","кости 2d6 только словами"]}
+{"k":"item:loaf-of-bread","b":"phb","p":158}
+{"k":"item:malice","b":"dmg","p":258,"w":["состояние poisoned только словами","состояние blinded только словами","спасбросок con не в данных"]}
+{"k":"item:matchless-pipe","b":"wdh","p":47}
+{"k":"item:menga-leaves-1-ounce","b":"toa","p":205,"w":["кости 2d6 только словами","Сл 11 только словами","состояние unconscious только словами","спасбросок con не в данных"]}
+{"k":"item:midnight-tears","b":"dmg","p":258}
+{"k":"item:military-saddle","b":"phb","p":157}
+{"k":"item:monster-hunters-pack","b":"vrgr","p":34}
+{"k":"item:murgaxors-elixir-of-life","b":"scc","p":179}
+{"k":"item:muroosa-balm","b":"egw","p":70,"s":["res.fire из книги нет"]}
+{"k":"item:narycrash","b":"dsotdq","p":188}
+{"k":"item:needler-pistol","b":"qftis","p":192,"s":["в книге action и bonus, у нас без кнопки"],"w":["кости 8d4 только словами","15 фт только словами","Сл 15 только словами","спасбросок dex не в данных"]}
+{"k":"item:nimblewright-detector","b":"wdh","p":47,"w":["500 фт только словами","30 фт только словами"]}
+{"k":"item:oil-of-taggit","b":"dmg","p":258,"w":["состояние poisoned только словами","состояние unconscious только словами","спасбросок con не в данных"]}
+{"k":"item:olisuba-leaf","b":"egw","p":70,"w":["состояние exhaustion только словами"]}
+{"k":"item:oversized-longbow","b":"wdh","p":201,"w":["кости 2d6 только словами"]}
+{"k":"item:pack-saddle","b":"phb","p":157}
+{"k":"item:pale-tincture","b":"dmg","p":258,"w":["состояние poisoned только словами"]}
+{"k":"item:paralysis-pistol","b":"qftis","p":192,"s":["в книге action и bonus, у нас без кнопки"],"w":["60 фт только словами","Сл 15 только словами","состояние paralyzed только словами","спасбросок con не в данных"]}
+{"k":"item:pride-silk","b":"egw","p":103}
+{"k":"item:pride-silk-outfit","b":"egw","p":103}
+{"k":"item:purple-worm-poison","b":"dmg","p":258,"s":["состояние incapacitated из книги нет"]}
+{"k":"item:rain-catcher","b":"toa","p":32}
+{"k":"item:riding-saddle","b":"phb","p":157}
+{"k":"item:robot-controller","b":"qftis","p":193,"s":["в книге action и bonus, у нас без кнопки"],"w":["60 фт только словами","30 фт только словами","Сл 15 только словами","состояние charmed только словами","состояние incapacitated только словами","спасбросок wis не в данных"]}
+{"k":"item:ryath-root","b":"toa","p":205,"w":["кости 2d4 только словами","Сл 13 только словами","состояние poisoned только словами","спасбросок con не в данных","временные хиты"]}
+{"k":"item:saddlebags","b":"phb","p":157}
+{"k":"item:serpent-venom","b":"dmg","p":258,"w":["состояние incapacitated только словами"]}
+{"k":"item:shatterstick","b":"bgdia","p":99,"w":["кости 10d6 только словами","20 фт только словами"]}
+{"k":"item:sinda-berries-10","b":"toa","p":205,"w":["кости 4d6 только словами","кости 1d4 только словами"]}
+{"k":"item:sleep-grenade","b":"qftis","p":192,"w":["состояние unconscious только словами"]}
+{"k":"item:smoke-grenade","b":"dmg","p":268}
+{"k":"item:snowshoes","b":"idrotf","p":20}
+{"k":"item:soothsalts","b":"egw","p":152,"w":["кости 1d4 только словами","Сл 15 только словами","состояние exhaustion только словами","спасбросок con не в данных"]}
+{"k":"item:survival-mantle","b":"vgm","p":81}
+{"k":"item:tangler-grenade","b":"wdmm","p":244,"w":["состояние restrained только словами"]}
+{"k":"item:tej","b":"toa","p":32}
+{"k":"item:the-incantations-of-iriolarthas","b":"idrotf","p":317}
+{"k":"item:theki-root","b":"egw","p":70,"w":["нет кнопки с ценой action"]}
+{"k":"item:thessaltoxin","b":"imr","p":93,"s":["заклинания «polymorph» нет"],"w":["Сл 15 только словами","спасбросок con не в данных"]}
+{"k":"item:old-diary","b":"adv-g","pair":0}
+{"k":"item:torpor","b":"dmg","p":258,"w":["кости 4d6 только словами","Сл 15 только словами","состояние poisoned только словами","состояние incapacitated только словами","спасбросок con не в данных"]}
+{"k":"item:truth-serum","b":"dmg","p":258,"s":["заклинания «zone of truth» нет"],"w":["состояние poisoned только словами","спасбросок con не в данных"]}
+{"k":"item:vial-of-stardust","b":"wdmm","p":251,"s":["заклинания «dream» нет"]}
+{"k":"item:whistle-stick","b":"oga","p":4}
+{"k":"item:white-ghost-orchid-seed","b":"jttrc","p":212}
+{"k":"item:wildroot","b":"toa","p":205,"w":["состояние poisoned только словами"]}
+{"k":"item:willowshade-oil","b":"egw","p":70,"w":["состояние petrified только словами"]}
+{"k":"item:wukka-nut","b":"toa","p":205,"w":["10 фт только словами"]}
+{"k":"item:wyvern-poison","b":"dmg","p":258,"w":["состояние incapacitated только словами"]}
+{"k":"item:yahcha","b":"toa","p":205,"w":["10 фт только словами"]}
+{"k":"item:zabou","b":"toa","p":205,"w":["30 фт только словами","состояние poisoned только словами","спасбросок con не в данных"]}
+{"k":"item:adamantine-bar","b":"wdh","p":90}
+{"k":"item:alexandrite","b":"dmg","p":134}
+{"k":"item:amber","b":"dmg","p":134}
+{"k":"item:amethyst","b":"dmg","p":134}
+{"k":"item:aquamarine","b":"dmg","p":134}
+{"k":"item:azurite","b":"dmg","p":134}
+{"k":"item:banded-agate","b":"dmg","p":134}
+{"k":"item:bejeweled-ivory-drinking-horn-with-gold-filigree","b":"dmg","p":135}
+{"k":"item:black-opal","b":"dmg","p":134}
+{"k":"item:black-pearl","b":"dmg","p":134}
+{"k":"item:black-sapphire","b":"dmg","p":134}
+{"k":"item:black-velvet-mask-stitched-with-silver-thread","b":"dmg","p":134}
+{"k":"item:bloodstone","b":"dmg","p":134}
+{"k":"item:blue-quartz","b":"dmg","p":134}
+{"k":"item:blue-sapphire","b":"dmg","p":134}
+{"k":"item:blue-spinel","b":"dmg","p":134}
+{"k":"item:bottle-stopper-cork-embossed-with-gold-leaf-and-set-with-amethysts","b":"dmg","p":135}
+{"k":"item:box-of-turquoise-animal-figurines","b":"dmg","p":135}
+{"k":"item:brass-mug-with-jade-inlay","b":"dmg","p":135}
+{"k":"item:bronze-crown","b":"dmg","p":135}
+{"k":"item:canvas-1-sq-yd","b":"phb","p":157}
+{"k":"item:carnelian","b":"dmg","p":134}
+{"k":"item:carved-bone-statuette","b":"dmg","p":134}
+{"k":"item:carved-harp-of-exotic-wood-with-ivory-inlay-and-zircon-gems","b":"dmg","p":135}
+{"k":"item:carved-ivory-statuette","b":"dmg","p":135}
+{"k":"item:ceremonial-electrum-dagger-with-a-black-pearl-in-the-pommel","b":"dmg","p":135}
+{"k":"item:chalcedony","b":"dmg","p":134}
+{"k":"item:chicken","b":"phb","p":157}
+{"k":"item:chrysoberyl","b":"dmg","p":134}
+{"k":"item:chrysoprase","b":"dmg","p":134}
+{"k":"item:cinnamon","b":"phb","p":157}
+{"k":"item:citrine","b":"dmg","p":134}
+{"k":"item:cloth-of-gold-vestments","b":"dmg","p":134,"alt":["psx"]}
+{"k":"item:cloves","b":"phb","p":157}
+{"k":"item:copper","b":"phb","p":157}
+{"k":"item:copper-alms-coin","b":"ggr","p":9}
+{"k":"item:copper-chalice-with-silver-filigree","b":"dmg","p":134}
+{"k":"item:copper-zib","b":"ggr","p":9}
+{"k":"item:coral","b":"dmg","p":134}
+{"k":"item:cotton-cloth-1-sq-yd","b":"phb","p":157}
+{"k":"item:cow","b":"phb","p":157}
+{"k":"item:diamond","b":"dmg","p":134}
+{"k":"item:dragon","b":"wdh","p":169}
+{"k":"item:electrum-50-zib-coin","b":"ggr","p":9}
+{"k":"item:embroidered-glove-set-with-jewel-chips","b":"dmg","p":135}
+{"k":"item:embroidered-silk-and-velvet-mantle-set-with-numerous-moonstones","b":"dmg","p":135}
+{"k":"item:embroidered-silk-handkerchief","b":"dmg","p":134}
+{"k":"item:emerald","b":"dmg","p":134}
+{"k":"item:eye-agate","b":"dmg","p":134}
+{"k":"item:eye-patch-with-a-mock-eye-set-in-blue-sapphire-and-moonstone","b":"dmg","p":135,"alt":["psx"]}
+{"k":"item:fine-gold-chain-set-with-a-fire-opal","b":"dmg","p":135}
+{"k":"item:fire-opal","b":"dmg","p":134}
+{"k":"item:flour","b":"phb","p":157}
+{"k":"item:garnet","b":"dmg","p":134}
+{"k":"item:ginger","b":"phb","p":157}
+{"k":"item:goat","b":"phb","p":157}
+{"k":"item:gold","b":"phb","p":157}
+{"k":"item:gold-5-zino-coin","b":"ggr","p":9}
+{"k":"item:gold-bird-cage-with-electrum-filigree","b":"dmg","p":135}
+{"k":"item:gold-circlet-set-with-four-aquamarines","b":"dmg","p":135}
+{"k":"item:gold-cup-set-with-emeralds","b":"dmg","p":135}
+{"k":"item:gold-dragon-comb-set-with-red-garnets-as-eyes","b":"dmg","p":135}
+{"k":"item:gold-jewelry-box-with-platinum-filigree","b":"dmg","p":135,"alt":["psx"]}
+{"k":"item:gold-locket-with-a-painted-portrait-inside","b":"dmg","p":134,"alt":["psx"]}
+{"k":"item:gold-music-box","b":"dmg","p":135,"alt":["psx"]}
+{"k":"item:gold-ring-set-with-bloodstones","b":"dmg","p":135}
+{"k":"item:gold-zino","b":"ggr","p":9}
+{"k":"item:harbor-moon","b":"wdh","p":169}
+{"k":"item:hematite","b":"dmg","p":134}
+{"k":"item:iron","b":"phb","p":157}
+{"k":"item:jacinth","b":"dmg","p":134}
+{"k":"item:jade","b":"dmg","p":134}
+{"k":"item:jade-game-board-with-solid-gold-playing-pieces","b":"dmg","p":135}
+{"k":"item:jasper","b":"dmg","p":134}
+{"k":"item:jet","b":"dmg","p":134}
+{"k":"item:jeweled-anklet","b":"dmg","p":135,"alt":["psx"]}
+{"k":"item:jeweled-gold-crown","b":"dmg","p":135}
+{"k":"item:jeweled-platinum-ring","b":"dmg","p":135}
+{"k":"item:lapis-lazuli","b":"dmg","p":134}
+{"k":"item:large-gold-bracelet","b":"dmg","p":135,"alt":["psx"]}
+{"k":"item:large-well-made-tapestry","b":"dmg","p":135,"alt":["psx"]}
+{"k":"item:linen-1-sq-yd","b":"phb","p":157}
+{"k":"item:malachite","b":"dmg","p":134}
+{"k":"item:moonstone","b":"dmg","p":134}
+{"k":"item:moss-agate","b":"dmg","p":134}
+{"k":"item:necklace-string-of-small-pink-pearls","b":"dmg","p":135}
+{"k":"item:nib","b":"wdh","p":169}
+{"k":"item:obsidian","b":"dmg","p":134}
+{"k":"item:obsidian-statuette-with-gold-fittings-and-inlay","b":"dmg","p":135}
+{"k":"item:old-masterpiece-painting","b":"dmg","p":135}
+{"k":"item:onyx","b":"dmg","p":134}
+{"k":"item:opal","b":"dmg","p":134}
+{"k":"item:ox","b":"phb","p":157}
+{"k":"item:painted-gold-childs-sarcophagus","b":"dmg","p":135}
+{"k":"item:painted-gold-war-mask","b":"dmg","p":135}
+{"k":"item:pair-of-engraved-bone-dice","b":"dmg","p":134,"alt":["psx"]}
+{"k":"item:pearl","b":"dmg","p":134}
+{"k":"item:pepper","b":"phb","p":157}
+{"k":"item:peridot","b":"dmg","p":134}
+{"k":"item:pig","b":"phb","p":157}
+{"k":"item:platinum","b":"phb","p":157}
+{"k":"item:platinum-10-zino-coin","b":"ggr","p":9}
+{"k":"item:platinum-100-zino-coin","b":"ggr","p":9}
+{"k":"item:platinum-bracelet-set-with-a-sapphire","b":"dmg","p":135}
+{"k":"item:quartz","b":"dmg","p":134}
+{"k":"item:rhodochrosite","b":"dmg","p":134}
+{"k":"item:ruby","b":"dmg","p":134}
+{"k":"item:saffron","b":"phb","p":157}
+{"k":"item:salt","b":"phb","p":157}
+{"k":"item:sardonyx","b":"dmg","p":134}
+{"k":"item:shard","b":"wdh","p":169}
+{"k":"item:sheep","b":"phb","p":157}
+{"k":"item:silk-1-sq-yd","b":"phb","p":157}
+{"k":"item:silk-robe-with-gold-embroidery","b":"dmg","p":135}
+{"k":"item:silver","b":"phb","p":157}
+{"k":"item:silver-25-zib-coin","b":"ggr","p":9}
+{"k":"item:silver-and-gold-brooch","b":"dmg","p":135}
+{"k":"item:silver-chalice-set-with-moonstones","b":"dmg","p":135}
+{"k":"item:silver-ewer","b":"dmg","p":134}
+{"k":"item:silver-necklace-with-a-gemstone-pendant","b":"dmg","p":135}
+{"k":"item:silver-plated-steel-longsword-with-jet-set-in-hilt","b":"dmg","p":135}
+{"k":"item:small-gold-bracelet","b":"dmg","p":134}
+{"k":"item:small-gold-idol","b":"dmg","p":135}
+{"k":"item:small-gold-statuette-set-with-rubies","b":"dmg","p":135}
+{"k":"item:small-mirror-set-in-a-painted-wooden-frame","b":"dmg","p":134}
+{"k":"item:spinel","b":"dmg","p":134}
+{"k":"item:star-rose-quartz","b":"dmg","p":134}
+{"k":"item:star-ruby","b":"dmg","p":134}
+{"k":"item:star-sapphire","b":"dmg","p":134}
+{"k":"item:sun","b":"wdh","p":169}
+{"k":"item:taol","b":"wdh","p":169}
+{"k":"item:tiger-eye","b":"dmg","p":134}
+{"k":"item:topaz","b":"dmg","p":134}
+{"k":"item:tourmaline","b":"dmg","p":134}
+{"k":"item:turquoise","b":"dmg","p":134}
+{"k":"item:wheat","b":"phb","p":157}
+{"k":"item:yellow-sapphire","b":"dmg","p":134}
+{"k":"item:zircon","b":"dmg","p":134}
+{"k":"item:trinket-1","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-2","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-3","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-4","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-5","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-6","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-7","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-8","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-9","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-10","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-11","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-12","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-13","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-14","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-15","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-16","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-17","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-18","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-19","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-20","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-21","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-22","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-23","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-24","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-25","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-26","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-27","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-28","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-29","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-30","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-31","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-32","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-33","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-34","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-35","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-36","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-37","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-38","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-39","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-40","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-41","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-42","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-43","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-44","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-45","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-46","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-47","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-48","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-49","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-50","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-51","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-52","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-53","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-54","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-55","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-56","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-57","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-58","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-59","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-60","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-61","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-62","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-63","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-64","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-65","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-66","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-67","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-68","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-69","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-70","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-71","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-72","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-73","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-74","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-75","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-76","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-77","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-78","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-79","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-80","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-81","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-82","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-83","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-84","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-85","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-86","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-87","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-88","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-89","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-90","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-91","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-92","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-93","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-94","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-95","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-96","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-97","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-98","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-99","b":"phb","p":160,"pair":0}
+{"k":"item:trinket-100","b":"phb","p":160,"pair":0}
+{"k":"item:advg-gem-50","b":"adv-g","pair":0}
+{"k":"item:advg-gem-100","b":"adv-g","pair":0}
+{"k":"item:advg-gem-500","b":"adv-g","pair":0}
+{"k":"item:advg-amber-tooth","b":"adv-g","pair":0}
+{"k":"item:advg-cheap-jewelry-25","b":"adv-g","pair":0}
+{"k":"item:advg-cheap-jewelry-50","b":"adv-g","pair":0}
+{"k":"item:advg-plain-gold-jewelry","b":"adv-g","pair":0}
+{"k":"item:advg-jewelry-250","b":"adv-g","pair":0}
+{"k":"item:advg-fine-jewelry-250","b":"adv-g","pair":0}
+{"k":"item:advg-gold-ring","b":"adv-g","pair":0}
+{"k":"item:advg-silver-platter","b":"adv-g","pair":0}
+{"k":"item:advg-silver-goblet","b":"adv-g","pair":0}
+{"k":"item:advg-gold-candelabrum-3","b":"adv-g","pair":0}
+{"k":"item:advg-silk-handkerchief","b":"adv-g","pair":0}
+{"k":"item:advg-crystal-bell","b":"adv-g","pair":0}
+{"k":"item:advg-leather-storybook","b":"adv-g","pair":0}
+{"k":"item:advg-fur-cloak","b":"adv-g","pair":0}
+{"k":"item:advg-ruby-necklace","b":"adv-g","pair":0}
+{"k":"item:advg-rose-ring","b":"adv-g","pair":0}
+{"k":"item:advg-ruby-pendant","b":"adv-g","pair":0}
+{"k":"item:advg-jeweled-crown","b":"adv-g","pair":0}
+{"k":"item:advg-battle-tapestry","b":"adv-g","pair":0}
+{"k":"item:advg-jeweled-necklace","b":"adv-g","pair":0}
+{"k":"item:advg-sun-holy-symbol","b":"adv-g","pair":0}
+{"k":"item:advg-gold-leaf","b":"adv-g","pair":0}
+{"k":"item:advg-jeweled-spork","b":"adv-g","pair":0}
+{"k":"item:advg-jeweled-holy-symbol","b":"adv-g","pair":0}
+{"k":"item:advg-signet-ring-j","b":"adv-g","pair":0}
+{"k":"item:advg-gold-tiara","b":"adv-g","pair":0}
+{"k":"item:advg-gold-bracelet","b":"adv-g","pair":0}
+{"k":"item:advg-jeweled-scarf","b":"adv-g","pair":0}
+{"k":"item:advg-opal-necklace","b":"adv-g","pair":0}
+{"k":"item:advg-skull-mask","b":"adv-g","pair":0}
+{"k":"item:advg-jeweled-ring","b":"adv-g","pair":0}
+{"k":"item:advg-wedding-gown-white","b":"adv-g","pair":0}
+{"k":"item:advg-wedding-gown-red","b":"adv-g","pair":0}
+{"k":"item:advg-wedding-gown-gold","b":"adv-g","pair":0}
+{"k":"item:advg-book-collection","b":"adv-g","pair":0}
+{"k":"item:advg-old-book-1","b":"adv-g","pair":0}
+{"k":"item:advg-old-book-2","b":"adv-g","pair":0}
+{"k":"item:advg-old-book-3","b":"adv-g","pair":0}
+{"k":"item:advg-old-book-4","b":"adv-g","pair":0}
+{"k":"item:advg-old-book-5","b":"adv-g","pair":0}
+{"k":"item:advg-old-book-6","b":"adv-g","pair":0}
+{"k":"item:advg-old-book-7","b":"adv-g","pair":0}
+{"k":"item:advg-old-book-8","b":"adv-g","pair":0}
+{"k":"item:advg-old-book-9","b":"adv-g","pair":0}
+{"k":"item:advg-old-book-10","b":"adv-g","pair":0}
+{"k":"item:advg-old-book-11","b":"adv-g","pair":0}
+{"k":"item:advg-old-book-12","b":"adv-g","pair":0}
+{"k":"item:advg-silverware-set","b":"adv-g","pair":0}
+{"k":"item:advg-gold-goblet","b":"adv-g","pair":0}
+{"k":"item:advg-crystal-decanter","b":"adv-g","pair":0}
+{"k":"item:advg-electrum-candelabra","b":"adv-g","pair":0}
+{"k":"item:advg-bronze-urn","b":"adv-g","pair":0}
+{"k":"item:advg-family-pipe","b":"adv-g","pair":0}
+{"k":"item:advg-land-deed","b":"adv-g","pair":0}
+{"k":"item:advg-devil-manifesto","b":"adv-g","pair":0}
+{"k":"item:advg-black-treatise","b":"adv-g","pair":0}
+{"k":"item:advg-old-thank-letter","b":"adv-g","pair":0}
+{"k":"item:advg-prayer-book","b":"adv-g","pair":0}
+{"k":"item:advg-silver-sun-holy-symbol","b":"adv-g","pair":0}
+{"k":"item:advg-pearl-hand-crossbow","b":"adv-g","pair":0}
+{"k":"item:advg-hunter-case","b":"adv-g","pair":0}
+{"k":"item:advg-wooden-stake","b":"adv-g","pair":0}
+{"k":"item:advg-garlic-sack","b":"adv-g","pair":0}
+{"k":"item:advg-salt-jar","b":"adv-g","pair":0}
+{"k":"item:advg-holy-wafers","b":"adv-g","pair":0}
+{"k":"item:advg-bone-scroll-tube","b":"adv-g","pair":0}
+{"k":"item:advg-saint-bones","b":"adv-g","pair":0}
+{"k":"item:advg-toy-headless-doll","b":"adv-g","pair":0}
+{"k":"item:advg-toy-gallows","b":"adv-g","pair":0}
+{"k":"item:advg-toy-nesting-dolls","b":"adv-g","pair":0}
+{"k":"item:advg-toy-bat-mobile","b":"adv-g","pair":0}
+{"k":"item:advg-toy-wolf-carousel","b":"adv-g","pair":0}
+{"k":"item:advg-toy-dummy","b":"adv-g","pair":0}
+{"k":"item:advg-onyx-jewelry-box","b":"adv-g","pair":0}
+{"k":"item:advg-crystal-vial","b":"adv-g","pair":0}
+{"k":"item:advg-gold-throne","b":"adv-g","pair":0}
+{"k":"item:advg-unicorn-rug","b":"adv-g","pair":0}
+{"k":"item:advg-gourd-elixir","b":"adv-g","pair":0}
+{"k":"item:advg-sun-hubcap","b":"adv-g","pair":0}
+{"k":"item:advg-dream-pastry","b":"adv-g","pair":0}
+{"k":"item:advg-elixir-youth","b":"adv-g","pair":0}
+{"k":"item:advg-elixir-laughter","b":"adv-g","pair":0}
+{"k":"item:advg-elixir-milk","b":"adv-g","pair":0}
+{"k":"item:advg-platinum-sun-symbol","b":"adv-g","pair":0}
+{"k":"item:advg-gold-sun-disk","b":"adv-g","pair":0}
+{"k":"item:advg-electrum-flask","b":"adv-g","pair":0}
+{"k":"item:advg-gold-candelabrum","b":"adv-g","pair":0}
+{"k":"item:advg-white-wedding-gown","b":"adv-g","pair":0}
+{"k":"item:advg-golden-lyre","b":"adv-g","pair":0}
+{"k":"item:advg-silver-ewer-eggs","b":"adv-g","pair":0}
+{"k":"item:advg-copper-pots","b":"adv-g","pair":0}
+{"k":"item:advg-harlequin-mask","b":"adv-g","pair":0}
+{"k":"item:advg-wig","b":"adv-g","pair":0}
+{"k":"item:advg-fortune-deck","b":"adv-g","pair":0}
+{"k":"item:advg-valley-map","b":"adv-g","pair":0}
+{"k":"item:advg-journal-page","b":"adv-g","pair":0}
+{"k":"item:advg-gold-locket","b":"adv-g","pair":0}
+{"k":"item:advg-pink-spectacles","b":"adv-g","pair":0}
+{"k":"item:advg-v-amulet","b":"adv-g","pair":0}
+{"k":"item:advg-golden-hawk","b":"adv-g","pair":0}
+{"k":"item:advg-child-sarcophagus","b":"adv-g","pair":0}
+{"k":"item:advg-pink-glass-rapier","b":"adv-g","pair":0}
+{"k":"item:advg-gilded-chariot","b":"adv-g","pair":0}
+{"k":"item:advg-fine-dress","b":"adv-g","pair":0}
+{"k":"item:advg-saint-statue","b":"adv-g","pair":0}
+{"k":"item:advg-iron-ingots","b":"adv-g","pair":0}
+{"k":"item:advg-garnet-skull","b":"adv-g","pair":0}
+{"k":"item:advg-crystal-ball-plain","b":"adv-g","pair":0}
+{"k":"item:advg-dragon-crown","b":"adv-g","pair":0}
+{"k":"item:advg-wooden-pony","b":"adv-g","pair":0}
+{"k":"item:advg-marble-vase","b":"adv-g","pair":0}
+{"k":"item:advg-obsidian-scepter","b":"adv-g","pair":0}
+{"k":"item:advg-wooden-coin","b":"adv-g","pair":0}
+{"k":"item:advg-snow-dwarf-book","b":"adv-g","pair":0}
+{"k":"item:advg-electrum-flute","b":"adv-g","pair":0}
+{"k":"item:advg-jet-cloak-pin","b":"adv-g","pair":0}
+{"k":"item:advg-dryad-horn","b":"adv-g","pair":0}
+{"k":"item:advg-electrum-censer","b":"adv-g","pair":0}
+{"k":"item:advg-windmill-longsword","b":"adv-g","pair":0}
+{"k":"item:advg-blank-black-book","b":"adv-g","pair":0}
+{"k":"item:advg-house-deed","b":"adv-g","pair":0}
+{"k":"item:advg-windmill-deed","b":"adv-g","pair":0}
+{"k":"item:advg-family-will","b":"adv-g","pair":0}
+{"k":"item:advg-silver-jewelry-box","b":"adv-g","pair":0}
+{"k":"item:advg-topaz-necklace","b":"adv-g","pair":0}
+{"k":"item:advg-carnelian-eyepatch","b":"adv-g","pair":0}
+{"k":"item:advg-ivory-hairbrush","b":"adv-g","pair":0}
+{"k":"item:advg-skin-pouch","b":"adv-g","pair":0}
+{"k":"item:advg-frog-on-stick","b":"adv-g","pair":0}
+{"k":"item:advg-black-velvet-spellbook","b":"adv-g","pair":0}
+{"k":"item:advg-crumbling-spellbook","b":"adv-g","pair":0}
+{"k":"item:advg-carved-spellbook","b":"adv-g","pair":0}
+{"k":"item:advg-bronze-spellbook","b":"adv-g","pair":0}
+{"k":"item:advg-yellow-spellbook","b":"adv-g","pair":0}
+{"k":"item:advg-leather-spellbook","b":"adv-g","pair":0}
+{"k":"item:advg-young-mage-spellbook","b":"adv-g","pair":0}
+{"k":"item:advg-trinket-1","b":"adv-g","pair":0}
+{"k":"item:advg-trinket-2","b":"adv-g","pair":0}
+{"k":"item:advg-trinket-3","b":"adv-g","pair":0}
+{"k":"item:advg-trinket-4","b":"adv-g","pair":0}
+{"k":"item:advg-trinket-5","b":"adv-g","pair":0}
+{"k":"item:advg-trinket-6","b":"adv-g","pair":0}
+{"k":"item:advg-trinket-7","b":"adv-g","pair":0}
+{"k":"item:advg-trinket-8","b":"adv-g","pair":0}
+{"k":"item:advg-trinket-9","b":"adv-g","pair":0}
+{"k":"item:advg-trinket-10","b":"adv-g","pair":0}
+{"k":"item:advg-trinket-11","b":"adv-g","pair":0}
+{"k":"item:advg-trinket-12","b":"adv-g","pair":0}
+{"k":"item:advg-trinket-13","b":"adv-g","pair":0}
+{"k":"item:advg-trinket-14","b":"adv-g","pair":0}
+{"k":"item:advg-trinket-15","b":"adv-g","pair":0}
+{"k":"item:advg-trinket-16","b":"adv-g","pair":0}
+{"k":"item:advg-trinket-17","b":"adv-g","pair":0}
+{"k":"item:advg-trinket-18","b":"adv-g","pair":0}
+{"k":"item:advg-trinket-19","b":"adv-g","pair":0}
+{"k":"item:advg-trinket-20","b":"adv-g","pair":0}
+{"k":"item:advg-trinket-21","b":"adv-g","pair":0}
+{"k":"item:advg-trinket-22","b":"adv-g","pair":0}
+{"k":"item:advg-trinket-23","b":"adv-g","pair":0}
+{"k":"item:advg-trinket-24","b":"adv-g","pair":0}
+{"k":"item:advg-trinket-25","b":"adv-g","pair":0}
+{"k":"item:advg-trinket-26","b":"adv-g","pair":0}
+{"k":"item:advg-trinket-27","b":"adv-g","pair":0}
+{"k":"item:advg-trinket-28","b":"adv-g","pair":0}
+{"k":"item:advg-trinket-29","b":"adv-g","pair":0}
+{"k":"item:advg-trinket-30","b":"adv-g","pair":0}
+{"k":"item:advg-trinket-31","b":"adv-g","pair":0}
+{"k":"item:advg-trinket-32","b":"adv-g","pair":0}
+{"k":"item:advg-trinket-33","b":"adv-g","pair":0}
+{"k":"item:advg-trinket-34","b":"adv-g","pair":0}
+{"k":"item:advg-trinket-35","b":"adv-g","pair":0}
+{"k":"item:advg-trinket-36","b":"adv-g","pair":0}
+{"k":"item:advg-trinket-37","b":"adv-g","pair":0}
+{"k":"item:advg-trinket-38","b":"adv-g","pair":0}
+{"k":"item:advg-trinket-39","b":"adv-g","pair":0}
+{"k":"item:advg-trinket-40","b":"adv-g","pair":0}
+{"k":"item:advg-trinket-41","b":"adv-g","pair":0}
+{"k":"item:advg-trinket-42","b":"adv-g","pair":0}
+{"k":"item:advg-trinket-43","b":"adv-g","pair":0}
+{"k":"item:advg-trinket-44","b":"adv-g","pair":0}
+{"k":"item:advg-trinket-45","b":"adv-g","pair":0}
+{"k":"item:advg-trinket-46","b":"adv-g","pair":0}
+{"k":"item:advg-trinket-47","b":"adv-g","pair":0}
+{"k":"item:advg-trinket-48","b":"adv-g","pair":0}
+{"k":"item:advg-trinket-49","b":"adv-g","pair":0}
+{"k":"item:advg-trinket-50","b":"adv-g","pair":0}
+{"k":"item:vehicles-land","b":"phb","pair":0}
+{"k":"item:vehicles-water","b":"phb","pair":0}
+{"k":"item:vehicles-space","b":"sais","pair":0}
+{"k":"item:vehicles-air","b":"erlw","pair":0}

@@ -1,0 +1,178 @@
+{"k":"class:sorcerer","b":"phb","p":99}
+{"k":"class:sorcerer/spellcasting-sorcerer","b":"phb","p":99}
+{"k":"class:sorcerer/sorcerous-origin","b":"phb","p":99}
+{"k":"class:sorcerer/sorcerer-extra-spells","b":"tce","pair":0}
+{"k":"class:sorcerer/font-of-magic","b":"phb","p":99}
+{"k":"class:sorcerer/metamagic","b":"phb","p":99}
+{"k":"class:sorcerer/sorcerous-versatility","b":"tce","p":65}
+{"k":"class:sorcerer/magical-guidance","b":"tce","p":65}
+{"k":"class:sorcerer/sorcerous-restoration","b":"phb","p":99}
+{"k":"class:druid","b":"phb","p":64}
+{"k":"class:druid/druidic","b":"phb","p":64,"w":["Сл 15 только словами"]}
+{"k":"class:druid/spellcasting-druid","b":"phb","p":64}
+{"k":"class:druid/druid-extra-spells","b":"tce","pair":0}
+{"k":"class:druid/wild-shape","b":"phb","p":64,"w":["состояние unconscious только словами","нет кнопки с ценой bonus"]}
+{"k":"class:druid/wild-shape-improvement","b":"phb","p":64}
+{"k":"class:druid/druid-circle","b":"phb","p":64}
+{"k":"class:druid/wild-companion","b":"tce","p":35}
+{"k":"class:druid/cantrip-versatility","b":"tce","p":35}
+{"k":"class:druid/timeless-body","b":"phb","p":64}
+{"k":"class:druid/beast-spells","b":"phb","p":64}
+{"k":"class:druid/archdruid","b":"phb","p":64}
+{"k":"class:fighter","b":"phb","p":70}
+{"k":"class:fighter/fighting-style","b":"phb","p":72}
+{"k":"class:fighter/second-wind","b":"phb","p":72}
+{"k":"class:fighter/action-surge","b":"phb","p":72}
+{"k":"class:fighter/martial-archetype","b":"phb","p":72}
+{"k":"class:fighter/martial-versatility","b":"tce","p":41}
+{"k":"class:fighter/extra-attack","b":"phb","p":72}
+{"k":"class:fighter/indomitable","b":"phb","p":72}
+{"k":"class:wizard","b":"phb","p":112}
+{"k":"class:wizard/spellcasting-wizard","b":"phb","p":112}
+{"k":"class:wizard/arcane-recovery","b":"phb","p":112}
+{"k":"class:wizard/arcane-tradition","b":"phb","p":112}
+{"k":"class:wizard/cantrip-formulas","b":"tce","p":75}
+{"k":"class:wizard/spell-mastery","b":"phb","p":112}
+{"k":"class:wizard/signature-spells","b":"phb","p":112}
+{"k":"class:cleric","b":"phb","p":56}
+{"k":"class:cleric/spellcasting-cleric","b":"phb","p":56}
+{"k":"class:cleric/divine-domain","b":"phb","p":56}
+{"k":"class:cleric/cleric-extra-spells","b":"tce","pair":0}
+{"k":"class:cleric/channel-divinity","b":"phb","p":56,"s":["30 фт из книги нет","в книге action, у нас без кнопки"],"w":["спасбросок wis не в данных"]}
+{"k":"class:cleric/turn-undead","b":"phb","p":56}
+{"k":"class:cleric/harness-divine-power","b":"tce","p":30}
+{"k":"class:cleric/cleric-cantrip-versatility","b":"tce","p":30}
+{"k":"class:cleric/destroy-undead","b":"phb","p":56}
+{"k":"class:cleric/divine-intervention","b":"phb","p":56}
+{"k":"class:cleric/divine-intervention-improvement","b":"phb","p":56}
+{"k":"class:warlock","b":"phb","p":105}
+{"k":"class:warlock/pact-magic","b":"phb","p":105}
+{"k":"class:warlock/otherworldly-patron","b":"phb","p":105}
+{"k":"class:warlock/warlock-extra-spells","b":"tce","pair":0}
+{"k":"class:warlock/eldritch-invocations","b":"phb","p":105}
+{"k":"class:warlock/pact-boon","b":"phb","p":105}
+{"k":"class:warlock/eldritch-versatility","b":"tce","p":70}
+{"k":"class:warlock/mystic-arcanum-6","b":"phb","p":105}
+{"k":"class:warlock/mystic-arcanum-7","b":"phb","p":105}
+{"k":"class:warlock/mystic-arcanum-8","b":"phb","p":105}
+{"k":"class:warlock/mystic-arcanum-9","b":"phb","p":105}
+{"k":"class:warlock/eldritch-master","b":"phb","p":105}
+{"k":"class:paladin","b":"phb","p":82}
+{"k":"class:paladin/divine-sense","b":"phb","p":82}
+{"k":"class:paladin/lay-on-hands","b":"phb","p":82}
+{"k":"class:paladin/divine-smite","b":"phb","p":82}
+{"k":"class:paladin/paladin-fighting-style","b":"phb","p":82}
+{"k":"class:paladin/spellcasting-paladin","b":"phb","p":82}
+{"k":"class:paladin/paladin-extra-spells","b":"tce","pair":0}
+{"k":"class:paladin/divine-health","b":"phb","p":82}
+{"k":"class:paladin/sacred-oath","b":"phb","p":82,"s":["в книге bonus, у нас без кнопки"]}
+{"k":"class:paladin/paladin-channel-divinity","b":"phb","p":82}
+{"k":"class:paladin/paladin-harness-divine-power","b":"tce","p":52}
+{"k":"class:paladin/paladin-martial-versatility","b":"tce","p":52}
+{"k":"class:paladin/paladin-extra-attack","b":"phb","p":82}
+{"k":"class:paladin/aura-of-protection","b":"phb","p":82}
+{"k":"class:paladin/aura-of-courage","b":"phb","p":82,"w":["10 фт только словами","30 фт только словами"]}
+{"k":"class:paladin/improved-divine-smite","b":"phb","p":82}
+{"k":"class:paladin/cleansing-touch","b":"phb","p":82}
+{"k":"class:paladin/aura-improvements","b":"phb","p":82}
+{"k":"class:ranger","b":"phb","p":89}
+{"k":"class:ranger/ranger-favored-enemy","b":"phb","p":89,"w":["кости 1d4 только словами","кости 1d6 только словами","кости 1d8 только словами"]}
+{"k":"class:ranger/ranger-explorer","b":"phb","p":89,"s":["кости 1d8 есть в описании, в книге нет"]}
+{"k":"class:ranger/ranger-fighting-style","b":"phb","p":89}
+{"k":"class:ranger/spellcasting-ranger","b":"phb","p":89}
+{"k":"class:ranger/ranger-spellcasting-focus","b":"tce","p":56}
+{"k":"class:ranger/ranger-extra-spells","b":"tce","pair":0}
+{"k":"class:ranger/ranger-archetype","b":"phb","p":89}
+{"k":"class:ranger/ranger-awareness","b":"phb","p":89}
+{"k":"class:ranger/ranger-martial-versatility","b":"tce","p":56}
+{"k":"class:ranger/ranger-extra-attack","b":"phb","p":89}
+{"k":"class:ranger/lands-stride","b":"phb","p":89}
+{"k":"class:ranger/ranger-hide","b":"phb","p":89,"w":["нет кнопки с ценой action"]}
+{"k":"class:ranger/vanish","b":"phb","p":89}
+{"k":"class:ranger/feral-senses","b":"phb","p":89}
+{"k":"class:ranger/foe-slayer","b":"phb","p":89}
+{"k":"class:rogue","b":"phb","p":94}
+{"k":"class:rogue/rogue-expertise","b":"phb","p":94}
+{"k":"class:rogue/sneak-attack","b":"phb","p":94,"w":["состояние incapacitated только словами"]}
+{"k":"class:rogue/thieves-cant","b":"phb","p":94}
+{"k":"class:rogue/cunning-action","b":"phb","p":94}
+{"k":"class:rogue/roguish-archetype","b":"phb","p":94}
+{"k":"class:rogue/steady-aim","b":"tce","p":62}
+{"k":"class:rogue/uncanny-dodge","b":"phb","p":94}
+{"k":"class:rogue/evasion","b":"phb","p":94,"w":["спасбросок dex не в данных"]}
+{"k":"class:rogue/reliable-talent","b":"phb","p":94}
+{"k":"class:rogue/blindsense","b":"phb","p":94}
+{"k":"class:rogue/slippery-mind","b":"phb","p":94,"w":["спасбросок wis не в данных"]}
+{"k":"class:rogue/elusive","b":"phb","p":94}
+{"k":"class:rogue/stroke-of-luck","b":"phb","p":94}
+{"k":"class:barbarian","b":"phb","p":46}
+{"k":"class:barbarian/rage","b":"phb","p":46}
+{"k":"class:barbarian/unarmored-defense","b":"phb","p":46}
+{"k":"class:barbarian/reckless-attack","b":"phb","p":46}
+{"k":"class:barbarian/danger-sense","b":"phb","p":46}
+{"k":"class:barbarian/primal-path","b":"phb","p":46}
+{"k":"class:barbarian/primal-knowledge","b":"tce","p":24}
+{"k":"class:barbarian/barbarian-extra-attack","b":"phb","p":46}
+{"k":"class:barbarian/fast-movement","b":"phb","p":46}
+{"k":"class:barbarian/feral-instinct","b":"phb","p":46,"s":["состояние incapacitated из книги нет"]}
+{"k":"class:barbarian/instinctive-pounce","b":"tce","p":24,"s":["в книге bonus, у нас без кнопки"]}
+{"k":"class:barbarian/brutal-critical","b":"phb","p":46}
+{"k":"class:barbarian/relentless-rage","b":"phb","p":46}
+{"k":"class:barbarian/persistent-rage","b":"phb","p":46,"w":["состояние unconscious только словами"]}
+{"k":"class:barbarian/indomitable-might","b":"phb","p":46}
+{"k":"class:barbarian/primal-champion","b":"phb","p":46}
+{"k":"class:monk","b":"phb","p":76}
+{"k":"class:monk/monk-unarmored-defense","b":"phb","p":76}
+{"k":"class:monk/martial-arts","b":"phb","p":76,"s":["кости 1d6 есть в описании, в книге нет","кости 1d8 есть в описании, в книге нет","кости 1d10 есть в описании, в книге нет"],"w":["кости 1d4 только словами"]}
+{"k":"class:monk/monk-tool","b":"phb","p":76}
+{"k":"class:monk/ki","b":"phb","p":76}
+{"k":"class:monk/unarmored-movement","b":"phb","p":76,"w":["10 фт только словами"]}
+{"k":"class:monk/dedicated-weapon","b":"tce","p":48}
+{"k":"class:monk/monastic-tradition","b":"phb","p":76}
+{"k":"class:monk/deflect-missiles","b":"phb","p":76}
+{"k":"class:monk/ki-fueled-attack","b":"tce","p":48}
+{"k":"class:monk/slow-fall","b":"phb","p":76}
+{"k":"class:monk/quickened-healing","b":"tce","p":48}
+{"k":"class:monk/monk-extra-attack","b":"phb","p":76}
+{"k":"class:monk/stunning-strike","b":"phb","p":76}
+{"k":"class:monk/focused-aim","b":"tce","p":48}
+{"k":"class:monk/ki-empowered-strikes","b":"phb","p":76}
+{"k":"class:monk/monk-evasion","b":"phb","p":76,"w":["спасбросок dex не в данных"]}
+{"k":"class:monk/stillness-of-mind","b":"phb","p":76}
+{"k":"class:monk/unarmored-movement-improvement","b":"phb","p":76}
+{"k":"class:monk/purity-of-body","b":"phb","p":76}
+{"k":"class:monk/tongue-of-the-sun-and-moon","b":"phb","p":76}
+{"k":"class:monk/diamond-soul","b":"phb","p":76}
+{"k":"class:monk/timeless-body","b":"phb","p":76}
+{"k":"class:monk/empty-body","b":"phb","p":76}
+{"k":"class:monk/perfect-self","b":"phb","p":76}
+{"k":"class:bard","b":"phb","p":51}
+{"k":"class:bard/spellcasting-bard","b":"phb","p":51}
+{"k":"class:bard/bardic-inspiration","b":"phb","p":51,"w":["кости 1d6 только словами","кости 1d8 только словами","кости 1d10 только словами","кости 1d12 только словами"]}
+{"k":"class:bard/bard-instruments","b":"phb","p":51}
+{"k":"class:bard/bard-extra-spells","b":"tce","pair":0}
+{"k":"class:bard/jack-of-all-trades","b":"phb","p":51}
+{"k":"class:bard/song-of-rest","b":"phb","p":51,"w":["кости 1d6 только словами","кости 1d8 только словами","кости 1d10 только словами","кости 1d12 только словами"]}
+{"k":"class:bard/magical-inspiration","b":"tce","p":27}
+{"k":"class:bard/bard-college","b":"phb","p":51}
+{"k":"class:bard/bard-expertise","b":"phb","p":51}
+{"k":"class:bard/bardic-versatility","b":"tce","p":27}
+{"k":"class:bard/font-of-inspiration","b":"phb","p":51}
+{"k":"class:bard/countercharm","b":"phb","p":51}
+{"k":"class:bard/magical-secrets","b":"phb","p":51}
+{"k":"class:bard/superior-inspiration","b":"phb","p":51}
+{"k":"class:artificer","b":"tce","p":9}
+{"k":"class:artificer/magical-tinkering","b":"tce","p":9}
+{"k":"class:artificer/spellcasting-artificer","b":"tce","p":9}
+{"k":"class:artificer/artificer-tools","b":"tce","p":9}
+{"k":"class:artificer/artificer-firearms","b":"tce","p":9}
+{"k":"class:artificer/infuse-item","b":"tce","p":9}
+{"k":"class:artificer/artificer-specialist","b":"tce","p":9}
+{"k":"class:artificer/the-right-tool-for-the-job","b":"tce","p":9}
+{"k":"class:artificer/tool-expertise","b":"tce","p":9}
+{"k":"class:artificer/flash-of-genius","b":"tce","p":9}
+{"k":"class:artificer/magic-item-adept","b":"tce","p":9}
+{"k":"class:artificer/spell-storing-item","b":"tce","p":9}
+{"k":"class:artificer/magic-item-savant","b":"tce","p":9}
+{"k":"class:artificer/magic-item-master","b":"tce","p":9}
+{"k":"class:artificer/soul-of-artifice","b":"tce","p":9}
