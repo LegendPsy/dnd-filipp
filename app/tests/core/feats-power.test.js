@@ -129,7 +129,7 @@ test('Использование двух оружий: +1 КД, только к
 test('Адепт таинств: одно воззвание без требований работает', () => {
   const h = blankSorcerer('wild-magic');
   h.build.race = 'human-variant';
-  h.build.picks = { 'variant-human-asi': { cha: 1, con: 1 }, 'variant-human-feat': 'eldritch-adept', 'eldritch-adept-invocation': 'devils-sight', 'variant-human-skill': 'arcana', 'variant-human-language': 'elvish' };
+  h.build.picks = { 'variant-human-asi': { cha: 1, con: 1 }, 'variant-human-feat': 'eldritch-adept', 'eldritch-adept-invocation': 'devils-sight', 'eldritch-adept-ab': 'eldritch-adept-ab-cha', 'variant-human-skill': 'arcana', 'variant-human-language': 'elvish' };
   h.build.lv = [{ cls: 'sorcerer', hp: 'max', picks: { 'sorcerer-cantrips': ['light', 'prestidigitation', 'ray-of-frost', 'shocking-grasp'], 'sorcerer-spells': ['magic-missile', 'shield'] } }];
   const errs = (/** @type {any} */ x) => checkHero(x, rules).filter((/** @type {string} */ e) => /^build\.(race|picks)/.test(e));
   assert.deepEqual(errs(h), []);

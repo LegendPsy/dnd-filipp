@@ -12,7 +12,7 @@
 
 import * as D from '../format/dict.js';
 import { makeRules, eachFeature } from '../format/check.js';
-import { walkHero, heroPlan, checkHero, castOf, maxSpellLvl, raceLangs } from '../format/hero.js';
+import { walkHero, heroPlan, checkHero, castOf, maxSpellLvl, raceLangs, grpFits } from '../format/hero.js';
 import { derive } from '../core/derive.js';
 import { cryptoSource } from '../core/dice.js';
 import { STEPS } from './steps.js';
@@ -206,7 +206,7 @@ export function creator(bundle, opt = {}) {
   const candidates = (dr, d) => {
     const f = d.from;
     if (f.opts) return f.opts.map((/** @type {any} */ o) => ({ id: o.id, n: o.n }));
-    if (f.grp) return [...rules.options.values()].filter((o) => o.grp === f.grp && (!f.only || f.only.includes(o.id)) && inCamp(dr, o)).map((o) => ({ id: o.id, n: o.n }));
+    if (f.grp) return [...rules.options.values()].filter((o) => o.grp === f.grp && grpFits(f, o.id, dr.cls ? { [dr.cls]: 1 } : {}) && inCamp(dr, o)).map((o) => ({ id: o.id, n: o.n }));
     if (f.skills) return (f.skills === 'any' ? Object.keys(D.SKILLS) : f.skills).map((/** @type {string} */ s) => ({ id: s, n: D.SKILLS[s]?.n || s }));
     if (f.langs) return (f.langs === 'any' ? Object.keys(D.LANGS) : f.langs).map((/** @type {string} */ s) => ({ id: s, n: D.LANGS[s] || s }));
     if (f.tools) {

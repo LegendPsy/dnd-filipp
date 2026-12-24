@@ -125,3 +125,71 @@ test('Агент Дома: инструменты по таблице своег
   h.build.picks['house-deneith-gaming'] = 'dice-set';
   assert.deepEqual(checkHero(h, rules).filter((/** @type {string} */ e) => e.startsWith('build.picks')), []);
 });
+
+// ——— сверка с английскими изданиями 2026-12-24 (часть 5 очереди): PHB, SCAG, GGR, AI, BGDIA, BGG, BMT, ERLW, EGW, MOT, SatO, AAG, VRGR, DSotDQ, GoS, SCC, ToA, WBtW ———
+
+/** Что предыстория даёт по книге: навыки (список или «n из списка»), языки (сколько на выбор) и инструменты. */
+const BOOK = {
+  'mercenary-veteran': 'athletics persuasion | gaming vehicles-land | 0', 'city-watch': 'athletics insight | | 2', 'city-watch-investigator': 'insight investigation | | 2',
+  'far-traveler': 'insight perception | one | 1', 'waterdhavian-noble': 'history persuasion | one | 1', 'clan-crafter': 'history insight | artisan | 0', courtier: 'insight persuasion | | 2',
+  'uthgardt-tribe-member': 'athletics survival | one | 1', 'azorius-functionary': 'insight intimidation | | 2', 'boros-legionnaire': 'athletics intimidation | gaming | 1',
+  'dimir-operative': 'deception stealth | disguise-kit | 1', 'golgari-agent': 'nature survival | poisoners-kit | 1', 'gruul-anarch': 'animals athletics | herbalism-kit | 1',
+  'izzet-engineer': 'arcana investigation | artisan | 1', 'orzhov-representative': 'intimidation religion | | 2', 'rakdos-cultist': 'acrobatics performance | music | 1',
+  'selesnya-initiate': 'nature persuasion | one | 1', 'simic-scientist': 'arcana medicine | | 2',
+  gambler: 'deception insight | gaming | 1', plaintiff: 'medicine persuasion | artisan | 1', 'failed-merchant': 'investigation persuasion | artisan | 1',
+  'celebrity-adventurers-scion': 'perception performance | disguise-kit | 2', 'rival-intern': 'history investigation | artisan | 1', faceless: 'deception intimidation | disguise-kit | 1',
+  'giant-foundling': 'intimidation survival | | 1', 'rune-carver': 'history perception | artisan | 0', rewarded: 'insight persuasion | gaming | 1', ruined: 'stealth survival | gaming | 1',
+  'volstrucker-agent': 'deception stealth | poisoners-kit | 1', grinner: 'deception performance | music thieves-tools | 0', athlete: 'acrobatics athletics | vehicles-land | 1',
+  'gate-warden': 'persuasion survival | | 2', 'astral-drifter': 'insight religion | | 2', wildspacer: 'athletics survival | navigators-tools vehicles-space | 0',
+  'mage-of-high-sorcery': 'arcana history | | 2', 'knight-of-solamnia': 'athletics survival | | 2', smuggler: 'athletics deception | vehicles-water | 0',
+  shipwright: 'history perception | carpenters-tools vehicles-water | 0', marine: 'athletics survival | vehicles-land vehicles-water | 0', fisher: 'history survival | | 1',
+  'witherbloom-student': 'nature survival | herbalism-kit | 1', 'quandrix-student': 'arcana nature | artisan | 1', 'lorehold-student': 'history religion | | 2',
+  'prismari-student': 'acrobatics performance | one | 1', 'silverquill-student': 'intimidation persuasion | | 2', anthropologist: 'insight religion | | 2',
+  archaeologist: 'history survival | one | 1', 'witchlight-hand': 'performance sleight | one | 1', feylost: 'deception survival | music | 1',
+};
+
+test('предыстории других книг: навыки, инструменты и языки по книге', () => {
+  for (const [id, want] of Object.entries(BOOK)) {
+    const g = by(id);
+    const tools = [...(g.tools || []), ...(g.choose || []).filter((/** @type {any} */ c) => c.from.tools).map((/** @type {any} */ c) => (typeof c.from.tools === 'string' ? c.from.tools : 'one'))].sort();
+    const langs = (g.choose || []).filter((/** @type {any} */ c) => c.from.langs).reduce((/** @type {number} */ n, /** @type {any} */ c) => n + (c.count || 1), 0);
+    assert.equal([[...g.skills].sort().join(' '), tools.join(' '), langs].join(' | ').replace('|  |', '| |'), want, id);
+  }
+});
+
+test('«Врата Балдура»: своё умение вдобавок к обычному, у благородного — вместо него', () => {
+  for (const g of backgrounds.filter((x) => x.book === 'bgdia' && !['faceless', 'baldurs-gate-noble'].includes(x.id))) {
+    assert.equal(g.feats.length, 2, g.id);
+    assert.equal(g.feats[0].id, by(g.id.replace('baldurs-gate-', '')).feats[0].id, g.id);
+  }
+  assert.deepEqual([by('baldurs-gate-noble').feats.length, by('baldurs-gate-noble').alt[0].id], [1, 'position-of-privilege']);
+});
+
+test('гильдии Равники: заклинания гильдии входят в список класса заклинателя', () => {
+  // сколько в таблице книги: заговоры и круги 1–5 (у Димиров без «Кодирования мыслей»: его в приложении нет)
+  const N = { azorius: 12, boros: 11, dimir: 11, golgari: 13, gruul: 12, izzet: 15, orzhov: 14, rakdos: 13, selesnya: 14, simic: 14 };
+  const guilds = backgrounds.filter((x) => x.book === 'ggr');
+  assert.equal(guilds.length, 10);
+  for (const g of guilds) assert.equal(g.feats[0].spells.length, /** @type {any} */ (N)[g.id.split('-')[0]], g.id);
+  /** @param {string} bg @param {string} spell */
+  const errs = (bg, spell) => {
+    const h = blankSorcerer('wild-magic');
+    h.build.bg = bg;
+    h.build.lv = [{ cls: 'sorcerer', hp: 'max', picks: { 'sorcerer-spells': [spell, 'shield'] } }];
+    return checkHero(h, rules).filter((/** @type {string} */ e) => e.includes(`«${spell}»`));
+  };
+  assert.deepEqual(errs('azorius-functionary', 'command'), []);
+  assert.equal(errs('sage', 'command').length, 1, 'у чародея без гильдии «Приказа» нет');
+});
+
+test('вещи предысторий, которыми пользуются, — настоящие, а не слова', () => {
+  const has = (/** @type {string} */ bg, /** @type {string} */ id) => JSON.stringify(by(bg).equip).includes(`"${id}"`);
+  for (const [bg, id] of [['sailor', 'club'], ['pirate', 'club'], ['wildspacer', 'club'], ['gladiator', 'trident'], ['gladiator', 'net'], ['fisher', 'net'], ['ruined', 'manacles'], ['archaeologist', 'bullseye-lantern'],
+    ['acolyte', 'vestments'], ['orzhov-representative', 'vestments'], ['selesnya-initiate', 'robes'], ['haunted-one', 'holy-water'], ['haunted-one', 'manacles'], ['haunted-one', 'steel-mirror']]) assert.ok(has(bg, id), `${bg}: ${id}`);
+});
+
+test('Клановый ремесленник: дварфийский, а если он уже известен — любой другой', () => {
+  const opts = by('clan-crafter').choose.find((/** @type {any} */ c) => c.id === 'clan-crafter-lang').from.opts;
+  assert.equal(opts[0].mods[0].k, 'lang.dwarvish');
+  assert.equal(opts[1].choose[0].from.langs, 'any');
+});

@@ -98,7 +98,7 @@ export class Ctx {
     this.viaReroll = false;
     /** Вещь, у которой сейчас потрачен последний заряд: бросок к20 после действия (И4б). @type {string|undefined} */
     this.lastOf = undefined;
-    /** Добавка после попадания (attack {add}): кости урона удваиваются на крите, урон «как у оружия» — вид оружия. @type {{crit: boolean, t?: string, foe?: string}|null} */
+    /** Добавка после попадания (attack {add}): кости урона удваиваются на крите, урон «как у оружия» — вид оружия. @type {{crit: boolean, t?: string, die?: number|string, foe?: string}|null} */
     this.hit = null;
   }
 
@@ -246,6 +246,8 @@ export class Ctx {
       // Знамение на свой бросок: число выбрано заранее и встаёт вместо к20 (преимущество и помеха уже не важны)
       const fate = info.fate ? (this.st.act || []).find((/** @type {any} */ a) => a.id === 'portent-self' && a.opts?.v !== undefined) : undefined;
       const r = fate ? { dice: [fate.opts.v] } : rollD20({ adv, min: info.min, reroll1: info.reroll1 }, this.src);
+      // «Эльфийская точность»: атака с преимуществом — одну из костей перебрасывают; выгодно всегда меньшую, это третий к20 и лучший из трёх
+      if (info.third && adv > 0 && !fate) r.dice.push(rollDie(20, this.src));
       // прибавки костями (Благословение +к4, Порча −к4) бросаются сразу после к20 и входят в бонус броска
       const plus = this.plusDice(info.dice);
       const add = plus.reduce((s, x) => s + (x.neg ? -x.v : x.v), 0);

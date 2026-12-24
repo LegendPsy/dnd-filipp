@@ -10,6 +10,7 @@ import { summonsGone } from './summons.js';
 import { foesEffGone } from './foes.js';
 import { GIFTS, giftName } from './gifts.js';
 import { onMeOk, otherRec } from './onme.js';
+import { fitIf } from './when.js';
 
 /** @typedef {import('./ctx.js').Ctx} Ctx */
 
@@ -280,6 +281,8 @@ function halved(c, sh, cmd) {
     const a = acts((raw) => HALVES.has(raw.hook) && (cmd.by === undefined || raw.id === cmd.by))[0];
     if (!a) c.no('none', 'У героя нет умения, которое делит урон атаки');
     const raw = c.rules.acts.get(a.id)?.a || a;
+    // только к урону своего вида («Дар цветного дракона»: стихии и яд)
+    if (raw.if && cmd.type && !fitIf(String(c.subst()(raw.if)), { type: [cmd.type] }).ok) c.no('type', `«${raw.n || a.n}» не помогает от урона этого вида`);
     // «Растворение в рое» — столько раз, каков бонус мастерства
     if (raw.use) {
       const r = sh.res[raw.id];

@@ -8,7 +8,7 @@ export const scag = [
   {
     ...b, id: 'mercenary-veteran', n: 'Ветеран наёмник', en: 'Mercenary Veteran', skills: ['athletics', 'persuasion'], tools: ['vehicles-land'],
     choose: [toolPick('mercenary-gaming', 'gaming', 'Игровой набор')],
-    equip: [named('Униформа вашей организации'), named('Знак отличия вашего ранга'), { any: 'gaming' }, { id: 'pouch' }],
+    equip: [named('Униформа вашего отряда (по качеству как дорожная одежда)'), named('Знак отличия вашего ранга'), { any: 'gaming' }, { id: 'pouch' }],
     gold: '10 gp', feats: [feat('mercenary-life', 'Жизнь наёмника', TALK)],
   },
   {
@@ -53,9 +53,15 @@ export const scag = [
     gold: '20 gp', feats: [feat('kept-in-style', 'Поддержание стиля')],
   },
   {
-    ...b, id: 'clan-crafter', n: 'Клановый ремесленник', en: 'Clan Crafter', skills: ['history', 'insight'], langs: ['dwarvish'],
-    note: 'Если Дварфийский уже известен, выбирается любой другой язык',
-    choose: [toolPick('clan-crafter-tool', 'artisan', 'Ремесленные инструменты')],
+    ...b, id: 'clan-crafter', n: 'Клановый ремесленник', en: 'Clan Crafter', skills: ['history', 'insight'],
+    choose: [toolPick('clan-crafter-tool', 'artisan', 'Ремесленные инструменты'), {
+      id: 'clan-crafter-lang', n: 'Язык', from: {
+        opts: [
+          { id: 'clan-dwarvish', n: 'Дварфийский', mods: [{ k: 'lang.dwarvish' }] },
+          { id: 'clan-other-lang', n: 'Другой: дварфийский я уже знаю', choose: [langAny('clan-crafter-other-lang')] },
+        ],
+      },
+    }],
     equip: [{ any: 'artisan' }, named('Специальное долото с меткой вашего клана'), { id: 'travelers-clothes' }, named('Самоцвет стоимостью 10 зм'), { id: 'pouch' }],
     gold: '5 gp', feats: [feat('respect-of-the-stout-folk', 'Уважение крепкого народа', TALK)],
   },
@@ -79,7 +85,7 @@ export const scag = [
   {
     ...b, id: 'knight-of-the-order', n: 'Рыцарь ордена', en: 'Knight of the Order', skills: ['persuasion'],
     choose: [skillPick('knight-order-skill', ['arcana', 'history', 'nature', 'religion']), toolPick('knight-order-tool', [...GAMING, ...MUSIC], 'Игровой набор или музыкальный инструмент'), langAny('knight-order-lang')],
-    equip: [{ id: 'travelers-clothes' }, { id: 'signet-ring' }, named('Знамя или печать, определяющая ваш ранг в ордене'), { id: 'pouch' }],
+    equip: [{ id: 'travelers-clothes' }, { or: [[{ id: 'signet-ring' }], [named('Знамя, показывающее ваш ранг в ордене')], [named('Печать, показывающая ваш ранг в ордене')]] }, { id: 'pouch' }],
     gold: '10 gp', feats: [feat('knightly-connections', 'Рыцарские связи', TALK)],
   },
   {

@@ -21,7 +21,7 @@ import { foesOf, markOn, pickFoe, foeCtx, foeAdv, hurtFoe, foesPlan, foesApply, 
 import { allyTargets, healAlly, tempAlly, cureAlly } from './allies.js';
 import { recharge } from './time.js';
 import { lastCharge, itemWear, itemAway } from './things.js';
-import { retotal, healTo, rollMoved, rollsOf } from './after.js';
+import { retotal, healTo, rollMoved, rollsOf, lowDice } from './after.js';
 import { otherRec } from './onme.js';
 
 /** @typedef {import('./ctx.js').Ctx} Ctx */
@@ -147,7 +147,22 @@ function pay(c, list, o) {
     } else if (amt !== undefined) n = c.num(amt, o.owner, { slot: o.opts.slot ?? 0 });
     if (p.res) {
       const id = Array.isArray(p.res) ? poolOf(c, p.res, n, o.opts) : p.res;
+      // also: сначала из запаса, который годится только на это («Адепт метамагии»: 2 единицы), остальное — из основного
+      const own = p.also ? sh.res[p.also] : undefined;
+      const first = Math.min(n, own?.left ?? 0);
+      if (own && n > first && (sh.res[id]?.left ?? 0) < n - first) {
+        const r0 = sh.res[id] ?? own;
+        c.no('no-res', `Не хватает: «${r0.n}» осталось ${own.left + (sh.res[id]?.left ?? 0)}, нужно ${n}. Вернётся: ${onText(r0.on)}`, { go: onGo(r0.on) });
+      }
+      if (own && first > 0) {
+        st.res = { ...(st.res || {}), [p.also]: (st.res?.[p.also] || 0) + first };
+        c.emit('res.spend', { res: p.also, n: first });
+        n -= first;
+      }
+      if (own && n <= 0) continue;
       const r = sh.res[id];
+      // keep: запас должен быть, но сейчас не тратится («Оруженосец Соламнии»: трата только при попадании)
+      if (p.keep && r && r.left >= n) continue;
       if (r?.die !== undefined) paid.die = r.die;
       if (r?.free) continue;
       // soft: засчитать, если ещё есть; уже потрачено — не отказ (кость Предпочтительного противника в ход отметки)
@@ -165,7 +180,7 @@ function pay(c, list, o) {
       spendSlot(c, lvl);
       paid.slot = lvl;
     } else if (p.hd !== undefined) {
-      spendHd(c, p.hd);
+      paid.die = spendHd(c, p.hd);
     } else if (p.charges !== undefined) {
       const ch = o.item ? sh.charges[o.item] : undefined;
       if (!ch || ch.left < n) c.no('no-charges', `Зарядов осталось ${ch?.left ?? 0}, нужно ${n}.${ch?.on ? ' Вернутся на рассвете' : ''}`, { go: ch?.on ? 'rest.long' : undefined });
@@ -250,6 +265,7 @@ function spendPact(c) {
 
 /** Потратить кости хитов (сначала большие). @param {Ctx} c @param {number} n */
 function spendHd(c, n) {
+  let size = 0;
   const sh = c.sheet();
   const st = c.st;
   const dice = Object.entries(sh.hd).map(([d, v]) => ({ d, left: /** @type {any} */ (v).max - /** @type {any} */ (v).used })).sort((a, b) => Number(b.d) - Number(a.d));
@@ -257,10 +273,12 @@ function spendHd(c, n) {
   for (const x of dice) {
     while (n > 0 && x.left > 0) {
       st.hd = { ...(st.hd || {}), [x.d]: (st.hd?.[x.d] || 0) + 1 };
+      size ||= Number(x.d);
       x.left--;
       n--;
     }
   }
+  return size;
 }
 
 // ——— особые механики (hook) ———
@@ -815,6 +833,24 @@ export const HOOK_RUN = {
   },
   // «Разрушительный гнев» (жрец Бури): урон нужного вида (условие type: умения) — по максимуму, без броска.
   // opts.rolls — броски события; меняются все броски этого вида в нём
+  // «Пронзатель»: одна кость урона этого вида бросается заново, новое число остаётся
+  'reroll-die': {
+    check(c, a, opts) {
+      if (!opts.rolls && opts.roll === undefined) c.no('after-roll', `«${a.n || a.id}» — сразу после броска урона: нажмите его под итогом броска`);
+      if (!lowOf(c, a, opts)) c.no('nothing', 'Все кости этого урона выпали не ниже среднего: перебрасывать нечего');
+    },
+    run(c, a, opts) {
+      const low = /** @type {NonNullable<ReturnType<typeof lowOf>>} */ (lowOf(c, a, opts));
+      const was = low.e.total;
+      const old = low.e.dice[low.i];
+      low.e.dice[low.i] = { ...old, v: rollDie(old.d, c.src), was: old.v };
+      retotal(low.e);
+      low.e.re = (low.e.re || 0) + 1;
+      c.h.log = [...(c.h.log || [])];
+      c.emitRoll(low.e, true);
+      c.out.after = rollMoved(c, low.e, was);
+    },
+  },
   'max-roll': {
     check(c, a, opts) {
       if (!opts.rolls && opts.roll === undefined) c.no('after-roll', `«${a.n || a.id}» — сразу после броска урона: нажмите его под итогом броска`);
@@ -926,6 +962,14 @@ function typesOfIf(a) {
 function maxable(c, a, opts) {
   const types = typesOfIf(a);
   return rollsOf(c, opts).filter((x) => x.kind === 'dmg' && (!types.length || types.includes(x.tags?.[0])) && x.dice.some((/** @type {any} */ d) => d.v < d.d));
+}
+
+/** Самая неудачная кость урона вида из условия (ниже среднего). @param {Ctx} c @param {any} a @param {any} opts @returns {{e: any, i: number}|undefined} */
+function lowOf(c, a, opts) {
+  const types = typesOfIf(a);
+  return rollsOf(c, opts).filter((x) => x.kind === 'dmg' && (!types.length || types.includes(x.tags?.[0])))
+    .flatMap((e) => lowDice(e).map((i) => ({ e, i, bad: (e.dice[i].d + 1) / 2 - e.dice[i].v })))
+    .sort((x, y) => y.bad - x.bad)[0];
 }
 
 /** К какому броску умение после броска: урону, лечению или любому из двух. @param {any} a @returns {'dmg'|'heal'|'any'} */
@@ -2366,7 +2410,7 @@ function afterHit(c, row, crit, ids, add = [], foe, ev = 'my-hit') {
       const why = fit.roll.length ? `нужна ${condsText(fit.roll).join(', ')}` : condsText(fit.bad, nameOf).join(', ');
       c.no('not-this', `«${name}» к этой атаке не подходит: ${why}`);
     }
-    c.hit = { crit, t: wt, ...(foe ? { foe } : {}) };
+    c.hit = { crit, t: wt, die: dieOf(row), ...(foe ? { foe } : {}) };
     // умение, которое само кладёт отметку на цель попадания (Предпочтительный противник): цель — та, по которой попали
     const opts = foe && raw.eff?.foe && p.opts?.foe === undefined ? { ...(p.opts || {}), foe } : p.opts;
     try {
@@ -2486,10 +2530,18 @@ function autoCrit(c, row, foe) {
   return undefined;
 }
 
+/** Размер кости урона оружия этой атаки: 2к6 → 6. @param {any} row @returns {number|undefined} */
+function dieOf(row) {
+  const m = /d(\d+)/.exec(String(row?.dmg ?? ''));
+  return m ? Number(m[1]) : undefined;
+}
+
 /** Подходит ли атака к оплаченным умением (grant.only). @param {string} only @param {any} row */
 export function grantFits(only, row) {
   // удар без оружия — тоже рукопашная атака оружием (PHB 2014, гл. 9, с исправлениями): Ответный удар кулаком можно
   if (only === 'unarmed') return row.kind === 'unarmed';
+  // только этим оружием («Эксперт в арбалетах»: ручной арбалет), и волшебным на его основе
+  if (only.startsWith('with:')) return row.kind === 'weapon' && !row.thrown && only.slice(5).split('|').some((x) => x === row.with || x === row.base);
   if (only === 'weapon') return row.kind === 'weapon' || row.kind === 'unarmed';
   if (only === 'melee' || only === 'melee-weapon') return row.range === 'melee' && (row.kind === 'weapon' || row.kind === 'unarmed');
   if (only === 'ranged-weapon') return row.range === 'ranged' && row.kind === 'weapon';
@@ -2718,6 +2770,9 @@ export function use(c, cmd) {
   }
   // «не чаще раза в ход» (Знамение, Магическая встряска): счёт на ход, у нескольких умений бывает общий; вне боя ходов нет
   if (raw.turnOnce && c.fight && (st.turn.used?.once || []).includes(raw.turnOnce)) c.no('once', `«${name}» — раз в ход. В этот ход уже было`);
+  const needDie = (raw.dmg || []).some((/** @type {any} */ d) => d.t === 'weapon' && /\(die\)/.test(String(d.d))) && !raw.pay;
+  const inHand = needDie ? sh.attacks.find((/** @type {any} */ a) => a.kind === 'weapon' && ['main', 'both', 'off'].includes(a.eq)) : undefined;
+  if (needDie && !c.hit?.die && !inHand) c.no('need-weapon', `«${name}» — к попаданию оружием. Возьмите оружие в «Экипировке»`, { go: 'item.wear' });
   // время хода; действие режима в том же бонусном действии, что и смена режима («Лунный феномен» при «Убывании и росте»)
   // атак оплачено столько, сколько назовёт игрок (Залп, Вихревая атака: по атаке на каждую цель) — до оплаты
   if (raw.grant?.n === 'n' && !(Number.isInteger(opts.n) && opts.n >= 1)) c.no('need', 'Сколько целей атакуете?', { need: { field: 'n', n: 'Сколько целей', from: range(1, 8) } });
@@ -2754,7 +2809,9 @@ export function use(c, cmd) {
   // действие эффекта заклинания (заряд кары): круг — тот, которым наложено заклинание
   // кость запаса (die): с цены, а если заплатили использованием («Психический шёпот»: первый раз бесплатно, но бросается) — с запаса другой оплаты
   const dieRes = [...(raw.pay || []), ...(raw.payAlt || [])].map((/** @type {any} */ p) => [].concat(p.res ?? [])).flat().find((/** @type {any} */ id) => sh.res[id]?.die !== undefined);
-  const more = { slot: paid.slot ?? opts.slot ?? pool?.slot ?? 0, n: paid.n ?? opts.n ?? 0, die: paid.die ?? (dieRes ? sh.res[dieRes].die : 0) };
+  // своей кости у умения нет, а в уроне она названа: кость оружия, которым попали («Орочье буйство»)
+  const wDie = needDie ? c.hit?.die ?? dieOf(inHand) : undefined;
+  const more = { slot: paid.slot ?? opts.slot ?? pool?.slot ?? 0, n: paid.n ?? opts.n ?? 0, die: paid.die ?? (dieRes ? sh.res[dieRes].die : wDie ?? 0) };
   // в ту же цену — одна атака умением-атакой (вход в облик Лучника и первый выстрел)
   if (raw.then && c.fight) {
     /** @type {any} */
@@ -3143,7 +3200,7 @@ function ifText(c, cond) {
     if (k === 'with') return `только этой вещью: ${vals.map(nm).join(' или ')}`;
     if (k === 'wield') {
       const W = /** @type {Record<string, string>} */ ({ melee: 'рукопашное оружие в руке', ranged: 'дальнобойное оружие в руке', one: 'оружие в одной руке', two: 'оружие двумя руками', dual: 'по рукопашному оружию в каждой руке', none: 'пустые руки' });
-      return `${neg ? 'нужно не' : 'нужно'}: ${vals.map((x) => W[x] || x).join(' или ')}`;
+      return `${neg ? 'нужно не' : 'нужно'}: ${vals.map((x) => W[x] || nm(x)).join(' или ')}`;
     }
     return D.IF[k]?.n || t;
   }).join(', ');

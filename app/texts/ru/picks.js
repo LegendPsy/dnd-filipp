@@ -92,6 +92,8 @@ export const pickTexts = {
   'custom-lineage-variable/custom-lineage-skill': { s: 'Владение одним навыком на выбор.' },
 
   // Предыстории
+  'clan-crafter-lang/clan-dwarvish': { s: 'Дварфийский: язык клана, у которого вы учились ремеслу.' },
+  'clan-crafter-lang/clan-other-lang': { s: 'Для тех, кто дварфийский уже знает: любой другой язык на выбор.' },
   'guild-merchant-prof/navigators': { s: 'Вместо ремесленных инструментов: инструменты навигатора, для морских путей.' },
   'guild-merchant-prof/language': { s: 'Вместо ремесленных инструментов: ещё один язык на выбор.' },
   'bounty-hunter-profs/gaming': { s: 'Владение одним игровым набором: кости, карты, драконьи шахматы.' },

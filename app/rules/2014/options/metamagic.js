@@ -12,6 +12,7 @@
 //   Удвоенное — одно существо и дальность не «на себя» (has:one-target, список в spells/twin.js);
 //   Ищущее — ПОСЛЕ промаха атакой заклинания (when: spell-miss), а не при накладывании: единицы тратятся только на переброс;
 //   Преобразованное — урон одного из шести видов.
+// Цена also: 2 единицы черты «Адепт метамагии» годятся только на метамагию, тратятся первыми и складываются с чародейскими.
 // Проверка по каждому заклинанию: tests/rules/meta-fits.test.js.
 
 /**
@@ -22,7 +23,7 @@ const mm = (id, n, en, pay, alter, more = {}) => {
   const { book = 'phb', opt, note, where, ...act } = more;
   return {
     id, n, en, book, grp: 'metamagic', ...(opt ? { opt } : {}), ...(where ? { where } : {}), ...(book === 'phb' ? { srd: true } : {}),
-    acts: [{ id: `mm-${id}`, cost: 'free', pay: [{ res: 'sorcery-points', n: pay }], alter, ...act, ...(note ? { note } : {}) }],
+    acts: [{ id: `mm-${id}`, cost: 'free', pay: [{ res: 'sorcery-points', also: 'metamagic-adept-points', n: pay }], alter, ...act, ...(note ? { note } : {}) }],
   };
 };
 
@@ -51,7 +52,7 @@ export const metamagic = [
   // переброс ведёт команда reroll {via}; можно и тогда, когда к заклинанию уже применён другой вариант
   {
     id: 'seeking', n: 'Ищущее заклинание', en: 'Seeking Spell', book: 'tce', grp: 'metamagic', opt: 'tce',
-    acts: [{ id: 'mm-seeking', cost: 'free', when: 'spell-miss', pay: [{ res: 'sorcery-points', n: 2 }], hook: 'reroll-fail', combo: true, note: 'после промаха атакой заклинания: к20 заново, берётся новый бросок' }],
+    acts: [{ id: 'mm-seeking', cost: 'free', when: 'spell-miss', pay: [{ res: 'sorcery-points', also: 'metamagic-adept-points', n: 2 }], hook: 'reroll-fail', combo: true, note: 'после промаха атакой заклинания: к20 заново, берётся новый бросок' }],
   },
   // сменить вид урона на другой из шести
   mm('transmuted', 'Преобразованное заклинание', 'Transmuted Spell', 1, [{ k: 'dmg.type', v: TRANSMUTE }], { book: 'tce', opt: 'tce', if: `type:${TRANSMUTE.join('|')}` }),

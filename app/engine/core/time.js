@@ -268,8 +268,9 @@ export function restShort(c, cmd) {
   for (const x of left) {
     while (need > 0 && x.left > 0) {
       const e = c.dice(`1d${x.d} + mod.con`, { kind: 'hd', of: 'rest-short' });
+      // «Стойкий»: не меньше удвоенного модификатора Телосложения;
       // медальон затягивающихся ран: кость хитов лечит вдвое больше
-      const gain = Math.max(0, e.total) * (sh.hdHealMul ?? 1);
+      const gain = Math.max(sh.hdHealMin ?? 0, 0, e.total) * (sh.hdHealMul ?? 1);
       healed += gain;
       st.hd = { ...(st.hd || {}), [x.d]: (st.hd?.[x.d] || 0) + 1 };
       x.left--;

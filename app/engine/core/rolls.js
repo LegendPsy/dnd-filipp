@@ -148,9 +148,12 @@ export function rollInfo(sheet, q) {
   // Везунчик до броска (luck.<бросок>): ещё один к20, берётся наибольший; Знамение на свой бросок (fate.<бросок>): к20 заменён
   const luck = keys.some((k) => bag.get(`luck.${k}`, ctx, sheet.hpOk).length > 0);
   const fate = keys.some((k) => bag.get(`fate.${k}`, ctx, sheet.hpOk).length > 0);
+  // «Эльфийская точность» (third.<бросок>): при преимуществе третий к20
+  const third = keys.some((k) => bag.get(`third.${k}`, ctx, sheet.hpOk).length > 0);
   return {
     keys,
     luck,
+    third,
     fate,
     plus: plusKeys(q),
     dice,

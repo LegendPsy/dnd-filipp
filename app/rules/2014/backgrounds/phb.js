@@ -16,7 +16,7 @@ export const phb = [
     ...b, id: 'gladiator', n: 'Гладиатор', en: 'Gladiator', note: 'Разновидность артиста: вместо музыкального инструмента в снаряжении недорогое необычное оружие',
     skills: ['acrobatics', 'performance'], tools: ['disguise-kit'],
     choose: [toolPick('gladiator-music', 'music', 'Музыкальный инструмент')],
-    equip: [named('Недорогое необычное оружие (трезубец или сеть)'), named('Подарок от поклонницы (любовное письмо, локон волос или безделушка)'), { id: 'costume-clothes' }, { id: 'pouch' }],
+    equip: [{ or: [[{ id: 'trident' }], [{ id: 'net' }], [named('Другое недорогое необычное оружие')]] }, named('Подарок от поклонницы (любовное письмо, локон волос или безделушка)'), { id: 'costume-clothes' }, { id: 'pouch' }],
     gold: '15 gp', feats: [feat('by-popular-demand-arena', 'По многочисленным просьбам', TALK)],
   },
   {
@@ -61,13 +61,13 @@ export const phb = [
   },
   {
     ...b, id: 'sailor', n: 'Моряк', en: 'Sailor', skills: ['athletics', 'perception'], tools: ['navigators-tools', 'vehicles-water'],
-    equip: [named('Кофель-нагель (дубинка)'), { id: 'silk-rope' }, named('Талисман (кроличья лапка, камень с дыркой)'), { id: 'common-clothes' }, { id: 'pouch' }],
+    equip: [{ id: 'club' }, { id: 'silk-rope' }, named('Талисман (кроличья лапка, камень с дыркой)'), { id: 'common-clothes' }, { id: 'pouch' }],
     gold: '10 gp', feats: [feat('ships-passage', 'Поездка на корабле', TALK)], alt: [feat('bad-reputation-sailor', 'Дурная репутация', TALK)],
   },
   {
     ...b, id: 'pirate', n: 'Пират', en: 'Pirate', note: 'Разновидность моряка: умение «Дурная репутация» вместо «Поездки на корабле»',
     skills: ['athletics', 'perception'], tools: ['navigators-tools', 'vehicles-water'],
-    equip: [named('Кофель-нагель (дубинка)'), { id: 'silk-rope' }, named('Талисман (кроличья лапка, камень с дыркой)'), { id: 'common-clothes' }, { id: 'pouch' }],
+    equip: [{ id: 'club' }, { id: 'silk-rope' }, named('Талисман (кроличья лапка, камень с дыркой)'), { id: 'common-clothes' }, { id: 'pouch' }],
     gold: '10 gp', feats: [feat('bad-reputation', 'Дурная репутация', TALK)],
   },
   {
@@ -101,7 +101,7 @@ export const phb = [
   },
   {
     ...b, id: 'acolyte', n: 'Прислужник', en: 'Acolyte', skills: ['insight', 'religion'], choose: [langAny('acolyte-langs', 2)],
-    equip: [{ any: 'holy-symbol' }, { or: [[named('Молитвенник')], [named('Молитвенный барабан')]] }, named('5 палочек благовоний'), { id: 'robes' }, { id: 'common-clothes' }, { id: 'pouch' }],
+    equip: [{ any: 'holy-symbol' }, { or: [[named('Молитвенник')], [named('Молитвенный барабан')]] }, named('5 палочек благовоний'), { id: 'vestments' }, { id: 'common-clothes' }, { id: 'pouch' }],
     gold: '15 gp', feats: [feat('shelter-of-the-faithful', 'Приют для верующих', TALK)],
   },
   {

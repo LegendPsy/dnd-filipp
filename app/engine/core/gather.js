@@ -228,7 +228,7 @@ export function spendsOf(sh, rules, a) {
     if (!p) continue;
     if (p.res) {
       // запас на выбор из нескольких (кости превосходства разных источников): первый, что есть у героя
-      const id = /** @type {string[]} */ ([].concat(p.res)).find((x) => res[x]) ?? [].concat(p.res)[0];
+      const id = /** @type {string[]} */ ([].concat(p.res, p.also ?? [])).find((x) => res[x]) ?? [].concat(p.res)[0];
       out.push({ k: 'res', id, r: res[id] ?? null, n: num(p.n, 1) });
     } else if (p.slot !== undefined) {
       const min = p.slot === 'any' ? 1 : Number(p.slot) || 1;
