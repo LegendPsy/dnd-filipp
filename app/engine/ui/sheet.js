@@ -80,7 +80,7 @@ import { mountBar2, flipBody, flipRev } from './tabbar2.js';
  */
 
 /** Вкладки в порядке Алексея (2026-12-05): Персонаж, Общение, Бой, Инвентарь (с 2026-12-11 «Предметы»), Призванные, Экипировка. */
-// В бою «Общение» уходит (слова Алексея 2026-12-11): calm — только вне боя, fight — только в бою.
+// Бой вкладок не прячет: «Отыгрыш» открыт и в бою (Алексей 2026-12-24). fight — вкладка только для боя.
 // «Поле боя» в архиве (Алексей 2026-12-12: соратники и общее теперь в правой шторке «Партия»): archived — кнопки нет,
 // код вкладки живёт; стенд открывает её с ?archive=1.
 // «Призванные» (Алексей 2026-12-12): sum — вкладка видна, только пока у героя есть хоть одно призванное существо;
@@ -100,10 +100,10 @@ const things = (id, mount) => (/** @type {HTMLElement} */ pane, /** @type {any} 
   const say = bodyThings(ctx, id);
   if (say) pane.append(say); else mount(pane, ctx);
 };
-/** @type {{id: string, n: string, icon: string, mount: (pane: HTMLElement, ctx: any) => void, top?: (ctx: any) => {help?: () => void}, head?: (ctx: any, o: {help?: () => void}) => HTMLElement, calm?: boolean, fight?: boolean, archived?: boolean, sum?: boolean, back?: string}[]} */
+/** @type {{id: string, n: string, icon: string, mount: (pane: HTMLElement, ctx: any) => void, top?: (ctx: any) => {help?: () => void}, head?: (ctx: any, o: {help?: () => void}) => HTMLElement, fight?: boolean, archived?: boolean, sum?: boolean, back?: string}[]} */
 export const TABS = [
   { id: 'char', n: 'Персонаж', icon: 'tab-char', mount: mountCharacter2, top: (ctx) => ({ ...helpTop('char')(ctx), plus: true }) },
-  { id: 'talk', n: 'Отыгрыш', icon: 'tab-talk', mount: mountTalk2, calm: true, top: helpTop('talk'), back: 'char' },
+  { id: 'talk', n: 'Отыгрыш', icon: 'tab-talk', mount: mountTalk2, top: helpTop('talk'), back: 'char' },
   { id: 'fight', n: 'Бой', icon: 'tab-fight', mount: mountFight, top: fightTop },
   { id: 'field', n: 'Поле боя', icon: 'tab-field', mount: mountField, fight: true, archived: true },
   { id: 'bag', n: 'Предметы', icon: 'tab-bag', mount: things('bag', mountBag2), top: helpTop('bag') },
@@ -345,13 +345,7 @@ export function mountSheet(root, opts) {
   function flipTab(b, slot) {
     const to = face[slot] === slot ? FLIPS[slot] : slot;
     const target = TABS.find((x) => x.id === to);
-    if (!target || !shownTab(target, !!j.hero.state?.turn)) {
-      // «Отыгрыш» в бою спрятан (Алексей 2026-12-11): монетка приподнимается и ложится назад, слова — что сделать
-      wobble(b);
-      app.dispatchEvent(new CustomEvent('app-refused', { bubbles: true, detail: { cmd: { t: 'tab' },
-        no: { n: `«${target?.n}» уходит, пока идёт бой, и вернётся, когда бой закончится.`, go: 'fight.end' } } }));
-      return;
-    }
+    if (!target) return;
     face[slot] = to;
     tab = to;
     const dir = to === slot ? -1 : 1; // туда и обратно монетка крутится в разные стороны
@@ -378,18 +372,6 @@ export function mountSheet(root, opts) {
     up.oncancel = () => { delete b.dataset.flip; showFace(b, to); };
   }
 
-  /** Монетку толкнули, но переворачиваться ей некуда: приподнялась на ребро чуть-чуть и легла назад. @param {HTMLButtonElement} b */
-  function wobble(b) {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches || typeof b.animate !== 'function') return;
-    const P = 'perspective(120px)';
-    flipBody(b).animate([
-      { transform: `${P} translateY(0) rotateY(0deg)` },
-      { transform: `${P} translateY(-4px) rotateY(34deg)`, offset: .4 },
-      { transform: `${P} translateY(0) rotateY(-6deg)`, offset: .8 },
-      { transform: `${P} translateY(0) rotateY(0deg)` },
-    ], { duration: 260, easing: 'ease-out' });
-  }
-
   // порядок вкладок игрок меняет сам: удержал — правка, перетащил, удержал ещё раз — закрепил (tab-order.js)
   const tabOrder = mountTabOrder(app, bar, { ids: TABS.map((t) => t.id), kv: opts.party?.kv, moved: () => bar2.edge() });
   // панель вкладок (tabbar2.js): постоянные места, слово у каждой вкладки, видна вторая сторона монетки
@@ -397,7 +379,7 @@ export function mountSheet(root, opts) {
     const id = b.dataset.tab || '';
     if (!coins || !FLIPS[id]) return null;
     const t = TABS.find((x) => x.id === (b.dataset.face === id ? FLIPS[id] : id));
-    return t ? { n: t.n, icon: t.icon, off: !shownTab(t, !!j.hero.state?.turn) } : null;
+    return t ? { n: t.n, icon: t.icon } : null;
   } });
 
   // подписи вкладок одним размером: самая длинная («Призванные», «Экипировка») целиком внутри своей плитки
@@ -580,7 +562,7 @@ export function mountSheet(root, opts) {
   mountSwipe(app, { left: side, right: opts.right === 'party' ? party : magic, drawer: { get open() { return drawer.open || !!level?.isOpen; } } });
 
   /** Видна ли вкладка: по бою, архиву и призванным. @param {any} t @param {boolean} inFight */
-  const shownTab = (t, inFight) => (!t.archived || !!opts.archive) && (inFight ? !t.calm : !t.fight)
+  const shownTab = (t, inFight) => (!t.archived || !!opts.archive) && (inFight || !t.fight)
     && (!t.sum || (j.hero.state?.sum?.length ?? 0) > 0);
 
   /** Какая вкладка будет открыта (до перерисовки): ушедшая из-за боя сменяется «Боем». */
@@ -613,7 +595,7 @@ export function mountSheet(root, opts) {
       drawHead(head, j.hero, sheet, rules, () => ctx.grow());
       head.append(gearBtn());
     }
-    // бой идёт — без «Общения»; призванных нет — без «Призванных»; открытая вкладка, которая ушла, сменяется «Боем»
+    // призванных нет — без «Призванных»; открытая вкладка, которая ушла, сменяется «Боем»
     const inFight = !!j.hero.state?.turn;
     const shown = (/** @type {any} */ t) => shownTab(t, inFight);
     if (!shown(TABS.find((x) => x.id === tab))) tab = 'fight';
@@ -632,10 +614,8 @@ export function mountSheet(root, opts) {
       b.setAttribute('aria-current', on ? 'page' : 'false');
       if (!coins) { if (!b.dataset.flip) showFace(b, t.id); }
       else if (FLIPS[t.id]) {
-        // монетка лежит той стороной, что открыта; обратная спрятана (бой) — лицевой
+        // монетка лежит той стороной, что открыта
         if (on) face[t.id] = tab;
-        const back = TABS.find((x) => x.id === FLIPS[t.id]);
-        if (face[t.id] !== t.id && back && !shown(back)) face[t.id] = t.id;
         if (!b.dataset.flip) showFace(b, face[t.id]);
         // невидимая вторая подпись держит ширину по длинной стороне (windows.css .is-coin)
         const lbl = /** @type {HTMLElement} */ (b.querySelector('.tab-n'));
