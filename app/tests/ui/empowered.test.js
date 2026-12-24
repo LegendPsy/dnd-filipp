@@ -22,6 +22,7 @@ for (const roll of ['auto', 'self']) {
     const ctx = await browser.newContext({ ...SE.options, hasTouch: true });
     await ctx.addInitScript((h) => {
       /** @type {any} */ (globalThis).APP_STAND_HERO = h;
+      /** @type {any} */ (globalThis).RAYS_TOGETHER = true;
       // к20 без 1 и 20: иначе луч решается сам, и «Попали все» уже не про все; к6 при этом разные
       let k = 0;
       const real = crypto.getRandomValues.bind(crypto);
@@ -58,7 +59,7 @@ for (const roll of ['auto', 'self']) {
     await rolls(async () => {
       const all = page.locator('.r2-foot .r2-btn', { hasText: 'Попали все' });
       if (await all.count()) await all.click();
-      const go = page.locator('.r2-foot .r2-btn', { hasText: 'разом' });
+      const go = page.locator('.r2-foot .r2-btn', { hasText: 'Бросить урон' });
       if (await go.count()) await go.click();
     });
     await page.locator('.r2-die').nth(5).waitFor();

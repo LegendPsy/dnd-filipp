@@ -17,6 +17,7 @@ import { psiBars, elementField, powerCard } from './power.js';
 import { soulBars, soulOpen } from './souls.js';
 import { astralBars, astralOpen } from './astral.js';
 import { atkName } from '../astral.js';
+import { raysNew } from './rays.js';
 import { rollMeaning } from '../roll-meaning.js';
 import { helpWindow, BAR } from './help.js';
 import { explainTap } from '../roll-explain.js';
@@ -990,7 +991,7 @@ function foesOf(ctx) {
 }
 
 /** Цель, по которой бьём сейчас (для attack/cast). @param {any} ctx */
-function pickedFoe(ctx) {
+export function pickedFoe(ctx) {
   // метки стоят: бьём по отмеченному, пока не выбрали «Другой» (mark.js markSwitch)
   const on = marksNow(ctx).map((a) => a.opts.foe);
   if (on.length) return ctx.ui.foe === OTHER || on.includes(ctx.ui.foe) ? ctx.ui.foe : on[0];
@@ -2424,7 +2425,7 @@ export function atkSheet(ctx, a, mode = {}) {
       const top = actsOf(box);
       // режим («вблизи / броском») стоит под названием и остаётся на месте: под ним меняются только числа и слова
       const sw = canThrow ? howRow(a, how, (k) => { how = k; (ctx.ui.how = ctx.ui.how || {})[a.uid] = k; draw(); dressFacts(info); })
-        : rec?.atk && rec.rep !== undefined ? rayRow(ctx) : null;
+        : rec?.atk && rec.rep !== undefined && !ctx.useOn?.() ? rayRow(ctx) : null;
       const info = el('div', 'atk-info');
       box.replaceChildren(...(sw ? [sw] : []), info);
       const draw = () => {
@@ -2543,7 +2544,7 @@ function awayPart(ctx, box, a, mode) {
 export { modeRow };
 
 /** По кому бьёте: ряд перед ударом, когда на враге стоит метка и этому удару она помогает. @param {any} ctx @param {HTMLElement} flow @param {any} a */
-function foeRow(ctx, flow, a) {
+export function foeRow(ctx, flow, a) {
   const sw = markSwitch(ctx, a, pickedFoe(ctx), (v) => { ctx.ui.foe = v; });
   if (sw) flow.append(sw);
 }
@@ -2726,7 +2727,7 @@ export function rollOut(v, ids, how) {
 }
 
 /** Показать итог в шторке: длинный текст заклинания не должен прятать кнопки «попал / мимо». @param {HTMLElement} flow */
-function reveal(flow) {
+export function reveal(flow) {
   requestAnimationFrame(() => { if (flow.lastElementChild) scrollNear(flow.lastElementChild); });
 }
 
@@ -2916,10 +2917,11 @@ function spellStep(ctx, flow, a, rec, sp, mode = {}) {
   useMark(flow, true, 0);
   delete flow.dataset.surge;
   const redo = () => spellStep(ctx, flow, a, rec, sp, mode);
-  if (a.hit !== undefined && !inWin(flow)) flow.append(modeRow(ctx, redo));
-  foeRow(ctx, flow, a);
-  // несколько лучей (Палящий луч, Мистический заряд): бросать попадания все сразу или по одному
+  // несколько лучей (Палящий луч, Мистический заряд): по одному, слово мастера у каждого своё — в окне броска (rays.js);
+  // окна нет — выбор «все сразу / по одному» и прежние шаги (raysStep)
   const multi = !!rec.atk && rec.rep !== undefined;
+  if (a.hit !== undefined && !inWin(flow) && !(multi && ctx.useOn?.())) flow.append(modeRow(ctx, redo));
+  foeRow(ctx, flow, a);
   /** Ответы мастера по лучам этого накладывания: бросок изменили умением — у нетронутых лучей ответ остаётся. @type {RaySaid | undefined} */
   let raysSaid;
   castButtons(ctx, flow, rec, sp, (r, cmd, again) => {
@@ -2931,6 +2933,10 @@ function spellStep(ctx, flow, a, rec, sp, mode = {}) {
     if (surge) flow.dataset.surge = '1';
     const n = r.out.cast?.rays || atkRolls.length;
     const ww = withWords(ctx, r, cmd);
+    if (n > 1 && ctx.useOn?.()) {
+      raysNew(ctx, flow, { with: rec.id, ...(cmd.slot ? { slot: cmd.slot } : {}) }, n, surge, ww || undefined);
+      return;
+    }
     if (n > 1) {
       raysSaid = raysStep(ctx, flow, { with: rec.id, ...(cmd.slot ? { slot: cmd.slot } : {}) }, n, atkRolls, surge, again ? raysSaid : undefined);
       if (ww) flow.append(el('p', 'ft-note act-with', ww));
@@ -2957,7 +2963,7 @@ function spellStep(ctx, flow, a, rec, sp, mode = {}) {
     if (surge && !win) flow.append(surgeAsk(ctx, flow));
     useTail(ctx, flow, false);
     reveal(flow);
-  }, multi ? () => (ctx.ui.rayHit === 'one' ? { one: true } : {}) : undefined, { ...mode, roll: a.hit !== undefined && !mode.prep });
+  }, multi ? () => (ctx.useOn?.() || ctx.ui.rayHit === 'one' ? { one: true } : {}) : undefined, { ...mode, roll: a.hit !== undefined && !mode.prep });
 }
 
 /** Броски попадания лучей: «Все сразу / По одному»; помнится между шторками. @param {any} ctx */
@@ -2975,7 +2981,7 @@ function rayRow(ctx) {
  * @param {(v: boolean) => void} set @param {boolean} win карточка стоит в окне применения: число и кубик уже на стекле
  * @param {string} [one] чей это бросок: «Луч» или «Атака» (три щупальца жезла)
  */
-function rayCard(ctx, i, roll, ans, set, win, one = 'Луч') {
+export function rayCard(ctx, i, roll, ans, set, win, one = 'Луч') {
   const card = el('div', 'ft-ray');
   card.dataset.ray = String(i + 1);
   card.setAttribute('role', 'group');
@@ -3124,9 +3130,6 @@ function raysStep(ctx, flow, base, n, rolls, surge, was, blow) {
     else row.classList.remove('ft-two');
   };
   draw();
-  // окно применения, лучи по одному: ячейка уже потрачена, поэтому первый луч летит сразу — применение с первого
-  // же шага идёт в окне, где его нельзя закрыть молча
-  if (ctx.useOn?.() && !list.length) /** @type {HTMLElement|null} */ (flow.querySelector('button.go'))?.click();
   return { list, said, aims };
 }
 
@@ -3384,7 +3387,7 @@ export function useTail(ctx, flow, plain) {
  * Событие «урон брошен» для подсказок под итогом: атакой оружием или заклинанием с броском атаки.
  * @param {any} ctx @param {any} base {with, slot?} @param {string[]|undefined} ids броски урона в журнале
  */
-function dmgEvent(ctx, base, ids) {
+export function dmgEvent(ctx, base, ids) {
   const spell = ctx.rules.spells.has(base.with) ? base.with : undefined;
   return { t: 'my-dmg', rolls: ids || [], with: base.with, ...(spell ? { spell } : {}), ...(spell && base.slot ? { slot: base.slot } : {}) };
 }
