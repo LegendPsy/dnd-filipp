@@ -17,7 +17,7 @@ import { AFTER_ROLL, offers } from '../core/offers.js';
 import { actText } from '../../texts/ru/describe.js';
 import { ruleTips } from '../../texts/ru/rules.js';
 import { el, btn } from './tabs/parts.js';
-import { advSwitch } from './kit.js';
+import { advSwitch, deedBtn, softBtn } from './kit.js';
 import { plural } from './words.js';
 import { RECHARGE_NAMES, DAMAGE } from '../format/dict.js';
 import { rollOffers, REST_WHEN } from '../core/gather.js';
@@ -913,11 +913,10 @@ export function drawBoost(zone, m, act) {
     const row = el('div', 'tb-desc-go');
     const no = el('p', 'tb-no');
     const back = zoneUp(again);
-    const go = btn('tb-apply', () => {
+    const go = (on ? softBtn : deedBtn)(on ? 'Отменить' : it.spend ? 'Добавить' : 'Применить', () => {
       const r = on ? act.drop(it.key) : act.apply(it);
       if (r) no.textContent = r;
-    });
-    go.textContent = on ? 'Отменить' : it.spend ? 'Добавить' : 'Применить';
+    }, 'tb-apply');
     row.append(go);
     zone.append(back, head, body, no, row);
   }
@@ -1185,11 +1184,10 @@ export function drawAfter(zone, list, apply) {
       zone.replaceChildren(...prev);
       zone.className = cls;
     });
-    const go = btn('tb-apply', () => {
+    const go = deedBtn('Применить', () => {
       const r = apply(it);
       if (r) no.textContent = r;
-    });
-    go.textContent = 'Применить';
+    }, 'tb-apply');
     row.append(go);
     zone.append(back, head, body, no, row);
     zone.scrollTop = 0;

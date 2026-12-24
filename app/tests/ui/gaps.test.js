@@ -132,7 +132,7 @@ for (const ph of PHONES) {
     await page.locator('.cond-tile').first().waitFor();
     const bad = () => page.$$eval('.cond-tile', (ts) => ts.flatMap((t) => {
       const box = t.getBoundingClientRect(), win = /** @type {Element} */ (t.closest('.drawer-body')).getBoundingClientRect();
-      const marks = [...t.querySelectorAll('.cond-tile-i, .cond-tile-w')];
+      const marks = [...t.querySelectorAll('.cond-tile-i')];
       const range = document.createRange(); range.selectNodeContents(/** @type {Element} */ (t.querySelector('.cond-tile-n')));
       const text = range.getBoundingClientRect();
       const name = t.textContent || '';
@@ -146,7 +146,7 @@ for (const ph of PHONES) {
     }));
     assert.deepEqual(await bad(), []);
     await page.tap('.cond-tile[data-cond="petrified"]', { position: { x: 30, y: 20 } });
-    await page.locator('.cond-tile-w').first().waitFor();
+    await page.locator('.cond-tile-i.is-must').first().waitFor();
     assert.deepEqual(await bad(), [], 'с отметками и «!»');
 
     await page.goto(`${server.appUrl}stand/sheet/?tab=fight`);

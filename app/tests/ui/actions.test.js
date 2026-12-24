@@ -54,7 +54,7 @@ test('Действия: подготовить заклинание, выпус�
   await page.goto(url);
   await waitReady(page);
   await page.waitForSelector('.ft-side[data-fit="1"]', { state: 'attached' });
-  assert.match(String(await page.textContent('.ft-basic-n')), /^Общие действия$/);
+  assert.match(String(await page.textContent('.ft-basic .foot-n')), /^Общие действия$/);
 
   // бой, мой ход
   await page.tap('.tab[data-tab=\"fight\"]'); // уже на «Бое»: повторное нажатие включает бой и ход
@@ -71,14 +71,14 @@ test('Действия: подготовить заклинание, выпус�
   await page.screenshot({ path: join(OUT_DIR, 'actions-2-ready.png') });
   await page.locator('.drawer .ft-bact[data-basic="ready"] .tk-cast .use-btn').tap();
   // метамагия по желанию — шагом всплывающего окошка (Алексей 2026-12-20), там же «Подготовить»
-  await page.locator('.app-notice:not(.is-off) .go:not(.go-2)').tap();
+  await page.locator('.app-notice:not(.is-off) .go:not(.go-soft)').tap();
   // подготовили — шторка закрылась сама (Алексей 2026-12-23); открыли снова — подготовленное в ней первым
   await page.locator('.drawer-layer').waitFor({ state: 'hidden' });
   await page.tap('.ft-basic');
   assert.match(String(await page.textContent('.drawer .ft-ready')), /орки войдут в дверь/);
   assert.equal(await sideways(page), false);
   await closeDrawer(page);
-  assert.match(String(await page.textContent('.ft-basic-h')), /Подготовлено: орки войдут в дверь/);
+  assert.match(String(await page.getAttribute('.ft-basic', 'aria-label')), /Подготовлено: орки войдут в дверь/);
   assert.match(String(await page.textContent('.ft-now')), /Подготовка/);
 
   // ход закончен; условие случилось — «Сработало: выпустить» (реакция), ячейку второй раз не берёт
@@ -87,20 +87,20 @@ test('Действия: подготовить заклинание, выпус�
   // чужой ход: реакции наверху
   assert.equal(await page.getAttribute('.drawer .ft-bgroup >> nth=0', 'data-group'), 'reaction');
   await page.screenshot({ path: join(OUT_DIR, 'actions-3-wait.png') });
-  await page.tap('.drawer .ft-ready .ft-chip-go');
+  await page.tap('.drawer .ft-ready .go');
   assert.match(String(await page.textContent('.drawer-sub, .drawer')), /подготовленное заклинание/);
   const release = page.locator('.drawer .tk-cast > .use-btn');
   await release.tap();
   assert.equal(await page.locator('.ft-gem[data-gem="reaction"].is-spent').count(), 1, 'реакция потрачена');
   await closeDrawer(page);
-  assert.doesNotMatch(String(await page.textContent('.ft-basic-h')), /Подготовлено/);
+  assert.doesNotMatch(String(await page.getAttribute('.ft-basic', 'aria-label')), /Подготовлено/);
   assert.ok(spell);
 
   // Провоцированная атака: реакции уже нет — так и сказано, бросок отказывает «что сделать»
   await page.tap('.ft-basic');
   await page.tap('.drawer .ft-bact[data-basic="opportunity"] .ft-bact-h');
   assert.match(String(await page.textContent('.drawer .ft-bact[data-basic="opportunity"] .ft-note')), /Реакция уже потрачена/);
-  await page.tap('.drawer .ft-bact[data-basic="opportunity"] .ft-chip[data-atk="unarmed"]');
+  await page.tap('.drawer .ft-bact[data-basic="opportunity"] .go[data-atk="unarmed"]');
   assert.match(String(await page.textContent('.drawer')), /провоцированная атака/);
   await page.tap('.drawer .ft-flow > .use-btn');
   assert.match(String(await page.textContent('.drawer .ft-note')), /Реакция уже потрачена/);
@@ -115,9 +115,10 @@ for (const phone of PHONES) {
     const errors = watchErrors(page);
     await page.goto(url);
     await waitReady(page);
-    // на кнопке нет значка (мечи — знак монеты хода), имя «Общие действия»
-    assert.equal(await page.locator('.ft-top3 .ft-basic svg').count(), 0);
-    assert.equal(String(await page.textContent('.ft-top3 .ft-basic-n')), 'Общие действия');
+    // кнопка-переход, как внизу листа: значок, имя, «›» (каталог, КН-9; мечи — знак монеты хода)
+    assert.equal(await page.locator('.ft-top3 .ft-basic > .foot-ic').count(), 1);
+    assert.equal(await page.locator('.ft-top3 .ft-basic > .foot-more').count(), 1);
+    assert.equal(String(await page.textContent('.ft-top3 .ft-basic .foot-n')), 'Общие действия');
     await page.tap('.ft-basic');
     await page.waitForSelector('.drawer .ft-bgroups', { state: 'attached' });
     await page.waitForTimeout(400);

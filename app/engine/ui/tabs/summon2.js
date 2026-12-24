@@ -35,7 +35,7 @@ import {
 import { actsOf } from '../drawer.js';
 import { formNow, multiCap } from '../form.js';
 import { tile } from '../tile.js';
-import { actTile, deedBtn, softBtn } from '../kit.js';
+import { actTile, deedBtn, softBtn, addBtn } from '../kit.js';
 import { markPlace, wholeWords } from '../place.js';
 import { beingGlyph } from '../being-signs.js';
 import { signed } from '../words.js';
@@ -208,8 +208,7 @@ export function mountSummon2(pane, ctx) {
 /** @param {any} ctx @param {Being} x */
 function topRow(ctx, x) {
   const row = el('div', 'ft-top3 sm2-top');
-  const back = btn('ft-basic sm2-recall', () => recallSheet(ctx, x.s.uid));
-  back.append(el('span', 'ft-basic-n', 'Отозвать существо'), el('span', 'ft-basic-more', '›'));
+  const back = footBtn('ft-basic sm2-recall', lineIcon('recall'), 'Отозвать существо', () => recallSheet(ctx, x.s.uid));
   row.append(back, turnKey(ctx), ownerChip(ctx));
   return row;
 }
@@ -771,7 +770,7 @@ function callBtn(ctx) {
   if (!items.length) return null;
   /** @type {any[]} */
   const list = items.map((r) => (r.kind === 'spell' ? { kind: 'spell', rec: r.rec, sp: r.sp, cost: r.cost } : { kind: 'act', act: r.act, cost: r.cost }));
-  const b = btn('sm2-call', () => ctx.drawer.show({
+  return addBtn('Призвать', () => ctx.drawer.show({
     title: 'Призвать', sub: 'заклинания и умения призыва', cls: 'ft-new',
     body: (box) => {
       const g = markPlace(el('div', 'ft-grid sm2-acts'), 'sum.call');
@@ -779,7 +778,5 @@ function callBtn(ctx) {
       box.append(g);
       requestAnimationFrame(() => wholeWords(g));
     },
-  }));
-  b.append(el('b', '', '+'), el('span', '', 'Призвать'));
-  return b;
+  }), 'sm2-call');
 }

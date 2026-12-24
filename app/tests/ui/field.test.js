@@ -73,7 +73,7 @@ test('поле боя: только в бою, на месте «Общения�
   // второе нажатие — шторка: ранили на 3
   await page.click('.fd-medal[data-foe="f1"]');
   await page.fill('.drawer .ft-input-n', '3');
-  await page.click('.drawer .ft-chip:has-text("Ранили")');
+  await page.click('.drawer .go:has-text("Ранили")');
   await page.waitForSelector('.drawer .ft-note:has-text("Минус 3")');
   await page.click('.drawer-close');
   await page.waitForSelector('.drawer-layer', { state: 'hidden' });

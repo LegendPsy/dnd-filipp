@@ -5,9 +5,15 @@
 
 /** @type {Record<string, string | string[]>} */
 export const PARTS = {
+  // buttons.js: кнопки со словами и знаки
+  'go': 'buttons.js', // главная, золотая, тихая, опасная, добавить; «Использовать» (use-btn) собрана на ней
+  'x-b': 'buttons.js', // крестик
+  'more-b': 'buttons.js', // «Читать целиком»
+  'edit-b': 'buttons.js', // «изменить ›»
+  'i-b': 'buttons.js', // знак «i»
   // kit.js: кнопки и плитки, общие для всех экранов
   'k-step': 'kit.js', // плюс и минус
-  'foot-b': 'foot.js', // переходы внизу листа: «Отдых», «На меня наложили…», «Состояния», «Все умения»
+  'foot-b': 'buttons.js', // переходы: «Отдых», «Состояния», «Общие действия», «Усиления»
   'pk-row': 'picks.js', // строка в списке выбора
   'ft-start': 'kit.js', // «Начать бой», «Начать ход»
   'ft-bact-h': 'kit.js', // плитка со значком: «Общие действия», «На меня наложили…», действия призванного
@@ -21,14 +27,4 @@ export const PARTS = {
   'slot-tile': 'tabs/fight.js', // ячейка в вопросе «чем наложить»
   'vit-hp': 'tabs/top.js', // хиты в шапке
   'vit-ac': 'tabs/top.js', // щит класса доспеха в шапке
-};
-
-/**
- * Дела, у которых три веса кнопки (дело, тихая, опасная): их тоже делает kit.js — deedBtn, softBtn, riskBtn.
- * Старые места, где класс .go ещё пишут руками. Вид у них общий (kit.css), но новую так писать нельзя: число только
- * уменьшать.
- * @type {Record<string, number>}
- */
-export const GO_DEBT = {
-  'book.js': 4, 'form.js': 1, 'insp.js': 2, 'surge.js': 5, 'tabs/bag.js': 18, 'tabs/character.js': 1, 'tabs/charges.js': 2, 'tabs/field.js': 5, 'tabs/fight.js': 28, 'tabs/gear.js': 2, 'tabs/parts.js': 1, 'tabs/summon.js': 6, 'tabs/talk.js': 3, 'tabs/talk2.js': 3, 'who-edit.js': 3,
 };

@@ -9,7 +9,8 @@
 //   здесь           — «−»/«+» (stepBtn), «Начать бой» (startBtn), общее действие (actTile), бросок (rollTile),
 //                     состояние (condTile, у героя и у призванного),
 //                     «Помеха | Преимущество» (advSwitch),
-//                     три веса кнопок со словами (deedBtn, softBtn, riskBtn), монета с числом (coinEl)
+//                     монета с числом (coinEl)
+//   buttons.js      — кнопки со словами и знаки: главная, тихая, добавить, переход, крестик, «Читать целиком», «i»
 //   modes.js        — переключатель режима (желобок с пластинкой); «Помеха | Преимущество» собрана на нём здесь
 //   tabs/parts.js   — «Использовать» (useBtn)
 //   tile.js         — плитка заклинания и умения
@@ -21,6 +22,8 @@ import { costSign } from './tile.js';
 import { condMark } from './marks.js';
 import { modeSwitch } from './modes.js';
 import { CONDITIONS } from '../format/dict.js';
+import { infoEl } from './buttons.js';
+export { deedBtn, goldBtn, softBtn, foldBtn, riskBtn, addBtn, closeBtn, moreBtn, editBtn, linkBtn, infoEl } from './buttons.js';
 
 /**
  * Шаг счёта: «−», «+», а где рядом стоят шаги разной величины — «−10», «−1», «+1», «+10».
@@ -141,10 +144,10 @@ export function fitRolls(box) {
 }
 
 /**
- * Состояние в окне «Состояния» (герой и призванный): нажатие отмечает, «i» в углу открывает правило, «!» — что учесть.
+ * Состояние в окне «Состояния» (герой и призванный): нажатие отмечает, «i» справа открывает правило, закрашенный — что учесть.
  * @param {string} id @param {(e: MouseEvent) => void} onTap
  * @param {{on?: boolean, held?: boolean, changed?: boolean, no?: boolean, warn?: boolean}} [o] on — отмечено; held — держится
- *   от другого состояния; changed — отмечено, но ещё не применено; no — не включится; warn — показать «!»
+ *   от другого состояния; changed — отмечено, но ещё не применено; no — не включится; warn — есть что учесть: «i» закрашен
  */
 export function condTile(id, onTap, o = {}) {
   const n = CONDITIONS[/** @type {keyof typeof CONDITIONS} */ (id)] || id;
@@ -153,42 +156,17 @@ export function condTile(id, onTap, o = {}) {
   t.setAttribute('aria-pressed', String(!!o.on));
   for (const k of /** @type {const} */ (['on', 'held', 'changed', 'no'])) t.classList.toggle('is-' + k, !!o[k]);
   t.append(el('b', 'cond-tile-n', n));
-  if (o.warn) {
-    const w = el('span', `cond-tile-w${o.no ? ' is-no' : ''}`, '!');
-    w.setAttribute('role', 'button');
-    w.setAttribute('aria-label', o.no ? `Не включится: ${n}` : `Что учесть: ${n}`);
-    w.dataset.small = 'знак на плитке, своя зона нажатия 44 точки';
-    t.append(w);
-    return t; // правило целиком открывается из объяснения под «!»: второй знак на плитке не нужен
+  // знак «i» один: правило состояния; закрашен — перед отметкой это надо учесть (тогда правило открывается из объяснения)
+  const i = infoEl({ must: o.warn, cls: 'cond-tile-i' + (o.no ? ' is-no' : '') });
+  if (o.warn) i.setAttribute('aria-label', o.no ? `Не включится: ${n}` : `Что учесть: ${n}`);
+  else {
+    condMark(i).classList.add('mk-desc');
+    i.dataset.tip = id;
+    i.setAttribute('aria-label', `Правило: ${n}`);
   }
-  const i = condMark(el('span', 'mk-desc cond-tile-i', 'i'));
-  i.dataset.tip = id;
-  i.setAttribute('role', 'button');
-  i.setAttribute('aria-label', `Правило: ${n}`);
-  i.dataset.small = 'значок правила на плитке, своя зона нажатия 44 точки';
+  i.dataset.small = 'знак на плитке, своя зона нажатия 44 точки';
   t.append(i);
   return t;
-}
-
-/** Главное дело окна или раздела: нефрит. Одно на окно. @param {string} label @param {() => void} onTap @param {string} [cls] */
-export function deedBtn(label, onTap, cls = '') {
-  const b = btn('go' + (cls ? ' ' + cls : ''), onTap);
-  b.textContent = label;
-  return b;
-}
-
-/** Тихая кнопка: переход или второе дело, прозрачное стекло. @param {string} label @param {() => void} onTap @param {string} [cls] */
-export function softBtn(label, onTap, cls = '') {
-  const b = btn('go go-soft' + (cls ? ' ' + cls : ''), onTap);
-  b.textContent = label;
-  return b;
-}
-
-/** Опасная кнопка (выйти, удалить): тихая с красным словом. @param {string} label @param {() => void} onTap @param {string} [cls] */
-export function riskBtn(label, onTap, cls = '') {
-  const b = btn('go go-soft bg-drop' + (cls ? ' ' + cls : ''), onTap);
-  b.textContent = label;
-  return b;
 }
 
 /** Монета и сколько их: кошелёк героя и казна партии. @param {string} k pp, gp, ep, sp, cp @param {string} name @param {number} n */

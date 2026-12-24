@@ -16,7 +16,7 @@ import { GEN, buyCost } from '../../create/scores.js';
 import { createDrawer } from '../drawer.js';
 import { enablePress } from '../press.js';
 import { el, btn, sayMarked } from '../tabs/parts.js';
-import { stepBtn } from '../kit.js';
+import { stepBtn, goldBtn, softBtn, infoEl } from '../kit.js';
 import { signed, plural } from '../words.js';
 import { shrink } from '../portrait.js';
 import { raceTexts, raceFeatText } from '../../../texts/ru/races/index.js';
@@ -159,7 +159,7 @@ export function mountCreate(root, opts) {
       if (!first) b.disabled = true;
       row.append(b);
     });
-    const reset = btn('mk-reset', () => {
+    const reset = softBtn('', () => {
       if (!resetArmed) { resetArmed = true; draw(); return; }
       d = c.start();
       advised.clear();
@@ -167,13 +167,12 @@ export function mountCreate(root, opts) {
       resetArmed = false;
       save();
       draw();
-    });
+    }, 'mk-reset');
     reset.textContent = resetArmed ? 'Нажмите ещё раз: всё выбранное сотрётся' : 'Начать заново';
     reset.classList.toggle('is-armed', resetArmed);
     const top = el('div', 'mk-top');
     if (opts.onMenu) {
-      const menu = btn('mk-menu', () => { save(); opts.onMenu?.(); });
-      menu.textContent = '← В меню';
+      const menu = softBtn('В меню', () => { save(); opts.onMenu?.(); }, 'mk-menu');
       menu.title = 'Выбор сохранится: в меню будет «Продолжить создание героя»';
       top.append(menu);
     }
@@ -216,17 +215,16 @@ export function mountCreate(root, opts) {
     const i = q ? qs.findIndex((x) => x.id === q.id) : qs.length;
     const todo = el('div', 'mk-todo');
     if (q && q.need && !q.done) todo.textContent = q.todo || 'Выберите ответ.';
-    const back = btn('mk-back', () => { if (i > 0) go(qs[i - 1].id); });
-    back.textContent = 'Назад';
+    const back = softBtn('Назад', () => { if (i > 0) go(qs[i - 1].id); }, 'mk-back');
     back.disabled = i <= 0;
-    const next = btn('mk-next', () => {
+    const next = goldBtn('', () => {
       if (!q) { finish(); return; }
       const after = list();
       const k = after.findIndex((x) => x.id === q.id);
       const fresh = after[k];
       if (fresh && fresh.need && !fresh.done) return;
       go(k >= 0 && k + 1 < after.length ? after[k + 1].id : 'done');
-    });
+    }, 'mk-next');
     next.textContent = q ? (q.kind === 'portrait' && !q.value ? 'Без портрета' : 'Дальше') : 'Создать героя';
     next.disabled = q ? q.need && !q.done : !st.ready;
     const row = el('div', 'mk-btns');
@@ -351,7 +349,7 @@ export function mountCreate(root, opts) {
 
     // описание, которое лишь повторяет имя («Лира» · «Музыкальный инструмент: лира.»), нового не говорит
     const echo = (/** @type {any} */ x) => { const s = norm(x.a.s || ''), n = norm(x.o.n || ''); return !s || (s.includes(n) && s.length - n.length <= 28); };
-    // хватает почти всех: чем отличается редкий остаток («Шалмей»), говорит «!»
+    // хватает почти всех: чем отличается редкий остаток («Шалмей»), говорит «i»
     const names = ['pick', 'gear-any'].includes(q.kind) && items.filter(echo).length >= items.length * 0.8;
     const compact = names || ['pick'].includes(q.kind) && !items.some((x) => x.a.s && x.a.s.length > 24) && !items.some((x) => x.a.f || (x.a.parts || []).length);
     const wrap = el('div', 'mk-opts');
@@ -418,7 +416,7 @@ export function mountCreate(root, opts) {
       row.append(pick);
       if (a.f || (a.parts || []).length) {
         const more = btn('mk-more', () => showAbout(o, a));
-        more.textContent = '!';
+        more.append(infoEl());
         more.setAttribute('aria-label', `Подробно: ${o.n}`);
         row.append(more);
       }

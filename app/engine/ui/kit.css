@@ -9,36 +9,71 @@ html:root, html:root [class*='skin-'] {
   --k-jade-bg: linear-gradient(180deg, rgba(74, 176, 136, .62), rgba(34, 112, 86, .55)); --k-jade-line: rgba(130, 226, 186, .62); --k-jade-ink: #f4fff9;
 }
 
-/* ТРИ ВЕСА КНОПОК со словами, на вкладке и в карточке одни и те же, высотой 44 и в одну строку, и в две.
-   ДЕЛО (.go): нефрит, одно на окно */
-html:root :is(body, .drawer) .go:not(.go-soft):not(.go-2):not(.use-btn) {
-  border: 1px solid var(--k-jade-line); border-radius: 14px; background: var(--k-jade-bg);
+/* ── КНОПКИ СО СЛОВАМИ (buttons.js): высота 44 и в одну строку, и в две; форма у главной и тихой своя, одна на всё приложение ── */
+html:root body .go {
+  appearance: none; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; text-align: center !important; text-decoration: none; cursor: pointer;
+}
+html:root body :is(.go, .foot-b, .edit-b)[hidden] { display: none; }
+/* ГЛАВНАЯ: нефрит, делает дело; одна на окно */
+html:root body .go:not(.go-soft) {
+  padding: 3px 18px; border: 1px solid var(--k-jade-line); border-radius: 14px; background: var(--k-jade-bg);
   box-shadow: inset 0 1px 0 rgba(214, 255, 236, .3), 0 3px 10px rgba(0, 0, 0, .35);
-  color: var(--k-jade-ink) !important;
+  color: var(--k-jade-ink) !important; font: 600 15px/1.15 var(--f-text) !important;
 }
-html:root :is(body, .drawer) .go:not(.go-soft):not(.go-2):not(.use-btn) { min-height: 44px; padding: 3px 18px; font: 600 15px/1.15 var(--f-text) !important; }
-/* компактная и по центру, как «Использовать» на нижнем краю; в ряду с другими кнопками или полем делит ряд как делила */
-html:root :is(body, .drawer) .go:not(.go-soft):not(.go-2):not(.use-btn) {
-  display: flex; align-items: center; justify-content: center; width: fit-content; min-width: min(178px, 100%); max-width: 100%; margin-inline: auto; justify-self: center;
-}
-html:root :is(.drawer-acts, .dghost-acts) > .go:not(.go-soft):not(.go-2):not(.use-btn) { flex: 0 1 auto; }
-html:root :is(body, .drawer) :is(.ctl-row, .ft-pick-acts, .rp-acts, .we-btns, .ft-two, .bg-count, .sm2-now-b, .nw-h, .pt-acts) > .go:not(.go-soft):not(.go-2):not(.use-btn) { min-width: 0; margin-inline: 0; }
-html:root :is(body, .drawer) .go.is-armed, html:root :is(body, .drawer) .go.is-sure:not(.go-soft) {
-  border-color: rgba(255, 170, 150, .6); background: var(--c-warn); color: #fff6f2 !important;
-}
+/* золотая: та же кнопка, ведёт к следующему шагу (главная страница, создание героя) */
+html:root body .go.go-gold { border-color: #f8e6c2; background: linear-gradient(180deg, #f6ddb0, #d9b06c); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), 0 3px 10px rgba(0, 0, 0, .35); color: #2a1c08 !important; }
+/* тусклая: на ней написано, чего не хватает */
+html:root body .go:not(.go-soft):is(.is-wait, .go-gold:disabled) { border-color: var(--k-line); background: var(--k-glass); box-shadow: none; color: var(--c-ink-soft) !important; opacity: 1; }
+/* компактная и по центру; в ряду с другими кнопками или полем делит ряд как делила */
+html:root :is(body, .drawer) .go:not(.go-soft) { width: fit-content; min-width: min(178px, 100%); max-width: 100%; margin-inline: auto; justify-self: center; }
+html:root :is(.drawer-acts, .dghost-acts) > .go:not(.go-soft) { flex: 0 1 auto; }
+html:root :is(body, .drawer) :is(.ctl-row, .ft-pick-acts, .rp-acts, .we-btns, .ft-two, .bg-count, .sm2-now-b, .nw-h, .pt-acts, .si-acts, .r2-foot) > .go:not(.go-soft) { min-width: 0; margin-inline: 0; }
+html:root body .go.is-armed, html:root body .go.is-sure:not(.go-soft) { border-color: rgba(255, 170, 150, .6); background: var(--c-warn); color: #fff6f2 !important; }
 /* ТИХАЯ */
-html:root :is(body, .drawer) .go.go-soft {
-  min-height: 44px; padding: 3px 14px; border: 1px solid var(--k-line); border-radius: 12px; background: var(--k-glass); box-shadow: none;
+html:root body .go.go-soft {
+  padding: 3px 14px; border: 1px solid var(--k-line); border-radius: 12px; background: var(--k-glass); box-shadow: none;
   color: var(--c-ink) !important; font: 500 15px/1.15 var(--f-text) !important;
 }
-html:root :is(body, .drawer) .go.go-2 {
-  min-height: 44px; padding: 3px 14px; border: 1px solid var(--k-line) !important; border-radius: 12px; background: var(--k-glass) !important; box-shadow: none;
-  font: 500 15px/1.15 var(--f-text) !important;
-}
-html:root :is(body, .drawer) .go.go-soft.is-on { border-color: rgba(243, 217, 164, .6); background: var(--k-glass-on); color: var(--c-accent) !important; }
+html:root body .go.go-soft.is-on { border-color: rgba(243, 217, 164, .6); background: var(--k-glass-on); color: var(--c-accent) !important; }
+/* раскрывает часть под собой: уголок вниз, раскрыта — вверх */
+.go-fold::after, .fix-go::after, .more-b::after, .edit-b::after { content: ''; flex: none; width: 7px; height: 7px; border: solid currentColor; border-width: 0 1.6px 1.6px 0; transform: translateY(-2px) rotate(45deg); opacity: .85; }
+.go-fold.is-on::after { transform: translateY(2px) rotate(-135deg); }
+/* добавить: золотой плюс */
+.go-add::before { content: '+'; color: var(--c-accent); font: 600 18px/1 var(--f-text); }
+/* две строки: дело и пояснение */
+html:root body .go.go-two { flex-direction: column; gap: 2px; padding-block: 5px; white-space: normal; }
+.go-two > b { font: inherit; }
+.go-two > small { font: 400 12px/1.2 var(--f-text); color: var(--c-ink-soft); }
 /* ОПАСНАЯ */
-html:root :is(body, .drawer) .go.bg-drop { color: #f0a394 !important; }
-html:root :is(body, .drawer) .go.bg-drop.is-sure { border-color: rgba(255, 170, 150, .6); background: var(--c-warn); color: #fff6f2 !important; }
+html:root body .go.bg-drop { color: #f0a394 !important; }
+html:root body .go.bg-drop.is-sure { border-color: rgba(255, 170, 150, .6); background: var(--c-warn); color: #fff6f2 !important; }
+
+/* КРЕСТИК: круг 32, нажимается 44. Место (отрицательные поля у края окна) задаёт окно */
+html:root body .x-b { appearance: none; box-sizing: border-box; position: relative; flex: none; width: 44px; height: 44px; min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 50%; background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--c-ink) 12%, transparent) 0 16px, transparent 16.5px); font-size: 0; }
+.x-b::before, .x-b::after { content: ''; position: absolute; left: 50%; top: 50%; width: 14px; height: 1.8px; margin: -.9px 0 0 -7px; border-radius: 1px; background: var(--c-ink); transform: rotate(45deg); }
+.x-b::after { transform: rotate(-45deg); }
+.x-b[hidden] { display: none; }
+
+/* «ЧИТАТЬ ЦЕЛИКОМ»: уголок вниз — раскроется здесь, вправо — в другом окне */
+html:root body .more-b {
+  appearance: none; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 9px; width: fit-content; min-height: 44px; margin-inline: auto; padding: 0 16px; border: 0; background: none;
+  color: var(--c-accent); font: 600 15px/1.2 var(--f-text); text-align: center; text-decoration: none;
+}
+html:root body .more-b[hidden] { display: none; }
+/* отказ «что сделать»: тихая кнопка туда, где это решается */
+.fix-go::after, .more-b.is-away::after, .edit-b::after { transform: rotate(-45deg); margin-left: -3px; }
+/* «изменить ›» справа от названия раздела */
+.edit-b { appearance: none; box-sizing: border-box; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 2px; border: 0; background: none; color: var(--c-ink-soft); font: 400 14px/1.2 var(--f-text); }
+
+/* ССЫЛКА В ТЕКСТЕ: точки под словом, цвет берёт у текста вокруг */
+html:root body :is(.desc-link, .tip-link, .mk-desc:not(.i-b), .lnk) { text-decoration: underline dotted; text-decoration-thickness: 1px; text-decoration-color: color-mix(in srgb, currentColor 65%, transparent); text-underline-offset: .24em; }
+
+.lnk { appearance: none; border: 0; background: none; box-shadow: none; color: inherit; font: 500 14px/1.25 var(--f-text); text-align: left; }
+
+/* ЗНАК «i»: описание или правило; закрашен — это надо учесть перед выбором */
+html:root body .i-b { box-sizing: border-box; display: grid; place-items: center; flex: none; width: 20px; height: 20px; border: 1.3px solid color-mix(in srgb, var(--c-ink) 75%, transparent); border-radius: 50%; background: none; color: var(--c-ink); font: italic 600 13px/1 Georgia, 'Times New Roman', serif; text-decoration: none; cursor: pointer; }
+html:root body .i-b.is-must { border-color: var(--c-accent); background: var(--c-accent); color: #2a1c08; }
+html:root body .i-b.is-no { border-color: var(--c-bad, #e0635a); background: var(--c-bad, #e0635a); color: #fff; }
 
 /* «−» и «+»: стекло 44 на 44 */
 html:root body .k-step {

@@ -36,13 +36,13 @@ test('заклинание из кольца при чужой концентр�
   assert.match(ask, /Сменить концентрацию\?/);
   assert.match(ask, /Обнаружение магии/);
   assert.match(ask, /Героизм/);
-  await page.click(`${NOTICE} .go-2`);
+  await page.click(`${NOTICE} .go-soft`);
   await page.locator('.app-notice').waitFor({ state: 'detached' });
   assert.match(await page.locator('.drawer').innerText(), /Заряды: 3 из 3/);
   await page.locator('.ch-spell .use-btn').first().click();
-  await page.locator(`${NOTICE} .go:not(.go-2)`).click();
+  await page.locator(`${NOTICE} .go:not(.go-soft)`).click();
   // «Героизм» из кольца (1 круг, одна цель): на кого — себе, следующим шагом того же окошка
-  await page.locator(NOTICE).locator('.ft-chip', { hasText: 'На себя' }).click();
+  await page.locator(NOTICE).locator('.go', { hasText: 'На себя' }).click();
   await page.waitForTimeout(300);
   // наложили — карточка вещи закрылась сама (Алексей 2026-12-23), заклинание держится
   await page.locator('.drawer-layer').waitFor({ state: 'hidden' });
@@ -57,17 +57,17 @@ test('истощение: ступень отмечается в шторке «
   await waitReady(page);
   await page.click('.foot-cond');
   await page.locator('.cond-exh').waitFor();
-  await page.click('.cond-exh .ft-chip-go');
+  await page.click('.cond-exh-up');
   await page.locator('.cond-exh.is-on').waitFor();
   assert.match(await page.locator('.cond-exh').innerText(), /1 из 6[\s\S]*помеха на проверки/);
-  await page.click('.cond-exh .ft-chip-go');
+  await page.click('.cond-exh-up');
   assert.match(await page.locator('.cond-exh').innerText(), /2 из 6[\s\S]*скорость вдвое меньше/);
   assert.match(await page.locator('.cond-sum').innerText(), /Истощение: 0 → 2/);
   await page.click('.cond-apply');
   await page.locator('.drawer-layer').waitFor({ state: 'hidden' });
   assert.match(await page.locator('.foot-cond .foot-on').innerText(), /Истощение 2/);
   await page.click('.foot-cond');
-  await page.click('.cond-exh .ft-chip:not(.ft-chip-go)');
+  await page.click('.cond-exh .go:not(.cond-exh-up)');
   assert.match(await page.locator('.cond-exh').innerText(), /1 из 6/);
   await page.click('.cond-apply');
   await page.locator('.drawer-layer').waitFor({ state: 'hidden' });
@@ -111,9 +111,9 @@ test('«Состояния»: красный «!» у состояния, к к�
   await page.click('.foot-cond');
   await page.click('.cond-tile[data-cond="petrified"]');
   await page.click('.cond-tile[data-cond="poisoned"]');
-  await page.locator('.cond-tile[data-cond="poisoned"] .cond-tile-w.is-no').waitFor();
+  await page.locator('.cond-tile[data-cond="poisoned"] .cond-tile-i.is-no').waitFor();
   assert.match(await page.locator('.cond-sum').innerText(), /Не включится: Отравленный/);
-  await page.click('.cond-tile[data-cond="poisoned"] .cond-tile-w');
+  await page.click('.cond-tile[data-cond="poisoned"] .cond-tile-i');
   await page.waitForFunction(() => [...document.querySelectorAll('.drawer-title')].some((e) => e.textContent === 'Отравленный'));
   const txt = await page.locator('.drawer-body:has(.cond-why)').innerText();
   assert.match(txt, /иммунитет[\s\S]*Откуда: Окаменевший/);

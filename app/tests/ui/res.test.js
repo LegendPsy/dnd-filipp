@@ -177,7 +177,7 @@ test('нет ячеек нужного круга: заклинание гасн
   const lack = page.locator('.drawer .ft-lack');
   assert.match(await lack.textContent() || '', /Ячеек III круга не осталось/);
   assert.match(await lack.textContent() || '', /единиц чародейства/, 'чародею подсказано сделать ячейку из единиц');
-  assert.equal(await page.locator('.drawer .ft-lack .ft-chip-go').count(), 1, 'кнопка туда, где это решается');
+  assert.equal(await page.locator('.drawer .ft-lack .go').count(), 1, 'кнопка туда, где это решается');
   assert.deepEqual(errors, []);
   await ctx.close();
 });

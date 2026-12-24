@@ -90,7 +90,7 @@ for (const ph of PHONES) {
     assert.match(await page.locator('.drawer').innerText(), /помеха на проверки одной характеристики/);
     await page.locator('.drawer .go', { hasText: 'Наложено на меня' }).click();
     // вопрос «какая характеристика» — во всплывающем окошке (Алексей 2026-12-20)
-    await page.locator(NOTICE).locator('.ft-chip', { hasText: 'Сила' }).click();
+    await page.locator(NOTICE).locator('.go', { hasText: 'Сила' }).click();
     const card = page.locator('.drawer .ft-act', { hasText: 'Сглаз' }).first();
     await card.waitFor();
     assert.match(await card.innerText(), /выбрано: Сила/);
@@ -134,7 +134,7 @@ test('«На меня наложили»: поиск по классу «пал�
   await tile(page, 'aura-of-protection').click();
   assert.match(await page.locator('.drawer').innerText(), /модификатор его Харизмы/);
   await page.screenshot({ path: join(OUT_DIR, 'onme-paladin.png') });
-  await page.locator('.drawer .ft-onme-go .ft-chip', { hasText: '+3' }).click();
+  await page.locator('.drawer .ft-onme-go .go', { hasText: '+3' }).click();
   await page.locator('.drawer .ft-act', { hasText: 'Аура защиты' }).waitFor();
   assert.match(await page.locator('.drawer .ft-act', { hasText: 'Аура защиты' }).innerText(), /\+3/);
   assert.deepEqual(errors, []);

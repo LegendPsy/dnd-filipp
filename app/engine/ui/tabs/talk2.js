@@ -30,7 +30,7 @@ import { backgroundTexts } from '../../../texts/ru/backgrounds/index.js';
 import { raceTexts } from '../../../texts/ru/races/index.js';
 import { el, btn, say } from './parts.js';
 import { modeSwitch, modeShow } from '../modes.js';
-import { softBtn } from '../kit.js';
+import { softBtn, deedBtn, addBtn, linkBtn } from '../kit.js';
 import { ALIGN_WHY, noteGroups, noteView } from './talk.js';
 import { strip, edgeMelt } from './character2.js';
 import { openPinned } from './fight.js';
@@ -170,8 +170,7 @@ function wayRead(ctx, k) {
     body: (/** @type {HTMLElement} */ box) => {
       tale(box, ctx.hero.who?.about?.[k] || '');
       const row = el('div', 'rp-acts rl-acts');
-      const edit = btn('go', () => ctx.drawer.push(wayForm(ctx, k)));
-      edit.textContent = 'Изменить';
+      const edit = deedBtn('Изменить', () => ctx.drawer.push(wayForm(ctx, k)));
       row.append(edit);
       box.append(row);
     },
@@ -195,7 +194,7 @@ function wayForm(ctx, k) {
       form.append(ta);
       const out = el('p', 'drawer-foot');
       const draft = keepDraft(ctx, 'about.' + k, form, { text: was }, () => ({ text: ta.value }), (d) => { ta.value = d.text; });
-      const save = btn('go', () => {
+      const save = deedBtn('Сохранить', () => {
         if (ta.value.trim() !== was) {
           const r = ctx.play({ t: 'who.about', k, v: ta.value });
           if (r.no) { out.textContent = r.no.n; return; }
@@ -204,7 +203,6 @@ function wayForm(ctx, k) {
         ctx.drawer.hide();
         ctx.redraw();
       });
-      save.textContent = 'Сохранить';
       box.append(ask, form, save, out);
     },
   };
@@ -227,8 +225,7 @@ function keepDraft(ctx, key, form, was, read, write) {
   write(all[key] || was);
   if (all[key]) {
     const line = el('p', 'rl-draft');
-    const anew = btn('rl-anew', () => { drop(); write(was); line.remove(); });
-    anew.textContent = 'Начать заново';
+    const anew = linkBtn('Начать заново', () => { drop(); write(was); line.remove(); }, 'rl-anew');
     line.append(el('span', '', 'Здесь то, что вы не сохранили в прошлый раз.'), anew);
     form.prepend(line);
   }
@@ -419,7 +416,7 @@ function noteForm(ctx, x) {
         () => ({ n: ni.value, text: ta.value, cat, own: ci.value }),
         (d) => { ni.value = d.n; ta.value = d.text; cat = d.cat; ci.value = d.own; paint(); });
       const out = el('p', 'drawer-foot');
-      const save = btn('go', () => {
+      const save = deedBtn('Сохранить', () => {
         const n = ni.value.trim() || nameFromText(ta.value);
         const c = (cat || ci.value).trim();
         if (!n) { out.textContent = 'Напишите название или текст.'; return; }
@@ -433,7 +430,6 @@ function noteForm(ctx, x) {
         ctx.drawer.hide();
         ctx.redraw();
       });
-      save.textContent = 'Сохранить';
       box.append(form, save, out);
     },
   };
@@ -458,7 +454,7 @@ function navRow(ctx, top, notes) {
   let aim = '';
   const seg = modeSwitch([{ v: 'role', n: 'Роль' }, { v: 'notes', n: total ? `Записи ${total}` : 'Записи' }], 'role',
     (v) => { aim = v; roll(v === 'notes' ? at() : 0); }, { label: 'Что видно на листе', hide: true, key: 'talk' });
-  row.append(seg, softBtn('+ Запись', () => ctx.drawer.show(noteForm(ctx, null)), 'rl-add'));
+  row.append(seg, addBtn('Запись', () => ctx.drawer.show(noteForm(ctx, null)), 'rl-add'));
   const seeking = () => !!notes.querySelector('.rl-find') && !!ctx.ui.noteFind;
   const spy = () => {
     const room = top.scrollHeight - top.clientHeight;

@@ -142,8 +142,8 @@ test('предметы: стрелы… кинжалы в рюкзак — ви�
   await page.locator('.b2-it', { hasText: 'Рюкзак' }).waitFor();
   await page.locator('.b2-it', { hasText: 'Кинжал' }).click();
   await page.locator('.drawer .it-care button', { hasText: 'В сумку' }).click();
-  await page.locator('.drawer .ft-chip', { hasText: 'В «Рюкзак»' }).click();
-  await page.locator('.drawer .ft-chip', { hasText: 'Достать из «Рюкзак»' }).waitFor();
+  await page.locator('.drawer .go', { hasText: 'В «Рюкзак»' }).click();
+  await page.locator('.drawer .go', { hasText: 'Достать из «Рюкзак»' }).waitFor();
   await page.locator('.drawer-close').click();
   await page.waitForTimeout(350);
   const inside = page.locator('.b2-it', { hasText: 'Кинжал' });

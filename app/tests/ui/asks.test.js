@@ -40,7 +40,7 @@ async function toComp(page) {
   for (let i = 0; i < 8 && !await page.locator('.cq').count(); i++) {
     await page.waitForTimeout(400);
     const ask = page.locator('.app-notice.is-on:not(.is-off)');
-    if (await ask.count()) await ask.locator('.ft-chip, .go:not(.go-2)').first().click();
+    if (await ask.count()) await ask.locator('.go').first().click();
     else if (await page.locator('.drawer [data-creature]').count()) await page.locator('.drawer [data-creature]').first().click();
   }
   await page.locator('.cq').waitFor();
@@ -76,12 +76,12 @@ test('«Сколько потратить?» из ста: шаги вместо 
   await page.waitForTimeout(400);
   await page.locator('.drawer .use-btn:visible, .drawer .go:visible').first().click();
   await page.locator('.nq-row').waitFor();
-  assert.ok(await page.locator('.app-notice .ft-chip').count() <= 2);
+  assert.ok(await page.locator('.app-notice .cq-acts:not(:has(.cq-way)) .go').count() <= 2);
   await page.locator('.nq-row .k-step', { hasText: '+10' }).click();
   await page.locator('.nq-row .k-step', { hasText: '+1' }).first().click();
   assert.equal(await page.locator('.nq-n').innerText(), '12');
   assert.equal(await page.locator('.cq-main').innerText(), 'Потратить 12');
-  await page.locator('.cq .ft-chip', { hasText: 'Всё' }).click();
+  await page.locator('.cq .go', { hasText: 'Всё' }).click();
   assert.equal(await page.locator('.cq-main').innerText(), 'Потратить 100');
   assert.deepEqual(errors, []);
   await done();

@@ -28,16 +28,16 @@ for (const ph of PHONES) {
     await waitReady(page);
     assert.equal(await page.locator('.ft-around').count(), 0, '«Случилось рядом» убрана');
     // внизу три кнопки рядом: «На меня наложили…», «Состояния» (Алексей 2026-12-20) и «Все умения» — вход в правую шторку
-    assert.equal(await page.locator('.foot-b').count(), 3);
+    assert.equal(await page.locator('.foot-row > .foot-b').count(), 3);
     assert.equal(await page.locator('.foot-all').count(), 1);
     assert.equal(await page.locator('.foot-cond', { hasText: 'Состояния' }).count(), 1);
-    const tops = await page.$$eval('.foot-b', (bs) => bs.map((b) => Math.round(b.getBoundingClientRect().top)));
+    const tops = await page.$$eval('.foot-row > .foot-b', (bs) => bs.map((b) => Math.round(b.getBoundingClientRect().top)));
     assert.equal(new Set(tops).size, 1, 'кнопки в одной строке');
     assert.equal(await page.locator('.ft-top3 .ft-basic', { hasText: 'Действия' }).count(), 1);
     // текст кнопок не вылезает за рамку
     const over = await page.evaluate(() => [...document.querySelectorAll('.foot-b, .ft-top3 .ft-basic')].filter((b) => {
       const r = b.getBoundingClientRect();
-      return [...b.querySelectorAll('.ft-basic-n, svg')].some((x) => { const q = x.getBoundingClientRect(); return q.right > r.right + 0.5 || q.left < r.left - 0.5 || q.bottom > r.bottom + 0.5; });
+      return [...b.querySelectorAll('.foot-n, svg')].some((x) => { const q = x.getBoundingClientRect(); return q.right > r.right + 0.5 || q.left < r.left - 0.5 || q.bottom > r.bottom + 0.5; });
     }).length);
     assert.equal(over, 0);
     await page.screenshot({ path: join(OUT_DIR, `fight-foot-${ph.file}.png`) });
@@ -84,7 +84,7 @@ test('«На меня наложили»: Вдохновение барда к8 
   await page.locator('.foot-onme').click();
   await page.screenshot({ path: join(OUT_DIR, 'fight-onme.png') });
   await page.locator('.drawer .ft-bact[data-onme="bardic-inspiration"] .ft-bact-h').click();
-  await page.locator('.drawer .ft-onme-go .ft-chip', { hasText: 'к8' }).click();
+  await page.locator('.drawer .ft-onme-go .go', { hasText: 'к8' }).click();
   await page.locator('.drawer .ft-act', { hasText: 'Вдохновение барда' }).waitFor();
   assert.match(await page.locator('.drawer .ft-act', { hasText: 'Вдохновение барда' }).innerText(), /\+к8/);
   assert.match(await page.locator('.drawer .ft-act', { hasText: 'Вдохновение барда' }).innerText(), /10 минут/);

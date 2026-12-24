@@ -10,6 +10,7 @@ import { costPips, resPipsEl, leftOf } from '../res.js';
 import { tileRes, tilePay, payMarks, tileOf } from '../tile.js';
 import { actRef } from '../desc.js';
 import { goLabel, askNeed, noLine, rollsLine, concAsk, saveWords, actRollWords, actSheet, useMark, inWin, useHead, useOne, useOneDone, blowCmd, blowNext, blowSteps } from './fight.js';
+import { softBtn } from '../kit.js';
 
 /** Когда возвращается, словами. @type {Record<string, string>} */
 const BACK = { dawn: 'на рассвете', dusk: 'на закате', short: 'после короткого отдыха', long: 'после продолжительного отдыха', never: 'не возвращается' };
@@ -141,7 +142,7 @@ export function castFlow(ctx, a, out, done, use) {
     const left = ctx.sheet.charges?.[a.item]?.left ?? 0;
     const wrap = el('div', 'ft-types');
     for (let n = p.min; n <= p.max; n++) {
-      const b = btn('ft-chip', () => send({ t: 'use', act: a.id, opts: { n } }));
+      const b = softBtn('', () => send({ t: 'use', act: a.id, opts: { n } }));
       b.append(chargesWord(n));
       const cp = costPips('charge', n);
       if (cp) b.append(cp);
@@ -213,19 +214,17 @@ export function chargeBlock(ctx, it, again) {
     const lastRule = lastRule0(ctx, rec?.magic?.charges?.last);
     box.append(el('p', 'drawer-text', on + lastRule));
     const row = el('div', 'gr-acts');
-    const spend = btn('go go-soft', () => {
+    const spend = softBtn('Потратить заряд', () => {
       const r = ctx.play({ t: 'item.charges', uid: it.uid, n: 1 });
       if (r.no) { noLine(ctx, out, r.no, again); return; }
       after(r, ['Потрачен 1 заряд.', lastWords(r.out?.last)].filter(Boolean).join(' '));
     });
-    spend.textContent = 'Потратить заряд';
     if (!ch.left) spend.classList.add('is-spent');
-    const back = btn('go go-soft', () => {
+    const back = softBtn('Вернуть заряд', () => {
       const r = ctx.play({ t: 'item.charges', uid: it.uid, n: -1 });
       if (r.no) { noLine(ctx, out, r.no, again); return; }
       after(r, 'Заряд вернулся.');
     });
-    back.textContent = 'Вернуть заряд';
     if (ch.left >= ch.max) back.classList.add('is-spent');
     row.append(spend, back);
     box.append(row);

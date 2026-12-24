@@ -228,11 +228,6 @@
 .fight .ft-card-h { font: 400 11.5px/1.2 var(--f-text); }
 .fight .ft-more-b { border-style: dashed; }
 .fight .ft-more-b .ft-card-nm { font: 500 13.5px/1.1 var(--f-text); }
-.fight .ft-basic { border-radius: 3px; min-height: 40px; padding: 4px 8px; gap: 6px; }
-.fight .ft-basic > .cost { display: none; }
-.fight .ft-basic::before { content: ''; flex: none; width: 24px; height: 24px; }
-.fight .ft-basic-n { font: 600 13px/1.1 var(--f-text); }
-.fight .ft-basic-h { font: 400 11px/1.2 var(--f-text); }
 .fight .ft-end { justify-content: center; }
 @media (max-height: 700px) {
   .ft-head .ch-pic { min-height: 88px; }
@@ -354,8 +349,6 @@
 .home-sub { font: 500 14px/1.2 var(--f-home, 'Alegreya Sans'), var(--f-text), sans-serif; color: var(--c-ink-soft); }
 /* «Открыть героя по ссылке или коду» (перенос с другого телефона) */
 .home-open { width: 100%; }
-.home-open-go, .home-open-ok { display: block; width: 100%; min-height: 48px; padding: 10px 16px; border-radius: 999px; border: 1px solid rgba(255, 236, 200, .3); background: none; color: var(--c-ink); font: 600 16px/1.2 var(--f-home, 'Alegreya Sans'), var(--f-text), sans-serif; text-align: center; }
-.home-open-ok { margin-top: 8px; border: 0; background: var(--go-bg, linear-gradient(180deg, #f3dcab, #d4ab68)); color: var(--go-ink, #2a1d10); font-weight: 700; }
 .home-open-form { display: flex; flex-direction: column; gap: 6px; }
 .home-open-form[hidden], .home-open-go[hidden] { display: none; }
 .home-open-l { display: flex; flex-direction: column; gap: 6px; font: 500 14px/1.3 var(--f-home, 'Alegreya Sans'), var(--f-text), sans-serif; color: var(--c-ink-soft); }
@@ -363,17 +356,19 @@
 .home-open-hint { margin: 0; font: 500 14px/1.35 var(--f-home, 'Alegreya Sans'), var(--f-text), sans-serif; color: var(--c-warn, #e8b08a); }
 .home-open-hint:empty { display: none; }
 /* «Готовые герои» шторкой снизу (вариант А, Алексей 2026-12-19): кнопка на главной, «Мои герои», «Тестовые», поле кода */
-.home-go { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; font-size: 18px; box-shadow: 0 6px 18px rgba(212, 171, 104, .22); }
-.home-go.is-new::before { content: '+'; font: 600 24px/1 var(--f-text); margin-top: -2px; }
-.home-ready { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 56px; padding: 0 18px; border-radius: 999px; border: 1px solid rgba(243, 217, 164, .45); background: rgba(255, 236, 200, .05); color: var(--c-light, #f3d9a4); font: 700 18px/1 'Alegreya Sans', var(--f-text); transition: transform .32s cubic-bezier(.34, 1.56, .64, 1); }
+/* главная: те же кнопки, что в приложении (buttons.js), во всю ширину столбца */
+html:root body :is(.home, .home-shelf) .go:is(.home-go, .home-ready, .home-open-go, .home-open-ok) { width: 100%; }
+html:root body .home-open-ok { margin-top: 8px; }
+.home-shelf-x { justify-self: end; }
+.home-go.is-new::before { content: '+'; font: 600 20px/1 var(--f-text); }
 .home-ready.is-down { transform: scale(.96); transition: transform .06s ease-out; }
 .home-ready-n { min-width: 26px; height: 26px; padding: 0 8px; border-radius: 13px; background: rgba(243, 217, 164, .18); font: 700 14px/26px var(--f-text); text-align: center; }
 /* Строка версии и «Обновить» на главной (Алексей 2026-12-19): тихо, без мигания; кнопка от 44 точек */
 .home-fresh { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; margin-top: 4px; }
 .home-fresh-t { margin: 0; text-align: center; font: 500 14px/1.35 var(--f-home, 'Alegreya Sans'), var(--f-text), sans-serif; color: var(--c-ink-soft); }
 .home-fresh[data-state="failed"] .home-fresh-t, .home-fresh[data-state="offline"] .home-fresh-t { color: var(--c-warn, #e8b08a); }
-.home-fresh-b { min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid rgba(243, 217, 164, .3); background: none; color: var(--c-light, #f3d9a4); font: 600 15px/1 var(--f-home, 'Alegreya Sans'), var(--f-text), sans-serif; transition: transform .32s cubic-bezier(.34, 1.56, .64, 1); }
 .home-fresh-b.is-down { transform: scale(.96); transition: transform .06s ease-out; }
+.home-fresh-b { transition: transform .32s cubic-bezier(.34, 1.56, .64, 1); }
 .home-fresh-b:disabled { opacity: .45; }
 .home-shelf { position: fixed; inset: 0; z-index: 30; }
 .home-shelf[hidden] { display: none; }
@@ -385,7 +380,6 @@
 .home-shelf-head { flex: none; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 10px; padding: 10px 16px 4px 20px; touch-action: none; }
 .home-shelf-grab { grid-column: 1 / -1; justify-self: center; width: 44px; height: 5px; border-radius: 3px; background: rgba(239, 231, 216, .25); }
 .home-shelf-t { margin: 0; font: 700 22px/1.15 Georgia, 'Noto Serif', serif; color: var(--c-ink); }
-.home-shelf-x { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(239, 231, 216, .16); background: none; color: var(--c-ink-soft); font: 400 18px/1 var(--f-text); }
 .home-shelf-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding: 0 16px calc(20px + var(--safe-b, 0px)); display: flex; flex-direction: column; gap: 8px; }
 .home-part { display: flex; align-items: center; gap: 10px; margin: 12px 2px 2px; color: var(--c-ink-soft); font: 700 12px/1.2 var(--f-text); letter-spacing: .08em; text-transform: uppercase; }
 .home-part::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(243, 217, 164, .35), transparent); }
@@ -397,7 +391,6 @@
 .home-shelf .home-pic { width: 48px; height: 48px; background: radial-gradient(circle at 40% 35%, #3a3242, #211d28); box-shadow: 0 0 0 1.5px rgba(243, 217, 164, .55), inset 0 0 10px rgba(0, 0, 0, .5); color: var(--c-light, #f3d9a4); }
 .home-pic.is-sign svg { width: 58%; height: 58%; }
 .home-shelf .home-open { margin-top: 10px; }
-.home-shelf .home-open-go { color: var(--c-light, #f3d9a4); border-color: rgba(239, 231, 216, .16); }
 @media (prefers-reduced-motion: reduce) { .home-shelf-box, .home-shelf-dim { transition: none; } }
 .home-del::before { content: '×'; font: 400 24px/1 Georgia, serif; }
 .home-row.is-armed .home-del::before { content: none; }
@@ -474,10 +467,6 @@
 .fight .ft-under .ft-coins { grid-column: 2; grid-row: 1; }
 .fight .ft-under .ft-round { grid-column: 2; grid-row: 2; }
 .fight .ft-under > .ft-basic, .fight .ft-under > .ft-under-gap { grid-column: 1; grid-row: 1; min-height: 0; }
-.fight .ft-under .ft-basic { padding: 3px 4px; gap: 4px; justify-content: center; }
-.fight .ft-under .ft-basic-n { font-size: clamp(12px, 3.3vw, 14px); line-height: 1.1; text-align: center; }
-.fight .ft-under .ft-basic-h, .fight .ft-under .ft-basic-more { display: none; }
-.fight .ft-under .ft-basic-ic { width: 20px; height: 20px; }
 .fight .ft-under .ft-coinrow .ft-coins { width: 100%; }
 .fight .ft-under .ft-gem { width: clamp(36px, 10.5vw, 46px); }
 .fight .ft-round:empty { display: none; }
@@ -524,9 +513,6 @@
    Правила подстройки под телефон — fitFields (fight.js). ── */
 /* верхний ряд одной высоты до боя и в бою (--top-h, kit.css): вход в бой не двигает поля и не меняет число плиток */
 .ft-new .ft-top3 { flex: none; display: grid; grid-template-columns: minmax(92px, 31%) auto minmax(0, 1fr); column-gap: 8px; align-items: center; }
-.ft-new .ft-top3 > .ft-basic { align-self: stretch; padding: 3px 4px; gap: 4px; justify-content: center; min-height: 44px; }
-.ft-new .ft-top3 .ft-basic-n { font-size: clamp(12px, 3.3vw, 14px); line-height: 1.1; text-align: center; }
-.ft-new .ft-top3 .ft-basic-h, .ft-new .ft-top3 .ft-basic-more { display: none; }
 .ft-new .ft-top3 .ft-turn-coin { width: var(--top-h); }
 .ft-new .ft-top3 .ft-round { margin: 0; text-align: center; font: 500 clamp(12.5px, 3.6vw, 15px)/1.2 var(--f-text); color: var(--c-ink-soft); }
 .ft-new .ft-top3 .ft-round.is-me { color: var(--c-accent); }
@@ -656,7 +642,6 @@
 .we-pic .ch-mono { margin: 0; font-size: 44px; }
 .we-btns { display: flex; flex-direction: column; gap: 8px; flex: 1; }
 .we-btns .go { width: 100%; min-height: 44px; }
-.we-btns .go.go-soft { background: none; }
 
 /* три плитки «Инициатива / Скорость / Бонус мастерства»: подпись над числом, а не в строку (в строку 11-точечная подпись не встаёт в треть экрана) */
 .char > .vit .tile { flex-direction: column !important; gap: 0; height: auto; min-height: 44px !important; padding: 3px 4px !important; }
@@ -727,16 +712,12 @@
 .rp-in { min-height: 44px; }
 .rp-cat-chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .rp-cat-chips .ft-chip { min-height: 44px; }
-.rp-form ~ .go, .rp-acts .go { min-height: 44px; }
 .rp-cat-chips .ft-chip.is-on { border-color: var(--c-accent); color: var(--c-accent); }
 .rp-form .rp-notes-ta { min-height: 28vh; }
 
-/* «Закрыть» у окна: вид прежний, палец попадает — невидимая зона до 44 точек по высоте (правило «под палец», tests/ui/touch.test.js) */
-.drawer-close { position: relative; }
-.drawer-close::after { content: ''; position: absolute; inset: -8px 0; }
 
 /* Обход 2026-12-19 (708 тестовых героев на 360 точках): нажимаемое не меньше 44 у любого героя, не только у героя стенда */
-.sheet :is(.side-act, .fix-go.ft-chip) { min-height: 44px; }
+.sheet .side-act { min-height: 44px; }
 .sheet button.tk-slots { min-width: 44px; }
 .ft-new .ft-top3 .ft-turn-coin { min-width: 44px; min-height: 44px; }
 
@@ -838,12 +819,7 @@
 .ft-new .ft-card[data-tile].is-snug .ft-card-h { display: none; }
 .ft-new .ft-card[data-tile].is-break .ft-card-nm { overflow-wrap: anywhere; }
 
-/* ПЕРЕХОДЫ И ЗАПАС не похожи на действие (Алексей 2026-12-23): «Общие действия», «На меня наложили…», «Состояния» —
-   мягкие, без рамки, со стрелкой «›»; полоса ячеек и заголовок общего запаса утоплены тёмным желобком. */
-.sheet .fight.ft-new :is(.ft-top3, .ft-foot) > .ft-basic { border: 1px solid transparent !important; border-radius: 999px; background: color-mix(in srgb, var(--c-ink) 6%, transparent); box-shadow: none; }
-.sheet .fight.ft-new :is(.ft-top3, .ft-foot) > .ft-basic .ft-basic-n { color: var(--c-ink-soft); font-weight: 500; }
-.sheet .fight.ft-new :is(.ft-top3, .ft-foot) > .ft-basic .ft-basic-more { display: inline; flex: none; font-size: 0; color: var(--c-ink-soft); }
-.sheet .fight.ft-new :is(.ft-top3, .ft-foot) > .ft-basic .ft-basic-more::after { content: '›'; font: 400 20px/1 var(--f-text); }
+/* ЗАПАС не похож на действие (Алексей 2026-12-23): полоса ячеек и заголовок общего запаса утоплены тёмным желобком. */
 .sheet .fight.ft-new button.tk-slots.ft-slotbar, .sheet .ft-new .ft-cls-g { border-color: transparent !important; background: var(--groove-bg, rgba(0, 0, 0, .26)) !important; box-shadow: inset 0 1px 3px var(--groove-in, rgba(0, 0, 0, .5)) !important; }
 .ft-new .ft-cls-g { border: 0; border-radius: 8px; margin: 0; padding: 1px 8px; }
 .ft-new .ft-cls-gs.is-two .ft-cls-g { padding-right: 6px; padding-left: 6px; }

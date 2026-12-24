@@ -5,7 +5,7 @@
 // Края шторки — часть самой страницы (корешок слева), никаких торчащих язычков. Без звука, вибрации и всплывашек.
 
 import { el, btn, say } from './tabs/parts.js';
-import { stepBtn, deedBtn, softBtn, riskBtn, coinEl } from './kit.js';
+import { stepBtn, deedBtn, softBtn, riskBtn, coinEl, addBtn } from './kit.js';
 import { modeSwitch } from './modes.js';
 import { tileOf, tileEl } from './tile.js';
 import { wholeWords, markPlace } from './place.js';
@@ -348,7 +348,7 @@ export function mountParty(app, ctx, link) {
     if (!p.stock.length) sec.append(el('p', 'party-empty', 'Пока пусто. Положите сюда зелья, факелы, верёвку — то, чем пользуется вся партия.'));
     // вещь в запасах — та же плитка, что в сумке; по нажатию карточка с «Взять себе» и счётом
     if (p.stock.length) sec.append(things(p.stock.map((x) => ({ it: x, k: x.k, tap: () => stockSheet(x.k) }))));
-    if (!link?.readonly) sec.append(softBtn('Положить в запасы', () => addSheet(), 'party-add'));
+    if (!link?.readonly) sec.append(addBtn('В запасы партии', () => addSheet(), 'party-add'));
     body.append(sec);
   }
 

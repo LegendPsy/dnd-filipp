@@ -123,10 +123,10 @@ test('строка ухода делает то же, что прежние кн
   // во вместилище и обратно
   await openItem(page, 'Зелье лечения');
   await fold(page, 'box');
-  await page.locator('.it-care-p[data-care="box"] .ft-chip', { hasText: 'Сумка хранения' }).tap();
+  await page.locator('.it-care-p[data-care="box"] .go', { hasText: 'Сумка хранения' }).tap();
   await page.waitForFunction(() => document.querySelector('.drawer .it-care-f[data-care="box"]')?.textContent === 'Достать');
   assert.deepEqual((await itemInfo(page)).open, ['box'], 'часть осталась раскрытой: видно, где вещь теперь');
-  await page.locator('.it-care-p[data-care="box"] .ft-chip', { hasText: 'Достать из' }).tap();
+  await page.locator('.it-care-p[data-care="box"] .go', { hasText: 'Достать из' }).tap();
   await page.waitForFunction(() => document.querySelector('.drawer .it-care-f[data-care="box"]')?.textContent === 'В сумку');
   // выбросить: в «Ещё», со второго нажатия
   await fold(page, 'more');
@@ -170,9 +170,9 @@ test('в карточке нет золота: дело — нефрит, ост
   /** Все кнопки открытой карточки: фон, цвет слов и насколько слова отличаются от фона. */
   const paint = () => page.evaluate(() => {
     const lum = (/** @type {string} */ c) => { const [r = 0, g = 0, b = 0] = (c.match(/[\d.]+/g) || []).map(Number); return (0.299 * r + 0.587 * g + 0.114 * b) / 255; };
-    return [...document.querySelectorAll('.drawer :is(.go, .menu-go, .k-step, .it-care-row > button)')].filter((b) => (/** @type {HTMLElement} */ (b)).offsetParent).map((b) => {
+    return [...document.querySelectorAll('.drawer :is(.go, .k-step, .it-care-row > button)')].filter((b) => (/** @type {HTMLElement} */ (b)).offsetParent).map((b) => {
       const cs = getComputedStyle(b);
-      return { text: (b.textContent || '').trim().slice(0, 30), main: b.matches('.go:not(.go-soft):not(.go-2)'), bg: cs.backgroundImage + ' ' + cs.backgroundColor, ink: lum(cs.color) };
+      return { text: (b.textContent || '').trim().slice(0, 30), main: b.matches('.go:not(.go-soft)'), bg: cs.backgroundImage + ' ' + cs.backgroundColor, ink: lum(cs.color) };
     });
   });
   for (const name of ['Зелье лечения', 'Книга заклинаний', 'Набор учёного']) {
@@ -200,7 +200,7 @@ test('в карточке нет золота: дело — нефрит, ост
   const rest = await page.evaluate(() => {
     const d = /** @type {HTMLElement} */ (document.querySelector('.drawer'));
     const body = /** @type {HTMLElement} */ (d.querySelector('.drawer-body')).getBoundingClientRect();
-    return [...d.querySelectorAll('.go:not(.go-soft):not(.go-2)')].map((b) => {
+    return [...d.querySelectorAll('.go:not(.go-soft)')].map((b) => {
       const r = b.getBoundingClientRect(), cs = getComputedStyle(b);
       return { text: (b.textContent || '').trim(), w: r.width, h: r.height, edge: Math.abs(r.right - /** @type {HTMLElement} */ (b.parentElement).getBoundingClientRect().right), bodyW: body.width, bg: cs.backgroundImage };
     });

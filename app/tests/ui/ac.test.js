@@ -55,7 +55,7 @@ test('щит КД: список того, что поднимает КД, укр
   assert.match(await page.locator('.drawer-sub').textContent() || '', /14/);
   assert.match(await page.locator('.drawer .ac-on').textContent() || '', /Укрытие наполовину/);
   await page.screenshot({ path: join(OUT_DIR, 'ac-cover-on.png') });
-  await page.click('.drawer .ac-on .ft-chip');
+  await page.click('.drawer .ac-on .go');
   await drawer(page, 'Класс доспеха');
   assert.match(await page.locator('.vit-ac').textContent() || '', /12/);
 

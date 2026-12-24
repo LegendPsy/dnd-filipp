@@ -431,8 +431,7 @@ function heldBlock(ctx, it, run, off) {
   const rec = recOf(ctx, it);
   const blk = el('div', 'gr-held');
   blk.dataset.uid = it.uid;
-  const b = btn('go go-soft gr-off', () => run({ t: 'item.off', uid: it.uid }));
-  b.textContent = ['main', 'off', 'both', 'shield'].includes(it.eq) ? 'Убрать в сумку' : 'Снять в сумку';
+  const b = softBtn(['main', 'off', 'both', 'shield'].includes(it.eq) ? 'Убрать в сумку' : 'Снять в сумку', () => run({ t: 'item.off', uid: it.uid }), 'gr-off');
   const g = tray('gear.held', [tileEl(tileOf(ctx, { kind: 'item', it }), () => itemSheet(ctx, it.uid), { cls: 'b2-it' }), b]);
   g.classList.add('pk-held', 'gr-acts');
   const grip = gripOf(ctx, it);
@@ -440,8 +439,7 @@ function heldBlock(ctx, it, run, off) {
     g.append(softBtn(grip.n, () => run({ t: 'item.wear', uid: it.uid, slot: grip.slot }), 'gr-grip'));
   }
   if (rec?.magic?.attune && !it.att) {
-    const att = btn('go go-soft', () => run({ t: 'item.attune', uid: it.uid, on: true }));
-    att.textContent = 'Настроиться';
+    const att = softBtn('Настроиться', () => run({ t: 'item.attune', uid: it.uid, on: true }));
     g.append(att);
   }
   blk.append(settle(g));

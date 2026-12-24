@@ -5,6 +5,7 @@
 import { castOf, maxSpellLvl, onClassList } from '../format/hero.js';
 import { el, btn, say } from './tabs/parts.js';
 import { optionPicker, pickRow, setPicked } from './picks.js';
+import { deedBtn, softBtn } from './kit.js';
 
 /** Классы героя с книгой заклинаний (волшебник). @param {any} ctx */
 function bookClasses(ctx) {
@@ -45,8 +46,7 @@ export function bookBlock(ctx, box, it, rec, show, out) {
   if (rec?.id === 'spellbook') {
     const n = ctx.sheet.book[sc.cls].length;
     say(box, `В книге ${n} ${n % 10 === 1 && n % 100 !== 11 ? 'заклинание' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'заклинания' : 'заклинаний'}. Новое можно переписать из чужой книги или свитка: 50 золотых и 2 часа за круг.`);
-    const go = btn('go', () => copySheet(ctx, sc, show));
-    go.textContent = 'Переписать заклинание';
+    const go = deedBtn('Переписать заклинание', () => copySheet(ctx, sc, show));
     box.append(go);
     return;
   }
@@ -59,14 +59,13 @@ export function bookBlock(ctx, box, it, rec, show, out) {
   }
   if (!copyable(ctx, sc).some((s) => s.id === sp.id)) return;
   const c = costOf(ctx, sp);
-  const go = btn('go go-soft', () => {
+  const go = softBtn(`Переписать в книгу: проверка Магии Сл ${10 + sp.lvl}, ${c.gp} зм`, () => {
     const r = ctx.play({ t: 'book.copy', spell: sp.id, cls: sc.cls, uid: it.uid });
     if (r.no) { out.textContent = r.no.n; return; }
     const ev = r.events.find((/** @type {any} */ e) => e.t === 'book.copy');
     ctx.redraw();
     resultSheet(ctx, sp, ev, true);
   });
-  go.textContent = `Переписать в книгу: проверка Магии Сл ${10 + sp.lvl}, ${c.gp} зм`;
   box.append(go);
   say(box, `Со свитка: нужно ${c.gp} золотых и ${hours(c.h)}. Свиток уходит при любом исходе.`);
 }
@@ -84,7 +83,7 @@ function copySheet(ctx, sc, back) {
     title: 'Переписать в книгу', sub: 'из чужой книги или по слову мастера',
     body: (box) => {
       say(box, 'Выберите заклинание. Золото уходит на чернила и редкие составы, время — на разбор чужих записей.');
-      const go = btn('go', () => {
+      const go = deedBtn('', () => {
         if (!pick) return;
         const r = ctx.play({ t: 'book.copy', spell: pick, cls: sc.cls, ...(free ? { free: true } : {}) });
         if (r.no) { note.textContent = r.no.n; return; }
@@ -128,8 +127,7 @@ function resultSheet(ctx, sp, ev, scroll, back) {
       if (ev?.ok) say(box, `«${sp.n}» теперь в книге. Его можно подготовить после долгого отдыха${sp.ritual ? ' или наложить ритуалом' : ''}.`);
       else say(box, `Проверка Магии не прошла: записи свитка не поддались. ${scroll ? 'Свиток истрачен' : ''}${ev?.gp ? `, ${ev.gp} зм ушли на попытку.` : '.'}`);
       if (back) {
-        const b = btn('go go-2', back);
-        b.textContent = 'К книге';
+        const b = softBtn('К книге', back);
         box.append(b);
       }
     },
