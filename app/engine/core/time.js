@@ -10,6 +10,7 @@ import { walkHero, alwaysPrepared } from '../format/hero.js';
 import { Report } from '../format/check.js';
 import { breakConc, endAct, endOn, formOff, healBy, steady, tempBy } from './life.js';
 import { surgeTurn } from './surge.js';
+import { rageFightEnd, rageTurnEnd } from './rage.js';
 import { foesAfterFight } from './foes.js';
 import { PACT_RES } from './derive.js';
 import { summonsOnTurn, summonsRecharge, summonsTick } from './summons.js';
@@ -125,10 +126,11 @@ export function fightStart(c, cmd = {}) {
   c.emit('turn', { phase: 'fight', round: 0 });
 }
 
-/** fight.end: бой окончен; короткие эффекты хода (Уклонение, Рывок) уходят. @param {Ctx} c */
+/** fight.end: бой окончен; короткие эффекты хода (Уклонение, Рывок) и Ярость уходят. @param {Ctx} c */
 export function fightEnd(c) {
   if (!c.st.turn) c.no('none', 'Боя сейчас нет');
   c.st.turn = null;
+  rageFightEnd(c);
   delete c.st.rays; // лучи, которые не бросили, сгорают вместе с ходом
   delete c.st.shot;
   delete c.st.ride;
@@ -213,11 +215,12 @@ export function secondWhy(c) {
   return '';
 }
 
-/** turn.end: ход окончен, ожидание. Реакция не возвращается до своего хода. @param {Ctx} c */
-export function turnEnd(c) {
+/** turn.end {rage?}: ход окончен, ожидание. Реакция не возвращается до своего хода. @param {Ctx} c @param {any} [cmd] */
+export function turnEnd(c, cmd = {}) {
   const st = c.st;
   if (!st.turn) c.no('none', 'Боя сейчас нет');
   if (!st.turn.me) c.no('not-my-turn', 'Сейчас не ваш ход');
+  rageTurnEnd(c, cmd);
   const round = st.turn.round;
   st.turn = { ...st.turn, me: false, used: st.turn.used?.reaction ? { reaction: 1 } : {} };
   delete st.turn.surp; // первый ход прошёл: внезапность кончилась, реакция снова есть

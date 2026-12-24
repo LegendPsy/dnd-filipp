@@ -51,3 +51,19 @@ const FOE_PICKS = {
 /** Следопыт с избранными врагами и землями. @returns {any} */
 export const foeHero = (n = 7) => hero('f-foes', 'Следопыт', [12, 15, 13, 10, 14, 8], lv('ranger', n, 'hunter', 2).map((x, i) => ({ ...x, picks: FOE_PICKS[i + 1] || {} })),
   { hp: { cur: 50, temp: 0 } }, [{ uid: 'r1', id: 'longbow', eq: 'both', rdy: true }, { uid: 'r2', id: 'shortsword', rdy: true }, { uid: 'r3', id: 'arrows', n: 40 }]);
+const HOLD_SKILLS = ['athletics', 'perception'];
+const asi = (/** @type {any[]} */ levels, /** @type {Record<number, any>} */ up, /** @type {any} */ first = {}) => levels.map((x, i) => ({ ...x, picks: { ...(i ? {} : first), ...(up[i + 1] ? { asi: { ab: up[i + 1] } } : {}) } }));
+/** Берсерк: 5 уровень или 20. @returns {any} */
+export const rageHero = (n = 5) => hero('f-rage', 'Варвар', [15, 14, 13, 8, 12, 10], asi(lv('barbarian', n, 'berserker', 2), { 4: { str: 2 } }, { 'barbarian-skills': HOLD_SKILLS }),
+  { hp: { cur: 38, temp: 0 } }, [{ uid: 'a1', id: 'greataxe', eq: 'both', rdy: true }, { uid: 'a2', id: 'handaxe', rdy: true, n: 2 }]);
+/** Рыцарь эха: 7 уровень (аватар) или 20 (два эха, мученик, потенциал). @returns {any} */
+export const echoHero = (n = 7) => hero('f-echo', 'Рыцарь эха', [15, 13, 14, 8, 12, 10], asi(lv('fighter', n, 'echo-knight', 2), { 4: { str: 2 } }, { 'fighter-skills': HOLD_SKILLS, 'fighter-style': ['defense'] }),
+  { hp: { cur: 50, temp: 0 } }, [{ uid: 'e1', id: 'longsword', eq: 'main', rdy: true }, { uid: 'e2', id: 'shield', eq: 'shield' }, { uid: 'e4', id: 'handaxe', rdy: true, n: 2 }]);
+/** Волшебник ограждения: 7 уровень (защита создана и ранена) или 20 (ещё не создана). @returns {any} */
+export const wardHero = (n = 7) => hero('f-ward', 'Волшебник', [8, 14, 13, 15, 12, 10], asi(lv('wizard', n, 'school-of-abjuration', 1), { 4: { int: 2 } }, { 'wizard-cantrips': ['fire-bolt', 'light', 'mage-hand'] }),
+  { hp: { cur: 30, temp: 0 }, prep: { wizard: ['shield', 'mage-armor', 'magic-missile', 'counterspell'] }, book: { wizard: ['shield', 'mage-armor', 'magic-missile', 'counterspell'] }, ...(n < 20 ? { res: { 'arcane-ward': 1, 'ward-hp': 6 } } : {}) }, [{ uid: 'w1', id: 'quarterstaff', eq: 'main', rdy: true }]);
+/** Наездник на дрейке: 7 уровень или 20; дрейка призывают шагом DRAKE_CALL. @returns {any} */
+export const drakeHero = (n = 7) => hero('f-drake', 'Следопыт', [10, 15, 13, 8, 14, 12], asi(lv('ranger', n, 'drakewarden', 2), { 4: { dex: 2 } }, { 'ranger-favored-enemy-pick': ['favored-enemy'], 'ranger-explorer-pick': ['natural-explorer'], 'ranger-skills': ['survival', 'nature', 'perception'] }),
+  { hp: { cur: 50, temp: 0 } }, [{ uid: 'r1', id: 'longbow', eq: 'both', rdy: true }, { uid: 'r2', id: 'shortsword', rdy: true }, { uid: 'r3', id: 'arrows', n: 40 }]);
+/** Призвать дрейка: k — вид по уровню (3, 7, 15), t — сущность. */
+export const drakeCall = (k = 7, t = 'fire') => ({ t: 'use', act: 'drake-companion', opts: { pick: { [`drake-essence-${k}`]: `drake${k}-${t}` } } });

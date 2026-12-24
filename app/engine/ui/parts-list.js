@@ -54,6 +54,7 @@ export const CATALOG = [
   { code: 'ПЛ-31', n: 'Место с безделушкой', parts: { 'so-it': 'souls.js' } }, // и дело с душой в её окне
   { code: 'ПЛ-32', n: 'Часть астрального тела', parts: { 'as-row': 'tabs/astral.js' } },
   { code: 'ПЛ-33', n: 'Враг или местность', parts: { 'fo-it': 'tabs/foes.js' } },
+  { code: 'ПЛ-34', n: 'Призыв дрейка на вкладке', parts: { 'drake-call': 'tabs/drake.js' } },
 
   // ── вкладки и переключатели ──
   { code: 'ВК-1', n: 'Вкладки', parts: { 'tab': 'sheet.js', 'leaf-t': 'leaf-tabs.js' } }, // внизу листа и внутри листа
@@ -86,6 +87,7 @@ export const CATALOG = [
   { code: 'ЗН-15', n: 'Флажок метки', parts: { 'tk-mk-flag': 'foe-mark.js' } },
   { code: 'ЗН-16', n: 'Ряд «было и станет»', parts: { 'ft-row': 'nums.js' } },
   { code: 'ЗН-17', n: 'Кость псионики', parts: { 'rs-die': 'res.js' } },
+  { code: 'ЗН-18', n: 'Сердце магической защиты', parts: { 'ward-seal': 'tabs/ward.js', 'ward-pic': 'ward.js' } },
 
   // ── шапка, заголовки, итог ──
   { code: 'ЗГ-1', n: 'Шапка героя', parts: { 'ch-who': 'tabs/top.js', 'ch-subb': 'tabs/top.js', 'who': ['tabs/top.js', 'sheet.js'], 'vit-hp': 'tabs/top.js', 'vit-ac': 'tabs/top.js' } },

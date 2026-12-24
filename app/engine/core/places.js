@@ -6,6 +6,7 @@
 import { grantFits } from './actions.js';
 import { bodyBasic, wornAct } from './forms.js';
 import { fightSpell } from './ready.js';
+import { DRAKE, isDrake } from './drake.js';
 
 export { fightSpell };
 
@@ -40,6 +41,15 @@ export const BAR_POOLS = [...PSI_POOLS, 'soul-trinkets'];
 export const ASTRAL = ['arms-of-the-astral-self', 'visage-of-the-astral-self', 'awakened-astral-self'];
 /** Что делают в окне, которое открывает полоса: своей плитки на «Бое» не занимает. */
 const IN_BAR = [...PSI_BACK, ...ASTRAL, 'soul-trinket-question'];
+/** Что с эхом делают на его листе («Призванные»): на «Бое» от Рыцаря эха только «Призвать эхо» (ui/tabs/echo.js). */
+export const ECHO_ACTS = ['echo-swap', 'unleash-incarnation', 'echo-avatar'];
+/** Магическая защита живёт вторым сердцем в шапке (ui/tabs/ward.js). */
+const WARD_ACTS = ['arcane-ward', 'projected-ward'];
+/** Дрейк рядом: призыв, дыхание и общее сопротивление стоят на его листе и в его шторке (ui/tabs/drake.js). */
+export const DRAKE_ACTS = ['drakes-breath', 'reflexive-resistance'];
+/** Своей плитки на «Бое» не занимает: для этого есть своё место рядом. @param {any} sheet @param {string} id */
+const elsewhere = (sheet, id) => IN_BAR.includes(id) || ECHO_ACTS.includes(id) || WARD_ACTS.includes(id)
+  || ([DRAKE, ...DRAKE_ACTS].includes(id) && (sheet.sum || []).some(isDrake));
 /** Сколько мест в поле «Стихии»: приёмов стихий у монаха к 17 уровню четыре. */
 const ELEMENT_SEATS = 4;
 /** Мелкие чудеса есть у каждого монаха стихий: занимают место, пока приёмов меньше четырёх. */
@@ -352,7 +362,7 @@ export function fightPlaces(hero, sheet, rules) {
   /** @type {PlaceRef[]} */
   const elements = seats.map((a, i) => ({ key: `act:${a.id}`, place: 'fight.elements', kind: 'act', cost: a.cost, rank: i, act: a, g: poolOf(sheet, rules, a) }));
   for (const x of more) {
-    if (x.kind === 'act' && (IN_BAR.includes(x.act.id) || seats.includes(x.act))) continue;
+    if (x.kind === 'act' && (elsewhere(sheet, x.act.id) || seats.includes(x.act))) continue;
     if (x.kind === 'act' && isCls(x.act)) {
       // одна плитка запаса: also — прежние плитки её способов, выбор игрока не пропадает
       const g = x.act.one;

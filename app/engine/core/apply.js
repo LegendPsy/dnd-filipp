@@ -23,6 +23,7 @@ import * as time from './time.js';
 import * as act from './actions.js';
 import { vesselLook } from './vessel.js';
 import * as souls from './souls.js';
+import { drakeName } from './drake.js';
 import * as things from './things.js';
 import * as surge from './surge.js';
 import * as foes from './foes.js';
@@ -240,7 +241,7 @@ const RUN = {
   'fight.start': (c, cmd) => time.fightStart(c, cmd),
   'fight.end': (c) => time.fightEnd(c),
   'turn.start': (c, cmd) => time.turnStart(c, cmd),
-  'turn.end': (c) => time.turnEnd(c),
+  'turn.end': (c, cmd) => time.turnEnd(c, cmd),
   'time.pass': time.timePass,
   'item.add': things.itemAdd,
   'item.drop': things.itemDrop,
@@ -262,6 +263,7 @@ const RUN = {
   pin: things.pinSet,
   'onme.pin': things.onMePin,
   'fight.pick': things.fightPick,
+  'drake.name': drakeName,
   'vessel.look': vesselLook,
   'eff.add': life.effAdd,
   'eff.spend': spend.effSpend,

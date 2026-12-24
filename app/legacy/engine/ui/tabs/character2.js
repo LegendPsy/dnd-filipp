@@ -18,6 +18,7 @@ import { numSheet, vitList, abilityList, quietList, defGroups, defTag, defName, 
 import { restSheet } from '../rest.js';
 import { numTile, tagPlate, fitTags } from '../nums.js';
 import { partHead } from '../heads.js';
+import { edgeMelt } from '../melt.js';
 export function mountCharacter2(pane, ctx) {
     const s = ctx.sheet;
     const calm = calmSheet(ctx);
@@ -51,14 +52,6 @@ export function mountCharacter2(pane, ctx) {
         top.append(defs);
     now.append(stocks(ctx), navRow(ctx));
     edgeMelt(top);
-}
-export function edgeMelt(top) {
-    var _a;
-    const more = () => { top.classList.toggle('has-more', top.scrollHeight - top.scrollTop - top.clientHeight > 2); };
-    top.addEventListener('scroll', more, { passive: true });
-    requestAnimationFrame(more);
-    (_a = document.fonts) === null || _a === void 0 ? void 0 : _a.ready.then(() => requestAnimationFrame(more));
-    return more;
 }
 function calmSheet(ctx) {
     var _a, _b;
@@ -150,7 +143,8 @@ function spellRow(ctx, calm, sc, many) {
     const row = el('div', 'p2-grid p2-mag');
     row.dataset.cls = sc.cls;
     const cls = ((_c = (_b = (_a = ctx.rules.classes) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, sc.cls)) === null || _c === void 0 ? void 0 : _c.n) || '';
-    row.append(rowHead('Заклинания', many && cls ? `${cls} · от ${ABILITY_OF[sc.ab]}` : `от ${ABILITY_OF[sc.ab]}`), cell(ctx, calm, { k: 'dc.' + sc.cls, n: 'Сложность', v: `${sc.dc}`, open: (more) => magSheet(ctx, sc, more, 'dc') }), cell(ctx, calm, { k: 'atk.' + sc.cls, n: 'Атака', v: signed(sc.atk), open: (more) => magSheet(ctx, sc, more, 'atk') }));
+    const by = `от ${ABILITY_OF[sc.ab]}`;
+    row.append(many && cls ? rowHead(cls, `заклинания ${by}`) : rowHead('Заклинания', by), cell(ctx, calm, { k: 'dc.' + sc.cls, n: 'Сложность', v: `${sc.dc}`, open: (more) => magSheet(ctx, sc, more, 'dc') }), cell(ctx, calm, { k: 'atk.' + sc.cls, n: 'Атака', v: signed(sc.atk), open: (more) => magSheet(ctx, sc, more, 'atk') }));
     return row;
 }
 function rowHead(n, hint) {

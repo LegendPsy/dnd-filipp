@@ -48,6 +48,12 @@ import { originOfFeat } from './origin.js';
 import { heroCtx, offSheet } from './form.js';
 import { leafTabs, leafTab, markTab, fitTabs } from './leaf-tabs.js';
 import { partHead } from './heads.js';
+import { petOf, petOnOpen, petSections, petSwitch } from './tabs/drake.js';
+import { lineIcon } from './icons.js';
+import { WARD_HP, wardOf } from '../core/ward.js';
+
+/** Закладки шторки дрейка. @type {Record<string, () => Element>} */
+const PET_ICON = { 'pet-own': () => lineIcon('tab-fight'), 'pet-re': () => lineIcon('tab-gear'), 'pet-both': () => lineIcon('tab-party'), 'pet-auto': () => tabIcon('feats') };
 
 /** @typedef {import('./tile.js').Tile} Tile */
 /**
@@ -123,7 +129,8 @@ export function magicSections(ctx) {
     acts.push({
       key: `pool:${p.id}`,
       head: {
-        n: p.n, res: () => pips(p.left, p.max, 'pip-stone ' + resLook(p.id, src)),
+        // защита ещё не создана: полный запас обманул бы
+        n: p.n, ...(p.id === WARD_HP && !wardOf(h.hero, s) ? { small: 'сейчас её нет' } : { res: () => pips(p.left, p.max, 'pip-stone ' + resLook(p.id, src)) }),
         // запас без кнопок читает своё умение; запас с кнопками — то же окно, что место запаса на «Персонаже»
         ...(ref && hasDesc(h, ref) ? { open: () => descSheet(h, ref) } : { open: () => openStock(ctx, p.id), quiet: true }),
       },
@@ -428,9 +435,12 @@ export function mountMagic2(app, ctx) {
 
   /** Собрать лист заново: разделы, группы, плитки. Прокрутку не трогает. */
   function build() {
-    const { sections } = magicSections(ctx);
+    const pet = petOf(ctx);
+    if (pet && !open) petOnOpen(ctx, app);
+    const sections = pet && ctx.ui.pet ? petSections(ctx, pet) : magicSections(ctx).sections;
     const list = hl ? onlyCost(sections, hl) : sections;
     body.replaceChildren();
+    if (pet) body.append(petSwitch(ctx, pet, () => { build(); body.scrollTop = 0; spy(); }));
     secs = [];
     /** @type {string[]} */
     const says = [];
@@ -483,7 +493,7 @@ export function mountMagic2(app, ctx) {
     if (all.length < 2) return;
     for (const sec of all) {
       const i = secs.findIndex((x) => x.key === sec.key);
-      const t = leafTab(tabIcon(sec.key), sec.tab, i < 0 ? null : () => go(i), sec.title);
+      const t = leafTab(PET_ICON[sec.key]?.() || tabIcon(sec.key), sec.tab, i < 0 ? null : () => go(i), sec.title);
       t.dataset.page = sec.key;
       tabs.append(t);
       if (i >= 0) secs[i].tab = t;

@@ -218,21 +218,12 @@ test('Мастерство заклинаний (18) и Фирменные за�
   assert.ok(checkHero(bad, rules).some((e) => /нет в книге/.test(e)));
 });
 
-test('Ограждение: магическая защита — создать, принять урон, подзарядить; Проецируемая защита', () => {
+test('Ограждение: магическая защита — сама создаётся, принимает урон, наполняется; Проекция защиты', () => {
   const { hero, sh } = at('school-of-abjuration', 6);
   // 2 × 6 + Интеллект 3 = 15
   assert.equal(sh.res['ward-hp'].max, 15);
-  assert.equal(refused(hero, { t: 'use', act: 'arcane-ward-absorb', opts: { n: 5 } }), 'no-ward');
-  let r = run(hero, [{ t: 'use', act: 'arcane-ward' }]);
-  r = run(r.hero, [{ t: 'use', act: 'arcane-ward-absorb', opts: { n: 10 } }]);
-  assert.deepEqual(r.out.ward, { took: 10, rest: 0, hp: 5 });
-  r = run(r.hero, [{ t: 'use', act: 'arcane-ward-absorb', opts: { n: 9 } }]);
-  assert.deepEqual(r.out.ward, { took: 5, rest: 4, hp: 0 });
-  r = run(r.hero, [{ t: 'use', act: 'arcane-ward-charge', opts: { slot: 2 } }]);
-  assert.equal(r.out.ward.hp, 4, '+2 за круг');
-  r = run(r.hero, [{ t: 'use', act: 'projected-ward', opts: { n: 3 } }]);
-  assert.deepEqual(r.out.ward, { took: 3, rest: 0, hp: 1 });
-  assert.equal(refused(r.hero, { t: 'use', act: 'arcane-ward' }), 'used', 'создать — раз до продолжительного отдыха');
+  assert.equal(refused(hero, { t: 'use', act: 'projected-ward', opts: { n: 5 } }), 'no-ward');
+  // остальное (создание, наполнение, свой урон) — tests/core/rage-echo-ward-drake.test.js
   const s14 = at('school-of-abjuration', 14).sh;
   assert.ok(s14.hints.some((/** @type {any} */ h) => h.k === 'adv.save' && h.ask.includes('vs:spell')));
 });

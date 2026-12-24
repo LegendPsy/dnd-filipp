@@ -120,6 +120,7 @@ export function parseToken(raw) {
  * @property {boolean} conc
  * @property {Set<string>} cond
  * @property {Set<string>} act       id действующих эффектов
+ * @property {Set<string>} [sum]     кто призван и рядом: вид существа и чем призван
  * @property {Set<string>} [have]    запасы, которые копят, где есть хоть один
  * @property {Record<string,string>} modes
  * @property {string|undefined} turn  own | other | не знаем
@@ -146,6 +147,7 @@ export function stateToken(t, s) {
     case 'conc': ok = s.conc; break;
     case 'cond': ok = t.vals.some((v) => s.cond.has(v)); break;
     case 'act': ok = t.vals.some((v) => s.act.has(v)); break;
+    case 'sum': ok = t.vals.some((v) => !!s.sum?.has(v)); break;
     case 'have': ok = t.vals.some((v) => !!s.have?.has(v)); break;
     case 'mode': ok = t.vals.some((v) => {
       const [m, o] = v.split('=');
