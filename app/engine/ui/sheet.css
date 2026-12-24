@@ -779,7 +779,7 @@ html:root body .fd-num { padding-inline: 4px; text-align: center; }
 .sgn.is-peek + .sgn.is-peek { border-top: 1px solid rgba(241, 228, 200, .22); }
 .sgn.is-peek .sgn-t { font-size: 22px; }
 .sgn.is-peek .drawer-text { margin: 6px 0 0; text-align: center; font: 400 15px/1.4 var(--f-win-text, var(--f-text)); color: #f1e4c8; }
-.sgn.is-peek > .go { display: block; margin: 12px auto 0; }
+.sgn.is-peek > .go { margin-top: 12px; }
 .sgn-q { margin: 16px 0 8px; font: 500 16px/1.3 var(--f-win-text, var(--f-text)); color: #fbf1dc; text-align: center; }
 
 /* Поправить вручную и время вне боя (engine/ui/fix.js) */
@@ -1042,8 +1042,10 @@ html:root body .fd-num { padding-inline: 4px; text-align: center; }
   display: flex; align-items: flex-start; justify-content: center; gap: 10px; padding: 6px 12px 0;
 }
 /* кнопки те же, что на листе (buttons.js): дело — главная, выход — тихая; здесь только место в ряду */
-html:root body .r2-foot > .r2-btn { flex: 0 1 auto; width: auto; min-width: 0; margin: 0; }
-html:root body .r2-foot > .r2-btn:is(.r2-ans, .r2-step) { flex: 1 1 0; max-width: 300px; padding-inline: 12px; }
+html:root body .r2-foot > .r2-btn { width: auto; min-width: 0; margin: 0; }
+html:root body .r2-foot > .r2-btn.go-soft { flex: 0 1 auto; }
+/* ответы и шаги равны между собой: «Попал» не шире, чем «Мимо» */
+html:root body .r2-foot > .go.r2-btn:is(.r2-ans, .r2-step) { flex: 1 1 0; padding-inline: 12px; }
 html:root body .r2-foot > .r2-btn:disabled { opacity: .35; }
 /* кубики поверх всего: в полёте над панелью их видно; касаний холст не ловит (под ним кнопки) */
 .r2-cv { position: absolute; inset: 0; display: block; width: 100%; height: 100%; pointer-events: none; }
@@ -1294,12 +1296,11 @@ html:root body .ft-onme-q { position: sticky; top: 0; z-index: 2; background: #1
 .ft-legend-i.mk-desc { position: relative; z-index: 1; padding-top: 3px; padding-bottom: 3px; }
 .ft-legend-i.mk-desc::after { content: ''; position: absolute; inset: -3px -2px -24px; } /* вверх некуда: край прокрутки окна */
 
-/* КНОПКА ИСПОЛЬЗОВАНИЯ — одна на всё приложение (parts.js useBtn), Алексей 2026-12-23: не золотая и не во всю ширину,
-   а нефритовое стекло шириной по слову; справа за чертой значок того, что потратится. */
+/* КНОПКА ИСПОЛЬЗОВАНИЯ — одна на всё приложение (parts.js useBtn), Алексей 2026-12-23: нефритовое стекло,
+   ширина по окну (kit.css); справа за чертой значок того, что потратится. */
 .use-btn-t { text-align: center; }
 .use-btn-mark { display: inline-flex; align-items: center; gap: 3px; min-height: 18px; padding-left: 10px; border-left: 1px solid var(--use-sep, rgba(232, 255, 244, .34)); color: var(--use-ink, #fbf8ff); font: 600 13px/1 var(--f-text); }
 .use-btn-mark .rs-left, .use-btn-mark .rs-cost { display: inline-flex; align-items: center; gap: 3px; }
 .use-btn-mark .pip { margin: 0; }
 .go.use-btn.is-spent { opacity: .5; }
-.drawer-acts > .go.use-btn { flex: 0 0 auto; }
 .use-btn-marks { display: inline-flex; align-items: center; gap: 6px; }

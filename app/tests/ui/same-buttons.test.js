@@ -236,6 +236,13 @@ test('одна подпись — один вид: все вкладки, што
   assert.deepEqual(bad, [], 'кнопка с одной подписью выглядит по-разному: возьмите её из общего файла (kit.js, foot.js, modes.js, tile.js)');
 });
 
+test('главная кнопка по ширине окна: пустого места по бокам нет, с соседом делит строку целиком', async () => {
+  const mains = (await crawlAll()).filter((r) => r.room);
+  assert.ok(mains.length > 60, `главных кнопок найдено: ${mains.length}`);
+  const bad = mains.filter((r) => r.room.most > (r.room.near ? 14 : 2)).map((r) => `${r.where} → ${r.title || r.scope}: «${r.label}» .${r.cls}, по бокам пусто ${r.room.most} из-за ${r.inn}`);
+  assert.deepEqual([...new Set(bad)], [], 'ширину главной кнопки задаёт kit.css («ШИРИНА ПО ОКНУ»), экран её не сужает');
+});
+
 test('одно дело — один вход: на одном экране нет двух кнопок, которые открывают одно окно', async () => {
   /** @type {Map<string, Map<string, any>>} */ const by = new Map();
   for (const r of await crawlAll()) {
