@@ -71,6 +71,7 @@ export function surgeTurn(c) {
 }
 function rollTable(c, t, again) {
     var _a;
+    const was = snap(c);
     const two = !!((_a = c.sheet().hooks) === null || _a === void 0 ? void 0 : _a['controlled-chaos']);
     const rolls = [];
     for (let i = 0; i < (two ? 2 : 1); i++)
@@ -78,6 +79,7 @@ function rollTable(c, t, again) {
     recharge(c, ['surge']);
     if (!two && !needsN(rowOf(t, rolls[0]))) {
         runRow(c, t, rowOf(t, rolls[0]), rolls[0], {}, again);
+        count(c, was);
         return;
     }
     const wait = { table: t.id, rolls };
@@ -88,6 +90,7 @@ function rollTable(c, t, again) {
         c.emit('surge', { roll: v, row: rowOf(t, v).id, wait: true });
     c.out.surge = { ...(c.out.surge || {}), rolls, rows: rolls.map((v) => rowOf(t, v).id), wait: true, need: rolls.some((v) => needsN(rowOf(t, v))) ? 'n' : undefined };
     c.dirty();
+    count(c, was);
 }
 export function pick(c, cmd) {
     var _a;
@@ -102,9 +105,38 @@ export function pick(c, cmd) {
     if (needsN(row) && !(Number.isInteger(opts.n) && opts.n >= 0)) {
         c.no('need', 'Сколько существ в 30 футах получили урон?', { need: { field: 'n', n: 'Сколько существ', from: Array.from({ length: 21 }, (_, i) => i) } });
     }
+    const was = snap(c);
     delete c.st.surge;
     c.dirty();
     runRow(c, t, row, cmd.roll, opts, !!w.again);
+    count(c, was);
+}
+function snap(c) {
+    var _a, _b, _c;
+    const sh = c.sheet();
+    return {
+        conc: (_a = c.st.conc) === null || _a === void 0 ? void 0 : _a.id,
+        nums: [
+            { k: 'hp', v: c.st.hp.cur },
+            { k: 'ac', v: sh.ac },
+            { k: 'points', v: (_b = sh.res['sorcery-points']) === null || _b === void 0 ? void 0 : _b.left },
+            ...(sh.slots || []).map((s) => ({ k: 'slot', lvl: s.lvl, v: s.left })),
+            { k: 'tides', v: (_c = sh.res['tides-of-chaos']) === null || _c === void 0 ? void 0 : _c.left },
+        ],
+    };
+}
+function count(c, was) {
+    const now = snap(c);
+    const diff = [];
+    for (const a of was.nums) {
+        const b = now.nums.find((x) => x.k === a.k && x.lvl === a.lvl);
+        if (a.v === undefined || (b === null || b === void 0 ? void 0 : b.v) === undefined || a.v === b.v)
+            continue;
+        diff.push({ k: a.k, ...(a.lvl ? { lvl: a.lvl } : {}), was: a.v, now: b.v });
+    }
+    c.out.surge.diff = diff;
+    if (was.conc && !now.conc)
+        c.out.surge.lost = true;
 }
 function runRow(c, t, row, v, opts, again) {
     var _a, _b, _c;
@@ -207,7 +239,7 @@ const SURGE_HOOKS = {
         if (t === null || t === void 0 ? void 0 : t.me) {
             t.used = t.used || {};
             t.used.extra = (t.used.extra || 0) + 1;
+            out.action = true;
         }
-        out.action = true;
     },
 };

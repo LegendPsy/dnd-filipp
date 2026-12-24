@@ -1,63 +1,13 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/surge.js
-import { surgeTexts } from '../../texts/ru/features/index.js';
-import { el, say, sayMarked } from './tabs/parts.js';
+import { el, say } from './tabs/parts.js';
 import { fixPart, resFixes } from './fix.js';
-import { deedBtn, softBtn } from './kit.js';
+import { deedBtn, softBtn, stepBtn } from './kit.js';
 import { tileEl } from './tile.js';
 import { tray, settle } from './picks.js';
-import { modeSwitch } from './modes.js';
-import { partHead } from './heads.js';
+import { stepRow } from './fields.js';
+import { surgeResult, surgePeek, surgeRow } from './surge-result.js';
 export const hasSurge = (ctx) => { var _a, _b; return !!((_b = (_a = ctx.sheet) === null || _a === void 0 ? void 0 : _a.hooks) === null || _b === void 0 ? void 0 : _b['wild-surge']); };
-function rowName(ctx, id) {
-    var _a;
-    const tid = ctx.sheet.hooks['wild-surge'];
-    const t = (_a = ctx.rules.features.get(tid)) === null || _a === void 0 ? void 0 : _a.f.table;
-    const r = t === null || t === void 0 ? void 0 : t.rows.find((x) => x.id === id);
-    const p = (n) => String(n).padStart(2, '0');
-    return r ? (r.lo === r.hi ? p(r.lo) : `${p(r.lo)}–${p(r.hi)}`) : '';
-}
-export function surgeWords(ctx, s) {
-    var _a;
-    if (!s)
-        return '';
-    if (s.d20 !== undefined && s.d20 !== 1)
-        return `к20: ${s.d20}. Волны нет.`;
-    const head = s.d20 === 1 ? 'к20: 1. Волна! ' : '';
-    if (s.wait)
-        return `${head}к100: ${s.rolls.join(' и ')}. Выберите, что взять: «Поток хаоса» на «Персонаже».`;
-    return `${head}к100: ${s.roll}. ${plain(((_a = surgeTexts[s.row]) === null || _a === void 0 ? void 0 : _a.f) || '')}`.trim();
-}
-const plain = (f) => f.replace(/\{[dhre](?::[a-z]+)?\|([^{}]*)\}/g, '$1');
-function factsOf(ctx, s) {
-    var _a, _b;
-    const log = ctx.hero.log || [];
-    const total = (id) => { var _a; return (_a = log.find((x) => x.id === id)) === null || _a === void 0 ? void 0 : _a.total; };
-    const out = [];
-    if (s.die !== undefined)
-        out.push(`Выпало на кости строки: ${s.die}.`);
-    if ((_a = s.dmg) === null || _a === void 0 ? void 0 : _a.length)
-        out.push(`Урон: ${s.dmg.map(total).filter((x) => x !== undefined).join(' + ')}.`);
-    if (s.heal !== undefined)
-        out.push(`Вернулось хитов: ${s.heal}.`);
-    if (s.saved !== undefined)
-        out.push(s.saved ? 'Спасбросок удался: эффект не подействовал.' : 'Спасбросок провален.');
-    if ((_b = s.spell) === null || _b === void 0 ? void 0 : _b.missing)
-        out.push('Это заклинание ещё не внесено в приложение: сыграйте его словами с мастером.');
-    if (s.skip)
-        out.push('Повторный бросок: эта строка в этот раз ничего не даёт.');
-    return out.join(' ');
-}
-function rowBlock(ctx, box, s) {
-    var _a;
-    box.append(partHead(`к100: ${s.roll} · строка ${rowName(ctx, s.row)}`));
-    const t = (_a = surgeTexts[s.row]) === null || _a === void 0 ? void 0 : _a.f;
-    if (t)
-        sayMarked(box, t);
-    const f = factsOf(ctx, s);
-    if (f)
-        box.append(el('p', 'gr-note', f));
-}
 export function surgeAsk(ctx, flow) {
     const box = el('div', 'sg-ask');
     box.dataset.more = '';
@@ -109,13 +59,12 @@ function surgeShow(ctx, at, s) {
         (_a = ctx.trayAsk) === null || _a === void 0 ? void 0 : _a.call(ctx, [{ n: 'Бросить к100', main: true, go: () => b.click() }]);
     }
     else if (s.wait) {
-        const out = el('p', 'ft-note');
-        pickBlock(ctx, box, ctx.hero.state.surge, out, (x) => surgeShow(ctx, at, x));
+        pickBlock(ctx, box, ctx.hero.state.surge, s.diff, (x) => surgeShow(ctx, at, x));
     }
     else if (s.row === undefined)
         box.append(el('p', 'ft-note', `к20: ${s.d20}. Волны нет.`));
     else
-        rowBlock(ctx, box, s);
+        surgeResult(ctx, box, s);
 }
 export function surgeSheet(ctx, last) {
     var _a, _b;
@@ -142,7 +91,7 @@ export function surgeSheet(ctx, last) {
                 if (last.row === undefined)
                     box.append(el('p', 'gr-note', `к20: ${last.d20}. Волны нет.`));
                 else
-                    rowBlock(ctx, box, last);
+                    surgeResult(ctx, box, last);
             }
             if (wait === null || wait === void 0 ? void 0 : wait.due) {
                 say(box, 'На к20 выпала единица: случается волна дикой магии. Что именно, решит бросок к100 по таблице.');
@@ -151,7 +100,7 @@ export function surgeSheet(ctx, last) {
                 return;
             }
             if (wait) {
-                pickBlock(ctx, box, wait, out, (s) => surgeSheet(ctx, s));
+                pickBlock(ctx, box, wait, last === null || last === void 0 ? void 0 : last.diff, (s) => surgeSheet(ctx, s));
                 return;
             }
             if (!last) {
@@ -171,33 +120,61 @@ export function surgeSheet(ctx, last) {
         },
     });
 }
-function pickBlock(ctx, box, wait, out, done) {
+function pickBlock(ctx, box, wait, diff, done) {
     var _a;
-    const t = (_a = ctx.rules.tables.get(wait.table)) === null || _a === void 0 ? void 0 : _a.t;
-    const rowOf = (v) => t === null || t === void 0 ? void 0 : t.rows.find((r) => v >= r.lo && v <= r.hi);
-    say(box, wait.rolls.length > 1 ? 'Выпало два броска по таблице: выберите, какой случится.' : 'Строке нужно ещё одно число, чтобы сработать.');
-    for (const v of wait.rolls) {
-        const row = rowOf(v);
-        const card = el('div', 'sg-card');
-        rowBlock(ctx, card, { roll: v, row: row === null || row === void 0 ? void 0 : row.id });
-        const take = deedBtn(wait.rolls.length > 1 ? `Взять ${v}` : 'Дальше', () => pick(v));
-        card.append(take);
-        box.append(card);
-    }
-    box.append(out);
-    function pick(v, opts) {
-        var _a;
+    const need = (v) => { var _a, _b; return /\bn\b/.test(String((_b = (_a = surgeRow(ctx, v)) === null || _a === void 0 ? void 0 : _a.heal) !== null && _b !== void 0 ? _b : '')); };
+    const out = el('p', 'gr-todo');
+    const take = (v, opts) => {
         const r = ctx.play({ t: 'surge.pick', roll: v, ...(opts ? { opts } : {}) }, () => ctx.redraw());
-        if ((_a = r.no) === null || _a === void 0 ? void 0 : _a.need) {
-            out.replaceChildren(el('span', '', r.no.n));
-            out.append(modeSwitch(r.no.need.from.map((n) => ({ v: n, n: String(n) })), undefined, (n) => pick(v, { [r.no.need.field]: n }), { label: r.no.n, hide: true, again: true, key: 'surge' }));
-            return;
-        }
         if (r.no) {
             out.textContent = r.no.n;
             return;
         }
         ctx.redraw();
-        done(r.out.surge);
+        done({ ...r.out.surge, diff: [...(r.out.surge.diff || []), ...(diff || [])] });
+    };
+    const ask = (v) => {
+        let n = 1;
+        const val = el('b', 'step-v nq-n');
+        val.setAttribute('aria-live', 'polite');
+        const go = deedBtn('', () => take(v, { n }));
+        const less = stepBtn(-1, () => set(n - 1), { say: 'Меньше на 1' });
+        const more = stepBtn(1, () => set(n + 1), { say: 'Больше на 1' });
+        const set = (to) => {
+            n = Math.max(0, Math.min(20, to));
+            val.textContent = String(n);
+            go.textContent = n ? 'Бросить урон' : 'Рядом никого';
+            less.disabled = !n;
+            more.disabled = n === 20;
+        };
+        set(1);
+        const w = surgePeek(ctx, v);
+        w.append(el('p', 'sgn-q', 'Сколько существ в 30 футах от вас?'), stepRow([less, more], val, { cls: 'nq-row' }));
+        box.replaceChildren(w, go, out);
+    };
+    if (wait.rolls.length === 1) {
+        ask(wait.rolls[0]);
+        return;
     }
+    box.append(el('p', 'sgn-q', 'Выпало два исхода. Какой случится?'));
+    for (const v of wait.rolls) {
+        const c = surgePeek(ctx, v);
+        c.append(softBtn(((_a = surgeRow(ctx, v)) === null || _a === void 0 ? void 0 : _a.n) || '', () => (need(v) ? ask(v) : take(v))));
+        box.append(c);
+    }
+    box.append(out);
+}
+export function surgeTurn(ctx, r, redo) {
+    var _a;
+    const s = (_a = r === null || r === void 0 ? void 0 : r.out) === null || _a === void 0 ? void 0 : _a.surge;
+    if (!s)
+        return undefined;
+    if (!s.wait)
+        return (box) => surgeResult(ctx, box, s);
+    return (box) => {
+        const at = el('div', 'sg-ask');
+        box.append(at);
+        if (ctx.hero.state.surge)
+            pickBlock(ctx, at, ctx.hero.state.surge, s.diff, (x) => redo((b) => surgeResult(ctx, b, x)));
+    };
 }

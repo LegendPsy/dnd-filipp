@@ -13,6 +13,7 @@ import { rules2014 } from '../../rules/2014/index.js';
 import { makeRules } from '../../engine/format/check.js';
 import { apply } from '../../engine/core/apply.js';
 import { ART20 } from '../../samples/art20.js';
+import { SORC5 } from '../../samples/sorc5.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
@@ -101,5 +102,86 @@ test('окно броска: «Можно ещё» — Проблеск +5 пе�
   assert.equal(await page.locator('.side-layer .rr-go, .side-layer .rr-portent').count(), 0, 'после окна ничего не предлагается');
   await page.screenshot({ path: join(OUT_DIR, 'roll-more-4.png') });
   assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+// Алексей 2026-12-24 (снимок «Палящего луча»): три одинаковых «Везунчика после броска» и ещё один «заранее» — не понять,
+// какой к какому лучу. Теперь у каждого луча своя плитка с его номером и числом, а общей рядом нет.
+test('окно броска: Везунчик к трём лучам — у каждого номер и число луча; очко к одному лучу второй раз не предлагается', async () => {
+  const h = /** @type {any} */ (structuredClone(SORC5));
+  h.build.lv[3].picks.asi = { feat: 'lucky' };
+  const ctx = await browser.newContext({ ...PHONES[0].options, hasTouch: true });
+  await ctx.addInitScript((x) => {
+    const w = /** @type {any} */ (globalThis);
+    w.APP_STAND_HERO = x;
+    let k = 0;
+    const real = crypto.getRandomValues.bind(crypto);
+    crypto.getRandomValues = (/** @type {any} */ a) => {
+      if (!(a instanceof Uint32Array) || a.length !== 1) return real(a);
+      a[0] = 5 + (k++ % 9);
+      return a;
+    };
+  }, h);
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(`${server.appUrl}stand/sheet/?tab=fight&roll=auto`);
+  await waitReady(page);
+  await page.locator('.ft-fields .ft-card[data-atk="scorching-ray"]').click();
+  await page.locator('.drawer .ft-flow .use-btn').click();
+  await page.locator('.slot-tile[data-lvl="2"]').click();
+  const lucky = page.locator('.r2-zone .tb-item', { hasText: 'Везунчик' });
+  await lucky.nth(2).waitFor({ timeout: 30000 });
+  const words = async () => (await lucky.allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim());
+  const rays = await page.locator('.ft-ray-t b').allInnerTexts();
+  const was = await words();
+  assert.equal(was.length, 3, was.join(' | '));
+  was.forEach((t, i) => assert.ok(t.includes(rays[i].toLowerCase()), `${t} — ${rays[i]}`));
+  await lucky.nth(1).click();
+  await page.locator('.tb-apply').click();
+  await page.waitForFunction(() => /** @type {any} */ (globalThis).APP_SHEET.journal.hero.state.res?.['luck-points'] === 1);
+  await lucky.nth(1).waitFor({ timeout: 30000 });
+  await page.waitForTimeout(1500);
+  const now = await words();
+  assert.equal(now.length, 2, now.join(' | '));
+  assert.ok(!now.some((t) => /луч 2/.test(t)), now.join(' | '));
+  assert.deepEqual(errors, []);
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+  await ctx.close();
+});
+
+test('окно броска: на к20 атаки единица — Везунчик всё равно предлагается, после него снова спрашивают «попал / мимо»', async () => {
+  const h = /** @type {any} */ (structuredClone(SORC5));
+  h.build.lv[3].picks.asi = { feat: 'lucky' };
+  const ctx = await browser.newContext({ ...PHONES[0].options, hasTouch: true });
+  await ctx.addInitScript((x) => {
+    const w = /** @type {any} */ (globalThis);
+    w.APP_STAND_HERO = x;
+    let k = 0;
+    const real = crypto.getRandomValues.bind(crypto);
+    crypto.getRandomValues = (/** @type {any} */ a) => {
+      if (!(a instanceof Uint32Array) || a.length !== 1) return real(a);
+      a[0] = k++ ? 14 : 0;
+      return a;
+    };
+  }, h);
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(`${server.appUrl}stand/sheet/?tab=fight&roll=auto`);
+  await waitReady(page);
+  await page.locator('.ft-fields .ft-card[data-atk]:not([data-atk="scorching-ray"])').first().click();
+  await page.locator('.drawer .ft-flow .use-btn').click();
+  await page.locator('button:visible', { hasText: /^Наложить$/ }).click();
+  const lucky = page.locator('.r2-zone .tb-item', { hasText: 'Везунчик' });
+  await lucky.first().waitFor({ timeout: 30000 });
+  const say = (/** @type {string} */ t) => page.locator('button:visible', { hasText: new RegExp(`^${t}$`) });
+  // кубик лёг: ответить «Мимо» можно и без удачи
+  await say('Мимо').first().waitFor({ timeout: 30000 });
+  assert.equal(await say('Попал').count(), 0, 'единица — не попадание');
+  if (process.env.SHOT1) await page.screenshot({ path: process.env.SHOT1 });
+  await lucky.first().click();
+  await page.locator('.tb-apply').click();
+  await say('Попал').first().waitFor({ timeout: 30000 });
+  assert.deepEqual(errors, []);
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
   await ctx.close();
 });

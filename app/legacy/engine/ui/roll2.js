@@ -836,7 +836,12 @@ export function mountRoll2(app, opts = {}) {
         stage.classList.toggle('is-rows', rows);
         field.style.minHeight = rows ? `${Math.ceil(h + 12 + 6 * (lines - 1))}px` : h + 8 > field.clientHeight ? `${Math.ceil(h + 8)}px` : '';
     };
-    const pairs = (rolls) => rolls.length > 2 && rolls.every((e) => e.kind === 'attack');
+    const pairs = (rolls) => {
+        if (rolls.length > 2 && rolls.every((e) => e.kind === 'attack'))
+            return true;
+        const dmg = rolls.filter((e) => e.kind !== 'surge-table');
+        return dmg.length > 5 && dmg.every((e) => e.kind === 'dmg' && e.of === dmg[0].of);
+    };
     const clearRes = () => {
         res.replaceChildren();
         res.classList.remove('is-shown');
