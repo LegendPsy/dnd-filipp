@@ -311,13 +311,25 @@ test('Кэнсэй (XGE): выбранное оружие магическое �
   assert.ok(no(hero('monk', 11, 'way-of-the-kensei', { ...kit, items: [['plus-1-longsword', 'main']] }), { t: 'use', act: 'sharpen-the-blade', opts: { n: 1 } }));
 });
 
-test('Аспект вирма (TCE): обе ауры тратят одно использование, сопротивление — выбранному виду', () => {
+test('Аспект вирма (FTD): обе ауры тратят одно использование, сопротивление — выбранному виду', () => {
   const h = hero('monk', 11, 'way-of-the-ascendant-dragon');
   const r = run(h, [{ t: 'use', act: 'aspect-of-the-wyrm-resist', opts: { way: 'cold' } }]).hero;
   assert.ok(derive(r, rules).res['aspect-of-the-wyrm'].left === 0);
   assert.ok(derive(r, rules).changes.byKey.has('res.cold'));
   assert.ok(no(r, { t: 'use', act: 'aspect-of-the-wyrm-fear' }));
   assert.equal(no(r, { t: 'use', act: 'aspect-of-the-wyrm-fear', opts: { alt: true } }), undefined, 'или 3 ци');
+});
+
+test('Аспект вирма (FTD): ужасающее присутствие пугает сразу; Взрывная ярость только с аурой, крылья только с Поступью ветра', () => {
+  const h = run(hero('monk', 17, 'way-of-the-ascendant-dragon'), FIGHT).hero;
+  assert.ok(no(h, { t: 'use', act: 'explosive-fury' }));
+  assert.ok(no(h, { t: 'use', act: 'wings-unfurled' }));
+  const r = run(h, [{ t: 'use', act: 'aspect-of-the-wyrm-fear' }]);
+  assert.equal(r.out.use.save.ab, 'wis');
+  assert.ok(on(r.hero, 'aspect-of-the-wyrm-fear'));
+  assert.equal(no(r.hero, { t: 'use', act: 'explosive-fury' }), undefined);
+  const w = run(h, [{ t: 'use', act: 'step-of-the-wind-dash' }, { t: 'use', act: 'wings-unfurled' }]).hero;
+  assert.equal(derive(w, rules).speed.fly, derive(w, rules).speed.walk);
 });
 
 test('Астральное тело (TCE): руки пропадают у недееспособного', () => {
@@ -723,4 +735,39 @@ test('Взрывоопасная пушка (TCE): +1к8 только к уро�
   const h = run(hero('artificer', 9, 'artillerist'), [{ t: 'use', act: 'eldritch-cannon' }]).hero;
   assert.match(String(act(h, 'cannon-protector').thp), /^1d8/);
   assert.match(String(act(h, 'cannon-force-ballista').dmg[0].d), /^\(?3\)?d8/);
+});
+
+// ——— заклинания «Сокровищницы драконов Физбана» (сверка 2026-12-24) ———
+
+/** Чародей 13 уровня с заклинаниями FTD. */
+const ftdMage = () => {
+  const h = hero('sorcerer', 13, 'wild-magic', { picks: { 'sorcerer-spells': ['fizbans-platinum-shield', 'summon-draconic-spirit', 'nathairs-mischief'] } });
+  return run(h, FIGHT).hero;
+};
+
+test('Платиновый щит (FTD): на себе и от другого — укрытие, пять сопротивлений, увёртливость', () => {
+  const h = ftdMage();
+  const was = derive(h, rules);
+  const self = run(h, [{ t: 'cast', spell: 'fizbans-platinum-shield', slot: 6, opts: { self: true, comp: 'gm' } }]).hero;
+  const other = run(h, [{ t: 'eff.add', spell: 'fizbans-platinum-shield' }]).hero;
+  for (const x of [self, other]) {
+    const s = derive(x, rules);
+    assert.equal(s.ac, was.ac + 2);
+    assert.equal(s.saves.dex.v, was.saves.dex.v + 2);
+    for (const t of ['acid', 'cold', 'fire', 'elec', 'poi']) assert.ok(s.defense.res.includes(t), t);
+    assert.equal(run(x, [{ t: 'hp.damage', n: 20, dex: 'ok' }]).out.taken || 0, 0);
+    assert.equal(run(x, [{ t: 'hp.damage', n: 20, dex: 'fail' }]).out.taken, 10);
+  }
+});
+
+test('Призыв духа дракона (FTD): выбранное сопротивление духа — и у хозяина, пока дух рядом', () => {
+  const r = run(ftdMage(), [{ t: 'cast', spell: 'summon-draconic-spirit', slot: 5, opts: { comp: 'gm', pick: { 'spirit-family': 'gem', 'spirit-share': 'force' } } }]).hero;
+  assert.ok(derive(r, rules).defense.res.includes('force'));
+  assert.ok(!derive(run(r, [{ t: 'conc.drop' }]).hero, rules).defense.res.includes('force'));
+});
+
+test('Колдовское озорство (FTD): к4 бросается в листе, раз в ход', () => {
+  const r = run(ftdMage(), [{ t: 'cast', spell: 'nathairs-mischief', slot: 2 }, { t: 'use', act: 'nathairs-mischief-surge' }]);
+  assert.equal(r.out.use.rolls.length, 1);
+  assert.ok(no(r.hero, { t: 'use', act: 'nathairs-mischief-surge' }));
 });

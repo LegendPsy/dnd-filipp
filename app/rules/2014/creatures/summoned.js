@@ -93,7 +93,8 @@ export const summoned = [
     id: 'draconic-spirit', n: 'Дух дракона', en: 'Draconic Spirit', book: 'ftd', size: 'large', type: 'dragon', align: 'n',
     ac: '14 + slot', acNote: 'природный доспех', hp: '50 + 10 * (slot - 5)', hd: '(slot)d10', speed: { walk: 30, swim: 30, fly: 60 },
     ab: { str: 19, dex: 14, con: 17, int: 10, wis: 14, cha: 14 },
-    res: '$spirit-family.res', cimm: ['charmed', 'frightened', 'poisoned'],
+    // «Общее сопротивление»: выбранный вид урона — и хозяину, пока дух рядом
+    res: '$spirit-family.res', share: { res: '$spirit-share' }, cimm: ['charmed', 'frightened', 'poisoned'],
     senses: { blindsight: 30, darkvision: 60, pp: 12 }, langs: ['draconic'], cr: null, pb: 'pb',
     choose: [
       {
