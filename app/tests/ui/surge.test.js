@@ -46,7 +46,7 @@ async function open(state = {}, tab = 'char') {
 /** @param {import('playwright').Page} page @param {number[]} v выпавшее, с единицы */
 const feed = (page, v) => page.evaluate((x) => { /** @type {any} */ (window).FEED = x; }, v.map((n) => n - 1));
 /** @param {import('playwright').Page} page */
-const sheet = async (page) => { await page.click('.p2-st[data-res="tides-of-chaos"]'); await page.locator('.drawer-title', { hasText: 'Волна дикой магии' }).waitFor(); };
+const sheet = async (page) => { await page.click('.foot-stocks'); await page.click('.drawer-layer .p2-st[data-res="tides-of-chaos"]'); await page.locator('.drawer-title', { hasText: 'Волна дикой магии' }).waitFor(); };
 /** Строки «было → стало». @param {import('playwright').Page} page */
 const nums = (page) => page.locator('.drawer .sgn-n').evaluateAll((l) => l.map((x) => (x.textContent || '').replace(/\s+/g, ' ')));
 const SPENT = { 'tides-of-chaos': 1 };

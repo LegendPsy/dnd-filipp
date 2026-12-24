@@ -1,17 +1,21 @@
-// Переходы нижнего ряда листа: «Отдых», «На меня наложили…», «Состояния», «Все умения»; у призванного «Броски»,
-// «Состояния», «О существе».
+// Нижний ряд листа. У героя он один и тот же на «Персонаже» и на «Бое»: звезда вдохновения, «Де/бафф»,
+// «Состояния», «Запасы», луна отдыха (heroRow). У призванного свой: «Броски», «Состояния», «О существе».
 //
-// ЗАКОН (Алексей 2026-12-23): одна и та же кнопка на всех экранах одинаковая — тот же размер, то же место, значок, шрифт
-// и слова. Раньше «Состояния» на «Бое» и на «Персонаже» рисовались каждая своим кодом и разошлись. Теперь переход
-// один (buttons.js footBtn), ряд из них — здесь, вид — .foot-row и .foot-b (foot.css). Экран выбирает, какие переходы стоят в ряду, и ничего
-// в них не меняет. «Состояния» всегда в середине, «Все умения» всегда справа.
-// Место без кнопки остаётся пустым, соседи на него не растягиваются (на «Персонаже» справа: Алексей 2026-12-23).
+// ЗАКОН (Алексей 2026-12-23): одна и та же кнопка на всех экранах одинаковая — тот же размер, то же место, шрифт и слова.
+// Раньше «Состояния» на «Бое» и на «Персонаже» рисовались каждая своим кодом и разошлись. Теперь переход один
+// (buttons.js footBtn), ряд из них — здесь, вид — .foot-row и .foot-b (foot.css). Экран ничего в них не меняет.
+// В ряду переходы без значка и без «›»: место отдано словам, знаки стоят по краям (звезда и луна).
+// Кнопки «Все умения» нет нигде (Алексей 2026-12-24: «для этого есть шторка»).
 import { CONDITIONS } from '../format/dict.js';
 import { lineIcon } from './icons.js';
-import { tabIcon } from './magic-tabs.js';
-import { footBtn } from './buttons.js';
-import { el } from './tabs/parts.js';
+import { footBtn, infoEl } from './buttons.js';
+import { btn, el } from './tabs/parts.js';
 import { condSheet } from './tabs/character.js';
+import { inspStar } from './insp.js';
+import { moonSign } from './moon-sign.js';
+import { nowSheet } from './now.js';
+import { restSheet } from './rest.js';
+import { stocksSheet } from './tabs/character2.js';
 import { othersSheet } from './tabs/fight.js';
 
 /** Мягкий перенос в длинных названиях: в треть ряда «Бессознательный» одной строкой не входит. @param {string} s */
@@ -33,14 +37,24 @@ export function condBtn(ctx) {
   return statesBtn(on, () => condSheet(ctx));
 }
 
-/** «На меня наложили…»: чужое заклинание или дар; цифры листа меняются сами. @param {any} ctx @param {() => void} [done] что открыть, когда добавлено */
+/** «Де/бафф» (так назвал Алексей 2026-12-24, прежде „На меня наложили“): чужое заклинание или дар; цифры листа меняются сами. @param {any} ctx @param {() => void} [done] что открыть, когда добавлено */
 export function onMeBtn(ctx, done = () => {}) {
-  return footBtn('foot-onme', lineIcon('act-on-me'), 'На меня наложили…', () => othersSheet(ctx, done));
+  return footBtn('foot-onme', lineIcon('act-on-me'), 'Де/бафф', () => othersSheet(ctx, done));
 }
 
-/** «Все умения»: правая шторка «Умения и магия» (одним жестом её не находили). Нет шторки — нет кнопки. @param {any} ctx */
-export function allBtn(ctx) {
-  return ctx.openMagic ? footBtn('foot-all', tabIcon('book'), 'Все умения', () => ctx.openMagic()) : null;
+/** «Запасы»: кости хитов, всё, что возвращает отдых, «Враги и земли» — одним окном (Алексей 2026-12-24: «кнопка будет всегда видна»). @param {any} ctx */
+export function stocksBtn(ctx) {
+  return footBtn('foot-stocks', lineIcon('stocks'), 'Запасы', () => stocksSheet(ctx));
+}
+
+/** «Отдых»: луна без слов. После отдыха ничего не спрашиваем, а знаком на ней говорим: выбор ещё открыт. @param {any} ctx */
+export function restMoon(ctx) {
+  const st = ctx.hero.state || {}, open = st.prepOpen ? 'можно сменить заклинания на день' : st.modesOpen?.length ? 'можно сменить выбор' : '';
+  const b = btn('rest-moon', () => restSheet(ctx));
+  b.setAttribute('aria-label', 'Отдых' + (open ? `: ${open}` : ''));
+  b.append(moonSign());
+  if (open) b.append(infoEl({ must: true, in: true }));
+  return b;
 }
 
 export { footBtn };
@@ -49,5 +63,16 @@ export { footBtn };
 export function footRow(...list) {
   const row = el('div', 'foot-row');
   row.append(.../** @type {HTMLElement[]} */ (list.filter(Boolean)));
+  return row;
+}
+
+/**
+ * Нижний ряд героя, один и тот же на «Персонаже» и на «Бое» (Алексей 2026-12-24): по краям звезда вдохновения и луна
+ * отдыха, между ними три перехода.
+ * @param {any} ctx
+ */
+export function heroRow(ctx) {
+  const row = footRow(inspStar(ctx), onMeBtn(ctx, () => nowSheet(ctx)), condBtn(ctx), stocksBtn(ctx), restMoon(ctx));
+  row.classList.add('is-hero');
   return row;
 }

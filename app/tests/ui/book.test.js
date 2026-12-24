@@ -67,7 +67,7 @@ test('долгий отдых: заклинания сменить можно к
   const errors = watchErrors(page);
   await page.goto(server.appUrl + 'stand/sheet/?hero=wizard');
   await waitReady(page);
-  await page.click('.foot-rest');
+  await page.click('.rest-moon');
   await drawer(page, 'Отдых');
   await page.click('.rs-tile[data-rest="long"]');
   await page.click('.rest-kind[data-rest="long"] .rest-prep .nw-b');
@@ -94,15 +94,15 @@ test('долгий отдых: заклинания сменить можно к
   const mine = await prep();
 
   // отдых без смены: ничего не спрашивает, заклинания прежние
-  await page.click('.foot-rest');
+  await page.click('.rest-moon');
   await page.click('.rs-tile[data-rest="long"]');
   await page.click('.rest-kind[data-rest="long"] .go');
   await page.waitForTimeout(400);
   assert.equal(await page.locator('.drawer-layer.is-open').count(), 0, 'отдых прошёл, окон нет');
   assert.deepEqual(await prep(), mine);
-  // передумал: на «Отдыхе» подсказка, в окне одна кнопка «Сменить»
-  assert.match(await page.locator('.foot-rest').innerText(), /есть выбор/);
-  await page.click('.foot-rest');
+  // передумал: на луне «i», в окне одна кнопка «Сменить»
+  assert.equal(await page.locator('.rest-moon > .i-b').count(), 1, 'на луне «i»: есть выбор');
+  await page.click('.rest-moon');
   assert.equal(await page.locator('.rest-prep').count(), 1);
   await page.click('.rest-prep .nw-b');
   await drawer(page, 'Подготовка заклинаний');

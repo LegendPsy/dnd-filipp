@@ -44,7 +44,7 @@ import { dressFacts } from '../cards.js';
 import { tipRow } from '../tips.js';
 import { nowSheet } from '../now.js';
 import { prepSheet } from '../prep.js';
-import { footRow, onMeBtn, condBtn, allBtn, footBtn } from '../foot.js';
+import { heroRow, footBtn } from '../foot.js';
 import { actRef, nameNode, wordLink, onName, srcLinks, srcRef, hasDesc, originBox, actOrigin } from '../desc.js';
 
 import { icon, lineIcon } from '../icons.js';
@@ -116,7 +116,7 @@ export function mountFight(pane, ctx) {
   // ячейки заклинаний одной полосой над всеми блоками (схема В, Алексей 2026-12-19)
   const bar = slotBar(ctx);
   side.append(...(bar ? [bar] : []), f.action.field, f.pair, ...(f.cls ? [f.cls.field] : []));
-  box.append(main, side, fightFoot(ctx));
+  box.append(main, side, heroRow(ctx));
   // Сколько плиток влезает, решает высота экрана (fitFields): лишние уходят в «ещё N · все ›». Страница не прокручивается.
   fitFields(side, f, ctx.ui);
 }
@@ -1332,7 +1332,7 @@ function onMeRec(ctx, id) {
 const onMeActive = (ctx, id) => (ctx.hero.state?.act || []).some((/** @type {any} */ a) => a.src === 'other' && (a.spell === id || a.gift === id));
 
 /**
- * Шторка «На меня наложили» плитками по смыслу (Алексей 2026-12-14: «в подобном стиле», как «Общие действия»):
+ * Шторка «Де/бафф» плитками по смыслу (Алексей 2026-12-14: «в подобном стиле», как «Общие действия»):
  * группы — защита, броски, хиты, движение, против вас; в каждой самое частое; остальное поиском, найденное тоже плитками.
  * Нажатие на плитку — страница поверх: что делает с вами и кнопка «На меня» (кость, число или окно хитов).
  * @param {any} ctx @param {() => void} back
@@ -1341,7 +1341,7 @@ export function othersSheet(ctx, back) {
   const all = onMeSpells(ctx.rules);
   const total = all.length + Object.keys(GIFTS).length;
   ctx.drawer.push({
-    title: 'На меня наложили', sub: 'эффект от другого',
+    title: 'Де/бафф', sub: 'что на вас наложили другие',
     body: (/** @type {HTMLElement} */ box) => {
       const wrap = el('div', 'ft-acts ft-onme-t');
       const { el: findEl, inp: find } = findBox(`Найти среди ${total}: название или класс`, () => draw(), { label: 'Найти, что на вас наложили', cls: 'ft-find', boxCls: 'ft-onme-q' });
@@ -1439,7 +1439,7 @@ export function onMeTagShort(sp) {
 }
 
 /**
- * Страница плитки «На меня наложили»: что делает с вами, кто наложил (по желанию), кнопка «На меня».
+ * Страница плитки «Де/бафф»: что делает с вами, кто наложил (по желанию), кнопка «На меня».
  * @param {any} ctx @param {any} r {id, sp?|g?, n} @param {() => void} back
  */
 function onMeDetail(ctx, r, back) {
@@ -2214,7 +2214,7 @@ export function noLine(ctx, out, no, again) {
     surge: ['Открыть «Волну дикой магии»', () => surgeSheet(ctx)],
     cond: ['Открыть «Персонаж»: состояния', () => ctx.go('char')],
     // эффекта уже нет: отметить заново можно только там, где его накладывают
-    onme: ['Открыть «На меня наложили»', () => othersSheet(ctx, () => nowSheet(ctx))],
+    onme: ['Открыть «Де/бафф»', () => othersSheet(ctx, () => nowSheet(ctx))],
     conc: ['Закончить концентрацию', () => step({ t: 'conc.drop' })],
     // бой двумя оружиями: сначала атака основной рукой
     attack: ['Атаковать основной рукой', () => { const m = (ctx.sheet.attacks || []).find((/** @type {any} */ a) => a.twfMain); if (m) atkSheet(ctx, m); else ctx.go('fight'); }],
@@ -4369,13 +4369,6 @@ function itemSpellSheet(ctx, a, note) {
 /** Подготовленное действие героя (запись «Подготовка») или null. @param {any} ctx */
 function readyNow(ctx) {
   return (ctx.hero.state?.act || []).find((/** @type {any} */ a) => a.id === 'ready' && a.src === 'basic') || null;
-}
-
-/** Нижний ряд: переходы общей деталью (foot.js), те же «Состояния» и «Все умения», что на «Персонаже». @param {any} ctx */
-function fightFoot(ctx) {
-  // «Действия» стоят под портретом (actsBtn, Алексей 2026-12-13). «На меня наложили…» (Алексей 2026-12-13: вместо
-  // «Случилось рядом»): чужое заклинание или дар, цифры листа меняются сами
-  return footRow(onMeBtn(ctx, () => nowSheet(ctx)), condBtn(ctx), allBtn(ctx));
 }
 
 /** Переход «Общие действия» (значок бега: мечи — знак монеты хода): все общие действия боя в одной шторке. @param {any} ctx */

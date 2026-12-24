@@ -6,6 +6,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
 import { launch, watchErrors, waitReady } from '../helpers/browser.js';
+import { openRight } from '../helpers/magic.js';
 import { PHONES } from '../helpers/phones.js';
 import { standInBundle, walk } from '../rules/helpers.js';
 
@@ -34,7 +35,7 @@ async function open(url, hero) {
 
 /** «Поиск фамильяра» из книги до вопроса о компоненте. @param {import('playwright').Page} page */
 async function toComp(page) {
-  await page.click('.foot-all');
+  await openRight(page);
   await page.locator('.mg2 .ft-card', { hasText: 'Поиск фамильяра' }).first().click();
   await page.locator('.drawer .use-btn:visible, .drawer .go:visible').first().click();
   for (let i = 0; i < 8 && !await page.locator('.cq').count(); i++) {
@@ -71,7 +72,7 @@ test('«Сколько потратить?» из ста: шаги вместо 
   let h = null;
   walk(bundle.subclasses.find((/** @type {any} */ s) => s.cls === 'paladin').id, bundle, (l, x) => { if (l === 20) h = structuredClone(x); }, 'paladin');
   const { page, errors, done } = await open('tab=fight', h);
-  await page.click('.foot-all');
+  await openRight(page);
   // запас «Наложения рук» набирают в его окне (tabs/hands.js) теми же шагами
   await page.locator('.mg2 .ft-card', { hasText: 'Наложение рук' }).first().click();
   const n = () => page.locator('.hands .step-v').innerText();

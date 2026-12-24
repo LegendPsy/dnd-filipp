@@ -19,6 +19,7 @@ import { walk } from '../rules/helpers.js';
 import { WIZ20 } from '../../samples/wiz20.js';
 import { startServer } from '../helpers/server.js';
 import { launch, waitReady } from '../helpers/browser.js';
+import { openRight } from '../helpers/magic.js';
 import { badTouch } from '../helpers/touch.js';
 
 const bundle = rules2014();
@@ -115,14 +116,6 @@ async function open(b, hero) {
   await page.goto(`${server.appUrl}stand/sheet/?tab=fight${hero ? '&hero=' + hero : ''}`);
   await waitReady(page);
   return { ctx, page, errors };
-}
-
-/** Открыть правую шторку версии 2.0 «Умения и магия» (magic2.js: один лист) входом с «Боя». @param {import('playwright').Page} page */
-async function openMagic(page) {
-  await page.locator('.foot-all').tap();
-  await page.locator('.mg2-layer.is-open').waitFor();
-  // шторка ещё въезжает: нажатие по плитке в этот миг заставило бы браузер проверки прокрутить лист вбок
-  await page.waitForTimeout(450);
 }
 
 /**
@@ -263,7 +256,7 @@ for (const hero of ['', 'wiz20', 'monk20', 'art20', 'druid']) {
     /** @type {string[]} */
     const miss = [];
     let seen = await sweep(page, '.fight', 'бой', miss);
-    await openMagic(page);
+    await openRight(page);
     seen += await sweep(page, '.mg2', 'правая шторка', miss);
     assert.ok(seen >= 8, `плиток со знаками проверено: ${seen}`);
     assert.deepEqual(miss.slice(0, 20), []);
@@ -300,7 +293,7 @@ test('знак концентрации на плитке: под кругом, 
   // изобретатель 20: «Указание» — заговор с концентрацией (снимок Алексея 2026-12-23)
   const { ctx, page, errors } = await open(v2, 'art20');
   // на «Бое» мест мало, заговор туда входит не на всяком экране: смотрим и лист правой шторки, плитка там та же
-  await openMagic(page);
+  await openRight(page);
   const geo = await page.evaluate(() => [...document.querySelectorAll('.ft-new .ft-card.has-conc')].filter((b) => b.getBoundingClientRect().width > 0).map((b) => {
     const r = b.getBoundingClientRect();
     const c = /** @type {Element} */ (b.querySelector('.ft-conc')).getBoundingClientRect();
@@ -321,7 +314,7 @@ test('знак концентрации на плитке: под кругом, 
 
 test('версия 2.0: знак расы объяснён словами, нажатие отвечает подсказкой, «Подробнее» ведёт к умению расы', async () => {
   const { ctx, page, errors } = await open(v2, '');
-  await openMagic(page);
+  await openRight(page);
   // «Тьма» тифлинга (раз в день от расы, без ячейки) — пример Алексея
   const tile = page.locator('.mg2 .ft-card[data-spell="darkness"]');
   assert.equal(await tile.count(), 1, 'плитка «Тьма» есть в правой шторке');

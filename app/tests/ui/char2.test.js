@@ -5,7 +5,7 @@
 //   • низ («что со мной сейчас») всегда на экране, вкладка не шире телефона;
 //   • всё помещается на одном экране без прокрутки на телефоне Алексея, какими бы длинными ни были списки героя;
 //   • сдвинутое сейчас число помечено и объяснено в своём окне, без состояний пометок нет;
-//   • запасы: все, что возвращает отдых; больше шести — «ещё N» и окно всех; названия входят в место;
+//   • запасы: все, что возвращает отдых; больше шести или лист не вошёл в экран — кнопка «Запасы» с окном; названия входят в место;
 //   • обход героев всех 13 классов на 1, 11 и 20 уровне: ничего не обрезано, текст от 11 точек, нажимаемое от 44.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -88,7 +88,7 @@ test('числа одного размера и на одних местах у 
         const now = /** @type {HTMLElement} */ (document.querySelector('.p2-now')).getBoundingClientRect();
         return {
           nums: [...document.querySelectorAll('.p2-abs .p2-cell, .p2-vit .p2-cell, .p2-pas .p2-cell')].map(r),
-          all: [...document.querySelectorAll('.p2-cell:not(.p2-head), .p2 .p2-st')].map(r),
+          all: [...document.querySelectorAll('.p2-cell:not(.p2-head)')].map(r),
           wide: document.documentElement.scrollWidth - innerWidth,
           nowIn: now.bottom <= pane.bottom + 1 && now.bottom <= innerHeight && now.top >= pane.top,
           keys: [...document.querySelectorAll('.p2-abs .p2-cell, .p2-vit .p2-cell, .p2-pas .p2-cell')].map((e) => /** @type {HTMLElement} */ (e).dataset.k),
@@ -99,10 +99,10 @@ test('числа одного размера и на одних местах у 
       assert.equal(g.nums.length, 12, `двенадцать чисел — ${tag}`);
       assert.deepEqual(g.keys, ['ab.str', 'ab.dex', 'ab.con', 'ab.int', 'ab.wis', 'ab.cha', 'init', 'speed', 'pb', 'pas.perception', 'pas.insight', 'pas.investigation'], tag);
       const sizes = new Set(g.all.map((c) => `${c.w}×${c.h}`));
-      assert.equal(sizes.size, 1, `ячейки чисел и места запасов одной меры, а их ${[...sizes].join(', ')} — ${tag}`);
+      assert.equal(sizes.size, 1, `ячейки чисел одной меры, а их ${[...sizes].join(', ')} — ${tag}`);
       assert.ok(g.all[0].h >= SCAN.minTap, `ячейка под палец — ${tag}`);
       assert.ok(g.wide <= 0, `вкладка не шире телефона — ${tag}`);
-      assert.ok(g.nowIn, `запасы, «Отдых» и «Состояния» на экране — ${tag}`);
+      assert.ok(g.nowIn, `нижний ряд на экране — ${tag}`);
       const p = JSON.stringify(g.nums.map((c) => [c.x, c.y]));
       if (places === null) places = p;
       else assert.equal(p, places, `числа стоят на тех же местах, что у прошлого героя — ${tag}`);
@@ -138,26 +138,44 @@ test('без прокрутки: длинные владения, защиты �
   }
 });
 
-test('всё не вошло: листается только верх, запасы и отдых на месте, у каждого класса свой ряд заклинаний', { timeout: 120000 }, async () => {
+test('всё не вошло: листается только верх, нижний ряд на месте, у каждого класса свой ряд заклинаний', { timeout: 120000 }, async () => {
   // Алексей 2026-12-24: «там куча мультиклассов каких-нибудь… мне нужно понять, как это будет выглядеть»
   const lv = (/** @type {string} */ cls, /** @type {number} */ n, /** @type {string} */ sub, /** @type {number} */ from) => Array.from({ length: n }, (_, i) => ({ cls, hp: 'avg', ...(i === from ? { sub } : {}), picks: {} }));
   const hero = { ...at('circle-of-the-moon', 'druid', 5), id: 'char2-many' };
   hero.build.lv = [...hero.build.lv, ...lv('cleric', 5, 'forge-domain', 0), ...lv('artificer', 5, 'artillerist', 2), ...lv('ranger', 5, 'hunter', 2)];
   for (const ph of PHONES) {
-    const { page, errs, close } = await openChar(browser, hero, ph);
+    // высокий телефон вмещает и этого героя целиком: берём его с полосами браузера
+    const v = /** @type {{width: number, height: number}} */ (ph.options.viewport), low = { width: v.width, height: Math.min(v.height, 740) };
+    const { page, errs, close } = await openChar(browser, hero, { ...ph, options: { ...ph.options, viewport: low } });
     const look = () => page.evaluate(() => {
       const top = /** @type {HTMLElement} */ (document.querySelector('.p2-top'));
       return { cls: [...top.classList].filter((c) => /^(melt|has-)/.test(c)), over: top.scrollHeight - top.clientHeight, now: document.querySelector('.p2-now')?.getBoundingClientRect().top,
+        foot: [...document.querySelectorAll('.p2-now .foot-row > *')].map((e) => e.className.replace('foot-b ', '')),
         rows: [...top.querySelectorAll('.p2-mag .p2-head')].map((e) => [e.querySelector('.p2-head-n')?.textContent, e.querySelector('.p2-head-h')?.textContent]) };
     });
     const a = await look();
-    assert.ok(a.over > 60, `${ph.name}: герой должен быть перегружен, лишнего ${a.over}`);
+    assert.ok(a.over > 10, `${ph.name}: герой должен быть перегружен, лишнего ${a.over}`);
+    assert.deepEqual(a.foot, ['insp-star', 'foot-onme', 'foot-cond', 'foot-stocks', 'rest-moon'], `${ph.name}: нижний ряд тот же, что на «Бое»`);
     assert.deepEqual(a.cls, ['melt', 'has-more'], `${ph.name}: ниже есть ещё — нижний край тает`);
     assert.deepEqual(a.rows, [['Друид', 'заклинания от Мудрости'], ['Жрец', 'заклинания от Мудрости'], ['Изобретатель', 'заклинания от Интеллекта'], ['Следопыт', 'заклинания от Мудрости']], ph.name);
     await page.evaluate(() => { const top = /** @type {HTMLElement} */ (document.querySelector('.p2-top')); top.scrollTop = top.scrollHeight; });
     await page.waitForTimeout(80);
     const z = await look();
     assert.deepEqual([z.cls, z.now], [['melt', 'has-up'], a.now], `${ph.name}: в конце тает верхний край, низ не сдвинулся`);
+    // лист рисуется заново после каждого нажатия: пролистанное остаётся на месте
+    const at0 = await page.evaluate(() => document.querySelector('.p2-top')?.scrollTop);
+    await page.evaluate(() => /** @type {any} */ (window).APP_SHEET.redraw());
+    await page.waitForTimeout(80);
+    assert.equal(await page.evaluate(() => document.querySelector('.p2-top')?.scrollTop), at0, `${ph.name}: место в листе не потерялось`);
+    // все запасы за кнопкой «Запасы», у костей хитов одно место на все классы
+    await page.locator('.foot-stocks').tap();
+    const cells = page.locator('.drawer-layer .p2-stocks .p2-st');
+    await cells.first().waitFor();
+    const ids = await cells.evaluateAll((xs) => xs.map((x) => /** @type {HTMLElement} */ (x).dataset.res));
+    assert.deepEqual([ids[0], ids.filter((x) => x?.startsWith('hd')).length], ['hd', 1], `${ph.name}: ${ids}`);
+    await cells.first().tap();
+    await page.locator('.drawer-layer .p2-st[data-res="hd8"]:visible').waitFor();
+    assert.equal(await page.locator('.drawer-layer .p2-st[data-res="hd10"]:visible').count(), 1, 'кость следопыта своя');
     assert.deepEqual(errs, [], ph.name);
     await close();
   }
@@ -196,8 +214,8 @@ test('сдвинутое сейчас помечено и объяснено; б
   assert.equal(await speed.getAttribute('data-was'), '30');
   assert.match(await sick.page.locator('.foot-cond').getAttribute('aria-label') || '', /Парализованный[\s\S]*Истощение 2/, 'включённые состояния названы на кнопке');
   const pill = await sick.page.locator('.foot-cond').boundingBox();
-  const rest = await sick.page.locator('.foot-rest').boundingBox();
-  assert.equal(pill?.height, rest?.height, 'кнопка «Состояния» от названий не растёт');
+  const calmer = await sick.page.locator('.foot-stocks').boundingBox();
+  assert.equal(pill?.height, calmer?.height, 'кнопка «Состояния» от названий не растёт');
   await speed.tap();
   const note = sick.page.locator('.drawer-layer .p2-chg-note');
   await note.waitFor();
@@ -213,39 +231,28 @@ test('сдвинутое сейчас помечено и объяснено; б
   await rage.close();
 });
 
-test('запасы: всё, что возвращает отдых; больше шести — «ещё N» и окно остальных запасов', { timeout: 120000 }, async () => {
-  const a = await openChar(browser, sorc());
-  const ids = await a.page.locator('.p2-now .p2-st').evaluateAll((xs) => xs.map((x) => /** @type {HTMLElement} */ (x).dataset.res));
-  assert.deepEqual(ids.slice(0, 2), ['hd6', 'insp'], 'кости хитов и вдохновение всегда первыми');
-  assert.ok(ids.includes('sorcery-points') && ids.includes('tides-of-chaos'), `запасы чародея на полке: ${ids}`);
-  await a.page.locator('.p2-st[data-res="hd6"]').tap();
-  await a.page.locator('.drawer-layer .drawer-title').first().waitFor();
-  assert.match(await a.page.locator('.drawer-layer .drawer-title').first().innerText(), /Кости хитов/);
-  assert.deepEqual(a.errs, []);
-  await a.close();
-
-  const hero = at('rune-knight', 'fighter', 20);
-  const total = stockNames(hero).length + 2; // + кости хитов и вдохновение
-  assert.ok(total > 6, 'у героя проверки запасов больше шести');
-  const b = await openChar(browser, hero);
-  assert.equal(await b.page.locator('.p2-now .p2-st').count(), 6, 'на полке шесть мест');
-  const more = b.page.locator('.p2-now .p2-st-more');
-  assert.match(await more.innerText(), new RegExp(`ещё ${total - 5}`));
-  await more.tap();
-  const cells = b.page.locator('.drawer-layer .p2-stocks-all .p2-st');
-  await cells.first().waitFor();
-  assert.equal(await cells.count(), total - 5, 'в окне запасы, которые не вошли на полку');
-  const onShelf = await b.page.locator('.p2-now .p2-st[data-res]').evaluateAll((xs) => xs.map((x) => /** @type {HTMLElement} */ (x).dataset.res));
-  const inCard = await cells.evaluateAll((xs) => xs.map((x) => /** @type {HTMLElement} */ (x).dataset.res));
-  assert.deepEqual(inCard.filter((x) => onShelf.includes(x)), [], 'запас с полки в окне не повторяется');
-  const name = await cells.nth(2).getAttribute('aria-label') || '';
-  await cells.nth(2).tap();
-  await b.page.waitForFunction((t) => [...document.querySelectorAll('.drawer-layer .drawer-title')].some((x) => t.startsWith(/** @type {HTMLElement} */ (x).innerText.trim() + ':')), name);
-  // шаг назад возвращает к списку запасов, а не закрывает окно
-  await b.page.locator('.drawer-layer .drawer-up').last().tap();
-  await b.page.locator('.drawer-layer .p2-stocks-all .p2-st').first().waitFor();
-  assert.deepEqual(b.errs, []);
-  await b.close();
+test('запасы: на вкладке их нет, все в окне «Запасы», кости хитов первыми; шаг назад возвращает к списку', { timeout: 120000 }, async () => {
+  // Алексей 2026-12-24: «запасы всегда будут… кости хитов там и вот это всё мы вообще освобождаем»
+  for (const hero of [sorc(), at('rune-knight', 'fighter', 20)]) {
+    const { page, errs, close } = await openChar(browser, hero, PHONES[3]);
+    assert.equal(await page.locator('.p2 .p2-st').count(), 0, 'на самой вкладке плиток запаса нет');
+    assert.equal(await page.locator('.p2-now .foot-row > .insp-star').getAttribute('aria-label'), 'Вдохновение: нет');
+    await page.locator('.p2-now .foot-stocks').tap();
+    const cells = page.locator('.drawer-layer .p2-stocks .p2-st');
+    await cells.first().waitFor();
+    const ids = await cells.evaluateAll((xs) => xs.map((x) => /** @type {HTMLElement} */ (x).dataset.res));
+    assert.match(String(ids[0]), /^hd/, 'кости хитов всегда первыми');
+    assert.equal(ids.length, stockNames(hero).length + 1, `все запасы героя и кости хитов: ${ids}`);
+    assert.equal(new Set(ids).size, ids.length, 'ни один не повторяется');
+    assert.ok(!ids.includes('insp'), 'вдохновение не запас, а звезда в нижнем ряду');
+    const name = await cells.last().getAttribute('aria-label') || '';
+    await cells.last().tap();
+    await page.waitForFunction((t) => [...document.querySelectorAll('.drawer-layer .drawer-title')].some((x) => t.startsWith(/** @type {HTMLElement} */ (x).innerText.trim() + ':')), name);
+    await page.locator('.drawer-layer .drawer-up').last().tap();
+    await cells.first().waitFor();
+    assert.deepEqual(errs, []);
+    await close();
+  }
 });
 
 test('названия всех запасов из правил входят в своё место на самом узком телефоне', { timeout: 300000 }, async () => {
@@ -255,11 +262,14 @@ test('названия всех запасов из правил входят в
   }
   assert.ok(names.size > 100, `запасов в правилах: ${names.size}`);
   assert.deepEqual(Object.keys(STOCK_SHORT).filter((n) => !names.has(n)), [], 'короткое название есть, а запаса такого в правилах уже нет: уберите строку из STOCK_SHORT');
-  const { page, close } = await openChar(browser, sorc());
+  const { page, close } = await openChar(browser, sorc(), NARROW);
+  await page.locator('.foot-stocks').tap();
+  await page.locator('.drawer-layer .p2-stocks .p2-st').first().waitFor();
+  await page.waitForTimeout(400);
   // Шрифт листа — системный (system-ui), у каждого телефона и у машины проверок свой, и ширина слов у них разная.
   // Поэтому меряем в шрифте этой машины и в известных широких и узких, какие на ней есть (которого нет — выйдет её же шрифт).
   const bad = await page.evaluate((list) => {
-    const grid = /** @type {HTMLElement} */ (document.querySelector('.p2-now .p2-stocks'));
+    const grid = /** @type {HTMLElement} */ (document.querySelector('.drawer-layer .p2-stocks'));
     const b = document.createElement('button'); b.className = 'p2-st';
     const l = document.createElement('span'); l.className = 'p2-l';
     b.append(l); grid.append(b);
@@ -306,7 +316,7 @@ for (let part = 0; part < 3; part++) {
         if (!h) continue;
         const { page, errs, close } = await openChar(browser, h);
         assert.deepEqual(errs, [], `${tag}, ${vn}`);
-        const sizes = await page.evaluate(() => [...new Set([...document.querySelectorAll('.p2-cell:not(.p2-head), .p2 .p2-st')].map((e) => { const b = e.getBoundingClientRect(); return `${Math.round(b.width * 2) / 2}×${Math.round(b.height * 2) / 2}`; }))]);
+        const sizes = await page.evaluate(() => [...new Set([...document.querySelectorAll('.p2-cell:not(.p2-head)')].map((e) => { const b = e.getBoundingClientRect(); return `${Math.round(b.width * 2) / 2}×${Math.round(b.height * 2) / 2}`; }))]);
         if (sizes.length !== 1) bad.set('размер', `ячейки разной меры ${sizes.join(', ')} — ${tag}, ${vn}`);
         // верх листается: смотрим и начало, и конец
         for (const where of ['верх', 'низ']) {

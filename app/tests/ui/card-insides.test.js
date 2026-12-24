@@ -195,10 +195,10 @@ test('в карточке нет золота: дело — нефрит, ост
     await page.waitForSelector('.drawer-layer[hidden]', { state: 'attached' });
   }
   // окна с главной кнопкой: «Отдых» (кнопка дела компактная, в строке названия у правого края, как «Закончить» в «Действует
-  // сейчас»); вход — нижняя строка «Персонажа» 2.0 (character2.js)
+  // сейчас»); вход — луна в нижнем ряду (foot.js)
   await page.goto(`${server.appUrl}stand/sheet/?tab=char&hero=wiz20`);
   await waitReady(page);
-  await page.locator('.foot-rest').tap();
+  await page.locator('.rest-moon').tap();
   await page.waitForSelector('.drawer.is-in');
   await page.waitForTimeout(350); // карточка выдвинулась: мерить можно
   const rest = await page.evaluate(() => {

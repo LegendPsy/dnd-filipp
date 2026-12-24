@@ -1,15 +1,20 @@
-// Вдохновение (волна 1): дал мастер, убрать, использовать. По правилу мастера (insp_any) — переброс одного любого
-// кубика из недавних бросков (журнал героя); по книге — преимущество на следующий бросок к20 (атака, проверка, спасбросок).
+// ОКНО ВДОХНОВЕНИЯ, маленькое, как «Рывок» (Алексей 2026-12-24: «маленькое, конкретное… кнопка, что мастер дал
+// вдохновение, это праздник… за счёт этого закрывается окно, и потом происходит эффект»): пара слов и одно дело.
+//  • Нет вдохновения — «Мастер дал вдохновение»: окно закрывается, звезда падает на своё место (insp-fx.js).
+//  • Есть — как потратить. По правилу мастера (insp_any) — переброс одного любого кубика из недавних бросков (журнал
+//    героя); по книге — преимущество на следующий бросок к20 (атака, проверка, спасбросок). То же предлагает и окно броска.
 // Экран ничего не считает: переброс и трата — ядро (reroll {via: 'insp'}, insp.set, флаг insp у броска).
 
 import { SKILLS, ABILITY_NAMES } from '../format/dict.js';
-import { setPicked, settle } from './picks.js';
-import { el, say } from './tabs/parts.js';
+import { settle } from './picks.js';
+import { btn, el, say, useBtn } from './tabs/parts.js';
 import { inspReroll } from '../core/derive.js';
 import { ROLL_NAMES } from './roll-meaning.js';
-import { stockWindow } from './fix.js';
+import { linkBtn } from './buttons.js';
+import { actsOf } from './drawer.js';
+import { starSign } from './insp-star.js';
+import { landFx, coolFx } from './insp-fx.js';
 import { wayTile } from './tile.js';
-import { partHead } from './heads.js';
 import { pickRow, rowList } from './rows.js';
 
 /** Чего спасбросок или проверка: «Силы», «Ловкости». */
@@ -37,45 +42,73 @@ function diceLine(e) {
   return `${on.join(' + ')}${off.length ? `, не в счёт ${off.join(', ')}` : ''} → ${e.total}`;
 }
 
+/** Звезда в нижнем ряду героя (foot.js heroRow): открывает окно вдохновения. @param {any} ctx */
+export function inspStar(ctx) {
+  const on = !!ctx.hero.state?.insp;
+  const b = btn('insp-star' + (on ? ' is-on' : ''), () => inspSheet(ctx));
+  b.setAttribute('aria-label', `Вдохновение: ${on ? 'есть' : 'нет'}`);
+  b.append(starSign(on));
+  return b;
+}
+
+/** Звезда на открытом листе. */
+const starNow = () => /** @type {HTMLElement | null} */ ([...document.querySelectorAll('.insp-star')].find((x) => x.getClientRects().length) || null);
+
 /**
- * Шторка вдохновения.
- * @param {import('./sheet.js').SheetCtx} ctx @param {string} [note]
+ * Дать или убрать вдохновение: окно закрывается, дальше всё происходит со звездой на листе.
+ * @param {import('./sheet.js').SheetCtx} ctx @param {0|1} n
  */
-export function inspSheet(ctx, note) {
-  const n = ctx.hero.state?.insp || 0;
+function setInsp(ctx, n) {
+  const r = ctx.play({ t: 'insp.set', n });
+  if (r.no) return;
+  if (!n) ctx.ui.insp = false;
+  ctx.drawer.hide();
+  ctx.redraw();
+  const star = starNow();
+  if (star) (n ? landFx : coolFx)(star);
+}
+
+/** Окно вдохновения. @param {import('./sheet.js').SheetCtx} ctx */
+export function inspSheet(ctx) {
+  const has = !!ctx.hero.state?.insp;
   const any = inspReroll(ctx.hero, ctx.rules);
-  stockWindow(ctx, {
-    title: 'Вдохновение', sub: n ? 'сейчас есть' : 'сейчас нет',
-    again: () => inspSheet(ctx),
-    fix: [{ id: 'insp', left: Math.min(n, 1), max: 1, none: 'нет', send: (used) => { if (used) ctx.ui.insp = false; return ctx.play({ t: 'insp.set', n: 1 - used }); } }],
+  const ready = !any && !!ctx.ui.insp;
+  /** @param {string} label @param {() => void} tap */
+  const deed = (label, tap) => useBtn(tap, { label });
+  ctx.drawer.show({
+    title: 'Вдохновение', sub: has ? 'сейчас есть' : 'сейчас нет',
     body: (box) => {
-      if (note) box.append(el('p', 'gr-note', note));
-      say(box, any
-        ? `Даёт мастер за хорошую игру. ${ctx.hero.house?.rules?.insp_any ? 'По правилу вашего мастера: после' : 'После'} любого броска можно перебросить один его кубик. Новое выпавшее берёте обязательно.`
-        : 'Даёт мастер за хорошую игру. Можно бросить с преимуществом одну атаку, проверку или спасбросок: включите «С вдохновением» здесь, потом бросайте.');
-      if (!n) return;
-      if (any) {
-        box.append(partHead('Перебросить кубик'));
-        const log = [...(ctx.hero.log || [])].reverse().filter((e) => e.dice?.length && e.kind !== 'hd' && e.kind !== 'lvhp').slice(0, 6);
-        if (!log.length) box.append(el('p', 'pr-always', 'Бросков пока не было: бросьте, потом возвращайтесь сюда.'));
-        const list = rowList();
-        for (const e of log) {
-          const b = pickRow(rollName(ctx, e), diceLine(e), () => pickDie(ctx, e), { go: true });
-          b.dataset.roll = e.id;
-          list.append(b);
-        }
-        if (log.length) box.append(list);
+      if (!has) {
+        say(box, any
+          ? 'Награда мастера за хорошую игру. С ней после любого броска можно перебросить один его кубик.'
+          : 'Награда мастера за хорошую игру. С ней одну атаку, проверку или спасбросок бросают с преимуществом.');
+        actsOf(box).append(deed('Мастер дал вдохновение', () => setInsp(ctx, 1)));
         return;
       }
-      const on = !!ctx.ui.insp;
-      const t = pickRow('С вдохновением', 'следующая атака, проверка или спасбросок с преимуществом', () => {
-        ctx.ui.insp = !on;
-        inspSheet(ctx);
-      }, { cls: 'gr-rule', side: on ? 'включено' : 'выключено' });
-      setPicked(t, on);
-      const rows = rowList();
-      rows.append(t);
-      box.append(rows);
+      say(box, any ? 'После любого броска можно перебросить один его кубик. Что выпало заново, то и берёте.'
+        : ready ? 'Включено: следующая атака, проверка или спасбросок будет с преимуществом.'
+          : 'Одна атака, проверка или спасбросок с преимуществом. Нажмите и бросайте.');
+      actsOf(box).append(any ? deed('Выбрать бросок', () => pickRoll(ctx))
+        : deed(ready ? 'Пока не тратить' : 'Бросить с вдохновением', () => { ctx.ui.insp = !ready; ctx.drawer.hide(); ctx.redraw(); }),
+      linkBtn('Отдать другому или убрать', () => setInsp(ctx, 0), 'insp-off'));
+    },
+  });
+}
+
+/** Недавние броски: какой перебросить. @param {any} ctx */
+function pickRoll(ctx) {
+  const log = [...(ctx.hero.log || [])].reverse().filter((e) => e.dice?.length && e.kind !== 'hd' && e.kind !== 'lvhp').slice(0, 6);
+  ctx.drawer.push({
+    title: 'Какой бросок', sub: 'переброс за вдохновение',
+    body: (/** @type {HTMLElement} */ box) => {
+      if (!log.length) { say(box, 'Бросков пока не было: бросьте, потом возвращайтесь сюда.'); return; }
+      const list = rowList();
+      for (const e of log) {
+        const b = pickRow(rollName(ctx, e), diceLine(e), () => pickDie(ctx, e), { go: true });
+        b.dataset.roll = e.id;
+        list.append(b);
+      }
+      box.append(list);
     },
   });
 }
@@ -84,9 +117,9 @@ export function inspSheet(ctx, note) {
 function pickDie(ctx, e) {
   const live = e.dice.map((/** @type {any} */ d, /** @type {number} */ i) => ({ d, i })).filter((/** @type {any} */ x) => !x.d.off);
   if (e.nat !== undefined || live.length === 1) return doReroll(ctx, e, e.nat !== undefined ? undefined : live[0].i);
-  ctx.drawer.show({
+  ctx.drawer.push({
     title: 'Какой кубик', sub: rollName(ctx, e),
-    body: (box) => {
+    body: (/** @type {HTMLElement} */ box) => {
       const list = el('div', 'pk-tray');
       for (const { d, i } of live) list.append(wayTile(`к${d.d}: ${d.v}`, 'перебросить этот', () => doReroll(ctx, e, i)));
       box.append(list);
@@ -98,8 +131,10 @@ function pickDie(ctx, e) {
 /** @param {any} ctx @param {any} e @param {number|undefined} die */
 function doReroll(ctx, e, die) {
   const r = ctx.play({ t: 'reroll', roll: e.id, via: 'insp', ...(die !== undefined ? { die } : {}) });
-  if (r.no) return inspSheet(ctx, r.no.n);
-  ctx.redraw();
-  const ne = (ctx.hero.log || []).find((/** @type {any} */ x) => x.id === e.id);
-  inspSheet(ctx, ne ? `${rollName(ctx, ne)}: теперь ${ne.total} (${diceLine(ne)}).` : 'Переброшено.');
+  if (!r.no) ctx.redraw();
+  const ne = (ctx.hero.log || []).find((/** @type {any} */ x) => x.id === e.id) || e;
+  ctx.drawer.show({
+    title: rollName(ctx, ne), sub: r.no ? 'вдохновение осталось' : 'вдохновение потрачено',
+    body: (/** @type {HTMLElement} */ box) => { box.append(el('p', 'gr-note', r.no ? r.no.n : `Теперь ${ne.total} (${diceLine(ne)}).`)); },
+  });
 }

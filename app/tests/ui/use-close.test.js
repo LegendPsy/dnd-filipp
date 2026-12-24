@@ -8,6 +8,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
 import { launch, watchErrors, waitReady } from '../helpers/browser.js';
+import { openRight } from '../helpers/magic.js';
 import { PHONES } from '../helpers/phones.js';
 import { NOTICE } from '../helpers/notice.js';
 import { walk } from '../rules/helpers.js';
@@ -28,9 +29,7 @@ async function sheet(own) {
   const open = async () => {
     await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
     await waitReady(page);
-    await page.locator('.foot-all').click();
-    await page.locator('.mg2-layer.is-open').waitFor();
-    await page.waitForTimeout(350);
+    await openRight(page);
   };
   return { ctx, page, errors, open };
 }

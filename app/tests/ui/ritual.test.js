@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { startServer } from '../helpers/server.js';
 import { launch, watchErrors, waitReady, OUT_DIR } from '../helpers/browser.js';
+import { openRight } from '../helpers/magic.js';
 import { NOTICE } from '../helpers/notice.js';
 import { PHONES } from '../helpers/phones.js';
 import { WIZARD } from '../../stand/sheet/wizard.js';
@@ -34,9 +35,7 @@ async function openBook(hero, spell) {
   const errors = watchErrors(page);
   await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
   await waitReady(page);
-  await page.locator('.foot-all').click();
-  await page.locator('.mg-layer.is-open').waitFor();
-  await page.waitForTimeout(400);
+  await openRight(page);
   const row = page.locator(`.m2-bk[data-spell="${spell}"]`);
   await row.scrollIntoViewIfNeeded();
   if (process.env.SHOTS && !hero.state.turn) await page.screenshot({ path: join(OUT_DIR, `ritual-book.png`) });
