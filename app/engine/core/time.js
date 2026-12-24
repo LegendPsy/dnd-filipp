@@ -6,6 +6,7 @@
 // «прошло время». Эффект с отсчётом кончается, когда время вышло; состояние с длительностью — тоже.
 
 import { actRec, durSecs, durText } from './ctx.js';
+import { chargesOf } from './mods.js';
 import { walkHero, alwaysPrepared } from '../format/hero.js';
 import { Report } from '../format/check.js';
 import { breakConc, endAct, endOn, formOff, healBy, steady, tempBy } from './life.js';
@@ -396,7 +397,7 @@ export function restLong(c, cmd) {
   // заряды вещей: на рассвете по формуле вещи. Вещь без правила возврата (on) отдыхом заряды не получает:
   // одноразовые запасы, возврат «через 24 часа после последнего» или «в узле стихии» лист не считает.
   for (const it of c.h.bag?.items || []) {
-    const ch = c.rules.items.get(it.id)?.magic?.charges;
+    const ch = chargesOf(c.rules.items.get(it.id));
     if (!ch || !it.ch || !ch.on) continue;
     const got = ch.back ? c.dice(String(ch.back), { kind: 'charges', of: it.uid }).total : it.ch;
     const n = Math.min(it.ch, got);

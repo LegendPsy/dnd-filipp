@@ -249,11 +249,13 @@ test('Яд простой (PHB): нанести на оружие — следу
   assert.deepEqual([hit.save.dc, hit.dmg[0].d], [10, '1d4']);
 });
 
-test('Алхимический огонь (PHB): бросок атаки Ловкостью и 1к4 огня', () => {
+test('Алхимический огонь (PHB): бросок атаки Ловкостью, а 1к4 огня — в начале хода цели', () => {
   const p = put(hero(), 'alchemists-fire');
-  const r = run(p.h, { t: 'use', act: 'alchemists-fire-use' }, [15, 3]);
+  const r = run(p.h, { t: 'use', act: 'alchemists-fire-use' }, [15]);
   assert.equal(r.out.attack.total, 15 + 2, 'Ловкость 14: +2');
-  assert.equal(rollOf(r, r.out.use.rolls[1]).total, 3);
+  assert.equal(r.out.use.rolls.length, 1, 'сам бросок урона не наносит');
+  const burn = run(r.hero, { t: 'use', act: 'alchemists-fire-burn' }, [3]);
+  assert.equal(rollOf(burn, burn.out.use.rolls[0]).total, 3);
   assert.equal(r.hero.bag.items.length, 0);
 });
 

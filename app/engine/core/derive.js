@@ -20,7 +20,7 @@ import { otherRec, onMeEff } from './onme.js';
 import { bodyOf, castBody, bodySpell, bodyAct, bodyFeat, bodyMods, bodyShows, lookOf } from './forms.js';
 import { usesOf } from './ready.js';
 import { giftRec } from './gifts.js';
-import { ModBag, toEntry, splitIf, makeSubst, valueOf, parseToken, fitsRoll } from './mods.js';
+import { ModBag, chargesOf, toEntry, splitIf, makeSubst, valueOf, parseToken, fitsRoll } from './mods.js';
 
 /** @typedef {import('./mods.js').Entry} Entry */
 /** @typedef {import('./mods.js').Owner} Owner */
@@ -451,7 +451,7 @@ export function derive(hero, rulesIn, opt = {}) {
     // сколько зарядов осталось у вещи, которой принадлежит кнопка (взрыв посоха силы: 8 × заряды)
     if (name === 'charges' && ow.uid) {
       const it = hero.bag?.items?.find((/** @type {any} */ x) => x.uid === ow.uid);
-      const max = it && rules.items.get(it.id)?.magic?.charges?.max;
+      const max = it && chargesOf(rules.items.get(it.id))?.max;
       return typeof max === 'number' ? Math.max(0, max - (it.ch || 0)) : undefined;
     }
     if (name === 'hp.max') return hpMaxNow;
@@ -1084,7 +1084,7 @@ export function derive(hero, rulesIn, opt = {}) {
   /** Заряды вещей: по uid. @type {Record<string, any>} */
   const charges = {};
   for (const x of items) {
-    const ch = x.rec?.magic?.charges;
+    const ch = chargesOf(x.rec);
     if (!ch) continue;
     const max = calc(ch.max, { kind: 'item', id: x.rec.id }) ?? 0;
     charges[x.it.uid] = { uid: x.it.uid, id: x.rec.id, max, used: x.it.ch ?? 0, left: Math.max(0, max - (x.it.ch ?? 0)), back: ch.back, on: ch.on };
@@ -1247,7 +1247,8 @@ export function derive(hero, rulesIn, opt = {}) {
     attacks.push({
       with: x.it.id ?? x.it.base ?? x.it.uid, ...(baseOf(x) !== undefined ? { base: baseOf(x) } : {}), uid: x.it.uid, n: x.rec?.n ?? x.it.name, kind: 'weapon', range,
       hit: abv + (prof ? pb : 0) + atkBonus,
-      dmg: diceText({ dice: die.dice, k: die.k + abDmg + dmgBonus }),
+      // оружие без урона (сеть) не бьёт и прибавкой
+      dmg: wp.d === '0' ? '0' : diceText({ dice: die.dice, k: die.k + abDmg + dmgBonus }),
       t: wt, ab, prof, eq: x.it.eq, hand, props: [...props],
       // подготовлено к бою (в руках или отмечено на «Экипировке»): такое оружие «Бой» показывает и берёт в руку само
       ...(x.it.eq || x.it.rdy || (oldReady && x.it.rdy === undefined) ? { ready: true } : {}),

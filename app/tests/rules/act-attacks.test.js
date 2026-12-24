@@ -113,6 +113,13 @@ const BOOK = {
   'teeth-of-dahlver-nar-t11': { row: 'melee-weapon', cost: 'action', props: ['finesse'] }, 'warriors-passkey-sword': { row: 'melee-weapon', cost: 'action', props: ['versatile'] },
   'two-birds-sling-k1': { grant: 'with:two-birds-sling', n: 1 }, 'verminshroud-exalted-k1': { grant: 'unarmed', n: 1 },
   'card-sharps-deck-k1': { item: true }, 'powered-armor-k3': { item: true },
+  // обычное снаряжение (сверка 2в): второй клинок и праща хупака тем, что в руках; когти вживлены, ими владеют; факел и бочонок без мастерства
+  'double-bladed-scimitar-v1': { row: 'melee-weapon', cost: 'bonus' }, 'hoopak-v1': { row: 'ranged-weapon', cost: 'action' },
+  ...Object.fromEntries(['small', 'medium', 'large', 'huge'].map((s) => [`flensing-claws-${s}-v1`, { row: 'melee-weapon', cost: 'action' }])),
+  'torch-v1': { item: true }, 'keg-of-alchemists-fire-v1': { item: true },
+  // вещи приключений (сверка 2в): брошенный топор, удар бонусным действием тем же трезубцем, когти; остальное со своей прибавкой
+  'canian-fork-v1': { grant: 'with:canian-fork', n: 1 }, 'claws-of-the-umber-hulk-v1': { row: 'melee-weapon', cost: 'action' },
+  ...Object.fromEntries(['azuredge-p1', 'dodecahedron-of-doom-grasp', 'dodecahedron-of-doom-ray', 'wand-of-winter-v1', 'wyrmskull-throne-bite', 'wyrmskull-throne-claw'].map((id) => [id, { item: true }])),
   'tentacle-rod-b1': { item: true }, 'wand-of-viscid-globs-p1': { item: true }, 'magic-stone-throw': { item: true },
 };
 

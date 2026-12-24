@@ -83,7 +83,7 @@
 {"k":"race:satyr","b":"mot","p":24,"alt":["mpmm"],"w":["кости 1d4 только словами","кости 1d8 только словами"]}
 {"k":"race:verdan","b":"ai","p":72,"s":["размер: у нас small, в книге "]}
 {"k":"race:gith","b":"mtf","p":96}
-{"k":"race:gith/githyanki","b":"mtf","p":96,"w":["состояние invisible только словами"]}
+{"k":"race:gith/githyanki","b":"mtf","p":96,"s":["кости 1d3 есть в описании, в книге нет"],"w":["состояние invisible только словами"]}
 {"k":"race:gith/githzerai","b":"mtf","p":96,"w":["состояние invisible только словами"]}
 {"k":"race:grung","b":"toa","p":4,"w":["кости 2d4 только словами","состояние exhaustion только словами","спасбросок con не в данных"]}
 {"k":"race:locathah","b":"lr","p":24,"w":["состояние poisoned только словами"]}

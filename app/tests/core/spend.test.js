@@ -52,7 +52,7 @@ const last = (r) => r.hero.log.at(-1);
 const BY_CHOICE = {
   gifts: ['bardic-inspiration', 'combat-inspiration', 'cutting-words', 'emboldening-bond', 'flash-of-genius', 'war-gods-blessing'],
   spells: ['guidance', 'resistance'],
-  acts: ['potion-of-advantage-use', 'gloves-of-soul-catching-a1'],
+  acts: ['potion-of-advantage-use', 'gloves-of-soul-catching-v1'],
 };
 // А эти по книге срабатывают сами на ближайшем броске — их не трогаем (Тревожные слова: «следующий спасбросок»,
 // Серебряные колкости: «следующая атака, проверка или спасбросок», Помощь: «следующая проверка или первая атака»)

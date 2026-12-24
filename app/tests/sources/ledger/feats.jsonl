@@ -33,7 +33,7 @@
 {"k":"feat:sentinel","b":"phb","p":169,"s":["преимущество или помеха из книги нигде"]}
 {"k":"feat:sharpshooter","b":"phb","p":170}
 {"k":"feat:shield-master","b":"phb","p":170,"w":["состояние incapacitated только словами"]}
-{"k":"feat:skilled","b":"phb","p":170}
+{"k":"feat:skilled","b":"phb","p":170,"s":["кости 1d3 есть в описании, в книге нет"]}
 {"k":"feat:skulker","b":"phb","p":170}
 {"k":"feat:spell-sniper","b":"phb","p":170,"s":["кости 1d8 есть в описании, в книге нет","кости 1d6 есть в описании, в книге нет"]}
 {"k":"feat:tavern-brawler","b":"phb","p":170,"w":["кости 1d4 только словами"]}
