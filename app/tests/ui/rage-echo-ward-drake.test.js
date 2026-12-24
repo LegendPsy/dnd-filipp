@@ -189,6 +189,7 @@ test('Дрейк: призыв на вкладке, имя, шторки «Вы 
   await s.tap('[data-tab="fight"]');
   await s.tap('.foot-all');
   assert.equal(await s.vis('.drake-whose .is-on').innerText(), 'Вы');
+  assert.match(await s.vis(`.mg2 ${act('drake-companion')}`).innerText(), /сущность на выбор/, 'вид решает уровень, а не игрок');
   await s.tap('.drake-whose .mode-sw-b[data-mode="pet"]');
   assert.ok(await s.shown('.mg2 [data-tile="sum"]') >= 1, 'дела дрейка');
   await s.narrow();

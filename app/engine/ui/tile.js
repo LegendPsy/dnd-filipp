@@ -33,7 +33,7 @@ import { VESSEL } from '../core/vessel.js';
 import { powerTile } from './power.js';
 import { soulTile } from './souls.js';
 import { astralTile } from './astral.js';
-import { isDrake } from '../core/drake.js';
+import { DRAKE, isDrake } from '../core/drake.js';
 
 /** Цена хода словами (знак рядом с названием). @type {Record<string,string>} */
 export const COST_WORDS = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция', free: 'без траты действия' };
@@ -193,7 +193,7 @@ export function actHint(ctx, a) {
 export function whoComes(ctx, sum) {
   const list = sum?.creature ? [].concat(sum.creature) : sum?.by ? sum.by.flatMap((/** @type {any} */ r) => [].concat(r.creature)) : [];
   // вид дрейка решает уровень, игрок выбирает только сущность
-  if (list.length && list.every((/** @type {string} */ c) => isDrake({ id: c }))) return 'сущность на выбор';
+  if (list.length && list.every((/** @type {string} */ c) => isDrake({ via: DRAKE, id: c }))) return 'сущность на выбор';
   if (list.length === 1) return (ctx.rules?.creatures?.get?.(list[0])?.n || '').toLowerCase();
   if (list.length > 1) return `на выбор из ${list.length}`;
   const types = sum?.from?.type ? [].concat(sum.from.type) : [];
