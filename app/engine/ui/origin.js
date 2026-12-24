@@ -100,6 +100,17 @@ export function subRaceName(R, id) {
   return (get(R?.races, r)?.subs || []).find((/** @type {any} */ x) => x.id === s)?.n;
 }
 
+/**
+ * Раса героя одним именем: разновидность, если она есть («Лесной эльф»), без уточнения в скобках («Тифлинг (Книга игрока)»
+ * → «Тифлинг»). Одна на «Отыгрыш» и «Путь героя». @param {any} R @param {any} build @returns {Required<Step> | null}
+ */
+export function raceOf(R, build) {
+  const race = get(R?.races, build?.race);
+  if (!race) return null;
+  const sub = build.sub ? subRaceName(R, `${race.id}/${build.sub}`) : undefined;
+  return { n: (sub || race.n).replace(/\s*\([^)]*\)$/, ''), ref: `race:${race.id}${sub ? '/' + build.sub : ''}` };
+}
+
 /** На каком уровне класса или подкласса даётся умение (по таблице). @param {any} src @param {string} id */
 function lvlIn(src, id) {
   let best = 0;

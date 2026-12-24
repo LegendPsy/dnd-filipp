@@ -38,6 +38,7 @@ import { magicOf, featSheet } from '../magic.js';
 import { featSrc, fitCells } from '../magic2.js';
 import { tileOf, tileEl } from '../tile.js';
 import { markPlace } from '../place.js';
+import { raceOf } from '../origin.js';
 
 /** @typedef {{id: string, cat: string, n: string, t: string, old?: boolean}} Note */
 
@@ -91,9 +92,6 @@ export function mountTalk2(pane, ctx) {
 
 // ——— кто я ———
 
-/** Имя без уточнения в скобках: «Тифлинг (Книга игрока)» → «Тифлинг». @param {string} n */
-const bare = (n) => n.replace(/\s*\([^)]*\)$/, '');
-
 /**
  * Рассказ и слова игрока: абзацы как есть, без разметки игровых слов («полагаться на себя» — не дальность «на себя»).
  * @param {HTMLElement} box @param {string} text
@@ -117,7 +115,7 @@ function whoStrip(ctx) {
   const parts = [];
   /** @param {any} t */
   const textOf = (t) => t?.f || t?.s || '';
-  if (race) parts.push({ k: 'race', n: bare(sub?.n || race.n), texts: [textOf(raceTexts[b.race]), sub ? textOf(raceTexts[`${b.race}/${b.sub}`]) : ''] });
+  if (race) parts.push({ k: 'race', n: raceOf(ctx.rules, b)?.n || race.n, texts: [textOf(raceTexts[b.race]), sub ? textOf(raceTexts[`${b.race}/${b.sub}`]) : ''] });
   if (bg) parts.push({ k: 'bg', n: bg.n, texts: [textOf(backgroundTexts[b.bg])] });
   if (al && ALIGN_WHY[al]) parts.push({ k: 'align', n: ALIGNMENTS[al], texts: [`${ALIGN_WHY[al]}\nМировоззрение подсказывает, как герой обычно поступает. Это не запрет: можно сыграть иначе, если есть причина.`] });
   if (!parts.length) return null;

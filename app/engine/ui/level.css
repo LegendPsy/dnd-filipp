@@ -14,19 +14,13 @@
 .is-won .lv-m-g { opacity: 1; }
 .is-won .lv-m-n { fill: #3a2410; }
 
-/* знак на портрете: у нижнего края посередине, между «Назад» и щитом. Зона пальца 44 на 44 книзу сужается, как сам ромб:
-   прямоугольная отнимала бы у «Назад» и у щита их 44 точки. Весь видимый знак лежит в своей зоне */
+/* знак в шапке «Персонажа»: первым в строке под хитами, сразу за ним «14 уровень». Зона пальца — вся высота строки (44 точки:
+   знак 40 и 4 сверху; больше нельзя, шапка со знаком и без него должна быть одной высоты) */
 .hero-top .lv-plus {
-  appearance: none; position: absolute; z-index: 3; left: calc(50% - 26px); bottom: 0; width: 44px; height: 44px; min-width: 0; min-height: 0; margin: 0; padding: 3px 2px 0;
-  border: 0; border-radius: 12px; background: none; box-shadow: none; pointer-events: none;
+  appearance: none; flex: none; display: grid; place-items: center; width: 48px; min-width: 0; min-height: 44px; margin: 0 4px 0 0; padding: 4px 0 0;
+  border: 0; border-radius: 12px; background: none; box-shadow: none;
 }
-.hero-top .lv-plus::before { content: ''; position: absolute; inset: 0; clip-path: polygon(0 0, 100% 0, 100% 45%, 56% 100%, 44% 100%, 0 45%); pointer-events: auto; }
 .hero-top .lv-plus .lv-m { filter: drop-shadow(0 1.5px 2px rgba(0, 0, 0, .65)); }
-/* узкий телефон: портрет меньше, поэтому и знак чуть меньше — иначе троим не хватает места под палец */
-@media (max-width: 345px) {
-  .hero-top .lv-plus .lv-m { width: 34px; height: 34px; margin: 0 auto; }
-  .hero-top .lv-plus::before { inset: -5px 0 4px; clip-path: polygon(0 0, 100% 0, 100% 18px, 54% 100%, 46% 100%, 0 18px); }
-}
 
 /* ── ОКНО ── */
 .lv-layer { position: absolute; inset: 0; z-index: 19; overflow: hidden; }

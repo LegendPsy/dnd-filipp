@@ -88,9 +88,12 @@ for (const phone of PHONES) {
     const bad = await walk(page, `create-${phone.file}`);
     assert.deepEqual(bad, []);
     assert.equal(await page.locator('.who-name').textContent(), 'Мирра');
-    assert.match(await page.locator('.who-sub').textContent() || '', /Эльф/);
-    assert.match(await page.locator('.who-sub').textContent() || '', /Чародей/);
+    assert.equal((await page.locator('.who-sub').innerText()).trim(), '1 уровень');
     await page.screenshot({ path: join(OUT_DIR, `create-${phone.file}-sheet.png`) });
+    // раса и класс — за именем героя, в «Пути героя»
+    await page.locator('.hero-top .who-name').click();
+    await page.locator('.drawer-title', { hasText: 'Путь героя' }).waitFor();
+    assert.match(await page.locator('.drawer .pk-rows').first().innerText(), /эльф[\s\S]*Раса[\s\S]*Чародей/i);
     assert.deepEqual(errors, []);
     await ctx.close();
   });

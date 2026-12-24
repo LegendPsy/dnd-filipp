@@ -1,11 +1,12 @@
-// Новый уровень (engine/ui/level.js): плюс на портрете «Персонажа» и окно, которое он раскрывает.
-//  1. Знак: только на «Персонаже», на портрете, под палец, далеко от сердца; на 20 уровне, в облике зверя и на других вкладках его нет.
+// Новый уровень (engine/ui/level.js): плюс в шапке «Персонажа» и окно, которое он раскрывает.
+//  1. Знак: только на «Персонаже», под полосой хитов перед «5 уровень», под палец, далеко от сердца; на 20 уровне, в облике зверя и на
+//     других вкладках его нет. Расы и класса в шапке нет нигде.
 //  2. Чародей 5 → 6: хиты, заклинание в гнездо, итог «было → стало», «Взять»; лист вырос, плюс готов к следующему.
 //  3. Закрыл посередине, перезагрузил приложение — выборы на месте; «Назад» после взятия тоже их не теряет.
 //  4. Замена по желанию, черта (и при характеристике 20), второй класс, число с настоящей кости, кубик в окне бросков.
 //  5. Лишнее не влезает: гнёзда говорят, что сделать. Выбирать не из чего — кнопка ведёт туда, где это поправить.
-//  6. Движение: плитка летит в гнездо такой же, какой лежала; после взятия на экране не остаётся ничего лишнего; просят без
-//     движения — уровень берётся сразу.
+//  6. Движение: плитка летит в гнездо такой же, какой лежала; после взятия на экране не остаётся ничего лишнего, и там, где знака в
+//     шапке нет; просят без движения — уровень берётся сразу.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
@@ -51,17 +52,21 @@ const heroNow = (page) => page.evaluate(() => /** @type {any} */ (globalThis).AP
 /** @param {import('playwright').Page} page */
 const go = (page) => page.locator('.lv-dock .lv-go').click();
 
-test('знак: на портрете «Персонажа», под палец, не у сердца; на других вкладках и на 20 уровне его нет', async () => {
+test('знак: в шапке «Персонажа» перед «5 уровень», под палец, не у сердца; на других вкладках и на 20 уровне его нет', async () => {
   const { ctx, page, errors } = await stand(null);
   const plus = page.locator('.lv-plus');
   assert.equal(await plus.count(), 1);
   assert.match(await plus.getAttribute('aria-label') || '', /Взять 6 уровень/);
   const at = await page.evaluate(() => {
     const r = (/** @type {string} */ s) => /** @type {Element} */ (document.querySelector(s)).getBoundingClientRect().toJSON();
-    return { plus: r('.lv-plus'), pic: r('.hero-top .ch-pic'), heart: r('.hero-top .hp-seal') };
+    return { plus: r('.lv-plus'), bar: r('.hero-top .hp-bar'), lvl: r('.hero-top .who-lvl'), heart: r('.hero-top .hp-seal') };
   });
   assert.ok(at.plus.width >= 44 && at.plus.height >= 44, 'под палец');
-  assert.ok(at.plus.left >= at.pic.left - 1 && at.plus.right <= at.pic.right + 1, 'стоит на портрете');
+  // место обвёл Алексей (2026-12-24): под полосой хитов, у её левого края, сразу за знаком уровень словами
+  assert.ok(at.plus.top >= at.bar.bottom - 1 && Math.abs(at.plus.left - at.bar.left) <= 8, 'под полосой хитов, у левого края');
+  assert.ok(at.lvl.left >= at.plus.right && at.lvl.left - at.plus.right <= 12, '«5 уровень» сразу за знаком');
+  const line = async () => (await page.locator('.hero-top .ch-low').innerText()).replace(/\s+/g, ' ').trim();
+  assert.equal(await line(), '5 уровень', 'раса, класс и подкласс живут в «Пути героя», а не в шапке');
   const gap = Math.hypot(at.plus.x + 22 - (at.heart.x + at.heart.width / 2), at.plus.y + 22 - (at.heart.y + at.heart.height / 2));
   assert.ok(gap > 120, `до сердца ${Math.round(gap)} точек: рядом плюс читался бы как лечение`);
   // знак уровня, а не медицинский крест: камень-ромб и стрелка вверх
@@ -69,6 +74,7 @@ test('знак: на портрете «Персонажа», под палец,
   for (const id of ['fight', 'gear']) {
     await openTab(page, id);
     assert.equal(await page.locator('.lv-plus').count(), 0, `на вкладке «${id}» знака нет`);
+    assert.equal(await line(), '5 уровень', `${id}: шапка та же`);
   }
   assert.deepEqual(errors, []);
   await ctx.close();
@@ -76,7 +82,7 @@ test('знак: на портрете «Персонажа», под палец,
   const wolf = apply(heroAt('druid', 'circle-of-the-moon', 4), { t: 'form.enter', creature: 'wolf', via: 'wild-shape-bonus' }, bundle);
   assert.equal(wolf.hero?.state?.form?.id, 'wolf');
   const beast = await stand(wolf.hero);
-  assert.equal(await beast.page.locator('.lv-plus').count(), 0, 'в облике на портрете зверь: знака уровня на нём нет');
+  assert.equal(await beast.page.locator('.lv-plus').count(), 0, 'в облике в шапке зверь: знака уровня у него нет');
   await beast.page.locator('.hero-top .who-name').click();
   await beast.page.locator('.fm-then').waitFor(); // имя зверя рассказывает о звере; уровень берёт герой, когда вернётся в своё тело
   assert.equal(await beast.page.locator('.pt-acts .lv-go').count(), 0, 'в окне облика уровень не берут');
@@ -318,6 +324,20 @@ test('второй класс: сначала «Чей уровень?», чег
   assert.equal(e.cls, 'warlock');
   assert.equal(e.hp, 7);
   assert.equal(e.sub, 'fiend');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('уровень взят с «Боя», знака в шапке нет: ромб ложится на число и уходит, лишнего не остаётся', async () => {
+  const { ctx, page, errors } = await stand(heroAt('fighter', 'champion', 5), { calm: false });
+  await openTab(page, 'fight');
+  await page.locator('.hero-top .ch-subb').click();
+  await page.locator('.pt-acts .lv-go').click();
+  await page.locator('.lv-layer.is-open .lv-page').waitFor();
+  assert.equal((await walkLevel(page)).no, '');
+  await page.waitForFunction(() => /^6 уровень/.test(/** @type {HTMLElement} */ (document.querySelector('.hero-top .ch-sub')).innerText));
+  await page.waitForFunction(() => !document.querySelector('.lv-fly, .lv-rim, .lv-splash, .lv-bead, .lv-face'));
+  assert.equal(await page.locator('.hero-top .who-lvl').evaluate((e) => getComputedStyle(e).visibility), 'visible');
   assert.deepEqual(errors, []);
   await ctx.close();
 });

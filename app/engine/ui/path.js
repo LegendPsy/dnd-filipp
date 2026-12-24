@@ -1,7 +1,9 @@
 // ПУТЬ ГЕРОЯ: карточка по нажатию на имя героя. Весь рост одной лестницей: сверху нынешний уровень, под ним прожитые.
 //
 // ЗАМЫСЕЛ (Алексей 2026-12-23: «разработать систему повышения уровня… она должна быть идеальной»)
-//  • ЛЕСТНИЦА. Те же ромбы, что на портрете и в окне уровня (level-sign.js), на одном золотом желобке. У каждой ступени
+//  • КТО ГЕРОЙ. Сверху раса, класс и подкласс: в шапке их больше нет (Алексей 2026-12-24 вычеркнул), там только имя и
+//    уровень, а нажатие на них открывает эту карточку.
+//  • ЛЕСТНИЦА. Те же ромбы, что в шапке и в окне уровня (level-sign.js), на одном золотом желобке. У каждой ступени
 //    видно, что она дала и что вы тогда выбрали; нажатие открывает её целиком.
 //  • ДАЛЬШЕ И НАЗАД рядом внизу: «Взять 6 уровень» открывает окно уровня (level.js), «Отменить 5 уровень» возвращает
 //    на ступень ниже. Отменённое не пропадает: окно уровня откроется с прежними выборами, их можно поправить.
@@ -16,6 +18,7 @@ import { el, btn } from './tabs/parts.js';
 import { pickRow, pickHead, setPicked, settle, tray } from './picks.js';
 import { tileOf, tileEl } from './tile.js';
 import { descSheet, hasDesc } from './desc.js';
+import { raceOf } from './origin.js';
 import { deedBtn, softBtn, riskBtn } from './kit.js';
 import { medal, takeWords } from './level-sign.js';
 import { featRef, stepWords, optionRef } from './level-words.js';
@@ -88,6 +91,8 @@ export function pathSheet(ctx, note, o = {}) {
     body: (/** @type {HTMLElement} */ box) => {
       if (note) { const p = el('p', 'pt-note', note); p.setAttribute('role', 'status'); box.append(p); }
       const who = el('div', 'pk-rows');
+      const race = raceOf(ctx.rules, ctx.hero.build);
+      if (race) who.append(pickRow(race.n, '', () => descSheet(ctx, race.ref), { side: 'Раса ›' }));
       for (const [cls, k] of Object.entries(s.levels || {})) {
         const c = ctx.rules.classes.get(cls), sub = ctx.rules.subclasses.get(s.subs?.[cls]);
         who.append(pickRow(c?.n || cls, '', () => descSheet(ctx, 'cls:' + cls), { side: `${k} уровень ›` }));

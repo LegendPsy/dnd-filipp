@@ -19,7 +19,7 @@ export const levelAt = (page) => page.evaluate(() => {
 /** Плитки списка меряют себя после кадра: подождать, пока лист уложится. @param {import('playwright').Page} page */
 const settled = (page) => page.evaluate(() => new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 30))); }));
 
-/** Открыть окно плюсом на портрете. @param {import('playwright').Page} page */
+/** Открыть окно плюсом в шапке «Персонажа». @param {import('playwright').Page} page */
 export async function openLevel(page) {
   await page.locator('.lv-plus').click();
   await page.locator('.lv-layer.is-open .lv-page').waitFor();

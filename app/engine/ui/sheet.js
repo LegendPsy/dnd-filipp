@@ -68,7 +68,7 @@ import { mountBar2, flipBody, flipRev } from './tabbar2.js';
  * @property {any} lastCmd    последний шаг, который можно отменить (null — неизвестен или отменять нечего)
  * @property {boolean} canUndo
  * @property {(o?: {now?: boolean}) => void} grow  «Путь героя» (нажатие на имя); now — сразу на месте, без выезда
- * @property {(from?: HTMLElement | null) => void} level  окно нового уровня (плюс на портрете); from — знак, из которого оно раскроется
+ * @property {(from?: HTMLElement | null) => void} level  окно нового уровня (плюс в шапке «Персонажа»); from — знак, из которого оно раскроется
  * @property {() => boolean} levelBegun  новый уровень начат и не закончен
  * @property {(entry: any) => void} levelKeep  отменённый уровень становится начатым: его выборы не теряются
  * @property {() => void} home           выйти в начальное меню (шторка «Настройки»)

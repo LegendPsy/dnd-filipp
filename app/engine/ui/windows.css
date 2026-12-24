@@ -48,7 +48,7 @@
 .hero-top .ch-name, .hero-top .ch-sub { width: max-content; max-width: none; }
 .ch-sub { font: 400 max(11px, calc(clamp(9.5px, 2.8vw, 11.5px) * var(--who-fit, 1)))/1.2 var(--f-text); margin-top: 1px; white-space: nowrap; }
 /* хиты (Алексей 2026-12-13, вариант А и правка): тонкая полоса, крупное сердце справа и выше — рядом с именем;
-   правый край полосы спрятан под серединой сердца. Имя между портретом и сердцем, строка героя мелко под полосой. */
+   правый край полосы спрятан под серединой сердца. Имя между портретом и сердцем, под полосой уровень. */
 .hero-top { --heart: clamp(56px, 17vw, 68px); }
 .hero-top .ch-right { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; gap: 0; }
 .hero-top .ch-who { padding-right: calc(var(--heart) + 4px); }
@@ -63,7 +63,7 @@
 .hero-top .vit-hp .tile-v small { font: 500 12px/1 var(--f-num); }
 .hero-top .vit-hp .hp-hint { display: block; margin-top: 3px; padding-right: var(--heart); font: 500 11px/1 var(--f-text); color: var(--c-ink-soft); text-align: left; white-space: nowrap; }
 .hero-top .vit-hp.is-zero .hp-hint { display: flex; align-items: center; gap: 4px; }
-.hero-top .ch-subb { appearance: none; border: 0; background: none !important; box-shadow: none !important; padding: 0; min-height: 0; text-align: left; overflow: hidden; margin-top: calc(var(--heart) * -.24); }
+.hero-top .ch-subb { appearance: none; border: 0; background: none !important; box-shadow: none !important; padding: 0; min-height: 0; text-align: left; overflow: hidden; }
 .hero-top .ch-subb .ch-sub { font-size: max(11px, calc(clamp(9.5px, 2.8vw, 11.5px) * var(--sub-fit, 1))); width: max-content; padding-right: calc(var(--heart) * .55); }
 /* три плитки: значок гравюрой, подпись, число */
 .char > .vit { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; min-height: 0; }
@@ -457,7 +457,7 @@
 .fight .ft-coinrow { flex: none; display: flex; flex-direction: column; gap: 2px; }
 .fight .ft-coinrow .ft-coins { width: min(100%, 300px); margin: 0 auto; }
 /* шапка призванного в его шторке: знак существа со щитом и хиты сердцем, без имени (оно заголовком шторки) */
-/* щит КД не наезжает на полосу хитов и строку героя */
+/* щит КД не наезжает на полосу хитов и строку под ней */
 .hero-top .ch-pic .vit-ac { right: -5px; }
 .hero-top .ch-right { padding-left: 4px; }
 @media (max-height: 760px) { .hero-top .ch-pic { min-height: 76px; } }
@@ -667,7 +667,7 @@
 /* «Персонаж» на низких телефонах не вмещает 44-точечные строки: плитки не сжимаются в ноль (было flex-shrink 1), лист листается вверх-вниз */
 .char > .vit { flex: none; }
 .sheet-pane:has(> .char) { overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; }
-/* строка героя может занять две строки вместо обрезания (шрифт не мельче 11) */
+/* строка под полосой может занять две строки вместо обрезания (шрифт не мельче 11) */
 .hero-top .ch-subb .ch-sub { white-space: normal; width: auto; max-width: 100%; text-align: left; line-height: 1.2; }
 /* ── Под палец (отчёт проверки 2026-12-18, шаг 5): нажимаемое не меньше 44 точек, текст не мельче 11 (проверка tests/ui/touch.test.js).
    Что крупное по виду, растёт само (min-height); что мелкое по виду (значки, «?», «i»), получает невидимую зону ::after вокруг себя —
@@ -676,8 +676,13 @@
 
 .sheet .tk-slots { align-items: center; align-content: center; }
 .hero-top .ch-who { min-height: 44px; display: flex; align-items: center; position: relative; z-index: 1; margin-top: -10px; margin-bottom: -12px; } /* нижние 8 точек зоны над пустым верхом плашки хитов */
-/* строка героя: 44 точек высотой, наползает на пустой низ кнопки хитов (под ним место для сердца), вид тот же */
-.hero-top .ch-subb { position: relative; z-index: 1; min-height: 44px; margin-top: calc(var(--heart) * -.3); display: flex; align-items: center; }
+/* строка под хитами: 44 точек высотой, наползает на пустой низ кнопки хитов (под ним место для сердца). Слева знак нового
+   уровня («Персонаж», level.css), за ним слова; всё нажимаемое — в полную высоту строки */
+.hero-top .ch-low { position: relative; z-index: 1; display: flex; align-items: stretch; min-width: 0; min-height: 44px; margin-top: calc(var(--heart) * -.3); }
+.hero-top .ch-subb { flex: 1 1 0; min-width: 0; min-height: 44px; display: flex; align-items: center; }
+/* «14 уровень»: число крупно, как хиты на полосе; стоит посередине между полосой и первыми плитками, на одной линии со знаком */
+.hero-top .who-lvl { display: block; padding-top: 9px; font: 500 clamp(12.5px, 3.6vw, 14px)/1.2 var(--f-text); }
+.hero-top .who-lvl b { font: 700 clamp(16px, 4.6vw, 18px)/1 var(--f-num); }
 .fight .ft-gem.ft-fcoin { left: -9px; top: -11px; width: 24px; } /* на углу рамки: между монетой и углом первой плитки 2 точки, зона нажатия не вылезает за лист */
 .sheet .ft-cls-res > .ft-cls-pool, .sheet .ft-cls-pool { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
 .sheet :is(.ft-ic, .ft-fcoin, .mg-gear, .vit-ac)::after {
@@ -847,15 +852,15 @@
 /* шапка по описанию (tabs/top.js sheetTop): звериное сердце, место малого знака и строка «ранить нельзя» */
 .hp-seal.is-beast { display: grid; place-items: center; }
 .hp-seal.is-beast svg { width: 42%; height: 42%; margin-top: -6%; color: #6d2f34; }
-.hero-top.no-hp .ch-subb { margin-top: 0; min-height: 0; }
+.hero-top.no-hp .ch-low, .hero-top.no-hp .ch-subb { margin-top: 0; min-height: 0; }
 .hero-top .hp-none { margin: 4px 0 6px; padding: 0; font: 400 12.5px/1.25 var(--f-text); color: var(--c-ink-soft); }
 .hero-top .ch-right { position: relative; }
 .hero-top .top-mark { position: absolute; right: 0; bottom: 0; min-width: 44px; min-height: 44px; z-index: 2; }
 
 /* ── Облик на листе (form.js): знак «снять» под сердцем, окно последствий, вещи, слитые с телом ── */
-.hero-top.has-mark .ch-subb { padding-right: 54px; }
-/* шапка своего тела: строки «свои хиты» нет, и знак встал бы на сердце — место под ним оставляет строка героя */
-.hero-top.has-mark:not(.is-form) .ch-subb { min-height: 56px; align-content: end; }
+.hero-top.has-mark .ch-low { padding-right: 54px; }
+/* шапка своего тела: строки «свои хиты» нет, и знак встал бы на сердце — место под ним оставляет строка уровня */
+.hero-top.has-mark:not(.is-form) .ch-low { min-height: 56px; }
 .fm-off { appearance: none; box-sizing: border-box; width: 48px; height: 46px; padding: 3px 0 4px; display: grid; justify-items: center; align-content: center; gap: 1px;
   border: 1px solid var(--c-line, rgba(239, 231, 216, .28)); border-radius: 10px; background: rgba(255, 255, 255, .05); color: var(--c-accent); font: inherit; }
 .fm-off-i { display: block; width: 24px; height: 24px; }

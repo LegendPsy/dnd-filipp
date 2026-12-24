@@ -1,6 +1,6 @@
 // Шапка листа (Алексей 2026-12-13): одинаковая наверху каждой вкладки — «Персонаж», «Отыгрыш», «Бой», «Предметы»,
 // «Экипировка», «Партия»; на «Призванных» та же деталь показывает само существо (Алексей 2026-12-23). Портрет с кнопками по углам (шестерёнка «Настройки» слева сверху, «?» справа
-// сверху, отмена слева снизу, щит класса доспеха справа снизу — Алексей 2026-12-14), имя со строкой «уровень · раса · класс» и хиты одной большой кнопкой: крупное сердце и полоса,
+// сверху, отмена слева снизу, щит класса доспеха справа снизу — Алексей 2026-12-14), имя, под хитами «14 уровень» (на «Персонаже» перед ним знак нового уровня, место выбрал Алексей 2026-12-24) и хиты одной большой кнопкой: крупное сердце и полоса,
 // нажатие на сердце или полосу открывает «Ранили · Вылечили · Временные». Шапка одна и та же на всех вкладках
 // (вкладка даёт только свою справку «?»); своё вкладка рисует ниже. В облике зверя на месте портрета зверь, хиты и класс доспеха его,
 // свой портрет маленьким медальоном рядом со своими хитами под полосой (угол портрета занят «?»).
@@ -38,7 +38,7 @@ export function acWhy(s) {
  * @property {TopHp | null} [hp] хиты; null — ранить нельзя, вместо полосы строка noHp
  * @property {string} [noHp]
  * @property {() => void} help справка «?»
- * @property {HTMLElement | null} [plus] знак нового уровня на нижнем крае портрета (Алексей 2026-12-23: «размести её в окне персонаж»)
+ * @property {HTMLElement | null} [plus] знак нового уровня: в начале строки под хитами (место обвёл Алексей 2026-12-24)
  * @property {HTMLElement | null} [mark] малый знак рядом с именем (снять облик): место от 44 точек, рисует хозяин описания
  */
 /**
@@ -62,7 +62,6 @@ export function sheetTop(ctx, v) {
   gear.append(gearIcon());
   if (v.ac !== null && v.ac !== undefined) pic.append(acTile(v.ac, v.onAc || (() => {})));
   pic.append(undoBtn(ctx), help, gear);
-  if (v.plus) pic.append(v.plus);
 
   const right = el('div', 'ch-right');
   // имя нажимается, только когда ему есть что открыть
@@ -73,14 +72,18 @@ export function sheetTop(ctx, v) {
   if (v.hp) right.append(hpPlate(v.hp));
   else if (v.noHp) right.append(el('p', 'hp-none', v.noHp));
   if (v.sub) {
-    // мелкая строка под полосой хитов (Алексей 2026-12-13), нажатие — то же, что у имени
+    // строка под полосой хитов (Алексей 2026-12-13): слова, нажатие на них — то же, что у имени; на «Персонаже» перед ними
+    // знак нового уровня, у него своё нажатие
+    const low = el('div', 'ch-low');
     const sub = v.onName ? btn('ch-subb', v.onName) : el('div', 'ch-subb');
     if (typeof v.sub === 'string') sub.append(el('div', 'ch-sub who-sub', v.sub)); else sub.append(v.sub);
-    right.append(sub);
+    if (v.plus) low.append(v.plus);
+    low.append(sub);
+    right.append(low);
   }
   if (v.mark) { v.mark.classList.add('top-mark'); right.append(v.mark); }
   top.append(pic, right);
-  // имя целиком между портретом и сердцем, строка героя целиком под полосой: не влезают — чуть уменьшаются
+  // имя целиком между портретом и сердцем, строка под полосой целиком: не влезают — чуть уменьшаются
   const heart = () => /** @type {HTMLElement | null} */ (right.querySelector('.hp-seal'))?.offsetWidth || 0;
   fitLabels(right, '.ch-name', '--who-fit', () => right.clientWidth - heart() - 6);
   fitLabels(right, '.ch-sub', '--sub-fit', () => right.clientWidth - heart() * .55);
@@ -93,7 +96,7 @@ export function sheetTop(ctx, v) {
  * вместо сердечка звериное сердечко»). Под сердцем — знак «снять облик», он же у обликов своего тела.
  * @param {any} ctx
  * @param {{ help?: () => void, plus?: boolean }} [o] help — справка вкладки по «?» (нет — общая справка шапки);
- *   plus — со знаком нового уровня («Персонаж»); в облике и на 20 уровне его нет
+ *   plus — со знаком нового уровня перед «14 уровень» («Персонаж»); в облике и на 20 уровне его нет
  */
 export function heroTop(ctx, o = {}) {
   const s = ctx.sheet;
@@ -130,7 +133,7 @@ export function heroTop(ctx, o = {}) {
     hint.append(deathPips(s.death), ' спасбросок от смерти');
   }
   return sheetTop(ctx, {
-    pic: heroPic(ctx), n: name, say: `${name}, ${s.lvl} уровень: открыть «Путь героя»`, onName: () => ctx.grow(), sub: whoLine(ctx),
+    pic: heroPic(ctx), n: name, say: `${name}, ${s.lvl} уровень: открыть «Путь героя»`, onName: () => ctx.grow(), sub: lvlLine(ctx),
     plus: o.plus && s.lvl < 20 ? levelPlus(ctx) : null,
     ac: s.ac, onAc, mark, help,
     hp: { cur: s.hp.cur, max: s.hp.max, temp: s.hp.temp, hint, zero: s.hp.cur <= 0, onTap: () => hpSheet(ctx, s.hp.cur > 0 ? 'hurt' : 'death') },
@@ -181,19 +184,12 @@ function deathPips(d) {
   return p;
 }
 
-/** «5 уровень · Тифлинг · Чародей, Дикая магия»: уровень отдельным словом (его меняет окно уровня). @param {any} ctx */
-function whoLine(ctx) {
-  const { hero, sheet, rules } = ctx;
-  const parts = [];
-  const race = rules.races?.get?.(hero.build?.race);
-  if (race?.n) parts.push(race.n);
-  for (const [cls] of Object.entries(sheet.levels || {})) {
-    const c = rules.classes?.get?.(cls);
-    const sub = rules.subclasses?.get?.(sheet.subs?.[cls]);
-    parts.push([c?.n, sub?.n].filter(Boolean).join(', '));
-  }
+/** «14 уровень»: число крупно, как хиты на полосе. Раса, класс и подкласс — в «Пути героя» (Алексей 2026-12-24 вычеркнул их из шапки). @param {any} ctx */
+function lvlLine(ctx) {
   const line = el('div', 'ch-sub who-sub');
-  line.append(el('span', 'who-lvl', `${sheet.lvl} уровень`), ' · ' + parts.join(' · '));
+  const t = el('span', 'who-lvl');
+  t.append(el('b', '', `${ctx.sheet.lvl}`), ' уровень');
+  line.append(t);
   return line;
 }
 
@@ -417,7 +413,7 @@ function topHelp(ctx) {
       say(box, `Щит на углу портрета — класс доспеха ${ctx.sheet.ac}. Нажмите, чтобы узнать, из чего он сложен и что у вас может его поднять: заклинания, укрытие, щит, умения.`);
       say(box, 'Шестерёнка на левом верхнем углу открывает настройки: там видно, сохранён ли герой на сервере, ссылка и код, чтобы открыть его на другом телефоне, смена имени и портрета и выход в начальное меню.');
       say(box, 'Стрелка «↶» на левом нижнем углу одним нажатием возвращает последний шаг. Выпавшее на кубиках не отменяется: кубик честный.');
-      say(box, `Имя открывает «Путь героя»: что дал каждый уровень (сейчас ${ctx.sheet.lvl}, бонус мастерства ${signed(ctx.sheet.pb)}). Золотой плюс на портрете «Персонажа» берёт следующий.`);
+      say(box, `Имя и уровень открывают «Путь героя»: раса, класс и что дал каждый уровень (сейчас ${ctx.sheet.lvl}, бонус мастерства ${signed(ctx.sheet.pb)}). Золотой плюс рядом с уровнем на «Персонаже» берёт следующий.`);
     },
   });
 }

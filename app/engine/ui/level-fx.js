@@ -3,14 +3,16 @@
 // СЦЕНАРИИ (скилл physical-truth-effects: причина, носитель, контакт, материал, последствие, возврат)
 //  1. ОТКРЫТЬ. Палец нажал на знак — ромб в золотой оправе. Растёт сама оправа вместе с камнем, камень на ходу
 //     становится прозрачным, и внутри уже окно; за края экрана оправа уходит, как рама, в которую вошли. Закрыть: та же
-//     оправа стягивается к портрету, быстрее к концу, и ложится знаком.
+//     оправа стягивается к своему месту в шапке, быстрее к концу, и ложится знаком.
 //  2. ВЗЯТЬ УРОВЕНЬ. Дорожка — желобок, шаги наполнили его золотом. Кнопка трогает это золото с места: оно тяжёлое,
 //     идёт сначала медленно, собирает всё, что лежит на пути (за ним желобок и узлы пустеют), капля растёт, разгоняется
 //     и бьёт в левый угол ромба «6» (одна точка, один миг). Ромб подаётся вправо и возвращается, золото заливает его
 //     слева направо. Из точки удара летят капли: больше вперёд, часть отскакивает назад; у них есть вес, они падают и
-//     остывают (белое, золотое, бурое). Окно вздрагивает в ту же сторону. Оправа стягивается к портрету, ромб «6» летит
-//     туда же и ложится на место знака: портрет проседает на точку. Числа, что выросли, теплеют и остывают. Ромб лежит
-//     числом вверх, потом его подбрасывает и переворачивает, как монету, — снова плюс.
+//     остывают (белое, золотое, бурое). Окно вздрагивает в ту же сторону. Оправа стягивается к шапке, ромб «6» летит
+//     туда же и ложится на место знака, рядом с «6 уровень»: плашка с именем и хитами проседает под ним на две точки.
+//     Числа, что выросли, теплеют и остывают. Ромб лежит числом вверх, потом его подбрасывает и переворачивает, как
+//     монету, — снова плюс. Знака в шапке нет (20 уровень или уровень взяли с другой вкладки): ромб ложится числом
+//     ровно на число в шапке, камень уходит в лист, число остаётся.
 //  3. В ГНЕЗДО. Плитку взяли из списка: она приподнялась, поехала с разгоном и встала в гнездо с коротким упором.
 // Всё целиком — до 1,2 с, нажатие пропускает остаток. Ничего не повторяется само.
 
@@ -24,6 +26,14 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** Середина узла в координатах слоя. @param {Element} n @param {DOMRect} box */
 const mid = (n, box) => { const r = n.getBoundingClientRect(); return { x: r.left - box.left + r.width / 2, y: r.top - box.top + r.height / 2, w: r.width }; };
+/** Насколько середина ромба ниже середины рисунка (сверху место под стрелку) и его полуось, в точках знака 48. */
+const LINE = 3.5, HALF_AXIS = 20.5;
+/** Камень знака: его середина и полуось r; узел без камня (число в шапке) — просто середина. @param {Element} n @param {DOMRect} box */
+const gem = (n, box) => {
+  const m = n.matches('.lv-m') ? n : n.querySelector('.lv-m');
+  const c = mid(m || n, box), k = c.w / 48;
+  return m ? { x: c.x, y: c.y + LINE * k, r: HALF_AXIS * k } : { x: c.x, y: c.y, r: c.w / 2 };
+};
 /** Ромб с центром c и полуосью r. @param {{x: number, y: number}} c @param {number} r */
 const rhomb = (c, r) => `polygon(${c.x}px ${c.y - r}px, ${c.x + r}px ${c.y}px, ${c.x}px ${c.y + r}px, ${c.x - r}px ${c.y}px)`;
 /** Какая полуось накроет весь экран. @param {{x: number, y: number}} c @param {DOMRect} b */
@@ -48,14 +58,14 @@ export function openFx({ layer, win, from, still }) {
   if (still || !can()) return;
   const box = layer.getBoundingClientRect();
   if (!from?.isConnected) { win.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'cubic-bezier(.2,.8,.3,1)' }); return; }
-  const c = mid(from, box);
+  const c = gem(from, box);
   const r = reach(c, box);
   const o = { duration: 340, easing: 'cubic-bezier(.45,.05,.25,1)' };
   const frame = rim(layer);
-  frame.go(c, c.w / 2, r, o);
+  frame.go(c, c.r, r, o);
   // знак стоял внутри карточки («Путь героя»): окно растёт поверх неё, а не из-под неё
   layer.classList.toggle('is-lift', !!from.closest('.drawer-layer'));
-  const a = win.animate([{ clipPath: rhomb(c, c.w / 2) }, { clipPath: rhomb(c, r) }], { ...o, fill: 'backwards' });
+  const a = win.animate([{ clipPath: rhomb(c, c.r) }, { clipPath: rhomb(c, r) }], { ...o, fill: 'backwards' });
   // сам знак растёт вместе с оправой и на ходу пропускает сквозь себя окно
   const face = plusSign('lv-face');
   const m = /** @type {HTMLElement} */ (from.querySelector('.lv-m') || from);
@@ -75,11 +85,11 @@ export function shutFx({ layer, win, to, still, done, ms = 250 }) {
     a.onfinish = () => { done(); a.cancel(); };
     return;
   }
-  const c = mid(to, box);
+  const c = gem(to, box);
   const o = { duration: ms, easing: 'cubic-bezier(.5,.05,.75,.5)' };
   const frame = rim(layer);
-  frame.go(c, reach(c, box), c.w / 2, o);
-  const a = win.animate([{ clipPath: rhomb(c, reach(c, box)) }, { clipPath: rhomb(c, c.w / 2) }], { ...o, fill: 'forwards' });
+  frame.go(c, reach(c, box), c.r, o);
+  const a = win.animate([{ clipPath: rhomb(c, reach(c, box)) }, { clipPath: rhomb(c, c.r) }], { ...o, fill: 'forwards' });
   a.onfinish = () => {
     frame.el.remove();
     done();
@@ -140,8 +150,6 @@ function splash(layer, at) {
   return cv;
 }
 
-/** Насколько середина ромба ниже середины рисунка (сверху место под стрелку), в точках знака 48. */
-const LINE = 3.5;
 /** Как идёт тяжёлое золото: трогается медленно, дальше быстрее и быстрее. @param {number} s */
 const heavy = (s) => s ** 2.4;
 /**
@@ -184,7 +192,6 @@ function gather(layer, head, { x0, x1, y, stop }) {
  */
 export async function takeFx({ app, layer, win, head, lvl, plus, grew, done }) {
   const to = /** @type {HTMLElement} */ (head.querySelector('.lv-to'));
-  const place = () => plus() || /** @type {HTMLElement | null} */ (app.querySelector('.hero-top .ch-pic'));
   if (!can()) { done(); warm(app, grew); return; }
   let skip = false;
   /** @type {() => void} */
@@ -210,15 +217,15 @@ export async function takeFx({ app, layer, win, head, lvl, plus, grew, done }) {
   }
   await pause(420);
 
-  // оправа стягивается к портрету, взятый ромб летит туда же
-  const spot = place();
+  // оправа стягивается к шапке, взятый ромб летит туда же: на место знака, а если знака нет — числом на число
   const sign = plus();
+  const spot = /** @type {HTMLElement | null} */ (sign?.querySelector('.lv-m') || app.querySelector('.hero-top .who-lvl b'));
   const fly = el('span', 'lv-fly');
   fly.append(medal(lvl, { cls: 'is-won', up: true }));
   if (spot && !skip) {
     const abox = app.getBoundingClientRect();
     const p = mid(to, abox), q = mid(spot, abox);
-    if (!sign) q.y = spot.getBoundingClientRect().bottom - abox.top - 14;
+    if (!sign) q.y -= LINE * p.w / 48;
     fly.style.width = fly.style.height = `${p.w}px`;
     fly.style.left = `${q.x - p.w / 2}px`;
     fly.style.top = `${q.y - p.w / 2}px`;
@@ -227,7 +234,7 @@ export async function takeFx({ app, layer, win, head, lvl, plus, grew, done }) {
     to.style.visibility = 'hidden';
     if (sign) sign.style.visibility = 'hidden';
     const dx = p.x - q.x, dy = p.y - q.y;
-    const end = (sign ? 40 : 34) / p.w;
+    const end = sign ? q.w / p.w : 1;
     fly.animate([
       { transform: `translate(${dx}px, ${dy}px) scale(1)`, easing: 'cubic-bezier(.35,.0,.6,1)' },
       { transform: `translate(${dx * .5}px, ${Math.min(0, dy * .5) - 26}px) scale(1.32)`, offset: .5, easing: 'cubic-bezier(.45,0,.9,.6)' },
@@ -238,6 +245,11 @@ export async function takeFx({ app, layer, win, head, lvl, plus, grew, done }) {
     await pause(16);
   }
   layer.removeEventListener('pointerdown', hurry, { capture: true });
+  // камню без своего места лежать негде: он уходит в лист, число под ним остаётся
+  if (!sign && !skip && fly.isConnected) {
+    trash.splice(trash.indexOf(fly), 1);
+    fly.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'cubic-bezier(.5,0,.8,.6)', fill: 'forwards' }).onfinish = () => fly.remove();
+  }
   for (const x of trash) x.remove();
   for (const x of win.getAnimations?.() || []) x.cancel();
   for (const x of layer.querySelectorAll('.lv-rim')) x.remove();
@@ -249,9 +261,9 @@ export async function takeFx({ app, layer, win, head, lvl, plus, grew, done }) {
   if (sign) sign.style.visibility = '';
   if (skip) { warm(app, grew); return; }
 
-  // лёг: портрет просел, числа потеплели; ромб лежит числом вверх и переворачивается обратно плюсом
-  const pic = /** @type {HTMLElement | null} */ (app.querySelector('.hero-top .ch-pic'));
-  pic?.animate([{ transform: 'none' }, { transform: 'translateY(2px) scale(.988)', offset: .3 }, { transform: 'none' }], { duration: 190, easing: 'ease-out' });
+  // лёг: плашка с именем и хитами просела, числа потеплели; ромб лежит числом вверх и переворачивается обратно плюсом
+  const seat = /** @type {HTMLElement | null} */ (app.querySelector('.hero-top .ch-right'));
+  seat?.animate([{ transform: 'none' }, { transform: 'translateY(2px)', offset: .3 }, { transform: 'none' }], { duration: 190, easing: 'ease-out' });
   warm(app, grew);
   if (!sign?.isConnected) return;
   const back = sign.querySelector('.lv-m');
@@ -270,7 +282,7 @@ export async function takeFx({ app, layer, win, head, lvl, plus, grew, done }) {
   face.replaceWith(p2);
   await p2.animate(toss(.5, 1, -180), { duration: HALF }).finished.catch(() => {});
   p2.animate([{ transform: 'scale(1.03, .9)' }, { transform: 'none' }], { duration: 110, easing: 'cubic-bezier(.3,1.5,.6,1)' });
-  pic?.animate([{ transform: 'translateY(1px)' }, { transform: 'none' }], { duration: 110, easing: 'ease-out' });
+  seat?.animate([{ transform: 'translateY(1px)' }, { transform: 'none' }], { duration: 110, easing: 'ease-out' });
 }
 
 /** Числа, что выросли, один раз теплеют и остывают. @param {HTMLElement} app @param {string[]} keys */
