@@ -304,7 +304,7 @@ export const ascendantDragon = {
           area: { shape: 'cone', size: 60 }, save: { ab: 'dex', dc: KI_DC, half: true }, dmg: [{ d: `4d(${MA})`, t: DRAGON_TYPES }],
           note: 'Дыхание дракона с доплатой 1 ци: конус 60 футов или линия 90 футов шириной 5',
         },
-        { id: 'explosive-fury', n: 'Взрывная ярость', cost: 'free', if: 'turn:own & act:aspect-of-the-wyrm-fear|aspect-of-the-wyrm-resist', use: { n: 1, on: 'turn' }, save: { ab: 'dex', dc: KI_DC }, dmg: [{ d: '3d10', t: DRAGON_TYPES }], note: 'только когда создаёте ауру Аспекта вирма: видимые существа в ней на выбор; при успехе урона нет' },
+        { id: 'explosive-fury', n: 'Взрывная ярость', cost: 'free', if: 'turn:own & act:aspect-of-the-wyrm-fear|aspect-of-the-wyrm-resist', turnOnce: 'explosive-fury', save: { ab: 'dex', dc: KI_DC }, dmg: [{ d: '3d10', t: DRAGON_TYPES }], note: 'только когда создаёте ауру Аспекта вирма: видимые существа в ней на выбор; при успехе урона нет' },
       ],
     },
   ],
