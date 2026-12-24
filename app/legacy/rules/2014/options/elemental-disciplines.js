@@ -1,7 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: rules/2014/options/elemental-disciplines.js
 import { KI_DC, ki, kiN, kiCap } from '../classes/monk/parts.js';
-const ed = (id, n, en, body) => ({ id, n, en, book: 'phb', page: 81, grp: 'elemental-discipline', ...body });
+const ed = (id, n, en, body) => ({ id, n, en, book: 'phb', page: 81, grp: 'elemental-discipline', ...body, acts: body.acts.map((a) => ({ n, ...a })) });
 const castFor = (id, spell, cost, lvl, up, cost2 = 'action') => ({
     id, cost: cost2, spell, ab: 'wis',
     ...(up ? { pay: kiN(cost, kiCap(cost)), slot: `n - ${cost - lvl}` } : { pay: ki(cost) }),

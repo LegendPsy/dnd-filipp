@@ -963,8 +963,10 @@ export function derive(hero, rulesIn, opt = {}) {
         }
         const used = gain ? Math.max(0, m + ((_c = (_b = st.res) === null || _b === void 0 ? void 0 : _b[id]) !== null && _c !== void 0 ? _c : 0)) : (_e = (_d = st.res) === null || _d === void 0 ? void 0 : _d[id]) !== null && _e !== void 0 ? _e : 0;
         res[id] = { id, n, max: m, used, left: Math.max(0, m - used), on, src: ow };
-        if (die !== undefined)
+        if (die !== undefined) {
             res[id].die = calc(die, ow);
+            res[id].src = { ...ow, die: res[id].die };
+        }
         if (roll !== undefined)
             res[id].roll = roll;
         if (gain)

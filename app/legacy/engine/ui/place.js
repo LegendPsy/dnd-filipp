@@ -193,7 +193,8 @@ export function wholeWords(grid) {
 }
 export function fillPlace(b, rows) {
     var _a;
-    b.field.dataset.place = b.id;
+    if (!b.grid.dataset.place)
+        b.field.dataset.place = b.id;
     b.grid.replaceChildren();
     const cap = rows * b.cols;
     const shown = b.more && b.items.length > cap ? Math.max(0, cap - 1) : Math.min(b.items.length, cap);

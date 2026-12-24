@@ -8,7 +8,12 @@ export const SIDE_PLACES = ['side.acts', 'side.spells', 'side.items', 'side.late
 export const TRAY_PLACES = ['tray.before', 'tray.more'];
 export const RIGHT_PLACES = ['right.acts', 'right.spells', 'right.book', 'right.items', 'right.feats'];
 export const SUM_PLACES = ['sum.action', 'sum.basic', 'sum.bonus', 'sum.reaction', 'sum.auto', 'sum.trait', 'sum.call'];
-export const FIGHT_PLACES = ['fight.action', 'fight.bonus', 'fight.reaction', 'fight.class'];
+export const FIGHT_PLACES = ['fight.action', 'fight.bonus', 'fight.reaction', 'fight.elements', 'fight.class'];
+export const PSI_POOLS = ['psionic-energy', 'soulknife-energy'];
+export const PSI_BACK = ['psi-replenish', 'psionic-recover'];
+const ELEMENT_SEATS = 4;
+export const ELEMENT_ANY = 'elemental-attunement';
+export const isElement = (rules, a) => { var _a, _b, _c, _d; return (a === null || a === void 0 ? void 0 : a.id) === ELEMENT_ANY || (((_a = a === null || a === void 0 ? void 0 : a.src) === null || _a === void 0 ? void 0 : _a.kind) === 'option' && !a.when && ((_d = (_c = (_b = rules.options) === null || _b === void 0 ? void 0 : _b.get) === null || _c === void 0 ? void 0 : _c.call(_b, a.src.id)) === null || _d === void 0 ? void 0 : _d.grp) === 'elemental-discipline'); };
 const formOf = (hero, sheet) => { var _a; return (((_a = hero.state) === null || _a === void 0 ? void 0 : _a.form) && sheet.form && !sheet.form.missing ? sheet.form : null); };
 export function heldWeapon(hero, a) {
     var _a;
@@ -233,7 +238,15 @@ export function fightPlaces(hero, sheet, rules) {
         put({ key: `atk:${a.uid || a.with}`, kind: 'atk', cost: attackCost(hero, rules, a), rank, a });
     }
     const cls = [];
-    for (const x of fightMore(sheet, rules, hero)) {
+    const more = fightMore(sheet, rules, hero);
+    const known = more.filter((x) => x.kind === 'act' && isElement(rules, x.act)).map((x) => (x).act);
+    const at = (a) => { var _a, _b, _c, _d; return ((_d = (_b = (_a = rules.options) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, (_c = a.src) === null || _c === void 0 ? void 0 : _c.id)) === null || _d === void 0 ? void 0 : _d.lvl) || 0; };
+    const learned = known.filter((a) => a.id !== ELEMENT_ANY).sort((a, b) => at(a) - at(b));
+    const seats = [...learned, ...(learned.length < ELEMENT_SEATS ? known.filter((a) => a.id === ELEMENT_ANY) : [])];
+    const elements = seats.map((a, i) => ({ key: `act:${a.id}`, place: 'fight.elements', kind: 'act', cost: a.cost, rank: i, act: a, g: poolOf(sheet, rules, a) }));
+    for (const x of more) {
+        if (x.kind === 'act' && (PSI_BACK.includes(x.act.id) || seats.includes(x.act)))
+            continue;
         if (x.kind === 'act' && isCls(x.act)) {
             const g = x.act.one;
             if (g) {
@@ -256,7 +269,8 @@ export function fightPlaces(hero, sheet, rules) {
         by.reaction.push({ key: 'basic:opportunity', place: 'fight.reaction', kind: 'basic', id: 'opportunity', cost: 'reaction', rank: 9 });
     const users = poolUsers(sheet, rules);
     const pools = [...users.keys()].filter((id) => { var _a; return (((_a = users.get(id)) === null || _a === void 0 ? void 0 : _a.length) || 0) > 1; });
-    const order = ['own', 'none', ...pools];
+    const ki = elements.length ? pools.filter((id) => String(id) === 'ki') : [];
+    const order = [...ki, 'own', 'none', ...pools.filter((id) => !ki.includes(id))];
     const rank = (x) => order.indexOf(x.g || 'none');
     const body = (x) => { var _a; return (((_a = x.act) === null || _a === void 0 ? void 0 : _a.form) ? 0 : 1); };
     const auto = cls.map((x, i) => ({ x, i })).sort((a, b) => a.x.rank - b.x.rank || rank(a.x) - rank(b.x) || body(a.x) - body(b.x) || a.i - b.i).map((y) => y.x);
@@ -278,7 +292,8 @@ export function fightPlaces(hero, sheet, rules) {
         const first = own1.filter((x) => x.rank < 0 && !was.items.includes(x));
         return { id, all, items: [...first, ...was.items], picked: was.picked };
     };
-    return { action: mk('action'), bonus: mk('bonus'), reaction: mk('reaction'), cls: mk('cls'), pools };
+    return { action: mk('action'), bonus: mk('bonus'), reaction: mk('reaction'), cls: mk('cls'),
+        elements: { id: 'fight.elements', all: elements, items: elements, picked: false }, pools };
 }
 export function callList(sheet, rules) {
     var _a, _b, _c, _d;

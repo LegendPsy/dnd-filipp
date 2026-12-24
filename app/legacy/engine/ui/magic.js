@@ -7,6 +7,7 @@ import { spellSheet } from './tabs/fight.js';
 import { castWays } from '../core/gather.js';
 import { actsOnce } from '../core/places.js';
 import { spendsSelf } from './tile.js';
+import { psiOf, elementOf } from './power.js';
 import { resClass } from './res.js';
 import { featureText } from '../../texts/ru/describe.js';
 import { nameOf } from './tabs/bag.js';
@@ -46,7 +47,7 @@ export function pips(left, max, kind = 'pip-stone ' + resClass('pool')) {
     return box;
 }
 export function magicOf(ctx) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m;
     const s = ctx.sheet;
     const rules = ctx.rules;
     const acts = actsOnce(ctx.hero, { ...s, acts: (s.acts || []).filter((a) => !wornAct(s, a.id)) }, rules);
@@ -62,6 +63,7 @@ export function magicOf(ctx) {
         pools.set(id, { id, n: r.n || ((_b = r.src) === null || _b === void 0 ? void 0 : _b.n) || id, left: r.left, max: r.max, acts: [], src: (_c = r.src) === null || _c === void 0 ? void 0 : _c.id, cls: (_d = r.src) === null || _d === void 0 ? void 0 : _d.cls });
     }
     const solo = [];
+    const elements = [];
     const items = new Map();
     for (const a of acts) {
         if (((_e = a.src) === null || _e === void 0 ? void 0 : _e.kind) === 'item') {
@@ -80,8 +82,13 @@ export function magicOf(ctx) {
         const payRes = (p) => ([]).concat(p.res || []).find((id) => pools.has(id)) || '';
         const pay = (a.pay || []).find((p) => payRes(p));
         const kin = [...pools.values()].find((p) => { var _a; return p.src && p.src === ((_a = a.src) === null || _a === void 0 ? void 0 : _a.id); });
-        if (pay)
-            (_j = pools.get(payRes(pay))) === null || _j === void 0 ? void 0 : _j.acts.push({ a, price: typeof pay.n === 'number' ? pay.n : null, per: typeof pay.n === 'string' && /^max\(1,\s*slot\)$/.test(pay.n) ? 'за круг' : '' });
+        const psi = psiOf(ctx, a);
+        if (psi && pools.has(psi.pool))
+            (_j = pools.get(psi.pool)) === null || _j === void 0 ? void 0 : _j.acts.push({ a, price: psi.price || null });
+        else if (elementOf(ctx, a))
+            elements.push(a);
+        else if (pay)
+            (_k = pools.get(payRes(pay))) === null || _k === void 0 ? void 0 : _k.acts.push({ a, price: typeof pay.n === 'number' ? pay.n : null, per: typeof pay.n === 'string' && /^max\(1,\s*slot\)$/.test(pay.n) ? 'за круг' : '' });
         else if (kin)
             kin.acts.push({ a, price: null });
         else
@@ -94,7 +101,7 @@ export function magicOf(ctx) {
             continue;
         if (!spells.has(sp.id))
             spells.set(sp.id, { rec, sp, srcs: [] });
-        (_k = spells.get(sp.id)) === null || _k === void 0 ? void 0 : _k.srcs.push(sp);
+        (_l = spells.get(sp.id)) === null || _l === void 0 ? void 0 : _l.srcs.push(sp);
     }
     const book = [];
     for (const [cls, list] of Object.entries(s.book || {})) {
@@ -108,7 +115,7 @@ export function magicOf(ctx) {
     const srcIds = new Set(acts.map((a) => { var _a; return (_a = a.src) === null || _a === void 0 ? void 0 : _a.id; }));
     const feats = (s.feats || []).filter((f) => (whole || !f.no) && !srcIds.has(f.id) && !CHOICE_FEAT.test(f.id) && f.kind !== 'option');
     const out = {
-        pools: [...pools.values()], solo, items: [...items.values()], book, feats,
+        pools: [...pools.values()], solo, elements, items: [...items.values()], book, feats,
         spells: [...spells.values()].sort((a, b) => a.rec.lvl - b.rec.lvl || a.rec.n.localeCompare(b.rec.n, 'ru')),
         slots: (s.slots || []).filter((x) => x.max > 0), pact: s.pact,
         form: null,
@@ -122,7 +129,7 @@ export function magicOf(ctx) {
     if (!f)
         return out;
     out.form = { n: f.n };
-    const beast = (((_l = rules.creatures.get(f.id)) === null || _l === void 0 ? void 0 : _l.traits) || []).map((t) => ({ id: t.id, n: t.n, note: t.note, beast: true }));
+    const beast = (((_m = rules.creatures.get(f.id)) === null || _m === void 0 ? void 0 : _m.traits) || []).map((t) => ({ id: t.id, n: t.n, note: t.note, beast: true }));
     out.feats = [...beast, ...out.feats];
     return out;
 }

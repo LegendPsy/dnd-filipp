@@ -1,6 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/res.js
 import { ICON, GLYPH, COLORS } from './res-icons.js';
+import { PSI_POOLS } from '../core/places.js';
 export const leftOf = (left, max) => (max ? `осталось ${left} из ${max}` : `осталось ${left}`);
 export const SPENT_WORDS = 'потрачено, вернётся после отдыха';
 export function backWords(r) {
@@ -69,11 +70,14 @@ function ruleFor(key) {
     return `rs-k${i}`;
 }
 export function resLook(id = '', src) {
-    var _a;
+    var _a, _b;
     const kind = resKind(id);
+    const die = PSI_POOLS.includes(id) ? (_a = (src)) === null || _a === void 0 ? void 0 : _a.die : 0;
+    if (die)
+        return `${resClass(kind)} rs-ic rs-die rs-d${die}`;
     if (kind === 'hd' || kind === 'charge')
         return resClass(kind);
-    if (((_a = (src)) === null || _a === void 0 ? void 0 : _a.kind) === 'item')
+    if (((_b = (src)) === null || _b === void 0 ? void 0 : _b.kind) === 'item')
         return resClass('charge');
     const key = iconKey(id, src);
     return key === null ? resClass(kind) : `${resClass(kind)} rs-ic ${ruleFor(key)}`;
