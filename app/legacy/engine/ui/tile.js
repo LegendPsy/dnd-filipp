@@ -19,6 +19,7 @@ import { srcRef, hasDesc } from './desc.js';
 import { markHead, concSign } from './marks.js';
 import { raceGlyph } from './race-signs.js';
 import { effWords } from './side.js';
+import { lineIcon } from './icons.js';
 export const COST_WORDS = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция', free: 'без траты действия' };
 export const dmgWord = (t) => (DAMAGE[(t)] || '').toLowerCase();
 export function turnState(ctx) {
@@ -539,6 +540,11 @@ export function tileEl(t, onTap, o = {}) {
         g.innerHTML = t.glyph;
         n.append(g);
     }
+    if (t.sign) {
+        const g = el('i', 'ft-kind tk-sign');
+        g.append(lineIcon(t.sign, 'ft-bact-ic'));
+        n.append(g);
+    }
     n.append(nm);
     if (t.auto)
         b.classList.add('is-auto');
@@ -568,7 +574,7 @@ export function tileEl(t, onTap, o = {}) {
         n.append(res);
         b.classList.add('has-res');
     }
-    if (t.lvl || t.conc || t.ic || t.glyph)
+    if (t.lvl || t.conc || t.ic || t.glyph || t.sign)
         b.classList.add('has-lvl');
     if (t.worn)
         b.classList.add('is-worn');
@@ -587,3 +593,22 @@ export function tileEl(t, onTap, o = {}) {
     return b;
 }
 export const tile = (ctx, x, onTap, o) => tileEl(tileOf(ctx, x), onTap, o);
+export function signTile(ic, n, onTap, o = {}) {
+    const card = el('div', 'ft-bact k-act ft-new');
+    card.append(tileEl({ kind: 'sign', id: ic, n, lvl: 0, cost: o.cost || '', gist: o.sub || '', res: null, spent: !!o.spent, sign: ic }, onTap, { cls: 'ft-bact-h' }));
+    return card;
+}
+export function actTile(a, onTap, o = {}) {
+    const cost = o.cost || 'action';
+    const card = signTile(`act-${a.id}`, a.n, onTap, { cost: cost === 'attack' ? 'action' : cost === 'free' ? '' : cost, spent: o.spent });
+    card.dataset.basic = a.id;
+    card.dataset.cost = cost;
+    return card;
+}
+export function freeTile(n, what, onTap, cls) {
+    const b = tileEl({ kind: 'free', id: '', n, lvl: 0, cost: '', gist: what, res: null, spent: false }, onTap || (() => { }), { cls: 'is-free' + (cls ? ' ' + cls : '') });
+    if (!onTap)
+        b.disabled = true;
+    return b;
+}
+export const wayTile = (n, what, onTap, cls) => tileEl({ kind: 'opt', id: '', n, lvl: 0, cost: '', gist: what, res: null, spent: false }, onTap, { cls });

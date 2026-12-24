@@ -4,7 +4,7 @@ import { CONDITIONS } from '../format/dict.js';
 import { apply } from '../core/apply.js';
 import { derive } from '../core/derive.js';
 import { signed, roman } from './words.js';
-import { el, btn } from './tabs/parts.js';
+import { el } from './tabs/parts.js';
 import { stepBtn, softBtn, deedBtn } from './kit.js';
 import { actName, noLine } from './tabs/fight.js';
 import { modesBlock } from './tabs/character.js';
@@ -12,7 +12,8 @@ import { nameNode } from './desc.js';
 import { prepPlan } from '../create/prep.js';
 import { prepSheet } from './prep.js';
 import { timeBlock } from './fix.js';
-import { lineIcon } from './icons.js';
+import { tileEl } from './tile.js';
+import { markPlace } from './place.js';
 const RESTS = [
     { kind: 'short', n: 'Короткий отдых', tile: 'Короткий', span: '1 час', go: 'Отдохнуть час' },
     { kind: 'long', n: 'Долгий отдых', tile: 'Долгий', span: '8 часов', go: 'Отдохнуть ночь' },
@@ -85,7 +86,7 @@ export function restSheet(ctx, note) {
             var _a, _b;
             const root = el('div', 'nw rs');
             root.dataset.stay = '';
-            const tiles = el('div', 'nw-tiles');
+            const tiles = markPlace(el('div', 'nw-tiles ft-new is-roomy'), 'rest.kinds');
             const panes = el('div', 'nw-panes');
             const all = [];
             const pick = (kind) => {
@@ -97,11 +98,8 @@ export function restSheet(ctx, note) {
                 }
             };
             for (const r of RESTS) {
-                const tile = btn('nw-tile rs-tile', () => pick(r.kind));
+                const tile = tileEl({ kind: 'sign', id: r.kind, n: r.tile, lvl: 0, cost: '', gist: r.span, res: null, spent: false, sign: `rest-${r.kind}` }, () => pick(r.kind), { cls: 'nw-tile rs-tile' });
                 tile.dataset.rest = r.kind;
-                const w = el('span', 'nw-t');
-                w.append(el('b', 'nw-n', r.tile), el('span', 'nw-g', r.span));
-                tile.append(lineIcon(`rest-${r.kind}`, 'nw-ic'), w);
                 tiles.append(tile);
                 const pane = restPane(ctx, r, (note === null || note === void 0 ? void 0 : note.kind) === r.kind ? note.no : undefined, (no) => again(r.kind, no));
                 panes.append(pane);

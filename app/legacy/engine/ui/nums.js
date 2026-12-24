@@ -1,0 +1,97 @@
+// СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
+// Исходник: engine/ui/nums.js
+function node(tag, cls, text) {
+    const e = document.createElement(tag);
+    e.className = cls;
+    if (text !== undefined)
+        e.append(text);
+    return e;
+}
+function box(cls, onTap) {
+    const b = node(onTap ? 'button' : 'div', cls);
+    if (onTap) {
+        (b).type = 'button';
+        b.addEventListener('click', onTap);
+    }
+    return b;
+}
+const and = (cls) => (cls ? ' ' + cls : '');
+export const profMark = (prof, save) => node('i', `prof prof-${String(prof).replace('.', '_')}${save ? ' is-shield' : ''}`);
+export function numTile(o, onTap, cls) {
+    const b = box('num-t' + (o.ab ? ' is-ab' : '') + (o.sm ? ' is-sm' : '') + and(cls), onTap);
+    const l = node('span', 'num-l');
+    if (o.prof !== undefined)
+        l.append(profMark(o.prof, o.save));
+    l.append(typeof o.n === 'string' ? node('span', 'num-lt', o.n) : o.n);
+    const v = node('span', 'num-v');
+    v.append(typeof o.v === 'string' ? node('b', 'num-n', o.v) : o.v);
+    if (o.unit)
+        v.append(typeof o.unit === 'string' ? node('small', 'num-u', o.unit) : o.unit);
+    if (o.mod)
+        v.append(node('i', 'num-m', o.mod));
+    b.append(l, v);
+    if (o.note)
+        b.append(typeof o.note === 'string' ? node('small', 'num-s', o.note) : o.note);
+    return b;
+}
+export function stepNum(from, to, up = true) {
+    const v = node('span', 'num-step' + (from.length + to.length > 8 ? ' is-long' : ''));
+    if (from)
+        v.append(node('span', 'num-was', from), node('i', 'num-arr', '→'));
+    v.append(node('b', `num-n ${up ? 'is-up' : 'is-low'}`, to));
+    return v;
+}
+export function barPlate(o, onTap, cls) {
+    const b = box('bar-p' + (o.hp ? ' is-hp' : '') + (o.over ? ' is-over' : '') + and(cls), onTap);
+    const t = node('span', 'bar-t');
+    t.append(node('small', 'bar-l', o.n), node('b', 'bar-n', o.v), node('small', 'bar-of', `из ${o.of}`));
+    const bar = node('span', 'bar-b'), fill = node('i', '');
+    fill.style.width = `${Math.max(0, Math.min(100, o.part * 100))}%`;
+    bar.append(fill);
+    b.append(t, bar);
+    return b;
+}
+export function tagPlate(cap, onTap, o = {}) {
+    const b = box('tag-p' + (o.empty ? ' is-empty' : '') + and(o.cls), (e) => { if (!(e.target instanceof Element && e.target.closest('.tag.is-tap')))
+        onTap(); });
+    const l = node('span', 'tag-l', cap);
+    l.addEventListener('click', () => { });
+    b.append(l);
+    const tags = node('span', 'tag-row');
+    if (o.empty)
+        b.append(node('span', 'tag-add', o.empty));
+    else if (o.text)
+        b.append(node('span', 'tag-tx', o.text));
+    else
+        b.append(tags);
+    return { b, tags };
+}
+export function tagEl(label, ref, cls) {
+    const t = node('span', 'tag' + and(cls), label);
+    if (!ref)
+        return t;
+    t.classList.add('is-tap');
+    t.setAttribute('role', 'button');
+    t.tabIndex = 0;
+    t.dataset.small = 'метка: пилюля в плашке, мимо неё откроется вся плашка';
+    if (ref.startsWith('cond:'))
+        t.dataset.tip = ref.slice(5);
+    else
+        t.dataset.desc = ref;
+    return t;
+}
+export function rollNum(v, onTap, cls) {
+    const b = box('num-b' + and(cls), onTap);
+    b.textContent = v;
+    return (b);
+}
+export function rollRow(n, v, onTap, o = {}) {
+    const b = (box('roll', onTap));
+    const l = node('span', 'roll-n');
+    if (o.prof !== undefined)
+        l.append(profMark(o.prof));
+    l.append(n);
+    const out = node('span', 'roll-out');
+    b.append(l, out, node('b', 'num-b', v));
+    return { b, out };
+}

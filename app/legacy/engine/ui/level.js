@@ -10,15 +10,16 @@ import { defTag } from './tabs/character.js';
 import { lineIcon } from './icons.js';
 import { classGlyph } from './class-signs.js';
 import { optionPicker, pickRow, pickHead, setPicked, settle, tray, fitTiles } from './picks.js';
-import { tileOf, tileEl } from './tile.js';
+import { tileOf, tileEl, freeTile } from './tile.js';
 import { modeSwitch } from './modes.js';
 import { deedBtn, softBtn, closeBtn, linkBtn } from './kit.js';
-import { descSheet, hasDesc } from './desc.js';
+import { descSheet, hasDesc, nameTag } from './desc.js';
 import { anchorNext } from './cards.js';
 import { medal, takeWords } from './level-sign.js';
 import { takeFx, openFx, shutFx, flyTo, nudge } from './level-fx.js';
 import { gainCells, gainPower, gainTags, gainFeats, newCircle, effectChips, stepWords, optionRef } from './level-words.js';
 import { signed, spellFacts, roman } from './words.js';
+import { tagEl, numTile, stepNum } from './nums.js';
 const mech = new WeakMap();
 export function levelerOf(rules) {
     let L = mech.get(rules);
@@ -260,21 +261,9 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
             melt(); }).observe(body);
     function cell(g) {
         const tap = g.ref && hasDesc(ctx, g.ref) ? () => descSheet(ctx, (g.ref)) : null;
-        const c = tap ? btn('lv-cell', tap) : el('div', 'lv-cell');
-        if (g.wide)
-            c.classList.add('is-wide');
+        const c = numTile({ n: g.n, v: stepNum(g.from, g.to, g.up) }, tap, 'lv-cell' + (g.wide ? ' is-wide' : ''));
         c.dataset.k = g.k;
-        const v = wasNow(g);
-        v.classList.toggle('is-long', g.from.length + g.to.length > 8);
-        c.append(el('span', 'lv-cell-n', g.n), v);
         return c;
-    }
-    function wasNow(g) {
-        const v = el('span', 'lv-v');
-        if (g.from)
-            v.append(el('span', 'lv-was', g.from), el('i', 'lv-arr', '→'));
-        v.append(el('b', g.up ? 'is-up' : 'is-low', g.to));
-        return v;
     }
     function cells(box, g, scores) {
         const many = (ctx.sheet.spellcasting || []).length > 1 || g.cast.length > 1;
@@ -298,9 +287,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
                 const row = el('p', 'lv-tag is-tap');
                 row.append(el('span', 'lv-tag-n', feats.length > 1 ? 'Умения' : 'Умение'));
                 for (const f of feats) {
-                    const b = btn('val lv-val', () => descSheet(ctx, f.ref));
-                    b.textContent = f.n;
-                    row.append(b);
+                    row.append(tagEl(f.n, f.ref, 'lv-val'));
                 }
                 list2.append(row);
             }
@@ -308,7 +295,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
                 const row = el('p', 'lv-tag');
                 row.append(el('span', 'lv-tag-n', t.n));
                 for (const x of t.xs)
-                    row.append(x.d || x.c ? defTag(x, true) : el('span', 'val', x.n));
+                    row.append(x.d || x.c ? defTag(x) : nameTag(x.n));
                 list2.append(row);
             }
             box.append(pickHead('Теперь у вас есть'), list2);
@@ -589,7 +576,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
         return new Set([(_b = c === null || c === void 0 ? void 0 : c.cast) === null || _b === void 0 ? void 0 : _b.ab, ...Object.keys(n.score || {}), ...(n.any || []).flatMap((x) => Object.keys(x))].filter(Boolean));
     }
     function asiPage(box, s) {
-        var _a, _b, _c;
+        var _a, _b, _c, _d;
         const q = (s.q);
         const feats = ((_b = (_a = hero().house) === null || _a === void 0 ? void 0 : _a.opt) === null || _b === void 0 ? void 0 : _b.feats) === true;
         if (feats) {
@@ -612,23 +599,13 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
         const grid = el('div', 'lv-abs');
         for (const o of q.options) {
             const v = Number(o.v), up = add[o.id] || 0;
-            const b = btn('lv-ab', () => bump(o.id));
+            const grew = mod(v + up) > mod(v);
+            const b = numTile({ n: o.n, v: el('b', `num-n${up ? ' is-up' : ''}`, String(v + up)), mod: signed(mod(v + up)), note: up ? `было ${v}, +${up}` : main.has(o.id) ? 'главная' : ' ', ab: true }, () => bump(o.id), 'lv-ab');
             b.dataset.ab = o.id;
             b.classList.toggle('is-on', up > 0);
             b.classList.toggle('is-full', !o.ok);
-            b.append(el('span', 'lv-ab-n', o.n));
-            const vals = el('span', 'lv-v');
-            if (up)
-                vals.append(el('span', 'lv-was', String(v)), el('i', 'lv-arr', '→'));
-            vals.append(el('b', up ? 'is-up' : '', String(v + up)));
-            const m = el('span', 'lv-ab-m');
-            const grew = mod(v + up) > mod(v);
-            m.append(grew ? `прибавка ${signed(mod(v))} → ` : 'прибавка ', el('b', grew ? 'is-up' : '', signed(mod(v + up))));
-            b.append(vals, m);
-            if (main.has(o.id))
-                b.append(el('i', 'lv-ab-main', 'главная'));
-            if (up)
-                b.append(el('i', 'lv-ab-up', `+${up}`));
+            if (grew)
+                (_d = b.querySelector('.num-m')) === null || _d === void 0 ? void 0 : _d.classList.add('is-up');
             b.setAttribute('aria-label', `${o.n} ${v}${up ? `, станет ${v + up}` : ''}. ${o.ok ? 'Нажмите, чтобы прибавить' : o.why || ''}`);
             grid.append(b);
         }
@@ -864,8 +841,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
                 else
                     drawDock(); }));
             else {
-                const h = el('span', 'lv-hole', n > 1 ? `место ${i + 1}` : s.kind === 'asi' ? 'сюда ляжет черта' : s.kind === 'sub' ? 'сюда ляжет выбранный путь' : 'сюда ляжет выбранное');
-                box.append(h);
+                box.append(freeTile(s.kind === 'asi' ? 'Черта' : s.kind === 'sub' ? 'Путь' : n > 1 ? `Место ${i + 1}` : 'Свободно', 'выберите выше', null, 'lv-hole'));
             }
         }
         dock.append(box);
@@ -939,7 +915,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
         const list = spent ? effectChips(ctx.rules, L.effect(hero(), dr, q.id, q.value)) : [];
         for (const c of list.slice(0, 6)) {
             const x = el('span', 'lv-chip');
-            x.append(c.n, ' ', wasNow(c));
+            x.append(c.n, ' ', stepNum(c.from, c.to, c.up));
             box.append(x);
         }
         if (list.length > 6)
@@ -959,8 +935,8 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
             box.append(t);
         }
         else
-            box.append(el('span', 'lv-hole', 'что убрать'));
-        box.append((v === null || v === void 0 ? void 0 : v.in) ? chosenTile(q, v.in, () => { look = v.in; put(q.id, { out: v.out }); mark(body, []); drawDock(); }) : el('span', 'lv-hole', 'что взять'));
+            box.append(freeTile('Что убрать', 'выберите выше', null, 'lv-hole'));
+        box.append((v === null || v === void 0 ? void 0 : v.in) ? chosenTile(q, v.in, () => { look = v.in; put(q.id, { out: v.out }); mark(body, []); drawDock(); }) : freeTile('Что взять', (v === null || v === void 0 ? void 0 : v.out) ? 'выберите выше' : 'после того, что убрать', null, 'lv-hole'));
         dock.append(box, sayBox(q, words, (v === null || v === void 0 ? void 0 : v.out) ? 'Теперь выберите, что взять вместо.' : 'Нажмите на то, что хотите заменить.'));
         fitTiles(box);
         settle(box);
@@ -987,7 +963,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
         const heart = lineIcon('', 'lv-hp-i');
         heart.innerHTML = HEART;
         line.append(heart, el('span', 'lv-hp-n', 'Хиты'));
-        const v = wasNow({ from: String(g.hp.from), to: dr.hp === null ? '?' : String(g.hp.to), up: true });
+        const v = stepNum(String(g.hp.from), dr.hp === null ? '?' : String(g.hp.to));
         v.classList.add('lv-num');
         line.append(v);
         if (dr.hp !== null)
