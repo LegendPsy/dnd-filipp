@@ -24,6 +24,7 @@ import { nameOf, recOf, itemSheet, SLOT_WORDS } from './bag.js';
 import { PLACES, at, placeSheet, readyGroups, readySheet, battleList, wornOf, wearable, wearSheet, gives, attuneLimit, attuneSheet } from './gear.js';
 import { editBtn } from '../kit.js';
 import { partHead } from '../heads.js';
+import { edgeMelt } from '../melt.js';
 
 /** Место листа: держится, пока открыт тот же герой. */
 const VIEW = { hero: '', top: 0 };
@@ -45,7 +46,8 @@ export function mountGear2(pane, ctx) {
 
   body.scrollTop = VIEW.top;
   body.addEventListener('scroll', () => { VIEW.top = body.scrollTop; }, { passive: true });
-  const wide = () => { if (body.isConnected) settle(body); else removeEventListener('resize', wide); };
+  const melt = edgeMelt(body, true);
+  const wide = () => { if (body.isConnected) { settle(body); melt(); } else removeEventListener('resize', wide); };
   addEventListener('resize', wide);
 }
 
