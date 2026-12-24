@@ -28,6 +28,9 @@ import {
   GROUPS, COLLATOR, shelfOf, carried, matches, rowName, moneySheet, loadSheet, compNeeds, compSheet, handSheet, addSheet, itemSheet, holdPinItem,
 } from './bag.js';
 import { barPlate } from '../nums.js';
+import { leafTabs, leafTab, markTab } from '../leaf-tabs.js';
+import { partHead } from '../heads.js';
+import { findBox } from '../fields.js';
 
 /** Что было на экране: поиск и место листа; держится, пока открыт тот же герой. */
 const VIEW = { hero: '', q: '', top: 0 };
@@ -57,8 +60,7 @@ export function mountBag2(pane, ctx) {
   const pins = new Set((ctx.hero.prefs?.pins || []).filter((/** @type {any} */ p) => p.k === 'item').map((/** @type {any} */ p) => p.id));
 
   const list = el('div', 'b2-list');
-  const tabs = el('nav', 'b2-tabs');
-  tabs.setAttribute('aria-label', 'Полки сумки');
+  const tabs = leafTabs('Полки сумки', true);
   const leaf = el('div', 'b2-leaf');
   leaf.append(list, tabs);
   box.append(topRow(ctx), findRow(ctx, () => { VIEW.top = 0; build(); }), leaf);
@@ -136,11 +138,10 @@ export function mountBag2(pane, ctx) {
     if (!box.classList.contains('has-tabs')) return;
     for (const key of keys) {
       const i = secs.findIndex((s) => s.key === key);
-      const b = btn('b2-tab', () => go(i));
+      const ic = TAB[key].ic ? el('i', 'bg-ic it-' + TAB[key].ic) : lineIcon('on-pin', '');
+      const b = leafTab(ic, TAB[key].n, i < 0 ? null : () => go(i), key === 'hand' ? 'Под рукой' : GROUPS.find((g) => g.id === key)?.n);
       b.dataset.shelf = key;
-      b.setAttribute('aria-label', key === 'hand' ? 'Под рукой' : GROUPS.find((g) => g.id === key)?.n || '');
-      b.append(TAB[key].ic ? el('i', 'bg-ic b2-tab-ic it-' + TAB[key].ic) : lineIcon('on-pin', 'b2-tab-ic'), el('span', 'b2-tab-n', TAB[key].n));
-      if (i < 0) { b.disabled = true; b.classList.add('is-out'); } else secs[i].tab = b;
+      if (i >= 0) secs[i].tab = b;
       tabs.append(b);
     }
   }
@@ -154,7 +155,7 @@ export function mountBag2(pane, ctx) {
     list.scrollTo({ top: i ? secs[i].el.offsetTop + 5 : 0, behavior: calm() ? 'auto' : 'smooth' });
   }
   function mark() {
-    secs.forEach((s, i) => { s.tab?.classList.toggle('is-on', i === cur); s.tab?.setAttribute('aria-current', i === cur ? 'true' : 'false'); });
+    secs.forEach((s, i) => markTab(s.tab, i === cur));
   }
   /** Какая полка сейчас у верхнего края листа; в самом низу — последняя. */
   function spy() {
@@ -195,27 +196,14 @@ function topRow(ctx) {
 /** Поиск по всей сумке и «Находка». @param {any} ctx @param {() => void} refill */
 function findRow(ctx, refill) {
   const row = el('div', 'b2-find');
-  const look = el('label', 'b2-look');
-  look.append(lineIcon('act-search', 'b2-look-ic'));
-  const inp = /** @type {HTMLInputElement} */ (el('input', 'b2-q'));
-  inp.type = 'search';
-  inp.placeholder = 'Найти в сумке';
-  inp.setAttribute('aria-label', 'Найти в сумке');
-  inp.value = VIEW.q;
-  inp.addEventListener('input', () => { VIEW.q = inp.value; refill(); });
-  look.append(inp);
-  row.append(look, addBtn('Находка', () => addSheet(ctx), 'b2-add'));
+  const look = findBox('Найти в сумке', (q) => { VIEW.q = q; refill(); }, { value: VIEW.q });
+  row.append(look.el, addBtn('Находка', () => addSheet(ctx), 'b2-add'));
   return row;
 }
 
 /** Заголовок полки: слово, линейка и сколько вещей; у «Под рукой» — «изменить». @param {{title: string, items: any[], edit?: () => void}} s */
 function headEl(s) {
-  const h = el('h3', 'm2-h b2-h');
-  h.append(el('span', '', s.title));
-  if (s.edit && s.items.length) {
-    h.append(editBtn(s.edit, 'b2-edit'));
-  } else if (s.items.length) h.append(el('span', 'm2-well b2-count', num(s.items.length)));
-  return h;
+  return partHead(s.title, { cls: 'b2-h', ...(s.edit && s.items.length ? { side: editBtn(s.edit, 'b2-edit') } : { count: s.items.length }) });
 }
 
 /** Не хватает компонента с ценой: что положить. @param {any} ctx @param {any[]} need */

@@ -31,18 +31,10 @@
 .party-code b { letter-spacing: .06em; }
 .party-net { margin: 0; padding: 8px 10px; border-radius: var(--r-card); border: var(--frame); font: 400 13.5px/1.35 var(--f-text); color: var(--c-ink); }
 
-.party-h { margin: 0 0 6px; font: var(--w-title) 16px/1.15 var(--f-title); color: var(--c-ink); }
 .party-sec { display: flex; flex-direction: column; }
 .party-box { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--r-card); background: var(--card-bg); box-shadow: var(--card-shadow); }
-.party-box .party-h { margin: 0; }
-.party-in {
-  width: 100%; min-height: 44px; padding: 8px 12px; border-radius: var(--r-card); border: var(--frame);
-  background: rgba(0, 0, 0, .18); color: var(--c-ink); font: 400 16px/1.2 var(--f-text);
-}
-.party-in-code { font: var(--w-num) 18px/1.2 var(--f-num); letter-spacing: .08em; text-transform: uppercase; }
-.party-in::placeholder { color: var(--c-ink-soft); opacity: .8; letter-spacing: 0; font: 400 14px/1.2 var(--f-text); text-transform: none; }
 .party-own { margin-top: 6px; }
-.party-own .party-in { flex: 1; min-width: 0; }
+html:root body .party-in-code:not(:placeholder-shown) { font: var(--w-num) 18px/1.2 var(--f-num); letter-spacing: .08em; text-transform: uppercase; }
 .party-own .party-go { flex: none; }
 
 /* соратники */
@@ -73,15 +65,9 @@
 /* казна */
 .party-money { appearance: none; text-align: left; padding: 10px; border-radius: var(--r-card); background: var(--card-bg); box-shadow: var(--card-shadow); border: 0; color: var(--c-ink); }
 .party-coins { display: flex; flex-wrap: wrap; gap: 6px 18px; }
-.party-coin-rows { display: flex; flex-direction: column; gap: 6px; }
-.party-coin-row { display: flex; align-items: center; gap: 6px; }
-.party-coin-n { flex: 1; min-width: 0; display: flex; flex-direction: column; font: var(--w-num) 17px/1.1 var(--f-num); color: var(--c-ink); }
-.party-coin-n b { font: var(--w-num) 18px/1.1 var(--f-num); }
-.party-coin-n small { font: 400 12px/1.2 var(--f-text); color: var(--c-ink-soft); }
 
 /* запасы */
 .party-stock { gap: 6px; padding: 10px; border-radius: var(--r-card); background: var(--card-bg); box-shadow: var(--card-shadow); }
-.party-stock .party-h { margin: 0; }
 .party-stock .party-add { margin-top: 2px; }
 .drawer .party-things { margin-bottom: 12px; }
 .party-empty { margin: 0; font: 400 13px/1.35 var(--f-text); color: var(--c-ink-soft); }
@@ -99,9 +85,7 @@
 /* дневник: бумага и корешок, как у левой шторки */
 .skin-diary .party { --f-text: var(--f-diary); --f-num: var(--f-diary); background: linear-gradient(180deg, rgba(250, 238, 214, .5), rgba(232, 212, 176, .5)), url('../../skins/diary/img/paper.webp') center / 300px auto, #e8d6b4; }
 .skin-diary .party-spine { width: 30px; transform: scaleX(-1); background: url('../../skins/diary/img/edge-pages.webp') 0 0 / 8px 100% no-repeat, url('../../skins/diary/img/edge-spine.webp') 8px 0 / 22px 100% no-repeat; }
-.skin-diary .party-in { background: rgba(255, 249, 232, .6); }
 
 @media (prefers-reduced-motion: reduce) { .party, .party-dim { transition: none; } }
 /* вкладка «Партия» под общей шапкой героя: занимает остаток окна, а не всю высоту */
 .sheet-pane > .hero-top + .party-tab { height: auto; padding-top: 4px; }
-.drawer .go + .party-h { margin-top: 14px; }

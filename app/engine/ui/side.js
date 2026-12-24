@@ -24,7 +24,8 @@ import { rollTile, deedBtn, moreBtn } from './kit.js';
 import { markPlace } from './place.js';
 import { sideWay } from './side-way.js';
 import { abilityOf, abilityBlock, blocksNote, rollSection, drawFoot, helpSheet, fit2 } from './side2.js';
-import { rollNum } from './nums.js';
+import { rollNum, totalLine } from './nums.js';
+import { partHead } from './heads.js';
 
 /** Мягкие переносы в длинных словах: в узкой кнопке «Проница-тельность» встаёт в две строки, а не вылезает. */
 const SOFT = {
@@ -241,7 +242,9 @@ export function mountSide(app, ctx) {
       const ev = res.events.find((/** @type {any} */ e) => e.t === 'roll');
       if (!ev) return;
       b.classList.add('is-rolled');
-      result.append(el('span', 'side-out-n', name), rollAt(el('b', 'side-out-v', String(ev.total)), ev.id), explainTap(ctx, el('small', 'side-out-d', diceText(ev)), ev));
+      const tot = totalLine(ev.total, { mean: name, how: explainTap(ctx, el('small', 'tot-s', diceText(ev)), ev) });
+      rollAt(tot.v, ev.id);
+      result.append(tot.b);
       if (cmd.t === 'roll.save' || cmd.t === 'roll.check') {
         const t = cmd.t === 'roll.save' ? 'fail-save' : 'fail-check';
         rerollOffer(ctx, offer, ev.id, t);
@@ -358,9 +361,7 @@ export function mountSide(app, ctx) {
     if (acts.length) {
       const boost = el('section', 'side-boost');
       const nNow = acts.filter((a) => a.now).length;
-      const h = el('h3', 's2-h');
-      h.append(el('span', '', 'Усиления бросков'));
-      boost.append(h);
+      boost.append(partHead('Усиления бросков'));
       /** Нажали: сыграть команду; нужен выбор (вариант заклинания) — кнопки выбора над шторкой. @param {any} cmd */
       const fire = (cmd) => {
         const r = ctx.play(cmd);

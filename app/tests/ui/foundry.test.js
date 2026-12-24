@@ -106,7 +106,7 @@ test('бой: «На меня наложили» Благословение и �
   assert.equal(await page.locator('.ft-now:not(.is-empty)').count(), 0);
   await page.locator('.foot-onme').click();
   await page.locator('.drawer .ft-bact[data-onme="bless"] .ft-bact-h').click();
-  await page.locator('.drawer .ft-onme-d .ft-input').fill('Жрец');
+  await page.locator('.drawer .ft-onme-d .fld').fill('Жрец');
   await page.locator('.drawer .go', { hasText: 'Наложено на меня' }).click();
   await page.locator('.drawer .ft-act', { hasText: 'Благословение' }).waitFor();
   const card = await page.locator('.drawer .ft-act', { hasText: 'Благословение' }).innerText();
@@ -117,10 +117,10 @@ test('бой: «На меня наложили» Благословение и �
   await page.locator('.drawer-close').click();
   await page.waitForTimeout(350);
   await page.locator('.vit-hp').click();
-  await page.locator('.drawer .ft-chip[data-t="fire"]').click();
+  await page.locator('.drawer .mode-sw-b[data-dmg="fire"]').click();
   assert.match(await page.locator('.drawer .ft-def').innerText(), /Сопротивление к виду «огонь» \(Адское сопротивление\): урон вдвое меньше/);
-  assert.equal(await page.locator('.drawer .ft-chip[data-t="fire"]').getAttribute('data-def'), 'res');
-  await page.locator('.drawer .ft-input-n').fill('11');
+  assert.equal(await page.locator('.drawer .mode-sw-b[data-dmg="fire"]').getAttribute('data-def'), 'res');
+  await page.locator('.drawer .fld-num').fill('11');
   await page.screenshot({ path: join(OUT_DIR, 'foundry-hurt.png') });
   await page.locator('.drawer .go', { hasText: 'Записать урон' }).click();
   await page.locator('.drawer', { hasText: 'Получено 5' }).waitFor();

@@ -74,9 +74,9 @@ test('значки запасов на всех экранах: нет прос�
     await swipe(page, 335, 115);
     await page.locator('.mg-layer.is-open').waitFor();
     await page.waitForTimeout(300);
-    const tabs = await page.locator('.mg-layer.is-open .m2-tab').count();
+    const tabs = await page.locator('.mg-layer.is-open .leaf-t').count();
     for (let i = 0; i < Math.max(tabs, 1); i++) {
-      if (tabs) await page.locator('.mg-layer.is-open .m2-tab').nth(i).click();
+      if (tabs) await page.locator('.mg-layer.is-open .leaf-t').nth(i).click();
       await page.waitForTimeout(300);
       bad.push(...await audit(page, `${h || 'чародей'} · правая шторка ${i + 1}`));
     }

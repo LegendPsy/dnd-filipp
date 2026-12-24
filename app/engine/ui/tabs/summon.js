@@ -12,15 +12,15 @@ import { signed, roman, spellFacts } from '../words.js';
 import { el, btn, useBtn, say, sayMarked, vals } from './parts.js';
 import { spendMarkOf, spellReady } from './charges.js';
 import { dice } from './bag.js';
-import { dmgMark } from '../marks.js';
+import { dmgPart } from '../marks.js';
 import {
   askNeed, askThen, askOf, pickLabel, noLine, fixLine, castButtons, numField,
-  logOf, d20Text, useHead, dmgWord, COST_WORDS, rollAt, useMark, inWin, useTail, saveLine,
+  logOf, d20Text, useHead, dmgWord, COST_WORDS, rollOut, useMark, inWin, useTail, saveLine,
 } from './fight.js';
 import { actsOf } from '../drawer.js';
 import { tileOf, marksOf } from '../tile.js';
 import { rollTile, fitRolls, condTile, deedBtn, advSwitch, softBtn } from '../kit.js';
-import { modeSwitch } from '../modes.js';
+import { modeSwitch, manySwitch } from '../modes.js';
 import { sumPick } from './summon2.js';
 import { SENSES, SENSE_TEXT } from './character.js';
 import { numTile } from '../nums.js';
@@ -209,9 +209,7 @@ function hitResult(ctx, flow, x, a, roll, at) {
   // в панели остаются только кнопки шага (их двойники встают вниз окна)
   const win = inWin(flow);
   if (!win) {
-    const res = el('div', 'ft-roll');
-    res.append(rollAt(el('b', 'ft-roll-v', `${at?.total ?? roll?.total ?? '?'}`), roll?.id), roll ? explainTap(ctx, el('span', '', `к20: ${d20Text(roll)} ${signed(roll.mod)}`), roll) : el('span', '', ''));
-    flow.append(res);
+    flow.append(rollOut(at?.total ?? roll?.total ?? '?', roll?.id, roll ? explainTap(ctx, el('small', 'tot-s', `к20: ${d20Text(roll)} ${signed(roll.mod)}`), roll) : ''));
   }
   const dmgGo = (/** @type {boolean} */ crit, charge = false) => {
     const out = el('div', 'ft-note');
@@ -222,9 +220,7 @@ function hitResult(ctx, flow, x, a, roll, at) {
       useMark(flow, false, 1);
       const ran = charge ? chargeNote(r.out.charge) : '';
       if (inWin(flow)) { if (ran) flow.append(el('p', 'ft-note', ran)); return; }
-      const d = el('div', 'ft-roll');
-      d.append(rollAt(el('b', 'ft-roll-v', `${sum.total}`), r.out.rolls), el('span', '', byWords(sum.by)));
-      flow.append(d, el('p', 'drawer-foot', 'Назовите урон мастеру.'));
+      flow.append(rollOut(sum.total, r.out.rolls, byWords(sum.by)), el('p', 'drawer-foot', 'Назовите урон мастеру.'));
       if (ran) flow.append(el('p', 'ft-note', ran));
     }, () => {});
     flow.append(out);
@@ -328,18 +324,7 @@ function hpPart(ctx, box, x, st) {
   if (kinds.length) {
     const nmWord = nm.length ? `${s.props.nm.imm ? 'иммунитет' : 'сопротивление'} к немагическому оружию${s.props.nm.but === 'silver' ? ' (кроме посеребрённого)' : s.props.nm.but === 'adamantine' ? ' (кроме адамантинового)' : ''}` : '';
     box.append(el('p', 'drawer-foot', `Вид урона важен: ${[resWords(s), nmWord].filter(Boolean).join('; ')}. Если урон другой, не выбирайте.`));
-    const wrap = el('div', 'ft-types');
-    for (const t of kinds) {
-      const b = btn('ft-chip', () => {
-        type = type === t ? undefined : t;
-        for (const c of wrap.children) c.classList.toggle('is-on', /** @type {HTMLElement} */ (c).dataset.type === type);
-      });
-      b.dataset.type = t;
-      b.textContent = DAMAGE[/** @type {keyof typeof DAMAGE} */ (t)];
-      dmgMark(b, t);
-      wrap.append(b);
-    }
-    box.append(wrap);
+    box.append(modeSwitch(kinds.map((/** @type {string} */ t) => dmgPart(t, DAMAGE[/** @type {keyof typeof DAMAGE} */ (t)])), type, (t) => { type = t; }, { label: 'Вид урона', hide: true, off: true, key: 'dmg' }));
   }
   const go = deedBtn('Записать урон', () => {
     const n = Math.floor(Number(hurt.inp.value));
@@ -371,19 +356,7 @@ function packPart(ctx, box, x) {
   const mates = all.filter((y) => y.s.uid !== x.s.uid);
   /** @type {Set<string>} */
   const on = new Set();
-  const wrap = el('div', 'ft-types sm2-hit');
-  for (const y of all) {
-    if (y.s.uid === x.s.uid) { wrap.append(el('span', 'ft-chip is-on', x.name)); continue; }
-    const b = btn('ft-chip', () => {
-      if (on.has(y.s.uid)) on.delete(y.s.uid); else on.add(y.s.uid);
-      b.classList.toggle('is-on', on.has(y.s.uid));
-      b.setAttribute('aria-pressed', String(on.has(y.s.uid)));
-    });
-    b.dataset.uid = y.s.uid;
-    b.setAttribute('aria-pressed', 'false');
-    b.textContent = y.name;
-    wrap.append(b);
-  }
+  const wrap = manySwitch(all.map((y) => ({ v: y.s.uid, n: y.name, fix: y.s.uid === x.s.uid, data: { uid: y.s.uid } })), (uid, yes) => { if (yes) on.add(uid); else on.delete(uid); }, { label: 'Кого задело тем же уроном', hide: true, key: 'hit' });
   box.append(el('p', 'tk-field-n', 'Кого задело тем же уроном'), wrap);
   return {
     others: () => [...on],
@@ -426,9 +399,7 @@ function rollPart(ctx, box, x, st) {
   // спасброски
   box.append(el('h3', 'ft-h3', 'Спасбросок'));
   if (s.props?.magicRes) {
-    const m = btn('ft-chip sm-magic' + (magic ? ' is-on' : ''), () => sumSheet(ctx, s.uid, { mode: 'roll', adv, magic: !magic }));
-    m.textContent = 'Против заклинания или магии';
-    m.setAttribute('aria-pressed', String(magic));
+    const m = manySwitch([{ v: 'magic', n: 'Против заклинания или магии', on: magic }], () => sumSheet(ctx, s.uid, { mode: 'roll', adv, magic: !magic }), { label: 'Против заклинания или магии', hide: true, key: 'magic' });
     box.append(m, el('p', 'drawer-foot', 'Сопротивление магии: против заклинаний и магии спасается с преимуществом.'));
   }
   // владеет: число больше голой характеристики (щиток у спасброска, кружок у навыка — как в левой шторке)

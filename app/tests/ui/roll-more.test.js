@@ -97,7 +97,7 @@ test('окно броска: «Можно ещё» — Проблеск +5 пе�
   // закрыли: число в шторке — итог окна, под броском ничего не предлагается
   await page.locator('.r2-done').click();
   await rollGone(page);
-  assert.equal(Number((await page.locator('.side-out-v').first().innerText()).trim()), t2, 'в шторке то же число');
+  assert.equal(Number((await page.locator('.side-out .tot-v').first().innerText()).trim()), t2, 'в шторке то же число');
   assert.equal(await page.locator('.side-layer .rr-go, .side-layer .rr-portent').count(), 0, 'после окна ничего не предлагается');
   await page.screenshot({ path: join(OUT_DIR, 'roll-more-4.png') });
   assert.deepEqual(errors, []);

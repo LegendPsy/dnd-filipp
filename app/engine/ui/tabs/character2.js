@@ -37,6 +37,7 @@ import {
 } from './character.js';
 import { restSheet } from '../rest.js';
 import { numTile, tagPlate, tagEl } from '../nums.js';
+import { partHead } from '../heads.js';
 
 /**
  * @param {HTMLElement} pane
@@ -63,7 +64,7 @@ export function mountCharacter2(pane, ctx) {
   for (const q of quiet.filter((x) => x.kind === 'pas')) {
     pas.append(cell(ctx, calm, { k: q.id, n: q.n, v: q.v, open: (more) => ctx.drawer.show({ title: q.title, sub: q.v, body: (b) => { say(b, q.text); more?.(b); } }) }));
   }
-  const cap = el('h2', 'p2-cap', 'Без броска');
+  const cap = partHead('Без броска', { s: true });
   top.append(abs, vit, cap, pas);
 
   // ряд заклинаний: у кого они есть; у двух классов заклинателей — два ряда, каждый подписан своим классом
@@ -260,7 +261,7 @@ function bodyStrip(ctx, calm, list) {
     title: list.length === 1 ? list[0].title : 'Тело', sub: list.length === 1 ? list[0].v : 'чувства, движение, ноша',
     body: (box) => {
       for (const q of list) {
-        if (list.length > 1) box.append(el('h3', 'rest-h', `${q.title}: ${q.v}`));
+        if (list.length > 1) box.append(partHead(`${q.title}: ${q.v}`));
         say(box, q.text);
         const c = changed.find((x) => x.q === q);
         if (c?.chg) changedNote(ctx, box, q.id, c.chg, (n) => q.v.replace(/\d+/, String(n)));

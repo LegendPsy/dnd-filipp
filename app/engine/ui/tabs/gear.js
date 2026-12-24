@@ -16,7 +16,8 @@ import { usesOf } from '../../core/ready.js';
 import { tryOn, tryOff, tryLine, tryWords } from '../tryon.js';
 import { softBtn } from '../kit.js';
 import { tileOf, tileEl } from '../tile.js';
-import { pickList, tray, pickHead, setPicked, settle } from '../picks.js';
+import { pickList, tray, setPicked, settle } from '../picks.js';
+import { partHead } from '../heads.js';
 
 /** Места на герое: подпись и как зовётся в шторке. @type {Record<string, {n: string, long?: string}>} */
 export const PLACES = {
@@ -541,7 +542,7 @@ export function attuneSheet(ctx) {
     title: 'Настройка', sub: `${on.length} из ${max}`,
     body: (/** @type {HTMLElement} */ box) => {
       if (on.length) {
-        box.append(pickHead('Настроено', on.length), settle(tray('gear.attuned', on.map((/** @type {any} */ it) => tileEl(tileOf(ctx, { kind: 'item', it }), () => itemSheet(ctx, it.uid), { cls: 'b2-it' })))));
+        box.append(partHead('Настроено', { count: on.length }), settle(tray('gear.attuned', on.map((/** @type {any} */ it) => tileEl(tileOf(ctx, { kind: 'item', it }), () => itemSheet(ctx, it.uid), { cls: 'b2-it' })))));
       } else say(box, `Сейчас ни на что не настроено. ${items.some((/** @type {any} */ x) => recOf(ctx, x)?.magic?.attune) ? 'Нажмите на волшебную вещь, чтобы настроиться.' : 'Вещей, которым нужна настройка, в сумке нет.'}`);
       attunePick(ctx, box);
       say(box, `Некоторые волшебные вещи работают, только если на них настроиться: короткий отдых рядом с вещью.${on.length ? ' Снять настройку можно в карточке вещи: нажмите на неё.' : ''}`);

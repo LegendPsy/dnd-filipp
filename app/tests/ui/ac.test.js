@@ -41,7 +41,7 @@ test('щит КД: список того, что поднимает КД, укр
   assert.ok(rows.some((t) => /Укрытие на три четверти/.test(t) && /17/.test(t)));
   assert.ok(rows.some((t) => /Уклонение/.test(t)));
   // реакция — первая группа
-  assert.match(await page.locator('.drawer .ac-group .ft-bgroup-h').first().textContent() || '', /Реакцией/);
+  assert.match(await page.locator('.drawer .ac-group .part-h').first().textContent() || '', /Реакцией/);
   await page.screenshot({ path: join(OUT_DIR, 'ac-list.png') });
 
   await page.click('.drawer .ac-up[data-up="basic:cover-half"] button');

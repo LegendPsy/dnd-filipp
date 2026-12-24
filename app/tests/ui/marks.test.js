@@ -124,11 +124,11 @@ test('разметка: кнопки видов урона в «Ранили» �
   assert.equal(await waitReady(page), '1');
   await page.locator('.hero-top .vit-hp').first().click();
   await page.waitForSelector('.drawer-layer.is-open');
-  const chips = await page.locator('.ft-types .ft-chip').evaluateAll((a) => a.map((b) => `${/** @type {HTMLElement} */ (b).dataset.dmg}:${b.classList.contains('mk-tag')}:${!!b.querySelector('svg.mk-g')}`));
+  const chips = await page.locator('.drawer [data-modes="dmg"] .mode-sw-b').evaluateAll((a) => a.map((b) => `${/** @type {HTMLElement} */ (b).dataset.dmg}:${!!b.querySelector('svg.mk-g')}`));
   assert.equal(chips.length, 13);
-  for (const c of chips) assert.match(c, /^[a-z]+:true:true$/);
+  for (const c of chips) assert.match(c, /^[a-z]+:true$/);
   // вид урона различается только знаком: цветом не выделяем (Алексей 2026-12-13, цвет теперь у запасов)
-  const colors = await page.locator('.ft-types .ft-chip').evaluateAll((a) => new Set(a.map((b) => getComputedStyle(b).color)).size);
+  const colors = await page.locator('.drawer [data-modes="dmg"] .mode-sw-b').evaluateAll((a) => new Set(a.map((b) => getComputedStyle(b).color)).size);
   assert.equal(colors, 1);
   await page.screenshot({ path: join(OUT_DIR, 'marks-hurt-chips.png') });
   await page.goto(server.appUrl + 'stand/sheet/?tab=char');

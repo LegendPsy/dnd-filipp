@@ -31,7 +31,7 @@ test('волна: к20 по просьбе мастера, на «1» — стр
   assert.match(await page.locator('.drawer-body').innerText(), /к20: \d+|к100/);
   let surged = false;
   for (let i = 0; i < 200 && !surged; i++) {
-    if (await page.locator('.drawer .gr-h', { hasText: 'к100' }).count()) { surged = true; break; }
+    if (await page.locator('.drawer .part-h', { hasText: 'к100' }).count()) { surged = true; break; }
     if (await page.locator('.drawer .sg-card').count()) { surged = true; break; }
     // единица: сначала сказано, что волна случилась, строку таблицы бросают отдельной кнопкой (2026-12-23)
     const due = page.locator('.drawer .go', { hasText: 'Бросить к100' });

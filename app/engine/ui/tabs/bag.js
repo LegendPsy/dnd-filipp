@@ -15,15 +15,19 @@ import { holdToPin, goLabel, askNeed, noLine, concAsk, saveWords, actSheet, actR
 import { loadOf } from '../../core/load.js';
 import { tipRow } from '../tips.js';
 import { itemText } from '../../../texts/ru/items/index.js';
-import { descLink, actRef } from '../desc.js';
+import { actRef, descSheet } from '../desc.js';
 import { tileOf, tileEl, wayTile } from '../tile.js';
 import { markPlace, wholeWords } from '../place.js';
-import { lineIcon } from '../icons.js';
+
 import { pickList, setPicked, tray, settle } from '../picks.js';
 import { actsOf } from '../drawer.js';
 import { placesOf, placeSheet, placeOfWorn, gripOf, wornSay, battleList } from './gear.js';
 import { chargeBlock, itemSpells } from './charges.js';
 import { tryOn, tryLine } from '../tryon.js';
+import { partHead } from '../heads.js';
+import { findBox, stepRow, textField } from '../fields.js';
+import { pickRow, rowList } from '../rows.js';
+import { modeSwitch } from '../modes.js';
 
 /**
  * Полки (вариант А «Полки с фильтром», 2026-12-18): вещь лежит на полке своего вида, надетое — там же, с золотой точкой.
@@ -232,19 +236,13 @@ export function moneySheet(ctx) {
       const rows = el('div', 'bg-coins');
       for (const k of ['pp', 'gp', 'ep', 'sp', 'cp']) {
         const have = ctx.hero.bag?.money?.[k] || 0;
-        const row = el('div', 'bg-coin');
+        const row = stepRow([-10, -1, 1, 10].map((d) => stepBtn(d, () => {
+          const r = ctx.play({ t: 'money.add', [k]: Math.max(d, -have) || d });
+          if (r.no) return;
+          ctx.redraw();
+          show();
+        }, { num: true, off: d < 0 && have === 0 })), num(have), { w: COIN_WORDS[k][2], cls: 'bg-coin' });
         row.dataset.coin = k;
-        const n = el('span', 'bg-coin-n');
-        n.append(el('b', '', num(have)), el('small', '', COIN_WORDS[k][2]));
-        row.append(n);
-        for (const d of [-10, -1, 1, 10]) {
-          row.append(stepBtn(d, () => {
-            const r = ctx.play({ t: 'money.add', [k]: Math.max(d, -have) || d });
-            if (r.no) return;
-            ctx.redraw();
-            show();
-          }, { num: true, off: d < 0 && have === 0 }));
-        }
         rows.append(row);
       }
       box.append(rows);
@@ -342,39 +340,38 @@ export function buyComp(ctx, rec) {
   return !!plan && !ctx.play({ t: 'money.add', ...plan }).no && putComp(ctx, rec);
 }
 
-/** Шторка компонентов: по заклинанию — что нужно, есть ли, тратится ли; «Положить в сумку» и «Купить». */
+/** Окно компонентов: по строке на заклинание — что нужно и есть ли в сумке. Нет — нажатие спрашивает, купить или уже есть. */
 export function compSheet(ctx) {
   const show = () => ctx.drawer.show({
     title: 'Компоненты заклинаний',
     body: (box) => {
       say(box, 'Компонент с ценой должен лежать в сумке. Золото за каждое наложение не списывается; вещь пропадает, только если заклинание её расходует.');
-      const list = el('div', 'bg-clist');
-      for (const x of compNeeds(ctx)) {
-        const row = el('div', 'bg-crow');
-        row.dataset.spell = x.rec.id;
-        row.classList.toggle('is-have', !!x.have);
-        const t = el('div', 'bg-crow-t');
-        t.append(descLink(ctx, x.rec.n, 'spell:' + x.rec.id), el('span', '', compWords(x.rec)),
-          el('small', '', x.rec.mat.eat ? 'заклинание его расходует: после наложения нужен новый' : 'заклинание его не тратит'));
-        row.append(t);
-        if (x.have) row.append(el('span', 'bg-crow-ok', (x.have.n ?? 1) > 1 ? `в сумке: ${x.have.n}` : 'в сумке'));
-        else {
-          const acts = el('div', 'bg-crow-acts');
-          // те же слова, что в вопросе про компонент при накладывании (asks.js): дело одно
-          const put = softBtn('Уже есть', () => { if (putComp(ctx, x.rec)) { ctx.redraw(); show(); } });
-          const plan = compPlan(ctx, x.rec);
-          const buy = softBtn(`Купить за ${coins(x.rec.mat.gp, 'gp')}`, () => { if (buyComp(ctx, x.rec)) { ctx.redraw(); show(); } });
-          buy.disabled = !plan;
-          acts.append(put, buy);
-          if (!plan) acts.append(el('small', 'bg-crow-why', 'Денег не хватает: если компонент уже есть, нажмите «Положить в сумку».'));
-          row.append(acts);
-        }
-        list.append(row);
-      }
-      box.append(list);
+      box.append(rowList(compNeeds(ctx).map(({ rec, have }) => {
+        const row = pickRow(rec.n, compWords(rec), () => (have ? descSheet(ctx, 'spell:' + rec.id) : missSheet(ctx, rec, show)),
+          { go: true, side: have ? ((have.n ?? 1) > 1 ? `в сумке: ${have.n}` : 'в сумке') : 'нет' });
+        row.dataset.spell = rec.id;
+        row.classList.toggle('is-have', !!have);
+        return row;
+      })));
     },
   });
   show();
+}
+
+/** Компонента нет: те же слова, что в вопросе при накладывании (asks.js), дело одно. @param {any} ctx @param {any} rec @param {() => void} done */
+function missSheet(ctx, rec, done) {
+  ctx.drawer.push({
+    title: rec.n, sub: compWords(rec),
+    body: (/** @type {HTMLElement} */ box) => {
+      const plan = compPlan(ctx, rec);
+      say(box, rec.mat.eat ? 'Заклинание его расходует: после наложения нужен новый.' : 'Заклинание его не тратит: он остаётся у вас.');
+      if (!plan) say(box, 'Чтобы купить, денег не хватает. Если компонент уже есть, положите его в сумку.');
+      const ok = (/** @type {boolean} */ yes) => { if (yes) { ctx.redraw(); done(); } };
+      const buy = softBtn(`Купить за ${coins(rec.mat.gp, 'gp')}`, () => ok(buyComp(ctx, rec)));
+      buy.disabled = !plan;
+      box.append(moreBtn(() => descSheet(ctx, 'spell:' + rec.id), { away: true }), deedBtn('Уже есть, положить в сумку', () => ok(putComp(ctx, rec))), buy);
+    },
+  });
 }
 
 // ——— список ———
@@ -740,20 +737,13 @@ function acPart(box, { ctx, it, uid, o, show, out }, go) {
 /** Сколько штук. @param {HTMLElement} box @param {ItemParts} P */
 function countPart(box, { ctx, it, rec, uid, show, out }) {
   if (it.eq !== undefined || rec?.cat === 'pack') return;
-  const cnt = el('div', 'bg-count');
-  cnt.append(el('span', 'bg-count-l', 'Сколько'));
   const have = it.n ?? 1;
   const step = rec?.qty && rec.qty > 1 ? Math.min(rec.qty, 10) : 1;
-  for (const d of [-step, step]) {
-    const s = stepBtn(d, () => {
-      const r = ctx.play({ t: 'item.n', uid, n: have + d });
-      if (r.no) { out.textContent = r.no.n; return; }
-      ctx.redraw(); show();
-    }, { off: have + d < 1, say: d < 0 ? 'Меньше' : 'Больше' });
-    if (d < 0) cnt.append(s, el('b', 'bg-count-v', num(have)));
-    else cnt.append(s);
-  }
-  box.append(cnt);
+  box.append(stepRow([-step, step].map((d) => stepBtn(d, () => {
+    const r = ctx.play({ t: 'item.n', uid, n: have + d });
+    if (r.no) { out.textContent = r.no.n; return; }
+    ctx.redraw(); show();
+  }, { off: have + d < 1, say: d < 0 ? 'Меньше' : 'Больше' })), num(have), { w: 'в сумке', cls: 'bg-count' }));
 }
 
 /** Набор: разобрать на вещи. @param {HTMLElement} box @param {ItemParts} P */
@@ -1168,17 +1158,11 @@ function studyBlock(ctx, box, it, rec, show, out) {
     wrap.append(find.el, plain);
   }
   wrap.append(el('span', 'tk-field-n', '«Обнаружение магии»: что увидел мастер?'));
-  const det = el('div', 'bg-count');
-  for (const [v, n] of /** @type {Array<[boolean,string]>} */ ([[true, 'Волшебная'], [false, 'Не волшебная']])) {
-    const b = softBtn(n, () => {
-      const r = ctx.play({ t: 'item.study', uid: it.uid, how: 'detect', magic: v });
-      if (r.no) { out.textContent = r.no.n; return; }
-      ctx.redraw(); show();
-    });
-    if (it.mg === v) b.classList.add('is-on');
-    det.append(b);
-  }
-  wrap.append(det);
+  wrap.append(modeSwitch([{ v: true, n: 'Волшебная' }, { v: false, n: 'Не волшебная' }], it.mg, (v) => {
+    const r = ctx.play({ t: 'item.study', uid: it.uid, how: 'detect', magic: v });
+    if (r.no) { out.textContent = r.no.n; return; }
+    ctx.redraw(); show();
+  }, { label: 'Что увидел мастер', hide: true, key: 'detect' }));
   box.append(wrap);
 }
 
@@ -1199,14 +1183,7 @@ function priceBlock(ctx, box, it, show, out) {
   const hint = !it.hid && it.price === undefined ? priceHint(rec0) : undefined;
   if (hint) say(wrap, `Ориентир по книге мастера: ${hint.to === null ? `от ${num(hint.from)} зм` : `${num(hint.from)}–${num(hint.to)} зм`}${hint.half ? ' (расходуемая вещь стоит вдвое меньше обычной)' : ''}. Это совет, настоящую цену называет мастер или торговец.`);
   const row = el('div', 'bg-price ctl-row');
-  const gp = /** @type {HTMLInputElement} */ (el('input', 'bg-find bg-price-in'));
-  gp.type = 'number';
-  gp.inputMode = 'decimal';
-  gp.min = '0';
-  gp.step = '0.01';
-  gp.placeholder = 'Цена, зм';
-  gp.setAttribute('aria-label', 'Цена за штуку в золотых');
-  if (it.price !== undefined) gp.value = String(it.price);
+  const gp = textField({ hint: 'Цена, зм', label: 'Цена за штуку в золотых', num: { step: 0.01 }, cls: 'bg-price-in', ...(it.price !== undefined ? { value: String(it.price) } : {}) });
   const save = softBtn('Записать цену', () => {
     const v = gp.value.trim() === '' ? undefined : Number(gp.value.replace(',', '.'));
     const r = ctx.play({ t: 'item.price', uid: it.uid, ...(v === undefined ? {} : { gp: v }) });
@@ -1281,16 +1258,10 @@ function wareTile(ctx, r, onTap) {
  */
 function exactFinder(ctx, place, onPick) {
   const wrap = el('div', 'fx');
-  const look = el('label', 'b2-look');
-  const inp = /** @type {HTMLInputElement} */ (el('input', 'b2-q bg-find'));
+  const { el: look, inp } = findBox('Название вещи целиком', () => {}, { max: 120, cls: 'bg-find' });
   inp.type = 'text';
-  inp.placeholder = 'Название вещи целиком';
-  inp.setAttribute('aria-label', 'Название вещи целиком');
-  inp.maxLength = 120;
-  inp.autocomplete = 'off';
   inp.setAttribute('autocorrect', 'off');
   inp.spellcheck = false;
-  look.append(lineIcon('act-search', 'b2-look-ic'), inp);
   const spot = markPlace(el('div', 'fx-spot ft-new'), place);
   const words = el('p', 'fx-words', 'Вещь появится здесь, когда название совпадёт полностью.');
   // инструкция игроку и мастеру (Алексей 2026-12-23: «чтобы игрок понимал, что ему делать… и мастер чтобы тоже понимал»)
@@ -1326,9 +1297,7 @@ export function addSheet(ctx) {
     body: (box) => {
       const find = exactFinder(ctx, 'bag.found', (rec) => pickSheet(ctx, rec));
       const own = el('div', 'bg-own bg-own-add');
-      const head = el('h3', 'm2-h b2-h');
-      head.append(el('span', '', 'Вещи нет в книге'));
-      own.append(head, el('p', 'fx-own', 'Мастер придумал её сам? Впишите любое название в то же поле и нажмите «Своя вещь».'));
+      own.append(partHead('Вещи нет в книге'), el('p', 'fx-own', 'Мастер придумал её сам? Впишите любое название в то же поле и нажмите «Своя вещь».'));
       const out = el('p', 'drawer-foot');
       /** @param {{hid?: true}} more @param {string} said */
       const put = (more, said) => {

@@ -106,9 +106,9 @@ test('стая: место каждого, атака, «Дальше», уро�
     assert.equal(await page.locator('.sm2-one.is-on').count(), 1);
     // Тактика стаи: союзник рядом с целью → преимущество
     await tap(page, '.sm2-acts .ft-card');
-    await page.waitForSelector('.drawer .sm2-near');
-    await tap(page, '.sm2-near');
-    assert.equal(await page.locator('.sm2-near').getAttribute('aria-pressed'), 'true');
+    await page.waitForSelector('.drawer [data-modes="near"]');
+    await tap(page, '[data-modes="near"] .mode-sw-b');
+    assert.equal(await page.locator('[data-modes="near"] .mode-sw-b').getAttribute('aria-pressed'), 'true');
     await tap(page, '.drawer .ft-flow .go');
     await page.waitForFunction(() => /Преимущество|преимуществ/.test(document.querySelector('.drawer')?.textContent || '') && document.querySelector('.drawer [data-hit], .drawer .ft-flow .go'));
     await tap(page, '.drawer-close');
@@ -122,10 +122,10 @@ test('стая: место каждого, атака, «Дальше», уро�
     const hits = async () => (await page.locator('.sm2-one b').allInnerTexts()).map(Number);
     const was = await hits();
     await tap(page, '.sm2-head .vit-hp');
-    await page.waitForSelector('.drawer .sm2-hit');
-    assert.equal(await page.locator('.drawer .sm2-hit button').count(), pack.length - 1);
-    await tap(page, '.drawer .sm2-hit button', 0);
-    await tap(page, '.drawer .sm2-hit button', 1);
+    await page.waitForSelector('.drawer [data-modes="hit"]');
+    assert.equal(await page.locator('.drawer [data-modes="hit"] button:not(:disabled)').count(), pack.length - 1);
+    await tap(page, '.drawer [data-modes="hit"] button:not(:disabled)', 0);
+    await tap(page, '.drawer [data-modes="hit"] button:not(:disabled)', 1);
     await page.locator('.drawer input').first().fill('3');
     await page.locator('.drawer .go', { hasText: 'Записать урон' }).evaluate((/** @type {HTMLElement} */ e) => e.click());
     await page.waitForFunction(() => /Урон 3/.test(document.querySelector('.sm2-now')?.textContent || ''));

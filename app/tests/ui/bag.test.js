@@ -30,9 +30,9 @@ const overflow = (page) => page.evaluate(() => {
   const bad = [];
   const doc = document.documentElement;
   if (doc.scrollHeight > innerHeight + 1 || doc.scrollWidth > innerWidth + 1) bad.push('страница');
-  for (const e of document.querySelectorAll('.sheet-pane, .b2, .b2-top, .b2-cell, .b2-find, .b2-it, .b2-tab, .tab')) {
+  for (const e of document.querySelectorAll('.sheet-pane, .b2, .b2-top, .b2-cell, .b2-find, .b2-it, .b2 .leaf-t, .tab')) {
     // открытая закладка полки нарочно выдвинута за лист (bag2.css): у неё смотрим только край экрана
-    if (!e.matches('.b2, .b2-tab, .tab') && (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1)) bad.push(`${e.className} ширина ${e.scrollWidth}/${e.clientWidth} высота ${e.scrollHeight}/${e.clientHeight}`);
+    if (!e.matches('.b2, .b2 .leaf-t, .tab') && (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1)) bad.push(`${e.className} ширина ${e.scrollWidth}/${e.clientWidth} высота ${e.scrollHeight}/${e.clientHeight}`);
     const r = e.getBoundingClientRect();
     if (r.right > innerWidth + 0.5) bad.push('за краем: ' + e.className);
   }
@@ -102,7 +102,7 @@ test('инвентарь: шторка вещи, число, набор, пок�
   assert.equal(await page.textContent('.drawer-title'), 'Арбалетные болты');
   assert.match(await page.textContent('.drawer-body') || '', /Цена.*1 золотая за 20 штук/);
   await page.click('.bg-count .k-step:first-of-type');
-  await page.waitForFunction(() => document.querySelector('.bg-count-v')?.textContent === '10');
+  await page.waitForFunction(() => document.querySelector('.bg-count .step-v')?.textContent === '10');
   assert.equal((await page.textContent('.b2-it[data-uid="t2"] .tk-q'))?.replace(/\D/g, ''), '10');
   await page.click('.drawer-close');
   await page.waitForSelector('.drawer-layer[hidden]', { state: 'attached' });
@@ -151,8 +151,8 @@ test('инвентарь: находка «не изучено», опознан
   // «Обнаружение магии»: волшебная; короткий отдых: это кольцо защиты
   await row.click();
   await page.waitForSelector('.bg-study');
-  await page.click('.bg-study .bg-count .go:first-child');
-  await page.waitForFunction(() => document.querySelector('.bg-study .bg-count .go.is-on'));
+  await page.click('.bg-study .mode-sw-b');
+  await page.waitForFunction(() => document.querySelector('.bg-study .mode-sw-b.is-on'));
   await page.fill('.bg-study .bg-find', 'кольцо защиты');
   await page.click('.bg-study .bg-pick-r[data-id="ring-of-protection"]');
   await page.waitForFunction(() => document.querySelector('.drawer-title')?.textContent === 'Кольцо защиты');

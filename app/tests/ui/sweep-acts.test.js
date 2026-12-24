@@ -20,14 +20,14 @@ const PH = PHONES[1]; // iPhone SE: самый низкий экран, прят
 /** В открытой шторке: кнопки использования ниже видимой части текста. */
 function hidden() {
   // тот же список, что STAY в engine/ui/drawer.js
-  const STAY = '.drawer-up, .pk, .bg-drop, .bg-pin, .bg-more, .bg-curse-tell, .bg-curse, .bg-price, .bg-sell, .bg-off, .bg-own-add, .gr-acts, .cond-exh-pm, .ft-pick-wrap, .ft-grid, .ft-bact, .fx-row, [data-stay]';
+  const STAY = '.drawer-up, .pk, .bg-drop, .bg-pin, .bg-more, .bg-curse-tell, .bg-curse, .bg-price, .bg-sell, .bg-off, .bg-own-add, .gr-acts, .step-r, .ft-pick-wrap, .ft-grid, .ft-bact, [data-stay]';
   const d = document.querySelector('.drawer');
   const body = d?.querySelector(':scope > .drawer-body');
   if (!d || !body) return null;
   // и наоборот: в полосу сверху не уехал список выбора (плитки, сетка), только кнопки действия
   // (кнопки «Использовать» у заклинаний из вещи в счёт не идут)
   const bar = d.querySelector(':scope > .drawer-acts');
-  if (bar && (bar.querySelector('.ft-pick-cell, .ft-card, .ft-grid, .ft-bact, .fx-row') || bar.querySelectorAll('.go:not(.use-btn)').length > 8)) return { title: d.querySelector('.drawer-title')?.textContent || '', btn: 'список выбора в полосе сверху' };
+  if (bar && (bar.querySelector('.ft-pick-cell, .ft-card, .ft-grid, .ft-bact, .step-r') || bar.querySelectorAll('.go:not(.use-btn)').length > 8)) return { title: d.querySelector('.drawer-title')?.textContent || '', btn: 'список выбора в полосе сверху' };
   const btm = body.getBoundingClientRect().bottom;
   const out = [];
   for (const b of body.querySelectorAll('.go, .way-tile, .slot-tile')) {

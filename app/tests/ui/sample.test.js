@@ -130,7 +130,7 @@ test('главная: кнопка тестового волшебника со�
   await page.locator('.home-ready').click();
   // сохранённая копия стоит в «Тестовых» с крестиком, своих героев нет
   const wiz = page.locator('.home-row.is-test', { hasText: 'Тестовый волшебник' });
-  assert.equal(await wiz.locator('.home-sub').textContent(), '20 уровень · Волшебник');
+  assert.equal(await wiz.locator('.pk-row-t > span').textContent(), '20 уровень · Волшебник');
   assert.equal(await wiz.locator('.home-del').count(), 1);
   assert.equal(await page.locator('.home-row.is-test', { hasText: 'Тембель' }).locator('.home-del').count(), 0);
   assert.equal(await page.locator('.home-row:not(.is-test)').count(), 0);
@@ -163,7 +163,7 @@ test('тестовый волшебник на стенде: все вкладк
   await waitReady(page);
   await swipe(page, 350, 130);
   await page.locator('.mg-layer.is-open').waitFor();
-  const titles = await page.$$eval('.mg2 .m2-sec .m2-h', (hs) => hs.map((h) => h.textContent));
+  const titles = await page.$$eval('.mg2 .m2-sec .part-h', (hs) => hs.map((h) => h.textContent));
   assert.ok(titles.includes('Книга заклинаний'));
   assert.ok(titles.includes('Предметы'));
   assert.deepEqual(errors, []);

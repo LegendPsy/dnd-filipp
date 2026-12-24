@@ -30,11 +30,11 @@ const layout = (page) => page.evaluate(() => {
   const bad = [];
   const doc = document.documentElement;
   if (doc.scrollHeight > innerHeight + 1 || doc.scrollWidth > innerWidth + 1) bad.push('страница прокручивается');
-  for (const e of document.querySelectorAll('.mk-head, .mk-foot, .mk-btns, .mk-next, .mk-back, .mk-q')) {
+  for (const e of document.querySelectorAll('.mk-head, .mk-foot, .mk-btns, .mk-next, .mk-back, .step-h-n')) {
     const r = e.getBoundingClientRect();
     if (r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5 || r.left < -0.5) bad.push('за краем: ' + e.className);
   }
-  for (const e of document.querySelectorAll('.mk-head, .mk-foot, .mk-list, .mk-abs, .mk-opt-n')) {
+  for (const e of document.querySelectorAll('.mk-head, .mk-foot, .mk-list, .mk-abs, .mk-opt .ft-card-nm, .mk-say')) {
     if (e.scrollWidth > e.clientWidth + 1) bad.push(`вбок: ${e.className} ${e.textContent?.slice(0, 30)}`);
   }
   for (const e of document.querySelectorAll('.mk-head, .mk-foot, .mk-abs')) {
@@ -62,9 +62,9 @@ async function walk(page, shots) {
   for (let k = 0; k < 40; k++) {
     const kind = await kindOf(page);
     if (kind === 'done') break;
-    if (kind === 'race') await page.locator('.mk-opt[data-id="elf"] .mk-pick').click();
+    if (kind === 'race') await page.locator('.mk-opt[data-id="elf"]').click();
     else if (kind === 'text') await page.locator('.mk-input').fill('Мирра');
-    else if (await page.locator('.mk-next').isDisabled()) await page.locator('.mk-opt:not(.is-off) .mk-pick').first().click();
+    else if (await page.locator('.mk-next').isDisabled()) await page.locator('.mk-opt:not(.is-off):not(.is-on)').first().click();
     for (const b of await layout(page)) bad.push(`${kind}: ${b}`);
     if (shots) await page.screenshot({ path: join(OUT_DIR, `${shots}-${String(i++).padStart(2, '0')}-${kind}.png`) });
     assert.equal(await page.locator('.mk-next').isDisabled(), false, `застряли на «${kind}»: ${await page.locator('.mk-todo').textContent()}`);
@@ -114,7 +114,7 @@ test('создание: широкий экран — шаги с подпися
 /** Открыть стенд и дойти до вопроса с этим видом. @param {import('playwright').Page} page @param {string} kind */
 async function reach(page, kind) {
   for (let k = 0; k < 30 && (await kindOf(page)) !== kind; k++) {
-    if (await page.locator('.mk-next').isDisabled()) await page.locator('.mk-opt:not(.is-off) .mk-pick').first().click();
+    if (await page.locator('.mk-next').isDisabled()) await page.locator('.mk-opt:not(.is-off):not(.is-on)').first().click();
     await next(page);
   }
   assert.equal(await kindOf(page), kind);
@@ -131,11 +131,12 @@ test('создание: покупка очками, бросок один ра�
   assert.equal(await kindOf(page), 'camp');
   assert.equal(await page.locator('.mk-opt').first().getAttribute('data-id'), 'any');
   assert.equal(await page.locator('.mk-opt[data-id="any"]').evaluate((e) => e.classList.contains('is-on')), true);
-  assert.deepEqual(await page.locator('.mk-group').allTextContents(), ['Миры', 'Приключения']);
+  assert.deepEqual(await page.locator('.mk-list .part-h-n').allTextContents(), ['Миры', 'Приключения']);
   await next(page);
 
-  // «!» у класса открывает описание умений 1 уровня
-  await page.locator('.mk-opt[data-id="sorcerer"] .mk-more').click();
+  // слова под списком: нажатие открывает описание класса и умения 1 уровня
+  await page.locator('.mk-opt[data-id="sorcerer"]').click();
+  await page.locator('.mk-say .pk-say').click();
   await page.locator('.drawer-layer.is-open').waitFor();
   assert.match(await page.locator('.drawer-body').textContent() || '', /Использование заклинаний/);
   await page.locator('.drawer-close').click();
@@ -143,9 +144,9 @@ test('создание: покупка очками, бросок один ра�
 
   // раса фэйри: +2 и +1 или три по +1
   await reach(page, 'race');
-  await page.locator('.mk-search').fill('фэйри');
+  await page.locator('.mk-body .fld-q').fill('фэйри');
   assert.equal(await page.locator('.mk-opt[data-id="elf"]').isHidden(), true, 'поиск прячет остальное');
-  await page.locator('.mk-opt[data-id="fairy"] .mk-pick').click();
+  await page.locator('.mk-opt[data-id="fairy"]').click();
   await next(page);
   assert.equal(await kindOf(page), 'plus');
   // совет уже стоит (три по +1); снимаем и ставим +2 к Харизме и +1 к Ловкости
@@ -166,7 +167,7 @@ test('создание: покупка очками, бросок один ра�
 
   // покупка очками
   await reach(page, 'gen');
-  await page.locator('.mk-opt[data-id="buy"] .mk-pick').click();
+  await page.locator('.mk-opt[data-id="buy"]').click();
   await next(page);
   assert.equal(await kindOf(page), 'scores');
   assert.match(await page.locator('.mk-hint').textContent() || '', /Осталось очков: 0 из 27/);
@@ -179,7 +180,7 @@ test('создание: покупка очками, бросок один ра�
 
   // бросок: один раз, кубики видны, младший отложен
   await page.locator('.mk-back').click();
-  await page.locator('.mk-opt[data-id="roll"] .mk-pick').click();
+  await page.locator('.mk-opt[data-id="roll"]').click();
   await next(page);
   await page.locator('.mk-big').click();
   assert.equal(await page.locator('.mk-roll').count(), 6);
@@ -203,18 +204,18 @@ test('создание: покупка очками, бросок один ра�
 
   // вариант человека: черта и её «+1»
   await page.locator('.mk-step[data-step="race"]').click();
-  await page.locator('.mk-search').fill('человек');
-  await page.locator('.mk-opt[data-id="human-variant"] .mk-pick').click();
+  await page.locator('.mk-body .fld-q').fill('человек');
+  await page.locator('.mk-opt[data-id="human-variant"]').click();
   /** @type {string[]} */
   const seen = [];
   for (let k = 0; k < 8; k++) {
     await next(page);
-    seen.push(await page.locator('.mk-sub-n').textContent() || '');
+    seen.push(await page.locator('.step-h-s').textContent() || '');
     if ((await kindOf(page)) === 'pick' && (await page.locator('.mk-opt[data-id="alert"]').count())) break;
   }
   assert.ok(await page.locator('.mk-opt[data-id="alert"]').count(), 'список черт: ' + seen.join(' / '));
-  await page.locator('.mk-search').fill('внимательный');
-  await page.locator('.mk-opt[data-id="observant"] .mk-pick').click();
+  await page.locator('.mk-body .fld-q').fill('внимательный');
+  await page.locator('.mk-opt[data-id="observant"]').click();
   await next(page);
   assert.equal(await kindOf(page), 'plus', 'полуторная черта спрашивает «+1 к чему»');
   await page.screenshot({ path: join(OUT_DIR, 'create-feat-plus.png') });

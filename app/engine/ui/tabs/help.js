@@ -3,7 +3,8 @@
 // Шапка (сердце, щит, «↶», имя) одна на всех вкладках, поэтому о ней одна короткая строка в конце каждой справки.
 // Справка «Боя» живёт в fight.js (helpSheet), здесь остальные вкладки.
 
-import { el, say } from './parts.js';
+import { say } from './parts.js';
+import { partHead } from '../heads.js';
 
 /** @typedef {{ title: string, parts: [string, string][] }} Help */
 
@@ -105,12 +106,12 @@ export function tabHelp(ctx, id) {
     title: h.title, sub: 'справка',
     body: (/** @type {HTMLElement} */ box) => {
       for (const [head, text] of h.parts) {
-        box.append(el('h3', 'rest-h', head));
+        box.append(partHead(head));
         say(box, text);
       }
-      box.append(el('h3', 'rest-h', 'Шапка героя'));
+      box.append(partHead('Шапка героя'));
       say(box, TOP);
-      box.append(el('h3', 'rest-h', 'Вкладки внизу'));
+      box.append(partHead('Вкладки внизу'));
       say(box, ctx.coins === false ? BAR_ALL : BAR);
     },
   });
