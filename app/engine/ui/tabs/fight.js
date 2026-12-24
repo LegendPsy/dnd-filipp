@@ -45,6 +45,7 @@ import { raceGlyph } from '../race-signs.js';
 import { classGlyph } from '../class-signs.js';
 import { actsOf } from '../drawer.js';
 import { startBtn, deedBtn, softBtn } from '../kit.js';
+import { settle } from '../picks.js';
 import { placeAsk } from '../cards.js';
 import { shortStock } from '../../../texts/ru/short-names.js';
 import { fightPlaces, fightAttacks, fightMore, fightSpell, actWays, attackCost, heldWeapon, grantOk } from '../../core/places.js';
@@ -1550,6 +1551,7 @@ export function othersSheet(ctx, back) {
           if (!found.length) area.append(el('p', 'drawer-text', 'Не нашлось. Можно искать по части слова или по классу («паладин»).'));
           else area.append(el('p', 'ft-onme-hint', hintText || (found.length > 30 ? `Нашлось ${found.length}, видно 30: уточните название.` : `Нашлось: ${found.length}. Красные — против вас. Удержите плитку — закрепится.`)));
           area.append(grid);
+          settle(grid);
         } else {
           // записка: здесь только частое, остальное — поиском (Алексей 2026-12-14)
           // записка: здесь частое и своё, остальное — поиском; удержание закрепляет (Алексей 2026-12-14)
@@ -1559,6 +1561,7 @@ export function othersSheet(ctx, back) {
           const lay = onMeLayout(pins.map((id) => { const r = onMeRec(ctx, id); return { id, k: r ? onMeGroup(r.g ? { id, ...r.g } : r.sp, !!r.g) : '' }; }));
           for (const x of lay) grid.append(group(x.g, x.ids, false));
           area.append(grid);
+          settle(grid);
         }
       };
       find.addEventListener('input', draw);
@@ -4641,6 +4644,7 @@ export function basicSheet(ctx, note, open) {
       }
       wrap.append(grid);
       box.append(wrap);
+      settle(grid);
     },
   });
 }
