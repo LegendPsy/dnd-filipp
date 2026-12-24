@@ -13,7 +13,7 @@ import { upLine } from './up-line.js';
 import { play } from '../core/journal.js';
 import { derive } from '../core/derive.js';
 import { rollInfo } from '../core/rolls.js';
-import { AFTER_ROLL, offers } from '../core/offers.js';
+import { AFTER_ROLL, foeSaid, offers } from '../core/offers.js';
 import { actText } from '../../texts/ru/describe.js';
 import { ruleTips } from '../../texts/ru/rules.js';
 import { el } from './tabs/parts.js';
@@ -160,10 +160,20 @@ export function boostModel(rules, spec) {
   const sh = derive(hero, rules);
   const info = rollInfo(sh, q);
   // Везунчик до броска (ещё к20) и Знамение тоже меняют бросок: без них в подписи Везунчик в лотке не предлагался до броска
-  const sig = (/** @type {any} */ i) => `${i.adv}|${i.dice.map((/** @type {any} */ d) => d.f).sort().join(',')}|${i.min}|${i.mod}|${i.luck ? 1 : 0}|${i.fate ? 1 : 0}`;
+  // слово мастера и вдохновение считаются вместе с умениями (как ядро, ctx.d20): преимущество уже есть — второе ничего
+  // не даст, а потратится (Алексей 2026-12-24: «не было двойного преимущества»)
+  const patch = Object.assign({}, ...spec.on.map((x) => x.patch || {}));
+  const said = spec.adv ?? spec.cmd.adv ?? 0;
+  // отмеченная цель (опутана, лежит, «Огонь фей») меняет бросок так же, как умение
+  const foeBy = q.kind === 'attack' ? foeSaid(hero, rules, q.attack, spec.cmd.foe) : [];
+  const effOf = (/** @type {any} */ i, insp = !!(patch.insp || spec.cmd.insp)) => {
+    const up = (i.why.adv.length > 0 && i.why.noadv.length === 0) || said > 0 || insp || foeBy.some((x) => x.d > 0);
+    const down = i.why.dis.length > 0 || said < 0 || foeBy.some((x) => x.d < 0);
+    return up === down ? 0 : up ? 1 : -1;
+  };
+  const sig = (/** @type {any} */ i) => `${effOf(i)}|${i.dice.map((/** @type {any} */ d) => d.f).sort().join(',')}|${i.min}|${i.mod}|${i.luck ? 1 : 0}|${i.fate ? 1 : 0}`;
   const s0 = sig(info);
   const onKeys = new Set(spec.on.map((x) => x.key));
-  const patch = Object.assign({}, ...spec.on.map((x) => x.patch || {}));
   // «Применить» — это умение, а потом сам бросок заново: если после умения бросок уже не сделать (в свой ход действие ушло
   // на заклинание, а бросок — атака действием), предлагать нечего. Ответ «нужно уточнить» (цель, вид) отказом не считается.
   const stillRolls = (/** @type {any} */ j1) => {
@@ -178,7 +188,7 @@ export function boostModel(rules, spec) {
   // вдохновение по книге: преимущество к атаке, спасброску или проверке (по правилу мастера — переброс после броска)
   const inspAny = !!sh.inspReroll;
   // инициатива — проверка Ловкости, спасбросок от смерти — спасбросок: вдохновение к ним тоже (раньше лоток их пропускал)
-  if (!inspAny && (sh.insp ?? 0) > 0 && ['check', 'skill', 'save', 'attack', 'init', 'death', 'conc'].includes(q.kind) && !spec.cmd.insp && !patch.insp) {
+  if (!inspAny && (sh.insp ?? 0) > 0 && ['check', 'skill', 'save', 'attack', 'init', 'death', 'conc'].includes(q.kind) && !spec.cmd.insp && !patch.insp && effOf(info, true) !== effOf(info)) {
     items.push({ key: 'insp', n: 'Вдохновение', what: 'преимущество', left: String(sh.insp), cost: ['вдохновение'], text: ruleTips.insp.f || ruleTips.insp.s, patch: { insp: true } });
   }
 
@@ -365,12 +375,10 @@ export function boostModel(rules, spec) {
   const afterL = after.filter((x) => !items.some((it) => x === it.n || x.startsWith(it.n + ' (')));
   // каким на самом деле пойдёт бросок: слово мастера вместе с умениями (как ядро, ctx.d20): есть и то и другое — обычный.
   // Переключатель «Мастер сказал» горит по нему (Алексей 2026-12-14: «включил Поток хаоса, а на преимущество не переключилось»).
-  const adv = spec.adv ?? spec.cmd.adv ?? 0;
-  const advAny = (info.why.adv.length > 0 && info.why.noadv.length === 0) || adv > 0 || !!patch.insp;
-  const disAny = info.why.dis.length > 0 || adv < 0;
-  const eff = advAny && disAny ? 0 : advAny ? 1 : disAny ? -1 : 0;
+  const adv = said;
+  const eff = effOf(info);
   const src = eff > 0 ? info.why.adv : eff < 0 ? info.why.dis : [];
-  const by = [...new Set([...src.map((/** @type {any} */ x) => x.src?.n).filter(Boolean), ...(eff > 0 && patch.insp ? ['Вдохновение'] : [])])];
+  const by = [...new Set([...src.map((/** @type {any} */ x) => x.src?.n).filter(Boolean), ...(eff > 0 && patch.insp ? ['Вдохновение'] : []), ...foeBy.filter((x) => x.d === eff).map((x) => x.n)])];
   // своё, включённое заранее «на следующий бросок» (Поток хаоса из левой шторки; не то, что применено в самом лотке):
   // другой режим в лотке его снимает
   const armedOwn = (spec.base.hero.state?.act || []).filter((/** @type {any} */ a) => a.src !== 'other' && (a.left === 'roll' || rules.acts?.get?.(a.id)?.a?.eff?.once));
@@ -385,7 +393,7 @@ export function boostModel(rules, spec) {
  * (Алексей 2026-12-23: «везде плитки шли одинаковые, если мы об одной и той же говорим»). Что умение даст этому броску
  * и что потратит, написано в описании по нажатию. Своё здесь только «применено» и вариант («Бычья сила»).
  * У пункта без общей плитки (вдохновение, «Взять к20») подпись — что он сделает.
- * @param {{key: string, n: string, what: string, tile?: import('./tile.js').Tile, way?: string}} it
+ * @param {{key: string, n: string, what: string, tile?: import('./tile.js').Tile, way?: string, same?: string}} it
  * @param {(e: Event) => void} onTap @param {{on?: boolean, cls?: string}} [o]
  */
 function trayTile(it, onTap, o = {}) {
@@ -393,8 +401,9 @@ function trayTile(it, onTap, o = {}) {
   const t = it.tile || { kind: 'basic', id: it.key, n: it.n, lvl: 0, cost: '', gist: '', res: null, spent: false };
   // вариант числом (Знамение 17) важнее общей подписи: плиток с одним именем бывает две
   const num = /^\d+$/.test(it.way || '');
-  const state = o.on ? 'применено' : num || !t.gist ? it.what : undefined;
-  const b = tileEl(t, onTap, { cls: 'tb-item' + (o.cls ? ' ' + o.cls : '') + (o.on ? ' is-on' : ''), state, note: num ? undefined : it.way, lit: true });
+  // к какому лучу — главное слово плитки: рядом с общей подписью оно на узком телефоне срезалось
+  const state = o.on ? 'применено' : it.same ? it.way : num || !t.gist ? it.what : undefined;
+  const b = tileEl(t, onTap, { cls: 'tb-item' + (o.cls ? ' ' + o.cls : '') + (o.on ? ' is-on' : ''), state, note: num || it.same ? undefined : it.way, lit: true });
   b.dataset.key = it.key;
   return b;
 }
@@ -410,12 +419,16 @@ function costSay(c) {
  * Везунчик, Знамение и кость «потрачу сам» ядро знает дважды: до броска и после. Когда кубики легли, это одно и то же.
  * Остаётся пункт «до броска»: его можно отменить, и к броску после него можно применить остальное; слова у него —
  * от пункта «после», знаки плитки свои (у Везунчика весь запас очков, как на «Бое»). Уже применённое второй раз не предлагается.
- * @template {{key: string, n: string, what: string, text: string, tile?: any, way?: string}} T
+ * @template {{key: string, n: string, what: string, text: string, tile?: any, way?: string, same?: string}} T
  * @param {{items: BoostItem[], on: BoostItem[]} | null} m @param {T[]} list что можно после броска @returns {T[]}
  */
 export function pairAfter(m, list) {
   if (!m) return list;
+  // к какому лучу: у каждого своя плитка с номером, а общая «до броска» (она знает только первый луч) уходит
+  const many = new Set(list.filter((a) => a.same).map((a) => a.same));
+  if (many.size) m.items = m.items.filter((x) => !many.has(x.n));
   return list.filter((a) => {
+    if (a.same) return true;
     if (m.on.some((x) => !x.ask && x.n === a.n)) return false;
     const i = m.items.findIndex((x) => x.n === a.n);
     if (i < 0) return true;
@@ -1007,6 +1020,7 @@ function rollW(f) {
  * @property {string} text описание @property {any} [src] откуда умение (описание «что это и откуда»)
  * @property {any} cmd команда ядру @property {boolean} throw бросает новый кубик (переброс, ещё к20, кость умения)
  * @property {import('./tile.js').Tile} [tile] общая плитка умения (tile.js) @property {string} [way] вариант (число знамения)
+ * @property {string} [same] имя без номера луча: пункт к одному из нескольких лучей
  * @property {() => void} [then] что сделать после применения (ещё одна атака: лоток закрывается, шторка открывает новый бросок)
  */
 
