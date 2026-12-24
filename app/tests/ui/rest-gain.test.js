@@ -20,7 +20,9 @@ test('у героев всех подклассов «Вернётся» наз�
         if (![3, 11, 20].includes(lvl)) return;
         const hero = structuredClone(h);
         const full = derive(hero, rules);
-        hero.state = { ...hero.state, hp: { cur: full.hp.max, temp: 0 } };
+        // запас, который копят (безделушки души, всплески), полон, когда накоплен доверху: в записи он с минусом
+        const saved = Object.fromEntries(Object.values(full.res).filter((/** @type {any} */ r) => r.gain).map((/** @type {any} */ r) => [r.id, -r.max]));
+        hero.state = { ...hero.state, hp: { cur: full.hp.max, temp: 0 }, res: { ...(hero.state.res || {}), ...saved } };
         for (const kind of ['short', 'long']) assert.deepEqual(restGain({ hero, sheet: derive(hero, rules), rules }, kind).back, [], `${sub.id}@${lvl} ${kind}`);
         // всё потрачено
         hero.state.res = Object.fromEntries(Object.entries(full.res).map(([id, r]) => [id, /** @type {any} */ (r).max]));
