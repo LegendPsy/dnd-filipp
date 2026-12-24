@@ -23,6 +23,7 @@ import { lineIcon } from '../icons.js';
 import { barPlate, factBox } from '../nums.js';
 import { settle, pickList } from '../picks.js';
 import { partHead } from '../heads.js';
+import { edgeMelt } from '../melt.js';
 const PACK_MAX = 10;
 const TABS_MAX = 3;
 const inFight = (ctx) => { var _a; return !!((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.turn); };
@@ -127,7 +128,7 @@ export function mountSummon2(pane, ctx) {
     box.append(beingFoot(ctx, x));
     for (const grid of (mid.querySelectorAll('.ft-grid')))
         requestAnimationFrame(() => wholeWords(grid));
-    const more = () => mid.classList.toggle('has-more', mid.scrollHeight - mid.scrollTop - mid.clientHeight > 2);
+    const more = edgeMelt(mid);
     const fit = () => {
         if (!mid.isConnected)
             return;
@@ -140,7 +141,7 @@ export function mountSummon2(pane, ctx) {
         more();
     };
     fit();
-    mid.addEventListener('scroll', () => { more(); ctx.ui.sumTop = mid.scrollTop; }, { passive: true });
+    mid.addEventListener('scroll', () => { ctx.ui.sumTop = mid.scrollTop; }, { passive: true });
     requestAnimationFrame(fit);
     (_a = document.fonts) === null || _a === void 0 ? void 0 : _a.ready.then(() => requestAnimationFrame(() => {
         if (!mid.isConnected)

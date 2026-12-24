@@ -8,6 +8,7 @@ import { nameOf, recOf, itemSheet, SLOT_WORDS } from './bag.js';
 import { PLACES, at, placeSheet, readyGroups, readySheet, battleList, wornOf, wearable, wearSheet, gives, attuneLimit, attuneSheet } from './gear.js';
 import { editBtn } from '../kit.js';
 import { partHead } from '../heads.js';
+import { edgeMelt } from '../melt.js';
 const VIEW = { hero: '', top: 0 };
 const SHOWN = 4;
 export function mountGear2(pane, ctx) {
@@ -20,8 +21,11 @@ export function mountGear2(pane, ctx) {
     pane.append(box);
     body.scrollTop = VIEW.top;
     body.addEventListener('scroll', () => { VIEW.top = body.scrollTop; }, { passive: true });
-    const wide = () => { if (body.isConnected)
+    const melt = edgeMelt(body, true);
+    const wide = () => { if (body.isConnected) {
         settle(body);
+        melt();
+    }
     else
         removeEventListener('resize', wide); };
     addEventListener('resize', wide);

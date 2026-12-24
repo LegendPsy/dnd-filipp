@@ -160,6 +160,27 @@ test('настройка: места кончились — в заголовк�
   await ctx.close();
 });
 
+test('ниже есть ещё — внизу стрелка и тающий край; долистали — их нет', async () => {
+  const worn = ['ring-of-protection', 'ring-of-swimming', 'cloak-of-protection', 'boots-of-elvenkind', 'amulet-of-health', 'gauntlets-of-ogre-power', 'helm-of-telepathy'];
+  const at = ['ring1', 'ring2', 'cloak', 'feet', 'neck', 'hands', 'head'];
+  const own = hero([...worn.map((id, i) => ({ uid: 'w' + i, id, eq: at[i] })), ...['longsword', 'longbow', 'dagger', 'handaxe', 'javelin', 'mace', 'spear'].map((id, i) => ({ uid: 'r' + i, id, rdy: true }))]);
+  for (const ph of PHONES.slice(0, 3)) {
+    const { ctx, page } = await open('tab=gear', { ph, own });
+    const look = () => page.evaluate(() => {
+      const b = /** @type {HTMLElement} */ (document.querySelector('.g2-body')); const m = /** @type {HTMLElement} */ (b.querySelector('.melt-sign'));
+      const r = m.getBoundingClientRect(), v = b.getBoundingClientRect();
+      return { sign: getComputedStyle(m).visibility, seen: r.top > v.top && r.bottom < v.bottom, cls: ['has-up', 'has-more'].filter((c) => b.classList.contains(c)).join() };
+    });
+    await page.waitForTimeout(80);
+    assert.deepEqual(await look(), { sign: 'visible', seen: true, cls: 'has-more' }, ph.name);
+    await page.evaluate(() => { const b = /** @type {HTMLElement} */ (document.querySelector('.g2-body')); b.scrollTop = b.scrollHeight; });
+    await page.waitForTimeout(80);
+    const z = await look();
+    assert.deepEqual([z.sign, z.cls], ['hidden', 'has-up'], ph.name);
+    await ctx.close();
+  }
+});
+
 test('плитка вещи на «Экипировке» и в «Предметах» одна и та же', async () => {
   const read = async (/** @type {string} */ tab) => {
     const { ctx, page } = await open(`tab=${tab}&hero=hoard`);

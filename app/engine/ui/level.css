@@ -52,16 +52,11 @@
 
 /* лист: катится под пальцем, края тают */
 .lv-body {
-  --up: 0px; --more: 0px;
   position: relative; flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none;
   padding: 2px calc(var(--safe-r) + 13px) 14px calc(var(--safe-l) + 13px);
-  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 var(--up), #000 calc(100% - var(--more)), transparent 100%);
-  mask-image: linear-gradient(180deg, transparent 0, #000 var(--up), #000 calc(100% - var(--more)), transparent 100%);
 }
 .lv-body::-webkit-scrollbar { display: none; }
-.lv-body.has-up { --up: 14px; }
-.lv-body.has-more { --more: 26px; }
-.lv-body:has(.lv-jump) { --up: 0px; }
+.lv-body.melt:has(.lv-jump) { --up: 0px; }
 .lv-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; align-content: start; }
 /* окно шире карточки, а плитка та же: лишнее место делится поровну слева, между колонками и справа */
 .lv-page .pk-tray { justify-content: space-evenly; padding-inline: 0; }

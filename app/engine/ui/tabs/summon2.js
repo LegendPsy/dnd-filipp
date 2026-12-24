@@ -49,6 +49,7 @@ import { settle, pickList } from '../picks.js';
 import { partHead } from '../heads.js';
 import { echoFields, echoHit, echoSay, isEcho } from './echo.js';
 import { callDrake, drakeHero, drakeSub, essence, isDrake, nameSheet } from './drake.js';
+import { edgeMelt } from '../melt.js';
 
 /** @typedef {{s: any, name: string}} Being */
 
@@ -187,7 +188,7 @@ export function mountSummon2(pane, ctx) {
 
   for (const grid of /** @type {NodeListOf<HTMLElement>} */ (mid.querySelectorAll('.ft-grid'))) requestAnimationFrame(() => wholeWords(grid));
   // не вошло — листается середина, а шапка, «Отозвать» и низ стоят; край тает, пока есть что ниже
-  const more = () => mid.classList.toggle('has-more', mid.scrollHeight - mid.scrollTop - mid.clientHeight > 2);
+  const more = edgeMelt(mid);
   const fit = () => {
     if (!mid.isConnected) return;
     // после броска или урона лист рисуется заново: середина остаётся там, где её оставили (у того же существа)
@@ -197,7 +198,7 @@ export function mountSummon2(pane, ctx) {
     more();
   };
   fit();
-  mid.addEventListener('scroll', () => { more(); ctx.ui.sumTop = mid.scrollTop; }, { passive: true });
+  mid.addEventListener('scroll', () => { ctx.ui.sumTop = mid.scrollTop; }, { passive: true });
   requestAnimationFrame(fit);
   document.fonts?.ready.then(() => requestAnimationFrame(() => {
     if (!mid.isConnected) return;
