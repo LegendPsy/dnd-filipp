@@ -108,6 +108,7 @@ export const swashbuckler = {
         },
     ],
 };
+const WAIL = [{ d: '((clvl + 3) / 4)d6', t: 'necro', apart: 'other', both: 17 }];
 export const phantom = {
     id: 'phantom', n: 'Фантом', en: 'Phantom', book: 'tce', page: 62, cls: ROGUE,
     levels: { 3: ['whispers-of-the-dead', 'wails-from-the-grave'], 9: ['tokens-of-the-departed'], 13: ['ghost-walk'], 17: ['deaths-friend'] },
@@ -118,7 +119,7 @@ export const phantom = {
         },
         {
             id: 'wails-from-the-grave', n: 'Могильные вопли', en: 'Wails from the Grave',
-            acts: [{ id: 'wails-from-the-grave', n: 'Могильные вопли', cost: 'free', if: 'turn:own & weapon:finesse|ammunition', when: 'my-hit', use: { n: 'pb', on: 'long' }, tgt: { n: 1 }, dmg: [{ d: '((clvl + 3) / 4)d6', t: 'necro' }], note: 'сразу после Скрытой атаки в свой ход; другое видимое существо в 30 футах от первой цели; с 17 уровня можно и по первой цели тоже' }],
+            acts: [{ id: 'wails-from-the-grave', n: 'Могильные вопли', cost: 'free', if: 'turn:own & weapon:finesse|ammunition', when: 'my-hit', needs: 'sneak-attack', use: { n: 'pb', on: 'long' }, tgt: { n: 1 }, dmg: WAIL, note: 'сразу после Скрытой атаки в свой ход; другое видимое существо в 30 футах от первой цели; с 17 уровня можно и по первой цели тоже' }],
         },
         {
             id: 'tokens-of-the-departed', n: 'Частица души усопшего', en: 'Tokens of the Departed',
@@ -126,7 +127,7 @@ export const phantom = {
             mods: [{ k: 'adv.death', if: 'have:soul-trinkets' }, { k: 'adv.save-con', if: 'have:soul-trinkets' }],
             acts: [
                 { id: 'soul-trinket', n: 'Безделушка души', cost: 'reaction', when: 'near-death', range: 30, hook: 'regain-one', note: 'видимое существо в 30 футах умерло; безделушек не больше бонуса мастерства; пока хоть одна при вас — преимущество на спасброски от смерти и Телосложения' },
-                { id: 'soul-trinket-wail', n: 'Разбить ради Воплей', cost: 'free', when: 'my-hit', if: 'turn:own & weapon:finesse|ammunition', pay: [{ res: 'soul-trinkets' }], tgt: { n: 1 }, dmg: [{ d: '((clvl + 3) / 4)d6', t: 'necro' }], note: 'сразу после Скрытой атаки: Могильные вопли без траты использования' },
+                { id: 'soul-trinket-wail', n: 'Разбить ради Воплей', cost: 'free', when: 'my-hit', if: 'turn:own & weapon:finesse|ammunition', needs: 'sneak-attack', pay: [{ res: 'soul-trinkets' }], tgt: { n: 1 }, dmg: WAIL, note: 'сразу после Скрытой атаки: Могильные вопли без траты использования' },
                 { id: 'soul-trinket-question', n: 'Вопрос духу', cost: 'action', pay: [{ res: 'soul-trinkets' }], note: 'дух отвечает на одном известном ему языке, кратко и не обязательно правдиво' },
             ],
             note: 'безделушка — маленькая вещь с частицей души; новые появляются реакцией',
@@ -151,7 +152,7 @@ export const soulknife = {
             id: 'soulknife-psionic-power', n: 'Псионическая сила', en: 'Psionic Power',
             res: [{ id: 'soulknife-energy', n: 'Кости псионической энергии', max: 'pb * 2', on: 'long', die: 'step(clvl, 3:6, 5:8, 11:10, 17:12)' }],
             acts: [
-                { id: 'psi-bolstered-knack', n: 'Пси-усиленная сноровка', hook: 'add-to-roll', cost: 'free', when: 'fail-check', if: 'prof', pay: PSI, roll: '1d(die)', note: 'кость тратится, только если проверка после этого удалась' },
+                { id: 'psi-bolstered-knack', n: 'Пси-усиленная сноровка', hook: 'add-to-roll', cost: 'free', when: 'fail-check', if: 'prof', pay: PSI, ifOk: true, roll: '1d(die)', note: 'кость тратится, только если проверка после этого удалась' },
                 { id: 'psychic-whispers', n: 'Психический шёпот', cost: 'action', use: { n: 1, on: 'long' }, payAlt: PSI, tgt: { n: 'pb' }, roll: '1d(die)', note: 'часов связи — сколько выпало; в пределах мили; существо без языка не может; первый раз после продолжительного отдыха кость не тратится, но бросается' },
                 { id: 'psionic-recover', n: 'Вернуть кость', cost: 'bonus', use: { n: 1, on: 'short' }, hook: 'regain-one', note: 'одна потраченная кость псионической энергии возвращается' },
             ],
@@ -166,7 +167,7 @@ export const soulknife = {
         {
             id: 'soul-blades', n: 'Клинки души', en: 'Soul Blades',
             acts: [
-                { id: 'homing-strikes', n: 'Самонаводящиеся удары', cost: 'free', when: 'miss', hook: 'add-to-roll', if: 'with:psychic-blade|psychic-blade-bonus', pay: PSI, roll: '1d(die)', note: 'только атака Психическим клинком; кость тратится, только если стало попаданием' },
+                { id: 'homing-strikes', n: 'Самонаводящиеся удары', cost: 'free', when: 'miss', hook: 'add-to-roll', if: 'with:psychic-blade|psychic-blade-bonus', pay: PSI, ifOk: true, roll: '1d(die)', note: 'только атака Психическим клинком; кость тратится, только если стало попаданием' },
                 { id: 'psychic-teleportation', n: 'Психическая телепортация', cost: 'bonus', pay: PSI, roll: '1d(die)', note: 'футов — в 10 раз больше выпавшего; в видимое свободное место' },
             ],
         },
@@ -176,7 +177,7 @@ export const soulknife = {
         },
         {
             id: 'rend-mind', n: 'Раздирание разума', en: 'Rend Mind',
-            acts: [{ id: 'rend-mind', n: 'Раздирание разума', cost: 'free', when: 'my-hit', if: 'with:psychic-blade|psychic-blade-bonus', use: { n: 1, on: 'long' }, payAlt: [{ res: 'soulknife-energy', n: 3 }], save: { ab: 'wis', dc: DEX_DC }, cond: [{ id: 'stunned', dur: '1 min' }], note: 'вместе со Скрытой атакой Психическим клинком; ошеломлена минуту, повтор спасброска в конце каждого её хода' }],
+            acts: [{ id: 'rend-mind', n: 'Раздирание разума', cost: 'free', when: 'my-hit', needs: 'sneak-attack', if: 'with:psychic-blade|psychic-blade-bonus', use: { n: 1, on: 'long' }, payAlt: [{ res: 'soulknife-energy', n: 3 }], save: { ab: 'wis', dc: DEX_DC }, cond: [{ id: 'stunned', dur: '1 min' }], note: 'вместе со Скрытой атакой Психическим клинком; ошеломлена минуту, повтор спасброска в конце каждого её хода' }],
         },
     ],
 };

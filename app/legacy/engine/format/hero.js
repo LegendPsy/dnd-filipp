@@ -1113,7 +1113,7 @@ function effActSpells(rules) {
 function state(r, hero, rules, w) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v;
     const s = hero.state;
-    if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'act', 'death', 'insp', 'form', 'sum', 'sumRoll', 'turn', 'prep', 'prepOpen', 'modes', 'modesOpen', 'surge', 'book', 'dice', 'foes', 'rays', 'blow', 'shot', 'allies']))
+    if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'act', 'death', 'insp', 'form', 'sum', 'sumRoll', 'turn', 'prep', 'prepOpen', 'modes', 'modesOpen', 'surge', 'ride', 'book', 'dice', 'foes', 'rays', 'blow', 'shot', 'allies']))
         return;
     for (const [k, v] of Object.entries(s.dice || {}))
         if (!Array.isArray(v) || !v.every((x) => isInt(x) && x >= 1 && x <= 20))
@@ -1229,6 +1229,8 @@ function state(r, hero, rules, w) {
             r.add('state.conc.slot', 'круг 1–9');
     }
     const foeIds = new Set();
+    if (s.ride !== undefined && !(s.ride && typeof s.ride.with === 'string' && typeof s.ride.by === 'string' && Array.isArray(s.ride.d)))
+        r.add('state.ride', 'ждал {with, by, d}: кость к урону брошенной атаки');
     if (s.blow !== undefined) {
         const y = s.blow;
         if (!y || typeof y !== 'object' || typeof y.act !== 'string' || !Number.isInteger(y.n) || y.n < 1 || !y.more || typeof y.more !== 'object')

@@ -1874,6 +1874,8 @@ function offerFacts(x) {
     const p = [];
     if (x.auto)
         p.push('само');
+    if (x.pay)
+        p.push(x.pay);
     if ((_a = x.dmg) === null || _a === void 0 ? void 0 : _a.length)
         p.push(x.dmg.map((d) => `${dd(d.d)} ${dmgWord(d.t)}`.trim()).join(' + '));
     if (x.save)
@@ -2676,7 +2678,8 @@ const plusWords = (ctx, r) => (r.out.plus || []).map((x) => { var _a, _b, _c; re
 const noteLine = (note) => (note ? `${note.charAt(0).toUpperCase()}${note.slice(1)}${/[.!?]$/.test(note) ? '' : '.'}` : '');
 function addLines(ctx, r) {
     var _a, _b, _c, _d, _e;
-    const apart = new Set(((_a = r.out.apart) === null || _a === void 0 ? void 0 : _a.rolls) || []);
+    const both = new Set(r.out.both || []);
+    const apart = new Set([...(((_a = r.out.apart) === null || _a === void 0 ? void 0 : _a.rolls) || []), ...both]);
     const out = [];
     for (const x of r.out.adds || []) {
         const own = (x.rolls || []).filter((id) => apart.has(id));
@@ -2689,7 +2692,7 @@ function addLines(ctx, r) {
         const kind = own.length ? dmgWord((_e = (_d = logOf(ctx, own[0])) === null || _d === void 0 ? void 0 : _d.tags) === null || _e === void 0 ? void 0 : _e[0]) : '';
         out.push([
             `${def.n || (view === null || view === void 0 ? void 0 : view.n) || (spell === null || spell === void 0 ? void 0 : spell.n) || 'Добавка'}.`,
-            own.length ? `Отдельно ${n} (${kind || 'урон'}), в сумму удара не входит.` : '',
+            own.length ? (own.some((id) => both.has(id)) ? `Второму существу тоже ${n} (${kind || 'урон'}).` : `Отдельно ${n} (${kind || 'урон'}), в сумму удара не входит.`) : '',
             x.save ? saveWords(ctx, { save: x.save }, { out: { use: { rolls: x.rolls, save: x.save } } }) : '',
             noteLine(def.note || (spell === null || spell === void 0 ? void 0 : spell.note)),
         ].filter(Boolean).join(' '));
@@ -3890,7 +3893,7 @@ function tableRow(ctx, r) {
     return def.table.find((t) => die.total >= t[0] && die.total <= t[1]) || null;
 }
 export function saveWords(ctx, a, done) {
-    var _a, _b, _c, _d, _e, _f;
+    var _a, _b, _c, _d, _e, _f, _g, _h;
     const s = a.save;
     if (!s)
         return '';
@@ -3898,7 +3901,7 @@ export function saveWords(ctx, a, done) {
     const ab = abs.length > 2 ? 'той характеристикой, которой колдует' : abs.map((x) => AB_SAVE[(x)] || x).join(' или ');
     const dc = (_a = s.dc) !== null && _a !== void 0 ? _a : (_d = (_c = (_b = done === null || done === void 0 ? void 0 : done.out) === null || _b === void 0 ? void 0 : _b.use) === null || _c === void 0 ? void 0 : _c.save) === null || _d === void 0 ? void 0 : _d.dc;
     const head = `Цель бросает спасбросок ${ab}${dc != null ? `, Сл ${dc}` : ', Сл считается в момент действия'}.`;
-    const dmg = (((_f = (_e = done === null || done === void 0 ? void 0 : done.out) === null || _e === void 0 ? void 0 : _e.use) === null || _f === void 0 ? void 0 : _f.rolls) || []).map((id) => logOf(ctx, id)).filter((e) => (e === null || e === void 0 ? void 0 : e.kind) === 'dmg').reduce((n, e) => n + e.total, 0);
+    const dmg = [...(((_f = (_e = done === null || done === void 0 ? void 0 : done.out) === null || _e === void 0 ? void 0 : _e.use) === null || _f === void 0 ? void 0 : _f.rolls) || []), ...(((_h = (_g = done === null || done === void 0 ? void 0 : done.out) === null || _g === void 0 ? void 0 : _g.cast) === null || _h === void 0 ? void 0 : _h.rolls) || [])].map((id) => logOf(ctx, id)).filter((e) => (e === null || e === void 0 ? void 0 : e.kind) === 'dmg').reduce((n, e) => n + e.total, 0);
     const fail = s.fail ? ` Провалила — ${s.fail}.` : '';
     if (!dmg)
         return head + (s.half ? ' При успехе урон вдвое меньше.' : '') + fail + ' Назовите Сл мастеру.';

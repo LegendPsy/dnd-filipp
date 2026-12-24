@@ -1244,7 +1244,7 @@ export function derive(hero, rulesIn, opt = {}) {
     const attacksPerAction = Math.max(1, (_105 = most('attacks')) !== null && _105 !== void 0 ? _105 : 1);
     const acts = [];
     const actView = (a, ow) => {
-        var _a, _b, _c, _d, _e, _f, _g, _h, _j;
+        var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
         const out = ({ id: a.id, n: (_a = a.n) !== null && _a !== void 0 ? _a : (_c = (_b = rules.acts.get(a.id)) === null || _b === void 0 ? void 0 : _b.a) === null || _c === void 0 ? void 0 : _c.n, cost: a.cost, when: a.when, src: ow, hook: a.hook });
         const paySlot = (a.pay || []).find((p) => p.slot !== undefined);
         if (paySlot) {
@@ -1280,6 +1280,9 @@ export function derive(hero, rulesIn, opt = {}) {
                 half: a.save.half, ...(a.save.full ? { full: true } : {}), ...(a.save.fail ? { fail: a.save.fail } : {}), ...(later ? { dcF: a.save.dc } : {}),
             };
         }
+        const spellSave = a.spell && a.ab && ((_j = a.tgt) === null || _j === void 0 ? void 0 : _j.self) !== 'only' ? (_k = rules.spells.get(a.spell)) === null || _k === void 0 ? void 0 : _k.save : undefined;
+        if (spellSave && !a.save)
+            out.save = { ab: spellSave.ab, dc: 8 + pb + mod[a.ab], half: spellSave.half, ...(spellSave.full ? { full: true } : {}) };
         const byN = (f) => typeof f === 'string' && /\bn\b/.test(f) && (a.pay || []).some((p) => p.n === 'n');
         if (a.dmg)
             out.dmg = a.dmg.map((d) => ({ d: byN(d.d) ? d.d : dice(d.d, ow), t: Array.isArray(d.t) ? (ow.type && d.t.includes(ow.type) ? ow.type : d.t) : subst(d.t) }));
@@ -1291,7 +1294,7 @@ export function derive(hero, rulesIn, opt = {}) {
             try {
                 out.roll = diceText(toDice(subst(a.roll), varsFor(ow)));
             }
-            catch (_k) {
+            catch (_m) {
                 out.roll = null;
             }
         }
@@ -1301,7 +1304,7 @@ export function derive(hero, rulesIn, opt = {}) {
             out.range = a.range;
         if (a.form) {
             const f = a.form;
-            out.form = { kind: f.kind, type: (_j = f.from) === null || _j === void 0 ? void 0 : _j.type, cr: calc(f.cr, ow), swim: f.swim !== undefined ? !!calc(f.swim, ow) : undefined, fly: f.fly !== undefined ? !!calc(f.fly, ow) : undefined, hours: f.hours !== undefined ? calc(f.hours, ow) : undefined };
+            out.form = { kind: f.kind, type: (_l = f.from) === null || _l === void 0 ? void 0 : _l.type, cr: calc(f.cr, ow), swim: f.swim !== undefined ? !!calc(f.swim, ow) : undefined, fly: f.fly !== undefined ? !!calc(f.fly, ow) : undefined, hours: f.hours !== undefined ? calc(f.hours, ow) : undefined };
         }
         if (a.spell)
             out.spell = a.spell;

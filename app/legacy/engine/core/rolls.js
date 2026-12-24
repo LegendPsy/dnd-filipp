@@ -22,7 +22,7 @@ export function rollKeys(q) {
     }
     return [];
 }
-function ctxOf(q) {
+function ctxOf(q, sheet) {
     var _a;
     if (q.kind === 'attack' && q.attack) {
         const a = q.attack;
@@ -34,7 +34,7 @@ function ctxOf(q) {
         return { atk, ab: a.ab, weapon: new Set(a.props || []), prof: a.prof, spell: a.kind === 'spell', spellId: a.kind === 'spell' ? a.with : undefined, cls: a.cls, lvl: a.lvl, ...(a.with !== undefined && a.kind !== 'spell' ? { with: a.with } : {}), ...(a.uid !== undefined ? { uid: a.uid } : {}), ...(q.ctx || {}) };
     }
     if (q.kind === 'skill')
-        return { ab: (_a = D.SKILLS[q.skill || '']) === null || _a === void 0 ? void 0 : _a.ab, ...(q.ctx || {}) };
+        return { ab: (_a = D.SKILLS[q.skill || '']) === null || _a === void 0 ? void 0 : _a.ab, ...(sheet ? { prof: profOf(sheet, q) } : {}), ...(q.ctx || {}) };
     if (q.kind === 'init')
         return { ab: 'dex', ...(q.ctx || {}) };
     if (q.kind === 'conc')
@@ -45,7 +45,7 @@ export function rollInfo(sheet, q) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m;
     const bag = sheet.changes;
     const keys = rollKeys(q);
-    const ctx = ctxOf(q);
+    const ctx = ctxOf(q, sheet);
     const found = (kind) => keys.flatMap((k) => bag.get(`${kind}.${k}`, ctx, sheet.hpOk).map((e) => ({ roll: k, src: e.src })));
     const adv = found('adv');
     const dis = found('dis');
@@ -167,7 +167,7 @@ const AB_OF = ({ str: 'Силы', dex: 'Ловкости', con: 'Телосло�
 export function modParts(sheet, q, info) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x;
     const bag = sheet.changes;
-    const ctx = ctxOf(q);
+    const ctx = ctxOf(q, sheet);
     const out = [];
     const put = (n, v, k) => { if (v)
         out.push(k ? { n, v, k } : { n, v }); };
@@ -242,7 +242,7 @@ export function plusKeys(q) {
     var _a, _b;
     switch (q.kind) {
         case 'save': return ['save.all', `save.${q.ab}`];
-        case 'conc': return ['save.all', 'save.con'];
+        case 'conc': return ['save.all', 'save.con', 'save.conc'];
         case 'death': return ['save.all'];
         case 'check': return ['check.all', `check.${q.ab}`];
         case 'skill': return ['check.all', `check.${(_a = D.SKILLS[q.skill || '']) === null || _a === void 0 ? void 0 : _a.ab}`, `skill.${q.skill}`];
