@@ -119,8 +119,8 @@ const APPLIES = {
   'witchlight-vane': { when: 'held', weapon: { cat: 'simple', range: 'melee', d: '1d6', t: 'blunt', props: [] }, mods: [{ k: 'atk.weapon', v: 3 }, { k: 'dmg.weapon', v: 3 }, { k: 'dmg.dice.weapon', v: '1d8', t: 'rad' }] },
   'rod-of-seven-parts': { weapon: { cat: 'simple', range: 'melee', d: '1d6', t: 'blunt', props: ['versatile'], vers: '1d8' }, mods: [{ k: 'atk.weapon', v: 3 }, { k: 'dmg.weapon', v: 3 }] },
   // огнестрельное оружие (BGG): мушкет и пистоль, а не «любое оружие»
-  'lucent-destroyer': { weapon: { cat: 'martial', range: 'ranged', d: '1d12', t: 'pierce', props: ['ammunition', 'loading', 'two-handed'], rng: [40, 120] } },
-  thunderbuss: { weapon: { cat: 'martial', range: 'ranged', d: '1d10', t: 'pierce', props: ['ammunition', 'loading'], rng: [30, 90] } },
+  'lucent-destroyer': { weapon: { cat: 'martial', range: 'ranged', d: '1d12', t: 'pierce', props: ['ammunition', 'two-handed'], rng: [40, 120] } },
+  thunderbuss: { weapon: { cat: 'martial', range: 'ranged', d: '1d10', t: 'pierce', props: ['ammunition'], rng: [30, 90] } },
   // — лишние кости урона оружием (было: не считались вовсе) —
   'akmon-hammer-of-purphoros': { mods: [extra('akmon-hammer-of-purphoros', '3d10', 'fire')] },
   'dekella-bident-of-thassa': { mods: [extra('dekella-bident-of-thassa', '2d10', 'cold')] },

@@ -464,6 +464,7 @@ export {};
  * @property {{melee:boolean, light:boolean, mainLight:boolean, dmgMod:boolean}} offhand
  * @property {'adv'|'reroll'} insp
  * @property {'bonus-cantrip'} spellsPerTurn
+ * @property {'small-dis'} heavy
  */
 
 /**

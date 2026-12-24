@@ -10,9 +10,9 @@ import * as D from '../format/dict.js';
 import { average } from '../format/formula.js';
 import { castOf, onClassList } from '../format/hero.js';
 import { slotOwn, ritualOf, quickRitual, longCast, QUICK_RITUAL } from './ritual.js';
-import { actRec, d20Total, durSecs, durText } from './ctx.js';
+import { actRec, condWhy, d20Total, durSecs, durText } from './ctx.js';
 import { PACT_RES, attunedCount, inspReroll } from './derive.js';
-import { bodyResOff, breakConc, concAfterRoll, condOff, damage, endAct, endOn, exhTo, formOff, healBy, tempBy } from './life.js';
+import { bodyResOff, breakConc, concAfterRoll, condAfter, condOff, damage, endAct, endOn, exhTo, formOff, healBy, rooted, tempBy } from './life.js';
 import { BODY_GO, bodyBasic, bodySpell, bodyWords } from './forms.js';
 import { summonPlan, summonCast, touchBy } from './summons.js';
 import { rollDie } from './dice.js';
@@ -62,6 +62,10 @@ export function addAct(c, a) {
   // облик, который выбирают вместо другого («Лучник» вместо «Чаши»): прежний кончается
   const kin = (c.rules.forms.one || []).find((/** @type {string[]} */ g) => g.includes(a.id));
   if (kin) for (const x of (st.act || []).filter((/** @type {any} */ x) => x.id !== a.id && kin.includes(x.id))) endAct(c, x);
+  // эффект сам накладывает состояния (Гипнотический узор: недееспособен): они действуют как любые другие
+  const eff = actRec(c.rules, a)?.eff;
+  const conds = !!(eff?.cond?.length || eff?.pick?.some((/** @type {any} */ w) => w.cond));
+  const before = conds ? new Set(c.sheet().cond) : null;
   st.act = (st.act || []).filter((/** @type {any} */ x) => !(x.id === a.id && x.src === a.src));
   /** @type {any} */
   const x = {};
@@ -71,6 +75,7 @@ export function addAct(c, a) {
   c.dirty();
   // «раз за Ярость» (Концентрация фанатика): новая Ярость — новое использование
   if (a.id === 'rage') recharge(c, ['rage']);
+  if (before) condAfter(c, before);
 }
 
 /**
@@ -2057,6 +2062,8 @@ export function attack(c, cmd) {
   if (cmd.throw && row.kind !== 'weapon' && row.kind !== 'act') c.no('bad', 'Метают только оружие');
   if (mode === 'hit') {
     alive(c);
+    // недееспособный не атакует никак: ни вне боя, ни оставшейся атакой действия «Атака», ни уже оплаченной
+    if (sh.cond.includes('incapacitated')) c.no('incapacitated', `Сейчас нельзя атаковать: ${condWhy(sh)}. Снимите состояние, когда оно закончится`, { go: 'cond' });
     charmedBy(c, cmd.vs ?? foeRec?.n);
     if (row.kind === 'weapon') {
       if (row.away) c.no('away', `«${row.n}» брошен и лежит. Поднимите его`, { go: 'item.pick' });
@@ -2134,12 +2141,17 @@ export function attack(c, cmd) {
         c.spend('bonus');
       } else if (!t.me) c.spend('reaction');
       else {
-        if ((t.used?.atk || 0) > 0) t.used.atk--;
-        else {
+        if ((t.used?.atk || 0) > 0) {
+          // «перезарядка» и сеть: из одного действия — один выстрел, сколько бы атак ни было (PHB гл. 5)
+          if (row.one && (t.used.one || []).includes(row.uid)) c.no('loading', `«${row.n}» ${row.one === 'net' ? 'бросают один раз за действие' : 'стреляет один раз за действие: его надо перезарядить'}. Оставшуюся атаку сделайте другим оружием`, { go: 'attack' });
+          t.used.atk--;
+        } else {
           c.spend('action');
           const per = form ? Math.max(multiCount(c, form), sh.attacksPerAction) : sh.attacksPerAction;
           st.turn.used.atk = per - 1;
+          delete st.turn.used.one;
         }
+        if (row.one) st.turn.used.one = [...(st.turn.used.one || []), row.uid];
         // ещё атака этим же в том же действии «Атака», раз в ход (когти Пути зверя)
         if (row.moreAtk && !(st.turn.used.more || []).includes(row.with)) {
           st.turn.used.atk = (st.turn.used.atk || 0) + row.moreAtk;
@@ -2700,6 +2712,8 @@ export function use(c, cmd) {
     if (why) c.no('form', bodyWords(why, sh.body, basic?.n || g?.a?.n || c.rules.spells.get(g?.a?.spell)?.n || c.rules.items.get(g?.owner?.id)?.n || cmd.act), { go: BODY_GO });
   }
   if (!view && !basic) c.no('none', 'Такого умения у героя нет');
+  // при скорости 0 «Уклонение» ничего не даёт (PHB гл. 9): действие не пропадёт зря
+  if (basic?.id === 'dodge' && rooted(sh) && !sh.cond.includes('incapacitated')) c.no('speed', 'Скорость 0: Уклонение сейчас ничего не даст. Сначала верните себе скорость', { go: 'cond' });
   if (view?.recharge && !view.recharge.ready) c.no('recharge', `«${view.n}» ещё не готово: в начале вашего хода бросается к6, на ${view.recharge.at}–6 оно вернётся. Короткий отдых возвращает его сразу`);
   if (basic?.id === 'ready') c.no('bad', 'Подготовка: назовите условие и что сделаете, в «Общих действиях» → «Подготовка»');
   if (basic?.id === 'opportunity') c.no('bad', 'Провоцированная атака — бросок атаки: выберите рукопашную атаку в «Общих действиях» → «Провоцированная атака»');
@@ -3286,6 +3300,13 @@ function formPick(c, raw, view, id) {
   if (x.speed?.fly && !f.fly) c.no('form-fly', 'Зверя с полётом можно с 8 уровня');
 }
 
+/** Хиты нового тела — его максимум (истощение 4 делит вдвое и его). @param {Ctx} c */
+function formFull(c) {
+  c.dirty();
+  const f = c.sheet().form;
+  if (f && !f.missing) c.st.form.hp.cur = Math.min(c.st.form.hp.cur, f.hp.max);
+}
+
 /** @param {Ctx} c @param {any} raw @param {any} view @param {string} id */
 function enterForm(c, raw, view, id) {
   const x = c.rules.creatures.get(id);
@@ -3297,7 +3318,7 @@ function enterForm(c, raw, view, id) {
   c.st.form = f;
   bodyResOff(c, id);
   c.emit('form.in', { creature: id });
-  c.dirty();
+  formFull(c);
 }
 
 /**
@@ -3329,7 +3350,7 @@ export function spellFormEnter(c, rec, id) {
   c.st.form = { id, via: rec.id, hp: { cur: hp, temp: 0 } };
   bodyResOff(c, id);
   c.emit('form.in', { creature: id });
-  c.dirty();
+  formFull(c);
 }
 
 /** form.enter {creature, via}: принять облик умением via. @param {Ctx} c @param {any} cmd */

@@ -518,7 +518,7 @@ export function d20Total(e) {
 }
 
 /** Какие состояния мешают (для подсказки). @param {any} sh */
-function condWhy(sh) {
+export function condWhy(sh) {
   const names = sh.cond.filter((/** @type {string} */ c) => c !== 'incapacitated').map((/** @type {string} */ c) => D.CONDITIONS[c]?.toLowerCase());
   return names.length ? names.join(', ') : D.CONDITIONS.incapacitated.toLowerCase();
 }

@@ -429,7 +429,8 @@ export function foeAdv(st, id, row, rules) {
   const name = (/** @type {string} */ k) => D.CONDITIONS[/** @type {keyof typeof D.CONDITIONS} */ (k)].toLowerCase();
   for (const k of f.cond || []) {
     if (['blinded', 'paralyzed', 'petrified', 'restrained', 'stunned', 'unconscious'].includes(k)) { out.adv.push(1); out.why.push(`цель ${name(k)}: преимущество`); }
-    if (k === 'prone') {
+    // без сознания цель лежит ничком, даже если «Сбит с ног» отдельно не отмечено
+    if (k === 'prone' || (k === 'unconscious' && row.range === 'ranged' && !(f.cond || []).includes('prone'))) {
       if (row.range === 'ranged') { out.adv.push(-1); out.why.push('цель сбита с ног: дальнобойная атака с помехой'); }
       else { out.adv.push(1); out.why.push('цель сбита с ног: рукопашная атака с преимуществом'); }
     }

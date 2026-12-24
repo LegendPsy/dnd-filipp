@@ -8,7 +8,7 @@
 import { actRec, durSecs, durText } from './ctx.js';
 import { walkHero, alwaysPrepared } from '../format/hero.js';
 import { Report } from '../format/check.js';
-import { breakConc, endAct, endOn, formOff, healBy, tempBy } from './life.js';
+import { breakConc, endAct, endOn, formOff, healBy, steady, tempBy } from './life.js';
 import { surgeTurn } from './surge.js';
 import { foesAfterFight } from './foes.js';
 import { PACT_RES } from './derive.js';
@@ -40,7 +40,8 @@ export function tick(c, s) {
     if (left - s > 0) x.left = durText(left - s);
     else {
       st.cond = st.cond.filter((/** @type {any} */ y) => y !== x);
-      c.emit('cond.off', { id: x.id });
+      // то же состояние от другого источника ещё держится
+      if (!st.cond.some((/** @type {any} */ y) => y.id === x.id)) c.emit('cond.off', { id: x.id });
     }
   }
   if (st.form && durSecs(st.form.left) !== null) {
@@ -193,9 +194,7 @@ export function turnStart(c, cmd = {}) {
   }
   // медальон затягивающихся ран: умирая, в начале хода герой стабилизируется сам
   if ((st.hp.cur ?? 1) <= 0 && !st.form && !st.death?.dead && !st.death?.stable && c.sheet().flags.autoStable) {
-    st.death = { ok: st.death?.ok ?? 0, fail: st.death?.fail ?? 0, stable: true };
-    c.emit('death.stable');
-    c.dirty();
+    steady(c);
   }
 }
 
@@ -246,6 +245,7 @@ export function timePass(c, cmd) {
 function canRest(c) {
   if (c.st.turn) c.no('fight', 'В бою не отдохнуть. Сначала закончите бой', { go: 'fight.end' });
   if (c.st.death?.dead) c.no('dead', 'Герой мёртв: вернуть его может только мастер. Если это ошибка нажатия, отмените последний шаг');
+  if ((c.st.hp.cur ?? 1) <= 0 && c.st.death?.stable) c.no('zero', 'Стабилизированный герой сам очнётся с 1 хитом через 1к4 часа. Когда мастер скажет, что он очнулся, впишите лечение на 1 хит и отдыхайте', { go: 'hp.heal' });
   if ((c.st.hp.cur ?? 1) <= 0) c.no('zero', 'Отдых даёт силы, только если хитов хотя бы 1. Сначала вылечите героя', { go: 'hp.heal' });
 }
 
