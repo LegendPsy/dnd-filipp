@@ -198,3 +198,174 @@ test('Жнец (DMG): заговор некромантии на двоих, с 
   assert.ok(two(17, { school: 'necromancy', lvl: 5 }));
   assert.ok(!two(17, { school: 'necromancy', lvl: 6 }));
 });
+
+// ——— друид ———
+
+test('Круг Луны (PHB): облик элементаля тоже бонусным действием', () => {
+  assert.equal(act(hero('druid', 10, 'circle-of-the-moon'), 'elemental-wild-shape').cost, 'bonus');
+});
+
+test('Круг Снов (XGE): Бальзам и себе; Очаг кончается вместе с отдыхом', () => {
+  const h = hero('druid', 6, 'circle-of-dreams');
+  h.state.hp.cur = 10;
+  assert.equal(run(h, [{ t: 'use', act: 'balm-of-the-summer-court', opts: { n: 2, self: true } }], [3, 4]).hero.state.hp.cur, 17);
+  const was = derive(h, rules).skills.stealth.v;
+  const lit = run(h, [{ t: 'use', act: 'hearth-of-moonlight-and-shadow' }]).hero;
+  assert.equal(derive(lit, rules).skills.stealth.v, was + 5);
+  assert.ok(!on(run(lit, [{ t: 'rest.short' }]).hero, 'hearth-of-moonlight-and-shadow'));
+});
+
+test('Круг Пастыря (XGE): духа двигают бонусным действием, ястреб помогает реакцией, единорог лечит на уровень друида; беспомощный друид теряет духа', () => {
+  const h = hero('druid', 6, 'circle-of-the-shepherd');
+  const hawk = run(h, [...FIGHT, { t: 'use', act: 'spirit-totem-hawk' }]).hero;
+  assert.equal(act(hawk, 'spirit-totem-hawk-move').cost, 'bonus');
+  assert.equal(act(hawk, 'spirit-totem-hawk-aid').cost, 'reaction');
+  assert.ok(!act(h, 'spirit-totem-hawk-aid'));
+  assert.ok(!on(run(hawk, [{ t: 'cond.on', id: 'stunned' }]).hero, 'spirit-totem-hawk'));
+  const uni = run(h, [{ t: 'use', act: 'spirit-totem-unicorn' }]).hero;
+  uni.state.hp.cur = 5;
+  assert.equal(run(uni, [{ t: 'use', act: 'spirit-totem-unicorn-heal', opts: { self: true } }]).hero.state.hp.cur, 11);
+});
+
+test('Могучий призыватель (XGE): зверю из заклинания +2 хита за кость хитов', () => {
+  const plain = hero('druid', 6, 'circle-of-dreams');
+  const h = hero('druid', 6, 'circle-of-the-shepherd');
+  const call = (/** @type {any} */ x) => {
+    const r = apply(x, { t: 'summon.add', creature: 'brown-bear', via: 'conjure-animals', slot: 3 }, rules, { src: () => 0 });
+    assert.equal(r.no, undefined, r.no?.n);
+    return derive(r.hero, rules).sum[0].hp;
+  };
+  const bear = call(h);
+  assert.equal(bear.max - call(plain).max, 8, 'бурый медведь 4к10+12: четыре кости');
+  assert.equal(bear.cur, bear.max);
+});
+
+test('Круг Спор (TCE): сущность держится, пока есть временные хиты и не применён Дикий облик; споры жгут отдельно и гаснут вместе с ней', () => {
+  const h = run(hero('druid', 10, 'circle-of-spores'), [...FIGHT, { t: 'use', act: 'symbiotic-entity' }, { t: 'turn.end' }, { t: 'turn.start' }, { t: 'use', act: 'spreading-spores' }]).hero;
+  assert.ok(act(h, 'spreading-spores-burn'));
+  assert.ok(on(run(h, [{ t: 'hp.damage', n: 39 }]).hero, 'symbiotic-entity'));
+  const hit = run(h, [{ t: 'hp.damage', n: 40 }]).hero;
+  assert.ok(!on(hit, 'symbiotic-entity') && !on(hit, 'spreading-spores'));
+});
+
+test('Круг Звёзд (TCE): созвездие одно; с 10 уровня в начале хода меняется, а время идёт дальше', () => {
+  const h = run(hero('druid', 10, 'circle-of-stars'), [...FIGHT, { t: 'use', act: 'starry-form-chalice' }, { t: 'turn.end' }, { t: 'turn.start' }]).hero;
+  const left = h.state.act.find((/** @type {any} */ a) => a.id === 'starry-form-chalice').left;
+  const d = run(h, [{ t: 'use', act: 'twinkling-dragon' }]).hero;
+  assert.ok(on(d, 'starry-form-dragon') && !on(d, 'starry-form-chalice'));
+  assert.equal(d.state.act.find((/** @type {any} */ a) => a.id === 'starry-form-dragon').left, left);
+  assert.equal(d.state.res['wild-shape'], 1, 'второй раз Дикий облик не тратится');
+  const again = run(h, [{ t: 'use', act: 'starry-form-dragon' }]).hero;
+  assert.ok(!on(again, 'starry-form-chalice'));
+  assert.ok(!on(run(h, [{ t: 'cond.on', id: 'stunned' }]).hero, 'starry-form-chalice'));
+});
+
+// ——— воин ———
+
+test('Мистический лучник (XGE): один выстрел в ход, из двух запасённых', () => {
+  const h = run(hero('fighter', 3, 'arcane-archer', { picks: { 'arcane-shots': ['bursting-arrow', 'shadow-arrow'] }, items: [['longbow', 'both']] }), FIGHT).hero;
+  const one = run(h, [{ t: 'use', act: 'shot-bursting-arrow' }]).hero;
+  assert.ok(no(one, { t: 'use', act: 'shot-shadow-arrow' }));
+  assert.equal(no(run(one, [{ t: 'turn.end' }, { t: 'turn.start' }]).hero, { t: 'use', act: 'shot-shadow-arrow' }), undefined);
+});
+
+test('Псионический воин (TCE): Псионический удар раз в ход; Оплот силы — +2 к КД и спасброскам Ловкости; Защищённый разум снимает испуг', () => {
+  const h = run(hero('fighter', 15, 'psi-warrior', { items: [['longsword', 'main']] }), FIGHT).hero;
+  const hit = run(h, [{ t: 'use', act: 'psionic-strike' }]).hero;
+  assert.ok(no(hit, { t: 'use', act: 'psionic-strike' }));
+  const b = run(h, [{ t: 'use', act: 'bulwark-of-force', opts: { self: true } }]).hero;
+  assert.equal(derive(b, rules).ac, derive(h, rules).ac + 2);
+  assert.equal(derive(b, rules).saves.dex.v, derive(h, rules).saves.dex.v + 2);
+  const scared = run(h, [{ t: 'cond.on', id: 'frightened' }]).hero;
+  assert.ok(!derive(run(scared, [{ t: 'use', act: 'guarded-mind' }]).hero, rules).cond.includes('frightened'));
+});
+
+test('Стойкость перед смертью (XGE): при 0 хитов ещё один ход в сознании, но три провала убивают', () => {
+  const h = run(hero('fighter', 18, 'samurai'), [...FIGHT, { t: 'turn.end' }]).hero;
+  const n = h.state.hp.cur;
+  const down = run(h, [{ t: 'hp.damage', n }]).hero;
+  assert.ok(derive(down, rules).cond.includes('unconscious'));
+  const up = run(down, [{ t: 'use', act: 'strength-before-death' }]).hero;
+  assert.ok(!derive(up, rules).cond.includes('unconscious'));
+  assert.ok(run(up, [{ t: 'hp.damage', n: 1 }, { t: 'hp.damage', n: 1 }, { t: 'hp.damage', n: 1 }]).hero.state.death.dead);
+  const end = run(up, [{ t: 'turn.start' }, { t: 'turn.end' }]).hero;
+  assert.ok(derive(end, rules).cond.includes('unconscious'));
+});
+
+test('Рыцарь рун (TCE): руна огня удваивает мастерство с инструментами, руна бури даёт реакцию', () => {
+  const h = hero('fighter', 7, 'rune-knight', { picks: { runes: ['fire-rune', 'storm-rune'] } });
+  assert.ok(derive(h, rules).changes.byKey.has('tool.exp.smiths-tools'));
+  assert.equal(act(run(h, [{ t: 'use', act: 'storm-rune' }]).hero, 'storm-rune-fate').cost, 'reaction');
+});
+
+// ——— монах ———
+
+test('Кэнсэй (XGE): выбранное оружие магическое с 6 уровня; Заострённый клинок даёт столько, сколько ци, одному оружию', () => {
+  const kit = { picks: { 'kensei-melee': ['kensei-m-longsword'] }, items: [['longsword', 'main']] };
+  const row = (/** @type {any} */ h) => derive(h, rules).attacks.find((/** @type {any} */ a) => a.uid === 'w0');
+  assert.ok(!row(hero('monk', 5, 'way-of-the-kensei', kit)).magic);
+  const h = hero('monk', 11, 'way-of-the-kensei', kit);
+  assert.ok(row(h).magic);
+  const s = run(h, [{ t: 'use', act: 'sharpen-the-blade', opts: { n: 3 } }]).hero;
+  assert.equal(row(s).hit, row(h).hit + 3);
+  assert.ok(no(hero('monk', 11, 'way-of-the-kensei', { ...kit, items: [['plus-1-longsword', 'main']] }), { t: 'use', act: 'sharpen-the-blade', opts: { n: 1 } }));
+});
+
+test('Аспект вирма (TCE): обе ауры тратят одно использование, сопротивление — выбранному виду', () => {
+  const h = hero('monk', 11, 'way-of-the-ascendant-dragon');
+  const r = run(h, [{ t: 'use', act: 'aspect-of-the-wyrm-resist', opts: { way: 'cold' } }]).hero;
+  assert.ok(derive(r, rules).res['aspect-of-the-wyrm'].left === 0);
+  assert.ok(derive(r, rules).changes.byKey.has('res.cold'));
+  assert.ok(no(r, { t: 'use', act: 'aspect-of-the-wyrm-fear' }));
+  assert.equal(no(r, { t: 'use', act: 'aspect-of-the-wyrm-fear', opts: { alt: true } }), undefined, 'или 3 ци');
+});
+
+test('Астральное тело (TCE): руки пропадают у недееспособного', () => {
+  const h = run(hero('monk', 6, 'way-of-the-astral-self'), [{ t: 'use', act: 'arms-of-the-astral-self' }]).hero;
+  assert.ok(!on(run(h, [{ t: 'cond.on', id: 'stunned' }]).hero, 'arms-of-the-astral-self'));
+});
+
+// ——— паладин ———
+
+test('Священное оружие (PHB): + Харизма только этому оружию; без сознания кончается', () => {
+  const h = hero('paladin', 3, 'oath-of-devotion', { score: { cha: 16 }, items: [['shortsword', 'main'], ['dagger', 'off']] });
+  const hit = (/** @type {any} */ x, /** @type {string} */ uid) => derive(x, rules).attacks.find((/** @type {any} */ a) => a.uid === uid).hit;
+  assert.equal(no(h, { t: 'use', act: 'sacred-weapon' })?.need?.field, 'uid');
+  const s = run(h, [{ t: 'use', act: 'sacred-weapon', opts: { uid: 'w0' } }]).hero;
+  assert.equal(hit(s, 'w0'), hit(h, 'w0') + 3);
+  assert.equal(hit(s, 'w1'), hit(h, 'w1'));
+  assert.ok(!on(run(s, [{ t: 'cond.on', id: 'unconscious' }]).hero, 'sacred-weapon'));
+});
+
+test('Древний защитник (PHB): заклинание паладина можно бонусным действием; Ангел мщения и нимб при включении никого не жгут', () => {
+  const h = run(hero('paladin', 20, 'oath-of-the-ancients', { picks: {} }), [...FIGHT, { t: 'use', act: 'elder-champion' }, { t: 'turn.end' }, { t: 'turn.start' }]).hero;
+  const cast = { t: 'cast', spell: 'speak-with-animals', opts: { with: ['elder-champion-swift'] } };
+  const r = run(h, [cast]).hero;
+  assert.ok(r.state.turn.used.bonus && !r.state.turn.used.action);
+  const nim = apply(run(hero('paladin', 20, 'oath-of-devotion'), FIGHT).hero, { t: 'use', act: 'holy-nimbus' }, rules, { src: () => 0 });
+  assert.equal(nim.out.use.rolls.length, 0);
+  assert.ok(act(nim.hero, 'holy-nimbus-burn'));
+});
+
+test('Чистота духа (PHB): исчадия атакуют с помехой, очаровать не могут', () => {
+  const has = (/** @type {number} */ n) => derive(hero('paladin', n, 'oath-of-devotion'), rules).hints.some((/** @type {any} */ x) => x.k === 'dis.attacked' && x.src.id === 'purity-of-spirit');
+  assert.ok(has(15) && !has(14));
+});
+
+test('Живая легенда (TCE): раз в ход промах оружием становится попаданием, проваленный спасбросок — реакцией', () => {
+  const h = run(hero('paladin', 20, 'oath-of-glory', { items: [['longsword', 'main']] }), [...FIGHT, { t: 'use', act: 'living-legend' }]).hero;
+  assert.ok(offer(h, { t: 'miss', with: 'longsword' }, 'living-legend-hit')?.can);
+  assert.equal(act(h, 'living-legend-save').cost, 'reaction');
+});
+
+// ——— волшебник: призванные ———
+
+test('Неживые рабы (PHB): ещё один поднятый, хиты + уровень волшебника, урон + бонус мастерства', () => {
+  const h = hero('wizard', 6, 'school-of-necromancy');
+  h.state.prep = { wizard: ['animate-dead'] };
+  const r = run(h, [{ t: 'cast', spell: 'animate-dead', slot: 3, opts: { creature: 'skeleton' } }]).hero;
+  const s = derive(r, rules).sum;
+  assert.equal(s.length, 2);
+  assert.equal(s[0].hp.max, 13 + 6);
+  assert.equal(s[0].attacks[0].dmg[0].d, '1d6 + 5', '1к6 + 2 и мастерство 3');
+});

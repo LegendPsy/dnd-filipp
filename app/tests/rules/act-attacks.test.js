@@ -72,6 +72,8 @@ const BOOK = {
   'unleash-incarnation': { grant: 'melee', n: 1 },
   // Домен войны (PHB): одна атака оружием бонусным действием
   'war-priest': { grant: 'weapon', n: 1 },
+  // Душа мщения (PHB): рукопашная атака оружием по цели Клятвы вражды
+  'soul-of-vengeance': { grant: 'melee-weapon', n: 1 },
   'glorious-defense': { grant: 'weapon', n: 1 }, 'horde-breaker': { grant: 'weapon', n: 1 }, 'slayers-counter': { grant: 'weapon', n: 1 },
   // Охотник (PHB): Залп — дальнобойная атака по каждой цели в 10 футах от точки; Вихревая атака — рукопашная по каждому в 5 футах
   volley: { grant: 'ranged-weapon', n: 'n' }, 'whirlwind-attack': { grant: 'melee', n: 'n' },

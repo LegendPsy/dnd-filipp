@@ -8,6 +8,8 @@ import { PALADIN, CHANNEL, oathSpells } from './parts.js';
 const LONG = { n: 1, on: 'long' };
 /** Пока паладин в сознании (ауры). */
 const AWAKE = '!cond:unconscious';
+/** Те, от кого защищает «Защита от зла и добра». */
+const OUTSIDERS = 'target:aberration|celestial|elemental|fey|fiend|undead';
 /** Как изгнанный канал ведёт себя (Изгнание неверных, Изгнание нечестивых). */
 const TURNED = 'изгнан на минуту или пока не получит урон: уходит как можно дальше, не подходит ближе 30 футов, без реакций; действием только Рывок или попытка освободиться, некуда идти — Уклонение';
 
@@ -20,7 +22,7 @@ export const devotion = {
     {
       // Действием за канал: оружие в руке на минуту — + модификатор Харизмы к атакам им (не меньше +1), свет 20/20 футов, становится магическим.
       id: 'sacred-weapon', n: 'Божественный канал: Священное оружие', en: 'Channel Divinity: Sacred Weapon',
-      acts: [{ id: 'sacred-weapon', n: 'Священное оружие', cost: 'action', pay: CHANNEL, eff: { id: 'sacred-weapon', dur: '1 min', mods: [{ k: 'atk.weapon', v: 'max(1, mod.cha)' }, { k: 'atk.magic' }] }, note: 'только этим оружием; яркий свет 20 футов и тусклый ещё 20; кончается, если выпустили оружие или потеряли сознание, или по желанию в свой ход' }],
+      acts: [{ id: 'sacred-weapon', n: 'Священное оружие', cost: 'action', pay: CHANNEL, eff: { id: 'sacred-weapon', dur: '1 min', end: 'unconscious', weapon: {}, mods: [{ k: 'atk.weapon', v: 'max(1, mod.cha)' }, { k: 'atk.magic' }] }, note: 'только этим оружием; яркий свет 20 футов и тусклый ещё 20; кончается, если выпустили оружие или потеряли сознание, или по желанию в свой ход' }],
     },
     {
       // Действием за канал: исчадия и нежить в 30 футах, что видят или слышат вас, — спасбросок Мудрости; провал — изгнаны.
@@ -33,12 +35,16 @@ export const devotion = {
       mods: [{ k: 'cimm.charmed', if: AWAKE }], note: 'то же получают дружественные существа в радиусе ауры (x.aura, футов)',
     },
     // Всегда под действием заклинания «Защита от зла и добра».
-    { id: 'purity-of-spirit', n: 'Чистота духа', en: 'Purity of Spirit', note: 'на вас всегда действует «Защита от зла и добра»: аберрации, небожители, элементали, феи, исчадия и нежить атакуют вас с помехой и не могут вас очаровать, испугать или вселиться' },
+    { id: 'purity-of-spirit', n: 'Чистота духа', en: 'Purity of Spirit', mods: [{ k: 'dis.attacked', if: OUTSIDERS }, { k: 'cimm.charmed', if: OUTSIDERS }, { k: 'cimm.frightened', if: OUTSIDERS }], note: 'на вас всегда действует «Защита от зла и добра»: аберрации, небожители, элементали, феи, исчадия и нежить атакуют вас с помехой и не могут вас очаровать, испугать или вселиться' },
     {
       // Действием на минуту: яркий свет 30 футов и тусклый ещё 30; враг, начинающий ход в ярком свете, получает 10 излучением;
       // преимущество на спасброски от заклинаний исчадий и нежити. Раз до продолжительного отдыха.
       id: 'holy-nimbus', n: 'Святой нимб', en: 'Holy Nimbus',
-      acts: [{ id: 'holy-nimbus', n: 'Святой нимб', cost: 'action', use: LONG, range: 'self', area: { shape: 'emanation', size: 30 }, dmg: [{ d: '10', t: 'rad' }], eff: { id: 'holy-nimbus', dur: '1 min', mods: [{ k: 'adv.save', if: 'vs:spell & target:fiend|undead' }] }, note: '10 излучением — врагу, который начинает ход в ярком свете; преимущество — на спасброски от заклинаний исчадий и нежити' }],
+      acts: [{ id: 'holy-nimbus', n: 'Святой нимб', cost: 'action', use: LONG, range: 'self', area: { shape: 'emanation', size: 30 },
+        eff: {
+          id: 'holy-nimbus', dur: '1 min', mods: [{ k: 'adv.save', if: 'vs:spell & target:fiend|undead' }],
+          acts: [{ id: 'holy-nimbus-burn', n: 'Свет нимба жжёт', cost: 'free', tgt: { n: 1 }, dmg: [{ d: '10', t: 'rad' }], note: 'враг начинает свой ход в ярком свете нимба, спасброска нет' }],
+        }, note: '10 излучением — врагу, который начинает ход в ярком свете; преимущество — на спасброски от заклинаний исчадий и нежити' }],
     },
   ],
 };
@@ -76,7 +82,10 @@ export const ancients = {
       // Действием на минуту: в начале каждого своего хода 10 хитов; заклинания паладина в 1 действие — бонусным действием;
       // враги в 10 футах — помеха на спасброски от ваших заклинаний паладина и Божественного канала. Раз до продолжительного отдыха.
       id: 'elder-champion', n: 'Древний защитник', en: 'Elder Champion',
-      acts: [{ id: 'elder-champion', n: 'Древний защитник', cost: 'action', use: LONG, eff: { id: 'elder-champion', dur: '1 min', turn: { heal: 10 } }, note: 'заклинания паладина со временем «действие» — бонусным действием; враги в 10 футах спасаются с помехой от ваших заклинаний паладина и канала' }],
+      acts: [{ id: 'elder-champion', n: 'Древний защитник', cost: 'action', use: LONG, eff: {
+        id: 'elder-champion', dur: '1 min', turn: { heal: 10 },
+        acts: [{ id: 'elder-champion-swift', n: 'Бонусным действием', cost: 'free', when: 'cast', if: 'cls:paladin & time:action', alter: [{ k: 'time', v: 'bonus' }], note: 'заклинание паладина со временем «действие» — бонусным действием' }],
+      }, note: 'заклинания паладина со временем «действие» — бонусным действием; враги в 10 футах спасаются с помехой от ваших заклинаний паладина и канала' }],
     },
   ],
 };
@@ -103,13 +112,17 @@ export const vengeance = {
     {
       // Существо под Клятвой вражды атакует — реакцией рукопашная атака оружием по нему, если оно в досягаемости.
       id: 'soul-of-vengeance', n: 'Душа мщения', en: 'Soul of Vengeance',
-      acts: [{ id: 'soul-of-vengeance', n: 'Душа мщения', cost: 'reaction', when: 'foe-attacks', if: 'act:vow-of-enmity & foe:vow-of-enmity', note: 'рукопашная атака оружием по цели Клятвы вражды, если она в досягаемости' }],
+      acts: [{ id: 'soul-of-vengeance', n: 'Душа мщения', cost: 'reaction', when: 'foe-attacks', if: 'act:vow-of-enmity & foe:vow-of-enmity', grant: { n: 1, only: 'melee-weapon' }, note: 'рукопашная атака оружием по цели Клятвы вражды, если она в досягаемости' }],
     },
     {
       // Действием на час: крылья — скорость полёта 60 футов; аура угрозы 30 футов: враг, впервые входящий в неё или начинающий там ход в бою,
       // — спасбросок Мудрости, провал — испуган вами минуту или до урона; атаки по испуганному с преимуществом. Раз до продолжительного отдыха.
       id: 'avenging-angel', n: 'Ангел мщения', en: 'Avenging Angel',
-      acts: [{ id: 'avenging-angel', n: 'Ангел мщения', cost: 'action', use: LONG, range: 'self', area: { shape: 'emanation', size: 30 }, save: { ab: 'wis' }, eff: { id: 'avenging-angel', dur: '1 h', mods: [{ k: 'speed.fly', v: 60 }] }, note: 'аура 30 футов: враг, впервые входящий или начинающий в ней ход в бою, спасается от испуга (минута или до урона); атаки по испуганному с преимуществом' }],
+      acts: [{ id: 'avenging-angel', n: 'Ангел мщения', cost: 'action', use: LONG, range: 'self', area: { shape: 'emanation', size: 30 },
+        eff: {
+          id: 'avenging-angel', dur: '1 h', mods: [{ k: 'speed.fly', v: 60 }],
+          acts: [{ id: 'avenging-angel-menace', n: 'Аура угрозы', cost: 'free', tgt: { n: 1 }, save: { ab: 'wis' }, cond: [{ id: 'frightened', dur: '1 min' }], note: 'враг впервые за бой входит в ауру или начинает в ней ход; минута или до любого урона' }],
+        }, note: 'аура 30 футов: враг, впервые входящий или начинающий в ней ход в бою, спасается от испуга (минута или до урона); атаки по испуганному с преимуществом' }],
     },
   ],
 };

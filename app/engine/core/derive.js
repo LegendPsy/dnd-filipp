@@ -227,7 +227,7 @@ export function derive(hero, rulesIn, opt = {}) {
   const extraOwn = (eff, a) => {
     // вид урона, выбранный при накладывании: сам или вместе с вариантом (Огненный щит: тёплый — огонь)
     const type = a.opts?.type ?? (eff?.pick && a.opts?.way in D.DAMAGE ? a.opts.way : undefined);
-    return { ...(type ? { type } : {}), ...(eff?.weapon ? { onUid: a.opts?.uid ?? heldUid ?? '' } : {}) };
+    return { ...(type ? { type } : {}), ...(a.opts?.n !== undefined ? { paid: a.opts.n } : {}), ...(eff?.weapon ? { onUid: a.opts?.uid ?? heldUid ?? '' } : {}) };
   };
   /** @type {Set<string>} */
   const actIds = new Set();
@@ -259,7 +259,9 @@ export function derive(hero, rulesIn, opt = {}) {
       if (found.a.eff?.id) actIds.add(found.a.eff.id);
       // свои умения в теле из Превращения не действуют: их включённые эффекты молчат, пока герой не вернётся
       if (body0 && !body0.self && !basic && found.owner.kind !== 'item') continue;
-      if (found.a.eff && onSelf(found.a, a)) selfEff.push({ a, rec: found.a, eff: found.a.eff, owner: { ...found.owner, kind: found.owner.kind === 'item' ? 'item' : 'act', slot: a.slot, ...(a.opts?.type ? { type: a.opts.type } : {}) } });
+      if (found.a.eff && onSelf(found.a, a)) selfEff.push({ a, rec: found.a, eff: found.a.eff, owner: { ...found.owner, kind: found.owner.kind === 'item' ? 'item' : 'act', slot: a.slot, ...extraOwn(found.a.eff, a) } });
+      // эффект не на герое (дух-тотем, щит на союзнике), а его действия всё равно делает герой
+      else if (found.a.eff?.acts) castEff.push({ a, eff: found.a.eff, owner: { ...found.owner, kind: 'act', slot: a.slot } });
     }
   }
 
@@ -432,6 +434,7 @@ export function derive(hero, rulesIn, opt = {}) {
     if (name === 'pact') return pactLvl;
     if (name === 'slot') return ow.slot;
     if (name === 'die') return ow.die;
+    if (name === 'n' && ow.paid !== undefined) return ow.paid;
     if (name === 'hp.max') return hpMaxNow;
     if (name === 'attuned') return attunedCount(hero, rules);
     const m = /^(mod|score|save|col|lvl|speed|x|spell)\.(.+)$/.exec(name);
@@ -1601,6 +1604,7 @@ export function derive(hero, rulesIn, opt = {}) {
       critTakenNear: flag('crit.taken.near'),
       autoStable: flag('death.stable.auto'),
       zeroAwake: flag('zero.awake'),
+      zeroHold: flag('zero.hold'),
       atkMagic: flag('atk.magic'),
       reroll1: flag('d20.reroll1'),
       // школы, заклинания которых переписываются в книгу вдвое дешевле (Знаток школы)
@@ -1738,7 +1742,7 @@ function summonSheet(s, rules, varsFor, problems) {
       if (a.multi) continue;
       const cost = k === 'bonus' ? 'bonus' : k === 'reactions' ? 'reaction' : a.cost;
       // bare — урон без прибавок призванного (Наполненные удары дрейка: ровно 1к6)
-      const extra = a.bare ? '' : (plus ? ' + pb' : '') + (s.add !== undefined ? ` + (${s.add})` : '');
+      const extra = a.bare ? '' : (plus ? ' + pb' : '') + (s.add !== undefined ? ` + (${s.add})` : '') + (s.dmgAdd !== undefined && a.atk?.endsWith('-weapon') ? ` + ${s.dmgAdd}` : '');
       const dmg = (a.dmg || []).map((/** @type {any} */ d, /** @type {number} */ i) => ({ d: dice(extra && i === 0 ? `${d.d}${extra}` : d.d), t: sub(d.t) }));
       if (a.atk) {
         attacks.push({

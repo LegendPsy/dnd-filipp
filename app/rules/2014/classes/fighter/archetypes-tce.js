@@ -17,9 +17,9 @@ export const psiWarrior = {
       res: [{ id: 'psionic-energy', n: 'Кости псионической энергии', max: 'pb * 2', on: 'long', die: 'step(clvl, 3:6, 5:8, 11:10, 17:12)' }],
       acts: [
         // реакцией: ты или видимое существо в 30 футах получает урон — меньше на кость + Интеллект (не меньше 1)
-        { id: 'protective-field', n: 'Защитное поле', cost: 'reaction', when: ['damage', 'ally-damage'], pay: PSI, roll: '1d(die) + mod.int', note: 'урон меньше на выпавшее, не меньше чем на 1' },
+        { id: 'protective-field', n: 'Защитное поле', cost: 'reaction', when: ['damage', 'ally-damage'], range: 30, pay: PSI, roll: 'max(1, 1d(die) + mod.int)', note: 'урон меньше на выпавшее, не меньше чем на 1' },
         // раз в свой ход, попав по цели в 30 футах оружием: кость + Интеллект урона силовым полем
-        { id: 'psionic-strike', n: 'Псионический удар', cost: 'free', if: 'atk:weapon & turn:own', when: 'my-hit', pay: PSI, dmg: [{ d: '1d(die) + mod.int', t: 'force' }], note: 'раз в свой ход; цель в 30 футах, урон оружием прошёл' },
+        { id: 'psionic-strike', n: 'Псионический удар', cost: 'free', if: 'atk:weapon & turn:own', when: 'my-hit', pay: PSI, use: { n: 1, on: 'turn' }, dmg: [{ d: '1d(die) + mod.int', t: 'force' }], note: 'раз в свой ход; цель в 30 футах, урон оружием прошёл' },
         // действием: предмет до Большого размера или согласное существо (не ты) в 30 футах — на 30 футов; крошечный предмет — в руку или из руки
         { id: 'telekinetic-movement', n: 'Телекинетическое передвижение', cost: 'action', range: 30, use: { n: 1, on: 'short' }, payAlt: PSI, note: 'по горизонтали, вертикали или обоим; в свободное видимое место' },
         // бонусным действием вернуть одну потраченную кость; снова — после короткого или продолжительного отдыха
@@ -40,12 +40,13 @@ export const psiWarrior = {
       // сопротивление психической энергии; ход начат очарованным или испуганным — кость, и все такие эффекты кончаются
       id: 'guarded-mind', n: 'Защищённый разум', en: 'Guarded Mind',
       mods: [{ k: 'res.psy' }],
-      acts: [{ id: 'guarded-mind', n: 'Сбросить очарование и испуг', cost: 'free', when: 'turn-start', if: 'cond:charmed|frightened', pay: PSI, note: 'кончаются все эффекты, которые очаровывают или пугают' }],
+      acts: [{ id: 'guarded-mind', n: 'Сбросить очарование и испуг', cost: 'free', when: 'turn-start', if: 'cond:charmed|frightened', pay: PSI, cure: ['charmed', 'frightened'], note: 'кончаются все эффекты, которые очаровывают или пугают' }],
     },
     {
       // бонусным действием: существа в 30 футах (Интеллект, не меньше одного, можно себя) — укрытие наполовину на минуту
       id: 'bulwark-of-force', n: 'Оплот силы', en: 'Bulwark of Force',
-      acts: [{ id: 'bulwark-of-force', n: 'Оплот силы', cost: 'bonus', use: { n: 1, on: 'long' }, payAlt: PSI, tgt: { n: 'max(1, mod.int)' }, note: 'укрытие наполовину на 1 минуту или пока ты не недееспособен' }],
+      acts: [{ id: 'bulwark-of-force', n: 'Оплот силы', cost: 'bonus', use: { n: 1, on: 'long' }, payAlt: PSI, range: 30, tgt: { n: 'max(1, mod.int)', self: true },
+        eff: { id: 'bulwark-of-force', dur: '1 min', end: 'incapacitated', mods: [{ k: 'ac', v: 2 }, { k: 'save.dex', v: 2 }] }, note: 'укрытие наполовину: +2 к КД и спасброскам Ловкости; с другим укрытием не складывается' }],
     },
     {
       // «Телекинез» без компонентов, Интеллект; раз до продолжительного отдыха или за кость; пока держишь концентрацию — бонусным действием атака оружием
@@ -74,7 +75,7 @@ export const runeKnight = {
           eff: { id: 'giants-might', dur: '1 min', mods: [{ k: 'size', v: 1 }, { k: 'adv.check-str' }, { k: 'adv.save-str' }] },
           note: 'становишься Большим, если меньше и хватает места; с 18 уровня — можно Огромным, досягаемость +5 футов',
         },
-        { id: 'giants-might-hit', n: 'Удар великана', cost: 'free', when: 'my-hit', if: 'act:giants-might & atk:weapon & turn:own', dmg: [{ d: '1d(step(clvl, 3:6, 10:8, 18:10))', t: 'weapon' }], note: 'раз в ход' },
+        { id: 'giants-might-hit', n: 'Удар великана', cost: 'free', when: 'my-hit', if: 'act:giants-might & atk:weapon|unarmed & turn:own', use: { n: 1, on: 'turn' }, dmg: [{ d: '1d(step(clvl, 3:6, 10:8, 18:10))', t: 'weapon' }], note: 'раз в ход' },
       ],
     },
     {

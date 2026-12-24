@@ -4,7 +4,7 @@
 // Использований два (запас arcane-shot), возвращаются после короткого или продолжительного отдыха. Урон растёт на 18 уровне воина.
 // Сл: 8 + бонус мастерства + модификатор Интеллекта.
 
-const PAY = [{ res: 'arcane-shot' }];
+const PAY = [{ res: 'arcane-shot' }, { res: 'arcane-shot-turn' }];
 const DC = '8 + pb + mod.int';
 /** 2к6, с 18 уровня 4к6. */
 const BIG = '(step(lvl.fighter, 3:2, 18:4))d6';
@@ -14,7 +14,7 @@ const SMALL = '(step(lvl.fighter, 3:1, 18:2))d6';
 /** @param {string} id @param {string} n @param {string} en @param {any} act */
 const shot = (id, n, en, act) => ({
   id, n, en, book: 'xge', page: 29, grp: 'arcane-shot',
-  acts: [{ id: `shot-${id}`, n, cost: 'free', when: 'my-hit', if: 'with:shortbow|longbow', pay: PAY, ...act }],
+  acts: [{ id: `shot-${id}`, n, cost: 'free', when: 'my-hit', if: 'with:shortbow|longbow & turn:own', pay: PAY, ...act }],
 });
 
 /** @type {any[]} */
@@ -29,7 +29,7 @@ export const arcaneShots = [
   }),
   // воплощение: цель и все в 10 футах от неё — 2к6 силовым полем
   shot('bursting-arrow', 'Разрывная стрела', 'Bursting Arrow', {
-    dmg: [{ d: BIG, t: 'force' }], area: { shape: 'sphere', size: 10 }, note: 'цель и все существа в 10 футах от неё',
+    dmg: [{ d: BIG, t: 'force', apart: true }], area: { shape: 'sphere', size: 10 }, note: 'цель и все существа в 10 футах от неё',
   }),
   // некромантия: 2к6 некротической энергии; спасбросок Телосложения, провал — её урон оружием вдвое меньше до начала твоего хода
   shot('enfeebling-arrow', 'Ослабляющая стрела', 'Enfeebling Arrow', {

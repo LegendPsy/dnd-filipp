@@ -72,6 +72,7 @@ export function makeSubst(rules, picked) {
  * @property {string} [cls]  класс-владелец (для clvl и col.*)
  * @property {string} [n]    имя для экрана «откуда»
  * @property {number} [slot] круг ячейки (эффект заклинания)
+ * @property {number} [paid] сколько заплатили за эффект (переменная формул n: Заострённый клинок)
  * @property {number} [die]  кость запаса, которым платят (приём: кость превосходства)
  * @property {string} [uid]  вещь в сумке
  * @property {string} [onUid] оружие, на котором лежит эффект (Магическое оружие): другим оно не помогает

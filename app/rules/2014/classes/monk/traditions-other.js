@@ -66,11 +66,12 @@ export const drunkenMaster = {
   ],
 };
 
-/** Оружие кэнсэя: простое или воинское без «тяжёлого» и «особого», и ещё длинный лук. Становится оружием монаха, владение им. */
+/** Оружие кэнсэя: простое или воинское без «тяжёлого» и «особого», и ещё длинный лук. Становится оружием монаха, владение им;
+ * с 6 уровня атаки им магические («Единство с клинком»). */
 const KENSEI_MELEE = LIGHT_ENOUGH.filter((w) => w.range === 'melee');
 const KENSEI_RANGED = [...LIGHT_ENOUGH.filter((w) => w.range === 'ranged'), { id: 'longbow', n: 'Длинный лук', range: 'ranged' }];
 /** @param {string} p приставка id варианта @param {Array<{id:string, n:string}>} list */
-const kenseiOpts = (p, list) => list.map((w) => ({ id: `${p}-${w.id}`, n: w.n, mods: [{ k: `monk.weapon.${w.id}` }, { k: `prof.weapon.${w.id}` }] }));
+const kenseiOpts = (p, list) => list.map((w) => ({ id: `${p}-${w.id}`, n: w.n, mods: [{ k: `monk.weapon.${w.id}` }, { k: `prof.weapon.${w.id}` }, { k: 'atk.magic', if: `with:${w.id}`, at: 6 }] }));
 
 /** @type {any} */
 export const kensei = {
@@ -91,7 +92,7 @@ export const kensei = {
     {
       // Безоружный удар в действии Атака и в руке рукопашное оружие кэнсэя — КД +2 до начала вашего следующего хода.
       id: 'agile-parry', n: 'Ловкое парирование', en: 'Agile Parry',
-      acts: [{ id: 'agile-parry', n: 'Ловкое парирование', cost: 'free', if: 'turn:own', eff: { id: 'agile-parry', dur: '1 round', end: 'turn-start', mods: [{ k: 'ac', v: 2 }] }, note: 'после безоружного удара в действии Атака, держа рукопашное оружие кэнсэя; пока оно в руке и вы дееспособны' }],
+      acts: [{ id: 'agile-parry', n: 'Ловкое парирование', cost: 'free', if: 'turn:own', eff: { id: 'agile-parry', dur: '1 round', end: ['turn-start', 'incapacitated'], mods: [{ k: 'ac', v: 2 }] }, note: 'после безоружного удара в действии Атака, держа рукопашное оружие кэнсэя; пока оно в руке и вы дееспособны' }],
     },
     {
       // Бонусным действием: до конца хода попадание дальнобойной атакой оружием кэнсэя — ещё 1к4 урона того же вида.
@@ -111,7 +112,7 @@ export const kensei = {
       // Бонусным действием до 3 ци: оружие кэнсэя, которого касаетесь, — +1 за каждое ци к атаке и урону на минуту
       // (или пока не используете снова). Не действует на волшебное оружие с бонусом к атаке и урону.
       id: 'sharpen-the-blade', n: 'Заострённый клинок', en: 'Sharpen the Blade',
-      acts: [{ id: 'sharpen-the-blade', n: 'Заострённый клинок', cost: 'bonus', pay: kiN(1, 3), eff: { id: 'sharpen-the-blade', dur: '1 min' }, note: 'одно оружие кэнсэя: столько к атаке и урону, сколько потрачено ци; не на волшебное оружие с бонусом' }],
+      acts: [{ id: 'sharpen-the-blade', n: 'Заострённый клинок', cost: 'bonus', pay: kiN(1, 3), eff: { id: 'sharpen-the-blade', dur: '1 min', weapon: { not: 'bonus' }, mods: [{ k: 'atk.weapon', v: 'n' }, { k: 'dmg.weapon', v: 'n' }] }, note: 'одно оружие кэнсэя: столько к атаке и урону, сколько потрачено ци; не на волшебное оружие с бонусом' }],
     },
     {
       // Промах атакой оружием монаха в свой ход — переброс; раз в свой ход.
@@ -212,7 +213,7 @@ export const astralSelf = {
       acts: [{
         id: 'arms-of-the-astral-self', n: 'Руки астрального тела', cost: 'bonus', pay: ki(1), range: 'self', area: { shape: 'emanation', size: 10 },
         save: { ab: 'dex', dc: KI_DC }, dmg: [{ d: `2d(${MA})`, t: 'force' }],
-        eff: { id: 'arms-of-the-astral-self', dur: '10 min', end: 'zero', mods: ARMS_MODS },
+        eff: { id: 'arms-of-the-astral-self', dur: '10 min', end: 'incapacitated', mods: ARMS_MODS },
         note: 'существа на выбор; пока руки есть: проверки и спасброски Силы — Мудростью, удары руками — досягаемость +5 футов в свой ход и урон силовым полем; исчезают, если вы недееспособны',
       }],
     },
@@ -220,7 +221,7 @@ export const astralSelf = {
       // Бонусным действием (или вместе с руками), 1 ци — лик на 10 минут: видите в обычной и магической темноте на 120 футов,
       // преимущество на Проницательность и Запугивание, голос только одному существу в 60 футах или слышен на 600 футов.
       id: 'visage-of-the-astral-self', n: 'Лик астрального тела', en: 'Visage of the Astral Self',
-      acts: [{ id: 'visage-of-the-astral-self', n: 'Лик астрального тела', cost: 'bonus', pay: ki(1), eff: { id: 'visage-of-the-astral-self', dur: '10 min', end: 'zero', mods: VISAGE_MODS }, note: 'можно тем же бонусным действием, что и руки; темнота и магическая; голос — одному существу в 60 футах или всем в 600' }],
+      acts: [{ id: 'visage-of-the-astral-self', n: 'Лик астрального тела', cost: 'bonus', pay: ki(1), eff: { id: 'visage-of-the-astral-self', dur: '10 min', end: 'incapacitated', mods: VISAGE_MODS }, note: 'можно тем же бонусным действием, что и руки; темнота и магическая; голос — одному существу в 60 футах или всем в 600' }],
     },
     {
       // Когда есть и руки, и лик — тело (без действия). Отражение энергии: урон кислотой, холодом, огнём, силовым полем, электричеством
@@ -236,7 +237,7 @@ export const astralSelf = {
       id: 'awakened-astral-self', n: 'Пробуждение астрального тела', en: 'Awakened Astral Self',
       acts: [{
         id: 'awakened-astral-self', n: 'Пробуждение астрального тела', cost: 'bonus', pay: ki(5),
-        eff: { id: 'awakened-astral-self', dur: '10 min', end: 'zero', mods: [...ARMS_MODS, ...VISAGE_MODS, { k: 'ac', v: 2 }] },
+        eff: { id: 'awakened-astral-self', dur: '10 min', end: 'incapacitated', mods: [...ARMS_MODS, ...VISAGE_MODS, { k: 'ac', v: 2 }] },
         note: 'руки, лик и тело вместе; действием Атака — три атаки руками вместо двух; кончается, если вы недееспособны',
       }],
     },
@@ -273,19 +274,23 @@ export const ascendantDragon = {
     {
       // Бонусным действием аура 10 футов на минуту, один из двух видов. Раз до продолжительного отдыха, дальше — по 3 ци.
       id: 'aspect-of-the-wyrm', n: 'Аспект вирма', en: 'Aspect of the Wyrm',
+      res: [{ id: 'aspect-of-the-wyrm', n: 'Аспект вирма', max: 1, on: 'long' }],
       acts: [
         {
-          id: 'aspect-of-the-wyrm-fear', n: 'Аспект вирма: ужасающее присутствие', cost: 'bonus', use: { n: 1, on: 'long' }, payAlt: ki(3), range: 'self', area: { shape: 'emanation', size: 10 },
+          id: 'aspect-of-the-wyrm-fear', n: 'Аспект вирма: ужасающее присутствие', cost: 'bonus', pay: [{ res: 'aspect-of-the-wyrm' }], payAlt: ki(3), range: 'self', area: { shape: 'emanation', size: 10 },
           eff: { id: 'aspect-of-the-wyrm-fear', dur: '1 min', acts: [{ id: 'wyrm-frighten', n: 'Напугать в ауре', cost: 'bonus', range: 10, tgt: { n: 1 }, save: { ab: 'wis', dc: KI_DC }, cond: [{ id: 'frightened', dur: '1 min' }], note: 'испуганный повторяет спасбросок в конце каждого своего хода' }] },
           note: 'при создании ауры можно сразу напугать одно существо в ней',
         },
         {
-          id: 'aspect-of-the-wyrm-resist', n: 'Аспект вирма: сопротивление', cost: 'bonus', use: { n: 1, on: 'long' }, payAlt: ki(3), range: 'self', area: { shape: 'emanation', size: 10 },
-          eff: { id: 'aspect-of-the-wyrm-resist', dur: '1 min' },
+          id: 'aspect-of-the-wyrm-resist', n: 'Аспект вирма: сопротивление', cost: 'bonus', pay: [{ res: 'aspect-of-the-wyrm' }], payAlt: ki(3), range: 'self', area: { shape: 'emanation', size: 10 },
+          eff: {
+            id: 'aspect-of-the-wyrm-resist', dur: '1 min', ask: 'какой вид урона?',
+            pick: [['acid', 'Кислота'], ['cold', 'Холод'], ['fire', 'Огонь'], ['elec', 'Электричество'], ['poi', 'Яд']].map(([id, n]) => ({ id, n, mods: [{ k: `res.${id}` }] })),
+          },
           note: 'выбрать вид урона: кислота, холод, огонь, электричество или яд; сопротивление ему у вас и союзников в ауре',
         },
       ],
-      note: 'обе ауры — одно умение: раз до продолжительного отдыха на обе вместе (ядро считает их отдельно — следить словами)',
+      note: 'обе ауры — одно умение: раз до продолжительного отдыха на обе вместе',
     },
     {
       // Усиленное дыхание: +1 ци — конус 60 футов или линия 90×5, четыре кости Боевых искусств. Слепое зрение 10 футов.

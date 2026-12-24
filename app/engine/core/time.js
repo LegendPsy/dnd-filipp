@@ -269,6 +269,7 @@ export function restShort(c, cmd) {
     c.emit('exh', { n: st.exh });
     c.dirty();
   }
+  endOn(c, 'rest-end');
   recharge(c, ['short', 'rest-short']);
   openModes(c, ['short']);
   c.emit('rest', { kind: 'short' });
@@ -361,6 +362,7 @@ export function restLong(c, cmd) {
   for (const [l, used] of Object.entries(st.slots?.used || {})) if (used) c.emit('slot.gain', { lvl: Number(l) });
   st.slots = {};
   // ресурсы: всё, что возвращается отдыхом, рассветом, закатом или ходом
+  endOn(c, 'rest-end');
   recharge(c, ['short', 'long', 'dawn', 'dusk', 'turn', 'each-turn', 'round', 'init', 'rest-short', 'rest-long']);
   // заряды вещей: на рассвете по формуле вещи. Вещь без правила возврата (on) отдыхом заряды не получает:
   // одноразовые запасы, возврат «через 24 часа после последнего» или «в узле стихии» лист не считает.

@@ -204,6 +204,8 @@ export function summonPlan(c, sum, opts, owner, more, via) {
   if (rows) {
     const row = rows.find((/** @type {any} */ r) => /** @type {string[]} */ ([]).concat(r.creature).includes(id));
     n = Math.floor(c.num(row.n, owner, more));
+    // Неживые рабы: «Восставший труп» поднимает ещё одного
+    if (via === 'animate-dead' && hasFeat(c, 'undead-thralls')) n++;
     if (n < 1) c.no('bad-creature', `«${x.n}» этой ячейкой не призвать: нужна ячейка выше`);
   }
   if (sum.table) {
@@ -306,6 +308,12 @@ export function putSummons(c, o) {
     }
   }
   if (proto.hpMin !== undefined) hp = Math.max(hp, numOf(c, proto, proto.hpMin));
+  const more = summonBoost(c, x, o.via, o.as);
+  if (more.hp) {
+    hp += more.hp;
+    proto.hpMax = hp;
+  }
+  if (more.dmgAdd) proto.dmgAdd = more.dmgAdd;
   /** @type {string[]} */
   const uids = [];
   for (let i = 0; i < (o.n ?? 1); i++) {
@@ -319,6 +327,23 @@ export function putSummons(c, o) {
   c.out.uids = uids;
   c.dirty();
   return uids;
+}
+
+/**
+ * Чем призванный сильнее от умений героя: Могучий призыватель (друид, Круг Пастыря: +2 хита за каждую кость хитов зверю
+ * или фее, призванным заклинанием), Неживые рабы (волшебник, школа Некромантии: нежити, созданной заклинанием некромантии,
+ * + уровень волшебника к хитам и бонус мастерства к урону оружием).
+ * @param {Ctx} c @param {any} x существо @param {string} via @param {string} [as] вид духа вместо своего @returns {{hp: number, dmgAdd?: string}}
+ */
+function summonBoost(c, x, via, as) {
+  const sp = c.rules.spells.get(c.rules.acts.get(via)?.a?.spell ?? via);
+  const type = as ?? x.type;
+  if (sp && (type === 'beast' || type === 'fey') && hasFeat(c, 'mighty-summoner')) {
+    const dice = [...String(x.hp).matchAll(/(\d+)d\d+/g)].reduce((s, m) => s + Number(m[1]), 0);
+    return { hp: 2 * dice };
+  }
+  if (sp?.school === 'necromancy' && type === 'undead' && hasFeat(c, 'undead-thralls')) return { hp: c.sheet().levels.wizard ?? 0, dmgAdd: 'pb' };
+  return { hp: 0 };
 }
 
 /**
@@ -1114,7 +1139,8 @@ function rollDmg(c, s, a, o) {
   const sub = substOf(c, s);
   // спутник Повелителя зверей: бонус мастерства к урону (к первой части); Пляска смерти: модификатор заклинателя (add)
   // bare — без прибавок (Наполненные удары дрейка: ровно 1к6)
-  const plus = a.bare ? '' : (s.pb ? ' + pb' : '') + (s.add !== undefined ? ` + (${s.add})` : '');
+  // Неживые рабы (dmgAdd): прибавка только к урону атак оружием
+  const plus = a.bare ? '' : (s.pb ? ' + pb' : '') + (s.add !== undefined ? ` + (${s.add})` : '') + (s.dmgAdd !== undefined && a.atk?.endsWith('-weapon') ? ` + ${s.dmgAdd}` : '');
   return (a.dmg || []).map((/** @type {any} */ d, /** @type {number} */ i) => c.dice(sub(String(d.d)) + (i === 0 ? plus : ''), {
     kind: 'dmg', of: a.id, tags: [dmgType(c, s, d, o.type)], owner: ownerOf(s), more: { slot: s.slot ?? 0 }, crit: o.crit,
   }).id);
