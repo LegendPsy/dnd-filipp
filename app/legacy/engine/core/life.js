@@ -689,7 +689,7 @@ export function condOff(c, cmd) {
         return;
     }
     const sh = c.sheet();
-    const mine = (x) => x.id === cmd.id && (cmd.by === undefined || x.by === cmd.by);
+    const mine = (x) => { var _a; return x.id === cmd.id && (cmd.by === undefined || ((_a = x.by) !== null && _a !== void 0 ? _a : null) === cmd.by); };
     if (!(st.cond || []).some(mine)) {
         if (sh.cond.includes(cmd.id)) {
             const by = holders(c, cmd.id);
@@ -705,6 +705,42 @@ export function condOff(c, cmd) {
     if (!st.cond.some((x) => x.id === cmd.id))
         c.emit('cond.off', { id: cmd.id });
     condAfter(c, before);
+}
+const ILL_N_MAX = 40;
+export function illOn(c, cmd) {
+    var _a;
+    const st = c.st;
+    const n = String((_a = cmd.n) !== null && _a !== void 0 ? _a : '').trim();
+    if (!n)
+        c.no('bad', 'Напишите название болезни');
+    if (n.length > ILL_N_MAX)
+        c.no('long', `Сократите до ${ILL_N_MAX} знаков`);
+    if (c.sheet().defense.immune.includes('disease'))
+        c.no('immune', 'Герой не болеет: у него иммунитет к болезням. Скажите мастеру', { go: 'cond' });
+    if ((st.ills || []).includes(n))
+        c.no('already', `«${n}» уже записана`);
+    st.ills = [...(st.ills || []), n];
+    c.emit('ill.on', { n });
+    c.dirty();
+}
+export function illOff(c, cmd) {
+    const st = c.st;
+    if (!(st.ills || []).includes(cmd.n))
+        c.no('none', 'Такой болезни на герое нет');
+    st.ills = st.ills.filter((x) => x !== cmd.n);
+    if (!st.ills.length)
+        delete st.ills;
+    c.emit('ill.off', { n: cmd.n });
+    c.dirty();
+}
+export function cureList(st, list) {
+    return [
+        ...(st.cond || []).filter((x) => list.includes(x.id)).map((x) => {
+            const n = D.CONDITIONS[(x.id)];
+            return { key: x.by ? `${x.id}:${x.by}` : x.id, id: x.id, ...(x.by ? { by: x.by } : {}), n: !x.by ? n : `${x.id === 'poisoned' ? 'Яд' : n}: ${x.by}` };
+        }),
+        ...(list.includes('disease') ? st.ills || [] : []).map((n) => ({ key: `disease:${n}`, id: 'disease', by: n, n: `Болезнь: ${n}` })),
+    ];
 }
 function holders(c, id) {
     const sh = c.sheet();

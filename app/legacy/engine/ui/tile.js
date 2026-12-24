@@ -21,6 +21,8 @@ import { markHead, concSign } from './marks.js';
 import { raceGlyph } from './race-signs.js';
 import { effWords } from './side.js';
 import { lineIcon } from './icons.js';
+import { flagSign, flagMark, markOf, markWho } from './foe-mark.js';
+import { VESSEL } from '../core/vessel.js';
 export const COST_WORDS = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция', free: 'без траты действия' };
 export const dmgWord = (t) => (DAMAGE[(t)] || '').toLowerCase();
 export function turnState(ctx) {
@@ -211,7 +213,7 @@ export function tileRes(ctx, a) {
         if (s.k !== 'res' || !s.r)
             continue;
         const u = users.get(s.id) || [];
-        if (u.length <= 1 && (!u.length || u[0].id === a.id))
+        if (u.length <= 1 && (!u.length || (u[0].id === a.id && !u[0].one)))
             return { id: s.id, r: s.r };
         const explicit = raw.some((p) => { var _a; return ([]).concat((_a = p === null || p === void 0 ? void 0 : p.res) !== null && _a !== void 0 ? _a : []).includes(s.id) && typeof p.n === 'number'; });
         if (explicit && s.n !== null)
@@ -297,6 +299,9 @@ export function tileOf(ctx, x) {
     const t = tileWhat(ctx, x);
     if (t.gist && plain(t.gist) === plain(t.n))
         t.gist = '';
+    const m = t.kind === 'spell' || t.kind === 'act' ? markOf(ctx, t.id) : null;
+    if (m)
+        Object.assign(t, { gist: markWho(ctx, m), spent: false, res: null, race: undefined, pay: [], flag: 'метка стоит' });
     return t;
 }
 const plain = (w) => String(w || '').toLowerCase().replace(/ё/g, 'е').trim();
@@ -313,7 +318,7 @@ export function sumGist(a) {
         a.left !== undefined ? `осталось ${a.left}` : ''].filter(Boolean).join(' · ') || (a.cost === 'auto' ? 'срабатывает само' : '');
 }
 function tileWhat(ctx, x) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x;
     if (x.kind === 'item') {
         const it = x.it;
         const ch = !it.hid ? (_a = ctx.sheet.charges) === null || _a === void 0 ? void 0 : _a[it.uid] : undefined;
@@ -369,6 +374,12 @@ function tileWhat(ctx, x) {
         };
     }
     const a = x.act;
+    if (a.one) {
+        const g = a.one, r = ctx.sheet.res[g.id];
+        const what = g.id === 'lay-on-hands' ? 'лечение или яд' : `на выбор из ${g.ways.length}`;
+        return { kind: 'act', id: g.id, n: g.n, lvl: 0, cost: a.cost || '', gist: r.left ? what : SPENT_WORDS, res: { id: g.id, r }, pay: [],
+            spent: !r.left || !g.ways.some((y) => costOpen(ctx, y.cost)) };
+    }
     const cost = (_p = (_o = x.cost) !== null && _o !== void 0 ? _o : a.cost) !== null && _p !== void 0 ? _p : '';
     const head = x.head || '';
     let res = tileRes(ctx, a);
@@ -381,13 +392,20 @@ function tileWhat(ctx, x) {
     let pay = tilePay(ctx, a);
     const t = { kind: ('act'), id: a.id, n: actN(a), lvl: 0, cost: auto ? '' : cost, gist: auto ? SRC_WORDS[(_s = a.src) === null || _s === void 0 ? void 0 : _s.kind] || '' : actGist(ctx, a), res, pay,
         spent: out || pay.some((p) => p.off) || (!auto && !costOpen(ctx, cost)), auto };
-    const uid = ((_t = a.src) === null || _t === void 0 ? void 0 : _t.kind) === 'item' && !a.spell ? a.item || a.src.uid : '';
+    if (a.id === VESSEL) {
+        const inside = (((_t = ctx.hero.state) === null || _t === void 0 ? void 0 : _t.act) || []).some((y) => y.id === VESSEL);
+        if (inside)
+            Object.assign(t, { gist: 'вы внутри', spent: false });
+        else if (!out)
+            t.gist = 'укрыться внутри';
+    }
+    const uid = ((_u = a.src) === null || _u === void 0 ? void 0 : _u.kind) === 'item' && !a.spell ? a.item || a.src.uid : '';
     if (uid) {
-        const it = (((_u = ctx.hero.bag) === null || _u === void 0 ? void 0 : _u.items) || []).find((y) => y.uid === uid);
+        const it = (((_v = ctx.hero.bag) === null || _v === void 0 ? void 0 : _v.items) || []).find((y) => y.uid === uid);
         const itemN = it ? nameOf(ctx, it) : a.src.n || '';
         if (it && spendsSelf(a))
-            t.q = (_v = it.n) !== null && _v !== void 0 ? _v : 1;
-        const ch = (_w = ctx.sheet.charges) === null || _w === void 0 ? void 0 : _w[uid];
+            t.q = (_w = it.n) !== null && _w !== void 0 ? _w : 1;
+        const ch = (_x = ctx.sheet.charges) === null || _x === void 0 ? void 0 : _x[uid];
         if (!t.res && (ch === null || ch === void 0 ? void 0 : ch.max) && head !== uid) {
             t.res = { id: 'item-charges', r: ch };
             t.pay = pay.filter((p) => p.kind !== 'charge');
@@ -415,7 +433,7 @@ const raceMark = (t) => raceSign(t.race || '', !!t.res && t.res.r.left > 0);
 const RES_RULE = { sorc: 'rule:sorc', hd: 'rule:hd', charge: 'rule:charges', insp: 'rule:insp' };
 export function tileMarks(ctx, t) {
     var _a, _b, _c;
-    const out = [];
+    const out = t.flag ? [flagMark(t.flag)] : [];
     const r = (_a = t.res) === null || _a === void 0 ? void 0 : _a.r;
     let free = false;
     if (t.res && r) {
@@ -569,6 +587,12 @@ export function tileEl(t, onTap, o = {}) {
             res.append(cp);
     }
     res.append(...payMarks(t.pay || []));
+    if (t.flag) {
+        const w = el('span', 'rs-cost');
+        w.dataset.pay = 'mark';
+        w.append(flagSign());
+        res.append(w);
+    }
     if (t.att)
         res.append(attSign());
     if (res.childNodes.length) {

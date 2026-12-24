@@ -145,7 +145,9 @@ export const genie = {
             id: 'genies-vessel', n: 'Сосуд гения', en: "Genie's Vessel",
             acts: [
                 {
-                    id: 'bottled-respite', n: 'Отдых в бутылке', cost: 'action', use: LONG, note: 'внутри слышите всё вокруг сосуда; выход — бонусным действием, при смерти или если сосуд разрушен',
+                    id: 'bottled-respite', n: 'Сосуд гения', cost: 'action', use: LONG,
+                    eff: { id: 'bottled-respite', dur: 'special', end: 'rest-long', guests: { n: 5, feat: 'sanctuary-vessel' }, mods: [{ k: 'hd.heal.add', v: 'pb', if: 'own:sanctuary-vessel' }] },
+                    note: 'внутри слышите всё вокруг сосуда; выход — бонусным действием, при смерти или если сосуд разрушен',
                 },
                 {
                     id: 'genies-wrath', n: 'Гнев гения', cost: 'free', when: 'my-hit', if: 'turn:own', use: { n: 1, on: 'turn' }, dmg: [{ d: 'pb', t: '$genie-kind.dmg' }],
@@ -160,7 +162,7 @@ export const genie = {
         },
         {
             id: 'sanctuary-vessel', n: 'Святилище в сосуде', en: 'Sanctuary Vessel',
-            note: 'входя в сосуд, берёте с собой до пяти согласных видимых существ в 30 футах; бонусным действием выпускаете; кто пробыл внутри 10 минут, получает короткий отдых и прибавляет ваш бонус мастерства к хитам за каждую потраченную кость хитов',
+            note: 'входя в сосуд, берёте с собой до пяти согласных видимых существ в 30 футах; бонусным действием выпускаете; кто пробыл внутри 10 минут, получает короткий отдых и прибавляет ваш бонус мастерства к вылеченному костями хитов: один раз, сколько бы костей ни потратил',
         },
         {
             id: 'limited-wish', n: 'Малое желание', en: 'Limited Wish',

@@ -820,7 +820,7 @@ export function condOff(c, cmd) {
     return;
   }
   const sh = c.sheet();
-  const mine = (/** @type {any} */ x) => x.id === cmd.id && (cmd.by === undefined || x.by === cmd.by);
+  const mine = (/** @type {any} */ x) => x.id === cmd.id && (cmd.by === undefined || (x.by ?? null) === cmd.by);
   if (!(st.cond || []).some(mine)) {
     if (sh.cond.includes(cmd.id)) {
       const by = holders(c, cmd.id);
@@ -835,6 +835,51 @@ export function condOff(c, cmd) {
   st.cond = st.cond.filter((/** @type {any} */ x) => !mine(x));
   if (!st.cond.some((/** @type {any} */ x) => x.id === cmd.id)) c.emit('cond.off', { id: cmd.id });
   condAfter(c, before);
+}
+
+/** Самое длинное название яда или болезни. */
+const ILL_N_MAX = 40;
+
+/**
+ * ill.on {n}: герой заболел. У болезни нет своего состояния в правилах, что она делает, говорит мастер: лист помнит название.
+ * Яд — состояние «Отравленный» с названием в by. Список: state.ills.
+ * @param {Ctx} c @param {any} cmd
+ */
+export function illOn(c, cmd) {
+  const st = c.st;
+  const n = String(cmd.n ?? '').trim();
+  if (!n) c.no('bad', 'Напишите название болезни');
+  if (n.length > ILL_N_MAX) c.no('long', `Сократите до ${ILL_N_MAX} знаков`);
+  if (c.sheet().defense.immune.includes('disease')) c.no('immune', 'Герой не болеет: у него иммунитет к болезням. Скажите мастеру', { go: 'cond' });
+  if ((st.ills || []).includes(n)) c.no('already', `«${n}» уже записана`);
+  st.ills = [...(st.ills || []), n];
+  c.emit('ill.on', { n });
+  c.dirty();
+}
+
+/** ill.off {n}: болезнь прошла. @param {Ctx} c @param {any} cmd */
+export function illOff(c, cmd) {
+  const st = c.st;
+  if (!(st.ills || []).includes(cmd.n)) c.no('none', 'Такой болезни на герое нет');
+  st.ills = st.ills.filter((/** @type {string} */ x) => x !== cmd.n);
+  if (!st.ills.length) delete st.ills;
+  c.emit('ill.off', { n: cmd.n });
+  c.dirty();
+}
+
+/**
+ * Что из списка умения (cure: состояния и 'disease') сейчас на герое, по одному: у каждого яда своя запись. by — от чего
+ * состояние, у болезни её название.
+ * @param {any} st @param {string[]} list @returns {Array<{key: string, id: string, by?: string, n: string}>}
+ */
+export function cureList(st, list) {
+  return [
+    ...(st.cond || []).filter((/** @type {any} */ x) => list.includes(x.id)).map((/** @type {any} */ x) => {
+      const n = D.CONDITIONS[/** @type {keyof typeof D.CONDITIONS} */ (x.id)];
+      return { key: x.by ? `${x.id}:${x.by}` : x.id, id: x.id, ...(x.by ? { by: x.by } : {}), n: !x.by ? n : `${x.id === 'poisoned' ? 'Яд' : n}: ${x.by}` };
+    }),
+    ...(list.includes('disease') ? st.ills || [] : []).map((/** @type {string} */ n) => ({ key: `disease:${n}`, id: 'disease', by: n, n: `Болезнь: ${n}` })),
+  ];
 }
 
 /** Какие состояния героя (записанные или от эффектов) включают это. @param {Ctx} c @param {string} id */

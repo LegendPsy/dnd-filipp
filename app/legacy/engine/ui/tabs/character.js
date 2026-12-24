@@ -4,7 +4,8 @@ import { ABILITY_NAMES, CONDITIONS, DAMAGE } from '../../format/dict.js';
 import { conditionTexts } from '../../../texts/ru/features/conditions.js';
 import { signed, plural } from '../words.js';
 import { el, say, sayMarked, vals, rollSheet } from './parts.js';
-import { condTile, deedBtn, stepBtn } from '../kit.js';
+import { condTile, deedBtn, softBtn, stepBtn } from '../kit.js';
+import { illsSheet } from './ills.js';
 import { stockWindow, resFixes } from '../fix.js';
 import { dmgMark, condMark, linkDesc } from '../marks.js';
 import { walkHero } from '../../format/hero.js';
@@ -399,7 +400,9 @@ export function condSheet(ctx) {
                 ctx.drawer.hide();
             };
             draw();
-            box.append(grid, hint, exh, stick);
+            const ills = softBtn('Яды и болезни', () => illsSheet(ctx));
+            ills.dataset.stay = '';
+            box.append(grid, hint, exh, ills, stick);
         },
     });
 }

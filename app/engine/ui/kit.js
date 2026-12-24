@@ -89,11 +89,11 @@ export function fitRolls(box) {
 /**
  * Состояние в окне «Состояния» (герой и призванный): нажатие отмечает, «i» справа открывает правило, закрашенный — что учесть.
  * @param {string} id @param {(e: MouseEvent) => void} onTap
- * @param {{on?: boolean, held?: boolean, changed?: boolean, no?: boolean, warn?: boolean}} [o] on — отмечено; held — держится
+ * @param {{n?: string, on?: boolean, held?: boolean, changed?: boolean, no?: boolean, warn?: boolean}} [o] on — отмечено; held — держится
  *   от другого состояния; changed — отмечено, но ещё не применено; no — не включится; warn — есть что учесть: «i» закрашен
  */
 export function condTile(id, onTap, o = {}) {
-  const n = CONDITIONS[/** @type {keyof typeof CONDITIONS} */ (id)] || id;
+  const n = o.n || CONDITIONS[/** @type {keyof typeof CONDITIONS} */ (id)] || id;
   const t = btn('cond-tile', onTap);
   t.dataset.cond = id;
   t.setAttribute('aria-pressed', String(!!o.on));

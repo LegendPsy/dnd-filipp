@@ -6,7 +6,7 @@ import { cast, use, anyRollOk } from './actions.js';
 import { lessAlone } from './life.js';
 import { rulesOf } from './apply.js';
 import { whenFits, guessed, triggersOf, rowCtx, fitIf, condsText, foeMods, throwRow } from './when.js';
-import { foesOf, foeCtx, foeAdv } from './foes.js';
+import { OTHER, foesOf, foeCtx, foeAdv } from './foes.js';
 import { allyOffers } from './allies.js';
 import { lowDice } from './after.js';
 import { diceText } from './derive.js';
@@ -46,7 +46,7 @@ export function offers(hero, ev, rulesIn) {
             ctx.has = new Set(['heal']);
         }
     }
-    const foe = ev.foe !== undefined && foesOf(base.st).some((x) => x.id === ev.foe) ? ev.foe : undefined;
+    const foe = ev.foe !== undefined && (ev.foe === OTHER || foesOf(base.st).some((x) => x.id === ev.foe)) ? ev.foe : undefined;
     if (foe)
         Object.assign(ctx, foeCtx(base.st, foe));
     const nameOf = (id) => { var _a, _b, _c; return ((_a = rules.spells.get(id)) === null || _a === void 0 ? void 0 : _a.n) || ((_c = (_b = rules.acts.get(id)) === null || _b === void 0 ? void 0 : _b.a) === null || _c === void 0 ? void 0 : _c.n) || id; };
@@ -313,7 +313,7 @@ export function hitPlan(hero, q, rulesIn) {
         dmg.push({ d: String(row.dmg), t: Array.isArray(row.t) ? row.t[0] : row.t });
     for (const x of row.extra || [])
         dmg.push({ d: x.d, t: x.t || (Array.isArray(row.t) ? row.t[0] : row.t), n: x.n || ((_a = rules.spells.get(x.from)) === null || _a === void 0 ? void 0 : _a.n) || ((_c = (_b = rules.acts.get(x.from)) === null || _b === void 0 ? void 0 : _b.a) === null || _c === void 0 ? void 0 : _c.n) });
-    const foe = q.foe !== undefined && foesOf(base.st).some((x) => x.id === q.foe) ? q.foe : undefined;
+    const foe = q.foe !== undefined && (q.foe === OTHER || foesOf(base.st).some((x) => x.id === q.foe)) ? q.foe : undefined;
     const o = offers(hero, { t: 'my-hit', with: q.with, ...(foe ? { foe } : {}) }, rules);
     for (const x of o.list)
         if (x.auto && x.can && !x.ask && x.dmg)
@@ -350,6 +350,18 @@ export function hitPlan(hero, q, rulesIn) {
         }
     }
     return out;
+}
+export function markGain(hero, q, rulesIn) {
+    const on = hitPlan(hero, q, rulesIn), off = hitPlan(hero, { ...q, foe: OTHER }, rulesIn);
+    if (!on || !off)
+        return null;
+    const byHand = (foe) => offers(hero, { t: 'my-hit', with: q.with, foe }, rulesIn).list
+        .filter((x) => x.can && !x.auto && x.dmg).flatMap((x) => (x.dmg || []).map((d) => ({ d: d.d, n: x.n })));
+    const mine = [...on.dmg, ...byHand(q.foe)], rest = [...off.dmg, ...byHand(OTHER)].map((x) => `${x.n}|${x.d}`);
+    const dice = mine.filter((x) => !rest.includes(`${x.n}|${x.d}`)).map((x) => String(x.d));
+    const sum = (l) => l.reduce((n, x) => n + x.v, 0);
+    const out = { dice, plus: sum(on.plus) - sum(off.plus), adv: on.adv > off.adv, crit: (!!on.autoCrit && !off.autoCrit) || (!!on.critNear && !off.critNear) };
+    return dice.length || out.plus || out.adv || out.crit ? out : null;
 }
 function nameOfSrc(rules, id) {
     var _a, _b, _c;

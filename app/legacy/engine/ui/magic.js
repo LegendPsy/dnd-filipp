@@ -51,7 +51,7 @@ export function magicOf(ctx) {
     const rules = ctx.rules;
     const acts = actsOnce(ctx.hero, { ...s, acts: (s.acts || []).filter((a) => !wornAct(s, a.id)) }, rules);
     const whole = !!s.bookNo;
-    const own = new Set(acts.map((a) => a.res || a.id));
+    const own = new Set(acts.map((a) => { var _a; return ((_a = a.one) === null || _a === void 0 ? void 0 : _a.id) || a.res || a.id; }));
     const spellRes = new Set((s.spells || []).map((x) => x.res).filter(Boolean));
     const pools = new Map();
     for (const [id, r] of Object.entries(s.res || {})) {

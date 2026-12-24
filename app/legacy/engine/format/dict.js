@@ -296,6 +296,7 @@ export const MODS = [
     ['stealth.armor', 'flag', 'доспех не даёт помехи на Скрытность (мифрил)'],
     ['armor.str.none', 'flag', 'у доспеха нет требования Силы (мифрил)'],
     ['hd.heal.min', 'max', 'кость хитов на коротком отдыхе лечит не меньше (Стойкий)'],
+    ['hd.heal.add', 'add', 'прибавка ко всему, что вылечили кости хитов за короткий отдых (сосуд гения)'],
     ['hd.heal.mul', 'mul', 'множитель хитов от кости хитов (медальон затягивающихся ран: 2)'],
     ['zero.awake', 'flag', '0 хитов не лишает сознания (Ярость превыше смерти, Стойкость перед смертью)'],
     ['zero.hold', 'flag', 'от проваленных спасбросков от смерти умирают, только когда условие кончится (Ярость превыше смерти)'],
@@ -490,6 +491,7 @@ export const TAGS = {
     'candle-align': 'вы в свете свечи, и ваше мировоззрение совпадает с её', 'item-spell': 'концентрация на заклинании, наложенном этой вещью',
     feint: 'цель вашего финта', good: 'доброе существо', evil: 'злое существо', 'not-evil': 'не злое существо', human: 'человек',
 };
+export const VESSEL_LOOKS = { lamp: 'Лампа', bottle: 'Бутылка', urn: 'Урна', ring: 'Перстень', idol: 'Статуэтка', lantern: 'Фонарь' };
 export const TRIGGERS = {
     hit: 'по вам попала атака',
     'hit-melee': 'по вам попала рукопашная атака',
@@ -590,7 +592,7 @@ export const COMMANDS = {
     'roll.init': { n: 'инициатива', f: { adv: 'int?', insp: 'bool?', yes: 'list?' } },
     'roll.death': { n: 'спасбросок от смерти', f: { adv: 'int?', insp: 'bool?', yes: 'list?' } },
     'roll.free': { n: 'просто бросок костей', f: { dice: 'str' } },
-    attack: { n: 'атака оружием, заклинанием или существом; add — добавки после попадания [{act, opts?}]', f: { with: 'id', mode: 'str?', adv: 'int?', tags: 'list?', slot: 'int?', type: 'dmg?', insp: 'bool?', vs: 'str?', meta: 'ids?', redice: 'list?', add: 'list?', foe: 'str?', ray: 'bool?', rays: 'list?', from: 'int?', power: 'bool?', savage: 'bool?', opp: 'bool?', ready: 'bool?', yes: 'list?', throw: 'bool?', off: 'bool?', to: 'dmg?' } },
+    attack: { n: 'атака оружием, заклинанием или существом; add — добавки после попадания [{act, opts?}]', f: { with: 'id', mode: 'str?', adv: 'int?', tags: 'list?', slot: 'int?', type: 'dmg?', insp: 'bool?', vs: 'str?', meta: 'ids?', redice: 'list?', add: 'list?', foe: 'str?', ray: 'bool?', rays: 'list?', foes: 'list?', from: 'int?', power: 'bool?', savage: 'bool?', opp: 'bool?', ready: 'bool?', yes: 'list?', throw: 'bool?', off: 'bool?', to: 'dmg?' } },
     reroll: { n: 'перебросить кубик из журнала бросков (вдохновение, умение)', f: { roll: 'str', die: 'int?', via: 'str' } },
     'roll.take': { n: 'Везунчик: взять другой к20 этого броска (по книге к20 выбирает игрок)', f: { roll: 'str', die: 'int' } },
     cast: { n: 'наложить заклинание', f: { spell: 'id', slot: 'int?', via: 'str?', meta: 'ids?', redice: 'list?', opts: 'obj?', one: 'bool?', ready: 'str?', held: 'bool?', res: 'str?', adv: 'int?', insp: 'bool?', yes: 'list?', quick: 'bool?' } },
@@ -610,6 +612,8 @@ export const COMMANDS = {
     'act.end': { n: 'закончить действующий эффект', f: { id: 'id' } },
     'cond.on': { n: 'состояние наложено', f: { id: 'cond', src: 'str?', dur: 'str?', by: 'str?', far: 'bool?', n: 'int?' } },
     'cond.off': { n: 'состояние снято', f: { id: 'cond', n: 'int?', by: 'str?' } },
+    'ill.on': { n: 'герой заболел', f: { n: 'str' } },
+    'ill.off': { n: 'болезнь прошла', f: { n: 'str' } },
     stand: { n: 'встать (сбит с ног): половина скорости', f: {} },
     'exh.set': { n: 'истощение', f: { n: 'int' } },
     'rest.short': { n: 'короткий отдых', f: { hd: 'int?' } },
@@ -639,6 +643,7 @@ export const COMMANDS = {
     pin: { n: 'закрепить наверху листа', f: { k: 'str', id: 'str', on: 'bool' } },
     'onme.pin': { n: 'закрепить плитку в «На меня наложили»', f: { id: 'str', on: 'bool' } },
     'fight.pick': { n: 'выбрать плитки поля «Боя»', f: { field: 'str', list: 'list?' } },
+    'vessel.look': { n: 'выбрать, как выглядит сосуд гения', f: { id: 'str' } },
     'eff.add': { n: 'на героя наложили эффект', f: { spell: 'id?', gift: 'id?', die: 'int?', n: 'str?', by: 'str?', slot: 'int?', way: 'id?', creature: 'id?', num: 'int?' } },
     'eff.spend': { n: 'потратить кость эффекта', f: { id: 'id', roll: 'str?' } },
     'die.back': { n: 'вернуть кость, которая не помогла', f: { roll: 'str' } },
@@ -690,7 +695,8 @@ export const COMMANDS = {
     'foe.name': { n: 'назвать цель по-своему', f: { foe: 'str', n: 'str' } },
     'foe.down': { n: 'у цели 0 хитов (сказал мастер)', f: { foe: 'str', up: 'bool?' } },
     'foe.off': { n: 'цель ушла из боя', f: { foe: 'str' } },
-    'mark.move': { n: 'перенести метку на новую цель', f: { id: 'id', foe: 'str' } },
+    'mark.move': { n: 'перенести метку на новую цель', f: { id: 'id', foe: 'str', down: 'bool?' } },
+    'act.leave': { n: 'выйти из сосуда или выпустить других', f: { id: 'id', who: 'list?' } },
     undo: { n: 'отменить последнее действие', f: {} },
 };
 export const EVENTS = {
@@ -715,6 +721,8 @@ export const EVENTS = {
     'act.go': { n: 'эффект потрачен на ближайший бросок', f: { id: 'id' } },
     'cond.on': { n: 'состояние наложено', f: { id: 'cond' } },
     'cond.off': { n: 'состояние снято', f: { id: 'cond' } },
+    'ill.on': { n: 'герой заболел', f: { n: 'str' } },
+    'ill.off': { n: 'болезнь прошла', f: { n: 'str' } },
     exh: { n: 'истощение', f: { n: 'int' } },
     rest: { n: 'отдых', f: { kind: 'str' } },
     level: { n: 'новый уровень', f: { to: 'int', cls: 'id' } },
@@ -758,6 +766,7 @@ export const EVENTS = {
     pin: { n: 'закреплено наверху листа или убрано', f: { k: 'str', id: 'str', on: 'bool' } },
     'onme.pin': { n: 'плитка «На меня наложили» закреплена или откреплена', f: { id: 'str', on: 'bool' } },
     'fight.pick': { n: 'выбраны плитки поля «Боя»', f: { field: 'str', n: 'int' } },
+    'vessel.look': { n: 'выбран облик сосуда гения', f: { id: 'str' } },
     money: { n: 'деньги изменились', f: { cp: 'int?', sp: 'int?', ep: 'int?', gp: 'int?', pp: 'int?' } },
     cost: { n: 'потрачено время хода', f: { what: 'str' } },
     insp: { n: 'вдохновение', f: { n: 'int' } },

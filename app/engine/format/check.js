@@ -499,7 +499,7 @@ function uses(r, path, u, ctx) {
 
 /** @param {Report} r @param {string} path @param {any} e @param {Ctx} ctx */
 function effect(r, path, e, ctx) {
-  if (!shape(r, path, e, [], ['id', 'dur', 'rolled', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'alter', 'turn', 'cap', 'foe', 'durUp', 'stay', 'once', 'spend', 'pick', 'ask', 'them', 'foeAdv', 'hit', 'att', 'weapon', 'types', 'with', 'exh', 'from', 'condEnd'])) return;
+  if (!shape(r, path, e, [], ['id', 'dur', 'rolled', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'alter', 'turn', 'cap', 'foe', 'durUp', 'stay', 'once', 'spend', 'pick', 'ask', 'them', 'foeAdv', 'hit', 'att', 'weapon', 'types', 'with', 'exh', 'from', 'condEnd', 'guests'])) return;
   // эффект на одном оружии: not 'magic' — только обычное, 'bonus' — без своей прибавки к атаке и урону, only — какое, other — можно и чужое
   if (e.weapon !== undefined && shape(r, path + '.weapon', e.weapon, [], ['not', 'only', 'other'])) {
     if (e.weapon.not !== undefined && !['magic', 'bonus'].includes(e.weapon.not)) r.add(path + '.weapon.not', "только 'magic' или 'bonus'");
@@ -559,6 +559,8 @@ function effect(r, path, e, ctx) {
     if (!(e.tags || []).includes(e.cap.tag)) r.add(path + '.cap.tag', 'слово предела должно быть и в tags самого эффекта');
     num(r, path + '.cap.n', e.cap.n, ctx, { dice: false });
   }
+  // кого берут с собой туда, куда ведёт умение (Сосуд гения): сколько и с каким умением
+  if (e.guests !== undefined && shape(r, path + '.guests', e.guests, ['n', 'feat'], []) && !(isInt(e.guests.n) && ID.test(e.guests.feat))) r.add(path + '.guests', 'ждал {n, feat}');
   // эффект на цели боя (тред Б3): перенос метки ценой хода, конец при 0 хитов цели
   if (e.foe !== undefined && shape(r, path + '.foe', e.foe, [], ['move', 'at', 'end'])) {
     if (e.foe.move !== undefined) oneOf(r, path + '.foe.move', e.foe.move, D.TIMES, 'цена хода');
@@ -754,7 +756,8 @@ function doPart(r, path, o, ctx) {
   // снимает состояния (зелье, противоядие): что есть на герое, то снимается
   if (o.cure !== undefined) {
     if (!Array.isArray(o.cure) || !o.cure.length) r.add(path + '.cure', 'ждал список состояний');
-    else for (const id of o.cure) oneOf(r, path + '.cure', id, D.CONDITIONS, 'состояние');
+    // 'disease' — болезни (state.ills)
+    else for (const id of o.cure) if (id !== 'disease') oneOf(r, path + '.cure', id, D.CONDITIONS, 'состояние');
   }
   if (o.alter !== undefined) alters(r, path + '.alter', o.alter, ctx);
   if (o.hook !== undefined) oneOf(r, path + '.hook', o.hook, D.HOOKS, 'особая механика (dict.HOOKS)');
@@ -1405,7 +1408,7 @@ function backgroundRec(r, x, ctx) {
   (x.alt || []).forEach((/** @type {any} */ f, /** @type {number} */ i) => feature(r, `${path}.alt[${i}] ${f.id}`, f, ctx));
 }
 
-const SPELL_FIELDS = [...BASE, 'lvl', 'school', 'ritual', 'time', 'when', 'comp', 'mat', 'dur', 'conc', 'lists', 'listsOpt', 'where', 'zone', 'on', 'grant', 'twin', 'saveLater', 'later', 'durUp', 'freeAt', 'critAt', 'hurts', ...DO_FIELDS];
+const SPELL_FIELDS = [...BASE, 'lvl', 'school', 'ritual', 'time', 'when', 'comp', 'mat', 'dur', 'conc', 'lists', 'listsOpt', 'where', 'zone', 'on', 'grant', 'twin', 'saveLater', 'later', 'durUp', 'freeAt', 'critAt', 'hurts', 'cureOne', ...DO_FIELDS];
 
 /** Что заклинание делает с тем, на кого его наложили (rules/…/spells/on-me.js). */
 const ON_GO = ['heal', 'cure', 'revive'];
@@ -1483,6 +1486,7 @@ function spellRec(r, s, ctx) {
   for (const w of s.where || []) oneOf(r, path + '.where', w, ['fight', 'talk', 'road'], 'где показывать');
   doPart(r, path, s, ctx);
   if (s.on !== undefined) onMeRec(r, path + '.on', s.on, ctx);
+  if (s.cureOne !== undefined && (s.cureOne !== true || !s.cure)) r.add(path + '.cureOne', 'только true и вместе с cure');
   if (s.twin !== undefined && typeof s.twin !== 'boolean') r.add(path + '.twin', 'только true или false');
   // заклинание-удар (Громовой клинок): накладывание само оплачивает атаку оружием, она идёт без своей цены хода
   if (s.grant !== undefined && shape(r, path + '.grant', s.grant, ['n', 'only'], [])) {

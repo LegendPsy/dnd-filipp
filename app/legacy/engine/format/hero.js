@@ -954,7 +954,7 @@ export function grpFits(f, id, levels) {
     return !f.only || f.only.includes(id) || !!(f.onlyNot && levels[f.onlyNot] > 0);
 }
 export function checkHero(hero, rules) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k;
     const r = new Report();
     if (!shape(r, 'hero', hero, ['fmt', 'id', 'edition', 'books', 'who', 'build', 'state', 'bag'], ['prefs', 'house', 'over', 'log', 'camp']))
         return r.errs;
@@ -1034,7 +1034,9 @@ export function checkHero(hero, rules) {
     };
     if (((_e = hero.prefs) === null || _e === void 0 ? void 0 : _e.fight) !== undefined)
         fightSet('hero.prefs.fight', hero.prefs.fight);
-    if (((_f = hero.prefs) === null || _f === void 0 ? void 0 : _f.forms) !== undefined) {
+    if (((_f = hero.prefs) === null || _f === void 0 ? void 0 : _f.vessel) !== undefined && !(hero.prefs.vessel in D.VESSEL_LOOKS))
+        r.add('hero.prefs.vessel', 'облика сосуда с таким именем нет');
+    if (((_g = hero.prefs) === null || _g === void 0 ? void 0 : _g.forms) !== undefined) {
         const forms = hero.prefs.forms;
         if (!isObj(forms))
             r.add('hero.prefs.forms', 'наборы плиток по обликам — запись');
@@ -1046,19 +1048,19 @@ export function checkHero(hero, rules) {
                     fightSet(`hero.prefs.forms.${id}`, f);
             }
     }
-    if (((_g = hero.prefs) === null || _g === void 0 ? void 0 : _g.grow) !== undefined) {
+    if (((_h = hero.prefs) === null || _h === void 0 ? void 0 : _h.grow) !== undefined) {
         const g = hero.prefs.grow;
         if (!isObj(g) || !isInt(g.lvl) || !isInt(g.d) || !isInt(g.v) || typeof g.cls !== 'string' || g.v < 1 || g.v > g.d)
             r.add('hero.prefs.grow', 'кость хитов нового уровня: {lvl, cls, d, v}');
     }
-    if (((_h = hero.prefs) === null || _h === void 0 ? void 0 : _h.back) !== undefined) {
+    if (((_j = hero.prefs) === null || _j === void 0 ? void 0 : _j.back) !== undefined) {
         const back = hero.prefs.back;
         if (!Array.isArray(back) || back.length > 20 || back.some((x) => !isObj(x) || !isInt(x.lvl) || x.lvl < 2 || x.lvl > 21))
             r.add('hero.prefs.back', 'отложенное до нового уровня: список {lvl, …}');
     }
     if (hero.prefs !== undefined && !isObj(hero.prefs))
         r.add('hero.prefs', 'привычки — запись');
-    else if (((_j = hero.prefs) === null || _j === void 0 ? void 0 : _j.pins) !== undefined) {
+    else if (((_k = hero.prefs) === null || _k === void 0 ? void 0 : _k.pins) !== undefined) {
         const pins = hero.prefs.pins;
         if (!Array.isArray(pins) || pins.length > 6)
             r.add('hero.prefs.pins', 'любимые — список до 6');
@@ -1113,7 +1115,7 @@ function effActSpells(rules) {
 function state(r, hero, rules, w) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v;
     const s = hero.state;
-    if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'act', 'death', 'insp', 'form', 'sum', 'sumRoll', 'turn', 'prep', 'prepOpen', 'modes', 'modesOpen', 'surge', 'ride', 'book', 'dice', 'foes', 'rays', 'blow', 'shot', 'allies']))
+    if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'act', 'death', 'insp', 'form', 'sum', 'sumRoll', 'turn', 'prep', 'prepOpen', 'modes', 'modesOpen', 'surge', 'ride', 'book', 'dice', 'foes', 'rays', 'blow', 'shot', 'allies', 'ills']))
         return;
     for (const [k, v] of Object.entries(s.dice || {}))
         if (!Array.isArray(v) || !v.every((x) => isInt(x) && x >= 1 && x <= 20))
@@ -1219,6 +1221,8 @@ function state(r, hero, rules, w) {
             r.add(p, `«${c.id}» уже есть`);
         seen.add(key);
     }
+    if (s.ills !== undefined && !(Array.isArray(s.ills) && s.ills.length && new Set(s.ills).size === s.ills.length && s.ills.every((x) => typeof x === 'string' && x.trim() && x.length <= 40)))
+        r.add('state.ills', 'болезни: названия до 40 знаков, без повторов');
     if (s.exh !== undefined && !(isInt(s.exh) && s.exh >= 0 && s.exh <= 6))
         r.add('state.exh', 'истощение 0–6');
     const known = (id) => rules.spells.has(id) || acts.has(id) || rules.acts.has(id) || D.BASIC_ACTS.some((x) => x.id === id);

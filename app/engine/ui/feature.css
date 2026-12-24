@@ -1,0 +1,84 @@
+/* Свои окна умений: метка на враге, наложение рук, яды и болезни, сосуд гения (показ одобрен Алексеем 2026-12-24).
+   Кнопки, половинки, плитки и поля — общие детали (kit.css, modes.css, picks.css), здесь только расстановка. */
+
+/* ── знак метки ── */
+.tk-mk-flag { display: inline-grid; flex: none; width: 13px; height: 13px; color: #ff9f86; vertical-align: -2px; }
+.tk-mk-flag svg { display: block; width: 100%; height: 100%; }
+.mode-sw .tk-mk-flag { margin-right: 5px; }
+.mark-who { display: flex; align-items: center; gap: 10px; margin: 4px 0 10px; }
+.mark-who .tk-mk-flag { width: 26px; height: 26px; }
+.mark-who .fld { flex: 1; min-width: 0; }
+html:root body .mode-sw[data-modes="mark"] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+html:root body .mode-sw[data-modes="mark"] .mode-sw-t { text-align: center; }
+html:root body .mode-sw[data-modes="mark"] .mode-sw-r { grid-column: 1; }
+
+/* ── одна плитка запаса: способы ── */
+.pk-tray[data-place="act.ways"] { margin: 2px 0 10px; }
+
+/* ── ряд «было и станет» ── */
+.ft-row { display: grid; grid-template-columns: 26px 1fr auto; gap: 6px 9px; align-items: center; padding: 9px 12px; border-radius: 12px; background: rgba(0, 0, 0, .2); }
+.ft-row[hidden], .ft-row-b[hidden] { display: none; }
+.ft-row-i { width: 26px; height: 26px; display: grid; place-items: center; }
+.ft-row-i > span, .ft-row-i svg { display: block; width: 100%; height: 100%; }
+.ft-row .ft-row-i .pip.pip.pip { width: 24px; height: 24px; margin: 0; }
+.ft-row-n { font: 500 15px/1.2 var(--f-text); color: var(--c-ink); }
+.ft-row-v { font: 400 16px/1.2 var(--f-text); color: var(--c-ink-soft); white-space: nowrap; }
+.ft-row-v small { font-size: inherit; }
+.ft-row-v b { font: 700 20px/1 var(--f-num); color: var(--c-ink); }
+.ft-row-b { grid-column: 1 / -1; display: flex; height: 9px; border-radius: 5px; overflow: hidden; background: rgba(0, 0, 0, .45); }
+.ft-row-b :is(u, s) { text-decoration: none; transition: width .16s; }
+.ft-row.is-hp .ft-row-i { color: #e58b80; }
+.ft-row.is-hp u { background: #d9675a; }
+.ft-row.is-hp s { background: #f6b9a8; }
+.ft-row.is-pool .ft-row-i { color: #f3d9a4; }
+.ft-row.is-pool u { background: #e6c27a; }
+.ft-row.is-pool s { background: repeating-linear-gradient(115deg, rgba(230, 194, 122, .45) 0 3px, transparent 3px 6px); }
+
+/* ── наложение рук ── */
+.hands { display: grid; gap: 8px; margin-top: 8px; }
+.hands > .mode-sw { margin: 0; }
+.hands > div:empty { display: none; }
+.hands .step-r { margin: 0; }
+.hands-on { display: grid; gap: 8px; }
+.hands :is(.hands-h, .hands-ask, .hands-rest) { margin: 0; font: 400 15px/1.35 var(--f-text); color: var(--c-ink); }
+.hands .hands-ask { margin-bottom: 8px; text-align: center; }
+.hands .hands-rest { font-size: 14px; color: var(--c-ink-soft); }
+.hands .cond-tile:disabled { opacity: .5; }
+.hands-all .go { width: 100%; }
+
+/* ── яды и болезни ── */
+.ills { display: grid; gap: 6px; }
+.ills-new { display: grid; gap: 8px; margin-top: 14px; }
+.ills-new > * { margin: 0; }
+
+/* ── сосуд гения ── */
+.vessel { display: grid; gap: 10px; margin-bottom: 10px; }
+.vessel-top { display: flex; gap: 12px; align-items: stretch; }
+.vessel-top .tk-facts { flex: 1; min-width: 0; margin: 0; grid-template-columns: minmax(0, 1fr); }
+.vessel-b { flex: none; width: 128px; display: grid; justify-items: center; align-content: center; gap: 4px; padding: 10px 6px 8px; border: 1px solid rgba(243, 217, 164, .28); border-radius: 14px; background: rgba(0, 0, 0, .22); color: var(--c-ink); }
+.vessel-b:disabled { opacity: 1; }
+.vessel-pic { width: 92px; height: 86px; overflow: visible; }
+.vessel-pic .b { fill: #4a4058; stroke: #cdb88c; stroke-width: 2; stroke-linejoin: round; }
+.vessel-pic .l { fill: none; stroke: #cdb88c; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.vessel-pic .g { fill: #cdb88c; }
+.vessel-pic .f { fill: #6f6178; }
+.vessel-pic.is-lit .f { fill: #ffb45e; }
+.vessel-pic.is-lit .b { fill: #7a4c3c; }
+.vessel-n { display: grid; justify-items: center; font: 600 14px/1.2 var(--f-text); }
+.vessel-n small { font: 400 12px/1.4 var(--f-text); color: var(--c-accent); }
+.vessel-looks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.vessel-look { display: grid; justify-items: center; gap: 2px; padding: 8px 4px; border: 1px solid rgba(239, 231, 216, .16); border-radius: 12px; background: none; color: var(--c-ink); font: 500 13px/1.2 var(--f-text); }
+.vessel-look .vessel-pic { width: 46px; height: 43px; }
+.vessel-look.is-on { border-color: var(--c-accent); }
+.vessel .part-h { margin: 0; }
+.vessel-seats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.vessel-seat { display: grid; justify-items: center; align-content: start; gap: 5px; min-width: 0; min-height: 64px; padding: 0; border: 0; background: none; color: var(--c-ink-soft); font: 500 13px/1.2 var(--f-text); text-align: center; overflow-wrap: anywhere; }
+.vessel-seat .face { width: 44px; height: 44px; border: 1.5px dashed rgba(239, 231, 216, .3); background: none; }
+.vessel-seat small { font: 400 12px/1.2 var(--f-text); color: var(--c-ink-soft); }
+.vessel-seat.is-on { color: var(--c-ink); }
+.vessel-seat.is-on .face { border: 1.5px solid var(--c-accent); background: #4a4058; color: #f3d9a4; }
+.vessel-seat.is-out .face { border: 1.5px dashed var(--c-accent); background: none; }
+.vessel-seat.is-out small { color: var(--c-accent); font-weight: 600; }
+.vessel-add { display: flex; gap: 8px; align-items: center; }
+.vessel-add .fld { flex: 1; min-width: 0; }
+.vessel-add .go { flex: none; width: auto; margin: 0; }

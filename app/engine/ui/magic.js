@@ -66,7 +66,7 @@ export function magicOf(ctx) {
   // лист шторок (forms.js heroSheet) держит и то, чего в облике нельзя: с пометкой no, на своём месте
   const whole = !!s.bookNo;
   // запас — счётчик, который тратят несколько умений (единицы чародейства, ци); у самого умения его нет
-  const own = new Set(acts.map((a) => a.res || a.id));
+  const own = new Set(acts.map((a) => a.one?.id || a.res || a.id));
   const spellRes = new Set((s.spells || []).map((/** @type {any} */ x) => x.res).filter(Boolean));
   /** @type {Map<string, {id: string, n: string, left: number, max: number, acts: any[], src?: string, cls?: string}>} */
   const pools = new Map();

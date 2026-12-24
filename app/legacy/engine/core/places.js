@@ -132,7 +132,32 @@ export function actsOnce(hero, sheet, rules) {
             if (x !== face)
                 hide.add(x.a);
     }
-    return hide.size ? acts.filter((a) => !hide.has(a)) : acts;
+    const one = new Map();
+    for (const id of Object.keys(ONE_TILE)) {
+        const g = actGroup(sheet, rules, id);
+        if (!g)
+            continue;
+        const pick = g.ways.filter((x) => !x.when && !hide.has(x));
+        const face = pick.find((x) => x.cost === 'action') || pick[0];
+        if (!face)
+            continue;
+        for (const x of g.ways)
+            if (x !== face)
+                hide.add(x);
+        one.set(face, { ...face, one: g });
+    }
+    if (!hide.size && !one.size)
+        return acts;
+    return acts.filter((a) => !hide.has(a)).map((a) => one.get(a) || a);
+}
+const ONE_TILE = { 'lay-on-hands': 'Наложение рук', 'channel-divinity': 'Божественный канал' };
+export function actGroup(sheet, rules, x) {
+    var _a;
+    const id = typeof x === 'string' ? x : x.item ? undefined : (x.pay || []).map((p) => p.res).find((r) => typeof r === 'string' && ONE_TILE[r]);
+    if (!id || !((_a = sheet.res) === null || _a === void 0 ? void 0 : _a[id]))
+        return null;
+    const ways = (sheet.acts || []).filter((a) => !a.item && a.cost !== 'auto' && (a.pay || []).some((p) => p.res === id));
+    return ways.length > 1 ? { id, n: ONE_TILE[id], ways } : null;
 }
 export function actWays(sheet, rules, act) {
     const as = (a) => { var _a, _b, _c, _d; return (_d = (_c = (_b = (_a = rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a) === null || _d === void 0 ? void 0 : _d.as; };
@@ -210,6 +235,11 @@ export function fightPlaces(hero, sheet, rules) {
     const cls = [];
     for (const x of fightMore(sheet, rules, hero)) {
         if (x.kind === 'act' && isCls(x.act)) {
+            const g = x.act.one;
+            if (g) {
+                cls.push({ key: `act:${g.id}`, also: g.ways.map((a) => `act:${a.id}`), place: 'fight.class', kind: 'act', cost: x.act.cost, rank: 0, act: x.act, g: 'own' });
+                continue;
+            }
             const ways = actWays(sheet, rules, x.act);
             cls.push({ key: `act:${(ways[ways.length - 1]).id}`, ...(ways.length > 1 ? { also: ways.map((a) => `act:${a.id}`) } : {}), place: 'fight.class', kind: 'act', cost: x.act.cost, rank: ofLook(x.act) ? -1 : 0, act: x.act, g: poolOf(sheet, rules, x.act) });
             continue;

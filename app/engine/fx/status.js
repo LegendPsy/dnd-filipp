@@ -59,6 +59,8 @@ export const ANSWER = {
   'act.go': { how: 'number' },
   'cond.on': { how: 'number', later: true },
   'cond.off': { how: 'number' },
+  'ill.on': { how: 'number' },
+  'ill.off': { how: 'number' },
   exh: { how: 'number', later: true },
   rest: { how: 'number' },
   level: { how: 'number', later: true },
@@ -107,6 +109,7 @@ export const ANSWER = {
   // закреплённая плитка «На меня наложили»: ответ — булавка на плитке и её место в шторке, без эффекта
   'onme.pin': { how: 'number' },
   'fight.pick': { how: 'number' },
+  'vessel.look': { how: 'number' },
   money: { how: 'number' },
   cost: { how: 'number' },
   insp: { how: 'number' },

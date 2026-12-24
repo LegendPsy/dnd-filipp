@@ -4,6 +4,7 @@ import * as D from '../format/dict.js';
 import { actRec } from './ctx.js';
 import { endAct } from './life.js';
 const BASE = 'Враг';
+export const OTHER = 'other';
 export function foesOf(st) {
     return st.foes || [];
 }
@@ -50,7 +51,7 @@ export function foeNew(c, name, more = {}) {
 }
 export function pickFoe(c, want) {
     const st = c.st;
-    if (want === 'new')
+    if (want === 'new' || want === OTHER)
         return foeNew(c).id;
     if (want !== undefined) {
         if (typeof want !== 'string')
@@ -403,6 +404,8 @@ export function markMove(c, cmd) {
     const cost = moveCost(c.sheet(), eff);
     if (!cost)
         c.no('no-move', `«${name}» на другую цель не переносится`);
+    if (cmd.down && foesOf(st).some((x) => x.id === a.opts.foe && !x.down))
+        foeDown(c, { foe: a.opts.foe });
     const was = foesOf(st).find((x) => x.id === a.opts.foe);
     if (was && !was.down)
         c.no('foe-up', `Перенести «${name}» можно, когда у «${was.n}» 0 хитов. Отметьте, что цель упала`, { go: 'foe.down' });
