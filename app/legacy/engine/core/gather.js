@@ -154,7 +154,7 @@ export function rollSources(sh, rules, q) {
     return { keys, always, ifs, acts, spells };
 }
 export function spendsOf(sh, rules, a) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k;
     const def = (_c = (_b = (_a = rules === null || rules === void 0 ? void 0 : rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a;
     const list = a.pay || (def === null || def === void 0 ? void 0 : def.pay) || [];
     const res = (sh === null || sh === void 0 ? void 0 : sh.res) || {};
@@ -166,8 +166,8 @@ export function spendsOf(sh, rules, a) {
         if (!p)
             continue;
         if (p.res) {
-            const id = (_d = ([].concat(p.res)).find((x) => res[x])) !== null && _d !== void 0 ? _d : [].concat(p.res)[0];
-            out.push({ k: 'res', id, r: (_e = res[id]) !== null && _e !== void 0 ? _e : null, n: num(p.n, 1) });
+            const id = (_e = ([].concat(p.res, (_d = p.also) !== null && _d !== void 0 ? _d : [])).find((x) => res[x])) !== null && _e !== void 0 ? _e : [].concat(p.res)[0];
+            out.push({ k: 'res', id, r: (_f = res[id]) !== null && _f !== void 0 ? _f : null, n: num(p.n, 1) });
         }
         else if (p.slot !== undefined) {
             const min = p.slot === 'any' ? 1 : Number(p.slot) || 1;
@@ -176,11 +176,11 @@ export function spendsOf(sh, rules, a) {
         else if (p.hd !== undefined)
             out.push({ k: 'hd', n: Number(p.hd) || 1 });
         else if (p.charges !== undefined)
-            out.push({ k: 'charges', n: num(p.charges, 1), left: a.item ? (_h = (_g = (_f = sh === null || sh === void 0 ? void 0 : sh.charges) === null || _f === void 0 ? void 0 : _f[a.item]) === null || _g === void 0 ? void 0 : _g.left) !== null && _h !== void 0 ? _h : null : null });
+            out.push({ k: 'charges', n: num(p.charges, 1), left: a.item ? (_j = (_h = (_g = sh === null || sh === void 0 ? void 0 : sh.charges) === null || _g === void 0 ? void 0 : _g[a.item]) === null || _h === void 0 ? void 0 : _h.left) !== null && _j !== void 0 ? _j : null : null });
         else if (p.hp !== undefined)
             out.push({ k: 'hp' });
         else if (p.item !== undefined)
-            out.push({ k: 'item', n: (_j = num(p.item, 1)) !== null && _j !== void 0 ? _j : 1 });
+            out.push({ k: 'item', n: (_k = num(p.item, 1)) !== null && _k !== void 0 ? _k : 1 });
     }
     return out;
 }

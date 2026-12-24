@@ -2,7 +2,7 @@
 // Исходник: rules/2014/feats/tce.js
 import { FIGHTER_STYLES } from '../options/fighting-styles.js';
 import { invocations } from '../options/invocations.js';
-import { AB6, ALL_LISTS, half, sp, cantrip, spellPick, expertise } from './parts.js';
+import { AB6, ALL_LISTS, abPick, half, sp, cantrip, spellPick, expertise } from './parts.js';
 const FREE_INVOCATIONS = invocations.filter((o) => !o.lvl && !o.pre).map((o) => o.id);
 export const tce = [
     { id: 'artificer-initiate', n: 'Посвящённый в изобретательство', en: 'Artificer Initiate', book: 'tce', page: 79,
@@ -16,9 +16,16 @@ export const tce = [
         mods: [{ k: 'prof.tool.cooks-utensils' }],
         note: 'на коротком отдыхе еда на 4 + бонус мастерства существ: тратящий кости хитов восстанавливает ещё 1к8; за час или на продолжительном отдыхе — угощения по числу бонуса мастерства (8 часов): бонусным действием съесть одно — временные хиты, равные бонусу мастерства' },
     { id: 'crusher', n: 'Крушитель', en: 'Crusher', book: 'tce', page: 79, asi: half('str', 'con'),
+        acts: [
+            { id: 'crusher-push', n: 'Крушитель: сдвинуть', cost: 'free', when: 'my-hit', if: 'type:blunt', turnOnce: 'crusher', note: 'цель (не больше чем на размер крупнее вас) сдвигается на 5 футов в свободное место' },
+            { id: 'crusher-crit', n: 'Крушитель: крит', cost: 'free', when: 'crit', if: 'type:blunt', note: 'атаки по цели с преимуществом до начала вашего следующего хода' },
+        ],
         note: 'раз в ход, попав атакой с дробящим уроном: сдвинуть цель (не больше чем на размер крупнее вас) на 5 футов; критическое попадание дробящим — атаки по цели с преимуществом до начала вашего следующего хода' },
     { id: 'eldritch-adept', n: 'Адепт таинств', en: 'Eldritch Adept', book: 'tce', page: 79, pre: { cast: true },
-        choose: [{ id: 'eldritch-adept-invocation', n: 'Воззвание', from: { grp: 'invocation', only: FREE_INVOCATIONS }, swap: 'level' }],
+        choose: [
+            { id: 'eldritch-adept-invocation', n: 'Воззвание', from: { grp: 'invocation', only: FREE_INVOCATIONS, onlyNot: 'warlock' }, ab: '$eldritch-adept-ab.ab', swap: 'level' },
+            abPick('eldritch-adept-ab'),
+        ],
         note: 'одно воззвание колдуна без требований (воззвание с требованием — только колдуну, который ему отвечает); на каждом новом уровне можно заменить' },
     { id: 'fey-touched', n: 'Затронутый феями', en: 'Fey Touched', book: 'tce', page: 79, asi: half('int', 'wis', 'cha'),
         spells: [sp('misty-step', '$fey-touched', 'long', true)],
@@ -33,6 +40,8 @@ export const tce = [
         res: [{ id: 'metamagic-adept-points', n: 'Единицы чародейства (только на метамагию)', max: 2, on: 'long' }],
         note: 'на заклинание — только один вариант метамагии, если вариант не говорит иного' },
     { id: 'piercer', n: 'Пронзатель', en: 'Piercer', book: 'tce', page: 80, asi: half('str', 'dex'),
+        mods: [{ k: 'crit.dice', v: 1, if: 'type:pierce' }],
+        acts: [{ id: 'piercer-reroll', cost: 'free', when: 'my-dmg', if: 'type:pierce', turnOnce: 'piercer', hook: 'reroll-die', note: 'одна кость колющего урона заново, новое число остаётся' }],
         note: 'раз в ход, попав атакой с колющим уроном: перебросить одну кость урона (берёте новое); критическое попадание колющим — ещё одна кость урона' },
     { id: 'poisoner', n: 'Отравитель', en: 'Poisoner', book: 'tce', page: 80,
         mods: [{ k: 'ignore.res.poi' }, { k: 'prof.tool.poisoners-kit' }],
@@ -45,6 +54,10 @@ export const tce = [
         choose: [{ id: 'skill-expert-skill', n: 'Навык', from: { skills: 'any' } }, expertise('skill-expert-expertise')],
         note: 'компетентность — в навыке, которым вы уже владеете и в котором ещё нет удвоенного бонуса' },
     { id: 'slasher', n: 'Рубака', en: 'Slasher', book: 'tce', page: 81, asi: half('str', 'dex'),
+        acts: [
+            { id: 'slasher-slow', n: 'Рубака: замедлить', cost: 'free', when: 'my-hit', if: 'type:slash', turnOnce: 'slasher', note: 'скорость цели −10 футов до начала вашего следующего хода' },
+            { id: 'slasher-crit', n: 'Рубака: крит', cost: 'free', when: 'crit', if: 'type:slash', note: 'у цели помеха на все атаки до начала вашего следующего хода' },
+        ],
         note: 'раз в ход, попав атакой с рубящим уроном: скорость цели −10 футов до начала вашего следующего хода; критическое попадание рубящим — у цели помеха на все атаки до начала вашего следующего хода' },
     { id: 'telekinetic', n: 'Телекинетик', en: 'Telekinetic', book: 'tce', page: 81, asi: half('int', 'wis', 'cha'),
         spells: [cantrip('mage-hand', '$telekinetic')],

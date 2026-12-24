@@ -15,7 +15,7 @@ export const sp = (id, ab, use, slots) => ({ id, how: 'innate', ab, ...(use ? { 
 export const cantrip = (id, ab) => ({ id, how: 'known', ...(ab ? { ab } : {}) });
 export const spellPick = (id, n, spells, o = {}) => ({
     id, n, from: { spells }, ...(o.count && o.count > 1 ? { count: o.count } : {}),
-    ...(o.ab ? { ab: o.ab } : {}), ...(o.use ? { use: { n: 1, on: o.use } } : {}), ...(o.slots ? { slots: true } : {}), ...(o.ritual ? { ritual: o.ritual } : {}),
+    ...(o.total ? { total: o.total } : {}), ...(o.swap ? { swap: o.swap } : {}), ...(o.ab ? { ab: o.ab } : {}), ...(o.use ? { use: { n: 1, on: o.use } } : {}), ...(o.slots ? { slots: o.slots } : {}), ...(o.ritual ? { ritual: o.ritual } : {}),
 });
 export const CASTER_CLASSES = [
     ['bard', 'Бард', 'cha'], ['cleric', 'Жрец', 'wis'], ['druid', 'Друид', 'wis'],

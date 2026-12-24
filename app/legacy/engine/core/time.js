@@ -233,7 +233,7 @@ function canRest(c) {
         c.no('zero', 'Отдых даёт силы, только если хитов хотя бы 1. Сначала вылечите героя', { go: 'hp.heal' });
 }
 export function restShort(c, cmd) {
-    var _a, _b, _c;
+    var _a, _b, _c, _d;
     canRest(c);
     const want = (_a = cmd.hd) !== null && _a !== void 0 ? _a : 0;
     const sh = c.sheet();
@@ -248,9 +248,9 @@ export function restShort(c, cmd) {
     for (const x of left) {
         while (need > 0 && x.left > 0) {
             const e = c.dice(`1d${x.d} + mod.con`, { kind: 'hd', of: 'rest-short' });
-            const gain = Math.max(0, e.total) * ((_b = sh.hdHealMul) !== null && _b !== void 0 ? _b : 1);
+            const gain = Math.max((_b = sh.hdHealMin) !== null && _b !== void 0 ? _b : 0, 0, e.total) * ((_c = sh.hdHealMul) !== null && _c !== void 0 ? _c : 1);
             healed += gain;
-            st.hd = { ...(st.hd || {}), [x.d]: (((_c = st.hd) === null || _c === void 0 ? void 0 : _c[x.d]) || 0) + 1 };
+            st.hd = { ...(st.hd || {}), [x.d]: (((_d = st.hd) === null || _d === void 0 ? void 0 : _d[x.d]) || 0) + 1 };
             x.left--;
             need--;
         }

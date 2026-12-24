@@ -54,7 +54,7 @@ export const other = [
     {
         book: 'bmt', id: 'ruined', n: 'Разорённый', en: 'Ruined', skills: ['survival', 'stealth'],
         choose: [toolPick('ruined-gaming', 'gaming', 'Игровой набор'), langAny('ruined-lang')],
-        equip: [named('Треснувшие песочные часы'), named('Комплект ржавых наручников'), named('Полупустая бутылка'), { id: 'hunting-trap' }, { any: 'gaming' }, { id: 'travelers-clothes' }, { id: 'pouch' }],
+        equip: [named('Треснувшие песочные часы'), { id: 'manacles' }, named('Полупустая бутылка'), { id: 'hunting-trap' }, { any: 'gaming' }, { id: 'travelers-clothes' }, { id: 'pouch' }],
         gold: '13 gp', feats: [feat('ill-survive', 'Я обязательно выживу', { choose: [{ id: 'ill-survive-pick', n: 'Черта', from: { feats: ['alert', 'skilled', 'tough'] } }] })],
     },
     {
@@ -98,7 +98,7 @@ export const other = [
     },
     {
         book: 'sais', id: 'wildspacer', n: 'Дикий космонавт', en: 'Wildspacer', skills: ['athletics', 'survival'], tools: ['navigators-tools', 'vehicles-space'],
-        equip: [named('Страховочная булавка (дубина)'), { id: 'travelers-clothes' }, { id: 'grappling-hook' }, { id: 'hempen-rope' }, { id: 'pouch' }],
+        equip: [{ id: 'club' }, { id: 'travelers-clothes' }, { id: 'grappling-hook' }, { id: 'hempen-rope' }, { id: 'pouch' }],
         gold: '10 gp', feats: [feat('wildspace-adaptation', 'Адаптация Дикого космоса', { choose: [{ id: 'wildspace-adaptation-pick', n: 'Черта', from: { feats: ['tough'] } }], note: 'невесомость не даёт помехи в рукопашных атаках' })],
     },
     {
@@ -114,7 +114,10 @@ export const other = [
             langOf('haunted-one-dark-lang', ['abyssal', 'celestial', 'deep', 'draconic', 'infernal', 'primordial', 'sylvan', 'undercommon']),
             langAny('haunted-one-lang'),
         ],
-        equip: [named('Набор охотника на монстров'), named('Безделушка особой важности (на выбор или бросок по таблице готических безделушек)'), { id: 'common-clothes' }],
+        equip: [
+            { id: 'chest' }, { id: 'crowbar' }, { id: 'hammer' }, named('Деревянный кол', 3), { any: 'holy-symbol' }, { id: 'holy-water' }, { id: 'manacles' }, { id: 'steel-mirror' }, { id: 'oil-flask' }, { id: 'tinderbox' }, { id: 'torch', n: 3 },
+            named('Безделушка особой важности (на выбор или бросок по таблице готических безделушек)'), { id: 'common-clothes' },
+        ],
         gold: '1 sp', feats: [feat('heart-of-darkness', 'Сердце тьмы', TALK)],
     },
     {
@@ -144,7 +147,7 @@ export const other = [
     },
     {
         book: 'gos', id: 'fisher', n: 'Рыбак', en: 'Fisher', skills: ['history', 'survival'], choose: [langAny('fisher-lang')],
-        equip: [{ id: 'fishing-tackle' }, named('Рыболовная сеть'), named('Любимая рыболовная приманка или промасленные болотные сапоги'), { id: 'travelers-clothes' }, { id: 'pouch' }],
+        equip: [{ id: 'fishing-tackle' }, { id: 'net' }, named('Любимая рыболовная приманка или промасленные болотные сапоги'), { id: 'travelers-clothes' }, { id: 'pouch' }],
         gold: '10 gp', feats: [feat('bountiful-catch', 'Богатый улов')],
     },
     {
@@ -182,7 +185,7 @@ export const other = [
     {
         book: 'toa', id: 'archaeologist', n: 'Археолог', en: 'Archaeologist', skills: ['history', 'survival'],
         choose: [toolPick('archaeologist-tool', ['cartographers-tools', 'navigators-tools'], 'Инструменты картографа или навигатора'), langAny('archaeologist-lang')],
-        equip: [named('Деревянный тубус с картой затерянного города или подземелья'), { id: 'hooded-lantern' }, { id: 'miners-pick' }, { id: 'travelers-clothes' }, { id: 'shovel' }, { id: 'tent' }, named('Безделушка с последних раскопок'), { id: 'pouch' }],
+        equip: [named('Деревянный тубус с картой затерянного города или подземелья'), { id: 'bullseye-lantern' }, { id: 'miners-pick' }, { id: 'travelers-clothes' }, { id: 'shovel' }, { id: 'tent' }, named('Безделушка с последних раскопок'), { id: 'pouch' }],
         gold: '25 gp', feats: [feat('historical-knowledge', 'Исторические знания')],
     },
     {

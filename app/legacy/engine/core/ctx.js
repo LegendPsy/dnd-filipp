@@ -177,6 +177,8 @@ export class Ctx {
         else {
             const fate = info.fate ? (this.st.act || []).find((a) => { var _a; return a.id === 'portent-self' && ((_a = a.opts) === null || _a === void 0 ? void 0 : _a.v) !== undefined; }) : undefined;
             const r = fate ? { dice: [fate.opts.v] } : rollD20({ adv, min: info.min, reroll1: info.reroll1 }, this.src);
+            if (info.third && adv > 0 && !fate)
+                r.dice.push(rollDie(20, this.src));
             const plus = this.plusDice(info.dice);
             const add = plus.reduce((s, x) => s + (x.neg ? -x.v : x.v), 0);
             e = { kind, dice: r.dice.map((v) => ({ d: 20, v })), mod: mod + add, adv: fate ? 0 : adv, min: info.min || undefined, ...(info.low ? { low: info.low } : {}), crit20: info.crit, of: o.of, tags: o.tags, dc: o.dc };

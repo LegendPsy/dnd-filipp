@@ -2,7 +2,7 @@
 // Исходник: engine/create/create.js
 import * as D from '../format/dict.js';
 import { makeRules, eachFeature } from '../format/check.js';
-import { walkHero, heroPlan, checkHero, castOf, maxSpellLvl, raceLangs } from '../format/hero.js';
+import { walkHero, heroPlan, checkHero, castOf, maxSpellLvl, raceLangs, grpFits } from '../format/hero.js';
 import { derive } from '../core/derive.js';
 import { cryptoSource } from '../core/dice.js';
 import { STEPS } from './steps.js';
@@ -165,7 +165,7 @@ export function creator(bundle, opt = {}) {
         if (f.opts)
             return f.opts.map((o) => ({ id: o.id, n: o.n }));
         if (f.grp)
-            return [...rules.options.values()].filter((o) => o.grp === f.grp && (!f.only || f.only.includes(o.id)) && inCamp(dr, o)).map((o) => ({ id: o.id, n: o.n }));
+            return [...rules.options.values()].filter((o) => o.grp === f.grp && grpFits(f, o.id, dr.cls ? { [dr.cls]: 1 } : {}) && inCamp(dr, o)).map((o) => ({ id: o.id, n: o.n }));
         if (f.skills)
             return (f.skills === 'any' ? Object.keys(D.SKILLS) : f.skills).map((s) => { var _a; return ({ id: s, n: ((_a = D.SKILLS[s]) === null || _a === void 0 ? void 0 : _a.n) || s }); });
         if (f.langs)

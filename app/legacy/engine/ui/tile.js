@@ -168,7 +168,7 @@ export function actHint(ctx, a) {
     if (r)
         return r.left ? '' : SPENT_WORDS;
     const pay = (a.pay || [])[0];
-    if ((pay === null || pay === void 0 ? void 0 : pay.res) === 'sorcery-points')
+    if ((pay === null || pay === void 0 ? void 0 : pay.res) === 'sorcery-points' || (pay === null || pay === void 0 ? void 0 : pay.also))
         return 'за единицы чародейства';
     if ((pay === null || pay === void 0 ? void 0 : pay.slot) !== undefined)
         return 'за ячейку';

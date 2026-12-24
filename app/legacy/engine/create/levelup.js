@@ -2,7 +2,7 @@
 // Исходник: engine/create/levelup.js
 import * as D from '../format/dict.js';
 import { makeRules } from '../format/check.js';
-import { walkHero, checkHero, castOf, maxSpellLvl, sharedSwap } from '../format/hero.js';
+import { walkHero, checkHero, castOf, maxSpellLvl, sharedSwap, grpFits } from '../format/hero.js';
 import { derive } from '../core/derive.js';
 import { grownRoll } from '../core/things.js';
 import { cryptoSource } from '../core/dice.js';
@@ -179,8 +179,9 @@ export function leveler(rules) {
         const f = d.from;
         if (f.opts)
             return f.opts.filter((o) => allowed(hero, o)).map((o) => ({ id: o.id, n: o.n }));
+        const lv = f.onlyNot ? walk(hero, dr).w.levels : {};
         if (f.grp)
-            return [...R.options.values()].filter((o) => o.grp === f.grp && (!f.only || f.only.includes(o.id)) && allowed(hero, o)).map((o) => ({ id: o.id, n: o.n }));
+            return [...R.options.values()].filter((o) => o.grp === f.grp && grpFits(f, o.id, lv) && allowed(hero, o)).map((o) => ({ id: o.id, n: o.n }));
         if (f.skills)
             return (f.skills === 'any' ? Object.keys(D.SKILLS) : f.skills).map((s) => { var _a; return ({ id: s, n: ((_a = D.SKILLS[s]) === null || _a === void 0 ? void 0 : _a.n) || s }); });
         if (f.langs)

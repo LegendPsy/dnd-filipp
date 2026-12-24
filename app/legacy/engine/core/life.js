@@ -7,6 +7,7 @@ import { summonsGone } from './summons.js';
 import { foesEffGone } from './foes.js';
 import { GIFTS, giftName } from './gifts.js';
 import { onMeOk, otherRec } from './onme.js';
+import { fitIf } from './when.js';
 export function breakConc(c, why) {
     const st = c.st;
     if (!st.conc)
@@ -230,6 +231,8 @@ function halved(c, sh, cmd) {
         if (!a)
             c.no('none', 'У героя нет умения, которое делит урон атаки');
         const raw = ((_c = c.rules.acts.get(a.id)) === null || _c === void 0 ? void 0 : _c.a) || a;
+        if (raw.if && cmd.type && !fitIf(String(c.subst()(raw.if)), { type: [cmd.type] }).ok)
+            c.no('type', `«${raw.n || a.n}» не помогает от урона этого вида`);
         if (raw.use) {
             const r = sh.res[raw.id];
             if (!r || r.left <= 0)

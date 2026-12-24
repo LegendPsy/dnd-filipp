@@ -586,7 +586,7 @@ export function costOf(def, sh, sh2, h, h2, own) {
     return [...new Set(out)];
 }
 export function payWords(def, sh, own) {
-    var _a, _b, _c;
+    var _a, _b, _c, _d, _e;
     if (!def)
         return [];
     const out = [];
@@ -599,7 +599,7 @@ export function payWords(def, sh, own) {
         if (p.soft)
             continue;
         if (p.res && !Array.isArray(p.res)) {
-            const r = (_c = sh.res) === null || _c === void 0 ? void 0 : _c[p.res];
+            const r = (_d = (_c = sh.res) === null || _c === void 0 ? void 0 : _c[p.res]) !== null && _d !== void 0 ? _d : (_e = sh.res) === null || _e === void 0 ? void 0 : _e[p.also];
             if (r === null || r === void 0 ? void 0 : r.free)
                 continue;
             out.push(`${n !== null && n !== void 0 ? n : ''}${n !== undefined ? ' · ' : ''}${(r === null || r === void 0 ? void 0 : r.n) || p.res}`);

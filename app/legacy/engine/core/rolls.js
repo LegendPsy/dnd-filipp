@@ -143,9 +143,11 @@ export function rollInfo(sheet, q) {
             low = Math.max(low, sheet.valueOf(e));
     const luck = keys.some((k) => bag.get(`luck.${k}`, ctx, sheet.hpOk).length > 0);
     const fate = keys.some((k) => bag.get(`fate.${k}`, ctx, sheet.hpOk).length > 0);
+    const third = keys.some((k) => bag.get(`third.${k}`, ctx, sheet.hpOk).length > 0);
     return {
         keys,
         luck,
+        third,
         fate,
         plus: plusKeys(q),
         dice,

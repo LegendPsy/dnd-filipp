@@ -62,7 +62,7 @@ export const forms = {
             'propulsion-gauntlet', 'magical-strength-*', 'mind-sharpener', 'radiant-weapon-*', 'repulsion-shield-push', 'winding-path-step', 'spell-refueling',
             'armor-spikes', 'spiked-grapple', 'elemental-cleaver*', 'agile-parry', 'kenseis-shot*', 'deft-strike', 'sharpen-the-blade', 'unerring-accuracy',
             'blade-flourish', 'defensive-flourish', 'slashing-flourish', 'mobile-flourish', 'masters-*', 'defensive-duelist-parry',
-            'crossbow-expert-shot', 'great-weapon-master-cleave', 'polearm-master-butt', 'shield-master-*', 'protection', 'interception', 'poisoner-coat',
+            'crossbow-expert-shot', 'great-weapon-master-cleave', 'polearm-master-butt', 'shield-master-*', 'protection', 'interception', 'poisoner-coat', 'orcish-fury-die', 'precise-strike-*',
             'chromatic-infusion', 'shot-*', 'curving-shot', 'healer-tend', 'fast-hands',
             'cloud-rune', 'fire-rune', 'frost-rune', 'stone-rune', 'hill-rune', 'storm-rune', 'soul-trinket*', 'eerie-token',
             'spiritual-focus',

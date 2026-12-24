@@ -345,6 +345,8 @@ function walkRaw(hero, rules, r) {
             return false;
         if (p.or && !p.or.some((x) => meets(x)))
             return false;
+        if (p.not && meets(p.not))
+            return false;
         return true;
     };
     let preLater = null;
@@ -427,9 +429,9 @@ function walkRaw(hero, rules, r) {
             const o = rules.options.get(x);
             if (!o || o.grp !== f.grp)
                 return bad(`— нет такого варианта в группе «${f.grp}»`);
-            if (f.only && !f.only.includes(x))
+            if (!grpFits(f, x, levels))
                 return bad('— этому классу этот вариант не положен');
-            if (o.lvl && d.k < o.lvl)
+            if (o.lvl && (f.onlyNot ? levels[f.onlyNot] || 0 : d.k) < o.lvl)
                 return bad(`— доступен с ${o.lvl} уровня`);
             if (!meets(o.pre))
                 return bad('— не выполнено требование');
@@ -693,7 +695,7 @@ function walkRaw(hero, rules, r) {
     if (lv.length > 20)
         r.add('build.lv', 'уровней больше 20');
     lv.forEach((e, i) => {
-        var _a, _b, _c, _d, _e, _f, _g, _h, _j;
+        var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
         if (i === 1)
             flushPre();
         const path = `build.lv[${i}]`;
@@ -767,6 +769,17 @@ function walkRaw(hero, rules, r) {
                     q.push({ id: c.id, n, from: c.from, cls: e.cls, k });
             }
         }
+        for (const o of owned) {
+            if (o.kind !== 'feat' || i === 0)
+                continue;
+            for (const c of o.f.choose || []) {
+                if (c.total === undefined)
+                    continue;
+                const n = ((_g = safeEval(c.total, vars(undefined, k, charLvl))) !== null && _g !== void 0 ? _g : 0) - ((_h = safeEval(c.total, vars(undefined, k, charLvl - 1))) !== null && _h !== void 0 ? _h : 0);
+                if (n > 0)
+                    q.push({ id: c.id, n, from: c.from, cls: e.cls, k });
+            }
+        }
         const picks = isObj(e.picks) ? e.picks : {};
         const used = resolve(path + '.picks', q, picks, { cls: e.cls, k, kind: 'level' });
         plan.push(q);
@@ -789,7 +802,7 @@ function walkRaw(hero, rules, r) {
             const c = ch.c;
             const owner = ch.owner;
             const ways = Array.isArray(c.swap) ? c.swap : c.swap ? [c.swap] : [];
-            const own = owner.kind === 'feat' || (owner.cls || ((_g = owned.find((x) => x.kind === 'option' && x.id === owner.id)) === null || _g === void 0 ? void 0 : _g.cls)) === e.cls;
+            const own = owner.kind === 'feat' || (owner.cls || ((_j = owned.find((x) => x.kind === 'option' && x.id === owner.id)) === null || _j === void 0 ? void 0 : _j.cls)) === e.cls;
             const hasAsi = own && q.some((d) => d.asi);
             const ok = (ways.includes('level') && own) ||
                 (ways.includes('learn') && own && q.some((d) => d.id === sw.c)) ||
@@ -811,13 +824,13 @@ function walkRaw(hero, rules, r) {
                 for (const x of owned.splice(oldOpt, 1))
                     for (const c1 of x.f.choose || [])
                         picked.delete(c1.id);
-            const rec = c.from.grp ? rules.options.get(sw.in) : (_h = c.from.opts) === null || _h === void 0 ? void 0 : _h.find((o) => o.id === sw.in);
+            const rec = c.from.grp ? rules.options.get(sw.in) : (_k = c.from.opts) === null || _k === void 0 ? void 0 : _k.find((o) => o.id === sw.in);
             if (!rec)
                 continue;
             owned.push({ f: rec, kind: 'option', id: rec.id, cls: e.cls, k0: k, ch: sw.c });
             const more = [];
             for (const c1 of rec.choose || []) {
-                const n = ((_j = picked.get(c1.id)) === null || _j === void 0 ? void 0 : _j.length) ? 0 : dueCount(c1, k, k, true, e.cls);
+                const n = ((_l = picked.get(c1.id)) === null || _l === void 0 ? void 0 : _l.length) ? 0 : dueCount(c1, k, k, true, e.cls);
                 if (n > 0)
                     more.push({ id: c1.id, n, from: c1.from, cls: e.cls, k });
             }
@@ -832,7 +845,7 @@ function walkRaw(hero, rules, r) {
     flushPre();
     for (const [j, g] of (Array.isArray(b.gain) ? b.gain : []).entries()) {
         const p = `build.gain[${j}]`;
-        if (!shape(r, p, g, ['kind', 'id'], ['n', 'by', 'cls', 'picks']))
+        if (!shape(r, p, g, ['kind', 'id'], ['n', 'by', 'cls', 'picks', 'ab']))
             continue;
         if (g.kind === 'feat') {
             const f = rules.feats.get(g.id);
@@ -841,6 +854,17 @@ function walkRaw(hero, rules, r) {
             else {
                 feats.push(f.id);
                 owned.push({ f, kind: 'feat', id: f.id, k0: charLvl });
+                if (f.asi && isObj(g.ab)) {
+                    const keys = Object.keys(g.ab);
+                    if (keys.length !== f.asi.n || !keys.every((k) => f.asi.from.includes(k) && g.ab[k] === 1))
+                        r.add(p, `черта «${f.id}»: +1 к ${f.asi.n} из ${f.asi.from.join(', ')} (ab)`);
+                    else {
+                        addScores(p, g.ab, 20, true);
+                        picked.set(f.id, keys);
+                    }
+                }
+                else if (g.ab !== undefined)
+                    r.add(p, `черта «${f.id}» не увеличивает характеристики`);
                 const q = [];
                 for (const c of f.choose || [])
                     q.push({ id: c.id, n: dueCount(c, 1, 1, true, undefined), from: c.from, k: charLvl });
@@ -925,6 +949,9 @@ export function featuresAt(rules, src, k) {
 }
 export function heroPlan(hero, rules) {
     return walkHero(hero, rules, new Report()).plan;
+}
+export function grpFits(f, id, levels) {
+    return !f.only || f.only.includes(id) || !!(f.onlyNot && levels[f.onlyNot] > 0);
 }
 export function checkHero(hero, rules) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j;
