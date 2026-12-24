@@ -202,7 +202,7 @@ test('окно броска: волшебник 20 — Мантия архима
   await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY.dice.filter((/** @type {any} */ d) => d.state !== 'out').length === 2, null, { timeout: 5000 });
   const on = page.locator('.tb-ask.is-yes');
   assert.match(await on.innerText(), /Мантия архимага/);
-  assert.equal(await page.locator('.r2-layer .mode-sw-b.is-on').getAttribute('data-mode'), '1', 'горит «Преимущество»');
+  assert.equal(await page.locator('.r2-layer .mode-sw-b.is-on[aria-pressed]').getAttribute('data-mode'), '1', 'горит «Преимущество»');
   // «Нет» снимает: снова один к20
   await on.locator('[data-mode="no"]').click();
   await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY.dice.filter((/** @type {any} */ d) => d.state !== 'out').length === 1, null, { timeout: 5000 });

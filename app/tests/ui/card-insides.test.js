@@ -13,7 +13,7 @@ import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
 import { launch, watchErrors, waitReady } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
-import { scanTouch, MIN_FONT, MIN_TAP } from '../helpers/touch.js';
+import { scanTouch, SCAN } from '../helpers/touch.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
@@ -81,12 +81,12 @@ for (const ph of PHONES) {
     // ряд частого: постоянные места, одна строка; всё под палец
     assert.deepEqual(c.btns.map((b) => b.text), ['✓ К бою', '☆ Под рукой', 'Ещё']);
     assert.equal(new Set(c.btns.map((b) => b.top)).size, 1, `кнопки стоят одним рядом (${c.btns.map((b) => b.top)})`);
-    for (const b of c.btns) assert.ok(b.h >= MIN_TAP && b.w >= MIN_TAP, `«${b.text}» под палец (${b.w}×${b.h})`);
+    for (const b of c.btns) assert.ok(b.h >= SCAN.minTap && b.w >= SCAN.minTap, `«${b.text}» под палец (${b.w}×${b.h})`);
     assert.equal(c.open, false, 'пока не нажали, ничего не раскрыто');
     // зелье — короткая карточка: ей хватает места рядом со своей строкой, экран под ней виден
     assert.ok(c.h < c.vh * 0.8, `карточка зелья не на весь экран (${Math.round(c.h)} из ${c.vh})`);
     assert.ok(c.bottom <= c.vh + 0.5, 'и целиком на экране');
-    const small = await page.evaluate(scanTouch, { minFont: MIN_FONT, minTap: MIN_TAP });
+    const small = await page.evaluate(scanTouch, SCAN);
     assert.deepEqual(small.filter((x) => /drawer|it-care|fact|bg-/.test(x.sel)).map((x) => `${x.kind} ${x.sel} «${x.text}» ${x.v}`), [], 'в карточке всё крупно и под палец');
     assert.deepEqual(errors, []);
     await ctx.close();
@@ -212,7 +212,7 @@ test('в карточке нет золота: дело — нефрит, ост
   assert.ok(rest.length >= 2, 'у «Отдыха» по кнопке дела на каждый вид');
   for (const b of rest) {
     assert.match(b.bg, /74, 176, 136/, `«${b.text}» — нефрит`);
-    assert.ok(b.w < b.bodyW * 0.75 && b.h >= MIN_TAP, `«${b.text}» компактная (${Math.round(b.w)} из ${Math.round(b.bodyW)})`);
+    assert.ok(b.w < b.bodyW * 0.75 && b.h >= SCAN.minTap, `«${b.text}» компактная (${Math.round(b.w)} из ${Math.round(b.bodyW)})`);
     assert.ok(b.edge < 1, `«${b.text}» стоит ровно по правому краю строки`);
   }
   assert.deepEqual(errors, []);

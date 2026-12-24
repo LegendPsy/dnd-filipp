@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
 import { launch, waitReady } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
-import { scanTouch, MIN_FONT, MIN_TAP } from '../helpers/touch.js';
+import { scanTouch, SCAN } from '../helpers/touch.js';
 import { scanLook } from '../helpers/sweep.js';
 import { walk } from '../rules/helpers.js';
 import { rules2014 } from '../../rules/2014/index.js';
@@ -52,7 +52,7 @@ const closed = (page) => page.waitForFunction(() => !document.querySelector('.dr
 /** @param {import('playwright').Page} page */
 const save = async (page) => { await page.locator('.drawer .go', { hasText: 'Сохранить' }).tap(); };
 /** @param {import('playwright').Page} page */
-const look = async (page) => [...await page.evaluate(scanLook), ...await page.evaluate(scanTouch, { minFont: MIN_FONT, minTap: MIN_TAP })];
+const look = async (page) => [...await page.evaluate(scanLook), ...await page.evaluate(scanTouch, SCAN)];
 
 test('имя записи из текста и начало текста в строке', () => {
   assert.equal(nameFromText('Дочь мельника.'), 'Дочь мельника');
@@ -85,7 +85,7 @@ test('четыре телефона: характер виден, низ на э
       assert.equal(g.ways[0].h, g.ways[1].h, `пара в ряду одной высоты — ${at}`);
       assert.equal(new Set(g.ways.map((w) => w.w)).size, 1, `места характера одной ширины — ${at}`);
       assert.ok(g.ways[3].b <= g.top.b, `все четыре места характера на первом экране — ${at}`);
-      assert.ok(g.add.h >= MIN_TAP && g.add.b <= g.bar.t + 1 && g.add.t >= g.top.b, `«+ Запись» на экране под листом — ${at}`);
+      assert.ok(g.add.h >= SCAN.minTap && g.add.b <= g.bar.t + 1 && g.add.t >= g.top.b, `«+ Запись» на экране под листом — ${at}`);
       assert.equal(g.seg, g.rolls, `переключатель ровно тогда, когда лист листается — ${at}`);
       assert.ok(g.wide <= 0, at);
       if (g.rolls) {

@@ -207,7 +207,7 @@ test('бой: ход, цели, атака заклинанием, меня ра
   assert.deepEqual(await page.locator('.drawer .ft-bgroup').evaluateAll((l) => l.map((e) => /** @type {HTMLElement} */ (e).dataset.group)), ['guard', 'move', 'wait', 'reaction', 'wrestle', 'aid', 'item', 'look']);
   assert.equal(await page.locator('.drawer .ft-bact[data-basic="dodge"] .go').isVisible(), false, 'описание свёрнуто');
   await page.tap('.drawer .ft-bact[data-basic="dodge"] .ft-bact-h');
-  await page.tap('.drawer .ft-bact[data-basic="dodge"] .go');
+  await page.tap('.drawer-acts .use-btn');
   assert.match(String(await page.textContent('.drawer .ft-bact[data-basic="dodge"] .ft-note')), /Закончите ход/);
   await page.tap('.drawer .ft-bact[data-basic="dodge"] .go:has-text("Закончить ход")');
   assert.match(String(await page.textContent('.ft-round')), /ожидание/);

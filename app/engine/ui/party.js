@@ -4,8 +4,8 @@
 // шторка подтягивает партию, когда открывается, и после каждого изменения; своя карточка уходит после шагов игры.
 // Края шторки — часть самой страницы (корешок слева), никаких торчащих язычков. Без звука, вибрации и всплывашек.
 
-import { el, btn, say } from './tabs/parts.js';
-import { stepBtn, deedBtn, softBtn, riskBtn, coinEl, addBtn } from './kit.js';
+import { el, say } from './tabs/parts.js';
+import { stepBtn, deedBtn, softBtn, riskBtn, addBtn, pursePlate } from './kit.js';
 import { modeSwitch } from './modes.js';
 import { tileOf, tileEl } from './tile.js';
 import { wholeWords, markPlace } from './place.js';
@@ -335,16 +335,9 @@ export function mountParty(app, ctx, link) {
 
   function drawMoney() {
     const p = /** @type {import('../store/party.js').Party} */ (party);
-    const b = btn('party-sec party-money', () => moneySheet());
-    b.setAttribute('aria-label', 'Общая казна');
-    b.append(partHead('Общая казна'));
-    const row = el('div', 'party-coins');
-    for (const k of COIN_ORDER) {
-      if (!p.money[k] && (k === 'pp' || k === 'ep')) continue;
-      row.append(coinEl(k, COIN_NAME[k], p.money[k] || 0));
-    }
-    b.append(row);
-    body.append(b);
+    const sec = el('section', 'party-sec');
+    sec.append(partHead('Общая казна'), pursePlate(p.money, 'Общая казна', () => moneySheet(), 'party-money'));
+    body.append(sec);
   }
 
   function drawStock() {

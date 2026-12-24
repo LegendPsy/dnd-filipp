@@ -154,16 +154,6 @@ function freshRow() {
   return row;
 }
 
-/** Ссылка-кнопка с отдачей под пальцем. @param {string} cls @param {string} text @param {string} href */
-function link(cls, text, href) {
-  const a = document.createElement('a');
-  a.className = cls;
-  a.textContent = text;
-  a.href = href;
-  a.dataset.press = '';
-  return a;
-}
-
 /**
  * Строка героя: медальон, имя, «уровень · класс»; del — удалить с телефона и сервера (крестик, второе нажатие удаляет).
  * @param {{href: string, name: string, line: string, face?: string, cls: string, test?: boolean, del?: () => Promise<void>}} o

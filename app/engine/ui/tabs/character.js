@@ -7,7 +7,7 @@ import { signed, plural } from '../words.js';
 import { el, say, sayMarked, vals, rollSheet } from './parts.js';
 import { condTile, deedBtn, stepBtn } from '../kit.js';
 import { stockWindow, resFixes } from '../fix.js';
-import { dmgMark, condMark } from '../marks.js';
+import { dmgMark, condMark, linkDesc } from '../marks.js';
 import { walkHero } from '../../format/hero.js';
 import { Report } from '../../format/check.js';
 import { onName, fromLine, nameTag } from '../desc.js';
@@ -360,9 +360,7 @@ function exhRow(d, now, draw) {
   const row = el('div', `cond-b cond-exh${n ? ' is-on' : ''}`);
   const list = n ? EXH_STEPS.slice(0, n).join(', ') : 'нет. Мастер скажет, когда получить ступень';
   // название нажимается: правило истощения целиком (справка)
-  const nm = condMark(el('b', 'mk-desc', n ? `${CONDITIONS.exhaustion}: ${n} из 6` : CONDITIONS.exhaustion));
-  nm.dataset.tip = 'exhaustion';
-  nm.setAttribute('role', 'button');
+  const nm = linkDesc(condMark(el('b', '', n ? `${CONDITIONS.exhaustion}: ${n} из 6` : CONDITIONS.exhaustion)), 'cond:exhaustion');
   nm.dataset.small = 'название в плитке';
   const set = (/** @type {number} */ v) => { d.exh = Math.max(0, Math.min(6, v)); draw(); };
   const minus = stepBtn(-1, () => set(n - 1), { off: n <= 0, say: 'Снять ступень истощения' });
@@ -391,9 +389,7 @@ export function condSheet(ctx) {
         if (f) box.append(f);
       }
       const rule = el('p', 'drawer-text cond-why-rule');
-      const nm = condMark(el('b', 'mk-desc', CONDITIONS[id]));
-      nm.dataset.tip = id;
-      nm.setAttribute('role', 'button');
+      const nm = linkDesc(condMark(el('b', '', CONDITIONS[id])), 'cond:' + id);
       rule.append(nm, `: ${conditionTexts[id]?.s || ''}`);
       box.append(rule);
     },

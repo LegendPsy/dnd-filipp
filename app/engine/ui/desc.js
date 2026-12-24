@@ -222,10 +222,19 @@ export function descLink(ctx, label, ref, cls = '') {
     s.textContent = label;
     return s;
   }
-  const b = document.createElement('button');
-  b.type = 'button';
+  return wordLink(label, ref, cls);
+}
+
+/**
+ * Само нажимаемое слово: открывает описание по ссылке, у состояния (cond:…) подсказку. inline — слово внутри другой кнопки.
+ * @param {string} label @param {string} ref @param {string} [cls] @param {boolean} [inline] @returns {HTMLElement}
+ */
+export function wordLink(label, ref, cls = '', inline = false) {
+  const b = document.createElement(inline ? 'span' : 'button');
+  if (b instanceof HTMLButtonElement) b.type = 'button';
+  else { b.setAttribute('role', 'button'); b.tabIndex = 0; }
   b.className = ('desc-link ' + cls).trim();
-  b.dataset.desc = ref;
+  if (ref.startsWith('cond:')) b.dataset.tip = ref.slice(5); else b.dataset.desc = ref;
   b.textContent = label;
   return b;
 }
@@ -240,13 +249,7 @@ export function descLink(ctx, label, ref, cls = '') {
 export function nameNode(label, cls = '', inline = false) {
   const ref = current.get(String(label).trim().toLowerCase());
   if (!ref) return document.createTextNode(label);
-  const b = document.createElement(inline ? 'span' : 'button');
-  if (b instanceof HTMLButtonElement) b.type = 'button';
-  else { b.setAttribute('role', 'button'); b.tabIndex = 0; }
-  b.className = ('desc-link ' + cls).trim();
-  if (ref.startsWith('cond:')) b.dataset.tip = ref.slice(5); else b.dataset.desc = ref;
-  b.textContent = label;
-  return b;
+  return wordLink(label, ref, cls, inline);
 }
 
 /**

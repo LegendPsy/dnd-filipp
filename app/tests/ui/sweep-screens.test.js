@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
 import { launch, waitReady } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
-import { scanTouch, MIN_FONT, MIN_TAP } from '../helpers/touch.js';
+import { scanTouch, SCAN } from '../helpers/touch.js';
 import { scanLook, ALLOW } from '../helpers/sweep.js';
 import { walk } from '../rules/helpers.js';
 import { rules2014 } from '../../rules/2014/index.js';
@@ -29,7 +29,7 @@ const OK = [...ALLOW, ['latin', /^div\.version$/, 'номер сборки на 
 async function scan(page, where, bad) {
   // имена и подписи плиток подбираются к следующему кадру (picks.js settle): смотреть то, что видит глаз, а не до него
   await page.evaluate(() => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); }));
-  for (const x of [...await page.evaluate(scanLook), ...await page.evaluate(scanTouch, { minFont: MIN_FONT, minTap: MIN_TAP })]) {
+  for (const x of [...await page.evaluate(scanLook), ...await page.evaluate(scanTouch, SCAN)]) {
     if (OK.some(([k, re]) => k === x.kind && /** @type {RegExp} */ (re).test(x.sel))) continue;
     const k = `${x.kind} | ${x.sel}`;
     if (!bad.has(k)) bad.set(k, `${k}: «${x.text}» ${x.v} — ${where}`);

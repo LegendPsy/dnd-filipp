@@ -42,7 +42,7 @@ html:root body .party-in-code:not(:placeholder-shown) { font: var(--w-num) 18px/
 .party-m { display: flex; gap: 10px; align-items: flex-start; padding: 10px; border-radius: var(--r-card); background: var(--card-bg); box-shadow: var(--card-shadow); }
 .party-m.is-me { outline: 1px solid var(--c-accent); outline-offset: -1px; }
 .party-m.is-down .party-hp-v b { color: var(--c-warn); }
-.party-pic { position: relative; width: 46px; height: 46px; overflow: visible; font-size: 20px; }
+.face.party-pic { position: relative; width: 46px; height: 46px; overflow: visible; font-size: 20px; }
 .party-ac {
   position: absolute; right: -6px; bottom: -6px; width: 24px; height: 26px; display: grid; place-items: center;
   clip-path: polygon(50% 0, 100% 14%, 100% 58%, 50% 100%, 0 58%, 0 14%); background: var(--c-accent);
@@ -58,10 +58,6 @@ html:root body .party-in-code:not(:placeholder-shown) { font: var(--w-num) 18px/
 .party-hp-v b { font: var(--w-num) 15px/1 var(--f-num); color: var(--c-ink); }
 .party-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
 .party-m-at { font: 400 11.5px/1.2 var(--f-text); color: var(--c-ink-soft); }
-
-/* казна */
-.party-money { appearance: none; text-align: left; padding: 10px; border-radius: var(--r-card); background: var(--card-bg); box-shadow: var(--card-shadow); border: 0; color: var(--c-ink); }
-.party-coins { display: flex; flex-wrap: wrap; gap: 6px 18px; }
 
 /* запасы */
 .party-stock { gap: 6px; padding: 10px; border-radius: var(--r-card); background: var(--card-bg); box-shadow: var(--card-shadow); }

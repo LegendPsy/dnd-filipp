@@ -9,7 +9,7 @@ import { actText } from '../../../texts/ru/describe.js';
 import { descLink, srcRef, originBox, actOrigin, onName } from '../desc.js';
 import { conditionTexts } from '../../../texts/ru/features/conditions.js';
 import { signed, roman, spellFacts } from '../words.js';
-import { el, btn, useBtn, say, sayMarked, vals } from './parts.js';
+import { el, useBtn, say, sayMarked, vals } from './parts.js';
 import { spendMarkOf, spellReady } from './charges.js';
 import { dice } from './bag.js';
 import { dmgPart } from '../marks.js';
@@ -24,6 +24,7 @@ import { modeSwitch, manySwitch } from '../modes.js';
 import { sumPick } from './summon2.js';
 import { SENSES, SENSE_TEXT } from './character.js';
 import { numTile, addFact, factBox } from '../nums.js';
+import { linkBtn } from '../buttons.js';
 
 /** Когда ходит призванный. @type {Record<string,string>} */
 const TURN_WORDS = {
@@ -547,8 +548,7 @@ function infoPart(ctx, box, x) {
       if (i) dd.append(', ');
       if (k === 'pp') { dd.append(`пассивное Восприятие ${v}`); return; }
       if (!SENSE_TEXT[k]) { dd.append(`${SENSE_WORDS[k] || k} ${v} футов`); return; }
-      const w = btn('desc-link', () => ctx.drawer.push({ title: SENSES[k], sub: 'чувство', read: true, body: (/** @type {HTMLElement} */ b) => say(b, SENSE_TEXT[k]) }));
-      w.textContent = SENSE_WORDS[k];
+      const w = linkBtn(SENSE_WORDS[k], () => ctx.drawer.push({ title: SENSES[k], sub: 'чувство', read: true, body: (/** @type {HTMLElement} */ b) => say(b, SENSE_TEXT[k]) }));
       dd.append(w, ` ${v} футов`);
     });
     facts.append(el('dt', '', 'Чувства'), dd);

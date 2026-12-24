@@ -27,15 +27,6 @@ import { abilityOf, abilityBlock, blocksNote, rollSection, drawFoot, helpSheet, 
 import { rollNum, totalLine, numTop } from './nums.js';
 import { partHead } from './heads.js';
 
-/** Мягкие переносы в длинных словах: в узкой кнопке «Проница-тельность» встаёт в две строки, а не вылезает. */
-const SOFT = {
-  Проницательность: 'Проница\u00ADтельность', Внимательность: 'Внима\u00ADтельность', Телосложение: 'Тело\u00ADсложение',
-  Запугивание: 'Запуги\u00ADвание', Выступление: 'Высту\u00ADпление', Акробатика: 'Акроба\u00ADтика', Спасбросок: 'Спас\u00ADбросок',
-  Скрытность: 'Скрыт\u00ADность', Интеллект: 'Интел\u00ADлект', Харизма: 'Хариз\u00ADма', животными: 'живот\u00ADными',
-};
-/** @param {string} s */
-const soft = (s) => s.split(' ').map((w) => /** @type {Record<string,string>} */ (SOFT)[w] || w).join(' ');
-
 /** Цена заклинания по нажатию: заговор, бесплатный раз или ячейка (самая дешёвая), концентрация. @param {RollAct} a */
 function spellPrice(a) {
   const c = a.cmd || {};

@@ -112,7 +112,21 @@ export function condTile(id, onTap, o = {}) {
   return t;
 }
 
-/** Монета и сколько их: кошелёк героя и казна партии. @param {string} k pp, gp, ep, sp, cp @param {string} name @param {number} n */
+/** Монеты по порядку показа: золото первым, его ищут глазами. @type {[string, string][]} */
+const PURSE = [['gp', 'Золото'], ['pp', 'Платина'], ['ep', 'Электрум'], ['sp', 'Серебро'], ['cp', 'Медь']];
+
+/**
+ * Кошелёк одной плашкой: деньги героя и казна партии. Золото видно всегда, остальные монеты, если они есть.
+ * @param {Record<string, number>} money @param {string} label для чтения с экрана @param {() => void} onTap @param {string} [cls]
+ */
+export function pursePlate(money, label, onTap, cls) {
+  const b = btn('purse' + (cls ? ' ' + cls : ''), onTap);
+  b.setAttribute('aria-label', label);
+  for (const [k, n] of PURSE) if (k === 'gp' || money[k]) b.append(coinEl(k, n, money[k] || 0));
+  return b;
+}
+
+/** Монета и сколько их. @param {string} k pp, gp, ep, sp, cp @param {string} name @param {number} n */
 export function coinEl(k, name, n) {
   const c = el('span', 'bg-cn bg-cn-' + k);
   const t = el('span', 'bg-cn-t');

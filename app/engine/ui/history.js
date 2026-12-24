@@ -5,7 +5,7 @@
 // Ничего не считает и не перебрасывает: переброс — в шторках бросков и вдохновения.
 
 import { SKILLS, ABILITY_NAMES } from '../format/dict.js';
-import { el, btn, say } from './tabs/parts.js';
+import { el, say } from './tabs/parts.js';
 import { rollName } from './insp.js';
 import { explainRoll } from './roll-explain.js';
 
@@ -89,9 +89,3 @@ export function historySheet(ctx) {
   });
 }
 
-/** Кнопка «История бросков». @param {any} ctx @param {string} [cls] */
-export function historyBtn(ctx, cls = 'hist-btn') {
-  const b = btn(cls, () => historySheet(ctx));
-  b.textContent = 'История бросков';
-  return b;
-}

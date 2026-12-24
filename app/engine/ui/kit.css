@@ -13,7 +13,7 @@ html:root, html:root [class*='skin-'] {
 html:root body .go {
   appearance: none; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; text-align: center !important; text-decoration: none; cursor: pointer;
 }
-html:root body :is(.go, .foot-b, .edit-b)[hidden] { display: none; }
+html:root body :is(.go, .foot-b, .edit-b, .lnk)[hidden] { display: none; }
 /* ГЛАВНАЯ: нефрит, делает дело; одна на окно */
 html:root body .go:not(.go-soft) {
   padding: 3px 18px; border: 1px solid var(--k-jade-line); border-radius: 14px; background: var(--k-jade-bg);
@@ -151,10 +151,12 @@ html:root body .roll {
 .roll-no { font: 400 12px/1.2 var(--f-text); color: var(--c-ink-soft); }
 
 /* ПЛАШКА С ПОЛОСКОЙ: сколько из скольки */
-html:root body .bar-p {
+html:root body :is(.bar-p, .purse) {
   appearance: none; box-sizing: border-box; min-width: 0; min-height: 44px; margin: 0; padding: 5px 10px; display: flex; flex-direction: column; justify-content: center; gap: 6px;
   border: 1px solid var(--num-line); border-radius: 10px; background: var(--num-bg); box-shadow: none; color: var(--c-ink); text-align: left;
 }
+/* кошелёк (kit.js pursePlate): та же плашка, в ней монеты подряд */
+html:root body .purse { flex-flow: row wrap; align-items: center; justify-content: flex-start; gap: 3px 12px; }
 .bar-t { display: flex; align-items: baseline; gap: 5px; white-space: nowrap; }
 .bar-l, .bar-of { font: 400 12px/1.1 var(--f-win-text, var(--f-text)); color: var(--c-ink-soft); }
 .bar-n { font: 700 15px/1 var(--f-win-num, var(--f-num)); color: var(--c-ink); }

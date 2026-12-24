@@ -19,10 +19,10 @@
 
 import { icon, lineIcon } from '../icons.js';
 import { num, pounds, plural } from '../words.js';
-import { el, btn } from './parts.js';
+import { el } from './parts.js';
 import { tileOf, tileEl, freeTile } from '../tile.js';
 import { fitTiles } from '../picks.js';
-import { coinEl, addBtn, editBtn } from '../kit.js';
+import { addBtn, editBtn, pursePlate } from '../kit.js';
 import { markPlace } from '../place.js';
 import {
   GROUPS, COLLATOR, shelfOf, carried, matches, rowName, moneySheet, loadSheet, compNeeds, compSheet, handSheet, addSheet, itemSheet, holdPinItem,
@@ -31,6 +31,7 @@ import { barPlate } from '../nums.js';
 import { leafTabs, leafTab, markTab } from '../leaf-tabs.js';
 import { partHead } from '../heads.js';
 import { findBox } from '../fields.js';
+import { pickRow } from '../rows.js';
 
 /** Что было на экране: поиск и место листа; держится, пока открыт тот же герой. */
 const VIEW = { hero: '', q: '', top: 0 };
@@ -44,7 +45,6 @@ const TAB = {
 /** С какого числа вещей полка «Под рукой» стоит, даже пустая: пока вещей мало, всё видно и так. */
 const MANY = 8;
 
-const COIN_N = /** @type {Record<string,string>} */ ({ gp: 'Золото', pp: 'Платина', ep: 'Электрум', sp: 'Серебро', cp: 'Медь' });
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -178,14 +178,7 @@ export function mountBag2(pane, ctx) {
 /** Кошелёк и груз: две ячейки одной высоты. @param {any} ctx */
 function topRow(ctx) {
   const row = el('div', 'b2-top');
-  const money = ctx.hero.bag?.money || {};
-  const purse = btn('b2-cell b2-money', () => moneySheet(ctx));
-  purse.setAttribute('aria-label', 'Деньги');
-  // золото первым (его ищут глазами) и всегда, остальные — если они есть
-  for (const k of ['gp', 'pp', 'ep', 'sp', 'cp']) {
-    if (k !== 'gp' && !money[k]) continue;
-    purse.append(coinEl(k, COIN_N[k], money[k] || 0));
-  }
+  const purse = pursePlate(ctx.hero.bag?.money || {}, 'Деньги', () => moneySheet(ctx), 'b2-money');
   const have = carried(ctx), max = ctx.sheet.carry;
   const load = barPlate({ n: 'Груз', v: num(have), of: num(max), part: max ? have / max : 0, over: have > max }, () => loadSheet(ctx), 'b2-load');
   load.setAttribute('aria-label', `Груз: ${pounds(have)} из ${pounds(max)}`);
@@ -209,11 +202,8 @@ function headEl(s) {
 /** Не хватает компонента с ценой: что положить. @param {any} ctx @param {any[]} need */
 function compRow(ctx, need) {
   const miss = need.filter((x) => !x.have);
-  const b = btn('b2-comp', () => compSheet(ctx));
-  const t = el('span', 'b2-comp-t');
-  t.append(el('b', '', 'Положите компонент'), el('span', '', miss.length > 1 ? `его ждут ${miss.length} ${plural(miss.length, 'заклинание', 'заклинания', 'заклинаний')}` : `для «${miss[0].rec.n}»`));
-  b.append(icon('points', 'b2-comp-ic'), t, el('span', 'b2-edit-go', '›'));
-  return b;
+  const say = miss.length > 1 ? `его ждут ${miss.length} ${plural(miss.length, 'заклинание', 'заклинания', 'заклинаний')}` : `для «${miss[0].rec.n}»`;
+  return pickRow('Положите компонент', say, () => compSheet(ctx), { cls: 'b2-comp', pic: icon('points', 'b2-comp-ic'), go: true });
 }
 
 /**

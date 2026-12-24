@@ -1,9 +1,11 @@
 // ОДНА КНОПКА ВЕЗДЕ ОДИНАКОВАЯ (Алексей 2026-12-23: «если есть кнопка, она везде должна быть одинаковая… искоренить,
-// и чтобы в будущем, когда я что-то попрошу переделать, это тоже не повторилось случайно»). Три закона и чем их держим:
+// и чтобы в будущем, когда я что-то попрошу переделать, это тоже не повторилось случайно»). Четыре закона и чем их держим:
 //  1. ОДНА ДЕТАЛЬ — ОДИН ФАЙЛ. Общую кнопку создаёт только её файл (engine/ui/parts-list.js), экраны зовут функцию.
 //  2. ОДНО ДЕЛО — ОДНА КНОПКА НА ЭКРАНЕ. Две плитки одного умения или заклинания, два входа в одно окно — ошибка.
 //     На РАЗНЫХ экранах повторять кнопку можно, если так решили: такие повторы записаны в REPEATS с причиной.
-//  3. ОДНА ПОДПИСЬ — ОДИН ВИД. Обход вкладок, шторок и окон записывает высоту, рамку, заливку, шрифт, цвет и значок
+//  3. ЭЛЕМЕНТ ТОЛЬКО ИЗ КАТАЛОГА. Всё нажимаемое и все поля несут класс из parts-list.js: в коде это смотрит проверка ниже,
+//     на экране — helpers/touch.js во всех обходах (вкладки, окна, создание героя, новый уровень).
+//  4. ОДНА ПОДПИСЬ — ОДИН ВИД. Обход вкладок, шторок и окон записывает высоту, рамку, заливку, шрифт, цвет и значок
 //     всего нажимаемого; одна и та же подпись в одном состоянии везде должна выглядеть одинаково.
 // Проверка упала: не дописывайте сюда исключение, а возьмите кнопку из общего файла (kit.js, foot.js, modes.js, tile.js).
 // Исключение — только когда это правда разные вещи с одним словом, и всегда с причиной.
@@ -22,7 +24,7 @@ import { makeRules } from '../../engine/format/check.js';
 import { derive } from '../../engine/core/derive.js';
 import { fightPlaces, actsOnce } from '../../engine/core/places.js';
 import { ACT_WHEN } from '../../engine/ui/tile.js';
-import { PARTS } from '../../engine/ui/parts-list.js';
+import { CATALOG, PARTS } from '../../engine/ui/parts-list.js';
 
 const UI = fileURLToPath(new URL('../../engine/ui/', import.meta.url));
 
@@ -75,6 +77,35 @@ test('общую кнопку создаёт только её файл', () => 
     }
   }
   assert.deepEqual(wrong, [], 'кнопка создана мимо общей детали: позовите функцию из файла справа');
+});
+
+test('нажимаемое и поля создают только детали каталога', () => {
+  // сама сборка «кнопка по классу»: класс ей называют те, кто её зовёт, их и проверяем
+  const MAKERS = { 'tabs/parts.js': ['btn'], 'buttons.js': ['word'] };
+  const MAKES = [/(?<![.\w])(btn|word)\(\s*(?:(['"`])(.*?)\2)?/g, /\bel\(\s*'(button|input|textarea|select)'\s*(?:,\s*(['"`])(.*?)\2)?/g, /createElement\('(button|input|textarea|select)'\)/g];
+  /** @type {string[]} */ const wrong = [];
+  for (const f of files(UI)) {
+    const src = readFileSync(join(UI, f), 'utf8');
+    for (const re of MAKES) for (const m of src.matchAll(re)) {
+      if (/function \s*$/.test(src.slice(0, m.index)) || /** @type {any} */ (MAKERS)[f]?.some((/** @type {string} */ n) => src.slice(0, m.index).lastIndexOf(`function ${n}(`) > src.slice(0, m.index).lastIndexOf('\n}'))) continue;
+      if (new RegExp(`const ${m[1]} = `).test(src)) continue; // своя функция с тем же коротким именем, не кнопка
+      // класс назван переменной — берём её последнее значение; createElement — класс дают следующей строкой
+      const id = src.slice(m.index + m[0].length).match(/^\s*(\w+)/)?.[1];
+      const cls = m[3] ?? (id && [...src.slice(0, m.index).matchAll(new RegExp(`const ${id} = (['"\`])(.*?)\\1`, 'g'))].pop()?.[2]) ?? src.slice(m.index, m.index + 400).match(/className\s*=\s*\(?(['"`])(.*?)\1/)?.[2] ?? src.slice(m.index, m.index + 60).match(/(['"`])(.*?)\1/)?.[2] ?? '';
+      const own = cls.replace(/\$\{.*?\}/g, ' ').split(/\s+/).filter((c) => PARTS[c]);
+      // выбор файла с телефона: само поле не видно, его нажимает кнопка из каталога
+      if (!own.length && !/\.type = 'file'/.test(src.slice(m.index, m.index + 200))) wrong.push(`${f}:${src.slice(0, m.index).split('\n').length} .${cls || '?'}`);
+    }
+  }
+  assert.deepEqual(wrong, [], 'элемент мимо каталога: возьмите готовую деталь (engine/ui/parts-list.js); новый вид — только после «да» Алексея, с кодом');
+});
+
+test('каталог: коды и классы не повторяются, у каждого класса живой файл', () => {
+  const codes = CATALOG.map((k) => k.code), classes = CATALOG.flatMap((k) => Object.keys(k.parts));
+  assert.deepEqual(codes.filter((c, i) => codes.indexOf(c) !== i), []);
+  assert.deepEqual(classes.filter((c, i) => classes.indexOf(c) !== i), []);
+  const gone = Object.entries(PARTS).flatMap(([c, home]) => /** @type {string[]} */ ([]).concat(home).filter((f) => !new RegExp(`(?<![\\w-])${c}(?![\\w-])`).test(readFileSync(join(UI, f), 'utf8'))).map((f) => `${c}: нет в ${f}`));
+  assert.deepEqual(gone, [], 'деталь переехала или убрана: поправьте каталог');
 });
 
 test('одно дело — одна плитка: у героев всех классов нет двух плиток одного умения или заклинания', () => {

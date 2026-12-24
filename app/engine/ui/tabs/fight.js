@@ -34,11 +34,11 @@ import { tipRow } from '../tips.js';
 import { nowSheet } from '../now.js';
 import { prepSheet } from '../prep.js';
 import { footRow, onMeBtn, condBtn, allBtn, footBtn } from '../foot.js';
-import { actRef, nameNode, onName, srcLinks, srcRef, hasDesc, originBox, actOrigin } from '../desc.js';
+import { actRef, nameNode, wordLink, onName, srcLinks, srcRef, hasDesc, originBox, actOrigin } from '../desc.js';
 
 import { icon, lineIcon } from '../icons.js';
 import { resKind, resLook, costPips, resPipsEl, leftOf, backWords, timesWords, backShort } from '../res.js';
-import { concSign, dmgPart } from '../marks.js';
+import { concSign, dmgPart, linkDesc } from '../marks.js';
 import { castWays } from '../../core/gather.js';
 import { longCast, ritualMins } from '../../core/ritual.js';
 import { inspReroll } from '../../core/derive.js';
@@ -46,12 +46,12 @@ import { raceGlyph } from '../race-signs.js';
 import { classGlyph } from '../class-signs.js';
 import { actsOf } from '../drawer.js';
 import { startBtn, deedBtn, softBtn } from '../kit.js';
-import { settle, setPicked } from '../picks.js';
+import { settle, setPicked, tray } from '../picks.js';
 import { notice } from '../ask-box.js';
 import { shortStock } from '../../../texts/ru/short-names.js';
-import { fightPlaces, fightAttacks, fightMore, fightSpell, actWays, attackCost, heldWeapon, grantOk } from '../../core/places.js';
+import { fightPlaces, fightAttacks, fightSpell, actWays, attackCost, heldWeapon, grantOk } from '../../core/places.js';
 import { fillPlace, needRows, fitPlaces, hintAlts, fitHints, wholeWords } from '../place.js';
-import { COST_WORDS, RITUAL_WAIT, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, actN, actHint, tile, tileOf, tileEl, isAuto, autoMark, marksOf, raceSign, actTile, signTile, freeTile } from '../tile.js';
+import { COST_WORDS, RITUAL_WAIT, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, actN, actHint, tile, tileOf, tileEl, isAuto, autoMark, marksOf, raceSign, actTile, signTile, freeTile, wayTile } from '../tile.js';
 import { numTile, rollRow, totalLine, addFact, factBox } from '../nums.js';
 import { partHead } from '../heads.js';
 import { findBox, textField } from '../fields.js';
@@ -660,8 +660,6 @@ function clsChip(ctx, a) {
 const atkCost = (/** @type {any} */ ctx, /** @type {any} */ a) => attackCost(ctx.hero, ctx.rules, a);
 const held = (/** @type {any} */ ctx, /** @type {any} */ a) => heldWeapon(ctx.hero, a);
 const attackList = (/** @type {any} */ ctx) => fightAttacks(ctx.hero, ctx.sheet);
-const moreList = (/** @type {any} */ ctx) => fightMore(ctx.sheet, ctx.rules, ctx.hero);
-
 // ——— ход, справка, отмена ———
 
 /** Почему второго хода Вора нет (ядро решает; пусто — можно). @param {any} ctx */
@@ -884,9 +882,7 @@ function helpSheet(ctx) {
         // цвет рамки кнопки = цена хода (знаков на кнопках нет, Алексей 2026-12-14)
         for (const [k, w, t] of [['ta', 'Действие', ': одно за ход. Атака, заклинание, Рывок, Уклонение.'], ['tb', 'Бонусное действие', ': одно за ход, только если умение или заклинание его даёт.'], ['tr', 'Реакция', ': одна до начала вашего следующего хода, можно и в чужой ход.']]) {
           const r = el('p', 'drawer-text ft-leg');
-          const ws = el('span', 'mk-time mk-desc mk-' + k, w);
-          ws.dataset.desc = k === 'tr' ? 'rule:reaction' : 'rule:action';
-          ws.setAttribute('role', 'button');
+          const ws = linkDesc(el('span', 'mk-time mk-' + k, w), k === 'tr' ? 'rule:reaction' : 'rule:action');
           r.append(ws, t);
           legend.append(r);
         }
@@ -975,51 +971,16 @@ function marksOn(ctx, foe) {
   });
 }
 
-/** Сколько целей видно в строке (остальные — «ещё N»). */
-const FOES_ON_SCREEN = 3;
-
-/** Строка целей боя: кнопки целей, «+ враг». Первое нажатие выбирает цель, второе открывает её шторку. */
-function foesRow(ctx) {
-  const { foes, pick } = foesOf(ctx);
-  const row = el('div', 'ft-foes');
-  row.setAttribute('aria-label', 'Цели боя');
-  const alive = foes.filter((f) => !f.down);
-  const down = foes.filter((f) => f.down);
-  // живые по порядку, потом упавшие (у них могут ждать переноса метки); выбранная видна всегда
-  const order = [...alive, ...down];
-  let shown = order.length > FOES_ON_SCREEN ? order.slice(0, FOES_ON_SCREEN - 1) : order;
-  if (pick && !shown.includes(pick)) shown = [...shown.slice(0, -1), pick];
-  if (!foes.length) row.append(el('span', 'ft-foes-h', 'Цели боя: по кому бьёте'));
-  for (const f of shown) row.append(foeChip(ctx, f, f === pick));
-  if (shown.length < order.length) {
-    const more = btn('ft-foe ft-foe-more', () => allFoesSheet(ctx));
-    more.append(el('span', 'ft-foe-n', `ещё ${order.length - shown.length}`), el('span', 'ft-foe-m', 'все ›'));
-    row.append(more);
-  }
-  const add = btn('ft-foe ft-add', () => {
-    const r = ctx.play({ t: 'foe.add' });
-    if (r.no) return;
-    ctx.ui.foe = r.out.foe?.id;
-    ctx.redraw();
-  });
-  add.append(el('span', 'ft-foe-n', '+ враг'));
-  row.append(add);
-  return row;
-}
-
 /** Кнопка цели: имя и метки на ней. */
 function foeChip(ctx, f, on) {
   const marks = marksOn(ctx, f.id);
-  const b = btn('ft-foe', () => {
+  const sub = f.down ? (marks.some((m) => m.move) ? 'упал · перенести метку' : 'упал') : marks.map((m) => m.n).join(', ');
+  const b = wayTile(f.n, sub, () => {
     if (!on && !f.down) { ctx.ui.foe = f.id; ctx.redraw(); return; }
     foeSheet(ctx, f.id);
-  });
+  }, 'ft-foe' + (f.down ? ' is-down' : ''));
   b.dataset.foe = f.id;
-  if (on) { b.classList.add('is-on'); b.setAttribute('aria-pressed', 'true'); }
-  if (f.down) b.classList.add('is-down');
-  b.append(el('span', 'ft-foe-n', f.n));
-  const sub = f.down ? (marks.some((m) => m.move) ? 'упал · перенести метку' : 'упал') : marks.map((m) => m.n).join(', ');
-  if (sub) b.append(el('span', 'ft-foe-m', sub));
+  setPicked(b, on);
   return b;
 }
 
@@ -1030,9 +991,7 @@ function allFoesSheet(ctx) {
     title: 'Цели боя', sub: `${foes.length} ${plural(foes.length, 'цель', 'цели', 'целей')}`,
     body: (box) => {
       say(box, 'Нажмите цель, чтобы бить по ней. Ещё раз — её шторка: имя, «упала», перенос метки.');
-      const list = el('div', 'ft-foe-list');
-      for (const f of foes) list.append(foeChip(ctx, f, f.id === ctx.ui.foe));
-      box.append(list);
+      box.append(tray('foes', foes.map((/** @type {any} */ f) => foeChip(ctx, f, f.id === ctx.ui.foe))));
     },
   });
 }
@@ -2291,19 +2250,6 @@ function awayLike(ctx, a) {
   return (ctx.sheet.attacks || []).filter((/** @type {any} */ x) => x.kind === 'weapon' && x.away && x.with === a.with);
 }
 
-/** Блок «Атаки». */
-function attacksBlock(ctx) {
-  const block = el('section', 'ft-block ft-atk');
-  const head = el('div', 'ft-bhead');
-  head.append(el('h2', 'tk-title', 'Атаки'));
-  if (ctx.sheet.attacksPerAction > 1) head.append(el('span', 'ft-bh-v', `${ctx.sheet.attacksPerAction} ${plural(ctx.sheet.attacksPerAction, 'атака', 'атаки', 'атак')} за действие`));
-  block.append(head);
-  const grid = el('div', 'ft-grid');
-  block.append(grid);
-  const list = attackList(ctx);
-  return { block, grid, items: list.map((a) => () => atkCard(ctx, a)), more: () => atkAllSheet(ctx, list) };
-}
-
 /**
  * Плитка атаки (её описание для tile.js): своё у атаки только содержание (урон второй строкой). Одна на «Бой» и на окно
  * применения 2.0: одно умение выглядит одинаково везде. @param {any} ctx @param {any} a @returns {import('../tile.js').Tile}
@@ -2368,18 +2314,6 @@ function twfNext(ctx, flow, a) {
     b.textContent = `Второй рукой: ${off.n}`;
     flow.append(b);
   }
-}
-
-/** Все атаки (когда не влезли). */
-function atkAllSheet(ctx, list) {
-  ctx.drawer.show({
-    title: 'Атаки', sub: `${list.length} ${plural(list.length, 'атака', 'атаки', 'атак')}`,
-    body: (box) => {
-      const g = el('div', 'tk-list');
-      for (const a of list) g.append(atkCard(ctx, a));
-      box.append(g);
-    },
-  });
 }
 
 /**
@@ -3687,14 +3621,7 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
     const titleOf = (lead, n, src) => {
       if (!n) return lead;
       const ref = src ? srcRef(ctx, src) : undefined;
-      /** @type {Node} */
-      let name;
-      if (ref && hasDesc(ctx, ref)) {
-        const s = el('span', 'desc-link', n);
-        s.setAttribute('role', 'button'); s.tabIndex = 0; s.dataset.desc = ref;
-        name = s;
-      } else name = nameNode(n, '', true);
-      return [lead + ' · ', name];
+      return [lead + ' · ', ref && hasDesc(ctx, ref) ? wordLink(n, ref, '', true) : nameNode(n, '', true)];
     };
     const waysOf = (/** @type {string} */ v) => ways.filter((w) => w.via === v);
     const from = (/** @type {any} */ w) => (w.from ? ' · ' + w.from : '');
@@ -3830,32 +3757,6 @@ export function askThen(ctx, out, ask, done) {
 
 // ——— заклинания и умения ———
 
-/** Блок «Заклинания и умения»: ячейки и карточки. */
-function moreBlock(ctx) {
-  const block = el('section', 'ft-block ft-more');
-  const head = el('div', 'ft-bhead');
-  head.append(el('h2', 'tk-title', 'Заклинания и умения'));
-  const slots = (ctx.sheet.slots || []).filter((/** @type {any} */ x) => x.max > 0);
-  if (slots.length) {
-    const row = btn('tk-slots', () => slotsSheet(ctx));
-    row.setAttribute('aria-label', 'Ячейки заклинаний');
-    for (const x of slots) {
-      const g = el('span', 'tk-slot');
-      g.append(el('b', '', roman(x.lvl)));
-      const pips = el('span', 'pips');
-      for (let i = 0; i < x.max; i++) { const p = el('i', 'pip pip-gem rs rs-slot'); if (i >= x.left) p.classList.add('is-spent'); pips.append(p); }
-      g.append(pips);
-      row.append(g);
-    }
-    head.append(row);
-  }
-  block.append(head);
-  const grid = el('div', 'ft-grid');
-  block.append(grid);
-  const list = moreList(ctx);
-  return { block, grid, items: list.map((x) => () => moreCard(ctx, x)), more: () => moreAllSheet(ctx, list) };
-}
-
 /** Карточка заклинания или умения: общая плитка (tile.js). */
 function moreCard(ctx, x) {
   return tile(ctx, x, () => (x.kind === 'spell' ? spellSheet(ctx, x) : actSheet(ctx, x.act)));
@@ -3869,19 +3770,6 @@ function oppCard(ctx) {
 
 /** Когда берут реакцию, коротко. @type {Record<string,string>} */
 const TRIG_SHORT = { hit: 'по вам попали', 'hit-melee': 'по вам попали', damage: 'вас ранили', 'damage-elemental': 'урон стихией', 'see-cast': 'враг колдует', 'magic-missile': 'в вас Волшебная стрела', attacked: 'вас атакуют', zero: 'хиты на нуле', 'fail-save': 'провал спасброска', save: 'враг заставил делать спасбросок', 'ally-hit': 'по союзнику попали', leave: 'враг уходит' };
-
-/** Все заклинания и умения боя. */
-function moreAllSheet(ctx, list) {
-  ctx.drawer.show({
-    title: 'Заклинания и умения', sub: `${list.length} в бою`,
-    body: (box) => {
-      const g = el('div', 'tk-list');
-      for (const x of list) g.append(moreCard(ctx, x));
-      box.append(g);
-    },
-  });
-}
-
 
 /**
  * Плитка-кнопка «чем платим»: слева значок того, что тратится, справа что это и когда вернётся (Алексей 2026-12-15).
@@ -4460,7 +4348,7 @@ function costLegend() {
     s.textContent = n;
     // нажатие — правило: что такое действие и реакция (справка)
     const rule = k === 'action' ? 'action' : k === 'reaction' ? 'reaction' : '';
-    if (rule) { s.dataset.desc = 'rule:' + rule; s.setAttribute('role', 'button'); s.classList.add('mk-desc'); }
+    if (rule) linkDesc(s, 'rule:' + rule);
     row.append(s);
   }
   return row;
