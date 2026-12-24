@@ -3865,13 +3865,21 @@ export function actSheet(ctx, a, note, done) {
   if (asRow) { atkSheet(ctx, asRow); return; }
   const t = actText(a);
   const def = ctx.rules.acts?.get?.(a.id)?.a || {};
+  // свой запас умения стоит плашкой «Осталось», знак с плитки внутри неё; остальные знаки строкой под названием
+  const stock = spendOf(ctx, a), marks = marksOf(ctx, { kind: 'act', act: a });
+  const left = stock.some((c) => c.id === a.res) ? marks.find((m) => m.k === 'left') : undefined;
+  /** @param {{id: string, r: any}} c */
+  const stockV = (c) => {
+    const v = el('span', 'fact-res', `${c.r.left} из ${c.r.max}`), sign = c.id === a.res ? left?.mark() : null;
+    if (sign) { sign.setAttribute('aria-hidden', 'true'); v.prepend(sign); }
+    return v;
+  };
   ctx.drawer.push({
     title: actN(a), sub: [...new Set([COST_WORDS[a.cost] || '', actHint(ctx, a)])].filter(Boolean).join(' · '),
-    marks: marksOf(ctx, { kind: 'act', act: a }).filter((m) => m.k !== 'left'), // остаток стоит плашкой
+    marks: marks.filter((m) => m !== left),
     body: (box) => {
       if (note) box.append(el('p', 'ft-note', note));
-      const stock = spendOf(ctx, a);
-      if (stock.length) box.append(factBox([...stock.map((c) => /** @type {[string, string]} */ ([c.id === a.res || !c.r.n ? 'Осталось' : c.r.n, `${c.r.left} из ${c.r.max}`])), ['Вернётся', backShort(stock[0].r)]]));
+      if (stock.length) box.append(factBox([...stock.map((c) => /** @type {[string, Node]} */ ([c.id === a.res || !c.r.n ? 'Осталось' : c.r.n, stockV(c)])), ['Вернётся', backShort(stock[0].r)]]));
       // откуда умение (Алексей 2026-12-19): вид, «Варвар → …», на каком уровне — до текста, родители нажимаются
       const og = originBox(ctx, actOrigin(ctx, a, actN(a)), actN(a), true);
       if (og) box.append(og);

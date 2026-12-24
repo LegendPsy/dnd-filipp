@@ -129,6 +129,9 @@ html:root .tk-facts.is-chips { display: flex; flex-wrap: wrap; gap: 6px; margin:
 html:root .tk-facts > .fact[hidden] { display: none; }
 html:root .tk-facts > .fact > dt { font: 500 11px/1.15 var(--f-text); color: var(--c-ink-soft); }
 html:root .tk-facts > .fact > dd { font: 500 14px/1.25 var(--f-text); }
+/* «Осталось»: знак запаса тот же, что на плитке, рядом число словами */
+html:root .fact-res { display: inline-flex; align-items: center; gap: 5px; }
+html:root .fact-res > .rs-left { flex-wrap: nowrap; margin: 0; gap: 3px; }
 /* длинное значение (список заклинаний посоха, свойства оружия) в плашку не влезает: оно стоит строкой во всю ширину
    под плашками, подпись над ним та же */
 html:root .tk-facts > .fact.is-long { flex: 1 1 100%; order: 1; display: grid; gap: 2px; min-width: 0; padding: 2px 2px 0; }

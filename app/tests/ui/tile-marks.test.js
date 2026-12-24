@@ -146,7 +146,7 @@ function lookOf(e) {
 /** Где какой знак стоит: на плитке и в описании. */
 const AT = {
   tile: { lvl: '.tk-lvl', conc: '.ft-conc svg, .ft-card-h .mk-conc svg', race: '.tk-mk-race, .tk-mk-race svg', left: '.ft-res > .rs-left .pip', price: '.ft-res > .rs-cost:not([data-pay]) .pip', pay: '.ft-res > [data-pay] > *' },
-  card: { lvl: '.drawer-sub .tk-lvl', conc: '.drawer-sub .mk-conc svg', race: '.card-mk[data-k=race] .tk-mk-race, .card-mk[data-k=race] .tk-mk-race svg', left: '.card-mk[data-k=left] .card-mk-i .pip', price: '.card-mk[data-k=price] .card-mk-i .pip', pay: '.card-mk:is([data-k=slot], [data-k=charge], [data-k=hd]) .card-mk-i > * > *' },
+  card: { lvl: '.drawer-sub .tk-lvl', conc: '.drawer-sub .mk-conc svg', race: '.card-mk[data-k=race] .tk-mk-race, .card-mk[data-k=race] .tk-mk-race svg', left: '.card-mk[data-k=left] .card-mk-i .pip, .fact-res > .rs-left .pip', price: '.card-mk[data-k=price] .card-mk-i .pip', pay: '.card-mk:is([data-k=slot], [data-k=charge], [data-k=hd]) .card-mk-i > * > *' },
 };
 
 /**
@@ -192,7 +192,8 @@ function cardSigns() {
   return {
     title: d.querySelector('.drawer-title')?.textContent || '',
     sub: d.querySelector('.drawer-sub')?.textContent || '',
-    ks: marks.map((x) => x.dataset.k || ''),
+    // свой запас умения стоит плашкой «Осталось» (каталог, ОК-49): знак с плитки внутри неё
+    ks: [...marks.map((x) => x.dataset.k || ''), ...(d.querySelector('.tk-facts .fact-res > .rs-left .pip') ? ['left'] : [])],
     // у каждого звена и знак, и слова
     whole: marks.every((x) => !!x.querySelector('.card-mk-i > *') && (x.textContent || '').trim().length > 4),
     lvl: !!d.querySelector('.drawer-sub .tk-lvl'),
@@ -364,15 +365,16 @@ test('версия 2.0: знак расы объяснён словами, на�
   await ctx.close();
 });
 
-test('версия 2.0: потратили запас — знак в описании гаснет вместе с плиткой, слова говорят «потрачено»', async () => {
+test('версия 2.0: потратили запас — знак в описании гаснет вместе с плиткой, плашка говорит «0 из 1»', async () => {
   const { ctx, page, errors } = await open(v2, '');
   const tile = page.locator('.fight .ft-card[data-act="tides-of-chaos"]');
   await tile.scrollIntoViewIfNeeded();
   await tile.tap();
   await page.locator('.drawer.is-in').waitFor();
   await page.waitForTimeout(350);
-  const mk = page.locator('.drawer-marks .card-mk[data-k="left"]');
-  assert.match((await mk.textContent()) || '', /осталось 1 из 1/);
+  const mk = page.locator('.tk-facts .fact').filter({ hasText: 'Осталось' });
+  assert.match((await mk.textContent()) || '', /1 из 1/);
+  assert.equal(await mk.locator('.pip').count(), 1, 'в плашке тот же знак, что на плитке');
   assert.equal(await mk.locator('.pip.is-spent').count(), 0);
   // остаток у шапки больше не повторяется значком без слов
   assert.equal(await page.locator('.drawer-sub .rs-left').count(), 0);
@@ -382,8 +384,8 @@ test('версия 2.0: потратили запас — знак в описа
   await tile.tap();
   await page.locator('.drawer.is-in').waitFor();
   await page.waitForTimeout(350);
-  const after = page.locator('.drawer-marks .card-mk[data-k="left"]');
-  assert.match((await after.textContent()) || '', /потрачено/);
+  const after = page.locator('.tk-facts .fact').filter({ hasText: 'Осталось' });
+  assert.match((await after.textContent()) || '', /0 из 1/);
   assert.equal(await after.locator('.pip.is-spent').count(), 1);
   assert.deepEqual(errors, []);
   await ctx.close();
