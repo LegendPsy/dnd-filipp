@@ -17,7 +17,7 @@ import { tileOf, tileEl } from './tile.js';
 import { rollTile, deedBtn, moreBtn } from './kit.js';
 import { markPlace } from './place.js';
 import { sideWay } from './side-way.js';
-import { abilityOf, abilityBlock, blocksNote, rollSection, drawFoot, helpSheet, fit2 } from './side2.js';
+import { abilityBlock, blocksNote, rollSection, drawFoot, helpSheet, fit2 } from './side2.js';
 import { rollNum, totalLine, numTop } from './nums.js';
 import { partHead } from './heads.js';
 function spellPrice(a) {
@@ -232,8 +232,7 @@ export function mountSide(app, ctx) {
             float.classList.add('is-on');
         };
         const rb = (cls, label, v, cmd, prof, out) => {
-            const sub = !blocks && cmd.skill ? abilityOf(cmd.ab, ABILITY_NAMES[(cmd.ab)]) : null;
-            const b = rollTile(cls, label, v, (el) => roll(out || label, cmd, el), { prof, sub });
+            const b = rollTile(cls, label, v, (el) => roll(out || label, cmd, el), { prof });
             b.dataset.k = keyOf(cmd);
             const m = autoMark(cmd);
             if (m) {

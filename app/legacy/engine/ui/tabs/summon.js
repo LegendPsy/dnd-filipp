@@ -413,7 +413,7 @@ function rollPart(ctx, box, x, st) {
         if (!sk)
             continue;
         const v = (_j = (_g = (_f = s.skills) === null || _f === void 0 ? void 0 : _f[k]) !== null && _g !== void 0 ? _g : (_h = s.mod) === null || _h === void 0 ? void 0 : _h[sk.ab]) !== null && _j !== void 0 ? _j : 0;
-        chip(sk.n, v, { skill: k }, sk.n, ABILITY_NAMES[(sk.ab)]);
+        chip(sk.n, v, { skill: k }, sk.n);
         if (k === 'perception')
             for (const sense of keen)
                 chip(sk.n, v, { skill: k, sense }, `${sk.n} ${SENSE_BY[sense] || sense}`, SENSE_BY[sense] || sense);

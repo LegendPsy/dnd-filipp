@@ -7,16 +7,16 @@ import { footRow, footBtn, condBtn } from '../foot.js';
 import { el, btn, say } from './parts.js';
 import { shortStock } from '../../../texts/ru/short-names.js';
 import { resLook, resPipsEl, leftOf } from '../res.js';
-import { nameNode, fromLine, nameTag } from '../desc.js';
+import { nameNode, fromLine } from '../desc.js';
 import { formNow } from '../form.js';
 import { stockWindow, resFixes } from '../fix.js';
 import { inspSheet } from '../insp.js';
 import { surgeSheet, hasSurge } from '../surge.js';
 import { derive, PACT_RES } from '../../core/derive.js';
 import { actName, backWords } from './fight.js';
-import { numSheet, vitList, abilityList, quietList, defGroups, defTag, defName, profGroups, magSheet, defSheet, profsSheet, resSheet, resList, } from './character.js';
+import { numSheet, vitList, abilityList, quietList, defGroups, defTag, defName, profList, magSheet, defSheet, profsSheet, resSheet, resList, } from './character.js';
 import { restSheet } from '../rest.js';
-import { numTile, tagPlate, tagEl } from '../nums.js';
+import { numTile, tagPlate, fitTags } from '../nums.js';
 import { partHead } from '../heads.js';
 export function mountCharacter2(pane, ctx) {
     const s = ctx.sheet;
@@ -43,11 +43,12 @@ export function mountCharacter2(pane, ctx) {
     const casts = (s.shows.spells ? s.spellcasting || [] : []);
     for (const sc of casts)
         top.append(spellRow(ctx, calm, sc, casts.length > 1));
-    for (const g of defGroups(ctx))
-        top.append(defStrip(ctx, calm, g));
-    top.append(bodyStrip(ctx, calm, quiet.filter((x) => x.kind !== 'pas')));
-    if (s.shows.gear)
-        top.append(...profPlates(ctx));
+    const kit = kitGrid(ctx, calm, quiet.filter((x) => x.kind !== 'pas'));
+    if (kit.childElementCount)
+        top.append(kit);
+    const defs = defRow(ctx, calm);
+    if (defs)
+        top.append(defs);
     now.append(stocks(ctx), navRow(ctx));
     edgeMelt(top);
 }
@@ -88,8 +89,6 @@ function valOf(s, key, form) {
         return (_g = (_f = (s.spellcasting || []).find((x) => x.cls === b)) === null || _f === void 0 ? void 0 : _f[a]) !== null && _g !== void 0 ? _g : 0;
     if (a === 'sense')
         return ((_h = s.senses) === null || _h === void 0 ? void 0 : _h[b]) || 0;
-    if (a === 'carry')
-        return s.carry || 0;
     if (a === 'res' || a === 'imm' || a === 'vuln' || a === 'cimm')
         return (((_j = s.defense) === null || _j === void 0 ? void 0 : _j[a]) || []).includes(b) ? 1 : 0;
     return 0;
@@ -151,12 +150,24 @@ function spellRow(ctx, calm, sc, many) {
     const row = el('div', 'p2-grid p2-mag');
     row.dataset.cls = sc.cls;
     const cls = ((_c = (_b = (_a = ctx.rules.classes) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, sc.cls)) === null || _c === void 0 ? void 0 : _c.n) || '';
-    const head = el('div', 'p2-cell p2-head');
-    head.append(el('span', 'p2-head-n', 'Заклинания'), el('span', 'p2-head-h', many && cls ? `${cls} · от ${ABILITY_OF[sc.ab]}` : `от ${ABILITY_OF[sc.ab]}`));
-    row.append(head, cell(ctx, calm, { k: 'dc.' + sc.cls, n: 'Сложность', v: `${sc.dc}`, open: (more) => magSheet(ctx, sc, more, 'dc') }), cell(ctx, calm, { k: 'atk.' + sc.cls, n: 'Атака', v: signed(sc.atk), open: (more) => magSheet(ctx, sc, more, 'atk') }));
+    row.append(rowHead('Заклинания', many && cls ? `${cls} · от ${ABILITY_OF[sc.ab]}` : `от ${ABILITY_OF[sc.ab]}`), cell(ctx, calm, { k: 'dc.' + sc.cls, n: 'Сложность', v: `${sc.dc}`, open: (more) => magSheet(ctx, sc, more, 'dc') }), cell(ctx, calm, { k: 'atk.' + sc.cls, n: 'Атака', v: signed(sc.atk), open: (more) => magSheet(ctx, sc, more, 'atk') }));
     return row;
 }
-function defStrip(ctx, calm, g) {
+function rowHead(n, hint) {
+    const head = el('div', 'p2-cell p2-head');
+    head.append(el('span', 'p2-head-n', n), el('span', 'p2-head-h', hint));
+    return head;
+}
+function defRow(ctx, calm) {
+    const list = defGroups(ctx).map((g) => defPlate(ctx, calm, g));
+    if (!list.length)
+        return null;
+    const row = el('div', 'p2-defs');
+    row.append(...list);
+    fitTags(row);
+    return row;
+}
+function defPlate(ctx, calm, g) {
     const fresh = g.xs.filter((x) => changeOf(ctx, calm, x.key));
     const { b, tags } = tagPlate(g.n, () => defSheet(ctx, g, fresh.length ? (box) => {
         const p = el('p', 'drawer-text p2-chg-note');
@@ -175,39 +186,18 @@ function defStrip(ctx, calm, g) {
     }
     return b;
 }
-function bodyStrip(ctx, calm, list) {
-    const changed = list.map((q) => ({ q, chg: changeOf(ctx, calm, q.id) })).filter((x) => x.chg);
-    const { b, tags } = tagPlate('Тело', () => ctx.drawer.show({
-        title: list.length === 1 ? list[0].title : 'Тело', sub: list.length === 1 ? list[0].v : 'чувства, движение, ноша',
-        body: (box) => {
-            for (const q of list) {
-                if (list.length > 1)
-                    box.append(partHead(`${q.title}: ${q.v}`));
-                say(box, q.text);
-                const c = changed.find((x) => x.q === q);
-                if (c === null || c === void 0 ? void 0 : c.chg)
-                    changedNote(ctx, box, q.id, c.chg, (n) => q.v.replace(/\d+/, String(n)));
-            }
-        },
-    }), { cls: 'p2-body' });
-    for (const q of list) {
-        const t = tagEl(q.n, undefined, 'p2-tag');
-        t.dataset.k = q.id;
-        t.append(' ', el('b', '', q.v));
-        const c = changed.find((x) => x.q === q);
-        if (c === null || c === void 0 ? void 0 : c.chg)
-            markChanged(t, c.chg, (n) => q.v.replace(/\d+/, String(n)));
-        tags.append(t);
+function kitGrid(ctx, calm, body) {
+    const grid = el('div', 'p2-grid p2-kit');
+    if (ctx.sheet.shows.gear) {
+        grid.append(rowHead('Владения', 'чему обучены'));
+        for (const p of profList(ctx))
+            grid.append(cell(ctx, calm, { k: 'prof.' + p.id, n: p.n, v: p.v, unit: p.unit, open: () => profsSheet(ctx, p.n) }));
     }
-    return b;
+    for (const q of body) {
+        grid.append(cell(ctx, calm, { k: q.id, n: q.n, v: q.v, unit: q.unit, open: (more) => numSheet(ctx, { title: q.title, tile: { n: q.n, v: q.v, unit: q.unit }, from: q.from || '', text: q.text, more }) }));
+    }
+    return grid;
 }
-const profPlates = (ctx) => profGroups(ctx).filter(([, v]) => v.length).map((g) => {
-    const { b, tags } = tagPlate(g[0], () => profsSheet(ctx, g[0]), { cls: 'p2-profs' });
-    b.dataset.prof = g[0];
-    for (const x of g[1])
-        tags.append(nameTag(x, 'p2-tag'));
-    return b;
-});
 const STOCK_PLACES = 6;
 export function stockList(ctx) {
     var _a, _b, _c, _d;

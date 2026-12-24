@@ -119,6 +119,51 @@ export function tagEl(label, ref, cls) {
         t.dataset.desc = ref;
     return t;
 }
+export function fitTags(row) {
+    var _a;
+    row.classList.add('tag-line');
+    const plates = [...row.querySelectorAll('.tag-row')].map((r) => {
+        const more = node('span', 'tag-more');
+        const tags = ([...r.children]);
+        r.append(more);
+        return { r: (r), tags, more };
+    });
+    const fitOne = ({ r, tags, more }) => {
+        for (const t of tags)
+            t.hidden = false;
+        more.hidden = true;
+        const over = () => r.scrollWidth > r.clientWidth + 1;
+        const count = (word = 'ещё ') => {
+            const out = tags.filter((t) => t.hidden);
+            more.hidden = !out.length;
+            more.textContent = `${word}${out.length}`;
+            more.classList.toggle('is-now', out.some((t) => t.classList.contains('is-now')));
+        };
+        const wide = new Map(tags.map((t) => [t, t.offsetWidth]));
+        for (let n = tags.length; n > 0 && over();) {
+            tags[--n].hidden = true;
+            count();
+        }
+        if (tags.some((t) => !t.hidden) || !tags.length)
+            return true;
+        (tags).reduce((a, b) => (Number(wide.get(b)) < Number(wide.get(a)) ? b : a)).hidden = false;
+        count();
+        if (over())
+            count('+');
+        return !over();
+    };
+    const fit = () => {
+        if (!row.clientWidth)
+            return;
+        row.classList.remove('is-tall');
+        if (plates.map(fitOne).includes(false)) {
+            row.classList.add('is-tall');
+            plates.forEach(fitOne);
+        }
+    };
+    requestAnimationFrame(fit);
+    (_a = document.fonts) === null || _a === void 0 ? void 0 : _a.ready.then(() => requestAnimationFrame(fit));
+}
 export function rollNum(v, onTap, cls) {
     const b = box('num-b' + and(cls), onTap);
     b.textContent = v;

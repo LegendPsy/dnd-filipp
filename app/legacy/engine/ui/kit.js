@@ -25,7 +25,7 @@ export function startBtn(onTap) {
 export function rollTile(kind, label, v, onTap, o = {}) {
     const b = (numTile({
         n: el('span', 'num-lt side-r-t', soft(label)), v: el('b', 'num-n side-r-v', signed(v)),
-        unit: typeof o.sub === 'string' ? el('small', 'num-u side-r-h', o.sub) : o.sub, ab: kind === 'check', prof: o.prof, save: kind === 'save',
+        unit: o.sub, ab: kind === 'check', prof: o.prof, save: kind === 'save',
     }, () => onTap(b), `side-r is-${kind}`));
     return b;
 }

@@ -106,7 +106,6 @@ export function abilityList(ctx) {
     });
 }
 export function quietList(ctx) {
-    var _a, _b, _c, _d;
     const s = ctx.sheet;
     const out = [];
     out.push({ id: 'pas.perception', kind: 'pas', n: 'Восприятие', v: `${s.passive.perception}`, title: 'Пассивное восприятие',
@@ -119,16 +118,13 @@ export function quietList(ctx) {
         const n = SENSES[k];
         if (!n || !v)
             continue;
-        out.push({ id: 'sense.' + k, kind: 'sense', n, v: `${v} фт`, title: n, text: `${SENSE_TEXT[k]} Дальность ${v} ${plural(v, 'фут', 'фута', 'футов')}.` });
+        out.push({ id: 'sense.' + k, kind: 'sense', n, v: `${v}`, unit: plural(v, 'фут', 'фута', 'футов'), title: n, text: `${SENSE_TEXT[k]} Дальность ${v} ${plural(v, 'фут', 'фута', 'футов')}.` });
     }
     for (const [k, v] of Object.entries(s.speed || {})) {
         if (k === 'walk' || !SPEED_N[k] || !v)
             continue;
-        out.push({ id: 'speed.' + k, kind: 'speed', n: SPEED_N[k], v: `${v} фт`, title: `Скорость: ${SPEED_N[k].toLowerCase()}`, text: `${SPEED_TEXT[k]} За ход до ${v} ${plural(v, 'фута', 'футов', 'футов')}.` });
+        out.push({ id: 'speed.' + k, kind: 'speed', n: SPEED_N[k], v: `${v}`, unit: plural(v, 'фут', 'фута', 'футов'), title: `Скорость: ${SPEED_N[k].toLowerCase()}`, text: `${SPEED_TEXT[k]} За ход до ${v} ${plural(v, 'фута', 'футов', 'футов')}.` });
     }
-    if (s.carry)
-        out.push({ id: 'carry', kind: 'carry', n: 'Несёте до', v: `${s.carry} ${plural(s.carry, 'фунт', 'фунта', 'фунтов')}`, title: 'Грузоподъёмность',
-            text: `Столько фунтов вы можете нести без помех. Сколько уже несёте, видно на вкладке «Предметы».\nСчитается так: Сила ${(_b = (_a = s.scores) === null || _a === void 0 ? void 0 : _a.str) !== null && _b !== void 0 ? _b : ''} × 15${s.carry !== ((_d = (_c = s.scores) === null || _c === void 0 ? void 0 : _c.str) !== null && _d !== void 0 ? _d : 0) * 15 ? ', с поправкой на размер и умения' : ''}.` });
     return out;
 }
 export function defGroups(ctx) {
@@ -204,16 +200,27 @@ export function profGroups(ctx) {
         ['Доспехи', (((_c = s.prof) === null || _c === void 0 ? void 0 : _c.armor) || []).map(name), 'В этих доспехах нет помехи на броски и можно колдовать.'],
     ];
 }
-export function profsSheet(ctx, only) {
+export function profList(ctx) {
+    const { weapons = [], armor = [], tools = [] } = ctx.sheet.prof || {};
+    const count = (xs) => (xs.length ? { v: `${xs.length}`, unit: plural(xs.length, 'вид', 'вида', 'видов') } : { v: 'Нет' });
+    const all = weapons.includes('simple') && weapons.length > 1 ? [...ctx.rules.items.values()] : [];
+    const simple = all.filter((it) => { var _a; return it.cat === 'weapon' && ((_a = it.weapon) === null || _a === void 0 ? void 0 : _a.cat) === 'simple' && it.book === 'phb'; }).map((it) => it.id);
+    const w = weapons.includes('martial') && weapons.includes('simple') ? { v: 'Всё' }
+        : weapons.includes('simple') && !simple.length ? { v: 'Простое' }
+            : count([...new Set([...simple, ...weapons.filter((x) => x !== 'simple')])]);
+    const has = (a) => armor.includes(a);
+    const a = has('heavy') ? (has('medium') && has('light') && has('shield') ? 'Все' : 'Тяжёлые') : has('medium') ? 'Средние' : has('light') ? 'Лёгкие' : has('shield') ? 'Щиты' : 'Нет';
+    return [{ id: 'weapons', n: 'Оружие', ...w }, { id: 'armor', n: 'Доспехи', v: a }, ...(tools.length ? [{ id: 'tools', n: 'Инструменты', ...count(tools) }] : [])];
+}
+export function profsSheet(ctx, kind) {
+    const [n, v, t] = (profGroups(ctx).find((g) => g[0] === kind));
     ctx.drawer.show({
-        title: only || 'Владения', sub: only ? 'чем герой владеет' : undefined,
+        title: n, sub: 'чем герой владеет',
         body: (x) => {
-            for (const [n, v, t] of profGroups(ctx).filter((g) => !only || g[0] === only)) {
-                if (!only)
-                    x.append(partHead(n));
-                x.append(vals('drawer-vals', v));
-                x.append(el('p', 'drawer-foot', t));
-            }
+            if (v.length)
+                x.append(vals('drawer-vals', v), el('p', 'drawer-foot', t));
+            else
+                say(x, n === 'Доспехи' ? 'Доспехам и щитам герой не обучен. Наденете их: помеха на броски Силы и Ловкости, и колдовать нельзя.' : 'Ничем из этого герой не владеет: бонус мастерства не прибавляется.');
         },
     });
 }
