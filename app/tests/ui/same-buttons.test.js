@@ -226,8 +226,8 @@ test('кнопка на второй вкладке — только если т
   /** @type {Map<string, Set<string>>} */ const on = new Map();
   /** @type {Map<string, any>} */ const some = new Map();
   for (const r of await crawlAll()) {
-    // плитка вещи или умения (tile.js) и запас на «Персонаже» — содержимое героя: стоят там, где ими пользуются
-    if (r.path || r.scope !== 'вкладка' || NOT_BUTTON.test(r.cls) || r.tile || /(^|\.)(ft-card|p2-st)(\.|$)/.test(r.cls) || /hero-top|tabbar|(^| )tabs( |$)/.test(r.inn)) continue;
+    // плитка вещи или умения (tile.js), запас и плашка сведений — содержимое героя: стоят там, где ими пользуются
+    if (r.path || r.scope !== 'вкладка' || NOT_BUTTON.test(r.cls) || r.tile || /(^|\.)(ft-card|p2-st|tag-p)(\.|$)/.test(r.cls) || /hero-top|tabbar|(^| )tabs( |$)/.test(r.inn)) continue;
     const key = keyOf(r.label);
     if (r.label.startsWith('знак ') || key.replace(/[^а-яё]/gi, '').length < 3) continue;
     const tab = r.where.split(' ')[1];

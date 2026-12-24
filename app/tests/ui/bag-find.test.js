@@ -111,7 +111,7 @@ for (const phone of PHONES) {
 
     // название, которого в правилах нет: своей вещью, и поле снова пустое
     await page.fill('.bg-find', 'Кольцо защит');
-    await page.click('.bg-own .go:has-text("Неизученная")');
+    await page.click('.bg-own .ft-card:has-text("Неизученная")');
     assert.match(await page.textContent('.bg-own .drawer-foot') || '', /«Кольцо защит» в сумке: не изучено/);
     assert.equal(await page.inputValue('.bg-find'), '');
     await page.click('.drawer-close');

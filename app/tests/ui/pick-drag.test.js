@@ -65,7 +65,7 @@ test('окно выбора: поле как на «Бое», описание, 
 
   // 1. поле окна — копия поля «Боя»: та же рамка и знак, те же плитки той же деталью
   assert.equal(await page.locator(`${L} .ft-pick-field.ft-field.is-action .ft-pick-mark`).count(), 1, 'знак поля в углу');
-  const inWin = await page.$$eval(`${L} .ft-pick-slots .ft-pick-cell > .ft-card`, (cs) => cs.map((c) => (c.textContent || '').trim()));
+  const inWin = await page.$$eval(`${L} .ft-pick-slots .ft-pick-cell > .ft-card:not(.is-free)`, (cs) => cs.map((c) => (c.textContent || '').trim()));
   assert.deepEqual(inWin, onFight, 'в поле окна те же плитки, что на «Бое», в том же порядке и того же вида');
   assert.ok(await page.locator(`${L} .ft-pick-pool .ft-pick-cell > .ft-card`).count() > 0, 'ниже список такими же плитками');
 

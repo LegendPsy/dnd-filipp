@@ -11,6 +11,7 @@ import { rollWay, setRollWay } from '../roll-way.js';
 import { sideWay, setSideWay } from '../side-way.js';
 import { beingGlyph } from '../being-signs.js';
 import { levelPlus } from '../level-sign.js';
+import { softBtn } from '../kit.js';
 export function acWhy(s) {
     const what = { unarmored: 'без доспеха: 10 + Ловкость', armor: 'доспех', shield: 'щит' };
     return (s.acParts || []).map((p) => `${(what)[p.what] || p.n || p.what} ${p.v}`).join(', ') || `${s.ac}`;
@@ -167,10 +168,8 @@ export function settingsSheet(ctx) {
             box.append(rollBlock(), sideBlock());
             if (ctx.setCoins)
                 box.append(tabsBlock(ctx));
-            const who = btn('menu-go set-who', () => whoEditSheet(ctx));
-            who.textContent = 'Имя и портрет';
-            const out = btn('menu-go set-home', () => ctx.home());
-            out.textContent = 'Выйти в начальное меню';
+            const who = softBtn('Имя и портрет', () => whoEditSheet(ctx), 'set-who');
+            const out = softBtn('Выйти в начальное меню', () => ctx.home(), 'set-home');
             box.append(who, out);
         },
     });
@@ -282,7 +281,7 @@ function saveBlock(save) {
     wrap.append(fold);
     say(body, 'Откройте эту ссылку на другом телефоне, и герой появится там со всем, что с ним было. Нужен интернет.');
     const link = save.link();
-    const share = btn('set-btn set-share', async () => {
+    const share = softBtn('Отправить ссылку на героя', async () => {
         var _a;
         const nav = (globalThis.navigator);
         if (nav === null || nav === void 0 ? void 0 : nav.share) {
@@ -296,15 +295,13 @@ function saveBlock(save) {
             }
         }
         done(share, await copy(link), 'Ссылка скопирована', 'Скопируйте ссылку ниже');
-    });
-    share.textContent = 'Отправить ссылку на героя';
+    }, 'set-share');
     const url = el('div', 'set-link', link);
     body.append(share, url);
     say(body, 'Или наберите код героя на главной другого телефона: «Открыть героя по ссылке или коду».');
     const code = el('div', 'set-code', codeGroups(save.id));
     code.setAttribute('aria-label', 'Код героя');
-    const cp = btn('set-btn set-copy', async () => done(cp, await copy(save.id), 'Код скопирован', 'Перепишите код выше'));
-    cp.textContent = 'Скопировать код';
+    const cp = softBtn('Скопировать код', async () => done(cp, await copy(save.id), 'Код скопирован', 'Перепишите код выше'), 'set-copy');
     body.append(code, cp);
     say(body, 'Играйте за раз с одного телефона. Если меняли героя на двух сразу, останется тот, где играли, а другой вариант сохранится на сервере, и его можно вернуть.');
     return wrap;

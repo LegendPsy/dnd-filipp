@@ -12,7 +12,7 @@ import { tipRow } from '../tips.js';
 import { descLink, srcRef } from '../desc.js';
 import { tile } from '../tile.js';
 import { wholeWords, markPlace } from '../place.js';
-import { actTile } from '../kit.js';
+import { actTile, softBtn } from '../kit.js';
 import { footRow, onMeBtn } from '../foot.js';
 const GROUPS = [
     { k: 'reaction', n: 'Реакцией' },
@@ -158,12 +158,11 @@ function onRow(ctx, u) {
     const a = (st.act || []).find((x) => { var _a; return x.id === u.id || x.spell === u.id || x.id === ((_a = u.act) === null || _a === void 0 ? void 0 : _a.spell); });
     r.append(t);
     if (a) {
-        const end = btn('ft-chip', () => {
+        const end = softBtn(a.conc ? 'Прекратить' : 'Закончить', () => {
             const res = ctx.play(a.conc ? { t: 'conc.drop' } : { t: 'act.end', id: a.id });
             ctx.redraw();
             acSheet(ctx, res.no ? res.no.n : `«${u.n}» закончилось. Класс доспеха ${ctx.sheet.ac}.`);
         });
-        end.textContent = a.conc ? 'Прекратить' : 'Закончить';
         r.append(end);
     }
     return r;

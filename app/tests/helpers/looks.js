@@ -37,7 +37,8 @@ export function readButtons(o = {}) {
     const e = els[o.tap];
     if (!e) return null;
     e.scrollIntoView({ block: 'center', inline: 'center' });
-    const r = e.getBoundingClientRect();
+    // середину плашки с метками занимает метка, у неё своё окно: саму плашку нажимают за подпись
+    const r = (e.matches('.tag-p') && e.querySelector('.tag-l') || e).getBoundingClientRect();
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
   }
   const hash = (s) => { let x = 7; for (const c of s) x = (x * 31 + c.charCodeAt(0)) | 0; return (x >>> 0).toString(36); };

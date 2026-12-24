@@ -5,6 +5,7 @@ import { pickRow, setPicked } from './picks.js';
 import { el, btn, say } from './tabs/parts.js';
 import { inspReroll } from '../core/derive.js';
 import { ROLL_NAMES } from './roll-meaning.js';
+import { deedBtn, softBtn } from './kit.js';
 const AB_OF = { str: 'Силы', dex: 'Ловкости', con: 'Телосложения', int: 'Интеллекта', wis: 'Мудрости', cha: 'Харизмы' };
 export function rollName(ctx, e) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u;
@@ -38,7 +39,7 @@ export function inspSheet(ctx, note) {
                 : 'Даёт мастер за хорошую игру. Можно бросить с преимуществом одну атаку, проверку или спасбросок: включите «С вдохновением» здесь, потом бросайте.');
             const out = el('p', 'gr-todo');
             if (!n) {
-                const give = btn('go', () => {
+                const give = deedBtn('Мастер дал вдохновение', () => {
                     const r = ctx.play({ t: 'insp.set', n: 1 });
                     if (r.no) {
                         out.textContent = r.no.n;
@@ -47,7 +48,6 @@ export function inspSheet(ctx, note) {
                     ctx.redraw();
                     inspSheet(ctx, 'Вдохновение есть.');
                 });
-                give.textContent = 'Мастер дал вдохновение';
                 box.append(give, out);
                 return;
             }
@@ -76,7 +76,7 @@ export function inspSheet(ctx, note) {
                 rows.append(t);
                 box.append(rows);
             }
-            const take = btn('go go-2', () => {
+            const take = softBtn('Убрать вдохновение', () => {
                 const r = ctx.play({ t: 'insp.set', n: 0 });
                 if (r.no) {
                     out.textContent = r.no.n;
@@ -86,7 +86,6 @@ export function inspSheet(ctx, note) {
                 ctx.redraw();
                 inspSheet(ctx);
             });
-            take.textContent = 'Убрать вдохновение';
             box.append(take, out);
         },
     });

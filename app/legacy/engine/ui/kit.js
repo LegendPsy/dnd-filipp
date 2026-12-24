@@ -7,6 +7,8 @@ import { costSign } from './tile.js';
 import { condMark } from './marks.js';
 import { modeSwitch } from './modes.js';
 import { CONDITIONS } from '../format/dict.js';
+import { infoEl } from './buttons.js';
+export { deedBtn, goldBtn, softBtn, foldBtn, riskBtn, addBtn, closeBtn, moreBtn, editBtn, linkBtn, infoEl } from './buttons.js';
 export function stepBtn(d, onTap, o = {}) {
     const b = btn('k-step', onTap);
     b.textContent = (d < 0 ? '−' : '+') + (Math.abs(d) > 1 || o.num ? Math.abs(d) : '');
@@ -109,36 +111,17 @@ export function condTile(id, onTap, o = {}) {
     for (const k of (['on', 'held', 'changed', 'no']))
         t.classList.toggle('is-' + k, !!o[k]);
     t.append(el('b', 'cond-tile-n', n));
-    if (o.warn) {
-        const w = el('span', `cond-tile-w${o.no ? ' is-no' : ''}`, '!');
-        w.setAttribute('role', 'button');
-        w.setAttribute('aria-label', o.no ? `Не включится: ${n}` : `Что учесть: ${n}`);
-        w.dataset.small = 'знак на плитке, своя зона нажатия 44 точки';
-        t.append(w);
-        return t;
+    const i = infoEl({ must: o.warn, cls: 'cond-tile-i' + (o.no ? ' is-no' : '') });
+    if (o.warn)
+        i.setAttribute('aria-label', o.no ? `Не включится: ${n}` : `Что учесть: ${n}`);
+    else {
+        condMark(i).classList.add('mk-desc');
+        i.dataset.tip = id;
+        i.setAttribute('aria-label', `Правило: ${n}`);
     }
-    const i = condMark(el('span', 'mk-desc cond-tile-i', 'i'));
-    i.dataset.tip = id;
-    i.setAttribute('role', 'button');
-    i.setAttribute('aria-label', `Правило: ${n}`);
-    i.dataset.small = 'значок правила на плитке, своя зона нажатия 44 точки';
+    i.dataset.small = 'знак на плитке, своя зона нажатия 44 точки';
     t.append(i);
     return t;
-}
-export function deedBtn(label, onTap, cls = '') {
-    const b = btn('go' + (cls ? ' ' + cls : ''), onTap);
-    b.textContent = label;
-    return b;
-}
-export function softBtn(label, onTap, cls = '') {
-    const b = btn('go go-soft' + (cls ? ' ' + cls : ''), onTap);
-    b.textContent = label;
-    return b;
-}
-export function riskBtn(label, onTap, cls = '') {
-    const b = btn('go go-soft bg-drop' + (cls ? ' ' + cls : ''), onTap);
-    b.textContent = label;
-    return b;
 }
 export function coinEl(k, name, n) {
     const c = el('span', 'bg-cn bg-cn-' + k);

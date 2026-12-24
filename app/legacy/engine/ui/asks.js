@@ -109,7 +109,7 @@ export function numAsk(ctx, out, no, go) {
         row.append(b);
     }
     const fast = el('div', 'cq-acts');
-    const jump = (n, to) => { const b = btn('ft-chip', () => { v = to; draw(); }); b.textContent = n; fast.append(b); };
+    const jump = (n, to) => { const b = softBtn(n, () => { v = to; draw(); }); fast.append(b); };
     if (lack >= lo)
         jump(`Мне не хватает: ${num(lack)}`, lack);
     jump(`Всё: ${num(hi)}`, hi);

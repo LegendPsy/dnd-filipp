@@ -10,6 +10,7 @@ import { mountCreate } from './create/make.js';
 import { mountSheet } from './sheet.js';
 import { DRAFT_KEY } from './home.js';
 import { el, btn } from './tabs/parts.js';
+import { goldBtn, softBtn } from './buttons.js';
 const envOf = (onChange) => ({ kv: localStorage, tab: sessionStorage, cloud: makeCloud(), onChange });
 export function openMake(root) {
     let saved = null;
@@ -71,10 +72,8 @@ export async function openSheet(root, id) {
         const box = el('div', 'sheet ask');
         const card = el('div', 'ask-card');
         card.append(el('h1', 'ask-q', ((_a = s.journal.hero.who) === null || _a === void 0 ? void 0 : _a.name) || 'Герой'), el('p', 'ask-s', 'Вы сейчас играете на сессии или просто смотрите лист? Когда смотрите, нажатия не сохраняются.'));
-        const play = btn('ask-go', () => { s.choose('play'); show(); });
-        play.textContent = 'Играю на сессии';
-        const look = btn('ask-look', () => { s.choose('view'); show(); });
-        look.textContent = 'Просто посмотреть';
+        const play = goldBtn('Играю на сессии', () => { s.choose('play'); show(); }, 'ask-go');
+        const look = softBtn('Просто посмотреть', () => { s.choose('view'); show(); }, 'ask-look');
         card.append(play, look);
         box.append(card);
         root.append(box);

@@ -4,7 +4,7 @@ import { ABILITY_NAMES, CONDITIONS, DAMAGE } from '../../format/dict.js';
 import { conditionTexts } from '../../../texts/ru/features/conditions.js';
 import { signed, plural } from '../words.js';
 import { el, btn, say, sayMarked, vals, rollSheet } from './parts.js';
-import { condTile } from '../kit.js';
+import { condTile, deedBtn, softBtn } from '../kit.js';
 import { resFix } from '../fix.js';
 import { dmgMark, condMark } from '../marks.js';
 import { walkHero } from '../../format/hero.js';
@@ -291,11 +291,9 @@ function exhRow(d, now, draw) {
     row.append(nm, el('span', '', n ? `${n === now ? 'Сейчас' : 'Будет'}: ${list}.` : `Ступеней ${list}.`));
     const set = (v) => { d.exh = Math.max(0, Math.min(6, v)); draw(); };
     const pm = el('div', 'cond-exh-pm');
-    const minus = btn('ft-chip', () => set(n - 1));
-    minus.textContent = 'Снять ступень';
+    const minus = softBtn('Снять ступень', () => set(n - 1));
     minus.disabled = n <= 0;
-    const plus = btn('ft-chip ft-chip-go', () => set(n + 1));
-    plus.textContent = n === 5 ? 'Шестая ступень: смерть' : 'Ещё ступень';
+    const plus = softBtn(n === 5 ? 'Шестая ступень: смерть' : 'Ещё ступень', () => set(n + 1), 'cond-exh-up');
     plus.disabled = n >= 6;
     pm.append(minus, plus);
     row.append(pm);
@@ -333,8 +331,7 @@ export function condSheet(ctx) {
             const stick = el('div', 'ft-sticky cond-foot');
             const sum = el('p', 'cond-sum');
             const out = el('p', 'ft-note');
-            const go = btn('go cond-apply', () => applyDraft());
-            go.textContent = 'Применить';
+            const go = deedBtn('Применить', () => applyDraft(), 'cond-apply');
             stick.append(sum, go, out);
             const draw = () => {
                 var _a, _b;
@@ -349,7 +346,7 @@ export function condSheet(ctx) {
                     const t = condTile(id, (e) => {
                         if (onName(e))
                             return;
-                        if (n && (held || (e.target instanceof Element && e.target.closest('.cond-tile-w')))) {
+                        if (n && (held || (e.target instanceof Element && e.target.closest('.i-b.is-must')))) {
                             why(id, n);
                             return;
                         }
@@ -365,8 +362,8 @@ export function condSheet(ctx) {
                 }
                 const ln = d.last && chk.notes[d.last];
                 hint.classList.toggle('is-no', !!(ln && ln.no && d.on.has(d.last)));
-                hint.textContent = !d.last ? 'Нажмите плитку, чтобы отметить. «i» — правило целиком, «!» — что важно знать.'
-                    : ln && d.on.has(d.last) ? `${CONDITIONS[d.last]}: ${ln.lines[0].t}${ln.lines.length > 1 ? ' Ещё — под «!».' : ''}`
+                hint.textContent = !d.last ? 'Нажмите плитку, чтобы отметить. «i»: правило целиком, золотой «i»: что учесть.'
+                    : ln && d.on.has(d.last) ? `${CONDITIONS[d.last]}: ${ln.lines[0].t}${ln.lines.length > 1 ? ' Ещё под золотым «i».' : ''}`
                         : `${CONDITIONS[d.last]}: ${((_b = conditionTexts[d.last]) === null || _b === void 0 ? void 0 : _b.s) || ''}`;
                 exh.replaceChildren(exhRow(d, nowExh, draw));
                 const add = ids.filter((id) => d.on.has(id) && !now.has(id) && !chk.skip.has(id)).map((id) => CONDITIONS[id]);

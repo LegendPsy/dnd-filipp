@@ -28,6 +28,7 @@ import { lineIcon } from './icons.js';
 import { span, SPAN_WORDS } from './words.js';
 import { settle } from './picks.js';
 import { partHead } from './heads.js';
+import { markPlace } from './place.js';
 
 /**
  * @typedef {{key: string, grp: 'hold'|'good'|'them'|'bad', n: string, ic: string, ref?: string, gist: string, left: string,
@@ -242,7 +243,7 @@ export function nowSheet(ctx, note) {
             if (!mine.length) continue;
             const sec = el('section', 'nw-group');
             sec.dataset.grp = k;
-            const tiles = el('div', 'nw-tiles ft-new is-roomy');
+            const tiles = markPlace(el('div', 'nw-tiles ft-new is-roomy'), 'now.list');
             for (const it of mine) {
               const b = tileEl({ kind: 'sign', id: it.key, n: it.n, lvl: 0, cost: '', gist: it.gist, more: [it.left], res: null, spent: false, conc: !!it.conc, sign: it.conc ? '' : it.ic },
                 () => pick(it.key), { cls: 'nw-tile' });

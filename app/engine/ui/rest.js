@@ -22,6 +22,7 @@ import { timeBlock } from './fix.js';
 import { tileEl } from './tile.js';
 import { partHead } from './heads.js';
 import { stepRow } from './fields.js';
+import { markPlace } from './place.js';
 
 /** Виды отдыха. */
 const RESTS = [
@@ -105,7 +106,7 @@ export function restSheet(ctx, note) {
     title: 'Отдых', body: (/** @type {HTMLElement} */ box) => {
       const root = el('div', 'nw rs');
       root.dataset.stay = '';
-      const tiles = el('div', 'nw-tiles ft-new is-roomy');
+      const tiles = markPlace(el('div', 'nw-tiles ft-new is-roomy'), 'rest.kinds');
       const panes = el('div', 'nw-panes');
       /** @type {Array<{kind: string, tile: HTMLElement, pane: HTMLElement}>} */
       const all = [];

@@ -6,6 +6,7 @@ import { num } from '../words.js';
 import { pickList, tray, settle } from '../picks.js';
 import { nameOf, recOf, itemSheet, SLOT_WORDS } from './bag.js';
 import { PLACES, at, placeSheet, readyGroups, readySheet, battleList, wornOf, wearable, wearSheet, gives, attuneLimit, attuneSheet, slotEl, fitSlot } from './gear.js';
+import { editBtn } from '../kit.js';
 const VIEW = { hero: '', top: 0 };
 const SHOWN = 4;
 export function mountGear2(pane, ctx) {
@@ -43,8 +44,8 @@ function block(key, title, side) {
     return sec;
 }
 function more(words, onTap) {
-    const b = btn('b2-edit', onTap);
-    b.append(el('span', '', words), el('span', 'b2-edit-go', '›'));
+    const b = editBtn(onTap, 'b2-edit');
+    b.textContent = words;
     return b;
 }
 function thing(ctx, it, n) {
@@ -122,14 +123,15 @@ function attuneBlock(ctx) {
     const { max } = attuneLimit(ctx);
     const seats = wait.slice(0, Math.max(0, max - on.length));
     const rest = wait.length - seats.length;
-    const side = btn('b2-edit g2-full', () => attuneSheet(ctx));
+    const side = editBtn(() => attuneSheet(ctx), 'b2-edit g2-full');
+    side.textContent = '';
     side.setAttribute('aria-label', `Настройка: занято ${on.length} из ${max}${wait.length ? `, ждут ${wait.length}` : ''}`);
     const pips = el('span', 'm2-well g2-pips');
     for (let i = 0; i < max; i++)
         pips.append(attSign(i < on.length));
     if (rest)
         side.append(el('span', 'g2-more', `${seats.length ? 'ждут ещё' : 'ждут'} ${num(rest)}`));
-    side.append(pips, el('span', 'b2-edit-go', '›'));
+    side.append(pips);
     const sec = block('attune', 'Настройка', side);
     const row = el('div', 'g2-seats');
     row.dataset.place = 'gear.attune';

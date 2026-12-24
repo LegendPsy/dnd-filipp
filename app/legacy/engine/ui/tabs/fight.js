@@ -28,7 +28,7 @@ import { dressFacts } from '../cards.js';
 import { tipRow } from '../tips.js';
 import { nowSheet } from '../now.js';
 import { prepSheet } from '../prep.js';
-import { footRow, onMeBtn, condBtn, allBtn } from '../foot.js';
+import { footRow, onMeBtn, condBtn, allBtn, footBtn } from '../foot.js';
 import { descLink, descOf, actRef, nameNode, onName, srcLinks, srcRef, hasDesc, originBox, actOrigin } from '../desc.js';
 import { acSheet } from './ac.js';
 import { icon, lineIcon } from '../icons.js';
@@ -41,7 +41,7 @@ import { tierOf, inspReroll } from '../../core/derive.js';
 import { raceGlyph } from '../race-signs.js';
 import { classGlyph } from '../class-signs.js';
 import { actsOf } from '../drawer.js';
-import { startBtn, actTile, signTile } from '../kit.js';
+import { startBtn, actTile, signTile, deedBtn, softBtn } from '../kit.js';
 import { placeAsk } from '../cards.js';
 import { shortStock } from '../../../texts/ru/short-names.js';
 import { fightPlaces, fightAttacks, fightMore, fightSpell, actWays, attackCost, heldWeapon, grantOk } from '../../core/places.js';
@@ -255,8 +255,8 @@ function pickSheet(ctx, k, note, want, fav = false) {
                 const row = el('div', 'ft-pick-acts');
                 const use = useBtn(() => { ctx.drawer.hide(); x.make().click(); }, { label: 'Открыть карточку' });
                 const keep = isOn
-                    ? btn('go go-2', () => { ctx.drawer.back(); remove(x.key); })
-                    : btn('go go-2', () => { ctx.drawer.back(); pickSheet(ctx, k, undefined, x.key, true); });
+                    ? softBtn('', () => { ctx.drawer.back(); remove(x.key); })
+                    : softBtn('', () => { ctx.drawer.back(); pickSheet(ctx, k, undefined, x.key, true); });
                 keep.textContent = isOn ? 'Убрать с «Боя»' : 'Сделать избранным';
                 row.append(use, keep);
                 box.append(row);
@@ -270,8 +270,7 @@ function pickSheet(ctx, k, note, want, fav = false) {
             if (wantIt && fav) {
                 const ask = el('div', 'ft-pick-ask');
                 ask.append(el('span', '', `Нажмите на плитку в поле: её место займёт «${wantIt.n}».`));
-                const no = btn('go go-2', () => pickSheet(ctx, k));
-                no.textContent = 'Отмена';
+                const no = softBtn('Отмена', () => pickSheet(ctx, k));
                 ask.append(no);
                 box.append(ask);
             }
@@ -337,8 +336,7 @@ function pickSheet(ctx, k, note, want, fav = false) {
             }
             scroll.append(wrap(list));
             if (fld.mine) {
-                const reset = btn('go go-2', () => save(undefined));
-                reset.textContent = 'Само: заполнять по порядку';
+                const reset = softBtn('Само: заполнять по порядку', () => save(undefined));
                 scroll.append(reset);
             }
             box.append(scroll);
@@ -759,8 +757,8 @@ function turnSheet(ctx, note, after) {
                 box.append(el('h3', 'ft-h3', 'В начале хода можно'));
                 offerTiles(ctx, box, after);
             }
-            const go = (label, cmds, after, cls = 'go') => {
-                const b = btn(cls, () => {
+            const go = (label, cmds, after, make = deedBtn) => {
+                box.append(make(label, () => {
                     let last = null;
                     for (const c of cmds) {
                         const r = ctx.play(c);
@@ -774,9 +772,7 @@ function turnSheet(ctx, note, after) {
                     ctx.redraw();
                     const start = cmds.some((c) => c.t === 'turn.start') ? offers(ctx.hero, { t: 'turn-start' }, ctx.rules).list.filter((o) => !o.auto) : [];
                     turnSheet(ctx, after ? after(last) : '', start.length ? start : undefined);
-                });
-                b.textContent = label;
-                box.append(b);
+                }));
             };
             if (!ts) {
                 box.append(startBtn(() => toggleFight(ctx)));
@@ -798,11 +794,11 @@ function turnSheet(ctx, note, after) {
                 go('Мой ход', [{ t: 'turn.start' }], (r) => { var _a; return surgeWords(ctx, (_a = r === null || r === void 0 ? void 0 : r.out) === null || _a === void 0 ? void 0 : _a.surge); });
                 if (!secondWhy(ctx)) {
                     say(box, `Воровские рефлексы: в первом раунде у вас ещё один ход${ts.init !== undefined ? `, на инициативе ${ts.init - 10}` : ', на инициативе − 10'}. Когда до него дойдёт очередь, нажмите «Второй ход».`);
-                    go('Второй ход', [{ t: 'turn.start', second: true }], undefined, 'go go-2');
+                    go('Второй ход', [{ t: 'turn.start', second: true }], undefined, softBtn);
                 }
             }
             if (ts.init === undefined)
-                go('Бросить инициативу', [{ t: 'roll.init', ...(ctx.adv ? { adv: ctx.adv } : {}) }], () => initLine(ctx), 'go go-2');
+                go('Бросить инициативу', [{ t: 'roll.init', ...(ctx.adv ? { adv: ctx.adv } : {}) }], () => initLine(ctx), softBtn);
             box.append(el('p', 'drawer-foot', 'Бой закончился — ещё раз нажмите «Бой» внизу.'));
         },
     });
@@ -878,7 +874,7 @@ function undoSheet(ctx) {
                 return;
             }
             say(box, `Вернуть: ${stepName(ctx, ctx.lastCmd)}. Лист станет таким, каким был до этого шага. Что выпало на кубиках, не отменяется: кубик честный.`);
-            const b = btn('go', () => {
+            const b = deedBtn('Отменить', () => {
                 const r = ctx.play({ t: 'undo' });
                 ctx.redraw();
                 if (r.no) {
@@ -887,7 +883,6 @@ function undoSheet(ctx) {
                 }
                 undoSheet(ctx);
             });
-            b.textContent = 'Отменить';
             const out = el('p', 'drawer-foot');
             box.append(b, out);
         },
@@ -1006,7 +1001,7 @@ function foeSheet(ctx, id, note, fresh) {
                         const to = el('div', 'ft-moves');
                         const others = (((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.foes) || []).filter((x) => !x.down && x.id !== f.id);
                         for (const o of [...others, { id: 'new', n: 'новая цель' }]) {
-                            const b = btn('ft-chip', () => {
+                            const b = softBtn(`на ${o.n}`, () => {
                                 var _a, _b, _c, _d;
                                 const r = ctx.play({ t: 'mark.move', id: m.a.id, foe: o.id });
                                 if (r.no) {
@@ -1018,7 +1013,6 @@ function foeSheet(ctx, id, note, fresh) {
                                     ctx.ui.foe = nf;
                                 again(`«${m.n}» перенесено.`);
                             });
-                            b.textContent = `на ${o.n}`;
                             to.append(b);
                         }
                         box.append(to);
@@ -1031,17 +1025,16 @@ function foeSheet(ctx, id, note, fresh) {
             inp.value = f.n;
             inp.maxLength = 40;
             inp.enterKeyHint = 'done';
-            const save = btn('ft-chip', () => {
+            const save = softBtn('Назвать', () => {
                 const v = inp.value.trim();
                 if (!v || v === f.n)
                     return;
                 const r = ctx.play({ t: 'foe.name', foe: f.id, n: v });
                 again(r.no ? r.no.n : 'Имя записано.');
             });
-            save.textContent = 'Назвать';
             name.append(inp, save);
             box.append(name);
-            const down = btn('go', () => {
+            const down = deedBtn('', () => {
                 var _a, _b, _c;
                 const r = ctx.play({ t: 'foe.down', foe: f.id, ...(f.down ? { up: true } : {}) });
                 if (r.no) {
@@ -1053,7 +1046,7 @@ function foeSheet(ctx, id, note, fresh) {
             });
             down.textContent = f.down ? 'Снова на ногах' : 'У цели 0 хитов';
             box.append(down);
-            const off = btn('go go-2', () => {
+            const off = softBtn('Ушла из боя', () => {
                 const r = ctx.play({ t: 'foe.off', foe: f.id });
                 if (r.no) {
                     again(r.no.n);
@@ -1062,7 +1055,6 @@ function foeSheet(ctx, id, note, fresh) {
                 ctx.redraw();
                 ctx.drawer.hide();
             });
-            off.textContent = 'Ушла из боя';
             box.append(off);
         },
     });
@@ -1295,11 +1287,11 @@ export function notice(from, o) {
         const inner = el('div', 'app-notice-in');
         inner.append(el('b', 'app-notice-q', s.title), s.body);
         if (s.yes) {
-            const yes = btn('go', () => card.run(s.onYes || (() => { })));
+            const yes = deedBtn('', () => card.run(s.onYes || (() => { })));
             yes.textContent = s.yes;
             inner.append(yes);
         }
-        const no = btn('go go-2', () => card.close(s.onNo));
+        const no = softBtn('', () => card.close(s.onNo));
         no.textContent = s.no || 'Отмена';
         inner.append(no);
         card.replaceChildren(inner);
@@ -1342,15 +1334,12 @@ export function zoneRow(ctx, rec, again) {
     };
     const row = el('div', 'ft-types');
     if (rec.save) {
-        const fail = btn('ft-chip ft-chip-go', () => hit('fail'));
-        fail.textContent = 'Провалил спасбросок';
-        const ok = btn('ft-chip', () => hit('ok'));
-        ok.textContent = 'Спасся';
+        const fail = softBtn('Провалил спасбросок', () => hit('fail'));
+        const ok = softBtn('Спасся', () => hit('ok'));
         row.append(fail, ok);
     }
     else {
-        const b = btn('ft-chip ft-chip-go', () => hit());
-        b.textContent = 'Урон';
+        const b = deedBtn('Урон', () => hit());
         row.append(b);
     }
     z.append(row);
@@ -1550,26 +1539,22 @@ function onMeDetail(ctx, r, back) {
             const row = el('div', 'ft-types ft-onme-go');
             if (g && g.dice)
                 for (const d of g.dice) {
-                    const b = btn('ft-chip', () => send({ gift: r.id, die: d }));
-                    b.textContent = `${g.sign === -1 ? '−' : ''}к${d}`;
+                    const b = softBtn(`${g.sign === -1 ? '−' : ''}к${d}`, () => send({ gift: r.id, die: d }));
                     row.append(b);
                 }
             else if (g && g.nums)
                 for (const v of g.nums) {
-                    const b = btn('ft-chip', () => send({ gift: r.id, num: v }));
-                    b.textContent = `${g.sign === -1 ? '−' : '+'}${v}`;
+                    const b = softBtn(`${g.sign === -1 ? '−' : '+'}${v}`, () => send({ gift: r.id, num: v }));
                     row.append(b);
                 }
             const go = g ? g.go : (_b = sp.on) === null || _b === void 0 ? void 0 : _b.go;
             if (go === 'cure') {
-                const b = btn('go', () => nowSheet(ctx, sp.on.note));
-                b.textContent = 'Открыть «Действует»';
+                const b = deedBtn('Открыть «Действует»', () => nowSheet(ctx, sp.on.note));
                 wrap.append(out, b);
             }
             else if (go) {
                 const temp = go === 'temp';
-                const b = btn('go', () => hpSheet(ctx, temp ? 'temp' : 'heal', { note: `${r.n}: ${g ? g.note : sp.on.note}` }));
-                b.textContent = temp ? 'Вписать временные хиты' : 'Вписать лечение';
+                const b = deedBtn(temp ? 'Вписать временные хиты' : 'Вписать лечение', () => hpSheet(ctx, temp ? 'temp' : 'heal', { note: `${r.n}: ${g ? g.note : sp.on.note}` }));
                 wrap.append(out, b);
             }
             else {
@@ -1577,8 +1562,7 @@ function onMeDetail(ctx, r, back) {
                     wrap.append(byLab, el('span', 'tk-field-n', g.dice ? 'Какая кость?' : 'Какое число?'), row, out);
                 }
                 else {
-                    const b = btn('go', () => send(g ? { gift: r.id } : { spell: r.id }));
-                    b.textContent = 'Наложено на меня';
+                    const b = deedBtn('Наложено на меня', () => send(g ? { gift: r.id } : { spell: r.id }));
                     wrap.append(byLab, out, b);
                 }
             }
@@ -1903,8 +1887,7 @@ function hurtPart(ctx, box, done) {
         }
     };
     tipRow(ctx, box, ['res', 'temp', 'conc', 'zero']);
-    const go = btn('go', () => send());
-    go.textContent = 'Записать урон';
+    const go = deedBtn('Записать урон', () => send());
     const stick = el('div', 'ft-sticky');
     stick.append(go, out);
     box.append(stick);
@@ -1923,7 +1906,7 @@ function numPart(ctx, box, mode) {
     const free = el('div', 'hp-free');
     free.append(hpArt(mode));
     box.append(free);
-    const go = btn('go', () => {
+    const go = deedBtn(mode === 'heal' ? 'Вылечить' : 'Получить временные хиты', () => {
         var _a;
         const n = Number(inp.value);
         if (!Number.isInteger(n) || n <= 0) {
@@ -1939,7 +1922,6 @@ function numPart(ctx, box, mode) {
         ctx.redraw();
         hpSheet(ctx, mode, { note: mode === 'heal' ? `Вылечено ${(_a = r.out.healed) !== null && _a !== void 0 ? _a : n}. Хиты: ${ctx.sheet.hp.cur} из ${ctx.sheet.hp.max}.` : `Временные хиты: ${ctx.sheet.hp.temp}.` });
     });
-    go.textContent = mode === 'heal' ? 'Вылечить' : 'Получить временные хиты';
     const stick = el('div', 'ft-sticky hp-foot');
     stick.append(go, out);
     box.append(stick);
@@ -1997,7 +1979,7 @@ function deathPart(ctx, box) {
     box.append(deathPips(d));
     say(box, 'В начале своего хода бросьте спасбросок от смерти: 10 и больше — успех, меньше — провал. Три успеха — вы стабильны, три провала — смерть. 20 на кубике — встаёте с 1 хитом, 1 — два провала. Урон при 0 хитов — провал, критический — два.');
     const out = el('p', 'ft-note');
-    const roll = btn('go', () => {
+    const roll = deedBtn('Спасбросок от смерти', () => {
         const shown = (r) => {
             ctx.redraw();
             const e = (r.events || []).find((x) => x.t === 'roll');
@@ -2011,8 +1993,7 @@ function deathPart(ctx, box) {
         }
         shown(r);
     });
-    roll.textContent = 'Спасбросок от смерти';
-    const stab = btn('go go-2', () => {
+    const stab = softBtn('Меня стабилизировали', () => {
         const r = ctx.play({ t: 'death.stable' });
         if (r.no) {
             out.textContent = r.no.n;
@@ -2021,13 +2002,12 @@ function deathPart(ctx, box) {
         ctx.redraw();
         hpSheet(ctx, 'death', { note: 'Вы стабильны: спасброски больше не нужны. Через 1к4 часа очнётесь с 1 хитом, если раньше не вылечат.' });
     });
-    stab.textContent = 'Меня стабилизировали';
     box.append(roll, stab);
     if (d.dead) {
         const { lab, inp } = numField('Хитов после возвращения');
         inp.min = '1';
         inp.value = '1';
-        const up = btn('go go-2', () => {
+        const up = softBtn('Меня воскресил мастер', () => {
             const n = Math.max(1, Math.floor(Number(inp.value) || 1));
             const r = ctx.play({ t: 'death.revive', n });
             if (r.no) {
@@ -2037,7 +2017,6 @@ function deathPart(ctx, box) {
             ctx.redraw();
             hpSheet(ctx, 'hurt', { note: `Мастер вернул вас: ${ctx.sheet.hp.cur} хит. Спасброски от смерти сброшены.` });
         });
-        up.textContent = 'Меня воскресил мастер';
         box.append(lab, up);
     }
     box.append(out);
@@ -2092,12 +2071,11 @@ function offersBlock(ctx, box, o, done, bare) {
             t.append(el('span', 'ft-no', x.no.n));
         card.append(t);
         if (x.can && !x.auto && ((_b = x.cmd) === null || _b === void 0 ? void 0 : _b.t)) {
-            const b = btn('ft-chip ft-chip-go', () => {
+            const b = deedBtn(((_c = x.slots) === null || _c === void 0 ? void 0 : _c.length) ? `Ячейкой ${roman(x.cmd.slot)}` : 'Сделать', () => {
                 const r = ctx.play(x.cmd);
                 ctx.redraw();
                 done(r.no ? r.no.n : `${x.n}: готово.${rollsLine(ctx, r)}`);
             });
-            b.textContent = ((_c = x.slots) === null || _c === void 0 ? void 0 : _c.length) ? `Ячейкой ${roman(x.cmd.slot)}` : 'Сделать';
             card.append(b);
         }
         sec.append(card);
@@ -2171,14 +2149,13 @@ export function askNeed(ctx, out, no, cmd, retry) {
     const pop = !!out.isConnected && !!out.closest('.drawer-layer, .side-layer, .app-notice');
     let card = null;
     for (const v of no.need.from || []) {
-        const b = btn('ft-chip', () => {
+        const b = softBtn((_f = (_e = no.need.words) === null || _e === void 0 ? void 0 : _e[v]) !== null && _f !== void 0 ? _f : needWord(ctx, f, v), () => {
             const c = withField(cmd, f, v);
             if (card)
                 card.run(() => retry(c));
             else
                 retry(c);
         });
-        b.textContent = (_f = (_e = no.need.words) === null || _e === void 0 ? void 0 : _e[v]) !== null && _f !== void 0 ? _f : needWord(ctx, f, v);
         wrap.append(b);
     }
     if (pop) {
@@ -2361,8 +2338,7 @@ export function noLine(ctx, out, no, again) {
 }
 export function fixLine(out, say, label, fn) {
     const box = el('span', 'fix');
-    const b = btn('ft-chip ft-chip-go fix-go', fn);
-    b.append(el('span', 'fix-t', label), el('span', 'fix-to'));
+    const b = softBtn(label, fn, 'fix-go');
     box.append(el('span', 'fix-say', say), b);
     out.replaceChildren(box);
     requestAnimationFrame(() => { if (box.isConnected)
@@ -2445,7 +2421,7 @@ function twfNext(ctx, flow, a) {
         return;
     flow.append(el('p', 'drawer-foot', 'Бонусным действием можно ударить лёгким оружием во второй руке: вблизи или метнуть.'));
     for (const off of list) {
-        const b = btn('go go-2', () => atkSheet(ctx, off, { off: true }));
+        const b = softBtn('', () => atkSheet(ctx, off, { off: true }));
         b.dataset.twf = off.uid;
         b.textContent = `Второй рукой: ${off.n}`;
         flow.append(b);
@@ -2720,8 +2696,7 @@ function hitResult(ctx, flow, a, base, roll, afterMiss) {
         flow.append(res);
     if (roll === null || roll === void 0 ? void 0 : roll.crit) {
         flow.append(el('p', 'ft-note', win ? 'Кости урона бросаются дважды.' : '20 на кубике: критическое попадание. Кости урона бросаются дважды.'));
-        const c = btn('go', () => dmgStep(ctx, flow, a, base, true, true));
-        c.textContent = 'Бросить урон крита';
+        const c = deedBtn('Бросить урон крита', () => dmgStep(ctx, flow, a, base, true, true));
         flow.append(c);
         reveal(flow);
         (_b = ctx.trayAsk) === null || _b === void 0 ? void 0 : _b.call(ctx, [{ n: 'Бросить урон крита', main: true, go: () => c.click() }]);
@@ -2747,11 +2722,10 @@ function hitResult(ctx, flow, a, base, roll, afterMiss) {
     }
     const row = el('div', 'ft-two');
     if (!(roll === null || roll === void 0 ? void 0 : roll.fumble)) {
-        const hit = btn('go', () => dmgStep(ctx, flow, a, base, false, true));
-        hit.textContent = 'Попал';
+        const hit = deedBtn('Попал', () => dmgStep(ctx, flow, a, base, false, true));
         row.append(hit);
     }
-    const miss = btn('go go-2', () => {
+    const miss = softBtn('Мимо', () => {
         var _a, _b, _c;
         const foe = pickedFoe(ctx);
         const missOffers = offers(ctx.hero, { t: 'miss', with: base.with, ...(roll ? { roll: roll.id } : {}), ...(foe ? { foe } : {}) }, ctx.rules);
@@ -2810,11 +2784,10 @@ function hitResult(ctx, flow, a, base, roll, afterMiss) {
             twfNext(ctx, flow, a);
         useTail(ctx, flow, !auto.length && !again.length);
     });
-    miss.textContent = 'Мимо';
     row.append(miss);
     flow.append(row);
     reveal(flow);
-    const hitB = (row.querySelector('.go:not(.go-2)'));
+    const hitB = (row.querySelector('.go:not(.go-soft)'));
     if (hitB && !preHere)
         (_d = ctx.trayAsk) === null || _d === void 0 ? void 0 : _d.call(ctx, [{ n: 'Попал', main: true, go: () => hitB.click() }, { n: 'Мимо', go: () => miss.click() }]);
 }
@@ -2847,7 +2820,7 @@ function dmgStep(ctx, flow, a, base0, crit, quick) {
     if (a.savage)
         flow.append(toggleCard('Дикий атакующий', 'Перебросить кости урона оружия и взять лучшее. Раз в ход', false, (on) => { savage = on; }));
     const out = el('div', 'ft-note');
-    const go = btn('go', () => {
+    const go = deedBtn(crit ? 'Бросить урон крита' : 'Бросить урон', () => {
         const add = o.list.filter((x) => chosen.has(x.id)).map((x) => x.cmd);
         const cmd = { t: 'attack', ...base, mode: crit ? 'crit' : 'dmg', ...(foe ? { foe } : {}), ...(add.length ? { add } : {}), ...(savage ? { savage: true } : {}) };
         const shown = (r) => {
@@ -2882,7 +2855,6 @@ function dmgStep(ctx, flow, a, base0, crit, quick) {
         };
         send(cmd);
     });
-    go.textContent = crit ? 'Бросить урон крита' : 'Бросить урон';
     flow.append(go, out);
     reveal(flow);
     const flat = !/d/.test(String((_a = a.dmg) !== null && _a !== void 0 ? _a : 'd'));
@@ -2938,7 +2910,7 @@ function leapAsk(ctx, flow, a, base) {
     const box = el('div', 'ft-leap');
     const out = el('div', 'ft-note');
     const next = { with: base.with, ...(base.slot ? { slot: base.slot } : {}), leap: true };
-    const go = btn('cond-b sg-go', () => {
+    const go = deedBtn('Бросить атаку по новой цели', () => {
         var _a;
         const was = [...flow.childNodes];
         const r = ctx.play({ t: 'attack', with: next.with, ...(next.slot ? { slot: next.slot } : {}), ray: true, ...(ctx.adv ? { adv: ctx.adv } : {}) }, (r2) => {
@@ -2960,7 +2932,6 @@ function leapAsk(ctx, flow, a, base) {
             flow.dataset.surge = '1';
         hitResult(ctx, flow, a, next, logOf(ctx, (_a = r.out.attack) === null || _a === void 0 ? void 0 : _a.roll));
     });
-    go.textContent = 'Бросить атаку по новой цели';
     box.append(el('p', 'ft-note', 'На двух к8 одно число: снаряд перескакивает на другое существо в 30 футах от цели. Мастер назовёт кого.'), go, out);
     return box;
 }
@@ -3154,7 +3125,7 @@ function raysStep(ctx, flow, base, n, rolls, surge, was, blow) {
             const fl = foeLine(ctx);
             if (fl)
                 flow.append(el('p', 'drawer-foot', fl));
-            const go = btn('go', () => {
+            const go = deedBtn(`Бросить луч ${list.length + 1} из ${n}`, () => {
                 var _a;
                 const foe = pickedFoe(ctx);
                 const k = list.length;
@@ -3184,7 +3155,6 @@ function raysStep(ctx, flow, base, n, rolls, surge, was, blow) {
                 more(roll, foe);
                 draw();
             });
-            go.textContent = `Бросить луч ${list.length + 1} из ${n}`;
             flow.append(go);
         }
         flow.append(goBox, out);
@@ -3204,29 +3174,24 @@ function raysStep(ctx, flow, base, n, rolls, surge, was, blow) {
         if (list.length < n)
             return;
         const row = el('div', 'ft-two');
-        const add = (cls, text, f) => {
-            const b = btn(cls, f);
-            b.textContent = text;
-            row.append(b);
-        };
         const open = list.map((_, i) => i).filter((i) => !auto(i) && !said.has(i));
         goBox.append(row);
         if (open.length) {
             const rest = open.length < n;
             if (open.length > 1 || !rest) {
-                add('go', rest ? 'Остальные попали' : 'Попали все', () => { for (const i of open)
-                    said.set(i, true); draw(); });
-                add('go go-2', rest ? 'Остальные мимо' : 'Все мимо', () => {
+                row.append(deedBtn(rest ? 'Остальные попали' : 'Попали все', () => { for (const i of open)
+                    said.set(i, true); draw(); }));
+                row.append(softBtn(rest ? 'Остальные мимо' : 'Все мимо', () => {
                     for (const i of open)
                         said.set(i, false);
                     if (list.some((_, i) => isHit(i)))
                         draw();
                     else
                         noHits();
-                });
+                }));
             }
             else
-                add('go is-wait', `Ответьте про ${blow ? 'атаку' : 'луч'} ${open[0] + 1}`, () => { });
+                row.append(deedBtn(`Ответьте про ${blow ? 'атаку' : 'луч'} ${open[0] + 1}`, () => { }, 'is-wait'));
             const w = row.querySelector('.is-wait');
             if (w)
                 (w).disabled = true;
@@ -3235,19 +3200,19 @@ function raysStep(ctx, flow, base, n, rolls, surge, was, blow) {
         }
         const hits = list.map((_, i) => i).filter(isHit);
         if (!hits.length) {
-            add('go', 'Все мимо: закончить', noHits);
+            row.append(deedBtn('Все мимо: закончить', noHits));
             row.classList.remove('ft-two');
             return;
         }
         if (blow) {
-            add('go', 'Бросить урон', () => blow(hits.map((i) => { var _a; return !!((_a = list[i]) === null || _a === void 0 ? void 0 : _a.crit); })));
+            row.append(deedBtn('Бросить урон', () => blow(hits.map((i) => { var _a; return !!((_a = list[i]) === null || _a === void 0 ? void 0 : _a.crit); }))));
             row.classList.remove('ft-two');
             return;
         }
         const dmg = (way) => raysDmg(ctx, flow, base, hits.map((i) => { var _a; return ({ i, crit: !!((_a = list[i]) === null || _a === void 0 ? void 0 : _a.crit) }); }), way);
-        add('go', hits.length > 1 ? `Урон ${hits.length} лучей разом` : `Урон луча ${hits[0] + 1}`, () => dmg('all'));
+        row.append(deedBtn(hits.length > 1 ? `Урон ${hits.length} лучей разом` : `Урон луча ${hits[0] + 1}`, () => dmg('all')));
         if (hits.length > 1)
-            add('go go-2', 'Урон по очереди', () => dmg('one'));
+            row.append(softBtn('Урон по очереди', () => dmg('one')));
         else
             row.classList.remove('ft-two');
     };
@@ -3352,14 +3317,12 @@ function raysDmg(ctx, flow, base, hits, way) {
             return;
         }
         if (way === 'all' && !done.length) {
-            const go = btn('go', () => roll(0, hits.length));
-            go.textContent = hits.some((h) => h.crit) ? 'Бросить урон (крит у своих лучей)' : 'Бросить урон';
+            const go = deedBtn(hits.some((h) => h.crit) ? 'Бросить урон (крит у своих лучей)' : 'Бросить урон', () => roll(0, hits.length));
             box.append(go);
         }
         else {
             const next = hits[done.length];
-            const go = btn('go', () => roll(done.length, 1));
-            go.textContent = `Урон луча ${next.i + 1}${next.crit ? ' — крит' : ''}`;
+            const go = deedBtn(`Урон луча ${next.i + 1}${next.crit ? ' — крит' : ''}`, () => roll(done.length, 1));
             box.append(go);
         }
         reveal(flow);
@@ -3556,8 +3519,7 @@ export function afterRolls(ctx, box, ev) {
             else if (x.can && ((_b = x.cmd) === null || _b === void 0 ? void 0 : _b.t)) {
                 const row = el('div', 'ft-types');
                 const go = (label, cmd) => {
-                    const b = btn('ft-chip ft-chip-go', () => send(cmd, x, out));
-                    b.textContent = label;
+                    const b = deedBtn(label, () => send(cmd, x, out));
                     row.append(b);
                 };
                 if (x.heal) {
@@ -4418,8 +4380,7 @@ function actChecks(ctx, box, a, spec, send, out) {
     }
     box.append(list, foot);
     if ((_k = (_j = (_h = (_g = ctx.rules.acts) === null || _g === void 0 ? void 0 : _g.get) === null || _h === void 0 ? void 0 : _h.call(_g, a.id)) === null || _j === void 0 ? void 0 : _j.a) === null || _k === void 0 ? void 0 : _k.roll) {
-        const only = btn('go go-2', () => send({ t: 'use', act: a.id }));
-        only.textContent = 'Только бросить кость';
+        const only = softBtn('Только бросить кость', () => send({ t: 'use', act: a.id }));
         box.append(only);
     }
     box.append(out);
@@ -4431,9 +4392,8 @@ function contestAsk(ctx, out, a, total, plus = '') {
     const row = el('div', 'ft-types');
     const end = () => { const fl = (out.closest('.ft-flow')); if (fl)
         useMark(fl, false); };
-    const win = btn('ft-chip use-go', () => { out.replaceChildren(el('span', '', 'Победа: умение действует.')); end(); });
-    win.textContent = 'Победил';
-    const lose = btn('ft-chip use-go', () => {
+    const win = softBtn('Победил', () => { out.replaceChildren(el('span', '', 'Победа: умение действует.')); end(); });
+    const lose = softBtn('Не вышло', () => {
         var _a;
         const on = (((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.act) || []).find((x) => x.id === a.id);
         if (on) {
@@ -4443,7 +4403,6 @@ function contestAsk(ctx, out, a, total, plus = '') {
         out.replaceChildren(el('span', '', 'Не вышло: умение не подействовало, цена потрачена.'));
         end();
     });
-    lose.textContent = 'Не вышло';
     row.append(win, lose);
     out.append(row);
 }
@@ -4505,18 +4464,12 @@ function fightFoot(ctx) {
 }
 function actsBtn(ctx) {
     var _a;
-    const b = btn('ft-basic has-ic', () => basicSheet(ctx));
-    const sign = costSign('action');
-    if (sign)
-        b.append(sign);
-    const t = el('span', 'ft-basic-t');
     const rd = readyNow(ctx);
-    t.append(el('span', 'ft-basic-n', 'Общие действия'), el('span', 'ft-basic-h', rd ? `Подготовлено: ${((_a = rd.opts) === null || _a === void 0 ? void 0 : _a.when) || ''}` : 'Рывок, Отход, Захват, Подготовка и другие'));
-    b.append(t, el('span', 'ft-basic-more', 'все ›'));
+    const b = footBtn('ft-basic', lineIcon('act-dash'), 'Общие действия', () => basicSheet(ctx), rd ? 'Подготовлено' : '');
+    if (rd)
+        b.setAttribute('aria-label', `Общие действия. Подготовлено: ${((_a = rd.opts) === null || _a === void 0 ? void 0 : _a.when) || ''}`);
     if (!costOpen(ctx, 'action') && !costOpen(ctx, 'reaction'))
         b.classList.add('is-spent');
-    if (rd)
-        b.classList.add('is-ready');
     return b;
 }
 const BASIC_MEANING = [
@@ -4640,8 +4593,7 @@ function basicRow(ctx, a, on) {
             body.append(el('p', 'drawer-foot ft-bact-what', BASIC_GO[a.id]));
         body.append(useBtn(() => send({ t: 'use', act: a.id })));
         if (a.id === 'use-object') {
-            const bag = btn('go go-2', () => { ctx.drawer.hide(); ctx.go('bag'); });
-            bag.textContent = 'Открыть сумку';
+            const bag = softBtn('Открыть сумку', () => { ctx.drawer.hide(); ctx.go('bag'); });
             body.append(bag);
         }
     }
@@ -4774,8 +4726,7 @@ function oppBody(ctx, body, out) {
     body.append(el('p', 'drawer-foot', 'Чем ударить?'));
     const row = el('div', 'ft-types');
     for (const a of list) {
-        const b = btn('ft-chip', () => atkSheet(ctx, a, { opp: true }));
-        b.textContent = a.kind === 'unarmed' ? 'Без оружия' : a.n || a.with;
+        const b = softBtn(a.kind === 'unarmed' ? 'Без оружия' : a.n || a.with, () => atkSheet(ctx, a, { opp: true }));
         b.dataset.atk = a.uid || a.with;
         row.append(b);
     }
@@ -4811,7 +4762,7 @@ function readyBody(ctx, body, out) {
                 readySpellPick(ctx, sub, spells, text, out);
                 return;
             }
-            const go = btn('go', () => {
+            const go = deedBtn('Подготовить', () => {
                 const r = ctx.play({ t: 'ready', what: k, when: text() });
                 if (r.no) {
                     noLine(ctx, out, r.no, () => { });
@@ -4821,7 +4772,6 @@ function readyBody(ctx, body, out) {
                 ctx.redraw();
                 basicSheet(ctx, `Подготовлено: ${text()}. Когда это случится, нажмите «Сработало» — это ваша реакция.`);
             });
-            go.textContent = 'Подготовить';
             sub.append(go);
         });
         b.textContent = READY_WHAT[k];
@@ -4884,13 +4834,12 @@ function readyCard(ctx, rd) {
         if (!list.length)
             card.append(el('p', 'drawer-foot', 'Оружия в руках нет: возьмите его на «Экипировке».'));
         for (const a of list) {
-            const b = btn('ft-chip ft-chip-go', () => atkSheet(ctx, a, { ready: true }));
-            b.textContent = `Сработало: ${a.kind === 'unarmed' ? 'без оружия' : a.n || a.with}`;
+            const b = deedBtn(`Сработало: ${a.kind === 'unarmed' ? 'без оружия' : a.n || a.with}`, () => atkSheet(ctx, a, { ready: true }));
             row.append(b);
         }
     }
     else if (rec) {
-        const b = btn('ft-chip ft-chip-go', () => {
+        const b = deedBtn('Сработало: выпустить', () => {
             const sp = ctx.sheet.spells.find((x) => x.id === rec.id);
             const atk = (ctx.sheet.attacks || []).find((x) => x.kind === 'spell' && x.with === rec.id);
             if (atk)
@@ -4898,11 +4847,10 @@ function readyCard(ctx, rd) {
             else
                 spellSheet(ctx, { rec, sp }, { held: true });
         });
-        b.textContent = 'Сработало: выпустить';
         row.append(b);
     }
     else {
-        const b = btn('ft-chip ft-chip-go', () => {
+        const b = deedBtn('Сработало', () => {
             const r = ctx.play({ t: 'ready.go' });
             if (r.no) {
                 noLine(ctx, out, r.no, () => { });
@@ -4911,10 +4859,9 @@ function readyCard(ctx, rd) {
             ctx.redraw();
             basicSheet(ctx, `Сработало: ${o.when || ''}. Реакция потрачена.`);
         });
-        b.textContent = 'Сработало';
         row.append(b);
     }
-    const off = btn('ft-chip', () => {
+    const off = softBtn('Отменить', () => {
         const r = ctx.play({ t: 'act.end', id: 'ready' });
         if (r.no) {
             noLine(ctx, out, r.no, () => { });
@@ -4923,7 +4870,6 @@ function readyCard(ctx, rd) {
         ctx.redraw();
         basicSheet(ctx, rec ? `«${rec.n}» отпущено: ячейка потрачена зря.` : 'Подготовка отменена.');
     });
-    off.textContent = 'Отменить';
     row.append(off);
     card.append(row, out);
     return card;

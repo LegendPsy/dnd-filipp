@@ -6,6 +6,7 @@ import { enablePress } from './press.js';
 import { SAMPLES, sampleId } from './samples.js';
 import { classGlyph } from './class-signs.js';
 import { askFresh } from '../shell/fresh.js';
+import { goldLink, goldBtn, softBtn, closeBtn } from './buttons.js';
 export const DRAFT_KEY = 'app-create-draft';
 export const CLASS_N = {
     artificer: 'Изобретатель', barbarian: 'Варвар', bard: 'Бард', cleric: 'Жрец', druid: 'Друид', fighter: 'Воин',
@@ -69,12 +70,11 @@ export function mountHome(root, ctx) {
         n.textContent = ctx.note;
         col.append(n);
     }
-    const make = link('home-go' + (draft ? '' : ' is-new'), draft ? 'Продолжить создание героя' : 'Создать героя', '?make=1');
+    const make = goldLink(draft ? 'Продолжить создание героя' : 'Создать героя', '?make=1', 'home-go' + (draft ? '' : ' is-new'));
+    make.dataset.press = '';
     col.append(make);
     const shelf = readyShelf(root, ctx, kv);
-    const ready = document.createElement('button');
-    ready.type = 'button';
-    ready.className = 'home-ready';
+    const ready = softBtn('', () => shelf.open(true), 'home-ready');
     ready.dataset.press = '';
     ready.setAttribute('aria-haspopup', 'dialog');
     const rt = document.createElement('span');
@@ -84,7 +84,6 @@ export function mountHome(root, ctx) {
     cnt.textContent = String(shelf.count);
     ready.append(rt, cnt);
     ready.setAttribute('aria-label', `Готовые герои: ${shelf.count}`);
-    ready.addEventListener('click', () => shelf.open(true));
     col.append(ready);
     col.append(freshRow());
     const version = document.createElement('div');
@@ -101,11 +100,8 @@ function freshRow() {
     const text = document.createElement('p');
     text.className = 'home-fresh-t';
     text.setAttribute('aria-live', 'polite');
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'home-fresh-b';
+    const btn = softBtn('Обновить', () => run(), 'home-fresh-b');
     btn.dataset.press = '';
-    btn.textContent = 'Обновить';
     row.append(text, btn);
     const show = (s) => {
         row.dataset.state = s.state;
@@ -114,7 +110,6 @@ function freshRow() {
         btn.textContent = s.state === 'fresh' ? 'Проверить ещё раз' : 'Обновить';
     };
     const run = () => { askFresh(show).catch(() => show({ state: 'offline', text: 'Не вышло проверить. Нажмите «Обновить» ещё раз.' })); };
-    btn.addEventListener('click', run);
     run();
     return row;
 }
@@ -209,12 +204,8 @@ function readyShelf(root, ctx, kv) {
     const t = document.createElement('h2');
     t.className = 'home-shelf-t';
     t.textContent = 'Готовые герои';
-    const x = document.createElement('button');
-    x.type = 'button';
-    x.className = 'home-shelf-x';
+    const x = closeBtn(() => { }, 'home-shelf-x');
     x.dataset.press = '';
-    x.setAttribute('aria-label', 'Закрыть');
-    x.textContent = '✕';
     head.append(grab, t, x);
     const body = document.createElement('div');
     body.className = 'home-shelf-body';
@@ -311,11 +302,11 @@ function readyShelf(root, ctx, kv) {
 function openBox(code) {
     const box = document.createElement('div');
     box.className = 'home-open';
-    const go = document.createElement('button');
-    go.type = 'button';
-    go.className = 'home-open-go';
+    const go = softBtn('Открыть героя по ссылке или коду', () => {
+        unfold();
+        input.focus();
+    }, 'home-open-go');
     go.dataset.press = '';
-    go.textContent = 'Открыть героя по ссылке или коду';
     const form = document.createElement('form');
     form.className = 'home-open-form';
     const label = document.createElement('label');
@@ -331,11 +322,9 @@ function openBox(code) {
     label.append(input);
     const hint = document.createElement('p');
     hint.className = 'home-open-hint';
-    const ok = document.createElement('button');
+    const ok = goldBtn('Открыть героя', () => { }, 'home-open-ok');
     ok.type = 'submit';
-    ok.className = 'home-open-ok';
     ok.dataset.press = '';
-    ok.textContent = 'Открыть героя';
     form.append(label, hint, ok);
     form.addEventListener('submit', (e) => {
         e.preventDefault();
@@ -353,10 +342,6 @@ function openBox(code) {
         go.hidden = true;
         form.hidden = false;
     };
-    go.addEventListener('click', () => {
-        unfold();
-        input.focus();
-    });
     if (code) {
         input.value = code;
         unfold();
