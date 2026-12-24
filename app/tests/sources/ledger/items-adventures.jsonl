@@ -1,0 +1,357 @@
+{"k":"item:abracadabrus","b":"idrotf","p":314}
+{"k":"item:accounting-and-valuation-of-all-things","b":"coa","p":272,"s":["в книге action, у нас без кнопки"],"w":["кости 6d6 только словами","кости 1d4 только словами","10 фт только словами","Сл 22 только словами","спасбросок wis не в данных"]}
+{"k":"item:alchemy-jug-blue","b":"cm","p":144,"alt":["dmg"]}
+{"k":"item:alchemy-jug-orange","b":"cm","p":144,"alt":["dmg"]}
+{"k":"item:amber-runestone","b":"nrh-tlt","p":6}
+{"k":"item:amulet-of-appearance","b":"coa","p":267}
+{"k":"item:amulet-of-betrayal","b":"coa","p":267,"w":["состояние blinded только словами","состояние deafened только словами","состояние frightened только словами","состояние poisoned только словами","состояние stunned только словами","состояние exhaustion только словами"]}
+{"k":"item:amulet-of-duplicity","b":"coa","p":267}
+{"k":"item:amulet-of-harmony","b":"nrh-at","p":8,"w":["кости 1d6 только словами","10 фт только словами"]}
+{"k":"item:amulet-of-protection-from-turning","b":"tftyp","p":228}
+{"k":"item:amulet-of-the-black-skull","b":"toa","p":206,"s":["состояние paralyzed из книги нет"],"w":["Сл 16 только словами","состояние petrified только словами","спасбросок con не в данных"]}
+{"k":"item:amulet-of-the-inferno","b":"coa","p":273,"s":["в книге bonus, у нас без кнопки","заклинания «fire bolt» нет","заклинания «produce flame» нет"]}
+{"k":"item:arcanaloths-music-box","b":"toa","p":188}
+{"k":"item:azuredge","b":"wdh","p":189,"w":["30 фт только словами","120 фт только словами","нет кнопки с ценой action"]}
+{"k":"item:badge-of-the-watch","b":"wdh","p":189,"s":["в книге action, у нас без кнопки"],"w":["5 фт только словами"]}
+{"k":"item:balance-of-harmony","b":"tftyp","p":228}
+{"k":"item:balloon-pack","b":"pota","p":222,"w":["60 фт только словами"]}
+{"k":"item:banner-of-the-krig-rune","b":"skt","p":233,"s":["нечувствительность к frightened из книги нет"],"w":["3 фт только словами","500 фт только словами","состояние frightened только словами","состояние invisible только словами"]}
+{"k":"item:battle-standard-of-infernal-power","b":"bgdia","p":223,"w":["300 фт только словами","состояние incapacitated только словами"]}
+{"k":"item:black-chromatic-rose","b":"wbtw","p":208,"s":["кости 3d10 есть в описании, в книге нет"]}
+{"k":"item:black-crystal-tablet","b":"wdmm","p":284,"w":["спасбросок wis не в данных"]}
+{"k":"item:black-dragon-mask","b":"hotdq","p":94,"s":["в книге есть предел применений, у нас его нет"],"w":["30 фт только словами"]}
+{"k":"item:blackstaff","b":"wdh","p":190,"w":["30 фт только словами","120 фт только словами","Сл 17 только словами","нет кнопки с ценой bonus","спасбросок dex не в данных"]}
+{"k":"item:blade-of-avernus","b":"bgdia","p":150,"s":["в книге action, у нас без кнопки","заклинания «word of recall» нет"],"w":["кости 6d8 только словами","60 фт только словами","30 фт только словами","Сл 22 только словами","состояние charmed только словами","спасбросок cha не в данных"]}
+{"k":"item:blast-scepter","b":"wdmm","p":310,"s":["кости 5d8 есть в описании, в книге нет"]}
+{"k":"item:blod-stone","b":"skt","p":233}
+{"k":"item:blood-of-the-lycanthrope-antidote","b":"imr","p":94}
+{"k":"item:blood-spear","b":"adv-g","p":221,"w":["кости 2d6 только словами","временные хиты"]}
+{"k":"item:blue-chromatic-rose","b":"wbtw","p":208,"s":["кости 3d10 есть в описании, в книге нет"]}
+{"k":"item:bob","b":"toa","p":89}
+{"k":"item:bobbing-lily-pad","b":"wbtw","p":208}
+{"k":"item:bonecounter","b":"sdw"}
+{"k":"item:book-of-vile-darkness-variant","b":"kftgv","p":207,"alt":["dmg"],"s":["костей 1d6 из книги нет","костей 1d12 из книги нет","костей 3d6 из книги нет","костей 1d10 из книги нет","15 фт из книги нет","Сл 17 из книги нет","Сл 20 из книги нет","преимущество или помеха из книги нигде","характеристику из книги не меняет"],"w":["спасбросок cha не в данных"]}
+{"k":"item:bookmark","b":"toa","p":206,"w":["20 фт только словами","90 фт только словами","нет кнопки с ценой bonus"]}
+{"k":"item:bottled-breath","b":"pota","p":222,"s":["заклинания «gust of wind» нет"]}
+{"k":"item:bracelet-of-rock-magic","b":"tftyp","p":228}
+{"k":"item:bracer-of-flying-daggers","b":"wdh","p":190}
+{"k":"item:bracers-of-asmodeus","b":"coa","p":267,"w":["кости 3d10 только словами"]}
+{"k":"item:bracers-of-celerity","b":"pabtso","p":217}
+{"k":"item:bridle-of-capturing","b":"imr","p":94,"w":["20 фт только словами","нет кнопки с ценой bonus","спасбросок cha не в данных"]}
+{"k":"item:candle-mace","b":"bgdia","p":39,"s":["в книге action, у нас без кнопки"],"w":["5 фт только словами"]}
+{"k":"item:canian-fork","b":"coa","p":267,"s":["в книге bonus, у нас без кнопки"],"w":["спасбросок con не в данных"]}
+{"k":"item:cape-of-enlargement","b":"pabtso","p":217}
+{"k":"item:cauldron-of-plenty","b":"idrotf","p":314,"w":["4 фт только словами"]}
+{"k":"item:charm-of-plant-command","b":"gos","p":229,"s":["заклинания «speak with plants» нет"]}
+{"k":"item:charred-wand-of-magic-missiles","b":"wdh","p":77}
+{"k":"item:chest-of-preserving","b":"wdmm","p":139,"w":["1 фт только словами","Сл 15 только словами"]}
+{"k":"item:chime-of-exile","b":"veor","p":46}
+{"k":"item:chip-of-creation","b":"aitfr-avt","p":11,"w":["кости 1d4 только словами"]}
+{"k":"item:circlet-of-human-perfection","b":"wdmm","p":30}
+{"k":"item:claw-of-the-wyrm-rune","b":"skt","p":233,"w":["100 фт только словами","5 фт только словами","10 фт только словами"]}
+{"k":"item:claws-of-the-umber-hulk","b":"pota","p":222,"w":["кости 1d8 только словами","1 фт только словами"]}
+{"k":"item:clockwork-dog","b":"skt","p":44}
+{"k":"item:concertina","b":"rmbre","p":26,"w":["состояние restrained только словами"]}
+{"k":"item:conch-of-safe-rest","b":"ttp","p":17}
+{"k":"item:conch-of-teleportation","b":"skt","p":234}
+{"k":"item:condensed-order","b":"coa","p":267}
+{"k":"item:constantoris-portrait","b":"kftgv","p":101,"s":["в книге action, у нас без кнопки","заклинания «magic missile» нет"],"w":["кости 2d6 только словами","120 фт только словами","60 фт только словами"]}
+{"k":"item:cracked-driftglobe","b":"cm","p":110}
+{"k":"item:crown-of-lies","b":"veor","p":6}
+{"k":"item:crown-of-the-forest","b":"imr","p":7,"w":["Сл 20 только словами"]}
+{"k":"item:crusaders-shortsword","b":"adv-g","p":81,"s":["120 фт из книги нет","15 фт из книги нет"]}
+{"k":"item:cursed-luckstone","b":"gos","p":229}
+{"k":"item:dagger-of-blindsight","b":"wdmm","p":86}
+{"k":"item:dagger-of-guitar-solos","b":"wdmm","p":228}
+{"k":"item:dancing-monkey-fruit","b":"toa","p":205,"w":["состояние poisoned только словами","спасбросок dex не в данных"]}
+{"k":"item:daouds-wondrous-lanthorn","b":"qftis","p":190,"s":["заклинания «disintegrate» нет","заклинания «fear» нет","заклинания «flame strike» нет","заклинания «haste» нет","заклинания «hold monster» нет","заклинания «prismatic wall» нет","заклинания «reverse gravity» нет","заклинания «slow» нет"]}
+{"k":"item:dawnbringer","b":"oota","p":222,"w":["15 фт только словами","5 фт только словами","30 фт только словами","10 фт только словами","120 фт только словами","нет кнопки с ценой bonus"]}
+{"k":"item:devastation-orb-of-air","b":"pota","p":222,"w":["кости 1d6 только словами","кости 1d4 только словами","Сл 18 только словами","спасбросок con не в данных"]}
+{"k":"item:devastation-orb-of-earth","b":"pota","p":222,"w":["кости 1d6 только словами","Сл 18 только словами"]}
+{"k":"item:devastation-orb-of-fire","b":"pota","p":222,"w":["кости 1d6 только словами","кости 3d6 только словами","10 фт только словами"]}
+{"k":"item:devastation-orb-of-water","b":"pota","p":222,"w":["кости 1d6 только словами","кости 2d10 только словами","10 фт только словами","100 фт только словами"]}
+{"k":"item:devlins-staff-of-striking","b":"toa","p":141}
+{"k":"item:dodecahedron-of-doom","b":"wdmm","p":284,"s":["заклинания «darkness» нет","заклинания «light» нет","заклинания «ray of frost» нет","заклинания «shocking grasp» нет"],"w":["кости 9d8 только словами","кости 1d10 только словами","спасбросок dex не в данных","временные хиты"]}
+{"k":"item:dowsing-dagger","b":"xmts","p":19,"w":["200 фт только словами"]}
+{"k":"item:draakhorn","b":"rot","p":93,"w":["кости 6d8 только словами","50 фт только словами","20 фт только словами","150 фт только словами","Сл 12 только словами","Сл 15 только словами","состояние deafened только словами","состояние prone только словами","спасбросок con не в данных"]}
+{"k":"item:draconic-longsword","b":"toa","p":173}
+{"k":"item:dragon-sensing-longsword","b":"pota","p":90,"w":["120 фт только словами"]}
+{"k":"item:dragon-thighbone-club","b":"skt","p":105,"w":["14 фт только словами"]}
+{"k":"item:dragongleam","b":"hotdq","p":84}
+{"k":"item:dragonguard","b":"lmop","p":48,"alt":["pabtso"]}
+{"k":"item:dragonstaff-of-ahghairon","b":"wdh","p":191}
+{"k":"item:dragontooth-dagger","b":"rot","p":94,"w":["кости 2d6 только словами"]}
+{"k":"item:drown","b":"pota","p":224}
+{"k":"item:dust-of-corrosion","b":"wbtw","p":209}
+{"k":"item:eagle-whistle","b":"tftyp","p":228}
+{"k":"item:earring-of-message","b":"crcotn","p":212}
+{"k":"item:eldritch-staff","b":"wbtw","p":209}
+{"k":"item:faerie-dust","b":"skt","p":35,"w":["состояние unconscious только словами","состояние invisible только словами","спасбросок con не в данных","спасбросок wis не в данных"]}
+{"k":"item:falkirs-helm-of-pigheadedness","b":"wdmm","p":141}
+{"k":"item:fane-eater","b":"bgdia","p":223}
+{"k":"item:feather-of-diatryma-summoning","b":"wdh","p":191}
+{"k":"item:flame-tongue-shortsword-of-greed","b":"tftyp","p":179,"w":["60 фт только словами","нет кнопки с ценой action"]}
+{"k":"item:flayer-slayer","b":"pabtso","p":217,"w":["Сл 15 только словами","спасбросок str не в данных"]}
+{"k":"item:flying-citadel-helm","b":"dsotdq","p":190,"w":["кости 6d12 только словами","300 фт только словами","нет кнопки с ценой bonus","спасбросок dex не в данных"]}
+{"k":"item:gauntlets-of-flaming-fury","b":"bgdia","p":223}
+{"k":"item:gauntlets-of-rage","b":"coa","p":268}
+{"k":"item:gavel-of-the-venn-rune","b":"skt","p":234,"w":["30 фт только словами","5 фт только словами"]}
+{"k":"item:ghost-lantern","b":"toa","p":206,"s":["заклинания «mage hand» нет"],"w":["состояние unconscious только словами"]}
+{"k":"item:gloves-of-soul-catching","b":"cm","p":169,"w":["кости 2d10 только словами"]}
+{"k":"item:gnomengarde-grenade","b":"dc","w":["30 фт только словами","состояние stunned только словами","нет кнопки с ценой bonus","спасбросок con не в данных"]}
+{"k":"item:gravenhollow-compass-ring","b":"oota","p":141}
+{"k":"item:green-chromatic-rose","b":"wbtw","p":208,"s":["кости 3d10 есть в описании, в книге нет"]}
+{"k":"item:green-copper-ewer","b":"adv-g","p":188}
+{"k":"item:blood-tree-staff","b":"adv-g","pair":0}
+{"k":"item:gurts-greataxe","b":"skt","p":234,"w":["кости 3d12 только словами"]}
+{"k":"item:hammock-of-worlds","b":"jttrc","p":214}
+{"k":"item:hazirawn","b":"hotdq","p":94,"w":["кости 1d6 только словами","спасбросок con не в данных","когда возвращаются заряды: у нас dawn, в книге midnight"]}
+{"k":"item:hell-hound-cloak","b":"tftyp","p":228,"s":["в книге action и bonus, у нас без кнопки","заклинания «polymorph» нет"],"w":["спасбросок cha не в данных"]}
+{"k":"item:helm-of-devil-command","b":"bgdia","p":223,"w":["кости 1d4 только словами","1000 фт только словами"]}
+{"k":"item:helm-of-the-scavenger","b":"wdmm","p":297}
+{"k":"item:helm-of-underwater-action","b":"gos","p":229}
+{"k":"item:heretic","b":"qftis","p":191,"w":["120 фт только словами","состояние paralyzed только словами","раз за ход","спасбросок con не в данных"]}
+{"k":"item:hew","b":"lmop","p":33,"alt":["pabtso"]}
+{"k":"item:sunstone-holy-symbol","b":"adv-g","pair":0}
+{"k":"item:hook-of-fishers-delight","b":"idrotf","p":314,"w":["кости 1d6 только словами","кости 2d4 только словами","кости 2d10 только словами","30 фт только словами","состояние prone только словами","спасбросок str не в данных","временные хиты"]}
+{"k":"item:horn-of-the-endless-maze","b":"wdmm","p":163,"w":["60 фт только словами"]}
+{"k":"item:horned-ring","b":"wdmm","p":108}
+{"k":"item:silver-holy-icon","b":"adv-g","pair":0}
+{"k":"item:iggwilvs-cauldron","b":"wbtw","p":209,"s":["2 фт из книги нет","в книге action, у нас без кнопки"],"w":["кости 3d8 только словами","30 фт только словами","100 фт только словами","1000 фт только словами","5 фт только словами","Сл 15 только словами","состояние unconscious только словами","состояние charmed только словами","состояние incapacitated только словами","спасбросок con не в данных","временные хиты"]}
+{"k":"item:iggwilvs-horn","b":"ditlcot","p":14}
+{"k":"item:infernal-amulet","b":"coa","p":268}
+{"k":"item:infernal-plate-armor","b":"coa","p":268}
+{"k":"item:infernal-puzzle-box","b":"bgdia","p":224,"s":["в книге action, у нас без кнопки"],"w":["кости 12d6 только словами","Сл 30 только словами","Сл 18 только словами","спасбросок wis не в данных"]}
+{"k":"item:ingot-of-the-skold-rune","b":"skt","p":234,"s":["в книге bonus, у нас без кнопки","в книге есть предел применений, у нас его нет"],"w":["30 фт только словами","5 фт только словами"]}
+{"k":"item:insignia-of-claws","b":"hotdq","p":94}
+{"k":"item:ioun-stone-of-vitality","b":"imr","p":94,"s":["в книге action, у нас без кнопки"],"w":["кости 1d3 только словами","3 фт только словами","Сл 24 только словами"]}
+{"k":"item:ironfang","b":"pota","p":224,"w":["60 фт только словами"]}
+{"k":"item:jade-serpent-staff","b":"wdmm","p":92,"w":["кости 1d6 только словами","кости 1d4 только словами","состояние poisoned только словами"]}
+{"k":"item:old-frost-staff","b":"adv-g","pair":0}
+{"k":"item:javelin-of-backbiting","b":"tftyp","p":229,"w":["30 фт только словами"]}
+{"k":"item:jewel-of-three-prayers-awakened","b":"crcotn","p":213,"s":["60 фт из книги нет","состояние grappled из книги нет","состояние paralyzed из книги нет","состояние restrained из книги нет"],"w":["15 фт только словами","нет кнопки с ценой reaction"]}
+{"k":"item:jewel-of-three-prayers-dormant","b":"crcotn","p":213,"w":["15 фт только словами"]}
+{"k":"item:jewel-of-three-prayers-exalted","b":"crcotn","p":213,"s":["костей 4d10 из книги нет","60 фт из книги нет","30 фт из книги нет","5 фт из книги нет","Сл 18 из книги нет","состояние grappled из книги нет","состояние paralyzed из книги нет","состояние restrained из книги нет","состояние blinded из книги нет"],"w":["15 фт только словами","нет кнопки с ценой bonus","нет кнопки с ценой reaction","спасбросок con не в данных"]}
+{"k":"item:junky-plus-1-dagger","b":"tftyp","p":77}
+{"k":"item:kagonesti-forest-shroud","b":"dsotdq","p":190}
+{"k":"item:keystone-of-creation","b":"aitfr-avt","p":12,"w":["кости 1d12 только словами","10 фт только словами","состояние invisible только словами"]}
+{"k":"item:knaves-eye-patch","b":"wdh","p":191}
+{"k":"item:knife-of-stolen-resistance","b":"coa","p":268,"w":["состояние unconscious только словами"]}
+{"k":"item:korolnor-scepter","b":"skt","p":234,"w":["60 фт только словами"]}
+{"k":"item:lantern-of-tracking-aberrations","b":"idrotf","p":314,"w":["30 фт только словами","300 фт только словами"]}
+{"k":"item:lantern-of-tracking-celestials","b":"idrotf","p":314,"w":["30 фт только словами","300 фт только словами"]}
+{"k":"item:lantern-of-tracking-constructs","b":"idrotf","p":314,"w":["30 фт только словами","300 фт только словами"]}
+{"k":"item:lantern-of-tracking-dragons","b":"idrotf","p":314,"w":["30 фт только словами","300 фт только словами"]}
+{"k":"item:lantern-of-tracking-elementals","b":"idrotf","p":314,"w":["30 фт только словами","300 фт только словами"]}
+{"k":"item:lantern-of-tracking-fey","b":"idrotf","p":314,"w":["30 фт только словами","300 фт только словами"]}
+{"k":"item:lantern-of-tracking-fiends","b":"idrotf","p":314,"w":["30 фт только словами","300 фт только словами"]}
+{"k":"item:lantern-of-tracking-giants","b":"idrotf","p":314,"w":["30 фт только словами","300 фт только словами"]}
+{"k":"item:lantern-of-tracking-monstrosities","b":"idrotf","p":314,"w":["30 фт только словами","300 фт только словами"]}
+{"k":"item:lantern-of-tracking-undead","b":"idrotf","p":314,"w":["30 фт только словами","300 фт только словами"]}
+{"k":"item:lesser-hammock-of-worlds","b":"jttrc","p":214}
+{"k":"item:lightbringer","b":"lmop","p":48,"alt":["pabtso"]}
+{"k":"item:loadstone","b":"tftyp","p":228}
+{"k":"item:lords-ensemble","b":"wdh","p":191,"w":["6 фт только словами"]}
+{"k":"item:lost-crown-of-besilmer","b":"pota","p":223,"s":["в книге bonus, у нас без кнопки"],"w":["кости 1d6 только словами","60 фт только словами"]}
+{"k":"item:luminous-war-pick","b":"pabtso","p":217,"w":["нет кнопки с ценой bonus"]}
+{"k":"item:macuahuitl","b":"tftyp","p":70,"w":["кости 2d6 только словами"]}
+{"k":"item:maddgoths-helm","b":"wdmm","p":103}
+{"k":"item:mask-of-the-beast","b":"toa","p":207}
+{"k":"item:mask-of-the-dragon-queen","b":"rot","p":94}
+{"k":"item:matalotok","b":"bgdia","p":224,"w":["кости 3d6 только словами","30 фт только словами"]}
+{"k":"item:medal-of-muscle","b":"crcotn","p":214}
+{"k":"item:medal-of-the-conch","b":"crcotn","p":214}
+{"k":"item:medal-of-the-horizonback","b":"crcotn","p":214}
+{"k":"item:medal-of-the-maze","b":"crcotn","p":214}
+{"k":"item:medal-of-the-meat-pie","b":"crcotn","p":214}
+{"k":"item:medal-of-the-wetlands","b":"crcotn","p":214}
+{"k":"item:medal-of-wit","b":"crcotn","p":214}
+{"k":"item:mind-crystal-careful","b":"pabtso","p":218}
+{"k":"item:mind-crystal-distant","b":"pabtso","p":218}
+{"k":"item:mind-crystal-empowered","b":"pabtso","p":218}
+{"k":"item:mind-crystal-extended","b":"pabtso","p":218}
+{"k":"item:mind-crystal-heightened","b":"pabtso","p":218}
+{"k":"item:mind-crystal-quickened","b":"pabtso","p":218,"w":["нет кнопки с ценой bonus"]}
+{"k":"item:mind-crystal-subtle","b":"pabtso","p":218}
+{"k":"item:mind-flayer-skull","b":"wdmm","p":197,"w":["состояние invisible только словами"]}
+{"k":"item:mindblasting-cap","b":"pabtso","p":218}
+{"k":"item:mindguard-crown","b":"pabtso","p":218}
+{"k":"item:mirror-of-reflected-pasts","b":"dsotdq","p":190,"w":["3 фт только словами","состояние paralyzed только словами"]}
+{"k":"item:mirror-of-the-past","b":"tftyp","p":228}
+{"k":"item:mudslick-tower","b":"pabtso","p":219,"w":["20 фт только словами","30 фт только словами","нет кнопки с ценой bonus"]}
+{"k":"item:mummy-rot-antidote","b":"imr","p":94}
+{"k":"item:navigation-orb","b":"skt","p":235,"w":["7 фт только словами","10 фт только словами"]}
+{"k":"item:nether-scroll-of-azumar","b":"cm","p":210,"s":["в книге концентрация"],"w":["кости 16d10 только словами","60 фт только словами"]}
+{"k":"item:netherese-ring-of-protection","b":"pabtso","p":50}
+{"k":"item:night-caller","b":"tftyp","p":228,"w":["Сл 20 только словами"]}
+{"k":"item:obsidian-flint-dragon-plate","b":"bgdia","p":224,"w":["состояние grappled только словами"]}
+{"k":"item:opal-of-the-ild-rune","b":"skt","p":235,"s":["в книге action, у нас без кнопки"],"w":["кости 1d6 только словами","10 фт только словами","1 фт только словами","5 фт только словами"]}
+{"k":"item:orb-of-gonging","b":"wdmm","p":174,"w":["600 фт только словами"]}
+{"k":"item:orb-of-the-stein-rune","b":"skt","p":235,"w":["5 фт только словами","состояние prone только словами","нет кнопки с ценой bonus","нет кнопки с ценой reaction"]}
+{"k":"item:orc-stone","b":"idrotf","p":264,"w":["заряды у нас есть, в книге поле пусто"]}
+{"k":"item:orcsplitter","b":"pota","p":224,"w":["120 фт только словами","30 фт только словами","Сл 17 только словами","состояние incapacitated только словами","спасбросок con не в данных"]}
+{"k":"item:orcus-figurine","b":"cm","p":44,"w":["30 фт только словами","состояние petrified только словами"]}
+{"k":"item:ornithopter-of-flying","b":"wbtw","p":212,"w":["кости 1d6 только словами","8 фт только словами","14 фт только словами"]}
+{"k":"item:paper-bird","b":"wdh","p":191,"w":["кости 1d6 только словами","5 фт только словами"]}
+{"k":"item:pathfinders-greataxe","b":"pota","p":175}
+{"k":"item:pearl-of-undead-detection","b":"wdmm","p":76,"w":["120 фт только словами"]}
+{"k":"item:pennant-of-the-vind-rune","b":"skt","p":235,"w":["20 фт только словами","5 фт только словами","нет кнопки с ценой bonus"]}
+{"k":"item:petrified-grung-egg","b":"toa","p":144}
+{"k":"item:pipe-of-remembrance","b":"gos","p":229,"s":["в книге есть предел применений, у нас его нет"]}
+{"k":"item:pirates-cutlass","b":"xmts","p":19}
+{"k":"item:piwafwi-cloak-of-elvenkind","b":"oota","p":222}
+{"k":"item:piwafwi-of-fire-resistance","b":"oota","p":222}
+{"k":"item:pixie-dust","b":"wbtw","p":212}
+{"k":"item:planar-key","b":"aitfr-thp","p":13,"w":["кости 1d4 только словами"]}
+{"k":"item:potion-of-advantage","b":"wbtw","p":212}
+{"k":"item:potion-of-comprehension","b":"wdmm","p":62}
+{"k":"item:potion-of-giant-size","b":"skt","p":236,"w":["кости 3d8 только словами","кости 1d8 только словами","кости 3d10 только словами","кости 1d10 только словами","временные хиты"]}
+{"k":"item:potion-of-mind-control-beast","b":"tftyp","p":229,"w":["состояние charmed только словами"]}
+{"k":"item:potion-of-mind-control-humanoid","b":"tftyp","p":229,"w":["состояние charmed только словами"]}
+{"k":"item:potion-of-mind-control-monster","b":"tftyp","p":229,"w":["состояние charmed только словами"]}
+{"k":"item:potion-of-polychromy","b":"ditlcot","p":15,"w":["нет кнопки с ценой bonus"]}
+{"k":"item:potion-of-psionic-fortitude","b":"pabtso","p":219}
+{"k":"item:potion-of-watchful-rest","b":"wdmm","p":62}
+{"k":"item:pressure-capsule","b":"gos","p":229}
+{"k":"item:primal-amulet","b":"xmts","p":19}
+{"k":"item:prismatic-well","b":"nrh-at","p":8}
+{"k":"item:professor-orb","b":"wdmm","p":131,"w":["кости 3d6 только словами","60 фт только словами"]}
+{"k":"item:professor-skant","b":"idrotf","p":315,"w":["60 фт только словами"]}
+{"k":"item:propeller-helm","b":"wdmm","p":251}
+{"k":"item:prying-blade","b":"xmts","p":19,"w":["состояние restrained только словами"]}
+{"k":"item:psi-crystal","b":"idrotf","p":315,"w":["15 фт только словами","5 фт только словами","30 фт только словами","60 фт только словами","10 фт только словами","120 фт только словами"]}
+{"k":"item:radiance","b":"cm","p":87,"w":["5 фт только словами","нет кнопки с ценой bonus"]}
+{"k":"item:ranseur-of-torture","b":"coa","p":273,"w":["кости 2d10 только словами","спасбросок con не в данных"]}
+{"k":"item:red-chromatic-rose","b":"wbtw","p":208,"s":["кости 3d10 есть в описании, в книге нет"]}
+{"k":"item:reszur","b":"pota","p":157,"w":["10 фт только словами"]}
+{"k":"item:ring-of-collecting","b":"coa","p":268,"w":["60 фт только словами","нет кнопки с ценой action","нет кнопки с ценой bonus"]}
+{"k":"item:ring-of-red-fury","b":"crcotn","p":214,"w":["состояние incapacitated только словами","состояние exhaustion только словами","спасбросок cha не в данных"]}
+{"k":"item:ring-of-the-copycat","b":"coa","p":268}
+{"k":"item:ring-of-the-orator","b":"pabtso","p":219,"w":["3 фт только словами"]}
+{"k":"item:ring-of-treachery","b":"coa","p":269}
+{"k":"item:ring-of-truth-telling","b":"wdh","p":192}
+{"k":"item:ring-of-winter","b":"toa","p":207,"w":["кости 1d10 только словами","60 фт только словами","120 фт только словами","300 фт только словами","состояние charmed только словами","состояние exhaustion только словами","состояние frightened только словами","состояние paralyzed только словами","состояние petrified только словами","состояние poisoned только словами"]}
+{"k":"item:robe-of-serpents","b":"skt","p":236,"w":["кости 1d4 только словами"]}
+{"k":"item:robe-of-summer","b":"tftyp","p":229}
+{"k":"item:rod-of-seven-parts","b":"veor","p":8,"w":["Сл 18 только словами"]}
+{"k":"item:rod-of-the-vonindod","b":"skt","p":236}
+{"k":"item:ruby-rod-of-asmodeus","b":"coa","p":274,"s":["бонус атаки и урона +2: в данных нет"],"w":["кости 2d12 только словами","кости 12d8 только словами","кости 12d10 только словами","кости 1d6 только словами","150 фт только словами","60 фт только словами","5 фт только словами","90 фт только словами","Сл 21 только словами","Сл 18 только словами","Сл 19 только словами","состояние charmed только словами","спасбросок cha не в данных","спасбросок dex не в данных","спасбросок con не в данных"]}
+{"k":"item:ruidium-shield","b":"crcotn","p":215,"w":["состояние exhaustion только словами","спасбросок cha не в данных"]}
+{"k":"item:ruinblade","b":"imr","p":95,"s":["заклинания «disintegrate» нет"],"w":["120 фт только словами"]}
+{"k":"item:ruinstone","b":"dc","s":["в книге bonus, у нас без кнопки","в книге есть предел применений, у нас его нет"]}
+{"k":"item:sages-mirror","b":"coa","p":269,"w":["нет кнопки с ценой action"]}
+{"k":"item:saints-thighbone","b":"adv-g","pair":0}
+{"k":"item:scissors-of-shadow-snipping","b":"wbtw","p":213,"w":["состояние invisible только словами","состояние unconscious только словами","нет кнопки с ценой bonus"]}
+{"k":"item:scorpion-armor","b":"toa","p":208,"w":["кости 10d10 только словами","состояние incapacitated только словами","спасбросок con не в данных"]}
+{"k":"item:scourge-of-shadow","b":"coa","p":275,"s":["костей 1d4 из книги нет"],"w":["кости 3d4 только словами","кости 2d4 только словами","кости 3d6 только словами","кости 1d6 только словами","60 фт только словами"]}
+{"k":"item:scroll-of-tarrasque-summoning","b":"idrotf","p":315}
+{"k":"item:scroll-of-the-comet","b":"idrotf","p":315}
+{"k":"item:seeker-dart","b":"pota","p":223}
+{"k":"item:sekolahian-worshiping-statuette","b":"gos","p":229,"s":["в книге есть предел применений, у нас его нет"],"w":["1 фт только словами"]}
+{"k":"item:serpent-scale-armor","b":"cm","p":98}
+{"k":"item:serpents-fang","b":"cm","p":98}
+{"k":"item:shard-of-the-ise-rune","b":"skt","p":236,"w":["10 фт только словами","5 фт только словами"]}
+{"k":"item:shard-of-xeluan","b":"kftgv","p":134,"s":["в книге есть предел применений, у нас его нет"],"w":["кости 1d6 только словами","кости 1d4 только словами","10 фт только словами","30 фт только словами","Сл 16 только словами","состояние petrified только словами","состояние poisoned только словами","состояние stunned только словами","состояние prone только словами","спасбросок dex не в данных"]}
+{"k":"item:shard-solitaire-black-sapphire","b":"kftgv","p":193,"w":["кости 3d10 только словами","30 фт только словами","нет кнопки с ценой bonus","спасбросок con не в данных"]}
+{"k":"item:shard-solitaire-diamond","b":"kftgv","p":193,"w":["кости 3d10 только словами","30 фт только словами","нет кнопки с ценой bonus","спасбросок con не в данных"]}
+{"k":"item:shard-solitaire-jacinth","b":"kftgv","p":193,"w":["кости 3d10 только словами","30 фт только словами","нет кнопки с ценой bonus","спасбросок con не в данных"]}
+{"k":"item:shard-solitaire-rainbow-pearl","b":"kftgv","p":193,"w":["кости 3d10 только словами","30 фт только словами","нет кнопки с ценой bonus","спасбросок con не в данных"]}
+{"k":"item:shard-solitaire-ruby","b":"kftgv","p":193,"w":["кости 3d10 только словами","30 фт только словами","нет кнопки с ценой bonus","спасбросок con не в данных"]}
+{"k":"item:shatterspike","b":"tftyp","p":229}
+{"k":"item:shield-guardian-amulet","b":"idrotf","p":149,"s":["в книге action, у нас без кнопки"],"w":["10 фт только словами","Сл 20 только словами","состояние incapacitated только словами"]}
+{"k":"item:shield-of-shouting","b":"toa","p":116}
+{"k":"item:shield-of-the-hidden-lord","b":"bgdia","p":225,"w":["120 фт только словами","20 фт только словами","Сл 18 только словами","состояние frightened только словами","спасбросок wis не в данных"]}
+{"k":"item:silver-dragon-shield","b":"adv-g","pair":0}
+{"k":"item:shield-of-the-uven-rune","b":"wdmm","p":299,"w":["5 фт только словами","Сл 20 только словами"]}
+{"k":"item:skull-of-selfish-knowledge","b":"coa","p":269}
+{"k":"item:smokepowder","b":"wdh","p":192,"w":["кости 1d6 только словами","кости 9d6 только словами","20 фт только словами","Сл 12 только словами","спасбросок dex не в данных"]}
+{"k":"item:snicker-snack","b":"wbtw","p":213,"w":["кости 6d8 только словами","120 фт только словами"]}
+{"k":"item:sorcerous-spyglass","b":"xmts","p":19}
+{"k":"item:soul-coin","b":"bgdia","p":225}
+{"k":"item:spear-of-backbiting","b":"tftyp","p":229,"w":["30 фт только словами"]}
+{"k":"item:spell-gem-amber","b":"oota","p":223,"s":["в книге есть предел применений, у нас его нет"]}
+{"k":"item:spell-gem-bloodstone","b":"oota","p":223,"s":["в книге есть предел применений, у нас его нет"]}
+{"k":"item:spell-gem-diamond","b":"oota","p":223,"s":["в книге есть предел применений, у нас его нет"]}
+{"k":"item:spell-gem-jade","b":"oota","p":223,"s":["в книге есть предел применений, у нас его нет"]}
+{"k":"item:spell-gem-lapis-lazuli","b":"oota","p":223,"s":["в книге есть предел применений, у нас его нет"]}
+{"k":"item:spell-gem-obsidian","b":"oota","p":223,"s":["в книге есть предел применений, у нас его нет"]}
+{"k":"item:spell-gem-quartz","b":"oota","p":223,"s":["в книге есть предел применений, у нас его нет"]}
+{"k":"item:spell-gem-ruby","b":"oota","p":223,"s":["в книге есть предел применений, у нас его нет"]}
+{"k":"item:spell-gem-star-ruby","b":"oota","p":223,"s":["в книге есть предел применений, у нас его нет"]}
+{"k":"item:spell-gem-topaz","b":"oota","p":223,"s":["в книге есть предел применений, у нас его нет"]}
+{"k":"item:spider-staff","b":"lmop","p":53,"alt":["pabtso"]}
+{"k":"item:staff-of-defense","b":"lmop","p":53,"alt":["pabtso"]}
+{"k":"item:staff-of-fate","b":"cm","p":183,"w":["кости 1d4 только словами"]}
+{"k":"item:staff-of-ruling","b":"qftis","p":191,"s":["состояние incapacitated из книги нет","в книге bonus, у нас без кнопки","в книге есть предел применений, у нас его нет"],"w":["кости 6d6 только словами","кости 2d6 только словами","кости 10d6 только словами","60 фт только словами","20 фт только словами","10 фт только словами","30 фт только словами","Сл 15 только словами","состояние deafened только словами","состояние frightened только словами","спасбросок dex не в данных","спасбросок con не в данных","цель должна быть видна: нигде не сказано"]}
+{"k":"item:staff-of-the-forgotten-one","b":"toa","p":208,"w":["кости 3d6 только словами","кости 24d10 только словами","30 фт только словами","Сл 18 только словами","спасбросок cha не в данных","спасбросок dex не в данных"]}
+{"k":"item:statuette-of-augury","b":"pabtso","p":62}
+{"k":"item:saints-statuette","b":"adv-g","pair":0}
+{"k":"item:steel","b":"wbtw","p":214,"w":["60 фт только словами"]}
+{"k":"item:stone-of-creation","b":"aitfr-avt","p":10,"s":["в книге концентрация"]}
+{"k":"item:stone-of-golorr","b":"wdh","p":192,"w":["120 фт только словами","30 фт только словами","спасбросок wis не в данных"]}
+{"k":"item:stone-of-ill-luck","b":"tftyp","p":229}
+{"k":"item:stonespeaker-crystal","b":"oota","p":223}
+{"k":"item:stonkys-ring","b":"cm","p":132,"w":["30 фт только словами"]}
+{"k":"item:storm-boomerang","b":"pota","p":223,"s":["свойства: у нас thrown, в книге —"],"w":["состояние stunned только словами"]}
+{"k":"item:sunsword","b":"adv-g","p":223,"s":["в книге action и bonus, у нас без кнопки"],"w":["кости 1d8 только словами","15 фт только словами","5 фт только словами","30 фт только словами","10 фт только словами","60 фт только словами"]}
+{"k":"item:sword-of-zariel","b":"bgdia","p":226,"s":["состояние invisible из книги нет","в книге bonus, у нас без кнопки"],"w":["кости 1d8 только словами","кости 1d6 только словами","кости 2d8 только словами","кости 3d10 только словами","90 фт только словами","60 фт только словами","5 фт только словами","15 фт только словами","30 фт только словами","Сл 17 только словами","состояние blinded только словами","спасбросок con не в данных"]}
+{"k":"item:tankard-of-plenty","b":"hotdq","p":74}
+{"k":"item:tashas-creeping-keelboat","b":"ditlcot","p":15}
+{"k":"item:tearulai","b":"wdmm","p":70,"s":["костей 4d6 из книги нет"],"w":["120 фт только словами","5 фт только словами","10 фт только словами"]}
+{"k":"item:teleportation-tablet","b":"crcotn","p":216}
+{"k":"item:teleporter-ring","b":"wdh","p":157,"s":["в книге action, у нас без кнопки"]}
+{"k":"item:the-codicil-of-white","b":"idrotf","p":317}
+{"k":"item:the-infernal-machine-of-lum-the-mad","b":"imr","p":96,"s":["костей 1d6 из книги нет","костей 1d10 из книги нет","костей 1d8 из книги нет","костей 3d8 из книги нет","30 фт из книги нет","50 фт из книги нет","15 фт из книги нет","120 фт из книги нет","Сл 15 из книги нет","Сл 12 из книги нет","Сл 13 из книги нет","состояние poisoned из книги нет","состояние exhaustion из книги нет","состояние frightened из книги нет","состояние charmed из книги нет","res.fire из книги нет","res.necro из книги нет","imm.poi из книги нет","vuln.rad из книги нет","нечувствительность к charmed из книги нет","нечувствительность к frightened из книги нет","нечувствительность к poisoned из книги нет","заклинания «comprehend languages» нет","заклинания «conjure elemental» нет","заклинания «conjure fey» нет","заклинания «conjure minor elementals» нет","заклинания «conjure woodland beings» нет","заклинания «daylight» нет","заклинания «detect thoughts» нет","заклинания «divination» нет","заклинания «gaseous form» нет","заклинания «goodberry» нет","заклинания «haste» нет","заклинания «healing word» нет","заклинания «invisibility» нет","заклинания «legend lore» нет","заклинания «light» нет","заклинания «mage hand» нет","заклинания «misty step» нет","заклинания «modify memory» нет","заклинания «nondetection» нет","заклинания «prestidigitation» нет","заклинания «raise dead» нет","заклинания «slow» нет","заклинания «speak with plants» нет","заклинания «summon greater demon» нет","заклинания «teleport» нет","заклинания «unseen servant» нет","заклинания «zone of truth» нет"],"w":["кости 1d4 только словами","150 фт только словами","500 фт только словами","10 фт только словами","40 фт только словами","Сл 10 только словами","Сл 20 только словами","состояние invisible только словами","состояние blinded только словами","нет кнопки с ценой bonus","спасбросок wis не в данных","спасбросок con не в данных","спасбросок dex не в данных","спасбросок cha не в данных"]}
+{"k":"item:thermal-cube","b":"idrotf","p":316,"w":["15 фт только словами"]}
+{"k":"item:thessaltoxin-antidote","b":"imr","p":95}
+{"k":"item:tinderstrike","b":"pota","p":224,"w":["кости 1d4 только словами"]}
+{"k":"item:tloques-berserker-battleaxe","b":"tftyp","p":68,"w":["спасбросок wis не в данных"]}
+{"k":"item:true-ice-shards-dagger","b":"coa","p":275,"w":["кости 1d6 только словами","Сл 22 только словами","нет кнопки с ценой bonus","спасбросок con не в данных"]}
+{"k":"item:true-ice-shards-rapier","b":"coa","p":275,"w":["кости 1d8 только словами","Сл 22 только словами","нет кнопки с ценой bonus","спасбросок con не в данных"]}
+{"k":"item:vanquishers-banner","b":"xmts","p":19}
+{"k":"item:vanraks-mithral-shirt","b":"wdmm","p":237}
+{"k":"item:vial-of-greed","b":"coa","p":270}
+{"k":"item:vial-of-thought-capture","b":"azfyt","p":4}
+{"k":"item:wand-of-entangle","b":"tftyp","p":229}
+{"k":"item:wand-of-viscid-globs","b":"oota","p":223,"w":["состояние restrained только словами","когда возвращаются заряды: у нас dawn, в книге midnight"]}
+{"k":"item:wand-of-winter","b":"hotdq","p":94,"s":["кости 2d8 есть в описании, в книге нет","кости 1d8 есть в описании, в книге нет","кости 4d6 есть в описании, в книге нет"]}
+{"k":"item:watchful-helm","b":"cm","p":183,"w":["нет кнопки с ценой bonus"]}
+{"k":"item:waythe","b":"tftyp","p":229,"w":["120 фт только словами","Сл 15 только словами","состояние prone только словами","спасбросок str не в данных"]}
+{"k":"item:weird-tank","b":"pota","p":223}
+{"k":"item:white-chromatic-rose","b":"wbtw","p":208,"s":["кости 3d10 есть в описании, в книге нет"]}
+{"k":"item:white-dragon-cape","b":"tftyp","p":193}
+{"k":"item:windvane","b":"pota","p":224}
+{"k":"item:wingwear","b":"pota","p":223,"w":["0 фт только словами"]}
+{"k":"item:winters-dark-bite","b":"hftt","p":4}
+{"k":"item:witchlight-vane","b":"wbtw","p":27,"s":["в книге action, у нас без кнопки","в книге есть предел применений, у нас его нет","vuln.elec из книги нет","заклинания «dancing lights» нет","заклинания «polymorph» нет","заклинания «ray of frost» нет"],"w":["30 фт только словами"]}
+{"k":"item:witchlight-watch","b":"wbtw","p":25,"s":["кости 1d10 есть в описании, в книге нет","в книге есть предел применений, у нас его нет","заклинания «message» нет"]}
+{"k":"item:woodcutters-axe","b":"wbtw","p":214}
+{"k":"item:wrought-iron-tower","b":"coa","p":276,"w":["кости 20d10 только словами","30 фт только словами"]}
+{"k":"item:wyllows-staff-of-flowers","b":"wdmm","p":75,"w":["5 фт только словами"]}
+{"k":"item:wyrmskull-throne","b":"skt","p":237,"w":["кости 14d6 только словами","кости 20d6 только словами","30 фт только словами","Сл 21 только словами","состояние paralyzed только словами","спасбросок dex не в данных"]}
+{"k":"item:hill-axe","b":"adv-g","pair":0}
+{"k":"item:ythryn-mythallar","b":"idrotf","p":316,"s":["150 фт из книги нет"],"w":["кости 20d10 только словами","300 фт только словами","50 фт только словами","30 фт только словами","500 фт только словами","нет кнопки с ценой action","спасбросок con не в данных"]}
+{"k":"item:demon-skin","b":"ditlcot","p":14}
+{"k":"item:demonbone-polearm","b":"coa","p":268,"w":["нет кнопки с ценой action","спасбросок wis не в данных"]}
+{"k":"item:hellfire-weapon","b":"bgdia","p":223,"w":["5 фт только словами"]}
+{"k":"item:ruidium-armor","b":"crcotn","p":215,"s":["бонус КД +1: в данных нет"],"w":["Сл 15 только словами","состояние exhaustion только словами","спасбросок cha не в данных"]}
+{"k":"item:ruidium-weapon","b":"crcotn","p":216,"w":["Сл 20 только словами","состояние exhaustion только словами","спасбросок cha не в данных"]}
+{"k":"item:stygian-spear","b":"coa","p":270}
+{"k":"item:sword-of-retribution","b":"coa","p":270,"w":["спасбросок con не в данных"]}
+{"k":"item:weapon-of-agonizing-paralysis","b":"coa","p":271,"w":["состояние paralyzed только словами","состояние exhaustion только словами"]}
+{"k":"item:advg-scroll-bless","b":"adv-g","pair":0}
+{"k":"item:advg-scroll-magic-weapon","b":"adv-g","pair":0}
+{"k":"item:advg-scroll-moonbeam","b":"adv-g","pair":0}
+{"k":"item:advg-scroll-protection-from-poison","b":"adv-g","pair":0}
+{"k":"item:advg-scroll-spiritual-weapon","b":"adv-g","pair":0}
+{"k":"item:advg-scroll-fireball","b":"adv-g","pair":0}
+{"k":"item:advg-scroll-lightning-bolt","b":"adv-g","pair":0}
+{"k":"item:advg-scroll-magic-circle","b":"adv-g","pair":0}
+{"k":"item:advg-scroll-major-image","b":"adv-g","pair":0}
+{"k":"item:advg-scroll-remove-curse","b":"adv-g","pair":0}
+{"k":"item:advg-scroll-revivify","b":"adv-g","pair":0}
+{"k":"item:advg-scroll-wall-of-fire","b":"adv-g","pair":0}
+{"k":"item:advg-scroll-cone-of-cold","b":"adv-g","pair":0}
+{"k":"item:advg-scroll-mass-cure-wounds","b":"adv-g","pair":0}
+{"k":"item:advg-scroll-raise-dead","b":"adv-g","pair":0}
+{"k":"item:advg-scroll-heroes-feast","b":"adv-g","pair":0}

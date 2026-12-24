@@ -1,0 +1,28 @@
+{"k":"cond:blinded","b":"phb","p":290}
+{"k":"cond:charmed","b":"phb","p":290}
+{"k":"cond:deafened","b":"phb","p":290}
+{"k":"cond:frightened","b":"phb","p":290}
+{"k":"cond:grappled","b":"phb","p":290,"w":["состояние incapacitated только словами"]}
+{"k":"cond:incapacitated","b":"phb","p":290}
+{"k":"cond:invisible","b":"phb","p":291}
+{"k":"cond:paralyzed","b":"phb","p":291,"w":["5 фт только словами","спасбросок dex не в данных"]}
+{"k":"cond:petrified","b":"phb","p":291,"w":["спасбросок dex не в данных"]}
+{"k":"cond:poisoned","b":"phb","p":292}
+{"k":"cond:prone","b":"phb","p":292}
+{"k":"cond:restrained","b":"phb","p":292}
+{"k":"cond:stunned","b":"phb","p":292,"w":["спасбросок dex не в данных"]}
+{"k":"cond:unconscious","b":"phb","p":292,"s":["кости 1d4 есть в описании, в книге нет"],"w":["5 фт только словами","спасбросок dex не в данных"]}
+{"k":"cond:exhaustion","b":"phb","p":291}
+{"k":"common:asi","b":"phb","p":46}
+{"k":"play:exhaustion","b":"phb","pair":0}
+{"k":"play:longRest","b":"phb","pair":0}
+{"k":"play:surprise","b":"phb","pair":0}
+{"k":"play:grapple","b":"phb","pair":0}
+{"k":"play:offhand","b":"phb","pair":0}
+{"k":"play:insp","b":"phb","pair":0}
+{"k":"play:spellsPerTurn","b":"phb","pair":0}
+{"k":"play:heavy","b":"phb","pair":0}
+{"k":"form:wild","b":"phb","pair":0}
+{"k":"form:poly","b":"phb","pair":0}
+{"k":"form:shapes","b":"phb","pair":0}
+{"k":"form:shape","b":"phb","pair":0}

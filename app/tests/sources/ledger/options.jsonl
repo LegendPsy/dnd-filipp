@@ -1,0 +1,217 @@
+{"k":"option:metamagic/careful","b":"phb","p":102}
+{"k":"option:metamagic/distant","b":"phb","p":102,"w":["5 фт только словами","30 фт только словами"]}
+{"k":"option:metamagic/empowered","b":"phb","p":102}
+{"k":"option:metamagic/extended","b":"phb","p":102}
+{"k":"option:metamagic/heightened","b":"phb","p":102}
+{"k":"option:metamagic/quickened","b":"phb","p":102,"w":["нет кнопки с ценой bonus"]}
+{"k":"option:metamagic/subtle","b":"phb","p":102}
+{"k":"option:metamagic/twinned","b":"phb","p":102}
+{"k":"option:metamagic/seeking","b":"tce","p":66}
+{"k":"option:metamagic/transmuted","b":"tce","p":66}
+{"k":"option:land-terrain/land-arctic","b":"phb","p":68}
+{"k":"option:land-terrain/land-coast","b":"phb","p":68}
+{"k":"option:land-terrain/land-desert","b":"phb","p":68}
+{"k":"option:land-terrain/land-forest","b":"phb","p":68}
+{"k":"option:land-terrain/land-grassland","b":"phb","p":68}
+{"k":"option:land-terrain/land-mountain","b":"phb","p":68}
+{"k":"option:land-terrain/land-swamp","b":"phb","p":68}
+{"k":"option:land-terrain/land-underdark","b":"phb","p":68}
+{"k":"option:bg-feature/vrgr-heir","b":"vrgr","pair":0}
+{"k":"option:bg-feature/vrgr-mist-wanderer","b":"vrgr","pair":0}
+{"k":"option:bg-feature/vrgr-spirit-medium","b":"vrgr","pair":0}
+{"k":"option:bg-feature/vrgr-trauma-survivor","b":"vrgr","pair":0}
+{"k":"option:bg-feature/vrgr-traveler","b":"vrgr","pair":0}
+{"k":"option:bg-feature/hotdq-cult-spy","b":"hotdq","pair":0}
+{"k":"option:bg-feature/hotdq-dragonologist","b":"hotdq","pair":0}
+{"k":"option:bg-feature/oota-deep-delver","b":"oota","pair":0}
+{"k":"option:bg-feature/oota-underdark-experience","b":"oota","pair":0}
+{"k":"option:fighting-style/archery","b":"phb","p":72}
+{"k":"option:fighting-style/defense","b":"phb","p":72}
+{"k":"option:fighting-style/dueling","b":"phb","p":72}
+{"k":"option:fighting-style/great-weapon-fighting","b":"phb","p":72}
+{"k":"option:fighting-style/protection","b":"phb","p":72}
+{"k":"option:fighting-style/two-weapon-fighting","b":"phb","p":72}
+{"k":"option:fighting-style/blind-fighting","b":"tce","p":41,"w":["состояние blinded только словами","состояние invisible только словами"]}
+{"k":"option:fighting-style/interception","b":"tce","p":41,"w":["5 фт только словами"]}
+{"k":"option:fighting-style/superior-technique","b":"tce","p":41,"w":["кости 1d6 только словами"]}
+{"k":"option:fighting-style/thrown-weapon-fighting","b":"tce","p":42}
+{"k":"option:fighting-style/unarmed-fighting","b":"tce","p":42,"w":["кости 1d6 только словами","кости 1d8 только словами","состояние grappled только словами"]}
+{"k":"option:fighting-style/blessed-warrior","b":"tce","p":53}
+{"k":"option:fighting-style/druidic-warrior","b":"tce","p":57}
+{"k":"option:maneuver/commanders-strike","b":"phb","p":74}
+{"k":"option:maneuver/disarming-attack","b":"phb","p":74}
+{"k":"option:maneuver/distracting-strike","b":"phb","p":74}
+{"k":"option:maneuver/evasive-footwork","b":"phb","p":74}
+{"k":"option:maneuver/feinting-attack","b":"phb","p":74}
+{"k":"option:maneuver/goading-attack","b":"phb","p":74}
+{"k":"option:maneuver/lunging-attack","b":"phb","p":74}
+{"k":"option:maneuver/maneuvering-attack","b":"phb","p":74}
+{"k":"option:maneuver/menacing-attack","b":"phb","p":74}
+{"k":"option:maneuver/parry","b":"phb","p":74}
+{"k":"option:maneuver/precision-attack","b":"phb","p":74}
+{"k":"option:maneuver/pushing-attack","b":"phb","p":74}
+{"k":"option:maneuver/rally","b":"phb","p":74}
+{"k":"option:maneuver/riposte","b":"phb","p":74}
+{"k":"option:maneuver/sweeping-attack","b":"phb","p":74}
+{"k":"option:maneuver/trip-attack","b":"phb","p":74}
+{"k":"option:maneuver/ambush","b":"tce","p":42,"w":["состояние incapacitated только словами"]}
+{"k":"option:maneuver/bait-and-switch","b":"tce","p":42,"w":["состояние incapacitated только словами"]}
+{"k":"option:maneuver/brace","b":"tce","p":42}
+{"k":"option:maneuver/commanding-presence","b":"tce","p":42}
+{"k":"option:maneuver/grappling-strike","b":"tce","p":42}
+{"k":"option:maneuver/quick-toss","b":"tce","p":42}
+{"k":"option:maneuver/tactical-assessment","b":"tce","p":42}
+{"k":"option:arcane-shot/banishing-arrow","b":"xge","p":29,"w":["состояние incapacitated только словами"]}
+{"k":"option:arcane-shot/beguiling-arrow","b":"xge","p":29,"w":["состояние charmed только словами"]}
+{"k":"option:arcane-shot/bursting-arrow","b":"xge","p":29}
+{"k":"option:arcane-shot/enfeebling-arrow","b":"xge","p":29}
+{"k":"option:arcane-shot/grasping-arrow","b":"xge","p":29}
+{"k":"option:arcane-shot/piercing-arrow","b":"xge","p":29}
+{"k":"option:arcane-shot/seeking-arrow","b":"xge","p":29}
+{"k":"option:arcane-shot/shadow-arrow","b":"xge","p":29}
+{"k":"option:rune/cloud-rune","b":"tce","p":44}
+{"k":"option:rune/fire-rune","b":"tce","p":44}
+{"k":"option:rune/frost-rune","b":"tce","p":44}
+{"k":"option:rune/stone-rune","b":"tce","p":44,"w":["состояние incapacitated только словами"]}
+{"k":"option:rune/hill-rune","b":"tce","p":44,"s":["уровень: у нас —, в книге 7"],"w":["состояние poisoned только словами"]}
+{"k":"option:rune/storm-rune","b":"tce","p":44,"s":["уровень: у нас —, в книге 7"]}
+{"k":"option:pact-boon/pact-of-the-chain","b":"phb","p":107}
+{"k":"option:pact-boon/pact-of-the-blade","b":"phb","p":107}
+{"k":"option:pact-boon/pact-of-the-tome","b":"phb","p":107}
+{"k":"option:pact-boon/pact-of-the-talisman","b":"tce","p":70}
+{"k":"option:invocation/agonizing-blast","b":"phb","p":110}
+{"k":"option:invocation/armor-of-shadows","b":"phb","p":110}
+{"k":"option:invocation/ascendant-step","b":"phb","p":110}
+{"k":"option:invocation/beast-speech","b":"phb","p":110}
+{"k":"option:invocation/beguiling-influence","b":"phb","p":110}
+{"k":"option:invocation/bewitching-whispers","b":"phb","p":110}
+{"k":"option:invocation/book-of-ancient-secrets","b":"phb","p":110}
+{"k":"option:invocation/chains-of-carceri","b":"phb","p":110}
+{"k":"option:invocation/devils-sight","b":"phb","p":110}
+{"k":"option:invocation/dreadful-word","b":"phb","p":110}
+{"k":"option:invocation/eldritch-sight","b":"phb","p":110}
+{"k":"option:invocation/eldritch-spear","b":"phb","p":110}
+{"k":"option:invocation/eyes-of-the-rune-keeper","b":"phb","p":110}
+{"k":"option:invocation/fiendish-vigor","b":"phb","p":110}
+{"k":"option:invocation/gaze-of-two-minds","b":"phb","p":110,"w":["состояние blinded только словами","состояние deafened только словами"]}
+{"k":"option:invocation/lifedrinker","b":"phb","p":110}
+{"k":"option:invocation/mask-of-many-faces","b":"phb","p":110}
+{"k":"option:invocation/master-of-myriad-forms","b":"phb","p":110}
+{"k":"option:invocation/minions-of-chaos","b":"phb","p":110}
+{"k":"option:invocation/mire-the-mind","b":"phb","p":110}
+{"k":"option:invocation/misty-visions","b":"phb","p":110}
+{"k":"option:invocation/one-with-shadows","b":"phb","p":110}
+{"k":"option:invocation/otherworldly-leap","b":"phb","p":110}
+{"k":"option:invocation/repelling-blast","b":"phb","p":110}
+{"k":"option:invocation/sculptor-of-flesh","b":"phb","p":110}
+{"k":"option:invocation/sign-of-ill-omen","b":"phb","p":110}
+{"k":"option:invocation/thief-of-five-fates","b":"phb","p":110}
+{"k":"option:invocation/thirsting-blade","b":"phb","p":110}
+{"k":"option:invocation/visions-of-distant-realms","b":"phb","p":110}
+{"k":"option:invocation/voice-of-the-chain-master","b":"phb","p":110}
+{"k":"option:invocation/whispers-of-the-grave","b":"phb","p":110}
+{"k":"option:invocation/witch-sight","b":"phb","p":110}
+{"k":"option:invocation/aspect-of-the-moon","b":"xge","p":56}
+{"k":"option:invocation/cloak-of-flies","b":"xge","p":56,"w":["состояние incapacitated только словами"]}
+{"k":"option:invocation/eldritch-smite","b":"xge","p":56,"w":["состояние prone только словами"]}
+{"k":"option:invocation/ghostly-gaze","b":"xge","p":56}
+{"k":"option:invocation/gift-of-the-depths","b":"xge","p":56}
+{"k":"option:invocation/gift-of-the-ever-living-ones","b":"xge","p":56}
+{"k":"option:invocation/grasp-of-hadar","b":"xge","p":56,"w":["раз за ход"]}
+{"k":"option:invocation/improved-pact-weapon","b":"xge","p":56}
+{"k":"option:invocation/lance-of-lethargy","b":"xge","p":56,"w":["раз за ход"]}
+{"k":"option:invocation/maddening-hex","b":"xge","p":56}
+{"k":"option:invocation/relentless-hex","b":"xge","p":56}
+{"k":"option:invocation/shroud-of-shadow","b":"xge","p":56}
+{"k":"option:invocation/tomb-of-levistus","b":"xge","p":56}
+{"k":"option:invocation/tricksters-escape","b":"xge","p":56}
+{"k":"option:invocation/bond-of-the-talisman","b":"tce","p":70}
+{"k":"option:invocation/eldritch-mind","b":"tce","p":70,"w":["спасбросок con не в данных"]}
+{"k":"option:invocation/far-scribe","b":"tce","p":70}
+{"k":"option:invocation/gift-of-the-protectors","b":"tce","p":70,"s":["в книге action, у нас без кнопки","в книге есть предел применений, у нас его нет"]}
+{"k":"option:invocation/investment-of-the-chain-master","b":"tce","p":70,"w":["нет кнопки с ценой bonus"]}
+{"k":"option:invocation/protection-of-the-talisman","b":"tce","p":70}
+{"k":"option:invocation/rebuke-of-the-talisman","b":"tce","p":70}
+{"k":"option:invocation/undying-servitude","b":"tce","p":70}
+{"k":"option:elemental-discipline/breath-of-winter","b":"phb","p":81}
+{"k":"option:elemental-discipline/clench-of-the-north-wind","b":"phb","p":81}
+{"k":"option:elemental-discipline/eternal-mountain-defense","b":"phb","p":81}
+{"k":"option:elemental-discipline/fangs-of-the-fire-snake","b":"phb","p":81}
+{"k":"option:elemental-discipline/fist-of-four-thunders","b":"phb","p":81}
+{"k":"option:elemental-discipline/fist-of-unbroken-air","b":"phb","p":81,"w":["состояние prone только словами"]}
+{"k":"option:elemental-discipline/flames-of-the-phoenix","b":"phb","p":81}
+{"k":"option:elemental-discipline/gong-of-the-summit","b":"phb","p":81}
+{"k":"option:elemental-discipline/mist-stance","b":"phb","p":81}
+{"k":"option:elemental-discipline/ride-the-wind","b":"phb","p":81}
+{"k":"option:elemental-discipline/river-of-hungry-flame","b":"phb","p":81}
+{"k":"option:elemental-discipline/rush-of-the-gale-spirits","b":"phb","p":81}
+{"k":"option:elemental-discipline/shape-the-flowing-river","b":"phb","p":81,"w":["15 фт только словами"]}
+{"k":"option:elemental-discipline/sweeping-cinder-strike","b":"phb","p":81}
+{"k":"option:elemental-discipline/water-whip","b":"phb","p":81,"w":["состояние prone только словами"]}
+{"k":"option:elemental-discipline/wave-of-rolling-earth","b":"phb","p":81}
+{"k":"option:artificer-infusion/arcane-propulsion-armor","b":"tce","p":20}
+{"k":"option:artificer-infusion/armor-of-magical-strength","b":"tce","p":20,"w":["состояние prone только словами","спасбросок str не в данных"]}
+{"k":"option:artificer-infusion/boots-of-the-winding-path","b":"tce","p":20}
+{"k":"option:artificer-infusion/enhanced-arcane-focus","b":"tce","p":20}
+{"k":"option:artificer-infusion/enhanced-defense","b":"tce","p":20}
+{"k":"option:artificer-infusion/enhanced-weapon","b":"tce","p":20}
+{"k":"option:artificer-infusion/helm-of-awareness","b":"tce","p":20,"w":["состояние incapacitated только словами"]}
+{"k":"option:artificer-infusion/homunculus-servant","b":"tce","p":20,"s":["костей 2d6 из книги нет"],"w":["состояние incapacitated только словами","нет кнопки с ценой bonus"]}
+{"k":"option:artificer-infusion/mind-sharpener","b":"tce","p":20,"w":["спасбросок con не в данных"]}
+{"k":"option:artificer-infusion/radiant-weapon","b":"tce","p":20}
+{"k":"option:artificer-infusion/repeating-shot","b":"tce","p":20}
+{"k":"option:artificer-infusion/repulsion-shield","b":"tce","p":20}
+{"k":"option:artificer-infusion/resistant-armor","b":"tce","p":20}
+{"k":"option:artificer-infusion/returning-weapon","b":"tce","p":20}
+{"k":"option:artificer-infusion/spell-refueling-ring","b":"tce","p":20}
+{"k":"option:artificer-infusion/replicate-alchemy-jug","b":"tce","p":20,"alt":["cm"],"s":["в книге есть предел применений, у нас его нет"],"w":["нет кнопки с ценой action"]}
+{"k":"option:artificer-infusion/replicate-bag-of-holding","b":"tce","p":20}
+{"k":"option:artificer-infusion/replicate-cap-of-water-breathing","b":"tce","p":20,"w":["нет кнопки с ценой action"]}
+{"k":"option:artificer-infusion/replicate-goggles-of-night","b":"tce","p":20,"w":["60 фт только словами"]}
+{"k":"option:artificer-infusion/replicate-rope-of-climbing","b":"tce","p":20,"w":["60 фт только словами","50 фт только словами","нет кнопки с ценой action","нет кнопки с ценой bonus"]}
+{"k":"option:artificer-infusion/replicate-sending-stones","b":"tce","p":20,"s":["в книге есть предел применений, у нас его нет"],"w":["нет кнопки с ценой action"]}
+{"k":"option:artificer-infusion/replicate-wand-of-magic-detection","b":"tce","p":20,"s":["в книге есть предел применений, у нас его нет"],"w":["кости 1d3 только словами","нет кнопки с ценой action"]}
+{"k":"option:artificer-infusion/replicate-wand-of-secrets","b":"tce","p":20,"s":["в книге есть предел применений, у нас его нет"],"w":["кости 1d3 только словами","30 фт только словами"]}
+{"k":"option:artificer-infusion/replicate-boots-of-elvenkind","b":"tce","p":20}
+{"k":"option:artificer-infusion/replicate-cloak-of-elvenkind","b":"tce","p":20}
+{"k":"option:artificer-infusion/replicate-cloak-of-the-manta-ray","b":"tce","p":20,"w":["60 фт только словами"]}
+{"k":"option:artificer-infusion/replicate-eyes-of-charming","b":"tce","p":20,"s":["в книге есть предел применений, у нас его нет"],"w":["30 фт только словами","Сл 13 только словами","нет кнопки с ценой action"]}
+{"k":"option:artificer-infusion/replicate-gloves-of-thievery","b":"tce","p":20,"w":["состояние invisible только словами"]}
+{"k":"option:artificer-infusion/replicate-lantern-of-revealing","b":"tce","p":20,"w":["30 фт только словами","состояние invisible только словами","нет кнопки с ценой action"]}
+{"k":"option:artificer-infusion/replicate-pipes-of-haunting","b":"tce","p":20,"s":["состояние frightened из книги нет","в книге есть предел применений, у нас его нет"],"w":["кости 1d3 только словами","30 фт только словами","Сл 15 только словами","нет кнопки с ценой action","спасбросок wis не в данных"]}
+{"k":"option:artificer-infusion/replicate-ring-of-water-walking","b":"tce","p":20}
+{"k":"option:artificer-infusion/replicate-boots-of-striding-and-springing","b":"tce","p":20,"w":["30 фт только словами"]}
+{"k":"option:artificer-infusion/replicate-boots-of-the-winterlands","b":"tce","p":20}
+{"k":"option:artificer-infusion/replicate-bracers-of-archery","b":"tce","p":20}
+{"k":"option:artificer-infusion/replicate-brooch-of-shielding","b":"tce","p":20}
+{"k":"option:artificer-infusion/replicate-cloak-of-protection","b":"tce","p":20}
+{"k":"option:artificer-infusion/replicate-eyes-of-the-eagle","b":"tce","p":20}
+{"k":"option:artificer-infusion/replicate-gauntlets-of-ogre-power","b":"tce","p":20}
+{"k":"option:artificer-infusion/replicate-gloves-of-missile-snaring","b":"tce","p":20,"w":["кости 1d10 только словами","нет кнопки с ценой reaction"]}
+{"k":"option:artificer-infusion/replicate-gloves-of-swimming-and-climbing","b":"tce","p":20}
+{"k":"option:artificer-infusion/replicate-hat-of-disguise","b":"tce","p":20,"w":["нет кнопки с ценой action"]}
+{"k":"option:artificer-infusion/replicate-headband-of-intellect","b":"tce","p":20}
+{"k":"option:artificer-infusion/replicate-helm-of-telepathy","b":"tce","p":20,"s":["в книге есть предел применений, у нас его нет"],"w":["Сл 13 только словами","нет кнопки с ценой action","нет кнопки с ценой bonus"]}
+{"k":"option:artificer-infusion/replicate-medallion-of-thoughts","b":"tce","p":20,"s":["в книге есть предел применений, у нас его нет"],"w":["кости 1d3 только словами","Сл 13 только словами"]}
+{"k":"option:artificer-infusion/replicate-necklace-of-adaptation","b":"tce","p":20}
+{"k":"option:artificer-infusion/replicate-periapt-of-wound-closure","b":"tce","p":20}
+{"k":"option:artificer-infusion/replicate-pipes-of-the-sewers","b":"tce","p":20,"s":["в книге есть предел применений, у нас его нет"],"w":["кости 1d3 только словами","30 фт только словами","нет кнопки с ценой action","нет кнопки с ценой bonus"]}
+{"k":"option:artificer-infusion/replicate-quiver-of-ehlonna","b":"tce","p":20}
+{"k":"option:artificer-infusion/replicate-ring-of-jumping","b":"tce","p":20,"w":["нет кнопки с ценой bonus"]}
+{"k":"option:artificer-infusion/replicate-ring-of-mind-shielding","b":"tce","p":20,"w":["состояние invisible только словами","нет кнопки с ценой action"]}
+{"k":"option:artificer-infusion/replicate-slippers-of-spider-climbing","b":"tce","p":20}
+{"k":"option:artificer-infusion/replicate-ventilating-lungs","b":"tce","p":20,"s":["в книге есть предел применений, у нас его нет"],"w":["Сл 15 только словами","нет кнопки с ценой action"]}
+{"k":"option:artificer-infusion/replicate-winged-boots","b":"tce","p":20,"w":["30 фт только словами"]}
+{"k":"option:artificer-infusion/replicate-amulet-of-health","b":"tce","p":20}
+{"k":"option:artificer-infusion/replicate-arcane-propulsion-arm","b":"tce","p":20,"w":["кости 1d8 только словами","60 фт только словами","нет кнопки с ценой action"]}
+{"k":"option:artificer-infusion/replicate-belt-of-hill-giant-strength","b":"tce","p":20}
+{"k":"option:artificer-infusion/replicate-boots-of-levitation","b":"tce","p":20,"w":["нет кнопки с ценой action"]}
+{"k":"option:artificer-infusion/replicate-boots-of-speed","b":"tce","p":20,"s":["в книге есть предел применений, у нас его нет"],"w":["нет кнопки с ценой bonus"]}
+{"k":"option:artificer-infusion/replicate-bracers-of-defense","b":"tce","p":20}
+{"k":"option:artificer-infusion/replicate-cloak-of-the-bat","b":"tce","p":20,"s":["в книге есть предел применений, у нас его нет"],"w":["40 фт только словами","нет кнопки с ценой action"]}
+{"k":"option:artificer-infusion/replicate-dimensional-shackles","b":"tce","p":20,"w":["Сл 30 только словами","состояние incapacitated только словами","нет кнопки с ценой action"]}
+{"k":"option:artificer-infusion/replicate-gem-of-seeing","b":"tce","p":20,"s":["в книге есть предел применений, у нас его нет"],"w":["кости 1d3 только словами","120 фт только словами","нет кнопки с ценой action"]}
+{"k":"option:artificer-infusion/replicate-horn-of-blasting","b":"tce","p":20,"s":["костей 5d6 из книги нет","костей 10d6 из книги нет"],"w":["30 фт только словами","600 фт только словами","Сл 15 только словами","состояние deafened только словами","нет кнопки с ценой action","спасбросок con не в данных"]}
+{"k":"option:artificer-infusion/replicate-ring-of-free-action","b":"tce","p":20,"w":["состояние paralyzed только словами","состояние restrained только словами"]}
+{"k":"option:artificer-infusion/replicate-ring-of-protection","b":"tce","p":20}
+{"k":"option:artificer-infusion/replicate-ring-of-the-ram","b":"tce","p":20,"s":["костей 2d10 из книги нет","в книге есть предел применений, у нас его нет"],"w":["кости 1d3 только словами","60 фт только словами","нет кнопки с ценой action"]}
