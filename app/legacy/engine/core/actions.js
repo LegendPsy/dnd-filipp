@@ -1483,7 +1483,7 @@ export function cast(c, cmd) {
             }
         const emp = alters.find((a) => a.k === 'dmg.reroll');
         if (emp && !maxDmg)
-            c.out.empowered = empower(c, rolls, Number(emp.v) || 1);
+            c.out.empowered = empower(c, rolls, Number(emp.v) || 1, rec.id, cmd.redice);
     }
     if (rec.hurts) {
         const e = c.dice(rec.hurts.d, { kind: 'dmg', of: rec.id, tags: [rec.hurts.t], owner, more: { slot } });
@@ -1606,27 +1606,65 @@ export function zoneHit(c, cmd) {
     if (cmd.foe !== undefined && !none)
         hurtFoe(c, cmd.foe, by, { half });
 }
-function empower(c, ids, n) {
+function empower(c, ids, n, spell, redice) {
     const log = c.h.log || [];
-    const entries = ids.map((id) => log.find((x) => x.id === id)).filter(Boolean);
-    const pool = [];
+    const entries = ids.map((id) => log.find((x) => x.id === id)).filter((e) => e && e.of === spell);
+    const all = [];
     for (const e of entries)
-        e.dice.forEach((x, i) => { if (x.v * 2 < x.d + 1)
-            pool.push({ e, i, v: x.v, d: x.d }); });
-    pool.sort((a, b) => a.v / a.d - b.v / b.d);
+        e.dice.forEach((x, i) => all.push({ e, i, v: x.v, d: x.d, at: all.length }));
+    let pool = all.filter((p) => p.v * 2 < p.d + 1).sort((a, b) => a.v / a.d - b.v / b.d).slice(0, n);
+    if (redice !== undefined) {
+        if (!Array.isArray(redice) || !redice.length || new Set(redice).size !== redice.length || redice.some((x) => !Number.isInteger(x) || !all[x]))
+            c.no('bad', 'Выберите кубики, которые перебросить');
+        if (redice.length > n)
+            c.no('meta-many', `Перебросить можно не больше ${n}: столько даёт модификатор Харизмы`);
+        pool = redice.map((x) => all[x]);
+    }
+    pool.sort((a, b) => a.at - b.at);
     const changed = new Set();
-    for (const p of pool.slice(0, n)) {
+    for (const p of pool) {
         const old = p.e.dice[p.i];
         p.e.dice[p.i] = { d: old.d, v: rollDie(old.d, c.src), was: old.v };
         changed.add(p.e);
     }
+    const add = {};
     for (const e of changed) {
+        const was = e.total;
         e.re = (e.re || 0) + 1;
         e.total = Math.max(0, e.dice.reduce((s, x) => s + (e.min && x.v < e.min ? e.min : x.v), 0) + e.mod);
+        add[e.id] = e.total - was;
         c.emitRoll(e, true);
     }
     c.h.log = [...log];
-    return { n: Math.min(n, pool.length), ids: [...changed].map((e) => e.id) };
+    return { n: pool.length, max: n, ids: [...changed].map((e) => e.id), add };
+}
+function maxDmgOn(c) {
+    return (c.st.act || []).some((a) => { var _b, _c; return (((_c = (_b = actRec(c.rules, a)) === null || _b === void 0 ? void 0 : _b.eff) === null || _c === void 0 ? void 0 : _c.alter) || []).some((al) => al.k === 'dmg.max'); });
+}
+function empowerShot(c, cmd, row, max) {
+    var _b, _c, _e, _f, _g, _h;
+    const view = c.sheet().acts.find((a) => a.id === 'mm-empowered');
+    const raw = view && ((_b = c.rules.acts.get(view.id)) === null || _b === void 0 ? void 0 : _b.a);
+    if (!raw)
+        c.no('none', 'Такого варианта метамагии у героя нет');
+    if (max)
+        c.no('meta-max', 'Урон и так по максимуму: перебрасывать нечего');
+    const slot = (_c = cmd.slot) !== null && _c !== void 0 ? _c : (_e = c.rules.spells.get(row.with)) === null || _e === void 0 ? void 0 : _e.lvl;
+    pay(c, raw.pay, { owner: { cls: (_f = view.src) === null || _f === void 0 ? void 0 : _f.cls }, opts: { slot }, name: raw.id });
+    c.emit('use', { act: raw.id });
+    const al = (raw.alter || []).find((a) => a.k === 'dmg.reroll');
+    const r = (c.out.empowered = empower(c, c.out.dmg || [], Number(safeNum(c, al.v)) || 1, row.with, cmd.redice));
+    for (const [id, d] of Object.entries(r.add)) {
+        const t = (_h = (_g = (c.h.log || []).find((e) => e.id === id)) === null || _g === void 0 ? void 0 : _g.tags) === null || _h === void 0 ? void 0 : _h[0];
+        const ray = (c.out.rays || []).find((x) => x.rolls.includes(id));
+        for (const sum of [c.out.sum, ray]) {
+            if (!sum)
+                continue;
+            sum.total += d;
+            if (t && sum.by)
+                sum.by[t] = (sum.by[t] || 0) + d;
+        }
+    }
 }
 export function twinOk(c, rec, slot, owner) {
     var _b, _c, _e, _f;
@@ -1982,7 +2020,7 @@ function actAtkPay(c, row, cmd) {
     delete c.out.use;
 }
 export function attack(c, cmd) {
-    var _b, _c, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _y, _z, _0, _1, _2, _3, _4, _5, _6;
+    var _b, _c, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _y, _z, _0, _1, _2, _3, _4, _5;
     let sh = c.sheet();
     const st = c.st;
     const mode = cmd.mode || 'hit';
@@ -2203,6 +2241,7 @@ export function attack(c, cmd) {
         const from = (_1 = cmd.from) !== null && _1 !== void 0 ? _1 : 0;
         if (!Number.isInteger(from) || from < 0)
             c.no('bad', 'Выберите луч, с которого бросать урон');
+        const wasMax = maxDmgOn(c);
         const all = { dmg: ([]), adds: ([]), by: ({}), total: 0 };
         const each = [];
         cmd.rays.forEach((cr, i) => {
@@ -2212,7 +2251,7 @@ export function attack(c, cmd) {
             (c).keepMax = i < cmd.rays.length - 1;
             (c).rayIdx = ri;
             try {
-                const meta = ri ? (cmd.meta || []).filter((m) => m === 'transmuted') : cmd.meta;
+                const meta = (cmd.meta || []).filter((m) => (ri ? m === 'transmuted' : m !== 'empowered'));
                 attack(c, { ...cmd, rays: undefined, from: undefined, mode: cr ? 'crit' : 'dmg', add: ri ? undefined : cmd.add, meta: (meta === null || meta === void 0 ? void 0 : meta.length) ? meta : undefined });
             }
             finally {
@@ -2234,6 +2273,8 @@ export function attack(c, cmd) {
             delete c.out.adds;
         c.out.sum = { total: all.total, by: all.by };
         c.out.rays = each;
+        if ((cmd.meta || []).includes('empowered'))
+            empowerShot(c, cmd, row, wasMax);
         return;
     }
     let crit = mode === 'crit';
@@ -2249,7 +2290,7 @@ export function attack(c, cmd) {
         const shot = row === sh.shot;
         const entry = shot ? { id: row.with, ...row.own } : sh.spells.find((s) => s.id === row.with && s.cls === row.cls) || sh.spells.find((s) => s.id === row.with);
         const slot = (_2 = cmd.slot) !== null && _2 !== void 0 ? _2 : (shot ? row.slot : rec.lvl);
-        const max = (st.act || []).some((a) => { var _b, _c; return (((_c = (_b = actRec(c.rules, a)) === null || _b === void 0 ? void 0 : _b.eff) === null || _c === void 0 ? void 0 : _c.alter) || []).some((al) => al.k === 'dmg.max'); });
+        const max = maxDmgOn(c);
         const more = [];
         const ri = (c).rayIdx || 0;
         const meta = cmd.meta || [];
@@ -2284,16 +2325,9 @@ export function attack(c, cmd) {
         ids.push(...more);
         if (max && !((c).keepMax))
             endOn(c, 'cast-dmg');
-        if (meta.includes('empowered')) {
-            const { view, raw } = metaRaw('empowered');
-            if (max)
-                c.no('meta-max', 'Урон и так по максимуму: перебрасывать нечего');
-            pay(c, raw.pay, { owner: { cls: (_6 = view.src) === null || _6 === void 0 ? void 0 : _6.cls }, opts: { slot }, name: raw.id });
-            c.emit('use', { act: raw.id });
-            const al = (raw.alter || []).find((a) => a.k === 'dmg.reroll');
-            c.out.empowered = empower(c, ids, Number(safeNum(c, al.v)) || 1);
-        }
         afterHit(c, row, crit, ids, cmd.add, foeRec === null || foeRec === void 0 ? void 0 : foeRec.id);
+        if (meta.includes('empowered'))
+            empowerShot(c, cmd, row, max);
         return;
     }
     const t = Array.isArray(row.t) ? row.t[0] : row.t;

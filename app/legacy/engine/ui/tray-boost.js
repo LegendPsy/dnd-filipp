@@ -463,7 +463,7 @@ function dmgModel(rules, spec, q, sh0) {
 }
 const DMG_ALTER = new Set(['dmg.reroll', 'dmg.max', 'dmg.type']);
 function metaItem(rules, base, cur, sh0, r0, id, patch, nope) {
-    var _a, _b, _c, _d, _e, _f, _g, _h;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j;
     const view = (sh0.acts || []).find((a) => a.id === id);
     const def = (_c = (_b = (_a = rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, id)) === null || _c === void 0 ? void 0 : _c.a;
     if (!view || !def)
@@ -485,11 +485,12 @@ function metaItem(rules, base, cur, sh0, r0, id, patch, nope) {
     const toW = to ? dmgW(to) : '';
     return [{
             key: (patch.meta ? 'meta:' : 'with:') + (((_h = patch.meta) === null || _h === void 0 ? void 0 : _h[0]) || id) + (to ? ':' + to : ''), n: to ? `${n}: ${toW}` : n,
-            what: (alter === null || alter === void 0 ? void 0 : alter.k) === 'dmg.max' ? 'урон по максимуму' : (alter === null || alter === void 0 ? void 0 : alter.k) === 'dmg.type' ? `вид урона станет: ${toW}` : 'перебросить меньшие кости урона',
+            what: (alter === null || alter === void 0 ? void 0 : alter.k) === 'dmg.max' ? 'урон по максимуму' : (alter === null || alter === void 0 ? void 0 : alter.k) === 'dmg.type' ? `вид урона станет: ${toW}` : 'перебросить кубики урона',
             cost: costOf({ cost: def.cost }, derive(h0, rules), derive(r1.journal.hero, rules), h0, r1.journal.hero, view.res || id),
             text: t ? [t.s, t.f].filter(Boolean).filter((v, k, all) => all.indexOf(v) === k).join('\n') : def.note || '',
             osrc: view.src,
             patch,
+            ...((alter === null || alter === void 0 ? void 0 : alter.k) === 'dmg.reroll' && ((_j = r1.out) === null || _j === void 0 ? void 0 : _j.empowered) ? { pick: { max: r1.out.empowered.max, of: cur.id || cur.with } } : {}),
         }];
 }
 function spellDmgModel(rules, spec, q, sh0) {
@@ -814,7 +815,12 @@ export function drawBoost(zone, m, act) {
                 no.textContent = r;
         }, 'tb-apply');
         row.append(go);
-        zone.append(back, head, body, no, row);
+        if (!on && it.pick && act.pick) {
+            zone.append(back, head, el('p', 'tb-pick', `Нажмите на кубики, которые перебросить: ${it.pick.max === 1 ? 'один' : `до ${it.pick.max}`}`), row, no, body);
+            act.pick(it, (go));
+        }
+        else
+            zone.append(back, head, body, no, row);
     }
 }
 export function drawBoostDone(zone, m) {

@@ -19,6 +19,8 @@ export const PARTS = {
     'bar-p': 'nums.js',
     'tag-p': 'nums.js',
     'tag': 'nums.js',
+    'st-node': 'steps.js',
+    'st-seg': 'steps.js',
     'fld': 'fields.js',
     'step-r': 'fields.js',
     'part-h': 'heads.js',
