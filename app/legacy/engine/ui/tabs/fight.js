@@ -12,7 +12,7 @@ import { onlyFromAttack, withDamage } from '../../core/life.js';
 import { attackItems, afterItems } from '../tray-boost.js';
 import { apply } from '../../core/apply.js';
 import { secondWhy as secondWhyCore } from '../../core/time.js';
-import { surgeAsk, surgeWords, surgeSheet } from '../surge.js';
+import { surgeAsk, surgeTurn, surgeSheet } from '../surge.js';
 import { GO_SAME } from '../../core/go.js';
 import { slotsSheet } from '../fix.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
@@ -659,7 +659,6 @@ function turnTap(ctx) {
     myTurn(ctx);
 }
 function myTurn(ctx) {
-    var _a;
     const r = ctx.play({ t: 'turn.start' });
     ctx.redraw();
     if (r.no) {
@@ -667,9 +666,12 @@ function myTurn(ctx) {
         return;
     }
     const start = offers(ctx.hero, { t: 'turn-start' }, ctx.rules).list.filter((o) => !o.auto);
-    const surge = surgeWords(ctx, (_a = r.out) === null || _a === void 0 ? void 0 : _a.surge);
+    const surge = turnSurge(ctx, r, start);
     if (start.length || surge)
         turnSheet(ctx, surge, start.length ? start : undefined);
+}
+function turnSurge(ctx, r, start) {
+    return surgeTurn(ctx, r, (draw) => turnSheet(ctx, draw, start.length ? start : undefined));
 }
 function hourglass() {
     const ns = 'http://www.w3.org/2000/svg';
@@ -737,7 +739,9 @@ function turnSheet(ctx, note, after) {
         title: ts ? (ts.round ? `Раунд ${ts.round}` : 'Бой начался') : 'Бой',
         sub: ts ? [ts.me ? 'ваш ход' : 'ходят другие', ts.init !== undefined ? `инициатива ${ts.init}` : ''].filter(Boolean).join(' · ') : 'бой не идёт',
         body: (box) => {
-            if (note)
+            if (typeof note === 'function')
+                note(box);
+            else if (note)
                 box.append(el('p', 'ft-note', note));
             if ((ts === null || ts === void 0 ? void 0 : ts.me) && after) {
                 box.append(el('h3', 'ft-h3', 'В начале хода можно'));
@@ -757,7 +761,7 @@ function turnSheet(ctx, note, after) {
                     }
                     ctx.redraw();
                     const start = cmds.some((c) => c.t === 'turn.start') ? offers(ctx.hero, { t: 'turn-start' }, ctx.rules).list.filter((o) => !o.auto) : [];
-                    turnSheet(ctx, after ? after(last) : '', start.length ? start : undefined);
+                    turnSheet(ctx, after ? after(last, start) : '', start.length ? start : undefined);
                 }));
             };
             if (!ts) {
@@ -777,7 +781,7 @@ function turnSheet(ctx, note, after) {
             }
             else {
                 say(box, 'Ходят другие. Реакцией можно ответить на чужое действие: например, Щитом, когда по вам попали. Когда очередь дойдёт до вас, нажмите «Мой ход».');
-                go('Мой ход', [{ t: 'turn.start' }], (r) => { var _a; return surgeWords(ctx, (_a = r === null || r === void 0 ? void 0 : r.out) === null || _a === void 0 ? void 0 : _a.surge); });
+                go('Мой ход', [{ t: 'turn.start' }], (r, start) => turnSurge(ctx, r, start));
                 if (!secondWhy(ctx)) {
                     say(box, `Воровские рефлексы: в первом раунде у вас ещё один ход${ts.init !== undefined ? `, на инициативе ${ts.init - 10}` : ', на инициативе − 10'}. Когда до него дойдёт очередь, нажмите «Второй ход».`);
                     go('Второй ход', [{ t: 'turn.start', second: true }], undefined, softBtn);
@@ -1791,6 +1795,8 @@ function deathPart(ctx, box) {
     });
     box.append(roll, stab);
     if (d.dead) {
+        if ((ctx.hero.state.act || []).some((a) => a.id === 'surge-91'))
+            say(box, '«Второй шанс» дикой магии ещё действует: вы сразу возвращаетесь к жизни в новом теле, как после «Реинкарнации». Спросите мастера, сколько у вас хитов, и нажмите «Меня воскресил мастер».');
         const { lab, inp } = numField('Хитов после возвращения');
         inp.min = '1';
         inp.value = '1';
@@ -1874,6 +1880,8 @@ function offerFacts(x) {
     const p = [];
     if (x.auto)
         p.push('само');
+    if (x.pay)
+        p.push(x.pay);
     if ((_a = x.dmg) === null || _a === void 0 ? void 0 : _a.length)
         p.push(x.dmg.map((d) => `${dd(d.d)} ${dmgWord(d.t)}`.trim()).join(' + '));
     if (x.save)
@@ -2676,7 +2684,8 @@ const plusWords = (ctx, r) => (r.out.plus || []).map((x) => { var _a, _b, _c; re
 const noteLine = (note) => (note ? `${note.charAt(0).toUpperCase()}${note.slice(1)}${/[.!?]$/.test(note) ? '' : '.'}` : '');
 function addLines(ctx, r) {
     var _a, _b, _c, _d, _e;
-    const apart = new Set(((_a = r.out.apart) === null || _a === void 0 ? void 0 : _a.rolls) || []);
+    const both = new Set(r.out.both || []);
+    const apart = new Set([...(((_a = r.out.apart) === null || _a === void 0 ? void 0 : _a.rolls) || []), ...both]);
     const out = [];
     for (const x of r.out.adds || []) {
         const own = (x.rolls || []).filter((id) => apart.has(id));
@@ -2689,7 +2698,7 @@ function addLines(ctx, r) {
         const kind = own.length ? dmgWord((_e = (_d = logOf(ctx, own[0])) === null || _d === void 0 ? void 0 : _d.tags) === null || _e === void 0 ? void 0 : _e[0]) : '';
         out.push([
             `${def.n || (view === null || view === void 0 ? void 0 : view.n) || (spell === null || spell === void 0 ? void 0 : spell.n) || 'Добавка'}.`,
-            own.length ? `Отдельно ${n} (${kind || 'урон'}), в сумму удара не входит.` : '',
+            own.length ? (own.some((id) => both.has(id)) ? `Второму существу тоже ${n} (${kind || 'урон'}).` : `Отдельно ${n} (${kind || 'урон'}), в сумму удара не входит.`) : '',
             x.save ? saveWords(ctx, { save: x.save }, { out: { use: { rolls: x.rolls, save: x.save } } }) : '',
             noteLine(def.note || (spell === null || spell === void 0 ? void 0 : spell.note)),
         ].filter(Boolean).join(' '));
@@ -3325,13 +3334,19 @@ export function withList(ctx, rec) {
     }
     return list;
 }
+const saveDis = (r) => { var _a, _b; return ((((_b = (_a = r.out) === null || _a === void 0 ? void 0 : _a.cast) === null || _b === void 0 ? void 0 : _b.alter) || []).some((a) => a.k === 'save.dis' && a.v === 'all') ? 'Волна дикой магии: все бросают спасбросок от этого заклинания с помехой, скажите мастеру.' : ''); };
 function withWords(ctx, r, cmd) {
     var _a, _b, _c, _d, _e, _f;
     const names = [...(cmd.meta || []).map((m) => `mm-${m}`), ...(((_a = cmd.opts) === null || _a === void 0 ? void 0 : _a.with) || [])]
         .map((id) => { var _a, _b, _c, _d; return ((_b = (_a = ctx.rules.acts.get(id)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.n) || ((_d = (_c = ctx.sheet.acts.find((v) => v.id === id)) === null || _c === void 0 ? void 0 : _c.src) === null || _d === void 0 ? void 0 : _d.n) || id; });
+    const p = [];
+    if (names.length)
+        p.push(`${names.join(', ')}${((_c = (_b = r.out) === null || _b === void 0 ? void 0 : _b.cast) === null || _c === void 0 ? void 0 : _c.max) ? ': урон по максимуму' : ''}.`);
+    const dis = saveDis(r);
+    if (dis)
+        p.push(dis);
     if (!names.length)
-        return '';
-    const p = [`${names.join(', ')}${((_c = (_b = r.out) === null || _b === void 0 ? void 0 : _b.cast) === null || _c === void 0 ? void 0 : _c.max) ? ': урон по максимуму' : ''}.`];
+        return p.join(' ');
     const h = (_d = r.out) === null || _d === void 0 ? void 0 : _d.selfHurt;
     if (h && !h.t)
         p.push(`${((_f = (_e = ctx.rules.acts.get(h.by)) === null || _e === void 0 ? void 0 : _e.a) === null || _f === void 0 ? void 0 : _f.n) || h.by} ранила вас: ${h.n} некротического урона, сопротивление не помогает. Хиты уже уменьшены.`);
@@ -3667,7 +3682,8 @@ export function spellSheet(ctx, x, mode = {}) {
                 const how = mode.held ? `выпущено${slot ? `, ${roman(slot)} круг` : ''}`
                     : via === 'ritual' ? `ритуал проведён${cmd.quick ? '' : ` за ${minsWords(ritualMins(rec))}`}, ячейка не потрачена`
                         : `наложено${slot ? (via === 'slot' || via === 'pact' ? `, ячейка ${roman(slot)} круга` : `, ${roman(slot)} круг`) : ''}`;
-                flow.replaceChildren(el('p', 'ft-note', `${rec.n}: ${how}.${rollsLine(ctx, r)}`));
+                const dis = saveDis(r);
+                flow.replaceChildren(el('p', 'ft-note', `${rec.n}: ${how}.${rollsLine(ctx, r)}${dis ? ' ' + dis : ''}`));
                 useMark(flow, false);
                 if ((_a = r.out.cast) === null || _a === void 0 ? void 0 : _a.surgeAsk) {
                     if (inWin(flow))
@@ -3890,7 +3906,7 @@ function tableRow(ctx, r) {
     return def.table.find((t) => die.total >= t[0] && die.total <= t[1]) || null;
 }
 export function saveWords(ctx, a, done) {
-    var _a, _b, _c, _d, _e, _f;
+    var _a, _b, _c, _d, _e, _f, _g, _h;
     const s = a.save;
     if (!s)
         return '';
@@ -3898,7 +3914,7 @@ export function saveWords(ctx, a, done) {
     const ab = abs.length > 2 ? 'той характеристикой, которой колдует' : abs.map((x) => AB_SAVE[(x)] || x).join(' или ');
     const dc = (_a = s.dc) !== null && _a !== void 0 ? _a : (_d = (_c = (_b = done === null || done === void 0 ? void 0 : done.out) === null || _b === void 0 ? void 0 : _b.use) === null || _c === void 0 ? void 0 : _c.save) === null || _d === void 0 ? void 0 : _d.dc;
     const head = `Цель бросает спасбросок ${ab}${dc != null ? `, Сл ${dc}` : ', Сл считается в момент действия'}.`;
-    const dmg = (((_f = (_e = done === null || done === void 0 ? void 0 : done.out) === null || _e === void 0 ? void 0 : _e.use) === null || _f === void 0 ? void 0 : _f.rolls) || []).map((id) => logOf(ctx, id)).filter((e) => (e === null || e === void 0 ? void 0 : e.kind) === 'dmg').reduce((n, e) => n + e.total, 0);
+    const dmg = [...(((_f = (_e = done === null || done === void 0 ? void 0 : done.out) === null || _e === void 0 ? void 0 : _e.use) === null || _f === void 0 ? void 0 : _f.rolls) || []), ...(((_h = (_g = done === null || done === void 0 ? void 0 : done.out) === null || _g === void 0 ? void 0 : _g.cast) === null || _h === void 0 ? void 0 : _h.rolls) || [])].map((id) => logOf(ctx, id)).filter((e) => (e === null || e === void 0 ? void 0 : e.kind) === 'dmg').reduce((n, e) => n + e.total, 0);
     const fail = s.fail ? ` Провалила — ${s.fail}.` : '';
     if (!dmg)
         return head + (s.half ? ' При успехе урон вдвое меньше.' : '') + fail + ' Назовите Сл мастеру.';

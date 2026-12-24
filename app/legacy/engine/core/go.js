@@ -59,6 +59,8 @@ export function goFor(code, cmd, st = {}) {
         return 'cond';
     if (t === 'conc.drop' || t === 'conc.check' || t === 'act.end' || t === 'eff.add' || t === 'eff.spend')
         return 'onme';
+    if (t === 'die.back')
+        return 'fight';
     if (t.startsWith('form.'))
         return t === 'form.leave' ? 'again' : 'form.take';
     if (t.startsWith('rest.') || t === 'time.pass' || t === 'res.set' || t === 'hd.set' || t === 'insp.set' || t === 'house.set' || t === 'mode.set' || t === 'prep.set')

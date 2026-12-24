@@ -880,6 +880,10 @@ export function afterItems(ctx, roll, t, extra = {}, then) {
             out.push(spendItem(ctx, o));
             continue;
         }
+        if (o.kind === 'back' && !o.auto) {
+            out.push({ key: 'die-back', n: o.n, what: 'проверка всё равно не удалась', cost: [], text: o.note || '', cmd: o.cmd, throw: false });
+            continue;
+        }
         if (o.kind !== 'act' || !o.can)
             continue;
         const def = (_a = ctx.rules.acts.get(o.id)) === null || _a === void 0 ? void 0 : _a.a;

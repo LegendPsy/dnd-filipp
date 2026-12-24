@@ -126,6 +126,9 @@ for (const roll of /** @type {('auto'|'self')[]} */ (['auto', 'self'])) {
     await rolls(page, roll, 'к20 мастера', () => page.locator('.r2-dock .sg-go').click());
     await rolls(page, roll, 'к100 таблицы', () => press(page, /к100/));
     assert.match(await page.locator('.r2-layer').innerText(), /42/);
+    // итог исхода 41–42 в том же окне: название, что учтено; усиливать уже нечего — зона над ним убрана
+    assert.match(await page.locator('.r2-dock .sgn[data-row="surge-41"]').innerText(), /Уже учтено[\s\S]*Недееспособны/);
+    assert.equal(await page.locator('.r2-zone').isVisible(), false);
     await press(page, 'Готово');
     await page.waitForFunction(() => /** @type {HTMLElement} */ (document.querySelector('.r2-layer')).hidden);
     assert.deepEqual(errors, []);

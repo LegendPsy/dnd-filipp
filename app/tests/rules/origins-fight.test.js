@@ -282,8 +282,9 @@ test('Аберрантный разум 18: Искажающий взрыв — 
   assert.equal(ev(a.events, 'roll').at(-1).total, 6);
   const next = nextTurn(a.hero);
   const no = refused(next, { t: 'use', act: 'warping-implosion' });
-  assert.equal(no.code, 'used');
-  assert.match(no.n, /5 ед\. чародейства/);
+  assert.equal(no.code, 'need', 'раз потрачен: ядро предлагает заплатить');
+  assert.equal(no.need.field, 'alt');
+  assert.match(no.need.words.true, /5 ед\. чародейства/);
   const b = run(next, [{ t: 'use', act: 'warping-implosion', opts: { alt: true } }], [10, 10, 10]);
   assert.equal(b.sheet.res['sorcery-points'].left, 13);
 });

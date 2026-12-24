@@ -193,8 +193,11 @@ export const mercy = {
   ],
 };
 
-/** Польза призрачных рук: Мудрость в безоружных ударах (руками), проверки и спасброски Силы — Мудростью (заметкой). */
-const ARMS_MODS = [{ k: 'unarmed.ab.wis' }];
+/** Польза призрачных рук: Мудрость в безоружных ударах (руками), проверки и спасброски Силы — Мудростью, если она больше; урон силовым полем. */
+const ARMS_MODS = [
+  { k: 'unarmed.ab.wis' }, { k: 'unarmed.type.force' },
+  { k: 'check.str', v: 'max(0, mod.wis - mod.str)' }, { k: 'save.str', v: 'max(0, mod.wis - mod.str)' },
+];
 /** Польза призрачного лика: видеть в темноте (и магической) 120 футов, преимущество на Проницательность и Запугивание. */
 const VISAGE_MODS = [{ k: 'sense.darkvision', v: 120 }, { k: 'adv.skill-insight' }, { k: 'adv.skill-intimidation' }];
 const ARMS_ON = 'act:arms-of-the-astral-self|awakened-astral-self';
@@ -211,7 +214,7 @@ export const astralSelf = {
       // Мудрость вместо Силы или Ловкости, урон силовым полем.
       id: 'arms-of-the-astral-self', n: 'Руки астрального тела', en: 'Arms of the Astral Self',
       acts: [{
-        id: 'arms-of-the-astral-self', n: 'Руки астрального тела', cost: 'bonus', pay: ki(1), range: 'self', area: { shape: 'emanation', size: 10 },
+        id: 'arms-of-the-astral-self', n: 'Руки астрального тела', cost: 'bonus', joins: ['visage-of-the-astral-self'], pay: ki(1), range: 'self', area: { shape: 'emanation', size: 10 },
         save: { ab: 'dex', dc: KI_DC }, dmg: [{ d: `2d(${MA})`, t: 'force' }],
         eff: { id: 'arms-of-the-astral-self', dur: '10 min', end: 'incapacitated', mods: ARMS_MODS },
         note: 'существа на выбор; пока руки есть: проверки и спасброски Силы — Мудростью, удары руками — досягаемость +5 футов в свой ход и урон силовым полем; исчезают, если вы недееспособны',
@@ -221,7 +224,7 @@ export const astralSelf = {
       // Бонусным действием (или вместе с руками), 1 ци — лик на 10 минут: видите в обычной и магической темноте на 120 футов,
       // преимущество на Проницательность и Запугивание, голос только одному существу в 60 футах или слышен на 600 футов.
       id: 'visage-of-the-astral-self', n: 'Лик астрального тела', en: 'Visage of the Astral Self',
-      acts: [{ id: 'visage-of-the-astral-self', n: 'Лик астрального тела', cost: 'bonus', pay: ki(1), eff: { id: 'visage-of-the-astral-self', dur: '10 min', end: 'incapacitated', mods: VISAGE_MODS }, note: 'можно тем же бонусным действием, что и руки; темнота и магическая; голос — одному существу в 60 футах или всем в 600' }],
+      acts: [{ id: 'visage-of-the-astral-self', n: 'Лик астрального тела', cost: 'bonus', joins: ['arms-of-the-astral-self'], pay: ki(1), eff: { id: 'visage-of-the-astral-self', dur: '10 min', end: 'incapacitated', mods: VISAGE_MODS }, note: 'можно тем же бонусным действием, что и руки; темнота и магическая; голос — одному существу в 60 футах или всем в 600' }],
     },
     {
       // Когда есть и руки, и лик — тело (без действия). Отражение энергии: урон кислотой, холодом, огнём, силовым полем, электричеством

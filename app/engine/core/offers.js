@@ -27,13 +27,14 @@ import { spendable, spendMods, spendName, effSpend } from './spend.js';
  * Одно предложение.
  * @typedef {Object} Offer
  * @property {string} id          умение (acts[].id) или заклинание
- * @property {'act'|'spell'|'spend'} kind
+ * @property {'act'|'spell'|'spend'|'back'} kind   back — вернуть кость, которая не помогла
  * @property {string} n           имя
  * @property {string} cost        цена хода: reaction, bonus, free, auto …
  * @property {boolean} can        можно прямо сейчас
  * @property {boolean} [auto]     срабатывает само, нажимать не нужно (после попадания — само прибавится к урону)
  * @property {{code:string, n:string, go?:string}} [no]  нельзя: что сделать (завет 9)
- * @property {{field:string, n:string, from?:any[]}} [need]  можно, но команда ещё спросит (какой ячейкой, какой костью)
+ * @property {{field:string, n:string, from?:any[], words?:Record<string, string>}} [need]  можно, но команда ещё спросит (какой ячейкой, какой костью)
+ * @property {string} [pay]       чем платить, если бесплатный раз потрачен (словами)
  * @property {string[]} [ask]     что ядро знать не может — спросить игрока (условие словами)
  * @property {any[]} [dmg]        урон [{d, t}] (числа посчитаны для предложенной ячейки или кости)
  * @property {any} [save]         спасбросок {ab, dc}
@@ -180,7 +181,7 @@ export function offers(hero, ev, rulesIn) {
     if (raw.eff?.foe && foe) opts.foe = foe;
     // кость к уже сделанному броску (Направляемый удар, Любимчик богов): к броску события
     // и другие «после броска»: ещё к20 (Везунчик), провал стал успехом, к20 считается 20
-    if (AFTER_ROLL.has(raw.hook) && ev.roll) opts.roll = ev.roll;
+    if ((AFTER_ROLL.has(raw.hook) || raw.ride) && ev.roll) opts.roll = ev.roll;
     // круг наложенного прорицания: ячейка возвращается ниже него
     if (raw.hook === 'divination-slot' && castRec) opts.lvl = Math.max(castRec.lvl, ev.slot ?? 0);
     // после броска урона или лечения: броски события, заклинание и круг — умению (какой бросок менять, решает его код)
@@ -203,6 +204,13 @@ export function offers(hero, ev, rulesIn) {
       // переброс (reroll-fail) сам кнопкой не жмётся: его зовёт команда reroll к броску события
       judge(o, dry((c) => { c.viaReroll = raw.hook === 'reroll-fail'; c.inDmg = raw.less !== undefined; return use(c, { t: 'use', act: view.id, opts }); }));
     }
+    // бесплатный раз потрачен, есть другая оплата (Раздирание разума — три кости): к попаданию — сразу с ней, цена названа
+    if (o.need?.field === 'alt' && ev.t === 'my-hit') {
+      opts.alt = true;
+      o.pay = o.need.words?.true;
+      delete o.need;
+      judge(o, dry((c) => use(c, { t: 'use', act: view.id, opts })));
+    }
     const optsOut = Object.keys(opts).length ? { opts } : {};
     // после своего попадания или промаха — запись для attack {add}, иначе — команда use
     o.cmd = ev.t === 'my-hit' || ev.t === 'miss' ? { act: view.id, ...optsOut } : { t: 'use', act: view.id, ...optsOut };
@@ -223,6 +231,12 @@ export function offers(hero, ev, rulesIn) {
     o.cmd = { t: 'eff.spend', id: a.id, roll: e.id };
     judge(o, dry((c) => effSpend(c, o.cmd)));
     list.push(o);
+  }
+
+  // кость, которая тратится, только если бросок удался: всё равно не вышло — она возвращается (после промаха сама)
+  if (evRoll?.back && (ev.t === 'miss' || ev.t === 'fail-check')) {
+    const n = nameOf(evRoll.back[0].by);
+    list.push({ id: 'die-back', kind: 'back', n: 'Не помогло: вернуть кость', cost: 'free', can: true, ...(ev.t === 'miss' ? { auto: true } : {}), note: `«${n}»: кость тратится, только если бросок удался`, cmd: { t: 'die.back', roll: evRoll.id } });
   }
 
   // ——— заклинания-реакции героя (Щит, Поглощение стихий, Контрзаклинание…) ———
@@ -250,6 +264,12 @@ export function offers(hero, ev, rulesIn) {
     judge(o, dry((c) => cast(c, cmd)));
     o.cmd = cmd;
     list.push(o);
+  }
+
+  // «сразу после Скрытой атаки» (Могильные вопли): к этой атаке Скрытая не подходит — и это не к месту
+  for (let i = list.length - 1; i >= 0; i--) {
+    const by = rules.acts.get(list[i].id)?.a?.needs;
+    if (by && !list.some((x) => x.id === by && x.can)) list.splice(i, 1);
   }
 
   const rank = (/** @type {Offer} */ o) => (!o.can ? 2 : o.auto ? 1 : 0);
