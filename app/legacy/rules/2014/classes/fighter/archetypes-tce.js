@@ -11,7 +11,7 @@ export const psiWarrior = {
             id: 'psionic-power', n: 'Псионическая сила', en: 'Psionic Power',
             res: [{ id: 'psionic-energy', n: 'Кости псионической энергии', max: 'pb * 2', on: 'long', die: 'step(clvl, 3:6, 5:8, 11:10, 17:12)' }],
             acts: [
-                { id: 'protective-field', n: 'Защитное поле', cost: 'reaction', when: ['damage', 'ally-damage'], range: 30, pay: PSI, roll: 'max(1, 1d(die) + mod.int)', note: 'урон меньше на выпавшее, не меньше чем на 1' },
+                { id: 'protective-field', n: 'Защитное поле', cost: 'reaction', when: ['damage', 'ally-damage'], range: 30, pay: PSI, roll: 'max(1, 1d(die) + mod.int)', less: 'roll', note: 'урон меньше на выпавшее, не меньше чем на 1' },
                 { id: 'psionic-strike', n: 'Псионический удар', cost: 'free', if: 'atk:weapon & turn:own', when: 'my-hit', pay: PSI, use: { n: 1, on: 'turn' }, dmg: [{ d: '1d(die) + mod.int', t: 'force' }], note: 'раз в свой ход; цель в 30 футах, урон оружием прошёл' },
                 { id: 'telekinetic-movement', n: 'Телекинетическое передвижение', cost: 'action', range: 30, use: { n: 1, on: 'short' }, payAlt: PSI, note: 'по горизонтали, вертикали или обоим; в свободное видимое место' },
                 { id: 'psi-replenish', n: 'Вернуть кость псионической энергии', cost: 'bonus', use: { n: 1, on: 'short' }, hook: 'regain-one', note: 'одна потраченная кость возвращается' },

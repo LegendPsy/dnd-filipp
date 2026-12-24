@@ -96,6 +96,8 @@ export class Ctx {
     this.resHit = false;
     /** реакцией урона нет совсем (hook void-dmg): сколько хитов вернётся @type {'none'|'half'|'all'|null} */
     this.voidHit = null;
+    /** умение с less вызвано самой записью урона (hp.damage {by}), а не отдельной кнопкой */
+    this.inDmg = false;
     /** Умение-переброс вызвано командой reroll (а не отдельной кнопкой): только так оно тратит цену. */
     this.viaReroll = false;
     /** Вещь, у которой сейчас потрачен последний заряд: бросок к20 после действия (И4б). @type {string|undefined} */

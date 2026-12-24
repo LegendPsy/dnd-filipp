@@ -12,7 +12,7 @@ import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES, GIFTS
 import { onMeSpells, onMeNote, onMeEff } from '../../core/onme.js';
 import { ONME_GROUPS, ONME_SHORT, ONME_ICON, ONME_OTHER, onMeGroup, onMeLayout } from '../onme-groups.js';
 import { offers, selfCare, AFTER_ROLL } from '../../core/offers.js';
-import { HALVES, onlyFromAttack } from '../../core/life.js';
+import { onlyFromAttack, withDamage } from '../../core/life.js';
 import { attackItems, afterItems } from '../tray-boost.js';
 import { apply } from '../../core/apply.js';
 import { secondWhy as secondWhyCore } from '../../core/time.js';
@@ -1786,8 +1786,10 @@ export function defenseInto(ctx, box, text) {
   });
 }
 
-/** Что сделает реакция, которую отмечают вместе с уроном. @param {any} raw */
-function halfWords(raw) {
+/** Что сделает реакция, которую отмечают вместе с уроном. @param {any} raw @param {string} [roll] её кость числами героя */
+function halfWords(raw, roll = '') {
+  if (raw?.less === 'all') return 'урона нет';
+  if (raw?.less !== undefined) return raw.less === 'roll' ? (roll && !/[(]/.test(roll) ? `урон меньше на ${dd(roll)}` : 'урон меньше на выпавшее') : 'урон меньше';
   if (raw?.hook === 'void-dmg') return raw.back === 'all' ? 'урона нет, хиты вернутся на столько же' : raw.back === 'half' ? 'урона нет, хиты вернутся на половину' : 'урона нет';
   if (raw?.hook === 'half-dmg') return onlyFromAttack(raw) ? 'урон атаки вдвое' : 'урон вдвое';
   return 'сопротивление этому урону';
@@ -1799,11 +1801,20 @@ function hurtPart(ctx, box, done) {
   const hit = offers(ctx.hero, { t: 'hit' }, ctx.rules);
   // Невероятное уклонение делит урон в самой записи: переключатель ниже, а не кнопка «до урона»
   const rawOf = (/** @type {string} */ id) => ctx.rules.acts.get(id)?.a;
-  const halves = (/** @type {string} */ id) => HALVES.has(rawOf(id)?.hook);
-  const dodgeActs = ctx.sheet.acts.filter((/** @type {any} */ a) => a.ok !== false && halves(a.id) && (ctx.sheet.res[a.id]?.left ?? 1) > 0);
+  const halves = (/** @type {string} */ id) => withDamage(rawOf(id));
+  // «урон меньше на выпавшее» (Парирование, Отражение снарядов, Медленное падение): вычитает сама запись урона.
+  // Можно ли сейчас (кость, ячейка, реакция) и при каком ударе, говорит ядро теми же предложениями
+  /** @type {Map<string, any>} */
+  const lessNow = new Map();
+  for (const t of ['hit', 'damage', 'fall']) {
+    for (const o of offers(ctx.hero, { t }, ctx.rules).list) if (o.can && rawOf(o.id)?.less !== undefined && !lessNow.has(o.id)) lessNow.set(o.id, o);
+  }
+  // щит «Бастиона закона» бывает и на другом: тогда он гасит чужой урон
+  const onMe = (/** @type {any} */ a) => !a.from || (ctx.hero.state.act || []).find((/** @type {any} */ x) => x.id === a.from)?.opts?.self !== false;
+  const dodgeActs = ctx.sheet.acts.filter((/** @type {any} */ a) => a.ok !== false && halves(a.id) && (rawOf(a.id)?.less !== undefined ? lessNow.has(a.id) && onMe(a) : (ctx.sheet.res[a.id]?.left ?? 1) > 0));
   const halfSave = ctx.sheet.acts.some((/** @type {any} */ a) => a.ok !== false && /** @type {string[]} */ ([]).concat(rawOf(a.id)?.when).includes('half-save'));
   // только то, что можно сделать сейчас (Алексей 2026-12-13): нет ячейки или реакции — строки нет
-  hit.list = hit.list.filter((/** @type {any} */ o) => o.can && !halves(o.id));
+  hit.list = hit.list.filter((/** @type {any} */ o) => o.can && (!halves(o.id) || /** @type {string[]} */ ([]).concat(rawOf(o.id)?.when).includes('other-roll')));
   if (hit.list.length && !done) {
     const sec = el('div', 'ft-before');
     sec.append(el('h3', 'ft-h3', 'По вам попали? До урона можно ответить'));
@@ -1812,6 +1823,9 @@ function hurtPart(ctx, box, done) {
   }
   const { lab, inp } = numField('Сколько урона');
   box.append(lab);
+  // чем уменьшить урон: сразу под числом. Ниже видов урона строки уходили под край, и про реакцию легко забыть
+  const cuts = el('div', 'ft-cuts');
+  box.append(cuts);
   box.append(el('h3', 'ft-h3', 'Вид урона'));
   const types = el('div', 'ft-types');
   /** @type {string|undefined} */
@@ -1839,15 +1853,17 @@ function hurtPart(ctx, box, done) {
   box.append(defNote);
   /** @type {'ok'|'fail'|undefined} */
   let dex;
-  /** @type {string|undefined} чем делим урон */
+  /** @type {string|undefined} чем делим урон или уменьшаем его */
   let dodge;
+  /** @type {Set<string>} что ещё уменьшит урон и реакцию не тратит (кости «Бастиона закона») */
+  const also = new Set();
   /** @type {HTMLElement[]} */
   const dexChips = [];
   /** @type {HTMLElement[]} */
   const dodgeChips = [];
   const mark = () => {
     for (const x of dexChips) x.classList.toggle('is-on', x.dataset.dex === dex);
-    for (const x of dodgeChips) x.classList.toggle('is-on', x.dataset.act === dodge);
+    for (const x of dodgeChips) x.classList.toggle('is-on', x.dataset.act === dodge || also.has(x.dataset.act || ''));
   };
   if (halfSave) {
     // Увёртливость, Мастер щитов: вопрос про спасбросок только тому, у кого урон был от эффекта «на половину при успехе» (шаг 6 доделки):
@@ -1876,18 +1892,25 @@ function hurtPart(ctx, box, done) {
     row.append(hint);
   }
   for (const a of dodgeActs) {
-    const chip = btn('ft-chip ft-dodge', () => { dodge = dodge === a.id ? undefined : a.id; if (dodge && onlyFromAttack(rawOf(a.id))) dex = undefined; mark(); });
+    const free = rawOf(a.id)?.cost === 'free';
+    const chip = btn('ft-chip ft-dodge', () => { if (free) { if (!also.delete(a.id)) also.add(a.id); mark(); return; } dodge = dodge === a.id ? undefined : a.id; if (dodge && onlyFromAttack(rawOf(a.id))) dex = undefined; mark(); });
     chip.dataset.act = a.id;
-    chip.textContent = `${rawOf(a.id)?.n || a.n}: ${halfWords(rawOf(a.id))}, тратит реакцию`;
+    const o = lessNow.get(a.id);
+    chip.textContent = `${rawOf(a.id)?.n || a.src?.n || a.n}: ${halfWords(rawOf(a.id), o?.roll)}${free ? '' : ', тратит реакцию'}`;
     dodgeChips.push(chip);
-    box.append(chip);
+    cuts.append(chip);
+    if (o?.ask?.length) cuts.append(el('p', 'drawer-text ft-def ft-dodge-if', `Если ${o.ask.join('; ')}.`));
   }
   const out = el('p', 'ft-note');
+  const by = () => {
+    const all = [...(dodge ? [dodge] : []), ...also];
+    return all.length ? { dodge: true, by: all[0], ...(all.length > 1 ? { also: all.slice(1) } : {}) } : {};
+  };
   /** @param {any} extra */
   const send = (extra = {}) => {
     const n = Number(inp.value);
     if (!Number.isInteger(n) || n <= 0) { out.textContent = 'Впишите, сколько урона назвал мастер.'; inp.focus(); return; }
-    const cmd = { t: 'hp.damage', n, ...(type ? { type } : {}), ...(dex ? { dex } : {}), ...(dodge ? { dodge: true, by: dodge } : {}), ...extra };
+    const cmd = { t: 'hp.damage', n, ...(type ? { type } : {}), ...(dex ? { dex } : {}), ...by(), ...extra };
     // спасбросок концентрации лежит в лотке: к нему применили что-то до броска или после (вдохновение, Везунчик) — итог
     // в окне тот же, что в лотке; «Отменить бросок» вернул героя до урона — окно снова ждёт урон
     /** @type {any} */
@@ -1902,7 +1925,7 @@ function hurtPart(ctx, box, done) {
       if (!closed) shown(first);
     });
     if (r.no) {
-      if (r.no.need) { askNeed(ctx, out, r.no, cmd, (c2) => send({ ...extra, [r.no.need.field]: c2[r.no.need.field] })); return; }
+      if (r.no.need) { askNeed(ctx, out, r.no, cmd, (c2) => send({ ...extra, ...(c2.opts ? { opts: c2.opts } : {}), ...(r.no.need.field in c2 ? { [r.no.need.field]: c2[r.no.need.field] } : {}) })); return; }
       out.textContent = r.no.n;
       return;
     }
@@ -1913,7 +1936,12 @@ function hurtPart(ctx, box, done) {
     function shown(r) {
       const sh = ctx.sheet;
       const parts = [`Получено ${r.out.taken ?? n}.`];
-      if (dodge && rawOf(dodge)?.hook === 'void-dmg') parts.push(`${rawOf(dodge)?.n}: урона нет.${r.out.healed ? ` Хитов вернулось: ${r.out.healed}.` : ''}`);
+      for (const x of r.out.less || []) {
+        const name = rawOf(x.act)?.n || sh.acts.find((/** @type {any} */ a) => a.id === x.act)?.n || '';
+        parts.push(x.cut >= x.from ? `«${name}»: урон снят целиком.` : `«${name}»: урон меньше на ${x.cut}.`);
+      }
+      if (r.out.less) { if (r.out.def) parts.push(defenseWords(ctx.sheet, r.out.def, 'after')); }
+      else if (dodge && rawOf(dodge)?.hook === 'void-dmg') parts.push(`${rawOf(dodge)?.n}: урона нет.${r.out.healed ? ` Хитов вернулось: ${r.out.healed}.` : ''}`);
       else if (dodge) parts.push(`${rawOf(dodge)?.n}: урон вдвое.`);
       else if (dex) { if ((r.out.taken ?? n) === 0) parts.push('Спасбросок удался: урона нет.'); }
       else if (r.out.def) parts.push(defenseWords(ctx.sheet, r.out.def, 'after'));

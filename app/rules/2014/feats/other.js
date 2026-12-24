@@ -195,7 +195,7 @@ export const other = [
     ['red', 'Адепт Красных одежд', 'Adept of the Red Robes', 32, 'lunitari', ['illusion', 'transmutation'],
       pbUses('magical-balance', 'free', { note: 'на к20 атаки или проверки выпало 9 или меньше: считать выпавшее 10' })],
     ['white', 'Адепт Белых одежд', 'Adept of the White Robes', 32, 'solinari', ['abjuration', 'divination'],
-      { id: 'protective-ward', cost: 'reaction', when: ['damage', 'ally-damage'], range: 30, pay: [{ slot: 1 }], roll: `(slot)d6 + mod.${HIGH_SORCERY_AB}`, note: 'вы или существо в 30 футах получает урон: потратить ячейку — урон уменьшается на к6 за каждый круг ячейки + модификатор характеристики заклинаний' }],
+      { id: 'protective-ward', cost: 'reaction', when: ['damage', 'ally-damage'], range: 30, pay: [{ slot: 1 }], roll: `(slot)d6 + mod.${HIGH_SORCERY_AB}`, less: 'roll', note: 'вы или существо в 30 футах получает урон: потратить ячейку — урон уменьшается на к6 за каждый круг ячейки + модификатор характеристики заклинаний' }],
   ].map(([color, n, en, page, moon, school, act]) => ({
     id: `adept-of-the-${color}-robes`, n, en, book: 'dsotdq', page, pre: { lvl: 4, has: [`high-sorcery-${moon}`] },
     choose: [spellPick(`adept-of-the-${color}-robes-spell`, 'Заклинание 2 круга', { lists: ALL_LISTS, lvl: [2], school }, { ab: HIGH_SORCERY_AB, use: 'long', slots: true })],
@@ -264,7 +264,7 @@ export const other = [
     spells: [sp('misty-step', SCION_AB, 'long', true), sp('tongues', SCION_AB, 'long', true)],
     note: '«Языки» этой чертой — без материальных компонентов' },
   { id: 'righteous-heritor', n: 'Праведный наследник', en: 'Righteous Heritor', book: 'sato', page: 11, pre: { lvl: 4, has: ['scion-good'] }, asi: half(...AB6),
-    acts: [pbUses('soothe-pain', 'reaction', { when: ['damage', 'ally-damage'], range: 30, roll: '1d10 + pb', note: 'вы или существо в 30 футах получает урон: урон меньше на выпавшее' })] },
+    acts: [pbUses('soothe-pain', 'reaction', { when: ['damage', 'ally-damage'], range: 30, roll: '1d10 + pb', less: 'roll', note: 'вы или существо в 30 футах получает урон: урон меньше на выпавшее' })] },
   { id: 'planar-wanderer', n: 'Планарный странник', en: 'Planar Wanderer', book: 'sato', page: 11, pre: { lvl: 4, has: ['scion-of-the-outer-planes'] },
     choose: [{ id: 'planar-adaptation', n: 'Сопротивление до следующего продолжительного отдыха', from: { dmg: ['acid', 'cold', 'fire'] }, swap: 'long' }],
     mods: [{ k: 'res.$planar-adaptation' }],

@@ -86,7 +86,7 @@ export const bladesinging = {
     {
       // Реакцией при уроне, пока идёт Песнь клинка: потратить ячейку — урон меньше на 5 × круг ячейки
       id: 'song-of-defense', n: 'Песнь защиты', en: 'Song of Defense',
-      acts: [{ id: 'song-of-defense', n: 'Песнь защиты', cost: 'reaction', when: 'damage', if: 'act:bladesong', pay: [{ slot: 'any' }], note: 'урон меньше на 5 × круг ячейки' }],
+      acts: [{ id: 'song-of-defense', n: 'Песнь защиты', cost: 'reaction', when: 'damage', if: 'act:bladesong', pay: [{ slot: 'any' }], less: '5 * slot', note: 'урон меньше на 5 × круг ячейки' }],
     },
     // Пока идёт Песнь клинка: + Интеллект (не меньше 1) к урону рукопашными атаками оружием
     { id: 'song-of-victory', n: 'Песнь победы', en: 'Song of Victory', mods: [{ k: 'dmg.melee-weapon', v: 'max(1, mod.int)', if: 'act:bladesong' }] },
@@ -134,7 +134,7 @@ export const orderOfScribes = {
       // вернутся после 1к6 продолжительных отдыхов. Раз до продолжительного отдыха.
       id: 'one-with-the-word', n: 'Единство со словом', en: 'One with the Word',
       mods: [{ k: 'adv.skill-arcana' }],
-      acts: [{ id: 'one-with-the-word', n: 'Единство со словом', cost: 'reaction', when: 'damage', use: { n: 1, on: 'long' }, roll: '3d6', note: 'только когда дух книги проявлен; весь урон этого удара пропадает (можно не записывать); книга теряет заклинания суммой кругов не меньше выпавшего' }],
+      acts: [{ id: 'one-with-the-word', n: 'Единство со словом', cost: 'reaction', when: 'damage', use: { n: 1, on: 'long' }, roll: '3d6', less: 'all', note: 'только когда дух книги проявлен; весь урон этого удара пропадает; книга теряет заклинания суммой кругов не меньше выпавшего' }],
     },
   ],
 };

@@ -60,6 +60,7 @@ export class Ctx {
         this.harm = false;
         this.resHit = false;
         this.voidHit = null;
+        this.inDmg = false;
         this.viaReroll = false;
         this.lastOf = undefined;
         this.hit = null;

@@ -49,8 +49,12 @@ export function rollMeaning(e, events) {
             return 'Телосложение прибавится само';
         case 'thp':
             return 'Столько временных хитов';
-        case 'die':
+        case 'die': {
+            const h = next('hp.hit');
+            if ((h === null || h === void 0 ? void 0 : h.less) !== undefined)
+                return `Урон меньше на ${h.less}: получено ${h.n}`;
             return e.of === 'portent-roll' || e.of === 'portent' ? 'Запомнено: подставите вместо любого к20' : '';
+        }
         case 'surge':
             return e.total === 1 ? 'Единица: волна дикой магии' : 'Волны нет: она только на единице';
     }

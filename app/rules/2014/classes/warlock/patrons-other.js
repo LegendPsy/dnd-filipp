@@ -145,7 +145,7 @@ export const fathomless = {
     {
       // реакцией: вы или видимое существо в 10 футах от щупальца получает урон — уменьшить его на 1к8 (с 10 уровня 2к8)
       id: 'guardian-coil', n: 'Защитное кольцо', en: 'Guardian Coil',
-      acts: [{ id: 'guardian-coil', n: 'Защитное кольцо', cost: 'reaction', when: ['damage', 'ally-damage'], if: 'act:tentacle-of-the-deeps', roll: '(step(clvl, 6:1, 10:2))d8', note: 'урон вам или видимому существу в 10 футах от щупальца меньше на выпавшее' }],
+      acts: [{ id: 'guardian-coil', n: 'Защитное кольцо', cost: 'reaction', when: ['damage', 'ally-damage'], if: 'act:tentacle-of-the-deeps', roll: '(step(clvl, 6:1, 10:2))d8', less: 'roll', note: 'урон вам или видимому существу в 10 футах от щупальца меньше на выпавшее' }],
     },
     {
       // Чёрные щупальца — заклинание колдуна, не в счёт известных; раз без ячейки до продолжительного отдыха;
