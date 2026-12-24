@@ -17,6 +17,7 @@ import { spellGist, tileEl } from './tile.js';
 import { lineIcon } from './icons.js';
 import { span, SPAN_WORDS } from './words.js';
 import { settle } from './picks.js';
+import { partHead } from './heads.js';
 import { markPlace } from './place.js';
 const SIDES = ([[['hold', 'Держу'], ['good', 'Помогает'], ['them', 'На других']], [['bad', 'Мешает']]]);
 const cap = (t) => t.replace(/^./, (c) => c.toUpperCase());
@@ -207,7 +208,7 @@ export function nowSheet(ctx, note) {
                             tiles.append(b);
                             all.push({ key: it.key, tile: b, pane: pane(ctx, it, tell) });
                         }
-                        sec.append(el('div', 'nw-gh', n), tiles);
+                        sec.append(partHead(n, { s: true }), tiles);
                         col.append(sec);
                     }
                     if (!col.children.length)

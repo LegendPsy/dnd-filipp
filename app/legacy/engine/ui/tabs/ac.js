@@ -14,6 +14,7 @@ import { tile, actTile } from '../tile.js';
 import { wholeWords, markPlace } from '../place.js';
 import { softBtn } from '../kit.js';
 import { footRow, onMeBtn } from '../foot.js';
+import { partHead } from '../heads.js';
 const GROUPS = [
     { k: 'reaction', n: 'Реакцией' },
     { k: 'free', n: 'Без траты действия' },
@@ -95,12 +96,7 @@ function about(ctx, box) {
 }
 function group(box, n, cost) {
     const sec = el('div', 'ft-bgroup ac-group');
-    const h = el('div', 'ft-bgroup-h');
-    const sign = cost ? costSign(cost) : null;
-    if (sign)
-        h.append(sign);
-    h.append(el('span', '', n));
-    sec.append(h);
+    sec.append(partHead(n, { s: true, sign: cost ? costSign(cost) : null }));
     box.append(sec);
     return sec;
 }

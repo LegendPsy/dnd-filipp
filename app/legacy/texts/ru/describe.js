@@ -97,8 +97,12 @@ export const actText = (a) => {
     }
     return anyText(a.id) || (src.id ? featureText({ id: src.id, kind: src.kind, cls }) || bySuffix(src.id) : undefined) || (a.note ? { s: a.note } : undefined);
 };
-export const pickText = (choiceId, o) => {
+export const pickText = (choiceId, o, from) => {
     const id = o.id;
+    if ((from === null || from === void 0 ? void 0 : from.langs) && langTexts[id])
+        return langTexts[id];
+    if ((from === null || from === void 0 ? void 0 : from.skills) && skillText(id))
+        return skillText(id);
     if (o.lvl !== undefined && spellTexts[id])
         return spellTexts[id];
     return pickTexts[`${choiceId}/${id}`]

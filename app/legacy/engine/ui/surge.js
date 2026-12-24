@@ -1,11 +1,13 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/surge.js
 import { surgeTexts } from '../../texts/ru/features/index.js';
-import { el, btn, say, sayMarked } from './tabs/parts.js';
+import { el, say, sayMarked } from './tabs/parts.js';
 import { resFix } from './fix.js';
 import { deedBtn, softBtn } from './kit.js';
 import { tileEl } from './tile.js';
 import { tray, settle } from './picks.js';
+import { modeSwitch } from './modes.js';
+import { partHead } from './heads.js';
 export const hasSurge = (ctx) => { var _a, _b; return !!((_b = (_a = ctx.sheet) === null || _a === void 0 ? void 0 : _a.hooks) === null || _b === void 0 ? void 0 : _b['wild-surge']); };
 function rowName(ctx, id) {
     var _a;
@@ -48,7 +50,7 @@ function factsOf(ctx, s) {
 }
 function rowBlock(ctx, box, s) {
     var _a;
-    box.append(el('h3', 'gr-h', `к100: ${s.roll} · строка ${rowName(ctx, s.row)}`));
+    box.append(partHead(`к100: ${s.roll} · строка ${rowName(ctx, s.row)}`));
     const t = (_a = surgeTexts[s.row]) === null || _a === void 0 ? void 0 : _a.f;
     if (t)
         sayMarked(box, t);
@@ -188,13 +190,7 @@ function pickBlock(ctx, box, wait, out, done) {
         const r = ctx.play({ t: 'surge.pick', roll: v, ...(opts ? { opts } : {}) }, () => ctx.redraw());
         if ((_a = r.no) === null || _a === void 0 ? void 0 : _a.need) {
             out.replaceChildren(el('span', '', r.no.n));
-            const nums = el('div', 'sg-nums');
-            for (const n of r.no.need.from) {
-                const b = btn('cond-b', () => pick(v, { [r.no.need.field]: n }));
-                b.textContent = String(n);
-                nums.append(b);
-            }
-            out.append(nums);
+            out.append(modeSwitch(r.no.need.from.map((n) => ({ v: n, n: String(n) })), undefined, (n) => pick(v, { [r.no.need.field]: n }), { label: r.no.n, hide: true, again: true, key: 'surge' }));
             return;
         }
         if (r.no) {

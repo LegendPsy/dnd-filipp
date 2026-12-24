@@ -17,6 +17,7 @@ import { actName, backWords } from './fight.js';
 import { vitList, abilityList, quietList, defGroups, defTag, defName, profGroups, magSheet, defSheet, profsSheet, resSheet, resList, } from './character.js';
 import { restSheet } from '../rest.js';
 import { numTile, tagPlate, tagEl } from '../nums.js';
+import { partHead } from '../heads.js';
 export function mountCharacter2(pane, ctx) {
     const s = ctx.sheet;
     const calm = calmSheet(ctx);
@@ -37,7 +38,7 @@ export function mountCharacter2(pane, ctx) {
     for (const q of quiet.filter((x) => x.kind === 'pas')) {
         pas.append(cell(ctx, calm, { k: q.id, n: q.n, v: q.v, open: (more) => ctx.drawer.show({ title: q.title, sub: q.v, body: (b) => { say(b, q.text); more === null || more === void 0 ? void 0 : more(b); } }) }));
     }
-    const cap = el('h2', 'p2-cap', 'Без броска');
+    const cap = partHead('Без броска', { s: true });
     top.append(abs, vit, cap, pas);
     const casts = (s.shows.spells ? s.spellcasting || [] : []);
     for (const sc of casts)
@@ -181,7 +182,7 @@ function bodyStrip(ctx, calm, list) {
         body: (box) => {
             for (const q of list) {
                 if (list.length > 1)
-                    box.append(el('h3', 'rest-h', `${q.title}: ${q.v}`));
+                    box.append(partHead(`${q.title}: ${q.v}`));
                 say(box, q.text);
                 const c = changed.find((x) => x.q === q);
                 if (c === null || c === void 0 ? void 0 : c.chg)

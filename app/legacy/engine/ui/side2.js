@@ -1,11 +1,13 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/side2.js
-import { el, btn } from './tabs/parts.js';
+import { el } from './tabs/parts.js';
 import { fitRolls } from './kit.js';
 import { wholeWords } from './place.js';
 import { markHead } from './marks.js';
 import { footBtn } from './buttons.js';
 import { lineIcon } from './icons.js';
+import { partHead } from './heads.js';
+import { pickRow, rowList } from './rows.js';
 const HELP = [
     ['Характеристика', 'Мастер просит проверить силу, ловкость или ум, а подходящего навыка нет.'],
     ['Спасбросок', 'Герой защищается: уворачивается, терпит, не поддаётся.'],
@@ -22,10 +24,7 @@ export function abilityOf(ab, n) {
 export function rollSection(key, title, tiles, note) {
     const sec = el('section', 's2-sec');
     sec.dataset.sec = key;
-    const h = el('h3', 's2-h');
-    h.append(el('span', '', title));
-    if (note)
-        h.append(el('small', 's2-h-note', note));
+    const h = partHead(title, { s: true, note });
     const g = el('div', 's2-grid');
     g.append(...tiles);
     sec.append(h, g);
@@ -51,9 +50,7 @@ export function abilityBlock(ab, name, tiles) {
     return g;
 }
 export function blocksNote(n) {
-    const h = el('h3', 's2-h s2-blocks-h');
-    h.append(el('span', '', 'Броски'), el('small', 's2-h-note', n));
-    return h;
+    return partHead('Броски', { s: true, note: n });
 }
 function fitRows(body) {
     body.style.removeProperty('--roll-h');
@@ -74,13 +71,7 @@ export function helpSheet(show, rows, blocks) {
                 p.append(el('b', '', `${n}.`), ' ', blocks && n === 'Навык' ? 'Дело, которому учатся. Лежит в блоке той характеристики, от которой считается.' : t);
                 box.append(p);
             }
-            const list = el('div', 's2-rows');
-            for (const r of rows) {
-                const b = btn('s2-row', r.open);
-                b.append(el('span', 's2-row-n', r.n), el('span', 's2-row-s', r.sub));
-                list.append(b);
-            }
-            box.append(list);
+            box.append(rowList(rows.map((r) => pickRow(r.n, r.sub, r.open, { go: true }))));
         },
     });
 }

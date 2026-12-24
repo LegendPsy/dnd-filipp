@@ -1,9 +1,10 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/book.js
 import { castOf, maxSpellLvl, onClassList } from '../format/hero.js';
-import { el, btn, say } from './tabs/parts.js';
-import { optionPicker, pickRow, setPicked } from './picks.js';
+import { el, say } from './tabs/parts.js';
+import { optionPicker, setPicked } from './picks.js';
 import { deedBtn, softBtn } from './kit.js';
+import { pickRow, rowList } from './rows.js';
 function bookClasses(ctx) {
     const sh = ctx.sheet;
     return (sh.spellcasting || []).filter((sc) => { var _a; return sc.kind === 'book' && ((_a = sh.book) === null || _a === void 0 ? void 0 : _a[sc.cls]); });
@@ -95,7 +96,7 @@ function copySheet(ctx, sc, back) {
                 label();
             }, { cls: 'gr-rule' });
             setPicked(freeB, false);
-            const freeBox = el('div', 'pk-rows');
+            const freeBox = rowList();
             freeBox.append(freeB);
             box.append(optionPicker(ctx, 'pick.opt', list.map((s) => {
                 const c = costOf(ctx, s);

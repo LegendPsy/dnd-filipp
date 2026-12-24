@@ -95,3 +95,14 @@ export function rollRow(n, v, onTap, o = {}) {
     b.append(l, out, node('b', 'num-b', v));
     return { b, out };
 }
+export function totalLine(v, o = {}) {
+    const b = node('div', 'tot' + and(o.cls));
+    const n = node('b', 'tot-v', String(v));
+    const t = node('span', 'tot-t');
+    if (o.mean)
+        t.append(node('b', 'tot-m', o.mean));
+    if (o.how)
+        t.append(typeof o.how === 'string' ? node('small', 'tot-s', o.how) : o.how);
+    b.append(n, t);
+    return { b, v: n };
+}

@@ -13,6 +13,8 @@ import { prepPlan } from '../create/prep.js';
 import { prepSheet } from './prep.js';
 import { timeBlock } from './fix.js';
 import { tileEl } from './tile.js';
+import { partHead } from './heads.js';
+import { stepRow } from './fields.js';
 import { markPlace } from './place.js';
 const RESTS = [
     { kind: 'short', n: 'Короткий отдых', tile: 'Короткий', span: '1 час', go: 'Отдохнуть час' },
@@ -61,14 +63,13 @@ function hdPick(ctx) {
     let n = 0;
     if (!have)
         return { node: el('p', 'rs-line rest-hd-no', 'Костей хитов не осталось: вернутся после долгого отдыха.'), n: () => 0 };
-    const row = el('div', 'fx-row rest-hd');
     const minus = stepBtn(-1, () => step(-1), { say: 'Бросить на одну кость хитов меньше' });
     const plus = stepBtn(1, () => step(1), { say: 'Бросить на одну кость хитов больше' });
-    const t = el('span', 'rest-hd-t');
-    t.append(el('b', '', 'Кости хитов'), el('small', 'rest-hd-of', `есть ${left.map((x) => `${x.n}к${x.d}`).join(', ')}, к каждой ${signed((_b = (_a = s.mod) === null || _a === void 0 ? void 0 : _a.con) !== null && _b !== void 0 ? _b : 0)}`));
     const num = el('b', 'rest-hd-n');
     num.setAttribute('aria-live', 'polite');
-    row.append(t, minus, num, plus);
+    const mid = el('b');
+    mid.append('Кости хитов: ', num);
+    const row = stepRow([minus, plus], mid, { w: `есть ${left.map((x) => `${x.n}к${x.d}`).join(', ')}, к каждой ${signed((_b = (_a = s.mod) === null || _a === void 0 ? void 0 : _a.con) !== null && _b !== void 0 ? _b : 0)}`, cls: 'rest-hd' });
     const step = (d) => {
         n = Math.max(0, Math.min(have, n + d));
         num.textContent = String(n);
@@ -120,7 +121,7 @@ export function restSheet(ctx, note) {
     });
 }
 function prepRow(ctx, rest, done) {
-    const row = el('div', 'fx-row rest-prep');
+    const row = el('div', 'rest-prep');
     const t = el('span', 'rest-hd-t');
     const have = prepPlan(ctx.hero, ctx.rules).map((p) => `${p.have.length} из ${p.max}`).join(', ');
     t.append(el('b', '', 'Заклинания на день'), el('small', 'rest-hd-of', rest ? `останутся прежние, ${have}` : `${have}, сменить можно до боя, первой ячейки и короткого отдыха`));
@@ -134,9 +135,7 @@ function restPane(ctx, r, no0, again) {
     const pane = el('div', 'nw-pane ft-act rest-kind');
     pane.dataset.rest = r.kind;
     const h = el('div', 'nw-h');
-    const name = el('h3', 'rest-h');
-    name.append(nameNode(r.n));
-    h.append(name);
+    h.append(partHead(nameNode(r.n)));
     pane.append(h);
     const gain = restGain(ctx, r.kind);
     const no = no0 || gain.no;

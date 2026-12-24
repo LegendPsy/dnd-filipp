@@ -1,7 +1,9 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tabs/talk.js
-import { el, btn } from './parts.js';
+import { el } from './parts.js';
 import { deedBtn } from '../kit.js';
+import { modeSwitch, modeShow } from '../modes.js';
+import { textArea, textField } from '../fields.js';
 export const ALIGN_WHY = ({
     lg: 'Держит слово, чтит закон и помогает тем, кто в беде.',
     ng: 'Делает добро, как умеет, без оглядки на правила.',
@@ -77,44 +79,19 @@ function noteEdit(ctx, x, cat, over = false) {
             const form = el('div', 'tk-form rp-form');
             const lc = el('label', 'tk-field');
             lc.append(el('span', 'tk-field-n', 'Категория'));
-            const chips = el('div', 'ft-types rp-cat-chips');
-            const ci = (el('input', 'tk-ta rp-in'));
-            ci.name = 'cat';
-            ci.maxLength = 40;
-            ci.placeholder = cats.length ? 'или новая: например, Места' : 'например: Люди, Места, Обещания';
-            ci.value = cat;
-            const mark = () => chips.querySelectorAll('.ft-chip').forEach((c) => {
-                const on = (c).dataset.cat === ci.value.trim();
-                c.classList.toggle('is-on', on);
-                c.setAttribute('aria-pressed', on ? 'true' : 'false');
-            });
-            for (const c of cats) {
-                const b = btn('ft-chip', () => { ci.value = c; mark(); });
-                b.dataset.cat = c;
-                b.textContent = c;
-                chips.append(b);
-            }
-            ci.addEventListener('input', mark);
-            mark();
+            const ci = textField({ name: 'cat', max: 40, hint: cats.length ? 'или новая: например, Места' : 'например: Люди, Места, Обещания', value: cat });
+            const chips = modeSwitch(cats.map((c) => ({ v: c, n: c, data: { cat: c } })), cat, (c) => { ci.value = c; }, { label: 'Категория', hide: true, key: 'cat' });
+            ci.addEventListener('input', () => modeShow(chips, ci.value.trim()));
             if (cats.length)
                 lc.append(chips);
             lc.append(ci);
             const ln = el('label', 'tk-field');
             ln.append(el('span', 'tk-field-n', 'Название'));
-            const ni = (el('input', 'tk-ta rp-in'));
-            ni.name = 'n';
-            ni.maxLength = 80;
-            ni.placeholder = 'Трактирщик Орм';
-            ni.value = (x === null || x === void 0 ? void 0 : x.old) ? '' : (x === null || x === void 0 ? void 0 : x.n) || '';
+            const ni = textField({ name: 'n', max: 80, hint: 'Трактирщик Орм', value: (x === null || x === void 0 ? void 0 : x.old) ? '' : (x === null || x === void 0 ? void 0 : x.n) || '' });
             ln.append(ni);
             const lt = el('label', 'tk-field');
             lt.append(el('span', 'tk-field-n', 'Текст'));
-            const ta = (el('textarea', 'tk-ta rp-notes-ta'));
-            ta.name = 'text';
-            ta.rows = 8;
-            ta.maxLength = 3000;
-            ta.placeholder = 'Что важно помнить: кто он, что обещали, что сказал мастер';
-            ta.value = (x === null || x === void 0 ? void 0 : x.t) || '';
+            const ta = textArea({ name: 'text', rows: 8, max: 3000, hint: 'Что важно помнить: кто он, что обещали, что сказал мастер', value: (x === null || x === void 0 ? void 0 : x.t) || '' });
             lt.append(ta);
             form.append(lc, ln, lt);
             const out = el('p', 'drawer-foot');

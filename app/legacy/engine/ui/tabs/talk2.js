@@ -3,7 +3,7 @@
 import { LANGS, ABOUT, ALIGNMENTS } from '../../format/dict.js';
 import { backgroundTexts } from '../../../texts/ru/backgrounds/index.js';
 import { raceTexts } from '../../../texts/ru/races/index.js';
-import { el, btn, say } from './parts.js';
+import { el, say } from './parts.js';
 import { modeSwitch, modeShow } from '../modes.js';
 import { deedBtn, addBtn, linkBtn } from '../kit.js';
 import { ALIGN_WHY, noteGroups, noteView } from './talk.js';
@@ -16,6 +16,9 @@ import { markPlace } from '../place.js';
 import { raceOf } from '../origin.js';
 import { tagPlate } from '../nums.js';
 import { nameTag } from '../desc.js';
+import { partHead } from '../heads.js';
+import { pickRow, rowList } from '../rows.js';
+import { textArea, textField, findBox } from '../fields.js';
 const WAY_ASK = {
     traits: ['По чему вас узнают за пять минут разговора: привычка, словечко, манера?', 'Что вы делаете, когда страшно или неловко?'],
     ideals: ['Во что вы верите так, что не отступите?', 'Ради чего рискнёте собой, а ради чего ни за что?'],
@@ -81,7 +84,7 @@ function whoStrip(ctx) {
         title: 'Кто я', sub: 'происхождение, прошлое, взгляды',
         body: (box) => {
             for (const p of parts) {
-                box.append(el('h3', 'rest-h', p.n));
+                box.append(partHead(p.n));
                 for (const t of p.texts.filter(Boolean))
                     tale(box, t);
             }
@@ -135,11 +138,7 @@ function wayForm(ctx, k) {
             const ask = el('ul', 'rl-ask');
             for (const q of WAY_ASK[k] || [])
                 ask.append(el('li', '', q));
-            const ta = (el('textarea', 'tk-ta rl-ta'));
-            ta.name = k;
-            ta.rows = 5;
-            ta.maxLength = 600;
-            ta.setAttribute('aria-label', ABOUT[k]);
+            const ta = textArea({ name: k, max: 600, label: ABOUT[k] });
             const form = el('div', 'tk-form');
             form.append(ta);
             const out = el('p', 'drawer-foot');
@@ -201,7 +200,7 @@ function helpTiles(ctx) {
     const box = el('section', 'rl-help ft-new');
     const grid = markPlace(el('div', 'm2-grid'), 'talk.help');
     grid.append(...tiles);
-    box.append(el('h2', 'p2-cap', 'Пригодится вне боя'), grid);
+    box.append(partHead('Пригодится вне боя', { s: true }), grid);
     return box;
 }
 const flat = (t) => t.toLowerCase().replace(/ё/g, 'е');
@@ -221,7 +220,7 @@ export function noteGist(t, q, name = '') {
 }
 function notesPart(ctx, changed) {
     const sec = el('section', 'rl-notes');
-    sec.append(el('h2', 'm2-h rl-h', 'Записи'));
+    sec.append(partHead('Записи'));
     const list = el('div', 'rl-cats');
     const groups = noteGroups(ctx.hero);
     const count = groups.reduce((n, g) => n + g.list.length, 0);
@@ -234,11 +233,8 @@ function notesPart(ctx, changed) {
                 continue;
             const box = el('section', 'rl-cat');
             box.dataset.cat = g.cat;
-            const h = el('h3', 'p2-cap rl-cat-h', g.cat);
-            h.append(el('i', 'rl-cat-c', String(hit.length)));
-            const rows = el('div', 'rl-rows');
-            for (const x of hit)
-                rows.append(noteRow(ctx, x, q));
+            const h = partHead(g.cat, { s: true, count: hit.length });
+            const rows = rowList(hit.map((x) => noteRow(ctx, x, q)));
             box.append(h, rows);
             list.append(box);
         }
@@ -248,33 +244,25 @@ function notesPart(ctx, changed) {
             list.append(el('p', 'rl-none', 'Такого в записях нет. Попробуйте другое слово или его начало.'));
     };
     if (count >= FIND_FROM) {
-        const find = (el('input', 'bg-find rl-find'));
-        find.type = 'search';
-        find.placeholder = 'Найти в записях';
-        find.setAttribute('aria-label', 'Найти в записях');
-        find.value = ctx.ui.noteFind || '';
-        find.addEventListener('input', () => {
+        const find = findBox('Найти в записях', (q) => {
             if (!sec.style.minHeight)
                 sec.style.minHeight = `${sec.offsetHeight}px`;
-            ctx.ui.noteFind = find.value;
-            if (!find.value.trim())
+            ctx.ui.noteFind = q;
+            if (!q.trim())
                 sec.style.minHeight = '';
             fill();
             changed();
-        });
-        sec.append(find);
+        }, { value: ctx.ui.noteFind || '', cls: 'rl-find' });
+        sec.append(find.el);
     }
     fill();
     sec.append(list);
     return sec;
 }
 function noteRow(ctx, x, q) {
-    const b = btn('rl-row' + (ctx.ui.noteFresh && ctx.ui.noteFresh === x.id ? ' is-fresh' : ''), () => noteView(ctx, x, () => ctx.drawer.push(noteForm(ctx, x))));
+    const b = pickRow(x.n, noteGist(x.t || '', q, x.n) || '', () => noteView(ctx, x, () => ctx.drawer.push(noteForm(ctx, x))), { go: true, one: true, cls: 'rl-row' });
+    b.classList.toggle('is-fresh', !!ctx.ui.noteFresh && ctx.ui.noteFresh === x.id);
     b.dataset.note = x.id || 'old';
-    b.append(el('b', 'rl-row-n', x.n));
-    const g = noteGist(x.t || '', q, x.n);
-    if (g)
-        b.append(el('span', 'rl-row-t', g));
     return b;
 }
 function showFresh(ctx, top) {
@@ -306,36 +294,12 @@ function noteForm(ctx, x) {
             const cats = [...own, ...CATS.filter((c) => !own.includes(c))];
             const first = (!(x === null || x === void 0 ? void 0 : x.old) && (x === null || x === void 0 ? void 0 : x.cat)) || ctx.ui.noteCat || ((_b = mine[mine.length - 1]) === null || _b === void 0 ? void 0 : _b.cat) || CATS[0];
             const form = el('div', 'tk-form rp-form rl-form');
-            const ni = (el('input', 'tk-ta rp-in'));
-            ni.name = 'n';
-            ni.maxLength = 80;
-            ni.placeholder = 'Трактирщик Орм';
-            const ta = (el('textarea', 'tk-ta rl-ta'));
-            ta.name = 'text';
-            ta.rows = 5;
-            ta.maxLength = 3000;
-            ta.placeholder = 'Кто это, что обещали, что сказал мастер';
+            const ni = textField({ name: 'n', max: 80, hint: 'Трактирщик Орм' });
+            const ta = textArea({ name: 'text', max: 3000, hint: 'Кто это, что обещали, что сказал мастер' });
             let cat = first;
-            const chips = el('div', 'rp-cat-chips');
-            const ci = (el('input', 'tk-ta rp-in'));
-            ci.name = 'cat';
-            ci.maxLength = 40;
-            ci.placeholder = 'Например: Задания';
-            ci.setAttribute('aria-label', 'Своя категория');
-            const paint = () => {
-                ci.hidden = cat !== '';
-                for (const c of (chips.querySelectorAll('.ft-chip'))) {
-                    const on = c.dataset.cat === cat;
-                    c.classList.toggle('is-on', on);
-                    c.setAttribute('aria-pressed', String(on));
-                }
-            };
-            for (const c of [...cats, '']) {
-                const b = btn('ft-chip', () => { cat = c; paint(); draft.keep(); });
-                b.dataset.cat = c;
-                b.textContent = c || 'Своя…';
-                chips.append(b);
-            }
+            const ci = textField({ name: 'cat', max: 40, hint: 'Например: Задания', label: 'Своя категория' });
+            const chips = modeSwitch([...cats, ''].map((c) => ({ v: c, n: c || 'Своя…', data: { cat: c } })), cat, (c) => { cat = c; paint(); draft.keep(); }, { label: 'Куда положить', hide: true, key: 'cat' });
+            const paint = () => { ci.hidden = cat !== ''; modeShow(chips, cat); };
             const field = (n, nodes, tag = 'label') => { const f = el(tag, 'tk-field'); f.append(el('span', 'tk-field-n', n), ...nodes); return f; };
             form.append(field('Название (можно не писать)', [ni]), field('Текст', [ta]), field('Куда положить', [chips, ci], 'div'));
             const draft = keepDraft(ctx, 'note.' + (x ? x.id || 'old' : 'new'), form, { n: (x === null || x === void 0 ? void 0 : x.old) ? '' : (x === null || x === void 0 ? void 0 : x.n) || '', text: (x === null || x === void 0 ? void 0 : x.t) || '', cat: first, own: '' }, () => ({ n: ni.value, text: ta.value, cat, own: ci.value }), (d) => { ni.value = d.n; ta.value = d.text; cat = d.cat; ci.value = d.own; paint(); });

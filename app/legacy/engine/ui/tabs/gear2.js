@@ -7,6 +7,7 @@ import { pickList, tray, settle } from '../picks.js';
 import { nameOf, recOf, itemSheet, SLOT_WORDS } from './bag.js';
 import { PLACES, at, placeSheet, readyGroups, readySheet, battleList, wornOf, wearable, wearSheet, gives, attuneLimit, attuneSheet } from './gear.js';
 import { editBtn } from '../kit.js';
+import { partHead } from '../heads.js';
 const VIEW = { hero: '', top: 0 };
 const SHOWN = 4;
 export function mountGear2(pane, ctx) {
@@ -28,11 +29,7 @@ export function mountGear2(pane, ctx) {
 function block(key, title, side) {
     const sec = el('section', 'm2-sec g2-sec');
     sec.dataset.sec = key;
-    const h = el('h3', 'm2-h b2-h');
-    h.append(el('span', '', title));
-    if (side)
-        h.append(side);
-    sec.append(h);
+    sec.append(partHead(title, { side, cls: 'b2-h' }));
     return sec;
 }
 function more(words, onTap) {

@@ -506,11 +506,13 @@ export function dmgMark(el, type) {
     el.prepend(glyph(type));
     return el;
 }
+const DMG_SHORT = { necrotic: 'Некротика', psychic: 'Психика' };
+export const dmgPart = (type, n) => ({ v: type, n: DMG_SHORT[type] || n, ic: SVG[type] ? glyph(type) : null, data: { dmg: type } });
 export function condMark(el) {
     el.classList.add('mk-tag', 'mk-tag-cond');
     return el;
 }
-export const LIVE = '.tk-facts dd, .drawer-text, .drawer-foot, .ft-note, .ft-roll > span, .ft-offer span, .ft-card-h, .fd-offer-w, .gr-atk';
+export const LIVE = '.tk-facts dd, .drawer-text, .drawer-foot, .ft-note, .tot-s, .ft-offer span, .ft-card-h, .fd-offer-w, .gr-atk';
 export function markLive(box) {
     const run = () => box.querySelectorAll(LIVE).forEach((e) => markHead(e));
     new MutationObserver(run).observe(box, { childList: true, subtree: true });

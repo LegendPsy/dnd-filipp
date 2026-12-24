@@ -1,11 +1,14 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/insp.js
 import { SKILLS, ABILITY_NAMES } from '../format/dict.js';
-import { pickRow, setPicked } from './picks.js';
-import { el, btn, say } from './tabs/parts.js';
+import { setPicked, settle } from './picks.js';
+import { el, say } from './tabs/parts.js';
 import { inspReroll } from '../core/derive.js';
 import { ROLL_NAMES } from './roll-meaning.js';
 import { deedBtn, softBtn } from './kit.js';
+import { wayTile } from './tile.js';
+import { partHead } from './heads.js';
+import { pickRow, rowList } from './rows.js';
 const AB_OF = { str: 'Силы', dex: 'Ловкости', con: 'Телосложения', int: 'Интеллекта', wis: 'Мудрости', cha: 'Харизмы' };
 export function rollName(ctx, e) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u;
@@ -52,13 +55,13 @@ export function inspSheet(ctx, note) {
                 return;
             }
             if (any) {
-                box.append(el('h3', 'gr-h', 'Перебросить кубик'));
+                box.append(partHead('Перебросить кубик'));
                 const log = [...(ctx.hero.log || [])].reverse().filter((e) => { var _a; return ((_a = e.dice) === null || _a === void 0 ? void 0 : _a.length) && e.kind !== 'hd' && e.kind !== 'lvhp'; }).slice(0, 6);
                 if (!log.length)
                     box.append(el('p', 'pr-always', 'Бросков пока не было: бросьте, потом возвращайся сюда.'));
-                const list = el('div', 'pk-rows');
+                const list = rowList();
                 for (const e of log) {
-                    const b = pickRow(rollName(ctx, e), diceLine(e), () => pickDie(ctx, e), { cls: 'gr-opt' });
+                    const b = pickRow(rollName(ctx, e), diceLine(e), () => pickDie(ctx, e), { go: true });
                     b.dataset.roll = e.id;
                     list.append(b);
                 }
@@ -72,7 +75,7 @@ export function inspSheet(ctx, note) {
                     inspSheet(ctx);
                 }, { cls: 'gr-rule', side: on ? 'включено' : 'выключено' });
                 setPicked(t, on);
-                const rows = el('div', 'pk-rows');
+                const rows = rowList();
                 rows.append(t);
                 box.append(rows);
             }
@@ -97,13 +100,11 @@ function pickDie(ctx, e) {
     ctx.drawer.show({
         title: 'Какой кубик', sub: rollName(ctx, e),
         body: (box) => {
-            const list = el('div', 'gr-two');
-            for (const { d, i } of live) {
-                const b = btn('cond-b gr-opt', () => doReroll(ctx, e, i));
-                b.append(el('b', '', `к${d.d}: ${d.v}`), el('span', '', 'перебросить этот'));
-                list.append(b);
-            }
+            const list = el('div', 'pk-tray');
+            for (const { d, i } of live)
+                list.append(wayTile(`к${d.d}: ${d.v}`, 'перебросить этот', () => doReroll(ctx, e, i)));
             box.append(list);
+            settle(list);
         },
     });
 }

@@ -13,6 +13,8 @@ import { srcRef, hasDesc, onName, descSheet } from './desc.js';
 import { openStock } from './tabs/character2.js';
 import { originOfFeat } from './origin.js';
 import { heroCtx, offSheet } from './form.js';
+import { leafTabs, leafTab, markTab, fitTabs } from './leaf-tabs.js';
+import { partHead } from './heads.js';
 const TAB_WORDS = ({ acts: 'Умения', spells: 'Заклинания', book: 'Книга', items: 'Предметы', feats: 'Особенности' });
 const SRC_KIND = { class: 'класс', common: 'класс', subclass: 'подкласс', race: 'раса', bg: 'предыстория', feat: 'черта', option: 'выбор' };
 const COST_ACC = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакцию' };
@@ -206,7 +208,7 @@ export function mountMagic2(app, ctx) {
             out.push(['say|top', e]);
         for (const sec of (body.querySelectorAll('.m2-sec'))) {
             const sk = sec.dataset.sec;
-            const h = (sec.querySelector('.m2-h'));
+            const h = (sec.querySelector('.part-h'));
             if (h)
                 out.push([`h|${sk}`, h]);
             sec.querySelectorAll('.m2-note').forEach((n, i) => out.push([`note|${sk}|${i}`, (n)]));
@@ -301,9 +303,7 @@ export function mountMagic2(app, ctx) {
     }
     top.append(filt);
     const body = el('div', 'mg2-body ft-new');
-    const tabs = el('nav', 'mg2-tabs');
-    tabs.setAttribute('aria-label', 'Разделы');
-    tabs.dataset.rowFree = 'открытая лента длиннее остальных (выбор Алексея 2026-12-14)';
+    const tabs = leafTabs('Разделы');
     main.append(top, body, tabs);
     const spine = el('i', 'mg2-spine');
     panel.append(spine, main);
@@ -354,7 +354,7 @@ export function mountMagic2(app, ctx) {
         for (const sec of list) {
             const box = el('section', 'm2-sec');
             box.dataset.sec = sec.key;
-            box.append(el('h3', 'm2-h', sec.title));
+            box.append(partHead(sec.title));
             for (const row of (sec.note || '').split('\n').filter(Boolean))
                 box.append(el('p', 'm2-note', row));
             for (const g of sec.groups) {
@@ -393,23 +393,13 @@ export function mountMagic2(app, ctx) {
             return;
         for (const sec of all) {
             const i = secs.findIndex((x) => x.key === sec.key);
-            const t = btn('m2-tab', () => go(i));
+            const t = leafTab(tabIcon(sec.key), sec.tab, i < 0 ? null : () => go(i), sec.title);
             t.dataset.page = sec.key;
-            t.setAttribute('aria-label', sec.title);
-            const ic = el('span', 'm2-tab-ic');
-            ic.append(tabIcon(sec.key));
-            t.append(ic, el('span', 'm2-tab-n', sec.tab));
             tabs.append(t);
-            if (i < 0) {
-                t.disabled = true;
-                t.classList.add('is-out');
-            }
-            else
+            if (i >= 0)
                 secs[i].tab = t;
         }
-        tabs.classList.add('is-words');
-        if (tabs.scrollWidth > tabs.clientWidth + 1)
-            tabs.classList.remove('is-words');
+        fitTabs(tabs);
     }
     function go(i) {
         const s = secs[i];
@@ -422,7 +412,7 @@ export function mountMagic2(app, ctx) {
         body.scrollTo({ top: y, behavior: calm() ? 'auto' : 'smooth' });
     }
     function mark() {
-        secs.forEach((s, i) => { var _a, _b; (_a = s.tab) === null || _a === void 0 ? void 0 : _a.classList.toggle('is-on', i === cur); (_b = s.tab) === null || _b === void 0 ? void 0 : _b.setAttribute('aria-current', i === cur ? 'true' : 'false'); });
+        secs.forEach((s, i) => markTab(s.tab, i === cur));
     }
     function spy() {
         if (held >= 0 || !secs.length)

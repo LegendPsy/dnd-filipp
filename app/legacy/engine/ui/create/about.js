@@ -1,0 +1,126 @@
+// СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
+// Исходник: engine/ui/create/about.js
+import * as D from '../../format/dict.js';
+import { raceTexts, raceFeatText } from '../../../texts/ru/races/index.js';
+import { backgroundTexts } from '../../../texts/ru/backgrounds/index.js';
+import { featText } from '../../../texts/ru/features/index.js';
+import { pickText, featureText } from '../../../texts/ru/describe.js';
+import { classAboutTexts } from '../../../texts/ru/words.js';
+import { charFeatTexts } from '../../../texts/ru/feats/index.js';
+import { itemText } from '../../../texts/ru/items/index.js';
+import { spellTexts } from '../../../texts/ru/spells/index.js';
+import { campHints, classHints, subHints, optHints } from '../../../texts/ru/create.js';
+function raceParts(r, top) {
+    return ((r === null || r === void 0 ? void 0 : r.feats) || []).map((f) => ({ n: f.n, ...(raceFeatText(top, f.id) || {}) }));
+}
+export function aboutOf(rules, d, q, o) {
+    var _a, _b, _c, _d, _e;
+    if (q.kind === 'class') {
+        const cls = rules.classes.get(o.id);
+        const feats = (((_a = cls.levels) === null || _a === void 0 ? void 0 : _a[1]) || []).map((id) => cls.feats.find((f) => f.id === id)).filter(Boolean);
+        const saves = cls.saves.map((a) => D.ABILITY_NAMES[(a)]).join(' и ');
+        const t = classAboutTexts[o.id];
+        return {
+            s: (t === null || t === void 0 ? void 0 : t.s) || `Кость хитов к${cls.hd}, спасброски ${saves}.`, f: t === null || t === void 0 ? void 0 : t.f, book: cls.book, page: cls.page,
+            parts: feats.map((f) => ({ n: f.n, ...(featureText({ id: f.id, kind: 'class', cls: o.id }) || {}) })),
+        };
+    }
+    if (q.kind === 'sub') {
+        const s = rules.subclasses.get(o.id);
+        const t = featText(o.id, s === null || s === void 0 ? void 0 : s.cls) || {};
+        const feats = ((s === null || s === void 0 ? void 0 : s.feats) || []).filter((f) => !f.lvl || f.lvl === 1);
+        return { ...t, book: s === null || s === void 0 ? void 0 : s.book, page: s === null || s === void 0 ? void 0 : s.page, parts: feats.map((f) => ({ n: f.n, ...(featText(f.id, o.id) || {}) })) };
+    }
+    if (q.kind === 'race') {
+        const r = rules.races.get(o.id);
+        const t = raceTexts[o.id] || {};
+        return { ...t, book: r === null || r === void 0 ? void 0 : r.book, page: r === null || r === void 0 ? void 0 : r.page, parts: raceParts(r, o.id) };
+    }
+    if (q.kind === 'race-sub') {
+        const r = rules.races.get(d.race);
+        const s = (_b = r === null || r === void 0 ? void 0 : r.subs) === null || _b === void 0 ? void 0 : _b.find((x) => x.id === o.id);
+        const t = raceTexts[`${d.race}/${o.id}`] || {};
+        return { ...t, book: (s === null || s === void 0 ? void 0 : s.book) || (r === null || r === void 0 ? void 0 : r.book), page: s === null || s === void 0 ? void 0 : s.page, parts: raceParts(s, d.race) };
+    }
+    if (q.kind === 'bg') {
+        const g = rules.backgrounds.get(o.id);
+        const t = backgroundTexts[o.id] || {};
+        const parts = [];
+        if ((_c = g === null || g === void 0 ? void 0 : g.skills) === null || _c === void 0 ? void 0 : _c.length)
+            parts.push({ n: 'Навыки', s: g.skills.map((k) => { var _a; return ((_a = D.SKILLS[(k)]) === null || _a === void 0 ? void 0 : _a.n) || k; }).join(', ') });
+        for (const f of (g === null || g === void 0 ? void 0 : g.feats) || [])
+            parts.push({ n: f.n, ...(backgroundTexts[f.id] || {}) });
+        return { ...t, book: g === null || g === void 0 ? void 0 : g.book, page: g === null || g === void 0 ? void 0 : g.page, parts };
+    }
+    if (q.kind === 'pick') {
+        const sp = rules.spells.get(o.id);
+        if (sp && (q).options.some((x) => x.lvl !== undefined)) {
+            const t = spellTexts[o.id] || {};
+            return { s: t.s, f: t.f, book: sp.book, page: sp.page };
+        }
+        const ft = rules.feats.get(o.id);
+        if (ft) {
+            const t = charFeatTexts[o.id];
+            return { book: ft.book, page: ft.page, s: t === null || t === void 0 ? void 0 : t.s, f: [t === null || t === void 0 ? void 0 : t.f, ft.pre ? 'Есть требование: проверяется вместе с классом.' : ''].filter(Boolean).join('\n') || undefined };
+        }
+        const own = pickText(q.id, o, q.from);
+        return own ? { s: own.s, f: own.f } : {};
+    }
+    if (q.kind === 'gear-any') {
+        const t = itemText(o.id);
+        return t ? { s: t.s, f: t.f } : {};
+    }
+    if (q.kind === 'gen')
+        return { s: o.why };
+    if (q.kind === 'gear-mode')
+        return { s: o.id === 'gold' ? 'Кубики скажут, сколько у вас монет, и всё нужное вы купите сами.' : 'Оружие, доспех и вещи из прошлого героя, как в книге. Дальше останется выбрать между похожими.' };
+    if (q.kind === 'camp')
+        return { s: (_e = (_d = rules.campaigns) === null || _d === void 0 ? void 0 : _d.get(o.id)) === null || _e === void 0 ? void 0 : _e.about };
+    return {};
+}
+const abN = (a) => D.ABILITY_NAMES[(a)];
+const skillN = (k) => D.SKILLS[(k)];
+function asiWords(r) {
+    var _a;
+    const own = Object.entries((r === null || r === void 0 ? void 0 : r.asi) || {}).filter(([, n]) => n);
+    if (own.length === 6)
+        return 'все характеристики +1';
+    const free = (_a = ((r === null || r === void 0 ? void 0 : r.feats) || []).find((f) => f.asi)) === null || _a === void 0 ? void 0 : _a.asi;
+    const pick = !free ? '' : free.flex ? '+2 и +1 на выбор' : free.n > 1 ? '+1 к двум' : '+1 на выбор';
+    return [((r === null || r === void 0 ? void 0 : r.choose) || []).some((x) => { var _a; return (_a = x.from) === null || _a === void 0 ? void 0 : _a.feats; }) ? 'черта' : '', ...own.sort((a, b) => Number(b[1]) - Number(a[1])).map(([a, n]) => `${abN(a)} +${n}`), pick].filter(Boolean).join(' · ');
+}
+function tailWords(n, s = '') {
+    const m = /^([^:]{2,40}): (.+)$/.exec(s);
+    const low = (w) => w.toLowerCase().replace(/ё/g, 'е');
+    const t = (m && low(m[1]).startsWith(low(n).slice(0, 5)) ? m[2] : s).replace(/\.$/, '');
+    return t.length <= 42 && !t.includes('. ') && !low(t).includes(low(n)) ? t.charAt(0).toLowerCase() + t.slice(1) : '';
+}
+export function gistOf(rules, d, q, o) {
+    var _a, _b, _c, _d, _e;
+    if (!o.ok && o.why)
+        return o.why;
+    switch (q.kind) {
+        case 'camp': {
+            const own = (_a = rules.campaigns) === null || _a === void 0 ? void 0 : _a.get(o.id);
+            return campHints[o.id] || ((own === null || own === void 0 ? void 0 : own.world) ? (_b = rules.campaigns.get(own.world)) === null || _b === void 0 ? void 0 : _b.n : '') || 'для любого мира';
+        }
+        case 'class': return classHints[o.id] || '';
+        case 'sub': return subHints[o.id] || '';
+        case 'race': return asiWords(rules.races.get(o.id)) || 'прибавка от разновидности';
+        case 'race-sub': return asiWords((_d = (_c = rules.races.get(d.race)) === null || _c === void 0 ? void 0 : _c.subs) === null || _d === void 0 ? void 0 : _d.find((x) => x.id === o.id));
+        case 'bg': {
+            const g = rules.backgrounds.get(o.id);
+            return ((g === null || g === void 0 ? void 0 : g.skills) || []).map((k) => { var _a; return ((_a = skillN(k)) === null || _a === void 0 ? void 0 : _a.n) || k; }).join(' · ') || 'навыки на выбор';
+        }
+        case 'gen': return optHints[`gen:${o.id}`] || '';
+        case 'gear-mode': return o.id === 'gold' ? (((_e = o.n.match(/\((.+)\)/)) === null || _e === void 0 ? void 0 : _e[1]) || '').replace(/(\d*)d(\d+)/g, '$1к$2').replace(/\s*\*\s*/g, ' × ') + ' зм' : 'вещи уже собраны';
+        default: break;
+    }
+    if (optHints[o.id])
+        return optHints[o.id];
+    if (q.kind === 'pick' && q.options.every((x) => skillN(x.id)))
+        return abN(skillN(o.id).ab).toLowerCase();
+    if (q.kind === 'pick' && !rules.feats.get(o.id))
+        return tailWords(o.n, aboutOf(rules, d, q, o).s);
+    return '';
+}

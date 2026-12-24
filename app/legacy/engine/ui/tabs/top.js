@@ -12,6 +12,8 @@ import { sideWay, setSideWay } from '../side-way.js';
 import { beingGlyph } from '../being-signs.js';
 import { levelPlus } from '../level-sign.js';
 import { softBtn } from '../kit.js';
+import { modeSwitch } from '../modes.js';
+import { partHead } from '../heads.js';
 export function acWhy(s) {
     const what = { unarmored: 'без доспеха: 10 + Ловкость', armor: 'доспех', shield: 'щит' };
     return (s.acParts || []).map((p) => `${(what)[p.what] || p.n || p.what} ${p.v}`).join(', ') || `${s.ac}`;
@@ -174,89 +176,27 @@ export function settingsSheet(ctx) {
         },
     });
 }
-function rollBlock() {
-    const wrap = el('div', 'set-roll');
-    wrap.append(el('h3', 'set-h', 'Бросок кубика'));
-    const row = el('div', 'set-pick');
-    const opts = [
-        ['auto', 'Сразу результат', 'Нажали бросок: кубик сам вылетает из-под пальца и падает, итог сразу на экране. Преимущество и умения применяются уже к лежащему кубику.'],
-        ['self', 'Бросаю сам', 'Кубик ждёт в руке: смахните его пальцем или просто нажмите. До броска можно выбрать преимущество и умения.'],
-    ];
+function setBlock(cls, title, opts, now, set) {
+    const wrap = el('div', cls);
     const hint = el('p', 'set-say');
-    const paint = () => {
-        const v = rollWay();
-        for (const b of ([...row.children])) {
-            const on = b.dataset.v === v;
-            b.classList.toggle('is-on', on);
-            b.setAttribute('aria-pressed', String(on));
-        }
-        hint.textContent = (opts.find((o) => o[0] === v) || opts[0])[2];
-    };
-    for (const [v, n] of opts) {
-        const b = btn('set-btn set-pick-b set-roll-b', () => { setRollWay(v); paint(); });
-        b.dataset.v = v;
-        b.textContent = n;
-        row.append(b);
-    }
+    const paint = () => { hint.textContent = (opts.find((o) => o[0] === now()) || opts[0])[2]; };
+    const sw = modeSwitch(opts.map(([v, n]) => ({ v, n })), now(), (v) => { set(v); paint(); }, { label: title, hide: true, key: cls });
     paint();
-    wrap.append(row, hint);
+    wrap.append(partHead(title), sw, hint);
     return wrap;
 }
-function sideBlock() {
-    const wrap = el('div', 'set-side');
-    wrap.append(el('h3', 'set-h', 'Порядок бросков'));
-    const row = el('div', 'set-pick');
-    const opts = [
-        ['kinds', 'По видам', 'Левая шторка: сначала все характеристики, потом все спасброски, потом все навыки.'],
-        ['blocks', 'Блоками', 'Левая шторка: у каждой характеристики свой блок, в нём проверка, спасбросок и её навыки.'],
-    ];
-    const hint = el('p', 'set-say');
-    const paint = () => {
-        const v = sideWay();
-        for (const b of ([...row.children])) {
-            const on = b.dataset.v === v;
-            b.classList.toggle('is-on', on);
-            b.setAttribute('aria-pressed', String(on));
-        }
-        hint.textContent = (opts.find((o) => o[0] === v) || opts[0])[2];
-    };
-    for (const [v, n] of opts) {
-        const b = btn('set-btn set-pick-b set-side-b', () => { setSideWay(v); paint(); });
-        b.dataset.v = v;
-        b.textContent = n;
-        row.append(b);
-    }
-    paint();
-    wrap.append(row, hint);
-    return wrap;
-}
-function tabsBlock(ctx) {
-    const wrap = el('div', 'set-tabs');
-    wrap.append(el('h3', 'set-h', 'Вкладки внизу'));
-    const row = el('div', 'set-pick');
-    const opts = [
-        [true, 'Монетками', '«Персонаж» и «Предметы» двусторонние: за монеткой виден значок второй стороны. Нажмите ещё раз, и она перевернётся на «Отыгрыш» или «Экипировку».'],
-        [false, 'Все сразу', 'Каждый раздел своей вкладкой, все видны внизу.'],
-    ];
-    const hint = el('p', 'set-say');
-    const paint = () => {
-        for (const b of ([...row.children])) {
-            const on = (b.dataset.v === '1') === !!ctx.coins;
-            b.classList.toggle('is-on', on);
-            b.setAttribute('aria-pressed', String(on));
-        }
-        hint.textContent = (opts.find((o) => o[0] === !!ctx.coins) || opts[0])[2];
-    };
-    for (const [v, n] of opts) {
-        const b = btn('set-btn set-pick-b', () => { ctx.setCoins(v); paint(); });
-        b.dataset.v = v ? '1' : '0';
-        b.textContent = n;
-        row.append(b);
-    }
-    paint();
-    wrap.append(row, hint);
-    return wrap;
-}
+const rollBlock = () => setBlock('set-roll', 'Бросок кубика', ([
+    ['auto', 'Сразу результат', 'Нажали бросок: кубик сам вылетает из-под пальца и падает, итог сразу на экране. Преимущество и умения применяются уже к лежащему кубику.'],
+    ['self', 'Бросаю сам', 'Кубик ждёт в руке: смахните его пальцем или просто нажмите. До броска можно выбрать преимущество и умения.'],
+]), rollWay, setRollWay);
+const sideBlock = () => setBlock('set-side', 'Порядок бросков', ([
+    ['kinds', 'По видам', 'Левая шторка: сначала все характеристики, потом все спасброски, потом все навыки.'],
+    ['blocks', 'Блоками', 'Левая шторка: у каждой характеристики свой блок, в нём проверка, спасбросок и её навыки.'],
+]), sideWay, setSideWay);
+const tabsBlock = (ctx) => setBlock('set-tabs', 'Вкладки внизу', ([
+    [true, 'Монетками', '«Персонаж» и «Предметы» двусторонние: за монеткой виден значок второй стороны. Нажмите ещё раз, и она перевернётся на «Отыгрыш» или «Экипировку».'],
+    [false, 'Все сразу', 'Каждый раздел своей вкладкой, все видны внизу.'],
+]), () => !!ctx.coins, (v) => ctx.setCoins(v));
 function saveBlock(save) {
     const wrap = el('div', 'set-save');
     const line = el('p', 'set-status');
@@ -266,7 +206,7 @@ function saveBlock(save) {
         line.replaceChildren(el('i', 'set-dot'), el('span', '', saveWords(st)));
     };
     paint();
-    wrap.append(el('h3', 'set-h', 'Сохранение'), line);
+    wrap.append(partHead('Сохранение'), line);
     const st = save.status().server;
     if (st === 'waiting')
         save.flush().catch(() => { }).finally(() => { if (line.isConnected)

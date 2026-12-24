@@ -13,7 +13,8 @@ import { usesOf } from '../../core/ready.js';
 import { tryOn, tryOff, tryLine, tryWords } from '../tryon.js';
 import { softBtn } from '../kit.js';
 import { tileOf, tileEl } from '../tile.js';
-import { pickList, tray, pickHead, setPicked, settle } from '../picks.js';
+import { pickList, tray, setPicked, settle } from '../picks.js';
+import { partHead } from '../heads.js';
 export const PLACES = {
     main: { n: 'Основная рука' },
     off: { n: 'Вторая рука' },
@@ -500,7 +501,7 @@ export function attuneSheet(ctx) {
         title: 'Настройка', sub: `${on.length} из ${max}`,
         body: (box) => {
             if (on.length) {
-                box.append(pickHead('Настроено', on.length), settle(tray('gear.attuned', on.map((it) => tileEl(tileOf(ctx, { kind: 'item', it }), () => itemSheet(ctx, it.uid), { cls: 'b2-it' })))));
+                box.append(partHead('Настроено', { count: on.length }), settle(tray('gear.attuned', on.map((it) => tileEl(tileOf(ctx, { kind: 'item', it }), () => itemSheet(ctx, it.uid), { cls: 'b2-it' })))));
             }
             else
                 say(box, `Сейчас ни на что не настроено. ${items.some((x) => { var _a, _b; return (_b = (_a = recOf(ctx, x)) === null || _a === void 0 ? void 0 : _a.magic) === null || _b === void 0 ? void 0 : _b.attune; }) ? 'Нажмите на волшебную вещь, чтобы настроиться.' : 'Вещей, которым нужна настройка, в сумке нет.'}`);

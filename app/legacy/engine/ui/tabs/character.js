@@ -4,7 +4,7 @@ import { ABILITY_NAMES, CONDITIONS, DAMAGE } from '../../format/dict.js';
 import { conditionTexts } from '../../../texts/ru/features/conditions.js';
 import { signed, plural } from '../words.js';
 import { el, btn, say, sayMarked, vals, rollSheet } from './parts.js';
-import { condTile, deedBtn, softBtn } from '../kit.js';
+import { condTile, deedBtn, stepBtn } from '../kit.js';
 import { resFix } from '../fix.js';
 import { dmgMark, condMark } from '../marks.js';
 import { walkHero } from '../../format/hero.js';
@@ -14,6 +14,9 @@ import { noLine } from './fight.js';
 import { condCheck } from '../cond-check.js';
 import { formNow } from '../form.js';
 import { abilityTexts } from '../../../texts/ru/rolls.js';
+import { modeSwitch } from '../modes.js';
+import { partHead } from '../heads.js';
+import { stepRow } from '../fields.js';
 export function magSheet(ctx, sc, more, part) {
     var _a, _b, _c;
     const s = ctx.sheet;
@@ -31,9 +34,9 @@ export function magSheet(ctx, sc, more, part) {
     ctx.drawer.show({
         title: 'Заклинания', sub: `сложность ${sc.dc} · атака ${signed(sc.atk)}`,
         body: (b) => {
-            b.append(el('h3', 'rest-h', 'Сложность заклинаний'));
+            b.append(partHead('Сложность заклинаний'));
             say(b, dc);
-            b.append(el('h3', 'rest-h', 'Атака заклинанием'));
+            b.append(partHead('Атака заклинанием'));
             say(b, atk);
             more === null || more === void 0 ? void 0 : more(b);
         },
@@ -192,7 +195,7 @@ export function profsSheet(ctx, only) {
         body: (x) => {
             for (const [n, v, t] of profGroups(ctx).filter((g) => !only || g[0] === only)) {
                 if (!only)
-                    x.append(el('h3', 'rest-h', n));
+                    x.append(partHead(n));
                 x.append(vals('drawer-vals', v));
                 x.append(el('p', 'drawer-foot', t));
             }
@@ -239,7 +242,7 @@ export function modesBlock(ctx, box) {
     if (!list.length)
         return;
     const wrap = el('div', 'rest-kind rest-modes');
-    wrap.append(el('h3', 'rest-h', 'Выбор после отдыха'));
+    wrap.append(partHead('Выбор после отдыха'));
     const out = el('p', 'drawer-foot');
     const draw = () => {
         var _a;
@@ -254,24 +257,14 @@ export function modesBlock(ctx, box) {
             part.append(el('b', '', m.n));
             say(part, now === undefined ? 'Ещё не выбрано: выберите, иначе умения, которые от этого зависят, не работают.'
                 : open ? `Можно выбрать заново (меняется ${when}).` : `Меняется ${when}${m.change ? ` или умением «${m.change.n}»` : ''}.`);
-            const chips = el('div', 'ft-types');
-            for (const o of m.opts) {
-                const b = btn('ft-chip', () => {
-                    const r = ctx.play({ t: 'mode.set', mode: m.id, opt: o.id });
-                    out.textContent = r.no ? r.no.n : `${m.n}: ${o.n}.`;
-                    if (!r.no) {
-                        ctx.redraw();
-                        draw();
-                    }
-                });
-                b.textContent = o.n;
-                if (now === o.id) {
-                    b.classList.add('is-on');
-                    b.setAttribute('aria-pressed', 'true');
-                }
-                chips.append(b);
-            }
-            part.append(chips);
+            part.append(modeSwitch(m.opts.map((o) => ({ v: o.id, n: o.n })), now, (id) => {
+                var _a;
+                const r = ctx.play({ t: 'mode.set', mode: m.id, opt: id });
+                out.textContent = r.no ? r.no.n : `${m.n}: ${(_a = m.opts.find((o) => o.id === id)) === null || _a === void 0 ? void 0 : _a.n}.`;
+                if (!r.no)
+                    ctx.redraw();
+                draw();
+            }, { label: m.n, hide: true, key: 'rest' }));
             wrap.insertBefore(part, out);
         }
     };
@@ -288,15 +281,10 @@ function exhRow(d, now, draw) {
     nm.dataset.tip = 'exhaustion';
     nm.setAttribute('role', 'button');
     nm.dataset.small = 'название в плитке';
-    row.append(nm, el('span', '', n ? `${n === now ? 'Сейчас' : 'Будет'}: ${list}.` : `Ступеней ${list}.`));
     const set = (v) => { d.exh = Math.max(0, Math.min(6, v)); draw(); };
-    const pm = el('div', 'cond-exh-pm');
-    const minus = softBtn('Снять ступень', () => set(n - 1));
-    minus.disabled = n <= 0;
-    const plus = softBtn(n === 5 ? 'Шестая ступень: смерть' : 'Ещё ступень', () => set(n + 1), 'cond-exh-up');
-    plus.disabled = n >= 6;
-    pm.append(minus, plus);
-    row.append(pm);
+    const minus = stepBtn(-1, () => set(n - 1), { off: n <= 0, say: 'Снять ступень истощения' });
+    const plus = stepBtn(1, () => set(n + 1), { off: n >= 6, say: n === 5 ? 'Шестая ступень истощения: смерть' : 'Ещё ступень истощения' });
+    row.append(stepRow([minus, plus], nm, { w: n ? `${n === now ? 'Сейчас' : 'Будет'}: ${list}.` : `Ступеней ${list}.` }));
     return row;
 }
 export function condSheet(ctx) {
