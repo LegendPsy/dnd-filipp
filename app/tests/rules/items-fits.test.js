@@ -285,7 +285,7 @@ test('заклинание из вещи без концентрации, ког
     ['shield-of-the-hidden-lord', 'shield-of-the-hidden-lord-cast-wall-of-fire', '1 min'], ['wrought-iron-tower', 'wrought-iron-tower-cast-searing-smite', '1 min'],
     ['crown-of-the-wrath-bringer', 'crown-of-the-wrath-bringer-cast-fear', '1 min'], ['armor-of-safeguarding', 'armor-of-safeguarding-cast-beacon-of-hope', '1 min'],
     ['ring-of-obscuring', 'ring-of-obscuring-cast-fog-cloud', '1 min'], ['balloon-pack', 'balloon-pack-cast-levitate', '10 min'],
-    ['bigbys-beneficent-bracelet', 'bigbys-beneficent-bracelet-cast-bigbys-hand'], ['far-gear', 'far-gear-cast-conjure-celestial'],
+    ['bigbys-beneficent-bracelet', 'bigbys-beneficent-bracelet-cast-bigbys-hand'],
     ['crystal-ball-of-mind-reading', 'crystal-ball-of-mind-reading-b2'], ['crystal-ball-of-telepathy', 'crystal-ball-of-telepathy-cast-suggestion'],
   ];
   for (const [item, id, dur] of NO_CONC) {

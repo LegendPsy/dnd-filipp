@@ -148,7 +148,9 @@ export function rollInfo(sheet, q) {
   for (const k of keys) for (const e of bag.get(`total.min.${k}`, ctx, sheet.hpOk)) low = Math.max(low, sheet.valueOf(e));
   // Везунчик до броска (luck.<бросок>): ещё один к20, берётся наибольший; Знамение на свой бросок (fate.<бросок>): к20 заменён
   const luck = keys.some((k) => bag.get(`luck.${k}`, ctx, sheet.hpOk).length > 0);
-  const fate = keys.some((k) => bag.get(`fate.${k}`, ctx, sheet.hpOk).length > 0);
+  // к20 всегда такое число (d20.set.<бросок>: проклятие Щита черепахи)
+  const fixed = keys.flatMap((k) => bag.get(`d20.set.${k}`, ctx, sheet.hpOk)).map((e) => sheet.valueOf(e))[0];
+  const fate = fixed !== undefined || keys.some((k) => bag.get(`fate.${k}`, ctx, sheet.hpOk).length > 0);
   // «Эльфийская точность» (third.<бросок>): при преимуществе третий к20
   const third = keys.some((k) => bag.get(`third.${k}`, ctx, sheet.hpOk).length > 0);
   return {
@@ -156,6 +158,7 @@ export function rollInfo(sheet, q) {
     luck,
     third,
     fate,
+    fixed,
     plus: plusKeys(q),
     dice,
     mod,

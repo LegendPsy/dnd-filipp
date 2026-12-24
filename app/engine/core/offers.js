@@ -12,7 +12,7 @@
 
 import * as D from '../format/dict.js';
 import { Ctx, Refuse } from './ctx.js';
-import { foeSides, cast, use, anyRollOk } from './actions.js';
+import { DICE_V, foeSides, cast, use, anyRollOk } from './actions.js';
 import { lessAlone } from './life.js';
 import { rulesOf } from './apply.js';
 import { whenFits, guessed, triggersOf, rowCtx, fitIf, condsText, foeMods, throwRow } from './when.js';
@@ -526,10 +526,12 @@ export function selfCare(hero, kind, rulesIn) {
     // числа — для младшей ячейки, а у каждой ячейки свои (byLvl)
     // Ученик жизни и похожие (heal.spell): прибавка к лечению заклинанием — как в самом накладывании
     const hctx = { spell: true, spellId: rec.id, cls: s.cls, lvl: rec.lvl, school: rec.school, has: new Set(['heal']) };
-    const plus = (/** @type {number} */ slot) => (kind !== 'heal' ? 0 : sh.changes.get('heal.spell', hctx, sh.hpOk)
+    const more = kind !== 'heal' ? [] : sh.changes.get('heal.spell', hctx, sh.hpOk);
+    const dice = more.filter((/** @type {any} */ x) => DICE_V.test(String(x.v ?? ''))).map((/** @type {any} */ x) => ` + ${x.v}`).join('');   // лунный серп: +1к4
+    const plus = (/** @type {number} */ slot) => (more.filter((/** @type {any} */ x) => !DICE_V.test(String(x.v ?? '')))
       .reduce((/** @type {number} */ a, /** @type {any} */ x) => a + (x.v === undefined ? 1 : Number(base.num(x.v, owner, { slot })) || 0), 0));
     const at = (/** @type {number} */ slot) => {
-      const t = diceAt(rec[field], owner, { slot });
+      const t = diceAt(dice ? rec[field] + dice : rec[field], owner, { slot });
       const p = plus(slot);
       if (!p) return t;
       const m = /^(.*\S)\s*\+\s*(\d+)$/.exec(t);

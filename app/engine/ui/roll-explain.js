@@ -61,7 +61,7 @@ function d20Lines(e) {
   const nat = kept?.v ?? 0;
   const why = e.why || {};
   const re = (/** @type {any} */ d) => (d.was !== undefined ? ` (сначала было ${d.was}, перебросили)` : '');
-  if (e.fate) out.push(`к20: ${nat}. Знамение: это число выбрано заранее и встаёт вместо броска`);
+  if (e.fate) out.push(`к20: ${nat}. ${e.fate === 'set' ? 'Это' : 'Знамение: это'} число выбрано заранее и встаёт вместо броска`);
   else if (e.dice.length === 1) out.push(`к20: выпало ${nat}${re(kept)}`);
   else if (e.luck) out.push(`к20: выпало ${vals.join(' и ')}. Везунчик дал ещё один к20, ${nat < Math.max(...vals) ? 'вы сами выбрали' : 'берётся больший'}: ${nat}. ${list(off.map(String))} не в счёт`);
   else if (e.adv > 0) out.push(`к20: выпало ${vals.join(' и ')}. Преимущество${why.adv?.length ? ` (${list(why.adv)})` : ''}: бросают ${e.dice.length > 2 ? 'два к20, «Эльфийская точность» даёт третий,' : 'два к20'} и берут больший, это ${nat}. ${list(off.map(String))} не в счёт`);

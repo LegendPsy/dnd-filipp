@@ -109,4 +109,4 @@ export function loadOf(hero, rules) {
 }
 
 /** Межпространственные вместилища: одно в другом рвёт оба (Руководство мастера, «Сумка хранения», «Переносная дыра»). */
-export const RIFT = ['bag-of-holding', 'hewards-handy-haversack', 'portable-hole'];
+export const RIFT = ['bag-of-holding', 'hewards-handy-haversack', 'portable-hole', 'hewards-hireling-armor', 'living-loot-satchel'];

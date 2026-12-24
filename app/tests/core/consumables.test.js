@@ -301,8 +301,8 @@ test('Пыль исчезновения (DMG 166): невидимость на 2
 });
 
 test('Расходник без особого действия получает общую кнопку «Использовать»', () => {
-  const p = put(hero(), 'unbreakable-arrow');
-  const a = act(p.h, 'unbreakable-arrow-use');
+  const p = put(hero(), 'advg-elixir-youth');
+  const a = act(p.h, 'advg-elixir-youth-use');
   assert.equal(a.n, 'Использовать');
   assert.equal(run(p.h, { t: 'use', act: a.id }).hero.bag.items.length, 0);
 });

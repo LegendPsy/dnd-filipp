@@ -253,22 +253,25 @@ export class Ctx {
       }
     } else {
       // Знамение на свой бросок: число выбрано заранее и встаёт вместо к20 (преимущество и помеха уже не важны)
-      const fate = info.fate ? (this.st.act || []).find((/** @type {any} */ a) => a.id === 'portent-self' && a.opts?.v !== undefined) : undefined;
-      const r = fate ? { dice: [fate.opts.v] } : rollD20({ adv, min: info.min, reroll1: info.reroll1 }, this.src);
+      // то же с числом, которое назвала книга (eff.d20: Механистический амулет — «выпало 10»)
+      const own = info.fate ? (this.st.act || []).find((/** @type {any} */ a) => a.id === 'portent-self' && a.opts?.v !== undefined) : undefined;
+      const set = info.fate && !own ? (this.st.act || []).map((/** @type {any} */ a) => actRec(this.rules, a)?.eff?.d20).find((/** @type {any} */ v) => v !== undefined) : undefined;
+      const fate = own ? own.opts.v : set ?? info.fixed;
+      const r = fate !== undefined ? { dice: [fate] } : rollD20({ adv, min: info.min, reroll1: info.reroll1 }, this.src);
       // «Эльфийская точность»: атака с преимуществом — одну из костей перебрасывают; выгодно всегда меньшую, это третий к20 и лучший из трёх
-      if (info.third && adv > 0 && !fate) r.dice.push(rollDie(20, this.src));
+      if (info.third && adv > 0 && fate === undefined) r.dice.push(rollDie(20, this.src));
       // прибавки костями (Благословение +к4, Порча −к4) бросаются сразу после к20 и входят в бонус броска
       const plus = this.plusDice(info.dice);
       const add = plus.reduce((s, x) => s + (x.neg ? -x.v : x.v), 0);
-      e = { kind, dice: r.dice.map((v) => ({ d: 20, v })), mod: mod + add, adv: fate ? 0 : adv, min: info.min || undefined, ...(info.low ? { low: info.low } : {}), crit20: info.crit, of: o.of, tags: o.tags, dc: o.dc };
+      e = { kind, dice: r.dice.map((v) => ({ d: 20, v })), mod: mod + add, adv: fate !== undefined ? 0 : adv, min: info.min || undefined, ...(info.low ? { low: info.low } : {}), crit20: info.crit, of: o.of, tags: o.tags, dc: o.dc };
       // из чего сложен бонус и откуда преимущество или помеха (Алексей 2026-12-19: «откуда эти 17?», «почему 3 не в счёт?»)
       e.parts = partsOf(sh, q, info, o, mod);
       const why = whyOf(info, o);
       if (why) e.why = why;
-      if (fate) e.fate = true;
+      if (fate !== undefined) e.fate = own ? true : 'set';
       if (plus.length) e.plus = plus;
       // Везунчик, включённый до броска: ещё один к20, из всех берётся наибольший (и при помехе — правило Везунчика)
-      if (info.luck && !fate) {
+      if (info.luck && fate === undefined) {
         e.dice.push({ d: 20, v: rollDie(20, this.src) });
         e.adv = 1;
         e.luck = true;

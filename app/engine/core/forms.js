@@ -41,8 +41,8 @@ export function bodyOf(st, rules) {
   };
 }
 
-/** Вид чужого тела: у умения или заклинания, которым облик принят (form.kind). @param {any} f state.form @param {any} rules @returns {string} */
-export const formKind = (f, rules) => (rules.spells.get(f.via)?.form ?? rules.acts.get(f.via)?.a?.form)?.kind ?? 'wild';
+/** Вид чужого тела: у умения или заклинания, которым облик принят (form.kind), или назван самой вещью (Act.formKind → state.form.kind). @param {any} f state.form @param {any} rules @returns {string} */
+export const formKind = (f, rules) => f.kind ?? (rules.spells.get(f.via)?.form ?? rules.acts.get(f.via)?.a?.form)?.kind ?? 'wild';
 
 /**
  * Досчитать тело, когда известны изменения героя: можно ли в нём накладывать (cast.form), и запреты эффекта на своём теле.

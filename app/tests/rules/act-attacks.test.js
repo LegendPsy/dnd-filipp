@@ -108,6 +108,11 @@ const BOOK = {
   // Руководство мастера: клешни аппарата, рука бога-лича, брошенный молот, оружие козла, кнут-пёрышко, посох гадюки
   ...Object.fromEntries(['apparatus-of-kwalish-k1', 'apparatus-of-kwalish-k2', 'eye-of-vecna-k4', 'hammer-of-thunderbolts-p1', 'ivory-goat-lance', 'ivory-goat-sword',
     'quaals-feather-token-whip-hit', 'staff-of-the-adder-bite'].map((id) => [id, { item: true }])),
+  // остальные книги (сверка 2б): протез-снаряд, шарф-молот, укус вампира, меч из ключа, рикошет пращи, зубы плаща; карта шулера и лазер со своей прибавкой
+  'arcane-propulsion-arm-k1': { row: 'melee-weapon', cost: 'action', props: ['thrown'] }, 'platinum-scarf-hammer': { row: 'melee-weapon', cost: 'action', props: ['light', 'thrown'] },
+  'teeth-of-dahlver-nar-t11': { row: 'melee-weapon', cost: 'action', props: ['finesse'] }, 'warriors-passkey-sword': { row: 'melee-weapon', cost: 'action', props: ['versatile'] },
+  'two-birds-sling-k1': { grant: 'with:two-birds-sling', n: 1 }, 'verminshroud-exalted-k1': { grant: 'unarmed', n: 1 },
+  'card-sharps-deck-k1': { item: true }, 'powered-armor-k3': { item: true },
   'tentacle-rod-b1': { item: true }, 'wand-of-viscid-globs-p1': { item: true }, 'magic-stone-throw': { item: true },
 };
 
