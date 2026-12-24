@@ -25,7 +25,7 @@ test('порядок: новые вкладки на свои места, скр
   assert.deepEqual(orderOf(ids, null), ids);
   assert.deepEqual(orderOf(ids, ['gear', 'char', 'talk', 'fight', 'bag', 'party']), ['gear', 'char', 'talk', 'fight', 'bag', 'summon', 'party']);
   assert.deepEqual(orderOf(ids, ['nope', 'party', 'party']).slice(0, 1), ['char']);
-  // в бою «Отыгрыш» скрыт: переставили видимые — он остался второй
+  // «Отыгрыш» лежит на обороте, своей кнопки нет: переставили видимые — он остался второй
   assert.deepEqual(placeVisible(ids, ['fight', 'char', 'bag', 'summon', 'gear', 'party']), ['fight', 'talk', 'char', 'bag', 'summon', 'gear', 'party']);
 });
 

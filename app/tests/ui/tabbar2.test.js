@@ -1,9 +1,9 @@
 // Нижняя панель вкладок версии 2.0 (engine/ui/tabbar2.js, 2026-12-23): «Вкладки одного листа».
 //  — места постоянные: какую вкладку ни открой, остальные стоят там же, монетку перевернули — тоже;
 //  — слово видно у каждой вкладки и целиком внутри неё; слово у одной открытой — только когда слова не входят в ряд;
-//  — у монетки виден значок второй стороны; в бою «Отыгрыш» спрятан — второй стороны не видно;
+//  — у монетки виден значок второй стороны; в бою вкладки те же, «Отыгрыш» не прячется;
 //  — нажимаемое не меньше 44 точек, полоса высотой 64 точки, лист не сдвигается;
-//  — отказ монетки в бою не двигает лист (вкладки остаются на экране);
+//  — отказ не двигает лист (вкладки остаются на экране);
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
@@ -88,7 +88,7 @@ for (const phone of PHONES) {
   }
 }
 
-test('монетка: виден значок второй стороны, переворот не двигает соседей, в бою оборот спрятан', async () => {
+test('монетка: виден значок второй стороны, переворот не двигает соседей, в бою оборот на месте', async () => {
   const ctx = await browser.newContext(PHONES[0].options);
   const page = await ctx.newPage();
   const errors = watchErrors(page);
@@ -106,20 +106,17 @@ test('монетка: виден значок второй стороны, пе�
   assert.deepEqual(await rev(), { char: 'tab-char', fight: '', bag: 'tab-gear', party: '' }, 'за «Отыгрышем» теперь «Персонаж»');
   assert.equal(places(await bar(page)), places(start));
 
-  // бой: «Отыгрыш» спрятан, слово «Бой» сменилось на «В бою», места те же
+  // бой вкладок не прячет (Алексей 2026-12-24): монетка остаётся лежать «Отыгрышем», и он открывается; «В бою» мест не двигает
   await page.tap('.tab[data-tab="fight"]');
   await page.tap('.tab[data-tab="fight"]');
   await page.waitForSelector('.tab[data-tab="fight"].is-war');
-  assert.deepEqual(await rev(), { char: '', fight: '', bag: 'tab-gear', party: '' });
+  assert.deepEqual(await rev(), { char: 'tab-char', fight: '', bag: 'tab-gear', party: '' });
   assert.equal(places(await bar(page)), places(start), '«В бою» места не сдвинуло');
   await page.tap('.tab[data-tab="char"]');
-  await page.tap('.tab[data-tab="char"]');
-  await page.waitForFunction(() => /уходит, пока идёт бой/.test(document.querySelector('.sheet')?.textContent || ''));
-  await page.waitForTimeout(500);
-  const no = await bar(page);
-  assert.equal(no.scroll, 0, 'отказ не прокручивает лист');
-  assert.deepEqual([no.box.t, no.top], [start.box.t, start.top], 'вкладки на своём месте под карточкой отказа');
-  await page.screenshot({ path: join(OUT_DIR, 'tabbar2-refuse.png') });
+  await page.waitForFunction(() => document.querySelector('.sheet')?.getAttribute('data-tab') === 'talk');
+  await settle(page);
+  assert.equal(places(await bar(page)), places(start));
+  await page.screenshot({ path: join(OUT_DIR, 'tabbar2-fight-talk.png') });
   assert.deepEqual(errors, []);
   await ctx.close();
 });
