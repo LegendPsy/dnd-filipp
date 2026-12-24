@@ -16,6 +16,7 @@ import { condCheck } from '../cond-check.js';
 import { formNow } from '../form.js';
 import { abilityTexts } from '../../../texts/ru/rolls.js';
 import { modeSwitch } from '../modes.js';
+import { partHead } from '../heads.js';
 
 /**
  * Окно «Заклинания»: сложность и атака заклинанием одного класса, из чего сложены. Открывает
@@ -40,9 +41,9 @@ export function magSheet(ctx, sc, more, part) {
   ctx.drawer.show({
     title: 'Заклинания', sub: `сложность ${sc.dc} · атака ${signed(sc.atk)}`,
     body: (b) => {
-      b.append(el('h3', 'rest-h', 'Сложность заклинаний'));
+      b.append(partHead('Сложность заклинаний'));
       say(b, dc);
-      b.append(el('h3', 'rest-h', 'Атака заклинанием'));
+      b.append(partHead('Атака заклинанием'));
       say(b, atk);
       more?.(b);
     },
@@ -247,7 +248,7 @@ export function profsSheet(ctx, only) {
     title: only || 'Владения', sub: only ? 'чем герой владеет' : undefined,
     body: (x) => {
       for (const [n, v, t] of profGroups(ctx).filter((g) => !only || g[0] === only)) {
-        if (!only) x.append(el('h3', 'rest-h', n));
+        if (!only) x.append(partHead(n));
         x.append(vals('drawer-vals', v));
         x.append(el('p', 'drawer-foot', t));
       }
@@ -303,7 +304,7 @@ export function modesBlock(ctx, box) {
   const list = w.owned.flatMap((o) => o.f.modes || []);
   if (!list.length) return;
   const wrap = el('div', 'rest-kind rest-modes');
-  wrap.append(el('h3', 'rest-h', 'Выбор после отдыха'));
+  wrap.append(partHead('Выбор после отдыха'));
   const out = el('p', 'drawer-foot');
   const draw = () => {
     wrap.querySelectorAll('.rest-mode').forEach((x) => x.remove());

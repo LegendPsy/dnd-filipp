@@ -1,0 +1,129 @@
+// Что сказать о варианте при создании героя: два слова на плитку (gistOf), короткое и полное описание (aboutOf).
+// Сам список, выбор и карточку рисует make.js.
+import * as D from '../../format/dict.js';
+import { raceTexts, raceFeatText } from '../../../texts/ru/races/index.js';
+import { backgroundTexts } from '../../../texts/ru/backgrounds/index.js';
+import { featText } from '../../../texts/ru/features/index.js';
+import { pickText, featureText } from '../../../texts/ru/describe.js';
+import { classAboutTexts } from '../../../texts/ru/words.js';
+import { charFeatTexts } from '../../../texts/ru/feats/index.js';
+import { itemText } from '../../../texts/ru/items/index.js';
+import { spellTexts } from '../../../texts/ru/spells/index.js';
+import { campHints, classHints, subHints, optHints } from '../../../texts/ru/create.js';
+
+/** Особенности расы или разновидности. @param {any} r @param {string} top */
+function raceParts(r, top) {
+  return (r?.feats || []).map((/** @type {any} */ f) => ({ n: f.n, ...(raceFeatText(top, f.id) || {}) }));
+}
+
+/**
+ * Описание варианта: короткое под списком и полное в карточке.
+ * @param {any} rules @param {any} d запись выбора @param {any} q вопрос @param {any} o вариант
+ * @returns {{s?: string, f?: string, book?: string, page?: number, parts?: Array<{n: string, s?: string, f?: string}>}}
+ */
+export function aboutOf(rules, d, q, o) {
+  if (q.kind === 'class') {
+    const cls = rules.classes.get(o.id);
+    const feats = (cls.levels?.[1] || []).map((/** @type {string} */ id) => cls.feats.find((/** @type {any} */ f) => f.id === id)).filter(Boolean);
+    const saves = cls.saves.map((/** @type {string} */ a) => D.ABILITY_NAMES[/** @type {keyof typeof D.ABILITY_NAMES} */ (a)]).join(' и ');
+    const t = classAboutTexts[o.id];
+    return {
+      s: t?.s || `Кость хитов к${cls.hd}, спасброски ${saves}.`, f: t?.f, book: cls.book, page: cls.page,
+      parts: feats.map((/** @type {any} */ f) => ({ n: f.n, ...(featureText({ id: f.id, kind: 'class', cls: o.id }) || {}) })),
+    };
+  }
+  if (q.kind === 'sub') {
+    const s = rules.subclasses.get(o.id);
+    const t = featText(o.id, s?.cls) || {};
+    const feats = (s?.feats || []).filter((/** @type {any} */ f) => !f.lvl || f.lvl === 1);
+    return { ...t, book: s?.book, page: s?.page, parts: feats.map((/** @type {any} */ f) => ({ n: f.n, ...(featText(f.id, o.id) || {}) })) };
+  }
+  if (q.kind === 'race') {
+    const r = rules.races.get(o.id);
+    const t = raceTexts[o.id] || {};
+    return { ...t, book: r?.book, page: r?.page, parts: raceParts(r, o.id) };
+  }
+  if (q.kind === 'race-sub') {
+    const r = rules.races.get(d.race);
+    const s = r?.subs?.find((/** @type {any} */ x) => x.id === o.id);
+    const t = raceTexts[`${d.race}/${o.id}`] || {};
+    return { ...t, book: s?.book || r?.book, page: s?.page, parts: raceParts(s, d.race) };
+  }
+  if (q.kind === 'bg') {
+    const g = rules.backgrounds.get(o.id);
+    const t = backgroundTexts[o.id] || {};
+    /** @type {Array<{n: string, s?: string, f?: string}>} */
+    const parts = [];
+    if (g?.skills?.length) parts.push({ n: 'Навыки', s: g.skills.map((/** @type {string} */ k) => D.SKILLS[/** @type {keyof typeof D.SKILLS} */ (k)]?.n || k).join(', ') });
+    for (const f of g?.feats || []) parts.push({ n: f.n, ...(backgroundTexts[f.id] || {}) });
+    return { ...t, book: g?.book, page: g?.page, parts };
+  }
+  if (q.kind === 'pick') {
+    const sp = rules.spells.get(o.id);
+    if (sp && /** @type {any} */ (q).options.some((/** @type {any} */ x) => x.lvl !== undefined)) {
+      const t = spellTexts[o.id] || {};
+      return { s: t.s, f: t.f, book: sp.book, page: sp.page };
+    }
+    const ft = rules.feats.get(o.id);
+    if (ft) {
+      const t = charFeatTexts[o.id];
+      return { book: ft.book, page: ft.page, s: t?.s, f: [t?.f, ft.pre ? 'Есть требование: проверяется вместе с классом.' : ''].filter(Boolean).join('\n') || undefined };
+    }
+    const own = pickText(q.id, o, q.from);
+    return own ? { s: own.s, f: own.f } : {};
+  }
+  if (q.kind === 'gear-any') { const t = itemText(o.id); return t ? { s: t.s, f: t.f } : {}; }
+  if (q.kind === 'gen') return { s: o.why };
+  if (q.kind === 'gear-mode') return { s: o.id === 'gold' ? 'Кубики скажут, сколько у вас монет, и всё нужное вы купите сами.' : 'Оружие, доспех и вещи из прошлого героя, как в книге. Дальше останется выбрать между похожими.' };
+  if (q.kind === 'camp') return { s: rules.campaigns?.get(o.id)?.about };
+  return {};
+}
+
+const abN = (/** @type {string} */ a) => D.ABILITY_NAMES[/** @type {keyof typeof D.ABILITY_NAMES} */ (a)];
+const skillN = (/** @type {string} */ k) => D.SKILLS[/** @type {keyof typeof D.SKILLS} */ (k)];
+
+/** Прибавки народа словами: «Сила +2 · Харизма +1». @param {any} r раса или её разновидность */
+function asiWords(r) {
+  const own = Object.entries(r?.asi || {}).filter(([, n]) => n);
+  if (own.length === 6) return 'все характеристики +1';
+  const free = (r?.feats || []).find((/** @type {any} */ f) => f.asi)?.asi;
+  const pick = !free ? '' : free.flex ? '+2 и +1 на выбор' : free.n > 1 ? '+1 к двум' : '+1 на выбор';
+  return [(r?.choose || []).some((/** @type {any} */ x) => x.from?.feats) ? 'черта' : '', ...own.sort((a, b) => Number(b[1]) - Number(a[1])).map(([a, n]) => `${abN(a)} +${n}`), pick].filter(Boolean).join(' · ');
+}
+
+/** Описание, из которого убрано само имя («Горы: перевалы и утёсы.» под именем «Горы»): на плитку, если коротко. @param {string} n @param {string} [s] */
+function tailWords(n, s = '') {
+  const m = /^([^:]{2,40}): (.+)$/.exec(s);
+  const low = (/** @type {string} */ w) => w.toLowerCase().replace(/ё/g, 'е');
+  const t = (m && low(m[1]).startsWith(low(n).slice(0, 5)) ? m[2] : s).replace(/\.$/, '');
+  return t.length <= 42 && !t.includes('. ') && !low(t).includes(low(n)) ? t.charAt(0).toLowerCase() + t.slice(1) : '';
+}
+
+/**
+ * Подпись плитки: чем вариант отличается от соседних. Нечего сказать коротко — пусто, слова есть под списком.
+ * @param {any} rules @param {any} d @param {any} q @param {any} o @returns {string}
+ */
+export function gistOf(rules, d, q, o) {
+  if (!o.ok && o.why) return o.why;
+  switch (q.kind) {
+    case 'camp': {
+      const own = rules.campaigns?.get(o.id);
+      return campHints[o.id] || (own?.world ? rules.campaigns.get(own.world)?.n : '') || 'для любого мира';
+    }
+    case 'class': return classHints[o.id] || '';
+    case 'sub': return subHints[o.id] || '';
+    case 'race': return asiWords(rules.races.get(o.id)) || 'прибавка от разновидности';
+    case 'race-sub': return asiWords(rules.races.get(d.race)?.subs?.find((/** @type {any} */ x) => x.id === o.id));
+    case 'bg': {
+      const g = rules.backgrounds.get(o.id);
+      return (g?.skills || []).map((/** @type {string} */ k) => skillN(k)?.n || k).join(' · ') || 'навыки на выбор';
+    }
+    case 'gen': return optHints[`gen:${o.id}`] || '';
+    case 'gear-mode': return o.id === 'gold' ? (o.n.match(/\((.+)\)/)?.[1] || '').replace(/(\d*)d(\d+)/g, '$1к$2').replace(/\s*\*\s*/g, ' × ') + ' зм' : 'вещи уже собраны';
+    default: break;
+  }
+  if (optHints[o.id]) return optHints[o.id];
+  if (q.kind === 'pick' && q.options.every((/** @type {any} */ x) => skillN(x.id))) return abN(skillN(o.id).ab).toLowerCase();
+  if (q.kind === 'pick' && !rules.feats.get(o.id)) return tailWords(o.n, aboutOf(rules, d, q, o).s);
+  return '';
+}

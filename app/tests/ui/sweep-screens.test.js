@@ -83,12 +83,12 @@ for (const cls of ['fighter', 'cleric', 'monk', 'wizard']) {
       const kind = await kindOf();
       await scan(page, `создание, шаг ${k + 1} «${kind}»`, bad);
       if (kind === 'done') break;
-      if (kind === 'class') await page.locator(`.mk-opt[data-id="${cls}"] .mk-pick`).click();
+      if (kind === 'class') await page.locator(`.mk-opt[data-id="${cls}"]`).click();
       else if (kind === 'text') await page.locator('.mk-input').fill('Проверочный Герой');
-      for (let j = 0; j < 8 && await page.locator('.mk-next').isDisabled(); j++) await page.locator('.mk-opt:not(.is-off):not(.is-on) .mk-pick, .mk-scores button:not([disabled])').first().click();
+      for (let j = 0; j < 8 && await page.locator('.mk-next').isDisabled(); j++) await page.locator('.mk-opt:not(.is-off):not(.is-on), .mk-scores button:not([disabled])').first().click();
       assert.equal(await page.locator('.mk-next').isDisabled(), false, `застряли на «${kind}»: ${await page.locator('.mk-todo').textContent()}`);
-      // «!» первого варианта: окно описания под теми же сканерами
-      const info = page.locator('.mk-opt .mk-more').first();
+      // слова под списком: окно описания под теми же сканерами
+      const info = page.locator('.mk-say button.pk-say').first();
       if (k < 4 && await info.count()) {
         await info.click();
         await page.waitForTimeout(350);

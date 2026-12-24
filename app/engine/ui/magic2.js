@@ -46,6 +46,7 @@ import { openStock } from './tabs/character2.js';
 import { originOfFeat } from './origin.js';
 import { heroCtx, offSheet } from './form.js';
 import { leafTabs, leafTab, markTab, fitTabs } from './leaf-tabs.js';
+import { partHead } from './heads.js';
 
 /** @typedef {import('./tile.js').Tile} Tile */
 /**
@@ -307,7 +308,7 @@ export function mountMagic2(app, ctx) {
     for (const e of /** @type {NodeListOf<HTMLElement>} */ (body.querySelectorAll(':scope > .m2-say:not(.is-foot)'))) out.push(['say|top', e]);
     for (const sec of /** @type {NodeListOf<HTMLElement>} */ (body.querySelectorAll('.m2-sec'))) {
       const sk = sec.dataset.sec;
-      const h = /** @type {HTMLElement | null} */ (sec.querySelector('.m2-h'));
+      const h = /** @type {HTMLElement | null} */ (sec.querySelector('.part-h'));
       if (h) out.push([`h|${sk}`, h]);
       sec.querySelectorAll('.m2-note').forEach((n, i) => out.push([`note|${sk}|${i}`, /** @type {HTMLElement} */ (n)]));
       for (const g of /** @type {NodeListOf<HTMLElement>} */ (sec.querySelectorAll('.m2-group'))) {
@@ -440,7 +441,7 @@ export function mountMagic2(app, ctx) {
     for (const sec of list) {
       const box = el('section', 'm2-sec');
       box.dataset.sec = sec.key;
-      box.append(el('h3', 'm2-h', sec.title));
+      box.append(partHead(sec.title));
       for (const row of (sec.note || '').split('\n').filter(Boolean)) box.append(el('p', 'm2-note', row));
       for (const g of sec.groups) {
         const gb = el('div', 'm2-group');

@@ -27,6 +27,7 @@ import { spellGist, tileEl } from './tile.js';
 import { lineIcon } from './icons.js';
 import { span, SPAN_WORDS } from './words.js';
 import { settle } from './picks.js';
+import { partHead } from './heads.js';
 
 /**
  * @typedef {{key: string, grp: 'hold'|'good'|'them'|'bad', n: string, ic: string, ref?: string, gist: string, left: string,
@@ -249,7 +250,7 @@ export function nowSheet(ctx, note) {
               tiles.append(b);
               all.push({ key: it.key, tile: b, pane: pane(ctx, it, tell) });
             }
-            sec.append(el('div', 'nw-gh', n), tiles);
+            sec.append(partHead(n, { s: true }), tiles);
             col.append(sec);
           }
           if (!col.children.length) col.remove();

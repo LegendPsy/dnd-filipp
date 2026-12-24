@@ -58,7 +58,7 @@ for (const phone of PHONES) {
       return {
         n: tiles.length, w: [...new Set(tiles.map((t) => Math.round(box(t).width)))], h: [...new Set(tiles.map((t) => Math.round(box(t).height)))],
         out: tiles.filter((t) => { return [...t.querySelectorAll('.ft-card-nm, .ft-card-h:not(.is-gone)')].some((s) => box(s).top < box(t).top || box(s).bottom > box(t).bottom + 0.5 || box(s).right > box(t).right || s.scrollWidth > s.clientWidth + 1); }).map((t) => t.textContent),
-        sides: [...document.querySelectorAll('.nw-side')].map((c) => [...c.querySelectorAll('.nw-gh')].map((x) => x.textContent)),
+        sides: [...document.querySelectorAll('.nw-side')].map((c) => [...c.querySelectorAll('.part-h')].map((x) => x.textContent)),
       };
     });
     assert.equal(m.n, 8, 'видно всё, что действует, и истощение тоже');

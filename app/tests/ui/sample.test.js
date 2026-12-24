@@ -163,7 +163,7 @@ test('тестовый волшебник на стенде: все вкладк
   await waitReady(page);
   await swipe(page, 350, 130);
   await page.locator('.mg-layer.is-open').waitFor();
-  const titles = await page.$$eval('.mg2 .m2-sec .m2-h', (hs) => hs.map((h) => h.textContent));
+  const titles = await page.$$eval('.mg2 .m2-sec .part-h', (hs) => hs.map((h) => h.textContent));
   assert.ok(titles.includes('Книга заклинаний'));
   assert.ok(titles.includes('Предметы'));
   assert.deepEqual(errors, []);

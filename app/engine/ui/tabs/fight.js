@@ -52,6 +52,7 @@ import { fightPlaces, fightAttacks, fightMore, fightSpell, actWays, attackCost, 
 import { fillPlace, needRows, fitPlaces, hintAlts, fitHints, wholeWords } from '../place.js';
 import { COST_WORDS, RITUAL_WAIT, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, actN, actHint, tile, tileOf, tileEl, isAuto, autoMark, marksOf, raceSign, actTile, signTile, freeTile } from '../tile.js';
 import { rollRow } from '../nums.js';
+import { partHead } from '../heads.js';
 export { COST_WORDS, dmgWord, costOpen, costSign, spellLack, spellGist, isAuto, autoMark } from '../tile.js';
 
 /** «1d8 + 2» → «1к8 + 2». @param {string} d */
@@ -613,7 +614,7 @@ function clsBlock(ctx, l, pools) {
   field.dataset.place = l.id;
   const head = el('div', 'ft-cls-h');
   // «Жрец и полуэльф» новичку непонятно (шаг 2 доделки): что это за блок — словами; чьи умения — знак в углу и шторка
-  head.append(el('h2', 'ft-cls-t', 'Умения класса и расы'));
+  head.append(partHead('Умения класса и расы', { s: true }));
   const grid = el('div', 'ft-grid ft-cls-grid');
   // у блока класса не монета (монета переворачивается от хода), а знак класса в углу — один, скруглённый квадрат
   // той же матовой выделки, что монеты хода (Алексей 2026-12-15; раньше было два знака веером — класс и раса).
@@ -1523,8 +1524,7 @@ export function othersSheet(ctx, back) {
         const sec = el('div', 'ft-bgroup');
         sec.dataset.group = g.k;
         if (ids.length === 1) sec.classList.add('is-one');
-        const h = el('div', 'ft-bgroup-h');
-        h.append(el('span', '', g.n));
+        const h = partHead(g.n, { s: true });
         const tiles = el('div', 'ft-btiles');
         for (const id of ids) { const r = onMeRec(ctx, id); if (r) tiles.append(tile(r, g.k, short)); }
         sec.append(h, tiles);
@@ -4632,8 +4632,7 @@ export function basicSheet(ctx, note, open) {
         const sec = el('div', 'ft-bgroup');
         sec.dataset.group = g.k;
         if (ids.length === 1) sec.classList.add('is-one');
-        const h = el('div', 'ft-bgroup-h');
-        h.append(el('span', '', g.n));
+        const h = partHead(g.n, { s: true });
         const tiles = el('div', 'ft-btiles');
         for (const id of ids) {
           const a = BASIC_ACTS.find((x) => x.id === id);

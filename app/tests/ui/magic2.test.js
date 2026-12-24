@@ -146,7 +146,7 @@ test('ленты: нажатие докатывает лист до раздел
   assert.equal(await on(), 'spells');
   const gap = await page.evaluate(() => {
     const b = /** @type {HTMLElement} */ (document.querySelector('.mg2-body'));
-    const s = /** @type {HTMLElement} */ (document.querySelector('.m2-sec[data-sec="spells"] .m2-h'));
+    const s = /** @type {HTMLElement} */ (document.querySelector('.m2-sec[data-sec="spells"] .part-h'));
     return s.getBoundingClientRect().top - b.getBoundingClientRect().top;
   });
   assert.ok(gap >= 0 && gap < 24, `заголовок «Заклинания» встал у верхнего края листа (${gap})`);
@@ -164,12 +164,13 @@ test('ленты: нажатие докатывает лист до раздел
   await page.waitForTimeout(150);
   assert.equal(await on(), 'feats', 'в самом низу открыта последняя лента');
 
-  // ленты не поместились словами (пять разделов на узком экране): слово только у открытой
+  // пять разделов на узком экране: слова стоят у всех, а не поместились (шрифт шире) — только у открытой
   const w = await sheet(browser, PHONES[0], { hero: 'wiz20' });
   await openByPill(w.page);
   assert.deepEqual(await w.page.$$eval('.mg2 .leaf-t', (ts) => ts.map((t) => /** @type {HTMLElement} */ (t).dataset.page)), ['acts', 'spells', 'items', 'feats', 'book'], 'книга заклинаний стоит последней');
   const shown = await w.page.$$eval('.mg2 .leaf-t-n', (ns) => ns.filter((x) => getComputedStyle(x).display !== 'none').map((x) => x.textContent));
-  assert.deepEqual(shown, ['Умения'], 'слово только у открытой ленты');
+  if (shown.length !== 5) assert.deepEqual(shown, ['Умения'], 'слово только у открытой ленты');
+  assert.deepEqual(await w.page.$$eval('.mg2 .leaf-t', (ts) => ts.filter((t) => t.scrollWidth > t.clientWidth + 1).map((t) => t.textContent)), [], 'слова не вылезают из лент');
   await w.page.locator('.mg2 .leaf-t[data-page="book"]').click();
   await settled(w.page);
   assert.equal(await w.page.$eval('.mg2 .leaf-t.is-on', (t) => /** @type {HTMLElement} */ (t).dataset.page), 'book');

@@ -381,8 +381,6 @@ html:root body .home-open-ok { margin-top: 8px; }
 .home-shelf-grab { grid-column: 1 / -1; justify-self: center; width: 44px; height: 5px; border-radius: 3px; background: rgba(239, 231, 216, .25); }
 .home-shelf-t { margin: 0; font: 700 22px/1.15 Georgia, 'Noto Serif', serif; color: var(--c-ink); }
 .home-shelf-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding: 0 16px calc(20px + var(--safe-b, 0px)); display: flex; flex-direction: column; gap: 8px; }
-.home-part { display: flex; align-items: center; gap: 10px; margin: 12px 2px 2px; color: var(--c-ink-soft); font: 700 12px/1.2 var(--f-text); letter-spacing: .08em; text-transform: uppercase; }
-.home-part::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(243, 217, 164, .35), transparent); }
 .home-shelf-empty { margin: 0 2px 4px; color: var(--c-ink-soft); font: 500 14px/1.35 var(--f-text); }
 .home-shelf .home-row { gap: 10px; padding: 0 8px 0 0; border-radius: 16px; border: 1px solid rgba(239, 231, 216, .12); background: rgba(255, 236, 200, .04); }
 .home-shelf .home-row.is-test { border-style: dashed; border-color: rgba(243, 217, 164, .28); }
@@ -394,30 +392,6 @@ html:root body .home-open-ok { margin-top: 8px; }
 @media (prefers-reduced-motion: reduce) { .home-shelf-box, .home-shelf-dim { transition: none; } }
 .home-del::before { content: '×'; font: 400 24px/1 Georgia, serif; }
 .home-row.is-armed .home-del::before { content: none; }
-/* ── Создание героя (engine/ui/create/make.js): та же страница дневника, вопросы тушью, выбор сургучом.
-   make.css грузится после этого файла, поэтому правила здесь с приставкой .sheet.make-diary (сильнее). ── */
-/* шаги: номера тушью, пройденные залиты, нынешний — сургучная печать */
-/* варианты: листки бумаги; выбранный обведён красными чернилами, отметка — капля сургуча */
-/* раса и класс: квадратная иконка тушью слева, отметка выбора справа */
-.mk-ic { position: absolute; left: 6px; top: 50%; width: 50px; height: 50px; margin-top: -25px; }
-/* поиск, имя, характеристики — на бумаге */
-/* низ: «Назад» бумажный, «Дальше» сургучом */
-.mk-ic.rc-dwarf { border-radius: 50%; }
-.mk-ic.rc-elf { border-radius: 50%; }
-.mk-ic.rc-halfling { border-radius: 50%; }
-.mk-ic.rc-human { border-radius: 50%; }
-.mk-ic.rc-human-variant { border-radius: 50%; }
-.mk-ic.rc-human-mark-finding { border-radius: 50%; }
-.mk-ic.rc-human-mark-handling { border-radius: 50%; }
-.mk-ic.rc-human-mark-making { border-radius: 50%; }
-.mk-ic.rc-human-mark-passage { border-radius: 50%; }
-.mk-ic.rc-human-mark-sentinel { border-radius: 50%; }
-.mk-ic.rc-dragonborn { border-radius: 50%; }
-.mk-ic.rc-gnome { border-radius: 50%; }
-.mk-ic.rc-half-orc { border-radius: 50%; }
-.mk-ic.rc-half-orc-mark-finding { border-radius: 50%; }
-.mk-ic.rc-tiefling { border-radius: 50%; }
-/* узкие телефоны: шаги и вопрос помещаются в одну строку */
 /* ── левая шторка «Все броски»: лист бумаги, правый край — кожаный корешок дневника, по углам бронза.
    В облике зверя — тёмная шторка облика со следами когтей, чтобы было видно, что броски звериные. ── */
 .sheet .side { --f-text: var(--f-win-text); --f-num: var(--f-win-num); }
@@ -538,8 +512,7 @@ html:root body .home-open-ok { margin-top: 8px; }
 
 .ft-cls { position: relative; flex: none; display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 4px var(--fpr) 6px var(--fpl); border: 1px solid var(--c-line); border-radius: 14px; background: color-mix(in srgb, var(--c-ink) 3%, transparent); }
 .ft-cls-h { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 8px; min-height: 22px; padding: 0 4px 0 25px; }
-.ft-cls.is-tight .ft-cls-t { display: none; }
-.ft-cls-t { margin: 0; min-width: 0; font: var(--w-title) clamp(14px, 4vw, 16px)/1.15 var(--f-title); letter-spacing: var(--ls-title); color: var(--c-ink); }
+.ft-cls.is-tight .ft-cls-h > .part-h { display: none; }
 .ft-cls-res { display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap; justify-content: flex-end; margin-left: auto; }
 .sheet .ft-cls-pool { appearance: none; border: 0; background: none; box-shadow: none; padding: 2px 0; min-height: 0; display: inline-flex; }
 .ft-pips { display: inline-flex; align-items: center; gap: 2px; flex: none; }

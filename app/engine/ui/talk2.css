@@ -10,17 +10,13 @@
 
 /* ── пригодится вне боя: плитки правой шторки под подписью с чертой ── */
 .rl-help { display: grid; gap: 6px; }
-.rl-help .p2-cap { margin: 1px 0 0; }
 .rl-help .m2-grid { gap: 5px; }
 
 /* ── записи: журнал строками ── */
 .rl-notes { display: grid; align-content: start; gap: 8px; padding-bottom: 10px; }
-.rl-h { margin: 4px 0 0; }
 .sheet .rl-find { min-height: 44px; padding: 8px 12px; border-radius: 10px; }
 .rl-cats { display: grid; gap: 10px; }
 .rl-cat { display: grid; gap: 5px; min-width: 0; }
-.rl-cat-h { margin: 0; font-size: 12.5px; line-height: 1.15; color: var(--c-ink); overflow-wrap: anywhere; }
-.rl-cat-c { font: 400 11.5px/1 var(--f-text); font-style: normal; color: var(--c-ink-soft); margin-left: -3px; }
 /* строки лежат на одном листке: общая рамка, между строками тонкая черта */
 .rl-rows { display: grid; min-width: 0; border: 1px solid var(--p2-line); border-radius: 8px; background: var(--p2-fill); overflow: hidden; }
 .sheet .rl-row {

@@ -128,12 +128,12 @@ test('чародей 5 → 6: хиты, заклинание в гнездо, и
   const got = page.locator('.lv-slots .lv-got');
   await got.waitFor();
   assert.match(await got.innerText(), /Полёт/);
-  assert.match(await page.locator('.lv-say').innerText(), /Читать целиком/);
+  assert.match(await page.locator('.pk-say').innerText(), /Читать целиком/);
   await page.waitForTimeout(400);
   assert.equal(await page.locator('.lv-go-tile').count(), 0, 'плитка доехала до гнезда');
   await page.screenshot({ path: join(OUT_DIR, 'level-2-spell.png') });
   // описание открывается и закрывается, выбор на месте
-  await page.locator('.lv-say').click();
+  await page.locator('.pk-say').click();
   await page.locator('.drawer-title', { hasText: 'Полёт' }).waitFor();
   await page.locator('.drawer-close').click();
   await page.locator('.drawer').waitFor({ state: 'detached' });
@@ -236,12 +236,12 @@ test('замена по желанию: что убрать → что взят�
   const swap = page.locator('.lv-page [data-swap]');
   assert.match(await swap.innerText(), /Заменить заклинание/);
   await swap.click();
-  assert.match(await page.locator('.lv-sub').innerText(), /Что убрать/);
+  assert.match(await page.locator('.step-h-s').innerText(), /Что убрать/);
   assert.equal(await page.locator('.lv-acts .go').count(), 1, 'пока не выбрано, кнопка одна: ничего не менять');
   const out = page.locator('.lv-page [data-id]').first();
   const outN = await out.locator('.ft-card-nm').innerText();
   await out.click();
-  assert.match((await page.locator('.lv-sub').innerText()).replace(/\s+/g, ' '), new RegExp(`Что взять вместо «${outN.replace(/\s+/g, ' ')}»`));
+  assert.match((await page.locator('.step-h-s').innerText()).replace(/\s+/g, ' '), new RegExp(`Что взять вместо «${outN.replace(/\s+/g, ' ')}»`));
   await page.locator('.lv-page [data-id]:not(:disabled)').first().click();
   await page.locator('.lv-acts .go', { hasText: 'Не менять' }).click();
   assert.equal((await levelAt(page)).kind, 'end');
@@ -314,7 +314,7 @@ test('второй класс: сначала «Чей уровень?», чег
   assert.match(await page.locator('.lv-page').innerText(), /Дальше в своём[\s\S]*Чародей[\s\S]*Начать новый[\s\S]*Пока нельзя[\s\S]*Не хватает характеристик/);
   await page.locator('.lv-page [data-id="warlock"]').click();
   await go(page);
-  assert.match(await page.locator('.lv-sub').innerText(), /Колдун: 1 уровень класса/);
+  assert.match(await page.locator('.step-h-s').innerText(), /Колдун: 1 уровень класса/);
   await page.locator('.lv-table').click();
   await page.locator('.lv-n', { hasText: /^7$/ }).click();
   await page.locator('.drawer').waitFor({ state: 'detached' });

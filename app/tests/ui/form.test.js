@@ -204,7 +204,7 @@ for (const [name, base, id, via] of BODIES) test(`вкладки становя�
     const mine = await sides(self.page, w, async () => {});
     await self.ctx.close();
     const now = await sides(page, w, async (at) => {
-      if (at === 'левая шторка') assert.equal((await page.locator('.s2-h-note').innerText()).replace(/\u00a0/g, ' '), `в облике «${being}»`);
+      if (at === 'левая шторка') assert.equal((await page.locator('.part-h-t').innerText()).replace(/\u00a0/g, ' '), `в облике «${being}»`);
       assert.deepEqual([...await page.evaluate(scanLook), ...await badTouch(page)], [], `${w}, ${at}: ничего не обрезано и не наезжает`);
     });
     const names2 = (/** @type {{n: string}[]} */ l) => l.map((x) => x.n);

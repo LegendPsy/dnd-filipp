@@ -24,6 +24,7 @@ import { actsOf } from '../drawer.js';
 import { placesOf, placeSheet, placeOfWorn, gripOf, wornSay, battleList } from './gear.js';
 import { chargeBlock, itemSpells } from './charges.js';
 import { tryOn, tryLine } from '../tryon.js';
+import { partHead } from '../heads.js';
 
 /**
  * Полки (вариант А «Полки с фильтром», 2026-12-18): вещь лежит на полке своего вида, надетое — там же, с золотой точкой.
@@ -1326,9 +1327,7 @@ export function addSheet(ctx) {
     body: (box) => {
       const find = exactFinder(ctx, 'bag.found', (rec) => pickSheet(ctx, rec));
       const own = el('div', 'bg-own bg-own-add');
-      const head = el('h3', 'm2-h b2-h');
-      head.append(el('span', '', 'Вещи нет в книге'));
-      own.append(head, el('p', 'fx-own', 'Мастер придумал её сам? Впишите любое название в то же поле и нажмите «Своя вещь».'));
+      own.append(partHead('Вещи нет в книге'), el('p', 'fx-own', 'Мастер придумал её сам? Впишите любое название в то же поле и нажмите «Своя вещь».'));
       const out = el('p', 'drawer-foot');
       /** @param {{hid?: true}} more @param {string} said */
       const put = (more, said) => {

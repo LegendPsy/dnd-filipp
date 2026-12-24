@@ -5,7 +5,6 @@
 .pk + .drawer-text, .pk-tray + .drawer-text { margin-top: 10px; }
 .pk-sec { min-width: 0; }
 .pk-sec[hidden], .pk [hidden], .wr [hidden] { display: none !important; }
-.pk-h { margin: 0 0 4px; }
 .pk-look { margin: 0; }
 .pk-tray {
   display: grid; grid-template-columns: repeat(2, min(calc((100vw - 86px) / 2), calc(50% - 3px))); justify-content: space-between; gap: 5px 0;
@@ -38,7 +37,7 @@
   appearance: none; width: 100%; min-height: 44px; margin: 0; padding: 0 2px; display: flex; align-items: center; gap: 10px;
   border: 0; background: none; color: var(--c-ink-soft); font: var(--w-title) 16px/1.2 var(--f-title); text-align: left;
 }
-.pk-fold .b2-count { margin-left: auto; font: 600 13px/1 var(--f-num); color: var(--c-ink); }
+.pk-fold .part-h-c { margin-left: auto; }
 .pk-fold-v { flex: none; width: 7px; height: 7px; margin: -4px 6px 0 2px; border: solid var(--c-ink-soft); border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); transition: transform .14s ease; }
 .pk-fold[aria-expanded='true'] .pk-fold-v { margin-top: 4px; transform: rotate(-135deg); }
 
@@ -74,3 +73,21 @@
 .nq-row > .k-step { justify-self: center; }
 .nq-n { text-align: center; font: 600 28px/1 var(--f-head, var(--f-text)); color: var(--c-accent); }
 .cq-acts > :only-child { grid-column: 1 / -1; }
+
+/* слова о выбранном под списком (sayCard): места всегда на три строки, чтобы лист не прыгал */
+.sheet .pk-say {
+  appearance: none; box-sizing: border-box; flex: none; width: 100%; height: 76px; min-height: 0; margin: 0; padding: 0 1px; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 3px;
+  border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--c-ink); font: 400 13.5px/1.34 var(--f-text); text-align: left; overflow: hidden;
+}
+.sheet p.pk-say { color: var(--c-ink-soft); }
+.sheet .pk-say.is-stop { color: #ffc9a6; }
+.pk-say-f { font: 500 12px/1.2 var(--f-text); color: var(--c-ink-soft); }
+.pk-say-t { flex: 0 1 auto; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; }
+.pk-say-t > b { font-weight: 600; }
+.pk-say-f + .pk-say-t { -webkit-line-clamp: 2; line-clamp: 2; }
+.pk-say-m { flex: none; display: flex; align-items: center; gap: 8px; color: var(--c-accent); font: 600 13px/1.2 var(--f-text); }
+@media (max-height: 639px) {
+  .sheet .pk-say { height: 58px; }
+  .pk-say-t { -webkit-line-clamp: 2; line-clamp: 2; }
+  .pk-say-f + .pk-say-t { -webkit-line-clamp: 1; line-clamp: 1; }
+}

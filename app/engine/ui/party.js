@@ -15,6 +15,7 @@ import { pickList } from './picks.js';
 import { descNames } from './desc.js';
 import { normCode, showCode, cardOf, PARTY_KEY, PARTY_MAX } from '../store/party.js';
 import { tagEl, numTile } from './nums.js';
+import { partHead } from './heads.js';
 
 /** Монеты казны по старшинству. */
 const COIN_ORDER = ['pp', 'gp', 'ep', 'sp', 'cp'];
@@ -252,7 +253,7 @@ export function mountParty(app, ctx, link) {
     say(body, 'Соберите партию с друзьями: здесь будут их хиты и состояния, общая казна и общие зелья. Каждый играет на своём телефоне.');
     if (link?.readonly) return;
     const make = el('section', 'party-box');
-    make.append(el('h3', 'party-h', 'Собрать партию'));
+    make.append(partHead('Собрать партию'));
     const name = /** @type {HTMLInputElement} */ (el('input', 'party-in'));
     name.placeholder = 'Название (можно не писать)';
     name.maxLength = 40;
@@ -261,7 +262,7 @@ export function mountParty(app, ctx, link) {
     make.append(name, go);
 
     const join = el('section', 'party-box');
-    join.append(el('h3', 'party-h', 'Войти по коду'));
+    join.append(partHead('Войти по коду'));
     const code = /** @type {HTMLInputElement} */ (el('input', 'party-in party-in-code'));
     code.placeholder = 'Шесть знаков, например K7M-4PX';
     code.maxLength = 9;
@@ -279,7 +280,7 @@ export function mountParty(app, ctx, link) {
   function drawMembers() {
     const p = /** @type {import('../store/party.js').Party} */ (party);
     const sec = el('section', 'party-sec party-team');
-    sec.append(el('h3', 'party-h', `Соратники · ${p.members.length}`));
+    sec.append(partHead(`Соратники · ${p.members.length}`));
     for (const m of p.members) {
       const c = m.me && !link?.readonly ? card() : m.card || {};
       const row = el('div', 'party-m' + (m.me ? ' is-me' : ''));
@@ -324,7 +325,7 @@ export function mountParty(app, ctx, link) {
     const p = /** @type {import('../store/party.js').Party} */ (party);
     const b = btn('party-sec party-money', () => moneySheet());
     b.setAttribute('aria-label', 'Общая казна');
-    b.append(el('h3', 'party-h', 'Общая казна'));
+    b.append(partHead('Общая казна'));
     const row = el('div', 'party-coins');
     for (const k of COIN_ORDER) {
       if (!p.money[k] && (k === 'pp' || k === 'ep')) continue;
@@ -337,7 +338,7 @@ export function mountParty(app, ctx, link) {
   function drawStock() {
     const p = /** @type {import('../store/party.js').Party} */ (party);
     const sec = el('section', 'party-sec party-stock');
-    sec.append(el('h3', 'party-h', 'Общие запасы'));
+    sec.append(partHead('Общие запасы'));
     if (!p.stock.length) sec.append(el('p', 'party-empty', 'Пока пусто. Положите сюда зелья, факелы, верёвку — то, чем пользуется вся партия.'));
     // вещь в запасах — та же плитка, что в сумке; по нажатию карточка с «Взять себе» и счётом
     if (p.stock.length) sec.append(things(p.stock.map((x) => ({ it: x, k: x.k, tap: () => stockSheet(x.k) }))));
@@ -367,7 +368,7 @@ export function mountParty(app, ctx, link) {
     const p = /** @type {import('../store/party.js').Party} */ (party);
     if (!p.log?.length) return;
     const sec = el('section', 'party-sec party-log');
-    sec.append(el('h3', 'party-h', 'Что менялось'));
+    sec.append(partHead('Что менялось'));
     for (const l of p.log.slice(0, 6)) {
       const r = el('p', 'party-log-r');
       r.append(el('b', '', l.who + ':'), ` ${l.what} `, el('small', '', ago(l.at)));
@@ -468,7 +469,7 @@ export function mountParty(app, ctx, link) {
         // своя сумка: вещь уходит от тебя в общие запасы
         const mine = (ctx.hero.bag?.items || []).filter((/** @type {any} */ it) => !it.eq && !it.hid && !it.curse);
         if (mine.length) {
-          box.append(el('h3', 'party-h', 'Из своей сумки'));
+          box.append(partHead('Из своей сумки'));
           box.append(pickList('party.bag', mine.map((/** @type {any} */ it) => {
             const name = it.id !== undefined ? ctx.rules.items?.get?.(it.id)?.n || it.id : it.name;
             const t = tileEl(tileOf(ctx, { kind: 'item', it }), () => change({ stock: { k: it.id ?? 'n:' + String(name).toLowerCase(), ...(it.id !== undefined ? { id: it.id } : {}), name, d: 1 }, note: `${name} — из своей сумки в запасы` }, () => {
@@ -479,7 +480,7 @@ export function mountParty(app, ctx, link) {
           })));
         }
         // нашли: частое из правил
-        box.append(el('h3', 'party-h', 'Партия нашла'));
+        box.append(partHead('Партия нашла'));
         box.append(pickList('party.quick', QUICK.map((id) => ctx.rules.items?.get?.(id)).filter(Boolean).map((/** @type {any} */ rec) => (
           { el: tileEl(tileOf(ctx, { kind: 'ware', rec }), () => change({ stock: { k: rec.id, id: rec.id, name: rec.n, d: 1 }, note: `партия нашла: ${rec.n}` }), { cls: 'party-pick-b' }), n: rec.n }))));
         const own = el('div', 'party-own ctl-row');
@@ -523,7 +524,7 @@ export function mountParty(app, ctx, link) {
         }, 'party-go');
         box.append(share);
         if (link?.readonly) return;
-        box.append(el('h3', 'party-h', 'Название партии'));
+        box.append(partHead('Название партии'));
         const own = el('div', 'party-own ctl-row');
         const inp = /** @type {HTMLInputElement} */ (el('input', 'party-in'));
         inp.value = p.name;

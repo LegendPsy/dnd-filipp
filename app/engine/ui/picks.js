@@ -18,6 +18,7 @@ import { markHead } from './marks.js';
 import { markPlace, wholeWords, hintAlts, itemAlts } from './place.js';
 import { tileEl, tileOf } from './tile.js';
 import { num } from './words.js';
+import { partHead } from './heads.js';
 
 /**
  * Вариант: el — готовая плитка или строка, n — по чему ищут, g — ключ группы.
@@ -56,14 +57,6 @@ export function tray(id, tiles = []) {
   const t = markPlace(el('div', 'pk-tray ft-new'), id);
   t.append(...tiles);
   return t;
-}
-
-/** Заголовок группы: слово, линейка, сколько в ней. @param {string} title @param {number} [n] */
-export function pickHead(title, n) {
-  const h = el('h3', 'm2-h b2-h pk-h');
-  h.append(el('span', '', title));
-  if (n) h.append(el('span', 'm2-well b2-count', num(n)));
-  return h;
 }
 
 /**
@@ -138,6 +131,31 @@ export function pickRow(n, s, onTap, o = {}) {
 }
 
 /**
+ * Слова о варианте под списком: что это, коротко; нажатие открывает целиком. Место занимает всегда одно и то же, лист не
+ * прыгает. Один вид у нового уровня и у создания героя.
+ * @param {{n?: string, s?: string, facts?: string, more?: string, hint?: string, stop?: string, onTap?: (() => void) | null}} o
+ *   n — имя варианта (нет — оно видно рядом); s — что даёт; facts — числа строкой; more — слова ссылки; hint — пока ничего
+ *   не выбрано; stop — почему не вышло и что сделать
+ */
+export function sayCard({ n, s, facts, more = 'Читать целиком', hint, stop, onTap }) {
+  if (stop || (!s && !n)) {
+    const p = el('p', 'pk-say' + (stop ? ' is-stop' : ''), stop || hint || '\u00a0');
+    if (stop) p.setAttribute('role', 'status');
+    return p;
+  }
+  const b = onTap ? btn('pk-say', onTap) : el('div', 'pk-say');
+  if (facts) b.append(el('span', 'pk-say-f', facts));
+  const t = el('span', 'pk-say-t');
+  // «Друид: жрец природы…» уже начинается с имени: второй раз его не пишем
+  const own = n && s?.toLowerCase().startsWith(n.toLowerCase() + ':') ? n.length : 0;
+  if (n) t.append(el('b', '', own ? n : `${n}. `));
+  t.append((s || '').slice(own));
+  b.append(t);
+  if (onTap) b.append(el('span', 'pk-say-m', more));
+  return b;
+}
+
+/**
  * Список из групп: заголовок, лоток плиток или листок строк; при длинном списке — поиск.
  * @param {string} id имя места @param {Pick[]} picks
  * @param {{groups?: PickGroup[], find?: string | false, findFrom?: number, findCls?: string, rows?: boolean, none?: string}} [o]
@@ -185,7 +203,7 @@ export function pickList(id, picks, o = {}) {
     const s = { sec, mine, fold: !!g.fold, on: !g.fold, open: (/** @type {boolean} */ _on) => {} };
     if (g.fold && g.title) {
       const b = btn('pk-fold', () => { s.on = !s.on; s.open(s.on); if (seek) seek.hidden = !s.on; });
-      b.append(el('span', '', g.title), el('span', 'm2-well b2-count', num(mine.length)), el('i', 'pk-fold-v'));
+      b.append(el('span', '', g.title), el('span', 'part-h-c', num(mine.length)), el('i', 'pk-fold-v'));
       s.open = (on) => {
         const was = list.hidden;
         list.hidden = !on;
@@ -195,7 +213,7 @@ export function pickList(id, picks, o = {}) {
       s.open(false);
       sec.append(b, list);
     } else {
-      if (g.title) sec.append(pickHead(g.title, mine.length));
+      if (g.title) sec.append(partHead(g.title, { count: mine.length }));
       sec.append(list);
     }
     secs.push(s);

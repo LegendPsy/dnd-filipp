@@ -11,6 +11,7 @@ import { SAMPLES, sampleId } from './samples.js';
 import { classGlyph } from './class-signs.js';
 import { askFresh } from '../shell/fresh.js';
 import { goldLink, goldBtn, softBtn, closeBtn } from './buttons.js';
+import { partHead } from './heads.js';
 
 /** Ключ черновика создания на телефоне (общий с экраном создания). */
 export const DRAFT_KEY = 'app-create-draft';
@@ -226,12 +227,7 @@ function heroRow(o) {
 }
 
 /** Заголовок части шторки с тонкой золотой чертой. @param {string} text */
-function part(text) {
-  const h = document.createElement('h3');
-  h.className = 'home-part';
-  h.textContent = text;
-  return h;
-}
+const part = (text) => partHead(text);
 
 /**
  * Шторка «Готовые герои»: герои телефона, тестовые герои (сохранённая копия или кнопка «создать копию»), поле кода.

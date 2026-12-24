@@ -11,6 +11,7 @@ import { deedBtn, softBtn } from './kit.js';
 import { tileEl } from './tile.js';
 import { tray, settle } from './picks.js';
 import { modeSwitch } from './modes.js';
+import { partHead } from './heads.js';
 
 /** У героя есть волна. @param {any} ctx */
 export const hasSurge = (ctx) => !!ctx.sheet?.hooks?.['wild-surge'];
@@ -52,7 +53,7 @@ function factsOf(ctx, s) {
 
 /** Показать строку таблицы: номер, текст, досчитанное. @param {any} ctx @param {HTMLElement} box @param {any} s */
 function rowBlock(ctx, box, s) {
-  box.append(el('h3', 'gr-h', `к100: ${s.roll} · строка ${rowName(ctx, s.row)}`));
+  box.append(partHead(`к100: ${s.roll} · строка ${rowName(ctx, s.row)}`));
   const t = surgeTexts[s.row]?.f;
   if (t) sayMarked(box, t);
   const f = factsOf(ctx, s);

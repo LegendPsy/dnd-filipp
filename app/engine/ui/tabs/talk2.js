@@ -41,6 +41,7 @@ import { markPlace } from '../place.js';
 import { raceOf } from '../origin.js';
 import { tagPlate } from '../nums.js';
 import { nameTag } from '../desc.js';
+import { partHead } from '../heads.js';
 
 /** @typedef {{id: string, cat: string, n: string, t: string, old?: boolean}} Note */
 
@@ -125,7 +126,7 @@ function whoStrip(ctx) {
     title: 'Кто я', sub: 'происхождение, прошлое, взгляды',
     body: (/** @type {HTMLElement} */ box) => {
       for (const p of parts) {
-        box.append(el('h3', 'rest-h', p.n));
+        box.append(partHead(p.n));
         for (const t of p.texts.filter(Boolean)) tale(box, t);
       }
     },
@@ -259,7 +260,7 @@ function helpTiles(ctx) {
   const box = el('section', 'rl-help ft-new');
   const grid = markPlace(el('div', 'm2-grid'), 'talk.help');
   grid.append(...tiles);
-  box.append(el('h2', 'p2-cap', 'Пригодится вне боя'), grid);
+  box.append(partHead('Пригодится вне боя', { s: true }), grid);
   return box;
 }
 
@@ -292,7 +293,7 @@ export function noteGist(t, q, name = '') {
  */
 function notesPart(ctx, changed) {
   const sec = el('section', 'rl-notes');
-  sec.append(el('h2', 'm2-h rl-h', 'Записи'));
+  sec.append(partHead('Записи'));
   const list = el('div', 'rl-cats');
   const groups = noteGroups(ctx.hero);
   const count = groups.reduce((n, g) => n + g.list.length, 0);
@@ -304,8 +305,7 @@ function notesPart(ctx, changed) {
       if (!hit.length) continue;
       const box = el('section', 'rl-cat');
       box.dataset.cat = g.cat;
-      const h = el('h3', 'p2-cap rl-cat-h', g.cat);
-      h.append(el('i', 'rl-cat-c', String(hit.length)));
+      const h = partHead(g.cat, { s: true, count: hit.length });
       const rows = el('div', 'rl-rows');
       for (const x of hit) rows.append(noteRow(ctx, x, q));
       box.append(h, rows);

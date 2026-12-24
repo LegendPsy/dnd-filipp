@@ -39,7 +39,7 @@ test('создание: на каждом шаге «В меню» возвра�
     assert.equal(await page.locator('.mk-menu').isVisible(), true, `шаг ${k}: кнопка «В меню» видна`);
     const r = await page.locator('.mk-menu').boundingBox();
     assert.ok(r && r.x >= 0 && r.x + r.width <= (PHONES[0].options.viewport?.width ?? 360), 'кнопка целиком на экране');
-    if (await page.locator('.mk-next').isDisabled()) await page.locator('.mk-opt:not(.is-off) .mk-pick').first().click();
+    if (await page.locator('.mk-next').isDisabled()) await page.locator('.mk-opt:not(.is-off):not(.is-on)').first().click();
     await page.locator('.mk-next').click();
   }
   await page.locator('.mk-menu').click();
@@ -72,7 +72,7 @@ test('главная: создать героя, он сохранён и отк
     const kind = await kindOf(page);
     if (kind === 'done') break;
     if (kind === 'text') await page.locator('.mk-input').fill('Мирра');
-    else if (await page.locator('.mk-next').isDisabled()) await page.locator('.mk-opt:not(.is-off) .mk-pick').first().click();
+    else if (await page.locator('.mk-next').isDisabled()) await page.locator('.mk-opt:not(.is-off):not(.is-on)').first().click();
     await page.locator('.mk-next').click();
   }
   assert.equal(await kindOf(page), 'done');
@@ -137,7 +137,7 @@ test('главная: создать героя, он сохранён и отк
   // начатое создание: на главной «Продолжить»
   await page.goto(server.appUrl + '?make=1');
   await waitReady(page);
-  await page.locator('.mk-opt:not(.is-off) .mk-pick').first().click();
+  await page.locator('.mk-opt:not(.is-off):not(.is-on)').first().click();
   await page.goto(server.appUrl);
   await waitReady(page);
   assert.equal(await page.locator('.home-go').textContent(), 'Продолжить создание героя');

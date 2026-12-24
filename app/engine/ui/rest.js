@@ -20,6 +20,7 @@ import { prepPlan } from '../create/prep.js';
 import { prepSheet } from './prep.js';
 import { timeBlock } from './fix.js';
 import { tileEl } from './tile.js';
+import { partHead } from './heads.js';
 
 /** Виды отдыха. */
 const RESTS = [
@@ -155,9 +156,7 @@ function restPane(ctx, r, no0, again) {
   const pane = el('div', 'nw-pane ft-act rest-kind');
   pane.dataset.rest = r.kind;
   const h = el('div', 'nw-h');
-  const name = el('h3', 'rest-h');
-  name.append(nameNode(r.n));
-  h.append(name);
+  h.append(partHead(nameNode(r.n)));
   pane.append(h);
   const gain = restGain(ctx, r.kind);
   // отдых невозможен уже сейчас — говорим до нажатия, на месте кнопки

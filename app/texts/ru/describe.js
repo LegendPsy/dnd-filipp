@@ -125,10 +125,14 @@ export const actText = (a) => {
  * Описание варианта в выборе (создание героя, рост уровня).
  * @param {string} choiceId id выбора (choose[].id)
  * @param {{id: string, lvl?: number}} o вариант
+ * @param {any} [from] из чего выбирают (choose[].from). Язык и навык берут свой текст сразу: у «великаньего» языка, пути
+ *   Великана и народа великанов одно имя в правилах, и по одному имени под языком встал бы чужой текст
  * @returns {Text|undefined}
  */
-export const pickText = (choiceId, o) => {
+export const pickText = (choiceId, o, from) => {
   const id = o.id;
+  if (from?.langs && langTexts[id]) return langTexts[id];
+  if (from?.skills && skillText(id)) return skillText(id);
   if (o.lvl !== undefined && spellTexts[id]) return spellTexts[id];
   return pickTexts[`${choiceId}/${id}`]
     || featTexts[`${choiceId}/${id}`]

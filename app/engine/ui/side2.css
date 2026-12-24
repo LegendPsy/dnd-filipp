@@ -14,9 +14,6 @@
 
 /* раздел: слово и линейка, как в правой шторке */
 .s2-sec { margin-top: 4px; }
-.s2-h { display: flex; align-items: center; gap: 8px; margin: 0 0 2px; font: var(--w-title) 14px/14px var(--f-title); color: var(--c-accent); }
-.s2-h::after { content: ''; order: 1; flex: 1; height: 1px; background: var(--side-ab-line, rgba(239, 231, 216, .16)); }
-.s2-h-note { order: 2; font: 500 12px/14px var(--f-text); color: var(--c-ink-soft); }
 .s2-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px 5px; }
 
 /* БРОСКИ: общая плитка числа (nums.js); здесь только высота ряда. В левой шторке и в сетке .k-rolls любого окна одна и та же */
@@ -36,11 +33,9 @@ html:root body .is-blocks .mode-sw .mode-sw-b { min-height: 0; }
 .is-blocks .side-r-t { letter-spacing: -.01em; }
 .is-blocks .mode-sw-b::after { content: ''; position: absolute; inset: -3px 0; }
 .is-blocks .side-r-t:not(.is-line) { line-height: 1; }
-.s2-blocks-h { margin-top: 3px; }
 
 /* усиления: общая плитка в две колонки, как в правой шторке; без своего свечения и рамки */
 .sheet .side2 .side-boost { display: block; margin: 12px 0 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
-.side2 .side-boost .s2-h { font-size: 18px; line-height: 1.2; }
 .side2 .side-lab { margin: 7px 0 4px; font: 600 13px/1.2 var(--f-text); color: var(--c-ink); }
 .side2 .side-cards { gap: 5px 10px; }
 

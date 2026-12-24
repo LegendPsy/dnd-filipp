@@ -18,6 +18,7 @@ import { beingGlyph } from '../being-signs.js';
 import { levelPlus } from '../level-sign.js';
 import { softBtn } from '../kit.js';
 import { modeSwitch } from '../modes.js';
+import { partHead } from '../heads.js';
 
 /** Из чего сложен класс доспеха. @param {any} s */
 export function acWhy(s) {
@@ -247,7 +248,7 @@ function setBlock(cls, title, opts, now, set) {
   const paint = () => { hint.textContent = (opts.find((o) => o[0] === now()) || opts[0])[2]; };
   const sw = modeSwitch(opts.map(([v, n]) => ({ v, n })), now(), (v) => { set(v); paint(); }, { label: title, hide: true, key: cls });
   paint();
-  wrap.append(el('h3', 'set-h', title), sw, hint);
+  wrap.append(partHead(title), sw, hint);
   return wrap;
 }
 
@@ -289,7 +290,7 @@ function saveBlock(save) {
     line.replaceChildren(el('i', 'set-dot'), el('span', '', saveWords(st)));
   };
   paint();
-  wrap.append(el('h3', 'set-h', 'Сохранение'), line);
+  wrap.append(partHead('Сохранение'), line);
   const st = save.status().server;
   // ждёт сети: пробуем отправить сейчас и сразу пишем, что вышло
   if (st === 'waiting') save.flush().catch(() => {}).finally(() => { if (line.isConnected) paint(); });

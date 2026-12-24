@@ -8,6 +8,7 @@ import { stepBtn } from './kit.js';
 import { roman } from './words.js';
 import { resPipsEl, leftOf } from './res.js';
 import { modeSwitch } from './modes.js';
+import { partHead } from './heads.js';
 
 /**
  * Строка «−  осталось X из Y  +». −: потратить одну, +: вернуть одну.
@@ -61,7 +62,7 @@ export function resFix(ctx, box, id, again) {
   const r = ctx.sheet.res?.[id];
   if (!r || r.free) return;
   const out = el('p', 'gr-todo');
-  box.append(el('h3', 'gr-h', 'Поправить вручную'),
+  box.append(partHead('Поправить вручную'),
     stepRow(ctx, '', { left: r.left, max: r.max, used: r.used }, (used) => ctx.play({ t: 'res.set', res: id, used }), out, again, id), out);
 }
 
@@ -74,7 +75,7 @@ const SPANS = /** @type {const} */ ([[1, '1 минута', '1 мин'], [10, '10
  */
 export function timeBlock(ctx, box) {
   const part = el('div', 'fx-time');
-  part.append(el('h3', 'rest-h', 'Прошло время'));
+  part.append(partHead('Прошло время'));
   part.append(el('p', 'fx-why', 'Дорога, разговор, поиски: заклинания и эффекты кончатся вовремя.'));
   const out = el('p', 'gr-todo');
   const row = modeSwitch(SPANS.map(([min, label, short]) => ({ v: min, n: short, data: { span: label } })), undefined, (min) => {

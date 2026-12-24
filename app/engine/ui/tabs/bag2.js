@@ -29,6 +29,7 @@ import {
 } from './bag.js';
 import { barPlate } from '../nums.js';
 import { leafTabs, leafTab, markTab } from '../leaf-tabs.js';
+import { partHead } from '../heads.js';
 
 /** Что было на экране: поиск и место листа; держится, пока открыт тот же герой. */
 const VIEW = { hero: '', q: '', top: 0 };
@@ -209,12 +210,7 @@ function findRow(ctx, refill) {
 
 /** Заголовок полки: слово, линейка и сколько вещей; у «Под рукой» — «изменить». @param {{title: string, items: any[], edit?: () => void}} s */
 function headEl(s) {
-  const h = el('h3', 'm2-h b2-h');
-  h.append(el('span', '', s.title));
-  if (s.edit && s.items.length) {
-    h.append(editBtn(s.edit, 'b2-edit'));
-  } else if (s.items.length) h.append(el('span', 'm2-well b2-count', num(s.items.length)));
-  return h;
+  return partHead(s.title, { cls: 'b2-h', ...(s.edit && s.items.length ? { side: editBtn(s.edit, 'b2-edit') } : { count: s.items.length }) });
 }
 
 /** Не хватает компонента с ценой: что положить. @param {any} ctx @param {any[]} need */

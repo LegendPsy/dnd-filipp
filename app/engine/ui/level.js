@@ -31,7 +31,7 @@ import { el, btn, sayMarked } from './tabs/parts.js';
 import { defTag } from './tabs/character.js';
 import { lineIcon } from './icons.js';
 import { classGlyph } from './class-signs.js';
-import { optionPicker, pickRow, pickHead, setPicked, settle, tray, fitTiles } from './picks.js';
+import { optionPicker, pickRow, sayCard, setPicked, settle, tray, fitTiles } from './picks.js';
 import { tileOf, tileEl, freeTile } from './tile.js';
 import { modeSwitch } from './modes.js';
 import { deedBtn, softBtn, closeBtn, linkBtn } from './kit.js';
@@ -42,6 +42,7 @@ import { takeFx, openFx, shutFx, flyTo, nudge } from './level-fx.js';
 import { gainCells, gainPower, gainTags, gainFeats, newCircle, effectChips, stepWords, optionRef } from './level-words.js';
 import { signed, spellFacts, roman } from './words.js';
 import { tagEl, numTile, stepNum } from './nums.js';
+import { partHead, stepHead } from './heads.js';
 
 /** Механика повышения одна на правила: она помнит посчитанное. @type {WeakMap<object, ReturnType<typeof leveler>>} */
 const mech = new WeakMap();
@@ -267,13 +268,13 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
   /** Название шага и откуда этот выбор. */
   function drawName() {
     const s = now();
-    const h = el('h2', '', s.title);
-    const p = el('div', 'lv-sub');
+    /** @type {string | Node} */
+    let p = '';
     const many = Object.keys(ctx.sheet.levels || {}).length > 1 || !ctx.sheet.levels?.[dr.cls];
-    if (s.kind === 'new' || s.kind === 'end') p.append([clsName(), subName()].filter(Boolean).join(', ') + (many ? `: ${L.nextK(hero(), dr.cls)} уровень класса` : ''));
-    else if (s.kind === 'class') p.append('Своего класса или нового');
-    else if (s.kind === 'swap') p.append(s.q?.value?.out ? `Что взять вместо «${optN(/** @type {Question} */ (s.q), s.q.value.out)}»?` : 'Что убрать? Можно ничего не менять');
-    else if (s.kind === 'sub') p.append('Выбор на всю игру: от него зависят умения');
+    if (s.kind === 'new' || s.kind === 'end') p = [clsName(), subName()].filter(Boolean).join(', ') + (many ? `: ${L.nextK(hero(), dr.cls)} уровень класса` : '');
+    else if (s.kind === 'class') p = 'Своего класса или нового';
+    else if (s.kind === 'swap') p = s.q?.value?.out ? `Что взять вместо «${optN(/** @type {Question} */ (s.q), s.q.value.out)}»?` : 'Что убрать? Можно ничего не менять';
+    else if (s.kind === 'sub') p = 'Выбор на всю игру: от него зависят умения';
     else {
       const src = s.q?.src, own = src?.owner?.kind;
       // выбор внутри варианта («Договор гримуара» даёт заговоры) ведёт к самому варианту
@@ -281,10 +282,10 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
       if (src && src.n !== s.title && hasDesc(ctx, ref)) {
         const b = btn('lv-src', () => descSheet(ctx, ref));
         b.append(`${own === 'feat' ? 'Черта ' : ref.startsWith('cf:') ? 'Умение ' : ''}«${src.n}»`, el('i', 'lv-more', '›'));
-        p.append(b);
-      } else p.append([clsName(), subName()].filter(Boolean).join(', '));
+        p = b;
+      } else p = [clsName(), subName()].filter(Boolean).join(', ');
     }
-    name.replaceChildren(h, p);
+    name.replaceChildren(stepHead(s.title, p));
   }
 
   /** @param {number} dir */
@@ -333,7 +334,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
       const n = small.length, pairs = n === 1 ? 0 : n % 3 === 0 ? 0 : n % 3 === 1 ? 4 : 2;
       small.forEach((c, i) => c.classList.add(n === 1 ? 'is-wide' : i >= n - pairs ? 'is-half' : 'is-third'));
       grid.append(...small, ...power.map(cell));
-      box.append(pickHead('Станет больше'), grid);
+      box.append(partHead('Станет больше'), grid);
       if (g.pb.from !== g.pb.to) box.append(el('p', 'lv-note', 'С бонусом мастерства растёт всё, чем вы владеете: атаки, навыки, спасброски.'));
     }
     if (tags.length || feats.length) {
@@ -350,7 +351,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
         for (const x of t.xs) row.append(x.d || x.c ? defTag(x) : nameTag(x.n));
         list2.append(row);
       }
-      box.append(pickHead('Теперь у вас есть'), list2);
+      box.append(partHead('Теперь у вас есть'), list2);
     }
   }
 
@@ -371,7 +372,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
         r.dataset.feat = f.id;
         rows.append(r);
       }
-      box.append(pickHead(feats.length > 1 ? 'Новые умения' : 'Новое умение'), rows);
+      box.append(partHead(feats.length > 1 ? 'Новые умения' : 'Новое умение'), rows);
     }
     // заклинания, которые даёт само умение: их не выбирают, но о них надо знать
     const given = g.given.filter((x) => ctx.rules.spells.has(x.id));
@@ -379,7 +380,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
       // плитка сразу такая, какой она ляжет на «Бой», когда уровень взят: цена хода и ячейка по новому листу
       const then = { ...ctx, sheet: L.after(hero(), dr) || ctx.sheet };
       const t = tray('lv.given', given.map((x) => tileEl(tileOf(then, { kind: 'spell', rec: ctx.rules.spells.get(x.id) }), () => descSheet(ctx, 'spell:' + x.id), { lit: true })));
-      box.append(pickHead(given.length > 1 ? 'Новые заклинания, всегда с вами' : 'Новое заклинание, всегда с вами'), t);
+      box.append(partHead(given.length > 1 ? 'Новые заклинания, всегда с вами' : 'Новое заклинание, всегда с вами'), t);
       settle(t);
     }
     const c = newCircle(g);
@@ -414,9 +415,9 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     const own = opts.filter((o) => ctx.sheet.levels?.[o.id]);
     const other = opts.filter((o) => !ctx.sheet.levels?.[o.id] && o.ok);
     const no = opts.filter((o) => !ctx.sheet.levels?.[o.id] && !o.ok);
-    box.append(pickHead('Дальше в своём'), rows(own));
-    if (other.length) box.append(pickHead('Начать новый'), rows(other));
-    if (no.length) box.append(pickHead('Пока нельзя'), rows(no));
+    box.append(partHead('Дальше в своём'), rows(own));
+    if (other.length) box.append(partHead('Начать новый'), rows(other));
+    if (no.length) box.append(partHead('Пока нельзя'), rows(no));
   }
   /** @param {string} cls */
   function pickClass(cls) {
@@ -433,7 +434,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     if (q.kind === 'sub') { const r = ctx.rules.subclasses.get(oid); return featureText(/** @type {any} */ ({ id: oid, cls: r?.cls })) || pickText('sub', { id: oid }); }
     if (f.spells) return spellTexts[oid];
     if (q.kind === 'asi' || f.feats) return featureText(/** @type {any} */ ({ id: oid, kind: 'feat' }));
-    return pickText(q.data?.id || q.id, { id: oid });
+    return pickText(q.data?.id || q.id, { id: oid }, f);
   }
   /** Ссылка на описание варианта. @param {Question} q @param {string} oid */
   const refOf = (q, oid) => (q.kind === 'sub' ? 'sub:' + oid : q.kind === 'asi' ? 'feat:' + oid : optionRef(q.data?.from, oid));
@@ -592,7 +593,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
       title: rec?.n || sid, sub: ctx.rules.classes.get(rec?.cls)?.sub.n || '',
       body: (/** @type {HTMLElement} */ x) => {
         for (const line of [t?.s, t?.f]) if (line) sayMarked(x, line);
-        x.append(el('h3', 'rest-h', 'Что даст по уровням'));
+        x.append(partHead('Что даст по уровням'));
         const list = el('div', 'pk-rows');
         const names = (/** @type {string[]} */ ids) => ids.map((fid) => (rec.feats || []).find((/** @type {any} */ f) => f.id === fid) || ctx.rules.features.get(fid)?.f).filter((/** @type {any} */ f) => f?.n);
         for (const [k, ids] of Object.entries(rec?.levels || {})) {
@@ -687,7 +688,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
       setPicked(b, !!v?.in);
       rows.append(b);
     }
-    box.append(pickHead('По желанию'), rows);
+    box.append(partHead('По желанию'), rows);
   }
   /** @param {HTMLElement} box @param {Step} s */
   function swapPage(box, s) {
@@ -723,7 +724,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
       b.dataset.step = s.id;
       rows.append(b);
     }
-    box.append(pickHead('Ваш выбор'), rows);
+    box.append(partHead('Ваш выбор'), rows);
     wishes(box);
     if (g) cells(box, g, true);
     const again = linkBtn('Выбрать всё заново', () => {
@@ -761,7 +762,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     else if (s.kind === 'asi' && !byFeat) asiDock(s, words);
     else if (s.kind === 'swap') swapDock(s, words);
     else if (s.kind === 'pick' || s.kind === 'sub' || s.kind === 'asi') slotDock(s, words);
-    else if (words) dock.append(stopLine(words)); // «Взять» не вышло: на итоге гнёзд нет, слова встают над кнопкой
+    else if (words) dock.append(sayCard({ stop: words })); // «Взять» не вышло: на итоге гнёзд нет, слова встают над кнопкой
     dock.append(acts(s));
   }
 
@@ -862,27 +863,15 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     }
     return row;
   }
-  /** Почему не вышло и что сделать. @param {string} words */
-  function stopLine(words) {
-    const p = el('p', 'lv-say is-stop', words);
-    p.setAttribute('role', 'status');
-    return p;
-  }
-
   /** Слова под гнёздами: что это; нажатие открывает целиком. @param {Question} q @param {string} words @param {string} hint */
   function sayBox(q, words, hint) {
-    if (words) return stopLine(words);
     const oid = look;
-    const t = oid ? textOf(q, oid) : null;
-    if (!oid || (!t && !hasDesc(ctx, refOf(q, oid)))) return el('p', 'lv-say', hint || ' ');
-    const b = btn('lv-say', () => read(q, oid));
+    const t = oid && !words ? textOf(q, oid) : null;
+    if (words || !oid || (!t && !hasDesc(ctx, refOf(q, oid)))) return sayCard({ stop: words, hint });
     const rec = q.data?.from?.spells ? ctx.rules.spells.get(oid) : null;
-    if (rec) {
-      const f = spellFacts(rec);
-      b.append(el('span', 'lv-say-f', [f.time, f.range, `${f.dur}${rec.conc ? ', концентрация' : ''}`].filter(Boolean).join(' · ')));
-    }
-    b.append(el('span', 'lv-say-t', t?.s || optN(q, oid)), el('span', 'lv-say-m', q.kind === 'sub' ? 'Что даст по уровням' : 'Читать целиком'));
-    return b;
+    const f = rec ? spellFacts(rec) : null;
+    return sayCard({ s: t?.s || optN(q, oid), facts: f ? [f.time, f.range, `${f.dur}${rec.conc ? ', концентрация' : ''}`].filter(Boolean).join(' · ') : '',
+      more: q.kind === 'sub' ? 'Что даст по уровням' : undefined, onTap: () => read(q, oid) });
   }
 
   /** Очки характеристик и что они изменят. @param {Step} s @param {string} words */
@@ -950,7 +939,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     if (dr.hp !== null) line.append(el('span', 'lv-hp-w lv-num', hpParts(g)));
     else line.append(el('span', 'lv-hp-w', [`к${die}`, plusOf(con, 'от Телосложения')].filter(Boolean).join(' ')));
     dock.append(line);
-    if (only) { dock.append(el('p', 'lv-say', 'Мастер велел брать среднее. Это правило можно выключить в «Пути героя»: нажмите на имя героя.')); return; }
+    if (only) { dock.append(sayCard({ hint: 'Мастер велел брать среднее. Это правило можно выключить в «Пути героя»: нажмите на имя героя.' })); return; }
 
     const two = tray('lv.hp');
     two.classList.add('lv-two');

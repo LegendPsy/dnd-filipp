@@ -47,11 +47,9 @@
 .b2.has-tabs .leaf-tabs { flex: none; width: 44px; margin: 6px -10px 6px 6px; display: flex; }
 
 .b2-sec:first-child { padding-top: 0; }
-.b2-h { min-height: 24px; margin-bottom: 3px; font-size: 16px; }
-.b2-h::after { order: 1; }
-.b2-h .b2-count { order: 2; margin-left: 0; font: 600 13px/1 var(--f-num); color: var(--c-ink); }
+.b2-h.b2-h.b2-h { min-height: 24px; margin: 0 0 3px; }
 .sheet .b2-edit {
-  order: 2; position: relative; height: 44px; margin: -20px 0 -6px; padding: 20px 4px 6px 14px;
+  position: relative; height: 44px; margin: -20px 0 -6px; padding: 20px 4px 6px 14px;
 }
 /* зона «изменить» 44 точки: высота ей отдана над заголовком, плиток она не накрывает */
 .sheet .m2-sec:has(.b2-edit) { padding-top: 17px; }

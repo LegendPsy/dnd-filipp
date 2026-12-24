@@ -16,21 +16,19 @@ import { GEN, buyCost } from '../../create/scores.js';
 import { createDrawer } from '../drawer.js';
 import { enablePress } from '../press.js';
 import { el, btn, sayMarked } from '../tabs/parts.js';
-import { stepBtn, goldBtn, softBtn, infoEl } from '../kit.js';
+import { stepBtn, goldBtn, softBtn } from '../kit.js';
 import { signed, plural } from '../words.js';
 import { shrink } from '../portrait.js';
-import { raceTexts, raceFeatText } from '../../../texts/ru/races/index.js';
-import { backgroundTexts } from '../../../texts/ru/backgrounds/index.js';
-import { featText } from '../../../texts/ru/features/index.js';
-import { pickText, featureText } from '../../../texts/ru/describe.js';
-import { classAboutTexts } from '../../../texts/ru/words.js';
-import { charFeatTexts } from '../../../texts/ru/feats/index.js';
-import { itemText } from '../../../texts/ru/items/index.js';
-import { spellTexts } from '../../../texts/ru/spells/index.js';
+import { aboutOf, gistOf } from './about.js';
 import { numTile } from '../nums.js';
+import { partHead, stepHead } from '../heads.js';
+import { lvlTitle, pickList, pickRow, sayCard, setPicked } from '../picks.js';
+import { tileEl, tileOf } from '../tile.js';
 
 /** Сколько вариантов, чтобы появился поиск по названию. */
 const SEARCH_FROM = 14;
+/** Имя длиннее в плитку не входит. */
+const LONG_NAME = 40;
 /** Подписи групп в списке миров. @type {Record<string, string>} */
 const CAMP_GROUP = { world: 'Миры', adv: 'Приключения' };
 
@@ -39,9 +37,6 @@ export const ruDice = (s) => String(s).replace(/(\d*)d(\d+)/g, '$1к$2').replace
 
 /** Первая буква заглавная («любое простое оружие» → «Любое…»). @param {string} s */
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-
-/** Для поиска: строчные, ё как е. @param {string} s */
-const norm = (s) => String(s).toLowerCase().replace(/ё/g, 'е');
 
 /** Порядок книг: «Книга игрока» первой, дальше как в словаре. */
 const BOOK_ORDER = Object.keys(D.BOOKS);
@@ -112,11 +107,19 @@ export function mountCreate(root, opts) {
   const go = (id) => {
     if (cur && body.querySelector('.mk-list')) scrollAt[cur] = /** @type {HTMLElement} */ (body.querySelector('.mk-list')).scrollTop;
     cur = id;
+    fresh = null;
     swapA = null;
     resetArmed = false;
     save();
     draw();
   };
+
+  /** Нарисованный список вариантов: на ответ в нём меняются только отметки. @type {{id: string, mark: (q: any) => void} | null} */
+  let fresh = null;
+  /** Значение ответа как id варианта. @param {any} v */
+  const idOf = (v) => (v === true ? 'yes' : v === false ? 'no' : v === null || v === undefined ? '' : String(v));
+  /** Что выбрано в вопросе. @param {any} q @returns {string[]} */
+  const chosenOf = (q) => (Array.isArray(q.value) ? q.value : [q.value]).map(idOf).filter(Boolean);
 
   function draw() {
     let qs = list();
@@ -130,6 +133,8 @@ export function mountCreate(root, opts) {
     const q = cur === 'done' ? null : /** @type {any} */ (qs.find((x) => x.id === cur));
     const st = c.status(d);
     drawHead(qs, q, st);
+    if (q && fresh && fresh.id === q.id) { fresh.mark(q); drawFoot(qs, q, st); return; }
+    fresh = null;
     body.replaceChildren();
     body.dataset.kind = q ? q.kind : 'done';
     if (!q) drawDone(st);
@@ -165,6 +170,7 @@ export function mountCreate(root, opts) {
       d = c.start();
       advised.clear();
       cur = '';
+      fresh = null;
       resetArmed = false;
       save();
       draw();
@@ -177,20 +183,12 @@ export function mountCreate(root, opts) {
       menu.title = 'Выбор сохранится: в меню будет «Продолжить создание героя»';
       top.append(menu);
     }
-    const where = el('span', 'mk-where', q ? `Шаг ${at + 1} из ${steps.length}` : 'Всё готово');
-    if (q) where.append(el('span', 'mk-where-n', STEPS.find((s) => s.id === q.step)?.n));
-    top.append(where, reset);
-
-    const title = el('h1', 'mk-q', q ? /** @type {string} */ (STEPS.find((s) => s.id === q.step)?.q) : 'Ваш герой');
-    head.append(row, top, title);
-    if (q) {
-      const sub = el('div', 'mk-sub');
-      sub.append(el('span', 'mk-sub-n', subTitle(q)));
-      const cnt = countText(q);
-      if (cnt) sub.append(el('span', 'mk-count', cnt));
-      head.append(sub);
-      if (q.about) head.append(el('p', 'mk-about', q.about));
-    }
+    top.append(reset);
+    head.append(row, top);
+    if (!q) { head.append(stepHead('Ваш герой', 'Всё готово')); return; }
+    head.append(stepHead(/** @type {string} */ (STEPS.find((s) => s.id === q.step)?.q),
+      [`Шаг ${at + 1} из ${steps.length}`, subTitle(q), countText(q)].filter(Boolean).join(' · ')));
+    if (q.about) head.append(el('p', 'mk-about', q.about));
   }
 
   /** Подзаголовок вопроса. @param {any} q */
@@ -204,11 +202,11 @@ export function mountCreate(root, opts) {
     return q.title;
   }
 
-  /** «Выбрано 1 из 2». @param {any} q */
+  /** «выбрано 1 из 2». @param {any} q */
   function countText(q) {
     if (q.kind !== 'pick' || q.n < 2) return '';
     const have = Array.isArray(q.value) ? q.value.length : q.value ? 1 : 0;
-    return `Выбрано ${have} из ${q.n}`;
+    return `выбрано ${have} из ${q.n}`;
   }
 
   // ——— низ: что сделать, назад, дальше ———
@@ -252,74 +250,7 @@ export function mountCreate(root, opts) {
     return drawOptions(q);
   }
 
-  /**
-   * Описание варианта: короткое на карточке и полное под «!».
-   * @param {any} q @param {any} o
-   * @returns {{s?: string, f?: string, book?: string, page?: number, parts?: Array<{n: string, s?: string, f?: string}>}}
-   */
-  function about(q, o) {
-    if (q.kind === 'class') {
-      const cls = rules.classes.get(o.id);
-      const feats = (cls.levels?.[1] || []).map((/** @type {string} */ id) => cls.feats.find((/** @type {any} */ f) => f.id === id)).filter(Boolean);
-      const saves = cls.saves.map((/** @type {string} */ a) => D.ABILITY_NAMES[/** @type {keyof typeof D.ABILITY_NAMES} */ (a)]).join(' и ');
-      const t = classAboutTexts[o.id];
-      return {
-        s: t?.s || `Кость хитов к${cls.hd}, спасброски ${saves}.`, f: t?.f, book: cls.book, page: cls.page,
-        parts: feats.map((/** @type {any} */ f) => ({ n: f.n, ...(featureText({ id: f.id, kind: 'class', cls: o.id }) || {}) })),
-      };
-    }
-    if (q.kind === 'sub') {
-      const s = rules.subclasses.get(o.id);
-      const t = featText(o.id, s?.cls) || {};
-      const feats = (s?.feats || []).filter((/** @type {any} */ f) => !f.lvl || f.lvl === 1);
-      return { ...t, book: s?.book, page: s?.page, parts: feats.map((/** @type {any} */ f) => ({ n: f.n, ...(featText(f.id, o.id) || {}) })) };
-    }
-    if (q.kind === 'race') {
-      const r = rules.races.get(o.id);
-      const t = raceTexts[o.id] || {};
-      return { ...t, book: r?.book, page: r?.page, parts: raceParts(r, o.id) };
-    }
-    if (q.kind === 'race-sub') {
-      const r = rules.races.get(d.race);
-      const s = r?.subs?.find((/** @type {any} */ x) => x.id === o.id);
-      const t = raceTexts[`${d.race}/${o.id}`] || {};
-      return { ...t, book: s?.book || r?.book, page: s?.page, parts: raceParts(s, d.race) };
-    }
-    if (q.kind === 'bg') {
-      const g = rules.backgrounds.get(o.id);
-      const t = backgroundTexts[o.id] || {};
-      /** @type {Array<{n: string, s?: string, f?: string}>} */
-      const parts = [];
-      if (g?.skills?.length) parts.push({ n: 'Навыки', s: g.skills.map((/** @type {string} */ k) => D.SKILLS[/** @type {keyof typeof D.SKILLS} */ (k)]?.n || k).join(', ') });
-      for (const f of g?.feats || []) parts.push({ n: f.n, ...(backgroundTexts[f.id] || {}) });
-      return { ...t, book: g?.book, page: g?.page, parts };
-    }
-    if (q.kind === 'pick') {
-      const sp = rules.spells.get(o.id);
-      if (sp && /** @type {any} */ (q).options.some((/** @type {any} */ x) => x.lvl !== undefined)) {
-        const t = spellTexts[o.id] || {};
-        return { s: t.s, f: t.f, book: sp.book, page: sp.page };
-      }
-      const ft = rules.feats.get(o.id);
-      if (ft) {
-        const t = charFeatTexts[o.id];
-        return { book: ft.book, page: ft.page, s: t?.s, f: [t?.f, ft.pre ? 'Есть требование: проверяется вместе с классом.' : ''].filter(Boolean).join('\n') || undefined };
-      }
-      const own = pickText(q.id, o);
-      return own ? { s: own.s, f: own.f } : {};
-    }
-    if (q.kind === 'gear-any') { const t = itemText(o.id); return t ? { s: t.s, f: t.f } : {}; }
-    if (q.kind === 'gen') return { s: o.why };
-    if (q.kind === 'camp') return { s: rules.campaigns?.get(o.id)?.about };
-    return {};
-  }
-
-  /** Особенности расы или разновидности для «!». @param {any} r @param {string} top */
-  function raceParts(r, top) {
-    return (r?.feats || []).map((/** @type {any} */ f) => ({ n: f.n, ...(raceFeatText(top, f.id) || {}) }));
-  }
-
-  /** Полное описание в шторке. @param {any} o @param {ReturnType<typeof about>} a */
+  /** Полное описание в шторке. @param {any} o @param {ReturnType<typeof aboutOf>} a */
   function showAbout(o, a) {
     const where = [bookName(a.book), a.page ? `стр. ${a.page}` : ''].filter(Boolean).join(', ');
     drawer.show({
@@ -328,109 +259,97 @@ export function mountCreate(root, opts) {
         if (a.f) sayMarked(box, a.f);
         else if (a.s) sayMarked(box, a.s);
         for (const p of a.parts || []) {
-          box.append(el('h3', 'mk-part', p.n));
+          box.append(partHead(p.n));
           if (p.f || p.s) sayMarked(box, /** @type {string} */ (p.f || p.s));
         }
       },
     });
   }
 
-  /** Список вариантов: выбор одним нажатием, «!» открывает описание. @param {any} q */
+  /**
+   * Варианты плитками по две в ряд, как в новом уровне; под списком — слова о том, что нажато. Длинное имя в плитку не
+   * входит: такие варианты строками. @param {any} q
+   */
   function drawOptions(q) {
     const multi = q.n > 1;
-    const chosen = new Set(Array.isArray(q.value) ? q.value : q.value === undefined || q.value === null ? [] : [String(q.value === true ? 'yes' : q.value === false ? 'no' : q.value)]);
-    const recSet = new Set(Array.isArray(q.rec) ? q.rec : q.rec === null || q.rec === undefined ? [] : [String(q.rec === true ? 'yes' : q.rec === false ? 'no' : q.rec)]);
-    /** @type {Array<{o: any, a: ReturnType<typeof about>, book?: string}>} */
-    let items = q.options.map((/** @type {any} */ o) => {
-      const a = about(q, o);
-      return { o, a, book: a.book };
-    });
-    const grouped = ['race', 'bg'].includes(q.kind) || (q.kind === 'pick' && items.some((x) => rules.feats.get(x.o.id)));
-    if (grouped) items = items.map((x, i) => ({ ...x, i })).sort((x, y) => bookRank(x.book) - bookRank(y.book) || /** @type {any} */ (x).i - /** @type {any} */ (y).i);
-    const spells = items.some((x) => x.o.lvl !== undefined);
-    if (spells) items.sort((x, y) => x.o.lvl - y.o.lvl);
+    const rec = (Array.isArray(q.rec) ? q.rec : [q.rec]).map(idOf);
+    const items = q.options.map((/** @type {any} */ o, /** @type {number} */ i) => ({ o, a: aboutOf(rules, d, q, o), i }));
+    const spells = items.some((/** @type {any} */ x) => x.o.lvl !== undefined);
+    const byBook = ['race', 'bg'].includes(q.kind) || (q.kind === 'pick' && items.some((/** @type {any} */ x) => rules.feats.get(x.o.id)));
+    if (byBook) items.sort((/** @type {any} */ x, /** @type {any} */ y) => bookRank(x.a.book) - bookRank(y.a.book) || x.i - y.i);
+    if (spells) items.sort((/** @type {any} */ x, /** @type {any} */ y) => x.o.lvl - y.o.lvl);
+    const groupOf = (/** @type {any} */ x) => (spells ? lvlTitle(x.o.lvl) : byBook ? bookName(x.a.book) || 'Другие книги'
+      : q.kind === 'camp' ? CAMP_GROUP[rules.campaigns?.get(x.o.id)?.kind] || '' : '');
+    const nameOf = (/** @type {any} */ o) => cap(q.kind === 'gear-mode' ? o.n.replace(/ \(.*\)$/, '') : ruDice(o.n));
+    const rows = items.some((/** @type {any} */ x) => nameOf(x.o).length > LONG_NAME);
+    // плитке заклинания нужен герой: от него сложность и урон
+    const ctx = spells ? { rules, sheet: c.preview(d), hero: { state: {} } } : { rules };
 
-    // описание, которое лишь повторяет имя («Лира» · «Музыкальный инструмент: лира.»), нового не говорит
-    const echo = (/** @type {any} */ x) => { const s = norm(x.a.s || ''), n = norm(x.o.n || ''); return !s || (s.includes(n) && s.length - n.length <= 28); };
-    // хватает почти всех: чем отличается редкий остаток («Шалмей»), говорит «i»
-    const names = ['pick', 'gear-any'].includes(q.kind) && items.filter(echo).length >= items.length * 0.8;
-    const compact = names || ['pick'].includes(q.kind) && !items.some((x) => x.a.s && x.a.s.length > 24) && !items.some((x) => x.a.f || (x.a.parts || []).length);
+    /** Чьи слова под списком. */
+    let look = '';
+    /** @param {any} x */
+    const tap = (x) => {
+      look = x.o.id;
+      const now = /** @type {any} */ (list().find((y) => y.id === q.id)) || q;
+      const have = chosenOf(now);
+      const on = have.includes(x.o.id);
+      if (!x.o.ok || (on && !multi && q.need)) { draw(); return; }
+      if (!multi) { put(q.id, on ? null : q.kind === 'yesno' ? x.o.id === 'yes' : x.o.id); return; }
+      if (!on && have.length >= q.n) { draw(); fullHint(q); return; }
+      put(q.id, on ? have.filter((y) => y !== x.o.id) : [...have, x.o.id]);
+    };
+    /** @type {Array<{b: HTMLElement, x: any}>} */
+    const tiles = items.map((/** @type {any} */ x) => {
+      const n = nameOf(x.o);
+      const gist = [gistOf(rules, d, q, x.o), rec.includes(x.o.id) && !x.o.why ? 'советуем' : ''].filter(Boolean).join(' · ');
+      const sp = spells ? rules.spells.get(x.o.id) : null;
+      const ware = q.kind === 'gear-any' ? rules.items?.get(x.o.id) : null;
+      const b = rows ? pickRow(n, gist, () => tap(x), { cls: 'mk-opt' })
+        : tileEl(tileOf(ctx, sp ? { kind: 'book', rec: sp } : ware ? { kind: 'ware', rec: ware } : { kind: 'opt', id: x.o.id, n, gist }), () => tap(x), { cls: 'mk-opt', lit: true });
+      b.dataset.id = x.o.id;
+      b.classList.toggle('is-off', !x.o.ok);
+      if (!x.o.ok) b.setAttribute('aria-disabled', 'true');
+      return { b, x };
+    });
+    const pk = pickList(`mk.${q.kind}`, tiles.map(({ b, x }) => ({ el: b, n: x.o.n, g: groupOf(x) })), {
+      rows, findFrom: SEARCH_FROM, groups: [...new Set(items.map(groupOf))].map((g) => ({ key: g, title: g })),
+    });
+    const listEl = el('div', 'mk-list');
+    listEl.setAttribute('role', 'group');
+    listEl.append(pk);
+    const say = el('div', 'mk-say');
     const wrap = el('div', 'mk-opts');
-    if (items.length >= SEARCH_FROM) {
-      const inp = /** @type {HTMLInputElement} */ (el('input', 'mk-search'));
-      inp.type = 'search';
-      inp.placeholder = 'Найти по названию';
-      inp.setAttribute('aria-label', 'Найти по названию');
-      inp.value = search[q.id] || '';
-      inp.addEventListener('input', () => {
-        search[q.id] = inp.value;
-        const n = norm(inp.value.trim());
-        for (const row of /** @type {NodeListOf<HTMLElement>} */ (listEl.querySelectorAll('[data-name]'))) row.hidden = !!n && !norm(row.dataset.name || '').includes(n);
-        for (const h of /** @type {NodeListOf<HTMLElement>} */ (listEl.querySelectorAll('.mk-group'))) {
-          let s = h.nextElementSibling, any = false;
-          while (s && !s.classList.contains('mk-group')) { if (!(/** @type {HTMLElement} */ (s).hidden)) any = true; s = s.nextElementSibling; }
-          h.hidden = !any;
-        }
-      });
-      wrap.append(inp);
-    }
-    const listEl = el('div', 'mk-list' + (compact ? ' is-compact' : ''));
-    listEl.setAttribute('role', multi ? 'group' : 'radiogroup');
-    let lastGroup = '';
-    for (const { o, a, book } of items) {
-      const g = spells ? (o.lvl === 0 ? 'Заговоры' : `${o.lvl} круг`) : grouped ? bookName(book) || 'Другие книги'
-        : q.kind === 'camp' ? CAMP_GROUP[rules.campaigns?.get(o.id)?.kind] || '' : '';
-      if (g && g !== lastGroup) {
-        listEl.append(el('div', 'mk-group', g));
-        lastGroup = g;
-      }
-      const on = chosen.has(o.id);
-      const row = el('div', 'mk-opt' + (on ? ' is-on' : '') + (o.ok ? '' : ' is-off'));
-      row.dataset.name = o.n;
-      row.dataset.id = o.id;
-      const pick = btn('mk-pick', () => {
-        if (!o.ok) return;
-        if (!multi) {
-          if (on && !q.need) return put(q.id, null);
-          let v = o.id;
-          if (q.kind === 'yesno') v = o.id === 'yes';
-          return put(q.id, v);
-        }
-        const now = [...chosen];
-        if (on) return put(q.id, now.filter((x) => x !== o.id));
-        if (now.length >= q.n) { pick.classList.add('is-full'); fullHint(q); return; }
-        put(q.id, [...now, o.id]);
-      });
-      pick.setAttribute('role', multi ? 'checkbox' : 'radio');
-      pick.setAttribute('aria-checked', on ? 'true' : 'false');
-      if (!o.ok) pick.setAttribute('aria-disabled', 'true');
-      const t = el('span', 'mk-opt-t');
-      const name = el('span', 'mk-opt-n', cap(ruDice(o.n)));
-      t.append(name);
-      if (recSet.has(o.id)) t.append(el('span', 'mk-rec', 'совет'));
-      const lines = el('span', 'mk-opt-s');
-      if (!o.ok && o.why) lines.textContent = o.why;
-      else if (a.s && q.kind !== 'gen') lines.textContent = names ? '' : a.s;
-      else if (q.kind === 'gen') lines.textContent = o.why || '';
-      const ic = q.kind === 'class' ? `cls-${o.id}` : q.kind === 'race' ? `rc-${o.id}` : q.kind === 'race-sub' ? `rc-${d.race} rc-${d.race}--${o.id}` : '';
-      if (ic) { row.classList.add('has-ic'); pick.append(el('i', 'mk-ic ' + ic)); }
-      pick.append(el('span', 'mk-mark'), t);
-      if (lines.textContent) pick.append(lines);
-      row.append(pick);
-      if (a.f || (a.parts || []).length) {
-        const more = btn('mk-more', () => showAbout(o, a));
-        more.append(infoEl({ in: true }));
-        more.setAttribute('aria-label', `Подробно: ${o.n}`);
-        row.append(more);
-      }
-      listEl.append(row);
-    }
-    wrap.append(listEl);
+    // поиск стоит над списком и не катается вместе с ним
+    const find = pk.querySelector('.pk-look');
+    if (find) wrap.append(find);
+    wrap.append(listEl, say);
     body.append(wrap);
-    if (search[q.id]) wrap.querySelector('input')?.dispatchEvent(new Event('input'));
+
+    const inp = /** @type {HTMLInputElement | null} */ (wrap.querySelector('.pk-look input'));
+    if (inp) {
+      inp.addEventListener('input', () => { search[q.id] = inp.value; });
+      if (search[q.id]) { inp.value = search[q.id]; inp.dispatchEvent(new Event('input')); }
+    }
+    listEl.addEventListener('scroll', () => { scrollAt[q.id] = listEl.scrollTop; }, { passive: true });
+
+    /** Отметки и слова под списком; сам список стоит на месте. @param {any} now */
+    const mark = (now) => {
+      const have = chosenOf(now);
+      for (const { b, x } of tiles) setPicked(b, have.includes(x.o.id));
+      const x = items.find((/** @type {any} */ y) => y.o.id === (look || have[have.length - 1]));
+      const long = x && (x.a.f || (x.a.parts || []).length);
+      say.replaceChildren(!x ? sayCard({ hint: 'Нажмите на вариант: здесь будет сказано, что он даёт.' })
+        : sayCard({ n: nameOf(x.o), s: [x.o.ok ? '' : `Сейчас нельзя: ${x.o.why}.`, x.a.s || (q.kind === 'gen' ? x.o.why : '')].filter(Boolean).join(' '), onTap: long ? () => showAbout(x.o, x.a) : null }));
+    };
+    mark(q);
+    fresh = { id: q.id, mark };
     const keep = scrollAt[q.id];
     if (keep) listEl.scrollTop = keep;
-    listEl.addEventListener('scroll', () => { scrollAt[q.id] = listEl.scrollTop; }, { passive: true });
+    else {
+      // выбранное раньше или по совету видно сразу, даже если оно в глубине списка
+      const on = tiles.find(({ b }) => b.classList.contains('is-on'))?.b;
+      if (on && on.offsetTop + on.offsetHeight > listEl.clientHeight) requestAnimationFrame(() => { listEl.scrollTop = Math.max(0, on.offsetTop - listEl.clientHeight / 2); });
+    }
   }
 
   /** Все места заняты: подсказка «что сделать» в нижней строке. @param {any} q */

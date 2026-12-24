@@ -31,10 +31,8 @@
 .party-code b { letter-spacing: .06em; }
 .party-net { margin: 0; padding: 8px 10px; border-radius: var(--r-card); border: var(--frame); font: 400 13.5px/1.35 var(--f-text); color: var(--c-ink); }
 
-.party-h { margin: 0 0 6px; font: var(--w-title) 16px/1.15 var(--f-title); color: var(--c-ink); }
 .party-sec { display: flex; flex-direction: column; }
 .party-box { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--r-card); background: var(--card-bg); box-shadow: var(--card-shadow); }
-.party-box .party-h { margin: 0; }
 .party-in {
   width: 100%; min-height: 44px; padding: 8px 12px; border-radius: var(--r-card); border: var(--frame);
   background: rgba(0, 0, 0, .18); color: var(--c-ink); font: 400 16px/1.2 var(--f-text);
@@ -81,7 +79,6 @@
 
 /* запасы */
 .party-stock { gap: 6px; padding: 10px; border-radius: var(--r-card); background: var(--card-bg); box-shadow: var(--card-shadow); }
-.party-stock .party-h { margin: 0; }
 .party-stock .party-add { margin-top: 2px; }
 .drawer .party-things { margin-bottom: 12px; }
 .party-empty { margin: 0; font: 400 13px/1.35 var(--f-text); color: var(--c-ink-soft); }
@@ -104,4 +101,3 @@
 @media (prefers-reduced-motion: reduce) { .party, .party-dim { transition: none; } }
 /* вкладка «Партия» под общей шапкой героя: занимает остаток окна, а не всю высоту */
 .sheet-pane > .hero-top + .party-tab { height: auto; padding-top: 4px; }
-.drawer .go + .party-h { margin-top: 14px; }

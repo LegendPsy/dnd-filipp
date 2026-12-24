@@ -25,6 +25,7 @@ import { wholeWords } from './place.js';
 import { markHead } from './marks.js';
 import { footBtn } from './buttons.js';
 import { lineIcon } from './icons.js';
+import { partHead } from './heads.js';
 
 /** Что значат разделы: коротко, для окна «Что это?». */
 const HELP = [
@@ -52,9 +53,7 @@ export function abilityOf(ab, n) {
 export function rollSection(key, title, tiles, note) {
   const sec = el('section', 's2-sec');
   sec.dataset.sec = key;
-  const h = el('h3', 's2-h');
-  h.append(el('span', '', title));
-  if (note) h.append(el('small', 's2-h-note', note));
+  const h = partHead(title, { s: true, note });
   const g = el('div', 's2-grid');
   g.append(...tiles);
   sec.append(h, g);
@@ -92,9 +91,7 @@ export function abilityBlock(ab, name, tiles) {
 
 /** Чьё тело сейчас меняет числа: строка над блоками. @param {string} n */
 export function blocksNote(n) {
-  const h = el('h3', 's2-h s2-blocks-h');
-  h.append(el('span', '', 'Броски'), el('small', 's2-h-note', n));
-  return h;
+  return partHead('Броски', { s: true, note: n });
 }
 
 /**

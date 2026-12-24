@@ -15,7 +15,7 @@
 import { ABILITY_NAMES } from '../format/dict.js';
 import { featureText } from '../../texts/ru/describe.js';
 import { el, btn } from './tabs/parts.js';
-import { pickRow, pickHead, setPicked, settle, tray } from './picks.js';
+import { pickRow, setPicked, settle, tray } from './picks.js';
 import { tileOf, tileEl } from './tile.js';
 import { descSheet, hasDesc } from './desc.js';
 import { raceOf } from './origin.js';
@@ -23,6 +23,7 @@ import { deedBtn, softBtn, riskBtn } from './kit.js';
 import { medal, takeWords } from './level-sign.js';
 import { featRef, stepWords, optionRef } from './level-words.js';
 import { levelerOf } from './level.js';
+import { partHead } from './heads.js';
 
 /** Правила мастера, от которых зависит рост: что за правило и что будет, если его включить. */
 const RULES = /** @type {Array<{kind: 'opt'|'rule', k: string, n: string, s: string}>} */ ([
@@ -101,7 +102,7 @@ export function pathSheet(ctx, note, o = {}) {
       const rules = pickRow('Правила мастера', rulesText(ctx), () => rulesSheet(ctx), { side: '›' });
       rules.dataset.rules = '';
       who.append(rules);
-      const h = pickHead('Уровни');
+      const h = partHead('Уровни');
       h.classList.add('pt-h');
       box.append(who, h);
 
@@ -190,7 +191,7 @@ function stairSheet(ctx, x) {
           const ref = featRef(f.kind === 'subclass' ? { ...f, from: ctx.sheet.subs?.[x.cls] || f.from } : f);
           rows.append(pickRow(f.n, featureText(/** @type {any} */ (f.kind === 'subclass' ? { ...f, from: ctx.sheet.subs?.[x.cls] } : f))?.s || '', () => descSheet(ctx, ref), { side: hasDesc(ctx, ref) ? '›' : '' }));
         }
-        box.append(pickHead(x.feats.length > 1 ? 'Новые умения' : 'Новое умение'), rows);
+        box.append(partHead(x.feats.length > 1 ? 'Новые умения' : 'Новое умение'), rows);
       }
       // заклинание, которое у героя сейчас есть, выглядит как на «Бое»; ждущее в книге или уже заменённое — как в книге
       const has = new Set((ctx.sheet.spells || []).map((/** @type {any} */ s) => s.id));
@@ -199,15 +200,15 @@ function stairSheet(ctx, x) {
           const rec = v.spell ? ctx.rules.spells.get(v.id) : null;
           return tileEl(tileOf(ctx, rec ? { kind: has.has(v.id) ? 'spell' : 'book', rec } : { kind: 'opt', id: v.id, n: v.n, gist: '' }), () => { if (hasDesc(ctx, v.ref)) descSheet(ctx, v.ref); }, { lit: true });
         }));
-        box.append(pickHead(p.n), t);
+        box.append(partHead(p.n), t);
         settle(t);
       }
       if (x.swaps.length) {
         const rows = el('div', 'lv-tags');
         for (const v of x.swaps) rows.append(el('p', 'lv-tag', `${v.from} → ${v.to}`));
-        box.append(pickHead('Заменено'), rows);
+        box.append(partHead('Заменено'), rows);
       }
-      box.append(pickHead('Хиты'), el('p', 'lv-note', `${hpText(ctx, x)}.`));
+      box.append(partHead('Хиты'), el('p', 'lv-note', `${hpText(ctx, x)}.`));
       if (x.lvl === ctx.sheet.lvl && x.lvl > 1) box.append(el('p', 'lv-note', 'Ошиблись с выбором? Отмените этот уровень и возьмите снова: прежние выборы уже будут стоять, поправите нужный.'));
     },
   });

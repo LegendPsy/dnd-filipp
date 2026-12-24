@@ -40,8 +40,6 @@
 .m2-sec:first-of-type { padding-top: 2px; }
 .m2-say + .m2-sec { padding-top: 10px; }
 /* заголовок раздела: слово и тонкая линейка до края листа */
-.m2-h { display: flex; align-items: center; gap: 10px; margin: 0 0 2px; font: var(--w-title) 18px/1.2 var(--f-title); color: var(--c-accent); }
-.m2-h::after { content: ''; flex: 1; height: 1px; background: var(--side-ab-line, rgba(239, 231, 216, .16)); }
 .m2-note { margin: 0 0 2px; font: 400 12.5px/1.3 var(--f-text); color: var(--c-ink-soft); }
 .m2-group { margin-top: 7px; }
 /* заголовок группы: имя запаса или круг, справа остаток в тёмном желобке (как запас на «Бое») */

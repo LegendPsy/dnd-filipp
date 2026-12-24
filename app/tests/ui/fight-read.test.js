@@ -52,7 +52,7 @@ for (const phone of PHONES) {
       // непонятных подписей нет
       const words = await page.evaluate(() => [...document.querySelectorAll('.ft-side .ft-empty')].map((e) => e.textContent));
       for (const w of words) assert.ok(!/^внизу|^нет$|Общих действиях/.test(String(w)), `понятная подпись: ${w}`);
-      for (const t of await page.locator('.ft-cls-t').allTextContents()) assert.equal(t, 'Умения класса и расы', 'шапка блока словами');
+      for (const t of await page.locator('.ft-cls-h > .part-h').allTextContents()) assert.equal(t, 'Умения класса и расы', 'шапка блока словами');
       // вне боя — «Начать бой»
       assert.ok(await page.isVisible('.ft-start'), `${hero}: «Начать бой» видно`);
       if (phone.file === 'iphone-se') await page.screenshot({ path: join(OUT_DIR, `fight-read-${hero || 'sorc'}.png`) });
