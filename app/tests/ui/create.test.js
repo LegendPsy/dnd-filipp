@@ -221,7 +221,7 @@ test('создание: покупка очками, бросок один ра�
 
   // «Начать заново» стирает только со второго нажатия
   await page.locator('.mk-reset').click();
-  assert.match(await page.locator('.mk-reset').textContent() || '', /ещё раз/);
+  assert.match(await page.locator('.mk-reset').textContent() || '', /Точно стереть/);
   assert.equal(await kindOf(page), 'plus');
   await page.locator('.mk-reset').click();
   assert.equal(await kindOf(page), 'camp', 'заново — снова с выбора мира');

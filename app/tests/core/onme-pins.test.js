@@ -16,13 +16,13 @@ test('onMeLayout: без своих — 18 частых в 5 группах', ()
 test('onMeLayout: своя встаёт первой в свою группу, частая из той же группы уходит, всего 18', () => {
   const lay = onMeLayout([{ id: 'water-breathing', k: 'move' }]);
   const move = lay.find((x) => x.g.k === 'move');
-  assert.deepEqual(move?.ids, ['water-breathing', 'haste', 'longstrider']);
+  assert.deepEqual(move?.ids, ['water-breathing', 'haste']);
   assert.equal(count(lay), 18);
 });
 
 test('onMeLayout: закреплённая частая не повторяется; «Другое» для неразобранных; 18 своих — только своё', () => {
   let lay = onMeLayout([{ id: 'fly', k: 'move' }]);
-  assert.deepEqual(lay.find((x) => x.g.k === 'move')?.ids, ['fly', 'haste', 'longstrider']);
+  assert.deepEqual(lay.find((x) => x.g.k === 'move')?.ids, ['fly', 'haste']);
   lay = onMeLayout([{ id: 'tongues', k: '' }]);
   assert.deepEqual(lay.find((x) => x.g.k === 'other')?.ids, ['tongues']);
   assert.equal(count(lay), 18);
@@ -53,5 +53,5 @@ test('закреплённые в трёх группах: каждая усту
     { id: 'water-breathing', k: 'move' }, { id: 'motivational-speech', k: 'roll' }, { id: 'hex', k: 'foe' },
   ]);
   const n = Object.fromEntries(lay.map((r) => [r.g.k, r.ids.length]));
-  assert.deepEqual(n, { guard: 3, roll: 6, hp: 3, move: 3, foe: 3 });
+  assert.deepEqual(n, { guard: 4, roll: 6, hp: 2, move: 2, foe: 4 });
 });

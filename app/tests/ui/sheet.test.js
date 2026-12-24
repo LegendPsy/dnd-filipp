@@ -123,7 +123,7 @@ test('лист: число сначала объясняет, «Партия» �
   await page.waitForSelector('.drawer-layer', { state: 'hidden' });
 
   // владения: что значит владеть
-  await page.tap('.p2-profs');
+  await page.tap('.p2-profs .tag-l');
   await page.waitForSelector('.drawer-layer.is-open');
   assert.match(String(await page.textContent('.drawer-body')), /Набор для грима/);
   await page.tap('.drawer-close');

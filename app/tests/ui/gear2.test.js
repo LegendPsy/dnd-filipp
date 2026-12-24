@@ -129,7 +129,7 @@ test('«Надеть»: примерка равна тому, что вышло;
 test('двуручное занимает обе руки: второе место говорит об этом и не нажимается', async () => {
   const { ctx, page } = await open('tab=gear', { own: hero([{ uid: 'g', id: 'greatsword', eq: 'both' }]) });
   assert.match(await page.locator('[data-sec="ready"]').innerText(), /Обе руки/);
-  assert.equal(await page.locator('button[data-hand="off"]').count(), 0);
+  assert.equal(await page.locator('button[data-hand="off"]:not(:disabled)').count(), 0);
   assert.match(await page.locator('[data-hand="off"]').innerText(), /обе руки заняты/);
   await ctx.close();
 });

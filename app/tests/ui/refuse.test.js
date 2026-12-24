@@ -53,10 +53,10 @@ test('отдых в бою: записка «что сделать» вмест�
   const long = page.locator('.rest-kind[data-rest="long"]');
   await long.locator('.fix').waitFor();
   assert.match(await long.innerText(), /В бою не отдохнуть/);
-  assert.equal(await long.locator('.go').count(), 0, 'кнопки «Отдохнуть ночь» нет, пока идёт бой');
+  assert.equal(await long.locator('.go:not(.fix-go)').count(), 0, 'кнопки «Отдохнуть ночь» нет, пока идёт бой');
   assert.equal(await page.locator('.drawer .fix-go:visible').count(), 1, 'выход один: «Бой закончился»');
   await long.locator('.fix-go').tap();
-  await page.locator('.rest-kind[data-rest="long"] .go').waitFor();
+  await page.locator('.rest-kind[data-rest="long"] .go:not(.fix-go)').waitFor();
   assert.equal(await page.evaluate(() => !!/** @type {any} */ (globalThis).APP_SHEET.journal.hero.state?.turn), false, 'бой окончен');
   await page.context().close();
 });

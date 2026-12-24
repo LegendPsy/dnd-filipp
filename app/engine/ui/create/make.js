@@ -419,7 +419,7 @@ export function mountCreate(root, opts) {
       row.append(pick);
       if (a.f || (a.parts || []).length) {
         const more = btn('mk-more', () => showAbout(o, a));
-        more.append(infoEl());
+        more.append(infoEl({ in: true }));
         more.setAttribute('aria-label', `Подробно: ${o.n}`);
         row.append(more);
       }

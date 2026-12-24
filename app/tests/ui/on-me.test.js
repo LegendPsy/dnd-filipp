@@ -34,7 +34,7 @@ const again = async (page) => {
 };
 
 for (const ph of PHONES) {
-  test(`«На меня наложили»: ${ph.name} — плитки без прокрутки, одной высоты, поиск плитками, Сглаз, Удержание`, async () => {
+  test(`«На меня наложили»: ${ph.name} — плитки одного размера по две в ряд, поиск плитками, Сглаз, Удержание`, async () => {
     const ctx = await browser.newContext({ ...ph.options, hasTouch: true });
     const page = await ctx.newPage();
     const errors = watchErrors(page);
@@ -52,11 +52,11 @@ for (const ph of PHONES) {
       const last = /** @type {HTMLElement} */ ([...document.querySelectorAll('.drawer .ft-bact-h')].pop());
       return { over: b.scrollHeight - b.clientHeight, wide: b.scrollWidth - b.clientWidth, hs, bottom: last.getBoundingClientRect().bottom, vh: innerHeight };
     });
-    assert.ok(box.over <= 1, `шторка прокручивается на ${box.over}`);
+    // плитки размером с «Бой», по две в ряд (каталог, ПЛ-8, Алексей 2026-12-24): листать можно, но не дальше трёх рядов
+    assert.ok(box.over <= 180, `шторка прокручивается на ${box.over}`);
     assert.ok(box.wide <= 1, `шторка шире экрана на ${box.wide}`);
-    assert.ok(box.bottom <= box.vh, `последняя плитка за краем экрана: ${box.bottom} > ${box.vh}`);
     assert.equal(new Set(box.hs).size, 1, `плитки разной высоты: ${box.hs}`);
-    assert.equal(await page.locator('.drawer .ft-bact[data-kind="foe"]').count(), 3, 'против вас — три красные');
+    assert.equal(await page.locator('.drawer .ft-bact[data-kind="foe"]').count(), 4, 'против вас — четыре красные');
     if (ph.file === 'iphone-se') await page.screenshot({ path: join(OUT_DIR, 'onme-tiles.png') });
 
     // поиск: найденное такими же плитками, против вас — красной рамкой; шторка не сжимается (Алексей 2026-12-14)
@@ -165,12 +165,12 @@ test('«На меня наложили»: удержание закрепляе�
   assert.match(await page.locator('.drawer').innerText(), /Нашлось/, 'удержание не открыло плитку');
   await page.locator('.drawer .ft-find').fill('');
   const move = page.locator('.drawer .ft-bgroup[data-group="move"] .ft-bact');
-  assert.deepEqual(await move.evaluateAll((xs) => xs.map((x) => x.getAttribute('data-onme'))), ['water-breathing', 'haste', 'longstrider']);
+  assert.deepEqual(await move.evaluateAll((xs) => xs.map((x) => x.getAttribute('data-onme'))), ['water-breathing', 'haste']);
   assert.equal(await page.locator('.drawer .ft-bact').count(), 18);
   assert.match(await page.locator('.drawer .ft-onme-hint').innerText(), /закреплённые/);
   const over = await page.evaluate(() => { const b = /** @type {HTMLElement} */ (document.querySelector('.drawer-body')); return b.scrollHeight - b.clientHeight; });
-  // карточка листается пальцем; на самом низком телефоне за край уходит не больше одного ряда плиток
-  assert.ok(over <= 44, `карточка прокручивается на ${over}`);
+  // карточка листается пальцем; закреплённая плитка её не удлиняет
+  assert.ok(over <= 180, `карточка прокручивается на ${over}`);
   await page.screenshot({ path: join(OUT_DIR, 'onme-pinned.png') });
   // обычное нажатие после удержания открывает плитку
   await tile(page, 'haste').click();
@@ -179,7 +179,7 @@ test('«На меня наложили»: удержание закрепляе�
   // открепить
   await hold(page, 'water-breathing');
   assert.equal(await page.locator('.drawer .ft-bact[data-onme="water-breathing"]').count(), 0);
-  assert.deepEqual(await move.evaluateAll((xs) => xs.map((x) => x.getAttribute('data-onme'))), ['haste', 'longstrider', 'fly']);
+  assert.deepEqual(await move.evaluateAll((xs) => xs.map((x) => x.getAttribute('data-onme'))), ['haste', 'longstrider']);
   assert.deepEqual(errors, []);
   await ctx.close();
 });

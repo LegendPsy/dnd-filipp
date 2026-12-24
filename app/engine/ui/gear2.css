@@ -18,10 +18,11 @@
 /* НАСТРОЙКА: занятое место — плитка вещи, ждущая вещь — золотым пунктиром */
 html:root body .g2-slot.is-wait { background: none; border: 1px dashed var(--c-accent); box-shadow: none; }
 html:root body .g2-slot.is-wait .ft-card-h { color: var(--c-accent); }
-.b2-h .g2-pips { margin-left: 0; gap: 4px; }
+.edit-b.g2-full { gap: 5px; }
+.b2-h .g2-pips { margin-left: 0; gap: 2px; }
 .g2-pips .rs-cost { display: block; }
 .g2-pips .tk-mk-att:not(.is-on) { opacity: .4; }
-.g2-more { margin-right: 4px; color: var(--c-accent); }
+.g2-more { white-space: nowrap; font-size: 13px; color: var(--c-accent); }
 
 /* вещь мешает: рамка и подпись цветом беды */
 .sheet .ft-new .ft-card.is-bad { border-color: var(--c-warn); }

@@ -77,8 +77,8 @@ export function onMeGroup(x, gift) {
   return '';
 }
 
-/** Сколько частых плиток видно в каждой группе без своих (вместе 18, как в «Общих действиях»). @type {Record<string,number>} */
-export const ONME_A = { guard: 3, roll: 6, hp: 3, move: 3, foe: 3 };
+/** Сколько частых плиток видно в каждой группе без своих (вместе 18); плитки по две в ряд, поэтому числа чётные. @type {Record<string,number>} */
+export const ONME_A = { guard: 4, roll: 6, hp: 2, move: 2, foe: 4 };
 /** Своя плитка, которую не отнести ни к одной группе, встаёт сюда. */
 export const ONME_OTHER = { k: 'other', n: 'Другое', ic: 'act-on-me', ids: /** @type {string[]} */ ([]) };
 

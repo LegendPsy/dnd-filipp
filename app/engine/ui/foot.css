@@ -15,6 +15,6 @@ html:root body .foot-b {
 .has-on > .foot-t > .foot-n { font-size: 11px; line-height: 1.05; }
 .foot-more { flex: none; font: 400 20px/1 var(--f-text); }
 /* наверху «Боя» и «Призванных»: в рост ряда */
-.ft-top3 > .foot-b { height: auto; align-self: stretch; }
+html:root body .ft-top3 > .foot-b { height: auto; align-self: stretch; }
 /* состояние мешает шагу: ровная рамка, как у нынешнего отказа (refuse.js) */
 .sheet[data-blocker="cond"] .foot-cond { outline: 2px solid var(--c-warn, #e78a5f); outline-offset: 2px; box-shadow: 0 0 14px 2px color-mix(in srgb, var(--c-warn, #e78a5f) 55%, transparent); }
