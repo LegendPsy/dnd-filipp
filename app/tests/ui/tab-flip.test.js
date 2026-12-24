@@ -81,7 +81,7 @@ test('вкладки-монетки: Персонаж ↔ Отыгрыш, Пре
   await page.click('.drawer-close');
   await page.waitForSelector('.drawer-layer[hidden]', { state: 'attached' });
 
-  // в бою «Отыгрыш» спрятан: монетка лежит «Персонажем», второе нажатие не переворачивает, а говорит, что сделать
+  // бой вкладок не прячет (Алексей 2026-12-24): в бою монетка переворачивается так же
   await page.tap('.tab[data-tab="char"]');
   await page.tap('.tab[data-tab="fight"]');
   await page.tap('.tab[data-tab="fight"]'); // второе нажатие на «Бой» начинает бой
@@ -89,8 +89,10 @@ test('вкладки-монетки: Персонаж ↔ Отыгрыш, Пре
   await page.tap('.tab[data-tab="char"]');
   assert.equal((await state(page)).tab, 'char');
   await page.tap('.tab[data-tab="char"]');
-  await page.waitForFunction(() => /уходит, пока идёт бой/.test(document.querySelector('.sheet')?.textContent || ''));
-  assert.deepEqual({ ...(await state(page)), label: '' }, { tab: 'char', char: 'char', bag: 'gear', label: '' }, 'в бою монетка не перевернулась');
+  await page.waitForFunction(() => document.querySelector('.sheet')?.getAttribute('data-tab') === 'talk');
+  await page.waitForTimeout(500);
+  assert.equal((await state(page)).tab, 'talk');
+  assert.equal(await page.locator('.tab[data-tab="fight"].is-war').count(), 1, 'бой идёт дальше');
   await page.screenshot({ path: join(OUT_DIR, 'tab-flip-fight.png') });
 
   assert.deepEqual(errors, []);

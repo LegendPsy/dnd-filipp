@@ -16,7 +16,7 @@
 //   — ОТКРЫТАЯ ВКЛАДКА — ЧАСТЬ ЛИСТА: тот же материал, без черты между ними, как ярлычок у листа картотеки. Остальные
 //     лежат на столе без рамок. Плиток и кнопок в панели нет, спутать её с умениями нельзя;
 //   — ДВУСТОРОННЯЯ ВИДНА: у «Персонажа» и «Предметов» значок лежит на монетке, а из-за её края выглядывает маленький
-//     значок второй стороны. В бою «Отыгрыш» спрятан — и второй стороны у монетки не видно.
+//     значок второй стороны.
 // Что осталось как было (просьбы Алексея): переворот вторым нажатием, «Монетками / Все сразу», перестановка удержанием,
 // красная «В бою», второе нажатие на «Бой». Высота панели та же, экраны над ней не меняются.
 //
@@ -47,8 +47,8 @@ export function namesFor(words, room) {
 /**
  * @param {HTMLElement} app корень листа
  * @param {HTMLElement} bar полоса вкладок (кнопки .tab)
- * @param {{ other: (b: HTMLElement) => ({n: string, icon: string, off?: boolean} | null) }} o
- *   other — обратная сторона монетки, лежащей на кнопке (off — сейчас спрятана боем); не монетка — null
+ * @param {{ other: (b: HTMLElement) => ({n: string, icon: string} | null) }} o
+ *   other — обратная сторона монетки, лежащей на кнопке; не монетка — null
  */
 export function mountBar2(app, bar, o) {
   const shown = () => /** @type {HTMLElement[]} */ ([...bar.querySelectorAll('.tab')]).filter((b) => !b.hidden);
@@ -60,7 +60,7 @@ export function mountBar2(app, bar, o) {
   function side(b) {
     const old = /** @type {HTMLElement | null} */ (b.querySelector('.tab-rev'));
     const t = o.other(b);
-    if (!t || t.off) { old?.remove(); return; }
+    if (!t) { old?.remove(); return; }
     if (old?.dataset.icon === t.icon) return;
     const rev = document.createElement('span');
     rev.className = 'tab-rev';

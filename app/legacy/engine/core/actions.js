@@ -2060,7 +2060,16 @@ function actAtkPay(c, row, cmd) {
     delete c.out.use;
 }
 export function attack(c, cmd) {
-    var _b, _c, _e, _f, _g, _h, _j, _k, _l, _m, _p, _q, _r, _s, _t, _u, _v, _y, _z, _0, _1, _2, _3, _4, _5;
+    var _b, _c, _e, _f, _g, _h, _j, _k, _l, _m, _p, _q, _r, _s, _t, _u, _v, _y, _z, _0, _1, _2, _3, _4, _5, _6;
+    if (cmd.ray && cmd.count > 1) {
+        const ids = [];
+        for (let i = 0; i < cmd.count; i++) {
+            attack(c, { ...cmd, count: undefined, insp: i ? undefined : cmd.insp });
+            ids.push((_b = c.out.attack) === null || _b === void 0 ? void 0 : _b.roll);
+        }
+        c.out.rayRolls = ids;
+        return;
+    }
     let sh = c.sheet();
     const st = c.st;
     const mode = cmd.mode || 'hit';
@@ -2068,14 +2077,14 @@ export function attack(c, cmd) {
         c.no('bad', 'Отметьте, чем кончилась атака: попал, крит или мимо');
     const form = st.form && sh.form && !sh.form.missing ? sh.form : null;
     let row = form ? form.attacks.find((a) => a.with === cmd.with) : null;
-    if (!row && ((_b = sh.shot) === null || _b === void 0 ? void 0 : _b.with) === cmd.with && (mode !== 'hit' || cmd.ray))
+    if (!row && ((_c = sh.shot) === null || _c === void 0 ? void 0 : _c.with) === cmd.with && (mode !== 'hit' || cmd.ray))
         row = sh.shot;
     if (!row)
         row = sh.attacks.find((a) => a.uid === cmd.with) || sh.attacks.find((a) => a.with === cmd.with);
     if (!row && sh.body) {
-        const x = (((_c = c.h.bag) === null || _c === void 0 ? void 0 : _c.items) || []).find((y) => y.uid === cmd.with || y.id === cmd.with);
-        const why = (_e = sh.off.find((y) => y.id === cmd.with || (x && y.kind === 'attack' && y.id === x.uid))) === null || _e === void 0 ? void 0 : _e.why;
-        const n = x ? x.name || ((_g = c.rules.items.get((_f = x.id) !== null && _f !== void 0 ? _f : x.base)) === null || _g === void 0 ? void 0 : _g.n) : ((_j = (_h = c.rules.acts.get(cmd.with)) === null || _h === void 0 ? void 0 : _h.a) === null || _j === void 0 ? void 0 : _j.n) || ((_k = c.rules.spells.get(cmd.with)) === null || _k === void 0 ? void 0 : _k.n);
+        const x = (((_e = c.h.bag) === null || _e === void 0 ? void 0 : _e.items) || []).find((y) => y.uid === cmd.with || y.id === cmd.with);
+        const why = (_f = sh.off.find((y) => y.id === cmd.with || (x && y.kind === 'attack' && y.id === x.uid))) === null || _f === void 0 ? void 0 : _f.why;
+        const n = x ? x.name || ((_h = c.rules.items.get((_g = x.id) !== null && _g !== void 0 ? _g : x.base)) === null || _h === void 0 ? void 0 : _h.n) : ((_k = (_j = c.rules.acts.get(cmd.with)) === null || _j === void 0 ? void 0 : _j.a) === null || _k === void 0 ? void 0 : _k.n) || ((_l = c.rules.spells.get(cmd.with)) === null || _l === void 0 ? void 0 : _l.n);
         if (why)
             c.no('form', bodyWords(why, sh.body, n || 'эта атака'), { go: BODY_GO });
     }
@@ -2093,7 +2102,7 @@ export function attack(c, cmd) {
         alive(c);
         if (sh.cond.includes('incapacitated'))
             c.no('incapacitated', `Сейчас нельзя атаковать: ${condWhy(sh)}. Снимите состояние, когда оно закончится`, { go: 'cond' });
-        charmedBy(c, (_l = cmd.vs) !== null && _l !== void 0 ? _l : foeRec === null || foeRec === void 0 ? void 0 : foeRec.n);
+        charmedBy(c, (_m = cmd.vs) !== null && _m !== void 0 ? _m : foeRec === null || foeRec === void 0 ? void 0 : foeRec.n);
         if (row.kind === 'weapon') {
             if (row.away)
                 c.no('away', `«${row.n}» брошен и лежит. Поднимите его`, { go: 'item.pick' });
@@ -2107,9 +2116,9 @@ export function attack(c, cmd) {
         }
         if (cmd.throw)
             row = throwRow(row);
-        if ((_m = st.turn) === null || _m === void 0 ? void 0 : _m.used)
+        if ((_p = st.turn) === null || _p === void 0 ? void 0 : _p.used)
             delete st.turn.used.gdmg;
-        const again = row.kind === 'act' && c.fight ? (_p = st.turn.used) === null || _p === void 0 ? void 0 : _p.again : null;
+        const again = row.kind === 'act' && c.fight ? (_q = st.turn.used) === null || _q === void 0 ? void 0 : _q.again : null;
         const fromAgain = !!again && again.with === row.with && again.n > 0;
         if (fromAgain) {
             again.n -= 1;
@@ -2126,14 +2135,14 @@ export function attack(c, cmd) {
         }
         const ray = !!cmd.ray;
         if (ray) {
-            if (row.kind !== 'spell' || ((_q = st.rays) === null || _q === void 0 ? void 0 : _q.spell) !== row.with || !(st.rays.left > 0))
+            if (row.kind !== 'spell' || ((_r = st.rays) === null || _r === void 0 ? void 0 : _r.spell) !== row.with || !(st.rays.left > 0))
                 c.no('no-ray', 'Лучей этого заклинания не осталось. Наложите его снова', { go: 'cast' });
             st.rays.left -= 1;
             c.out.ray = st.rays.n - st.rays.left;
             if (!st.rays.left)
                 delete st.rays;
         }
-        const g = c.fight && !ray && row.kind !== 'spell' ? (_r = st.turn.used) === null || _r === void 0 ? void 0 : _r.grant : null;
+        const g = c.fight && !ray && row.kind !== 'spell' ? (_s = st.turn.used) === null || _s === void 0 ? void 0 : _s.grant : null;
         let gUsed = null;
         if (cmd.opp || cmd.ready) {
             if (cmd.opp && cmd.ready)
@@ -2143,7 +2152,7 @@ export function attack(c, cmd) {
             if (cmd.opp && row.range !== 'melee')
                 c.no('opp-melee', 'Провоцированная атака только рукопашная: выберите оружие ближнего боя или удар без оружия');
             const held = cmd.ready ? readyAct(c) : null;
-            if (cmd.ready && ((_s = held === null || held === void 0 ? void 0 : held.opts) === null || _s === void 0 ? void 0 : _s.k) !== 'attack')
+            if (cmd.ready && ((_t = held === null || held === void 0 ? void 0 : held.opts) === null || _t === void 0 ? void 0 : _t.k) !== 'attack')
                 c.no('no-ready', 'Подготовленной атаки нет. Подготовьте её действием в свой ход: «Общие действия» → «Подготовка»');
             if (c.fight)
                 c.spend('reaction');
@@ -2173,7 +2182,7 @@ export function attack(c, cmd) {
             else if (row.kind === 'creature' && row.cost === 'bonus')
                 c.spend('bonus');
             else if (row.hand === 'off') {
-                if (t.me && !((_t = t.used) === null || _t === void 0 ? void 0 : _t.twf)) {
+                if (t.me && !((_u = t.used) === null || _u === void 0 ? void 0 : _u.twf)) {
                     const m = sh.attacks.find((a) => a.twfMain);
                     c.no('twf-first', `Второй рукой бьют бонусным действием после атаки основной рукой. Сначала атакуйте${m ? ` «${m.n}»` : ' оружием основной руки'}`, { go: 'attack' });
                 }
@@ -2182,7 +2191,7 @@ export function attack(c, cmd) {
             else if (!t.me)
                 c.spend('reaction');
             else {
-                if ((((_u = t.used) === null || _u === void 0 ? void 0 : _u.atk) || 0) > 0) {
+                if ((((_v = t.used) === null || _v === void 0 ? void 0 : _v.atk) || 0) > 0) {
                     if (row.one && (t.used.one || []).includes(row.uid))
                         c.no('loading', `«${row.n}» ${row.one === 'net' ? 'бросают один раз за действие' : 'стреляет один раз за действие: его надо перезарядить'}. Оставшуюся атаку сделайте другим оружием`, { go: 'attack' });
                     t.used.atk--;
@@ -2211,12 +2220,12 @@ export function attack(c, cmd) {
         }
         if (row.kind === 'creature' && row.recharge)
             bodyRecharge(c, row);
-        const adv = [(_v = cmd.adv) !== null && _v !== void 0 ? _v : 0];
+        const adv = [(_y = cmd.adv) !== null && _y !== void 0 ? _y : 0];
         if (cmd.insp)
             adv.push(inspAdv(c));
         const advBy = [...(cmd.adv ? [{ d: cmd.adv, n: 'слово мастера' }] : []), ...(cmd.insp ? [{ d: adv[adv.length - 1], n: 'вдохновение' }] : [])];
         if (gUsed) {
-            const gn = ((_z = (_y = c.rules.acts.get(gUsed.by)) === null || _y === void 0 ? void 0 : _y.a) === null || _z === void 0 ? void 0 : _z.n) || gUsed.by;
+            const gn = ((_0 = (_z = c.rules.acts.get(gUsed.by)) === null || _z === void 0 ? void 0 : _z.a) === null || _0 === void 0 ? void 0 : _0.n) || gUsed.by;
             if (gUsed.adv) {
                 adv.push(1);
                 advBy.push({ d: 1, n: gn });
@@ -2244,7 +2253,7 @@ export function attack(c, cmd) {
                 endAct(c, a);
         c.out.attack = { roll: e.id, total: e.total, crit: !!e.crit, fumble: !!e.fumble, ...(cmd.power ? { power: true } : {}) };
         delete st.ride;
-        const ride = (_0 = (st.act || []).find((x) => { var _b; return (_b = x.opts) === null || _b === void 0 ? void 0 : _b.ride; })) === null || _0 === void 0 ? void 0 : _0.opts.ride;
+        const ride = (_1 = (st.act || []).find((x) => { var _b; return (_b = x.opts) === null || _b === void 0 ? void 0 : _b.ride; })) === null || _1 === void 0 ? void 0 : _1.opts.ride;
         if (ride && fitIf(ride.if, rowCtx(row)).ok)
             st.ride = { with: row.uid || row.with, ...ride };
         endOn(c, 'attack');
@@ -2268,7 +2277,7 @@ export function attack(c, cmd) {
             c.no('bad', 'Отметьте, какие лучи попали и какие из них критические');
         if (cmd.foes !== undefined && (!Array.isArray(cmd.foes) || cmd.foes.length !== cmd.rays.length))
             c.no('bad', 'Скажите про каждый луч, в кого он летит');
-        const from = (_1 = cmd.from) !== null && _1 !== void 0 ? _1 : 0;
+        const from = (_2 = cmd.from) !== null && _2 !== void 0 ? _2 : 0;
         if (!Number.isInteger(from) || from < 0)
             c.no('bad', 'Выберите луч, с которого бросать урон');
         const wasMax = maxDmgOn(c);
@@ -2319,7 +2328,7 @@ export function attack(c, cmd) {
         const rec = c.rules.spells.get(row.with);
         const shot = row === sh.shot;
         const entry = shot ? { id: row.with, ...row.own } : sh.spells.find((s) => s.id === row.with && s.cls === row.cls) || sh.spells.find((s) => s.id === row.with);
-        const slot = (_2 = cmd.slot) !== null && _2 !== void 0 ? _2 : (shot ? row.slot : rec.lvl);
+        const slot = (_3 = cmd.slot) !== null && _3 !== void 0 ? _3 : (shot ? row.slot : rec.lvl);
         const max = maxDmgOn(c);
         const more = [];
         const ri = (c).rayIdx || 0;
@@ -2338,15 +2347,15 @@ export function attack(c, cmd) {
         if (meta.includes('transmuted')) {
             const { view, raw } = metaRaw('transmuted');
             if (raw.if && !castFits(c, raw.if, rec, spellHas(rec), rec.time, slot, entry))
-                c.no('meta-if', `«${raw.n || ((_3 = view.src) === null || _3 === void 0 ? void 0 : _3.n)}» к этому заклинанию не подходит`);
+                c.no('meta-if', `«${raw.n || ((_4 = view.src) === null || _4 === void 0 ? void 0 : _4.n)}» к этому заклинанию не подходит`);
             swap = transmuteOf(c, rec, (raw.alter || []).find((a) => a.k === 'dmg.type').v, cmd.to, { type: cmd.type });
             if (!ri) {
-                pay(c, raw.pay, { owner: { cls: (_4 = view.src) === null || _4 === void 0 ? void 0 : _4.cls }, opts: { slot }, name: raw.id });
+                pay(c, raw.pay, { owner: { cls: (_5 = view.src) === null || _5 === void 0 ? void 0 : _5.cls }, opts: { slot }, name: raw.id });
                 c.emit('use', { act: raw.id });
             }
             else {
                 const prev = [...(c.h.log || [])].reverse().find((x) => x.kind === 'dmg' && x.of === rec.id);
-                if (((_5 = prev === null || prev === void 0 ? void 0 : prev.tags) === null || _5 === void 0 ? void 0 : _5[0]) !== swap.to)
+                if (((_6 = prev === null || prev === void 0 ? void 0 : prev.tags) === null || _6 === void 0 ? void 0 : _6[0]) !== swap.to)
                     c.no('meta-paid', 'Преобразованное заклинание платится с первым лучом: бросьте урон первого луча с ним');
             }
             c.out.swap = swap;
