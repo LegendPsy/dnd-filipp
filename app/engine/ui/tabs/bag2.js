@@ -4,8 +4,8 @@
 // Всё остальное место — вещи: общая плитка (tile.js) того же размера, что на «Бое» и в правой шторке, две в ряд.
 //  • Плитка вещи одна и та же везде (в сумке, «Под рукой», на «Экипировке»): значок её вида, имя, сколько штук и что она
 //    даёт (item-gist.js). Надетая — с золотым значком. Число и заряды видны сразу, искать их в карточке не надо.
-//  • Справа из-под листа торчат закладки полок. Нажатие докатывает лист до полки, а не прячет остальное: раньше
-//    выбранная полка убирала прочие вещи, и человек искал пропажу. Открытая закладка идёт за листом сама.
+//  • Справа из-под листа торчат закладки полок, «разделители папки» (side-tabs.js). Нажатие докатывает лист
+//    до полки, а не прячет остальное: раньше выбранная полка убирала прочие вещи, и человек искал пропажу. Открытая закладка идёт за листом сама.
 //  • «Под рукой» — первая полка. Закреплённая вещь лежит только на ней: второй такой же плитки ниже нет (Алексей
 //    2026-12-23: две кнопки на экране не делают одно и то же).
 //  • Поиск всегда на виду и ищет по всей сумке.
@@ -28,7 +28,7 @@ import {
   GROUPS, COLLATOR, shelfOf, carried, matches, rowName, moneySheet, loadSheet, compNeeds, compSheet, handSheet, addSheet, itemSheet, holdPinItem,
 } from './bag.js';
 import { barPlate } from '../nums.js';
-import { leafTabs, leafTab, markTab } from '../leaf-tabs.js';
+import { sideTabs, sideTab } from '../side-tabs.js';
 import { partHead } from '../heads.js';
 import { edgeMelt } from '../melt.js';
 import { findBox } from '../fields.js';
@@ -62,9 +62,9 @@ export function mountBag2(pane, ctx) {
 
   const list = el('div', 'b2-list');
   const melt = edgeMelt(list);
-  const tabs = leafTabs('Полки сумки', true);
+  const tabs = sideTabs('Полки сумки', pane);
   const leaf = el('div', 'b2-leaf');
-  leaf.append(list, tabs);
+  leaf.append(list, tabs.el);
   box.append(topRow(ctx), findRow(ctx, () => { VIEW.top = 0; build(); }), leaf);
   pane.append(box);
 
@@ -73,6 +73,8 @@ export function mountBag2(pane, ctx) {
   let cur = 0;
   /** Полка, к которой лист едет сам после нажатия закладки: пока едет, чужие закладки не загораются. */
   let held = -1;
+  /** Лист едет сам (номер езды, 0 — стоит) и где он остановился. */
+  let run = 0, runs = 0, rest = 0;
 
   /** Полки листа. @returns {{key: string, title: string, items: any[], edit?: () => void}[]} */
   function shelves() {
@@ -128,25 +130,24 @@ export function mountBag2(pane, ctx) {
     list.scrollTop = VIEW.top;
     melt();
     held = -1;
+    run = 0;
     spy();
-    mark();
+    mark(true);
   }
 
   /** Закладки полок. При поиске закладка полки, где ничего не нашлось, в тени. @param {boolean} q */
   function drawTabs(q) {
-    tabs.replaceChildren();
     const have = GROUPS.filter((g) => items.some((it) => shelfOf(ctx, it) === g.id && !pins.has(it.uid))).map((g) => g.id);
     const keys = q ? GROUPS.map((g) => g.id).filter((id) => items.some((it) => shelfOf(ctx, it) === id)) : [...(secs[0]?.key === 'hand' ? ['hand'] : []), ...have];
     box.classList.toggle('has-tabs', keys.length > 0);
-    if (!box.classList.contains('has-tabs')) return;
-    for (const key of keys) {
+    tabs.set(keys.map((key) => {
       const i = secs.findIndex((s) => s.key === key);
       const ic = TAB[key].ic ? el('i', 'bg-ic it-' + TAB[key].ic) : lineIcon('on-pin', '');
-      const b = leafTab(ic, TAB[key].n, i < 0 ? null : () => go(i), key === 'hand' ? 'Под рукой' : GROUPS.find((g) => g.id === key)?.n);
+      const b = sideTab(ic, TAB[key].n, i < 0 ? null : () => go(i), key === 'hand' ? 'Под рукой' : GROUPS.find((g) => g.id === key)?.n);
       b.dataset.shelf = key;
       if (i >= 0) secs[i].tab = b;
-      tabs.append(b);
-    }
+      return b;
+    }));
   }
 
   /** Докатить лист до полки. @param {number} i */
@@ -155,13 +156,33 @@ export function mountBag2(pane, ctx) {
     held = i;
     cur = i;
     mark();
-    list.scrollTo({ top: i ? secs[i].el.offsetTop + 5 : 0, behavior: calm() ? 'auto' : 'smooth' });
+    roll(i ? secs[i].el.offsetTop + 5 : 0);
   }
-  function mark() {
-    secs.forEach((s, i) => markTab(s.tab, i === cur));
+  /** Лист трогается вместе с закладкой и доезжает за одно и то же время, близко полка или далеко. @param {number} goal */
+  function roll(goal) {
+    const from = list.scrollTop, to = Math.max(0, Math.min(goal, list.scrollHeight - list.clientHeight));
+    const me = run = ++runs;
+    rest = to;
+    if (calm() || Math.abs(to - from) < 1) { list.scrollTop = to; run = 0; return; }
+    let t0 = 0;
+    const step = (/** @type {number} */ now) => {
+      if (me !== run || !list.isConnected) return;
+      t0 ||= now - 16;
+      const t = Math.min(1, (now - t0) / 260);
+      list.scrollTop = from + (to - from) * (1 - (1 - t) ** 3);
+      if (t < 1) requestAnimationFrame(step); else run = 0;
+    };
+    requestAnimationFrame(step);
+  }
+  /** @param {boolean} [now] сразу, без хода */
+  function mark(now) {
+    tabs.open(secs[cur]?.tab, now);
   }
   /** Какая полка сейчас у верхнего края листа; в самом низу — последняя. */
   function spy() {
+    // выбранная закладка держится, пока лист не увели пальцем: последние полки до верха не докатываются, и от одного
+    // касания открытой становилась самая нижняя
+    if (held >= 0 && !run && Math.abs(list.scrollTop - rest) > 40) held = -1;
     if (held >= 0 || !secs.length) return;
     const y = list.scrollTop + 56;
     let at = 0;
@@ -170,7 +191,7 @@ export function mountBag2(pane, ctx) {
     if (at !== cur) { cur = at; mark(); }
   }
   list.addEventListener('scroll', () => { VIEW.top = list.scrollTop; spy(); }, { passive: true });
-  for (const ev of ['touchstart', 'wheel', 'pointerdown']) list.addEventListener(ev, () => { held = -1; }, { passive: true });
+  for (const ev of ['touchstart', 'wheel', 'pointerdown']) list.addEventListener(ev, () => { if (run) rest = list.scrollTop; run = 0; }, { passive: true });
   // повернули телефон: плитка сменила ширину, имена и подписи подбираются заново
   const wide = () => { if (list.isConnected) build(); else removeEventListener('resize', wide); };
   addEventListener('resize', wide);

@@ -260,11 +260,25 @@ html:root body .leaf-t.is-out { opacity: .3; }
 html:root body .leaf-t-ic > i { border-radius: 0; -webkit-mask-size: 100%; mask-size: 100%; background-color: currentColor; }
 .leaf-t-n { font: 500 11px/13px var(--f-text); white-space: nowrap; }
 .leaf-tabs.is-tight > .leaf-t:not(.is-on) > .leaf-t-n { display: none; }
-/* сбоку листа: столбиком */
-.leaf-tabs.is-side { flex-direction: column; justify-content: flex-start; align-self: flex-start; border-radius: 0 14px 14px 0; }
-html:root body .leaf-tabs.is-side > .leaf-t { flex: 0 1 58px; width: 100%; padding: 0; border-radius: 0 14px 14px 0; }
-html:root body .leaf-tabs.is-side > .leaf-t.is-on { background: linear-gradient(90deg, var(--tab-page), color-mix(in srgb, var(--tab-page) 88%, #fff)); box-shadow: inset -1px 0 0 var(--c-line-strong), inset 0 1px 0 var(--tb-line), inset 0 -1px 0 var(--tb-line); }
-.leaf-tabs.is-side .leaf-t-n { letter-spacing: -.3px; }
+
+/* БОКОВЫЕ ЗАКЛАДКИ «разделители папки» (side-tabs.js): контур листа вместе с закладками рисуют слои .sd-*, поэтому свой
+   фон у листа снят. Кнопка прозрачная: её край и тень — рисунок под ней, сама она едет вместе с краем (--dx) */
+.side-tabs { box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-start; align-self: flex-start; }
+html:root body .side-t {
+  appearance: none; box-sizing: border-box; flex: 0 1 58px; width: 100%; min-width: 44px; min-height: 44px; margin: 0; padding: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 0; border-radius: 0; background: none; box-shadow: none;
+  color: color-mix(in srgb, var(--c-tab-on, var(--c-accent)) var(--on, 0%), var(--c-ink-soft)); transform: translateX(var(--dx, 0));
+}
+html:root body .side-t.is-out { opacity: .3; }
+.side-t > .leaf-t-n { letter-spacing: -.3px; }
+html:root .sheet > .sheet-pane:has(> .sd-box) { position: relative; isolation: isolate; overflow: visible; background: none; box-shadow: none; }
+.sd-box { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.sd-page { position: absolute; inset: 0 -8px 0 0; background: var(--panel-bg, var(--tb-page)); }
+.sheet.skin-diary .sd-page { background: var(--tb-page); }
+html:root body .sheet.skin-diary .side-t { color: #4a2a12; }
+.sd-lines { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
+.sd-line { fill: none; stroke: var(--tb-line); stroke-width: 1; }
+.sd-deep { fill: #100d15; fill-opacity: .34; }
 
 /* ЗАГОЛОВКИ (heads.js). Раздел: золотое слово, от него тает черта, справа число раздела на тёмной пластинке, пометка или кнопка.
    Малый (is-s) — в шторках и лотках, где на счету каждая точка. Окно вправе поменять только отступ */
