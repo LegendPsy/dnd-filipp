@@ -1168,6 +1168,7 @@ button.mk-name {
 }
 .mode-armed b { font-weight: 600; }
 .mode-armed span { color: var(--c-ink-soft); flex: 1 1 auto; min-width: 0; }
+.mode-armed > .lnk { flex: none; margin-left: auto; color: var(--c-accent); }
 
 /* Бросок пойдёт с преимуществом, помехой или костью (Ярость, Благословение, доспех без владения): знак у числа */
 /* знак мелко справа сверху от числа, как степень: ▲ преимущество, ▼ помеха, +к4 кость */

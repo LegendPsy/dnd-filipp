@@ -221,7 +221,11 @@ export function placeCard(layer, sec, body, more, st) {
   const room = Math.max(120, botLim - topLim);
   const w = Math.min(vw - EDGE * 2, MAX_W);
   // якорь в координатах слоя
-  const a = st.anchor ? { l: st.anchor.l - L.left, t: st.anchor.t - L.top, r: st.anchor.r - L.left, b: st.anchor.b - L.top } : null;
+  // нажатое может стоять наполовину за краем (низ списка, край шторки): карточка всё равно не выходит за экран
+  const a = st.anchor ? {
+    l: st.anchor.l - L.left, r: st.anchor.r - L.left,
+    t: Math.min(st.anchor.t - L.top, botLim + GAP), b: Math.max(st.anchor.b - L.top, topLim - GAP),
+  } : null;
   // на телефоне карточка во всю ширину; на широком экране стоит над своей плиткой (или под ней), а не посередине
   const x = a ? Math.max(EDGE, Math.min((a.l + a.r) / 2 - w / 2, vw - w - EDGE)) : (vw - w) / 2;
 

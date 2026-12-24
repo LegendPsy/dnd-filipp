@@ -70,6 +70,10 @@ html:root body .more-b[hidden] { display: none; }
 html:root body :is(.desc-link, .tip-link, .mk-desc, .lnk) { text-decoration: underline dotted; text-decoration-thickness: 1px; text-decoration-color: color-mix(in srgb, currentColor 65%, transparent); text-underline-offset: .24em; }
 
 .lnk { appearance: none; border: 0; background: none; box-shadow: none; color: inherit; font: 500 14px/1.25 var(--f-text); text-align: left; }
+/* ссылка одна в строке низкая: невидимая зона вокруг доводит её до пальца. Под заголовком шага зона уходит вверх, в его слова */
+:is(.step-h-s, .mode-armed, dd) > .lnk { position: relative; }
+:is(.step-h-s, .mode-armed, dd) > .lnk::after { content: ''; position: absolute; inset: -14px -12px; }
+.step-h-s > .lnk::after { inset: -21px -12px -7px; }
 
 /* ЗНАК «i»: описание или правило; закрашен — это надо учесть перед выбором */
 html:root body .i-b { box-sizing: border-box; display: grid; place-items: center; flex: none; width: 20px; height: 20px; border: 1.3px solid color-mix(in srgb, var(--c-ink) 75%, transparent); border-radius: 50%; background: none; color: var(--c-ink); font: italic 600 13px/1 Georgia, 'Times New Roman', serif; text-decoration: none; cursor: pointer; }
