@@ -184,7 +184,6 @@ test('Кристаллы разума и Построение заклинани
 test('умения «при накладывании»: условие книги записано словами ядра', () => {
   /** @type {Record<string, string>} */
   const want = {
-    'arcane-ward': 'school:abjuration & lvl:1', 'arcane-ward-charge': 'school:abjuration & lvl:1', // ограждение 1 круга и выше
     'arcane-abeyance': 'lvl:1 & !lvl:5', // ячейка 4 круга и ниже
     'voice-of-authority': 'lvl:1', 'embodiment-of-the-law': 'school:enchantment & lvl:1 & time:action',
     'manifest-mind-cast': 'cls:wizard',

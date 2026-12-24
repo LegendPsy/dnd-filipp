@@ -6,11 +6,13 @@
 import * as D from '../format/dict.js';
 import { actRec, Refuse } from './ctx.js';
 import { addAct, wayOf, spellFormPick, spellFormEnter, advFrom, use } from './actions.js';
-import { summonsGone } from './summons.js';
+import { summonsAsleep, summonsGone } from './summons.js';
 import { foesEffGone } from './foes.js';
 import { GIFTS, giftName } from './gifts.js';
 import { onMeOk, otherRec } from './onme.js';
 import { fitIf } from './when.js';
+import { rageSaw } from './rage.js';
+import { wardTakes } from './ward.js';
 
 /** @typedef {import('./ctx.js').Ctx} Ctx */
 
@@ -178,6 +180,7 @@ export function concTidy(c) {
 /**
  * «Меня ранили»: hp.damage {n, type?, crit?}.
  * Порядок по PHB: прибавки и вычеты к урону → сопротивление (половина вниз) → уязвимость (вдвое); иммунитет — 0.
+ * Магическая защита волшебника берёт урон раньше всего этого, герою остаётся остаток (core/ward.js).
  * Временные хиты гасят урон первыми. В облике зверя урон идёт зверю, лишнее — герою.
  * @param {Ctx} c @param {any} cmd
  */
@@ -189,6 +192,9 @@ export function damage(c, cmd) {
   const type = cmd.type;
   const ctx = type ? { type: [type] } : {};
   let n = halved(c, sh, cmd);
+  // урона не будет вовсе (Татуировка поглощения): защите брать нечего
+  const ward = c.voidHit ? 0 : wardTakes(c, n);
+  n -= ward;
   const plus = sh.changes.get('dmg.taken', ctx, sh.hpOk).reduce((/** @type {number} */ s, /** @type {any} */ e) => s + sh.valueOf(e), 0);
   if (n > 0 && plus) n = Math.max(0, n + plus);
   /** @type {string|undefined} */
@@ -234,7 +240,7 @@ export function damage(c, cmd) {
   }
   // less — сколько сняли умения (Парирование): окно броска пишет это под кубиком
   const cut = (c.out.less || []).reduce((/** @type {number} */ s, /** @type {any} */ x) => s + x.cut, 0);
-  c.emit('hp.hit', { n, type, crit: cmd.crit || undefined, res, less: c.out.less ? cut : undefined });
+  c.emit('hp.hit', { n, type, crit: cmd.crit || undefined, res, less: c.out.less ? cut : undefined, ward: ward || undefined });
   c.out.taken = n;
   // что сработало из защиты и откуда: экран пишет «Сопротивление огню (Тифлинг): урон вдвое меньше»
   if (type && (res || (sh.defense.res.includes(type) && sh.defense.vuln.includes(type)))) {
@@ -243,6 +249,7 @@ export function damage(c, cmd) {
     c.out.def = res ? { k: res, type, from: from(res), src: src(res) } : { k: 'both', type, from: [...from('res'), ...from('vuln')], src: [...src('res'), ...src('vuln')] };
   }
   if (n <= 0) return;
+  rageSaw(c, { hurt: true });
 
   // облик зверя: урон сначала зверю; на 0 — свой облик, лишнее переходит герою
   let rest = n;
@@ -735,6 +742,7 @@ export function condAfter(c, before) {
   const now = new Set(sh.cond);
   // Недееспособный (и всё, что его включает) прерывает концентрацию
   if (st.conc && now.has('incapacitated')) breakConc(c, 'incapacitated');
+  if (now.has('incapacitated')) summonsAsleep(c);
   dodgeTidy(c);
   // Дикий облик спадает, когда герой без сознания (PHB, «Дикий облик»); облик заклинания держит само заклинание
   if (st.form && now.has('unconscious') && !c.rules.spells.get(st.form.via)) formOff(c);

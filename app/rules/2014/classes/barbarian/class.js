@@ -59,9 +59,9 @@ export const barbarian = {
       // и не получали урона; бонусным действием по желанию. Раз — по колонке rages до продолжительного отдыха; на 20 — без ограничения.
       id: 'rage', n: 'Ярость', en: 'Rage',
       acts: [{
-        id: 'rage', n: 'Ярость', cost: 'bonus', if: 'turn:own', use: { n: 'col.rages', on: 'long' },
+        id: 'rage', n: 'Ярость', cost: 'bonus', if: 'turn:own & !act:rage', use: { n: 'col.rages', on: 'long' },
         eff: {
-          id: 'rage', dur: '1 min', end: ['zero', 'unconscious'],
+          id: 'rage', dur: '1 min', end: ['zero', 'unconscious'], quit: 'bonus',
           mods: [
             { k: 'adv.check-str', if: NO_HEAVY },
             { k: 'adv.save-str', if: NO_HEAVY },

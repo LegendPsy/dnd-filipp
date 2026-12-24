@@ -204,6 +204,8 @@ export function offers(hero, ev, rulesIn) {
       // переброс (reroll-fail) сам кнопкой не жмётся: его зовёт команда reroll к броску события
       judge(o, dry((c) => { c.viaReroll = raw.hook === 'reroll-fail'; c.inDmg = raw.less !== undefined; return use(c, { t: 'use', act: view.id, opts }); }));
     }
+    // вид урона умение нашло само (Наполненные удары: сущность дрейка)
+    if (raw.hook === 'drake-strike' && opts.type && o.dmg) o.dmg = o.dmg.map((/** @type {any} */ d) => ({ ...d, t: opts.type }));
     // бесплатный раз потрачен, есть другая оплата (Раздирание разума — три кости): к попаданию — сразу с ней, цена названа
     if (o.need?.field === 'alt' && ev.t === 'my-hit') {
       opts.alt = true;

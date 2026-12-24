@@ -311,6 +311,7 @@ export function derive(hero, rulesIn, opt = {}) {
     cond: conds,
     act: actIds,
     // запасы, которые копят: в записи героя накопленное лежит с минусом
+    sum: new Set((st.sum || []).flatMap((/** @type {any} */ s) => [s.id, s.via])),
     have: new Set(Object.entries(st.res || {}).filter(([, v]) => Number(v) < 0).map(([k]) => k)),
     modes: st.modes || {},
     // чей ход: экран может сказать явно; иначе — из боя героя (state.turn.me)
@@ -502,7 +503,7 @@ export function derive(hero, rulesIn, opt = {}) {
   const hpOk = (e) => e.hp.every((raw) => {
     const t = parseToken(raw);
     if (!hpNow) return t.neg;
-    const ok = t.vals.some((v) => (v === 'zero' ? hpNow.cur === 0 : v === 'half' ? hpNow.cur <= Math.floor(hpMaxNow / 2) : false));
+    const ok = t.vals.some((v) => (v === 'zero' ? hpNow.cur === 0 : v === 'half' ? hpNow.cur <= Math.floor(hpMaxNow / 2) : v === 'temp' ? (hpNow.temp || 0) > 0 : false));
     return t.neg ? !ok : ok;
   });
   /** Сумма изменений с ключом. @param {string} k @param {RollCtx} [c] */

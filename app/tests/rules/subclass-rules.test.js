@@ -72,7 +72,7 @@ test('Форма зверя (TCE): природное оружие уходит 
 test('Древние защитники (XGE): первое попадание в свой ход, не в чужой', () => {
   const h = run(hero('barbarian', 5, 'ancestral-guardian', { items: [['greataxe', 'main']] }), RAGE).hero;
   assert.ok(offer(h, { t: 'my-hit', with: 'greataxe' }, 'ancestral-protectors')?.can);
-  assert.ok(!offer(run(h, [{ t: 'turn.end' }]).hero, { t: 'my-hit', with: 'greataxe' }, 'ancestral-protectors')?.can);
+  assert.ok(!offer(run(h, [{ t: 'turn.end', rage: true }]).hero, { t: 'my-hit', with: 'greataxe' }, 'ancestral-protectors')?.can);
 });
 
 test('Совет предков (XGE): Гадание или Ясновидение без ячейки, одно на двоих до отдыха, Мудрость', () => {

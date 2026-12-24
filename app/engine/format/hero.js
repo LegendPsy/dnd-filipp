@@ -1046,6 +1046,7 @@ export function checkHero(hero, rules) {
     }
   };
   if (hero.prefs?.fight !== undefined) fightSet('hero.prefs.fight', hero.prefs.fight);
+  if (hero.prefs?.drake !== undefined && !(typeof hero.prefs.drake === 'string' && hero.prefs.drake === hero.prefs.drake.trim() && hero.prefs.drake && hero.prefs.drake.length <= D.DRAKE_N_MAX)) r.add('hero.prefs.drake', `имя дрейка: до ${D.DRAKE_N_MAX} знаков`);
   if (hero.prefs?.vessel !== undefined && !(hero.prefs.vessel in D.VESSEL_LOOKS)) r.add('hero.prefs.vessel', 'облика сосуда с таким именем нет');
   // у каждого облика свой набор: существо или облик своего тела
   if (hero.prefs?.forms !== undefined) {
@@ -1372,7 +1373,10 @@ function state(r, hero, rules, w) {
     if (!(isInt(g.n) && g.n > 0)) r.add(p + '.n', 'сколько — целое больше 0');
   }
   // бой: round — сколько своих ходов начато (0 — бой начался, свой ход ещё не пришёл), me — сейчас свой ход, used — что потрачено в ходу
-  if (s.turn != null && shape(r, 'state.turn', s.turn, ['round'], ['init', 'used', 'me', 'surp', 'second', 'was']) && !(isInt(s.turn.round) && s.turn.round >= 0)) r.add('state.turn.round', 'раунд с 0');
+  if (s.turn != null && shape(r, 'state.turn', s.turn, ['round'], ['init', 'used', 'me', 'surp', 'second', 'was', 'fury']) && !(isInt(s.turn.round) && s.turn.round >= 0)) r.add('state.turn.round', 'раунд с 0');
+  // что было с конца прошлого хода, для Ярости (core/rage.js)
+  const fury = s.turn?.fury;
+  if (fury !== undefined && !(isObj(fury) && Object.keys(fury).length && Object.keys(fury).every((k) => k === 'atk' || k === 'hurt') && (fury.atk === undefined || typeof fury.atk === 'string') && (fury.hurt === undefined || fury.hurt === true))) r.add('state.turn.fury', 'ждал {atk?, hurt?}');
   // книга заклинаний: что переписано в игре (свитки, чужие книги) — заклинание списка класса, круг, который класс может готовить
   for (const [cid, list] of Object.entries(s.book || {})) {
     const p = `state.book.${cid}`;
