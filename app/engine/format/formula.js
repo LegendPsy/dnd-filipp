@@ -205,7 +205,7 @@ export function hasDice(n) {
 }
 
 const VAR_RULES = [
-  /^lvl$/, /^clvl$/, /^pb$/, /^slot$/, /^tier$/, /^pact$/, /^n$/, /^die$/, /^dmg$/, /^used$/, /^attuned$/, /^hp\.max$/,
+  /^lvl$/, /^clvl$/, /^pb$/, /^slot$/, /^tier$/, /^pact$/, /^n$/, /^die$/, /^dmg$/, /^used$/, /^attuned$/, /^shield$/, /^hp\.max$/,
   /^spell\.(dc|atk|mod)$/,
   new RegExp(`^(mod|score|save)\\.(${ABILITIES.join('|')})$`),
   new RegExp(`^speed\\.(${(MOD_SLOTS.move || []).join('|')})$`),

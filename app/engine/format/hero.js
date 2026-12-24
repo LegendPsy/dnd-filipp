@@ -411,6 +411,7 @@ function walkRaw(hero, rules, r) {
     if (p.prof && !hasProf(p.prof)) return false;
     if (p.spell && !p.spell.some((/** @type {string} */ id) => knowsSpell(id))) return false;
     if (p.or && !p.or.some((/** @type {any} */ x) => meets(x))) return false;
+    if (p.not && meets(p.not)) return false;
     return true;
   };
   /**
@@ -501,8 +502,8 @@ function walkRaw(hero, rules, r) {
     if (f.grp) {
       const o = rules.options.get(x);
       if (!o || o.grp !== f.grp) return bad(`— нет такого варианта в группе «${f.grp}»`);
-      if (f.only && !f.only.includes(x)) return bad('— этому классу этот вариант не положен');
-      if (o.lvl && d.k < o.lvl) return bad(`— доступен с ${o.lvl} уровня`);
+      if (!grpFits(f, x, levels)) return bad('— этому классу этот вариант не положен');
+      if (o.lvl && (f.onlyNot ? levels[f.onlyNot] || 0 : d.k) < o.lvl) return bad(`— доступен с ${o.lvl} уровня`);
       if (!meets(o.pre)) return bad('— не выполнено требование');
       useRec(path, o);
       return o;
@@ -809,6 +810,15 @@ function walkRaw(hero, rules, r) {
         if (n > 0) q.push({ id: c.id, n, from: c.from, cls: e.cls, k });
       }
     }
+    // выбор черты, который растёт с уровнем персонажа («Ваятель рун»: рун — половина бонуса мастерства)
+    for (const o of owned) {
+      if (o.kind !== 'feat' || i === 0) continue;
+      for (const c of o.f.choose || []) {
+        if (c.total === undefined) continue;
+        const n = (safeEval(c.total, vars(undefined, k, charLvl)) ?? 0) - (safeEval(c.total, vars(undefined, k, charLvl - 1)) ?? 0);
+        if (n > 0) q.push({ id: c.id, n, from: c.from, cls: e.cls, k });
+      }
+    }
     const picks = isObj(e.picks) ? e.picks : {};
     const used = resolve(path + '.picks', q, picks, { cls: e.cls, k, kind: 'level' });
     plan.push(q);
@@ -873,13 +883,22 @@ function walkRaw(hero, rules, r) {
   // особые подарки мастера
   for (const [j, g] of (Array.isArray(b.gain) ? b.gain : []).entries()) {
     const p = `build.gain[${j}]`;
-    if (!shape(r, p, g, ['kind', 'id'], ['n', 'by', 'cls', 'picks'])) continue;
+    if (!shape(r, p, g, ['kind', 'id'], ['n', 'by', 'cls', 'picks', 'ab'])) continue;
     if (g.kind === 'feat') {
       const f = rules.feats.get(g.id);
       if (!f) r.add(p, `черты «${g.id}» нет`);
       else {
         feats.push(f.id);
         owned.push({ f, kind: 'feat', id: f.id, k0: charLvl });
+        // подаренная полуторная черта тоже поднимает характеристику, от неё же считаются её Сл и броски ($черта)
+        if (f.asi && isObj(g.ab)) {
+          const keys = Object.keys(g.ab);
+          if (keys.length !== f.asi.n || !keys.every((k) => f.asi.from.includes(k) && g.ab[k] === 1)) r.add(p, `черта «${f.id}»: +1 к ${f.asi.n} из ${f.asi.from.join(', ')} (ab)`);
+          else {
+            addScores(p, g.ab, 20, true);
+            picked.set(f.id, keys);
+          }
+        } else if (g.ab !== undefined) r.add(p, `черта «${f.id}» не увеличивает характеристики`);
         /** @type {Due[]} */
         const q = [];
         for (const c of f.choose || []) q.push({ id: c.id, n: dueCount(c, 1, 1, true, undefined), from: c.from, k: charLvl });
@@ -957,6 +976,15 @@ export function heroPlan(hero, rules) {
 }
 
 // ——— состояние, сумка ———
+
+/**
+ * Годится ли вариант группы для этого выбора: список only, а для класса onlyNot — вся группа («Адепт таинств»: воззвания
+ * с требованием может взять только колдун, который ему отвечает).
+ * @param {any} f from выбора @param {string} id @param {Record<string, number>} levels уровни классов героя
+ */
+export function grpFits(f, id, levels) {
+  return !f.only || f.only.includes(id) || !!(f.onlyNot && levels[f.onlyNot] > 0);
+}
 
 /**
  * Проверяет героя целиком. Пустой список — герой годится.

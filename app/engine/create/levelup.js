@@ -17,7 +17,7 @@
 
 import * as D from '../format/dict.js';
 import { makeRules } from '../format/check.js';
-import { walkHero, checkHero, castOf, maxSpellLvl, sharedSwap } from '../format/hero.js';
+import { walkHero, checkHero, castOf, maxSpellLvl, sharedSwap, grpFits } from '../format/hero.js';
 import { derive } from '../core/derive.js';
 import { grownRoll } from '../core/things.js';
 import { cryptoSource } from '../core/dice.js';
@@ -244,7 +244,8 @@ export function leveler(rules) {
   const candidates = (hero, dr, d) => {
     const f = d.from;
     if (f.opts) return f.opts.filter((/** @type {any} */ o) => allowed(hero, o)).map((/** @type {any} */ o) => ({ id: o.id, n: o.n }));
-    if (f.grp) return [...R.options.values()].filter((o) => o.grp === f.grp && (!f.only || f.only.includes(o.id)) && allowed(hero, o)).map((o) => ({ id: o.id, n: o.n }));
+    const lv = f.onlyNot ? walk(hero, dr).w.levels : {};
+    if (f.grp) return [...R.options.values()].filter((o) => o.grp === f.grp && grpFits(f, o.id, lv) && allowed(hero, o)).map((o) => ({ id: o.id, n: o.n }));
     if (f.skills) return (f.skills === 'any' ? Object.keys(D.SKILLS) : f.skills).map((/** @type {string} */ s) => ({ id: s, n: D.SKILLS[s]?.n || s }));
     if (f.langs) return (f.langs === 'any' ? Object.keys(D.LANGS) : f.langs).map((/** @type {string} */ s) => ({ id: s, n: D.LANGS[s] || s }));
     if (f.tools) {

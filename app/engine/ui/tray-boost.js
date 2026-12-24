@@ -720,7 +720,7 @@ export function payWords(def, sh, own) {
     const n = typeof p.n === 'number' ? p.n : typeof p.charges === 'number' ? p.charges : typeof p.hp === 'number' ? p.hp : undefined;
     if (p.soft) continue;
     if (p.res && !Array.isArray(p.res)) {
-      const r = sh.res?.[p.res];
+      const r = sh.res?.[p.res] ?? sh.res?.[p.also];
       if (r?.free) continue;
       out.push(`${n ?? ''}${n !== undefined ? ' · ' : ''}${r?.n || p.res}`);
     } else if (p.slot !== undefined) out.push(p.slot === 'any' ? 'ячейка' : `ячейка ${p.slot} круга`);

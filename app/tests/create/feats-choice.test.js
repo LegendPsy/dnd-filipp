@@ -125,7 +125,7 @@ test('создание: вариант человека спрашивает ч�
   const fq = C.questions(d).find((x) => x.id === 'variant-human-feat');
   assert.ok(fq, 'вопрос черты есть');
   assert.equal(fq.step, 'race');
-  assert.deepEqual(fq.options.map((/** @type {any} */ o) => o.id).sort(), ['elemental-adept', 'observant', 'war-caster']);
+  assert.deepEqual(fq.options.map((/** @type {any} */ o) => o.id).sort(), ['elemental-adept', 'metamagic-adept', 'observant', 'war-caster']);
   assert.equal(fq.rec, null, 'черта — выбор игрока, совета нет');
   d = C.answer(d, 'variant-human-feat', 'observant');
   const plus = C.questions(d).find((x) => x.id === 'plus:variant-human-feat');

@@ -175,7 +175,7 @@ export function actHint(ctx, a) {
   const r = a.res ? ctx.sheet.res?.[a.res] : null;
   if (r) return r.left ? '' : SPENT_WORDS; // сколько осталось — значками (resPipsEl)
   const pay = (a.pay || [])[0];
-  if (pay?.res === 'sorcery-points') return 'за единицы чародейства';
+  if (pay?.res === 'sorcery-points' || pay?.also) return 'за единицы чародейства';
   if (pay?.slot !== undefined) return 'за ячейку';
   // слово цены хода подписью не ставим (Алексей 2026-12-20, вариант Б): цену показывает рамка
   return '';
