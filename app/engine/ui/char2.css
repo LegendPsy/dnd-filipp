@@ -20,8 +20,6 @@
 .p2-l { max-width: 100%; font: 500 11px/1.05 var(--f-text); color: var(--c-ink-soft); }
 
 /* подпись ряда «Без броска»: тонкая строка с чертой до края */
-.p2-cap { display: flex; align-items: center; gap: 8px; margin: 1px 0 -4px; padding-left: 2px; font: 500 11px/1 var(--f-text); color: var(--c-ink-soft); }
-.p2-cap::after { content: ''; flex: 1; height: 1px; background: var(--p2-line); }
 
 /* ряд заклинаний: первое место — подпись ряда без рамки (не кнопка), дальше числа теми же ячейками */
 .sheet .p2-cell.p2-head { box-sizing: border-box; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; padding: 2px 4px 2px 2px; text-align: left; }

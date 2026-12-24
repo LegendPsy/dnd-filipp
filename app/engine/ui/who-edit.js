@@ -2,9 +2,10 @@
 // Открывается из «Настроек» (шестерёнка на портрете) страницей поверх, «Назад» — ровно на шаг.
 // Экран ничего не решает сам: проверка и запись — ядро (who.set).
 
-import { el, btn, say } from './tabs/parts.js';
+import { el, say } from './tabs/parts.js';
 import { shrink } from './portrait.js';
 import { deedBtn, softBtn } from './kit.js';
+import { textField } from './fields.js';
 
 /** @param {any} ctx */
 export function whoEditSheet(ctx) {
@@ -23,12 +24,7 @@ export function whoEditSheet(ctx) {
     // имя
     const lab = el('label', 'tk-field we-name');
     lab.append(el('span', 'tk-field-n', 'Имя героя'));
-    const inp = /** @type {HTMLInputElement} */ (el('input', 'tk-ta we-input'));
-    inp.type = 'text';
-    inp.name = 'name';
-    inp.maxLength = 60;
-    inp.autocomplete = 'off';
-    inp.value = who.name || '';
+    const inp = textField({ name: 'name', max: 60, value: who.name || '' });
     lab.append(inp);
     const saveName = deedBtn('Записать имя', () => {
       if (inp.value.trim() === (who.name || '')) { out.textContent = 'Имя то же самое: впишите новое.'; return; }

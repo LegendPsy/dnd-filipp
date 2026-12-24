@@ -105,14 +105,14 @@ test('поиск прячет лишнее, пустые группы и гов�
   const { page, done } = await open('Дикий облик', PHONES[2]);
   const shown = () => page.locator('.drawer .pk .ft-card:visible').count();
   const was = await shown();
-  await page.fill('.drawer .pk .b2-q', 'гигант');
+  await page.fill('.drawer .pk .fld-q', 'гигант');
   const some = await shown();
   assert.ok(some > 0 && some < was, `${was} → ${some}`);
   for (const sec of await page.locator('.drawer .pk-sec:visible').all()) assert.ok(await sec.locator('.ft-card:visible').count() > 0, 'пустая группа на виду');
-  await page.fill('.drawer .pk .b2-q', 'щщщ');
+  await page.fill('.drawer .pk .fld-q', 'щщщ');
   assert.equal(await shown(), 0);
   assert.ok(await page.locator('.drawer .pk-none').isVisible());
-  await page.fill('.drawer .pk .b2-q', '');
+  await page.fill('.drawer .pk .fld-q', '');
   assert.equal(await shown(), was);
   await done();
 });

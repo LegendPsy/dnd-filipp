@@ -1,7 +1,9 @@
 // Окна «Отыгрыша»: записи игрока (просмотр и правка), языки, поля характера. Сама вкладка — tabs/talk2.js.
 
-import { el, btn } from './parts.js';
+import { el } from './parts.js';
 import { deedBtn } from '../kit.js';
+import { modeSwitch, modeShow } from '../modes.js';
+import { textArea, textField } from '../fields.js';
 
 /** Мировоззрение простыми словами: как герой обычно поступает (свои слова по правилам 2014). */
 export const ALIGN_WHY = /** @type {Record<string, string>} */ ({
@@ -92,45 +94,20 @@ function noteEdit(ctx, x, cat, over = false) {
       // категория: нажать готовую или написать новую
       const lc = el('label', 'tk-field');
       lc.append(el('span', 'tk-field-n', 'Категория'));
-      const chips = el('div', 'ft-types rp-cat-chips');
-      const ci = /** @type {HTMLInputElement} */ (el('input', 'tk-ta rp-in'));
-      ci.name = 'cat';
-      ci.maxLength = 40;
-      ci.placeholder = cats.length ? 'или новая: например, Места' : 'например: Люди, Места, Обещания';
-      ci.value = cat;
-      const mark = () => chips.querySelectorAll('.ft-chip').forEach((c) => {
-        const on = /** @type {HTMLElement} */ (c).dataset.cat === ci.value.trim();
-        c.classList.toggle('is-on', on);
-        c.setAttribute('aria-pressed', on ? 'true' : 'false');
-      });
-      for (const c of cats) {
-        const b = btn('ft-chip', () => { ci.value = c; mark(); });
-        b.dataset.cat = c;
-        b.textContent = c;
-        chips.append(b);
-      }
-      ci.addEventListener('input', mark);
-      mark();
+      const ci = textField({ name: 'cat', max: 40, hint: cats.length ? 'или новая: например, Места' : 'например: Люди, Места, Обещания', value: cat });
+      const chips = modeSwitch(cats.map((c) => ({ v: c, n: c, data: { cat: c } })), cat, (c) => { ci.value = c; }, { label: 'Категория', hide: true, key: 'cat' });
+      ci.addEventListener('input', () => modeShow(chips, ci.value.trim()));
       if (cats.length) lc.append(chips);
       lc.append(ci);
       // название
       const ln = el('label', 'tk-field');
       ln.append(el('span', 'tk-field-n', 'Название'));
-      const ni = /** @type {HTMLInputElement} */ (el('input', 'tk-ta rp-in'));
-      ni.name = 'n';
-      ni.maxLength = 80;
-      ni.placeholder = 'Трактирщик Орм';
-      ni.value = x?.old ? '' : x?.n || '';
+      const ni = textField({ name: 'n', max: 80, hint: 'Трактирщик Орм', value: x?.old ? '' : x?.n || '' });
       ln.append(ni);
       // текст
       const lt = el('label', 'tk-field');
       lt.append(el('span', 'tk-field-n', 'Текст'));
-      const ta = /** @type {HTMLTextAreaElement} */ (el('textarea', 'tk-ta rp-notes-ta'));
-      ta.name = 'text';
-      ta.rows = 8;
-      ta.maxLength = 3000;
-      ta.placeholder = 'Что важно помнить: кто он, что обещали, что сказал мастер';
-      ta.value = x?.t || '';
+      const ta = textArea({ name: 'text', rows: 8, max: 3000, hint: 'Что важно помнить: кто он, что обещали, что сказал мастер', value: x?.t || '' });
       lt.append(ta);
       form.append(lc, ln, lt);
       const out = el('p', 'drawer-foot');

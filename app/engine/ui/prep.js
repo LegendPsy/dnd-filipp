@@ -8,6 +8,7 @@ import { prepPlan } from '../create/prep.js';
 import { el, say } from './tabs/parts.js';
 import { deedBtn } from './kit.js';
 import { optionPicker } from './picks.js';
+import { partHead } from './heads.js';
 
 /**
  * Окно подготовки: rest — выбор уйдёт вместе с долгим отдыхом, иначе это смена после отдыха.
@@ -30,7 +31,7 @@ export function prepSheet(ctx, { rest = false, done }) {
       for (const p of plan) {
         const part = el('section', 'pr-cls');
         part.dataset.cls = p.cls;
-        if (plan.length > 1) part.append(el('h3', 'gr-h', p.n));
+        if (plan.length > 1) part.append(partHead(p.n));
         if (p.always.length) part.append(el('p', 'pr-always', `Всегда готовы, в счёт не идут: ${p.always.map((s) => s.n).join(', ')}.`));
         if (!p.options.length) {
           part.append(el('p', 'pr-always', p.book ? 'В книге пока нет заклинаний, которые можно подготовить: перепишите новые в «Книге заклинаний».' : 'Готовить пока нечего.'));

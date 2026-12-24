@@ -62,7 +62,7 @@ test('герои с разными вещами на четырёх телефо
       if (things.length !== 1 || things[0] !== fight) bad.push(`${name}: плитки ${things.join()}, на «Бое» ${fight}`);
       const uids = await page.$$eval('.g2 .b2-it', (xs) => xs.map((x) => /** @type {HTMLElement} */ (x).dataset.uid));
       if (new Set(uids).size !== uids.length) bad.push(`${name}: вещь стоит дважды`);
-      bad.push(...(await page.$$eval('.g2-slot, .g2 .b2-it, .g2 .b2-edit, .g2 .m2-h', (xs) => xs.filter((x) => {
+      bad.push(...(await page.$$eval('.g2-slot, .g2 .b2-it, .g2 .b2-edit, .g2 .part-h', (xs) => xs.filter((x) => {
         const cut = (/** @type {Element | null} */ e) => !!e && (e.scrollWidth > e.clientWidth + 0.5 || e.scrollHeight > e.clientHeight + 3);
         return cut(x.querySelector('.ft-card-nm')) || cut(x.querySelector('.ft-card-h:not(.is-gone)')) || x.scrollWidth > x.clientWidth + 1;
       }).map((x) => /** @type {HTMLElement} */ (x).innerText.replace(/\n/g, ' | ')))).map((x) => `${name}: не вошло «${x}»`));

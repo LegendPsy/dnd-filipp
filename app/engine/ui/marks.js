@@ -574,6 +574,15 @@ export function dmgMark(el, type) {
   return el;
 }
 
+/** Коротко, чтобы слово вошло в часть переключателя. @type {Record<string, string>} */
+const DMG_SHORT = { necrotic: 'Некротика', psychic: 'Психика' };
+
+/**
+ * Вид урона частью переключателя (modes.js): слово со своим значком. @param {string} type @param {string} n
+ * @returns {import('./modes.js').ModePart}
+ */
+export const dmgPart = (type, n) => ({ v: type, n: DMG_SHORT[type] || n, ic: SVG[type] ? glyph(type) : null, data: { dmg: type } });
+
 /** Кнопка или плашка состояния: цвет состояний, как в описаниях. @param {HTMLElement} el */
 export function condMark(el) {
   el.classList.add('mk-tag', 'mk-tag-cond');
@@ -581,7 +590,7 @@ export function condMark(el) {
 }
 
 /** Что в шторке размечать по мере появления: факты, итоги бросков, строки и подписи. */
-export const LIVE = '.tk-facts dd, .drawer-text, .drawer-foot, .ft-note, .ft-roll > span, .ft-offer span, .ft-card-h, .fd-offer-w, .gr-atk';
+export const LIVE = '.tk-facts dd, .drawer-text, .drawer-foot, .ft-note, .tot-s, .ft-offer span, .ft-card-h, .fd-offer-w, .gr-atk';
 
 /**
  * Следит за коробкой: всё новое по LIVE получает разметку (итог броска появляется уже после открытия шторки).

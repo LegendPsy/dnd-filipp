@@ -50,7 +50,7 @@ for (const ph of PHONES) {
     assert.ok(names.length > 3, 'умения есть');
     assert.deepEqual(names.filter((n, i) => names.indexOf(n) !== i), [], 'одинаковых имён нет: ' + names.join(' | '));
     // ленты разделов внизу друг на друга не наезжают
-    const rs = await page.$$eval('.mg2-tabs > button', (xs) => xs.map((x) => { const r = x.getBoundingClientRect(); return [r.left, r.right]; }));
+    const rs = await page.$$eval('.mg2 .leaf-t', (xs) => xs.map((x) => { const r = x.getBoundingClientRect(); return [r.left, r.right]; }));
     assert.ok(rs.length >= 4, 'лент несколько: ' + rs.length);
     for (let i = 1; i < rs.length; i++) assert.ok(rs[i][0] >= rs[i - 1][1] - 0.5, `лента ${i} наехала на прошлую`);
     assert.deepEqual(errors, []);

@@ -25,15 +25,7 @@
 .mk-step-n { display: none; font: 500 12px/1.1 var(--f-text); text-align: center; }
 .make .mk-step:disabled { opacity: .45; }
 
-.mk-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
-.mk-where { flex: 1; min-width: 0; text-align: center; font: 500 13px/1.2 var(--f-text); color: var(--c-ink-soft); letter-spacing: var(--ls-label); text-transform: var(--tt-label); }
-
-.mk-where-n { display: block; }
-
-.mk-q { margin: 4px 0 0; font: var(--w-title) 30px/1.05 var(--f-title); color: var(--c-ink); letter-spacing: var(--ls-title); }
-.mk-sub { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 4px; }
-.mk-sub-n { font: 500 16px/1.25 var(--f-text); color: var(--c-accent); }
-.mk-count { font: 500 14px/1.2 var(--f-text); color: var(--c-ink-soft); white-space: nowrap; }
+.mk-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0; }
 .mk-about { margin: 4px 0 0; font: 400 14px/1.35 var(--f-text); color: var(--c-ink-soft); }
 
 /* ── середина ── */
@@ -43,52 +35,11 @@
   display: flex; flex-direction: column;
 }
 .mk-opts { min-height: 0; flex: 1; display: flex; flex-direction: column; gap: 6px; }
-.mk-search {
-  flex: none; width: 100%;
-  appearance: none; border: var(--frame); border-radius: var(--r-card);
-  background: rgba(0, 0, 0, .25); color: var(--c-ink);
-  padding: 12px 12px; min-height: 44px; font: 400 16px/1.2 var(--f-text);
-}
-.mk-search:focus { outline: none; border-color: var(--c-accent); }
-.mk-list {
-  min-height: 0; flex: 1;
-  overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
-  display: flex; flex-direction: column;
-  padding: 0 0 8px;
-}
-/* варианты без описания: два столбца */
-.mk-list.is-compact { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; column-gap: 8px; }
-.mk-list.is-compact .mk-group { grid-column: 1 / -1; }
-.mk-group { font: var(--w-title) 16px/1.2 var(--f-title); color: var(--c-accent); padding: 10px 2px 5px; }
-.mk-opt + .mk-group { border-top: 1px solid var(--c-line); }
-
-/* вариант: строка общего листка, а не отдельная коробка (Алексей 2026-12-23: «у нас все компактно, размеренно, экономит»).
-   Между строками тонкая черта, описание целиком, «!» внутри строки у правого края */
-.mk-opt { position: relative; display: flex; align-items: stretch; min-width: 0; border-top: 1px solid var(--c-line); }
-.make .mk-pick {
-  appearance: none; flex: 1; min-width: 0; text-align: left; border: 0; border-radius: 0; background: none; box-shadow: none;
-  color: var(--c-ink); padding: 6px 4px 7px 30px; min-height: 44px;
-  display: flex; flex-direction: column; justify-content: center; gap: 1px;
-  position: relative; font: inherit;
-}
-.mk-mark {
-  position: absolute; left: 6px; top: 50%; width: 16px; height: 16px; box-sizing: border-box; margin-top: -8px;
-  border-radius: 50%; border: 1.5px solid var(--c-line-strong);
-}
-.make .mk-pick[role='checkbox'] .mk-mark { border-radius: 4px; }
-.mk-opt.is-on { background: linear-gradient(90deg, rgba(243, 217, 164, .14), rgba(243, 217, 164, .05)); }
-.mk-opt.is-on .mk-mark { background: var(--c-accent); border-color: var(--c-accent); box-shadow: inset 0 0 0 3px #2a1d10; }
-.mk-opt.is-off .mk-pick { opacity: .55; }
-.mk-opt-t { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; min-width: 0; }
-.mk-opt-n { font: 600 15px/1.2 var(--f-text); overflow-wrap: break-word; min-width: 0; }
-.mk-rec {
-  flex: none; font: 600 11px/1 var(--f-text); letter-spacing: var(--ls-label); text-transform: var(--tt-label);
-  color: var(--c-accent); border: var(--frame-strong); border-radius: 999px; padding: 2px 6px;
-}
-.mk-opt-s { font: 400 13px/1.28 var(--f-text); color: var(--c-ink-soft); }
-.make .mk-more { appearance: none; flex: none; width: 44px; min-height: 44px; display: grid; place-items: center; border: 0; background: none; }
-.mk-list.is-compact .mk-opt-n { font-size: 14px; }
-.mk-list.is-compact .mk-opt-s { font-size: 12.5px; }
+/* список плиток (picks.js) катается, слова о выбранном стоят под ним на месте; поиск всегда сверху */
+.mk-list { flex: 0 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding-bottom: 8px; }
+.mk-list::-webkit-scrollbar { display: none; }
+.mk-list .mk-opt.is-off { opacity: .5; }
+.mk-say { flex: none; padding: 9px 12px; border: 1px solid var(--k-line); border-radius: 12px; background: var(--k-glass); }
 
 /* ── характеристики ── */
 .mk-scores { display: flex; flex-direction: column; gap: 8px; min-height: 0; flex: 1; }
@@ -96,7 +47,6 @@
 .mk-abs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .mk-abs.is-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .mk-ab-v { min-width: 2ch; }
-.mk-ab-ctl { display: flex; align-items: center; gap: 10px; }
 
 .mk-rolls { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; }
 .mk-roll { display: flex; align-items: center; gap: 4px; }
@@ -131,12 +81,6 @@
 
 /* ── имя и портрет ── */
 .mk-name { display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
-.mk-input {
-  appearance: none; width: 100%; border: var(--frame-strong); border-radius: var(--r-card);
-  background: rgba(0, 0, 0, .25); color: var(--c-ink);
-  padding: 14px; font: var(--w-title) 26px/1.1 var(--f-title);
-}
-.mk-input:focus { outline: none; border-color: var(--c-accent); }
 .mk-portrait {
   align-self: center; width: 132px; height: 132px; border-radius: 50%;
   background: var(--mono-bg) center / cover no-repeat; border: var(--frame-strong);
@@ -160,21 +104,15 @@ html:root body .mk-btns > .go.go { width: 100%; min-width: 0; margin: 0; }
 html:root body .mk-top > .go { width: auto; margin: 0; padding-inline: 12px; font-size: 14px !important; }
 .make .mk-back:disabled { opacity: .35; }
 
-.mk-part { margin: 14px 0 4px; font: var(--w-title) 20px/1.15 var(--f-title); color: var(--c-accent); }
-
 /* ── низкие телефоны ── */
 @media (max-height: 700px) {
-  .mk-q { font-size: 26px; }
-  .mk-top { margin-top: 6px; }
+  .mk-top { margin: 6px 0; }
 }
 
 /* ── широкий экран: шаги с подписями ── */
 @media (min-width: 820px) {
   .mk-step-n { display: block; }
   .make .mk-step { min-height: 44px; }
-  .mk-q { font-size: 36px; }
   .mk-abs.is-steps { grid-template-columns: repeat(3, 1fr); }
 }
 
-/* поиск прячет строки атрибутом hidden: раскладка flex не должна его перебивать */
-.mk-list [hidden] { display: none !important; }

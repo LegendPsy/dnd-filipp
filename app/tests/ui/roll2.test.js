@@ -202,7 +202,7 @@ test('«Бросаю сам»: кубик ждёт в руке, числа до 
   // кубик в руке: итога нет ни в окне, ни в шторке под ним; бросок можно отменить
   await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY?.holding, null, { timeout: 8000 });
   assert.equal(await page.locator('.r2-res.is-shown').count(), 0, 'до броска числа нет');
-  assert.equal(await page.locator('.r2-layer .ft-roll-v').count(), 0, 'и в шаге под кубиком числа нет');
+  assert.equal(await page.locator('.r2-layer .tot-v').count(), 0, 'и в шаге под кубиком числа нет');
   assert.match(await page.locator('.r2-foot').innerText(), /Отменить бросок/);
   assert.match(await page.locator('.r2-hint').innerText(), /Смахните/);
   await throwDice(page);
@@ -483,20 +483,24 @@ test('«Настройки»: «Бросок кубика» виден, выбо
   await waitReady(page);
   await page.click('.hero-top .ft-gear');
   assert.equal(await page.locator('.set-roll').isVisible(), true);
-  assert.equal(await page.getAttribute('.set-roll-b[data-v="auto"]', 'aria-pressed'), 'true', 'пока не выбрано: «Сразу результат»');
-  for (const b of await page.locator('.set-roll-b').all()) {
+  assert.equal(await page.getAttribute('.set-roll .mode-sw-b[data-mode="auto"]', 'aria-checked'), 'true', 'пока не выбрано: «Сразу результат»');
+  // окно раскрывается с увеличением: меряем, когда оно встало (на медленной машине кнопка ловилась ещё маленькой)
+  await page.locator('.set-roll').evaluate(async (e) => {
+    for (let x = /** @type {Element|null} */ (e); x; x = x.parentElement) await Promise.all(x.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => 0)));
+  });
+  for (const b of await page.locator('.set-roll .mode-sw-b').all()) {
     const r = /** @type {{width: number, height: number}} */ (await b.boundingBox());
     assert.ok(r.height >= 44 && r.width >= 44, 'кнопка не меньше 44 точек');
     assert.equal(await b.evaluate((x) => x.scrollWidth > x.clientWidth + 1), false, 'подпись не обрезана');
   }
-  await page.locator('.set-roll-b', { hasText: 'Бросаю сам' }).click();
-  assert.equal(await page.getAttribute('.set-roll-b[data-v="self"]', 'aria-pressed'), 'true');
+  await page.locator('.set-roll .mode-sw-b', { hasText: 'Бросаю сам' }).click();
+  assert.equal(await page.getAttribute('.set-roll .mode-sw-b[data-mode="self"]', 'aria-checked'), 'true');
   assert.equal(await page.evaluate(() => localStorage.getItem('app-roll-way')), 'self');
   assert.match(await page.innerText('.set-roll .set-say'), /ждёт в руке/);
   await page.reload();
   await waitReady(page);
   await page.click('.hero-top .ft-gear');
-  assert.equal(await page.getAttribute('.set-roll-b[data-v="self"]', 'aria-pressed'), 'true', 'выбор пережил перезагрузку');
+  assert.equal(await page.getAttribute('.set-roll .mode-sw-b[data-mode="self"]', 'aria-checked'), 'true', 'выбор пережил перезагрузку');
   assert.deepEqual(errors, []);
   await ctx.close();
 });

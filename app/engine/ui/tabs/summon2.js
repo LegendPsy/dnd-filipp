@@ -47,6 +47,8 @@ import { footBtn, footRow, statesBtn } from '../foot.js';
 import { lineIcon } from '../icons.js';
 import { barPlate } from '../nums.js';
 import { settle } from '../picks.js';
+import { manySwitch } from '../modes.js';
+import { partHead } from '../heads.js';
 
 /** @typedef {{s: any, name: string}} Being */
 
@@ -320,7 +322,7 @@ function traitField(ctx, x, auto) {
   const mark = el('span', 'ft-cls-mark');
   mark.append(sign(x.s, 'ft-fan'));
   const head = el('div', 'ft-cls-h');
-  head.append(el('h2', 'ft-cls-t', 'Пассивные способности'));
+  head.append(partHead('Пассивные способности', { s: true }));
   f.append(mark, head);
   if (auto.length) {
     const g = markPlace(el('div', 'ft-grid sm2-acts'), 'sum.auto');
@@ -663,10 +665,7 @@ function doSheet(ctx, uid, key, note, react = false) {
         const near = nearTrait(ctx, s);
         let on = false;
         if (near) {
-          const b = btn('ft-chip sm2-near', () => { on = !on; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', String(on)); });
-          b.textContent = 'Рядом с целью есть союзник';
-          b.setAttribute('aria-pressed', 'false');
-          b.dataset.stay = '1';
+          const b = manySwitch([{ v: 'near', n: 'Рядом с целью есть союзник' }], (_, yes) => { on = yes; }, { label: 'Рядом с целью есть союзник', hide: true, key: 'near' });
           box.append(b, el('p', 'drawer-foot', `${near}: тогда бросок с преимуществом. Отметьте до броска.`));
         }
         // преимущество и помеху выбирают у кубика («Мастер сказал»); без окна применения — здесь

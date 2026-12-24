@@ -11,6 +11,9 @@ import { SAMPLES, sampleId } from './samples.js';
 import { classGlyph } from './class-signs.js';
 import { askFresh } from '../shell/fresh.js';
 import { goldLink, goldBtn, softBtn, closeBtn } from './buttons.js';
+import { partHead } from './heads.js';
+import { pickRow } from './rows.js';
+import { textField } from './fields.js';
 
 /** Ключ черновика создания на телефоне (общий с экраном создания). */
 export const DRAFT_KEY = 'app-create-draft';
@@ -186,21 +189,8 @@ function medal(face, cls, name) {
 function heroRow(o) {
   const row = document.createElement('div');
   row.className = 'home-row' + (o.test ? ' is-test' : '');
-  const a = link('home-hero', '', o.href);
+  const a = pickRow(o.name, o.line, null, { href: o.href, pic: medal(o.face, o.cls, o.name), cls: 'home-hero' });
   a.setAttribute('aria-label', [o.name, o.line].filter(Boolean).join(', '));
-  const txt = document.createElement('span');
-  txt.className = 'home-txt';
-  const n = document.createElement('span');
-  n.className = 'home-name';
-  n.textContent = o.name;
-  txt.append(n);
-  if (o.line) {
-    const sub = document.createElement('span');
-    sub.className = 'home-sub';
-    sub.textContent = o.line;
-    txt.append(sub);
-  }
-  a.append(medal(o.face, o.cls, o.name), txt);
   row.append(a);
   if (o.del) {
     const del = document.createElement('button');
@@ -226,12 +216,7 @@ function heroRow(o) {
 }
 
 /** Заголовок части шторки с тонкой золотой чертой. @param {string} text */
-function part(text) {
-  const h = document.createElement('h3');
-  h.className = 'home-part';
-  h.textContent = text;
-  return h;
-}
+const part = (text) => partHead(text);
 
 /**
  * Шторка «Готовые герои»: герои телефона, тестовые герои (сохранённая копия или кнопка «создать копию»), поле кода.
@@ -373,13 +358,10 @@ function openBox(code) {
   const label = document.createElement('label');
   label.className = 'home-open-l';
   label.textContent = 'Ссылка или код героя из «Настроек» на другом телефоне';
-  const input = document.createElement('input');
-  input.className = 'home-open-in';
-  input.type = 'text';
-  input.autocomplete = 'off';
+  // длинная подсказка обрезалась на телефоне 360 точек; что вставлять, сказано строкой выше
+  const input = textField({ hint: 'Вставьте сюда', cls: 'home-open-in' });
   input.spellcheck = false;
   input.setAttribute('autocapitalize', 'off');
-  input.placeholder = 'Вставьте сюда'; // длинная подсказка обрезалась на телефоне 360 точек; что вставлять, сказано строкой выше
   label.append(input);
   const hint = document.createElement('p');
   hint.className = 'home-open-hint';

@@ -386,7 +386,6 @@
 .sheet.make-diary .mk-card-ab { border-radius: 3px; background: rgba(255, 249, 232, .55); }
 .sheet.make-diary .mk-plain { border-radius: 3px; background: rgba(255, 249, 232, .5); }
 .sheet.make-diary .mk-portrait { background-color: #f3e3c2; box-shadow: 0 0 0 4px #8a6a3c, 0 0 0 5px rgba(40, 20, 5, .5); border: 0; color: #8b2a1e; }
-.sheet.make-diary .mk-part { font: 700 18px/1.15 var(--f-diary); color: #8b2a1e; }
 /* низ: «Назад» бумажный, «Дальше» сургучом */
 .sheet.make-diary .mk-todo { color: #8b2a1e; font: 500 13.5px/1.3 var(--f-diary); }
 .sheet.make-diary .mk-back, .sheet.make-diary .mk-next, .sheet.make-diary .mk-big { border-radius: 3px; font: 700 17px/1 var(--f-diary); }

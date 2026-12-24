@@ -80,7 +80,7 @@ test('два кинжала: стопка делится на две руки, �
   await page.tap('.drawer .go:has-text("Мимо")');
   await page.tap(`.drawer [data-twf="${rest}"]`);
   await page.tap('.drawer .ft-flow > .use-btn');
-  await page.waitForSelector('.drawer .ft-roll-v');
+  await page.waitForSelector('.drawer .tot-v');
   await page.screenshot({ path: join(OUT_DIR, 'two-weapon-second.png') });
   await close();
   // потрачены и действие, и бонусное действие

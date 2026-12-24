@@ -49,7 +49,7 @@ const st = (/** @type {import('playwright').Page} */ page) => page.evaluate(() =
 
 test('Парирование: отметил, записал урон, кость брошена и вычтена, хиты верные', async () => {
   const { ctx, page, errors } = await open(hero('fighter', 'battle-master', 3, { 3: { maneuvers: ['parry', 'riposte', 'trip-attack'], 'student-of-war': 'smiths-tools' } }));
-  const chip = page.locator('.drawer .ft-dodge[data-act="man-parry"]');
+  const chip = page.locator('.drawer [data-modes="dodge"] .mode-sw-b[data-act="man-parry"]');
   assert.equal(await chip.count(), 1);
   assert.match(await chip.innerText(), /Парирование: урон меньше на 1к8 \+ 3, тратит реакцию/);
   assert.match(await page.locator('.drawer .ft-dodge-if').innerText(), /рукопашная атака/);
@@ -73,9 +73,9 @@ test('Парирование: отметил, записал урон, кост�
 
 test('Медленное падение: без кубика, число вычтено, итог словами в окне', async () => {
   const { ctx, page, errors } = await open(hero('monk', 'way-of-the-open-hand', 5));
-  assert.equal(await page.locator('.drawer .ft-dodge').count(), 2, 'Отражение снарядов и Медленное падение');
+  assert.equal(await page.locator('.drawer [data-modes="dodge"] .mode-sw-b').count(), 2, 'Отражение снарядов и Медленное падение');
   await page.locator('.drawer .hp-pane input').first().fill('28');
-  await page.locator('.drawer .ft-dodge[data-act="slow-fall"]').click();
+  await page.locator('.drawer [data-modes="dodge"] .mode-sw-b[data-act="slow-fall"]').click();
   await page.locator('.drawer .hp-pane .go').click();
   await page.waitForTimeout(700);
   await page.screenshot({ path: join(OUT_DIR, 'less-3.png') });

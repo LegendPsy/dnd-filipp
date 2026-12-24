@@ -128,7 +128,7 @@ test('режим броска: нажатие включает, второе г�
   await adv.click();
   assert.equal(await adv.getAttribute('aria-pressed'), 'true');
   await page.locator('.side-r[data-skill="stealth"]').click();
-  assert.match(await page.locator('.side-out-d').innerText(), /\d+.*\d+/, 'бросок с преимуществом: два кубика');
+  assert.match(await page.locator('.side-out .tot-s').innerText(), /\d+.*\d+/, 'бросок с преимуществом: два кубика');
   assert.equal(await page.locator('.s2-top .mode-sw-b.is-on').count(), 0, 'режим действует на один бросок и гаснет сам');
   await adv.click();
   await adv.click();
@@ -143,7 +143,7 @@ test('итог броска внизу: режим и плитки открыт�
   for (const ph of PHONES) {
     const { ctx, page } = await openSide(browser, ph);
     await page.locator('.side-r.is-save[data-k="roll.save-dex-"]').click();
-    assert.equal(await page.locator('.side-out-n').innerText(), 'Спасбросок: Ловкость');
+    assert.equal(await page.locator('.side-out .tot-m').innerText(), 'Спасбросок: Ловкость');
     const hid = await page.evaluate(() => {
       const f = /** @type {Element} */ (document.querySelector('.side-float')).getBoundingClientRect();
       return [...document.querySelectorAll('.side2 :is(.side-r, .mode-sw-b)')].filter((b) => b.getBoundingClientRect().bottom > f.top + 0.5).map((b) => b.textContent);
@@ -189,7 +189,7 @@ test('усиление: «Усиления» докатывают, плитка 
   await page.locator('.s2-boosts').click();
   await page.waitForTimeout(600);
   await page.locator('.side-r[data-skill="stealth"]').click();
-  assert.match(await page.locator('.side-out-d').innerText(), /не в счёт/, 'бросили два к20');
+  assert.match(await page.locator('.side-out .tot-s').innerText(), /не в счёт/, 'бросили два к20');
   assert.equal(await page.locator('.s2-top .mode-sw-b.is-on').count(), 0);
   assert.equal(await page.locator('.side-r[data-adv="1"]').count(), 0);
   assert.equal(await left(), 'осталось 0 из 1');
@@ -200,11 +200,11 @@ test('усиление: «Усиления» докатывают, плитка 
 test('«Что это?»: разделы и знаки словами, строка открывает характеристику, оттуда можно бросить', async () => {
   const { ctx, page, errors } = await openSide(browser, PHONES[1]);
   await page.locator('.s2-help').click();
-  assert.equal(await page.locator('.s2-row').count(), 7, 'инициатива и шесть характеристик');
-  await page.locator('.s2-row', { hasText: 'Ловкость' }).last().click();
+  assert.equal(await page.locator('.pk-row').count(), 7, 'инициатива и шесть характеристик');
+  await page.locator('.pk-row', { hasText: 'Ловкость' }).last().click();
   await page.waitForTimeout(400);
   await page.getByRole('button', { name: /Бросить: Скрытность/ }).click();
-  assert.equal(await page.locator('.side-out-n').innerText(), 'Скрытность');
+  assert.equal(await page.locator('.side-out .tot-m').innerText(), 'Скрытность');
   assert.deepEqual(errors, []);
   await ctx.close();
 });
@@ -219,7 +219,7 @@ for (const side of ['kinds', 'blocks']) test(`облик зверя (${side}): �
     await beShape(page, 'black-bear', { find: 'медведь' });
     await page.waitForTimeout(500);
     await swipeOpen(page);
-    assert.equal((await page.locator('.s2-h-note').innerText()).replace(/\u00a0/g, ' '), 'в облике «Чёрный медведь»');
+    assert.equal((await page.locator('.part-h-t').innerText()).replace(/\u00a0/g, ' '), 'в облике «Чёрный медведь»');
     assert.equal(await str.getAttribute('data-score'), '15');
     assert.notEqual(before, '15');
     const r = await rolls(page);
@@ -236,13 +236,13 @@ test('порядок бросков выбирается в «Настройка
   await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
   await waitReady(page);
   await page.click('.hero-top .ft-gear');
-  assert.equal(await page.getAttribute('.set-side-b[data-v="kinds"]', 'aria-pressed'), 'true');
-  for (const b of await page.locator('.set-side-b').all()) {
+  assert.equal(await page.getAttribute('.set-side .mode-sw-b[data-mode="kinds"]', 'aria-checked'), 'true');
+  for (const b of await page.locator('.set-side .mode-sw-b').all()) {
     const r = /** @type {{height: number}} */ (await b.boundingBox());
     assert.ok(r.height >= 44);
     assert.equal(await b.evaluate((x) => x.scrollWidth > x.clientWidth + 1), false, 'подпись не обрезана');
   }
-  await page.locator('.set-side-b', { hasText: 'Блоками' }).click();
+  await page.locator('.set-side .mode-sw-b', { hasText: 'Блоками' }).click();
   await page.click('.drawer-close');
   await page.waitForTimeout(400);
   await swipeOpen(page);

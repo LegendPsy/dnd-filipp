@@ -123,7 +123,7 @@ test('окно броска: спасбросок концентрации по�
   await page.goto(server.appUrl + 'stand/sheet/?tab=fight&roll=self');
   await waitReady(page);
   await page.locator('.vit-hp').click();
-  await page.fill('.drawer .ft-input-n', '4');
+  await page.fill('.drawer .fld-num', '4');
   await page.locator('.drawer .go', { hasText: 'Записать урон' }).click();
   await page.locator('.r2-layer.is-open').waitFor();
   const zone = page.locator('.r2-zone');

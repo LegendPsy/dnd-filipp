@@ -337,22 +337,16 @@
 /* ── Главная (engine/ui/home.js): страница дневника на столе, записи героев с медальоном, «Создать героя» сургучом ── */
 .home-title { margin: 0; padding: 8px 40px 10px; font: 700 clamp(22px, 6.6vw, 28px)/1.1 var(--f-home, Georgia), Georgia, serif; text-align: center; }
 /* крестик удаления отодвинут от имени (2026-12-18): случайно не нажать вместо героя */
-.home-row { display: flex; gap: 18px; align-items: center; }
+.home-row { display: flex; gap: 10px; align-items: center; }
 .home-del { flex: none; min-width: 44px; min-height: 44px; padding: 0 8px; border-radius: 999px; border: 1px solid rgba(255, 236, 200, .22); background: none; color: var(--c-ink-soft); font: 600 13px/1 var(--f-home, Georgia), Georgia, serif; }
 .home-row.is-armed .home-del { padding: 0 12px; border-color: var(--c-warn, #e08a6e); color: var(--c-warn, #e08a6e); }
-/* герой в списке: портрет медальоном, имя, «уровень · класс» */
-.home-hero { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 8px 14px 8px 8px; }
-.home-pic { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; overflow: hidden; background: rgba(255, 236, 200, .10); box-shadow: 0 0 0 1px rgba(255, 236, 200, .3); font: 700 19px/1 var(--f-home, Georgia), Georgia, serif; color: var(--c-ink-soft); }
+.home-pic { display: grid; place-items: center; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 40% 35%, #3a3242, #211d28); box-shadow: 0 0 0 1px rgba(243, 217, 164, .55); font: 700 17px/1 var(--f-home, Georgia), Georgia, serif; color: var(--c-light, #f3d9a4); }
 .home-pic img { width: 100%; height: 100%; object-fit: cover; }
-.home-txt { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.home-name { overflow-wrap: anywhere; }
-.home-sub { font: 500 14px/1.2 var(--f-home, 'Alegreya Sans'), var(--f-text), sans-serif; color: var(--c-ink-soft); }
 /* «Открыть героя по ссылке или коду» (перенос с другого телефона) */
 .home-open { width: 100%; }
 .home-open-form { display: flex; flex-direction: column; gap: 6px; }
 .home-open-form[hidden], .home-open-go[hidden] { display: none; }
 .home-open-l { display: flex; flex-direction: column; gap: 6px; font: 500 14px/1.3 var(--f-home, 'Alegreya Sans'), var(--f-text), sans-serif; color: var(--c-ink-soft); }
-.home-open-in { width: 100%; min-height: 48px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(255, 236, 200, .3); background: rgba(255, 236, 200, .06); color: var(--c-ink); font: 500 16px/1.2 ui-monospace, Menlo, Consolas, monospace; }
 .home-open-hint { margin: 0; font: 500 14px/1.35 var(--f-home, 'Alegreya Sans'), var(--f-text), sans-serif; color: var(--c-warn, #e8b08a); }
 .home-open-hint:empty { display: none; }
 /* «Готовые герои» шторкой снизу (вариант А, Алексей 2026-12-19): кнопка на главной, «Мои герои», «Тестовые», поле кода */
@@ -381,50 +375,19 @@ html:root body .home-open-ok { margin-top: 8px; }
 .home-shelf-grab { grid-column: 1 / -1; justify-self: center; width: 44px; height: 5px; border-radius: 3px; background: rgba(239, 231, 216, .25); }
 .home-shelf-t { margin: 0; font: 700 22px/1.15 Georgia, 'Noto Serif', serif; color: var(--c-ink); }
 .home-shelf-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding: 0 16px calc(20px + var(--safe-b, 0px)); display: flex; flex-direction: column; gap: 8px; }
-.home-part { display: flex; align-items: center; gap: 10px; margin: 12px 2px 2px; color: var(--c-ink-soft); font: 700 12px/1.2 var(--f-text); letter-spacing: .08em; text-transform: uppercase; }
-.home-part::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(243, 217, 164, .35), transparent); }
 .home-shelf-empty { margin: 0 2px 4px; color: var(--c-ink-soft); font: 500 14px/1.35 var(--f-text); }
-.home-shelf .home-row { gap: 10px; padding: 0 8px 0 0; border-radius: 16px; border: 1px solid rgba(239, 231, 216, .12); background: rgba(255, 236, 200, .04); }
-.home-shelf .home-row.is-test { border-style: dashed; border-color: rgba(243, 217, 164, .28); }
-.home-shelf .home-row.is-armed { border-color: var(--c-warn, #e08a6e); border-style: solid; }
-.home-shelf .home-hero { border: 0; background: none; padding: 8px 6px 8px 8px; }
-.home-shelf .home-pic { width: 48px; height: 48px; background: radial-gradient(circle at 40% 35%, #3a3242, #211d28); box-shadow: 0 0 0 1.5px rgba(243, 217, 164, .55), inset 0 0 10px rgba(0, 0, 0, .5); color: var(--c-light, #f3d9a4); }
+html:root body .home-row.is-armed > .home-hero { border-color: var(--c-warn, #e08a6e); }
 .home-pic.is-sign svg { width: 58%; height: 58%; }
 .home-shelf .home-open { margin-top: 10px; }
 @media (prefers-reduced-motion: reduce) { .home-shelf-box, .home-shelf-dim { transition: none; } }
 .home-del::before { content: '×'; font: 400 24px/1 Georgia, serif; }
 .home-row.is-armed .home-del::before { content: none; }
-/* ── Создание героя (engine/ui/create/make.js): та же страница дневника, вопросы тушью, выбор сургучом.
-   make.css грузится после этого файла, поэтому правила здесь с приставкой .sheet.make-diary (сильнее). ── */
-/* шаги: номера тушью, пройденные залиты, нынешний — сургучная печать */
-/* варианты: листки бумаги; выбранный обведён красными чернилами, отметка — капля сургуча */
-/* раса и класс: квадратная иконка тушью слева, отметка выбора справа */
-.mk-ic { position: absolute; left: 6px; top: 50%; width: 50px; height: 50px; margin-top: -25px; }
-/* поиск, имя, характеристики — на бумаге */
-/* низ: «Назад» бумажный, «Дальше» сургучом */
-.mk-ic.rc-dwarf { border-radius: 50%; }
-.mk-ic.rc-elf { border-radius: 50%; }
-.mk-ic.rc-halfling { border-radius: 50%; }
-.mk-ic.rc-human { border-radius: 50%; }
-.mk-ic.rc-human-variant { border-radius: 50%; }
-.mk-ic.rc-human-mark-finding { border-radius: 50%; }
-.mk-ic.rc-human-mark-handling { border-radius: 50%; }
-.mk-ic.rc-human-mark-making { border-radius: 50%; }
-.mk-ic.rc-human-mark-passage { border-radius: 50%; }
-.mk-ic.rc-human-mark-sentinel { border-radius: 50%; }
-.mk-ic.rc-dragonborn { border-radius: 50%; }
-.mk-ic.rc-gnome { border-radius: 50%; }
-.mk-ic.rc-half-orc { border-radius: 50%; }
-.mk-ic.rc-half-orc-mark-finding { border-radius: 50%; }
-.mk-ic.rc-tiefling { border-radius: 50%; }
-/* узкие телефоны: шаги и вопрос помещаются в одну строку */
 /* ── левая шторка «Все броски»: лист бумаги, правый край — кожаный корешок дневника, по углам бронза.
    В облике зверя — тёмная шторка облика со следами когтей, чтобы было видно, что броски звериные. ── */
 .sheet .side { --f-text: var(--f-win-text); --f-num: var(--f-win-num); }
 .sheet .side::before { content: ''; position: absolute; width: 46px; height: 56px; pointer-events: none; }
 .sheet .side::before { top: calc(var(--safe-t) + 2px); right: 24px; }
 .sheet .side-spine { width: 6px; }
-
 
 .rp-notes-t.is-empty { font-style: italic; opacity: .75; }
 /* перечни (языки, владения…): каждое значение отдельно, не сплошной строкой через запятую (Алексей 2026-12-13) */
@@ -441,7 +404,6 @@ html:root body .home-open-ok { margin-top: 8px; }
 .rp-two { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; flex: none; }
 
 .rp-notes-t { flex: 1; min-height: 0; overflow: hidden; white-space: pre-wrap; font: 400 12.5px/1.3 var(--f-text); color: var(--c-ink); }
-.rp-notes-ta { width: 100%; min-height: 40vh; }
 /* «Бой» и «Призванные»: монеты хода и строка раунда под общей шапкой героя */
 .fight .ft-coinrow { flex: none; display: flex; flex-direction: column; gap: 2px; }
 .fight .ft-coinrow .ft-coins { width: min(100%, 300px); margin: 0 auto; }
@@ -538,8 +500,7 @@ html:root body .home-open-ok { margin-top: 8px; }
 
 .ft-cls { position: relative; flex: none; display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 4px var(--fpr) 6px var(--fpl); border: 1px solid var(--c-line); border-radius: 14px; background: color-mix(in srgb, var(--c-ink) 3%, transparent); }
 .ft-cls-h { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 8px; min-height: 22px; padding: 0 4px 0 25px; }
-.ft-cls.is-tight .ft-cls-t { display: none; }
-.ft-cls-t { margin: 0; min-width: 0; font: var(--w-title) clamp(14px, 4vw, 16px)/1.15 var(--f-title); letter-spacing: var(--ls-title); color: var(--c-ink); }
+.ft-cls.is-tight .ft-cls-h > .part-h { display: none; }
 .ft-cls-res { display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap; justify-content: flex-end; margin-left: auto; }
 .sheet .ft-cls-pool { appearance: none; border: 0; background: none; box-shadow: none; padding: 2px 0; min-height: 0; display: inline-flex; }
 .ft-pips { display: inline-flex; align-items: center; gap: 2px; flex: none; }
@@ -630,8 +591,6 @@ html:root body .home-open-ok { margin-top: 8px; }
 .ft-new .ft-top3 .ft-now.is-conc .ft-now-v { font-size: 12.5px; line-height: 1.08; }
 .ft-new .ft-top3 .ft-now-v { white-space: normal; text-overflow: clip; }
 .ft-new .ft-fields .ft-card.is-break .ft-card-nm { overflow-wrap: anywhere; }
-/* «Имя и портрет» (Настройки): поле имени, портрет слева, кнопки справа */
-.we-input { width: 100%; min-height: 48px; font: 500 17px/1.2 var(--f-text); }
 .we-row { display: flex; gap: 14px; align-items: center; margin-top: 10px; }
 .we-pic { width: 96px; height: 96px; flex: none; margin: 0; border: var(--frame-strong); border-radius: 6px; overflow: hidden; }
 .we-pic .ch-mono { margin: 0; font-size: 44px; }
@@ -704,12 +663,6 @@ html:root body .home-open-ok { margin-top: 8px; }
 .rp-del { background: none !important; border: var(--frame-strong) !important; color: var(--c-ink) !important; }
 .rp-del.is-ask { background: var(--c-warn) !important; color: var(--go-ink) !important; border-color: transparent !important; }
 .rp-form .tk-field { display: flex; flex-direction: column; gap: 4px; }
-.rp-in { min-height: 44px; }
-.rp-cat-chips { display: flex; flex-wrap: wrap; gap: 4px; }
-.rp-cat-chips .ft-chip { min-height: 44px; }
-.rp-cat-chips .ft-chip.is-on { border-color: var(--c-accent); color: var(--c-accent); }
-.rp-form .rp-notes-ta { min-height: 28vh; }
-
 
 /* Обход 2026-12-19 (708 тестовых героев на 360 точках): нажимаемое не меньше 44 у любого героя, не только у героя стенда */
 .sheet .side-act { min-height: 44px; }

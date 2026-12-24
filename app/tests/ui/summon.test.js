@@ -6,9 +6,9 @@
 //  — «Отозвать существо» убирает его лист; ушёл последний призванный — вкладка «Призванные» убирается, открыт «Бой».
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { join } from 'node:path';
+
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady, OUT_DIR } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
@@ -56,14 +56,14 @@ test('призванные: атака, урон, состояние, прика
   for (let tries = 0; ; tries++) {
     await page.locator('.sm2-acts .ft-card').first().tap();
     await page.locator('.drawer .ft-flow .go').first().tap();
-    const hit = Number(await page.locator('.drawer .ft-roll-v').first().textContent());
+    const hit = Number(await page.locator('.drawer .tot-v').first().textContent());
     assert.ok(hit >= 1 && hit <= 30, `бросок атаки ${hit}`);
     if (!(await page.isVisible('.drawer .ft-note:has-text("1 на кубике")')) || tries > 8) break;
     await closeDrawer();
   }
   if (await page.isVisible('.drawer .go:has-text("Попал")')) await page.tap('.drawer .go:has-text("Попал")');
   else await page.tap('.drawer .go:has-text("Бросить урон крита")');
-  const dmg = Number(await page.locator('.drawer .ft-roll-v').first().textContent());
+  const dmg = Number(await page.locator('.drawer .tot-v').first().textContent());
   assert.ok(dmg >= 4, `урон 1к8 + 4 + 2, выпало ${dmg}`);
   await closeDrawer();
 

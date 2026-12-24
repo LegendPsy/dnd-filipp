@@ -450,7 +450,7 @@ test('призванное существо: атака в том же окне 
   assert.match(await page.locator('.r2-layer .ft-card').first().innerText(), /Растерзание/);
   assert.equal(await page.locator('.r2-track .st-node.is-now').innerText(), 'Попадание');
   assert.deepEqual(await foot(page), ['Попал', 'Мимо']);
-  assert.equal(await page.locator('.r2-layer .ft-roll-v').count(), 0, 'второго числа в панели нет: оно под кубиком');
+  assert.equal(await page.locator('.r2-layer .tot-v').count(), 0, 'второго числа в панели нет: оно под кубиком');
   await fits(page, 'существо, попадание');
   n = await lands(page);
   await page.locator('.r2-foot .r2-step', { hasText: 'Попал' }).click();

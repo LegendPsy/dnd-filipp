@@ -171,7 +171,7 @@ test('лист: число сначала объясняет, «Партия» �
   // Отдых: сверху две плитки, под ними только выбранный вид с одной кнопкой; высота окна при выборе не меняется
   await page.tap('.foot-rest');
   await page.waitForSelector('.drawer-layer.is-open');
-  assert.deepEqual(await page.$$eval('.rest-kind', (els) => els.map((e) => [e.querySelector('.rest-h')?.textContent, e.querySelector('.go')?.textContent])),
+  assert.deepEqual(await page.$$eval('.rest-kind', (els) => els.map((e) => [e.querySelector('.part-h')?.textContent, e.querySelector('.go')?.textContent])),
     [['Короткий отдых', 'Отдохнуть час'], ['Долгий отдых', 'Отдохнуть ночь']]);
   await page.waitForTimeout(400);
   const rest = () => page.evaluate(() => ({

@@ -27,7 +27,7 @@ import { el, btn, useBtn, say, sayMarked, modeRow, rerollOffer, soft, warnNote, 
 import { castFlow, castWords, spellCost, spendMarkOf } from './charges.js';
 import { formNow, creatureChooser, creatureSheet, enterSheet, leaveSheet, multiCap } from '../form.js';
 import { compAsk, numAsk, isLongNum } from '../asks.js';
-import { modeSwitch } from '../modes.js';
+import { modeSwitch, manySwitch, modeShow } from '../modes.js';
 import { dressFacts } from '../cards.js';
 import { tipRow } from '../tips.js';
 import { nowSheet } from '../now.js';
@@ -37,7 +37,7 @@ import { descOf, actRef, nameNode, onName, srcLinks, srcRef, hasDesc, originBox,
 import { acSheet } from './ac.js';
 import { icon, lineIcon } from '../icons.js';
 import { resKind, resLook, costPips, resPipsEl, leftOf, backWords, timesWords } from '../res.js';
-import { dmgMark, concSign } from '../marks.js';
+import { concSign, dmgPart } from '../marks.js';
 import { castWays } from '../../core/gather.js';
 import { longCast, ritualMins } from '../../core/ritual.js';
 import { inspReroll } from '../../core/derive.js';
@@ -51,7 +51,9 @@ import { shortStock } from '../../../texts/ru/short-names.js';
 import { fightPlaces, fightAttacks, fightMore, fightSpell, actWays, attackCost, heldWeapon, grantOk } from '../../core/places.js';
 import { fillPlace, needRows, fitPlaces, hintAlts, fitHints, wholeWords } from '../place.js';
 import { COST_WORDS, RITUAL_WAIT, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, actN, actHint, tile, tileOf, tileEl, isAuto, autoMark, marksOf, raceSign, actTile, signTile, freeTile } from '../tile.js';
-import { rollRow } from '../nums.js';
+import { rollRow, totalLine } from '../nums.js';
+import { partHead } from '../heads.js';
+import { findBox, textField } from '../fields.js';
 export { COST_WORDS, dmgWord, costOpen, costSign, spellLack, spellGist, isAuto, autoMark } from '../tile.js';
 
 /** «1d8 + 2» → «1к8 + 2». @param {string} d */
@@ -613,7 +615,7 @@ function clsBlock(ctx, l, pools) {
   field.dataset.place = l.id;
   const head = el('div', 'ft-cls-h');
   // «Жрец и полуэльф» новичку непонятно (шаг 2 доделки): что это за блок — словами; чьи умения — знак в углу и шторка
-  head.append(el('h2', 'ft-cls-t', 'Умения класса и расы'));
+  head.append(partHead('Умения класса и расы', { s: true }));
   const grid = el('div', 'ft-grid ft-cls-grid');
   // у блока класса не монета (монета переворачивается от хода), а знак класса в углу — один, скруглённый квадрат
   // той же матовой выделки, что монеты хода (Алексей 2026-12-15; раньше было два знака веером — класс и раса).
@@ -1085,8 +1087,8 @@ function foeSheet(ctx, id, note, fresh) {
       }
       const name = el('label', 'ft-name');
       name.append(el('span', 'tk-field-n', 'Имя цели'));
-      const inp = /** @type {HTMLInputElement} */ (el('input', 'ft-input'));
-      inp.value = f.n; inp.maxLength = 40; inp.enterKeyHint = 'done';
+      const inp = textField({ value: f.n, max: 40 });
+      inp.enterKeyHint = 'done';
       const save = softBtn('Назвать', () => {
         const v = inp.value.trim();
         if (!v || v === f.n) return;
@@ -1488,9 +1490,7 @@ export function othersSheet(ctx, back) {
     title: 'На меня наложили', sub: 'эффект от другого',
     body: (/** @type {HTMLElement} */ box) => {
       const wrap = el('div', 'ft-acts ft-onme-t');
-      const find = /** @type {HTMLInputElement} */ (el('input', 'ft-input ft-find'));
-      find.placeholder = `Найти среди ${total}: название или класс`;
-      find.setAttribute('aria-label', 'Найти, что на вас наложили');
+      const { el: findEl, inp: find } = findBox(`Найти среди ${total}: название или класс`, () => draw(), { label: 'Найти, что на вас наложили', cls: 'ft-find', boxCls: 'ft-onme-q' });
       const area = el('div', 'ft-onme-area');
       /** @param {any} r @param {string} k группа @param {boolean} short */
       const tile = (r, k, short) => {
@@ -1523,8 +1523,7 @@ export function othersSheet(ctx, back) {
         const sec = el('div', 'ft-bgroup');
         sec.dataset.group = g.k;
         if (ids.length === 1) sec.classList.add('is-one');
-        const h = el('div', 'ft-bgroup-h');
-        h.append(el('span', '', g.n));
+        const h = partHead(g.n, { s: true });
         const tiles = el('div', 'ft-btiles');
         for (const id of ids) { const r = onMeRec(ctx, id); if (r) tiles.append(tile(r, g.k, short)); }
         sec.append(h, tiles);
@@ -1564,8 +1563,7 @@ export function othersSheet(ctx, back) {
           settle(grid);
         }
       };
-      find.addEventListener('input', draw);
-      wrap.append(find, area);
+      wrap.append(findEl, area);
       box.append(wrap);
       draw();
     },
@@ -1603,9 +1601,7 @@ function onMeDetail(ctx, r, back) {
       if (onMeActive(ctx, r.id)) wrap.append(el('p', 'ft-note', 'Уже действует. Наложили снова — новое заменит прежнее.'));
       const byLab = el('label', 'ft-num ft-text');
       byLab.append(el('span', 'tk-field-n', 'Кто наложил (по желанию)'));
-      const by = /** @type {HTMLInputElement} */ (el('input', 'ft-input'));
-      by.maxLength = 40;
-      by.placeholder = 'Жрец, паладин…';
+      const by = textField({ max: 40, hint: 'Жрец, паладин…' });
       byLab.append(by);
       const out = el('p', 'ft-note');
       /** @param {any} cmd */
@@ -1724,8 +1720,7 @@ function fixHeight(box, stack) {
 export function numField(label) {
   const lab = el('label', 'ft-num');
   lab.append(el('span', 'tk-field-n', label));
-  const inp = /** @type {HTMLInputElement} */ (el('input', 'ft-input ft-input-n'));
-  inp.type = 'number'; inp.inputMode = 'numeric'; inp.min = '0'; inp.max = '999'; inp.enterKeyHint = 'done';
+  const inp = textField({ num: { max: 999 } });
   lab.append(inp);
   return { lab, inp };
 }
@@ -1814,28 +1809,15 @@ function hurtPart(ctx, box, done) {
   const cuts = el('div', 'ft-cuts');
   box.append(cuts);
   box.append(el('h3', 'ft-h3', 'Вид урона'));
-  const types = el('div', 'ft-types');
   /** @type {string|undefined} */
   let type;
   // защита героя к выбранному виду: заранее видно, что лист учтёт (идея 5 из сравнения с Foundry)
   const defNote = el('p', 'drawer-text ft-def');
   const showDef = () => defenseInto(ctx, defNote, type ? defenseWords(ctx.sheet, type, 'before') : 'Вид урона важен для сопротивлений: не помните — не выбирайте.');
-  for (const [k, n] of Object.entries(DAMAGE)) {
-    const b = btn('ft-chip', () => {
-      type = type === k ? undefined : k;
-      for (const x of types.children) x.classList.toggle('is-on', /** @type {HTMLElement} */ (x).dataset.t === type);
-      showDef();
-    });
-    b.dataset.t = k;
-    b.dataset.dmg = k;
-    // у героя есть защита к этому виду — тонкая пометка на кнопке
-    const def = ['imm', 'res', 'vuln'].find((x) => ctx.sheet.defense?.[x]?.includes(k));
-    if (def) b.dataset.def = def;
-    b.textContent = n;
-    dmgMark(b, k);
-    types.append(b);
-  }
-  box.append(types);
+  // у героя есть защита к этому виду — тонкая пометка у слова
+  const defOf = (/** @type {string} */ k) => ['imm', 'res', 'vuln'].find((x) => ctx.sheet.defense?.[x]?.includes(k));
+  box.append(modeSwitch(Object.entries(DAMAGE).map(([k, n]) => { const p = dmgPart(k, n), def = defOf(k); return def ? { ...p, data: { ...p.data, def } } : p; }), type, (k) => { type = k; showDef(); },
+    { label: 'Вид урона', hide: true, off: true, key: 'dmg', cols: 3 }));
   showDef();
   box.append(defNote);
   /** @type {'ok'|'fail'|undefined} */
@@ -1844,49 +1826,44 @@ function hurtPart(ctx, box, done) {
   let dodge;
   /** @type {Set<string>} что ещё уменьшит урон и реакцию не тратит (кости «Бастиона закона») */
   const also = new Set();
-  /** @type {HTMLElement[]} */
-  const dexChips = [];
-  /** @type {HTMLElement[]} */
-  const dodgeChips = [];
+  /** @type {HTMLElement | null} */
+  let dexSw = null;
+  /** @type {HTMLElement | null} */
+  let dodgeSw = null;
   const mark = () => {
-    for (const x of dexChips) x.classList.toggle('is-on', x.dataset.dex === dex);
-    for (const x of dodgeChips) x.classList.toggle('is-on', x.dataset.act === dodge || also.has(x.dataset.act || ''));
+    if (dexSw) modeShow(dexSw, dex);
+    if (dodgeSw) modeShow(dodgeSw, [...(dodge ? [dodge] : []), ...also]);
   };
   if (halfSave) {
     // Увёртливость, Мастер щитов: вопрос про спасбросок только тому, у кого урон был от эффекта «на половину при успехе» (шаг 6 доделки):
     // одна строка-переключатель, а «Удался / Провален» открываются по нажатию
-    const ask = btn('ft-chip ft-half', () => {
-      const open = row.hidden;
-      row.hidden = !open;
-      ask.classList.toggle('is-on', open);
-      ask.setAttribute('aria-expanded', String(open));
-      if (!open) { dex = undefined; mark(); }
-    });
-    ask.textContent = 'Урон от эффекта со спасброском Ловкости «на половину»';
-    ask.setAttribute('aria-expanded', 'false');
-    const row = el('div', 'ft-types');
+    const row = el('div', 'ft-half-b');
     row.hidden = true;
-    for (const [k, n] of [['ok', 'Спасбросок удался'], ['fail', 'Спасбросок провален']]) {
-      const b = btn('ft-chip', () => { dex = dex === k ? undefined : /** @type {any} */ (k); if (dex) dodge = undefined; mark(); });
-      b.dataset.dex = k;
-      b.textContent = n;
-      dexChips.push(b);
-      row.append(b);
-    }
+    const ask = manySwitch([{ v: 'half', n: 'Урон от эффекта со спасброском Ловкости «на половину»' }], (_, open) => {
+      row.hidden = !open;
+      if (!open) { dex = undefined; mark(); }
+    }, { label: 'Урон от эффекта со спасброском', hide: true, key: 'half' });
+    dexSw = modeSwitch([{ v: 'ok', n: 'Спасбросок удался' }, { v: 'fail', n: 'Спасбросок провален' }], dex, (k) => { dex = k; if (dex) dodge = undefined; mark(); }, { label: 'Спасбросок Ловкости', hide: true, off: true, key: 'dex' });
+    row.append(dexSw);
     box.append(ask, row);
     const hint = el('p', 'drawer-text');
     hint.textContent = 'Впишите полный урон, который назвал мастер: Увёртливость сама оставит половину или ноль.';
     row.append(hint);
   }
-  for (const a of dodgeActs) {
-    const free = rawOf(a.id)?.cost === 'free';
-    const chip = btn('ft-chip ft-dodge', () => { if (free) { if (!also.delete(a.id)) also.add(a.id); mark(); return; } dodge = dodge === a.id ? undefined : a.id; if (dodge && onlyFromAttack(rawOf(a.id))) dex = undefined; mark(); });
-    chip.dataset.act = a.id;
-    const o = lessNow.get(a.id);
-    chip.textContent = `${rawOf(a.id)?.n || a.src?.n || a.n}: ${halfWords(rawOf(a.id), o?.roll)}${free ? '' : ', тратит реакцию'}`;
-    dodgeChips.push(chip);
-    cuts.append(chip);
-    if (o?.ask?.length) cuts.append(el('p', 'drawer-text ft-def ft-dodge-if', `Если ${o.ask.join('; ')}.`));
+  if (dodgeActs.length) {
+    const freeOf = (/** @type {string} */ id) => rawOf(id)?.cost === 'free';
+    dodgeSw = manySwitch(dodgeActs.map((/** @type {any} */ a) => ({ v: a.id, n: `${rawOf(a.id)?.n || a.src?.n || a.n}: ${halfWords(rawOf(a.id), lessNow.get(a.id)?.roll)}${freeOf(a.id) ? '' : ', тратит реакцию'}`, data: { act: a.id } })), (id, yes) => {
+      if (freeOf(id)) { if (yes) also.add(id); else also.delete(id); } else {
+        dodge = yes ? id : undefined;
+        if (dodge && onlyFromAttack(rawOf(id))) dex = undefined;
+      }
+      mark();
+    }, { label: 'Чем уменьшить урон', hide: true, key: 'dodge', cols: 1 });
+    cuts.append(dodgeSw);
+    for (const a of dodgeActs) {
+      const o = lessNow.get(a.id);
+      if (o?.ask?.length) cuts.append(el('p', 'drawer-text ft-def ft-dodge-if', `${dodgeActs.length > 1 ? `${rawOf(a.id)?.n || a.n}: если` : 'Если'} ${o.ask.join('; ')}.`));
+    }
   }
   const out = el('p', 'ft-note');
   const by = () => {
@@ -2796,9 +2773,7 @@ function hitResult(ctx, flow, a, base, roll, afterMiss) {
   useMark(flow, true, 0);
   // в окне применения число и слова о нём стоят на стекле у кубика: здесь их не повторяем
   const win = inWin(flow);
-  const res = el('div', 'ft-roll');
-  res.append(rollAt(el('b', 'ft-roll-v', `${roll?.total ?? '?'}`), roll?.id), roll ? explainTap(ctx, el('span', '', `к20: ${d20Text(roll)} ${signed(roll.mod)}`), roll) : el('span', '', ''));
-  if (!win) flow.append(res);
+  if (!win) flow.append(rollOut(roll?.total ?? '?', roll?.id, roll ? explainTap(ctx, el('small', 'tot-s', `к20: ${d20Text(roll)} ${signed(roll.mod)}`), roll) : ''));
   if (roll?.crit) {
     flow.append(el('p', 'ft-note', win ? 'Кости урона бросаются дважды.' : '20 на кубике: критическое попадание. Кости урона бросаются дважды.'));
     const c = deedBtn('Бросить урон крита', () => dmgStep(ctx, flow, a, base, true, true));
@@ -2905,6 +2880,13 @@ export function rollAt(node, ids) {
   const list = /** @type {string[]} */ ([]).concat(ids || []).filter(Boolean);
   if (list.length) node.dataset.rollAt = list.join(' ');
   return node;
+}
+
+/** Итог броска в карточке: общая деталь, число ждёт прилёта из окна броска. @param {string | number} v @param {string|string[]|undefined} ids @param {string | Node} how */
+export function rollOut(v, ids, how) {
+  const r = totalLine(v, { how });
+  rollAt(r.v, ids);
+  return r.b;
 }
 
 /** Показать итог в шторке: длинный текст заклинания не должен прятать кнопки «попал / мимо». @param {HTMLElement} flow */
@@ -3085,10 +3067,8 @@ function dmgResult(ctx, flow, r) {
   const sum = r.out.sum || { total: 0, by: {} };
   /** @type {any[]} */
   const rolls = (r.events || []).filter((/** @type {any} */ e) => e.t === 'roll');
-  const res = el('div', 'ft-roll');
-  res.append(rollAt(el('b', 'ft-roll-v', `${sum.total}`), rolls.map((e) => e.id)), el('span', '', byWords(sum.by)));
   // в окне применения сумма и виды урона стоят на стекле у кубиков; ни одного кубика — число встаёт туда само
-  if (!win) flow.append(res);
+  if (!win) flow.append(rollOut(sum.total, rolls.map((e) => e.id), byWords(sum.by)));
   else if (!rolls.some((e) => e.dice?.length)) ctx.trayFlat?.(sum.total, `Назовите урон мастеру${kindsOf(sum.by)}`, rolls[0]);
   else ctx.trayTotal?.({ total: sum.total, apart: r.out.apart?.rolls, plus: plusWords(ctx, r) });
   // Снаряд хаоса: вид урона — по одной из двух к8, какой из двух, выбирает игрок
@@ -3144,9 +3124,7 @@ function spellStep(ctx, flow, a, rec, sp, mode = {}) {
     const dmg = ids.map((/** @type {string} */ id) => logOf(ctx, id)).filter((/** @type {any} */ x) => x?.kind === 'dmg');
     if (dmg.length) {
       const total = dmg.reduce((/** @type {number} */ s, /** @type {any} */ x) => s + x.total, 0);
-      const res = el('div', 'ft-roll');
-      res.append(rollAt(el('b', 'ft-roll-v', `${total}`), dmg.map((/** @type {any} */ x) => x.id)), el('span', '', dmg.length > 1 ? dmg.map((/** @type {any} */ x) => x.total).join(' + ') : dmgWord(dmg[0].tags?.[0])));
-      if (!win) flow.append(res);
+      if (!win) flow.append(rollOut(total, dmg.map((/** @type {any} */ x) => x.id), dmg.length > 1 ? dmg.map((/** @type {any} */ x) => x.total).join(' + ') : dmgWord(dmg[0].tags?.[0])));
     }
     flow.append(el('p', 'ft-note', [`${rec.n}: наложено${cmd.slot ? `, ячейка ${roman(cmd.slot)} круга` : ''}.`,
       a.dc ? `Цели бросают спасбросок ${AB_SAVE[a.save] || a.save} против Сл ${a.dc}${a.half ? ': при успехе половина урона' : a.full ? ': урон проходит и при успехе' : ''}.` : '',
@@ -3418,9 +3396,7 @@ function raysDmg(ctx, flow, base, hits, way) {
     // в окне применения урон одного броска стоит на стекле у кубиков; здесь только то, чего там нет:
     // сумма по лучам, брошенным по очереди
     if (done.length && !win) {
-      const res = el('div', 'ft-roll');
-      res.append(el('b', 'ft-roll-v', `${total}`), el('span', '', byWords(by)));
-      tally.append(res);
+      tally.append(rollOut(total, [], byWords(by)));
       for (const x of done) tally.append(el('p', 'drawer-foot ft-ray-d', `Луч ${x.i + 1}${x.crit ? ', крит' : ''}: ${x.total} (${byWords(x.by)})`));
     } else if (done.length > 1 && way === 'one') {
       tally.append(el('p', 'ft-note ft-ray-all', `По лучам: ${done.map((x) => `луч ${x.i + 1}: ${x.total}`).join(', ')}. Всего ${total} (${byWords(by)})`));
@@ -3682,7 +3658,7 @@ export function afterRolls(ctx, box, ev) {
     used.add(x.id);
     // крупное число итога над подсказками — новое
     const a = r.out?.after;
-    const big = /** @type {HTMLElement|null} */ (box.querySelector('.ft-roll-v'));
+    const big = /** @type {HTMLElement|null} */ (box.querySelector('.tot-v'));
     if (big && a?.total !== undefined && ev.t === 'my-dmg' && /^\d+$/.test(big.textContent || '')) big.textContent = String(Number(big.textContent) + a.total - a.was);
     draw(afterWords(ctx, x, r, cmd));
   };
@@ -3780,20 +3756,7 @@ function withChips(ctx, box, rec) {
   if (!list.length) return null;
   const on = new Set();
   box.append(el('p', 'drawer-foot', 'Изменить заклинание (по желанию):'));
-  const row = el('div', 'ft-types ft-with');
-  for (const x of list) {
-    const chip = btn('ft-chip', () => {
-      const was = on.has(x);
-      if (was) on.delete(x); else on.add(x);
-      chip.classList.toggle('is-on', !was);
-      chip.setAttribute('aria-pressed', String(!was));
-    });
-    chip.dataset.with = x.id;
-    chip.textContent = x.cost ? `${x.n} · ${x.cost}` : x.n;
-    chip.setAttribute('aria-pressed', 'false');
-    row.append(chip);
-  }
-  box.append(row);
+  box.append(manySwitch(list.map((x) => ({ v: x, n: x.cost ? `${x.n} · ${x.cost}` : x.n, data: { with: x.id } })), (x, yes) => { if (yes) on.add(x); else on.delete(x); }, { label: 'Изменить заклинание', hide: true, key: 'with', cols: 2 }));
   return () => ({ meta: [...on].filter((x) => x.meta).map((x) => x.id), with: [...on].filter((x) => !x.meta).map((x) => x.id) });
 }
 
@@ -3831,20 +3794,7 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
   const alive = (ctx.hero.state?.foes || []).filter((/** @type {any} */ f) => !f.down);
   if (rec.save && !rec.atk && !rec.eff?.foe && alive.length && !mode.prep) {
     pre.append(el('p', 'drawer-foot', 'По кому? Отметьте цели: урон и состояния лягут на них сами.'));
-    const row = el('div', 'ft-types');
-    for (const f of alive) {
-      const chip = btn('ft-chip', () => {
-        const i = foes.indexOf(f.id);
-        if (i >= 0) foes.splice(i, 1); else foes.push(f.id);
-        chip.classList.toggle('is-on', i < 0);
-        chip.setAttribute('aria-pressed', String(i < 0));
-      });
-      chip.dataset.foe = f.id;
-      chip.textContent = f.n;
-      chip.setAttribute('aria-pressed', 'false');
-      row.append(chip);
-    }
-    pre.append(row);
+    pre.append(manySwitch(alive.map((/** @type {any} */ f) => ({ v: f.id, n: f.n, data: { foe: f.id } })), (id, yes) => { if (yes) foes.push(id); else foes.splice(foes.indexOf(id), 1); }, { label: 'По кому', hide: true, key: 'foes' }));
   }
   // метамагия и умения «к заклинанию» (Перегрузка, Построение заклинаний): отметить до кнопки «Наложить»
   const picks = mode.held ? null : withChips(ctx, pre, rec);
@@ -4678,8 +4628,7 @@ export function basicSheet(ctx, note, open) {
         const sec = el('div', 'ft-bgroup');
         sec.dataset.group = g.k;
         if (ids.length === 1) sec.classList.add('is-one');
-        const h = el('div', 'ft-bgroup-h');
-        h.append(el('span', '', g.n));
+        const h = partHead(g.n, { s: true });
         const tiles = el('div', 'ft-btiles');
         for (const id of ids) {
           const a = BASIC_ACTS.find((x) => x.id === id);
@@ -4877,40 +4826,25 @@ function oppBody(ctx, body, out) {
 
 /** Подготовка: условие словами, что сделать, для заклинания — какое и какой ячейкой. @param {any} ctx @param {HTMLElement} body @param {HTMLElement} out */
 function readyBody(ctx, body, out) {
-  const when = /** @type {HTMLInputElement} */ (el('input', 'ft-input'));
-  when.placeholder = 'Когда… например, «гоблин выйдет из-за угла»';
-  when.maxLength = 120;
-  when.setAttribute('aria-label', 'Что должно случиться');
-  when.value = ctx.ui.readyWhen || '';
+  const when = textField({ hint: 'Когда… например, «гоблин выйдет из-за угла»', max: 120, label: 'Что должно случиться', value: ctx.ui.readyWhen || '' });
   when.addEventListener('input', () => { ctx.ui.readyWhen = when.value; });
   body.append(el('p', 'drawer-foot', 'Что должно случиться?'), when, el('p', 'drawer-foot', 'Что тогда сделаете?'));
-  const chips = el('div', 'ft-types');
   const sub = el('div', 'ft-flow');
   const spells = readySpells(ctx);
-  for (const k of ['attack', 'spell', 'move', 'other']) {
-    if (k === 'spell' && !spells.length) continue;
-    const b = btn('ft-chip', () => {
-      for (const x of chips.children) { x.classList.remove('is-on'); x.setAttribute('aria-pressed', 'false'); }
-      b.classList.add('is-on');
-      b.setAttribute('aria-pressed', 'true');
-      out.replaceChildren();
-      sub.replaceChildren();
-      const text = () => when.value.trim();
-      if (k === 'spell') { readySpellPick(ctx, sub, spells, text, out); return; }
-      const go = deedBtn('Подготовить', () => {
-        const r = ctx.play({ t: 'ready', what: k, when: text() });
-        if (r.no) { noLine(ctx, out, r.no, () => {}); return; }
-        ctx.ui.readyWhen = '';
-        ctx.redraw();
-        basicSheet(ctx, `Подготовлено: ${text()}. Когда это случится, нажмите «Сработало» — это ваша реакция.`);
-      });
-      sub.append(go);
+  const text = () => when.value.trim();
+  const chips = modeSwitch(['attack', 'spell', 'move', 'other'].filter((k) => k !== 'spell' || spells.length).map((k) => ({ v: k, n: READY_WHAT[k], data: { what: k } })), undefined, (k) => {
+    out.replaceChildren();
+    sub.replaceChildren();
+    if (k === 'spell') { readySpellPick(ctx, sub, spells, text, out); return; }
+    const go = deedBtn('Подготовить', () => {
+      const r = ctx.play({ t: 'ready', what: k, when: text() });
+      if (r.no) { noLine(ctx, out, r.no, () => {}); return; }
+      ctx.ui.readyWhen = '';
+      ctx.redraw();
+      basicSheet(ctx, `Подготовлено: ${text()}. Когда это случится, нажмите «Сработало» — это ваша реакция.`);
     });
-    b.textContent = READY_WHAT[k];
-    b.dataset.what = k;
-    b.setAttribute('aria-pressed', 'false');
-    chips.append(b);
-  }
+    sub.append(go);
+  }, { label: 'Что тогда сделаете', hide: true, key: 'ready' });
   body.append(chips, sub);
 }
 
@@ -4937,24 +4871,16 @@ function readySpells(ctx) {
  */
 function readySpellPick(ctx, sub, spells, text, out) {
   sub.append(el('p', 'drawer-foot', 'Ячейка тратится сейчас, а заклинание держится концентрацией до условия. Прервётся концентрация — заклинание пропадёт.'));
-  const row = el('div', 'ft-types');
   const slotBox = el('div', 'ft-flow');
-  for (const x of spells) {
-    const b = btn('ft-chip', () => {
-      for (const y of row.children) y.classList.remove('is-on');
-      b.classList.add('is-on');
-      slotBox.replaceChildren();
-      if (!text()) { out.textContent = 'Сначала напишите, что должно случиться.'; return; }
-      out.replaceChildren();
-      castButtons(ctx, slotBox, x.rec, x.sp, () => {
-        ctx.ui.readyWhen = '';
-        basicSheet(ctx, `Подготовлено: «${x.rec.n}» — ${text()}. Когда это случится, нажмите «Выпустить» — это ваша реакция.`);
-      }, undefined, { prep: text() });
-    });
-    b.textContent = x.rec.n;
-    b.dataset.spell = x.rec.id;
-    row.append(b);
-  }
+  const row = modeSwitch(spells.map((x) => ({ v: x, n: x.rec.n, data: { spell: x.rec.id } })), undefined, (x) => {
+    slotBox.replaceChildren();
+    if (!text()) { out.textContent = 'Сначала напишите, что должно случиться.'; return; }
+    out.replaceChildren();
+    castButtons(ctx, slotBox, x.rec, x.sp, () => {
+      ctx.ui.readyWhen = '';
+      basicSheet(ctx, `Подготовлено: «${x.rec.n}» — ${text()}. Когда это случится, нажмите «Выпустить» — это ваша реакция.`);
+    }, undefined, { prep: text() });
+  }, { label: 'Какое заклинание подготовить', hide: true, again: true, key: 'spells', cols: 2 });
   sub.append(row, slotBox);
 }
 

@@ -169,13 +169,13 @@ test('бой: ход, цели, атака заклинанием, меня ра
   await page.tap('.ft-fields .ft-card[data-atk="chaos-bolt"]');
   await openUse(page, 'tap');
   await page.tap(`${NOTICE} .slot-tile[data-lvl="1"]`);
-  const hit = Number(await page.textContent('.drawer .ft-roll-v'));
+  const hit = Number(await page.textContent('.drawer .tot-v'));
   assert.ok(hit >= 8 && hit <= 27, `атака к20 + 7, выпало ${hit}`);
   // «Попал» сразу бросает урон, если добавить к нему нечего (2026-12-18); крит — кнопкой урона крита
   if (await page.isVisible('.drawer .go:has-text("Попал")')) await page.tap('.drawer .go:has-text("Попал")');
   else await page.tap('.drawer .go:has-text("Бросить урон крита")');
   if (await page.isVisible('.drawer .go:has-text("Бросить урон")')) await page.tap('.drawer .go:has-text("Бросить урон")');
-  const dmg = Number(await page.textContent('.drawer .ft-roll-v'));
+  const dmg = Number(await page.textContent('.drawer .tot-v'));
   assert.ok(dmg >= 3 && dmg <= 44, `урон 2к8 + 1к6 (крит вдвое), выпало ${dmg}`);
   await closeDrawer();
   // ячейка I круга потрачена, действие потрачено: камень действия погас
@@ -184,8 +184,8 @@ test('бой: ход, цели, атака заклинанием, меня ра
 
   // Меня ранили: 9 огнём, у тифлинга сопротивление огню — 4; хиты 32 → 28
   await page.tap('.vit-hp');
-  await page.fill('.drawer .ft-input-n', '9');
-  await page.tap('.drawer .ft-chip[data-t="fire"]');
+  await page.fill('.drawer .fld-num', '9');
+  await page.tap('.drawer .mode-sw-b[data-dmg="fire"]');
   await page.tap('.drawer .go:has-text("Записать урон")');
   assert.match(String(await page.textContent('.drawer .ft-note')), /Получено 4/);
   // после урона ядро предлагает ответ: Адское возмездие (раз до отдыха, реакция)
@@ -265,10 +265,10 @@ test('бой: Палящий луч — лучи по одному, отмети
   assert.equal(await page.locator('.drawer .ft-ray-b.is-on[data-hit="1"]').count(), 2);
   await page.tap('.drawer .go:has-text("Урон по очереди")');
   await page.tap('.drawer .go:has-text("Урон луча 1")');
-  const first = Number(await page.textContent('.drawer .ft-roll-v'));
+  const first = Number(await page.textContent('.drawer .tot-v'));
   assert.ok(first >= 2 && first <= 12, `2к6, выпало ${first}`);
   await page.tap('.drawer .go:has-text("Урон луча 3")');
-  const both = Number(await page.textContent('.drawer .ft-roll-v'));
+  const both = Number(await page.textContent('.drawer .tot-v'));
   assert.ok(both >= first + 2 && both <= first + 12, `два луча: ${both}`);
   assert.equal(await page.locator('.drawer .ft-ray-d').count(), 2);
   assert.match(String(await page.textContent('.drawer')), /Назовите урон мастеру/);
@@ -283,7 +283,7 @@ test('бой: Палящий луч — лучи по одному, отмети
   for (let k = 1; k <= 3; k++) await page.tap(`.drawer .ft-ray[data-ray="${k}"] [data-hit="1"]`);
   await page.tap('.drawer .go:has-text("Урон 3 лучей разом")');
   await page.tap('.drawer .go:has-text("Бросить урон")');
-  const all = Number(await page.textContent('.drawer .ft-roll-v'));
+  const all = Number(await page.textContent('.drawer .tot-v'));
   assert.ok(all >= 6 && all <= 36, `3 × 2к6, выпало ${all}`);
   assert.equal(await page.locator('.drawer .ft-ray-d').count(), 3);
   await closeDrawer();

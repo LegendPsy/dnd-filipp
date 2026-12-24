@@ -45,11 +45,11 @@ test('«Откуда» у сопротивления и в «Меня ранил
 
   // «Меня ранили»: огонь — защита с нажимаемым источником до записи и после
   await page.locator('.vit-hp').click();
-  await page.locator('.drawer .ft-chip[data-t="fire"]').click();
+  await page.locator('.drawer .mode-sw-b[data-dmg="fire"]').click();
   const def = page.locator('.drawer .ft-def');
   assert.match(await def.innerText(), /Сопротивление к виду «огонь» \(Адское сопротивление\): урон вдвое меньше/);
   assert.equal(await def.locator('[data-desc]').count(), 1, 'до урона источник нажимается');
-  await page.locator('.drawer .ft-input-n').fill('11');
+  await page.locator('.drawer .fld-num').fill('11');
   await page.locator('.drawer .go', { hasText: 'Записать урон' }).click();
   const note = page.locator('.drawer .ft-note', { hasText: 'Получено 5' });
   await note.waitFor();

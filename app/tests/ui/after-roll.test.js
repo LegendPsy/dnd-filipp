@@ -32,7 +32,7 @@ for (const [w, h] of [[390, 844], [360, 640]]) {
     await sec.waitFor({ state: 'attached' });
     const card = sec.locator('.ft-offer[data-act="destructive-wrath"]');
     // на костях уже 8 и 8 (1 из 64): менять нечего, подсказки нет
-    if (await page.locator('.drawer .ft-roll-v').first().textContent() === '16') { assert.equal(await card.count(), 0); await page.close(); return; }
+    if (await page.locator('.drawer .tot-v').first().textContent() === '16') { assert.equal(await card.count(), 0); await page.close(); return; }
     await card.waitFor();
     const go = card.locator('.go', { hasText: 'Сделать' });
     await go.scrollIntoViewIfNeeded();
@@ -44,7 +44,7 @@ for (const [w, h] of [[390, 844], [360, 640]]) {
     await done.waitFor();
     assert.match(await done.textContent() || '', /Разрушительный гнев: было \d+, стало 16/);
     // крупное число итога стало новым; к тому же броску больше не предлагается
-    assert.equal(await page.locator('.drawer .ft-roll-v').first().textContent(), '16');
+    assert.equal(await page.locator('.drawer .tot-v').first().textContent(), '16');
     assert.equal(await sec.locator('.ft-offer[data-act="destructive-wrath"]').count(), 0);
     assert.deepEqual(errors, []);
     await page.close();
