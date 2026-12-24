@@ -25,7 +25,7 @@ import { onMeSpells, onMeNote, onMeEff } from '../../core/onme.js';
 import { ONME_GROUPS, ONME_SHORT, ONME_ICON, onMeGroup, onMeLayout } from '../onme-groups.js';
 import { offers, selfCare, AFTER_ROLL } from '../../core/offers.js';
 import { onlyFromAttack, withDamage } from '../../core/life.js';
-import { attackItems, afterItems } from '../tray-boost.js';
+import { attackItems, afterItems, inspItems } from '../tray-boost.js';
 import { apply } from '../../core/apply.js';
 import { secondWhy as secondWhyCore } from '../../core/time.js';
 import { surgeAsk, surgeTurn, surgeSheet } from '../surge.js';
@@ -2628,7 +2628,7 @@ function hitResult(ctx, flow, a, base, roll, afterMiss) {
     const pre = offers(ctx.hero, ev, ctx.rules).list.filter((/** @type {any} */ o) => !o.auto);
     // лоток открыт с этим броском — предложения в нём, до «Попал / Мимо»; закрыли — больше ничего
     // (Алексей 2026-12-19: «когда уже закрылся лоток с кубом, уже не надо больше ничего»)
-    const inTray = pre.length > 0 && !!ctx.trayMore?.(roll.id, () => attackItems(ctx, ev));
+    const inTray = (pre.length > 0 || inspItems(ctx, roll.id).length > 0) && !!ctx.trayMore?.(roll.id, () => attackItems(ctx, ev));
     preHere = pre.length > 0 && !inTray;
     trayMiss = !!roll.fumble && inTray;
     if (preHere) offersBlock(ctx, flow, { list: pre, title: 'До ответа мастера можно' }, (n) => {

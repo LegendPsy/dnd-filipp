@@ -3,11 +3,12 @@
 import { moveCost } from '../../core/foes.js';
 import { OTHER } from '../../core/foes.js';
 import { VESSEL } from '../../core/vessel.js';
-import { actGroup } from '../../core/places.js';
+import { actGroup, PSI_POOLS } from '../../core/places.js';
 import { flagFor, flagMark, markOf, marksNow } from '../foe-mark.js';
 import { handsSheet } from './hands.js';
 import { vesselSheet, inVessel } from './vessel.js';
 import { markSheet, markSwitch } from './mark.js';
+import { psiBars, elementField, powerCard } from './power.js';
 import { rollMeaning } from '../roll-meaning.js';
 import { helpWindow, BAR } from './help.js';
 import { explainTap } from '../roll-explain.js';
@@ -16,7 +17,7 @@ import { onMeSpells, onMeNote, onMeEff } from '../../core/onme.js';
 import { ONME_GROUPS, ONME_SHORT, ONME_ICON, onMeGroup, onMeLayout } from '../onme-groups.js';
 import { offers, selfCare, AFTER_ROLL } from '../../core/offers.js';
 import { onlyFromAttack, withDamage } from '../../core/life.js';
-import { attackItems, afterItems } from '../tray-boost.js';
+import { attackItems, afterItems, inspItems } from '../tray-boost.js';
 import { apply } from '../../core/apply.js';
 import { secondWhy as secondWhyCore } from '../../core/time.js';
 import { surgeAsk, surgeTurn, surgeSheet } from '../surge.js';
@@ -172,7 +173,7 @@ function fieldsOf(ctx) {
         bonus.cols = 1;
         reaction.cols = 1;
     }
-    const cls = clsBlock(ctx, list(P.cls), P.pools);
+    const cls = clsBlock(ctx, list(P.cls), P.pools, P.elements);
     for (const x of [bonus, reaction]) {
         if (x.items.length)
             continue;
@@ -547,13 +548,12 @@ function slotBar(ctx) {
     }
     return bar;
 }
-function clsBlock(ctx, l, pools) {
+function clsBlock(ctx, l, pools, elements) {
     const s = ctx.sheet;
-    if (!l.all.length)
+    if (!l.all.length && !elements.items.length)
         return null;
     const field = el('section', 'ft-cls');
     field.dataset.field = 'cls';
-    field.dataset.place = l.id;
     const head = el('div', 'ft-cls-h');
     head.append(partHead('Умения класса и расы', { s: true }));
     const grid = el('div', 'ft-grid ft-cls-grid');
@@ -563,7 +563,11 @@ function clsBlock(ctx, l, pools) {
     mark.append(card('cls', classGlyph(Object.keys(s.levels || {})[0])));
     field.append(mark, head, grid);
     const strip = el('div', 'ft-cls-gs');
-    head.after(strip);
+    const bars = psiBars(ctx);
+    head.after(...bars, strip);
+    const el4 = elementField(elements, (a) => clsChip(ctx, a));
+    strip.after(...el4.els);
+    (elements.items.length ? grid : field).dataset.place = l.id;
     const poolHead = (g, _, two) => {
         const r = s.res[g];
         const h = el('div', 'ft-cls-g is-pool');
@@ -578,7 +582,9 @@ function clsBlock(ctx, l, pools) {
         return h;
     };
     const top = (shown) => {
-        strip.replaceChildren(...pools.filter((g) => s.res[g] && shown.some((x) => x.g === g)).map(poolHead));
+        el4.fit();
+        const uses = [...shown, ...elements.items];
+        strip.replaceChildren(...pools.filter((g) => s.res[g] && !PSI_POOLS.includes(g) && uses.some((x) => x.g === g)).map(poolHead));
         strip.hidden = !strip.childElementCount;
         strip.classList.toggle('is-two', strip.childElementCount > 1);
     };
@@ -2489,7 +2495,7 @@ function hitResult(ctx, flow, a, base, roll, afterMiss) {
     if (roll) {
         const ev = { t: 'attack', with: base.with, roll: roll.id, ...(pickedFoe(ctx) ? { foe: pickedFoe(ctx) } : {}) };
         const pre = offers(ctx.hero, ev, ctx.rules).list.filter((o) => !o.auto);
-        const inTray = pre.length > 0 && !!((_c = ctx.trayMore) === null || _c === void 0 ? void 0 : _c.call(ctx, roll.id, () => attackItems(ctx, ev)));
+        const inTray = (pre.length > 0 || inspItems(ctx, roll.id).length > 0) && !!((_c = ctx.trayMore) === null || _c === void 0 ? void 0 : _c.call(ctx, roll.id, () => attackItems(ctx, ev)));
         preHere = pre.length > 0 && !inTray;
         trayMiss = !!roll.fumble && inTray;
         if (preHere)
@@ -2512,6 +2518,8 @@ function hitResult(ctx, flow, a, base, roll, afterMiss) {
         if (auto.length) {
             const r = ctx.play({ t: 'attack', ...base, mode: 'miss', ...(foe ? { foe } : {}) });
             ctx.redraw();
+            if (!r.no && r.out.back)
+                note = 'Мимо. Не помогло, поэтому кость осталась у вас.';
             if (!r.no && ((_a = r.out.sum) === null || _a === void 0 ? void 0 : _a.total))
                 note = `Мимо, но ${auto.map((x) => x.n).join(', ')}: урон ${r.out.sum.total} (${byWords(r.out.sum.by)}).`;
         }
@@ -3775,7 +3783,8 @@ export function actSheet(ctx, a, note, done) {
         a = a.one.ways.find((x) => x.id === a.id) || a;
     const t = actText(a);
     const def = ((_c = (_b = (_a = ctx.rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a) || {};
-    const stock = spendOf(ctx, a), marks = marksOf(ctx, { kind: 'act', act: a });
+    const pw = done ? null : powerCard(ctx, a);
+    const stock = pw ? [] : spendOf(ctx, a), marks = pw ? [] : marksOf(ctx, { kind: 'act', act: a });
     const left = stock.some((c) => c.id === a.res) ? marks.find((m) => m.k === 'left') : undefined;
     const stockV = (c) => {
         const v = el('span', 'fact-res', `${c.r.left} из ${c.r.max}`), sign = c.id === a.res ? left === null || left === void 0 ? void 0 : left.mark() : null;
@@ -3786,7 +3795,7 @@ export function actSheet(ctx, a, note, done) {
         return v;
     };
     ctx.drawer.push({
-        title: g ? g.n : actN(a), sub: [...new Set([COST_WORDS[a.cost] || '', actHint(ctx, a)])].filter(Boolean).join(' · '),
+        title: g ? g.n : actN(a), sub: [...new Set([COST_WORDS[a.cost] || '', pw ? '' : actHint(ctx, a)])].filter(Boolean).join(' · '),
         marks: marks.filter((m) => m !== left),
         body: (box) => {
             var _a, _b, _c;
@@ -3804,22 +3813,24 @@ export function actSheet(ctx, a, note, done) {
             }
             if (stock.length)
                 box.append(factBox([...stock.map((c) => ([c.id === a.res || !c.r.n ? 'Осталось' : c.r.n, stockV(c)])), ['Вернётся', backShort(stock[0].r)]]));
-            const og = originBox(ctx, actOrigin(ctx, a, actN(a)), actN(a), true);
+            const og = pw ? null : originBox(ctx, actOrigin(ctx, a, actN(a)), actN(a), true);
             if (og)
                 box.append(og);
             const ways = done ? [] : actWays(ctx.sheet, ctx.rules, a);
             if (ways.length > 1) {
                 box.append(modeSwitch(ways.map((x) => ({ v: x.id, n: WAY_WORDS[x.cost] || COST_WORDS[x.cost] })), a.id, (id) => actSheet(ctx, ways.find((x) => x.id === id)), { label: 'Чем', key: 'way' }));
             }
-            if (t === null || t === void 0 ? void 0 : t.f)
+            if (pw)
+                pw.text(box);
+            else if (t === null || t === void 0 ? void 0 : t.f)
                 sayMarked(box, t.f);
             else if (t === null || t === void 0 ? void 0 : t.s)
                 sayMarked(box, t.s);
             else if (a.note)
                 say(box, a.note);
-            if (t === null || t === void 0 ? void 0 : t.up)
+            if ((t === null || t === void 0 ? void 0 : t.up) && !pw)
                 sayMarked(box, t.up);
-            const sv = saveWords(ctx, a, done);
+            const sv = pw ? '' : saveWords(ctx, a, done);
             if (sv)
                 box.append(el('p', 'drawer-foot act-save', sv));
             const top = actsOf(box);
@@ -3828,9 +3839,10 @@ export function actSheet(ctx, a, note, done) {
             const out = el('div', 'ft-note');
             const flow = ((_a = ctx.useOn) === null || _a === void 0 ? void 0 : _a.call(ctx)) ? el('div', 'ft-flow') : null;
             const host = flow || top;
+            const face = tileOf(ctx, { kind: 'act', act: a });
             if (flow) {
                 top.append(flow);
-                (_b = ctx.useFlow) === null || _b === void 0 ? void 0 : _b.call(ctx, flow, { name: actN(a), tile: useHead(tileOf(ctx, { kind: 'act', act: a }), actRef(ctx, a)), steps: blowSteps(ctx, a) });
+                (_b = ctx.useFlow) === null || _b === void 0 ? void 0 : _b.call(ctx, flow, { name: actN(a), tile: useHead(face, pw ? `act:${a.id}` : actRef(ctx, a)), steps: blowSteps(ctx, a) });
                 useMark(flow, true);
             }
             const blow = ({ end: (r1) => actDone(ctx, (flow), a, `${actN(a)}: готово.${actRollWords(ctx, r1)}`, r1) });
@@ -3904,6 +3916,14 @@ export function actSheet(ctx, a, note, done) {
                 else
                     send(cmd);
             };
+            if (done && powerCard(ctx, a)) {
+                host.append(out);
+                return;
+            }
+            if (pw) {
+                host.append(...pw.pay(host, cmd, face, go), out);
+                return;
+            }
             host.append(useBtn(go, { label: a.form ? 'Выбрать облик' : pickLabel(need, actN(a)) || grantLabel(ctx, def.grant), mark: spendMarkOf(ctx, a), spent: !!c && !c.r.left, say: spendSay }), out);
         },
     });
@@ -4566,6 +4586,7 @@ export function fitFields(side, f, ui) {
         if (cls)
             fill(cls, need(cls));
         tight(false);
+        cls === null || cls === void 0 ? void 0 : cls.field.classList.remove('is-lean', 'is-bare');
         if (cls && !cls.picked)
             yieldTo(cls, floor(cls));
         if (!f.action.picked)
@@ -4577,6 +4598,12 @@ export function fitFields(side, f, ui) {
         yieldTo(f.reaction, 1);
         yieldTo(f.bonus, 1);
         yieldTo(f.action, 1);
+        if (cls && over() && cls.field.querySelector('.el-grid')) {
+            fill(cls, 0);
+            cls.field.classList.add('is-lean');
+            if (over())
+                cls.field.classList.add('is-bare');
+        }
         const order = [f.action, ...(f.shared ? [] : [f.bonus, f.reaction]), ...(cls ? [cls] : [])];
         let grew = true;
         while (grew) {

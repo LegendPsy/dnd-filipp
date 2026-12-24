@@ -183,7 +183,7 @@ function helpTiles(ctx) {
     const m = magicOf(ctx);
     const talk = new Set((ctx.sheet.feats || []).filter((f) => { var _a; return f.kind === 'bg' || ((_a = f.where) === null || _a === void 0 ? void 0 : _a.includes('talk')); }).map((f) => f.id));
     const tiles = [];
-    for (const a of [...m.pools.flatMap((p) => p.acts.map((x) => x.a)), ...m.solo]) {
+    for (const a of [...m.pools.flatMap((p) => p.acts.map((x) => x.a)), ...m.elements, ...m.solo]) {
         if (talk.has((_a = a.src) === null || _a === void 0 ? void 0 : _a.id))
             tiles.push(tileEl(tileOf(ctx, { kind: 'act', act: a }), () => { openPinned(ctx, { k: 'act', id: a.id }); }, { cls: 'm2-act' }));
     }

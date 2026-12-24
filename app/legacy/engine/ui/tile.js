@@ -23,6 +23,7 @@ import { effWords } from './side.js';
 import { lineIcon } from './icons.js';
 import { flagSign, flagMark, markOf, markWho } from './foe-mark.js';
 import { VESSEL } from '../core/vessel.js';
+import { powerTile } from './power.js';
 export const COST_WORDS = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция', free: 'без траты действия' };
 export const dmgWord = (t) => (DAMAGE[(t)] || '').toLowerCase();
 export function turnState(ctx) {
@@ -218,6 +219,9 @@ export function tileRes(ctx, a) {
         const explicit = raw.some((p) => { var _a; return ([]).concat((_a = p === null || p === void 0 ? void 0 : p.res) !== null && _a !== void 0 ? _a : []).includes(s.id) && typeof p.n === 'number'; });
         if (explicit && s.n !== null)
             return { id: s.id, r: s.r, price: s.n };
+        const least = raw.find((p) => { var _a; return ([]).concat((_a = p === null || p === void 0 ? void 0 : p.res) !== null && _a !== void 0 ? _a : []).includes(s.id) && p.n === 'n' && typeof p.min === 'number'; });
+        if (least)
+            return { id: s.id, r: s.r, price: least.min, from: true };
         const perSlot = raw.some((p) => { var _a; return ([]).concat((_a = p === null || p === void 0 ? void 0 : p.res) !== null && _a !== void 0 ? _a : []).includes(s.id) && typeof p.n === 'string' && /^max\(1,\s*slot\)$/.test(p.n); });
         return perSlot ? { id: s.id, r: s.r, price: 1, per: 'за круг' } : { id: s.id, r: s.r };
     }
@@ -297,6 +301,9 @@ export function actGist(ctx, a) {
 export const spendsSelf = (a) => (a.pay || []).some((p) => p.item !== undefined);
 export function tileOf(ctx, x) {
     const t = tileWhat(ctx, x);
+    const own = x.kind === 'act' ? powerTile(ctx, x.act) : null;
+    if (own)
+        Object.assign(t, own, { spent: own.spent || !costOpen(ctx, t.cost) });
     if (t.gist && plain(t.gist) === plain(t.n))
         t.gist = '';
     const m = t.kind === 'spell' || t.kind === 'act' ? markOf(ctx, t.id) : null;
@@ -474,9 +481,9 @@ export function tileMarks(ctx, t) {
             if (per || (price >= 1 && price <= 6))
                 out.push({
                     k: 'price', mark: () => costPips(kind, price, per, id, r.src),
-                    say: `${t.res.per ? `цена: 1 ${t.res.per}` : `цена: ${t.res.price}`}${name ? ` из запаса «${name}»` : ''}`,
+                    say: `${t.res.per ? `цена: 1 ${t.res.per}` : `цена: ${t.res.from ? 'от ' : ''}${t.res.price}`}${name ? ` из запаса «${name}»` : ''}`,
                     title: name || 'Цена из запаса',
-                    text: [per ? `Одно применение стоит по одному знаку ${per} заклинания.` : `Одно применение стоит ${price} из этого запаса: столько знаков и нарисовано.`,
+                    text: [per ? `Одно применение стоит по одному знаку ${per} заклинания.` : `Одно применение стоит ${t.res.from ? 'не меньше ' : ''}${price} из этого запаса: столько знаков и нарисовано.`,
                         `В запасе сейчас: ${leftOf(r.left, r.max)}.`, back].filter(Boolean).join(' '),
                     more: rule || src,
                 });

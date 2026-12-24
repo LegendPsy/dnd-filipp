@@ -696,22 +696,38 @@ export function mountSheet(root, opts) {
   /**
    * Окно бросков с его начала: facts — числа каждого его броска (и те, что потом убрали: убранный кубик не вернётся
    * другим числом); ord — сколько бросков каждого вида уже было; ids — номер броска в журнале → его имя в facts.
-   * @typedef {{base: any, steps: any[], onRedo?: (r: any) => void, facts: Facts, ord: Map<string, number>, ids: Map<string, string>, adv0?: number}} Sess
+   * @typedef {{base: any, steps: any[], onRedo?: (r: any) => void, facts: Facts, ord: Map<string, number>, ids: Map<string, string>, adv0?: number, old?: Facts}} Sess
    */
   /** @type {Sess | null} */
   let sess = null;
   /** @param {any[]} [events] */
   const hasDice = (events) => (events || []).some((e) => e.t === 'roll' && e.dice?.length);
-  /** Источник кубика для ядра: сначала кости из памяти (грани → числа по порядку), дальше честный crypto. @param {Record<number, number[]>} m */
-  const srcFrom = (m) => {
-    const q = new Map(Object.entries(m).map(([d, v]) => [Number(d), [...v]]));
-    return (/** @type {number|undefined} */ n) => {
-      const a = n ? q.get(n) : undefined;
-      return a?.length ? /** @type {number} */ (a.shift()) - 1 : cryptoSource();
-    };
+  /** @typedef {{d: number, v: number}} Draw число, которое взяло ядро: грани и что выпало */
+  /**
+   * Сыграть команду на известных числах, дальше честный crypto. feed — числа по порядку, как их брало ядро, или память
+   * по виду кости (грани → числа по порядку). @param {any} jj @param {any} cmd @param {Draw[] | Record<number, number[]>} feed
+   * @param {number} now @param {Draw[]} [took] сюда — какие числа ядро взяло
+   */
+  const playFeed = (jj, cmd, feed, now, took) => {
+    const line = Array.isArray(feed) ? [...feed] : null;
+    const q = new Map(Array.isArray(feed) ? [] : Object.entries(feed).map(([d, v]) => [Number(d), [...v]]));
+    if (took) took.length = 0;
+    return play(jj, cmd, rules, {
+      now,
+      src: (/** @type {number|undefined} */ n) => {
+        if (!n) return cryptoSource();
+        const f = line ? (line[0]?.d === n ? line.shift()?.v : undefined) : q.get(n)?.shift();
+        const v = f ?? 1 + uniform(n);
+        took?.push({ d: n, v });
+        return v - 1;
+      },
+    });
   };
-  /** Вид броска: такие же броски различаются счётом. @param {any} e */
-  const rollKey = (e) => `${e.kind || ''}|${e.of || ''}|${(e.tags || []).join(',')}`;
+  /**
+   * Вид броска: такие же броски различаются счётом. У Снаряда хаоса вид урона решают сами кости, поэтому в имя он не входит:
+   * иначе другое число на к8 было бы уже «другим броском», и его кости терялись. @param {any} e
+   */
+  const rollKey = (e) => `${e.kind || ''}|${e.of || ''}|${rules.spells.get(e.of)?.hook === 'chaos-bolt' ? '' : (e.tags || []).join(',')}`;
   /**
    * Числа одного броска в том порядке, в каком их брало ядро. Кость, переброшенная правилом самого броска (Сражение
    * большим оружием), легла дважды: сначала прежнее число. @param {any} e @returns {{d: number, v: number}[]}
@@ -805,9 +821,10 @@ export function mountSheet(root, opts) {
    * видно, какому броску какое число досталось, и первое же число, что разошлось с фактом, заменяется фактом, после чего
    * проба повторяется. Новые числа ни по какому признаку не отбираются: заменяется только то, что уже лежало на столе.
    * @param {any} jj @param {any} cmd @param {Facts|null} known @param {Map<string, number>} ord0 @param {number} now
+   * @param {Draw[]} [took] сюда — какие числа ядро взяло, по порядку
    */
-  function playKnown(jj, cmd, known, ord0, now) {
-    if (!known?.size) return play(jj, cmd, rules, { now });
+  function playKnown(jj, cmd, known, ord0, now, took) {
+    if (!known?.size) return playFeed(jj, cmd, [], now, took);
     /** @type {{d: number, v: number}[]} числа по порядку, как их просит ядро */
     const feed = [];
     /** @type {any} */
@@ -855,9 +872,9 @@ export function mountSheet(root, opts) {
           const f = name ? known.get(name) : undefined;
           if (f) for (const d of Object.keys(f).map(Number)) (flat[d] ||= []).push(...f[d]);
         }
-        return play(jj, cmd, rules, { now, src: srcFrom(flat) });
+        return playFeed(jj, cmd, flat, now, took);
       }
-      if (!fix) return r;
+      if (!fix) { took?.splice(0, took.length, ...feed.slice(0, i)); return r; }
       feed.length = fix.at;
       feed[fix.at] = { d: fix.d, v: fix.v };
     }
@@ -866,7 +883,42 @@ export function mountSheet(root, opts) {
 
   /** «Назад» в лотке, когда кубики легли: лист как до окна бросков, кубики запомнены. */
   /** Все числа, что легли в окне бросков: память для повторного броска после «Назад» и «Отменить всё». @param {Sess} s */
-  const memoOf = (s) => factsJoin(memo, s.facts);
+  const memoOf = (s) => factsJoin(memo, s.old ? new Map([...s.facts, ...s.old]) : s.facts);
+
+  /**
+   * Вдохновение-переброс кости урона: тот же урон ещё раз, все кости прежние, а выбранная выпала иначе. Так виды урона,
+   * суммы лучей, добавки и хиты врага на «Поле боя» считает само ядро, и к урону после этого можно всё, что и до.
+   * Какое по счёту число ядра лежит на выбранной кости, узнаётся пробой: меняется это число — меняется только она.
+   * @param {any} jj @param {any} cmd @param {Map<string, number>} ord0 @param {number} now @param {{ri: number, di: number, v: number, sides: number}} die
+   */
+  function playDie(jj, cmd, ord0, now, die) {
+    /** @type {Draw[]} */
+    const took = [];
+    const r0 = playKnown(jj, cmd, factsJoin(memo, sess?.facts), ord0, now, took);
+    if (r0.no) return r0;
+    /** Кости бросков на столе, как они лежат после команды. @param {any} r @returns {number[][]} */
+    const lie = (r) => {
+      const m = new Map();
+      for (const e of (r.events || []).filter((/** @type {any} */ x) => x.t === 'roll')) m.set(e.id, e.dice.map((/** @type {any} */ d) => d.v));
+      return [...m.values()];
+    };
+    const was = lie(r0);
+    const with1 = (/** @type {number} */ at, /** @type {number} */ v) => took.map((x, n) => (n === at ? { d: x.d, v } : x));
+    const only = (/** @type {any} */ r) => !r.no && lie(r).every((row, ri) => row.every((v, di) => (ri === die.ri && di === die.di) || v === was[ri]?.[di]));
+    for (let at = took.length - 1; at >= 0; at--) {
+      if (took[at].d !== die.sides || took[at].v !== die.v) continue;
+      const other = die.v === die.sides ? die.sides - 1 : die.sides;
+      const t = playFeed(jj, cmd, with1(at, other), now);
+      if (!only(t) || lie(t)[die.ri]?.[die.di] !== other) continue;
+      const line = with1(at, 1 + uniform(die.sides));
+      let r = playFeed(jj, cmd, line, now);
+      // выпавшее само перебрасывается по правилу броска (1 и 2 у Сражения большим оружием): ядру нужно ещё одно число
+      for (let p = at + 1; !only(r) && p <= line.length; p++) r = playFeed(jj, cmd, [...line.slice(0, p), { d: die.sides, v: 1 + uniform(die.sides) }, ...line.slice(p)], now);
+      if (only(r)) return r;
+      break;
+    }
+    return { no: { code: 'none', n: 'Этот кубик перебросить нельзя' } };
+  }
 
   /**
    * «Отменить всё» в окне применения: лист как до первой команды применения — ячейка, запас и действие
@@ -976,6 +1028,8 @@ export function mountSheet(root, opts) {
     if (j !== spec.after) return { no: { n: 'Бросок уже ушёл' } };
     let on = spec.on;
     if (change.add) on = [...on, change.add];
+    // вдохновение на кость урона: тратится, и обратно его не взять — новое число уже видели
+    if (change.die) on = [...on, { key: 'insp-die', n: 'Вдохновение', what: '', text: '', hide: true, pre: [{ t: 'insp.set', n: 0 }] }];
     const drops = [change.drop ?? []].flat();
     if (drops.length) on = on.filter((/** @type {any} */ x) => !drops.includes(x.key));
     // снять включённое заранее «на следующий бросок» (Поток хаоса из шторки): служебный пункт до броска, использование вернётся
@@ -998,11 +1052,13 @@ export function mountSheet(root, opts) {
     // кубики лежат — их числа уже факты своих бросков; кубики в руке — чисел никто не видел, в счёт идёт
     // только память до «Назад»
     const ord0 = spec.ord0 || new Map();
-    const r = playKnown(jj, cmd2, kept ? factsJoin(memo, sess?.facts) : memo, ord0, now);
+    const r = change.die ? playDie(jj, cmd2, ord0, now, change.die) : playKnown(jj, cmd2, kept ? factsJoin(memo, sess?.facts) : memo, ord0, now);
     if (r.no) return r;
     if (sess) {
+      // «Отменить всё» вернёт и вдохновение, и прежнее число кости: до переброса на столе лежало оно
+      if (change.die) sess.old = new Map(sess.facts);
       if (!kept) for (const n of pending?.made || []) sess.facts.delete(n);
-      const put = factsPut(sess, r.events, ord0, !!kept);
+      const put = factsPut(sess, r.events, ord0, !!kept && !change.die);
       sess.ord = put.ord;
       if (pending) pending.made = put.made;
     }

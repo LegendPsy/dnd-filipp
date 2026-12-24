@@ -13,7 +13,7 @@ export const psiWarrior = {
             acts: [
                 { id: 'protective-field', n: 'Защитное поле', cost: 'reaction', when: ['damage', 'ally-damage'], range: 30, pay: PSI, roll: 'max(1, 1d(die) + mod.int)', less: 'roll', note: 'урон меньше на выпавшее, не меньше чем на 1' },
                 { id: 'psionic-strike', n: 'Псионический удар', cost: 'free', if: 'atk:weapon & turn:own', when: 'my-hit', pay: PSI, use: { n: 1, on: 'turn' }, dmg: [{ d: '1d(die) + mod.int', t: 'force' }], note: 'раз в свой ход; цель в 30 футах, урон оружием прошёл' },
-                { id: 'telekinetic-movement', n: 'Телекинетическое передвижение', cost: 'action', range: 30, use: { n: 1, on: 'short' }, payAlt: PSI, note: 'по горизонтали, вертикали или обоим; в свободное видимое место' },
+                { id: 'telekinetic-movement', n: 'Сдвинуть мыслью', cost: 'action', range: 30, use: { n: 1, on: 'short' }, payAlt: PSI, note: 'по горизонтали, вертикали или обоим; в свободное видимое место' },
                 { id: 'psi-replenish', n: 'Вернуть кость псионической энергии', cost: 'bonus', use: { n: 1, on: 'short' }, hook: 'regain-one', note: 'одна потраченная кость возвращается' },
             ],
             note: 'бонусным действием вернуть одну потраченную кость — раз до короткого или продолжительного отдыха',
@@ -28,7 +28,7 @@ export const psiWarrior = {
         {
             id: 'guarded-mind', n: 'Защищённый разум', en: 'Guarded Mind',
             mods: [{ k: 'res.psy' }],
-            acts: [{ id: 'guarded-mind', n: 'Сбросить очарование и испуг', cost: 'free', when: 'turn-start', if: 'cond:charmed|frightened', pay: PSI, cure: ['charmed', 'frightened'], note: 'кончаются все эффекты, которые очаровывают или пугают' }],
+            acts: [{ id: 'guarded-mind', n: 'Защищённый разум', cost: 'free', when: 'turn-start', if: 'cond:charmed|frightened', pay: PSI, cure: ['charmed', 'frightened'], note: 'кончаются все эффекты, которые очаровывают или пугают' }],
         },
         {
             id: 'bulwark-of-force', n: 'Оплот силы', en: 'Bulwark of Force',

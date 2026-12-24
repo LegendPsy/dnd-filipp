@@ -515,11 +515,11 @@ export function mountRoll2(app, opts = {}) {
         });
         return rest;
     };
-    const ownDice = (of) => curRolls.flatMap((e, ri) => (e.kind === 'dmg' && e.of === of ? e.dice.map((d, di) => { var _a; return ({ ri, di, v: d.v, sides: d.d, die: (_a = curGroups[ri]) === null || _a === void 0 ? void 0 : _a[di] }); }) : []));
+    const ownDice = (of) => curRolls.flatMap((e, ri) => (e.kind === 'dmg' && (of === undefined || e.of === of) ? e.dice.map((d, di) => { var _a; return ({ ri, di, v: d.v, sides: d.d, die: (_a = curGroups[ri]) === null || _a === void 0 ? void 0 : _a[di] }); }) : []));
     function drawTaps() {
         var _a, _b;
         (_a = field.querySelector('.r2-taps')) === null || _a === void 0 ? void 0 : _a.remove();
-        const it = landed && !moved ? (_b = model === null || model === void 0 ? void 0 : model.items) === null || _b === void 0 ? void 0 : _b.find((x) => x.pick) : null;
+        const it = landed && !moved ? (picking === null || picking === void 0 ? void 0 : picking.it) || ((_b = model === null || model === void 0 ? void 0 : model.items) === null || _b === void 0 ? void 0 : _b.find((x) => x.pick)) : null;
         if (!it || !t3)
             return;
         const c = cv.getBoundingClientRect();
@@ -547,6 +547,7 @@ export function mountRoll2(app, opts = {}) {
     }
     function pickOn(it, go) {
         picking = { it, chosen: new Set(), go };
+        drawTaps();
         pickSay();
     }
     function pickDie(n) {
@@ -595,7 +596,7 @@ export function mountRoll2(app, opts = {}) {
         const redice = [...chosen].sort((a, b) => a - b);
         const own = ownDice(it.pick.of);
         again3 = new Set(redice.map((n) => `${own[n].ri}:${own[n].di}`));
-        const no = applyNow({ add: { ...it, patch: { ...it.patch, redice } } });
+        const no = applyNow(it.key === 'insp-die' ? { die: own[redice[0]] } : { add: { ...it, patch: { ...it.patch, redice } } });
         again3 = null;
         return no;
     }

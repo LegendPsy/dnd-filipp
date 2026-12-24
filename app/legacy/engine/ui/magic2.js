@@ -62,6 +62,8 @@ export function magicSections(ctx) {
             cells: p.acts.map((x) => actCell(x.a, p.id)),
         });
     }
+    if (m.elements.length)
+        acts.push({ key: 'elements', head: { n: 'Стихии' }, cells: m.elements.map((a) => actCell(a)) });
     const byCls = new Map();
     for (const a of m.solo) {
         const k = ((_c = a.src) === null || _c === void 0 ? void 0 : _c.cls) || '';

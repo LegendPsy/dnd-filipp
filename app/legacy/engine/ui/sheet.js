@@ -564,14 +564,25 @@ export function mountSheet(root, opts) {
     let noMemo = false;
     let sess = null;
     const hasDice = (events) => (events || []).some((e) => { var _a; return e.t === 'roll' && ((_a = e.dice) === null || _a === void 0 ? void 0 : _a.length); });
-    const srcFrom = (m) => {
-        const q = new Map(Object.entries(m).map(([d, v]) => [Number(d), [...v]]));
-        return (n) => {
-            const a = n ? q.get(n) : undefined;
-            return (a === null || a === void 0 ? void 0 : a.length) ? (a.shift()) - 1 : cryptoSource();
-        };
+    const playFeed = (jj, cmd, feed, now, took) => {
+        const line = Array.isArray(feed) ? [...feed] : null;
+        const q = new Map(Array.isArray(feed) ? [] : Object.entries(feed).map(([d, v]) => [Number(d), [...v]]));
+        if (took)
+            took.length = 0;
+        return play(jj, cmd, rules, {
+            now,
+            src: (n) => {
+                var _a, _b, _c;
+                if (!n)
+                    return cryptoSource();
+                const f = line ? (((_a = line[0]) === null || _a === void 0 ? void 0 : _a.d) === n ? (_b = line.shift()) === null || _b === void 0 ? void 0 : _b.v : undefined) : (_c = q.get(n)) === null || _c === void 0 ? void 0 : _c.shift();
+                const v = f !== null && f !== void 0 ? f : 1 + uniform(n);
+                took === null || took === void 0 ? void 0 : took.push({ d: n, v });
+                return v - 1;
+            },
+        });
     };
-    const rollKey = (e) => `${e.kind || ''}|${e.of || ''}|${(e.tags || []).join(',')}`;
+    const rollKey = (e) => { var _a; return `${e.kind || ''}|${e.of || ''}|${((_a = rules.spells.get(e.of)) === null || _a === void 0 ? void 0 : _a.hook) === 'chaos-bolt' ? '' : (e.tags || []).join(',')}`; };
     const drawsOf = (e) => {
         const out = [];
         for (const x of [...(e.dice || []), ...(e.plus || [])]) {
@@ -658,10 +669,10 @@ export function mountSheet(root, opts) {
         }
         return { ord, made };
     };
-    function playKnown(jj, cmd, known, ord0, now) {
+    function playKnown(jj, cmd, known, ord0, now, took) {
         var _a;
         if (!(known === null || known === void 0 ? void 0 : known.size))
-            return play(jj, cmd, rules, { now });
+            return playFeed(jj, cmd, [], now, took);
         const feed = [];
         let r = null;
         for (let n = 0; n < 400; n++) {
@@ -715,16 +726,50 @@ export function mountSheet(root, opts) {
                         for (const d of Object.keys(f).map(Number))
                             (flat[d] || (flat[d] = [])).push(...f[d]);
                 }
-                return play(jj, cmd, rules, { now, src: srcFrom(flat) });
+                return playFeed(jj, cmd, flat, now, took);
             }
-            if (!fix)
+            if (!fix) {
+                took === null || took === void 0 ? void 0 : took.splice(0, took.length, ...feed.slice(0, i));
                 return r;
+            }
             feed.length = fix.at;
             feed[fix.at] = { d: fix.d, v: fix.v };
         }
         return r;
     }
-    const memoOf = (s) => factsJoin(memo, s.facts);
+    const memoOf = (s) => factsJoin(memo, s.old ? new Map([...s.facts, ...s.old]) : s.facts);
+    function playDie(jj, cmd, ord0, now, die) {
+        var _a;
+        const took = [];
+        const r0 = playKnown(jj, cmd, factsJoin(memo, sess === null || sess === void 0 ? void 0 : sess.facts), ord0, now, took);
+        if (r0.no)
+            return r0;
+        const lie = (r) => {
+            const m = new Map();
+            for (const e of (r.events || []).filter((x) => x.t === 'roll'))
+                m.set(e.id, e.dice.map((d) => d.v));
+            return [...m.values()];
+        };
+        const was = lie(r0);
+        const with1 = (at, v) => took.map((x, n) => (n === at ? { d: x.d, v } : x));
+        const only = (r) => !r.no && lie(r).every((row, ri) => row.every((v, di) => { var _a; return (ri === die.ri && di === die.di) || v === ((_a = was[ri]) === null || _a === void 0 ? void 0 : _a[di]); }));
+        for (let at = took.length - 1; at >= 0; at--) {
+            if (took[at].d !== die.sides || took[at].v !== die.v)
+                continue;
+            const other = die.v === die.sides ? die.sides - 1 : die.sides;
+            const t = playFeed(jj, cmd, with1(at, other), now);
+            if (!only(t) || ((_a = lie(t)[die.ri]) === null || _a === void 0 ? void 0 : _a[die.di]) !== other)
+                continue;
+            const line = with1(at, 1 + uniform(die.sides));
+            let r = playFeed(jj, cmd, line, now);
+            for (let p = at + 1; !only(r) && p <= line.length; p++)
+                r = playFeed(jj, cmd, [...line.slice(0, p), { d: die.sides, v: 1 + uniform(die.sides) }, ...line.slice(p)], now);
+            if (only(r))
+                return r;
+            break;
+        }
+        return { no: { code: 'none', n: 'Этот кубик перебросить нельзя' } };
+    }
     function useUndo() {
         var _a, _b, _c;
         const u = useRun;
@@ -822,6 +867,8 @@ export function mountSheet(root, opts) {
         let on = spec.on;
         if (change.add)
             on = [...on, change.add];
+        if (change.die)
+            on = [...on, { key: 'insp-die', n: 'Вдохновение', what: '', text: '', hide: true, pre: [{ t: 'insp.set', n: 0 }] }];
         const drops = [(_a = change.drop) !== null && _a !== void 0 ? _a : []].flat();
         if (drops.length)
             on = on.filter((x) => !drops.includes(x.key));
@@ -846,14 +893,16 @@ export function mountSheet(root, opts) {
                 delete cmd2.adv;
         }
         const ord0 = spec.ord0 || new Map();
-        const r = playKnown(jj, cmd2, kept ? factsJoin(memo, sess === null || sess === void 0 ? void 0 : sess.facts) : memo, ord0, now);
+        const r = change.die ? playDie(jj, cmd2, ord0, now, change.die) : playKnown(jj, cmd2, kept ? factsJoin(memo, sess === null || sess === void 0 ? void 0 : sess.facts) : memo, ord0, now);
         if (r.no)
             return r;
         if (sess) {
+            if (change.die)
+                sess.old = new Map(sess.facts);
             if (!kept)
                 for (const n of (pending === null || pending === void 0 ? void 0 : pending.made) || [])
                     sess.facts.delete(n);
-            const put = factsPut(sess, r.events, ord0, !!kept);
+            const put = factsPut(sess, r.events, ord0, !!kept && !change.die);
             sess.ord = put.ord;
             if (pending)
                 pending.made = put.made;

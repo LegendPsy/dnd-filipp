@@ -70,13 +70,13 @@ export function fromTo(o) {
     const m = node('div', `ft-row${o.kind ? ` is-${o.kind}` : ''}`), i = node('i', 'ft-row-i', o.sign), n = node('span', 'ft-row-n', o.n), v = node('span', 'ft-row-v');
     const bar = node('span', 'ft-row-b'), was = node('u', ''), more = node('s', '');
     bar.append(was, more);
-    m.append(i, n, v, bar);
+    m.append(i, n, v, o.under || bar);
     return {
         el: m,
         set: (name, from, to, max) => {
             n.textContent = name;
             bar.hidden = from === null;
-            v.replaceChildren(...(from === null ? [node('b', '', `+${to}`)] : [node('small', '', String(from)), ' → ', node('b', '', String(to))]));
+            v.replaceChildren(...(from === null ? [node('b', '', `+${to}`)] : from === to ? [node('b', '', String(to))] : [node('small', '', String(from)), ' → ', node('b', '', String(to))]));
             if (from === null || !max)
                 return;
             was.style.width = `${(100 * Math.min(from, to)) / max}%`;
