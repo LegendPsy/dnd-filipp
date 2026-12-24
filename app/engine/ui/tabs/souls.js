@@ -10,6 +10,7 @@ import { tray, settle } from '../picks.js';
 import { tile } from '../tile.js';
 import { actsOf } from '../drawer.js';
 import { SOULS, SOUL_N_MAX, soulsOf } from '../../core/souls.js';
+import { leftOf } from '../res.js';
 import { deeds, soulCell, soulGrid, soulMark, soulN, soulPip } from '../souls.js';
 import { noLine } from './fight.js';
 
@@ -140,7 +141,7 @@ function deedSheet(ctx, id) {
       const top = actsOf(box), out = outLine();
       deedText(box, x);
       const own = id === 'soul-trinket-wail' && ctx.sheet.res['wails-from-the-grave'];
-      if (own) box.append(p(`Без безделушки «Могильные вопли» тратят свой запас: осталось ${own.left} из ${own.max}. Их добавляют прямо в броске урона.`, 'ps-note'));
+      if (own) box.append(p(`Без безделушки «Могильные вопли» тратят свой запас: ${leftOf(own.left, own.max)}. Их добавляют прямо в броске урона.`, 'ps-note'));
       if (x.on) top.append(useBtn(() => go(ctx, out, { t: 'act.leave', id }, () => out.replaceChildren()), { label: 'Вернуться в тело' }), p('Бонусное действие. Само кончится через 10 минут.', 'drawer-foot'), out);
       else if (x.free) top.append(useBtn(() => doDeed(ctx, out, x, -1), { label: x.go }), p(FREE, 'drawer-foot'), out);
       else if (!l.length) top.append(useBtn(() => {}, { label: 'Разбить нечего', off: true }), p('Новая появится, когда рядом кто-то умрёт.', 'drawer-foot'));
