@@ -7,7 +7,7 @@ import { sorcerer } from '../../rules/2014/classes/sorcerer/class.js';
 import { sorcererOrigins } from '../../rules/2014/classes/sorcerer/index.js';
 import { SURGE_ROWS } from '../../rules/2014/classes/sorcerer/wild-surge.js';
 import { metamagic } from '../../rules/2014/options/metamagic.js';
-import { featTexts, metamagicTexts, surgeTexts } from '../../texts/ru/features/index.js';
+import { featTexts, metamagicTexts, surgeResults, surgeSkip, surgeTexts } from '../../texts/ru/features/index.js';
 import { parseMarkup, plain, DAMAGE_TYPES } from '../../texts/markup.js';
 import { classTexts } from '../../texts/ru/features/class.js';
 import { originsPhbTexts } from '../../texts/ru/features/origins-phb.js';
@@ -148,4 +148,28 @@ test('тексты волны дикой магии: есть у каждой и
     assert.deepEqual([...got].sort(), [...want].sort(), `${row.id}: кости текста ${got.join(', ')} и данных ${want.join(', ')}`);
     assert.deepEqual([...marked].sort(), [...want].sort(), `${row.id}: все кости помечены`);
   }
+});
+
+test('итог волны дикой магии: у каждой из 50 строк сказано, что случилось и что с этим делать', () => {
+  assert.deepEqual(Object.keys(surgeResults).sort(), SURGE_ROWS.map((r) => r.id).sort());
+  // разные ответы ядра: свой ход и чужой, хиты полные и нет, устоял и нет, чётная и нечётная кость
+  const facts = [
+    { die: 1, dmg: [5, 4, 3, 2, 5, 4, 3], sum: 26, dc: 15, saved: false, slot: 1, points: 3, action: true },
+    { die: 6, dmg: [22], sum: 22, dc: 15, saved: true, slot: 0, points: 0, full: true, lost: true },
+  ];
+  for (const x of facts) {
+    for (const r of SURGE_ROWS) {
+      const w = surgeResults[r.id](x);
+      const lines = [w.what, w.t ?? '', ...(w.done || []), ...(w.self || []), ...(w.dm || [])];
+      assert.ok(w.what.length > 20 && w.what.endsWith('.'), `${r.id}: что произошло`);
+      for (const l of lines) assert.doesNotMatch(l, /undefined|NaN|[A-Za-z—]/, `${r.id}: «${l}»`);
+      // строка меняет героя надолго: сколько длится, сказано отдельно
+      if (r.eff && !(r.save && x.saved)) assert.ok(w.t, `${r.id}: сколько длится`);
+    }
+  }
+  assert.ok(surgeSkip.what);
+  // склонения при кости
+  assert.match(surgeResults['surge-11']({ die: 1, dmg: [], sum: 0 }).what, /ниже на 1 дюйм,/);
+  assert.match(surgeResults['surge-35']({ die: 10, dmg: [], sum: 0 }).what, /старше на 10 лет/);
+  assert.match(surgeResults['surge-37']({ die: 5, dmg: [], sum: 0 }).what, /появилось 5 фламфов/);
 });
