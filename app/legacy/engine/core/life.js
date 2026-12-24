@@ -82,6 +82,10 @@ function concRoll(c, dc, cmd = {}) {
 }
 export function concAfterRoll(c, e) {
     var _a, _b;
+    if ((e === null || e === void 0 ? void 0 : e.kind) === 'init' && c.st.turn && [...(c.h.log || [])].reverse().find((x) => x.kind === 'init') === e) {
+        c.st.turn = { ...c.st.turn, init: e.total };
+        c.dirty();
+    }
     if (((_a = e === null || e === void 0 ? void 0 : e.then) === null || _a === void 0 ? void 0 : _a.k) === 'death') {
         const st0 = c.st;
         const unc = (st0.cond || []).some((x) => x.id === 'unconscious');

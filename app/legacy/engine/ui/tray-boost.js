@@ -475,6 +475,7 @@ function dmgModel(rules, spec, q, sh0) {
     if (((_t = q.attack) === null || _t === void 0 ? void 0 : _t.savage) && !cur.savage && !onKeys.has('savage')) {
         items.push({ key: 'savage', n: 'Дикий атакующий', what: 'кости оружия дважды, лучшее', text: 'Перебросить кости урона оружия и взять лучший результат. Раз в ход.', patch: { savage: true } });
     }
+    items.push(...inspDmg(sh0, spec, r0));
     return { kind: 'dmg', q, items, asks: [], no: new Set(), on: spec.on, adv: 0, eff: 0, by: [], armed: [], active: [], activeSrc: [], after: [], afterInfo: [], rules, sheet: sh0, lines, why, nope, wName, crit };
 }
 const DMG_ALTER = new Set(['dmg.reroll', 'dmg.max', 'dmg.type']);
@@ -558,6 +559,7 @@ function spellDmgModel(rules, spec, q, sh0) {
             afterInfo.push({ n: o.n, cost: payWords(def, sh1, (view === null || view === void 0 ? void 0 : view.res) || o.id).join(', '), text: t ? [t.f || t.s, t.up].filter(Boolean).join('\n') : (def === null || def === void 0 ? void 0 : def.note) || '', src: view === null || view === void 0 ? void 0 : view.src });
         }
     }
+    items.push(...inspDmg(sh0, spec, r0));
     return { kind: 'dmg', q, items, asks: [], no: new Set(), on: spec.on, adv: 0, eff: 0, by: [], armed: [], active: [], activeSrc: [], after: afterInfo.map((x) => x.n), afterInfo, rules, sheet: sh0, lines, why, nope, wName: (rec === null || rec === void 0 ? void 0 : rec.n) || '', crit: false, spell: true };
 }
 const dmgW = (t) => ((DAMAGE)[t] || '').toLowerCase();
@@ -937,7 +939,7 @@ export function afterItems(ctx, roll, t, extra = {}, then) {
             });
         }
     }
-    return out.concat(takeItems(ctx, roll));
+    return out.concat(t === 'miss' ? [] : inspItems(ctx, roll), takeItems(ctx, roll));
 }
 export function takeItems(ctx, roll) {
     var _a;
@@ -957,6 +959,27 @@ export function takeItems(ctx, roll) {
         });
     });
     return out;
+}
+const INSP_TEXT = 'Кубик бросается заново. Новое число берётся обязательно, даже если оно хуже.';
+export function inspItems(ctx, roll) {
+    var _a, _b;
+    if (!((_a = ctx.sheet) === null || _a === void 0 ? void 0 : _a.inspReroll) || !(ctx.sheet.insp > 0))
+        return [];
+    const e = (ctx.hero.log || []).find((x) => x.id === roll);
+    if (!e || e.sum || e.nat === undefined || !((_b = e.dice) === null || _b === void 0 ? void 0 : _b.length))
+        return [];
+    return e.dice.map((d, i) => ({
+        key: `insp:${i}`, n: 'Вдохновение', what: `перебросить ${d.v}`, cost: ['вдохновение'], text: `На к20 выпало ${d.v}. ${INSP_TEXT}`,
+        cmd: { t: 'reroll', roll, via: 'insp', die: i }, throw: true,
+    }));
+}
+function inspDmg(sh, spec, r0) {
+    if (!sh.inspReroll || !(sh.insp > 0) || r0.no || spec.on.some((x) => x.key === 'insp-die'))
+        return [];
+    const rolls = (r0.events || []).filter((e) => e.t === 'roll' && e.kind === 'dmg');
+    if (!rolls.some((e) => { var _a; return (_a = e.dice) === null || _a === void 0 ? void 0 : _a.length; }) || rolls.some((e) => e.sum))
+        return [];
+    return [{ key: 'insp-die', n: 'Вдохновение', what: 'перебросить один кубик', cost: ['вдохновение'], text: INSP_TEXT, pick: { max: 1 } }];
 }
 function spendItem(ctx, o) {
     var _a, _b;
@@ -991,7 +1014,7 @@ export function attackItems(ctx, ev) {
             cmd: x.cmd, throw: lucky || /d/.test(String((_d = x.roll) !== null && _d !== void 0 ? _d : '')),
             tile: view ? tileOf(ctx, { kind: 'act', act: view }) : undefined,
         };
-    }).concat(ev.roll ? takeItems(ctx, ev.roll) : []);
+    }).concat(ev.roll ? [...inspItems(ctx, ev.roll), ...takeItems(ctx, ev.roll)] : []);
 }
 export function drawAfter(zone, list, apply) {
     if (!list.length)
