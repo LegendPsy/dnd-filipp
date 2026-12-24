@@ -4,7 +4,7 @@
 import { ABILITY_NAMES, CONDITIONS, DAMAGE } from '../../format/dict.js';
 import { conditionTexts } from '../../../texts/ru/features/conditions.js';
 import { signed, plural } from '../words.js';
-import { el, btn, say, sayMarked, vals, rollSheet } from './parts.js';
+import { el, say, sayMarked, vals, rollSheet } from './parts.js';
 import { condTile, deedBtn, stepBtn } from '../kit.js';
 import { stockWindow, resFixes } from '../fix.js';
 import { dmgMark, condMark } from '../marks.js';
@@ -272,13 +272,6 @@ export function profsSheet(ctx, only) {
       }
     },
   });
-}
-
-/** Короткая плашка «подпись число». */
-function chip(label, value, onTap) {
-  const b = btn('chip', onTap);
-  b.append(el('b', 'chip-v', value), el('span', 'chip-l', label));
-  return b;
 }
 
 /** Окно запаса героя: что это и правка вручную. @param {any} ctx @param {string} id */

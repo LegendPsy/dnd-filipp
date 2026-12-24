@@ -180,7 +180,7 @@ function hpPlate(hp) {
 }
 
 /** Ромбы спасбросков от смерти: три успеха, три провала. @param {{ok:number, fail:number}} d */
-function deathPips(d) {
+export function deathPips(d) {
   const p = el('span', 'ft-death');
   for (let i = 0; i < 3; i++) { const x = el('i', 'ft-dp ft-dp-ok'); if (i < (d?.ok || 0)) x.classList.add('is-on'); p.append(x); }
   p.append(el('span', 'ft-death-gap'));

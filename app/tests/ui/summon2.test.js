@@ -108,9 +108,9 @@ test('стая: место каждого, атака, «Дальше», уро�
     await tap(page, '.sm2-acts .ft-card');
     await page.waitForSelector('.drawer [data-modes="adv"]');
     assert.match(await page.locator('.drawer-body').innerText(), /Тактика стаи: если рядом с целью союзник/);
-    await tap(page, '[data-modes="adv"] .is-adv');
-    assert.equal(await page.locator('[data-modes="adv"] .is-adv').getAttribute('aria-pressed'), 'true');
-    assert.match(await page.locator('[data-modes="adv"] .is-adv').innerText(), /Тактика стаи/, 'чьё преимущество, сказано под словом');
+    await tap(page, '[data-modes="adv"] [data-mode="1"]');
+    assert.equal(await page.locator('[data-modes="adv"] [data-mode="1"]').getAttribute('aria-pressed'), 'true');
+    assert.match(await page.locator('[data-modes="adv"] [data-mode="1"]').innerText(), /Тактика стаи/, 'чьё преимущество, сказано под словом');
     await tap(page, '.drawer .ft-flow .go');
     await page.waitForFunction(() => /Преимущество|преимуществ/.test(document.querySelector('.drawer')?.textContent || '') && document.querySelector('.drawer [data-hit], .drawer .ft-flow .go'));
     await tap(page, '.drawer-close');

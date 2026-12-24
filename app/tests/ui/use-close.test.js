@@ -49,7 +49,7 @@ async function answer(page) {
     await page.waitForTimeout(300);
     const did = await page.evaluate((sel) => {
       const n = document.querySelector(sel);
-      const b = /** @type {HTMLElement[]} */ ([...(n?.querySelectorAll('button') || [])]).find((x) => x.offsetHeight && !/** @type {any} */ (x).disabled && !/Отмен|Назад|Закрыть|Оставить/.test(x.textContent || ''));
+      const b = /** @type {HTMLElement[]} */ ([...(n?.querySelectorAll('button') || [])]).find((x) => x.offsetHeight && !/** @type {any} */ (x).disabled && !/Отмен|Назад|Закрыть|Оставить|Не сейчас/.test(x.textContent || ''));
       b?.click();
       return !!b;
     }, NOTICE);

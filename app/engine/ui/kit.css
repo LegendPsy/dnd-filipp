@@ -295,6 +295,15 @@ html:root body .pk-row {
 html:root body .pk-row.is-on { border-color: var(--c-accent); background: linear-gradient(rgba(243, 217, 164, .12), rgba(243, 217, 164, .12)), var(--num-bg); }
 .pk-row.is-on .pk-row-s { color: var(--c-accent); }
 html:root body .pk-row:disabled { opacity: .5; }
+/* строка, в которой дело делают кнопки справа (rows.js workRow): сама не нажимается; условие и «что сделать» под словами */
+.pk-row.is-work { cursor: default; flex-wrap: wrap; }
+.pk-row.is-work > .pk-row-t { flex: 1 1 150px; }
+.pk-row.is-work > :is(.mode-sw, .go, .ft-note) { flex: none; max-width: 100%; margin: 0; }
+.pk-row.is-work > .mode-sw { width: 112px; }
+.ft-offer-go { display: flex; flex-wrap: wrap; gap: 6px; }
+.pk-row.is-work > .ft-note:empty { display: none; }
+.pk-row-t > .ft-ask { color: var(--c-ink); }
+.pk-row-t > .ft-no { color: var(--c-warn); }
 
 /* ПОЛЯ (fields.js): тёмные, потому что в них пишут, а не нажимают */
 html:root body .fld {

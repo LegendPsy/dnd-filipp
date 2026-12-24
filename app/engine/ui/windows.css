@@ -95,11 +95,6 @@
 .char .res { display: flex; gap: 4px; }
 .char .res > * { flex: 1 1 0; min-width: 0; }
 
-.char .chip { padding: 2px 6px; min-height: 30px; gap: 4px; }
-
-.char .chip-v { font: 700 max(11px, clamp(10.5px, 3vw, 12px))/1.05 var(--f-num); }
-.char .chip-l { font: 500 max(11px, clamp(8px, 2.3vw, 9.5px))/1.08 var(--f-text); white-space: nowrap; }
-
 .char .pips { gap: 2px; margin-top: 2px; flex-wrap: nowrap; }
 .char .pip { width: 7px; height: 7px; flex: none; }
 .ab-hd { display: flex; align-items: center; gap: 5px; font: 400 calc(var(--fs-skl) * var(--sk-fit, 1))/1.1 var(--f-text); white-space: nowrap; }
@@ -148,24 +143,9 @@
 .ft-head { flex: none; display: grid; grid-template-columns: minmax(84px, 29%) minmax(0, 1fr); gap: 8px; }
 .ft-head .ch-pic { min-height: clamp(96px, 28vw, 124px); margin-bottom: 4px; }
 .ft-head .ch-mono { margin-bottom: 10px; }
-.ft-head .ch-pic .ft-ac { position: absolute; right: -10px; bottom: -6px; width: clamp(50px, 15vw, 62px); aspect-ratio: 297 / 360; min-height: 0; padding: 0 0 9% !important; border: 0; border-radius: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; }
-.ft-head .ft-ac .tile-l { font: 500 max(11px, clamp(6.5px, 1.8vw, 7.5px))/1.05 var(--f-text); text-align: center; width: 64%; }
-.ft-head .ft-ac .tile-v b { font: 700 clamp(16px, 5vw, 21px)/1 var(--f-num); }
 /* отмена: медный кружок со стрелкой на левом нижнем углу портрета, зеркально щиту */
 .ft-head .ft-undo, .hero-top .ft-undo { position: absolute; left: -8px; bottom: -6px; width: 34px; height: 34px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%; }
 .ft-head-r { min-width: 0; display: flex; flex-direction: column; gap: 5px; padding-right: 14px; }
-.fight .ft-hp { display: grid !important; grid-template-columns: 31px minmax(0, 1fr); grid-template-rows: 24px auto; align-items: center; padding: 0 !important; min-height: 0; gap: 1px 0; border: 0 !important; }
-.fight .ft-heart { grid-area: 1 / 1; z-index: 1; width: 31px; height: 28px; margin-right: -11px; }
-.fight .ft-hp .hp-bar { grid-area: 1 / 2; position: relative; height: 22px; margin: 0 0 0 -11px; border-radius: 2px; overflow: hidden; }
-.fight .ft-hp .hp-fill { position: absolute; inset: 3px auto 3px 3px; max-width: calc(100% - 6px); border-radius: 1px; }
-.fight .ft-hp .tile-l, .fight .ft-hp .tile-v { grid-area: 1 / 2; z-index: 1; }
-.fight .ft-hp .tile-l { justify-self: start; margin-left: 10px; font: 500 12px/1 var(--f-text); }
-.fight .ft-hp .tile-v { justify-self: end; margin-right: 8px; gap: 3px; align-items: baseline; }
-.fight .ft-hp .tile-v b { font: 700 15px/1 var(--f-num); }
-.fight .ft-hp .tile-v small { font: 500 12px/1 var(--f-num); }
-.fight .ft-hp .ft-hp-h { grid-area: 2 / 2; font: 400 11px/1.1 var(--f-text); text-align: center; }
-.fight .ft-hp.is-zero .ft-death { grid-area: 1 / 2; justify-self: center; }
-.fight .ft-hp.is-zero .tile-l, .fight .ft-hp.is-zero .tile-v { display: none; }
 .fight .ft-top { grid-template-columns: minmax(0, 1fr) 30px; gap: 4px; }
 .fight .ft-turn { min-height: 32px; padding: 2px 10px; justify-content: center; border-radius: 3px; border: var(--frame); }
 .fight .ft-turn-t { display: flex; align-items: baseline; gap: 6px; }
@@ -257,10 +237,6 @@
 .fd-ac { min-width: 22px; height: 24px; border-radius: 0; padding: 0 0 3px; font: 700 11px/1 var(--f-num); }
 .fd-note { border-radius: 3px; padding: 8px 10px; }
 .fd-note-n { font: 700 18px/1.15 var(--f-title); }
-.fd-atk, .fd-offer { border-radius: 3px; }
-.fd-atk { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
-.fd-atk-hit { display: grid; place-items: center; width: 34px; aspect-ratio: 1; grid-row: 1 / span 2; font: 700 13px/1 var(--f-num); }
-.fd-atk { grid-template-areas: "n hit" "d hit"; }
 /* ── шторка снизу: лист бумаги ── */
 /* ── Широкий экран (≥820): стол без картинки, страница дневника по центру (ширина телефона), вкладки над ней ── */
 @media (min-width: 820px) {
@@ -599,10 +575,6 @@ html:root body .home-open-ok { margin-top: 8px; }
 .sheet-pane:has(> .char) { overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; }
 /* строка под полосой может занять две строки вместо обрезания (шрифт не мельче 11) */
 .hero-top .ch-subb .ch-sub { white-space: normal; width: auto; max-width: 100%; text-align: left; line-height: 1.2; }
-/* ── Под палец (отчёт проверки 2026-12-18, шаг 5): нажимаемое не меньше 44 точек, текст не мельче 11 (проверка tests/ui/touch.test.js).
-   Что крупное по виду, растёт само (min-height); что мелкое по виду (значки, «?», «i»), получает невидимую зону ::after вокруг себя —
-   вид не меняется, палец попадает. Узкая высота экрана (@media выше) не отменяет: правила ниже идут последними. ── */
-.sheet :is(.tile:not(.vit-ac):not(.vit-hp), .pin, .chip, .bg-it, .ft-card, .ft-basic, .tk-slots) { min-height: 44px; }
 
 .sheet .tk-slots { align-items: center; align-content: center; }
 .hero-top .ch-who { min-height: 44px; display: flex; align-items: center; position: relative; z-index: 1; margin-top: -10px; margin-bottom: -12px; } /* нижние 8 точек зоны над пустым верхом плашки хитов */

@@ -8,6 +8,7 @@
 // Экран говорит слова, вида не касается. Вид — kit.css, раздел «ПОЛЯ».
 import { el } from './tabs/parts.js';
 import { lineIcon } from './icons.js';
+import { workRow } from './rows.js';
 
 /** @typedef {{hint?: string, label?: string, value?: string, max?: number, name?: string, cls?: string}} FieldOpts */
 
@@ -85,9 +86,5 @@ export function stepRow(steps, v, o = {}) {
  * @param {string} n @param {[HTMLElement, HTMLElement]} steps минус и плюс @param {string} v @param {string} [cls]
  */
 export function stepLine(n, steps, v, cls) {
-  const row = el('div', 'pk-row is-step' + (cls ? ' ' + cls : ''));
-  const t = el('span', 'pk-row-t');
-  t.append(el('b', '', n));
-  row.append(t, steps[0], el('b', 'step-v', v), steps[1]);
-  return row;
+  return workRow(n, '', [steps[0], el('b', 'step-v', v), steps[1]], 'is-step' + (cls ? ' ' + cls : ''));
 }

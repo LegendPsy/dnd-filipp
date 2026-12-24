@@ -8,7 +8,7 @@ import { actRec } from '../../core/ctx.js';
 import { inspReroll } from '../../core/derive.js';
 import { explainTap } from '../roll-explain.js';
 import { advSwitch } from '../kit.js';
-import { deedBtn } from '../buttons.js';
+import { deedBtn, linkBtn } from '../buttons.js';
 import { tagEl, rollRow, rollNum, numTop } from '../nums.js';
 import { tile, wayTile } from '../tile.js';
 import { tray, settle } from '../picks.js';
@@ -402,9 +402,7 @@ export function modeRow(ctx, redo, o = {}) {
     line.dataset.act = a.id;
     line.append(descLink(ctx, a.n, a.ref), el('span', '', a.what));
     if (a.own) {
-      const x = btn('mode-x', () => { if (!ctx.play({ t: 'act.end', id: a.id }).no) ctx.redraw(); redo(); });
-      x.textContent = 'Отменить';
-      line.append(x);
+      line.append(linkBtn('Отменить', () => { if (!ctx.play({ t: 'act.end', id: a.id }).no) ctx.redraw(); redo(); }, 'mode-x'));
     }
     wrap.append(line);
   }

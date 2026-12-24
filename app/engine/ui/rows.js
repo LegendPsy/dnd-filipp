@@ -5,8 +5,20 @@
 // касается. Вид — kit.css, раздел «СТРОКА».
 import { el, btn } from './tabs/parts.js';
 
+/** Слова: строка, узел (название со справкой, знак цены) или несколько подряд. @typedef {string | Node | (string | Node)[]} Said */
+
+/** Имя и то, что под ним: каждая строка слов своим рядом. @param {Said} n @param {Said} [s] */
+function words(n, s) {
+  const t = el('span', 'pk-row-t');
+  const b = el('b', '');
+  b.append(.../** @type {(string | Node)[]} */ ([]).concat(n));
+  t.append(b);
+  for (const x of /** @type {(string | Node)[]} */ ([]).concat(s || [])) t.append(typeof x === 'string' ? el('span', '', x) : x);
+  return t;
+}
+
 /**
- * @param {string} n имя @param {string} s под ним, мелко @param {((e: MouseEvent) => void) | null} onTap
+ * @param {Said} n имя @param {Said} s под ним, мелко @param {((e: MouseEvent) => void) | null} onTap
  * @param {{cls?: string, side?: string, go?: boolean, pic?: Element, href?: string, one?: boolean}} [o]
  *   side — слово справа; go — откроется окно (уголок); pic — портрет слева; href — строка-ссылка; one — описание в одну
  *   строку с «…», когда целиком оно за нажатием
@@ -21,12 +33,19 @@ export function pickRow(n, s, onTap, o = {}) {
     b.dataset.press = '';
   } else b = btn(cls, onTap || (() => {}));
   if (o.pic) { o.pic.classList.add('pk-row-p'); b.append(o.pic); }
-  const t = el('span', 'pk-row-t');
-  t.append(el('b', '', n));
-  if (s) t.append(el('span', '', s));
-  b.append(t);
+  b.append(words(n, s));
   if (o.side) b.append(el('span', 'pk-row-s', o.side));
   return b;
+}
+
+/**
+ * Строка, в которой дело делают кнопки справа: «К этому урону можно… Сделать», «Против заклинания? Да | Нет», «− 1 +».
+ * @param {Said} n @param {Said} s @param {Element[]} acts @param {string} [cls]
+ */
+export function workRow(n, s, acts, cls) {
+  const row = el('div', 'pk-row is-work' + (cls ? ' ' + cls : ''));
+  row.append(words(n, s), ...acts);
+  return row;
 }
 
 /** Строки столбиком. @param {Node[]} [rows] */

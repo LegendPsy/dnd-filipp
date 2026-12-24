@@ -1143,7 +1143,6 @@ function studyBlock(ctx, box, it, rec, show, out) {
   const wrap = el('div', 'bg-own bg-study');
   wrap.append(el('span', 'tk-field-n', 'Не изучено'));
   say(wrap, 'Что это и волшебная ли, пока неизвестно. Короткий отдых с вещью в руках занимает час и идёт по-настоящему: вернётся то, что возвращается после него. «Опознание» герой может наложить сам ячейкой или ритуалом (нужна жемчужина в сумке) или попросить другого, тогда оно ничего не стоит. Зелье можно пригубить. «Обнаружение магии» скажет только, волшебная ли она.');
-  const how = el('div', 'tk-chips');
   let mode = 'rest';
   /** Как изучаем: id → [название, что добавить к команде]. */
   const HOW = /** @type {Array<[string, string, any]>} */ ([
@@ -1154,12 +1153,7 @@ function studyBlock(ctx, box, it, rec, show, out) {
     ['spell', '«Опознание» наложил другой', { how: 'spell' }],
     ['taste', 'Пригубить', { how: 'taste' }],
   ]);
-  for (const [id, n] of HOW) {
-    const b = btn('tk-chip', () => { mode = id; for (const x of how.children) x.classList.toggle('is-on', x === b); });
-    b.textContent = n;
-    b.classList.toggle('is-on', id === mode);
-    how.append(b);
-  }
+  const how = modeSwitch(HOW.map(([v, n]) => ({ v, n })), mode, (v) => { mode = v; }, { label: 'Как изучаем', hide: true, key: 'study', cols: 2 });
   wrap.append(how, el('span', 'tk-field-n', 'Что сказал мастер: чем она оказалась?'));
   /** @param {any} cmd */
   const study = (cmd) => {

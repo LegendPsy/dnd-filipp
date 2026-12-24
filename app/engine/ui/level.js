@@ -282,9 +282,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
       // выбор внутри варианта («Договор гримуара» даёт заговоры) ведёт к самому варианту
       const ref = own === 'feat' ? `feat:${src?.id}` : [`cf:${src?.owner?.id}:${src?.id}`, `opt:${src?.id}`].find((r) => hasDesc(ctx, r)) || '';
       if (src && src.n !== s.title && hasDesc(ctx, ref)) {
-        const b = btn('lv-src', () => descSheet(ctx, ref));
-        b.append(`${own === 'feat' ? 'Черта ' : ref.startsWith('cf:') ? 'Умение ' : ''}«${src.n}»`, el('i', 'lv-more', '›'));
-        p = b;
+        p = linkBtn(`${own === 'feat' ? 'Черта ' : ref.startsWith('cf:') ? 'Умение ' : ''}«${src.n}»`, () => descSheet(ctx, ref), 'lv-src');
       } else p = [clsName(), subName()].filter(Boolean).join(', ');
     }
     name.replaceChildren(stepHead(s.title, p));
@@ -851,16 +849,14 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     row.classList.toggle('is-many', p.options.length > 3);
     row.append(el('span', 'lv-plus1-n', p.n > 1 ? `+1 к ${p.n} характеристикам на выбор` : '+1 к характеристике на выбор'));
     for (const o of p.options) {
-      const b = btn('lv-p1', () => {
+      const b = numTile({ n: o.n, v: have.includes(o.id) && !o.why ? `${o.v} → ${Number(o.v) + 1}` : `${o.v}`, note: o.why ? 'не вырастет' : undefined, sm: true }, () => {
         const next = have.includes(o.id) ? have.filter((x) => x !== o.id) : p.n > 1 ? [...have, o.id].slice(-p.n) : [o.id];
         put(p.id, Object.fromEntries(next.map((x) => [x, 1])));
         drawHead();
         drawDock();
-      });
+      }, 'lv-p1');
       b.dataset.ab = o.id;
-      b.disabled = !o.ok;
-      b.append(el('span', '', o.n), el('b', '', have.includes(o.id) && !o.why ? `${o.v} → ${Number(o.v) + 1}` : `${o.v}`));
-      if (o.why) b.append(el('span', '', 'не вырастет'));
+      /** @type {HTMLButtonElement} */ (b).disabled = !o.ok;
       setPicked(b, have.includes(o.id));
       row.append(b);
     }
@@ -984,8 +980,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
       body: (/** @type {HTMLElement} */ x) => {
         const grid = el('div', 'lv-nums');
         for (let i = 1; i <= die; i++) {
-          const b = btn('lv-n', () => { put('hp', i); ctx.drawer.hide(); drawHead(); drawDock(); });
-          b.textContent = String(i);
+          const b = numTile({ n: '', v: String(i) }, () => { put('hp', i); ctx.drawer.hide(); drawHead(); drawDock(); }, 'lv-n');
           setPicked(b, dr.hp === i);
           grid.append(b);
         }

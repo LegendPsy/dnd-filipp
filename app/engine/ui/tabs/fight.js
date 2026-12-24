@@ -35,7 +35,7 @@ import { nowSheet } from '../now.js';
 import { prepSheet } from '../prep.js';
 import { footRow, onMeBtn, condBtn, allBtn, footBtn } from '../foot.js';
 import { actRef, nameNode, onName, srcLinks, srcRef, hasDesc, originBox, actOrigin } from '../desc.js';
-import { acSheet } from './ac.js';
+
 import { icon, lineIcon } from '../icons.js';
 import { resKind, resLook, costPips, resPipsEl, leftOf, backWords, timesWords, backShort } from '../res.js';
 import { concSign, dmgPart } from '../marks.js';
@@ -46,7 +46,7 @@ import { raceGlyph } from '../race-signs.js';
 import { classGlyph } from '../class-signs.js';
 import { actsOf } from '../drawer.js';
 import { startBtn, deedBtn, softBtn } from '../kit.js';
-import { settle } from '../picks.js';
+import { settle, setPicked } from '../picks.js';
 import { notice } from '../ask-box.js';
 import { shortStock } from '../../../texts/ru/short-names.js';
 import { fightPlaces, fightAttacks, fightMore, fightSpell, actWays, attackCost, heldWeapon, grantOk } from '../../core/places.js';
@@ -55,6 +55,8 @@ import { COST_WORDS, RITUAL_WAIT, dmgWord, turnState, costOpen, costSign, spellL
 import { numTile, rollRow, totalLine, addFact, factBox } from '../nums.js';
 import { partHead } from '../heads.js';
 import { findBox, textField } from '../fields.js';
+import { pickRow, workRow } from '../rows.js';
+import { deathPips } from './top.js';
 export { COST_WORDS, dmgWord, costOpen, costSign, spellLack, spellGist, isAuto, autoMark } from '../tile.js';
 
 /** «1d8 + 2» → «1к8 + 2». @param {string} d */
@@ -1106,60 +1108,6 @@ function foeSheet(ctx, id, note, fresh) {
 
 // ——— хиты, класс доспеха, что действует ———
 
-/** Хиты, класс доспеха и «действует сейчас». */
-export function vitRow(ctx) {
-  const row = el('div', 'row ft-vit');
-  row.append(hpTile(ctx), acTile(ctx), nowTile(ctx) || el('span', 'ft-now-gap'));
-  return row;
-}
-
-/** Плитка хитов: нажатие — ранили или вылечили; при 0 — спасброски от смерти. @param {any} ctx */
-function hpTile(ctx) {
-  const s = ctx.sheet;
-  // в облике зверя урон сначала снимает хиты зверя: на плитке они, свои — мелко под ними
-  const form = formNow(ctx);
-  const hp = form ? form.hp : s.hp;
-  const hpT = btn('tile ft-hp', () => hpSheet(ctx, hp.cur > 0 ? 'hurt' : 'death'));
-  hpT.append(el('i', 'ft-heart'), el('span', 'tile-l', form ? 'Хиты зверя' : 'Хиты'));
-  const v = el('span', 'tile-v');
-  v.append(el('b', '', `${hp.cur}`), el('small', '', `/ ${hp.max}`));
-  if (hp.temp) v.append(el('small', 'ft-temp', `+${hp.temp}`));
-  hpT.append(v);
-  if (hp.cur > 0) {
-    const bar = el('div', 'hp-bar');
-    const fill = el('div', 'hp-fill');
-    fill.style.width = `${Math.max(0, Math.min(1, hp.cur / hp.max)) * 100}%`;
-    bar.append(fill);
-    hpT.append(bar, el('span', 'ft-hp-h', form ? `свои ${s.hp.cur} / ${s.hp.max}` : 'ранили · вылечили'));
-  } else {
-    hpT.classList.add('is-zero');
-    hpT.append(deathPips(s.death), el('span', 'ft-hp-h', 'спасбросок от смерти'));
-  }
-  return hpT;
-}
-
-/** Плитка класса доспеха (в облике — зверя). @param {any} ctx */
-function acTile(ctx) {
-  const s = ctx.sheet;
-  const form = formNow(ctx);
-  const acV = form ? form.ac : s.ac;
-  const ac = btn('tile ft-ac', () => acSheet(ctx));
-  ac.append(el('span', 'tile-l', 'Класс доспеха'));
-  const av = el('span', 'tile-v');
-  av.append(el('b', '', `${acV}`));
-  ac.append(av);
-  return ac;
-}
-
-/** Ромбы спасбросков от смерти: три успеха, три провала. @param {{ok:number, fail:number}} d */
-function deathPips(d) {
-  const p = el('span', 'ft-death');
-  for (let i = 0; i < 3; i++) { const x = el('i', 'ft-dp ft-dp-ok'); if (i < (d?.ok || 0)) x.classList.add('is-on'); p.append(x); }
-  p.append(el('span', 'ft-death-gap'));
-  for (let i = 0; i < 3; i++) { const x = el('i', 'ft-dp ft-dp-fail'); if (i < (d?.fail || 0)) x.classList.add('is-on'); p.append(x); }
-  return p;
-}
-
 /** Имя действующего эффекта. @param {any} ctx @param {any} a */
 export function actName(ctx, a) {
   if (a.src === 'other') return a.spell ? ctx.rules.spells.get(a.spell)?.n || a.spell : a.n || 'Эффект';
@@ -2014,30 +1962,37 @@ function offersBlock(ctx, box, o, done, bare) {
   const sec = el('div', 'ft-offers');
   if (!bare) sec.append(el('h3', 'ft-h3', o.title || 'Можно сейчас'));
   for (const x of o.list) {
-    const card = el('div', 'ft-offer');
-    if (!x.can) card.classList.add('is-no');
-    const t = el('div', 'ft-offer-t');
-    const n = el('b', '');
-    const sign = costSign(x.cost);
-    if (sign) n.append(sign, ' ');
-    n.append(nameNode(x.n));
-    t.append(n);
-    const facts = offerFacts(x);
-    if (facts) t.append(el('span', '', facts));
-    if (x.ask?.length) t.append(el('span', 'ft-ask', `Если ${x.ask.join('; ')}.`));
-    if (!x.can && x.no) t.append(el('span', 'ft-no', x.no.n));
-    card.append(t);
+    const acts = [];
     if (x.can && !x.auto && x.cmd?.t) {
       const b = deedBtn(x.slots?.length ? `Ячейкой ${roman(x.cmd.slot)}` : 'Сделать', () => {
         const r = ctx.play(x.cmd);
         ctx.redraw();
         done(r.no ? r.no.n : `${x.n}: готово.${rollsLine(ctx, r)}`);
       });
-      card.append(b);
+      acts.push(b);
     }
+    const card = workRow(offerName(x), offerSay(x, 'Если'), acts, 'ft-offer');
+    if (!x.can) card.classList.add('is-no');
     sec.append(card);
   }
   box.append(sec);
+}
+
+/** Имя предложения: знак цены и название со справкой. @param {any} x @param {boolean} [inside] внутри нажимаемой строки */
+function offerName(x, inside) {
+  const sign = costSign(x.cost);
+  const n = inside ? nameNode(x.n, '', true) : nameNode(x.n);
+  return sign ? [sign, ' ', n] : [n];
+}
+
+/** Что предложение даёт, при каком условии, почему сейчас нельзя: по строке на каждое. @param {any} x @param {string} lead @param {boolean} [bare] без отказа */
+function offerSay(x, lead, bare) {
+  const facts = offerFacts(x);
+  return [
+    ...(facts ? [facts] : []),
+    ...(x.ask?.length ? [el('span', 'ft-ask', `${lead} ${x.ask.join('; ')}.`)] : []),
+    ...(!bare && !x.can && x.no ? [el('span', 'ft-no', x.no.n)] : []),
+  ];
 }
 
 /** Урон, спасбросок, кость предложения словами. @param {any} x */
@@ -2662,17 +2617,8 @@ function hitStep(ctx, flow, a, base) {
  */
 function toggleCard(title, note, on, set) {
   let v = on;
-  const card = btn('ft-offer ft-add-o', () => {
-    v = !v;
-    card.classList.toggle('is-on', v);
-    card.setAttribute('aria-pressed', String(v));
-    set(v);
-  });
-  card.setAttribute('aria-pressed', String(v));
-  if (v) card.classList.add('is-on');
-  const t = el('span', 'ft-offer-t');
-  t.append(el('b', '', title), el('span', '', note));
-  card.append(el('i', 'ft-tick'), t);
+  const card = pickRow(title, note, () => { v = !v; setPicked(card, v); set(v); }, { cls: 'ft-offer ft-add-o' });
+  setPicked(card, v);
   return card;
 }
 
@@ -2744,7 +2690,7 @@ function hitResult(ctx, flow, a, base, roll, afterMiss) {
         // ещё одна атака (Странствующая стрела, Охотничья ярость): цена тратится сразу, дальше новый бросок атаки
         const again2 = hookOf(o) === 'new-attack';
         const no = el('div', 'ft-note');
-        const b = btn('ft-offer ft-add-o', () => {
+        const b = pickRow(re ? `${o.n}: перебросить к20` : again2 ? `${o.n}: ещё одна атака` : o.n, o.note || '', () => {
           const send = (/** @type {any} */ cmd) => {
             const r = ctx.play(cmd);
             if (r.no) {
@@ -2761,11 +2707,8 @@ function hitResult(ctx, flow, a, base, roll, afterMiss) {
             flow.prepend(el('p', 'ft-note', re ? `${o.n}: к20 брошен заново, берётся новый бросок.` : `${o.n}: бросок изменён.`));
           };
           send(re ? { t: 'reroll', roll: roll.id, via: o.id } : { t: 'use', act: o.id, opts: o.cmd.opts });
-        });
+        }, { cls: 'ft-offer ft-add-o' });
         b.dataset.again = o.id;
-        const t = el('span', 'ft-offer-t');
-        t.append(el('b', '', re ? `${o.n}: перебросить к20` : again2 ? `${o.n}: ещё одна атака` : o.n), el('span', '', o.note || ''));
-        b.append(t);
         flow.append(b, no);
       }
     }
@@ -2877,26 +2820,15 @@ function addPicker(flow, o) {
   if (o.list.length || o.plus?.length) {
     flow.append(el('h3', 'ft-h3', 'После попадания можно добавить'));
     for (const x of o.list) {
-      const card = btn('ft-offer ft-add-o', (e) => {
+      const card = pickRow(offerName(x, true), offerSay(x, 'Только если'), (e) => {
         if (onName(e) || !x.can || x.auto) return;
         if (chosen.has(x.id)) chosen.delete(x.id); else chosen.add(x.id);
-        card.classList.toggle('is-on', chosen.has(x.id));
-        card.setAttribute('aria-pressed', String(chosen.has(x.id)));
-      });
+        setPicked(card, chosen.has(x.id));
+      }, { cls: 'ft-offer ft-add-o' });
+      setPicked(card, !!x.auto);
       if (!x.can) card.classList.add('is-no');
       if (x.auto) card.classList.add('is-auto');
       card.dataset.add = x.id;
-      const t = el('span', 'ft-offer-t');
-      const n = el('b', '');
-      const sign = costSign(x.cost);
-      if (sign) n.append(sign, ' ');
-      n.append(nameNode(x.n, '', true));
-      t.append(n);
-      const f = offerFacts(x);
-      if (f) t.append(el('span', '', f));
-      if (x.ask?.length) t.append(el('span', 'ft-ask', `Только если ${x.ask.join('; ')}.`));
-      if (!x.can && x.no) t.append(el('span', 'ft-no', x.no.n));
-      card.append(el('i', 'ft-tick'), t);
       flow.append(card);
     }
     for (const p of o.plus || []) flow.append(el('p', 'drawer-foot', `${p.n}: +${p.v} к урону по этой цели, само.`));
@@ -3072,16 +3004,7 @@ function rayCard(ctx, i, roll, ans, set, win, one = 'Луч') {
     card.append(el('span', 'ft-ray-auto', roll.crit ? (win ? 'Крит' : '20 на кубике: крит, кости урона вдвое') : (win ? '1: мимо' : '1 на кубике: мимо, что бы ни было')));
     return card;
   }
-  const row = el('div', 'ft-ray-a');
-  for (const [v, n] of /** @type {[boolean, string][]} */ ([[true, 'Попал'], [false, 'Мимо']])) {
-    const b = btn('ft-ray-b', () => set(v));
-    b.dataset.hit = v ? '1' : '0';
-    b.textContent = n;
-    b.classList.toggle('is-on', ans === v);
-    b.setAttribute('aria-pressed', String(ans === v));
-    row.append(b);
-  }
-  card.append(row);
+  card.append(modeSwitch([{ v: true, n: 'Попал', data: { hit: '1' } }, { v: false, n: 'Мимо', data: { hit: '0' } }], ans, set, { label: 'Что сказал мастер', hide: true, key: 'ray' }));
   return card;
 }
 
@@ -3127,11 +3050,6 @@ function raysStep(ctx, flow, base, n, rolls, surge, was, blow) {
       const rays = el('div', 'ft-rays');
       list.forEach((roll, i) => rays.append(rayCard(ctx, i, roll, said.get(i), (v) => {
         said.set(i, v);
-        for (const b of rays.querySelectorAll(`[data-ray="${i + 1}"] .ft-ray-b`)) {
-          const on = /** @type {HTMLElement} */ (b).dataset.hit === (v ? '1' : '0');
-          b.classList.toggle('is-on', on);
-          b.setAttribute('aria-pressed', String(on));
-        }
         drawGo();
       }, win, blow ? 'Атака' : 'Луч')));
       flow.append(rays);
@@ -3521,23 +3439,13 @@ export function afterRolls(ctx, box, ev) {
     if (!list.length) return;
     sec.append(el('h3', 'ft-h3', ev.t === 'my-heal' ? 'К этому лечению можно' : 'К этому урону можно'));
     for (const x of list) {
-      const card = el('div', 'ft-offer');
+      const out = el('div', 'ft-note');
+      const card = workRow(offerName(x), offerSay(x, 'Только если', true), [out], 'ft-offer');
       card.dataset.act = x.id;
       if (!x.can) card.classList.add('is-no');
-      const t = el('div', 'ft-offer-t');
-      const n = el('b', '');
-      const sign = costSign(x.cost);
-      if (sign) n.append(sign, ' ');
-      n.append(nameNode(x.n));
-      t.append(n);
-      const facts = offerFacts(x);
-      if (facts) t.append(el('span', '', facts));
-      if (x.ask?.length) t.append(el('span', 'ft-ask', `Только если ${x.ask.join('; ')}.`));
-      card.append(t);
-      const out = el('div', 'ft-note');
       if (!x.can && x.no) noLine(ctx, out, x.no, () => draw());
       else if (x.can && x.cmd?.t) {
-        const row = el('div', 'ft-types');
+        const row = el('div', 'ft-offer-go');
         /** @param {string} label @param {any} cmd */
         const go = (label, cmd) => {
           const b = deedBtn(label, () => send(cmd, x, out));
@@ -3550,7 +3458,6 @@ export function afterRolls(ctx, box, ev) {
         } else go('Сделать', x.cmd);
         out.append(row);
       }
-      card.append(out);
       sec.append(card);
     }
   };
@@ -3982,12 +3889,10 @@ function moreAllSheet(ctx, list) {
  * @param {Element} mark @param {string|(string|Node)[]} t заголовок; часть может быть нажимаемым названием @param {string} sub @param {(e?: Event) => void} onTap @param {boolean} [off]
  */
 export function useTile(mark, t, sub, onTap, off) {
-  const b = btn('way-tile', onTap);
+  const m = el('span', 'way-mark');
+  m.append(mark);
+  const b = /** @type {HTMLButtonElement} */ (pickRow(t, sub, onTap, { cls: 'way-tile', pic: m }));
   if (off) b.disabled = true;
-  const m = el('span', 'way-mark'); m.append(mark);
-  const head = el('b', ''); head.append(...[].concat(/** @type {any} */ (t)));
-  const tx = el('span', 'way-tx'); tx.append(head, el('small', '', sub));
-  b.append(m, tx);
   return b;
 }
 

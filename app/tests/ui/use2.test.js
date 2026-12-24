@@ -166,9 +166,9 @@ test('«Палящий луч»: от нажатия до урона одно о
   const fightTile = { n: await tileOn.locator('.ft-card-nm').innerText(), h: await tileOn.locator('.ft-card-h').innerText() };
 
   await tileOn.click();
-  // в карточке одна кнопка использования; преимущество и помеху выбирают в окне у кубика, а не здесь
+  // порядок карточки один (каталог, ОК-1): плашки, текст, «Помеха | Преимущество», одна кнопка дела
   assert.equal(await page.locator('.drawer .use-btn').count(), 1);
-  assert.equal(await page.locator('.drawer [data-modes="adv"]').count(), 0, 'ряда «Помеха / Преимущество» в карточке нет: он в окне');
+  assert.equal(await page.locator('.drawer [data-modes="adv"]').count(), 1, 'один ряд «Помеха | Преимущество»');
   await page.locator('.drawer-close').click();
   await page.waitForSelector('.drawer-layer', { state: 'hidden' });
 
@@ -182,7 +182,7 @@ test('«Палящий луч»: от нажатия до урона одно о
   // три луча; пока мастер не сказал, ни у одного ответа нет (Алексей 2026-12-23: «сразу отмечено мимо… никто не спрашивал»)
   assert.equal(await page.locator('.r2-row').count(), 3);
   assert.deepEqual(await page.locator('.r2-dock .ft-ray').allInnerTexts().then((t) => t.map((x) => x.replace(/\s+/g, ' '))), ['Луч 1: 18 Попал Мимо', 'Луч 2: 19 Попал Мимо', 'Луч 3: 20 Попал Мимо']);
-  assert.equal(await page.locator('.r2-dock .ft-ray-b.is-on').count(), 0, 'заранее ничего не отмечено');
+  assert.equal(await page.locator('.r2-dock .ft-ray .mode-sw-b.is-on').count(), 0, 'заранее ничего не отмечено');
   assert.match(await page.locator('.r2-dock').innerText(), /Что сказал мастер про каждый луч\?/);
   assert.deepEqual(await foot(page), ['Попали все', 'Все мимо']);
   assert.equal(await page.locator('.r2-x').isVisible(), true, 'крестик есть, пока применение не закончено');
@@ -196,7 +196,7 @@ test('«Палящий луч»: от нажатия до урона одно о
   await say(page, 2, false);
   assert.deepEqual(await foot(page), ['Ответьте про луч 3']);
   await say(page, 3, true);
-  assert.deepEqual(await page.locator('.r2-dock .ft-ray-b.is-on').allInnerTexts(), ['Попал', 'Мимо', 'Попал']);
+  assert.deepEqual(await page.locator('.r2-dock .ft-ray .mode-sw-b.is-on').allInnerTexts(), ['Попал', 'Мимо', 'Попал']);
   assert.deepEqual(await foot(page), ['Урон 2 лучей разом', 'Урон по очереди']);
   await fits(page, 'лучи отмечены');
 
