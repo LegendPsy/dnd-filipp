@@ -157,6 +157,7 @@ test('умения всех классов: применилось без бро
     /** @type {any} */
     let own;
     walk(subs[1 % subs.length].id, bundle, (l, h) => { if (l === 11) own = { ...structuredClone(h), who: { name: 'Герой' } }; }, cls);
+    own.state = { ...own.state, hp: { cur: 20, temp: 0 } }; // ранен: здорового руками не лечат, кнопка об этом говорит
     const { ctx, page, open } = await sheet(own);
     await open();
     const ids = await page.locator('.mg2 .ft-card[data-tile="act"]').evaluateAll((l) => l.map((b) => String(/** @type {HTMLElement} */ (b).dataset.act)));
