@@ -2,25 +2,23 @@
 // Исходник: engine/ui/tabs/character2.js
 import { CONDITIONS } from '../../format/dict.js';
 import { signed, ABILITY_OF } from '../words.js';
-import { lineIcon } from '../icons.js';
-import { footRow, footBtn, condBtn } from '../foot.js';
+import { heroRow } from '../foot.js';
 import { foeStock } from './foes.js';
 import { el, btn, say } from './parts.js';
 import { shortStock } from '../../../texts/ru/short-names.js';
-import { resLook, resPipsEl, leftOf } from '../res.js';
+import { resPipsEl, leftOf } from '../res.js';
 import { nameNode, fromLine } from '../desc.js';
 import { formNow } from '../form.js';
 import { stockWindow, resFixes } from '../fix.js';
-import { inspSheet } from '../insp.js';
 import { surgeSheet, hasSurge } from '../surge.js';
 import { derive, PACT_RES } from '../../core/derive.js';
 import { actName, backWords } from './fight.js';
 import { numSheet, vitList, abilityList, quietList, defGroups, defTag, defName, profList, magSheet, defSheet, profsSheet, resSheet, resList, } from './character.js';
-import { restSheet } from '../rest.js';
 import { numTile, tagPlate, fitTags } from '../nums.js';
 import { partHead } from '../heads.js';
 import { edgeMelt } from '../melt.js';
 export function mountCharacter2(pane, ctx) {
+    var _a;
     const s = ctx.sheet;
     const calm = calmSheet(ctx);
     const root = el('div', 'p2');
@@ -51,8 +49,20 @@ export function mountCharacter2(pane, ctx) {
     const defs = defRow(ctx, calm);
     if (defs)
         top.append(defs);
-    now.append(stocks(ctx), navRow(ctx));
-    edgeMelt(top);
+    now.append(heroRow(ctx));
+    const melt = edgeMelt(top);
+    melt();
+    if (typeof ResizeObserver === 'function') {
+        const ro = new ResizeObserver(melt);
+        for (const x of [root, ...top.children])
+            ro.observe(x);
+    }
+    else {
+        requestAnimationFrame(melt);
+        (_a = document.fonts) === null || _a === void 0 ? void 0 : _a.ready.then(() => requestAnimationFrame(melt));
+    }
+    top.scrollTop = ctx.ui.charAt || 0;
+    top.addEventListener('scroll', () => { ctx.ui.charAt = top.scrollTop; }, { passive: true });
 }
 function calmSheet(ctx) {
     var _a, _b;
@@ -193,17 +203,16 @@ function kitGrid(ctx, calm, body) {
     }
     return grid;
 }
-const STOCK_PLACES = 6;
 export function stockList(ctx) {
     var _a, _b, _c, _d;
     const s = ctx.sheet;
     const out = [];
     const base = resList(ctx);
-    for (const r of base.filter((x) => x.id.startsWith('hd')))
-        out.push({ id: r.id, n: `Кости хитов к${r.id.slice(2)}`, left: r.left, max: r.max, open: (c = ctx) => resSheet(c, r.id) });
-    const insp = base.find((x) => x.id === 'insp');
-    if (insp)
-        out.push({ id: 'insp', n: insp.n, left: insp.left, max: 1, open: (c = ctx) => inspSheet(c) });
+    const dice = dieStocks(ctx);
+    if (dice.length > 1)
+        out.push({ id: 'hd', n: 'Кости хитов', left: dice.reduce((n, r) => n + r.left, 0), max: dice.reduce((n, r) => n + r.max, 0), open: (c = ctx) => dieSheet(c) });
+    else
+        out.push(...dice);
     for (const [id, r] of Object.entries((s.res || {}))) {
         const on = ([]).concat(r.on || []);
         if (!on.some((x) => x === 'short' || x === 'long' || x === 'dawn'))
@@ -218,8 +227,28 @@ export function stockList(ctx) {
     }
     return out;
 }
+const dieStocks = (ctx) => resList(ctx).filter((x) => x.id.startsWith('hd'))
+    .map((r) => ({ id: r.id, n: `Кости хитов к${r.id.slice(2)}`, left: r.left, max: r.max, open: (c = ctx) => resSheet(c, r.id) }));
+const deeper = (ctx) => Object.create(ctx, { drawer: { value: Object.assign(Object.create(ctx.drawer), { show: ctx.drawer.push }) } });
+function dieSheet(ctx) {
+    const deep = deeper(ctx);
+    ctx.drawer.show({
+        title: 'Кости хитов', sub: 'по одной за каждый уровень',
+        body: (box) => {
+            say(box, 'Ими вы лечитесь на коротком отдыхе. У каждого класса кость своя: чем она больше, тем больше хитов может вернуть.');
+            const grid = el('div', 'p2-grid p2-stocks'), dice = dieStocks(ctx);
+            grid.append(...dice.map((r) => stockCell(r, () => r.open(deep))));
+            box.append(grid);
+            for (const r of dice) {
+                const who = Object.keys(ctx.sheet.levels || {}).map((c) => ctx.rules.classes.get(c)).filter((c) => `hd${c === null || c === void 0 ? void 0 : c.hd}` === r.id).map((c) => c.n.toLowerCase());
+                if (who.length)
+                    say(box, `к${r.id.slice(2)}: ${who.join(', ')}.`);
+            }
+        },
+    });
+}
 export function openStock(ctx, id) {
-    const r = stockList(ctx).find((x) => x.id === id);
+    const r = [...stockList(ctx), ...dieStocks(ctx)].find((x) => x.id === id);
     if (r)
         r.open(ctx);
     else
@@ -253,15 +282,6 @@ function stockCell(r, onTap) {
         box.append(...r.signs);
         b.append(box);
     }
-    else if (r.id === 'insp') {
-        const box = el('span', 'rs-left');
-        const star = el('i', 'pip pip-gem ' + resLook('insp') + ' p2-star');
-        if (!r.left)
-            star.classList.add('is-spent');
-        box.append(star);
-        b.classList.add('p2-insp');
-        b.append(box);
-    }
     else
         b.append(resPipsEl(r.id, { left: r.left, max: r.max, src: r.src }, 6));
     if (!r.left)
@@ -288,42 +308,16 @@ function fitStockNames(box) {
     requestAnimationFrame(fit);
     (_a = document.fonts) === null || _a === void 0 ? void 0 : _a.ready.then(() => requestAnimationFrame(fit));
 }
-function shelf(ctx) {
-    const foes = foeStock(ctx), list = [...stockList(ctx), ...(foes ? [foes] : [])];
-    const n = list.length > STOCK_PLACES ? STOCK_PLACES - 1 : list.length;
-    return { shown: list.slice(0, n), rest: list.slice(n) };
-}
-function stocks(ctx) {
-    const box = el('div', 'p2-grid p2-stocks');
-    const { shown, rest } = shelf(ctx);
-    for (const r of shown)
-        box.append(stockCell(r, () => r.open()));
-    if (rest.length) {
-        const m = btn('p2-st p2-st-more', () => moreStocksSheet(ctx));
-        m.append(el('span', 'p2-l', 'Запасы'), el('span', 'p2-st-n', `ещё ${rest.length} ›`));
-        m.setAttribute('aria-label', `Остальные запасы: ещё ${rest.length}`);
-        box.append(m);
-    }
-    fitStockNames(box);
-    return box;
-}
-function moreStocksSheet(ctx) {
-    const deep = Object.create(ctx, { drawer: { value: Object.assign(Object.create(ctx.drawer), { show: ctx.drawer.push }) } });
+export function stocksSheet(ctx) {
+    const deep = deeper(ctx), foes = foeStock(ctx);
     ctx.drawer.show({
-        title: 'Ещё запасы', sub: shelf(ctx).rest.some((r) => r.signs) ? '' : 'возвращаются после отдыха',
+        title: 'Запасы', sub: 'кости хитов и умения героя',
         body: (box) => {
-            const grid = el('div', 'p2-grid p2-stocks p2-stocks-all');
-            for (const r of shelf(ctx).rest)
+            const grid = el('div', 'p2-grid p2-stocks');
+            for (const r of [...stockList(ctx), ...(foes ? [foes] : [])])
                 grid.append(stockCell(r, () => r.open(deep)));
             box.append(grid);
             fitStockNames(grid);
         },
     });
-}
-const restOpen = (ctx) => { var _a, _b, _c; return !!(((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.prepOpen) || ((_c = (_b = ctx.hero.state) === null || _b === void 0 ? void 0 : _b.modesOpen) === null || _c === void 0 ? void 0 : _c.length)); };
-function navRow(ctx) {
-    const rest = footBtn('foot-rest', lineIcon('rest-long'), 'Отдых', () => restSheet(ctx), restOpen(ctx) ? 'есть выбор' : '');
-    if (restOpen(ctx))
-        rest.setAttribute('aria-label', ctx.hero.state.prepOpen ? 'Отдых: можно сменить заклинания на день' : 'Отдых: можно сменить выбор');
-    return footRow(rest, condBtn(ctx));
 }

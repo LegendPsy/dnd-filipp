@@ -50,7 +50,7 @@ export function effSpend(c, cmd) {
     const st = c.st;
     const a = (st.act || []).find((x) => x.id === cmd.id);
     if (!a)
-        c.no('none', 'Этого эффекта на герое уже нет. Отметьте его заново в «На меня наложили»', { go: 'onme' });
+        c.no('none', 'Этого эффекта на герое уже нет. Отметьте его заново в «Де/бафф»', { go: 'onme' });
     const rec = actRec(c.rules, a);
     const name = spendName(a, rec, c.rules);
     if (!((_a = rec === null || rec === void 0 ? void 0 : rec.eff) === null || _a === void 0 ? void 0 : _a.spend))
