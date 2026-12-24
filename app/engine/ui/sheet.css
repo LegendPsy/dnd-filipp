@@ -756,7 +756,31 @@ html:root body .fd-num { padding-inline: 4px; text-align: center; }
 /* Волна дикой магии (engine/ui/surge.js) */
 .sg-ask { margin-top: 10px; }
 .sheet .sg-go { width: 100%; text-align: center; }
-.sg-card { border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); padding-top: 8px; margin-top: 8px; }
+/* итог волны дикой магии (surge-result.js): название исхода крупно, срок, что произошло, ниже части «Уже учтено»,
+   «Сделайте сами», «Решает мастер». Один вид в окне броска, в шторке волны и в шторке хода */
+.sgn-t { margin: 0; font: var(--w-title) 27px/1.12 var(--f-title); letter-spacing: normal; text-transform: none; color: #fbf1dc; text-align: center; text-wrap: balance; }
+.sgn-d { margin: 6px 0 0; font: 500 14px/1.3 var(--f-win-text, var(--f-text)); color: var(--c-accent, #f3d9a4); text-align: center; }
+.sgn-w { margin: 10px auto 0; max-width: 34em; font: 400 16.5px/1.4 var(--f-win-text, var(--f-text)); color: #f1e4c8; text-align: center; text-wrap: pretty; }
+.sgn-p { margin-top: 18px; }
+.sgn-p .part-h.is-s { margin: 0 0 6px; font-size: 16px; line-height: 20px; }
+.sgn-i { flex: none; width: 20px; height: 20px; }
+.sgn-i.is-done { color: #8fd8b6; }
+.sgn-i.is-self { color: #f3d9a4; }
+.sgn-i.is-dm { color: #cdb2f0; }
+.sgn-l, .sgn-n { margin: 0; padding-left: 28px; font: 400 15px/1.38 var(--f-win-text, var(--f-text)); color: #f1e4c8; }
+.sgn-l + .sgn-l, .sgn-n + .sgn-l { margin-top: 5px; }
+.sgn-l + .sgn-n { margin-top: 3px; }
+.sgn-n { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-height: 28px; }
+.sgn-n b { flex: none; font: 700 20px/1.2 var(--f-num, var(--f-title)); color: #fbf1dc; white-space: nowrap; }
+.sgn-n i { font-style: normal; font-weight: 400; color: rgba(241, 228, 200, .72); }
+.sgn-n small { margin: 0 7px; font: 400 16px/1 var(--f-text); color: rgba(241, 228, 200, .72); }
+/* исход, который ещё не случился: выбор из двух и вопрос «сколько существ» */
+.sgn.is-peek { padding: 14px 0; }
+.sgn.is-peek + .sgn.is-peek { border-top: 1px solid rgba(241, 228, 200, .22); }
+.sgn.is-peek .sgn-t { font-size: 22px; }
+.sgn.is-peek .drawer-text { margin: 6px 0 0; text-align: center; font: 400 15px/1.4 var(--f-win-text, var(--f-text)); color: #f1e4c8; }
+.sgn.is-peek > .go { display: block; margin: 12px auto 0; }
+.sgn-q { margin: 16px 0 8px; font: 500 16px/1.3 var(--f-win-text, var(--f-text)); color: #fbf1dc; text-align: center; }
 
 /* Поправить вручную и время вне боя (engine/ui/fix.js) */
 .sheet button.tk-slots { cursor: pointer; padding: 2px 0; }
@@ -1085,6 +1109,10 @@ html:root body .r2-foot > .r2-btn:disabled { opacity: .35; }
 /* предложения «к этому урону можно», добавки после попадания: те же карточки на тёмном стекле панели */
 .r2-dock .sg-ask { margin: 0; }
 .r2-dock .sg-go { align-content: center; min-height: 44px; width: 100%; border: 1px solid rgba(241, 228, 200, .3); border-radius: 12px; background: rgba(255, 255, 255, .05); color: #f1e4c8; font: 500 14px/1.2 var(--f-win-text, var(--f-text)); }
+/* итог волны: применять к нему уже нечего, поэтому зона усилений уходит и слова получают всю панель */
+.r2-layer:has(.r2-dock .sgn) .r2-zone { display: none; }
+.r2-layer:has(.r2-dock .sgn) .r2-dock { flex: 1 1 auto; max-height: none; min-height: 0; padding: 0 18px; display: flex; flex-direction: column; }
+.r2-layer:has(.r2-dock .sgn) .r2-dock > .ft-flow { margin: auto 0; padding: 14px 0; }
 .r2-dock .desc-link { color: inherit; }
 /* низ окна применения: кнопки шага; больше двух — в два ряда */
 .r2-layer.is-use .r2-foot.is-many { height: auto; min-height: calc(60px + env(safe-area-inset-bottom)); flex-wrap: wrap; padding-bottom: calc(6px + env(safe-area-inset-bottom)); }

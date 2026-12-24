@@ -6,6 +6,7 @@ import { originsXgeTexts } from './origins-xge.js';
 import { originsTceTexts } from './origins-tce.js';
 import { originsDsotdqTexts } from './origins-dsotdq.js';
 import { surgeTexts } from './surge.js';
+import { surgeResults, surgeSkip } from './surge-results.js';
 import { talkHints } from './talk.js';
 import { conditionTexts } from './conditions.js';
 import { classFeatTexts } from './classes/index.js';
@@ -28,4 +29,4 @@ export const optionTexts = Object.assign({ ...metamagicTexts }, ...Object.values
  */
 export const featText = (id, from) => (from && featTexts[`${from}:${id}`]) || featTexts[id];
 
-export { metamagicTexts, surgeTexts, conditionTexts, talkHints };
+export { metamagicTexts, surgeTexts, surgeResults, surgeSkip, conditionTexts, talkHints };

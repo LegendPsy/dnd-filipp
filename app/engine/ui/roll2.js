@@ -964,9 +964,14 @@ export function mountRoll2(app, opts = {}) {
   /**
    * Лучи одного заклинания (три и больше бросков атаки разом) стоят по два в строке: иначе они занимали две трети
    * экрана, а нижнему полю с ответами «попал / мимо» места не хватало. Луч с двумя кубиками занимает строку целиком.
+   * Так же урон одного заклинания больше чем пятью бросками (семь стрел волны дикой магии): иначе строки уходят под панель.
    * @param {any[]} rolls
    */
-  const pairs = (rolls) => rolls.length > 2 && rolls.every((e) => e.kind === 'attack');
+  const pairs = (rolls) => {
+    if (rolls.length > 2 && rolls.every((e) => e.kind === 'attack')) return true;
+    const dmg = rolls.filter((e) => e.kind !== 'surge-table'); // к100 волны лежит на том же столе, отдельной строкой
+    return dmg.length > 5 && dmg.every((e) => e.kind === 'dmg' && e.of === dmg[0].of);
+  };
 
   const clearRes = () => {
     res.replaceChildren();

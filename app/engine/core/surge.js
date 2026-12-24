@@ -90,6 +90,7 @@ export function surgeTurn(c) {
  * @param {Ctx} c @param {any} t @param {boolean} again бросок «снова каждый ход»: первая строка не в счёт
  */
 function rollTable(c, t, again) {
+  const was = snap(c);
   const two = !!c.sheet().hooks?.['controlled-chaos'];
   /** @type {number[]} */
   const rolls = [];
@@ -97,6 +98,7 @@ function rollTable(c, t, again) {
   recharge(c, ['surge']);
   if (!two && !needsN(rowOf(t, rolls[0]))) {
     runRow(c, t, rowOf(t, rolls[0]), rolls[0], {}, again);
+    count(c, was);
     return;
   }
   /** @type {any} */
@@ -106,6 +108,7 @@ function rollTable(c, t, again) {
   for (const v of rolls) c.emit('surge', { roll: v, row: rowOf(t, v).id, wait: true });
   c.out.surge = { ...(c.out.surge || {}), rolls, rows: rolls.map((v) => rowOf(t, v).id), wait: true, need: rolls.some((v) => needsN(rowOf(t, v))) ? 'n' : undefined };
   c.dirty();
+  count(c, was); // «Поток хаоса» вернулся уже при броске, до выбора
 }
 
 /**
@@ -122,9 +125,46 @@ export function pick(c, cmd) {
   if (needsN(row) && !(Number.isInteger(opts.n) && opts.n >= 0)) {
     c.no('need', 'Сколько существ в 30 футах получили урон?', { need: { field: 'n', n: 'Сколько существ', from: Array.from({ length: 21 }, (_, i) => i) } });
   }
+  const was = snap(c);
   delete c.st.surge;
   c.dirty();
   runRow(c, t, row, cmd.roll, opts, !!w.again);
+  count(c, was);
+}
+
+/**
+ * Числа листа, которые волна может поменять сама. @param {Ctx} c
+ * @returns {{conc: any, nums: Array<{k: string, lvl?: number, v: number | undefined}>}}
+ */
+function snap(c) {
+  const sh = c.sheet();
+  return {
+    conc: c.st.conc?.id,
+    nums: [
+      { k: 'hp', v: c.st.hp.cur },
+      { k: 'ac', v: sh.ac },
+      { k: 'points', v: sh.res['sorcery-points']?.left },
+      ...(sh.slots || []).map((/** @type {any} */ s) => ({ k: 'slot', lvl: s.lvl, v: s.left })),
+      { k: 'tides', v: sh.res['tides-of-chaos']?.left },
+    ],
+  };
+}
+
+/**
+ * Что волна поменяла в листе числом: out.surge.diff [{k, lvl?, was, now}], прерванная концентрация — out.surge.lost.
+ * Сравнивается лист до и после броска, а не пересказывается строка таблицы: чего ядро не сделало, того здесь нет.
+ * @param {Ctx} c @param {ReturnType<typeof snap>} was
+ */
+function count(c, was) {
+  const now = snap(c);
+  const diff = [];
+  for (const a of was.nums) {
+    const b = now.nums.find((x) => x.k === a.k && x.lvl === a.lvl);
+    if (a.v === undefined || b?.v === undefined || a.v === b.v) continue;
+    diff.push({ k: a.k, ...(a.lvl ? { lvl: a.lvl } : {}), was: a.v, now: b.v });
+  }
+  c.out.surge.diff = diff;
+  if (was.conc && !now.conc) c.out.surge.lost = true;
 }
 
 /**
@@ -231,13 +271,13 @@ const SURGE_HOOKS = {
     }
     out.points = n;
   },
-  // ещё одно действие прямо сейчас: в свой ход — лишнее действие в этом ходу
+  // ещё одно действие прямо сейчас: в свой ход — лишнее действие в этом ходу; в чужой считать нечего, действие словами мастеру
   'extra-action': (c, out) => {
     const t = c.st.turn;
     if (t?.me) {
       t.used = t.used || {};
       t.used.extra = (t.used.extra || 0) + 1;
+      out.action = true;
     }
-    out.action = true;
   },
 };
