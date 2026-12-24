@@ -807,7 +807,7 @@ function whatOf(a, b) {
   }
   if (b.min > a.min) out.push(`на к20 не меньше ${b.min}`);
   if (b.luck && !a.luck) out.push('ещё один к20, берётся наибольший');
-  if (b.fate && !a.fate) out.push('к20 заменяется числом знамения');
+  if (b.fate && !a.fate) out.push('к20 не бросается: число уже выбрано');
   if (b.mod !== a.mod) out.push(`${b.mod > a.mod ? '+' : '−'}${Math.abs(b.mod - a.mod)}`);
   return out.join(', ') || 'меняет бросок';
 }
@@ -1114,7 +1114,7 @@ export function afterItems(ctx, roll, t, extra = {}, then) {
       : re ? (def?.advReroll ? 'перебросить к20 с преимуществом, берётся лучший' : 'если провал: перебросить к20, берётся новый')
       : hook === 'lucky' ? 'ещё к20, берётся больший'
         : hook === 'roll-pass' ? 'если провал: считать успехом'
-          : hook === 'roll-twenty' ? 'если провал: на к20 считать 20'
+          : hook === 'roll-twenty' ? (def?.to ? `на к20 считать ${def.to}` : 'если провал: на к20 считать 20')
             : `прибавить ${rollW(o.roll)}`;
     for (const v of nums) out.push({
       key: v === undefined ? o.id : `${o.id}:${v}`, n: v === undefined ? o.n : `${o.n} +${v}`, what: v === undefined ? what : `прибавить ${v}`, res: rr ? { id: rid, r: rr } : undefined, cost: payWords(def, sh, rid),

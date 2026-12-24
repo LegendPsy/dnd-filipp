@@ -26,6 +26,8 @@ export const BOXES = {
   // волшебные (Руководство мастера 2014)
   'bag-of-holding': { lb: 500, vol: '64 кубических фута', fixed: true },
   'hewards-handy-haversack': { lb: 120, vol: '12 кубических футов: два боковых кармана по 20 фунтов и средний на 80', fixed: true },
+  'living-loot-satchel': { lb: 500, vol: '64 кубических фута', fixed: true },
+  'hewards-hireling-armor': { lb: 120, vol: '6 карманов, в каждом до 20 фунтов и 2 кубических футов', fixed: true },
   'portable-hole': { vol: 'яма 10 футов глубиной и 6 футов в поперечнике', fixed: true },
   'quiver-of-ehlonna': { vol: '60 стрел, 18 метательных копий и 6 длинных предметов вроде луков и посохов', fixed: true },
 };

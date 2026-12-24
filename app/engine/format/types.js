@@ -90,6 +90,8 @@ export {};
  * @property {string[]} [tags]
  * @property {Alter[]} [alter]   как меняются заклинания героя, пока идёт (с end 'cast-dmg'/'cast-save' — только следующее подходящее)
  * @property {{heal?:Num, hook?:string}} [turn]  что случается в начале каждого вашего хода, пока идёт
+ * @property {true} [many]      разные варианты pick действуют вместе (карты колоды), а не сменяют друг друга
+ * @property {number} [d20]      что «выпало» на к20 ближайшего броска вместо самого броска (вместе с mods fate.<бросок>)
  * @property {{tag:string, n:Num}} [cap]  одновременно не больше n эффектов со словом tag в tags (вливания изобретателя):
  *                              новый сверх предела снимает самый старый
  * @property {{move?:Time, at?:number, end?:'down'}} [foe]  эффект лежит на одной цели боя (Сглаз, Клятва вражды): move — когда у цели 0 хитов,
@@ -159,6 +161,10 @@ export {};
 /**
  * Облик (Дикий облик, превращение).
  * @typedef {Object} Form
+ * @property {number} [to]  roll-twenty: чем считать выпавшее вместо 20 (Заводные доспехи: 10)
+ * @property {string} [drainT]  вместе с drain: лечит только урон этого вида от самой вещи (Хрустальный клинок)
+ * @property {number} [nat]  roll-twenty: только когда на к20 выпало это число (Маска Шута: 1 считается за 20)
+ * @property {Id} [way]  кнопка из eff.acts есть, только когда выбран этот вариант eff.pick (Шлем богов: заклинание своего бога)
  * @property {'wild'|'poly'|'shape'} kind   wild — Дикий облик (свой ум); poly — Превращение (тело и ум существа); shape — Изменение формы (свой ум, заклинания можно)
  * @property {{type?:string, only?:Id[], not?:string[]}} from   only — только эти существа (стихийный облик); not — кроме этих видов
  * @property {Formula} cr        наибольший показатель опасности
@@ -197,6 +203,11 @@ export {};
  * @property {{creature?:Id, way?:Id}} [set]  (у действия со spell) выбор заклинания, который сделала сама вещь (жаровня: элементаль огня)
  * @property {Alter[]} [alter]
  * @property {string} [hook]     особая механика кодом (редко)
+ * @property {{res:Id, n?:Num}} [regain]  при hook 'regain': какой запас и сколько единиц вернуть (по умолчанию 1; можно кости)
+ * @property {'wild'|'poly'|'shapes'|'shape'} [formKind]  заклинание облика из вещи идёт с другим видом тела (rules.forms.kinds): Превращение, но ум свой
+ * @property {'all'|'half'|'last'} [drain]  урон лечит вас: этой кнопки — на столько же (all) или на половину (half); last — сколько нанёс сам удар
+ * @property {{from:Id[], n?:number, ask?:string}} [give]  при hook 'give': какие вещи можно сделать, сколько штук, вопрос игроку
+ * @property {{cls:Id, school?:string}} [swapPrep]  при hook 'swap-prep': чьё подготовленное заклинание меняют и какой школы новое
  * @property {string[]} [cure]   снять состояния (эликсир здоровья снимает слепоту, глухоту, паралич, отравление; истощение — целиком)
  */
 
@@ -207,7 +218,7 @@ export {};
  *   pay?: Cost[], payAlt?: Cost[], use?: {n:Num, on:Recharge|Recharge[]},
  *   ifOk?: true, needs?: Id, joins?: Id[], ride?: true,
  *   if?: If, combo?: boolean, recharge?: number,
- *   multi?: Array<{a:Id, n:Num}>, tags?: string[], fx?: string, note?: string, ab?: string, dc?: number,
+ *   multi?: Array<{a:Id, n:Num}>, tags?: string[], fx?: string, note?: string, ab?: string|string[], dc?: number,
  *   next?: true, after?: true, swap?: true, crit?: true, scroll?: number,
  *   store?: {max?: number, min?: number, lvl?: number, check?: true, keep?: true, time?: true}
  * }} Act
@@ -411,10 +422,11 @@ export {};
  *   mods?: Mod[], acts?: Act[], spells?: Grant[],
  *   base?: {cat:'weapon'|'armor'|'shield'|'ammo'|'focus', of?: Id[], prof?: Id[]},
  *   sell?: 'full', curse?: true|Curse,
- *   sp?: Id, holds?: Id[]
+ *   sp?: Id, holds?: Id[], inForm?: true
  * }} Item
  * base — основа волшебной вещи: из чего она (без of — любая этой категории); sell — продаётся за полную цену (камни, искусство, товары);
  * curse — проклята (опознание проклятие не раскрывает; И9 — подробно, см. Curse).
+ * inForm — в чужом облике вещь не сливается с телом, а продолжает действовать (Шкура дикого стража).
  * sp — свиток с уже записанным заклинанием (находка книги приключения, И12); holds — какие заклинания записаны в найденной книге заклинаний.
  */
 

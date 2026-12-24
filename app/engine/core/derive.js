@@ -67,6 +67,8 @@ function avgOf(f, vars) {
 /** Средний бросок кости хитов при новом уровне (PHB): к6 → 4, к8 → 5, к10 → 6, к12 → 7. @param {number} hd */
 export const hdAvg = (hd) => hd / 2 + 1;
 
+/** Во что превращает урон оружия Штормовой аватар (weapon.storm). @type {Record<string, string>} */
+const STORM = { blunt: 'snd', pierce: 'elec', slash: 'elec' };
 const WEAPON_LOCAL = /^(atk|dmg|crit|weapon)\./;
 /** Прибавки к броскам: костями они не складываются в лист, их бросают вместе с к20. */
 const PLUS_DICE_K = /^(atk|save|check|skill|init)(\.|$)/;
@@ -161,9 +163,10 @@ export function derive(hero, rulesIn, opt = {}) {
     const r = x.rec;
     if (!r || !allowed(r)) return false;
     // вещи слились с телом облика: не действуют, пока герой не вернётся в своё (SRD 5.1, Wild Shape)
-    if (body0 && !body0.gear) return false;
+    // кроме вещи, которая сама говорит, что в облике остаётся с героем (Шкура дикого стража: rec.inForm)
+    if (body0 && !body0.gear && !r.inForm) return false;
     const eq = x.it.eq !== undefined;
-    const held = ['main', 'off', 'both'].includes(x.it.eq);
+    const held = ['main', 'off', 'both', 'shield'].includes(x.it.eq);
     if (r.magic?.attune && !x.it.att) return false;
     switch (r.when) {
       case 'carried': return true;
@@ -1162,6 +1165,8 @@ export function derive(hero, rulesIn, opt = {}) {
     const magic = !!x.rec?.magic || (local.get(x.it.uid) || []).some((e) => e.k === 'atk.magic') || !!flag('atk.magic', { uid: x.it.uid, with: x.it.id ?? x.it.base });
     /** @type {RollCtx} */
     const mine = { uid: x.it.uid, magic, weapon: props, with: x.it.id ?? x.it.base, ...(baseOf(x) !== undefined ? { base: baseOf(x) } : {}) };
+    // Штормовой аватар: дробящий урон оружия становится звуком, колющий и рубящий — электричеством
+    const wt = flag('weapon.storm', mine) ? STORM[wp.t] ?? wp.t : wp.t;
     if (range === 'melee') {
       for (const e of bag.get('weapon.ab', mine, hpOk)) {
         const v = val(e);
@@ -1181,7 +1186,7 @@ export function derive(hero, rulesIn, opt = {}) {
     const atkSet = new Set(['weapon', range]);
     /** @type {RollCtx} */
     // with — чем бьют (id вещи и основа): «+2 к урону длинным и коротким луком», эффект «Языка пламени» только этим мечом
-    const ctx = { uid: x.it.uid, atk: atkSet, weapon: props, ab: ab === 'spell' ? undefined : ab, prof, magic, type: [wp.t], with: x.it.id ?? x.it.base, ...(baseOf(x) !== undefined ? { base: baseOf(x) } : {}) };
+    const ctx = { uid: x.it.uid, atk: atkSet, weapon: props, ab: ab === 'spell' ? undefined : ab, prof, magic, type: [wt], with: x.it.id ?? x.it.base, ...(baseOf(x) !== undefined ? { base: baseOf(x) } : {}) };
     const loc = local.get(x.it.uid) || [];
     /** @param {string} k */
     const plus = (k) => [k, ...['all', 'weapon', range, `${range}-weapon`].map((t) => `${k}.${t}`)];
@@ -1189,7 +1194,7 @@ export function derive(hero, rulesIn, opt = {}) {
     // лишние кости самого оружия (кадило фанатика: +1к8 излучением) — только атаками им
     const locExtra = loc.filter((e) => /^dmg\.dice\./.test(e.k) && plus('dmg.dice').includes(e.k) && fitsRoll(e, ctx)).map((e) => {
       const d = dice(e.v, e.src);
-      const t = Array.isArray(e.t) ? undefined : e.t ?? wp.t;
+      const t = Array.isArray(e.t) ? undefined : e.t ?? wt;
       return d ? { d, ...(t ? { t } : {}), from: e.src.id, ...(e.src.n ? { n: e.src.n } : {}) } : null;
     }).filter(Boolean);
     const atkBonus = ['all', 'weapon', range, `${range}-weapon`].reduce((s, t) => s + sum(`atk.${t}`, ctx), 0) + locSum('atk');
@@ -1217,7 +1222,7 @@ export function derive(hero, rulesIn, opt = {}) {
       const tProf = impro ? flag('improvised.prof') : prof;
       const tKeys = ['all', 'weapon', 'ranged', 'ranged-weapon'];
       /** @type {RollCtx} */
-      const tctx = { uid: x.it.uid, atk: new Set(['weapon', 'ranged', 'throw']), weapon: impro ? new Set() : props, ab: tAb === 'spell' ? undefined : tAb, prof: tProf, type: [wp.t], with: x.it.id ?? x.it.base, ...(baseOf(x) !== undefined ? { base: baseOf(x) } : {}) };
+      const tctx = { uid: x.it.uid, atk: new Set(['weapon', 'ranged', 'throw']), weapon: impro ? new Set() : props, ab: tAb === 'spell' ? undefined : tAb, prof: tProf, type: [wt], with: x.it.id ?? x.it.base, ...(baseOf(x) !== undefined ? { base: baseOf(x) } : {}) };
       const tPlus = (/** @type {string} */ k) => [k, ...tKeys.map((t) => `${k}.${t}`)];
       // своё у вещи (+1 волшебного оружия) — когда метают оружием как оружием
       const tLoc = (/** @type {string} */ k) => (impro ? 0 : loc.filter((e) => tPlus(k).includes(e.k)).reduce((s, e) => s + val(e), 0));
@@ -1227,7 +1232,7 @@ export function derive(hero, rulesIn, opt = {}) {
       const tAbDmg = offNoMod ? Math.min(0, tAbv) : tAbv;
       const tLocExtra = impro ? [] : loc.filter((e) => /^dmg\.dice\./.test(e.k) && tPlus('dmg.dice').includes(e.k) && fitsRoll(e, tctx)).map((e) => {
         const d = dice(e.v, e.src);
-        const t = Array.isArray(e.t) ? undefined : e.t ?? wp.t;
+        const t = Array.isArray(e.t) ? undefined : e.t ?? wt;
         return d ? { d, ...(t ? { t } : {}), from: e.src.id, ...(e.src.n ? { n: e.src.n } : {}) } : null;
       }).filter(Boolean);
       thr = {
@@ -1243,7 +1248,7 @@ export function derive(hero, rulesIn, opt = {}) {
       with: x.it.id ?? x.it.base ?? x.it.uid, ...(baseOf(x) !== undefined ? { base: baseOf(x) } : {}), uid: x.it.uid, n: x.rec?.n ?? x.it.name, kind: 'weapon', range,
       hit: abv + (prof ? pb : 0) + atkBonus,
       dmg: diceText({ dice: die.dice, k: die.k + abDmg + dmgBonus }),
-      t: wp.t, ab, prof, eq: x.it.eq, hand, props: [...props],
+      t: wt, ab, prof, eq: x.it.eq, hand, props: [...props],
       // подготовлено к бою (в руках или отмечено на «Экипировке»): такое оружие «Бой» показывает и берёт в руку само
       ...(x.it.eq || x.it.rdy || (oldReady && x.it.rdy === undefined) ? { ready: true } : {}),
       // брошено и лежит (откуда: main, off, both или bag): поднять кнопкой
@@ -1266,6 +1271,8 @@ export function derive(hero, rulesIn, opt = {}) {
       ...(flag('power.attack', ctx) ? { power: true } : {}),
       // раз в ход перебросить кости урона оружия и взять лучшее (Дикий атакующий): attack {mode: 'dmg', savage: true}
       ...(flag('dmg.savage', ctx) ? { savage: true } : {}),
+      // брошенное само возвращается в руку (Дварфийский метатель): не лежит, пока не поднимут
+      ...(loc.some((e) => e.k === 'weapon.returns') ? { returns: true } : {}),
     });
   }
   // в чужом теле бьют его зубами и когтями; удар без оружия остаётся монаху (Боевые искусства) и тому, кому бить нечем
@@ -1275,7 +1282,7 @@ export function derive(hero, rulesIn, opt = {}) {
     const abOpts = ['str', ...(martialDie ? ['dex'] : []), ...D.ABILITIES.filter((a) => flag(`unarmed.ab.${a}`))];
     const uab = abOpts.reduce((best, a) => (mod[a] > mod[best] ? a : best), 'str');
     // природное оружие рас (когти, рога, укус): свой вид урона вместо дробящего
-    const ut = Object.keys(D.DAMAGE).find((t) => flag(`unarmed.type.${t}`)) || 'blunt';
+    const ut = Object.keys(D.DAMAGE).find((t) => flag(`unarmed.type.${t}`)) || (flag('weapon.storm') ? 'snd' : 'blunt');
     /** @type {RollCtx} */
     const ctx = { atk: new Set(['melee', 'weapon', 'unarmed']), ab: uab, prof: true, type: [ut] };
     const keys = ['all', 'weapon', 'melee', 'melee-weapon', 'unarmed'];
@@ -1388,7 +1395,7 @@ export function derive(hero, rulesIn, opt = {}) {
     const spellSave = a.spell && a.ab && a.tgt?.self !== 'only' ? rules.spells.get(a.spell)?.save : undefined;
     if (spellSave && !a.save) out.save = { ab: spellSave.ab, dc: 8 + pb + mod[a.ab], half: spellSave.half, ...(spellSave.full ? { full: true } : {}) };
     // формула от потраченного «n» («Бальзам Летнего двора»: столько к6, сколько костей потрачено) считается в момент действия
-    const byN = (/** @type {any} */ f) => typeof f === 'string' && /\bn\b/.test(f) && (a.pay || []).some((/** @type {any} */ p) => p.n === 'n' || p.charges === 'n');
+    const byN = (/** @type {any} */ f) => typeof f === 'string' && /\bn\b/.test(f) && (a.pay || []).some((/** @type {any} */ p) => p.n === 'n' || p.charges === 'n' || p.hd === 'n');
     if (a.dmg) out.dmg = a.dmg.map((/** @type {any} */ d) => ({ d: byN(d.d) ? d.d : dice(d.d, ow), t: Array.isArray(d.t) ? (ow.type && d.t.includes(ow.type) ? ow.type : d.t) : subst(d.t) }));
     if (a.heal) out.heal = byN(a.heal) ? a.heal : dice(a.heal, ow);
     if (a.thp) out.thp = byN(a.thp) ? a.thp : dice(a.thp, ow);
@@ -1448,17 +1455,21 @@ export function derive(hero, rulesIn, opt = {}) {
     // заряд «следующее попадание» (кары): пока не сработал — next, после — after (тред «Кары»)
     const spent = !!e.a.opts?.spent;
     for (const a of e.eff.acts || []) {
+      if (a.way && a.way !== e.a.opts?.way) continue; // умение другого варианта (Шлем богов: заклинание того бога, которому молились)
       if ((a.next && spent) || (a.after && !spent)) continue;
       if (barred(a, e.owner, true)) continue;
       // счёт кнопки, которую дал эффект вещи: сама вещь могла уже кончиться (зелье огненного дыхания — три выдоха)
       if (a.use && !res[a.id]) addRes(a.id, a.use.n, a.use.on, e.owner, undefined, a.n);
-      if (!acts.some((x) => x.id === a.id)) acts.push({ ...actView(a, e.owner), from: e.a.id });
+      // эффект вещи платит её же зарядами (Шлем богов) или штуками (Снаряды Альтемоны): пока вещь при герое
+      const box = a.pay?.some((/** @type {any} */ p) => p.charges !== undefined || p.item !== undefined) && items.some((x) => x.it.uid === e.owner.uid) ? { item: e.owner.uid } : {};
+      if (!acts.some((x) => x.id === a.id)) acts.push({ ...actView(a, e.owner), from: e.a.id, ...box });
     }
   }
   // эффект лежит на враге, на земле или на другом существе, а делает герой: удары, спасброски и урон каждый ход.
   // На другом существе (Дыхание дракона) действие тратит оно, у героя кнопка ничего не стоит
   for (const e of castEff) {
     for (const a of e.eff.acts || []) {
+      if (a.way && a.way !== e.a.opts?.way) continue; // умение другого варианта (Шлем богов: заклинание того бога, которому молились)
       if (acts.some((x) => x.id === a.id) || barred(a, e.owner, true)) continue;
       acts.push({ ...actView(a, e.owner), from: e.a.id, ...(e.a.opts?.self === false && a.cost !== 'auto' ? { cost: 'free' } : {}) });
     }

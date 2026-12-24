@@ -6,7 +6,7 @@
 // DMG[id вещи]:
 //   drop     — ключи изменений листа, которые убрать; mods — новые изменения;
 //   act      — поправки готовых кнопок по id (undefined убирает поле); dropActs — убрать кнопки; acts — новые кнопки;
-//   when, base, weapon, lb — поля вещи; magic — поправки поля magic (undefined убирает); curse — дописать к проклятию.
+//   when, base, weapon, lb, holds — поля вещи (null убирает); magic — поправки поля magic (undefined убирает); curse — дописать к проклятию.
 //
 // Слова ядра, появившиеся вместе с этой сверкой: `set` у кнопки с заклинанием (какое существо вызывает вещь), `summon.die`
 // (существо выбирает кость кнопки), условие `gear:<id>` (другая вещь тоже на герое), `magic.free` (что работает без настройки),
@@ -16,7 +16,7 @@
 // Лишний урон только по своей цели (`target:`) пишется изменением, а кнопку после попадания делает index.js (withFoeDice).
 // Числа — из книги, страницы у самих вещей.
 
-/** @typedef {{drop?: string[], mods?: any[], act?: Record<string, any>, dropActs?: string[], acts?: any[], when?: string, base?: any, weapon?: any, lb?: number, magic?: any, curse?: any}} Check */
+/** @typedef {{drop?: string[], mods?: any[], act?: Record<string, any>, dropActs?: string[], acts?: any[], when?: string, base?: any, weapon?: any, lb?: number, holds?: string[], inForm?: true, magic?: any, curse?: any}} Check */
 
 /** @type {Record<string, Check>} */
 export const DMG = {};
@@ -61,6 +61,7 @@ const thrower = (id, weapon) => put(id, {
   mods: [
     { k: 'dmg.dice.weapon', v: '1d8', t: weapon.t, if: `with:${id} & atk:throw` },
     { k: 'dmg.dice.weapon', v: '1d8', t: weapon.t, if: `with:${id} & atk:throw & target:giant` },
+    { k: 'weapon.returns' },
   ],
 });
 const HAMMER = { cat: 'martial', range: 'melee', d: '1d8', vers: '1d10', t: 'blunt', props: ['versatile', 'thrown'], rng: [20, 60] };

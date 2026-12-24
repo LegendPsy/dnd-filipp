@@ -198,6 +198,7 @@ export function rerollOffer(ctx, box, roll, t = 'fail-save') {
     }
     if (o.kind !== 'act' || !o.can) continue;
     const hook = ctx.rules.acts.get(o.id)?.a?.hook;
+    const to = ctx.rules.acts.get(o.id)?.a?.to;
     const re = hook === 'reroll-fail';
     if (!re && !(AFTER_ROLL.has(hook) && o.cmd?.opts?.roll === roll)) continue;
     const act = (ctx.sheet.acts || []).find((/** @type {any} */ a) => a.id === o.id);
@@ -206,7 +207,7 @@ export function rerollOffer(ctx, box, roll, t = 'fail-save') {
       const what = re ? 'провалили? перебросить'
         : hook === 'lucky' ? 'ещё к20, берётся больший'
           : hook === 'roll-pass' ? 'провалили? считать успехом'
-            : hook === 'roll-twenty' ? 'провалили? на к20 считать 20'
+            : hook === 'roll-twenty' ? (to ? `на к20 считать ${to}` : 'провалили? на к20 считать 20')
               : `прибавить ${v ?? rollWord(o.roll)}`;
       const go = () => {
         const r = ctx.play(re ? { t: 'reroll', roll, via: o.id } : v === undefined ? o.cmd : { ...o.cmd, opts: { ...o.cmd?.opts, n: v } });
