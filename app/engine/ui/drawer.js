@@ -23,6 +23,7 @@ import { tipSheet } from './tips.js';
 import { descSheet } from './desc.js';
 import { watchTaps, tapAnchor, cardState, placeCard, dressFacts, dressMarks, spotAnchor, clearSpot, growFrom, edgeFade } from './cards.js';
 import { wordHint, closeHint } from './hint.js';
+import { closeBtn, moreBtn } from './buttons.js';
 
 /**
  * @typedef {{ title: string, sub?: string, pips?: {id: string, r: any}|null, cls?: string, marks?: import('./tile.js').TileMark[], read?: boolean, now?: boolean, body: (box: HTMLElement) => void }} DrawerSpec  cls — свой класс карточки (например, описания над левой шторкой);
@@ -157,10 +158,7 @@ export function createDrawer(host) {
     title.className = 'drawer-title';
     const sub = document.createElement('div');
     sub.className = 'drawer-sub';
-    const close = document.createElement('button');
-    close.type = 'button';
-    close.className = 'drawer-close';
-    close.setAttribute('aria-label', 'Закрыть');
+    const close = closeBtn(() => {}, 'drawer-close');
     const titles = document.createElement('div');
     titles.append(title, sub);
     head.append(titles, close);
@@ -174,12 +172,8 @@ export function createDrawer(host) {
     up.hidden = true;
     titles.prepend(up);
     // «Читать целиком»: карточка у плитки показывает начало длинного текста, кнопка раскрывает её во весь рост
-    const more = document.createElement('button');
-    more.type = 'button';
-    more.className = 'drawer-more';
-    more.textContent = 'Читать целиком';
+    const more = moreBtn(() => { const from = sec.getBoundingClientRect(); card.full = true; layout(); growFrom(sec, from); }, { cls: 'drawer-more' });
     more.hidden = true;
-    more.addEventListener('click', () => { const from = sec.getBoundingClientRect(); card.full = true; layout(); growFrom(sec, from); });
     // ПОЛОСА ДЕЙСТВИЙ (Алексей 2026-12-19: «кнопка использовать в самом низу скролла… лучше, чтобы она всегда была
     // сверху вне зависимости от скролла, и тогда её можно делать не такой большой»): под шапкой, не прокручивается
     // с текстом; описание листается под ней. Шторка кладёт сюда кнопки через actsOf(box). Пустая — не видна.

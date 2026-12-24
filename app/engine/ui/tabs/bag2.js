@@ -22,7 +22,7 @@ import { num, pounds, plural } from '../words.js';
 import { el, btn } from './parts.js';
 import { tileOf, tileEl } from '../tile.js';
 import { fitTiles } from '../picks.js';
-import { coinEl } from '../kit.js';
+import { coinEl, addBtn, editBtn } from '../kit.js';
 import { markPlace } from '../place.js';
 import {
   GROUPS, COLLATOR, shelfOf, carried, matches, rowName, moneySheet, loadSheet, compNeeds, compSheet, handSheet, addSheet, itemSheet, holdPinItem,
@@ -213,9 +213,7 @@ function findRow(ctx, refill) {
   inp.value = VIEW.q;
   inp.addEventListener('input', () => { VIEW.q = inp.value; refill(); });
   look.append(inp);
-  const add = btn('b2-cell b2-add', () => addSheet(ctx));
-  add.append(el('span', 'b2-add-plus', '+'), el('span', '', 'Находка'));
-  row.append(look, add);
+  row.append(look, addBtn('Находка', () => addSheet(ctx), 'b2-add'));
   return row;
 }
 
@@ -224,9 +222,7 @@ function headEl(s) {
   const h = el('h3', 'm2-h b2-h');
   h.append(el('span', '', s.title));
   if (s.edit && s.items.length) {
-    const b = btn('b2-edit', s.edit);
-    b.append(el('span', '', 'изменить'), el('span', 'b2-edit-go', '›'));
-    h.append(b);
+    h.append(editBtn(s.edit, 'b2-edit'));
   } else if (s.items.length) h.append(el('span', 'm2-well b2-count', num(s.items.length)));
   return h;
 }

@@ -23,6 +23,7 @@ import { noLine } from './tabs/fight.js';
 import { descSheet, hasDesc } from './desc.js';
 import { featSheet } from './magic.js';
 import { BODY_GO, heroSheet, heroWords } from '../core/forms.js';
+import { deedBtn } from './kit.js';
 
 /** Облик сейчас (лист зверя), если он есть. @param {any} ctx */
 export function formNow(ctx) {
@@ -137,7 +138,7 @@ export function leaveSheet(ctx) {
       for (const r of p.rows) list.append(el('dt', '', r.k), el('dd', '', r.v));
       box.append(list);
       const out = el('div', 'ft-note');
-      const b = btn('go', () => {
+      const b = deedBtn('', () => {
         const r = ctx.play(p.cmd);
         if (r.no) { out.replaceChildren(el('p', 'gr-todo', r.no.n)); return; }
         ctx.redraw();

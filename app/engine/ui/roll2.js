@@ -34,6 +34,7 @@ import { rollMeaning, ROLL_NAMES } from './roll-meaning.js';
 import { explainRoll, explainShort } from './roll-explain.js';
 import { DAMAGE } from '../format/dict.js';
 import { rollWay } from './roll-way.js';
+import { deedBtn, softBtn, closeBtn } from './buttons.js';
 
 /** В окне броска атака названа шагом: «Попадание», потом «Урон». */
 const KIND = { ...ROLL_NAMES, attack: 'Попадание' };
@@ -114,9 +115,7 @@ export function mountRoll2(app, opts = {}) {
   // окно применения: вместо названия — та же плитка, что везде (tile.js), рядом строка шагов, справа крестик
   const tileBox = el('div', 'r2-tile ft-new');
   tileBox.hidden = true;
-  const xB = /** @type {HTMLButtonElement} */ (el('button', 'r2-x'));
-  xB.type = 'button';
-  xB.setAttribute('aria-label', 'Закрыть: применение не закончено, сначала спросим');
+  const xB = closeBtn((ev) => { ev.stopPropagation(); quitAsk(); }, 'r2-x', 'Закрыть: применение не закончено, сначала спросим');
   xB.hidden = true;
   const track = el('p', 'r2-track');
   track.hidden = true;
@@ -211,13 +210,11 @@ export function mountRoll2(app, opts = {}) {
     opts.quiet?.(on, !!use);
   };
 
-  /** @param {string} cls @param {string} text @param {() => void} go */
-  const button = (cls, text, go) => {
-    const b = /** @type {HTMLButtonElement} */ (el('button', cls, text));
-    b.type = 'button';
-    b.addEventListener('click', (ev) => { ev.stopPropagation(); go(); });
-    return b;
-  };
+  /**
+   * Кнопка низа окна: дело — главная, остальное (выйти, отменить) — тихая.
+   * @param {boolean} main @param {string} cls @param {string | [string, string]} text @param {() => void} go
+   */
+  const button = (main, cls, text, go) => (main ? deedBtn : softBtn)(text, (ev) => { ev.stopPropagation(); go(); }, cls);
 
   /**
    * Кнопки внизу: до броска (кубик в руке) «Отменить бросок»; кубик лёг — «Назад» и «Готово» или ответы на вопрос
@@ -230,7 +227,7 @@ export function mountRoll2(app, opts = {}) {
     foot.replaceChildren();
     histB.hidden = st !== 'close' || !opts.history;
     if (st === 'cancel') {
-      const b = button('r2-btn r2-cancel', 'Отменить бросок', () => {
+      const b = button(false, 'r2-btn r2-cancel', 'Отменить бросок', () => {
         if (!t3?.holding || landed) return;
         const u = undo;
         undo = null;
@@ -242,7 +239,7 @@ export function mountRoll2(app, opts = {}) {
       return;
     }
     if (opts.back) {
-      const b = button('r2-btn r2-back', 'Назад', () => {
+      const b = button(false, 'r2-btn r2-back', 'Назад', () => {
         if (!open || !landed) return;
         close();
         opts.back?.();
@@ -250,9 +247,9 @@ export function mountRoll2(app, opts = {}) {
       b.setAttribute('aria-label', 'Назад: вернуться до броска, выпавшие кубики останутся теми же');
       foot.append(b);
     }
-    if (!answers?.length) foot.append(button('r2-btn r2-done is-main', 'Готово', leave));
+    if (!answers?.length) foot.append(button(false, 'r2-btn r2-done', 'Готово', leave));
     for (const a of answers || []) {
-      foot.append(button('r2-btn r2-ans' + (a.main ? ' is-main' : ''), a.n, () => {
+      foot.append(button(!!a.main, 'r2-btn r2-ans', a.n, () => {
         const t0 = turn;
         answers = null;
         keep = false;
@@ -344,7 +341,7 @@ export function mountRoll2(app, opts = {}) {
     // крестик нужен, пока применение не закончено. Кубик в руке — выход один, «Отменить бросок» (второй такой же не нужен)
     xB.hidden = st === 'cancel' || (!pend && st === 'close');
     if (st === 'cancel') {
-      const b = button('r2-btn r2-cancel', 'Отменить бросок', () => {
+      const b = button(false, 'r2-btn r2-cancel', 'Отменить бросок', () => {
         if (!t3?.holding || landed || !undo) return;
         const u = undo;
         undo = null;
@@ -368,10 +365,10 @@ export function mountRoll2(app, opts = {}) {
       return;
     }
     const wait = st === 'wait';
-    const gos = /** @type {HTMLButtonElement[]} */ ([...dock.querySelectorAll('button.go, button.use-go')]).filter((g) => !g.closest('[hidden]'));
+    const gos = /** @type {HTMLButtonElement[]} */ ([...dock.querySelectorAll('button.go')]).filter((g) => !g.closest('[hidden], .fix, .ft-offer'));
     for (const g of gos) {
-      const main = pend && !g.classList.contains('go-2') && g === gos.find((x) => !x.classList.contains('go-2'));
-      const b = button('r2-btn r2-step' + (main ? ' is-main' : ''), (g.querySelector('.use-btn-t') || g).textContent || '', () => {
+      const main = pend && !g.classList.contains('go-soft') && g === gos.find((x) => !x.classList.contains('go-soft'));
+      const b = button(main, 'r2-btn r2-step', (g.querySelector('.use-btn-t') || g).textContent || '', () => {
         if (foot.dataset.st === 'wait' || !g.isConnected) return;
         g.click();
       });
@@ -382,12 +379,12 @@ export function mountRoll2(app, opts = {}) {
       // применение дошло до конца. Нажали не то (не то зелье, не та ячейка) — «Отменить всё» рядом с «Готово»:
       // лист как до применения, кубики запомнены (то же, что «Назад» у простого броска)
       if (use.undo) {
-        const u = button('r2-btn r2-undo', 'Отменить всё', () => { if (foot.dataset.st !== 'wait') useEnd('undo'); });
+        const u = button(false, 'r2-btn r2-undo', 'Отменить всё', () => { if (foot.dataset.st !== 'wait') useEnd('undo'); });
         u.setAttribute('aria-label', 'Отменить всё: как будто не нажимали, потраченное вернётся, кубики лягут теми же числами');
         u.disabled = wait;
         foot.append(u);
       }
-      const b = button('r2-btn r2-done is-main', 'Готово', () => { if (landed || foot.dataset.st !== 'wait') useEnd('done'); });
+      const b = button(false, 'r2-btn r2-done', 'Готово', () => { if (landed || foot.dataset.st !== 'wait') useEnd('done'); });
       b.disabled = wait;
       foot.append(b);
     }
@@ -432,20 +429,12 @@ export function mountRoll2(app, opts = {}) {
     card.setAttribute('role', 'alertdialog');
     card.setAttribute('aria-label', 'Применение не закончено');
     card.append(el('b', 'r2-quit-t', 'Применение не закончено'), el('p', 'r2-quit-p', `Вы закрываете «${use.name}», не дойдя до конца. Что сделать?`));
-    /** @param {string} cls @param {string} n @param {string} sub @param {() => void} go */
-    const opt = (cls, n, sub, go) => {
-      const b = button('r2-quit-b ' + cls, '', go);
-      b.append(el('b', '', n));
-      if (sub) b.append(el('small', '', sub));
-      card.append(b);
-    };
-    opt('is-main r2-quit-stay', 'Продолжить применение', '', () => { quit.hidden = true; });
-    if (use.undo) opt('r2-quit-undo', 'Отменить всё', 'Как будто не нажимали: потраченное вернётся, кубики лягут теми же числами', () => useEnd('undo'));
-    opt('r2-quit-drop', 'Оборвать здесь', 'Потраченное не вернётся, остальное брошено не будет', () => useEnd('drop'));
+    card.append(button(true, 'r2-quit-b r2-quit-stay', 'Продолжить применение', () => { quit.hidden = true; }));
+    if (use.undo) card.append(button(false, 'r2-quit-b r2-quit-undo', ['Отменить всё', 'Как будто не нажимали: потраченное вернётся, кубики лягут теми же числами'], () => useEnd('undo')));
+    card.append(button(false, 'r2-quit-b r2-quit-drop', ['Оборвать здесь', 'Потраченное не вернётся, остальное брошено не будет'], () => useEnd('drop')));
     quit.replaceChildren(card);
     quit.hidden = false;
   }
-  xB.addEventListener('click', (ev) => { ev.stopPropagation(); quitAsk(); });
   // название в шаге или на плитке нажали: описание открывается здесь же, в панели, а не карточкой под окном
   for (const box of [dock, tileBox]) {
     box.addEventListener('click', (e) => {

@@ -52,7 +52,7 @@ export function readButtons(o = {}) {
     while ((n = w.nextNode())) { const t = n.textContent.replace(/\u00ad/g, '').replace(/\s+/g, ' ').trim(); if (t && vis(n.parentElement)) leaves.push([t, n.parentElement]); }
     const main = leaves.find(([t]) => /[А-Яа-яЁё]{2,}/.test(t));
     const ms = getComputedStyle((main || leaves[0] || [0, e])[1]);
-    const svgs = [...e.querySelectorAll('svg')].filter((v) => vis(v) && !v.closest('.pip, .cost, .rs-cost, .ft-card-h')).map((v) => hash(v.innerHTML));
+    const svgs = [...e.querySelectorAll('svg')].filter((v) => vis(v) && !v.closest('.pip, .cost, .rs-cost, .ft-card-h')).map((v) => hash(v.innerHTML.replace(/(id="|url\(#)([a-z]+)\d+/gi, '$1$2'))); // имена заливок у каждого рисунка свои
     const state = [e.disabled ? 'выключена' : '', e.getAttribute('aria-pressed') === 'true' || e.getAttribute('aria-selected') === 'true' ? 'выбрана' : '', ...[...e.classList].filter((c) => /^(is|has)-/.test(c)).sort()].filter(Boolean).join(' ');
     buttons.push({
       i, state, knob: e.dataset.knob || '', tile: e.dataset.tile || '',

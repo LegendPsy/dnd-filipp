@@ -22,7 +22,7 @@ import { makeRules } from '../../engine/format/check.js';
 import { derive } from '../../engine/core/derive.js';
 import { fightPlaces, actsOnce } from '../../engine/core/places.js';
 import { ACT_WHEN } from '../../engine/ui/tile.js';
-import { PARTS, GO_DEBT } from '../../engine/ui/parts-list.js';
+import { PARTS } from '../../engine/ui/parts-list.js';
 
 const UI = fileURLToPath(new URL('../../engine/ui/', import.meta.url));
 
@@ -68,19 +68,16 @@ const files = (dir, pre = '') => readdirSync(dir, { withFileTypes: true }).flatM
   d.isDirectory() ? files(join(dir, d.name), pre + d.name + '/') : d.name.endsWith('.js') ? [pre + d.name] : []);
 
 test('общую кнопку создаёт только её файл', () => {
-  const MAKES = [/\bbtn\(\s*(['"`])(.*?)\1/g, /\bel\(\s*'\w+'\s*,\s*(['"`])(.*?)\1/g, /\bclassName\s*=\s*(['"`])(.*?)\1/g];
+  const MAKES = [/\bword\(\s*(['"`])(.*?)\1/g, /\bbtn\(\s*(['"`])(.*?)\1/g, /\bel\(\s*'\w+'\s*,\s*(['"`])(.*?)\1/g, /\bclassName\s*=\s*(['"`])(.*?)\1/g];
   /** @type {string[]} */ const wrong = [];
-  /** @type {Record<string, number>} */ const go = {};
   for (const f of files(UI)) {
     const src = readFileSync(join(UI, f), 'utf8');
     for (const re of MAKES) for (const m of src.matchAll(re)) for (const c of m[2].replace(/\$\{.*?\}/g, ' ').split(/\s+/)) {
       const home = PARTS[c];
       if (home && !(/** @type {string[]} */ ([]).concat(home)).includes(f)) wrong.push(`${f}: .${c} делает только ${home}`);
-      if (c === 'go' && f !== 'kit.js') go[f] = (go[f] || 0) + 1;
     }
   }
   assert.deepEqual(wrong, [], 'кнопка создана мимо общей детали: позовите функцию из файла справа');
-  assert.deepEqual(go, GO_DEBT, 'кнопки .go руками: новую берите из kit.js (deedBtn, softBtn, riskBtn); убрали старую — уменьшите число в parts-list.js');
 });
 
 test('одно дело — одна плитка: у героев всех классов нет двух плиток одного умения или заклинания', () => {

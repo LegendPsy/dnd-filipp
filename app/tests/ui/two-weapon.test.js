@@ -75,7 +75,7 @@ test('два кинжала: стопка делится на две руки, �
   await off.tap();
   assert.match(await page.textContent('.drawer') || '', /после атаки основной рукой/);
   // «Атаковать основной рукой» открывает основной кинжал
-  await page.tap('.drawer .ft-chip-go:has-text("Атаковать основной рукой")');
+  await page.tap('.drawer .go:has-text("Атаковать основной рукой")');
   await page.tap('.drawer .ft-flow > .use-btn');
   await page.tap('.drawer .go:has-text("Мимо")');
   await page.tap(`.drawer [data-twf="${rest}"]`);

@@ -75,7 +75,7 @@ test('держали концентрацию — сначала вопрос; �
   await page.locator(`${NOTICE} .go`, { hasText: 'Провести ритуал' }).click();
   await page.locator(`${NOTICE} .app-notice-q`, { hasText: 'Отпустить «Паутина»?' }).waitFor();
   await shot(page, 'conc');
-  await page.locator(`${NOTICE} .go-2`).click();
+  await page.locator(`${NOTICE} .go-soft`).click();
   await page.locator('.app-notice').waitFor({ state: 'detached' });
   assert.equal(await page.locator('.drawer .tk-cast > .go').count(), 1, 'кнопка на месте, ритуал не проведён');
   assert.deepEqual(errors, []);

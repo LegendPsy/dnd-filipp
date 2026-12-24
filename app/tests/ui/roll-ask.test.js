@@ -140,7 +140,7 @@ for (const roll of /** @type {('auto'|'self')[]} */ (['auto', 'self'])) {
     await feed(page, [4, 4, 2]);
     await rolls(page, roll, 'урон', () => press(page, 'Попал'));
     assert.match(await page.locator('.r2-dock').innerText(), /Вид урона решили к8/);
-    await rolls(page, roll, 'атака по новой цели', () => page.locator('.r2-dock button', { hasText: 'новой цели' }).click());
+    await rolls(page, roll, 'атака по новой цели', () => page.locator('.r2-foot button', { hasText: 'новой цели' }).click());
     await press(page, 'Мимо');
     await page.waitForFunction(() => /** @type {HTMLElement} */ (document.querySelector('.r2-layer')).hidden);
     assert.deepEqual(errors, []);

@@ -60,10 +60,10 @@ for (const phone of [PHONES[0], PHONES[1]]) {
     assert.match(box, /Возвращаются на рассвете: 1к6 \+ 1/);
     assert.match(box, /Огненный шар/);
     assert.match(box, /1–7 зарядов, круг растёт · Сл 15/);
-    assert.equal(await page.locator('.ch-spell .ft-chip').count(), 7);
+    assert.equal(await page.locator('.ch-spell .go').count(), 7);
     await page.screenshot({ path: join(OUT_DIR, `charges-gear-${phone.file}.png`) });
     // 3 заряда — V круг
-    await page.click('.ch-spell .ft-chip >> text=3 заряда · V круг');
+    await page.click('.ch-spell .go >> text=3 заряда · V круг');
     await page.waitForFunction(() => /Заряды: 4 из 7/.test(document.querySelector('.ch-box')?.textContent || ''));
     assert.match(await page.textContent('.ch-box .ft-note') || '', /Огненный шар: наложено, V круг, Сл 15\. Урон \d+\./);
     await page.screenshot({ path: join(OUT_DIR, `charges-cast-${phone.file}.png`) });
@@ -84,7 +84,7 @@ for (const phone of [PHONES[0], PHONES[1]]) {
     const sheet = await page.textContent('.drawer-layer') || '';
     assert.match(sheet, /Волшебная палочка огненных шаров/);
     assert.match(sheet, /Сл 15 \(вещи\)/);
-    assert.equal(await page.locator('.drawer .ft-chip').count(), 7);
+    assert.equal(await page.locator('.drawer .go:not(.use-btn)').count(), 7);
     await page.screenshot({ path: join(OUT_DIR, `charges-fight-${phone.file}.png`) });
     assert.deepEqual(errors, []);
     await ctx.close();

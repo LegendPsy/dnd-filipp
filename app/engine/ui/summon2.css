@@ -4,8 +4,6 @@
 
 .sm2 { --sm2-page: rgba(255, 255, 255, .032); --sm2-line: rgba(239, 231, 216, .15); --sm2-soft: rgba(239, 231, 216, .06); --f-text: var(--f-win-text); --f-num: var(--f-win-num); }
 
-/* у .ft-basic слева место под знак облика; здесь переходы без знака */
-.sm2 .ft-basic::before { display: none; }
 
 /* ── ряд под шапкой: отозвать (на месте «Общих действий» «Боя»), ход, хозяин ── */
 .sheet .sm2 .sm2-me { appearance: none; box-sizing: border-box; min-width: 0; min-height: 44px; align-self: stretch; margin: 0; padding: 4px 8px; display: flex; align-items: center; gap: 7px; border: 1px solid var(--sm2-line); border-radius: 14px; background: none; box-shadow: none; text-align: left; color: var(--c-ink-soft); }
@@ -31,9 +29,8 @@
 .sheet .sm2-tab.sm2-more { flex: 0 1 62px; justify-content: center; text-align: center; }
 .sm2-tab.sm2-more .sm2-tab-n { flex: none; }
 .sm2-tab.is-spent, .sm2-one.is-spent { opacity: .5; }
-.sm2-now-b .sm2-call { margin: 0; }
-.sheet .sm2-call { appearance: none; box-sizing: border-box; flex: none; min-height: 44px; margin: 0 0 0 auto; padding: 0 12px; display: flex; align-items: center; gap: 5px; border: 1px dashed var(--sm2-line); border-radius: 10px; background: none; box-shadow: none; font: 500 clamp(12px, 3.4vw, 13px)/1 var(--f-text); color: var(--c-ink-soft); }
-.sm2-call b { font: 400 18px/1 var(--f-text); color: var(--c-accent); }
+.sheet .sm2-call { flex: none; width: auto; margin: 0 0 0 auto; }
+.sheet .sm2-now-b .sm2-call { margin: 0; }
 /* в окне «Рядом с вами» закладка — обычная строка */
 .sheet .sm2-tab.sm2-wide { width: 100%; max-width: none; margin: 0 0 6px; border: 1px solid var(--sm2-line); border-radius: 8px; }
 

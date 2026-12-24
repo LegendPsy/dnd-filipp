@@ -7,6 +7,7 @@
 import { surgeTexts } from '../../texts/ru/features/index.js';
 import { el, btn, say, sayMarked } from './tabs/parts.js';
 import { resFix } from './fix.js';
+import { deedBtn, softBtn } from './kit.js';
 
 /** У героя есть волна. @param {any} ctx */
 export const hasSurge = (ctx) => !!ctx.sheet?.hooks?.['wild-surge'];
@@ -112,8 +113,7 @@ function surgeShow(ctx, at, s) {
   box.replaceChildren();
   if (s.due) {
     box.append(el('p', 'ft-note', 'Единица: случается волна дикой магии. Что именно, решит бросок к100 по таблице.'));
-    const b = btn('go', () => surgeRoll(ctx, at, { t: 'surge', how: 'due' }));
-    b.textContent = 'Бросить к100';
+    const b = deedBtn('Бросить к100', () => surgeRoll(ctx, at, { t: 'surge', how: 'due' }));
     box.append(b);
     ctx.trayAsk?.([{ n: 'Бросить к100', main: true, go: () => b.click() }]);
   } else if (s.wait) {
@@ -149,8 +149,7 @@ export function surgeSheet(ctx, last) {
       }
       if (wait?.due) {
         say(box, 'На к20 выпала единица: случается волна дикой магии. Что именно, решит бросок к100 по таблице.');
-        const b = btn('go', () => play({ t: 'surge', how: 'due' }));
-        b.textContent = 'Бросить к100';
+        const b = deedBtn('Бросить к100', () => play({ t: 'surge', how: 'due' }));
         box.append(b, out);
         return;
       }
@@ -162,12 +161,10 @@ export function surgeSheet(ctx, last) {
         say(box, 'После вашего заклинания 1 круга и выше мастер может попросить бросить к20. На «1» случается волна: бросок по таблице к100, и строка срабатывает сразу. «Поток хаоса» после волны возвращается.');
         if (tides) say(box, '«Поток хаоса»: один раз дать себе преимущество на атаку, проверку или спасбросок. Вернётся после долгого отдыха или после волны.');
       }
-      const d20 = btn('go', () => play({ t: 'surge', how: 'd20', step: true }));
-      d20.textContent = last ? 'Мастер снова попросил к20: бросить' : 'Мастер попросил к20: бросить';
+      const d20 = deedBtn(last ? 'Мастер снова попросил к20: бросить' : 'Мастер попросил к20: бросить', () => play({ t: 'surge', how: 'd20', step: true }));
       box.append(d20);
       if (tides && !tides.left) {
-        const tb = btn('go go-2', () => play({ t: 'surge', how: 'table' }));
-        tb.textContent = 'Мастер вернул «Поток хаоса»: бросок по таблице';
+        const tb = softBtn('Мастер вернул «Поток хаоса»: бросок по таблице', () => play({ t: 'surge', how: 'table' }));
         box.append(tb);
       }
       box.append(out);
@@ -189,8 +186,7 @@ function pickBlock(ctx, box, wait, out, done) {
     const row = rowOf(v);
     const card = el('div', 'sg-card');
     rowBlock(ctx, card, { roll: v, row: row?.id });
-    const take = btn('go', () => pick(v));
-    take.textContent = wait.rolls.length > 1 ? `Взять ${v}` : 'Дальше';
+    const take = deedBtn(wait.rolls.length > 1 ? `Взять ${v}` : 'Дальше', () => pick(v));
     card.append(take);
     box.append(card);
   }

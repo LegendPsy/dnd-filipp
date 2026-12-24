@@ -221,7 +221,7 @@ for (const [name, base, id, via] of BODIES) test(`вкладки становя�
       assert.equal(await page.locator('.drawer-layer.is-open .use-btn').count(), 0, 'две кнопки об одном не стоят');
       await fix.locator('.fix-go', { hasText: 'Снять облик' }).click();
       await page.locator('.drawer-title', { hasText: 'Снять облик?' }).waitFor();
-      await page.locator('.drawer-layer.is-open .go').click();
+      await page.locator('.drawer-layer.is-open [data-cmd="form.leave"]').click();
       await page.locator('.fm-off').waitFor({ state: 'detached' });
     }
     assert.deepEqual(errors, []);

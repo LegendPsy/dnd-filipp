@@ -209,7 +209,7 @@ test('бой: ход, цели, атака заклинанием, меня ра
   await page.tap('.drawer .ft-bact[data-basic="dodge"] .ft-bact-h');
   await page.tap('.drawer .ft-bact[data-basic="dodge"] .go');
   assert.match(String(await page.textContent('.drawer .ft-bact[data-basic="dodge"] .ft-note')), /Закончите ход/);
-  await page.tap('.drawer .ft-bact[data-basic="dodge"] .ft-chip-go:has-text("Закончить ход")');
+  await page.tap('.drawer .ft-bact[data-basic="dodge"] .go:has-text("Закончить ход")');
   assert.match(String(await page.textContent('.ft-round')), /ожидание/);
   assert.ok(await page.locator('.ft-turn-coin.is-spent').count(), 'монета хода перевёрнута песочными часами');
   assert.ok(await page.locator('.ft-turn-coin .flip-to-back').count(), 'монета хода переворачивается');
@@ -320,7 +320,7 @@ test('бой: концентрация — строка с кольцами, с�
   await page.locator('.drawer .tk-cast > .use-btn').click();
   await page.locator(NOTICE).locator('.go', { hasText: 'Сменить на' }).click();
   // «Указание» касанием на одно существо: на кого — себе (следующий шаг того же окошка)
-  await page.locator(NOTICE).locator('.ft-chip', { hasText: 'На себя' }).click();
+  await page.locator(NOTICE).locator('.go', { hasText: 'На себя' }).click();
   await page.locator('.app-notice').waitFor({ state: 'detached' });
   await page.waitForFunction(() => /Держу: Указание/.test(document.querySelector('.ft-now')?.textContent || ''));
   assert.deepEqual(errors, []);

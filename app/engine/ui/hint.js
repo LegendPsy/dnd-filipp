@@ -1,10 +1,10 @@
 // @ts-check
 // Вес первый: ПОДСКАЗКА у слова (общий замысел — в engine/ui/cards.js).
 // Слово-правило в тексте («преимущество», «спасбросок», «120 футов», «огонь», состояние) отвечает на нажатие
-// не новой шторкой, а ярлычком у самого слова: название, суть в одну-две строки и «Подробнее». Экран под
+// не новой шторкой, а ярлычком у самого слова: название, суть в одну-две строки и «Читать целиком». Экран под
 // ярлычком не двигается и не темнеет. Нажатие мимо (в том числе на другое слово или кнопку) убирает ярлычок,
 // и само это нажатие делает своё дело. Подсказка всегда одна.
-// «Подробнее» открывает правило целиком: карточкой от этого же слова, а если карточка уже открыта — следующей
+// «Читать целиком» открывает правило целиком: карточкой от этого же слова, а если карточка уже открыта — следующей
 // её страницей («‹ назад» вернёт ровно сюда).
 // Названия вещей (заклинание, умение, предмет, раса…) подсказкой не отвечают: у них сразу карточка.
 //
@@ -16,10 +16,11 @@ import { plain } from '../../texts/markup.js';
 import { descOf, descSheet } from './desc.js';
 import { tipOf, tipSheet } from './tips.js';
 import { anchorNext, tapPoint } from './cards.js';
+import { moreBtn } from './buttons.js';
 
 /** Виды ссылок, которые объясняются одной-двумя строками. Остальное — вещи, у них карточка. */
 const TERMS = new Set(['rule', 'cond', 'dmg', 'skill', 'lang']);
-/** Длиннее суть не бывает: дальше «Подробнее». */
+/** Длиннее суть не бывает: дальше «Читать целиком». */
 const MAX = 190;
 
 /** @type {{ node: HTMLElement, at: HTMLElement, off: () => void }|null} */
@@ -47,7 +48,7 @@ export function essence(text) {
  * @returns {{ title: string, text: string, more: (() => void)|null }|null}
  */
 export function hintOf(ctx, t) {
-  // знак плитки в описании (cards.js dressMarks): слова подсказки лежат на нём самом, «Подробнее» — правило или источник
+  // знак плитки в описании (cards.js dressMarks): слова подсказки лежат на нём самом, «Читать целиком» — правило или источник
   if (t.dataset.hintT) {
     const more = t.dataset.hintMore;
     return { title: t.dataset.hintT, text: t.dataset.hintX || '', more: more ? () => descSheet(ctx, more) : null };
@@ -109,17 +110,12 @@ export function showHint(host, at, d) {
   node.append(title, text);
   if (d.more) {
     const go = d.more;
-    const more = document.createElement('button');
-    more.type = 'button';
-    more.className = 'card-hint-more';
-    more.textContent = 'Подробнее';
-    more.addEventListener('click', (e) => {
+    node.append(moreBtn((e) => {
       e.stopPropagation();
       closeHint();
       anchorNext(at);
       go();
-    });
-    node.append(more);
+    }, { away: true, cls: 'card-hint-more' }));
   }
   const tail = document.createElement('i');
   tail.className = 'card-hint-tail';

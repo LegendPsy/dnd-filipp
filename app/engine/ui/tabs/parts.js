@@ -10,6 +10,7 @@ import { actRec } from '../../core/ctx.js';
 import { inspReroll } from '../../core/derive.js';
 import { explainTap } from '../roll-explain.js';
 import { advSwitch } from '../kit.js';
+import { deedBtn } from '../buttons.js';
 
 /** @param {string} tag @param {string} [cls] @param {string} [text] */
 export function el(tag, cls, text) {
@@ -39,7 +40,7 @@ export function btn(cls, onTap) {
  *   say — что потратится словами, для чтения с экрана
  */
 export function useBtn(onTap, o = {}) {
-  const b = btn('go use-btn', onTap);
+  const b = deedBtn('', onTap, 'use-btn');
   b.append(el('span', 'use-btn-t', o.label || 'Использовать'));
   if (o.mark) {
     const m = el('span', 'use-btn-mark');

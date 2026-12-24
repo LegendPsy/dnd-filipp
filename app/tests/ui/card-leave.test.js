@@ -343,7 +343,7 @@ test('версия 2.0: вопрос у кнопки — «Наложить» н
     const cs = getComputedStyle(b);
     const r = b.getBoundingClientRect();
     const card = /** @type {Element} */ (b.closest('.app-notice-card')).getBoundingClientRect();
-    return { t: b.textContent || '', quiet: b.classList.contains('go-2'), bg: cs.backgroundImage + cs.backgroundColor, h: r.height, w: r.width, mid: Math.abs(r.left + r.width / 2 - (card.left + card.width / 2)), cardW: card.width };
+    return { t: b.textContent || '', quiet: b.classList.contains('go-soft'), bg: cs.backgroundImage + cs.backgroundColor, h: r.height, w: r.width, mid: Math.abs(r.left + r.width / 2 - (card.left + card.width / 2)), cardW: card.width };
   }));
   const main = btns.find((b) => !b.quiet);
   const quiet = btns.find((b) => b.quiet);
@@ -358,7 +358,7 @@ test('версия 2.0: вопрос у кнопки — «Наложить» н
   const off = await page.evaluate(() => {
     const c = /** @type {HTMLElement} */ (document.querySelector('.app-notice.is-on .app-notice-card'));
     const r = c.getBoundingClientRect();
-    /** @type {HTMLElement} */ (c.querySelector('button.go-2')).click();
+    /** @type {HTMLElement} */ (c.querySelector('button.go-soft')).click();
     return {
       rect: [r.left, r.top, r.width, r.height].map((x) => Math.round(x * 10) / 10),
       moves: c.getAnimations().map((a) => [String(/** @type {any} */ (a).animationName || /** @type {any} */ (a).transitionProperty), Number(a.effect?.getTiming().duration)]),

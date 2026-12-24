@@ -202,7 +202,7 @@ test('«Палящий луч»: от нажатия до урона одно о
 
   // закрыть незаконченное молча нельзя
   await page.locator('.r2-x').click();
-  assert.deepEqual(await page.locator('.r2-quit-b b').allInnerTexts(), ['Продолжить применение', 'Отменить всё', 'Оборвать здесь']);
+  assert.deepEqual(await page.locator('.r2-quit-b').evaluateAll((xs) => xs.map((x) => (x.querySelector('b') || x).textContent)), ['Продолжить применение', 'Отменить всё', 'Оборвать здесь']);
   assert.match(await page.locator('.r2-quit-card').innerText(), /Применение не закончено[\s\S]*«Палящий луч»/);
   await fits(page, 'вопрос');
   await page.locator('.r2-quit-stay').click();
@@ -540,7 +540,7 @@ test('вещи: зелье и палочка с зарядами в том же 
   await page.click('.gr-held .b2-it');
   await page.waitForSelector('.ch-spell');
   n = await lands(page);
-  await page.click('.ch-spell .ft-chip >> text=3 заряда · V круг');
+  await page.click('.ch-spell .go >> text=3 заряда · V круг');
   await page.locator('.r2-layer.is-open.is-use').waitFor();
   await landed(page, n);
   assert.match(await page.locator('.r2-tile .ft-card-nm').innerText(), /Огненный шар/);
@@ -554,7 +554,7 @@ test('вещи: зелье и палочка с зарядами в том же 
   await page.waitForFunction(() => /Заряды: 4 из 7/.test(document.querySelector('.ch-box')?.textContent || ''));
   // «Отменить всё» возвращает заряды
   n = await lands(page);
-  await page.click('.ch-spell .ft-chip >> text=2 заряда · IV круг');
+  await page.click('.ch-spell .go >> text=2 заряда · IV круг');
   await landed(page, n);
   await page.locator('.r2-undo').click();
   await gone();

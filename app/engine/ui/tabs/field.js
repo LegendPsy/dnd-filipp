@@ -16,6 +16,7 @@ import { el, btn, say } from './parts.js';
 import { modeSwitch } from '../modes.js';
 import { AB_SAVE, COST_WORDS, askNeed, costSign, dmgWord, noLine, numField } from './fight.js';
 import { dmgMark, condMark } from '../marks.js';
+import { deedBtn, softBtn } from '../kit.js';
 
 /** Сколько врагов в пачке можно выбрать кнопками. */
 const COUNTS = [1, 2, 3, 4, 5, 6, 8, 10];
@@ -181,7 +182,7 @@ function addFoesSheet(ctx, st = {}) {
         rows.push({ n: name, hp, ac });
       }
       const out = el('p', 'drawer-foot');
-      const go = btn('go', () => {
+      const go = deedBtn(count > 1 ? `Добавить врагов: ${count}` : 'Добавить врага', () => {
         const val = (/** @type {HTMLInputElement} */ i) => (i.value.trim() ? Number(i.value) : undefined);
         /** @type {any} */
         let cmd;
@@ -198,7 +199,6 @@ function addFoesSheet(ctx, st = {}) {
         ctx.redraw();
         ctx.drawer.hide();
       });
-      go.textContent = count > 1 ? `Добавить врагов: ${count}` : 'Добавить врага';
       box.append(go, out);
       say(box, 'Хиты и класс доспеха можно не писать: тогда лист помнит только имя и ваши метки. С хитами урон ваших атак по врагу отнимается сам.');
     },
@@ -233,14 +233,11 @@ function foeSheet(ctx, id, note) {
       const hpRow = el('div', 'ft-types');
       const n = () => Number(inp.value);
       if (f.hp) {
-        const hurt = btn('ft-chip ft-chip-go', () => { if (n() >= 0 && inp.value) play({ t: 'foe.hurt', foe: f.id, n: n() }, `Минус ${n()}.`); });
-        hurt.textContent = 'Ранили';
-        const heal = btn('ft-chip', () => { if (n() > 0) play({ t: 'foe.heal', foe: f.id, n: n() }, `Плюс ${n()}.`); });
-        heal.textContent = 'Вылечился';
+        const hurt = softBtn('Ранили', () => { if (n() >= 0 && inp.value) play({ t: 'foe.hurt', foe: f.id, n: n() }, `Минус ${n()}.`); });
+        const heal = softBtn('Вылечился', () => { if (n() > 0) play({ t: 'foe.heal', foe: f.id, n: n() }, `Плюс ${n()}.`); });
         hpRow.append(hurt, heal);
       }
-      const set = btn('ft-chip', () => { if (n() >= 1) play({ t: 'foe.set', foe: f.id, ...(f.hp ? { hp: Math.min(n(), f.hp.max) } : { max: n() }) }, 'Хиты записаны.'); });
-      set.textContent = f.hp ? 'Хиты стали' : 'Записать хиты';
+      const set = softBtn(f.hp ? 'Хиты стали' : 'Записать хиты', () => { if (n() >= 1) play({ t: 'foe.set', foe: f.id, ...(f.hp ? { hp: Math.min(n(), f.hp.max) } : { max: n() }) }, 'Хиты записаны.'); });
       hpRow.append(set);
       box.append(hpRow);
       // состояния
@@ -294,19 +291,17 @@ function foeSheet(ctx, id, note) {
       name.append(el('span', 'tk-field-n', 'Имя цели'));
       const ni = /** @type {HTMLInputElement} */ (el('input', 'ft-input'));
       ni.value = f.n; ni.maxLength = 40;
-      const save = btn('ft-chip', () => { const v = ni.value.trim(); if (v && v !== f.n) play({ t: 'foe.name', foe: f.id, n: v }, 'Имя записано.'); });
-      save.textContent = 'Назвать';
+      const save = softBtn('Назвать', () => { const v = ni.value.trim(); if (v && v !== f.n) play({ t: 'foe.name', foe: f.id, n: v }, 'Имя записано.'); });
       name.append(ni, save);
       box.append(name);
-      const down = btn('go', () => play({ t: 'foe.down', foe: f.id, ...(f.down ? { up: true } : {}) }, f.down ? 'Цель снова на ногах.' : 'У цели 0 хитов.'));
+      const down = deedBtn('', () => play({ t: 'foe.down', foe: f.id, ...(f.down ? { up: true } : {}) }, f.down ? 'Цель снова на ногах.' : 'У цели 0 хитов.'));
       down.textContent = f.down ? 'Снова на ногах' : 'У цели 0 хитов';
-      const off = btn('go go-2', () => {
+      const off = softBtn('Ушёл из боя', () => {
         const r = ctx.play({ t: 'foe.off', foe: f.id });
         if (r.no) { again(r.no.n); return; }
         ctx.redraw();
         ctx.drawer.hide();
       });
-      off.textContent = 'Ушёл из боя';
       box.append(down, off);
     },
   });
@@ -383,21 +378,17 @@ function foeNote(ctx, card, f) {
       ctx.redraw();
     };
     if (rec.save) {
-      const fail = btn('ft-chip ft-chip-go', () => hit('fail'));
-      fail.textContent = `Провалил ${AB_SAVE[rec.save.ab] || ''}`.trim();
-      const ok = btn('ft-chip', () => hit('ok'));
-      ok.textContent = 'Спасся';
+      const fail = softBtn(`Провалил ${AB_SAVE[rec.save.ab] || ''}`.trim(), () => hit('fail'));
+      const ok = softBtn('Спасся', () => hit('ok'));
       z.append(fail, ok);
     } else {
-      const b = btn('ft-chip ft-chip-go', () => hit(undefined));
-      b.textContent = 'Урон';
+      const b = deedBtn('Урон', () => hit(undefined));
       z.append(b);
     }
     z.append(out);
     card.append(z);
   }
-  const go = btn('ft-chip ft-chip-go fd-go', () => { ctx.ui.foe = f.id; ctx.go('fight'); });
-  go.textContent = 'Бить по нему ›';
+  const go = deedBtn('Бить по нему ›', () => { ctx.ui.foe = f.id; ctx.go('fight'); }, 'fd-go');
   card.append(go);
 }
 
@@ -471,7 +462,7 @@ function addAllySheet(ctx) {
       r.append(name, hp, ac);
       box.append(r);
       const out = el('p', 'drawer-foot');
-      const go = btn('go', () => {
+      const go = deedBtn('Добавить союзника', () => {
         const v = name.value.trim();
         if (!v) { out.textContent = 'Напишите имя союзника.'; return; }
         const res = ctx.play({ t: 'ally.add', n: v, ...(hp.value ? { max: Number(hp.value) } : {}), ...(ac.value ? { ac: Number(ac.value) } : {}) });
@@ -481,7 +472,6 @@ function addAllySheet(ctx) {
         ctx.redraw();
         ctx.drawer.hide();
       });
-      go.textContent = 'Добавить союзника';
       box.append(go, out);
       say(box, 'Хиты — максимум союзника, их можно поправить потом. Когда сопартийцы будут играть в этом же приложении, их хиты и состояния будут приходить сами.');
     },
@@ -505,14 +495,11 @@ function allySheet(ctx, id, note) {
       const n = () => Number(inp.value);
       const hpRow = el('div', 'ft-types');
       if (a.hp) {
-        const hurt = btn('ft-chip ft-chip-go', () => { if (inp.value) play({ t: 'ally.hurt', ally: a.id, n: n() }, `Минус ${n()}.`); });
-        hurt.textContent = 'Ранили';
-        const heal = btn('ft-chip', () => { if (n() > 0) play({ t: 'ally.heal', ally: a.id, n: n() }, `Плюс ${n()}.`); });
-        heal.textContent = 'Вылечили';
+        const hurt = softBtn('Ранили', () => { if (inp.value) play({ t: 'ally.hurt', ally: a.id, n: n() }, `Минус ${n()}.`); });
+        const heal = softBtn('Вылечили', () => { if (n() > 0) play({ t: 'ally.heal', ally: a.id, n: n() }, `Плюс ${n()}.`); });
         hpRow.append(hurt, heal);
       }
-      const set = btn('ft-chip', () => { if (n() >= 1) play({ t: 'ally.set', ally: a.id, ...(a.hp ? { hp: Math.min(n(), a.hp.max) } : { max: n() }) }, 'Хиты записаны.'); });
-      set.textContent = a.hp ? 'Хиты стали' : 'Записать хиты';
+      const set = softBtn(a.hp ? 'Хиты стали' : 'Записать хиты', () => { if (n() >= 1) play({ t: 'ally.set', ally: a.id, ...(a.hp ? { hp: Math.min(n(), a.hp.max) } : { max: n() }) }, 'Хиты записаны.'); });
       hpRow.append(set);
       box.append(hpRow);
       box.append(el('h3', 'ft-h3', 'Состояния'));
@@ -542,18 +529,16 @@ function allySheet(ctx, id, note) {
       er.append(el('span', 'tk-field-n', 'Эффект словами: «Ускорение», «проклятие»'));
       const ei = /** @type {HTMLInputElement} */ (el('input', 'ft-input'));
       ei.maxLength = 40;
-      const add = btn('ft-chip', () => { const v = ei.value.trim(); if (v) play({ t: 'ally.eff', ally: a.id, n: v }, `Записано: ${v}.`); });
-      add.textContent = 'Записать';
+      const add = softBtn('Записать', () => { const v = ei.value.trim(); if (v) play({ t: 'ally.eff', ally: a.id, n: v }, `Записано: ${v}.`); });
       er.append(ei, add);
       box.append(er);
-      const off = btn('go go-2', () => {
+      const off = softBtn('Ушёл с поля боя', () => {
         const r = ctx.play({ t: 'ally.off', ally: a.id });
         if (r.no) { again(r.no.n); return; }
         ctx.ui.fdSel = 'foe';
         ctx.redraw();
         ctx.drawer.hide();
       });
-      off.textContent = 'Ушёл с поля боя';
       box.append(off);
     },
   });

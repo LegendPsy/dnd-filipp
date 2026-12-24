@@ -42,7 +42,7 @@ for (const [w, h] of [[390, 844], [360, 640]]) {
     await fits(b, w);
     await b.click();
     await d.locator('.act-rolls .roll-total').waitFor();
-    const lose = d.locator('.ft-chip', { hasText: 'Не вышло' });
+    const lose = d.locator('.go', { hasText: 'Не вышло' });
     await lose.waitFor();
     await fits(lose, w);
     await lose.click();

@@ -19,7 +19,7 @@ import {
 } from './fight.js';
 import { actsOf } from '../drawer.js';
 import { tileOf, marksOf } from '../tile.js';
-import { rollTile, fitRolls, condTile, deedBtn, advSwitch } from '../kit.js';
+import { rollTile, fitRolls, condTile, deedBtn, advSwitch, softBtn } from '../kit.js';
 import { modeSwitch } from '../modes.js';
 import { sumPick } from './summon2.js';
 import { SENSES, SENSE_TEXT } from './character.js';
@@ -177,12 +177,11 @@ export function atkStart(ctx, flow, x, a, more) {
     flow.replaceChildren();
     useMark(flow, true, 0);
     const out = el('div', 'ft-note');
-    const go = btn('go', () => {
+    const go = deedBtn(`Бросить атаку ${signed(a.hit ?? 0)}`, () => {
       useNow(ctx, flow, x, a.n, ['Попадание', 'Урон'], a);
       sumPlay(ctx, out, { t: 'summon.attack', uid: x.s.uid, with: a.with, ...(ctx.adv ? { adv: ctx.adv } : {}), ...(a.cost === 'reaction' ? { react: true } : {}), ...(more?.() || {}) },
         (r) => hitResult(ctx, flow, x, a, logOf(ctx, r.out.attack?.roll), r.out.attack), start);
     });
-    go.textContent = `Бросить атаку ${signed(a.hit ?? 0)}`;
     flow.append(go, out);
   };
   start();
@@ -231,14 +230,12 @@ function hitResult(ctx, flow, x, a, roll, at) {
   };
   // натиск и прыжок на добычу — ядро знает, что даёт разбег, а был ли он, знает игрок
   const run = at?.charge ? (/** @type {boolean} */ crit) => {
-    const b = btn('go go-2', () => dmgGo(crit, true));
-    b.textContent = `${crit ? 'Урон крита' : 'Попал'} с разбега ${at.charge} футов`;
+    const b = softBtn(`${crit ? 'Урон крита' : 'Попал'} с разбега ${at.charge} футов`, () => dmgGo(crit, true));
     return b;
   } : null;
   if (at?.crit) {
     if (!win) flow.append(el('p', 'ft-note', '20 на кубике: критическое попадание. Кости урона бросаются дважды.'));
-    const c = btn('go', () => dmgGo(true));
-    c.textContent = 'Бросить урон крита';
+    const c = deedBtn('Бросить урон крита', () => dmgGo(true));
     flow.append(c);
     if (run) flow.append(run(true));
     // ответ прямо в лотке (Алексей 2026-12-18, вариант В)
@@ -248,21 +245,19 @@ function hitResult(ctx, flow, x, a, roll, at) {
   if (!win) flow.append(el('p', 'ft-note', at?.fumble ? '1 на кубике: промах, что бы ни было.' : 'Назовите число мастеру. Что он скажет?'));
   const two = el('div', 'ft-two');
   if (!at?.fumble) {
-    const hit = btn('go', () => dmgGo(false));
-    hit.textContent = 'Попал';
+    const hit = deedBtn('Попал', () => dmgGo(false));
     two.append(hit);
   }
   if (run && !at?.fumble) flow.append(run(false));
-  const miss = btn('go go-2', () => {
+  const miss = softBtn('Мимо', () => {
     flow.replaceChildren(el('p', 'ft-note', 'Мимо.'));
     useMark(flow, false);
     // в окне применения «Мимо» уже ответ: окно уходит само, лист существа рисуется заново
     useTail(ctx, flow, true);
   });
-  miss.textContent = 'Мимо';
   two.append(miss);
   flow.append(two);
-  const hitB = /** @type {HTMLButtonElement|null} */ (two.querySelector('.go:not(.go-2)'));
+  const hitB = /** @type {HTMLButtonElement|null} */ (two.querySelector('.go:not(.go-soft)'));
   if (hitB) ctx.trayAsk?.([{ n: 'Попал', main: true, go: () => hitB.click() }, { n: 'Мимо', go: () => miss.click() }]);
 }
 
@@ -525,7 +520,7 @@ function condPart(ctx, box, x) {
       draw();
     }, { on: on.has(id), changed: on.has(id) !== had.has(id), no: never(id), warn: never(id) })));
     hint.classList.toggle('is-no', !!last && never(last));
-    hint.textContent = !last ? 'Нажмите плитку, чтобы отметить. «i» — правило целиком, «!» — чего у него не бывает.'
+    hint.textContent = !last ? 'Нажмите плитку, чтобы отметить. «i»: правило целиком, красный «i»: этого у него не бывает.'
       : never(last) ? `${word(last)}: у него иммунитет, это состояние на него не действует.` : `${word(last)}: ${conditionTexts[last]?.s || ''}`;
     const add = ids.filter((id) => on.has(id) && !had.has(id)).map(word);
     const off = ids.filter((id) => !on.has(id) && had.has(id)).map(word);
@@ -611,8 +606,7 @@ function loosePart(ctx, box, x) {
   const loose = ctx.rules.spells.get(s.via)?.summon?.loose ?? ctx.rules.acts.get(s.via)?.a?.summon?.loose;
   if (s.loose || !loose?.cmd) return;
   const out = el('div', 'ft-note');
-  const b = btn('go go-2', () => sumPlay(ctx, out, { t: 'summon.loose', uid: s.uid }, () => sumSheet(ctx, s.uid, { note: 'Отмечено: он больше не обязан слушаться.' }), () => sumSheet(ctx, s.uid, { mode: 'info' })));
-  b.textContent = 'Проверка Харизмы провалена';
+  const b = softBtn('Проверка Харизмы провалена', () => sumPlay(ctx, out, { t: 'summon.loose', uid: s.uid }, () => sumSheet(ctx, s.uid, { note: 'Отмечено: он больше не обязан слушаться.' }), () => sumSheet(ctx, s.uid, { mode: 'info' })));
   box.append(el('p', 'drawer-foot', 'Приказ против его желаний: ваша Харизма (Обман, Запугивание или Убеждение) против его Мудрости (Проницательность). Проиграли — нажмите.'), b, out);
 }
 

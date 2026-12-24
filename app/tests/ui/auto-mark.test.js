@@ -119,7 +119,7 @@ for (let part = 0; part < 2; part++) {
             return {
               open: true,
               note: !!box.querySelector('.auto-note .auto-mark'),
-              go: [...box.querySelectorAll('button.go, button.way-tile, button.ft-chip-go')].map((b) => /** @type {HTMLElement} */ (b).innerText.trim()),
+              go: [...box.querySelectorAll('button.go, button.way-tile')].map((b) => /** @type {HTMLElement} */ (b).innerText.trim()),
             };
           });
           if (!d.open) bad.push(`${tag}: «${found[i].act}» — шторка умения не открылась`);

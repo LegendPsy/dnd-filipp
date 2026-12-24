@@ -20,7 +20,7 @@ import { ruleTips } from '../../texts/ru/rules.js';
 import { hasDesc } from './desc.js';
 import { askNeed, concAsk, rollAt } from './tabs/fight.js';
 import { tileOf, tileEl } from './tile.js';
-import { rollTile } from './kit.js';
+import { rollTile, deedBtn, moreBtn } from './kit.js';
 import { markPlace } from './place.js';
 import { sideWay } from './side-way.js';
 import { abilityOf, abilityBlock, blocksNote, rollSection, drawFoot, helpSheet, fit2 } from './side2.js';
@@ -396,23 +396,18 @@ export function mountSide(app, ctx) {
           sb.append(el('p', 'drawer-text', boostText(ctx, a)));
           const ref = a.spell ? 'spell:' + a.spell : 'act:' + a.id;
           if (hasDesc(ctx, ref)) {
-            const t = el('span', 'mk-desc', 'Описание полностью');
-            t.dataset.desc = ref; t.setAttribute('role', 'button'); t.tabIndex = 0;
-            const p = el('p', 'drawer-text'); p.append(t);
-            sb.append(p);
+            const t = moreBtn(() => {}, { away: true });
+            t.dataset.desc = ref;
+            sb.append(t);
           }
           if (o.why) sb.append(el('p', 'si-foot', o.why));
           const row = el('div', 'si-acts');
           for (const v of o.nums || []) {
-            const b = btn('si-do', () => { info.hide(); fire({ t: 'use', act: a.id, opts: { v } }); });
-            b.textContent = `Поставить ${v}`;
-            row.append(b);
+            row.append(deedBtn(`Поставить ${v}`, () => { info.hide(); fire({ t: 'use', act: a.id, opts: { v } }); }, 'si-do'));
           }
           if (o.go && o.run && !o.nums) {
             const run = o.run;
-            const b = btn('si-do', () => { info.hide(); run(); });
-            b.textContent = o.go;
-            row.append(b);
+            row.append(deedBtn(o.go, () => { info.hide(); run(); }, 'si-do'));
           }
           // «Закрыть» одно, в шапке окна (Алексей 2026-12-19: второе внизу лишнее)
           if (row.childElementCount) sb.append(row);

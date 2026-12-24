@@ -134,7 +134,7 @@
 .lv-ans .is-up { font: 600 1em/1 var(--f-num); color: var(--mk-adv); }
 .lv-ans.is-todo .pk-row-t span, .lv-ans.is-todo .pk-row-s { color: var(--c-accent); }
 .sheet .lv-link {
-  appearance: none; justify-self: start; min-height: 44px; margin: 0; padding: 0 2px; border: 0; background: none; box-shadow: none; color: var(--c-accent); font: 500 14px/1.25 var(--f-text); text-align: left;
+  justify-self: start; min-height: 44px; margin: 0; padding: 0 2px; color: var(--c-accent);
 }
 .sheet .lv-link.is-quiet { color: var(--c-ink-soft); }
 .sheet .lv-link.is-sure { color: #f0a394; }
@@ -189,7 +189,6 @@
 .sheet .lv-acts > .go.lv-back.lv-back.is-only { flex: 1; }
 .lv-go-s { width: 30px; height: 30px; margin: -8px 9px -6px -6px; }
 /* шаг ещё не сделан: кнопка не дело, а подсказка, что сделать */
-html:root .lv .lv-acts > .go.lv-go.is-wait.is-wait { border: 1px dashed rgba(243, 217, 164, .4); background: none; box-shadow: none; color: var(--c-accent) !important; font-weight: 500 !important; }
 
 /* гнёзда: плитка той же ширины, что в списке */
 .lv-slots > :only-child { grid-column: 1 / -1; justify-self: center; width: min(calc((100vw - 86px) / 2), calc(50% - 3px)); }

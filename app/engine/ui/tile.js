@@ -495,13 +495,13 @@ export function raceSign(race, on) {
 /** @param {Tile} t */
 const raceMark = (t) => raceSign(t.race || '', !!t.res && t.res.r.left > 0);
 
-/** Правило, которое объясняет запас целиком («Подробнее» в подсказке знака). @type {Record<string, string>} */
+/** Правило, которое объясняет запас целиком («Читать целиком» в подсказке знака). @type {Record<string, string>} */
 const RES_RULE = { sorc: 'rule:sorc', hd: 'rule:hd', charge: 'rule:charges', insp: 'rule:insp' };
 
 /**
  * @typedef {{k: 'race'|'left'|'price'|'slot'|'charge'|'hd', mark: () => HTMLElement|null, say: string, title: string, text: string, more?: string}} TileMark
  * k — какой знак; mark — собрать его самого, как на плитке; say — что он значит, коротко; title и text — подсказка
- * по нажатию; more — что открыть по «Подробнее» (ссылка справки: правило или источник запаса).
+ * по нажатию; more — что открыть по «Читать целиком» (ссылка справки: правило или источник запаса).
  */
 
 /**
