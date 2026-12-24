@@ -446,6 +446,7 @@ export function mountSheet(root, opts) {
     app.dataset.side = '1';
     const party = mountParty(app, ctx, opts.party);
     ctx.partyGive = () => party.give();
+    ctx.partyMates = () => party.mates();
     ctx.partyTab = (pane) => party.mountTab(pane);
     let magic2 = null;
     const magicNow = () => (magic2 || (magic2 = mountMagic2(app, ctx)));

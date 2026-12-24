@@ -537,5 +537,6 @@ export function mountParty(app, ctx, link) {
                 draw(); });
         }, 4000);
     };
-    return { give: () => (party && link && !link.readonly ? give : null), open: show, close, get isOpen() { return open; }, panel, dim, prep, unprep, touch, get party() { return party; }, mountTab };
+    return { give: () => (party && link && !link.readonly ? give : null), open: show, close, get isOpen() { return open; }, panel, dim, prep, unprep, touch, get party() { return party; }, mountTab,
+        mates: () => ((party === null || party === void 0 ? void 0 : party.members) || []).filter((m) => { var _a; return !m.me && ((_a = m.card) === null || _a === void 0 ? void 0 : _a.n); }).map((m) => String(m.card.n)) };
 }

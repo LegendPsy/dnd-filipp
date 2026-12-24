@@ -530,7 +530,7 @@ function uses(r, path, u, ctx) {
     recharge(r, path + '.on', u.on);
 }
 function effect(r, path, e, ctx) {
-    if (!shape(r, path, e, [], ['id', 'dur', 'rolled', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'alter', 'turn', 'cap', 'foe', 'durUp', 'stay', 'once', 'spend', 'pick', 'ask', 'them', 'foeAdv', 'hit', 'att', 'weapon', 'types', 'with', 'exh', 'from', 'condEnd']))
+    if (!shape(r, path, e, [], ['id', 'dur', 'rolled', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'alter', 'turn', 'cap', 'foe', 'durUp', 'stay', 'once', 'spend', 'pick', 'ask', 'them', 'foeAdv', 'hit', 'att', 'weapon', 'types', 'with', 'exh', 'from', 'condEnd', 'guests']))
         return;
     if (e.weapon !== undefined && shape(r, path + '.weapon', e.weapon, [], ['not', 'only', 'other'])) {
         if (e.weapon.not !== undefined && !['magic', 'bonus'].includes(e.weapon.not))
@@ -616,6 +616,8 @@ function effect(r, path, e, ctx) {
             r.add(path + '.cap.tag', 'слово предела должно быть и в tags самого эффекта');
         num(r, path + '.cap.n', e.cap.n, ctx, { dice: false });
     }
+    if (e.guests !== undefined && shape(r, path + '.guests', e.guests, ['n', 'feat'], []) && !(isInt(e.guests.n) && ID.test(e.guests.feat)))
+        r.add(path + '.guests', 'ждал {n, feat}');
     if (e.foe !== undefined && shape(r, path + '.foe', e.foe, [], ['move', 'at', 'end'])) {
         if (e.foe.move !== undefined)
             oneOf(r, path + '.foe.move', e.foe.move, D.TIMES, 'цена хода');
@@ -889,7 +891,8 @@ function doPart(r, path, o, ctx) {
             r.add(path + '.cure', 'ждал список состояний');
         else
             for (const id of o.cure)
-                oneOf(r, path + '.cure', id, D.CONDITIONS, 'состояние');
+                if (id !== 'disease')
+                    oneOf(r, path + '.cure', id, D.CONDITIONS, 'состояние');
     }
     if (o.alter !== undefined)
         alters(r, path + '.alter', o.alter, ctx);
@@ -1751,7 +1754,7 @@ function backgroundRec(r, x, ctx) {
     (x.feats || []).forEach((f, i) => feature(r, `${path}.feats[${i}] ${f.id}`, f, ctx));
     (x.alt || []).forEach((f, i) => feature(r, `${path}.alt[${i}] ${f.id}`, f, ctx));
 }
-const SPELL_FIELDS = [...BASE, 'lvl', 'school', 'ritual', 'time', 'when', 'comp', 'mat', 'dur', 'conc', 'lists', 'listsOpt', 'where', 'zone', 'on', 'grant', 'twin', 'saveLater', 'later', 'durUp', 'freeAt', 'critAt', 'hurts', ...DO_FIELDS];
+const SPELL_FIELDS = [...BASE, 'lvl', 'school', 'ritual', 'time', 'when', 'comp', 'mat', 'dur', 'conc', 'lists', 'listsOpt', 'where', 'zone', 'on', 'grant', 'twin', 'saveLater', 'later', 'durUp', 'freeAt', 'critAt', 'hurts', 'cureOne', ...DO_FIELDS];
 const ON_GO = ['heal', 'cure', 'revive'];
 function onMeRec(r, path, o, ctx) {
     if ((o === null || o === void 0 ? void 0 : o.skip) === true) {
@@ -1860,6 +1863,8 @@ function spellRec(r, s, ctx) {
     doPart(r, path, s, ctx);
     if (s.on !== undefined)
         onMeRec(r, path + '.on', s.on, ctx);
+    if (s.cureOne !== undefined && (s.cureOne !== true || !s.cure))
+        r.add(path + '.cureOne', 'только true и вместе с cure');
     if (s.twin !== undefined && typeof s.twin !== 'boolean')
         r.add(path + '.twin', 'только true или false');
     if (s.grant !== undefined && shape(r, path + '.grant', s.grant, ['n', 'only'], [])) {

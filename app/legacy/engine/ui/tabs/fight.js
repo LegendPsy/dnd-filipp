@@ -1,6 +1,13 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tabs/fight.js
 import { moveCost } from '../../core/foes.js';
+import { OTHER } from '../../core/foes.js';
+import { VESSEL } from '../../core/vessel.js';
+import { actGroup } from '../../core/places.js';
+import { flagFor, flagMark, markOf, marksNow } from '../foe-mark.js';
+import { handsSheet } from './hands.js';
+import { vesselSheet, inVessel } from './vessel.js';
+import { markSheet, markSwitch } from './mark.js';
 import { rollMeaning } from '../roll-meaning.js';
 import { helpWindow, BAR } from './help.js';
 import { explainTap } from '../roll-explain.js';
@@ -888,7 +895,13 @@ function foesOf(ctx) {
     ctx.ui.foe = pick === null || pick === void 0 ? void 0 : pick.id;
     return { foes, pick };
 }
-const pickedFoe = (ctx) => { var _a; return (_a = foesOf(ctx).pick) === null || _a === void 0 ? void 0 : _a.id; };
+function pickedFoe(ctx) {
+    var _a;
+    const on = marksNow(ctx).map((a) => a.opts.foe);
+    if (on.length)
+        return ctx.ui.foe === OTHER || on.includes(ctx.ui.foe) ? ctx.ui.foe : on[0];
+    return (_a = foesOf(ctx).pick) === null || _a === void 0 ? void 0 : _a.id;
+}
 function marksOn(ctx, foe) {
     var _a;
     return (((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.act) || []).filter((a) => { var _a; return ((_a = a.opts) === null || _a === void 0 ? void 0 : _a.foe) === foe; }).map((a) => {
@@ -1055,12 +1068,14 @@ function nowTile(ctx) {
     const st = ctx.hero.state || {};
     const acts = st.act || [];
     const conds = (st.cond || []).map((c) => CONDITIONS[(c.id)]).filter(Boolean);
+    conds.push(...(st.ills || []));
     if (st.exh)
         conds.push(`${CONDITIONS.exhaustion} ${st.exh}`);
     const names = [...(st.conc ? [concName(ctx)] : []), ...acts.filter((a) => !a.conc).map((a) => actName(ctx, a)), ...conds];
     if (!names.length)
         return null;
-    const b = btn('tile ft-now', () => nowSheet(ctx));
+    const only = names.length === 1 && inVessel(ctx);
+    const b = btn('tile ft-now', () => (only ? vesselSheet(ctx) : nowSheet(ctx)));
     if (st.conc) {
         b.classList.add('is-conc');
         b.append(concRings(), el('span', 'ft-now-v', soft(`Держу: ${names[0]}`)));
@@ -1069,7 +1084,7 @@ function nowTile(ctx) {
             b.append(el('span', 'ft-now-dc', dc));
     }
     else {
-        b.append(el('span', 'tile-l', 'Действует'), el('span', 'ft-now-v', soft(names[0])));
+        b.append(el('span', 'tile-l', 'Действует'), el('span', 'ft-now-v', inVessel(ctx) ? 'Вы в сосуде' : soft(names[0])));
     }
     if (names.length > 1)
         b.append(el('span', 'ft-now-h', `+${names.length - 1}`));
@@ -2172,6 +2187,7 @@ function atkTile(ctx, a) {
         kind: 'atk', id: a.uid || a.with, lvl: a.kind === 'spell' ? a.lvl || 0 : 0, cost, res: (st === null || st === void 0 ? void 0 : st.res) || null, race: st === null || st === void 0 ? void 0 : st.race,
         pay: (st === null || st === void 0 ? void 0 : st.pay) || [],
         conc: a.kind === 'spell' && !!((_a = ctx.rules.spells.get(a.with)) === null || _a === void 0 ? void 0 : _a.conc),
+        flag: flagFor(ctx, a) || undefined,
         n: a.kind === 'unarmed' ? 'Удар без оружия' : a.n || ((_b = ctx.rules.spells.get(a.with)) === null || _b === void 0 ? void 0 : _b.n) || a.with,
         gist: a.away ? `лежит${lie > 1 ? ` ${lie} шт.` : ''}: поднять` : a.recharge && !a.recharge.ready ? `ждёт ${a.recharge.at}–6 на к6` : atkDmg(a) || atkLine(a),
         spent: !costOpen(ctx, cost) || twfWait(ctx, a) || (!!a.recharge && !a.recharge.ready && !a.recharge.of) || (a.kind === 'spell' && !!spellLack(ctx, ctx.rules.spells.get(a.with))),
@@ -2242,6 +2258,11 @@ export function atkSheet(ctx, a, mode = {}) {
     let how = canThrow && ((_a = ctx.ui.how) === null || _a === void 0 ? void 0 : _a[a.uid]) === 'throw' ? 'throw' : 'hit';
     const asAct = a.kind === 'act' ? (ctx.sheet.acts || []).find((x) => x.id === a.act) : null;
     const marks = mode.held || mode.opp || mode.ready ? [] : rec && sp ? marksOf(ctx, { kind: 'spell', rec, sp }) : asAct ? marksOf(ctx, { kind: 'act', act: asAct }) : [];
+    if (ctx.ui.foe === OTHER)
+        ctx.ui.foe = undefined;
+    const flag = mode.held ? '' : flagFor(ctx, a);
+    if (flag)
+        marks.unshift(flagMark(flag));
     ctx.drawer.push({
         title: name, sub, marks,
         body: (box) => {
@@ -2387,11 +2408,10 @@ function awayPart(ctx, box, a, mode) {
     box.append(out);
 }
 export { modeRow };
-function foeLine(ctx) {
-    var _a;
-    const id = pickedFoe(ctx);
-    const f = (((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.foes) || []).find((x) => x.id === id);
-    return f ? `Цель: ${f.n}.` : '';
+function foeRow(ctx, flow, a) {
+    const sw = markSwitch(ctx, a, pickedFoe(ctx), (v) => { ctx.ui.foe = v; });
+    if (sw)
+        flow.append(sw);
 }
 function hitStep(ctx, flow, a, base) {
     flow.replaceChildren();
@@ -2399,9 +2419,7 @@ function hitStep(ctx, flow, a, base) {
     const redo = () => hitStep(ctx, flow, a, base);
     if (!inWin(flow))
         flow.append(modeRow(ctx, redo));
-    const fl = foeLine(ctx);
-    if (fl)
-        flow.append(el('p', 'drawer-foot', fl));
+    foeRow(ctx, flow, a);
     if (a.power)
         flow.append(toggleCard('−5 к атаке, +10 к урону', 'Мастер большого оружия или Меткий стрелок: решите до броска', !!base.power, (on) => {
             if (on)
@@ -2737,9 +2755,7 @@ function spellStep(ctx, flow, a, rec, sp, mode = {}) {
     const redo = () => spellStep(ctx, flow, a, rec, sp, mode);
     if (a.hit !== undefined && !inWin(flow))
         flow.append(modeRow(ctx, redo));
-    const fl = foeLine(ctx);
-    if (fl)
-        flow.append(el('p', 'drawer-foot', fl));
+    foeRow(ctx, flow, a);
     const multi = !!rec.atk && rec.rep !== undefined;
     let raysSaid;
     castButtons(ctx, flow, rec, sp, (r, cmd, again) => {
@@ -2811,6 +2827,7 @@ function rayCard(ctx, i, roll, ans, set, win, one = 'Луч') {
 function raysStep(ctx, flow, base, n, rolls, surge, was, blow) {
     var _a, _b, _c;
     const list = rolls.slice();
+    const aims = list.map((_, i) => { var _a; return (_a = was === null || was === void 0 ? void 0 : was.aims[i]) !== null && _a !== void 0 ? _a : pickedFoe(ctx); });
     useMark(flow, true, 0);
     const more = (roll, foe) => {
         var _a;
@@ -2849,9 +2866,7 @@ function raysStep(ctx, flow, base, n, rolls, surge, was, blow) {
         if (list.length < n) {
             if (!((_a = ctx.useOn) === null || _a === void 0 ? void 0 : _a.call(ctx)))
                 flow.append(modeRow(ctx, draw));
-            const fl = foeLine(ctx);
-            if (fl)
-                flow.append(el('p', 'drawer-foot', fl));
+            foeRow(ctx, flow, { with: base.with });
             const go = deedBtn(`Бросить луч ${list.length + 1} из ${n}`, () => {
                 var _a;
                 const foe = pickedFoe(ctx);
@@ -2861,6 +2876,7 @@ function raysStep(ctx, flow, base, n, rolls, surge, was, blow) {
                     ctx.redraw();
                     if (r2.cancelled) {
                         list.splice(k, 1);
+                        aims.splice(k, 1);
                         said.delete(k);
                     }
                     else {
@@ -2879,6 +2895,7 @@ function raysStep(ctx, flow, base, n, rolls, surge, was, blow) {
                 ctx.redraw();
                 const roll = logOf(ctx, (_a = r.out.attack) === null || _a === void 0 ? void 0 : _a.roll);
                 list.push(roll);
+                aims.push(foe);
                 more(roll, foe);
                 draw();
             });
@@ -2936,7 +2953,7 @@ function raysStep(ctx, flow, base, n, rolls, surge, was, blow) {
             row.classList.remove('ft-two');
             return;
         }
-        const dmg = (way) => raysDmg(ctx, flow, base, hits.map((i) => { var _a; return ({ i, crit: !!((_a = list[i]) === null || _a === void 0 ? void 0 : _a.crit) }); }), way);
+        const dmg = (way) => raysDmg(ctx, flow, base, hits.map((i) => { var _a; return ({ i, crit: !!((_a = list[i]) === null || _a === void 0 ? void 0 : _a.crit), foe: aims[i] }); }), way);
         row.append(deedBtn(hits.length > 1 ? `Урон ${hits.length} лучей разом` : `Урон луча ${hits[0] + 1}`, () => dmg('all')));
         if (hits.length > 1)
             row.append(softBtn('Урон по очереди', () => dmg('one')));
@@ -2946,14 +2963,14 @@ function raysStep(ctx, flow, base, n, rolls, surge, was, blow) {
     draw();
     if (((_b = ctx.useOn) === null || _b === void 0 ? void 0 : _b.call(ctx)) && !list.length)
         (_c = (flow.querySelector('button.go'))) === null || _c === void 0 ? void 0 : _c.click();
-    return { list, said };
+    return { list, said, aims };
 }
 function raysDmg(ctx, flow, base, hits, way) {
     var _a;
     flow.replaceChildren();
     useMark(flow, true, 1);
     const win = inWin(flow);
-    const foe = pickedFoe(ctx);
+    const foe = hits[0].foe;
     const o = offers(ctx.hero, { t: 'my-hit', with: base.with, crit: hits[0].crit, ...(foe ? { foe } : {}) }, ctx.rules);
     const chosen = addPicker(flow, o);
     if (o.list.some((x) => x.can && !x.auto) && hits.length > 1)
@@ -2987,7 +3004,8 @@ function raysDmg(ctx, flow, base, hits, way) {
     const roll = (from, count) => {
         const part = hits.slice(from, from + count);
         const add = from === 0 ? pick() : [];
-        const cmd = { t: 'attack', ...base, mode: 'dmg', rays: part.map((h) => h.crit), ...(from ? { from } : {}), ...(foe ? { foe } : {}), ...(add.length ? { add } : {}) };
+        const cmd = { t: 'attack', ...base, mode: 'dmg', rays: part.map((h) => h.crit), ...(from ? { from } : {}), ...(part[0].foe ? { foe: part[0].foe } : {}),
+            ...(part.some((h) => h.foe !== part[0].foe) ? { foes: part.map((h) => h.foe) } : {}), ...(add.length ? { add } : {}) };
         const at = parts.length;
         const send = (c) => {
             const r = ctx.play(c, (r2) => {
@@ -3646,6 +3664,11 @@ function spendOf(ctx, a) {
 }
 export function spellSheet(ctx, x, mode = {}) {
     var _a, _b;
+    const on = mode.held || mode.prep ? null : markOf(ctx, x.rec.id);
+    if (on) {
+        markSheet(ctx, on);
+        return;
+    }
     const { rec, sp } = x;
     const f = spellFacts(rec, (_b = (_a = ctx.sheet.attacks) === null || _a === void 0 ? void 0 : _a.find((a) => a.with === rec.id)) === null || _b === void 0 ? void 0 : _b.far, ctx.sheet);
     const ways = mode.held ? [] : castWays(ctx.sheet, ctx.rules, rec.id);
@@ -3656,7 +3679,7 @@ export function spellSheet(ctx, x, mode = {}) {
         title: rec.n, sub: [mode.held ? 'подготовленное заклинание' : mode.book ? 'в книге, не подготовлено' : '', rec.lvl ? `${roman(rec.lvl)} круг` : 'заговор', mode.held ? COST_WORDS.reaction : rite || COST_WORDS[rec.time] || f.time, rec.conc ? 'концентрация' : ''].filter(Boolean).join(' · '),
         marks: mode.held ? [] : marksOf(ctx, mode.book ? { kind: 'book', rec } : { kind: 'spell', rec, sp, srcs: x.srcs }),
         body: (box) => {
-            var _a, _b;
+            var _a;
             box.append(factBox([['Время', f.time], ['Дальность', f.range], ['Длительность', f.dur], ['Компоненты', f.comp], ['Спасбросок', saveLine(rec, sp)],
                 ['Когда', rec.when && [].concat(rec.when).map((w) => TRIG_SHORT[w]).filter(Boolean).join(', ')]]));
             const t = spellTexts[rec.id];
@@ -3673,9 +3696,6 @@ export function spellSheet(ctx, x, mode = {}) {
             (_a = ctx.useFlow) === null || _a === void 0 ? void 0 : _a.call(ctx, flow, { name: rec.n, tile: useHead(tileOf(ctx, mode.book ? { kind: 'book', rec } : { kind: 'spell', rec, sp }), 'spell:' + rec.id) });
             useMark(flow, true);
             delete flow.dataset.surge;
-            const fl = ((_b = rec.eff) === null || _b === void 0 ? void 0 : _b.foe) ? foeLine(ctx) : '';
-            if (fl)
-                flow.append(el('p', 'drawer-foot', fl));
             castButtons(ctx, flow, rec, sp, (r, cmd) => {
                 var _a, _b;
                 const { slot, via } = r.out.cast || {};
@@ -3701,6 +3721,23 @@ export function spellSheet(ctx, x, mode = {}) {
         },
     });
 }
+const CHANNEL_WAY = {
+    'turn-undead': 'нежить бежит', 'harness-divine-power': 'вернуть ячейку', 'paladin-harness-divine-power': 'вернуть ячейку',
+    'knowledge-of-the-ages': 'навык на время', 'read-thoughts': 'мысли существа', 'preserve-life': 'лечить раненых', 'radiance-of-the-dawn': 'урон светом вокруг',
+    'charm-animals-and-plants': 'звери дружелюбны', 'destructive-wrath': 'урон без броска', 'invoke-duplicity': 'ваш двойник', 'cloak-of-shadows': 'невидимость',
+    'guided-strike': '+10 к атаке', 'conquest-guided-strike': '+10 к атаке', 'war-gods-blessing': '+10 к атаке друга', 'touch-of-death': 'урон при ударе',
+    'arcane-abjuration': 'отпугнуть чужака', 'artisans-blessing': 'создать предмет', 'path-to-the-grave': 'уязвимость цели', 'orders-demand': 'очаровать врагов',
+    'balm-of-peace': 'лечить на ходу', 'twilight-sanctuary': 'сфера сумерек', 'sacred-weapon': 'оружие сияет', 'turn-the-unholy': 'нежить бежит',
+    'natures-wrath': 'лозы держат врага', 'turn-the-faithless': 'феи бегут', 'abjure-enemy': 'испугать врага', 'vow-of-enmity': 'метка на враге',
+    'control-undead': 'подчинить нежить', 'dreadful-aspect': 'испугать врагов', 'champion-challenge': 'враги не уйдут', 'turn-the-tide': 'лечить друзей',
+    'conquering-presence': 'испугать врагов', 'emissary-of-peace': '+5 к убеждению', 'rebuke-the-violent': 'вернуть урон', 'inspiring-smite': 'временные хиты',
+    'peerless-athlete': 'сила и прыжки', 'watchers-will': 'защита разума', 'abjure-the-extraplanar': 'отпугнуть чужака',
+};
+function wayPool(ctx, a, pool) {
+    var _a;
+    const own = a.res && a.res !== pool ? (_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a[a.res] : null;
+    return { ...(CHANNEL_WAY[a.id] && !markOf(ctx, a.id) ? { gist: CHANNEL_WAY[a.id] } : {}), res: own ? { id: a.res, r: own } : null, spent: !ctx.sheet.res[pool].left || (!!own && !own.left) || !costOpen(ctx, a.cost) };
+}
 const WAY_WORDS = { action: 'Действием', bonus: 'Бонусным', reaction: 'Реакцией' };
 export function actSheet(ctx, a, note, done) {
     var _a, _b, _c;
@@ -3713,6 +3750,24 @@ export function actSheet(ctx, a, note, done) {
         atkSheet(ctx, asRow);
         return;
     }
+    if (!done) {
+        const m = markOf(ctx, a.id);
+        if (m) {
+            markSheet(ctx, m);
+            return;
+        }
+        if (a.id === VESSEL) {
+            vesselSheet(ctx);
+            return;
+        }
+    }
+    const g = done ? null : actGroup(ctx.sheet, ctx.rules, a);
+    if ((g === null || g === void 0 ? void 0 : g.id) === 'lay-on-hands') {
+        handsSheet(ctx, a.one || !a.cure ? 'heal' : 'cure');
+        return;
+    }
+    if (a.one)
+        a = a.one.ways.find((x) => x.id === a.id) || a;
     const t = actText(a);
     const def = ((_c = (_b = (_a = ctx.rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a) || {};
     const stock = spendOf(ctx, a), marks = marksOf(ctx, { kind: 'act', act: a });
@@ -3726,12 +3781,22 @@ export function actSheet(ctx, a, note, done) {
         return v;
     };
     ctx.drawer.push({
-        title: actN(a), sub: [...new Set([COST_WORDS[a.cost] || '', actHint(ctx, a)])].filter(Boolean).join(' · '),
+        title: g ? g.n : actN(a), sub: [...new Set([COST_WORDS[a.cost] || '', actHint(ctx, a)])].filter(Boolean).join(' · '),
         marks: marks.filter((m) => m !== left),
         body: (box) => {
-            var _a, _b;
+            var _a, _b, _c;
             if (note)
                 box.append(el('p', 'ft-note', note));
+            if (g) {
+                const ways = tray('act.ways', g.ways.map((x) => {
+                    const b = tileEl({ ...tileOf(ctx, { kind: 'act', act: x }), ...wayPool(ctx, x, g.id) }, () => { if (x.id !== a.id)
+                        actSheet(ctx, x); });
+                    setPicked(b, x.id === a.id);
+                    return b;
+                }));
+                ways.dataset.stay = '';
+                box.append(settle(ways), partHead(actN(a), { s: true }));
+            }
             if (stock.length)
                 box.append(factBox([...stock.map((c) => ([c.id === a.res || !c.r.n ? 'Осталось' : c.r.n, stockV(c)])), ['Вернётся', backShort(stock[0].r)]]));
             const og = originBox(ctx, actOrigin(ctx, a, actN(a)), actN(a), true);
@@ -3825,7 +3890,8 @@ export function actSheet(ctx, a, note, done) {
             const costs = spendOf(ctx, a);
             const c = costs[0];
             const spendSay = c ? (c.r.left ? `запас «${c.r.n || actN(a)}», ${leftOf(c.r.left, c.r.max)}, уйдёт ${c.n}` : `запас «${c.r.n || actN(a)}» потрачен`) : undefined;
-            const cmd = { t: 'use', act: a.id };
+            const foe = ((_c = def.eff) === null || _c === void 0 ? void 0 : _c.foe) ? pickedFoe(ctx) : undefined;
+            const cmd = { t: 'use', act: a.id, ...(foe ? { opts: { foe: foe === OTHER ? 'new' : foe } } : {}) };
             const { need } = askOf(ctx, cmd);
             const go = () => {
                 if (a.form && (need === null || need === void 0 ? void 0 : need.field) === 'creature')

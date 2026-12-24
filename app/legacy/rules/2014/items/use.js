@@ -27,12 +27,12 @@ put('potion-of-greater-healing', heals('potion-of-greater-healing', '4d4 + 4'));
 put('potion-of-superior-healing', heals('potion-of-superior-healing', '8d4 + 8'));
 put('potion-of-supreme-healing', heals('potion-of-supreme-healing', '10d4 + 20'));
 put('keoghtoms-ointment', act('keoghtoms-ointment', 'Принять дозу', {
-    tgt: { self: 'only' }, heal: '2d8 + 2', cure: ['poisoned'], pay: [{ item: 1 }],
+    tgt: { self: 'only' }, heal: '2d8 + 2', cure: ['poisoned', 'disease'], pay: [{ item: 1 }],
     note: 'в баночке 1к4 + 1 доз: одна доза за раз, в сумке считается штуками; снимает отравление и болезнь',
 }));
-put('elixir-of-health', act('elixir-of-health', 'Выпить', { cure: ['blinded', 'deafened', 'paralyzed', 'poisoned'], note: 'заодно лечит любую болезнь' }));
+put('elixir-of-health', act('elixir-of-health', 'Выпить', { cure: ['blinded', 'deafened', 'paralyzed', 'poisoned', 'disease'], note: 'заодно лечит любую болезнь' }));
 put('potion-of-vitality', drink('potion-of-vitality', { dur: '24 h' }, {
-    cure: ['poisoned', 'exhaustion'],
+    cure: ['poisoned', 'disease', 'exhaustion'],
     note: 'снимает истощение, яд и болезнь; сутки каждая потраченная кость хитов лечит по максимуму: возьмите наибольшее значение кости + модификатор Телосложения',
 }));
 put('antitoxin', drink('antitoxin', { dur: '1 h', mods: [{ k: 'adv.save', if: 'vs:poison' }] }));

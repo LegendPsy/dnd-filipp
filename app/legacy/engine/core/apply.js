@@ -11,6 +11,7 @@ import * as life from './life.js';
 import * as spend from './spend.js';
 import * as time from './time.js';
 import * as act from './actions.js';
+import { vesselLook } from './vessel.js';
 import * as things from './things.js';
 import * as surge from './surge.js';
 import * as foes from './foes.js';
@@ -188,8 +189,11 @@ const RUN = {
     'conc.drop': (c) => life.concDrop(c),
     'conc.check': life.concAsk,
     'act.end': life.actEnd,
+    'act.leave': act.actLeave,
     'cond.on': life.condOn,
     'cond.off': life.condOff,
+    'ill.on': life.illOn,
+    'ill.off': life.illOff,
     stand: (c) => life.stand(c),
     'exh.set': life.exhSet,
     'rest.short': time.restShort,
@@ -219,6 +223,7 @@ const RUN = {
     pin: things.pinSet,
     'onme.pin': things.onMePin,
     'fight.pick': things.fightPick,
+    'vessel.look': vesselLook,
     'eff.add': life.effAdd,
     'eff.spend': spend.effSpend,
     'die.back': act.dieBackCmd,

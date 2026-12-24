@@ -56,7 +56,7 @@ export function fitRolls(box) {
         shrink(t, 11);
 }
 export function condTile(id, onTap, o = {}) {
-    const n = CONDITIONS[(id)] || id;
+    const n = o.n || CONDITIONS[(id)] || id;
     const t = btn('cond-tile', onTap);
     t.dataset.cond = id;
     t.setAttribute('aria-pressed', String(!!o.on));
