@@ -104,7 +104,7 @@ export function rollQuery(cmd, sheet, rolled, rules) {
  * @property {string} [way]    вариант этого пункта: число знамения, характеристика («Знамение» · 17)
  * @property {any} [osrc]     у умения: его хозяин (Owner) — в описании «откуда это» (вид, цепочка, уровень)
  * @property {string} [econ]  цена хода (action/bonus/reaction): рамка карточки её цветом, как у плиток «Боя»
- * @property {{max: number, of: string}} [pick] нужны выбранные кубики: сколько не больше и чьего урона
+ * @property {{max: number, of?: string}} [pick] нужны выбранные кубики: сколько не больше и чьего урона
  * @property {boolean} [spend] кость, которую игрок тратит сам (Вдохновение барда): «Добавить» вместо «Применить»
  */
 
@@ -584,6 +584,7 @@ function dmgModel(rules, spec, q, sh0) {
   if (q.attack?.savage && !cur.savage && !onKeys.has('savage')) {
     items.push({ key: 'savage', n: 'Дикий атакующий', what: 'кости оружия дважды, лучшее', text: 'Перебросить кости урона оружия и взять лучший результат. Раз в ход.', patch: { savage: true } });
   }
+  items.push(...inspDmg(sh0, spec, r0));
   return { kind: 'dmg', q, items, asks: [], no: new Set(), on: spec.on, adv: 0, eff: 0, by: [], armed: [], active: [], activeSrc: [], after: [], afterInfo: [], rules, sheet: sh0, lines, why, nope, wName, crit };
 }
 
@@ -683,6 +684,7 @@ function spellDmgModel(rules, spec, q, sh0) {
       afterInfo.push({ n: o.n, cost: payWords(def, sh1, view?.res || o.id).join(', '), text: t ? [t.f || t.s, t.up].filter(Boolean).join('\n') : def?.note || '', src: view?.src });
     }
   }
+  items.push(...inspDmg(sh0, spec, r0));
   return { kind: 'dmg', q, items, asks: [], no: new Set(), on: spec.on, adv: 0, eff: 0, by: [], armed: [], active: [], activeSrc: [], after: afterInfo.map((x) => x.n), afterInfo, rules, sheet: sh0, lines, why, nope, wName: rec?.n || '', crit: false, spell: true };
 }
 
@@ -1092,7 +1094,7 @@ export function afterItems(ctx, roll, t, extra = {}, then) {
       });
     }
   }
-  return out.concat(takeItems(ctx, roll));
+  return out.concat(t === 'miss' ? [] : inspItems(ctx, roll), takeItems(ctx, roll));
 }
 
 /**
@@ -1116,6 +1118,36 @@ export function takeItems(ctx, roll) {
     });
   });
   return out;
+}
+
+/** Одни слова о вдохновении-перебросе у к20 и у урона. */
+const INSP_TEXT = 'Кубик бросается заново. Новое число берётся обязательно, даже если оно хуже.';
+
+/**
+ * Вдохновение-переброс после броска к20 (правило мастера insp_any или набор правил): каждый лежащий к20 — свой пункт
+ * (при преимуществе перебросить можно любой). Бросок призванного вдохновением героя не перебросить. Урон — inspDmg.
+ * Алексей 2026-12-24: «вдохновение даёт переброс одного любого кубика без возможности выбрать между ними».
+ * @param {any} ctx @param {string} roll @returns {AfterItem[]}
+ */
+export function inspItems(ctx, roll) {
+  if (!ctx.sheet?.inspReroll || !(ctx.sheet.insp > 0)) return [];
+  const e = (ctx.hero.log || []).find((/** @type {any} */ x) => x.id === roll);
+  if (!e || e.sum || e.nat === undefined || !e.dice?.length) return [];
+  return e.dice.map((/** @type {any} */ d, /** @type {number} */ i) => ({
+    key: `insp:${i}`, n: 'Вдохновение', what: `перебросить ${d.v}`, cost: ['вдохновение'], text: `На к20 выпало ${d.v}. ${INSP_TEXT}`,
+    cmd: { t: 'reroll', roll, via: 'insp', die: i }, throw: true,
+  }));
+}
+
+/**
+ * Вдохновение-переброс к урону: один любой кубик, его выбирают на стекле (как у Усиленного заклинания).
+ * @param {any} sh лист до броска @param {any} spec @param {any} r0 проба этого урона @returns {BoostItem[]}
+ */
+function inspDmg(sh, spec, r0) {
+  if (!sh.inspReroll || !(sh.insp > 0) || r0.no || spec.on.some((/** @type {any} */ x) => x.key === 'insp-die')) return [];
+  const rolls = (r0.events || []).filter((/** @type {any} */ e) => e.t === 'roll' && e.kind === 'dmg');
+  if (!rolls.some((/** @type {any} */ e) => e.dice?.length) || rolls.some((/** @type {any} */ e) => e.sum)) return [];
+  return [{ key: 'insp-die', n: 'Вдохновение', what: 'перебросить один кубик', cost: ['вдохновение'], text: INSP_TEXT, pick: { max: 1 } }];
 }
 
 /**
@@ -1158,7 +1190,7 @@ export function attackItems(ctx, ev) {
       cmd: x.cmd, throw: lucky || /d/.test(String(x.roll ?? '')),
       tile: view ? tileOf(ctx, { kind: 'act', act: view }) : undefined,
     };
-  }).concat(ev.roll ? takeItems(ctx, ev.roll) : []);
+  }).concat(ev.roll ? [...inspItems(ctx, ev.roll), ...takeItems(ctx, ev.roll)] : []);
 }
 
 /**

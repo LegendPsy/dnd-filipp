@@ -122,6 +122,11 @@ function concRoll(c, dc, cmd = {}) {
  * @param {Ctx} c @param {any} e запись броска из журнала
  */
 export function concAfterRoll(c, e) {
+  // инициативу перебросили сразу после броска: в бою стоит новое число
+  if (e?.kind === 'init' && c.st.turn && [...(c.h.log || [])].reverse().find((/** @type {any} */ x) => x.kind === 'init') === e) {
+    c.st.turn = { ...c.st.turn, init: e.total };
+    c.dirty();
+  }
   // то же для спасброска от смерти (Везунчик, переброс, кость союзника, Знамение): итог решается заново от счёта до броска
   if (e?.then?.k === 'death') {
     const st0 = c.st;
