@@ -10,6 +10,7 @@ import { startServer } from '../helpers/server.js';
 import { launch, watchErrors, waitReady, openTab } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 import { SORC5 } from '../../samples/sorc5.js';
+import { psiHero, elementHero } from '../helpers/feature-heroes.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
@@ -21,8 +22,8 @@ const SE = PHONES.find((p) => p.file === 'iphone-se') ?? PHONES[0];
 const HERO = structuredClone(SORC5);
 for (const lv of HERO.build.lv) if (lv.picks?.metamagic) lv.picks.metamagic = ['twinned', 'empowered'];
 
-/** @param {string} tab */
-async function open(tab) {
+/** @param {string} tab @param {any} [hero] */
+async function open(tab, hero = HERO) {
   const ctx = await browser.newContext({ ...SE.options, hasTouch: true });
   await ctx.addInitScript((h) => {
     /** @type {any} */ (globalThis).APP_STAND_HERO = h;
@@ -33,7 +34,7 @@ async function open(tab) {
       a[0] = 10 + (k++ % 7);
       return a;
     };
-  }, HERO);
+  }, hero);
   const page = await ctx.newPage();
   page.setDefaultTimeout(15000);
   const errors = watchErrors(page);
@@ -120,3 +121,21 @@ for (const tab of ['char', 'fight', 'bag', 'gear']) {
     await ctx.close();
   });
 }
+
+test('окна псионики и стихий: касание кнопок не добавляет новых', async () => {
+  /** @type {[any, string[], number][]} */
+  const windows = [
+    [psiHero(), ['.ps-bar'], 7],
+    [psiHero(), ['.ps-bar', '.drawer .ft-card[data-act="protective-field"]'], 3],
+    [elementHero(), ['.ft-card[data-act="water-whip"]'], 4],
+  ];
+  for (const [hero, steps, least] of windows) {
+    const { ctx, page, errors } = await open('fight', hero);
+    for (const s of steps) { await page.locator(s).filter({ visible: true }).last().click(); await page.waitForTimeout(400); }
+    const r = await touchAll(page, '.drawer-layer.is-open');
+    assert.ok(r.n >= least, `${steps.join(' ')}: проверено кнопок ${r.n}`);
+    assert.deepEqual(r.bad, [], steps.join(' '));
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }
+});

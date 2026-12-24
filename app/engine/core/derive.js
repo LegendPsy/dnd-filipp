@@ -1019,7 +1019,8 @@ export function derive(hero, rulesIn, opt = {}) {
     // запас, который копят (Безделушки души): сначала пуст, накоплено n — в записи −n
     const used = gain ? Math.max(0, m + (st.res?.[id] ?? 0)) : st.res?.[id] ?? 0;
     res[id] = { id, n, max: m, used, left: Math.max(0, m - used), on, src: ow };
-    if (die !== undefined) res[id].die = calc(die, ow);
+    // размер кости знает и источник запаса: знак кости псионики рисуется её формой (ui/res.js resLook)
+    if (die !== undefined) { res[id].die = calc(die, ow); res[id].src = { ...ow, die: res[id].die }; }
     if (roll !== undefined) res[id].roll = roll;
     if (gain) res[id].gain = true;
   };

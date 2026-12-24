@@ -129,6 +129,7 @@ export function magicSections(ctx) {
       cells: p.acts.map((/** @type {any} */ x) => actCell(x.a, p.id)),
     });
   }
+  if (m.elements.length) acts.push({ key: 'elements', head: { n: 'Стихии' }, cells: m.elements.map((a) => actCell(a)) });
   /** @type {Map<string, any[]>} */
   const byCls = new Map();
   for (const a of m.solo) {

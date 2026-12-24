@@ -13,6 +13,7 @@
 // Ячейки (бирюзовые квадратики), кости хитов (сердце) и заряды вещей (шестиугольник) остаются своими знаками.
 
 import { ICON, GLYPH, COLORS } from './res-icons.js';
+import { PSI_POOLS } from '../core/places.js';
 
 /** Слова «осталось N из M» (без M — «осталось N»): единственное место этих слов в приложении. @param {number} left @param {number} [max] */
 export const leftOf = (left, max) => (max ? `осталось ${left} из ${max}` : `осталось ${left}`);
@@ -105,6 +106,9 @@ function ruleFor(key) {
  */
 export function resLook(id = '', src) {
   const kind = resKind(id);
+  // кости псионики — сами кости: к6 куб, к8 ромб, к10 «змей», к12 пятиугольник (res.css)
+  const die = PSI_POOLS.includes(id) ? /** @type {any} */ (src)?.die : 0;
+  if (die) return `${resClass(kind)} rs-ic rs-die rs-d${die}`;
   if (kind === 'hd' || kind === 'charge') return resClass(kind);
   // свой раз у вещи (Жемчужина силы «Вернуть ячейку»): знак заряда вещи, как у её зарядов, — значок запаса не нужен,
   // вещь и так подписана своим именем

@@ -82,3 +82,34 @@ html:root body .mode-sw[data-modes="mark"] .mode-sw-r { grid-column: 1; }
 .vessel-add { display: flex; gap: 8px; align-items: center; }
 .vessel-add .fld { flex: 1; min-width: 0; }
 .vessel-add .go { flex: none; width: auto; margin: 0; }
+
+/* ── псионика: полоса костей на «Бое», окно, карточка силы ── */
+.ps-dice { display: flex; gap: 3px; min-width: 0; align-items: center; }
+.ps-dice .pip.rs.rs-ic { flex: 0 1 17px; width: 17px; height: 17px; min-width: 0; margin: 0; }
+.ps-dice.is-big { gap: 6px; justify-content: center; }
+.ps-dice.is-big .pip.rs.rs-ic { flex-basis: 32px; width: 32px; height: 32px; }
+.ps-dice.is-row { grid-column: 1 / -1; gap: 6px; }
+.ps-dice.is-row .pip.rs.rs-ic { flex-basis: 22px; width: 22px; height: 22px; }
+.ps-bar { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 10px; box-sizing: border-box; border: 1px solid rgba(183, 154, 240, .4); border-radius: 10px; background: rgba(0, 0, 0, .26); color: var(--c-ink); }
+.ps-bar-n { font: 500 15px/1.1 var(--f-text); text-align: left; }
+.ps-bar .ps-dice { margin-left: auto; }
+.ps-bar-c { font: 700 16px/1 var(--f-num); }
+.ps-bar small { font: 400 13px/1 var(--f-text); color: var(--c-ink-soft); }
+.ps-bar-k { font: 600 14px/1 var(--f-text); color: #d9c8ff; }
+.ps-bar-g { font-size: 20px; line-height: 1; color: var(--c-ink-soft); }
+.ps-top { margin: 4px 0 6px; }
+.ps-left { margin: 10px 0 0; font: 400 15px/1.35 var(--f-text); text-align: center; color: var(--c-ink); }
+.part-h.is-s.ps-h { margin: 14px 0 6px; }
+.ps-note { margin: -2px 0 8px; font: 400 14px/1.3 var(--f-text); color: var(--c-ink-soft); }
+.ps-ret { width: 100%; margin: 0 0 8px; }
+.ps-keep { margin: 6px 0 0; font: 400 15px/1.35 var(--f-text); color: var(--c-accent); }
+.pw-at { margin: 8px 0; font: 400 15px/1.35 var(--f-text); color: var(--c-ink); text-align: center; }
+.pw-note { margin: 0 0 8px; font: 400 14px/1.3 var(--f-text); color: var(--c-ink-soft); text-align: center; }
+
+/* ── стихии ── */
+.el-fire { color: #ff9a62; } .el-water { color: #7fc4f2; } .el-air { color: #cfe6e4; } .el-earth { color: #c9a878; } .el-all { color: #e3d6b8; }
+.el-out { display: grid; justify-items: center; gap: 2px; margin: 0 0 2px; text-align: center; }
+.el-out b { font: 700 22px/1.15 var(--f-num); color: var(--c-ink); }
+.el-out span { font: 400 14px/1.3 var(--f-text); color: var(--c-ink-soft); }
+.el-line { display: block; height: 1px; margin: 2px 4px; background: rgba(239, 231, 216, .16); }
+.ft-cls.is-lean > .el-line, .ft-cls.is-bare > .el-h { display: none; }

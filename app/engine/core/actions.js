@@ -3145,7 +3145,8 @@ export function use(c, cmd) {
     // заклинание из вещи: своя Сл и атака вещи (dc, hit), иначе — героя
     // вещь может держать заклинание без концентрации (noConc) и со своей длительностью (spellDur): «Стена огня на минуту без концентрации»
     c.viaAct = { slot: raw.slot !== undefined ? c.num(raw.slot, owner, more) : undefined, ab: raw.ab, item: view?.item, dc: raw.dc, atk: raw.hit, noConc: raw.noConc, dur: raw.spellDur };
-    cast(c, { t: 'cast', spell: raw.spell, opts: opts.spell, ...said });
+    // заклинание умения «только на себя» (Стойка тумана, Оседлать ветер): спрашивать, на кого, незачем
+    cast(c, { t: 'cast', spell: raw.spell, opts: raw.tgt?.self === 'only' ? { self: true, ...(opts.spell || {}) } : opts.spell, ...said });
     c.viaAct = null;
   }
   if (scroll) scrollRun(c, raw, scroll, view, opts, said);

@@ -25,3 +25,12 @@ export const vesselHero = (n = 10) => hero('f-vessel', 'Колдунья', [8, 1
   { hp: { cur: 40, temp: 0 } }, [{ uid: 'g1', id: 'dagger', eq: 'main', rdy: true }]);
 export const markHero = () => hero('f-mark', 'Следопыт', [12, 15, 13, 10, 14, 8], lv('ranger', 7, 'monster-slayer', 2).map((x, i) => (i === 1 ? { ...x, picks: { 'ranger-spells': ['hunters-mark', 'cure-wounds'] } } : x)),
   { hp: { cur: 52, temp: 0 } }, [{ uid: 'r1', id: 'longbow', eq: 'both', rdy: true }, { uid: 'r2', id: 'shortsword', rdy: true }, { uid: 'r3', id: 'arrows', n: 40 }]);
+/** Пси-воин: 10 уровень (к8) или 18 (к12). @returns {any} */
+export const psiHero = (n = 10) => hero('f-psi', 'Пси-воин', [15, 12, 13, 14, 10, 8], lv('fighter', n, 'psi-warrior', 2), { hp: { cur: 61, temp: 0 }, res: { 'psionic-energy': 3 } },
+  [{ uid: 'p1', id: 'longsword', eq: 'main', rdy: true }, { uid: 'p2', id: 'shield', eq: 'shield' }]);
+export const soulHero = (n = 9) => hero('f-soul', 'Клинок души', [8, 15, 13, 12, 14, 10], lv('rogue', n, 'soulknife', 2), { hp: { cur: 50, temp: 0 }, res: { 'soulknife-energy': 2 } }, []);
+const LEARN = /** @type {Record<number, string>} */ ({ 3: 'water-whip', 6: 'clench-of-the-north-wind', 11: 'flames-of-the-phoenix', 17: 'wave-of-rolling-earth' });
+/** Монахиня стихий: на 11 уровне приёмов три, на 20 четыре. @returns {any} */
+export const elementHero = (n = 11) => hero('f-elem', 'Монахиня', [12, 15, 13, 8, 14, 10],
+  lv('monk', n, 'way-of-the-four-elements', 2).map((x, i) => (LEARN[i + 1] ? { ...x, picks: { 'elemental-disciplines': [LEARN[i + 1]] } } : x)),
+  { hp: { cur: 58, temp: 0 }, res: { ki: 2 } }, [{ uid: 'e1', id: 'quarterstaff', eq: 'main', rdy: true }]);

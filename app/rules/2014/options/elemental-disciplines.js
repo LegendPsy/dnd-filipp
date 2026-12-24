@@ -7,8 +7,8 @@
 
 import { KI_DC, ki, kiN, kiCap } from '../classes/monk/parts.js';
 
-/** @param {string} id @param {string} n @param {string} en @param {any} body */
-const ed = (id, n, en, body) => ({ id, n, en, book: 'phb', page: 81, grp: 'elemental-discipline', ...body });
+/** Действие зовётся как дисциплина, а не как заклинание внутри неё. @param {string} id @param {string} n @param {string} en @param {any} body */
+const ed = (id, n, en, body) => ({ id, n, en, book: 'phb', page: 81, grp: 'elemental-discipline', ...body, acts: body.acts.map((/** @type {any} */ a) => ({ n, ...a })) });
 
 /**
  * Заклинание за ци. up — можно поднять круг доплатой ци.

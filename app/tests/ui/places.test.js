@@ -103,7 +103,7 @@ test('«Бой»: плитки лежат в местах, места стоят
       }
       // в месте стоит начало списка ядра, в том же порядке
       const P = fightPlaces(hero, derive(hero, rules), rules);
-      const want = /** @type {Record<string, string[]>} */ ({ 'fight.action': P.action.items.map((r) => r.key), 'fight.bonus': P.bonus.items.map((r) => r.key), 'fight.reaction': P.reaction.items.map((r) => r.key), 'fight.class': P.cls.items.map((r) => (r.act ? `act:${r.act.id}` : r.key)) }); // у умения с двумя ценами хода ключ общий, на плитке то, чем сейчас можно
+      const want = /** @type {Record<string, string[]>} */ ({ 'fight.action': P.action.items.map((r) => r.key), 'fight.bonus': P.bonus.items.map((r) => r.key), 'fight.reaction': P.reaction.items.map((r) => r.key), 'fight.elements': P.elements.items.map((r) => r.key), 'fight.class': P.cls.items.map((r) => (r.act ? `act:${r.act.id}` : r.key)) }); // у умения с двумя ценами хода ключ общий, на плитке то, чем сейчас можно
       for (const p of s.places) {
         assert.deepEqual(p.tiles, want[p.id].slice(0, p.tiles.length), `${at}: место ${p.id} заполнено не по списку ядра`);
         if (want[p.id].length) assert.ok(p.tiles.length >= 1, `${at}: в месте ${p.id} есть что показать, а плиток нет`);

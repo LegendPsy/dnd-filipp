@@ -21,7 +21,7 @@ export const psiWarrior = {
         // раз в свой ход, попав по цели в 30 футах оружием: кость + Интеллект урона силовым полем
         { id: 'psionic-strike', n: 'Псионический удар', cost: 'free', if: 'atk:weapon & turn:own', when: 'my-hit', pay: PSI, use: { n: 1, on: 'turn' }, dmg: [{ d: '1d(die) + mod.int', t: 'force' }], note: 'раз в свой ход; цель в 30 футах, урон оружием прошёл' },
         // действием: предмет до Большого размера или согласное существо (не ты) в 30 футах — на 30 футов; крошечный предмет — в руку или из руки
-        { id: 'telekinetic-movement', n: 'Телекинетическое передвижение', cost: 'action', range: 30, use: { n: 1, on: 'short' }, payAlt: PSI, note: 'по горизонтали, вертикали или обоим; в свободное видимое место' },
+        { id: 'telekinetic-movement', n: 'Сдвинуть мыслью', cost: 'action', range: 30, use: { n: 1, on: 'short' }, payAlt: PSI, note: 'по горизонтали, вертикали или обоим; в свободное видимое место' },
         // бонусным действием вернуть одну потраченную кость; снова — после короткого или продолжительного отдыха
         { id: 'psi-replenish', n: 'Вернуть кость псионической энергии', cost: 'bonus', use: { n: 1, on: 'short' }, hook: 'regain-one', note: 'одна потраченная кость возвращается' },
       ],
@@ -40,7 +40,7 @@ export const psiWarrior = {
       // сопротивление психической энергии; ход начат очарованным или испуганным — кость, и все такие эффекты кончаются
       id: 'guarded-mind', n: 'Защищённый разум', en: 'Guarded Mind',
       mods: [{ k: 'res.psy' }],
-      acts: [{ id: 'guarded-mind', n: 'Сбросить очарование и испуг', cost: 'free', when: 'turn-start', if: 'cond:charmed|frightened', pay: PSI, cure: ['charmed', 'frightened'], note: 'кончаются все эффекты, которые очаровывают или пугают' }],
+      acts: [{ id: 'guarded-mind', n: 'Защищённый разум', cost: 'free', when: 'turn-start', if: 'cond:charmed|frightened', pay: PSI, cure: ['charmed', 'frightened'], note: 'кончаются все эффекты, которые очаровывают или пугают' }],
     },
     {
       // бонусным действием: существа в 30 футах (Интеллект, не меньше одного, можно себя) — укрытие наполовину на минуту

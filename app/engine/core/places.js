@@ -28,7 +28,18 @@ export const TRAY_PLACES = ['tray.before', 'tray.more'];
 export const RIGHT_PLACES = ['right.acts', 'right.spells', 'right.book', 'right.items', 'right.feats'];
 /** Места «Призванных»: поля хода существа, то, что срабатывает само, особенности и общие действия (на листе), чем призвать (окно «Призвать»). */
 export const SUM_PLACES = ['sum.action', 'sum.basic', 'sum.bonus', 'sum.reaction', 'sum.auto', 'sum.trait', 'sum.call'];
-export const FIGHT_PLACES = ['fight.action', 'fight.bonus', 'fight.reaction', 'fight.class'];
+export const FIGHT_PLACES = ['fight.action', 'fight.bonus', 'fight.reaction', 'fight.elements', 'fight.class'];
+
+/** Кости псионики (пси-воин, клинок души): полоса на «Бое» и окно «Псионика» со всеми силами (ui/tabs/power.js). */
+export const PSI_POOLS = ['psionic-energy', 'soulknife-energy'];
+/** Вернуть одну кость: кнопка внизу окна «Псионика», своей плитки на «Бое» не занимает. */
+export const PSI_BACK = ['psi-replenish', 'psionic-recover'];
+/** Сколько мест в поле «Стихии»: приёмов стихий у монаха к 17 уровню четыре. */
+const ELEMENT_SEATS = 4;
+/** Мелкие чудеса есть у каждого монаха стихий: занимают место, пока приёмов меньше четырёх. */
+export const ELEMENT_ANY = 'elemental-attunement';
+/** Дисциплина стихий, которую нажимают сами (или «Созвучие стихиям»). @param {any} rules @param {any} a */
+export const isElement = (rules, a) => a?.id === ELEMENT_ANY || (a?.src?.kind === 'option' && !a.when && rules.options?.get?.(a.src.id)?.grp === 'elemental-discipline');
 
 /** Облик зверя сейчас (лист зверя), если герой в облике. @param {any} hero @param {any} sheet */
 const formOf = (hero, sheet) => (hero.state?.form && sheet.form && !sheet.form.missing ? sheet.form : null);
@@ -293,13 +304,15 @@ const asks = (rules, id, word) => {
  *  fight.class — умения класса, расы и черт (общие запасы, pools, экран показывает полоской над плитками).
  * Порядок внутри места: чем бьют чаще — первым (оружие в руках, атаки заклинаниями и умениями, заклинания боя, вещи;
  * удар без оружия и оружие не в руках — в конце). Свой выбор игрока (fight.pick) стоит поверх.
+ *  fight.elements — приёмы стихий монаха, четыре места по порядку уровней (Алексей 2026-12-24); выбирать здесь нечего: что
+ *  монах выучил, то и стоит, свободное место занимает «Созвучие стихиям».
  * «Провоцированная атака» есть у каждого героя: сама встаёт у пустой реакции, поставить её можно всегда.
  *
  * ОБЛИК (sheet.look) — свой набор мест. Чужое тело: атаки существа, его особые действия и реакции с провоцированной
  * атакой, потом то своё, что в нём осталось (недоступного в листе нет). Своё тело с новыми силами (Звёздный облик):
  * первыми действия самого облика, дальше — прежний набор героя. Вышел из облика — стоит то, что было до него.
  * @param {any} hero @param {any} sheet @param {any} rules
- * @returns {{action: PlaceList, bonus: PlaceList, reaction: PlaceList, cls: PlaceList, pools: string[]}}
+ * @returns {{action: PlaceList, bonus: PlaceList, reaction: PlaceList, cls: PlaceList, elements: PlaceList, pools: string[]}}
  */
 export function fightPlaces(hero, sheet, rules) {
   const look = sheet.look || null;
@@ -325,7 +338,15 @@ export function fightPlaces(hero, sheet, rules) {
   }
   /** @type {PlaceRef[]} */
   const cls = [];
-  for (const x of fightMore(sheet, rules, hero)) {
+  const more = fightMore(sheet, rules, hero);
+  const known = more.filter((x) => x.kind === 'act' && isElement(rules, x.act)).map((x) => /** @type {any} */ (x).act);
+  const at = (/** @type {any} */ a) => rules.options?.get?.(a.src?.id)?.lvl || 0;
+  const learned = known.filter((a) => a.id !== ELEMENT_ANY).sort((a, b) => at(a) - at(b));
+  const seats = [...learned, ...(learned.length < ELEMENT_SEATS ? known.filter((a) => a.id === ELEMENT_ANY) : [])];
+  /** @type {PlaceRef[]} */
+  const elements = seats.map((a, i) => ({ key: `act:${a.id}`, place: 'fight.elements', kind: 'act', cost: a.cost, rank: i, act: a, g: poolOf(sheet, rules, a) }));
+  for (const x of more) {
+    if (x.kind === 'act' && (PSI_BACK.includes(x.act.id) || seats.includes(x.act))) continue;
     if (x.kind === 'act' && isCls(x.act)) {
       // одна плитка запаса: also — прежние плитки её способов, выбор игрока не пропадает
       const g = x.act.one;
@@ -350,7 +371,9 @@ export function fightPlaces(hero, sheet, rules) {
   // плитка стоит там, куда её поставили (Алексей 2026-12-23: «какие-то конфликтуют»; раньше выбор пересобирали по группам)
   const users = poolUsers(sheet, rules);
   const pools = [...users.keys()].filter((id) => (users.get(id)?.length || 0) > 1);
-  const order = ['own', 'none', ...pools];
+  // под полем стихий сначала то, что тратит те же очки ци
+  const ki = elements.length ? pools.filter((id) => String(id) === 'ki') : [];
+  const order = [...ki, 'own', 'none', ...pools.filter((id) => !ki.includes(id))];
   const rank = (/** @type {PlaceRef} */ x) => order.indexOf(x.g || 'none');
   // в группе запаса сначала то, что меняет само тело: у Круга Луны «Дикий облик» и «быстрый» бонусным действием
   // стоят раньше «Дикого спутника»
@@ -377,7 +400,8 @@ export function fightPlaces(hero, sheet, rules) {
     const first = own1.filter((x) => x.rank < 0 && !was.items.includes(x));
     return { id, all, items: [...first, ...was.items], picked: was.picked };
   };
-  return { action: mk('action'), bonus: mk('bonus'), reaction: mk('reaction'), cls: mk('cls'), pools };
+  return { action: mk('action'), bonus: mk('bonus'), reaction: mk('reaction'), cls: mk('cls'),
+    elements: { id: 'fight.elements', all: elements, items: elements, picked: false }, pools };
 }
 
 /**
