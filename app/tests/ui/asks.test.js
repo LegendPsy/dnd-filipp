@@ -40,8 +40,8 @@ async function toComp(page) {
   for (let i = 0; i < 8 && !await page.locator('.cq').count(); i++) {
     await page.waitForTimeout(400);
     const ask = page.locator('.app-notice.is-on:not(.is-off)');
-    if (await ask.count()) await ask.locator('.go').first().click();
-    else if (await page.locator('.drawer [data-creature]').count()) await page.locator('.drawer [data-creature]').first().click();
+    if (await ask.count()) await ask.locator('.go:not(.ask-no)').first().click();
+    else if (await page.locator('.drawer [data-creature]').count()) { await page.locator('.drawer [data-creature]').first().click(); await page.locator('.drawer .pk-go').click(); }
   }
   await page.locator('.cq').waitFor();
   await page.waitForTimeout(400);

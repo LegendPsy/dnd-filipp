@@ -15,6 +15,7 @@
   background: var(--sheet-bg);
   padding-top: var(--safe-t);
   overflow: hidden;
+  overflow: clip; /* hidden можно сдвинуть изнутри (поле в выезжающей шторке встало в фокус — лист уехал вбок), clip нельзя */
 }
 
 /* ── шапка ── */
