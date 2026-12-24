@@ -9,6 +9,7 @@ import { handsSheet } from './hands.js';
 import { vesselSheet, inVessel } from './vessel.js';
 import { markSheet, markSwitch } from './mark.js';
 import { psiBars, elementField, powerCard } from './power.js';
+import { raysNew } from './rays.js';
 import { rollMeaning } from '../roll-meaning.js';
 import { helpWindow, BAR } from './help.js';
 import { explainTap } from '../roll-explain.js';
@@ -901,7 +902,7 @@ function foesOf(ctx) {
     ctx.ui.foe = pick === null || pick === void 0 ? void 0 : pick.id;
     return { foes, pick };
 }
-function pickedFoe(ctx) {
+export function pickedFoe(ctx) {
     var _a;
     const on = marksNow(ctx).map((a) => a.opts.foe);
     if (on.length)
@@ -2272,9 +2273,10 @@ export function atkSheet(ctx, a, mode = {}) {
     ctx.drawer.push({
         title: name, sub, marks,
         body: (box) => {
+            var _a;
             const top = actsOf(box);
             const sw = canThrow ? howRow(a, how, (k) => { how = k; (ctx.ui.how = ctx.ui.how || {})[a.uid] = k; draw(); dressFacts(info); })
-                : (rec === null || rec === void 0 ? void 0 : rec.atk) && rec.rep !== undefined ? rayRow(ctx) : null;
+                : (rec === null || rec === void 0 ? void 0 : rec.atk) && rec.rep !== undefined && !((_a = ctx.useOn) === null || _a === void 0 ? void 0 : _a.call(ctx)) ? rayRow(ctx) : null;
             const info = el('div', 'atk-info');
             box.replaceChildren(...(sw ? [sw] : []), info);
             const draw = () => {
@@ -2414,7 +2416,7 @@ function awayPart(ctx, box, a, mode) {
     box.append(out);
 }
 export { modeRow };
-function foeRow(ctx, flow, a) {
+export function foeRow(ctx, flow, a) {
     const sw = markSwitch(ctx, a, pickedFoe(ctx), (v) => { ctx.ui.foe = v; });
     if (sw)
         flow.append(sw);
@@ -2587,7 +2589,7 @@ export function rollOut(v, ids, how) {
     rollAt(r.v, ids);
     return r.b;
 }
-function reveal(flow) {
+export function reveal(flow) {
     requestAnimationFrame(() => { if (flow.lastElementChild)
         scrollNear(flow.lastElementChild); });
 }
@@ -2761,17 +2763,18 @@ function dmgResult(ctx, flow, r) {
     reveal(flow);
 }
 function spellStep(ctx, flow, a, rec, sp, mode = {}) {
+    var _a;
     flow.replaceChildren();
     useMark(flow, true, 0);
     delete flow.dataset.surge;
     const redo = () => spellStep(ctx, flow, a, rec, sp, mode);
-    if (a.hit !== undefined && !inWin(flow))
+    const multi = !!rec.atk && rec.rep !== undefined;
+    if (a.hit !== undefined && !inWin(flow) && !(multi && ((_a = ctx.useOn) === null || _a === void 0 ? void 0 : _a.call(ctx))))
         flow.append(modeRow(ctx, redo));
     foeRow(ctx, flow, a);
-    const multi = !!rec.atk && rec.rep !== undefined;
     let raysSaid;
     castButtons(ctx, flow, rec, sp, (r, cmd, again) => {
-        var _a, _b, _c, _d;
+        var _a, _b, _c, _d, _e;
         const ids = ((_a = r.out.cast) === null || _a === void 0 ? void 0 : _a.rolls) || [];
         const atkRolls = ids.map((id) => logOf(ctx, id)).filter((x) => (x === null || x === void 0 ? void 0 : x.kind) === 'attack');
         const atkRoll = atkRolls[0];
@@ -2780,6 +2783,10 @@ function spellStep(ctx, flow, a, rec, sp, mode = {}) {
             flow.dataset.surge = '1';
         const n = ((_c = r.out.cast) === null || _c === void 0 ? void 0 : _c.rays) || atkRolls.length;
         const ww = withWords(ctx, r, cmd);
+        if (n > 1 && ((_d = ctx.useOn) === null || _d === void 0 ? void 0 : _d.call(ctx))) {
+            raysNew(ctx, flow, { with: rec.id, ...(cmd.slot ? { slot: cmd.slot } : {}) }, n, surge, ww || undefined);
+            return;
+        }
         if (n > 1) {
             raysSaid = raysStep(ctx, flow, { with: rec.id, ...(cmd.slot ? { slot: cmd.slot } : {}) }, n, atkRolls, surge, again ? raysSaid : undefined);
             if (ww)
@@ -2803,7 +2810,7 @@ function spellStep(ctx, flow, a, rec, sp, mode = {}) {
         if (dmg.length) {
             const total = dmg.reduce((s, x) => s + x.total, 0);
             if (!win)
-                flow.append(rollOut(total, dmg.map((x) => x.id), dmg.length > 1 ? dmg.map((x) => x.total).join(' + ') : dmgWord((_d = dmg[0].tags) === null || _d === void 0 ? void 0 : _d[0])));
+                flow.append(rollOut(total, dmg.map((x) => x.id), dmg.length > 1 ? dmg.map((x) => x.total).join(' + ') : dmgWord((_e = dmg[0].tags) === null || _e === void 0 ? void 0 : _e[0])));
         }
         flow.append(el('p', 'ft-note', [`${rec.n}: наложено${cmd.slot ? `, ячейка ${roman(cmd.slot)} круга` : ''}.`,
             a.dc ? `Цели бросают спасбросок ${AB_SAVE[a.save] || a.save} против Сл ${a.dc}${a.half ? ': при успехе половина урона' : a.full ? ': урон проходит и при успехе' : ''}.` : '',
@@ -2812,12 +2819,12 @@ function spellStep(ctx, flow, a, rec, sp, mode = {}) {
             flow.append(surgeAsk(ctx, flow));
         useTail(ctx, flow, false);
         reveal(flow);
-    }, multi ? () => (ctx.ui.rayHit === 'one' ? { one: true } : {}) : undefined, { ...mode, roll: a.hit !== undefined && !mode.prep });
+    }, multi ? () => { var _a; return (((_a = ctx.useOn) === null || _a === void 0 ? void 0 : _a.call(ctx)) || ctx.ui.rayHit === 'one' ? { one: true } : {}); } : undefined, { ...mode, roll: a.hit !== undefined && !mode.prep });
 }
 function rayRow(ctx) {
     return modeSwitch([{ v: 'all', n: 'Все сразу' }, { v: 'one', n: 'По одному' }], ctx.ui.rayHit === 'one' ? 'one' : 'all', (v) => { ctx.ui.rayHit = v; }, { label: 'Лучи бросать', key: 'rays' });
 }
-function rayCard(ctx, i, roll, ans, set, win, one = 'Луч') {
+export function rayCard(ctx, i, roll, ans, set, win, one = 'Луч') {
     var _a, _b;
     const card = el('div', 'ft-ray');
     card.dataset.ray = String(i + 1);
@@ -2837,7 +2844,7 @@ function rayCard(ctx, i, roll, ans, set, win, one = 'Луч') {
     return card;
 }
 function raysStep(ctx, flow, base, n, rolls, surge, was, blow) {
-    var _a, _b, _c;
+    var _a;
     const list = rolls.slice();
     const aims = list.map((_, i) => { var _a; return (_a = was === null || was === void 0 ? void 0 : was.aims[i]) !== null && _a !== void 0 ? _a : pickedFoe(ctx); });
     useMark(flow, true, 0);
@@ -2973,8 +2980,6 @@ function raysStep(ctx, flow, base, n, rolls, surge, was, blow) {
             row.classList.remove('ft-two');
     };
     draw();
-    if (((_b = ctx.useOn) === null || _b === void 0 ? void 0 : _b.call(ctx)) && !list.length)
-        (_c = (flow.querySelector('button.go'))) === null || _c === void 0 ? void 0 : _c.click();
     return { list, said, aims };
 }
 function raysDmg(ctx, flow, base, hits, way) {
@@ -3213,7 +3218,7 @@ export function useTail(ctx, flow, plain) {
     if (plain && !flow.querySelector('button'))
         (_a = ctx.useClose) === null || _a === void 0 ? void 0 : _a.call(ctx);
 }
-function dmgEvent(ctx, base, ids) {
+export function dmgEvent(ctx, base, ids) {
     const spell = ctx.rules.spells.has(base.with) ? base.with : undefined;
     return { t: 'my-dmg', rolls: ids || [], with: base.with, ...(spell ? { spell } : {}), ...(spell && base.slot ? { slot: base.slot } : {}) };
 }

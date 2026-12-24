@@ -18,7 +18,6 @@ import { mountMagic2 } from './magic2.js';
 import { mountRoll2 } from './roll2.js';
 import { boostModel, rollQuery, withOn, afterItems, AFTER_EVENT } from './tray-boost.js';
 import { historySheet, historyName } from './history.js';
-import { rollWay } from './roll-way.js';
 import { enablePress } from './press.js';
 import { mountCharacter2 } from './tabs/character2.js';
 import { mountTalk2 } from './tabs/talk2.js';
@@ -116,7 +115,7 @@ export function mountSheet(root, opts) {
     let hush = false;
     let late = false;
     function quiet(on, use) {
-        hush = on && rollWay() === 'self';
+        hush = on;
         app.classList.toggle('is-rolling', on && !use);
         if (!on && late)
             requestAnimationFrame(() => setTimeout(() => { if (late && !hush)
@@ -885,6 +884,8 @@ export function mountSheet(root, opts) {
                 return rr;
             jj = rr.journal;
         }
+        if (change.cmd)
+            spec = { ...spec, cmd: { ...spec.cmd, ...change.cmd } };
         const cmd2 = withOn(spec.cmd, on);
         if (adv !== undefined) {
             if (adv)
