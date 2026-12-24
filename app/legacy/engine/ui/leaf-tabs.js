@@ -1,8 +1,8 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/leaf-tabs.js
 import { el, btn } from './tabs/parts.js';
-export function leafTabs(label, side) {
-    const nav = el('nav', 'leaf-tabs' + (side ? ' is-side' : ''));
+export function leafTabs(label) {
+    const nav = el('nav', 'leaf-tabs');
     nav.setAttribute('aria-label', label);
     return nav;
 }

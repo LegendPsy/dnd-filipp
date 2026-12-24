@@ -9,7 +9,7 @@ import { addBtn, editBtn, pursePlate } from '../kit.js';
 import { markPlace } from '../place.js';
 import { GROUPS, COLLATOR, shelfOf, carried, matches, rowName, moneySheet, loadSheet, compNeeds, compSheet, handSheet, addSheet, itemSheet, holdPinItem, } from './bag.js';
 import { barPlate } from '../nums.js';
-import { leafTabs, leafTab, markTab } from '../leaf-tabs.js';
+import { sideTabs, sideTab } from '../side-tabs.js';
 import { partHead } from '../heads.js';
 import { edgeMelt } from '../melt.js';
 import { findBox } from '../fields.js';
@@ -30,14 +30,15 @@ export function mountBag2(pane, ctx) {
     const pins = new Set((((_b = ctx.hero.prefs) === null || _b === void 0 ? void 0 : _b.pins) || []).filter((p) => p.k === 'item').map((p) => p.id));
     const list = el('div', 'b2-list');
     const melt = edgeMelt(list);
-    const tabs = leafTabs('Полки сумки', true);
+    const tabs = sideTabs('Полки сумки', pane);
     const leaf = el('div', 'b2-leaf');
-    leaf.append(list, tabs);
+    leaf.append(list, tabs.el);
     box.append(topRow(ctx), findRow(ctx, () => { VIEW.top = 0; build(); }), leaf);
     pane.append(box);
     let secs = [];
     let cur = 0;
     let held = -1;
+    let run = 0, runs = 0, rest = 0;
     function shelves() {
         const q = VIEW.q.trim();
         const order = (a, b) => (a.eq === undefined ? 1 : 0) - (b.eq === undefined ? 1 : 0) || COLLATOR.compare(rowName(ctx, a), rowName(ctx, b));
@@ -91,26 +92,25 @@ export function mountBag2(pane, ctx) {
         list.scrollTop = VIEW.top;
         melt();
         held = -1;
+        run = 0;
         spy();
-        mark();
+        mark(true);
     }
     function drawTabs(q) {
-        var _a, _b;
-        tabs.replaceChildren();
+        var _a;
         const have = GROUPS.filter((g) => items.some((it) => shelfOf(ctx, it) === g.id && !pins.has(it.uid))).map((g) => g.id);
         const keys = q ? GROUPS.map((g) => g.id).filter((id) => items.some((it) => shelfOf(ctx, it) === id)) : [...(((_a = secs[0]) === null || _a === void 0 ? void 0 : _a.key) === 'hand' ? ['hand'] : []), ...have];
         box.classList.toggle('has-tabs', keys.length > 0);
-        if (!box.classList.contains('has-tabs'))
-            return;
-        for (const key of keys) {
+        tabs.set(keys.map((key) => {
+            var _a;
             const i = secs.findIndex((s) => s.key === key);
             const ic = TAB[key].ic ? el('i', 'bg-ic it-' + TAB[key].ic) : lineIcon('on-pin', '');
-            const b = leafTab(ic, TAB[key].n, i < 0 ? null : () => go(i), key === 'hand' ? 'Под рукой' : (_b = GROUPS.find((g) => g.id === key)) === null || _b === void 0 ? void 0 : _b.n);
+            const b = sideTab(ic, TAB[key].n, i < 0 ? null : () => go(i), key === 'hand' ? 'Под рукой' : (_a = GROUPS.find((g) => g.id === key)) === null || _a === void 0 ? void 0 : _a.n);
             b.dataset.shelf = key;
             if (i >= 0)
                 secs[i].tab = b;
-            tabs.append(b);
-        }
+            return b;
+        }));
     }
     function go(i) {
         if (!secs[i])
@@ -118,12 +118,38 @@ export function mountBag2(pane, ctx) {
         held = i;
         cur = i;
         mark();
-        list.scrollTo({ top: i ? secs[i].el.offsetTop + 5 : 0, behavior: calm() ? 'auto' : 'smooth' });
+        roll(i ? secs[i].el.offsetTop + 5 : 0);
     }
-    function mark() {
-        secs.forEach((s, i) => markTab(s.tab, i === cur));
+    function roll(goal) {
+        const from = list.scrollTop, to = Math.max(0, Math.min(goal, list.scrollHeight - list.clientHeight));
+        const me = run = ++runs;
+        rest = to;
+        if (calm() || Math.abs(to - from) < 1) {
+            list.scrollTop = to;
+            run = 0;
+            return;
+        }
+        let t0 = 0;
+        const step = (now) => {
+            if (me !== run || !list.isConnected)
+                return;
+            t0 || (t0 = now - 16);
+            const t = Math.min(1, (now - t0) / 260);
+            list.scrollTop = from + (to - from) * (1 - (1 - t) ** 3);
+            if (t < 1)
+                requestAnimationFrame(step);
+            else
+                run = 0;
+        };
+        requestAnimationFrame(step);
+    }
+    function mark(now) {
+        var _a;
+        tabs.open((_a = secs[cur]) === null || _a === void 0 ? void 0 : _a.tab, now);
     }
     function spy() {
+        if (held >= 0 && !run && Math.abs(list.scrollTop - rest) > 40)
+            held = -1;
         if (held >= 0 || !secs.length)
             return;
         const y = list.scrollTop + 56;
@@ -139,7 +165,8 @@ export function mountBag2(pane, ctx) {
     }
     list.addEventListener('scroll', () => { VIEW.top = list.scrollTop; spy(); }, { passive: true });
     for (const ev of ['touchstart', 'wheel', 'pointerdown'])
-        list.addEventListener(ev, () => { held = -1; }, { passive: true });
+        list.addEventListener(ev, () => { if (run)
+            rest = list.scrollTop; run = 0; }, { passive: true });
     const wide = () => { if (list.isConnected)
         build();
     else
