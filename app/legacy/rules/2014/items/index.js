@@ -19,6 +19,7 @@ import { FIX } from './fix.js';
 import { withRolls } from './rolls.js';
 import { ADV } from './adv.js';
 import { ANSWERS } from './answers.js';
+import { DMG } from './check-dmg.js';
 const withUse = (list) => list.map((it) => {
     if (it.sp && it.acts)
         return it;
@@ -206,5 +207,73 @@ const withAnswers = (list) => {
         throw new Error(`answers.js: нет таких вещей: ${[...left].join(', ')}`);
     return res;
 };
+const withCheck = (list, book) => {
+    const left = new Set(Object.keys(book));
+    const clean = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
+    const res = list.map((it) => {
+        const f = book[it.id];
+        if (!f)
+            return it;
+        left.delete(it.id);
+        const out = { ...it };
+        for (const k of f.drop || [])
+            if (!(it.mods || []).some((m) => m.k === k))
+                throw new Error(`сверка: у вещи ${it.id} нет изменения ${k}`);
+        const mods = [...(it.mods || []).filter((m) => { var _a; return !((_a = f.drop) === null || _a === void 0 ? void 0 : _a.includes(m.k)); }), ...(f.mods || [])];
+        if (mods.length)
+            out.mods = mods;
+        else
+            delete out.mods;
+        for (const id of [...Object.keys(f.act || {}), ...(f.dropActs || [])])
+            if (!(it.acts || []).some((x) => x.id === id))
+                throw new Error(`сверка: у вещи ${it.id} нет кнопки ${id}`);
+        const acts = [...(it.acts || []).filter((x) => { var _a; return !((_a = f.dropActs) === null || _a === void 0 ? void 0 : _a.includes(x.id)); }).map((x) => { var _a; return (((_a = f.act) === null || _a === void 0 ? void 0 : _a[x.id]) ? clean({ ...x, ...f.act[x.id] }) : x); }), ...(f.acts || [])];
+        if (acts.length)
+            out.acts = acts;
+        else
+            delete out.acts;
+        for (const k of (['when', 'base', 'weapon', 'lb']))
+            if (f[k] !== undefined)
+                out[k] = f[k];
+        if (f.magic)
+            out.magic = clean({ ...it.magic, ...f.magic });
+        if (f.curse)
+            out.curse = { ...(it.curse === true ? {} : it.curse), ...f.curse };
+        if (!out.mods && !out.acts)
+            delete out.when;
+        else if (!out.when)
+            out.when = ['staff', 'wand', 'rod', 'weapon'].includes(out.cat) ? 'held' : 'worn';
+        return out;
+    });
+    if (left.size)
+        throw new Error(`сверка: нет таких вещей: ${[...left].join(', ')}`);
+    return res;
+};
+const FOE = { aberration: 'аберрации', construct: 'конструкту', dragon: 'дракону', fiend: 'исчадию', giant: 'великану', good: 'доброму существу', human: 'человеку', plant: 'растению', undead: 'нежити' };
+const withFoeDice = (list) => list.map((it) => {
+    var _a, _b;
+    if (!it.weapon && ((_a = it.base) === null || _a === void 0 ? void 0 : _a.cat) !== 'weapon')
+        return it;
+    const mine = (it.mods || []).filter((m) => /^dmg(\.dice)?\.weapon$/.test(m.k) && /target:/.test(m.if || ''));
+    if (!mine.length)
+        return it;
+    const out = { ...it, acts: [...(it.acts || [])], mods: it.mods.filter((m) => !mine.includes(m)) };
+    for (const [i, m] of mine.entries()) {
+        const [, not, words] = (/(!?)target:([\w|]+)/.exec(m.if));
+        const who = words.split('|').map((w) => FOE[w]);
+        if (who.some((w) => !w))
+            throw new Error(`лишний урон: у вещи ${it.id} цель ${words} без названия`);
+        const thrown = /atk:throw/.test(m.if);
+        out.acts.push({
+            id: `${it.id}-foe${i ? i + 1 : ''}`, n: not ? 'Урон по живым' : `Урон по ${who.join(' или ')}`, cost: 'free', when: 'my-hit',
+            if: /with:/.test(m.if) ? m.if : `with:${it.id} & ${m.if}`,
+            dmg: [{ d: String(m.v), t: (_b = m.t) !== null && _b !== void 0 ? _b : 'weapon' }],
+            note: `${thrown ? 'метнули это оружие и попали' : 'попали этим оружием'} ${not ? `не по ${who.join(' и не по ')}` : `по ${who.join(' или ')}`}: добавьте этот урон`,
+        });
+    }
+    if (!out.mods.length)
+        delete out.mods;
+    return out;
+});
 export const basicItems = withBox(withUse([...weapons, ...armor, ...gear, ...tools, ...packs]));
-export const items = withRolls(withAnswers(withFix(withBox(withAdv(withSpecial(withUse([...weapons, ...armor, ...gear, ...tools, ...packs, ...gearMore, ...treasure, ...withLast(withMore(magicItems)), ...campaignItems])))))));
+export const items = withFoeDice(withCheck(withRolls(withAnswers(withFix(withBox(withAdv(withSpecial(withUse([...weapons, ...armor, ...gear, ...tools, ...packs, ...gearMore, ...treasure, ...withLast(withMore(magicItems)), ...campaignItems]))))))), DMG));

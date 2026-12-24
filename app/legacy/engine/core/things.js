@@ -54,7 +54,7 @@ export function baseFits(rules, rec, id) {
     return !!b && !b.magic && b.cat === rec.base.cat;
 }
 export function itemAdd(c, cmd) {
-    var _a, _b, _c, _d, _e;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j;
     if (cmd.id === undefined && !cmd.name)
         c.no('need', 'Что взять: вещь из правил или своё название', { need: { field: 'name', n: 'Название вещи' } });
     if (cmd.id !== undefined && !c.rules.items.has(cmd.id))
@@ -89,6 +89,9 @@ export function itemAdd(c, cmd) {
     const rec0 = cmd.id !== undefined ? c.rules.items.get(cmd.id) : null;
     if (rec0 === null || rec0 === void 0 ? void 0 : rec0.sp)
         it.sp = rec0.sp;
+    const start = (_f = (_e = rec0 === null || rec0 === void 0 ? void 0 : rec0.magic) === null || _e === void 0 ? void 0 : _e.charges) === null || _f === void 0 ? void 0 : _f.start;
+    if (start !== undefined && Number.isInteger((_h = (_g = rec0 === null || rec0 === void 0 ? void 0 : rec0.magic) === null || _g === void 0 ? void 0 : _g.charges) === null || _h === void 0 ? void 0 : _h.max))
+        it.ch = rec0.magic.charges.max - start;
     if (cmd.price !== undefined) {
         if (!(cmd.price >= 0))
             c.no('bad', 'Цена: 0 и больше');
@@ -97,7 +100,7 @@ export function itemAdd(c, cmd) {
     readyInit(c);
     bag.items.push(it);
     c.emit('item.add', { uid });
-    if (it.id !== undefined && !it.hid && ((_e = curseOf(c.rules.items.get(it.id))) === null || _e === void 0 ? void 0 : _e.on) === 'carry')
+    if (it.id !== undefined && !it.hid && ((_j = curseOf(c.rules.items.get(it.id))) === null || _j === void 0 ? void 0 : _j.on) === 'carry')
         curseOn(c, it);
     c.out.uid = uid;
     c.dirty();

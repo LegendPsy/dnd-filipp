@@ -92,6 +92,9 @@ export function stateToken(t, s) {
         case 'own':
             ok = t.vals.some((v) => { var _a; return !!((_a = s.own) === null || _a === void 0 ? void 0 : _a.has(v)); });
             break;
+        case 'gear':
+            ok = t.vals.some((v) => { var _a; return !!((_a = s.gear) === null || _a === void 0 ? void 0 : _a.has(v)); });
+            break;
         case 'race':
             ok = s.race ? t.vals.some((v) => { var _a; return !!((_a = s.race) === null || _a === void 0 ? void 0 : _a.has(v)); }) : undefined;
             break;

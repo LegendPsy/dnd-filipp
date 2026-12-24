@@ -97,7 +97,7 @@ export class Ctx {
         const clvl = owner.cls ? (_a = sh.levels[owner.cls]) !== null && _a !== void 0 ? _a : 0 : sh.lvl;
         const cast = (owner.cls && sh.spellcasting.find((c) => c.cls === owner.cls)) || sh.spellcasting[0];
         return (name) => {
-            var _a, _b, _c, _d, _e, _f, _g, _h, _j;
+            var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o;
             if (name in more)
                 return more[name];
             switch (name) {
@@ -108,9 +108,10 @@ export class Ctx {
                 case 'pact': return (_b = (_a = sh.pact) === null || _a === void 0 ? void 0 : _a.lvl) !== null && _b !== void 0 ? _b : 0;
                 case 'hp.max': return sh.hp.max;
                 case 'attuned': return attunedCount(this.h, this.rules);
-                case 'spell.mod': return owner.ab ? sh.mod[owner.ab] : cast === null || cast === void 0 ? void 0 : cast.mod;
-                case 'spell.dc': return owner.ab ? 8 + sh.pb + sh.mod[owner.ab] : cast === null || cast === void 0 ? void 0 : cast.dc;
-                case 'spell.atk': return owner.ab ? sh.pb + sh.mod[owner.ab] : cast === null || cast === void 0 ? void 0 : cast.atk;
+                case 'charges': return owner.item ? (_c = sh.charges[owner.item]) === null || _c === void 0 ? void 0 : _c.left : undefined;
+                case 'spell.mod': return owner.ab ? sh.mod[owner.ab] : (_d = cast === null || cast === void 0 ? void 0 : cast.mod) !== null && _d !== void 0 ? _d : 0;
+                case 'spell.dc': return owner.ab ? 8 + sh.pb + sh.mod[owner.ab] : (_e = cast === null || cast === void 0 ? void 0 : cast.dc) !== null && _e !== void 0 ? _e : 8 + sh.pb;
+                case 'spell.atk': return owner.ab ? sh.pb + sh.mod[owner.ab] : (_f = cast === null || cast === void 0 ? void 0 : cast.atk) !== null && _f !== void 0 ? _f : sh.pb;
             }
             const m = /^(mod|score|save|lvl|col|speed|x)\.(.+)$/.exec(name);
             if (!m)
@@ -118,11 +119,11 @@ export class Ctx {
             switch (m[1]) {
                 case 'mod': return sh.mod[m[2]];
                 case 'score': return sh.scores[m[2]];
-                case 'save': return (_c = sh.saves[m[2]]) === null || _c === void 0 ? void 0 : _c.v;
-                case 'lvl': return (_d = sh.levels[m[2]]) !== null && _d !== void 0 ? _d : 0;
-                case 'col': return owner.cls ? (_g = (_f = (_e = this.rules.classes.get(owner.cls)) === null || _e === void 0 ? void 0 : _e.cols) === null || _f === void 0 ? void 0 : _f[m[2]]) === null || _g === void 0 ? void 0 : _g[clvl - 1] : undefined;
-                case 'speed': return (_h = sh.speed[m[2]]) !== null && _h !== void 0 ? _h : 0;
-                case 'x': return (_j = sh.x[m[2]]) !== null && _j !== void 0 ? _j : 0;
+                case 'save': return (_g = sh.saves[m[2]]) === null || _g === void 0 ? void 0 : _g.v;
+                case 'lvl': return (_h = sh.levels[m[2]]) !== null && _h !== void 0 ? _h : 0;
+                case 'col': return owner.cls ? (_l = (_k = (_j = this.rules.classes.get(owner.cls)) === null || _j === void 0 ? void 0 : _j.cols) === null || _k === void 0 ? void 0 : _k[m[2]]) === null || _l === void 0 ? void 0 : _l[clvl - 1] : undefined;
+                case 'speed': return (_m = sh.speed[m[2]]) !== null && _m !== void 0 ? _m : 0;
+                case 'x': return (_o = sh.x[m[2]]) !== null && _o !== void 0 ? _o : 0;
             }
             return undefined;
         };

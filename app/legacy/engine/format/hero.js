@@ -1117,7 +1117,7 @@ function effActSpells(rules) {
     return list;
 }
 function state(r, hero, rules, w) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _0, _1, _2, _3;
     const s = hero.state;
     if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'act', 'death', 'insp', 'form', 'sum', 'sumRoll', 'turn', 'prep', 'prepOpen', 'modes', 'modesOpen', 'surge', 'ride', 'emp', 'book', 'dice', 'foes', 'rays', 'blow', 'shot', 'allies', 'ills', 'souls']))
         return;
@@ -1194,6 +1194,9 @@ function state(r, hero, rules, w) {
         scan((_h = rules.items.get(it.id)) === null || _h === void 0 ? void 0 : _h.acts);
     for (const sp of effActSpells(rules))
         scan(sp.eff.acts);
+    for (const a of s.act || [])
+        if (a.src === 'item')
+            scan((_m = (_l = (_k = (_j = rules.acts) === null || _j === void 0 ? void 0 : _j.get(a.id)) === null || _k === void 0 ? void 0 : _k.a) === null || _l === void 0 ? void 0 : _l.eff) === null || _m === void 0 ? void 0 : _m.acts);
     const body = s.form ? rules.creatures.get(s.form.id) : undefined;
     for (const k of ['actions', 'bonus', 'reactions'])
         scan(body === null || body === void 0 ? void 0 : body[k]);
@@ -1257,7 +1260,7 @@ function state(r, hero, rules, w) {
         const y = s.rays;
         if (!y || typeof y !== 'object' || typeof y.spell !== 'string' || !Number.isInteger(y.left) || !Number.isInteger(y.n) || y.left < 1 || y.left > y.n)
             r.add('state.rays', 'ждал {spell, left, n}: лучи заклинания, которые ещё не бросили');
-        else if (rules && !((_k = (_j = rules.spells) === null || _j === void 0 ? void 0 : _j.get) === null || _k === void 0 ? void 0 : _k.call(_j, y.spell)))
+        else if (rules && !((_p = (_o = rules.spells) === null || _o === void 0 ? void 0 : _o.get) === null || _p === void 0 ? void 0 : _p.call(_o, y.spell)))
             r.add('state.rays.spell', `заклинания «${y.spell}» нет в правилах`);
     }
     if (s.foes !== undefined) {
@@ -1324,13 +1327,13 @@ function state(r, hero, rules, w) {
         }
     }
     for (const [j, a] of (s.act || []).entries()) {
-        if (((_l = a === null || a === void 0 ? void 0 : a.opts) === null || _l === void 0 ? void 0 : _l.foe) !== undefined && !foeIds.has(a.opts.foe))
+        if (((_q = a === null || a === void 0 ? void 0 : a.opts) === null || _q === void 0 ? void 0 : _q.foe) !== undefined && !foeIds.has(a.opts.foe))
             r.add(`state.act[${j}].opts.foe`, `цели «${a.opts.foe}» нет в state.foes`);
-        if (((_m = a === null || a === void 0 ? void 0 : a.opts) === null || _m === void 0 ? void 0 : _m.foes) !== undefined && !(Array.isArray(a.opts.foes) && a.opts.foes.every((x) => typeof x === 'string' && /^f[1-9][0-9]*$/.test(x))))
+        if (((_r = a === null || a === void 0 ? void 0 : a.opts) === null || _r === void 0 ? void 0 : _r.foes) !== undefined && !(Array.isArray(a.opts.foes) && a.opts.foes.every((x) => typeof x === 'string' && /^f[1-9][0-9]*$/.test(x))))
             r.add(`state.act[${j}].opts.foes`, 'цели эффекта: f1, f2 …');
-        if (((_o = a === null || a === void 0 ? void 0 : a.opts) === null || _o === void 0 ? void 0 : _o.fcond) !== undefined && !(Array.isArray(a.opts.fcond) && a.opts.fcond.every((x) => x in D.CONDITIONS)))
+        if (((_s = a === null || a === void 0 ? void 0 : a.opts) === null || _s === void 0 ? void 0 : _s.fcond) !== undefined && !(Array.isArray(a.opts.fcond) && a.opts.fcond.every((x) => x in D.CONDITIONS)))
             r.add(`state.act[${j}].opts.fcond`, 'состояния эффекта на целях');
-        if (((_p = a === null || a === void 0 ? void 0 : a.opts) === null || _p === void 0 ? void 0 : _p.allies) !== undefined && !(Array.isArray(a.opts.allies) && a.opts.allies.every((x) => allyIds.has(x))))
+        if (((_t = a === null || a === void 0 ? void 0 : a.opts) === null || _t === void 0 ? void 0 : _t.allies) !== undefined && !(Array.isArray(a.opts.allies) && a.opts.allies.every((x) => allyIds.has(x))))
             r.add(`state.act[${j}].opts.allies`, 'союзники эффекта — из state.allies');
     }
     let concActs = 0;
@@ -1373,7 +1376,7 @@ function state(r, hero, rules, w) {
             r.add(p, "src: 'spell', 'act', 'item', 'basic' или 'other'");
         if (a.conc) {
             concActs++;
-            if (((_q = s.conc) === null || _q === void 0 ? void 0 : _q.id) !== a.id)
+            if (((_u = s.conc) === null || _u === void 0 ? void 0 : _u.id) !== a.id)
                 r.add(p, 'эффект с концентрацией, а state.conc о другом');
         }
     }
@@ -1388,7 +1391,7 @@ function state(r, hero, rules, w) {
     if (s.insp !== undefined)
         count('state.insp', s.insp);
     if (s.surge != null && shape(r, 'state.surge', s.surge, ['table', 'rolls'], ['again', 'due'])) {
-        const t = (_r = rules.tables.get(s.surge.table)) === null || _r === void 0 ? void 0 : _r.t;
+        const t = (_v = rules.tables.get(s.surge.table)) === null || _v === void 0 ? void 0 : _v.t;
         if (!t)
             r.add('state.surge.table', `таблицы «${s.surge.table}» нет`);
         if (!Array.isArray(s.surge.rolls) || (!s.surge.rolls.length && s.surge.due !== true) || s.surge.rolls.length > 2 || !s.surge.rolls.every((v) => { var _a; return isInt(v) && v >= 1 && v <= ((_a = t === null || t === void 0 ? void 0 : t.die) !== null && _a !== void 0 ? _a : 100); })) {
@@ -1443,7 +1446,7 @@ function state(r, hero, rules, w) {
         uids.add(x.uid);
         if (!rules.creatures.has(x.id))
             r.add(p, `существа «${x.id}» нет`);
-        if (!acts.has(x.via) && !rules.spells.has(x.via))
+        if (!acts.has(x.via) && !rules.spells.has(x.via) && ((_y = (_x = (_w = rules.acts) === null || _w === void 0 ? void 0 : _w.get(x.via)) === null || _x === void 0 ? void 0 : _x.owner) === null || _y === void 0 ? void 0 : _y.kind) !== 'item')
             r.add(p + '.via', `«${x.via}» — у героя нет такого умения или заклинания`);
         if (x.left !== undefined && !/^\d+ (round|min|h)$/.test(String(x.left)))
             r.add(p + '.left', 'срок: «3 round», «10 min», «1 h»');
@@ -1460,7 +1463,7 @@ function state(r, hero, rules, w) {
     }
     if (s.turn != null && shape(r, 'state.turn', s.turn, ['round'], ['init', 'used', 'me', 'surp', 'second', 'was', 'fury']) && !(isInt(s.turn.round) && s.turn.round >= 0))
         r.add('state.turn.round', 'раунд с 0');
-    const fury = (_s = s.turn) === null || _s === void 0 ? void 0 : _s.fury;
+    const fury = (_z = s.turn) === null || _z === void 0 ? void 0 : _z.fury;
     if (fury !== undefined && !(isObj(fury) && Object.keys(fury).length && Object.keys(fury).every((k) => k === 'atk' || k === 'hurt') && (fury.atk === undefined || typeof fury.atk === 'string') && (fury.hurt === undefined || fury.hurt === true)))
         r.add('state.turn.fury', 'ждал {atk?, hurt?}');
     for (const [cid, list] of Object.entries(s.book || {})) {
@@ -1476,7 +1479,7 @@ function state(r, hero, rules, w) {
             continue;
         }
         const max = maxSpellLvl(cast, rules.classes.get(cid), k);
-        const tce = ((_u = (_t = hero.house) === null || _t === void 0 ? void 0 : _t.opt) === null || _u === void 0 ? void 0 : _u.tce) === true;
+        const tce = ((_1 = (_0 = hero.house) === null || _0 === void 0 ? void 0 : _0.opt) === null || _1 === void 0 ? void 0 : _1.tce) === true;
         const fromLevels = new Set(bookOf(w, cid));
         const adds = classAdds(w.owned, cast.list);
         const once = new Set();
@@ -1510,7 +1513,7 @@ function state(r, hero, rules, w) {
             continue;
         }
         const max = maxSpellLvl(cast, cls, k);
-        const tce = ((_w = (_v = hero.house) === null || _v === void 0 ? void 0 : _v.opt) === null || _w === void 0 ? void 0 : _w.tce) === true;
+        const tce = ((_3 = (_2 = hero.house) === null || _2 === void 0 ? void 0 : _2.opt) === null || _3 === void 0 ? void 0 : _3.tce) === true;
         const book = cast.kind === 'book' ? new Set(bookOf(w, cid, s)) : null;
         const adds = classAdds(w.owned, cast.list);
         for (const id of list) {

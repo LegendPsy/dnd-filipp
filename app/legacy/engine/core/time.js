@@ -255,7 +255,7 @@ export function restShort(c, cmd) {
     const st = c.st;
     for (const x of left) {
         while (need > 0 && x.left > 0) {
-            const e = c.dice(`1d${x.d} + mod.con`, { kind: 'hd', of: 'rest-short' });
+            const e = c.dice(`1d${x.d} + mod.con`, { kind: 'hd', of: 'rest-short', ...(sh.hdMax ? { max: true } : {}) });
             const gain = Math.max((_b = sh.hdHealMin) !== null && _b !== void 0 ? _b : 0, 0, e.total) * ((_c = sh.hdHealMul) !== null && _c !== void 0 ? _c : 1);
             healed += gain;
             st.hd = { ...(st.hd || {}), [x.d]: (((_d = st.hd) === null || _d === void 0 ? void 0 : _d[x.d]) || 0) + 1 };

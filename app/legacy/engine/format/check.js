@@ -466,7 +466,7 @@ function mods(r, path, list, ctx) {
     list.forEach((m, i) => mod(r, `${path}[${i}]`, m, ctx));
 }
 function cost(r, path, c, ctx) {
-    if (!shape(r, path, c, [], ['res', 'slot', 'hp', 'hd', 'charges', 'item', 'n', 'min', 'max', 'at', 'soft', 'step', 'also', 'keep']))
+    if (!shape(r, path, c, [], ['res', 'slot', 'hp', 'hd', 'charges', 'item', 'n', 'min', 'max', 'at', 'soft', 'step', 'also', 'keep', 'gain']))
         return;
     const kinds = ['res', 'slot', 'hp', 'hd', 'charges', 'item'].filter((k) => c[k] !== undefined);
     if (kinds.length !== 1)
@@ -494,6 +494,8 @@ function cost(r, path, c, ctx) {
         r.add(path + '.soft', 'только true и только у ресурса');
     if (c.keep !== undefined && !(c.keep === true && typeof c.res === 'string'))
         r.add(path + '.keep', 'только true и только у ресурса');
+    if (c.gain !== undefined && !(c.gain === true && c.charges !== undefined))
+        r.add(path + '.gain', 'только true и только у зарядов');
     if (c.also !== undefined && (typeof c.res !== 'string' || typeof c.also !== 'string'))
         r.add(path + '.also', 'второй запас — id, только рядом с одним res');
     if (typeof c.also === 'string')
@@ -791,7 +793,7 @@ function doPart(r, path, o, ctx) {
     }
     if (o.eff !== undefined)
         effect(r, path + '.eff', o.eff, ctx);
-    if (o.summon !== undefined && shape(r, path + '.summon', o.summon, [], ['creature', 'from', 'table', 'n', 'mul', 'thp', 'hp', 'tags', 'turn', 'order', 'kind', 'group', 'as', 'more', 'pb', 'hpMin', 'atks', 'roll', 'loose', 'by', 'renew', 'keep', 'ctrl', 'add', 'hitAdd', 'out', 'awake'])) {
+    if (o.summon !== undefined && shape(r, path + '.summon', o.summon, [], ['creature', 'from', 'table', 'n', 'mul', 'thp', 'hp', 'tags', 'turn', 'order', 'kind', 'group', 'as', 'more', 'pb', 'hpMin', 'atks', 'roll', 'die', 'loose', 'by', 'renew', 'keep', 'ctrl', 'add', 'hitAdd', 'out', 'awake'])) {
         const s = o.summon;
         if (s.kind !== undefined)
             oneOf(r, path + '.summon.kind', s.kind, D.SUMMON_KINDS, 'вид призванного');
@@ -807,6 +809,8 @@ function doPart(r, path, o, ctx) {
         }
         if (s.pb !== undefined && s.pb !== true)
             r.add(path + '.summon.pb', 'только true');
+        if (s.die !== undefined && !(s.die === true && Array.isArray(s.creature) && o.roll === `1d${s.creature.length}`))
+            r.add(path + '.summon.die', 'только true; creature — список, roll — одна кость с числом граней по списку');
         if (s.hpMin !== undefined)
             num(r, path + '.summon.hpMin', s.hpMin, ctx, { dice: false });
         if (s.atks !== undefined)
@@ -917,7 +921,7 @@ function doPart(r, path, o, ctx) {
     if (o.hook !== undefined)
         oneOf(r, path + '.hook', o.hook, D.HOOKS, 'особая механика (dict.HOOKS)');
 }
-const ACT_FIELDS = ['id', 'held', 'n', 'bare', 'as', 'cost', 'when', 'at', 'pay', 'payAlt', 'ifOk', 'needs', 'joins', 'ride', 'use', 'if', 'combo', 'advReroll', 'recharge', 'multi', 'till', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'exh', 'turnOnce', 'table', 'noConc', 'spellDur', 'anyRoll', 'kinds', 'upTo', 'critAt', 'back', 'less', ...DO_FIELDS, ...ATK_ROW_FIELDS];
+const ACT_FIELDS = ['id', 'held', 'n', 'bare', 'as', 'cost', 'when', 'at', 'pay', 'payAlt', 'ifOk', 'needs', 'joins', 'ride', 'use', 'if', 'combo', 'advReroll', 'recharge', 'multi', 'till', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'exh', 'turnOnce', 'table', 'noConc', 'spellDur', 'set', 'anyRoll', 'kinds', 'upTo', 'critAt', 'back', 'less', ...DO_FIELDS, ...ATK_ROW_FIELDS];
 export const GRANT_ONLY = ['unarmed', 'weapon', 'melee', 'melee-weapon', 'ranged-weapon', 'thrown'];
 function act(r, path, a, ctx) {
     var _a, _b;
@@ -996,6 +1000,14 @@ function act(r, path, a, ctx) {
         oneOf(r, path + '.ab', a.ab, D.ABILITIES, 'характеристика');
     if (a.noConc !== undefined && (a.noConc !== true || !a.spell))
         r.add(path + '.noConc', 'true, только вместе со spell');
+    if (a.set !== undefined && shape(r, path + '.set', a.set, [], ['creature', 'way'])) {
+        if (!a.spell)
+            r.add(path + '.set', 'только вместе со spell');
+        if (a.set.creature !== undefined)
+            ctx.needCreature(r, path + '.set', a.set.creature);
+        if (a.set.way !== undefined && !ID.test(a.set.way))
+            r.add(path + '.set.way', 'id варианта заклинания');
+    }
     if (a.spellDur !== undefined && (!a.spell || typeof a.spellDur !== 'string' || !a.spellDur))
         r.add(path + '.spellDur', 'длительность строкой, только вместе со spell');
     if (a.dc !== undefined && (!(a.spell || a.store) || !(isInt(a.dc) && a.dc >= 1)))
@@ -1086,7 +1098,7 @@ function act(r, path, a, ctx) {
         if (!st || typeof st !== 'object' || !lv(st.max) || !lv(st.min) || !lv(st.lvl))
             r.add(path + '.store', 'заклинание в вещи: {max?, min?, lvl?} — круги 0–9');
         for (const k of Object.keys(st || {}))
-            if (!['max', 'min', 'lvl', 'check', 'keep'].includes(k))
+            if (!['max', 'min', 'lvl', 'check', 'keep', 'time'].includes(k))
                 r.add(path + '.store', `лишнее поле ${k}`);
     }
     if (a.scroll !== undefined) {
@@ -1981,7 +1993,7 @@ function itemRec(r, x, ctx) {
             for (const id of x.holds)
                 ctx.needSpell(r, path + '.holds', id);
     }
-    if (x.magic !== undefined && shape(r, path + '.magic', x.magic, ['rarity'], ['attune', 'charges', 'by'])) {
+    if (x.magic !== undefined && shape(r, path + '.magic', x.magic, ['rarity'], ['attune', 'charges', 'by', 'free'])) {
         oneOf(r, path + '.magic.rarity', x.magic.rarity, D.RARITY, 'редкость');
         const BY = ['cls', 'caster', 'race', 'type', 'bg', 'skill', 'lang', 'int', 'align', 'size'];
         if (x.magic.by !== undefined && shape(r, path + '.magic.by', x.magic.by, [], BY)) {
@@ -2017,8 +2029,12 @@ function itemRec(r, x, ctx) {
             if (!['cls', 'caster', 'race', 'type', 'bg', 'skill', 'lang', 'int', 'align', 'size'].some((k) => by[k] !== undefined))
                 r.add(path + '.magic.by', 'нужно хотя бы одно условие');
         }
-        if (x.magic.charges !== undefined && shape(r, path + '.magic.charges', x.magic.charges, ['max'], ['back', 'on', 'last'])) {
+        if (x.magic.free !== undefined && !(x.magic.attune && Array.isArray(x.magic.free) && x.magic.free.length && x.magic.free.every((k) => (x.mods || []).some((m) => m.k === k))))
+            r.add(path + '.magic.free', 'ключи изменений этой вещи, у вещи с настройкой');
+        if (x.magic.charges !== undefined && shape(r, path + '.magic.charges', x.magic.charges, ['max'], ['back', 'on', 'last', 'start'])) {
             num(r, path + '.magic.charges.max', x.magic.charges.max, ctx);
+            if (x.magic.charges.start !== undefined && !(isInt(x.magic.charges.start) && x.magic.charges.start >= 0))
+                r.add(path + '.magic.charges.start', 'сколько зарядов у новой вещи: целое от 0');
             if (x.magic.charges.back !== undefined)
                 num(r, path + '.magic.charges.back', x.magic.charges.back, ctx);
             if (x.magic.charges.on !== undefined)
@@ -2060,7 +2076,9 @@ function itemRec(r, x, ctx) {
     if (x.acts !== undefined)
         actList(r, path + '.acts', x.acts, ctx);
     (x.spells || []).forEach((g, i) => grant(r, `${path}.spells[${i}]`, g, ctx));
-    if (x.base !== undefined && shape(r, path + '.base', x.base, ['cat'], ['of'])) {
+    if (x.base !== undefined && shape(r, path + '.base', x.base, ['cat'], ['of', 'prof'])) {
+        for (const id of x.base.prof || [])
+            ctx.needItem(r, path + '.base.prof', id);
         oneOf(r, path + '.base.cat', x.base.cat, ['weapon', 'armor', 'shield', 'ammo', 'focus'], 'основа');
         if (x.base.of !== undefined && !(Array.isArray(x.base.of) && x.base.of.length))
             r.add(path + '.base.of', 'список основ');

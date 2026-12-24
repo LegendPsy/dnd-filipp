@@ -86,6 +86,8 @@ export function summonPlan(c, sum, opts, owner, more, via) {
     const rules = c.rules;
     if (sum.roll)
         return { creature: '', n: 0, roll: true };
+    if (sum.die)
+        return { creature: '', n: 1, die: true };
     if (sum.renew !== undefined && via) {
         const mine = ruled(c, via);
         if (mine.length && opts.renew === undefined) {
