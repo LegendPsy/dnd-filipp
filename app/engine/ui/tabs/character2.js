@@ -41,6 +41,7 @@ import {
 import { restSheet } from '../rest.js';
 import { numTile, tagPlate, fitTags } from '../nums.js';
 import { partHead } from '../heads.js';
+import { edgeMelt } from '../melt.js';
 
 /**
  * @param {HTMLElement} pane
@@ -84,19 +85,8 @@ export function mountCharacter2(pane, ctx) {
   // ——— что со мной сейчас: запасы, отдых, состояния ———
   now.append(stocks(ctx), navRow(ctx));
 
+  // верх не вошёл в экран (низкий телефон, герой нескольких классов): он листается, низ стоит на месте
   edgeMelt(top);
-}
-
-/**
- * Верх не вошёл в экран (низкий телефон): он листается, низ стоит на месте; край листа тает, пока есть
- * что ниже. Общее с «Отыгрышем» 2.0 (tabs/talk2.js). @param {HTMLElement} top @returns {() => void} проверить заново
- */
-export function edgeMelt(top) {
-  const more = () => { top.classList.toggle('has-more', top.scrollHeight - top.scrollTop - top.clientHeight > 2); };
-  top.addEventListener('scroll', more, { passive: true });
-  requestAnimationFrame(more);
-  document.fonts?.ready.then(() => requestAnimationFrame(more));
-  return more;
 }
 
 // ——— «сейчас изменено» ———
@@ -220,7 +210,9 @@ function spellRow(ctx, calm, sc, many) {
   const row = el('div', 'p2-grid p2-mag');
   row.dataset.cls = sc.cls;
   const cls = ctx.rules.classes?.get?.(sc.cls)?.n || '';
-  row.append(rowHead('Заклинания', many && cls ? `${cls} · от ${ABILITY_OF[sc.ab]}` : `от ${ABILITY_OF[sc.ab]}`),
+  // классов с заклинаниями несколько — ряды различает имя класса, оно и стоит первым
+  const by = `от ${ABILITY_OF[sc.ab]}`;
+  row.append(many && cls ? rowHead(cls, `заклинания ${by}`) : rowHead('Заклинания', by),
     cell(ctx, calm, { k: 'dc.' + sc.cls, n: 'Сложность', v: `${sc.dc}`, open: (more) => magSheet(ctx, sc, more, 'dc') }),
     cell(ctx, calm, { k: 'atk.' + sc.cls, n: 'Атака', v: signed(sc.atk), open: (more) => magSheet(ctx, sc, more, 'atk') }));
   return row;

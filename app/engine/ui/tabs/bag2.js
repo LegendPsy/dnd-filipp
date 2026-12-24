@@ -30,6 +30,7 @@ import {
 import { barPlate } from '../nums.js';
 import { leafTabs, leafTab, markTab } from '../leaf-tabs.js';
 import { partHead } from '../heads.js';
+import { edgeMelt } from '../melt.js';
 import { findBox } from '../fields.js';
 import { pickRow } from '../rows.js';
 
@@ -60,6 +61,7 @@ export function mountBag2(pane, ctx) {
   const pins = new Set((ctx.hero.prefs?.pins || []).filter((/** @type {any} */ p) => p.k === 'item').map((/** @type {any} */ p) => p.id));
 
   const list = el('div', 'b2-list');
+  const melt = edgeMelt(list);
   const tabs = leafTabs('Полки сумки', true);
   const leaf = el('div', 'b2-leaf');
   leaf.append(list, tabs);
@@ -124,6 +126,7 @@ export function mountBag2(pane, ctx) {
     // подпись вещи та же, что на «Экипировке»: имя в одну строку — подписи достаётся вторая (picks.js)
     fitTiles(list);
     list.scrollTop = VIEW.top;
+    melt();
     held = -1;
     spy();
     mark();

@@ -23,6 +23,7 @@ import { signed, spellFacts, roman } from './words.js';
 import { tagEl, numTile, stepNum } from './nums.js';
 import { partHead, stepHead } from './heads.js';
 import { pickRow, rowList } from './rows.js';
+import { edgeMelt } from './melt.js';
 import { sureAsk } from './ask-box.js';
 const mech = new WeakMap();
 export function levelerOf(rules) {
@@ -71,6 +72,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     const head = el('header', 'lv-head');
     const name = el('div', 'lv-title');
     const body = el('div', 'lv-body');
+    const melt = edgeMelt(body);
     const dock = el('footer', 'lv-dock');
     win.append(head, name, body, dock);
     layer.append(win);
@@ -248,11 +250,6 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
             box.animate([{ transform: `translateX(${dir * 22}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 170, easing: 'cubic-bezier(.2,.8,.3,1)' });
         }
     }
-    function melt() {
-        body.classList.toggle('has-up', body.scrollTop > 2);
-        body.classList.toggle('has-more', body.scrollHeight - body.scrollTop - body.clientHeight > 2);
-    }
-    body.addEventListener('scroll', melt, { passive: true });
     if (typeof ResizeObserver === 'function')
         new ResizeObserver(() => { if (open)
             melt(); }).observe(body);

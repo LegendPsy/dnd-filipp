@@ -11,6 +11,7 @@ import { GROUPS, COLLATOR, shelfOf, carried, matches, rowName, moneySheet, loadS
 import { barPlate } from '../nums.js';
 import { leafTabs, leafTab, markTab } from '../leaf-tabs.js';
 import { partHead } from '../heads.js';
+import { edgeMelt } from '../melt.js';
 import { findBox } from '../fields.js';
 import { pickRow } from '../rows.js';
 const VIEW = { hero: '', q: '', top: 0 };
@@ -28,6 +29,7 @@ export function mountBag2(pane, ctx) {
     const items = ((_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.items) || [];
     const pins = new Set((((_b = ctx.hero.prefs) === null || _b === void 0 ? void 0 : _b.pins) || []).filter((p) => p.k === 'item').map((p) => p.id));
     const list = el('div', 'b2-list');
+    const melt = edgeMelt(list);
     const tabs = leafTabs('Полки сумки', true);
     const leaf = el('div', 'b2-leaf');
     leaf.append(list, tabs);
@@ -87,6 +89,7 @@ export function mountBag2(pane, ctx) {
         drawTabs(!!q);
         fitTiles(list);
         list.scrollTop = VIEW.top;
+        melt();
         held = -1;
         spy();
         mark();
