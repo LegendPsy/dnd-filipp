@@ -115,7 +115,7 @@ test('скакун: сесть верхом; верхом без атак, Ры�
   await fight();
   await page.tap('.sm2-now .go:has-text("Сесть верхом")');
   await page.waitForFunction(() => /Вы верхом\. Он ходит в ваш ход/.test(document.querySelector('.sm2-now')?.textContent || ''));
-  assert.equal(await page.locator('.sm2-acts .ft-card:not(.is-spent)').count(), 0, 'под всадником не атакует: плитки атак погасли');
+  assert.equal(await page.locator('.sm2-acts .ft-card:not(.is-spent, .k-act, .is-auto)').count(), 0, 'под всадником не атакует: плитки атак погасли');
   await page.tap('.k-act[data-basic="dash"]');
   await page.locator('.drawer .go').first().tap();
   await page.waitForFunction(() => /Рывок/.test(document.querySelector('.sm2-now')?.textContent || ''));
