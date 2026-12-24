@@ -757,7 +757,7 @@ function doPart(r, path, o, ctx) {
   if (o.hook !== undefined) oneOf(r, path + '.hook', o.hook, D.HOOKS, 'особая механика (dict.HOOKS)');
 }
 
-const ACT_FIELDS = ['id', 'held', 'n', 'bare', 'as', 'cost', 'when', 'at', 'pay', 'payAlt', 'use', 'if', 'combo', 'advReroll', 'recharge', 'multi', 'till', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'exh', 'turnOnce', 'table', 'noConc', 'spellDur', 'anyRoll', 'kinds', 'upTo', 'critAt', 'back', ...DO_FIELDS, ...ATK_ROW_FIELDS];
+const ACT_FIELDS = ['id', 'held', 'n', 'bare', 'as', 'cost', 'when', 'at', 'pay', 'payAlt', 'use', 'if', 'combo', 'advReroll', 'recharge', 'multi', 'till', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'exh', 'turnOnce', 'table', 'noConc', 'spellDur', 'anyRoll', 'kinds', 'upTo', 'critAt', 'back', 'less', ...DO_FIELDS, ...ATK_ROW_FIELDS];
 /** Что разрешает grant: какие атаки идут без своей цены хода (уже оплачены умением); thrown — метательным оружием (Быстрый бросок). */
 export const GRANT_ONLY = ['unarmed', 'weapon', 'melee', 'melee-weapon', 'ranged-weapon', 'thrown'];
 
@@ -767,6 +767,8 @@ function act(r, path, a, ctx) {
   if (a.held !== undefined && (!Array.isArray(a.held) || !a.held.length || !String(a.atk).endsWith('-weapon'))) r.add(path + '.held', 'список оружия, только у умения-атаки оружием');
   for (const id of Array.isArray(a.held) ? a.held : []) ctx.needItem(r, path + '.held', id, 'weapon');
   if (a.back !== undefined && !(a.hook === 'void-dmg' && ['half', 'all'].includes(a.back))) r.add(path + '.back', "только при hook 'void-dmg': 'half' или 'all'");
+  // less — реакция уменьшает урон: 'roll' — на итог roll, 'all' — весь, иначе формула числа
+  if (a.less !== undefined && !(typeof a.less === 'string' && a.less && (a.less !== 'roll' || a.roll !== undefined) && a.when !== undefined)) r.add(path + '.less', "'roll' (тогда нужен roll), 'all' или формула, и вместе с when");
   if (a.turnOnce !== undefined && !(typeof a.turnOnce === 'string' && a.turnOnce)) r.add(path + '.turnOnce', 'имя счёта «раз в ход»');
   // exh — столько ступеней истощения умение стоит сразу (Вероятное будущее)
   if (a.exh !== undefined && !(isInt(a.exh) && a.exh > 0 && a.exh < 6)) r.add(path + '.exh', 'целое 1–5');

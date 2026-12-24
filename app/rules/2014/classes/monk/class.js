@@ -112,7 +112,7 @@ export const monk = {
       // помещается в одну руку, рука свободна — поймали; тогда за 1 ци той же реакцией бросок им (20/60, с владением, оружие монаха).
       id: 'deflect-missiles', n: 'Отражение снарядов', en: 'Deflect Missiles',
       acts: [
-        { id: 'deflect-missiles', n: 'Отражение снарядов', cost: 'reaction', if: 'atk:ranged & atk:weapon', when: 'hit', roll: '1d10 + mod.dex + clvl', note: 'только от дальнобойной атаки оружием; урон меньше на выпавшее' },
+        { id: 'deflect-missiles', n: 'Отражение снарядов', cost: 'reaction', if: 'atk:ranged & atk:weapon', when: 'hit', roll: '1d10 + mod.dex + clvl', less: 'roll', note: 'только от дальнобойной атаки оружием; урон меньше на выпавшее' },
         { id: 'deflect-missiles-throw', n: 'Бросок пойманного снаряда', cost: 'free', pay: ki(1), atk: 'ranged-weapon', rng: [20, 60], dmg: [{ d: '1d(x.martial)', t: 'pierce' }], note: 'той же реакцией, если урон уменьшен до 0 и снаряд пойман; дальность 20/60, с владением, как оружие монаха' },
       ],
     },
@@ -122,7 +122,7 @@ export const monk = {
       acts: [{ id: 'ki-fueled-attack', n: 'Атака, наделённая ци', cost: 'bonus', if: 'turn:own', grant: { n: 1, only: 'melee' }, note: 'если в этот ход частью действия потрачено хотя бы 1 ци; безоружный удар или оружие монаха' }],
     },
     // Падаете — реакцией урон от падения меньше на 5 × уровень монаха.
-    { id: 'slow-fall', n: 'Медленное падение', en: 'Slow Fall', acts: [{ id: 'slow-fall', n: 'Медленное падение', cost: 'reaction', when: 'fall', roll: '5 * clvl', note: 'урон от падения меньше на это число' }] },
+    { id: 'slow-fall', n: 'Медленное падение', en: 'Slow Fall', acts: [{ id: 'slow-fall', n: 'Медленное падение', cost: 'reaction', when: 'fall', roll: '5 * clvl', less: 'roll', note: 'урон от падения меньше на это число' }] },
     {
       // «Котёл Таши»: действием, 2 ци — хиты: кость Боевых искусств + бонус мастерства.
       id: 'quickened-healing', n: 'Ускоренное исцеление', en: 'Quickened Healing', book: 'tce', opt: 'tce',
