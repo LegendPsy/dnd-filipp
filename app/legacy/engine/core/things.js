@@ -734,7 +734,7 @@ export function levelDown(c) {
     putAside(c, was, lvl, before - after);
     c.emit('level', { to: b.lv.length, cls: gone.cls });
 }
-function payGold(c, gp) {
+export function payGold(c, gp) {
     var _a;
     const money = { ...(((_a = c.h.bag) === null || _a === void 0 ? void 0 : _a.money) || {}) };
     const total = Object.entries(money).reduce((s, [k, v]) => s + (D.COINS[k] || 0) * (v), 0);

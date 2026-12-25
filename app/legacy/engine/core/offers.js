@@ -2,7 +2,7 @@
 // Исходник: engine/core/offers.js
 import * as D from '../format/dict.js';
 import { Ctx, Refuse } from './ctx.js';
-import { DICE_V, foeSides, cast, use, anyRollOk } from './actions.js';
+import { DICE_V, foeSides, cast, use, anyRollOk, spellHas } from './actions.js';
 import { lessAlone } from './life.js';
 import { rulesOf } from './apply.js';
 import { whenFits, guessed, triggersOf, rowCtx, fitIf, condsText, foeMods, throwRow } from './when.js';
@@ -305,7 +305,7 @@ function castCtx(rec, sh, ev) {
     const entry = sh.spells.find((x) => x.id === rec.id);
     const types = (rec.dmg || []).flatMap((d) => [].concat(d.t)).filter((t) => typeof t === 'string' && D.DAMAGE[(t)]);
     return {
-        full: true, spell: true, spellId: rec.id, cls: entry === null || entry === void 0 ? void 0 : entry.cls, lvl: (_a = ev.slot) !== null && _a !== void 0 ? _a : rec.lvl, school: rec.school,
+        full: true, spell: true, spellId: rec.id, cls: entry === null || entry === void 0 ? void 0 : entry.cls, lvl: (_a = ev.slot) !== null && _a !== void 0 ? _a : rec.lvl, school: rec.school, has: spellHas(rec), time: rec.time,
         type: ev.type ? [ev.type] : types, atk: new Set(rec.atk ? ['spell', rec.atk.startsWith('melee') ? 'melee' : 'ranged'] : []), weapon: new Set(),
     };
 }

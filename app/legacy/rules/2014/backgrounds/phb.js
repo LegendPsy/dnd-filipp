@@ -43,17 +43,18 @@ export const phb = [
     },
     {
         ...b, id: 'guild-merchant', n: 'Гильдейский купец', en: 'Guild merchant',
-        note: 'Разновидность гильдейского ремесленника: вместо ремесленных инструментов инструменты навигатора или ещё один язык; вместо инструментов в снаряжении мул и телега',
+        note: 'Разновидность гильдейского ремесленника: вместо ремесленных инструментов инструменты навигатора или ещё один язык; вместо инструментов в снаряжении может быть мул и телега',
         skills: ['insight', 'persuasion'],
         choose: [{
                 id: 'guild-merchant-prof', n: 'Что освоил', from: {
                     opts: [
+                        { id: 'artisan', n: 'Ремесленные инструменты', choose: [toolPick('guild-merchant-tool', 'artisan', 'Ремесленные инструменты')] },
                         { id: 'navigators', n: 'Инструменты навигатора', mods: [{ k: 'prof.tool.navigators-tools' }] },
                         { id: 'language', n: 'Ещё один язык', choose: [langAny('guild-merchant-extra-lang')] },
                     ],
                 },
             }, langAny('guild-merchant-lang')],
-        equip: [named('Мул и телега'), named('Рекомендательное письмо из гильдии'), { id: 'travelers-clothes' }, { id: 'pouch' }],
+        equip: [{ or: [[named('Мул и телега')], [{ any: 'artisan' }]] }, named('Рекомендательное письмо из гильдии'), { id: 'travelers-clothes' }, { id: 'pouch' }],
         gold: '15 gp', feats: [feat('guild-membership-merchant', 'Членство в гильдии', TALK)],
     },
     {

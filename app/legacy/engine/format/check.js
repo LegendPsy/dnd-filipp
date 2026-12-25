@@ -467,11 +467,13 @@ function mods(r, path, list, ctx) {
     list.forEach((m, i) => mod(r, `${path}[${i}]`, m, ctx));
 }
 function cost(r, path, c, ctx) {
-    if (!shape(r, path, c, [], ['res', 'slot', 'hp', 'hd', 'charges', 'item', 'n', 'min', 'max', 'at', 'soft', 'step', 'also', 'keep', 'gain']))
+    if (!shape(r, path, c, [], ['res', 'slot', 'hp', 'hd', 'charges', 'item', 'gp', 'n', 'min', 'max', 'at', 'soft', 'step', 'also', 'keep', 'gain']))
         return;
-    const kinds = ['res', 'slot', 'hp', 'hd', 'charges', 'item'].filter((k) => c[k] !== undefined);
+    const kinds = ['res', 'slot', 'hp', 'hd', 'charges', 'item', 'gp'].filter((k) => c[k] !== undefined);
     if (kinds.length !== 1)
-        r.add(path, 'цена: ровно одно из res, slot, hp, hd, charges, item');
+        r.add(path, 'цена: ровно одно из res, slot, hp, hd, charges, item, gp');
+    if (c.gp !== undefined && !(isInt(c.gp) && c.gp > 0))
+        r.add(path + '.gp', 'сколько золотых уходит из кошелька: целое от 1');
     if (c.res !== undefined) {
         const ids = Array.isArray(c.res) ? c.res : [c.res];
         if (!ids.length || ids.some((x) => typeof x !== 'string'))
@@ -963,7 +965,7 @@ function doPart(r, path, o, ctx) {
 const ACT_FIELDS = ['id', 'reform', 'okOnly', 'share', 'held', 'n', 'bare', 'as', 'spot', 'cost', 'when', 'at', 'pay', 'payAlt', 'ifOk', 'needs', 'joins', 'joinsAt', 'ride', 'use', 'if', 'sameFoe', 'afterAct', 'renews', 'ends', 'combo', 'advReroll', 'recharge', 'multi', 'till', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'exh', 'turnOnce', 'table', 'noConc', 'spellDur', 'formKind', 'way', 'nat', 'to', 'drainT', 'set', 'anyRoll', 'kinds', 'upTo', 'critAt', 'back', 'less', 'regain', 'swapPrep', 'give', 'drain', 'first', 'redo', 'twice', 'instead', 'within', 'recolor', 'thpOwn', 'cureOne', 'hurts', 'reway', 'bearer', ...DO_FIELDS, ...ATK_ROW_FIELDS];
 export const GRANT_ONLY = ['unarmed', 'weapon', 'melee', 'melee-weapon', 'ranged-weapon', 'thrown', 'monk'];
 function act(r, path, a, ctx) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m;
     if (!shape(r, path, a, ['id', 'cost'], ACT_FIELDS))
         return;
     if (a.held !== undefined && (!Array.isArray(a.held) || !a.held.length || !String(a.atk).endsWith('-weapon')))
@@ -979,6 +981,8 @@ function act(r, path, a, ctx) {
     if (a.give) {
         if (!Array.isArray(a.give.from) || !a.give.from.length || Object.keys(a.give).some((k) => !['from', 'n', 'ask'].includes(k)))
             r.add(path + '.give', '{from: [id вещей], n, ask}');
+        else if (a.give.n !== undefined && !(isInt(a.give.n) && a.give.n > 0) && !/^\d*d\d+$/.test(String(a.give.n)))
+            r.add(path + '.give.n', "сколько штук: целое от 1 или кость вида '1d4'");
         else
             for (const id of a.give.from)
                 ctx.later(() => { if (!ctx.rules.items.get(id))
@@ -1245,8 +1249,8 @@ function act(r, path, a, ctx) {
         r.add(path + '.swap', 'swap — только у заряда next');
     if (a.upTo !== undefined && shape(r, path + '.upTo', a.upTo, ['n', 'ask'], [])) {
         num(r, path + '.upTo.n', a.upTo.n, ctx);
-        if (a.upTo.n === 0 || typeof a.upTo.ask !== 'string' || (a.roll !== 'n' && !/\bn\b/.test(String((_k = (_g = (_f = a.thp) !== null && _f !== void 0 ? _f : a.heal) !== null && _g !== void 0 ? _g : (_j = (_h = a.dmg) === null || _h === void 0 ? void 0 : _h[0]) === null || _j === void 0 ? void 0 : _j.d) !== null && _k !== void 0 ? _k : ''))))
-            r.add(path + '.upTo', "n — сколько можно назвать, ask — вопрос, и roll: 'n' или thp, heal, dmg от n");
+        if (a.upTo.n === 0 || typeof a.upTo.ask !== 'string' || (a.roll !== 'n' && !/\bn\b/.test(String((_m = (_k = (_g = (_f = a.thp) !== null && _f !== void 0 ? _f : a.heal) !== null && _g !== void 0 ? _g : (_j = (_h = a.dmg) === null || _h === void 0 ? void 0 : _h[0]) === null || _j === void 0 ? void 0 : _j.d) !== null && _k !== void 0 ? _k : (_l = a.hurts) === null || _l === void 0 ? void 0 : _l.d) !== null && _m !== void 0 ? _m : ''))))
+            r.add(path + '.upTo', "n — сколько можно назвать, ask — вопрос, и roll: 'n' или thp, heal, dmg, hurts от n");
     }
     tags(r, path, a.tags);
     doPart(r, path, a, ctx);
@@ -1308,11 +1312,16 @@ function grant(r, path, g, ctx) {
     }
 }
 function choice(r, path, c, ctx) {
-    var _a, _b, _c, _d, _e, _f;
+    var _a, _b, _c, _d, _e, _f, _g, _h;
     if ((c === null || c === void 0 ? void 0 : c.multi) !== undefined && !(isInt(c.multi) && c.multi >= 0 && isInt(c.count) && c.multi < c.count))
         r.add(path + '.multi', 'целое от 0, меньше count');
-    if (!shape(r, path, c, ['id', 'from'], ['n', 'multi', 'count', 'total', 'each', 'swap', 'opt', 'ab', 'use', 'how', 'slots', 'ritual', 'late']))
+    if (!shape(r, path, c, ['id', 'from'], ['n', 'multi', 'count', 'total', 'each', 'swap', 'opt', 'ab', 'use', 'how', 'slots', 'ritual', 'late', 'time']))
         return;
+    if (c.time !== undefined) {
+        oneOf(r, path + '.time', c.time, D.TIMES, 'время');
+        if (((_a = c.from) === null || _a === void 0 ? void 0 : _a.spells) === undefined)
+            r.add(path, 'time — только у выбора заклинаний');
+    }
     if (c.late !== undefined && c.late !== true)
         r.add(path + '.late', 'только true');
     if (c.n !== undefined && typeof c.n !== 'string')
@@ -1343,26 +1352,39 @@ function choice(r, path, c, ctx) {
     if (c.ab !== undefined)
         for (const a of ctx.expand(r, path + '.ab', c.ab))
             oneOf(r, path + '.ab', a, D.ABILITY_NAMES, 'характеристика');
-    if ((c.ab !== undefined && ((_a = c.from) === null || _a === void 0 ? void 0 : _a.grp) === undefined || c.use !== undefined) && ((_b = c.from) === null || _b === void 0 ? void 0 : _b.spells) === undefined)
+    if ((c.ab !== undefined && ((_b = c.from) === null || _b === void 0 ? void 0 : _b.grp) === undefined || c.use !== undefined) && ((_c = c.from) === null || _c === void 0 ? void 0 : _c.spells) === undefined)
         r.add(path, 'ab и use — только у выбора заклинаний');
     if (c.use !== undefined)
         uses(r, path + '.use', c.use, ctx);
-    if (c.ritual !== undefined && (c.ritual !== 'only' || !((_d = (_c = c.from) === null || _c === void 0 ? void 0 : _c.spells) === null || _d === void 0 ? void 0 : _d.ritual)))
+    if (c.ritual !== undefined && (c.ritual !== 'only' || !((_e = (_d = c.from) === null || _d === void 0 ? void 0 : _d.spells) === null || _e === void 0 ? void 0 : _e.ritual)))
         r.add(path + '.ritual', "только 'only' и только у выбора ритуалов");
     if (c.how !== undefined) {
         oneOf(r, path + '.how', c.how, ['book', 'prepared', 'innate'], 'что станет с выбранными заклинаниями');
-        if (((_e = c.from) === null || _e === void 0 ? void 0 : _e.spells) === undefined)
+        if (((_f = c.from) === null || _f === void 0 ? void 0 : _f.spells) === undefined)
             r.add(path, 'how — только у выбора заклинаний');
         if (c.how === 'book' && c.use !== undefined)
             r.add(path, 'в книгу записывают без use');
     }
     const f = c.from;
-    if (!shape(r, path + '.from', f, [], ['opts', 'grp', 'only', 'onlyNot', 'skills', 'langs', 'tools', 'spells', 'asi', 'feats', 'dmg', 'creatures']))
+    if (!shape(r, path + '.from', f, [], ['opts', 'grp', 'only', 'onlyNot', 'skills', 'langs', 'tools', 'spells', 'asi', 'feats', 'dmg', 'creatures', 'set']))
         return;
     const kinds = ['opts', 'grp', 'skills', 'langs', 'tools', 'spells', 'asi', 'feats', 'dmg', 'creatures'].filter((k) => f[k] !== undefined);
     if (kinds.length !== 1)
         r.add(path + '.from', 'откуда выбирать: ровно одно поле');
     const p = path + '.from';
+    if (f.set !== undefined) {
+        if (((_g = f.feats) === null || _g === void 0 ? void 0 : _g.length) !== 1 || !isObj(f.set))
+            r.add(p + '.set', 'только у выбора из одной черты: {id выбора: id варианта}');
+        else
+            ctx.later(() => {
+                var _a, _b;
+                for (const [id, o] of Object.entries(f.set)) {
+                    const c1 = (((_a = ctx.rules.feats.get(f.feats[0])) === null || _a === void 0 ? void 0 : _a.choose) || []).find((x) => x.id === id);
+                    if (!((_b = c1 === null || c1 === void 0 ? void 0 : c1.from.opts) === null || _b === void 0 ? void 0 : _b.some((x) => x.id === o)))
+                        r.add(p + '.set', `у черты «${f.feats[0]}» нет выбора «${id}» с вариантом «${o}»`);
+                }
+            });
+    }
     if (f.opts !== undefined) {
         if (!Array.isArray(f.opts) || f.opts.length < 2)
             r.add(p + '.opts', 'вариантов должно быть хотя бы два');
@@ -1428,7 +1450,7 @@ function choice(r, path, c, ctx) {
                     if (!ctx.rules.feats.has(id))
                         r.add(p + '.feats', `черты «${id}» нет`);
             });
-        if (((_f = c.count) !== null && _f !== void 0 ? _f : 1) !== 1 || c.total !== undefined || c.each !== undefined)
+        if (((_h = c.count) !== null && _h !== void 0 ? _h : 1) !== 1 || c.total !== undefined || c.each !== undefined)
             r.add(path, 'черту выбирают по одной: count 1');
     }
     if (f.dmg !== undefined)
