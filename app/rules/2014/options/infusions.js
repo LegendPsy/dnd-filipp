@@ -7,7 +7,7 @@
 // «Копия волшебной вещи» записана вариантом на каждую вещь таблиц: в книге её можно выучить много раз, каждый раз другую вещь.
 
 import { INFUSED_MAX, ALVL } from '../classes/artificer/parts.js';
-import { items } from '../items/index.js';
+import { items } from '../../2014/items/index.js';
 
 /** +1, с 10 уровня изобретателя +2 (Улучшенная защита, Улучшенное оружие, Улучшенная фокусировка). */
 const PLUS = `step(${ALVL}, 1:1, 10:2)`;
