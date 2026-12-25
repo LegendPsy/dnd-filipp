@@ -88,7 +88,7 @@
 {"k":"sub:circle-of-stars/full-of-stars","b":"tce","p":38,"ok":"eaf2d0af7b","m":"ЕЧУТР"}
 {"k":"sub:circle-of-wildfire","b":"tce","p":39,"ok":"493258951e","m":"ЕЧУТР"}
 {"k":"sub:circle-of-wildfire/circle-spells-wildfire","b":"tce","p":39,"ok":"39da316384","m":"ЕЧУТР"}
-{"k":"sub:circle-of-wildfire/summon-wildfire-spirit","b":"tce","p":39,"w":["состояние incapacitated только словами","нет кнопки с ценой bonus"],"ok":"05f07d04bc","m":"ЕЧУТР"}
+{"k":"sub:circle-of-wildfire/summon-wildfire-spirit","b":"tce","p":39,"w":["состояние incapacitated только словами","нет кнопки с ценой bonus"],"ok":"5f7a00bd99","m":"ЕЧУТР"}
 {"k":"sub:circle-of-wildfire/enhanced-bond","b":"tce","p":39,"ok":"372d57ca42","m":"ЕЧУТР"}
 {"k":"sub:circle-of-wildfire/cauterizing-flames","b":"tce","p":39,"ok":"85b9860a0e","m":"ЕЧУТР"}
 {"k":"sub:circle-of-wildfire/blazing-revival","b":"tce","p":39,"w":["состояние unconscious только словами"],"ok":"e67dc09eb3","m":"ЕЧУТР"}
@@ -139,7 +139,7 @@
 {"k":"sub:samurai/strength-before-death","b":"xge","p":31,"ok":"bb8e3eb429","m":"ЕЧУТР"}
 {"k":"sub:echo-knight","b":"egw","p":183,"ok":"258213dd9a","m":"ЕЧУТР"}
 {"k":"sub:echo-knight/manifest-echo","b":"egw","p":183,"w":["30 фт только словами","состояние incapacitated только словами"],"ok":"470d400618","m":"ЕЧУТР"}
-{"k":"sub:echo-knight/unleash-incarnation","b":"egw","p":183,"ok":"b9c51e99a4","m":"ЕЧУТР"}
+{"k":"sub:echo-knight/unleash-incarnation","b":"egw","p":183,"ok":"e2b8306001","m":"ЕЧУТР"}
 {"k":"sub:echo-knight/echo-avatar","b":"egw","p":183,"ok":"1910e0a220","m":"ЕЧУТР"}
 {"k":"sub:echo-knight/shadow-martyr","b":"egw","p":183,"w":["5 фт только словами"],"ok":"007d5879d0","m":"ЕЧУТР"}
 {"k":"sub:echo-knight/reclaim-potential","b":"egw","p":183,"ok":"628496d441","m":"ЕЧУТР"}
@@ -246,7 +246,7 @@
 {"k":"sub:life-domain/life-spells","b":"phb","p":60,"ok":"471cdcc9f4","m":"ЕЧУТР"}
 {"k":"sub:life-domain/life-bonus-proficiency","b":"phb","p":60,"ok":"b8a08b9f7f","m":"ЕЧУТР"}
 {"k":"sub:life-domain/disciple-of-life","b":"phb","p":60,"ok":"d2c8defe68","m":"ЕЧУТР"}
-{"k":"sub:life-domain/preserve-life","b":"phb","p":60,"ok":"dbcfc45be5","m":"ЕЧУТР"}
+{"k":"sub:life-domain/preserve-life","b":"phb","p":60,"ok":"901774b2bb","m":"ЕЧУТР"}
 {"k":"sub:life-domain/blessed-healer","b":"phb","p":60,"ok":"a8aa983a97","m":"ЕЧУТР"}
 {"k":"sub:life-domain/life-strike","b":"phb","p":60,"ok":"f60f4a66e9","m":"ЕЧУТР"}
 {"k":"sub:life-domain/supreme-healing","b":"phb","p":60,"s":["костей 2d6 из книги нет","кости 1d8 есть в описании, в книге нет"],"ok":"a5af6657cd","m":"ЕЧУТР"}
@@ -378,7 +378,7 @@
 {"k":"sub:celestial/searing-vengeance","b":"xge","p":54,"w":["состояние blinded только словами"],"ok":"33b98d9759","m":"ЕЧУТР"}
 {"k":"sub:hexblade","b":"xge","p":55,"ok":"d4a26e3e69","m":"ЕЧУТР"}
 {"k":"sub:hexblade/hexblade-spells","b":"xge","p":55,"ok":"7e9fda0033","m":"ЕЧУТР"}
-{"k":"sub:hexblade/hexblades-curse","b":"xge","p":55,"ok":"136e4e804c","m":"ЕЧУТР"}
+{"k":"sub:hexblade/hexblades-curse","b":"xge","p":55,"ok":"b9bbddc793","m":"ЕЧУТР"}
 {"k":"sub:hexblade/hex-warrior","b":"xge","p":55,"s":["в книге есть предел применений, у нас его нет"],"ok":"b6945ca065","m":"ЕЧУТР"}
 {"k":"sub:hexblade/accursed-specter","b":"xge","p":55,"ok":"5bb398b760","m":"ЕЧУТР"}
 {"k":"sub:hexblade/armor-of-hexes","b":"xge","p":55,"ok":"9087a920eb","m":"ЕЧУТР"}
@@ -394,7 +394,7 @@
 {"k":"sub:genie","b":"tce","p":73,"ok":"3b8848c998","m":"ЕЧУТР"}
 {"k":"sub:genie/genie-kind","b":"tce","p":73,"w":["кости 1d4 только словами"],"ok":"8f4d4df263","m":"ЕЧУТР"}
 {"k":"sub:genie/genie-spells","b":"tce","p":73,"s":["костей 1d4 из книги нет"],"ok":"582cd12b6a","m":"ЕЧУТР"}
-{"k":"sub:genie/genies-vessel","b":"tce","p":73,"s":["костей 1d6 из книги нет"],"w":["20 фт только словами","нет кнопки с ценой bonus"],"ok":"8c346af827","m":"ЕЧУТР"}
+{"k":"sub:genie/genies-vessel","b":"tce","p":73,"s":["костей 1d6 из книги нет"],"w":["20 фт только словами","нет кнопки с ценой bonus"],"ok":"20d5cc0729","m":"ЕЧУТР"}
 {"k":"sub:genie/elemental-gift","b":"tce","p":73,"ok":"f545c6976c","m":"ЕЧУТР"}
 {"k":"sub:genie/sanctuary-vessel","b":"tce","p":73,"s":["в книге bonus, у нас без кнопки"],"ok":"f1a9bb5ca1","m":"ЕЧУТР"}
 {"k":"sub:genie/limited-wish","b":"tce","p":73,"ok":"c8424577a0","m":"ЕЧУТР"}
@@ -513,7 +513,7 @@
 {"k":"sub:swarmkeeper/swarming-dispersal","b":"tce","p":59,"ok":"be1a0dc36a","m":"ЕЧУТР"}
 {"k":"sub:drakewarden","b":"ftd","p":15,"ok":"9724c64027","m":"ЕЧУТР"}
 {"k":"sub:drakewarden/draconic-gift","b":"ftd","p":15,"ok":"0e07b4a42d","m":"ЕЧУТР"}
-{"k":"sub:drakewarden/drake-companion","b":"ftd","p":15,"s":["кости 1d6 есть в описании, в книге нет"],"w":["состояние incapacitated только словами","нет кнопки с ценой bonus"],"ok":"86b54d28bd","m":"ЕЧУТР"}
+{"k":"sub:drakewarden/drake-companion","b":"ftd","p":15,"s":["кости 1d6 есть в описании, в книге нет"],"w":["состояние incapacitated только словами","нет кнопки с ценой bonus"],"ok":"0ae626cdd4","m":"ЕЧУТР"}
 {"k":"sub:drakewarden/bond-of-fang-and-scale","b":"ftd","p":15,"w":["кости 1d6 только словами"],"ok":"8c918a60a9","m":"ЕЧУТР"}
 {"k":"sub:drakewarden/drakes-breath","b":"ftd","p":15,"ok":"186e8b868c","m":"ЕЧУТР"}
 {"k":"sub:drakewarden/perfected-bond","b":"ftd","p":15,"w":["кости 1d6 только словами","кости 2d6 только словами"],"ok":"4077d0def1","m":"ЕЧУТР"}
@@ -670,7 +670,7 @@
 {"k":"sub:way-of-the-astral-self/arms-of-the-astral-self","b":"tce","p":50,"ok":"1d90d678ca","m":"ЕЧУТР"}
 {"k":"sub:way-of-the-astral-self/visage-of-the-astral-self","b":"tce","p":50,"ok":"f4a5eac7ae","m":"ЕЧУТР"}
 {"k":"sub:way-of-the-astral-self/body-of-the-astral-self","b":"tce","p":50,"ok":"a0fd9aba64","m":"ЕЧУТР"}
-{"k":"sub:way-of-the-astral-self/awakened-astral-self","b":"tce","p":50,"ok":"8946f8aee2","m":"ЕЧУТР"}
+{"k":"sub:way-of-the-astral-self/awakened-astral-self","b":"tce","p":50,"ok":"cc72ad7055","m":"ЕЧУТР"}
 {"k":"sub:way-of-the-ascendant-dragon","b":"ftd","p":13,"ok":"67c67f71d5","m":"ЕЧУТР"}
 {"k":"sub:way-of-the-ascendant-dragon/breath-of-the-dragon","b":"ftd","p":13,"ok":"e775e51edd","m":"ЕЧУТР"}
 {"k":"sub:way-of-the-ascendant-dragon/draconic-disciple","b":"ftd","p":13,"ok":"186667ab83","m":"ЕЧУТР"}
@@ -706,7 +706,7 @@
 {"k":"sub:creation","b":"tce","p":28,"ok":"1c6ec484ad","m":"ЕЧУТР"}
 {"k":"sub:creation/mote-of-potential","b":"tce","p":27,"w":["спасбросок con не в данных","временные хиты"],"ok":"8c7ff4e55c","m":"ЕЧУТР"}
 {"k":"sub:creation/performance-of-creation","b":"tce","p":27,"ok":"ed6d05d5ad","m":"ЕЧУТР"}
-{"k":"sub:creation/animating-performance","b":"tce","p":27,"w":["состояние incapacitated только словами","нет кнопки с ценой bonus"],"ok":"25f1a97529","m":"ЕЧУТР"}
+{"k":"sub:creation/animating-performance","b":"tce","p":27,"w":["состояние incapacitated только словами","нет кнопки с ценой bonus"],"ok":"010a24dce1","m":"ЕЧУТР"}
 {"k":"sub:creation/creative-crescendo","b":"tce","p":27,"ok":"fea642241d","m":"ЕЧУТР"}
 {"k":"sub:eloquence","b":"tce","p":29,"ok":"a563605685","m":"ЕЧУТР"}
 {"k":"sub:eloquence/silver-tongue","b":"tce","p":29,"ok":"6cb3810305","m":"ЕЧУТР"}

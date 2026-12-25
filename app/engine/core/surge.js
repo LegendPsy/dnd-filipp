@@ -84,7 +84,7 @@ export function surgeTurn(c) {
 }
 
 /**
- * Бросок по таблице: один, при «Контролируемом хаосе» — два. «Поток хаоса» возвращается.
+ * Бросок по таблице: один, при «Контролируемом хаосе» — два. «Поток хаоса» возвращается (кроме повторов каждый ход).
  * Один бросок и строке ничего не нужно — строка играется сразу; иначе ждёт выбора (surge.pick).
  * @param {Ctx} c @param {any} t @param {boolean} again бросок «снова каждый ход»: первая строка не в счёт
  */
@@ -94,7 +94,8 @@ function rollTable(c, t, again) {
   /** @type {number[]} */
   const rolls = [];
   for (let i = 0; i < (two ? 2 : 1); i++) rolls.push(c.dice(`1d${t.die}`, { kind: 'surge-table', of: t.id }).total);
-  recharge(c, ['surge']);
+  // «Поток хаоса» возвращает бросок после своего заклинания, а не те, что строка 01–02 велит делать каждый ход
+  if (!again) recharge(c, ['surge']);
   if (!two && !needsN(rowOf(t, rolls[0]))) {
     runRow(c, t, rowOf(t, rolls[0]), rolls[0], {}, again);
     count(c, was);

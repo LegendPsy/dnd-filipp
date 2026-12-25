@@ -3468,7 +3468,7 @@ export function use(c, cmd, redo = false) {
   }
   if (thpMine) askSwap(c, opts.fresh);
   // только после действия «Атака» или заклинания действием в этот же ход (Боевой священник, Боевая магия барда)
-  if (raw.afterAct && c.fight && st.turn.me && !didAct(st.turn.used, raw.afterAct, view?.src?.cls)) c.no('act-first', `«${name}» — ${raw.afterAct === 'meta' ? 'сразу после заклинания с метамагией. Сначала наложите его' : raw.afterAct === 'attack' ? 'после действия «Атака» в этот же ход. Сначала атакуйте' : 'после заклинания, наложенного действием в этот же ход. Сначала наложите его'}`, { go: raw.afterAct === 'attack' ? 'attack' : 'cast' });
+  if (raw.afterAct && c.fight && st.turn.me && !didAct(st.turn.used, raw.afterAct, view?.src?.cls)) c.no('act-first', `«${name}» — ${raw.afterAct === 'meta' ? 'сразу после заклинания с метамагией. Сначала наложите его' : raw.afterAct === 'attack' ? 'после действия «Атака» в этот же ход. Сначала атакуйте' : raw.afterAct === 'attack-unarmed' ? 'когда все удары действия «Атака» сделаны руками. Сначала сделайте их' : 'после заклинания, наложенного действием в этот же ход. Сначала наложите его'}`, { go: raw.afterAct.startsWith('attack') ? 'attack' : 'cast' });
   // кого герой берёт с собой (Сосуд гения): имена
   const who = raw.eff?.guests ? guestsOf(c, raw, opts.who) : undefined;
   const uAllies = allyTargets(c, opts, raw, tgtCap(c, raw, owner, {}));
@@ -3635,13 +3635,17 @@ export function use(c, cmd, redo = false) {
   if (raw.heal) {
     // лечит только тех, у кого не больше половины хитов (Переломить ход); о других существах знает игрок
     if (raw.tgt?.half && opts.self && st.hp.cur > Math.floor(sh.hp.max / 2)) c.no('not-you', `«${name}» помогает только тем, у кого не больше половины хитов: у вас ${st.hp.cur} из ${sh.hp.max}. Лечите других`);
+    // поднимает только до половины максимума (Сохранение жизни): себе — не больше, чем до неё не хватает
+    const body = st.form && sh.form && !sh.form.missing ? { cur: st.form.hp.cur, max: sh.form.hp.max } : { cur: st.hp.cur, max: sh.hp.max };
+    const room = raw.healHalf ? Math.floor(body.max / 2) - body.cur : Infinity;
+    if (opts.self && room <= 0) c.no('not-you', `«${name}» поднимает хиты только до половины: у вас ${body.cur} из ${body.max}. Лечите других`);
     const onlyMe = (raw.tgt?.self === 'only' || !!opts.self) && !uAllies.length;
     const e = c.dice(raw.heal, { kind: 'heal', of: raw.id, owner, more, ...(sh.healMax && onlyMe ? { max: true } : {}) });
     // «не меньше N» (Вызов смерти: 1к8 + Телосложение, минимум 1): кости бросает ядро, предел — после броска
     if (raw.healMin !== undefined && e.total < raw.healMin) e.total = raw.healMin;
     rolls.push(e.id);
     const selfHeal = raw.tgt?.self === 'only' || !!opts.self;
-    if (selfHeal) healBy(c, mineOf(sh, e));
+    if (selfHeal) healBy(c, Math.min(mineOf(sh, e), room));
     if (uAllies.length) c.out.allyHeal = uAllies.map((id) => ({ ally: id, n: healAlly(c, id, e.total) }));
     healTo(e, selfHeal ? c.out.healed ?? 0 : undefined, c.out.allyHeal);
   }
@@ -3794,7 +3798,7 @@ export function use(c, cmd, redo = false) {
     c.viaAct = { slot: raw.slot !== undefined ? c.num(raw.slot, owner, more) : undefined, ab: raw.ab, item: view?.item, dc: raw.dc, atk: raw.hit, noConc: raw.noConc, dur: raw.spellDur, formKind: raw.formKind, creature: raw.set?.creature };
     // заклинание умения «только на себя» (Стойка тумана, Оседлать ветер): спрашивать, на кого, незачем
     // выбор, который сделала сама вещь (жаровня вызывает только огненного элементаля): raw.set
-    cast(c, { t: 'cast', spell: raw.spell, opts: raw.tgt?.self === 'only' || raw.set ? { ...(raw.tgt?.self === 'only' ? { self: true } : {}), ...(opts.spell || {}), ...(raw.set || {}) } : opts.spell, ...said });
+    cast(c, { t: 'cast', spell: raw.spell, opts: raw.tgt?.self === 'only' || raw.set ? { ...(raw.tgt?.self === 'only' ? { self: true } : {}), ...(ownSpell(opts) || {}), ...(raw.set || {}) } : ownSpell(opts), ...said });
     c.viaAct = null;
   }
   if (scroll) scrollRun(c, raw, scroll, view, opts, said);
@@ -3852,12 +3856,17 @@ export function rowPick(c, cmd) {
   rowLand(c, cmd.row);
 }
 
+/** Ответы самому заклинанию вещи (opts.spell); «себе», сказанное про всё дело (opts.self: окно «Вылечили»), доходит и до него. @param {any} opts */
+const ownSpell = (opts) => (opts.self === true && opts.spell?.self === undefined ? { self: true, ...(opts.spell || {}) } : opts.spell);
+
 /**
- * Было ли в этот ход действие, после которого положен бонус: 'attack' — действие «Атака», 'spell' — заклинание класса cls действием.
+ * Было ли в этот ход действие, после которого положен бонус: 'attack' — действие «Атака», 'attack-unarmed' — «Атака», где все удары безоружные, 'spell' — заклинание класса cls действием.
  * @param {any} used st.turn.used @param {string} what @param {string} [cls]
  */
 function didAct(used, what, cls) {
   if (what === 'attack') return used?.atk !== undefined;
+  // все удары действия «Атака» уже сделаны, и все руками (Астральный натиск: три атаки вместо двух)
+  if (what === 'attack-unarmed') return used?.atk === 0 && (used.hitWith || []).every((/** @type {string} */ w) => w === 'unarmed');
   if (what === 'meta') return !!used?.meta;
   return (used?.spells || []).some((/** @type {any} */ x) => x.time === 'action' && (!cls || !x.cls || x.cls === cls));
 }
@@ -4026,7 +4035,7 @@ function scrollRun(c, raw, plan, view, opts, said) {
   }
   c.viaAct = { slot: rec.lvl, item: view?.item, dc: SCROLL_DC[rec.lvl], atk: SCROLL_ATK[rec.lvl], scroll: true };
   try {
-    cast(c, { t: 'cast', spell: rec.id, opts: opts.spell, ...said });
+    cast(c, { t: 'cast', spell: rec.id, opts: ownSpell(opts), ...said });
   } finally {
     c.viaAct = null;
   }
@@ -4090,7 +4099,7 @@ function storeRun(c, raw, plan, view, opts, said) {
   }
   c.viaAct = { slot: rec.lvl, item: view?.item, ab: raw.ab, dc: raw.dc, atk: raw.hit, scroll: true };
   try {
-    cast(c, { t: 'cast', spell: rec.id, opts: opts.spell, ...said });
+    cast(c, { t: 'cast', spell: rec.id, opts: ownSpell(opts), ...said });
   } finally {
     c.viaAct = null;
   }

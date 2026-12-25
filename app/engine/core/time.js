@@ -16,7 +16,7 @@ import { openPicks } from './repick.js';
 import { rageFightEnd, rageTurnEnd } from './rage.js';
 import { foesAfterFight, foesForget } from './foes.js';
 import { PACT_RES } from './derive.js';
-import { summonsOnTurn, summonsRecharge, summonsTick } from './summons.js';
+import { summonsOnTurn, summonsRecharge, summonsRested, summonsTick } from './summons.js';
 
 /** @typedef {import('./ctx.js').Ctx} Ctx */
 
@@ -429,6 +429,7 @@ export function restLong(c, cmd) {
     } else endAct(c, a);
   }
   recharge(c, ['short', 'long', 'dawn', 'dusk', 'turn', 'each-turn', 'round', 'init', 'rest-short', 'rest-long']);
+  summonsRested(c);
   // заряды вещей: на рассвете по формуле вещи. Вещь без правила возврата (on) отдыхом заряды не получает:
   // одноразовые запасы, возврат «через 24 часа после последнего» или «в узле стихии» лист не считает.
   for (const it of c.h.bag?.items || []) {

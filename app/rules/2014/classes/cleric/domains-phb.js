@@ -62,7 +62,7 @@ export const lifeDomain = {
     {
       // Действием за канал: 5 × уровень жреца хитов поровну или нет между существами в 30 футах; не выше половины максимума; не нежить и не конструкты
       id: 'preserve-life', n: 'Божественный канал: Сохранение жизни', en: 'Channel Divinity: Preserve Life',
-      acts: [{ id: 'preserve-life', n: 'Сохранение жизни', cost: 'action', pay: CHANNEL, area: { shape: 'emanation', size: 30 }, heal: '5 * clvl', note: 'хиты делятся между существами по выбору; поднимает только до половины максимума хитов; не на нежить и конструктов' }],
+      acts: [{ id: 'preserve-life', n: 'Сохранение жизни', cost: 'action', pay: CHANNEL, area: { shape: 'emanation', size: 30 }, heal: '5 * clvl', healHalf: true, note: 'хиты делятся между существами по выбору; поднимает только до половины максимума хитов; не на нежить и конструктов' }],
     },
     // накладывая заклинание 1 круга и выше, лечащее другого, вы восстанавливаете 2 + круг заклинания
     { id: 'blessed-healer', n: 'Благословенный целитель', en: 'Blessed Healer', mods: [{ k: 'heal.back', v: '2 + slot', if: 'lvl:1' }] },

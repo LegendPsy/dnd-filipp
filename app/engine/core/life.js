@@ -6,7 +6,7 @@
 import * as D from '../format/dict.js';
 import { actRec, Refuse } from './ctx.js';
 import { addAct, wayOf, spellFormPick, spellFormEnter, advFrom, use } from './actions.js';
-import { hpMaxOf, propsOf, summonsAsleep, summonsGone } from './summons.js';
+import { hpMaxOf, propsOf, summonsAsleep, summonsDead, summonsGone } from './summons.js';
 import { hardy } from './being.js';
 import { foesEffGone } from './foes.js';
 import { GIFTS, giftName } from './gifts.js';
@@ -646,6 +646,9 @@ function die(c, why) {
   st.death = { ok: st.death?.ok ?? 0, fail: Math.max(st.death?.fail ?? 0, why === 'fails' ? 3 : 0), dead: true };
   breakConc(c, 'dead');
   if (st.form) formOff(c); // мёртвый возвращается в своё тело (Дикий облик, Превращение)
+  // смерть кончает и то, что держится, пока герой в себе: Ярость, астральные руки; и то, что только до смерти (сосуд гения)
+  for (const t of ['zero', 'unconscious', 'incapacitated', 'dead']) endOn(c, t);
+  summonsDead(c);
   c.emit('death.dead');
   c.out.dead = why;
   c.dirty();
@@ -1104,7 +1107,9 @@ function hpFit(c, gone) {
 /** Эффект закончился сам (время, событие) или его сняли. @param {Ctx} c @param {any} a запись state.act */
 export function endAct(c, a) {
   const st = c.st;
-  st.act = (st.act || []).filter((/** @type {any} */ x) => x !== a);
+  // уже кончилось вместе с другим (минута Ярости и Бешенства вышла разом): второй раз не кончать, цену второй раз не брать
+  if (!(st.act || []).includes(a)) return;
+  st.act = st.act.filter((/** @type {any} */ x) => x !== a);
   c.emit('act.off', { id: a.id });
   if (a.conc && st.conc?.id === a.id) st.conc = null;
   summonsGone(c, [a.id]);

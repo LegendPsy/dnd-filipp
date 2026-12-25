@@ -56,7 +56,7 @@ export const echoKnight = {
     {
       // действием Атака — ещё одна рукопашная атака с места эха; раз — модификатор Телосложения (не меньше 1), до продолжительного отдыха
       id: 'unleash-incarnation', n: 'Раскрыть потенциал', en: 'Unleash Incarnation',
-      acts: [{ id: 'unleash-incarnation', n: 'Раскрыть потенциал', cost: 'free', if: 'sum:echo', use: { n: 'max(1, mod.con)', on: 'long' }, grant: { n: 1, only: 'melee' }, note: 'ещё одна рукопашная атака с места эха в действии Атака' }],
+      acts: [{ id: 'unleash-incarnation', n: 'Раскрыть потенциал', cost: 'free', if: 'turn:own & sum:echo', afterAct: 'attack', use: { n: 'max(1, mod.con)', on: 'long' }, grant: { n: 1, only: 'melee' }, note: 'ещё одна рукопашная атака с места эха в действии Атака' }],
     },
     {
       // действием смотришь и слушаешь через эхо до 10 минут (ты ослеплён и оглох), эхо может быть до 1000 футов

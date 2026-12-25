@@ -104,7 +104,7 @@ test('окно хитов: лечение для себя — только с р
   const left = /** @type {string[]} */ (await use('cure-wounds', 'Вылечили'));
   assert.ok(!left.includes('potion-of-healing-use'), 'зелий не осталось — плитки нет');
   assert.ok(!left.includes('cure-wounds') && !left.includes('healing-word'), `ячеек нет, а заклинания остались: ${left}`);
-  assert.ok(left.includes('preserve-life'), '«Сохранение жизни» тратит канал, не ячейку');
+  assert.ok(!left.includes('preserve-life'), '«Сохранение жизни» поднимает только до половины хитов, а их уже больше');
   // временные хиты: зелье героизма даёт 10
   await tab(page, 'Временные');
   assert.deepEqual(await rows(), ['potion-of-heroism-use']);

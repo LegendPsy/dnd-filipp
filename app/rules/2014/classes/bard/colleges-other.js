@@ -142,7 +142,7 @@ export const creation = {
       // ещё — ячейкой 3 круга и выше. Командовать — бонусным действием (и тем же, что Вдохновение барда).
       id: 'animating-performance', n: 'Оживляющее выступление', en: 'Animating Performance',
       acts: [{ id: 'animating-performance', n: 'Оживляющее выступление', cost: 'action', use: { n: 1, on: 'long' }, payAlt: [{ slot: 3 }], range: 30, tags: ['summon'],
-        summon: { creature: 'dancing-item', turn: 'after-me', order: 'bonus' }, eff: { id: 'animating-performance', dur: '1 h' },
+        summon: { creature: 'dancing-item', turn: 'after-me', order: 'bonus', mortal: true }, eff: { id: 'animating-performance', dur: '1 h' },
         note: 'немагический предмет до Большого, который никто не несёт, становится Танцующим предметом на 1 час; ходит сразу после вас, без приказа только уклоняется; приказ стоит бонусного действия, и то же бонусное действие может дать Вдохновение барда; новый предмет сменяет прежний' }],
     },
     {

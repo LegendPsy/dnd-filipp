@@ -11,7 +11,7 @@
 import { walkHero, castOf, maxSpellLvl, bookOf, alwaysPrepared, classAdds, onClassList } from '../format/hero.js';
 import { attunedCount } from './derive.js';
 import { endAct } from './life.js';
-import { summonEnd } from './summons.js';
+import { summonEnd, summonsGrown } from './summons.js';
 import { fitPicks } from './repick.js';
 
 /** @typedef {import('./ctx.js').Ctx} Ctx */
@@ -70,6 +70,7 @@ function fitActs(c, w) {
     for (const a of [...(st.act || [])]) if (a.src === 'act' && !acts.has(a.id)) endAct(c, a);
     if (st.form && lost(st.form.via)) { st.form = null; c.emit('form.out', { over: 0 }); }
     for (const s of [...(st.sum || [])]) if (lost(s.via)) summonEnd(c, { uid: s.uid });
+    if (st.sum) summonsGrown(c);
     for (const via of Object.keys(st.sumRoll || {})) if (lost(via)) delete st.sumRoll[via];
   }
   /** @type {Map<string, any>} */

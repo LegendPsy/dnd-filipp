@@ -107,8 +107,9 @@ export function castWords(ctx, a, r) {
  * @param {any} ctx @param {any} a действие вещи из листа @param {HTMLElement} out @param {(r: any) => void} done
  * @param {() => void} [use] зовётся прямо перед командой: окно со многими заклинаниями называет здесь свой узел шагов
  *   для окна применения (ctx.useFlow)
+ * @param {boolean} [me] открыто из окна «Хиты»: лечит самого героя
  */
-export function castFlow(ctx, a, out, done, use) {
+export function castFlow(ctx, a, out, done, use, me) {
   const rec = ctx.rules.spells.get(a.spell);
   const lvl = rec?.lvl ?? 0;
   /** ответ на вопрос заклинания уходит в opts.spell, число зарядов — в opts.n @param {any} cmd */
@@ -119,7 +120,7 @@ export function castFlow(ctx, a, out, done, use) {
   let swapOk = false; // смену концентрации уже подтвердили — второй раз не спрашивать
   /** @param {any} cmd */
   const send = (cmd) => {
-    if (!swapOk && concAsk(ctx, out, cmd, () => { swapOk = true; send(cmd); }, () => castFlow(ctx, a, out, done, use))) return;
+    if (!swapOk && concAsk(ctx, out, cmd, () => { swapOk = true; send(cmd); }, () => castFlow(ctx, a, out, done, use, me))) return;
     use?.();
     /** @type {any} */
     let last;
@@ -132,7 +133,7 @@ export function castFlow(ctx, a, out, done, use) {
     last = r;
     if (r.no) {
       if (r.no.need && r.no.need.field !== 'n') { askNeed(ctx, out, r.no, cmd, (c2) => send(fix(c2))); return; }
-      noLine(ctx, out, r.no, () => castFlow(ctx, a, out, done, use));
+      noLine(ctx, out, r.no, () => castFlow(ctx, a, out, done, use, me));
       return;
     }
     done(r);
@@ -143,7 +144,7 @@ export function castFlow(ctx, a, out, done, use) {
     const left = ctx.sheet.charges?.[a.item]?.left ?? 0;
     const wrap = el('div', 'ft-types');
     for (let n = p.min; n <= p.max; n++) {
-      const b = softBtn('', () => send({ t: 'use', act: a.id, opts: { n } }));
+      const b = softBtn('', () => send({ t: 'use', act: a.id, opts: { n, ...(me ? { spell: { self: true } } : {}) } }));
       b.append(chargesWord(n));
       const cp = costPips('charge', n);
       if (cp) b.append(cp);
@@ -154,7 +155,7 @@ export function castFlow(ctx, a, out, done, use) {
     out.append(wrap);
     return;
   }
-  const cmd = { t: 'use', act: a.id };
+  const cmd = { t: 'use', act: a.id, ...(me ? { opts: { spell: { self: true } } } : {}) };
   // в окне со многими заклинаниями слово мастера стояло бы у каждого: там бросок начинается в окне броска
   const o = { label: goLabel(ctx, a), spent: !spellReady(ctx, a), say: spellCost(ctx, a) };
   out.append(...(use ? [useBtn(() => send(cmd), { ...o, mark: spendMarkOf(ctx, a) })] : throwOrUse(ctx, () => blowCmd(ctx, a, cmd), () => send(cmd), { ...o, mark: () => spendMarkOf(ctx, a) })));

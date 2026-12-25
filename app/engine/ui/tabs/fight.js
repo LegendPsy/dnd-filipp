@@ -1982,7 +1982,7 @@ function deathPart(ctx, box) {
  * (закон «одна кнопка везде одинаковая», kit.js; раньше здесь были свои строки с золотыми кнопками «Ячейкой I»,
  * «I II III»). Карточка сама спросит круг ячейки. Под плиткой — условие ответа или почему сейчас нельзя.
  * @param {any} ctx @param {HTMLElement} box @param {any[]} list предложения ядра (offers, selfCare)
- * @param {{self?: boolean}} [o] self — для себя: карточка заклинания не спрашивает, на кого
+ * @param {{self?: boolean}} [o] self — для себя: карточка не спрашивает, на кого, и дело ложится на героя
  */
 export function offerTiles(ctx, box, list, o = {}) {
   const wrap = el('div', 'ft-new ft-can');
@@ -1995,7 +1995,7 @@ export function offerTiles(ctx, box, list, o = {}) {
     if (!t) continue;
     const cell = el('div', 'ft-can-c');
     cell.dataset.can = x.id;
-    cell.append(tile(ctx, t, () => (sp ? spellSheet(ctx, t, o.self ? { self: true } : {}) : actSheet(ctx, act))));
+    cell.append(tile(ctx, t, () => (sp ? spellSheet(ctx, t, o.self ? { self: true } : {}) : actSheet(ctx, act, undefined, undefined, o.self))));
     // на плитке свитка только его круг: какое заклинание в нём, говорит подпись
     if (x.item && x.n.startsWith('Свиток: ')) cell.append(el('span', 'ft-can-w', x.n));
     if (x.ask?.length) cell.append(el('span', 'ft-can-w', `Если ${x.ask.join('; ')}.`));
@@ -4066,7 +4066,9 @@ const CHANNEL_WAY = {
 /** Плитка способа под своим запасом: общий остаток сказан один раз выше, на плитке только свой счётчик. @param {any} ctx @param {any} a @param {string} pool */
 function wayPool(ctx, a, pool) {
   const own = a.res && a.res !== pool ? ctx.sheet.res?.[a.res] : null;
-  return { ...(CHANNEL_WAY[a.id] && !markOf(ctx, a.id) ? { gist: CHANNEL_WAY[a.id] } : {}), res: own ? { id: a.res, r: own } : null, spent: !ctx.sheet.res[pool].left || (!!own && !own.left) || !costOpen(ctx, a.cost) };
+  // сколько хитов делить, известно без броска (Сохранение жизни): число на плитке, его называют вслух
+  const gist = /^\d+$/.test(a.heal || '') ? `лечение ${a.heal}` : CHANNEL_WAY[a.id];
+  return { ...(gist && !markOf(ctx, a.id) ? { gist } : {}), res: own ? { id: a.res, r: own } : null, spent: !ctx.sheet.res[pool].left || (!!own && !own.left) || !costOpen(ctx, a.cost) };
 }
 
 /** Чем платят за дело, у которого две цены хода. @type {Record<string, string>} */
@@ -4077,9 +4079,10 @@ const WAY_WORDS = { action: 'Действием', bonus: 'Бонусным', rea
  * которая ничего не делает, — бред»): проверка навыка — кнопками навыков, атака — кнопками атак за цену умения,
  * спасбросок цели — строкой со Сл, кости — в лоток с итогом здесь же.
  * @param {any} ctx @param {any} a @param {string} [note] @param {any} [done] ответ ядра на прошлое нажатие
+ * @param {boolean} [me] открыто из окна «Хиты»: лечение и временные хиты достаются самому герою
  */
-export function actSheet(ctx, a, note, done) {
-  if (a.item && a.spell) { itemSpellSheet(ctx, a, note); return; }
+export function actSheet(ctx, a, note, done, me) {
+  if (a.item && a.spell) { itemSpellSheet(ctx, a, note, me); return; }
   // умение-атака (Психический клинок): шторка атаки — к20, «попал / мимо», урон с добавками
   const asRow = a.row && !done ? (ctx.sheet.attacks || []).find((/** @type {any} */ x) => x.kind === 'act' && x.act === a.id) : null;
   if (asRow) { atkSheet(ctx, asRow); return; }
@@ -4118,7 +4121,7 @@ export function actSheet(ctx, a, note, done) {
       if (g) {
         const ways = tray('act.ways', g.ways.map((x) => {
           // выбранный способ отмечен; другой открывается на том же месте (название окна то же, лишнего шага нет)
-          const b = tileEl({ ...tileOf(ctx, { kind: 'act', act: x }), ...wayPool(ctx, x, g.id) }, () => { if (x.id !== a.id) actSheet(ctx, x); });
+          const b = tileEl({ ...tileOf(ctx, { kind: 'act', act: x }), ...wayPool(ctx, x, g.id) }, () => { if (x.id !== a.id) actSheet(ctx, x, undefined, undefined, me); });
           setPicked(b, x.id === a.id);
           return b;
         }));
@@ -4133,7 +4136,7 @@ export function actSheet(ctx, a, note, done) {
       const ways = done ? [] : actWays(ctx.sheet, ctx.rules, a);
       if (ways.length > 1) {
         box.append(modeSwitch(ways.map((x) => ({ v: x.id, n: WAY_WORDS[x.cost] || COST_WORDS[x.cost] })), a.id,
-          (id) => actSheet(ctx, ways.find((x) => x.id === id)), { label: 'Чем', key: 'way' }));
+          (id) => actSheet(ctx, ways.find((x) => x.id === id), undefined, undefined, me), { label: 'Чем', key: 'way' }));
       }
       if (pw) pw.text(box); else if (t?.f) sayMarked(box, t.f); else if (t?.s) sayMarked(box, t.s); else if (a.note) say(box, a.note);
       if (t?.up && !pw) sayMarked(box, t.up);
@@ -4172,7 +4175,7 @@ export function actSheet(ctx, a, note, done) {
         } : undefined);
         if (r.no) {
           if (r.no.need) { askNeed(ctx, out, r.no, c, (c2) => send(c2, then)); return; }
-          noLine(ctx, out, r.no, () => actSheet(ctx, a));
+          noLine(ctx, out, r.no, () => actSheet(ctx, a, undefined, undefined, me));
           return;
         }
         ctx.redraw();
@@ -4216,7 +4219,8 @@ export function actSheet(ctx, a, note, done) {
       const spendSay = c ? (c.r.left ? `запас «${c.r.n || actN(a)}», ${leftOf(c.r.left, c.r.max)}, уйдёт ${c.n}` : `запас «${c.r.n || actN(a)}» потрачен`) : undefined;
       // метка: враг один на все метки, пока не сказали иначе («Отметить другого» в карточке стоящей метки)
       const foe = def.eff?.foe ? pickedFoe(ctx) : undefined;
-      const cmd = { t: 'use', act: a.id, ...(foe ? { opts: { foe: foe === OTHER ? 'new' : foe } } : {}) };
+      const opts = { ...(foe ? { foe: foe === OTHER ? 'new' : foe } : {}), ...(me ? { self: true } : {}) };
+      const cmd = { t: 'use', act: a.id, ...(Object.keys(opts).length ? { opts } : {}) };
       const { need } = askOf(ctx, cmd);
       const go = () => {
         // облик — своим окном: описание закрывается, на его месте список; прочих существ так же спросит askNeed
@@ -4489,8 +4493,8 @@ function contestAsk(ctx, out, a, total, plus = '') {
   out.append(row);
 }
 
-/** Шторка заклинания из вещи: из какой вещи, цена, Сл, текст заклинания, кнопки наложения. @param {any} ctx @param {any} a @param {string} [note] */
-function itemSpellSheet(ctx, a, note) {
+/** Шторка заклинания из вещи: из какой вещи, цена, Сл, текст заклинания, кнопки наложения. @param {any} ctx @param {any} a @param {string} [note] @param {boolean} [me] */
+function itemSpellSheet(ctx, a, note, me) {
   const rec = ctx.rules.spells.get(a.spell);
   const f = spellFacts(rec, ctx.sheet.attacks?.find((/** @type {any} */ a) => a.with === rec.id)?.far, ctx.sheet);
   ctx.drawer.push({
@@ -4523,8 +4527,8 @@ function itemSpellSheet(ctx, a, note) {
           useMark(flow, false);
           return;
         }
-        itemSpellSheet(ctx, a, castWords(ctx, a, r));
-      });
+        itemSpellSheet(ctx, a, castWords(ctx, a, r), me);
+      }, undefined, me);
     },
   });
 }
