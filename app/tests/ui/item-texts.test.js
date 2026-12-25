@@ -8,7 +8,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady, OUT_DIR } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady, OUT_DIR, closedItself } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 import { itemText } from '../../texts/ru/items/index.js';
 
@@ -37,7 +37,7 @@ async function put(page, q, id) {
   await page.waitForSelector(`.bg-text[data-text="${id}"]`);
   const body = await page.textContent('.drawer-body') || '';
   await page.click('.drawer .go.go-soft >> text=Положить в сумку');
-  await page.click('.drawer-close');
+  await closedItself(page);
   await page.waitForSelector('.drawer-layer[hidden]', { state: 'attached' });
   return body;
 }
@@ -89,7 +89,7 @@ test('тексты вещей: находка без текста до изуч�
   await page.click('.b2-add');
   await page.fill('.bg-find', 'Странные очки');
   await page.click('.bg-own .ft-card:has-text("Неизученная")');
-  await page.click('.drawer-close');
+  await closedItself(page);
   await page.locator('.b2-it', { hasText: 'Странные очки' }).first().click();
   await page.waitForSelector('.bg-study');
   assert.equal(await page.$('.bg-text'), null, 'у не изученной вещи текста нет');

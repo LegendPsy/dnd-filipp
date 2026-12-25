@@ -92,7 +92,7 @@ function thingSheet(ctx, id, again) {
     const who = (/** @type {string} */ uid) => Object.keys(m).find((x) => m[x] === uid);
     const nm = (/** @type {string} */ uid) => nameOf(ctx, all.find((x) => x.uid === uid));
     let at = was;
-    const f = foot(''), b = useBtn(() => go(ctx, out, { t: 'rune.set', id, uid: at }, { stay: () => { ctx.drawer.back(); ctx.drawer.back(); again(); } }));
+    const f = foot(''), b = useBtn(() => go(ctx, out, { t: 'rune.set', id, uid: at }, { why: 'руны вырезают подряд, на нескольких вещах', stay: () => { ctx.drawer.back(); ctx.drawer.back(); again(); } }));
     // руна, о которой речь, крупно сверху
     const face = el('div', 'ow-rune-top'), w = el('div');
     w.append(el('b', '', RUNES[id].n), el('small', '', was ? `Сейчас на вещи: ${low(nm(was))}` : 'Ещё не вырезана'));

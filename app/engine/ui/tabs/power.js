@@ -3,6 +3,7 @@
 //  — поле «Стихии»: выученные приёмы монаха, четыре места;
 //  — карточка силы: коротко, что делает, сколько костей или ци останется, одна кнопка.
 // Состав мест решает ядро (core/places.js), цену и слова — ui/power.js, списывает кость или ци команда use.
+import { LEAVE } from '../leave.js';
 import { el, useBtn, sayMarked } from './parts.js';
 import { stepBtn, softBtn, moreBtn, stripBar } from '../kit.js';
 import { stepRow } from '../fields.js';
@@ -65,7 +66,7 @@ export function psiSheet(ctx, id, again) {
   // «Телекинез» мастера телекинеза — заклинание, но платят за него той же костью
   const spells = (ctx.sheet.spells || []).filter((/** @type {any} */ s) => psiOf(ctx, s)?.pool === id && s.from !== undefined && s.res);
   ctx.drawer[again ? 'show' : 'push']({
-    title: psiName(ctx, id), sub: 'кости и все ваши силы',
+    title: psiName(ctx, id), stay: { 'die.back': LEAVE }, sub: 'кости и все ваши силы',
     body: (/** @type {HTMLElement} */ box) => {
       const top = actsOf(box), out = el('p', 'drawer-foot');
       // вернули кость умением: окно закрывается само, как после любого применения, новая кость видна на полосе «Боя»

@@ -30,7 +30,6 @@ import { sumPick } from './summon2.js';
 import { SENSES, SENSE_TEXT } from './character.js';
 import { numTile, addFact, factBox } from '../nums.js';
 import { linkBtn } from '../buttons.js';
-import { isEcho } from './echo.js';
 import { drakeN, drakeOpen, isDrake } from './drake.js';
 
 /** Когда ходит призванный. @type {Record<string,string>} */
@@ -141,8 +140,8 @@ export function sumPlay(ctx, out, cmd, done, again) {
       if (r.no.need) { askNeed(ctx, out, r.no, c, send); return; }
       /** @type {Record<string, [string, () => void]>} */
       const HERE = {
-        'summon.order': ['Отдать приказ', () => sumPlay(ctx, out, { t: 'summon.order', uid: cmd.uid }, () => again(), again)],
-        'summon.turn': ['Его ход', () => sumPlay(ctx, out, { t: 'summon.turn', uid: cmd.uid }, () => again(), again)],
+        'summon.order': ['Отдать приказ', () => ctx.stay('приказ отдан, а само дело ещё впереди', () => sumPlay(ctx, out, { t: 'summon.order', uid: cmd.uid }, () => again(), again))],
+        'summon.turn': ['Его ход', () => ctx.stay('его ход начат, а само дело ещё впереди', () => sumPlay(ctx, out, { t: 'summon.turn', uid: cmd.uid }, () => again(), again))],
         'summon.cond': ['Открыть «Состояния»', () => sumSheet(ctx, cmd.uid, { mode: 'cond' })],
         'summon.attack': ['Открыть атаки', () => sumSheet(ctx, cmd.uid, { mode: 'act' })],
       };
@@ -638,7 +637,7 @@ export function callSheet(ctx, x) {
   if (x.act?.id === CANNON) gunSheet(ctx); else if (x.kind === 'spell') callSpellSheet(ctx, x); else callActSheet(ctx, x.act);
 }
 
-/** После призыва: открыть первого пришедшего. @param {any} ctx @param {any} r @param {string} name */
+/** После призыва: показать на вкладке первого пришедшего. @param {any} ctx @param {any} r @param {string} name */
 function afterCall(ctx, r, name) {
   if (r.out?.renewed) {
     const left = r.out.renewLeft?.length || 0;
@@ -647,10 +646,8 @@ function afterCall(ctx, r, name) {
     if (uid0) { sumSheet(ctx, uid0, { note }); return; }
   }
   const uid = r.out?.uids?.[0];
-  const n = r.out?.uids?.length || 0;
-  if (uid && (ctx.sheet.sum || []).some((/** @type {any} */ y) => y.uid === uid && isEcho(y))) { sumPick(ctx, uid, ''); ctx.go('summon'); return; }
-  if (uid) sumSheet(ctx, uid, { note: `${name}: ${n > 1 ? `пришли ${n}, у каждого свои хиты` : 'пришёл'}.` });
-  else ctx.drawer.hide();
+  // окна ушли, пришедший стоит на вкладке со своим листом
+  if (uid) { sumPick(ctx, uid, ''); ctx.go('summon'); } else ctx.drawer.hide();
 }
 
 /** Шторка заклинания призыва: текст, ячейки, выбор существа — вопросом ядра. */

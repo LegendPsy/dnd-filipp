@@ -17,7 +17,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady, openTab } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady, openTab, closedItself } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 import { FIXTURE } from '../../stand/sheet/fixture.js';
 
@@ -517,8 +517,7 @@ test('вещи: зелье и палочка с зарядами в том же 
     await page.click(`.bg-pick-r[data-id="${id}"]`);
     await page.click('.drawer .go.go-soft');
     await page.waitForFunction(() => /в сумке/.test(document.querySelector('.bg-out')?.textContent || ''));
-    await page.locator('.drawer-close').last().click();
-    await page.waitForSelector('.drawer-layer', { state: 'hidden' });
+    await closedItself(page);
   };
   const potions = () => page.evaluate(() => (/** @type {any} */ (window).APP_SHEET.journal.hero.bag.items || []).filter((/** @type {any} */ x) => x.id === 'potion-of-healing').reduce((/** @type {number} */ s, /** @type {any} */ x) => s + (x.n || 1), 0));
   const gone = () => page.waitForFunction(() => /** @type {HTMLElement} */ (document.querySelector('.r2-layer')).hidden, null, { timeout: 15000 });
@@ -564,11 +563,12 @@ test('вещи: зелье и палочка с зарядами в том же 
   const uid = await page.$eval('.gr-pick-r >> text=огненных шаров', (e) => /** @type {HTMLElement} */ (e.closest('.gr-pick-r')).dataset.uid);
   await page.click(`.gr-pick-r[data-uid="${uid}"]`);
   await page.click('.pk-go');
-  await page.waitForSelector(`.gr-held[data-uid="${uid}"]`);
-  await page.click('.gr-held .go >> text=Настроиться');
-  await page.waitForFunction(() => !/Настроиться/.test(document.querySelector('.gr-held .gr-acts')?.textContent || 'Настроиться'));
-  // версия 2.0: заряды и заклинания вещи — в её карточке, по нажатию на плитку в окне места
-  await page.click('.gr-held .b2-it');
+  // взял — окно ушло; настройка и заряды в карточке самой вещи
+  await closedItself(page);
+  await page.click('.b2-it[data-hand="main"]');
+  await page.locator('.drawer').getByRole('button', { name: 'Настроиться' }).click();
+  await closedItself(page);
+  await page.click('.b2-it[data-hand="main"]');
   await page.waitForSelector('.ch-spell');
   n = await lands(page);
   await page.click('.ch-spell .go >> text=3 заряда · V круг');

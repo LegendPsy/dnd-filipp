@@ -2,7 +2,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady, closedItself } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
@@ -17,7 +17,7 @@ const addItem = async (page, q, id) => {
   await page.click(`.bg-pick-r[data-id="${id}"]`);
   await page.click('.drawer .go.go-soft');
   await page.waitForFunction(() => /в сумке/.test(document.querySelector('.bg-out')?.textContent || ''));
-  await page.click('.drawer-close');
+  await closedItself(page);
   await page.waitForSelector('.drawer-layer[hidden]', { state: 'attached' });
 };
 

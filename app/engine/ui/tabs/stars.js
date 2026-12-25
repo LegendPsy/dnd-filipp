@@ -72,7 +72,7 @@ function omenPart(ctx, box, out, again) {
   const om = omenOf(ctx), r = ctx.sheet.res?.[OMEN];
   box.append(head('Знамение на сегодня'));
   if (omenOpen(ctx)) {
-    const set = (/** @type {string} */ opt) => { go(ctx, out, { t: 'mode.set', mode: OMEN, opt }, { again, stay: () => { ctx.drawer.back(); again(); } }); };
+    const set = (/** @type {string} */ opt) => { go(ctx, out, { t: 'mode.set', mode: OMEN, opt }, { again }); };
     box.append(note('После долгого отдыха бросьте любой кубик и отметьте, что выпало.'), pickGrid([
       { v: 'weal', n: 'Чётное', s: 'Благо: прибавлять к6' }, { v: 'woe', n: 'Нечётное', s: 'Горе: вычитать к6' }], om, set, { cols: 2, label: 'Что выпало' }));
     return;

@@ -11,7 +11,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady, closedItself, still } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 import { scanTouch, SCAN } from '../helpers/touch.js';
 
@@ -122,9 +122,15 @@ test('строки под «Ещё» делают своё: положить в�
   await openItem(page, 'Зелье лечения');
   await fold(page, 'more');
   await page.locator('.bg-box', { hasText: 'Положить в «Сумка хранения»' }).tap();
-  await page.locator('.bg-box', { hasText: 'Достать из «Сумка хранения»' }).waitFor();
-  assert.equal((await itemInfo(page)).open, true, 'строки остались раскрытыми: видно, где вещь теперь');
+  await closedItself(page);
+  await still(page);
+  await openItem(page, 'Зелье лечения');
+  await fold(page, 'more');
   await page.locator('.bg-box', { hasText: 'Достать из «Сумка хранения»' }).tap();
+  await closedItself(page);
+  await still(page);
+  await openItem(page, 'Зелье лечения');
+  await fold(page, 'more');
   await page.locator('.bg-box', { hasText: 'Положить в «Сумка хранения»' }).waitFor();
   // выбросить: вопрос; «Оставить» ничего не меняет
   await page.locator('.bg-drop').tap();

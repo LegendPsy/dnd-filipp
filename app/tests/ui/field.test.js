@@ -8,7 +8,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady, OUT_DIR } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady, OUT_DIR, closedItself } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
@@ -74,8 +74,7 @@ test('поле боя: только в бою, на месте «Общения�
   await page.click('.fd-medal[data-foe="f1"]');
   await page.fill('.drawer .fld-num', '3');
   await page.click('.drawer .go:has-text("Ранили")');
-  await page.waitForSelector('.drawer .ft-note:has-text("Минус 3")');
-  await page.click('.drawer-close');
+  await closedItself(page);
   await page.waitForSelector('.drawer-layer', { state: 'hidden' });
   assert.equal((await page.textContent('.fd-medal[data-foe="f1"] .fd-hp-t'))?.trim(), '4 / 7');
   // союзник с 30 хитами

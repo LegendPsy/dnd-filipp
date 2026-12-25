@@ -102,11 +102,12 @@ export function echoHit(ctx, x) {
       const back = actOf(ctx, BACK), left = ctx.sheet.res?.[BACK]?.left || 0, out = el('p', 'ft-note');
       if (back) p(box, left ? `Потом можно «Поглотить потенциал»: осталось ${left}.` : '«Поглотить потенциал» вернётся после долгого отдыха.', 'drawer-foot');
       actsOf(box).append(useBtn(() => {
-        const r = ctx.play({ t: 'summon.hurt', uid: x.s.uid, n: 1 });
+        // временные хиты уже есть: по правилу потенциал не поглотить
+        const why = back && left && !ctx.sheet.hp.temp ? 'дальше предложат «Поглотить потенциал»' : '';
+        const r = ctx.stay(why, () => ctx.play({ t: 'summon.hurt', uid: x.s.uid, n: 1 }));
         if (r.no) { noLine(ctx, out, r.no, () => echoHit(ctx, x)); return; }
         sumPick(ctx, '', '');
-        // временные хиты уже есть: по правилу потенциал не поглотить
-        if (back && left && !ctx.sheet.hp.temp) actSheet(ctx, actOf(ctx, BACK), 'Эхо уничтожено. Его сила может перейти к вам.');
+        if (why) actSheet(ctx, actOf(ctx, BACK), 'Эхо уничтожено. Его сила может перейти к вам.');
       }, { label: 'Эхо уничтожено' }), out);
     },
   });

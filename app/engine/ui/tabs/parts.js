@@ -332,7 +332,7 @@ export function setMode(ctx, v) {
   const auto = armed.reduce((s, a) => (a.adv && !s ? a.adv : s), 0);
   if (auto > 0 && v < 1) {
     let did = false;
-    for (const a of armed.filter((x) => x.own && x.adv > 0)) did = !ctx.play({ t: 'act.end', id: a.id }).no || did;
+    for (const a of armed.filter((x) => x.own && x.adv > 0)) did = !ctx.stay('сменили режим, бросок впереди', () => ctx.play({ t: 'act.end', id: a.id })).no || did;
     if (did) ctx.redraw();
   }
   ctx.setAdv(v);
@@ -388,7 +388,7 @@ export function modeRow(ctx, redo, o = {}) {
     line.dataset.act = a.id;
     line.append(descLink(ctx, a.n, a.ref), el('span', '', a.what));
     if (a.own) {
-      line.append(linkBtn('Отменить', () => { if (!ctx.play({ t: 'act.end', id: a.id }).no) ctx.redraw(); redo(); }, 'mode-x'));
+      line.append(linkBtn('Отменить', () => { if (!ctx.stay('сняли кость с броска, а бросок впереди', () => ctx.play({ t: 'act.end', id: a.id })).no) ctx.redraw(); redo(); }, 'mode-x'));
     }
     wrap.append(line);
   }

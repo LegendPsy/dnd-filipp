@@ -6,7 +6,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady, tapInMagic, OUT_DIR, openTab } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady, tapInMagic, OUT_DIR, openTab, closedItself } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
@@ -21,12 +21,6 @@ after(async () => {
   await server?.close();
 });
 
-/** @param {import('playwright').Page} page */
-const closeDrawer = async (page) => {
-  await page.click('.drawer-close');
-  await page.waitForSelector('.drawer-layer[hidden]', { state: 'attached' });
-};
-
 for (const phone of [PHONES[0], PHONES[1]]) {
   test(`заряды палочки: ${phone.name} — карточка вещи, Огненный шар за 3 заряда, карточка на «Бое»`, async () => {
     const ctx = await browser.newContext(phone.options);
@@ -40,8 +34,7 @@ for (const phone of [PHONES[0], PHONES[1]]) {
     await page.fill('.bg-find', 'волшебная палочка огненных шаров');
     await page.click('.bg-pick-r[data-id="wand-of-fireballs"]');
     await page.click('.drawer .go.go-soft');
-    await page.waitForFunction(() => /в сумке/.test(document.querySelector('.bg-out')?.textContent || ''));
-    await closeDrawer(page);
+    await closedItself(page);
     // взять в основную руку; заряды и заклинания — в карточке вещи, пока не настроен — сказано, что сделать
     await openTab(page, 'gear');
     await page.click('.g2-free[data-hand="main"]');
@@ -49,13 +42,15 @@ for (const phone of [PHONES[0], PHONES[1]]) {
     const uid = await page.$eval('.gr-pick-r >> text=огненных шаров', (e) => /** @type {HTMLElement} */ (e.closest('.gr-pick-r')).dataset.uid);
     await page.click(`.gr-pick-r[data-uid="${uid}"]`);
     await page.click('.pk-go');
-    await page.waitForSelector(`.gr-held[data-uid="${uid}"]`);
-    await closeDrawer(page);
+    await closedItself(page);
     await openTab(page, 'bag');
     await page.click(`.b2-it[data-uid="${uid}"]`);
     await page.waitForSelector('.drawer-layer.is-open');
     assert.match(await page.textContent('.ch-box') || '', /когда вы настроены на неё/);
     await page.locator('.drawer').getByRole('button', { name: 'Настроиться' }).click();
+    // настроились, окно ушло; заряды тратят, открыв вещь снова
+    await closedItself(page);
+    await page.click(`.b2-it[data-uid="${uid}"]`);
     await page.waitForSelector('.ch-spell');
     const box = await page.textContent('.ch-box') || '';
     assert.match(box, /Возвращаются на рассвете: 1к6 \+ 1/);
@@ -73,7 +68,8 @@ for (const phone of [PHONES[0], PHONES[1]]) {
     await page.waitForFunction(() => /Заряды: 3 из 7/.test(document.querySelector('.ch-box')?.textContent || ''));
     await page.click('.ch-box .go >> text=Вернуть заряд');
     await page.waitForFunction(() => /Заряды: 4 из 7/.test(document.querySelector('.ch-box')?.textContent || ''));
-    await closeDrawer(page);
+    await page.click('.drawer-close');
+    await page.waitForSelector('.drawer-layer[hidden]', { state: 'attached' });
     // «Бой»: карточка заклинания палочки
     await page.click('.tab[data-tab="fight"]');
     await page.waitForSelector('.ft-fields[data-fit="1"]', { state: 'attached' });

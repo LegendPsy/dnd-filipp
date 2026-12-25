@@ -371,8 +371,7 @@ export function placeSheet(ctx, card) {
         const run = (cmd) => {
           const r = ctx.play(cmd);
           if (r.no) { out.textContent = r.no.n; out.scrollIntoView({ block: 'nearest' }); return false; }
-          ctx.redraw();
-          show();
+          ctx.redraw(); // место занято или свободно: окно уйдёт само (leave.js), вещь видна на своём месте
           return true;
         };
         // вещь пропала на последнем заряде: записка остаётся на месте, где она была
@@ -493,7 +492,7 @@ export function battleList(ctx) {
 /** Окно «К бою»: оружие и вещи из сумки, отметка — показывать на «Бое». @param {any} ctx */
 export function readySheet(ctx) {
   const show = () => ctx.drawer.show({
-    title: 'К бою', sub: `отмечено ${battleList(ctx).filter((x) => x.on).length}`,
+    title: 'К бою', stay: 'вещи отмечают подряд', sub: `отмечено ${battleList(ctx).filter((x) => x.on).length}`,
     body: (/** @type {HTMLElement} */ box) => {
       const list = battleList(ctx);
       const out = el('p', 'drawer-foot gr-out');

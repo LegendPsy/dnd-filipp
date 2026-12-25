@@ -5,7 +5,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady, OUT_DIR } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady, closedItself, still, OUT_DIR } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 import { throwDice, rollGone } from '../helpers/roll.js';
 
@@ -114,6 +114,10 @@ test('спасбросок от смерти: смысл под числом, б
   await page.locator('.vit-hp').click();
   await page.fill('.drawer .fld-num', hp);
   await page.locator('.drawer .go', { hasText: 'Записать урон' }).click();
+  // урон записан, окно ушло само; спасбросок бросают в свой ход, он ждёт в том же сердце
+  await closedItself(page);
+  await still(page);
+  await page.locator('.vit-hp').click();
   await page.locator('.drawer .go', { hasText: 'Спасбросок от смерти' }).click();
   await page.locator('.r2-layer.is-open').waitFor();
   assert.equal(await page.locator('.r2-zone .tb-ask').count(), 0, 'вопросов «против…» у спасброска от смерти нет');
@@ -125,7 +129,8 @@ test('спасбросок от смерти: смысл под числом, б
   assert.ok(await page.locator('.r2-layer.is-open').count(), 'ждёт нажатия');
   await page.locator('.r2-done').click();
   await rollGone(page);
-  await page.locator('.drawer .ft-note', { hasText: 'успех, 1 из 3' }).waitFor({ timeout: 5000 });
+  await closedItself(page);
+  assert.equal(await page.evaluate(() => /** @type {any} */ (globalThis).APP_SHEET.journal.hero.state.death?.ok), 1);
   assert.deepEqual(errors, []);
   await ctx.close();
 });

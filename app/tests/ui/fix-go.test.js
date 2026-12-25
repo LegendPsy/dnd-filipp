@@ -4,7 +4,8 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady, OUT_DIR } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady, OUT_DIR, closedItself } from '../helpers/browser.js';
+import { openRight } from '../helpers/magic.js';
 import { PHONES } from '../helpers/phones.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
@@ -34,8 +35,9 @@ for (const ph of [PHONES[1], PHONES[3]]) {
     await page.waitForTimeout(400);
     const use = page.locator('.drawer button', { hasText: 'Использовать' }).last();
     await use.click();
-    // применили — карточка закрылась сама; открыли ещё раз — поток уже потрачен
-    await page.locator('.drawer-layer').waitFor({ state: 'hidden' });
+    // применили — карточка и шторка закрылись сами; открыли ещё раз — поток уже потрачен
+    await closedItself(page);
+    await openRight(page);
     await page.locator('.mg2').getByText('Поток хаоса').first().click();
     await page.locator('.drawer-layer.is-open').waitFor();
     await page.waitForTimeout(400);

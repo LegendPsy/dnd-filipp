@@ -3,6 +3,7 @@
 // Надеть и взять в руки — на вкладке «Экипировка» (tabs/gear.js).
 // Вещи берутся из правил (rules/2014/items); своя вещь — по названию.
 
+import { LEAVE } from '../leave.js';
 import { resPipsEl, leftOf } from '../res.js';
 import { scrollToBook } from '../book.js';
 import { bookOnItem } from './spell-book.js';
@@ -157,7 +158,7 @@ export function holdPinItem(b, ctx, uid, draw) {
 /** Шторка «Под рукой»: вещи сумки кнопками по полкам; нажатие закрепляет, повторное убирает. */
 export function handSheet(ctx) {
   ctx.drawer.show({
-    title: 'Под рукой',
+    title: 'Под рукой', stay: 'вещи закрепляют подряд',
     sub: `закреплено ${(ctx.hero.prefs?.pins || []).length} из 6`,
     body: (/** @type {HTMLElement} */ box) => {
       /** @type {Array<{k: string, id: string}>} */
@@ -375,7 +376,7 @@ export function compSheet(ctx) {
 /** Компонента нет: те же слова, что в вопросе при накладывании (asks.js), дело одно. @param {any} ctx @param {any} rec @param {() => void} done */
 function missSheet(ctx, rec, done) {
   ctx.drawer.push({
-    title: rec.n, sub: compWords(rec),
+    title: rec.n, sub: compWords(rec), stay: { 'item.add': 'компоненты собирают подряд, по списку' },
     body: (/** @type {HTMLElement} */ box) => {
       const plan = compPlan(ctx, rec);
       say(box, rec.mat.eat ? 'Заклинание его расходует: после наложения нужен новый.' : 'Заклинание его не тратит: он остаётся у вас.');
@@ -1217,7 +1218,7 @@ function priceSheet(ctx, uid, said) {
   const n = it.n ?? 1, each = n > 1 ? ' за штуку' : '';
   const show = (/** @type {string} */ t) => priceSheet(ctx, uid, t);
   ctx.drawer.show({
-    title: 'Цена и продажа', sub: nameOf(ctx, it) + (n > 1 ? ` · ${num(n)} шт.` : ''),
+    title: 'Цена и продажа', stay: { 'item.n': LEAVE, 'money.add': LEAVE }, sub: nameOf(ctx, it) + (n > 1 ? ` · ${num(n)} шт.` : ''),
     body: (/** @type {HTMLElement} */ box) => {
       const out = el('p', 'drawer-foot bg-out', said || '');
       if (sp.why === 'ask') say(box, 'Сколько за неё дадут, скажет мастер или торговец. Впишите цену за штуку в золотых.');

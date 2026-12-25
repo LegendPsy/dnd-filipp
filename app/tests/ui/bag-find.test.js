@@ -12,7 +12,7 @@ import { makeRules } from '../../engine/format/check.js';
 import { rules2014 } from '../../rules/2014/index.js';
 import { findExact, normFind } from '../../engine/ui/tabs/bag.js';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady, OUT_DIR } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady, OUT_DIR, closedItself } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 
 const rules = makeRules(rules2014());
@@ -114,7 +114,7 @@ for (const phone of PHONES) {
     await page.click('.bg-own .ft-card:has-text("Неизученная")');
     assert.match(await page.textContent('.bg-own .drawer-foot') || '', /«Кольцо защит» в сумке: не изучено/);
     assert.equal(await page.inputValue('.bg-find'), '');
-    await page.click('.drawer-close');
+    await closedItself(page);
     await page.waitForSelector('.drawer-layer[hidden]', { state: 'attached' });
 
     // чем оказалась находка — тот же закон

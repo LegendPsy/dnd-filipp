@@ -5,6 +5,7 @@
 //    героя); по книге — преимущество на следующий бросок к20 (атака, проверка, спасбросок). То же предлагает и окно броска.
 // Экран ничего не считает: переброс и трата — ядро (reroll {via: 'insp'}, insp.set, флаг insp у броска).
 
+import { LEAVE } from './leave.js';
 import { SKILLS, ABILITY_NAMES } from '../format/dict.js';
 import { settle } from './picks.js';
 import { btn, el, say, useBtn } from './tabs/parts.js';
@@ -99,7 +100,7 @@ export function inspSheet(ctx) {
 function pickRoll(ctx) {
   const log = [...(ctx.hero.log || [])].reverse().filter((e) => e.dice?.length && e.kind !== 'hd' && e.kind !== 'lvhp').slice(0, 6);
   ctx.drawer.push({
-    title: 'Какой бросок', sub: 'переброс за вдохновение',
+    title: 'Какой бросок', stay: { reroll: LEAVE }, sub: 'переброс за вдохновение',
     body: (/** @type {HTMLElement} */ box) => {
       if (!log.length) { say(box, 'Бросков пока не было: бросьте, потом возвращайтесь сюда.'); return; }
       const list = rowList();
@@ -118,7 +119,7 @@ function pickDie(ctx, e) {
   const live = e.dice.map((/** @type {any} */ d, /** @type {number} */ i) => ({ d, i })).filter((/** @type {any} */ x) => !x.d.off);
   if (e.nat !== undefined || live.length === 1) return doReroll(ctx, e, e.nat !== undefined ? undefined : live[0].i);
   ctx.drawer.push({
-    title: 'Какой кубик', sub: rollName(ctx, e),
+    title: 'Какой кубик', stay: { reroll: LEAVE }, sub: rollName(ctx, e),
     body: (/** @type {HTMLElement} */ box) => {
       const list = el('div', 'pk-tray');
       for (const { d, i } of live) list.append(wayTile(`к${d.d}: ${d.v}`, 'перебросить этот', () => doReroll(ctx, e, i)));

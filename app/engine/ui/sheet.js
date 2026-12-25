@@ -38,6 +38,7 @@ import { mountTabOrder } from './tab-order.js';
 import { turnOver } from './turn-over.js';
 import { bodyThings } from './form.js';
 import { mountBar2, flipBody, flipRev } from './tabbar2.js';
+import { leaveAfter, LEAVE } from './leave.js';
 import { mountLive } from './live/live.js';
 import { EFFECTS } from './live/index.js';
 
@@ -66,6 +67,8 @@ import { EFFECTS } from './live/index.js';
  *   он открыт (Везунчик, переброс…; список или вид броска); false — лоток закрыт или в нём не этот бросок
  *   (кнопки вместо «Закрыть», Алексей 2026-12-18: «Попал / Мимо» прямо в лотке); зовут сразу после play
  * @property {ReturnType<typeof createDrawer>} drawer
+ * @property {<T>(why: string, fn: () => T) => T} stay  сыграть шаг, после которого окно остаётся: дело ещё не кончено (leave.js)
+ * @property {() => void} leave  дело сделано без команды ядра (выбрали цель): окна уходят, как после любого дела
  * @property {() => void} redraw
  * @property {(tab: string) => void} go       открыть другую вкладку (подсказка «что сделать» ведёт туда)
  * @property {() => void} [openMagic]     открыть правую шторку «Умения и магия» (кнопка «Открыть заклинания» у отказа)
@@ -177,7 +180,7 @@ export function mountSheet(root, opts) {
     // окно закрыто после броска: бросок окончательный, кубики до «Назад» больше не нужны
     done: () => {
       memo = null;
-      if (usedCard && !cardWaits()) drawer.hide();
+      if (usedCard && !cardWaits()) leaveAll();
       usedCard = false;
     },
     boost: {
@@ -261,28 +264,41 @@ export function mountSheet(root, opts) {
   };
   /** Команды, с которых начинается применение. */
   const USE_CMDS = new Set(['cast', 'use', 'attack', 'summon.attack', 'summon.use', 'surge', 'surge.pick']);
-  // ПРИМЕНИЛИ — КАРТОЧКА ЗАКРЫЛАСЬ (Алексей 2026-12-23: «какие-то закрываются сразу после использования, какие-то ещё
-  // остаются… я хочу, чтобы все после использования закрывались»). Правило одно на все окна и живёт здесь, а не в
-  // каждом окне: из открытой карточки применили что угодно (USE_CMDS) и сделать в ней больше нечего — она уходит.
-  // Остаётся, пока дело не кончено: летят кубики (тогда закроет окно броска), идут шаги (data-pend), задан вопрос
-  // (.app-notice), предложено продолжение (data-more: оплаченные атаки, волна магии). Отказ карточку не закрывает.
-  // Проверка: tests/ui/use-close.test.js.
-  /** Из открытой карточки что-то применили, и она ещё открыта. */
+  // СДЕЛАЛ ДЕЛО, И ОКНО УШЛО САМО (Алексей 2026-12-23: «я хочу, чтобы все после использования закрывались»; 2026-12-25:
+  // «нужно было нажимать на крестик… это очень замедляет процесс»). Уходить ли окну, решает одно правило (leave.js);
+  // здесь оно исполняется. Остаётся окно и пока дело не кончено: летят кубики (тогда закроет окно броска), идут шаги
+  // (data-pend), задан вопрос (.app-notice), есть что ответить (data-more), дело само открыло следующее окно, ядро отказало.
+  // Проверки: tests/ui/leave.test.js, tests/ui/use-close.test.js.
+  /** В открытом окне сделано дело с кубиками: закроется вместе с окном броска. */
   let usedCard = false;
   /** Счёт команд с кубиками: применение и бросок следом могут прийти одним нажатием. */
   let diceN = 0;
+  /** Счёт отказов: из нескольких команд подряд последняя не прошла — окно остаётся со словами отказа. */
+  let noN = 0;
+  /** Почему шаг, который играют сейчас, не последний (ctx.stay). */
+  let holdWhy = '';
   /** Карточка ждёт игрока: вопрос, продолжение или незаконченные шаги. @param {Element|null} [flow] узел шагов, из которого применили */
   const cardWaits = (flow) => {
     const card = app.querySelector('.drawer-layer .drawer.is-in');
-    return !!app.querySelector('.app-notice:not(.is-off)') || !!card?.querySelector('[data-more]') || (!!flow && !!card?.contains(flow) && flow.hasAttribute('data-pend'));
+    return !!app.querySelector('.app-notice:not(.is-off)') || !!drawer.sec?.querySelector('[data-more]') || (!!flow && !!card?.contains(flow) && flow.hasAttribute('data-pend'));
   };
-  /** Применили без кубиков: когда окно дорисовало свой итог, закрыть его, если ждать нечего. */
+  /**
+   * Уходит всё, через что пришли к делу: окна стопкой и правая шторка под ними. Левая остаётся: в ней броски, и
+   * усиление, включённое из неё, ждёт своего броска там же.
+   */
+  const leaveAll = () => {
+    drawer.hide();
+    magic.close();
+  };
+  /** Дело без кубиков: когда окно дорисовало свой итог, закрыть его, если ждать нечего. */
   const closeUsed = () => {
     const flow = app.querySelector('.drawer-layer .drawer.is-in [data-use-flow]');
-    const n = diceN;
+    const n = diceN, no = noN, was = new Set(drawer.pages);
     queueMicrotask(() => {
-      if (n !== diceN || !drawer.open || roll2?.isOpen || cardWaits(flow)) return;
-      drawer.hide();
+      if (n !== diceN || no !== noN || roll2?.isOpen || cardWaits(flow)) return;
+      const [now] = drawer.pages.slice(-1);
+      if (now && !was.has(now) && !now.spec?.end) return; // дело само открыло следующее окно
+      leaveAll();
     });
   };
   /** Узел шагов, из которого сейчас играют: тот, что уже в окне, иначе шаги открытой карточки. */
@@ -299,7 +315,11 @@ export function mountSheet(root, opts) {
   // бросок отменён): применение ушло вместе с ней — окно уходит без вопросов
   drawer.watch((what) => {
     roll2?.endUse();
-    if (what === 'hide') { useRun = null; usedCard = false; }
+    if (what !== 'hide') return;
+    useRun = null;
+    // бросок сделан, и окно закрыла сама карточка: шторка, из которой пришли, уходит с ней
+    if (usedCard) magic.close();
+    usedCard = false;
   });
 
   /** @type {Record<string, HTMLButtonElement>} */
@@ -464,7 +484,7 @@ export function mountSheet(root, opts) {
       const stepsBefore = steps;
       const same = !!memo && !noMemo;
       const flowEl = useFlowNow();
-      const fromCard = (USE_CMDS.has(cmd.t) || cmd.t === 'summon.add') && drawer.open && !roll2?.isOpen;
+      const card = drawer.open && !roll2?.isOpen ? drawer.spec : null;
       // окно бросков открыто: команда продолжает его (атака, «Попал», урон; лучи по одному) — счёт бросков идёт дальше
       const cont = roll2?.isOpen && sess ? sess : null;
       const adv0 = adv;
@@ -475,10 +495,9 @@ export function mountSheet(root, opts) {
         // первая команда из карточки с шагами начинает применение: «Отменить всё» вернёт лист сюда
         if (flowEl && USE_CMDS.has(cmd.t) && useRun?.flow !== flowEl) useRun = { flow: flowEl, base: before, steps: stepsBefore, adv0 };
         if (hasDice(r.events)) diceN++;
-        if (fromCard) {
-          usedCard = true;
-          // шаги атаки («Попал», «Мимо», урон) карточка ведёт сама
-          if (!hasDice(r.events) && !/attack$/.test(cmd.t)) closeUsed();
+        const leave = card ? leaveAfter(cmd, r, hasDice(r.events), card, holdWhy) : 'окна нет';
+        if (leave === LEAVE) {
+          if (hasDice(r.events)) usedCard = true; else closeUsed();
         }
         j = r.journal;
         if (cmd.t === 'undo') steps = steps.slice(0, -1);
@@ -515,13 +534,20 @@ export function mountSheet(root, opts) {
           win.show(r.events || [], spec, cancelRoll, same && hasDice(r.events), flowEl && useRun?.flow === flowEl && hasDice(r.events) ? useSpecOf(flowEl) : undefined);
           moreByDefault(r.events || []);
         }
-        app.dispatchEvent(new CustomEvent('app-played', { detail: { cmd } }));
+        app.dispatchEvent(new CustomEvent('app-played', { detail: { cmd, leave } }));
       } else {
+        noN++;
         // отказ ядра слышит весь лист: кто его не показал сам, за того покажет общая записка (refuse.js)
         app.dispatchEvent(new CustomEvent('app-refused', { bubbles: true, detail: { cmd, no: r.no } }));
       }
       return r;
     },
+    stay(why, fn) {
+      const was = holdWhy;
+      holdWhy = why;
+      try { return fn(); } finally { holdWhy = was; }
+    },
+    leave: () => leaveAll(),
     /**
      * Что полетит, если нажать: команды проигрываются на копии героя, лист не меняется (низ карточки, throw-card.js).
      * Числа отсюда не показываются никому, нужны только кости и прибавки. @param {any[]} cmds @param {any[]} on выбранные усиления
@@ -555,8 +581,7 @@ export function mountSheet(root, opts) {
       if (!roll2?.useFlow) return;
       memo = null;
       roll2.endUse();
-      useRun = null;
-      drawer.hide();
+      useDone();
     },
     trayAsk: (list) => rollWin().ask(list),
     trayNames: (map) => { if (roll2?.isOpen) roll2.names(map); },
@@ -987,6 +1012,7 @@ export function mountSheet(root, opts) {
     const s = sess;
     useRun = null;
     sess = null;
+    usedCard = false; // отменили: шторка, из которой пришли, стоит
     pending = null;
     if (u) {
       memo = s ? memoOf(s) : null;
@@ -1005,11 +1031,11 @@ export function mountSheet(root, opts) {
   }
 
   /**
-   * Применение закончено («Готово») или оборвано: карточка под окном больше не нужна.
+   * Применение закончено («Готово») или оборвано: карточка под окном больше не нужна, и шторка под ней тоже.
    */
   function useDone() {
     useRun = null;
-    drawer.hide();
+    leaveAll();
   }
 
   function backRoll() {
@@ -1017,6 +1043,7 @@ export function mountSheet(root, opts) {
     sess = null;
     pending = null;
     if (!s) return;
+    usedCard = false; // броска нет, дело не сделано: окно под ним стоит
     memo = memoOf(s);
     j = s.base;
     steps = s.steps;
@@ -1037,6 +1064,7 @@ export function mountSheet(root, opts) {
     const p = pending;
     pending = null;
     if (!p || j !== p.after) return;
+    usedCard = false;
     // кубики были в руке, чисел никто не видел: в память окна они не идут, счёт бросков возвращается
     if (sess) {
       for (const n of p.made || []) sess.facts.delete(n);

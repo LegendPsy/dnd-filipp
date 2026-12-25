@@ -9,6 +9,7 @@ import { condTile, deedBtn, softBtn, stepBtn } from '../kit.js';
 import { illsSheet } from './ills.js';
 import { stockWindow, resFixes } from '../fix.js';
 import { dmgMark, condMark, linkDesc } from '../marks.js';
+import { morePicks, MORE_PICKS } from '../repick.js';
 import { walkHero } from '../../format/hero.js';
 import { Report } from '../../format/check.js';
 import { onName, fromLine, nameTag } from '../desc.js';
@@ -354,7 +355,7 @@ export function modesBlock(ctx, box) {
       say(part, now === undefined ? 'Ещё не выбрано: выберите, иначе умения, которые от этого зависят, не работают.'
         : open ? `Можно выбрать заново (меняется ${when}).` : `Меняется ${when}${m.change ? ` или умением «${m.change.n}»` : ''}.`);
       part.append(modeSwitch(m.opts.map((/** @type {any} */ o) => ({ v: o.id, n: o.n })), now, (id) => {
-        const r = ctx.play({ t: 'mode.set', mode: m.id, opt: id });
+        const r = morePicks(ctx, m.id) ? ctx.stay(MORE_PICKS, () => ctx.play({ t: 'mode.set', mode: m.id, opt: id })) : ctx.play({ t: 'mode.set', mode: m.id, opt: id });
         out.textContent = r.no ? r.no.n : `${m.n}: ${m.opts.find((/** @type {any} */ o) => o.id === id)?.n}.`;
         if (!r.no) ctx.redraw();
         draw();

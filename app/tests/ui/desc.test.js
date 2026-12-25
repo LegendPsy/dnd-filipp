@@ -4,7 +4,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady, OUT_DIR } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady, OUT_DIR, closedItself, still } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
@@ -29,6 +29,13 @@ const hintMore = async (page) => {
 /** @param {import('playwright').Page} page */
 const title = (page) => page.textContent('.drawer-title');
 
+/** Отметили, и окно ушло само; что действует, открывают плиткой «Действует сейчас». @param {import('playwright').Page} page */
+async function nowAgain(page) {
+  await closedItself(page);
+  await still(page);
+  await page.locator('.ft-now').first().click();
+}
+
 test('«Действует сейчас»: название наложенного открывает описание, в нём слова нажимаются, «Назад» по шагу', async () => {
   const ctx = await browser.newContext(SE.options);
   const page = await ctx.newPage();
@@ -40,6 +47,7 @@ test('«Действует сейчас»: название наложенног
   await page.locator('.foot-onme').click();
   await page.locator('.drawer .ft-bact[data-onme="bless"] .ft-bact-h').click();
   await page.locator('.drawer .go', { hasText: 'Наложено на меня' }).click();
+  await nowAgain(page);
   const card = page.locator('.drawer .ft-act', { hasText: 'Благословение' }).first();
   await card.waitFor();
   assert.equal(await title(page), 'Действует сейчас');
@@ -81,6 +89,7 @@ test('состояние на герое в «Действует сейчас» 
   await page.locator('.foot-onme').click();
   await page.locator('.drawer .ft-bact[data-onme="hold-person"] .ft-bact-h').click();
   await page.locator('.drawer .go', { hasText: 'Наложено на меня' }).click();
+  await nowAgain(page);
   const card = page.locator('.drawer .ft-act', { hasText: 'Парализованный' });
   await card.waitFor();
   await card.locator('.desc-link').click();

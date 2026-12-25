@@ -6,7 +6,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady, OUT_DIR, openTab, still } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady, OUT_DIR, openTab, still, closedItself } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
@@ -41,8 +41,7 @@ const take = async (page, hand, uid) => {
   await page.click(`.g2-free[data-hand="${hand}"]`);
   await page.click(`.gr-pick-r[data-uid="${uid}"]`);
   await page.click('.pk-go');
-  await page.waitForSelector(`.gr-held[data-uid="${uid}"]`);
-  await close(page);
+  await closedItself(page);
 };
 /** Окно места занятой руки или надетой вещи: карточка вещи → «Заменить». @param {import('playwright').Page} page @param {string} sel */
 const swap = async (page, sel) => {
@@ -58,9 +57,7 @@ const put = async (page, q, id) => {
   await page.fill('.bg-find', q);
   await page.click(`.bg-pick-r[data-id="${id}"]`);
   await page.click('.drawer .go.go-soft');
-  await page.waitForFunction(() => /в сумке/.test(document.querySelector('.bg-out')?.textContent || ''));
-  await page.click('.drawer-close');
-  await page.waitForSelector('.drawer-layer[hidden]', { state: 'attached' });
+  await closedItself(page);
   await openTab(page, 'gear');
   await page.waitForSelector('.g2');
 };
@@ -90,8 +87,7 @@ test('экипировка: руки, щит, доспех через ядро',
   await swap(page, '[data-hand="main"]');
   await page.click('.gr-pick-r[data-uid="t3"]');
   await page.click('.pk-go');
-  await page.waitForSelector('.gr-held[data-uid="t3"]');
-  await close(page);
+  await closedItself(page);
   assert.match(await page.textContent('[data-hand="main"]') || '', /Кинжал.*1к4/);
   assert.match(await page.textContent('[data-hand="off"]') || '', /Свободна/);
 
@@ -102,8 +98,7 @@ test('экипировка: руки, щит, доспех через ядро',
   const uid = await page.locator('.gr-pick-r', { hasText: 'Щит' }).first().getAttribute('data-uid');
   await page.click(`.gr-pick-r[data-uid="${uid}"]`);
   await page.click('.pk-go');
-  await page.waitForSelector(`.gr-held[data-uid="${uid}"]`);
-  await close(page);
+  await closedItself(page);
   await still(page);
   assert.equal(await ac(), ac0 + 2, 'щит на шапке героя: +2');
   await page.screenshot({ path: join(OUT_DIR, 'gear-after.png') });
@@ -116,7 +111,7 @@ test('экипировка: руки, щит, доспех через ядро',
   await leather.click();
   await page.click('.pk-go');
   await page.waitForFunction(() => /Кожаный/.test(document.querySelector('[data-sec="worn"]')?.textContent || ''));
-  await close(page);
+  await closedItself(page);
   const worn = page.locator('[data-sec="worn"] .b2-it', { hasText: 'Кожаный' });
   assert.match(await worn.innerText(), /нет владения/);
   assert.match(await worn.getAttribute('class') || '', /is-bad/);
@@ -161,8 +156,7 @@ test('к бою: окно прибавляет и убирает оружие и
   await openTab(page, 'bag');
   await page.locator(`.b2-it[data-uid="${potion}"]`).click();
   await page.click('.it-ready');
-  await page.waitForSelector('.it-ready.is-on');
-  await close(page);
+  await closedItself(page);
   await openTab(page, 'gear');
   assert.equal(await tile.count(), 1);
   assert.ok(await inFight());

@@ -4,7 +4,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady, still, OUT_DIR } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady, still, OUT_DIR, closedItself } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
@@ -115,7 +115,7 @@ test('бой: «Де/бафф» Благословение и урон огнё�
   assert.match(card, /концентрацию держит он/);
   await page.screenshot({ path: join(OUT_DIR, 'foundry-others.png') });
   // меня ранили огнём
-  await page.locator('.drawer-close').click();
+  await closedItself(page);
   await page.waitForTimeout(350);
   await page.locator('.vit-hp').click();
   await page.locator('.drawer .mode-sw-b[data-dmg="fire"]').click();
@@ -144,8 +144,7 @@ test('предметы: стрелы… кинжалы в рюкзак — ви�
   await page.locator('.b2-it', { hasText: 'Кинжал' }).click();
   await page.locator('.drawer .it-care-f').click();
   await page.locator('.drawer .bg-box', { hasText: 'Положить в «Рюкзак»' }).click();
-  await page.locator('.drawer .bg-box', { hasText: 'Достать из «Рюкзак»' }).waitFor();
-  await page.locator('.drawer-close').click();
+  await closedItself(page);
   await still(page);
   const inside = page.locator('.b2-it', { hasText: 'Кинжал' });
   await inside.waitFor();
