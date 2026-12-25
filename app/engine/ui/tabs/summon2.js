@@ -112,6 +112,7 @@ export function summonHead(ctx, o) {
   const s = x.s;
   const pic = el('div', 'ch-pic sm2-pic');
   pic.append(sign(s, 'sm2-face'));
+  if (s.away) pic.classList.add('is-away');
   if (isDrake(s)) pic.dataset.ess = essence(ctx, s) || '';
   const beast = ctx.rules.creatures.get(s.id)?.type === 'beast';
   // «Дух аберрации (многоглазый) 2»: уточнение уходит в строку ниже, иначе имя мельчает

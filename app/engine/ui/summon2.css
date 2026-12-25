@@ -48,6 +48,8 @@
 .sm2-pic { display: grid; place-items: center; }
 .sm2-face { display: block; width: 56%; max-width: 64px; aspect-ratio: 1; color: var(--c-accent); opacity: .85; }
 @media (max-height: 700px) { .sm2-face { max-width: 46px; } }
+/* спрятан в другом месте: на его месте остался только след */
+.sm2-pic.is-away .sm2-face { opacity: .3; }
 
 /* что сейчас: слова слева, дело справа; ждёт вашего слова — тёплая черта слева */
 .sm2-now { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 10px; min-height: 44px; box-sizing: border-box; padding: 0 0 0 10px; border-left: 2px solid var(--sm2-line); }

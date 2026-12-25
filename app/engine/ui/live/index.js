@@ -12,6 +12,8 @@ import { rageOff, laidOff, actOff, wardHit, tempHit } from './over.js';
 import { chaos, toSlot, toPoints, wardOn, vesselIn, vesselOut, rageOn } from './magic.js';
 import { money, found, worn, gone, attuned } from './things.js';
 import { unpacked, studied, sold, scribed, putIn, takeOut, cursed, uncursed, unattuned, spent, chargeUse, chargeBack } from './goods.js';
+import { slotBack, prepared, copied } from './spells.js';
+import { palHurt, palHeal, palDown, rideOn, rideOff, awayOn, awayOff } from './pals.js';
 import { focusOn, focusOff, laid, back } from './ties.js';
 
-export const EFFECTS = [restLong, restShort, beastOn, beastOff, starsOn, vesselIn, vesselOut, summonOn, echoOn, summonOff, chaos, toSlot, toPoints, wardOn, rageOn, fightOn, fightOff, dead, revive, zero, rise, stable, sleep, wake, condOff, condOn, wardHit, hurt, heal, temp, tempHit, illOn, illOff, rageOff, laid, basic, unpacked, studied, sold, scribed, putIn, takeOut, cursed, uncursed, unattuned, spent, attuned, worn, found, gone, money, focusOn, focusOff, laidOff, actOff, chargeUse, chargeBack, back];
+export const EFFECTS = [restLong, restShort, beastOn, beastOff, starsOn, vesselIn, vesselOut, summonOn, echoOn, summonOff, chaos, toSlot, toPoints, wardOn, rageOn, fightOn, fightOff, dead, revive, zero, rise, stable, sleep, wake, condOff, condOn, wardHit, hurt, heal, temp, tempHit, illOn, illOff, rageOff, laid, basic, slotBack, prepared, copied, palDown, palHurt, palHeal, rideOn, rideOff, awayOn, awayOff, unpacked, studied, sold, scribed, putIn, takeOut, cursed, uncursed, unattuned, spent, attuned, worn, found, gone, money, focusOn, focusOff, laidOff, actOff, chargeUse, chargeBack, back];
