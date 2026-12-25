@@ -5,7 +5,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady, still } from '../helpers/browser.js';
 import { NOTICE } from '../helpers/notice.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
@@ -65,12 +65,14 @@ test('истощение: ступень отмечается в шторке «
   assert.match(await page.locator('.cond-sum').innerText(), /Истощение: 0 → 2/);
   await page.click('.cond-apply');
   await page.locator('.drawer-layer').waitFor({ state: 'hidden' });
+  await still(page);
   assert.match(await page.locator('.foot-cond .foot-on').innerText(), /Истощение 2/);
   await page.click('.foot-cond');
   await page.click('.cond-exh .step-r-b:first-child .k-step');
   assert.match(await page.locator('.cond-exh').innerText(), /1 из 6/);
   await page.click('.cond-apply');
   await page.locator('.drawer-layer').waitFor({ state: 'hidden' });
+  await still(page);
   assert.match(await page.locator('.foot-cond .foot-on').innerText(), /Истощение 1/);
   assert.deepEqual(errors, []);
 });

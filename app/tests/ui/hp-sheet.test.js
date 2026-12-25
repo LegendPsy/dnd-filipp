@@ -8,7 +8,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, OUT_DIR } from '../helpers/browser.js';
+import { launch, watchErrors, still, OUT_DIR } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
@@ -89,6 +89,7 @@ test('окно хитов: лечение для себя — только с р
     await page.waitForTimeout(500);
     // карточка с вопросом о ячейке в проверках без окна бросков остаётся с итогом: закрыть
     if (await page.locator('.drawer-layer.is-open').count()) { await page.locator('.drawer-layer.is-open .drawer-close').click(); await page.waitForSelector('.drawer-layer', { state: 'hidden' }); }
+    await still(page);
     return null;
   };
   assert.deepEqual(await rows(), ['cure-wounds', 'healing-word', 'preserve-life', 'potion-of-healing-use', 'spell-scroll-1st-level-use']);

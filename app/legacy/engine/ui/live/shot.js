@@ -22,12 +22,18 @@ export function shot(pane, scale = Math.min(2, devicePixelRatio || 1)) {
     const s = snapBody(({ el: pane, rect: { x: r.left, y: r.top, w: r.width, h: r.height } }), scale, special);
     if (!s)
         return null;
+    const cut = special(pane);
+    if (cut) {
+        const g = (s.canvas.getContext('2d'));
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.clearRect(0, 0, s.canvas.width, s.canvas.height);
+    }
     const svg = document.createElementNS(NS, 'svg');
     svg.setAttribute('xmlns', NS);
     svg.setAttribute('width', String(r.width));
     svg.setAttribute('height', String(r.height));
     let made = 0;
-    for (const n of pane.querySelectorAll('*')) {
+    for (const n of [...(cut ? [pane] : []), ...pane.querySelectorAll('*')]) {
         if (n.closest('svg') !== (n.tagName === 'svg' ? n : null) || !n.getClientRects().length)
             continue;
         const cs = getComputedStyle(n);

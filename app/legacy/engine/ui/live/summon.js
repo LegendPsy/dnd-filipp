@@ -2,10 +2,10 @@
 // Исходник: engine/ui/live/summon.js
 import { stage, clamp, part, mix, inn, out, both, rnd, RAMP, shove, press, seen, tabGap } from './kit.js';
 import { beingGlyph } from '../being-signs.js';
-const list = (s) => { var _a; return (((_a = s.hero.state) === null || _a === void 0 ? void 0 : _a.sum) || []); };
+export const list = (s) => { var _a; return (((_a = s.hero.state) === null || _a === void 0 ? void 0 : _a.sum) || []); };
 const isEcho = (x) => /echo/.test(x.id || '');
 const tabOf = (app) => (app.querySelector('.tab[data-tab="summon"]'));
-function glyph(rules, s) {
+export function glyph(rules, s) {
     var _a, _b, _c;
     const d = [...beingGlyph(s.id || '', ((_c = (_b = (_a = rules.creatures) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, s.id)) === null || _c === void 0 ? void 0 : _c.type) || '').matchAll(/ d="([^"]+)"/g)].map((m) => new Path2D(m[1]));
     return (g, x, y, w, a = 0, sx = 1, sy = 1) => {
