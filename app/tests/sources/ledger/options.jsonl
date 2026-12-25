@@ -70,7 +70,7 @@
 {"k":"option:arcane-shot/seeking-arrow","b":"xge","p":29,"ok":"0554a51687","m":"ЕЧУТР"}
 {"k":"option:arcane-shot/shadow-arrow","b":"xge","p":29,"ok":"b96d6d7ddc","m":"ЕЧУТР"}
 {"k":"option:rune/cloud-rune","b":"tce","p":44,"ok":"7e90649e82","m":"ЕЧУТР"}
-{"k":"option:rune/fire-rune","b":"tce","p":44,"ok":"9c8fcb5a78","m":"ЕЧУТР"}
+{"k":"option:rune/fire-rune","b":"tce","p":44,"ok":"61110c1f38","m":"ЕЧУТР"}
 {"k":"option:rune/frost-rune","b":"tce","p":44,"ok":"1b80885b28","m":"ЕЧУТР"}
 {"k":"option:rune/stone-rune","b":"tce","p":44,"w":["состояние incapacitated только словами"],"ok":"8972a03fb8","m":"ЕЧУТР"}
 {"k":"option:rune/hill-rune","b":"tce","p":44,"w":["состояние poisoned только словами"],"ok":"09cad34cfa","m":"ЕЧУТР"}

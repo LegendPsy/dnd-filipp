@@ -231,7 +231,7 @@
 {"k":"item:longbow-of-the-healing-hearth","b":"bgg","p":113,"ok":"f7966416b3","m":"ЕЧУТР"}
 {"k":"item:lorehold-primer","b":"scc","p":39,"ok":"7b00495f84","m":"ЕЧУТР"}
 {"k":"item:lubas-tarokka-of-souls","b":"tce","p":129,"w":["кости 10d10 только словами","спасбросок con не в данных"],"ok":"f64be4dc2c","m":"ЕЧУТР"}
-{"k":"item:lucent-destroyer","b":"bgg","p":113,"s":["вид урона: у нас rad, в книге pierce","свойства: у нас ammunition+two-handed, в книге two-handed"],"ok":"e5b89fc7f1","m":"ЕЧУТР"}
+{"k":"item:lucent-destroyer","b":"bgg","p":113,"s":["вид урона: у нас rad, в книге pierce","свойства: у нас ammunition+firearm+two-handed, в книге two-handed"],"ok":"69f78af14d","m":"ЕЧУТР"}
 {"k":"item:luxon-beacon","b":"egw","p":268,"s":["в книге концентрация"],"ok":"83983cf0ed","m":"ЕЧУТР"}
 {"k":"item:lyre-of-building","b":"tce","p":131,"ok":"6864d2cfcf","m":"ЕЧУТР"}
 {"k":"item:mace-of-the-black-crown-awakened","b":"egw","p":276,"s":["костей 1d6 из книги нет"],"w":["120 фт только словами"],"ok":"f13fd35f4a","m":"ЕЧУТР"}
@@ -409,10 +409,10 @@
 {"k":"item:the-bloody-end-exalted","b":"egw","p":278,"s":["костей 1d6 из книги нет","Сл 13 из книги нет"],"w":["120 фт только словами","состояние frightened только словами"],"ok":"db0706dc4e","m":"ЕЧУТР"}
 {"k":"item:throne-card","b":"bmt","p":15,"ok":"5041e618b8","m":"ЕЧУТР"}
 {"k":"item:thunder-absorbing-tattoo","b":"tce","p":119,"ok":"da6a3bb370","m":"ЕЧУТР"}
-{"k":"item:thunderbuss","b":"bgg","p":116,"s":["вид урона: у нас snd, в книге pierce","свойства: у нас ammunition, в книге —"],"ok":"d37aec1bf7","m":"ЕЧУТР"}
+{"k":"item:thunderbuss","b":"bgg","p":116,"s":["вид урона: у нас snd, в книге pierce","свойства: у нас ammunition+firearm, в книге —"],"ok":"d133621090","m":"ЕЧУТР"}
 {"k":"item:tidecaller-trident","b":"bmt","p":69,"ok":"f7870e3c65","m":"ЕЧУТР"}
 {"k":"item:timepiece-of-travel","b":"ai","p":221,"ok":"de58e2e283","m":"ЕЧУТР"}
-{"k":"item:topaz-annihilator","b":"ftd","p":24,"s":["свойства: у нас ammunition+two-handed, в книге two-handed"],"ok":"38a78fcc68","m":"ЕЧУТР"}
+{"k":"item:topaz-annihilator","b":"ftd","p":24,"s":["свойства: у нас ammunition+firearm+two-handed, в книге two-handed"],"ok":"5d07778311","m":"ЕЧУТР"}
 {"k":"item:travel-alchemical-kit","b":"ai","p":30,"w":["Сл 20 только словами"],"ok":"582d40693c","m":"ЕЧУТР"}
 {"k":"item:two-birds-sling","b":"mot","p":198,"ok":"df71ebaea9","m":"ЕЧУТР"}
 {"k":"item:unbreakable-arrow","b":"xge","p":139,"ok":"8c99d4b352","m":"ЕЧУТР"}

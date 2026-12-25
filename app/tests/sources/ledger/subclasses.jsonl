@@ -238,7 +238,7 @@
 {"k":"sub:knowledge-domain","b":"phb","p":59,"ok":"f8e23ecb8a","m":"ЕЧУТР"}
 {"k":"sub:knowledge-domain/knowledge-spells","b":"phb","p":59,"ok":"95a309aedd","m":"ЕЧУТР"}
 {"k":"sub:knowledge-domain/blessings-of-knowledge","b":"phb","p":59,"ok":"f2ce72cc5d","m":"ЕЧУТР"}
-{"k":"sub:knowledge-domain/knowledge-of-the-ages","b":"phb","p":59,"ok":"7b412dbbea","m":"ЕЧУТР"}
+{"k":"sub:knowledge-domain/knowledge-of-the-ages","b":"phb","p":59,"ok":"e6a0cd19de","m":"ЕЧУТР"}
 {"k":"sub:knowledge-domain/read-thoughts","b":"phb","p":59,"ok":"fb3e967ad0","m":"ЕЧУТР"}
 {"k":"sub:knowledge-domain/knowledge-potent","b":"phb","p":59,"ok":"934ceb77d0","m":"ЕЧУТР"}
 {"k":"sub:knowledge-domain/visions-of-the-past","b":"phb","p":59,"ok":"395ebb3f63","m":"ЕЧУТР"}
@@ -561,7 +561,7 @@
 {"k":"sub:swashbuckler/elegant-maneuver","b":"xge","p":48,"ok":"cc1509f98a","m":"ЕЧУТР"}
 {"k":"sub:swashbuckler/master-duelist","b":"xge","p":48,"ok":"d0dc04b2bb","m":"ЕЧУТР"}
 {"k":"sub:phantom","b":"tce","p":62,"ok":"42ff0d527d","m":"ЕЧУТР"}
-{"k":"sub:phantom/whispers-of-the-dead","b":"tce","p":62,"ok":"9962c8f809","m":"ЕЧУТР"}
+{"k":"sub:phantom/whispers-of-the-dead","b":"tce","p":62,"ok":"7d4c485b7b","m":"ЕЧУТР"}
 {"k":"sub:phantom/wails-from-the-grave","b":"tce","p":62,"s":["кости 1d6 есть в описании, в книге нет"],"ok":"bc2209e9e8","m":"ЕЧУТР"}
 {"k":"sub:phantom/tokens-of-the-departed","b":"tce","p":62,"ok":"ec81735086","m":"ЕЧУТР"}
 {"k":"sub:phantom/ghost-walk","b":"tce","p":62,"ok":"532afd8be7","m":"ЕЧУТР"}
@@ -584,10 +584,10 @@
 {"k":"sub:totem-warrior/spirit-walker","b":"phb","p":50,"ok":"0abbbd0d90","m":"ЕЧУТР"}
 {"k":"sub:totem-warrior/totemic-attunement","b":"phb","p":50,"w":["состояние frightened только словами"],"ok":"aa35a0c07e","m":"ЕЧУТР"}
 {"k":"sub:battlerager","b":"scag","p":121,"ok":"af58740c9d","m":"ЕЧУТР"}
-{"k":"sub:battlerager/battlerager-armor","b":"scag","p":121,"w":["нет кнопки с ценой action"],"ok":"fa00339cca","m":"ЕЧУТР"}
+{"k":"sub:battlerager/battlerager-armor","b":"scag","p":121,"w":["нет кнопки с ценой action"],"ok":"3d6d26ed7c","m":"ЕЧУТР"}
 {"k":"sub:battlerager/reckless-abandon","b":"scag","p":121,"ok":"ba5f832469","m":"ЕЧУТР"}
 {"k":"sub:battlerager/battlerager-charge","b":"scag","p":121,"ok":"23f9e21e30","m":"ЕЧУТР"}
-{"k":"sub:battlerager/spiked-retribution","b":"scag","p":121,"ok":"a2534d90b5","m":"ЕЧУТР"}
+{"k":"sub:battlerager/spiked-retribution","b":"scag","p":121,"ok":"715a7d3e13","m":"ЕЧУТР"}
 {"k":"sub:ancestral-guardian","b":"xge","p":9,"ok":"aba4c60c06","m":"ЕЧУТР"}
 {"k":"sub:ancestral-guardian/ancestral-protectors","b":"xge","p":9,"ok":"bf8921a2f3","m":"ЕЧУТР"}
 {"k":"sub:ancestral-guardian/spirit-shield","b":"xge","p":9,"ok":"a3d32bb101","m":"ЕЧУТР"}

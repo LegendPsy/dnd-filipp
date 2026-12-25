@@ -19,7 +19,7 @@ export function fitsAny(any, it) {
   const w = it.weapon;
   switch (any) {
     case 'simple': return it.cat === 'weapon' && w?.cat === 'simple';
-    case 'martial': return it.cat === 'weapon' && w?.cat === 'martial';
+    case 'martial': return it.cat === 'weapon' && w?.cat === 'martial' && !w.props.includes('firearm');
     case 'simple-melee': return it.cat === 'weapon' && w?.cat === 'simple' && w?.range === 'melee';
     case 'martial-melee': return it.cat === 'weapon' && w?.cat === 'martial' && w?.range === 'melee';
     case 'arcane-focus': return it.cat === 'focus' && it.focus === 'arcane';

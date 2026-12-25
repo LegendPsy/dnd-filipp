@@ -42,7 +42,7 @@ const ACTS = {
   'infectious-fury': { cls: 'barbarian', sub: 'beast', from: 10, before: ['rage'], kind: 'dmg', f: () => '2d12' },
   'bolstering-magic-slot': { cls: 'barbarian', sub: 'wild-magic-barbarian', from: 6, kind: 'die', f: () => '1d3', pay: { 'bolstering-magic': 1 } },
   'reckless-abandon': { cls: 'barbarian', sub: 'battlerager', from: 6, before: ['rage', 'reckless-attack'], kind: 'thp', f: (h) => `${min1(h.con)}` },
-  'spiked-grapple': { cls: 'barbarian', sub: 'battlerager', from: 3, before: ['rage'], kind: 'dmg', f: () => '3' },
+  'spiked-grapple': { cls: 'barbarian', sub: 'battlerager', from: 3, wear: 'spiked-armor', before: ['rage'], kind: 'dmg', f: () => '3' },
   // бард
   'song-of-rest': { cls: 'bard', from: 2, kind: 'heal', f: (h) => `1d${song(h.L)}` },
   'cutting-words': { cls: 'bard', sub: 'lore', from: 3, kind: 'die', f: (h) => `1d${insp(h.L)}`, pay: { 'bardic-inspiration': 1 } },

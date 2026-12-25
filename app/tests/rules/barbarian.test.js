@@ -241,7 +241,14 @@ test('Тотемный воин: аспект тигра — два навыка
 
 test('Буйный бойец: удар шипами в Ярости; временные хиты от Безрассудной атаки; Рывок бонусным действием', () => {
   const h = at('battlerager', 10).hero;
-  assert.ok(apply(h, { t: 'use', act: 'armor-spikes' }, rules, {}).no, 'без Ярости шипов нет');
+  assert.ok(apply(h, { t: 'attack', with: 'armor-spikes' }, rules, {}).no, 'без Ярости шипов нет');
+  // шипы есть только у шипастого доспеха (SCAG 121)
+  const rage = run(h, [{ t: 'use', act: 'rage' }]).hero;
+  assert.equal(derive(rage, rules).acts.find((/** @type {any} */ a) => a.id === 'armor-spikes').ok, false, 'без шипастого доспеха шипов нет');
+  const spiked = structuredClone(rage);
+  spiked.bag.items = [{ uid: 'sp', id: 'spiked-armor', eq: 'armor' }];
+  assert.equal(derive(spiked, rules).acts.find((/** @type {any} */ a) => a.id === 'armor-spikes').ok, true);
+  assert.equal(derive(spiked, rules).acts.find((/** @type {any} */ a) => a.id === 'spiked-grapple').ok, true);
   const r = run(h, [{ t: 'turn.start' }, { t: 'use', act: 'rage' }, { t: 'use', act: 'reckless-attack' }, { t: 'use', act: 'reckless-abandon' }]);
   const sh = derive(r.hero, rules);
   assert.equal(r.hero.state.hp.temp, Math.max(1, sh.mod.con));

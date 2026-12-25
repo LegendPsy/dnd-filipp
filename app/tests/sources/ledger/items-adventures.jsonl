@@ -355,3 +355,13 @@
 {"k":"item:advg-scroll-mass-cure-wounds","b":"adv-g","pair":0,"ok":"d908814f0a","m":"ЕЧУТР"}
 {"k":"item:advg-scroll-raise-dead","b":"adv-g","pair":0,"ok":"12ccb2c1f8","m":"ЕЧУТР"}
 {"k":"item:advg-scroll-heroes-feast","b":"adv-g","pair":0,"ok":"54ad32f174","m":"ЕЧУТР"}
+{"k":"item:blue-dragon-mask","b":"rotos","p":4,"s":["кости 1d6 есть в описании, в книге нет"],"ok":"0d6e649248","m":"ЕЧУТР"}
+{"k":"item:green-dragon-mask","b":"rotos","p":4,"s":["кости 1d6 есть в описании, в книге нет"],"ok":"828627e873","m":"ЕЧУТР"}
+{"k":"item:red-dragon-mask","b":"rotos","p":4,"ok":"91f282a2db","m":"ЕЧУТР"}
+{"k":"item:white-dragon-mask","b":"rotos","p":4,"s":["кости 1d6 есть в описании, в книге нет"],"ok":"ec8caa34d3","m":"ЕЧУТР"}
+{"k":"item:helm-of-disjunction","b":"hat-lmi","ok":"e5da58ab0d","m":"ЕЧУТР"}
+{"k":"item:hither-thither-staff","b":"hat-lmi","ok":"28ff000665","m":"ЕЧУТР"}
+{"k":"item:horn-of-beckoning-death","b":"hat-lmi","ok":"78229f7219","m":"ЕЧУТР"}
+{"k":"item:red-wizard-blade","b":"hat-lmi","ok":"1c75af082a","m":"ЕЧУТР"}
+{"k":"item:tablet-of-reawakening","b":"hat-lmi","ok":"5b424a9286","m":"ЕЧУТР"}
+{"k":"item:nightbringer","b":"mcv2dc","p":14,"ok":"a44af83179","m":"ЕЧУТР"}
