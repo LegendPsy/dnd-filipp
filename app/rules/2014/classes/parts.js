@@ -1,6 +1,6 @@
 // Общее для подклассов разных классов.
 import { SKILLS } from '../../../engine/format/dict.js';
-import { tools } from '../items/tools.js';
+import { tools } from '../../2014/items/tools.js';
 
 /** Владение одним навыком или инструментом на время: варианты eff.pick (Знание веков, Шёпот мёртвых). Известное герою ядро не предлагает. */
 export const PROF_WAYS = [
