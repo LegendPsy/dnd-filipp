@@ -9,9 +9,6 @@ import { condTile, deedBtn, softBtn, stepBtn } from '../kit.js';
 import { illsSheet } from './ills.js';
 import { stockWindow, resFixes } from '../fix.js';
 import { dmgMark, condMark, linkDesc } from '../marks.js';
-import { morePicks, MORE_PICKS } from '../repick.js';
-import { walkHero } from '../../format/hero.js';
-import { Report } from '../../format/check.js';
 import { onName, fromLine, nameTag } from '../desc.js';
 import { fromRoll, abilityFrom } from '../roll-explain.js';
 import { numTop } from '../nums.js';
@@ -20,8 +17,6 @@ import { noLine } from './fight.js';
 import { condCheck } from '../cond-check.js';
 import { formNow } from '../form.js';
 import { abilityTexts } from '../../../texts/ru/rolls.js';
-import { modeSwitch } from '../modes.js';
-import { partHead } from '../heads.js';
 import { stepRow } from '../fields.js';
 
 /**
