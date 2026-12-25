@@ -84,7 +84,7 @@
 {"k":"feat:fury-of-the-frost-giant","b":"bgg","p":17,"ok":"e47fd995f2","m":"ЕЧУТР"}
 {"k":"feat:guile-of-the-cloud-giant","b":"bgg","p":18,"ok":"f8f6ab07b4","m":"ЕЧУТР"}
 {"k":"feat:keenness-of-the-stone-giant","b":"bgg","p":18,"ok":"08a0b8dd59","m":"ЕЧУТР"}
-{"k":"feat:soul-of-the-storm-giant","b":"bgg","p":19,"ok":"d6169699ea","m":"ЕЧУТР"}
+{"k":"feat:soul-of-the-storm-giant","b":"bgg","p":19,"ok":"427686aec7","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"feat:vigor-of-the-hill-giant","b":"bgg","p":19,"ok":"3640a9e84e","m":"ЕЧУТР"}
 {"k":"feat:rune-shaper","b":"bgg","p":18,"ok":"ef65af7457","m":"ЕЧУТР"}
 {"k":"feat:initiate-of-high-sorcery","b":"dsotdq","p":32,"ok":"8b00510811","m":"ЕЧУТР"}
@@ -102,4 +102,4 @@
 {"k":"feat:cohort-of-chaos","b":"sato","p":10,"ok":"047fb2eeb4","m":"ЕЧУТР"}
 {"k":"feat:outlands-envoy","b":"sato","p":10,"ok":"9305841644","m":"ЕЧУТР"}
 {"k":"feat:righteous-heritor","b":"sato","p":11,"ok":"abe7414a7b","m":"ЕЧУТР"}
-{"k":"feat:planar-wanderer","b":"sato","p":11,"s":["в книге концентрация"],"ok":"44add452d4","m":"ЕЧУТР"}
+{"k":"feat:planar-wanderer","b":"sato","p":11,"s":["в книге концентрация"],"ok":"30f66130f0","m":"ЕЧУТР","n":"шаг 9, заново"}

@@ -70,7 +70,7 @@ export const lunarSorcery = {
       ],
       acts: [{
         id: 'lunar-empowerment-light', n: 'Лунный свет', cost: 'bonus', spot: 'bar', if: PHASE('full'),
-        eff: { id: 'lunar-light', dur: 'disp', end: 'mode:lunar-phase', tags: ['light'], mods: [{ k: 'adv.skill-investigation', if: PHASE('full') }, { k: 'adv.skill-perception', if: PHASE('full') }] }, note: 'яркий свет 10 футов и тусклый ещё 10; преимущество Анализа и Восприятия — пока в этом свете (союзники по выбору тоже)',
+        eff: { id: 'lunar-light', dur: 'disp', quit: 'bonus', end: 'mode:lunar-phase', tags: ['light'], mods: [{ k: 'adv.skill-investigation', if: PHASE('full') }, { k: 'adv.skill-perception', if: PHASE('full') }] }, note: 'яркий свет 10 футов и тусклый ещё 10; преимущество Анализа и Восприятия — пока в этом свете (союзники по выбору тоже); погасить — бонусным действием',
       }],
     },
     {

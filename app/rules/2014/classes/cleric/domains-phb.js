@@ -39,7 +39,7 @@ export const knowledgeDomain = {
       // действием можно закончить и наложить «Внушение» без ячейки, цель проваливает спасбросок сама; успех — на неё нельзя до продолжительного отдыха
       id: 'read-thoughts', n: 'Божественный канал: Чтение мыслей', en: 'Channel Divinity: Read Thoughts',
       acts: [{ id: 'read-thoughts', n: 'Чтение мыслей', cost: 'action', pay: CHANNEL, range: 60, tgt: { n: 1 }, save: { ab: 'wis' }, sameFoe: 'save', eff: { dur: '1 min', foe: {} }, note: 'пока действует — действием закончить и наложить «Внушение» без ячейки, цель проваливает спасбросок сама; устояла — на неё нельзя до продолжительного отдыха' }],
-      spells: [{ id: 'suggestion', how: 'innate', cls: CLERIC, if: 'act:read-thoughts' }],
+      spells: [{ id: 'suggestion', how: 'innate', cls: CLERIC, if: 'act:read-thoughts', ends: 'read-thoughts' }],
     },
     potentSpellcasting('knowledge'),
     {
@@ -86,9 +86,9 @@ export const lightDomain = {
       acts: [{ id: 'warding-flare', n: 'Защитная вспышка', cost: 'reaction', when: 'attacked', use: WIS_USES, range: 30, note: 'помеха нападающему; кого нельзя ослепить — не действует' }],
     },
     {
-      // Действием за канал: магическая тьма в 30 футах рассеяна; враждебные существа в 30 футах без укрытия — спасбросок Телосложения, 2к10 + уровень жреца излучением, успех — половина
+      // Действием за канал: магическая тьма в 30 футах рассеяна; враждебные существа в 30 футах, не за полным укрытием, — спасбросок Телосложения, 2к10 + уровень жреца излучением, успех — половина
       id: 'radiance-of-the-dawn', n: 'Божественный канал: Сияние рассвета', en: 'Channel Divinity: Radiance of the Dawn',
-      acts: [{ id: 'radiance-of-the-dawn', n: 'Сияние рассвета', cost: 'action', pay: CHANNEL, area: { shape: 'emanation', size: 30 }, save: { ab: 'con', half: true }, dmg: [{ d: '2d10 + clvl', t: 'rad' }], note: 'рассеивает магическую тьму в 30 футах; существа за укрытием не затронуты' }],
+      acts: [{ id: 'radiance-of-the-dawn', n: 'Сияние рассвета', cost: 'action', pay: CHANNEL, area: { shape: 'emanation', size: 30 }, save: { ab: 'con', half: true }, dmg: [{ d: '2d10 + clvl', t: 'rad' }], note: 'рассеивает магическую тьму в 30 футах; существа за полным укрытием от вас не затронуты' }],
     },
     {
       // Защитную вспышку можно и когда видимое существо в 30 футах атакует не вас (те же использования)

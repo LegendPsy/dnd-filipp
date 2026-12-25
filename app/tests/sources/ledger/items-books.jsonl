@@ -53,7 +53,7 @@
 {"k":"item:bead-of-nourishment","b":"xge","p":136,"ok":"2fa83fb73e","m":"ЕЧУТР"}
 {"k":"item:bead-of-refreshment","b":"xge","p":136,"ok":"75da178055","m":"ЕЧУТР"}
 {"k":"item:belashyrras-beholder-crown","b":"erlw","p":276,"ok":"1f39978e65","m":"ЕЧУТР"}
-{"k":"item:bell-branch","b":"tce","p":122,"ok":"54045219b8","m":"ЕЧУТР"}
+{"k":"item:bell-branch","b":"tce","p":122,"ok":"f5e55c6620","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:bigbys-beneficent-bracelet","b":"bgg","p":111,"ok":"1e0c9783e4","m":"ЕЧУТР"}
 {"k":"item:blade-of-broken-mirrors-awakened","b":"egw","p":275,"s":["120 фт из книги нет"],"ok":"67b46253e5","m":"ЕЧУТР"}
 {"k":"item:blade-of-broken-mirrors-dormant","b":"egw","p":275,"w":["120 фт только словами"],"ok":"abd54989ad","m":"ЕЧУТР"}
@@ -184,7 +184,7 @@
 {"k":"item:heart-weavers-primer","b":"tce","p":128,"ok":"5397477007","m":"ЕЧУТР"}
 {"k":"item:heartstone","b":"mm","p":179,"ok":"27ec462996","m":"ЕЧУТР"}
 {"k":"item:helm-of-perfect-potential","b":"bgg","p":112,"ok":"6c5e41a4b0","m":"ЕЧУТР"}
-{"k":"item:helm-of-the-gods","b":"mot","p":196,"w":["30 фт только словами"],"ok":"484e69b9bb","m":"ЕЧУТР"}
+{"k":"item:helm-of-the-gods","b":"mot","p":196,"w":["30 фт только словами"],"ok":"95ce30434a","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:hewards-handy-spice-pouch","b":"xge","p":137,"ok":"5d74acb096","m":"ЕЧУТР"}
 {"k":"item:hewards-hireling-armor","b":"llk","p":55,"s":["в книге action, у нас без кнопки"],"ok":"583d8b01e3","m":"ЕЧУТР","n":"ведёт мастер: достать вещь из кармана доспеха"}
 {"k":"item:hide-of-the-feral-guardian-awakened","b":"egw","p":271,"ok":"e3802e08a8","m":"ЕЧУТР"}
@@ -241,7 +241,7 @@
 {"k":"item:masquerade-tattoo","b":"tce","p":131,"w":["нет кнопки с ценой bonus"],"ok":"8f88c620a0","m":"ЕЧУТР"}
 {"k":"item:masters-amulet","b":"mm","p":271,"w":["состояние incapacitated только словами"],"ok":"e6ee171f59","m":"ЕЧУТР"}
 {"k":"item:mastix-whip-of-erebos","b":"mot","p":201,"ok":"0a839c3f3e","m":"ЕЧУТР"}
-{"k":"item:mighty-servant-of-leuk-o","b":"tce","p":131,"s":["в книге есть предел применений, у нас его нет"],"w":["кости 2d6 только словами","50 фт только словами","5 фт только словами","Сл 20 только словами","состояние charmed только словами","спасбросок wis не в данных"],"ok":"23a719d047","m":"ЕЧУТР"}
+{"k":"item:mighty-servant-of-leuk-o","b":"tce","p":131,"s":["в книге есть предел применений, у нас его нет"],"w":["кости 2d6 только словами","50 фт только словами","5 фт только словами","Сл 20 только словами","состояние charmed только словами","спасбросок wis не в данных"],"ok":"5bd36bfd64","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:mimir","b":"sato","p":13,"w":["кости 1d3 только словами","3 фт только словами","Сл 22 только словами","нет кнопки с ценой bonus"],"ok":"07d9528110","m":"ЕЧУТР"}
 {"k":"item:mind-lash","b":"vgm","p":81,"w":["спасбросок cha не в данных"],"ok":"be1892237d","m":"ЕЧУТР"}
 {"k":"item:mistral-mantle","b":"bgg","p":114,"ok":"28502256e3","m":"ЕЧУТР"}
@@ -298,7 +298,7 @@
 {"k":"item:prosthetic-limb","b":"tce","p":134,"s":["в книге action, у нас без кнопки"],"ok":"73b11e1fd0","m":"ЕЧУТР","n":"ведёт мастер: снять или надеть, без числа и предела"}
 {"k":"item:protective-verses","b":"tce","p":134,"w":["Сл 20 только словами"],"ok":"a9453cfa43","m":"ЕЧУТР"}
 {"k":"item:psychic-absorbing-tattoo","b":"tce","p":119,"ok":"1988efc04e","m":"ЕЧУТР"}
-{"k":"item:puzzle-card","b":"bmt","p":14,"ok":"6f347cd1ef","m":"ЕЧУТР"}
+{"k":"item:puzzle-card","b":"bmt","p":14,"ok":"be76464a46","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:pyroconverger","b":"ggr","p":180,"ok":"e8b8934bfe","m":"ЕЧУТР"}
 {"k":"item:pyxis-of-pandemonium","b":"mot","p":197,"w":["состояние charmed только словами","спасбросок wis не в данных"],"ok":"a08f178207","m":"ЕЧУТР"}
 {"k":"item:quandrix-primer","b":"scc","p":39,"ok":"0b06e7c0a9","m":"ЕЧУТР"}

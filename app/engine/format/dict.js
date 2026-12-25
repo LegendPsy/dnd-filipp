@@ -584,7 +584,7 @@ export const IF = {
   conc: { kind: 'core', values: null, n: 'держит концентрацию' },
   hp: { kind: 'core', values: ['half', 'under', 'zero', 'temp'], n: 'хиты не больше половины / меньше половины (строго) / ноль / есть временные' },
   mode: { kind: 'core', values: 'any', n: 'режим=вариант (mode:lunar-phase=full)' },
-  turn: { kind: 'core', values: ['own', 'other', 'first'], n: 'в свой ход / в чужой / в первый свой ход боя' },
+  turn: { kind: 'core', values: ['own', 'other', 'first', 'round1'], n: 'в свой ход / в чужой / в первый свой ход боя / в первом раунде, в любой ход' },
   see: { kind: 'core', values: Object.keys(CONDITIONS), n: 'источник состояния в поле зрения (state.cond[].far не стоит)' },
   has: { kind: 'core', values: ['save', 'atk', 'dmg', 'heal', 'conc', 'touch', 'range', 'dur', 'vs', 'one-target'], n: 'у заклинания есть …' },
   time: { kind: 'core', values: TIMES, n: 'время накладывания заклинания' },

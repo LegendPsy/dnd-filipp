@@ -113,7 +113,7 @@
 {"k":"option:invocation/witch-sight","b":"phb","p":110,"ok":"1f2deb1d01","m":"ЕЧУТР","n":"ведёт мастер: что видно и слышно на расстоянии"}
 {"k":"option:invocation/aspect-of-the-moon","b":"xge","p":56,"ok":"e45168d59d","m":"ЕЧУТР","n":"ведёт мастер: старение, еда и сон"}
 {"k":"option:invocation/cloak-of-flies","b":"xge","p":56,"ok":"e09ee66147","m":"ЕЧУТР"}
-{"k":"option:invocation/eldritch-smite","b":"xge","p":56,"w":["состояние prone только словами"],"ok":"1be5bda4f0","m":"ЕЧУТР"}
+{"k":"option:invocation/eldritch-smite","b":"xge","p":56,"w":["состояние prone только словами"],"ok":"8c82ec3359","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"option:invocation/ghostly-gaze","b":"xge","p":56,"ok":"6941e95673","m":"ЕЧУТР"}
 {"k":"option:invocation/gift-of-the-depths","b":"xge","p":56,"ok":"c970940de9","m":"ЕЧУТР"}
 {"k":"option:invocation/gift-of-the-ever-living-ones","b":"xge","p":56,"ok":"8737ee3878","m":"ЕЧУТР"}

@@ -131,7 +131,7 @@
 {"k":"creature:elemental-spirit-water","b":"tce","p":111,"w":["числа зависят от хозяина: сверить глазами"],"ok":"78c040a71f","m":"ЕЧУТР"}
 {"k":"creature:draconic-spirit","b":"ftd","p":21,"w":["числа зависят от хозяина: сверить глазами"],"ok":"7830329d62","m":"ЕЧУТР"}
 {"k":"creature:wildfire-spirit","b":"tce","p":40,"w":["числа зависят от хозяина: сверить глазами"],"ok":"cea84b5dec","m":"ЕЧУТР"}
-{"k":"creature:steel-defender","b":"tce","p":19,"w":["числа зависят от хозяина: сверить глазами"],"ok":"6222ee5b20","m":"ЕЧУТР"}
+{"k":"creature:steel-defender","b":"tce","p":19,"w":["числа зависят от хозяина: сверить глазами"],"ok":"95d3650bb1","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"creature:homunculus-servant","b":"tce","p":22,"w":["числа зависят от хозяина: сверить глазами"],"ok":"91c0960f4f","m":"ЕЧУТР"}
 {"k":"creature:eldritch-cannon","b":"tce","p":17,"w":["числа зависят от хозяина: сверить глазами"],"ok":"d4323c5a99","m":"ЕЧУТР"}
 {"k":"creature:dancing-item","b":"tce","p":29,"w":["числа зависят от хозяина: сверить глазами"],"ok":"68c73c6627","m":"ЕЧУТР"}
@@ -196,7 +196,7 @@
 {"k":"creature:earth-myrmidon","b":"mtf","p":202,"alt":["mpmm"],"ok":"2235c3d61d","m":"ЕЧУТР"}
 {"k":"creature:fire-myrmidon","b":"mtf","p":203,"alt":["mpmm"],"ok":"ac7c0ca6a7","m":"ЕЧУТР"}
 {"k":"creature:water-myrmidon","b":"mtf","p":203,"alt":["mpmm"],"ok":"af84fa9dd2","m":"ЕЧУТР"}
-{"k":"creature:couatl","b":"mm","p":43,"ok":"d39dc868de","m":"ЕЧУТР"}
+{"k":"creature:couatl","b":"mm","p":43,"ok":"58cb640d55","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"creature:unicorn","b":"mm","p":294,"ok":"5fb2fe1552","m":"ЕЧУТР"}
 {"k":"creature:skeleton","b":"mm","p":272,"ok":"60081dcd84","m":"ЕЧУТР"}
 {"k":"creature:ghoul","b":"mm","p":148,"ok":"a5f4bc0a2b","m":"ЕЧУТР"}

@@ -206,7 +206,7 @@ fix('gurts-greataxe', 'cast-heat-metal', { note: 'урон холодом, а н
 put('hell-hound-cloak', { when: 'worn' });
 add('hell-hound-cloak', 'Стать адским псом', 'action', 'вы превращаетесь в адского пса, как от «Превращения». Вернуться можно бонусным действием. С шестого раза — спасбросок Харизмы Сл 15, иначе сами вернуться не сможете', { eff: { dur: '1 h', quit: 'bonus' } });
 fix('helm-of-devil-command', 'cast-dominate-monster', { note: 'только на дьяволов. Все заряды вернутся через сутки после того, как потрачен последний' });
-add('heretic', 'Лишить веры', 'free', 'провал — цель парализована до начала вашего следующего хода; у небожителей помеха на спасбросок. Раз в ход', { when: 'my-hit', if: 'with:heretic', use: { n: 1, on: 'turn' }, pay: CH, save: { ab: 'con', dc: 17 }, cond: [{ id: 'paralyzed', dur: '1 round' }] });
+add('heretic', 'Лишить веры', 'free', 'провал — цель парализована до начала вашего следующего хода; у небожителей помеха на спасбросок. Раз в ход', { when: 'my-hit', if: 'with:heretic', use: { n: 1, on: 'each-turn' }, pay: CH, save: { ab: 'con', dc: 17 }, cond: [{ id: 'paralyzed', dur: '1 round' }] });
 put('heretic', { magic: { attune: 'не добрым существом' } });
 for (const s of ['detect-evil-and-good', 'fly', 'true-seeing']) fix('heretic', `cast-${s}`, { dc: undefined });
 {
