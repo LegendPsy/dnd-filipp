@@ -6,7 +6,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady, OUT_DIR, beShape, leaveShape, turned, openTab } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady, OUT_DIR, beShape, leaveShape, turned, openTab, still } from '../helpers/browser.js';
 import { openRight } from '../helpers/magic.js';
 import { scanLook } from '../helpers/sweep.js';
 import { badTouch } from '../helpers/touch.js';
@@ -51,16 +51,24 @@ async function open(hero, o = {}) {
   return { ctx, page, errors };
 }
 
-/** Записать, как лист переворачивался: какая сторона уходила и что лежало на листе в первый миг. @param {import('playwright').Page} page */
+/**
+ * Записать, как лист сменился: у зверя и звёздного облика свой живой эффект (fx: его имя, n: чей лист под ним; Алексей
+ * 2026-12-25 «Берем все»), остальные облики переворачиваются (t: какая сторона). open — что лежало на листе в первый миг.
+ * @param {import('playwright').Page} page
+ */
 const watchTurn = (page) => page.evaluate(() => {
   const w = /** @type {any} */ (globalThis);
   w.turns = [];
-  const pane = /** @type {HTMLElement} */ (document.querySelector('.sheet-pane'));
+  const pane = /** @type {HTMLElement} */ (document.querySelector('.sheet-pane')), app = /** @type {HTMLElement} */ (document.querySelector('.sheet'));
+  const open = () => document.querySelectorAll('.drawer-layer.is-open, .mg2-layer.is-open, .side-layer.is-open').length;
+  new MutationObserver((l) => {
+    if (l.some((m) => [...m.addedNodes].some((x) => x instanceof Element && x.matches('.live-fx')))) w.turns.push({ fx: app.dataset.live, n: pane.querySelector('.ch-name')?.textContent, open: open() });
+  }).observe(app, { childList: true });
   new MutationObserver(() => {
     const t = pane.dataset.turn;
     if (t !== 'up' && t !== 'down') return;
     const side = t === 'up' ? document.querySelector('.is-old-side') : pane;
-    w.turns.push({ t, n: side?.querySelector('.ch-name')?.textContent, open: document.querySelectorAll('.drawer-layer.is-open, .mg2-layer.is-open, .side-layer.is-open').length });
+    w.turns.push({ t, n: side?.querySelector('.ch-name')?.textContent, open: open() });
   }).observe(pane, { attributes: true, attributeFilter: ['data-turn'] });
 });
 /** @param {import('playwright').Page} page */
@@ -79,13 +87,13 @@ async function swipe(page, x0, x1) {
   await page.waitForTimeout(450);
 }
 
-test('Дикий облик: лист переворачивается в волка и обратно, у каждой стороны свои плитки', async () => {
+test('Дикий облик: лист героя рвётся, под ним волк; снял — шкура соскальзывает; у каждой стороны свои плитки', async () => {
   const { ctx, page, errors } = await open(DRUID14);
   assert.equal(await page.locator('.fm-off').count(), 0, 'в своём теле снимать нечего');
   const mine = await fields(page);
   await watchTurn(page);
   await beShape(page, 'wolf', { find: 'волк' });
-  assert.deepEqual(await turnsOf(page), [{ t: 'up', n: 'Тестовый друид', open: 0 }, { t: 'down', n: 'Волк', open: 0 }], 'окна закрылись, ушёл герой, лёг волк');
+  assert.deepEqual(await turnsOf(page), [{ fx: 'form.beast', n: 'Волк', open: 0 }], 'окна закрылись, под листом героя уже волк');
   assert.equal(await page.locator('.vit-hp.is-beast, .hero-top.is-form .vit-hp').count(), 1);
   assert.match(await page.locator('.vit-hp').textContent() || '', /11/);
   assert.match(await page.locator('.vit-ac').textContent() || '', /13/);
@@ -110,13 +118,13 @@ test('Дикий облик: лист переворачивается в вол
 
   await page.evaluate(() => { /** @type {any} */ (globalThis).turns.length = 0; });
   await leaveShape(page);
-  assert.deepEqual((await turnsOf(page)).map((/** @type {any} */ x) => x.n), ['Волк', 'Тестовый друид']);
+  assert.deepEqual(await turnsOf(page), [{ fx: 'form.off', n: 'Тестовый друид', open: 0 }]);
   assert.deepEqual(await fields(page), mine, 'вернулись свои плитки');
   assert.deepEqual(errors, []);
   await ctx.close();
 });
 
-test('лист переворачивается обратно при любом выходе: хиты облика кончились, шаг отменили', async () => {
+test('облик уходит на виду при любом выходе: хиты облика кончились, шаг отменили', async () => {
   const { ctx, page, errors } = await open(shaped(DRUID14, 'giant-scorpion', 'wild-shape', 3));
   await watchTurn(page);
   await page.click('.vit-hp');
@@ -125,12 +133,21 @@ test('лист переворачивается обратно при любом
   await page.locator('.drawer-layer.is-open .hp-pane .go').first().click();
   await page.locator('.fm-off').waitFor({ state: 'detached' });
   await turned(page);
-  assert.deepEqual((await turnsOf(page)).map((/** @type {any} */ x) => x.n), ['Гигантский скорпион', 'Тестовый друид'], 'облик не выдержал удара');
+  assert.deepEqual(await turnsOf(page), [{ fx: 'form.off', n: 'Тестовый друид', open: 0 }], 'облик не выдержал удара');
   assert.equal(await page.locator('.drawer-layer.is-open').count(), 0);
   await page.click('.hero-top .ft-undo');
   await page.locator('.fm-off').waitFor();
   await turned(page);
-  assert.equal((await turnsOf(page)).at(-1).n, 'Гигантский скорпион', 'отменили — снова скорпион');
+  assert.deepEqual((await turnsOf(page)).at(-1), { fx: 'ties.undo', n: 'Гигантский скорпион', open: 0 }, 'отменили — снова скорпион');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('облик без шкуры (огненный элементаль) переворачивает лист', async () => {
+  const { ctx, page, errors } = await open(shaped(DRUID14, 'fire-elemental', 'wild-shape'));
+  await watchTurn(page);
+  await leaveShape(page);
+  assert.deepEqual((await turnsOf(page)).map((/** @type {any} */ x) => [x.t, x.n]), [['up', 'Огненный элементаль'], ['down', 'Тестовый друид']]);
   assert.deepEqual(errors, []);
   await ctx.close();
 });
@@ -246,7 +263,7 @@ test('вещи в диком облике: слились с телом или �
   await ctx.close();
 });
 
-test('своё тело с новыми силами («Звёздный облик»): лист переворачивается, лицо и хиты свои, знак тот же', async () => {
+test('своё тело с новыми силами («Звёздный облик»): на листе сложилось созвездие, лицо и хиты свои, знак тот же', async () => {
   for (const [w, h] of [[390, 844], [360, 640]]) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true });
     const page = await ctx.newPage();
@@ -260,7 +277,7 @@ test('своё тело с новыми силами («Звёздный обл�
     await page.locator('.drawer-layer.is-open .use-btn').click();
     await page.locator('.fm-off').first().waitFor();
     await turned(page);
-    assert.equal((await turnsOf(page)).length, 2, 'перевернулся один раз');
+    assert.deepEqual((await turnsOf(page)).map((/** @type {any} */ x) => x.fx), ['form.stars'], 'один раз');
     assert.equal(await page.locator('.ch-name').textContent(), who);
     // низ рамки сердца пустой: само остриё кончается раньше
     const heart = await page.locator('.hero-top .hs-heart, .hero-top .vit-heart, .hero-top .hp-seal').first().boundingBox();

@@ -37,6 +37,8 @@ import { mountTabOrder } from './tab-order.js';
 import { turnOver } from './turn-over.js';
 import { bodyThings } from './form.js';
 import { mountBar2, flipBody, flipRev } from './tabbar2.js';
+import { mountLive } from './live/live.js';
+import { EFFECTS } from './live/index.js';
 
 /**
  * @typedef {Object} SheetCtx
@@ -437,6 +439,7 @@ export function mountSheet(root, opts) {
         if (cmd.t === 'undo') steps = steps.slice(0, -1);
         else steps = [...steps, cmd].slice(-j.past.length);
         sheet = derive(j.hero, rules);
+        live.did(cmd);
         opts.onStep?.(j);
         party?.touch();
         magic?.refresh();
@@ -575,8 +578,11 @@ export function mountSheet(root, opts) {
 
   // облик принят или снят — лист переворачивается другой стороной (turn-over.js). Место одно на все выходы из облика: сам
   // снял, хиты существа кончились, вышло время, «отменить» — все они меняют sheet.look, а он сравнивается здесь
-  const over = turnOver(pane, () => !roll2?.isOpen
-    && !app.querySelector(':is(.drawer-layer, .side-layer, .mg-layer, .party-layer):not([hidden]), .app-notice:not(.is-off)'));
+  const free = () => !roll2?.isOpen
+    && !app.querySelector(':is(.drawer-layer, .side-layer, .mg-layer, .party-layer):not([hidden]), .app-notice:not(.is-off)');
+  const over = turnOver(pane, free);
+  // живые эффекты: лист сменился — событие видно на нём самом (live/live.js)
+  const live = mountLive(app, { free, rules, effects: EFFECTS });
   /** Чей лист показан: ключ облика, '' — свой; undefined — ещё ничей. @type {string | undefined} */
   let lookShown;
 
@@ -586,7 +592,8 @@ export function mountSheet(root, opts) {
     if (hush) { late = true; return; }
     late = false;
     const look = sheet.look?.key || '';
-    const turn = lookShown !== undefined && lookShown !== look ? over.take(look ? 1 : -1) : null;
+    const fx = live.take({ hero: j.hero, sheet, tab: tabNow() });
+    const turn = lookShown !== undefined && lookShown !== look && !fx?.look ? over.take(look ? 1 : -1) : null;
     if (!turn) over.settle();
     lookShown = look;
     // «Персонаж» и «Общение» рисуют свою шапку страницы (портрет, имя), общая там не нужна
@@ -636,15 +643,16 @@ export function mountSheet(root, opts) {
     if (t.top) pane.append((t.head || heroTop)(ctx, t.top(ctx)));
     if (t.mount) t.mount(pane, ctx);
     else drawSoon(pane, t.n);
-    if (turn) {
+    if (turn || fx?.look) {
       // сначала закрываются все окна: переворачивается чистый лист
       drawer.hide();
       side.close();
       magic.close();
       party.close();
-      turn();
+      turn?.();
     }
     level?.refresh();
+    fx?.after();
   }
 
   /** «Герои»: на главную и удаление героя (удаляет только второе нажатие). */
@@ -1069,7 +1077,7 @@ export function mountSheet(root, opts) {
   }
 
   draw();
-  return { redraw: draw, side, party, magic, tabOrder, get journal() { return j; } };
+  return { redraw: draw, side, party, magic, tabOrder, ctx, get journal() { return j; } };
 }
 
 /**

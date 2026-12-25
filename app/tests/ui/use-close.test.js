@@ -7,7 +7,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady, still } from '../helpers/browser.js';
 import { openRight } from '../helpers/magic.js';
 import { PHONES } from '../helpers/phones.js';
 import { NOTICE } from '../helpers/notice.js';
@@ -68,6 +68,9 @@ test('заклинания без броска: «Лунный луч», «Ог�
     assert.equal(await page.locator('.drawer-layer.is-open').count(), 1, `${id}: вопрос не закрывает карточку`);
     await answer(page);
     await gone(page);
+    // шторка ещё открыта, а «Держу» под ней: концентрация защёлкнется живым эффектом, когда лист снова виден
+    await page.evaluate(() => /** @type {any} */ (globalThis).APP_SHEET.magic.close());
+    await still(page);
     // спасбросок цели бросают каждый ход, а карточка закрылась: Сл видна на «Бое»
     if (id === 'moonbeam' || id === 'faerie-fire') assert.match(await page.locator('.ft-now').textContent() || '', /Сл \d+/, id);
   }

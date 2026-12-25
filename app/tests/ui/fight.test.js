@@ -10,7 +10,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady, OUT_DIR, tapInMagic } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady, OUT_DIR, tapInMagic, still } from '../helpers/browser.js';
 import { openUse, NOTICE } from '../helpers/notice.js';
 import { PHONES } from '../helpers/phones.js';
 
@@ -136,6 +136,7 @@ test('бой: ход, цели, атака заклинанием, меня ра
   assert.equal(await page.locator('.ft-round').count(), 0, 'пустой строки раунда вне боя нет');
   assert.equal(await page.textContent('.tab[data-tab="fight"] .tab-n'), 'Бой');
   await page.tap('.tab[data-tab="fight"]');
+  await still(page);
   assert.match(String(await page.textContent('.ft-round')), /Раунд 1.*ваш ход/);
   assert.equal(await page.locator('.ft-gem.is-spent').count(), 0);
   assert.ok(await page.locator('.ft-turn-coin.is-me').count(), 'монета хода: мечи горят');
@@ -147,17 +148,21 @@ test('бой: ход, цели, атака заклинанием, меня ра
   await page.screenshot({ path: join(OUT_DIR, 'fight-war-tab.png') });
   // случайно закончил бой — «Отменить» возвращает его
   await page.tap('.tab[data-tab="fight"]');
+  await still(page);
   assert.match(String(await page.textContent('.ft-round')), /Бой закончен.*↶ вернёт/);
   assert.ok(await page.evaluate(() => { const h = /** @type {HTMLElement} */ (document.querySelector('.ft-round')); return h.scrollWidth <= h.clientWidth + 1; }), '«Бой закончен · ↶ вернёт» целиком');
   assert.ok(await page.isVisible('.tab[data-tab="char"]'), 'вне боя «Персонаж» на месте');
   assert.equal(await page.locator('.tab[data-tab="fight"].is-war').count(), 0);
   // кнопка «Начать бой» на экране — то же, что второе нажатие на вкладку
   await page.tap('.ft-start');
+  await still(page);
   assert.match(String(await page.textContent('.ft-round')), /Раунд 1.*ваш ход/);
   assert.ok(await page.locator('.tab[data-tab="fight"].is-war').count(), '«Начать бой» включил бой');
   await page.tap('.tab[data-tab="fight"]');
+  await still(page);
   assert.match(String(await page.textContent('.ft-round')), /Бой закончен/);
   await page.tap('.ft-undo'); // одно нажатие, как в листах Филиппа и Арадии
+  await still(page);
   assert.match(String(await page.textContent('.ft-round')), /Отменено: конец боя/);
   assert.ok(await page.locator('.ft-turn-coin.is-me').count(), 'снова ваш ход');
   assert.ok(await page.locator('.tab[data-tab="fight"].is-war').count(), 'бой вернулся');
@@ -191,10 +196,12 @@ test('бой: ход, цели, атака заклинанием, меня ра
   // после урона ядро предлагает ответ: Адское возмездие (раз до отдыха, реакция)
   assert.ok(await page.isVisible('.drawer .ft-can .ft-card:has-text("возмездие")'));
   await closeDrawer();
+  await still(page);
   assert.equal(await page.textContent('.vit-hp .tile-v b'), '28');
 
   // Отменить: хиты снова 32
   await page.tap('.ft-undo');
+  await still(page);
   assert.match(String(await page.textContent('.ft-round')), /Отменено: урон 9/);
   assert.equal(await page.textContent('.vit-hp .tile-v b'), '32');
 
@@ -322,6 +329,8 @@ test('бой: концентрация — строка с кольцами, с�
   // «Указание» касанием на одно существо: на кого — себе (следующий шаг того же окошка)
   await page.locator(NOTICE).locator('.go', { hasText: 'На себя' }).click();
   await page.locator('.app-notice').waitFor({ state: 'detached' });
+  if (await page.locator('.drawer-layer.is-open').count()) await page.tap('.drawer-close');
+  await page.evaluate(() => /** @type {any} */ (window).APP_SHEET.magic.close()); // плитку могли открыть из правой шторки
   await page.waitForFunction(() => /Держу: Указание/.test(document.querySelector('.ft-now')?.textContent || ''));
   assert.deepEqual(errors, []);
   await ctx.close();

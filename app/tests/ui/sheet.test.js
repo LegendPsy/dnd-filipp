@@ -9,7 +9,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady, OUT_DIR } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady, still, OUT_DIR } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 import { FIXTURE } from '../../stand/sheet/fixture.js';
 import { testSorcerer } from '../rules/test-sorcerer.js';
@@ -158,7 +158,7 @@ test('лист: число сначала объясняет, «Партия» �
   await page.waitForSelector('.drawer-layer', { state: 'hidden' });
   assert.equal(await page.textContent('.p2-cell[data-k="speed"] .num-n'), '0');
   assert.match(String(await page.getAttribute('.foot-cond', 'aria-label')), /Парализованный, Отравленный/);
-  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  await still(page); // лист сводит, пока идёт живой эффект; мерим, когда он улёгся
   assert.deepEqual(await overflow(page), []);
   // закрыли без «Применить» — ничего не поменялось
   await page.tap('.foot-cond');
@@ -174,6 +174,7 @@ test('лист: число сначала объясняет, «Партия» �
   await page.tap('.cond-apply');
   await page.waitForSelector('.drawer-layer', { state: 'hidden' });
   assert.equal(await page.textContent('.p2-cell[data-k="speed"] .num-n'), '30');
+  await still(page);
   assert.equal(await page.locator('.foot-cond .foot-on').count(), 0, 'состояний нет — на кнопке только её имя');
 
   // Отдых: сверху две плитки, под ними только выбранный вид с одной кнопкой; высота окна при выборе не меняется

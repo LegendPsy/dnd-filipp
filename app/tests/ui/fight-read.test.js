@@ -8,7 +8,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady, OUT_DIR } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady, still, OUT_DIR } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
@@ -100,6 +100,7 @@ test('сердце по хитам; на 0 хитов — только спас�
   await page.locator('.drawer button:has-text("Записать урон")').first().tap();
   await page.tap('.drawer-close');
   await page.waitForSelector('.drawer-layer', { state: 'hidden' });
+  await still(page);
   assert.equal(await page.evaluate(() => /** @type {HTMLElement} */ (document.querySelector('.hero-top .hp-seal')).style.getPropertyValue('--hp-fill')), '0%');
   assert.ok(await page.isVisible('.ft-down'), 'строка «0 хитов»');
   assert.match(String(await page.textContent('.ft-down')), /только спасбросок от смерти/);
