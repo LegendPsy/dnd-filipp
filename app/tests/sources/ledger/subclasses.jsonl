@@ -51,7 +51,7 @@
 {"k":"sub:lunar-sorcery/lunar-phenomenon","b":"dsotdq","p":35,"ok":"b5f1b55b9d","m":"ЕЧУТР"}
 {"k":"sub:circle-of-the-land","b":"phb","p":68,"ok":"37755c8dd4","m":"ЕЧУТР"}
 {"k":"sub:circle-of-the-land/land-bonus-cantrip","b":"phb","p":68,"ok":"0ad10395d5","m":"ЕЧУТР"}
-{"k":"sub:circle-of-the-land/natural-recovery","b":"phb","p":68,"ok":"a1f4140a8b","m":"ЕЧУТР"}
+{"k":"sub:circle-of-the-land/natural-recovery","b":"phb","p":68,"ok":"932dd1d6e6","m":"ЕЧУТР"}
 {"k":"sub:circle-of-the-land/circle-spells-land","b":"phb","p":68,"ok":"a7de1be29d","m":"ЕЧУТР"}
 {"k":"sub:circle-of-the-land/lands-stride","b":"phb","p":68,"ok":"baa061bf08","m":"ЕЧУТР"}
 {"k":"sub:circle-of-the-land/natures-ward","b":"phb","p":68,"ok":"7e6dce2d87","m":"ЕЧУТР"}
@@ -213,7 +213,7 @@
 {"k":"sub:war-magic/durable-magic","b":"xge","p":59,"ok":"719032da7a","m":"ЕЧУТР"}
 {"k":"sub:war-magic/deflecting-shroud","b":"xge","p":59,"ok":"3131421672","m":"ЕЧУТР"}
 {"k":"sub:bladesinging","b":"tce","p":76,"ok":"3c013a7dd6","m":"ЕЧУТР"}
-{"k":"sub:bladesinging/training-in-war-and-song","b":"tce","p":76,"ok":"a416e0f673","m":"ЕЧУТР"}
+{"k":"sub:bladesinging/training-in-war-and-song","b":"tce","p":76,"ok":"75150bc4d5","m":"ЕЧУТР"}
 {"k":"sub:bladesinging/bladesong","b":"tce","p":76,"ok":"d9deaabbd5","m":"ЕЧУТР"}
 {"k":"sub:bladesinging/bladesinger-extra-attack","b":"tce","p":76,"ok":"56de616eeb","m":"ЕЧУТР"}
 {"k":"sub:bladesinging/song-of-defense","b":"tce","p":76,"ok":"ad2e2a4e7e","m":"ЕЧУТР"}
@@ -488,7 +488,7 @@
 {"k":"sub:horizon-walker/horizon-walker-magic","b":"xge","p":42,"ok":"b829e5d769","m":"ЕЧУТР"}
 {"k":"sub:horizon-walker/detect-portal","b":"xge","p":42,"ok":"ddf9b79156","m":"ЕЧУТР"}
 {"k":"sub:horizon-walker/planar-warrior","b":"xge","p":42,"ok":"c3d1c9b82c","m":"ЕЧУТР"}
-{"k":"sub:horizon-walker/ethereal-step","b":"xge","p":42,"ok":"3fd7d2aa5c","m":"ЕЧУТР"}
+{"k":"sub:horizon-walker/ethereal-step","b":"xge","p":42,"ok":"d5f9b97a8a","m":"ЕЧУТР"}
 {"k":"sub:horizon-walker/distant-strike","b":"xge","p":42,"ok":"61a8e22294","m":"ЕЧУТР"}
 {"k":"sub:horizon-walker/spectral-defense","b":"xge","p":42,"ok":"9e665579cc","m":"ЕЧУТР"}
 {"k":"sub:monster-slayer","b":"xge","p":43,"ok":"3ccb49d792","m":"ЕЧУТР"}

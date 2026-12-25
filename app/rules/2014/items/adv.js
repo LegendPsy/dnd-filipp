@@ -117,7 +117,7 @@ put('cursed-luckstone', [], {
   acts: [act('cursed-luckstone', 'Удача камня', 'free', { use: DAWN, eff: { dur: 'inst', once: true, mods: [A('check')] }, note: 'следующая проверка характеристики — с преимуществом; потом две проверки подряд с помехой (проклятие)' })],
 });
 put('gloves-of-soul-catching', [], {
-  acts: [act('gloves-of-soul-catching', 'Поймать душу', 'free', { when: 'my-hit', if: 'atk:unarmed', eff: { dur: '1 round', once: true, spend: true, mods: ANY }, note: 'после попадания безоружным ударом: +2к10 урона силовым полем; вместо лечения на столько же — преимущество на один бросок до конца вашего следующего хода' })],
+  acts: [act('gloves-of-soul-catching', 'Поймать душу', 'free', { when: 'my-hit', if: 'atk:unarmed', eff: { dur: 'next-turn-end', once: true, spend: true, mods: ANY }, note: 'после попадания безоружным ударом: +2к10 урона силовым полем; вместо лечения на столько же — преимущество на один бросок до конца вашего следующего хода' })],
 });
 put('obviators-lenses', [], { patch: { 'obviators-lenses-b2': { eff: { dur: 'inst', once: true, mods: [A('attack', 'atk:weapon')] } } } });
 put('ring-of-puzzlers-wit', [], { patch: { 'ring-of-puzzlers-wit-p1': { eff: { dur: 'inst', once: true, mods: [A('check-int')] } } } });
