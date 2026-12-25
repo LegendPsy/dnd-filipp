@@ -45,7 +45,10 @@ export function onMeBtn(ctx, done = () => {}) {
 
 /** «Запасы»: кости хитов, всё, что возвращает отдых, «Враги и земли» — одним окном (Алексей 2026-12-24: «кнопка будет всегда видна»). @param {any} ctx */
 export function stocksBtn(ctx) {
-  return footBtn('foot-stocks', lineIcon('stocks'), 'Запасы', () => stocksSheet(ctx));
+  const b = footBtn('foot-stocks', lineIcon('stocks'), 'Запасы', () => stocksSheet(ctx));
+  // волна дикой магии случилась и не доиграна: она ждёт в этом окне
+  if (ctx.hero.state?.surge) { b.append(infoEl({ must: true, in: true })); b.setAttribute('aria-label', 'Запасы: волна дикой магии ждёт броска'); }
+  return b;
 }
 
 /** «Отдых»: луна без слов. После отдыха ничего не спрашиваем, а знаком на ней говорим: выбор ещё открыт. @param {any} ctx */

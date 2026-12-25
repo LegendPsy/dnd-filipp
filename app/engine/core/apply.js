@@ -196,6 +196,43 @@ function rollTake(c, cmd) {
   c.h.log = [...log];
 }
 
+/**
+ * roll.adv {roll, adv}: слово мастера к лежащему броску к20 (−1 помеха, 0 обычный, 1 преимущество). Первый кубик остаётся,
+ * второй докидывают или убирают; убранный помнит своё число, поэтому «убрал и вернул» нового кубика не даёт.
+ * @param {C} c @param {any} cmd
+ */
+function rollAdv(c, cmd) {
+  const log = c.h.log || [];
+  const e = log.find((/** @type {any} */ x) => x.id === cmd.roll);
+  if (!e || e.nat === undefined || !e.dice.length) c.no('none', 'Такого броска к20 в журнале нет');
+  if (e.luck) c.no('not-this', 'К этому броску уже добавлен к20 Везунчика: какой взять, выбираете вы');
+  if (e.fate) c.no('not-this', 'Число этого броска задано заранее: преимущество и помеха его не меняют');
+  if (e.then && log[log.length - 1] !== e) c.no('late', 'Поменять этот бросок можно было только сразу после него');
+  const W = 'слово мастера';
+  const w = Math.sign(cmd.adv || 0);
+  const adv = (e.why?.adv || []).filter((/** @type {string} */ n) => n !== W);
+  const dis = (e.why?.dis || []).filter((/** @type {string} */ n) => n !== W);
+  if (w > 0) adv.push(W);
+  if (w < 0) dis.push(W);
+  const no = e.why?.no;
+  const up = w > 0 || (adv.length > 0 && !no);
+  e.adv = up && dis.length ? 0 : up ? 1 : dis.length ? -1 : 0;
+  // с «Эльфийской точностью» у преимущества три к20; убранные ждут в spare
+  const want = !e.adv ? 1 : e.adv > 0 && e.third ? 3 : 2;
+  const spare = [...e.dice.splice(want).map((/** @type {any} */ x) => ({ d: x.d, v: x.v })), ...(e.spare || [])];
+  while (e.dice.length < want) e.dice.push(spare.shift() || { d: 20, v: rollDie(20, c.src) });
+  if (spare.length) e.spare = spare; else delete e.spare;
+  e.why = { ...(adv.length ? { adv } : {}), ...(dis.length ? { dis } : {}), ...(no ? { no } : {}) };
+  if (!Object.keys(e.why).length) delete e.why;
+  e.word = w;
+  e.re = (e.re || 0) + 1;
+  d20Total(e);
+  c.emitRoll(e, true);
+  c.out.roll = e.id;
+  life.concAfterRoll(c, e);
+  c.h.log = [...log];
+}
+
 // ——— таблица команд ———
 
 /** @type {Record<string, (c:C, cmd:any) => void>} */
@@ -217,6 +254,7 @@ const RUN = {
   use: act.use,
   reroll,
   'roll.take': rollTake,
+  'roll.adv': rollAdv,
   'res.set': things.resSet,
   'slot.set': things.slotSet,
   'hd.set': things.hdSet,

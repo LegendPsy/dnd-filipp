@@ -6,7 +6,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
 import { launch, watchErrors, waitReady, tapInMagic } from '../helpers/browser.js';
-import { openUse, NOTICE } from '../helpers/notice.js';
+import { castRoll } from '../helpers/notice.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
@@ -36,14 +36,12 @@ for (const [w, h] of [[390, 844], [360, 640]]) {
     await waitReady(page);
     await page.locator('.ft-card', { hasText: 'Снаряд хаоса' }).first().click();
     const d = page.locator('.drawer');
-    // метамагия отмечается в окошке «Чем наложить» вместе с кругом (Алексей 2026-12-20)
-    await openUse(page);
-    const n = page.locator(NOTICE);
-    const chip = n.locator('[data-modes="with"] .mode-sw-b[data-with="quickened"]');
+    // метамагия отмечается на самой карточке, рядом с кругом ячейки, над кнопкой «Бросить» (2026-12-25)
+    const chip = d.locator('[data-modes="with"] .mode-sw-b[data-with="quickened"]');
     await fits(chip, w);
     assert.match(await chip.textContent() || '', /Ускоренное заклинание · 2 единицы/);
     await chip.click();
-    await n.locator('.slot-tile[data-lvl="1"]').click();
+    await castRoll(page, 1);
     await d.locator('.act-with').waitFor();
     assert.match(await d.locator('.act-with').textContent() || '', /Ускоренное заклинание/);
     assert.deepEqual(errors, []);
@@ -81,11 +79,8 @@ test('волшебник Воплощения: Перегрузка — урон
   for (const k of [1, 2]) {
     await page.locator('.ft-card', { hasText: 'Волшебная стрела' }).first().click();
     const d = page.locator('.drawer');
-    await openUse(page);
-    const n = page.locator(NOTICE);
-    await n.locator('[data-modes="with"] .mode-sw-b[data-with="overchannel"]').click();
-    await n.locator('.slot-tile[data-lvl="1"]').click();
-    await page.locator('.app-notice').waitFor({ state: 'detached' });
+    await d.locator('[data-modes="with"] .mode-sw-b[data-with="overchannel"]').click();
+    await castRoll(page, 1);
     await d.locator('.act-with').waitFor();
     const t = await d.locator('.act-with').textContent() || '';
     assert.match(t, /Перегрузка: урон по максимуму/);
@@ -108,13 +103,16 @@ test('вещи с таблицами: Палочка чудес — строка
     await tapInMagic(page, n);
   };
   await open('Случайное чудо');
-  const go = page.locator('.drawer .go', { hasText: 'Использовать' }).first();
+  // что полетит, сказано на кнопке; какая строка выпадет, кнопка не выдаёт
+  const go = page.locator('.drawer .r3-go').first();
+  assert.match(await go.innerText(), /^Бросить 1к100/);
   await fits(go, 360);
   await go.click();
   await page.locator('.drawer .ft-note', { hasText: /Выпало \d+\. По таблице: / }).waitFor();
   await page.locator('.drawer-close').first().click();
   await open('Щупальца');
-  await page.locator('.drawer .go', { hasText: 'Использовать' }).first().click();
+  assert.match(await go.innerText(), /^Бросить 3 × 1к20/);
+  await go.click();
   await page.locator('.drawer .ft-note', { hasText: /Атаки: \d+.*; \d+.*; \d+/ }).waitFor();
   assert.deepEqual(errors, []);
   await page.close();

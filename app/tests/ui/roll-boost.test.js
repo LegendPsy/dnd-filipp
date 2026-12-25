@@ -1,18 +1,17 @@
-// Окно броска, режим «Бросаю сам» (Алексей 2026-12-13): на панели «что можно применить к этому броску», пока кубик в руке;
+// Окно броска (Алексей 2026-12-13): на карточке «что можно применить к этому броску» до «Бросить»; кнопка говорит, что полетит;
 // применённое тратится один раз и бросок идёт с ним (два к20 при преимуществе).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
 import { launch, watchErrors, waitReady, tapInMagic } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
-import { inHand, throwDice, rollGone } from '../helpers/roll.js';
-import { NOTICE, openUse } from '../helpers/notice.js';
+import { idleRoll, inHand, throwDice, rollGone } from '../helpers/roll.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
 before(async () => {
   server = await startServer();
-  browser = await launch({ tray: true });
+  browser = await launch({ tray: true, hold: true });
 });
 after(async () => {
   await browser?.close();
@@ -30,9 +29,12 @@ async function rollFromSide(page, skill) {
   await page.locator('.side-layer.is-open').waitFor();
   await page.locator(`.side-r[data-skill="${skill}"]`).click();
   await page.locator('.r2-layer.is-open').waitFor();
-  await inHand(page);
+  await idleRoll(page);
 }
-const trayDice = (/** @type {import('playwright').Page} */ page) => page.evaluate(() => /** @type {any} */ (window).APP_TRAY.dice);
+/** Что полетит, словами кнопки: «Бросить 2к20 + 3 в счёт больший». @param {import('playwright').Page} page */
+const said = (page) => page.locator('.r2-foot .r3-go, .drawer .r3-go').filter({ visible: true }).last().innerText().then((t) => t.replace(/\s+/g, ' ').trim());
+/** Кубиков на экране нет: до «Бросить» их показывать рано. @param {import('playwright').Page} page */
+const bare = async (page) => assert.equal(await page.evaluate(() => (/** @type {any} */ (window).APP_TRAY?.dice || []).filter((/** @type {any} */ d) => d.state !== 'out').length), 0, 'кубика до «Бросить» нет');
 
 /** @param {any} ph */
 async function open(ph) {
@@ -56,15 +58,16 @@ for (const ph of PHONES.filter((p) => /SE|Pixel/.test(p.name)).slice(0, 2)) {
     assert.ok((await page.locator('.tb-desc-t').innerText()).length > 20, 'есть описание');
     assert.match(await page.locator('.tb-desc-c').innerText(), /Тратит: 1 использование\. Вернётся: продолжительный отдых/);
     await page.locator('.tb-apply').click();
-    // горсть: два к20 (преимущество), использование потрачено
-    await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY.dice.filter((/** @type {any} */ d) => d.state !== 'out').length === 2, null, { timeout: 5000 });
+    // кнопка говорит: полетят два к20 (преимущество)
     assert.match(await page.locator('.tb-item.is-on').innerText(), /применено/);
-    // бросок нажатием, когда рука донесла второй кубик
+    assert.match(await said(page), /^Бросить 2к20.* в счёт больший$/);
+    await bare(page);
+    // бросок нажатием, когда рука донесла оба кубика
     await inHand(page, 2);
     await throwDice(page);
-    // итог в шторке — бросок с двумя к20; зона говорит, что было применено
+    // итог в шторке — бросок с двумя к20; карточка говорит, что было применено
     assert.match(await page.locator('.side-out .tot-s').innerText(), /не в счёт/);
-    assert.match(await page.locator('.r2-zone').innerText(), /Поток хаоса\s+применено/);
+    assert.match(await page.locator('.r2-zone .mode-sw-b.is-on').innerText(), /Преимущество[\s\S]*Поток хаоса/);
     // кубики легли — внизу «Готово», оно закрывает окно
     assert.equal(await page.locator('.r2-done').innerText(), 'Готово');
     await page.locator('.r2-done').click();
@@ -74,55 +77,43 @@ for (const ph of PHONES.filter((p) => /SE|Pixel/.test(p.name)).slice(0, 2)) {
   });
 }
 
-test('окно броска: «Отменить бросок» до броска — Поток хаоса не потрачен, броска не было; «После броска» отдельной ячейкой', async () => {
+test('окно броска: закрыли крестиком до броска — Поток хаоса не потрачен, броска не было; умения «после броска» до него не показаны', async () => {
   const { ctx, page, errors } = await open(PHONES[0]);
   await rollFromSide(page, 'insight');
-  assert.match(await page.locator('.tb-after').innerText(), /После броска можно[\s\S]*Волшебное указание[\s\S]*Единицы чародейства: 1/);
+  assert.doesNotMatch(await page.locator('.r2-zone').innerText(), /Волшебное указание/, 'до броска карточка только про то, что решают до броска');
   await page.locator('.tb-item[data-key="act:tides-of-chaos"]').click();
   await page.locator('.tb-apply').click();
-  await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY.dice.filter((/** @type {any} */ d) => d.state !== 'out').length === 2, null, { timeout: 5000 });
-  assert.equal(await page.locator('.r2-cancel').innerText(), 'Отменить бросок');
-  await page.locator('.r2-cancel').click();
+  assert.match(await said(page), /2к20/);
+  await page.locator('.r2-x').click();
   await rollGone(page);
   assert.match(await page.locator('.side-out').innerText(), /Бросок отменён/);
   // снова тот же бросок: Поток хаоса на месте, 1 из 1
   await page.locator('.side-r[data-skill="insight"]').click();
-  await inHand(page);
+  await idleRoll(page);
   assert.equal(await page.locator('.tb-item[data-key="act:tides-of-chaos"] .rs-left').getAttribute('aria-label'), 'осталось 1 из 1');
+  assert.match(await said(page), /1к20/);
   assert.deepEqual(errors, []);
   await ctx.close();
 });
 
-test('окно броска: «Мастер сказал» добавляет и убирает второй к20; бросок без умений — спокойная строка', async () => {
-  const ph = PHONES[0];
-  const { ctx, page, errors } = await open(ph);
+test('окно броска: слово мастера добавляет и убирает второй к20 словами кнопки', async () => {
+  const { ctx, page, errors } = await open(PHONES[0]);
   await rollFromSide(page, 'athletics');
-  assert.ok((await trayDice(page)).every((/** @type {any} */ d) => d.state === 'hand'));
-  // «Мастер сказал: преимущество» — в руке второй к20; второе нажатие — снова один
-  const inHand = () => page.evaluate(() => /** @type {any} */ (window).APP_TRAY.dice.filter((/** @type {any} */ d) => d.state !== 'out').length);
+  assert.match(await said(page), /^Бросить 1к20/);
   await page.locator('.r2-layer .mode-sw-b[data-mode="1"]').click();
-  await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY.dice.filter((/** @type {any} */ d) => d.state !== 'out').length === 2, null, { timeout: 5000 });
+  assert.match(await said(page), /^Бросить 2к20.* в счёт больший$/);
+  await page.locator('.r2-layer .mode-sw-b[data-mode="-1"]').click();
+  assert.match(await said(page), /^Бросить 2к20.* в счёт меньший$/);
   await page.locator('.r2-layer .mode-sw-b.is-on').click();
-  await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY.dice.filter((/** @type {any} */ d) => d.state !== 'out').length === 1, null, { timeout: 5000 });
-  assert.equal(await inHand(), 1);
-  // урон и прочие броски не к20: в зоне одна строка
-  await page.evaluate(() => /** @type {any} */ (window).APP_TRAY_WIN.show([{ t: 'roll', kind: 'dmg', total: 4, mod: 0, dice: [{ d: 6, v: 4 }] }]));
-  await page.waitForTimeout(200);
-  assert.match(await page.locator('.r2-zone').innerText(), /ничего не влияет/);
+  assert.match(await said(page), /^Бросить 1к20/);
+  await bare(page);
   assert.deepEqual(errors, []);
   await ctx.close();
 });
 
-test('окно броска: «После броска можно» — название нажимается, описание в зоне, слово в нём — ещё шаг, «Назад» по шагу', async () => {
+test('окно броска: описание умения открывается на карточке, слово в нём — ещё шаг, «Назад» по шагу', async () => {
   const { ctx, page, errors } = await open(PHONES[0]);
   await rollFromSide(page, 'insight');
-  const row = page.locator('.tb-after .ft-card', { hasText: 'Волшебное указание' });
-  await row.click();
-  await page.waitForFunction(() => document.querySelector('.tb-desc-n')?.textContent === 'Волшебное указание');
-  assert.match(await page.locator('.tb-desc-t').innerText(), /к20|кость|переброс|бросок/i, 'описание умения');
-  // в описании «Потока хаоса» (из списка) слово-правило открывается здесь же
-  await page.locator('.tb-read-back').click();
-  assert.equal(await page.locator('.tb-after').count(), 1, '«Назад» вернул зону как была');
   await page.locator('.tb-item[data-key="act:tides-of-chaos"]').click();
   const link = page.locator('.tb-desc-t [data-desc]').first();
   assert.ok(await link.count(), 'в описании есть нажимаемое слово');
@@ -133,6 +124,8 @@ test('окно броска: «После броска можно» — назв
   await page.locator('.tb-read-back').click();
   assert.equal(await page.locator('.tb-desc-n').innerText(), 'Поток хаоса');
   assert.equal(await page.locator('.tb-apply').count(), 1, 'кнопка «Применить» на месте');
+  await page.locator('.r2-zone .tb-back').click();
+  assert.equal(await page.locator('.tb-item[data-key="act:tides-of-chaos"]').count(), 1, 'карточка броска как была');
   assert.deepEqual(errors, []);
   await ctx.close();
 });
@@ -143,16 +136,16 @@ test('окно броска: применил Поток хаоса — «Мас
   assert.equal(await page.locator('.r2-layer .mode-sw-b.is-on').count(), 0);
   await page.locator('.tb-item[data-key="act:tides-of-chaos"]').click();
   await page.locator('.tb-apply').click();
-  await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY.dice.filter((/** @type {any} */ d) => d.state !== 'out').length === 2, null, { timeout: 5000 });
+  assert.match(await said(page), /2к20/);
   // горит то, с чем бросок пойдёт на самом деле (Алексей 2026-12-14: «включил поток хаоса, а на преимущество не переключилось»)
   await page.locator('.r2-layer .mode-sw-b[data-mode="1"].is-on:has(.mode-sw-by)').waitFor();
   assert.match(await page.locator('.r2-layer .mode-sw-b.is-on .mode-sw-by').innerText(), /Поток хаоса/);
   // имя умения не вылезает за кнопку
   const fits = await page.locator('.r2-layer .mode-sw-b.is-on').evaluate((b) => [...b.children].every((k) => k.getBoundingClientRect().right <= b.getBoundingClientRect().right + 1));
   assert.ok(fits, 'имя внутри кнопки');
-  // второе нажатие — передумал: умение снято (вернулось), в руке снова один к20
+  // второе нажатие — передумал: умение снято (вернулось), полетит снова один к20
   await page.locator('.r2-layer .mode-sw-b.is-on').click();
-  await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY.dice.filter((/** @type {any} */ d) => d.state !== 'out').length === 1, null, { timeout: 5000 });
+  assert.match(await said(page), /1к20/);
   assert.equal(await page.locator('.r2-layer .mode-sw-b.is-on').count(), 0);
   assert.equal(await page.locator('.tb-item[data-key="act:tides-of-chaos"] .rs-left').getAttribute('aria-label'), 'осталось 1 из 1');
   assert.deepEqual(errors, []);
@@ -162,14 +155,15 @@ test('окно броска: применил Поток хаоса — «Мас
 test('окно броска: Поток хаоса включён заранее в шторке — в окне сразу горит «Преимущество»', async () => {
   const { ctx, page, errors } = await open(PHONES[3]);
   await rollFromSide(page, 'insight');
-  await page.locator('.r2-cancel').click();
+  await page.locator('.r2-x').click();
   await rollGone(page);
   await page.locator('.side-act[data-act="tides-of-chaos"]').click();
   await page.locator('.si-do').click();
   await page.locator('.side-act.is-armed[data-act="tides-of-chaos"]').first().waitFor();
   await page.locator('.side-r[data-skill="insight"]').click();
-  await inHand(page);
+  await idleRoll(page);
   await page.locator('.r2-layer .mode-sw-b[data-mode="1"].is-on').waitFor();
+  assert.match(await said(page), /2к20/);
   assert.match(await page.locator('.r2-layer .mode-sw-b.is-on').innerText(), /Преимущество[\s\S]*Поток хаоса/);
   assert.deepEqual(errors, []);
   await ctx.close();
@@ -193,19 +187,18 @@ test('окно броска: волшебник 20 — Мантия архима
   await page.locator('.side-layer.is-open').waitFor();
   await page.locator('.side-r.is-save[aria-label^="Спасбросок: Мудрость"]').click();
   await page.locator('.r2-layer.is-open').waitFor();
-  await inHand(page);
+  await idleRoll(page);
   const row = page.locator('.tb-ask').filter({ hasText: 'Мантия архимага' });
   assert.match(await row.innerText(), /Против: заклинания[\s\S]*\?[\s\S]*преимущество/);
-  const live = () => page.evaluate(() => /** @type {any} */ (window).APP_TRAY.dice.filter((/** @type {any} */ d) => d.state !== 'out').length);
-  assert.equal(await live(), 1);
+  assert.match(await said(page), /1к20/);
   await row.locator('[data-mode="yes"]').click();
-  await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY.dice.filter((/** @type {any} */ d) => d.state !== 'out').length === 2, null, { timeout: 5000 });
+  assert.match(await said(page), /2к20/);
   const on = page.locator('.tb-ask.is-yes');
   assert.match(await on.innerText(), /Мантия архимага/);
   assert.equal(await page.locator('.r2-layer .mode-sw-b.is-on[aria-pressed]').getAttribute('data-mode'), '1', 'горит «Преимущество»');
   // «Нет» снимает: снова один к20
   await on.locator('[data-mode="no"]').click();
-  await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY.dice.filter((/** @type {any} */ d) => d.state !== 'out').length === 1, null, { timeout: 5000 });
+  assert.match(await said(page), /1к20/);
   // «Нет» на вопрос без ответа — строка уходит, бросок не меняется
   await page.locator('.tb-ask').filter({ hasText: 'Мантия архимага' }).locator('[data-mode="no"]').click();
   assert.equal(await page.locator('.tb-ask').filter({ hasText: 'Мантия архимага' }).count(), 0);
@@ -235,26 +228,23 @@ test('окно броска: Палящий луч — Поток хаоса д�
   await page.waitForTimeout(500);
   if (await page.isVisible('.ft-fields .ft-card[data-atk="scorching-ray"]')) await page.tap('.ft-fields .ft-card[data-atk="scorching-ray"]');
   else await tapInMagic(page, 'Палящий луч');
-  await openUse(page, 'tap');
-  await page.tap(`${NOTICE} .slot-tile[data-lvl="2"]`);
-  await page.locator('.r2-layer.is-open').waitFor();
-  await inHand(page);
-  const live = () => page.evaluate(() => /** @type {any} */ (window).APP_TRAY.dice.filter((/** @type {any} */ d) => d.state !== 'out').length);
-  assert.equal(await live(), 1, 'один луч — один к20');
-  assert.doesNotMatch(await page.locator('.r2-zone').innerText(), /ничего не влияет/);
+  await page.locator('.drawer .r3-go').waitFor();
+  assert.match(await said(page), /^Бросить луч 1 1к20/, 'один луч — один к20');
   const item = page.locator('.tb-item[data-key="act:tides-of-chaos"]');
   assert.match(await item.innerText(), /Поток хаоса/);
   await item.click();
   await page.locator('.tb-apply').click();
-  await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY.dice.filter((/** @type {any} */ d) => d.state !== 'out').length === 2, null, { timeout: 5000 });
+  assert.match(await said(page), /2к20/);
   assert.match(await page.locator('.tb-item.is-on').innerText(), /применено/);
+  await page.locator('.drawer .r3-go').click();
   await inHand(page, 2);
   await throwDice(page);
-  assert.match(await page.locator('.r2-sum').innerText(), /преимущество/);
+  assert.match(await page.locator('.r2-sum-d').innerText(), /преимущество/);
   // Поток хаоса потрачен на этот луч: у следующего его нет, преимущество не осталось
   await page.locator('.r2-foot .r2-btn', { hasText: 'Мимо' }).click();
-  await inHand(page, 1);
-  assert.equal(await page.locator('.r2-zone .mode-sw-b.is-on').count(), 0);
+  await idleRoll(page);
+  assert.match(await said(page), /луч 2 1к20/);
+  assert.equal(await page.locator('.r2-layer .mode-sw-b.is-on').count(), 0);
   assert.equal(await item.count(), 0);
   assert.deepEqual(errors, []);
   await ctx.close();

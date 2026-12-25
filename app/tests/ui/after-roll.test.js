@@ -5,7 +5,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
 import { launch, watchErrors, waitReady } from '../helpers/browser.js';
-import { openUse, NOTICE } from '../helpers/notice.js';
+import { castRoll } from '../helpers/notice.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
@@ -26,8 +26,7 @@ for (const [w, h] of [[390, 844], [360, 640]]) {
     await page.goto(server.appUrl + 'stand/sheet/?hero=storm&tab=fight');
     await waitReady(page);
     await page.locator('.ft-card', { hasText: 'Волна грома' }).first().click();
-    await openUse(page);
-    await page.locator(`${NOTICE} .slot-tile[data-lvl="1"]`).click();
+    await castRoll(page, 1);
     const sec = page.locator('.drawer .ft-after[data-after="my-dmg"]');
     await sec.waitFor({ state: 'attached' });
     const card = sec.locator('.ft-offer[data-act="destructive-wrath"]');

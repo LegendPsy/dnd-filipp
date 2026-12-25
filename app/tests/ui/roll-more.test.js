@@ -114,7 +114,6 @@ test('окно броска: Везунчик к трём лучам — вид�
   await ctx.addInitScript((x) => {
     const w = /** @type {any} */ (globalThis);
     w.APP_STAND_HERO = x;
-    w.RAYS_TOGETHER = true;
     let k = 0;
     const real = crypto.getRandomValues.bind(crypto);
     crypto.getRandomValues = (/** @type {any} */ a) => {
@@ -128,15 +127,14 @@ test('окно броска: Везунчик к трём лучам — вид�
   await page.goto(`${server.appUrl}stand/sheet/?tab=fight&roll=auto`);
   await waitReady(page);
   await page.locator('.ft-fields .ft-card[data-atk="scorching-ray"]').click();
-  await page.locator('.drawer .ft-flow .use-btn').click();
-  await page.locator('.slot-tile[data-lvl="2"]').click();
+  await page.locator('.drawer .r3-all').click();
   const lucky = page.locator('.r2-zone .tb-item', { hasText: 'Везунчик' });
   const ray = (/** @type {number} */ i) => page.locator('.r2-row .r2-row-t').nth(i).click();
-  await page.locator('.r2-foot .r2-btn', { hasText: 'Попали все' }).waitFor({ timeout: 30000 });
-  assert.equal(await lucky.count(), 0, 'луч не выбран');
+  await page.locator('.r2-dock button', { hasText: 'Попали все' }).waitFor({ timeout: 30000 });
+  assert.equal(await lucky.count(), 1, 'карточка про первый луч: умение его');
   await ray(1);
   assert.equal(await lucky.count(), 1);
-  assert.match(await page.locator('.r2-zone .ray-say').innerText(), /^Луч 2: выпало \d+$/);
+  assert.match(await page.locator('.r2-zone .ray-say').innerText(), /^Луч 2: назовите мастеру\s*\d+$/);
   await lucky.click();
   await page.locator('.tb-apply').click();
   await page.waitForFunction(() => /** @type {any} */ (globalThis).APP_SHEET.journal.hero.state.res?.['luck-points'] === 1);
@@ -145,7 +143,6 @@ test('окно броска: Везунчик к трём лучам — вид�
   for (const [k, left] of [[0, 1], [1, 0], [2, 1]]) {
     await ray(k);
     assert.equal(await lucky.count(), left, `луч ${k + 1}`);
-    await ray(k);
   }
   assert.deepEqual(errors, []);
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
@@ -159,11 +156,11 @@ test('окно броска: на к20 атаки единица — Везун�
   await ctx.addInitScript((x) => {
     const w = /** @type {any} */ (globalThis);
     w.APP_STAND_HERO = x;
-    let k = 0;
     const real = crypto.getRandomValues.bind(crypto);
     crypto.getRandomValues = (/** @type {any} */ a) => {
       if (!(a instanceof Uint32Array) || a.length !== 1) return real(a);
-      a[0] = k++ ? 14 : 0;
+      // единица лежит на первом кубике, который бросили по-настоящему (карточка до броска спрашивает у ядра, что полетит)
+      a[0] = w.ONE ? 0 : 14;
       return a;
     };
   }, h);
@@ -172,14 +169,16 @@ test('окно броска: на к20 атаки единица — Везун�
   await page.goto(`${server.appUrl}stand/sheet/?tab=fight&roll=auto`);
   await waitReady(page);
   await page.locator('.ft-fields .ft-card[data-atk]:not([data-atk="scorching-ray"])').first().click();
-  await page.locator('.drawer .ft-flow .use-btn').click();
-  await page.locator('button:visible', { hasText: /^Наложить$/ }).click();
+  await page.locator('.drawer .r3-go').waitFor();
+  await page.evaluate(() => { /** @type {any} */ (globalThis).ONE = true; });
+  await page.locator('.drawer .r3-go').click();
   const lucky = page.locator('.r2-zone .tb-item', { hasText: 'Везунчик' });
   await lucky.first().waitFor({ timeout: 30000 });
   const say = (/** @type {string} */ t) => page.locator('button:visible', { hasText: new RegExp(`^${t}$`) });
   // кубик лёг: ответить «Мимо» можно и без удачи
   await say('Мимо').first().waitFor({ timeout: 30000 });
   assert.equal(await say('Попал').count(), 0, 'единица — не попадание');
+  await page.evaluate(() => { /** @type {any} */ (globalThis).ONE = false; });
   if (process.env.SHOT1) await page.screenshot({ path: process.env.SHOT1 });
   await lucky.first().click();
   await page.locator('.tb-apply').click();

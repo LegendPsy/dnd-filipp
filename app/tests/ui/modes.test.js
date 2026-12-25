@@ -1,7 +1,7 @@
 // Окна с режимами (Алексей 2026-12-23, снимок «Скимитара»: «от того, что ты нажмёшь ударить вблизи, он не начнёт тут же
 // бить… чтобы стало более понятно, что это просто переключение между режимами, и вот выбор использовать этот выбранный»).
 // Код: engine/ui/modes.js. Правило: режим — переключатель из половинок сверху, он меняет только числа; дело делает одна
-// кнопка внизу, и на ней написано само дело.
+// кнопка внизу, и на ней написано само дело: у броска это то, что полетит («Бросить 1к20 + 8», 2026-12-25).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
@@ -37,11 +37,12 @@ for (const ph of [PHONES[0], PHONES[1]]) {
     const journal = () => page.evaluate(() => document.querySelectorAll('.drawer .ft-note').length);
 
     assert.equal(await go.count(), 1, 'дело делает одна кнопка');
-    assert.equal((await go.innerText()).trim(), 'Ударить');
+    assert.match(await go.innerText(), /^Бросить 1к20\s\+\s\d+$/);
     assert.match(await damage(), /1к6 \+ 3/, 'скимитар: 1к6 + Ловкость');
     const h0 = await journal();
     await sw.locator('[data-mode="throw"]').click();
-    assert.equal((await go.innerText()).trim(), 'Бросить');
+    assert.match(await go.innerText(), /^Бросить 1к20\s\+\s\d+$/);
+    assert.equal(await go.count(), 1, 'кнопка по-прежнему одна');
     assert.match(await damage(), /1к4/);
     assert.equal(await journal(), h0, 'переключение ничего не бросило');
     assert.equal(await page.locator('.drawer-layer.is-open').count(), 1, 'и карточку не закрыло');

@@ -38,7 +38,7 @@ after(async () => {
 const LEAVE = 220;
 /** За сколько смыкается подсказка, мс (cards.css, .card-hint.is-out). */
 const HINT_LEAVE = 170;
-const BOLT = '.fight .ft-card[data-tile]:has-text("Огненный снаряд")';
+const BOLT = '.fight .ft-card[data-tile]:has-text("Волшебная рука")';
 const TIDES = '.fight .ft-card[data-act="tides-of-chaos"]';
 
 /** @param {import('playwright').Browser} b @param {import('playwright').BrowserContextOptions} [o] */
@@ -221,7 +221,7 @@ test('версия 2.0: после «Подробнее» (страница см
   await page.locator('.drawer-sub .mk-desc').first().tap();
   await page.locator('.card-hint.is-in .card-hint-more').tap();
   await page.waitForTimeout(450);
-  assert.notEqual(await page.locator('.drawer-title').textContent(), 'Огненный снаряд');
+  assert.notEqual(await page.locator('.drawer-title').textContent(), 'Волшебная рука');
   const rect = await page.evaluate(() => { const r = /** @type {Element} */ (document.querySelector('.drawer-layer > .drawer')).getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map((x) => Math.round(x * 10) / 10); });
   const go = await page.evaluate(leaveNow, 'close');
   assert.equal(go.n, 1, 'страница под верхней не видна и снята сразу');

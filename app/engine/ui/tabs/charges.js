@@ -11,6 +11,7 @@ import { tileRes, tilePay, payMarks, tileOf } from '../tile.js';
 import { actRef } from '../desc.js';
 import { goLabel, askNeed, noLine, rollsLine, concAsk, saveWords, actRollWords, actSheet, useMark, inWin, useHead, useOne, useOneDone, blowCmd, blowNext, blowSteps } from './fight.js';
 import { softBtn } from '../kit.js';
+import { throwOrUse } from '../throw-card.js';
 
 /** Когда возвращается, словами. @type {Record<string, string>} */
 const BACK = { dawn: 'на рассвете', dusk: 'на закате', short: 'после короткого отдыха', long: 'после продолжительного отдыха', never: 'не возвращается' };
@@ -153,7 +154,10 @@ export function castFlow(ctx, a, out, done, use) {
     out.append(wrap);
     return;
   }
-  out.append(useBtn(() => send({ t: 'use', act: a.id }), { label: goLabel(ctx, a), mark: spendMarkOf(ctx, a), spent: !spellReady(ctx, a), say: spellCost(ctx, a) }));
+  const cmd = { t: 'use', act: a.id };
+  // в окне со многими заклинаниями слово мастера стояло бы у каждого: там бросок начинается в окне броска
+  const o = { label: goLabel(ctx, a), spent: !spellReady(ctx, a), say: spellCost(ctx, a) };
+  out.append(...(use ? [useBtn(() => send(cmd), { ...o, mark: spendMarkOf(ctx, a) })] : throwOrUse(ctx, () => blowCmd(ctx, a, cmd), () => send(cmd), { ...o, mark: () => spendMarkOf(ctx, a) })));
 }
 
 /**
@@ -281,11 +285,11 @@ export function chargeBlock(ctx, it, again) {
       const sv = saveWords(ctx, a);
       if (sv) card.append(el('p', 'drawer-foot act-save', sv));
       let swapOk = false;
-      const go = useBtn(() => {
+      const act = () => {
         // проверка героя или атаки за цену вещи — в шторке умения, там кнопки бросков
         if (raw.check || raw.grant) { actSheet(ctx, a); return; }
         const cmd = { t: 'use', act: a.id };
-        if (!swapOk && concAsk(ctx, out, cmd, () => { swapOk = true; go.click(); })) return;
+        if (!swapOk && concAsk(ctx, out, cmd, () => { swapOk = true; act(); })) return;
         const last = { w: '' };
         /** @param {any} r */
         const words = (r) => [`${a.n}: сделано.${actRollWords(ctx, r)}`, a.save ? saveWords(ctx, a, r) : '', last.w].filter(Boolean).join(' ');
@@ -307,8 +311,10 @@ export function chargeBlock(ctx, it, again) {
         if (r.no) { useOneDone(flow); noLine(ctx, out, r.no, again); return; }
         if (shown(r)) { ctx.redraw(); return; }
         after(r, words(r));
-      }, { label: goLabel(ctx, a, raw), mark: spendMarkOf(ctx, a), spent: !spellReady(ctx, a), say: spellCost(ctx, a) });
-      card.append(go);
+      };
+      const o = { label: goLabel(ctx, a, raw), spent: !spellReady(ctx, a), say: spellCost(ctx, a) };
+      // свойство одно — бросок начинается прямо с карточки; в списке из нескольких слово мастера стояло бы у каждого
+      card.append(...(props.length > 1 || raw.check || raw.grant ? [useBtn(act, { ...o, mark: spendMarkOf(ctx, a) })] : throwOrUse(ctx, () => blowCmd(ctx, a, { t: 'use', act: a.id }), act, { ...o, mark: () => spendMarkOf(ctx, a) })));
       box.append(card);
     }
   }
