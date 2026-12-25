@@ -9,10 +9,11 @@ function recWeight(rules, rec) {
         return (rec.contains || []).reduce((s, x) => { var _a, _b, _c; return s + ((_b = (_a = rules.items.get(x.id)) === null || _a === void 0 ? void 0 : _a.lb) !== null && _b !== void 0 ? _b : 0) * ((_c = x.n) !== null && _c !== void 0 ? _c : 1); }, 0);
     return (_a = rec.lb) !== null && _a !== void 0 ? _a : 0;
 }
+export const isMount = (rules, it) => { var _a; return ((_a = recOf(rules, it)) === null || _a === void 0 ? void 0 : _a.cat) === 'mount'; };
 export function ownWeight(rules, it) {
     var _a, _b;
     const rec = recOf(rules, it);
-    if (!rec)
+    if (!rec || rec.cat === 'mount')
         return 0;
     return (recWeight(rules, rec) / ((_a = rec.qty) !== null && _a !== void 0 ? _a : 1)) * ((_b = it.n) !== null && _b !== void 0 ? _b : 1);
 }

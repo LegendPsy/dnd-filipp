@@ -361,7 +361,7 @@ text('сюжетная вещь или артефакт приключения: 
     'devastation-orb-of-water', 'helm-of-the-scavenger', 'wheel-of-wind-and-water', 'wildspace-orrery',
 ]);
 text('вещь чудовища (карги, мозгоеда, щитостража): у героя её свойство не работает', [
-    'hag-eye', 'heartstone', 'soul-bag', 'shield-of-far-sight', 'mind-flayer-skull', 'masters-amulet',
+    'hag-eye', 'heartstone', 'soul-bag', 'shield-of-far-sight', 'mind-flayer-skull',
 ]);
 text('для скакуна или повозки, а не для героя', ['horseshoes-of-a-zephyr', 'horseshoes-of-speed', 'barding', 'saddle-of-the-cavalier']);
 text('свет, звук или вид без чисел', [
@@ -375,7 +375,7 @@ text('свет, звук или вид без чисел', [
 ]);
 text('бытовое свойство без броска: хранит, чинит, клеит, открывает только по слову мастера', [
     'bag-of-devouring', 'chest-of-preserving', 'lock-of-trickery', 'enduring-spellbook',
-    'nolzurs-marvelous-pigments', 'pot-of-awakening', 'pole-of-angling', 'keycharm', 'scribes-pen', 'wand-sheath', 'armblade', 'ersatz-eye',
+    'nolzurs-marvelous-pigments', 'pole-of-angling', 'keycharm', 'scribes-pen', 'wand-sheath', 'armblade', 'ersatz-eye',
     'prosthetic-limb', 'cast-off-armor', 'ruby-of-the-war-mage', 'ring-of-water-walking', 'charlatans-die', 'adamantine-weapon', 'silvered-weapon',
     'ioun-stone-sustenance', 'psi-crystal',
 ]);

@@ -3,6 +3,7 @@
 import { evaluate } from '../format/formula.js';
 import { rollDice, cryptoSource } from '../core/dice.js';
 import { isUse } from '../core/ready.js';
+import { offered } from '../format/hero.js';
 export const CON_TOOLS = [
     'Десять запечатанных бутылочек с цветной жидкостью',
     'Набор утяжелённых костей',
@@ -13,7 +14,7 @@ export function fitsAny(any, it) {
     const w = it.weapon;
     switch (any) {
         case 'simple': return it.cat === 'weapon' && (w === null || w === void 0 ? void 0 : w.cat) === 'simple';
-        case 'martial': return it.cat === 'weapon' && (w === null || w === void 0 ? void 0 : w.cat) === 'martial';
+        case 'martial': return it.cat === 'weapon' && (w === null || w === void 0 ? void 0 : w.cat) === 'martial' && !w.props.includes('firearm');
         case 'simple-melee': return it.cat === 'weapon' && (w === null || w === void 0 ? void 0 : w.cat) === 'simple' && (w === null || w === void 0 ? void 0 : w.range) === 'melee';
         case 'martial-melee': return it.cat === 'weapon' && (w === null || w === void 0 ? void 0 : w.cat) === 'martial' && (w === null || w === void 0 ? void 0 : w.range) === 'melee';
         case 'arcane-focus': return it.cat === 'focus' && it.focus === 'arcane';
@@ -29,7 +30,7 @@ export function anyOptions(any, rules) {
     if (any === 'con-tool')
         return CON_TOOLS.map((n) => ({ id: `name:${n}`, n }));
     const out = [];
-    for (const it of rules.items.values())
+    for (const it of offered(rules.items))
         if (!it.magic && fitsAny(any, it))
             out.push({ id: it.id, n: it.n });
     return out;

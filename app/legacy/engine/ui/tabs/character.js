@@ -190,7 +190,7 @@ export const SENSE_TEXT = ({
     devil: 'Темнота вам не мешает, даже магическая: видите в ней как при обычном свете.',
     truesight: 'Видите в любой темноте, видите невидимое, замечаете иллюзии и истинный облик.',
 });
-export const PROF_CAT = ({ light: 'Лёгкие доспехи', medium: 'Средние доспехи', heavy: 'Тяжёлые доспехи', shield: 'Щиты', simple: 'Простое оружие', martial: 'Воинское оружие' });
+export const PROF_CAT = ({ light: 'Лёгкие доспехи', medium: 'Средние доспехи', heavy: 'Тяжёлые доспехи', shield: 'Щиты', simple: 'Простое оружие', martial: 'Воинское оружие', firearm: 'Огнестрельное оружие' });
 export function profGroups(ctx) {
     var _a, _b, _c;
     const s = ctx.sheet;

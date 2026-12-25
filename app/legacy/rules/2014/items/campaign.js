@@ -108,6 +108,7 @@ export const campaignItems = [
     art('sun-holy-symbol', 'Священный символ в виде солнца', 25),
     art('gold-leaf', 'Листовое золото', 500, { cat: 'trade', lb: 10 }),
     art('jeweled-spork', 'Электрумовая ложка-вилка с рукоятью в самоцветах', 250),
+    art('gold-holy-symbol', 'Золотой священный символ', 100),
     art('jeweled-holy-symbol', 'Золотой священный символ в мелких самоцветах', 750),
     thing('signet-ring-j', 'Перстень-печатка с буквой «J»', '25 gp'),
     art('gold-tiara', 'Золотая тиара', 750),

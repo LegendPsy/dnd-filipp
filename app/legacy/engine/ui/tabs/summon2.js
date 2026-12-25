@@ -16,7 +16,7 @@ import { deedBtn, softBtn, addBtn } from '../kit.js';
 import { markPlace, wholeWords } from '../place.js';
 import { beingGlyph } from '../being-signs.js';
 import { signed } from '../words.js';
-import { sumList, leftWord, sumSheet, sumPlay, atkStart, useNow, useNote, abWord, callSheet, dmgLine, SUM_BASIC, speedList, } from './summon.js';
+import { sumList, leftWord, sumSheet, sumPlay, atkStart, useNow, justNumber, useNote, abWord, callSheet, dmgLine, SUM_BASIC, speedList, } from './summon.js';
 import { recallSheet } from './recall.js';
 import { footBtn, footRow, statesBtn } from '../foot.js';
 import { lineIcon } from '../icons.js';
@@ -582,6 +582,7 @@ function nearTrait(ctx, s) {
     const t = (((_a = ctx.rules.creatures.get(s.id)) === null || _a === void 0 ? void 0 : _a.traits) || []).find((y) => (y.mods || []).some((m) => m.k === 'adv.attack' && m.if === 'ally:near'));
     return (t === null || t === void 0 ? void 0 : t.n) || '';
 }
+const lightTraits = (ctx, s) => { var _a; return (((_a = ctx.rules.creatures.get(s.id)) === null || _a === void 0 ? void 0 : _a.traits) || []).filter((t) => (t.mods || []).some((m) => m.k === 'dis.attack' && String(m.if || '').startsWith('light:'))); };
 export function doSheet(ctx, uid, key, note, react = false) {
     const x = sumList(ctx).find((y) => y.s.uid === uid);
     const a0 = x && doings(x.s).find((y) => { var _a; return ((_a = y.with) !== null && _a !== void 0 ? _a : y.id) === key; });
@@ -593,14 +594,14 @@ export function doSheet(ctx, uid, key, note, react = false) {
     const s = x.s;
     const cost = a.cost;
     ctx.drawer.show({
-        title: react ? 'Провоцированная атака' : a.n, sub: [react ? a.n : '', x.name, COST_WORDS[cost] || (cost === 'auto' ? 'срабатывает само' : '')].filter(Boolean).join(' · '),
+        title: react ? 'Провоцированная атака' : a.n, sub: [react ? a.n : '', x.name, COST_WORDS[cost] || (a.legend ? 'в конце чужого хода' : a.stays ? 'хода не тратит' : cost === 'auto' ? 'срабатывает само' : '')].filter(Boolean).join(' · '),
         body: (box) => {
             if (note)
                 box.append(el('p', 'ft-note', note));
             box.append(factBox([
                 ['Попадание', a.with !== undefined && a.hit !== null && a.hit !== undefined && `${signed(a.hit)} к к20`],
                 ['Спасбросок', a.save && `${abWord(a.save.ab)}, Сл ${a.save.dc}${a.save.half ? ', при успехе половина' : ''}`],
-                ['Урон', a.dmg && dmgLine(a.dmg)],
+                [justNumber(a.dmg) ? 'Бросок' : 'Урон', a.dmg && dmgLine(a.dmg)],
                 [a.range === 'melee' ? 'Досягаемость' : 'Дальность', a.with !== undefined && a.feet && `${a.feet} футов`],
                 ['Лечит', a.heal && dice(a.heal)],
                 ['Временные хиты', a.thp && dice(a.thp)],
@@ -617,6 +618,8 @@ export function doSheet(ctx, uid, key, note, react = false) {
                 const near = nearTrait(ctx, s);
                 if (near)
                     say(box, `${near}: если рядом с целью союзник, бросок с преимуществом.`);
+                for (const t of lightTraits(ctx, s))
+                    say(box, `${t.n}: ${t.note}.`);
                 const acts = actsOf(box);
                 const adv = () => (near && ctx.adv === 1 ? { near: true } : {});
                 acts.append(flow);

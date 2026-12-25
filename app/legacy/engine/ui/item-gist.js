@@ -162,7 +162,7 @@ function gistOf(ctx, it) {
         const b = loadOf(ctx.hero, ctx.rules).boxes[it.uid];
         if (b && (b.n || b.lb))
             return b.capN !== undefined ? `внутри ${num(b.n)} из ${num(b.capN)}` : `внутри ${num(b.n)} ${plural(b.n, 'вещь', 'вещи', 'вещей')}`;
-        return 'вместилище';
+        return rec.cat === 'mount' ? 'везёт поклажу' : 'вместилище';
     }
     if ((rec === null || rec === void 0 ? void 0 : rec.cat) === 'scroll' && it.sp !== undefined)
         return ['свиток', ((_e = /\(([^)]+)\)/.exec(rec.n)) === null || _e === void 0 ? void 0 : _e[1]) || ''].filter(Boolean).join(' · ');

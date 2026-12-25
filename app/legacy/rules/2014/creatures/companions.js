@@ -168,5 +168,7 @@ export const companions = [
     },
 ];
 export const FAMILIAR_FORMS = ['bat', 'cat', 'crab', 'frog', 'hawk', 'lizard', 'octopus', 'owl', 'poisonous-snake', 'quipper', 'rat', 'raven', 'sea-horse', 'spider', 'weasel'];
+export const RARE_FAMILIARS = ['almiraj', 'flying-monkey', 'tressym', 'abyssal-chicken'];
 export const CHAIN_FORMS = ['imp', 'pseudodragon', 'quasit', 'sprite'];
+export const MASCOT_FORMS = ['spirit-statue-mascot', 'art-elemental-mascot', 'fractal-mascot', 'inkling-mascot', 'pest-mascot'];
 export const STEED_FORMS = ['warhorse', 'pony', 'camel', 'elk', 'mastiff'];

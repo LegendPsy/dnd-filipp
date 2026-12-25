@@ -1,6 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/core/things.js
 import * as D from '../format/dict.js';
+import { chargesOf } from './mods.js';
 import { walkHero } from '../format/hero.js';
 import { bookRules } from './book.js';
 import { Report } from '../format/check.js';
@@ -12,7 +13,7 @@ import { fightPrefs } from './places.js';
 import { restShort } from './time.js';
 import { isArm, isUse } from './ready.js';
 import { SOULS, soulDrop } from './souls.js';
-import { boxOf, boxContents, isInside, ownWeight, RIFT } from './load.js';
+import { boxOf, boxContents, isInside, isMount, ownWeight, RIFT } from './load.js';
 function newUid(have, pre) {
     let n = 1;
     for (const u of have) {
@@ -53,7 +54,7 @@ export function baseFits(rules, rec, id) {
     if (rec.base.of)
         return rec.base.of.includes(id);
     const b = rules.items.get(id);
-    return !!b && !b.magic && b.cat === rec.base.cat;
+    return !!b && !b.magic && b.cat === rec.base.cat && !(b.charges && chargesOf(rec));
 }
 export function itemAdd(c, cmd) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j;
@@ -366,7 +367,7 @@ export function attuneFits(c, by) {
     const h = c.h;
     const b = h.build || {};
     const race = c.rules.races.get(b.race);
-    const races = new Set([b.race, b.sub ? `${b.race}-${b.sub}` : '']);
+    const races = new Set([b.race, b.sub ? `${b.race}-${b.sub}` : '', ...((race === null || race === void 0 ? void 0 : race.kin) || [])]);
     const who = [
         by.cls && by.cls.some((k) => { var _a, _b; return ((_b = (_a = sh.levels) === null || _a === void 0 ? void 0 : _a[k]) !== null && _b !== void 0 ? _b : 0) > 0; }),
         by.caster && (sh.spellcasting || []).length > 0,
@@ -1190,6 +1191,8 @@ export function itemPut(c, cmd) {
     const cap = boxOf(c.rules, box);
     if (!cap)
         c.no('bad', `В «${name(box)}» вещи не кладут. Выберите рюкзак, мешок или сумку`);
+    if (isMount(c.rules, it))
+        c.no('bad', `«${name(it)}» никуда не кладут: это скакун или повозка. Поклажу кладут на них`);
     if (box === it)
         c.no('bad', 'Вещь в саму себя не положить');
     if (it.in === box.uid)

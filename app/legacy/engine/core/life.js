@@ -3,7 +3,8 @@
 import * as D from '../format/dict.js';
 import { actRec, Refuse } from './ctx.js';
 import { addAct, wayOf, spellFormPick, spellFormEnter, advFrom, use } from './actions.js';
-import { hpMaxOf, summonsAsleep, summonsGone } from './summons.js';
+import { hpMaxOf, propsOf, summonsAsleep, summonsGone } from './summons.js';
+import { hardy } from './being.js';
 import { foesEffGone } from './foes.js';
 import { GIFTS, giftName } from './gifts.js';
 import { onMeOk, otherRec } from './onme.js';
@@ -222,6 +223,11 @@ export function damage(c, cmd) {
         const b = Math.min(f.hp.cur, rest);
         f.hp.cur -= b;
         rest -= b;
+        if (f.hp.cur <= 0 && hardy(propsOf(c.rules.creatures.get(f.id)), n, f.hardy)) {
+            f.hp.cur = 1;
+            f.hardy = true;
+            c.out.hardy = true;
+        }
         if (f.hp.cur > 0) {
             c.dirty();
             concCheck(c, n, cmd);
@@ -236,7 +242,7 @@ export function damage(c, cmd) {
             return;
         }
     }
-    hurt(c, rest, !!cmd.crit, { type, taken: n });
+    hurt(c, rest, !!cmd.crit, { type, taken: n, ask: cmd.t === 'hp.damage' && cmd.crit === undefined });
     if (st.wake)
         st.wake.dmg = n;
     if (st.hp.cur > 0 || (c.sheet().flags.zeroAwake && !c.sheet().cond.includes('unconscious')))
@@ -375,7 +381,7 @@ function askDefense(c, sh, cmd) {
     return on;
 }
 function hurt(c, n, crit, hit = {}) {
-    var _a, _b, _c, _d, _e, _f;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m;
     const st = c.st;
     const hp = st.hp;
     const came = n;
@@ -394,6 +400,8 @@ function hurt(c, n, crit, hit = {}) {
         st.death = { ok: (_c = (_b = st.death) === null || _b === void 0 ? void 0 : _b.ok) !== null && _c !== void 0 ? _c : 0, fail: (_e = (_d = st.death) === null || _d === void 0 ? void 0 : _d.fail) !== null && _e !== void 0 ? _e : 0 };
         if (came >= max)
             return die(c, 'massive');
+        if (hit.ask && st.death.fail < 2)
+            askCrit(c);
         st.death.fail = Math.min(3, st.death.fail + (crit ? 2 : 1));
         c.emit('death.save', { ok: false, v: 0 });
         if (st.death.fail >= 3 && !c.sheet().flags.zeroHold)
@@ -421,8 +429,12 @@ function hurt(c, n, crit, hit = {}) {
     }
     const resOf = (a) => { var _a, _b; return (_a = a.res) !== null && _a !== void 0 ? _a : (_b = (a.pay || []).find((p) => typeof p.res === 'string')) === null || _b === void 0 ? void 0 : _b.res; };
     const found = c.sheet().acts.find((a) => { var _a, _b; return a.hook === 'relentless' && a.ok !== false && resOf(a) && ((_b = (_a = c.sheet().res[resOf(a)]) === null || _a === void 0 ? void 0 : _a.left) !== null && _b !== void 0 ? _b : 0) > 0 && keepOk(c, a, crit, hit.type); });
+    if (found && hit.ask && ((_g = (_f = c.rules.acts.get(found.id)) === null || _f === void 0 ? void 0 : _f.a) === null || _g === void 0 ? void 0 : _g.noCrit))
+        askCrit(c);
     const keep = found ? { ...found, res: resOf(found) } : undefined;
-    if (keep && keep.save && !graveSave(c, keep, (_f = hit.taken) !== null && _f !== void 0 ? _f : n)) {
+    if (keep && keep.save && !graveSave(c, keep, (_h = hit.taken) !== null && _h !== void 0 ? _h : n)) {
+        if (/\bused\b/.test(String((_l = (_k = (_j = c.rules.acts.get(keep.id)) === null || _j === void 0 ? void 0 : _j.a) === null || _k === void 0 ? void 0 : _k.save) === null || _l === void 0 ? void 0 : _l.dc)))
+            st.res = { ...(st.res || {}), [keep.res]: (((_m = st.res) === null || _m === void 0 ? void 0 : _m[keep.res]) || 0) + 1 };
         hp.cur = 0;
         zero(c);
         return;
@@ -440,10 +452,14 @@ function hurt(c, n, crit, hit = {}) {
     hp.cur = 0;
     zero(c);
 }
+function askCrit(c) {
+    const near = c.sheet().flags.critTakenNear;
+    c.no('need', `Это было критическое попадание?${near ? ' Атака с 5 футов и ближе по вам сейчас всегда критическая.' : ''}`, { need: { field: 'crit', n: 'Критическое попадание', from: [true, false] } });
+}
 function keepOk(c, view, crit, type) {
     var _a;
     const raw = (_a = c.rules.acts.get(view.id)) === null || _a === void 0 ? void 0 : _a.a;
-    if ((raw === null || raw === void 0 ? void 0 : raw.save) && crit)
+    if ((raw === null || raw === void 0 ? void 0 : raw.noCrit) && crit)
         return false;
     for (const part of String((raw === null || raw === void 0 ? void 0 : raw.if) || '').split(' & ')) {
         const m = /^(!?)type:(.+)$/.exec(part.trim());
@@ -649,7 +665,22 @@ export function healBy(c, n) {
     c.dirty();
 }
 export function temp(c, cmd) {
-    tempBy(c, cmd.n);
+    if (cmd.n > (c.st.hp.temp || 0))
+        askSwap(c, cmd.fresh);
+    if (cmd.fresh === false)
+        c.out.kept = c.st.hp.temp;
+    else
+        tempBy(c, cmd.n);
+}
+export function askSwap(c, fresh) {
+    var _a, _b, _c;
+    if (fresh !== undefined || c.st.form || !(c.st.hp.temp > 0))
+        return;
+    const on = (c.st.act || []).find((a) => { var _a, _b, _c, _d; return ((_a = a.opts) === null || _a === void 0 ? void 0 : _a.self) !== false && [].concat((_d = (_c = (_b = actRec(c.rules, a)) === null || _b === void 0 ? void 0 : _b.eff) === null || _c === void 0 ? void 0 : _c.end) !== null && _d !== void 0 ? _d : []).includes(('temp-out')); });
+    if (!on)
+        return;
+    const n = ((_a = c.rules.spells.get(on.id)) === null || _a === void 0 ? void 0 : _a.n) || ((_c = (_b = c.rules.acts.get(on.id)) === null || _b === void 0 ? void 0 : _b.a) === null || _c === void 0 ? void 0 : _c.n) || on.id;
+    c.no('need', `Взять новые временные хиты вместо прежних (${c.st.hp.temp})? «${n}» держится на прежних и кончится`, { need: { field: 'fresh', n: 'Новые временные хиты', from: [true, false], words: { true: 'Взять новые', false: 'Оставить прежние' } } });
 }
 export function tempBy(c, n, from, keep, force) {
     const st = c.st;

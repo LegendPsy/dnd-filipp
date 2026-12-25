@@ -6,11 +6,12 @@ const HALF_ELF = ['half-elf', 'half-elf-mark-detection', 'half-elf-mark-storm'];
 const HALF_ORC = ['half-orc', 'half-orc-mark-finding'];
 const HUMAN = ['human', 'human-variant', 'human-mark-finding', 'human-mark-handling', 'human-mark-making', 'human-mark-passage', 'human-mark-sentinel'];
 const GNOME = ['gnome', 'deep-gnome'];
+const BREATH = ['breath-weapon', 'breath-weapon-chromatic', 'breath-weapon-gem', 'breath-weapon-metallic'];
 export const xge = [
     { id: 'bountiful-luck', n: 'Бездонная удача', en: 'Bountiful Luck', book: 'xge', page: 73, pre: { race: ['halfling'] },
         acts: [{ id: 'bountiful-luck', cost: 'reaction', when: 'other-roll', range: 30, tgt: { self: 'only' }, eff: { id: 'bountiful-luck', dur: 'next-turn-end', mods: [{ k: 'd20.reroll1.off' }] }, note: 'союзник, которого вы видите, выбросил 1 на к20 атаки, проверки или спасброска: он перебрасывает и берёт новое; до конца вашего следующего хода нельзя пользоваться своим «Везучим»' }] },
     { id: 'dragon-fear', n: 'Драконий страх', en: 'Dragon Fear', book: 'xge', page: 74, pre: { race: ['dragonborn'] }, asi: half('str', 'con', 'cha'),
-        acts: [{ id: 'dragon-fear-roar', cost: 'action', pay: [{ res: 'breath-weapon' }], range: 30, save: { ab: 'wis', dc: '8 + pb + mod.cha' }, cond: [{ id: 'frightened', dur: '1 min' }], note: 'вместо выдоха тратит использование Оружия дыхания; существа по выбору, которые слышат или видят вас; испуганный повторяет спасбросок, получив урон' }] },
+        acts: [{ id: 'dragon-fear-roar', cost: 'action', pay: [{ res: BREATH }], range: 30, save: { ab: 'wis', dc: '8 + pb + mod.cha' }, cond: [{ id: 'frightened', dur: '1 min' }], note: 'вместо выдоха тратит использование Оружия дыхания; существа по выбору, которые слышат или видят вас; испуганный повторяет спасбросок, получив урон' }] },
     { id: 'dragon-hide', n: 'Драконья шкура', en: 'Dragon Hide', book: 'xge', page: 74, pre: { race: ['dragonborn'] }, asi: half('str', 'con', 'cha'),
         mods: [{ k: 'ac.calc', v: '13 + mod.dex', if: 'armor:none' }, { k: 'unarmed.die', v: 4 }, { k: 'unarmed.type.slash' }],
         note: 'щит с этим КД можно; когти — безоружные удары: рубящий урон 1к4 + модификатор Силы вместо обычного' },

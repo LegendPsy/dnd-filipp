@@ -5,6 +5,7 @@ import { gunName, isCannon } from '../own.js';
 import { gunSheet } from './cannon.js';
 import { explainTap } from '../roll-explain.js';
 import { CONDITIONS, SIZES, CREATURE_TYPES, LANGS, DAMAGE, ABILITY_NAMES, SKILLS } from '../../format/dict.js';
+import { offered } from '../../format/hero.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
 import { actText } from '../../../texts/ru/describe.js';
 import { descLink, srcRef, originBox, actOrigin, onName } from '../desc.js';
@@ -167,7 +168,7 @@ export function sumRolls(ctx, ids) {
     return { total, by };
 }
 export const byWords = (by) => Object.entries(by).map(([t, v]) => `${dmgWord(t) || 'урон'} ${v}`).join(', ');
-export const dmgLine = (dmg) => (dmg || []).map((d) => `${dice(d.d)}${d.t && d.t !== 'roll' ? ' ' + dmgWord(d.t) : ''}`).join(' + ');
+export const dmgLine = (dmg) => (dmg || []).map((d) => `${dice(d.d)}${dmgWord(d.t) ? ' ' + dmgWord(d.t) : ''}`).join(' + ');
 export function atkStart(ctx, flow, x, a, more, near) {
     const start = () => {
         var _a;
@@ -205,10 +206,10 @@ function hitResult(ctx, flow, x, a, roll, at) {
     if (!win) {
         flow.append(rollOut((_b = (_a = at === null || at === void 0 ? void 0 : at.total) !== null && _a !== void 0 ? _a : roll === null || roll === void 0 ? void 0 : roll.total) !== null && _b !== void 0 ? _b : '?', roll === null || roll === void 0 ? void 0 : roll.id, roll ? explainTap(ctx, el('small', 'tot-s', `к20: ${d20Text(roll)} ${signed(roll.mod)}`), roll) : ''));
     }
-    const dmgGo = (crit, charge = false) => {
+    const dmgGo = (crit, charge = false, how = at === null || at === void 0 ? void 0 : at.how) => {
         const out = el('div', 'ft-note');
         useMark(flow, true, 1);
-        sumPlay(ctx, out, { t: 'summon.attack', uid: x.s.uid, with: a.with, mode: crit ? 'crit' : 'dmg', ...(charge ? { charge: true } : {}) }, (r) => {
+        sumPlay(ctx, out, { t: 'summon.attack', uid: x.s.uid, with: a.with, mode: crit ? 'crit' : 'dmg', ...(charge ? { charge: true } : {}), ...(how ? { how } : {}) }, (r) => {
             const sum = sumRolls(ctx, r.out.rolls);
             flow.replaceChildren();
             useMark(flow, false, 1);
@@ -228,6 +229,11 @@ function hitResult(ctx, flow, x, a, roll, at) {
         const b = softBtn(`${crit ? 'Урон крита' : 'Попал'} с разбега ${at.charge} футов`, () => dmgGo(crit, true));
         return b;
     } : null;
+    const ways = (crit) => ((at === null || at === void 0 ? void 0 : at.hits) || []).map((h) => {
+        const b = softBtn(`${crit ? 'Урон крита' : 'Попал'} ${h.n}`, () => dmgGo(crit, false, h.id));
+        b.dataset.how = h.id;
+        return b;
+    });
     if (at === null || at === void 0 ? void 0 : at.crit) {
         if (!win)
             flow.append(el('p', 'ft-note', '20 на кубике: критическое попадание. Кости урона бросаются дважды.'));
@@ -235,6 +241,7 @@ function hitResult(ctx, flow, x, a, roll, at) {
         flow.append(c);
         if (run)
             flow.append(run(true));
+        flow.append(...ways(true));
         (_c = ctx.trayAsk) === null || _c === void 0 ? void 0 : _c.call(ctx, [{ n: 'Бросить урон крита', main: true, go: () => c.click() }]);
         return;
     }
@@ -247,6 +254,8 @@ function hitResult(ctx, flow, x, a, roll, at) {
     }
     if (run && !(at === null || at === void 0 ? void 0 : at.fumble))
         flow.append(run(false));
+    if (!(at === null || at === void 0 ? void 0 : at.fumble))
+        flow.append(...ways(false));
     const miss = softBtn('Мимо', () => {
         flow.replaceChildren(el('p', 'ft-note', 'Мимо.'));
         useMark(flow, false);
@@ -265,6 +274,24 @@ function chargeNote(o) {
     const bonus = o.bonus ? 'Цель сбита с ног — он может сразу ударить её ещё раз бонусным действием.' : '';
     return [o.save ? `С разбега: цель делает спасбросок ${abWord(o.save)}, Сл ${o.dc}${cond ? `. Провал — она ${cond}` : ''}.` : '', bonus].filter(Boolean).join(' ');
 }
+export function hurtNote(ctx, out) {
+    var _a, _b;
+    const p = [];
+    if (out.fort)
+        p.push(`Стойкость нежити: спасбросок Телосложения ${(_b = (_a = logOf(ctx, out.fort.roll)) === null || _a === void 0 ? void 0 : _a.total) !== null && _b !== void 0 ? _b : '?'} против ${out.fort.dc}, ${out.fort.ok ? 'остался 1 хит' : 'не удержался'}.`);
+    if (out.hardy)
+        p.push('Неутомимый: остался 1 хит. Снова так сможет после отдыха.');
+    const b = out.burst;
+    if (b) {
+        const sum = b.rolls ? sumRolls(ctx, b.rolls) : null;
+        const conds = (b.cond || []).map((k) => (CONDITIONS[(k)] || k).toLowerCase()).join(', ');
+        const what = [sum ? `урон ${sum.total} (${byWords(sum.by)})` : '', conds].filter(Boolean).join(', ');
+        if (what)
+            p.push(`Умирая, задевает всех в ${b.near} футах: ${b.save ? `спасбросок ${abWord(b.save)}, Сл ${b.dc}, провал: ` : ''}${what}${b.half ? ', успех: половина урона' : ''}.`);
+    }
+    return p.length ? ` ${p.join(' ')}` : '';
+}
+export const justNumber = (dmg) => !!(dmg === null || dmg === void 0 ? void 0 : dmg.length) && dmg.every((d) => d.t === 'none');
 export function useNote(ctx, a, u) {
     var _a, _b, _c, _d, _e;
     if (!u)
@@ -274,7 +301,7 @@ export function useNote(ctx, a, u) {
         p.push(`Цели делают спасбросок ${abWord(u.save)}, Сл ${u.dc}${u.half ? ', при успехе половина урона' : ''}.`);
     if ((_a = u.rolls) === null || _a === void 0 ? void 0 : _a.length) {
         const sum = sumRolls(ctx, u.rolls);
-        p.push(`Урон ${sum.total} (${byWords(sum.by)}).`);
+        p.push(justNumber(a.dmg) ? `Выпало ${sum.total}.` : `Урон ${sum.total} (${byWords(sum.by)}).`);
     }
     if (u.heal)
         p.push(`Лечение ${(_c = (_b = logOf(ctx, u.heal)) === null || _b === void 0 ? void 0 : _b.total) !== null && _c !== void 0 ? _c : '?'}: запишите тому, кого лечили.`);
@@ -338,7 +365,7 @@ function hpPart(ctx, box, x, st) {
             const gone = r.events.some((e) => e.t === 'summon.out');
             const how = { res: 'сопротивление, вдвое меньше', imm: 'иммунитет, урона нет', vuln: 'уязвимость, вдвое больше' }[(hp === null || hp === void 0 ? void 0 : hp.res)] || '';
             const got = hp ? -hp.n : n;
-            const note = `Урон ${got}${how ? ` (${how})` : ''}.${gone ? ` Хиты на нуле: ${x.name} исчезает.` : ` Осталось ${(_a = hp === null || hp === void 0 ? void 0 : hp.cur) !== null && _a !== void 0 ? _a : '?'} хитов.`}`;
+            const note = `Урон ${got}${how ? ` (${how})` : ''}.${gone ? ` Хиты на нуле: ${x.name} исчезает.` : ` Осталось ${(_a = hp === null || hp === void 0 ? void 0 : hp.cur) !== null && _a !== void 0 ? _a : '?'} хитов.`}${hurtNote(ctx, r.out)}`;
             sumSheet(ctx, s.uid, { note });
         }, () => again(''));
     });
@@ -360,6 +387,7 @@ function packPart(ctx, box, x) {
         hurt: (n, type) => {
             const hit = [x, ...mates.filter((y) => on.has(y.s.uid))];
             const gone = [];
+            let said = '';
             let got = n;
             for (const y of hit) {
                 const r = ctx.play({ t: 'summon.hurt', uid: y.s.uid, n, ...(type ? { type } : {}) });
@@ -368,10 +396,13 @@ function packPart(ctx, box, x) {
                 const hp = r.events.find((e) => e.t === 'summon.hp');
                 if (hp === null || hp === void 0 ? void 0 : hp.res)
                     got = -hp.n;
+                const more = hurtNote(ctx, r.out);
+                if (more)
+                    said += ` ${y.name}:${more}`;
                 if (r.events.some((e) => e.t === 'summon.out'))
                     gone.push(y.name);
             }
-            return `Урон ${got}: ${hit.map((y) => y.name).join(', ')}.${gone.length ? ` ${gone.length > 1 ? 'Исчезли' : 'Исчез'}: ${gone.join(', ')}.` : ''}`;
+            return `Урон ${got}: ${hit.map((y) => y.name).join(', ')}.${gone.length ? ` ${gone.length > 1 ? 'Исчезли' : 'Исчез'}: ${gone.join(', ')}.` : ''}${said}`;
         },
     };
 }
@@ -632,7 +663,7 @@ function callSpellSheet(ctx, x) {
                 const out = el('div', 'ft-note');
                 flow.append(out);
                 const sum = rec.summon;
-                const from = [...ctx.rules.creatures.values()].filter((c) => c.type === sum.from.type && (!sum.from.sub || c.sub === sum.from.sub) && c.cr !== null && c.cr <= got.cr).map((c) => c.id);
+                const from = offered(ctx.rules.creatures).filter((c) => c.type === sum.from.type && (sum.from.sub ? c.sub === sum.from.sub : c.sub !== 'swarm') && c.cr !== null && c.cr <= got.cr).map((c) => c.id);
                 askThen(ctx, out, { n: `Выпало ${got.d}: придут ${got.n}. Кого призвать?`, need: { field: 'creature', n: 'Существо', from }, cmd: { t: 'summon.add', via: rec.id } }, (r) => afterCall(ctx, r, rec.n));
                 return;
             }

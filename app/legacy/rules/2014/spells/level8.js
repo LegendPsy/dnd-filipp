@@ -1,5 +1,11 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: rules/2014/spells/level8.js
+const REALITY = [
+    { lo: 1, hi: 2, id: 'reality-break-vision', n: 'Видение дальнего мира', cost: 'free', dmg: [{ d: '6d12', t: 'psy' }], cond: [{ id: 'stunned', dur: 'special' }], note: 'без спасброска; ошеломлена до конца этого хода' },
+    { lo: 3, hi: 5, id: 'reality-break-rift', n: 'Рвущийся разлом', cost: 'free', save: { ab: 'dex', half: true }, dmg: [{ d: '8d12', t: 'force' }], note: 'спасбросок Ловкости: успех — половина урона' },
+    { lo: 6, hi: 8, id: 'reality-break-wormhole', n: 'Червоточина', cost: 'free', dmg: [{ d: '10d12', t: 'force' }], cond: [{ id: 'prone' }], note: 'без спасброска; переносится до 30 футов в свободное место, которое вы видите и выбрали, и падает ничком' },
+    { lo: 9, hi: 10, id: 'reality-break-chill', n: 'Холод тёмной пустоты', cost: 'free', dmg: [{ d: '10d12', t: 'cold' }], cond: [{ id: 'blinded', dur: 'special' }], note: 'без спасброска; ослеплена до конца этого хода' },
+];
 export const level8 = [
     { id: 'abi-dalzims-horrid-wilting', n: 'Ужасное увядание', en: 'Horrid wilting', book: 'xge', lvl: 8, school: 'necromancy', time: 'action', range: 150, comp: 'VSM', dur: 'inst', lists: ['sorcerer', 'wizard'], area: { shape: 'cube', size: 30 }, save: { ab: 'con', half: true }, dmg: [{ d: '12d8', t: 'necro' }], note: 'не действует на конструктов и нежить; растения и водные элементали бросают с помехой; немагические растения сразу вянут' },
     { id: 'demiplane', n: 'Демиплан', en: 'Demiplane', book: 'phb', lvl: 8, school: 'conjuration', time: 'action', range: 60, comp: 'S', dur: '1 h', lists: ['warlock', 'wizard'], listsOpt: ['sorcerer'], note: 'теневая дверь ведёт в пустую комнату 30×30×30 футов; через час дверь исчезает, а всё, что внутри, остаётся там' },
@@ -23,4 +29,19 @@ export const level8 = [
     { id: 'glibness', n: 'Болтливость', en: 'Glibness', book: 'phb', lvl: 8, school: 'transmutation', time: 'action', range: 'self', comp: 'V', dur: '1 h', lists: ['bard', 'warlock'], where: ['talk'], eff: { dur: '1 h', mods: [{ k: 'roll.min.check-cha', v: 15 }] }, note: 'до конца заклинания на проверке Харизмы можно заменить выпавшее на 15; магия, проверяющая правду, всегда показывает, что вы говорите правду' },
     { id: 'tsunami', n: 'Цунами', en: 'Tsunami', book: 'phb', page: 284, lvl: 8, school: 'conjuration', time: '1 min', range: 'sight', comp: 'VS', dur: '6 round', conc: true, lists: ['druid'], area: { shape: 'wall', size: 300, w: 50, h: 300 }, save: { ab: 'str', half: true }, dmg: [{ d: '6d10', t: 'blunt' }], eff: { dur: '6 round', conc: true, acts: [5, 4, 3, 2, 1].map((n) => ({ id: `tsunami-wave-${n}`, n: `Волна идёт: ${n}к10`, cost: 'free', save: { ab: 'str' }, dmg: [{ d: `${n}d10`, t: 'blunt' }], note: `${6 - n}-й ваш ход после появления: Огромные и меньше внутри стены или у неё на пути, не чаще раза за раунд` })) }, note: 'в начале каждого вашего хода стена уходит от вас на 50 футов и несёт всех внутри: Огромные и меньше — спасбросок Силы или 5к10 дробящего (раз в раунд); каждый ход стена ниже на 50 футов, урон на 1к10 меньше; плыть внутри — проверка Атлетики против вашей Сл' },
     { id: 'animal-shapes', n: 'Животные облики', en: 'Animal shapes', book: 'phb', lvl: 8, school: 'transmutation', time: 'action', range: 30, comp: 'VS', dur: '24 h', conc: true, lists: ['druid'], form: { kind: 'shapes', from: { type: 'beast', notSize: ['huge', 'gargantuan'] }, cr: 4 }, eff: { dur: '24 h', conc: true, acts: [{ id: 'animal-shapes-again', n: 'Сменить облики', cost: 'action', reform: true, note: 'новые облики превращённым: каждому свой' }] }, note: 'любое число согласных существ становится Зверями: Большой и меньше, показатель опасности до 4, каждому свой; Интеллект, Мудрость и Харизма свои; хиты зверя, лишний урон переходит на обычный облик; не говорят и не колдуют; потом действием можно сменить облики' },
+    { id: 'dark-star', n: 'Тёмная звезда', en: 'Dark star', book: 'egw', page: 186, lvl: 8, school: 'evocation', time: 'action', range: 150, comp: 'VSM', mat: { what: 'осколок оникса и капля вашей крови, оба расходуются' }, dur: '1 min', conc: true, lists: [], listsOpt: ['sorcerer', 'wizard'], area: { shape: 'sphere', size: 40 }, save: { ab: 'con', half: true }, dmg: [{ d: '8d10', t: 'force' }], zone: true, tags: ['darkness'], note: 'радиус до 40 футов на ваш выбор; волшебная тьма, тёмное зрение не помогает; труднопроходимо; внутри нет звука: кто внутри целиком, оглох и невосприимчив к звуку, заклинания со словами не наложить; вошёл впервые за ход или начал там ход — спасбросок; 0 хитов от этого урона — тело и вещи, кроме волшебных, становятся пылью' },
+    {
+        id: 'reality-break', n: 'Разрыв реальности', en: 'Reality break', book: 'egw', page: 189, lvl: 8, school: 'conjuration', time: 'action', range: 60, comp: 'VSM', mat: { what: 'хрустальная призма' }, dur: '1 min', conc: true, lists: [], listsOpt: ['sorcerer', 'wizard'],
+        save: { ab: 'wis' }, later: { save: { ab: 'dex' }, dmg: [{ d: '6d12', t: 'psy' }, { d: '8d12', t: 'force' }, { d: '10d12', t: 'force' }, { d: '10d12', t: 'cold' }] },
+        eff: {
+            dur: '1 min', conc: true,
+            acts: [{
+                    id: 'reality-break-roll', n: 'Цель начала ход: к10', cost: 'free', roll: '1d10',
+                    table: REALITY.map((x) => [x.lo, x.hi, x.n, x.id]),
+                    eff: { id: 'reality-break-roll', dur: '1 min', with: 'reality-break', rows: 'one', acts: REALITY.map(({ lo, hi, ...x }) => x) },
+                    note: 'в начале каждого хода цели; выпавшая строка становится кнопкой',
+                }],
+        },
+        note: 'провал — цель без реакций, а в начале каждого её хода к10 решает, что с ней: 1–2 видение, 3–5 разлом, 6–8 червоточина, 9–10 холод пустоты; в конце каждого своего хода она повторяет спасбросок, успех заканчивает заклинание',
+    },
 ];

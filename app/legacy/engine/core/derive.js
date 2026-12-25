@@ -7,6 +7,7 @@ import { walkHero, spellSlots, castOf, bookOf, tomesOf, alwaysPrepared, classAdd
 import { isDiceF } from './rolls.js';
 import { otherRec, onMeEff } from './onme.js';
 import { bodyOf, castBody, bodySpell, bodyAct, bodyFeat, bodyMods, bodyShows, lookOf } from './forms.js';
+import { poolLeft, poolOf } from './being.js';
 import { STORED, idleAct } from './artificer.js';
 import { usesOf } from './ready.js';
 import { giftRec } from './gifts.js';
@@ -53,6 +54,7 @@ export function attunedCount(hero, rules) {
     return items + infused;
 }
 const MODEL_WEAPON = 'arcane-armor/weapon';
+const kinFits = (a, it) => (a.hook === 'kin' ? !it.kin : !a.kin || a.kin === it.kin);
 export function derive(hero, rulesIn, opt = {}) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _0, _1, _2, _3, _4, _5, _6, _7, _8, _9, _10, _11, _12, _13, _14, _15, _16, _17, _18, _19, _20, _21, _22, _23, _24, _25, _26, _27, _28, _29, _30, _31, _32, _33, _34, _35, _36, _37, _38, _39, _40, _41, _42, _43, _44, _45, _46, _47, _48, _49, _50, _51, _52, _53, _54, _55, _56, _57, _58, _59, _60, _61, _62, _63, _64, _65, _66, _67, _68, _69, _70, _71, _72, _73, _74, _75, _76, _77, _78, _79, _80, _81, _82, _83, _84, _85, _86, _87, _88, _89, _90, _91, _92, _93, _94, _95, _96, _97, _98, _99, _100, _101, _102, _103, _104, _105, _106, _107, _108, _109, _110, _111, _112, _113, _114, _115, _116, _117, _118, _119, _120, _121, _122, _123, _124, _125, _126, _127, _128, _129, _130, _131, _132, _133, _134, _135, _136, _137, _138, _139, _140, _141, _142, _143, _144, _145, _146, _147, _148, _149, _150, _151, _152, _153, _154, _155, _156, _157, _158, _159, _160, _161, _162;
     const rules = (rulesIn === null || rulesIn === void 0 ? void 0 : rulesIn.classes) instanceof Map ? rulesIn : makeRules(rulesIn);
@@ -81,8 +83,9 @@ export function derive(hero, rulesIn, opt = {}) {
     };
     const itemRec = (it) => {
         var _a, _b, _c;
-        const rec = it.id !== undefined ? rules.items.get(it.id) : undefined;
+        const own = it.id !== undefined ? rules.items.get(it.id) : undefined;
         const base = it.base !== undefined ? rules.items.get(it.base) : undefined;
+        const rec = own && (base === null || base === void 0 ? void 0 : base.charges) ? { ...own, ...(chargesOf(own) ? {} : { charges: base.charges }), acts: [...(own.acts || []), ...(base.acts || [])] } : own;
         return { rec, base, armor: (_a = rec === null || rec === void 0 ? void 0 : rec.armor) !== null && _a !== void 0 ? _a : base === null || base === void 0 ? void 0 : base.armor, weapon: (_b = rec === null || rec === void 0 ? void 0 : rec.weapon) !== null && _b !== void 0 ? _b : base === null || base === void 0 ? void 0 : base.weapon, cat: (_c = rec === null || rec === void 0 ? void 0 : rec.cat) !== null && _c !== void 0 ? _c : base === null || base === void 0 ? void 0 : base.cat };
     };
     const items = (((_d = hero.bag) === null || _d === void 0 ? void 0 : _d.items) || []).map((it) => ({ it, ...itemRec(it) }));
@@ -263,8 +266,8 @@ export function derive(hero, rulesIn, opt = {}) {
         turn: (_z = opt.turn) !== null && _z !== void 0 ? _z : (st.turn ? (st.turn.me ? 'own' : 'other') : undefined),
         see,
         own: new Set(owned.map((o) => o.f.id)),
-        gear: new Set(items.filter(itemOn).map((x) => x.rec.id)),
-        race: new Set([b.race, b.sub ? `${b.race}-${b.sub}` : ''].filter(Boolean)),
+        gear: new Set(items.filter(itemOn).flatMap((x) => [x.rec.id, x.it.base].filter(Boolean))),
+        race: new Set([b.race, b.sub ? `${b.race}-${b.sub}` : '', ...((race === null || race === void 0 ? void 0 : race.kin) || [])].filter(Boolean)),
     };
     const bag = new ModBag();
     const local = new Map();
@@ -593,10 +596,11 @@ export function derive(hero, rulesIn, opt = {}) {
         if (flag(k))
             saveProf.add(k.slice('save.prof.'.length));
     const weaponProf = (x) => {
-        var _a, _b, _c, _d;
+        var _a, _b, _c, _d, _e, _f;
         const id = (_a = x.it.base) !== null && _a !== void 0 ? _a : x.it.id;
-        return !!flag('weapon.prof', { uid: x.it.uid }) || profWeapon.has(x.weapon.cat) || profWeapon.has(id) || profWeapon.has(x.it.id) || (((_b = x.rec) === null || _b === void 0 ? void 0 : _b.cat) === 'staff' && profWeapon.has('quarterstaff'))
-            || (((_d = (_c = x.rec) === null || _c === void 0 ? void 0 : _c.base) === null || _d === void 0 ? void 0 : _d.prof) || []).some((w) => profWeapon.has(w));
+        return !!flag('weapon.prof', { uid: x.it.uid }) || profWeapon.has((x.weapon.props || []).includes('firearm') ? 'firearm' : x.weapon.cat) || profWeapon.has(id) || profWeapon.has(x.it.id) || (((_b = x.rec) === null || _b === void 0 ? void 0 : _b.cat) === 'staff' && profWeapon.has('quarterstaff'))
+            || ((x.weapon.props || []).includes('firearm') && ((_d = (_c = hero.house) === null || _c === void 0 ? void 0 : _c.opt) === null || _d === void 0 ? void 0 : _d.firearms) === true && profWeapon.has('martial'))
+            || (((_f = (_e = x.rec) === null || _e === void 0 ? void 0 : _e.base) === null || _f === void 0 ? void 0 : _f.prof) || []).some((w) => profWeapon.has(w));
     };
     if (heldWeapons.some((x) => (x.weapon.props || []).includes('finesse') && weaponProf(x)))
         wield.add('finesse');
@@ -1044,6 +1048,8 @@ export function derive(hero, rulesIn, opt = {}) {
     }
     for (const x of items) {
         for (const a of ((_92 = x.rec) === null || _92 === void 0 ? void 0 : _92.acts) || []) {
+            if (!kinFits(a, x.it))
+                continue;
             if (a.use)
                 addRes(a.id, a.use.n, a.use.on, { kind: 'item', id: x.rec.id, uid: x.it.uid, n: x.rec.n }, undefined, (_93 = a.n) !== null && _93 !== void 0 ? _93 : (_94 = rules.spells.get(a.spell)) === null || _94 === void 0 ? void 0 : _94.n);
         }
@@ -1237,6 +1243,7 @@ export function derive(hero, rulesIn, opt = {}) {
             ...(xeq === 'main' && twfFits(x, true) ? { twfMain: true } : {}),
             ...(offWhy ? { twfNo: offWhy } : {}),
             ...(offNoMod ? { offNoMod: true } : {}),
+            ...(props.has('reload') && charges[x.it.uid] ? { mag: { left: charges[x.it.uid].left, max: charges[x.it.uid].max } } : {}),
             ...(props.has('loading') && !flag('loading.none', ctx) ? { one: 'loading' } : ctx.with === 'net' || ctx.base === 'net' ? { one: 'net' } : {}),
             reach: range === 'melee' ? (props.has('reach') ? 10 : 5) + sum('reach') : undefined, rng,
             crit: Math.min(critOf(ctx), ...loc.filter((e) => e.k === 'crit.range').map(val)), critDice: sum('crit.dice', ctx) + locSum('crit.dice'),
@@ -1416,6 +1423,9 @@ export function derive(hero, rulesIn, opt = {}) {
         acts.push(v);
     }
     const stowed = new Set(usesOf(hero, rules).filter((x) => !x.on).map((x) => x.it.uid));
+    for (const a of attacks)
+        if (a.mag && !a.ready)
+            stowed.add(a.uid);
     for (const x of items) {
         if (!itemOn(x)) {
             if (body0 && !body0.gear)
@@ -1424,7 +1434,7 @@ export function derive(hero, rulesIn, opt = {}) {
             continue;
         }
         for (const a of x.rec.acts || []) {
-            if (barred(a, { kind: 'item', id: x.rec.id }))
+            if (!kinFits(a, x.it) || barred(a, { kind: 'item', id: x.rec.id }))
                 continue;
             const v = { ...actView(a, { kind: 'item', id: x.rec.id, uid: x.it.uid, n: x.rec.n }), item: x.it.uid, ...(stowed.has(x.it.uid) ? { stow: true } : {}) };
             if (a.spell)
@@ -1570,9 +1580,11 @@ export function derive(hero, rulesIn, opt = {}) {
     }
     const DMG = Object.keys(D.DAMAGE);
     const dmgFlags = (pre) => (flag(`${pre}.all`) ? [...DMG] : DMG.filter((t) => flag(`${pre}.${t}`)));
+    const orRes = DMG.filter((t) => flag(`res.${t}.or`));
+    const plainRes = dmgFlags('res');
     const defense = {
-        res: dmgFlags('res'),
-        imm: DMG.filter((t) => flag(`imm.${t}`)),
+        res: DMG.filter((t) => plainRes.includes(t) || orRes.includes(t)),
+        imm: DMG.filter((t) => flag(`imm.${t}`) || (orRes.includes(t) && plainRes.includes(t))),
         vuln: dmgFlags('vuln'),
         cimm: Object.keys(D.CONDITIONS).filter((c) => flag(`cimm.${c}`)),
         immune: Object.keys(D.TAGS).filter((t) => flag(`immune.${t}`)),
@@ -1582,7 +1594,8 @@ export function derive(hero, rulesIn, opt = {}) {
     };
     for (const pre of ['res', 'imm', 'vuln', 'cimm']) {
         for (const t of ((defense)[pre])) {
-            const es = [...bag.get(`${pre}.${t}`, undefined, hpOk), ...(pre === 'imm' || pre === 'cimm' ? [] : bag.get(`${pre}.all`, undefined, hpOk))];
+            const es = [...bag.get(`${pre}.${t}`, undefined, hpOk), ...(pre === 'imm' || pre === 'cimm' ? [] : bag.get(`${pre}.all`, undefined, hpOk)),
+                ...(pre === 'res' || pre === 'imm' ? bag.get(`res.${t}.or`, undefined, hpOk) : [])];
             const names = es.map((e) => { var _a, _b; return ((_a = e.src) === null || _a === void 0 ? void 0 : _a.n) || ((_b = e.src) === null || _b === void 0 ? void 0 : _b.id); }).filter(Boolean);
             defense.from[`${pre}.${t}`] = [...new Set(names)];
             const srcs = new Map();
@@ -1662,6 +1675,8 @@ export function derive(hero, rulesIn, opt = {}) {
             ritualBook: flag('ritual.book'),
             breatheWater: flag('breathe.water'),
             critTakenNear: flag('crit.taken.near'),
+            handFree: flag('hand.free'),
+            handLight: flag('hand.light'),
             autoStable: flag('death.stable.auto'),
             zeroAwake: flag('zero.awake'),
             zeroHold: flag('zero.hold'),
@@ -1725,7 +1740,7 @@ export function derive(hero, rulesIn, opt = {}) {
     return sheet;
 }
 function summonSheet(s, rules, varsFor, problems) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x;
     const x = rules.creatures.get(s.id);
     if (!x)
         return { uid: s.uid, id: s.id, missing: true, hp: s.hp };
@@ -1765,7 +1780,7 @@ function summonSheet(s, rules, varsFor, problems) {
         try {
             hpMax = Math.floor(average(sub(x.hp), vars));
         }
-        catch (_x) {
+        catch (_y) {
             hpMax = s.hp.cur;
         }
     }
@@ -1802,21 +1817,25 @@ function summonSheet(s, rules, varsFor, problems) {
     const usesLeft = (a) => { var _a, _b; return (a.use ? Math.max(0, ((_a = num(a.use.n)) !== null && _a !== void 0 ? _a : 0) - (((_b = s.uses) === null || _b === void 0 ? void 0 : _b[a.id]) || 0)) : undefined); };
     const attacks = [];
     const acts = [];
-    for (const k of ['actions', 'bonus', 'reactions']) {
-        for (const a of x[k] || []) {
+    for (const k of ['actions', 'bonus', 'reactions', 'legendary']) {
+        for (const a of (k === 'legendary' ? (_l = x.legendary) === null || _l === void 0 ? void 0 : _l.acts : x[k]) || []) {
             if (a.multi)
                 continue;
-            const cost = k === 'bonus' ? 'bonus' : k === 'reactions' ? 'reaction' : a.cost;
-            const extra = a.bare ? '' : (plus ? ' + pb' : '') + (s.add !== undefined ? ` + (${s.add})` : '') + (s.dmgAdd !== undefined && ((_l = a.atk) === null || _l === void 0 ? void 0 : _l.endsWith('-weapon')) ? ` + ${s.dmgAdd}` : '');
+            const cost = k === 'bonus' ? 'bonus' : k === 'reactions' ? 'reaction' : k === 'legendary' || a.cost === 'free' ? 'auto' : a.cost;
+            const pool = poolOf(x, a.id);
+            const extra = a.bare ? '' : (plus ? ' + pb' : '') + (s.add !== undefined ? ` + (${s.add})` : '') + (s.dmgAdd !== undefined && ((_m = a.atk) === null || _m === void 0 ? void 0 : _m.endsWith('-weapon')) ? ` + ${s.dmgAdd}` : '');
             const dmg = (a.dmg || []).map((d, i) => ({ d: dice(extra && i === 0 ? `${d.d}${extra}` : d.d), t: sub(d.t) }));
             const save = a.save && { ab: a.save.ab, dc: a.save.dc === undefined || a.save.dc === 'spell' ? num('spell.dc') : num(a.save.dc), half: a.save.half || undefined };
             const rc = recharge(a);
-            const more = { ...(save ? { save } : {}), ...(a.use ? { left: usesLeft(a) } : {}), ...(rc ? { recharge: rc } : {}) };
+            const more = {
+                ...(save ? { save } : {}), ...(a.use ? { left: usesLeft(a) } : {}), ...(pool ? { left: poolLeft(s, pool) } : {}), ...(rc ? { recharge: rc } : {}),
+                ...(a.cost === 'free' ? { stays: true } : {}), ...(k === 'legendary' ? { legend: true } : {}),
+            };
             if (a.atk) {
                 attacks.push({
                     with: a.id, n: a.n, cost,
-                    range: a.atk.startsWith('melee') ? 'melee' : 'ranged', feet: (_m = a.reach) !== null && _m !== void 0 ? _m : a.range,
-                    hit: ((_o = num(a.hit)) !== null && _o !== void 0 ? _o : 0) + plus + (s.add !== undefined ? ((_p = num(s.add)) !== null && _p !== void 0 ? _p : 0) : 0) + (s.hitAdd !== undefined ? ((_q = num(s.hitAdd)) !== null && _q !== void 0 ? _q : 0) : 0), dmg, inMulti: multis.some((m) => m.list.some((y) => y.a === a.id)), note: a.note, ...more,
+                    range: a.atk.startsWith('melee') ? 'melee' : 'ranged', feet: (_o = a.reach) !== null && _o !== void 0 ? _o : a.range,
+                    hit: ((_p = num(a.hit)) !== null && _p !== void 0 ? _p : 0) + plus + (s.add !== undefined ? ((_q = num(s.add)) !== null && _q !== void 0 ? _q : 0) : 0) + (s.hitAdd !== undefined ? ((_r = num(s.hitAdd)) !== null && _r !== void 0 ? _r : 0) : 0), dmg, inMulti: multis.some((m) => m.list.some((y) => y.a === a.id)), note: a.note, ...more,
                 });
             }
             else {
@@ -1835,24 +1854,24 @@ function summonSheet(s, rules, varsFor, problems) {
             }
         }
     }
-    const fury = s.atks !== undefined ? Math.floor((_r = num(s.atks)) !== null && _r !== void 0 ? _r : 1) : 1;
+    const fury = s.atks !== undefined ? Math.floor((_s = num(s.atks)) !== null && _s !== void 0 ? _s : 1) : 1;
     return {
-        uid: s.uid, id: x.id, n: x.n, via: s.via, slot: s.slot, size: x.size, type: (_s = s.as) !== null && _s !== void 0 ? _s : x.type,
+        uid: s.uid, id: x.id, n: x.n, via: s.via, slot: s.slot, size: x.size, type: (_t = s.as) !== null && _t !== void 0 ? _t : x.type,
         kind: s.kind, ride: !!s.ride, away: !!s.away, chain: !!s.chain, invest: !!s.invest, atkOk: s.atkOk, lim: s.lim, fury: fury > 1 ? fury : undefined,
-        ac: ((_t = num(x.ac)) !== null && _t !== void 0 ? _t : 10) + plus, acNote: x.acNote,
+        ac: ((_u = num(x.ac)) !== null && _u !== void 0 ? _u : 10) + plus, acNote: x.acNote,
         hp: { max: hpMax, cur: s.hp.cur, temp: s.hp.temp || 0 },
         speed: x.speed, scores, mod, saves, skills, senses, langs: x.langs || [],
         keen: [...new Set((x.traits || []).flatMap((t) => (t.mods || []).filter((m) => m.k === 'adv.skill-perception')
                 .flatMap((m) => { var _a, _b; return ((_b = (_a = /^sense:(.+)$/.exec(m.if || '')) === null || _a === void 0 ? void 0 : _a[1]) === null || _b === void 0 ? void 0 : _b.split('|')) || []; })))],
-        mount: !!x.mount, noCheck: !!x.noCheck,
+        mount: !!x.mount || s.kind === 'mount', noCheck: !!x.noCheck,
         res: list(x.res), imm: list(x.imm), vuln: list(x.vuln), cimm: x.cimm || [],
         cond: s.cond || [],
         traits: (x.traits || []).map((t) => ({ id: t.id, n: t.n, note: t.note, ...(t.prop ? { prop: Object.keys(t.prop)[0] } : {}) })),
         props: Object.assign({}, ...(x.traits || []).filter((t) => t.prop).map((t) => t.prop)),
         noHarm: !!x.noHarm, made: !!x.made, ctrl: s.ctrl, wild: !!s.wild,
         attacks, acts,
-        multi: (_u = multis[0]) !== null && _u !== void 0 ? _u : null, multis,
-        turn: s.ride ? 'my-turn' : (_v = s.turn) !== null && _v !== void 0 ? _v : 'after-me', order: s.ride ? 'none' : (_w = s.order) !== null && _w !== void 0 ? _w : 'none',
+        multi: (_v = multis[0]) !== null && _v !== void 0 ? _v : null, multis,
+        turn: s.ride ? 'my-turn' : (_w = s.turn) !== null && _w !== void 0 ? _w : 'after-me', order: s.ride ? 'none' : (_x = s.order) !== null && _x !== void 0 ? _x : 'none',
         on: !!s.on, ordered: !!(s.ord || s.go), go: !!s.go, loose: !!s.loose, free: !!s.free, left: s.left,
         used: { action: !!used.action, bonus: !!used.bonus, reaction: !!used.reaction, atk: used.atk || {} },
         pick: s.pick || {},

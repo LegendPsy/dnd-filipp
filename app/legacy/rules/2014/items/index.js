@@ -23,6 +23,11 @@ import { DMG } from './check-dmg.js';
 import { BOOKS } from './check-books.js';
 import { GEAR } from './check-gear.js';
 import { ADVENTURES } from './check-adv.js';
+import { KIN } from './check-kin.js';
+import { firearms } from './firearms.js';
+import { mounts } from './mounts.js';
+import { magicMore } from './magic-more.js';
+import { trinketTables } from './trinket-tables.js';
 const withUse = (list) => list.map((it) => {
     if (it.sp && it.acts)
         return it;
@@ -283,4 +288,5 @@ const withFoeDice = (list) => list.map((it) => {
     return out;
 });
 export const basicItems = withBox(withUse([...weapons, ...armor, ...gear, ...tools, ...packs]));
-export const items = withFoeDice([DMG, BOOKS, ADVENTURES, GEAR].reduce(withCheck, withRolls(withAnswers(withFix(withBox(withAdv(withSpecial(withUse([...weapons, ...armor, ...gear, ...tools, ...packs, ...gearMore, ...treasure, ...withLast(withMore(magicItems)), ...campaignItems])))))))));
+const late = [...firearms, ...mounts, ...magicMore, ...trinketTables];
+export const items = [...withFoeDice([DMG, BOOKS, ADVENTURES, GEAR, KIN].reduce(withCheck, withRolls(withAnswers(withFix(withBox(withAdv(withSpecial(withUse([...weapons, ...armor, ...gear, ...tools, ...packs, ...gearMore, ...treasure, ...withLast(withMore(magicItems)), ...campaignItems]))))))))), ...late];

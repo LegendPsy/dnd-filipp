@@ -4,4 +4,7 @@ import { phb } from './phb.js';
 import { vgm } from './vgm.js';
 import { other } from './other.js';
 import { ggr } from './ggr.js';
-export const races = [...phb, ...vgm, ...ggr, ...other];
+import { mpmm } from './mpmm.js';
+import { aag } from './aag.js';
+import { dragons } from './dragons.js';
+export const races = [...phb, ...vgm, ...ggr, ...other, ...dragons, ...aag, ...mpmm];

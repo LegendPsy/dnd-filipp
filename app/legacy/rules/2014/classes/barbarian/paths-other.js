@@ -9,8 +9,8 @@ export const battlerager = {
         {
             id: 'battlerager-armor', n: 'Броня бушующего в бою', en: 'Battlerager Armor',
             acts: [
-                { id: 'armor-spikes', n: 'Удар шипами доспеха', cost: 'bonus', if: RAGING, atk: 'melee-weapon', reach: 5, dmg: [{ d: '1d4', t: 'pierce' }], note: 'только в шипастом доспехе' },
-                { id: 'spiked-grapple', n: 'Захват шипами', cost: 'free', dmg: [{ d: '3', t: 'pierce' }], note: 'успешный захват действием Атака в шипастом доспехе' },
+                { id: 'armor-spikes', n: 'Удар шипами доспеха', cost: 'bonus', if: `${RAGING} & gear:spiked-armor`, atk: 'melee-weapon', reach: 5, dmg: [{ d: '1d4', t: 'pierce' }] },
+                { id: 'spiked-grapple', n: 'Захват шипами', cost: 'free', if: 'gear:spiked-armor', dmg: [{ d: '3', t: 'pierce' }], note: 'успешный захват действием Атака' },
             ],
         },
         {
@@ -23,7 +23,7 @@ export const battlerager = {
         },
         {
             id: 'spiked-retribution', n: 'Шипованная расплата', en: 'Spiked Retribution',
-            acts: [{ id: 'spiked-retribution', n: 'Шипованная расплата', cost: 'auto', when: 'hit-melee', if: `${RAGING} & !cond:incapacitated`, dmg: [{ d: '3', t: 'pierce' }], note: 'урон атакующему в 5 футах; только в шипастом доспехе' }],
+            acts: [{ id: 'spiked-retribution', n: 'Шипованная расплата', cost: 'auto', when: 'hit-melee', if: `${RAGING} & !cond:incapacitated & gear:spiked-armor`, dmg: [{ d: '3', t: 'pierce' }], note: 'урон атакующему в 5 футах' }],
         },
     ],
 };

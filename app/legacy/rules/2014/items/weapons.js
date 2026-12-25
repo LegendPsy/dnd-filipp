@@ -42,6 +42,6 @@ export const weapons = [
     { id: 'iklwa', n: 'Иклва', en: 'Iklwa', book: 'toa', cat: 'weapon', cost: '1 gp', lb: 3, weapon: { cat: 'simple', range: 'melee', d: '1d8', t: 'pierce', props: ['thrown'], rng: [10, 30] } },
     { id: 'hooked-shortspear', n: 'Короткое копьё с крюком', book: 'oota', cat: 'weapon', lb: 2, weapon: { cat: 'martial', range: 'melee', d: '1d4', t: 'pierce', props: ['light'] } },
     { id: 'light-repeating-crossbow', n: 'Лёгкий многозарядный арбалет', book: 'oota', cat: 'weapon', lb: 5, weapon: { cat: 'simple', range: 'ranged', d: '1d8', t: 'pierce', props: ['ammunition', 'two-handed'], rng: [40, 160], ammo: 'bolt' } },
-    { id: 'great-longbow', n: 'Большой длинный лук', book: 'wdh', cat: 'weapon', lb: 2, weapon: { cat: 'martial', range: 'ranged', d: '2d6', t: 'pierce', props: ['ammunition', 'heavy', 'two-handed'], rng: [150, 600], ammo: 'arrow' } },
+    { id: 'great-longbow', n: 'Большой длинный лук', archive: 'повтор «Огромного длинного лука» (oversized-longbow): в книге он один', book: 'wdh', cat: 'weapon', lb: 2, weapon: { cat: 'martial', range: 'ranged', d: '2d6', t: 'pierce', props: ['ammunition', 'heavy', 'two-handed'], rng: [150, 600], ammo: 'arrow' } },
     { id: 'hoopak', n: 'Хупак', en: 'Hoopak', book: 'dsotdq', cat: 'weapon', cost: '1 sp', lb: 2, weapon: { cat: 'martial', range: 'melee', d: '1d6', t: 'pierce', props: ['ammunition', 'finesse', 'special', 'two-handed'], rng: [40, 160], ammo: 'sling-bullet' }, note: 'ближний бой или бросок снаряда пращи (боеприпас 40/160)' },
 ];

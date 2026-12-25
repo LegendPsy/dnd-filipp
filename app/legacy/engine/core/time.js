@@ -54,7 +54,7 @@ export function tick(c, s) {
     c.dirty();
 }
 export function recharge(c, when) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p;
     const sh = c.sheet();
     const st = c.st;
     st.res = st.res || {};
@@ -113,6 +113,8 @@ export function recharge(c, when) {
     }
     if (((_o = st.form) === null || _o === void 0 ? void 0 : _o.rc) && when.includes('short'))
         delete st.form.rc;
+    if (((_p = st.form) === null || _p === void 0 ? void 0 : _p.hardy) && when.includes('short'))
+        delete st.form.hardy;
     summonsRecharge(c, when);
     c.dirty();
 }

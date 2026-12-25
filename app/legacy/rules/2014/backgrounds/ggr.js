@@ -6,7 +6,7 @@ const insignia = (g) => named(`Инсигния ${g}`);
 const GUILD_SPELLS = {
     azorius: ['friends', 'message', 'command', 'ensnaring-strike', 'arcane-lock', 'calm-emotions', 'hold-person', 'clairvoyance', 'counterspell', 'compulsion', 'divination', 'dominate-person'],
     boros: ['fire-bolt', 'sacred-flame', 'guiding-bolt', 'heroism', 'aid', 'scorching-ray', 'beacon-of-hope', 'blinding-smite', 'death-ward', 'wall-of-fire', 'flame-strike'],
-    dimir: ['mage-hand', 'disguise-self', 'sleep', 'detect-thoughts', 'pass-without-trace', 'gaseous-form', 'meld-into-stone', 'nondetection', 'arcane-eye', 'freedom-of-movement', 'modify-memory'],
+    dimir: ['encode-thoughts', 'mage-hand', 'disguise-self', 'sleep', 'detect-thoughts', 'pass-without-trace', 'gaseous-form', 'meld-into-stone', 'nondetection', 'arcane-eye', 'freedom-of-movement', 'modify-memory'],
     golgari: ['dancing-lights', 'spare-the-dying', 'entangle', 'ray-of-sickness', 'protection-from-poison', 'ray-of-enfeeblement', 'spider-climb', 'animate-dead', 'plant-growth', 'giant-insect', 'grasping-vine', 'cloudkill', 'insect-plague'],
     gruul: ['fire-bolt', 'produce-flame', 'compelled-duel', 'speak-with-animals', 'thunderwave', 'beast-sense', 'shatter', 'conjure-animals', 'conjure-barrage', 'dominate-beast', 'stoneskin', 'destructive-wave'],
     izzet: ['produce-flame', 'shocking-grasp', 'chaos-bolt', 'create-or-destroy-water', 'unseen-servant', 'heat-metal', 'rope-trick', 'call-lightning', 'elemental-weapon', 'glyph-of-warding', 'conjure-minor-elementals', 'divination', 'otilukes-resilient-sphere', 'animate-objects', 'conjure-elemental'],

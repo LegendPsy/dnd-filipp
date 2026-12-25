@@ -27,4 +27,5 @@ export const twin = {
     'beacon-of-hope': false, 'chaos-bolt': false, compulsion: false, 'divine-word': false, enthrall: false, 'incite-greed': false,
     'mass-heal': false, 'plane-shift': false, seeming: false, 'silvery-barbs': false,
     'dragons-breath': true,
+    'immovable-object': false, 'linked-glyphs': false,
 };
