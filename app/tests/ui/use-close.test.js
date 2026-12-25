@@ -68,7 +68,9 @@ test('заклинания без броска: «Лунный луч», «Ог�
     assert.equal(await page.locator('.drawer-layer.is-open').count(), 1, `${id}: вопрос не закрывает карточку`);
     await answer(page);
     await gone(page);
-    await still(page); // концентрация защёлкивается на «Держу» живым эффектом
+    // шторка ещё открыта, а «Держу» под ней: концентрация защёлкнется живым эффектом, когда лист снова виден
+    await page.evaluate(() => /** @type {any} */ (globalThis).APP_SHEET.magic.close());
+    await still(page);
     // спасбросок цели бросают каждый ход, а карточка закрылась: Сл видна на «Бое»
     if (id === 'moonbeam' || id === 'faerie-fire') assert.match(await page.locator('.ft-now').textContent() || '', /Сл \d+/, id);
   }
