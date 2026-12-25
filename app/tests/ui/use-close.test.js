@@ -8,7 +8,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
 import { launch, watchErrors, waitReady, still } from '../helpers/browser.js';
-import { openRight } from '../helpers/magic.js';
+import { openRight, bookLine } from '../helpers/magic.js';
 import { PHONES } from '../helpers/phones.js';
 import { NOTICE } from '../helpers/notice.js';
 import { walk } from '../rules/helpers.js';
@@ -26,12 +26,15 @@ async function sheet(own) {
   await ctx.addInitScript((h) => { /** @type {any} */ (globalThis).APP_STAND_HERO = h; }, own);
   const page = await ctx.newPage();
   const errors = watchErrors(page);
-  const open = async () => {
+  const fight = async () => {
     await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
     await waitReady(page);
+  };
+  const open = async () => {
+    await fight();
     await openRight(page);
   };
-  return { ctx, page, errors, open };
+  return { ctx, page, errors, open, fight };
 }
 
 /** Открыть карточку плитки из «Всех умений». @param {import('playwright').Page} page @param {string} tile @param {string} id */
@@ -118,9 +121,15 @@ test('фамильяр ритуалом из книги и демоны посл
     const own = /** @type {any} */ (structuredClone(WIZ20));
     own.state = { ...(own.state || {}), prep: { ...(own.state?.prep || {}), wizard: prep } };
     own.bag.items.push({ uid: 'cmp1', name: 'Компонент', comp: id, n: 5 });
-    const { ctx, page, errors, open } = await sheet(own);
-    await open();
-    await page.locator(`.mg2 [data-spell="${id}"]`).first().evaluate((b) => /** @type {HTMLElement} */ (b).click());
+    const { ctx, page, errors, open, fight } = await sheet(own);
+    // не подготовленный ритуал лежит в книге, подготовленное — в правой шторке
+    if (prep.length) {
+      await open();
+      await page.locator(`.mg2 [data-spell="${id}"]`).first().evaluate((b) => /** @type {HTMLElement} */ (b).click());
+    } else {
+      await fight();
+      await (await bookLine(page, id, 1)).click();
+    }
     await page.locator('.drawer.is-in .use-btn', { hasText: word }).click();
     await answer(page);
     await page.locator('.drawer.is-in [data-creature]').first().waitFor();
@@ -180,6 +189,8 @@ test('умения всех классов: применилось без бро
         if (!d) return '';
         // дело не кончено: отказ, ответ «попал или мимо», продолжение, вопрос, вид существа, кубики (лоток в проверке выключен)
         if (d.querySelector('.fix, [data-pend], [data-more], [data-creature]') || document.querySelector('.app-notice:not(.is-off)')) return 'ждёт';
+        // «Чародейство»: сначала выбирают круг, кнопка так и говорит
+        if (/^Выберите /.test(d.querySelector('.use-btn')?.textContent?.trim() || '')) return 'ждёт';
         const t = d.textContent || '';
         return /Выпало|Урон \d|Лечение \d|\d+ (огонь|урона)/.test(t) ? 'ждёт' : `осталась: ${t.replace(/\s+/g, ' ').slice(-120)}`;
       });

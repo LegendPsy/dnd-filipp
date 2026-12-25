@@ -11,6 +11,7 @@ import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
 import { launch, watchErrors, waitReady, beShape, leaveShape } from '../helpers/browser.js';
 import { openRight } from '../helpers/magic.js';
+import { elementHero } from '../helpers/feature-heroes.js';
 import { PHONES } from '../helpers/phones.js';
 import { scanTouch, SCAN } from '../helpers/touch.js';
 import { scanLook } from '../helpers/sweep.js';
@@ -300,10 +301,17 @@ test('запас без кнопок не висит пустым: у групп
 test('заголовок с запасом или ячейками нажимается: то же окно, что на «Персонаже», и правило ячеек; вид обычного заголовка', async () => {
   const { ctx, page, errors } = await sheet(browser, PHONES[0]);
   await openRight(page);
-  const pool = page.locator('.m2-group[data-group="pool:sorcery-points"] button.m2-gh.is-quiet');
+  // «Чародейство» открывает своя плитка в группе: заголовок над ней не второй вход
+  assert.equal(await page.locator('.m2-group[data-group="pool:sorcery-points"] button.m2-gh').count(), 0);
+  assert.equal(await page.locator('.m2-group[data-group="pool:sorcery-points"] .ft-card[data-act="slot-to-points"]').count(), 1);
+  const m = await sheet(browser, PHONES[0], { own: elementHero() });
+  await openRight(m.page);
+  const pool = m.page.locator('.m2-group[data-group="pool:ki"] button.m2-gh.is-quiet');
   assert.equal(await pool.locator('.m2-gh-go').count(), 0, 'без стрелки и лишних кнопок');
   await pool.click();
-  await page.locator('.drawer-layer.is-open .drawer', { hasText: 'Получить ячейку' }).first().waitFor();
+  await m.page.locator('.drawer-layer.is-open .drawer-title', { hasText: /^Очки ци$/ }).first().waitFor();
+  assert.deepEqual(m.errors, []);
+  await m.ctx.close();
   await page.keyboard.press('Escape');
   await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
   await waitReady(page);

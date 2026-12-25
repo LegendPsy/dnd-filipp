@@ -12,8 +12,11 @@ const FACE = {
   'portent-self': { n: 'Знамение', gist: (ctx) => (omens(ctx) || []).join(' и ') || 'чисел нет' },
 };
 
+/** Этой плиткой открывают окно механики. @param {string} id умение */
+export const isDoor = (id) => Object.hasOwn(FACE, id);
+
 /** Плитка входа в своё окно: сколько чего осталось, рассказывает само окно. @param {any} ctx @param {any} a @returns {Partial<import('./tile.js').Tile> | null} */
 export function ownTile(ctx, a) {
-  const f = Object.hasOwn(FACE, a.id) ? FACE[a.id] : null;
+  const f = isDoor(a.id) ? FACE[a.id] : null;
   return f && { n: f.n, gist: f.gist(ctx), res: null, pay: [], also: [], more: [], race: undefined, spent: false };
 }

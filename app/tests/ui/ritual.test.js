@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { startServer } from '../helpers/server.js';
 import { launch, watchErrors, waitReady, OUT_DIR } from '../helpers/browser.js';
-import { openSpellBook } from '../helpers/magic.js';
+import { bookLine } from '../helpers/magic.js';
 import { NOTICE } from '../helpers/notice.js';
 import { PHONES } from '../helpers/phones.js';
 import { WIZARD } from '../../stand/sheet/wizard.js';
@@ -35,10 +35,7 @@ async function openBook(hero, spell) {
   const errors = watchErrors(page);
   await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
   await waitReady(page);
-  await openSpellBook(page, 1);
-  const row = page.locator(`.drawer .bk-ln[data-spell="${spell}"]`);
-  // толстую книгу листают, пока запись не покажется
-  for (let i = 0; i < 9 && !(await row.count()); i++) await page.locator('.drawer .bk-turn').last().click();
+  const row = await bookLine(page, spell, 1);
   await row.scrollIntoViewIfNeeded();
   if (process.env.SHOTS && !hero.state.turn) await page.screenshot({ path: join(OUT_DIR, `ritual-book.png`) });
   await row.click();
