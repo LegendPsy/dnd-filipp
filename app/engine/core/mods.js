@@ -14,6 +14,12 @@ import * as D from '../format/dict.js';
 import { evaluate } from '../format/formula.js';
 import { modRule } from '../format/check.js';
 
+/**
+ * Заряды записи вещи: у волшебной `magic.charges`, у обычной с батареей или обоймой — просто `charges: {max}`.
+ * @param {any} rec @returns {any}
+ */
+export const chargesOf = (rec) => rec?.magic?.charges ?? rec?.charges;
+
 /** Слова условий, которые зависят от конкретного броска. */
 export const ROLL_WORDS = new Set(['weapon', 'atk', 'ab', 'spell', 'cls', 'lvl', 'cantrip', 'school', 'type', 'prof', 'has', 'time', 'pay', 'with', 'magic']);
 /** Слова условий, которые ядро знает о герое прямо сейчас. */

@@ -55,7 +55,7 @@ const keysOf = (id, re) => (rec(id).mods || []).filter((/** @type {any} */ m) =>
 const SAVES = {
   'cloak-of-protection': ['save.all=1'], 'ring-of-protection': ['save.all=1'], 'netherese-ring-of-protection': ['save.all=1'],
   'robe-of-stars': ['save.all=1'], 'stone-of-good-luck': ['save.all=1'], 'luck-blade': ['save.all=1'], 'harkons-bite': ['save.all=1'],
-  blackstaff: ['save.all=2'], 'staff-of-power': ['save.all=2'], 'wrought-iron-tower': ['save.all=2'],
+  'saints-statuette': ['save.all=1'], blackstaff: ['save.all=2'], 'staff-of-power': ['save.all=2'], 'wrought-iron-tower': ['save.all=2'],
   'leather-golem-armor': ['save.all=1 if vs:spell|magic'],
   // «+1 к спасброскам Интеллекта» и т. п. (было: ко всем)
   chronolometer: ['save.int=1'], 'dimensional-loop': ['save.str=1'], 'far-gear': ['save.cha=1'], 'rotor-of-return': ['save.con=1'],
@@ -120,7 +120,7 @@ const DICE = {
   'khrusor-spear-of-heliod': ['2d8', 'rad'], 'lash-of-immolation': ['1d6', 'fire'], 'mastix-whip-of-erebos': ['2d8', 'necro'],
   'ruins-wake-dormant': ['1d8', 'pierce'], 'sun-staff': ['1d8', 'fire'], tinderstrike: ['2d6', 'fire'], windvane: ['1d6', 'elec'],
   'crystal-blade': ['1d8', 'rad'], 'frost-brand': ['1d6', 'cold'], 'glimmering-moonbow': ['1d6', 'rad'], 'ruidium-weapon': ['2d6', 'psy'],
-  'stygian-spear': ['2d6', 'poi'], hazirawn: ['2d6', 'necro'], 'wand-of-orcus': ['2d12', 'necro'], 'witchlight-vane': ['1d8', 'rad'],
+  'wand-of-orcus': ['2d12', 'necro'], 'witchlight-vane': ['1d8', 'rad'],
   azuredge: ['2d6', 'rad', 'fiend|undead'], dawnbringer: ['1d8', 'rad', 'undead'], duskcrusher: ['1d8', 'rad', 'undead'],
   'flayer-slayer': ['1d12', 'slash', 'aberration'], nepenthe: ['2d10', 'rad', 'fiend|undead'], 'holy-avenger': ['2d10', 'rad', 'fiend|undead'],
   'sun-blade': ['1d8', 'rad', 'undead'], ruinblade: ['1d8', 'force', 'undead'], 'sword-of-kas': ['2d10', 'slash', 'undead'],

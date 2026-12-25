@@ -1532,7 +1532,7 @@ function spellRec(r, s, ctx) {
   // рост с ячейкой: формула на круге заклинания должна давать книжное значение — проверяется в тестах данных
 }
 
-const ITEM_FIELDS = [...BASE, 'cat', 'cost', 'lb', 'qty', 'weapon', 'armor', 'kind', 'focus', 'contains', 'magic', 'when', 'mods', 'acts', 'spells', 'base', 'sell', 'curse', 'sp', 'holds', 'box', 'inForm'];
+const ITEM_FIELDS = [...BASE, 'cat', 'cost', 'lb', 'qty', 'weapon', 'armor', 'kind', 'focus', 'contains', 'magic', 'charges', 'when', 'mods', 'acts', 'spells', 'base', 'sell', 'curse', 'sp', 'holds', 'box', 'inForm'];
 
 /** @param {Report} r @param {any} x @param {Ctx} ctx */
 function itemRec(r, x, ctx) {
@@ -1560,7 +1560,7 @@ function itemRec(r, x, ctx) {
     for (const p of w.props) oneOf(r, path + '.weapon.props', p, D.WEAPON_PROPS, 'свойство оружия');
     const needRng = w.props.includes('thrown') || w.props.includes('ammunition');
     if (needRng !== (w.rng !== undefined)) r.add(path + '.weapon.rng', needRng ? 'метательному и стрелковому нужна дистанция [норм, макс]' : 'дистанция без «метательное»/«боеприпас»');
-    if (w.rng !== undefined && !(Array.isArray(w.rng) && w.rng.length === 2 && w.rng[0] < w.rng[1])) r.add(path + '.weapon.rng', '[нормальная, максимальная]');
+    if (w.rng !== undefined && !(Array.isArray(w.rng) && w.rng.length === 2 && w.rng[0] <= w.rng[1])) r.add(path + '.weapon.rng', '[нормальная, максимальная]');
     if (w.props.includes('versatile') !== (w.vers !== undefined)) r.add(path + '.weapon.vers', 'универсальному нужна кость vers, остальным не нужна');
     if (w.vers !== undefined) num(r, path + '.weapon.vers', w.vers, ctx);
     if (w.ammo !== undefined) ctx.needItem(r, path + '.weapon.ammo', w.ammo, 'ammo');
@@ -1638,6 +1638,11 @@ function itemRec(r, x, ctx) {
         if (o.gain !== undefined) num(r, p + '.gain', o.gain, ctx);
       }
     }
+  }
+  // обычная вещь на батарее или обойме: только сколько зарядов, возвращает их кнопка вещи (gain)
+  if (x.charges !== undefined && shape(r, path + '.charges', x.charges, ['max'], [])) {
+    if (x.magic !== undefined) r.add(path + '.charges', 'у волшебной вещи заряды пишутся в magic.charges');
+    num(r, path + '.charges.max', x.charges.max, ctx);
   }
   if (x.when !== undefined) oneOf(r, path + '.when', x.when, ['worn', 'held', 'attuned', 'carried'], 'когда работает');
   if (x.mods !== undefined) {

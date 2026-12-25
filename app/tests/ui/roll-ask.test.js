@@ -169,12 +169,24 @@ test('флакон кислоты: сначала атака и вопрос, у
   await ctx.close();
 });
 
-test('масло: у урона нет кубиков — число встаёт само; «Мимо» заканчивает без урона', async () => {
+test('горящий факел: у урона нет кубиков — число встаёт само', async () => {
+  const { ctx, page, errors } = await open('auto', { tab: 'bag', hero: holding({ id: 'torch', eq: 'main' }) });
+  await page.locator('.b2-it').first().click();
+  await rolls(page, 'auto', 'удар факелом', () => page.locator('.drawer .use-btn').first().click());
+  await press(page, 'Попал');
+  await page.waitForFunction(() => /^1\s*Назовите урон/.test(/** @type {HTMLElement} */ (document.querySelector('.r2-res')).innerText));
+  await press(page, 'Готово');
+  await page.waitForFunction(() => /** @type {HTMLElement} */ (document.querySelector('.r2-layer')).hidden);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+// По книге (PHB 152) само масло не ранит: облитая цель получает 5 огнём, только когда её подожгут
+test('масло: «Попал» обливает цель без урона, «Мимо» заканчивает', async () => {
   const { ctx, page, errors } = await open('auto', { tab: 'bag', hero: holding({ id: 'oil-flask', n: 3 }) });
   await page.locator('.b2-it').first().click();
   await rolls(page, 'auto', 'бросок фляги', () => page.locator('.drawer .use-btn').first().click());
   await press(page, 'Попал');
-  await page.waitForFunction(() => /^5\s*Назовите урон/.test(/** @type {HTMLElement} */ (document.querySelector('.r2-res')).innerText));
   await press(page, 'Готово');
   await page.waitForFunction(() => /** @type {HTMLElement} */ (document.querySelector('.r2-layer')).hidden);
   // применили — закрылась и шторка вещи (Алексей 2026-12-23): вторую флягу берут заново
@@ -184,7 +196,7 @@ test('масло: у урона нет кубиков — число встаё�
   await press(page, 'Мимо');
   await page.waitForFunction(() => /** @type {HTMLElement} */ (document.querySelector('.r2-layer')).hidden);
   const dmg = await page.evaluate(() => /** @type {any} */ (window).APP_SHEET.journal.hero.log.filter((/** @type {any} */ e) => e.kind === 'dmg').length);
-  assert.equal(dmg, 1, 'после «Мимо» урона нет');
+  assert.equal(dmg, 0, 'масло само не ранит');
   assert.deepEqual(errors, []);
   await ctx.close();
 });

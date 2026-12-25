@@ -418,12 +418,14 @@ export {};
  *   armor?: {cat:'light'|'medium'|'heavy'|'shield', ac:number, dex?:boolean|number, str?:number, stealth?:'dis', metal?:boolean},
  *   kind?: string, focus?: string, contains?: Array<{id:Id, n?:number}>,
  *   magic?: {rarity:string, attune?:boolean|string, charges?: {max:Num, start?:number, back?:Formula, on?:Recharge, last?: Array<{on:[number, number], gone?:true, into?:Id, base?:Id, gain?:Formula}>}, by?: {cls?: Id[], caster?: true}},
+ *   charges?: {max:Num},
  *   when?: 'worn'|'held'|'attuned'|'carried',
  *   mods?: Mod[], acts?: Act[], spells?: Grant[],
  *   base?: {cat:'weapon'|'armor'|'shield'|'ammo'|'focus', of?: Id[], prof?: Id[]},
  *   sell?: 'full', curse?: true|Curse,
  *   sp?: Id, holds?: Id[], inForm?: true
  * }} Item
+ * charges — заряды обычной вещи (батарея, обойма): сами не возвращаются, пополняет кнопка с gain;
  * base — основа волшебной вещи: из чего она (без of — любая этой категории); sell — продаётся за полную цену (камни, искусство, товары);
  * curse — проклята (опознание проклятие не раскрывает; И9 — подробно, см. Curse).
  * inForm — в чужом облике вещь не сливается с телом, а продолжает действовать (Шкура дикого стража).

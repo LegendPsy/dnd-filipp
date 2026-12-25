@@ -4,9 +4,10 @@ import assert from 'node:assert/strict';
 import { items } from '../../rules/2014/items/index.js';
 import { BUTTONS } from '../../rules/2014/items/buttons.js';
 import { BOOKS } from '../../rules/2014/items/check-books.js';
+import { ADVENTURES } from '../../rules/2014/items/check-adv.js';
 
 /** Кнопки, которые последняя сверка с книгой заменила другими. */
-const gone = new Set(Object.values(BOOKS).flatMap((x) => x.dropActs || []));
+const gone = new Set([...Object.values(BOOKS), ...Object.values(ADVENTURES)].flatMap((x) => x.dropActs || []));
 const by = new Map(items.map((x) => [x.id, /** @type {any} */ (x)]));
 
 test('кнопки вещей: каждая вещь есть, у каждой кнопки пометка, id не повторяются', () => {

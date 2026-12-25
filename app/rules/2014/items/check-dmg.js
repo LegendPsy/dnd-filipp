@@ -16,7 +16,9 @@
 // Лишний урон только по своей цели (`target:`) пишется изменением, а кнопку после попадания делает index.js (withFoeDice).
 // Числа — из книги, страницы у самих вещей.
 
-/** @typedef {{drop?: string[], mods?: any[], act?: Record<string, any>, dropActs?: string[], acts?: any[], when?: string, base?: any, weapon?: any, lb?: number, holds?: string[], inForm?: true, magic?: any, curse?: any}} Check */
+import { retribution } from './check-kit.js';
+
+/** @typedef {{drop?: string[], mods?: any[], act?: Record<string, any>, dropActs?: string[], acts?: any[], when?: string, base?: any, weapon?: any, lb?: number, armor?: any, cat?: string, contains?: any[], charges?: any, holds?: string[], inForm?: true, magic?: any, curse?: any}} Check */
 
 /** @type {Record<string, Check>} */
 export const DMG = {};
@@ -496,15 +498,7 @@ put('shield-of-missile-attraction', { when: 'worn', mods: [{ k: 'res.all', if: '
 put('sovereign-glue', { when: 'carried', magic: { charges: { max: 7, last: [{ on: [1, 20], gone: true }] } }, acts: [act('sovereign-glue', 'Склеить', 'action', 'унция клея на квадратный фут; схватывается за минуту и держит навсегда: снимают только Универсальный растворитель, Масло эфирности или «Исполнение желаний». В найденной ёмкости 1к6 + 1 унций: лишние спишите у зарядов', { pay: [{ charges: 1 }] })] });
 
 // ——— посохи ———
-/** Ответный удар: посох ломают, взрыв тем сильнее, чем больше зарядов. @param {string} id */
-const retribution = (id) => put(id, { acts: [
-  act(id, 'Ответный удар: до 10 футов', 'action', 'вы ломаете посох: взрыв радиусом 30 футов. Урон силовым полем 8 × заряды, спасбросок Ловкости Сл 17, успех — половина. Потом бросьте урон остальным, проверьте себя и уберите посох из сумки', { save: { ab: 'dex', dc: 17, half: true }, dmg: [{ d: '8 * charges', t: 'force' }] }),
-  act(id, 'Взрыв посоха: 11–20 футов', 'free', 'тем, кто дальше 10 и не дальше 20 футов: 6 × заряды', { save: { ab: 'dex', dc: 17, half: true }, dmg: [{ d: '6 * charges', t: 'force' }] }),
-  act(id, 'Взрыв посоха: 21–30 футов', 'free', 'тем, кто дальше 20 и не дальше 30 футов: 4 × заряды', { save: { ab: 'dex', dc: 17, half: true }, dmg: [{ d: '4 * charges', t: 'force' }] }),
-  act(id, 'Взрыв посоха: вы сами', 'free', 'к100', { roll: '1d100', table: [[1, 50, 'вас уносит на случайный план, взрыв вас не задел'], [51, 100, 'вы не ушли: урон силовым полем 16 × заряды посоха, без спасброска']] }),
-] });
-retribution('staff-of-power');
-retribution('staff-of-the-magi');
+for (const id of ['staff-of-power', 'staff-of-the-magi']) put(id, { acts: retribution(act, id) });
 fix('staff-of-the-magi', 'cast-conjure-elemental', { cost: 'action' });
 fix('staff-of-the-magi', 'r1', { pay: [{ charges: 'n', min: 1, max: 9, gain: true }], note: 'другое существо накладывает заклинание только на вас: оно не действует, а посох получает столько зарядов, какой у него круг. Стало бы больше 50 — посох взрывается, как при ответном ударе' });
 fix('staff-of-the-woodlands', 'cast-awaken', { cost: 'action' });

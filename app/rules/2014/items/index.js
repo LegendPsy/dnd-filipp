@@ -22,6 +22,8 @@ import { ADV } from './adv.js';
 import { ANSWERS } from './answers.js';
 import { DMG } from './check-dmg.js';
 import { BOOKS } from './check-books.js';
+import { GEAR } from './check-gear.js';
+import { ADVENTURES } from './check-adv.js';
 
 /**
  * Расходники (этап И8): действия «выпить», «прочесть», «применить» из use.js ложатся на записи вещей. Зелье, свиток или боеприпас,
@@ -216,7 +218,7 @@ const withCheck = (list, book) => {
     for (const id of [...Object.keys(f.act || {}), ...(f.dropActs || [])]) if (!(it.acts || []).some((/** @type {any} */ x) => x.id === id)) throw new Error(`сверка: у вещи ${it.id} нет кнопки ${id}`);
     const acts = [...(it.acts || []).filter((/** @type {any} */ x) => !f.dropActs?.includes(x.id)).map((/** @type {any} */ x) => (f.act?.[x.id] ? clean({ ...x, ...f.act[x.id] }) : x)), ...(f.acts || [])];
     if (acts.length) out.acts = acts; else delete out.acts;
-    for (const k of /** @type {const} */ (['when', 'base', 'weapon', 'lb', 'holds', 'inForm'])) if (f[k] === null) delete out[k]; else if (f[k] !== undefined) out[k] = f[k];
+    for (const k of /** @type {const} */ (['when', 'base', 'cat', 'weapon', 'armor', 'contains', 'charges', 'lb', 'holds', 'inForm'])) if (f[k] === null) delete out[k]; else if (f[k] !== undefined) out[k] = f[k];
     if (f.magic) out.magic = clean({ ...it.magic, ...f.magic });
     if (f.curse) out.curse = { ...(it.curse === true ? {} : it.curse), ...f.curse };
     if (!out.mods && !out.acts) delete out.when;
@@ -259,4 +261,4 @@ const withFoeDice = (list) => list.map((it) => {
 export const basicItems = withBox(withUse([...weapons, ...armor, ...gear, ...tools, ...packs]));
 
 /** @type {any[]} */
-export const items = withFoeDice(withCheck(withCheck(withRolls(withAnswers(withFix(withBox(withAdv(withSpecial(withUse([...weapons, ...armor, ...gear, ...tools, ...packs, ...gearMore, ...treasure, ...withLast(withMore(magicItems)), ...campaignItems]))))))), DMG), BOOKS));
+export const items = withFoeDice([DMG, BOOKS, ADVENTURES, GEAR].reduce(withCheck, withRolls(withAnswers(withFix(withBox(withAdv(withSpecial(withUse([...weapons, ...armor, ...gear, ...tools, ...packs, ...gearMore, ...treasure, ...withLast(withMore(magicItems)), ...campaignItems])))))))));
