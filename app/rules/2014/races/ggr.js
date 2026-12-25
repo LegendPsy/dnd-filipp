@@ -98,7 +98,7 @@ export const simicHybrid = {
           { id: 'manta-glide-5', pre: { not: { has: ['manta-glide'] } }, n: 'Мантия ската', en: 'Manta Glide', note: 'при падении можно вычесть до 100 футов падения и сместиться на 2 фута вбок за каждый фут падения' },
           { id: 'nimble-climber-5', pre: { not: { has: ['nimble-climber'] } }, n: 'Проворный скалолаз', en: 'Nimble Climber', mods: [{ k: 'speed.climb', v: 'speed.walk' }] },
           { id: 'underwater-adaptation-5', pre: { not: { has: ['underwater-adaptation'] } }, n: 'Подводная адаптация', en: 'Underwater Adaptation', mods: [{ k: 'breathe.water' }, { k: 'speed.swim', v: 'speed.walk' }] },
-          { id: 'grappling-appendages', n: 'Хватательные придатки', en: 'Grappling Appendages', mods: [{ k: 'unarmed.die', v: 6 }, { k: 'unarmed.type.blunt' }], acts: [{ id: 'grappling-appendages-grab', n: 'Схватить придатками', cost: 'bonus', when: 'my-hit', if: 'turn:own & atk:unarmed', hook: 'contest', note: 'сразу после попадания придатками: попытка захвата' }], note: 'клешни или щупальца: безоружный удар 1к6 дробящего + Сила; сразу после попадания бонусным действием можно попытаться схватить цель; оружие, предметы и инструменты они не держат' },
+          { id: 'grappling-appendages', n: 'Хватательные придатки', en: 'Grappling Appendages', mods: [{ k: 'unarmed.die', v: 6 }, { k: 'unarmed.type.blunt' }, { k: 'hand.free' }], acts: [{ id: 'grappling-appendages-grab', n: 'Схватить придатками', cost: 'bonus', when: 'my-hit', if: 'turn:own & atk:unarmed', hook: 'contest', note: 'сразу после попадания придатками: попытка захвата' }], note: 'клешни или щупальца: безоружный удар 1к6 дробящего + Сила; сразу после попадания бонусным действием можно попытаться схватить цель; оружие, предметы и инструменты они не держат' },
           { id: 'carapace', n: 'Панцирь', en: 'Carapace', mods: [{ k: 'ac', v: 1, if: '!armor:heavy' }] },
           {
             id: 'acid-spit', n: 'Кислотный плевок', en: 'Acid Spit',
@@ -121,7 +121,7 @@ export const loxodon = {
     { id: 'loxodon-powerful-build', n: 'Крупное телосложение', en: 'Powerful Build', mods: [{ k: 'carry.mul', v: 2 }] },
     { id: 'loxodon-serenity', n: 'Спокойствие локсодонов', en: 'Loxodon Serenity', mods: [{ k: 'adv.save', if: 'vs:charmed' }, { k: 'adv.save', if: 'vs:frightened' }] },
     { id: 'loxodon-natural-armor', n: 'Природный доспех', en: 'Natural Armor', mods: [{ k: 'ac.natural', v: '12 + mod.con' }], note: 'КД 12 + мод. Телосложения без доспеха или если он даёт меньше; щит прибавляется как обычно' },
-    { id: 'trunk', n: 'Хобот', en: 'Trunk', note: 'хватает и поднимает вес до 5 × Сила фунтов, досягаемость 5 футов, можно дышать через него; оружие, щит, инструменты и соматические компоненты им недоступны' },
+    { id: 'trunk', n: 'Хобот', en: 'Trunk', mods: [{ k: 'hand.free' }], note: 'хватает и поднимает вес до 5 × Сила фунтов, досягаемость 5 футов, можно дышать через него; оружие, щит, инструменты и соматические компоненты им недоступны' },
     { id: 'keen-smell', n: 'Обострённый нюх', en: 'Keen Smell', mods: [{ k: 'adv.skill-perception', if: 'sense:smell' }, { k: 'adv.skill-survival', if: 'sense:smell' }, { k: 'adv.skill-investigation', if: 'sense:smell' }] },
   ],
 };

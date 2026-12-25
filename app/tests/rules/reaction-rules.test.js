@@ -112,9 +112,10 @@ test('все десять татуировок поглощения — раз �
 
 test('Чешуйчатое украшение возвращает весь урон, Маска Шута — ничего, концентрация не проверяется', () => {
   const orn = withItem('wakened-scaled-ornament', { slot: 'worn' }).h;
+  orn.bag.items.find((/** @type {any} */ x) => x.id === 'wakened-scaled-ornament').kin = 'cold';
   orn.state.hp.cur -= 12;
   const was = orn.state.hp.cur;
-  assert.equal(run(orn, [{ t: 'hp.damage', n: 9, type: 'cold', dodge: true, by: 'wakened-scaled-ornament-r1' }]).hero.state.hp.cur, was + 9);
+  assert.equal(run(orn, [{ t: 'hp.damage', n: 9, type: 'cold', dodge: true, by: 'wakened-scaled-ornament-r3' }]).hero.state.hp.cur, was + 9);
   const mask = withItem('jesters-mask', { slot: 'worn' }).h;
   mask.state.hp.cur -= 5;
   const r = run(mask, [{ t: 'hp.damage', n: 9, dodge: true, by: 'jesters-mask-r1' }]);

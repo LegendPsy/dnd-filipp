@@ -359,6 +359,11 @@ export function apply(hero, cmd, rulesIn, env = {}) {
       const was = new Set((hero.state.act || []).map((/** @type {any} */ a) => a.id));
       life.endOn(c, 'acted', undefined, new Set((c.st.act || []).map((/** @type {any} */ a) => a.id).filter((/** @type {string} */ id) => !was.has(id) || id === cmd.act)));
     }
+    // последнее заклинание хода: с метамагией или нет (Звёздный шаг Астрального осколка)
+    if (c.st.turn?.me && c.st.turn.used) {
+      if (c.events.some((/** @type {any} */ e) => e.t === 'use' && String(e.act).startsWith('mm-'))) c.st.turn.used.meta = true;
+      else if (cmd.t === 'cast') delete c.st.turn.used.meta;
+    }
     time.prepTidy(c, cmd);
     life.concTidy(c);
     life.wakeTidy(c, cmd);

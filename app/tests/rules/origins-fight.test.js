@@ -214,7 +214,7 @@ test('Теневая магия 6: Гончая дурного знамения 
 test('Теневая магия 1: Сила могилы — урон до 0, спасбросок Харизмы Сл 5 + урон, успех — 1 хит', () => {
   const h = sorc('shadow-magic', 1, { state: { hp: { cur: 5, temp: 0 } } });
   // 8 рубящего: Сл 13; к20 = 9 + Хар 3 + владение 2 = 14 — успех
-  const r = run(h, [{ t: 'hp.damage', n: 8, type: 'slash' }], [9]);
+  const r = run(h, [{ t: 'hp.damage', n: 8, type: 'slash', crit: false }], [9]);
   assert.equal(r.hero.state.hp.cur, 1);
   // излучение — не срабатывает
   const rad = run(h, [{ t: 'hp.damage', n: 8, type: 'rad' }]);

@@ -94,7 +94,7 @@ export function throwRow(row) {
 export function rowCtx(row) {
   if (row.kind === 'spell') {
     return {
-      full: true, atk: new Set(['spell', row.range].filter(Boolean)), weapon: new Set(), spell: true, spellId: row.with,
+      full: true, atk: new Set(['spell', row.range].filter(Boolean)), weapon: new Set(), spell: true, spellId: row.with, with: row.with,
       cls: row.cls, lvl: row.lvl, type: [row.t].flat(),
     };
   }

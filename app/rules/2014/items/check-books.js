@@ -103,10 +103,9 @@ for (const [k, more, drinks] of /** @type {[string, string[], string][]} */ ([
   fix(id, 'l1', { n: 'Наполнить зельем', hook: 'give', give: { from: ['potion-of-healing', 'potion-of-climbing', ...more], ask: 'Каким зельем наполнить сосуд?' }, note: 'пустой сосуд по слову наполняется зельем на выбор, оно ложится в сумку. Не выпить за 24 часа — теряет силу. Раз в день, вместе с напитком' });
   add(id, 'Наполнить напитком', 'bonus', `вместо зелья: ${drinks}`, { pay: [{ res: `${id}-l1` }] });
 }
-fix('ascendant-dragon-touched-focus', 'cast-legend-lore', { note: 'фокусировка из клада металлического дракона' });
 for (const k of ['wakened', 'ascendant']) {
-  for (const [who, list] of /** @type {[string, string[]][]} */ ([['цветного', ['hold-monster', 'rimes-binding-ice']], ['самоцветного', ['rarys-telepathic-bond', 'raulothims-psychic-lance']], ['металлического', ['fizbans-platinum-shield', 'legend-lore']]])) {
-    for (const s of list) fix(`${k}-dragon-touched-focus`, `cast-${s}`, { note: `держа фокусировку из клада ${who} дракона: каждая знает только два заклинания своего семейства` });
+  for (const [who, list] of /** @type {[string, string[]][]} */ ([['chroma', ['hold-monster', 'rimes-binding-ice']], ['gem', ['rarys-telepathic-bond', 'raulothims-psychic-lance']], ['metal', ['fizbans-platinum-shield', 'legend-lore']]])) {
+    for (const s of list) fix(`${k}-dragon-touched-focus`, `cast-${s}`, { kin: who, note: 'держа фокусировку' });
   }
 }
 add('ascendant-dragon-touched-focus', 'Будто ячейкой 9 круга', 'free', 'держа фокусировку, накладываете заклинание 1 круга и выше: оно действует как от ячейки 9 круга, а тратится ваша', { when: 'cast', if: 'lvl:1', use: DAWN, alter: [{ k: 'slot.as', v: 9 }] });

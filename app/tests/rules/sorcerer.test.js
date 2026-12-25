@@ -205,7 +205,7 @@ const shadow1 = () => sheetAt('shadow-magic', 1).hero;
 test('Сила могилы: успех спасброска — 1 хит, использование потрачено', () => {
   const h = shadow1();
   // урон 10 по 8 хитам: Сл 5 + 10 = 15; к20 = 12, +5 = 17 — успех
-  const r = apply(h, { t: 'hp.damage', n: 10, type: 'slash' }, rules, { src: seq([12]) });
+  const r = apply(h, { t: 'hp.damage', n: 10, type: 'slash', crit: false }, rules, { src: seq([12]) });
   assert.equal(r.no, undefined);
   assert.equal(r.hero.state.hp.cur, 1);
   assert.equal(r.hero.state.res['strength-of-the-grave'], 1);
@@ -216,7 +216,7 @@ test('Сила могилы: успех спасброска — 1 хит, ис�
 });
 
 test('Сила могилы: провал — 0 хитов, использование не тратится', () => {
-  const r = apply(shadow1(), { t: 'hp.damage', n: 10, type: 'slash' }, rules, { src: seq([5]) });
+  const r = apply(shadow1(), { t: 'hp.damage', n: 10, type: 'slash', crit: false }, rules, { src: seq([5]) });
   assert.equal(r.hero.state.hp.cur, 0);
   assert.equal(r.hero.state.res['strength-of-the-grave'] ?? 0, 0);
 });

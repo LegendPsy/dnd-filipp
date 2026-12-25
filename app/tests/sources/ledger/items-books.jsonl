@@ -35,9 +35,9 @@
 {"k":"item:arcane-cannon","b":"egw","p":265,"w":["состояние poisoned только словами"],"ok":"d7d8e7f4de","m":"ЕЧУТР"}
 {"k":"item:arcane-propulsion-arm","b":"erlw","p":276,"ok":"d30812abab","m":"ЕЧУТР"}
 {"k":"item:ascendant-dragon-vessel","b":"ftd","p":27,"ok":"37fe2ee36f","m":"ЕЧУТР"}
-{"k":"item:ascendant-dragon-touched-focus","b":"ftd","p":26,"ok":"033ff00d07","m":"ЕЧУТР"}
-{"k":"item:ascendant-scaled-ornament","b":"ftd","p":27,"w":["30 фт только словами"],"ok":"3788b437ac","m":"ЕЧУТР"}
-{"k":"item:astral-shard","b":"tce","p":120,"ok":"f53f1da1b7","m":"ЕЧУТР"}
+{"k":"item:ascendant-dragon-touched-focus","b":"ftd","p":26,"ok":"71869ebefc","m":"ЕЧУТР"}
+{"k":"item:ascendant-scaled-ornament","b":"ftd","p":27,"w":["30 фт только словами"],"ok":"3cbe1ee3a7","m":"ЕЧУТР"}
+{"k":"item:astral-shard","b":"tce","p":120,"ok":"543908b393","m":"ЕЧУТР"}
 {"k":"item:astromancy-archive","b":"tce","p":120,"w":["нет кнопки с ценой bonus"],"ok":"a893212a9b","m":"ЕЧУТР"}
 {"k":"item:atlas-of-endless-horizons","b":"tce","p":120,"ok":"8d4b1f861c","m":"ЕЧУТР"}
 {"k":"item:azorius-guild-signet","b":"ggr","p":178,"ok":"98deede48d","m":"ЕЧУТР"}
@@ -386,7 +386,7 @@
 {"k":"item:staff-of-the-rooted-hills","b":"bgg","p":116,"ok":"9551eee1b9","m":"ЕЧУТР"}
 {"k":"item:star-card","b":"bmt","p":15,"ok":"381ad63473","m":"ЕЧУТР"}
 {"k":"item:stirring-dragon-vessel","b":"ftd","p":27,"ok":"7d24d214ad","m":"ЕЧУТР"}
-{"k":"item:stirring-dragon-touched-focus","b":"ftd","p":26,"ok":"57f471ee2c","m":"ЕЧУТР"}
+{"k":"item:stirring-dragon-touched-focus","b":"ftd","p":26,"ok":"e745c1352d","m":"ЕЧУТР"}
 {"k":"item:stirring-scaled-ornament","b":"ftd","p":27,"w":["30 фт только словами"],"ok":"69399d0a53","m":"ЕЧУТР"}
 {"k":"item:stonebreakers-breastplate","b":"bgg","p":116,"ok":"3b5f47a362","m":"ЕЧУТР"}
 {"k":"item:stonemaker-war-pick","b":"bmt","p":68,"w":["кости 1d6 только словами"],"ok":"5edb45d434","m":"ЕЧУТР"}
@@ -428,8 +428,8 @@
 {"k":"item:vox-seeker","b":"egw","p":270,"ok":"770dff089d","m":"ЕЧУТР"}
 {"k":"item:voyager-staff","b":"ggr","p":181,"ok":"98e1070c45","m":"ЕЧУТР"}
 {"k":"item:wakened-dragon-vessel","b":"ftd","p":27,"ok":"0b2eec34b9","m":"ЕЧУТР"}
-{"k":"item:wakened-dragon-touched-focus","b":"ftd","p":26,"ok":"6393d72f47","m":"ЕЧУТР"}
-{"k":"item:wakened-scaled-ornament","b":"ftd","p":27,"w":["30 фт только словами"],"ok":"480c414b64","m":"ЕЧУТР"}
+{"k":"item:wakened-dragon-touched-focus","b":"ftd","p":26,"ok":"3630773142","m":"ЕЧУТР"}
+{"k":"item:wakened-scaled-ornament","b":"ftd","p":27,"w":["30 фт только словами"],"ok":"c5b1b39481","m":"ЕЧУТР"}
 {"k":"item:wand-of-conducting","b":"xge","p":140,"ok":"5b292b9e29","m":"ЕЧУТР"}
 {"k":"item:wand-of-pyrotechnics","b":"xge","p":140,"ok":"472c946fa6","m":"ЕЧУТР"}
 {"k":"item:wand-of-scowls","b":"xge","p":140,"ok":"2a4fd146e4","m":"ЕЧУТР"}

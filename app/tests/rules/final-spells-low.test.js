@@ -289,7 +289,7 @@ test('Уменьшение: −1к4 к урону оружия в том же б
 test('Кислотная стрела: потом (круг)к4, промах — половина; Паутина горит; гроза +1к10', () => {
   const r = run(wizard(['melfs-acid-arrow', 'web']), [...FIGHT, cast('melfs-acid-arrow', undefined, 3)]);
   assert.equal(last(run(r, [use('melfs-acid-arrow-burn')])).dice.length, 3);
-  const miss = run(r, [use('melfs-acid-arrow-miss')]);
+  const miss = run(r, [{ t: 'attack', with: 'melfs-acid-arrow', mode: 'miss' }]);
   assert.equal(last(miss).dice.length, 5);
   assert.equal(act(miss, 'melfs-acid-arrow-burn'), undefined, 'промахнулась — потом ничего');
   assert.equal(spell('web').eff.acts[0].dmg[0].d, '2d4');

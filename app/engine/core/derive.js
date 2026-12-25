@@ -102,6 +102,13 @@ export function attunedCount(hero, rules) {
 }
 
 /**
+ * Вещь бывает нескольких видов (фокусировка из клада цветного, самоцветного или металлического дракона): кнопки чужого
+ * вида не показываем, а вопрос «какая она» пропадает, когда вид назван.
+ * @param {any} a кнопка вещи @param {any} it вещь в сумке
+ */
+const kinFits = (a, it) => (a.hook === 'kin' ? !it.kin : !a.kin || a.kin === it.kin);
+
+/**
  * Посчитать лист героя.
  * @param {any} hero запись героя (формат A3)
  * @param {any} rulesIn собранные правила (makeRules) или набор правил (RulesBundle)
@@ -1087,6 +1094,7 @@ export function derive(hero, rulesIn, opt = {}) {
   // заклинания вещей «раз в день», «столько раз всего» (И4б): счёт у действия вещи, пока вещь в сумке
   for (const x of items) {
     for (const a of x.rec?.acts || []) {
+      if (!kinFits(a, x.it)) continue;
       if (a.use) addRes(a.id, a.use.n, a.use.on, { kind: 'item', id: x.rec.id, uid: x.it.uid, n: x.rec.n }, undefined, a.n ?? rules.spells.get(a.spell)?.n);
     }
   }
@@ -1511,7 +1519,7 @@ export function derive(hero, rulesIn, opt = {}) {
       continue;
     }
     for (const a of x.rec.acts || []) {
-      if (barred(a, { kind: 'item', id: x.rec.id })) continue;
+      if (!kinFits(a, x.it) || barred(a, { kind: 'item', id: x.rec.id })) continue;
       const v = { ...actView(a, { kind: 'item', id: x.rec.id, uid: x.it.uid, n: x.rec.n }), item: x.it.uid, ...(stowed.has(x.it.uid) ? { stow: true } : {}) };
       // заклинание из вещи: имя — имя заклинания, своя Сл и атака вещи (без них — героя)
       if (a.spell) Object.assign(v, { n: a.n ?? rules.spells.get(a.spell)?.n, ...(a.dc !== undefined ? { dc: a.dc } : {}), ...(a.hit !== undefined ? { hit: a.hit } : {}), ...(a.slot !== undefined ? { slot: a.slot } : {}) });
@@ -1763,6 +1771,7 @@ export function derive(hero, rulesIn, opt = {}) {
       ritualBook: flag('ritual.book'),
       breatheWater: flag('breathe.water'),
       critTakenNear: flag('crit.taken.near'),
+      handFree: flag('hand.free'),
       autoStable: flag('death.stable.auto'),
       zeroAwake: flag('zero.awake'),
       zeroHold: flag('zero.hold'),
