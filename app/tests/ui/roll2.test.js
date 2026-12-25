@@ -12,8 +12,9 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady, drawerStill } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
+import { inHand } from '../helpers/roll.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
@@ -227,7 +228,16 @@ test('«Бросаю сам»: кубик ждёт в руке, числа до 
   assert.equal(await page.locator('.r2-layer .tot-v').count(), 0, 'и в шаге под кубиком числа нет');
   assert.equal(await page.locator('.r2-x').isVisible(), true, 'передумали: крестик в шапке карточки');
   assert.match(await page.locator('.r2-hint').innerText(), /Смахните/);
-  await throwDice(page);
+  assert.match(await page.locator('.r2-hint').evaluate((h) => getComputedStyle(h).textDecorationLine), /underline/, 'подпись подчёркнута');
+  // грани чистые, пока палец не коснулся кубика; коснулся и держит: цифры проступили (Алексей 2026-12-25)
+  await inHand(page);
+  const ink = () => page.evaluate(() => /** @type {any} */ (window).APP_TRAY.dice.map((/** @type {any} */ d) => d.ink));
+  assert.deepEqual(await ink(), [0], 'до касания цифр нет');
+  const st = /** @type {{x: number, y: number, width: number, height: number}} */ (await page.locator('.r2-stage').boundingBox());
+  await page.mouse.move(st.x + st.width / 2, st.y + st.height * 0.6);
+  await page.mouse.down();
+  await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY.dice.every((/** @type {any} */ d) => d.ink === 1), null, { timeout: 8000 });
+  await page.mouse.up();
   await landed(page, n);
   // атака из карточки идёт в окне применения: вместо названия броска сверху плитка и строка шагов
   assert.match(await page.locator('.r2-tile .ft-card-nm').innerText(), /Секира/);
@@ -509,10 +519,7 @@ test('«Настройки»: «Бросок кубика» виден, выбо
   await page.click('.hero-top .ft-gear');
   assert.equal(await page.locator('.set-roll').isVisible(), true);
   assert.equal(await page.getAttribute('.set-roll .mode-sw-b[data-mode="auto"]', 'aria-checked'), 'true', 'пока не выбрано: «Сразу результат»');
-  // окно раскрывается с увеличением: меряем, когда оно встало (на медленной машине кнопка ловилась ещё маленькой)
-  await page.locator('.set-roll').evaluate(async (e) => {
-    for (let x = /** @type {Element|null} */ (e); x; x = x.parentElement) await Promise.all(x.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => 0)));
-  });
+  await drawerStill(page, '.set-roll');
   for (const b of await page.locator('.set-roll .mode-sw-b').all()) {
     const r = /** @type {{width: number, height: number}} */ (await b.boundingBox());
     assert.ok(r.height >= 44 && r.width >= 44, 'кнопка не меньше 44 точек');
@@ -522,10 +529,15 @@ test('«Настройки»: «Бросок кубика» виден, выбо
   assert.equal(await page.getAttribute('.set-roll .mode-sw-b[data-mode="self"]', 'aria-checked'), 'true');
   assert.equal(await page.evaluate(() => localStorage.getItem('app-roll-way')), 'self');
   assert.match(await page.innerText('.set-roll .set-say'), /ложится в руку/);
+  // «Кубики после броска» (Алексей 2026-12-25): пока не выбрано, растворяются
+  assert.equal(await page.getAttribute('.set-dice .mode-sw-b[data-mode="fade"]', 'aria-checked'), 'true');
+  await page.locator('.set-dice .mode-sw-b', { hasText: 'Разбегаются' }).click();
+  assert.match(await page.innerText('.set-dice .set-say'), /в разные стороны/);
   await page.reload();
   await waitReady(page);
   await page.click('.hero-top .ft-gear');
   assert.equal(await page.getAttribute('.set-roll .mode-sw-b[data-mode="self"]', 'aria-checked'), 'true', 'выбор пережил перезагрузку');
+  assert.equal(await page.getAttribute('.set-dice .mode-sw-b[data-mode="run"]', 'aria-checked'), 'true', 'и уход кубиков');
   assert.deepEqual(errors, []);
   await ctx.close();
 });
@@ -737,51 +749,69 @@ test('цифры на гранях пропали в видеокарте: во�
   await ctx.close();
 });
 
-test('окно закрыли: кубики уходят вместе со стеклом, а не висят над листом; рисовать нечем — холст гаснет сам', async () => {
-  // Алексей 2026-12-23: «после закрытия окна бросков все еще остаются на экране кубики… как будто что-то зависло»
-  const ctx = await browser.newContext({ ...SE.options, hasTouch: true });
-  const page = await ctx.newPage();
-  const errors = watchErrors(page);
-  await page.goto(server.appUrl + 'stand/sheet/?tab=talk&roll=auto');
-  await waitReady(page);
-  let n = await lands(page);
-  await rollSkill(page, 'athletics');
-  await landed(page, n);
-  // кубик лежит, кадры уснули: именно тогда рука за ним и не приходила
-  await page.waitForTimeout(700);
-  const went = await page.evaluate(() => new Promise((ok) => {
-    const t = /** @type {any} */ (window).APP_TRAY;
-    const layer = /** @type {HTMLElement} */ (document.querySelector('.r2-layer'));
-    const y0 = t.dice[0].y;
-    let far = 0;
-    const f = () => {
-      if (layer.hidden) { ok({ far, left: t.dice.length }); return; }
-      far = Math.max(far, t.dice.length ? t.dice[0].y - y0 : innerHeight);
+test('окно закрыли: «Растворяются» — окно с кубиками тает на месте; «Разбегаются» — кубики укатываются за край', async () => {
+  // Алексей 2026-12-23: «после закрытия окна бросков все еще остаются на экране кубики… как будто что-то зависло»;
+  // 2026-12-25: два вида ухода на выбор
+  for (const way of ['fade', 'run']) {
+    const ctx = await browser.newContext({ ...SE.options, hasTouch: true });
+    const page = await ctx.newPage();
+    const errors = watchErrors(page);
+    await page.goto(server.appUrl + `stand/sheet/?tab=talk&roll=auto&dice=${way}`);
+    await waitReady(page);
+    let n = await lands(page);
+    await rollSkill(page, 'athletics');
+    await landed(page, n);
+    // кубик лежит, кадры уснули: именно тогда рука за ним и не приходила
+    await page.waitForTimeout(700);
+    const went = /** @type {{far: number, left: number, dim: number, ms: number}} */ (await page.evaluate(() => new Promise((ok) => {
+      const t = /** @type {any} */ (window).APP_TRAY;
+      const layer = /** @type {HTMLElement} */ (document.querySelector('.r2-layer'));
+      const { x, y } = t.dice[0];
+      const t0 = performance.now();
+      let far = 0;
+      let dim = 1;
+      const f = () => {
+        if (layer.hidden) { ok({ far, left: t.dice.length, dim, ms: performance.now() - t0 }); return; }
+        dim = Math.min(dim, Number(getComputedStyle(layer).opacity));
+        far = Math.max(far, t.dice.length ? Math.hypot(t.dice[0].x - x, t.dice[0].y - y) : innerWidth);
+        requestAnimationFrame(f);
+      };
+      /** @type {HTMLElement} */ (document.querySelector('.r2-done')).click();
       requestAnimationFrame(f);
-    };
-    /** @type {HTMLElement} */ (document.querySelector('.r2-done')).click();
-    requestAnimationFrame(f);
-  }));
-  assert.ok(/** @type {any} */ (went).far > 60, `кубик поехал вниз, пока стекло уходит (${/** @type {any} */ (went).far})`);
-  assert.equal(/** @type {any} */ (went).left, 0);
+    })));
+    assert.equal(went.left, 0, `${way}: кубиков не осталось`);
+    if (way === 'fade') {
+      assert.ok(went.far < 2, `кубик тает, где лежал (${went.far})`);
+      assert.ok(went.dim < 0.5, `окно тает целиком (${went.dim})`);
+    } else assert.ok(went.far > 60, `кубик укатился (${went.far})`);
 
-  n = await lands(page);
-  await rollSkillAgain(page);
-  await landed(page, n);
-  // рисование отняли: последний кадр застыл на холсте
-  await page.evaluate(() => /** @type {any} */ (/** @type {HTMLCanvasElement} */ (document.querySelector('.r2-cv')).getContext('webgl2')).getExtension('WEBGL_lose_context').loseContext());
-  await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY.lost, null, { timeout: 15000 });
-  const seen = await page.evaluate(() => {
-    const cv = /** @type {HTMLElement} */ (document.querySelector('.r2-cv'));
-    /** @type {HTMLElement} */ (document.querySelector('.r2-done')).click();
-    getComputedStyle(cv).opacity;
-    for (const a of cv.getAnimations()) a.finish();
-    return getComputedStyle(cv).opacity;
-  });
-  assert.equal(seen, '0', 'застывший кадр погас вместе со стеклом');
-  await page.waitForFunction(() => /** @type {HTMLElement} */ (document.querySelector('.r2-layer')).hidden, null, { timeout: 15000 });
-  assert.deepEqual(errors, []);
-  await ctx.close();
+    // второй бросок сразу вслед за закрытием: прежний уход новое окно не прячет
+    n = await lands(page);
+    await rollSkillAgain(page);
+    await landed(page, n);
+    await page.evaluate(() => /** @type {HTMLElement} */ (document.querySelector('.r2-done')).click());
+    n = await lands(page);
+    await rollSkillAgain(page);
+    await landed(page, n);
+    await page.waitForTimeout(1200);
+    assert.equal(await page.locator('.r2-layer.is-open').isVisible(), true, `${way}: новое окно стоит`);
+    assert.equal(await page.locator('.r2-layer .r2-total').isVisible(), true, `${way}: число видно`);
+
+    // рисование отняли: последний кадр застыл на холсте, он тает вместе с окном
+    await page.evaluate(() => /** @type {any} */ (/** @type {HTMLCanvasElement} */ (document.querySelector('.r2-cv')).getContext('webgl2')).getExtension('WEBGL_lose_context').loseContext());
+    await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY.lost, null, { timeout: 15000 });
+    const seen = await page.evaluate(() => {
+      const layer = /** @type {HTMLElement} */ (document.querySelector('.r2-layer'));
+      /** @type {HTMLElement} */ (document.querySelector('.r2-done')).click();
+      getComputedStyle(layer).opacity;
+      for (const a of layer.getAnimations()) a.finish();
+      return getComputedStyle(layer).opacity;
+    });
+    assert.equal(seen, '0', 'застывший кадр растаял вместе с окном');
+    await page.waitForFunction(() => /** @type {HTMLElement} */ (document.querySelector('.r2-layer')).hidden, null, { timeout: 15000 });
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }
 });
 
 test('лист собрали заново: прежняя сцена кубиков закрыта, память видеокарты не копится', async () => {

@@ -195,3 +195,16 @@ export async function leaveShape(page) {
   await page.locator('.fm-off').waitFor({ state: 'detached' });
   await turned(page);
 }
+
+/**
+ * Шторка раскрылась и встала: она раскрывается с увеличением, и мерить в ней кнопки раньше нельзя (на медленной машине
+ * они ловились ещё маленькими). Раскрытие начинается через кадр после нажатия, до is-in ждать нечего.
+ * @param {import('playwright').Page} page @param {string} sel что внутри шторки мерить
+ */
+export async function drawerStill(page, sel) {
+  const box = page.locator(`.drawer.is-in ${sel}`);
+  await box.waitFor();
+  await box.evaluate(async (e) => {
+    for (let x = /** @type {Element|null} */ (e); x; x = x.parentElement) await Promise.all(x.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => 0)));
+  });
+}

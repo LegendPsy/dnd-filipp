@@ -63,7 +63,12 @@
 //  • Последствие: кубик лёг гранью с числом ядра; от тяжёлого удара вздрагивает всё, что лежит на листе
 //    (opts.jolt: смещение доски отдаётся экрану, он сдвигает надписи). Итог известен: кубик с двадцаткой
 //    золотеет, с единицей краснеет, кубик «не в счёт» темнеет (tone); цвет ровный, не мигает.
-//  • Возврат: рука сгребает кубики к нижнему краю экрана (gather, drop), стекло уходит, лист как был.
+//  • Возврат: перед новым броском рука сгребает кубики к нижнему краю экрана (gather, drop); окно закрыли — кубики
+//    тают вместе с ним или разбегаются (scatter), выбор в «Настройках» (engine/ui/dice-way.js).
+//
+// «Бросаю сам»: кубики ждут пальца с чистыми гранями (Алексей 2026-12-25: «до того, как ты действительно начнёшь их
+// бросать, у них нету цифр»). Причина: палец коснулся кубиков; в этот миг краска проступает на гранях (d.ink от 0 до 1
+// за INK_S) и дальше остаётся. Увезла рука нетронутые: уходят чистыми.
 //
 // Камера одна на всё: лоток, кубики и тени живут в одной перспективе.
 // Наклон камеры задаётся в градусах (tilt): 0 строго сверху.
@@ -84,6 +89,8 @@ import { rollDie } from '../../core/dice.js';
 const FPS = 1 / (DT * REC);
 /** Насколько поднимается кубик в пальцах, px. */
 const HAND_Z = 44;
+/** За сколько секунд на гранях проступают цифры, когда палец взял кубики. */
+const INK_S = 0.14;
 /** Сколько секунд кубик летит до первого кадра посчитанного полёта (над ближним бортом). */
 const PRE = 0.09;
 const GRAV = 5200;
@@ -155,6 +162,8 @@ const HEFT = {
  * @property {Move3|null} [mv]        рука переносит лёгший кубик к его строке итога (place)
  * @property {{b: number[], i: number[], tb: number[], ti: number[], on: boolean}|null} [col]  свой цвет кубика и цифр (tone): сейчас и к чему идёт
  * @property {number} [vs]            во сколько раз кубик пока виден крупнее или мельче своего размера (scale): идёт к 1
+ * @property {number} [ink]  сколько краски на цифрах, 0…1; нет — вся (ждёт пальца в руке: 0)
+ * @property {{t: number, a: number, v: number, top: number, turn: number, f: number}} [run]  убегает с листа (scatter)
  */
 
 /** @typedef {{t: number, dur: number, x0: number, y0: number, x1: number, y1: number, z0: number, lift: number, M0: Float64Array, ax: number, ay: number, done: () => void}} Move3 */
@@ -203,7 +212,7 @@ export function createTray3d(canvas, opts = {}) {
   in vec3 vW; in vec3 vN; in vec2 vUv; in vec4 vL; in float vE;
   uniform sampler2D uTex; uniform sampler2DShadow uShadow;
   uniform int uMode; uniform vec3 uLight; uniform vec3 uEye; uniform vec3 uBase; uniform vec3 uInk;
-  uniform float uTexel; uniform float uShade;
+  uniform float uTexel; uniform float uShade; uniform float uInkA;
   out vec4 o;
   float shadow(){
     vec3 p = vL.xyz / vL.w * 0.5 + 0.5;
@@ -237,7 +246,7 @@ export function createTray3d(canvas, opts = {}) {
       if (a < 0.02) discard;
       vec3 col = uInk * (0.62 + 0.45 * d * mix(0.45, 1.0, sh));
       col += vec3(1.0, 0.95, 0.85) * pow(max(dot(N, Hv), 0.0), 40.0) * 0.4 * sh;
-      o = vec4(col, a);
+      o = vec4(col, a * uInkA);
     } else {
       // самой поверхности не рисуем (она под холстом: затемнённый лист), от кубика на ней только тень
       o = vec4(0.0, 0.0, 0.0, (1.0 - sh) * uShade);
@@ -287,7 +296,7 @@ export function createTray3d(canvas, opts = {}) {
     gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 20, 12);
     gl.bindVertexArray(null);
     const sprog = link(gl, SVS, SFS);
-    const U = uniforms(gl, prog, ['uVP', 'uModel', 'uLVP', 'uNM', 'uTex', 'uShadow', 'uMode', 'uLight', 'uEye', 'uBase', 'uInk', 'uTexel', 'uShade']);
+    const U = uniforms(gl, prog, ['uVP', 'uModel', 'uLVP', 'uNM', 'uTex', 'uShadow', 'uMode', 'uLight', 'uEye', 'uBase', 'uInk', 'uTexel', 'uShade', 'uInkA']);
     const SU = uniforms(gl, sprog, ['uLVP', 'uModel']);
     // тень: карта глубины от лампы
     const shTex = /** @type {WebGLTexture} */ (gl.createTexture());
@@ -593,9 +602,8 @@ export function createTray3d(canvas, opts = {}) {
 
   /**
    * Рука сгребает лежащие кубики через ближний борт к себе.
-   * @param {number} [dur] за сколько секунд (окно закрыли: кубики уходят вместе со стеклом, быстрее обычного)
    */
-  function gather(dur) {
+  function gather() {
     if (held) {
       // прежние кубики в руке так и не брошены: рука уносит их обратно через ближний борт
       for (const d of held.dice) if (d.state === 'hand' || d.state === 'in') d.state = 'rest';
@@ -614,11 +622,81 @@ export function createTray3d(canvas, opts = {}) {
       if (d.state !== 'rest') continue;
       d.state = 'out';
       const ax = norm([rand() - 0.5, 1, rand() * 0.4]);
-      d.out = { t: 0, x0: d.x, y0: d.y, z0: d.z, x1: d.x + (rand() - 0.5) * 30, y1: edgeY() + d.r * 3 + 40, z1: H + d.r + 30, M0: Float64Array.from(d.M), ax, dur };
+      d.out = { t: 0, x0: d.x, y0: d.y, z0: d.z, x1: d.x + (rand() - 0.5) * 30, y1: edgeY() + d.r * 3 + 40, z1: H + d.r + 30, M0: Float64Array.from(d.M), ax };
     }
     // Лежащие кубики спят, кадры не идут. Без этой строки рука за ними не приходила: окно закрывали, стекло таяло,
     // а кубики висели на прежних местах поверх листа (Алексей 2026-12-23: «как будто что-то зависло»).
     wake();
+  }
+
+  /**
+   * Окно закрыли: кубики разбегаются, как жуки из-под камня (просьба Алексея 2026-12-25).
+   * Сценарий. Причина: окно ушло, держать их нечему. Носитель и материал: тот же тяжёлый кубик, он катится по листу
+   * гранями, не скользит: поворот ровно по пройденному пути, нижний угол всегда на листе, поэтому он переваливается.
+   * Каждый срывается в свой миг и в свою сторону, петляет на ходу, соседа обходит. Последствие и возврат: укатился за край экрана.
+   */
+  function scatter() {
+    if (held) {
+      // бросок отменили, кубики ещё в руке: рука их выпускает
+      for (const d of held.dice) if (d.state === 'hand' || d.state === 'in') d.state = 'rest';
+      held.resolve([]);
+      held = null;
+      group = null;
+    }
+    const run = dice.filter((d) => d.state === 'rest' || d.state === 'move');
+    if (!run.length) return;
+    const cx = run.reduce((s, d) => s + d.x, 0) / run.length;
+    const cy = run.reduce((s, d) => s + d.y, 0) / run.length;
+    // порядок сторон по кругу такой же, как у самих кубиков: пути почти не пересекаются
+    const order = run.slice().sort((a, b) => Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx));
+    const base = run.length > 1 ? Math.atan2(order[0].y - cy, order[0].x - cx) : rand() * Math.PI * 2;
+    order.forEach((d, i) => {
+      const m = d.mv;
+      d.mv = null;
+      d.state = 'out';
+      d.out = null;
+      d.run = {
+        t: -rand() * 0.09,
+        a: base + ((i + (rand() - 0.5) * 0.9) * Math.PI * 2) / run.length,
+        v: 0,
+        top: Hh * (0.95 + 0.6 * rand()),
+        turn: (rand() < 0.5 ? -1 : 1) * (0.5 + 0.5 * rand()),
+        f: 15 + 9 * rand(),
+      };
+      m?.done();
+    });
+    wake();
+  }
+
+  /** @param {Die3} d @param {number} dt */
+  function stepRun(d, dt) {
+    const o = /** @type {NonNullable<Die3['run']>} */ (d.run);
+    o.t += dt;
+    if (o.t < 0) return;
+    // рывок с места, дальше бег; петляет всё шире свои полшага вправо-влево
+    o.v += (o.top - o.v) * (1 - Math.exp(-dt * 11));
+    const a = o.a + Math.sin(o.t * o.f) * o.turn;
+    let vx = Math.cos(a) * o.v;
+    let vy = Math.sin(a) * o.v;
+    for (const b of dice) {
+      if (b === d || !b.run) continue;
+      const dx = d.x - b.x;
+      const dy = d.y - b.y;
+      const l = Math.hypot(dx, dy) || 1;
+      const deep = (d.r + b.r) * 0.95 - l;
+      if (deep > 0) {
+        vx += (dx / l) * deep * 22;
+        vy += (dy / l) * deep * 22;
+      }
+    }
+    d.x += vx * dt;
+    d.y += vy * dt;
+    const sp = Math.hypot(vx, vy);
+    if (sp > 1) d.M = matMul(axisAngle(-vy / sp, vx / sp, 0, (sp * dt) / (d.r * 0.85)), d.M);
+    // нижний угол стоит на листе
+    let low = 0;
+    for (const v of d.shape.v) low = Math.max(low, -(d.M[6] * v[0] + d.M[7] * v[1] + d.M[8] * v[2]));
+    d.z = low * d.r;
   }
 
   /**
@@ -739,6 +817,7 @@ export function createTray3d(canvas, opts = {}) {
     list.forEach((it, i) => {
       const r = R0 * it.shape.size;
       const d = makeDie(it.shape, it.value, r);
+      d.ink = 0;
       const row = Math.floor(i / perRow);
       const inRow = Math.min(perRow, list.length - row * perRow);
       const col = i - row * perRow;
@@ -817,6 +896,7 @@ export function createTray3d(canvas, opts = {}) {
       // новый кубик: рука вносит его через ближний борт и кладёт рядом с горстью
       const r = R0 * it.shape.size;
       const d = makeDie(it.shape, it.value, r);
+      d.ink = 0;
       const ref = next[next.length - 1] || h.dice[0];
       const side = added++ % 2 ? -1 : 1;
       const x1 = clamp((ref ? ref.x : (A.x0 + A.x1) / 2) + side * R0 * 2.5 * Math.ceil(added / 2), A.x0 + r, A.x1 - r);
@@ -1146,6 +1226,7 @@ export function createTray3d(canvas, opts = {}) {
     const h = held;
     held = null;
     const group = h.dice;
+    inkUp(group);
     let vx = 0;
     let vy = 0;
     for (const d of group) {
@@ -1278,6 +1359,11 @@ export function createTray3d(canvas, opts = {}) {
   let group = null;
   let clockMs = 0;
 
+  /** Палец взял горсть: цифры проступают на гранях (step). @param {Die3[]} list */
+  function inkUp(list) {
+    for (const d of list) if (d.ink === 0) d.ink = 0.01;
+  }
+
   /** @param {number} sx @param {number} sy */
   function pick(sx, sy) {
     let best = null;
@@ -1312,6 +1398,7 @@ export function createTray3d(canvas, opts = {}) {
     if (held && held.dice.every((d) => d.state === 'hand')) {
       // кубики в руке: палец ведёт всю горсть, каждый кубик держит своё место в горсти
       const f = screenToWorld(sx, sy, handZ(held.dice[0]));
+      inkUp(held.dice);
       group = { id, fx: f[0], fy: f[1], off: held.dice.map((d) => [(d.hand?.tx ?? d.x) - f[0], (d.hand?.ty ?? d.y) - f[1]]), moved: 0 };
       wake();
       return true;
@@ -1567,6 +1654,7 @@ export function createTray3d(canvas, opts = {}) {
       const p = fl.plan || fl.planner.plan;
       fl.dice.forEach((d, i) => {
         if (d.fl !== fl) return;
+        d.ink = undefined;
         if (p) {
           const out = poseAt(p, i, p.sim.frames - 1);
           d.x = out[0];
@@ -1689,6 +1777,9 @@ export function createTray3d(canvas, opts = {}) {
           d.hand = { tx: o.x1, ty: o.y1, vx: 0, vy: 0, vz: 0, w: [0, 0, 0] };
         }
         moving = true;
+      } else if (d.state === 'out' && d.run) {
+        for (let left = dt; left > 1e-6; left -= 1 / 120) stepRun(d, Math.min(left, 1 / 120));
+        moving = true;
       } else if (d.state === 'out' && d.out) {
         const o = d.out;
         o.t += dt / (o.dur ?? 0.42);
@@ -1702,9 +1793,14 @@ export function createTray3d(canvas, opts = {}) {
         moving = true;
       }
     }
-    dice = dice.filter((d) => !(d.state === 'out' && d.out && d.out.t >= 1));
+    dice = dice.filter((d) => !(d.state === 'out' && (d.run ? Math.max(-d.x, d.x - W, -d.y, d.y - Hh) > d.r * 2.2 : d.out && d.out.t >= 1)));
     // цвет кубика идёт к своему тону (tone) ровно, без мигания; размер — к своему (scale)
     for (const d of dice) {
+      if (d.ink) {
+        d.ink += dt / INK_S;
+        if (d.ink >= 1) d.ink = undefined;
+        moving = true;
+      }
       if (d.vs !== undefined) {
         d.vs += (1 - d.vs) * (1 - Math.exp(-dt * 10));
         if (Math.abs(d.vs - 1) < 0.004) d.vs = undefined;
@@ -1999,6 +2095,8 @@ export function createTray3d(canvas, opts = {}) {
     gl.depthMask(false);
     for (const d of dice) {
       if (d.state === 'wait') continue; // ещё не в лотке: полёт подбирается
+      if (d.ink === 0) continue; // лежит в руке нетронутый: грани чистые
+      gl.uniform1f(U.uInkA, d.ink ?? 1);
       dieModel(d);
       gl.uniformMatrix4fv(U.uModel, false, MODEL);
       gl.uniformMatrix3fv(U.uNM, false, NM);
@@ -2158,6 +2256,7 @@ export function createTray3d(canvas, opts = {}) {
     throw: throwDice,
     hold,
     gather,
+    scatter,
     place,
     toss,
     /** потолок размера кубика (много строк урона на листе); Infinity — снять @param {number} v */
@@ -2242,7 +2341,7 @@ export function createTray3d(canvas, opts = {}) {
     },
     get dice() {
       // shown — что видно сверху: значение грани, которая лежит на дне (подписи повёрнуты вместе с кубиком)
-      return dice.map((d) => ({ sides: d.shape.sides, id: d.shape.id, value: d.value, shown: d.shape.valueOfDown[downFace(d.shape, d.M).face], state: d.state, x: d.x, y: d.y, z: d.z, r: d.r }));
+      return dice.map((d) => ({ sides: d.shape.sides, id: d.shape.id, value: d.value, shown: d.shape.valueOfDown[downFace(d.shape, d.M).face], state: d.state, ink: d.ink ?? 1, x: d.x, y: d.y, z: d.z, r: d.r }));
     },
     /** Доска вздрагивает от удара (смещение, px мира) и сколько пылинок в воздухе — для проверок. */
     get shake() {
