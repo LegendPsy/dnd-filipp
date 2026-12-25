@@ -27,6 +27,7 @@ const giant = (/** @type {number} */ L) => at(L, [3, 6], [10, 8], [18, 10]);
 /**
  * Умения с костями и числами. from — с какого уровня класса; kind — что бросается: 'dmg' урон, 'heal' лечение, 'thp'
  * временные хиты, 'die' кость к чему-то; f(h) — формула словами книги; hit — добавка к попаданию (кости удваиваются на крите);
+ * arrow — перед добавкой ещё урон самой стрелы (короткий лук): броска атаки нет, а урон есть;
  * apart — урон не цели удара: на крите не удваивается; pay — что тратится: {запас: сколько} | {slot: true} | {};
  * sub — подкласс (если умение не общее); n — сколько потратить в проверке; both — с этого уровня отдельный урон получает и цель удара;
  * before — что включить до умения (или пара: что и какой у него выбор), mail — в доспехе, mode — какой режим выбран, less — кость уменьшает урон, который пришёл по герою.
@@ -73,8 +74,8 @@ const ACTS = {
   'shot-enfeebling-arrow': { cls: 'fighter', sub: 'arcane-archer', from: 3, kind: 'dmg', hit: true, bow: true, f: (h) => `${arrow(h.L)}d6`, pay: { 'arcane-shot': 1 } },
   'shot-grasping-arrow': { cls: 'fighter', sub: 'arcane-archer', from: 3, kind: 'dmg', hit: true, bow: true, f: (h) => `${arrow(h.L)}d6`, pay: { 'arcane-shot': 1 } },
   'shot-shadow-arrow': { cls: 'fighter', sub: 'arcane-archer', from: 3, kind: 'dmg', hit: true, bow: true, f: (h) => `${arrow(h.L)}d6`, pay: { 'arcane-shot': 1 } },
-  'shot-piercing-arrow': { cls: 'fighter', sub: 'arcane-archer', from: 3, kind: 'dmg', bow: true, f: (h) => (h.L >= 18 ? '2d6' : '1d6'), pay: { 'arcane-shot': 1 } },
-  'shot-seeking-arrow': { cls: 'fighter', sub: 'arcane-archer', from: 3, kind: 'dmg', bow: true, f: (h) => (h.L >= 18 ? '2d6' : '1d6'), pay: { 'arcane-shot': 1 } },
+  'shot-piercing-arrow': { cls: 'fighter', sub: 'arcane-archer', from: 3, kind: 'dmg', bow: true, arrow: (h) => `1d6+${h.dex}`, f: (h) => (h.L >= 18 ? '2d6' : '1d6'), pay: { 'arcane-shot': 1 } },
+  'shot-seeking-arrow': { cls: 'fighter', sub: 'arcane-archer', from: 3, kind: 'dmg', bow: true, arrow: (h) => `1d6+${h.dex}`, f: (h) => (h.L >= 18 ? '2d6' : '1d6'), pay: { 'arcane-shot': 1 } },
   ...Object.fromEntries(['disarming-attack', 'distracting-strike', 'goading-attack', 'maneuvering-attack', 'menacing-attack', 'pushing-attack', 'trip-attack']
     .map((x) => [`man-${x}`, { cls: 'fighter', sub: 'battle-master', from: 3, kind: 'dmg', hit: true, f: (/** @type {any} */ h) => `1d${sup(h.L)}`, pay: { 'superiority-dice': 1 } }])),
   'man-sweeping-attack': { cls: 'fighter', sub: 'battle-master', from: 3, kind: 'dmg', hit: true, apart: true, f: (h) => `1d${sup(h.L)}`, pay: { 'superiority-dice': 1 } },

@@ -164,13 +164,17 @@ function storeLevel(hero, rules) {
   let n = 0;
   return (hero.build.lv || []).findIndex((/** @type {any} */ l) => l.cls === cls?.id && ++n === at);
 }
+/** Через что ещё колдует артиллерист («Магическое огнестрельное оружие»): палочка, посох или жезл; кристалл и сфера — нет. */
+const WANDS = ['arcane-wand', 'arcane-staff', 'arcane-rod'];
 /** Во что можно вложить заклинание: простое и воинское оружие, инструменты, через которые колдует изобретатель, и вещь с его вливанием. @param {any} hero @param {any} rules @param {any} sheet */
 export function storeItems(hero, rules, sheet) {
   const held = new Set([...seated(hero, rules).keys()].map((k) => k.split('/')[0]));
   const wand = (sheet.feats || []).some((/** @type {any} */ f) => f.id === 'arcane-firearm');
+  // мистический доспех Бронника — его фокусировка
+  const suit = suitOn(hero, rules) ? wornArmor(hero) : undefined;
   return bagOf(hero).filter((/** @type {any} */ x) => {
     const rec = recOf(rules, x);
-    return !!rec && (!!rec.weapon || rec.cat === 'weapon' || (rec.cat === 'tool' && rec.kind === 'artisan') || rec.id === 'thieves-tools' || (wand && rec.focus === 'arcane') || held.has(x.uid) || !!x.via);
+    return !!rec && (!!rec.weapon || rec.cat === 'weapon' || (rec.cat === 'tool' && rec.kind === 'artisan') || rec.id === 'thieves-tools' || (wand && WANDS.includes(rec.id)) || (x.eq && x === suit) || held.has(x.uid) || !!x.via);
   });
 }
 /**

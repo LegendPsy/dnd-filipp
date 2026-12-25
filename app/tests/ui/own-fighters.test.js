@@ -101,11 +101,15 @@ test('Звёздная карта: полоса вместо плиток; на�
   await s.tap(GO);
   assert.equal(await s.shown('.drawer'), 0, 'применили, окно закрылось');
   assert.match(await s.text(BAR), /горит Дракон/);
-  // до 10 уровня горящее не меняют, и окно говорит, когда научатся
+  // до 10 уровня другое созвездие зажигают заново: бонусное действие и ещё один Дикий облик, прежнее гаснет (TCE 38)
   await s.tap(BAR);
+  assert.equal(await s.shown(GO), 0, 'это уже горит');
   await s.tap(cell('Чаша'));
-  assert.equal(await s.shown(GO), 0);
-  assert.match(await s.text('.drawer'), /научитесь на 10 уровне/);
+  assert.equal(await s.text(GO), 'Зажечь созвездие «Чаша»');
+  assert.match(await s.text('.drawer'), /ещё один Дикий облик. «Дракон» погаснет/);
+  await s.tap(GO);
+  assert.match(await s.text(BAR), /горит Чаша/);
+  assert.equal((await s.hero()).state.res['wild-shape'], 2);
   await s.done();
 });
 
@@ -244,4 +248,34 @@ test('Чужая тень: поймать, надеть, снять одной �
   await t.tap('.drawer .go-soft');
   assert.equal((await t.hero()).state.shades, undefined, 'запись убрали');
   await t.done();
+});
+
+test('«Засада» предлагается прямо под броском Скрытности и инициативы, к другой проверке её нет', async () => {
+  const h = maneuverHero(7);
+  h.build.lv[2].picks.maneuvers = ['ambush', 'parry', 'rally'];
+  const s = await open(h);
+  const offer = () => s.page.locator('.r2-zone .tb-more-i', { hasText: 'Засада' });
+  for (const [sel, has] of /** @type {[string, boolean][]} */ ([['.side-r[data-skill="insight"]', false], ['.side-r[data-skill="stealth"]', true], ['.side-r.is-init', true]])) {
+    await s.page.reload();
+    await waitReady(s.page);
+    await s.page.evaluate(() => {
+      const t = /** @type {Element} */ (document.elementFromPoint(40, 300)), at = (/** @type {number} */ x) => new Touch({ identifier: 1, target: t, clientX: x, clientY: 300 });
+      t.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [at(40)], changedTouches: [at(40)] }));
+      t.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [at(260)] }));
+    });
+    await s.page.locator('.side-layer.is-open').waitFor();
+    await s.page.locator(sel).first().click();
+    if (await s.page.locator('.r3-go').filter({ visible: true }).count()) await s.page.locator('.r3-go').filter({ visible: true }).last().click();
+    await s.page.locator('.r2-res.is-shown').waitFor();
+    await s.page.waitForTimeout(500);
+    assert.equal(await offer().count(), has ? 1 : 0, sel);
+    if (!has) continue;
+    const was = (await s.hero()).log.findLast((/** @type {any} */ e) => e.nat !== undefined);
+    await offer().click();
+    await s.page.locator('.r2-zone .tb-apply').click();
+    await s.page.waitForFunction((id) => { const l = /** @type {any} */ (window).APP_SHEET.journal.hero.log; return l.at(-1).of === 'man-ambush' && l.find((/** @type {any} */ x) => x.id === id).re; }, was.id);
+    const log = (await s.hero()).log;
+    assert.equal(log.find((/** @type {any} */ e) => e.id === was.id).total, was.total + log.at(-1).total, sel);
+  }
+  await s.done();
 });

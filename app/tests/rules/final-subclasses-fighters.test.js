@@ -189,7 +189,7 @@ test('Артиллерист (TCE 17): с 15 уровня две пушки од
   const h = run(hero('artificer', 15, 'artillerist'), [...FIGHT, ...two, use('cannon-flamethrower'), use('cannon-protector')]);
   assert.equal(h.state.sum.length, 2);
   assert.equal(refuse(h, use('cannon-protector')).code, 'gun-shot', 'каждая пушка срабатывает раз за ход');
-  assert.equal(run(hero('artificer', 14, 'artillerist'), two).state.sum.length, 1);
+  assert.equal(refuse(run(hero('artificer', 14, 'artillerist'), [two[0]]), two[1]).code, 'full', 'пока пушка стоит, другую не создать');
 });
 
 test('Бронник и Боевой кузнец (TCE 15–18): мистический доспех без требования Силы, мерцание даёт следующий удар, защитник 15 уровня', () => {
