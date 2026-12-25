@@ -129,6 +129,7 @@ const HEFT = {
  * @property {number} [tilt]        наклон камеры, градусы (0 — строго сверху)
  * @property {number} [dpr]         чёткость (по умолчанию min(2, devicePixelRatio))
  * @property {() => number} [rand]
+ * @property {(now: number) => void} [drawn] кадр кубиков нарисован
  * @property {boolean} [manual]     время ведёт снаружи (advance), без requestAnimationFrame
  * @property {(sides: number) => number} [roll]  значение от ядра (по умолчанию rollDie)
  * @property {boolean} [lock]      лист героя: лёгший кубик пальцем не берётся (его число уже решило ядро);
@@ -139,7 +140,7 @@ const HEFT = {
  * @property {number} [sizeMax]    радиус одного кубика не больше, px (по умолчанию 52)
  * @property {number[]} [many]     во сколько раз меньше кубик, когда их 2–3, до 6, до 10 и больше
  * @property {number} [speed]      ход времени броска (1 — как посчитан полёт)
- * @property {(x: number, y: number, k: number) => void} [hit]  кубик ударил о лист: точка (css px холста) и сила 0–1; с ним бросок
+ * @property {(x: number, y: number, k: number, die: any, j: number) => void} [hit]  кубик ударил о лист: точка (css px холста) и сила 0–1; с ним бросок
  *                                 подбирается точнее и короче
  * @property {number} [shade]      густота тени на листе, 0–1 (по умолчанию 0,5)
  * @property {(x: number, y: number, z: number) => void} [jolt]  лист вздрогнул от удара (смещение, px мира); нули — успокоился
@@ -163,6 +164,8 @@ const HEFT = {
  * @property {{b: number[], i: number[], tb: number[], ti: number[], on: boolean}|null} [col]  свой цвет кубика и цифр (tone): сейчас и к чему идёт
  * @property {number} [vs]            во сколько раз кубик пока виден крупнее или мельче своего размера (scale): идёт к 1
  * @property {number} [ink]  сколько краски на цифрах, 0…1; нет — вся (ждёт пальца в руке: 0)
+ * @property {{a: number[], b: number[], k: number, g: number, p: number} | null} [skin] вещество заклинания на гранях (skin)
+ * @property {{t: number, dur: number, h: number, dx: number, dy: number, turn: number} | null} [bump] подпрыгнул на месте и лёг той же гранью (bump)
  * @property {{t: number, a: number, v: number, top: number, turn: number, f: number}} [run]  убегает с листа (scatter)
  */
 
@@ -199,8 +202,9 @@ export function createTray3d(canvas, opts = {}) {
   layout(location=2) in vec2 aUv;
   layout(location=3) in float aEdge;
   uniform mat4 uVP; uniform mat4 uModel; uniform mat4 uLVP; uniform mat3 uNM;
-  out vec3 vW; out vec3 vN; out vec2 vUv; out vec4 vL; out float vE;
+  out vec3 vW; out vec3 vN; out vec2 vUv; out vec4 vL; out float vE; out vec3 vO;
   void main(){
+    vO = aPos;
     vec4 w = uModel * vec4(aPos,1.0);
     vW = w.xyz; vN = normalize(uNM * aNor); vUv = aUv; vE = aEdge;
     vL = uLVP * w;
@@ -209,11 +213,31 @@ export function createTray3d(canvas, opts = {}) {
   const FS = `#version 300 es
   precision highp float;
   precision highp sampler2DShadow;
-  in vec3 vW; in vec3 vN; in vec2 vUv; in vec4 vL; in float vE;
+  in vec3 vW; in vec3 vN; in vec2 vUv; in vec4 vL; in float vE; in vec3 vO;
+  uniform vec3 uSkA; uniform vec3 uSkB; uniform vec4 uSk; // вещество на кубике (skin): корка, жар, (сколько, сколько жара, рисунок, время)
   uniform sampler2D uTex; uniform sampler2DShadow uShadow;
   uniform int uMode; uniform vec3 uLight; uniform vec3 uEye; uniform vec3 uBase; uniform vec3 uInk;
   uniform float uTexel; uniform float uShade; uniform float uInkA;
   out vec4 o;
+  float h31(vec3 p){ p = fract(p * vec3(0.1031, 0.11369, 0.13787)); p += dot(p, p.yzx + 19.19); return fract((p.x + p.y) * p.z); }
+  float ns(vec3 x){
+    vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(mix(h31(i), h31(i + vec3(1,0,0)), f.x), mix(h31(i + vec3(0,1,0)), h31(i + vec3(1,1,0)), f.x), f.y),
+               mix(mix(h31(i + vec3(0,0,1)), h31(i + vec3(1,0,1)), f.x), mix(h31(i + vec3(0,1,1)), h31(i + vec3(1,1,1)), f.x), f.y), f.z);
+  }
+  // вещество заклинания на гранях: 1 — корка с раскалёнными швами, 2 — налёт пятнами, 3 — иней от рёбер, 4 — бегущие прожилки, 5 — свет изнутри
+  vec3 skin(vec3 col, float edge, float lit){
+    float k = uSk.x; float g = uSk.y; float t = uSk.w;
+    vec3 p = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6) * vO * 2.6 + 0.37; // повёрнуто: плоская грань не совпадает с клетками шума
+    float n = ns(p + 3.1) * 0.62 + ns(p * 2.3 + 9.7) * 0.38;
+    float w = 0.0; vec3 base = col;
+    if (uSk.z < 1.5) { w = 1.0; base = uSkA * (0.45 + 0.6 * lit) * (0.75 + 0.5 * n); float r = 1.0 - abs(2.0 * n - 1.0); g *= smoothstep(0.80, 0.98, r) * 1.25 + smoothstep(0.62, 0.92, r) * 0.35 + edge * 0.35; }
+    else if (uSk.z < 2.5) { w = smoothstep(0.62 - k * 0.42, 0.72 - k * 0.36, n); base = uSkA * (0.5 + 0.7 * lit); g *= w * (0.25 + 0.75 * smoothstep(0.55, 0.8, n)); }
+    else if (uSk.z < 3.5) { float e = 1.0 - smoothstep(0.0, 0.55, vE); w = clamp(e * 1.1 + smoothstep(0.42, 0.75, ns(p * 4.0)) * 0.55, 0.0, 1.0); base = uSkA * (0.55 + 0.6 * lit); g *= w * smoothstep(0.6, 0.85, ns(p * 7.0)); }
+    else if (uSk.z < 4.5) { w = 0.45; base = uSkA * (0.4 + 0.7 * lit); float a = ns(p * 1.5 + vec3(t * 2.7, -t * 1.9, t)); float r = 1.0 - abs(2.0 * a - 1.0); g *= smoothstep(0.90, 0.995, r) * 1.3 + smoothstep(0.75, 0.97, r) * 0.22 + edge * 0.3; }
+    else { w = 0.7; base = mix(col, uSkA * (0.55 + 0.6 * lit), 0.85); g *= 0.35 + edge * 0.9 + 0.25 * n; }
+    return mix(col, base, w * k) + uSkB * g;
+  }
   float shadow(){
     vec3 p = vL.xyz / vL.w * 0.5 + 0.5;
     if (p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0) return 1.0;
@@ -239,6 +263,7 @@ export function createTray3d(canvas, opts = {}) {
       float sp = pow(max(dot(N, Hv), 0.0), 60.0) * 0.55 * sh;
       col += vec3(1.0, 0.94, 0.84) * sp + vec3(0.85, 0.78, 1.0) * fr;
       col = mix(col, vec3(0.96, 0.87, 0.67) * (0.55 + 0.5 * d * mix(0.5, 1.0, sh)), edge * 0.6);
+      if (uSk.x > 0.0) col = skin(col, edge, d * mix(0.35, 1.0, sh));
       o = vec4(col, 1.0);
     } else if (uMode == 2) {
       // цифры: золотая краска на грани
@@ -296,7 +321,7 @@ export function createTray3d(canvas, opts = {}) {
     gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 20, 12);
     gl.bindVertexArray(null);
     const sprog = link(gl, SVS, SFS);
-    const U = uniforms(gl, prog, ['uVP', 'uModel', 'uLVP', 'uNM', 'uTex', 'uShadow', 'uMode', 'uLight', 'uEye', 'uBase', 'uInk', 'uTexel', 'uShade', 'uInkA']);
+    const U = uniforms(gl, prog, ['uVP', 'uModel', 'uLVP', 'uNM', 'uTex', 'uShadow', 'uMode', 'uLight', 'uEye', 'uBase', 'uInk', 'uTexel', 'uShade', 'uInkA', 'uSkA', 'uSkB', 'uSk']);
     const SU = uniforms(gl, sprog, ['uLVP', 'uModel']);
     // тень: карта глубины от лампы
     const shTex = /** @type {WebGLTexture} */ (gl.createTexture());
@@ -783,7 +808,8 @@ export function createTray3d(canvas, opts = {}) {
    * их бросает палец (смахнуть горсть) или нажатие (рука бросает сама).
    * Число каждого кубика уже решено снаружи (ядро) — палец выбирает только
    * полёт, грань под конец та же.
-   * @param {{dice: {sides: number, value: number}[], ready?: boolean, keep?: boolean, from?: {sx: number, sy: number}, to?: Aim, stay?: boolean}} o
+   * @param {{dice: {sides: number, value: number}[], ready?: boolean, keep?: boolean, from?: {sx: number, sy: number}, to?: Aim, stay?: boolean, made?: (d: Die3[]) => void}} o
+   *   made — палец бросил горсть: вот её кубики (эффекты броска летят вместе с ними)
    *   stay — лежащие кубики остаются на листе (к лёгшему броску добавился кубик: его бросит палец)
    *   from — сцена без лотка: кубик был под пальцем (точка нажатия, css px холста), рука несёт его оттуда к месту броска;
    *   to — куда рука бросит сама, если палец просто нажал (середина поля итога)
@@ -860,7 +886,7 @@ export function createTray3d(canvas, opts = {}) {
     /** @type {(d: Die3[]) => void} */
     let resolve = () => {};
     const done = /** @type {Promise<Die3[]>} */ (new Promise((r) => (resolve = r)));
-    held = { dice: made, resolve, to: aim };
+    held = { dice: made, resolve, to: aim, made: o.made };
     wake();
     return { done };
   }
@@ -923,7 +949,7 @@ export function createTray3d(canvas, opts = {}) {
     /** @type {(d: Die3[]) => void} */
     let resolve = () => {};
     const done = /** @type {Promise<Die3[]>} */ (new Promise((r) => (resolve = r)));
-    held = { dice: next, resolve, to: h.to };
+    held = { dice: next, resolve, to: h.to, made: h.made };
     wake();
     return { done };
   }
@@ -940,18 +966,19 @@ export function createTray3d(canvas, opts = {}) {
    * сперва летит над панелью той же дугой и входит в поле сверху.
    * @param {Die3[]} group @param {Aim} to @param {boolean} seen кубики были видны до броска (в руке): подписи меняются
    *   только на пике вращения
+   * @param {number} [power] @param {number[]} [fan] на сколько свернуть кубик от общей линии
    * @returns {{done: Promise<Die3[]>}}
    */
-  function aimed(group, to, seen, power = 0) {
+  function aimed(group, to, seen, power = 0, fan) {
     const t0 = performance.now();
-    let b = aimOnce(group, to, seen, power);
+    let b = aimOnce(group, to, seen, power, fan);
     // рядом уже лежат кубики: сдвигать путь нельзя (прошёл бы сквозь них), тогда берётся самый точный бросок
     const free = !obstaclesFor(group).length;
     const far = free ? 60 : 1;
     const cost = (/** @type {any} */ c) => c.err * (free ? 0.8 : 4) + c.time * 160;
     const good = () => b.err < far && b.time < (group.length > 1 ? 1.7 : 1.4) * (1 + power * 0.6);
     for (let n = 0; opts.hit && n < 9 && !good() && performance.now() - t0 < 24; n++) {
-      const c = aimOnce(group, to, seen, power);
+      const c = aimOnce(group, to, seen, power, fan);
       if (cost(c) < cost(b)) b = c;
     }
     if (opts.hit && free) nudge(b, to);
@@ -989,7 +1016,7 @@ export function createTray3d(canvas, opts = {}) {
   }
 
   /** Одна попытка прицельного броска. @param {Die3[]} group @param {Aim} to @param {boolean} seen @param {number} power */
-  function aimOnce(group, to, seen, power) {
+  function aimOnce(group, to, seen, power, fan) {
     const [tx0, ty0] = screenToWorld(to.sx, to.sy, 0);
     const rMax = group.reduce((m, d) => Math.max(m, d.r), 0);
     const tx = clamp(tx0, A.x0 + rMax, A.x1 - rMax);
@@ -1009,7 +1036,9 @@ export function createTray3d(canvas, opts = {}) {
     const dist = Math.hypot(ax - gx, ay - gy);
     const lift = clamp(dist * 0.2, rMax * 0.9, 150) * (0.85 + 0.3 * rand()) * (1 + power * 1.1);
     const tumble = (13 + 8 * rand()) * (1 + power * 0.7) * clamp(50 / rMax, 0.55, 1);
-    const ks = group.map(() => 0.93 + 0.14 * rand());
+    const ks = group.map((_, i) => (fan && i && fan[i] === fan[i - 1] ? 0 : 0.93 + 0.14 * rand()));
+    // кубики одного луча летят вместе
+    ks.forEach((v, i) => { if (!v) ks[i] = ks[i - 1]; });
     const axes = group.map(() => {
       const e = [rand() - 0.5, rand() - 0.5, rand() - 0.5];
       const l = Math.hypot(e[0], e[1], e[2]) || 1;
@@ -1034,8 +1063,8 @@ export function createTray3d(canvas, opts = {}) {
       let vz = L.vz;
       if (pre > 0) for (const d of group) vz = Math.max(vz, (8 - (d.z - d.zRest) + 0.5 * GRAV * pre * pre) / pre);
       const inits = group.map((d, i) => {
-        const ux = Math.cos(a) * L.sp * ks[i];
-        const uy = Math.sin(a) * L.sp * ks[i];
+        const ux = Math.cos(a + (fan?.[i] || 0)) * L.sp * ks[i];
+        const uy = Math.sin(a + (fan?.[i] || 0)) * L.sp * ks[i];
         const x = clamp(d.x + ux * pre, A.x0 + d.r, A.x1 - d.r);
         const y = clamp(d.y + uy * pre, A.y0 + d.r, A.y1 - d.r);
         const z = Math.max(d.zRest + 6, d.z + vz * pre - 0.5 * GRAV * pre * pre);
@@ -1085,11 +1114,14 @@ export function createTray3d(canvas, opts = {}) {
 
   /**
    * Бросок с листа: кубики вылетают из-под пальца (точка нажатия) и падают в поле итога. Сценарий — в шапке файла.
-   * @param {{dice: {sides: number, value: number}[], from: {sx: number, sy: number}, to: Aim, power?: number, keep?: boolean}} o
+   * @param {{dice: {sides: number, value: number}[], from: {sx: number, sy: number}, to: Aim, power?: number, keep?: boolean, at?: Die3[], fan?: number[], spots?: number[][], made?: (d: Die3[]) => void}} o
    *   keep — лежащие кубики остаются на листе (к броску добавился кубик: преимущество, кость умения)
    * @returns {{done: Promise<Die3[]>}}
    */
   function toss(o) {
+    // удар по лежащим кубикам (звезда вдохновения): летят они сами, с того места и той гранью, какой лежали
+    const at = (o.at || []).filter((d) => dice.includes(d));
+    dice = dice.filter((d) => !at.includes(d));
     if (!o.keep) gather();
     /** @type {{shape: Shape, value: number}[]} */
     const list = [];
@@ -1110,13 +1142,24 @@ export function createTray3d(canvas, opts = {}) {
       // горсть кучкой под пальцем
       const a = i * 2.4 + 1;
       const rr = R0 * 0.95 * Math.sqrt(i);
-      d.x = clamp(fx + Math.cos(a) * rr, r, W - r);
-      d.y = clamp(fy + Math.sin(a) * rr, r, Hh - r);
+      // бросок сам сказал, как лежат кубики в руке (лучи: каждая пара рядом)
+      const sp = o.spots?.[i];
+      d.x = clamp(fx + (sp ? sp[0] * R0 : Math.cos(a) * rr), r, W - r);
+      d.y = clamp(fy + (sp ? sp[1] * R0 : Math.sin(a) * rr), r, Hh - r);
       d.M = quatToMat(randomQuat());
+      const was = at[i];
+      if (was && was.shape.id === it.shape.id) {
+        d.x = was.x;
+        d.y = was.y;
+        d.z = was.zRest + 2;
+        d.M = Float64Array.from(was.M);
+        if (was.skin) d.skin = was.skin;
+      }
       return d;
     });
     dice.push(...made);
-    return aimed(made, o.to, false, o.power || 0);
+    o.made?.(made);
+    return aimed(made, o.to, at.length > 0, o.power || 0, o.fan);
   }
 
   /** Рука убирает с листа названные лежащие кубики (к нижнему краю, как сгребает горсть). @param {Die3[]} list */
@@ -1227,6 +1270,7 @@ export function createTray3d(canvas, opts = {}) {
     held = null;
     const group = h.dice;
     inkUp(group);
+    h.made?.(group);
     let vx = 0;
     let vy = 0;
     for (const d of group) {
@@ -1353,7 +1397,7 @@ export function createTray3d(canvas, opts = {}) {
   // ───────────── палец ─────────────
   /** @type {{d: Die3, id: number, trail: {x: number, y: number, t: number}[]}|null} */
   let grip = null;
-  /** горсть в руке (hold) @type {{dice: Die3[], resolve: (d: Die3[]) => void, to?: Aim}|null} */
+  /** горсть в руке (hold) @type {{dice: Die3[], resolve: (d: Die3[]) => void, to?: Aim, made?: (d: Die3[]) => void}|null} */
   let held = null;
   /** палец ведёт горсть @type {{id: number, fx: number, fy: number, off: number[][], moved: number}|null} */
   let group = null;
@@ -1640,6 +1684,8 @@ export function createTray3d(canvas, opts = {}) {
     }
     need = false;
     if (moving) raf = requestAnimationFrame(loop);
+    // эффекты броска рисуются сразу за кубиками, в том же кадре: им видно, что на холсте
+    opts.drawn?.(now);
   }
 
   /** Всё, что летело или ехало, сразу на своём месте; все, кто ждал конца полёта или переноса, получают ответ. */
@@ -1806,6 +1852,12 @@ export function createTray3d(canvas, opts = {}) {
         if (Math.abs(d.vs - 1) < 0.004) d.vs = undefined;
         moving = true;
       }
+      if (d.skin) moving = true;
+      if (d.bump) {
+        d.bump.t += dt;
+        if (d.bump.t >= d.bump.dur) d.bump = null;
+        moving = true;
+      }
       const c = d.col;
       if (!c || !c.on) continue;
       const k = 1 - Math.exp(-dt * 9);
@@ -1844,7 +1896,7 @@ export function createTray3d(canvas, opts = {}) {
     if (!d || d.fl !== fl) return;
     const j = im.j;
     // где и как сильно кубик ударил о лист: плитки на нём подскакивают сами (roll2.js, hop)
-    if (opts.hit && j > 260) { const [hx, hy] = worldToScreen([d.x, d.y, 0]); opts.hit(hx, hy, clamp((j - 200) / 1300, 0, 1) * (0.35 + 0.65 * (HEFT[d.shape.id]?.shake ?? 0)) * Math.min(1.15, d.r / 44)); }
+    if (opts.hit && j > 260) { const [hx, hy] = worldToScreen([d.x, d.y, 0]); opts.hit(hx, hy, clamp((j - 200) / 1300, 0, 1) * (0.35 + 0.65 * (HEFT[d.shape.id]?.shake ?? 0)) * Math.min(1.15, d.r / 44), d, clamp((j - 200) / 1300, 0, 1)); }
     // доска: тяжёлый удар сверху вдавливает её вниз и чуть толкает по ходу кубика (трение);
     // сила по удару, одна и та же для всех ударов (перекаты слабые — доска почти не шелохнётся)
     const hf = HEFT[d.shape.id] ?? { shake: 0, dust: 0 };
@@ -1969,8 +2021,17 @@ export function createTray3d(canvas, opts = {}) {
 
   /** @param {Die3} d */
   function dieModel(d) {
-    const M = d.M;
+    let M = d.M;
     const vs = d.vs ?? 1;
+    let bz = 0, bx = 0, by = 0;
+    if (d.bump && d.bump.t > 0) {
+      const b = d.bump, u = Math.min(1, b.t / b.dur), arc = 4 * u * (1 - u);
+      bz = b.h * arc;
+      bx = b.dx * arc;
+      by = b.dy * arc;
+      const l = Math.hypot(b.dx, b.dy) || 1;
+      M = matMul(axisAngle(-b.dy / l, b.dx / l, 0, b.turn * arc), d.M);
+    }
     const r = d.r * vs;
     // M по строкам → столбцы mat4
     MODEL[0] = M[0] * r; MODEL[1] = M[3] * r; MODEL[2] = M[6] * r; MODEL[3] = 0;
@@ -1978,7 +2039,7 @@ export function createTray3d(canvas, opts = {}) {
     MODEL[8] = M[2] * r; MODEL[9] = M[5] * r; MODEL[10] = M[8] * r; MODEL[11] = 0;
     // лежащий кубик едет вместе с доской, когда она вздрагивает
     const on = d.state === 'rest' ? 1 : 0;
-    MODEL[12] = d.x + jolt.x * on; MODEL[13] = d.y + jolt.y * on; MODEL[14] = d.z * vs + jolt.z * on; MODEL[15] = 1;
+    MODEL[12] = d.x + bx + jolt.x * on; MODEL[13] = d.y + by + jolt.y * on; MODEL[14] = d.z * vs + bz + jolt.z * on; MODEL[15] = 1;
     NM[0] = M[0]; NM[1] = M[3]; NM[2] = M[6];
     NM[3] = M[1]; NM[4] = M[4]; NM[5] = M[7];
     NM[6] = M[2]; NM[7] = M[5]; NM[8] = M[8];
@@ -2066,7 +2127,9 @@ export function createTray3d(canvas, opts = {}) {
     const sb = shadowBox();
     if (sb) {
       gl.uniform1i(U.uMode, 4);
-      gl.uniform1f(U.uShade, opts.shade ?? 0.5);
+      // кубик сам светит (огонь, молния): тени под ним почти нет
+      const glow = dice.reduce((m, d) => (d.skin ? Math.max(m, Math.min(1, d.skin.g * (d.skin.b[0] + d.skin.b[1] + d.skin.b[2]) * 0.45)) : m), 0);
+      gl.uniform1f(U.uShade, (opts.shade ?? 0.5) * (1 - 0.85 * glow));
       gl.enable(gl.SCISSOR_TEST);
       gl.scissor(sb.x, sb.y, sb.w, sb.h);
       drawMesh(floorMesh);
@@ -2082,6 +2145,11 @@ export function createTray3d(canvas, opts = {}) {
       gl.uniformMatrix4fv(U.uModel, false, MODEL);
       gl.uniformMatrix3fv(U.uNM, false, NM);
       if (d.col) gl.uniform3f(U.uBase, d.col.b[0], d.col.b[1], d.col.b[2]);
+      if (d.skin) {
+        gl.uniform3f(U.uSkA, d.skin.a[0], d.skin.a[1], d.skin.a[2]);
+        gl.uniform3f(U.uSkB, d.skin.b[0], d.skin.b[1], d.skin.b[2]);
+        gl.uniform4f(U.uSk, d.skin.k, d.skin.g, d.skin.p, (clockMs / 1000) % 100);
+      } else gl.uniform4f(U.uSk, 0, 0, 0, 0);
       drawMesh(meshFor(d.shape).body);
       if (d.col) gl.uniform3f(U.uBase, pal.lit[0] / 255, pal.lit[1] / 255, pal.lit[2] / 255);
     }
@@ -2262,6 +2330,10 @@ export function createTray3d(canvas, opts = {}) {
     /** потолок размера кубика (много строк урона на листе); Infinity — снять @param {number} v */
     cap(v) { capR = v; },
     drop,
+    /** Вещество заклинания на кубике: a — корка, b — жар, k и g — сколько того и другого (0…1), p — рисунок; null — чистый. @param {Die3} d @param {Die3['skin']} v */
+    skin(d, v) { if (!d.skin && !v) return; d.skin = v; wake(); },
+    /** Лежащий кубик подбросило ударом, и он лёг той же гранью. @param {Die3} d @param {{h: number, dx?: number, dy?: number, turn?: number, dur?: number, wait?: number}} o */
+    bump(d, o) { if (d.state !== 'rest') return; d.bump = { t: -(o.wait || 0), dur: o.dur || 2 * Math.sqrt((2 * o.h) / GRAV) + 0.05, h: o.h, dx: o.dx || 0, dy: o.dy || 0, turn: o.turn || 0 }; wake(); },
     tone,
     scale,
     /** Радиус кубика, когда их на листе столько (css px): по нему окно заранее готовит место. @param {number} count */
@@ -2274,6 +2346,17 @@ export function createTray3d(canvas, opts = {}) {
       const e = worldToScreen([d.x + d.r, d.y, d.z]);
       return { x: c[0], y: c[1], r: Math.abs(e[0] - c[0]) };
     },
+    /** Через сколько мс летящий кубик впервые ударит о лист и где (css px холста); уже ударил или лежит — null. @param {Die3} d */
+    eta(d) {
+      const fl = d.fl;
+      if (!fl || fl.imp === undefined || !(d.state === 'wait' || d.state === 'fly')) return null;
+      const im = (fl.plan || fl.planner?.plan)?.sim.impacts.slice(fl.plan ? fl.imp : 0).find((/** @type {any} */ i) => i.kind === 'table' && i.die === d.fi && i.j > 260);
+      if (!im) return null;
+      const [x, y] = worldToScreen([im.x, im.y, 0]);
+      return { ms: ((im.t - fl.t) / (opts.speed ?? 1)) * 1000, x, y };
+    },
+    /** Толчок листа от удара заклинания (кубики и всё, что на листе, вздрагивают вместе). @param {number} k сила 0…2 @param {number} [x] @param {number} [y] куда толкнуло */
+    thud(k, x = 0, y = 0) { jolt.vz -= 1500 * k; jolt.vx += x * 260 * k; jolt.vy += y * 260 * k; jolt.on = true; wake(); },
     /** Дно лотка на экране (css px холста): где можно раскладывать. */
     inner() {
       const a = worldToScreen([A.x0, A.y0, 0]);

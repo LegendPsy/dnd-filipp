@@ -148,3 +148,6 @@ html:root body .r3 .r2-dock .r3-rest > button.go.go-soft { display: flex; align-
 .r3.is-solo > .r2-ui > .r3-card { visibility: hidden; }
 .r3.is-solo.is-open .r2-veil { opacity: .6; }
 .r3:has(.r2-dock .sg-own) .r2-zone > .tb-calm { display: none; }
+/* эффекты броска (roll-fx/): один холст под кубиками, другой над ними; касаний не ловят */
+.r2-fx { position: absolute; inset: 0; display: block; width: 100%; height: 100%; pointer-events: none; }
+.r2-layer.is-bare .r2-fx { visibility: hidden; }
