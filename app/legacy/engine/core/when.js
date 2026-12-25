@@ -144,7 +144,7 @@ const PROP_WORDS = ({
     heavy: 'тяжёлое оружие', light: 'лёгкое оружие', reach: 'оружие с досягаемостью', 'two-handed': 'двуручное оружие', versatile: 'универсальное оружие',
 });
 const ITEM_WORDS = ({
-    magic: 'волшебной вещью', infused: 'вещью с вашим вливанием', alchemist: 'через инструменты алхимика', pact: 'оружием договора',
+    magic: 'волшебной вещью', infused: 'вещью с вашим вливанием', alchemist: 'через инструменты алхимика', pact: 'оружием договора', kensei: 'выбранным оружием кэнсэя', monk: 'оружием монаха',
 });
 export function condsText(list, nameOf = (id) => id) {
     const atk = list.map(parseToken).filter((t) => t.key === 'atk' && !t.neg && t.vals.length === 1);

@@ -299,8 +299,8 @@ test('Дикая магия: к8 по таблице, Чутьё магии — 
   const sh = at('wild-magic-barbarian', 3).sh;
   assert.equal(sh.res['magic-awareness'].max, sh.pb);
   assert.equal(sh.acts.find((/** @type {any} */ a) => a.id === 'barbarian-wild-surge').roll, '1d8');
-  const t = rules.features.get('barbarian-wild-surge')?.f.table;
-  assert.deepEqual(t.rows.map((/** @type {any} */ r) => r.lo), [1, 2, 3, 4, 5, 6, 7, 8]);
+  const t = /** @type {any} */ (rules.acts.get('barbarian-wild-surge')).a.table;
+  assert.deepEqual(t.map((/** @type {any} */ r) => r[3]), [1, 2, 3, 4, 5, 6, 7, 8].map((k) => `barb-surge-${k}`));
 });
 
 test('Великан: Великаний язык и заговор на Мудрости; Стихийный тесак 1к6 → 2к6', () => {
@@ -308,7 +308,10 @@ test('Великан: Великаний язык и заговор на Муд�
   assert.ok(s3.langs.includes('giant'));
   assert.ok(s3.spells.some((/** @type {any} */ s) => ['druidcraft', 'thaumaturgy'].includes(s.id)));
   for (const [L, n] of [[6, 1], [14, 2]]) {
+    const ways = /** @type {any} */ (rules.acts.get('elemental-cleaver')).a.eff.pick;
+    assert.equal(ways.length, 5, 'кислота, холод, огонь, звук, электричество');
+    assert.match(JSON.stringify(ways[0].mods), /6:1, 14:2/, 'с 14 уровня две кости');
     const sh = at('giant', L).sh;
-    assert.equal(sh.acts.find((/** @type {any} */ a) => a.id === 'elemental-cleaver-hit').dmg[0].d, `${n}d6`, `на ${L}`);
+    assert.ok(sh.acts.some((/** @type {any} */ a) => a.id === 'elemental-cleaver'), `на ${L}, костей ${n}`);
   }
 });

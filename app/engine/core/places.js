@@ -390,7 +390,9 @@ export function fightPlaces(hero, sheet, rules) {
   // под полем стихий сначала то, что тратит те же очки ци
   const ki = elements.length ? pools.filter((id) => String(id) === 'ki') : [];
   const order = [...ki, 'own', 'none', ...pools.filter((id) => !ki.includes(id))];
-  const rank = (/** @type {PlaceRef} */ x) => order.indexOf(x.g || 'none');
+  // готовый эликсир и выпавшая строка таблицы лежат на столе сейчас: они раньше умений, что есть всегда
+  const drawn = (/** @type {PlaceRef} */ x) => !!rules.acts.get(x.act?.from)?.a?.eff?.rows;
+  const rank = (/** @type {PlaceRef} */ x) => (drawn(x) ? 0.5 : order.indexOf(x.g || 'none'));
   // в группе запаса сначала то, что меняет само тело: у Круга Луны «Дикий облик» и «быстрый» бонусным действием
   // стоят раньше «Дикого спутника»
   const body = (/** @type {PlaceRef} */ x) => (x.act?.form ? 0 : 1);

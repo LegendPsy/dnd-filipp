@@ -117,7 +117,7 @@ export function boostModel(rules, spec) {
     const foeBy = q.kind === 'attack' ? foeSaid(hero, rules, q.attack, spec.cmd.foe) : [];
     const effOf = (i, insp = !!(patch.insp || spec.cmd.insp)) => {
         const up = (i.why.adv.length > 0 && i.why.noadv.length === 0) || said > 0 || insp || foeBy.some((x) => x.d > 0);
-        const down = i.why.dis.length > 0 || said < 0 || foeBy.some((x) => x.d < 0);
+        const down = !i.nodis && (i.why.dis.length > 0 || said < 0 || foeBy.some((x) => x.d < 0));
         return up === down ? 0 : up ? 1 : -1;
     };
     const sig = (i) => `${effOf(i)}|${i.dice.map((d) => d.f).sort().join(',')}|${i.min}|${i.mod}|${i.luck ? 1 : 0}|${i.fate ? 1 : 0}`;
@@ -312,7 +312,7 @@ export function boostModel(rules, spec) {
     const armedL = armedOwn.map((a) => { var _a, _b, _c, _d; return ({ id: a.id, n: ((_d = (_c = (_b = (_a = rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a) === null || _d === void 0 ? void 0 : _d.n) || a.id, dir: armedDir(a.id) }); }).filter((a) => a.dir);
     const ray = !!spec.cmd.ray;
     const advAny = info.why.adv.length > 0 || said > 0 || !!patch.insp || foeBy.some((x) => x.d > 0);
-    const disAny = info.why.dis.length > 0 || said < 0 || foeBy.some((x) => x.d < 0);
+    const disAny = !info.nodis && (info.why.dis.length > 0 || said < 0 || foeBy.some((x) => x.d < 0));
     let twice = '';
     if (ray) {
         const lucky = (x) => /^act:lucky/.test(x.key);

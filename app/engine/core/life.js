@@ -975,6 +975,11 @@ export function endAct(c, a) {
   c.dirty();
   // что держалось на этом эффекте, кончается вместе с ним (Форма зверя, Бешенство — вместе с Яростью)
   for (const x of [...(st.act || [])]) if (st.act.includes(x) && actRec(c.rules, x)?.eff?.with === a.id) endAct(c, x);
+  // временные хиты, которые живут только вместе с эффектом (Полное безрассудство: до конца Ярости)
+  if (actRec(c.rules, a)?.eff?.temp && !st.form && st.hp?.temp) {
+    st.hp.temp = 0;
+    c.emit('hp.temp', { n: 0 });
+  }
   // цена, которая приходит, когда эффект кончился (Бешенство: степень истощения)
   const exh = actRec(c.rules, a)?.eff?.exh;
   if (exh && !st.death?.dead) exhTo(c, (st.exh || 0) + exh);

@@ -816,7 +816,7 @@ export function copyOut(c, id) {
     c.dirty();
 }
 export function endAct(c, a) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o;
     const st = c.st;
     st.act = (st.act || []).filter((x) => x !== a);
     c.emit('act.off', { id: a.id });
@@ -830,11 +830,15 @@ export function endAct(c, a) {
     for (const x of [...(st.act || [])])
         if (st.act.includes(x) && ((_c = (_b = actRec(c.rules, x)) === null || _b === void 0 ? void 0 : _b.eff) === null || _c === void 0 ? void 0 : _c.with) === a.id)
             endAct(c, x);
-    const exh = (_e = (_d = actRec(c.rules, a)) === null || _d === void 0 ? void 0 : _d.eff) === null || _e === void 0 ? void 0 : _e.exh;
-    if (exh && !((_f = st.death) === null || _f === void 0 ? void 0 : _f.dead))
+    if (((_e = (_d = actRec(c.rules, a)) === null || _d === void 0 ? void 0 : _d.eff) === null || _e === void 0 ? void 0 : _e.temp) && !st.form && ((_f = st.hp) === null || _f === void 0 ? void 0 : _f.temp)) {
+        st.hp.temp = 0;
+        c.emit('hp.temp', { n: 0 });
+    }
+    const exh = (_h = (_g = actRec(c.rules, a)) === null || _g === void 0 ? void 0 : _g.eff) === null || _h === void 0 ? void 0 : _h.exh;
+    if (exh && !((_j = st.death) === null || _j === void 0 ? void 0 : _j.dead))
         exhTo(c, (st.exh || 0) + exh);
-    if (((_g = st.hp) === null || _g === void 0 ? void 0 : _g.cur) === 0 && !st.form && !((_h = st.death) === null || _h === void 0 ? void 0 : _h.dead) && !(st.cond || []).some((x) => x.id === 'unconscious') && !c.sheet().flags.zeroAwake) {
-        if (((_k = (_j = st.death) === null || _j === void 0 ? void 0 : _j.fail) !== null && _k !== void 0 ? _k : 0) >= 3)
+    if (((_k = st.hp) === null || _k === void 0 ? void 0 : _k.cur) === 0 && !st.form && !((_l = st.death) === null || _l === void 0 ? void 0 : _l.dead) && !(st.cond || []).some((x) => x.id === 'unconscious') && !c.sheet().flags.zeroAwake) {
+        if (((_o = (_m = st.death) === null || _m === void 0 ? void 0 : _m.fail) !== null && _o !== void 0 ? _o : 0) >= 3)
             die(c, 'fails');
         else
             faint(c);

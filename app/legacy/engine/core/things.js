@@ -357,7 +357,7 @@ export function itemAway(c, uid) {
     c.dirty();
 }
 export function attuneFits(c, by) {
-    var _a, _b, _c, _d, _e;
+    var _a, _b, _c, _d, _e, _f;
     const sh = c.sheet();
     const h = c.h;
     const b = h.build || {};
@@ -374,12 +374,12 @@ export function attuneFits(c, by) {
         by.int !== undefined && ((_c = (_b = sh.scores) === null || _b === void 0 ? void 0 : _b.int) !== null && _c !== void 0 ? _c : 0) >= by.int,
     ];
     const asked = ['cls', 'caster', 'race', 'type', 'bg', 'skill', 'lang', 'int'].some((k) => by[k] !== undefined);
-    if (asked && !who.some(Boolean))
+    if (asked && !who.some(Boolean) && !(((_d = sh.x) === null || _d === void 0 ? void 0 : _d.anyitem) && (by.cls || by.caster || by.race || by.type)))
         return false;
-    const al = (_d = h.who) === null || _d === void 0 ? void 0 : _d.align;
+    const al = (_e = h.who) === null || _e === void 0 ? void 0 : _e.align;
     if (by.align && al && al !== 'any' && !by.align.includes(al))
         return false;
-    if (by.size && !by.size.includes((_e = race === null || race === void 0 ? void 0 : race.size) !== null && _e !== void 0 ? _e : 'medium'))
+    if (by.size && !by.size.includes((_f = race === null || race === void 0 ? void 0 : race.size) !== null && _f !== void 0 ? _f : 'medium'))
         return false;
     return true;
 }

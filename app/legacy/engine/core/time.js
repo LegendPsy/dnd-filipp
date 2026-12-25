@@ -136,7 +136,7 @@ export function fightEnd(c) {
     c.dirty();
 }
 export function turnStart(c, cmd = {}) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u;
     const st = c.st;
     if (!st.turn)
         fightStart(c);
@@ -183,7 +183,14 @@ export function turnStart(c, cmd = {}) {
         if (t.hook === 'wild-surge')
             surgeTurn(c);
     }
-    if (((_m = st.hp.cur) !== null && _m !== void 0 ? _m : 1) <= 0 && !st.form && !((_o = st.death) === null || _o === void 0 ? void 0 : _o.dead) && !((_p = st.death) === null || _p === void 0 ? void 0 : _p.stable) && c.sheet().flags.autoStable) {
+    for (const v of ((_m = st.hp.cur) !== null && _m !== void 0 ? _m : 1) > 0 && !((_o = st.death) === null || _o === void 0 ? void 0 : _o.dead) ? c.sheet().acts : []) {
+        const a = (_p = c.rules.acts.get(v.id)) === null || _p === void 0 ? void 0 : _p.a;
+        if ((a === null || a === void 0 ? void 0 : a.cost) !== 'auto' || a.when !== 'turn-start' || ((_q = a.tgt) === null || _q === void 0 ? void 0 : _q.self) !== 'only' || !a.heal || v.ok === false)
+            continue;
+        const sh = c.sheet();
+        healBy(c, c.dice(a.heal, { kind: 'heal', of: a.id, owner: { cls: (_r = v.src) === null || _r === void 0 ? void 0 : _r.cls }, ...(sh.healMax ? { max: true } : {}) }).total);
+    }
+    if (((_s = st.hp.cur) !== null && _s !== void 0 ? _s : 1) <= 0 && !st.form && !((_t = st.death) === null || _t === void 0 ? void 0 : _t.dead) && !((_u = st.death) === null || _u === void 0 ? void 0 : _u.stable) && c.sheet().flags.autoStable) {
         steady(c);
     }
 }
@@ -276,6 +283,7 @@ export function restShort(c, cmd) {
         c.dirty();
     }
     endOn(c, 'rest-end');
+    endOn(c, 'rest-short');
     recharge(c, ['short', 'rest-short']);
     openModes(c, ['short']);
     c.emit('rest', { kind: 'short' });
@@ -350,6 +358,7 @@ export function restLong(c, cmd) {
     st.slots = {};
     endOn(c, 'rest-end');
     endOn(c, 'rest-long-end');
+    endOn(c, 'rest-long');
     recharge(c, ['short', 'long', 'dawn', 'dusk', 'turn', 'each-turn', 'round', 'init', 'rest-short', 'rest-long']);
     for (const it of ((_b = c.h.bag) === null || _b === void 0 ? void 0 : _b.items) || []) {
         const ch = chargesOf(c.rules.items.get(it.id));

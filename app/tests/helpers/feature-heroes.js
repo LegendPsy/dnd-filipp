@@ -67,3 +67,9 @@ export const drakeHero = (n = 7) => hero('f-drake', 'Следопыт', [10, 15,
   { hp: { cur: 50, temp: 0 } }, [{ uid: 'r1', id: 'longbow', eq: 'both', rdy: true }, { uid: 'r2', id: 'shortsword', rdy: true }, { uid: 'r3', id: 'arrows', n: 40 }]);
 /** Призвать дрейка: k — вид по уровню (3, 7, 15), t — сущность. */
 export const drakeCall = (k = 7, t = 'fire') => ({ t: 'use', act: 'drake-companion', opts: { pick: { [`drake-essence-${k}`]: `drake${k}-${t}` } } });
+/** Варвар дикой магии 14 уровня уже в Ярости: две строки таблицы на выбор. @returns {any} */
+export const surgeBarbarian = () => hero('f-wild', 'Варвар', [15, 14, 13, 8, 12, 10], lv('barbarian', 14, 'wild-magic-barbarian', 2), { hp: { cur: 90, temp: 0 }, act: [{ id: 'rage', src: 'act', left: '1 min' }], res: { rage: 1 } },
+  [{ uid: 'b1', id: 'greataxe', eq: 'both', rdy: true }]);
+/** Алхимик 6 уровня. @returns {any} */
+export const elixirHero = () => hero('f-elixir', 'Алхимик', [8, 14, 13, 15, 12, 10], lv('artificer', 6, 'alchemist', 2), { hp: { cur: 20, temp: 0 } },
+  [{ uid: 'a1', id: 'alchemists-supplies' }, { uid: 'a2', id: 'dagger', eq: 'main', rdy: true }]);

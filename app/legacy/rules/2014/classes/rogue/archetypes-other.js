@@ -67,8 +67,8 @@ export const scout = {
         { id: 'survivalist', n: 'Выживальщик', en: 'Survivalist', mods: [{ k: 'skill.prof.nature' }, { k: 'skill.prof.survival' }, { k: 'skill.exp.nature' }, { k: 'skill.exp.survival' }] },
         {
             id: 'superior-mobility', n: 'Превосходная мобильность', en: 'Superior Mobility',
-            mods: [{ k: 'speed.walk.add', v: 10 }],
-            note: 'если есть скорость лазания или плавания — им тоже +10',
+            mods: [{ k: 'speed.walk.add', v: 10 }, { k: 'speed.climb.add', v: 10 }, { k: 'speed.swim.add', v: 10 }],
+            note: 'скорости лазания и плавания тоже +10, если они у вас есть',
         },
         {
             id: 'ambush-master', n: 'Мастер засад', en: 'Ambush Master',
@@ -100,7 +100,7 @@ export const swashbuckler = {
         },
         {
             id: 'elegant-maneuver', n: 'Элегантный манёвр', en: 'Elegant Maneuver',
-            acts: [{ id: 'elegant-maneuver', n: 'Элегантный манёвр', cost: 'bonus', check: { skill: ['acrobatics', 'athletics'] }, eff: { id: 'elegant-maneuver', dur: 'special', end: 'turn-end', mods: [{ k: 'adv.skill-acrobatics' }, { k: 'adv.skill-athletics' }] }, note: 'только на следующую такую проверку' }],
+            acts: [{ id: 'elegant-maneuver', n: 'Элегантный манёвр', cost: 'bonus', check: { skill: ['acrobatics', 'athletics'] }, eff: { id: 'elegant-maneuver', dur: 'special', end: 'turn-end', once: true, mods: [{ k: 'adv.skill-acrobatics' }, { k: 'adv.skill-athletics' }] }, note: 'только на следующую такую проверку' }],
         },
         {
             id: 'master-duelist', n: 'Мастер дуэлянт', en: 'Master Duelist',

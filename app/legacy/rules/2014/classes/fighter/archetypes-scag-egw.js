@@ -7,7 +7,7 @@ export const purpleDragonKnight = {
     feats: [
         {
             id: 'rallying-cry', n: 'Сплачивающий крик', en: 'Rallying Cry',
-            acts: [{ id: 'rallying-cry', n: 'Сплачивающий крик', cost: 'free', range: 60, tgt: { n: 3 }, heal: 'clvl', note: 'вместе со «Вторым дыханием»; до трёх союзников, которые видят или слышат тебя' }],
+            acts: [{ id: 'rallying-cry', n: 'Сплачивающий крик', cost: 'free', range: 60, tgt: { n: 3 }, heal: 'clvl', note: 'вместе со «Вторым дыханием»; до трёх союзников, которые видят или слышат вас' }],
         },
         {
             id: 'royal-envoy', n: 'Посланник короны', en: 'Royal Envoy',
@@ -18,7 +18,7 @@ export const purpleDragonKnight = {
             id: 'inspiring-surge', n: 'Вдохновляющий всплеск', en: 'Inspiring Surge',
             acts: [{ id: 'inspiring-surge', n: 'Вдохновляющий всплеск', cost: 'free', range: 60, tgt: { n: 'step(clvl, 10:1, 18:2)' }, note: 'вместе со «Всплеском действий»; союзник реакцией совершает одну атаку оружием' }],
         },
-        { id: 'bulwark', n: 'Оплот', en: 'Bulwark', note: 'вместе с «Упорным» на спасбросок Инт, Мдр или Хар; ты не недееспособен; союзник видит или слышит тебя' },
+        { id: 'bulwark', n: 'Оплот', en: 'Bulwark', note: 'вместе с «Упорным» на спасбросок Инт, Мдр или Хар; вы не недееспособны; союзник видит или слышит вас' },
     ],
 };
 export const echoKnight = {
@@ -35,7 +35,7 @@ export const echoKnight = {
                     note: 'эхо: КД 14 + бонус мастерства, 1 хит, иммунитет к состояниям, спасброски как у вас; новое эхо прогоняет старое',
                 },
                 { id: 'echo-swap', n: 'Поменяться с эхом', cost: 'bonus', if: 'sum:echo', note: 'телепорт на место эха за 15 футов перемещения, на любом расстоянии' },
-                { id: 'echo-opportunity', n: 'Провоцированная атака от эха', cost: 'reaction', when: 'enemy-leaves', if: 'sum:echo', grant: { n: 1, only: 'melee-weapon' }, note: 'существо в 5 футах от эха отходит от него на 5 футов и больше' },
+                { id: 'echo-opportunity', n: 'Провоцированная атака от эха', cost: 'reaction', when: 'enemy-leaves', if: 'sum:echo', grant: { n: 1, only: 'melee' }, note: 'существо в 5 футах от эха отходит от него на 5 футов и больше' },
             ],
         },
         {
@@ -44,7 +44,7 @@ export const echoKnight = {
         },
         {
             id: 'echo-avatar', n: 'Аватар эха', en: 'Echo Avatar',
-            acts: [{ id: 'echo-avatar', n: 'Аватар эха', cost: 'action', if: 'sum:echo & !act:echo-avatar', eff: { id: 'echo-avatar', dur: '10 min', cond: ['blinded', 'deafened'] }, note: 'эхо держится до 1000 футов от тебя; закончить — без действия' }],
+            acts: [{ id: 'echo-avatar', n: 'Аватар эха', cost: 'action', if: 'sum:echo & !act:echo-avatar', eff: { id: 'echo-avatar', dur: '10 min', cond: ['blinded', 'deafened'] }, note: 'эхо держится до 1000 футов от вас; закончить — без действия' }],
         },
         {
             id: 'shadow-martyr', n: 'Эхо-мученик', en: 'Shadow Martyr',

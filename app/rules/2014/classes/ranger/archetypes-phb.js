@@ -44,7 +44,7 @@ export const hunter = {
         {
           // Существо попало по вам — до конца хода +4 к КД против всех его следующих атак.
           id: 'multiattack-defense', n: 'Защита от мультиатаки', en: 'Multiattack Defense',
-          acts: [{ id: 'multiattack-defense', n: 'Защита от мультиатаки', cost: 'auto', when: 'hit', eff: { id: 'multiattack-defense', dur: '1 round', mods: [{ k: 'ac', v: 4 }] }, note: '+4 к КД только против следующих атак того же существа, до конца этого хода' }],
+          acts: [{ id: 'multiattack-defense', n: 'Защита от мультиатаки', cost: 'auto', when: 'hit', eff: { id: 'multiattack-defense', dur: '1 round', mods: [{ k: 'ac', v: 4 }] }, note: '+4 к КД только против следующих атак того же существа в этот ход; против других не считайте, а в конце его хода снимите' }],
         },
         // Преимущество на спасброски от испуга.
         { id: 'steel-will', n: 'Стальная воля', en: 'Steel Will', mods: [{ k: 'adv.save', if: 'vs:frightened' }] },

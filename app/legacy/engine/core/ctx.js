@@ -166,7 +166,7 @@ export class Ctx {
         const info = rollInfo(sh, q);
         const extra = ([]).concat((_b = o.adv) !== null && _b !== void 0 ? _b : []);
         const advAny = (info.why.adv.length > 0 && info.why.noadv.length === 0) || extra.some((x) => x > 0);
-        const disAny = info.why.dis.length > 0 || extra.some((x) => x < 0);
+        const disAny = !info.nodis && (info.why.dis.length > 0 || extra.some((x) => x < 0));
         const adv = advAny && disAny ? 0 : advAny ? 1 : disAny ? -1 : 0;
         const mod = (_c = o.mod) !== null && _c !== void 0 ? _c : info.mod;
         const kind = (_d = o.kind) !== null && _d !== void 0 ? _d : q.kind;
@@ -234,7 +234,7 @@ export class Ctx {
         const keys = new Set();
         if (info) {
             for (const k of info.keys)
-                keys.add(`adv.${k}`).add(`dis.${k}`).add(`noadv.${k}`).add(`roll.min.${k}`).add(`luck.${k}`).add(`fate.${k}`);
+                keys.add(`adv.${k}`).add(`dis.${k}`).add(`noadv.${k}`).add(`nodis.${k}`).add(`roll.min.${k}`).add(`luck.${k}`).add(`fate.${k}`);
             for (const k of info.plus || [])
                 keys.add(k);
         }
@@ -405,7 +405,7 @@ function whyOf(info, o) {
     const out = {};
     if (adv.length)
         out.adv = adv;
-    if (dis.length)
+    if (dis.length && !info.nodis)
         out.dis = dis;
     if (no.length)
         out.no = no;

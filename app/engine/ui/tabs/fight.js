@@ -4074,12 +4074,11 @@ export function actSheet(ctx, a, note, done) {
         actSheet(ctx, a, said, r);
       };
       // выпала строка таблицы с кнопкой (Палочка чудес: «Огненный шар») — сразу её кнопка, заряд уже потрачен
-      const next = done ? tableNext(ctx, done) : null;
-      if (next) {
-        // заряд уже потрачен — значка траты нет
-        const go = useBtn(() => actSheet(ctx, next), { label: `Открыть «${actN(next)}»` });
-        go.dataset.more = '';
-        top.append(el('p', 'drawer-foot', `Выпало: «${actN(next)}». Заряд уже потрачен.`), go);
+      const rolled = done ? tableNext(ctx, done) : [];
+      if (rolled.length) {
+        const line = tableLine(ctx, a, rolled);
+        for (const b of line.slice(1)) b.dataset.more = '';
+        top.append(...line);
         return;
       }
       // СРАБАТЫВАЕТ САМО (Алексей 2026-12-19): кнопки нет, только пометка, когда это случится
@@ -4133,8 +4132,8 @@ function actDone(ctx, flow, a, say, r) {
   const what = (dice.length && !def?.table) || sv ? noteLine(def?.note || a.note) : '';
   if (what) flow.append(el('p', 'drawer-foot act-what', what));
   const next = tableNext(ctx, r);
-  if (next) {
-    flow.append(el('p', 'drawer-foot', `Выпало: «${actN(next)}». Заряд уже потрачен.`), useBtn(() => actSheet(ctx, next), { label: `Открыть «${actN(next)}»` }));
+  if (next.length) {
+    flow.append(...tableLine(ctx, a, next));
     return;
   }
   actAfter(ctx, flow, a, r);
@@ -4182,15 +4181,35 @@ export function tableWords(ctx, r) {
   return row ? ` По таблице: ${row[2]}.` : '';
 }
 
-/** Действие, которое открыла выпавшая строка таблицы (вид из листа). @param {any} ctx @param {any} r */
+/** Действия, которые открыли выпавшие строки таблицы (виды из листа): одна, а бросали дважды — две на выбор. @param {any} ctx @param {any} r @returns {any[]} */
 function tableNext(ctx, r) {
-  const id = tableRow(ctx, r)?.[3];
-  return id ? (ctx.sheet.acts || []).find((/** @type {any} */ a) => a.id === id) || null : null;
+  // сделанное впрок (эликсир) сразу не открываем: его плитка ждёт на «Бое»
+  if (ctx.rules.acts?.get?.(r?.out?.use?.act)?.a?.eff?.rows === 'stock') return [];
+  const one = tableRow(ctx, r)?.[3];
+  const ids = r?.out?.use?.rows || (one ? [one] : []);
+  return ids.map((/** @type {string} */ id) => (ctx.sheet.acts || []).find((/** @type {any} */ a) => a.id === id)).filter(Boolean);
+}
+
+/**
+ * Что выпало по таблице и кнопка этой строки; строк несколько (Контролируемый всплеск) — список на выбор.
+ * @param {any} ctx @param {any} a умение с таблицей @param {any[]} next @returns {HTMLElement[]}
+ */
+function tableLine(ctx, a, next) {
+  if (next.length === 1) {
+    // заряд вещи уже потрачен — значка траты нет
+    const paid = (a.pay || []).some((/** @type {any} */ p) => p.charges !== undefined) ? ' Заряд уже потрачен.' : '';
+    return [el('p', 'drawer-foot', `Выпало: «${actN(next[0])}».${paid}`), useBtn(() => actSheet(ctx, next[0]), { label: `Открыть «${actN(next[0])}»` })];
+  }
+  const said = next.length === 2 ? `Выпало: «${actN(next[0])}» и «${actN(next[1])}». Выберите одно.` : 'На обеих костях одно и то же: выберите любую строку таблицы.';
+  const wrap = el('div', 'ft-types');
+  wrap.append(...next.map((x) => softBtn(actN(x), () => actSheet(ctx, x))));
+  return [el('p', 'drawer-foot', said), wrap];
 }
 
 /** Выпавшая строка таблицы умения или вещи. @param {any} ctx @param {any} r @returns {any[]|null} */
 function tableRow(ctx, r) {
-  const id = r.out?.use?.act;
+  if (r?.out?.use?.rows?.length > 1) return null;
+  const id = r?.out?.use?.act;
   const def = id ? ctx.rules.acts?.get?.(id)?.a : null;
   if (!def?.table) return null;
   const die = (r.out.use.rolls || []).map((/** @type {string} */ x) => logOf(ctx, x)).find((/** @type {any} */ e) => e?.kind === 'die');

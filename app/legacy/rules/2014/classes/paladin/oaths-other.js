@@ -43,11 +43,11 @@ export const crown = {
         },
         {
             id: 'turn-the-tide', n: 'Божественный канал: Переломить ход', en: 'Channel Divinity: Turn the Tide',
-            acts: [{ id: 'turn-the-tide', n: 'Переломить ход', cost: 'bonus', pay: CHANNEL, area: { shape: 'emanation', size: 30 }, tgt: { self: true }, heal: '1d6 + max(1, mod.cha)', note: 'только тем, у кого не больше половины хитов' }],
+            acts: [{ id: 'turn-the-tide', n: 'Переломить ход', cost: 'bonus', pay: CHANNEL, area: { shape: 'emanation', size: 30 }, tgt: { self: true, half: true }, heal: '1d6 + max(1, mod.cha)', note: 'выбранным существам в 30 футах, которые слышат вас; только тем, у кого не больше половины хитов' }],
         },
         {
             id: 'divine-allegiance', n: 'Божественная верность', en: 'Divine Allegiance',
-            acts: [{ id: 'divine-allegiance', n: 'Божественная верность', cost: 'reaction', when: 'ally-damage', range: 5, note: 'урон существа в 5 футах получаете вы, его нельзя уменьшить или предотвратить' }],
+            acts: [{ id: 'divine-allegiance', n: 'Божественная верность', cost: 'reaction', when: 'ally-damage', range: 5, note: 'весь урон существа в 5 футах получаете вы: впишите его в «Меня ранили» без вида урона, уменьшить или предотвратить его нельзя' }],
         },
         { id: 'unyielding-spirit', n: 'Непреклонный дух', en: 'Unyielding Spirit', mods: [{ k: 'adv.save', if: 'vs:paralyzed' }, { k: 'adv.save', if: 'vs:stunned' }] },
         {
@@ -71,7 +71,7 @@ export const conquest = {
         },
         {
             id: 'aura-of-conquest', n: 'Аура покорения', en: 'Aura of Conquest',
-            acts: [{ id: 'aura-of-conquest', n: 'Аура покорения', cost: 'free', when: 'turn-start', if: '!cond:incapacitated', dmg: [{ d: 'clvl / 2', t: 'psy' }], note: 'испуганному вами существу, которое начинает ход в ауре (x.aura, футов, не сквозь укрытие); его скорость там 0' }],
+            acts: [{ id: 'aura-of-conquest', n: 'Аура покорения', cost: 'free', when: 'turn-start', if: '!cond:incapacitated', dmg: [{ d: 'clvl / 2', t: 'psy' }], note: 'испуганному вами существу, которое начинает ход в ауре (10 футов, с 18 уровня 30; не за полным укрытием); его скорость там 0' }],
         },
         {
             id: 'scornful-rebuke', n: 'Презрительный упрёк', en: 'Scornful Rebuke',
@@ -94,15 +94,15 @@ export const redemption = {
         },
         {
             id: 'rebuke-the-violent', n: 'Божественный канал: Упрёк жестоким', en: 'Channel Divinity: Rebuke the Violent',
-            acts: [{ id: 'rebuke-the-violent', n: 'Упрёк жестоким', cost: 'reaction', when: 'ally-damage', pay: CHANNEL, range: 30, tgt: { n: 1 }, save: { ab: 'wis', half: true }, note: 'атакующий в 30 футах сразу после урона атакой по другому существу (не вам); провал — излучение, сколько он нанёс, успех — половина' }],
+            acts: [{ id: 'rebuke-the-violent', n: 'Упрёк жестоким', cost: 'reaction', when: 'ally-damage', pay: CHANNEL, range: 30, tgt: { n: 1 }, save: { ab: 'wis', half: true }, note: 'атакующий в 30 футах сразу после урона атакой по другому существу (не вам); провал — урон излучением, сколько он нанёс той атакой, успех — половина; число скажет мастер' }],
         },
         {
             id: 'aura-of-the-guardian', n: 'Аура стража', en: 'Aura of the Guardian',
-            acts: [{ id: 'aura-of-the-guardian', n: 'Аура стража', cost: 'reaction', when: 'ally-damage', note: 'существо в радиусе ауры (x.aura, футов); переходит только урон, его нельзя уменьшить' }],
+            acts: [{ id: 'aura-of-the-guardian', n: 'Аура стража', cost: 'reaction', when: 'ally-damage', note: 'существо в 10 футах (с 18 уровня в 30); переходит только урон: впишите его в «Меня ранили» без вида урона, уменьшить или предотвратить его нельзя' }],
         },
         {
             id: 'protective-spirit', n: 'Защищающий дух', en: 'Protective Spirit',
-            acts: [{ id: 'protective-spirit', n: 'Защищающий дух', cost: 'free', when: 'turn-end', if: 'hp:half', tgt: { self: 'only' }, heal: '1d6 + clvl / 2', note: 'в бою, хитов меньше половины, вы не недееспособны' }],
+            acts: [{ id: 'protective-spirit', n: 'Защищающий дух', cost: 'free', when: 'turn-end', if: 'hp:under & !cond:incapacitated', tgt: { self: 'only' }, heal: '1d6 + clvl / 2', note: 'в бою, хитов меньше половины, вы не недееспособны' }],
         },
         {
             id: 'emissary-of-redemption', n: 'Посланник искупления', en: 'Emissary of Redemption',
