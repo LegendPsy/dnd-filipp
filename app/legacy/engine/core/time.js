@@ -15,7 +15,7 @@ import { summonsOnTurn, summonsRecharge, summonsRested, summonsTick } from './su
 export function tick(c, s) {
     const st = c.st;
     for (const a of [...(st.act || [])]) {
-        if (a.left === 'next-turn-end' && !c.fight && s > 0) {
+        if ((a.left === 'next-turn-end' || a.left === 'turn-end') && !c.fight && s > 0) {
             endAct(c, a);
             continue;
         }
@@ -144,7 +144,7 @@ export function fightEnd(c) {
     endOn(c, 'turn-end');
     endOn(c, 'turn-start');
     for (const a of [...(c.st.act || [])])
-        if (a.left === 'next-turn-end')
+        if (a.left === 'next-turn-end' || a.left === 'turn-end')
             endAct(c, a);
     foesAfterFight(c);
     summonsOnTurn(c, 'over');
@@ -243,7 +243,7 @@ export function turnEnd(c, cmd = {}) {
     endOn(c, 'turn-end');
     recharge(c, ['each-turn']);
     for (const a of [...(st.act || [])])
-        if (a.left === 'next-turn-end' && round > ((_c = (_b = a.opts) === null || _b === void 0 ? void 0 : _b.r) !== null && _c !== void 0 ? _c : -1))
+        if (a.left === 'turn-end' || (a.left === 'next-turn-end' && round > ((_c = (_b = a.opts) === null || _b === void 0 ? void 0 : _b.r) !== null && _c !== void 0 ? _c : -1)))
             endAct(c, a);
     c.emit('turn', { phase: 'end', round: st.turn.round });
     summonsOnTurn(c, 'end');

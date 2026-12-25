@@ -249,7 +249,7 @@ function oneOf(r, path, v, list, what) {
         r.add(path, `«${v}» — нет такого слова (${what})`);
 }
 function dur(r, path, v) {
-    if (v === 'inst' || v === 'disp' || v === 'special' || v === 'next-turn-end')
+    if (v === 'inst' || v === 'disp' || v === 'special' || v === 'next-turn-end' || v === 'turn-end')
         return;
     if (typeof v !== 'string' || !DUR.test(v))
         r.add(path, `длительность «${v}» не по форме ('1 min', '8 h', 'inst', 'disp')`);
