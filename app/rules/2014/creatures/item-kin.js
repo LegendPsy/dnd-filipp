@@ -567,4 +567,35 @@ export const itemKin = [
       { id: 'hypnos-magen-suggestion', n: 'Внушение', cost: 'action', save: { ab: 'wis', dc: 12 }, note: 'накладывает «Внушение» на того, с кем говорит телепатически; успех — сутки невосприимчив к этому заклинанию магена' },
     ],
   },
+  {
+    id: 'tressym', n: 'Трессим', en: 'Tressym', book: 'skt', size: 'tiny', type: 'monstrosity', align: 'any',
+    ac: 12, hp: '2d4', hpAvg: 5, speed: { walk: 40, climb: 30, fly: 40 },
+    ab: { str: 3, dex: 15, con: 10, int: 11, wis: 12, cha: 12 }, skills: { perception: 5, stealth: 4 }, imm: ['poi'], cimm: ['poisoned'], senses: { darkvision: 60, pp: 15 }, cr: 0, xp: 10,
+    traits: [
+      { id: 'tressym-speech', n: 'Без речи', note: 'понимает Общий, но не говорит' },
+      { id: 'tressym-detect-invisibility', n: 'Видит невидимое', note: 'магическая невидимость в 60 футах от него ничего не прячет' },
+      { id: 'tressym-keen', n: 'Острые чувства', mods: [{ k: 'adv.skill-perception', if: 'sense:smell' }], note: 'преимущество на Мудрость (Восприятие), если проверка полагается на нюх' },
+      { id: 'tressym-poison-sense', n: 'Чутьё на яд', note: 'на вкус, ощупь или запах узнаёт, отравлено ли вещество' },
+      { id: 'tressym-familiar', n: 'Фамильяр', note: '«Поиск фамильяра» зовёт его с разрешения мастера, вместо кошки' },
+    ],
+    actions: [
+      { id: 'tressym-claws', n: 'Когти', cost: 'action', atk: 'melee-weapon', hit: 0, reach: 5, dmg: [{ d: '1', t: 'slash' }] },
+    ],
+  },
+  {
+    id: 'abyssal-chicken', n: 'Цыплёнок Бездны', en: 'Abyssal Chicken', book: 'bgdia', size: 'tiny', type: 'fiend', sub: 'demon', align: 'ce',
+    ac: 13, acNote: 'природный доспех', hp: '3d4 + 3', hpAvg: 10, speed: { walk: 30, fly: 30 },
+    ab: { str: 6, dex: 14, con: 13, int: 4, wis: 9, cha: 5 }, res: ['cold', 'fire', 'elec'], imm: ['poi'], cimm: ['blinded', 'poisoned'], senses: { blindsight: 30, pp: 9 }, cr: 0.25, xp: 50,
+    traits: [
+      { id: 'abyssal-chicken-speech', n: 'Без речи', note: 'понимает Язык Бездны, но не говорит' },
+      { id: 'abyssal-chicken-bad-flier', n: 'Плохой летун', note: 'в конце хода падает, если держится в воздухе только своими крыльями' },
+      { id: 'abyssal-chicken-blind', n: 'Слепота', note: 'дальше 30 футов ничего не видит' },
+      { id: 'abyssal-chicken-fam', n: 'Фамильяр', note: '«Поиск фамильяра» зовёт его с разрешения мастера, вместо ворона' },
+    ],
+    actions: [
+      { id: 'abyssal-chicken-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'abyssal-chicken-bite', n: 1 }, { a: 'abyssal-chicken-claws', n: 1 }] },
+      { id: 'abyssal-chicken-bite', n: 'Укус', cost: 'action', atk: 'melee-weapon', hit: 4, reach: 5, dmg: [{ d: '1d4 + 2', t: 'pierce' }] },
+      { id: 'abyssal-chicken-claws', n: 'Когти', cost: 'action', atk: 'melee-weapon', hit: 4, reach: 5, dmg: [{ d: '1d6 + 2', t: 'slash' }] },
+    ],
+  },
 ];

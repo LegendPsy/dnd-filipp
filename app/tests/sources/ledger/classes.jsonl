@@ -14,7 +14,7 @@
 {"k":"class:druid/wild-shape","b":"phb","p":64,"w":["состояние unconscious только словами","нет кнопки с ценой bonus"],"ok":"03f09dce26","m":"ЕЧУТР"}
 {"k":"class:druid/wild-shape-improvement","b":"phb","p":64,"ok":"4a4bafb56e","m":"ЕЧУТР"}
 {"k":"class:druid/druid-circle","b":"phb","p":64,"ok":"d3a217b123","m":"ЕЧУТР"}
-{"k":"class:druid/wild-companion","b":"tce","p":35,"ok":"86cad9b52e","m":"ЕЧУТР"}
+{"k":"class:druid/wild-companion","b":"tce","p":35,"ok":"daa7f7e32d","m":"ЕЧУТР"}
 {"k":"class:druid/cantrip-versatility","b":"tce","p":35,"ok":"e84e0a9357","m":"ЕЧУТР"}
 {"k":"class:druid/timeless-body","b":"phb","p":64,"ok":"cf41e06fbf","m":"ЕЧУТР","n":"ведёт мастер: старение, еда и сон"}
 {"k":"class:druid/beast-spells","b":"phb","p":64,"ok":"4b6181e401","m":"ЕЧУТР"}

@@ -114,6 +114,7 @@ test('заклинания: драконница-скакун, растение 
   assert.ok(sp('find-greater-steed').summon.creature.includes('dragonnel'));
   assert.deepEqual(sp('awaken').eff.acts[0].summon.creature, ['awakened-shrub', 'awakened-tree']);
   assert.deepEqual(sp('create-magen').eff.acts.map((/** @type {any} */ a) => [a.way, a.summon.creature]), [['demos', 'demos-magen'], ['galvan', 'galvan-magen'], ['hypnos', 'hypnos-magen']]);
+  assert.ok(['almiraj', 'flying-monkey', 'tressym', 'abyssal-chicken'].every((id) => sp('find-familiar').summon.creature.includes(id)));
   const mascots = sp('find-familiar').summon.more.find((/** @type {any} */ m) => m.has === 'strixhaven-mascot').creature;
   assert.deepEqual(mascots.map((/** @type {string} */ id) => cr(id).cr <= 1), [true, true, true, true, true]);
 });

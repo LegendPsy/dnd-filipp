@@ -413,7 +413,9 @@
 {"k":"creature:adult-gold-dragon","b":"mm","p":114,"w":["состояние prone только словами","спасбросок str не в данных"],"ok":"9636661915","m":"ЕЧУТР"}
 {"k":"creature:demos-magen","b":"idrotf","p":300,"ok":"61d4141053","m":"ЕЧУТР"}
 {"k":"creature:galvan-magen","b":"idrotf","p":301,"ok":"941b9c179b","m":"ЕЧУТР"}
-{"k":"creature:hypnos-magen","b":"idrotf","p":301,"s":["60 фт из книги нет"],"ok":"b709d7208f","m":"ЕЧУТР"}
+{"k":"creature:hypnos-magen","b":"idrotf","p":301,"ok":"b709d7208f","m":"ЕЧУТР"}
+{"k":"creature:tressym","b":"skt","p":242,"alt":["bgdia"],"ok":"03867c858a","m":"ЕЧУТР"}
+{"k":"creature:abyssal-chicken","b":"bgdia","p":97,"ok":"6f452212e4","m":"ЕЧУТР"}
 {"k":"creature:djinni","b":"mm","p":144,"ok":"d25f0b5adb","m":"ЕЧУТР"}
 {"k":"creature:efreeti","b":"mm","p":145,"ok":"315c891f2e","m":"ЕЧУТР"}
 {"k":"creature:dao","b":"mm","p":143,"s":["атаки с +6 нет"],"w":["спасбросок dex не в данных"],"ok":"87946b6251","m":"ЕЧУТР"}
@@ -423,7 +425,7 @@
 {"k":"creature:nalfeshnee","b":"mm","p":62,"ok":"6cb1fff5fd","m":"ЕЧУТР"}
 {"k":"creature:marilith","b":"mm","p":61,"ok":"ddd5ffa46d","m":"ЕЧУТР"}
 {"k":"creature:balor","b":"mm","p":55,"ok":"196161c9b0","m":"ЕЧУТР"}
-{"k":"creature:goristro","b":"mm","p":59,"s":["20 фт из книги нет"],"ok":"f9c45e73cf","m":"ЕЧУТР"}
+{"k":"creature:goristro","b":"mm","p":59,"ok":"f9c45e73cf","m":"ЕЧУТР"}
 {"k":"creature:deva","b":"mm","p":16,"ok":"fde8807c1a","m":"ЕЧУТР"}
 {"k":"creature:planetar","b":"mm","p":17,"ok":"dd3168a470","m":"ЕЧУТР"}
 {"k":"creature:solar","b":"mm","p":18,"w":["состояние blinded только словами"],"ok":"e8e907269b","m":"ЕЧУТР"}
