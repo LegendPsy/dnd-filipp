@@ -183,7 +183,11 @@ export const companions = [
 
 /** Облики Поиска фамильяра (PHB): звери. */
 export const FAMILIAR_FORMS = ['bat', 'cat', 'crab', 'frog', 'hawk', 'lizard', 'octopus', 'owl', 'poisonous-snake', 'quipper', 'rat', 'raven', 'sea-horse', 'spider', 'weasel'];
+/** Кого книги разрешают звать фамильяром с согласия мастера (об этом говорит сама особенность существа). */
+export const RARE_FAMILIARS = ['almiraj', 'flying-monkey', 'tressym', 'abyssal-chicken'];
 /** Облики, которые добавляет Договор цепи колдуна. */
 export const CHAIN_FORMS = ['imp', 'pseudodragon', 'quasit', 'sprite'];
+/** Черта «Талисман Стриксхейвена»: дух-статуя, элементаль искусства, фрактал, чернильник и вредитель (fey-more.js и соседние файлы). */
+export const MASCOT_FORMS = ['spirit-statue-mascot', 'art-elemental-mascot', 'fractal-mascot', 'inkling-mascot', 'pest-mascot'];
 /** Поиск скакуна (PHB). */
 export const STEED_FORMS = ['warhorse', 'pony', 'camel', 'elk', 'mastiff'];

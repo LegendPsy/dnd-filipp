@@ -185,7 +185,7 @@ export function standInBundle() {
     // метамагия тратит и запас «Адепта метамагии»: без самой черты этот запас некому назвать
     feats: [...paper.feats, ...real.feats.filter((/** @type {any} */ x) => x.id === 'metamagic-adept' && !paper.feats.some((/** @type {any} */ p) => p.id === x.id))],
     // бумажные вещи главнее; из настоящих — только тех, которых на бумаге нет: оружие (владение Песни клинка) и снаряжение волшебника
-    items: [...paper.items, ...real.items.filter((/** @type {any} */ x) => (gives.has(x.id) || x.cat === 'weapon' || x.cat === 'ammo' || x.cat === 'tool' || ['scholars-pack', 'spellbook', 'priests-pack', 'scale-mail', 'studded-leather-armor', 'quiver', 'dungeoneers-pack', 'leather-armor', 'thieves-tools', 'burglars-pack', 'explorers-pack', 'disguise-kit', 'poisoners-kit', 'forgery-kit', 'diplomats-pack', 'entertainers-pack'].includes(x.id)) && !paper.items.some((/** @type {any} */ p) => p.id === x.id))
+    items: [...paper.items, ...real.items.filter((/** @type {any} */ x) => (gives.has(x.id) || x.cat === 'weapon' || x.cat === 'ammo' || x.cat === 'tool' || ['scholars-pack', 'spellbook', 'priests-pack', 'scale-mail', 'studded-leather-armor', 'spiked-armor', 'quiver', 'dungeoneers-pack', 'leather-armor', 'thieves-tools', 'burglars-pack', 'explorers-pack', 'disguise-kit', 'poisoners-kit', 'forgery-kit', 'diplomats-pack', 'entertainers-pack'].includes(x.id)) && !paper.items.some((/** @type {any} */ p) => p.id === x.id))
       .map((/** @type {any} */ x) => {
         const { contains, ...rest } = x;
         // расы и предыстории здесь бумажные: ограничения настройки по ним сверять не с чем

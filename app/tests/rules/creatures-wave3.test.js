@@ -35,7 +35,7 @@ test('записи волны 3 проходят проверку формата
   const ids = real.creatures.map((/** @type {any} */ x) => x.id);
   assert.equal(new Set(ids).size, ids.length);
   const demons = real.creatures.filter((/** @type {any} */ x) => x.sub === 'demon').map((/** @type {any} */ x) => x.id).sort();
-  assert.deepEqual(demons, ['armanite', 'babau', 'barlgura', 'bulezau', 'chasme', 'dretch', 'glabrezu', 'hezrou', 'manes', 'maurezhi', 'quasit', 'rutterkin', 'shadow-demon', 'vrock', 'yochlol']);
+  assert.deepEqual(demons, ['abyssal-chicken', 'armanite', 'babau', 'balor', 'barlgura', 'bulezau', 'cackler', 'chasme', 'dretch', 'glabrezu', 'goristro', 'hezrou', 'manes', 'marilith', 'maurezhi', 'nalfeshnee', 'quasit', 'rutterkin', 'shadow-demon', 'vrock', 'yochlol']);
 });
 
 test('демоны по книге: дретч, врок, хезру, глабрезу, йохлол', () => {

@@ -146,7 +146,7 @@ const DAMAGE = (/** @type {any} */ list) => [].concat(list || []).flatMap((/** @
 /** @type {Record<string, string>} */
 const RAR = { none: 'unknown', common: 'common', uncommon: 'uncommon', rare: 'rare', 'very rare': 'very-rare', legendary: 'legendary', artifact: 'artifact', varies: 'varies', unknown: 'unknown', 'unknown (magic)': 'unknown' };
 /** @type {Record<string, string>} */
-const PROP = { V: 'versatile', L: 'light', F: 'finesse', T: 'thrown', '2H': 'two-handed', A: 'ammunition', AF: 'ammunition', LD: 'loading', H: 'heavy', R: 'reach', S: 'special' };
+const PROP = { V: 'versatile', L: 'light', F: 'finesse', T: 'thrown', '2H': 'two-handed', A: 'ammunition', AF: 'ammunition+firearm', BF: 'burst', RLD: 'reload', LD: 'loading', H: 'heavy', R: 'reach', S: 'special' };
 
 const FIELDS = {
   /** @param {AppRow} r @param {BookRow} b @param {any} f @param {any} x */
@@ -214,7 +214,7 @@ const FIELDS = {
       eq('урон оружия', a.weapon.d, o.dmg1.replace(/^(\d+)$/, '$1'));
       eq('вид урона', a.weapon.t, DMG1[o.dmgType]);
       if (o.dmg2) eq('урон двумя руками', a.weapon.vers, o.dmg2);
-      const pr = uniq((o.property || []).map((/** @type {any} */ p) => PROP[String(p.uid || p).split('|')[0]]).filter(Boolean));
+      const pr = uniq((o.property || []).map((/** @type {any} */ p) => PROP[String(p.uid || p).split('|')[0]]).filter(Boolean).flatMap((/** @type {string} */ p) => p.split('+')));
       eq('свойства', a.weapon.props, pr);
       if (o.range && a.weapon.rng) eq('дистанция', [].concat(a.weapon.rng).join('/'), o.range);
     }

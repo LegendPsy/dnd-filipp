@@ -141,12 +141,15 @@ export function looseRule(c, via) {
   return c.rules.spells.get(via)?.summon?.loose ?? c.rules.acts.get(via)?.a?.summon?.loose;
 }
 
+/** Рой: много существ, а не одно, поэтому ни в «любого зверя», ни в облик не годится; зовёт его только та вещь, что сама его называет. @param {any} x */
+export const isSwarm = (x) => x.sub === 'swarm';
+
 /** Существа на выбор: вид, подвид, размер и ПО не выше cap. @param {Ctx} c @param {any} sum @param {number} cap */
 function fromList(c, sum, cap) {
   const big = sum.from.size !== undefined ? SIZE_ORDER.indexOf(sum.from.size) : SIZE_ORDER.length;
   const types = /** @type {string[]} */ ([]).concat(sum.from.type);
   return offered(c.rules.creatures)
-    .filter((/** @type {any} */ x) => types.includes(x.type) &&(sum.from.sub === undefined || x.sub === sum.from.sub) && x.cr !== null && x.cr <= cap && SIZE_ORDER.indexOf(x.size) <= big)
+    .filter((/** @type {any} */ x) => types.includes(x.type) && (sum.from.sub === undefined ? !isSwarm(x) : x.sub === sum.from.sub) && x.cr !== null && x.cr <= cap && SIZE_ORDER.indexOf(x.size) <= big)
     .map((/** @type {any} */ x) => x.id);
 }
 
@@ -161,6 +164,7 @@ function crWord(cr) {
  * Что призывается (до оплаты: если игрок не выбрал существо или выбор существа — отказ need, ничего не тратится).
  * creature — одно существо или список на выбор; from + table — выбор по виду и показателю опасности
  * (Призыв животных: одно ПО 2, два ПО 1, четыре ПО 1/2, восемь ПО 1/4; ×mul от ячейки).
+ * n: 'roll' — сколько придёт, решает бросок roll самого умения; 'n' — сколько потрачено (по рою крыс за заряд свирели).
  * by — строки «какое существо и сколько» ({creature, n, min}): Восставший труп (скелет или зомби, 1 + 2 за круг выше 3),
  * Оживление вещей (крошечных и маленьких 10, средних 5 …), Сотворение нежити (вурдалаки и мумии — с круга min).
  * renew — продлить власть над прежними вместо новых (Восставший труп: до 4 + 2 за круг выше 3): спросит, если есть над кем.
@@ -206,7 +210,8 @@ export function summonPlan(c, sum, opts, owner, more, via) {
     c.no('bad-creature', `«${x.n}» этим заклинанием не призвать. Выберите из списка`, { need: { field: 'creature', n: 'Существо', from } });
   }
   const x = rules.creatures.get(id);
-  let n = sum.n !== undefined ? c.num(sum.n, owner, more) : 1;
+  // 'roll' и 'n' — сколько, станет ясно после броска или оплаты, число подставит use
+  let n = sum.n !== undefined && sum.n !== 'roll' && sum.n !== 'n' ? c.num(sum.n, owner, more) : 1;
   if (rows) {
     const row = rows.find((/** @type {any} */ r) => /** @type {string[]} */ ([]).concat(r.creature).includes(id));
     n = Math.floor(c.num(row.n, owner, more));
@@ -979,7 +984,7 @@ export function summonRide(c, cmd) {
   const s = find(c, cmd.uid);
   const x = c.rules.creatures.get(s.id);
   // скакун или существо, которое возит хозяина (mount: дрейк с 7 уровня)
-  if (s.kind !== 'steed' && !x.mount) c.no('not-steed', `На «${x.n}» верхом не ездят: это не скакун`);
+  if (s.kind !== 'steed' && s.kind !== 'mount' && !x.mount) c.no('not-steed', `На «${x.n}» верхом не ездят: это не скакун`);
   if (cmd.off) {
     if (!s.ride) c.no('already', 'Вы и так не верхом');
     delete s.ride;

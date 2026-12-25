@@ -61,7 +61,7 @@ export const aag = [
         id: 'astral-spark', n: 'Астральная искра', en: 'Astral Spark',
         acts: [{ id: 'astral-spark', cost: 'free', when: 'my-hit', if: 'atk:weapon & !atk:unarmed & !atk:improvised', use: PB_DAY, turnOnce: 'astral-spark', dmg: [{ d: 'pb', t: 'force' }], note: 'попали простым или воинским оружием: ещё столько урона силовым полем, каков бонус мастерства; не больше раза за ход' }],
       },
-      { id: 'firearms-mastery', n: 'Огнестрельная сноровка', en: 'Firearms Mastery', note: 'владение всем огнестрельным оружием; свойство «перезарядка» у него не мешает, дальняя дистанция не даёт помехи' },
+      { id: 'firearms-mastery', n: 'Огнестрельная сноровка', en: 'Firearms Mastery', mods: [{ k: 'prof.weapon.firearm' }, { k: 'loading.none', if: 'weapon:firearm' }], note: 'владение всем огнестрельным оружием; свойство «перезарядка» у него не мешает, дальняя дистанция не даёт помехи' },
       { id: 'hippo-build', n: 'Бегемотья стать', en: 'Hippo Build', mods: [{ k: 'adv.check-str' }, { k: 'adv.save-str' }, { k: 'carry.mul', v: 2 }] },
     ],
   }),

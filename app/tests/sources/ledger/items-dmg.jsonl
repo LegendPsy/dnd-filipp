@@ -84,7 +84,7 @@
 {"k":"item:dust-of-sneezing-and-choking","b":"dmg","p":166,"w":["состояние incapacitated только словами"],"ok":"55b67405d3","m":"ЕЧУТР"}
 {"k":"item:dwarven-plate","b":"dmg","p":167,"ok":"86cef684b1","m":"ЕЧУТР"}
 {"k":"item:dwarven-thrower","b":"dmg","p":167,"w":["кости 2d8 только словами"],"ok":"cbde8b4eb2","m":"ЕЧУТР"}
-{"k":"item:efreeti-bottle","b":"dmg","p":167,"ok":"cb9306e31c","m":"ЕЧУТР","n":"ведёт мастер: кто выйдет из вещи: этого существа в приложении ещё нет"}
+{"k":"item:efreeti-bottle","b":"dmg","p":167,"ok":"7f7d967cb2","m":"ЕЧУТР","n":"ведёт мастер: кто выйдет из вещи: этого существа в приложении ещё нет"}
 {"k":"item:efreeti-chain","b":"dmg","p":167,"ok":"220fd00028","m":"ЕЧУТР"}
 {"k":"item:elemental-gem-blue-sapphire","b":"dmg","p":167,"ok":"2b2769b41f","m":"ЕЧУТР"}
 {"k":"item:elemental-gem-emerald","b":"dmg","p":167,"ok":"49f83d7a72","m":"ЕЧУТР"}
@@ -98,11 +98,11 @@
 {"k":"item:eyes-of-minute-seeing","b":"dmg","p":168,"ok":"90769b3e0a","m":"ЕЧУТР"}
 {"k":"item:eyes-of-the-eagle","b":"dmg","p":168,"w":["2 фт только словами"],"ok":"e33040c285","m":"ЕЧУТР"}
 {"k":"item:figurine-of-wondrous-power-bronze-griffon","b":"dmg","p":169,"ok":"4bd8daa17a","m":"ЕЧУТР"}
-{"k":"item:figurine-of-wondrous-power-ebony-fly","b":"dmg","p":169,"ok":"6b9908e081","m":"ЕЧУТР"}
+{"k":"item:figurine-of-wondrous-power-ebony-fly","b":"dmg","p":169,"ok":"41357c1794","m":"ЕЧУТР"}
 {"k":"item:figurine-of-wondrous-power-golden-lions","b":"dmg","p":169,"ok":"5d0744debe","m":"ЕЧУТР"}
 {"k":"item:figurine-of-wondrous-power-ivory-goats","b":"dmg","p":169,"s":["кости 1d10 есть в описании, в книге нет"],"w":["60 фт только словами","состояние frightened только словами"],"ok":"fd9f14e646","m":"ЕЧУТР"}
 {"k":"item:figurine-of-wondrous-power-marble-elephant","b":"dmg","p":170,"ok":"a92f547a4e","m":"ЕЧУТР"}
-{"k":"item:figurine-of-wondrous-power-obsidian-steed","b":"dmg","p":170,"ok":"de56c131db","m":"ЕЧУТР"}
+{"k":"item:figurine-of-wondrous-power-obsidian-steed","b":"dmg","p":170,"ok":"bae049ca98","m":"ЕЧУТР"}
 {"k":"item:figurine-of-wondrous-power-onyx-dog","b":"dmg","p":170,"w":["состояние invisible только словами"],"ok":"97f42504f6","m":"ЕЧУТР"}
 {"k":"item:figurine-of-wondrous-power-serpentine-owl","b":"dmg","p":170,"ok":"543a02e7f4","m":"ЕЧУТР"}
 {"k":"item:figurine-of-wondrous-power-silver-raven","b":"dmg","p":170,"ok":"71e0618d8a","m":"ЕЧУТР"}
@@ -127,10 +127,10 @@
 {"k":"item:helm-of-teleportation","b":"dmg","p":174,"ok":"37f05b4baf","m":"ЕЧУТР"}
 {"k":"item:hewards-handy-haversack","b":"dmg","p":174,"s":["в книге action, у нас без кнопки"],"w":["10 фт только словами"],"ok":"34ad78877e","m":"ЕЧУТР","n":"ведёт мастер: как и сколько достают из сумки, что она забирает"}
 {"k":"item:horn-of-blasting","b":"dmg","p":174,"w":["состояние deafened только словами"],"ok":"1f94225103","m":"ЕЧУТР"}
-{"k":"item:horn-of-valhalla-brass","b":"dmg","p":175,"w":["60 фт только словами"],"ok":"65b1e3a0ef","m":"ЕЧУТР"}
-{"k":"item:horn-of-valhalla-bronze","b":"dmg","p":175,"w":["60 фт только словами"],"ok":"125ba79079","m":"ЕЧУТР"}
-{"k":"item:horn-of-valhalla-iron","b":"dmg","p":175,"w":["60 фт только словами"],"ok":"ced8ead924","m":"ЕЧУТР"}
-{"k":"item:horn-of-valhalla-silver","b":"dmg","p":175,"w":["60 фт только словами"],"ok":"2cc9c40583","m":"ЕЧУТР"}
+{"k":"item:horn-of-valhalla-brass","b":"dmg","p":175,"ok":"329fbea590","m":"ЕЧУТР"}
+{"k":"item:horn-of-valhalla-bronze","b":"dmg","p":175,"ok":"bd7a19fb09","m":"ЕЧУТР"}
+{"k":"item:horn-of-valhalla-iron","b":"dmg","p":175,"ok":"47245fd6cb","m":"ЕЧУТР"}
+{"k":"item:horn-of-valhalla-silver","b":"dmg","p":175,"ok":"4b644bb92d","m":"ЕЧУТР"}
 {"k":"item:horseshoes-of-a-zephyr","b":"dmg","p":175,"w":["состояние exhaustion только словами"],"ok":"56c99481e5","m":"ЕЧУТР","n":"ведёт мастер: ход и скорость скакуна"}
 {"k":"item:horseshoes-of-speed","b":"dmg","p":175,"w":["30 фт только словами"],"ok":"d712bdb16f","m":"ЕЧУТР","n":"ведёт мастер: ход и скорость скакуна"}
 {"k":"item:immovable-rod","b":"dmg","p":175,"ok":"714d4c455b","m":"ЕЧУТР"}
@@ -156,7 +156,7 @@
 {"k":"item:ioun-stone-strength","b":"dmg","p":176,"s":["в книге action, у нас без кнопки"],"w":["кости 1d3 только словами","3 фт только словами","Сл 24 только словами"],"ok":"3940751c18","m":"ЕЧУТР","n":"ведёт мастер: камень на орбите: снять его проверкой или ударом (КД 24)"}
 {"k":"item:ioun-stone-sustenance","b":"dmg","p":176,"s":["в книге action, у нас без кнопки"],"w":["кости 1d3 только словами","3 фт только словами","Сл 24 только словами"],"ok":"17e02d2f83","m":"ЕЧУТР","n":"ведёт мастер: еда и питьё"}
 {"k":"item:iron-bands-of-bilarro","b":"dmg","p":177,"w":["состояние restrained только словами","нет кнопки с ценой bonus"],"ok":"c84b29912f","m":"ЕЧУТР"}
-{"k":"item:iron-flask","b":"dmg","p":178,"ok":"f5d147be90","m":"ЕЧУТР"}
+{"k":"item:iron-flask","b":"dmg","p":178,"ok":"21f6dea269","m":"ЕЧУТР"}
 {"k":"item:javelin-of-lightning","b":"dmg","p":178,"ok":"1f4b8e2ca2","m":"ЕЧУТР"}
 {"k":"item:keoghtoms-ointment","b":"dmg","p":179,"w":["кости 1d4 только словами"],"ok":"f3b61cb63b","m":"ЕЧУТР"}
 {"k":"item:lantern-of-revealing","b":"dmg","p":179,"w":["состояние invisible только словами"],"ok":"931b3df9c8","m":"ЕЧУТР"}
@@ -165,15 +165,15 @@
 {"k":"item:mace-of-terror","b":"dmg","p":180,"w":["состояние frightened только словами"],"ok":"2196b54b2e","m":"ЕЧУТР"}
 {"k":"item:mantle-of-spell-resistance","b":"dmg","p":180,"ok":"acac8fbb55","m":"ЕЧУТР"}
 {"k":"item:manual-of-bodily-health","b":"dmg","p":180,"ok":"1f342a061e","m":"ЕЧУТР"}
-{"k":"item:manual-of-clay-golems","b":"dmg","p":180,"ok":"af68e4d640","m":"ЕЧУТР","n":"ведёт мастер: создание голема: месяцы и золото"}
-{"k":"item:manual-of-flesh-golems","b":"dmg","p":180,"ok":"d9fad535b8","m":"ЕЧУТР","n":"ведёт мастер: создание голема: месяцы и золото"}
+{"k":"item:manual-of-clay-golems","b":"dmg","p":180,"ok":"09f170c409","m":"ЕЧУТР","n":"ведёт мастер: создание голема: месяцы и золото"}
+{"k":"item:manual-of-flesh-golems","b":"dmg","p":180,"ok":"bf066872cd","m":"ЕЧУТР","n":"ведёт мастер: создание голема: месяцы и золото"}
 {"k":"item:manual-of-gainful-exercise","b":"dmg","p":180,"ok":"d844109df8","m":"ЕЧУТР"}
-{"k":"item:manual-of-iron-golems","b":"dmg","p":180,"ok":"eaea9a7c75","m":"ЕЧУТР","n":"ведёт мастер: создание голема: месяцы и золото"}
+{"k":"item:manual-of-iron-golems","b":"dmg","p":180,"ok":"5db3f0556a","m":"ЕЧУТР","n":"ведёт мастер: создание голема: месяцы и золото"}
 {"k":"item:manual-of-quickness-of-action","b":"dmg","p":181,"ok":"b0d57ba5c7","m":"ЕЧУТР"}
-{"k":"item:manual-of-stone-golems","b":"dmg","p":180,"ok":"4eb54e7d99","m":"ЕЧУТР","n":"ведёт мастер: создание голема: месяцы и золото"}
+{"k":"item:manual-of-stone-golems","b":"dmg","p":180,"ok":"fcfa15850a","m":"ЕЧУТР","n":"ведёт мастер: создание голема: месяцы и золото"}
 {"k":"item:medallion-of-thoughts","b":"dmg","p":181,"ok":"1c4c6a8883","m":"ЕЧУТР"}
 {"k":"item:mirror-of-life-trapping","b":"dmg","p":181,"w":["4 фт только словами","10 фт только словами"],"ok":"87d2ec3569","m":"ЕЧУТР"}
-{"k":"item:moonblade","b":"dmg","p":217,"w":["60 фт только словами","состояние blinded только словами"],"ok":"324a5f3423","m":"ЕЧУТР","n":"ведёт мастер: какие руны на клинке и чья это вещь"}
+{"k":"item:moonblade","b":"dmg","p":217,"w":["60 фт только словами","состояние blinded только словами"],"ok":"62fa077065","m":"ЕЧУТР","n":"ведёт мастер: какие руны на клинке и чья это вещь"}
 {"k":"item:necklace-of-adaptation","b":"dmg","p":182,"ok":"5e1617d519","m":"ЕЧУТР"}
 {"k":"item:necklace-of-fireballs","b":"dmg","p":182,"s":["кости 8d6 есть в описании, в книге нет"],"w":["кости 1d6 только словами","заряды у нас есть, в книге поле пусто"],"ok":"cd9e25fdb8","m":"ЕЧУТР","n":"ведёт мастер: сколько бусин и камней нашлось"}
 {"k":"item:necklace-of-prayer-beads","b":"dmg","p":182,"w":["кости 1d4 только словами"],"ok":"c1beafe0e0","m":"ЕЧУТР"}
@@ -189,7 +189,7 @@
 {"k":"item:periapt-of-wound-closure","b":"dmg","p":184,"ok":"cf236188bc","m":"ЕЧУТР"}
 {"k":"item:philter-of-love","b":"dmg","p":184,"ok":"7fdb00248b","m":"ЕЧУТР"}
 {"k":"item:pipes-of-haunting","b":"dmg","p":185,"w":["состояние frightened только словами"],"ok":"9ac3276b22","m":"ЕЧУТР"}
-{"k":"item:pipes-of-the-sewers","b":"dmg","p":185,"w":["нет кнопки с ценой action"],"ok":"468a55f00b","m":"ЕЧУТР"}
+{"k":"item:pipes-of-the-sewers","b":"dmg","p":185,"w":["нет кнопки с ценой action"],"ok":"3d342df9c6","m":"ЕЧУТР"}
 {"k":"item:plate-armor-of-etherealness","b":"dmg","p":185,"ok":"e5caa82053","m":"ЕЧУТР"}
 {"k":"item:portable-hole","b":"dmg","p":185,"w":["5 фт только словами"],"ok":"b41d7ba2de","m":"ЕЧУТР"}
 {"k":"item:potion-of-acid-resistance","b":"dmg","p":188,"ok":"b3427da6d9","m":"ЕЧУТР"}
@@ -229,7 +229,7 @@
 {"k":"item:potion-of-vitality","b":"dmg","p":188,"ok":"eec82e8429","m":"ЕЧУТР"}
 {"k":"item:potion-of-water-breathing","b":"dmg","p":188,"ok":"d21863e55a","m":"ЕЧУТР"}
 {"k":"item:quaals-feather-token-anchor","b":"dmg","p":188,"ok":"17ba455bd0","m":"ЕЧУТР","n":"ведёт мастер: якорь, лодка, веер и дерево: вещь мира, не броски"}
-{"k":"item:quaals-feather-token-bird","b":"dmg","p":188,"w":["5 фт только словами"],"ok":"3085267e0e","m":"ЕЧУТР"}
+{"k":"item:quaals-feather-token-bird","b":"dmg","p":188,"w":["5 фт только словами"],"ok":"e37986084f","m":"ЕЧУТР"}
 {"k":"item:quaals-feather-token-fan","b":"dmg","p":188,"w":["10 фт только словами"],"ok":"d68254370c","m":"ЕЧУТР","n":"ведёт мастер: якорь, лодка, веер и дерево: вещь мира, не броски"}
 {"k":"item:quaals-feather-token-swan-boat","b":"dmg","p":188,"w":["60 фт только словами"],"ok":"f4be570b1c","m":"ЕЧУТР","n":"ведёт мастер: якорь, лодка, веер и дерево: вещь мира, не броски"}
 {"k":"item:quaals-feather-token-tree","b":"dmg","p":188,"w":["5 фт только словами","20 фт только словами"],"ok":"7b35cb3766","m":"ЕЧУТР","n":"ведёт мастер: якорь, лодка, веер и дерево: вещь мира, не броски"}
@@ -240,7 +240,7 @@
 {"k":"item:ring-of-air-elemental-command","b":"dmg","p":190,"w":["60 фт только словами"],"ok":"69dfcd390b","m":"ЕЧУТР"}
 {"k":"item:ring-of-animal-influence","b":"dmg","p":189,"ok":"1f893f39a4","m":"ЕЧУТР"}
 {"k":"item:ring-of-cold-resistance","b":"dmg","p":192,"ok":"8126bfbd9d","m":"ЕЧУТР"}
-{"k":"item:ring-of-djinni-summoning","b":"dmg","p":190,"ok":"887b4ec13f","m":"ЕЧУТР","n":"ведёт мастер: кто выйдет из вещи: этого существа в приложении ещё нет"}
+{"k":"item:ring-of-djinni-summoning","b":"dmg","p":190,"ok":"d6981df8fc","m":"ЕЧУТР","n":"ведёт мастер: кто выйдет из вещи: этого существа в приложении ещё нет"}
 {"k":"item:ring-of-earth-elemental-command","b":"dmg","p":190,"ok":"d7a3a3e76a","m":"ЕЧУТР"}
 {"k":"item:ring-of-evasion","b":"dmg","p":191,"w":["спасбросок dex не в данных"],"ok":"39a9b0438a","m":"ЕЧУТР"}
 {"k":"item:ring-of-feather-falling","b":"dmg","p":191,"ok":"c969911235","m":"ЕЧУТР"}

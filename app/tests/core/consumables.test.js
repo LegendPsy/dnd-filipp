@@ -53,9 +53,12 @@ test('Данные: у каждого расходника есть кнопка
   for (const id of Object.keys(USE)) assert.ok(rules.items.get(id), `в use.js вещь «${id}», которой нет в правилах`);
   const need = real.items.filter((/** @type {any} */ x) => ['potion', 'scroll', 'ammo'].includes(x.cat));
   assert.ok(need.length > 90, `расходников ${need.length}`);
+  // патроны для магазина тратит «Перезарядить» самого оружия, своей кнопки у них нет
+  const mags = new Set(real.items.flatMap((/** @type {any} */ x) => (x.acts || []).map((/** @type {any} */ a) => a.reload?.from).filter(Boolean)));
+  assert.deepEqual([...mags].sort(), ['energy-cell', 'modern-bullet']);
   for (const x of need) {
     assert.equal(x.when, 'carried', `${x.id}: работает, пока лежит в сумке`);
-    assert.ok(x.acts?.length, `${x.id}: нет кнопки`);
+    if (!mags.has(x.id)) assert.ok(x.acts?.length, `${x.id}: нет кнопки`);
   }
   const ids = new Set();
   for (const x of real.items) for (const a of x.acts || []) {

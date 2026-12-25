@@ -70,7 +70,7 @@
 {"k":"option:arcane-shot/seeking-arrow","b":"xge","p":29,"ok":"0554a51687","m":"ЕЧУТР"}
 {"k":"option:arcane-shot/shadow-arrow","b":"xge","p":29,"ok":"b96d6d7ddc","m":"ЕЧУТР"}
 {"k":"option:rune/cloud-rune","b":"tce","p":44,"ok":"7e90649e82","m":"ЕЧУТР"}
-{"k":"option:rune/fire-rune","b":"tce","p":44,"ok":"9c8fcb5a78","m":"ЕЧУТР"}
+{"k":"option:rune/fire-rune","b":"tce","p":44,"ok":"61110c1f38","m":"ЕЧУТР"}
 {"k":"option:rune/frost-rune","b":"tce","p":44,"ok":"1b80885b28","m":"ЕЧУТР"}
 {"k":"option:rune/stone-rune","b":"tce","p":44,"w":["состояние incapacitated только словами"],"ok":"8972a03fb8","m":"ЕЧУТР"}
 {"k":"option:rune/hill-rune","b":"tce","p":44,"w":["состояние poisoned только словами"],"ok":"09cad34cfa","m":"ЕЧУТР"}
@@ -164,8 +164,8 @@
 {"k":"option:artificer-infusion/resistant-armor","b":"tce","p":20,"ok":"ca5522686f","m":"ЕЧУТР"}
 {"k":"option:artificer-infusion/returning-weapon","b":"tce","p":20,"ok":"d9dc63527d","m":"ЕЧУТР"}
 {"k":"option:artificer-infusion/spell-refueling-ring","b":"tce","p":20,"ok":"679075945c","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-common","b":"tce","pair":0,"ok":"eb8524d696","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-common-2","b":"tce","pair":0,"ok":"fdc018f225","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-common","b":"tce","p":20,"pair":0,"ok":"eb8524d696","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-common-2","b":"tce","p":20,"pair":0,"ok":"fdc018f225","m":"ЕЧУТР"}
 {"k":"option:artificer-infusion/replicate-alchemy-jug","b":"tce","p":20,"alt":["cm"],"s":["в книге есть предел применений, у нас его нет"],"w":["нет кнопки с ценой action"],"ok":"7e807a4463","m":"ЕЧУТР"}
 {"k":"option:artificer-infusion/replicate-bag-of-holding","b":"tce","p":20,"ok":"132ad97fe5","m":"ЕЧУТР"}
 {"k":"option:artificer-infusion/replicate-cap-of-water-breathing","b":"tce","p":20,"w":["нет кнопки с ценой action"],"ok":"906fb0dde6","m":"ЕЧУТР"}

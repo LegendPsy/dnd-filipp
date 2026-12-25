@@ -106,6 +106,10 @@ test('автогном: КД 13 + Ловкость, к4 к своему пром
 test('гифф: искра раз за ход; хадози и голиаф вычитают бросок из урона', () => {
   assert.ok(onHit(of('giff'), 'longsword').includes('astral-spark'));
   assert.equal(D(of('giff')).carry, 14 * 15 * 2);
+  // Огнестрельная сноровка: владеет и волшебник, перезарядка не мешает; у другой расы нет
+  const gun = (/** @type {string} */ race) => D(of(race, 5, { cls: 'wizard', items: [['musket', 'main']] })).attacks.find((/** @type {any} */ a) => a.with === 'musket');
+  assert.ok(gun('giff')?.prof, 'гифф владеет мушкетом');
+  assert.ok(!gun('goblin-2022')?.prof);
   for (const [race, id, die, less] of /** @type {Array<[string, string, number, number]>} */ ([['hadozee', 'hadozee-dodge', 4, 7], ['goliath-2022', 'stones-endurance-2022', 9, 11]])) {
     const h = of(race);
     const r = run(h, [{ t: 'hp.damage', n: 20, type: 'fire', dodge: true, by: id }], [die]);

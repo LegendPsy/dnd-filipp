@@ -39,8 +39,22 @@ export function scanTouch(/** @type {typeof SCAN} */ o) {
   // нажимаемое: палец попадает в кнопку, если в 44-точечной зоне вокруг её середины нажатие достаётся ей самой
   // (зону можно расширить невидимой подкладкой ::after, но не за счёт соседней кнопки)
   const TAP = 'button, a[href], [role=button], [role=tab], input:not([type=hidden]):not([type=range]), select, textarea, summary, [tabindex="0"]';
+  /** Ближайшая прокрутка по высоте, в которой лежит кнопка. */
+  const scroller = (/** @type {Element} */ e) => {
+    for (let p = e.parentElement; p && p !== root; p = p.parentElement) {
+      if (p.scrollHeight > p.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(p).overflowY)) return p;
+    }
+    return null;
+  };
   const hit = (/** @type {Element} */ e, /** @type {number} */ x, /** @type {number} */ y) => {
     if (x < 0 || y < 0 || x > innerWidth - 1 || y > innerHeight - 1) return true; // за краем экрана не проверить
+    // край прокрутки срезает кнопку, пока её не долистали: та же граница, что край экрана (только с той стороны, куда ещё есть куда листать)
+    const box = scroller(e);
+    if (box) {
+      const b = box.getBoundingClientRect();
+      if (y >= b.bottom - 1 && box.scrollTop + box.clientHeight < box.scrollHeight - 1) return true;
+      if (y <= b.top && box.scrollTop > 0) return true;
+    }
     const h = document.elementFromPoint(x, y);
     return !!h && (e === h || e.contains(h));
   };

@@ -41,7 +41,7 @@ function at(cls, sub, L) {
 
 test('записи волны 2 проходят проверку формата, у каждой книга', () => {
   assert.deepEqual(checkRules(real), []);
-  assert.equal(real.creatures.filter((/** @type {any} */ x) => x.type === 'beast' && x.cr !== null && !(x.cr <= 1 && x.srd)).length, 23, 'звери ПО 2–6 и птеранодон, аллозавр, пещерный медведь, звери Воло');
+  assert.equal(real.creatures.filter((/** @type {any} */ x) => x.type === 'beast' && x.cr !== null && !(x.cr <= 1 && x.srd)).length, 115, 'звери ПО 2–6 и птеранодон, аллозавр, пещерный медведь, звери Воло и 92 зверя последней сверки');
   const ids = real.creatures.map((/** @type {any} */ x) => x.id);
   assert.equal(new Set(ids).size, ids.length, 'id не повторяются');
 });

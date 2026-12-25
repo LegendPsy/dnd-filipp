@@ -2329,7 +2329,9 @@ function atkTile(ctx, a) {
   const rec = a.kind === 'spell' ? ctx.rules.spells.get(a.with) : null;
   const st = rec ? tileOf(ctx, { kind: 'spell', rec, sp: ctx.sheet.spells.find((/** @type {any} */ x) => x.id === a.with) }) : null;
   return /** @type {any} */ ({
-    kind: 'atk', id: a.uid || a.with, lvl: a.kind === 'spell' ? a.lvl || 0 : 0, cost, res: st?.res || null, race: st?.race,
+    kind: 'atk', id: a.uid || a.with, lvl: a.kind === 'spell' ? a.lvl || 0 : 0, cost,
+    // выстрелы в магазине: те же заряды, что на плитке самой вещи
+    res: st?.res || (a.mag ? { id: 'item-charges', r: ctx.sheet.charges?.[a.uid] } : null), race: st?.race,
     pay: st?.pay || [],
     conc: a.kind === 'spell' && !!ctx.rules.spells.get(a.with)?.conc,
     // на враге стоит метка, и этому удару она помогает: флажок, как на самой метке
@@ -4117,7 +4119,7 @@ export function actSheet(ctx, a, note, done) {
       // приём уже применён, итог выше: второй раз тратить кость или ци отсюда незачем
       if (done && powerCard(ctx, a)) { host.append(out); return; }
       if (pw) { host.append(...pw.pay(host, cmd, face, go), out); return; }
-      host.append(useBtn(go, { label: a.form ? 'Выбрать облик' : pickLabel(need, actN(a)) || grantLabel(ctx, def.grant), mark: spendMarkOf(ctx, a), spent: !!c && !c.r.left, say: spendSay }), out);
+      host.append(useBtn(go, { label: a.form && def.form?.from?.only?.length !== 1 ? 'Выбрать облик' : pickLabel(need, actN(a)) || grantLabel(ctx, def.grant), mark: spendMarkOf(ctx, a), spent: !!c && !c.r.left, say: spendSay }), out);
     },
   });
 }

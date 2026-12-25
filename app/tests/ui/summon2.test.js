@@ -82,7 +82,7 @@ test('лист каждого существа правил на узком те
       for (let i = 0; i < part.length; i++) {
         await tap(page, '.sm2-tabs .sm2-more');
         await tap(page, '.drawer .sm2-wide', i);
-        await page.waitForFunction((uid) => document.querySelector('.sm2')?.getAttribute('data-uid') === uid && !document.querySelector('.drawer-layer.is-open'), `t${i + 1}`);
+        await page.waitForFunction((uid) => document.querySelector('.sm2')?.getAttribute('data-uid') === uid && !document.querySelector('.drawer-layer:not([hidden])'), `t${i + 1}`); // список ушёл совсем: пока он виден, кнопки под ним не проверяются
         await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
         const id = part[i];
         const look = await page.evaluate(scanLook);
