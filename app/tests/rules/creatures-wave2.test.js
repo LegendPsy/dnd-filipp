@@ -41,7 +41,7 @@ function at(cls, sub, L) {
 
 test('записи волны 2 проходят проверку формата, у каждой книга', () => {
   assert.deepEqual(checkRules(real), []);
-  assert.equal(real.creatures.filter((/** @type {any} */ x) => x.type === 'beast' && x.cr !== null && !(x.cr <= 1 && x.srd)).length, 23, 'звери ПО 2–6 и птеранодон, аллозавр, пещерный медведь, звери Воло');
+  assert.equal(real.creatures.filter((/** @type {any} */ x) => x.type === 'beast' && x.cr !== null && !(x.cr <= 1 && x.srd)).length, 115, 'звери ПО 2–6 и птеранодон, аллозавр, пещерный медведь, звери Воло и 92 зверя последней сверки');
   const ids = real.creatures.map((/** @type {any} */ x) => x.id);
   assert.equal(new Set(ids).size, ids.length, 'id не повторяются');
 });
@@ -100,7 +100,7 @@ test('стихийные и феи по книге: азер, магматиче
   const mm = cr('magma-mephit');
   assert.deepEqual([mm.hpAvg, mm.vuln, mm.actions[1].recharge, mm.actions[1].save], [22, ['cold'], 6, { ab: 'dex', dc: 11, half: true }]);
   const dr = cr('dryad');
-  assert.deepEqual([dr.ac, dr.hpAvg, dr.actions[1].save.dc, dr.senses.pp], [11, 22, 14, 14]);
+  assert.deepEqual([dr.ac, dr.hpAvg, dr.actions[2].save.dc, dr.senses.pp], [11, 22, 14, 14]);
   const qk = cr('quickling');
   assert.deepEqual([qk.speed.walk, qk.ab.dex, qk.actions[0].multi[0].n, qk.actions[1].hit], [120, 23, 3, 8]);
   assert.equal(cr('annis-hag').actions[3].dmg[0].d, '9d6 + 5');

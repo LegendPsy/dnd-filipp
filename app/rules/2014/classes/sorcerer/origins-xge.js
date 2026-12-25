@@ -78,7 +78,7 @@ export const shadowMagic = {
       // Не от излучения и не от критического попадания. После успеха — только после продолжительного отдыха.
       id: 'strength-of-the-grave', n: 'Сила могилы', en: 'Strength of the Grave',
       acts: [{
-        id: 'strength-of-the-grave', cost: 'auto', when: 'zero', if: '!type:rad', save: { ab: 'cha', dc: '5 + dmg' },
+        id: 'strength-of-the-grave', cost: 'auto', when: 'zero', if: '!type:rad', noCrit: true, save: { ab: 'cha', dc: '5 + dmg' },
         use: { n: 1, on: 'long' }, hook: 'relentless', note: 'не срабатывает от критического попадания; использование тратится только при успехе',
       }],
     },

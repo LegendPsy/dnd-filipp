@@ -19,10 +19,13 @@ function recWeight(rules, rec) {
   return rec.lb ?? 0;
 }
 
+/** Скакун или повозка: их не несут. @param {any} rules @param {any} it */
+export const isMount = (rules, it) => recOf(rules, it)?.cat === 'mount';
+
 /** Вес вещи самой по себе (без содержимого): связка (стрелы по 20) делится на штуки. @param {any} rules @param {any} it */
 export function ownWeight(rules, it) {
   const rec = recOf(rules, it);
-  if (!rec) return 0;
+  if (!rec || rec.cat === 'mount') return 0;
   return (recWeight(rules, rec) / (rec.qty ?? 1)) * (it.n ?? 1);
 }
 

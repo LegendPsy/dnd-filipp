@@ -48,5 +48,7 @@
  "creature:arcane-hand": "spell|Bigby's Hand|PHB",
  "creature:arcane-sword": "spell|Mordenkainen's Sword|PHB",
  "creature:eldritch-cannon": "subclassFeature|Eldritch Cannon|TCE",
+ "item:trinket-ai": "item|Trinket|AI",
+ "item:trinket-elements": "item|Trinket|EET",
  "creature:echo": "subclassFeature|Manifest Echo|EGW"
 }

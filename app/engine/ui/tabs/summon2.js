@@ -38,7 +38,7 @@ import { markPlace, wholeWords } from '../place.js';
 import { beingGlyph } from '../being-signs.js';
 import { signed } from '../words.js';
 import {
-  sumList, leftWord, sumSheet, sumPlay, atkStart, useNow, useNote, abWord, callSheet, dmgLine, SUM_BASIC, speedList,
+  sumList, leftWord, sumSheet, sumPlay, atkStart, useNow, justNumber, useNote, abWord, callSheet, dmgLine, SUM_BASIC, speedList,
 } from './summon.js';
 import { recallSheet } from './recall.js';
 import { footBtn, footRow, statesBtn } from '../foot.js';
@@ -652,6 +652,9 @@ function nearTrait(ctx, s) {
   return t?.n || '';
 }
 
+/** Черты, из-за которых он атакует с помехой, когда вокруг светло (кобольд на солнце): это решает игрок. @param {any} ctx @param {any} s @returns {any[]} */
+const lightTraits = (ctx, s) => (ctx.rules.creatures.get(s.id)?.traits || []).filter((/** @type {any} */ t) => (t.mods || []).some((/** @type {any} */ m) => m.k === 'dis.attack' && String(m.if || '').startsWith('light:')));
+
 /** Карточка атаки или действия призванного: что это, условия, бросок. @param {any} ctx @param {string} uid @param {string} key @param {string} [note] @param {boolean} [react] атака реакцией: враг уходит */
 export function doSheet(ctx, uid, key, note, react = false) {
   const x = sumList(ctx).find((y) => y.s.uid === uid);
@@ -661,14 +664,14 @@ export function doSheet(ctx, uid, key, note, react = false) {
   const s = x.s;
   const cost = a.cost;
   ctx.drawer.show({
-    title: react ? 'Провоцированная атака' : a.n, sub: [react ? a.n : '', x.name, COST_WORDS[cost] || (cost === 'auto' ? 'срабатывает само' : '')].filter(Boolean).join(' · '),
+    title: react ? 'Провоцированная атака' : a.n, sub: [react ? a.n : '', x.name, COST_WORDS[cost] || (a.legend ? 'в конце чужого хода' : a.stays ? 'хода не тратит' : cost === 'auto' ? 'срабатывает само' : '')].filter(Boolean).join(' · '),
     body: (box) => {
       if (note) box.append(el('p', 'ft-note', note));
       // числа плашками, как у атаки героя (ОК-1)
       box.append(factBox([
         ['Попадание', a.with !== undefined && a.hit !== null && a.hit !== undefined && `${signed(a.hit)} к к20`],
         ['Спасбросок', a.save && `${abWord(a.save.ab)}, Сл ${a.save.dc}${a.save.half ? ', при успехе половина' : ''}`],
-        ['Урон', a.dmg && dmgLine(a.dmg)],
+        [justNumber(a.dmg) ? 'Бросок' : 'Урон', a.dmg && dmgLine(a.dmg)],
         [a.range === 'melee' ? 'Досягаемость' : 'Дальность', a.with !== undefined && a.feet && `${a.feet} футов`],
         ['Лечит', a.heal && dice(a.heal)],
         ['Временные хиты', a.thp && dice(a.thp)],
@@ -683,6 +686,7 @@ export function doSheet(ctx, uid, key, note, react = false) {
       if (a.with !== undefined) {
         const near = nearTrait(ctx, s);
         if (near) say(box, `${near}: если рядом с целью союзник, бросок с преимуществом.`);
+        for (const t of lightTraits(ctx, s)) say(box, `${t.n}: ${t.note}.`);
         const acts = actsOf(box);
         /** Тактика стаи даёт преимущество сама: ядро назовёт её в разборе броска. */
         const adv = () => (near && ctx.adv === 1 ? { near: true } : {});

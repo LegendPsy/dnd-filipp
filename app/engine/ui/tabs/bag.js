@@ -7,7 +7,7 @@ import { resPipsEl, leftOf } from '../res.js';
 import { scrollToBook } from '../book.js';
 import { bookOnItem } from './spell-book.js';
 import { DAMAGE, COINS, CONDITIONS } from '../../format/dict.js';
-import { castOf, onClassList } from '../../format/hero.js';
+import { castOf, offered, onClassList } from '../../format/hero.js';
 import { sellPrice, priceHint } from '../../core/things.js';
 import { storeOnItem } from './store-item.js';
 import { infuseOnItem } from './infuse.js';
@@ -58,6 +58,7 @@ export const SLOT_WORDS = {
 export const PROPS = {
   ammunition: 'боеприпасы', finesse: 'фехтовальное', heavy: 'тяжёлое', light: 'лёгкое', loading: 'перезарядка',
   reach: 'досягаемость', special: 'особое', thrown: 'метательное', 'two-handed': 'двуручное', versatile: 'универсальное',
+  firearm: 'огнестрельное', reload: 'боекомплект', burst: 'очередь',
 };
 
 /** Что значит свойство, коротко и точно (Книга игрока, «Оружие»). @type {Record<string,string>} */
@@ -72,6 +73,9 @@ export const PROP_TEXT = {
   thrown: 'можно метнуть и атаковать дальнобойно той же характеристикой, что и в ближнем бою',
   'two-handed': 'нужны обе руки',
   versatile: 'можно держать двумя руками, тогда урон больше',
+  firearm: 'владеть им надо отдельно: ни простое, ни воинское оружие его не заменяет. Выпущенные пули не подобрать',
+  reload: 'в магазине столько выстрелов, сколько зарядов у оружия; пустой перезаряжают действием или бонусным действием',
+  burst: 'может вместо обычной атаки накрыть очередью куб 10 футов: 10 патронов, спасбросок Ловкости Сл 15 или обычный урон',
 };
 
 /** Вид вещи словами. @type {Record<string,string>} */
@@ -79,7 +83,7 @@ export const CAT_WORDS = {
   weapon: 'оружие', armor: 'доспех', shield: 'щит', ammo: 'боеприпасы', gear: 'снаряжение', tool: 'инструмент',
   pack: 'набор снаряжения', focus: 'фокусировка', potion: 'зелье', scroll: 'свиток', ring: 'кольцо', wand: 'волшебная палочка',
   rod: 'жезл', staff: 'посох', wondrous: 'чудесный предмет', trinket: 'безделушка',
-  gem: 'драгоценный камень', art: 'предмет искусства', trade: 'товар',
+  gem: 'драгоценный камень', art: 'предмет искусства', trade: 'товар', mount: 'скакуны и повозки',
 };
 
 /** Редкость волшебной вещи словами. @type {Record<string,string>} */
@@ -422,7 +426,7 @@ function tagOf(ctx, it, rec) {
   if (rec?.box) {
     const b = loadOf(ctx.hero, ctx.rules).boxes[it.uid];
     if (b && (b.n || b.lb)) return b.capN !== undefined ? `внутри ${num(b.n)} из ${num(b.capN)}` : b.cap !== undefined ? `внутри ${pounds(b.lb)} из ${pounds(b.cap)}` : `внутри ${num(b.n)} ${plural(b.n, 'вещь', 'вещи', 'вещей')}`;
-    return 'вместилище: можно класть вещи';
+    return rec.cat === 'mount' ? 'везёт поклажу' : 'вместилище: можно класть вещи';
   }
   if (it.in !== undefined) {
     const box = (ctx.hero.bag?.items || []).find((/** @type {any} */ x) => x.uid === it.in);
@@ -572,7 +576,7 @@ function scrollPicker(ctx, wrap, it, raw, show, out) {
   say(wrap, 'Это решает мастер или находка. Читать свиток можно, только если заклинание есть в списке вашего класса.');
   const tce = ctx.hero.house?.opt?.tce === true;
   const lists = (ctx.sheet.spellcasting || []).map((/** @type {any} */ x) => [castOf(ctx.rules, x.cls, ctx.sheet.subs?.[x.cls])?.list, x.adds]).filter((/** @type {any[]} */ x) => x[0]);
-  const mine = /** @type {any[]} */ ([...ctx.rules.spells.values()]).filter((s) => s.lvl === lvl && lists.some((/** @type {any[]} */ [l, adds]) => onClassList(s, l, tce, adds))).sort((a, b) => a.n.localeCompare(b.n, 'ru'));
+  const mine = /** @type {any[]} */ (offered(ctx.rules.spells)).filter((s) => s.lvl === lvl && lists.some((/** @type {any[]} */ [l, adds]) => onClassList(s, l, tce, adds))).sort((a, b) => a.n.localeCompare(b.n, 'ru'));
   if (!mine.length) { wrap.append(el('p', 'drawer-text', 'В списках ваших классов заклинаний этого круга нет: этот свиток вам не прочесть.')); return; }
   const acts = pickActs();
   const mark = chooseOne(acts, {
@@ -931,7 +935,7 @@ function wearPart(box, acts, { ctx, it, rec, uid, o, show, out }) {
   };
   const tune = !!rec.magic?.attune && !it.att;
   const worn = it.eq !== undefined;
-  const can = worn || ['ammo', 'pack', 'potion', 'scroll', 'gear', 'tool'].includes(rec.cat) && !placesOf(ctx, it).some((s) => !['main', 'off'].includes(s)) ? [] : placesOf(ctx, it);
+  const can = worn || rec.cat === 'mount' || ['ammo', 'pack', 'potion', 'scroll', 'gear', 'tool'].includes(rec.cat) && !placesOf(ctx, it).some((s) => !['main', 'off'].includes(s)) ? [] : placesOf(ctx, it);
   const fits = can.map((slot) => ({ slot, t: tryOn(ctx, uid, slot) }));
   const free = fits.find((x) => x.t && !x.t.off.length);
   /** @type {typeof fits} */
@@ -1047,7 +1051,8 @@ function boxBlock(ctx, box, it, rec, show, out, part) {
     const cap = rec.box.n !== undefined ? `влезает ${num(rec.box.n)} ${plural(rec.box.n, 'штука', 'штуки', 'штук')}${rec.box.cat?.includes('ammo') ? ' боеприпасов' : ''}`
       : rec.box.lb !== undefined ? `влезает ${pounds(rec.box.lb)}` : '';
     const inside = b && (b.n || b.lb) ? (rec.box.n !== undefined ? `внутри ${num(b.n)}` : `внутри ${pounds(b.lb)}`) : 'пока пусто';
-    say(box, [cap && `Вместилище: ${cap}${rec.box.vol ? ` (${rec.box.vol})` : ''}.`, `Сейчас ${inside}.`, rec.box.fixed ? 'Весит всегда одинаково: что внутри, веса не прибавляет.' : ''].filter(Boolean).join(' '));
+    if (rec.cat === 'mount') say(box, [rec.box.lb !== undefined ? `Везёт до ${pounds(rec.box.lb)}.` : 'Везёт столько, сколько тянет упряжка.', `Сейчас ${inside}.`, 'Эта поклажа не идёт в вашу ношу.'].join(' '));
+    else say(box, [cap && `Вместилище: ${cap}${rec.box.vol ? ` (${rec.box.vol})` : ''}.`, `Сейчас ${inside}.`, rec.box.fixed ? 'Весит всегда одинаково: что внутри, веса не прибавляет.' : ''].filter(Boolean).join(' '));
     if (b?.over) say(box, 'Положено больше, чем влезает: выньте что-нибудь.');
   }
   if (it.eq !== undefined || part === null) return;
@@ -1058,7 +1063,7 @@ function boxBlock(ctx, box, it, rec, show, out, part) {
     move(`Достать из «${from ? nameOf(ctx, from) : 'вместилища'}»`, { t: 'item.put', uid: it.uid });
   }
   for (const x of items) {
-    if (x === it || x.uid === it.in || !recOf(ctx, x)?.box) continue;
+    if (x === it || x.uid === it.in || !recOf(ctx, x)?.box || rec?.cat === 'mount') continue;
     move(`Положить в «${nameOf(ctx, x)}»`, { t: 'item.put', uid: it.uid, into: x.uid });
   }
 }
@@ -1291,8 +1296,8 @@ export function findExact(items, q) {
   if (!names) {
     names = new Map();
     // русское имя главнее: английское не перебивает его, если вдруг совпали
-    for (const r of items.values()) if (r.en && !names.has(wholeName(r.en))) names.set(wholeName(r.en), r);
-    for (const r of items.values()) names.set(wholeName(r.n), r);
+    for (const r of offered(items)) if (r.en && !names.has(wholeName(r.en))) names.set(wholeName(r.en), r);
+    for (const r of offered(items)) names.set(wholeName(r.n), r);
     NAMES.set(items, names);
   }
   return names.get(wholeName(q));
@@ -1422,7 +1427,7 @@ function pickSheet(ctx, rec, baseId) {
 
 /** Волшебная вещь поверх обычной (оружие +1, доспех из драконьей чешуи): сначала выбрать, из чего она. */
 function baseSheet(ctx, rec) {
-  const all = /** @type {any[]} */ ([...ctx.rules.items.values()]); // закон находки: сама вещь уже найдена, здесь выбирают, из чего она
+  const all = /** @type {any[]} */ (offered(ctx.rules.items)); // закон находки: сама вещь уже найдена, здесь выбирают, из чего она
   const of = rec.base.of ? rec.base.of.map((/** @type {string} */ id) => ctx.rules.items.get(id)).filter(Boolean)
     : all.filter((b) => !b.magic && b.cat === rec.base.cat);
   if (of.length === 1) return pickSheet(ctx, rec, of[0].id);

@@ -30,6 +30,8 @@ function bgKeys() {
   for (const b of rules.backgrounds) {
     keys.push(b.id);
     for (const f of [...(b.feats || []), ...(b.alt || [])]) keys.push(f.id);
+    // варианты выбора самой предыстории («Своя предыстория»)
+    for (const c of b.choose || []) for (const o of c.from?.opts || []) if (backgroundTexts[o.id]) keys.push(o.id);
   }
   for (const o of rules.options.filter((/** @type {any} */ o) => o.grp === 'bg-feature')) keys.push(o.id);
   return [...new Set(keys)];

@@ -16,11 +16,11 @@ test('вещи: ни одной ошибки формата, id не повто�
   assert.equal(new Set(allItems.map((x) => x.id)).size, allItems.length);
   const by = (/** @type {string} */ cat) => items.filter((x) => x.cat === cat).length;
   assert.equal(by('weapon'), 43);
-  assert.equal(by('armor') + by('shield'), 13);
-  assert.equal(by('tool'), 37);
+  assert.equal(by('armor') + by('shield'), 14);
+  assert.equal(by('tool'), 48);
   assert.equal(by('pack'), 7);
   assert.equal(by('ammo'), 4);
-  assert.equal(items.length, 207);
+  assert.equal(items.length, 219);
 });
 
 test('оружие: 14 простого, 23 воинского из книги игрока и шесть из других книг', () => {
@@ -120,7 +120,7 @@ test('фокусировки и инструменты находятся по �
   assert.equal(any('holy-symbol'), 3);
   assert.equal(any('gaming'), 4);
   assert.equal(any('artisan'), 17);
-  assert.equal(any('music'), 10);
+  assert.equal(any('music'), 21);
   assert.equal(it('component-pouch').focus, 'pouch');
   // то, что берёт чародей в стартовом снаряжении
   for (const id of ['light-crossbow', 'bolt', 'component-pouch', 'dungeoneers-pack', 'explorers-pack', 'dagger']) assert.ok(it(id), id);

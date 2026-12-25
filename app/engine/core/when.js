@@ -94,7 +94,7 @@ export function throwRow(row) {
 export function rowCtx(row) {
   if (row.kind === 'spell') {
     return {
-      full: true, atk: new Set(['spell', row.range].filter(Boolean)), weapon: new Set(), spell: true, spellId: row.with,
+      full: true, atk: new Set(['spell', row.range].filter(Boolean)), weapon: new Set(), spell: true, spellId: row.with, with: row.with,
       cls: row.cls, lvl: row.lvl, type: [row.t].flat(),
     };
   }
@@ -210,6 +210,7 @@ const ATK_WORDS = /** @type {Record<string, string>} */ ({
 const PROP_WORDS = /** @type {Record<string, string>} */ ({
   finesse: 'фехтовальное оружие', ammunition: 'стрелковое оружие (лук, арбалет, праща)', thrown: 'метательное оружие',
   heavy: 'тяжёлое оружие', light: 'лёгкое оружие', reach: 'оружие с досягаемостью', 'two-handed': 'двуручное оружие', versatile: 'универсальное оружие',
+  firearm: 'огнестрельное оружие', loading: 'оружие с перезарядкой', reload: 'оружие с магазином', burst: 'оружие со стрельбой очередью',
 });
 /** Слова has: что есть у заклинания. */
 const HAS_WORDS = /** @type {Record<string, string>} */ ({

@@ -3,7 +3,7 @@
 // сверено с английским оригиналом; тексты свои. Русские имена по «Бестиарию»: гуль (ghoul), вурдалак (ghast),
 // умертвие (wight), мумия (mummy).
 
-const SUN = (/** @type {string} */ id) => ({ id, n: 'Чувствительность к солнцу', note: 'под солнечным светом помеха на атаки и на Мудрость (Восприятие), если проверка полагается на зрение' });
+const SUN = (/** @type {string} */ id) => ({ id, n: 'Чувствительность к солнцу', mods: [{ k: 'dis.attack', if: 'light:sun' }, { k: 'dis.skill-perception', if: 'light:sun & sense:sight' }], note: 'под солнечным светом помеха на атаки и на Мудрость (Восприятие), если проверка полагается на зрение' });
 
 export const undead = [
   {
@@ -50,7 +50,7 @@ export const undead = [
     ab: { str: 15, dex: 14, con: 16, int: 10, wis: 13, cha: 15 },
     skills: { perception: 3, stealth: 4 },
     res: ['necro'], imm: ['poi'], cimm: ['exhaustion', 'poisoned'],
-    senses: { darkvision: 60, pp: 13 }, langs: ['common'], cr: 3, xp: 700,
+    senses: { darkvision: 60, pp: 13 }, langs: ['common'], cr: 3, xp: 700, note: 'говорит на языках, которые знало при жизни (Общий стоит как самый частый)',
     traits: [
       { id: 'wight-nonmagic', prop: { nm: { but: 'silver' } }, n: 'Мёртвая плоть', note: 'сопротивление дробящему, колющему и рубящему урону от немагического оружия, кроме посеребрённого' },
       SUN('wight-sun'),
@@ -60,7 +60,7 @@ export const undead = [
       { id: 'wight-multi-drain', n: 'Мультиатака с высасыванием', cost: 'action', multi: [{ a: 'wight-longsword', n: 1 }, { a: 'wight-drain', n: 1 }], note: 'вместо одной из двух атак мечом — Высасывание жизни' },
       { id: 'wight-multi-bow', n: 'Мультиатака луком', cost: 'action', multi: [{ a: 'wight-longbow', n: 2 }], note: 'две атаки длинным луком' },
       { id: 'wight-drain', n: 'Высасывание жизни', cost: 'action', atk: 'melee-weapon', hit: 4, reach: 5, save: { ab: 'con', dc: 13 }, dmg: [{ d: '1d6 + 2', t: 'necro' }], note: 'цель спасается Телосложением Сл 13 или её максимум хитов уменьшается на полученный урон до продолжительного отдыха; на 0 максимума — умирает; убитый гуманоид через 24 часа встаёт зомби под властью умертвия (не больше 12)' },
-      { id: 'wight-longsword', n: 'Длинный меч', cost: 'action', atk: 'melee-weapon', hit: 4, reach: 5, dmg: [{ d: '1d8 + 2', t: 'slash' }], note: 'двумя руками — 1к10 + 2' },
+      { id: 'wight-longsword', n: 'Длинный меч', cost: 'action', atk: 'melee-weapon', hit: 4, reach: 5, dmg: [{ d: '1d8 + 2', t: 'slash' }], onHit: [{ id: 'two', n: 'двумя руками', dmg: [{ d: '1d10 + 2', t: 'slash' }] }], note: 'двумя руками — 1к10 + 2' },
       { id: 'wight-longbow', n: 'Длинный лук', cost: 'action', atk: 'ranged-weapon', hit: 4, range: 150, dmg: [{ d: '1d8 + 2', t: 'pierce' }], note: 'дальность 150/600 футов' },
     ],
   },
@@ -78,6 +78,7 @@ export const undead = [
     ],
     actions: [
       { id: 'specter-drain', n: 'Вытягивание жизни', cost: 'action', atk: 'melee-spell', hit: 4, reach: 5, dmg: [{ d: '3d6', t: 'necro' }], save: { ab: 'con', dc: 10 }, note: 'цель спасается Телосложением Сл 10 или её максимум хитов уменьшается на полученный урон до продолжительного отдыха; на 0 максимума умирает' },
+      { id: 'specter-stuck', n: 'Закончил ход внутри предмета', cost: 'free', dmg: [{ d: '1d10', t: 'force' }], note: 'урон самому призраку; запишите его в «Хиты»' },
     ],
     note: 'понимает языки, которые знал при жизни, но не говорит',
   },
@@ -86,13 +87,14 @@ export const undead = [
     ac: 11, acNote: 'природный доспех', hp: '9d8 + 18', hpAvg: 58, speed: { walk: 20 },
     ab: { str: 16, dex: 8, con: 15, int: 6, wis: 10, cha: 12 }, saves: { wis: 2 },
     vuln: ['fire'], imm: ['necro', 'poi'], cimm: ['charmed', 'exhaustion', 'frightened', 'paralyzed', 'poisoned'],
-    senses: { darkvision: 60, pp: 10 }, cr: 3, xp: 700,
+    senses: { darkvision: 60, pp: 10 }, langs: ['common'], cr: 3, xp: 700,
     traits: [{ id: 'mummy-nonmagic', prop: { nm: {} }, n: 'Высохшая плоть', note: 'сопротивление дробящему, колющему и рубящему урону от немагического оружия' }],
     actions: [
       { id: 'mummy-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'mummy-glare', n: 1 }, { a: 'mummy-fist', n: 1 }], note: 'Жуткий взгляд и удар гниющим кулаком' },
       { id: 'mummy-fist', n: 'Гниющий кулак', cost: 'action', atk: 'melee-weapon', hit: 5, reach: 5, save: { ab: 'con', dc: 12 }, dmg: [{ d: '2d6 + 3', t: 'blunt' }, { d: '3d6', t: 'necro' }], note: 'цель спасается Телосложением Сл 12 или проклята мумийной гнилью: не лечится, максимум хитов −3к6 каждые 24 часа, на 0 — умирает прахом; снимает «Снятие проклятия» и подобная магия' },
       { id: 'mummy-glare', n: 'Жуткий взгляд', cost: 'action', range: 60, save: { ab: 'wis', dc: 11 }, cond: [{ id: 'frightened' }], note: 'существо в 60 футах, которое мумия видит: спасбросок Мудрости, провал — испугано до конца следующего хода мумии, провал на 5 и больше — ещё и парализовано на то же время; успех — сутки не боится взгляда мумий и мумий-лордов' },
+      { id: 'mummy-rot', n: 'Мумийная гниль: раз в сутки', cost: 'free', dmg: [{ d: '3d6', t: 'none' }], note: 'на столько меньше максимум хитов проклятого за каждые 24 часа; на 0 он умирает прахом' },
     ],
-    note: 'понимает языки, которые знала при жизни, но не говорит',
+    note: 'говорит на языках, которые знала при жизни (Общий стоит как самый частый)',
   },
 ];

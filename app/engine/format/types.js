@@ -28,6 +28,8 @@ export {};
  * @property {string[]} [tags]   слова из dict.TAGS
  * @property {string} [fx]       id авторского эффекта (этап G); пока нет — общий ответ панели
  * @property {string} [note]     заметка для разработчика
+ * @property {string} [archive]  запись в архиве, здесь причина («черновик Unearthed Arcana»): новым героям и в поиске
+ *   не предлагается, у готового героя работает как прежде; вернуть — убрать поле (Алексей 2026-12-25: «неофициальное в архив»)
  */
 
 /**
@@ -220,9 +222,13 @@ export {};
  * @property {{res:Id, n?:Num}} [regain]  при hook 'regain': какой запас и сколько единиц вернуть (по умолчанию 1; можно кости)
  * @property {'wild'|'poly'|'shapes'|'shape'} [formKind]  заклинание облика из вещи идёт с другим видом тела (rules.forms.kinds): Превращение, но ум свой
  * @property {'all'|'half'|'last'|'last-half'} [drain]  урон лечит вас: этой кнопки — на столько же (all) или на половину (half); last — сколько нанёс сам удар
+ * @property {{n:string, ask:string, from:Record<string,string>}} [kins]  при hook 'kin': вопрос игроку и виды вещи
+ * @property {true} [noCrit]  при hook relentless: не спасает от критического попадания (Сила могилы)
+ * @property {string} [kin]  кнопка вещи только этого вида (вид назван кнопкой с hook 'kin', лежит у вещи в сумке)
  * @property {{from:Id[], n?:number, ask?:string}} [give]  при hook 'give': какие вещи можно сделать, сколько штук, вопрос игроку
  * @property {Id} [pick]          при hook 'pick-spell': какой выбор (swap 'act') делает умение
  * @property {Num} [pickMax]      при hook 'pick-spell': самый высокий круг заклинания (сеанс: участников не больше бонуса мастерства)
+ * @property {{from:Id, full?:true}} [reload]  при hook 'reload': чем заряжают; full — одна штука наполняет весь магазин (энергоячейка)
  * @property {{cls:Id, school?:string}} [swapPrep]  при hook 'swap-prep': чьё подготовленное заклинание меняют и какой школы новое
  * @property {string[]} [cure]   снять состояния (эликсир здоровья снимает слепоту, глухоту, паралич, отравление; истощение — целиком)
  */
@@ -252,7 +258,7 @@ export {};
  *           (у заклинания умения spells[].ends — то же: «Внушение» кончает Чтение мыслей)
  *   use.rests — кость: сколько продолжительных отдыхов ждать возврата (Малое желание: 1d4)
  *   eff.weapon.not: 'two-handed' — на такое оружие эффект не кладётся; summon.like — сила призыва растёт как у заклинания
- *   afterAct — бонусное действие только после действия «Атака» (attack) или заклинания своего класса действием (spell) в этот ход
+ *   afterAct — бонусное действие только после действия «Атака» (attack) или заклинания своего класса действием (spell) в этот ход; meta — сразу после заклинания с метамагией (цена любая)
  *   thpBy — временные хиты есть, только если у героя есть это умение (эликсир с Восстанавливающими реагентами)
  *   thpOwn — временные хиты умения получает сам герой, а не цели (Теневые щупальца, Зов охоты)
  *   recolor — весь урон этого попадания становится такого вида (Планарный воин)
@@ -416,17 +422,18 @@ export {};
 /**
  * @typedef {Base & {
  *   size: string, type?: string, speed: Record<string, number>,
- *   asi?: Record<string, number>, langs?: string[], feats?: Feature[], choose?: Choice[],
+ *   asi?: Record<string, number>, langs?: string[], feats?: Feature[], choose?: Choice[], kin?: Id[],
  *   subs?: Array<Base & {asi?:Record<string,number>, speed?:Record<string,number>, langs?:string[], langsNot?:string[], feats?:Feature[], choose?:Choice[]}>
  * }} Race
  */
 
 /**
  * Предыстория. alt — необязательные умения вместо основного (Слуги вместо Привилегированности).
+ * kit — вещи и деньги берут у любой другой предыстории («Своя предыстория»): создание спрашивает, у какой.
  * @typedef {Base & {
  *   skills: string[], tools?: Id[], langs?: string[], choose?: Choice[],
  *   equip?: Array<Equip|Equip[]>, gold?: string, feats: Feature[],
- *   alt?: Feature[]
+ *   alt?: Feature[], kit?: 'any'
  * }} Background
  */
 
@@ -495,8 +502,11 @@ export {};
  *   senses: Record<string, Num>, langs?: string[],
  *   cr: number|null, xp?: number, pb?: Num,
  *   traits?: Feature[], actions?: Act[], bonus?: Act[], reactions?: Act[],
- *   legendary?: {n:number, acts:Act[]}, choose?: Choice[]
+ *   legendary?: {n:number, acts:Act[], pay?: Record<Id, number>}, pool?: {n:number, pay: Record<Id, number>}, choose?: Choice[]
  * }} Creature
+ * legendary — легендарные действия: n очков на круг, pay — цена действия (без записи 1); pool — запас, с которым создание
+ * кончается: каждое действие из pay отнимает своё (Страж веры: 60 урона). cost 'free' у действия существа — последствие
+ * (цель горит, рана кровоточит): хода не тратит. langs — языки, на которых говорит; кто только понимает, у того слова в note.
  */
 
 /**

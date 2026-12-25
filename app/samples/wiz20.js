@@ -403,6 +403,7 @@ export const WIZ20 = {
     "incite-greed",
     "intellect-fortress",
     "lightning-bolt",
+    "linked-glyphs",
     "major-image",
     "melfs-minute-meteors",
     "phantom-steed",

@@ -92,13 +92,13 @@ export const simicHybrid = {
       },
     },
     {
-      id: 'animal-enhancement-5', n: 'Животное усиление, 5 уровень', count: { 5: 1 },
+      id: 'animal-enhancement-5', n: 'Животное усиление, 5 уровень', count: { 5: 1 }, late: true, // раньше приложение о нём не спрашивало: у собранных героев ответа нет
       from: {
         opts: [
           { id: 'manta-glide-5', pre: { not: { has: ['manta-glide'] } }, n: 'Мантия ската', en: 'Manta Glide', note: 'при падении можно вычесть до 100 футов падения и сместиться на 2 фута вбок за каждый фут падения' },
           { id: 'nimble-climber-5', pre: { not: { has: ['nimble-climber'] } }, n: 'Проворный скалолаз', en: 'Nimble Climber', mods: [{ k: 'speed.climb', v: 'speed.walk' }] },
           { id: 'underwater-adaptation-5', pre: { not: { has: ['underwater-adaptation'] } }, n: 'Подводная адаптация', en: 'Underwater Adaptation', mods: [{ k: 'breathe.water' }, { k: 'speed.swim', v: 'speed.walk' }] },
-          { id: 'grappling-appendages', n: 'Хватательные придатки', en: 'Grappling Appendages', mods: [{ k: 'unarmed.die', v: 6 }, { k: 'unarmed.type.blunt' }], acts: [{ id: 'grappling-appendages-grab', n: 'Схватить придатками', cost: 'bonus', when: 'my-hit', if: 'turn:own & atk:unarmed', hook: 'contest', note: 'сразу после попадания придатками: попытка захвата' }], note: 'клешни или щупальца: безоружный удар 1к6 дробящего + Сила; сразу после попадания бонусным действием можно попытаться схватить цель; оружие, предметы и инструменты они не держат' },
+          { id: 'grappling-appendages', n: 'Хватательные придатки', en: 'Grappling Appendages', mods: [{ k: 'unarmed.die', v: 6 }, { k: 'unarmed.type.blunt' }, { k: 'hand.free' }], acts: [{ id: 'grappling-appendages-grab', n: 'Схватить придатками', cost: 'bonus', when: 'my-hit', if: 'turn:own & atk:unarmed', hook: 'contest', note: 'сразу после попадания придатками: попытка захвата' }], note: 'клешни или щупальца: безоружный удар 1к6 дробящего + Сила; сразу после попадания бонусным действием можно попытаться схватить цель; оружие, предметы и инструменты они не держат' },
           { id: 'carapace', n: 'Панцирь', en: 'Carapace', mods: [{ k: 'ac', v: 1, if: '!armor:heavy' }] },
           {
             id: 'acid-spit', n: 'Кислотный плевок', en: 'Acid Spit',
@@ -121,7 +121,7 @@ export const loxodon = {
     { id: 'loxodon-powerful-build', n: 'Крупное телосложение', en: 'Powerful Build', mods: [{ k: 'carry.mul', v: 2 }] },
     { id: 'loxodon-serenity', n: 'Спокойствие локсодонов', en: 'Loxodon Serenity', mods: [{ k: 'adv.save', if: 'vs:charmed' }, { k: 'adv.save', if: 'vs:frightened' }] },
     { id: 'loxodon-natural-armor', n: 'Природный доспех', en: 'Natural Armor', mods: [{ k: 'ac.natural', v: '12 + mod.con' }], note: 'КД 12 + мод. Телосложения без доспеха или если он даёт меньше; щит прибавляется как обычно' },
-    { id: 'trunk', n: 'Хобот', en: 'Trunk', note: 'хватает и поднимает вес до 5 × Сила фунтов, досягаемость 5 футов, можно дышать через него; оружие, щит, инструменты и соматические компоненты им недоступны' },
+    { id: 'trunk', n: 'Хобот', en: 'Trunk', mods: [{ k: 'hand.free' }], note: 'хватает и поднимает вес до 5 × Сила фунтов, досягаемость 5 футов, можно дышать через него; оружие, щит, инструменты и соматические компоненты им недоступны' },
     { id: 'keen-smell', n: 'Обострённый нюх', en: 'Keen Smell', mods: [{ k: 'adv.skill-perception', if: 'sense:smell' }, { k: 'adv.skill-survival', if: 'sense:smell' }, { k: 'adv.skill-investigation', if: 'sense:smell' }] },
   ],
 };
@@ -151,7 +151,7 @@ export const centaur = {
   feats: [
     {
       id: 'charge', n: 'Разбег', en: 'Charge',
-      acts: [{ id: 'charge', cost: 'bonus', when: 'my-hit', if: 'turn:own & atk:melee & atk:weapon & !atk:unarmed', atk: 'melee-weapon', hit: 'pb + mod.str', dmg: [{ d: '1d4 + mod.str', t: 'blunt' }], note: 'после того как вы переместились хотя бы на 30 футов к цели и попали по ней рукопашной атакой оружием: ещё одна атака копытами' }],
+      acts: [{ id: 'charge', cost: 'bonus', when: 'my-hit', if: 'turn:own & atk:melee & atk:weapon', atk: 'melee-weapon', hit: 'pb + mod.str', dmg: [{ d: '1d4 + mod.str', t: 'blunt' }], note: 'после того как вы переместились хотя бы на 30 футов к цели и попали по ней рукопашной атакой оружием: ещё одна атака копытами' }],
     },
     { id: 'hooves', n: 'Копыта', en: 'Hooves', mods: [{ k: 'unarmed.die', v: 4 }, { k: 'unarmed.type.blunt' }], note: 'безоружный удар копытами: дробящий урон 1к4 + мод. Силы' },
     { id: 'equine-build', n: 'Лошадиное телосложение', en: 'Equine Build', mods: [{ k: 'carry.mul', v: 2 }], note: 'лазание руками и ногами: каждый фут стоит ещё 4 фута движения вместо 1' },

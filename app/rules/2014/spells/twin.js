@@ -39,4 +39,6 @@ export const twin = {
   'mass-heal': false, 'plane-shift': false, seeming: false, 'silvery-barbs': false,
   // область в записи — это дыхание, а цель одна: согласное существо, которого касаетесь
   'dragons-breath': true,
+  // дунамантия и связанные знаки: предмет, свой карман, место
+  'immovable-object': false, 'linked-glyphs': false,
 };

@@ -28,14 +28,14 @@ test('59 заклинаний: по кругам 2, 5, 10, 10, 4, 11, 8, 5, 1, 3
   }
 });
 
-test('весь список жреца книг 2014 есть в правилах (кроме «Связанных глифов» из веб-дополнения)', () => {
-  // Список жреца по английским книгам: PHB, XGE, TCE (основной список новых заклинаний), AI, SCC; «Котёл Таши» добавляет шесть из PHB необязательно.
+test('весь список жреца книг 2014 есть в правилах', () => {
+  // Список жреца по английским книгам: PHB, XGE, TCE (основной список новых заклинаний), AI, SCC, AitFR; «Котёл Таши» добавляет шесть из PHB необязательно.
   const base = ['resistance', 'word-of-radiance', 'guidance', 'light', 'mending', 'sacred-flame', 'spare-the-dying', 'thaumaturgy', 'toll-the-dead',
     'bane', 'bless', 'command', 'create-or-destroy-water', 'cure-wounds', 'detect-evil-and-good', 'detect-magic', 'detect-poison-and-disease', 'guiding-bolt', 'healing-word',
     'inflict-wounds', 'protection-from-evil-and-good', 'purify-food-and-drink', 'sanctuary', 'shield-of-faith', 'ceremony',
     'aid', 'augury', 'blindness-deafness', 'borrowed-knowledge', 'calm-emotions', 'continual-flame', 'enhance-ability', 'find-traps', 'gentle-repose', 'hold-person', 'lesser-restoration',
     'locate-object', 'prayer-of-healing', 'protection-from-poison', 'silence', 'spiritual-weapon', 'warding-bond', 'zone-of-truth',
-    'animate-dead', 'beacon-of-hope', 'bestow-curse', 'clairvoyance', 'create-food-and-water', 'daylight', 'dispel-magic', 'glyph-of-warding', 'magic-circle',
+    'animate-dead', 'beacon-of-hope', 'bestow-curse', 'clairvoyance', 'create-food-and-water', 'daylight', 'dispel-magic', 'glyph-of-warding', 'linked-glyphs', 'magic-circle',
     'mass-healing-word', 'meld-into-stone', 'protection-from-energy', 'remove-curse', 'revivify', 'sending', 'speak-with-dead', 'spirit-guardians', 'tongues', 'water-walk',
     'feign-death', 'life-transference', 'motivational-speech', 'spirit-shroud', 'fast-friends', 'incite-greed',
     'banishment', 'control-water', 'death-ward', 'divination', 'freedom-of-movement', 'guardian-of-faith', 'locate-creature', 'stone-shape',

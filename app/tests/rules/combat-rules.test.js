@@ -46,7 +46,7 @@ const down = (/** @type {any} */ h) => run(h, [{ t: 'hp.damage', n: h.state.hp.c
 test('стабилен: успехи и провалы обнуляются; ранили снова — спасброски с нуля', () => {
   const st = run(down(hero('fighter', 5)), [{ t: 'roll.death' }, { t: 'roll.death' }, { t: 'roll.death' }, { t: 'roll.death' }], [5, 12, 12, 12]).hero;
   assert.deepEqual(st.state.death, { ok: 0, fail: 0, stable: true });
-  const hit = run(st, [{ t: 'hp.damage', n: 1 }]).hero;
+  const hit = run(st, [{ t: 'hp.damage', n: 1, crit: false }]).hero;
   assert.deepEqual(hit.state.death, { ok: 0, fail: 1 });
   assert.deepEqual(run(hit, [{ t: 'roll.death' }], [15]).hero.state.death, { ok: 1, fail: 1 });
   assert.deepEqual(run(run(down(hero('fighter', 5)), [{ t: 'roll.death' }], [5]).hero, [{ t: 'death.stable' }]).hero.state.death, { ok: 0, fail: 0, stable: true });
@@ -61,7 +61,7 @@ test('1 на спасброске от смерти — два провала, �
 
 test('урон при 0 хитов — провал, даже если его приняли временные хиты; крит — два', () => {
   const h = run(down(hero('fighter', 5)), [{ t: 'hp.temp', n: 10 }]).hero;
-  assert.deepEqual(run(h, [{ t: 'hp.damage', n: 4 }]).hero.state.death, { ok: 0, fail: 1 });
+  assert.deepEqual(run(h, [{ t: 'hp.damage', n: 4, crit: false }]).hero.state.death, { ok: 0, fail: 1 });
   assert.equal(run(h, [{ t: 'hp.damage', n: 4, crit: true }]).hero.state.death.fail, 2);
 });
 
@@ -78,7 +78,7 @@ test('новые временные хиты вместо прежних: Дос
   h.state.hp.temp = 5;
   h.state.act = [{ id: 'armor-of-agathys', src: 'spell', slot: 1, left: '1 h' }];
   assert.equal(run(h, [{ t: 'hp.temp', n: 4 }]).hero.state.act.length, 1);
-  assert.equal(run(h, [{ t: 'hp.temp', n: 8 }]).hero.state.act.length, 0);
+  assert.equal(run(h, [{ t: 'hp.temp', n: 8, fresh: true }]).hero.state.act.length, 0);
   assert.equal(run(h, [{ t: 'hp.damage', n: 5 }]).hero.state.act.length, 0);
 });
 

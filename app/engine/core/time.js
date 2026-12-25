@@ -114,6 +114,7 @@ export function recharge(c, when) {
   }
   // перезарядка действий тела облика (Вихрь, 4–6): отдых возвращает её без броска
   if (st.form?.rc && when.includes('short')) delete st.form.rc;
+  if (st.form?.hardy && when.includes('short')) delete st.form.hardy;
   summonsRecharge(c, when);
   c.dirty();
 }

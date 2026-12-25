@@ -94,3 +94,37 @@ for (const roll of ['auto', 'self']) {
     await ctx.close();
   });
 }
+
+test('урон, который заклинание наносит потом своей кнопкой (Паутина горит): кубик перебрасывается так же', async () => {
+  const hero = structuredClone(HERO);
+  for (const lv of hero.build.lv) if (lv.picks?.['sorcerer-spells']?.[0] === 'scorching-ray') lv.picks['sorcerer-spells'] = ['web'];
+  hero.state.act = [{ id: 'web', src: 'spell', slot: 2, left: '1 h', conc: true, opts: { cls: 'sorcerer' } }];
+  hero.state.conc = { id: 'web' };
+  hero.prefs = { ...(hero.prefs || {}), fight: { cls: ['act:web-burn'] } };
+  const ctx = await browser.newContext({ ...SE.options, hasTouch: true });
+  await ctx.addInitScript((h) => {
+    /** @type {any} */ (globalThis).APP_STAND_HERO = h;
+  }, hero);
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(15000);
+  const errors = watchErrors(page);
+  await page.goto(`${server.appUrl}stand/sheet/?tab=fight&roll=auto`);
+  await waitReady(page);
+  const log = () => page.evaluate(() => /** @type {any} */ (window).APP_SHEET.journal.hero.log.filter((/** @type {any} */ e) => e.of === 'web-burn'));
+  const points = () => page.evaluate(() => /** @type {any} */ (window).APP_SHEET.journal.hero.state.res?.['sorcery-points'] ?? 0);
+  const landed = (/** @type {() => Promise<any>} */ act) => page.evaluate(() => /** @type {any} */ (window).APP_ROLL2_LANDS || 0).then(async (n) => {
+    await act();
+    await page.waitForFunction((was) => { const w = /** @type {any} */ (window); return (w.APP_ROLL2_LANDS || 0) > was && !w.APP_TRAY?.busy && !!document.querySelector('.r2-res.is-shown'); }, n, { timeout: 30000 });
+  });
+  await page.locator('.ft-fields .ft-card', { hasText: 'Паутина горит' }).click();
+  await landed(() => page.locator('.drawer .r3-go').click());
+  await page.locator('.r2-die').nth(1).waitFor();
+  const p0 = await points();
+  await page.locator('.r2-die').nth(1).click();
+  await landed(() => page.locator('.r2-zone .tb-apply').click());
+  const [e] = (await log()).slice(-1);
+  assert.deepEqual(e.dice.map((/** @type {any} */ d) => d.was !== undefined), [false, true]);
+  assert.equal(await points() - p0, 1);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});

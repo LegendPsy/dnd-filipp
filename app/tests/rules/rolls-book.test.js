@@ -95,6 +95,7 @@ for (const { book, bundle } of EDITIONS) {
         if (b.bow) h.bag.items = [{ uid: 'blade', id: 'shortbow', eq: 'both' }, { uid: 'arrows', id: 'arrow', n: 20 }];
         // только выбранным оружием кэнсэя: рапира — его выбор
         if (b.kensei) heroPlan(h, rules).slice(1).forEach((/** @type {any[]} */ q, /** @type {number} */ i) => { for (const d of q) if (d.id === 'kensei-melee') h.build.lv[i].picks[d.id] = ['kensei-m-rapier']; });
+        if (b.wear) h.bag.items = [...(h.bag.items || []), { uid: 'worn', id: b.wear, eq: 'armor' }];
         if (b.magic) h.bag.items = [{ uid: 'blade', id: 'plus-1-weapon', base: 'rapier', eq: 'main' }];
         if (b.mail) h.bag.items.push({ uid: 'mail', id: 'chain-mail', eq: 'armor' });
         if (b.mode) h = play(journal(h), { t: 'mode.set', mode: b.mode[0], opt: b.mode[1] }, rules, {}).journal.hero;

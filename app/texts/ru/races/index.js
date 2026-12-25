@@ -6,9 +6,11 @@ import { racesPhbBTexts } from './phb-b.js';
 import { racesVgmTexts } from './vgm.js';
 import { racesGgrTexts } from './ggr.js';
 import { racesOtherTexts } from './other.js';
+import { racesMpmmTexts } from './mpmm.js';
+import { racesAagTexts } from './aag.js';
 
 /** @type {Record<string, import('../../types.js').FeatText>} */
-export const raceTexts = { ...racesPhbATexts, ...racesPhbBTexts, ...racesVgmTexts, ...racesGgrTexts, ...racesOtherTexts };
+export const raceTexts = { ...racesPhbATexts, ...racesPhbBTexts, ...racesVgmTexts, ...racesGgrTexts, ...racesOtherTexts, ...racesAagTexts, ...racesMpmmTexts };
 
 /**
  * Текст особенности расы: сначала `раса/особенность`, потом общий.

@@ -12,7 +12,7 @@
 
 import * as D from '../format/dict.js';
 import { makeRules, eachFeature } from '../format/check.js';
-import { walkHero, heroPlan, checkHero, castOf, maxSpellLvl, raceLangs, grpFits } from '../format/hero.js';
+import { walkHero, heroPlan, checkHero, castOf, maxSpellLvl, raceLangs, grpFits, offered } from '../format/hero.js';
 import { derive } from '../core/derive.js';
 import { cryptoSource } from '../core/dice.js';
 import { STEPS } from './steps.js';
@@ -92,7 +92,7 @@ export function creator(bundle, opt = {}) {
   };
 
   /** Мир героя прячет запись (её нет в выборах вовсе). @param {Draft} dr @param {any} rec @param {string} [inherit] @param {string} [race] */
-  const inCamp = (dr, rec, inherit, race) => campAllows(campaignOf(rules, dr.camp), rec, { inherit, race });
+  const inCamp = (dr, rec, inherit, race) => campAllows(campaignOf(rules, dr.camp), rec, { inherit, race, kin: race ? rules.races.get(race)?.kin : undefined });
   const hasCamps = (rules.campaigns?.size || 0) > 1;
 
   /** Запись включена: книга, необязательное правило, мир героя. @param {Draft} dr @param {any} rec @param {string} [inherit] */
@@ -202,15 +202,27 @@ export function creator(bundle, opt = {}) {
   };
 
   // ——— варианты выбора ———
+  /**
+   * Предыстория, чьи вещи и деньги получит герой: своя, а у «Своей предыстории» (kit) — выбранная ответом gear:kit.
+   * @param {Draft} dr @returns {any}
+   */
+  const kitOf = (dr) => {
+    const bg = dr.bg ? rules.backgrounds.get(dr.bg) : null;
+    return bg?.kit ? rules.backgrounds.get(dr.gear.pick['gear:kit']) || null : bg;
+  };
+  /** Чьё снаряжение можно взять в «Свою предысторию». @param {Draft} dr */
+  const kits = (dr) => [...rules.backgrounds.values()].filter((g) => !g.kit && allowed(dr, g));
+
   /** Кандидаты выбора по его источнику. @param {Draft} dr @param {any} d */
   const candidates = (dr, d) => {
     const f = d.from;
-    if (f.opts) return f.opts.map((/** @type {any} */ o) => ({ id: o.id, n: o.n }));
+    // вариант со своей книгой (умение чужой предыстории) виден там же, где видна эта книга
+    if (f.opts) return f.opts.filter((/** @type {any} */ o) => allowed(dr, o)).map((/** @type {any} */ o) => ({ id: o.id, n: o.n }));
     if (f.grp) return [...rules.options.values()].filter((o) => o.grp === f.grp && grpFits(f, o.id, dr.cls ? { [dr.cls]: 1 } : {}) && inCamp(dr, o)).map((o) => ({ id: o.id, n: o.n }));
     if (f.skills) return (f.skills === 'any' ? Object.keys(D.SKILLS) : f.skills).map((/** @type {string} */ s) => ({ id: s, n: D.SKILLS[s]?.n || s }));
     if (f.langs) return (f.langs === 'any' ? Object.keys(D.LANGS) : f.langs).map((/** @type {string} */ s) => ({ id: s, n: D.LANGS[s] || s }));
     if (f.tools) {
-      return [...rules.items.values()]
+      return offered(rules.items)
         .filter((it) => it.cat === 'tool' && (Array.isArray(f.tools) ? f.tools.includes(it.id) : f.tools === 'any' || it.kind === f.tools))
         .map((it) => ({ id: it.id, n: it.n }));
     }
@@ -220,7 +232,7 @@ export function creator(bundle, opt = {}) {
         .filter((x) => (f.feats === 'any' || f.feats.includes(x.id)) && allowed(dr, x))
         .map((x) => ({ id: x.id, n: x.n }));
     }
-    if (f.creatures) return [...rules.creatures.values()].filter((c) => c.type === f.creatures.type).map((c) => ({ id: c.id, n: c.n }));
+    if (f.creatures) return offered(rules.creatures).filter((c) => c.type === f.creatures.type).map((c) => ({ id: c.id, n: c.n }));
     if (f.spells) {
       let lvls = Array.isArray(f.spells.lvl) ? f.spells.lvl : [];
       if (f.spells.lvl === 'slot' || f.spells.lvl === 'slot+0') {
@@ -494,7 +506,16 @@ export function creator(bundle, opt = {}) {
         ],
       });
       if (dr.gear.mode === 'kit') {
-        for (const [src, list] of /** @type {Array<[string, any[]]>} */ ([['cls', cls.equip || []], ['bg', bg?.equip || []]])) {
+        if (bg?.kit) {
+          const v = dr.gear.pick['gear:kit'];
+          const q0 = quick[dr.cls || '']?.bg;
+          const from = kits(dr);
+          push({
+            id: 'gear:kit', step: 'gear', kind: 'bg', title: 'Снаряжение какой предыстории', n: 1, value: v,
+            rec: from.some((g) => g.id === q0) ? q0 : from[0]?.id ?? null, need: true, options: from.map((g) => ({ id: g.id, n: g.n, ok: true })),
+          });
+        }
+        for (const [src, list] of /** @type {Array<[string, any[]]>} */ ([['cls', cls.equip || []], ['bg', kitOf(dr)?.equip || []]])) {
           for (const g of gearQuestions(src, list, dr.gear.pick, rules)) {
             const v = dr.gear.pick[g.id];
             push({
@@ -609,9 +630,10 @@ export function creator(bundle, opt = {}) {
     }
     // снаряжение: ответы на вопросы, которых больше нет
     const cls = dr.cls ? rules.classes.get(dr.cls) : null;
-    const bg = dr.bg ? rules.backgrounds.get(dr.bg) : null;
     const live = new Set();
-    for (const [src, list] of /** @type {Array<[string, any[]]>} */ ([['cls', cls?.equip || []], ['bg', bg?.equip || []]])) {
+    if (dr.bg && rules.backgrounds.get(dr.bg)?.kit && kits(dr).some((g) => g.id === dr.gear.pick['gear:kit'])) live.add('gear:kit');
+    else delete dr.gear.pick['gear:kit'];
+    for (const [src, list] of /** @type {Array<[string, any[]]>} */ ([['cls', cls?.equip || []], ['bg', kitOf(dr)?.equip || []]])) {
       for (const g of gearQuestions(src, list, dr.gear.pick, rules)) {
         if (dr.gear.pick[g.id] !== undefined && !g.options.some((o) => o.id === String(dr.gear.pick[g.id]))) delete dr.gear.pick[g.id];
         live.add(g.id);
@@ -726,6 +748,8 @@ export function creator(bundle, opt = {}) {
         } else if (id.startsWith('gear:')) {
           if (none) delete dr.gear.pick[id];
           else dr.gear.pick[id] = String(value);
+          // другой набор — другие вопросы под теми же номерами: прежние ответы не годятся
+          if (id === 'gear:kit') for (const k of Object.keys(dr.gear.pick)) if (k.startsWith('gear:bg:')) delete dr.gear.pick[k];
           for (const k of Object.keys(dr.gear.pick)) if (k.startsWith(id + '.')) delete dr.gear.pick[k];
         } else if (id.startsWith('prep:')) {
           const cls = id.slice(5);
@@ -803,7 +827,7 @@ export function creator(bundle, opt = {}) {
     }
     const hero = heroOf(dr, true);
     const cls = rules.classes.get(/** @type {string} */ (dr.cls));
-    const bg = rules.backgrounds.get(/** @type {string} */ (dr.bg));
+    const bg = kitOf(dr);
     // вещи и деньги
     /** @type {any[]} */
     const items = [];
