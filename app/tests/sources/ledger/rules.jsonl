@@ -1,28 +1,28 @@
-{"k":"cond:blinded","b":"phb","p":290}
-{"k":"cond:charmed","b":"phb","p":290}
-{"k":"cond:deafened","b":"phb","p":290}
-{"k":"cond:frightened","b":"phb","p":290}
-{"k":"cond:grappled","b":"phb","p":290,"w":["состояние incapacitated только словами"]}
-{"k":"cond:incapacitated","b":"phb","p":290}
-{"k":"cond:invisible","b":"phb","p":291}
-{"k":"cond:paralyzed","b":"phb","p":291,"w":["5 фт только словами","спасбросок dex не в данных"]}
-{"k":"cond:petrified","b":"phb","p":291,"w":["спасбросок dex не в данных"]}
-{"k":"cond:poisoned","b":"phb","p":292}
-{"k":"cond:prone","b":"phb","p":292}
-{"k":"cond:restrained","b":"phb","p":292}
-{"k":"cond:stunned","b":"phb","p":292,"w":["спасбросок dex не в данных"]}
-{"k":"cond:unconscious","b":"phb","p":292,"s":["кости 1d4 есть в описании, в книге нет"],"w":["5 фт только словами","спасбросок dex не в данных"]}
-{"k":"cond:exhaustion","b":"phb","p":291}
-{"k":"common:asi","b":"phb","p":46}
-{"k":"play:exhaustion","b":"phb","pair":0}
-{"k":"play:longRest","b":"phb","pair":0}
-{"k":"play:surprise","b":"phb","pair":0}
-{"k":"play:grapple","b":"phb","pair":0}
-{"k":"play:offhand","b":"phb","pair":0}
-{"k":"play:insp","b":"phb","pair":0}
-{"k":"play:spellsPerTurn","b":"phb","pair":0}
-{"k":"play:heavy","b":"phb","pair":0}
-{"k":"form:wild","b":"phb","pair":0}
-{"k":"form:poly","b":"phb","pair":0}
-{"k":"form:shapes","b":"phb","pair":0}
-{"k":"form:shape","b":"phb","pair":0}
+{"k":"cond:blinded","b":"phb","p":290,"ok":"8befaaf2d1","m":"ЕЧУТР"}
+{"k":"cond:charmed","b":"phb","p":290,"ok":"e07e459104","m":"ЕЧУТР"}
+{"k":"cond:deafened","b":"phb","p":290,"ok":"9758cf9986","m":"ЕЧУТР"}
+{"k":"cond:frightened","b":"phb","p":290,"ok":"8e631de77d","m":"ЕЧУТР"}
+{"k":"cond:grappled","b":"phb","p":290,"w":["состояние incapacitated только словами"],"ok":"69e2fde269","m":"ЕЧУТР"}
+{"k":"cond:incapacitated","b":"phb","p":290,"ok":"e126cc53f2","m":"ЕЧУТР"}
+{"k":"cond:invisible","b":"phb","p":291,"ok":"33326f3955","m":"ЕЧУТР"}
+{"k":"cond:paralyzed","b":"phb","p":291,"w":["5 фт только словами","спасбросок dex не в данных"],"ok":"0a90c0f33b","m":"ЕЧУТР"}
+{"k":"cond:petrified","b":"phb","p":291,"w":["спасбросок dex не в данных"],"ok":"71832a2b97","m":"ЕЧУТР"}
+{"k":"cond:poisoned","b":"phb","p":292,"ok":"c8afe9d1aa","m":"ЕЧУТР"}
+{"k":"cond:prone","b":"phb","p":292,"ok":"0b40612e53","m":"ЕЧУТР"}
+{"k":"cond:restrained","b":"phb","p":292,"ok":"61c12f8ffe","m":"ЕЧУТР"}
+{"k":"cond:stunned","b":"phb","p":292,"w":["спасбросок dex не в данных"],"ok":"c7d04170f5","m":"ЕЧУТР"}
+{"k":"cond:unconscious","b":"phb","p":292,"s":["кости 1d4 есть в описании, в книге нет"],"w":["5 фт только словами","спасбросок dex не в данных"],"ok":"f1f4031ebe","m":"ЕЧУТР"}
+{"k":"cond:exhaustion","b":"phb","p":291,"ok":"878c3d4f49","m":"ЕЧУТР"}
+{"k":"common:asi","b":"phb","p":46,"ok":"e3c7ff2730","m":"ЕЧУТР"}
+{"k":"play:exhaustion","b":"phb","pair":0,"ok":"71dccafb13","m":"ЕЧУТР"}
+{"k":"play:longRest","b":"phb","pair":0,"ok":"9a8e477c85","m":"ЕЧУТР"}
+{"k":"play:surprise","b":"phb","pair":0,"ok":"db8c4a5690","m":"ЕЧУТР"}
+{"k":"play:grapple","b":"phb","pair":0,"ok":"1a107d9f25","m":"ЕЧУТР"}
+{"k":"play:offhand","b":"phb","pair":0,"ok":"2b68970850","m":"ЕЧУТР"}
+{"k":"play:insp","b":"phb","pair":0,"ok":"6d79e691ed","m":"ЕЧУТР"}
+{"k":"play:spellsPerTurn","b":"phb","pair":0,"ok":"9e002f3773","m":"ЕЧУТР"}
+{"k":"play:heavy","b":"phb","pair":0,"ok":"2a728320fa","m":"ЕЧУТР"}
+{"k":"form:wild","b":"phb","pair":0,"ok":"71680f393d","m":"ЕЧУТР"}
+{"k":"form:poly","b":"phb","pair":0,"ok":"a94e090221","m":"ЕЧУТР"}
+{"k":"form:shapes","b":"phb","pair":0,"ok":"e0ef61f122","m":"ЕЧУТР"}
+{"k":"form:shape","b":"phb","pair":0,"ok":"7907832cbb","m":"ЕЧУТР"}

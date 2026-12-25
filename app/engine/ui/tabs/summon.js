@@ -170,7 +170,7 @@ export function sumRolls(ctx, ids) {
 export const byWords = (by) => Object.entries(by).map(([t, v]) => `${dmgWord(t) || 'урон'} ${v}`).join(', ');
 
 /** «2к6 + 3 колющий». @param {any[]} dmg */
-export const dmgLine = (dmg) => (dmg || []).map((d) => `${dice(d.d)}${d.t && d.t !== 'roll' ? ' ' + dmgWord(d.t) : ''}`).join(' + ');
+export const dmgLine = (dmg) => (dmg || []).map((d) => `${dice(d.d)}${dmgWord(d.t) ? ' ' + dmgWord(d.t) : ''}`).join(' + ');
 
 /**
  * Кнопка броска атаки призванного и всё после неё («попал / мимо», урон) в узле шагов flow.
@@ -217,10 +217,11 @@ function hitResult(ctx, flow, x, a, roll, at) {
   if (!win) {
     flow.append(rollOut(at?.total ?? roll?.total ?? '?', roll?.id, roll ? explainTap(ctx, el('small', 'tot-s', `к20: ${d20Text(roll)} ${signed(roll.mod)}`), roll) : ''));
   }
-  const dmgGo = (/** @type {boolean} */ crit, charge = false) => {
+  // каким было попадание: с преимуществом ядро знает само (how), про две руки и испуганную цель отвечает игрок (hits)
+  const dmgGo = (/** @type {boolean} */ crit, charge = false, how = at?.how) => {
     const out = el('div', 'ft-note');
     useMark(flow, true, 1);
-    sumPlay(ctx, out, { t: 'summon.attack', uid: x.s.uid, with: a.with, mode: crit ? 'crit' : 'dmg', ...(charge ? { charge: true } : {}) }, (r) => {
+    sumPlay(ctx, out, { t: 'summon.attack', uid: x.s.uid, with: a.with, mode: crit ? 'crit' : 'dmg', ...(charge ? { charge: true } : {}), ...(how ? { how } : {}) }, (r) => {
       const sum = sumRolls(ctx, r.out.rolls);
       flow.replaceChildren();
       useMark(flow, false, 1);
@@ -236,11 +237,17 @@ function hitResult(ctx, flow, x, a, roll, at) {
     const b = softBtn(`${crit ? 'Урон крита' : 'Попал'} с разбега ${at.charge} футов`, () => dmgGo(crit, true));
     return b;
   } : null;
+  const ways = (/** @type {boolean} */ crit) => (at?.hits || []).map((/** @type {any} */ h) => {
+    const b = softBtn(`${crit ? 'Урон крита' : 'Попал'} ${h.n}`, () => dmgGo(crit, false, h.id));
+    b.dataset.how = h.id;
+    return b;
+  });
   if (at?.crit) {
     if (!win) flow.append(el('p', 'ft-note', '20 на кубике: критическое попадание. Кости урона бросаются дважды.'));
     const c = deedBtn('Бросить урон крита', () => dmgGo(true));
     flow.append(c);
     if (run) flow.append(run(true));
+    flow.append(...ways(true));
     // ответ прямо в лотке (Алексей 2026-12-18, вариант В)
     ctx.trayAsk?.([{ n: 'Бросить урон крита', main: true, go: () => c.click() }]);
     return;
@@ -252,6 +259,7 @@ function hitResult(ctx, flow, x, a, roll, at) {
     two.append(hit);
   }
   if (run && !at?.fumble) flow.append(run(false));
+  if (!at?.fumble) flow.append(...ways(false));
   const miss = softBtn('Мимо', () => {
     flow.replaceChildren(el('p', 'ft-note', 'Мимо.'));
     useMark(flow, false);
@@ -272,12 +280,35 @@ function chargeNote(o) {
   return [o.save ? `С разбега: цель делает спасбросок ${abWord(o.save)}, Сл ${o.dc}${cond ? `. Провал — она ${cond}` : ''}.` : '', bonus].filter(Boolean).join(' ');
 }
 
+/**
+ * Что случилось с ним вместе с уроном: удержался на 1 хите (стойкость нежити, «Неутомимый»), взорвался, умирая.
+ * @param {any} ctx @param {any} out ответ ядра на summon.hurt
+ */
+export function hurtNote(ctx, out) {
+  /** @type {string[]} */
+  const p = [];
+  if (out.fort) p.push(`Стойкость нежити: спасбросок Телосложения ${logOf(ctx, out.fort.roll)?.total ?? '?'} против ${out.fort.dc}, ${out.fort.ok ? 'остался 1 хит' : 'не удержался'}.`);
+  if (out.hardy) p.push('Неутомимый: остался 1 хит. Снова так сможет после отдыха.');
+  const b = out.burst;
+  if (b) {
+    const sum = b.rolls ? sumRolls(ctx, b.rolls) : null;
+    const conds = (b.cond || []).map((/** @type {string} */ k) => (CONDITIONS[/** @type {keyof typeof CONDITIONS} */ (k)] || k).toLowerCase()).join(', ');
+    const what = [sum ? `урон ${sum.total} (${byWords(sum.by)})` : '', conds].filter(Boolean).join(', ');
+    if (what) p.push(`Умирая, задевает всех в ${b.near} футах: ${b.save ? `спасбросок ${abWord(b.save)}, Сл ${b.dc}, провал: ` : ''}${what}${b.half ? ', успех: половина урона' : ''}.`);
+  }
+  return p.length ? ` ${p.join(' ')}` : '';
+}
+
+/** Бросок без вида урона: сколько хитов засыпает, сколько минут, сколько крови выпито. @param {any[]|undefined} dmg */
+export const justNumber = (dmg) => !!dmg?.length && dmg.every((/** @type {any} */ d) => d.t === 'none');
+
 /** Итог действия словами. @param {any} ctx @param {any} a @param {any} u */
 export function useNote(ctx, a, u) {
   if (!u) return `${a.n}: готово.`;
   const p = [`${a.n}: готово.`];
   if (u.save) p.push(`Цели делают спасбросок ${abWord(u.save)}, Сл ${u.dc}${u.half ? ', при успехе половина урона' : ''}.`);
-  if (u.rolls?.length) { const sum = sumRolls(ctx, u.rolls); p.push(`Урон ${sum.total} (${byWords(sum.by)}).`); }
+  // без вида урона — просто число: сколько хитов засыпает, сколько минут, сколько крови выпито
+  if (u.rolls?.length) { const sum = sumRolls(ctx, u.rolls); p.push(justNumber(a.dmg) ? `Выпало ${sum.total}.` : `Урон ${sum.total} (${byWords(sum.by)}).`); }
   if (u.heal) p.push(`Лечение ${logOf(ctx, u.heal)?.total ?? '?'}: запишите тому, кого лечили.`);
   if (u.thp) p.push(`Временные хиты ${logOf(ctx, u.thp)?.total ?? '?'}.`);
   return p.join(' ');
@@ -345,7 +376,7 @@ function hpPart(ctx, box, x, st) {
       const gone = r.events.some((/** @type {any} */ e) => e.t === 'summon.out');
       const how = { res: 'сопротивление, вдвое меньше', imm: 'иммунитет, урона нет', vuln: 'уязвимость, вдвое больше' }[/** @type {'res'|'imm'|'vuln'} */ (hp?.res)] || '';
       const got = hp ? -hp.n : n;
-      const note = `Урон ${got}${how ? ` (${how})` : ''}.${gone ? ` Хиты на нуле: ${x.name} исчезает.` : ` Осталось ${hp?.cur ?? '?'} хитов.`}`;
+      const note = `Урон ${got}${how ? ` (${how})` : ''}.${gone ? ` Хиты на нуле: ${x.name} исчезает.` : ` Осталось ${hp?.cur ?? '?'} хитов.`}${hurtNote(ctx, r.out)}`;
       sumSheet(ctx, s.uid, { note });
     }, () => again(''));
   });
@@ -371,15 +402,18 @@ function packPart(ctx, box, x) {
       const hit = [x, ...mates.filter((y) => on.has(y.s.uid))];
       /** @type {string[]} */
       const gone = [];
+      let said = '';
       let got = n; // сопротивление, иммунитет и уязвимость у одинаковых существ одинаковые
       for (const y of hit) {
         const r = ctx.play({ t: 'summon.hurt', uid: y.s.uid, n, ...(type ? { type } : {}) });
         if (r.no) continue;
         const hp = r.events.find((/** @type {any} */ e) => e.t === 'summon.hp');
         if (hp?.res) got = -hp.n;
+        const more = hurtNote(ctx, r.out);
+        if (more) said += ` ${y.name}:${more}`;
         if (r.events.some((/** @type {any} */ e) => e.t === 'summon.out')) gone.push(y.name);
       }
-      return `Урон ${got}: ${hit.map((y) => y.name).join(', ')}.${gone.length ? ` ${gone.length > 1 ? 'Исчезли' : 'Исчез'}: ${gone.join(', ')}.` : ''}`;
+      return `Урон ${got}: ${hit.map((y) => y.name).join(', ')}.${gone.length ? ` ${gone.length > 1 ? 'Исчезли' : 'Исчез'}: ${gone.join(', ')}.` : ''}${said}`;
     },
   };
 }

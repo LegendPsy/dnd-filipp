@@ -1784,6 +1784,7 @@ function hurtPart(ctx, box, done) {
       else if (dex) { if ((r.out.taken ?? n) === 0) parts.push('Спасбросок удался: урона нет.'); }
       else if (r.out.def) parts.push(defenseWords(ctx.sheet, r.out.def, 'after'));
       else if ((r.out.taken ?? n) < (wd ? wd.rest : n)) parts.push('Часть урона поглотили временные хиты.');
+      if (r.out.hardy) parts.push('Неутомимый: облик удержался на 1 хите. Снова так сможет после отдыха.');
       // урон записан как есть, отвечать нечем: окно закрывается само (проверка 2026-12-18), хиты видны в шапке;
       // итог спасброска концентрации показал лоток. Защита, уклонение, временные хиты — остаёмся и объясняем
       const plain = parts.length === 1;

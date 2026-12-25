@@ -398,8 +398,8 @@ const plain = (w) => String(w || '').toLowerCase().replace(/ё/g, 'е').trim();
 export function sumGist(a) {
   const k = (/** @type {any} */ d) => String(d).replace(/d/g, 'к').replace(/\s*\+\s*/g, ' + ');
   if (a.recharge && !a.recharge.ready) return `ждёт ${a.recharge.at}–6 на к6`;
-  if (a.left !== undefined && a.left <= 0) return 'кончилось до отдыха';
-  const dmg = (a.dmg || []).map((/** @type {any} */ d) => `${k(d.d)}${d.t && d.t !== 'roll' ? ` ${dmgWord(d.t)}` : ''}`).join(' + ');
+  if (a.left !== undefined && a.left <= 0) return a.legend ? 'вернётся в его ход' : 'кончилось до отдыха';
+  const dmg = (a.dmg || []).map((/** @type {any} */ d) => `${k(d.d)}${dmgWord(d.t) ? ` ${dmgWord(d.t)}` : ''}`).join(' + ');
   if (a.with !== undefined) return [a.hit === null || a.hit === undefined ? '' : signed(a.hit), dmg].filter(Boolean).join(' · ');
   return [dmg, a.heal ? `лечит ${k(a.heal)}` : '', a.thp ? `${k(a.thp)} врем. хитов` : '', a.save ? `Сл ${a.save.dc}` : '',
     a.left !== undefined ? `осталось ${a.left}` : ''].filter(Boolean).join(' · ') || (a.cost === 'auto' ? 'срабатывает само' : '');
