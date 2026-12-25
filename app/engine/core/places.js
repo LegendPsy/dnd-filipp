@@ -7,6 +7,7 @@ import { grantFits } from './actions.js';
 import { bodyBasic, wornAct } from './forms.js';
 import { fightSpell } from './ready.js';
 import { DRAKE, isDrake } from './drake.js';
+import { STORED } from './artificer.js';
 
 export { fightSpell };
 
@@ -47,9 +48,16 @@ export const ECHO_ACTS = ['echo-swap', 'unleash-incarnation', 'echo-avatar'];
 const WARD_ACTS = ['arcane-ward', 'projected-ward'];
 /** Дрейк рядом: призыв, дыхание и общее сопротивление стоят на его листе и в его шторке (ui/tabs/drake.js). */
 export const DRAKE_ACTS = ['drakes-breath', 'reflexive-resistance'];
+/** Умение молчит, потому что закрыто окно, которое его включает (Защитное поле без мистического доспеха или у Лазутчика, вспышка оружия, в которое ничего не влито): об этом говорит само окно. @param {any} sheet @param {any} rules @param {string} id */
+const shut = (sheet, rules, id) => (sheet.acts || []).some((/** @type {any} */ v) => v.id === id && v.ok === false)
+  && [...String(rules.acts.get(id)?.a?.if || '').matchAll(/(?:^|& *)act:([\w-]+)/g)].some((m) => rules.acts.get(m[1])?.a?.spot);
+/** Лежит ли заклинание в хранящем предмете: тогда оно на «Бое» всегда, для боя оно или нет, и стоит сразу после оружия. @param {any} sheet @param {string} id */
+const stored = (sheet, id) => (sheet.spells || []).some((/** @type {any} */ x) => x.id === id && x.by === STORED);
 /** Своей плитки на «Бое» не занимает: для этого есть своё место рядом (слово правил spot или список выше). @param {any} sheet @param {any} rules @param {string} id */
-const elsewhere = (sheet, rules, id) => !!rules.acts.get(id)?.a?.spot || IN_BAR.includes(id) || ECHO_ACTS.includes(id) || WARD_ACTS.includes(id)
+const elsewhere = (sheet, rules, id) => ['bar', 'window'].includes(rules.acts.get(id)?.a?.spot) || shut(sheet, rules, id) || IN_BAR.includes(id) || ECHO_ACTS.includes(id) || WARD_ACTS.includes(id)
   || ([DRAKE, ...DRAKE_ACTS].includes(id) && (sheet.sum || []).some(isDrake));
+/** Плитка-дверь: стоит на «Бое», хотя само дело «когда случится» (Чужая тень). @param {any} rules @param {string} id */
+const door = (rules, id) => rules.acts.get(id)?.a?.spot === 'door';
 /** Сколько мест в поле «Стихии»: приёмов стихий у монаха к 17 уровню четыре. */
 const ELEMENT_SEATS = 4;
 /** Мелкие чудеса есть у каждого монаха стихий: занимают место, пока приёмов меньше четырёх. */
@@ -139,7 +147,7 @@ export function fightMore(sheet, rules, hero = {}) {
   for (const sp of sheet.spells || []) {
     if (seen.has(sp.id) || inAtk.has(sp.id)) continue;
     const rec = rules.spells.get(sp.id);
-    if (!rec || !fightSpell(rec)) continue;
+    if (!rec || !(fightSpell(rec) || stored(sheet, rec.id))) continue;
     seen.add(sp.id);
     out.push({ kind: 'spell', rec, sp, cost: (sheet.spells || []).find((/** @type {any} */ s) => s.id === rec.id && s.time)?.time ?? rec.time });
   }
@@ -147,7 +155,7 @@ export function fightMore(sheet, rules, hero = {}) {
   for (const a of actsOnce(hero, sheet, rules)) {
     // метамагия (mm-) выбирается при накладывании, а приёмы, руны, дисциплины стихий и воззвания нажимают в бою; «когда случится» — ядро предложит само после события; «само» — не нажимается
     // (действия тела, чей облик принят, на виду всегда: Чернильное облако осьминога)
-    if (a.id.startsWith('mm-') || (a.when && a.src?.kind !== 'creature') || a.cost === 'auto' || !a.cost || seen.has(a.id)) continue;
+    if (a.id.startsWith('mm-') || (a.when && a.src?.kind !== 'creature' && !door(rules, a.id)) || a.cost === 'auto' || !a.cost || seen.has(a.id)) continue;
     // умение-атака — карточкой среди атак
     if (a.row) continue;
     if (wornAct(sheet, a.id)) continue;
@@ -349,7 +357,8 @@ export function fightPlaces(hero, sheet, rules) {
   const fist = (/** @type {any} */ a) => ((!armed && /d/.test(a.dmg || '')) || (!other && !atks.some((x) => x.kind === 'weapon')) ? 0 : 4);
   const byId = new Map((sheet.acts || []).map((/** @type {any} */ x) => [x.id, x]));
   for (const a of atks) {
-    const rank = a.kind === 'creature' || (a.kind === 'act' && ofLook(byId.get(a.act))) ? -1 : a.kind === 'weapon' ? (heldWeapon(hero, a) ? 0 : 5) : a.kind === 'spell' || a.kind === 'act' ? 1 : fist(a);
+    if (a.kind === 'act' && elsewhere(sheet, rules, a.act)) continue;
+    const rank = a.kind === 'creature' || (a.kind === 'act' && ofLook(byId.get(a.act))) ? -1 : a.kind === 'weapon' ? (heldWeapon(hero, a) ? 0 : 5) : a.kind === 'spell' && stored(sheet, a.with) ? 0.5 : a.kind === 'spell' || a.kind === 'act' ? 1 : fist(a);
     put({ key: `atk:${a.uid || a.with}`, kind: 'atk', cost: attackCost(hero, rules, a), rank, a });
   }
   /** @type {PlaceRef[]} */
@@ -374,7 +383,7 @@ export function fightPlaces(hero, sheet, rules) {
       cls.push({ key: `act:${/** @type {any} */ (ways[ways.length - 1]).id}`, ...(ways.length > 1 ? { also: ways.map((a) => `act:${a.id}`) } : {}), place: 'fight.class', kind: 'act', cost: x.act.cost, rank: ofLook(x.act) ? -1 : 0, act: x.act, g: poolOf(sheet, rules, x.act) });
       continue;
     }
-    if (x.kind === 'spell') put({ key: `spell:${x.rec.id}`, kind: 'spell', cost: x.cost, rank: 2, rec: x.rec, sp: x.sp });
+    if (x.kind === 'spell') put({ key: `spell:${x.rec.id}`, kind: 'spell', cost: x.cost, rank: stored(sheet, x.rec.id) ? 0.5 : 2, rec: x.rec, sp: x.sp });
     else put({ key: `act:${x.act.id}`, kind: 'act', cost: x.cost, rank: ofLook(x.act) ? -0.5 : 3, act: x.act });
   }
   for (const k of Object.keys(by)) by[k].sort((x, y) => x.rank - y.rank);
@@ -392,7 +401,7 @@ export function fightPlaces(hero, sheet, rules) {
   const order = [...ki, 'own', 'none', ...pools.filter((id) => !ki.includes(id))];
   // готовый эликсир и выпавшая строка таблицы лежат на столе сейчас: они раньше умений, что есть всегда
   const drawn = (/** @type {PlaceRef} */ x) => !!rules.acts.get(x.act?.from)?.a?.eff?.rows;
-  const rank = (/** @type {PlaceRef} */ x) => (drawn(x) ? 0.5 : order.indexOf(x.g || 'none'));
+  const rank = (/** @type {PlaceRef} */ x) => (door(rules, x.act.id) ? -1 : drawn(x) ? 0.5 : order.indexOf(x.g || 'none'));
   // в группе запаса сначала то, что меняет само тело: у Круга Луны «Дикий облик» и «быстрый» бонусным действием
   // стоят раньше «Дикого спутника»
   const body = (/** @type {PlaceRef} */ x) => (x.act?.form ? 0 : 1);

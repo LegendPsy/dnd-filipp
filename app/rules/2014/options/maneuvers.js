@@ -25,7 +25,7 @@ const man = (id, n, en, act, more = {}) => {
   return {
     id, n, en, book, page, grp: 'maneuver', ...(book === 'tce' ? { opt: 'tce' } : {}),
     // приём к атаке: на одну атаку один
-    acts: [{ id: `man-${id}`, n, pay: PAY, ...act, ...(act.when === 'my-hit' || act.ride || act.hook === 'add-to-roll' ? { hitOne: 'maneuver' } : {}) }],
+    acts: [{ id: `man-${id}`, n, spot: 'bar', pay: PAY, ...act, ...(act.when === 'my-hit' || act.ride || act.hook === 'add-to-roll' ? { hitOne: 'maneuver' } : {}) }],
   };
 };
 

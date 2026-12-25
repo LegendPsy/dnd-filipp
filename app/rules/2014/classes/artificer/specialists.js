@@ -15,7 +15,7 @@ const LONG1 = { n: 1, on: 'long' };
 const otherTool = (id, have) => ({ id, n: 'Другой набор инструментов', have, from: { tools: 'artisan' } });
 
 /** Таблица «Экспериментальный эликсир» (к6): что можно выпить. Пока эликсир в запасе, у него своя кнопка; выпили — ушла. */
-const elixir = (/** @type {string} */ id, /** @type {string} */ n, /** @type {any} */ x, /** @type {string} */ note) => ({ id: `elixir-${id}`, n: `Эликсир: ${n}`, cost: 'action', range: 'touch', tgt: { n: 1, self: true }, ...x, thp: 'max(1, 2d6 + mod.int)', thpBy: 'restorative-reagents', note });
+const elixir = (/** @type {string} */ id, /** @type {string} */ n, /** @type {any} */ x, /** @type {string} */ note) => ({ id: `elixir-${id}`, n: `Эликсир: ${n}`, spot: 'window', cost: 'action', range: 'touch', tgt: { n: 1, self: true }, ...x, thp: 'max(1, 2d6 + mod.int)', thpBy: 'restorative-reagents', note });
 const elixirEff = (/** @type {string} */ id, /** @type {string} */ dur, /** @type {any[]} */ mods) => ({ eff: { id: `elixir-${id}`, dur, mods } });
 const ELIXIRS = [
   elixir('healing', 'лечение', { heal: '2d4 + mod.int' }, 'выпивший восстанавливает 2к4 + ваш Интеллект хитов'),
@@ -39,12 +39,12 @@ export const alchemist = {
       id: 'experimental-elixir', n: 'Экспериментальный эликсир', en: 'Experimental Elixir',
       acts: [
         {
-          id: 'experimental-elixir', n: 'Экспериментальный эликсир', cost: 'free', roll: '1d6', use: { n: 'step(clvl, 3:1, 6:2, 15:3)', on: 'long' },
+          id: 'experimental-elixir', n: 'Экспериментальный эликсир', spot: 'bar', cost: 'free', roll: '1d6', use: { n: 'step(clvl, 3:1, 6:2, 15:3)', on: 'long' },
           table: ELIXIRS.map((x, k) => [k + 1, k + 1, x.n, x.id]),
           eff: { id: 'experimental-elixir', dur: 'special', end: 'rest-long', rows: 'stock', acts: ELIXIRS },
           note: 'после продолжительного отдыха: каждый эликсир бросается отдельно; нужны инструменты алхимика и пустая фляга',
         },
-        { id: 'experimental-elixir-slot', n: 'Эликсир за ячейку', cost: 'action', pay: [{ slot: 1 }], redo: { act: 'experimental-elixir', pick: true }, note: 'эффект выбираете сами; нужна пустая фляга' },
+        { id: 'experimental-elixir-slot', n: 'Эликсир за ячейку', spot: 'window', cost: 'action', pay: [{ slot: 1 }], redo: { act: 'experimental-elixir', pick: true }, note: 'эффект выбираете сами; нужна пустая фляга' },
       ],
       note: 'выпить или влить недееспособному — действием; эликсир держится до конца вашего следующего продолжительного отдыха',
     },
@@ -81,9 +81,9 @@ export const alchemist = {
   ],
 };
 
-/** Модель магического доспеха. */
-const GUARDIAN = 'mode:armor-model=guardian';
-const INFILTRATOR = 'mode:armor-model=infiltrator';
+/** Модель магического доспеха: всё, что она даёт, работает, только пока он на вас. */
+const GUARDIAN = 'mode:armor-model=guardian & act:arcane-armor';
+const INFILTRATOR = 'mode:armor-model=infiltrator & act:arcane-armor';
 
 /** @type {any} */
 export const armorer = {
@@ -96,7 +96,7 @@ export const armorer = {
       // Действием с инструментами кузнеца в руке надетый доспех становится магическим: без требования Силы, фокусировка заклинаний изобретателя,
       // не снять против воли, закрывает всё тело (шлем — бонусным действием), заменяет конечности; снять или надеть — действием.
       id: 'arcane-armor', n: 'Мистический доспех', en: 'Arcane Armor',
-      acts: [{ id: 'arcane-armor', n: 'Мистический доспех', cost: 'action', range: 'self', eff: { id: 'arcane-armor', dur: 'disp', mods: [{ k: 'armor.str.none' }] }, note: 'нужны инструменты кузнеца в руке; доспех остаётся магическим, пока не наденете другой или не умрёте' }],
+      acts: [{ id: 'arcane-armor', n: 'Мистический доспех', spot: 'bar', cost: 'action', range: 'self', eff: { id: 'arcane-armor', dur: 'disp', suit: true, mods: [{ k: 'armor.str.none' }] }, note: 'нужны инструменты кузнеца в руке; доспех остаётся магическим, пока не наденете другой или не умрёте' }],
       note: 'без требования Силы; фокусировка заклинаний изобретателя; не снимается против воли; шлем убрать или выдвинуть — бонусным действием; снять или надеть — действием',
     },
     {
@@ -111,11 +111,11 @@ export const armorer = {
       ],
       acts: [
         // Страж: рукавицы — простое рукопашное оружие (рука пуста), 1к8 звуком; попавший до начала вашего хода с помехой атакует не вас
-        { id: 'thunder-gauntlets', n: 'Громовые перчатки', cost: 'action', if: GUARDIAN, atk: 'melee-weapon', reach: 5, hit: 'pb + mod.int', dmg: [{ d: '1d8 + mod.int', t: 'snd' }], note: 'рука ничего не держит; попавший до начала вашего следующего хода атакует с помехой всех, кроме вас; можно и как атака действия Атака' },
+        { id: 'thunder-gauntlets', n: 'Громовые перчатки', part: 'weapon', cost: 'action', if: GUARDIAN, atk: 'melee-weapon', reach: 5, hit: 'pb + mod.int', dmg: [{ d: '1d8 + mod.int', t: 'snd' }], note: 'рука ничего не держит; попавший до начала вашего следующего хода атакует с помехой всех, кроме вас; можно и как атака действия Атака' },
         // Страж: бонусным действием временные хиты = уровень изобретателя (заменяют прежние); бонус мастерства раз до продолжительного отдыха
         { id: 'defensive-field', n: 'Защитное поле', cost: 'bonus', if: GUARDIAN, pay: [{ res: 'defensive-field' }], tgt: { self: 'only' }, thp: 'clvl', note: 'пропадают, если снимете доспех' },
         // Лазутчик: узел молний — простое дальнобойное оружие 90/300, 1к6 электричеством; раз в свой ход по попавшему ещё 1к6
-        { id: 'lightning-launcher', n: 'Метатель молний', cost: 'action', if: INFILTRATOR, atk: 'ranged-weapon', range: 90, hit: 'pb + mod.int', dmg: [{ d: '1d6 + mod.int', t: 'elec' }], note: 'дальность 90/300; можно и как атака действия Атака' },
+        { id: 'lightning-launcher', n: 'Метатель молний', part: 'weapon', cost: 'action', if: INFILTRATOR, atk: 'ranged-weapon', range: 90, hit: 'pb + mod.int', dmg: [{ d: '1d6 + mod.int', t: 'elec' }], note: 'дальность 90/300; можно и как атака действия Атака' },
         { id: 'lightning-launcher-extra', n: 'Метатель молний: ещё разряд', cost: 'free', when: 'my-hit', if: `${INFILTRATOR} & turn:own & with:lightning-launcher`, turnOnce: 'lightning-launcher-extra', dmg: [{ d: '1d6', t: 'elec' }], note: 'раз в свой ход, когда попали молниемётом' },
       ],
       note: 'модель меняют после короткого или продолжительного отдыха, с инструментами кузнеца в руке; всё — пока на вас магический доспех',
@@ -161,10 +161,10 @@ export const artillerist = {
       // Бонусным действием (вы в 60 футах) — выстрел и шаг до 15 футов, если у пушки ноги.
       id: 'eldritch-cannon', n: 'Мистическая пушка', en: 'Eldritch Cannon',
       acts: [
-        { id: 'eldritch-cannon', n: 'Создать мистическую пушку', cost: 'action', joins: ['eldritch-cannon'], joinsAt: 15, use: LONG1, payAlt: [{ slot: 1 }], range: 5, eff: { id: 'eldritch-cannon', dur: '1 h' }, summon: { creature: 'eldritch-cannon', turn: 'my-turn', max: 'step(clvl, 3:1, 15:2)' }, note: 'вид пушки — огнемёт, силовая баллиста или защитник; КД 18, хиты 5 × уровень изобретателя; одна пушка (с 15 уровня две); убрать — действием; «Починка» лечит ей 2к6' },
-        { id: 'cannon-flamethrower', n: 'Пушка: огнемёт', cost: 'bonus', ...BOTH, if: CANNON, area: { shape: 'cone', size: 15 }, save: { ab: 'dex', half: true }, dmg: [{ d: CANNON_DIE, t: 'fire' }], note: 'конус от пушки; горючие бесхозные предметы загораются; вы в 60 футах от пушки' },
-        { id: 'cannon-force-ballista', n: 'Пушка: силовая баллиста', cost: 'bonus', ...BOTH, if: CANNON, atk: 'ranged-spell', range: 120, tgt: { n: 1 }, dmg: [{ d: CANNON_DIE, t: 'force' }], note: 'дальность — от пушки; попавшее существо отлетает от пушки на 5 футов' },
-        { id: 'cannon-protector', n: 'Пушка: защитник', cost: 'bonus', ...BOTH, if: CANNON, area: { shape: 'emanation', size: 10 }, thp: '1d8 + max(1, mod.int)', note: 'пушке и выбранным существам в 10 футах от неё' },
+        { id: 'eldritch-cannon', n: 'Создать мистическую пушку', cost: 'action', joins: ['eldritch-cannon'], joinsAt: 15, use: LONG1, payAlt: [{ slot: 1 }], range: 5, eff: { id: 'eldritch-cannon', dur: '1 h' }, summon: { creature: 'eldritch-cannon', turn: 'my-turn', hold: true, max: 'step(clvl, 3:1, 15:2)' }, note: 'вид пушки — огнемёт, силовая баллиста или защитник; КД 18, хиты 5 × уровень изобретателя; одна пушка (с 15 уровня две); убрать — действием; «Починка» лечит ей 2к6' },
+        { id: 'cannon-flamethrower', n: 'Пушка: огнемёт', spot: 'window', cost: 'bonus', ...BOTH, if: CANNON, area: { shape: 'cone', size: 15 }, save: { ab: 'dex', half: true }, dmg: [{ d: CANNON_DIE, t: 'fire' }], note: 'конус от пушки; горючие бесхозные предметы загораются; вы в 60 футах от пушки' },
+        { id: 'cannon-force-ballista', n: 'Пушка: силовая баллиста', spot: 'window', cost: 'bonus', ...BOTH, if: CANNON, atk: 'ranged-spell', range: 120, tgt: { n: 1 }, dmg: [{ d: CANNON_DIE, t: 'force' }], note: 'дальность — от пушки; попавшее существо отлетает от пушки на 5 футов' },
+        { id: 'cannon-protector', n: 'Пушка: защитник', spot: 'window', cost: 'bonus', ...BOTH, if: CANNON, area: { shape: 'emanation', size: 10 }, thp: '1d8 + max(1, mod.int)', note: 'пушке и выбранным существам в 10 футах от неё' },
       ],
     },
     {
@@ -177,7 +177,7 @@ export const artillerist = {
     {
       // Урон пушки +1к8. Действием (вы в 60 футах) взорвать пушку: существа в 20 футах — спасбросок Ловкости, 3к8 силовым полем, при успехе половина.
       id: 'explosive-cannon', n: 'Взрывоопасная пушка', en: 'Explosive Cannon',
-      acts: [{ id: 'cannon-detonate', n: 'Взорвать пушку', cost: 'action', if: CANNON, area: { shape: 'sphere', size: 20 }, save: { ab: 'dex', half: true }, dmg: [{ d: '3d8', t: 'force' }], note: 'пушка уничтожается; вы в 60 футах от неё' }],
+      acts: [{ id: 'cannon-detonate', n: 'Взорвать пушку', spot: 'window', cost: 'action', if: CANNON, area: { shape: 'sphere', size: 20 }, save: { ab: 'dex', half: true }, dmg: [{ d: '3d8', t: 'force' }], note: 'пушка уничтожается; вы в 60 футах от неё' }],
     },
     // Вы и союзники в 10 футах от пушки — в укрытии на половину; две пушки сразу (одним действием, не одной ячейкой), обе стреляют одним бонусным действием.
     { id: 'fortified-position', n: 'Укреплённая позиция', en: 'Fortified Position', note: 'в 10 футах от вашей пушки вы и союзники в укрытии наполовину: включите его в «Общих действиях»; пушек может быть две, создаются одним действием, стреляют одним бонусным действием' },

@@ -29,7 +29,7 @@ const giant = (/** @type {number} */ L) => at(L, [3, 6], [10, 8], [18, 10]);
  * временные хиты, 'die' кость к чему-то; f(h) — формула словами книги; hit — добавка к попаданию (кости удваиваются на крите);
  * apart — урон не цели удара: на крите не удваивается; pay — что тратится: {запас: сколько} | {slot: true} | {};
  * sub — подкласс (если умение не общее); n — сколько потратить в проверке; both — с этого уровня отдельный урон получает и цель удара;
- * before — что включить до умения, mode — какой режим выбран, less — кость уменьшает урон, который пришёл по герою.
+ * before — что включить до умения (или пара: что и какой у него выбор), mail — в доспехе, mode — какой режим выбран, less — кость уменьшает урон, который пришёл по герою.
  * @type {Record<string, any>}
  */
 const ACTS = {
@@ -112,10 +112,10 @@ const ACTS = {
     .map((d) => [`${d}-divine-strike`, { cls: 'cleric', sub: `${d}-domain`, from: 8, kind: 'dmg', hit: true, f: (/** @type {any} */ h) => `${strike(h.L)}d8` }])),
   // изобретатель
   'flash-of-genius': { cls: 'artificer', from: 7, kind: 'die', f: (h) => `${h.int}`, pay: { 'flash-of-genius': 1 } },
-  'defensive-field': { cls: 'artificer', sub: 'armorer', from: 3, kind: 'thp', mode: ['armor-model', 'guardian'], f: (h) => `${h.L}`, pay: { 'defensive-field': 1 } },
-  'cannon-protector': { cls: 'artificer', sub: 'artillerist', from: 3, kind: 'thp', before: ['eldritch-cannon'], f: (h) => `1d8+${min1(h.int)}` },
-  'cannon-flamethrower': { cls: 'artificer', sub: 'artillerist', from: 3, kind: 'dmg', before: ['eldritch-cannon'], f: (h) => `${h.L >= 9 ? 3 : 2}d8` },
-  'cannon-detonate': { cls: 'artificer', sub: 'artillerist', from: 9, kind: 'dmg', before: ['eldritch-cannon'], f: () => '3d8' },
+  'defensive-field': { cls: 'artificer', sub: 'armorer', from: 3, kind: 'thp', mode: ['armor-model', 'guardian'], mail: true, before: ['arcane-armor'], f: (h) => `${h.L}`, pay: { 'defensive-field': 1 } },
+  'cannon-protector': { cls: 'artificer', sub: 'artillerist', from: 3, kind: 'thp', before: [['eldritch-cannon', { 'cannon-kind': 'cannon-protector' }]], f: (h) => `1d8+${min1(h.int)}` },
+  'cannon-flamethrower': { cls: 'artificer', sub: 'artillerist', from: 3, kind: 'dmg', before: [['eldritch-cannon', { 'cannon-kind': 'cannon-flamethrower' }]], f: (h) => `${h.L >= 9 ? 3 : 2}d8` },
+  'cannon-detonate': { cls: 'artificer', sub: 'artillerist', from: 9, kind: 'dmg', before: [['eldritch-cannon', { 'cannon-kind': 'cannon-flamethrower' }]], f: () => '3d8' },
   'arcane-jolt-harm': { cls: 'artificer', sub: 'battle-smith', from: 9, kind: 'dmg', hit: true, magic: true, f: (h) => `${h.L >= 15 ? 4 : 2}d6`, pay: { 'arcane-jolt': 1 } },
   // колдун
   'dark-ones-blessing': { cls: 'warlock', sub: 'fiend', from: 1, kind: 'thp', f: (h) => `${min1(h.cha + h.L)}` },

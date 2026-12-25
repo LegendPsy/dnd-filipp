@@ -2,6 +2,9 @@
 // Сама вкладка — tabs/summon2.js.
 // Экран ничего не считает: ядро решает, можно ли, сколько стоит и что сделать (no.n, no.go, need).
 
+import { CANNON } from '../../core/artificer.js';
+import { gunName, isCannon } from '../own.js';
+import { gunSheet } from './cannon.js';
 import { explainTap } from '../roll-explain.js';
 import { CONDITIONS, SIZES, CREATURE_TYPES, LANGS, DAMAGE, ABILITY_NAMES, SKILLS } from '../../format/dict.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
@@ -56,6 +59,8 @@ export function sumList(ctx) {
   const seen = {};
   const many = (/** @type {string} */ id) => all.filter((x) => x.id === id).length > 1;
   return all.map((s) => {
+    // пушку зовут по её виду
+    if (isCannon(s)) return { s, name: gunName(ctx, s) };
     seen[s.id] = (seen[s.id] || 0) + 1;
     return { s, name: many(s.id) ? `${s.n} ${seen[s.id]}` : (isDrake(s) && drakeN(ctx)) || s.n || s.id };
   });
@@ -595,7 +600,7 @@ function loosePart(ctx, box, x) {
 
 /** Карточка призыва: заклинание или умение. @param {any} ctx @param {any} x */
 export function callSheet(ctx, x) {
-  if (x.kind === 'spell') callSpellSheet(ctx, x); else callActSheet(ctx, x.act);
+  if (x.act?.id === CANNON) gunSheet(ctx); else if (x.kind === 'spell') callSpellSheet(ctx, x); else callActSheet(ctx, x.act);
 }
 
 /** После призыва: открыть первого пришедшего. @param {any} ctx @param {any} r @param {string} name */

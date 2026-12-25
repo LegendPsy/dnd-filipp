@@ -24,6 +24,9 @@ import * as act from './actions.js';
 import { vesselLook } from './vessel.js';
 import * as souls from './souls.js';
 import { drakeName } from './drake.js';
+import * as artificer from './artificer.js';
+import { runeSet } from './runes.js';
+import { shadeDrop, shadeNote } from './shades.js';
 import * as things from './things.js';
 import * as surge from './surge.js';
 import { pickSet } from './repick.js';
@@ -303,6 +306,11 @@ const RUN = {
   'onme.pin': things.onMePin,
   'fight.pick': things.fightPick,
   'drake.name': drakeName,
+  'loved.set': things.lovedSet,
+  'rune.set': runeSet,
+  'row.pick': act.rowPick,
+  'shade.note': shadeNote,
+  'shade.drop': shadeDrop,
   'vessel.look': vesselLook,
   'eff.add': life.effAdd,
   'eff.spend': spend.effSpend,
@@ -331,6 +339,8 @@ const RUN = {
   'level.down': (c) => things.levelDown(c),
   'insp.set': things.inspSet,
   'house.set': things.houseSet,
+  'store.set': artificer.storeSet,
+  'elixir.give': artificer.elixirGive,
   'mode.set': things.modeSet,
   'prep.set': time.prepSet,
   'pick.set': pickSet,
@@ -402,6 +412,7 @@ export function apply(hero, cmd, rulesIn, env = {}) {
     life.wakeTidy(c, cmd);
     foes.foesTidy(c, hero.state);
     things.itemResTidy(c, hero);
+    artificer.seatTidy(c, life.endAct);
   } catch (err) {
     if (err instanceof Refuse) return { hero, events: [], out: {}, no: refusal(err, cmd, c) };
     throw err;

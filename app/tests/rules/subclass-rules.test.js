@@ -715,9 +715,9 @@ test('Химическое мастерство (TCE): Высшее восста
 });
 
 test('Метатель молний (TCE): лишний разряд только им и раз в ход', () => {
-  const h = hero('artificer', 3, 'armorer', { items: [['dagger', 'main']] });
+  const h = hero('artificer', 3, 'armorer', { items: [['dagger', 'main'], ['chain-mail', 'armor']] });
   h.state.modes = { 'armor-model': 'infiltrator' };
-  const f = run(h, FIGHT).hero;
+  const f = run(h, [{ t: 'use', act: 'arcane-armor' }, ...FIGHT]).hero;
   assert.ok(offer(f, { t: 'my-hit', with: 'lightning-launcher' }, 'lightning-launcher-extra')?.can);
   assert.ok(!offer(f, { t: 'my-hit', with: 'dagger' }, 'lightning-launcher-extra'));
   assert.equal(no(run(f, [{ t: 'use', act: 'lightning-launcher-extra' }]).hero, { t: 'use', act: 'lightning-launcher-extra' })?.code, 'once');
@@ -732,7 +732,7 @@ test('Надёжный призыв (PHB): призванное заклинан
 });
 
 test('Взрывоопасная пушка (TCE): +1к8 только к урону; временные хиты защитника не растут', () => {
-  const h = run(hero('artificer', 9, 'artillerist'), [{ t: 'use', act: 'eldritch-cannon' }]).hero;
+  const h = run(hero('artificer', 9, 'artillerist'), [{ t: 'use', act: 'eldritch-cannon', opts: { pick: { 'cannon-kind': 'cannon-force-ballista' } } }]).hero;
   assert.match(String(act(h, 'cannon-protector').thp), /^1d8/);
   assert.match(String(act(h, 'cannon-force-ballista').dmg[0].d), /^\(?3\)?d8/);
 });

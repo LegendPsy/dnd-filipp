@@ -99,8 +99,12 @@ export {};
  * @property {Id} [tail]        дар из gifts.js, который остаётся, когда эффект кончился (вялость после Ускорения)
  * @property {true} [many]      разные варианты pick действуют вместе (карты колоды), а не сменяют друг друга
  * @property {number} [d20]      что «выпало» на к20 ближайшего броска вместо самого броска (вместе с mods fate.<бросок>)
- * @property {{tag:string, n:Num}} [cap]  одновременно не больше n эффектов со словом tag в tags (вливания изобретателя):
- *                              новый сверх предела снимает самый старый
+ * @property {{n:string, cat?:string[], ids?:Id[], prop?:string, part?:string, loose?:string, free?:true}} [on]  вливание ложится в вещь (state.act[].opts.uid,
+ *                              opts.part — часть мистического доспеха): cat, ids, prop — что из сумки подходит, loose — как звать вещь, которой в сумке нет,
+ *                              free — вещь появляется сама (gives), а стать частью доспеха может
+ * @property {true} [suit]      эффект на надетом доспехе: снят — молчит, надели другой — кончился (Мистический доспех)
+ * @property {{tag:string, n:Num, part?:Num}} [cap]  одновременно не больше n эффектов со словом tag в tags (вливания изобретателя):
+ *                              новый сверх предела снимает самый старый; part — из них столько только частям мистического доспеха
  * @property {{move?:Time, at?:number, end?:'down', vul?:true}} [foe]  эффект лежит на одной цели боя (Сглаз, Клятва вражды): move — когда у цели 0 хитов,
  *                              метку переносят этой ценой хода; end 'down' — кончается, когда у цели 0 хитов (тред Б3);
  *                              vul — следующий попавший удар по ней с уязвимостью ко всему урону, и эффект кончился (Путь в могилу)
@@ -164,6 +168,7 @@ export {};
  * @property {'after-me'|'own-init'|'my-turn'} [turn]      как ходит: сразу после вас (по умолчанию), своя инициатива, в ваш ход
  * @property {boolean} [die]                              существо выбирает кость самого умения (roll): число по порядку в creature
  * @property {'none'|'bonus'|'action'} [order]            чего стоит приказ (без приказа — только Уклонение); по умолчанию none
+ * @property {boolean} [hold]                             умение держится, пока стоит хоть один призванный (две пушки: ушла последняя, кончилось и умение)
  * @property {string[]} [tags]
  */
 
@@ -282,8 +287,9 @@ export {};
  * @property {Id[]} [held]      умение-атака бьёт оружием в руке, одним из этих: попадание и прибавки его, кость из dmg («Мастер древкового оружия»)
  * @property {'half'|'all'} [back] при hook void-dmg: сколько хитов вернётся от исчезнувшего урона
  * @property {string} [less]    на сколько меньше урон, вместе с которым умение отмечено: 'roll' — на итог roll, 'all' — весь, иначе формула
- * @property {'bar'|'window'} [spot] где умение живёт, если не своей плиткой на «Бое»: bar — на «Бое» его открывает полоса своего окна
+ * @property {'bar'|'door'|'window'} [spot] где умение живёт, если у него своё окно: door — плитка-дверь на «Бое», bar — на «Бое» его открывает полоса своего окна
  *                              (в правой шторке плитка есть), window — только в своём окне (dict.SPOTS)
+ * @property {'weapon'} [part]  это оружие — часть мистического доспеха: вливание в «оружие модели» ложится на него
  * @property {string} [turnOnce] раз в ход; одно имя у нескольких умений — общий счёт (Магическая встряска: урон или лечение)
  * @property {number} [exh]     столько ступеней истощения стоит само умение
  * @property {Cost[]} [payAlt]   другой способ наложить (единицы чародейства)
@@ -572,7 +578,7 @@ export {};
  * }} build
  * @property {HeroState} state
  * @property {{items: BagItem[], money: Record<string, number>}} bag
- * @property {Record<string, any>} [prefs]
+ * @property {Record<string, any>} [prefs]     привычки игрока: плитки «Боя», закреплённое, loved — любимые звери Дикого облика
  * @property {{opt?: Record<string, boolean>, rules?: Record<string, any>}} [house]
  * @property {Array<Mod & {note?:string}>} [over]
  * @property {any[]} [log]
@@ -599,6 +605,8 @@ export {};
  * @property {Record<string, number[]>} [dice]    заранее брошенные кости умений (Знамение: {portent: [к20, к20]})
  * @property {Record<string, Id[]>} [book]          заклинания, переписанные в книгу заклинаний класса (свитки, чужие книги; команда book.copy)
  * @property {Record<string, Id>} [modes]
+ * @property {Record<Id, string>} [runes]         на какой вещи какая руна (Рыцарь рун): uid, '' — ни на какой (core/runes.js)
+ * @property {Array<{n:string, know:string}>} [shades]  чьи тени носил бард и что о них знает, новая сверху (core/shades.js)
  * @property {Array<{id:string, n:string, down?:true}>} [foes]  цели боя (тред Б3): имя и «у цели 0 хитов»; хитов врагов не ведём
  * @property {{act:string, n:number, more:{slot?:number, n?:number, die?:number}, type?:string}} [blow]  удар вещью по шагам: атака брошена, урон ждёт «Попал» (use {mode: 'dmg'})
  * @property {{spell:string, slot:number, own:{cls?:string, ab?:string, dc?:number, atk?:number, fixed?:boolean}}} [shot]  атака заклинания, наложенного вещью (свиток): её урон ещё не бросили

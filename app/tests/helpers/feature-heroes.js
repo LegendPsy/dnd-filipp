@@ -85,3 +85,57 @@ export const sorcHero = (n = 10, sub = 'draconic-bloodline', used = 5, phase = '
 export const lockHero = (n = 5) => hero('f-lock', 'Колдунья', [8, 14, 13, 10, 12, 15],
   lv('warlock', n, 'fiend', 0).map((x, i) => (!i ? { ...x, picks: { 'warlock-cantrips': ['eldritch-blast', 'light'] } } : i === 1 ? { ...x, picks: { invocations: ['agonizing-blast', 'mask-of-many-faces'] } } : i === 2 ? { ...x, picks: { 'pact-boon': ['pact-of-the-blade'] } } : x)),
   { hp: { cur: 30, temp: 0 } }, [{ uid: 'l1', id: 'dagger', eq: 'main', rdy: true }]);
+/**
+ * Изобретатель: вливания берутся с начала списка (четыре на 2 уровне, по два на 6, 10, 14, 18), в предмете лежит «Лечение ран».
+ * @param {number} n @param {string} sub @param {any[]} items @param {any} [state] @param {string[]} [inf] @returns {any}
+ */
+export const makerHero = (n, sub, items, state = {}, inf = ['enhanced-weapon', 'enhanced-defense', 'replicate-bag-of-holding', 'mind-sharpener', 'repulsion-shield', 'spell-refueling-ring', 'replicate-cloak-of-elvenkind', 'homunculus-servant', 'helm-of-awareness', 'boots-of-the-winding-path', 'returning-weapon', 'arcane-propulsion-armor']) => {
+  let at = 0;
+  const levels = lv('artificer', n, sub, 2).map((x, i) => {
+    const more = i === 1 ? 4 : [5, 9, 13, 17].includes(i) ? 2 : 0, got = inf.slice(at, at + more);
+    at += more;
+    return { ...x, picks: { ...(got.length ? { 'artificer-infusions': got } : {}), ...(i === 10 ? { 'spell-storing-spell': ['cure-wounds'] } : {}), ...(i === 3 ? { asi: { ab: { int: 2 } } } : i === 7 ? { asi: { ab: { int: 1, con: 1 } } } : {}) } };
+  });
+  return hero(`f-maker-${sub}`, 'Изобретатель', [10, 14, 13, 15, 12, 8], levels, { hp: { cur: 30, temp: 0 }, ...state }, items);
+};
+const KIT = [{ uid: 'i0', id: 'longsword', eq: 'main', rdy: true }, { uid: 'i1', id: 'shield', eq: 'shield' }, { uid: 'i2', id: 'half-plate', eq: 'armor' }, { uid: 'i3', id: 'dagger', rdy: true }, { uid: 'i4', id: 'smiths-tools' }];
+/** Мастер с вещами: 6 уровень или 20. @returns {any} */
+export const forgeHero = (n = 6, state = {}) => makerHero(n, 'battle-smith', KIT, state);
+/** Бронник: доспех на нём; мистический ли он, говорит state.act. @returns {any} */
+export const armorHero = (n = 6, on = true, model = 'guardian') => makerHero(n, 'armorer', [{ uid: 'i2', id: 'plate-armor', eq: 'armor' }, { uid: 'i4', id: 'smiths-tools' }, { uid: 'i3', id: 'dagger', rdy: true }],
+  { modes: { 'armor-model': model }, modesOpen: ['armor-model'], ...(on ? { act: [{ id: 'arcane-armor', src: 'act', left: 'disp', opts: { uid: 'i2' } }] } : {}) },
+  ['enhanced-defense', 'enhanced-weapon', 'mind-sharpener', 'replicate-bag-of-holding', 'boots-of-the-winding-path', 'repulsion-shield', 'helm-of-awareness', 'replicate-winged-boots', 'homunculus-servant', 'returning-weapon', 'spell-refueling-ring', 'arcane-propulsion-armor']);
+/** Артиллерист. @returns {any} */
+export const gunHero = (n = 6) => makerHero(n, 'artillerist', [{ uid: 'i0', id: 'quarterstaff', eq: 'main', rdy: true }, { uid: 'i4', id: 'woodcarvers-tools' }]);
+/** Алхимик с полкой. @returns {any} */
+export const shelfHero = (n = 6, rows = ['elixir-healing', 'elixir-healing', 'elixir-flight']) => makerHero(n, 'alchemist', [{ uid: 'i0', id: 'dagger', eq: 'main', rdy: true }, { uid: 'i4', id: 'alchemists-supplies' }],
+  rows.length ? { act: [{ id: 'experimental-elixir', src: 'act', left: 'special', opts: { rows } }], res: { 'experimental-elixir': 2 } } : {});
+/** Взятые варианты по уровням: [[уровень, имена]]. @param {any[]} levels @param {string} id @param {Array<[number, string[]]>} list */
+const taken = (levels, id, list) => levels.map((x, i) => { const g = list.find(([n]) => n === i + 1); return g ? { ...x, picks: { ...x.picks, [id]: g[1] } } : x; });
+/** Друид Круга Луны: 6 уровень или 20. @returns {any} */
+export const moonDruid = (n = 6) => hero('f-shape', 'Друид', [10, 14, 13, 12, 15, 8], lv('druid', n, 'circle-of-the-moon', 1), { hp: { cur: 45, temp: 0 } },
+  [{ uid: 'd1', id: 'quarterstaff', eq: 'main', rdy: true }]);
+/** Друидка Круга Звёзд; omen — знамение на сегодня. @returns {any} */
+export const starDruid = (n = 6, omen = 'weal') => hero('f-stars', 'Друидка', [10, 14, 13, 12, 15, 8], lv('druid', n, 'circle-of-stars', 1),
+  { hp: { cur: 45, temp: 0 }, ...(omen ? { modes: { 'cosmic-omen': omen } } : {}) }, [{ uid: 'd1', id: 'quarterstaff', eq: 'main', rdy: true }]);
+/** Мастер боевых искусств: пять приёмов на 7 уровне, девять на 20. @returns {any} */
+export const maneuverHero = (n = 7) => hero('f-man', 'Воин', [15, 14, 13, 10, 12, 8],
+  taken(lv('fighter', n, 'battle-master', 2), 'maneuvers', [[3, ['precision-attack', 'trip-attack', 'riposte']], [7, ['rally', 'parry']], [10, ['menacing-attack', 'evasive-footwork']], [15, ['disarming-attack', 'commanders-strike']]]),
+  { hp: { cur: 50, temp: 0 } }, [{ uid: 'm1', id: 'longsword', eq: 'main', rdy: true }, { uid: 'm2', id: 'shield', eq: 'shield' }]);
+/** Мистическая лучница: три выстрела на 7 уровне. @returns {any} */
+export const archerHero = (n = 7) => hero('f-shot', 'Лучница', [10, 15, 13, 14, 12, 8],
+  taken(lv('fighter', n, 'arcane-archer', 2), 'arcane-shots', [[3, ['grasping-arrow', 'seeking-arrow']], [7, ['bursting-arrow']], [10, ['banishing-arrow']], [15, ['shadow-arrow']], [18, ['beguiling-arrow']]]),
+  { hp: { cur: 50, temp: 0 } }, [{ uid: 'q1', id: 'longbow', eq: 'both', rdy: true }, { uid: 'q2', id: 'arrows', n: 40 }, { uid: 'q3', id: 'shortsword', rdy: true }]);
+/** Сумрачный охотник с луком: «Охотничья ярость» с 11 уровня. @returns {any} */
+export const stalkerHero = (n = 11) => hero('f-stalk', 'Следопыт', [10, 15, 13, 8, 14, 12], lv('ranger', n, 'gloom-stalker', 2), { hp: { cur: 60, temp: 0 } },
+  [{ uid: 'g1', id: 'longbow', eq: 'both', rdy: true }, { uid: 'g2', id: 'arrows', n: 40 }]);
+/** Рыцарь рун: три руны на 7 уровне, пять на 20. @returns {any} */
+export const runeHero = (n = 7) => hero('f-rune', 'Воин', [15, 12, 14, 10, 13, 8],
+  taken(lv('fighter', n, 'rune-knight', 2), 'runes', [[3, ['fire-rune', 'stone-rune']], [7, ['hill-rune']], [10, ['cloud-rune']], [15, ['storm-rune']]]),
+  { hp: { cur: 50, temp: 0 } }, [{ uid: 'k1', id: 'longsword', eq: 'main', rdy: true }, { uid: 'k2', id: 'shield', eq: 'shield' }, { uid: 'k3', id: 'handaxe', rdy: true, n: 2 }, { uid: 'k4', id: 'signet-ring' }, { uid: 'k5', id: 'torch' }]);
+/** Варвар дикой магии до Ярости: 6 уровень или 14 и выше (две строки таблицы). @returns {any} */
+export const wildHero = (n = 6) => hero('f-wild', 'Варвар', [15, 14, 13, 8, 12, 10], lv('barbarian', n, 'wild-magic-barbarian', 2), { hp: { cur: 50, temp: 0 } },
+  [{ uid: 'b1', id: 'greataxe', eq: 'both', rdy: true }, { uid: 'b2', id: 'handaxe', rdy: true, n: 2 }]);
+/** Бард Коллегии шёпотов. @returns {any} */
+export const shadeHero = (n = 6) => hero('f-shade', 'Бард', [8, 14, 13, 12, 10, 15], lv('bard', n, 'whispers', 2), { hp: { cur: 40, temp: 0 } },
+  [{ uid: 'h1', id: 'rapier', eq: 'main', rdy: true }]);

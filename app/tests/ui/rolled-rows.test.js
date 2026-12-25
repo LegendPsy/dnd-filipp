@@ -25,26 +25,34 @@ async function open(hero) {
   return { page, card, rows, done: async () => { assert.deepEqual(errors, []); await ctx.close(); } };
 }
 
-test('Всплеск дикости: выпали две строки — окно спрашивает, какую; выбранная открывается', async () => {
+test('Всплеск дикости: выпали две строки — окно спрашивает, какую; взятая одна и открыта', async () => {
   const s = await open(surgeBarbarian());
-  await s.card('Всплеск дикости').tap();
-  await s.page.locator('.use-btn:visible').last().tap();
-  const picks = s.page.locator('.ft-types:visible button');
+  const bar = s.page.locator('.sheet-pane .ps-bar', { hasText: 'Всплеск' });
+  assert.match(await bar.innerText(), /бросьте к8/);
+  await bar.tap();
+  const go = s.page.locator('.use-btn:visible').last();
+  await go.tap();
+  const picks = s.page.locator('.drawer:visible .as-row');
   await picks.first().waitFor();
-  const rows = await s.rows();
-  assert.equal(await picks.count(), rows.length, 'сколько строк на выбор, столько кнопок');
-  const n = (await picks.first().innerText()).trim();
+  assert.equal(await picks.count(), (await s.rows()).length, 'сколько строк на выбор, столько кнопок');
+  const n = (await picks.first().locator('b').innerText()).trim();
   await picks.first().tap();
-  await s.page.locator('.drawer:visible h2, .drawer:visible .dr-h, .drawer:visible b', { hasText: n }).first().waitFor();
+  assert.equal((await go.innerText()).trim().toLowerCase(), `взять: ${n.toLowerCase()}`);
+  await go.tap();
+  await s.page.locator('.drawer:visible .sgn-t', { hasText: n }).first().waitFor();
+  assert.equal((await s.rows()).length, 1);
   await s.done();
 });
 
-test('Эликсиры: приготовленный встаёт своей плиткой раньше умений, что есть всегда', async () => {
+test('Эликсиры: сваренный встаёт склянкой в полосу «Эликсиры», окно сразу показывает полку', async () => {
   const s = await open(elixirHero());
-  await s.card('Пробный эликсир').tap();
-  await s.page.locator('.use-btn:visible').last().tap();
+  const bar = s.page.locator('.sheet-pane .ps-bar:visible');
+  assert.match(await bar.innerText(), /пора варить/);
+  await bar.tap();
+  await s.page.locator('.use-btn:visible', { hasText: 'Сварить на сегодня' }).last().tap();
   await s.page.waitForFunction(() => /** @type {any} */ (window).APP_SHEET.journal.hero.state.act?.length);
   assert.equal((await s.rows()).length, 1);
-  assert.equal(await s.card('Эликсир:').count(), 1);
+  assert.equal(await s.page.locator('.drawer.is-in .is-shelf .so-it:visible').count(), 1, 'на полке одна склянка');
+  assert.equal(await bar.locator('.ow-flask').count(), 1);
   await s.done();
 });

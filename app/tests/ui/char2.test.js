@@ -173,7 +173,7 @@ test('всё не вошло: листается только верх, нижн
     await cells.first().waitFor();
     const ids = await cells.evaluateAll((xs) => xs.map((x) => /** @type {HTMLElement} */ (x).dataset.res));
     assert.deepEqual([ids[0], ids.filter((x) => x?.startsWith('hd')).length], ['hd', 1], `${ph.name}: ${ids}`);
-    await cells.first().tap();
+    await page.locator('.drawer-layer .p2-stocks .p2-st[data-res="hd"]').first().tap();
     await page.locator('.drawer-layer .p2-st[data-res="hd8"]:visible').waitFor();
     assert.equal(await page.locator('.drawer-layer .p2-st[data-res="hd10"]:visible').count(), 1, 'кость следопыта своя');
     assert.deepEqual(errs, [], ph.name);
@@ -248,8 +248,8 @@ test('запасы: на вкладке их нет, все в окне «Зап
     assert.equal(ids.length, stockNames(hero).length + 1 + wave, `все запасы героя и кости хитов: ${ids}`);
     assert.equal(new Set(ids).size, ids.length, 'ни один не повторяется');
     assert.ok(!ids.includes('insp'), 'вдохновение не запас, а звезда в нижнем ряду');
-    // запас открывает лист со своим именем, а единицы чародейства — своё окно, где их и тратят
-    const own = ids.at(-1) === 'sorcery-points' ? 'Чародейство:' : '';
+    // запас открывает лист со своим именем, а единицы чародейства и руны — своё окно, где их и тратят
+    const own = ids.at(-1) === 'sorcery-points' ? 'Чародейство:' : /-rune$/.test(String(ids.at(-1))) ? 'Руны:' : '';
     const name = own || await cells.last().getAttribute('aria-label') || '';
     await cells.last().tap();
     await page.waitForFunction((t) => [...document.querySelectorAll('.drawer-layer .drawer-title')].some((x) => t.startsWith(/** @type {HTMLElement} */ (x).innerText.trim() + ':')), name);
