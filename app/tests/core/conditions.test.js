@@ -373,3 +373,18 @@ test('Концентрация: новое заклинание с концен�
   assert.equal(drop.hero.state.conc, null);
   assert.equal(refused(drop.hero, { t: 'conc.drop' }).code, 'none');
 });
+
+test('яд без названия и яд с названием снимаются кнопкой «Снять» из «Ядов и болезней»', () => {
+  for (const name of ['', 'Укус паука']) {
+    const h = apply(paperHeroes().A, { t: 'cond.on', id: 'poisoned', ...(name ? { by: name } : {}) }, rules).hero;
+    const off = apply(h, { t: 'cond.off', id: 'poisoned', ...(name ? { by: name } : {}) }, rules);
+    assert.equal(off.no, undefined);
+    assert.deepEqual(off.hero.state.cond || [], []);
+  }
+});
+
+test('непонятная команда: игроку обычные слова без служебных', () => {
+  const r = apply(paperHeroes().A, { t: 'cond.off', id: 'poisoned', by: null }, rules);
+  assert.equal(r.no?.code, 'bad');
+  assert.doesNotMatch(r.no?.n || '', /[a-z]/i);
+});
