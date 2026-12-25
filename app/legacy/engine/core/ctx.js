@@ -39,7 +39,7 @@ export function actRec(rules, a) {
     if (a.src === 'spell')
         return rules.spells.get(a.id);
     if (a.src === 'other')
-        return a.spell ? otherRec(rules.spells.get(a.spell)) : a.gift ? giftRec(a) : undefined;
+        return a.spell ? otherRec(rules.spells.get(a.spell)) : a.gift ? giftRec(a, rules) : undefined;
     if (a.src === 'basic')
         return D.BASIC_ACTS.find((x) => x.id === a.id);
     return (_a = rules.acts.get(a.id)) === null || _a === void 0 ? void 0 : _a.a;

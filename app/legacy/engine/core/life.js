@@ -3,7 +3,7 @@
 import * as D from '../format/dict.js';
 import { actRec, Refuse } from './ctx.js';
 import { addAct, wayOf, spellFormPick, spellFormEnter, advFrom, use } from './actions.js';
-import { summonsAsleep, summonsGone } from './summons.js';
+import { hpMaxOf, summonsAsleep, summonsGone } from './summons.js';
 import { foesEffGone } from './foes.js';
 import { GIFTS, giftName } from './gifts.js';
 import { onMeOk, otherRec } from './onme.js';
@@ -28,6 +28,9 @@ export function breakConc(c, why) {
         left[a.id] = a.left;
     summonsGone(c, [conc.id, ...gone.map((a) => a.id)], { early: why !== 'time', left });
     foesEffGone(c, gone);
+    for (const x of [...st.act])
+        if (st.act.includes(x) && gone.some((a) => { var _a, _b; return ((_b = (_a = actRec(c.rules, x)) === null || _a === void 0 ? void 0 : _a.eff) === null || _b === void 0 ? void 0 : _b.with) === a.id; }))
+            endAct(c, x);
     const over = gone.map((a) => effOver(c, a)).reduce((s, x) => ({ ...s, ...x }), {});
     if (why)
         c.out.concWhy = why;
@@ -255,12 +258,17 @@ function halved(c, sh, cmd) {
         if (cmd.dodge && cmd.by === undefined)
             c.no('bad', 'Невероятное уклонение — от атаки, а не от спасброска');
         const half = (raw) => ([]).concat(raw.when).includes('half-save');
-        const evade = acts((raw) => half(raw) && raw.cost === 'auto')[0];
+        const evade = acts((raw) => half(raw) && raw.cost === 'auto' && !raw.okOnly)[0];
+        const calm = acts((raw) => half(raw) && raw.okOnly)[0];
         const shield = acts((raw) => half(raw) && raw.cost === 'reaction')[0];
         const ok = cmd.dex === 'ok';
         if (evade && !sh.cond.includes('incapacitated')) {
             n = ok ? 0 : Math.floor(n / 2);
             c.emit('use', { act: evade.id });
+        }
+        else if (ok && calm) {
+            n = 0;
+            c.emit('use', { act: calm.id });
         }
         else if (ok && shield && !sh.no.reaction && !((_b = (_a = c.st.turn) === null || _a === void 0 ? void 0 : _a.used) === null || _b === void 0 ? void 0 : _b.reaction)) {
             c.spend('reaction');
@@ -829,7 +837,7 @@ export function copyOut(c, id) {
     c.dirty();
 }
 function effOver(c, a) {
-    var _a, _b, _c, _d, _e, _f, _g;
+    var _a, _b, _c, _d, _e, _f, _g, _h;
     const st = c.st;
     const out = {};
     const ef = (_a = actRec(c.rules, a)) === null || _a === void 0 ? void 0 : _a.eff;
@@ -839,19 +847,28 @@ function effOver(c, a) {
         delete st.hp.from;
         c.emit('hp.temp', { n: 0 });
     }
-    const tail = (ef === null || ef === void 0 ? void 0 : ef.tail) && !((_d = st.death) === null || _d === void 0 ? void 0 : _d.dead) && (a.src === 'other' || ((_e = a.opts) === null || _e === void 0 ? void 0 : _e.self)) ? (GIFTS)[ef.tail] : undefined;
+    const rec = actRec(c.rules, a);
+    const tail = (ef === null || ef === void 0 ? void 0 : ef.tail) && !((_d = st.death) === null || _d === void 0 ? void 0 : _d.dead) && (a.src === 'other' || ((_e = a.opts) === null || _e === void 0 ? void 0 : _e.self) || (rec === null || rec === void 0 ? void 0 : rec.range) === 'self' || (GIFTS)[ef.tail].acts) ? (GIFTS)[ef.tail] : undefined;
     if (tail) {
         out.tail = `o-${ef.tail}`;
-        addAct(c, { id: out.tail, src: 'other', gift: ef.tail, n: tail.n, left: tail.dur });
+        addAct(c, {
+            id: out.tail, src: 'other', gift: ef.tail, n: tail.n, left: tail.dur,
+            ...(tail.acts ? { slot: a.slot, opts: { spent: true, ...(((_f = a.opts) === null || _f === void 0 ? void 0 : _f.cls) ? { cls: a.opts.cls } : {}) } } : {}),
+        });
         if (c.dawn) {
             const x = st.act.find((y) => y.id === out.tail);
-            x.opts = { ...x.opts, r: ((_g = (_f = st.turn) === null || _f === void 0 ? void 0 : _f.round) !== null && _g !== void 0 ? _g : 1) - 1 };
+            x.opts = { ...x.opts, r: ((_h = (_g = st.turn) === null || _g === void 0 ? void 0 : _g.round) !== null && _h !== void 0 ? _h : 1) - 1 };
         }
     }
     return out;
 }
+function hpFit(c, gone) {
+    const lifts = (e) => [...((e === null || e === void 0 ? void 0 : e.mods) || []), ...((e === null || e === void 0 ? void 0 : e.pick) || []).flatMap((w) => w.mods || [])].some((m) => m.k.startsWith('hp.max'));
+    if (c.st.hp && gone.some((a) => { var _a; return lifts((_a = actRec(c.rules, a)) === null || _a === void 0 ? void 0 : _a.eff); }))
+        c.st.hp.cur = Math.min(c.st.hp.cur, c.sheet().hp.max);
+}
 export function endAct(c, a) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m;
     const st = c.st;
     st.act = (st.act || []).filter((x) => x !== a);
     c.emit('act.off', { id: a.id });
@@ -861,16 +878,24 @@ export function endAct(c, a) {
     formGone(c, [a.id]);
     foesEffGone(c, [a]);
     copyOut(c, a.id);
+    const share = (_c = (_b = c.rules.acts.get(a.id)) === null || _b === void 0 ? void 0 : _b.a) === null || _c === void 0 ? void 0 : _c.share;
+    for (const s of share ? st.sum || [] : []) {
+        if (s.via !== share || !s.plus)
+            continue;
+        delete s.plus;
+        s.hp.cur = Math.min(s.hp.cur, hpMaxOf(c, s));
+    }
     c.dirty();
     for (const x of [...(st.act || [])])
-        if (st.act.includes(x) && ((_c = (_b = actRec(c.rules, x)) === null || _b === void 0 ? void 0 : _b.eff) === null || _c === void 0 ? void 0 : _c.with) === a.id)
+        if (st.act.includes(x) && ((_e = (_d = actRec(c.rules, x)) === null || _d === void 0 ? void 0 : _d.eff) === null || _e === void 0 ? void 0 : _e.with) === a.id)
             endAct(c, x);
     effOver(c, a);
-    const exh = (_e = (_d = actRec(c.rules, a)) === null || _d === void 0 ? void 0 : _d.eff) === null || _e === void 0 ? void 0 : _e.exh;
-    if (exh && !((_f = st.death) === null || _f === void 0 ? void 0 : _f.dead))
+    hpFit(c, [a]);
+    const exh = (_g = (_f = actRec(c.rules, a)) === null || _f === void 0 ? void 0 : _f.eff) === null || _g === void 0 ? void 0 : _g.exh;
+    if (exh && !((_h = st.death) === null || _h === void 0 ? void 0 : _h.dead))
         exhTo(c, (st.exh || 0) + exh);
-    if (((_g = st.hp) === null || _g === void 0 ? void 0 : _g.cur) === 0 && !st.form && !((_h = st.death) === null || _h === void 0 ? void 0 : _h.dead) && !(st.cond || []).some((x) => x.id === 'unconscious') && !c.sheet().flags.zeroAwake) {
-        if (((_k = (_j = st.death) === null || _j === void 0 ? void 0 : _j.fail) !== null && _k !== void 0 ? _k : 0) >= 3)
+    if (((_j = st.hp) === null || _j === void 0 ? void 0 : _j.cur) === 0 && !st.form && !((_k = st.death) === null || _k === void 0 ? void 0 : _k.dead) && !(st.cond || []).some((x) => x.id === 'unconscious') && !c.sheet().flags.zeroAwake) {
+        if (((_m = (_l = st.death) === null || _l === void 0 ? void 0 : _l.fail) !== null && _m !== void 0 ? _m : 0) >= 3)
             die(c, 'fails');
         else
             faint(c);

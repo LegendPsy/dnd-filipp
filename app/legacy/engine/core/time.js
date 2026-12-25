@@ -6,6 +6,7 @@ import { walkHero, alwaysPrepared } from '../format/hero.js';
 import { Report } from '../format/check.js';
 import { breakConc, endAct, endOn, formOff, healBy, steady, tempBy } from './life.js';
 import { surgeTurn } from './surge.js';
+import { GIFTS, giftName } from './gifts.js';
 import { rageFightEnd, rageTurnEnd } from './rage.js';
 import { foesAfterFight, foesForget } from './foes.js';
 import { PACT_RES } from './derive.js';
@@ -373,6 +374,17 @@ export function restLong(c, cmd) {
     endOn(c, 'rest-end');
     endOn(c, 'rest-long-end');
     endOn(c, 'rest-long');
+    if (st.hp)
+        st.hp.cur = c.sheet().hp.max;
+    for (const a of [...(st.act || [])].filter((x) => { var _a; return x.gift && ((_a = (GIFTS)[x.gift]) === null || _a === void 0 ? void 0 : _a.fade); })) {
+        if (a.num > 1) {
+            a.num -= 1;
+            a.n = giftName((GIFTS)[a.gift], a);
+            c.dirty();
+        }
+        else
+            endAct(c, a);
+    }
     recharge(c, ['short', 'long', 'dawn', 'dusk', 'turn', 'each-turn', 'round', 'init', 'rest-short', 'rest-long']);
     for (const it of ((_b = c.h.bag) === null || _b === void 0 ? void 0 : _b.items) || []) {
         const ch = chargesOf(c.rules.items.get(it.id));

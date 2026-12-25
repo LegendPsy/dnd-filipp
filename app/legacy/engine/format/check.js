@@ -88,7 +88,7 @@ function collectChoices(b) {
     return { map: out, dup };
 }
 export function makeRules(b) {
-    var _a, _b, _c, _d, _e, _f;
+    var _a, _b, _c, _d, _e, _f, _g, _h;
     const byId = (list) => new Map((list || []).map((x) => [x.id, x]));
     const choices = collectChoices(b);
     const features = new Map();
@@ -152,8 +152,9 @@ export function makeRules(b) {
     }
     for (const s of b.spells || []) {
         scanActs((_b = s.eff) === null || _b === void 0 ? void 0 : _b.acts, { kind: 'spell', id: s.id }, s.n);
-        scanMods((_c = s.eff) === null || _c === void 0 ? void 0 : _c.mods);
-        scanMods((_e = (_d = s.on) === null || _d === void 0 ? void 0 : _d.eff) === null || _e === void 0 ? void 0 : _e.mods);
+        scanActs((_d = (_c = s.on) === null || _c === void 0 ? void 0 : _c.eff) === null || _d === void 0 ? void 0 : _d.acts, { kind: 'spell', id: s.id }, s.n);
+        scanMods((_e = s.eff) === null || _e === void 0 ? void 0 : _e.mods);
+        scanMods((_g = (_f = s.on) === null || _f === void 0 ? void 0 : _f.eff) === null || _g === void 0 ? void 0 : _g.mods);
     }
     for (const c of b.creatures || [])
         for (const k of ['actions', 'bonus', 'reactions'])
@@ -176,7 +177,7 @@ export function makeRules(b) {
         conditions: byId(b.conditions),
         campaigns: byId(b.campaigns),
         play: b.play,
-        forms: (_f = b.forms) !== null && _f !== void 0 ? _f : { kinds: {}, looks: [], skins: [], needs: {}, casts: [], handed: [] },
+        forms: (_h = b.forms) !== null && _h !== void 0 ? _h : { kinds: {}, looks: [], skins: [], needs: {}, casts: [], handed: [] },
         choices: choices.map,
         choiceDup: choices.dup,
         features,
@@ -538,7 +539,7 @@ function uses(r, path, u, ctx) {
     recharge(r, path + '.on', u.on);
 }
 function effect(r, path, e, ctx) {
-    if (!shape(r, path, e, [], ['id', 'dur', 'rolled', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'temp', 'tail', 'rows', 'alter', 'turn', 'cap', 'foe', 'durUp', 'stay', 'once', 'spend', 'pick', 'ask', 'them', 'foeAdv', 'hit', 'att', 'weapon', 'types', 'with', 'exh', 'from', 'condEnd', 'guests', 'over', 'quit', 'd20', 'many', 'keep', 'gives']))
+    if (!shape(r, path, e, [], ['id', 'dur', 'rolled', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'temp', 'tail', 'grow', 'caster', 'rows', 'alter', 'turn', 'cap', 'foe', 'durUp', 'stay', 'once', 'spend', 'pick', 'ask', 'them', 'foeAdv', 'hit', 'att', 'weapon', 'types', 'with', 'exh', 'from', 'condEnd', 'guests', 'over', 'quit', 'd20', 'many', 'keep', 'gives']))
         return;
     if (e.weapon !== undefined && shape(r, path + '.weapon', e.weapon, [], ['not', 'only', 'other', 'prop', 'as', 'mine'])) {
         if (e.weapon.prop !== undefined)
@@ -564,6 +565,10 @@ function effect(r, path, e, ctx) {
         r.add(path + '.temp', 'только true');
     if (e.tail !== undefined)
         oneOf(r, path + '.tail', e.tail, D.GIFTS, 'дар из format/gifts.js');
+    if (e.caster !== undefined && e.caster !== true)
+        r.add(path + '.caster', 'только true');
+    if (e.grow !== undefined && !(e.grow === true && [...(e.mods || []), ...(e.pick || []).flatMap((w) => w.mods || [])].some((m) => m.k === 'hp.max')))
+        r.add(path + '.grow', 'только true и вместе с hp.max');
     if (e.rows !== undefined && !['one', 'stock'].includes(e.rows))
         r.add(path + '.rows', "'one' или 'stock'");
     if (e.gives !== undefined)
@@ -955,10 +960,10 @@ function doPart(r, path, o, ctx) {
     if (o.hook !== undefined)
         oneOf(r, path + '.hook', o.hook, D.HOOKS, 'особая механика (dict.HOOKS)');
 }
-const ACT_FIELDS = ['id', 'held', 'n', 'bare', 'as', 'cost', 'when', 'at', 'pay', 'payAlt', 'ifOk', 'needs', 'joins', 'joinsAt', 'ride', 'use', 'if', 'sameFoe', 'afterAct', 'renews', 'ends', 'combo', 'advReroll', 'recharge', 'multi', 'till', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'exh', 'turnOnce', 'table', 'noConc', 'spellDur', 'formKind', 'way', 'nat', 'to', 'drainT', 'set', 'anyRoll', 'kinds', 'upTo', 'critAt', 'back', 'less', 'regain', 'swapPrep', 'give', 'drain', 'first', 'redo', 'twice', 'instead', 'within', 'recolor', 'thpOwn', 'cureOne', 'hurts', 'reway', 'bearer', ...DO_FIELDS, ...ATK_ROW_FIELDS];
+const ACT_FIELDS = ['id', 'reform', 'okOnly', 'share', 'held', 'n', 'bare', 'as', 'cost', 'when', 'at', 'pay', 'payAlt', 'ifOk', 'needs', 'joins', 'joinsAt', 'ride', 'use', 'if', 'sameFoe', 'afterAct', 'renews', 'ends', 'combo', 'advReroll', 'recharge', 'multi', 'till', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'exh', 'turnOnce', 'table', 'noConc', 'spellDur', 'formKind', 'way', 'nat', 'to', 'drainT', 'set', 'anyRoll', 'kinds', 'upTo', 'critAt', 'back', 'less', 'regain', 'swapPrep', 'give', 'drain', 'first', 'redo', 'twice', 'instead', 'within', 'recolor', 'thpOwn', 'cureOne', 'hurts', 'reway', 'bearer', ...DO_FIELDS, ...ATK_ROW_FIELDS];
 export const GRANT_ONLY = ['unarmed', 'weapon', 'melee', 'melee-weapon', 'ranged-weapon', 'thrown', 'monk'];
 function act(r, path, a, ctx) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k;
     if (!shape(r, path, a, ['id', 'cost'], ACT_FIELDS))
         return;
     if (a.held !== undefined && (!Array.isArray(a.held) || !a.held.length || !String(a.atk).endsWith('-weapon')))
@@ -1035,6 +1040,12 @@ function act(r, path, a, ctx) {
     }
     if (a.reway !== undefined && a.reway !== true)
         r.add(path + '.reway', 'только true');
+    if (a.reform !== undefined && a.reform !== true)
+        r.add(path + '.reform', 'только true');
+    if (a.share !== undefined && !(typeof a.share === 'string' && a.roll && ((_a = a.eff) === null || _a === void 0 ? void 0 : _a.mods)))
+        r.add(path + '.share', 'id заклинания, чьему призванному отдают хиты: вместе с roll и eff.mods');
+    if (a.okOnly !== undefined && !(a.okOnly === true && a.when === 'half-save' && a.cost === 'auto'))
+        r.add(path + '.okOnly', "только true, при when 'half-save' и cost 'auto'");
     if (a.bearer !== undefined && a.bearer !== true)
         r.add(path + '.bearer', 'только true');
     if (a.redo !== undefined && shape(r, path + '.redo', a.redo, ['act'], ['pick'])) {
@@ -1044,7 +1055,7 @@ function act(r, path, a, ctx) {
             r.add(path + '.redo.pick', 'только true');
     }
     if (a.twice !== undefined) {
-        if (!((_a = a.eff) === null || _a === void 0 ? void 0 : _a.rows))
+        if (!((_b = a.eff) === null || _b === void 0 ? void 0 : _b.rows))
             r.add(path + '.twice', 'только у умения с таблицей (eff.rows)');
         ctx.later(() => { if (!ctx.rules.features.get(a.twice))
             r.add(path + '.twice', `умения «${a.twice}» нет`); });
@@ -1135,7 +1146,7 @@ function act(r, path, a, ctx) {
         r.add(path, 'у реакции должно быть when: на что она');
     if (a.when !== undefined)
         trigger(r, path + '.when', a.when);
-    if (a.till !== undefined && !(isInt(a.till) && a.till >= 1 && a.till < 20 && a.till >= ((_b = a.at) !== null && _b !== void 0 ? _b : 1)))
+    if (a.till !== undefined && !(isInt(a.till) && a.till >= 1 && a.till < 20 && a.till >= ((_c = a.at) !== null && _c !== void 0 ? _c : 1)))
         r.add(path + '.till', 'последний уровень умения: 1–19, не раньше at');
     if (a.at !== undefined && !(isInt(a.at) && a.at >= 1 && a.at <= 20))
         r.add(path + '.at', 'уровень 1–20');
@@ -1174,7 +1185,7 @@ function act(r, path, a, ctx) {
     if (a.recharge !== undefined && !(isInt(a.recharge) && a.recharge >= 2 && a.recharge <= 6))
         r.add(path + '.recharge', 'перезарядка: 2–6');
     if (a.table !== undefined) {
-        const top = a.roll === '1d(die)' && a.pay ? ['', '12'] : /^1d(\d+)$/.exec(String((_c = a.roll) !== null && _c !== void 0 ? _c : ''));
+        const top = a.roll === '1d(die)' && a.pay ? ['', '12'] : /^1d(\d+)$/.exec(String((_d = a.roll) !== null && _d !== void 0 ? _d : ''));
         if (!top)
             r.add(path + '.table', 'таблица — только вместе с roll одной костью (1d100, 1d12…)');
         else if (!Array.isArray(a.table) || !a.table.length)
@@ -1197,7 +1208,7 @@ function act(r, path, a, ctx) {
                 r.add(path + '.table', `таблица должна кончаться на ${top[1]}`);
         }
     }
-    if (((_d = a.eff) === null || _d === void 0 ? void 0 : _d.rows) && !(a.table || []).every((x) => (a.eff.acts || []).some((y) => y.id === x[3])))
+    if (((_e = a.eff) === null || _e === void 0 ? void 0 : _e.rows) && !(a.table || []).every((x) => (a.eff.acts || []).some((y) => y.id === x[3])))
         r.add(path + '.eff.rows', 'у каждой строки table — действие из eff.acts');
     if (a.multi !== undefined) {
         for (const m of a.multi)
@@ -1232,7 +1243,7 @@ function act(r, path, a, ctx) {
         r.add(path + '.swap', 'swap — только у заряда next');
     if (a.upTo !== undefined && shape(r, path + '.upTo', a.upTo, ['n', 'ask'], [])) {
         num(r, path + '.upTo.n', a.upTo.n, ctx);
-        if (a.upTo.n === 0 || typeof a.upTo.ask !== 'string' || (a.roll !== 'n' && !/\bn\b/.test(String((_j = (_f = (_e = a.thp) !== null && _e !== void 0 ? _e : a.heal) !== null && _f !== void 0 ? _f : (_h = (_g = a.dmg) === null || _g === void 0 ? void 0 : _g[0]) === null || _h === void 0 ? void 0 : _h.d) !== null && _j !== void 0 ? _j : ''))))
+        if (a.upTo.n === 0 || typeof a.upTo.ask !== 'string' || (a.roll !== 'n' && !/\bn\b/.test(String((_k = (_g = (_f = a.thp) !== null && _f !== void 0 ? _f : a.heal) !== null && _g !== void 0 ? _g : (_j = (_h = a.dmg) === null || _h === void 0 ? void 0 : _h[0]) === null || _j === void 0 ? void 0 : _j.d) !== null && _k !== void 0 ? _k : ''))))
             r.add(path + '.upTo', "n — сколько можно назвать, ask — вопрос, и roll: 'n' или thp, heal, dmg от n");
     }
     tags(r, path, a.tags);
