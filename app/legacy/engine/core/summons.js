@@ -367,7 +367,7 @@ export function summonEnd(c, cmd) {
         dropOne(c, o.uid, 'gone');
 }
 function dropOne(c, uid, why) {
-    var _a, _b, _c;
+    var _a, _b, _c, _d;
     const st = c.st;
     st.sum = (st.sum || []).filter((s) => s.uid !== uid);
     if (!st.sum.length)
@@ -377,6 +377,11 @@ function dropOne(c, uid, why) {
     const here = new Set((st.sum || []).flatMap((s) => [s.id, s.via]));
     for (const a of [...(st.act || [])]) {
         const need = /(?:^|& )sum:([^ ]+)/.exec(String((_c = (_b = (_a = c.rules.acts.get(a.id)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.if) !== null && _c !== void 0 ? _c : ''));
+        const sp = a.src === 'spell' ? c.rules.spells.get(a.id) : undefined;
+        if ((sp === null || sp === void 0 ? void 0 : sp.summon) && ((_d = sp.eff) === null || _d === void 0 ? void 0 : _d.dur) === 'special' && !here.has(a.id) && st.act.includes(a)) {
+            endAct(c, a);
+            continue;
+        }
         if (a.src === 'act' && need && !need[1].split('|').some((v) => here.has(v)) && st.act.includes(a))
             endAct(c, a);
     }
@@ -655,7 +660,7 @@ export function hpMaxOf(c, s) {
             max = s.hp.cur;
         }
     }
-    return s.hpMin !== undefined ? Math.max(max, numOf(c, s, s.hpMin)) : max;
+    return (s.hpMin !== undefined ? Math.max(max, numOf(c, s, s.hpMin)) : max) + (s.plus || 0);
 }
 export function summonHeal(c, cmd) {
     const s = find(c, cmd.uid);

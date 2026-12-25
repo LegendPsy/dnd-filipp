@@ -1354,7 +1354,7 @@ function state(r, hero, rules, w) {
   for (const [j, x] of (s.sum || []).entries()) {
     const p = `state.sum[${j}]`;
     if (!shape(r, p, x, ['uid', 'id', 'via', 'hp'], ['opts', 'slot', 'cls', 'pick', 'turn', 'order', 'on', 'used', 'ord', 'go', 'cond', 'uses', 'rc', 'hpMax',
-      'kind', 'group', 'as', 'pb', 'hpMin', 'atks', 'chain', 'invest', 'ride', 'away', 'lim', 'atkOk', 'loose', 'free', 'left', 'add', 'hitAdd', 'dmgAdd', 'ctrl', 'wild'])) continue;
+      'kind', 'group', 'as', 'pb', 'hpMin', 'atks', 'chain', 'invest', 'ride', 'away', 'lim', 'atkOk', 'loose', 'free', 'left', 'add', 'hitAdd', 'dmgAdd', 'ctrl', 'wild', 'plus'])) continue;
     if (x.kind !== undefined && !(x.kind in D.SUMMON_KINDS)) r.add(p + '.kind', `«${x.kind}» — нет такого вида призванного`);
     if (x.as !== undefined && !(x.as in D.CREATURE_TYPES)) r.add(p + '.as', `«${x.as}» — нет такого вида существа`);
     if (x.lim !== undefined && !['move', 'attack'].includes(x.lim)) r.add(p + '.lim', 'приказ: move или attack');
@@ -1364,6 +1364,7 @@ function state(r, hero, rules, w) {
     if (x.ctrl !== undefined && !/^\d+ (round|min|h|d)$/.test(String(x.ctrl))) r.add(p + '.ctrl', 'срок власти: «24 h»');
     if (x.add !== undefined && typeof x.add !== 'string' && !isInt(x.add)) r.add(p + '.add', 'прибавка к атакам и урону: формула');
     if (x.hitAdd !== undefined && typeof x.hitAdd !== 'string' && !isInt(x.hitAdd)) r.add(p + '.hitAdd', 'прибавка только к атакам: формула');
+    if (x.plus !== undefined && !(isInt(x.plus) && x.plus >= 0)) r.add(p + '.plus', 'хиты, которыми поделился герой: целое число');
     if (x.slot !== undefined && !(isInt(x.slot) && x.slot >= 0 && x.slot <= 9)) r.add(p + '.slot', 'круг 0–9');
     if (x.turn !== undefined && !(x.turn in D.SUMMON_TURNS)) r.add(p + '.turn', `«${x.turn}» — нет такого правила хода`);
     if (x.order !== undefined && !(x.order in D.SUMMON_ORDERS)) r.add(p + '.order', `«${x.order}» — нет такого приказа`);
@@ -1372,7 +1373,7 @@ function state(r, hero, rules, w) {
     uids.add(x.uid);
     if (!rules.creatures.has(x.id)) r.add(p, `существа «${x.id}» нет`);
     // призванный вещью остаётся, даже если саму вещь продали или отдали (зверь из сумки фокусов живёт до рассвета)
-    if (!acts.has(x.via) && !rules.spells.has(x.via) && rules.acts?.get(x.via)?.owner?.kind !== 'item') r.add(p + '.via', `«${x.via}» — у героя нет такого умения или заклинания`);
+    if (!acts.has(x.via) && !rules.spells.has(x.via) && !['item', 'spell'].includes(rules.acts?.get(x.via)?.owner?.kind)) r.add(p + '.via', `«${x.via}» — у героя нет такого умения или заклинания`);
     if (x.left !== undefined && !/^\d+ (round|min|h)$/.test(String(x.left))) r.add(p + '.left', 'срок: «3 round», «10 min», «1 h»');
     hpOk(p + '.hp', x.hp);
   }

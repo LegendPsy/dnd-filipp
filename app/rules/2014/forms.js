@@ -109,6 +109,7 @@ export const forms = {
     ],
     // вещь в руках: священный символ, книга, инструмент, оружие, щит, доспех, амулет
     gear: [
+      'drawmijs-instant-summons-crush', 'swift-quiver-shots',
       'infuse-*', 'warding-maneuver', 'spiked-retribution', 'barb-surge-4', 'lifedrinker',
       'turn-undead', 'harness-divine-power', 'paladin-harness-divine-power', 'preserve-life', 'radiance-of-the-dawn', 'charm-animals-and-plants',
       'arcane-abjuration', 'orders-demand', 'twilight-sanctuary', 'turn-the-unholy', 'turn-the-faithless', 'abjure-enemy', 'abjure-the-extraplanar',

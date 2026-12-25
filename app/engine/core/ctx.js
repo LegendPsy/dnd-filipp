@@ -59,7 +59,7 @@ export function durText(s) {
 /** Где лежит запись действующего эффекта: заклинание, умение, вещь, общее действие. @param {any} rules @param {any} a */
 export function actRec(rules, a) {
   if (a.src === 'spell') return rules.spells.get(a.id);
-  if (a.src === 'other') return a.spell ? otherRec(rules.spells.get(a.spell)) : a.gift ? giftRec(a) : undefined;
+  if (a.src === 'other') return a.spell ? otherRec(rules.spells.get(a.spell)) : a.gift ? giftRec(a, rules) : undefined;
   if (a.src === 'basic') return D.BASIC_ACTS.find((x) => x.id === a.id);
   return rules.acts.get(a.id)?.a;
 }

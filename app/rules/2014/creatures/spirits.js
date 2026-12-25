@@ -38,6 +38,24 @@ function undead(v) {
   };
 }
 
+// ——— Дух смерти (4 круг, «Книга многих вещей», стр. 50): дух жнеца ———
+/** @type {any} */
+const REAPER = {
+  id: 'reaper-spirit', n: 'Дух жнеца', en: 'Reaper Spirit', book: 'bmt', size: 'medium', type: 'undead', align: 'n',
+  ac: '11 + slot', acNote: 'природный доспех', hp: '40 + 10 * (slot - 4)', hd: '(slot)d8', speed: { walk: 30, fly: 30, hover: true },
+  ab: { str: 16, dex: 16, con: 16, int: 16, wis: 16, cha: 16 }, imm: ['necro', 'poi'], cimm: ['charmed', 'exhaustion', 'frightened', 'paralyzed', 'poisoned'],
+  senses: { darkvision: 60, pp: 13 }, cr: null, pb: 'pb',
+  traits: [{ id: 'reaper-spirit-passage', n: 'Бестелесное движение', note: 'проходит через существ и предметы, как через трудную местность; закончив ход внутри предмета, выбрасывается в ближайшее свободное место и получает 1к10 силового урона за каждые 5 футов пути' }],
+  actions: [
+    HALF('reaper-spirit-multi', 'reaper-spirit-scythe'),
+    { id: 'reaper-spirit-scythe', n: 'Коса жнеца', cost: 'action', atk: 'melee-weapon', hit: 'spell.atk', reach: 5, dmg: [{ d: '1d8 + 3 + slot', t: 'necro' }], note: 'только по тому, кого дух преследует; атака с преимуществом' },
+  ],
+  bonus: [
+    { id: 'reaper-spirit-haunt', n: 'Преследование', cost: 'bonus', range: 10, save: { ab: 'wis', dc: 'spell' }, cond: [{ id: 'frightened' }], note: 'видимая цель в 10 футах от духа; вы оба знаете, где она, пока она на том же плане; начала ход в 10 футах от духа — спасается или испугана до начала своего следующего хода; длится до смерти цели, ухода духа или нового преследования' },
+  ],
+  note: NOTE,
+};
+
 // ——— Призыв теневого духа (3 круг) ———
 /** @param {'fury'|'despair'|'fear'} v */
 function shadow(v) {
@@ -157,7 +175,7 @@ function fiend(v) {
 }
 
 export const spirits = [
-  undead('ghostly'), undead('putrid'), undead('skeletal'),
+  REAPER, undead('ghostly'), undead('putrid'), undead('skeletal'),
   shadow('fury'), shadow('despair'), shadow('fear'),
   aberrant('eyes'), aberrant('leaper'), aberrant('starborn'),
   construct('clay'), construct('metal'), construct('stone'),

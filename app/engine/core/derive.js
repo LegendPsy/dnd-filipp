@@ -188,7 +188,7 @@ export function derive(hero, rulesIn, opt = {}) {
     if (a?.opts?.self === false) return false;
     if (!rec) return false;
     // эффект на цели боя (Сглаз, Клятва вражды) меняет атаки самого героя по этой цели — он «на себе»
-    if (rec.eff?.foe) return true;
+    if (rec.eff?.foe || rec.eff?.caster) return true;
     if (rec.range === 'self' || rec.tgt?.self === 'only') return true;
     return !(rec.tgt || rec.area || rec.save || rec.atk);
   };
@@ -241,8 +241,8 @@ export function derive(hero, rulesIn, opt = {}) {
     actIds.add(a.id);
     // эффект, который наложил кто-то другой (Благословение от жреца): всегда на герое, концентрацию держит не он (eff.add)
     if (a.src === 'other') {
-      const sp = a.spell ? otherRec(rules.spells.get(a.spell)) : a.gift ? giftRec(a) : undefined;
-      if (sp?.eff) selfEff.push({ a, rec: sp, eff: sp.eff, owner: { kind: 'spell', id: sp.id, n: `${sp.n}${a.by ? ` (${a.by})` : ''}`, slot: a.slot ?? sp.lvl, ...extraOwn(sp.eff, a) } });
+      const sp = a.spell ? otherRec(rules.spells.get(a.spell)) : a.gift ? giftRec(a, rules) : undefined;
+      if (sp?.eff) selfEff.push({ a, rec: sp, eff: sp.eff, owner: { kind: 'spell', id: sp.id, n: `${sp.n}${a.by ? ` (${a.by})` : ''}`, slot: a.slot ?? sp.lvl, ...(a.opts?.cls ? { cls: a.opts.cls } : {}), ...extraOwn(sp.eff, a) } });
       continue;
     }
     if (a.src === 'spell') {
@@ -257,10 +257,11 @@ export function derive(hero, rulesIn, opt = {}) {
       if (eff && onSelf(sp, a)) { if (!early) selfEff.push({ a, rec: sp, eff, owner }); } else if (sp?.eff?.acts) castEff.push({ a, eff: sp.eff, owner });
     } else {
       const basic = a.src === 'basic' ? D.BASIC_ACTS.find((x) => x.id === a.id) : undefined;
-      const found = basic ? { a: basic, owner: /** @type {Owner} */ ({ kind: 'act', id: basic.id, n: basic.n }) } : myActs.get(a.id) || (a.src === 'item' ? (() => {
+      const found = basic ? { a: basic, owner: /** @type {Owner} */ ({ kind: 'act', id: basic.id, n: basic.n }) } : myActs.get(a.id) || (() => {
+        // вещь ушла, а её эффект остался; заклинание кончилось, а то, что дала его кнопка, ещё держится (безумие после Связи с иным планом)
         const g = rules.acts.get(a.id);
-        return g ? { a: g.a, owner: /** @type {Owner} */ ({ kind: 'item', id: g.owner.id }) } : undefined;
-      })() : undefined);
+        return g && (a.src === 'item' || g.owner.kind === 'spell') ? { a: g.a, owner: /** @type {Owner} */ ({ kind: a.src === 'item' ? 'item' : 'spell', id: g.owner.id }) } : undefined;
+      })();
       if (!found) continue;
       if (found.a.eff?.id) actIds.add(found.a.eff.id);
       // свои умения в теле из Превращения не действуют: их включённые эффекты молчат, пока герой не вернётся
@@ -578,6 +579,8 @@ export function derive(hero, rulesIn, opt = {}) {
     let s = base + add;
     if (add > 0) s = Math.min(s, Math.max(base, caps.length ? Math.max(...caps) : 20));
     s = Math.max(s, ...from(`ab.${a}.min`)) + from(`ab.${a}.top`).reduce((n, v) => n + v, 0);
+    // «становится 1» (Слабоумие), «падает до 3» (Исполнение желаний): последнее слово за пределом сверху
+    s = Math.min(s, ...from(`ab.${a}.max`));
     scores[a] = Math.max(1, Math.min(30, s));
     mod[a] = abMod(scores[a]);
   }
@@ -786,6 +789,9 @@ export function derive(hero, rulesIn, opt = {}) {
   // «не может перемещаться» (Парализованный, Ошеломлённый, Без сознания) — все скорости 0
   const stuck = flag('no.move');
   for (const [m, v] of Object.entries(speedNow)) speed[m] = stuck ? 0 : Math.floor(v * speedMul * mul(`speed.mul.${m}`)) * (1 + dash);
+  // «скорость не больше 10 футов» (Слово силы: боль) — и с прибавками
+  const slow = least('speed.max');
+  if (slow !== undefined) for (const m of Object.keys(speed)) speed[m] = Math.min(speed[m], slow * (1 + dash));
   /** @type {Record<string, number>} */
   const senses = {};
   for (const [s, v] of Object.entries(bc?.senses || {})) if (s !== 'pp' && typeof v === 'number') senses[s] = v;
@@ -1499,6 +1505,14 @@ export function derive(hero, rulesIn, opt = {}) {
       acts.push(v);
     }
   }
+  /**
+   * Первый раз даром ('free'), даром в ход накладывания ('cast'), всего один раз ('only').
+   * @param {any} a действие эффекта @param {any} on запись state.act
+   */
+  const firstCost = (a, on) => {
+    const did = !!on.opts?.did?.includes(a.id);
+    return { ...((a.first === 'free' || (a.first === 'cast' && st.turn?.me && on.opts?.r === st.turn.round)) && !did ? { cost: 'free' } : {}), ...(a.first === 'only' && did ? { told: true } : {}) };
+  };
   // пока эффект идёт, его действия доступны (щит «Бастиона закона», телепорт волны)
   for (const e of selfEff) {
     // заряд «следующее попадание» (кары): пока не сработал — next, после — after (тред «Кары»)
@@ -1517,7 +1531,7 @@ export function derive(hero, rulesIn, opt = {}) {
       // эффект вещи платит её же зарядами (Шлем богов) или штуками (Снаряды Альтемоны): пока вещь при герое
       const box = a.pay?.some((/** @type {any} */ p) => p.charges !== undefined || p.item !== undefined) && items.some((x) => x.it.uid === e.owner.uid) ? { item: e.owner.uid } : {};
       // первый раз — вместе с тем, что его дало, без действия; дальше по своей цене (Телепорт Всплеска дикости: бонусным действием)
-      if (!acts.some((x) => x.id === a.id)) acts.push({ ...actView(a, e.owner), from: e.a.id, ...box, ...((a.first === 'free' || (a.first === 'cast' && st.turn?.me && e.a.opts?.r === st.turn.round)) && !did ? { cost: 'free' } : {}), ...(a.first === 'only' && did ? { told: true } : {}) });
+      if (!acts.some((x) => x.id === a.id)) acts.push({ ...actView(a, e.owner), from: e.a.id, ...box, ...firstCost(a, e.a) });
     }
   }
   // эффект лежит на враге, на земле или на другом существе, а делает герой: удары, спасброски и урон каждый ход.
@@ -1526,9 +1540,10 @@ export function derive(hero, rulesIn, opt = {}) {
     for (const a of e.eff.acts || []) {
       if (a.way && a.way !== e.a.opts?.way) continue; // умение другого варианта (Шлем богов: заклинание того бога, которому молились)
       if (acts.some((x) => x.id === a.id) || barred(a, e.owner, true)) continue;
+      if (a.first === 'only' && e.a.opts?.did?.includes(a.id) && !a.atk) continue;
       if (a.bearer) continue; // кнопка того, на ком эффект (дополнительное действие Ускорения), а это не герой
       if (a.use && !res[a.id]) addRes(a.id, a.use.n, a.use.on, e.owner, undefined, a.n);
-      acts.push({ ...actView(a, e.owner), from: e.a.id, ...(e.a.opts?.self === false && a.cost !== 'auto' ? { cost: 'free' } : {}) });
+      acts.push({ ...actView(a, e.owner), from: e.a.id, ...firstCost(a, e.a), ...(e.a.opts?.self === false && a.cost !== 'auto' ? { cost: 'free' } : {}) });
     }
   }
   /** Особые механики умений героя: hook → id умения (волна дикой магии, Контролируемый хаос). @type {Record<string, string>} */
@@ -1848,6 +1863,7 @@ function summonSheet(s, rules, varsFor, problems) {
   }
   // спутник Повелителя зверей: хиты не ниже 4 × уровень следопыта; бонус мастерства к КД, атакам, урону, спасброскам и навыкам
   if (s.hpMin !== undefined) hpMax = Math.max(hpMax, num(s.hpMin) ?? 0);
+  hpMax += s.plus || 0; // хиты, которыми поделился герой (гомункул)
   const plus = s.pb ? (num('pb') ?? 0) : 0;
   // скакун Поиска скакуна: Интеллект не ниже 6
   const scores = s.kind === 'steed' && x.ab.int < 6 ? { ...x.ab, int: 6 } : x.ab;

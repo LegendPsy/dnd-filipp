@@ -145,6 +145,7 @@ export function makeRules(b) {
   }
   for (const s of b.spells || []) {
     scanActs(s.eff?.acts, { kind: 'spell', id: s.id }, s.n);
+    scanActs(s.on?.eff?.acts, { kind: 'spell', id: s.id }, s.n);
     scanMods(s.eff?.mods);
     scanMods(s.on?.eff?.mods);
   }
@@ -503,7 +504,7 @@ function uses(r, path, u, ctx) {
 
 /** @param {Report} r @param {string} path @param {any} e @param {Ctx} ctx */
 function effect(r, path, e, ctx) {
-  if (!shape(r, path, e, [], ['id', 'dur', 'rolled', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'temp', 'tail', 'rows', 'alter', 'turn', 'cap', 'foe', 'durUp', 'stay', 'once', 'spend', 'pick', 'ask', 'them', 'foeAdv', 'hit', 'att', 'weapon', 'types', 'with', 'exh', 'from', 'condEnd', 'guests', 'over', 'quit', 'd20', 'many', 'keep', 'gives'])) return;
+  if (!shape(r, path, e, [], ['id', 'dur', 'rolled', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'temp', 'tail', 'grow', 'caster', 'rows', 'alter', 'turn', 'cap', 'foe', 'durUp', 'stay', 'once', 'spend', 'pick', 'ask', 'them', 'foeAdv', 'hit', 'att', 'weapon', 'types', 'with', 'exh', 'from', 'condEnd', 'guests', 'over', 'quit', 'd20', 'many', 'keep', 'gives'])) return;
   // эффект на одном оружии: not 'magic' — только обычное, 'bonus' — без своей прибавки к атаке и урону, only — какое, other — можно и чужое
   if (e.weapon !== undefined && shape(r, path + '.weapon', e.weapon, [], ['not', 'only', 'other', 'prop', 'as', 'mine'])) {
     // prop — только оружие с этим свойством (вливания); as — каким словом item: отмечено это оружие (pact — оружие договора)
@@ -516,7 +517,7 @@ function effect(r, path, e, ctx) {
   }
   // вид урона, который выбирают при накладывании на всё заклинание
   if (e.types !== undefined) for (const t of e.types) oneOf(r, path + '.types', t, D.DAMAGE, 'вид урона');
-  // keep — выпавшее у самого умения остаётся числом эффекта (n в формулах): кость превосходства к КД
+  // keep — выпавшее у самого умения или заклинания (roll) остаётся числом эффекта (n в формулах): кость превосходства к КД
   if (e.keep !== undefined && e.keep !== true) r.add(path + '.keep', 'только true');
   // gives — пока эффект держится, у героя есть эта вещь (вливание «Копия волшебной вещи»)
   // temp — временные хиты этого умения живут, только пока держится эффект (Полное безрассудство)
@@ -524,6 +525,10 @@ function effect(r, path, e, ctx) {
   if (e.temp !== undefined && e.temp !== true) r.add(path + '.temp', 'только true');
   // tail — что остаётся, когда эффект кончился (вялость после Ускорения)
   if (e.tail !== undefined) oneOf(r, path + '.tail', e.tail, D.GIFTS, 'дар из format/gifts.js');
+  // caster — эффект всегда на том, кто наложил, хотя цель другая (расплата за Воскрешение, неудача Телепортации)
+  if (e.caster !== undefined && e.caster !== true) r.add(path + '.caster', 'только true');
+  // grow — вместе с максимумом хитов растут и текущие (Подмога, Пир героев)
+  if (e.grow !== undefined && !(e.grow === true && [...(e.mods || []), ...(e.pick || []).flatMap((/** @type {any} */ w) => w.mods || [])].some((/** @type {any} */ m) => m.k === 'hp.max'))) r.add(path + '.grow', 'только true и вместе с hp.max');
   // rows — кнопки eff.acts это строки таблицы умения: 'one' — выпала одна (Всплеск дикости), 'stock' — копятся и тратятся (эликсиры)
   if (e.rows !== undefined && !['one', 'stock'].includes(e.rows)) r.add(path + '.rows', "'one' или 'stock'");
   if (e.gives !== undefined) ctx.needItem(r, path + '.gives', e.gives);
@@ -802,7 +807,7 @@ function doPart(r, path, o, ctx) {
   if (o.hook !== undefined) oneOf(r, path + '.hook', o.hook, D.HOOKS, 'особая механика (dict.HOOKS)');
 }
 
-const ACT_FIELDS = ['id', 'held', 'n', 'bare', 'as', 'spot', 'cost', 'when', 'at', 'pay', 'payAlt', 'ifOk', 'needs', 'joins', 'joinsAt', 'ride', 'use', 'if', 'sameFoe', 'afterAct', 'renews', 'ends', 'combo', 'advReroll', 'recharge', 'multi', 'till', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'exh', 'turnOnce', 'table', 'noConc', 'spellDur', 'formKind', 'way', 'nat', 'to', 'drainT', 'set', 'anyRoll', 'kinds', 'upTo', 'critAt', 'back', 'less', 'regain', 'swapPrep', 'give', 'drain', 'first', 'redo', 'twice', 'instead', 'within', 'recolor', 'thpOwn', 'cureOne', 'hurts', 'reway', 'bearer', ...DO_FIELDS, ...ATK_ROW_FIELDS];
+const ACT_FIELDS = ['id', 'reform', 'okOnly', 'share', 'held', 'n', 'bare', 'as', 'spot', 'cost', 'when', 'at', 'pay', 'payAlt', 'ifOk', 'needs', 'joins', 'joinsAt', 'ride', 'use', 'if', 'sameFoe', 'afterAct', 'renews', 'ends', 'combo', 'advReroll', 'recharge', 'multi', 'till', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'exh', 'turnOnce', 'table', 'noConc', 'spellDur', 'formKind', 'way', 'nat', 'to', 'drainT', 'set', 'anyRoll', 'kinds', 'upTo', 'critAt', 'back', 'less', 'regain', 'swapPrep', 'give', 'drain', 'first', 'redo', 'twice', 'instead', 'within', 'recolor', 'thpOwn', 'cureOne', 'hurts', 'reway', 'bearer', ...DO_FIELDS, ...ATK_ROW_FIELDS];
 /** Что разрешает grant: какие атаки идут без своей цены хода (уже оплачены умением); thrown — метательным оружием (Быстрый бросок). */
 export const GRANT_ONLY = ['unarmed', 'weapon', 'melee', 'melee-weapon', 'ranged-weapon', 'thrown', 'monk'];
 
@@ -862,6 +867,11 @@ function act(r, path, a, ctx) {
     oneOf(r, path + '.hurts.t', a.hurts.t, D.DAMAGE, 'вид урона');
   }
   if (a.reway !== undefined && a.reway !== true) r.add(path + '.reway', 'только true');
+  // reform — кнопка эффекта облика: сменить облик, не накладывая заново (Изменение формы, Животные облики)
+  if (a.reform !== undefined && a.reform !== true) r.add(path + '.reform', 'только true');
+  if (a.share !== undefined && !(typeof a.share === 'string' && a.roll && a.eff?.mods)) r.add(path + '.share', 'id заклинания, чьему призванному отдают хиты: вместе с roll и eff.mods');
+  // okOnly — «успех — урона нет», а провал — весь урон (Круг силы), в отличие от Увёртливости
+  if (a.okOnly !== undefined && !(a.okOnly === true && a.when === 'half-save' && a.cost === 'auto')) r.add(path + '.okOnly', "только true, при when 'half-save' и cost 'auto'");
   // bearer — кнопка есть, только когда эффект на самом герое
   if (a.bearer !== undefined && a.bearer !== true) r.add(path + '.bearer', 'только true');
   // redo — то же умение другой ценой: снова бросок его таблицы, а с pick строку называет игрок

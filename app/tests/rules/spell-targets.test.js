@@ -138,7 +138,9 @@ test('повтор каждый ход: своё действие нужной �
   for (const [id, act, cost, dice] of AGAIN) {
     const lvl = spell(id).lvl;
     const c = go(inFight(), { t: 'cast', spell: id, slot: lvl || undefined });
-    const h = nextTurn(c.hero);
+    // первый урон сразу, без действия (Обессиливание): дальше по своей цене
+    const first = /** @type {any} */ (rules.acts.get(act)).a.first === 'free';
+    const h = nextTurn(first ? go(c.hero, { t: 'use', act }).hero : c.hero);
     const v = derive(h, rules).acts.find((/** @type {any} */ a) => a.id === act);
     assert.ok(v, `${id}: действия «${act}» нет на листе`);
     assert.equal(v.cost, cost, `${act}: цена хода`);

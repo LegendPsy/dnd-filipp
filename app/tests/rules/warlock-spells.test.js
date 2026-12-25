@@ -75,6 +75,6 @@ test('цифры остальных: время, дальность, длите�
   }
   assert.deepEqual(byId('shadow-of-moil').mat.gp, 150);
   assert.ok(!byId('shadow-of-moil').mat.eat, 'глаз не расходуется');
-  assert.deepEqual(byId('shadow-of-moil').eff.mods, [{ k: 'res.rad' }]);
+  assert.deepEqual(byId('shadow-of-moil').eff.mods, [{ k: 'res.rad' }, { k: 'dis.attacked' }, { k: 'adv.attack' }], 'вас не видят: атаки по вам с помехой, ваши с преимуществом');
   assert.equal(dice('1d10', {}), '1к10');
 });

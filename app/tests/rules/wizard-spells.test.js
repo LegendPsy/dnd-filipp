@@ -99,7 +99,7 @@ test('платные материальные компоненты и что и�
     divination: { gp: 25, eat: true }, 'galders-speedy-courier': { gp: 25, eat: true }, 'leomunds-secret-chest': { gp: 5000 },
     'summon-elemental': { gp: 400 }, 'create-spelljamming-helm': { gp: 5000, eat: true }, dawn: { gp: 100 }, 'infernal-calling': { gp: 999 },
     'planar-binding': { gp: 1000, eat: true }, scrying: { gp: 1000 }, 'steel-wind-strike': { gp: 0.1 }, contingency: { gp: 1500 },
-    'create-homunculus': { gp: 1000, eat: true }, 'create-undead': { gp: 150 }, 'drawmijs-instant-summons': { gp: 1000 },
+    'create-homunculus': { gp: 1000 }, 'create-undead': { gp: 150 }, 'drawmijs-instant-summons': { gp: 1000 },
     'guards-and-wards': { gp: 10 }, 'magic-jar': { gp: 500 }, 'programmed-illusion': { gp: 25 }, 'soul-cage': { gp: 100 },
     'summon-fiend': { gp: 600 }, 'create-magen': { gp: 500, eat: true }, forcecage: { gp: 1500 }, 'mordenkainens-magnificent-mansion': { gp: 15 },
     'mordenkainens-sword': { gp: 250 }, 'project-image': { gp: 5 }, sequester: { gp: 5000, eat: true }, simulacrum: { gp: 1500, eat: true },

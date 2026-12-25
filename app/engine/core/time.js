@@ -11,6 +11,7 @@ import { walkHero, alwaysPrepared } from '../format/hero.js';
 import { Report } from '../format/check.js';
 import { breakConc, endAct, endOn, formOff, healBy, steady, tempBy } from './life.js';
 import { surgeTurn } from './surge.js';
+import { GIFTS, giftName } from './gifts.js';
 import { rageFightEnd, rageTurnEnd } from './rage.js';
 import { foesAfterFight, foesForget } from './foes.js';
 import { PACT_RES } from './derive.js';
@@ -414,6 +415,16 @@ export function restLong(c, cmd) {
   endOn(c, 'rest-end');
   endOn(c, 'rest-long-end');
   endOn(c, 'rest-long');
+  // эффект, который менял максимум, кончился вместе с отдыхом (Создание гомункула): хиты полные по новому максимуму
+  if (st.hp) st.hp.cur = c.sheet().hp.max;
+  // дар, который сам слабеет (Слабость воскрешённого: −4, потом −3…)
+  for (const a of [...(st.act || [])].filter((/** @type {any} */ x) => x.gift && /** @type {any} */ (GIFTS)[x.gift]?.fade)) {
+    if (a.num > 1) {
+      a.num -= 1;
+      a.n = giftName(/** @type {any} */ (GIFTS)[a.gift], a);
+      c.dirty();
+    } else endAct(c, a);
+  }
   recharge(c, ['short', 'long', 'dawn', 'dusk', 'turn', 'each-turn', 'round', 'init', 'rest-short', 'rest-long']);
   // заряды вещей: на рассвете по формуле вещи. Вещь без правила возврата (on) отдыхом заряды не получает:
   // одноразовые запасы, возврат «через 24 часа после последнего» или «в узле стихии» лист не считает.
