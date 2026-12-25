@@ -23,6 +23,7 @@ import { CONDITIONS } from '../../format/dict.js';
 import { signed, ABILITY_OF } from '../words.js';
 import { heroRow } from '../foot.js';
 import { foeStock } from './foes.js';
+import { ownStocks, stockOpen } from './own.js';
 import { el, btn, say } from './parts.js';
 import { shortStock } from '../../../texts/ru/short-names.js';
 import { resPipsEl, leftOf } from '../res.js';
@@ -317,7 +318,8 @@ export function stockList(ctx) {
     if (r.src?.kind === 'item' || id === PACT_RES || ctx.rules.spells?.has?.(id.split('@')[0])) continue;
     const known = base.some((x) => x.id === id);
     out.push({ id, n: r.n || r.src?.n || 'Запас', left: r.left, max: r.max, src: r.src,
-      open: (c = ctx) => (id === 'tides-of-chaos' && hasSurge(c) ? surgeSheet(c) : known ? resSheet(c, id) : stockSheet(c, id)) });
+      // запас, который тратят в своём окне (own.js), открывает его
+      open: (c = ctx) => { const own = stockOpen(id); if (own) own(c); else if (id === 'tides-of-chaos' && hasSurge(c)) surgeSheet(c); else if (known) resSheet(c, id); else stockSheet(c, id); } });
   }
   return out;
 }
@@ -411,7 +413,7 @@ function fitStockNames(box) {
 }
 
 /**
- * Окно за кнопкой «Запасы»: запасы героя, за ними вход в своё окно («Враги и земли»).
+ * Окно за кнопкой «Запасы»: сначала то, что читают вне боя (книга, воззвания: own.js), потом запасы героя и «Враги и земли».
  * Запас открывается следующей страницей, шаг назад возвращает к списку.
  * @param {any} ctx
  */
@@ -421,7 +423,7 @@ export function stocksSheet(ctx) {
     title: 'Запасы', sub: 'кости хитов и умения героя',
     body: (box) => {
       const grid = el('div', 'p2-grid p2-stocks');
-      for (const r of [...stockList(ctx), ...(foes ? [foes] : [])]) grid.append(stockCell(r, () => r.open(deep)));
+      for (const r of [...ownStocks(ctx), ...stockList(ctx), ...(foes ? [foes] : [])]) grid.append(stockCell(r, () => r.open(deep)));
       box.append(grid);
       fitStockNames(grid);
     },

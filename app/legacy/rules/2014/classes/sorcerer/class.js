@@ -58,7 +58,7 @@ export const sorcerer = {
             res: [{ id: 'sorcery-points', n: 'Единицы чародейства', max: 'col.points', on: 'long' }],
             acts: [
                 { id: 'slot-to-points', n: 'Ячейка в единицы чародейства', cost: 'bonus', pay: [{ slot: 'any' }], hook: 'flexible-casting' },
-                { id: 'points-to-slot', n: 'Единицы чародейства в ячейку', cost: 'bonus', pay: [{ res: 'sorcery-points', n: SLOT_COST }], hook: 'flexible-casting' },
+                { id: 'points-to-slot', n: 'Единицы чародейства в ячейку', cost: 'bonus', spot: 'window', pay: [{ res: 'sorcery-points', n: SLOT_COST }], hook: 'flexible-casting' },
             ],
         },
         {

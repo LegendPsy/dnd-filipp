@@ -2,7 +2,7 @@
 // приходит сам; с 17 уровня половинки «По частям | Целиком». Под каждой призванной частью то, что она умеет: отсюда же
 // бьют и бросают. Лист героя при этом не переворачивается: тело своё. Смысл и рисунок — ui/astral.js, правила — ядро
 // (use {opts.also}: руки и лик одним действием; eff.over: пробуждение вместо частей).
-import { el, btn, useBtn } from './parts.js';
+import { el, useBtn } from './parts.js';
 import { rollTile, softBtn, stripBar } from '../kit.js';
 import { modeSwitch } from '../modes.js';
 import { fromTo } from '../nums.js';
@@ -16,6 +16,7 @@ import { SKILLS } from '../../format/dict.js';
 import { ASTRAL } from '../../core/places.js';
 import { ARMS, FACE, WAKE, astralNow, figure, hasAstral, monkLvl, partsN } from '../astral.js';
 import { atkCard, hpSheet, noLine } from './fight.js';
+import { row as line } from './own-kit.js';
 
 const actOf = (/** @type {any} */ ctx, /** @type {string} */ id) => (ctx.sheet.acts || []).find((/** @type {any} */ a) => a.id === id);
 
@@ -88,11 +89,8 @@ export function astralSheet(ctx) {
         rows.replaceChildren();
         /** @param {string} name @param {string} text @param {string} price @param {boolean | 'go' | undefined} st @param {{tap?: (() => void) | null, more?: Node}} [o] */
         const row = (name, text, price, st, o = {}) => {
-          const b = o.tap ? btn('as-row', o.tap) : el('div', 'as-row');
-          b.classList.toggle('is-on', st === true);
-          b.classList.toggle('is-go', st === 'go');
+          const b = line(name, st === true ? 'сейчас с вами' : price, text, o.tap, st === true ? 'is-on' : st === 'go' ? 'is-go' : '');
           if (o.tap) b.setAttribute('aria-pressed', String(st === 'go'));
-          b.append(el('b', '', name), el('small', '', st === true ? 'сейчас с вами' : price), el('span', '', text));
           if (o.more) b.append(o.more);
           rows.append(b);
         };

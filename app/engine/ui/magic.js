@@ -59,7 +59,7 @@ export function pips(left, max, kind = 'pip-stone ' + resClass('pool')) {
 }
 
 /**
- * Всё применимое у героя, без разметки: запасы, умения, заклинания, книга, вещи, особенности.
+ * Всё применимое у героя, без разметки: запасы, умения, заклинания, вещи, особенности.
  * @param {any} ctx
  */
 export function magicOf(ctx) {
@@ -68,7 +68,7 @@ export function magicOf(ctx) {
   // тело облика прячет своё умение, а одно дело двумя ценами хода стоит одной плиткой (places.js actsOnce)
   const acts = actsOnce(ctx.hero, { ...s, acts: (s.acts || []).filter((/** @type {any} */ a) => !wornAct(s, a.id)) }, rules);
   // лист шторок (forms.js heroSheet) держит и то, чего в облике нельзя: с пометкой no, на своём месте
-  const whole = !!s.bookNo;
+  const whole = !!s.whole;
   // запас — счётчик, который тратят несколько умений (единицы чародейства, ци); у самого умения его нет
   const own = new Set(acts.map((a) => a.one?.id || a.res || a.id));
   const spellRes = new Set((s.spells || []).map((/** @type {any} */ x) => x.res).filter(Boolean));
@@ -93,6 +93,8 @@ export function magicOf(ctx) {
   // лик и пробуждение призывают в том же окне, что и руки: плитка одна, «Астральное тело»
   const astral = hasAstral(ctx);
   for (const a of acts) {
+    // живёт только в своём окне (слово правил spot)
+    if (rules.acts.get(a.id)?.a?.spot === 'window') continue;
     if (astral && (a.id === FACE || a.id === WAKE)) continue;
     if (a.src?.kind === 'item') {
       // кнопка, которую открывает другая кнопка вещи (заклинание, выпавшее Палочке чудес), — только пока открыта
@@ -130,21 +132,11 @@ export function magicOf(ctx) {
     if (!spells.has(sp.id)) spells.set(sp.id, { rec, sp, srcs: [] });
     spells.get(sp.id)?.srcs.push(sp);
   }
-  // книга: записано, но сейчас не подготовлено
-  /** @type {Array<{rec: any, cls: string, no?: string}>} */
-  const book = [];
-  for (const [cls, list] of Object.entries(s.book || {})) {
-    for (const id of /** @type {string[]} */ (list)) {
-      const rec = rules.spells.get(id);
-      if (rec && !spells.has(id) && !book.some((b) => b.rec.id === id)) book.push({ rec, cls, ...(rec.ritual && whole ? { no: s.bookNo(rec, cls) } : {}) });
-    }
-  }
-  book.sort((a, b) => a.rec.lvl - b.rec.lvl || a.rec.n.localeCompare(b.rec.n, 'ru'));
   // особенности: умения без кнопки (Алексей 2026-12-13: последним листом — кому не надо, туда не листает)
   const srcIds = new Set(acts.map((a) => a.src?.id));
   const feats = foeFeats(s, (s.feats || []).filter((/** @type {any} */ f) => (whole || !f.no) && !srcIds.has(f.id) && !CHOICE_FEAT.test(f.id) && f.kind !== 'option'));
   const out = {
-    pools: [...pools.values()], solo, elements, items: [...items.values()], book, feats,
+    pools: [...pools.values()], solo, elements, items: [...items.values()], feats,
     spells: [...spells.values()].sort((a, b) => a.rec.lvl - b.rec.lvl || a.rec.n.localeCompare(b.rec.n, 'ru')),
     slots: (s.slots || []).filter((/** @type {any} */ x) => x.max > 0), pact: s.pact,
     /** @type {{n: string} | null} */
@@ -152,12 +144,9 @@ export function magicOf(ctx) {
   };
   // вкладка в облике — только то, что это тело умеет (Алексей 2026-12-23: «если персонаж в облике чего-то не может, ему
   // это не отображается»): умения, заклинания и вещи ядро убрало из листа само (core/forms.js), здесь уходят запас, который
-  // в этом теле тратить не на что, и книга, а особенности существа встают первыми. Шторка приходит сюда со своим листом
+  // в этом теле тратить не на что, а особенности существа встают первыми. Шторка приходит сюда со своим листом
   // (form.js heroCtx): он без облика, и состав у неё весь
-  if (s.body) {
-    out.pools = out.pools.filter((p) => p.acts.length);
-    if (!s.shows.spells) out.book = [];
-  }
+  if (s.body) out.pools = out.pools.filter((p) => p.acts.length);
   const f = formNow(ctx);
   if (!f) return out;
   out.form = { n: f.n };

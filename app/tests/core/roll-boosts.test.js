@@ -363,18 +363,20 @@ test('Знамение на свой бросок: выбранное число
   assert.deepEqual([...e.hero.state.dice.portent].sort((a, b) => a - b), [4, 12], 'число вернулось');
 });
 
-test('Знамение: долгий отдых бросает числа сам (прежние пропадают); «Заменить Знамением» под броском ставит число вместо к20', () => {
+test('Знамение: долгий отдых бросает числа сам (прежние пропадают); решают до броска, упавший кубик не меняется', () => {
   const h = wiz();
   const rest = ok(h, { t: 'rest.long' }, Array.from({ length: 30 }, (_x, i) => 5 + (i % 3)));
   const n = rest.hero.state.dice.portent;
   assert.equal(n.length, 3, 'на 20 уровне три знамения');
   const s = ok(rest.hero, { t: 'roll.save', ab: 'dex' }, [2]);
-  const id = last(s).id;
-  const v = n[0];
-  const r = ok(s.hero, { t: 'use', act: 'portent', opts: { v, roll: id } });
-  const e = r.hero.log.find((/** @type {any} */ x) => x.id === id);
-  assert.equal(e.nat, v);
-  assert.equal(e.dice[0].was, 2, 'прежний к20 запомнен');
-  assert.equal(r.hero.state.dice.portent.length, 2, 'число ушло');
-  assert.equal(no(r.hero, { t: 'use', act: 'portent', opts: { v: 99, roll: id } }).code, 'need');
+  // кубик лёг: числом его уже не заменить, и число не тратится (PHB: «before the roll»)
+  const late = no(s.hero, { t: 'use', act: 'portent', opts: { v: n[0], roll: last(s).id } });
+  assert.equal(late.code, 'late');
+  assert.match(late.n, /до броска/);
+  assert.deepEqual(s.hero.state.dice.portent, n);
+  assert.equal(no(s.hero, { t: 'use', act: 'portent', opts: { v: 99 } }).code, 'need');
+  // чужой бросок: число просто уходит, бросок делает мастер или друг
+  const r = ok(s.hero, { t: 'use', act: 'portent', opts: { v: n[0] } });
+  assert.equal(r.hero.state.dice.portent.length, 2);
+  assert.equal(r.hero.log.find((/** @type {any} */ x) => x.id === last(s).id).nat, 2, 'прежний бросок цел');
 });

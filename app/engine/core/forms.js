@@ -274,8 +274,8 @@ export function heroSheet(s, rules) {
     attacks: mix(h.attacks, s.attacks, (a) => `${a.kind}|${a.uid || a.with || a.act}`, () => 'self'),
     // сложность и атака заклинаний: можно накладывать — нынешние, нельзя — те, что вернутся
     spellcasting: s.spells.length ? s.spellcasting : h.spellcasting,
-    /** Почему в этом теле нельзя записи книги (ритуал). @param {any} rec @param {string} cls */
-    bookNo: (rec, cls) => bodySpell(s.body, rec, { cls }),
+    /** весь лист героя, а не то, что умеет это тело */
+    whole: true,
   };
 }
 

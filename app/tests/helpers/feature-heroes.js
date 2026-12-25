@@ -73,3 +73,15 @@ export const surgeBarbarian = () => hero('f-wild', 'Варвар', [15, 14, 13, 
 /** Алхимик 6 уровня. @returns {any} */
 export const elixirHero = () => hero('f-elixir', 'Алхимик', [8, 14, 13, 15, 12, 10], lv('artificer', 6, 'alchemist', 2), { hp: { cur: 20, temp: 0 } },
   [{ uid: 'a1', id: 'alchemists-supplies' }, { uid: 'a2', id: 'dagger', eq: 'main', rdy: true }]);
+/** Прорицатель: числа знамения уже брошены (nums = null: ещё нет). @returns {any} */
+export const omenHero = (n = 6, nums = /** @type {number[] | null} */ ([17, 4])) => hero('f-omen', 'Прорицатель', [8, 14, 13, 15, 12, 10], lv('wizard', n, 'school-of-divination', 1),
+  { hp: { cur: 30, temp: 0 }, prep: { wizard: ['shield', 'magic-missile'] }, book: { wizard: ['shield', 'magic-missile', 'mage-armor', 'detect-magic', 'web', 'fireball'] }, ...(nums ? { dice: { portent: nums } } : {}) },
+  [{ uid: 'o1', id: 'quarterstaff', eq: 'main', rdy: true }]);
+/** Чародейка: драконий род или луна; res потрачено единиц, phase фаза на сегодня. @returns {any} */
+export const sorcHero = (n = 10, sub = 'draconic-bloodline', used = 5, phase = '') => hero('f-sorc', 'Чародейка', [8, 14, 13, 10, 12, 15],
+  lv('sorcerer', n, sub, 0).map((x, i) => (i === 2 ? { ...x, picks: { metamagic: ['quickened', 'twinned'] } } : x)),
+  { hp: { cur: 30, temp: 0 }, res: { 'sorcery-points': used }, ...(phase ? { modes: { 'lunar-phase': phase } } : {}) }, [{ uid: 's1', id: 'dagger', eq: 'main', rdy: true }]);
+/** Колдунья с договором клинка и двумя воззваниями. @returns {any} */
+export const lockHero = (n = 5) => hero('f-lock', 'Колдунья', [8, 14, 13, 10, 12, 15],
+  lv('warlock', n, 'fiend', 0).map((x, i) => (!i ? { ...x, picks: { 'warlock-cantrips': ['eldritch-blast', 'light'] } } : i === 1 ? { ...x, picks: { invocations: ['agonizing-blast', 'mask-of-many-faces'] } } : i === 2 ? { ...x, picks: { 'pact-boon': ['pact-of-the-blade'] } } : x)),
+  { hp: { cur: 30, temp: 0 } }, [{ uid: 'l1', id: 'dagger', eq: 'main', rdy: true }]);

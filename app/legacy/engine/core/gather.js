@@ -114,7 +114,7 @@ function effFits(eff, q, keys) {
     const mods = [...(eff.mods || []), ...(eff.pick || []).flatMap((p) => p.mods || [])];
     return mods.some((m) => keyFits(m.k, q, keys));
 }
-const AFTER_HOOKS = new Set(['reroll-fail', 'add-to-roll', 'lucky', 'roll-pass', 'roll-twenty', 'portent']);
+const AFTER_HOOKS = new Set(['reroll-fail', 'add-to-roll', 'lucky', 'roll-pass', 'roll-twenty']);
 const WHEN_KINDS = ({
     'fail-check': ['check', 'skill', 'init'], 'fail-save': ['save', 'conc', 'death'], 'fail-conc': ['conc'], 'check-or-save': ['check', 'skill', 'init', 'save', 'conc', 'death'],
     check: ['check', 'skill', 'init'], save: ['save', 'conc', 'death'], 'other-roll': ['check', 'skill', 'init', 'save', 'conc', 'death', 'attack'],
@@ -132,10 +132,8 @@ export function rollSources(sh, rules, q) {
         if (!def || def.cost === 'auto' || a.ok === false)
             continue;
         const whens = ([]).concat((_e = def.when) !== null && _e !== void 0 ? _e : []);
-        const now = effFits(def.eff, q, keys);
+        const now = effFits(def.eff, q, keys) || a.id === 'portent-self';
         const after = AFTER_HOOKS.has(def.hook) && (whens.length === 0 || whens.some((w) => (WHEN_KINDS[w] || []).includes(q.kind)));
-        if (a.id === 'portent-roll')
-            continue;
         if (!now && !after)
             continue;
         const r = (_f = sh.res) === null || _f === void 0 ? void 0 : _f[a.res || a.id];

@@ -352,11 +352,8 @@ export const HOOK_RUN = {
                 c.no('none', 'У героя нет знамений');
             if (a.id === 'portent-roll')
                 return;
-            if (a.id === 'portent' && opts.roll !== undefined) {
-                const e = (c.h.log || []).find((x) => x.id === opts.roll);
-                if (!e || e.nat === undefined || !e.dice.length)
-                    c.no('none', 'Такого броска к20 в журнале нет');
-            }
+            if (opts.roll !== undefined)
+                c.no('late', 'Знамение решают до броска, а этот кубик уже лёг');
             if (a.id === 'portent-self' && (c.st.act || []).some((x) => x.id === 'portent-self'))
                 c.no('once', 'Знамение уже ждёт вашего броска. Сначала бросьте или отмените его');
             const have = ((_b = c.st.dice) === null || _b === void 0 ? void 0 : _b.portent) || [];
@@ -384,19 +381,6 @@ export const HOOK_RUN = {
                 have.splice(have.indexOf(opts.v), 1);
                 st.dice = { ...st.dice, portent: have };
                 c.out.v = opts.v;
-                if (a.id === 'portent' && opts.roll !== undefined) {
-                    const log = c.h.log || [];
-                    const e = log.find((x) => x.id === opts.roll);
-                    e.dice = [{ d: 20, v: opts.v, was: e.nat }];
-                    e.adv = 0;
-                    e.fate = true;
-                    e.re = (e.re || 0) + 1;
-                    d20Total(e);
-                    c.emitRoll(e, true);
-                    concAfterRoll(c, e);
-                    c.h.log = [...log];
-                    c.out.roll = e.id;
-                }
                 if (a.id === 'portent-self')
                     st.act = (st.act || []).map((x) => (x.id === 'portent-self' ? { ...x, opts: { ...(x.opts || {}), v: opts.v } } : x));
             }
@@ -811,14 +795,14 @@ export const HOOK_RUN = {
             }
             if (a.id === 'points-to-slot' && (opts.slot < 1 || opts.slot > 5))
                 c.no('bad', 'Создать можно ячейку 1–5 круга');
-            if (a.id === 'slot-to-points' && sp.used < opts.slot)
-                c.no('full', `Единиц чародейства почти полный запас: ячейка ${opts.slot} круга даст больше, чем помещается. Сначала потратьте единицы`);
+            if (a.id === 'slot-to-points' && !sp.used)
+                c.no('full', 'Запас единиц чародейства полон. Обменивать ячейки есть смысл, когда часть единиц потрачена');
         },
         run(c, a, opts, paid) {
             var _b;
             const st = c.st;
             if (a.id === 'slot-to-points') {
-                const n = paid.slot;
+                const n = Math.min(paid.slot, st.res['sorcery-points']);
                 st.res['sorcery-points'] -= n;
                 if (!st.res['sorcery-points'])
                     delete st.res['sorcery-points'];
@@ -3048,7 +3032,7 @@ export function inspAdv(c) {
     c.emit('insp', { n: st.insp });
     return 1;
 }
-const ROLL_FIX_HOOKS = new Set(['reroll-fail', 'lucky', 'add-to-roll', 'roll-pass', 'roll-twenty', 'portent']);
+const ROLL_FIX_HOOKS = new Set(['reroll-fail', 'lucky', 'add-to-roll', 'roll-pass', 'roll-twenty']);
 export function anyRollOk(raw) {
     var _b;
     return !!(raw === null || raw === void 0 ? void 0 : raw.anyRoll) || ([]).concat((_b = raw === null || raw === void 0 ? void 0 : raw.when) !== null && _b !== void 0 ? _b : []).flatMap((w) => w.split(',')).includes('other-roll');
@@ -3139,6 +3123,8 @@ export function use(c, cmd, redo = false) {
     if (([]).concat((_m = raw.when) !== null && _m !== void 0 ? _m : []).flatMap((w) => w.split(',')).includes('zero') && !((_p = c.st.death) === null || _p === void 0 ? void 0 : _p.dead)) {
     }
     else if (onDeathRoll(c, raw, opts)) {
+    }
+    else if (raw.id === 'portent-self' && c.st.death && !c.st.death.dead) {
     }
     else
         alive(c);

@@ -11,6 +11,7 @@ import { makeRules } from '../../engine/format/check.js';
 import { derive } from '../../engine/core/derive.js';
 import { spendsOf, castWays } from '../../engine/core/gather.js';
 import { tileOf } from '../../engine/ui/tile.js';
+import { isDoor } from '../../engine/ui/own.js';
 import { walk } from '../rules/helpers.js';
 import { WIZ20 } from '../../samples/wiz20.js';
 
@@ -42,7 +43,8 @@ test('у всех героев каждая трата умения и бесп�
     for (const a of sheet.acts || []) {
       // хиты и сама вещь (зелье выпито) — не запас со значком: их показывает описание и число штук
       const sp = spendsOf(sheet, rules, a).filter((s) => s.k in SHOWS && (s.k !== 'res' || s.r));
-      if (!sp.length) continue;
+      // вход в своё окно («Чародейство»): обмен идёт в обе стороны, цену каждого круга рисует само окно (own-mages.test.js)
+      if (!sp.length || isDoor(a.id)) continue;
       acts++;
       const t = tileOf(ctx, { kind: 'act', act: a });
       for (const s of sp) {

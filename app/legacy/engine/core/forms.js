@@ -209,7 +209,7 @@ export function heroSheet(s, rules) {
         feats: h.feats.map((f) => { const no = feats.get(`${f.id}|${f.from}`); return no ? { ...f, no } : f; }),
         attacks: mix(h.attacks, s.attacks, (a) => `${a.kind}|${a.uid || a.with || a.act}`, () => 'self'),
         spellcasting: s.spells.length ? s.spellcasting : h.spellcasting,
-        bookNo: (rec, cls) => bodySpell(s.body, rec, { cls }),
+        whole: true,
     };
 }
 export function heroWords(s, why, n) {

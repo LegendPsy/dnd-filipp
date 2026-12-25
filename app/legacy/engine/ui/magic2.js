@@ -1,7 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/magic2.js
 import { el, btn, say } from './tabs/parts.js';
-import { magicOf, pips, bookSheet, featSheet } from './magic.js';
+import { magicOf, pips, featSheet } from './magic.js';
 import { openPinned, actLabel } from './tabs/fight.js';
 import { tileOf, tileEl, costSign, COST_WORDS } from './tile.js';
 import { markPlace, wholeWords, shortHint } from './place.js';
@@ -18,8 +18,9 @@ import { partHead } from './heads.js';
 import { petOf, petOnOpen, petSections, petSwitch } from './tabs/drake.js';
 import { lineIcon } from './icons.js';
 import { WARD_HP, wardOf } from '../core/ward.js';
+import { isDoor } from './own.js';
 const PET_ICON = { 'pet-own': () => lineIcon('tab-fight'), 'pet-re': () => lineIcon('tab-gear'), 'pet-both': () => lineIcon('tab-party'), 'pet-auto': () => tabIcon('feats') };
-const TAB_WORDS = ({ acts: 'Умения', spells: 'Заклинания', book: 'Книга', items: 'Предметы', feats: 'Особенности' });
+const TAB_WORDS = ({ acts: 'Умения', spells: 'Заклинания', items: 'Предметы', feats: 'Особенности' });
 const SRC_KIND = { class: 'класс', common: 'класс', subclass: 'подкласс', race: 'раса', bg: 'предыстория', feat: 'черта', option: 'выбор' };
 const COST_ACC = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакцию' };
 const LEFT_AT = new Map();
@@ -61,7 +62,7 @@ export function magicSections(ctx) {
             key: `pool:${p.id}`,
             head: {
                 n: p.n, ...(p.id === WARD_HP && !wardOf(h.hero, s) ? { small: 'сейчас её нет' } : { res: () => pips(p.left, p.max, 'pip-stone ' + resLook(p.id, src)) }),
-                ...(ref && hasDesc(h, ref) ? { open: () => descSheet(h, ref) } : { open: () => openStock(ctx, p.id), quiet: true }),
+                ...(p.acts.some((x) => isDoor(x.a.id)) ? {} : ref && hasDesc(h, ref) ? { open: () => descSheet(h, ref) } : { open: () => openStock(ctx, p.id), quiet: true }),
             },
             cells: p.acts.map((x) => actCell(x.a, p.id)),
         });
@@ -149,21 +150,6 @@ export function magicSections(ctx) {
                         return shut(f.no, { n: f.n, f }, { t: tileOf(h, { kind: 'feat', f }), cls: 'm2-ft is-auto', note: src.n, alt: src.alt, lit: true, tap: () => featSheet(h, f) });
                     }),
                 }] });
-    }
-    if (m.book.length) {
-        const groups = [];
-        const cell = (b) => shut(b.no, { n: b.rec.n, refs: [`spell:${b.rec.id}`] }, { t: tileOf(h, { kind: 'book', rec: b.rec }), cls: 'm2-bk', tap: () => bookSheet(ctx, b.rec) });
-        const rits = m.book.filter((b) => b.rec.ritual);
-        const rest = m.book.filter((b) => !b.rec.ritual);
-        if (rits.length)
-            groups.push({ key: 'rituals', head: { n: 'Ритуалы', small: 'без подготовки и ячеек' }, cells: rits.map(cell) });
-        for (const lvl of [...new Set(rest.map((b) => b.rec.lvl))]) {
-            groups.push({
-                key: `b${lvl}`, head: lvl ? { n: 'круг', lvl } : { n: 'Заговоры' },
-                cells: rest.filter((b) => b.rec.lvl === lvl).map(cell),
-            });
-        }
-        out.push({ key: 'book', title: 'Книга заклинаний', tab: TAB_WORDS.book, note: `Записаны, но не подготовлены: ${m.book.length}. Ритуалы можно провести прямо из книги, готовить их не нужно.`, groups });
     }
     return { sections: out, form: m.form };
 }

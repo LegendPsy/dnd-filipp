@@ -4,6 +4,7 @@ import { CONDITIONS } from '../../format/dict.js';
 import { signed, ABILITY_OF } from '../words.js';
 import { heroRow } from '../foot.js';
 import { foeStock } from './foes.js';
+import { ownStocks, stockOpen } from './own.js';
 import { el, btn, say } from './parts.js';
 import { shortStock } from '../../../texts/ru/short-names.js';
 import { resPipsEl, leftOf } from '../res.js';
@@ -223,7 +224,14 @@ export function stockList(ctx) {
             continue;
         const known = base.some((x) => x.id === id);
         out.push({ id, n: r.n || ((_d = r.src) === null || _d === void 0 ? void 0 : _d.n) || 'Запас', left: r.left, max: r.max, src: r.src,
-            open: (c = ctx) => (id === 'tides-of-chaos' && hasSurge(c) ? surgeSheet(c) : known ? resSheet(c, id) : stockSheet(c, id)) });
+            open: (c = ctx) => { const own = stockOpen(id); if (own)
+                own(c);
+            else if (id === 'tides-of-chaos' && hasSurge(c))
+                surgeSheet(c);
+            else if (known)
+                resSheet(c, id);
+            else
+                stockSheet(c, id); } });
     }
     return out;
 }
@@ -314,7 +322,7 @@ export function stocksSheet(ctx) {
         title: 'Запасы', sub: 'кости хитов и умения героя',
         body: (box) => {
             const grid = el('div', 'p2-grid p2-stocks');
-            for (const r of [...stockList(ctx), ...(foes ? [foes] : [])])
+            for (const r of [...ownStocks(ctx), ...stockList(ctx), ...(foes ? [foes] : [])])
                 grid.append(stockCell(r, () => r.open(deep)));
             box.append(grid);
             fitStockNames(grid);

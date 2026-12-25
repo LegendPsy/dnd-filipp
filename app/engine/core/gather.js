@@ -154,8 +154,8 @@ function effFits(eff, q, keys) {
   return mods.some((/** @type {any} */ m) => keyFits(m.k, q, keys));
 }
 
-/** Хуки «после броска»: переброс, кость, ещё к20, провал стал успехом, заменить к20 знамением. */
-const AFTER_HOOKS = new Set(['reroll-fail', 'add-to-roll', 'lucky', 'roll-pass', 'roll-twenty', 'portent']);
+/** Хуки «после броска»: переброс, кость, ещё к20, провал стал успехом. */
+const AFTER_HOOKS = new Set(['reroll-fail', 'add-to-roll', 'lucky', 'roll-pass', 'roll-twenty']);
 /** Броски, к которым это слово «когда» подходит (свои броски; other-roll — свой или чужой). */
 const WHEN_KINDS = /** @type {Record<string, string[]>} */ ({
   'fail-check': ['check', 'skill', 'init'], 'fail-save': ['save', 'conc', 'death'], 'fail-conc': ['conc'], 'check-or-save': ['check', 'skill', 'init', 'save', 'conc', 'death'],
@@ -180,9 +180,9 @@ export function rollSources(sh, rules, q) {
     const def = rules.acts?.get?.(a.id)?.a;
     if (!def || def.cost === 'auto' || a.ok === false) continue;
     const whens = /** @type {string[]} */ ([]).concat(def.when ?? []);
-    const now = effFits(def.eff, q, keys);
+    // Знамение решают до броска: оно меняет сам к20, а не итог
+    const now = effFits(def.eff, q, keys) || a.id === 'portent-self';
     const after = AFTER_HOOKS.has(def.hook) && (whens.length === 0 || whens.some((w) => (WHEN_KINDS[w] || []).includes(q.kind)));
-    if (a.id === 'portent-roll') continue;
     if (!now && !after) continue;
     const r = sh.res?.[a.res || a.id];
     acts.push({ id: a.id, n: a.src?.kind === 'item' ? a.src.n : def.n || a.n, when: now && !after ? 'now' : 'after', hook: def.hook, left: r?.left, max: r?.max, src: a.src });

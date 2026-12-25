@@ -25,8 +25,8 @@ export { fightSpell };
 export const SIDE_PLACES = ['side.acts', 'side.spells', 'side.items', 'side.later'];
 /** Места лотка под кубиками: что применить до броска (и к урону), «можно ещё к этому броску». */
 export const TRAY_PLACES = ['tray.before', 'tray.more'];
-/** Места правой шторки «Умения и магия»: по одному на раздел (умения, заклинания, книга, предметы, особенности); группы раздела лежат в его месте. */
-export const RIGHT_PLACES = ['right.acts', 'right.spells', 'right.book', 'right.items', 'right.feats'];
+/** Места правой шторки «Умения и магия»: по одному на раздел (умения, заклинания, предметы, особенности); группы раздела лежат в его месте. */
+export const RIGHT_PLACES = ['right.acts', 'right.spells', 'right.items', 'right.feats'];
 /** Места «Призванных»: поля хода существа, то, что срабатывает само, особенности и общие действия (на листе), чем призвать (окно «Призвать»). */
 export const SUM_PLACES = ['sum.action', 'sum.basic', 'sum.bonus', 'sum.reaction', 'sum.auto', 'sum.trait', 'sum.call'];
 export const FIGHT_PLACES = ['fight.action', 'fight.bonus', 'fight.reaction', 'fight.elements', 'fight.class'];
@@ -47,8 +47,8 @@ export const ECHO_ACTS = ['echo-swap', 'unleash-incarnation', 'echo-avatar'];
 const WARD_ACTS = ['arcane-ward', 'projected-ward'];
 /** Дрейк рядом: призыв, дыхание и общее сопротивление стоят на его листе и в его шторке (ui/tabs/drake.js). */
 export const DRAKE_ACTS = ['drakes-breath', 'reflexive-resistance'];
-/** Своей плитки на «Бое» не занимает: для этого есть своё место рядом. @param {any} sheet @param {string} id */
-const elsewhere = (sheet, id) => IN_BAR.includes(id) || ECHO_ACTS.includes(id) || WARD_ACTS.includes(id)
+/** Своей плитки на «Бое» не занимает: для этого есть своё место рядом (слово правил spot или список выше). @param {any} sheet @param {any} rules @param {string} id */
+const elsewhere = (sheet, rules, id) => !!rules.acts.get(id)?.a?.spot || IN_BAR.includes(id) || ECHO_ACTS.includes(id) || WARD_ACTS.includes(id)
   || ([DRAKE, ...DRAKE_ACTS].includes(id) && (sheet.sum || []).some(isDrake));
 /** Сколько мест в поле «Стихии»: приёмов стихий у монаха к 17 уровню четыре. */
 const ELEMENT_SEATS = 4;
@@ -362,7 +362,7 @@ export function fightPlaces(hero, sheet, rules) {
   /** @type {PlaceRef[]} */
   const elements = seats.map((a, i) => ({ key: `act:${a.id}`, place: 'fight.elements', kind: 'act', cost: a.cost, rank: i, act: a, g: poolOf(sheet, rules, a) }));
   for (const x of more) {
-    if (x.kind === 'act' && (elsewhere(sheet, x.act.id) || seats.includes(x.act))) continue;
+    if (x.kind === 'act' && (elsewhere(sheet, rules, x.act.id) || seats.includes(x.act))) continue;
     if (x.kind === 'act' && isCls(x.act)) {
       // одна плитка запаса: also — прежние плитки её способов, выбор игрока не пропадает
       const g = x.act.one;

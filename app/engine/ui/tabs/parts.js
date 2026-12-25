@@ -9,7 +9,7 @@ import { inspReroll } from '../../core/derive.js';
 import { explainTap } from '../roll-explain.js';
 import { advSwitch } from '../kit.js';
 import { deedBtn, linkBtn } from '../buttons.js';
-import { tagEl, rollRow, rollNum, numTop } from '../nums.js';
+import { tagEl, rollRow, numTop } from '../nums.js';
 import { tile, wayTile } from '../tile.js';
 import { tray, settle } from '../picks.js';
 
@@ -224,32 +224,6 @@ export function rerollOffer(ctx, box, roll, t = 'fail-save') {
     }
   }
   if (row.children.length) box.append(settle(row));
-  portentOffer(ctx, box, roll);
-}
-
-/**
- * Знамение школы Прорицания под броском: каждое число, что осталось после долгого отдыха, — своя кнопка «Заменить Знамением».
- * Число встаёт вместо к20 этого броска (было — запоминается) и уходит из запаса.
- * @param {any} ctx @param {HTMLElement} box @param {string} roll
- */
-function portentOffer(ctx, box, roll) {
-  const nums = ctx.hero.state?.dice?.portent || [];
-  const e = (ctx.hero.log || []).find((/** @type {any} */ x) => x.id === roll);
-  if (!nums.length || !e || e.nat === undefined || !(ctx.sheet.acts || []).some((/** @type {any} */ a) => a.id === 'portent')) return;
-  const row = el('div', 'rr-portent');
-  row.append(el('span', 'rr-portent-h', 'Заменить Знамением'));
-  for (const v of [...new Set(nums)]) {
-    const b = rollNum(String(v), () => {
-      const r = ctx.play({ t: 'use', act: 'portent', opts: { v, roll } });
-      if (r.no) { row.replaceWith(el('p', 'roll-no', r.no.n)); return; }
-      const now = (ctx.hero.log || []).find((/** @type {any} */ x) => x.id === roll);
-      ctx.redraw();
-      row.replaceWith(el('p', 'gr-note', `Знамение: к20 стал ${v}. Итог ${now?.total ?? ''}.`));
-    }, 'rr-go rr-num');
-    b.setAttribute('aria-label', `Заменить Знамением: к20 станет ${v}`);
-    row.append(b);
-  }
-  box.append(row);
 }
 
 /** «к4», «+3» — что прибавит умение. @param {any} f */
@@ -339,7 +313,8 @@ export function armedRolls(ctx) {
     const roll = (/** @type {string} */ k) => /^adv\.d20|^dis\.d20/.test(k) ? 'бросок к20' : /attack|^atk/.test(k) ? 'атаку' : /save/.test(k) ? 'спасбросок' : 'проверку';
     const k = (dice || mods[0])?.k || 'adv.d20';
     const sign = dice ? `${String(dice.v).startsWith('-') ? '−' : '+'}${String(dice.v).replace(/^-/, '').replace(/^1d/, 'к').replace(/(\d+)d/, '$1к')}` : '';
-    const what = dice ? `${sign} к следующему: ${roll(k)}` : `${adv > 0 ? 'преимущество' : 'помеха'} на ${roll(k) === 'бросок к20' ? 'следующий бросок' : `следующ${roll(k) === 'атаку' ? 'ую атаку' : roll(k) === 'спасбросок' ? 'ий спасбросок' : 'ую проверку'}`}`;
+    // Знамение: число выбрано заранее и встанет вместо к20 само
+    const what = a.id === 'portent-self' && a.opts?.v !== undefined ? `${a.opts.v} вместо кубика на попадание, проверку или спасбросок` : dice ? `${sign} к следующему: ${roll(k)}` : `${adv > 0 ? 'преимущество' : 'помеха'} на ${roll(k) === 'бросок к20' ? 'следующий бросок' : `следующ${roll(k) === 'атаку' ? 'ую атаку' : roll(k) === 'спасбросок' ? 'ий спасбросок' : 'ую проверку'}`}`;
     // имя умения: у действия его может не быть — тогда имя умения-хозяина из листа (Поток хаоса)
     const view = (ctx.sheet?.acts || []).find((/** @type {any} */ x) => x.id === a.id);
     out.push({ id: a.id, n: rec.n || view?.n || view?.src?.n || a.id, adv, what, own: a.src !== 'other', ref: actRef(ctx, a) });

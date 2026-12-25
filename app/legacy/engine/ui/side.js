@@ -19,6 +19,7 @@ import { markPlace } from './place.js';
 import { sideWay } from './side-way.js';
 import { abilityBlock, blocksNote, rollSection, drawFoot, helpSheet, fit2 } from './side2.js';
 import { rollNum, totalLine, numTop } from './nums.js';
+import { omenSheet } from './tabs/omen.js';
 import { partHead } from './heads.js';
 import { petOf, petOnOpen, petRolls, petSwitch } from './tabs/drake.js';
 function spellPrice(a) {
@@ -65,7 +66,7 @@ function modWords(m) {
 function boostText(ctx, a) {
     var _a, _b, _c;
     if (a.kind === 'portent')
-        return 'Числа знамений брошены после долгого отдыха. Нажмите число: оно встанет вместо к20 вашей следующей атаки, проверки или спасброска.';
+        return 'Число знамения выбрано и ждёт: оно встанет вместо к20 вашей следующей атаки, проверки или спасброска. Отключите, и оно вернётся.';
     if (!a.now)
         return `Применяется к уже выпавшему: ${a.when}. Появится под броском само.`;
     const rec = a.spell ? ctx.rules.spells.get(a.spell) : (_c = (_b = (_a = ctx.rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a;
@@ -385,10 +386,7 @@ export function mountSide(app, ctx) {
                     if (o.why)
                         sb.append(el('p', 'si-foot', o.why));
                     const row = el('div', 'si-acts');
-                    for (const v of o.nums || []) {
-                        row.append(deedBtn(`Поставить ${v}`, () => { info.hide(); fire({ t: 'use', act: a.id, opts: { v } }); }, 'si-do'));
-                    }
-                    if (o.go && o.run && !o.nums) {
+                    if (o.go && o.run) {
                         const run = o.run;
                         row.append(deedBtn(o.go, () => { info.hide(); run(); }, 'si-do'));
                     }
@@ -412,7 +410,7 @@ export function mountSide(app, ctx) {
                 return b;
             };
             const group = (title, list, place) => {
-                var _a, _b, _c, _d, _e;
+                var _a, _b, _c, _d;
                 if (!list.length)
                     return;
                 const g = markPlace(el('div', 'side-pills side-cards'), place);
@@ -431,9 +429,9 @@ export function mountSide(app, ctx) {
                         g.append(b);
                     }
                     else if (a.kind === 'portent') {
-                        g.append(card(a, 'is-nums', () => readBoost(a, { nums: a.nums || [] }), { state: ((_d = a.nums) === null || _d === void 0 ? void 0 : _d.length) ? `числа: ${a.nums.join(' · ')}` : 'числа будут после долгого отдыха' }));
+                        g.append(card(a, '', () => omenSheet(ctx)));
                     }
-                    else if (a.now && (a.on || (a.kind === 'act' && (((_e = ctx.hero.state) === null || _e === void 0 ? void 0 : _e.act) || []).some((x) => x.id === a.id)))) {
+                    else if (a.now && (a.on || (a.kind === 'act' && (((_d = ctx.hero.state) === null || _d === void 0 ? void 0 : _d.act) || []).some((x) => x.id === a.id)))) {
                         g.append(card(a, 'is-on', () => readBoost(a), { state: 'действует' }));
                     }
                     else if (a.now) {

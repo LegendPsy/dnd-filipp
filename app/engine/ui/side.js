@@ -25,6 +25,7 @@ import { markPlace } from './place.js';
 import { sideWay } from './side-way.js';
 import { abilityBlock, blocksNote, rollSection, drawFoot, helpSheet, fit2 } from './side2.js';
 import { rollNum, totalLine, numTop } from './nums.js';
+import { omenSheet } from './tabs/omen.js';
 import { partHead } from './heads.js';
 import { petOf, petOnOpen, petRolls, petSwitch } from './tabs/drake.js';
 
@@ -71,7 +72,7 @@ function modWords(m) {
 
 /** Описание усиления одной строкой: заметка правил или слова по эффекту. @param {any} ctx @param {RollAct} a */
 function boostText(ctx, a) {
-  if (a.kind === 'portent') return 'Числа знамений брошены после долгого отдыха. Нажмите число: оно встанет вместо к20 вашей следующей атаки, проверки или спасброска.';
+  if (a.kind === 'portent') return 'Число знамения выбрано и ждёт: оно встанет вместо к20 вашей следующей атаки, проверки или спасброска. Отключите, и оно вернётся.';
   if (!a.now) return `Применяется к уже выпавшему: ${a.when}. Появится под броском само.`;
   const rec = a.spell ? ctx.rules.spells.get(a.spell) : ctx.rules.acts?.get?.(a.id)?.a;
   const words = [...new Set(effMods(rec?.eff).filter((m) => NOW_MOD.test(String(m.k))).map(modWords).filter(Boolean))].join('; ');
@@ -391,7 +392,7 @@ export function mountSide(app, ctx) {
        * Усиление по нажатию сначала читается (Алексей 2026-12-18): окно с описанием и кнопкой «Включить»; закрывает «Закрыть» в шапке,
        * бросок и включение — только по кнопке. Сами броски характеристик, спасбросков и навыков по-прежнему одним нажатием.
        * @param {typeof acts[number]} a
-       * @param {{ title?: string, go?: string, run?: () => void, why?: string, nums?: number[] }} [o]
+       * @param {{ title?: string, go?: string, run?: () => void, why?: string }} [o]
        */
       const readBoost = (a, o = {}) => info.show({
         title: a.n, sub: a.when,
@@ -405,10 +406,7 @@ export function mountSide(app, ctx) {
           }
           if (o.why) sb.append(el('p', 'si-foot', o.why));
           const row = el('div', 'si-acts');
-          for (const v of o.nums || []) {
-            row.append(deedBtn(`Поставить ${v}`, () => { info.hide(); fire({ t: 'use', act: a.id, opts: { v } }); }, 'si-do'));
-          }
-          if (o.go && o.run && !o.nums) {
+          if (o.go && o.run) {
             const run = o.run;
             row.append(deedBtn(o.go, () => { info.hide(); run(); }, 'si-do'));
           }
@@ -458,8 +456,8 @@ export function mountSide(app, ctx) {
             const b = card(a, 'is-spent', () => offSheet(ctx, mine, { no: a.no, n: a.n, refs: [a.spell ? `spell:${a.spell}` : `act:${a.id}`] }));
             g.append(b);
           } else if (a.kind === 'portent') {
-            // Знамение: числа видны на плитке; нажатие — окно, там каждое число своей кнопкой
-            g.append(card(a, 'is-nums', () => readBoost(a, { nums: a.nums || [] }), { state: a.nums?.length ? `числа: ${a.nums.join(' · ')}` : 'числа будут после долгого отдыха' }));
+            // Знамение: числа видны на плитке, ставят их в своём окне, как с «Боя»
+            g.append(card(a, '', () => omenSheet(ctx)));
           } else if (a.now && (a.on || (a.kind === 'act' && (ctx.hero.state?.act || []).some((/** @type {any} */ x) => x.id === a.id)))) {
             // уже действует (выпито зелье, наложено заклинание): видно, что работает; нажатие — описание
             g.append(card(a, 'is-on', () => readBoost(a), { state: 'действует' }));

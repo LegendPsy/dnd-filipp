@@ -50,7 +50,7 @@ test('ячейки и ресурсы вручную, время вне боя', 
   await waitReady(page);
   await page.click('.foot-stocks');
   await page.locator('.drawer-layer .p2-st[data-res="sorcery-points"]').click();
-  await drawer(page, 'Единицы чародейства');
+  await drawer(page, 'Чародейство');
   const sp = await leftIn(page.locator('.drawer .fx-row'));
   const n = Number((/осталось (\d+)/.exec(sp) || [])[1]);
   await page.locator('.drawer .k-step').first().click();

@@ -789,8 +789,6 @@ html:root body .fd-num { padding-inline: 4px; text-align: center; }
 .fx-time > .gr-todo:empty { display: none; }
 .ft-dodge-if { text-align: center; }
 .rr-box:not(:empty) { margin-top: 8px; }
-.rr-portent { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
-.rr-portent-h { flex: 1 0 100%; font-weight: 600; }
 
 /* ── «Поле боя» (только в бою): враги медальонами сверху, записка о выбранном, союзники снизу ── */
 .tab[hidden] { display: none; }

@@ -26,6 +26,7 @@ import { VESSEL } from '../core/vessel.js';
 import { powerTile } from './power.js';
 import { soulTile } from './souls.js';
 import { astralTile } from './astral.js';
+import { ownTile } from './own.js';
 import { DRAKE, isDrake } from '../core/drake.js';
 export const COST_WORDS = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция', free: 'без траты действия' };
 export const dmgWord = (t) => (DAMAGE[(t)] || '').toLowerCase();
@@ -199,7 +200,7 @@ export function whoComes(ctx, sum) {
     return '';
 }
 export const ACT_WHEN = {
-    'lucky-pre': 'заранее', 'lucky-roll': 'после броска', 'lucky-foe': 'по вам атакуют', 'portent': 'любой бросок', 'portent-self': 'свой бросок',
+    'lucky-pre': 'заранее', 'lucky-roll': 'после броска', 'lucky-foe': 'по вам атакуют',
 };
 export const isAuto = (ctx, a) => { var _a, _b, _c; return (((_c = (_b = (_a = ctx.rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a) || a).cost === 'auto'; };
 const SRC_WORDS = { race: 'раса', bg: 'предыстория', feat: 'черта', option: 'умение класса', class: 'умение класса', subclass: 'умение подкласса', item: 'предмет' };
@@ -309,6 +310,9 @@ export function tileOf(ctx, x) {
     const own = x.kind === 'act' ? powerTile(ctx, x.act) || soulTile(ctx, x.act) || astralTile(ctx, x.act) : null;
     if (own)
         Object.assign(t, own, { spent: own.spent || !costOpen(ctx, t.cost) });
+    const door = x.kind === 'act' ? ownTile(ctx, x.act) : null;
+    if (door)
+        return Object.assign(t, door);
     if (t.gist && plain(t.gist) === plain(t.n))
         t.gist = '';
     const m = t.kind === 'spell' || t.kind === 'act' ? markOf(ctx, t.id) : null;

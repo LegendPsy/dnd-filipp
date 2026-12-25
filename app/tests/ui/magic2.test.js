@@ -11,6 +11,7 @@ import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
 import { launch, watchErrors, waitReady, beShape, leaveShape } from '../helpers/browser.js';
 import { openRight } from '../helpers/magic.js';
+import { elementHero } from '../helpers/feature-heroes.js';
 import { PHONES } from '../helpers/phones.js';
 import { scanTouch, SCAN } from '../helpers/touch.js';
 import { scanLook } from '../helpers/sweep.js';
@@ -158,16 +159,16 @@ test('ленты: нажатие докатывает лист до раздел
   await page.waitForTimeout(150);
   assert.equal(await on(), 'feats', 'в самом низу открыта последняя лента');
 
-  // пять разделов на узком экране: слова стоят у всех, а не поместились (шрифт шире) — только у открытой
+  // узкий экран: слова стоят у всех лент, а не поместились (шрифт шире) — только у открытой; книга живёт в «Запасах»
   const w = await sheet(browser, PHONES[0], { hero: 'wiz20' });
   await openRight(w.page);
-  assert.deepEqual(await w.page.$$eval('.mg2 .leaf-t', (ts) => ts.map((t) => /** @type {HTMLElement} */ (t).dataset.page)), ['acts', 'spells', 'items', 'feats', 'book'], 'книга заклинаний стоит последней');
+  assert.deepEqual(await w.page.$$eval('.mg2 .leaf-t', (ts) => ts.map((t) => /** @type {HTMLElement} */ (t).dataset.page)), ['acts', 'spells', 'items', 'feats'], 'книги заклинаний в шторке нет');
   const shown = await w.page.$$eval('.mg2 .leaf-t-n', (ns) => ns.filter((x) => getComputedStyle(x).display !== 'none').map((x) => x.textContent));
-  if (shown.length !== 5) assert.deepEqual(shown, ['Умения'], 'слово только у открытой ленты');
+  if (shown.length !== 4) assert.deepEqual(shown, ['Умения'], 'слово только у открытой ленты');
   assert.deepEqual(await w.page.$$eval('.mg2 .leaf-t', (ts) => ts.filter((t) => t.scrollWidth > t.clientWidth + 1).map((t) => t.textContent)), [], 'слова не вылезают из лент');
-  await w.page.locator('.mg2 .leaf-t[data-page="book"]').click();
+  await w.page.locator('.mg2 .leaf-t[data-page="feats"]').click();
   await settled(w.page);
-  assert.equal(await w.page.$eval('.mg2 .leaf-t.is-on', (t) => /** @type {HTMLElement} */ (t).dataset.page), 'book');
+  assert.equal(await w.page.$eval('.mg2 .leaf-t.is-on', (t) => /** @type {HTMLElement} */ (t).dataset.page), 'feats');
   assert.deepEqual(await w.page.evaluate(scanTouch, SCAN), [], 'ленты без слов нажимаются пальцем');
   assert.deepEqual([...errors, ...w.errors], []);
   await w.ctx.close();
@@ -300,10 +301,17 @@ test('запас без кнопок не висит пустым: у групп
 test('заголовок с запасом или ячейками нажимается: то же окно, что на «Персонаже», и правило ячеек; вид обычного заголовка', async () => {
   const { ctx, page, errors } = await sheet(browser, PHONES[0]);
   await openRight(page);
-  const pool = page.locator('.m2-group[data-group="pool:sorcery-points"] button.m2-gh.is-quiet');
+  // «Чародейство» открывает своя плитка в группе: заголовок над ней не второй вход
+  assert.equal(await page.locator('.m2-group[data-group="pool:sorcery-points"] button.m2-gh').count(), 0);
+  assert.equal(await page.locator('.m2-group[data-group="pool:sorcery-points"] .ft-card[data-act="slot-to-points"]').count(), 1);
+  const m = await sheet(browser, PHONES[0], { own: elementHero() });
+  await openRight(m.page);
+  const pool = m.page.locator('.m2-group[data-group="pool:ki"] button.m2-gh.is-quiet');
   assert.equal(await pool.locator('.m2-gh-go').count(), 0, 'без стрелки и лишних кнопок');
   await pool.click();
-  await page.locator('.drawer-layer.is-open .drawer', { hasText: 'новые ячейки заклинаний' }).first().waitFor();
+  await m.page.locator('.drawer-layer.is-open .drawer-title', { hasText: /^Очки ци$/ }).first().waitFor();
+  assert.deepEqual(m.errors, []);
+  await m.ctx.close();
   await page.keyboard.press('Escape');
   await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
   await waitReady(page);

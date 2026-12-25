@@ -256,8 +256,10 @@ export function mountRoll2(app, opts = {}) {
     const twenty = curRolls.filter((e) => D20.has(e.kind));
     for (const e of twenty) {
       const n = e.dice.length;
-      const l = `${n}к20${mod(e.mod)}${plus(e)}`;
+      // знамение: кубика не было, на его месте выбранное число
+      const fate = e.fate === true, l = `${fate ? e.dice[0].v : `${n}к20`}${mod(e.mod)}${plus(e)}`;
       if (!lines.includes(l)) lines.push(l);
+      if (fate) sub = 'число знамения вместо к20';
       if (n > 1) sub = e.adv < 0 ? 'берём меньший' : 'берём больший';
     }
     if (twenty.length > 1) sub = [`${twenty.length} ${plural(twenty.length, 'бросок', 'броска', 'бросков')}`, sub].filter(Boolean).join(', ');

@@ -58,7 +58,7 @@ test('окно броска: инициатива — Знамение числ�
   // общая плитка: имя умения «Знамение», число — в словах плитки («17 · к20 станет 17»)
   const cards = await zone.locator('.tb-list .tb-item').allInnerTexts();
   for (const v of WIZ20.state.dice.portent) assert.ok(cards.some((c) => c.includes('Знамение') && c.includes(`к20 станет ${v}`)), `Знамение ${v}: ${cards.join(' | ')}`);
-  assert.ok((await zone.locator('.tb-after').innerText()).includes('Везунчик') || names.includes('Везунчик'), 'Везунчик назван');
+  assert.ok(names.includes('Везунчик') || (await zone.locator('.tb-after').innerText()).includes('Везунчик'), 'Везунчик назван');
   await page.screenshot({ path: join(OUT_DIR, 'roll-any-init-1.png') });
   await throwDice(page);
   const more = zone;

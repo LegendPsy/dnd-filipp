@@ -61,8 +61,6 @@ button.m2-gh.is-quiet { position: relative; z-index: 1; box-sizing: content-box;
 .m2-gh > .m2-gh-go:nth-child(2), .m2-gh > .m2-gh-s + .m2-gh-go { margin-left: auto; }
 /* плитки: две равные колонки; сами плитки — общая деталь (tile.js) одного размера (.ft-new, windows.css) */
 .m2-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 10px; }
-/* запись книги: не подготовлена — потише; ритуал можно наложить прямо из книги, он горит как обычная плитка */
-.mg2 .ft-card.m2-bk.is-spent { opacity: .62; }
 /* число штук в имени вещи («Зелье лечения · 3») */
 .mg2 .ft-card .tk-q { font-weight: 600; color: var(--c-accent); white-space: nowrap; }
 /* монета отбора, первый такт (magic2.js setHl): что не тратит выбранную часть хода, уходит в тень там, где лежит */
