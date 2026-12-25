@@ -18,6 +18,7 @@ import { walkHero, spellSlots, castOf, bookOf, alwaysPrepared, classAdds, raceLa
 import { isDiceF } from './rolls.js';
 import { otherRec, onMeEff } from './onme.js';
 import { bodyOf, castBody, bodySpell, bodyAct, bodyFeat, bodyMods, bodyShows, lookOf } from './forms.js';
+import { poolLeft, poolOf } from './being.js';
 import { usesOf } from './ready.js';
 import { giftRec } from './gifts.js';
 import { inFlow, paidBy } from './flow.js';
@@ -1898,16 +1899,21 @@ function summonSheet(s, rules, varsFor, problems) {
   const attacks = [];
   /** @type {any[]} */
   const acts = [];
-  for (const k of ['actions', 'bonus', 'reactions']) {
-    for (const a of x[k] || []) {
+  for (const k of ['actions', 'bonus', 'reactions', 'legendary']) {
+    for (const a of (k === 'legendary' ? x.legendary?.acts : x[k]) || []) {
       if (a.multi) continue;
-      const cost = k === 'bonus' ? 'bonus' : k === 'reactions' ? 'reaction' : a.cost;
+      // своего хода не тратят: последствия (free: цель горит, рана кровоточит) и легендарные действия — в ряду «само»
+      const cost = k === 'bonus' ? 'bonus' : k === 'reactions' ? 'reaction' : k === 'legendary' || a.cost === 'free' ? 'auto' : a.cost;
+      const pool = poolOf(x, a.id);
       // bare — урон без прибавок призванного (Наполненные удары дрейка: ровно 1к6)
       const extra = a.bare ? '' : (plus ? ' + pb' : '') + (s.add !== undefined ? ` + (${s.add})` : '') + (s.dmgAdd !== undefined && a.atk?.endsWith('-weapon') ? ` + ${s.dmgAdd}` : '');
       const dmg = (a.dmg || []).map((/** @type {any} */ d, /** @type {number} */ i) => ({ d: dice(extra && i === 0 ? `${d.d}${extra}` : d.d), t: sub(d.t) }));
       const save = a.save && { ab: a.save.ab, dc: a.save.dc === undefined || a.save.dc === 'spell' ? num('spell.dc') : num(a.save.dc), half: a.save.half || undefined };
       const rc = recharge(a);
-      const more = { ...(save ? { save } : {}), ...(a.use ? { left: usesLeft(a) } : {}), ...(rc ? { recharge: rc } : {}) };
+      const more = {
+        ...(save ? { save } : {}), ...(a.use ? { left: usesLeft(a) } : {}), ...(pool ? { left: poolLeft(s, pool) } : {}), ...(rc ? { recharge: rc } : {}),
+        ...(a.cost === 'free' ? { stays: true } : {}), ...(k === 'legendary' ? { legend: true } : {}),
+      };
       if (a.atk) {
         attacks.push({
           with: a.id, n: a.n, cost,

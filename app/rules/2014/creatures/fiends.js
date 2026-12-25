@@ -18,7 +18,9 @@ const RES = ['cold', 'fire', 'elec'];
 const NONMAGIC = (/** @type {string} */ id) => ({ id, prop: { nm: {} }, n: 'Шкура исчадия', note: 'сопротивление дробящему, колющему и рубящему урону от немагического оружия (говорит мастер)' });
 const MAGICRES = (/** @type {string} */ id) => ({ id, prop: { magicRes: true }, n: 'Сопротивление магии', note: 'преимущество на спасброски против заклинаний и других магических эффектов' });
 const MAGICWEAP = (/** @type {string} */ id) => ({ id, prop: { magicAtk: true }, n: 'Магическое оружие', note: 'его атаки оружием считаются магическими' });
-const TELE = (/** @type {string} */ id) => ({ id, n: 'Телепатия', note: 'говорит мысленно с существами, понимающими Язык Бездны (дальность — в блоке существа: до 120 футов)' });
+const TELE = (/** @type {string} */ id, feet = 120) => ({ id, n: `Телепатия ${feet} футов`, note: 'мысленно говорит с существами, понимающими Язык Бездны' });
+/** Последствие, которое бросают потом: хода не тратит. @param {string} id @param {string} n @param {any[]} dmg @param {string} note @param {any} [o] */
+const after = (id, n, dmg, note, o = {}) => ({ id, n, cost: 'free', dmg, note, ...o });
 const melee = (/** @type {string} */ id, /** @type {string} */ n, /** @type {number} */ hit, /** @type {any[]} */ dmg, /** @type {any} */ o = {}) => ({ id, n, cost: 'action', atk: 'melee-weapon', hit, reach: 5, dmg, ...o });
 
 export const fiends = [
@@ -26,7 +28,7 @@ export const fiends = [
     id: 'manes', n: 'Манес', en: 'Manes', book: 'mm', size: 'small', type: 'fiend', sub: 'demon', align: 'ce',
     ac: 9, acNote: 'природный доспех', hp: '2d6 + 2', hpAvg: 9, speed: { walk: 20 },
     ab: { str: 10, dex: 9, con: 13, int: 3, wis: 8, cha: 4 }, res: RES, imm: ['poi'], cimm: ['charmed', 'frightened', 'poisoned'],
-    senses: { darkvision: 60, pp: 9 }, langs: ['abyssal'], cr: 0.125, xp: 25,
+    senses: { darkvision: 60, pp: 9 }, cr: 0.125, xp: 25,
     traits: [{ id: 'manes-speech', n: 'Понимает Язык Бездны', note: 'понимает Язык Бездны, но не говорит' }],
     actions: [melee('manes-claws', 'Когти', 2, [{ d: '2d4', t: 'slash' }])],
   },
@@ -47,7 +49,7 @@ export const fiends = [
     id: 'rutterkin', n: 'Руттеркин', en: 'Rutterkin', book: 'mtf', size: 'medium', type: 'fiend', sub: 'demon', align: 'ce',
     ac: 12, hp: '5d8 + 15', hpAvg: 37, speed: { walk: 20 },
     ab: { str: 14, dex: 15, con: 17, int: 5, wis: 12, cha: 6 }, res: RES, imm: ['poi'], cimm: ['charmed', 'frightened', 'poisoned'],
-    senses: { darkvision: 120, pp: 11 }, langs: ['abyssal'], cr: 2, xp: 450,
+    senses: { darkvision: 120, pp: 11 }, cr: 2, xp: 450,
     traits: [
       { id: 'rutterkin-speech', n: 'Понимает Язык Бездны', note: 'понимает Язык Бездны, но не говорит' },
       { id: 'rutterkin-fear', n: 'Парализующий ужас', note: 'не-демон, начавший ход в 30 футах от трёх и более руттеркинов, спасается Мудростью Сл 11 (с помехой, если их шесть и больше): успех — неуязвим к этому страху 24 часа, провал — испуган и опутан на минуту, повторяя спасбросок в конце своих ходов' },
@@ -63,15 +65,17 @@ export const fiends = [
     ab: { str: 15, dex: 14, con: 17, int: 8, wis: 9, cha: 6 }, res: RES, imm: ['poi'], cimm: ['charmed', 'frightened', 'poisoned'],
     senses: { darkvision: 120, pp: 9 }, langs: ['abyssal'], cr: 3, xp: 700,
     traits: [
-      TELE('bulezau-telepathy'),
+      TELE('bulezau-telepathy', 60),
       { id: 'bulezau-rot', n: 'Гнилостное присутствие', note: 'не-демон, начавший ход в 30 футах от булезау, спасается Телосложением Сл 13 или получает 1к6 некротического урона плюс 1 за каждого булезау в 30 футах от него' },
       { id: 'bulezau-leap', n: 'Прыжок с места', note: 'прыгает в длину на 20 футов и в высоту на 10, даже без разбега' },
-      { id: 'bulezau-sure', n: 'Твёрдо стоит на ногах', note: 'преимущество на спасброски Силы и Ловкости против того, что собьёт с ног' },
+      { id: 'bulezau-sure', n: 'Твёрдо стоит на ногах', mods: [{ k: 'adv.save-str', if: 'vs:prone' }, { k: 'adv.save-dex', if: 'vs:prone' }], note: 'преимущество на спасброски Силы и Ловкости против того, что собьёт с ног' },
     ],
     actions: [{
       ...melee('bulezau-tail', 'Колючий хвост', 4, [{ d: '1d12 + 2', t: 'pierce' }]), save: { ab: 'con', dc: 13 }, cond: [{ id: 'poisoned' }],
       note: 'и спасбросок Телосложения Сл 13 против болезни или отравлен (нарывы, гниющая кожа): раз в сутки повторяет спасбросок; провал — максимум хитов меньше на 1к8, при 0 умирает',
-    }],
+    },
+    { id: 'bulezau-rot-harm', n: 'Гнилостное присутствие', cost: 'free', save: { ab: 'con', dc: 13 }, dmg: [{ d: '1d6 + 1', t: 'necro' }], note: 'не-демон начал ход в 30 футах; если булезау рядом с ним несколько, прибавьте по 1 за каждого следующего' },
+    after('bulezau-disease', 'Болезнь: раз в сутки', [{ d: '1d8', t: 'none' }], 'больной провалил ежедневный спасбросок: на столько меньше максимум его хитов')],
   },
   {
     id: 'babau', n: 'Бабау', en: 'Babau', book: 'vgm', size: 'medium', type: 'fiend', sub: 'demon', align: 'ce',
@@ -87,7 +91,7 @@ export const fiends = [
       { id: 'babau-multi-spear', n: 'Мультиатака копьём', cost: 'action', multi: [{ a: 'babau-spear', n: 2 }, { a: 'babau-gaze', n: 1 }], note: 'два удара копьём и Ослабляющий взгляд' },
       { id: 'babau-multi-both', n: 'Мультиатака когтем и копьём', cost: 'action', multi: [{ a: 'babau-claw', n: 1 }, { a: 'babau-spear', n: 1 }, { a: 'babau-gaze', n: 1 }], note: 'коготь, копьё и Ослабляющий взгляд' },
       melee('babau-claw', 'Коготь', 6, [{ d: '1d8 + 4', t: 'slash' }]),
-      melee('babau-spear', 'Копьё', 6, [{ d: '1d6 + 4', t: 'pierce' }], { note: 'двумя руками в ближнем бою 1к8 + 4; метание 20/60 футов' }),
+      melee('babau-spear', 'Копьё', 6, [{ d: '1d6 + 4', t: 'pierce' }], { note: 'двумя руками в ближнем бою 1к8 + 4; метание 20/60 футов', onHit: [{ id: 'two', n: 'двумя руками', dmg: [{ d: '1d8 + 4', t: 'pierce' }] }] }),
       { id: 'babau-gaze', n: 'Ослабляющий взгляд', cost: 'action', range: 20, save: { ab: 'con', dc: 13 }, note: 'видимая цель в 20 футах спасается Телосложением: провал — на минуту наносит половину урона оружием, использующим Силу; повторяет спасбросок в конце каждого своего хода' },
       ...INNATE.babau.actions,
     ],
@@ -102,9 +106,10 @@ export const fiends = [
       NONMAGIC('shadow-demon-nonmagic'),
       TELE('shadow-demon-telepathy'),
       { id: 'shadow-demon-incorporeal', n: 'Бестелесное движение', note: 'проходит сквозь существ и предметы, как через трудную местность; закончив ход внутри предмета, получает 1к10 силового урона' },
-      { id: 'shadow-demon-light', n: 'Боязнь света', note: 'при ярком свете помеха на атаки и на Мудрость (Восприятие), если проверка полагается на зрение' },
+      { id: 'shadow-demon-light', n: 'Боязнь света', mods: [{ k: 'dis.attack', if: 'light:bright|sun' }, { k: 'dis.skill-perception', if: 'light:bright|sun & sense:sight' }], note: 'при ярком свете помеха на атаки и на Мудрость (Восприятие), если проверка полагается на зрение' },
     ],
-    actions: [melee('shadow-demon-claws', 'Когти', 5, [{ d: '2d6 + 3', t: 'psy' }], { note: 'если у демона было преимущество на бросок атаки — 4к6 + 3 психической энергии' })],
+    actions: [melee('shadow-demon-claws', 'Когти', 5, [{ d: '2d6 + 3', t: 'psy' }], { onHit: [{ id: 'adv', n: 'с преимуществом', adv: true, dmg: [{ d: '4d6 + 3', t: 'psy' }] }], note: 'если у демона было преимущество на бросок атаки — 4к6 + 3 психической энергии' }),
+      after('shadow-demon-stuck', 'Закончил ход внутри предмета', [{ d: '1d10', t: 'force' }], 'урон самому демону; запишите его в «Хиты»')],
     bonus: [{ id: 'shadow-demon-stealth', n: 'Теневая скрытность', cost: 'bonus', note: 'только в тусклом свете или темноте: прячется (Засада) бонусным действием' }],
   },
   {
@@ -123,6 +128,7 @@ export const fiends = [
       melee('barlgura-bite', 'Укус', 7, [{ d: '2d6 + 4', t: 'pierce' }]),
       melee('barlgura-fist', 'Кулак', 7, [{ d: '1d10 + 4', t: 'blunt' }]),
       ...INNATE.barlgura.actions,
+      after('barlgura-phantasm', 'Воображаемая сила: вред', [{ d: '1d6', t: 'psy' }], 'раз в раунд, если выдумка опасна и цель рядом с ней'),
     ],
   },
   {
@@ -137,7 +143,7 @@ export const fiends = [
       { id: 'chasme-climb', n: 'Паучье лазание', note: 'лазает по любым поверхностям, в том числе вверх ногами по потолку, без проверок' },
     ],
     actions: [{
-      ...melee('chasme-proboscis', 'Хоботок', 5, [{ d: '4d6 + 2', t: 'pierce' }, { d: '7d6', t: 'necro', apart: true }]),
+      ...melee('chasme-proboscis', 'Хоботок', 5, [{ d: '4d6 + 2', t: 'pierce' }, { d: '7d6', t: 'necro' }]),
       note: 'и 7к6 некротического урона; максимум хитов цели уменьшается на столько же до окончания продолжительного отдыха (или высшего восстановления); при 0 цель умирает',
     }],
   },
@@ -156,6 +162,7 @@ export const fiends = [
       melee('vrock-beak', 'Клюв', 6, [{ d: '2d6 + 3', t: 'pierce' }]),
       melee('vrock-talons', 'Когти', 6, [{ d: '2d10 + 3', t: 'slash' }]),
       { id: 'vrock-spores', n: 'Споры', cost: 'action', recharge: 6, area: { shape: 'sphere', size: 15 }, save: { ab: 'con', dc: 14 }, cond: [{ id: 'poisoned' }], note: 'облако ядовитых спор радиусом 15 футов: каждый спасается Телосложением или отравлен и в начале каждого своего хода получает 1к10 яда; повторяет спасбросок в конце хода; святая вода на цель прекращает' },
+      after('vrock-spores-harm', 'Споры растут', [{ d: '1d10', t: 'poi' }], 'в начале каждого хода того, кого отравили Споры'),
       { id: 'vrock-screech', n: 'Оглушающий визг', cost: 'action', use: { n: 1, on: 'long' }, area: { shape: 'sphere', size: 20 }, save: { ab: 'con', dc: 14 }, cond: [{ id: 'stunned' }], note: 'раз в день: каждый не-демон в 20 футах, слышащий визг, спасается Телосложением или ошеломлён до конца следующего хода врока' },
     ],
   },
@@ -187,6 +194,7 @@ export const fiends = [
     actions: [
       { id: 'maurezhi-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'maurezhi-bite', n: 1 }, { a: 'maurezhi-claws', n: 1 }], note: 'укус и когти' },
       { ...melee('maurezhi-bite', 'Укус', 6, [{ d: '2d10 + 3', t: 'pierce' }]), note: 'у гуманоида Харизма снижена на 1к4 до окончания короткого или продолжительного отдыха; при 0 он умирает и через сутки встаёт гулем' },
+      after('maurezhi-hunger', 'Укус: Харизма гуманоида', [{ d: '1d4', t: 'none' }], 'на столько меньше Харизма укушенного гуманоида до конца короткого или продолжительного отдыха'),
       { ...melee('maurezhi-claws', 'Когти', 6, [{ d: '2d8 + 3', t: 'slash' }]), save: { ab: 'con', dc: 12 }, cond: [{ id: 'paralyzed', dur: '1 min' }], note: 'и существо не нежить спасается Телосложением Сл 12 или парализовано на минуту (повтор в конце каждого своего хода)' },
       { id: 'maurezhi-raise', n: 'Поднять гуля', cost: 'action', recharge: 5, range: 30, note: 'мёртвый гуль или гаст в 30 футах оживает со всеми хитами' },
     ],
@@ -234,7 +242,6 @@ export const fiends = [
     senses: { darkvision: 120, pp: 12 }, langs: ['abyssal', 'elvish', 'undercommon'], cr: 10, xp: 5900,
     traits: [
       NONMAGIC('yochlol-nonmagic'),
-      TELE('yochlol-telepathy'),
       MAGICRES('yochlol-magic-res'),
       { id: 'yochlol-climb', n: 'Паучье лазание', note: 'лазает по любым поверхностям без проверок' },
       { id: 'yochlol-web', n: 'Ходок по паутине', note: 'паутина его не стесняет' },
@@ -242,7 +249,7 @@ export const fiends = [
     ],
     actions: [
       { id: 'yochlol-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'yochlol-slam', n: 2 }], note: 'две рукопашные атаки' },
-      melee('yochlol-slam', 'Удар (укус в облике паука)', 6, [{ d: '1d6 + 2', t: 'blunt' }, { d: '6d6', t: 'poi', apart: true }], { reach: 10, note: 'досягаемость 10 футов в облике демона, 5 в облике паука; в облике паука урон колющий' }),
+      melee('yochlol-slam', 'Удар (укус в облике паука)', 6, [{ d: '1d6 + 2', t: 'blunt' }, { d: '6d6', t: 'poi' }], { reach: 10, note: 'досягаемость 10 футов в облике демона, 5 в облике паука; в облике паука урон колющий' }),
       { id: 'yochlol-shape', n: 'Перевёртыш', cost: 'action', note: 'принимает облик, похожий на женщину-дроу или гигантского паука, или возвращается в свой; числа те же; снаряжение не меняется' },
       ...INNATE.yochlol.actions,
       { id: 'yochlol-mist', n: 'Облик тумана', cost: 'action', note: 'превращается в ядовитый туман (полёт 30, парит, проходит всюду, где не герметично; недееспособен, не говорит; преимущество на спасброски Силы, Ловкости, Телосложения; неуязвим к немагическому урону) или возвращается; войдя в пространство существа, отравляет его: спасбросок Телосложения Сл 14 в начале его хода' },

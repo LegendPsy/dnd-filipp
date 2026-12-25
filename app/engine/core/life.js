@@ -6,7 +6,8 @@
 import * as D from '../format/dict.js';
 import { actRec, Refuse } from './ctx.js';
 import { addAct, wayOf, spellFormPick, spellFormEnter, advFrom, use } from './actions.js';
-import { hpMaxOf, summonsAsleep, summonsGone } from './summons.js';
+import { hpMaxOf, propsOf, summonsAsleep, summonsGone } from './summons.js';
+import { hardy } from './being.js';
 import { foesEffGone } from './foes.js';
 import { GIFTS, giftName } from './gifts.js';
 import { onMeOk, otherRec } from './onme.js';
@@ -269,6 +270,12 @@ export function damage(c, cmd) {
     const b = Math.min(f.hp.cur, rest);
     f.hp.cur -= b;
     rest -= b;
+    // «Неутомимый» у тела кабана: 1 хит вместо 0, раз до короткого отдыха
+    if (f.hp.cur <= 0 && hardy(propsOf(c.rules.creatures.get(f.id)), n, f.hardy)) {
+      f.hp.cur = 1;
+      f.hardy = true;
+      c.out.hardy = true;
+    }
     if (f.hp.cur > 0) {
       c.dirty();
       concCheck(c, n, cmd);

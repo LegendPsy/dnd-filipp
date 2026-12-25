@@ -41,7 +41,7 @@ test('дьяволы Адского зова: шесть из SRD, по книг
   const c = by('chain-devil');
   assert.deepEqual([c.ac, c.hpAvg, c.cr, c.actions[1].reach, c.reactions[0].save.dc], [16, 85, 8, 10, 14]);
   const bone = by('bone-devil');
-  assert.deepEqual([bone.ac, bone.hpAvg, bone.speed.fly, bone.cr, bone.actions[2].dmg], [19, 142, 40, 9, [{ d: '2d8 + 4', t: 'pierce' }, { d: '5d6', t: 'poi' }]]);
+  assert.deepEqual([bone.ac, bone.hpAvg, bone.speed.fly, bone.cr, bone.actions.find((/** @type {any} */ a) => a.id === 'bone-devil-sting').dmg], [19, 142, 40, 9, [{ d: '2d8 + 4', t: 'pierce' }, { d: '5d6', t: 'poi' }]]);
   assert.deepEqual([by('lemure').hpAvg, by('lemure').cr, by('spined-devil').hpAvg, by('bearded-devil').hpAvg], [13, 0, 22, 52]);
 });
 

@@ -48,7 +48,7 @@ test('демоны по книге: дретч, врок, хезру, глабр
   const g = cr('glabrezu');
   assert.deepEqual([g.ac, g.hpAvg, g.cr, g.senses.truesight, g.actions[1].reach, g.actions[1].dmg[0].d], [17, 157, 9, 120, 10, '2d10 + 5']);
   const y = cr('yochlol');
-  assert.deepEqual([y.hpAvg, y.cr, y.xp, y.actions[1].dmg], [136, 10, 5900, [{ d: '1d6 + 2', t: 'blunt' }, { d: '6d6', t: 'poi', apart: true }]]);
+  assert.deepEqual([y.hpAvg, y.cr, y.xp, y.actions[1].dmg], [136, 10, 5900, [{ d: '1d6 + 2', t: 'blunt' }, { d: '6d6', t: 'poi' }]]);
   assert.equal(cr('shadow-demon').ab.str, 1);
   assert.equal(cr('rutterkin').cr, 2);
   assert.equal(cr('barlgura').actions[0].multi.length, 2);
