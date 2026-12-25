@@ -144,7 +144,7 @@ export const phb = [
     acts: [{ id: 'sentinel-strike', cost: 'reaction', when: 'ally-attacked', range: 5, grant: { n: 1, only: 'melee-weapon' }, note: 'существо в 5 футах атакует не вас (и у цели нет этой черты): рукопашная атака оружием по нему' }],
     note: 'попадание провоцированной атакой: скорость цели 0 до конца хода; Отход не спасает от ваших провоцированных атак' },
   { id: 'sharpshooter', n: 'Меткий стрелок', en: 'Sharpshooter', book: 'phb', page: 170,
-    mods: [{ k: 'power.attack', if: 'atk:ranged & atk:weapon & prof & !atk:throw' }, { k: 'cover.ignore', if: 'atk:ranged & atk:weapon' }],
+    mods: [{ k: 'power.attack', if: 'atk:ranged & atk:weapon & prof & !atk:throw & !with:deflect-missiles-throw' }, { k: 'cover.ignore', if: 'atk:ranged & atk:weapon' }],
     note: 'дальняя дистанция не даёт помехи дальнобойным атакам оружием; они не замечают укрытия на половину и на три четверти; перед атакой дальнобойным оружием, которым вы владеете: −5 к атаке, при попадании +10 к урону (кнопка «−5/+10» у атаки)' },
   { id: 'shield-master', n: 'Мастер щитов', en: 'Shield Master', book: 'phb', page: 170,
     mods: [{ k: 'save.dex', v: 'shield', if: 'shield & vs:only-me' }],

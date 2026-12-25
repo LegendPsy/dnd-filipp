@@ -65,7 +65,7 @@
 {"k":"race:lizardfolk","b":"vgm","p":111,"alt":["dmg","mpmm"],"w":["кости 1d4 только словами"],"ok":"49c417f7ce","m":"ЕЧУТР"}
 {"k":"race:tabaxi","b":"vgm","p":113,"alt":["mpmm"],"w":["кости 1d4 только словами"],"ok":"daae4b394d","m":"ЕЧУТР"}
 {"k":"race:triton","b":"vgm","p":115,"alt":["mot","mpmm"],"ok":"b0f42ec958","m":"ЕЧУТР"}
-{"k":"race:bugbear","b":"vgm","p":119,"alt":["erlw","mpmm"],"ok":"25dc696ee6","m":"ЕЧУТР"}
+{"k":"race:bugbear","b":"vgm","p":119,"alt":["erlw","mpmm"],"ok":"7a66001b84","m":"ЕЧУТР"}
 {"k":"race:goblin","b":"vgm","p":119,"alt":["dmg","erlw","ggr","psz","awm","mpmm"],"ok":"0857b21dce","m":"ЕЧУТР"}
 {"k":"race:hobgoblin","b":"vgm","p":119,"alt":["dmg","erlw","mpmm"],"ok":"f0767470b0","m":"ЕЧУТР"}
 {"k":"race:kobold","b":"vgm","p":119,"alt":["dmg","mpmm"],"s":["состояние incapacitated из книги нет"],"ok":"bf8f7f70f1","m":"ЕЧУТР"}

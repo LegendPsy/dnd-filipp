@@ -341,6 +341,7 @@ export function derive(hero, rulesIn, opt = {}) {
     modes: st.modes || {},
     // чей ход: экран может сказать явно; иначе — из боя героя (state.turn.me)
     turn: opt.turn ?? (st.turn ? (st.turn.me ? 'own' : 'other') : undefined),
+    round: st.turn?.round,
     see,
     own: new Set(owned.map((/** @type {any} */ o) => o.f.id)),
     // и основа: шипастый доспех +1 — тоже шипастый доспех
@@ -962,6 +963,15 @@ export function derive(hero, rulesIn, opt = {}) {
     const used = Math.min(n, st.res?.[PACT_RES] ?? 0);
     pact = { cls: cid, n, lvl: c?.cols?.slot_lvl?.[k - 1] ?? 0, used, left: n - used };
   }
+  // чем платят умения «потратьте ячейку заклинания» (Божественная кара, обмен на единицы чародейства, Песнь защиты):
+  // годится и ячейка договора, её круг — вместе с обычными. Кроме цены с own («ячейка следопыта»): та только обычной
+  const slotsPay = slots.filter(Boolean).map((/** @type {any} */ s) => ({ lvl: s.lvl, max: s.max, left: s.left }));
+  if (pact?.n) {
+    const same = slotsPay.find((s) => s.lvl === pact.lvl);
+    if (same) Object.assign(same, { max: same.max + pact.n, left: same.left + pact.left });
+    else slotsPay.push({ lvl: pact.lvl, max: pact.n, left: pact.left });
+    slotsPay.sort((a, b) => a.lvl - b.lvl);
+  }
 
   /** Книга заклинаний классов с cast.kind 'book'. @type {Record<string, string[]>} */
   const book = {};
@@ -1440,6 +1450,18 @@ export function derive(hero, rulesIn, opt = {}) {
   // ——— умения: что можно сделать ———
   /** @type {any[]} */
   const acts = [];
+  /**
+   * Заклинание лечит не сразу, а своей кнопкой (Чудо-ягоды, Аура живучести): прибавка к лечению заклинанием
+   * (Ученик жизни: ягода 1 + 3) и «кости по максимуму» (Высшее исцеление) действуют и на такое лечение.
+   * Прибавки «раз за накладывание» и кость лунного серпа — только в миг накладывания, здесь их нет.
+   * @param {Owner} ow @returns {{plus: number, full: boolean}}
+   */
+  const laterHeal = (ow) => {
+    const rec = ow.kind === 'spell' ? rules.spells.get(ow.id) : null;
+    if (!rec) return { plus: 0, full: false };
+    const c = { spell: true, spellId: rec.id, cls: ow.cls, lvl: rec.lvl, school: rec.school, has: new Set(['heal']) };
+    return { plus: bag.get('heal.spell', c, hpOk).filter((e) => !e.once && !/\dd\d/.test(String(e.v ?? ''))).reduce((s, e) => s + (calc(e.v ?? 1, { ...e.src, slot: ow.slot ?? rec.lvl }) ?? 0), 0), full: flag('heal.max', c) };
+  };
   /** @param {any} a @param {Owner} ow */
   const actView = (a, ow) => {
     const out = /** @type {any} */ ({ id: a.id, n: a.n ?? rules.acts.get(a.id)?.a?.n, cost: a.cost, when: a.when, src: ow, hook: a.hook });
@@ -1490,7 +1512,12 @@ export function derive(hero, rulesIn, opt = {}) {
     const byN = (/** @type {any} */ f) => typeof f === 'string' && /\bn\b/.test(f) && (a.pay || []).some((/** @type {any} */ p) => p.n === 'n' || p.charges === 'n' || p.hd === 'n');
     if (a.dmg) out.dmg = a.dmg.map((/** @type {any} */ d) => ({ d: byN(d.d) ? d.d : dice(d.d, ow), t: Array.isArray(d.t) ? (ow.type && d.t.includes(ow.type) ? ow.type : d.t) : subst(d.t) }));
     if (a.asHit) out.dmg = [...(asHitOf(a, attacks)?.dmg || []), ...(out.dmg || [])];
-    if (a.heal) out.heal = byN(a.heal) ? a.heal : dice(a.heal, ow);
+    if (a.heal) {
+      const more = laterHeal(ow);
+      out.heal = byN(a.heal) ? a.heal + (more.plus ? ` + ${more.plus}` : '') : dice(a.heal, ow, undefined, more.plus);
+      if (more.plus) out.healPlus = more.plus;
+      if (more.full) out.healFull = true;
+    }
     // временные хиты добавляет другое умение (эликсир и Восстанавливающие реагенты)
     if (a.thp && (!a.thpBy || sctx.own?.has(a.thpBy))) out.thp = byN(a.thp) ? a.thp : dice(a.thp, ow);
     if (a.roll) {
@@ -1771,6 +1798,7 @@ export function derive(hero, rulesIn, opt = {}) {
     // в какие книги ритуалов можно переписать найденное и до какого круга (core/book.js)
     tomes: Object.fromEntries(Object.entries(tomes).map(([k, t]) => [k, { max: t.max, lists: t.lists }])),
     slots,
+    slotsPay,
     pact,
     spells: spellList,
     res,

@@ -116,7 +116,7 @@ export function offers(hero, ev, rulesIn) {
     if (castRec.dmg) trig.add('cast-dmg');
     if (castRec.save) trig.add('cast-save');
   }
-  const free = (/** @type {number} */ min) => sh.slots.filter((/** @type {any} */ s) => s.lvl >= min && s.left > 0).map((/** @type {any} */ s) => s.lvl);
+  const free = (/** @type {number} */ min, /** @type {any[]} */ from = sh.slots) => from.filter((/** @type {any} */ s) => s.lvl >= min && s.left > 0).map((/** @type {any} */ s) => s.lvl);
 
   /** @type {Offer[]} */
   const list = [];
@@ -190,7 +190,7 @@ export function offers(hero, ev, rulesIn) {
     if (after) Object.assign(opts, afterOpts(raw, ev, rolled));
     const paySlot = (raw.pay || []).find((/** @type {any} */ p) => p.slot !== undefined);
     if (paySlot) {
-      const sl = free(paySlot.slot === 'any' ? 1 : paySlot.slot);
+      const sl = free(paySlot.slot === 'any' ? 1 : paySlot.slot, paySlot.own ? sh.slots : sh.slotsPay);
       o.slots = sl;
       if (sl.length) opts.slot = sl[0];
     }

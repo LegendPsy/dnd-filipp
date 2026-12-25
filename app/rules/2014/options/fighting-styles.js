@@ -14,8 +14,8 @@ const style = (id, n, en, body, more = {}) => {
 
 /** @type {any[]} */
 export const fightingStyles = [
-  // +2 к броскам атаки дальнобойным оружием
-  style('archery', 'Стрельба', 'Archery', { mods: [{ k: 'atk.ranged-weapon', v: 2, if: '!atk:throw' }] }),
+  // +2 к броскам атаки дальнобойным оружием; брошенный рукой пойманный снаряд (Отражение снарядов) — не оно
+  style('archery', 'Стрельба', 'Archery', { mods: [{ k: 'atk.ranged-weapon', v: 2, if: '!atk:throw & !with:deflect-missiles-throw' }] }),
   // +1 к КД, пока надет доспех
   style('defense', 'Оборона', 'Defense', { mods: [{ k: 'ac', v: 1, if: 'armor:any' }] }),
   // рукопашное оружие в одной руке и никакого другого оружия: +2 к урону этим оружием

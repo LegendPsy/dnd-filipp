@@ -277,6 +277,8 @@ export function itemWear(c, cmd) {
   c.emit('item.on', { uid: it.uid, slot: cmd.slot });
   // «кончается, если наденет доспех» (Доспехи мага)
   if (cmd.slot === 'armor') endOn(c, 'don-armor');
+  // «кончается от среднего или тяжёлого доспеха и щита» (Песнь клинка): снял их потом — сама не вернётся
+  if (cmd.slot === 'shield' || (cmd.slot === 'armor' && ['medium', 'heavy'].includes(rec?.armor?.cat))) endOn(c, 'don-bulk');
   // проклятие «как наденешь» (демонический доспех, шлем твердолобости): срабатывает сразу
   if (curseOf(rec)?.on === 'wear' && !it.hid) curseOn(c, it);
   c.dirty();

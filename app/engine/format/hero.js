@@ -455,6 +455,8 @@ function walkRaw(hero, rules, r) {
   /** Сколько новых ответов у выбора c на уровне k владельца. */
   const dueCount = (/** @type {any} */ c, /** @type {number} */ k, /** @type {number} */ k0, /** @type {boolean} */ appears, /** @type {string|undefined} */ cls, /** @type {any} */ f = null) => {
     if (c.opt && !opt(c.opt)) return 0;
+    // умение по необязательному правилу, которое мастер не включил («Первобытное знание» без «Котла Таши»): выбирать нечего
+    if (f?.opt && !opt(f.opt)) return 0;
     if (c.have && k === k0 && !already(c.have, f)) return 0;
     if (k < k0) return 0;
     if (c.each) return appears ? 1 : 0;

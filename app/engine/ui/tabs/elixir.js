@@ -83,7 +83,7 @@ export function elixSheet(ctx, o = {}) {
 
 /** Сварить нужный за ячейку. @param {any} ctx @param {{fix?: boolean}} o */
 function brew(ctx, o) {
-  const slots = (ctx.sheet.slots || []).filter((/** @type {any} */ s) => s.max);
+  const slots = (ctx.sheet.slotsPay || []).filter((/** @type {any} */ s) => s.max);
   win(ctx, 'Сварить нужный', 'действие и ячейка', (box, top, out) => {
     let id = '', slot = slots.filter((/** @type {any} */ s) => s.left)[0]?.lvl;
     const cells = el('div'), b = useBtn(() => {

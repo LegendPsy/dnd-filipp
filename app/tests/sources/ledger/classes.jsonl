@@ -83,7 +83,7 @@
 {"k":"class:ranger/ranger-spellcasting-focus","b":"tce","p":56,"ok":"4f85c69353","m":"ЕЧУТР"}
 {"k":"class:ranger/ranger-extra-spells","b":"tce","pair":0,"ok":"1524164a60","m":"ЕЧУТР"}
 {"k":"class:ranger/ranger-archetype","b":"phb","p":89,"ok":"abfddfcf87","m":"ЕЧУТР"}
-{"k":"class:ranger/ranger-awareness","b":"phb","p":89,"ok":"4a7918394a","m":"ЕЧУТР","n":"ведёт мастер: какие существа почувствованы и где невидимый"}
+{"k":"class:ranger/ranger-awareness","b":"phb","p":89,"ok":"fedb0c80a8","m":"ЕЧУТР","n":"ведёт мастер: какие существа почувствованы и где невидимый"}
 {"k":"class:ranger/ranger-martial-versatility","b":"tce","p":56,"ok":"6c5ff7d8a0","m":"ЕЧУТР"}
 {"k":"class:ranger/ranger-extra-attack","b":"phb","p":89,"ok":"92ba2e1de9","m":"ЕЧУТР"}
 {"k":"class:ranger/lands-stride","b":"phb","p":89,"ok":"b20a7f5ab8","m":"ЕЧУТР","n":"ведёт мастер: перемещение"}
