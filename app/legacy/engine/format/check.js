@@ -541,7 +541,7 @@ function uses(r, path, u, ctx) {
     recharge(r, path + '.on', u.on);
 }
 function effect(r, path, e, ctx) {
-    if (!shape(r, path, e, [], ['id', 'dur', 'rolled', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'temp', 'tail', 'grow', 'caster', 'rows', 'alter', 'turn', 'cap', 'foe', 'durUp', 'stay', 'once', 'spend', 'pick', 'ask', 'them', 'foeAdv', 'hit', 'att', 'weapon', 'types', 'with', 'exh', 'from', 'condEnd', 'guests', 'over', 'quit', 'd20', 'many', 'keep', 'gives']))
+    if (!shape(r, path, e, [], ['id', 'dur', 'rolled', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'temp', 'tail', 'grow', 'caster', 'rows', 'alter', 'turn', 'cap', 'foe', 'durUp', 'stay', 'once', 'spend', 'pick', 'ask', 'them', 'foeAdv', 'hit', 'att', 'weapon', 'types', 'with', 'exh', 'from', 'condEnd', 'guests', 'over', 'quit', 'd20', 'many', 'keep', 'gives', 'on', 'suit']))
         return;
     if (e.weapon !== undefined && shape(r, path + '.weapon', e.weapon, [], ['not', 'only', 'other', 'prop', 'as', 'mine'])) {
         if (e.weapon.prop !== undefined)
@@ -573,6 +573,20 @@ function effect(r, path, e, ctx) {
         r.add(path + '.grow', 'только true и вместе с hp.max');
     if (e.rows !== undefined && !['one', 'stock'].includes(e.rows))
         r.add(path + '.rows', "'one' или 'stock'");
+    if (e.on !== undefined && shape(r, path + '.on', e.on, ['n'], ['cat', 'ids', 'prop', 'part', 'loose', 'free'])) {
+        for (const k of e.on.cat || [])
+            oneOf(r, path + '.on.cat', k, D.ITEM_CATS, 'вид вещи');
+        for (const id of e.on.ids || [])
+            ctx.needItem(r, path + '.on.ids', id);
+        if (e.on.prop !== undefined)
+            oneOf(r, path + '.on.prop', e.on.prop, D.WEAPON_PROPS, 'свойство оружия');
+        if (e.on.part !== undefined)
+            oneOf(r, path + '.on.part', e.on.part, D.ARMOR_PARTS, 'часть доспеха');
+        if (e.on.free !== undefined && !(e.on.free === true && e.gives))
+            r.add(path + '.on.free', 'только true и вместе с gives');
+    }
+    if (e.suit !== undefined && e.suit !== true)
+        r.add(path + '.suit', 'только true');
     if (e.gives !== undefined)
         ctx.needItem(r, path + '.gives', e.gives);
     if (e.from !== undefined && e.from !== 'next-turn')
@@ -650,7 +664,9 @@ function effect(r, path, e, ctx) {
     for (const c of e.cond || [])
         oneOf(r, path + '.cond', c, D.CONDITIONS, 'состояние');
     tags(r, path, e.tags);
-    if (e.cap !== undefined && shape(r, path + '.cap', e.cap, ['tag', 'n'], [])) {
+    if (e.cap !== undefined && shape(r, path + '.cap', e.cap, ['tag', 'n'], ['part'])) {
+        if (e.cap.part !== undefined)
+            num(r, path + '.cap.part', e.cap.part, ctx, { dice: false });
         if (!(e.cap.tag in D.TAGS))
             r.add(path + '.cap.tag', `слова «${e.cap.tag}» нет в dict.TAGS`);
         if (!(e.tags || []).includes(e.cap.tag))
@@ -832,7 +848,7 @@ function doPart(r, path, o, ctx) {
     }
     if (o.eff !== undefined)
         effect(r, path + '.eff', o.eff, ctx);
-    if (o.summon !== undefined && shape(r, path + '.summon', o.summon, [], ['creature', 'from', 'table', 'n', 'mul', 'thp', 'hp', 'max', 'tags', 'turn', 'order', 'kind', 'group', 'as', 'more', 'pb', 'hpMin', 'atks', 'roll', 'die', 'loose', 'like', 'by', 'renew', 'keep', 'ctrl', 'add', 'hitAdd', 'out', 'awake'])) {
+    if (o.summon !== undefined && shape(r, path + '.summon', o.summon, [], ['creature', 'from', 'table', 'n', 'mul', 'thp', 'hp', 'max', 'tags', 'turn', 'order', 'kind', 'group', 'as', 'more', 'pb', 'hpMin', 'atks', 'roll', 'die', 'loose', 'like', 'by', 'renew', 'keep', 'ctrl', 'add', 'hitAdd', 'out', 'awake', 'hold'])) {
         const s = o.summon;
         if (s.kind !== undefined)
             oneOf(r, path + '.summon.kind', s.kind, D.SUMMON_KINDS, 'вид призванного');
@@ -877,6 +893,8 @@ function doPart(r, path, o, ctx) {
             num(r, path + '.summon.renew', s.renew, ctx, { dice: false });
         if (s.keep !== undefined && s.keep !== true)
             r.add(path + '.summon.keep', 'только true');
+        if (s.hold !== undefined && s.hold !== true)
+            r.add(path + '.summon.hold', 'только true');
         if (s.awake !== undefined && s.awake !== true)
             r.add(path + '.summon.awake', 'только true');
         if (s.out !== undefined && !['bonus', 'action'].includes(s.out))
@@ -962,7 +980,7 @@ function doPart(r, path, o, ctx) {
     if (o.hook !== undefined)
         oneOf(r, path + '.hook', o.hook, D.HOOKS, 'особая механика (dict.HOOKS)');
 }
-const ACT_FIELDS = ['id', 'thpBy', 'reform', 'okOnly', 'share', 'held', 'n', 'bare', 'as', 'spot', 'cost', 'when', 'at', 'pay', 'payAlt', 'ifOk', 'needs', 'joins', 'joinsAt', 'ride', 'use', 'if', 'sameFoe', 'afterAct', 'renews', 'ends', 'combo', 'advReroll', 'recharge', 'multi', 'till', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'exh', 'turnOnce', 'table', 'noConc', 'spellDur', 'formKind', 'way', 'nat', 'to', 'drainT', 'set', 'anyRoll', 'kinds', 'upTo', 'critAt', 'back', 'less', 'regain', 'swapPrep', 'pick', 'pickMax', 'give', 'drain', 'first', 'redo', 'twice', 'instead', 'within', 'hitOne', 'recolor', 'thpOwn', 'cureOne', 'hurts', 'reway', 'bearer', ...DO_FIELDS, ...ATK_ROW_FIELDS];
+const ACT_FIELDS = ['id', 'part', 'thpBy', 'reform', 'okOnly', 'share', 'held', 'n', 'bare', 'as', 'spot', 'cost', 'when', 'at', 'pay', 'payAlt', 'ifOk', 'needs', 'joins', 'joinsAt', 'ride', 'use', 'if', 'sameFoe', 'afterAct', 'renews', 'ends', 'combo', 'advReroll', 'recharge', 'multi', 'till', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'exh', 'turnOnce', 'table', 'noConc', 'spellDur', 'formKind', 'way', 'nat', 'to', 'drainT', 'set', 'anyRoll', 'kinds', 'upTo', 'critAt', 'back', 'less', 'regain', 'swapPrep', 'pick', 'pickMax', 'give', 'drain', 'first', 'redo', 'twice', 'instead', 'within', 'hitOne', 'recolor', 'thpOwn', 'cureOne', 'hurts', 'reway', 'bearer', ...DO_FIELDS, ...ATK_ROW_FIELDS];
 export const GRANT_ONLY = ['unarmed', 'weapon', 'melee', 'melee-weapon', 'ranged-weapon', 'thrown', 'monk'];
 function act(r, path, a, ctx) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m;
@@ -1006,7 +1024,9 @@ function act(r, path, a, ctx) {
     if (a.less !== undefined && !(typeof a.less === 'string' && a.less && (a.less !== 'roll' || a.roll !== undefined) && a.when !== undefined))
         r.add(path + '.less', "'roll' (тогда нужен roll), 'all' или формула, и вместе с when");
     if (a.spot !== undefined && !Object.hasOwn(D.SPOTS, a.spot))
-        r.add(path + '.spot', "'bar' (на «Бое» его открывает полоса) или 'window' (только в своём окне)");
+        r.add(path + '.spot', "'bar' (на «Бое» его открывает полоса), 'door' (плитка-дверь своего окна) или 'window' (только в своём окне)");
+    if (a.part !== undefined && !(a.part === 'weapon' && String(a.atk).endsWith('-weapon')))
+        r.add(path + '.part', "только 'weapon' у умения-атаки оружием: оружие модели доспеха");
     if (a.turnOnce !== undefined && !(typeof a.turnOnce === 'string' && a.turnOnce))
         r.add(path + '.turnOnce', 'имя счёта «раз в ход»');
     if (a.exh !== undefined && !(isInt(a.exh) && a.exh > 0 && a.exh < 6))

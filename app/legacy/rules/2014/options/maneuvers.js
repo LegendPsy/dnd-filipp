@@ -9,7 +9,7 @@ const man = (id, n, en, act, more = {}) => {
     const { book = 'phb', page = 74 } = more;
     return {
         id, n, en, book, page, grp: 'maneuver', ...(book === 'tce' ? { opt: 'tce' } : {}),
-        acts: [{ id: `man-${id}`, n, pay: PAY, ...act, ...(act.when === 'my-hit' || act.ride || act.hook === 'add-to-roll' ? { hitOne: 'maneuver' } : {}) }],
+        acts: [{ id: `man-${id}`, n, spot: 'bar', pay: PAY, ...act, ...(act.when === 'my-hit' || act.ride || act.hook === 'add-to-roll' ? { hitOne: 'maneuver' } : {}) }],
     };
 };
 export const maneuvers = [

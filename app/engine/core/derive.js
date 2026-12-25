@@ -18,7 +18,10 @@ import { walkHero, spellSlots, castOf, bookOf, tomesOf, alwaysPrepared, classAdd
 import { isDiceF } from './rolls.js';
 import { otherRec, onMeEff } from './onme.js';
 import { bodyOf, castBody, bodySpell, bodyAct, bodyFeat, bodyMods, bodyShows, lookOf } from './forms.js';
+<<<<<<< HEAD
 import { poolLeft, poolOf } from './being.js';
+=======
+>>>>>>> origin/main
 import { STORED, idleAct } from './artificer.js';
 import { usesOf } from './ready.js';
 import { giftRec } from './gifts.js';
@@ -106,6 +109,7 @@ export function attunedCount(hero, rules) {
 /** Оружие модели мистического доспеха (Act.part): вливание в эту часть доспеха ложится на него, а не на оружие в руке. */
 const MODEL_WEAPON = 'arcane-armor/weapon';
 
+<<<<<<< HEAD
 /**
  * Вещь бывает нескольких видов (фокусировка из клада цветного, самоцветного или металлического дракона): кнопки чужого
  * вида не показываем, а вопрос «какая она» пропадает, когда вид назван.
@@ -113,6 +117,8 @@ const MODEL_WEAPON = 'arcane-armor/weapon';
  */
 const kinFits = (a, it) => (a.hook === 'kin' ? !it.kin : !a.kin || a.kin === it.kin);
 
+=======
+>>>>>>> origin/main
 /**
  * Посчитать лист героя.
  * @param {any} hero запись героя (формат A3)

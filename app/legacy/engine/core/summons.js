@@ -367,18 +367,23 @@ export function summonEnd(c, cmd) {
         dropOne(c, o.uid, 'gone');
 }
 function dropOne(c, uid, why) {
-    var _a, _b, _c, _d;
-    const st = c.st;
+    var _a, _b, _c, _d, _e, _f, _g;
+    const st = c.st, was = (st.sum || []).find((s) => s.uid === uid);
     st.sum = (st.sum || []).filter((s) => s.uid !== uid);
     if (!st.sum.length)
         delete st.sum;
     c.emit('summon.out', { uid, why });
     c.dirty();
+    if (was && ((_c = (_b = (_a = c.rules.acts.get(was.via)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.summon) === null || _c === void 0 ? void 0 : _c.hold) && !(st.sum || []).some((s) => s.via === was.via)) {
+        const a = (st.act || []).find((x) => x.src === 'act' && x.id === was.via);
+        if (a)
+            endAct(c, a);
+    }
     const here = new Set((st.sum || []).flatMap((s) => [s.id, s.via]));
     for (const a of [...(st.act || [])]) {
-        const need = /(?:^|& )sum:([^ ]+)/.exec(String((_c = (_b = (_a = c.rules.acts.get(a.id)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.if) !== null && _c !== void 0 ? _c : ''));
+        const need = /(?:^|& )sum:([^ ]+)/.exec(String((_f = (_e = (_d = c.rules.acts.get(a.id)) === null || _d === void 0 ? void 0 : _d.a) === null || _e === void 0 ? void 0 : _e.if) !== null && _f !== void 0 ? _f : ''));
         const sp = a.src === 'spell' ? c.rules.spells.get(a.id) : undefined;
-        if ((sp === null || sp === void 0 ? void 0 : sp.summon) && ((_d = sp.eff) === null || _d === void 0 ? void 0 : _d.dur) === 'special' && !here.has(a.id) && st.act.includes(a)) {
+        if ((sp === null || sp === void 0 ? void 0 : sp.summon) && ((_g = sp.eff) === null || _g === void 0 ? void 0 : _g.dur) === 'special' && !here.has(a.id) && st.act.includes(a)) {
             endAct(c, a);
             continue;
         }

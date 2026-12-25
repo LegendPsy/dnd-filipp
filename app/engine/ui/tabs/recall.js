@@ -94,11 +94,14 @@ export function recallPlan(ctx, x) {
     return { say: 'Скакун исчезнет.', ways: [{ n: 'Отозвать', cost: 'action', cmd: { t: 'summon.end', uid, act: true }, hint: same, done: `${x.name}: отозван.` }] };
   }
 
+<<<<<<< HEAD
   // купленный скакун никуда не исчезает: он остаётся вещью героя, с листа существ его только убирают
   if (s.kind === 'mount') {
     return { say: 'Он остаётся вашим и ждёт в стороне.', ways: [{ n: 'Увести', cmd: { t: 'summon.end', uid }, hint: `Чтобы снова вывести, откройте его в сумке. Придёт с полными хитами.`, done: `${x.name}: уведён.` }] };
   }
 
+=======
+>>>>>>> origin/main
   // пушка: убрать можно каждую отдельно, действием
   if (isCannon(s)) {
     return { say: kin.length > 1 ? 'Вторая пушка останется.' : 'Пушка исчезнет.', ways: [{ n: `Убрать: ${x.name}`, cost: 'action', cmd: { t: 'summon.end', uid, act: true }, hint: 'Новая стоит ячейку, а бесплатная вернётся после долгого отдыха.', done: `${x.name}: пушки больше нет.` }] };

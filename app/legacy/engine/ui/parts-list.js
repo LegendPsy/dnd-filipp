@@ -23,6 +23,7 @@ export const CATALOG = [
     { code: 'КН-28', n: 'Звезда вдохновения', parts: { 'insp-star': 'insp.js' } },
     { code: 'КН-29', n: 'Луна отдыха', parts: { 'rest-moon': 'foot.js' } },
     { code: 'КН-30', n: 'Листать книгу', parts: { 'bk-turn': 'tabs/spell-book.js' } },
+    { code: 'КН-31', n: 'Звезда любимого облика', parts: { 'love-b': 'loved.js' } },
     { code: 'ПЛ-1', n: 'Главная плитка', parts: { 'ft-card': ['tile.js', 'place.js'], 'ft-bact-h': 'tile.js' } },
     { code: 'ПЛ-2', n: 'Место плитки', parts: { 'ft-pick-cell': 'tabs/fight.js' } },
     { code: 'ПЛ-3', n: 'Плитка числа', parts: { 'num-t': ['nums.js', 'cards.js'], 'num-top': 'nums.js', 'side-r': 'kit.js' } },

@@ -12,6 +12,10 @@ import { psiBars, elementField, powerCard } from './power.js';
 import { soulBars, soulOpen } from './souls.js';
 import { astralBars, astralOpen } from './astral.js';
 import { ownBars, ownOpen } from './own.js';
+import { storeSheet } from './store-item.js';
+import { gunSay } from './cannon.js';
+import { isStoreRes, storeFrom, storeOnly, shadeName } from '../own.js';
+import { surgeNext, surgeWaits } from './wild-surge.js';
 import { atkName } from '../astral.js';
 import { raysNew } from './rays.js';
 import { rollMeaning } from '../roll-meaning.js';
@@ -1074,7 +1078,7 @@ export function actName(ctx, a) {
         return `Подготовка: ${((_d = ctx.rules.spells.get(a.opts.spell)) === null || _d === void 0 ? void 0 : _d.n) || a.opts.spell}`;
     if (a.src === 'basic')
         return ((_e = BASIC_ACTS.find((x) => x.id === a.id)) === null || _e === void 0 ? void 0 : _e.n) || a.id;
-    return ((_f = ctx.sheet.acts.find((x) => x.id === a.id)) === null || _f === void 0 ? void 0 : _f.n) || ((_h = (_g = ctx.rules.acts.get(a.id)) === null || _g === void 0 ? void 0 : _g.a) === null || _h === void 0 ? void 0 : _h.n) || a.id;
+    return shadeName(ctx, a.id) || ((_f = ctx.sheet.acts.find((x) => x.id === a.id)) === null || _f === void 0 ? void 0 : _f.n) || ((_h = (_g = ctx.rules.acts.get(a.id)) === null || _g === void 0 ? void 0 : _g.a) === null || _h === void 0 ? void 0 : _h.n) || a.id;
 }
 export function concRings() {
     const r = el('span', 'ft-conc-g');
@@ -2248,7 +2252,7 @@ function atkTile(ctx, a) {
         conc: a.kind === 'spell' && !!((_a = ctx.rules.spells.get(a.with)) === null || _a === void 0 ? void 0 : _a.conc),
         flag: flagFor(ctx, a) || undefined,
         n: atkName(ctx, a),
-        gist: a.away ? `лежит${lie > 1 ? ` ${lie} шт.` : ''}: поднять` : a.recharge && !a.recharge.ready ? `ждёт ${a.recharge.at}–6 на к6` : atkDmg(a) || atkLine(a),
+        gist: a.away ? `лежит${lie > 1 ? ` ${lie} шт.` : ''}: поднять` : a.recharge && !a.recharge.ready ? `ждёт ${a.recharge.at}–6 на к6` : [atkDmg(a) || atkLine(a), rec && storeOnly(ctx, a.with) ? storeFrom(ctx) : ''].filter(Boolean).join(' · '),
         spent: !costOpen(ctx, cost) || twfWait(ctx, a) || (!!a.recharge && !a.recharge.ready && !a.recharge.of) || (a.kind === 'spell' && !!spellLack(ctx, ctx.rules.spells.get(a.with))),
     });
 }
@@ -2305,6 +2309,10 @@ export function useHead(t, ref) {
 }
 export function atkSheet(ctx, a, mode = {}) {
     var _a;
+    if (a.kind === 'spell' && !mode.held && storeOnly(ctx, a.with)) {
+        storeSheet(ctx);
+        return;
+    }
     const rec = a.kind === 'spell' ? ctx.rules.spells.get(a.with) : null;
     const sp = rec ? ctx.sheet.spells.find((x) => x.id === rec.id) : null;
     const cost = mode.opp || mode.ready || mode.held ? 'reaction' : mode.off ? 'bonus' : atkCost(ctx, a);
@@ -2380,7 +2388,9 @@ export function atkSheet(ctx, a, mode = {}) {
                 if (a.kind === 'act') {
                     const view = (ctx.sheet.acts || []).find((v) => v.id === a.act);
                     const t = view ? actText(view) : null;
-                    if (t === null || t === void 0 ? void 0 : t.f)
+                    if (gunSay(a.act))
+                        say(info, gunSay(a.act));
+                    else if (t === null || t === void 0 ? void 0 : t.f)
                         sayMarked(info, t.f);
                     else if (t === null || t === void 0 ? void 0 : t.s)
                         sayMarked(info, t.s);
@@ -2419,7 +2429,7 @@ export function atkSheet(ctx, a, mode = {}) {
                     return;
                 }
                 if (a.kind !== 'spell') {
-                    return hitStep(ctx, flow, x, { with: a.uid || a.with, ...(thr ? { throw: true } : {}), ...(mode.off ? { off: true } : {}), ...(mode.opp ? { opp: true } : {}), ...(mode.ready ? { ready: true } : {}) });
+                    return hitStep(ctx, flow, x, { with: a.uid || a.with, ...(thr ? { throw: true } : {}), ...(mode.off ? { off: true } : {}), ...(mode.opp ? { opp: true } : {}), ...(mode.ready ? { ready: true } : {}), ...(mode.opts ? { opts: mode.opts } : {}) });
                 }
                 spellStep(ctx, flow, a, rec, sp, mode);
             };
@@ -3659,8 +3669,8 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
             if (!r)
                 continue;
             const n = ((_h = r.src) === null || _h === void 0 ? void 0 : _h.n) || w.from || '';
-            const times = timesWords(r);
-            way(resPipsEl((w.res), r), titleOf('Своим запасом', n, r.src), r.left ? `Ячейка заклинаний не тратится, тратится ${times}: ${leftOf(r.left, r.max)}. ${backWords(r)}`.trim()
+            const times = isStoreRes(r) ? 'раз из вещи' : timesWords(r);
+            way(resPipsEl((w.res), r), isStoreRes(r) ? `Из вещи: ${storeFrom(ctx)}` : titleOf('Своим запасом', n, r.src), r.left ? `Ячейка заклинаний не тратится, тратится ${times}: ${leftOf(r.left, r.max)}. ${backWords(r)}`.trim()
                 : `Ячейка заклинаний не тратится, но ${times} уже потрачен. ${backWords(r)}`.trim(), w.cmd);
         }
         for (const w of waysOf('pact')) {
@@ -3806,6 +3816,10 @@ function spendOf(ctx, a) {
 }
 export function spellSheet(ctx, x, mode = {}) {
     var _a, _b;
+    if (!mode.held && !mode.prep && !mode.book && storeOnly(ctx, x.rec.id)) {
+        storeSheet(ctx);
+        return;
+    }
     const on = mode.held || mode.prep ? null : markOf(ctx, x.rec.id);
     if (on) {
         markSheet(ctx, on);
@@ -4005,6 +4019,10 @@ export function actSheet(ctx, a, note, done) {
                     return;
                 }
                 ctx.redraw();
+                if (a.id === 'rage' && surgeWaits(ctx)) {
+                    surgeNext(ctx);
+                    return;
+                }
                 if (a.id === 'manifest-echo' && ((_a = r.out.uids) === null || _a === void 0 ? void 0 : _a[0])) {
                     sumPick(ctx, r.out.uids[0], '');
                     ctx.go('summon');

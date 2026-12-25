@@ -947,7 +947,7 @@ export function endAct(c, a) {
     }
 }
 export function actEnd(c, cmd) {
-    var _a, _b, _c;
+    var _a, _b, _c, _d, _e;
     if (cmd.also) {
         for (const id of [cmd.id, ...cmd.also])
             actEnd(c, { id });
@@ -974,6 +974,8 @@ export function actEnd(c, cmd) {
         breakConc(c, 'drop');
         return;
     }
+    if ((_e = (_d = actRec(c.rules, a)) === null || _d === void 0 ? void 0 : _d.eff) === null || _e === void 0 ? void 0 : _e.suit)
+        c.spend('action');
     endAct(c, a);
 }
 export function concDrop(c) {

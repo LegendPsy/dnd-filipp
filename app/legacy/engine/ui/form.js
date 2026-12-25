@@ -5,6 +5,7 @@ import { el, btn, say, sayMarked } from './tabs/parts.js';
 import { plural, MOVE_WORDS } from './words.js';
 import { tileOf, tileEl, costSign, costOpen } from './tile.js';
 import { pickList, chooseOne, pickActs } from './picks.js';
+import { LOVED, lovedOf, withStar } from './loved.js';
 import { hideGlyph } from './being-signs.js';
 import { actsOf } from './drawer.js';
 import { leftOf } from './res.js';
@@ -245,7 +246,7 @@ export function creatureSheet(ctx, o) {
             const out = el('div', 'ft-note');
             const list = el('div', 'fm-out');
             box.append(out, list);
-            creatureChooser(ctx, list, o.from, (id) => o.pick(id, out), { acts: actsOf(box), go: o.go });
+            creatureChooser(ctx, list, o.from, (id) => o.pick(id, out), { acts: actsOf(box), go: o.go, loved: o.loved });
         },
     });
 }
@@ -258,7 +259,7 @@ export function enterSheet(ctx, act, from) {
     const only = (_g = (_f = (_e = (_d = ctx.rules.acts.get(act.id)) === null || _d === void 0 ? void 0 : _d.a) === null || _e === void 0 ? void 0 : _e.form) === null || _f === void 0 ? void 0 : _f.from) === null || _g === void 0 ? void 0 : _g.only;
     const limits = only ? [hours] : [`опасность до ${crText(fm.cr)}`, fm.swim ? 'можно плавающих' : 'без плавающих', fm.fly ? 'можно летающих' : 'без летающих', hours];
     creatureSheet(ctx, {
-        title: act.n, pips: r ? { id: res, r } : null, from, go: 'Принять облик',
+        title: act.n, pips: r ? { id: res, r } : null, from, go: 'Принять облик', loved: !only,
         text: `${only ? 'Стать элементалем' : 'Стать зверем, которого вы видели'}: ${limits.filter(Boolean).join(', ')}.`,
         pick: (id, out) => {
             const r1 = ctx.play({ t: 'form.enter', via: act.id, creature: id });
@@ -272,6 +273,7 @@ export function enterSheet(ctx, act, from) {
     });
 }
 export function creatureChooser(ctx, out, ids, pick, o = {}) {
+    const loved = o.loved ? lovedOf(ctx) : null;
     const recs = ids.map((id) => ctx.rules.creatures.get(id)).filter(Boolean)
         .sort((a, b) => { var _a, _b; return ((_a = b.cr) !== null && _a !== void 0 ? _a : 0) - ((_b = a.cr) !== null && _b !== void 0 ? _b : 0) || String(a.n).localeCompare(String(b.n), 'ru'); });
     const acts = o.acts || pickActs();
@@ -279,9 +281,10 @@ export function creatureChooser(ctx, out, ids, pick, o = {}) {
     const picks = recs.map((c) => {
         const t = tileEl(tileOf(ctx, { kind: 'being', c }), () => mark(t, c), { cls: 'gr-opt fm-c' });
         t.dataset.creature = c.id;
-        return { el: t, n: c.n, g: crText(c.cr) };
+        return { el: loved ? withStar(ctx, t, c) : t, n: c.n, g: (loved === null || loved === void 0 ? void 0 : loved.has(c.id)) ? LOVED : crText(c.cr) };
     });
-    out.append(pickList('being.pick', picks, { findCls: 'gr-find', groups: [...new Set(picks.map((p) => p.g))].map((g) => ({ key: g, title: `Опасность ${g}` })) }));
+    const groups = [...new Set(picks.map((p) => p.g))].sort((a, b) => Number(b === LOVED) - Number(a === LOVED));
+    out.append(pickList('being.pick', picks, { findCls: 'gr-find', groups: groups.map((g) => ({ key: g, title: g === LOVED ? g : `Опасность ${g}` })) }));
     if (!o.acts)
         out.append(acts);
 }

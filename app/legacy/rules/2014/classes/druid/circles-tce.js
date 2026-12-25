@@ -62,7 +62,7 @@ export const circleOfSpores = {
 const STARRY = 'starry-form';
 const STAR_DIE = '(step(clvl, 2:1, 10:2))d8 + mod.wis';
 const starry = (kind, n, effMore, note) => ({
-    id: `${STARRY}-${kind}`, n: `Звёздный облик: ${n}`, cost: 'bonus', pay: [{ res: 'wild-shape' }], tgt: { self: 'only' },
+    id: `${STARRY}-${kind}`, n: `Звёздный облик: ${n}`, cost: 'bonus', spot: kind === 'archer' ? 'bar' : 'window', pay: [{ res: 'wild-shape' }], tgt: { self: 'only' },
     ...(kind === 'archer' ? { then: 'starry-archer-shot' } : {}),
     eff: { id: `${STARRY}-${kind}`, dur: '10 min', tags: ['light', 'starry'], cap: { tag: 'starry', n: 1 }, end: 'incapacitated', ...effMore }, note,
 });
@@ -93,15 +93,15 @@ export const circleOfStars = {
             res: [{ id: 'cosmic-omen', n: 'Космическое знамение', max: 'pb', on: 'long' }],
             modes: [{ id: 'cosmic-omen', n: 'Знамение', set: 'long', opts: [{ id: 'weal', n: 'Благо (чётное)' }, { id: 'woe', n: 'Горе (нечётное)' }] }],
             acts: [
-                { id: 'cosmic-omen-weal', n: 'Благо', cost: 'reaction', when: 'other-roll', if: 'mode:cosmic-omen=weal', range: 30, pay: [{ res: 'cosmic-omen' }], roll: '1d6', hook: 'add-to-roll', note: 'прибавить к6 к атаке, проверке или спасброску' },
-                { id: 'cosmic-omen-woe', n: 'Горе', cost: 'reaction', when: ['other-roll', 'hit', 'ally-hit'], if: 'mode:cosmic-omen=woe', range: 30, pay: [{ res: 'cosmic-omen' }], roll: '1d6', hook: 'add-to-roll', note: 'вычесть к6 из атаки, проверки или спасброска' },
+                { id: 'cosmic-omen-weal', n: 'Благо', cost: 'reaction', spot: 'bar', when: 'other-roll', if: 'mode:cosmic-omen=weal', range: 30, pay: [{ res: 'cosmic-omen' }], roll: '1d6', hook: 'add-to-roll', note: 'прибавить к6 к атаке, проверке или спасброску' },
+                { id: 'cosmic-omen-woe', n: 'Горе', cost: 'reaction', spot: 'bar', when: ['other-roll', 'hit', 'ally-hit'], if: 'mode:cosmic-omen=woe', range: 30, pay: [{ res: 'cosmic-omen' }], roll: '1d6', hook: 'add-to-roll', note: 'вычесть к6 из атаки, проверки или спасброска' },
             ],
             note: 'вид знамения — бросок любой кости после продолжительного отдыха: чётное Благо, нечётное Горе',
         },
         {
             id: 'twinkling-constellations', n: 'Мерцающие созвездия', en: 'Twinkling Constellations',
             acts: [['archer', 'Лучник'], ['chalice', 'Чаша'], ['dragon', 'Дракон']].map(([kind, n], i, all) => ({
-                id: `twinkling-${kind}`, n: `Сменить созвездие: ${n}`, cost: 'free', when: 'turn-start', hook: 'starry-switch',
+                id: `twinkling-${kind}`, n: `Сменить созвездие: ${n}`, cost: 'free', spot: 'window', when: 'turn-start', hook: 'starry-switch',
                 if: `act:${all.filter((_, j) => j !== i).map(([k]) => `${STARRY}-${k}`).join('|')}`, note: 'в начале своего хода; облик длится, сколько оставалось',
             })),
             note: '2к8 и полёт — в формулах Звёздного облика; смена созвездия в начале своего хода',

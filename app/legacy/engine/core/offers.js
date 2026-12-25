@@ -26,7 +26,7 @@ export const AFTER_ROLL = new Set(['add-to-roll', 'lucky', 'roll-pass', 'roll-tw
 const OWN_ATTACK = (t) => t === 'my-hit' || t === 'attack' || t === 'miss';
 export const AFTER_ROLLED = (t) => t === 'my-dmg' || t === 'my-heal';
 export function offers(hero, ev, rulesIn) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q;
     const rules = rulesOf(rulesIn);
     const base = new Ctx(hero, rules, { src: () => 0 });
     const sh = base.sheet();
@@ -231,10 +231,17 @@ export function offers(hero, ev, rulesIn) {
         if (by && !list.some((x) => x.id === by && x.can))
             list.splice(i, 1);
     }
+    if (ev.t === 'attack' && (evRoll === null || evRoll === void 0 ? void 0 : evRoll.kind) === 'attack') {
+        for (let i = list.length - 1; i >= 0; i--) {
+            const raw = list[i].kind === 'act' ? (_p = rules.acts.get(list[i].id)) === null || _p === void 0 ? void 0 : _p.a : undefined;
+            if ((raw === null || raw === void 0 ? void 0 : raw.save) && !raw.ride && !raw.hook && [].concat(raw.when).join() === 'attack')
+                list.splice(i, 1);
+        }
+    }
     if ((evRoll === null || evRoll === void 0 ? void 0 : evRoll.kind) === 'attack' && evRoll.fumble && (ev.t === 'attack' || ev.t === 'miss')) {
         for (let i = list.length - 1; i >= 0; i--) {
             const o = list[i];
-            const raw = o.kind === 'act' ? (_p = rules.acts.get(o.id)) === null || _p === void 0 ? void 0 : _p.a : undefined;
+            const raw = o.kind === 'act' ? (_q = rules.acts.get(o.id)) === null || _q === void 0 ? void 0 : _q.a : undefined;
             const adds = o.kind === 'spend' || (raw === null || raw === void 0 ? void 0 : raw.hook) === 'add-to-roll' || (ev.t === 'attack' && (raw === null || raw === void 0 ? void 0 : raw.hook) !== 'lucky');
             if (adds && !o.auto)
                 list.splice(i, 1);

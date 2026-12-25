@@ -90,3 +90,9 @@ export function pounds(lb) {
     return `${num(r)} ${word}`;
 }
 export const listWords = (l, w = 'и') => (l.length > 1 ? `${l.slice(0, -1).join(', ')} ${w} ${l[l.length - 1]}` : l[0] || '');
+export function itemName(rules, it) {
+    var _a, _b, _c, _d, _e;
+    const rec = it.id !== undefined ? rules.items.get(it.id) : undefined, n = (_b = (_a = rec === null || rec === void 0 ? void 0 : rec.n) !== null && _a !== void 0 ? _a : it.name) !== null && _b !== void 0 ? _b : 'Вещь';
+    const b = it.base !== undefined && (rec === null || rec === void 0 ? void 0 : rec.base) && ((_d = (_c = rec.base.of) === null || _c === void 0 ? void 0 : _c.length) !== null && _d !== void 0 ? _d : 2) > 1 ? (_e = rules.items.get(it.base)) === null || _e === void 0 ? void 0 : _e.n : undefined;
+    return b ? `${n}: ${b.toLowerCase()}` : n;
+}

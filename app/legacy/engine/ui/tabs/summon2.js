@@ -25,6 +25,9 @@ import { settle, pickList } from '../picks.js';
 import { partHead } from '../heads.js';
 import { echoFields, echoHit, echoSay, isEcho } from './echo.js';
 import { callDrake, drakeHero, drakeSub, essence, isDrake, nameSheet } from './drake.js';
+import { isCannon } from '../own.js';
+import { CANNON } from '../../core/artificer.js';
+import { cannonFields, gunMine, gunNow, gunShot } from './cannon.js';
 import { edgeMelt } from '../melt.js';
 const PACK_MAX = 10;
 const TABS_MAX = 3;
@@ -71,7 +74,7 @@ export function summonHead(ctx, o) {
     const m = /^(.*?) \(([^)]*)\)( \d+)?$/.exec(x.name);
     return sheetTop(ctx, {
         cls: 'sm2-head', ...(isDrake(s) ? { onName: () => nameSheet(ctx), say: `${x.name}: дать имя` } : {}), pic, n: m ? m[1] + (m[3] || '') : x.name,
-        sub: s.missing ? '' : isDrake(s) ? drakeSub(ctx, s, speedWords(s)) : cap([(m === null || m === void 0 ? void 0 : m[2]) || '', kindWord(ctx, s).toLowerCase(), speedWords(s)].filter(Boolean).join(' · ')),
+        sub: s.missing ? '' : isCannon(s) ? 'Мистическая пушка · скорость 15' : isDrake(s) ? drakeSub(ctx, s, speedWords(s)) : cap([(m === null || m === void 0 ? void 0 : m[2]) || '', kindWord(ctx, s).toLowerCase(), speedWords(s)].filter(Boolean).join(' · ')),
         ac: s.noHarm || s.missing ? null : s.ac, onAc: () => acCard(ctx, x),
         hp: s.noHarm || s.missing ? null : {
             cur: s.hp.cur, max: s.hp.max, temp: s.hp.temp, seal: beast ? 'beast' : '', zero: s.hp.cur <= 0,
@@ -222,6 +225,8 @@ function coinCard(ctx, x, k, back) {
 function fieldsOf(ctx, x) {
     var _a, _b;
     const s = x.s;
+    if (gunMine(ctx, s))
+        return cannonFields(ctx, s);
     if (isEcho(s))
         return echoFields(ctx, x, { costField, traitField });
     const by = { action: [], bonus: [], reaction: [], auto: [] };
@@ -385,10 +390,10 @@ function packCell(ctx, x, uid) {
         sumPick(ctx, s.uid); });
     b.dataset.uid = s.uid;
     b.setAttribute('aria-pressed', String(on));
-    const done = acted(ctx, s);
+    const done = gunMine(ctx, s) ? gunShot(ctx, s) : acted(ctx, s);
     b.setAttribute('aria-label', `${x.name}${s.noHarm ? '' : `: хиты ${s.hp.cur} из ${s.hp.max}`}${done ? ', уже сходил' : ''}${((_a = s.cond) === null || _a === void 0 ? void 0 : _a.length) ? `, ${condWords(s)}` : ''}`);
     const t = el('span', 'sm2-one-t');
-    t.append(el('small', '', x.name.replace(/^.* /, '')));
+    t.append(el('small', '', isCannon(s) ? x.name : x.name.replace(/^.* /, '')));
     if (!s.noHarm)
         t.append(el('b', '', `${s.hp.cur}`));
     b.append(t);
@@ -438,6 +443,8 @@ function nowOf(ctx, x, list) {
     const btns = [];
     if (isEcho(s))
         return { text: echoSay(ctx), btns };
+    if (gunMine(ctx, s))
+        return { text: gunNow(ctx, s), btns };
     if (s.away)
         return { text: 'Спрятан в другом месте: его не видно и не ранить. Вернётся рядом с вами.', btns: [{ label: 'Позвать обратно', cost: fight ? 'action' : null, cmd: { t: 'summon.away', uid, off: true } }] };
     if (s.free)
@@ -714,10 +721,13 @@ export function basicCard(ctx, uid, a) {
     });
 }
 function callBtn(ctx) {
+    var _a;
     const items = summonPlaces(ctx.sheet, ctx.rules).call.items;
     if (!items.length)
         return null;
     const list = items.map((r) => (r.kind === 'spell' ? { kind: 'spell', rec: r.rec, sp: r.sp, cost: r.cost } : { kind: 'act', act: r.act, cost: r.cost }));
+    if (list.length === 1 && ((_a = list[0].act) === null || _a === void 0 ? void 0 : _a.id) === CANNON)
+        return addBtn('Призвать', () => callSheet(ctx, list[0]), 'sm2-call');
     return addBtn('Призвать', () => ctx.drawer.show({
         title: 'Призвать', sub: 'чем позвать существо', cls: 'ft-new',
         body: (box) => {

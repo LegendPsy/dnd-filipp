@@ -15,7 +15,11 @@ import { actRec, condWhy, d20Total, durSecs, durText } from './ctx.js';
 import { PACT_RES, attunedCount, inspReroll } from './derive.js';
 import { bodyResOff, breakConc, concAfterRoll, copyOut, condAfter, condOff, condOn as condMe, cureList, illOff, damage, endAct, endOn, exhTo, formOff, healBy, lessAlone, rooted, askSwap, stayAwake, tempBy } from './life.js';
 import { BODY_GO, bodyBasic, bodySpell, bodyWords } from './forms.js';
+<<<<<<< HEAD
 import { summonEnd, summonPlan, summonCast, takeAttack, touchBy, isSwarm } from './summons.js';
+=======
+import { summonEnd, summonPlan, summonCast, takeAttack, touchBy } from './summons.js';
+>>>>>>> origin/main
 import { cannonFor, overSeat, pickSeat, wornArmor, STORED } from './artificer.js';
 import { rollDie } from './dice.js';
 import { altOpen } from './spend.js';
@@ -4313,7 +4317,11 @@ function ifGo(c, cond) {
  * @param {any} rules @param {any} raw умение из правил @param {any} f границы на этом уровне (sheet.acts[].form) @returns {any[]}
  */
 export function formBeasts(rules, raw, f = {}) {
+<<<<<<< HEAD
   return offered(rules.creatures).filter((/** @type {any} */ x) => x.type === (raw.form.from?.type ?? x.type) && !isSwarm(x) && x.cr !== null && (x.cr ?? 0) <= (f.cr ?? 0) &&
+=======
+  return [...rules.creatures.values()].filter((/** @type {any} */ x) => x.type === (raw.form.from?.type ?? x.type) && x.cr !== null && (x.cr ?? 0) <= (f.cr ?? 0) &&
+>>>>>>> origin/main
     (f.swim || !x.speed?.swim) && (f.fly || !x.speed?.fly) && (!raw.form.from?.only || raw.form.from.only.includes(x.id)));
 }
 
