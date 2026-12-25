@@ -225,7 +225,7 @@
 {"k":"creature:animated-object-huge","b":"phb","p":213,"ok":"4379b867d3","m":"ЕЧУТР"}
 {"k":"creature:boontu-monkey","b":"awm","p":30,"s":["пассивное Восприятие: у нас 11, в книге —"],"w":["состояние incapacitated только словами"],"ok":"9353940b85","m":"ЕЧУТР"}
 {"k":"creature:space-hamster","b":"bam","p":56,"alt":["wdmm"],"ok":"56f1d3343a","m":"ЕЧУТР"}
-{"k":"creature:giant-space-hamster","b":"bam","p":56,"ok":"9a6f95819f","m":"ЕЧУТР"}
+{"k":"creature:giant-space-hamster","b":"bam","p":56,"ok":"5a757296e4","m":"ЕЧУТР"}
 {"k":"creature:space-eel","b":"bam","p":55,"ok":"65f00759f7","m":"ЕЧУТР"}
 {"k":"creature:space-guppy","b":"bam","p":55,"ok":"984d708973","m":"ЕЧУТР"}
 {"k":"creature:space-mollymawk","b":"bam","p":57,"ok":"03dfd94b6a","m":"ЕЧУТР"}
@@ -237,7 +237,7 @@
 {"k":"creature:rothe","b":"coa","p":48,"alt":["vgm"],"ok":"0a5ce0e647","m":"ЕЧУТР"}
 {"k":"creature:young-horizonback-tortoise","b":"crcotn","p":26,"ok":"85dc26c934","m":"ЕЧУТР"}
 {"k":"creature:giant-fly","b":"dmg","p":169,"ok":"1265663b87","m":"ЕЧУТР"}
-{"k":"creature:bristled-moorbounder","b":"egw","p":295,"ok":"6a30344910","m":"ЕЧУТР"}
+{"k":"creature:bristled-moorbounder","b":"egw","p":295,"ok":"5d17259275","m":"ЕЧУТР"}
 {"k":"creature:moorbounder","b":"egw","p":295,"ok":"34894b0537","m":"ЕЧУТР"}
 {"k":"creature:clawfoot","b":"erlw","p":289,"w":["состояние incapacitated только словами"],"ok":"be98e9a8bc","m":"ЕЧУТР"}
 {"k":"creature:fastieth","b":"erlw","p":289,"ok":"f1f0bbb9c4","m":"ЕЧУТР"}
@@ -273,9 +273,9 @@
 {"k":"creature:cave-badger","b":"oota","p":96,"ok":"f647fdaa97","m":"ЕЧУТР"}
 {"k":"creature:female-steeder","b":"oota","p":238,"alt":["mtf","mpmm"],"ok":"8d21174bc2","m":"ЕЧУТР"}
 {"k":"creature:male-steeder","b":"oota","p":231,"alt":["mtf","mpmm"],"ok":"9f6f4795b1","m":"ЕЧУТР"}
-{"k":"creature:fiendish-giant-spider","b":"oota","p":97,"w":["состояние paralyzed только словами"],"ok":"b13e093aca","m":"ЕЧУТР"}
-{"k":"creature:giant-riding-lizard","b":"oota","p":131,"ok":"99416995bb","m":"ЕЧУТР"}
-{"k":"creature:giant-rocktopus","b":"oota","p":28,"ok":"e87a895345","m":"ЕЧУТР"}
+{"k":"creature:fiendish-giant-spider","b":"oota","p":97,"w":["состояние paralyzed только словами"],"ok":"ef68d188c9","m":"ЕЧУТР"}
+{"k":"creature:giant-riding-lizard","b":"oota","p":131,"ok":"6b49b8b18c","m":"ЕЧУТР"}
+{"k":"creature:giant-rocktopus","b":"oota","p":28,"ok":"5197699622","m":"ЕЧУТР"}
 {"k":"creature:sled-dog","b":"rot","p":27,"w":["состояние incapacitated только словами"],"ok":"55ce2e7448","m":"ЕЧУТР"}
 {"k":"creature:relic-sloth","b":"scc","p":210,"s":["состояние prone из книги нет"],"ok":"b96dd26ef7","m":"ЕЧУТР"}
 {"k":"creature:giant-raven","b":"skt","p":66,"w":["состояние incapacitated только словами"],"ok":"3872bd5398","m":"ЕЧУТР"}
@@ -285,16 +285,16 @@
 {"k":"creature:sheep","b":"skt","p":142,"w":["состояние prone только словами","спасбросок dex не в данных"],"ok":"73c0d52022","m":"ЕЧУТР"}
 {"k":"creature:yak","b":"skt","p":172,"ok":"4a69336fe0","m":"ЕЧУТР"}
 {"k":"creature:amphisbaena","b":"tftyp","p":84,"alt":["gos"],"ok":"113c63e680","m":"ЕЧУТР"}
-{"k":"creature:elder-giant-lizard","b":"tftyp","p":176,"ok":"1252e72aa4","m":"ЕЧУТР"}
+{"k":"creature:elder-giant-lizard","b":"tftyp","p":176,"ok":"9fe3825f76","m":"ЕЧУТР"}
 {"k":"creature:giant-crayfish","b":"tftyp","p":235,"ok":"cc25017ced","m":"ЕЧУТР"}
-{"k":"creature:giant-lightning-eel","b":"tftyp","p":236,"ok":"ddb6d1383d","m":"ЕЧУТР"}
-{"k":"creature:giant-subterranean-lizard","b":"tftyp","p":236,"ok":"b5e4f274d9","m":"ЕЧУТР"}
+{"k":"creature:giant-lightning-eel","b":"tftyp","p":236,"ok":"f95f697905","m":"ЕЧУТР"}
+{"k":"creature:giant-subterranean-lizard","b":"tftyp","p":236,"ok":"508bf27805","m":"ЕЧУТР"}
 {"k":"creature:huge-polar-bear","b":"tftyp","p":187,"s":["кости хитов: у нас 65, в книге 5d12+15"],"ok":"e438e74b56","m":"ЕЧУТР","n":"среднее хитов в книге не сходится с костями: взято напечатанное число"}
 {"k":"creature:snow-leopard","b":"tftyp","p":183,"ok":"98cd89d4c6","m":"ЕЧУТР"}
 {"k":"creature:young-winter-wolf","b":"tftyp","p":181,"w":["состояние incapacitated только словами"],"ok":"4bd247836e","m":"ЕЧУТР"}
 {"k":"creature:almiraj","b":"toa","p":211,"ok":"7dd1ae16cf","m":"ЕЧУТР"}
 {"k":"creature:flying-monkey","b":"toa","p":220,"w":["состояние incapacitated только словами"],"ok":"bf71237712","m":"ЕЧУТР"}
-{"k":"creature:giant-snapping-turtle","b":"toa","p":222,"w":["состояние prone только словами","спасбросок con не в данных"],"ok":"36d1978b47","m":"ЕЧУТР"}
+{"k":"creature:giant-snapping-turtle","b":"toa","p":222,"w":["состояние prone только словами","спасбросок con не в данных"],"ok":"a7d3eb967f","m":"ЕЧУТР"}
 {"k":"creature:jaculi","b":"toa","p":225,"ok":"bf683fe30d","m":"ЕЧУТР"}
 {"k":"creature:wild-dog","b":"toa","p":96,"w":["состояние incapacitated только словами"],"ok":"a0984bcd08","m":"ЕЧУТР"}
 {"k":"creature:zebra","b":"toa","p":106,"ok":"fb29e5c63a","m":"ЕЧУТР"}
@@ -404,7 +404,7 @@
 {"k":"creature:awakened-shrub","b":"mm","p":317,"ok":"8375c68d74","m":"ЕЧУТР"}
 {"k":"creature:awakened-tree","b":"mm","p":317,"ok":"274502059c","m":"ЕЧУТР"}
 {"k":"creature:dragonnel","b":"ftd","p":190,"ok":"82d364916d","m":"ЕЧУТР"}
-{"k":"creature:art-elemental-mascot","b":"scc","p":185,"ok":"da1ea45d60","m":"ЕЧУТР"}
+{"k":"creature:art-elemental-mascot","b":"scc","p":185,"ok":"2fefcc3d76","m":"ЕЧУТР"}
 {"k":"creature:fractal-mascot","b":"scc","p":192,"w":["спасбросок str не в данных","спасбросок dex не в данных"],"ok":"2a1921ab4e","m":"ЕЧУТР"}
 {"k":"creature:inkling-mascot","b":"scc","p":195,"ok":"a28f7d3419","m":"ЕЧУТР"}
 {"k":"creature:pest-mascot","b":"scc","p":203,"ok":"5ce220e061","m":"ЕЧУТР"}

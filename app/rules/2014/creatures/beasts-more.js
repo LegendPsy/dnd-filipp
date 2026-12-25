@@ -37,7 +37,7 @@ export const beastsMore = [
     ],
   },
   {
-    id: 'giant-space-hamster', n: 'Гигантский космический хомяк', en: 'Giant Space Hamster', book: 'bam', size: 'large', type: 'beast', align: 'none',
+    id: 'giant-space-hamster', n: 'Космический хомяк-гигант', en: 'Giant Space Hamster', book: 'bam', size: 'large', type: 'beast', align: 'none',
     ac: 11, hp: '4d10', hpAvg: 22, speed: { walk: 30, burrow: 10 },
     ab: { str: 14, dex: 12, con: 10, int: 2, wis: 12, cha: 4 }, senses: { pp: 11 }, cr: 0.25, xp: 50,
     actions: [
@@ -166,7 +166,7 @@ export const beastsMore = [
     ab: { str: 14, dex: 13, con: 13, int: 2, wis: 10, cha: 3 }, senses: { darkvision: 60, pp: 10 }, cr: null,
   },
   {
-    id: 'bristled-moorbounder', n: 'Щетинистый болотный прыгун', en: 'Bristled Moorbounder', book: 'egw', size: 'large', type: 'beast', align: 'none',
+    id: 'bristled-moorbounder', n: 'Щетинистый прыгун', en: 'Bristled Moorbounder', book: 'egw', size: 'large', type: 'beast', align: 'none',
     ac: 15, acNote: 'природный доспех', hp: '7d10 + 14', hpAvg: 52, speed: { walk: 70 },
     ab: { str: 18, dex: 14, con: 14, int: 2, wis: 13, cha: 5 }, senses: { darkvision: 60, pp: 11 }, cr: 3, xp: 700,
     traits: [
@@ -602,7 +602,7 @@ export const beastsMore = [
     ],
   },
   {
-    id: 'fiendish-giant-spider', n: 'Демонический гигантский паук', en: 'Fiendish Giant Spider', book: 'oota', size: 'medium', type: 'beast', align: 'none',
+    id: 'fiendish-giant-spider', n: 'Демонический паук-гигант', en: 'Fiendish Giant Spider', book: 'oota', size: 'medium', type: 'beast', align: 'none',
     ac: 13, hp: '2d8 + 2', hpAvg: 11, speed: { walk: 40, climb: 40 },
     ab: { str: 12, dex: 16, con: 13, int: 3, wis: 12, cha: 4 }, skills: { perception: 3, stealth: 7 }, res: ['cold', 'fire', 'elec'], imm: ['poi'], cimm: ['poisoned'], senses: { blindsight: 10, darkvision: 60, pp: 13 }, cr: 0.5, xp: 100,
     traits: [
@@ -615,7 +615,7 @@ export const beastsMore = [
     ],
   },
   {
-    id: 'giant-riding-lizard', n: 'Гигантская верховая ящерица', en: 'Giant Riding Lizard', book: 'oota', size: 'large', type: 'beast', align: 'none',
+    id: 'giant-riding-lizard', n: 'Верховая ящерица-гигант', en: 'Giant Riding Lizard', book: 'oota', size: 'large', type: 'beast', align: 'none',
     ac: 12, acNote: 'природный доспех', hp: '3d10 + 3', hpAvg: 19, speed: { walk: 30, climb: 30 },
     ab: { str: 15, dex: 12, con: 13, int: 2, wis: 10, cha: 5 }, senses: { darkvision: 30, pp: 10 }, cr: 0.25, xp: 50,
     traits: [
@@ -626,7 +626,7 @@ export const beastsMore = [
     ],
   },
   {
-    id: 'giant-rocktopus', n: 'Гигантский скальный осьминог', en: 'Giant Rocktopus', book: 'oota', size: 'large', type: 'beast', align: 'none',
+    id: 'giant-rocktopus', n: 'Скальный осьминог', en: 'Giant Rocktopus', book: 'oota', size: 'large', type: 'beast', align: 'none',
     ac: 11, hp: '8d10 + 8', hpAvg: 52, speed: { walk: 20, climb: 10 },
     ab: { str: 17, dex: 13, con: 13, int: 4, wis: 10, cha: 4 }, skills: { perception: 4, stealth: 5 }, senses: { darkvision: 60, pp: 14 }, cr: 1, xp: 200,
     traits: [
@@ -742,7 +742,7 @@ export const beastsMore = [
     ],
   },
   {
-    id: 'elder-giant-lizard', n: 'Старшая гигантская ящерица', en: 'Elder Giant Lizard', book: 'tftyp', size: 'huge', type: 'beast', align: 'none',
+    id: 'elder-giant-lizard', n: 'Старая ящерица-гигант', en: 'Elder Giant Lizard', book: 'tftyp', size: 'huge', type: 'beast', align: 'none',
     ac: 14, acNote: 'природный доспех', hp: '9d12 + 27', hpAvg: 85, speed: { walk: 30, climb: 30 },
     ab: { str: 21, dex: 9, con: 17, int: 2, wis: 10, cha: 7 }, skills: { stealth: 5 }, senses: { darkvision: 60, pp: 10 }, cr: 5, xp: 1800,
     traits: [
@@ -767,7 +767,7 @@ export const beastsMore = [
     ],
   },
   {
-    id: 'giant-lightning-eel', n: 'Гигантский электрический угорь', en: 'Giant Lightning Eel', book: 'tftyp', size: 'large', type: 'beast', align: 'none',
+    id: 'giant-lightning-eel', n: 'Гигантский электроугорь', en: 'Giant Lightning Eel', book: 'tftyp', size: 'large', type: 'beast', align: 'none',
     ac: 13, hp: '5d10 + 15', hpAvg: 42, speed: { walk: 5, swim: 30 },
     ab: { str: 11, dex: 17, con: 16, int: 2, wis: 12, cha: 3 }, res: ['elec'], senses: { blindsight: 60, pp: 11 }, cr: 3, xp: 700,
     traits: [
@@ -780,7 +780,7 @@ export const beastsMore = [
     ],
   },
   {
-    id: 'giant-subterranean-lizard', n: 'Гигантская подземная ящерица', en: 'Giant Subterranean Lizard', book: 'tftyp', size: 'huge', type: 'beast', align: 'none',
+    id: 'giant-subterranean-lizard', n: 'Подземная ящерица-гигант', en: 'Giant Subterranean Lizard', book: 'tftyp', size: 'huge', type: 'beast', align: 'none',
     ac: 14, acNote: 'природный доспех', hp: '7d12 + 21', hpAvg: 66, speed: { walk: 30, swim: 50 },
     ab: { str: 21, dex: 9, con: 17, int: 2, wis: 10, cha: 7 }, skills: { stealth: 3 }, senses: { pp: 10 }, cr: 4, xp: 1100,
     actions: [
@@ -857,7 +857,7 @@ export const beastsMore = [
     ],
   },
   {
-    id: 'giant-snapping-turtle', n: 'Гигантская каймановая черепаха', en: 'Giant Snapping Turtle', book: 'toa', size: 'large', type: 'beast', align: 'none',
+    id: 'giant-snapping-turtle', n: 'Каймановая черепаха', en: 'Giant Snapping Turtle', book: 'toa', size: 'large', type: 'beast', align: 'none',
     ac: 17, acNote: 'природный доспех', hp: '10d10 + 20', hpAvg: 75, speed: { walk: 30, swim: 40 },
     ab: { str: 19, dex: 10, con: 14, int: 2, wis: 12, cha: 5 }, senses: { darkvision: 60, pp: 11 }, cr: 3, xp: 700,
     traits: [

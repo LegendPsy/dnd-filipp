@@ -412,7 +412,7 @@ export const itemKin = [
     ],
   },
   {
-    id: 'art-elemental-mascot', n: 'Талисман: элементаль искусства', en: 'Art Elemental Mascot', book: 'scc', size: 'small', type: 'elemental', align: 'n',
+    id: 'art-elemental-mascot', n: 'Талисман: дух искусства', en: 'Art Elemental Mascot', book: 'scc', size: 'small', type: 'elemental', align: 'n',
     ac: 11, hp: '4d6 + 4', hpAvg: 18, speed: { walk: 30 },
     ab: { str: 6, dex: 13, con: 12, int: 8, wis: 11, cha: 15 }, skills: { performance: 4 }, res: ['cold', 'fire'], imm: ['poi'], cimm: ['poisoned'], senses: { pp: 10 }, cr: 0.25, xp: 50,
     traits: [
