@@ -725,7 +725,7 @@ export const HOOK_RUN = {
       const from = Object.keys(used).map(Number).filter((l) => l <= 5 && used[l] > 0).sort((x, y) => x - y);
       if (!from.length) c.no('none', 'Все ячейки целы. Умение вернёт ячейку, когда вы потратите её на заклинание', { go: 'cast' });
       const list = opts.slots;
-      if (!Array.isArray(list) || !list.length) c.no('need', `Какие ячейки вернуть? Сумма кругов до ${cap}`, { need: { field: 'slots', n: `Круги ячеек, сумма до ${cap}`, from } });
+      if (!Array.isArray(list) || !list.length) c.no('need', `Какие ячейки вернуть? Сумма кругов до ${cap}`, { need: { field: 'slots', n: `Круги ячеек, сумма до ${cap}`, from, sum: cap } });
       /** @type {Record<number, number>} */
       const want = {};
       for (const l of list) {
