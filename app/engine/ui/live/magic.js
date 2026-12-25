@@ -98,7 +98,7 @@ export const chaos = {
 
 /* ── ЕДИНИЦЫ И ЯЧЕЙКИ ── */
 /** Искра чародейства: четыре луча, как на плитке. @param {CanvasRenderingContext2D} g @param {number} x @param {number} y @param {number} r @param {number} a */
-function mote(g, x, y, r, a) {
+export function mote(g, x, y, r, a) {
   g.save();
   g.translate(x, y);
   g.rotate(a);

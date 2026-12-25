@@ -5,16 +5,19 @@ const PAY = [{ res: SUP_POOLS }];
 const DIE = '1d(die)';
 const DC = '8 + pb + max(mod.str, mod.dex)';
 const DMG = [{ d: DIE, t: 'weapon' }];
+const CHECK = { when: 'check', hook: 'add-to-roll', roll: DIE };
+const FACE = ['intimidation', 'performance', 'persuasion'];
+const WITS = ['investigation', 'history', 'insight'];
 const man = (id, n, en, act, more = {}) => {
     const { book = 'phb', page = 74 } = more;
     return {
         id, n, en, book, page, grp: 'maneuver', ...(book === 'tce' ? { opt: 'tce' } : {}),
-        acts: [{ id: `man-${id}`, n, spot: 'bar', pay: PAY, ...act, ...(act.when === 'my-hit' || act.ride || act.hook === 'add-to-roll' ? { hitOne: 'maneuver' } : {}) }],
+        acts: [{ id: `man-${id}`, n, spot: 'bar', pay: PAY, ...act, ...(act.when === 'my-hit' || act.ride || (act.hook === 'add-to-roll' && !act.check) ? { hitOne: 'maneuver' } : {}) }],
     };
 };
 export const maneuvers = [
     man('commanders-strike', 'Командирский удар', "Commander's Strike", {
-        cost: 'bonus', roll: DIE,
+        cost: 'bonus', instead: 'attack', if: 'turn:own', roll: DIE,
         note: 'вместо одной своей атаки действием Атака; союзник, который видит или слышит, реакцией атакует оружием и прибавляет кость к урону',
     }),
     man('disarming-attack', 'Обезоруживающая атака', 'Disarming Attack', {
@@ -65,7 +68,7 @@ export const maneuvers = [
         cost: 'free', if: 'atk:weapon', when: 'my-hit', dmg: DMG, save: { ab: 'str', dc: DC, full: true }, cond: [{ id: 'prone' }], note: 'цель Большая или меньше; провал — сбита с ног',
     }),
     man('ambush', 'Засада', 'Ambush', {
-        cost: 'free', roll: DIE, check: { skill: 'stealth' }, note: 'прибавьте к проверке Ловкости (Скрытность) или к инициативе; не когда недееспособен',
+        cost: 'free', ...CHECK, kinds: ['stealth', 'init'], check: { skill: 'stealth' }, note: 'прибавьте к проверке Ловкости (Скрытность) или к инициативе; не когда недееспособен',
     }, { book: 'tce', page: 42 }),
     man('bait-and-switch', 'Подмена', 'Bait and Switch', {
         cost: 'free', if: 'turn:own', roll: DIE, tgt: { n: 1, self: true }, eff: { id: 'bait-and-switch', dur: '1 round', end: 'turn-start', keep: true, mods: [{ k: 'ac', v: 'n' }] },
@@ -75,7 +78,7 @@ export const maneuvers = [
         cost: 'reaction', when: 'enter-reach', grant: { n: 1, only: 'melee-weapon', dmg: DMG }, note: 'атака тем рукопашным оружием, что в руках; кость к урону, если попали',
     }, { book: 'tce', page: 42 }),
     man('commanding-presence', 'Властное присутствие', 'Commanding Presence', {
-        cost: 'free', roll: DIE, check: { skill: ['intimidation', 'performance', 'persuasion'] }, note: 'прибавьте к проверке Харизмы (Запугивание, Выступление или Убеждение)',
+        cost: 'free', ...CHECK, kinds: FACE, check: { skill: FACE }, note: 'прибавьте к проверке Харизмы (Запугивание, Выступление или Убеждение)',
     }, { book: 'tce', page: 42 }),
     man('grappling-strike', 'Удар с захватом', 'Grappling Strike', {
         cost: 'bonus', if: 'atk:melee & turn:own', when: 'my-hit', roll: DIE, note: 'сразу после попадания рукопашной атакой в свой ход: попытка захвата, кость к проверке Силы (Атлетика)',
@@ -84,6 +87,6 @@ export const maneuvers = [
         cost: 'bonus', grant: { n: 1, only: 'thrown', dmg: DMG }, note: 'метательным оружием, его можно выхватить этой же атакой; кость к урону, если попали',
     }, { book: 'tce', page: 42 }),
     man('tactical-assessment', 'Тактическая оценка', 'Tactical Assessment', {
-        cost: 'free', roll: DIE, check: { skill: ['investigation', 'history', 'insight'] }, note: 'прибавьте к проверке Интеллекта (Анализ или История) или Мудрости (Проницательность)',
+        cost: 'free', ...CHECK, kinds: WITS, check: { skill: WITS }, note: 'прибавьте к проверке Интеллекта (Анализ или История) или Мудрости (Проницательность)',
     }, { book: 'tce', page: 42 }),
 ];

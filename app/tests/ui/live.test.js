@@ -6,6 +6,7 @@ import { startServer } from '../helpers/server.js';
 import { launch, still } from '../helpers/browser.js';
 import { openAt, play, face, fresh, playAll } from '../helpers/live.js';
 import { MORE } from '../helpers/live-more.js';
+import { OWN } from '../helpers/live-own.js';
 import { rageHero, vesselHero, wardHero, echoHero } from '../helpers/feature-heroes.js';
 import { FIXTURE } from '../../stand/sheet/fixture.js';
 import { DRUID14 } from '../../samples/druid14.js';
@@ -73,7 +74,7 @@ test('каждому эффекту есть проверка', async () => {
   const { ctx, page } = await openAt(browser, server, lira(), 'fight');
   /** @type {string[]} */
   const all = await page.evaluate(async (u) => (await import(u)).EFFECTS.map((/** @type {any} */ e) => e.id), `${server.appUrl}engine/ui/live/index.js`);
-  const have = new Set(PLAYS.map((x) => x[0]).concat('ties.undo', MORE.map((x) => x[0])));
+  const have = new Set(PLAYS.map((x) => x[0]).concat('ties.undo', MORE.map((x) => x[0]), OWN.map((x) => x[0])));
   assert.ok(all.length > 30);
   assert.deepEqual(all.filter((id) => !have.has(id)), []);
   await ctx.close();

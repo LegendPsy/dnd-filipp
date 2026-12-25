@@ -5,7 +5,7 @@ import { Ctx, Refuse } from './ctx.js';
 import { DICE_V, foeSides, cast, use, anyRollOk, spellHas } from './actions.js';
 import { lessAlone } from './life.js';
 import { rulesOf } from './apply.js';
-import { whenFits, guessed, triggersOf, rowCtx, fitIf, condsText, foeMods, throwRow } from './when.js';
+import { whenFits, guessed, triggersOf, rowCtx, fitIf, condsText, foeMods, throwRow, kindFits, dieGiven } from './when.js';
 import { OTHER, foesOf, foeCtx, foeAdv } from './foes.js';
 import { allyOffers } from './allies.js';
 import { lowDice } from './after.js';
@@ -99,7 +99,9 @@ export function offers(hero, ev, rulesIn) {
             continue;
         if (sumRoll && !anyRollOk(raw))
             continue;
-        if (raw.kinds && evRoll && !raw.kinds.includes(evRoll.kind))
+        if (raw.kinds && evRoll && !kindFits(raw.kinds, evRoll))
+            continue;
+        if (evRoll && dieGiven(raw, evRoll, hero.log || []))
             continue;
         if ((castRec || after) && raw.cost === 'auto')
             continue;

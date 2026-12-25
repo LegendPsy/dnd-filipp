@@ -57,6 +57,7 @@ export function costOpen(ctx, cost) {
         return ts.reaction;
     return true;
 }
+const swapOpen = (ctx, a, cost) => { var _a, _b, _c, _d, _e; return cost === 'action' && !!((_b = (_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.turn) === null || _b === void 0 ? void 0 : _b.me) && ((_c = ctx.hero.state.turn.used) === null || _c === void 0 ? void 0 : _c.atk) > 0 && !!((_e = (_d = ctx.rules.acts.get(a.id)) === null || _d === void 0 ? void 0 : _d.a) === null || _e === void 0 ? void 0 : _e.instead); };
 export function costSign(cost) {
     const k = { action: 'action', bonus: 'bonus', reaction: 'reaction' }[cost];
     if (!k)
@@ -414,7 +415,7 @@ function tileWhat(ctx, x) {
     const auto = isAuto(ctx, a);
     let pay = tilePay(ctx, a);
     const t = { kind: ('act'), id: a.id, n: actN(a), lvl: 0, cost: auto ? '' : cost, gist: auto ? SRC_WORDS[(_s = a.src) === null || _s === void 0 ? void 0 : _s.kind] || '' : actGist(ctx, a), res, pay,
-        spent: out || pay.some((p) => p.off) || (!auto && !costOpen(ctx, cost)), auto };
+        spent: out || pay.some((p) => p.off) || (!auto && !costOpen(ctx, cost) && !swapOpen(ctx, a, cost)), auto };
     if (a.id === VESSEL) {
         const inside = (((_t = ctx.hero.state) === null || _t === void 0 ? void 0 : _t.act) || []).some((y) => y.id === VESSEL);
         if (inside)

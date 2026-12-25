@@ -14,7 +14,7 @@ import { summonEnd, summonPlan, summonCast, takeAttack, touchBy, isSwarm } from 
 import { cannonFor, overSeat, pickSeat, wornArmor, STORED } from './artificer.js';
 import { rollDie } from './dice.js';
 import { altOpen } from './spend.js';
-import { rowCtx, triggersOf, whenFits, fitIf, condsText, foeMods, throwRow } from './when.js';
+import { rowCtx, triggersOf, whenFits, fitIf, condsText, foeMods, throwRow, kindFits, asHitOf, dieGiven } from './when.js';
 import { OTHER, foesOf, markOn, pickFoe, foeCtx, foeAdv, hurtFoe, foesPlan, foesApply, markTo, foeSaves, condOn, throughOf } from './foes.js';
 import { allyTargets, healAlly, tempAlly, cureAlly } from './allies.js';
 import { recharge } from './time.js';
@@ -937,9 +937,11 @@ export const HOOK_RUN = {
             if (!e || e.nat === undefined)
                 c.no('none', 'Такого броска к20 в журнале нет');
             const when = ([]).concat((_c = a.when) !== null && _c !== void 0 ? _c : []);
-            if (a.kinds && !a.kinds.includes(e.kind))
-                c.no('not-this', `«${a.n || a.id}» — только ${a.kinds.includes('attack') ? 'к броску атаки' : a.kinds.includes('skill') ? 'к проверке навыка' : 'к проверке характеристики без навыка'}`);
-            const isCheck = e.kind === 'check' || e.kind === 'skill';
+            if (a.kinds && !kindFits(a.kinds, e))
+                c.no('not-this', `«${a.n || a.id}» — только ${a.kinds.includes('attack') ? 'к броску атаки' : a.kinds.includes('skill') ? 'к проверке навыка' : a.kinds.includes('check') ? 'к проверке характеристики без навыка' : `к проверкам: ${a.kinds.map((k) => { var _b; return ((_b = (D.SKILLS)[k]) === null || _b === void 0 ? void 0 : _b.n) || 'Инициатива'; }).join(', ')}`}`);
+            if (dieGiven(a, e, c.h.log || []))
+                c.no('once', `Кость «${a.n || a.id}» к этому броску уже дана`);
+            const isCheck = e.kind === 'check' || e.kind === 'skill' || e.kind === 'init';
             const isSave = e.kind === 'save' || e.kind === 'conc';
             const fits = (when.includes('fail-save') && isSave && e.ok !== true) || (when.includes('fail-check') && isCheck && e.ok !== true)
                 || ((when.includes('check') || when.includes('check-or-save')) && isCheck) || ((when.includes('save') || when.includes('check-or-save')) && isSave)
@@ -961,9 +963,11 @@ export const HOOK_RUN = {
             const e = log.find((x) => x.id === opts.roll);
             e.mod += (opts.sign === -1 ? -1 : 1) * die.total;
             e.re = (e.re || 0) + 1;
-            if (a.hitOne)
+            if (a.hitOne || a.check)
                 e.one = [...(e.one || []), a.id];
             d20Total(e);
+            if (e.kind === 'init' && c.st.turn)
+                c.st.turn = { ...c.st.turn, init: e.total };
             if (a.ifOk) {
                 e.back = (a.pay || []).filter((p) => p.res).map((p) => { var _b; return ({ res: p.res, n: (_b = p.n) !== null && _b !== void 0 ? _b : 1, by: a.id }); });
                 if (e.ok === false)
@@ -3337,6 +3341,13 @@ export function use(c, cmd, redo = false) {
     const foe = ((_9 = raw.eff) === null || _9 === void 0 ? void 0 : _9.foe) || raw.sameFoe ? pickFoe(c, opts.foe) : undefined;
     const stood = !!foe && !!raw.sameFoe && foeSaves(c, raw, foe, opts, (_10 = view === null || view === void 0 ? void 0 : view.save) === null || _10 === void 0 ? void 0 : _10.dc);
     const thpMine = !!raw.thp && (!raw.thpBy || !!(view === null || view === void 0 ? void 0 : view.thp)) && (((_11 = raw.tgt) === null || _11 === void 0 ? void 0 : _11.self) === 'only' || !!opts.self || !!raw.thpOwn);
+    const asHit = raw.asHit ? asHitOf(raw, sh.attacks) : undefined;
+    if (raw.asHit && !asHit)
+        c.no('need-weapon', `«${name}» пускают из лука. Возьмите лук в «Экипировке»`, { go: 'item.wear' });
+    const dmgs = ([...((asHit === null || asHit === void 0 ? void 0 : asHit.dmg) || []), ...(raw.dmg || [])]);
+    if (thpMine && raw.thpSwap && opts.fresh === undefined && st.hp.temp > c.num(raw.thp, owner)) {
+        c.no('need', `«${name}» заменит временные хиты: сейчас ${st.hp.temp}, станет ${c.num(raw.thp, owner)}. Всё равно включить?`, { need: { field: 'fresh', n: 'Временные хиты', from: [true], words: { true: 'Заменить' } } });
+    }
     if (thpMine)
         askSwap(c, opts.fresh);
     if (raw.afterAct && c.fight && st.turn.me && !didAct(st.turn.used, raw.afterAct, (_12 = view === null || view === void 0 ? void 0 : view.src) === null || _12 === void 0 ? void 0 : _12.cls))
@@ -3390,6 +3401,8 @@ export function use(c, cmd, redo = false) {
     else if (joined)
         delete st.turn.used[byKey];
     else if (raw.instead && c.fight && st.turn.me) {
+        if (raw.cost === 'bonus')
+            c.spend('bonus');
         if ((((_30 = st.turn.used) === null || _30 === void 0 ? void 0 : _30.atk) || 0) > 0 && ((_31 = st.turn.used.swap) === null || _31 === void 0 ? void 0 : _31[raw.id]))
             c.no('once', `«${name}» — вместо одной атаки за действие «Атака». В этом действии уже было`);
         takeAttack(c);
@@ -3511,14 +3524,16 @@ export function use(c, cmd, redo = false) {
         const e = c.dice(raw.thp, { kind: 'thp', of: raw.id, owner, more });
         rolls.push(e.id);
         if (thpMine && opts.fresh !== false)
-            tempBy(c, e.total);
+            tempBy(c, e.total, undefined, undefined, raw.thpSwap);
         if (!raw.thpOwn)
             for (const id of uAllies)
                 tempAlly(c, id, e.total);
+        if (gun)
+            gun.hp.temp = Math.max(gun.hp.temp || 0, e.total);
     }
     if (raw.ride) {
         const last = opts.roll !== undefined ? (c.h.log || []).find((x) => x.id === opts.roll && x.kind === 'attack') : undefined;
-        const x = { d: raw.dmg.map((d) => ({ d: d.d, t: d.t })), owner, more, by: raw.id, ...(raw.if ? { if: raw.if } : {}) };
+        const x = { d: dmgs.map((d) => ({ d: d.d, t: d.t })), owner, more, by: raw.id, ...(raw.if ? { if: raw.if } : {}) };
         if (last) {
             const at = c.sheet().attacks.find((y) => y.uid === last.of || y.with === last.of);
             st.ride = { with: (at === null || at === void 0 ? void 0 : at.uid) || last.of, ...x };
@@ -3528,7 +3543,7 @@ export function use(c, cmd, redo = false) {
     }
     else if (!asAtk && !byStep)
         for (let i = 0; i < atkN; i++)
-            for (const [k, d] of (raw.dmg || []).entries()) {
+            for (const [k, d] of dmgs.entries()) {
                 let t = typeOf(d, k);
                 if (t === 'weapon' && ((_67 = c.hit) === null || _67 === void 0 ? void 0 : _67.t))
                     t = c.hit.t;

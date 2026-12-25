@@ -16,7 +16,7 @@ const CN = {
 };
 const KS = Object.keys(CN);
 export const gunSay = (act) => { var _a; return (_a = CN[act]) === null || _a === void 0 ? void 0 : _a.t; };
-const gunPic = (k) => svg('ow-gun', '0 0 120 70', `<path class="b" d="M22 28h56l${k === 'cannon-flamethrower' ? '10-6v26l-10-6' : '14 3v8l-14 3'}H22c-9 0-9-14 0-14z"/><circle class="b" cx="42" cy="50" r="11"/><path class="l" d="M42 39v22M31 50h22M30 28v14M66 28v14"/>${k === 'cannon-flamethrower' ? '<path class="fi" d="M92 35c6-10 14-6 20-14-2 10 4 12 2 20-6 8-16 4-22-6z"/>' : k === 'cannon-force-ballista' ? '<path class="fo" d="M96 35h20M108 29l8 6-8 6"/>' : '<path class="pr" d="M98 20c10 6 10 24 0 30M106 14c14 9 14 33 0 42"/>'}`);
+export const gunPic = (k) => svg('ow-gun', '0 0 120 70', `<path class="b" d="M22 28h56l${k === 'cannon-flamethrower' ? '10-6v26l-10-6' : '14 3v8l-14 3'}H22c-9 0-9-14 0-14z"/><circle class="b" cx="42" cy="50" r="11"/><path class="l" d="M42 39v22M31 50h22M30 28v14M66 28v14"/>${k === 'cannon-flamethrower' ? '<path class="fi" d="M92 35c6-10 14-6 20-14-2 10 4 12 2 20-6 8-16 4-22-6z"/>' : k === 'cannon-force-ballista' ? '<path class="fo" d="M96 35h20M108 29l8 6-8 6"/>' : '<path class="pr" d="M98 20c10 6 10 24 0 30M106 14c14 9 14 33 0 42"/>'}`);
 const guns = (ctx) => ((ctx.sheet.sum || []).filter(isCannon));
 export const gunMine = (ctx, s) => isCannon(s) && !!actOf(ctx, cannonKind(s));
 export const gunShot = (ctx, s) => { var _a, _b, _c; return (((_c = (_b = (_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.turn) === null || _b === void 0 ? void 0 : _b.used) === null || _c === void 0 ? void 0 : _c.guns) || []).includes(s.uid); };

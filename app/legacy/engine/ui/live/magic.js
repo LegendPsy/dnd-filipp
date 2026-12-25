@@ -90,7 +90,7 @@ export const chaos = {
             } };
     },
 };
-function mote(g, x, y, r, a) {
+export function mote(g, x, y, r, a) {
     g.save();
     g.translate(x, y);
     g.rotate(a);
