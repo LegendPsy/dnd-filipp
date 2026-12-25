@@ -71,7 +71,7 @@ export const monk = {
       // безоружный удар бонусным действием.
       id: 'martial-arts', n: 'Боевые искусства', en: 'Martial Arts',
       mods: [{ k: 'martial.die', v: 'col.martial', if: UNARMORED }, { k: 'x.martial', v: 'col.martial' }],
-      acts: [{ id: 'martial-arts-strike', n: 'Удар Боевых искусств', cost: 'bonus', if: `turn:own & ${UNARMORED}`, grant: { n: 1, only: 'unarmed' }, note: 'безоружный удар, если в этот ход было действие Атака безоружным ударом или оружием монаха' }],
+      acts: [{ id: 'martial-arts-strike', n: 'Удар Боевых искусств', cost: 'bonus', afterAct: 'attack', if: `turn:own & ${UNARMORED}`, grant: { n: 1, only: 'unarmed' }, note: 'безоружный удар, если в этот ход было действие Атака безоружным ударом или оружием монаха' }],
     },
     {
       // Один инструмент ремесленника или музыкальный инструмент (вторым классом — ничего).
@@ -87,7 +87,7 @@ export const monk = {
       mods: [{ k: 'x.ki_dc', v: 0 }],
       acts: [
         // сразу после действия Атака в свой ход: 1 ци — два безоружных удара бонусным действием
-        { id: 'flurry-of-blows', n: 'Шквал ударов', cost: 'bonus', if: 'turn:own', pay: ki(1), rep: 2, grant: { n: 2, only: 'unarmed' }, note: 'сразу после действия Атака: два безоружных удара' },
+        { id: 'flurry-of-blows', n: 'Шквал ударов', cost: 'bonus', afterAct: 'attack', if: 'turn:own', pay: ki(1), rep: 2, grant: { n: 2, only: 'unarmed' }, note: 'сразу после действия Атака: два безоружных удара' },
         // 1 ци — Уклонение бонусным действием в свой ход
         { id: 'patient-defense', n: 'Терпеливая оборона', cost: 'bonus', if: 'turn:own', pay: ki(1), eff: { id: 'patient-defense', dur: '1 round', end: ['turn-start', 'incapacitated'], mods: [{ k: 'dis.attacked' }, { k: 'adv.save-dex' }] }, note: 'действие Уклонение: атаки по вам с помехой, если видите атакующего' },
         // 1 ци — Отход или Рывок бонусным действием, прыжок вдвое дальше в этот ход
