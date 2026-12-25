@@ -665,6 +665,7 @@ export function modeSet(c, cmd) {
         c.no('rest', m.set === 'short' ? 'Сменить можно после короткого или долгого отдыха' : 'Сменить можно после долгого отдыха', { go: m.set === 'short' ? 'rest.short' : 'rest.long' });
     c.st.modes = { ...(c.st.modes || {}), [cmd.mode]: cmd.opt };
     c.emit('mode', { mode: cmd.mode, opt: cmd.opt });
+    endOn(c, `mode:${cmd.mode}`);
     c.dirty();
 }
 export function grownRoll(hero, lvl, cls, d) {

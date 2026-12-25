@@ -65,6 +65,17 @@ export function rowCtx(row) {
         atk.add('improvised');
     return { full: true, atk, weapon: new Set(row.props || []), ab: row.ab, prof: !!row.prof, type: [row.t].flat(), spell: false, magic: !!row.magic, bonus: !!row.bonus, ...(row.item ? { item: row.item } : {}), with: row.with, ...(row.base !== undefined ? { base: row.base } : {}), ...(row.uid !== undefined ? { uid: row.uid } : {}) };
 }
+export const kindFits = (kinds, e) => kinds.includes(e.kind) || (typeof e.of === 'string' && kinds.includes(e.of));
+export const dieGiven = (a, e, log) => { var _a, _b; return !!a.check && a.hook === 'add-to-roll' && (!!((_a = e.one) === null || _a === void 0 ? void 0 : _a.includes(a.id)) || ((_b = log[log.indexOf(e) - 1]) === null || _b === void 0 ? void 0 : _b.of) === a.id); };
+export function asHitOf(a, attacks) {
+    const ids = String(a.if || '').split(' & ').filter((t) => t.startsWith('with:')).flatMap((t) => t.slice(5).split('|'));
+    const fit = attacks.filter((x) => x.kind === 'weapon' && !x.away && (ids.includes(x.with) || ids.includes(x.base)));
+    const row = fit.find((x) => ['main', 'both', 'off'].includes(x.eq)) || fit[0];
+    if (!row)
+        return null;
+    const t = [row.t].flat()[0];
+    return { row, dmg: [{ d: row.dmg, t }, ...(row.extra || []).filter((x) => !String(x.d).startsWith('-')).map((x) => ({ d: x.d, t: x.t || t }))] };
+}
 const FIELD = ({
     atk: 'atk', weapon: 'weapon', ab: 'ab', spell: 'spell', cls: 'cls', lvl: 'lvl', cantrip: 'lvl', school: 'school',
     type: 'type', prof: 'prof', has: 'has', time: 'time', pay: 'alt', with: 'with', magic: 'magic', bonus: 'bonus', skill: 'skill',

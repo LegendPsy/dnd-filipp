@@ -86,12 +86,19 @@ function crWord(cr) {
     return cr === 0.125 ? '1/8' : cr === 0.25 ? '1/4' : cr === 0.5 ? '1/2' : String(cr);
 }
 export function summonPlan(c, sum, opts, owner, more, via) {
-    var _a, _b, _c;
+    var _a, _b, _c, _d;
     const rules = c.rules;
     if (sum.roll)
         return { creature: '', n: 0, roll: true };
     if (sum.die)
         return { creature: '', n: 1, die: true };
+    if (sum.max !== undefined && via) {
+        const here = (c.st.sum || []).filter((s) => s.via === via), max = c.num(sum.max, owner, more);
+        if (here.length >= max) {
+            const n = (_a = c.rules.creatures.get(here[0].id)) === null || _a === void 0 ? void 0 : _a.n;
+            c.no('full', max > 1 ? `«${n}»: стоит уже ${here.length}, больше нельзя. Уберите одну из них действием` : `«${n}» уже стоит. Чтобы поставить другую, сначала уберите её действием`, { go: 'summon' });
+        }
+    }
     if (sum.renew !== undefined && via) {
         const mine = ruled(c, via);
         if (mine.length && opts.renew === undefined) {
@@ -145,13 +152,13 @@ export function summonPlan(c, sum, opts, owner, more, via) {
         n *= c.num(sum.mul, owner, more);
     const pick = {};
     for (const ch of x.choose || []) {
-        const v = (_a = opts.pick) === null || _a === void 0 ? void 0 : _a[ch.id];
-        const vals = ((_b = ch.from) === null || _b === void 0 ? void 0 : _b.opts) ? ch.from.opts.map((o) => o.id) : null;
+        const v = (_b = opts.pick) === null || _b === void 0 ? void 0 : _b[ch.id];
+        const vals = ((_c = ch.from) === null || _c === void 0 ? void 0 : _c.opts) ? ch.from.opts.map((o) => o.id) : null;
         if (vals && !vals.includes(v))
             c.no('need', ch.n || 'Что выбрать?', { need: { field: `pick.${ch.id}`, n: ch.n || ch.id, from: vals } });
         if (!vals && (v === undefined || v === null)) {
             const sub = makeSubst(rules, new Map(Object.entries(pick).map(([k, w]) => [k, [w]]))).sub;
-            const fromList = ((_c = ch.from) === null || _c === void 0 ? void 0 : _c.dmg) !== undefined ? sub(ch.from.dmg) : undefined;
+            const fromList = ((_d = ch.from) === null || _d === void 0 ? void 0 : _d.dmg) !== undefined ? sub(ch.from.dmg) : undefined;
             c.no('need', ch.n || 'Что выбрать?', { need: { field: `pick.${ch.id}`, n: ch.n || ch.id, from: Array.isArray(fromList) ? fromList : [] } });
         }
         pick[ch.id] = v;

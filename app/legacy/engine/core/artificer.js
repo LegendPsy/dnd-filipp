@@ -138,12 +138,14 @@ function storeLevel(hero, rules) {
     let n = 0;
     return (hero.build.lv || []).findIndex((l) => l.cls === (cls === null || cls === void 0 ? void 0 : cls.id) && ++n === at);
 }
+const WANDS = ['arcane-wand', 'arcane-staff', 'arcane-rod'];
 export function storeItems(hero, rules, sheet) {
     const held = new Set([...seated(hero, rules).keys()].map((k) => k.split('/')[0]));
     const wand = (sheet.feats || []).some((f) => f.id === 'arcane-firearm');
+    const suit = suitOn(hero, rules) ? wornArmor(hero) : undefined;
     return bagOf(hero).filter((x) => {
         const rec = recOf(rules, x);
-        return !!rec && (!!rec.weapon || rec.cat === 'weapon' || (rec.cat === 'tool' && rec.kind === 'artisan') || rec.id === 'thieves-tools' || (wand && rec.focus === 'arcane') || held.has(x.uid) || !!x.via);
+        return !!rec && (!!rec.weapon || rec.cat === 'weapon' || (rec.cat === 'tool' && rec.kind === 'artisan') || rec.id === 'thieves-tools' || (wand && WANDS.includes(rec.id)) || (x.eq && x === suit) || held.has(x.uid) || !!x.via);
     });
 }
 export function storeSet(c, cmd) {
