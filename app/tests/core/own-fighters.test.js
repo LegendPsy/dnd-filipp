@@ -7,6 +7,7 @@ import { makeRules } from '../../engine/format/check.js';
 import { checkHero } from '../../engine/format/hero.js';
 import { apply } from '../../engine/core/apply.js';
 import { derive } from '../../engine/core/derive.js';
+import { offers } from '../../engine/core/offers.js';
 import { fightPlaces } from '../../engine/core/places.js';
 import { runeMap, runeThings } from '../../engine/core/runes.js';
 import { shadeOf } from '../../engine/core/shades.js';
@@ -108,6 +109,14 @@ test('всплеск с 14 уровня: выпало два исхода, де�
   const got = run(two, [{ t: 'row.pick', act: 'barbarian-wild-surge', row: 'barb-surge-6' }]).hero;
   assert.deepEqual(got.state.act.find((/** @type {any} */ a) => a.id === 'barbarian-wild-surge').opts.rows, ['barb-surge-6']);
   assert.ok(got.state.act.some((/** @type {any} */ a) => a.id === 'barb-surge-6'));
+});
+
+test('Ищущая стрела летит вместо броска атаки: к лежащему к20 её не предлагают', () => {
+  const start = run(archerHero(7), FIGHT).hero, has = (/** @type {any} */ h, /** @type {any} */ ev) => offers(h, ev, rules).list.some((/** @type {any} */ o) => o.id === 'shot-seeking-arrow');
+  assert.ok(has(start, { t: 'attack', with: 'q1' }), 'до броска к месту');
+  const shot = run(start, [{ t: 'attack', with: 'q1' }], [12]).hero;
+  assert.ok(!has(shot, { t: 'attack', with: 'q1', roll: shot.log.at(-1).id }));
+  assert.ok(D(shot).acts.some((/** @type {any} */ a) => a.id === 'shot-seeking-arrow'), 'в окне выстрелов она есть');
 });
 
 test('Странствующая стрела: до промаха отказ словами; после него новая атака не тратит вторую атаку хода', () => {

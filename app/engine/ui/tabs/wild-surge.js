@@ -4,6 +4,7 @@
 import { stripBar } from '../kit.js';
 import { anchorNext } from '../cards.js';
 import { signPart } from '../surge-result.js';
+import { throwOrUse } from '../throw-card.js';
 import { el, useBtn, p, note, foot, win, go, row, rows, actOf, onAct, hasFeat, low, relabel } from './own-kit.js';
 
 const SURGE = 'barbarian-wild-surge', BACK = 'unstable-backlash';
@@ -30,10 +31,14 @@ export const surgeWaits = (ctx) => { const a = actOf(ctx, SURGE); return !!a && 
 export function surgeNext(ctx) {
   queueMicrotask(() => {
     ctx.drawer.hide();
-    const bar = document.querySelector('.sheet-pane .ps-bar.is-wild');
-    if (bar) anchorNext(bar);
-    surgeSheet(ctx);
+    fromBar(ctx);
   });
+}
+/** Окно открывается от своей полосы: лист перерисован, прежнего места у карточки уже нет. @param {any} ctx */
+function fromBar(ctx) {
+  const bar = document.querySelector('.sheet-pane .ps-bar.is-wild');
+  if (bar) anchorNext(bar);
+  surgeSheet(ctx);
 }
 
 /** Полоса на «Бое»: пока всплеск ждёт или длится. @param {any} ctx @returns {HTMLElement[]} */
@@ -48,14 +53,15 @@ export function surgeBar(ctx) {
 export function surgeSheet(ctx) {
   const l = drawn(ctx);
   win(ctx, 'Всплеск дикости', l.length ? '' : surgeWaits(ctx) ? 'вы впали в ярость' : 'вместе с яростью', (box, top, out) => {
-    const next = () => { ctx.drawer.back(); surgeSheet(ctx); };
+    const next = () => { ctx.drawer.back(); fromBar(ctx); };
     if (!l.length) {
       if (!surgeWaits(ctx)) {
         box.append(p(onAct(ctx, 'rage') ? 'Всплеск этой ярости уже был. Новый случится, когда впадёте в ярость снова.' : 'Впадёте в ярость, и вместе с ней вырвется дикая магия. Что именно, решит кубик к8.'));
         return;
       }
-      box.append(p('Вместе с яростью вырывается дикая магия. Что именно, решит кубик к8.'), note('Один из восьми исходов: щупальца, перенос, взрывной дух, сильное оружие, ответный удар, огни, лозы или луч.'));
-      top.append(useBtn(() => go(ctx, out, { t: 'use', act: SURGE }, { stay: next }), { label: hasFeat(ctx, 'controlled-surge') ? 'Бросить дважды и выбрать' : 'Бросить к8' }));
+      const twice = hasFeat(ctx, 'controlled-surge'), cmd = { t: 'use', act: SURGE };
+      box.append(p('Вместе с яростью вырывается дикая магия. Что именно, решит кубик к8.' + (twice ? ' Бросаете дважды и берёте один исход.' : '')), note('Один из восьми исходов: щупальца, перенос, взрывной дух, сильное оружие, ответный удар, огни, лозы или луч.'));
+      top.append(...throwOrUse(ctx, () => cmd, () => go(ctx, out, cmd, { stay: next }), { label: 'Бросить к8' }));
       return;
     }
     if (l.length > 1) {

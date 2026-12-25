@@ -101,6 +101,9 @@ export const maneuverHero = (n = 7) => hero('f-man', 'Воин', [15, 14, 13, 10
 export const archerHero = (n = 7) => hero('f-shot', 'Лучница', [10, 15, 13, 14, 12, 8],
   taken(lv('fighter', n, 'arcane-archer', 2), 'arcane-shots', [[3, ['grasping-arrow', 'seeking-arrow']], [7, ['bursting-arrow']], [10, ['banishing-arrow']], [15, ['shadow-arrow']], [18, ['beguiling-arrow']]]),
   { hp: { cur: 50, temp: 0 } }, [{ uid: 'q1', id: 'longbow', eq: 'both', rdy: true }, { uid: 'q2', id: 'arrows', n: 40 }, { uid: 'q3', id: 'shortsword', rdy: true }]);
+/** Сумрачный охотник с луком: «Охотничья ярость» с 11 уровня. @returns {any} */
+export const stalkerHero = (n = 11) => hero('f-stalk', 'Следопыт', [10, 15, 13, 8, 14, 12], lv('ranger', n, 'gloom-stalker', 2), { hp: { cur: 60, temp: 0 } },
+  [{ uid: 'g1', id: 'longbow', eq: 'both', rdy: true }, { uid: 'g2', id: 'arrows', n: 40 }]);
 /** Рыцарь рун: три руны на 7 уровне, пять на 20. @returns {any} */
 export const runeHero = (n = 7) => hero('f-rune', 'Воин', [15, 12, 14, 10, 13, 8],
   taken(lv('fighter', n, 'rune-knight', 2), 'runes', [[3, ['fire-rune', 'stone-rune']], [7, ['hill-rune']], [10, ['cloud-rune']], [15, ['storm-rune']]]),

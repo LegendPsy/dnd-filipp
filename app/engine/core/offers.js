@@ -281,6 +281,14 @@ export function offers(hero, ev, rulesIn) {
     if (by && !list.some((x) => x.id === by && x.can)) list.splice(i, 1);
   }
 
+  // к20 атаки уже лежит: то, что делают вместо броска (Ищущая, Пронзающая стрела: цель сама спасается), к нему не относится
+  if (ev.t === 'attack' && evRoll?.kind === 'attack') {
+    for (let i = list.length - 1; i >= 0; i--) {
+      const raw = list[i].kind === 'act' ? rules.acts.get(list[i].id)?.a : undefined;
+      if (raw?.save && !raw.ride && !raw.hook && [].concat(raw.when).join() === 'attack') list.splice(i, 1);
+    }
+  }
+
   // на к20 атаки выпала единица: это промах при любых прибавках. К месту только то, что меняет сам к20 (Везунчик), а после
   // промаха ещё переброс и «промах стал попаданием»; кости к итогу пропали бы зря
   if (evRoll?.kind === 'attack' && evRoll.fumble && (ev.t === 'attack' || ev.t === 'miss')) {

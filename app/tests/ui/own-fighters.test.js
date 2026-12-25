@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
 import { launch, watchErrors, waitReady } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
-import { archerHero, maneuverHero, moonDruid, runeHero, shadeHero, starDruid, wildHero } from '../helpers/feature-heroes.js';
+import { archerHero, maneuverHero, moonDruid, runeHero, shadeHero, stalkerHero, starDruid, wildHero } from '../helpers/feature-heroes.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
@@ -127,6 +127,37 @@ test('Приёмы и выстрелы: полоса с запасом, в ок�
   await a.done();
 });
 
+test('Промахнулись: «Странствующая стрела» и «Охотничья ярость» начинают новую атаку в том же окне, вторая атака хода цела', async () => {
+  for (const [hero, atk, name] of /** @type {[any, string, string][]} */ ([[archerHero(7), 'Длинный лук', 'Странствующая стрела'], [stalkerHero(11), 'Длинный лук', 'Охотничья ярость']])) {
+    hero.state.turn = { round: 1, me: true, used: {} };
+    const s = await open(hero);
+    const step = (/** @type {string} */ n) => s.page.locator('.r2-foot .r2-step', { hasText: n });
+    const hits = async () => (await s.hero()).log.filter((/** @type {any} */ x) => x.kind === 'attack');
+    // 20 или 1 на кубике: «Попал / Мимо» не спрашивают, тогда ход заново
+    for (let k = 0; k < 8 && !await step('Мимо').count(); k++) {
+      if (k) { await s.page.reload(); await waitReady(s.page); }
+      await s.tap(`.sheet-pane .ft-fields .ft-card[data-atk]:has-text("${atk}")`);
+      await s.tap('.drawer .r3-go');
+      await s.page.locator('.r2-res.is-shown').waitFor();
+      await s.page.waitForTimeout(500);
+    }
+    await step('Мимо').click();
+    const item = s.page.locator('.r2-zone .tb-more-i', { hasText: name });
+    await item.waitFor();
+    const [first] = (await hits()).slice(-1), was = (await s.hero()).state.turn.used;
+    await item.click();
+    await s.page.locator('.r2-zone .tb-apply').click();
+    await s.page.waitForFunction((id) => { const l = /** @type {any} */ (window).APP_SHEET.journal.hero.log.filter((/** @type {any} */ x) => x.kind === 'attack'); return l.at(-1).id !== id; }, first.id);
+    assert.equal(await s.page.locator('.r2-layer.is-open').count(), 1, `${name}: окно броска осталось`);
+    await s.page.waitForFunction(() => !/** @type {any} */ (window).APP_TRAY?.busy && !!document.querySelector('.r2-foot .r2-step, .r2-foot .r3-go'));
+    // оплачено умением: атак действия осталось столько же
+    const used = (await s.hero()).state.turn.used;
+    assert.deepEqual([used.attacks, used.atk, used.action], [was.attacks, was.atk, was.action], name);
+    assert.ok(was.atk > 0, 'вторая атака ещё впереди');
+    await s.done();
+  }
+});
+
 test('Руны: пробуждает кнопка; занятая вещь меняет руны местами, и до нажатия видно, что станет', async () => {
   const s = await open(runeHero(7));
   assert.equal(await s.page.locator(`${BAR} .ow-rune.is-full`).count(), 3);
@@ -162,7 +193,7 @@ test('Всплеск дикости: следом за Яростью откры
   await s.tap(`.sheet-pane ${act('rage')}`);
   await s.tap(GO);
   await s.page.locator(`${TITLE}:has-text("Всплеск дикости")`).waitFor();
-  assert.equal(await s.text(GO), 'Бросить дважды и выбрать');
+  assert.match(await s.text(GO), /^Бросить 2к8/, 'та же кнопка, что у всех бросков');
   await s.fits();
   await s.done();
 
