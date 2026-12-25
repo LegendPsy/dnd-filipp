@@ -8,6 +8,7 @@ import { acSheet } from './ac.js';
 import { gearIcon } from '../magic.js';
 import { whoEditSheet } from '../who-edit.js';
 import { rollWay, setRollWay } from '../roll-way.js';
+import { diceWay, setDiceWay } from '../dice-way.js';
 import { sideWay, setSideWay } from '../side-way.js';
 import { beingGlyph } from '../being-signs.js';
 import { levelPlus } from '../level-sign.js';
@@ -169,7 +170,7 @@ export function settingsSheet(ctx) {
         body: (box) => {
             const who = ctx.hero.who || {};
             const hero = pickRow(who.name || 'Герой', 'имя и портрет', () => whoEditSheet(ctx), { go: true, pic: facePic(who.portrait, who.name || ''), cls: 'set-who' });
-            box.append(hero, rollBlock(), sideBlock());
+            box.append(hero, rollBlock(), diceBlock(), sideBlock());
             if (ctx.setCoins && !wide())
                 box.append(tabsBlock(ctx));
             const save = ctx.save;
@@ -192,6 +193,10 @@ const rollBlock = () => setBlock('set-roll', 'Бросок кубика', ([
     ['auto', 'Сразу результат', 'Нажали «Бросить»: кубик вылетает и падает сам.'],
     ['self', 'Бросаю сам', 'Нажали «Бросить»: кубик ложится в руку, смахните его сами.'],
 ]), rollWay, setRollWay);
+const diceBlock = () => setBlock('set-dice', 'Кубики после броска', ([
+    ['fade', 'Растворяются', 'Закрыли окно броска: оно быстро тает вместе с кубиками.'],
+    ['run', 'Разбегаются', 'Закрыли окно броска: кубики раскатываются в разные стороны.'],
+]), diceWay, setDiceWay);
 const sideBlock = () => setBlock('set-side', byScreen('Порядок бросков в левой шторке', 'Порядок бросков'), ([
     ['kinds', 'По видам', 'Сначала характеристики, потом спасброски, потом навыки.'],
     ['blocks', 'Блоками', 'У каждой характеристики свой блок с её навыками.'],
