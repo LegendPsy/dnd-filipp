@@ -68,9 +68,13 @@ export function infuseSheet(ctx) {
     for (const o of l) {
       if (!deedOf(o)) { a.append(row(shortN(o), '', 'какая именно, выберите в «Отдыхе»', () => restSheet(ctx))); continue; }
       const x = list.find((/** @type {any} */ y) => y.inf === o.id);
-      a.append(row(shortN(o), '', x ? inWhere(ctx, x) : made(o) ? (o.id === HOMUNCULUS ? 'появится помощник' : 'появится новая вещь') : cap(deedOf(o).eff.on?.n || ''), () => infuseOne(ctx, o), x ? 'is-on' : ''));
+      a.append(row(shortN(o), '', x ? (whereOf(ctx, x) === shortN(o) ? 'вещь создана' : inWhere(ctx, x)) : made(o) ? (o.id === HOMUNCULUS ? 'появится помощник' : 'появится новая вещь') : cap(deedOf(o).eff.on?.n || ''), () => infuseOne(ctx, o), x ? 'is-on' : ''));
     }
-    const put = (/** @type {any} */ x) => b.append(seatRow(whereOf(ctx, x), shortN(optOf(ctx, x.inf)) + idleWord(ctx, x), true, () => infuseOne(ctx, optOf(ctx, x.inf))));
+    const put = (/** @type {any} */ x) => {
+      const w = whereOf(ctx, x), n = shortN(optOf(ctx, x.inf));
+      // копия зовётся так же, как сама вещь: второй раз имя не пишем
+      b.append(seatRow(w, (w === n ? 'копия, лежит в «Предметах»' : n) + idleWord(ctx, x), true, () => infuseOne(ctx, optOf(ctx, x.inf))));
+    };
     const others = list.filter((/** @type {any} */ x) => !x.suit);
     if (extra) {
       b.append(head('Мистический доспех'));

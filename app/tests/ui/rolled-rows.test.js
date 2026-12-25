@@ -39,12 +39,15 @@ test('Всплеск дикости: выпали две строки — окн
   await s.done();
 });
 
-test('Эликсиры: приготовленный встаёт своей плиткой раньше умений, что есть всегда', async () => {
+test('Эликсиры: сваренный встаёт склянкой в полосу «Эликсиры», окно сразу показывает полку', async () => {
   const s = await open(elixirHero());
-  await s.card('Пробный эликсир').tap();
-  await s.page.locator('.use-btn:visible').last().tap();
+  const bar = s.page.locator('.sheet-pane .ps-bar:visible');
+  assert.match(await bar.innerText(), /пора варить/);
+  await bar.tap();
+  await s.page.locator('.use-btn:visible', { hasText: 'Сварить на сегодня' }).last().tap();
   await s.page.waitForFunction(() => /** @type {any} */ (window).APP_SHEET.journal.hero.state.act?.length);
   assert.equal((await s.rows()).length, 1);
-  assert.equal(await s.card('Эликсир:').count(), 1);
+  assert.equal(await s.page.locator('.drawer.is-in .is-shelf .so-it:visible').count(), 1, 'на полке одна склянка');
+  assert.equal(await bar.locator('.ow-flask').count(), 1);
   await s.done();
 });

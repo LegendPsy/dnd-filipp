@@ -80,7 +80,7 @@ test('Копия обычной волшебной вещи: в мастерск
   await s.tap(line('Сапоги ложных следов'));
   assert.equal(await s.text(GO), 'Создать вещь');
   await s.tap(GO);
-  assert.match(await s.text(line('Сапоги ложных следов')), /в вещи/);
+  assert.match(await s.text('.drawer.is-in'), /Сапоги ложных следов вещь создана.*Сапоги ложных следов копия, лежит в «Предметах»/);
   assert.ok((await s.page.evaluate(() => /** @type {any} */ (window).APP_SHEET.journal.hero.bag.items)).some((/** @type {any} */ x) => x.id === 'boots-of-false-tracks'));
   await s.done();
 });
