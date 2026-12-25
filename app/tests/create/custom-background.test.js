@@ -57,7 +57,7 @@ test('два владения: два языка, инструмент и язы
 
 test('умение берут у любой предыстории, у каждого есть описание; чужой мир своих умений не показывает', () => {
   const d = draft({});
-  const all = q(d, `${BG}-feature`);
+  const all = /** @type {any} */ (q(d, `${BG}-feature`));
   for (const id of ['shelter-of-the-faithful', 'retainers', 'hotdq-cult-spy', 'oota-deep-delver', 'law-representative']) assert.ok(ids(d, all.id).includes(id), id);
   for (const o of all.options) assert.ok(aboutOf(R, d, all, o).s, `${o.id}: описание`);
   const eberron = ids(draft({}, 'eberron'), all.id);

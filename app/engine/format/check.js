@@ -67,7 +67,7 @@ function collectChoices(b) {
     for (const c of list || []) {
       if (!c || typeof c.id !== 'string') continue;
       // та же самая запись у двух хозяев (предок драконорождённого в двух книгах) — один выбор, а не повтор
-      if (out.has(c.id)) { if (out.get(c.id).c !== c) dup.push(c.id); }
+      if (out.has(c.id)) { if (out.get(c.id)?.c !== c) dup.push(c.id); }
       else out.set(c.id, { c, owner });
     }
   };

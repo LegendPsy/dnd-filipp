@@ -105,9 +105,9 @@ export function onClassList(s, list, tce, adds) {
 /**
  * Что предлагать на выбор: все записи раздела, кроме архивных (Base.archive — неофициальное, убранное из выбора).
  * Списки «выберите из всех» брать только так; уже выбранное ищут по id прямо в разделе, архив оно не теряет.
- * @template {{archive?: string}} T @param {Map<string, T>} map @returns {T[]}
+ * @template T @param {Map<string, T>} map @returns {T[]}
  */
-export const offered = (map) => [...map.values()].filter((x) => !x.archive);
+export const offered = (map) => [...map.values()].filter((x) => !(/** @type {any} */ (x)).archive);
 
 /**
  * Языки расы и разновидности; langsNot — язык, которого разновидность не знает (гругач не говорит на Общем).
