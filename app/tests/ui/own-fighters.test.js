@@ -30,7 +30,7 @@ async function open(hero, tab = 'fight') {
   await waitReady(page);
   const vis = (/** @type {string} */ s) => page.locator(s).filter({ visible: true }).last();
   const tap = async (/** @type {string} */ s) => { await vis(s).tap(); await page.waitForTimeout(350); };
-  const text = async (/** @type {string} */ s) => (await vis(s).innerText()).replace(/\s+/g, ' ').trim();
+  const text = async (/** @type {string} */ s) => (await vis(s).innerText()).replace(/\u00ad/g, '').replace(/\s+/g, ' ').trim();
   const hero1 = () => page.evaluate(() => /** @type {any} */ (window).APP_SHEET.journal.hero);
   const shown = (/** @type {string} */ s) => page.locator(s).filter({ visible: true }).count();
   /** Окно не шире экрана, а нажимаемое в нём не мельче 44 точек. */
