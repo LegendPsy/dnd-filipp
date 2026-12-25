@@ -8,7 +8,7 @@ import { tray, settle } from '../picks.js';
 import { tile } from '../tile.js';
 import { listWords } from '../words.js';
 import { openPinned } from './fight.js';
-import { el, useBtn, svg, note, foot, head, win, go, pickGrid, keep, meter, acts, actOf, hasFeat, lvlOf, low, word } from './own-kit.js';
+import { el, useBtn, svg, note, foot, head, win, go, pickGrid, keep, meter, acts, actOf, hasFeat, lvlOf, low, relabel } from './own-kit.js';
 
 const MODE = 'lunar-phase', FEAT = 'lunar-embodiment', BOONS = 'lunar-boons';
 /** «Лунная сила» (14 уровень) словами. @type {Record<string, string>} */
@@ -83,7 +83,7 @@ export function moonSheet(ctx, o = {}) {
         ...(on && ph === 'full' && actOf(ctx, 'lunar-empowerment-light') ? [acts(ctx, 'own.moon-light', ['lunar-empowerment-light'])] : []),
         ...(on && actOf(ctx, `lunar-phenomenon-${ph}`) ? [head('Лунный феномен'), acts(ctx, 'own.moon-deed', [`lunar-phenomenon-${ph}`])] : []));
       b.hidden = on || shut;
-      word(b, `${now ? 'Сменить на' : 'Выбрать'} ${low(x.n)}`);
+      relabel(b, `${now ? 'Сменить на' : 'Выбрать'} ${low(x.n)}`);
       pay.replaceChildren(...(!on && paid && !shut ? [meter(ctx, 'sorcery-points', -1, 'Единицы чародейства')] : []));
       foots.textContent = on ? 'Эта фаза сейчас. Нажмите другую, чтобы посмотреть, что даёт она.'
         : shut ? `На сегодня фаза выбрана. Сменить её можно после долгого отдыха, а с ${all.change} уровня и среди дня за единицу чародейства.`

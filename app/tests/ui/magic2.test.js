@@ -303,7 +303,7 @@ test('заголовок с запасом или ячейками нажима�
   const pool = page.locator('.m2-group[data-group="pool:sorcery-points"] button.m2-gh.is-quiet');
   assert.equal(await pool.locator('.m2-gh-go').count(), 0, 'без стрелки и лишних кнопок');
   await pool.click();
-  await page.locator('.drawer-layer.is-open .drawer', { hasText: 'новые ячейки заклинаний' }).first().waitFor();
+  await page.locator('.drawer-layer.is-open .drawer', { hasText: 'Получить ячейку' }).first().waitFor();
   await page.keyboard.press('Escape');
   await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
   await waitReady(page);

@@ -245,7 +245,9 @@ test('запасы: на вкладке их нет, все в окне «Зап
     assert.equal(ids.length, stockNames(hero).length + 1, `все запасы героя и кости хитов: ${ids}`);
     assert.equal(new Set(ids).size, ids.length, 'ни один не повторяется');
     assert.ok(!ids.includes('insp'), 'вдохновение не запас, а звезда в нижнем ряду');
-    const name = await cells.last().getAttribute('aria-label') || '';
+    // запас открывает лист со своим именем, а единицы чародейства — своё окно, где их и тратят
+    const own = ids.at(-1) === 'sorcery-points' ? 'Чародейство:' : '';
+    const name = own || await cells.last().getAttribute('aria-label') || '';
     await cells.last().tap();
     await page.waitForFunction((t) => [...document.querySelectorAll('.drawer-layer .drawer-title')].some((x) => t.startsWith(/** @type {HTMLElement} */ (x).innerText.trim() + ':')), name);
     await page.locator('.drawer-layer .drawer-up').last().tap();

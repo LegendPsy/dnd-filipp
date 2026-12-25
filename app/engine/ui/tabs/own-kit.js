@@ -49,7 +49,7 @@ export function svg(cls, box, html) {
 }
 
 /** Слова кнопки «Использовать». @param {HTMLButtonElement} b @param {string} t */
-export const word = (b, t) => { const w = b.querySelector('.use-btn-t'); if (w) w.textContent = t; };
+export const relabel = (b, t) => { const w = b.querySelector('.use-btn-t'); if (w) w.textContent = t; };
 
 /** Тихая кнопка: со своим классом стоит там, где её поставили, и в полосу дел не поднимается. @param {string} n @param {() => void} fn @param {string} [cls] */
 export function softBtn(n, fn, cls) {

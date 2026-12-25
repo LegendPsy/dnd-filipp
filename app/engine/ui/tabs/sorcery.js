@@ -7,7 +7,7 @@ import { modeSwitch } from '../modes.js';
 import { roman, plural } from '../words.js';
 import { POINTS_FOR_SLOT } from '../tile.js';
 import { fixPart, resFixes } from '../fix.js';
-import { el, useBtn, svg, note, foot, head, win, go, pickGrid, row, rows, pip, slotMark, optSheet, optText, word } from './own-kit.js';
+import { el, useBtn, svg, note, foot, head, win, go, pickGrid, row, rows, pip, slotMark, optSheet, optText, relabel } from './own-kit.js';
 
 const SP = 'sorcery-points';
 const units = (/** @type {number} */ n) => `${n} ${plural(n, 'единицу', 'единицы', 'единиц')}`;
@@ -70,7 +70,7 @@ export function sorcerySheet(ctx, o = {}) {
       });
       grid.replaceChildren(pickGrid(list, lvl, (v) => { lvl = v; draw(); }, { cls: 'is-slots', cols: 5, label: 'Какой круг' }));
       warn.replaceChildren(...(pt && lvl && n > fit ? [note(room ? `Запас полон: ${n - fit} ${plural(n - fit, 'единица пропадёт', 'единицы пропадут', 'единиц пропадёт')}.` : 'Запас уже полон: единицы пропадут.')] : []));
-      word(b, !lvl ? (pt ? 'Выберите ячейку' : 'Выберите круг') : pt ? `Обменять ячейку ${roman(lvl)} круга` : `Создать ячейку ${roman(lvl)} круга`);
+      relabel(b, !lvl ? (pt ? 'Выберите ячейку' : 'Выберите круг') : pt ? `Обменять ячейку ${roman(lvl)} круга` : `Создать ячейку ${roman(lvl)} круга`);
       b.disabled = pt && !!lvl && !fit;
     };
     const sw = modeSwitch([

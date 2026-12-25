@@ -127,7 +127,8 @@ test('одно дело — одна плитка: у героев всех кл
         // умения с одним именем: одно дело двумя ценами хода связывает поле as (actsOnce), разные дела различает ACT_WHEN
         /** @type {Map<string, any>} */ const byName = new Map();
         for (const a of actsOnce(hero, sheet, rules)) {
-          if (a.item || !a.n) continue;
+          // spot 'window': своей плитки нет нигде, умение живёт внутри окна
+          if (a.item || !a.n || rules.acts.get(a.id)?.a.spot === 'window') continue;
           const was = byName.get(a.n);
           if (was && was.id !== a.id && !(ACT_WHEN[a.id] && ACT_WHEN[was.id])) twice.add(`«${a.n}»: ${was.id} и ${a.id} (${sub.id})`);
           byName.set(a.n, a);

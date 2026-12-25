@@ -4,7 +4,7 @@
 import { modeSwitch } from '../modes.js';
 import { stripBar } from '../kit.js';
 import { omens } from '../own.js';
-import { el, useBtn, softBtn, svg, p, foot, win, go, pickGrid, keep, onAct, word } from './own-kit.js';
+import { el, useBtn, softBtn, svg, p, foot, win, go, pickGrid, keep, onAct, relabel } from './own-kit.js';
 
 /** Кубик с числом. @param {number | string} v @param {string} [cls] */
 const die20 = (v, cls = '') => svg('ow-d20' + (cls ? ' ' + cls : ''), '0 0 44 48', `<path class="b" d="M22 2 41 13v22L22 46 3 35V13z"/><path class="e" d="M22 2 9.5 31h25zM3 13l6.5 18L22 46l12.5-15L41 13M9.5 31 3 35m31.5-4L41 35"/><text x="22" y="28">${v}</text>`);
@@ -44,7 +44,7 @@ export function omenSheet(ctx) {
     });
     const draw = () => {
       const v = l[at];
-      word(b, at < 0 ? 'Выберите число' : who === 'me' ? `Поставить ${v} на мой бросок` : `Отдать ${v} чужому броску`);
+      relabel(b, at < 0 ? 'Выберите число' : who === 'me' ? `Поставить ${v} на мой бросок` : `Отдать ${v} чужому броску`);
       say.textContent = who === 'me' ? 'Встанет вместо к20 в вашем следующем броске: на попадание, проверке или спасброске. Урон число не меняет.'
         : at < 0 ? 'Чужой бросок делает мастер или друг: скажете им число вслух.' : `Скажите до броска: «Выпадает ${v}». Подходит бросок любого, кого вы видите, врага тоже.`;
     };
