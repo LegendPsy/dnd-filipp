@@ -329,46 +329,6 @@ export function resList(ctx) {
   return out;
 }
 
-/**
- * Режимы, которые выбирают после отдыха (Фаза луны, Знамение, Сопротивление урону Исчадия, Модель доспеха, Звериная душа,
- * Выбранное оружие монаха): от выбранного варианта зависят умения, без выбора они не работают. Первый выбор — в любой момент,
- * дальше — после отдыха (ядро помнит, какие режимы открылись) или ценой, что сказана в умении.
- * @param {any} ctx @param {HTMLElement} box @returns {HTMLElement|undefined} раздел, если режимы есть
- */
-export function modesBlock(ctx, box) {
-  const w = walkHero(ctx.hero, ctx.rules, new Report());
-  const list = w.owned.flatMap((o) => o.f.modes || []);
-  if (!list.length) return undefined;
-  const wrap = el('div', 'rest-kind rest-modes');
-  wrap.append(partHead('Выбор после отдыха'));
-  const out = el('p', 'drawer-foot');
-  const draw = () => {
-    wrap.querySelectorAll('.rest-mode').forEach((x) => x.remove());
-    const st = ctx.hero.state || {};
-    for (const m of list) {
-      const now = st.modes?.[m.id];
-      const open = now === undefined || (st.modesOpen || []).includes(m.id);
-      const part = el('div', 'rest-mode');
-      part.dataset.mode = m.id;
-      const when = m.set === 'short' ? 'после короткого или долгого отдыха' : 'после долгого отдыха';
-      part.append(el('b', '', m.n));
-      say(part, now === undefined ? 'Ещё не выбрано: выберите, иначе умения, которые от этого зависят, не работают.'
-        : open ? `Можно выбрать заново (меняется ${when}).` : `Меняется ${when}${m.change ? ` или умением «${m.change.n}»` : ''}.`);
-      part.append(modeSwitch(m.opts.map((/** @type {any} */ o) => ({ v: o.id, n: o.n })), now, (id) => {
-        const r = morePicks(ctx, m.id) ? ctx.stay(MORE_PICKS, () => ctx.play({ t: 'mode.set', mode: m.id, opt: id })) : ctx.play({ t: 'mode.set', mode: m.id, opt: id });
-        out.textContent = r.no ? r.no.n : `${m.n}: ${m.opts.find((/** @type {any} */ o) => o.id === id)?.n}.`;
-        if (!r.no) ctx.redraw();
-        draw();
-      }, { label: m.n, hide: true, key: 'rest' }));
-      wrap.insertBefore(part, out);
-    }
-  };
-  wrap.append(out);
-  draw();
-  box.append(wrap);
-  return wrap;
-}
-
 /** Что даёт каждая ступень истощения (PHB): эффекты складываются. */
 export const EXH_STEPS = ['помеха на проверки характеристик', 'скорость вдвое меньше', 'помеха на атаки и спасброски', 'максимум хитов вдвое меньше', 'скорость 0', 'смерть'];
 

@@ -51,10 +51,10 @@ export function stocksBtn(ctx) {
   return b;
 }
 
-/** «Отдых»: луна без слов. После отдыха ничего не спрашиваем, а знаком на ней говорим: выбор ещё открыт. @param {any} ctx */
+/** «Отдых»: луна без слов. После отдыха ничего не спрашиваем, а знаком на ней говорим: есть что выбрать или сменить. Что именно, сказано в окне у такого же знака; посмотрели — знак гаснет (repick.js). @param {any} ctx */
 export function restMoon(ctx) {
-  const st = ctx.hero.state || {}, picks = pickState(ctx), open = picks === 'none' ? 'есть несделанный выбор' : st.prepOpen ? 'можно сменить заклинания на день' : st.modesOpen?.length || picks === 'open' ? 'можно сменить выбор' : '';
-  const b = btn('rest-moon', () => restSheet(ctx));
+  const picks = pickState(ctx), open = picks === 'none' ? 'есть несделанный выбор' : picks === 'open' ? 'можно сменить выбор на день' : '';
+  const b = btn('rest-moon', () => { restSheet(ctx); if (picks === 'open') { b.querySelector('.i-b')?.remove(); b.setAttribute('aria-label', 'Отдых'); } });
   b.setAttribute('aria-label', 'Отдых' + (open ? `: ${open}` : ''));
   b.append(moonSign());
   if (open) b.append(infoEl({ must: true, in: true }));

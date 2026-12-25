@@ -42,7 +42,15 @@ html:root body .nw .nw-tile :is(.tk-sign, .ft-conc) { color: var(--nw-c); }
 .rs-k { color: var(--c-ink-soft); }
 .rest-hd-t { display: grid; gap: 1px; min-width: 0; font: 600 14.5px/1.2 var(--f-text); color: var(--c-ink); }
 .rest-hd-of { font: 400 12.5px/1.25 var(--f-text); color: var(--c-ink-soft); }
-.rest-prep, .rest-pick { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; margin: 4px 0 0; }
-.rest-prep + .rest-modes { margin-top: 14px; }
-.rest-pick + .ft-note + .rest-pick, .rest-pick { margin-top: 8px; }
-.rs > .rest-prep { margin-top: 10px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent); }
+.rest-modes > .part-h { margin: 0 0 4px; }
+.rest-modes + .nw-tiles { margin-top: 14px; padding-top: 14px; border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent); }
+.nw-panes + .rest-modes { margin-top: 14px; }
+html:root body :is(.rs .part-h, .rp-cap) > .i-b { flex: none; display: inline-flex; align-items: center; justify-content: center; vertical-align: -2px; width: 16px; height: 16px; font-size: 11px; margin-right: 6px; }
+.rp-say { font-size: 13px; color: var(--c-ink-soft); }
+/* строка выбора на день: подпись, под ней слева плитка выбранного, справа что сделать; колонки те же, что у плиток отдыха */
+.rest-pick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: 4px var(--nw-gap); margin-top: 10px; }
+.rest-pick > .nw-b { width: 100%; }
+.rp-cap { grid-column: 1 / -1; margin: 0; font: 400 13px/1.3 var(--f-text); color: var(--c-ink-soft); }
+.rp-cap > :is(b, .rp-own) { font: 600 14.5px/1.3 var(--f-text); color: var(--c-ink); margin-right: 4px; }
+.rp-when { font: 400 12.5px/1.3 var(--f-text); color: var(--c-ink-soft); padding-left: 4px; }
+.rp-tags { display: flex; flex-wrap: wrap; gap: 5px; }

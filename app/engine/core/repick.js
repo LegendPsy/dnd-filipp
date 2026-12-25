@@ -191,7 +191,7 @@ export function pickSet(c, cmd) {
     k++;
     if (!from.length) c.no('none', `«${e.n}»: сейчас выбирать не из чего`);
     const v = opts[field];
-    if (v === undefined || !from.includes(v)) c.no('need', n, { need: { field, n, from, words: words(f, from), ...(f.spells ? { spells: true } : {}) } });
+    if (v === undefined || !from.includes(v)) c.no('need', n, { need: { field, n, from, words: words(f, from), ...(f.spells ? { spells: true } : f.dmg ? { dmg: true } : {}) } });
     return /** @type {string} */ (v);
   };
   if (e.kind === 'one') {
