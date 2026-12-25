@@ -206,7 +206,7 @@
 {"k":"item:tantan","b":"scag","p":124,"ok":"17d1474b5e","m":"ЕЧУТР"}
 {"k":"item:thelarr","b":"scag","p":124,"ok":"2a72f27d89","m":"ЕЧУТР"}
 {"k":"item:tocken","b":"scag","p":124,"ok":"96ebe9861c","m":"ЕЧУТР"}
-{"k":"item:wargong","b":"scag","p":124,"ok":"8b67eb971e","m":"ЕЧУТР"}
+{"k":"item:wargong","b":"scag","p":124,"ok":"ee263c090b","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:yarting","b":"scag","p":124,"ok":"fdf780978e","m":"ЕЧУТР"}
 {"k":"item:zulkoon","b":"scag","p":124,"ok":"1abab91a83","m":"ЕЧУТР"}
 {"k":"item:entertainers-pack","b":"phb","p":151,"ok":"2e5f9851dd","m":"ЕЧУТР"}
@@ -548,7 +548,7 @@
 {"k":"item:trinket-89","b":"phb","p":160,"pair":0,"ok":"6c3b01eb88","m":"ЕЧУТР"}
 {"k":"item:trinket-90","b":"phb","p":160,"pair":0,"ok":"5931b0664c","m":"ЕЧУТР"}
 {"k":"item:trinket-91","b":"phb","p":160,"pair":0,"ok":"761ba543b5","m":"ЕЧУТР"}
-{"k":"item:trinket-92","b":"phb","p":160,"pair":0,"ok":"83b27c6edb","m":"ЕЧУТР"}
+{"k":"item:trinket-92","b":"phb","p":160,"pair":0,"ok":"fc6feb0cfe","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:trinket-93","b":"phb","p":160,"pair":0,"ok":"f3cbc64241","m":"ЕЧУТР"}
 {"k":"item:trinket-94","b":"phb","p":160,"pair":0,"ok":"b3c795a323","m":"ЕЧУТР"}
 {"k":"item:trinket-95","b":"phb","p":160,"pair":0,"ok":"e50ae3dbb5","m":"ЕЧУТР"}
@@ -783,7 +783,7 @@
 {"k":"item:sled","b":"phb","p":157,"ok":"4b2e9e18d1","m":"ЕЧУТР"}
 {"k":"item:wagon","b":"phb","p":157,"ok":"78b09264b9","m":"ЕЧУТР"}
 {"k":"item:dogsled","b":"idrotf","p":20,"ok":"bdf2285411","m":"ЕЧУТР"}
-{"k":"item:trinket","b":"phb","p":159,"alt":["ai","eet"],"s":["состояние petrified из книги нет"],"ok":"16ec0bb9ad","m":"ЕЧУТР"}
+{"k":"item:trinket","b":"phb","p":159,"alt":["ai","eet"],"s":["состояние petrified из книги нет"],"ok":"874ae58833","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:trinket-ai","b":"ai","p":222,"ok":"bea59e5e24","m":"ЕЧУТР"}
 {"k":"item:trinket-giant","b":"bgg","p":16,"ok":"e0e1ff0433","m":"ЕЧУТР"}
 {"k":"item:trinket-goose-egg","b":"bgg","p":150,"ok":"49c65fe01c","m":"ЕЧУТР"}
@@ -791,12 +791,12 @@
 {"k":"item:trinket-elements","b":"eet","p":1,"ok":"e706fbffa1","m":"ЕЧУТР"}
 {"k":"item:trinket-aerenal","b":"erlw","p":134,"ok":"e22d7554cd","m":"ЕЧУТР"}
 {"k":"item:trinket-argonnessen","b":"erlw","p":134,"ok":"5c9df9f7a4","m":"ЕЧУТР"}
-{"k":"item:trinket-frostfell","b":"erlw","p":136,"ok":"9cbf50b0fa","m":"ЕЧУТР"}
+{"k":"item:trinket-frostfell","b":"erlw","p":136,"ok":"666eb844d9","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:trinket-khyber","b":"erlw","p":135,"ok":"79cc10e69b","m":"ЕЧУТР"}
 {"k":"item:trinket-mournland","b":"erlw","p":222,"ok":"fecaa6f4fb","m":"ЕЧУТР"}
 {"k":"item:trinket-sarlona","b":"erlw","p":138,"ok":"08f957254a","m":"ЕЧУТР"}
 {"k":"item:trinket-xendrik","b":"erlw","p":140,"ok":"cb154eeeaa","m":"ЕЧУТР"}
-{"k":"item:trinket-icewind","b":"idrotf","p":263,"ok":"03dd5d7d55","m":"ЕЧУТР"}
+{"k":"item:trinket-icewind","b":"idrotf","p":263,"ok":"51eaa0c3bf","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:trinket-barrier-peaks","b":"llk","p":7,"s":["состояние petrified из книги нет","состояние deafened из книги нет"],"ok":"051745aabf","m":"ЕЧУТР"}
 {"k":"item:trinket-elven","b":"mtf","p":64,"ok":"e2199f8657","m":"ЕЧУТР"}
 {"k":"item:trinket-spaceship","b":"qftis","p":161,"s":["костей 1d4 из книги нет"],"ok":"9102f31aad","m":"ЕЧУТР"}

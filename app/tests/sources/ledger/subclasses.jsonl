@@ -68,7 +68,7 @@
 {"k":"sub:circle-of-dreams/hidden-paths","b":"xge","p":22,"ok":"1dd283d2e4","m":"ЕЧУТР"}
 {"k":"sub:circle-of-dreams/walker-in-dreams","b":"xge","p":22,"ok":"20b22c7a42","m":"ЕЧУТР"}
 {"k":"sub:circle-of-the-shepherd","b":"xge","p":23,"ok":"fef34e06d7","m":"ЕЧУТР"}
-{"k":"sub:circle-of-the-shepherd/speech-of-the-woods","b":"xge","p":23,"ok":"ce0bd53415","m":"ЕЧУТР"}
+{"k":"sub:circle-of-the-shepherd/speech-of-the-woods","b":"xge","p":23,"ok":"e27e23fb09","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"sub:circle-of-the-shepherd/spirit-totem","b":"xge","p":23,"ok":"383fc38cb0","m":"ЕЧУТР"}
 {"k":"sub:circle-of-the-shepherd/mighty-summoner","b":"xge","p":23,"ok":"5d7658b5d3","m":"ЕЧУТР"}
 {"k":"sub:circle-of-the-shepherd/guardian-spirit","b":"xge","p":23,"ok":"449892eef9","m":"ЕЧУТР"}
@@ -266,7 +266,7 @@
 {"k":"sub:nature-domain/dampen-elements","b":"phb","p":61,"ok":"389988ffa7","m":"ЕЧУТР"}
 {"k":"sub:nature-domain/nature-strike","b":"phb","p":61,"ok":"667f4159f0","m":"ЕЧУТР"}
 {"k":"sub:nature-domain/master-of-nature","b":"phb","p":61,"w":["состояние charmed только словами"],"ok":"697b255699","m":"ЕЧУТР"}
-{"k":"sub:tempest-domain","b":"phb","p":62,"ok":"33981dc4ec","m":"ЕЧУТР"}
+{"k":"sub:tempest-domain","b":"phb","p":62,"ok":"1dbfe61066","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"sub:tempest-domain/tempest-spells","b":"phb","p":62,"ok":"daef99018d","m":"ЕЧУТР"}
 {"k":"sub:tempest-domain/tempest-bonus-proficiencies","b":"phb","p":62,"ok":"c14640223a","m":"ЕЧУТР"}
 {"k":"sub:tempest-domain/wrath-of-the-storm","b":"phb","p":62,"ok":"0ca9b5e0fb","m":"ЕЧУТР"}
@@ -583,7 +583,7 @@
 {"k":"sub:totem-warrior/aspect-of-the-beast","b":"phb","p":50,"w":["состояние incapacitated только словами"],"ok":"9c0f0dfc7b","m":"ЕЧУТР"}
 {"k":"sub:totem-warrior/spirit-walker","b":"phb","p":50,"ok":"0abbbd0d90","m":"ЕЧУТР"}
 {"k":"sub:totem-warrior/totemic-attunement","b":"phb","p":50,"w":["состояние frightened только словами"],"ok":"aa35a0c07e","m":"ЕЧУТР"}
-{"k":"sub:battlerager","b":"scag","p":121,"ok":"af58740c9d","m":"ЕЧУТР"}
+{"k":"sub:battlerager","b":"scag","p":121,"ok":"c49a6061a4","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"sub:battlerager/battlerager-armor","b":"scag","p":121,"w":["нет кнопки с ценой action"],"ok":"3d6d26ed7c","m":"ЕЧУТР"}
 {"k":"sub:battlerager/reckless-abandon","b":"scag","p":121,"ok":"ba5f832469","m":"ЕЧУТР"}
 {"k":"sub:battlerager/battlerager-charge","b":"scag","p":121,"ok":"23f9e21e30","m":"ЕЧУТР"}
@@ -724,7 +724,7 @@
 {"k":"sub:alchemist/alchemist-tools","b":"tce","p":14,"ok":"30fa21dce2","m":"ЕЧУТР"}
 {"k":"sub:alchemist/alchemist-spells","b":"tce","p":14,"ok":"2353524107","m":"ЕЧУТР"}
 {"k":"sub:alchemist/experimental-elixir","b":"tce","p":14,"w":["состояние incapacitated только словами"],"ok":"beaf1ec043","m":"ЕЧУТР"}
-{"k":"sub:alchemist/alchemical-savant","b":"tce","p":14,"ok":"63eb2793fa","m":"ЕЧУТР"}
+{"k":"sub:alchemist/alchemical-savant","b":"tce","p":14,"ok":"824b006586","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"sub:alchemist/restorative-reagents","b":"tce","p":14,"w":["кости 2d6 только словами","временные хиты"],"ok":"41a10f6d94","m":"ЕЧУТР"}
 {"k":"sub:alchemist/chemical-mastery","b":"tce","p":14,"ok":"58a0ac877e","m":"ЕЧУТР"}
 {"k":"sub:armorer","b":"tce","p":15,"ok":"f7cce10a22","m":"ЕЧУТР"}

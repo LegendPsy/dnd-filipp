@@ -386,3 +386,41 @@ test('Защита от яда снимает один яд: отравлены 
   assert.equal(no.need?.field, 'what');
   assert.equal(run(h, [{ ...cast, opts: { ...cast.opts, what: no.need.from[0] } }]).state.cond.length, 1);
 });
+
+test('виды урона названы одинаково: «урон огнём», «урон излучением», «некротический урон»', () => {
+  const all = lines(['texts/ru', 'rules/2014']);
+  assert.deepEqual(found(all, /(?:[Оо]гненн|[Лл]учист|[Кк]ислотн|[Ээ]лектрическ|[Зз]вуков|[Яя]довит)(?:ый|ого|ому|ым) урон/), []);
+  assert.deepEqual(found(all, /урон[а-яё]* (?:молнией|током|некротикой|психикой|светом|силой)(?![а-яё])/), []);
+  assert.deepEqual(found(all, /(?<![а-яё])(?:[Нн]екротик|[Пп]сихик)(?:а|и|у|е|ой)(?![а-яё])/), [], '«некротика» и «психика» вместо вида урона');
+  assert.deepEqual(found(all, /сопротивлени[а-яё]* (?:урону )?(?:молнии|свету|току)(?![а-яё])/), []);
+});
+
+test('одно слово на одну вещь: «дварф», «круг» ячейки, языки и метки драконов как в приложении', () => {
+  const all = lines(['texts/ru', 'rules/2014']);
+  assert.deepEqual(found(all, /[Дд]ворф|[Дд]варфск|труднопроходн|колдовск[а-яё]+ характеристик/), []);
+  assert.deepEqual(found(all, /уров[а-яё]+ ячее?к|ячейк[а-яё]* подходящего уровня/), []);
+  assert.deepEqual(found(all, /(?:на|понимает|знает|и|,) (?:Бездонном|Бездонный(?! )|[Вв]еликанск(?:ий|ом)(?! [а-яё])|[Сс]ильванск[а-яё]+)|Глубинн(?:ой|ую|ая) Речь?/), []);
+  assert.deepEqual(found(all, /(?:Знак[а-яё]*|Метк[а-яё]+) (?:письма|Бури|бури|охраны|поиска)(?= )/).filter((x) => !/^texts\/ru\/races/.test(x)), []);
+  assert.deepEqual(found(all, /[Кк]ост[а-яё]+ Хитов/), []);
+});
+
+test('описания без оборванных слов: «Сл» стоит в скобках или после запятой, а не сразу за словом', () => {
+  const all = lines(['texts/ru']);
+  assert.deepEqual(found(all, /(?:Сл спасброска|спасброска) \{r\|Сл|(?:(?<= )со|[а-яё]{5}) \{r\|(?:спасбросок|проверка), Сл/), []);
+  assert.deepEqual(found(all, /не хочете|Мудр(?: |\.)|Тип (?:этого )?урона/), []);
+});
+
+test('корона и забрало стража видят и в магической тьме', () => {
+  const see = (/** @type {string} */ id) => rules.items.get(id).mods.find((/** @type {Any} */ m) => m.k === 'sense.devil')?.v;
+  assert.equal(see('belashyrras-beholder-crown'), 120);
+  for (const s of ['dormant', 'awakened', 'exalted']) assert.equal(see(`danoths-visor-${s}`), 60, s);
+});
+
+test('у вещи нет двух одинаковых изменений подряд', () => {
+  const twice = [];
+  for (const it of rules.items.values()) {
+    const all = (it.mods || []).map((/** @type {Any} */ m) => JSON.stringify(m));
+    for (const m of all.filter((/** @type {string} */ m, /** @type {number} */ i) => all.indexOf(m) !== i)) twice.push(`${it.id}: ${m}`);
+  }
+  assert.deepEqual(twice, []);
+});

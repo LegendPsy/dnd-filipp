@@ -32,7 +32,7 @@
 {"k":"race:gnome","b":"phb","p":35,"alt":["dmg"],"ok":"128fd7e670","m":"ЕЧУТР"}
 {"k":"race:gnome/forest","b":"phb","p":37,"ok":"39c0d8b795","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"race:gnome/rock","b":"phb","p":37,"w":["нет кнопки с ценой action"],"ok":"615a59a6d6","m":"ЕЧУТР"}
-{"k":"race:gnome/mark-of-scribing","b":"erlw","p":47,"ok":"b10fc0d3be","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"race:gnome/mark-of-scribing","b":"erlw","p":47,"ok":"cf62a1e270","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"race:gnome/lorgalan","b":"phb","pair":0,"ok":"ecbfa0b2b9","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"race:deep-gnome","b":"pota","p":115,"alt":["mtf"],"ok":"bcc87ee647","m":"ЕЧУТР"}
 {"k":"race:half-elf","b":"phb","p":38,"ok":"cff89a5107","m":"ЕЧУТР","n":"шаг 9, заново"}
@@ -86,7 +86,7 @@
 {"k":"race:satyr","b":"mot","p":24,"alt":["mpmm"],"w":["кости 1d4 только словами"],"ok":"3144b17bfb","m":"ЕЧУТР"}
 {"k":"race:verdan","b":"ai","p":72,"s":["размер: у нас small, в книге "],"ok":"a29aef167d","m":"ЕЧУТР"}
 {"k":"race:gith","b":"mtf","p":96,"ok":"ea8acee5ee","m":"ЕЧУТР"}
-{"k":"race:gith/githyanki","b":"mtf","p":96,"s":["кости 1d3 есть в описании, в книге нет"],"w":["состояние invisible только словами"],"ok":"251ebe2a63","m":"ЕЧУТР","n":"шаг 9: имена заклинаний в кавычках"}
+{"k":"race:gith/githyanki","b":"mtf","p":96,"s":["кости 1d3 есть в описании, в книге нет"],"w":["состояние invisible только словами"],"ok":"501450cae4","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"race:gith/githzerai","b":"mtf","p":96,"w":["состояние invisible только словами"],"ok":"dd78e546cb","m":"ЕЧУТР","n":"шаг 9: имена заклинаний в кавычках"}
 {"k":"race:grung","b":"toa","p":4,"w":["состояние exhaustion только словами"],"ok":"7919917716","m":"ЕЧУТР"}
 {"k":"race:locathah","b":"lr","p":24,"w":["состояние poisoned только словами"],"ok":"b0ed456f1f","m":"ЕЧУТР"}
@@ -99,7 +99,7 @@
 {"k":"race:shifter/longtooth","b":"erlw","p":34,"ok":"56fc9dca33","m":"ЕЧУТР"}
 {"k":"race:shifter/swiftstride","b":"erlw","p":34,"ok":"0d2f9a0546","m":"ЕЧУТР"}
 {"k":"race:shifter/wildhunt","b":"erlw","p":34,"s":["состояние incapacitated из книги нет"],"ok":"b0bd4ca715","m":"ЕЧУТР"}
-{"k":"race:fairy","b":"wbtw","p":12,"alt":["mpmm"],"ok":"51f5764958","m":"ЕЧУТР","n":"шаг 9: имена заклинаний в кавычках"}
+{"k":"race:fairy","b":"wbtw","p":12,"alt":["mpmm"],"ok":"f58a35e493","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"race:harengon","b":"wbtw","p":13,"alt":["mpmm"],"w":["спасбросок dex не в данных"],"ok":"4413b7aa00","m":"ЕЧУТР"}
 {"k":"race:dhampir","b":"vrgr","p":16,"ok":"7c7a7b84bb","m":"ЕЧУТР"}
 {"k":"race:hexblood","b":"vrgr","p":18,"ok":"2cae566180","m":"ЕЧУТР","n":"шаг 9, заново"}

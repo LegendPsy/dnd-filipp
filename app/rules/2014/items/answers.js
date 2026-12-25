@@ -77,7 +77,7 @@ add('khrusor-spear-of-heliod', 'Возмездие солнца', 'reaction', '�
 add('sapphire-buckler', 'Звон сапфира', 'reaction', 'существо в 5 футах ранило вас: оно получает урон звуком', { when: 'damage', range: 5, dmg: [{ d: '2d6', t: 'snd' }] });
 add('shield-of-the-uven-rune', 'Смертельный отпор', 'reaction', 'сразу после рукопашного попадания по вам: нападавший получает некротический урон', { when: 'hit-melee', dmg: [{ d: '3d6', t: 'necro' }] });
 patch('shield-of-the-uven-rune', 'shield-of-the-uven-rune-cast-bane', { noConc: true, spellDur: '1 min' });
-add('lash-of-immolation', 'Разжечь руну', 'reaction', 'попали этой плетью: огненного урона 2к6 вместо 1к6', { when: 'my-hit', if: 'with:lash-of-immolation', use: DAWN, dmg: [{ d: '1d6', t: 'fire' }] });
+add('lash-of-immolation', 'Разжечь руну', 'reaction', 'попали этой плетью: урона огнём 2к6 вместо 1к6', { when: 'my-hit', if: 'with:lash-of-immolation', use: DAWN, dmg: [{ d: '1d6', t: 'fire' }] });
 add('rakdos-riteknife', 'Уничтожение', 'reaction', 'попали и ранили этим кинжалом, а в нём пять душ: выпустите все пять. Если у цели меньше 75 хитов, при провале она умирает, и до продолжительного отдыха повторить нельзя', { when: 'my-hit', if: 'with:rakdos-riteknife', save: { ab: 'con', dc: 15 } });
 
 // ——— вас атакуют или по вам попали ———

@@ -164,8 +164,8 @@
 {"k":"option:artificer-infusion/resistant-armor","b":"tce","p":20,"ok":"4149a85ed2","m":"ЕЧУТР"}
 {"k":"option:artificer-infusion/returning-weapon","b":"tce","p":20,"ok":"6082063651","m":"ЕЧУТР"}
 {"k":"option:artificer-infusion/spell-refueling-ring","b":"tce","p":20,"ok":"d61b31bd83","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-common","b":"tce","p":20,"pair":0,"ok":"6e51c9f84b","m":"ЕЧУТР","n":"шаг 9, заново"}
-{"k":"option:artificer-infusion/replicate-common-2","b":"tce","p":20,"pair":0,"ok":"210334ad42","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"option:artificer-infusion/replicate-common","b":"tce","p":20,"pair":0,"ok":"a1eea80410","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"option:artificer-infusion/replicate-common-2","b":"tce","p":20,"pair":0,"ok":"d72a4397c1","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"option:artificer-infusion/replicate-alchemy-jug","b":"tce","p":20,"alt":["cm"],"s":["в книге есть предел применений, у нас его нет"],"w":["нет кнопки с ценой action"],"ok":"3289bc69ef","m":"ЕЧУТР"}
 {"k":"option:artificer-infusion/replicate-bag-of-holding","b":"tce","p":20,"ok":"62a1be9c32","m":"ЕЧУТР"}
 {"k":"option:artificer-infusion/replicate-cap-of-water-breathing","b":"tce","p":20,"w":["нет кнопки с ценой action"],"ok":"41466b0175","m":"ЕЧУТР"}

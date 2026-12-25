@@ -10,7 +10,7 @@ import { BARBARIAN, RAGING, CON_DC, STR_DC, RAGE_DMG } from './parts.js';
 export const battlerager = {
   id: 'battlerager', n: 'Путь бушующего в бою', en: 'Path of the Battlerager', book: 'scag', page: 121, cls: BARBARIAN,
   levels: { 3: ['battlerager-armor'], 6: ['reckless-abandon'], 10: ['battlerager-charge'], 14: ['spiked-retribution'] },
-  note: 'только дворфы; мастер может снять ограничение',
+  note: 'только дварфы; мастер может снять ограничение',
   feats: [
     {
       // В шипастом доспехе и в Ярости: бонусным действием рукопашная атака шипами (1к4 колющего, Сила) по цели в 5 футах;
