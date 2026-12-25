@@ -90,6 +90,7 @@ export const ANSWER = {
   surge: { how: 'dice', later: true },
   use: { how: 'number', later: true },
   mode: { how: 'number' },
+  pick: { how: 'number' },
   'item.add': { how: 'number' },
   'item.drop': { how: 'number' },
   'item.spend': { how: 'number' },

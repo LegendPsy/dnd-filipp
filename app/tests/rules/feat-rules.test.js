@@ -64,7 +64,7 @@ test('Артистичный, Борец, Исследователь подзе�
 });
 
 test('Эксперт в арбалетах: бонусная атака только ручным арбалетом', () => {
-  const h = run(hero('crossbow-expert', { items: [['hand-crossbow', 'main'], ['longbow']] }), [...FIGHT, { t: 'use', act: 'crossbow-expert-shot' }]).hero;
+  const h = run(hero('crossbow-expert', { items: [['hand-crossbow', 'main'], ['longbow']] }), [...FIGHT, { t: 'attack', with: 'hand-crossbow' }, { t: 'use', act: 'crossbow-expert-shot' }]).hero;
   const hit = (/** @type {string} */ w) => apply(h, { t: 'attack', with: w, mode: 'hit' }, rules, { src: () => 9 });
   assert.equal(hit('hand-crossbow').out.granted, 'crossbow-expert-shot');
   assert.notEqual(hit('longbow').out?.granted, 'crossbow-expert-shot');

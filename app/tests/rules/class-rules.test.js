@@ -263,7 +263,10 @@ test('Хранящий заклинания предмет (TCE, 11): без я�
 });
 
 test('Душа изобретения (TCE, 20): реакцией 1 хит вместо 0; второй раз в тот же круг нельзя', () => {
-  const h = hero([['artificer', 20]]);
+  const bare = hero([['artificer', 20]]);
+  assert.ok(no(run(bare, [...FIGHT, { t: 'hp.damage', n: bare.state.hp.cur }]).hero, { t: 'use', act: 'soul-of-artifice' }), 'без вливаний заканчивать нечего');
+  bare.build.lv[1].picks['artificer-infusions'] = ['enhanced-defense', 'homunculus-servant', 'replicate-bag-of-holding', 'replicate-alchemy-jug'];
+  const h = run(bare, [{ t: 'use', act: 'infuse-replicate-bag-of-holding' }]).hero;
   const down = run(h, [...FIGHT, { t: 'hp.damage', n: h.state.hp.cur }]).hero;
   assert.ok(offer(down, { t: 'zero' }, 'soul-of-artifice')?.can);
   const up = run(down, [{ t: 'use', act: 'soul-of-artifice' }]).hero;

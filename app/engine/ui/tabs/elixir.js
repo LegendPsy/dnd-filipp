@@ -62,7 +62,7 @@ export function elixSheet(ctx, o = {}) {
       box.append(
         pickGrid(ps.map(([x, n]) => ({ v: x, pic: pile(x, n, 'is-big'), n: EL[x].n, s: EL[x].s, say: `${EL[x].n}, ${n} шт.` })), id, (v) => { id = v; draw(); }, { cls: 'is-shelf', label: 'Какой эликсир' }),
         modeSwitch([{ v: 'me', n: 'Выпью' }, { v: 'give', n: 'Отдам' }, { v: 'pour', n: 'Волью' }], who, (v) => { who = v; draw(); }, { label: 'Кому', hide: true, key: 'ow-elix' }), say);
-      if (hasFeat(ctx, 'restorative-reagents')) box.append(note(`Каждый, кто выпил, получает ещё 2к6 ${signed(mod).replace(/^([+−])/, '$1 ')} временных хитов: плитка «Восстанавливающие реагенты».`));
+      if (hasFeat(ctx, 'restorative-reagents')) box.append(note(`Каждый, кто выпил, получает ещё 2к6 ${signed(mod).replace(/^([+−])/, '$1 ')} временных хитов: они бросятся сами.`));
       top.append(b);
       draw();
     } else box.append(p('Каждое утро вы наполняете пустые склянки. Что получится, решает кубик к6.'));

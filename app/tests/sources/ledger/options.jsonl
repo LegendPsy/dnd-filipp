@@ -39,26 +39,26 @@
 {"k":"option:fighting-style/blessed-warrior","b":"tce","p":53,"ok":"4d52f875b4","m":"ЕЧУТР"}
 {"k":"option:fighting-style/druidic-warrior","b":"tce","p":57,"ok":"d41cf741cd","m":"ЕЧУТР"}
 {"k":"option:maneuver/commanders-strike","b":"phb","p":74,"ok":"a77a8a31da","m":"ЕЧУТР"}
-{"k":"option:maneuver/disarming-attack","b":"phb","p":74,"ok":"0b993e7697","m":"ЕЧУТР"}
-{"k":"option:maneuver/distracting-strike","b":"phb","p":74,"ok":"7be68a2590","m":"ЕЧУТР"}
+{"k":"option:maneuver/disarming-attack","b":"phb","p":74,"ok":"d89c99f53b","m":"ЕЧУТР"}
+{"k":"option:maneuver/distracting-strike","b":"phb","p":74,"ok":"8550f6e444","m":"ЕЧУТР"}
 {"k":"option:maneuver/evasive-footwork","b":"phb","p":74,"ok":"be6cd10897","m":"ЕЧУТР"}
-{"k":"option:maneuver/feinting-attack","b":"phb","p":74,"ok":"a5016eb520","m":"ЕЧУТР"}
-{"k":"option:maneuver/goading-attack","b":"phb","p":74,"ok":"9ed2e5e00a","m":"ЕЧУТР"}
-{"k":"option:maneuver/lunging-attack","b":"phb","p":74,"ok":"8c6a126505","m":"ЕЧУТР"}
-{"k":"option:maneuver/maneuvering-attack","b":"phb","p":74,"ok":"34d70118ed","m":"ЕЧУТР"}
-{"k":"option:maneuver/menacing-attack","b":"phb","p":74,"ok":"7ca9bc1cfd","m":"ЕЧУТР"}
+{"k":"option:maneuver/feinting-attack","b":"phb","p":74,"ok":"842a3751c8","m":"ЕЧУТР"}
+{"k":"option:maneuver/goading-attack","b":"phb","p":74,"ok":"ee4313e0b3","m":"ЕЧУТР"}
+{"k":"option:maneuver/lunging-attack","b":"phb","p":74,"ok":"90dd478461","m":"ЕЧУТР"}
+{"k":"option:maneuver/maneuvering-attack","b":"phb","p":74,"ok":"a14915a9ae","m":"ЕЧУТР"}
+{"k":"option:maneuver/menacing-attack","b":"phb","p":74,"ok":"d762a529f1","m":"ЕЧУТР"}
 {"k":"option:maneuver/parry","b":"phb","p":74,"ok":"99d60a0fad","m":"ЕЧУТР"}
-{"k":"option:maneuver/precision-attack","b":"phb","p":74,"ok":"44bd3a00f7","m":"ЕЧУТР"}
-{"k":"option:maneuver/pushing-attack","b":"phb","p":74,"ok":"76791a42ae","m":"ЕЧУТР"}
+{"k":"option:maneuver/precision-attack","b":"phb","p":74,"ok":"7140bccece","m":"ЕЧУТР"}
+{"k":"option:maneuver/pushing-attack","b":"phb","p":74,"ok":"c754121649","m":"ЕЧУТР"}
 {"k":"option:maneuver/rally","b":"phb","p":74,"ok":"422fbee4f7","m":"ЕЧУТР"}
 {"k":"option:maneuver/riposte","b":"phb","p":74,"ok":"51c301de76","m":"ЕЧУТР"}
-{"k":"option:maneuver/sweeping-attack","b":"phb","p":74,"ok":"abd15cd274","m":"ЕЧУТР"}
-{"k":"option:maneuver/trip-attack","b":"phb","p":74,"ok":"d8ade0d326","m":"ЕЧУТР"}
+{"k":"option:maneuver/sweeping-attack","b":"phb","p":74,"ok":"7d81d2dac2","m":"ЕЧУТР"}
+{"k":"option:maneuver/trip-attack","b":"phb","p":74,"ok":"620d266be0","m":"ЕЧУТР"}
 {"k":"option:maneuver/ambush","b":"tce","p":42,"w":["состояние incapacitated только словами"],"ok":"69173ed42a","m":"ЕЧУТР"}
 {"k":"option:maneuver/bait-and-switch","b":"tce","p":42,"w":["состояние incapacitated только словами"],"ok":"603a874141","m":"ЕЧУТР"}
 {"k":"option:maneuver/brace","b":"tce","p":42,"ok":"8f44374b69","m":"ЕЧУТР"}
 {"k":"option:maneuver/commanding-presence","b":"tce","p":42,"ok":"8fc76fcee0","m":"ЕЧУТР"}
-{"k":"option:maneuver/grappling-strike","b":"tce","p":42,"ok":"e74d99377b","m":"ЕЧУТР"}
+{"k":"option:maneuver/grappling-strike","b":"tce","p":42,"ok":"24b9750ae0","m":"ЕЧУТР"}
 {"k":"option:maneuver/quick-toss","b":"tce","p":42,"ok":"dadda56b69","m":"ЕЧУТР"}
 {"k":"option:maneuver/tactical-assessment","b":"tce","p":42,"ok":"8cccb26276","m":"ЕЧУТР"}
 {"k":"option:arcane-shot/banishing-arrow","b":"xge","p":29,"ok":"dbbb880f05","m":"ЕЧУТР"}
@@ -85,9 +85,9 @@
 {"k":"option:invocation/beast-speech","b":"phb","p":110,"ok":"f29dde1880","m":"ЕЧУТР","n":"ведёт мастер: разговор, слухи и помощь людей"}
 {"k":"option:invocation/beguiling-influence","b":"phb","p":110,"ok":"acf8aa7fbf","m":"ЕЧУТР"}
 {"k":"option:invocation/bewitching-whispers","b":"phb","p":110,"ok":"e6762609e3","m":"ЕЧУТР"}
-{"k":"option:invocation/book-of-ancient-secrets","b":"phb","p":110,"ok":"e7b6b6b863","m":"ЕЧУТР"}
+{"k":"option:invocation/book-of-ancient-secrets","b":"phb","p":110,"ok":"1cc81f7b81","m":"ЕЧУТР"}
 {"k":"option:invocation/chains-of-carceri","b":"phb","p":110,"ok":"fc61624342","m":"ЕЧУТР"}
-{"k":"option:invocation/devils-sight","b":"phb","p":110,"ok":"3fa0520b4a","m":"ЕЧУТР"}
+{"k":"option:invocation/devils-sight","b":"phb","p":110,"ok":"532cec4b09","m":"ЕЧУТР"}
 {"k":"option:invocation/dreadful-word","b":"phb","p":110,"ok":"d3da35ec04","m":"ЕЧУТР"}
 {"k":"option:invocation/eldritch-sight","b":"phb","p":110,"ok":"a38550504e","m":"ЕЧУТР"}
 {"k":"option:invocation/eldritch-spear","b":"phb","p":110,"ok":"201de97cb6","m":"ЕЧУТР"}
@@ -100,13 +100,13 @@
 {"k":"option:invocation/minions-of-chaos","b":"phb","p":110,"ok":"acacf049b0","m":"ЕЧУТР"}
 {"k":"option:invocation/mire-the-mind","b":"phb","p":110,"ok":"22f215ffbd","m":"ЕЧУТР"}
 {"k":"option:invocation/misty-visions","b":"phb","p":110,"ok":"2b1d57fc5f","m":"ЕЧУТР"}
-{"k":"option:invocation/one-with-shadows","b":"phb","p":110,"ok":"dfdd63b966","m":"ЕЧУТР"}
+{"k":"option:invocation/one-with-shadows","b":"phb","p":110,"ok":"79569edc22","m":"ЕЧУТР"}
 {"k":"option:invocation/otherworldly-leap","b":"phb","p":110,"ok":"eef083cb3c","m":"ЕЧУТР"}
 {"k":"option:invocation/repelling-blast","b":"phb","p":110,"ok":"6e91e4d9b4","m":"ЕЧУТР","n":"ведёт мастер: перемещение"}
 {"k":"option:invocation/sculptor-of-flesh","b":"phb","p":110,"ok":"95835ea3db","m":"ЕЧУТР"}
 {"k":"option:invocation/sign-of-ill-omen","b":"phb","p":110,"ok":"48a8e9ede6","m":"ЕЧУТР"}
 {"k":"option:invocation/thief-of-five-fates","b":"phb","p":110,"ok":"c7f13c4626","m":"ЕЧУТР"}
-{"k":"option:invocation/thirsting-blade","b":"phb","p":110,"ok":"1ebd9b3d06","m":"ЕЧУТР"}
+{"k":"option:invocation/thirsting-blade","b":"phb","p":110,"ok":"bca0576234","m":"ЕЧУТР"}
 {"k":"option:invocation/visions-of-distant-realms","b":"phb","p":110,"ok":"cf08fe170a","m":"ЕЧУТР"}
 {"k":"option:invocation/voice-of-the-chain-master","b":"phb","p":110,"ok":"1dcd99dbda","m":"ЕЧУТР","n":"ведёт мастер: что видно и слышно на расстоянии"}
 {"k":"option:invocation/whispers-of-the-grave","b":"phb","p":110,"ok":"6445bc47c5","m":"ЕЧУТР"}
@@ -164,6 +164,8 @@
 {"k":"option:artificer-infusion/resistant-armor","b":"tce","p":20,"ok":"4149a85ed2","m":"ЕЧУТР"}
 {"k":"option:artificer-infusion/returning-weapon","b":"tce","p":20,"ok":"6082063651","m":"ЕЧУТР"}
 {"k":"option:artificer-infusion/spell-refueling-ring","b":"tce","p":20,"ok":"d61b31bd83","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-common","b":"tce","pair":0,"ok":"cb0ca0039d","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-common-2","b":"tce","pair":0,"ok":"cbaf1a7a43","m":"ЕЧУТР"}
 {"k":"option:artificer-infusion/replicate-alchemy-jug","b":"tce","p":20,"alt":["cm"],"s":["в книге есть предел применений, у нас его нет"],"w":["нет кнопки с ценой action"],"ok":"3289bc69ef","m":"ЕЧУТР"}
 {"k":"option:artificer-infusion/replicate-bag-of-holding","b":"tce","p":20,"ok":"62a1be9c32","m":"ЕЧУТР"}
 {"k":"option:artificer-infusion/replicate-cap-of-water-breathing","b":"tce","p":20,"w":["нет кнопки с ценой action"],"ok":"41466b0175","m":"ЕЧУТР"}

@@ -14,7 +14,7 @@
 import * as D from '../format/dict.js';
 import { evaluate, toDice, average, FormulaError } from '../format/formula.js';
 import { makeRules, Report } from '../format/check.js';
-import { walkHero, spellSlots, castOf, bookOf, alwaysPrepared, classAdds, raceLangs } from '../format/hero.js';
+import { walkHero, spellSlots, castOf, bookOf, tomesOf, alwaysPrepared, classAdds, raceLangs } from '../format/hero.js';
 import { isDiceF } from './rolls.js';
 import { otherRec, onMeEff } from './onme.js';
 import { bodyOf, castBody, bodySpell, bodyAct, bodyFeat, bodyMods, bodyShows, lookOf } from './forms.js';
@@ -957,6 +957,9 @@ export function derive(hero, rulesIn, opt = {}) {
     const list = bookOf(w, sc.cls, st);
     if (list.length) book[sc.cls] = list;
   }
+  const tomes = tomesOf(w);
+  // книга «Ритуального заклинателя»: не класса, а черты
+  for (const [k, t] of Object.entries(tomes)) if (!w.levels[k]) book[k] = [...new Set([...t.base, ...(st.book?.[k] || [])])];
 
   // ——— заклинания героя ———
   /** @type {Map<string, any>} */
@@ -999,7 +1002,7 @@ export function derive(hero, rulesIn, opt = {}) {
         const innate = !lvl0 && (ch.use || ch.how === 'innate');
         // «Мастерство заклинателя» (PHB, волшебник 18): без ячейки, только пока заклинание подготовлено
         if (innate && !ch.use && !(o.cls && ((st.prep?.[o.cls] || []).includes(id) || alwaysPrepared(w, o.cls).includes(id)))) continue;
-        addSpell(id, { cls: o.cls, how: lvl0 ? 'cantrip' : innate ? 'innate' : 'known', by: ch.id, ab, res: !lvl0 && ch.use ? useKey(id, o.f.id) : undefined, from: o.kind, ...(ch.slots && !lvl0 && (ch.slots !== 'cls' || (ch.from.spells.lists || []).some((/** @type {string} */ l) => w.levels[l])) ? { slots: true } : {}), ...(ch.ritual ? { ritual: ch.ritual } : {}), ...(ch.time ? { time: ch.time } : {}) });
+        addSpell(id, { cls: o.cls, how: lvl0 ? 'cantrip' : innate ? 'innate' : 'known', by: ch.id, ab, res: !lvl0 && ch.use ? useKey(id, o.f.id) : undefined, from: o.kind, ...(ch.up && !lvl0 ? { slot: (rules.spells.get(id)?.lvl ?? 0) + ch.up } : {}), ...(ch.slots && !lvl0 && (ch.slots !== 'cls' || (ch.from.spells.lists || []).some((/** @type {string} */ l) => w.levels[l])) ? { slots: true } : {}), ...(ch.ritual ? { ritual: ch.ritual } : {}), ...(ch.time ? { time: ch.time } : {}) });
       }
     }
     const ow = ownerOf(o);
@@ -1027,6 +1030,8 @@ export function derive(hero, rulesIn, opt = {}) {
       addSpell(id, info);
     }
   }
+  // переписанное в книгу черты накладывается так же, как взятое с ней: только ритуалом
+  for (const [k, t] of Object.entries(tomes)) if (t.ab) for (const id of st.book?.[k] || []) addSpell(id, { how: 'known', by: t.f.id, ab: t.ab, from: 'feat', ritual: 'only' });
   for (const [cid, list] of Object.entries(st.prep || {})) for (const id of /** @type {string[]} */ (list)) addSpell(id, { cls: cid, how: 'prepared' });
   for (const g of b.gain || []) if (g.kind === 'spell') addSpell(g.id, { cls: g.cls, how: 'known', by: 'gain' });
   // ——— облик: что в этом теле можно ———
@@ -1144,6 +1149,11 @@ export function derive(hero, rulesIn, opt = {}) {
     const item = Object.fromEntries([...marked].map(([w, uid]) => [w, !!x && uid === x.it.uid]));
     if (monkish) Object.assign(item, { kensei: !!x && isKensei(x), monk: !!x && monkWeapon(x) });
     return Object.keys(item).length ? { item } : {};
+  };
+  /** Сколько атак действием «Атака» именно этим оружием: условие item:… ядро о своём оружии знает. @param {any} x */
+  const perOf = (x) => {
+    const { item } = /** @type {any} */ (itemWords(marked, x));
+    return Math.max(0, ...bag.hints.filter((e) => e.k === 'attacks' && e.ask.every((a) => a.startsWith('item:') && item?.[a.slice(5)])).map(val));
   };
   const martialDie = heldWeapons.every(monkWeapon) ? most('martial.die') : undefined;
   /** @type {any[]} */
@@ -1326,6 +1336,8 @@ export function derive(hero, rulesIn, opt = {}) {
       // брошенное само возвращается в руку (Дварфийский метатель): не лежит, пока не поднимут
       ...(loc.some((e) => e.k === 'weapon.returns') || flag('weapon.returns', ctx) ? { returns: true } : {}),
       ...(own ? { bonus: true } : {}),
+      // этим оружием действием «Атака» бьют чаще, чем остальным (Жаждущий клинок: оружие договора)
+      ...(perOf(x) > Math.max(1, most('attacks') ?? 1) ? { per: perOf(x) } : {}),
       ...(monkArts ? { monk: true } : {}),
       ...itemWords(marked, x),
     });
@@ -1460,7 +1472,8 @@ export function derive(hero, rulesIn, opt = {}) {
     const byN = (/** @type {any} */ f) => typeof f === 'string' && /\bn\b/.test(f) && (a.pay || []).some((/** @type {any} */ p) => p.n === 'n' || p.charges === 'n' || p.hd === 'n');
     if (a.dmg) out.dmg = a.dmg.map((/** @type {any} */ d) => ({ d: byN(d.d) ? d.d : dice(d.d, ow), t: Array.isArray(d.t) ? (ow.type && d.t.includes(ow.type) ? ow.type : d.t) : subst(d.t) }));
     if (a.heal) out.heal = byN(a.heal) ? a.heal : dice(a.heal, ow);
-    if (a.thp) out.thp = byN(a.thp) ? a.thp : dice(a.thp, ow);
+    // временные хиты добавляет другое умение (эликсир и Восстанавливающие реагенты)
+    if (a.thp && (!a.thpBy || sctx.own?.has(a.thpBy))) out.thp = byN(a.thp) ? a.thp : dice(a.thp, ow);
     if (a.roll) {
       try {
         out.roll = diceText(toDice(subst(a.roll), varsFor(ow)));
@@ -1730,6 +1743,8 @@ export function derive(hero, rulesIn, opt = {}) {
     spellcasting,
     // книга заклинаний по классам (волшебник): что записано; готовится из неё, ритуалы — прямо из неё
     book,
+    // в какие книги ритуалов можно переписать найденное и до какого круга (core/book.js)
+    tomes: Object.fromEntries(Object.entries(tomes).map(([k, t]) => [k, { max: t.max, lists: t.lists }])),
     slots,
     pact,
     spells: spellList,

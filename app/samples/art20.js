@@ -69,7 +69,9 @@ export const ART20 = {
     "cls": "artificer",
     "hp": "avg",
     "sub": "battle-smith",
-    "picks": {}
+    "picks": {
+     "battle-smith-tools-other": "leatherworkers-tools"
+    }
    },
    {
     "cls": "artificer",

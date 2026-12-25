@@ -12,6 +12,7 @@ import { Report } from '../format/check.js';
 import { breakConc, endAct, endOn, formOff, healBy, steady, tempBy } from './life.js';
 import { surgeTurn } from './surge.js';
 import { GIFTS, giftName } from './gifts.js';
+import { openPicks } from './repick.js';
 import { rageFightEnd, rageTurnEnd } from './rage.js';
 import { foesAfterFight, foesForget } from './foes.js';
 import { PACT_RES } from './derive.js';
@@ -372,10 +373,10 @@ export function prepSet(c, cmd) {
 
 /** День начался — подготовка закрыта. Ячейка, поправленная рукой (slot.set, res.set), дня не начинает. @param {Ctx} c @param {any} cmd */
 export function prepTidy(c, cmd) {
-  if (!c.st.prepOpen) return;
+  if (!c.st.prepOpen && !c.st.pickOpen) return;
   const spent = cmd.t !== 'slot.set' && cmd.t !== 'res.set'
     && c.events.some((/** @type {any} */ e) => e.t === 'slot.spend' || (e.t === 'res.spend' && e.res === PACT_RES));
-  if (spent || DAY_BEGINS.includes(cmd.t)) delete c.st.prepOpen;
+  if (spent || DAY_BEGINS.includes(cmd.t)) { delete c.st.prepOpen; delete c.st.pickOpen; }
 }
 
 /**
@@ -445,6 +446,7 @@ export function restLong(c, cmd) {
   // отдых не спрашивает про заклинания: остаются прежние, а сменить их можно, пока день не начался (prepSet)
   if (sh.spellcasting.some((/** @type {any} */ x) => x.prep)) st.prepOpen = true;
   openModes(c, ['short', 'long']);
+  openPicks(c);
   if (cmd.modes) {
     st.modes = { ...(st.modes || {}), ...cmd.modes };
     if (st.modesOpen) st.modesOpen = st.modesOpen.filter((/** @type {string} */ id) => !(id in cmd.modes));

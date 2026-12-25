@@ -112,7 +112,6 @@ const ACTS = {
     .map((d) => [`${d}-divine-strike`, { cls: 'cleric', sub: `${d}-domain`, from: 8, kind: 'dmg', hit: true, f: (/** @type {any} */ h) => `${strike(h.L)}d8` }])),
   // изобретатель
   'flash-of-genius': { cls: 'artificer', from: 7, kind: 'die', f: (h) => `${h.int}`, pay: { 'flash-of-genius': 1 } },
-  'restorative-reagents': { cls: 'artificer', sub: 'alchemist', from: 9, kind: 'thp', f: (h) => `2d6+${h.int}` },
   'defensive-field': { cls: 'artificer', sub: 'armorer', from: 3, kind: 'thp', mode: ['armor-model', 'guardian'], mail: true, before: ['arcane-armor'], f: (h) => `${h.L}`, pay: { 'defensive-field': 1 } },
   'cannon-protector': { cls: 'artificer', sub: 'artillerist', from: 3, kind: 'thp', before: [['eldritch-cannon', { 'cannon-kind': 'cannon-protector' }]], f: (h) => `1d8+${min1(h.int)}` },
   'cannon-flamethrower': { cls: 'artificer', sub: 'artillerist', from: 3, kind: 'dmg', before: [['eldritch-cannon', { 'cannon-kind': 'cannon-flamethrower' }]], f: (h) => `${h.L >= 9 ? 3 : 2}d8` },

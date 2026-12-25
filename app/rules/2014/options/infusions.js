@@ -7,6 +7,7 @@
 // «Копия волшебной вещи» записана вариантом на каждую вещь таблиц: в книге её можно выучить много раз, каждый раз другую вещь.
 
 import { INFUSED_MAX, INFUSED_SUIT, ALVL } from '../classes/artificer/parts.js';
+import { items } from '../items/index.js';
 
 /** +1, с 10 уровня изобретателя +2 (Улучшенная защита, Улучшенное оружие, Улучшенная фокусировка). */
 const PLUS = `step(${ALVL}, 1:1, 10:2)`;
@@ -158,7 +159,7 @@ const base = [
 
 /**
  * «Копия волшебной вещи»: таблицы вещей по уровню изобретателя (2, 6, 10, 14). [id, имя, английское, настройка].
- * Можно выбрать и любую обычную (common) волшебную вещь, кроме зелий и свитков, — это ждёт тредов волшебных вещей.
+ * Можно выбрать и любую обычную (common) волшебную вещь, кроме зелий и свитков: COMMON ниже.
  * @type {Array<[number, Array<[string, string, string, boolean]>]>}
  */
 const REPLICA = [
@@ -200,8 +201,8 @@ const REPLICA = [
 
 /** Копия сапог или шлема может стать частью мистического доспеха (Бронник, «Модификации доспеха»); без этого она сама по себе. */
 const PART = /** @type {Record<string, any>} */ (Object.fromEntries([
-  ...['boots-of-elvenkind', 'boots-of-striding-and-springing', 'boots-of-the-winterlands', 'winged-boots', 'boots-of-levitation', 'boots-of-speed'].map((id) => [id, { n: 'сапоги', part: 'boots', free: true }]),
-  ['helm-of-telepathy', { n: 'шлем', part: 'helm', free: true }],
+  ...['boots-of-elvenkind', 'boots-of-striding-and-springing', 'boots-of-the-winterlands', 'winged-boots', 'boots-of-levitation', 'boots-of-speed', 'boots-of-false-tracks'].map((id) => [id, { n: 'сапоги', part: 'boots', free: true }]),
+  ...['helm-of-telepathy', 'dread-helm'].map((id) => [id, { n: 'шлем', part: 'helm', free: true }]),
 ]));
 
 /**
@@ -219,5 +220,23 @@ const replicas = REPLICA.flatMap(([lvl, list]) => list.map(([id, n, en, att]) =>
   note: `вещь «${n}» (${en}) — появляется в «Предметах», её свойства в карточке вещи${att ? '; нужна настройка' : ''}${['ventilating-lungs', 'arcane-propulsion-arm'].includes(id) ? '; описание — «Эберрон: Восстание после Последней войны», глава 5' : ''}`,
 })));
 
+/**
+ * «Копия волшебной вещи»: любая обычная волшебная вещь, кроме зелий и свитков. Их больше сотни, поэтому это не вариант на
+ * каждую, а одно вливание с вопросом «какая?». Вливание учат и второй раз ради другой вещи: для этого вторая запись.
+ * @param {string} id @param {string} n @param {any} [more]
+ */
+const anyCommon = (id, n, more = {}) => inf(id, n, 'Replicate Magic Item: common', {
+  ...more,
+  choose: [{
+    id: `${id}-item`, n: 'Обычная волшебная вещь',
+    from: {
+      opts: items.filter((x) => x.magic?.rarity === 'common' && !['potion', 'scroll'].includes(x.cat)).sort((a, b) => a.n.localeCompare(b.n, 'ru'))
+        .map((x) => ({ id: `${id}-${x.id}`, n: x.n, ...(x.book ? { book: x.book } : {}), acts: [{ ...replica(`${x.id}`, x.n, !!x.magic.attune), id: `infuse-${id}-${x.id}` }] })),
+    },
+  }],
+  note: 'обычная волшебная вещь на выбор, кроме зелий и свитков: появляется в «Предметах», её свойства в карточке вещи',
+});
+const common = [anyCommon('replicate-common', 'Копия: обычная волшебная вещь'), anyCommon('replicate-common-2', 'Копия: ещё одна обычная вещь')];
+
 /** Все вливания: 16 из «Котла Таши» (15 своих + «Копия волшебной вещи» вариантами по вещам). @type {any[]} */
-export const infusions = [...base, ...replicas];
+export const infusions = [...base, ...common, ...replicas];

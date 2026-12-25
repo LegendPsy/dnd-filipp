@@ -9,16 +9,28 @@ import { storeRow } from './store-item.js';
 import { armorSheet } from './arcane-armor.js';
 import { el, useBtn, svg, note, foot, head, win, go, pickGrid, row, rows, cap, low, optText, relabel, actOf } from './own-kit.js';
 import { sayMarked } from './parts.js';
+import { restSheet } from '../rest.js';
 
 const HOMUNCULUS = 'homunculus-servant';
-const optOf = (/** @type {any} */ ctx, /** @type {string} */ id) => ctx.rules.options.get(id);
+/**
+ * Вливание по записи правил. «Копия: обычная волшебная вещь» — одно вливание с вопросом «какая?»: имя и умение берём у
+ * выбранной вещи; пока она не выбрана, умения нет (acts пуст).
+ * @param {any} ctx @param {string} id
+ */
+const optOf = (ctx, id) => {
+  const o = ctx.rules.options.get(id);
+  if (!o || o.acts) return o;
+  const own = (/** @type {any} */ y) => ctx.rules.acts.get(y.id)?.owner?.id === id;
+  const y = (ctx.sheet.acts || []).find(own) || (ctx.hero.state?.act || []).find(own), a = y && ctx.rules.acts.get(y.id).a;
+  return { ...o, n: a ? a.n.replace(/^Вливание: /, '') : o.n, acts: a ? [a] : [] };
+};
 /** Выученные вливания. @param {any} ctx @returns {any[]} */
 const known = (ctx) => (ctx.sheet.feats || []).filter((/** @type {any} */ f) => f.kind === 'option' && optOf(ctx, f.id)?.grp === 'artificer-infusion').map((/** @type {any} */ f) => optOf(ctx, f.id));
 export const hasInfuse = (/** @type {any} */ ctx) => !!actOf(ctx, 'infuse-item');
 /** Умение «вложить» этого вливания. @param {any} o */
 const deedOf = (o) => o.acts.find((/** @type {any} */ a) => a.eff?.tags?.includes('infusion'));
 /** Копия волшебной вещи и гомункул появляются сами, в обычную вещь их не вкладывают. @param {any} o */
-const made = (o) => !!deedOf(o).eff.gives || o.id === HOMUNCULUS;
+const made = (o) => !!deedOf(o)?.eff.gives || o.id === HOMUNCULUS;
 const shortN = (/** @type {any} */ o) => o.n.replace(/^Копия: /, '');
 
 /** Наковальня с искрой: рисунок плитки «Запасов». */
@@ -54,6 +66,7 @@ export function infuseSheet(ctx) {
     two.dataset.stay = '';
     a.append(partHead('Выучено', { s: true, cls: 'ps-h', count: l.length }));
     for (const o of l) {
+      if (!deedOf(o)) { a.append(row(shortN(o), '', 'какая именно, выберите в «Отдыхе»', () => restSheet(ctx))); continue; }
       const x = list.find((/** @type {any} */ y) => y.inf === o.id);
       a.append(row(shortN(o), '', x ? inWhere(ctx, x) : made(o) ? (o.id === HOMUNCULUS ? 'появится помощник' : 'появится новая вещь') : cap(deedOf(o).eff.on?.n || ''), () => infuseOne(ctx, o), x ? 'is-on' : ''));
     }
@@ -86,7 +99,7 @@ export function infuseSheet(ctx) {
 function partSheet(ctx, part) {
   const n = /** @type {any} */ (ARMOR_PARTS)[part], { list } = infusions(ctx.hero, ctx.rules, ctx.sheet);
   win(ctx, n, 'мистический доспех', (box) => {
-    const l = known(ctx).filter((o) => deedOf(o).eff.on?.part === part);
+    const l = known(ctx).filter((o) => deedOf(o)?.eff.on?.part === part);
     if (l.length) {
       box.append(head('Что вложить'), rows(l.map((o) => {
         const x = list.find((/** @type {any} */ y) => y.inf === o.id);

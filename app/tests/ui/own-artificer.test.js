@@ -69,6 +69,22 @@ test('Вливания: плитка в «Запасах», вложить, за
   await s.done();
 });
 
+test('Копия обычной волшебной вещи: в мастерской стоит под именем выбранной вещи; не выбрана — сказано, где выбрать', async () => {
+  const h = forgeHero(6);
+  h.build.lv[1].picks['artificer-infusions'].splice(0, 2, 'replicate-common', 'replicate-common-2');
+  h.build.lv[1].picks['replicate-common-item'] = 'replicate-common-boots-of-false-tracks';
+  const s = await open(h);
+  await s.tap(STOCKS);
+  await s.tap(FORGE);
+  assert.match(await s.text(line('Копия').replace('Копия', 'ещё одна обычная вещь')), /выберите в «Отдыхе»/);
+  await s.tap(line('Сапоги ложных следов'));
+  assert.equal(await s.text(GO), 'Создать вещь');
+  await s.tap(GO);
+  assert.match(await s.text(line('Сапоги ложных следов')), /в вещи/);
+  assert.ok((await s.page.evaluate(() => /** @type {any} */ (window).APP_SHEET.journal.hero.bag.items)).some((/** @type {any} */ x) => x.id === 'boots-of-false-tracks'));
+  await s.done();
+});
+
 test('Вливание видно на карточке вещи, оттуда его и убирают', async () => {
   const h = forgeHero(6);
   h.state = { ...h.state, act: [{ id: 'infuse-enhanced-weapon', src: 'act', left: 'disp', opts: { self: true, uid: 'i0' } }] };
