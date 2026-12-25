@@ -40,11 +40,12 @@ const wolves = () => run(DRUID, { t: 'cast', spell: 'conjure-animals', slot: 3, 
 
 /**
  * Вкладка «Призванные» на стенде.
- * @param {any} hero @param {(page: import('playwright').Page) => Promise<void>} go @param {{phone?: number}} [o]
+ * @param {any} hero @param {(page: import('playwright').Page) => Promise<void>} go @param {{phone?: number, mid?: boolean}} [o] mid — к20 без 1 и 20
  */
-async function open(hero, go, { phone = 0 } = {}) {
+async function open(hero, go, { phone = 0, mid = false } = {}) {
   const context = await browser.newContext(PHONES[phone].options);
   await context.addInitScript((h) => { /** @type {any} */ (globalThis).APP_STAND_HERO = h; }, hero);
+  if (mid) await context.addInitScript(midDice);
   const page = await context.newPage();
   const errors = watchErrors(page);
   await page.goto(`${server.appUrl}stand/sheet/?tab=summon`);
@@ -52,6 +53,16 @@ async function open(hero, go, { phone = 0 } = {}) {
   await page.waitForSelector('.fight.summon');
   try { await go(page); assert.deepEqual(errors, []); } finally { await context.close(); }
 }
+/** к20 без 1 и 20: на 20 костей урона вдвое больше, на 1 спрашивать нечего. */
+const midDice = () => {
+  let k = 0;
+  const real = crypto.getRandomValues.bind(crypto);
+  crypto.getRandomValues = (/** @type {any} */ a) => {
+    if (!(a instanceof Uint32Array) || a.length !== 1) return real(a);
+    a[0] = 10 + (k++ % 7);
+    return a;
+  };
+};
 /** Нажать (мимо движения шторки). @param {import('playwright').Page} page @param {string} sel @param {number} [i] */
 const tap = async (page, sel, i = 0) => { const l = page.locator(sel).nth(i); await l.waitFor({ state: 'attached', timeout: 8000 }); await l.evaluate((/** @type {HTMLElement} */ e) => e.click()); };
 const uidOn = (/** @type {import('playwright').Page} */ page) => page.locator('.sm2').getAttribute('data-uid');
@@ -297,7 +308,7 @@ test('копьё двумя руками: свой ответ «Попал»; к
     await tap(page, '.drawer .ft-flow .go');
     await tap(page, '[data-how="two"]');
     await page.waitForFunction(() => /** @type {any} */ (window).APP_SHEET.journal.hero.log.some((/** @type {any} */ e) => e.kind === 'dmg' && e.dice.length === 2 && e.dice.every((/** @type {any} */ d) => d.d === 8)));
-  });
+  }, { mid: true });
   await open(fight('giant-toad'), async (page) => {
     await press(page, 'Кислота внутри');
     await page.waitForSelector('.drawer-layer.is-open');
