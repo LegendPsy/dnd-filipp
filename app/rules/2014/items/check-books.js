@@ -986,3 +986,19 @@ add('mighty-servant-of-leuk-o', 'Приказать машине', 'action', 'с
 add('mighty-servant-of-leuk-o', 'Удар кулаком вдогонку', 'reaction', 'сидя внутри: существо провоцирует атаку машины, и она один раз бьёт его Разрушительным кулаком', { when: 'enemy-leaves' });
 add('mighty-servant-of-leuk-o', 'Взрыв машины', 'special', 'код самоуничтожения, три раунда подряд действиями двух пилотов: все в 100 футах от машины. Пилоты внутри погибают', { area: { shape: 'sphere', size: 100 }, save: { ab: 'dex', dc: 25, half: true }, dmg: [{ d: '25d6', t: 'force' }, { d: '25d6', t: 'elec' }, { d: '25d6', t: 'snd' }] });
 put('mighty-servant-of-leuk-o', { when: 'carried' });
+
+// ——— чего не хватало: арбалет звёздного выстрела («Книга многих вещей», стр. 38), основой любой из трёх арбалетов ———
+const STAR = 'with:starshot-crossbow & atk:ranged';
+const star = (/** @type {string} */ id, /** @type {string} */ n, /** @type {string} */ note, /** @type {any} */ eff) => ({
+  id: `starshot-${id}`, n, cost: 'bonus', pay: [{ charges: 1 }], eff: { id: `starshot-${id}`, dur: 'next-turn-end', ...eff }, note,
+});
+put('starshot-crossbow', {
+  when: 'held', mods: [{ k: 'loading.none', if: 'with:starshot-crossbow' }],
+  acts: [
+    star('balance', 'Созвездие Равновесия', 'до конца вашего следующего хода: когда попадёте из этого арбалета, вы или существо в 30 футах от вас восстановит хиты. Один раз', {
+      acts: [{ id: 'starshot-balance-heal', n: 'Равновесие: вылечить', cost: 'free', when: 'my-hit', if: STAR, range: 30, heal: '1d8 + pb', ends: 'starshot-balance', note: 'попали: лечите себя или существо в 30 футах от вас' }],
+    }),
+    star('flames', 'Созвездие Пламени', 'до конца вашего следующего хода каждое попадание из этого арбалета наносит ещё 2к8 урона огнём', { mods: [{ k: 'dmg.dice.weapon', v: '2d8', t: 'fire', if: STAR }] }),
+    star('rogue', 'Созвездие Плута', 'до конца вашего следующего хода вы невидимы вместе со всем, что на вас. Атака невидимость не снимает', { cond: ['invisible'] }),
+  ],
+});

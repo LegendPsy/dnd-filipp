@@ -1532,12 +1532,13 @@ function raceRec(r, x, ctx) {
 /** @param {Report} r @param {any} x @param {Ctx} ctx */
 function backgroundRec(r, x, ctx) {
   const path = `background ${x.id}`;
-  if (!shape(r, path, x, ['id', 'n', 'book', 'skills', 'feats'], [...BASE, 'tools', 'langs', 'choose', 'equip', 'gold', 'alt'])) return;
+  if (!shape(r, path, x, ['id', 'n', 'book', 'skills', 'feats'], [...BASE, 'tools', 'langs', 'choose', 'equip', 'gold', 'alt', 'kit'])) return;
   base(r, path, x, { book: true });
   for (const s of x.skills) oneOf(r, path + '.skills', s, D.SKILLS, 'навык');
   for (const t of x.tools || []) ctx.needItem(r, path + '.tools', t, 'tool');
   for (const l of x.langs || []) oneOf(r, path + '.langs', l, D.LANGS, 'язык');
   (x.choose || []).forEach((/** @type {any} */ c, /** @type {number} */ i) => choice(r, `${path}.choose[${i}]`, c, ctx));
+  if (x.kit !== undefined && (x.kit !== 'any' || x.equip || x.gold)) r.add(path + '.kit', "только 'any' и без своих вещей и денег");
   if (x.equip !== undefined) equipList(r, path + '.equip', x.equip, ctx);
   if (x.gold !== undefined && !MONEY.test(x.gold)) r.add(path + '.gold', "деньги строкой: '15 gp'");
   (x.feats || []).forEach((/** @type {any} */ f, /** @type {number} */ i) => feature(r, `${path}.feats[${i}] ${f.id}`, f, ctx));

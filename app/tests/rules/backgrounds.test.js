@@ -38,6 +38,8 @@ const PER_BOOK = {
 
 /** Разновидности «Книги игрока» — отдельные записи (их нет среди 84 страниц). */
 const VARIANTS = ['gladiator', 'knight', 'guild-merchant', 'spy', 'city-watch-investigator'];
+/** «Уайлдмаунт», стр. 203: предыстории «Книги игрока» в другом мире. id → на чём построена. */
+const EGW = { 'augen-trust': 'spy', 'cobalt-scholar': 'sage', luxonborn: 'acolyte', 'myriad-operative': 'criminal', 'revelry-pirate': 'sailor' };
 
 test('предыстории: ни одной ошибки формата, id не повторяются', () => {
   const errs = checkRules(rules2014()).filter((e) => e.startsWith('background ') || (e.startsWith('option ') && !e.startsWith('option land-')));
@@ -47,13 +49,24 @@ test('предыстории: ни одной ошибки формата, id н
 });
 
 test('предыстории: 84 страницы из 18 книг и пять разновидностей', () => {
-  const real = backgrounds.filter((x) => !VARIANTS.includes(x.id));
+  const real = backgrounds.filter((x) => !VARIANTS.includes(x.id) && !(x.id in EGW) && x.id !== 'custom-background');
   assert.equal(real.length, 84);
   const counts = /** @type {Record<string, number>} */ ({});
   for (const x of real) counts[x.book] = (counts[x.book] || 0) + 1;
   assert.deepEqual(counts, PER_BOOK);
-  assert.equal(backgrounds.length, 89);
+  assert.equal(backgrounds.length, 84 + 5 + 5 + 1);
   for (const v of VARIANTS) assert.ok(by(v), `нет разновидности ${v}`);
+});
+
+test('предыстории «Уайлдмаунта» на основе «Книги игрока»: навыки, инструменты, вещи и деньги те же', () => {
+  for (const [id, base] of Object.entries(EGW)) {
+    const [g, b] = [by(id), by(base)];
+    assert.deepEqual([g.book, g.page], ['egw', 203], id);
+    assert.deepEqual([g.skills, g.tools, g.equip, g.gold], [b.skills, b.tools, b.equip, b.gold], id);
+    assert.deepEqual((g.choose || []).map((/** @type {any} */ c) => [c.from, c.count]), (b.choose || []).map((/** @type {any} */ c) => [c.from, c.count]), id);
+    if (id !== 'luxonborn') assert.deepEqual(g.feats, b.feats, id);
+  }
+  assert.deepEqual(by('luxonborn').feats.map((/** @type {any} */ f) => f.id), ['shelter-of-the-luxon']);
 });
 
 test('предыстории: кошелёк по книге', () => {

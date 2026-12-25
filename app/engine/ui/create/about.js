@@ -1,6 +1,8 @@
 // Что сказать о варианте при создании героя: два слова на плитку (gistOf), короткое и полное описание (aboutOf).
 // Сам список, выбор и карточку рисует make.js.
 import * as D from '../../format/dict.js';
+import { equipName } from '../../create/equip.js';
+import { costShort } from '../words.js';
 import { raceTexts, raceFeatText } from '../../../texts/ru/races/index.js';
 import { backgroundTexts } from '../../../texts/ru/backgrounds/index.js';
 import { featText } from '../../../texts/ru/features/index.js';
@@ -10,6 +12,13 @@ import { charFeatTexts } from '../../../texts/ru/feats/index.js';
 import { itemText } from '../../../texts/ru/items/index.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
 import { campHints, classHints, subHints, optHints } from '../../../texts/ru/create.js';
+
+/** Чьё снаряжение взять в «Свою предысторию»: вещи и деньги набора словами. @param {any} g @param {any} rules */
+function kitWords(g, rules) {
+  const one = (/** @type {any} */ e) => (e.or ? e.or.map((/** @type {any[]} */ alt) => alt.map((x) => equipName(x, rules)).join(' и ')).join(' или ') : equipName(e, rules));
+  const list = (g?.equip || []).flatMap((/** @type {any} */ e) => (Array.isArray(e) ? e.map(one) : [one(e)]));
+  return `${[...list, costShort(g?.gold)].filter(Boolean).join('; ')}.`;
+}
 
 /** Особенности расы или разновидности. @param {any} r @param {string} top */
 function raceParts(r, top) {
@@ -51,6 +60,8 @@ export function aboutOf(rules, d, q, o) {
   }
   if (q.kind === 'bg') {
     const g = rules.backgrounds.get(o.id);
+    // «Своя предыстория» спрашивает, чьи вещи взять: в карточке сами вещи и деньги, а не навыки
+    if (q.id === 'gear:kit') return { book: g?.book, page: g?.page, s: kitWords(g, rules) };
     const t = backgroundTexts[o.id] || {};
     /** @type {Array<{n: string, s?: string, f?: string}>} */
     const parts = [];
@@ -116,6 +127,7 @@ export function gistOf(rules, d, q, o) {
     case 'race-sub': return asiWords(rules.races.get(d.race)?.subs?.find((/** @type {any} */ x) => x.id === o.id));
     case 'bg': {
       const g = rules.backgrounds.get(o.id);
+      if (q.id === 'gear:kit') return costShort(g?.gold) || 'без денег';
       return (g?.skills || []).map((/** @type {string} */ k) => skillN(k)?.n || k).join(' · ') || 'навыки на выбор';
     }
     case 'gen': return optHints[`gen:${o.id}`] || '';

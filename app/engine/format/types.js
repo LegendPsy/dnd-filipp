@@ -413,10 +413,11 @@ export {};
 
 /**
  * Предыстория. alt — необязательные умения вместо основного (Слуги вместо Привилегированности).
+ * kit — вещи и деньги берут у любой другой предыстории («Своя предыстория»): создание спрашивает, у какой.
  * @typedef {Base & {
  *   skills: string[], tools?: Id[], langs?: string[], choose?: Choice[],
  *   equip?: Array<Equip|Equip[]>, gold?: string, feats: Feature[],
- *   alt?: Feature[]
+ *   alt?: Feature[], kit?: 'any'
  * }} Background
  */
 
