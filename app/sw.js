@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = 'a9c080d03e64';
+const VERSION = '47d289cbad92';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -112,11 +112,11 @@ const FILES = {
  "engine/shell/boot.js": "56668fdf28b38192",
  "engine/shell/fresh.js": "7e06836f6a3ccc7f",
  "engine/shell/loader.js": "f6a7f6bbd1e8ecdc",
- "engine/shell/loadmap.js": "960ed14a8f8f3619",
+ "engine/shell/loadmap.js": "d9e8a925824b6c1a",
  "engine/shell/route.js": "ed66c128083e3931",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "3a14927e3a894c98",
+ "engine/shell/version.js": "3490b26f5fa4c62a",
  "engine/shell/viewport.js": "a5ef5dbeae9e2791",
  "engine/store/cloud.js": "6fe9aca6c3368667",
  "engine/store/local.js": "c45d86be4e6b1ce1",
@@ -357,7 +357,7 @@ const FILES = {
  "rules/2014/classes/paladin/oaths-other.js": "b29419cd76a0ed48",
  "rules/2014/classes/paladin/oaths-phb.js": "3bcdb0a827e39824",
  "rules/2014/classes/paladin/parts.js": "b99a507ad3583c89",
- "rules/2014/classes/parts.js": "5b286483cd56d188",
+ "rules/2014/classes/parts.js": "9590d1a161213c8f",
  "rules/2014/classes/ranger/archetypes-other.js": "a85772d45d8154c2",
  "rules/2014/classes/ranger/archetypes-phb.js": "d89526fbfe0aadae",
  "rules/2014/classes/ranger/class.js": "e9ec756c2a204501",
@@ -438,7 +438,7 @@ const FILES = {
  "rules/2014/options/arcane-shots.js": "3a7b275d7bd2fd9e",
  "rules/2014/options/elemental-disciplines.js": "e86b1b3ebc0ffa1c",
  "rules/2014/options/fighting-styles.js": "750e565a5b378f63",
- "rules/2014/options/infusions.js": "0ee8ce5a44c3ee16",
+ "rules/2014/options/infusions.js": "9b95eeab30dd9eb0",
  "rules/2014/options/invocations.js": "0820c5504ed58131",
  "rules/2014/options/maneuvers.js": "96b9eb83f16745ee",
  "rules/2014/options/metamagic.js": "561bd2a1386c3e58",
@@ -893,7 +893,7 @@ const FILES = {
  "texts/ru/races/vgm.js": "a9da7ef29d3ca577",
  "texts/ru/rolls.js": "7350b5499e9af903",
  "texts/ru/rules.js": "32908bc641974184",
- "texts/ru/short-names.js": "bc9502b10ec3b3a9",
+ "texts/ru/short-names.js": "787657f4fc499a1c",
  "texts/ru/spells/cantrips.js": "a31311bd310b0d36",
  "texts/ru/spells/gist.js": "28410575cfe036f1",
  "texts/ru/spells/index.js": "8ae29d469e4ef867",
