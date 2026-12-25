@@ -208,9 +208,12 @@ test('Духи: «Указание» сверх заговоров, таблиц
   assert.equal(picked(hero, 'bard-cantrips').length, BARD_BOOK[5][2]);
   const tales = rules.subclasses.get('spirits').feats.find((/** @type {any} */ f) => f.id === 'tales-from-beyond').acts[0].table;
   assert.deepEqual(tales.map((/** @type {any} */ r) => r[0]), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
-  const ses = picked(hero, 'spirit-session-spell');
-  assert.equal(ses.length, 1);
-  assert.ok(['divination', 'necromancy'].includes(rules.spells.get(ses[0]).school));
+  // заклинание сеанса узнают самим сеансом, до следующего продолжительного отдыха, а не при повышении уровня
+  assert.equal(picked(hero, 'spirit-session-spell').length, 0);
+  const ask = apply(hero, { t: 'use', act: 'spirit-session' }, rules, { src: () => 0 }).no?.need;
+  assert.ok(ask);
+  assert.ok(ask.from.length > 5);
+  for (const id of ask.from) assert.ok(['divination', 'necromancy'].includes(rules.spells.get(id).school), id);
 });
 
 test('Контрочарование: преимущество на спасброски от очарования и испуга до конца следующего хода', () => {

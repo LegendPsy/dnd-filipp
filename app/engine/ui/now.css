@@ -42,5 +42,7 @@ html:root body .nw .nw-tile :is(.tk-sign, .ft-conc) { color: var(--nw-c); }
 .rs-k { color: var(--c-ink-soft); }
 .rest-hd-t { display: grid; gap: 1px; min-width: 0; font: 600 14.5px/1.2 var(--f-text); color: var(--c-ink); }
 .rest-hd-of { font: 400 12.5px/1.25 var(--f-text); color: var(--c-ink-soft); }
-.rest-prep { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; margin: 4px 0 0; }
+.rest-prep, .rest-pick { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; margin: 4px 0 0; }
+.rest-prep + .rest-modes { margin-top: 14px; }
+.rest-pick + .ft-note + .rest-pick, .rest-pick { margin-top: 8px; }
 .rs > .rest-prep { margin-top: 10px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent); }

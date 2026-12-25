@@ -107,7 +107,7 @@ export const whispers = {
       acts: [
         { id: 'mantle-of-whispers-capture', n: 'Поймать тень', cost: 'reaction', when: 'near-death', use: { n: 1, on: 'short' }, range: 30, eff: {
           dur: 'special', end: 'rest-long',
-          acts: [{ id: 'mantle-of-whispers', n: 'Надеть тень', cost: 'action', ends: 'mantle-of-whispers-capture', eff: { id: 'mantle-of-whispers', dur: '1 h', quit: 'bonus' }, note: 'облик умершего и его не тайные воспоминания на час; раскрыть — Мудрость (Проницательность) против вашей Харизмы (Обман) с +5; снять — бонусным действием' }],
+          acts: [{ id: 'mantle-of-whispers', n: 'Надеть тень', cost: 'action', ends: 'mantle-of-whispers-capture', eff: { id: 'mantle-of-whispers', dur: '1 h', quit: 'bonus', mods: [{ k: 'skill.deception', v: 5, if: 'vs:as-other' }] }, note: 'облик умершего и его не тайные воспоминания на час; раскрыть — Мудрость (Проницательность) против вашей Харизмы (Обман), и к ней +5; снять — бонусным действием' }],
         }, note: 'гуманоид умер в 30 футах от вас; тень держится до использования или продолжительного отдыха' },
       ],
     },
@@ -236,8 +236,8 @@ export const spirits = {
       // Часовой ритуал с согласными существами (не больше бонуса мастерства, с вами): до начала продолжительного отдыха знаете одно заклинание
       // любого класса школы прорицания или некромантии, круга не выше числа участников и доступного вам; не в счёт известных. Раз до отдыха.
       id: 'spirit-session', n: 'Спиритический сеанс', en: 'Spirit Session',
-      choose: [{ id: 'spirit-session-spell', n: 'Заклинание сеанса', from: { spells: { lists: ALL_LISTS, lvl: 'slot', school: ['divination', 'necromancy'] } }, count: { 6: 1 }, swap: 'long' }],
-      acts: [{ id: 'spirit-session', n: 'Спиритический сеанс', cost: '1 h', use: { n: 1, on: 'long' }, note: 'с согласными существами (до бонуса мастерства, с вами); круг заклинания не выше числа участников; знаете его до начала продолжительного отдыха' }],
+      choose: [{ id: 'spirit-session-spell', n: 'Заклинание сеанса', from: { spells: { lists: ALL_LISTS, lvl: 'slot', school: ['divination', 'necromancy'] } }, count: { 6: 1 }, swap: 'act' }],
+      acts: [{ id: 'spirit-session', n: 'Спиритический сеанс', cost: '1 h', use: { n: 1, on: 'long' }, hook: 'pick-spell', pick: 'spirit-session-spell', pickMax: 'pb', note: 'с согласными существами (до бонуса мастерства, с вами); круг заклинания не выше числа участников; знаете его до начала продолжительного отдыха' }],
     },
     // Бросок по таблице дважды, выбрать; одинаковые — любой рассказ.
     { id: 'mystical-connection', n: 'Мистическая связь', en: 'Mystical Connection', note: 'бросая по таблице «Истории духов», бросьте дважды и выберите; дубль — любой рассказ' },

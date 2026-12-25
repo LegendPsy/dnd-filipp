@@ -15,6 +15,7 @@ import { el } from './tabs/parts.js';
 import { stepBtn, softBtn, deedBtn } from './kit.js';
 import { actName, noLine } from './tabs/fight.js';
 import { modesBlock } from './tabs/character.js';
+import { picksBlock } from './repick.js';
 import { nameNode } from './desc.js';
 import { prepPlan } from '../create/prep.js';
 import { prepSheet } from './prep.js';
@@ -130,7 +131,7 @@ export function restSheet(ctx, note) {
       box.append(root);
       pick(note?.kind || 'short');
       if (ctx.hero.state?.prepOpen) root.append(prepRow(ctx, false, (res) => { ctx.redraw(); if (res.no) again('long', res.no); else ctx.drawer.hide(); }));
-      modesBlock(ctx, box);
+      picksBlock(ctx, box, modesBlock(ctx, box), () => restSheet(ctx, note));
       // в бою и время, и отдых ждут одного: конца боя. Кнопка для этого уже есть в панели, второй такой же не нужно
       if (!ctx.hero.state?.turn) timeBlock(ctx, box);
     },

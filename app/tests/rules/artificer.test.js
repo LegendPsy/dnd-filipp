@@ -93,7 +93,7 @@ test('таблица и владения изобретателя по книг�
 test('вливания: 15 своих и «Копия волшебной вещи» по всем вещам четырёх таблиц (8 + 8 + 22 + 13)', () => {
   const all = (rules.groups.get('artificer-infusion') || []).map((/** @type {any} */ o) => rules.options.get(typeof o === 'string' ? o : o.id));
   const own = all.filter((/** @type {any} */ o) => !o.id.startsWith('replicate-'));
-  const copies = all.filter((/** @type {any} */ o) => o.id.startsWith('replicate-'));
+  const copies = all.filter((/** @type {any} */ o) => o.id.startsWith('replicate-') && !o.id.startsWith('replicate-common'));
   assert.equal(own.length, 15);
   assert.deepEqual([2, 6, 10, 14].map((L) => copies.filter((/** @type {any} */ o) => (o.lvl ?? 2) === L).length), [8, 8, 22, 13]);
   // требования уровня (TCE): Доспех магического движения 14; Шлем бдительности 10; Сапоги, Сияющее оружие, Отталкивающий щит, Устойчивый доспех, Кольцо — 6

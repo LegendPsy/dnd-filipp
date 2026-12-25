@@ -80,7 +80,7 @@
 {"k":"race:vedalken","b":"ggr","p":21,"alt":["psk"],"ok":"e4e922aac0","m":"ЕЧУТР"}
 {"k":"race:simic-hybrid","b":"ggr","p":20,"w":["кости 1d6 только словами","состояние incapacitated только словами"],"ok":"0f3b4fe82c","m":"ЕЧУТР"}
 {"k":"race:loxodon","b":"ggr","p":17,"ok":"3eaf9e0a48","m":"ЕЧУТР"}
-{"k":"race:minotaur","b":"ggr","p":18,"alt":["mot","psa","mpmm"],"ok":"710e75d23e","m":"ЕЧУТР"}
+{"k":"race:minotaur","b":"ggr","p":18,"alt":["mot","psa","mpmm"],"ok":"48c0dac709","m":"ЕЧУТР"}
 {"k":"race:centaur","b":"ggr","p":15,"alt":["mot","mpmm"],"ok":"5d2b2301ba","m":"ЕЧУТР"}
 {"k":"race:leonin","b":"mot","p":20,"w":["кости 1d4 только словами"],"ok":"b00c7fb161","m":"ЕЧУТР"}
 {"k":"race:satyr","b":"mot","p":24,"alt":["mpmm"],"w":["кости 1d4 только словами"],"ok":"3144b17bfb","m":"ЕЧУТР"}
@@ -140,7 +140,7 @@
 {"k":"race:kenku-2022","b":"mpmm","p":24,"alt":["dmg","vgm"],"ok":"b9adace6ac","m":"ЕЧУТР"}
 {"k":"race:kobold-2022","b":"mpmm","p":25,"alt":["dmg","vgm"],"ok":"5490f57d83","m":"ЕЧУТР"}
 {"k":"race:lizardfolk-2022","b":"mpmm","p":26,"alt":["dmg","vgm"],"ok":"ffe4920aea","m":"ЕЧУТР"}
-{"k":"race:minotaur-2022","b":"mpmm","p":27,"alt":["ggr","mot","psa"],"ok":"f323bc2859","m":"ЕЧУТР"}
+{"k":"race:minotaur-2022","b":"mpmm","p":27,"alt":["ggr","mot","psa"],"ok":"d0cfdd5523","m":"ЕЧУТР"}
 {"k":"race:orc-2022","b":"mpmm","p":28,"alt":["dmg","egw","erlw","vgm","psx"],"ok":"084bfba0ea","m":"ЕЧУТР"}
 {"k":"race:satyr-2022","b":"mpmm","p":29,"alt":["mot"],"w":["кости 1d6 только словами"],"ok":"2f6eba26cc","m":"ЕЧУТР"}
 {"k":"race:sea-elf-2022","b":"mpmm","p":30,"ok":"910801b016","m":"ЕЧУТР"}

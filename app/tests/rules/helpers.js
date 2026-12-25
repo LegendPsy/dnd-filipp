@@ -176,7 +176,9 @@ export function standInBundle() {
   const real = rules2014();
   const paper = paperRules();
   // копии волшебных вещей изобретателя: действие кладёт саму вещь (eff.gives), она должна быть в наборе
-  const gives = new Set(real.options.flatMap((/** @type {any} */ o) => (o.acts || []).map((/** @type {any} */ a) => a.eff?.gives).filter(Boolean)));
+  const gives = new Set(real.options.flatMap((/** @type {any} */ o) => [...(o.acts || []), ...(o.choose || []).flatMap((/** @type {any} */ x) => (x.from.opts || []).flatMap((/** @type {any} */ y) => y.acts || []))].map((/** @type {any} */ a) => a.eff?.gives).filter(Boolean)));
+  // и то, из чего эти вещи сделаны (сфера, палочка)
+  for (const x of real.items) if (gives.has(x.id)) for (const b of [x.base?.of].flat().filter(Boolean)) gives.add(b);
   return {
     ...real,
     races: paper.races, backgrounds: paper.backgrounds,
