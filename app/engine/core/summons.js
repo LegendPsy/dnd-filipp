@@ -46,6 +46,7 @@ import { d20Total, durSecs, durText } from './ctx.js';
 import { rollD20 } from './dice.js';
 import { foesOf, foeAdv, foeTags, hurtFoe } from './foes.js';
 import { endAct } from './life.js';
+import { hardy, poolLeft, poolOf } from './being.js';
 
 /** @typedef {import('./ctx.js').Ctx} Ctx */
 
@@ -114,6 +115,9 @@ export function propsOf(x) {
   for (const t of x?.traits || []) if (t.prop) Object.assign(out, t.prop);
   return out;
 }
+
+/** Счёт «Неутомимого» кабана среди использований существа. */
+const HARDY = 'hardy';
 
 /** Срок власти над призванным (Восставший труп — 24 часа; Планарные узы — по кругу ячейки). @param {any} ctrl @param {number} slot */
 function ctrlFor(ctrl, slot) {
@@ -656,6 +660,11 @@ export function summonHurt(c, cmd) {
     c.out.fort = { roll: e.id, ok: !!e.ok, dc: 5 + n };
     if (e.ok) s.hp.cur = 1;
   }
+  if (s.hp.cur <= 0 && hardy(p, n, s.uses?.[HARDY])) {
+    s.hp.cur = 1;
+    s.uses = { ...(s.uses || {}), [HARDY]: 1 };
+    c.out.hardy = true;
+  }
   c.emit('summon.hp', { uid: s.uid, n: -n, cur: s.hp.cur, res });
   c.out.taken = n;
   // раскалённое тело: ударивший вблизи получает урон
@@ -826,6 +835,7 @@ function startOwnTurn(c, s) {
   }
   // перезарядка (Перезарядка 5–6): к6 в начале его хода
   const x = c.rules.creatures.get(s.id);
+  if (x.legendary) delete s.pool;
   for (const id of [...(s.rc || [])]) {
     const a = actOf(x, id);
     const e = c.dice('1d6', { kind: 'recharge', of: id });
@@ -1031,10 +1041,10 @@ export function touchBy(c, rec, uid) {
 
 // ——— действия призванного ———
 
-/** Действие существа по id: свои actions, bonus, reactions. @param {any} x @param {string} id */
+/** Действие существа по id: свои actions, bonus, reactions и легендарные. @param {any} x @param {string} id */
 function actOf(x, id) {
-  for (const k of ['actions', 'bonus', 'reactions']) {
-    const a = (x[k] || []).find((/** @type {any} */ y) => y.id === id);
+  for (const list of [x.actions, x.bonus, x.reactions, x.legendary?.acts]) {
+    const a = (list || []).find((/** @type {any} */ y) => y.id === id);
     if (a) return a;
   }
   return null;
@@ -1069,12 +1079,17 @@ function multisWith(c, s, x, id) {
 function spendSum(c, s, x, a, o) {
   const name = x.n;
   if (s.away) c.no('away', `«${name}» спрятан. Сначала позовите его обратно`, { go: 'summon.away' });
+  // последствие сделанного раньше (цель горит, рана кровоточит, проглоченного жжёт кислота): своего хода оно не тратит и идёт,
+  // даже если само существо сейчас действовать не может
+  if (a.cost === 'free' && !o.react) return;
   if ((s.cond || []).some((/** @type {string} */ k) => NO_ACT.includes(k))) c.no('incapacitated', `«${name}» сейчас не может действовать. Снимите состояние, когда оно закончится`, { go: 'summon.cond' });
   // верхом: управляемый скакун — только Рывок, Отход, Уклонение
   if (s.ride && !o.react && !(o.basic && ['dash', 'disengage', 'dodge'].includes(a.id))) {
     c.no('ride', `Пока вы верхом, «${name}» только бежит, отходит или уклоняется. Спешьтесь, чтобы он действовал сам`, { go: 'summon.ride' });
   }
   if (!c.fight) return;
+  // легендарное действие — в конце чужого хода
+  if (s.on && x.legendary?.acts.includes(a)) c.no('wait', `Легендарное действие «${name}» делает в конце чужого хода, а сейчас идёт его ход`);
   /** @type {any} */
   const u = (s.used = s.used || {});
   const cost = o.react ? 'reaction' : a.cost;
@@ -1138,14 +1153,17 @@ function spendSum(c, s, x, a, o) {
 export function sumFree(s, a, o) {
   const id = a.with ?? a.id;
   const atk = a.with !== undefined;
-  if (s.missing || s.away || (s.cond || []).some((/** @type {string} */ k) => NO_ACT.includes(k))) return false;
+  if (s.missing || s.away) return false;
   if (a.left !== undefined && a.left <= 0) return false;
+  if (a.stays) return true;
+  if ((s.cond || []).some((/** @type {string} */ k) => NO_ACT.includes(k))) return false;
   // перезарядка целой мультиатаки (of): начатую в этом ходу добивают, хотя новая ещё не готова
   if (a.recharge && !a.recharge.ready && !(a.recharge.of && o.fight && (s.used?.atk?.[id] || 0) > 0)) return false;
   if (atk && s.kind === 'familiar' && !s.atkOk) return false;
   const react = atk && s.kind === 'familiar' && s.atkOk === 'react';
   if (s.ride && !react && !(o.basic && ['dash', 'disengage', 'dodge'].includes(id))) return false;
   if (!o.fight) return true;
+  if (a.legend && s.on) return false;
   const u = s.used || {};
   const cost = react ? 'reaction' : a.cost ?? 'action';
   if (cost === 'auto') return true;
@@ -1166,6 +1184,11 @@ export function sumFree(s, a, o) {
 
 /** Ограниченные использования и перезарядка действия существа. @param {Ctx} c @param {any} s @param {any} a */
 function payUses(c, s, a) {
+  const p = poolOf(c.rules.creatures.get(s.id), a.id);
+  if (p) {
+    if (poolLeft(s, p) < 1) c.no('spent', `На «${a.n}» очков не хватает: легендарные действия вернутся в начале его хода`);
+    s.pool = (s.pool || 0) + p.cost;
+  }
   if (a.recharge) {
     if ((s.rc || []).includes(a.id)) c.no('recharge', `«${a.n}» перезаряжается: к6 в начале его хода, на ${a.recharge}–6 снова готово`);
     s.rc = [...(s.rc || []), a.id];
@@ -1188,15 +1211,28 @@ function dmgType(c, s, d, type) {
   return t;
 }
 
-/** Бросить урон действия существа. @param {Ctx} c @param {any} s @param {any} a @param {{crit?:boolean, type?:string}} o */
+/**
+ * Части урона: свои или с условием, которое назвали после попадания (onHit): add — добавляются к своим (по испуганной цели),
+ * иначе встают вместо первой (двумя руками). @param {any} a @param {string} [how]
+ */
+function dmgParts(a, how) {
+  const own = a.dmg || [];
+  const h = how && (a.onHit || []).find((/** @type {any} */ y) => y.id === how);
+  return !h ? own : h.add ? [...own, ...h.dmg] : [...h.dmg, ...own.slice(1)];
+}
+
+/**
+ * Бросить урон действия существа. Часть apart — урон спасброска, а не удара (яд паука): на крите не удваивается.
+ * @param {Ctx} c @param {any} s @param {any} a @param {{crit?:boolean, type?:string, how?:string}} o
+ */
 function rollDmg(c, s, a, o) {
   const sub = substOf(c, s);
   // спутник Повелителя зверей: бонус мастерства к урону (к первой части); Пляска смерти: модификатор заклинателя (add)
   // bare — без прибавок (Наполненные удары дрейка: ровно 1к6)
   // Неживые рабы (dmgAdd): прибавка только к урону атак оружием
   const plus = a.bare ? '' : (s.pb ? ' + pb' : '') + (s.add !== undefined ? ` + (${s.add})` : '') + (s.dmgAdd !== undefined && a.atk?.endsWith('-weapon') ? ` + ${s.dmgAdd}` : '');
-  return (a.dmg || []).map((/** @type {any} */ d, /** @type {number} */ i) => c.dice(sub(String(d.d)) + (i === 0 ? plus : ''), {
-    kind: 'dmg', of: a.id, tags: [dmgType(c, s, d, o.type)], owner: ownerOf(s), more: { slot: s.slot ?? 0 }, crit: o.crit,
+  return dmgParts(a, o.how).map((/** @type {any} */ d, /** @type {number} */ i) => c.dice(sub(String(d.d)) + (i === 0 ? plus : ''), {
+    kind: 'dmg', of: a.id, tags: [dmgType(c, s, d, o.type)], owner: ownerOf(s), more: { slot: s.slot ?? 0 }, crit: o.crit && !d.apart,
   }).id);
 }
 
@@ -1246,7 +1282,7 @@ function atkAdv(c, s, x, a, cmd) {
     for (const m of t.mods || []) {
       if (m.k !== 'adv.attack') continue;
       const w = String(m.if || '');
-      if (w === 'ally:near') {
+      if (!w) { adv.push(1); why.push(t.n); } else if (w === 'ally:near') {
         if (cmd.near === true) { adv.push(1); why.push(`${t.n}: союзник рядом с целью`); }
         else if (cmd.near === undefined) ask.push('near');
       } else if (w.startsWith('target:')) {
@@ -1262,8 +1298,10 @@ function atkAdv(c, s, x, a, cmd) {
 }
 
 /**
- * summon.attack {uid, with, mode?, adv?, react?, type?}: атака призванного.
+ * summon.attack {uid, with, mode?, adv?, react?, type?, how?}: атака призванного.
  * mode 'hit' (по умолчанию) — бросок атаки; 'dmg' — урон после попадания; 'crit' — урон критического попадания.
+ * how — каким было попадание (onHit): двумя руками, по испуганной цели. В ответе на бросок out.attack.hits — что спросить
+ * у игрока, out.attack.how — что ядро знает само (бросок был с преимуществом).
  * react — атака реакцией (провоцированная атака). Попал ли — говорит мастер.
  * @param {Ctx} c @param {any} cmd
  */
@@ -1275,7 +1313,7 @@ export function summonAttack(c, cmd) {
   const mode = cmd.mode ?? 'hit';
   const p = propsOf(x);
   if (mode === 'dmg' || mode === 'crit') {
-    const rolls = rollDmg(c, s, a, { crit: mode === 'crit', type: cmd.type });
+    const rolls = rollDmg(c, s, a, { crit: mode === 'crit', type: cmd.type, how: cmd.how });
     // натиск и прыжок на добычу: пробежал к цели не меньше feet футов по прямой и попал этой атакой
     const ch = p.charge && (!p.charge.a || p.charge.a.includes(a.id)) ? p.charge : null;
     if (ch && cmd.charge) {
@@ -1323,6 +1361,10 @@ export function summonAttack(c, cmd) {
   if (ask.length) out.ask = ask;
   if (p.charge && (!p.charge.a || p.charge.a.includes(a.id))) out.charge = p.charge.feet ?? 20;
   if (p.magicAtk) out.magic = true;
+  const hits = (a.onHit || []).filter((/** @type {any} */ y) => !y.adv).map((/** @type {any} */ y) => ({ id: y.id, n: y.n }));
+  if (hits.length) out.hits = hits;
+  const own = how > 0 && (a.onHit || []).find((/** @type {any} */ y) => y.adv);
+  if (own) out.how = own.id;
   c.out.attack = out;
   c.dirty();
 }
@@ -1357,6 +1399,9 @@ export function summonUse(c, cmd) {
   c.emit('use', { act: a.id });
   c.out.use = out;
   c.dirty();
+  // запас создания кончился (Страж веры нанёс 60 урона): оно исчезает
+  const p = basic ? null : poolOf(x, a.id);
+  if (p?.end && poolLeft(s, p) < 1) dropOne(c, s.uid, 'gone');
 }
 
 /**
@@ -1369,6 +1414,7 @@ export function summonsRecharge(c, when) {
     if (!s.uses) continue;
     const x = c.rules.creatures.get(s.id);
     for (const id of Object.keys(s.uses)) {
+      if (id === HARDY && (when.includes('short') || when.includes('long'))) { delete s.uses[id]; continue; }
       const a = actOf(x, id);
       if (a?.use && /** @type {string[]} */ ([]).concat(a.use.on).some((w) => when.includes(w))) delete s.uses[id];
     }

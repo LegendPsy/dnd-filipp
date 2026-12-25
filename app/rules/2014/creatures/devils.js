@@ -11,6 +11,8 @@ const NONMAGIC = (/** @type {string} */ id) => ({ id, prop: { nm: { but: 'silver
 const MAGICRES = (/** @type {string} */ id) => ({ id, prop: { magicRes: true }, n: 'Сопротивление магии', note: 'преимущество на спасброски против заклинаний и других магических эффектов' });
 const SIGHT = (/** @type {string} */ id) => ({ id, n: 'Дьявольское зрение', note: 'магическая тьма не мешает его тёмному зрению' });
 const TELE = (/** @type {string} */ id) => ({ id, n: 'Телепатия 120 футов', note: 'мысленно говорит с существами, понимающими Инфернальный' });
+/** Последствие, которое бросают потом: хода не тратит. @param {string} id @param {string} n @param {any[]} dmg @param {string} note @param {any} [o] */
+const after = (id, n, dmg, note, o = {}) => ({ id, n, cost: 'free', dmg, note, ...o });
 const melee = (/** @type {string} */ id, /** @type {string} */ n, /** @type {number} */ hit, /** @type {any[]} */ dmg, /** @type {any} */ o = {}) => ({ id, n, cost: 'action', atk: 'melee-weapon', hit, reach: 5, dmg, ...o });
 
 export const devils = [
@@ -18,7 +20,7 @@ export const devils = [
     id: 'lemure', n: 'Лемур', en: 'Lemure', book: 'mm', srd: true, size: 'medium', type: 'fiend', sub: 'devil', align: 'le',
     ac: 7, hp: '3d8', hpAvg: 13, speed: { walk: 15 },
     ab: { str: 10, dex: 5, con: 11, int: 1, wis: 11, cha: 3 }, res: RES, imm: ['fire', 'poi'], cimm: ['charmed', 'frightened', 'poisoned'],
-    senses: { darkvision: 120, pp: 10 }, langs: ['infernal'], cr: 0, xp: 10,
+    senses: { darkvision: 120, pp: 10 }, cr: 0, xp: 10,
     traits: [
       { id: 'lemure-speech', n: 'Понимает Инфернальный', note: 'понимает Инфернальный, но не говорит' },
       SIGHT('lemure-sight'),
@@ -69,6 +71,7 @@ export const devils = [
         ...melee('bearded-devil-glaive', 'Глефа', 5, [{ d: '1d10 + 3', t: 'slash' }], { reach: 10 }), save: { ab: 'con', dc: 12 },
         note: 'существо, кроме нежити и конструкта, спасается Телосложением Сл 12 или получает адскую рану: в начале каждого своего хода теряет 1к10 хитов; каждое новое попадание глефой по раненому — ещё +1к10; рану закрывает Мудрость (Медицина) Сл 12 действием или магическое лечение',
       },
+      after('bearded-devil-wound', 'Адская рана', [{ d: '1d10', t: 'none' }], 'в начале каждого хода раненого: 1к10 за каждое попадание глефой, после которого рана открылась или выросла; нажмите столько раз'),
     ],
   },
   {
@@ -90,6 +93,7 @@ export const devils = [
       melee('barbed-devil-claw', 'Коготь', 6, [{ d: '1d6 + 3', t: 'pierce' }]),
       melee('barbed-devil-tail', 'Хвост', 6, [{ d: '2d6 + 3', t: 'pierce' }]),
       { id: 'barbed-devil-flame', n: 'Метание пламени', cost: 'action', atk: 'ranged-spell', hit: 5, range: 150, dmg: [{ d: '3d6', t: 'fire' }], note: 'горючий предмет, который не несут и не носят, загорается' },
+      after('barbed-devil-spikes', 'Колючая шкура', [{ d: '1d10', t: 'pierce' }], 'в начале своего хода: урон каждому, кто держит дьявола в захвате'),
     ],
   },
   {
@@ -109,6 +113,7 @@ export const devils = [
         ...melee('chain-devil-animated', 'Оживлённая цепь', 8, [{ d: '2d6 + 4', t: 'slash' }], { reach: 10 }), cond: [{ id: 'grappled' }, { id: 'restrained' }],
         note: 'только после «Оживить цепи», по одной атаке на каждую оживлённую цепь; цепь хватает одну свою цель (вырваться Сл 14) и, пока держит, не атакует',
       },
+      after('chain-devil-grip', 'Цепь держит', [{ d: '2d6', t: 'pierce' }], 'в начале каждого хода того, кого держит цепь'),
       {
         id: 'chain-devil-animate', n: 'Оживить цепи', cost: 'action', use: { n: 1, on: 'short' }, range: 60,
         note: 'до четырёх видимых цепей в 60 футах, которые никто не несёт и не носит, обрастают лезвиями: КД 20, 20 хитов, сопротивление колющему, иммунитет к психической энергии и звуку; при Мультиатаке каждая атакует цепью; держа кого-то, не атакует; замирает на 0 хитов или когда дьявол недееспособен или умер',
@@ -128,7 +133,9 @@ export const devils = [
     traits: [NONMAGIC('bone-devil-nonmagic'), SIGHT('bone-devil-sight'), MAGICRES('bone-devil-magic-res'), TELE('bone-devil-telepathy')],
     actions: [
       { id: 'bone-devil-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'bone-devil-claw', n: 2 }, { a: 'bone-devil-sting', n: 1 }], note: 'два когтя и жало' },
+      { id: 'bone-devil-multi-polearm', n: 'Мультиатака крюком', cost: 'action', multi: [{ a: 'bone-devil-polearm', n: 1 }, { a: 'bone-devil-sting', n: 1 }], note: 'древковое оружие с крюком и жало' },
       melee('bone-devil-claw', 'Коготь', 8, [{ d: '1d8 + 4', t: 'slash' }], { reach: 10 }),
+      melee('bone-devil-polearm', 'Древковое оружие с крюком', 8, [{ d: '2d12 + 4', t: 'pierce' }], { reach: 10, cond: [{ id: 'grappled' }], note: 'есть не у каждого костяного дьявола, решает мастер; Огромный или меньше схвачен (вырваться Сл 14); пока держит, другую цель крюком не бьёт' }),
       {
         ...melee('bone-devil-sting', 'Жало', 8, [{ d: '2d8 + 4', t: 'pierce' }, { d: '5d6', t: 'poi' }], { reach: 10 }), save: { ab: 'con', dc: 14 }, cond: [{ id: 'poisoned', dur: '1 min' }],
         note: 'провал спасброска Телосложения Сл 14 — отравлено на минуту; повторяет спасбросок в конце каждого своего хода',

@@ -21,6 +21,8 @@ const MAGICWEAP = (/** @type {string} */ id) => ({ id, prop: { magicAtk: true },
 const ELEM_CIMM = ['exhaustion', 'grappled', 'paralyzed', 'petrified', 'poisoned', 'prone', 'restrained', 'unconscious'];
 const MYR_CIMM = ['paralyzed', 'petrified', 'poisoned', 'prone'];
 const melee = (/** @type {string} */ id, /** @type {string} */ n, /** @type {number} */ hit, /** @type {any[]} */ dmg, /** @type {any} */ o = {}) => ({ id, n, cost: 'action', atk: 'melee-weapon', hit, reach: 5, dmg, ...o });
+/** Последствие, которое бросают потом: хода не тратит. @param {string} id @param {string} n @param {any[]} dmg @param {string} note @param {any} [o] */
+const after = (id, n, dmg, note, o = {}) => ({ id, n, cost: 'free', dmg, note, ...o });
 const MYR_LANG = { id: 'myrmidon-lang', n: 'Языки', note: 'кроме языка стихии знает один язык по выбору создателя' };
 
 export const elementalsHigh = [
@@ -29,7 +31,7 @@ export const elementalsHigh = [
     id: 'water-weird', n: 'Водяной дух', en: 'Water Weird', book: 'mm', size: 'large', type: 'elemental', align: 'n',
     ac: 13, hp: '9d10 + 9', hpAvg: 58, speed: { walk: 0, swim: 60 },
     ab: { str: 17, dex: 16, con: 13, int: 11, wis: 10, cha: 10 }, res: ['fire'], imm: ['poi'], cimm: ['exhaustion', 'grappled', 'paralyzed', 'poisoned', 'restrained', 'prone', 'unconscious'],
-    senses: { blindsight: 30, pp: 10 }, langs: ['aquan'], cr: 3, xp: 700,
+    senses: { blindsight: 30, pp: 10 }, cr: 3, xp: 700,
     traits: [
       NONMAGIC('water-weird-nonmagic'),
       { id: 'water-weird-speech', n: 'Понимает Акван', note: 'понимает Акван, но не говорит' },
@@ -53,8 +55,9 @@ export const elementalsHigh = [
     ],
     actions: [
       { id: 'salamander-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'salamander-spear', n: 1 }, { a: 'salamander-tail', n: 1 }], note: 'копьё и хвост' },
-      melee('salamander-spear', 'Копьё', 7, [{ d: '2d6 + 4', t: 'pierce' }, { d: '1d6', t: 'fire' }], { note: 'или метание 20/60 футов; двумя руками в ближнем бою 2к8 + 4 колющего' }),
+      melee('salamander-spear', 'Копьё', 7, [{ d: '2d6 + 4', t: 'pierce' }, { d: '1d6', t: 'fire' }], { note: 'или метание 20/60 футов; двумя руками в ближнем бою 2к8 + 4 колющего', onHit: [{ id: 'two', n: 'двумя руками', dmg: [{ d: '2d8 + 4', t: 'pierce' }] }] }),
       { ...melee('salamander-tail', 'Хвост', 7, [{ d: '2d6 + 4', t: 'blunt' }, { d: '2d6', t: 'fire' }], { reach: 10 }), cond: [{ id: 'grappled' }, { id: 'restrained' }], note: 'цель схвачена (освободиться Сл 14); пока держит, цель опутана, хвост всегда попадает, а другие цели хвостом не бить' },
+      after('salamander-touched', 'Коснулись саламандры', [{ d: '2d6', t: 'fire' }], 'существо коснулось саламандры или попало по ней ближним ударом из 5 футов'),
     ],
   },
   {
@@ -65,7 +68,7 @@ export const elementalsHigh = [
     traits: [
       { id: 'xorn-nonmagic', prop: { nm: { t: ['pierce', 'slash'], but: 'adamantine' } }, n: 'Крепкая плоть стихии', note: 'сопротивление колющему и рубящему урону от немагического оружия, кроме адамантинового (говорит мастер)' },
       { id: 'xorn-glide', n: 'Скольжение сквозь землю', note: 'роет немагическую необработанную землю и камень, не тревожа их' },
-      { id: 'xorn-camo', n: 'Каменный камуфляж', note: 'преимущество на Ловкость (Скрытность), чтобы спрятаться в скалах' },
+      { id: 'xorn-camo', n: 'Каменный камуфляж', mods: [{ k: 'adv.skill-stealth', if: 'terrain:rocky' }], note: 'преимущество на Ловкость (Скрытность), чтобы спрятаться в скалах' },
       { id: 'xorn-sense', n: 'Чутьё на сокровища', note: 'по запаху находит драгоценные металлы и камни в 60 футах' },
     ],
     actions: [
@@ -98,7 +101,7 @@ export const elementalsHigh = [
     traits: [
       NONMAGIC('invisible-stalker-nonmagic'),
       { id: 'invisible-stalker-common', n: 'Понимает Общий', note: 'понимает Общий, но не говорит' },
-      { id: 'invisible-stalker-invisible', n: 'Невидимость', note: 'постоянно невидим' },
+      { id: 'invisible-stalker-invisible', n: 'Невидимость', mods: [{ k: 'adv.attack' }, { k: 'dis.attacked' }], note: 'постоянно невидим: атакует с преимуществом, а по нему бьют с помехой, если враг его не видит' },
       { id: 'invisible-stalker-tracker', n: 'Безошибочный следопыт', note: 'призыватель назначает ему добычу; он знает направление и расстояние до неё, пока они в одном плане, и знает, где призыватель' },
     ],
     actions: [
@@ -146,6 +149,7 @@ export const elementalsHigh = [
       { id: 'fire-myrmidon-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'fire-myrmidon-scimitar', n: 3 }], note: 'три удара скимитаром' },
       melee('fire-myrmidon-scimitar', 'Скимитар', 7, [{ d: '1d6 + 4', t: 'slash' }]),
       { id: 'fire-myrmidon-strikes', n: 'Огненные удары', cost: 'action', recharge: 6, multi: [{ a: 'fire-myrmidon-scimitar-fire', n: 3 }], note: 'три удара скимитаром, каждый жжёт ещё на 1к10 огня' },
+      after('fire-myrmidon-soaked', 'Идёт по воде', [{ d: '1d4', t: 'cold' }], 'урон самому мирмидону за каждые 5 футов пути по воде глубиной от фута; запишите его в «Хиты»'),
       melee('fire-myrmidon-scimitar-fire', 'Огненный удар', 7, [{ d: '1d6 + 4', t: 'slash' }, { d: '1d10', t: 'fire' }], { note: 'три таких удара за одно действие, потом перезарядка' }),
     ],
   },
@@ -157,9 +161,9 @@ export const elementalsHigh = [
     traits: [NONMAGIC('water-myrmidon-nonmagic'), MAGICWEAP('water-myrmidon-magic'), MYR_LANG],
     actions: [
       { id: 'water-myrmidon-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'water-myrmidon-trident', n: 3 }], note: 'три удара трезубцем' },
-      melee('water-myrmidon-trident', 'Трезубец', 7, [{ d: '1d6 + 4', t: 'pierce' }], { note: 'или метание 20/60 футов; двумя руками в ближнем бою 1к8 + 4' }),
+      melee('water-myrmidon-trident', 'Трезубец', 7, [{ d: '1d6 + 4', t: 'pierce' }], { note: 'или метание 20/60 футов; двумя руками в ближнем бою 1к8 + 4', onHit: [{ id: 'two', n: 'двумя руками', dmg: [{ d: '1d8 + 4', t: 'pierce' }] }] }),
       { id: 'water-myrmidon-strikes', n: 'Ледяные удары', cost: 'action', recharge: 6, multi: [{ a: 'water-myrmidon-trident-cold', n: 3 }], note: 'три удара трезубцем, каждый морозит ещё на 1к10 холода' },
-      melee('water-myrmidon-trident-cold', 'Ледяной удар', 7, [{ d: '1d6 + 4', t: 'pierce' }, { d: '1d10', t: 'cold' }], { note: 'три таких удара за одно действие, потом перезарядка; двумя руками в ближнем бою 1к8 + 4; скорость цели меньше на 10 футов до конца следующего хода мирмидона' }),
+      melee('water-myrmidon-trident-cold', 'Ледяной удар', 7, [{ d: '1d6 + 4', t: 'pierce' }, { d: '1d10', t: 'cold' }], { note: 'три таких удара за одно действие, потом перезарядка; двумя руками в ближнем бою 1к8 + 4; скорость цели меньше на 10 футов до конца следующего хода мирмидона', onHit: [{ id: 'two', n: 'двумя руками', dmg: [{ d: '1d8 + 4', t: 'pierce' }] }] }),
     ],
   },
 
@@ -177,7 +181,7 @@ export const elementalsHigh = [
       ...INNATE.couatl.traits,
     ],
     actions: [
-      { ...melee('couatl-bite', 'Укус', 8, [{ d: '1d6 + 5', t: 'pierce' }]), save: { ab: 'con', dc: 13 }, cond: [{ id: 'poisoned' }], note: 'и спасбросок Телосложения Сл 13: провал — отравлен на 24 часа и без сознания, пока яд не кончится (другое существо может растолкать действием)' },
+      { ...melee('couatl-bite', 'Укус', 8, [{ d: '1d6 + 5', t: 'pierce' }]), save: { ab: 'con', dc: 13 }, cond: [{ id: 'poisoned', dur: '24 h' }, { id: 'unconscious', dur: '24 h' }], note: 'и спасбросок Телосложения Сл 13: провал — отравлен на 24 часа и без сознания, пока яд не кончится (другое существо может растолкать действием)' },
       { ...melee('couatl-constrict', 'Удушение', 6, [{ d: '2d6 + 3', t: 'blunt' }], { reach: 10 }), cond: [{ id: 'grappled' }, { id: 'restrained' }], note: 'Средний или меньше схвачен (освободиться Сл 15), и пока схвачен, опутан; других коатль в это время не душит' },
       ...INNATE.couatl.actions,
       { id: 'couatl-shape', n: 'Смена облика', cost: 'action', note: 'магически принимает облик гуманоида или зверя с ПО не выше своего (или возвращается); числа и умение говорить остаются, а КД, скорости, Сила, Ловкость и прочее — как у нового облика' },
@@ -196,8 +200,16 @@ export const elementalsHigh = [
       { id: 'unicorn-magic-res', prop: { magicRes: true }, n: 'Сопротивление магии', note: 'преимущество на спасброски против заклинаний и других магических эффектов' },
       MAGICWEAP('unicorn-magic-weapons'),
       ...INNATE.unicorn.traits,
-      { id: 'unicorn-legendary', n: 'Легендарные действия', note: 'три очка на круг, тратит в конце чужого хода, по одному делу за раз: удар копытами (1); Мерцающий щит (2): +2 к КД себе или видимому существу в 60 футах до конца своего следующего хода; Исцелить себя (3): 2к8 + 2 хитов. Очки возвращаются в начале его хода, счёт за вами' },
+      { id: 'unicorn-legendary', n: 'Легендарные действия', note: 'три очка на круг, тратит в конце чужого хода, по одному делу за раз: удар копытами (1), Мерцающий щит (2), Исцелить себя (3). Очки возвращаются в начале его хода' },
     ],
+    legendary: {
+      n: 3, pay: { 'unicorn-shield': 2, 'unicorn-heal-self': 3 },
+      acts: [
+        { id: 'unicorn-hooves-legend', n: 'Легендарный удар копытами', cost: 'auto', atk: 'melee-weapon', hit: 7, reach: 5, dmg: [{ d: '2d6 + 4', t: 'blunt' }], note: 'одно очко из трёх' },
+        { id: 'unicorn-shield', n: 'Мерцающий щит', cost: 'auto', range: 60, note: 'два очка из трёх: +2 к КД себе или видимому существу в 60 футах до конца следующего хода единорога' },
+        { id: 'unicorn-heal-self', n: 'Исцелить себя', cost: 'auto', heal: '2d8 + 2', note: 'все три очка: единорог восстанавливает 2к8 + 2 хитов; запишите их ему в «Хиты»' },
+      ],
+    },
     actions: [
       { id: 'unicorn-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'unicorn-hooves', n: 1 }, { a: 'unicorn-horn', n: 1 }], note: 'копыта и рог' },
       melee('unicorn-hooves', 'Копыта', 7, [{ d: '2d6 + 4', t: 'blunt' }]),

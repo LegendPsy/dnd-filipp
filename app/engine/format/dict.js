@@ -612,7 +612,7 @@ export const TAGS = {
   'sleep-magic': 'магический сон', dragon: 'драконы', trap: 'ловушки', undead: 'нежить', fiend: 'исчадия', demon: 'демоны',
   beast: 'звери', 'shape-changer': 'перевёртыши', nonmagical: 'немагические атаки', aging: 'магическое старение',
   starry: 'звёздный облик', teleport: 'перемещение', light: 'свет', darkness: 'тьма', summon: 'призыв', heal: 'лечение',
-  sound: 'звуковое', concentration: 'концентрация', grapple: 'захват', alcohol: 'алкоголь',
+  sound: 'звуковое', prone: 'то, что сбивает с ног', concentration: 'концентрация', grapple: 'захват', alcohol: 'алкоголь',
   'magic-missile': 'заклинание «Волшебная стрела»',
   illusion: 'иллюзии', paralyzed: 'состояние «парализованный»', stonework: 'каменная работа', spirits: 'духи и загробная жизнь', forgery: 'подделки',
   'weapon-attack': 'атаки оружием',
@@ -920,7 +920,7 @@ export const COMMANDS = {
   // mode: 'hit' (по умолчанию) — бросок атаки; 'dmg' — урон после попадания; 'crit' — урон крита; react — атака реакцией
   // foe — цель боя (состояния цели дают преимущество, урон отнимается сам); near — союзник рядом с целью (Тактика стаи);
   // charge — пробежал к цели для натиска (урон после попадания)
-  'summon.attack': { n: 'атака призванного', f: { uid: 'str', with: 'id', mode: 'str?', adv: 'int?', react: 'bool?', type: 'dmg?', foe: 'str?', near: 'bool?', charge: 'bool?' } },
+  'summon.attack': { n: 'атака призванного', f: { uid: 'str', with: 'id', mode: 'str?', adv: 'int?', react: 'bool?', type: 'dmg?', foe: 'str?', near: 'bool?', charge: 'bool?', how: 'id?' } },
   'summon.use': { n: 'действие призванного', f: { uid: 'str', act: 'id', type: 'dmg?' } },
   // how — особый приказ (SUMMON_HOW): вместо своей атаки или бонусным действием
   'summon.order': { n: 'приказ призванному', f: { uid: 'str', how: 'str?' } },
@@ -1144,6 +1144,7 @@ export const CREATURE_PROPS = {
   burst: 'взрыв при смерти: умирая, бьёт тех, кто рядом',
   frenzy: 'кровавое бешенство: преимущество на рукопашные атаки по раненой цели',
   heat: 'раскалённое тело: кто коснулся или ударил вблизи, получает урон',
+  hardy: 'неутомимый: урон не больше этого числа, который опустил бы до 0, оставляет 1 хит; раз до короткого отдыха',
 };
 
 export const SUMMON_HOW = { forgo: 'вместо одной своей атаки', bonus: 'бонусным действием' };

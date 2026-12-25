@@ -105,7 +105,9 @@ test('Божественное оружие и Страж веры: создан
   const g = run(base, [{ t: 'cast', spell: 'guardian-of-faith', slot: 4 }]);
   // кара стража срабатывает сама, в чужой ход тоже
   const hit = run(g.hero, [{ t: 'fight.start' }, { t: 'summon.use', uid: g.sum[0].uid, act: 'guardian-of-faith-strike' }]);
-  assert.deepEqual([hit.out.use.save, hit.out.use.half], ['dex', true]);
+  // провал — 20, успех — 10: две кнопки, чтобы запас в 60 урона считался сам
+  assert.equal(hit.out.use.save, 'dex');
+  assert.equal(hit.hero.state.sum[0].pool, 20);
   const hand = run(base, [{ t: 'cast', spell: 'bigbys-hand', slot: 5 }]);
   assert.equal(hand.sum[0].hp.max, derive(base, rules).hp.max);
   assert.equal(hand.sum[0].ac, 20);

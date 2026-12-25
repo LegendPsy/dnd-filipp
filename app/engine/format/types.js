@@ -483,8 +483,11 @@ export {};
  *   senses: Record<string, Num>, langs?: string[],
  *   cr: number|null, xp?: number, pb?: Num,
  *   traits?: Feature[], actions?: Act[], bonus?: Act[], reactions?: Act[],
- *   legendary?: {n:number, acts:Act[]}, choose?: Choice[]
+ *   legendary?: {n:number, acts:Act[], pay?: Record<Id, number>}, pool?: {n:number, pay: Record<Id, number>}, choose?: Choice[]
  * }} Creature
+ * legendary — легендарные действия: n очков на круг, pay — цена действия (без записи 1); pool — запас, с которым создание
+ * кончается: каждое действие из pay отнимает своё (Страж веры: 60 урона). cost 'free' у действия существа — последствие
+ * (цель горит, рана кровоточит): хода не тратит. langs — языки, на которых говорит; кто только понимает, у того слова в note.
  */
 
 /**

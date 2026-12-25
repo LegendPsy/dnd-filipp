@@ -286,6 +286,32 @@ test('провоцированная атака: он бьёт своей реа
   });
 });
 
+// ——— что бывает потом (последняя сверка, шаг 5б) ———
+
+test('копьё двумя руками: свой ответ «Попал»; кислота в животе жабы бросается своей кнопкой; число без вида не названо уроном', async () => {
+  const fight = (/** @type {string} */ id) => run(withThem([id], { hp: { cur: 30 } }), { t: 'fight.start' }, { t: 'turn.start' });
+  /** @param {import('playwright').Page} page @param {string} n */
+  const press = (page, n) => page.evaluate((w) => /** @type {any} */ ([...document.querySelectorAll('.sm2 .ft-card')].find((e) => (e.textContent || '').replace(/\u00ad/g, '').includes(w)))?.click(), n);
+  await open(withThem(['salamander'], { hp: { cur: 30 } }), async (page) => {
+    await press(page, 'Копьё');
+    await tap(page, '.drawer .ft-flow .go');
+    await tap(page, '[data-how="two"]');
+    await page.waitForFunction(() => /** @type {any} */ (window).APP_SHEET.journal.hero.log.some((/** @type {any} */ e) => e.kind === 'dmg' && e.dice.length === 2 && e.dice.every((/** @type {any} */ d) => d.d === 8)));
+  });
+  await open(fight('giant-toad'), async (page) => {
+    await press(page, 'Кислота внутри');
+    await page.waitForSelector('.drawer-layer.is-open');
+    assert.match(await text(page, '.drawer'), /хода не тратит/);
+  });
+  await open(fight('stirge'), async (page) => {
+    await press(page, 'Пьёт кровь');
+    await page.waitForSelector('.drawer-layer.is-open');
+    const say = await text(page, '.drawer');
+    assert.match(say, /Бросок/);
+    assert.doesNotMatch(say, /Урон/);
+  });
+});
+
 // ——— призыв живёт только в «Призванных» ———
 
 test('существо рядом ничего не меняет на остальных листах героя', async () => {
