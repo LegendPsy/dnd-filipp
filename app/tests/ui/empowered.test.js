@@ -22,7 +22,6 @@ for (const roll of ['auto', 'self']) {
     const ctx = await browser.newContext({ ...SE.options, hasTouch: true });
     await ctx.addInitScript((h) => {
       /** @type {any} */ (globalThis).APP_STAND_HERO = h;
-      /** @type {any} */ (globalThis).RAYS_TOGETHER = true;
       // к20 без 1 и 20: иначе луч решается сам, и «Попали все» уже не про все; к6 при этом разные
       let k = 0;
       const real = crypto.getRandomValues.bind(crypto);
@@ -43,7 +42,7 @@ for (const roll of ['auto', 'self']) {
       if (roll === 'self') {
         await page.waitForFunction((was) => { const w = /** @type {any} */ (window); return (w.APP_ROLL2_LANDS || 0) > was || (w.APP_TRAY?.holding && w.APP_TRAY.dice.some((/** @type {any} */ d) => d.state === 'hand') && !w.APP_TRAY.dice.some((/** @type {any} */ d) => d.state === 'in')); }, n);
         const st = /** @type {any} */ (await page.locator('.r2-stage').boundingBox());
-        if (await page.evaluate(() => /** @type {any} */ (window).APP_TRAY?.holding)) await page.mouse.click(st.x + st.width / 2, st.y + st.height * 0.85);
+        if (await page.evaluate(() => /** @type {any} */ (window).APP_TRAY?.holding)) await page.mouse.click(st.x + st.width / 2, st.y + st.height * 0.6);
       }
       await page.waitForFunction((was) => { const w = /** @type {any} */ (window); return (w.APP_ROLL2_LANDS || 0) > was && !w.APP_TRAY?.busy && !!document.querySelector('.r2-res.is-shown'); }, n, { timeout: 30000 });
     };
@@ -54,14 +53,10 @@ for (const roll of ['auto', 'self']) {
     const sum = (/** @type {number[]} */ l) => l.reduce((a, b) => a + b, 0);
 
     await page.locator('.ft-fields .ft-card[data-atk="scorching-ray"]').click();
-    await page.locator('.drawer .ft-flow .use-btn').click();
-    await rolls(() => page.locator('.slot-tile[data-lvl="2"]').click());
-    await rolls(async () => {
-      const all = page.locator('.r2-foot .r2-btn', { hasText: 'Попали все' });
-      if (await all.count()) await all.click();
-      const go = page.locator('.r2-foot .r2-btn', { hasText: 'Бросить урон' });
-      if (await go.count()) await go.click();
-    });
+    await rolls(() => page.locator('.drawer .r3-all').click());
+    await page.waitForTimeout(300);
+    await page.locator('.r2-dock button', { hasText: 'Попали все' }).click();
+    await rolls(() => page.locator('.r2-foot .r2-btn', { hasText: 'Бросить урон' }).click());
     await page.locator('.r2-die').nth(5).waitFor();
     const was = await row();
     const p0 = await points();
@@ -72,14 +67,14 @@ for (const roll of ['auto', 'self']) {
       assert.ok(r.width >= 44 || await b.getAttribute('data-small'), 'кубик нажимается пальцем');
     }
     // нажали кубик первого луча и кубик третьего — шаг выбора открылся сам
-    await page.locator('.r2-die[data-n="1"]').click();
-    await page.locator('.r2-die[data-n="4"]').click();
+    await page.locator('.r2-die').nth(1).click();
+    await page.locator('.r2-die').nth(4).click();
     assert.equal(await page.locator('.r2-zone .tb-apply').innerText(), 'Перебросить 2 кубика');
     assert.equal(await page.locator('.r2-die[aria-pressed="true"]').count(), 2);
     // отпустили и выбрали снова
-    await page.locator('.r2-die[data-n="4"]').click();
+    await page.locator('.r2-die').nth(4).click();
     assert.equal(await page.locator('.r2-zone .tb-apply').innerText(), 'Перебросить 1 кубик');
-    await page.locator('.r2-die[data-n="4"]').click();
+    await page.locator('.r2-die').nth(4).click();
     await rolls(() => page.locator('.r2-zone .tb-apply').click());
     const log = await page.evaluate(() => /** @type {any} */ (window).APP_SHEET.journal.hero.log.filter((/** @type {any} */ e) => e.kind === 'dmg').slice(-3).flatMap((/** @type {any} */ e) => e.dice));
     log.forEach((/** @type {any} */ d, /** @type {number} */ i) => assert.equal(d.was ?? d.v, was[i], `кубик ${i + 1}: прежнее число на месте`));

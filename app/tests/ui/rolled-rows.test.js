@@ -25,17 +25,22 @@ async function open(hero) {
   return { page, card, rows, done: async () => { assert.deepEqual(errors, []); await ctx.close(); } };
 }
 
-test('Всплеск дикости: выпали две строки — окно спрашивает, какую; выбранная открывается', async () => {
+test('Всплеск дикости: выпали две строки — окно спрашивает, какую; взятая одна и открыта', async () => {
   const s = await open(surgeBarbarian());
-  await s.card('Всплеск дикости').tap();
-  await s.page.locator('.use-btn:visible').last().tap();
-  const picks = s.page.locator('.ft-types:visible button');
+  const bar = s.page.locator('.sheet-pane .ps-bar', { hasText: 'Всплеск' });
+  assert.match(await bar.innerText(), /бросьте к8/);
+  await bar.tap();
+  const go = s.page.locator('.use-btn:visible').last();
+  await go.tap();
+  const picks = s.page.locator('.drawer:visible .as-row');
   await picks.first().waitFor();
-  const rows = await s.rows();
-  assert.equal(await picks.count(), rows.length, 'сколько строк на выбор, столько кнопок');
-  const n = (await picks.first().innerText()).trim();
+  assert.equal(await picks.count(), (await s.rows()).length, 'сколько строк на выбор, столько кнопок');
+  const n = (await picks.first().locator('b').innerText()).trim();
   await picks.first().tap();
-  await s.page.locator('.drawer:visible h2, .drawer:visible .dr-h, .drawer:visible b', { hasText: n }).first().waitFor();
+  assert.equal((await go.innerText()).trim().toLowerCase(), `взять: ${n.toLowerCase()}`);
+  await go.tap();
+  await s.page.locator('.drawer:visible .sgn-t', { hasText: n }).first().waitFor();
+  assert.equal((await s.rows()).length, 1);
   await s.done();
 });
 

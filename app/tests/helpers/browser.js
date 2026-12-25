@@ -23,9 +23,7 @@ export async function launch(o = {}) {
     ? () => {
       const press = () => {
         if (!document.querySelector('.r2-layer.is-idle')) return;
-        // лучи по одному; проверка, которой нужны все вместе, ставит RAYS_TOGETHER
-        const all = /** @type {any} */ (globalThis).RAYS_TOGETHER ? document.querySelector('.r2-foot .r2-step') : null;
-        /** @type {HTMLElement|null} */ (all || document.querySelector('.r2-foot .r2-throw'))?.click();
+        /** @type {HTMLElement|null} */ (document.querySelector('.r2-foot .r2-throw'))?.click();
       };
       new MutationObserver(press).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
     }

@@ -243,11 +243,14 @@ test('запасы: на вкладке их нет, все в окне «Зап
     await cells.first().waitFor();
     const ids = await cells.evaluateAll((xs) => xs.map((x) => /** @type {HTMLElement} */ (x).dataset.res));
     assert.match(String(ids[0]), /^hd/, 'кости хитов всегда первыми');
-    assert.equal(ids.length, stockNames(hero).length + 1, `все запасы героя и кости хитов: ${ids}`);
+    // волна дикой магии (Алексей 2026-12-25: «засунем это в запасы») стоит сразу за ними
+    const wave = ids[1] === 'own-surge' ? 1 : 0;
+    assert.equal(wave, hero.build.lv.some((/** @type {any} */ l) => l.sub === 'wild-magic') ? 1 : 0, 'плитка волны только у «Дикой магии»');
+    assert.equal(ids.length, stockNames(hero).length + 1 + wave, `все запасы героя и кости хитов: ${ids}`);
     assert.equal(new Set(ids).size, ids.length, 'ни один не повторяется');
     assert.ok(!ids.includes('insp'), 'вдохновение не запас, а звезда в нижнем ряду');
-    // запас открывает лист со своим именем, а единицы чародейства — своё окно, где их и тратят
-    const own = ids.at(-1) === 'sorcery-points' ? 'Чародейство:' : '';
+    // запас открывает лист со своим именем, а единицы чародейства и руны — своё окно, где их и тратят
+    const own = ids.at(-1) === 'sorcery-points' ? 'Чародейство:' : /-rune$/.test(String(ids.at(-1))) ? 'Руны:' : '';
     const name = own || await cells.last().getAttribute('aria-label') || '';
     await cells.last().tap();
     await page.waitForFunction((t) => [...document.querySelectorAll('.drawer-layer .drawer-title')].some((x) => t.startsWith(/** @type {HTMLElement} */ (x).innerText.trim() + ':')), name);

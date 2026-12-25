@@ -116,7 +116,7 @@ test('фамильяр ритуалом из книги и демоны посл
   const { WIZ20 } = await import('../../samples/wiz20.js');
   for (const [id, prep, word] of /** @type {[string, string[], string][]} */ ([
     ['find-familiar', [], 'Выбрать фамильяра'],
-    ['summon-lesser-demons', ['summon-lesser-demons'], 'Выбрать, кого призвать'],
+    ['summon-lesser-demons', ['summon-lesser-demons'], 'Бросить 1к6'] /* сколько придёт, решает кубик: выбор после него */,
   ])) {
     const own = /** @type {any} */ (structuredClone(WIZ20));
     own.state = { ...(own.state || {}), prep: { ...(own.state?.prep || {}), wizard: prep } };

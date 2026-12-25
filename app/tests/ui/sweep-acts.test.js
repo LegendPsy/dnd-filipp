@@ -27,7 +27,9 @@ function hidden() {
   // и наоборот: в полосу сверху не уехал список выбора (плитки, сетка), только кнопки действия
   // (кнопки «Использовать» у заклинаний из вещи в счёт не идут)
   const bar = d.querySelector(':scope > .drawer-acts');
-  if (bar && (bar.querySelector('.ft-pick-cell, .ft-card, .ft-grid, .ft-bact, .step-r') || bar.querySelectorAll('.go:not(.use-btn)').length > 8)) return { title: d.querySelector('.drawer-title')?.textContent || '', btn: 'список выбора в полосе сверху' };
+  // усиления к броску стоят над кнопкой «Бросить» нарочно (.r3-pre, Алексей 2026-12-25): их решают до броска
+  const list = !!bar && [...bar.querySelectorAll('.ft-pick-cell, .ft-card, .ft-grid, .ft-bact, .step-r')].some((e) => !e.closest('.r3-pre'));
+  if (bar && (list || bar.querySelectorAll('.go:not(.use-btn)').length > 8)) return { title: d.querySelector('.drawer-title')?.textContent || '', btn: 'список выбора в полосе сверху' };
   const btm = body.getBoundingClientRect().bottom;
   const out = [];
   for (const b of body.querySelectorAll('.go, .way-tile, .slot-tile')) {

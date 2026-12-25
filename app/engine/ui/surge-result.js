@@ -38,6 +38,9 @@ function part(k, title, lines) {
   return d;
 }
 
+/** То же словами: каждая фраза своей строкой. @param {'done' | 'self' | 'dm'} k @param {string} title @param {string[]} words */
+export const signPart = (k, title, words) => part(k, title, words.map((w) => el('p', 'sgn-l', w)));
+
 /**
  * Итог исхода.
  * @param {any} ctx @param {HTMLElement} box @param {any} s out.surge со сыгранной строкой

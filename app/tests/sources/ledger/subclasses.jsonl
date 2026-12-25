@@ -5,7 +5,7 @@
 {"k":"sub:draconic-bloodline/dragon-wings","b":"phb","p":102,"ok":"63ea12d6bb","m":"ЕЧУТР"}
 {"k":"sub:draconic-bloodline/draconic-presence","b":"phb","p":102,"ok":"25bafb6e68","m":"ЕЧУТР"}
 {"k":"sub:wild-magic","b":"phb","p":103,"ok":"38e97a0226","m":"ЕЧУТР"}
-{"k":"sub:wild-magic/wild-magic-surge","b":"phb","p":103,"s":["в книге есть предел применений, у нас его нет"],"w":["состояние poisoned только словами","состояние blinded только словами"],"ok":"1b892e8b5e","m":"ЕЧУТР"}
+{"k":"sub:wild-magic/wild-magic-surge","b":"phb","p":103,"s":["в книге есть предел применений, у нас его нет"],"w":["состояние poisoned только словами","состояние blinded только словами"],"ok":"f7700197b6","m":"ЕЧУТР"}
 {"k":"sub:wild-magic/tides-of-chaos","b":"phb","p":103,"ok":"5717691a95","m":"ЕЧУТР"}
 {"k":"sub:wild-magic/bend-luck","b":"phb","p":103,"ok":"f96b4bbd00","m":"ЕЧУТР"}
 {"k":"sub:wild-magic/controlled-chaos","b":"phb","p":103,"ok":"c672d074e6","m":"ЕЧУТР"}
@@ -701,7 +701,7 @@
 {"k":"sub:whispers","b":"xge","p":16,"ok":"1dc347cc05","m":"ЕЧУТР"}
 {"k":"sub:whispers/psychic-blades","b":"xge","p":16,"ok":"8b166f688f","m":"ЕЧУТР"}
 {"k":"sub:whispers/words-of-terror","b":"xge","p":16,"ok":"9702e6c072","m":"ЕЧУТР"}
-{"k":"sub:whispers/mantle-of-whispers","b":"xge","p":16,"w":["нет кнопки с ценой bonus"],"ok":"b283026959","m":"ЕЧУТР"}
+{"k":"sub:whispers/mantle-of-whispers","b":"xge","p":16,"w":["нет кнопки с ценой bonus"],"ok":"d50e0fa496","m":"ЕЧУТР"}
 {"k":"sub:whispers/shadow-lore","b":"xge","p":16,"ok":"845707e0c9","m":"ЕЧУТР"}
 {"k":"sub:creation","b":"tce","p":28,"ok":"1c6ec484ad","m":"ЕЧУТР"}
 {"k":"sub:creation/mote-of-potential","b":"tce","p":27,"w":["спасбросок con не в данных","временные хиты"],"ok":"8c7ff4e55c","m":"ЕЧУТР"}

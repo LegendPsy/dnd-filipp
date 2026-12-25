@@ -26,14 +26,14 @@ import { summonPlaces } from '../../core/places.js';
 import { castWays } from '../../core/gather.js';
 import { sumFree } from '../../core/summons.js';
 import { leftOf } from '../res.js';
-import { el, btn, useBtn, say, setMode } from './parts.js';
+import { el, btn, useBtn, say } from './parts.js';
 import { dice } from './bag.js';
 import { heroTop, sheetTop } from './top.js';
 import { costSign, costOpen, COST_WORDS, BASIC_TEXT, useMark, inWin, coin, turnKey, roundLine, hpSheet, spellSheet, atkSheet } from './fight.js';
 import { actsOf } from '../drawer.js';
 import { formNow, multiCap } from '../form.js';
 import { tile, actTile, tileEl } from '../tile.js';
-import { deedBtn, softBtn, addBtn, advSwitch } from '../kit.js';
+import { deedBtn, softBtn, addBtn } from '../kit.js';
 import { markPlace, wholeWords } from '../place.js';
 import { beingGlyph } from '../being-signs.js';
 import { signed } from '../words.js';
@@ -686,10 +686,8 @@ export function doSheet(ctx, uid, key, note, react = false) {
         const acts = actsOf(box);
         /** Тактика стаи даёт преимущество сама: ядро назовёт её в разборе броска. */
         const adv = () => (near && ctx.adv === 1 ? { near: true } : {});
-        const mode = () => advSwitch({ on: ctx.adv || 0, by: near && ctx.adv === 1 ? [near] : [] }, (v) => { setMode(ctx, v); const m = mode(); sw.replaceWith(m); sw = m; });
-        let sw = mode();
-        acts.append(sw, flow);
-        atkStart(ctx, flow, x, a, adv);
+        acts.append(flow);
+        atkStart(ctx, flow, x, a, adv, near);
         return;
       }
       const out = el('div', 'ft-note');

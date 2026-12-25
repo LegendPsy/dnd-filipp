@@ -26,7 +26,6 @@ async function open(any) {
   const ctx = await browser.newContext({ ...SE.options, hasTouch: true });
   await ctx.addInitScript((h) => {
     /** @type {any} */ (globalThis).APP_STAND_HERO = h;
-    /** @type {any} */ (globalThis).RAYS_TOGETHER = true;
     // к20 без 1 и 20, числа подряд разные
     let k = 0;
     const real = crypto.getRandomValues.bind(crypto);
@@ -49,18 +48,24 @@ async function open(any) {
   };
   const state = () => page.evaluate(() => { const h = /** @type {any} */ (window).APP_SHEET.journal.hero; return { insp: h.state.insp || 0, log: h.log, sp: h.state.res?.['sorcery-points'] ?? 0 }; });
   const insp = page.locator('.r2-zone .tb-item[data-key^="insp"]');
-  const cast = async (/** @type {string} */ id, /** @type {number} */ lvl) => {
+  /** Наложить с карточки. @param {string} id @param {boolean} [all] все лучи вместе */
+  const cast = async (id, all) => {
     await page.locator(`.ft-fields .ft-card[data-atk="${id}"]`).click();
-    await page.locator('.drawer .ft-flow .use-btn').click();
-    await rolls(() => page.locator(`.slot-tile[data-lvl="${lvl}"]`).click());
+    await rolls(() => page.locator(all ? '.drawer .r3-all' : '.drawer .r3-go').click());
+    await page.waitForTimeout(300);
   };
-  return { ctx, page, errors, rolls, state, insp, cast };
+  /** Попали все лучи: бросить их урон. */
+  const allHit = async () => {
+    await page.locator('.r2-dock button', { hasText: 'Попали все' }).click();
+    await rolls(() => page.locator('.r2-foot .r2-btn', { hasText: 'Бросить урон' }).click());
+  };
+  return { ctx, page, errors, rolls, state, insp, cast, allHit };
 }
 
 test('к20 луча: перебросить можно, берётся новое число, второй раз нельзя', async () => {
   const { ctx, page, errors, rolls, state, insp, cast } = await open(true);
-  await cast('scorching-ray', 2);
-  assert.equal(await insp.count(), 0, 'пока луч не выбран, пунктов нет');
+  await cast('scorching-ray', true);
+  assert.equal(await insp.count(), 1, 'карточка про первый луч: пункт его');
   await page.locator('.r2-row .r2-row-t').nth(1).click();
   assert.equal(await insp.count(), 1, 'у второго луча свой пункт');
   const was = (await state()).log.filter((/** @type {any} */ e) => e.kind === 'attack').slice(-3);
@@ -74,27 +79,23 @@ test('к20 луча: перебросить можно, берётся ново�
   for (const k of [0, 1, 2]) {
     await page.locator('.r2-row .r2-row-t').nth(k).click();
     assert.equal(await insp.count(), 0, 'второй раз не предлагается');
-    await page.locator('.r2-row .r2-row-t').nth(k).click();
   }
   assert.deepEqual(errors, []);
   await ctx.close();
 });
 
 test('урон: один любой кубик, остальные прежние; Усиленное заклинание после этого можно; «Отменить» его не возвращает вдохновение', async () => {
-  const { ctx, page, errors, rolls, state, insp, cast } = await open(true);
-  await cast('scorching-ray', 2);
-  await rolls(async () => {
-    await page.locator('.r2-foot .r2-btn', { hasText: 'Попали все' }).click();
-    await page.locator('.r2-foot .r2-btn', { hasText: 'Бросить урон' }).click();
-  });
+  const { ctx, page, errors, rolls, state, insp, cast, allHit } = await open(true);
+  await cast('scorching-ray', true);
+  await allHit();
   await page.locator('.r2-die').nth(5).waitFor();
   const dice = async () => (await state()).log.filter((/** @type {any} */ e) => e.kind === 'dmg').slice(-3).flatMap((/** @type {any} */ e) => e.dice.map((/** @type {any} */ d) => d.v));
   const total = async () => Number(await page.locator('.r2-line .r2-total').innerText());
   const sum = (/** @type {number[]} */ l) => l.reduce((a, b) => a + b, 0);
   const was = await dice();
   await insp.click();
-  await page.locator('.r2-die[data-n="3"]').click();
-  await page.locator('.r2-die[data-n="2"]').click();
+  await page.locator('.r2-die').nth(3).click();
+  await page.locator('.r2-die').nth(2).click();
   assert.equal(await page.locator('.r2-zone .tb-apply').innerText(), 'Перебросить 1 кубик', 'только один кубик');
   await rolls(() => page.locator('.r2-zone .tb-apply').click());
   const one = await dice();
@@ -107,7 +108,7 @@ test('урон: один любой кубик, остальные прежни�
   const sp = (await state()).sp;
   await page.locator('.r2-die').nth(5).waitFor();
   await page.locator('.r2-zone .tb-item', { hasText: 'Усиленное' }).click();
-  await page.locator('.r2-die[data-n="0"]').click();
+  await page.locator('.r2-die').nth(0).click();
   await rolls(() => page.locator('.r2-zone .tb-apply').click());
   const two = await dice();
   assert.deepEqual(two.slice(1), one.slice(1), 'кубик вдохновения и остальные на месте');
@@ -123,25 +124,18 @@ test('урон: один любой кубик, остальные прежни�
   assert.equal((await state()).insp, 1);
   await page.waitForTimeout(500);
   if (await page.locator('.drawer-close').isVisible()) { await page.locator('.drawer-close').click(); await page.waitForTimeout(400); }
-  await cast('scorching-ray', 2);
-  await rolls(async () => {
-    await page.locator('.r2-foot .r2-btn', { hasText: 'Попали все' }).click();
-    await page.locator('.r2-foot .r2-btn', { hasText: 'Бросить урон' }).click();
-  });
+  await cast('scorching-ray', true);
+  await allHit();
   assert.deepEqual(await dice(), was, 'кубики те же, что до вдохновения');
   assert.deepEqual(errors, []);
   await ctx.close();
 });
 
 test('по книге 2014 (правило выключено): после броска вдохновения нет ни у к20, ни у урона', async () => {
-  const { ctx, page, errors, rolls, insp, cast } = await open(false);
-  await cast('scorching-ray', 2);
-  await page.locator('.r2-row .r2-row-t').first().click();
+  const { ctx, page, errors, insp, cast, allHit } = await open(false);
+  await cast('scorching-ray', true);
   assert.equal(await page.locator('.r2-zone .tb-item[data-key^="insp:"]').count(), 0);
-  await rolls(async () => {
-    await page.locator('.r2-foot .r2-btn', { hasText: 'Попали все' }).click();
-    await page.locator('.r2-foot .r2-btn', { hasText: 'Бросить урон' }).click();
-  });
+  await allHit();
   assert.equal(await insp.count(), 0);
   assert.deepEqual(errors, []);
   await ctx.close();
@@ -149,13 +143,13 @@ test('по книге 2014 (правило выключено): после бр�
 
 test('Снаряд хаоса: переброшенная к8 меняет и вид урона, и сумму', async () => {
   const { ctx, page, errors, rolls, state, insp, cast } = await open(true);
-  await cast('chaos-bolt', 1);
+  await cast('chaos-bolt');
   await rolls(() => page.locator('.r2-foot .r2-btn', { hasText: 'Попал' }).click());
   const last = async () => (await state()).log.filter((/** @type {any} */ e) => e.kind === 'dmg' && e.of === 'chaos-bolt');
   const kinds = () => page.locator('.r2-dock .ft-note', { hasText: 'Вид урона решили' }).innerText();
   const [was, k0] = [await last(), await kinds()];
   await insp.click();
-  await page.locator('.r2-die[data-n="1"]').click();
+  await page.locator('.r2-die').nth(1).click();
   await rolls(() => page.locator('.r2-zone .tb-apply').click());
   const now = await last();
   assert.equal(now.length, was.length, 'второго урона не появилось');

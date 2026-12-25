@@ -1,6 +1,7 @@
 // «Бросок на листе» — подача бросков версии 2.0 (Алексей 2026-12-23: «абсолютно новую версию… саму подачу, как это
 // выглядит… в двух вариантах: с возможностью бросить кубик самому и без возможности»). Код: engine/ui/roll2.js.
-// Лотка нет: кубик вылетает от места нажатия и падает прямо над листом, под ним число и из чего оно сложено.
+// Лист как стол, карточка в руке (Алексей 2026-12-25: «Заменяем старую на новую»): бросок начинается на карточке, рука
+// опускает её, кубик летит от кнопки на лист; лёг — под ним число и из чего оно сложено, карточка поднимается.
 //  — «Сразу результат»: нажали бросок — кубик летит сам, итог сразу; преимущество и умения применяются к лежащему
 //    кубику: он остаётся тем же числом, докидывается только недостающий;
 //  — «Бросаю сам»: кубик ждёт в руке, до броска числа не видно; нажали или смахнули — летит;
@@ -16,13 +17,16 @@ import { PHONES } from '../helpers/phones.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
+/** «Бросить» жмёт сама проверка @type {import('playwright').Browser} */ let manual;
 
 before(async () => {
   server = await startServer();
   browser = await launch({ tray: true, leave: true });
+  manual = await launch({ tray: true, hold: true });
 });
 after(async () => {
   await browser?.close();
+  await manual?.close();
   await server?.close();
 });
 
@@ -79,15 +83,23 @@ async function rollSkill(page, skill) {
   await page.locator(`.side-r[data-skill="${skill}"]`).click();
 }
 
-/** Карточка первого оружия → «Бросить атаку». @param {import('playwright').Page} page */
+/** Карточка первого оружия → «Бросить 1к20 + …» прямо на ней. @param {import('playwright').Page} page */
 async function attack(page) {
   await page.locator('.ft-fields .ft-card[data-atk]').first().click();
-  await page.locator('.drawer .ft-flow > .use-btn').click();
+  await page.locator('.drawer .ft-flow .r3-go').click();
   await page.locator('.r2-layer.is-open').waitFor();
 }
 
-/** Ничего не наезжает: итог выше панели, кнопки не меньше 44 точек, кубики лежат над панелью. @param {import('playwright').Page} page @param {string} at */
+/** Рука подняла карточку, она на месте. @param {import('playwright').Page} page */
+const lifted = (page) => page.waitForFunction(() => {
+  const p = document.querySelector('.r2-panel');
+  return !!p && !document.querySelector('.r2-layer.is-fold') && !p.getAnimations().length;
+}, null, { timeout: 15000 });
+
+/** Ничего не наезжает: итог выше карточки, кнопки не меньше 44 точек, кубики лежат над карточкой. @param {import('playwright').Page} page @param {string} at */
 async function fits(page, at) {
+  // карточка уже поднята: рука несёт её четверть секунды
+  await lifted(page);
   const m = await page.evaluate(() => {
     const box = (/** @type {string} */ q) => {
       const r = /** @type {Element} */ (document.querySelector(q)).getBoundingClientRect();
@@ -104,8 +116,9 @@ async function fits(page, at) {
       dice: /** @type {any} */ (window).APP_TRAY.dice.map((/** @type {any} */ d) => ({ x: d.x, y: d.y, r: d.r })),
     };
   });
-  assert.ok(m.res.bottom <= m.panel.top + 1, `${at}: итог не заходит на панель (${m.res.bottom} > ${m.panel.top})`);
-  assert.ok(m.res.top >= m.head.bottom - 1, `${at}: итог не заходит на название`);
+  assert.ok(m.res.bottom <= m.panel.top + 1, `${at}: итог не заходит на карточку (${m.res.bottom} > ${m.panel.top})`);
+  assert.ok(m.res.top >= 0, `${at}: итог целиком на экране`);
+  assert.ok(m.head.top >= m.panel.top - 1 && m.head.bottom <= m.foot.top + 1, `${at}: название в шапке карточки, над кнопками`);
   assert.ok(m.panel.bottom <= m.vh + 1 && m.foot.bottom <= m.vh + 1, `${at}: панель и кнопки целиком на экране`);
   assert.equal(m.titleCut, false, `${at}: название броска не обрезано`);
   assert.equal(m.small, 0, `${at}: текста мельче 11 точек нет`);
@@ -119,7 +132,7 @@ async function fits(page, at) {
   }
   for (const d of m.dice) {
     assert.ok(d.x - d.r >= -1 && d.x + d.r <= m.vw + 1, `${at}: кубик целиком на экране`);
-    assert.ok(d.y - d.r >= m.head.bottom - d.r && d.y + d.r <= m.panel.top + 1, `${at}: кубик лежит над панелью`);
+    assert.ok(d.y - d.r >= -1 && d.y + d.r <= m.panel.top + 1, `${at}: кубик лежит над карточкой`);
   }
 }
 
@@ -203,13 +216,14 @@ test('«Бросаю сам»: кубик ждёт в руке, числа до 
   await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY?.holding, null, { timeout: 8000 });
   assert.equal(await page.locator('.r2-res.is-shown').count(), 0, 'до броска числа нет');
   assert.equal(await page.locator('.r2-layer .tot-v').count(), 0, 'и в шаге под кубиком числа нет');
-  assert.match(await page.locator('.r2-foot').innerText(), /Отменить бросок/);
+  assert.equal(await page.locator('.r2-x').isVisible(), true, 'передумали: крестик в шапке карточки');
   assert.match(await page.locator('.r2-hint').innerText(), /Смахните/);
   await throwDice(page);
   await landed(page, n);
   // атака из карточки идёт в окне применения: вместо названия броска сверху плитка и строка шагов
   assert.match(await page.locator('.r2-tile .ft-card-nm').innerText(), /Секира/);
-  assert.equal(await page.locator('.r2-track .st-node.is-now').innerText(), 'Попадание');
+  assert.equal(await page.locator('.r2-track .st-node.is-now .st-n').innerText(), 'Попадание');
+  assert.equal(await page.locator('.r2-track .st-node.is-now .ray-num').innerText(), (await page.locator('.r2-total').innerText()).trim(), 'число шага стоит в его кружке');
   assert.match(await page.locator('.r2-mean').innerText(), /мастеру/);
   assert.deepEqual(await page.locator('.r2-foot .r2-step').allInnerTexts(), ['Попал', 'Мимо']);
   await fits(page, 'атака');
@@ -340,7 +354,7 @@ test('«Можно ещё к этому броску» и «Назад»: пер
   n = await lands(page);
   await page.locator('.side-r[data-skill="athletics"]').click();
   await page.locator('.r2-layer.is-open').waitFor();
-  assert.match(await page.locator('.r2-hint').innerText(), /Кубики те же, что до «Назад»/);
+  assert.match(await page.locator('.r2-hint').innerText(), /Кубики те же, что до «Отменить»/);
   await throwDice(page);
   await landed(page, n);
   d = await dice(page);
@@ -400,8 +414,8 @@ test('преимущество, выбранное рукой, на один б�
     return t?.holding && t.dice.some((/** @type {any} */ d) => d.state === 'hand') && !t.dice.some((/** @type {any} */ d) => d.state === 'in');
   }, null, { timeout: 15000 });
   assert.equal(await inHand(), 2);
-  // кубики в руке, броска ещё не было: «Отменить бросок» возвращает всё, и режим тоже
-  await page.locator('.r2-foot .r2-cancel').click();
+  // кубики в руке, броска ещё не было: крестик возвращает всё, и режим тоже
+  await page.locator('.r2-x').click();
   await page.waitForFunction(() => /** @type {HTMLElement} */ (document.querySelector('.r2-layer')).hidden, null, { timeout: 15000 });
   assert.equal(await on(), 'Преимущество', 'бросок отменён — преимущество никуда не делось');
   // бросили: режим отработал и сам вернулся на «Обычный»
@@ -788,57 +802,62 @@ test('лист собрали заново: прежняя сцена кубик
   await ctx.close();
 });
 
-test('нижнему полю две трети экрана; плитки те же, что на «Бое»: один размер, та же подпись; одно дело — одна плитка', async () => {
-  // Алексей 2026-12-23: «поле для броска можно сузить в пользу нижнего поля… везде плитки шли одинаковые, если мы
-  // об одной и той же говорим»; «не должно быть так, что две кнопки на экране делают одно и то же» (два «Везунчика»)
+test('карточка броска: плитки видны целиком и до броска, и после; те же, что на «Бое»: один размер, та же подпись; одно дело — одна плитка', async () => {
+  // Алексей 2026-12-23: «везде плитки шли одинаковые, если мы об одной и той же говорим»; «не должно быть так, что две кнопки на экране делают одно и то же» (два «Везунчика»)
   for (const phone of PHONES) {
-    const ctx = await browser.newContext({ ...phone.options, hasTouch: true });
+    const ctx = await manual.newContext({ ...phone.options, hasTouch: true });
     await fixDice(ctx, 'mid');
     const page = await ctx.newPage();
     const errors = watchErrors(page);
     await page.goto(server.appUrl + 'stand/sheet/?tab=fight&roll=auto&hero=art20');
     await waitReady(page);
     const luckOnFight = await page.locator('.fight .ft-card', { hasText: 'Везунчик' }).first().evaluate((b) => ({ h: /** @type {HTMLElement} */ (b).offsetHeight, res: b.querySelector('.ft-res')?.innerHTML }));
-    let n = await lands(page);
-    await rollSkill(page, 'athletics');
-    await landed(page, n);
     const at = phone.name;
-    await fits(page, at);
     const look = () => page.evaluate(() => {
       const zone = /** @type {HTMLElement} */ (document.querySelector('.r2-zone'));
       const z = zone.getBoundingClientRect();
-      return {
-        top: /** @type {Element} */ (document.querySelector('.r2-panel')).getBoundingClientRect().top / innerHeight,
-        tiles: [.../** @type {NodeListOf<HTMLElement>} */ (zone.querySelectorAll('.tb-item'))].map((b) => ({
-          n: b.querySelector('.ft-card-nm')?.textContent || '', h: b.offsetHeight, w: b.offsetWidth, seen: b.getBoundingClientRect().bottom <= z.bottom + 1,
-          cut: [...b.querySelectorAll('.ft-card-nm, .ft-card-h')].some((x) => x.scrollWidth > x.clientWidth + 1), res: b.querySelector('.ft-res')?.innerHTML,
-        })),
-      };
+      return [.../** @type {NodeListOf<HTMLElement>} */ (zone.querySelectorAll('.tb-item'))].map((b) => ({
+        n: b.querySelector('.ft-card-nm')?.textContent || '', h: b.offsetHeight, w: b.offsetWidth, seen: b.getBoundingClientRect().bottom <= z.bottom + 1,
+        cut: [...b.querySelectorAll('.ft-card-nm, .ft-card-h')].some((x) => x.scrollWidth > x.clientWidth + 1), res: b.querySelector('.ft-res')?.innerHTML,
+      }));
     });
-    const m = await look();
-    assert.ok(m.top <= 0.4, `${at}: нижнее поле начинается не ниже 40% экрана (${m.top})`);
-    assert.ok(m.tiles.length >= 4, `${at}: плитки на месте`);
-    for (const t of m.tiles) {
-      assert.equal(t.h, luckOnFight.h, `${at}: «${t.n}» того же размера, что на «Бое»`);
-      assert.equal(t.w, m.tiles[0].w, `${at}: все плитки одной ширины`);
-      assert.ok(t.seen, `${at}: «${t.n}» видна целиком, кнопки её не режут`);
-      assert.equal(t.cut, false, `${at}: «${t.n}» без обрезков`);
-    }
-    const names = m.tiles.map((t) => t.n);
-    assert.equal(new Set(names).size, names.length, `${at}: одинаковых плиток нет (${names.join(', ')})`);
-    assert.equal(m.tiles.find((t) => t.n === 'Везунчик')?.res, luckOnFight.res, `${at}: запас «Везунчика» нарисован как на «Бое»`);
+    /** Плитки карточки: ровные, целиком на виду, без повторов. @param {string} when @param {string[]} must */
+    const even = async (when, must) => {
+      await lifted(page);
+      const tiles = await look();
+      const names = tiles.map((t) => t.n);
+      for (const n of must) assert.ok(names.includes(n), `${at}, ${when}: «${n}» на месте (${names.join(', ')})`);
+      for (const t of tiles) {
+        assert.equal(t.h, luckOnFight.h, `${at}, ${when}: «${t.n}» того же размера, что на «Бое»`);
+        assert.equal(t.w, tiles[0].w, `${at}, ${when}: все плитки одной ширины`);
+        assert.ok(t.seen, `${at}, ${when}: «${t.n}» видна целиком, кнопки её не режут`);
+        assert.equal(t.cut, false, `${at}, ${when}: «${t.n}» без обрезков`);
+      }
+      assert.equal(new Set(names).size, names.length, `${at}, ${when}: одинаковых плиток нет (${names.join(', ')})`);
+      return tiles;
+    };
+    let n = await lands(page);
+    await rollSkill(page, 'athletics');
+    await page.locator('.r2-foot .r2-throw').waitFor();
+    const early = await even('до броска', ['Везунчик', 'Указание']);
+    assert.equal(early.find((t) => t.n === 'Везунчик')?.res, luckOnFight.res, `${at}: запас «Везунчика» нарисован как на «Бое»`);
+    await page.locator('.r2-foot .r2-throw').click();
+    await landed(page, n);
+    await fits(page, at);
+    // кубик лёг: осталось только то, что книга разрешает после броска
+    const names = (await even('после броска', ['Везунчик', 'Проблеск гениальности'])).map((t) => t.n);
+    assert.ok(!names.includes('Указание'), `${at}: «Указание» решают до броска`);
 
-    // «Назад» из описания: плитки «после броска» никуда не делись; применённое второй раз не предлагается
+    // «К броску» из описания: плитки «после броска» никуда не делись; применённое второй раз не предлагается
     await page.locator('.r2-zone .tb-item', { hasText: 'Везунчик' }).click();
     await page.locator('.r2-zone .tb-back').click();
-    assert.deepEqual((await look()).tiles.map((t) => t.n), names, `${at}: после «Назад» плитки те же`);
+    assert.deepEqual((await look()).map((t) => t.n), names, `${at}: после возврата плитки те же`);
     n = await lands(page);
     await page.locator('.r2-zone .tb-item', { hasText: 'Везунчик' }).click();
     await page.locator('.r2-zone .tb-apply').click();
     await landed(page, n);
     assert.equal((await dice(page)).length, 2, `${at}: Везунчик докинул один к20`);
-    assert.equal((await look()).tiles.filter((t) => t.n === 'Везунчик').length, 1);
-    assert.match(await page.locator('.r2-zone .tb-item.is-on').innerText(), /Везунчик[\s\S]*применено/);
+    assert.equal((await look()).filter((t) => t.n === 'Везунчик').length, 0, `${at}: второй раз к тому же броску не предлагается`);
     await fits(page, `${at}, с Везунчиком`);
     assert.deepEqual(errors, []);
     await ctx.close();

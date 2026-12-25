@@ -1131,6 +1131,7 @@ export function checkHero(hero, rules) {
   };
   if (hero.prefs?.fight !== undefined) fightSet('hero.prefs.fight', hero.prefs.fight);
   if (hero.prefs?.drake !== undefined && !(typeof hero.prefs.drake === 'string' && hero.prefs.drake === hero.prefs.drake.trim() && hero.prefs.drake && hero.prefs.drake.length <= D.DRAKE_N_MAX)) r.add('hero.prefs.drake', `имя дрейка: до ${D.DRAKE_N_MAX} знаков`);
+  if (hero.prefs?.loved !== undefined && !(Array.isArray(hero.prefs.loved) && hero.prefs.loved.length && new Set(hero.prefs.loved).size === hero.prefs.loved.length && hero.prefs.loved.every((/** @type {any} */ x) => rules.creatures.has(x)))) r.add('hero.prefs.loved', 'любимые облики: существа из правил, без повторов');
   if (hero.prefs?.vessel !== undefined && !(hero.prefs.vessel in D.VESSEL_LOOKS)) r.add('hero.prefs.vessel', 'облика сосуда с таким именем нет');
   // у каждого облика свой набор: существо или облик своего тела
   if (hero.prefs?.forms !== undefined) {
@@ -1200,7 +1201,7 @@ function effActSpells(rules) {
  */
 function state(r, hero, rules, w) {
   const s = hero.state;
-  if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'act', 'death', 'insp', 'form', 'sum', 'sumRoll', 'turn', 'prep', 'prepOpen', 'pick', 'pickOpen', 'modes', 'modesOpen', 'surge', 'ride', 'emp', 'book', 'dice', 'foes', 'rays', 'blow', 'shot', 'hue', 'wait', 'allies', 'ills', 'souls', 'met', 'wake', 'store', 'flasks'])) return;
+  if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'act', 'death', 'insp', 'form', 'sum', 'sumRoll', 'turn', 'prep', 'prepOpen', 'pick', 'pickOpen', 'modes', 'modesOpen', 'surge', 'ride', 'emp', 'book', 'dice', 'foes', 'rays', 'blow', 'shot', 'hue', 'wait', 'allies', 'ills', 'souls', 'runes', 'shades', 'met', 'wake', 'store', 'flasks'])) return;
   // что было до потери сознания, пока игрок не ответил на 0 хитов (life.stayAwake)
   if (s.wake !== undefined && !(isObj(s.wake) && isObj(s.wake.st) && isObj(s.wake.eq) && isInt(s.wake.dmg))) r.add('state.wake', 'ждал {st, eq, dmg}');
   // на ком умения уже были и до отдыха больше не действуют (Act.sameFoe): {id умения: [имена целей]}
@@ -1319,6 +1320,13 @@ function state(r, hero, rules, w) {
   }
   // эликсиры, которые герой отдал друзьям: строки таблицы, как на полке
   if (s.flasks !== undefined && !(Array.isArray(s.flasks) && s.flasks.length && s.flasks.every((/** @type {any} */ x) => acts.has(x)))) r.add('state.flasks', 'ждал список отданных эликсиров');
+  // руны Рыцаря рун: на какой вещи какая ('' — ни на какой); одна вещь — одна руна
+  if (s.runes !== undefined) {
+    const on = isObj(s.runes) ? Object.values(s.runes).filter((x) => x !== '') : [];
+    if (!isObj(s.runes) || Object.entries(s.runes).some(([id, x]) => rules.options.get(id)?.grp !== 'rune' || typeof x !== 'string') || new Set(on).size !== on.length) r.add('state.runes', 'руны на вещах: {руна: uid вещи}, на одной вещи одна');
+  }
+  // записи о чужих тенях (Мантия шёпотов): чья и что герой о нём знает
+  if (s.shades !== undefined && !(Array.isArray(s.shades) && s.shades.length && s.shades.length <= 30 && s.shades.every((/** @type {any} */ x) => isObj(x) && typeof x.n === 'string' && x.n.length <= 40 && typeof x.know === 'string' && x.know.length <= 600))) r.add('state.shades', 'записи о тенях: до 30, {n до 40 знаков, know до 600}');
   if (s.exh !== undefined && !(isInt(s.exh) && s.exh >= 0 && s.exh <= 6)) r.add('state.exh', 'истощение 0–6');
   // действующее
   /** @param {string} id */

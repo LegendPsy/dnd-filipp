@@ -1096,6 +1096,20 @@ export function onMePin(c, cmd) {
   c.emit('onme.pin', { id, on: !!cmd.on });
 }
 
+// ——— любимые облики (Алексей 2026-12-25) ———
+
+/** loved.set {id, on}: любимый зверь Дикого облика. Привычка игрока: prefs.loved. @param {Ctx} c @param {any} cmd */
+export function lovedSet(c, cmd) {
+  if (!c.rules.creatures.has(cmd.id)) c.no('none', 'Такого существа в правилах нет');
+  const { loved = [], ...prefs } = c.h.prefs || {};
+  const l = loved.filter((/** @type {string} */ x) => x !== cmd.id);
+  if (cmd.on) l.push(cmd.id);
+  if (l.length) prefs.loved = l;
+  if (Object.keys(prefs).length) c.h.prefs = prefs;
+  else delete c.h.prefs;
+  c.emit('loved.set', { id: cmd.id, on: !!cmd.on });
+}
+
 // ——— что держать на «Бое» (Алексей 2026-12-14): монета поля открывает выбор плиток ———
 
 /** Поля «Боя», в которых игрок сам выбирает плитки. */

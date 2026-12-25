@@ -31,7 +31,7 @@ async function open(hero, tab = 'fight') {
   await waitReady(page);
   const vis = (/** @type {string} */ s) => page.locator(s).filter({ visible: true }).last();
   const tap = async (/** @type {string} */ s) => { await vis(s).tap(); await page.waitForTimeout(350); };
-  const text = async (/** @type {string} */ s) => (await vis(s).innerText()).replace(/\s+/g, ' ');
+  const text = async (/** @type {string} */ s) => (await vis(s).innerText()).replace(/\u00ad/g, '').replace(/\s+/g, ' ');
   const state = () => page.evaluate(() => /** @type {any} */ (window).APP_SHEET.journal.hero.state);
   const shown = (/** @type {string} */ s) => page.locator(s).filter({ visible: true }).count();
   const narrow = async () => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1
@@ -77,7 +77,9 @@ test('Знамение в карточке удара: сказано, что 17
   await s.tap(GO);
   await s.tap('.sheet-pane .ft-card:has-text("Боевой посох")');
   const t = await s.text('.drawer');
-  assert.match(t, /17 вместо кубика на попадание/);
+  // кубик не полетит: кнопка броска так и говорит (2026-12-25)
+  assert.match(await s.text('.drawer .r3-go'), /Поставить 17\s\+\s2/);
+  assert.match(t, /число знамения вместо к20/);
   assert.doesNotMatch(t, /помеха на следующую/);
   await s.done();
 });

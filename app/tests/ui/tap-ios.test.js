@@ -27,7 +27,6 @@ async function open(tab, hero = HERO) {
   const ctx = await browser.newContext({ ...SE.options, hasTouch: true });
   await ctx.addInitScript((h) => {
     /** @type {any} */ (globalThis).APP_STAND_HERO = h;
-    /** @type {any} */ (globalThis).RAYS_TOGETHER = true;
     let k = 0;
     const real = crypto.getRandomValues.bind(crypto);
     crypto.getRandomValues = (/** @type {any} */ a) => {
@@ -91,25 +90,32 @@ async function rolls(page, act) {
 test('окно броска: касание любой кнопки ничего на экране не пересобирает, на каждом шаге Палящего луча', async () => {
   const { ctx, page, errors } = await open('fight');
   await page.locator('.ft-fields .ft-card[data-atk="scorching-ray"]').click();
-  await page.locator('.drawer .ft-flow .use-btn').click();
-  await rolls(page, () => page.locator('.slot-tile[data-lvl="2"]').click());
+  await page.waitForTimeout(400);
+  const card = await touchAll(page, '.drawer');
+  assert.ok(card.n >= 6, `карточка заклинания: проверено кнопок ${card.n}`);
+  assert.deepEqual(card.bad, [], 'карточка заклинания: круг, усиления, «Бросить», «Все вместе»');
+  await rolls(page, () => page.locator('.drawer .r3-all').click());
   const step = async (/** @type {string} */ name, /** @type {number} */ least) => {
     const r = await touchAll(page, '.r2-layer');
     assert.ok(r.n >= least, `${name}: проверено кнопок ${r.n}`);
     assert.deepEqual(r.bad, [], name);
   };
   await step('ответы по лучам', 8);
+  await page.locator('.r2-row .r2-row-t').nth(1).click();
+  await step('выбран другой луч', 8);
+  // луч уже выбран: касание его числа показывает, из чего оно сложилось, «К броску» возвращает
+  await page.locator('.r2-row .r2-row-t').nth(1).click();
+  await step('откуда число', 6);
+  await page.locator('.r2-zone button', { hasText: 'К броску' }).click();
   await page.locator('.r2-row .r2-row-t').first().click();
-  await step('выбран один луч', 8);
-  for (const [k, hit] of [[1, 1], [2, 0], [3, 1]]) await page.locator(`.r2-dock [data-ray="${k}"] [data-hit="${hit}"]`).click();
-  await step('лучи отмечены', 8);
+  // четверть секунды после смены луча ответ не принимается: второе касание того же нажатия не отвечает за следующий
+  for (const t of ['Попал', 'Мимо', 'Попал']) { await page.locator('.r2-foot .r2-step', { hasText: t }).click(); await page.waitForTimeout(300); }
+  await step('лучи отмечены', 5);
   await rolls(page, () => page.locator('.r2-foot .r2-btn', { hasText: 'Бросить урон' }).click());
   assert.equal(await page.locator('.r2-die').count(), 4, 'урон лежит, кубики нажимаются');
   await step('урон', 6);
   await page.locator('.r2-die').first().click();
   await step('выбор кубиков', 6);
-  await rolls(page, () => page.locator('.r2-dock .sg-go').click());
-  await step('после к20 мастера', 1);
   assert.deepEqual(errors, []);
   await ctx.close();
 });
@@ -128,6 +134,7 @@ for (const tab of ['char', 'fight', 'bag', 'gear']) {
 test('окна псионики, стихий, безделушек, астрального тела, врагов и земель, Ярости, эха, защиты, дрейка: касание кнопок не добавляет новых', async () => {
   /** @type {[any, string[], number, string?][]} */
   const windows = [
+    [HERO, ['.foot-stocks', '.drawer [data-res="own-surge"]'], 5],
     [psiHero(), ['.ps-bar'], 7],
     [psiHero(), ['.ps-bar', '.drawer .ft-card[data-act="protective-field"]'], 3],
     [elementHero(), ['.ft-card[data-act="water-whip"]'], 4],

@@ -46,23 +46,30 @@ test('волшебник 20: Огненный шар и Туманный шаг 
   await waitReady(page);
   await page.waitForTimeout(300);
 
+  // «Огненный шар» бросает урон: способы стоят прямо на карточке, рядами, ни один не спрятан за край
   await openSpell(page, 'fireball');
-  await openUse(page);
-  const fb = await tiles(page);
-  assert.ok(fb.some((t) => /^Своим запасом · Фирменное заклинание/.test(t)), fb.join(' | '));
-  assert.ok(fb.includes('Посох силы'), fb.join(' | '));
-  assert.ok(await page.locator(`${NOTICE} .slot-tile[data-lvl="3"]`).count() === 1);
+  await page.locator('.drawer .r3-ways .slot-tile').first().waitFor();
+  const ways = page.locator('.drawer .r3-ways .slot-tile');
+  const fb = await ways.locator('.num-l').allTextContents();
+  assert.ok(fb.includes('Фирменное заклинание') && fb.includes('Посох силы') && fb.includes('III круг') && fb.includes('IX круг'), fb.join(' | '));
+  assert.equal(await page.locator('.drawer .r3-ways .slot-tile.is-picked').count(), 1, 'выбран один');
+  const cut = await ways.evaluateAll((l) => l.filter((b) => { const r = b.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth; }).length);
+  assert.equal(cut, 0, 'все способы на экране');
+  // круг выше — кубиков больше: кнопка говорит сразу
+  assert.match(await page.locator('.drawer .r3-go').innerText(), /Бросить урон 8к6/);
+  await page.locator('.drawer .r3-ways .slot-tile[data-lvl="5"]').click();
+  assert.match(await page.locator('.drawer .r3-go').innerText(), /Бросить урон 10к6/);
   await page.screenshot({ path: join(OUT_DIR, 'cast-ways-fireball.png') });
-  await page.locator(`${NOTICE} .way-tile`, { hasText: 'Посох силы' }).click();
-  await page.locator('.app-notice').waitFor({ state: 'detached' });
+  await ways.filter({ hasText: 'Посох силы' }).click();
+  await page.locator('.drawer .r3-go').click();
   // наложено посохом: в шторке итог, ошибок «что сделать» нет; заново открыть — у посоха 15 зарядов из 20
+  await page.waitForTimeout(400);
   assert.equal(await page.locator('.drawer .ft-lack').count(), 0);
   await page.click('.drawer-close');
   await page.waitForTimeout(400);
   await openSpell(page, 'fireball');
-  await openUse(page);
-  const staff = String(await page.locator(`${NOTICE} .way-tile`, { hasText: 'Посох силы' }).textContent());
-  assert.match(staff, /Осталось 15 из 20/, staff);
+  const staff = String(await ways.filter({ hasText: 'Посох силы' }).getAttribute('aria-label'));
+  assert.match(staff, /осталось 15 из 20/i, staff);
   await page.keyboard.press('Escape');
 
   await page.goto(server.appUrl + 'stand/sheet/?tab=fight&hero=wiz20');

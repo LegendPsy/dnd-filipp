@@ -969,7 +969,7 @@ export function drawBoost(zone, m, act) {
     row.append(go);
     // выбор кубиков: дело сразу под названием, описание ниже — кнопка видна без прокрутки
     if (!on && it.pick && act.pick) {
-      zone.append(back, head, el('p', 'tb-pick', `Нажмите на кубики, которые перебросить: ${it.pick.max === 1 ? 'один' : `до ${it.pick.max}`}`), row, no, body);
+      zone.append(back, head, el('p', 'tb-pick', pickWords(it.pick.max)), row, no, body);
       act.pick(it, /** @type {HTMLButtonElement} */ (go));
     } else {
       const soul = !on && it.souls ? soulPick(it.souls.names, it.souls.src, /** @type {HTMLButtonElement} */ (go), (i) => {
@@ -1151,6 +1151,9 @@ export function takeItems(ctx, roll) {
   return out;
 }
 
+/** Что сделать на шаге выбора кубиков. @param {number} max */
+const pickWords = (max) => (max === 1 ? 'Нажмите на кубик, который перебросить' : `Нажмите на кубики, которые перебросить: до ${max}`);
+
 /** Одни слова о вдохновении-перебросе у к20 и у урона. */
 const INSP_TEXT = 'Кубик бросается заново. Новое число берётся обязательно, даже если оно хуже.';
 
@@ -1230,7 +1233,7 @@ export function attackItems(ctx, ev) {
  * Ставится наверх зоны, над «Откуда число».
  * @param {HTMLElement} zone @param {AfterItem[]} list @param {(it: AfterItem) => string|undefined} apply текст отказа или ничего
  */
-export function drawAfter(zone, list, apply) {
+export function drawAfter(zone, list, apply, pick = /** @type {any} */ (null)) {
   if (!list.length) return;
   // всё, что можно применить к броску, — один список. Новые плитки встают в его конец: когда кубик лёг,
   // то, что уже было на панели, не сдвигается
@@ -1268,6 +1271,16 @@ export function drawAfter(zone, list, apply) {
       const r = apply(it);
       if (r) no.textContent = r;
     }, 'tb-apply');
+    if (/** @type {any} */ (it).pick && pick) {
+      // кубик выбирают на столе: дело сразу под названием, описание ниже
+      const max = /** @type {any} */ (it).pick.max;
+      const do1 = deedBtn('Выберите кубик', () => { const r = pick.apply(); if (r) no.textContent = r; }, 'tb-apply');
+      row.append(do1);
+      zone.append(zoneUp(pick.again), head, el('p', 'tb-pick', pickWords(max)), row, no, body);
+      pick.on(it, do1);
+      zone.scrollTop = 0;
+      return;
+    }
     row.append(go);
     zone.append(back, head, body, no, row);
     zone.scrollTop = 0;

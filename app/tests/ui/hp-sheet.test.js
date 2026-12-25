@@ -83,8 +83,6 @@ test('окно хитов: лечение для себя — только с р
     if (!list.includes(id)) return list;
     await page.locator(`.drawer [data-can="${id}"] .ft-card`).click();
     await page.locator('.drawer .use-btn').first().click();
-    const slot = page.locator('.app-notice .slot-tile:not([disabled])').first();
-    if (id === 'cure-wounds') await slot.click();
     await page.waitForFunction(() => !document.querySelector('.app-notice:not(.is-off)'), null, { timeout: 5000 });
     await page.waitForTimeout(500);
     // карточка с вопросом о ячейке в проверках без окна бросков остаётся с итогом: закрыть

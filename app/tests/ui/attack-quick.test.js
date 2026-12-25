@@ -1,4 +1,4 @@
-// Атака оружием короткая (проверка 2026-12-18; окно применения 2026-12-23): карточка → «Использовать» → «Попал» → «Готово»,
+// Атака оружием короткая (проверка 2026-12-18; окно применения 2026-12-23): карточка → «Бросить 1к20 + 8» → «Попал» → «Готово»,
 // всё в одном окне; добавки к урону (кара, Скрытая атака) выбираются там же.
 // Спасбросок от смерти: под числом «Успех, 1 из 3», без вопроса «Против: очарование?».
 import { test, before, after } from 'node:test';
@@ -14,7 +14,7 @@ import { throwDice, rollGone } from '../helpers/roll.js';
 
 before(async () => {
   server = await startServer();
-  browser = await launch({ tray: true, leave: true });
+  browser = await launch({ tray: true, hold: true });
 });
 after(async () => {
   await browser?.close();
@@ -49,9 +49,9 @@ for (const ph of [PHONES[0], PHONES[2]]) {
     await waitReady(page);
     let taps = 0;
     let n = await lands(page);
-    // 1: карточка оружия, 2: «Использовать» — кубик летит сам
+    // 1: карточка оружия, 2: «Бросить 1к20 + …» — кубик летит из руки на лист
     await page.locator('.ft-fields .ft-card[data-atk]').first().click(); taps++;
-    await page.locator('.drawer .ft-flow > .use-btn').click(); taps++;
+    await page.locator('.drawer .ft-flow .r3-go').click(); taps++;
     await landed(page, n);
     assert.match(await page.locator('.r2-mean').innerText(), /мастеру/);
     // 3: «Попал» — кубики урона летят в том же окне
@@ -66,7 +66,7 @@ for (const ph of [PHONES[0], PHONES[2]]) {
     await page.locator('.r2-done').click(); taps++;
     await rollGone(page);
     await page.waitForSelector('.drawer-layer', { state: 'hidden' });
-    assert.equal(taps, 4, 'карточка, «Использовать», «Попал», «Готово»');
+    assert.equal(taps, 4, 'карточка, «Бросить», «Попал», «Готово»');
     assert.deepEqual(errors, []);
     await ctx.close();
   });
@@ -80,20 +80,20 @@ test('«Бросаю сам»: Скрытая атака добавляется 
   await page.goto(server.appUrl + 'stand/sheet/?hero=swash&tab=fight&roll=self');
   await waitReady(page);
   await page.locator('.ft-fields .ft-card[data-atk]').first().click();
-  await page.locator('.drawer .ft-flow > .use-btn').click();
+  await page.locator('.drawer .ft-flow .r3-go').click();
   await throwDice(page);
   await page.waitForTimeout(2500);
   assert.ok(await page.locator('.r2-layer.is-open').count(), 'ждёт ответа — окно на месте');
   await page.locator('.r2-foot .r2-step', { hasText: 'Попал' }).click();
   // урон готовится в том же окне: что кидается и что можно добавить, с ценой
-  const what = page.locator('.r2-zone .tb-dmg-what');
-  await what.waitFor();
-  assert.match(await what.innerText(), /1к8 \+ \d колющий/);
+  const go = page.locator('.r2-foot .r3-go');
+  await go.waitFor();
+  assert.match(await go.innerText(), /^Бросить урон 1к8\s\+\s\d/);
   await page.locator('.r2-zone .tb-item', { hasText: 'Скрытая атака' }).click();
   assert.match(await page.locator('.r2-zone .tb-desc-c').innerText(), /Тратит/);
   await page.locator('.r2-zone .tb-apply').click();
   await page.locator('.r2-zone .tb-item.is-on', { hasText: 'Скрытая атака' }).waitFor();
-  assert.match(await what.innerText(), /к6/);
+  assert.match(await go.innerText(), /^Бросить урон 1к8\s\+\s\d+к6/, 'кнопка назвала и кости Скрытой атаки');
   await throwDice(page);
   // два броска урона: общий итог — его называть мастеру
   assert.equal(await page.locator('.r2-row').count(), 2);
@@ -125,7 +125,7 @@ test('спасбросок от смерти: смысл под числом, б
   assert.ok(await page.locator('.r2-layer.is-open').count(), 'ждёт нажатия');
   await page.locator('.r2-done').click();
   await rollGone(page);
-  assert.match(await page.locator('.drawer .ft-note').first().innerText(), /успех, 1 из 3/);
+  await page.locator('.drawer .ft-note', { hasText: 'успех, 1 из 3' }).waitFor({ timeout: 5000 });
   assert.deepEqual(errors, []);
   await ctx.close();
 });

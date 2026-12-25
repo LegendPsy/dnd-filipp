@@ -112,6 +112,9 @@ export function watchTaps(doc) {
 /** Следующую карточку открыть от этого элемента (а не от последнего нажатия). @param {Element} n */
 export function anchorNext(n) { forced = { el: n, at: Date.now() }; }
 
+/** Карточку открывает не нажатие: место последнего касания к ней не относится. */
+export function forgetTap() { tap.el = null; }
+
 /** Где было последнее нажатие (для подсказки у слова, перенесённого на две строки). */
 export const tapPoint = () => ({ x: tap.x, y: tap.y, fresh: Date.now() - tap.at < TAP_AGE });
 

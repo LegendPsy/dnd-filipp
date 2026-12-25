@@ -121,7 +121,7 @@ test('окно броска с листа и карточка атаки: реж
   await o.page.locator('.ft-fields .ft-card[data-atk]').first().click();
   await o.page.locator('.drawer [data-modes="adv"] .mode-sw-b', { hasText: 'Помеха' }).click();
   was = (await lastRoll(o.page)).n;
-  await o.page.locator('.drawer .ft-flow > .use-btn').click();
+  await o.page.locator('.drawer .ft-flow .r3-go').click();
   await o.page.waitForFunction((was) => (/** @type {any} */ (window).APP_SHEET.journal.hero.log || []).length > was, was);
   assert.equal((await lastRoll(o.page)).d20, 2, 'удар с помехой: два к20');
   await o.page.locator('.drawer-close').last().click();

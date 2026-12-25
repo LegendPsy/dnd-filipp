@@ -273,7 +273,8 @@ test('своё тело с новыми силами («Звёздный обл�
     await page.locator('.ft-fields[data-fit="1"]').waitFor();
     const mine = await fields(page), who = await page.locator('.ch-name').textContent();
     await watchTurn(page);
-    await page.locator('.ft-cls .ft-card', { hasText: 'Звёздный облик' }).first().click();
+    // созвездия зажигают в окне «Звёздная карта», его открывает полоса
+    await page.locator('.ft-cls .ps-bar.is-star').click();
     await page.locator('.drawer-layer.is-open .use-btn').click();
     await page.locator('.fm-off').first().waitFor();
     await turned(page);

@@ -4,9 +4,23 @@
 
 import { CANNON, STORED, cannonKind } from '../core/artificer.js';
 import { itemName } from './words.js';
+import { CATCH, WEAR, shadeOf } from '../core/shades.js';
 
 /** Числа знамения; нет вовсе — ещё не брошены. @param {any} ctx @returns {number[] | undefined} */
 export const omens = (ctx) => ctx.hero.state?.dice?.portent;
+
+/** Чужая тень одной строкой: поймана ли и чья. @param {any} ctx */
+function shadeGist(ctx) {
+  const { at, now } = shadeOf(ctx.hero);
+  return at ? now?.n || (at === 'worn' ? 'облик на вас' : 'поймана') : 'пока не поймана';
+}
+
+/** Как тень названа среди действующего: умение зовётся делом («Поймать тень»), а действует сама тень. @param {any} ctx @param {string} id */
+export function shadeName(ctx, id) {
+  if (id !== CATCH && id !== WEAR) return '';
+  const n = shadeOf(ctx.hero).now?.n;
+  return (id === WEAR ? 'Чужой облик' : 'Пойманная тень') + (n ? `: ${n}` : '');
+}
 
 /** Лицо плитки: умение, которым открывается окно механики. @type {Record<string, {n: string, gist: (ctx: any) => string}>} */
 const FACE = {
@@ -16,6 +30,11 @@ const FACE = {
   'infuse-item': { n: 'Вливания', gist: () => 'что вложено в вещи' },
   'experimental-elixir': { n: 'Эликсиры', gist: () => 'полка и друзья' },
   'arcane-armor': { n: 'Мистический доспех', gist: (ctx) => (/** @type {Record<string, string>} */ ({ guardian: 'Страж', infiltrator: 'Лазутчик' })[ctx.hero.state?.modes?.['armor-model']] || 'модель не выбрана').toLowerCase() },
+  // три созвездия, а не одно: «Чаша» и «Дракон» живут в том же окне
+  'starry-form-archer': { n: 'Звёздная карта', gist: () => 'три созвездия' },
+  'barbarian-wild-surge': { n: 'Всплеск дикости', gist: () => 'вместе с яростью' },
+  // поймать, надеть, снять
+  'mantle-of-whispers-capture': { n: 'Чужая тень', gist: shadeGist },
 };
 
 /** Этой плиткой открывают окно механики. @param {string} id умение */

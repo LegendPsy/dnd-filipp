@@ -287,7 +287,7 @@ export {};
  * @property {Id[]} [held]      умение-атака бьёт оружием в руке, одним из этих: попадание и прибавки его, кость из dmg («Мастер древкового оружия»)
  * @property {'half'|'all'} [back] при hook void-dmg: сколько хитов вернётся от исчезнувшего урона
  * @property {string} [less]    на сколько меньше урон, вместе с которым умение отмечено: 'roll' — на итог roll, 'all' — весь, иначе формула
- * @property {'bar'|'window'} [spot] где умение живёт, если не своей плиткой на «Бое»: bar — на «Бое» его открывает полоса своего окна
+ * @property {'bar'|'door'|'window'} [spot] где умение живёт, если у него своё окно: door — плитка-дверь на «Бое», bar — на «Бое» его открывает полоса своего окна
  *                              (в правой шторке плитка есть), window — только в своём окне (dict.SPOTS)
  * @property {'weapon'} [part]  это оружие — часть мистического доспеха: вливание в «оружие модели» ложится на него
  * @property {string} [turnOnce] раз в ход; одно имя у нескольких умений — общий счёт (Магическая встряска: урон или лечение)
@@ -578,7 +578,7 @@ export {};
  * }} build
  * @property {HeroState} state
  * @property {{items: BagItem[], money: Record<string, number>}} bag
- * @property {Record<string, any>} [prefs]
+ * @property {Record<string, any>} [prefs]     привычки игрока: плитки «Боя», закреплённое, loved — любимые звери Дикого облика
  * @property {{opt?: Record<string, boolean>, rules?: Record<string, any>}} [house]
  * @property {Array<Mod & {note?:string}>} [over]
  * @property {any[]} [log]
@@ -605,6 +605,8 @@ export {};
  * @property {Record<string, number[]>} [dice]    заранее брошенные кости умений (Знамение: {portent: [к20, к20]})
  * @property {Record<string, Id[]>} [book]          заклинания, переписанные в книгу заклинаний класса (свитки, чужие книги; команда book.copy)
  * @property {Record<string, Id>} [modes]
+ * @property {Record<Id, string>} [runes]         на какой вещи какая руна (Рыцарь рун): uid, '' — ни на какой (core/runes.js)
+ * @property {Array<{n:string, know:string}>} [shades]  чьи тени носил бард и что о них знает, новая сверху (core/shades.js)
  * @property {Array<{id:string, n:string, down?:true}>} [foes]  цели боя (тред Б3): имя и «у цели 0 хитов»; хитов врагов не ведём
  * @property {{act:string, n:number, more:{slot?:number, n?:number, die?:number}, type?:string}} [blow]  удар вещью по шагам: атака брошена, урон ждёт «Попал» (use {mode: 'dmg'})
  * @property {{spell:string, slot:number, own:{cls?:string, ab?:string, dc?:number, atk?:number, fixed?:boolean}}} [shot]  атака заклинания, наложенного вещью (свиток): её урон ещё не бросили
