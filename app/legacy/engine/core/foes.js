@@ -337,7 +337,8 @@ export function foeTags(st, id) {
     const known = [...Object.keys(D.CONDITIONS), 'surprised', 'not-acted', 'dying', ...(f.kind ? Object.keys(D.CREATURE_TYPES) : [])];
     return { tags, known };
 }
-export function foeAdv(st, id, row, rules) {
+const seesHidden = (sh) => { var _a, _b, _c, _e, _f; return ((_b = (_a = sh.senses) === null || _a === void 0 ? void 0 : _a.invisible) !== null && _b !== void 0 ? _b : 0) >= 60 || ((_e = (_c = sh.senses) === null || _c === void 0 ? void 0 : _c.truesight) !== null && _e !== void 0 ? _e : 0) >= 60 || !!((_f = sh.changes) === null || _f === void 0 ? void 0 : _f.get('foe.unseen').length); };
+export function foeAdv(st, id, row, rules, sh) {
     var _a, _b, _c;
     const f = foesOf(st).find((x) => x.id === id);
     const out = { adv: [], why: [] };
@@ -370,7 +371,7 @@ export function foeAdv(st, id, row, rules) {
                 out.why.push('цель сбита с ног: рукопашная атака с преимуществом');
             }
         }
-        if (k === 'invisible') {
+        if (k === 'invisible' && !(sh && seesHidden(sh))) {
             out.adv.push(-1);
             out.why.push('цель невидима: помеха');
         }
