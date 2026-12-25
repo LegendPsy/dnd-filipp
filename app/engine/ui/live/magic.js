@@ -116,7 +116,7 @@ function mote(g, x, y, r, a) {
   g.restore();
 }
 /** Кристалл ячейки. @param {CanvasRenderingContext2D} g @param {number} x @param {number} y @param {number} w @param {number} a @param {number} [hot] */
-function gem(g, x, y, w, a, hot = 0) {
+export function gem(g, x, y, w, a, hot = 0) {
   g.save();
   g.translate(x, y);
   g.rotate(a);
@@ -134,7 +134,7 @@ const SLOTS = '.tk-slot, .ft-card[data-act="points-to-slot"], .ft-card[data-act=
 /** @param {News} n @param {string} act */
 const swap = ({ a, b, cmds }, act) => { const c = cmds.find((x) => x.t === 'use' && x.act === act); return c ? { lvl: c.opts?.slot || 1, n: Math.max(1, Math.min(9, Math.abs(used(b) - used(a)))) } : null; };
 /** Место кристалла: первый огонёк круга, что сменился. @param {import('./kit.js').Stage} S @param {Element} from прежний ряд @param {Element} full ряд, где огоньков больше @param {number} lvl */
-function pipSpot(S, from, full, lvl) {
+export function pipSpot(S, from, full, lvl) {
   const row = seen(S.app, `.tk-slot[data-lvl="${lvl}"]`);
   if (!row) return { x: S.w / 2, y: 180, w: 8 };
   const p = [...full.querySelectorAll('.pip')], o = [...from.querySelectorAll('.pip')];
