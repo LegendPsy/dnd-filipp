@@ -1,10 +1,3 @@
-{"kind":"background","en":"Augen Trust (Spy)","b":"egw","p":203,"st":"add"}
-{"kind":"background","en":"Cobalt Scholar (Sage)","b":"egw","p":203,"st":"add"}
-{"kind":"background","en":"Luxonborn (Acolyte)","b":"egw","p":203,"st":"add"}
-{"kind":"background","en":"Myriad Operative (Criminal)","b":"egw","p":203,"st":"add"}
-{"kind":"background","en":"Revelry Pirate (Sailor)","b":"egw","p":203,"st":"add"}
-{"kind":"background","en":"Custom Background","b":"phb","p":126,"st":"add"}
-{"kind":"background","en":"Variant City Watch (Investigator)","b":"scag","p":145,"st":"add"}
 {"kind":"creature","en":"Boontu Monkey","b":"awm","p":30,"st":"add","why":"зверь для обликов и призыва"}
 {"kind":"creature","en":"Giant Space Hamster","b":"bam","p":56,"st":"add","why":"зверь для обликов и призыва"}
 {"kind":"creature","en":"Space Eel","b":"bam","p":55,"st":"add","why":"зверь для обликов и призыва"}
@@ -184,78 +177,11 @@
 {"kind":"item","en":"Wargong","b":"scag","p":124,"st":"add"}
 {"kind":"item","en":"Yarting","b":"scag","p":124,"st":"add"}
 {"kind":"item","en":"Zulkoon","b":"scag","p":124,"st":"add"}
-{"kind":"option","en":"Elemental Attunement","b":"phb","p":81,"st":"add"}
-{"kind":"option","en":"Replicate Magic Item","b":"tce","p":22,"st":"add"}
-{"kind":"race","en":"Astral Elf","b":"aag","p":10,"st":"add"}
-{"kind":"race","en":"Autognome","b":"aag","p":11,"st":"add"}
-{"kind":"race","en":"Giff","b":"aag","p":12,"st":"add"}
-{"kind":"race","en":"Hadozee","b":"aag","p":13,"st":"add"}
-{"kind":"race","en":"Plasmoid","b":"aag","p":14,"st":"add"}
-{"kind":"race","en":"Thri-kreen","b":"aag","p":15,"st":"add"}
-{"kind":"race","en":"Aarakocra","b":"mpmm","p":5,"st":"add","why":"издание 2022 года, отдельным вариантом расы"}
-{"kind":"race","en":"Aasimar","b":"mpmm","p":7,"st":"add","why":"издание 2022 года, отдельным вариантом расы"}
-{"kind":"race","en":"Bugbear","b":"mpmm","p":8,"st":"add","why":"издание 2022 года, отдельным вариантом расы"}
-{"kind":"race","en":"Centaur","b":"mpmm","p":9,"st":"add","why":"издание 2022 года, отдельным вариантом расы"}
-{"kind":"race","en":"Changeling","b":"mpmm","p":10,"st":"add","why":"издание 2022 года, отдельным вариантом расы"}
-{"kind":"race","en":"Deep Gnome","b":"mpmm","p":11,"st":"add","why":"издание 2022 года, отдельным вариантом расы"}
-{"kind":"race","en":"Duergar","b":"mpmm","p":12,"st":"add","why":"издание 2022 года, отдельным вариантом расы"}
-{"kind":"race","en":"Eladrin","b":"mpmm","p":13,"st":"add","why":"издание 2022 года, отдельным вариантом расы"}
-{"kind":"race","en":"Fairy","b":"mpmm","p":14,"st":"add","why":"издание 2022 года, отдельным вариантом расы"}
-{"kind":"race","en":"Firbolg","b":"mpmm","p":15,"st":"add","why":"издание 2022 года, отдельным вариантом расы"}
-{"kind":"race","en":"Genasi","b":"mpmm","p":16,"st":"add","why":"издание 2022 года, отдельным вариантом расы"}
-{"kind":"race","en":"Githyanki","b":"mpmm","p":18,"st":"add","why":"издание 2022 года, отдельным вариантом расы"}
-{"kind":"race","en":"Githzerai","b":"mpmm","p":19,"st":"add","why":"издание 2022 года, отдельным вариантом расы"}
-{"kind":"race","en":"Goblin","b":"mpmm","p":20,"st":"add","why":"издание 2022 года, отдельным вариантом расы"}
-{"kind":"race","en":"Goliath","b":"mpmm","p":21,"st":"add","why":"издание 2022 года, отдельным вариантом расы"}
-{"kind":"race","en":"Harengon","b":"mpmm","p":22,"st":"add","why":"издание 2022 года, отдельным вариантом расы"}
-{"kind":"race","en":"Hobgoblin","b":"mpmm","p":23,"st":"add","why":"издание 2022 года, отдельным вариантом расы"}
-{"kind":"race","en":"Kenku","b":"mpmm","p":24,"st":"add","why":"издание 2022 года, отдельным вариантом расы"}
-{"kind":"race","en":"Kobold","b":"mpmm","p":25,"st":"add","why":"издание 2022 года, отдельным вариантом расы"}
-{"kind":"race","en":"Lizardfolk","b":"mpmm","p":26,"st":"add","why":"издание 2022 года, отдельным вариантом расы"}
-{"kind":"race","en":"Minotaur","b":"mpmm","p":27,"st":"add","why":"издание 2022 года, отдельным вариантом расы"}
-{"kind":"race","en":"Orc","b":"mpmm","p":28,"st":"add","why":"издание 2022 года, отдельным вариантом расы"}
-{"kind":"race","en":"Satyr","b":"mpmm","p":29,"st":"add","why":"издание 2022 года, отдельным вариантом расы"}
-{"kind":"race","en":"Sea Elf","b":"mpmm","p":30,"st":"add","why":"издание 2022 года, отдельным вариантом расы"}
-{"kind":"race","en":"Shadar-Kai","b":"mpmm","p":31,"st":"add","why":"издание 2022 года, отдельным вариантом расы"}
-{"kind":"race","en":"Shifter","b":"mpmm","p":32,"st":"add","why":"издание 2022 года, отдельным вариантом расы"}
-{"kind":"race","en":"Tabaxi","b":"mpmm","p":33,"st":"add","why":"издание 2022 года, отдельным вариантом расы"}
-{"kind":"race","en":"Tortle","b":"mpmm","p":34,"st":"add","why":"издание 2022 года, отдельным вариантом расы"}
-{"kind":"race","en":"Triton","b":"mpmm","p":35,"st":"add","why":"издание 2022 года, отдельным вариантом расы"}
-{"kind":"race","en":"Yuan-Ti","b":"mpmm","p":36,"st":"add","why":"издание 2022 года, отдельным вариантом расы"}
-{"kind":"spell","en":"Linked Glyphs","b":"aitfr-avt","p":9,"st":"add"}
-{"kind":"spell","en":"Dark Star","b":"egw","p":186,"st":"add"}
-{"kind":"spell","en":"Gift of Alacrity","b":"egw","p":186,"st":"add"}
-{"kind":"spell","en":"Gravity Fissure","b":"egw","p":187,"st":"add"}
-{"kind":"spell","en":"Immovable Object","b":"egw","p":187,"st":"add"}
-{"kind":"spell","en":"Magnify Gravity","b":"egw","p":188,"st":"add"}
-{"kind":"spell","en":"Ravenous Void","b":"egw","p":188,"st":"add"}
-{"kind":"spell","en":"Reality Break","b":"egw","p":189,"st":"add"}
-{"kind":"spell","en":"Sapping Sting","b":"egw","p":189,"st":"add"}
-{"kind":"spell","en":"Temporal Shunt","b":"egw","p":189,"st":"add"}
-{"kind":"spell","en":"Tether Essence","b":"egw","p":189,"st":"add"}
-{"kind":"spell","en":"Time Ravage","b":"egw","p":189,"st":"add"}
-{"kind":"spell","en":"Wristpocket","b":"egw","p":190,"st":"add"}
-{"kind":"spell","en":"Encode Thoughts","b":"ggr","p":47,"st":"add"}
-{"kind":"subrace","en":"Dragonborn: Draconblood","b":"egw","p":168,"st":"add"}
-{"kind":"subrace","en":"Dragonborn: Ravenite","b":"egw","p":168,"st":"add"}
-{"kind":"subrace","en":"Genasi: Air","b":"mpmm","p":16,"st":"add","why":"издание 2022 года, отдельным вариантом расы"}
-{"kind":"subrace","en":"Genasi: Earth","b":"mpmm","p":17,"st":"add","why":"издание 2022 года, отдельным вариантом расы"}
-{"kind":"subrace","en":"Genasi: Fire","b":"mpmm","p":17,"st":"add","why":"издание 2022 года, отдельным вариантом расы"}
-{"kind":"subrace","en":"Genasi: Water","b":"mpmm","p":17,"st":"add","why":"издание 2022 года, отдельным вариантом расы"}
-{"kind":"subrace","en":"Half-Elf: Variant; Aquatic Elf Descent","b":"scag","p":116,"st":"add"}
-{"kind":"subrace","en":"Half-Elf: Variant; Drow Descent","b":"scag","p":116,"st":"add"}
-{"kind":"subrace","en":"Half-Elf: Variant; Moon Elf or Sun Elf Descent","b":"scag","p":116,"st":"add"}
-{"kind":"subrace","en":"Half-Elf: Variant; Wood Elf Descent","b":"scag","p":116,"st":"add"}
-{"kind":"variant","en":"Starshot Crossbow","b":"bmt","p":38,"st":"add"}
+{"kind":"subrace","en":"Dragonborn: Draconblood","b":"egw","p":168,"st":"no","why":"внесён отдельной расой dragonborn-draconblood"}
+{"kind":"subrace","en":"Dragonborn: Ravenite","b":"egw","p":168,"st":"no","why":"внесён отдельной расой dragonborn-ravenite"}
 {"kind":"class","en":"Expert Sidekick","b":"tce","p":142,"st":"ask","why":"напарник: простой класс для спутника"}
 {"kind":"class","en":"Spellcaster Sidekick","b":"tce","p":144,"st":"ask","why":"напарник: простой класс для спутника"}
 {"kind":"class","en":"Warrior Sidekick","b":"tce","p":146,"st":"ask","why":"напарник: простой класс для спутника"}
-{"kind":"classFeature","en":"Ranger: Favored Enemy and Natural Explorer improvements (6)","b":"phb","p":89,"st":"ask","why":"проверить, учтено ли внутри другого умения"}
-{"kind":"classFeature","en":"Ranger: Favored Enemy improvement (14)","b":"phb","p":89,"st":"ask","why":"проверить, учтено ли внутри другого умения"}
-{"kind":"classFeature","en":"Ranger: Natural Explorer improvement (10)","b":"phb","p":89,"st":"ask","why":"проверить, учтено ли внутри другого умения"}
-{"kind":"classFeature","en":"Ranger: Deft Explorer Improvement (10)","b":"tce","p":56,"st":"ask","why":"проверить, учтено ли внутри другого умения"}
-{"kind":"classFeature","en":"Ranger: Deft Explorer Improvement (6)","b":"tce","p":56,"st":"ask","why":"проверить, учтено ли внутри другого умения"}
-{"kind":"classFeature","en":"Sorcerer: Metamagic Options (3)","b":"tce","p":65,"st":"ask","why":"проверить, учтено ли внутри другого умения"}
 {"kind":"creature","en":"Dankwood Hag","b":"awm","p":31,"st":"ask","why":"подходит под призыв фей и элементалей"}
 {"kind":"creature","en":"Chwinga Astronaut","b":"bam","p":17,"st":"ask","why":"подходит под призыв фей и элементалей"}
 {"kind":"creature","en":"Dohwar","b":"bam","p":19,"st":"ask","why":"подходит под призыв фей и элементалей"}
@@ -370,52 +296,18 @@
 {"kind":"item","en":"Witherbloom Trinket","b":"scc","p":36,"st":"ask","why":"таблица безделушек"}
 {"kind":"item","en":"Horror Trinket","b":"vrgr","p":36,"st":"ask","why":"таблица безделушек"}
 {"kind":"item","en":"Feywild Trinket","b":"wbtw","p":7,"st":"ask","why":"таблица безделушек"}
-{"kind":"subclassFeature","en":"Oathbreaker: Channel Divinity (3)","b":"dmg","p":97,"st":"ask","why":"проверить, учтено ли внутри другого умения"}
-{"kind":"subclassFeature","en":"Ancients: Channel Divinity (3)","b":"phb","p":86,"st":"ask","why":"проверить, учтено ли внутри другого умения"}
-{"kind":"subclassFeature","en":"Ancients: Tenets of the Ancients (3)","b":"phb","p":86,"st":"ask","why":"проверить, учтено ли внутри другого умения"}
-{"kind":"subclassFeature","en":"Battle Master: Additional Maneuvers (10)","b":"phb","p":73,"st":"ask","why":"проверить, учтено ли внутри другого умения"}
-{"kind":"subclassFeature","en":"Battle Master: Additional Maneuvers (15)","b":"phb","p":73,"st":"ask","why":"проверить, учтено ли внутри другого умения"}
-{"kind":"subclassFeature","en":"Battle Master: Additional Maneuvers (7)","b":"phb","p":73,"st":"ask","why":"проверить, учтено ли внутри другого умения"}
-{"kind":"subclassFeature","en":"Battle Master: Additional Superiority Die (15)","b":"phb","p":73,"st":"ask","why":"проверить, учтено ли внутри другого умения"}
-{"kind":"subclassFeature","en":"Battle Master: Additional Superiority Die (7)","b":"phb","p":73,"st":"ask","why":"проверить, учтено ли внутри другого умения"}
-{"kind":"subclassFeature","en":"Battle Master: Maneuvers (3)","b":"phb","p":73,"st":"ask","why":"проверить, учтено ли внутри другого умения"}
-{"kind":"subclassFeature","en":"Devotion: Channel Divinity (3)","b":"phb","p":85,"st":"ask","why":"проверить, учтено ли внутри другого умения"}
-{"kind":"subclassFeature","en":"Devotion: Tenets of Devotion (3)","b":"phb","p":85,"st":"ask","why":"проверить, учтено ли внутри другого умения"}
-{"kind":"subclassFeature","en":"Four Elements: Elemental Disciplines (3)","b":"phb","p":80,"st":"ask","why":"проверить, учтено ли внутри другого умения"}
-{"kind":"subclassFeature","en":"Vengeance: Channel Divinity (3)","b":"phb","p":87,"st":"ask","why":"проверить, учтено ли внутри другого умения"}
-{"kind":"subclassFeature","en":"Vengeance: Tenets of Vengeance (3)","b":"phb","p":87,"st":"ask","why":"проверить, учтено ли внутри другого умения"}
-{"kind":"subclassFeature","en":"Battlerager: Restriction—Dwarves Only (3)","b":"scag","p":121,"st":"ask","why":"проверить, учтено ли внутри другого умения"}
-{"kind":"subclassFeature","en":"Crown: Channel Divinity (3)","b":"scag","p":132,"st":"ask","why":"проверить, учтено ли внутри другого умения"}
-{"kind":"subclassFeature","en":"Crown: Tenets of the Crown (3)","b":"scag","p":132,"st":"ask","why":"проверить, учтено ли внутри другого умения"}
-{"kind":"subclassFeature","en":"Purple Dragon Knight (Banneret): Restriction: Knighthood (3)","b":"scag","p":128,"st":"ask","why":"проверить, учтено ли внутри другого умения"}
-{"kind":"subclassFeature","en":"Ambition (PSA): Blessed Strikes (8)","b":"tce","p":30,"st":"ask","why":"проверить, учтено ли внутри другого умения"}
-{"kind":"subclassFeature","en":"Astral Self: Forms of Your Astral Self (3)","b":"tce","p":50,"st":"ask","why":"проверить, учтено ли внутри другого умения"}
-{"kind":"subclassFeature","en":"Battle Master: Maneuver Options (3)","b":"tce","p":41,"st":"ask","why":"проверить, учтено ли внутри другого умения"}
-{"kind":"subclassFeature","en":"Bladesinging: Bladesinger Styles (2)","b":"tce","p":76,"st":"ask","why":"проверить, учтено ли внутри другого умения"}
-{"kind":"subclassFeature","en":"Glory: Channel Divinity (3)","b":"tce","p":53,"st":"ask","why":"проверить, учтено ли внутри другого умения"}
-{"kind":"subclassFeature","en":"Glory: Tenets of Glory (3)","b":"tce","p":53,"st":"ask","why":"проверить, учтено ли внутри другого умения"}
-{"kind":"subclassFeature","en":"Rune Knight: Additional Rune Known (10)","b":"tce","p":44,"st":"ask","why":"проверить, учтено ли внутри другого умения"}
-{"kind":"subclassFeature","en":"Rune Knight: Additional Rune Known (15)","b":"tce","p":44,"st":"ask","why":"проверить, учтено ли внутри другого умения"}
-{"kind":"subclassFeature","en":"Rune Knight: Additional Rune Known (7)","b":"tce","p":44,"st":"ask","why":"проверить, учтено ли внутри другого умения"}
-{"kind":"subclassFeature","en":"Solidarity (PSA): Blessed Strikes (8)","b":"tce","p":30,"st":"ask","why":"проверить, учтено ли внутри другого умения"}
-{"kind":"subclassFeature","en":"Strength (PSA): Blessed Strikes (8)","b":"tce","p":30,"st":"ask","why":"проверить, учтено ли внутри другого умения"}
-{"kind":"subclassFeature","en":"Watchers: Channel Divinity (3)","b":"tce","p":54,"st":"ask","why":"проверить, учтено ли внутри другого умения"}
-{"kind":"subclassFeature","en":"Watchers: Tenets of the Watchers (3)","b":"tce","p":54,"st":"ask","why":"проверить, учтено ли внутри другого умения"}
-{"kind":"subclassFeature","en":"Zeal (PSA): Blessed Strikes (8)","b":"tce","p":30,"st":"ask","why":"проверить, учтено ли внутри другого умения"}
-{"kind":"subclassFeature","en":"Arcane Archer: Additional Arcane Shot Option (10)","b":"xge","p":28,"st":"ask","why":"проверить, учтено ли внутри другого умения"}
-{"kind":"subclassFeature","en":"Arcane Archer: Additional Arcane Shot Option (15)","b":"xge","p":28,"st":"ask","why":"проверить, учтено ли внутри другого умения"}
-{"kind":"subclassFeature","en":"Arcane Archer: Additional Arcane Shot Option (18)","b":"xge","p":28,"st":"ask","why":"проверить, учтено ли внутри другого умения"}
-{"kind":"subclassFeature","en":"Arcane Archer: Additional Arcane Shot Option (7)","b":"xge","p":28,"st":"ask","why":"проверить, учтено ли внутри другого умения"}
-{"kind":"subclassFeature","en":"Arcane Archer: Arcane Shot Options (3)","b":"xge","p":28,"st":"ask","why":"проверить, учтено ли внутри другого умения"}
-{"kind":"subclassFeature","en":"Conquest: Channel Divinity (3)","b":"xge","p":37,"st":"ask","why":"проверить, учтено ли внутри другого умения"}
-{"kind":"subclassFeature","en":"Conquest: Tenets of Conquest (3)","b":"xge","p":37,"st":"ask","why":"проверить, учтено ли внутри другого умения"}
-{"kind":"subclassFeature","en":"Redemption: Channel Divinity (3)","b":"xge","p":38,"st":"ask","why":"проверить, учтено ли внутри другого умения"}
-{"kind":"subclassFeature","en":"Redemption: Tenets of Redemption (3)","b":"xge","p":38,"st":"ask","why":"проверить, учтено ли внутри другого умения"}
 {"kind":"background","en":"Initiate","b":"psa","p":8,"st":"no","why":"мир карточной игры, не миры D&D"}
 {"kind":"background","en":"Initiate (Dissenter)","b":"psa","p":11,"st":"no","why":"мир карточной игры, не миры D&D"}
 {"kind":"background","en":"Vizier","b":"psa","p":10,"st":"no","why":"мир карточной игры, не миры D&D"}
 {"kind":"background","en":"Vizier (Dissenter)","b":"psa","p":11,"st":"no","why":"мир карточной игры, не миры D&D"}
 {"kind":"background","en":"Inquisitor","b":"psi","p":12,"st":"no","why":"мир карточной игры, не миры D&D"}
+{"kind":"background","en":"Variant City Watch (Investigator)","b":"scag","p":145,"st":"no","why":"есть под именем «Сыщик» (city-watch-investigator)"}
+{"kind":"classFeature","en":"Ranger: Favored Enemy and Natural Explorer improvements (6)","b":"phb","p":89,"st":"no","why":"учтено: выбор врага и местности на 6 уровне внутри самих умений"}
+{"kind":"classFeature","en":"Ranger: Favored Enemy improvement (14)","b":"phb","p":89,"st":"no","why":"учтено: выбор врага и местности на 6 уровне внутри самих умений"}
+{"kind":"classFeature","en":"Ranger: Natural Explorer improvement (10)","b":"phb","p":89,"st":"no","why":"учтено: избранная местность на 6 и 10 уровнях внутри умения"}
+{"kind":"classFeature","en":"Ranger: Deft Explorer Improvement (10)","b":"tce","p":56,"st":"no","why":"учтено: «Искусный исследователь» растёт на 6 и 10 уровнях сам"}
+{"kind":"classFeature","en":"Ranger: Deft Explorer Improvement (6)","b":"tce","p":56,"st":"no","why":"учтено: «Искусный исследователь» растёт на 6 и 10 уровнях сам"}
+{"kind":"classFeature","en":"Sorcerer: Metamagic Options (3)","b":"tce","p":65,"st":"no","why":"учтено: варианты метамагии TCE стоят в общем выборе"}
 {"kind":"creature","en":"Sahuagin Hatchling Swarm","b":"gos","p":250,"st":"no","why":"рой: обликом и призывом не взять"}
 {"kind":"creature","en":"Swarm of Bats","b":"mm","p":337,"st":"no","why":"рой: обликом и призывом не взять"}
 {"kind":"creature","en":"Swarm of Beetles","b":"mm","p":338,"st":"no","why":"рой: обликом и призывом не взять"}
@@ -543,6 +435,8 @@
 {"kind":"itemGroup","en":"Musical Instrument","b":"scag","p":124,"st":"no","why":"общая страница, сами вещи внесены по одной"}
 {"kind":"itemGroup","en":"Absorbing Tattoo","b":"tce","p":119,"st":"no","why":"общая страница, сами вещи внесены по одной"}
 {"kind":"itemGroup","en":"Chromatic Rose","b":"wbtw","p":208,"st":"no","why":"общая страница, сами вещи внесены по одной"}
+{"kind":"option","en":"Elemental Attunement","b":"phb","p":81,"st":"no","why":"есть: кнопка «Созвучие стихиям» внутри «Адепта стихий», её знают все"}
+{"kind":"option","en":"Replicate Magic Item","b":"tce","p":22,"st":"no","why":"есть: по одной записи на каждую вещь, «Копия: …» среди инфузий"}
 {"kind":"race","en":"Bullywug","b":"dmg","p":282,"st":"no","why":"раса для персонажей мастера"}
 {"kind":"race","en":"Gnoll","b":"dmg","p":282,"st":"no","why":"раса для персонажей мастера"}
 {"kind":"race","en":"Grimlock","b":"dmg","p":282,"st":"no","why":"раса для персонажей мастера"}
@@ -551,6 +445,8 @@
 {"kind":"race","en":"Skeleton","b":"dmg","p":282,"st":"no","why":"раса для персонажей мастера"}
 {"kind":"race","en":"Troglodyte","b":"dmg","p":282,"st":"no","why":"раса для персонажей мастера"}
 {"kind":"race","en":"Zombie","b":"dmg","p":282,"st":"no","why":"раса для персонажей мастера"}
+{"kind":"race","en":"Fairy","b":"mpmm","p":14,"st":"no","why":"есть: в издании 2022 года слово в слово то же, что в WBtW"}
+{"kind":"race","en":"Harengon","b":"mpmm","p":22,"st":"no","why":"есть: в издании 2022 года слово в слово то же, что в WBtW"}
 {"kind":"race","en":"Aven","b":"psa","p":15,"st":"no","why":"мир карточной игры, не миры D&D"}
 {"kind":"race","en":"Khenra","b":"psa","p":17,"st":"no","why":"мир карточной игры, не миры D&D"}
 {"kind":"race","en":"Naga","b":"psa","p":21,"st":"no","why":"мир карточной игры, не миры D&D"}
@@ -566,6 +462,20 @@
 {"kind":"subclass","en":"Strength (PSA): Strength Domain (PSA)","b":"psa","p":26,"st":"no","why":"мир карточной игры, не миры D&D"}
 {"kind":"subclass","en":"Zeal (PSA): Zeal Domain (PSA)","b":"psa","p":28,"st":"no","why":"мир карточной игры, не миры D&D"}
 {"kind":"subclass","en":"Pyromancer (PSK): Pyromancer (PSK)","b":"psk","p":9,"st":"no","why":"мир карточной игры, не миры D&D"}
+{"kind":"subclassFeature","en":"Oathbreaker: Channel Divinity (3)","b":"dmg","p":97,"st":"no","why":"учтено: оба варианта Божественного канала стоят отдельными умениями"}
+{"kind":"subclassFeature","en":"Ancients: Channel Divinity (3)","b":"phb","p":86,"st":"no","why":"учтено: оба варианта Божественного канала стоят отдельными умениями"}
+{"kind":"subclassFeature","en":"Ancients: Tenets of the Ancients (3)","b":"phb","p":86,"st":"no","why":"учтено: догматы в описании клятвы"}
+{"kind":"subclassFeature","en":"Battle Master: Additional Maneuvers (10)","b":"phb","p":73,"st":"no","why":"учтено: приёмы и кости растут внутри «Боевого превосходства»"}
+{"kind":"subclassFeature","en":"Battle Master: Additional Maneuvers (15)","b":"phb","p":73,"st":"no","why":"учтено: приёмы и кости растут внутри «Боевого превосходства»"}
+{"kind":"subclassFeature","en":"Battle Master: Additional Maneuvers (7)","b":"phb","p":73,"st":"no","why":"учтено: приёмы и кости растут внутри «Боевого превосходства»"}
+{"kind":"subclassFeature","en":"Battle Master: Additional Superiority Die (15)","b":"phb","p":73,"st":"no","why":"учтено: приёмы и кости растут внутри «Боевого превосходства»"}
+{"kind":"subclassFeature","en":"Battle Master: Additional Superiority Die (7)","b":"phb","p":73,"st":"no","why":"учтено: приёмы и кости растут внутри «Боевого превосходства»"}
+{"kind":"subclassFeature","en":"Battle Master: Maneuvers (3)","b":"phb","p":73,"st":"no","why":"учтено: приёмы и кости растут внутри «Боевого превосходства»"}
+{"kind":"subclassFeature","en":"Devotion: Channel Divinity (3)","b":"phb","p":85,"st":"no","why":"учтено: оба варианта Божественного канала стоят отдельными умениями"}
+{"kind":"subclassFeature","en":"Devotion: Tenets of Devotion (3)","b":"phb","p":85,"st":"no","why":"учтено: догматы в описании клятвы"}
+{"kind":"subclassFeature","en":"Four Elements: Elemental Disciplines (3)","b":"phb","p":80,"st":"no","why":"учтено: выбор дисциплин внутри «Адепта стихий»"}
+{"kind":"subclassFeature","en":"Vengeance: Channel Divinity (3)","b":"phb","p":87,"st":"no","why":"учтено: оба варианта Божественного канала стоят отдельными умениями"}
+{"kind":"subclassFeature","en":"Vengeance: Tenets of Vengeance (3)","b":"phb","p":87,"st":"no","why":"учтено: догматы в описании клятвы"}
 {"kind":"subclassFeature","en":"Ambition (PSA): Channel Divinity: Cloak of Shadows (6)","b":"psa","p":27,"st":"no","why":"мир карточной игры, не миры D&D"}
 {"kind":"subclassFeature","en":"Ambition (PSA): Channel Divinity: Invoke Duplicity (2)","b":"psa","p":27,"st":"no","why":"мир карточной игры, не миры D&D"}
 {"kind":"subclassFeature","en":"Ambition (PSA): Improved Duplicity (17)","b":"psa","p":27,"st":"no","why":"мир карточной игры, не миры D&D"}
@@ -593,6 +503,33 @@
 {"kind":"subclassFeature","en":"Pyromancer (PSK): Fire in the Veins (6)","b":"psk","p":9,"st":"no","why":"мир карточной игры, не миры D&D"}
 {"kind":"subclassFeature","en":"Pyromancer (PSK): Heart of Fire (1)","b":"psk","p":9,"st":"no","why":"мир карточной игры, не миры D&D"}
 {"kind":"subclassFeature","en":"Pyromancer (PSK): Pyromancer's Fury (14)","b":"psk","p":9,"st":"no","why":"мир карточной игры, не миры D&D"}
+{"kind":"subclassFeature","en":"Battlerager: Restriction—Dwarves Only (3)","b":"scag","p":121,"st":"no","why":"учтено: ограничение в описании пути"}
+{"kind":"subclassFeature","en":"Crown: Channel Divinity (3)","b":"scag","p":132,"st":"no","why":"учтено: оба варианта Божественного канала стоят отдельными умениями"}
+{"kind":"subclassFeature","en":"Crown: Tenets of the Crown (3)","b":"scag","p":132,"st":"no","why":"учтено: догматы в описании клятвы"}
+{"kind":"subclassFeature","en":"Purple Dragon Knight (Banneret): Restriction: Knighthood (3)","b":"scag","p":128,"st":"no","why":"учтено: принадлежность к ордену в описании архетипа, правил не даёт"}
+{"kind":"subclassFeature","en":"Ambition (PSA): Blessed Strikes (8)","b":"tce","p":30,"st":"no","why":"Plane Shift: другой мир, эти домены в приложение не берём"}
+{"kind":"subclassFeature","en":"Astral Self: Forms of Your Astral Self (3)","b":"tce","p":50,"st":"no","why":"учтено: облик астрального «я» в описании пути, правил не даёт"}
+{"kind":"subclassFeature","en":"Battle Master: Maneuver Options (3)","b":"tce","p":41,"st":"no","why":"учтено: приёмы и кости растут внутри «Боевого превосходства»"}
+{"kind":"subclassFeature","en":"Bladesinging: Bladesinger Styles (2)","b":"tce","p":76,"st":"no","why":"учтено: стили в описании традиции, правил не дают"}
+{"kind":"subclassFeature","en":"Glory: Channel Divinity (3)","b":"tce","p":53,"st":"no","why":"учтено: оба варианта Божественного канала стоят отдельными умениями"}
+{"kind":"subclassFeature","en":"Glory: Tenets of Glory (3)","b":"tce","p":53,"st":"no","why":"учтено: догматы в описании клятвы"}
+{"kind":"subclassFeature","en":"Rune Knight: Additional Rune Known (10)","b":"tce","p":44,"st":"no","why":"учтено: руны растут внутри «Резьбы рун»"}
+{"kind":"subclassFeature","en":"Rune Knight: Additional Rune Known (15)","b":"tce","p":44,"st":"no","why":"учтено: руны растут внутри «Резьбы рун»"}
+{"kind":"subclassFeature","en":"Rune Knight: Additional Rune Known (7)","b":"tce","p":44,"st":"no","why":"учтено: руны растут внутри «Резьбы рун»"}
+{"kind":"subclassFeature","en":"Solidarity (PSA): Blessed Strikes (8)","b":"tce","p":30,"st":"no","why":"Plane Shift: другой мир, эти домены в приложение не берём"}
+{"kind":"subclassFeature","en":"Strength (PSA): Blessed Strikes (8)","b":"tce","p":30,"st":"no","why":"Plane Shift: другой мир, эти домены в приложение не берём"}
+{"kind":"subclassFeature","en":"Watchers: Channel Divinity (3)","b":"tce","p":54,"st":"no","why":"учтено: оба варианта Божественного канала стоят отдельными умениями"}
+{"kind":"subclassFeature","en":"Watchers: Tenets of the Watchers (3)","b":"tce","p":54,"st":"no","why":"учтено: догматы в описании клятвы"}
+{"kind":"subclassFeature","en":"Zeal (PSA): Blessed Strikes (8)","b":"tce","p":30,"st":"no","why":"Plane Shift: другой мир, эти домены в приложение не берём"}
+{"kind":"subclassFeature","en":"Arcane Archer: Additional Arcane Shot Option (10)","b":"xge","p":28,"st":"no","why":"учтено: выстрелы растут внутри «Магического выстрела»"}
+{"kind":"subclassFeature","en":"Arcane Archer: Additional Arcane Shot Option (15)","b":"xge","p":28,"st":"no","why":"учтено: выстрелы растут внутри «Магического выстрела»"}
+{"kind":"subclassFeature","en":"Arcane Archer: Additional Arcane Shot Option (18)","b":"xge","p":28,"st":"no","why":"учтено: выстрелы растут внутри «Магического выстрела»"}
+{"kind":"subclassFeature","en":"Arcane Archer: Additional Arcane Shot Option (7)","b":"xge","p":28,"st":"no","why":"учтено: выстрелы растут внутри «Магического выстрела»"}
+{"kind":"subclassFeature","en":"Arcane Archer: Arcane Shot Options (3)","b":"xge","p":28,"st":"no","why":"учтено: выстрелы растут внутри «Магического выстрела»"}
+{"kind":"subclassFeature","en":"Conquest: Channel Divinity (3)","b":"xge","p":37,"st":"no","why":"учтено: оба варианта Божественного канала стоят отдельными умениями"}
+{"kind":"subclassFeature","en":"Conquest: Tenets of Conquest (3)","b":"xge","p":37,"st":"no","why":"учтено: догматы в описании клятвы"}
+{"kind":"subclassFeature","en":"Redemption: Channel Divinity (3)","b":"xge","p":38,"st":"no","why":"учтено: оба варианта Божественного канала стоят отдельными умениями"}
+{"kind":"subclassFeature","en":"Redemption: Tenets of Redemption (3)","b":"xge","p":38,"st":"no","why":"учтено: догматы в описании клятвы"}
 {"kind":"subrace","en":"Aven: Hawk-Headed","b":"psa","p":16,"st":"no","why":"мир карточной игры, не миры D&D"}
 {"kind":"subrace","en":"Aven: Ibis-Headed","b":"psa","p":16,"st":"no","why":"мир карточной игры, не миры D&D"}
 {"kind":"subrace","en":"Human: Amonkhet","b":"psa","p":14,"st":"no","why":"мир карточной игры, не миры D&D"}
@@ -617,3 +554,7 @@
 {"kind":"subrace","en":"Merfolk: Zendikar; Emeria Creed","b":"psz","p":13,"st":"no","why":"мир карточной игры, не миры D&D"}
 {"kind":"subrace","en":"Merfolk: Zendikar; Ula Creed","b":"psz","p":13,"st":"no","why":"мир карточной игры, не миры D&D"}
 {"kind":"subrace","en":"Vampire: Zendikar","b":"psz","p":14,"st":"no","why":"мир карточной игры, не миры D&D"}
+{"kind":"subrace","en":"Half-Elf: Variant; Aquatic Elf Descent","b":"scag","p":116,"st":"no","why":"есть: наследие полуэльфа, выбор внутри расы"}
+{"kind":"subrace","en":"Half-Elf: Variant; Drow Descent","b":"scag","p":116,"st":"no","why":"есть: наследие полуэльфа, выбор внутри расы"}
+{"kind":"subrace","en":"Half-Elf: Variant; Moon Elf or Sun Elf Descent","b":"scag","p":116,"st":"no","why":"есть: наследие полуэльфа, выбор внутри расы"}
+{"kind":"subrace","en":"Half-Elf: Variant; Wood Elf Descent","b":"scag","p":116,"st":"no","why":"есть: наследие полуэльфа, выбор внутри расы"}

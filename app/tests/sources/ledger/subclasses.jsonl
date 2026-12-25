@@ -212,7 +212,7 @@
 {"k":"sub:war-magic/power-surge","b":"xge","p":59,"w":["раз за ход"],"ok":"16a58c5ceb","m":"ЕЧУТР"}
 {"k":"sub:war-magic/durable-magic","b":"xge","p":59,"ok":"719032da7a","m":"ЕЧУТР"}
 {"k":"sub:war-magic/deflecting-shroud","b":"xge","p":59,"ok":"3131421672","m":"ЕЧУТР"}
-{"k":"sub:bladesinging","b":"tce","p":76,"ok":"1309c11919","m":"ЕЧУТР"}
+{"k":"sub:bladesinging","b":"tce","p":76,"ok":"3c013a7dd6","m":"ЕЧУТР"}
 {"k":"sub:bladesinging/training-in-war-and-song","b":"tce","p":76,"ok":"a416e0f673","m":"ЕЧУТР"}
 {"k":"sub:bladesinging/bladesong","b":"tce","p":76,"ok":"830a3be99f","m":"ЕЧУТР"}
 {"k":"sub:bladesinging/bladesinger-extra-attack","b":"tce","p":76,"ok":"56de616eeb","m":"ЕЧУТР"}
@@ -225,13 +225,13 @@
 {"k":"sub:order-of-scribes/master-scrivener","b":"tce","p":78,"w":["5 фт только словами","нет кнопки с ценой action"],"ok":"78c79cf086","m":"ЕЧУТР"}
 {"k":"sub:order-of-scribes/one-with-the-word","b":"tce","p":78,"w":["кости 1d6 только словами"],"ok":"46927dda4f","m":"ЕЧУТР"}
 {"k":"sub:chronurgy-magic","b":"egw","p":184,"ok":"e0b67c83df","m":"ЕЧУТР"}
-{"k":"sub:chronurgy-magic/chronal-shift","b":"egw","p":184,"ok":"cb29733ec4","m":"ЕЧУТР"}
+{"k":"sub:chronurgy-magic/chronal-shift","b":"egw","p":184,"ok":"4d4916e07d","m":"ЕЧУТР"}
 {"k":"sub:chronurgy-magic/temporal-awareness","b":"egw","p":184,"ok":"7c45638e90","m":"ЕЧУТР"}
 {"k":"sub:chronurgy-magic/momentary-stasis","b":"egw","p":184,"ok":"1916dd32f5","m":"ЕЧУТР"}
 {"k":"sub:chronurgy-magic/arcane-abeyance","b":"egw","p":184,"ok":"087a739d37","m":"ЕЧУТР"}
 {"k":"sub:chronurgy-magic/convergent-future","b":"egw","p":184,"w":["состояние exhaustion только словами"],"ok":"0fbffb29f4","m":"ЕЧУТР"}
 {"k":"sub:graviturgy-magic","b":"egw","p":185,"ok":"22ebb124a4","m":"ЕЧУТР"}
-{"k":"sub:graviturgy-magic/adjust-density","b":"egw","p":185,"ok":"5d34291f40","m":"ЕЧУТР"}
+{"k":"sub:graviturgy-magic/adjust-density","b":"egw","p":185,"ok":"e575d5a1ee","m":"ЕЧУТР"}
 {"k":"sub:graviturgy-magic/gravity-well","b":"egw","p":185,"ok":"94665f57ce","m":"ЕЧУТР"}
 {"k":"sub:graviturgy-magic/violent-attraction","b":"egw","p":185,"ok":"2444f20f59","m":"ЕЧУТР"}
 {"k":"sub:graviturgy-magic/event-horizon","b":"egw","p":185,"ok":"3639039c2f","m":"ЕЧУТР"}

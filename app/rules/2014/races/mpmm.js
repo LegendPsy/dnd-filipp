@@ -180,7 +180,7 @@ const seaElf22 = race('sea-elf', 'Морской эльф', 'Sea Elf', 30, {
   kin: ['elf'], speed: { walk: 30, swim: 30 },
   feats: [
     { id: 'child-of-the-sea-2022', n: 'Дитя морей', en: 'Child of the Sea', mods: [{ k: 'breathe.water' }, { k: 'res.cold' }], note: 'дышите воздухом и водой, сопротивление холоду' },
-    dark('sea-elf-22'), feyKin('sea-elf-22'), same(elf, 'friend-of-the-sea'), keenSenses, trance('sea-elf-22'),
+    dark('sea-elf-22'), feyKin('sea-elf-22'), { id: 'friend-of-the-sea-2022', n: 'Друг моря', en: 'Friend of the Sea', note: 'простые мысли можно передавать любому зверю со скоростью плавания; он понимает ваши слова, но дара понимать его у вас нет' }, keenSenses, trance('sea-elf-22'),
   ],
 });
 
@@ -365,7 +365,7 @@ export const mpmm = [
     feats: [
       {
         id: 'charge-2022', n: 'Разбег', en: 'Charge',
-        acts: [{ id: 'charge-2022', cost: 'bonus', when: 'my-hit', if: 'turn:own & atk:melee & atk:weapon & !atk:unarmed', atk: 'melee-weapon', hit: 'pb + mod.str', dmg: [{ d: '1d6 + mod.str', t: 'blunt' }], note: 'прошли к цели по прямой хотя бы 30 футов и попали по ней рукопашной атакой оружием: ещё одна атака копытами' }],
+        acts: [{ id: 'charge-2022', cost: 'bonus', when: 'my-hit', if: 'turn:own & atk:melee & atk:weapon', atk: 'melee-weapon', hit: 'pb + mod.str', dmg: [{ d: '1d6 + mod.str', t: 'blunt' }], note: 'прошли к цели по прямой хотя бы 30 футов и попали по ней рукопашной атакой оружием: ещё одна атака копытами' }],
       },
       same(centaur, 'equine-build'),
       claws6('hooves-2022', 'Копыта', 'Hooves', 'blunt', 'копытами', 'дробящий'),

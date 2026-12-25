@@ -31,7 +31,7 @@
 {"k":"bg:cloistered-scholar","b":"scag","p":146,"ok":"314367cc84","m":"ЕЧУТР"}
 {"k":"bg:azorius-functionary","b":"ggr","p":33,"ok":"3258fd4a1f","m":"ЕЧУТР"}
 {"k":"bg:boros-legionnaire","b":"ggr","p":40,"ok":"24a8008a74","m":"ЕЧУТР"}
-{"k":"bg:dimir-operative","b":"ggr","p":46,"ok":"5ba26d7e9c","m":"ЕЧУТР"}
+{"k":"bg:dimir-operative","b":"ggr","p":46,"ok":"cd81439343","m":"ЕЧУТР"}
 {"k":"bg:golgari-agent","b":"ggr","p":53,"ok":"98d0d01ef5","m":"ЕЧУТР"}
 {"k":"bg:gruul-anarch","b":"ggr","p":60,"ok":"c94f7e9e31","m":"ЕЧУТР"}
 {"k":"bg:izzet-engineer","b":"ggr","p":66,"ok":"ec7b01e458","m":"ЕЧУТР"}
@@ -87,3 +87,9 @@
 {"k":"bg:archaeologist","b":"toa","p":192,"ok":"3db87b6f60","m":"ЕЧУТР"}
 {"k":"bg:witchlight-hand","b":"wbw","p":11,"s":["костей 1d8 из книги нет"],"ok":"5c716fa002","m":"ЕЧУТР"}
 {"k":"bg:feylost","b":"wbw","p":9,"ok":"6122337220","m":"ЕЧУТР"}
+{"k":"bg:augen-trust","b":"egw","p":203,"ok":"1ac3b2191f","m":"ЕЧУТР"}
+{"k":"bg:cobalt-scholar","b":"egw","p":203,"s":["костей 1d8 из книги нет"],"ok":"2b5701bed0","m":"ЕЧУТР"}
+{"k":"bg:luxonborn","b":"egw","p":203,"ok":"499df4808f","m":"ЕЧУТР"}
+{"k":"bg:myriad-operative","b":"egw","p":203,"ok":"a823a66acb","m":"ЕЧУТР"}
+{"k":"bg:revelry-pirate","b":"egw","p":203,"s":["50 фт из книги нет"],"ok":"4d9ace1cfb","m":"ЕЧУТР"}
+{"k":"bg:custom-background","b":"phb","p":125,"s":["кости 1d8 есть в описании, в книге нет","кости 1d4 есть в описании, в книге нет","кости 2d10 есть в описании, в книге нет","кости 1d6 есть в описании, в книге нет","кости 2d6 есть в описании, в книге нет","языков в книге 2, у нас нет"],"ok":"f643db1cfd","m":"ЕЧУТР"}
