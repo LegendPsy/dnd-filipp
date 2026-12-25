@@ -225,3 +225,23 @@ test('Книга: тонкая без поиска, толстая листае�
   assert.equal(await t.page.locator('.mg2 [data-page="book"]').count(), 0);
   await t.done();
 });
+
+test('В чужом теле (Истинное превращение): полос умений, которых в нём нет, на листе не бывает, запасы открываются', async () => {
+  for (const hero of [omenHero(14), sorcHero(14, 'lunar-sorcery', 0, 'full'), lockHero(5)]) {
+    hero.state.form = { id: 'mammoth', via: 'true-polymorph', hp: { cur: 60, temp: 0 }, left: '1 h' };
+    hero.state.conc = { id: 'true-polymorph' };
+    const s = await open(hero);
+    assert.equal(await s.shown(BAR), 0, hero.who.name);
+    if (await s.shown('.foot-stocks')) {
+      await s.tap('.foot-stocks');
+      const n = await s.page.locator('.drawer .p2-st').count();
+      for (let i = 0; i < n; i++) {
+        await s.page.locator('.drawer .p2-st').nth(i).tap();
+        await s.page.waitForTimeout(300);
+        assert.ok((await s.text('.drawer-title')).length > 1);
+        await s.tap('.drawer-up');
+      }
+    }
+    await s.done();
+  }
+});

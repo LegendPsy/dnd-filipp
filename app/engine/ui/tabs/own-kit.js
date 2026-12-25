@@ -36,7 +36,7 @@ export const actOf = (/** @type {any} */ ctx, /** @type {string} */ id) => (ctx.
 /** Действует ли сейчас. @param {any} ctx @param {string} id */
 export const onAct = (ctx, id) => (ctx.hero.state?.act || []).find((/** @type {any} */ a) => a.id === id);
 export const lvlOf = (/** @type {any} */ ctx, /** @type {string} */ cls) => ctx.sheet.levels?.[cls] || 0;
-export const hasFeat = (/** @type {any} */ ctx, /** @type {string} */ id) => (ctx.sheet.feats || []).some((/** @type {any} */ f) => f.id === id);
+export const hasFeat = (/** @type {any} */ ctx, /** @type {string} */ id) => (ctx.sheet.feats || []).some((/** @type {any} */ f) => f.id === id && !f.no);
 
 /** Рисунок. @param {string} cls @param {string} box viewBox @param {string} html */
 export function svg(cls, box, html) {

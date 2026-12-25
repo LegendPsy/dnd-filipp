@@ -4,7 +4,7 @@
 import { modeSwitch } from '../modes.js';
 import { stripBar } from '../kit.js';
 import { omens } from '../own.js';
-import { el, useBtn, softBtn, svg, p, foot, win, go, pickGrid, keep, onAct, relabel } from './own-kit.js';
+import { el, useBtn, softBtn, svg, p, foot, win, go, pickGrid, keep, onAct, actOf, relabel } from './own-kit.js';
 
 /** Кубик с числом. @param {number | string} v @param {string} [cls] */
 const die20 = (v, cls = '') => svg('ow-d20' + (cls ? ' ' + cls : ''), '0 0 44 48', `<path class="b" d="M22 2 41 13v22L22 46 3 35V13z"/><path class="e" d="M22 2 9.5 31h25zM3 13l6.5 18L22 46l12.5-15L41 13M9.5 31 3 35m31.5-4L41 35"/><text x="22" y="28">${v}</text>`);
@@ -13,7 +13,8 @@ const waits = (ctx) => onAct(ctx, 'portent-self')?.opts?.v;
 
 /** Полоса на «Бое». @param {any} ctx @returns {HTMLElement[]} */
 export function omenBar(ctx) {
-  if (!ctx.sheet.res?.portent) return [];
+  // в чужом теле умения нет: полосы тоже
+  if (!ctx.sheet.res?.portent || !actOf(ctx, 'portent-self')) return [];
   const l = omens(ctx) || [], w = waits(ctx), dice = el('span', 'ow-dice');
   dice.append(...l.map((v) => die20(v)));
   const st = w ? [el('span', 'as-st is-on', `${w} ждёт вашего броска`)] : l.length ? [] : [el('span', 'as-st', omens(ctx) ? 'до отдыха' : 'ещё не брошено')];
