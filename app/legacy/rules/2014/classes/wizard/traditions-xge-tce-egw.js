@@ -41,7 +41,7 @@ export const bladesinging = {
             id: 'training-in-war-and-song', n: 'Тренировка войны и песни', en: 'Training in War and Song',
             mods: [{ k: 'prof.armor.light' }, { k: 'skill.prof.performance' }],
             choose: [{ id: 'bladesong-weapon', n: 'Оружие', from: { opts: ONE_HANDED.map((id) => ({ id: `bladesong-${id}`, n: weaponName(id), mods: [{ k: `prof.weapon.${id}` }] })) } }],
-            note: 'Выступлением, если уже владеешь, ничего не добавляется',
+            note: 'Выступлением, если уже владеете, ничего не добавляется',
         },
         {
             id: 'bladesong', n: 'Песнь клинка', en: 'Bladesong',

@@ -27,8 +27,8 @@ import { summonsOnTurn, summonsRecharge, summonsRested, summonsTick } from './su
 export function tick(c, s) {
   const st = c.st;
   for (const a of [...(st.act || [])]) {
-    // «до конца вашего следующего хода» вне боя: прошло время — кончилось
-    if (a.left === 'next-turn-end' && !c.fight && s > 0) {
+    // «до конца этого хода» и «до конца вашего следующего хода» вне боя: прошло время — кончилось
+    if ((a.left === 'next-turn-end' || a.left === 'turn-end') && !c.fight && s > 0) {
       endAct(c, a);
       continue;
     }
@@ -151,7 +151,7 @@ export function fightEnd(c) {
   delete c.st.blow; // и урон удара вещью, до которого не дошли
   endOn(c, 'turn-end');
   endOn(c, 'turn-start');
-  for (const a of [...(c.st.act || [])]) if (a.left === 'next-turn-end') endAct(c, a);
+  for (const a of [...(c.st.act || [])]) if (a.left === 'next-turn-end' || a.left === 'turn-end') endAct(c, a);
   foesAfterFight(c); // цели без отметок уходят вместе с боем
   summonsOnTurn(c, 'over');
   c.emit('turn', { phase: 'over' });
@@ -255,8 +255,8 @@ export function turnEnd(c, cmd = {}) {
   endOn(c, 'turn-end');
   // дальше чужие ходы: «раз в ход» (Скрытая атака, Убийца колоссов) можно снова — провоцированной атакой
   recharge(c, ['each-turn']);
-  // «до конца вашего следующего хода»: кончается в конце хода, начатого после эффекта
-  for (const a of [...(st.act || [])]) if (a.left === 'next-turn-end' && round > (a.opts?.r ?? -1)) endAct(c, a);
+  // «до конца этого хода» (Эфирный шаг) и «до конца вашего следующего хода»: второе кончается в конце хода, начатого после эффекта
+  for (const a of [...(st.act || [])]) if (a.left === 'turn-end' || (a.left === 'next-turn-end' && round > (a.opts?.r ?? -1))) endAct(c, a);
   c.emit('turn', { phase: 'end', round: st.turn.round });
   // ход призванных «сразу после вас»
   summonsOnTurn(c, 'end');

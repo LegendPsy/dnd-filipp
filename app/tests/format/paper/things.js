@@ -63,7 +63,7 @@ export const items = [
   // волшебные вещи
   {
     id: 'ring-of-protection', n: 'Кольцо защиты', en: 'Ring of Protection', book: 'dmg', srd: true, cat: 'ring',
-    magic: { rarity: 'rare', attune: true }, when: 'attuned', mods: [{ k: 'ac', v: 1 }, { k: 'save.all', v: 1 }],
+    magic: { rarity: 'rare', attune: true }, when: 'worn', mods: [{ k: 'ac', v: 1 }, { k: 'save.all', v: 1 }],
   },
   {
     id: 'wand-of-magic-missiles', n: 'Палочка волшебных стрел', en: 'Wand of Magic Missiles', book: 'dmg', srd: true, cat: 'wand',

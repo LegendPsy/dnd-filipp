@@ -254,7 +254,7 @@ function oneOf(r, path, v, list, what) {
 
 /** @param {Report} r @param {string} path @param {any} v */
 function dur(r, path, v) {
-  if (v === 'inst' || v === 'disp' || v === 'special' || v === 'next-turn-end') return;
+  if (v === 'inst' || v === 'disp' || v === 'special' || v === 'next-turn-end' || v === 'turn-end') return;
   if (typeof v !== 'string' || !DUR.test(v)) r.add(path, `длительность «${v}» не по форме ('1 min', '8 h', 'inst', 'disp')`);
 }
 

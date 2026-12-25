@@ -123,7 +123,7 @@
 {"k":"option:invocation/maddening-hex","b":"xge","p":56,"ok":"3fa769b9c7","m":"ЕЧУТР"}
 {"k":"option:invocation/relentless-hex","b":"xge","p":56,"ok":"ff1b28f1ac","m":"ЕЧУТР"}
 {"k":"option:invocation/shroud-of-shadow","b":"xge","p":56,"ok":"3d85f7d822","m":"ЕЧУТР"}
-{"k":"option:invocation/tomb-of-levistus","b":"xge","p":56,"ok":"e2da34b874","m":"ЕЧУТР"}
+{"k":"option:invocation/tomb-of-levistus","b":"xge","p":56,"ok":"d54b6c0a17","m":"ЕЧУТР"}
 {"k":"option:invocation/tricksters-escape","b":"xge","p":56,"ok":"68e4f7c10d","m":"ЕЧУТР"}
 {"k":"option:invocation/bond-of-the-talisman","b":"tce","p":70,"ok":"5e660b7c85","m":"ЕЧУТР"}
 {"k":"option:invocation/eldritch-mind","b":"tce","p":70,"w":["спасбросок con не в данных"],"ok":"168944858e","m":"ЕЧУТР"}
@@ -164,8 +164,8 @@
 {"k":"option:artificer-infusion/resistant-armor","b":"tce","p":20,"ok":"4149a85ed2","m":"ЕЧУТР"}
 {"k":"option:artificer-infusion/returning-weapon","b":"tce","p":20,"ok":"6082063651","m":"ЕЧУТР"}
 {"k":"option:artificer-infusion/spell-refueling-ring","b":"tce","p":20,"ok":"d61b31bd83","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-common","b":"tce","pair":0,"ok":"cb0ca0039d","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-common-2","b":"tce","pair":0,"ok":"cbaf1a7a43","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-common","b":"tce","p":20,"pair":0,"ok":"968170dbfe","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-common-2","b":"tce","p":20,"pair":0,"ok":"6a1f1d5a50","m":"ЕЧУТР"}
 {"k":"option:artificer-infusion/replicate-alchemy-jug","b":"tce","p":20,"alt":["cm"],"s":["в книге есть предел применений, у нас его нет"],"w":["нет кнопки с ценой action"],"ok":"3289bc69ef","m":"ЕЧУТР"}
 {"k":"option:artificer-infusion/replicate-bag-of-holding","b":"tce","p":20,"ok":"62a1be9c32","m":"ЕЧУТР"}
 {"k":"option:artificer-infusion/replicate-cap-of-water-breathing","b":"tce","p":20,"w":["нет кнопки с ценой action"],"ok":"41466b0175","m":"ЕЧУТР"}

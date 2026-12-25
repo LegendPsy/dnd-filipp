@@ -134,7 +134,7 @@ export const invocations = [
     lvl: 5,
     acts: [{
       id: 'tomb-of-levistus', n: 'Гробница Левистуса', cost: 'reaction', when: 'damage', use: { n: 1, on: 'short' }, tgt: { self: 'only' }, thp: '10 * lvl.warlock',
-      eff: { id: 'tomb-of-levistus', dur: 'special', end: 'turn-end', mods: [{ k: 'vuln.fire' }, { k: 'speed.mul', v: 0 }], cond: ['incapacitated'] },
+      eff: { id: 'tomb-of-levistus', dur: 'next-turn-end', mods: [{ k: 'vuln.fire' }, { k: 'speed.mul', v: 0 }], cond: ['incapacitated'] },
       note: 'временные хиты принимают урон, вызвавший реакцию; лёд тает в конце вашего следующего хода, с ним уходят уязвимость, неподвижность, недееспособность и остаток временных хитов',
     }],
   }),

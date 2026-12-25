@@ -1755,7 +1755,7 @@ export function cast(c, cmd) {
     if (!opts.type || !D.DAMAGE[opts.type]) c.no('need', 'Какой вид урона поглотить?', { need: { field: 'type', n: 'Вид урона', from: ['acid', 'cold', 'fire', 'elec', 'snd'] } });
     addAct(c, { id: rec.id, src: 'spell', slot, left: 'next-turn-end', opts: { res: [opts.type], type: opts.type } });
     c.out.later = `первое попадание рукопашной атакой в ваш следующий ход само добавит ${slot}к6: ${D.DAMAGE[opts.type].toLowerCase()}`;
-  } else if ((rec.eff || (dur !== 'inst' && durSecs(dur) !== null) || rec.conc) && !(rec.eff?.them && !opts.self && !conc && !rec.eff.acts && !rec.freeAt) && !(rec.eff?.hit && !conc)) {
+  } else if ((rec.eff || (dur !== 'inst' && (durSecs(dur) !== null || dur === 'turn-end' || dur === 'next-turn-end')) || rec.conc) && !(rec.eff?.them && !opts.self && !conc && !rec.eff.acts && !rec.freeAt) && !(rec.eff?.hit && !conc)) {
     // эффект на цели (Расщепление разума): наложивший его у себя не держит — разве что наложил на себя
     /** @type {any} */
     const a = { id: rec.id, src: 'spell', slot: slot || undefined, left: dur === 'inst' ? undefined : dur, conc: conc || undefined };
@@ -3416,8 +3416,11 @@ export function use(c, cmd, redo = false) {
   if (raw.hook && !hook && /** @type {string[]} */ ([]).concat(raw.when || []).includes('cast')) c.no('with-cast', `«${name}» включается на самом заклинании: откройте заклинание и отметьте «${name}» перед тем, как наложить`);
   if (raw.hook && !hook) c.no('later', `«${name}» лист пока не считает сам: сыграйте по описанию, а запас поправьте вручную`);
   // бесплатный раз потрачен, а запас другой оплаты есть (кость псионики, ци, безделушка души): платить ли, решает игрок
-  if (raw.use && raw.payAlt && !opts.alt && !((sh.res[raw.id]?.left ?? 0) > 0) && altOpen(sh, raw, owner.cls)) {
-    c.no('need', `Бесплатно «${name}» уже было. Можно заплатить: ${payText(c, raw.payAlt)}`, { need: { field: 'alt', n: 'Чем заплатить', from: [true], words: { true: `Заплатить: ${payText(c, raw.payAlt)}` } } });
+  // так же и умение, которое платит чужим запасом, а он кончился (Аспект вирма: вторая аура — за 3 ци)
+  const dry = raw.use ? !((sh.res[raw.id]?.left ?? 0) > 0)
+    : (raw.pay || []).some((/** @type {any} */ p) => typeof p.res === 'string' && !!sh.res[p.res] && !sh.res[p.res].free && sh.res[p.res].left < (typeof p.n === 'number' ? p.n : 1));
+  if (raw.payAlt && !opts.alt && dry && altOpen(sh, raw, owner.cls)) {
+    c.no('need', `${raw.use ? `Бесплатно «${name}» уже было` : `Запас для «${name}» кончился`}. Можно заплатить: ${payText(c, raw.payAlt)}`, { need: { field: 'alt', n: 'Чем заплатить', from: [true], words: { true: `Заплатить: ${payText(c, raw.payAlt)}` } } });
   }
   // другая оплата (payAlt): вместо использования или ячейки — единицы чародейства; у цены бывает уровень «с какого»
   const alt = !!opts.alt;
@@ -3862,8 +3865,22 @@ export function rowPick(c, cmd) {
   rowLand(c, cmd.row);
 }
 
-/** Ответы самому заклинанию вещи (opts.spell); «себе», сказанное про всё дело (opts.self: окно «Вылечили»), доходит и до него. @param {any} opts */
-const ownSpell = (opts) => (opts.self === true && opts.spell?.self === undefined ? { self: true, ...(opts.spell || {}) } : opts.spell);
+/** Вопросы заклинания, на которые отвечают прямо умению вещи: вид урона, вариант, кого призвать и чем платить. */
+const SPELL_ASKS = ['type', 'way', 'creature', 'pick', 'what', 'ab', 'skill', 'as', 'to', 'comp'];
+
+/**
+ * Ответы самому заклинанию вещи: в opts.spell или рядом, как спросило заклинание (свиток «Оживления мёртвых» спрашивает,
+ * кого поднять, — ответ приходит в opts.creature). «Себе», сказанное про всё дело (opts.self: окно «Вылечили»), доходит и до него.
+ * @param {any} opts
+ */
+function ownSpell(opts) {
+  /** @type {any} */
+  const out = {};
+  for (const k of SPELL_ASKS) if (opts[k] !== undefined) out[k] = opts[k];
+  if (opts.self === true) out.self = true;
+  Object.assign(out, opts.spell || {});
+  return Object.keys(out).length ? out : undefined;
+}
 
 /**
  * Было ли в этот ход действие, после которого положен бонус: 'attack' — действие «Атака», 'attack-unarmed' — «Атака», где все удары безоружные, 'spell' — заклинание класса cls действием,

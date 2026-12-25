@@ -823,17 +823,23 @@ export function costCp(cost) {
     return m ? Math.round(Number(m[1]) * D.COINS[(m[2])]) : undefined;
 }
 export function sellPrice(rules, it) {
-    var _a, _b;
+    var _a, _b, _c;
     if (it.price !== undefined)
         return { cp: Math.round(it.price * 100), why: 'price' };
     const rec = it.id !== undefined ? rules.items.get(it.id) : undefined;
     if (!rec || it.hid || rec.magic)
         return { cp: undefined, why: 'ask' };
     const base = it.base !== undefined ? rules.items.get(it.base) : undefined;
-    const cp = (_a = costCp(rec.cost)) !== null && _a !== void 0 ? _a : costCp(base === null || base === void 0 ? void 0 : base.cost);
+    const own = costCp(rec.cost), was = costCp(base === null || base === void 0 ? void 0 : base.cost);
+    if (rec.base && base) {
+        if (own === undefined || was === undefined)
+            return { cp: undefined, why: 'ask' };
+        return { cp: Math.floor((own / ((_a = rec.qty) !== null && _a !== void 0 ? _a : 1) + was / ((_b = base.qty) !== null && _b !== void 0 ? _b : 1)) / 2), why: 'half' };
+    }
+    const cp = own !== null && own !== void 0 ? own : was;
     if (cp === undefined)
         return { cp: undefined, why: 'ask' };
-    const qty = (_b = rec.qty) !== null && _b !== void 0 ? _b : 1;
+    const qty = (_c = rec.qty) !== null && _c !== void 0 ? _c : 1;
     if (D.SELL_FULL.includes(rec.cat))
         return { cp: Math.floor(cp / qty), why: 'full' };
     return { cp: Math.floor(cp / qty / 2), why: 'half' };

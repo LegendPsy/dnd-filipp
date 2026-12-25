@@ -176,11 +176,11 @@ fix('ghost-lantern', 'b2', { n: undefined, spell: 'mage-hand', note: 'дух в�
 {
   const id = 'gloves-of-soul-catching';
   fix(id, 'a1', { eff: undefined, dmg: [{ d: '2d10', t: 'force' }], drain: 'all', note: 'попали безоружным ударом: ещё урон силовым полем, а вы восстанавливаете столько же хитов' });
-  add(id, 'Поймать душу: преимущество', 'free', 'тот же урон, но вместо лечения преимущество на один бросок до конца вашего следующего хода', { when: 'my-hit', if: 'atk:unarmed', dmg: [{ d: '2d10', t: 'force' }], eff: { dur: '1 round', once: true, spend: true, mods: [{ k: 'adv.attack' }, { k: 'adv.check' }, { k: 'adv.save' }] } });
+  add(id, 'Поймать душу: преимущество', 'free', 'тот же урон, но вместо лечения преимущество на один бросок до конца вашего следующего хода', { when: 'my-hit', if: 'atk:unarmed', dmg: [{ d: '2d10', t: 'force' }], eff: { dur: 'next-turn-end', once: true, spend: true, mods: [{ k: 'adv.attack' }, { k: 'adv.check' }, { k: 'adv.save' }] } });
 }
 fix('gnomengarde-grenade', 'l1', {
   range: 120, area: { shape: 'sphere', size: 60 }, dmg: [{ d: '8d6', t: 'fire' }],
-  eff: { dur: '1 min', acts: [{ id: 'gnomengarde-grenade-boom', n: 'Граната: звук', cost: 'free', save: { ab: 'con', dc: 15, half: true }, dmg: [{ d: '8d6', t: 'snd' }], cond: [{ id: 'stunned', dur: '1 round' }], note: 'второй спасбросок тем же существам; провал — ещё и ошеломление до конца следующего хода' }] },
+  eff: { dur: '1 min', acts: [{ id: 'gnomengarde-grenade-boom', n: 'Граната: звук', cost: 'free', save: { ab: 'con', dc: 15, half: true }, dmg: [{ d: '8d6', t: 'snd' }], cond: [{ id: 'stunned', dur: 'next-turn-end' }], note: 'второй спасбросок тем же существам; провал — ещё и ошеломление до конца следующего хода' }] },
   note: 'взвели бонусным действием, взрыв в конце хода: сначала огонь, потом звук кнопкой рядом. И трижды таблица жезла чудес без повторов: её эффекты достаются всем в области',
 });
 
@@ -235,7 +235,7 @@ put('infernal-puzzle-box', { when: 'carried', acts: [
   act('infernal-puzzle-box', 'Разгадать шкатулку', 'special', 'час держите её и ищете секрет: Сл 30. Провал на 5 и больше — нажмите «Кара шкатулки»', { check: { skill: 'investigation' } }),
   act('infernal-puzzle-box', 'Кара шкатулки', 'free', 'провалили проверку на 5 и больше: урон получаете вы', { save: { ab: 'wis', dc: 18, half: true }, dmg: [{ d: '12d6', t: 'psy' }] }),
 ] });
-add('ingot-of-the-skold-rune', 'Щитовая связь', 'bonus', 'видимое существо, кроме вас: до конца вашего следующего хода любой урон по нему становится 1, а половину остального получаете вы, и уменьшить её нельзя', { range: 30, use: { n: 1, on: ['short', 'long'] }, eff: { dur: '1 round' } });
+add('ingot-of-the-skold-rune', 'Щитовая связь', 'bonus', 'видимое существо, кроме вас: до конца вашего следующего хода любой урон по нему становится 1, а половину остального получаете вы, и уменьшить её нельзя', { range: 30, use: { n: 1, on: ['short', 'long'] }, eff: { dur: 'next-turn-end' } });
 gift('ingot-of-the-skold-rune', 'щит или двуручное рукопашное оружие');
 put('ironfang', { mods: [{ k: 'sense.tremorsense', v: 60 }], act: { 'ironfang-cast-shatter': { pay: CH } } });
 elemental('ironfang', 'terran', 'земляного', 'Сферу опустошения (земля)');
@@ -309,7 +309,7 @@ fix('potion-of-giant-size', 'use', { eff: { dur: '24 h', mods: [{ k: 'size', v: 
 for (const [w, spell] of [['beast', 'dominate-beast'], ['humanoid', 'dominate-person'], ['monster', 'dominate-monster']]) {
   const id = `potion-of-mind-control-${w}`;
   fix(id, 'use', {
-    eff: { dur: '1 round', acts: [{ id: `${id}-cast`, cost: 'action', spell, dc: 15, noConc: true, spellDur: '1 h', note: 'действием, до конца вашего следующего хода; у цели помеха на новые спасброски' }] },
+    eff: { dur: 'next-turn-end', acts: [{ id: `${id}-cast`, cost: 'action', spell, dc: 15, noConc: true, spellDur: '1 h', note: 'действием, до конца вашего следующего хода; у цели помеха на новые спасброски' }] },
     note: 'зелье даёт наложить заклинание подчинения до конца вашего следующего хода. Не успели — оно пропало',
   });
 }
@@ -421,7 +421,7 @@ fix('staff-of-defense', 'cast-shield', { cost: 'action', when: undefined, note: 
   put(id, { when: 'held', acts: [
     act(id, 'Шаровая молния', 'action', 'шар в видимом свободном месте. Бонусным действием сдвиньте его на 20 футов', { range: 60, use: DAWN, eff: { dur: 'disp', conc: true, acts: [boom(6), boom(8), boom(10)] } }),
     act(id, 'Посох в змею', 'action', 'бросьте посох в свободное место в 10 футах. Приказывайте змее мысленно в 60 футах; вернуть посох — бонусное действие, отзовите её в «Призванных»', { range: 10, use: DAWN, summon: { creature: 'giant-poisonous-snake', turn: 'after-me', order: 'none' } }),
-    act(id, 'Громовой раскат', 'action', 'каждый по вашему выбору вокруг вас: оглох и испуган до конца вашего следующего хода', { area: { shape: 'sphere', size: 30 }, use: DAWN, save: { ab: 'con', dc: 15 }, cond: [{ id: 'deafened', dur: '1 round' }, { id: 'frightened', dur: '1 round' }] }),
+    act(id, 'Громовой раскат', 'action', 'каждый по вашему выбору вокруг вас: оглох и испуган до конца вашего следующего хода', { area: { shape: 'sphere', size: 30 }, use: DAWN, save: { ab: 'con', dc: 15 }, cond: [{ id: 'deafened', dur: 'next-turn-end' }, { id: 'frightened', dur: 'next-turn-end' }] }),
   ] });
 }
 {
@@ -440,7 +440,7 @@ put('stone-of-golorr', { when: 'held', acts: [act('stone-of-golorr', 'Расст
 fix('stone-of-golorr', 'cast-legend-lore', { dc: undefined });
 put('stonkys-ring', { when: 'worn' });
 fix('stonkys-ring', 'cast-telekinesis', { note: 'только предметы, которые никто не несёт и не носит' });
-fix('storm-boomerang', 'l1', { save: { ab: 'con', dc: 10, full: true }, cond: [{ id: 'stunned', dur: '1 round' }] });
+fix('storm-boomerang', 'l1', { save: { ab: 'con', dc: 10, full: true }, cond: [{ id: 'stunned', dur: 'next-turn-end' }] });
 {
   // рукоять с клинком из света: та же сталь, что у «Солнечного клинка»
   const id = 'sunsword';
@@ -459,7 +459,7 @@ fix('storm-boomerang', 'l1', { save: { ab: 'con', dc: 10, full: true }, cond: [{
   put(id, {
     mods: [{ k: 'lang.celestial' }, { k: 'speed.fly', v: 90 }, { k: 'sense.truesight', v: 60 }, { k: 'dmg.dice.weapon', v: '2d8', t: 'rad', if: `with:${id} & !wield:two` }, { k: 'dmg.dice.weapon', v: '3d10', t: 'rad', if: `with:${id} & wield:two` }],
     acts: [
-      act(id, 'Ослепить злого', 'free', 'злое существо получило излучение меча: провал — ослеплено до конца своего следующего хода', { when: 'my-hit', if: `with:${id}`, save: { ab: 'con', dc: 17 }, cond: [{ id: 'blinded', dur: '1 round' }] }),
+      act(id, 'Ослепить злого', 'free', 'злое существо получило излучение меча: провал — ослеплено до конца своего следующего хода', { when: 'my-hit', if: `with:${id}`, save: { ab: 'con', dc: 17 }, cond: [{ id: 'blinded', dur: 'next-turn-end' }] }),
       act(id, 'Усилить свет', 'bonus', 'ярко на 15 футов и тускло ещё на 15 вместо 5 и 5. У исчадий помеха на атаки, пока они в ярком свете', { eff: { dur: 'disp' } }),
     ],
   });

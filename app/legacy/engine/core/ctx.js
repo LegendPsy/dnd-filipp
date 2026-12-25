@@ -342,7 +342,7 @@ export class Ctx {
         const t = this.st.turn;
         const u = (t.used = t.used || {});
         const sh = this.sheet();
-        if (time === 'free' || time === 'auto')
+        if (time === 'free' || time === 'auto' || time === 'special')
             return;
         if (t.surp && (time === 'action' || time === 'bonus' || time === 'reaction')) {
             this.no('surprised', t.me ? 'Героя застигли врасплох: в этот ход ни действий, ни передвижения. Закончите ход' : 'Героя застигли врасплох: реакции нет до конца его первого хода', { go: 'turn.end' });

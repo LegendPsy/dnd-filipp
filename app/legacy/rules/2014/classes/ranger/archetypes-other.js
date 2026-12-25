@@ -45,7 +45,7 @@ export const horizonWalker = {
         },
         {
             id: 'ethereal-step', n: 'Эфирный шаг', en: 'Ethereal Step',
-            acts: [{ id: 'ethereal-step', n: 'Эфирный шаг', cost: 'bonus', use: SHORT, spell: 'etherealness', spellDur: '1 round', note: 'без ячейки; заклинание кончается в конце этого хода' }],
+            acts: [{ id: 'ethereal-step', n: 'Эфирный шаг', cost: 'bonus', use: SHORT, spell: 'etherealness', spellDur: 'turn-end', note: 'без ячейки; заклинание кончается в конце этого хода' }],
         },
         {
             id: 'distant-strike', n: 'Далёкий удар', en: 'Distant Strike',
