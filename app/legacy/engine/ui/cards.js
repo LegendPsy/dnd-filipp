@@ -47,6 +47,7 @@ export function watchTaps(doc) {
     doc.addEventListener('click', note, true);
 }
 export function anchorNext(n) { forced = { el: n, at: Date.now() }; }
+export function forgetTap() { tap.el = null; }
 export const tapPoint = () => ({ x: tap.x, y: tap.y, fresh: Date.now() - tap.at < TAP_AGE });
 export function tapAnchor(layer) {
     const f = forced;

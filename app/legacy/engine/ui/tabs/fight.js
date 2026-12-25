@@ -25,13 +25,15 @@ import { onlyFromAttack, withDamage } from '../../core/life.js';
 import { attackItems, afterItems, inspItems } from '../tray-boost.js';
 import { apply } from '../../core/apply.js';
 import { secondWhy as secondWhyCore } from '../../core/time.js';
-import { surgeAsk, surgeTurn, surgeSheet } from '../surge.js';
+import { anchorNext, forgetTap } from '../cards.js';
+import { surgeTurn, surgeCard, SURGE_ACT } from '../surge.js';
 import { GO_SAME } from '../../core/go.js';
 import { slotsSheet } from '../fix.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
 import { actText } from '../../../texts/ru/describe.js';
 import { signed, plural, roman, minsWords, spellFacts, span, SPAN_WORDS } from '../words.js';
 import { PROPS, dice } from './bag.js';
+import { throwOrUse, throwCard } from '../throw-card.js';
 import { el, btn, useBtn, say, sayMarked, modeRow, rerollOffer, soft, warnNote, scrollNear } from './parts.js';
 import { castFlow, castWords, spellCost, spendMarkOf } from './charges.js';
 import { formNow, creatureChooser, creatureSheet, enterSheet, leaveSheet, multiCap } from '../form.js';
@@ -630,6 +632,26 @@ export function autoWords(ctx, a) {
         .map((w) => (TRIGGERS)[w.trim()]).filter(Boolean)
         .map((w) => w.replace(/ \([^)]*\)$/, ''));
     return when.length ? `Срабатывает само: ${[...new Set(when)].join('; или ')}. Нажимать ничего не нужно.` : 'Срабатывает само. Нажимать ничего не нужно.';
+}
+export function surgeOpen(ctx, ask) {
+    const a = (ctx.sheet.acts || []).find((x) => x.id === SURGE_ACT);
+    if (!a)
+        return;
+    forgetTap();
+    const at = [...document.querySelectorAll('.foot-stocks')].find((x) => (x).offsetHeight);
+    if (at)
+        anchorNext(at);
+    ctx.drawer.push({
+        title: actN(a), sub: ask ? 'Мастер попросил бросок? Если нет, просто закройте' : 'после заклинания',
+        body: (box) => {
+            var _a;
+            const flow = el('div', 'ft-flow');
+            actsOf(box).append(flow);
+            (_a = ctx.useFlow) === null || _a === void 0 ? void 0 : _a.call(ctx, flow, { name: actN(a), tile: () => useHead({ ...tileOf(ctx, { kind: 'act', act: a }), gist: '' }, actRef(ctx, a))() });
+            useMark(flow, true);
+            surgeCard(ctx, flow, true);
+        },
+    });
 }
 export const fightTop = (ctx) => ({ help: () => helpSheet(ctx) });
 export function coin(prev, k, back, onTap, front, backFace) {
@@ -2145,7 +2167,7 @@ export function noLine(ctx, out, no, again) {
                 actSheet(ctx, a); }],
         slot: ['Выбрать другую ячейку', () => again()],
         cast: ['Открыть заклинания', () => { var _a; ctx.drawer.hide(); (_a = ctx.openMagic) === null || _a === void 0 ? void 0 : _a.call(ctx); }],
-        surge: ['Открыть «Волну дикой магии»', () => surgeSheet(ctx)],
+        surge: ['Открыть «Волну дикой магии»', () => surgeOpen(ctx, false)],
         cond: ['Открыть «Персонаж»: состояния', () => ctx.go('char')],
         onme: ['Открыть «Де/бафф»', () => othersSheet(ctx, () => nowSheet(ctx))],
         conc: ['Закончить концентрацию', () => step({ t: 'conc.drop' })],
@@ -2453,12 +2475,10 @@ export function foeRow(ctx, flow, a) {
     if (sw)
         flow.append(sw);
 }
-function hitStep(ctx, flow, a, base) {
+function hitStep(ctx, flow, a, base, now = false) {
     flow.replaceChildren();
     useMark(flow, true, 0);
     const redo = () => hitStep(ctx, flow, a, base);
-    if (!inWin(flow))
-        flow.append(modeRow(ctx, redo));
     foeRow(ctx, flow, a);
     if (a.power)
         flow.append(toggleCard('−5 к атаке, +10 к урону', 'Мастер большого оружия или Меткий стрелок: решите до броска', !!base.power, (on) => {
@@ -2469,11 +2489,14 @@ function hitStep(ctx, flow, a, base) {
             redo();
         }));
     const out = el('div', 'ft-note');
+    const cmdOf = () => {
+        const foe = pickedFoe(ctx);
+        const insp = ctx.ui.insp && !inspReroll(ctx.hero, ctx.rules);
+        return { t: 'attack', ...base, ...(ctx.adv ? { adv: ctx.adv } : {}), ...(foe ? { foe } : {}), ...(insp ? { insp: true } : {}) };
+    };
     const fire = () => {
         var _a;
-        const foe = pickedFoe(ctx);
-        const insp = ctx.ui.insp && !inspReroll(ctx.hero, ctx.rules) ? { insp: true } : {};
-        const cmd = { t: 'attack', ...base, ...(ctx.adv ? { adv: ctx.adv } : {}), ...(foe ? { foe } : {}), ...insp };
+        const cmd = cmdOf();
         const r = ctx.play(cmd, (r2) => {
             var _a, _b;
             ctx.redraw();
@@ -2487,7 +2510,7 @@ function hitStep(ctx, flow, a, base) {
             noLine(ctx, out, r.no, redo);
             return;
         }
-        if (insp.insp)
+        if (cmd.insp)
             ctx.ui.insp = false;
         ctx.redraw();
         const roll = logOf(ctx, (_a = r.out.attack) === null || _a === void 0 ? void 0 : _a.roll);
@@ -2495,6 +2518,19 @@ function hitStep(ctx, flow, a, base) {
         if (r.out.sentinel)
             flow.insertBefore(el('p', 'ft-note', 'Страж: если попали, скорость цели 0 до конца этого хода.'), flow.children[1] || null);
     };
+    if (now && inWin(flow)) {
+        flow.append(out);
+        fire();
+        return;
+    }
+    if (!inWin(flow)) {
+        const T = throwCard(ctx, { cmds: () => [cmdOf()], fire });
+        if (T.draw()) {
+            flow.append(T.zone, T.row, out);
+            return;
+        }
+        flow.append(modeRow(ctx, redo));
+    }
     flow.append(useBtn(fire, { label: hitWord(a, base), say: `бросок атаки ${signed(a.hit - (base.power ? 5 : 0))}` }), out);
 }
 function toggleCard(title, note, on, set) {
@@ -2563,8 +2599,7 @@ function hitResult(ctx, flow, a, base, roll, afterMiss) {
         const hookOf = (x) => { var _a, _b; return (_b = (_a = ctx.rules.acts.get(x.id)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.hook; };
         const again = roll && !afterMiss ? missOffers.list.filter((x) => { var _a, _b; return !x.auto && x.can && (hookOf(x) === 'reroll-fail' || hookOf(x) === 'new-attack' || (AFTER_ROLL.has(hookOf(x)) && ((_b = (_a = x.cmd) === null || _a === void 0 ? void 0 : _a.opts) === null || _b === void 0 ? void 0 : _b.roll) === roll.id)); }) : [];
         const inTray = again.length > 0 && !!((_c = ctx.trayMore) === null || _c === void 0 ? void 0 : _c.call(ctx, roll.id, () => afterItems(ctx, roll.id, 'miss', { with: base.with, ...(foe ? { foe } : {}) }, () => {
-            hitStep(ctx, flow, a, base);
-            flow.prepend(el('p', 'ft-note', 'Ещё одна атака: бросьте её.'));
+            hitStep(ctx, flow, a, base, true);
         }), true));
         if (again.length && !inTray) {
             flow.append(el('p', 'ft-note', 'После промаха можно'));
@@ -2737,8 +2772,6 @@ function leapAsk(ctx, flow, a, base) {
             return;
         }
         ctx.redraw();
-        if (was.some((x) => { var _a; return (_a = (x).classList) === null || _a === void 0 ? void 0 : _a.contains('sg-ask'); }))
-            flow.dataset.surge = '1';
         hitResult(ctx, flow, a, next, logOf(ctx, (_a = r.out.attack) === null || _a === void 0 ? void 0 : _a.roll));
     });
     box.append(el('p', 'ft-note', 'На двух к8 одно число: снаряд перескакивает на другое существо в 30 футах от цели. Мастер назовёт кого.'), go, out);
@@ -2798,29 +2831,23 @@ function spellStep(ctx, flow, a, rec, sp, mode = {}) {
     var _a;
     flow.replaceChildren();
     useMark(flow, true, 0);
-    delete flow.dataset.surge;
     const redo = () => spellStep(ctx, flow, a, rec, sp, mode);
     const multi = !!rec.atk && rec.rep !== undefined;
-    if (a.hit !== undefined && !inWin(flow) && !(multi && ((_a = ctx.useOn) === null || _a === void 0 ? void 0 : _a.call(ctx))))
-        flow.append(modeRow(ctx, redo));
     foeRow(ctx, flow, a);
     let raysSaid;
     castButtons(ctx, flow, rec, sp, (r, cmd, again) => {
-        var _a, _b, _c, _d, _e;
+        var _a, _b, _c, _d;
         const ids = ((_a = r.out.cast) === null || _a === void 0 ? void 0 : _a.rolls) || [];
         const atkRolls = ids.map((id) => logOf(ctx, id)).filter((x) => (x === null || x === void 0 ? void 0 : x.kind) === 'attack');
         const atkRoll = atkRolls[0];
-        const surge = !!((_b = r.out.cast) === null || _b === void 0 ? void 0 : _b.surgeAsk);
-        if (surge)
-            flow.dataset.surge = '1';
-        const n = ((_c = r.out.cast) === null || _c === void 0 ? void 0 : _c.rays) || atkRolls.length;
+        const n = ((_b = r.out.cast) === null || _b === void 0 ? void 0 : _b.rays) || atkRolls.length;
         const ww = withWords(ctx, r, cmd);
-        if (n > 1 && ((_d = ctx.useOn) === null || _d === void 0 ? void 0 : _d.call(ctx))) {
-            raysNew(ctx, flow, { with: rec.id, ...(cmd.slot ? { slot: cmd.slot } : {}) }, n, surge, ww || undefined);
+        if (n > 1 && ((_c = ctx.useOn) === null || _c === void 0 ? void 0 : _c.call(ctx))) {
+            raysNew(ctx, flow, { with: rec.id, ...(cmd.slot ? { slot: cmd.slot } : {}) }, n, ww || undefined);
             return;
         }
         if (n > 1) {
-            raysSaid = raysStep(ctx, flow, { with: rec.id, ...(cmd.slot ? { slot: cmd.slot } : {}) }, n, atkRolls, surge, again ? raysSaid : undefined);
+            raysSaid = raysStep(ctx, flow, { with: rec.id, ...(cmd.slot ? { slot: cmd.slot } : {}) }, n, atkRolls, again ? raysSaid : undefined);
             if (ww)
                 flow.append(el('p', 'ft-note act-with', ww));
             return;
@@ -2829,8 +2856,6 @@ function spellStep(ctx, flow, a, rec, sp, mode = {}) {
             hitResult(ctx, flow, a, { with: rec.id, ...(cmd.slot ? { slot: cmd.slot } : {}) }, atkRoll);
             if (ww)
                 flow.append(el('p', 'ft-note act-with', ww));
-            if (surge && !inWin(flow))
-                flow.append(surgeAsk(ctx, flow));
             return;
         }
         flow.replaceChildren();
@@ -2842,16 +2867,16 @@ function spellStep(ctx, flow, a, rec, sp, mode = {}) {
         if (dmg.length) {
             const total = dmg.reduce((s, x) => s + x.total, 0);
             if (!win)
-                flow.append(rollOut(total, dmg.map((x) => x.id), dmg.length > 1 ? dmg.map((x) => x.total).join(' + ') : dmgWord((_e = dmg[0].tags) === null || _e === void 0 ? void 0 : _e[0])));
+                flow.append(rollOut(total, dmg.map((x) => x.id), dmg.length > 1 ? dmg.map((x) => x.total).join(' + ') : dmgWord((_d = dmg[0].tags) === null || _d === void 0 ? void 0 : _d[0])));
         }
         flow.append(el('p', 'ft-note', [`${rec.n}: наложено${cmd.slot ? `, ячейка ${roman(cmd.slot)} круга` : ''}.`,
             a.dc ? `Цели бросают спасбросок ${AB_SAVE[a.save] || a.save} против Сл ${a.dc}${a.half ? ': при успехе половина урона' : a.full ? ': урон проходит и при успехе' : ''}.` : '',
             a.rep && dmg.length > 1 ? 'Каждый снаряд — своей цели или одной, как решите.' : ''].filter(Boolean).join(' ')));
-        if (surge && !win)
-            flow.append(surgeAsk(ctx, flow));
         useTail(ctx, flow, false);
         reveal(flow);
     }, multi ? () => { var _a; return (((_a = ctx.useOn) === null || _a === void 0 ? void 0 : _a.call(ctx)) || ctx.ui.rayHit === 'one' ? { one: true } : {}); } : undefined, { ...mode, roll: a.hit !== undefined && !mode.prep });
+    if (a.hit !== undefined && !inWin(flow) && !(multi && ((_a = ctx.useOn) === null || _a === void 0 ? void 0 : _a.call(ctx))) && !flow.querySelector('.r3-row'))
+        flow.prepend(modeRow(ctx, redo));
 }
 function rayRow(ctx) {
     return modeSwitch([{ v: 'all', n: 'Все сразу' }, { v: 'one', n: 'По одному' }], ctx.ui.rayHit === 'one' ? 'one' : 'all', (v) => { ctx.ui.rayHit = v; }, { label: 'Лучи бросать', key: 'rays' });
@@ -2875,7 +2900,7 @@ export function rayCard(ctx, i, roll, ans, set, win, one = 'Луч') {
     card.append(modeSwitch([{ v: true, n: 'Попал', data: { hit: '1' } }, { v: false, n: 'Мимо', data: { hit: '0' } }], ans, set, { label: 'Что сказал мастер', hide: true, key: 'ray' }));
     return card;
 }
-function raysStep(ctx, flow, base, n, rolls, surge, was, blow) {
+function raysStep(ctx, flow, base, n, rolls, was, blow) {
     var _a;
     const list = rolls.slice();
     const aims = list.map((_, i) => { var _a; return (_a = was === null || was === void 0 ? void 0 : was.aims[i]) !== null && _a !== void 0 ? _a : pickedFoe(ctx); });
@@ -2953,8 +2978,6 @@ function raysStep(ctx, flow, base, n, rolls, surge, was, blow) {
             flow.append(go);
         }
         flow.append(goBox, out);
-        if (surge && !win)
-            flow.append(surgeAsk(ctx, flow));
         drawGo();
         reveal(flow);
     };
@@ -3162,6 +3185,23 @@ export function blowSteps(ctx, a, cmd) {
         return undefined;
     return (d || sp).dmg ? ['Попадание', 'Урон'] : undefined;
 }
+function slotPips(sl) {
+    const pips = el('span', 'pips');
+    for (let i = 0; i < sl.max; i++) {
+        const p = el('i', 'pip rs rs-slot');
+        if (i >= sl.left)
+            p.classList.add('is-spent');
+        pips.append(p);
+    }
+    return pips;
+}
+function slotTile(n, sub, onTap) {
+    var _a;
+    const t = (numTile({ n, v: (sub) || '' }, onTap, 'slot-tile'));
+    if (!sub)
+        (_a = t.querySelector('.num-v')) === null || _a === void 0 ? void 0 : _a.remove();
+    return t;
+}
 export function blowCmd(ctx, a, cmd) {
     var _a, _b;
     if (!((_a = ctx.useOn) === null || _a === void 0 ? void 0 : _a.call(ctx)) || cmd.t !== 'use' || cmd.mode)
@@ -3189,7 +3229,7 @@ export function blowNext(ctx, flow, a, r, o) {
     if (o.cast) {
         const base = { with: o.cast.spell, ...(o.cast.slot ? { slot: o.cast.slot } : {}) };
         if (rolls.length > 1)
-            o.rays = raysStep(ctx, flow, base, rolls.length, rolls, false, o.rays);
+            o.rays = raysStep(ctx, flow, base, rolls.length, rolls, o.rays);
         else
             hitResult(ctx, flow, ctx.sheet.shot || { with: o.cast.spell, kind: 'spell' }, base, rolls[0]);
         return true;
@@ -3233,7 +3273,7 @@ export function blowNext(ctx, flow, a, r, o) {
     };
     const base = { with: a.id, blow };
     if (rolls.length > 1)
-        o.rays = raysStep(ctx, flow, base, rolls.length, rolls, false, o.rays, blow);
+        o.rays = raysStep(ctx, flow, base, rolls.length, rolls, o.rays, blow);
     else
         hitResult(ctx, flow, a, base, rolls[0]);
     return true;
@@ -3242,11 +3282,6 @@ export function useTail(ctx, flow, plain) {
     var _a;
     if (!inWin(flow))
         return;
-    if (flow.dataset.surge) {
-        delete flow.dataset.surge;
-        flow.append(surgeAsk(ctx, flow));
-        return;
-    }
     if (plain && !flow.querySelector('button'))
         (_a = ctx.useClose) === null || _a === void 0 ? void 0 : _a.call(ctx);
 }
@@ -3522,6 +3557,70 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
         card.run(() => send(cmd));
     else
         send(cmd); };
+    if (!mode.held && !mode.prep && !inWin(box) && throwSpell())
+        return;
+    function throwSpell() {
+        var _a, _b, _c, _d, _e;
+        const sh = ctx.sheet;
+        const free = (w) => Number(w.via !== 'free');
+        const ways = castWays(sh, ctx.rules, rec.id).filter((w) => w.via !== 'ritual' && w.ok).sort((a, b) => free(a) - free(b));
+        const list = [];
+        if (!rec.lvl)
+            list.push({ n: '', cmd: ((_a = ways.find((w) => w.via === 'free')) === null || _a === void 0 ? void 0 : _a.cmd) || { t: 'cast', spell: rec.id }, mark: () => null });
+        else {
+            const slot = () => el('i', 'pip rs rs-slot');
+            for (const w of ways) {
+                if (w.via === 'slot') {
+                    for (const sl of (sh.slots || []).filter((x) => { var _a; return (_a = w.lvls) === null || _a === void 0 ? void 0 : _a.includes(x.lvl); })) {
+                        list.push({ n: `${roman(sl.lvl)} круг`, lvl: sl.lvl, say: `Ячейкой ${roman(sl.lvl)} круга, ${leftOf(sl.left, sl.max)}`, sub: slotPips(sl), cmd: { ...w.cmd, slot: sl.lvl }, mark: slot });
+                    }
+                    continue;
+                }
+                const r = w.res ? (_b = sh.res) === null || _b === void 0 ? void 0 : _b[w.res] : null;
+                const mk = () => (w.via === 'act' && w.price ? costPips('charge', w.price) : w.via === 'alt' && w.price ? costPips(resKind(w.res || ''), w.price, undefined, w.res, r === null || r === void 0 ? void 0 : r.src) : r ? resPipsEl((w.res), r) : null);
+                const n = w.via === 'free' ? 'Без ячейки' : w.via === 'pact' ? `${roman((_c = w.lvl) !== null && _c !== void 0 ? _c : rec.lvl)} круг` : w.via === 'alt' ? 'Вместо ячейки'
+                    : w.via === 'act' ? String(w.n) : ((_d = r === null || r === void 0 ? void 0 : r.src) === null || _d === void 0 ? void 0 : _d.n) || w.from || 'Своим запасом';
+                list.push({ n, say: `${n}${r ? `, ${leftOf(r.left, r.max)}` : w.left !== undefined && w.max ? `, ${leftOf(w.left, w.max)}` : ''}`, sub: mk(), cmd: w.via === 'act' ? { t: 'cast', spell: rec.id, act: (w.cmd).act } : w.cmd, mark: mk });
+            }
+        }
+        if (!list.length)
+            return false;
+        let at = 0;
+        const rays = !!rec.atk && rec.rep !== undefined;
+        if (rays && !((_e = ctx.useOn) === null || _e === void 0 ? void 0 : _e.call(ctx)))
+            return false;
+        const full = () => {
+            const c0 = picks ? withPicked(list[at].cmd, picks()) : list[at].cmd;
+            const c1 = more ? { ...c0, ...more() } : c0;
+            return mode.roll && ctx.adv && !rays ? { ...c1, adv: ctx.adv } : c1;
+        };
+        const cmds = () => (rays ? [full(), { t: 'attack', with: rec.id, ...(list[at].cmd.slot ? { slot: list[at].cmd.slot } : {}), ray: true, ...(ctx.adv ? { adv: ctx.adv } : {}) }] : [full()]);
+        const T = throwCard(ctx, {
+            cmds, fire: () => send(list[at].cmd), mark: () => list[at].mark(),
+            ...(rays ? { word: () => 'луч 1', all: { n: 'Все вместе', fire: () => { send(list[at].cmd); ctx.throwAll(); } } } : {}),
+        });
+        if (!T.draw())
+            return false;
+        if (list.length > 1) {
+            const row = el('div', 'r3-ways');
+            const pickWay = () => [...row.children].forEach((b, i) => { b.setAttribute('aria-pressed', String(i === at)); b.classList.toggle('is-picked', i === at); });
+            list.forEach((x, i) => {
+                const b = slotTile(x.n, x.sub, () => { at = i; pickWay(); T.draw(); });
+                if (x.lvl)
+                    b.dataset.lvl = String(x.lvl);
+                b.setAttribute('aria-label', x.say || x.n);
+                row.append(b);
+            });
+            pickWay();
+            wrap.append(row);
+        }
+        if (pre.childElementCount) {
+            wrap.append(pre);
+            pre.addEventListener('click', () => queueMicrotask(() => T.draw()));
+        }
+        wrap.append(T.zone, T.row);
+        return true;
+    }
     if (mode.held) {
         add({ t: 'cast', spell: rec.id, held: true });
         return;
@@ -3580,14 +3679,7 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
                 pick.append(el('p', 'slot-pick-t', 'Ячейкой заклинания'));
             const grid = el('div', 'slot-tiles');
             for (const sl of ok) {
-                const pips = el('span', 'pips');
-                for (let i = 0; i < sl.max; i++) {
-                    const p = el('i', 'pip rs rs-slot');
-                    if (i >= sl.left)
-                        p.classList.add('is-spent');
-                    pips.append(p);
-                }
-                const t = (numTile({ n: `${roman(sl.lvl)} круг`, v: pips }, () => choose({ ...slotWay.cmd, slot: sl.lvl }), 'slot-tile'));
+                const t = slotTile(`${roman(sl.lvl)} круг`, slotPips(sl), () => choose({ ...slotWay.cmd, slot: sl.lvl }));
                 t.dataset.lvl = String(sl.lvl);
                 t.setAttribute('aria-label', `${mode.prep ? 'Подготовить ячейкой' : 'Ячейкой'} ${roman(sl.lvl)} круга, ${leftOf(sl.left, sl.max)}`);
                 if (!sl.left)
@@ -3745,9 +3837,8 @@ export function spellSheet(ctx, x, mode = {}) {
             actsOf(box).append(flow);
             (_a = ctx.useFlow) === null || _a === void 0 ? void 0 : _a.call(ctx, flow, { name: rec.n, tile: useHead(tileOf(ctx, mode.book ? { kind: 'book', rec } : { kind: 'spell', rec, sp }), 'spell:' + rec.id) });
             useMark(flow, true);
-            delete flow.dataset.surge;
             castButtons(ctx, flow, rec, sp, (r, cmd) => {
-                var _a, _b;
+                var _a;
                 const { slot, via } = r.out.cast || {};
                 const how = mode.held ? `выпущено${slot ? `, ${roman(slot)} круг` : ''}`
                     : via === 'ritual' ? `ритуал проведён${cmd.quick ? '' : ` за ${minsWords(ritualMins(rec))}`}, ячейка не потрачена`
@@ -3755,13 +3846,7 @@ export function spellSheet(ctx, x, mode = {}) {
                 const dis = saveDis(r);
                 flow.replaceChildren(el('p', 'ft-note', `${rec.n}: ${how}.${rollsLine(ctx, r)}${dis ? ' ' + dis : ''}`));
                 useMark(flow, false);
-                if ((_a = r.out.cast) === null || _a === void 0 ? void 0 : _a.surgeAsk) {
-                    if (inWin(flow))
-                        flow.dataset.surge = '1';
-                    else
-                        flow.append(surgeAsk(ctx, flow));
-                }
-                const g = (_b = r.out.cast) === null || _b === void 0 ? void 0 : _b.grant;
+                const g = (_a = r.out.cast) === null || _a === void 0 ? void 0 : _a.grant;
                 if (g && !inWin(flow) && !flow.querySelector('[data-more]') && paidSheet(ctx, rec.n, `${rec.n}: ${how}.`, (b) => grantAtks(ctx, b, g)))
                     return;
                 if (g)
@@ -3841,7 +3926,7 @@ export function actSheet(ctx, a, note, done) {
         title: g ? g.n : actN(a), sub: [...new Set([COST_WORDS[a.cost] || '', pw ? '' : actHint(ctx, a)])].filter(Boolean).join(' · '),
         marks: marks.filter((m) => m !== left),
         body: (box) => {
-            var _a, _b, _c;
+            var _a, _b, _c, _d;
             if (note)
                 box.append(el('p', 'ft-note', note));
             if (g) {
@@ -3887,6 +3972,12 @@ export function actSheet(ctx, a, note, done) {
                 top.append(flow);
                 (_b = ctx.useFlow) === null || _b === void 0 ? void 0 : _b.call(ctx, flow, { name: actN(a), tile: useHead(face, pw ? `act:${a.id}` : actRef(ctx, a)), steps: blowSteps(ctx, a) });
                 useMark(flow, true);
+                if (a.id === SURGE_ACT)
+                    (_c = ctx.useFlow) === null || _c === void 0 ? void 0 : _c.call(ctx, flow, { name: actN(a), tile: () => useHead({ ...tileOf(ctx, { kind: 'act', act: a }), gist: '' }, actRef(ctx, a))() });
+            }
+            if (a.id === SURGE_ACT) {
+                surgeCard(ctx, host);
+                return;
             }
             const blow = ({ end: (r1) => actDone(ctx, (flow), a, `${actN(a)}: готово.${actRollWords(ctx, r1)}`, r1) });
             let swapOk = false;
@@ -3957,7 +4048,7 @@ export function actSheet(ctx, a, note, done) {
             const costs = spendOf(ctx, a);
             const c = costs[0];
             const spendSay = c ? (c.r.left ? `запас «${c.r.n || actN(a)}», ${leftOf(c.r.left, c.r.max)}, уйдёт ${c.n}` : `запас «${c.r.n || actN(a)}» потрачен`) : undefined;
-            const foe = ((_c = def.eff) === null || _c === void 0 ? void 0 : _c.foe) ? pickedFoe(ctx) : undefined;
+            const foe = ((_d = def.eff) === null || _d === void 0 ? void 0 : _d.foe) ? pickedFoe(ctx) : undefined;
             const cmd = { t: 'use', act: a.id, ...(foe ? { opts: { foe: foe === OTHER ? 'new' : foe } } : {}) };
             const { need } = askOf(ctx, cmd);
             const go = () => {
@@ -3974,7 +4065,9 @@ export function actSheet(ctx, a, note, done) {
                 host.append(...pw.pay(host, cmd, face, go), out);
                 return;
             }
-            host.append(useBtn(go, { label: a.form ? 'Выбрать облик' : pickLabel(need, actN(a)) || grantLabel(ctx, def.grant), mark: spendMarkOf(ctx, a), spent: !!c && !c.r.left, say: spendSay }), out);
+            const ask = a.form ? 'Выбрать облик' : pickLabel(need, actN(a)) || grantLabel(ctx, def.grant);
+            host.append(...(ask ? [useBtn(go, { label: ask, mark: spendMarkOf(ctx, a), spent: !!c && !c.r.left, say: spendSay })]
+                : throwOrUse(ctx, () => blowCmd(ctx, a, cmd), go, { mark: () => spendMarkOf(ctx, a), spent: !!c && !c.r.left, say: spendSay })), out);
         },
     });
 }

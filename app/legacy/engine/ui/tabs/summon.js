@@ -7,7 +7,8 @@ import { actText } from '../../../texts/ru/describe.js';
 import { descLink, srcRef, originBox, actOrigin, onName } from '../desc.js';
 import { conditionTexts } from '../../../texts/ru/features/conditions.js';
 import { signed, roman, spellFacts } from '../words.js';
-import { el, useBtn, say, sayMarked, vals } from './parts.js';
+import { el, useBtn, say, sayMarked, vals, modeRow } from './parts.js';
+import { throwCard } from '../throw-card.js';
 import { spendMarkOf, spellReady } from './charges.js';
 import { dice } from './bag.js';
 import { dmgPart } from '../marks.js';
@@ -162,18 +163,26 @@ export function sumRolls(ctx, ids) {
 }
 export const byWords = (by) => Object.entries(by).map(([t, v]) => `${dmgWord(t) || 'урон'} ${v}`).join(', ');
 export const dmgLine = (dmg) => (dmg || []).map((d) => `${dice(d.d)}${d.t && d.t !== 'roll' ? ' ' + dmgWord(d.t) : ''}`).join(' + ');
-export function atkStart(ctx, flow, x, a, more) {
+export function atkStart(ctx, flow, x, a, more, near) {
     const start = () => {
         var _a;
         flow.replaceChildren();
         useMark(flow, true, 0);
         const out = el('div', 'ft-note');
-        const go = deedBtn(`Бросить атаку ${signed((_a = a.hit) !== null && _a !== void 0 ? _a : 0)}`, () => {
-            useNow(ctx, flow, x, a.n, ['Попадание', 'Урон'], a);
+        const cmdOf = () => {
             const m = (more === null || more === void 0 ? void 0 : more()) || {};
-            sumPlay(ctx, out, { t: 'summon.attack', uid: x.s.uid, with: a.with, ...(ctx.adv && !m.near ? { adv: ctx.adv } : {}), ...(a.cost === 'reaction' ? { react: true } : {}), ...m }, (r) => { var _a; return hitResult(ctx, flow, x, a, logOf(ctx, (_a = r.out.attack) === null || _a === void 0 ? void 0 : _a.roll), r.out.attack); }, start);
-        });
-        flow.append(go, out);
+            return { t: 'summon.attack', uid: x.s.uid, with: a.with, ...(ctx.adv && !m.near ? { adv: ctx.adv } : {}), ...(a.cost === 'reaction' ? { react: true } : {}), ...m };
+        };
+        const fire = () => {
+            useNow(ctx, flow, x, a.n, ['Попадание', 'Урон'], a);
+            sumPlay(ctx, out, cmdOf(), (r) => { var _a; return hitResult(ctx, flow, x, a, logOf(ctx, (_a = r.out.attack) === null || _a === void 0 ? void 0 : _a.roll), r.out.attack); }, start);
+        };
+        const T = throwCard(ctx, { cmds: () => [cmdOf()], fire, by: () => (near && (more === null || more === void 0 ? void 0 : more().near) ? [near] : []) });
+        if (T.draw()) {
+            flow.append(T.zone, T.row, out);
+            return;
+        }
+        flow.append(modeRow(ctx, start), deedBtn(`Бросить атаку ${signed((_a = a.hit) !== null && _a !== void 0 ? _a : 0)}`, fire), out);
     };
     start();
 }

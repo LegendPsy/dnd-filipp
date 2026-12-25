@@ -8,6 +8,7 @@ import { tileRes, tilePay, payMarks, tileOf } from '../tile.js';
 import { actRef } from '../desc.js';
 import { goLabel, askNeed, noLine, rollsLine, concAsk, saveWords, actRollWords, actSheet, useMark, inWin, useHead, useOne, useOneDone, blowCmd, blowNext, blowSteps } from './fight.js';
 import { softBtn } from '../kit.js';
+import { throwOrUse } from '../throw-card.js';
 const BACK = { dawn: 'на рассвете', dusk: 'на закате', short: 'после короткого отдыха', long: 'после продолжительного отдыха', never: 'не возвращается' };
 const COST_WORDS = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция', free: 'без траты действия' };
 export const chargesWord = (n) => `${n} ${plural(n, 'заряд', 'заряда', 'зарядов')}`;
@@ -142,7 +143,9 @@ export function castFlow(ctx, a, out, done, use) {
         out.append(wrap);
         return;
     }
-    out.append(useBtn(() => send({ t: 'use', act: a.id }), { label: goLabel(ctx, a), mark: spendMarkOf(ctx, a), spent: !spellReady(ctx, a), say: spellCost(ctx, a) }));
+    const cmd = { t: 'use', act: a.id };
+    const o = { label: goLabel(ctx, a), spent: !spellReady(ctx, a), say: spellCost(ctx, a) };
+    out.append(...(use ? [useBtn(() => send(cmd), { ...o, mark: spendMarkOf(ctx, a) })] : throwOrUse(ctx, () => blowCmd(ctx, a, cmd), () => send(cmd), { ...o, mark: () => spendMarkOf(ctx, a) })));
 }
 function lastRule0(ctx, last) {
     if (!(last === null || last === void 0 ? void 0 : last.length))
@@ -278,13 +281,13 @@ export function chargeBlock(ctx, it, again) {
             if (sv)
                 card.append(el('p', 'drawer-foot act-save', sv));
             let swapOk = false;
-            const go = useBtn(() => {
+            const act = () => {
                 if (raw.check || raw.grant) {
                     actSheet(ctx, a);
                     return;
                 }
                 const cmd = { t: 'use', act: a.id };
-                if (!swapOk && concAsk(ctx, out, cmd, () => { swapOk = true; go.click(); }))
+                if (!swapOk && concAsk(ctx, out, cmd, () => { swapOk = true; act(); }))
                     return;
                 const last = { w: '' };
                 const words = (r) => [`${a.n}: сделано.${actRollWords(ctx, r)}`, a.save ? saveWords(ctx, a, r) : '', last.w].filter(Boolean).join(' ');
@@ -317,8 +320,9 @@ export function chargeBlock(ctx, it, again) {
                     return;
                 }
                 after(r, words(r));
-            }, { label: goLabel(ctx, a, raw), mark: spendMarkOf(ctx, a), spent: !spellReady(ctx, a), say: spellCost(ctx, a) });
-            card.append(go);
+            };
+            const o = { label: goLabel(ctx, a, raw), spent: !spellReady(ctx, a), say: spellCost(ctx, a) };
+            card.append(...(props.length > 1 || raw.check || raw.grant ? [useBtn(act, { ...o, mark: spendMarkOf(ctx, a) })] : throwOrUse(ctx, () => blowCmd(ctx, a, { t: 'use', act: a.id }), act, { ...o, mark: () => spendMarkOf(ctx, a) })));
             box.append(card);
         }
     }

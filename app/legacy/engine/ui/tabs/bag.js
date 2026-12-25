@@ -26,6 +26,7 @@ import { findBox, stepRow, textField, stepLine } from '../fields.js';
 import { pickRow, rowList } from '../rows.js';
 import { modeSwitch } from '../modes.js';
 import { sureAsk } from '../ask-box.js';
+import { throwOrUse } from '../throw-card.js';
 import { addFact, barLine, factBox } from '../nums.js';
 export const GROUPS = [
     { id: 'use', n: 'Расходное', c: 'Расходное' },
@@ -473,7 +474,7 @@ function useBlock(ctx, box, it, rec, show, out, shown = false) {
         if (sv)
             wrap.append(el('p', 'drawer-foot act-save', sv));
         const left = a.res !== undefined ? (_c = ctx.sheet.res) === null || _c === void 0 ? void 0 : _c[a.res] : null;
-        const go = useBtn(() => {
+        const use = () => {
             if (raw.check || raw.grant) {
                 actSheet(ctx, a);
                 return;
@@ -519,11 +520,14 @@ function useBlock(ctx, box, it, rec, show, out, shown = false) {
                 show();
             };
             send({ t: 'use', act: a.id });
-        }, { label: goLabel(ctx, a, raw), mark: left ? resPipsEl(a.res, left) : null, spent: !!left && !left.left, say: left ? `${a.n || 'применений'}: ${leftOf(left.left, left.max)}` : undefined });
-        go.dataset.act = a.id;
+        };
+        const mark = () => (left ? resPipsEl(a.res, left) : null);
+        const o = { label: goLabel(ctx, a, raw), spent: !!left && !left.left, say: left ? `${a.n || 'применений'}: ${leftOf(left.left, left.max)}` : undefined };
+        const go = acts.length > 1 || raw.check || raw.grant ? [useBtn(use, { ...o, mark: mark() })] : throwOrUse(ctx, () => blowCmd(ctx, a, { t: 'use', act: a.id }), use, { ...o, mark });
+        go[go.length - 1].dataset.act = a.id;
         if (a.n && acts.length > 1)
             top.append(el('p', 'drawer-foot bg-use-n', a.n));
-        top.append(go);
+        top.append(...go);
     }
     if (wrap.childNodes.length)
         box.append(wrap);

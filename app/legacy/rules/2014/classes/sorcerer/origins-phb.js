@@ -65,6 +65,7 @@ export const wildMagic = {
     feats: [
         {
             id: 'wild-magic-surge', n: 'Волна дикой магии', en: 'Wild Magic Surge', hook: 'wild-surge', table: wildSurgeTable,
+            acts: [{ id: 'wild-magic-surge', cost: 'free', spot: 'window', note: 'мастер попросил к20' }],
         },
         {
             id: 'tides-of-chaos', n: 'Поток хаоса', en: 'Tides of Chaos',
