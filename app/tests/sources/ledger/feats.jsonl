@@ -2,10 +2,10 @@
 {"k":"feat:alert","b":"phb","p":165,"ok":"85be74c90d","m":"ЕЧУТР"}
 {"k":"feat:athlete","b":"phb","p":165,"s":["состояние prone из книги нет"],"ok":"59543a42b6","m":"ЕЧУТР"}
 {"k":"feat:charger","b":"phb","p":165,"w":["нет кнопки с ценой action"],"ok":"b90585490e","m":"ЕЧУТР"}
-{"k":"feat:crossbow-expert","b":"phb","p":165,"ok":"488d00edac","m":"ЕЧУТР"}
+{"k":"feat:crossbow-expert","b":"phb","p":165,"ok":"e7857a0e91","m":"ЕЧУТР"}
 {"k":"feat:defensive-duelist","b":"phb","p":165,"ok":"6ef1e47834","m":"ЕЧУТР"}
 {"k":"feat:dual-wielder","b":"phb","p":165,"ok":"892d9d63a9","m":"ЕЧУТР"}
-{"k":"feat:dungeon-delver","b":"phb","p":166,"ok":"18ab880f1e","m":"ЕЧУТР"}
+{"k":"feat:dungeon-delver","b":"phb","p":166,"ok":"cfdaddf839","m":"ЕЧУТР"}
 {"k":"feat:durable","b":"phb","p":166,"ok":"1278e8c00c","m":"ЕЧУТР"}
 {"k":"feat:elemental-adept","b":"phb","p":166,"ok":"47ff22722a","m":"ЕЧУТР"}
 {"k":"feat:grappler","b":"phb","p":167,"ok":"8148281ec6","m":"ЕЧУТР"}
@@ -26,13 +26,13 @@
 {"k":"feat:moderately-armored","b":"phb","p":168,"ok":"a131438e7c","m":"ЕЧУТР"}
 {"k":"feat:mounted-combatant","b":"phb","p":168,"w":["состояние incapacitated только словами","спасбросок dex не в данных"],"ok":"a668a0deba","m":"ЕЧУТР"}
 {"k":"feat:observant","b":"phb","p":168,"ok":"a77afb49d2","m":"ЕЧУТР"}
-{"k":"feat:polearm-master","b":"phb","p":168,"ok":"46db706503","m":"ЕЧУТР"}
+{"k":"feat:polearm-master","b":"phb","p":168,"ok":"7ec2b7e366","m":"ЕЧУТР"}
 {"k":"feat:resilient","b":"phb","p":168,"ok":"f7aba00a27","m":"ЕЧУТР"}
-{"k":"feat:ritual-caster","b":"phb","p":169,"s":["кости 1d8 есть в описании, в книге нет","кости 1d6 есть в описании, в книге нет"],"ok":"e1858f898c","m":"ЕЧУТР"}
+{"k":"feat:ritual-caster","b":"phb","p":169,"s":["кости 1d8 есть в описании, в книге нет","кости 1d6 есть в описании, в книге нет"],"ok":"789efe403b","m":"ЕЧУТР"}
 {"k":"feat:savage-attacker","b":"phb","p":169,"s":["в книге есть предел применений, у нас его нет"],"w":["раз за ход"],"ok":"c86aedeb29","m":"ЕЧУТР"}
 {"k":"feat:sentinel","b":"phb","p":169,"s":["преимущество или помеха из книги нигде"],"ok":"835ebcf0b6","m":"ЕЧУТР"}
 {"k":"feat:sharpshooter","b":"phb","p":170,"ok":"a65d122a75","m":"ЕЧУТР"}
-{"k":"feat:shield-master","b":"phb","p":170,"w":["состояние incapacitated только словами"],"ok":"450e9d165c","m":"ЕЧУТР"}
+{"k":"feat:shield-master","b":"phb","p":170,"w":["состояние incapacitated только словами"],"ok":"a13af3f656","m":"ЕЧУТР"}
 {"k":"feat:skilled","b":"phb","p":170,"s":["кости 1d3 есть в описании, в книге нет"],"ok":"990b9f509e","m":"ЕЧУТР"}
 {"k":"feat:skulker","b":"phb","p":170,"ok":"74a2caaa18","m":"ЕЧУТР"}
 {"k":"feat:spell-sniper","b":"phb","p":170,"s":["кости 1d8 есть в описании, в книге нет","кости 1d6 есть в описании, в книге нет"],"ok":"3f0bafed8c","m":"ЕЧУТР"}

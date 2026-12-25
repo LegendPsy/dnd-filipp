@@ -137,7 +137,7 @@ test('Боевые искусства: оружие монаха на Ловко
 
 test('Ци: Шквал ударов и Терпеливая оборона тратят по 1; короткий отдых возвращает; Ошеломляющий удар — Сл ци', () => {
   const { hero, sh } = at('way-of-the-open-hand', 5);
-  let r = run(hero, [{ t: 'turn.start' }, { t: 'use', act: 'flurry-of-blows' }, { t: 'turn.end' }, { t: 'turn.start' }, { t: 'use', act: 'patient-defense' }]);
+  let r = run(hero, [{ t: 'turn.start' }, { t: 'attack', with: 'unarmed' }, { t: 'use', act: 'flurry-of-blows' }, { t: 'turn.end' }, { t: 'turn.start' }, { t: 'use', act: 'patient-defense' }]);
   assert.equal(r.hero.state.res.ki, 2);
   const after = derive(r.hero, rules);
   assert.equal(after.res.ki.left, 3);
@@ -249,10 +249,11 @@ test('Путь солнечной души: луч — Ловкость с вл�
   const { hero, sh } = at('way-of-the-sun-soul', 6);
   const bolt = sh.acts.find((/** @type {any} */ a) => a.id === 'radiant-sun-bolt');
   assert.deepEqual(bolt.t ?? bolt.dmg[0].t, 'rad');
-  const r = run(hero, [{ t: 'turn.start' }, { t: 'use', act: 'searing-arc-strike', opts: { n: 3 } }]);
+  const hit = run(hero, [{ t: 'turn.start' }, { t: 'attack', with: 'unarmed' }]).hero;
+  const r = run(hit, [{ t: 'use', act: 'searing-arc-strike', opts: { n: 3 } }]);
   assert.equal(r.out.cast.spell, 'burning-hands');
   assert.equal(r.out.cast.slot, 2);
-  assert.ok(apply(hero, { t: 'use', act: 'searing-arc-strike', opts: { n: 4 } }, rules, {}).no, 'на 6 уровне больше 3 ци нельзя');
+  assert.ok(apply(hit, { t: 'use', act: 'searing-arc-strike', opts: { n: 4 } }, rules, {}).no, 'на 6 уровне больше 3 ци нельзя');
 });
 
 test('Путь милосердия: Проницательность, Медицина, набор травника; Рука исцеления за 1 ци', () => {

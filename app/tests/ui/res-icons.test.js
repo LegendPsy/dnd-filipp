@@ -12,6 +12,7 @@ import { iconKey } from '../../engine/ui/res.js';
 const SHARED = [
   ['superiority-dice', 'superior-technique-die', 'martial-adept-die'], // кости превосходства: «добавляются к уже имеющимся»
   ['divine-intervention', 'divine-intervention-sure'], // одно умение жреца: до 19 уровня с броском, с 20 без него
+  ['master-scrivener', '*|master-scrivener'], // Мастер скриптория: заклинание свитка меняется каждый день, запас один
   /-blessed-strikes$/, // Благословенные удары разных доменов
   /-divine-strike$/, // Божественный удар разных доменов
 ];

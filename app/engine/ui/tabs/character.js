@@ -234,11 +234,12 @@ export const SPEED_TEXT = /** @type {Record<string, string>} */ ({
 });
 
 /** Чувства героя, о которых стоит помнить без броска. */
-export const SENSES = /** @type {Record<string, string>} */ ({ darkvision: 'Тёмное зрение', blindsight: 'Слепое зрение', tremorsense: 'Чувство вибрации', truesight: 'Истинное зрение' });
+export const SENSES = /** @type {Record<string, string>} */ ({ darkvision: 'Тёмное зрение', blindsight: 'Слепое зрение', tremorsense: 'Чувство вибрации', truesight: 'Истинное зрение', devil: 'Дьявольское зрение' });
 export const SENSE_TEXT = /** @type {Record<string, string>} */ ({
   darkvision: 'Тусклый свет для вас как яркий, а тьма как тусклый свет. Цвета в темноте не различаете, только оттенки серого.',
   blindsight: 'Чувствуете всё вокруг, не глядя: невидимость и темнота не мешают.',
   tremorsense: 'Чувствуете дрожь земли: замечаете всех, кто касается той же поверхности.',
+  devil: 'Темнота вам не мешает, даже магическая: видите в ней как при обычном свете.',
   truesight: 'Видите в любой темноте, видите невидимое, замечаете иллюзии и истинный облик.',
 });
 
@@ -331,12 +332,12 @@ export function resList(ctx) {
  * Режимы, которые выбирают после отдыха (Фаза луны, Знамение, Сопротивление урону Исчадия, Модель доспеха, Звериная душа,
  * Выбранное оружие монаха): от выбранного варианта зависят умения, без выбора они не работают. Первый выбор — в любой момент,
  * дальше — после отдыха (ядро помнит, какие режимы открылись) или ценой, что сказана в умении.
- * @param {any} ctx @param {HTMLElement} box
+ * @param {any} ctx @param {HTMLElement} box @returns {HTMLElement|undefined} раздел, если режимы есть
  */
 export function modesBlock(ctx, box) {
   const w = walkHero(ctx.hero, ctx.rules, new Report());
   const list = w.owned.flatMap((o) => o.f.modes || []);
-  if (!list.length) return;
+  if (!list.length) return undefined;
   const wrap = el('div', 'rest-kind rest-modes');
   wrap.append(partHead('Выбор после отдыха'));
   const out = el('p', 'drawer-foot');
@@ -364,6 +365,7 @@ export function modesBlock(ctx, box) {
   wrap.append(out);
   draw();
   box.append(wrap);
+  return wrap;
 }
 
 /** Что даёт каждая ступень истощения (PHB): эффекты складываются. */

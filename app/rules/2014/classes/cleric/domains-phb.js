@@ -4,6 +4,7 @@
 
 import { CLERIC, domainSpells, divineStrike, potentSpellcasting } from './parts.js';
 import { CHANNEL } from './class.js';
+import { PROF_WAYS } from '../parts.js';
 import { SKILLS } from '../../../../engine/format/dict.js';
 
 /** Сколько раз — модификатор Мудрости, не меньше одного; возвращаются после продолжительного отдыха. */
@@ -31,7 +32,7 @@ export const knowledgeDomain = {
     {
       // Действием за канал: владение одним навыком или инструментом на 10 минут
       id: 'knowledge-of-the-ages', n: 'Божественный канал: Знание веков', en: 'Channel Divinity: Knowledge of the Ages',
-      acts: [{ id: 'knowledge-of-the-ages', n: 'Знание веков', cost: 'action', pay: CHANNEL, eff: { dur: '10 min', ask: 'Каким навыком овладеть?', pick: [...Object.entries(SKILLS).map(([s, k]) => ({ id: s, n: k.n, mods: [{ k: `skill.prof.${s}` }] })), { id: 'tool', n: 'Инструмент', mods: [] }] }, note: 'владение выбранным навыком или инструментом на 10 минут; для инструмента прибавьте бонус мастерства сами' }],
+      acts: [{ id: 'knowledge-of-the-ages', n: 'Знание веков', cost: 'action', pay: CHANNEL, eff: { dur: '10 min', ask: 'каким навыком или инструментом овладеть?', pick: PROF_WAYS }, note: 'владение выбранным навыком или инструментом на 10 минут' }],
     },
     {
       // Действием за канал: существо в 60 футах — спасбросок Мудрости; провал — читаете поверхностные мысли минуту,

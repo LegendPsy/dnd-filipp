@@ -12,13 +12,14 @@ import { walkHero, castOf, maxSpellLvl, bookOf, alwaysPrepared, classAdds, onCla
 import { attunedCount } from './derive.js';
 import { endAct } from './life.js';
 import { summonEnd } from './summons.js';
+import { fitPicks } from './repick.js';
 
 /** @typedef {import('./ctx.js').Ctx} Ctx */
 
 /** Отчёт, который ничего не хранит: нужен только обход героя. */
 const quiet = /** @type {any} */ ({ add() {}, errs: [] });
 /** Части состояния, которые зависят от уровня. */
-const PARTS = ['slots', 'res', 'hd', 'prep', 'modes', 'modesOpen', 'act', 'conc', 'form', 'sum', 'sumRoll'];
+const PARTS = ['slots', 'res', 'hd', 'prep', 'pick', 'pickOpen', 'modes', 'modesOpen', 'act', 'conc', 'form', 'sum', 'sumRoll'];
 
 /** @param {any} v */
 const copy = (v) => (v === undefined ? undefined : structuredClone(v));
@@ -125,6 +126,7 @@ function fitAttune(c) {
 
 /** Убрать из состояния то, чего у героя с этим уровнем нет. @param {Ctx} c @param {boolean} [up] уровень взят, а не отменён */
 export function fitLevel(c, up = false) {
+  fitPicks(c);
   const w = walkHero(c.h, c.rules, quiet);
   fitActs(c, w);
   c.dirty();

@@ -31,8 +31,8 @@
 {"k":"class:wizard/spellcasting-wizard","b":"phb","p":112,"ok":"480b79de65","m":"ЕЧУТР"}
 {"k":"class:wizard/arcane-recovery","b":"phb","p":112,"ok":"79aaf17812","m":"ЕЧУТР"}
 {"k":"class:wizard/arcane-tradition","b":"phb","p":112,"ok":"641460d478","m":"ЕЧУТР"}
-{"k":"class:wizard/cantrip-formulas","b":"tce","p":75,"ok":"67da3880ea","m":"ЕЧУТР"}
-{"k":"class:wizard/spell-mastery","b":"phb","p":112,"ok":"79b90843e3","m":"ЕЧУТР"}
+{"k":"class:wizard/cantrip-formulas","b":"tce","p":75,"ok":"bbe8794868","m":"ЕЧУТР"}
+{"k":"class:wizard/spell-mastery","b":"phb","p":112,"ok":"28b6a071f1","m":"ЕЧУТР"}
 {"k":"class:wizard/signature-spells","b":"phb","p":112,"ok":"2ea9d0c9f8","m":"ЕЧУТР"}
 {"k":"class:cleric","b":"phb","p":56,"ok":"df97dd0b18","m":"ЕЧУТР"}
 {"k":"class:cleric/spellcasting-cleric","b":"phb","p":56,"ok":"e4c994df7f","m":"ЕЧУТР"}
@@ -89,7 +89,7 @@
 {"k":"class:ranger/lands-stride","b":"phb","p":89,"ok":"b20a7f5ab8","m":"ЕЧУТР","n":"ведёт мастер: перемещение"}
 {"k":"class:ranger/ranger-hide","b":"phb","p":89,"w":["нет кнопки с ценой action"],"ok":"0306fcb376","m":"ЕЧУТР"}
 {"k":"class:ranger/vanish","b":"phb","p":89,"ok":"d22f40647d","m":"ЕЧУТР"}
-{"k":"class:ranger/feral-senses","b":"phb","p":89,"ok":"dd7575252a","m":"ЕЧУТР","n":"ведёт мастер: какие существа почувствованы и где невидимый"}
+{"k":"class:ranger/feral-senses","b":"phb","p":89,"ok":"941f02ce89","m":"ЕЧУТР","n":"ведёт мастер: какие существа почувствованы и где невидимый"}
 {"k":"class:ranger/foe-slayer","b":"phb","p":89,"ok":"8c52c7a9a0","m":"ЕЧУТР"}
 {"k":"class:rogue","b":"phb","p":94,"ok":"096d004f4b","m":"ЕЧУТР"}
 {"k":"class:rogue/rogue-expertise","b":"phb","p":94,"ok":"b95a0531ba","m":"ЕЧУТР"}
@@ -123,9 +123,9 @@
 {"k":"class:barbarian/primal-champion","b":"phb","p":46,"ok":"a09f4d507d","m":"ЕЧУТР"}
 {"k":"class:monk","b":"phb","p":76,"ok":"5f87303794","m":"ЕЧУТР"}
 {"k":"class:monk/monk-unarmored-defense","b":"phb","p":76,"ok":"f0fe3972ee","m":"ЕЧУТР"}
-{"k":"class:monk/martial-arts","b":"phb","p":76,"s":["кости 1d6 есть в описании, в книге нет","кости 1d8 есть в описании, в книге нет","кости 1d10 есть в описании, в книге нет"],"w":["кости 1d4 только словами"],"ok":"c200ede88b","m":"ЕЧУТР"}
+{"k":"class:monk/martial-arts","b":"phb","p":76,"s":["кости 1d6 есть в описании, в книге нет","кости 1d8 есть в описании, в книге нет","кости 1d10 есть в описании, в книге нет"],"w":["кости 1d4 только словами"],"ok":"d3a90b2879","m":"ЕЧУТР"}
 {"k":"class:monk/monk-tool","b":"phb","p":76,"ok":"03bce07ad6","m":"ЕЧУТР"}
-{"k":"class:monk/ki","b":"phb","p":76,"ok":"ae04fecbe9","m":"ЕЧУТР"}
+{"k":"class:monk/ki","b":"phb","p":76,"ok":"157b6dec28","m":"ЕЧУТР"}
 {"k":"class:monk/unarmored-movement","b":"phb","p":76,"w":["10 фт только словами"],"ok":"9d8213a708","m":"ЕЧУТР"}
 {"k":"class:monk/dedicated-weapon","b":"tce","p":48,"ok":"a0e0e3b49a","m":"ЕЧУТР"}
 {"k":"class:monk/monastic-tradition","b":"phb","p":76,"ok":"c454ddfc14","m":"ЕЧУТР"}
@@ -175,4 +175,4 @@
 {"k":"class:artificer/spell-storing-item","b":"tce","p":9,"ok":"416f06a340","m":"ЕЧУТР"}
 {"k":"class:artificer/magic-item-savant","b":"tce","p":9,"ok":"a10fc0ca86","m":"ЕЧУТР"}
 {"k":"class:artificer/magic-item-master","b":"tce","p":9,"ok":"d9e2aa2458","m":"ЕЧУТР"}
-{"k":"class:artificer/soul-of-artifice","b":"tce","p":9,"ok":"230b9be582","m":"ЕЧУТР"}
+{"k":"class:artificer/soul-of-artifice","b":"tce","p":9,"ok":"1b995e9317","m":"ЕЧУТР"}
