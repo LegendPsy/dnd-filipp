@@ -9,7 +9,8 @@ import { actText } from '../../../texts/ru/describe.js';
 import { descLink, srcRef, originBox, actOrigin, onName } from '../desc.js';
 import { conditionTexts } from '../../../texts/ru/features/conditions.js';
 import { signed, roman, spellFacts } from '../words.js';
-import { el, useBtn, say, sayMarked, vals } from './parts.js';
+import { el, useBtn, say, sayMarked, vals, modeRow } from './parts.js';
+import { throwCard } from '../throw-card.js';
 import { spendMarkOf, spellReady } from './charges.js';
 import { dice } from './bag.js';
 import { dmgPart } from '../marks.js';
@@ -175,20 +176,26 @@ export const dmgLine = (dmg) => (dmg || []).map((d) => `${dice(d.d)}${d.t && d.t
  * Кнопка броска атаки призванного и всё после неё («попал / мимо», урон) в узле шагов flow.
  * @param {any} ctx @param {HTMLElement} flow @param {{s:any,name:string}} x @param {any} a
  * @param {() => any} [more] что добавить к команде (союзник рядом с целью) — спрашивается в миг нажатия
+ * @param {string} [near] черта, которая даёт преимущество рядом с союзником: её имя под словом «Преимущество»
  */
-export function atkStart(ctx, flow, x, a, more) {
+export function atkStart(ctx, flow, x, a, more, near) {
   const start = () => {
     flow.replaceChildren();
     useMark(flow, true, 0);
     const out = el('div', 'ft-note');
-    const go = deedBtn(`Бросить атаку ${signed(a.hit ?? 0)}`, () => {
-      useNow(ctx, flow, x, a.n, ['Попадание', 'Урон'], a);
+    const cmdOf = () => {
       const m = more?.() || {};
       // преимущество дала Тактика стаи (near): второй раз его не называем
-      sumPlay(ctx, out, { t: 'summon.attack', uid: x.s.uid, with: a.with, ...(ctx.adv && !m.near ? { adv: ctx.adv } : {}), ...(a.cost === 'reaction' ? { react: true } : {}), ...m },
-        (r) => hitResult(ctx, flow, x, a, logOf(ctx, r.out.attack?.roll), r.out.attack), start);
-    });
-    flow.append(go, out);
+      return { t: 'summon.attack', uid: x.s.uid, with: a.with, ...(ctx.adv && !m.near ? { adv: ctx.adv } : {}), ...(a.cost === 'reaction' ? { react: true } : {}), ...m };
+    };
+    const fire = () => {
+      useNow(ctx, flow, x, a.n, ['Попадание', 'Урон'], a);
+      sumPlay(ctx, out, cmdOf(), (r) => hitResult(ctx, flow, x, a, logOf(ctx, r.out.attack?.roll), r.out.attack), start);
+    };
+    // низ карточки тот же, что у атаки героя (throw-card.js): слово мастера, умения и «Бросить 1к20 + 5»
+    const T = throwCard(ctx, { cmds: () => [cmdOf()], fire, by: () => (near && more?.().near ? [near] : []) });
+    if (T.draw()) { flow.append(T.zone, T.row, out); return; }
+    flow.append(modeRow(ctx, start), deedBtn(`Бросить атаку ${signed(a.hit ?? 0)}`, fire), out);
   };
   start();
 }

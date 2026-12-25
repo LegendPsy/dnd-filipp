@@ -7,14 +7,14 @@ import { join } from 'node:path';
 import { startServer } from '../helpers/server.js';
 import { launch, watchErrors, waitReady, OUT_DIR } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
-import { throwDice, rollGone } from '../helpers/roll.js';
+import { throwDice, rollGone, idleRoll, inHand } from '../helpers/roll.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
 
 before(async () => {
   server = await startServer();
-  browser = await launch({ tray: true });
+  browser = await launch({ tray: true, hold: true });
 });
 after(async () => {
   await browser?.close();
@@ -51,15 +51,16 @@ for (const ph of [PHONES[0], PHONES[1]]) {
     await openSide(page);
     const key = await page.locator('.side-r[data-k*="athletics"], .side-r[data-k*="skill"]').first().getAttribute('data-k');
     const row = page.locator(`.side-r[data-k="${key}"]`);
-    // до броска «Назад» нет: там «Отменить бросок»
+    // до броска отменять нечего: там крестик
     await row.click();
     await page.locator('.r2-layer.is-open').waitFor();
-    assert.ok(await page.locator('.r2-back').count() === 0, 'до броска «Назад» не видно');
+    await idleRoll(page);
+    assert.ok(await page.locator('.r2-back').count() === 0, 'до броска «Отменить» не видно');
     await throwDice(page);
     const first = await lastD20(page);
     assert.equal(first.dice.length, 1, JSON.stringify(first));
     const back = page.locator('.r2-back');
-    assert.ok(await back.isVisible(), '«Назад» рядом с «Готово»');
+    assert.ok(await back.isVisible(), '«Отменить» рядом с «Готово»');
     // кнопки одной высоты, внутри экрана, не наезжают
     const boxes = await page.evaluate(() => [...document.querySelectorAll('.r2-foot .r2-btn')].map((b) => {
       const r = b.getBoundingClientRect();
@@ -78,6 +79,7 @@ for (const ph of [PHONES[0], PHONES[1]]) {
     await page.locator('.s2-top .mode-sw-b', { hasText: 'Преимущество' }).click();
     await page.locator(`.side-r[data-k="${key}"]`).click();
     await page.locator('.r2-layer.is-open').waitFor();
+    await inHand(page, 2);
     assert.match(await page.locator('.r2-ui').innerText(), /те же/, 'сказано, что кубики те же');
     await throwDice(page);
     const second = await lastD20(page);

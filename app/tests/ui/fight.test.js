@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { startServer } from '../helpers/server.js';
 import { launch, watchErrors, waitReady, OUT_DIR, tapInMagic, still } from '../helpers/browser.js';
-import { openUse, NOTICE } from '../helpers/notice.js';
+import { castRoll, openUse, NOTICE } from '../helpers/notice.js';
 import { PHONES } from '../helpers/phones.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
@@ -172,8 +172,7 @@ test('бой: ход, цели, атака заклинанием, меня ра
 
   // Снаряд хаоса ячейкой I круга: бросок атаки +7, «Попал», урон одной суммой (2к8 + 1к6: 3–22)
   await page.tap('.ft-fields .ft-card[data-atk="chaos-bolt"]');
-  await openUse(page, 'tap');
-  await page.tap(`${NOTICE} .slot-tile[data-lvl="1"]`);
+  await castRoll(page, 1, 'tap');
   const hit = Number(await page.textContent('.drawer .tot-v'));
   assert.ok(hit >= 8 && hit <= 27, `атака к20 + 7, выпало ${hit}`);
   // «Попал» сразу бросает урон, если добавить к нему нечего (2026-12-18); крит — кнопкой урона крита
