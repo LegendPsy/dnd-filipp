@@ -84,7 +84,7 @@ export function elixSheet(ctx, o = {}) {
 function brew(ctx, o) {
   const slots = (ctx.sheet.slots || []).filter((/** @type {any} */ s) => s.max);
   win(ctx, 'Сварить нужный', 'действие и ячейка', (box, top, out) => {
-    let id = '', slot = slots.find((/** @type {any} */ s) => s.left > 0)?.lvl;
+    let id = '', slot = slots.filter((/** @type {any} */ s) => s.left)[0]?.lvl;
     const cells = el('div'), b = useBtn(() => {
       if (!id) { out.textContent = 'Сначала отметьте, какой нужен.'; return; }
       go(ctx, out, { t: 'use', act: SLOT, opts: { slot, row: id } }, { stay: () => elixSheet(ctx, o), again: () => brew(ctx, o) });

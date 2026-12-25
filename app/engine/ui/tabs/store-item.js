@@ -8,6 +8,7 @@ import { storeIt, storeName, storing } from '../own.js';
 import { apply } from '../../core/apply.js';
 import { findBox } from '../fields.js';
 import { modeSwitch } from '../modes.js';
+import { leftOf } from '../res.js';
 import { roman } from '../words.js';
 import { nameOf } from './bag.js';
 import { seatPic } from './infuse.js';
@@ -42,7 +43,7 @@ export function storeSheet(ctx) {
   win(ctx, storeName(ctx), 'хранит заклинание', (box, top, out) => {
     let who = asks ? 'other' : 'me';
     const h = el('div', 'ow-hold'), f = foot(''), t = spellTexts[s.id] || {};
-    h.append(seatPic(true), el('b', '', s.n), el('small', '', `осталось ${s.r.left} из ${s.r.max}`), pips(s.res, s.r, 'is-row'));
+    h.append(seatPic(true), el('b', '', s.n), el('small', '', leftOf(s.r.left, s.r.max)), pips(s.res, s.r, 'is-row'));
     const b = useBtn(() => {
       if (who === 'they') { go(ctx, out, { t: 'res.set', res: s.res, used: s.r.max - s.r.left + 1 }); return; }
       go(ctx, out, { ...cmd, ...(asks ? { opts: { self: who === 'self' } } : {}) }, { again: () => storeSheet(ctx) });

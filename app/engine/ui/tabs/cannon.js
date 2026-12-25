@@ -25,6 +25,8 @@ const gunPic = (k) => svg('ow-gun', '0 0 120 70', `<path class="b" d="M22 28h56l
   k === 'cannon-flamethrower' ? '<path class="fi" d="M92 35c6-10 14-6 20-14-2 10 4 12 2 20-6 8-16 4-22-6z"/>' : k === 'cannon-force-ballista' ? '<path class="fo" d="M96 35h20M108 29l8 6-8 6"/>' : '<path class="pr" d="M98 20c10 6 10 24 0 30M106 14c14 9 14 33 0 42"/>'}`);
 const guns = (/** @type {any} */ ctx) => /** @type {any[]} */ ((ctx.sheet.sum || []).filter(isCannon));
 
+/** Пушка поставлена своим умением, и её вид герою известен: у неё свой лист. @param {any} ctx @param {any} s */
+export const gunMine = (ctx, s) => isCannon(s) && !!actOf(ctx, cannonKind(s));
 /** Уже сработала в этот ход. @param {any} ctx @param {any} s */
 export const gunShot = (ctx, s) => (ctx.hero.state?.turn?.used?.guns || []).includes(s.uid);
 /** Бонусное действие свободно, или его начала вторая пушка. @param {any} ctx @param {any} s */

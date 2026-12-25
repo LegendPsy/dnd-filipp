@@ -730,15 +730,15 @@
 {"k":"sub:armorer","b":"tce","p":15,"ok":"f7cce10a22","m":"ЕЧУТР"}
 {"k":"sub:armorer/armorer-tools","b":"tce","p":15,"ok":"b1958fbcc3","m":"ЕЧУТР"}
 {"k":"sub:armorer/armorer-spells","b":"tce","p":15,"ok":"2c427e313d","m":"ЕЧУТР"}
-{"k":"sub:armorer/arcane-armor","b":"tce","p":15,"w":["нет кнопки с ценой bonus"],"ok":"33b4f7c05f","m":"ЕЧУТР"}
-{"k":"sub:armorer/armor-model","b":"tce","p":15,"w":["раз за ход"],"ok":"4cc9e36a5b","m":"ЕЧУТР"}
+{"k":"sub:armorer/arcane-armor","b":"tce","p":15,"w":["нет кнопки с ценой bonus"],"ok":"be39b2ff05","m":"ЕЧУТР"}
+{"k":"sub:armorer/armor-model","b":"tce","p":15,"w":["раз за ход"],"ok":"e024438d90","m":"ЕЧУТР"}
 {"k":"sub:armorer/armorer-extra-attack","b":"tce","p":15,"ok":"2de32f0ecc","m":"ЕЧУТР"}
 {"k":"sub:armorer/armor-modifications","b":"tce","p":15,"ok":"ac8b73c0f8","m":"ЕЧУТР"}
-{"k":"sub:armorer/perfected-armor","b":"tce","p":15,"ok":"8501220d99","m":"ЕЧУТР"}
+{"k":"sub:armorer/perfected-armor","b":"tce","p":15,"ok":"438688fcc3","m":"ЕЧУТР"}
 {"k":"sub:artillerist","b":"tce","p":17,"ok":"197176bf3c","m":"ЕЧУТР"}
 {"k":"sub:artillerist/artillerist-tools","b":"tce","p":17,"ok":"407ab4de8b","m":"ЕЧУТР"}
 {"k":"sub:artillerist/artillerist-spells","b":"tce","p":17,"ok":"b34d7e4676","m":"ЕЧУТР"}
-{"k":"sub:artillerist/eldritch-cannon","b":"tce","p":17,"w":["кости 2d6 только словами"],"ok":"74236669ee","m":"ЕЧУТР"}
+{"k":"sub:artillerist/eldritch-cannon","b":"tce","p":17,"w":["кости 2d6 только словами"],"ok":"dd2a717a42","m":"ЕЧУТР"}
 {"k":"sub:artillerist/arcane-firearm","b":"tce","p":17,"ok":"fcd9fb0a16","m":"ЕЧУТР"}
 {"k":"sub:artillerist/explosive-cannon","b":"tce","p":17,"w":["кости 1d8 только словами"],"ok":"35fcb7f599","m":"ЕЧУТР"}
 {"k":"sub:artillerist/fortified-position","b":"tce","p":17,"s":["в книге bonus, у нас без кнопки"],"ok":"b925171079","m":"ЕЧУТР"}

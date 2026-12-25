@@ -30,7 +30,7 @@ function run(h, ...cmds) {
   return h;
 }
 const no = (/** @type {any} */ h, /** @type {any} */ c) => apply(h, c, R, { src: () => 0 }).no;
-const use = (/** @type {string} */ act, /** @type {any} */ opts) => ({ t: 'use', act, ...(opts ? { opts } : {}) });
+const use = (/** @type {string} */ act, /** @type {any} */ opts = undefined) => ({ t: 'use', act, ...(opts ? { opts } : {}) });
 const inf = (/** @type {string} */ id, /** @type {string} */ uid) => use(`infuse-${id}`, { uid });
 const acts = (/** @type {any} */ h) => (h.state.act || []).map((/** @type {any} */ a) => a.id);
 const FIGHT = [{ t: 'fight.start' }, { t: 'turn.start' }];
@@ -59,7 +59,7 @@ test('Лишнее вливание: ядро и окно называют од�
 
 test('Бронник 9 уровня: четыре части доспеха, у каждой своё вливание; два лишних места только для них', () => {
   const h0 = armorHero(9);
-  const on = (/** @type {string} */ id) => R.acts.get(`infuse-${id}`).a.eff.on;
+  const on = (/** @type {string} */ id) => /** @type {any} */ (R.acts.get(`infuse-${id}`)).a.eff.on;
   assert.deepEqual(seats(h0, R, D(h0), on('enhanced-defense')).map((x) => [x.key, x.part]), [['i2', 'chest']]);
   assert.deepEqual(seats(h0, R, D(h0), on('boots-of-the-winding-path')).map((x) => x.key), ['i2/boots']);
   // оружие модели — часть доспеха; кинжал остаётся обычной вещью
@@ -99,13 +99,12 @@ test('Хранящий предмет: сменить заклинание и в
   assert.equal(/** @type {any} */ (res(h))[1].used, 1);
   h = run(h, { t: 'store.set', spell: 'enhance-ability', uid: 'i3' });
   assert.deepEqual([res(h)?.[0], /** @type {any} */ (res(h))[1].used, h.state.store], ['enhance-ability', 0, { uid: 'i3' }]);
-  const from = R.features.get('spell-storing-item').f.choose[0].from.spells;
+  const from = /** @type {any} */ (R.features.get('spell-storing-item')).f.choose[0].from.spells;
   const all = [...R.spells.values()].filter((/** @type {any} */ s) => from.lvl.includes(s.lvl) && s.time === from.time && s.lists?.includes('artificer'));
   assert.ok(all.length > 20);
   for (const s of all) {
     const g = run(h, { t: 'store.set', spell: s.id, uid: 'i0' });
-    const p = fightPlaces(g, D(g), R);
-    assert.ok(JSON.stringify(Object.values(p.fields || p).flat().map((/** @type {any} */ x) => x?.key)).includes(`"spell:${s.id}"`) || JSON.stringify(p).includes(`:${s.id}"`), `«${s.n}» на «Бое»`);
+    assert.ok(JSON.stringify(fightPlaces(g, D(g), R)).includes(`:${s.id}"`), `«${s.n}» на «Бое»`);
     // вещь даёт сам эффект: дорогой порошок и свиток компонентов не спрашивают
     assert.notEqual(no(g, { t: 'cast', spell: s.id, via: 'res', res: /** @type {any} */ (res(g))[0] })?.need?.field, 'comp', s.n);
   }

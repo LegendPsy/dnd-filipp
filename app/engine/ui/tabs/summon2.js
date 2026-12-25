@@ -51,7 +51,7 @@ import { echoFields, echoHit, echoSay, isEcho } from './echo.js';
 import { callDrake, drakeHero, drakeSub, essence, isDrake, nameSheet } from './drake.js';
 import { isCannon } from '../own.js';
 import { CANNON } from '../../core/artificer.js';
-import { cannonFields, gunNow, gunShot } from './cannon.js';
+import { cannonFields, gunMine, gunNow, gunShot } from './cannon.js';
 import { edgeMelt } from '../melt.js';
 
 /** @typedef {{s: any, name: string}} Being */
@@ -283,7 +283,8 @@ function coinCard(ctx, x, k, back) {
 /** Все поля листа. @param {any} ctx @param {Being} x @returns {HTMLElement[]} */
 function fieldsOf(ctx, x) {
   const s = x.s;
-  if (isCannon(s)) return cannonFields(ctx, s);
+  // пушка, поставленная не своим умением (призвал кто-то ещё), остаётся обычным листом существа
+  if (gunMine(ctx, s)) return cannonFields(ctx, s);
   if (isEcho(s)) return echoFields(ctx, x, { costField, traitField });
   /** @type {Record<string, HTMLElement[]>} */
   const by = { action: [], bonus: [], reaction: [], auto: [] };
@@ -451,7 +452,7 @@ function packCell(ctx, x, uid) {
   const b = btn('sm2-one' + (on ? ' is-on' : ''), () => { if (!on || ctx.drawer.open) sumPick(ctx, s.uid); });
   b.dataset.uid = s.uid;
   b.setAttribute('aria-pressed', String(on));
-  const done = isCannon(s) ? gunShot(ctx, s) : acted(ctx, s);
+  const done = gunMine(ctx, s) ? gunShot(ctx, s) : acted(ctx, s);
   b.setAttribute('aria-label', `${x.name}${s.noHarm ? '' : `: хиты ${s.hp.cur} из ${s.hp.max}`}${done ? ', уже сходил' : ''}${s.cond?.length ? `, ${condWords(s)}` : ''}`);
   const t = el('span', 'sm2-one-t');
   t.append(el('small', '', isCannon(s) ? x.name : x.name.replace(/^.* /, '')));
@@ -517,7 +518,7 @@ function nowOf(ctx, x, list) {
   /** @type {NowBtn[]} */
   const btns = [];
   if (isEcho(s)) return { text: echoSay(ctx), btns };
-  if (isCannon(s)) return { text: gunNow(ctx, s), btns };
+  if (gunMine(ctx, s)) return { text: gunNow(ctx, s), btns };
   if (s.away) return { text: 'Спрятан в другом месте: его не видно и не ранить. Вернётся рядом с вами.', btns: [{ label: 'Позвать обратно', cost: fight ? 'action' : null, cmd: { t: 'summon.away', uid, off: true } }] };
   if (s.free) return { text: `Вне контроля, пробудет ещё ${leftWord(s.left)}. Что он делает, решает мастер.`, btns };
   if (s.wild) return { text: 'Власть кончилась: он больше не слушается. Что он делает, решает мастер.', btns };
