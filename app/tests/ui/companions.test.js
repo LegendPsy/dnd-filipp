@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { startServer } from '../helpers/server.js';
 import { launch, watchErrors, waitReady, OUT_DIR } from '../helpers/browser.js';
-import { openUse, NOTICE } from '../helpers/notice.js';
+import { castRoll } from '../helpers/notice.js';
 import { PHONES } from '../helpers/phones.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
@@ -81,7 +81,7 @@ test('фамильяр: без атак; спрятать и позвать; Л�
   await page.tap('.tab[data-tab="fight"]');
   await page.waitForSelector('.ft-side[data-fit="1"]', { state: 'attached' });
   await page.tap('.fight .ft-card[data-spell="cure-wounds"]');
-  await openUse(page, 'tap');
+  await page.locator('.drawer .r3-go').waitFor();
   assert.equal(await page.locator('.ft-by').count(), 0, 'на листе героя призыва нет');
   await page.keyboard.press('Escape');
   await page.goto(base + 'familiar');
@@ -92,10 +92,10 @@ test('фамильяр: без атак; спрятать и позвать; Л�
     await page.waitForFunction(() => !document.querySelector('.drawer-layer.is-open'));
     await page.tap('.ft-field[data-field="reaction"] .ft-card:has-text("Передать касание")');
     await page.tap('.drawer .ft-card[data-spell="cure-wounds"]');
-    await openUse(page, 'tap');
-    assert.match(String(await page.textContent(`${NOTICE} .ft-by`)), /Касание передаёт Сова/);
-    await page.tap(`${NOTICE} :is(.way-tile, .slot-tile:not(:disabled)) >> nth=0`);
-    await page.locator('.app-notice').waitFor({ state: 'detached' });
+    await page.locator('.drawer .r3-go').waitFor();
+    assert.match(String(await page.textContent('.drawer .ft-by')), /Касание передаёт Сова/);
+    await castRoll(page, undefined, 'tap');
+    await page.waitForTimeout(300);
   };
   await touch();
   await page.screenshot({ path: join(OUT_DIR, 'companion-familiar-touch.png') });

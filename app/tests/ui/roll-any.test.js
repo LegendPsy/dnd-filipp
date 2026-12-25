@@ -22,7 +22,8 @@ import { ART20 } from '../../samples/art20.js';
 
 before(async () => {
   server = await startServer();
-  browser = await launch({ tray: true });
+  // «Бросить» жмут сами проверки: решают до броска здесь же, в окне
+  browser = await launch({ tray: true, hold: true });
 });
 after(async () => {
   await browser?.close();
@@ -98,12 +99,12 @@ test('окно броска: спасбросок от смерти — «Пре
   await page.getByRole('button', { name: /вы без сознания/ }).first().click();
   await page.locator('.drawer-layer button.go', { hasText: 'Спасбросок от смерти' }).first().click();
   await page.locator('.r2-layer.is-open').waitFor();
-  await inHand(page);
-  assert.equal(await held(page), 1);
+  const go = page.locator('.r2-foot .r3-go');
+  assert.match(await go.innerText(), /^Бросить 1к20/);
   await page.locator('.r2-layer .mode-sw-b[data-mode="1"]').click();
-  await inHand(page, 2);
-  assert.equal(await page.locator('.r2-zone .tb-no').innerText(), '', 'без отказа');
+  assert.match(await go.innerText(), /^Бросить 2к20[\s\S]*в счёт больший/, 'без отказа');
   await page.screenshot({ path: join(OUT_DIR, 'roll-any-death-1.png') });
+  await inHand(page, 2);
   await throwDice(page);
   const more = page.locator('.r2-zone');
   await more.locator('.tb-list').first().waitFor();

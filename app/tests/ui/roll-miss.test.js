@@ -41,7 +41,7 @@ test('«Мимо» в окне броска: окно остаётся, Маст
     await page.goto(server.appUrl + 'stand/sheet/?tab=fight&roll=self');
     await waitReady(page);
     await page.locator('.ft-fields .ft-card[data-atk]').first().click();
-    await page.locator('.drawer .ft-flow > .use-btn').click();
+    await page.locator('.drawer .ft-flow .r3-go').click();
     await page.locator('.r2-layer.is-open').waitFor();
     await throwDice(page);
     if (await miss.count()) break;
@@ -56,8 +56,8 @@ test('«Мимо» в окне броска: окно остаётся, Маст
   await item.click();
   assert.match(await page.locator('.r2-zone .tb-desc-h').innerText(), /преимуществом/);
   await page.locator('.r2-zone .tb-apply').click();
-  // новый к20 берёт рука: ждём подпись «Бросьте новый к20»
-  await page.locator('.r2-zone .tb-calm', { hasText: 'Бросьте новый' }).waitFor({ timeout: 8000 });
+  // новый к20 берёт рука
+  await page.locator('.r2-hint', { hasText: 'Смахните новый кубик' }).waitFor({ timeout: 8000 });
   await throwDice(page);
   // в счёт идёт новый к20 (лучший из двух, его берёт ядро), прежний помнится
   const e = await page.evaluate(() => /** @type {any} */ (window).APP_SHEET.journal.hero.log.at(-1));

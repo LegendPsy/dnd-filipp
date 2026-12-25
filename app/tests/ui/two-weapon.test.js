@@ -78,10 +78,10 @@ test('два кинжала: стопка делится на две руки, �
   assert.match(await page.textContent('.drawer') || '', /после атаки основной рукой/);
   // «Атаковать основной рукой» открывает основной кинжал
   await page.tap('.drawer .go:has-text("Атаковать основной рукой")');
-  await page.tap('.drawer .ft-flow > .use-btn');
+  await page.tap('.drawer .ft-flow .r3-go');
   await page.tap('.drawer .go:has-text("Мимо")');
   await page.tap(`.drawer [data-twf="${rest}"]`);
-  await page.tap('.drawer .ft-flow > .use-btn');
+  await page.tap('.drawer .ft-flow .r3-go');
   await page.waitForSelector('.drawer .tot-v');
   await page.screenshot({ path: join(OUT_DIR, 'two-weapon-second.png') });
   await close();

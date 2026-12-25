@@ -62,7 +62,7 @@ const cardInfo = (page) => page.evaluate(() => {
 for (const ph of PHONES) {
   test(`карточка встаёт вплотную к нажатой плитке и не закрывает её: ${ph.name}`, async () => {
     const { ctx, page, errors } = await openSheet(ph, 'fight');
-    for (const name of ['Огненный снаряд', 'Щит']) {
+    for (const name of ['Туманный шаг', 'Щит']) {
       const tile = await tapTile(page, name);
       const t = /** @type {{x: number, y: number, width: number, height: number}} */ (await tile.boundingBox());
       const c = await cardInfo(page);
@@ -104,7 +104,7 @@ test('короткое объяснение занимает столько ме
 
 test('длинный текст у плитки показан не весь; «Читать целиком» раскрывает карточку', async () => {
   const { ctx, page, errors } = await openSheet(IPHONE, 'fight');
-  await tapTile(page, 'Огненный снаряд');
+  await tapTile(page, 'Щит');
   const a = await cardInfo(page);
   assert.ok(a.clip && a.more, 'текст тает к низу, под ним «Читать целиком»');
   const m = /** @type {{x: number, y: number, width: number, height: number}} */ (await page.locator('.drawer-more').boundingBox());
@@ -112,7 +112,7 @@ test('длинный текст у плитки показан не весь; «
   await page.locator('.drawer-more').tap();
   await page.waitForTimeout(400);
   const b = await cardInfo(page);
-  assert.equal(b.title, 'Огненный снаряд');
+  assert.equal(b.title, 'Щит');
   assert.ok(!b.clip && !b.more, 'текст открыт целиком');
   assert.ok(b.h > a.h + 40, `карточка выросла (${Math.round(a.h)} → ${Math.round(b.h)})`);
   assert.ok(b.top >= 0 && b.bottom <= b.vh + 0.5, 'и осталась на экране');
@@ -197,7 +197,7 @@ test('нажатие мимо закрывает подсказку, а не к�
 
 test('вопрос по делу встаёт у нажатой кнопки, а не у верхнего края экрана', async () => {
   const { ctx, page, errors } = await openSheet(IPHONE, 'fight');
-  await tapTile(page, 'Снаряд хаоса');
+  await tapTile(page, 'Щит');
   const go = page.locator('.drawer .drawer-acts .use-btn').first();
   const g = /** @type {{x: number, y: number, width: number, height: number}} */ (await go.boundingBox());
   await go.tap();

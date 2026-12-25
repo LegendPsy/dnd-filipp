@@ -222,6 +222,8 @@ export class Ctx {
       min: e.min || undefined, low: e.low || undefined, luck: e.luck || undefined, fate: e.fate || undefined, max: e.max || undefined,
       // бросок призванного (uid): к нему из умений героя подходит только то, что по книге меняет бросок другого существа
       sum: e.sum || undefined,
+      // слово мастера, сказанное уже к лежащему кубику (roll.adv)
+      ...(e.word !== undefined ? { word: e.word } : {}),
       // кому этот урон, когда не цели удара (actions.js whomOf)
       whom: e.whom ? { ...e.whom } : undefined,
     });

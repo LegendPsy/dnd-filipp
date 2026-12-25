@@ -47,7 +47,7 @@ export const CATALOG = [
   { code: 'ПЛ-16', n: 'Плашка с полоской', parts: { 'bar-p': 'nums.js', 'purse': 'kit.js' } }, // груз, хиты; кошелёк — та же плашка с монетами
   { code: 'ПЛ-18', n: 'Плитка «Держу»', parts: { 'ft-now': 'tabs/fight.js' } },
   { code: 'ПЛ-22', n: 'Карточка соратника', parts: { 'party-m': 'party.js' } },
-  { code: 'ПЛ-23', n: 'Плитка ячейки в вопросе', parts: { 'slot-tile': 'tabs/fight.js' } },
+  { code: 'ПЛ-23', n: 'Плитка круга ячейки', parts: { 'slot-tile': 'tabs/fight.js' } }, // на карточке заклинания с броском и в вопросе «Чем наложить»
   { code: 'ПЛ-24', n: 'Полоса «0 хитов»', parts: { 'ft-down': 'tabs/fight.js' } },
   { code: 'ПЛ-27', n: 'Сосуд гения в карточке', parts: { 'vessel-b': 'tabs/vessel.js' } },
   { code: 'ПЛ-28', n: 'Вид сосуда в выборе', parts: { 'vessel-look': 'tabs/vessel.js' } },

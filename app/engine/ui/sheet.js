@@ -25,7 +25,8 @@ import { mountCharacter2 } from './tabs/character2.js';
 import { mountTalk2 } from './tabs/talk2.js';
 import { mountBag2 } from './tabs/bag2.js';
 import { mountGear2 } from './tabs/gear2.js';
-import { mountFight, toggleFight, fightTop } from './tabs/fight.js';
+import { mountFight, toggleFight, fightTop, surgeOpen } from './tabs/fight.js';
+import { surgeWay } from './surge-way.js';
 import { heroTop, settingsSheet } from './tabs/top.js';
 import { helpTop } from './tabs/help.js';
 import { mountSummon2, summonHead } from './tabs/summon2.js';
@@ -49,6 +50,9 @@ import { EFFECTS } from './live/index.js';
  * @property {(adv: number) => void} setAdv
  * @property {(cmd: any, onRedo?: (r: any) => void) => {events: any[], out: any, no?: any}} play   шаг игры через ядро;
  *   onRedo — к броску в лотке применили умение до броска, бросок прошёл заново: показать новый итог
+ * @property {(cmds: any[], on?: any[]) => {no?: any, events?: any[], spec?: any}} peek  что полетит, если нажать: лист не меняется (throw-card.js)
+ * @property {(from: HTMLElement, on: any[], k: number, fire: () => void) => void} throwFrom  бросок с карточки: применить выбранное и бросить
+ * @property {() => void} throwAll  оставшиеся лучи одним броском
  * @property {(list: {n: string, main?: boolean, go: () => void}[] | null) => void} trayAsk  что спросить в лотке после броска
  * @property {(flow: HTMLElement, info: {name: string, tile?: () => (HTMLElement|null), steps?: string[], undone?: () => void}) => void} useFlow  узел шагов применения карточки (окно применения)
  * @property {() => (HTMLElement|null)} useDock  место шагов в открытом окне применения
@@ -212,6 +216,8 @@ export function mountSheet(root, opts) {
   // Бросок идёт прямо на лист (roll2.js); окно создаётся при первом своём броске или заранее, строкой ниже.
   /** @type {ReturnType<typeof mountRoll2> | null} */
   let roll2 = null;
+  addEventListener('pointerdown', () => { finger = true; }, true);
+  for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { finger = false; }, true);
   const rollWin = () => (roll2 ||= mountRoll2(app, { ...rollOpts, rules, name: rollTitle, quiet }));
   // Окно бросков и сцена кубиков готовятся заранее, в свободные минуты после показа листа, по шагу
   // за раз. Раньше всё это (программы видеокарты, картинка цифр, память холста во весь экран) делалось в миг первого
@@ -237,8 +243,24 @@ export function mountSheet(root, opts) {
   let useLast = null;
   /** Применение, которое идёт сейчас: узел шагов и лист до его первой команды (для «Отменить всё»). @type {{flow: HTMLElement, base: any, steps: any[], adv0?: number} | null} */
   let useRun = null;
+  // ВОЛНА ПОСЛЕ ЗАКЛИНАНИЯ («Спросить», «Летит сам»): заклинание сначала доигрывают до конца, со всеми его бросками и
+  // вопросами. Окон на экране не осталось — тогда вопрос или к20. Заклинание отменили — и волны нет.
+  /** @type {{k: string, n: number} | null} */
+  let surgeOf = null;
+  const castKey = (/** @type {any} */ c) => `${c.t}:${c.spell || c.id || ''}`;
+  let finger = false;
+  const surgeWatch = () => {
+    if (!surgeOf) return;
+    const w = surgeOf;
+    if (steps.filter((c) => castKey(c) === w.k).length < w.n) { surgeOf = null; return; }
+    if (finger || roll2?.isOpen || drawer.open || app.querySelector('.app-notice:not(.is-off), .drawer-layer .drawer.is-in')) { setTimeout(surgeWatch, 160); return; }
+    surgeOf = null;
+    // прошлая волна не доиграна: новая не бросается поверх, карточка напоминает про неё
+    if (surgeWay() === 'ask' || j.hero.state?.surge) { surgeOpen(ctx, true); return; }
+    rollWin().alone(() => ctx.play({ t: 'surge', how: 'd20', step: true }), () => { draw(); if (j.hero.state?.surge?.due) surgeOpen(ctx, false); });
+  };
   /** Команды, с которых начинается применение. */
-  const USE_CMDS = new Set(['cast', 'use', 'attack', 'summon.attack', 'summon.use']);
+  const USE_CMDS = new Set(['cast', 'use', 'attack', 'summon.attack', 'summon.use', 'surge', 'surge.pick']);
   // ПРИМЕНИЛИ — КАРТОЧКА ЗАКРЫЛАСЬ (Алексей 2026-12-23: «какие-то закрываются сразу после использования, какие-то ещё
   // остаются… я хочу, чтобы все после использования закрывались»). Правило одно на все окна и живёт здесь, а не в
   // каждом окне: из открытой карточки применили что угодно (USE_CMDS) и сделать в ней больше нечего — она уходит.
@@ -406,6 +428,29 @@ export function mountSheet(root, opts) {
     modeRefresh(document);
   };
 
+  /** Команды до броска на копии героя: что полетит. @param {any} from журнал, от которого считать @param {any[]} cmds @param {any[]} on */
+  function peekFrom(from, cmds, on) {
+    let jj = from;
+    const now = Date.now();
+    for (const c of cmds.slice(0, -1)) {
+      const r = play(jj, c, rules, { now });
+      if (r.no) return { no: r.no };
+      jj = r.journal;
+    }
+    const base = jj;
+    for (const p of on.flatMap((x) => x.pre || [])) {
+      const r = play(jj, p, rules, { now });
+      if (r.no) return { no: r.no };
+      jj = r.journal;
+    }
+    const last = cmds[cmds.length - 1];
+    const r = play(jj, withOn(last, on), rules, { now });
+    if (r.no) return { no: r.no };
+    const kinds = (r.events || []).filter((/** @type {any} */ e) => e.t === 'roll').map((/** @type {any} */ e) => e.kind);
+    const spec = rollQuery(last, derive(r.journal.hero, rules), kinds, rules) ? { cmd: last, base, on, rolled: kinds } : null;
+    return { events: r.events || [], spec };
+  }
+
   /** @type {SheetCtx} */
   const ctx = {
     get sheet() { return sheet; },
@@ -440,6 +485,7 @@ export function mountSheet(root, opts) {
         else steps = [...steps, cmd].slice(-j.past.length);
         sheet = derive(j.hero, rules);
         live.did(cmd);
+        if (r.out?.cast?.surgeAsk && surgeWay() !== 'self') { const k = castKey(cmd); surgeOf = { k, n: steps.filter((c) => castKey(c) === k).length }; setTimeout(surgeWatch, 420); }
         opts.onStep?.(j);
         party?.touch();
         magic?.refresh();
@@ -460,7 +506,7 @@ export function mountSheet(root, opts) {
           // обычную не возвращается после броска, так плохо»): к20 брошен с этим режимом — режим вернулся на «Обычный».
           // Режим от состояния или включённого умения считает ядро, его это не касается. Бросок отменили или вернули
           // «Назад» — режим тот же, что был до него (cancelRoll, backRoll, useUndo).
-          if (adv && cmd.adv !== undefined && (r.events || []).some((/** @type {any} */ e) => e.t === 'roll' && !e.re && e.dice?.some((/** @type {any} */ d) => d.d === 20))) advAuto(0);
+          if (adv && (cmd.adv !== undefined || cmd.near) && (r.events || []).some((/** @type {any} */ e) => e.t === 'roll' && !e.re && e.dice?.some((/** @type {any} */ d) => d.d === 20))) advAuto(0);
           if (hasDice(r.events) && sess) {
             const put = factsPut(sess, r.events, ord0, true);
             sess.ord = put.ord;
@@ -476,6 +522,30 @@ export function mountSheet(root, opts) {
       }
       return r;
     },
+    /**
+     * Что полетит, если нажать: команды проигрываются на копии героя, лист не меняется (низ карточки, throw-card.js).
+     * Числа отсюда не показываются никому, нужны только кости и прибавки. @param {any[]} cmds @param {any[]} on выбранные усиления
+     */
+    peek(cmds, on = []) {
+      const r = peekFrom(j, cmds, on);
+      if (!r.no) return r;
+      // действие этого хода уже потрачено: что полетит, карточка говорит всё равно, а что сделать, скажет нажатие
+      const st = j.hero.state;
+      if (!st?.turn && !st?.sum?.length) return r;
+      const calm = { ...j, hero: { ...j.hero, state: { ...st, turn: undefined, ...(st.sum ? { sum: st.sum.map((/** @type {any} */ x) => ({ ...x, used: undefined })) } : {}) } } };
+      const free = peekFrom(calm, cmds, on);
+      return free.no ? r : free;
+    },
+    /** Бросок прямо с карточки: она остаётся в руке, рука её опускает. @param {HTMLElement} from @param {any[]} on @param {number} k @param {() => void} fire */
+    throwFrom(from, on, k, fire) {
+      const w = rollWin();
+      const sec = from.closest('.drawer, .r3-card');
+      w.arm(sec ? { node: /** @type {HTMLElement} */ (sec.cloneNode(true)), rect: sec.getBoundingClientRect() } : null);
+      fire();
+      w.fire(on, k);
+    },
+    /** Оставшиеся лучи одним броском. */
+    throwAll: () => rollWin().together(),
     // карточка с шагами применения называет свой узел шагов: бросок из неё откроет окно применения
     useFlow(flow, info) { useInfo.set(flow, info); flow.dataset.useFlow = '1'; useLast = flow; },
     // место шагов в окне применения, если оно сейчас открыто (умение дорисовывает свой итог туда)

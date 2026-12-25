@@ -174,9 +174,15 @@ test('к20 на волну в этот ход уже бросали — втор
   assert.equal(run(h, [{ t: 'cast', spell: 'magic-missile', slot: 1 }], [1, 1, 1]).out.cast.surgeAsk, undefined);
 });
 
-test('сразу по таблице — только пока «Поток хаоса» потрачен', () => {
+// Алексей 2026-12-25: «иногда мастер сразу говорит: кидай К100. А там кнопки такой нету»
+test('сразу по таблице — по слову мастера в любой миг; «Поток хаоса» возвращается, если был потрачен', () => {
   const h = run(testSorcerer(), [{ t: 'fight.start' }, { t: 'turn.start' }]).hero;
-  assert.equal(refused(h, { t: 'surge', how: 'table' }).code, 'tides');
+  const r = run(h, [{ t: 'surge', how: 'table' }], [52]);
+  assert.equal(r.out.surge.row, 'surge-51');
+  assert.equal(r.sheet.res['tides-of-chaos'].left, 1);
+  const spent = structuredClone(h);
+  spent.state.res = { ...(spent.state.res || {}), 'tides-of-chaos': 1 };
+  assert.equal(run(spent, [{ t: 'surge', how: 'table' }], [52]).sheet.res['tides-of-chaos'].left, 1);
   const noWild = run(testSorcerer(), []).hero;
   noWild.build.lv[0].sub = 'draconic-bloodline';
   noWild.build.lv[0].picks['draconic-ancestor'] = 'red';

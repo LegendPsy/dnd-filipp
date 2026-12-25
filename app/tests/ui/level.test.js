@@ -419,7 +419,7 @@ test('волшебник сам переписал заклинание в кн�
   await ctx.close();
 });
 
-test('кость хитов летит в окне бросков; «Назад» там отменяет бросок; среднее после броска — только вторым нажатием', { timeout: 90000 }, async () => {
+test('кость хитов летит в окне бросков; «Отменить» там возвращает как было; среднее после броска — только вторым нажатием', { timeout: 90000 }, async () => {
   const b = await launch({ tray: true });
   try {
     const { ctx, page, errors } = await stand(null, { b, calm: false });
@@ -431,7 +431,7 @@ test('кость хитов летит в окне бросков; «Назад�
     const rollBtn = (/** @type {string} */ t) => page.locator('.r2-layer .go, .r2-layer button').filter({ hasText: t }).and(page.locator(':not([disabled])'));
     // отменил бросок: хиты снова не выбраны, кость ждёт
     await rollBtn('Готово').waitFor({ timeout: 25000 });
-    await rollBtn('Назад').click();
+    await rollBtn('Отменить').click();
     await rollGone(page);
     assert.match(await page.locator('.lv-two .ft-card').nth(1).innerText(), /Бросить к6/);
     assert.match(await page.locator('.lv-hp').innerText(), /\?/);

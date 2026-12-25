@@ -23,14 +23,13 @@ import { CONDITIONS } from '../../format/dict.js';
 import { signed, ABILITY_OF } from '../words.js';
 import { heroRow } from '../foot.js';
 import { foeStock } from './foes.js';
-import { ownStocks, stockOpen } from './own.js';
+import { ownStocks, surgeStock, stockOpen } from './own.js';
 import { el, btn, say } from './parts.js';
 import { shortStock } from '../../../texts/ru/short-names.js';
 import { resPipsEl, leftOf } from '../res.js';
 import { nameNode, fromLine } from '../desc.js';
 import { formNow } from '../form.js';
 import { stockWindow, resFixes } from '../fix.js';
-import { surgeSheet, hasSurge } from '../surge.js';
 import { derive, PACT_RES } from '../../core/derive.js';
 import { actName, backWords } from './fight.js';
 import {
@@ -319,7 +318,7 @@ export function stockList(ctx) {
     const known = base.some((x) => x.id === id);
     out.push({ id, n: r.n || r.src?.n || 'Запас', left: r.left, max: r.max, src: r.src,
       // запас, который тратят в своём окне (own.js), открывает его
-      open: (c = ctx) => { const own = stockOpen(id); if (own) own(c); else if (id === 'tides-of-chaos' && hasSurge(c)) surgeSheet(c); else if (known) resSheet(c, id); else stockSheet(c, id); } });
+      open: (c = ctx) => { const own = stockOpen(id); if (own) own(c); else if (known) resSheet(c, id); else stockSheet(c, id); } });
   }
   return out;
 }
@@ -413,7 +412,7 @@ function fitStockNames(box) {
 }
 
 /**
- * Окно за кнопкой «Запасы»: сначала то, что читают вне боя (книга, воззвания: own.js), потом запасы героя и «Враги и земли».
+ * Окно за кнопкой «Запасы»: сначала то, что читают вне боя (книга, воззвания: own.js), потом запасы героя (кости хитов первыми) и «Враги и земли».
  * Запас открывается следующей страницей, шаг назад возвращает к списку.
  * @param {any} ctx
  */
@@ -423,9 +422,9 @@ export function stocksSheet(ctx) {
     title: 'Запасы', sub: 'кости хитов и умения героя',
     body: (box) => {
       const grid = el('div', 'p2-grid p2-stocks');
-      // кости хитов есть у каждого и стоят первыми всегда, за ними то, что читают и раскладывают вне боя
+      // кости хитов есть у каждого и стоят первыми всегда, за ними волна и то, что читают и раскладывают вне боя
       const list = stockList(ctx), hd = list.filter((r) => /^hd/.test(r.id));
-      for (const r of [...hd, ...ownStocks(ctx), ...list.filter((r) => !hd.includes(r)), ...(foes ? [foes] : [])]) grid.append(stockCell(r, () => r.open(deep)));
+      for (const r of [...hd, ...surgeStock(ctx), ...ownStocks(ctx), ...list.filter((r) => !hd.includes(r)), ...(foes ? [foes] : [])]) grid.append(stockCell(r, () => r.open(deep)));
       box.append(grid);
       fitStockNames(grid);
     },
