@@ -274,6 +274,8 @@ export class Ctx {
       if (why) e.why = why;
       if (fate !== undefined) e.fate = own ? true : 'set';
       if (plus.length) e.plus = plus;
+      // преимущество могут назвать и после броска (roll.adv): тогда «Эльфийская точность» добавит свой третий к20
+      if (info.third && fate === undefined) e.third = true;
       // Везунчик, включённый до броска: ещё один к20, из всех берётся наибольший (и при помехе — правило Везунчика)
       if (info.luck && fate === undefined) {
         e.dice.push({ d: 20, v: rollDie(20, this.src) });

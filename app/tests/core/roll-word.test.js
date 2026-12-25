@@ -6,7 +6,8 @@ import assert from 'node:assert/strict';
 import { makeRules } from '../../engine/format/check.js';
 import { checkHero } from '../../engine/format/hero.js';
 import { apply } from '../../engine/core/apply.js';
-import { standInBundle } from '../rules/helpers.js';
+import { rules2014 } from '../../rules/2014/index.js';
+import { standInBundle, blankSorcerer } from '../rules/helpers.js';
 import { FIXTURE } from '../../stand/sheet/fixture.js';
 
 const rules = makeRules(standInBundle());
@@ -49,4 +50,23 @@ test('слово мастера не меняет числа, заданные �
   assert.equal(apply(luck, { t: 'roll.adv', roll: last(luck).id, adv: 1 }, rules, { src: () => 0 }).no?.code, 'not-this');
   const fate = structuredClone(a); last(fate).fate = true;
   assert.equal(apply(fate, { t: 'roll.adv', roll: last(fate).id, adv: 1 }, rules, { src: () => 0 }).no?.code, 'not-this');
+});
+
+// XGE 74: атака с преимуществом с Ловкостью, Интеллектом, Мудростью или Харизмой — одну из костей можно перебросить
+test('«Эльфийская точность»: преимущество назвали после броска — третий к20 тоже есть, и он помнит своё число', () => {
+  const all = makeRules(rules2014());
+  /** @type {any} */ const h = blankSorcerer('wild-magic');
+  h.build.race = 'elf'; h.build.sub = 'high'; h.build.picks = {};
+  h.build.lv = Array.from({ length: 5 }, (_, i) => ({ cls: 'fighter', hp: i ? 'avg' : 'max', picks: {} }));
+  h.build.gain = [{ kind: 'feat', id: 'elven-accuracy', ab: { dex: 1 }, picks: {} }];
+  h.bag.items = [{ uid: 'w0', id: 'longbow', eq: 'both' }];
+  /** @param {any} x @param {any} cmd @param {number[]} dice */
+  const go = (x, cmd, dice) => { const q = [...dice]; const r = apply(x, cmd, all, { src: () => { if (!q.length) throw new Error('брошен лишний кубик'); return /** @type {number} */ (q.shift()) - 1; } }); assert.equal(r.no ?? null, null, r.no?.n); return r.hero; };
+  const a = go(h, { t: 'attack', with: 'longbow', mode: 'hit' }, [7]);
+  const id = last(a).id;
+  const up = go(a, { t: 'roll.adv', roll: id, adv: 1 }, [9, 12]);
+  assert.deepEqual([last(up).dice.map((/** @type {any} */ d) => d.v), last(up).nat], [[7, 9, 12], 12]);
+  const down = go(up, { t: 'roll.adv', roll: id, adv: -1 }, []);
+  assert.deepEqual([last(down).dice.map((/** @type {any} */ d) => d.v), last(down).nat], [[7, 9], 7], 'у помехи кубиков два');
+  assert.deepEqual(last(go(go(down, { t: 'roll.adv', roll: id, adv: 0 }, []), { t: 'roll.adv', roll: id, adv: 1 }, [])).dice.map((/** @type {any} */ d) => d.v), [7, 9, 12]);
 });
