@@ -19,6 +19,7 @@ import { astralBars, astralOpen } from './astral.js';
 import { atkName } from '../astral.js';
 import { raysNew } from './rays.js';
 import { rollMeaning } from '../roll-meaning.js';
+import { skill } from '../skill-mode.js';
 import { helpWindow, BAR } from './help.js';
 import { explainTap } from '../roll-explain.js';
 import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES, GIFTS, ABILITIES, TRIGGERS } from '../../format/dict.js';
@@ -250,6 +251,17 @@ function fieldCoin(ctx, k, back, prev) {
   return g;
 }
 
+/** Слова у монеты в режиме «Новичок». @type {Record<string, [string, string]>} */
+const COIN_SAY = { action: ['Действие', 'одно за ваш ход'], bonus: ['Бонусное', 'одно за ход'], reaction: ['Реакция', 'в чужой ход'] };
+
+/** @param {string} k @param {boolean} back потрачено */
+function fieldSay(k, back) {
+  const [n, t] = COIN_SAY[k];
+  const s = el('span', 'ft-fsay');
+  s.append(el('b', '', n), ` ${back ? 'потрачено' : t}`);
+  return s;
+}
+
 /**
  * Поле одной цены хода: тонкая рамка и лёгкая заливка своего цвета, монета в левом верхнем углу, плитки в сетке.
  * Пустое поле остаётся маленьким — монета видна всегда: по ней видно, потрачено ли.
@@ -261,6 +273,8 @@ function costField(ctx, k, l, ts, prev) {
   const back = !!ts && !ts[k];
   const grid = el('div', 'ft-grid');
   field.append(fieldCoin(ctx, k, back, prev), grid);
+  // «Новичок»: у монеты словами, что это и сколько раз за ход (на рамке поля, места у плиток не берёт)
+  if (skill() === 'novice') field.append(fieldSay(k, back));
   field.dataset.place = l.id;
   if (!l.items.length) field.classList.add('is-empty');
   return { id: l.id, field, grid, cols: 2, kind: k, items: l.items, all: l.all, picked: l.picked, mine: l.mine, empty: k === 'action' ? 'Атак нет: возьмите оружие на «Экипировке».' : 'нет' };
@@ -916,7 +930,7 @@ function gemsText(ts) {
 }
 
 /** Справка: как читать экран. */
-function helpSheet(ctx) {
+export function helpSheet(ctx) {
   helpWindow((spec) => ctx.drawer.show(spec), {
     title: 'Как устроен бой',
     parts: /** @type {import('./help.js').HelpPart[]} */ ([

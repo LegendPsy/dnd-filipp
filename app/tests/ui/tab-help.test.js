@@ -1,5 +1,5 @@
-// «?» на портрете объясняет открытый раздел (Алексей 2026-12-14), а не шапку:
-//  — на каждой видимой вкладке «?» открывает справку с названием этой вкладки;
+// «Обучение» в «Настройках» (Алексей 2026-12-25: прежний «?» с портрета) объясняет открытый раздел, а не шапку:
+//  — на каждой видимой вкладке первой строкой стоит справка этой вкладки, ниже все остальные;
 //  — у «Боя» своя справка «Как устроен бой»;
 //  — текст справки не вылезает по ширине на маленьком телефоне, ошибок страницы нет.
 import { test, before, after } from 'node:test';
@@ -21,7 +21,7 @@ after(async () => {
   await server?.close();
 });
 
-test('справка «?» по открытой вкладке', async () => {
+test('«Обучение» начинается с открытой вкладки', async () => {
   for (const vp of [{ width: 390, height: 844 }, { width: 375, height: 667 }]) {
     const page = await (await browser.newContext({ viewport: vp, hasTouch: true })).newPage();
     const errors = watchErrors(page);
@@ -33,7 +33,12 @@ test('справка «?» по открытой вкладке', async () => {
     for (const id of ids) {
       await openTab(page, String(id));
       await page.waitForTimeout(150);
-      await page.click('.hero-top .ft-help');
+      await page.click('.hero-top .ft-gear');
+      await page.click('.set-learn');
+      await page.locator('.drawer [data-learn]').first().waitFor();
+      assert.equal(await page.locator('.drawer [data-learn]').first().getAttribute('data-learn'), id, `${id}: свой раздел первой строкой`);
+      assert.equal(await page.locator('.drawer [data-learn]').count(), 7, `${id}: в «Обучении» все разделы`);
+      await page.click(`.drawer [data-learn="${id}"]`);
       const want = id === 'fight' ? 'Как устроен бой' : HELP[/** @type {string} */ (id)]?.title;
       assert.ok(want, `для вкладки ${id} есть справка`);
       await page.locator('.drawer-title', { hasText: want }).waitFor();

@@ -4,7 +4,7 @@
 //  — первое нажатие на монетку открывает ту сторону, которой она лежит, второе переворачивает;
 //  — переворот идёт движением (поворот на ребро и обратно), подпись меняется в миг, когда плитка стоит ребром;
 //  — в бою «Отыгрыш» спрятан: монетка не переворачивается, а отказ виден словами с тем, что сделать;
-//  — справка «?» на обороте объясняет свою сторону.
+//  — справка («Настройки» → «Обучение») на обороте объясняет свою сторону.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
@@ -73,9 +73,11 @@ test('вкладки-монетки: Персонаж ↔ Отыгрыш, Пре
   await settle(page);
   assert.deepEqual(await state(page), { tab: 'char', char: 'char', bag: 'gear', label: 'Персонаж' });
 
-  // справка «?» на обороте — про «Экипировку» и с подсказкой, как вернуться
+  // справка («Настройки» → «Обучение») на обороте — про «Экипировку» и с подсказкой, как вернуться
   await page.tap('.tab[data-tab="bag"]');
-  await page.click('.hero-top .ft-help');
+  await page.click('.hero-top .ft-gear');
+  await page.click('.set-learn');
+  await page.click('.drawer [data-learn="gear"]');
   await page.locator('.drawer-title', { hasText: 'Экипировка' }).waitFor();
   assert.match(String(await page.textContent('.drawer')), /лежит в сумке: нажмите вкладку внизу ещё раз/);
   await page.click('.drawer-close');

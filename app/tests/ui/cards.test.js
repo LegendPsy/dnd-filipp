@@ -21,7 +21,7 @@ async function openSheet(ph, tab, hero = '') {
   const ctx = await browser.newContext({ ...ph.options, hasTouch: true });
   const page = await ctx.newPage();
   const errors = watchErrors(page);
-  await page.goto(`${server.appUrl}stand/sheet/?tab=${tab}${hero ? '&hero=' + hero : ''}`);
+  await page.goto(`${server.appUrl}stand/sheet/?skill=pro&tab=${tab}${hero ? '&hero=' + hero : ''}`);
   assert.equal(await waitReady(page), '1');
   return { ctx, page, errors };
 }
@@ -102,11 +102,12 @@ test('короткое объяснение занимает столько ме
   await ctx.close();
 });
 
-test('длинный текст у плитки показан не весь; «Читать целиком» раскрывает карточку', async () => {
+test('«Про»: текст у плитки ждёт за «Читать целиком»; нажатие раскрывает карточку', async () => {
   const { ctx, page, errors } = await openSheet(IPHONE, 'fight');
   await tapTile(page, 'Огненный снаряд');
   const a = await cardInfo(page);
-  assert.ok(a.clip && a.more, 'текст тает к низу, под ним «Читать целиком»');
+  assert.ok(a.more, 'под числами «Читать целиком»');
+  assert.ok(await page.locator('.drawer p.drawer-text').first().isHidden(), 'текст свёрнут (режимы: skill-mode.test.js)');
   const m = /** @type {{x: number, y: number, width: number, height: number}} */ (await page.locator('.drawer-more').boundingBox());
   assert.ok(m.height >= SCAN.minTap, `«Читать целиком» под палец (${m.height})`);
   await page.locator('.drawer-more').tap();
@@ -239,7 +240,7 @@ test('у кого раньше был включён прежний вид, то
   await ctx.addInitScript(() => localStorage.setItem('app-ui-ver', '1'));
   const page = await ctx.newPage();
   const errors = watchErrors(page);
-  await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
+  await page.goto(server.appUrl + 'stand/sheet/?skill=pro&tab=fight');
   await waitReady(page);
   await page.locator('[aria-label="Настройки"]').first().tap();
   await page.waitForSelector('.drawer.is-in');

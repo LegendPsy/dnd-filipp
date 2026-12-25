@@ -72,7 +72,7 @@ for (const phone of [...PHONES, { name: 'широкий экран', file: 'wide
     assert.equal(new Set(await page.$$eval('.ft-top3 > *', (cs) => cs.map((c) => Math.round(c.getBoundingClientRect().top)))).size, 1, 'верхний ряд — один ряд');
     // вне боя вместо монеты хода — явная кнопка «Начать бой» (шаг 2 доделки, 2026-12-18)
     assert.equal(await page.locator('.ft-turn-coin').count(), 0, 'вне боя монеты хода нет');
-    for (const sel of ['.ft-start', '.ft-help', '.ft-undo', '.vit-hp', '.vit-ac', '.ft-field[data-field="action"] .ft-card', '.ft-field[data-field="bonus"] .ft-card', '.ft-field[data-field="reaction"] .ft-card', '.ft-cls .ft-card', '.ft-basic']) {
+    for (const sel of ['.ft-start', '.ft-skill', '.ft-undo', '.vit-hp', '.vit-ac', '.ft-field[data-field="action"] .ft-card', '.ft-field[data-field="bonus"] .ft-card', '.ft-field[data-field="reaction"] .ft-card', '.ft-cls .ft-card', '.ft-basic']) {
       assert.ok(await page.isVisible(sel), `видно: ${sel}`);
     }
     // новый «Бой» (Алексей 2026-12-14): у каждой цены своё поле, монета в левом верхнем углу своего поля

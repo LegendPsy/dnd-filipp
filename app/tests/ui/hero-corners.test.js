@@ -1,4 +1,4 @@
-// Углы портрета в шапке героя (Алексей 2026-12-14): шестерёнка «Настройки» слева сверху, «?» справа сверху, отмена слева
+// Углы портрета в шапке героя (Алексей 2026-12-14): шестерёнка «Настройки» слева сверху, монетка режима справа сверху, отмена слева
 // снизу, щит класса доспеха справа снизу и на треть меньше прежнего. В облике зверя свой портрет не на углу, а маленьким
 // медальоном у своих хитов. Шестерёнка открывает шторку «Настройки» с кнопкой «Выйти в начальное меню».
 import { test, before, after } from 'node:test';
@@ -26,13 +26,13 @@ const box = async (page, sel) => /** @type {{x:number,y:number,width:number,heig
 async function corners(page, at) {
   const pic = await box(page, '.hero-top .ch-pic');
   const gear = await box(page, '.hero-top .ft-gear');
-  const help = await box(page, '.hero-top .ft-help');
+  const help = await box(page, '.hero-top .ft-skill');
   const undo = await box(page, '.hero-top .ft-undo');
   const ac = await box(page, '.hero-top .vit-ac');
   const mid = (/** @type {any} */ b) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
   const p = mid(pic);
   assert.ok(mid(gear).x < p.x && mid(gear).y < p.y, `${at}: шестерёнка слева сверху`);
-  assert.ok(mid(help).x > p.x && mid(help).y < p.y, `${at}: «?» справа сверху`);
+  assert.ok(mid(help).x > p.x && mid(help).y < p.y, `${at}: монетка режима справа сверху`);
   assert.ok(mid(undo).x < p.x && mid(undo).y > p.y, `${at}: отмена слева снизу`);
   assert.ok(mid(ac).x > p.x && mid(ac).y > p.y, `${at}: щит справа снизу`);
   const all = { gear, help, undo, ac };
@@ -49,7 +49,7 @@ async function corners(page, at) {
   for (const [n, b] of Object.entries(all)) assert.ok(b.x >= 0 && b.y >= 0, `${at}: ${n} за краем экрана`);
 }
 
-test('углы портрета: шестерёнка, «?», отмена, щит; настройки; облик зверя', async () => {
+test('углы портрета: шестерёнка, монетка режима, отмена, щит; настройки; облик зверя', async () => {
   for (const vp of [{ width: 390, height: 844 }, { width: 360, height: 640 }]) {
     const page = await (await browser.newContext({ viewport: vp, hasTouch: true })).newPage();
     const errors = watchErrors(page);
