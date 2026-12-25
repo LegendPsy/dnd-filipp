@@ -90,6 +90,26 @@ export const focusOff = {
 
 const others = (/** @type {any} */ s) => /** @type {any[]} */ (s.hero.state?.act || []).filter((x) => x.src === 'other');
 
+/** Кольцо вокруг портрета, венец или шипы: дальняя половина бледнее. @param {CanvasRenderingContext2D} g @param {boolean} foe @param {number} x @param {number} y @param {number} w @param {number} a @param {number} spin */
+export function ring(g, foe, x, y, w, a, spin) {
+  const N = foe ? 22 : 26, tall = w * .3;
+  for (const near of [false, true]) {
+    g.globalAlpha = a * (near ? 1 : .42);
+    for (const [lw, col] of /** @type {[number, string][]} */ (foe ? [[5, '#120d15'], [2.8, '#a8434a']] : [[5, 'rgba(18, 13, 21, .7)'], [2.6, '#f6dca3']])) { g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); g.ellipse(x, y, w, tall, 0, near ? 0 : Math.PI, near ? Math.PI : Math.PI * 2); g.stroke(); }
+    for (let i = 0; i < N; i++) {
+      const f = i / N * 6.283 + spin, s = Math.sin(f);
+      if (s >= 0 !== near) continue;
+      const X = x + Math.cos(f) * w, Y = y + s * tall, r = (w / 11) * (.75 + .25 * s) + 1.5;
+      g.beginPath();
+      // шип смотрит внутрь, к голове; лучик венца — вверх
+      if (foe) { const ux = -Math.cos(f), uy = -s * .4; g.moveTo(X - uy * r * .55, Y + ux * r * .55); g.lineTo(X + ux * r * 2.2, Y + uy * r * 2.2); g.lineTo(X + uy * r * .55, Y - ux * r * .55); } else { g.moveTo(X - r * .5, Y); g.lineTo(X, Y - r * (i % 2 ? 1.5 : 2.6)); g.lineTo(X + r * .5, Y); }
+      g.closePath();
+      g.strokeStyle = '#120d15'; g.lineWidth = 1.6; g.stroke(); g.fillStyle = foe ? (i % 2 ? '#c25a5a' : '#8b323d') : i % 2 ? '#cf9a48' : '#fff6d8'; g.fill();
+    }
+  }
+  g.globalAlpha = 1;
+}
+
 /** @type {import('./live.js').Effect} */
 export const laid = {
   id: 'ties.laid',
@@ -101,25 +121,6 @@ export const laid = {
       const S = stage(app, { end: h.drop }), g = S.g, pic = seen(app, '.ch-pic'), p = pic ? S.at(pic) : { x: 70, y: 50, w: 100, h: 90, l: 20, t: 5 };
       const HIT = foe ? 400 : 460, GO = HIT + 190, LAND = GO + 230, END = LAND + 320, W = p.w * .56, n0 = seen(app, NOW), to = n0 ? S.at(n0) : { x: p.x, y: p.y + 60 };
       let hit = false, land = false;
-      /** Кольцо вокруг портрета: дальняя половина бледнее. @param {number} x @param {number} y @param {number} w @param {number} a @param {number} spin */
-      const ring = (x, y, w, a, spin) => {
-        const N = foe ? 22 : 26, tall = w * .3;
-        for (const near of [false, true]) {
-          g.globalAlpha = a * (near ? 1 : .42);
-          for (const [lw, col] of /** @type {[number, string][]} */ (foe ? [[5, '#120d15'], [2.8, '#a8434a']] : [[5, 'rgba(18, 13, 21, .7)'], [2.6, '#f6dca3']])) { g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); g.ellipse(x, y, w, tall, 0, near ? 0 : Math.PI, near ? Math.PI : Math.PI * 2); g.stroke(); }
-          for (let i = 0; i < N; i++) {
-            const f = i / N * 6.283 + spin, s = Math.sin(f);
-            if (s >= 0 !== near) continue;
-            const X = x + Math.cos(f) * w, Y = y + s * tall, r = (w / 11) * (.75 + .25 * s) + 1.5;
-            g.beginPath();
-            // шип смотрит внутрь, к голове; лучик венца — вверх
-            if (foe) { const ux = -Math.cos(f), uy = -s * .4; g.moveTo(X - uy * r * .55, Y + ux * r * .55); g.lineTo(X + ux * r * 2.2, Y + uy * r * 2.2); g.lineTo(X + uy * r * .55, Y - ux * r * .55); } else { g.moveTo(X - r * .5, Y); g.lineTo(X, Y - r * (i % 2 ? 1.5 : 2.6)); g.lineTo(X + r * .5, Y); }
-            g.closePath();
-            g.strokeStyle = '#120d15'; g.lineWidth = 1.6; g.stroke(); g.fillStyle = foe ? (i % 2 ? '#c25a5a' : '#8b323d') : i % 2 ? '#cf9a48' : '#fff6d8'; g.fill();
-          }
-        }
-        g.globalAlpha = 1;
-      };
       S.run((t) => {
         if (!hit && t >= HIT) {
           hit = true;
@@ -130,8 +131,8 @@ export const laid = {
         }
         const go = both(part(t, GO, LAND));
         if (t < LAND) {
-          if (foe) { const q = inn(part(t, 0, HIT), 2.2); ring(mix(p.x, to.x, go), mix(p.y + 4, to.y, go), mix(mix(p.w * 1.7, W, q), 16, go), part(t, 0, 120), t / 300 * (1 - q) + go * 3); }
-          else { const q = 1 - (1 - part(t, 0, HIT)) ** 1.6; S.light(p.x, p.y, 100, .5 * part(t, HIT - 120, HIT) * (1 - part(t, HIT, HIT + 300))); ring(mix(p.x, to.x, go), mix(mix(-60, p.y - p.h * .12, q), to.y, go) - Math.sin(go * Math.PI) * 26, mix(W, 14, go), part(t, 0, 120), t / 420); }
+          if (foe) { const q = inn(part(t, 0, HIT), 2.2); ring(g, foe, mix(p.x, to.x, go), mix(p.y + 4, to.y, go), mix(mix(p.w * 1.7, W, q), 16, go), part(t, 0, 120), t / 300 * (1 - q) + go * 3); }
+          else { const q = 1 - (1 - part(t, 0, HIT)) ** 1.6; S.light(p.x, p.y, 100, .5 * part(t, HIT - 120, HIT) * (1 - part(t, HIT, HIT + 300))); ring(g, foe, mix(p.x, to.x, go), mix(mix(-60, p.y - p.h * .12, q), to.y, go) - Math.sin(go * Math.PI) * 26, mix(W, 14, go), part(t, 0, 120), t / 420); }
         }
         if (!land && t >= LAND) { land = true; h.drop(); const n = seen(app, NOW); press(S, n, 1); warm(S, n); shove(S, to, { push: 6, far: 110, skip: (x) => x === n }); }
         return t < END;

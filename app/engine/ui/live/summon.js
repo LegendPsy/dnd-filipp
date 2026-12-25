@@ -13,12 +13,12 @@
 import { stage, clamp, part, mix, inn, out, both, rnd, RAMP, shove, press, seen, tabGap } from './kit.js';
 import { beingGlyph } from '../being-signs.js';
 
-const list = (/** @type {import('./live.js').Shot} */ s) => /** @type {any[]} */ (s.hero.state?.sum || []);
+export const list = (/** @type {import('./live.js').Shot} */ s) => /** @type {any[]} */ (s.hero.state?.sum || []);
 const isEcho = (/** @type {any} */ x) => /echo/.test(x.id || '');
 const tabOf = (/** @type {HTMLElement} */ app) => /** @type {HTMLElement | null} */ (app.querySelector('.tab[data-tab="summon"]'));
 
 /** Знак существа для холста. @param {any} rules @param {any} s */
-function glyph(rules, s) {
+export function glyph(rules, s) {
   const d = [...beingGlyph(s.id || '', rules.creatures?.get?.(s.id)?.type || '').matchAll(/ d="([^"]+)"/g)].map((m) => new Path2D(m[1]));
   /** @param {CanvasRenderingContext2D} g @param {number} x @param {number} y @param {number} w @param {number} [a] @param {number} [sx] @param {number} [sy] */
   return (g, x, y, w, a = 0, sx = 1, sy = 1) => {
