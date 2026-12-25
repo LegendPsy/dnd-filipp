@@ -2,7 +2,7 @@
 // в окне самого свитка. Саму книгу листают и пополняют в своём окне: tabs/spell-book.js.
 // Экран ничего не считает: цена и проверка — ядро (book.copy), список — правила класса и то, что уже в книге.
 
-import { castOf, maxSpellLvl, onClassList } from '../format/hero.js';
+import { castOf, maxSpellLvl, offered, onClassList } from '../format/hero.js';
 import { say } from './tabs/parts.js';
 import { softBtn } from './kit.js';
 import { plural } from './words.js';
@@ -32,7 +32,7 @@ export function copyable(ctx, sc) {
   const have = new Set(ctx.sheet.book[sc.cls]);
   const tce = ctx.hero.house?.opt?.tce === true;
   const books = Array.isArray(ctx.hero.books) ? ctx.hero.books : null;
-  return /** @type {any[]} */ ([...ctx.rules.spells.values()])
+  return /** @type {any[]} */ (offered(ctx.rules.spells))
     .filter((s) => s.lvl >= 1 && s.lvl <= max && !have.has(s.id) && onClassList(s, cast.list, tce, sc.adds) && (!books || !s.book || books.includes(s.book)))
     .sort((a, b) => a.lvl - b.lvl || String(a.n).localeCompare(String(b.n), 'ru'));
 }

@@ -28,6 +28,8 @@ export {};
  * @property {string[]} [tags]   слова из dict.TAGS
  * @property {string} [fx]       id авторского эффекта (этап G); пока нет — общий ответ панели
  * @property {string} [note]     заметка для разработчика
+ * @property {string} [archive]  запись в архиве, здесь причина («черновик Unearthed Arcana»): новым героям и в поиске
+ *   не предлагается, у готового героя работает как прежде; вернуть — убрать поле (Алексей 2026-12-25: «неофициальное в архив»)
  */
 
 /**
@@ -404,7 +406,7 @@ export {};
 /**
  * @typedef {Base & {
  *   size: string, type?: string, speed: Record<string, number>,
- *   asi?: Record<string, number>, langs?: string[], feats?: Feature[], choose?: Choice[],
+ *   asi?: Record<string, number>, langs?: string[], feats?: Feature[], choose?: Choice[], kin?: Id[],
  *   subs?: Array<Base & {asi?:Record<string,number>, speed?:Record<string,number>, langs?:string[], langsNot?:string[], feats?:Feature[], choose?:Choice[]}>
  * }} Race
  */

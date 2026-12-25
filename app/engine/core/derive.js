@@ -326,7 +326,7 @@ export function derive(hero, rulesIn, opt = {}) {
     see,
     own: new Set(owned.map((/** @type {any} */ o) => o.f.id)),
     gear: new Set(items.filter(itemOn).map((/** @type {any} */ x) => x.rec.id)),
-    race: new Set([b.race, b.sub ? `${b.race}-${b.sub}` : ''].filter(Boolean)),
+    race: new Set([b.race, b.sub ? `${b.race}-${b.sub}` : '', ...(race?.kin || [])].filter(Boolean)),
   };
 
   // ——— сбор изменений ———

@@ -8,7 +8,7 @@
 import { compFor } from './comp.js';
 import * as D from '../format/dict.js';
 import { average } from '../format/formula.js';
-import { alwaysPrepared, castOf, maxSpellLvl, onClassList, walkHero } from '../format/hero.js';
+import { alwaysPrepared, castOf, maxSpellLvl, offered, onClassList, walkHero } from '../format/hero.js';
 import { Report } from '../format/check.js';
 import { slotOwn, ritualOf, quickRitual, longCast, QUICK_RITUAL } from './ritual.js';
 import { actRec, condWhy, d20Total, durSecs, durText } from './ctx.js';
@@ -3782,7 +3782,7 @@ function scrollPlan(c, raw, view, opts) {
   const it = view?.item ? (c.h.bag?.items || []).find((/** @type {any} */ x) => x.uid === view.item) : null;
   const id = it?.sp ?? opts.scroll;
   if (id === undefined) {
-    const from = [...rules.spells.values()].filter((/** @type {any} */ s) => s.lvl === raw.scroll).map((/** @type {any} */ s) => s.id);
+    const from = offered(rules.spells).filter((/** @type {any} */ s) => s.lvl === raw.scroll).map((/** @type {any} */ s) => s.id);
     c.no('need', 'Какое заклинание записано на свитке?', { need: { field: 'scroll', n: 'Заклинание на свитке', from } });
   }
   const rec = rules.spells.get(id);
@@ -3839,7 +3839,7 @@ function storePlan(c, raw, view, opts) {
   const hi = s.lvl ?? s.max ?? 9;
   const id = it?.sp ?? opts.scroll;
   if (id === undefined) {
-    const from = [...rules.spells.values()].filter((/** @type {any} */ x) => x.lvl >= lo && x.lvl <= hi).map((/** @type {any} */ x) => x.id);
+    const from = offered(rules.spells).filter((/** @type {any} */ x) => x.lvl >= lo && x.lvl <= hi).map((/** @type {any} */ x) => x.id);
     c.no('need', 'Какое заклинание хранится в вещи?', { need: { field: 'scroll', n: 'Заклинание в вещи', from } });
   }
   const rec = rules.spells.get(id);
@@ -4125,7 +4125,7 @@ function formPick(c, raw, view, id) {
   const ok = (/** @type {any} */ x) => x.type === (raw.form.from?.type ?? x.type) && x.cr !== null && (x.cr ?? 0) <= (f.cr ?? 0) &&
     (f.swim || !x.speed?.swim) && (f.fly || !x.speed?.fly) && (!raw.form.from?.only || raw.form.from.only.includes(x.id));
   if (!id) {
-    const from = [...c.rules.creatures.values()].filter(ok).map((/** @type {any} */ x) => x.id);
+    const from = offered(c.rules.creatures).filter(ok).map((/** @type {any} */ x) => x.id);
     c.no('need', 'В кого превратиться?', { need: { field: 'creature', n: 'Зверь', from } });
   }
   const x = c.rules.creatures.get(id);
@@ -4172,7 +4172,7 @@ export function spellFormPick(c, rec, id, cr, again = false) {
   const fits = (/** @type {any} */ x) => (!f.from?.type || x.type === f.from.type) && !(f.from?.not || []).includes(x.type) && !(f.from?.notSize || []).includes(x.size) && (!f.from?.only || f.from.only.includes(x.id));
   const what = `${f.from?.type ? (D.CREATURE_TYPES[f.from.type] || 'существо').toLowerCase() : 'существо'}${f.from?.notSize ? ' Большого размера или меньше' : ''}`;
   if (!id) {
-    const from = [...c.rules.creatures.values()].filter((x) => fits(x) && x.cr !== null && (x.cr ?? 0) <= max).map((x) => x.id);
+    const from = offered(c.rules.creatures).filter((x) => fits(x) && x.cr !== null && (x.cr ?? 0) <= max).map((x) => x.id);
     c.no('need', 'В кого превратиться?', { need: { field: 'creature', n: `${what[0].toUpperCase()}${what.slice(1)} с показателем опасности до ${max}`, from } });
   }
   const x = c.rules.creatures.get(id);

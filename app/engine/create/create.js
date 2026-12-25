@@ -12,7 +12,7 @@
 
 import * as D from '../format/dict.js';
 import { makeRules, eachFeature } from '../format/check.js';
-import { walkHero, heroPlan, checkHero, castOf, maxSpellLvl, raceLangs, grpFits } from '../format/hero.js';
+import { walkHero, heroPlan, checkHero, castOf, maxSpellLvl, raceLangs, grpFits, offered } from '../format/hero.js';
 import { derive } from '../core/derive.js';
 import { cryptoSource } from '../core/dice.js';
 import { STEPS } from './steps.js';
@@ -92,7 +92,7 @@ export function creator(bundle, opt = {}) {
   };
 
   /** Мир героя прячет запись (её нет в выборах вовсе). @param {Draft} dr @param {any} rec @param {string} [inherit] @param {string} [race] */
-  const inCamp = (dr, rec, inherit, race) => campAllows(campaignOf(rules, dr.camp), rec, { inherit, race });
+  const inCamp = (dr, rec, inherit, race) => campAllows(campaignOf(rules, dr.camp), rec, { inherit, race, kin: race ? rules.races.get(race)?.kin : undefined });
   const hasCamps = (rules.campaigns?.size || 0) > 1;
 
   /** Запись включена: книга, необязательное правило, мир героя. @param {Draft} dr @param {any} rec @param {string} [inherit] */
@@ -210,7 +210,7 @@ export function creator(bundle, opt = {}) {
     if (f.skills) return (f.skills === 'any' ? Object.keys(D.SKILLS) : f.skills).map((/** @type {string} */ s) => ({ id: s, n: D.SKILLS[s]?.n || s }));
     if (f.langs) return (f.langs === 'any' ? Object.keys(D.LANGS) : f.langs).map((/** @type {string} */ s) => ({ id: s, n: D.LANGS[s] || s }));
     if (f.tools) {
-      return [...rules.items.values()]
+      return offered(rules.items)
         .filter((it) => it.cat === 'tool' && (Array.isArray(f.tools) ? f.tools.includes(it.id) : f.tools === 'any' || it.kind === f.tools))
         .map((it) => ({ id: it.id, n: it.n }));
     }
@@ -220,7 +220,7 @@ export function creator(bundle, opt = {}) {
         .filter((x) => (f.feats === 'any' || f.feats.includes(x.id)) && allowed(dr, x))
         .map((x) => ({ id: x.id, n: x.n }));
     }
-    if (f.creatures) return [...rules.creatures.values()].filter((c) => c.type === f.creatures.type).map((c) => ({ id: c.id, n: c.n }));
+    if (f.creatures) return offered(rules.creatures).filter((c) => c.type === f.creatures.type).map((c) => ({ id: c.id, n: c.n }));
     if (f.spells) {
       let lvls = Array.isArray(f.spells.lvl) ? f.spells.lvl : [];
       if (f.spells.lvl === 'slot' || f.spells.lvl === 'slot+0') {

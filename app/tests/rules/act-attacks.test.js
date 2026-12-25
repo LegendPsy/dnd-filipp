@@ -51,6 +51,9 @@ const BOOK = {
   // Бронник (TCE): громовые перчатки и метатель молний — оружие, можно как атаки действия Атака
   'thunder-gauntlets': { row: 'melee-weapon', cost: 'action' }, 'lightning-launcher': { row: 'ranged-weapon', cost: 'action' },
   // Ящеролюд (VGM): особая атака укусом бонусным действием; Кентавр (GGR): копыта бонусным действием после разбега
+  // издания 2022 года: те же удары, другое число применений; Мстительный выпад равенита — любым оружием в руках, реакцией
+  'hungry-jaws-2022': { row: 'melee-weapon', cost: 'bonus' }, 'charge-2022': { row: 'melee-weapon', cost: 'bonus' }, 'longtooth-fangs-2022': { row: 'melee-weapon', cost: 'bonus' },
+  'vengeful-assault': { grant: 'weapon', n: 1 },
   'hungry-jaws': { row: 'melee-weapon', cost: 'bonus' }, charge: { row: 'melee-weapon', cost: 'bonus' },
   // Минотавр (GGR): рога бонусным действием после Рывка; Длиннозуб (ERLW): клыки бонусным действием, пока форма изменена
   'goring-rush': { row: 'melee-weapon', cost: 'bonus' }, 'longtooth-fangs': { row: 'melee-weapon', cost: 'bonus' },

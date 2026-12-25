@@ -31,7 +31,7 @@ test('дунамантия: обе традиции получают все пя
 
 test('Дар проворства: 1к8 к инициативе само', () => {
   const r = run(mage('gift-of-alacrity'), [cast('gift-of-alacrity', { self: true }), { t: 'roll.init' }], [10, 7]);
-  assert.equal(last(r).total - D(r).init.total, 17);
+  assert.equal(last(r).total - D(r).init, 17);
 });
 
 test('Неподвижный предмет: ячейка 4 круга держит сутки, 6 — пока не рассеют', () => {

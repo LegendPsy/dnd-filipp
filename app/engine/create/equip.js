@@ -5,6 +5,7 @@
 import { evaluate } from '../format/formula.js';
 import { rollDice, cryptoSource } from '../core/dice.js';
 import { isUse } from '../core/ready.js';
+import { offered } from '../format/hero.js';
 
 /** Инструменты шарлатана («Книга игрока»): вещи без записи в правилах, своими словами. */
 export const CON_TOOLS = [
@@ -35,7 +36,7 @@ export function anyOptions(any, rules) {
   if (any === 'con-tool') return CON_TOOLS.map((n) => ({ id: `name:${n}`, n }));
   /** @type {Array<{id:string, n:string}>} */
   const out = [];
-  for (const it of rules.items.values()) if (!it.magic && fitsAny(any, it)) out.push({ id: it.id, n: it.n });
+  for (const it of offered(rules.items)) if (!it.magic && fitsAny(any, it)) out.push({ id: it.id, n: it.n });
   return out;
 }
 

@@ -103,6 +103,13 @@ export function onClassList(s, list, tce, adds) {
 }
 
 /**
+ * Что предлагать на выбор: все записи раздела, кроме архивных (Base.archive — неофициальное, убранное из выбора).
+ * Списки «выберите из всех» брать только так; уже выбранное ищут по id прямо в разделе, архив оно не теряет.
+ * @template {{archive?: string}} T @param {Map<string, T>} map @returns {T[]}
+ */
+export const offered = (map) => [...map.values()].filter((x) => !x.archive);
+
+/**
  * Языки расы и разновидности; langsNot — язык, которого разновидность не знает (гругач не говорит на Общем).
  * @param {any} race @param {any} sub @returns {string[]}
  */
@@ -400,7 +407,7 @@ function walkRaw(hero, rules, r) {
     if (!p) return true;
     if (p.score && !Object.entries(p.score).every(([a, v]) => scores[a] >= /** @type {number} */ (v))) return false;
     if (p.any && !p.any.some((/** @type {any} */ s) => Object.entries(s).every(([a, v]) => scores[a] >= /** @type {number} */ (v)))) return false;
-    if (p.race && !p.race.includes(b.race)) return false;
+    if (p.race && ![b.race, ...(rules.races.get(b.race)?.kin || [])].some((r) => p.race.includes(r))) return false;
     if (p.sub && !p.sub.includes(b.sub)) return false;
     if (p.size && !p.size.includes(rules.races.get(b.race)?.size)) return false;
     if (p.bg && !p.bg.includes(b.bg)) return false;
@@ -823,6 +830,11 @@ function walkRaw(hero, rules, r) {
         if (n > 0) q.push({ id: c.id, n, from: c.from, cls: e.cls, k });
       }
     }
+    // выбор расы, который открывается с уровнем персонажа (Животное усиление гибрида Симик на 5, Небесное откровение аасимара на 3)
+    if (i > 0) for (const c of [...(race?.choose || []), ...(sub?.choose || []), ...raceOwned.flatMap((o) => o.f.choose || [])]) {
+      const n = isObj(c.count) ? c.count[charLvl] ?? 0 : 0;
+      if (n > 0) q.push({ id: c.id, n, from: c.from, cls: e.cls, k, ...(c.late ? { late: true } : {}) });
+    }
     const picks = isObj(e.picks) ? e.picks : {};
     const used = resolve(path + '.picks', q, picks, { cls: e.cls, k, kind: 'level' });
     plan.push(q);
@@ -1107,7 +1119,7 @@ const effActs = new WeakMap();
 function effActSpells(rules) {
   let list = effActs.get(rules);
   if (!list) {
-    list = [...rules.spells.values()].filter((sp) => sp.eff?.acts?.some((/** @type {any} */ x) => x.eff || x.use));
+    list = offered(rules.spells).filter((sp) => sp.eff?.acts?.some((/** @type {any} */ x) => x.eff || x.use));
     effActs.set(rules, list);
   }
   return list;

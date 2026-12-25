@@ -131,13 +131,15 @@ export const forms = {
     ],
     // свободная рука
     hands: [
-      'wristpocket-*', 'use-object', 'stabilize', 'grapple', 'magic-stone-throw', 'flame-blade-hit', 'shadow-blade-hit', 'produce-flame-throw', 'holy-weapon-burst',
+      'wristpocket-*', 'healing-hands-2022', 'use-object', 'stabilize', 'grapple', 'magic-stone-throw', 'flame-blade-hit', 'shadow-blade-hit', 'produce-flame-throw', 'holy-weapon-burst',
       'deflect-missiles*', 'weapon-bond-*', 'psychic-blade*', 'man-disarming-attack', 'man-quick-toss', 'man-brace',
       'tavern-brawler-grab', 'stone-throw', 'mage-hand-legerdemain', 'spell-thief', 'minor-alchemy',
     ],
     // своё тело: рога, пасть, панцирь, хвост, железы своей расы
     body: [
-      'breath-weapon', 'shell-defense', 'goring-rush', 'hammering-horns', 'hungry-jaws', 'hungry-jaws-thp', 'vampiric-bite', 'vampiric-bite-drain',
+      'breath-weapon*', 'metallic-breath-weapon', 'repulsion-breath', 'chameleon-carapace', 'shape-self*', 'dexterous-feet', 'glide',
+      'charge-2022', 'hungry-jaws-2022*', 'beasthide-shifting-2022', 'longtooth-shifting-2022', 'longtooth-fangs-2022', 'swiftstride-shifting-2022', 'swiftstride-step-2022', 'wildhunt-shifting-2022', 'shapechanger-2022', 'draconic-cry',
+      'shell-defense', 'goring-rush', 'hammering-horns', 'hungry-jaws', 'hungry-jaws-thp', 'vampiric-bite', 'vampiric-bite-drain',
       'acid-spit', 'charge', 'daunting-roar', 'dragon-wings', 'dragon-fear-roar', 'protective-wings', 'rabbit-hop',
       'beasthide-shifting', 'longtooth-shifting', 'swiftstride-shifting', 'wildhunt-shifting',
       'beast-bite', 'beast-claws', 'beast-tail', 'bite', 'bite-heal', 'claws', 'tail', 'tail-swipe', 'shapechanger', 'grovel-cower-and-beg',

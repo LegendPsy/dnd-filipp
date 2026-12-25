@@ -7,7 +7,7 @@ import { resPipsEl, leftOf } from '../res.js';
 import { scrollToBook } from '../book.js';
 import { bookOnItem } from './spell-book.js';
 import { DAMAGE, COINS, CONDITIONS } from '../../format/dict.js';
-import { castOf, onClassList } from '../../format/hero.js';
+import { castOf, offered, onClassList } from '../../format/hero.js';
 import { sellPrice, priceHint } from '../../core/things.js';
 import { coins, costWords, num, pounds, plural, roman, span, COIN_WORDS } from '../words.js';
 import { el, btn, useBtn, say, sayMarked } from './parts.js';
@@ -570,7 +570,7 @@ function scrollPicker(ctx, wrap, it, raw, show, out) {
   say(wrap, 'Это решает мастер или находка. Читать свиток можно, только если заклинание есть в списке вашего класса.');
   const tce = ctx.hero.house?.opt?.tce === true;
   const lists = (ctx.sheet.spellcasting || []).map((/** @type {any} */ x) => [castOf(ctx.rules, x.cls, ctx.sheet.subs?.[x.cls])?.list, x.adds]).filter((/** @type {any[]} */ x) => x[0]);
-  const mine = /** @type {any[]} */ ([...ctx.rules.spells.values()]).filter((s) => s.lvl === lvl && lists.some((/** @type {any[]} */ [l, adds]) => onClassList(s, l, tce, adds))).sort((a, b) => a.n.localeCompare(b.n, 'ru'));
+  const mine = /** @type {any[]} */ (offered(ctx.rules.spells)).filter((s) => s.lvl === lvl && lists.some((/** @type {any[]} */ [l, adds]) => onClassList(s, l, tce, adds))).sort((a, b) => a.n.localeCompare(b.n, 'ru'));
   if (!mine.length) { wrap.append(el('p', 'drawer-text', 'В списках ваших классов заклинаний этого круга нет: этот свиток вам не прочесть.')); return; }
   const acts = pickActs();
   const mark = chooseOne(acts, {
@@ -1288,8 +1288,8 @@ export function findExact(items, q) {
   if (!names) {
     names = new Map();
     // русское имя главнее: английское не перебивает его, если вдруг совпали
-    for (const r of items.values()) if (r.en && !names.has(wholeName(r.en))) names.set(wholeName(r.en), r);
-    for (const r of items.values()) names.set(wholeName(r.n), r);
+    for (const r of offered(items)) if (r.en && !names.has(wholeName(r.en))) names.set(wholeName(r.en), r);
+    for (const r of offered(items)) names.set(wholeName(r.n), r);
     NAMES.set(items, names);
   }
   return names.get(wholeName(q));
@@ -1419,7 +1419,7 @@ function pickSheet(ctx, rec, baseId) {
 
 /** Волшебная вещь поверх обычной (оружие +1, доспех из драконьей чешуи): сначала выбрать, из чего она. */
 function baseSheet(ctx, rec) {
-  const all = /** @type {any[]} */ ([...ctx.rules.items.values()]); // закон находки: сама вещь уже найдена, здесь выбирают, из чего она
+  const all = /** @type {any[]} */ (offered(ctx.rules.items)); // закон находки: сама вещь уже найдена, здесь выбирают, из чего она
   const of = rec.base.of ? rec.base.of.map((/** @type {string} */ id) => ctx.rules.items.get(id)).filter(Boolean)
     : all.filter((b) => !b.magic && b.cat === rec.base.cat);
   if (of.length === 1) return pickSheet(ctx, rec, of[0].id);

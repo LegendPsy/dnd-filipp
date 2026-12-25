@@ -92,7 +92,7 @@ export const simicHybrid = {
       },
     },
     {
-      id: 'animal-enhancement-5', n: 'Животное усиление, 5 уровень', count: { 5: 1 },
+      id: 'animal-enhancement-5', n: 'Животное усиление, 5 уровень', count: { 5: 1 }, late: true, // раньше приложение о нём не спрашивало: у собранных героев ответа нет
       from: {
         opts: [
           { id: 'manta-glide-5', pre: { not: { has: ['manta-glide'] } }, n: 'Мантия ската', en: 'Manta Glide', note: 'при падении можно вычесть до 100 футов падения и сместиться на 2 фута вбок за каждый фут падения' },

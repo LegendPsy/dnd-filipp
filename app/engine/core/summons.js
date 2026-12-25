@@ -41,6 +41,7 @@
 
 import * as D from '../format/dict.js';
 import { average } from '../format/formula.js';
+import { offered } from '../format/hero.js';
 import { makeSubst } from './mods.js';
 import { d20Total, durSecs, durText } from './ctx.js';
 import { rollD20 } from './dice.js';
@@ -140,7 +141,7 @@ export function looseRule(c, via) {
 function fromList(c, sum, cap) {
   const big = sum.from.size !== undefined ? SIZE_ORDER.indexOf(sum.from.size) : SIZE_ORDER.length;
   const types = /** @type {string[]} */ ([]).concat(sum.from.type);
-  return [...c.rules.creatures.values()]
+  return offered(c.rules.creatures)
     .filter((/** @type {any} */ x) => types.includes(x.type) &&(sum.from.sub === undefined || x.sub === sum.from.sub) && x.cr !== null && x.cr <= cap && SIZE_ORDER.indexOf(x.size) <= big)
     .map((/** @type {any} */ x) => x.id);
 }

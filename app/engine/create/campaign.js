@@ -23,15 +23,19 @@ export function campaignOf(rules, id) {
  * Можно ли выбирать запись в этом мире.
  * @param {ReturnType<typeof campaignOf>} camp
  * @param {any} rec запись правил (класс, подкласс, раса, разновидность, предыстория, черта, заклинание, вариант)
- * @param {{inherit?: string, race?: string}} [o] inherit — книга родителя (разновидность без своей книги);
- *   race — id расы, если rec это раса или её разновидность
+ * @param {{inherit?: string, race?: string, kin?: string[]}} [o] inherit — книга родителя (разновидность без своей книги);
+ *   race — id расы, если rec это раса или её разновидность; kin — кем ещё считается эта раса (Race.kin)
  */
 export function campAllows(camp, rec, o = {}) {
+  // архив (Алексей 2026-12-25: неофициальное убрать, но не стирать): новым не предлагается нигде, собранный герой живёт как жил
+  if (rec?.archive) return false;
   if (!camp || !rec) return true;
   if (o.race !== undefined) {
-    if (camp.races && !camp.races.includes(o.race)) return false;
-    if (camp.races && rec.id === o.race) return true; // раса названа миром по имени: книга не важна (кентавр Тероса описан в книге Равники)
-    if (camp.raceBooks === 'any') return true;
+    const named = !camp.races || camp.races.includes(o.race);
+    // мир назвал не саму расу, а ту, кем она считается (эльф → астральный эльф): тогда её книга должна быть книгой мира
+    if (!named && !(o.kin || []).some((r) => /** @type {string[]} */ (camp.races).includes(r))) return false;
+    if (named && camp.races && rec.id === o.race) return true; // раса названа миром по имени: книга не важна (кентавр Тероса описан в книге Равники)
+    if (named && camp.raceBooks === 'any') return true;
   }
   if (camp.books === 'all') return true;
   const bk = rec.book || o.inherit;

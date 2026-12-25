@@ -386,7 +386,7 @@ export function attuneFits(c, by) {
   const h = c.h;
   const b = h.build || {};
   const race = c.rules.races.get(b.race);
-  const races = new Set([b.race, b.sub ? `${b.race}-${b.sub}` : '']);
+  const races = new Set([b.race, b.sub ? `${b.race}-${b.sub}` : '', ...(race?.kin || [])]);
   const who = [
     by.cls && by.cls.some((/** @type {string} */ k) => (sh.levels?.[k] ?? 0) > 0),
     by.caster && (sh.spellcasting || []).length > 0,

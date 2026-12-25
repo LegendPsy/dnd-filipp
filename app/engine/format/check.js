@@ -66,7 +66,8 @@ function collectChoices(b) {
   const add = (list, owner) => {
     for (const c of list || []) {
       if (!c || typeof c.id !== 'string') continue;
-      if (out.has(c.id)) dup.push(c.id);
+      // та же самая запись у двух хозяев (предок драконорождённого в двух книгах) — один выбор, а не повтор
+      if (out.has(c.id)) { if (out.get(c.id).c !== c) dup.push(c.id); }
       else out.set(c.id, { c, owner });
     }
   };
@@ -1196,7 +1197,7 @@ function prereq(r, path, p, ctx) {
   }
 }
 
-const BASE = ['id', 'n', 'en', 'book', 'page', 'srd', 'opt', 'tags', 'fx', 'note'];
+const BASE = ['id', 'n', 'en', 'book', 'page', 'srd', 'opt', 'tags', 'fx', 'note', 'archive'];
 
 /**
  * Общие поля.
@@ -1210,6 +1211,7 @@ function base(r, path, o, want = {}) {
   if (o.book !== undefined) oneOf(r, path + '.book', o.book, D.BOOKS, 'книга');
   if (o.page !== undefined && !(isInt(o.page) && o.page > 0)) r.add(path + '.page', 'страница числом');
   if (o.srd !== undefined && typeof o.srd !== 'boolean') r.add(path + '.srd', 'да/нет');
+  if (o.archive !== undefined && (typeof o.archive !== 'string' || !o.archive.trim())) r.add(path + '.archive', 'причина, почему в архиве, словами');
   if (o.opt !== undefined) oneOf(r, path + '.opt', o.opt, D.OPTIONAL, 'необязательное правило');
   tags(r, path, o.tags);
   if (o.fx !== undefined && !ID.test(o.fx)) r.add(path + '.fx', 'id эффекта');
@@ -1497,8 +1499,9 @@ function subclassRec(r, s, ctx) {
 /** @param {Report} r @param {any} x @param {Ctx} ctx */
 function raceRec(r, x, ctx) {
   const path = `race ${x.id}`;
-  if (!shape(r, path, x, ['id', 'n', 'book', 'size', 'speed'], [...BASE, 'type', 'asi', 'langs', 'feats', 'choose', 'subs'])) return;
+  if (!shape(r, path, x, ['id', 'n', 'book', 'size', 'speed'], [...BASE, 'type', 'asi', 'langs', 'feats', 'choose', 'subs', 'kin'])) return;
   base(r, path, x, { book: true });
+  for (const k of x.kin || []) if (k === x.id || !ctx.rules.races.has(k)) r.add(path + '.kin', `расы «${k}» нет`);
   /** @param {any} o @param {string} p */
   const body = (o, p) => {
     if (o.size !== undefined) oneOf(r, p + '.size', o.size, D.SIZES, 'размер');
