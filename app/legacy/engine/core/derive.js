@@ -119,7 +119,7 @@ export function derive(hero, rulesIn, opt = {}) {
         switch (r.when) {
             case 'carried': return true;
             case 'held': return held;
-            case 'attuned': return !!x.it.att && eq;
+            case 'attuned': return !!x.it.att;
             default: return eq;
         }
     };

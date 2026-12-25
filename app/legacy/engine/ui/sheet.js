@@ -649,6 +649,7 @@ export function mountSheet(root, opts) {
         }
         level === null || level === void 0 ? void 0 : level.refresh();
         fx === null || fx === void 0 ? void 0 : fx.after();
+        drawer.relight();
     }
     let pending = null;
     let memo = null;

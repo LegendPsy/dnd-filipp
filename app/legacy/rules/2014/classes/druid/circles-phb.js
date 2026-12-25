@@ -23,7 +23,7 @@ export const circleOfTheLand = {
         { id: 'land-bonus-cantrip', n: 'Дополнительный заговор', en: 'Bonus Cantrip', choose: [{ id: 'land-cantrip', n: 'Заговор друида', from: { spells: { lists: [DRUID], lvl: [0] } }, count: { 2: 1 } }] },
         {
             id: 'natural-recovery', n: 'Естественное восстановление', en: 'Natural Recovery',
-            acts: [{ id: 'natural-recovery', n: 'Естественное восстановление', cost: 'free', use: { n: 1, on: 'long' }, hook: 'recover-slots', note: 'когда заканчиваешь короткий отдых' }],
+            acts: [{ id: 'natural-recovery', n: 'Естественное восстановление', cost: 'free', use: { n: 1, on: 'long' }, hook: 'recover-slots', note: 'когда заканчиваете короткий отдых' }],
         },
         {
             id: 'circle-spells-land', n: 'Заклинания круга', en: 'Circle Spells',

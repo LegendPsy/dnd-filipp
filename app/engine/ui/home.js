@@ -7,7 +7,7 @@
 import { currentSkin } from './skin.js';
 import { listLocal, readLocal } from '../store/local.js';
 import { enablePress } from './press.js';
-import { SAMPLES, sampleId } from './samples.js';
+import { SAMPLES, sampleId, sampleGone, hideSample } from './samples.js';
 import { classGlyph } from './class-signs.js';
 import { askFresh } from '../shell/fresh.js';
 import { goldLink, goldBtn, softBtn, closeBtn } from './buttons.js';
@@ -215,17 +215,27 @@ function readyShelf(root, ctx, kv) {
   const body = document.createElement('div');
   body.className = 'home-shelf-body';
 
-  const del = (/** @type {string} */ id) => async () => {
+  const again = () => mountHome(root, { ...ctx, code: undefined, note: undefined, shelf: true });
+  const erase = async (/** @type {string} */ id) => {
     const [{ deleteHero }, { makeCloud }] = await Promise.all([import('../store/session.js'), import('../store/cloud.js')]);
     await deleteHero(id, { kv: /** @type {Storage} */ (kv), tab: sessionStorage, cloud: makeCloud() });
-    mountHome(root, { ...ctx, code: undefined, note: undefined, shelf: true });
   };
-  /** Строка героя телефона по его коду. @param {{id: string, name?: string}} h @param {boolean} [test] */
+  const del = (/** @type {string} */ id) => async () => { await erase(id); again(); };
+  /** Крестик тестового героя: стереть копию, если она есть, и больше его не предлагать. */
+  const drop = (/** @type {string} */ k, /** @type {string | undefined} */ id = undefined) => async () => {
+    hideSample(k, /** @type {Storage} */ (kv));
+    if (id) await erase(id);
+    again();
+  };
+  /**
+   * Строка героя телефона по его коду. test — имя тестового героя: удалённый из списка уходит насовсем.
+   * @param {{id: string, name?: string}} h @param {string} [test]
+   */
   const saved = (h, test) => {
     const hero = readLocal(/** @type {any} */ (kv), h.id)?.hero;
     return heroRow({
       href: '?h=' + encodeURIComponent(h.id), name: h.name || hero?.who?.name || 'Герой без имени', line: heroLine(hero),
-      face: hero?.who?.portrait, cls: mainClass(hero), test, del: del(h.id),
+      face: hero?.who?.portrait, cls: mainClass(hero), test: !!test, del: test ? drop(test, h.id) : del(h.id),
     });
   };
 
@@ -233,7 +243,7 @@ function readyShelf(root, ctx, kv) {
   // копии тестовых героев живут среди героев телефона, но показываются в «Тестовых»
   const copies = new Set(kv ? Object.keys(SAMPLES).map((k) => sampleId(k, kv)).filter(Boolean) : []);
   const mine = heroes.filter((h) => !copies.has(h.id));
-  const tests = Object.entries(SAMPLES);
+  const tests = Object.entries(SAMPLES).filter(([k]) => !kv || !sampleGone(k, kv) || sampleId(k, kv));
   if (mine.length) {
     body.append(part('Мои герои'));
     for (const h of mine) body.append(saved(h));
@@ -248,7 +258,7 @@ function readyShelf(root, ctx, kv) {
     for (const [k, s] of tests) {
       const id = sampleId(k, kv);
       const h = id && heroes.find((x) => x.id === id);
-      body.append(h ? saved(h, true) : heroRow({ href: '?sample=' + k, name: s.name, line: s.line, cls: s.cls, test: true }));
+      body.append(h ? saved(h, k) : heroRow({ href: '?sample=' + k, name: s.name, line: s.line, cls: s.cls, test: true, del: drop(k) }));
     }
   }
   body.append(openBox(ctx.code));

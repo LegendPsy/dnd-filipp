@@ -1756,7 +1756,7 @@ export function cast(c, cmd) {
         addAct(c, { id: rec.id, src: 'spell', slot, left: 'next-turn-end', opts: { res: [opts.type], type: opts.type } });
         c.out.later = `первое попадание рукопашной атакой в ваш следующий ход само добавит ${slot}к6: ${D.DAMAGE[opts.type].toLowerCase()}`;
     }
-    else if ((rec.eff || (dur !== 'inst' && durSecs(dur) !== null) || rec.conc) && !(((_58 = rec.eff) === null || _58 === void 0 ? void 0 : _58.them) && !opts.self && !conc && !rec.eff.acts && !rec.freeAt) && !(((_59 = rec.eff) === null || _59 === void 0 ? void 0 : _59.hit) && !conc)) {
+    else if ((rec.eff || (dur !== 'inst' && (durSecs(dur) !== null || dur === 'turn-end' || dur === 'next-turn-end')) || rec.conc) && !(((_58 = rec.eff) === null || _58 === void 0 ? void 0 : _58.them) && !opts.self && !conc && !rec.eff.acts && !rec.freeAt) && !(((_59 = rec.eff) === null || _59 === void 0 ? void 0 : _59.hit) && !conc)) {
         const a = { id: rec.id, src: 'spell', slot: slot || undefined, left: dur === 'inst' ? undefined : dur, conc: conc || undefined };
         const o2 = {};
         const selfRec = !rec.eff && ((_60 = rec.on) === null || _60 === void 0 ? void 0 : _60.eff) && opts.self ? otherRec(rec) : rec;
@@ -3302,8 +3302,10 @@ export function use(c, cmd, redo = false) {
         c.no('with-cast', `«${name}» включается на самом заклинании: откройте заклинание и отметьте «${name}» перед тем, как наложить`);
     if (raw.hook && !hook)
         c.no('later', `«${name}» лист пока не считает сам: сыграйте по описанию, а запас поправьте вручную`);
-    if (raw.use && raw.payAlt && !opts.alt && !(((_t = (_s = sh.res[raw.id]) === null || _s === void 0 ? void 0 : _s.left) !== null && _t !== void 0 ? _t : 0) > 0) && altOpen(sh, raw, owner.cls)) {
-        c.no('need', `Бесплатно «${name}» уже было. Можно заплатить: ${payText(c, raw.payAlt)}`, { need: { field: 'alt', n: 'Чем заплатить', from: [true], words: { true: `Заплатить: ${payText(c, raw.payAlt)}` } } });
+    const dry = raw.use ? !(((_t = (_s = sh.res[raw.id]) === null || _s === void 0 ? void 0 : _s.left) !== null && _t !== void 0 ? _t : 0) > 0)
+        : (raw.pay || []).some((p) => typeof p.res === 'string' && !!sh.res[p.res] && !sh.res[p.res].free && sh.res[p.res].left < (typeof p.n === 'number' ? p.n : 1));
+    if (raw.payAlt && !opts.alt && dry && altOpen(sh, raw, owner.cls)) {
+        c.no('need', `${raw.use ? `Бесплатно «${name}» уже было` : `Запас для «${name}» кончился`}. Можно заплатить: ${payText(c, raw.payAlt)}`, { need: { field: 'alt', n: 'Чем заплатить', from: [true], words: { true: `Заплатить: ${payText(c, raw.payAlt)}` } } });
     }
     const alt = !!opts.alt;
     if (alt) {
@@ -3758,7 +3760,17 @@ export function rowPick(c, cmd) {
     c.emit('row.pick', { act: cmd.act, row: cmd.row });
     rowLand(c, cmd.row);
 }
-const ownSpell = (opts) => { var _b; return (opts.self === true && ((_b = opts.spell) === null || _b === void 0 ? void 0 : _b.self) === undefined ? { self: true, ...(opts.spell || {}) } : opts.spell); };
+const SPELL_ASKS = ['type', 'way', 'creature', 'pick', 'what', 'ab', 'skill', 'as', 'to', 'comp'];
+function ownSpell(opts) {
+    const out = {};
+    for (const k of SPELL_ASKS)
+        if (opts[k] !== undefined)
+            out[k] = opts[k];
+    if (opts.self === true)
+        out.self = true;
+    Object.assign(out, opts.spell || {});
+    return Object.keys(out).length ? out : undefined;
+}
 function didAct(used, what, cls) {
     if (what === 'attack')
         return (used === null || used === void 0 ? void 0 : used.atk) !== undefined;

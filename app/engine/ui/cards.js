@@ -404,7 +404,7 @@ export function placeAsk(layer, box) {
  */
 export function spotAnchor(layer, st) {
   let spot = /** @type {HTMLElement|null} */ (layer.querySelector(':scope > .card-spot'));
-  if (!st.anchor || st.side === 'free') { clearSpot(layer); return; }
+  if (!st.anchor || st.side === 'free' || !stands(layer, st)) { clearSpot(layer); return; }
   if (!spot) {
     spot = document.createElement('i');
     spot.className = 'card-spot';
@@ -419,6 +419,26 @@ export function spotAnchor(layer, st) {
   spot.style.height = `${Math.round(a.b - a.t)}px`;
   if (st.radius) spot.style.borderRadius = st.radius;
   layer.classList.add('has-spot');
+}
+
+/**
+ * Стоит ли нажатое там же, где его запомнили. Экран под карточкой перерисовывается: плитка могла стать новым узлом на
+ * том же месте (тогда свет остаётся на ней) или уйти совсем — тогда свет на старом месте резал бы чужие плитки рамкой.
+ * @param {HTMLElement} layer @param {CardState} st
+ */
+function stands(layer, st) {
+  const el = st.el, a = st.anchor;
+  if (!el || !a) return true;
+  /** @param {Element} n */
+  const same = (n) => {
+    const b = restBox(n);
+    return Math.abs(b.l - a.l) < 4 && Math.abs(b.t - a.t) < 4 && Math.abs(b.r - a.r) < 4 && Math.abs(b.b - a.b) < 4;
+  };
+  if (el.isConnected) return same(el);
+  const kind = el.tagName + (el.classList[0] ? `.${el.classList[0]}` : '');
+  const twin = [...layer.ownerDocument.querySelectorAll(kind)].find((n) => !layer.contains(n) && same(n));
+  if (twin) st.el = twin;
+  return !!twin;
 }
 
 /** Убрать свет с плитки (карточка закрыта). @param {HTMLElement} layer */

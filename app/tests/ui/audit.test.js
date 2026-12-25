@@ -85,14 +85,18 @@ test('Знамение Круга звёзд: выбор в «Отдыхе», п
   await page.goto(server.appUrl + 'stand/sheet/?hero=stars');
   await waitReady(page);
   await page.click('.rest-moon');
-  const mode = page.locator('.rest-mode[data-mode="cosmic-omen"]');
+  const mode = page.locator('.rest-pick[data-pick="cosmic-omen"]');
   await mode.waitFor();
-  assert.match(await mode.innerText(), /Ещё не выбрано/);
-  await mode.locator('.mode-sw-b', { hasText: 'Благо' }).click();
-  await page.locator('.rest-mode[data-mode="cosmic-omen"] .mode-sw-b.is-on', { hasText: 'Благо' }).waitFor();
-  // сменить без отдыха нельзя: лист говорит, что сделать
-  await page.locator('.rest-mode[data-mode="cosmic-omen"] .mode-sw-b', { hasText: 'Горе' }).click();
-  assert.match(await page.locator('.rest-modes .drawer-foot').innerText(), /после долгого отдыха/);
+  assert.match(await mode.innerText(), /Не выбрано/);
+  assert.equal(await mode.locator('.rp-cap .i-b').count(), 1, 'тот же «i», что на луне, стоит у несделанного выбора');
+  await mode.locator('.nw-b').click();
+  await page.locator('.app-notice button', { hasText: 'Благо' }).click();
+  await page.waitForFunction(() => /** @type {any} */ (globalThis).APP_SHEET.journal.hero.state.modes?.['cosmic-omen'] === 'weal');
+  await page.waitForTimeout(500);
+  if (!await page.locator('.drawer-layer.is-open').count()) await page.click('.rest-moon');
+  // сменить без отдыха нельзя: кнопки нет, сказано, когда можно
+  assert.match(await mode.innerText(), /Благо[^]*Сменится после долгого отдыха/);
+  assert.equal(await mode.locator('.nw-b').count(), 0);
   // долгий отдых ничего не спрашивает; что выбор открыт, показывает «i» на луне, сам выбор в том же окне
   await page.click('.rs-tile[data-rest="long"]');
   await page.click('.rest-kind[data-rest="long"] .go');
@@ -100,8 +104,10 @@ test('Знамение Круга звёзд: выбор в «Отдыхе», п
   assert.equal(await page.locator('.drawer-layer.is-open').count(), 0, 'отдых прошёл, окон нет');
   assert.equal(await page.locator('.rest-moon > .i-b').count(), 1, 'на луне «i»: есть выбор');
   await page.click('.rest-moon');
-  await page.locator('.rest-mode[data-mode="cosmic-omen"] .mode-sw-b', { hasText: 'Горе' }).click();
-  await page.locator('.rest-mode[data-mode="cosmic-omen"] .mode-sw-b.is-on', { hasText: 'Горе' }).waitFor();
+  assert.equal(await page.locator('.rest-moon > .i-b').count(), 1, 'не выбраны заговоры — «i» горит, пока не выберут');
+  await mode.locator('.nw-b').click();
+  await page.locator('.app-notice button', { hasText: 'Горе' }).click();
+  await page.waitForFunction(() => /** @type {any} */ (globalThis).APP_SHEET.journal.hero.state.modes?.['cosmic-omen'] === 'woe');
   assert.deepEqual(errors, []);
 });
 

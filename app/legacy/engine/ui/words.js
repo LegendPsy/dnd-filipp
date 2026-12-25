@@ -26,6 +26,7 @@ export function roman(n) {
 export const SPAN_WORDS = ({
     roll: 'до следующего броска',
     'next-turn-end': 'до конца следующего хода',
+    'turn-end': 'до конца хода',
     disp: 'пока не рассеют',
     special: 'по-разному',
     inst: 'мгновенно',

@@ -12,13 +12,10 @@ import { apply } from '../core/apply.js';
 import { derive } from '../core/derive.js';
 import { signed, roman } from './words.js';
 import { el } from './tabs/parts.js';
-import { stepBtn, softBtn, deedBtn } from './kit.js';
+import { stepBtn, deedBtn } from './kit.js';
 import { actName, noLine } from './tabs/fight.js';
-import { modesBlock } from './tabs/character.js';
-import { picksBlock } from './repick.js';
+import { dayBlock, prepRow, seenPicks, unseePicks } from './repick.js';
 import { nameNode } from './desc.js';
-import { prepPlan } from '../create/prep.js';
-import { prepSheet } from './prep.js';
 import { timeBlock } from './fix.js';
 import { tileEl } from './tile.js';
 import { partHead } from './heads.js';
@@ -97,7 +94,7 @@ function hdPick(ctx) {
 }
 
 /**
- * Окно «Отдых». Выбран короткий, пока не нажали долгий.
+ * Окно «Отдых». Сразу выбран долгий (Алексей 2026-12-25: «хочу чтобы по умолчанию был длинный»), короткий — нажатием на плитку.
  * @param {any} ctx @param {{kind: string, no: any}} [note] отказ ядра на этот вид отдыха
  */
 export function restSheet(ctx, note) {
@@ -129,28 +126,18 @@ export function restSheet(ctx, note) {
       }
       root.append(tiles, panes);
       box.append(root);
-      pick(note?.kind || 'short');
-      if (ctx.hero.state?.prepOpen) root.append(prepRow(ctx, false, (res) => { ctx.redraw(); if (res.no) again('long', res.no); else ctx.drawer.hide(); }));
-      picksBlock(ctx, box, modesBlock(ctx, box), () => restSheet(ctx, note));
+      pick(note?.kind || 'long');
+      // что можно сменить прямо сейчас — первым: ради этого на луне горел знак. Остальное, что выбрано на день, под отдыхом
+      const back = () => restSheet(ctx, note);
+      const prep = ctx.hero.state?.prepOpen ? prepRow(ctx, false, (res) => { ctx.redraw(); if (res.no) again('long', res.no); else ctx.drawer.hide(); }) : null;
+      const now = dayBlock(ctx, true, back, prep), day = dayBlock(ctx, false, back);
+      if (now) root.prepend(now);
+      if (day) root.append(day);
+      seenPicks(ctx);
       // в бою и время, и отдых ждут одного: конца боя. Кнопка для этого уже есть в панели, второй такой же не нужно
       if (!ctx.hero.state?.turn) timeBlock(ctx, box);
     },
   });
-}
-
-/**
- * «Заклинания на день» одной строкой: отдых про них не спрашивает, остаются прежние; сменить — кнопкой, по желанию.
- * @param {any} ctx @param {boolean} rest до отдыха (выбор уйдёт вместе с ним) или уже после @param {(res: any) => void} done
- */
-function prepRow(ctx, rest, done) {
-  const row = el('div', 'rest-prep');
-  const t = el('span', 'rest-hd-t');
-  const have = prepPlan(ctx.hero, ctx.rules).map((p) => `${p.have.length} из ${p.max}`).join(', ');
-  t.append(el('b', '', 'Заклинания на день'), el('small', 'rest-hd-of', rest ? `останутся прежние, ${have}` : `${have}, сменить можно до боя, первой ячейки и короткого отдыха`));
-  const b = softBtn('Сменить', () => prepSheet(ctx, { rest, done }), 'nw-b');
-  b.setAttribute('aria-label', 'Сменить заклинания на день');
-  row.append(t, b);
-  return row;
 }
 
 /** Панель одного вида отдыха. @param {any} ctx @param {typeof RESTS[number]} r @param {any} no0 @param {(no?: any) => void} again */
@@ -182,6 +169,8 @@ function restPane(ctx, r, no0, again) {
   const after = (/** @type {any} */ res) => {
     ctx.redraw();
     if (res.no) { again(res.no); return; }
+    unseePicks(ctx);
+    ctx.redraw();
     // ничего не спрашиваем: заклинания и выбор (Фаза луны, Знамение…) остаются прежними. Что их можно сменить,
     // говорит кнопка «Отдых» на «Персонаже» (character2.js), сама смена — в этом же окне
     ctx.drawer.hide();

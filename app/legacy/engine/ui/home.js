@@ -3,7 +3,7 @@
 import { currentSkin } from './skin.js';
 import { listLocal, readLocal } from '../store/local.js';
 import { enablePress } from './press.js';
-import { SAMPLES, sampleId } from './samples.js';
+import { SAMPLES, sampleId, sampleGone, hideSample } from './samples.js';
 import { classGlyph } from './class-signs.js';
 import { askFresh } from '../shell/fresh.js';
 import { goldLink, goldBtn, softBtn, closeBtn } from './buttons.js';
@@ -163,23 +163,30 @@ function readyShelf(root, ctx, kv) {
     head.append(grab, t, x);
     const body = document.createElement('div');
     body.className = 'home-shelf-body';
-    const del = (id) => async () => {
+    const again = () => mountHome(root, { ...ctx, code: undefined, note: undefined, shelf: true });
+    const erase = async (id) => {
         const [{ deleteHero }, { makeCloud }] = await Promise.all([import('../store/session.js'), import('../store/cloud.js')]);
         await deleteHero(id, { kv: (kv), tab: sessionStorage, cloud: makeCloud() });
-        mountHome(root, { ...ctx, code: undefined, note: undefined, shelf: true });
+    };
+    const del = (id) => async () => { await erase(id); again(); };
+    const drop = (k, id = undefined) => async () => {
+        hideSample(k, (kv));
+        if (id)
+            await erase(id);
+        again();
     };
     const saved = (h, test) => {
         var _a, _b, _c;
         const hero = (_a = readLocal((kv), h.id)) === null || _a === void 0 ? void 0 : _a.hero;
         return heroRow({
             href: '?h=' + encodeURIComponent(h.id), name: h.name || ((_b = hero === null || hero === void 0 ? void 0 : hero.who) === null || _b === void 0 ? void 0 : _b.name) || 'Герой без имени', line: heroLine(hero),
-            face: (_c = hero === null || hero === void 0 ? void 0 : hero.who) === null || _c === void 0 ? void 0 : _c.portrait, cls: mainClass(hero), test, del: del(h.id),
+            face: (_c = hero === null || hero === void 0 ? void 0 : hero.who) === null || _c === void 0 ? void 0 : _c.portrait, cls: mainClass(hero), test: !!test, del: test ? drop(test, h.id) : del(h.id),
         });
     };
     const heroes = kv ? listLocal((kv)) : [];
     const copies = new Set(kv ? Object.keys(SAMPLES).map((k) => sampleId(k, kv)).filter(Boolean) : []);
     const mine = heroes.filter((h) => !copies.has(h.id));
-    const tests = Object.entries(SAMPLES);
+    const tests = Object.entries(SAMPLES).filter(([k]) => !kv || !sampleGone(k, kv) || sampleId(k, kv));
     if (mine.length) {
         body.append(part('Мои герои'));
         for (const h of mine)
@@ -196,7 +203,7 @@ function readyShelf(root, ctx, kv) {
         for (const [k, s] of tests) {
             const id = sampleId(k, kv);
             const h = id && heroes.find((x) => x.id === id);
-            body.append(h ? saved(h, true) : heroRow({ href: '?sample=' + k, name: s.name, line: s.line, cls: s.cls, test: true }));
+            body.append(h ? saved(h, k) : heroRow({ href: '?sample=' + k, name: s.name, line: s.line, cls: s.cls, test: true, del: drop(k) }));
         }
     }
     body.append(openBox(ctx.code));
