@@ -402,7 +402,7 @@
 {"k":"item:talking-doll","b":"xge","p":139,"w":["5 фт только словами"],"ok":"bcd986d63f","m":"ЕЧУТР"}
 {"k":"item:talons-card","b":"bmt","p":15,"ok":"4570eff221","m":"ЕЧУТР"}
 {"k":"item:tankard-of-sobriety","b":"xge","p":139,"ok":"1dbe0d7baf","m":"ЕЧУТР"}
-{"k":"item:teeth-of-dahlver-nar","b":"tce","p":135,"w":["кости 2d10 только словами","кости 1d4 только словами","50 фт только словами","состояние exhaustion только словами","спасбросок con не в данных","спасбросок wis не в данных"],"ok":"3c8e3235e4","m":"ЕЧУТР"}
+{"k":"item:teeth-of-dahlver-nar","b":"tce","p":135,"w":["кости 2d10 только словами","кости 1d4 только словами","50 фт только словами","состояние exhaustion только словами","спасбросок con не в данных","спасбросок wis не в данных"],"ok":"903d4c30ec","m":"ЕЧУТР"}
 {"k":"item:telescopic-transporter","b":"bmt","p":105,"w":["кости 8d6 только словами"],"ok":"4cb1a593c8","m":"ЕЧУТР"}
 {"k":"item:the-bloody-end-awakened","b":"egw","p":278,"s":["Сл 13 из книги нет"],"w":["120 фт только словами","состояние frightened только словами"],"ok":"6f5f25ed64","m":"ЕЧУТР"}
 {"k":"item:the-bloody-end-dormant","b":"egw","p":278,"w":["120 фт только словами"],"ok":"6701f7c26d","m":"ЕЧУТР"}
@@ -424,7 +424,7 @@
 {"k":"item:veterans-cane","b":"xge","p":139,"ok":"8de6a10593","m":"ЕЧУТР"}
 {"k":"item:void-card","b":"bmt","p":15,"ok":"e70549bf27","m":"ЕЧУТР"}
 {"k":"item:voidwalker-armor","b":"bmt","p":39,"w":["спасбросок cha не в данных"],"ok":"36f2b41ceb","m":"ЕЧУТР"}
-{"k":"item:voting-kit","b":"ai","p":22,"ok":"c714bf4198","m":"ЕЧУТР"}
+{"k":"item:voting-kit","b":"ai","p":22,"ok":"a9d058365c","m":"ЕЧУТР"}
 {"k":"item:vox-seeker","b":"egw","p":270,"ok":"770dff089d","m":"ЕЧУТР"}
 {"k":"item:voyager-staff","b":"ggr","p":181,"ok":"98e1070c45","m":"ЕЧУТР"}
 {"k":"item:wakened-dragon-vessel","b":"ftd","p":27,"ok":"0b2eec34b9","m":"ЕЧУТР"}

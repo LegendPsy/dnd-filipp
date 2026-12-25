@@ -1,89 +1,89 @@
-{"k":"bg:entertainer","b":"phb","p":130}
-{"k":"bg:gladiator","b":"phb","p":131}
-{"k":"bg:urchin","b":"phb","p":141}
-{"k":"bg:noble","b":"phb","p":135}
-{"k":"bg:knight","b":"phb","p":136}
-{"k":"bg:guild-artisan","b":"phb","p":132}
-{"k":"bg:guild-merchant","b":"phb","p":133}
-{"k":"bg:sailor","b":"phb","p":139,"s":["50 фт из книги нет"]}
-{"k":"bg:pirate","b":"phb","p":139,"s":["50 фт из книги нет"]}
-{"k":"bg:sage","b":"phb","p":137,"s":["костей 1d8 из книги нет"]}
-{"k":"bg:folk-hero","b":"phb","p":131}
-{"k":"bg:hermit","b":"phb","p":134}
-{"k":"bg:criminal","b":"phb","p":129}
-{"k":"bg:spy","b":"phb","p":130}
-{"k":"bg:acolyte","b":"phb","p":127}
-{"k":"bg:soldier","b":"phb","p":140,"s":["костей 1d8 из книги нет"]}
-{"k":"bg:outlander","b":"phb","p":136}
-{"k":"bg:charlatan","b":"phb","p":128}
-{"k":"bg:mercenary-veteran","b":"scag","p":152}
-{"k":"bg:urban-bounty-hunter","b":"scag","p":153}
-{"k":"bg:city-watch","b":"scag","p":145}
-{"k":"bg:city-watch-investigator","b":"scag","p":35}
-{"k":"bg:far-traveler","b":"scag","p":148}
-{"k":"bg:waterdhavian-noble","b":"scag","p":154,"s":["преимущество или помеха из книги нигде"]}
-{"k":"bg:clan-crafter","b":"scag","p":145,"s":["языков в книге 1, у нас нет","деньги: у нас 5 gp, в книге 15 зм"]}
-{"k":"bg:inheritor","b":"scag","p":150,"s":["кости 1d8 есть в описании, в книге нет"]}
-{"k":"bg:faction-agent","b":"scag","p":147}
-{"k":"bg:courtier","b":"scag","p":146}
-{"k":"bg:knight-of-the-order","b":"scag","p":151}
-{"k":"bg:uthgardt-tribe-member","b":"scag","p":153}
-{"k":"bg:cloistered-scholar","b":"scag","p":146}
-{"k":"bg:azorius-functionary","b":"ggr","p":33}
-{"k":"bg:boros-legionnaire","b":"ggr","p":40}
-{"k":"bg:dimir-operative","b":"ggr","p":46}
-{"k":"bg:golgari-agent","b":"ggr","p":53}
-{"k":"bg:gruul-anarch","b":"ggr","p":60}
-{"k":"bg:izzet-engineer","b":"ggr","p":66}
-{"k":"bg:orzhov-representative","b":"ggr","p":72}
-{"k":"bg:rakdos-cultist","b":"ggr","p":79,"s":["костей 1d8 из книги нет"]}
-{"k":"bg:selesnya-initiate","b":"ggr","p":86}
-{"k":"bg:simic-scientist","b":"ggr","p":93,"s":["костей 1d6 из книги нет"]}
-{"k":"bg:gambler","b":"ai","p":49}
-{"k":"bg:plaintiff","b":"ai","p":50}
-{"k":"bg:failed-merchant","b":"ai","p":49}
-{"k":"bg:celebrity-adventurers-scion","b":"ai","p":48}
-{"k":"bg:rival-intern","b":"ai","p":51}
-{"k":"bg:baldurs-gate-entertainer","b":"bgdia","p":202}
-{"k":"bg:faceless","b":"bgdia","p":203}
-{"k":"bg:baldurs-gate-urchin","b":"bgdia","p":204}
-{"k":"bg:baldurs-gate-noble","b":"bgdia","p":204}
-{"k":"bg:baldurs-gate-guild-artisan","b":"bgdia","p":204}
-{"k":"bg:baldurs-gate-sailor","b":"bgdia","p":204,"s":["50 фт из книги нет"]}
-{"k":"bg:baldurs-gate-sage","b":"bgdia","p":204,"s":["костей 1d8 из книги нет"],"w":["кости 1d4 только словами"]}
-{"k":"bg:baldurs-gate-folk-hero","b":"bgdia","p":204,"w":["кости 2d10 только словами","кости 1d6 только словами"]}
-{"k":"bg:baldurs-gate-hermit","b":"bgdia","p":204}
-{"k":"bg:baldurs-gate-criminal","b":"bgdia","p":202}
-{"k":"bg:baldurs-gate-acolyte","b":"bgdia","p":202}
-{"k":"bg:baldurs-gate-soldier","b":"bgdia","p":204,"s":["костей 1d8 из книги нет"]}
-{"k":"bg:baldurs-gate-outlander","b":"bgdia","p":204}
-{"k":"bg:baldurs-gate-charlatan","b":"bgdia","p":202}
-{"k":"bg:giant-foundling","b":"bgg","p":6}
-{"k":"bg:rune-carver","b":"bgg","p":12}
-{"k":"bg:rewarded","b":"bmt","p":57}
-{"k":"bg:ruined","b":"bmt","p":58}
-{"k":"bg:house-agent","b":"erlw","p":53}
-{"k":"bg:volstrucker-agent","b":"egw","p":202}
-{"k":"bg:grinner","b":"egw","p":200}
-{"k":"bg:athlete","b":"mot","p":31}
-{"k":"bg:planar-philosopher","b":"paitm","p":8}
-{"k":"bg:gate-warden","b":"paitm","p":7}
-{"k":"bg:astral-drifter","b":"sais","p":7,"w":["кости 20d6 только словами"]}
-{"k":"bg:wildspacer","b":"sais","p":8,"s":["50 фт из книги нет"]}
-{"k":"bg:investigator","b":"vrgr","p":35}
-{"k":"bg:haunted-one","b":"vrgr","p":34}
-{"k":"bg:mage-of-high-sorcery","b":"dsotdq","p":30,"s":["костей 1d6 из книги нет"]}
-{"k":"bg:knight-of-solamnia","b":"dsotdq","p":30,"s":["костей 1d6 из книги нет"]}
-{"k":"bg:smuggler","b":"gos","p":34}
-{"k":"bg:shipwright","b":"gos","p":33}
-{"k":"bg:marine","b":"gos","p":31}
-{"k":"bg:fisher","b":"gos","p":29}
-{"k":"bg:witherbloom-student","b":"scc","p":36,"s":["костей 1d6 из книги нет"]}
-{"k":"bg:quandrix-student","b":"scc","p":33,"s":["костей 1d6 из книги нет"]}
-{"k":"bg:lorehold-student","b":"scc","p":31,"s":["костей 1d6 из книги нет"]}
-{"k":"bg:prismari-student","b":"scc","p":32,"s":["костей 1d6 из книги нет"]}
-{"k":"bg:silverquill-student","b":"scc","p":35,"s":["костей 1d6 из книги нет"]}
-{"k":"bg:anthropologist","b":"toa","p":191}
-{"k":"bg:archaeologist","b":"toa","p":192}
-{"k":"bg:witchlight-hand","b":"wbw","p":11,"s":["костей 1d8 из книги нет"]}
-{"k":"bg:feylost","b":"wbw","p":9}
+{"k":"bg:entertainer","b":"phb","p":130,"ok":"8da571c36a","m":"ЕЧУТР"}
+{"k":"bg:gladiator","b":"phb","p":131,"ok":"7f86d4fa0d","m":"ЕЧУТР"}
+{"k":"bg:urchin","b":"phb","p":141,"ok":"a5a54660b0","m":"ЕЧУТР"}
+{"k":"bg:noble","b":"phb","p":135,"ok":"bb9a22c76f","m":"ЕЧУТР"}
+{"k":"bg:knight","b":"phb","p":136,"ok":"85ff90a66f","m":"ЕЧУТР"}
+{"k":"bg:guild-artisan","b":"phb","p":132,"ok":"71f9aa127b","m":"ЕЧУТР"}
+{"k":"bg:guild-merchant","b":"phb","p":133,"ok":"6e3fcee3ed","m":"ЕЧУТР"}
+{"k":"bg:sailor","b":"phb","p":139,"s":["50 фт из книги нет"],"ok":"669dabcb5c","m":"ЕЧУТР"}
+{"k":"bg:pirate","b":"phb","p":139,"s":["50 фт из книги нет"],"ok":"ab32118c1b","m":"ЕЧУТР"}
+{"k":"bg:sage","b":"phb","p":137,"s":["костей 1d8 из книги нет"],"ok":"7c91aca313","m":"ЕЧУТР"}
+{"k":"bg:folk-hero","b":"phb","p":131,"ok":"21279498c6","m":"ЕЧУТР"}
+{"k":"bg:hermit","b":"phb","p":134,"ok":"1845c1de78","m":"ЕЧУТР"}
+{"k":"bg:criminal","b":"phb","p":129,"ok":"4e794179fa","m":"ЕЧУТР"}
+{"k":"bg:spy","b":"phb","p":130,"ok":"70e3f3b221","m":"ЕЧУТР"}
+{"k":"bg:acolyte","b":"phb","p":127,"ok":"212f8ad8dc","m":"ЕЧУТР"}
+{"k":"bg:soldier","b":"phb","p":140,"s":["костей 1d8 из книги нет"],"ok":"5d33291da3","m":"ЕЧУТР"}
+{"k":"bg:outlander","b":"phb","p":136,"ok":"f958b12f13","m":"ЕЧУТР"}
+{"k":"bg:charlatan","b":"phb","p":128,"ok":"c0b291c5a8","m":"ЕЧУТР"}
+{"k":"bg:mercenary-veteran","b":"scag","p":152,"ok":"5799f87a06","m":"ЕЧУТР"}
+{"k":"bg:urban-bounty-hunter","b":"scag","p":153,"ok":"3999210ed0","m":"ЕЧУТР"}
+{"k":"bg:city-watch","b":"scag","p":145,"ok":"2c2bc29d83","m":"ЕЧУТР"}
+{"k":"bg:city-watch-investigator","b":"scag","p":35,"ok":"877f2592b9","m":"ЕЧУТР"}
+{"k":"bg:far-traveler","b":"scag","p":148,"ok":"e2b21ad6c7","m":"ЕЧУТР"}
+{"k":"bg:waterdhavian-noble","b":"scag","p":154,"s":["преимущество или помеха из книги нигде"],"ok":"194bd00fda","m":"ЕЧУТР"}
+{"k":"bg:clan-crafter","b":"scag","p":145,"s":["языков в книге 1, у нас нет","деньги: у нас 5 gp, в книге 15 зм"],"ok":"231d982aa7","m":"ЕЧУТР"}
+{"k":"bg:inheritor","b":"scag","p":150,"s":["кости 1d8 есть в описании, в книге нет"],"ok":"fda6a47bab","m":"ЕЧУТР"}
+{"k":"bg:faction-agent","b":"scag","p":147,"ok":"4e55694b74","m":"ЕЧУТР"}
+{"k":"bg:courtier","b":"scag","p":146,"ok":"d3707e5d9a","m":"ЕЧУТР"}
+{"k":"bg:knight-of-the-order","b":"scag","p":151,"ok":"f725ada164","m":"ЕЧУТР"}
+{"k":"bg:uthgardt-tribe-member","b":"scag","p":153,"ok":"27d1409569","m":"ЕЧУТР"}
+{"k":"bg:cloistered-scholar","b":"scag","p":146,"ok":"314367cc84","m":"ЕЧУТР"}
+{"k":"bg:azorius-functionary","b":"ggr","p":33,"ok":"3258fd4a1f","m":"ЕЧУТР"}
+{"k":"bg:boros-legionnaire","b":"ggr","p":40,"ok":"24a8008a74","m":"ЕЧУТР"}
+{"k":"bg:dimir-operative","b":"ggr","p":46,"ok":"5ba26d7e9c","m":"ЕЧУТР"}
+{"k":"bg:golgari-agent","b":"ggr","p":53,"ok":"98d0d01ef5","m":"ЕЧУТР"}
+{"k":"bg:gruul-anarch","b":"ggr","p":60,"ok":"c94f7e9e31","m":"ЕЧУТР"}
+{"k":"bg:izzet-engineer","b":"ggr","p":66,"ok":"ec7b01e458","m":"ЕЧУТР"}
+{"k":"bg:orzhov-representative","b":"ggr","p":72,"ok":"e00e257392","m":"ЕЧУТР"}
+{"k":"bg:rakdos-cultist","b":"ggr","p":79,"s":["костей 1d8 из книги нет"],"ok":"8e2ea626e7","m":"ЕЧУТР"}
+{"k":"bg:selesnya-initiate","b":"ggr","p":86,"ok":"7ea8430375","m":"ЕЧУТР"}
+{"k":"bg:simic-scientist","b":"ggr","p":93,"s":["костей 1d6 из книги нет"],"ok":"ee432c44e0","m":"ЕЧУТР"}
+{"k":"bg:gambler","b":"ai","p":49,"ok":"7c8c08f431","m":"ЕЧУТР"}
+{"k":"bg:plaintiff","b":"ai","p":50,"ok":"ad47e5c7f7","m":"ЕЧУТР"}
+{"k":"bg:failed-merchant","b":"ai","p":49,"ok":"5d4cf0964c","m":"ЕЧУТР"}
+{"k":"bg:celebrity-adventurers-scion","b":"ai","p":48,"ok":"9ecadfd4a3","m":"ЕЧУТР"}
+{"k":"bg:rival-intern","b":"ai","p":51,"ok":"e0473e9d03","m":"ЕЧУТР"}
+{"k":"bg:baldurs-gate-entertainer","b":"bgdia","p":202,"ok":"f9fc61bdd0","m":"ЕЧУТР"}
+{"k":"bg:faceless","b":"bgdia","p":203,"ok":"7107572574","m":"ЕЧУТР"}
+{"k":"bg:baldurs-gate-urchin","b":"bgdia","p":204,"ok":"2339ebbcfb","m":"ЕЧУТР"}
+{"k":"bg:baldurs-gate-noble","b":"bgdia","p":204,"ok":"286f7caafe","m":"ЕЧУТР"}
+{"k":"bg:baldurs-gate-guild-artisan","b":"bgdia","p":204,"ok":"b28bf9fc75","m":"ЕЧУТР"}
+{"k":"bg:baldurs-gate-sailor","b":"bgdia","p":204,"s":["50 фт из книги нет"],"ok":"de17bc9cac","m":"ЕЧУТР"}
+{"k":"bg:baldurs-gate-sage","b":"bgdia","p":204,"s":["костей 1d8 из книги нет"],"w":["кости 1d4 только словами"],"ok":"71b698567c","m":"ЕЧУТР"}
+{"k":"bg:baldurs-gate-folk-hero","b":"bgdia","p":204,"w":["кости 2d10 только словами","кости 1d6 только словами"],"ok":"c0a870fbb3","m":"ЕЧУТР"}
+{"k":"bg:baldurs-gate-hermit","b":"bgdia","p":204,"ok":"3bc45b3544","m":"ЕЧУТР"}
+{"k":"bg:baldurs-gate-criminal","b":"bgdia","p":202,"ok":"e07d8d9f49","m":"ЕЧУТР"}
+{"k":"bg:baldurs-gate-acolyte","b":"bgdia","p":202,"ok":"aeaada132a","m":"ЕЧУТР"}
+{"k":"bg:baldurs-gate-soldier","b":"bgdia","p":204,"s":["костей 1d8 из книги нет"],"ok":"6626cb06eb","m":"ЕЧУТР"}
+{"k":"bg:baldurs-gate-outlander","b":"bgdia","p":204,"ok":"313a2262c1","m":"ЕЧУТР"}
+{"k":"bg:baldurs-gate-charlatan","b":"bgdia","p":202,"ok":"d09a0994f0","m":"ЕЧУТР"}
+{"k":"bg:giant-foundling","b":"bgg","p":6,"ok":"c23a656824","m":"ЕЧУТР"}
+{"k":"bg:rune-carver","b":"bgg","p":12,"ok":"dd99af847a","m":"ЕЧУТР"}
+{"k":"bg:rewarded","b":"bmt","p":57,"ok":"f6d0f5205e","m":"ЕЧУТР"}
+{"k":"bg:ruined","b":"bmt","p":58,"ok":"730a181ee2","m":"ЕЧУТР"}
+{"k":"bg:house-agent","b":"erlw","p":53,"ok":"7062c70d4f","m":"ЕЧУТР"}
+{"k":"bg:volstrucker-agent","b":"egw","p":202,"ok":"b9350e2a59","m":"ЕЧУТР"}
+{"k":"bg:grinner","b":"egw","p":200,"ok":"2d316ea4d4","m":"ЕЧУТР"}
+{"k":"bg:athlete","b":"mot","p":31,"ok":"dbfcf3e0e9","m":"ЕЧУТР"}
+{"k":"bg:planar-philosopher","b":"paitm","p":8,"ok":"2e93177712","m":"ЕЧУТР"}
+{"k":"bg:gate-warden","b":"paitm","p":7,"ok":"1581e8c078","m":"ЕЧУТР"}
+{"k":"bg:astral-drifter","b":"sais","p":7,"w":["кости 20d6 только словами"],"ok":"517ad3c3f1","m":"ЕЧУТР"}
+{"k":"bg:wildspacer","b":"sais","p":8,"s":["50 фт из книги нет"],"ok":"923336bb3c","m":"ЕЧУТР"}
+{"k":"bg:investigator","b":"vrgr","p":35,"ok":"2b5f55580e","m":"ЕЧУТР"}
+{"k":"bg:haunted-one","b":"vrgr","p":34,"ok":"59d7bc032c","m":"ЕЧУТР"}
+{"k":"bg:mage-of-high-sorcery","b":"dsotdq","p":30,"s":["костей 1d6 из книги нет"],"ok":"3fc8e6c5bf","m":"ЕЧУТР"}
+{"k":"bg:knight-of-solamnia","b":"dsotdq","p":30,"s":["костей 1d6 из книги нет"],"ok":"08a947bc7f","m":"ЕЧУТР"}
+{"k":"bg:smuggler","b":"gos","p":34,"ok":"fe764dd8b5","m":"ЕЧУТР"}
+{"k":"bg:shipwright","b":"gos","p":33,"ok":"21d1dc3ea3","m":"ЕЧУТР"}
+{"k":"bg:marine","b":"gos","p":31,"ok":"d8b1f20031","m":"ЕЧУТР"}
+{"k":"bg:fisher","b":"gos","p":29,"ok":"8bd3f69fff","m":"ЕЧУТР"}
+{"k":"bg:witherbloom-student","b":"scc","p":36,"s":["костей 1d6 из книги нет"],"ok":"f9451f7c14","m":"ЕЧУТР"}
+{"k":"bg:quandrix-student","b":"scc","p":33,"s":["костей 1d6 из книги нет"],"ok":"5a0495f726","m":"ЕЧУТР"}
+{"k":"bg:lorehold-student","b":"scc","p":31,"s":["костей 1d6 из книги нет"],"ok":"a03bf30a73","m":"ЕЧУТР"}
+{"k":"bg:prismari-student","b":"scc","p":32,"s":["костей 1d6 из книги нет"],"ok":"635d3f16d9","m":"ЕЧУТР"}
+{"k":"bg:silverquill-student","b":"scc","p":35,"s":["костей 1d6 из книги нет"],"ok":"6aee0e6988","m":"ЕЧУТР"}
+{"k":"bg:anthropologist","b":"toa","p":191,"ok":"b53381c2cd","m":"ЕЧУТР"}
+{"k":"bg:archaeologist","b":"toa","p":192,"ok":"3db87b6f60","m":"ЕЧУТР"}
+{"k":"bg:witchlight-hand","b":"wbw","p":11,"s":["костей 1d8 из книги нет"],"ok":"5c716fa002","m":"ЕЧУТР"}
+{"k":"bg:feylost","b":"wbw","p":9,"ok":"6122337220","m":"ЕЧУТР"}

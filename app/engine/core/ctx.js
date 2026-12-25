@@ -415,7 +415,7 @@ export class Ctx {
   /**
    * Потратить время хода. Вне боя ничего не считается.
    * @param {string} time action | bonus | reaction | free | auto | '1 min' …
-   * @param {{spell?: {lvl:number, time:string, cls?:string}, what?: string, zero?: boolean}} [o] zero — реакция на «хиты опустились до 0»
+   * @param {{spell?: {lvl:number, time:string, cls?:string}, what?: string, zero?: boolean, quit?: boolean}} [o] quit — закончить своё умение, которое и запретило действия; zero — реакция на «хиты опустились до 0»
    *   (Душа изобретения): она раньше беспамятства от этих нуля хитов, поэтому беспамятство ей не мешает
    */
   spend(time, o = {}) {
@@ -425,7 +425,9 @@ export class Ctx {
       // недееспособный не совершает действий и реакций и вне боя (SRD 5.1, «Недееспособный»)
       if ((time === 'action' || time === 'bonus' || time === 'reaction') && !lies) {
         const sh = this.sheet();
-        if ((time === 'reaction' ? sh.no.reaction : sh.no.action)) this.no('incapacitated', `Сейчас нельзя ${time === 'reaction' ? 'реагировать' : 'действовать'}: ${condWhy(sh)}. Снимите состояние, когда оно закончится`, { go: 'cond' });
+        const shut = actWhy(sh, time === 'reaction' ? 'reaction' : 'action');
+        if (shut && !o.quit) this.no('incapacitated', `Сейчас нельзя ${time === 'reaction' ? 'реагировать' : 'действовать'}: «${shut}». Закончите это в «Действует сейчас»`, { go: 'act.end' });
+        if (!shut && (time === 'reaction' ? sh.no.reaction : sh.no.action)) this.no('incapacitated', `Сейчас нельзя ${time === 'reaction' ? 'реагировать' : 'действовать'}: ${condWhy(sh)}. Снимите состояние, когда оно закончится`, { go: 'cond' });
       }
       return;
     }
@@ -439,9 +441,13 @@ export class Ctx {
       this.no('surprised', t.me ? 'Героя застигли врасплох: в этот ход ни действий, ни передвижения. Закончите ход' : 'Героя застигли врасплох: реакции нет до конца его первого хода', { go: 'turn.end' });
     }
     if (time === 'action' || time === 'bonus') {
-      if (sh.no.action) this.no('incapacitated', `Сейчас нельзя действовать: ${condWhy(sh)}. Снимите состояние, когда оно закончится`, { go: 'cond' });
+      const shut = sh.no.action && !o.quit ? actWhy(sh, 'action') : null;
+      if (shut) this.no('incapacitated', `Сейчас нельзя действовать: «${shut}». Закончите это в «Действует сейчас»`, { go: 'act.end' });
+      if (sh.no.action && !(o.quit && actWhy(sh, 'action'))) this.no('incapacitated', `Сейчас нельзя действовать: ${condWhy(sh)}. Снимите состояние, когда оно закончится`, { go: 'cond' });
       if (!t.me) this.no('not-my-turn', 'Сейчас ход другого. Нажмите «Мой ход», когда очередь дойдёт до вас', { go: 'turn.start' });
     } else if (time === 'reaction') {
+      const shut = sh.no.reaction ? actWhy(sh, 'reaction') : null;
+      if (shut) this.no('incapacitated', `Сейчас нельзя реагировать: «${shut}»`, { go: 'act.end' });
       if (sh.no.reaction && !lies) this.no('incapacitated', `Сейчас нельзя реагировать: ${condWhy(sh)}`, { go: 'cond' });
     } else {
       this.no('long', `Это занимает ${timeText(time)}: в бою не успеть. Закончите бой, потом используйте`, { go: 'fight.end' });
@@ -528,6 +534,15 @@ export function d20Total(e) {
   e.crit = e.crit20 !== undefined && pick >= e.crit20 ? true : undefined;
   e.fumble = pick === 1 ? true : undefined;
   if (e.dc !== undefined) e.ok = e.total >= e.dc;
+}
+
+/**
+ * Умение, которое само запретило действия или реакции («Панцирная защита» тортла), если состояний-виновников нет.
+ * @param {any} sh @param {'action'|'reaction'} what @returns {string|null}
+ */
+function actWhy(sh, what) {
+  if (sh.cond.includes('incapacitated')) return null;
+  return sh.changes.get(`no.${what}`, {}, sh.hpOk).find((/** @type {any} */ e) => e.src?.kind === 'act')?.src?.n ?? null;
 }
 
 /** Какие состояния мешают (для подсказки). @param {any} sh */

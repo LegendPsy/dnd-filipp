@@ -14,8 +14,8 @@ const M = { size: 'medium', type: 'humanoid' };
 const lvlDmg = (id, n, t) => {
   const note = 'раз в свой ход, одной цели атаки или заклинания';
   return [
-    { id: `${id}-hit`, n: `${n}: урон`, cost: 'free', when: 'my-hit', if: 'turn:own', dmg: [{ d: 'lvl', t }], note },
-    { id: `${id}-spell`, n: `${n}: урон заклинанию`, cost: 'free', when: 'cast-dmg', if: 'turn:own', hook: 'extra-dmg', dmg: [{ d: 'lvl', t }], note },
+    { id: `${id}-hit`, n: `${n}: урон`, cost: 'free', when: 'my-hit', if: 'turn:own', turnOnce: `${id}-dmg`, dmg: [{ d: 'lvl', t }], note },
+    { id: `${id}-spell`, n: `${n}: урон заклинанию`, cost: 'free', when: 'cast-dmg', if: 'turn:own', turnOnce: `${id}-dmg`, hook: 'extra-dmg', dmg: [{ d: 'lvl', t }], note },
   ];
 };
 
@@ -39,7 +39,7 @@ export const aasimar = {
         id: 'radiant-soul', n: 'Сияющая душа', en: 'Radiant Soul',
         acts: [{
           id: 'radiant-soul', cost: 'action', at: 3, use: { n: 1, on: 'long' },
-          eff: { id: 'radiant-soul', dur: '1 min', mods: [{ k: 'speed.fly', v: 30 }], acts: lvlDmg('radiant-soul', 'Сияющая душа', 'rad') },
+          eff: { id: 'radiant-soul', dur: '1 min', quit: 'bonus', mods: [{ k: 'speed.fly', v: 30 }], acts: lvlDmg('radiant-soul', 'Сияющая душа', 'rad') },
           note: 'раз в свой ход одной цели, которой вы нанесли урон атакой или заклинанием: дополнительный урон излучением, равный вашему уровню; прекратить можно бонусным действием',
         }],
       }],
@@ -50,7 +50,14 @@ export const aasimar = {
         id: 'radiant-consumption', n: 'Испускание сияния', en: 'Radiant Consumption',
         acts: [{
           id: 'radiant-consumption', cost: 'action', at: 3, use: { n: 1, on: 'long' },
-          eff: { id: 'radiant-consumption', dur: '1 min', acts: lvlDmg('radiant-consumption', 'Испускание сияния', 'rad') },
+          eff: {
+            id: 'radiant-consumption', dur: '1 min', quit: 'bonus',
+            acts: [
+              ...lvlDmg('radiant-consumption', 'Испускание сияния', 'rad'),
+              // в конце каждого своего хода: половина уровня вверх себе и всем в 10 футах, без спасброска
+              { id: 'radiant-consumption-burn', n: 'Испускание сияния: конец хода', cost: 'free', when: 'turn-end', turnOnce: 'radiant-consumption-burn', area: { shape: 'emanation', size: 10 }, dmg: [{ d: '(lvl + 1) / 2', t: 'rad' }], hurts: { d: '(lvl + 1) / 2', t: 'rad' }, note: 'в конце каждого вашего хода: вы и все существа в 10 футах получаете урон излучением, половину вашего уровня (вверх)' },
+            ],
+          },
           note: 'яркий свет 10 футов и тусклый ещё 10; в конце каждого вашего хода вы и все в 10 футах получаете урон излучением, равный половине вашего уровня (вверх); раз в ход дополнительный урон излучением, равный вашему уровню; прекратить можно бонусным действием',
         }],
       }],
@@ -61,8 +68,8 @@ export const aasimar = {
         id: 'necrotic-shroud', n: 'Саван смерти', en: 'Necrotic Shroud',
         acts: [{
           id: 'necrotic-shroud', cost: 'action', at: 3, use: { n: 1, on: 'long' }, range: 'self', area: { shape: 'sphere', size: 10 },
-          save: { ab: 'cha', dc: '8 + pb + mod.cha' }, cond: [{ id: 'frightened', dur: '1 round' }],
-          eff: { id: 'necrotic-shroud', dur: '1 min', acts: lvlDmg('necrotic-shroud', 'Саван смерти', 'necro') },
+          save: { ab: 'cha', dc: '8 + pb + mod.cha' }, cond: [{ id: 'frightened', dur: 'next-turn-end' }],
+          eff: { id: 'necrotic-shroud', dur: '1 min', quit: 'bonus', acts: lvlDmg('necrotic-shroud', 'Саван смерти', 'necro') },
           note: 'существа в 10 футах, которые вас видят, пугаются до конца вашего следующего хода; раз в ход дополнительный урон некротической энергией, равный вашему уровню; прекратить можно бонусным действием',
         }],
       }],
@@ -84,7 +91,7 @@ export const firbolg = {
       id: 'hidden-step', n: 'Незримая поступь', en: 'Hidden Step',
       acts: [{
         id: 'hidden-step', cost: 'bonus', use: { n: 1, on: ['short', 'long'] },
-        eff: { id: 'hidden-step', dur: 'upto 1 round', end: ['attack'], cond: ['invisible'] },
+        eff: { id: 'hidden-step', dur: 'upto 1 round', end: ['attack', 'cast-dmg', 'cast-save'], cond: ['invisible'] },
         note: 'невидимость до начала вашего следующего хода или пока вы не атакуете, не бросите урон и не заставите кого-то делать спасбросок',
       }],
     },
@@ -126,15 +133,22 @@ export const lizardfolk = {
   speed: { walk: 30, swim: 30 }, asi: { con: 2, wis: 1 }, langs: ['common', 'draconic'],
   feats: [
     { id: 'bite', n: 'Укус', en: 'Bite', mods: [{ k: 'unarmed.die', v: 6 }, { k: 'unarmed.type.pierce' }], note: 'безоружный удар укусом: колющий урон 1к6 + мод. Силы' },
-    { id: 'cunning-artisan', n: 'Умелый ремесленник', en: 'Cunning Artisan', note: 'за короткий отдых из останков Маленького или большего зверя, конструкта, дракона, монстра или растения: щит, дубинка, метательное копьё или 1к4 дротиков или игл для духовой трубки' },
+    { id: 'cunning-artisan', n: 'Умелый ремесленник', en: 'Cunning Artisan',
+      acts: [
+        { id: 'cunning-artisan', n: 'Умелый ремесленник: вещь', cost: 'free', when: 'rest-short', use: { n: 1, on: 'short' }, hook: 'give', give: { from: ['shield', 'club', 'javelin'], ask: 'Что смастерить?' }, note: 'на коротком отдыхе, нужны кинжал или другой нож и останки Маленького или большего существа' },
+        { id: 'cunning-artisan-ammo', n: 'Умелый ремесленник: дротики или иглы', cost: 'free', when: 'rest-short', pay: [{ res: 'cunning-artisan' }], hook: 'give', give: { from: ['dart', 'blowgun-needle'], n: '1d4', ask: 'Дротики или иглы для трубки?' }, note: 'на коротком отдыхе: 1к4 штук вместо щита, дубинки или копья' },
+      ],
+      note: 'за короткий отдых из останков Маленького или большего зверя, конструкта, дракона, монстра или растения: щит, дубинка, метательное копьё или 1к4 дротиков или игл для духовой трубки' },
     { id: 'hold-breath', n: 'Задерживание дыхания', en: 'Hold Breath', note: 'можно не дышать 15 минут' },
     { id: 'natural-armor', n: 'Природный доспех', en: 'Natural Armor', mods: [{ k: 'ac.natural', v: '13 + mod.dex' }], note: 'КД 13 + мод. Ловкости без доспеха или если он даёт меньше; щит прибавляется как обычно' },
     {
       id: 'hungry-jaws', n: 'Голодная пасть', en: 'Hungry Jaws',
       // VGM: бонусным действием особая атака укусом; попала — обычный урон и временные хиты (Телосложение, минимум 1)
+      // использование тратит только попадание («if it hits … you can't use this trait again»): промах можно повторить
+      res: [{ id: 'hungry-jaws-use', n: 'Голодная пасть', max: 1, on: 'short' }],
       acts: [
-        { id: 'hungry-jaws', cost: 'bonus', use: { n: 1, on: ['short', 'long'] }, atk: 'melee-weapon', hit: 'pb + mod.str', dmg: [{ d: '1d6 + mod.str', t: 'pierce' }], note: 'особая атака укусом; если попала — временные хиты, равные модификатору Телосложения (минимум 1)' },
-        { id: 'hungry-jaws-thp', n: 'Голодная пасть: временные хиты', cost: 'free', when: 'my-hit', if: 'with:hungry-jaws', tgt: { self: 'only' }, thp: 'max(1, mod.con)', note: 'укус Голодной пасти попал' },
+        { id: 'hungry-jaws', cost: 'bonus', pay: [{ res: 'hungry-jaws-use', keep: true }], atk: 'melee-weapon', hit: 'pb + mod.str', dmg: [{ d: '1d6 + mod.str', t: 'pierce' }], note: 'особая атака укусом; если попала — временные хиты, равные модификатору Телосложения (минимум 1)' },
+        { id: 'hungry-jaws-thp', n: 'Голодная пасть: временные хиты', cost: 'free', when: 'my-hit', if: 'with:hungry-jaws', pay: [{ res: 'hungry-jaws-use' }], tgt: { self: 'only' }, thp: 'max(1, mod.con)', note: 'укус Голодной пасти попал: использование тратится сейчас, промах его не тратит' },
       ],
     },
   ],
@@ -149,7 +163,10 @@ export const tabaxi = {
     dark('tabaxi'),
     {
       id: 'felines-agility', n: 'Кошачье проворство', en: "Feline Agility",
-      acts: [{ id: 'felines-agility', cost: 'free', note: 'в бою в свой ход удвоить скорость до конца хода; снова можно, лишь когда вы потратите на перемещение 0 футов в один из ходов' }],
+      acts: [
+        { id: 'felines-agility', cost: 'free', if: 'turn:own', use: { n: 1, on: ['short', 'long'] }, tgt: { self: 'only' }, eff: { id: 'felines-agility', dur: 'special', end: 'turn-end', mods: [{ k: 'speed.mul', v: 2 }] }, note: 'в бою в свой ход: скорость вдвое больше до конца хода; снова можно после хода, в который вы прошли 0 футов' },
+        { id: 'felines-agility-back', n: 'Кошачье проворство: стоял на месте', cost: 'free', hook: 'regain', regain: { res: 'felines-agility' }, note: 'за этот ход вы не прошли ни фута: проворство снова готово' },
+      ],
     },
     { id: 'cats-claws', n: 'Кошачьи когти', en: "Cat's Claws", mods: [{ k: 'unarmed.die', v: 4 }, { k: 'unarmed.type.slash' }], note: 'безоружный удар когтями: рубящий урон 1к4 + мод. Силы; скорость лазания 20 футов' },
     skills('cats-talent', 'Кошачьи способности', "Cat's Talent", ['perception', 'stealth']),
@@ -179,7 +196,7 @@ export const bugbear = {
   speed: { walk: 30 }, asi: { str: 2, dex: 1 }, langs: ['common', 'goblin'],
   feats: [
     dark('bugbear'),
-    { id: 'long-limbed', n: 'Длинные конечности', en: 'Long-Limbed', note: 'рукопашные атаки в ваш ход: досягаемость больше на 5 футов' },
+    { id: 'long-limbed', n: 'Длинные конечности', en: 'Long-Limbed', mods: [{ k: 'reach', v: 5, if: 'turn:own' }], note: 'рукопашные атаки в ваш ход: досягаемость больше на 5 футов' },
     { id: 'bugbear-powerful-build', n: 'Мощное телосложение', en: 'Powerful Build', mods: [{ k: 'carry.mul', v: 2 }] },
     skills('sneaky', 'Скрытность', 'Sneaky', ['stealth']),
     {
@@ -200,7 +217,12 @@ export const goblin = {
       acts: [{ id: 'fury-of-the-small', cost: 'free', when: 'my-hit', if: 'target:bigger', use: { n: 1, on: ['short', 'long'] }, dmg: [{ d: 'lvl', t: 'weapon' }], note: 'урон существу крупнее вас атакой или заклинанием: ещё столько, каков ваш уровень' },
         { id: 'fury-of-the-small-spell', n: 'Разъярённая мелкота: заклинанию', cost: 'free', when: 'cast-dmg', if: 'target:bigger', pay: [{ res: 'fury-of-the-small' }], hook: 'extra-dmg', dmg: [{ d: 'lvl', t: 'weapon' }], note: 'урон существу крупнее вас заклинанием: ещё столько, каков ваш уровень' }],
     },
-    { id: 'nimble-escape', n: 'Шустрый побег', en: 'Nimble Escape', note: 'действие Отход или Засада — бонусным действием в каждый ваш ход' },
+    { id: 'nimble-escape', n: 'Шустрый побег', en: 'Nimble Escape',
+      acts: [
+        { id: 'nimble-disengage', n: 'Отход', cost: 'bonus', eff: { id: 'nimble-disengage', dur: 'special', end: 'turn-end' }, note: 'до конца хода ваше перемещение не провоцирует атак' },
+        { id: 'nimble-hide', n: 'Засада', cost: 'bonus', note: 'проверка Ловкости (Скрытность), чтобы спрятаться' },
+      ],
+      note: 'действие Отход или Засада — бонусным действием в каждый ваш ход' },
   ],
 };
 
@@ -226,7 +248,7 @@ export const kobold = {
     dark('kobold'),
     {
       id: 'grovel-cower-and-beg', n: 'Склонись, съёжься и умоляй', en: 'Grovel, Cower, and Beg',
-      acts: [{ id: 'grovel-cower-and-beg', cost: 'action', use: { n: 1, on: ['short', 'long'] }, range: 10, note: 'до конца вашего следующего хода союзники совершают атаки по врагам в 10 футах от вас с преимуществом' }],
+      acts: [{ id: 'grovel-cower-and-beg', cost: 'action', use: { n: 1, on: ['short', 'long'] }, range: 10, eff: { id: 'grovel-cower-and-beg', dur: 'next-turn-end' }, note: 'до конца вашего следующего хода атаки ваших союзников по врагам в 10 футах от вас, которых вы видите, — с преимуществом' }],
     },
     { id: 'pack-tactics', n: 'Тактика стаи', en: 'Pack Tactics', mods: [{ k: 'adv.attack', if: 'ally:near' }] },
     {

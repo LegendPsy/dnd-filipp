@@ -224,7 +224,8 @@ test('интуиции рас (метки драконов): к4 к своим �
   const f = rules.features.get('medical-intuition')?.f;
   assert.ok(f, 'Врачебная интуиция есть');
   assert.deepEqual(f.mods, [{ k: 'skill.medicine', v: '1d4' }]);
-  assert.equal(f.acts, undefined, 'не кнопкой: прибавка всегда к пользе');
+  // к навыку — сама; кнопка только у проверки инструментом: её бросают характеристикой, лист не знает, что в руках
+  assert.deepEqual(f.acts.map((/** @type {any} */ a) => [a.id, a.when, a.kinds]), [['medical-intuition-tool', 'check', ['check']]]);
   assert.ok(mark !== undefined);
   for (const [, { f: x }] of rules.features) {
     for (const m of x.mods || []) if (/^skill\./.test(m.k) && typeof m.v === 'string' && /\dd\d/.test(m.v)) assert.equal(m.v, '1d4', x.id);

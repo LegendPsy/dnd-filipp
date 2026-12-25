@@ -237,7 +237,7 @@ test('Крушитель, Пронзатель, Рубака: свой вид у
   const e = d.log.at(-1);
   const re = run(d, [{ t: 'use', act: 'piercer-reroll', opts: { rolls: [e.id] } }], [7]).hero;
   assert.equal(re.log.find((/** @type {any} */ x) => x.id === e.id).total, e.total + 5);
-  assert.equal(no(re, { t: 'use', act: 'piercer-reroll', opts: { rolls: [e.id] } })?.code, 'nothing');
+  assert.equal(no(re, { t: 'use', act: 'piercer-reroll', opts: { rolls: [e.id] } })?.code, 'once');
   const d2 = run(re, [{ t: 'attack', with: 'rapier', mode: 'dmg' }], [2]).hero;
   assert.equal(no(d2, { t: 'use', act: 'piercer-reroll', opts: { rolls: [d2.log.at(-1).id] } })?.code, 'once');
 });

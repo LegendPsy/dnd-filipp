@@ -51,6 +51,7 @@ export {};
  * @property {number} [hd]       кости хитов
  * @property {Num} [charges]     заряды вещи
  * @property {Num} [item]        сколько штук самой вещи расходуется (зелье выпито, свиток прочитан, стрела выпущена); не осталось — вещи нет
+ * @property {number} [gp]       золото из кошелька: материалы расходуются (Жестянщик, доза яда)
  * @property {Num} [n]           сколько (по умолчанию 1); 'n' — сколько решит игрок
  * @property {number} [min]
  * @property {number} [max]

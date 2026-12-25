@@ -97,6 +97,9 @@ broken('замена заклинаний подкласса: школа не и
 broken('замена у врождённого заклинания', (b) => { feat(b, 'lunar-sorcery', 'lunar-embodiment').spells[15].swap = { schools: ['illusion'] }; }, /заменять можно только известное/);
 broken('условие с вариантом режима, которого нет', (b) => { feat(b, 'lunar-sorcery', 'lunar-boons').acts[0].if = 'mode:lunar-phase=half'; }, /у режима «lunar-phase» нет варианта «half»/);
 broken('спасбросок и half, и full', (b) => { feat(b, 'storm-sorcery', 'storms-fury').acts[0].save.half = true; }, /half и full вместе нельзя/);
+broken('цена в золоте не числом', (b) => { b.options[0].acts[0].pay = [{ gp: 0 }]; }, /сколько золотых уходит из кошелька/);
+broken('время у выбора не заклинаний', (b) => { byId(b.races, 'dragonborn').choose[0].time = 'bonus'; }, /time — только у выбора заклинаний/);
+broken('готовый выбор черты не у черты', (b) => { byId(b.races, 'dragonborn').choose[0].from.set = { x: 'y' }; }, /только у выбора из одной черты/);
 broken('другая цена с уровня 21', (b) => { feat(b, 'aberrant-mind', 'psionic-spells').spells[1].payAlt[0].at = 21; }, /payAlt\[0\]\.at: уровень 1–20/);
 broken('изменение заклинания не из словаря', (b) => { feat(b, 'lunar-sorcery', 'moon-fire').spells[0].alter[0].k = 'tgt.many'; }, /«tgt\.many» — нет такого слова/);
 broken('условие изменения заклинания с ошибкой', (b) => { feat(b, 'shadow-magic', 'eyes-of-the-dark').spells[0].alter[0].if = 'pay:free'; }, /«pay:free» — нет такого значения/);

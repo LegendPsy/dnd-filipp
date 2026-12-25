@@ -4,7 +4,7 @@
 // Где в книге раса и её «другая версия» делят особенности, разновидность (subs) прибавляет своё к основе; где версия меняет
 // основу целиком (человек-вариант, тифлинг Фаэруна), она записана отдельной расой или выбором внутри расы.
 
-import { AB6, except, dark, resist, weapons, tools, skills, sp, once, d4, plus, anyLang, markSpells, wings } from './parts.js';
+import { AB6, except, dark, resist, weapons, tools, skills, sp, once, d4, plus, anyLang, markSpells, noMat, wings } from './parts.js';
 
 const HUMANOID = { size: 'medium', type: 'humanoid' };
 
@@ -13,6 +13,13 @@ const feyAncestry = (p) => ({
   id: `${p}-fey-ancestry`, n: 'Наследие фей', en: 'Fey Ancestry', where: ['talk'],
   mods: [{ k: 'adv.save', if: 'vs:charmed' }, { k: 'immune.sleep-magic' }],
 });
+
+/** Устройства «Жестянщика»: id, имя, что делает. */
+const GADGETS = [
+  ['toy', 'заводная игрушка', 'зверёк, человечек или птица: в ваш ход проходит 5 футов в случайную сторону и издаёт звуки'],
+  ['lighter', 'зажигалка', 'маленький огонёк: действием поджигает свечу, факел или костёр'],
+  ['music', 'музыкальная шкатулка', 'играет одну мелодию негромко, пока открыта'],
+];
 
 /** Чувствительность к солнечному свету. @param {string} p */
 const sunlight = (p) => ({
@@ -76,10 +83,11 @@ export const dwarf = {
     {
       id: 'mark-of-warding', n: 'Дварф с меткой опеки', en: 'Dwarf, Mark of Warding', book: 'erlw', asi: { int: 1 },
       feats: [
-        d4('warding-intuition', 'Интуиция надзирателя', "Warder's Intuition", 'проверка Интеллекта (Анализ) или проверка воровскими инструментами', ['investigation']),
+        d4('warding-intuition', 'Интуиция надзирателя', "Warder's Intuition", 'проверка Интеллекта (Анализ) или проверка воровскими инструментами', ['investigation'], 'воровскими инструментами'),
         {
           id: 'wards-and-seals', n: 'Обереги и печати', en: 'Wards and Seals',
-          spells: [once('alarm', 'int', 1), once('mage-armor', 'int', 1), once('arcane-lock', 'int', 3)],
+          spells: [once('alarm', 'int', 1), once('mage-armor', 'int', 1), noMat(once('arcane-lock', 'int', 3))],
+          note: 'без материальных компонентов, в том числе ценных',
         },
         markSpells('mark-of-warding', 'опека', 'warding'),
       ],
@@ -169,7 +177,7 @@ export const elf = {
             },
             {
               id: 'winter', n: 'Зима', en: 'Winter', note: 'с 3 уровня с Фейским шагом одно видимое существо, которое было в 5 футах от вас до перемещения, делает спасбросок Мудрости: провал — испугано вами до конца вашего следующего хода',
-              acts: [{ id: 'fey-step-winter', n: 'Фейский шаг: зима', cost: 'free', at: 3, range: 5, save: { ab: 'wis', dc: '8 + pb + mod.cha' }, cond: [{ id: 'frightened', dur: '1 round' }], note: 'вместе с Фейским шагом, одно существо в 5 футах от места, откуда вы ушли' }],
+              acts: [{ id: 'fey-step-winter', n: 'Фейский шаг: зима', cost: 'free', at: 3, range: 5, save: { ab: 'wis', dc: '8 + pb + mod.cha' }, cond: [{ id: 'frightened', dur: 'next-turn-end' }], note: 'вместе с Фейским шагом, одно существо в 5 футах от места, откуда вы ушли' }],
             },
             { id: 'spring', n: 'Весна', en: 'Spring', note: 'с 3 уровня Фейским шагом можно коснуться одного согласного существа в 5 футах: тогда перемещается оно вместо вас, в свободное место в 30 футах, которое вы видите' },
             {
@@ -244,7 +252,7 @@ export const halfling = {
     {
       id: 'mark-of-healing', n: 'Полурослик с меткой исцеления', en: 'Halfling, Mark of Healing', book: 'erlw', asi: { wis: 1 },
       feats: [
-        d4('medical-intuition', 'Врачебная интуиция', 'Medical Intuition', 'проверка Мудрости (Медицина) или проверка набором травника', ['medicine']),
+        d4('medical-intuition', 'Врачебная интуиция', 'Medical Intuition', 'проверка Мудрости (Медицина) или проверка набором травника', ['medicine'], 'набором травника'),
         { id: 'healing-touch', n: 'Исцеляющее прикосновение', en: 'Healing Touch', spells: [once('cure-wounds', 'wis', 1), once('lesser-restoration', 'wis', 3)] },
         markSpells('mark-of-healing', 'исцеление', 'healing'),
       ],
@@ -252,7 +260,7 @@ export const halfling = {
     {
       id: 'mark-of-hospitality', n: 'Полурослик с меткой гостеприимства', en: 'Halfling, Mark of Hospitality', book: 'erlw', asi: { cha: 1 },
       feats: [
-        d4('ever-hospitable', 'Всегда гостеприимен', 'Ever Hospitable', 'проверка Харизмы (Убеждение) или проверка инструментами пивовара или повара', ['persuasion']),
+        d4('ever-hospitable', 'Всегда гостеприимен', 'Ever Hospitable', 'проверка Харизмы (Убеждение) или проверка инструментами пивовара или повара', ['persuasion'], 'инструментами пивовара или повара'),
         { id: 'innkeepers-magic', n: 'Магия трактирщика', en: "Innkeeper's Magic", spells: [sp('prestidigitation', 'cha'), once('purify-food-and-drink', 'cha', 1), once('unseen-servant', 'cha', 1)] },
         markSpells('mark-of-hospitality', 'гостеприимство', 'hospitality'),
       ],
@@ -302,14 +310,14 @@ export const humanVariants = [
     {
       id: 'primal-connection', n: 'Первобытная связь', en: 'Primal Connection',
       spells: [sp('animal-friendship', 'wis', { at: 1, use: 'short' }), sp('speak-with-animals', 'wis', { at: 1, use: 'short' })],
-      note: 'с 3 уровня заклинания действуют и на зверей, и на монстров с Интеллектом 3 и ниже; возвращаются после короткого или продолжительного отдыха',
+      note: 'без материальных компонентов; с 3 уровня заклинания действуют и на зверей, и на монстров с Интеллектом 3 и ниже; возвращаются после короткого или продолжительного отдыха',
     },
     markSpells('mark-handling', 'уход', 'handling'),
   ], { choose: [anyLang('human-mark-handling-language')] }),
   humanMark('mark-making', 'создания', 'Making', { int: 2 }, [
     plus('mark-making-asi', 1, except('int')),
-    d4('artisans-intuition', 'Интуиция ремесленника', "Artisan's Intuition", 'проверка Интеллекта (Магия) или проверка ремесленными инструментами', ['arcana']),
-    { id: 'spellsmith', n: 'Кузнечная магия', en: 'Spellsmith', spells: [sp('mending', 'int'), once('magic-weapon', 'int', 1)], note: 'Магическое оружие так длится 1 час и не требует концентрации' },
+    d4('artisans-intuition', 'Интуиция ремесленника', "Artisan's Intuition", 'проверка Интеллекта (Магия) или проверка ремесленными инструментами', ['arcana'], 'ремесленными инструментами'),
+    { id: 'spellsmith', n: 'Кузнечная магия', en: 'Spellsmith', spells: [sp('mending', 'int'), { ...once('magic-weapon', 'int', 1), alter: [{ k: 'no-conc', v: '1 h' }] }], note: 'Магическое оружие так длится 1 час и не требует концентрации' },
     {
       id: 'makers-gift', n: 'Дар творца', en: "Maker's Gift",
       choose: [{ id: 'mark-making-tool', n: 'Ремесленный инструмент', from: { tools: 'artisan' } }],
@@ -318,7 +326,7 @@ export const humanVariants = [
   ], { choose: [anyLang('human-mark-making-language')] }),
   humanMark('mark-passage', 'прохода', 'Passage', { dex: 2 }, [
     plus('mark-passage-asi', 1, except('dex')),
-    d4('intuitive-motion', 'Интуитивное движение', 'Intuitive Motion', 'проверка Ловкости (Акробатика) или проверка при управлении наземным транспортом', ['acrobatics']),
+    d4('intuitive-motion', 'Интуитивное движение', 'Intuitive Motion', 'проверка Ловкости (Акробатика) или проверка при управлении наземным транспортом', ['acrobatics'], 'при управлении наземным транспортом'),
     { id: 'magical-passage', n: 'Магический проход', en: 'Magical Passage', spells: [once('misty-step', 'dex', 1)] },
     markSpells('mark-passage', 'проход', 'passage'),
   ], { speed: { walk: 35 }, choose: [anyLang('human-mark-passage-language')] }),
@@ -391,13 +399,22 @@ export const gnome = {
       id: 'rock', n: 'Скальный гном', en: 'Rock Gnome', book: 'phb', srd: true, asi: { con: 1 },
       feats: [
         { id: 'artificers-lore', n: 'Ремесленные знания', en: "Artificer's Lore", mods: [{ k: 'skill.exp.history', if: 'target:magic' }], note: 'проверка Интеллекта (История) о магических, алхимических или технических предметах: двойной бонус мастерства' },
-        { ...tools('tinker', 'Жестянщик', 'Tinker', ['tinkers-tools']), note: 'за 1 час и 10 зм собирает Крошечное устройство (КД 5, 1 хит) на 24 часа: заводная игрушка, зажигалка или музыкальная шкатулка' },
+        {
+          ...tools('tinker', 'Жестянщик', 'Tinker', ['tinkers-tools']),
+          // до трёх устройств сразу: четвёртое снимает самое старое (cap)
+          acts: GADGETS.map(([id, n, what]) => ({
+            id: `tinker-${id}`, n: `Жестянщик: ${n}`, cost: '1 h', pay: [{ gp: 10 }], tgt: { self: 'only' },
+            eff: { id: `tinker-${id}`, dur: '24 h', tags: ['gadget'], cap: { tag: 'gadget', n: 3 } },
+            note: `${what}; 10 зм материалов из кошелька; Крошечное устройство, КД 5 и 1 хит, работает 24 часа (час починки продлевает); разобрать — действием, материалы вернутся`,
+          })),
+          note: 'за 1 час и 10 зм собирает Крошечное устройство (КД 5, 1 хит) на 24 часа: заводная игрушка, зажигалка или музыкальная шкатулка; одновременно не больше трёх',
+        },
       ],
     },
     {
       id: 'mark-of-scribing', n: 'Гном с меткой письма', en: 'Gnome, Mark of Scribing', book: 'erlw', asi: { cha: 1 },
       feats: [
-        d4('gifted-scribe', 'Талант писаря', 'Gifted Scribe', 'проверка Интеллекта (История) или проверка каллиграфическими принадлежностями', ['history']),
+        d4('gifted-scribe', 'Талант писаря', 'Gifted Scribe', 'проверка Интеллекта (История) или проверка каллиграфическими принадлежностями', ['history'], 'каллиграфическими принадлежностями'),
         {
           id: 'scribes-insight', n: 'Проницательность писца', en: "Scribe's Insight",
           spells: [sp('message', 'int'), sp('comprehend-languages', 'int', { at: 1, use: 'short' }), once('magic-mouth', 'int', 3)],
@@ -409,7 +426,7 @@ export const gnome = {
     {
       id: 'lorgalan', n: 'Лоргалан', en: 'Lorgalan', book: 'scag', asi: {}, langs: ['primordial'],
       feats: [{ id: 'song-of-the-elements', n: 'Песня стихий', en: 'Song of the Elements', spells: [sp('druidcraft', 'cha')] }],
-      note: 'гном-лоргалан Фаэруна; заменяет «Прирождённого иллюзиониста» или «Ремесленные знания»',
+      note: 'гном-лоргалан Эберрона, неофициальная книга; заменяет «Прирождённого иллюзиониста» или «Ремесленные знания»',
     },
   ],
 };
@@ -458,6 +475,7 @@ export const halfElfMarks = [
       {
         id: 'magical-detection', n: 'Магическое обнаружение', en: 'Magical Detection',
         spells: [once('detect-magic', 'wis', 1), once('detect-poison-and-disease', 'wis', 1), once('see-invisibility', 'wis', 3)],
+        note: 'без материальных компонентов',
       },
       markSpells('mark-detection', 'обнаружение', 'detection'),
     ],
@@ -468,7 +486,7 @@ export const halfElfMarks = [
     speed: { walk: 30 }, asi: { cha: 2, dex: 1 }, langs: ['common', 'elvish'],
     feats: [
       dark('mark-storm'), feyAncestry('mark-storm'),
-      d4('windwrights-intuition', 'Интуиция ветродела', "Windwright's Intuition", 'проверка Ловкости (Акробатика) или проверка инструментами навигатора', ['acrobatics']),
+      d4('windwrights-intuition', 'Интуиция ветродела', "Windwright's Intuition", 'проверка Ловкости (Акробатика) или проверка инструментами навигатора', ['acrobatics'], 'инструментами навигатора'),
       resist('storms-boon', 'Благословение бури', "Storm's Boon", 'elec'),
       { id: 'headwinds', n: 'Встречные ветра', en: 'Headwinds', spells: [sp('gust', 'cha'), once('gust-of-wind', 'cha', 3)] },
       markSpells('mark-storm', 'буря', 'storm'),
@@ -519,6 +537,13 @@ const INFERNAL = [
   ['zariel', 'Зариэль', 'Zariel', { str: 1 }, 'thaumaturgy', [['searing-smite', 3, 2], ['branding-smite', 5]]],
 ];
 
+/** Наследия SCAG вместо «Дьявольского наследия»: их берёт и обычный тифлинг, и звероподобный. */
+const SCAG_LEGACY = [
+  { id: 'devils-tongue', n: 'Дьявольский язык', en: "Devil's Tongue", spells: [sp('vicious-mockery', 'cha'), once('charm-person', 'cha', 3, 2), once('enthrall', 'cha', 5)] },
+  { id: 'hellfire', n: 'Адское пламя', en: 'Hellfire', spells: [sp('thaumaturgy', 'cha'), once('burning-hands', 'cha', 3, 2), once('darkness', 'cha', 5)] },
+  { id: 'winged', n: 'Крылатый', en: 'Winged', mods: [{ k: 'speed.fly', v: 30, if: '!armor:heavy' }] },
+];
+
 /** Тифлинг: у каждой разновидности свои прибавки, поэтому все прибавки записаны в самих разновидностях. @type {any} */
 export const tiefling = {
   id: 'tiefling', n: 'Тифлинг', en: 'Tiefling', book: 'phb', page: 42, srd: true, ...HUMANOID,
@@ -535,20 +560,25 @@ export const tiefling = {
         id: 'feral-legacy', n: 'Наследие звероподобного тифлинга',
         from: {
           opts: [
-            { id: 'devils-tongue', n: 'Дьявольский язык', en: "Devil's Tongue", spells: [sp('vicious-mockery', 'cha'), once('charm-person', 'cha', 3, 2), once('enthrall', 'cha', 5)] },
-            { id: 'hellfire', n: 'Адское пламя', en: 'Hellfire', spells: [sp('thaumaturgy', 'cha'), once('burning-hands', 'cha', 3, 2), once('darkness', 'cha', 5)] },
+            ...SCAG_LEGACY.slice(0, 2),
             { id: 'infernal-legacy', n: 'Дьявольское наследие', en: 'Infernal Legacy', spells: [sp('thaumaturgy', 'cha'), once('hellish-rebuke', 'cha', 3, 2), once('darkness', 'cha', 5)] },
-            { id: 'winged', n: 'Крылатый', en: 'Winged', mods: [{ k: 'speed.fly', v: 30, if: '!armor:heavy' }] },
+            SCAG_LEGACY[2],
           ],
         },
       }],
       note: 'Дьявольское наследие или одно из трёх вместо него; внешний вид выбирается игроком',
     },
+    // SCAG, «Tiefling Variants»: прибавки обычные, наследие другое
+    ...SCAG_LEGACY.map((x) => ({
+      id: x.id, n: `Тифлинг: ${x.n}`, en: `Tiefling (${x.en})`, book: 'scag', asi: { cha: 2, int: 1 },
+      feats: [x],
+      note: 'вместо Дьявольского наследия «Книги игрока»; внешний вид выбирается игроком',
+    })),
     ...INFERNAL.map(([id, n, en, plusAb, cantrip, spells, note]) => ({
       id, n: `Тифлинг: ${n}`, en: `Tiefling (${en})`, book: 'mtf', asi: { cha: 2, ...plusAb },
       feats: [{
         id: `legacy-${id}`, n: 'Наследие', en: 'Legacy',
-        spells: [sp(cantrip, 'cha'), ...spells.map((/** @type {[string, number, number?, ('long'|'short')?]} */ [s, at, slot, use = 'long']) => sp(s, 'cha', { at, slot, use }))],
+        spells: [sp(cantrip, 'cha'), ...spells.map((/** @type {[string, number, number?, ('long'|'short')?]} */ [s, at, slot, use = 'long']) => (s === 'arcane-lock' ? noMat : (/** @type {any} */ g) => g)(sp(s, 'cha', { at, slot, use })))],
         ...(note ? { note } : {}),
       }],
     })),

@@ -1,7 +1,7 @@
 // Расы «Руководства Равники» (GGR), «Мифических одиссей Тероса» (MOT), «Приобретений» (AI), «Элементального зла» (EEPC) (тред E2).
 // Сверено с dnd.su. Варианты тех же рас из книги 2022 года («Мультивселенная Морденкайнена») сюда не входят.
 
-import { dark, resist, skills, sp, once, plus, anyLang, except, wings } from './parts.js';
+import { dark, resist, skills, sp, once, plus, anyLang, except, toolDie, wings } from './parts.js';
 
 const M = { size: 'medium', type: 'humanoid' };
 
@@ -11,7 +11,7 @@ export const aarakocra = {
   speed: { walk: 25 }, asi: { dex: 2, wis: 1 }, langs: ['common', 'auran', 'aarakocra'],
   feats: [
     wings('flight', 50),
-    { id: 'talons', n: 'Когти', en: 'Talons', mods: [{ k: 'unarmed.die', v: 4 }, { k: 'unarmed.type.slash' }], note: 'безоружный удар когтями: рубящий урон 1к4' },
+    { id: 'talons', n: 'Когти', en: 'Talons', mods: [{ k: 'unarmed.die', v: 4 }, { k: 'unarmed.type.slash' }], note: 'безоружный удар когтями: рубящий урон 1к4 + мод. Силы' },
   ],
 };
 
@@ -62,7 +62,8 @@ export const vedalken = {
     {
       id: 'tireless-precision', n: 'Неустанная скрупулёзность', en: 'Tireless Precision',
       mods: [{ k: 'skill.$tireless-skill', v: '1d4' }],
-      note: 'к4 к проверкам с выбранным навыком лист бросает сам; к проверке инструментом прибавьте к4 сами',
+      acts: [toolDie('tireless-precision', 'Неустанная скрупулёзность', 'выбранным инструментом')],
+      note: 'к4 к проверкам с выбранным навыком лист бросает сам; к проверке выбранным инструментом его прибавляет кнопка',
       choose: [
         { id: 'tireless-skill', n: 'Навык', from: { skills: ['performance', 'history', 'sleight', 'arcana', 'medicine', 'investigation'] } },
         { id: 'tireless-tool', n: 'Инструмент', from: { tools: 'any' } },
@@ -94,16 +95,16 @@ export const simicHybrid = {
       id: 'animal-enhancement-5', n: 'Животное усиление, 5 уровень', count: { 5: 1 },
       from: {
         opts: [
-          { id: 'manta-glide-5', n: 'Мантия ската', en: 'Manta Glide', note: 'при падении можно вычесть до 100 футов падения и сместиться на 2 фута вбок за каждый фут падения' },
-          { id: 'nimble-climber-5', n: 'Проворный скалолаз', en: 'Nimble Climber', mods: [{ k: 'speed.climb', v: 'speed.walk' }] },
-          { id: 'underwater-adaptation-5', n: 'Подводная адаптация', en: 'Underwater Adaptation', mods: [{ k: 'breathe.water' }, { k: 'speed.swim', v: 'speed.walk' }] },
-          { id: 'grappling-appendages', n: 'Хватательные придатки', en: 'Grappling Appendages', mods: [{ k: 'unarmed.die', v: 6 }, { k: 'unarmed.type.blunt' }], note: 'клешни или щупальца: безоружный удар 1к6 дробящего + Сила; сразу после попадания бонусным действием можно попытаться схватить цель; оружие, предметы и инструменты они не держат' },
+          { id: 'manta-glide-5', pre: { not: { has: ['manta-glide'] } }, n: 'Мантия ската', en: 'Manta Glide', note: 'при падении можно вычесть до 100 футов падения и сместиться на 2 фута вбок за каждый фут падения' },
+          { id: 'nimble-climber-5', pre: { not: { has: ['nimble-climber'] } }, n: 'Проворный скалолаз', en: 'Nimble Climber', mods: [{ k: 'speed.climb', v: 'speed.walk' }] },
+          { id: 'underwater-adaptation-5', pre: { not: { has: ['underwater-adaptation'] } }, n: 'Подводная адаптация', en: 'Underwater Adaptation', mods: [{ k: 'breathe.water' }, { k: 'speed.swim', v: 'speed.walk' }] },
+          { id: 'grappling-appendages', n: 'Хватательные придатки', en: 'Grappling Appendages', mods: [{ k: 'unarmed.die', v: 6 }, { k: 'unarmed.type.blunt' }], acts: [{ id: 'grappling-appendages-grab', n: 'Схватить придатками', cost: 'bonus', when: 'my-hit', if: 'turn:own & atk:unarmed', hook: 'contest', note: 'сразу после попадания придатками: попытка захвата' }], note: 'клешни или щупальца: безоружный удар 1к6 дробящего + Сила; сразу после попадания бонусным действием можно попытаться схватить цель; оружие, предметы и инструменты они не держат' },
           { id: 'carapace', n: 'Панцирь', en: 'Carapace', mods: [{ k: 'ac', v: 1, if: '!armor:heavy' }] },
           {
             id: 'acid-spit', n: 'Кислотный плевок', en: 'Acid Spit',
             acts: [{
               id: 'acid-spit', cost: 'action', range: 30, use: { n: 'max(1, mod.con)', on: 'long' },
-              save: { ab: 'dex', dc: '8 + mod.con + pb' }, dmg: [{ d: '(step(lvl, 1:2, 11:3, 17:4))d10', t: 'acid' }],
+              save: { ab: 'dex', dc: '8 + mod.con + pb' }, dmg: [{ d: '(step(lvl, 1:2, 11:3, 17:4))d10', t: 'acid' }], note: 'существо или предмет, который вы видите; существо спасается и не получает урона при успехе',
             }],
           },
         ],
@@ -150,10 +151,10 @@ export const centaur = {
   feats: [
     {
       id: 'charge', n: 'Разбег', en: 'Charge',
-      acts: [{ id: 'charge', cost: 'bonus', atk: 'melee-weapon', hit: 'pb + mod.str', dmg: [{ d: '1d4 + mod.str', t: 'blunt' }], note: 'после того как вы переместились хотя бы на 30 футов к цели и попали по ней рукопашной атакой оружием: ещё одна атака копытами' }],
+      acts: [{ id: 'charge', cost: 'bonus', when: 'my-hit', if: 'turn:own & atk:melee & atk:weapon & !atk:unarmed', atk: 'melee-weapon', hit: 'pb + mod.str', dmg: [{ d: '1d4 + mod.str', t: 'blunt' }], note: 'после того как вы переместились хотя бы на 30 футов к цели и попали по ней рукопашной атакой оружием: ещё одна атака копытами' }],
     },
     { id: 'hooves', n: 'Копыта', en: 'Hooves', mods: [{ k: 'unarmed.die', v: 4 }, { k: 'unarmed.type.blunt' }], note: 'безоружный удар копытами: дробящий урон 1к4 + мод. Силы' },
-    { id: 'equine-build', n: 'Лошадиное телосложение', en: 'Equine Build', mods: [{ k: 'carry.mul', v: 2 }], note: 'лазание руками и ногами стоит 4 дополнительных фута за фут вместо 1' },
+    { id: 'equine-build', n: 'Лошадиное телосложение', en: 'Equine Build', mods: [{ k: 'carry.mul', v: 2 }], note: 'лазание руками и ногами: каждый фут стоит ещё 4 фута движения вместо 1' },
   ],
   choose: [{ id: 'centaur-survivor', n: 'Уцелевший', from: { skills: ['animals', 'medicine', 'nature', 'survival'] } }],
 };
@@ -169,7 +170,7 @@ export const leonin = {
       id: 'daunting-roar', n: 'Устрашающий рёв', en: 'Daunting Roar',
       acts: [{
         id: 'daunting-roar', cost: 'bonus', range: 10, use: { n: 1, on: ['short', 'long'] },
-        save: { ab: 'wis', dc: '8 + pb + mod.con' }, cond: [{ id: 'frightened', dur: '1 round' }],
+        save: { ab: 'wis', dc: '8 + pb + mod.con' }, cond: [{ id: 'frightened', dur: 'next-turn-end' }],
       }],
     },
   ],
@@ -183,7 +184,7 @@ export const satyr = {
   feats: [
     { id: 'ram', n: 'Таран', en: 'Ram', mods: [{ k: 'unarmed.die', v: 4 }, { k: 'unarmed.type.blunt' }], note: 'безоружный удар головой и рогами: дробящий урон 1к4 + мод. Силы' },
     { id: 'satyr-magic-resistance', n: 'Сопротивление магии', en: 'Magic Resistance', mods: [{ k: 'adv.save', if: 'vs:spell' }, { k: 'adv.save', if: 'vs:magic' }] },
-    { id: 'mirthful-leaps', n: 'Зрелищные прыжки', en: 'Mirthful Leaps', note: 'к дальности и высоте прыжка прибавляется к8 футов (даже с места)' },
+    { id: 'mirthful-leaps', n: 'Зрелищные прыжки', en: 'Mirthful Leaps', acts: [{ id: 'mirthful-leaps', cost: 'free', roll: '1d8', note: 'прыгаете в длину или в высоту: столько футов прибавляется к прыжку, даже с места; каждый фут стоит фут движения' }], note: 'к дальности и высоте прыжка прибавляется к8 футов (даже с места)' },
     skills('reveler', 'Гуляка', 'Reveler', ['performance', 'persuasion']),
     { id: 'reveler-instrument', n: 'Гуляка: инструмент', en: 'Reveler', choose: [{ id: 'reveler-music-tool', n: 'Музыкальный инструмент', from: { tools: 'music' } }] },
   ],
@@ -195,7 +196,7 @@ export const verdan = {
   speed: { walk: 30 }, asi: { cha: 2, con: 1 }, langs: ['common', 'goblin'],
   feats: [
     { id: 'verdan-growth', n: 'Рост', en: 'Growth', mods: [{ k: 'size', v: 1, at: 5 }], note: 'на 1 уровне вы Маленький, с 5 уровня Средний' },
-    { id: 'black-blood-healing', n: 'Чёрная исцеляющая кровь', en: 'Black Blood Healing', note: 'на костях хитов короткого отдыха выпавшую 1 или 2 можно перебросить, использовав новый результат' },
+    { id: 'black-blood-healing', n: 'Чёрная исцеляющая кровь', en: 'Black Blood Healing', mods: [{ k: 'hd.reroll', v: 2 }], note: 'кость хитов на коротком отдыхе выпала 1 или 2: лист перебрасывает её сам, новое число остаётся' },
     { id: 'limited-telepathy', where: ['talk'], n: 'Ограниченная телепатия', en: 'Limited Telepathy', note: 'телепатия на 30 футов с существом, понимающим хотя бы один язык' },
     skills('persuasive', 'Убедительный', 'Persuasive', ['persuasion']),
     { id: 'telepathic-insight', n: 'Телепатическая проницательность', en: 'Telepathic Insight', mods: [{ k: 'adv.save-wis' }, { k: 'adv.save-cha' }] },

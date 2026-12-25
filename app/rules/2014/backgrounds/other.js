@@ -74,7 +74,7 @@ export const other = [
   // ——— Эберрон ———
   {
     book: 'erlw', id: 'house-agent', n: 'Агент Дома', en: 'House Agent', skills: ['investigation', 'persuasion'],
-    choose: [{ id: 'house-agent-house', n: 'Твой Дом', from: { opts: HOUSES } }],
+    choose: [{ id: 'house-agent-house', n: 'Ваш Дом', from: { opts: HOUSES } }],
     equip: [{ id: 'fine-clothes' }, { id: 'signet-ring' }, named('Документ, удостоверяющий личность'), { id: 'pouch' }],
     gold: '20 gp', feats: [feat('house-connections', 'Связь с Домом', TALK)],
   },
@@ -100,7 +100,7 @@ export const other = [
   {
     book: 'paitm', id: 'planar-philosopher', n: 'Планарный философ', en: 'Planar Philosopher', skills: ['arcana'],
     choose: [skillPick('planar-philosopher-skill', 'any'), langAny('planar-philosopher-langs', 2)],
-    note: 'Навык по выбору: связанный с вашей фракцией Сигила (таблица принадлежности пока не внесена) или любой другой',
+    note: 'Навык вашей фракции Сигила или любой другой. Атар — Религия; Мрачная клика — Проницательность; Стража рока — Природа; Обречённые — Запугивание; Братство порядка — История; Руки хаоса — Скрытность; Гармониум — Восприятие; Вестники праха — Медицина; Убийцы милосердия — Выживание; Око разума — Убеждение; Общество чувств — Выступление; Трансцендентный порядок — Атлетика',
     equip: [named('Портальный ключ'), named('Манифест с изложением вашей философии'), named('Комплект обычной одежды в стиле вашей фракции'), { id: 'pouch' }],
     gold: '10 gp', feats: [feat('planar-affirmation', 'Утверждение', { choose: [{ id: 'planar-affirmation-pick', n: 'Черта', from: { feats: ['scion-of-the-outer-planes'] } }] })],
   },
@@ -113,7 +113,7 @@ export const other = [
   {
     book: 'sais', id: 'astral-drifter', n: 'Астральный бродяга', en: 'Astral Drifter', skills: ['insight', 'religion'], choose: [langAny('astral-drifter-langs', 2)],
     equip: [{ id: 'travelers-clothes' }, named('Дневник'), { id: 'ink-pen' }, { id: 'ink' }, { id: 'pouch' }],
-    gold: '10 gp', feats: [feat('divine-contact', 'Божественный контакт', { choose: [{ id: 'divine-contact-pick', n: 'Черта', from: { feats: ['magic-initiate'] } }], note: 'класс черты — жрец' })],
+    gold: '10 gp', feats: [feat('divine-contact', 'Божественный контакт', { choose: [{ id: 'divine-contact-pick', n: 'Черта', from: { feats: ['magic-initiate'], set: { 'magic-initiate-class': 'magic-initiate-cleric' } } }] })],
   },
   {
     book: 'sais', id: 'wildspacer', n: 'Дикий космонавт', en: 'Wildspacer', skills: ['athletics', 'survival'], tools: ['navigators-tools', 'vehicles-space'],
@@ -176,35 +176,35 @@ export const other = [
   {
     book: 'scc', id: 'witherbloom-student', n: 'Студент Визерблума', en: 'Witherbloom Student', skills: ['nature', 'survival'], tools: ['herbalism-kit'], choose: [langAny('witherbloom-lang')],
     equip: [{ id: 'ink' }, { id: 'ink-pen' }, named('Книга по идентификации растений'), { id: 'iron-pot' }, { id: 'herbalism-kit' }, uniform, { id: 'pouch' }],
-    gold: '15 gp', feats: [feat('witherbloom-admission', 'Поступивший в Визерблум', { choose: [{ id: 'witherbloom-admission-pick', n: 'Черта', from: { feats: ['strixhaven-initiate'] } }], spells: college(COLLEGE_SPELLS.witherbloom), note: 'в черте выбирается факультет Визерблум. Если вы заклинатель, десять заклинаний факультета добавляются в список вашего класса' })],
+    gold: '15 gp', feats: [feat('witherbloom-admission', 'Поступивший в Визерблум', { choose: [{ id: 'witherbloom-admission-pick', n: 'Черта', from: { feats: ['strixhaven-initiate'], set: { 'strixhaven-initiate-college': 'strixhaven-witherbloom' } } }], spells: college(COLLEGE_SPELLS.witherbloom), note: 'если вы заклинатель, десять заклинаний факультета добавляются в список вашего класса' })],
   },
   {
     book: 'scc', id: 'quandrix-student', n: 'Студент Квандрикса', en: 'Quandrix Student', skills: ['arcana', 'nature'],
     choose: [toolPick('quandrix-tool', 'artisan', 'Ремесленные инструменты'), langAny('quandrix-lang')],
     equip: [{ id: 'ink' }, { id: 'ink-pen' }, { id: 'abacus' }, named('Книга по теории магии'), uniform, { id: 'pouch' }],
-    gold: '15 gp', feats: [feat('quandrix-admission', 'Поступивший в Квандрикс', { choose: [{ id: 'quandrix-admission-pick', n: 'Черта', from: { feats: ['strixhaven-initiate'] } }], spells: college(COLLEGE_SPELLS.quandrix), note: 'в черте выбирается факультет Квандрикс. Если вы заклинатель, десять заклинаний факультета добавляются в список вашего класса' })],
+    gold: '15 gp', feats: [feat('quandrix-admission', 'Поступивший в Квандрикс', { choose: [{ id: 'quandrix-admission-pick', n: 'Черта', from: { feats: ['strixhaven-initiate'], set: { 'strixhaven-initiate-college': 'strixhaven-quandrix' } } }], spells: college(COLLEGE_SPELLS.quandrix), note: 'если вы заклинатель, десять заклинаний факультета добавляются в список вашего класса' })],
   },
   {
     book: 'scc', id: 'lorehold-student', n: 'Студент Лорхолда', en: 'Lorehold Student', skills: ['history', 'religion'], choose: [langAny('lorehold-langs', 2)],
     equip: [{ id: 'ink' }, { id: 'ink-pen' }, { id: 'hammer' }, { id: 'hooded-lantern' }, { id: 'tinderbox' }, named('Том по истории'), uniform, { id: 'pouch' }],
-    gold: '15 gp', feats: [feat('lorehold-admission', 'Поступление в Лорхолд', { choose: [{ id: 'lorehold-admission-pick', n: 'Черта', from: { feats: ['strixhaven-initiate'] } }], spells: college(COLLEGE_SPELLS.lorehold), note: 'в черте выбирается факультет Лорхолд. Если вы заклинатель, десять заклинаний факультета добавляются в список вашего класса' })],
+    gold: '15 gp', feats: [feat('lorehold-admission', 'Поступление в Лорхолд', { choose: [{ id: 'lorehold-admission-pick', n: 'Черта', from: { feats: ['strixhaven-initiate'], set: { 'strixhaven-initiate-college': 'strixhaven-lorehold' } } }], spells: college(COLLEGE_SPELLS.lorehold), note: 'если вы заклинатель, десять заклинаний факультета добавляются в список вашего класса' })],
   },
   {
     book: 'scc', id: 'prismari-student', n: 'Студент Призмари', en: 'Prismari Student', skills: ['acrobatics', 'performance'],
     choose: [toolPick('prismari-tool', [...MUSIC, ...ARTISAN], 'Музыкальный инструмент или ремесленные инструменты'), langAny('prismari-lang')],
     equip: [{ id: 'ink' }, { id: 'ink-pen' }, { or: [[{ any: 'artisan' }], [{ any: 'music' }]] }, uniform, { id: 'pouch' }],
-    gold: '10 gp', feats: [feat('prismari-admission', 'Поступивший в Призмари', { choose: [{ id: 'prismari-admission-pick', n: 'Черта', from: { feats: ['strixhaven-initiate'] } }], spells: college(COLLEGE_SPELLS.prismari), note: 'в черте выбирается факультет Призмари. Если вы заклинатель, десять заклинаний факультета добавляются в список вашего класса' })],
+    gold: '10 gp', feats: [feat('prismari-admission', 'Поступивший в Призмари', { choose: [{ id: 'prismari-admission-pick', n: 'Черта', from: { feats: ['strixhaven-initiate'], set: { 'strixhaven-initiate-college': 'strixhaven-prismari' } } }], spells: college(COLLEGE_SPELLS.prismari), note: 'если вы заклинатель, десять заклинаний факультета добавляются в список вашего класса' })],
   },
   {
     book: 'scc', id: 'silverquill-student', n: 'Студент Сильверквилла', en: 'Silverquill Student', skills: ['intimidation', 'persuasion'], choose: [langAny('silverquill-langs', 2)],
     equip: [{ id: 'ink' }, { id: 'ink-pen' }, named('Книга поэзии'), uniform, { id: 'pouch' }],
-    gold: '15 gp', feats: [feat('silverquill-admission', 'Поступивший в Сильверквилл', { choose: [{ id: 'silverquill-admission-pick', n: 'Черта', from: { feats: ['strixhaven-initiate'] } }], spells: college(COLLEGE_SPELLS.silverquill), note: 'в черте выбирается факультет Сильверквилл. Если вы заклинатель, десять заклинаний факультета добавляются в список вашего класса' })],
+    gold: '15 gp', feats: [feat('silverquill-admission', 'Поступивший в Сильверквилл', { choose: [{ id: 'silverquill-admission-pick', n: 'Черта', from: { feats: ['strixhaven-initiate'], set: { 'strixhaven-initiate-college': 'strixhaven-silverquill' } } }], spells: college(COLLEGE_SPELLS.silverquill), note: 'если вы заклинатель, десять заклинаний факультета добавляются в список вашего класса' })],
   },
   // ——— Гробница Аннигиляции ———
   {
     book: 'toa', id: 'anthropologist', n: 'Антрополог', en: 'Anthropologist', skills: ['insight', 'religion'], choose: [langAny('anthropologist-langs', 2)],
-    equip: [named('Дневник в кожаной обложке'), { id: 'ink' }, { id: 'ink-pen' }, { id: 'travelers-clothes' }, named('Безделушка с уникальными метками'), { id: 'pouch' }],
-    gold: '10 gp', feats: [feat('adept-linguist', 'Младший лингвист', TALK)],
+    equip: [named('Дневник в кожаной обложке'), { id: 'ink' }, { id: 'ink-pen' }, { id: 'travelers-clothes' }, named('Безделушка особой важности'), { id: 'pouch' }],
+    gold: '10 gp', feats: [feat('adept-linguist', 'Искусный лингвист', TALK)],
   },
   {
     book: 'toa', id: 'archaeologist', n: 'Археолог', en: 'Archaeologist', skills: ['history', 'survival'],

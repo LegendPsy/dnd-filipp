@@ -1,106 +1,109 @@
-{"k":"race:dwarf","b":"phb","p":18,"alt":["psk"]}
-{"k":"race:dwarf/mountain","b":"phb","p":20}
-{"k":"race:dwarf/hill","b":"phb","p":20}
-{"k":"race:dwarf/duergar","b":"mtf","p":81}
-{"k":"race:dwarf/mark-of-warding","b":"erlw","p":51}
-{"k":"race:elf","b":"phb","p":21,"alt":["psk","psz"]}
-{"k":"race:elf/high","b":"phb","p":23,"s":["скорость walk: у нас —, в книге 30"]}
-{"k":"race:elf/wood","b":"phb","p":24}
-{"k":"race:elf/drow","b":"phb","p":24}
-{"k":"race:elf/sea","b":"mtf","p":62}
-{"k":"race:elf/shadar-kai","b":"mtf","p":62}
-{"k":"race:elf/eladrin","b":"mtf","p":61,"alt":["dmg"]}
-{"k":"race:elf/mark-of-shadow","b":"erlw","p":49}
-{"k":"race:elf/pallid","b":"egw","p":21}
-{"k":"race:elf/avariel","b":"scag","pair":0}
-{"k":"race:elf/grugach","b":"scag","pair":0}
-{"k":"race:halfling","b":"phb","p":26}
-{"k":"race:halfling/lightfoot","b":"phb","p":28}
-{"k":"race:halfling/stout","b":"phb","p":28}
-{"k":"race:halfling/ghostwise","b":"scag","p":110}
-{"k":"race:halfling/lotusden","b":"egw","p":164}
-{"k":"race:halfling/mark-of-healing","b":"erlw","p":43}
-{"k":"race:halfling/mark-of-hospitality","b":"erlw","p":44}
-{"k":"race:human","b":"phb","p":29,"alt":["psi","psx","psk","psz"]}
-{"k":"race:human-variant","b":"phb","p":31}
-{"k":"race:human-mark-finding","b":"erlw","p":41}
-{"k":"race:human-mark-handling","b":"erlw","p":42}
-{"k":"race:human-mark-making","b":"erlw","p":45}
-{"k":"race:human-mark-passage","b":"erlw","p":46}
-{"k":"race:human-mark-sentinel","b":"erlw","p":48}
-{"k":"race:dragonborn","b":"phb","p":32,"alt":["ftd"]}
-{"k":"race:gnome","b":"phb","p":35,"alt":["dmg"]}
-{"k":"race:gnome/forest","b":"phb","p":37}
-{"k":"race:gnome/rock","b":"phb","p":37,"s":["в книге action, у нас без кнопки"]}
-{"k":"race:gnome/mark-of-scribing","b":"erlw","p":47}
-{"k":"race:gnome/lorgalan","b":"scag","pair":0}
-{"k":"race:deep-gnome","b":"pota","p":115,"alt":["mtf"]}
-{"k":"race:half-elf","b":"phb","p":38}
-{"k":"race:half-elf-mark-detection","b":"erlw","p":40}
-{"k":"race:half-elf-mark-storm","b":"erlw","p":50}
-{"k":"race:half-orc","b":"phb","p":40}
-{"k":"race:half-orc-mark-finding","b":"erlw","p":41}
-{"k":"race:tiefling","b":"phb","p":42,"s":["в книге есть предел применений, у нас его нет","int +1: у нас —","cha +2: у нас —"]}
-{"k":"race:tiefling/standard","b":"phb","p":42,"s":["60 фт из книги нет","скорость walk: у нас —, в книге 30","тёмное зрение 60: нет","сопротивления fire нет"]}
-{"k":"race:tiefling/feral","b":"scag","pair":0}
-{"k":"race:tiefling/asmodeus","b":"mtf","p":21}
-{"k":"race:tiefling/baalzebul","b":"mtf","p":21}
-{"k":"race:tiefling/dispater","b":"mtf","p":21}
-{"k":"race:tiefling/fierna","b":"mtf","p":21}
-{"k":"race:tiefling/glasya","b":"mtf","p":22}
-{"k":"race:tiefling/levistus","b":"mtf","p":22}
-{"k":"race:tiefling/mammon","b":"mtf","p":22}
-{"k":"race:tiefling/mephistopheles","b":"mtf","p":23}
-{"k":"race:tiefling/zariel","b":"mtf","p":23}
-{"k":"race:aasimar","b":"vgm","p":104,"alt":["dmg","mpmm"]}
-{"k":"race:aasimar/protector","b":"vgm","p":105,"w":["нет кнопки с ценой bonus","раз за ход"]}
-{"k":"race:aasimar/scourge","b":"vgm","p":105,"w":["нет кнопки с ценой bonus","раз за ход"]}
-{"k":"race:aasimar/fallen","b":"vgm","p":105,"w":["нет кнопки с ценой bonus","раз за ход"]}
-{"k":"race:firbolg","b":"vgm","p":107,"alt":["mpmm"]}
-{"k":"race:goliath","b":"vgm","p":108,"alt":["mpmm"],"w":["20000 фт только словами"]}
-{"k":"race:kenku","b":"vgm","p":109,"alt":["dmg","mpmm"]}
-{"k":"race:lizardfolk","b":"vgm","p":111,"alt":["dmg","mpmm"],"w":["кости 1d4 только словами"]}
-{"k":"race:tabaxi","b":"vgm","p":113,"alt":["mpmm"],"w":["кости 1d4 только словами"]}
-{"k":"race:triton","b":"vgm","p":115,"alt":["mot","mpmm"]}
-{"k":"race:bugbear","b":"vgm","p":119,"alt":["erlw","mpmm"]}
-{"k":"race:goblin","b":"vgm","p":119,"alt":["dmg","erlw","ggr","psz","awm","mpmm"],"w":["нет кнопки с ценой bonus"]}
-{"k":"race:hobgoblin","b":"vgm","p":119,"alt":["dmg","erlw","mpmm"]}
-{"k":"race:kobold","b":"vgm","p":119,"alt":["dmg","mpmm"],"s":["состояние incapacitated из книги нет"]}
-{"k":"race:orc","b":"erlw","p":31,"alt":["dmg","egw","vgm","psx","mpmm"]}
-{"k":"race:yuan-ti-pureblood","b":"vgm","p":120}
-{"k":"race:aarakocra","b":"eepc","p":5,"alt":["dmg","mpmm"],"w":["кости 1d4 только словами"]}
-{"k":"race:genasi","b":"eepc","p":9,"alt":["mpmm"]}
-{"k":"race:genasi/air","b":"eepc","p":9,"alt":["mpmm"],"w":["состояние incapacitated только словами"]}
-{"k":"race:genasi/earth","b":"eepc","p":9,"alt":["mpmm"]}
-{"k":"race:genasi/fire","b":"eepc","p":9,"alt":["mpmm"]}
-{"k":"race:genasi/water","b":"eepc","p":10,"alt":["mpmm"]}
-{"k":"race:vedalken","b":"ggr","p":21,"alt":["psk"]}
-{"k":"race:simic-hybrid","b":"ggr","p":20,"w":["кости 1d6 только словами","состояние incapacitated только словами","нет кнопки с ценой bonus"]}
-{"k":"race:loxodon","b":"ggr","p":17}
-{"k":"race:minotaur","b":"ggr","p":18,"alt":["mot","psa","mpmm"]}
-{"k":"race:centaur","b":"ggr","p":15,"alt":["mot","mpmm"]}
-{"k":"race:leonin","b":"mot","p":20,"w":["кости 1d4 только словами"]}
-{"k":"race:satyr","b":"mot","p":24,"alt":["mpmm"],"w":["кости 1d4 только словами","кости 1d8 только словами"]}
-{"k":"race:verdan","b":"ai","p":72,"s":["размер: у нас small, в книге "]}
-{"k":"race:gith","b":"mtf","p":96}
-{"k":"race:gith/githyanki","b":"mtf","p":96,"s":["кости 1d3 есть в описании, в книге нет"],"w":["состояние invisible только словами"]}
-{"k":"race:gith/githzerai","b":"mtf","p":96,"w":["состояние invisible только словами"]}
-{"k":"race:grung","b":"toa","p":4,"w":["кости 2d4 только словами","состояние exhaustion только словами","спасбросок con не в данных"]}
-{"k":"race:locathah","b":"lr","p":24,"w":["состояние poisoned только словами"]}
-{"k":"race:tortle","b":"toa","p":3,"alt":["mpmm"],"w":["кости 1d4 только словами","нет кнопки с ценой bonus"]}
-{"k":"race:changeling","b":"erlw","p":17,"alt":["mpmm"]}
-{"k":"race:kalashtar","b":"erlw","p":29,"w":["нет кнопки с ценой action"]}
-{"k":"race:warforged","b":"erlw","p":35,"w":["состояние poisoned только словами","состояние unconscious только словами"]}
-{"k":"race:shifter","b":"erlw","p":33,"alt":["mpmm"],"s":["в книге bonus, у нас без кнопки","в книге есть предел применений, у нас его нет","временные хиты"]}
-{"k":"race:shifter/beasthide","b":"erlw","p":34}
-{"k":"race:shifter/longtooth","b":"erlw","p":34}
-{"k":"race:shifter/swiftstride","b":"erlw","p":34}
-{"k":"race:shifter/wildhunt","b":"erlw","p":34,"s":["состояние incapacitated из книги нет"]}
-{"k":"race:fairy","b":"wbtw","p":12,"alt":["mpmm"]}
-{"k":"race:harengon","b":"wbtw","p":13,"alt":["mpmm"],"w":["спасбросок dex не в данных"]}
-{"k":"race:dhampir","b":"vrgr","p":16}
-{"k":"race:hexblood","b":"vrgr","p":18,"w":["состояние incapacitated только словами","состояние blinded только словами","состояние deafened только словами"]}
-{"k":"race:reborn","b":"vrgr","p":20,"s":["состояние poisoned из книги нет"]}
-{"k":"race:owlin","b":"scc","p":29}
-{"k":"race:kender","b":"dsotdq","p":27}
-{"k":"race:custom-lineage","b":"tce","p":8}
+{"k":"race:dwarf","b":"phb","p":18,"alt":["psk"],"ok":"ce27f04a5d","m":"ЕЧУТР"}
+{"k":"race:dwarf/mountain","b":"phb","p":20,"ok":"51ae8f67da","m":"ЕЧУТР"}
+{"k":"race:dwarf/hill","b":"phb","p":20,"ok":"2a16f8c203","m":"ЕЧУТР"}
+{"k":"race:dwarf/duergar","b":"mtf","p":81,"ok":"91a75dd786","m":"ЕЧУТР"}
+{"k":"race:dwarf/mark-of-warding","b":"erlw","p":51,"ok":"5100b40789","m":"ЕЧУТР"}
+{"k":"race:elf","b":"phb","p":21,"alt":["psk","psz"],"ok":"ab02a52671","m":"ЕЧУТР"}
+{"k":"race:elf/high","b":"phb","p":23,"s":["скорость walk: у нас —, в книге 30"],"ok":"4c9fcdec34","m":"ЕЧУТР"}
+{"k":"race:elf/wood","b":"phb","p":24,"ok":"b2a134318a","m":"ЕЧУТР"}
+{"k":"race:elf/drow","b":"phb","p":24,"ok":"b45a1fe4ff","m":"ЕЧУТР"}
+{"k":"race:elf/sea","b":"mtf","p":62,"ok":"c5750793c4","m":"ЕЧУТР"}
+{"k":"race:elf/shadar-kai","b":"mtf","p":62,"ok":"e7af242136","m":"ЕЧУТР"}
+{"k":"race:elf/eladrin","b":"mtf","p":61,"alt":["dmg"],"ok":"b1f06916f8","m":"ЕЧУТР"}
+{"k":"race:elf/mark-of-shadow","b":"erlw","p":49,"ok":"cd88b95a64","m":"ЕЧУТР"}
+{"k":"race:elf/pallid","b":"egw","p":21,"ok":"b48aae7a58","m":"ЕЧУТР"}
+{"k":"race:elf/avariel","b":"scag","pair":0,"ok":"d776841d37","m":"ЕЧУТР"}
+{"k":"race:elf/grugach","b":"scag","pair":0,"ok":"3fa22ace09","m":"ЕЧУТР"}
+{"k":"race:halfling","b":"phb","p":26,"ok":"9c86e31e5d","m":"ЕЧУТР"}
+{"k":"race:halfling/lightfoot","b":"phb","p":28,"ok":"5b7a203e22","m":"ЕЧУТР"}
+{"k":"race:halfling/stout","b":"phb","p":28,"ok":"da2dae7ba2","m":"ЕЧУТР"}
+{"k":"race:halfling/ghostwise","b":"scag","p":110,"ok":"d90f0c2551","m":"ЕЧУТР"}
+{"k":"race:halfling/lotusden","b":"egw","p":164,"ok":"3dbfdc8d82","m":"ЕЧУТР"}
+{"k":"race:halfling/mark-of-healing","b":"erlw","p":43,"ok":"9090e21d1b","m":"ЕЧУТР"}
+{"k":"race:halfling/mark-of-hospitality","b":"erlw","p":44,"ok":"1d3995ecce","m":"ЕЧУТР"}
+{"k":"race:human","b":"phb","p":29,"alt":["psi","psx","psk","psz"],"ok":"0bbf9cc9f3","m":"ЕЧУТР"}
+{"k":"race:human-variant","b":"phb","p":31,"ok":"0f2b94bd4d","m":"ЕЧУТР"}
+{"k":"race:human-mark-finding","b":"erlw","p":41,"ok":"018127814c","m":"ЕЧУТР"}
+{"k":"race:human-mark-handling","b":"erlw","p":42,"ok":"952264e58a","m":"ЕЧУТР"}
+{"k":"race:human-mark-making","b":"erlw","p":45,"ok":"1e71d2bddb","m":"ЕЧУТР"}
+{"k":"race:human-mark-passage","b":"erlw","p":46,"ok":"7e75e1e38c","m":"ЕЧУТР"}
+{"k":"race:human-mark-sentinel","b":"erlw","p":48,"ok":"381cfcd8ec","m":"ЕЧУТР"}
+{"k":"race:dragonborn","b":"phb","p":32,"alt":["ftd"],"ok":"f549ff6eed","m":"ЕЧУТР"}
+{"k":"race:gnome","b":"phb","p":35,"alt":["dmg"],"ok":"128fd7e670","m":"ЕЧУТР"}
+{"k":"race:gnome/forest","b":"phb","p":37,"ok":"43942b5df1","m":"ЕЧУТР"}
+{"k":"race:gnome/rock","b":"phb","p":37,"w":["нет кнопки с ценой action"],"ok":"615a59a6d6","m":"ЕЧУТР"}
+{"k":"race:gnome/mark-of-scribing","b":"erlw","p":47,"ok":"9b20c099fc","m":"ЕЧУТР"}
+{"k":"race:gnome/lorgalan","b":"scag","pair":0,"ok":"a4337f7802","m":"ЕЧУТР"}
+{"k":"race:deep-gnome","b":"pota","p":115,"alt":["mtf"],"ok":"bcc87ee647","m":"ЕЧУТР"}
+{"k":"race:half-elf","b":"phb","p":38,"ok":"3008540edc","m":"ЕЧУТР"}
+{"k":"race:half-elf-mark-detection","b":"erlw","p":40,"ok":"59de1ecc00","m":"ЕЧУТР"}
+{"k":"race:half-elf-mark-storm","b":"erlw","p":50,"ok":"dde883065a","m":"ЕЧУТР"}
+{"k":"race:half-orc","b":"phb","p":40,"ok":"5290e994f6","m":"ЕЧУТР"}
+{"k":"race:half-orc-mark-finding","b":"erlw","p":41,"ok":"5c5b28fa20","m":"ЕЧУТР"}
+{"k":"race:tiefling","b":"phb","p":42,"s":["в книге есть предел применений, у нас его нет","int +1: у нас —","cha +2: у нас —"],"ok":"d030a8be11","m":"ЕЧУТР"}
+{"k":"race:tiefling/standard","b":"phb","p":42,"s":["60 фт из книги нет","скорость walk: у нас —, в книге 30","тёмное зрение 60: нет","сопротивления fire нет"],"ok":"4d7ed8915b","m":"ЕЧУТР"}
+{"k":"race:tiefling/feral","b":"scag","pair":0,"ok":"b4dbfa4c36","m":"ЕЧУТР"}
+{"k":"race:tiefling/devils-tongue","b":"scag","p":42,"s":["60 фт из книги нет","скорость walk: у нас —, в книге 30","тёмное зрение 60: нет","сопротивления fire нет"],"ok":"2d57ac7100","m":"ЕЧУТР"}
+{"k":"race:tiefling/hellfire","b":"scag","p":42,"s":["60 фт из книги нет","скорость walk: у нас —, в книге 30","тёмное зрение 60: нет","сопротивления fire нет"],"ok":"483f7f1d01","m":"ЕЧУТР"}
+{"k":"race:tiefling/winged","b":"scag","p":42,"s":["60 фт из книги нет","в книге есть предел применений, у нас его нет","скорость walk: у нас —, в книге 30","тёмное зрение 60: нет","сопротивления fire нет"],"ok":"c7dbe481ff","m":"ЕЧУТР"}
+{"k":"race:tiefling/asmodeus","b":"mtf","p":21,"ok":"9afe2d727f","m":"ЕЧУТР"}
+{"k":"race:tiefling/baalzebul","b":"mtf","p":21,"ok":"0a936fefc7","m":"ЕЧУТР"}
+{"k":"race:tiefling/dispater","b":"mtf","p":21,"ok":"1e04db1a28","m":"ЕЧУТР"}
+{"k":"race:tiefling/fierna","b":"mtf","p":21,"ok":"f0be54f1b2","m":"ЕЧУТР"}
+{"k":"race:tiefling/glasya","b":"mtf","p":22,"ok":"926973dd50","m":"ЕЧУТР"}
+{"k":"race:tiefling/levistus","b":"mtf","p":22,"ok":"b00c33fb4b","m":"ЕЧУТР"}
+{"k":"race:tiefling/mammon","b":"mtf","p":22,"ok":"c49b49c658","m":"ЕЧУТР"}
+{"k":"race:tiefling/mephistopheles","b":"mtf","p":23,"ok":"3408d85459","m":"ЕЧУТР"}
+{"k":"race:tiefling/zariel","b":"mtf","p":23,"ok":"2a7b56ef41","m":"ЕЧУТР"}
+{"k":"race:aasimar","b":"vgm","p":104,"alt":["dmg","mpmm"],"ok":"837fc428d9","m":"ЕЧУТР"}
+{"k":"race:aasimar/protector","b":"vgm","p":105,"w":["нет кнопки с ценой bonus","раз за ход"],"ok":"399c72a4f6","m":"ЕЧУТР"}
+{"k":"race:aasimar/scourge","b":"vgm","p":105,"w":["нет кнопки с ценой bonus","раз за ход"],"ok":"896425e050","m":"ЕЧУТР"}
+{"k":"race:aasimar/fallen","b":"vgm","p":105,"w":["нет кнопки с ценой bonus","раз за ход"],"ok":"fda674d61d","m":"ЕЧУТР"}
+{"k":"race:firbolg","b":"vgm","p":107,"alt":["mpmm"],"ok":"9b5aa1cd8c","m":"ЕЧУТР"}
+{"k":"race:goliath","b":"vgm","p":108,"alt":["mpmm"],"w":["20000 фт только словами"],"ok":"66e194e158","m":"ЕЧУТР"}
+{"k":"race:kenku","b":"vgm","p":109,"alt":["dmg","mpmm"],"ok":"848ca27709","m":"ЕЧУТР"}
+{"k":"race:lizardfolk","b":"vgm","p":111,"alt":["dmg","mpmm"],"w":["кости 1d4 только словами"],"ok":"49c417f7ce","m":"ЕЧУТР"}
+{"k":"race:tabaxi","b":"vgm","p":113,"alt":["mpmm"],"w":["кости 1d4 только словами"],"ok":"daae4b394d","m":"ЕЧУТР"}
+{"k":"race:triton","b":"vgm","p":115,"alt":["mot","mpmm"],"ok":"b0f42ec958","m":"ЕЧУТР"}
+{"k":"race:bugbear","b":"vgm","p":119,"alt":["erlw","mpmm"],"ok":"25dc696ee6","m":"ЕЧУТР"}
+{"k":"race:goblin","b":"vgm","p":119,"alt":["dmg","erlw","ggr","psz","awm","mpmm"],"ok":"0857b21dce","m":"ЕЧУТР"}
+{"k":"race:hobgoblin","b":"vgm","p":119,"alt":["dmg","erlw","mpmm"],"ok":"f0767470b0","m":"ЕЧУТР"}
+{"k":"race:kobold","b":"vgm","p":119,"alt":["dmg","mpmm"],"s":["состояние incapacitated из книги нет"],"ok":"bf8f7f70f1","m":"ЕЧУТР"}
+{"k":"race:orc","b":"erlw","p":31,"alt":["dmg","egw","vgm","psx","mpmm"],"ok":"11b90fed25","m":"ЕЧУТР"}
+{"k":"race:yuan-ti-pureblood","b":"vgm","p":120,"ok":"0a39c23b26","m":"ЕЧУТР"}
+{"k":"race:aarakocra","b":"eepc","p":5,"alt":["dmg","mpmm"],"w":["кости 1d4 только словами"],"ok":"e672bf8a25","m":"ЕЧУТР"}
+{"k":"race:genasi","b":"eepc","p":9,"alt":["mpmm"],"ok":"a362410955","m":"ЕЧУТР"}
+{"k":"race:genasi/air","b":"eepc","p":9,"alt":["mpmm"],"w":["состояние incapacitated только словами"],"ok":"8b7be20231","m":"ЕЧУТР"}
+{"k":"race:genasi/earth","b":"eepc","p":9,"alt":["mpmm"],"ok":"a1f7324048","m":"ЕЧУТР"}
+{"k":"race:genasi/fire","b":"eepc","p":9,"alt":["mpmm"],"ok":"e6874e1ead","m":"ЕЧУТР"}
+{"k":"race:genasi/water","b":"eepc","p":10,"alt":["mpmm"],"ok":"93172ccaa4","m":"ЕЧУТР"}
+{"k":"race:vedalken","b":"ggr","p":21,"alt":["psk"],"ok":"e4e922aac0","m":"ЕЧУТР"}
+{"k":"race:simic-hybrid","b":"ggr","p":20,"w":["кости 1d6 только словами","состояние incapacitated только словами"],"ok":"7620049419","m":"ЕЧУТР"}
+{"k":"race:loxodon","b":"ggr","p":17,"ok":"3eaf9e0a48","m":"ЕЧУТР"}
+{"k":"race:minotaur","b":"ggr","p":18,"alt":["mot","psa","mpmm"],"ok":"710e75d23e","m":"ЕЧУТР"}
+{"k":"race:centaur","b":"ggr","p":15,"alt":["mot","mpmm"],"ok":"ea173e9cc8","m":"ЕЧУТР"}
+{"k":"race:leonin","b":"mot","p":20,"w":["кости 1d4 только словами"],"ok":"b00c7fb161","m":"ЕЧУТР"}
+{"k":"race:satyr","b":"mot","p":24,"alt":["mpmm"],"w":["кости 1d4 только словами"],"ok":"3144b17bfb","m":"ЕЧУТР"}
+{"k":"race:verdan","b":"ai","p":72,"s":["размер: у нас small, в книге "],"ok":"a29aef167d","m":"ЕЧУТР"}
+{"k":"race:gith","b":"mtf","p":96,"ok":"ea8acee5ee","m":"ЕЧУТР"}
+{"k":"race:gith/githyanki","b":"mtf","p":96,"s":["кости 1d3 есть в описании, в книге нет"],"w":["состояние invisible только словами"],"ok":"86f3fa1e77","m":"ЕЧУТР"}
+{"k":"race:gith/githzerai","b":"mtf","p":96,"w":["состояние invisible только словами"],"ok":"17154f10d5","m":"ЕЧУТР"}
+{"k":"race:grung","b":"toa","p":4,"w":["состояние exhaustion только словами"],"ok":"7919917716","m":"ЕЧУТР"}
+{"k":"race:locathah","b":"lr","p":24,"w":["состояние poisoned только словами"],"ok":"b0ed456f1f","m":"ЕЧУТР"}
+{"k":"race:tortle","b":"toa","p":3,"alt":["mpmm"],"w":["кости 1d4 только словами","нет кнопки с ценой bonus"],"ok":"4431191108","m":"ЕЧУТР"}
+{"k":"race:changeling","b":"erlw","p":17,"alt":["mpmm"],"ok":"3b756b5684","m":"ЕЧУТР"}
+{"k":"race:kalashtar","b":"erlw","p":29,"w":["нет кнопки с ценой action"],"ok":"5039b5dac2","m":"ЕЧУТР"}
+{"k":"race:warforged","b":"erlw","p":35,"w":["состояние poisoned только словами","состояние unconscious только словами"],"ok":"61d20492d5","m":"ЕЧУТР"}
+{"k":"race:shifter","b":"erlw","p":33,"alt":["mpmm"],"s":["в книге bonus, у нас без кнопки","в книге есть предел применений, у нас его нет","временные хиты"],"ok":"2bb97db836","m":"ЕЧУТР"}
+{"k":"race:shifter/beasthide","b":"erlw","p":34,"ok":"7771f22415","m":"ЕЧУТР"}
+{"k":"race:shifter/longtooth","b":"erlw","p":34,"ok":"56fc9dca33","m":"ЕЧУТР"}
+{"k":"race:shifter/swiftstride","b":"erlw","p":34,"ok":"0d2f9a0546","m":"ЕЧУТР"}
+{"k":"race:shifter/wildhunt","b":"erlw","p":34,"s":["состояние incapacitated из книги нет"],"ok":"b0bd4ca715","m":"ЕЧУТР"}
+{"k":"race:fairy","b":"wbtw","p":12,"alt":["mpmm"],"ok":"da84aac480","m":"ЕЧУТР"}
+{"k":"race:harengon","b":"wbtw","p":13,"alt":["mpmm"],"w":["спасбросок dex не в данных"],"ok":"4413b7aa00","m":"ЕЧУТР"}
+{"k":"race:dhampir","b":"vrgr","p":16,"ok":"7c7a7b84bb","m":"ЕЧУТР"}
+{"k":"race:hexblood","b":"vrgr","p":18,"ok":"8d28bf21e6","m":"ЕЧУТР"}
+{"k":"race:reborn","b":"vrgr","p":20,"s":["состояние poisoned из книги нет"],"ok":"d5d010bc7a","m":"ЕЧУТР"}
+{"k":"race:owlin","b":"scc","p":29,"ok":"3c7521a9b9","m":"ЕЧУТР"}
+{"k":"race:kender","b":"dsotdq","p":27,"ok":"d80e91fd64","m":"ЕЧУТР"}
+{"k":"race:custom-lineage","b":"tce","p":8,"ok":"d4edd94743","m":"ЕЧУТР"}
