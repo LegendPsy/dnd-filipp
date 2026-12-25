@@ -52,6 +52,10 @@ export const grung = {
     { id: 'poison-immunity', n: 'Иммунитет к ядам', en: 'Poison Immunity', mods: [{ k: 'imm.poi' }, { k: 'cimm.poisoned' }] },
     {
       id: 'poisonous-skin', n: 'Ядовитая кожа', en: 'Poisonous Skin',
+      acts: [
+        { id: 'poisonous-skin-touch', n: 'Ядовитая кожа: коснулись', cost: 'free', save: { ab: 'con', dc: 12 }, cond: [{ id: 'poisoned', dur: '1 min' }], note: 'существо схватило вас или коснулось вашей кожи; когда касания уже нет, оно повторяет спасбросок в конце каждого своего хода' },
+        { id: 'poisonous-skin-blade', n: 'Ядовитая кожа: яд на оружии', cost: 'free', when: 'my-hit', if: 'atk:weapon & type:pierce', save: { ab: 'con', dc: 12 }, dmg: [{ d: '2d4', t: 'poi' }], note: 'колющее оружие, смазанное вашим ядом при этой же атаке: провал — 2к4 урона ядом' },
+      ],
       note: 'существо, схватившее вас или коснувшееся кожи, проходит спасбросок Телосложения Сл 12 или отравлено на 1 минуту; колющее оружие можно смазать: при попадании спасбросок Сл 12 или 2к4 урона ядом',
     },
     { id: 'standing-leap', n: 'Прыжок с места', en: 'Standing Leap', note: 'прыжок в длину до 25 футов, в высоту до 15 футов, с разбегом или без' },
@@ -88,7 +92,7 @@ export const tortle = {
       id: 'shell-defense', n: 'Панцирная защита', en: 'Shell Defense',
       acts: [{
         id: 'shell-defense', cost: 'action',
-        eff: { id: 'shell-defense', dur: 'disp', mods: [{ k: 'ac', v: 4 }, { k: 'adv.save-str' }, { k: 'adv.save-con' }, { k: 'dis.save-dex' }, { k: 'speed.mul', v: 0 }], cond: ['prone'] },
+        eff: { id: 'shell-defense', dur: 'disp', mods: [{ k: 'ac', v: 4 }, { k: 'adv.save-str' }, { k: 'adv.save-con' }, { k: 'dis.save-dex' }, { k: 'speed.mul', v: 0 }, { k: 'no.reaction' }, { k: 'no.action' }], cond: ['prone'], quit: 'bonus' },
         note: 'пока вы в панцире: лежите, скорость 0, нет реакций, единственное возможное действие — бонусным вылезти',
       }],
     },
@@ -149,15 +153,14 @@ export const warforged = {
 
 /**
  * Шифтер (ERLW): «смена формы» общая, бонусы каждой разновидности свои.
- * @param {string} p @param {any[]} mods @param {string} note @param {{thp?: string, acts?: any[], then?: string}} [more] лишние временные хиты и действия, пока форма изменена
+ * @param {string} p @param {any[]} mods @param {string} note @param {{thp?: string, acts?: any[]}} [more] лишние временные хиты и действия, пока форма изменена
  */
 const shifting = (p, mods, note, more = {}) => ({
   id: `${p}-shifting`, n: 'Смена формы', en: 'Shifting',
   acts: [{
     id: `${p}-shifting`, cost: 'bonus', use: { n: 1, on: ['short', 'long'] }, thp: `max(1, lvl + mod.con)${more.thp ? ` + ${more.thp}` : ''}`, tgt: { self: 'only' },
-    eff: { id: `${p}-shifting`, dur: '1 min', mods, ...(more.acts ? { acts: more.acts } : {}) },
-    ...(more.then ? { then: more.then } : {}),
-    note: `временные хиты, равные уровню + мод. Телосложения (минимум 1), на 1 минуту; ${note}; прекратить раньше можно бонусным действием`,
+    eff: { id: `${p}-shifting`, dur: '1 min', quit: 'bonus', mods, ...(more.acts ? { acts: more.acts } : {}) },
+    note: `временные хиты, равные уровню + мод. Телосложения (минимум 1); форма держится 1 минуту; ${note}; прекратить раньше можно бонусным действием`,
   }],
 });
 
@@ -178,9 +181,8 @@ export const shifter = {
       id: 'longtooth', n: 'Длиннозуб', en: 'Longtooth', asi: { str: 2, dex: 1 },
       feats: [
         skills('longtooth-fierce', 'Жестокость', 'Fierce', ['intimidation']),
-        shifting('longtooth', [], 'пока форма изменена, бонусным действием безоружный удар клыками: колющий урон 1к6 + мод. Силы; им же можно ударить в то же бонусное действие, что и сменить форму', {
+        shifting('longtooth', [], 'пока форма изменена, бонусным действием безоружный удар клыками: колющий урон 1к6 + мод. Силы', {
           acts: [{ id: 'longtooth-fangs', n: 'Удар клыками', cost: 'bonus', atk: 'melee-weapon', hit: 'pb + mod.str', dmg: [{ d: '1d6 + mod.str', t: 'pierce' }], note: 'безоружный удар клыками, пока форма изменена' }],
-          then: 'longtooth-fangs',
         }),
       ],
     },
@@ -235,7 +237,7 @@ export const harengon = {
       id: 'lucky-footwork', n: 'Сильные ноги', en: 'Lucky Footwork',
       acts: [{ id: 'lucky-footwork', cost: 'reaction', when: 'fail-save', roll: '1d4', hook: 'add-to-roll', if: 'ab:dex & !cond:prone', note: 'только спасбросок Ловкости; нельзя, если вы сбиты с ног или скорость 0' }],
     },
-    { id: 'rabbit-hop', n: 'Кроличий прыжок', en: 'Rabbit Hop', acts: [{ id: 'rabbit-hop', cost: 'bonus', use: { n: 'pb', on: 'long' }, note: 'прыжок на пятикратный бонус мастерства футов без провоцированных атак; нужна скорость больше 0; тратит часть движения не нужно' }] },
+    { id: 'rabbit-hop', n: 'Кроличий прыжок', en: 'Rabbit Hop', acts: [{ id: 'rabbit-hop', cost: 'bonus', use: { n: 'pb', on: 'long' }, note: 'прыжок на пятикратный бонус мастерства футов без провоцированных атак; нужна скорость больше 0' }] },
   ],
   choose: [sizeChoice('harengon-size'), anyLang('harengon-language')],
 };
@@ -264,7 +266,10 @@ export const dhampir = {
       mods: [{ k: 'adv.attack', if: 'hp:half & with:vampiric-bite' }],
       acts: [
         { id: 'vampiric-bite', cost: 'action', atk: 'melee-weapon', hit: 'pb + mod.con', dmg: [{ d: '1d4 + mod.con', t: 'pierce' }], note: 'укус клыками — простое рукопашное оружие, одна из атак действия Атака; преимущество при хитах не больше половины' },
-        { id: 'vampiric-bite-drain', n: 'Укус вампира: подпитка', cost: 'free', when: 'my-hit', if: 'with:vampiric-bite', use: { n: 'pb', on: 'long' }, note: 'цель не конструкт и не нежить: восстановите хиты, равные урону укуса, или получите бонус к следующей проверке или атаке, равный урону' },
+        { id: 'vampiric-bite-drain', n: 'Укус вампира: подпитка', cost: 'free', when: 'my-hit', if: 'with:vampiric-bite', use: { n: 'pb', on: 'long' }, drain: 'last', note: 'цель не конструкт и не нежить, урон укуса уже брошен: восстановите столько же хитов' },
+        { id: 'vampiric-bite-power', n: 'Укус вампира: прилив сил', cost: 'free', when: 'my-hit', if: 'with:vampiric-bite', pay: [{ res: 'vampiric-bite-drain' }], tgt: { self: 'only' },
+          eff: { id: 'vampiric-bite-power', dur: 'disp', end: 'used-up', acts: [{ id: 'vampiric-bite-add', n: 'Прилив сил', cost: 'free', when: ['miss', 'check', 'fail-check'], use: { n: 1, on: 'never' }, hook: 'add-to-roll', roll: 'n', upTo: { n: '8 + mod.con', ask: 'Сколько урона нанёс укус?' }, note: 'ваша следующая проверка характеристики или атака: к броску прибавляется урон того укуса' }] },
+          note: 'вместо хитов: бонус к следующей проверке характеристики или броску атаки, равный урону укуса' },
       ],
     },
   ],
@@ -280,7 +285,15 @@ export const hexblood = {
     dark('hexblood'),
     {
       id: 'eerie-token', n: 'Жуткий сувенир', en: 'Eerie Token',
-      acts: [{ id: 'eerie-token', cost: 'bonus', use: { n: 1, on: 'long' }, note: 'отделить прядь волос, ноготь или зуб; до продолжительного отдыха, пока сувенир не дальше 10 миль: действием послать мысленное послание (до 25 слов) тому, кто его держит, или действием войти в транс до 1 минуты и видеть и слышать от сувенира, будто вы там; в трансе вы слепы и глухи к тому, что вокруг вас, а после него сувенир безвредно разрушается' }],
+      acts: [{ id: 'eerie-token', cost: 'bonus', use: { n: 1, on: 'long' }, tgt: { self: 'only' },
+        eff: {
+          id: 'eerie-token', dur: 'disp', end: 'rest-long',
+          acts: [
+            { id: 'eerie-token-word', n: 'Жуткий сувенир: послание', cost: 'action', note: 'мысленное послание до 25 слов тому, кто держит или носит сувенир, пока он не дальше 10 миль' },
+            { id: 'eerie-token-trance', n: 'Жуткий сувенир: транс', cost: 'action', ends: 'eerie-token', tgt: { self: 'only' }, eff: { id: 'eerie-token-trance', dur: '1 min', end: 'incapacitated', cond: ['blinded', 'deafened'] }, note: 'до минуты видите и слышите от сувенира, будто вы там; к тому, что вокруг вас, вы слепы и глухи; потом сувенир рассыпается' },
+          ],
+        },
+        note: 'отделить прядь волос, ноготь или зуб; до продолжительного отдыха, пока сувенир не дальше 10 миль: действием послать мысленное послание (до 25 слов) тому, кто его держит, или действием войти в транс до 1 минуты и видеть и слышать от сувенира, будто вы там; в трансе вы слепы и глухи к тому, что вокруг вас, а после него сувенир безвредно разрушается' }],
     },
     {
       id: 'hex-magic', n: 'Ведьмовская магия', en: 'Hex Magic',

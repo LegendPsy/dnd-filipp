@@ -173,7 +173,7 @@
 {"k":"option:artificer-infusion/replicate-wand-of-magic-detection","b":"tce","p":20,"s":["в книге есть предел применений, у нас его нет"],"w":["кости 1d3 только словами","нет кнопки с ценой action"],"ok":"4f03626cca","m":"ЕЧУТР"}
 {"k":"option:artificer-infusion/replicate-wand-of-secrets","b":"tce","p":20,"s":["в книге есть предел применений, у нас его нет"],"w":["кости 1d3 только словами","30 фт только словами"],"ok":"b3fe6b4708","m":"ЕЧУТР"}
 {"k":"option:artificer-infusion/replicate-boots-of-elvenkind","b":"tce","p":20,"ok":"892d3bde7d","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-cloak-of-elvenkind","b":"tce","p":20,"ok":"6268b0b797","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-cloak-of-elvenkind","b":"tce","p":20,"ok":"9b95190303","m":"ЕЧУТР"}
 {"k":"option:artificer-infusion/replicate-cloak-of-the-manta-ray","b":"tce","p":20,"w":["60 фт только словами"],"ok":"f7207be58a","m":"ЕЧУТР"}
 {"k":"option:artificer-infusion/replicate-eyes-of-charming","b":"tce","p":20,"s":["в книге есть предел применений, у нас его нет"],"w":["30 фт только словами","Сл 13 только словами","нет кнопки с ценой action"],"ok":"444b822722","m":"ЕЧУТР"}
 {"k":"option:artificer-infusion/replicate-gloves-of-thievery","b":"tce","p":20,"w":["состояние invisible только словами"],"ok":"52121cdaae","m":"ЕЧУТР"}
@@ -185,7 +185,7 @@
 {"k":"option:artificer-infusion/replicate-bracers-of-archery","b":"tce","p":20,"ok":"4bdc92a755","m":"ЕЧУТР"}
 {"k":"option:artificer-infusion/replicate-brooch-of-shielding","b":"tce","p":20,"ok":"153f582a3e","m":"ЕЧУТР"}
 {"k":"option:artificer-infusion/replicate-cloak-of-protection","b":"tce","p":20,"ok":"f0ed6b146f","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-eyes-of-the-eagle","b":"tce","p":20,"ok":"d13475f82b","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-eyes-of-the-eagle","b":"tce","p":20,"ok":"a9e9066c0a","m":"ЕЧУТР"}
 {"k":"option:artificer-infusion/replicate-gauntlets-of-ogre-power","b":"tce","p":20,"ok":"d5a6ae0e92","m":"ЕЧУТР"}
 {"k":"option:artificer-infusion/replicate-gloves-of-missile-snaring","b":"tce","p":20,"w":["кости 1d10 только словами","нет кнопки с ценой reaction"],"ok":"f9425a72f2","m":"ЕЧУТР"}
 {"k":"option:artificer-infusion/replicate-gloves-of-swimming-and-climbing","b":"tce","p":20,"ok":"98d2f42a62","m":"ЕЧУТР"}

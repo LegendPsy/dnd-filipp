@@ -22,7 +22,7 @@ import { rowCtx, triggersOf, whenFits, fitIf, condsText, foeMods, throwRow } fro
 import { OTHER, foesOf, markOn, pickFoe, foeCtx, foeAdv, hurtFoe, foesPlan, foesApply, markTo, foeSaves, condOn, throughOf } from './foes.js';
 import { allyTargets, healAlly, tempAlly, cureAlly } from './allies.js';
 import { recharge } from './time.js';
-import { lastCharge, itemAdd, itemWear, itemAway } from './things.js';
+import { lastCharge, itemAdd, itemWear, itemAway, payGold } from './things.js';
 import { retotal, healTo, mineOf, rollMoved, rollsOf, lowDice } from './after.js';
 import { otherRec } from './onme.js';
 import { rageSaw } from './rage.js';
@@ -36,7 +36,9 @@ const CHAOS = ['acid', 'cold', 'fire', 'force', 'elec', 'poi', 'psy', 'snd'];
 
 /** Когда ресурс вернётся — словами. @param {any} on */
 function onText(on) {
-  const list = Array.isArray(on) ? on : [on];
+  const all = Array.isArray(on) ? on : [on];
+  // короткий отдых уже назван вместе с продолжительным: второй раз не повторяем
+  const list = all.includes('short') ? all.filter((/** @type {string} */ w) => w !== 'long') : all;
   return list.map((/** @type {string} */ w) => D.RECHARGE_NAMES[w] || D.TRIGGERS[w] || w).join(' или ');
 }
 
@@ -244,6 +246,8 @@ function pay(c, list, o) {
       if (ch.left - n <= 0) c.lastOf = o.item;
     } else if (p.item !== undefined) {
       spendItem(c, o.item, n, o.name);
+    } else if (p.gp !== undefined) {
+      payGold(c, p.gp);
     } else if (p.hp !== undefined) {
       if (st.hp.cur <= n) c.no('no-hp', `Нужно ${n} хитов, а их ${st.hp.cur}`);
       st.hp.cur -= n;
@@ -513,6 +517,13 @@ export const HOOK_RUN = {
       c.out.contest = out;
     },
   },
+  // Искажённая метка дракона (ERLW): чётное на кости хитов — столько временных хитов, нечётное — урон случайному соседу (бросок уже есть)
+  'aberrant-surge': {
+    run(c, _a, _opts, _paid, rolls) {
+      const e = (c.h.log || []).find((/** @type {any} */ x) => x.id === rolls?.at(-1));
+      if (e && e.total % 2 === 0) tempBy(c, e.total);
+    },
+  },
   // Невероятное уклонение: делит урон в самой записи урона (hp.damage {dodge}), отдельным нажатием — подсказка
   'half-dmg': {
     check(c, a) {
@@ -709,7 +720,8 @@ export const HOOK_RUN = {
     },
     run(c, a, opts) {
       const id = a.give.from.length > 1 ? opts.give : a.give.from[0];
-      itemAdd(c, { id, n: a.give.n ?? 1 });
+      const n = a.give.n ?? 1;
+      itemAdd(c, { id, n: typeof n === 'string' ? c.dice(n, { kind: 'die', of: a.id }).total : n });
     },
   },
   'pact-restore': {
@@ -844,7 +856,7 @@ export const HOOK_RUN = {
       if (!e || e.nat === undefined) c.no('none', 'Такого броска к20 в журнале нет');
       const when = /** @type {string[]} */ ([]).concat(a.when ?? []);
       // только к такому броску (Благословение бога войны — к броску атаки)
-      if (a.kinds && !a.kinds.includes(e.kind)) c.no('not-this', `«${a.n || a.id}» — только ${a.kinds.includes('attack') ? 'к броску атаки' : 'к проверке навыка'}`);
+      if (a.kinds && !a.kinds.includes(e.kind)) c.no('not-this', `«${a.n || a.id}» — только ${a.kinds.includes('attack') ? 'к броску атаки' : a.kinds.includes('skill') ? 'к проверке навыка' : 'к проверке характеристики без навыка'}`);
       // Сл не названа (ok не записан) — провал решает игрок: ядро не мешает прибавить
       const isCheck = e.kind === 'check' || e.kind === 'skill';
       // спасбросок концентрации — тоже спасбросок
@@ -947,6 +959,8 @@ export const HOOK_RUN = {
       // «выпала 1 — считайте 20» (Маска Шута, nat: 1) — к любому своему броску, но только к единице
       // «замените выпавшее на 10» (Заводные доспехи, to: 10) — к любому своему броску к20
       if (_a.nat !== undefined && e.nat !== _a.nat) c.no('not-this', `«${_a.n || _a.id}» — только когда на к20 выпало ${_a.nat}`);
+      // «считать 10» поднимает только выпавшее ниже (Магическое равновесие, Заводные доспехи)
+      if (_a.to !== undefined && e.nat >= _a.to) c.no('not-this', `«${_a.n || _a.id}» — когда на к20 выпало меньше ${_a.to}`);
       if (![...(_a.nat || _a.to ? ['save', 'conc'] : []), 'check', 'skill', 'init', 'attack'].includes(e.kind)) c.no('not-this', `«${_a.n || _a.id}» — к проверке или промаху атакой, не к спасброску`);
     },
     run(c, _a, opts) {
@@ -3258,6 +3272,9 @@ export function use(c, cmd, redo = false) {
   const scroll = raw.scroll !== undefined ? scrollPlan(c, raw, view, opts) : null;
   // заклинание, сохранённое в вещи (кольцо хранения заклинаний, самоцвет, татуировка): какое — до оплаты
   const stored = raw.store ? storePlan(c, raw, view, opts) : null;
+  // «не чаще раза в ход» (Знамение, Магическая встряска): счёт на ход, у нескольких умений бывает общий; вне боя ходов нет
+  // отказ — раньше вопросов «на кого?» и «какой вид?»
+  if (raw.turnOnce && c.fight && (c.st.turn.used?.once || []).includes(raw.turnOnce)) c.no('once', `«${name}» — раз в ход. В этот ход уже было`);
   // лишняя кость урона с видом на выбор у эффекта вещи (лук «Крыло дракона»): вид выбирают при включении и помнят
   const pickT = (raw.eff?.mods || []).find((/** @type {any} */ m) => typeof m.k === 'string' && m.k.startsWith('dmg.dice.') && Array.isArray(m.t));
   if (pickT && !(typeof opts.type === 'string' && pickT.t.includes(opts.type))) c.no('need', 'Какой вид урона?', { need: { field: 'type', n: 'Вид урона', from: pickT.t } });
@@ -3347,8 +3364,6 @@ export function use(c, cmd, redo = false) {
     const i = (raw.dmg || []).findIndex((/** @type {any} */ d, /** @type {number} */ k) => Array.isArray(d.t) && !typeOf(d, k));
     if (i >= 0) c.no('need', 'Какой вид урона?', { need: { field: 'type', n: 'Вид урона', from: raw.dmg[i].t } });
   }
-  // «не чаще раза в ход» (Знамение, Магическая встряска): счёт на ход, у нескольких умений бывает общий; вне боя ходов нет
-  if (raw.turnOnce && c.fight && (st.turn.used?.once || []).includes(raw.turnOnce)) c.no('once', `«${name}» — раз в ход. В этот ход уже было`);
   const needDie = (raw.dmg || []).some((/** @type {any} */ d) => d.t === 'weapon' && /\(die\)/.test(String(d.d))) && !raw.pay;
   const inHand = needDie ? sh.attacks.find((/** @type {any} */ a) => a.kind === 'weapon' && ['main', 'both', 'off'].includes(a.eq)) : undefined;
   if (needDie && !c.hit?.die && !inHand) c.no('need-weapon', `«${name}» — к попаданию оружием. Возьмите оружие в «Экипировке»`, { go: 'item.wear' });
@@ -3978,7 +3993,7 @@ export function actLeave(c, cmd) {
   const a = (c.st.act || []).find((/** @type {any} */ x) => x.id === cmd.id);
   const eff = a && actRec(c.rules, a)?.eff;
   // закончить раньше срока стоит хода (Призрачная походка)
-  if (eff?.quit && cmd.who === undefined) { c.spend(eff.quit); endAct(c, a); return; }
+  if (eff?.quit && cmd.who === undefined) { c.spend(eff.quit, { quit: true }); endAct(c, a); return; }
   const g = eff?.guests;
   if (!g) c.no('none', 'Герой сейчас не внутри');
   const in_ = a.opts?.who || [];
@@ -4051,12 +4066,13 @@ function ifText(c, cond) {
     if (k === 'hp' && v === 'half') return 'только когда хитов не больше половины';
     if (k === 'armor' && v === 'none') return neg ? 'нужен доспех' : 'снимите доспех';
     if (k === 'shield') return neg ? 'уберите щит' : 'возьмите щит';
-    if (k === 'gear') return `${neg ? 'снимите' : 'наденьте и настройте'} ${(v || '').split('|').slice(0, 2).map((id) => `«${c.rules.items.get(id)?.n || id}»`).join(' или ')}${(v || '').split('|').length > 2 ? ' (подойдёт любая из таких вещей)' : ''}`;
-    if (k === 'form') return neg ? 'снимите облик' : 'только в облике зверя';
-    if (k === 'conc') return neg ? 'нужна свободная концентрация' : 'только при концентрации';
     // имя эффекта по id: «Ярость», «Сглаз», «Проклятие Ведьмовского клинка» (раньше в отказ попадало служебное «действует эффект (id)»)
     const nm = (/** @type {string} */ id) => `«${c.rules.spells.get(id)?.n || c.rules.acts.get(id)?.a?.n || c.rules.items?.get?.(id)?.n || c.rules.creatures?.get?.(id)?.n || id}»`;
     const vals = (v || '').split('|');
+    if (k === 'gear') return `${neg ? 'снимите' : 'наденьте и настройте'} ${(v || '').split('|').slice(0, 2).map((id) => `«${c.rules.items.get(id)?.n || id}»`).join(' или ')}${(v || '').split('|').length > 2 ? ' (подойдёт любая из таких вещей)' : ''}`;
+    if (k === 'bag') return neg ? `уберите из сумки ${vals.map(nm).join(' и ')}` : `нужно с собой: ${vals.map(nm).join(' или ')}. Положите вещь в сумку`;
+    if (k === 'form') return neg ? 'снимите облик' : 'только в облике зверя';
+    if (k === 'conc') return neg ? 'нужна свободная концентрация' : 'только при концентрации';
     if (k === 'sum') return neg ? `пока рядом ${vals.map(nm).join(' или ')}, нельзя` : `сначала призовите: ${vals.map(nm).join(' или ')}`;
     if (k === 'act') return neg ? `пока действует ${vals.map(nm).join(' или ')}, нельзя` : `сначала включите ${vals.map(nm).join(' или ')}`;
     if (k === 'paid') return neg ? `не ударами умения ${vals.map(nm).join(' или ')}` : `сначала примените ${vals.map(nm).join(' или ')}: это вместе с его ударами`;
@@ -4094,6 +4110,7 @@ function ifGo(c, cond) {
       if (!want && mine) return 'turn.end';
     }
     if (k === 'cond' && vals.some((x) => sh.cond.includes(x)) === neg) return 'cond';
+    if (k === 'bag' && !neg && !(c.h.bag?.items || []).some((/** @type {any} */ x) => vals.includes(x.id) || vals.includes(x.base))) return 'bag';
     if (k === 'form' && !!c.st.form === neg) return neg ? 'form.leave' : 'form.take';
     if (k === 'conc' && !!c.st.conc === neg) return neg ? 'conc' : 'cast';
     if (k === 'hp') return 'hp.damage';

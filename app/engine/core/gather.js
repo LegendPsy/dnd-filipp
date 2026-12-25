@@ -204,7 +204,7 @@ export function rollSources(sh, rules, q) {
  *   | {k: 'slot', min: number, ok: boolean}
  *   | {k: 'charges', n: number | null, left: number | null}
  *   | {k: 'hd', n: number}
- *   | {k: 'hp'} | {k: 'item', n: number}} Spend
+ *   | {k: 'hp'} | {k: 'item', n: number} | {k: 'gold', n: number}} Spend
  */
 
 /**
@@ -237,6 +237,7 @@ export function spendsOf(sh, rules, a) {
     else if (p.charges !== undefined) out.push({ k: 'charges', n: num(p.charges, 1), left: a.item ? sh?.charges?.[a.item]?.left ?? null : null });
     else if (p.hp !== undefined) out.push({ k: 'hp' });
     else if (p.item !== undefined) out.push({ k: 'item', n: num(p.item, 1) ?? 1 });
+    else if (p.gp !== undefined) out.push({ k: 'gold', n: p.gp });
   }
   return out;
 }

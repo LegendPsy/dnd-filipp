@@ -45,12 +45,21 @@ export const once = (id, ab, at, slot) => sp(id, ab, { at, slot, use: 'long' });
 
 /**
  * «Интуиция»: к4 к проверке навыка — прибавка всегда к пользе, поэтому лист бросает её сам вместе с к20
- * (skill.<навык> = 1d4). Проверки инструментами лист не бросает — они в note.
- * @param {string} id @param {string} n @param {string} en @param {string} note @param {string[]} skills
+ * (skill.<навык> = 1d4). Проверка инструментом — обычная проверка характеристики: к ней к4 прибавляет кнопка (toolDie).
+ * @param {string} id @param {string} n @param {string} en @param {string} note @param {string[]} skills @param {string} [tool] какими инструментами («воровскими инструментами»)
  */
-export const d4 = (id, n, en, note, skills) => ({
-  id, n, en, mods: skills.map((s) => ({ k: `skill.${s}`, v: '1d4' })), note,
+export const d4 = (id, n, en, note, skills, tool) => ({
+  id, n, en, mods: skills.map((s) => ({ k: `skill.${s}`, v: '1d4' })), ...(tool ? { acts: [toolDie(id, n, tool)] } : {}), note,
 });
+
+/** Кнопка «к4 к проверке инструментом»: прибавляется к уже брошенной проверке характеристики. @param {string} id @param {string} n @param {string} tool */
+export const toolDie = (id, n, tool) => ({
+  id: `${id}-tool`, n: `${n}: к4`, cost: 'free', when: 'check', kinds: ['check'], hook: 'add-to-roll', roll: '1d4',
+  note: `проверка ${tool}: бросьте характеристику, потом прибавьте к4; к навыкам этого умения лист бросает к4 сам`,
+});
+
+/** Заклинание с ценным компонентом, которому он здесь не нужен («requiring no material component»). @param {any} g */
+export const noMat = (g) => ({ ...g, alter: [{ k: 'comp', v: 'ME' }] });
 
 /** «+1 к двум (трём…) характеристикам на ваш выбор». @param {string} id @param {number} n @param {string[]} from */
 export const plus = (id, n, from = AB6) => ({ id, n: 'Увеличение характеристик на выбор', en: 'Ability Score Increase', asi: { from, n } });

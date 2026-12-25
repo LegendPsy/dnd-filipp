@@ -787,6 +787,7 @@ export function payWords(def, sh, own) {
     } else if (p.slot !== undefined) out.push(p.slot === 'any' ? 'ячейка' : `ячейка ${p.slot} круга`);
     else if (p.charges !== undefined) out.push(n !== undefined ? `${n} ${plural(n, 'заряд', 'заряда', 'зарядов')}` : 'заряды');
     else if (p.item !== undefined) out.push('вещь расходуется');
+    else if (p.gp !== undefined) out.push(`${p.gp} зм`);
     else if (p.hd !== undefined) out.push('кость хитов');
     else if (p.hp !== undefined) out.push(n !== undefined ? `${n} ${plural(n, 'хит', 'хита', 'хитов')}` : 'хиты');
   }

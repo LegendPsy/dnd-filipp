@@ -674,7 +674,10 @@ function walkRaw(hero, rules, r) {
         owned.push({ f: rec, kind: isFeat ? 'feat' : 'option', id: rec.id, cls: isFeat ? undefined : at.cls, k0: at.k, ch: d.id, ...(at.cls ? { by: at.cls } : {}) });
         for (const c of rec.choose || []) {
           const n = dueCount(c, at.k, at.k, true, at.cls);
-          if (n > 0) queue.push({ id: c.id, n, from: c.from, cls: at.cls, k: at.k, ...(c.late ? { late: true } : {}) });
+          // черта названа вместе с её выбором (Астральный бродяга — только жрец): остаётся один вариант
+          const set = d.from.set?.[c.id];
+          const from = set ? { ...c.from, opts: c.from.opts.filter((/** @type {any} */ o) => o.id === set) } : c.from;
+          if (n > 0) queue.push({ id: c.id, n, from, cls: at.cls, k: at.k, ...(c.late ? { late: true } : {}) });
         }
       }
     }

@@ -43,7 +43,7 @@ export const ranger = {
   saves: ['str', 'dex'],
   // лёгкие и средние доспехи, щиты; простое и воинское оружие; инструментов нет
   prof: { armor: ['light', 'medium', 'shield'], weapons: ['simple', 'martial'], tools: [] },
-  // три навыка: Уход за животными, Атлетика, Проницательность, Анализ, Природа, Внимательность, Скрытность, Выживание
+  // три навыка: Уход за животными, Атлетика, Проницательность, Анализ, Природа, Восприятие, Скрытность, Выживание
   skills: { n: 3, from: ['animals', 'athletics', 'insight', 'investigation', 'nature', 'perception', 'stealth', 'survival'] },
   // мультикласс: Ловкость 13 и Мудрость 13; вторым классом — лёгкие и средние доспехи, щиты, простое и воинское оружие, один навык из списка
   multi: { need: { score: { dex: 13, wis: 13 } }, prof: { armor: ['light', 'medium', 'shield'], weapons: ['simple', 'martial'] }, skills: 1 },

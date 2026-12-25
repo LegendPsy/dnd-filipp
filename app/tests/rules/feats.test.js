@@ -89,7 +89,7 @@ test('черты: цифры умений по книгам', () => {
   assert.deepEqual(byId('lucky').res, [{ id: 'luck-points', n: 'Очки удачи', max: 3, on: 'long' }]);
   assert.equal(byId('heavy-armor-master').mods[0].v, -3);
   assert.equal(byId('dragon-hide').mods[0].v, '13 + mod.dex');
-  assert.equal(byId('healer').acts[0].heal, '1d6 + 4');
+  assert.equal(byId('healer').acts[0].heal, '1d6 + 4 + n'); // n — всего костей хитов у раненого
   assert.equal(byId('inspiring-leader').acts[0].thp, 'lvl + mod.cha');
   assert.equal(byId('gift-of-the-gem-dragon').acts[0].dmg[0].d, '2d8');
   assert.equal(byId('ember-of-the-fire-giant').acts[0].dmg[0].d, '1d8 + pb');

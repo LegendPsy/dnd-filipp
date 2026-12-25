@@ -88,7 +88,7 @@ const BOOK = {
   'frenzy-attack': { grant: 'melee-weapon', n: 1 }, retaliation: { grant: 'melee-weapon', n: 1 },
   // Путь тени (PHB), Оппортунист: рукопашная атака реакцией
   opportunist: { grant: 'melee', n: 1 },
-  'charger-strike': { grant: 'melee-weapon', n: 1 }, 'crossbow-expert-shot': { grant: 'with:hand-crossbow', n: 1 }, 'orcish-fury-strike': { grant: 'weapon', n: 1 }, 'sentinel-strike': { grant: 'melee-weapon', n: 1 },
+  'charger-strike': { grant: 'melee-weapon', n: 1 }, 'charger-rush': { grant: 'melee-weapon', n: 1, dmg: true }, 'crossbow-expert-shot': { grant: 'with:hand-crossbow', n: 1 }, 'orcish-fury-strike': { grant: 'weapon', n: 1 }, 'sentinel-strike': { grant: 'melee-weapon', n: 1 },
   'great-weapon-master-cleave': { grant: 'melee-weapon', n: 1 }, 'mage-slayer-strike': { grant: 'melee-weapon', n: 1 },
   // Приёмы (PHB, TCE): Ответный удар и Встречный удар — рукопашная атака оружием, Быстрый бросок — метательным; кость к урону, если попал
   'man-riposte': { grant: 'melee-weapon', n: 1, dmg: true }, 'man-brace': { grant: 'melee-weapon', n: 1, dmg: true },

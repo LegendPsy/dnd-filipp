@@ -309,7 +309,7 @@ export function creator(bundle, opt = {}) {
       return sorted.length >= d.n ? store(d, sorted.slice(0, d.n).map((o) => o.id)) : null;
     }
     if (f.langs || f.tools) return ok.length >= d.n ? store(d, ok.slice(0, d.n).map((o) => o.id)) : null;
-    if (f.feats && ok.length === 1) return ok[0].id; // черта названа прямо — выбирать не из чего
+    if ((f.feats || f.opts?.length === 1) && ok.length === 1) return ok[0].id; // черта названа прямо — выбирать не из чего
     return null; // кто ты (происхождение, стиль, вид урона) — решает игрок
   };
 

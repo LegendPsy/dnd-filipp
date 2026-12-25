@@ -749,7 +749,7 @@ export function levelDown(c) {
  * Денег не хватает — отказ с тем, что сделать.
  * @param {Ctx} c @param {number} gp
  */
-function payGold(c, gp) {
+export function payGold(c, gp) {
   const money = { ...(c.h.bag?.money || {}) };
   const total = Object.entries(money).reduce((s, [k, v]) => s + (D.COINS[k] || 0) * /** @type {number} */ (v), 0);
   let rest = gp * D.COINS.gp;

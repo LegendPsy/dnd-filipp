@@ -12,7 +12,7 @@
 
 import * as D from '../format/dict.js';
 import { Ctx, Refuse } from './ctx.js';
-import { DICE_V, foeSides, cast, use, anyRollOk } from './actions.js';
+import { DICE_V, foeSides, cast, use, anyRollOk, spellHas } from './actions.js';
 import { lessAlone } from './life.js';
 import { rulesOf } from './apply.js';
 import { whenFits, guessed, triggersOf, rowCtx, fitIf, condsText, foeMods, throwRow } from './when.js';
@@ -376,7 +376,7 @@ function castCtx(rec, sh, ev) {
   const entry = sh.spells.find((/** @type {any} */ x) => x.id === rec.id);
   const types = (rec.dmg || []).flatMap((/** @type {any} */ d) => [].concat(d.t)).filter((/** @type {any} */ t) => typeof t === 'string' && D.DAMAGE[/** @type {keyof typeof D.DAMAGE} */ (t)]);
   return {
-    full: true, spell: true, spellId: rec.id, cls: entry?.cls, lvl: ev.slot ?? rec.lvl, school: rec.school,
+    full: true, spell: true, spellId: rec.id, cls: entry?.cls, lvl: ev.slot ?? rec.lvl, school: rec.school, has: spellHas(rec), time: rec.time,
     type: ev.type ? [ev.type] : types, atk: new Set(rec.atk ? ['spell', rec.atk.startsWith('melee') ? 'melee' : 'ranged'] : []), weapon: new Set(),
   };
 }

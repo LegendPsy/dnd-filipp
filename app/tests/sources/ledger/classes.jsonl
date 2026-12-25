@@ -77,7 +77,7 @@
 {"k":"class:paladin/aura-improvements","b":"phb","p":82,"ok":"78801c4910","m":"ЕЧУТР"}
 {"k":"class:ranger","b":"phb","p":89,"ok":"d14fcbdbb9","m":"ЕЧУТР"}
 {"k":"class:ranger/ranger-favored-enemy","b":"phb","p":89,"w":["кости 1d4 только словами","кости 1d6 только словами","кости 1d8 только словами"],"ok":"976e1dddb4","m":"ЕЧУТР"}
-{"k":"class:ranger/ranger-explorer","b":"phb","p":89,"s":["кости 1d8 есть в описании, в книге нет"],"ok":"5f8443922a","m":"ЕЧУТР","n":"ведёт мастер: путь, поиск пищи и следы"}
+{"k":"class:ranger/ranger-explorer","b":"phb","p":89,"s":["кости 1d8 есть в описании, в книге нет"],"ok":"e7b7e25557","m":"ЕЧУТР","n":"ведёт мастер: путь, поиск пищи и следы"}
 {"k":"class:ranger/ranger-fighting-style","b":"phb","p":89,"ok":"17d54019af","m":"ЕЧУТР"}
 {"k":"class:ranger/spellcasting-ranger","b":"phb","p":89,"ok":"cd0b04159a","m":"ЕЧУТР"}
 {"k":"class:ranger/ranger-spellcasting-focus","b":"tce","p":56,"ok":"4f85c69353","m":"ЕЧУТР"}
