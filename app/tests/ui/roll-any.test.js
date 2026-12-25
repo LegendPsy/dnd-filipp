@@ -92,6 +92,8 @@ test('окно броска: спасбросок от смерти — «Пре
   const h = structuredClone(WIZ20);
   h.state.hp = { ...h.state.hp, cur: 0 };
   await ctx.addInitScript((x) => { /** @type {any} */ (window).APP_STAND_HERO = x; }, h);
+  // кубик всегда 7: на 20 герой сразу приходит в себя, перебрасывать нечего, и с живым кубиком проверка падала раз из десяти
+  await ctx.addInitScript(() => { crypto.getRandomValues = (/** @type {any} */ a) => a.fill(6); });
   const page = await ctx.newPage();
   const errors = watchErrors(page);
   await page.goto(server.appUrl + 'stand/sheet/?tab=fight&roll=self');
