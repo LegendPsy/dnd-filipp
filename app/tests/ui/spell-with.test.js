@@ -103,13 +103,16 @@ test('вещи с таблицами: Палочка чудес — строка
     await tapInMagic(page, n);
   };
   await open('Случайное чудо');
-  const go = page.locator('.drawer .go', { hasText: 'Использовать' }).first();
+  // что полетит, сказано на кнопке; какая строка выпадет, кнопка не выдаёт
+  const go = page.locator('.drawer .r3-go').first();
+  assert.match(await go.innerText(), /^Бросить 1к100/);
   await fits(go, 360);
   await go.click();
   await page.locator('.drawer .ft-note', { hasText: /Выпало \d+\. По таблице: / }).waitFor();
   await page.locator('.drawer-close').first().click();
   await open('Щупальца');
-  await page.locator('.drawer .go', { hasText: 'Использовать' }).first().click();
+  assert.match(await go.innerText(), /^Бросить 3 × 1к20/);
+  await go.click();
   await page.locator('.drawer .ft-note', { hasText: /Атаки: \d+.*; \d+.*; \d+/ }).waitFor();
   assert.deepEqual(errors, []);
   await page.close();

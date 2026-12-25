@@ -150,7 +150,9 @@ test('лучи по одному: луч, попал, сразу урон, сл�
   // карточка про один луч: ответили про второй, встал третий
   await press(page, 'Мимо');
   await page.locator('.r2-zone .ray-say', { hasText: 'Луч 3' }).waitFor();
+  await page.waitForTimeout(300); // нарочно: сразу после смены луча второе нажатие тем же пальцем ответом не считается
   await press(page, 'Попал');
+  await page.locator('.r2-zone .ray-back').waitFor();
   // ответы даны про все лучи: урон одной кнопкой, а ошибку ещё можно исправить касанием кубика
   assert.match(await page.locator('.r2-zone').innerText(), /Коснитесь кубика этого луча/);
   await rolls(page, () => press(page, 'Бросить урон луча 3'));
