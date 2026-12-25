@@ -54,14 +54,19 @@ export function markSheet(ctx, m) {
             who.append(flagSign(), name);
             box.append(who);
             sayMarked(box, (text === null || text === void 0 ? void 0 : text.s) || (rec === null || rec === void 0 ? void 0 : rec.note) || '');
+            const reward = (ctx.sheet.acts || []).find((a) => { var _a, _b; return a.when === 'kill' && ((_b = (_a = ctx.rules.acts.get(a.id)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.ends) === m.id; });
             const gain = spell ? spellGist(ctx, rec) : '', move = moveCost(ctx.sheet, rec === null || rec === void 0 ? void 0 : rec.eff), kind = ((_a = rec === null || rec === void 0 ? void 0 : rec.eff) === null || _a === void 0 ? void 0 : _a.foe) || {};
             sayMarked(box, [gain && /\d/.test(gain) ? `По отмеченному врагу: ${gain.replace(/^\+/, 'ещё ')}.` : '',
-                move ? `Враг упал: метка переходит на другого${move === 'bonus' ? ' бонусным действием' : ''}${spell ? ', ячейка не тратится' : ''}.` : ''].filter(Boolean).join(' '));
+                move ? `Враг упал: метка переходит на другого${move === 'bonus' ? ' бонусным действием, но не раньше следующего вашего хода' : ''}${spell ? ', ячейка не тратится' : ''}${reward ? ', но тогда хиты за его смерть не возвращаются' : ''}.` : ''].filter(Boolean).join(' '));
             box.append(moreBtn(() => descSheet(ctx, ref), { away: true }));
             const bar = actsOf(box);
             if (move)
                 bar.append(useBtn(() => run({ t: 'mark.move', id: m.id, foe: 'new', down: true }), { label: 'Враг упал: на другого', say: COST_WORDS[move] || '' }));
-            else if (kind.end === 'down' || kind.move)
+            if (reward) {
+                const label = 'Враг упал: вернуть хиты', take = () => run({ t: 'use', act: reward.id });
+                bar.append(move ? softBtn(label, take) : useBtn(take, { label }));
+            }
+            else if (kind.end === 'down' || (kind.move && !reward))
                 bar.append(useBtn(() => run(kind.end === 'down' ? { t: 'foe.down', foe: f.id } : { t: 'act.end', id: m.id }), { label: 'Враг упал' }));
             else if (!spell && (ctx.sheet.acts || []).some((a) => a.id === m.id))
                 bar.append(useBtn(() => run({ t: 'use', act: m.id, opts: { foe: 'new' } }), { label: 'Отметить другого' }));

@@ -74,7 +74,7 @@ export const hexblade = {
                     eff: { id: 'hexblades-curse', dur: '1 min', end: 'incapacitated', foe: { move: 'free', at: 14 }, mods: [{ k: 'dmg.all', v: 'pb', if: 'foe:hexblades-curse' }, { k: 'crit.range', v: 19, if: 'foe:hexblades-curse' }] },
                     note: 'кончается раньше, если цель или вы умерли или вы недееспособны',
                 },
-                { id: 'hexblades-curse-kill', n: 'Проклятый умер', cost: 'free', when: 'kill', if: 'act:hexblades-curse & foe:hexblades-curse', tgt: SELF, heal: 'max(1, clvl + mod.cha)' },
+                { id: 'hexblades-curse-kill', n: 'Проклятый умер', cost: 'free', when: 'kill', if: 'act:hexblades-curse & foe:hexblades-curse', tgt: SELF, heal: 'max(1, clvl + mod.cha)', ends: 'hexblades-curse' },
             ],
         },
         {
@@ -153,7 +153,7 @@ export const genie = {
             acts: [
                 {
                     id: 'bottled-respite', n: 'Сосуд гения', cost: 'action', use: LONG,
-                    eff: { id: 'bottled-respite', dur: 'special', end: 'rest-long', guests: { n: 5, feat: 'sanctuary-vessel' }, mods: [{ k: 'hd.heal.add', v: 'pb', if: 'own:sanctuary-vessel' }] },
+                    eff: { id: 'bottled-respite', dur: 'special', end: ['rest-long', 'dead'], guests: { n: 5, feat: 'sanctuary-vessel' }, mods: [{ k: 'hd.heal.add', v: 'pb', if: 'own:sanctuary-vessel' }] },
                     note: 'внутри слышите всё вокруг сосуда; выход — бонусным действием, при смерти или если сосуд разрушен',
                 },
                 {

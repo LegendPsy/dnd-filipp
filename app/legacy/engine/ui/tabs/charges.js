@@ -85,7 +85,7 @@ export function castWords(ctx, a, r) {
     const bits = [(c === null || c === void 0 ? void 0 : c.slot) ? `${roman(c.slot)} круг` : '', (c === null || c === void 0 ? void 0 : c.dc) ? `Сл ${c.dc}` : ''].filter(Boolean).join(', ');
     return [`${a.n}: наложено${bits ? `, ${bits}` : ''}.${rollsLine(ctx, r)}`, lastWords((_b = r.out) === null || _b === void 0 ? void 0 : _b.last)].filter(Boolean).join(' ');
 }
-export function castFlow(ctx, a, out, done, use) {
+export function castFlow(ctx, a, out, done, use, me) {
     var _a, _b, _c, _d;
     const rec = ctx.rules.spells.get(a.spell);
     const lvl = (_a = rec === null || rec === void 0 ? void 0 : rec.lvl) !== null && _a !== void 0 ? _a : 0;
@@ -95,7 +95,7 @@ export function castFlow(ctx, a, out, done, use) {
     };
     let swapOk = false;
     const send = (cmd) => {
-        if (!swapOk && concAsk(ctx, out, cmd, () => { swapOk = true; send(cmd); }, () => castFlow(ctx, a, out, done, use)))
+        if (!swapOk && concAsk(ctx, out, cmd, () => { swapOk = true; send(cmd); }, () => castFlow(ctx, a, out, done, use, me)))
             return;
         use === null || use === void 0 ? void 0 : use();
         let last;
@@ -117,7 +117,7 @@ export function castFlow(ctx, a, out, done, use) {
                 askNeed(ctx, out, r.no, cmd, (c2) => send(fix(c2)));
                 return;
             }
-            noLine(ctx, out, r.no, () => castFlow(ctx, a, out, done, use));
+            noLine(ctx, out, r.no, () => castFlow(ctx, a, out, done, use, me));
             return;
         }
         done(r);
@@ -128,7 +128,7 @@ export function castFlow(ctx, a, out, done, use) {
         const left = (_d = (_c = (_b = ctx.sheet.charges) === null || _b === void 0 ? void 0 : _b[a.item]) === null || _c === void 0 ? void 0 : _c.left) !== null && _d !== void 0 ? _d : 0;
         const wrap = el('div', 'ft-types');
         for (let n = p.min; n <= p.max; n++) {
-            const b = softBtn('', () => send({ t: 'use', act: a.id, opts: { n } }));
+            const b = softBtn('', () => send({ t: 'use', act: a.id, opts: { n, ...(me ? { spell: { self: true } } : {}) } }));
             b.append(chargesWord(n));
             const cp = costPips('charge', n);
             if (cp)
@@ -143,7 +143,7 @@ export function castFlow(ctx, a, out, done, use) {
         out.append(wrap);
         return;
     }
-    const cmd = { t: 'use', act: a.id };
+    const cmd = { t: 'use', act: a.id, ...(me ? { opts: { spell: { self: true } } } : {}) };
     const o = { label: goLabel(ctx, a), spent: !spellReady(ctx, a), say: spellCost(ctx, a) };
     out.append(...(use ? [useBtn(() => send(cmd), { ...o, mark: spendMarkOf(ctx, a) })] : throwOrUse(ctx, () => blowCmd(ctx, a, cmd), () => send(cmd), { ...o, mark: () => spendMarkOf(ctx, a) })));
 }

@@ -3351,7 +3351,7 @@ export function use(c, cmd, redo = false) {
     if (thpMine)
         askSwap(c, opts.fresh);
     if (raw.afterAct && c.fight && st.turn.me && !didAct(st.turn.used, raw.afterAct, (_12 = view === null || view === void 0 ? void 0 : view.src) === null || _12 === void 0 ? void 0 : _12.cls))
-        c.no('act-first', `«${name}» — ${raw.afterAct === 'meta' ? 'сразу после заклинания с метамагией. Сначала наложите его' : raw.afterAct === 'attack' ? 'после действия «Атака» в этот же ход. Сначала атакуйте' : 'после заклинания, наложенного действием в этот же ход. Сначала наложите его'}`, { go: raw.afterAct === 'attack' ? 'attack' : 'cast' });
+        c.no('act-first', `«${name}» — ${raw.afterAct === 'meta' ? 'сразу после заклинания с метамагией. Сначала наложите его' : raw.afterAct === 'attack' ? 'после действия «Атака» в этот же ход. Сначала атакуйте' : raw.afterAct === 'attack-unarmed' ? 'когда все удары действия «Атака» сделаны руками. Сначала сделайте их' : 'после заклинания, наложенного действием в этот же ход. Сначала наложите его'}`, { go: raw.afterAct.startsWith('attack') ? 'attack' : 'cast' });
     const who = ((_13 = raw.eff) === null || _13 === void 0 ? void 0 : _13.guests) ? guestsOf(c, raw, opts.who) : undefined;
     const uAllies = allyTargets(c, opts, raw, tgtCap(c, raw, owner, {}));
     const seat = ((_14 = raw.eff) === null || _14 === void 0 ? void 0 : _14.on) ? pickSeat(c, raw, opts) : undefined;
@@ -3508,6 +3508,10 @@ export function use(c, cmd, redo = false) {
     if (raw.heal) {
         if (((_63 = raw.tgt) === null || _63 === void 0 ? void 0 : _63.half) && opts.self && st.hp.cur > Math.floor(sh.hp.max / 2))
             c.no('not-you', `«${name}» помогает только тем, у кого не больше половины хитов: у вас ${st.hp.cur} из ${sh.hp.max}. Лечите других`);
+        const body = st.form && sh.form && !sh.form.missing ? { cur: st.form.hp.cur, max: sh.form.hp.max } : { cur: st.hp.cur, max: sh.hp.max };
+        const room = raw.healHalf ? Math.floor(body.max / 2) - body.cur : Infinity;
+        if (opts.self && room <= 0)
+            c.no('not-you', `«${name}» поднимает хиты только до половины: у вас ${body.cur} из ${body.max}. Лечите других`);
         const onlyMe = (((_64 = raw.tgt) === null || _64 === void 0 ? void 0 : _64.self) === 'only' || !!opts.self) && !uAllies.length;
         const e = c.dice(raw.heal, { kind: 'heal', of: raw.id, owner, more, ...(sh.healMax && onlyMe ? { max: true } : {}) });
         if (raw.healMin !== undefined && e.total < raw.healMin)
@@ -3515,7 +3519,7 @@ export function use(c, cmd, redo = false) {
         rolls.push(e.id);
         const selfHeal = ((_65 = raw.tgt) === null || _65 === void 0 ? void 0 : _65.self) === 'only' || !!opts.self;
         if (selfHeal)
-            healBy(c, mineOf(sh, e));
+            healBy(c, Math.min(mineOf(sh, e), room));
         if (uAllies.length)
             c.out.allyHeal = uAllies.map((id) => ({ ally: id, n: healAlly(c, id, e.total) }));
         healTo(e, selfHeal ? (_66 = c.out.healed) !== null && _66 !== void 0 ? _66 : 0 : undefined, c.out.allyHeal);
@@ -3685,7 +3689,7 @@ export function use(c, cmd, redo = false) {
     }
     if (raw.spell) {
         c.viaAct = { slot: raw.slot !== undefined ? c.num(raw.slot, owner, more) : undefined, ab: raw.ab, item: view === null || view === void 0 ? void 0 : view.item, dc: raw.dc, atk: raw.hit, noConc: raw.noConc, dur: raw.spellDur, formKind: raw.formKind, creature: (_87 = raw.set) === null || _87 === void 0 ? void 0 : _87.creature };
-        cast(c, { t: 'cast', spell: raw.spell, opts: ((_88 = raw.tgt) === null || _88 === void 0 ? void 0 : _88.self) === 'only' || raw.set ? { ...(((_89 = raw.tgt) === null || _89 === void 0 ? void 0 : _89.self) === 'only' ? { self: true } : {}), ...(opts.spell || {}), ...(raw.set || {}) } : opts.spell, ...said });
+        cast(c, { t: 'cast', spell: raw.spell, opts: ((_88 = raw.tgt) === null || _88 === void 0 ? void 0 : _88.self) === 'only' || raw.set ? { ...(((_89 = raw.tgt) === null || _89 === void 0 ? void 0 : _89.self) === 'only' ? { self: true } : {}), ...(ownSpell(opts) || {}), ...(raw.set || {}) } : ownSpell(opts), ...said });
         c.viaAct = null;
     }
     if (scroll)
@@ -3747,9 +3751,12 @@ export function rowPick(c, cmd) {
     c.emit('row.pick', { act: cmd.act, row: cmd.row });
     rowLand(c, cmd.row);
 }
+const ownSpell = (opts) => { var _b; return (opts.self === true && ((_b = opts.spell) === null || _b === void 0 ? void 0 : _b.self) === undefined ? { self: true, ...(opts.spell || {}) } : opts.spell); };
 function didAct(used, what, cls) {
     if (what === 'attack')
         return (used === null || used === void 0 ? void 0 : used.atk) !== undefined;
+    if (what === 'attack-unarmed')
+        return (used === null || used === void 0 ? void 0 : used.atk) === 0 && (used.hitWith || []).every((w) => w === 'unarmed');
     if (what === 'meta')
         return !!(used === null || used === void 0 ? void 0 : used.meta);
     return ((used === null || used === void 0 ? void 0 : used.spells) || []).some((x) => x.time === 'action' && (!cls || !x.cls || x.cls === cls));
@@ -3889,7 +3896,7 @@ function scrollRun(c, raw, plan, view, opts, said) {
     }
     c.viaAct = { slot: rec.lvl, item: view === null || view === void 0 ? void 0 : view.item, dc: SCROLL_DC[rec.lvl], atk: SCROLL_ATK[rec.lvl], scroll: true };
     try {
-        cast(c, { t: 'cast', spell: rec.id, opts: opts.spell, ...said });
+        cast(c, { t: 'cast', spell: rec.id, opts: ownSpell(opts), ...said });
     }
     finally {
         c.viaAct = null;
@@ -3943,7 +3950,7 @@ function storeRun(c, raw, plan, view, opts, said) {
     }
     c.viaAct = { slot: rec.lvl, item: view === null || view === void 0 ? void 0 : view.item, ab: raw.ab, dc: raw.dc, atk: raw.hit, scroll: true };
     try {
-        cast(c, { t: 'cast', spell: rec.id, opts: opts.spell, ...said });
+        cast(c, { t: 'cast', spell: rec.id, opts: ownSpell(opts), ...said });
     }
     finally {
         c.viaAct = null;

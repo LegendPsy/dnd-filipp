@@ -73,7 +73,8 @@ function rollTable(c, t, again) {
     const rolls = [];
     for (let i = 0; i < (two ? 2 : 1); i++)
         rolls.push(c.dice(`1d${t.die}`, { kind: 'surge-table', of: t.id }).total);
-    recharge(c, ['surge']);
+    if (!again)
+        recharge(c, ['surge']);
     if (!two && !needsN(rowOf(t, rolls[0]))) {
         runRow(c, t, rowOf(t, rolls[0]), rolls[0], {}, again);
         count(c, was);

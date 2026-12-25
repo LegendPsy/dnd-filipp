@@ -409,6 +409,44 @@ export function summonsAsleep(c) {
         if ((_a = ruleOf(c, s)) === null || _a === void 0 ? void 0 : _a.awake)
             dropOne(c, s.uid, 'gone');
 }
+export function summonsDead(c) {
+    for (const s of [...(c.st.sum || [])]) {
+        const r = ruleOf(c, s);
+        if ((r === null || r === void 0 ? void 0 : r.awake) || (r === null || r === void 0 ? void 0 : r.mortal))
+            dropOne(c, s.uid, 'gone');
+    }
+}
+export function summonsGrown(c) {
+    const R = c.rules.creatures;
+    c.st.sum = (c.st.sum || []).map((s) => {
+        var _a, _b, _c;
+        const by = (((_a = ruleOf(c, s)) === null || _a === void 0 ? void 0 : _a.by) || []).filter((r) => r.on !== undefined && typeof r.creature === 'string');
+        const now = by.find((r) => c.num(r.on, ownerOf(s), {}) > 0);
+        if (!now || now.creature === s.id || !by.some((r) => r.creature === s.id))
+            return s;
+        const was = R.get(s.id).choose || [];
+        const pick = {};
+        for (const [i, ch] of (R.get(now.creature).choose || []).entries()) {
+            const k = (_c = (_b = was[i]) === null || _b === void 0 ? void 0 : _b.from.opts.findIndex((o) => { var _a; return o.id === ((_a = s.pick) === null || _a === void 0 ? void 0 : _a[was[i].id]); })) !== null && _c !== void 0 ? _c : -1;
+            pick[ch.id] = ch.from.opts[Math.max(0, k)].id;
+        }
+        const next = { ...s, id: now.creature, ...(s.pick ? { pick } : {}) };
+        c.dirty();
+        return { ...next, hp: { ...s.hp, cur: Math.min(s.hp.cur, hpMaxOf(c, next)) } };
+    });
+}
+export function summonsRested(c) {
+    summonsAsleep(c);
+    for (const s of c.st.sum || []) {
+        if (s.wild || s.loose || !s.hp)
+            continue;
+        const max = hpMaxOf(c, s);
+        if (s.hp.cur >= max && !s.hp.temp)
+            continue;
+        s.hp = { ...s.hp, cur: Math.max(max, s.hp.cur), temp: 0 };
+        c.dirty();
+    }
+}
 export function summonsGone(c, ids, o = {}) {
     var _a;
     if (c.st.sumRoll) {

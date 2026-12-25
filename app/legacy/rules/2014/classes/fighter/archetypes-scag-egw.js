@@ -41,7 +41,7 @@ export const echoKnight = {
         },
         {
             id: 'unleash-incarnation', n: 'Раскрыть потенциал', en: 'Unleash Incarnation',
-            acts: [{ id: 'unleash-incarnation', n: 'Раскрыть потенциал', cost: 'free', if: 'sum:echo', use: { n: 'max(1, mod.con)', on: 'long' }, grant: { n: 1, only: 'melee' }, note: 'ещё одна рукопашная атака с места эха в действии Атака' }],
+            acts: [{ id: 'unleash-incarnation', n: 'Раскрыть потенциал', cost: 'free', if: 'turn:own & sum:echo', afterAct: 'attack', use: { n: 'max(1, mod.con)', on: 'long' }, grant: { n: 1, only: 'melee' }, note: 'ещё одна рукопашная атака с места эха в действии Атака' }],
         },
         {
             id: 'echo-avatar', n: 'Аватар эха', en: 'Echo Avatar',

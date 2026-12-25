@@ -3,7 +3,7 @@
 import * as D from '../format/dict.js';
 import { actRec, Refuse } from './ctx.js';
 import { addAct, wayOf, spellFormPick, spellFormEnter, advFrom, use } from './actions.js';
-import { hpMaxOf, propsOf, summonsAsleep, summonsGone } from './summons.js';
+import { hpMaxOf, propsOf, summonsAsleep, summonsDead, summonsGone } from './summons.js';
 import { hardy } from './being.js';
 import { foesEffGone } from './foes.js';
 import { GIFTS, giftName } from './gifts.js';
@@ -549,6 +549,9 @@ function die(c, why) {
     breakConc(c, 'dead');
     if (st.form)
         formOff(c);
+    for (const t of ['zero', 'unconscious', 'incapacitated', 'dead'])
+        endOn(c, t);
+    summonsDead(c);
     c.emit('death.dead');
     c.out.dead = why;
     c.dirty();
@@ -946,7 +949,9 @@ function hpFit(c, gone) {
 export function endAct(c, a) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m;
     const st = c.st;
-    st.act = (st.act || []).filter((x) => x !== a);
+    if (!(st.act || []).includes(a))
+        return;
+    st.act = st.act.filter((x) => x !== a);
     c.emit('act.off', { id: a.id });
     if (a.conc && ((_a = st.conc) === null || _a === void 0 ? void 0 : _a.id) === a.id)
         st.conc = null;

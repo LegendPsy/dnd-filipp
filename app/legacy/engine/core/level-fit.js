@@ -3,7 +3,7 @@
 import { walkHero, castOf, maxSpellLvl, bookOf, alwaysPrepared, classAdds, onClassList } from '../format/hero.js';
 import { attunedCount } from './derive.js';
 import { endAct } from './life.js';
-import { summonEnd } from './summons.js';
+import { summonEnd, summonsGrown } from './summons.js';
 import { fitPicks } from './repick.js';
 const quiet = ({ add() { }, errs: [] });
 const PARTS = ['slots', 'res', 'hd', 'prep', 'pick', 'pickOpen', 'modes', 'modesOpen', 'act', 'conc', 'form', 'sum', 'sumRoll'];
@@ -71,6 +71,8 @@ function fitActs(c, w) {
         for (const s of [...(st.sum || [])])
             if (lost(s.via))
                 summonEnd(c, { uid: s.uid });
+        if (st.sum)
+            summonsGrown(c);
         for (const via of Object.keys(st.sumRoll || {}))
             if (lost(via))
                 delete st.sumRoll[via];

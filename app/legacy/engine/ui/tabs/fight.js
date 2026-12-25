@@ -1904,7 +1904,7 @@ export function offerTiles(ctx, box, list, o = {}) {
             continue;
         const cell = el('div', 'ft-can-c');
         cell.dataset.can = x.id;
-        cell.append(tile(ctx, t, () => (sp ? spellSheet(ctx, t, o.self ? { self: true } : {}) : actSheet(ctx, act))));
+        cell.append(tile(ctx, t, () => (sp ? spellSheet(ctx, t, o.self ? { self: true } : {}) : actSheet(ctx, act, undefined, undefined, o.self))));
         if (x.item && x.n.startsWith('Свиток: '))
             cell.append(el('span', 'ft-can-w', x.n));
         if ((_a = x.ask) === null || _a === void 0 ? void 0 : _a.length)
@@ -3895,13 +3895,14 @@ const CHANNEL_WAY = {
 function wayPool(ctx, a, pool) {
     var _a;
     const own = a.res && a.res !== pool ? (_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a[a.res] : null;
-    return { ...(CHANNEL_WAY[a.id] && !markOf(ctx, a.id) ? { gist: CHANNEL_WAY[a.id] } : {}), res: own ? { id: a.res, r: own } : null, spent: !ctx.sheet.res[pool].left || (!!own && !own.left) || !costOpen(ctx, a.cost) };
+    const gist = /^\d+$/.test(a.heal || '') ? `лечение ${a.heal}` : CHANNEL_WAY[a.id];
+    return { ...(gist && !markOf(ctx, a.id) ? { gist } : {}), res: own ? { id: a.res, r: own } : null, spent: !ctx.sheet.res[pool].left || (!!own && !own.left) || !costOpen(ctx, a.cost) };
 }
 const WAY_WORDS = { action: 'Действием', bonus: 'Бонусным', reaction: 'Реакцией' };
-export function actSheet(ctx, a, note, done) {
+export function actSheet(ctx, a, note, done, me) {
     var _a, _b, _c;
     if (a.item && a.spell) {
-        itemSpellSheet(ctx, a, note);
+        itemSpellSheet(ctx, a, note, me);
         return;
     }
     const asRow = a.row && !done ? (ctx.sheet.attacks || []).find((x) => x.kind === 'act' && x.act === a.id) : null;
@@ -3956,7 +3957,7 @@ export function actSheet(ctx, a, note, done) {
             if (g) {
                 const ways = tray('act.ways', g.ways.map((x) => {
                     const b = tileEl({ ...tileOf(ctx, { kind: 'act', act: x }), ...wayPool(ctx, x, g.id) }, () => { if (x.id !== a.id)
-                        actSheet(ctx, x); });
+                        actSheet(ctx, x, undefined, undefined, me); });
                     setPicked(b, x.id === a.id);
                     return b;
                 }));
@@ -3970,7 +3971,7 @@ export function actSheet(ctx, a, note, done) {
                 box.append(og);
             const ways = done ? [] : actWays(ctx.sheet, ctx.rules, a);
             if (ways.length > 1) {
-                box.append(modeSwitch(ways.map((x) => ({ v: x.id, n: WAY_WORDS[x.cost] || COST_WORDS[x.cost] })), a.id, (id) => actSheet(ctx, ways.find((x) => x.id === id)), { label: 'Чем', key: 'way' }));
+                box.append(modeSwitch(ways.map((x) => ({ v: x.id, n: WAY_WORDS[x.cost] || COST_WORDS[x.cost] })), a.id, (id) => actSheet(ctx, ways.find((x) => x.id === id), undefined, undefined, me), { label: 'Чем', key: 'way' }));
             }
             if (pw)
                 pw.text(box);
@@ -4025,7 +4026,7 @@ export function actSheet(ctx, a, note, done) {
                         askNeed(ctx, out, r.no, c, (c2) => send(c2, then));
                         return;
                     }
-                    noLine(ctx, out, r.no, () => actSheet(ctx, a));
+                    noLine(ctx, out, r.no, () => actSheet(ctx, a, undefined, undefined, me));
                     return;
                 }
                 ctx.redraw();
@@ -4077,7 +4078,8 @@ export function actSheet(ctx, a, note, done) {
             const c = costs[0];
             const spendSay = c ? (c.r.left ? `запас «${c.r.n || actN(a)}», ${leftOf(c.r.left, c.r.max)}, уйдёт ${c.n}` : `запас «${c.r.n || actN(a)}» потрачен`) : undefined;
             const foe = ((_d = def.eff) === null || _d === void 0 ? void 0 : _d.foe) ? pickedFoe(ctx) : undefined;
-            const cmd = { t: 'use', act: a.id, ...(foe ? { opts: { foe: foe === OTHER ? 'new' : foe } } : {}) };
+            const opts = { ...(foe ? { foe: foe === OTHER ? 'new' : foe } : {}), ...(me ? { self: true } : {}) };
+            const cmd = { t: 'use', act: a.id, ...(Object.keys(opts).length ? { opts } : {}) };
             const { need } = askOf(ctx, cmd);
             const go = () => {
                 if (a.form && (need === null || need === void 0 ? void 0 : need.field) === 'creature')
@@ -4321,7 +4323,7 @@ function contestAsk(ctx, out, a, total, plus = '') {
     row.append(win, lose);
     out.append(row);
 }
-function itemSpellSheet(ctx, a, note) {
+function itemSpellSheet(ctx, a, note, me) {
     var _a, _b, _c;
     const rec = ctx.rules.spells.get(a.spell);
     const f = spellFacts(rec, (_b = (_a = ctx.sheet.attacks) === null || _a === void 0 ? void 0 : _a.find((a) => a.with === rec.id)) === null || _b === void 0 ? void 0 : _b.far, ctx.sheet);
@@ -4362,8 +4364,8 @@ function itemSpellSheet(ctx, a, note) {
                     useMark(flow, false);
                     return;
                 }
-                itemSpellSheet(ctx, a, castWords(ctx, a, r));
-            });
+                itemSpellSheet(ctx, a, castWords(ctx, a, r), me);
+            }, undefined, me);
         },
     });
 }

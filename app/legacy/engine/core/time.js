@@ -11,7 +11,7 @@ import { openPicks } from './repick.js';
 import { rageFightEnd, rageTurnEnd } from './rage.js';
 import { foesAfterFight, foesForget } from './foes.js';
 import { PACT_RES } from './derive.js';
-import { summonsOnTurn, summonsRecharge, summonsTick } from './summons.js';
+import { summonsOnTurn, summonsRecharge, summonsRested, summonsTick } from './summons.js';
 export function tick(c, s) {
     const st = c.st;
     for (const a of [...(st.act || [])]) {
@@ -392,6 +392,7 @@ export function restLong(c, cmd) {
             endAct(c, a);
     }
     recharge(c, ['short', 'long', 'dawn', 'dusk', 'turn', 'each-turn', 'round', 'init', 'rest-short', 'rest-long']);
+    summonsRested(c);
     for (const it of ((_b = c.h.bag) === null || _b === void 0 ? void 0 : _b.items) || []) {
         const ch = chargesOf(c.rules.items.get(it.id));
         if (!ch || !it.ch || !ch.on)
