@@ -129,8 +129,10 @@ export function mountSide(app, ctx) {
   const clearOut = () => { result.replaceChildren(); offer.replaceChildren(); float.classList.remove('is-on'); };
   /** В шторке что-то бросили: лист под ней (вдохновение, ресурсы) перерисуется после закрытия. */
   let played = false;
+  /** Широкий экран: броски не выезжают, а лежат своей страницей. */
+  let docked = false;
   const close = () => {
-    if (!open) return;
+    if (!open || docked) return;
     open = false;
     if (played) { played = false; ctx.redraw(); }
     const tall = app.querySelector(':scope > .drawer-layer .side-info-sheet');
@@ -155,7 +157,26 @@ export function mountSide(app, ctx) {
     peeked = false;
     layer.hidden = true; body.replaceChildren(); clearOut();
   };
+  /** Положить страницей рядом с листом (или убрать). @param {boolean} on */
+  const dock = (on) => {
+    if (on) {
+      docked = true; open = true; peeked = false; played = false;
+      layer.hidden = false;
+      layer.classList.add('is-open', 'is-docked');
+      app.classList.remove('is-side-open');
+      draw();
+      layout();
+      return;
+    }
+    if (!docked) return;
+    docked = false; open = false;
+    layer.classList.remove('is-open', 'is-docked');
+    layer.hidden = true;
+    body.replaceChildren();
+    clearOut();
+  };
   const show = () => {
+    if (docked) return;
     if (peeked) {
       // уже выглядывает за пальцем: только сменить состояние в этом же кадре, переход идёт от места пальца
       peeked = false;
@@ -493,5 +514,5 @@ export function mountSide(app, ctx) {
     if (at) body.scrollTop = at;
   }
 
-  return { open: show, close, get isOpen() { return open; }, panel, dim, prep, unprep };
+  return { open: show, close, dock, get docked() { return docked; }, get isOpen() { return open; }, panel, dim, prep, unprep };
 }

@@ -193,10 +193,6 @@
 .skin-glass .side { background: var(--drawer-bg); box-shadow: 10px 0 30px rgba(0, 0, 0, .55), inset -1px 0 0 rgba(243, 217, 164, .22); }
 .skin-glass .side::before, .skin-glass .side-spine { background: none; }
 
-/* ── Широкий экран (≥820): панель по центру ── */
-@media (min-width: 820px) {
-  .skin-glass { --page-l: 22px; --page-r: 22px; grid-template-rows: auto auto minmax(0, 1fr); }
-}
 /* Значки облика «Стекло»: линии кодом (SVG в адресе data:), красятся цветом через маску. Создано скриптом из списка в треде 2026-12-12. */
 .skin-glass .it-sword { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 19l10-10M15 9l3.5-4.5L19 5l-4.5 3.5M7 14.5l2.5 2.5M4 20l2-2'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 19l10-10M15 9l3.5-4.5L19 5l-4.5 3.5M7 14.5l2.5 2.5M4 20l2-2'/%3E%3C/svg%3E"); }
 .skin-glass .it-bow { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 4c6 2 9 7 7 16M7 4l7 16M4.5 12h9M11.5 10l2 2-2 2'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 4c6 2 9 7 7 16M7 4l7 16M4.5 12h9M11.5 10l2 2-2 2'/%3E%3C/svg%3E"); }

@@ -38,6 +38,7 @@
 //
 // Здесь: откуда открыли (последнее нажатие), где встать карточке, «Читать целиком», факты плашками.
 // Сама стопка страниц, «Назад» и закрытие — в engine/ui/drawer.js.
+import { wide } from './wide-mode.js';
 
 /** Поля карточки от краёв экрана и зазор до нажатой плитки. */
 const EDGE = 8;
@@ -251,7 +252,8 @@ export function placeCard(layer, sec, body, more, st) {
   const fits = (space) => hN <= space || (canClip && space >= GLANCE_MIN && hBody - (hN - space) - MORE_H >= CLIP_MIN);
 
   let side = st.side;
-  if (st.full || !a) side = 'free';
+  // на широком экране у карточки своя страница: лежать сбоку от плитки ей не нужно
+  if (st.full || !a || wide()) side = 'free';
   else if (!side) {
     // над плиткой лучше: палец и ладонь не закрывают текст. Под плиткой — когда наверху тесно.
     if (hN <= up) side = 'up';

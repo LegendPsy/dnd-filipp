@@ -15,6 +15,7 @@ import { partHead } from './heads.js';
 import { pickRow, facePic } from './rows.js';
 import { textField } from './fields.js';
 import { sureAsk } from './ask-box.js';
+import { wideOf } from './wide-mode.js';
 
 /** Ключ черновика создания на телефоне (общий с экраном создания). */
 export const DRAFT_KEY = 'app-create-draft';
@@ -172,7 +173,7 @@ function heroRow(o) {
     del.dataset.press = '';
     const go = o.del;
     del.addEventListener('click', () => sureAsk(del, {
-      title: 'Удалить героя?', sub: o.name, text: 'Герой пропадёт с этого телефона, вернуть его будет нельзя.', yes: 'Удалить',
+      title: 'Удалить героя?', sub: o.name, text: 'Герой пропадёт с этого устройства, вернуть его будет нельзя.', yes: 'Удалить',
       run: () => { del.disabled = true; go(); },
     }));
     row.append(del);
@@ -189,6 +190,8 @@ const part = (text) => partHead(text);
  * @returns {{el: HTMLElement, count: number, open: (slide: boolean) => void}}
  */
 function readyShelf(root, ctx, kv) {
+  // на планшете и компьютере список героев не выезжает, а сразу лежит второй страницей (windows.css, тот же порог в wide-mode.js)
+  const page = !!wideOf(innerWidth, innerHeight);
   const wrap = document.createElement('div');
   wrap.className = 'home-shelf';
   wrap.hidden = true;
@@ -196,8 +199,8 @@ function readyShelf(root, ctx, kv) {
   dim.className = 'home-shelf-dim';
   const box = document.createElement('div');
   box.className = 'home-shelf-box';
-  box.setAttribute('role', 'dialog');
-  box.setAttribute('aria-modal', 'true');
+  box.setAttribute('role', page ? 'region' : 'dialog');
+  if (!page) box.setAttribute('aria-modal', 'true');
   box.setAttribute('aria-label', 'Готовые герои');
 
   const head = document.createElement('div');
@@ -250,7 +253,7 @@ function readyShelf(root, ctx, kv) {
   } else {
     const p = document.createElement('p');
     p.className = 'home-shelf-empty';
-    p.textContent = 'Своих героев на этом телефоне пока нет: создайте героя или откройте его по коду.';
+    p.textContent = 'Своих героев на этом устройстве пока нет: создайте героя или откройте его по коду.';
     body.append(part('Мои герои'), p);
   }
   if (tests.length && kv) {
