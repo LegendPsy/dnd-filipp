@@ -78,6 +78,9 @@ function glyph(id) {
  */
 export function concSign() { return glyph('conc'); }
 
+/** Знак вида урона сам по себе (плитка вида урона). @param {string} type */
+export const dmgSign = (type) => glyph(SVG[type] ? type : 'roll');
+
 /** Знак цены хода: тот же, что на кнопках «Боя». @param {'action'|'bonus'|'reaction'} k */
 function costGlyph(k) {
   const i = document.createElement('i');

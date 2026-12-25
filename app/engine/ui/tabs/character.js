@@ -9,9 +9,6 @@ import { condTile, deedBtn, softBtn, stepBtn } from '../kit.js';
 import { illsSheet } from './ills.js';
 import { stockWindow, resFixes } from '../fix.js';
 import { dmgMark, condMark, linkDesc } from '../marks.js';
-import { morePicks, MORE_PICKS } from '../repick.js';
-import { walkHero } from '../../format/hero.js';
-import { Report } from '../../format/check.js';
 import { onName, fromLine, nameTag } from '../desc.js';
 import { fromRoll, abilityFrom } from '../roll-explain.js';
 import { numTop } from '../nums.js';
@@ -20,8 +17,6 @@ import { noLine } from './fight.js';
 import { condCheck } from '../cond-check.js';
 import { formNow } from '../form.js';
 import { abilityTexts } from '../../../texts/ru/rolls.js';
-import { modeSwitch } from '../modes.js';
-import { partHead } from '../heads.js';
 import { stepRow } from '../fields.js';
 
 /**
@@ -327,46 +322,6 @@ export function resList(ctx) {
       ? 'Даёт мастер. По правилу вашего мастера можно перебросить один любой уже брошенный кубик.'
       : 'Даёт мастер. Можно бросить с преимуществом один бросок атаки, проверку или спасбросок.' });
   return out;
-}
-
-/**
- * Режимы, которые выбирают после отдыха (Фаза луны, Знамение, Сопротивление урону Исчадия, Модель доспеха, Звериная душа,
- * Выбранное оружие монаха): от выбранного варианта зависят умения, без выбора они не работают. Первый выбор — в любой момент,
- * дальше — после отдыха (ядро помнит, какие режимы открылись) или ценой, что сказана в умении.
- * @param {any} ctx @param {HTMLElement} box @returns {HTMLElement|undefined} раздел, если режимы есть
- */
-export function modesBlock(ctx, box) {
-  const w = walkHero(ctx.hero, ctx.rules, new Report());
-  const list = w.owned.flatMap((o) => o.f.modes || []);
-  if (!list.length) return undefined;
-  const wrap = el('div', 'rest-kind rest-modes');
-  wrap.append(partHead('Выбор после отдыха'));
-  const out = el('p', 'drawer-foot');
-  const draw = () => {
-    wrap.querySelectorAll('.rest-mode').forEach((x) => x.remove());
-    const st = ctx.hero.state || {};
-    for (const m of list) {
-      const now = st.modes?.[m.id];
-      const open = now === undefined || (st.modesOpen || []).includes(m.id);
-      const part = el('div', 'rest-mode');
-      part.dataset.mode = m.id;
-      const when = m.set === 'short' ? 'после короткого или долгого отдыха' : 'после долгого отдыха';
-      part.append(el('b', '', m.n));
-      say(part, now === undefined ? 'Ещё не выбрано: выберите, иначе умения, которые от этого зависят, не работают.'
-        : open ? `Можно выбрать заново (меняется ${when}).` : `Меняется ${when}${m.change ? ` или умением «${m.change.n}»` : ''}.`);
-      part.append(modeSwitch(m.opts.map((/** @type {any} */ o) => ({ v: o.id, n: o.n })), now, (id) => {
-        const r = morePicks(ctx, m.id) ? ctx.stay(MORE_PICKS, () => ctx.play({ t: 'mode.set', mode: m.id, opt: id })) : ctx.play({ t: 'mode.set', mode: m.id, opt: id });
-        out.textContent = r.no ? r.no.n : `${m.n}: ${m.opts.find((/** @type {any} */ o) => o.id === id)?.n}.`;
-        if (!r.no) ctx.redraw();
-        draw();
-      }, { label: m.n, hide: true, key: 'rest' }));
-      wrap.insertBefore(part, out);
-    }
-  };
-  wrap.append(out);
-  draw();
-  box.append(wrap);
-  return wrap;
 }
 
 /** Что даёт каждая ступень истощения (PHB): эффекты складываются. */

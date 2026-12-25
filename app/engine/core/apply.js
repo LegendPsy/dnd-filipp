@@ -393,7 +393,11 @@ export function rulesOf(rules) {
 export function apply(hero, cmd, rulesIn, env = {}) {
   const rules = rulesOf(rulesIn);
   const bad = checkCommand(cmd);
-  if (bad.length) return { hero, events: [], out: {}, no: { code: 'bad', n: bad[0], go: 'again' } };
+  // непонятная команда — наша ошибка: игроку служебные слова не показываем, они уходят в консоль
+  if (bad.length) {
+    console.warn(bad[0]);
+    return { hero, events: [], out: {}, no: { code: 'bad', n: 'Это не получилось: ошибка в приложении. Закройте окно и попробуйте ещё раз.', go: 'again' } };
+  }
   if (cmd.t === 'undo') return { hero, events: [], out: {}, no: { code: 'journal', n: 'Отмена идёт через журнал шагов (journal.js)', go: 'undo' } };
   const run = RUN[cmd.t];
   if (!run) return { hero, events: [], out: {}, no: { code: 'later', n: `Команду «${cmd.t}» ядро ещё не умеет`, go: 'again' } };

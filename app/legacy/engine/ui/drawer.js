@@ -404,6 +404,8 @@ export function createDrawer(host) {
             goTo(pages.length - 2);
         },
         watch(fn) { watcher = fn; },
+        relight() { if (open && card.el && !card.el.isConnected)
+            spotAnchor(layer, card); },
         goTo(i) { if (i >= 0 && i < pages.length - 1)
             goTo(i); },
         bind(ctx) { owner = ctx; },

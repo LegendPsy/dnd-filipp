@@ -20,7 +20,7 @@ export function illsSheet(ctx) {
       const draw = () => {
         const all = cureList(ctx.hero.state || {}, ['poisoned', 'disease']);
         list.replaceChildren(...all.map((x) => workRow(x.n, x.id === 'disease' ? 'что она делает, скажет мастер' : 'помеха на атаки и проверки', [softBtn('Снять', () => {
-          run(x.id === 'disease' ? { t: 'ill.off', n: x.by } : { t: 'cond.off', id: x.id, by: x.by ?? null });
+          run(x.id === 'disease' ? { t: 'ill.off', n: x.by } : { t: 'cond.off', id: x.id, ...(x.by ? { by: x.by } : {}) });
         })])));
         if (!all.length) list.append(el('p', 'drawer-text', 'Сейчас на вас нет ни яда, ни болезни.'));
       };

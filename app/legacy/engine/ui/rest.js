@@ -5,13 +5,10 @@ import { apply } from '../core/apply.js';
 import { derive } from '../core/derive.js';
 import { signed, roman } from './words.js';
 import { el } from './tabs/parts.js';
-import { stepBtn, softBtn, deedBtn } from './kit.js';
+import { stepBtn, deedBtn } from './kit.js';
 import { actName, noLine } from './tabs/fight.js';
-import { modesBlock } from './tabs/character.js';
-import { picksBlock } from './repick.js';
+import { dayBlock, prepRow, seenPicks, unseePicks } from './repick.js';
 import { nameNode } from './desc.js';
-import { prepPlan } from '../create/prep.js';
-import { prepSheet } from './prep.js';
 import { timeBlock } from './fix.js';
 import { tileEl } from './tile.js';
 import { partHead } from './heads.js';
@@ -109,27 +106,22 @@ export function restSheet(ctx, note) {
             }
             root.append(tiles, panes);
             box.append(root);
-            pick((note === null || note === void 0 ? void 0 : note.kind) || 'short');
-            if ((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.prepOpen)
-                root.append(prepRow(ctx, false, (res) => { ctx.redraw(); if (res.no)
-                    again('long', res.no);
-                else
-                    ctx.drawer.hide(); }));
-            picksBlock(ctx, box, modesBlock(ctx, box), () => restSheet(ctx, note));
+            pick((note === null || note === void 0 ? void 0 : note.kind) || 'long');
+            const back = () => restSheet(ctx, note);
+            const prep = ((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.prepOpen) ? prepRow(ctx, false, (res) => { ctx.redraw(); if (res.no)
+                again('long', res.no);
+            else
+                ctx.drawer.hide(); }) : null;
+            const now = dayBlock(ctx, true, back, prep), day = dayBlock(ctx, false, back);
+            if (now)
+                root.prepend(now);
+            if (day)
+                root.append(day);
+            seenPicks(ctx);
             if (!((_b = ctx.hero.state) === null || _b === void 0 ? void 0 : _b.turn))
                 timeBlock(ctx, box);
         },
     });
-}
-function prepRow(ctx, rest, done) {
-    const row = el('div', 'rest-prep');
-    const t = el('span', 'rest-hd-t');
-    const have = prepPlan(ctx.hero, ctx.rules).map((p) => `${p.have.length} из ${p.max}`).join(', ');
-    t.append(el('b', '', 'Заклинания на день'), el('small', 'rest-hd-of', rest ? `останутся прежние, ${have}` : `${have}, сменить можно до боя, первой ячейки и короткого отдыха`));
-    const b = softBtn('Сменить', () => prepSheet(ctx, { rest, done }), 'nw-b');
-    b.setAttribute('aria-label', 'Сменить заклинания на день');
-    row.append(t, b);
-    return row;
 }
 function restPane(ctx, r, no0, again) {
     var _a;
@@ -166,6 +158,8 @@ function restPane(ctx, r, no0, again) {
             again(res.no);
             return;
         }
+        unseePicks(ctx);
+        ctx.redraw();
         ctx.drawer.hide();
     };
     if (r.kind === 'long' && !((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.prepOpen) && ctx.sheet.spellcasting.some((x) => x.prep))
