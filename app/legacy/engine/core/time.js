@@ -7,7 +7,7 @@ import { Report } from '../format/check.js';
 import { breakConc, endAct, endOn, formOff, healBy, steady, tempBy } from './life.js';
 import { surgeTurn } from './surge.js';
 import { rageFightEnd, rageTurnEnd } from './rage.js';
-import { foesAfterFight } from './foes.js';
+import { foesAfterFight, foesForget } from './foes.js';
 import { PACT_RES } from './derive.js';
 import { summonsOnTurn, summonsRecharge, summonsTick } from './summons.js';
 export function tick(c, s) {
@@ -52,7 +52,7 @@ export function tick(c, s) {
     c.dirty();
 }
 export function recharge(c, when) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o;
     const sh = c.sheet();
     const st = c.st;
     st.res = st.res || {};
@@ -78,16 +78,28 @@ export function recharge(c, when) {
         }
         if (!used)
             continue;
+        if (((_f = st.wait) === null || _f === void 0 ? void 0 : _f[r.id]) && when.includes('long')) {
+            const n = st.wait[r.id] - 1;
+            const { [r.id]: _w, ...rest } = st.wait;
+            if (n > 0)
+                st.wait = { ...rest, [r.id]: n };
+            else if (Object.keys(rest).length)
+                st.wait = rest;
+            else
+                delete st.wait;
+            if (n > 0)
+                continue;
+        }
         let back = 0;
         if (on.some((w) => when.includes(w)))
             back = r.roll ? Math.min(used, c.dice(String(r.roll), { kind: 'charges', of: r.id }).total) : used;
         else
             for (const w of when)
-                back = Math.max(back, Math.min(used, (_g = (_f = r.back) === null || _f === void 0 ? void 0 : _f[w]) !== null && _g !== void 0 ? _g : 0));
+                back = Math.max(back, Math.min(used, (_h = (_g = r.back) === null || _g === void 0 ? void 0 : _g[w]) !== null && _h !== void 0 ? _h : 0));
         if (when.includes('init') && r.left <= 0)
-            back = Math.max(back, Math.min(used, (_j = (_h = r.back) === null || _h === void 0 ? void 0 : _h['init-empty']) !== null && _j !== void 0 ? _j : 0));
+            back = Math.max(back, Math.min(used, (_k = (_j = r.back) === null || _j === void 0 ? void 0 : _j['init-empty']) !== null && _k !== void 0 ? _k : 0));
         if (when.includes('short') && r.left <= 0)
-            back = Math.max(back, Math.min(used, (_l = (_k = r.back) === null || _k === void 0 ? void 0 : _k['short-empty']) !== null && _l !== void 0 ? _l : 0));
+            back = Math.max(back, Math.min(used, (_m = (_l = r.back) === null || _l === void 0 ? void 0 : _l['short-empty']) !== null && _m !== void 0 ? _m : 0));
         if (back <= 0)
             continue;
         const left = used - back;
@@ -97,7 +109,7 @@ export function recharge(c, when) {
             delete st.res[r.id];
         c.emit('res.gain', { res: r.id, n: back });
     }
-    if (((_m = st.form) === null || _m === void 0 ? void 0 : _m.rc) && when.includes('short'))
+    if (((_o = st.form) === null || _o === void 0 ? void 0 : _o.rc) && when.includes('short'))
         delete st.form.rc;
     summonsRecharge(c, when);
     c.dirty();
@@ -372,6 +384,7 @@ export function restLong(c, cmd) {
         c.emit('charge.gain', { uid: it.uid, n });
     }
     st.death = { ok: 0, fail: 0 };
+    foesForget(c, 'long');
     if (cmd.prep)
         prepFits(c, cmd.prep);
     if (cmd.prep)

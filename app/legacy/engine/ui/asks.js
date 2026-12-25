@@ -5,7 +5,7 @@ import { stepBtn, deedBtn, softBtn } from './kit.js';
 import { notice } from './ask-box.js';
 import { compWords, compPlan, buyComp, putComp, rowName } from './tabs/bag.js';
 import { tileEl, tileOf, wayTile } from './tile.js';
-import { pickList, setPicked, tray, settle } from './picks.js';
+import { pickList, optionPicker, setPicked, tray, settle } from './picks.js';
 import { num, roman } from './words.js';
 import { stepRow, stepLine } from './fields.js';
 export function compAsk(ctx, out, need, go) {
@@ -81,6 +81,19 @@ export function compAsk(ctx, out, need, go) {
 }
 const NUMS = 12;
 export const isLongNum = (need) => (need.from || []).length > NUMS && need.from.every((v, i) => v === need.from[0] + i);
+export const isLongWords = (need) => ((need === null || need === void 0 ? void 0 : need.from) || []).length > NUMS && !!need.words && !isLongNum(need);
+export function wordsAsk(ctx, out, no, go) {
+    let card = null;
+    const body = optionPicker(ctx, 'ask.words', no.need.from.map((v) => { var _a; return ({ id: v, n: (_a = no.need.words[v]) !== null && _a !== void 0 ? _a : v }); }), [], (v) => { if (card)
+        card.run(() => go(v));
+    else
+        go(v); });
+    out.replaceChildren();
+    if (out.isConnected && out.closest('.drawer-layer, .side-layer, .r2-layer, .app-notice'))
+        card = notice(out, { title: no.n, body });
+    else
+        out.append(el('b', '', no.n), body);
+}
 export function numAsk(ctx, out, no, go) {
     var _a, _b, _c, _d, _e, _f, _g;
     const lo = no.need.from[0], hi = no.need.from[no.need.from.length - 1];

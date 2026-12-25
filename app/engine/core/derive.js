@@ -733,13 +733,16 @@ export function derive(hero, rulesIn, opt = {}) {
   });
   for (const [k, v] of Object.entries(st.hd || {})) if (hd[k]) hd[k].used = v;
   hpMaxNow = hpBase;
-  const hpAdd = bag.get('hp.max').filter((e) => !e.hp.length).reduce((s, e) => s + val(e), 0);
-  hpMaxNow = Math.max(1, Math.floor((hpBase + hpAdd) * bag.get('hp.max.mul').filter((e) => !e.hp.length).reduce((s, e) => s * val(e), 1)));
+  // «максимум хитов нельзя уменьшить» (Единение с не-жизнью): всё, что его убавляет, не считается
+  const hpKeep = bag.get('hp.max.keep').length > 0;
+  const hpAdd = bag.get('hp.max').filter((e) => !e.hp.length).reduce((s, e) => s + (hpKeep ? Math.max(0, val(e)) : val(e)), 0);
+  const hpMul = bag.get('hp.max.mul').filter((e) => !e.hp.length && !(hpKeep && val(e) < 1));
+  hpMaxNow = Math.max(1, Math.floor((hpBase + hpAdd) * hpMul.reduce((s, e) => s * val(e), 1)));
   // свои хиты в чужом теле ждут возвращения и от его Телосложения не меняются: их считает лист без облика
   const home = body0 ? derive({ ...hero, state: { ...st, form: undefined } }, rules, opt) : null;
   const hp = home ? home.hp : { max: hpMaxNow, cur: st.hp?.cur ?? hpMaxNow, temp: st.hp?.temp ?? 0 };
   // истощение 4 делит вдвое максимум хитов того тела, в котором герой сейчас
-  const less = bag.get('hp.max.mul').filter((e) => !e.hp.length && e.src?.kind === 'cond').reduce((s, e) => s * val(e), 1);
+  const less = hpMul.filter((e) => e.src?.kind === 'cond').reduce((s, e) => s * val(e), 1);
   const formHp = body0 ? Math.max(1, Math.floor((body0.c.hpAvg ?? avgOf(body0.c.hp, varsFor({ kind: 'creature', id: body0.c.id }))) * less)) : 0;
   if (body0) hpMaxNow = formHp;
 
@@ -995,6 +998,8 @@ export function derive(hero, rulesIn, opt = {}) {
       if (g.ritual) info.ritual = g.ritual;
       // только на себя (Доспех теней: Доспехи мага на себя по желанию) — «на кого» не спрашивается
       if (g.self) info.self = true;
+      if (g.cr !== undefined) info.cr = g.cr;
+      if (g.ends) info.ends = g.ends;
       // время и дальность у этого героя свои (Круг смертности: «Уход за умирающим»)
       if (g.time) info.time = g.time;
       if (g.range) info.range = g.range;
@@ -1496,7 +1501,8 @@ export function derive(hero, rulesIn, opt = {}) {
       // строка таблицы (Всплеск дикости, эликсиры): кнопка есть, только пока эта строка выпала и не израсходована
       if (e.eff.rows && !e.a.opts?.rows?.includes(a.id)) continue;
       const did = !!e.a.opts?.did?.includes(a.id);
-      if (a.first === 'only' && did) continue;
+      // удар один раз (История о дуэлянте): строка атаки нужна ещё для урона после «Попал», второй бросок откажет
+      if (a.first === 'only' && did && !a.atk) continue;
       if ((a.next && spent) || (a.after && !spent)) continue;
       if (barred(a, e.owner, true)) continue;
       // счёт кнопки, которую дал эффект вещи: сама вещь могла уже кончиться (зелье огненного дыхания — три выдоха)
@@ -1504,7 +1510,7 @@ export function derive(hero, rulesIn, opt = {}) {
       // эффект вещи платит её же зарядами (Шлем богов) или штуками (Снаряды Альтемоны): пока вещь при герое
       const box = a.pay?.some((/** @type {any} */ p) => p.charges !== undefined || p.item !== undefined) && items.some((x) => x.it.uid === e.owner.uid) ? { item: e.owner.uid } : {};
       // первый раз — вместе с тем, что его дало, без действия; дальше по своей цене (Телепорт Всплеска дикости: бонусным действием)
-      if (!acts.some((x) => x.id === a.id)) acts.push({ ...actView(a, e.owner), from: e.a.id, ...box, ...(a.first === 'free' && !did ? { cost: 'free' } : {}) });
+      if (!acts.some((x) => x.id === a.id)) acts.push({ ...actView(a, e.owner), from: e.a.id, ...box, ...(a.first === 'free' && !did ? { cost: 'free' } : {}), ...(a.first === 'only' && did ? { told: true } : {}) });
     }
   }
   // эффект лежит на враге, на земле или на другом существе, а делает герой: удары, спасброски и урон каждый ход.

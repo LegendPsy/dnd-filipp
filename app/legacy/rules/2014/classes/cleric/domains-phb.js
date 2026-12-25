@@ -22,17 +22,17 @@ export const knowledgeDomain = {
         },
         {
             id: 'knowledge-of-the-ages', n: 'Божественный канал: Знание веков', en: 'Channel Divinity: Knowledge of the Ages',
-            acts: [{ id: 'knowledge-of-the-ages', n: 'Знание веков', cost: 'action', pay: CHANNEL, eff: { dur: '10 min' }, note: 'владение выбранным навыком или инструментом на 10 минут' }],
+            acts: [{ id: 'knowledge-of-the-ages', n: 'Знание веков', cost: 'action', pay: CHANNEL, eff: { dur: '10 min', ask: 'Каким навыком овладеть?', pick: [...Object.entries(SKILLS).map(([s, k]) => ({ id: s, n: k.n, mods: [{ k: `skill.prof.${s}` }] })), { id: 'tool', n: 'Инструмент', mods: [] }] }, note: 'владение выбранным навыком или инструментом на 10 минут; для инструмента прибавьте бонус мастерства сами' }],
         },
         {
             id: 'read-thoughts', n: 'Божественный канал: Чтение мыслей', en: 'Channel Divinity: Read Thoughts',
-            acts: [{ id: 'read-thoughts', n: 'Чтение мыслей', cost: 'action', pay: CHANNEL, range: 60, tgt: { n: 1 }, save: { ab: 'wis' }, eff: { dur: '1 min' }, note: 'пока действует — действием закончить и наложить «Внушение» без ячейки, цель проваливает спасбросок сама' }],
+            acts: [{ id: 'read-thoughts', n: 'Чтение мыслей', cost: 'action', pay: CHANNEL, range: 60, tgt: { n: 1 }, save: { ab: 'wis' }, sameFoe: 'save', eff: { dur: '1 min', foe: {} }, note: 'пока действует — действием закончить и наложить «Внушение» без ячейки, цель проваливает спасбросок сама; устояла — на неё нельзя до продолжительного отдыха' }],
             spells: [{ id: 'suggestion', how: 'innate', cls: CLERIC, if: 'act:read-thoughts' }],
         },
         potentSpellcasting('knowledge'),
         {
             id: 'visions-of-the-past', n: 'Видения прошлого', en: 'Visions of the Past',
-            acts: [{ id: 'visions-of-the-past', n: 'Видения прошлого', cost: '1 min', use: { n: 1, on: 'short' }, eff: { dur: '1 min', conc: true }, note: 'предмет: прежние владельцы за дни, равные Мудрости; место (куб до 50 футов): по событию в минуту за те же дни' }],
+            acts: [{ id: 'visions-of-the-past', n: 'Видения прошлого', cost: '1 min', use: { n: 1, on: 'short' }, eff: { dur: 'special', conc: true }, note: 'концентрация не дольше минут, чем ваша Мудрость; предмет: прежние владельцы за дни, равные Мудрости; место (куб до 50 футов): по событию в минуту за те же дни' }],
         },
     ],
 };
@@ -73,7 +73,7 @@ export const lightDomain = {
         potentSpellcasting('light'),
         {
             id: 'corona-of-light', n: 'Венец света', en: 'Corona of Light',
-            acts: [{ id: 'corona-of-light', n: 'Венец света', cost: 'action', eff: { dur: '1 min' }, area: { shape: 'emanation', size: 60 }, note: 'враги в ярком свете — помеха на спасброски от заклинаний с огнём или излучением; закончить другим действием' }],
+            acts: [{ id: 'corona-of-light', n: 'Венец света', cost: 'action', eff: { dur: '1 min', quit: 'action' }, area: { shape: 'emanation', size: 60 }, note: 'враги в ярком свете — помеха на спасброски от заклинаний с огнём или излучением; закончить раньше — действием' }],
         },
     ],
 };
@@ -96,7 +96,7 @@ export const natureDomain = {
         },
         {
             id: 'dampen-elements', n: 'Ослабление стихий', en: 'Dampen Elements',
-            acts: [{ id: 'dampen-elements', n: 'Ослабление стихий', cost: 'reaction', when: ['damage-elemental', 'ally-damage'], range: 30, if: 'type:acid|cold|fire|elec|snd', note: 'сопротивление этому урону кислотой, холодом, огнём, электричеством или звуком' }],
+            acts: [{ id: 'dampen-elements', n: 'Ослабление стихий', cost: 'reaction', when: ['damage-elemental', 'ally-damage'], range: 30, if: 'type:acid|cold|fire|elec|snd', hook: 'res-dmg', note: 'сопротивление этому урону кислотой, холодом, огнём, электричеством или звуком' }],
         },
         divineStrike('nature', ['cold', 'fire', 'elec']),
         {
@@ -135,7 +135,7 @@ export const trickeryDomain = {
         },
         {
             id: 'invoke-duplicity', n: 'Божественный канал: Призыв двойника', en: 'Channel Divinity: Invoke Duplicity',
-            acts: [{ id: 'invoke-duplicity', n: 'Призыв двойника', cost: 'action', pay: CHANNEL, range: 30, eff: { dur: '1 min', conc: true }, note: 'двойник двигается бонусным действием на 30 футов; заклинания — из его места; вы и он в 5 футах от существа — преимущество на атаки по нему' }],
+            acts: [{ id: 'invoke-duplicity', n: 'Призыв двойника', cost: 'action', pay: CHANNEL, range: 30, eff: { dur: '1 min', conc: true, acts: [{ id: 'duplicity-move', n: 'Сдвинуть двойника', cost: 'bonus', range: 120, note: 'на 30 футов в место, которое вы видите, не дальше 120 футов от вас; с 17 уровня — любых из четырёх двойников' }] }, note: 'двойник двигается бонусным действием на 30 футов; заклинания — из его места; вы и он в 5 футах от существа — преимущество на атаки по нему' }],
         },
         {
             id: 'cloak-of-shadows', n: 'Божественный канал: Плащ теней', en: 'Channel Divinity: Cloak of Shadows',
@@ -153,7 +153,7 @@ export const warDomain = {
         { id: 'war-bonus-proficiencies', n: 'Дополнительные владения', en: 'Bonus Proficiencies', mods: [{ k: 'prof.weapon.martial' }, ...HEAVY] },
         {
             id: 'war-priest', n: 'Боевой священник', en: 'War Priest',
-            acts: [{ id: 'war-priest', n: 'Боевой священник', cost: 'bonus', if: 'turn:own', use: WIS_USES, grant: { n: 1, only: 'weapon' }, note: 'одна атака оружием, если в этот ход было действие Атака' }],
+            acts: [{ id: 'war-priest', n: 'Боевой священник', cost: 'bonus', if: 'turn:own', afterAct: 'attack', use: WIS_USES, grant: { n: 1, only: 'weapon' }, note: 'одна атака оружием, если в этот ход было действие Атака' }],
         },
         {
             id: 'guided-strike', n: 'Божественный канал: Направленный удар', en: 'Channel Divinity: Guided Strike',

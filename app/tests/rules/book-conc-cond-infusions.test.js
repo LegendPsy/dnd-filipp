@@ -249,8 +249,8 @@ test('концентрация: умения «как будто концент�
   };
   walkIn([all.classes, all.subclasses, all.options, all.feats, all.races]);
   // по книге: Призрачный взгляд, Управление тяжестью, Горизонт событий, Предпочтительный противник, Видения прошлого,
-  // Призыв двойника, Драконье присутствие (трепет или страх), Тёмное исступление, Проекция духа, Мантия величия
-  assert.deepEqual([...new Set(ids)].sort(), ['adjust-density', 'dark-delirium', 'draconic-presence-awe', 'draconic-presence-fear', 'event-horizon', 'favored-foe', 'ghostly-gaze', 'invoke-duplicity', 'mantle-of-majesty', 'spirit-projection', 'visions-of-the-past']);
+  // Призыв двойника, Драконье присутствие (трепет или страх), Тёмное исступление, Проекция духа, Мантия величия, Малая алхимия (держится концентрацией до часа)
+  assert.deepEqual([...new Set(ids)].sort(), ['adjust-density', 'dark-delirium', 'draconic-presence-awe', 'draconic-presence-fear', 'event-horizon', 'favored-foe', 'ghostly-gaze', 'invoke-duplicity', 'mantle-of-majesty', 'minor-alchemy', 'spirit-projection', 'visions-of-the-past']);
 });
 
 test('концентрация: перебросы и «провал стал успехом» после броска возвращают концентрацию (Везунчик)', () => {

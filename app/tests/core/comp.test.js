@@ -7,7 +7,7 @@ import { COMMANDS } from '../../engine/format/dict.js';
 import { apply } from '../../engine/core/apply.js';
 import { derive } from '../../engine/core/derive.js';
 import { compFor } from '../../engine/core/comp.js';
-import { isLongNum } from '../../engine/ui/asks.js';
+import { isLongNum, isLongWords } from '../../engine/ui/asks.js';
 import { rules2014 } from '../../rules/2014/index.js';
 import { standInBundle, walk } from '../rules/helpers.js';
 
@@ -63,7 +63,7 @@ test('вопросы всех заклинаний и умений у герое
         const need = apply(hero, cmd, rules, { src: () => 0 }).no?.need;
         if (!need?.from?.length) break;
         asked += 1;
-        if (need.from.length > 12 && need.field !== 'creature' && !isLongNum(need)) bad.push(`${k}: ${need.field} ${need.from.length}`);
+        if (need.from.length > 12 && need.field !== 'creature' && !isLongNum(need) && !isLongWords(need)) bad.push(`${k}: ${need.field} ${need.from.length}`);
         if (need.field === 'comp') assert.ok(need.from.length <= 3 && need.from.includes('gm'), `${k}: в вопросе о компоненте чужие вещи`);
         cmd = put(cmd, need.field, need.from[0]);
       }

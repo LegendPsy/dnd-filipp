@@ -307,9 +307,9 @@ test('покровители «Книги игрока»: Исчадие, Арх
   assert.ok(!derive(at('great-old-one', 9).hero, rules).defense.res.includes('psy'));
   // Архифея: иммунитет к очарованию с 10; Фейское присутствие раз до короткого отдыха
   assert.ok(derive(at('archfey', 10).hero, rules).defense.cimm.includes('charmed'));
-  const a = run(at('archfey', 1).hero, [{ t: 'use', act: 'fey-presence' }]);
+  const a = run(at('archfey', 1).hero, [{ t: 'use', act: 'fey-presence', opts: { way: 'charmed' } }]);
   assert.ok(refused(a.hero, { t: 'use', act: 'fey-presence' }));
-  run(run(a.hero, [{ t: 'rest.short', hd: 0 }]).hero, [{ t: 'use', act: 'fey-presence' }]);
+  run(run(a.hero, [{ t: 'rest.short', hd: 0 }]).hero, [{ t: 'use', act: 'fey-presence', opts: { way: 'frightened' } }]);
 });
 
 test('покровители других книг: Бессмертный, Небожитель, Ведьмовской клинок, Глубинный, Гений, Нежить', () => {

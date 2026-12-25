@@ -97,8 +97,9 @@ export {};
  * @property {number} [d20]      что «выпало» на к20 ближайшего броска вместо самого броска (вместе с mods fate.<бросок>)
  * @property {{tag:string, n:Num}} [cap]  одновременно не больше n эффектов со словом tag в tags (вливания изобретателя):
  *                              новый сверх предела снимает самый старый
- * @property {{move?:Time, at?:number, end?:'down'}} [foe]  эффект лежит на одной цели боя (Сглаз, Клятва вражды): move — когда у цели 0 хитов,
- *                              метку переносят этой ценой хода; end 'down' — кончается, когда у цели 0 хитов (тред Б3)
+ * @property {{move?:Time, at?:number, end?:'down', vul?:true}} [foe]  эффект лежит на одной цели боя (Сглаз, Клятва вражды): move — когда у цели 0 хитов,
+ *                              метку переносят этой ценой хода; end 'down' — кончается, когда у цели 0 хитов (тред Б3);
+ *                              vul — следующий попавший удар по ней с уязвимостью ко всему урону, и эффект кончился (Путь в могилу)
  * @property {Id[]} [over]  целое вместо частей (Пробуждение астрального тела): эти эффекты кончаются, а отдельно их больше не призвать
  * @property {'bonus'|'action'} [quit]  закончить раньше срока стоит хода (Призрачная походка: act.leave)
  * @property {{n:number, feat:Id}} [guests]  герой берёт с собой до n существ, когда у него есть умение feat (Сосуд гения: act.leave)
@@ -221,7 +222,7 @@ export {};
  *   id: Id, n?: string, as?: Id, cost: Time, when?: string, at?: number, till?: number,
  *   pay?: Cost[], payAlt?: Cost[], use?: {n:Num, on:Recharge|Recharge[]},
  *   ifOk?: true, needs?: Id, joins?: Id[], joinsAt?: number, ride?: true,
- *   first?: 'free'|'only', redo?: {act:Id, pick?:true}, twice?: Id, instead?: 'attack', within?: {by:Id, at?:number, take?:Num}, recolor?: string, thpOwn?: true, cureOne?: true,
+ *   first?: 'free'|'only', redo?: {act:Id, pick?:true}, twice?: Id, instead?: 'attack', within?: {by:Id, at?:number, take?:Num}, recolor?: string, thpOwn?: true, cureOne?: true, sameFoe?: 'use'|'save'|'ever', afterAct?: 'attack'|'spell', renews?: true, ends?: Id,
  *   if?: If, combo?: boolean, recharge?: number,
  *   multi?: Array<{a:Id, n:Num}>, tags?: string[], fx?: string, note?: string, ab?: string|string[], dc?: number,
  *   next?: true, after?: true, swap?: true, crit?: true, scroll?: number,
@@ -233,6 +234,13 @@ export {};
  *   redo  — то же умение другой ценой: снова его таблица (pick — строку называет игрок); twice — с этим умением таблицу бросают дважды
  *   instead — вместо одной атаки действия «Атака»; within — внутри ударов, оплаченных умением by: без цены (take — вместо стольких из них)
  *   cureOne — из cure снимается что-то одно на выбор (Прикосновение целителя)
+ *   sameFoe — умение помнит цель (вместе с save и eff.foe): use — на неё снова только после продолжительного отдыха, save — если
+ *           устояла, ever — устояла, и больше никогда. Спаслась ли — спрашивается до оплаты; устояла — эффект не ложится (foes.foeSaves)
+ *   renews — действие эффекта продлевает сам эффект ещё на его срок (Гипнотический взгляд); ends — обрывает эффект другого умения
+ *           (у заклинания умения spells[].ends — то же: «Внушение» кончает Чтение мыслей)
+ *   use.rests — кость: сколько продолжительных отдыхов ждать возврата (Малое желание: 1d4)
+ *   eff.weapon.not: 'two-handed' — на такое оружие эффект не кладётся; summon.like — сила призыва растёт как у заклинания
+ *   afterAct — бонусное действие только после действия «Атака» (attack) или заклинания своего класса действием (spell) в этот ход
  *   thpOwn — временные хиты умения получает сам герой, а не цели (Теневые щупальца, Зов охоты)
  *   recolor — весь урон этого попадания становится такого вида (Планарный воин)
  *   ride  — кость заявлена до броска атаки (Финт, Атака с выпадом): к урону той атаки, если она попала, на крите вдвое

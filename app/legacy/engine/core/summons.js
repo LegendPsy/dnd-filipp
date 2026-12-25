@@ -268,15 +268,16 @@ function summonBoost(c, x, via, as) {
     return { ...summonHp(c, x, via, as), ...thp };
 }
 function summonHp(c, x, via, as) {
-    var _a, _b, _c, _d;
-    const sp = c.rules.spells.get((_c = (_b = (_a = c.rules.acts.get(via)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.spell) !== null && _c !== void 0 ? _c : via);
+    var _a, _b, _c, _d, _e;
+    const by = (_a = c.rules.acts.get(via)) === null || _a === void 0 ? void 0 : _a.a;
+    const sp = c.rules.spells.get((_d = (_b = by === null || by === void 0 ? void 0 : by.spell) !== null && _b !== void 0 ? _b : (_c = by === null || by === void 0 ? void 0 : by.summon) === null || _c === void 0 ? void 0 : _c.like) !== null && _d !== void 0 ? _d : via);
     const type = as !== null && as !== void 0 ? as : x.type;
     if (sp && (type === 'beast' || type === 'fey') && hasFeat(c, 'mighty-summoner')) {
         const dice = [...String(x.hp).matchAll(/(\d+)d\d+/g)].reduce((s, m) => s + Number(m[1]), 0);
         return { hp: 2 * dice };
     }
     if ((sp === null || sp === void 0 ? void 0 : sp.school) === 'necromancy' && type === 'undead' && hasFeat(c, 'undead-thralls'))
-        return { hp: (_d = c.sheet().levels.wizard) !== null && _d !== void 0 ? _d : 0, dmgAdd: 'pb' };
+        return { hp: (_e = c.sheet().levels.wizard) !== null && _e !== void 0 ? _e : 0, dmgAdd: 'pb' };
     return { hp: 0 };
 }
 export function summonCast(c, sum, plan, via, owner, more, meta) {

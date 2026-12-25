@@ -101,8 +101,8 @@ const BOOK = {
   'dancing-sword-l1': { grant: 'with:dancing-sword', n: 1 }, 'scimitar-of-speed-k1': { grant: 'with:scimitar-of-speed', n: 1 },
   'blood-fury-tattoo-p2': { grant: 'melee', n: 1, adv: true },
 
-  // ——— словами ———
-  'tale-2': { text: 'строка таблицы «Истории духов»: рассказы из таблицы лист пока не ведёт' },
+  // Коллегия духов (TCE): рассказ о дуэлянте — рукопашная атака заклинанием, рассказывают действием
+  'tale-2': { row: 'melee-spell', cost: 'action' },
   // ——— вещи и заклинания: бросок одним нажатием со своей прибавкой ———
   'alchemists-fire-use': { item: true }, 'acid-vial-use': { item: true }, 'oil-flask-use': { item: true }, 'holy-water-use': { item: true },
   'alchemists-doom-use': { item: true }, 'boomerang-shield-l1': { item: true }, 'bracer-of-flying-daggers-b1': { item: true },

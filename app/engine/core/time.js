@@ -12,7 +12,7 @@ import { Report } from '../format/check.js';
 import { breakConc, endAct, endOn, formOff, healBy, steady, tempBy } from './life.js';
 import { surgeTurn } from './surge.js';
 import { rageFightEnd, rageTurnEnd } from './rage.js';
-import { foesAfterFight } from './foes.js';
+import { foesAfterFight, foesForget } from './foes.js';
 import { PACT_RES } from './derive.js';
 import { summonsOnTurn, summonsRecharge, summonsTick } from './summons.js';
 
@@ -87,6 +87,15 @@ export function recharge(c, when) {
       continue;
     }
     if (!used) continue;
+    // «снова через 1к4 продолжительных отдыха» (Малое желание): этот отдых считается, но запас ещё не вернулся
+    if (st.wait?.[r.id] && when.includes('long')) {
+      const n = st.wait[r.id] - 1;
+      const { [r.id]: _w, ...rest } = st.wait;
+      if (n > 0) st.wait = { ...rest, [r.id]: n };
+      else if (Object.keys(rest).length) st.wait = rest;
+      else delete st.wait;
+      if (n > 0) continue;
+    }
     let back = 0;
     // «на рассвете возвращается 1к6 зарядов» (вещи изобретателя): бросок, но не больше потраченного
     if (on.some((/** @type {string} */ w) => when.includes(w))) back = r.roll ? Math.min(used, c.dice(String(r.roll), { kind: 'charges', of: r.id }).total) : used;
@@ -415,6 +424,7 @@ export function restLong(c, cmd) {
     c.emit('charge.gain', { uid: it.uid, n });
   }
   st.death = { ok: 0, fail: 0 };
+  foesForget(c, 'long');
   if (cmd.prep) prepFits(c, cmd.prep);
   if (cmd.prep) st.prep = { ...(st.prep || {}), ...cmd.prep };
   // отдых не спрашивает про заклинания: остаются прежние, а сменить их можно, пока день не начался (prepSet)

@@ -66,7 +66,9 @@ function actItem(ctx, a) {
         acts: ((_o = ctx.sheet.look) === null || _o === void 0 ? void 0 : _o.own) && ctx.sheet.look.id === a.id ? [takeOff(ctx)] : a.id === VESSEL ? [{ n: 'Кто внутри и выход', run: () => vesselSheet(ctx) }] : [{
                 n: a.conc ? 'Прекратить' : 'Закончить',
                 run: (tell) => {
-                    const r = ctx.play(a.conc ? { t: 'conc.drop' } : { t: 'act.end', id: a.id });
+                    var _a, _b;
+                    const paid = ((_a = rec === null || rec === void 0 ? void 0 : rec.eff) === null || _a === void 0 ? void 0 : _a.quit) && !other && ((_b = st.turn) === null || _b === void 0 ? void 0 : _b.me);
+                    const r = ctx.play(a.conc ? { t: 'conc.drop' } : { t: paid ? 'act.leave' : 'act.end', id: a.id });
                     tell(r.no ? r.no.n : `«${n}» закончилось.`);
                 },
             }],

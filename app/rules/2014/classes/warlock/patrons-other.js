@@ -11,6 +11,10 @@ const SHORT = { n: 1, on: 'short' };
 const LONG = { n: 1, on: 'long' };
 /** Столько раз, каков бонус мастерства, до продолжительного отдыха. */
 const PB_LONG = { n: 'pb', on: 'long' };
+/** Возвращается через 1к4 продолжительных отдыха: кость бросает само применение. */
+const D4_RESTS = { n: 1, on: 'long', rests: '1d4' };
+/** Чем бьёт выбранное оружие (Воин проклятий). */
+const CHA = ['weapon.ab', 'weapon.ab.ranged'];
 /** Только на себя. */
 const SELF = { self: 'only' };
 
@@ -26,12 +30,16 @@ export const undying = {
       id: 'among-the-dead', n: 'Среди мёртвых', en: 'Among the Dead',
       spells: [{ id: 'spare-the-dying', how: 'known', cls: WARLOCK }],
       mods: [{ k: 'adv.save', if: 'vs:disease' }],
+      acts: [{ id: 'among-the-dead', n: 'Среди мёртвых', cost: 'free', when: 'attacked', save: { ab: 'wis' }, sameFoe: 'save', note: 'только нежить, нацелившая атаку или вредное заклинание на вас одного: провал — выбирает другую цель или теряет атаку; успех или ваша атака по ней — сутки на неё не действует' }],
       note: 'нежить, нацелившая на вас атаку или вредное заклинание (не по площади), делает спасбросок Мудрости против вашей Сл: провал — другая цель или ничего; успех или ваша атака по ней — на сутки к этому невосприимчива',
     },
     {
       // преуспели в спасброске от смерти или стабилизировали существо Уходом за умирающим — 1к8 + Телосложение хитов (не меньше 1)
       id: 'defy-death', n: 'Вызов смерти', en: 'Defy Death',
-      acts: [{ id: 'defy-death', n: 'Вызов смерти', cost: 'free', when: 'zero', use: LONG, tgt: SELF, heal: '1d8 + mod.con', healMin: 1, note: 'после успешного спасброска от смерти или когда стабилизировали существо Уходом за умирающим' }],
+      acts: [
+        { id: 'defy-death', n: 'Вызов смерти', cost: 'free', when: 'zero', use: LONG, tgt: SELF, heal: '1d8 + mod.con', healMin: 1, note: 'после успешного спасброска от смерти' },
+        { id: 'defy-death-spare', n: 'Вызов смерти: спасли другого', cost: 'free', when: 'cast', if: 'spell:spare-the-dying', pay: [{ res: 'defy-death' }], tgt: SELF, heal: '1d8 + mod.con', healMin: 1, note: 'стабилизировали существо «Уходом за умирающим»' },
+      ],
     },
     {
       // Не нужны еда, вода, сон и дыхание; старение вдесятеро медленнее, магически не состарить. Защиты от магического сна в книге нет.
@@ -100,7 +108,8 @@ export const hexblade = {
     {
       // средние доспехи, щиты, воинское оружие; после продолжительного отдыха — одно оружие без «двуручного»: атака и урон им от Харизмы
       id: 'hex-warrior', n: 'Воин проклятий', en: 'Hex Warrior',
-      mods: [{ k: 'prof.armor.medium' }, { k: 'prof.armor.shield' }, { k: 'prof.weapon.martial' }, ...['weapon.ab', 'weapon.ab.ranged'].flatMap((k) => [{ k, v: 'mod.cha', if: '!weapon:two-handed' }, { k, v: 'mod.cha', if: 'weapon:two-handed & own:pact-of-the-blade' }])],
+      mods: [{ k: 'prof.armor.medium' }, { k: 'prof.armor.shield' }, { k: 'prof.weapon.martial' }, ...CHA.flatMap((k) => [{ k, v: 'mod.cha', if: '!weapon:two-handed & !act:hex-warrior' }, { k, v: 'mod.cha', if: 'weapon:two-handed & own:pact-of-the-blade & !act:hex-warrior' }, { k, v: 'mod.cha', if: 'act:hex-warrior & item:pact & own:pact-of-the-blade' }])],
+      acts: [{ id: 'hex-warrior', n: 'Оружие проклятий', cost: 'free', range: 'touch', eff: { dur: 'special', end: 'rest-long', weapon: { not: 'two-handed' }, mods: CHA.map((k) => ({ k, v: 'mod.cha' })) }, note: 'после продолжительного отдыха: атака и урон этим оружием от Харизмы до конца следующего продолжительного отдыха; пока не выбрали, Харизма у любого одноручного' }],
       note: 'Харизма к атаке и урону — только выбранным после продолжительного отдыха оружием без свойства «двуручное» (с Договором клинка — любым оружием договора)',
     },
     {
@@ -214,7 +223,7 @@ export const genie = {
     {
       // действием попросить у сосуда действие заклинания 6 круга и ниже со временем «действие» из любого списка, без требований и цены компонентов
       id: 'limited-wish', n: 'Малое желание', en: 'Limited Wish',
-      acts: [{ id: 'limited-wish', n: 'Малое желание', cost: 'action', use: LONG, note: 'действие любого заклинания до 6 круга со временем накладывания «действие»; снова — только через 1к4 продолжительных отдыха: бросьте к4 и считайте отдыхи сами' }],
+      acts: [{ id: 'limited-wish', n: 'Малое желание', cost: 'action', use: D4_RESTS, note: 'действие любого заклинания до 6 круга со временем накладывания «действие», без компонентов; снова — через 1к4 продолжительных отдыха, приложение бросит к4 и посчитает их' }],
     },
   ],
 };
@@ -230,25 +239,29 @@ export const undead = {
       id: 'form-of-dread', n: 'Облик ужаса', en: 'Form of Dread',
       acts: [
         { id: 'form-of-dread', n: 'Облик ужаса', cost: 'bonus', use: PB_LONG, tgt: SELF, thp: '1d10 + clvl', eff: { id: 'form-of-dread', dur: '1 min', mods: [{ k: 'cimm.frightened' }] } },
-        { id: 'form-of-dread-fear', n: 'Облик ужаса: испуг', cost: 'free', when: 'my-hit', if: 'act:form-of-dread & turn:own', use: { n: 1, on: 'turn' }, save: { ab: 'wis' }, note: 'провал — цель испугана вами до конца вашего следующего хода' },
+        { id: 'form-of-dread-fear', n: 'Облик ужаса: испуг', cost: 'free', when: 'my-hit', if: 'act:form-of-dread & turn:own', use: { n: 1, on: 'turn' }, save: { ab: 'wis' }, cond: [{ id: 'frightened', dur: 'next-turn-end' }], note: 'провал — цель испугана вами до конца вашего следующего хода' },
       ],
     },
     {
       id: 'grave-touched', n: 'Тронутый могилой', en: 'Grave Touched',
+      acts: [
+        { id: 'grave-touched', n: 'Тронутый могилой', cost: 'free', when: 'my-hit', if: 'turn:own & !act:form-of-dread', turnOnce: 'grave-touched', recolor: 'necro', note: 'раз в свой ход: весь урон этого попадания — некротической энергией' },
+        { id: 'grave-touched-dread', n: 'Тронутый могилой: ужас', cost: 'free', when: 'my-hit', if: 'turn:own & act:form-of-dread', turnOnce: 'grave-touched', recolor: 'necro', dmg: [{ d: '1d(die)', t: 'weapon' }], note: 'раз в свой ход: весь урон этого попадания — некротической энергией, и в Облике ужаса ещё одна такая же кость урона' },
+      ],
       note: 'не нужны еда, питьё и дыхание; раз в свой ход при попадании атакой можно сменить вид урона на некротическую энергию, а в Облике ужаса — ещё одна кость урона',
     },
     {
       // сопротивление некротической энергии (в Облике ужаса — иммунитет); вместо 0 хитов реакцией 1 хит и взрыв: существа на выбор в 30 футах — 2к10 + уровень колдуна некротической энергией; вы получаете истощение
       id: 'necrotic-husk', n: 'Некротическая оболочка', en: 'Necrotic Husk',
       mods: [{ k: 'res.necro' }, { k: 'imm.necro', if: 'act:form-of-dread' }],
-      acts: [{ id: 'necrotic-husk', n: 'Некротическая оболочка', cost: 'reaction', when: 'zero', use: LONG, tgt: SELF, heal: '1', cure: ['prone'], exh: 1, dmg: [{ d: '2d10 + clvl', t: 'necro' }], note: 'вместо 0 хитов остаётся 1; урон — существам на ваш выбор в 30 футах; вы получаете 1 степень истощения; снова — через 1к4 продолжительных отдыха: бросьте к4 и считайте отдыхи сами' }],
+      acts: [{ id: 'necrotic-husk', n: 'Некротическая оболочка', cost: 'reaction', when: 'zero', use: D4_RESTS, tgt: SELF, heal: '1', cure: ['prone'], exh: 1, dmg: [{ d: '2d10 + clvl', t: 'necro' }], note: 'вместо 0 хитов остаётся 1; урон — существам на ваш выбор в 30 футах; вы получаете 1 степень истощения; снова — через 1к4 продолжительных отдыха, приложение бросит к4 и посчитает их' }],
     },
     {
       // действием дух выходит из тела на час (концентрация): сопротивление дробящему, колющему, рубящему; полёт = ходьба, парение; сквозь существа и предметы
       id: 'spirit-projection', n: 'Проекция духа', en: 'Spirit Projection',
       acts: [{
         id: 'spirit-projection', n: 'Проекция духа', cost: 'action', use: LONG,
-        eff: { id: 'spirit-projection', dur: '1 h', conc: true, mods: [{ k: 'res.blunt' }, { k: 'res.pierce' }, { k: 'res.slash' }, { k: 'speed.fly', v: 'speed.walk' }, { k: 'hover' }] },
+        eff: { id: 'spirit-projection', dur: '1 h', conc: true, mods: [{ k: 'res.blunt' }, { k: 'res.pierce' }, { k: 'res.slash' }, { k: 'speed.fly', v: 'speed.walk' }, { k: 'hover' }], acts: [{ id: 'spirit-projection-feed', n: 'Проекция духа: напиться силой', cost: 'free', when: 'my-dmg', if: 'type:necro & act:form-of-dread & turn:own', turnOnce: 'spirit-projection-feed', drain: 'last-half', note: 'раз в свой ход, нанеся урон некротической энергией: половина этого урона вам хитами' }] },
         note: 'тело без сознания; заклинания вызова и некромантии без вербального, соматического и бесплатного материального компонента; сквозь существа и предметы как по труднопроходимой местности (закончили ход внутри — 1к10 силовым полем); в Облике ужаса раз в ход — половину нанесённого некротического урона себе хитами',
       }],
     },

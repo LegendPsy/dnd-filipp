@@ -186,7 +186,7 @@ test('умения «при накладывании»: условие книг�
   const want = {
     'arcane-abeyance': 'lvl:1 & !lvl:5', // ячейка 4 круга и ниже
     'voice-of-authority': 'lvl:1', 'embodiment-of-the-law': 'school:enchantment & lvl:1 & time:action',
-    'manifest-mind-cast': 'cls:wizard',
+    'manifest-mind-cast': 'cls:wizard & act:manifest-mind',
   };
   for (const [id, cond] of Object.entries(want)) assert.equal(rules.acts.get(id)?.a?.if, cond, id);
 });

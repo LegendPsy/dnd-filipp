@@ -34,11 +34,11 @@ export const divineSoul = {
         },
         {
             id: 'otherworldly-wings', n: 'Крылья из другого мира', en: 'Otherworldly Wings',
-            acts: [{ id: 'otherworldly-wings', cost: 'bonus', eff: { id: 'otherworldly-wings', dur: 'disp', end: 'incapacitated', mods: [{ k: 'speed.fly', v: 30 }] }, note: 'исчезают, если вы недееспособны или умерли' }],
+            acts: [{ id: 'otherworldly-wings', cost: 'bonus', eff: { id: 'otherworldly-wings', dur: 'disp', end: 'incapacitated', quit: 'bonus', mods: [{ k: 'speed.fly', v: 30 }] }, note: 'исчезают, если вы недееспособны или умерли; убрать — бонусным действием' }],
         },
         {
             id: 'unearthly-recovery', n: 'Неземное восстановление', en: 'Unearthly Recovery',
-            acts: [{ id: 'unearthly-recovery', cost: 'bonus', if: 'hp:half', use: { n: 1, on: 'long' }, tgt: { self: 'only' }, heal: 'hp.max / 2' }],
+            acts: [{ id: 'unearthly-recovery', cost: 'bonus', if: 'hp:under', use: { n: 1, on: 'long' }, tgt: { self: 'only' }, heal: 'hp.max / 2' }],
         },
     ],
 };
@@ -77,8 +77,8 @@ export const shadowMagic = {
             id: 'umbral-form', n: 'Мрачная форма', en: 'Umbral Form',
             acts: [{
                     id: 'umbral-form', cost: 'bonus', pay: [{ res: 'sorcery-points', n: 6 }],
-                    eff: { id: 'umbral-form', dur: '1 min', end: 'incapacitated', mods: NOT_FORCE_RAD.map((t) => ({ k: `res.${t}` })) },
-                    note: 'проходит сквозь существ и предметы как по труднопроходимой местности (5 урона силовым полем, если кончил ход внутри); отменить — бонусным действием; кончается, если вы недееспособны',
+                    eff: { id: 'umbral-form', dur: '1 min', end: 'incapacitated', quit: 'bonus', mods: NOT_FORCE_RAD.map((t) => ({ k: `res.${t}` })) },
+                    note: 'проходит сквозь существ и предметы как по труднопроходимой местности (5 урона силовым полем, если закончили ход внутри); отменить — бонусным действием; кончается, если вы недееспособны',
                 }],
         },
     ],
@@ -104,8 +104,8 @@ export const stormSorcery = {
         {
             id: 'storm-guide', n: 'Управление штормом', en: 'Storm Guide',
             acts: [
-                { id: 'storm-guide-rain', n: 'Остановить дождь', cost: 'action', range: 'self', area: { shape: 'sphere', size: 20 }, eff: { id: 'storm-guide-rain', dur: 'disp' } },
-                { id: 'storm-guide-wind', n: 'Повернуть ветер', cost: 'bonus', range: 'self', area: { shape: 'sphere', size: 100 }, eff: { id: 'storm-guide-wind', dur: '1 round' }, note: 'скорость ветра не меняется' },
+                { id: 'storm-guide-rain', n: 'Остановить дождь', cost: 'action', range: 'self', area: { shape: 'sphere', size: 20 }, eff: { id: 'storm-guide-rain', dur: 'disp', quit: 'bonus' }, note: 'дождь не идёт в 20 футах вокруг вас; закончить — бонусным действием' },
+                { id: 'storm-guide-wind', n: 'Повернуть ветер', cost: 'bonus', range: 'self', area: { shape: 'sphere', size: 100 }, eff: { id: 'storm-guide-wind', dur: 'next-turn-end' }, note: 'ветер в 100 футах вокруг вас дует, куда вы скажете, до конца вашего следующего хода; скорость ветра не меняется' },
             ],
         },
         {

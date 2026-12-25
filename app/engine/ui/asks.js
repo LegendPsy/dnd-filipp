@@ -11,7 +11,7 @@ import { stepBtn, deedBtn, softBtn } from './kit.js';
 import { notice } from './ask-box.js';
 import { compWords, compPlan, buyComp, putComp, rowName } from './tabs/bag.js';
 import { tileEl, tileOf, wayTile } from './tile.js';
-import { pickList, setPicked, tray, settle } from './picks.js';
+import { pickList, optionPicker, setPicked, tray, settle } from './picks.js';
 import { num, roman } from './words.js';
 import { stepRow, stepLine } from './fields.js';
 
@@ -90,6 +90,22 @@ const NUMS = 12;
 
 /** Длинный ряд чисел подряд (запас «Наложения рук» 1–100): число набирают шагами, а не ищут среди ста кнопок. @param {any} need */
 export const isLongNum = (need) => (need.from || []).length > NUMS && need.from.every((/** @type {any} */ v, /** @type {number} */ i) => v === need.from[0] + i);
+
+/** Больше двенадцати слов на выбор (Знание веков: все навыки): общий список с поиском, а не стена кнопок. @param {any} need */
+export const isLongWords = (need) => (need?.from || []).length > NUMS && !!need.words && !isLongNum(need);
+
+/**
+ * Длинный выбор словами общими плитками выбора, с поиском по названию.
+ * @param {any} ctx @param {HTMLElement} out @param {{n: string, need: any}} no @param {(v: string) => void} go
+ */
+export function wordsAsk(ctx, out, no, go) {
+  /** @type {any} */
+  let card = null;
+  const body = optionPicker(ctx, 'ask.words', no.need.from.map((/** @type {string} */ v) => ({ id: v, n: no.need.words[v] ?? v })), [], (v) => { if (card) card.run(() => go(v)); else go(v); });
+  out.replaceChildren();
+  if (out.isConnected && out.closest('.drawer-layer, .side-layer, .r2-layer, .app-notice')) card = notice(out, { title: no.n, body });
+  else out.append(el('b', '', no.n), body);
+}
 
 /**
  * «Сколько потратить?»: шаги −10, −1, +1, +10, быстрые «сколько не хватает» и «всё», кнопка с самим числом.
