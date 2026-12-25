@@ -360,7 +360,7 @@ export const spendsSelf = (a) => (a.pay || []).some((/** @type {any} */ p) => p.
  * @typedef {{kind: 'spell'|'act'|'atk'|'basic'|'feat'|'sum'|'item'|'ware'|'being'|'opt'|'sign'|'free', id: string, n: string, lvl: number, cost: string, gist: string,
  *   res: {id: string, r: any, price?: number, per?: string, from?: boolean} | null, pay?: ReturnType<typeof tilePay>, spent: boolean,
  *   flag?: string, auto?: boolean, q?: number, race?: string, more?: string[], conc?: boolean, also?: ReturnType<typeof tilePay>,
- *   ic?: string, glyph?: string, sign?: string, att?: boolean, worn?: boolean, hid?: boolean, bad?: boolean}} Tile
+ *   ic?: string, glyph?: string, sign?: string, att?: boolean, worn?: boolean, hid?: boolean, bad?: boolean, live?: 'hold'|'wait'|'act'|'', from?: Tile['res']}} Tile
  *   flag — метка на враге (foe-mark.js): слова, что она даёт; на плитке флажок
  *   also — траты, которых на этой плитке не видно (их место занял остаток зарядов вещи), но описание о них говорит;
  *   у плитки вещи (kind 'item'): ic — общий значок её вида (один на все мечи, один на все зелья), att — на вещь настроились,
@@ -379,6 +379,25 @@ export const spendsSelf = (a) => (a.pay || []).some((/** @type {any} */ p) => p.
  * @returns {Tile}
  */
 export function tileOf(ctx, x) {
+  const t = tileSay(ctx, x), live = x.kind === 'spell' ? liveNow(ctx, t.id) : x.kind === 'act' ? liveNow(ctx, t.id) || (x.act?.spell ? liveNow(ctx, x.act.spell) : '') : '';
+  // вещь держит заклинание концентрацией: знак концентрации встаёт и на её плитку. from — чей знак ждёт слева: правая
+  // шторка убирает запас с плитки в заголовок (t.res), а ждущий знак остаётся
+  return live ? Object.assign(t, { live, from: t.res || (x.kind === 'act' && x.head ? tileSay(ctx, { ...x, head: undefined }).res : null) }, live === 'hold' ? { conc: true } : {}) : t;
+}
+
+/**
+ * Действует ли это прямо сейчас: держится концентрацией, ждёт следующего броска, просто действует.
+ * @param {any} ctx @param {string} id @returns {'' | 'hold' | 'wait' | 'act'}
+ */
+export function liveNow(ctx, id) {
+  const st = ctx.hero?.state || {};
+  if (st.conc?.id === id && st.conc.src !== 'other') return 'hold';
+  const a = (st.act || []).find((/** @type {any} */ y) => y.id === id && y.src !== 'other');
+  return !a ? '' : a.left === 'roll' ? 'wait' : 'act';
+}
+
+/** @param {any} ctx @param {Parameters<typeof tileOf>[1]} x @returns {Tile} */
+function tileSay(ctx, x) {
   const t = tileWhat(ctx, x);
   // силы псионики и приёмы стихий (power.js), безделушки души (souls.js), астральное тело (astral.js): своя подпись и цена
   const own = x.kind === 'act' ? powerTile(ctx, x.act) || soulTile(ctx, x.act) || astralTile(ctx, x.act) : null;
@@ -710,7 +729,12 @@ export function tileEl(t, onTap, o = {}) {
   n.append(nm);
   if (t.auto) b.classList.add('is-auto');
   // концентрация — знаком под кругом (на «Бое»; в других окнах пока словом в подписи, знак там скрыт)
-  if (t.conc) { const c = el('i', 'ft-conc'); c.title = 'Концентрация'; c.append(concSign()); n.insertBefore(c, nm); b.classList.add('has-conc'); if (!t.lvl) b.classList.add('conc-solo'); }
+  // держится прямо сейчас — кольца дышат, как у «Держу» (Алексей 2026-12-25)
+  if (t.conc) { const c = el('i', 'ft-conc' + (t.live === 'hold' ? ' is-live' : '')); c.title = 'Концентрация'; const g = concSign(); if (t.live === 'hold') [...g.children].forEach((x, i) => x.setAttribute('class', `r${i + 1}`)); c.append(g); n.insertBefore(c, nm); b.classList.add('has-conc'); if (!t.lvl) b.classList.add('conc-solo'); }
+  // включено и ждёт броска или действует: потраченный знак стоит слева и дышит, пока оно не кончится
+  const waits = t.live && t.live !== 'hold' && t.from && !t.lvl && !t.ic && !t.conc && !t.race ? costPips(resKind(t.from.id), 1, '', t.from.id, t.from.r?.src)?.firstElementChild : null;
+  if (waits) { const c = el('i', `ft-wait is-${t.live}`); c.append(waits); n.insertBefore(c, nm); }
+  if (t.live && t.live !== 'hold') b.classList.add('is-acting');
   // место ресурса: на «Бое» справа по центру (placeMarks), в других окнах — подряд за именем (.ft-res — display: contents)
   const res = el('span', 'ft-res');
   if (t.res && t.race) {
@@ -725,7 +749,7 @@ export function tileEl(t, onTap, o = {}) {
   // на вещь настроились: ромб настройки тем же местом, что знаки трат (тот же ромб, что в ряду «Настройка» на «Экипировке»)
   if (t.att) res.append(attSign());
   if (res.childNodes.length) { placeMarks(res, t); n.append(res); b.classList.add('has-res'); }
-  if (t.lvl || t.conc || t.ic || t.glyph || t.sign) b.classList.add('has-lvl');
+  if (t.lvl || t.conc || t.ic || t.glyph || t.sign || waits) b.classList.add('has-lvl');
   if (t.worn) b.classList.add('is-worn');
   if (t.hid) b.classList.add('is-hid');
   if (t.bad) b.classList.add('is-bad');
