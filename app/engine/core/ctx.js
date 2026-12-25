@@ -239,7 +239,7 @@ export class Ctx {
     const info = rollInfo(sh, q);
     const extra = /** @type {number[]} */ ([]).concat(o.adv ?? []);
     const advAny = (info.why.adv.length > 0 && info.why.noadv.length === 0) || extra.some((x) => x > 0);
-    const disAny = info.why.dis.length > 0 || extra.some((x) => x < 0);
+    const disAny = !info.nodis && (info.why.dis.length > 0 || extra.some((x) => x < 0));
     const adv = advAny && disAny ? 0 : advAny ? 1 : disAny ? -1 : 0;
     const mod = o.mod ?? info.mod;
     const kind = o.kind ?? q.kind;
@@ -318,7 +318,7 @@ export class Ctx {
     /** @type {Set<string>} */
     const keys = new Set();
     if (info) {
-      for (const k of info.keys) keys.add(`adv.${k}`).add(`dis.${k}`).add(`noadv.${k}`).add(`roll.min.${k}`).add(`luck.${k}`).add(`fate.${k}`);
+      for (const k of info.keys) keys.add(`adv.${k}`).add(`dis.${k}`).add(`noadv.${k}`).add(`nodis.${k}`).add(`roll.min.${k}`).add(`luck.${k}`).add(`fate.${k}`);
       for (const k of info.plus || []) keys.add(k);
     }
     const gone = (st.act || []).filter((/** @type {any} */ a) => {
@@ -503,7 +503,7 @@ function whyOf(info, o) {
   /** @type {any} */
   const out = {};
   if (adv.length) out.adv = adv;
-  if (dis.length) out.dis = dis;
+  if (dis.length && !info.nodis) out.dis = dis;
   if (no.length) out.no = no;
   return Object.keys(out).length ? out : undefined;
 }

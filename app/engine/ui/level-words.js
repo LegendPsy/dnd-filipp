@@ -41,6 +41,7 @@ const X = {
   'col.infused': { n: 'Вливаний сразу' },
   armor_infusions: { n: 'Вливаний в доспех' },
   attune: { n: 'Настроенных вещей', base: 3, ref: 'rule:attune' },
+  anyitem: { n: '', hide: true },
   aura: { n: 'Аура, футов' },
   glory_aura: { n: 'Аура, футов' },
   destroy_cr: { n: 'Губит нежить: опасность', v: (v) => (v ? `до ${cr(v)}` : 'нет') },

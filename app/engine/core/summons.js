@@ -273,14 +273,17 @@ export function summonRoll(c, sum, via, owner, more, meta) {
  * @param {Ctx} c
  * fresh — прежние призванные тем же заклинанием или умением уходят (второй стальной защитник, новый фамильяр).
  * group — одновременно один из группы: прежний уходит (скакун и высший скакун).
- * @param {{creature:string, n?:number, via:string, slot?:number, cls?:string, pick?:Record<string,string>, turn?:string, order?:string, thp?:number, hp?:number, opts?:any, fresh?:boolean,
+ * @param {{creature:string, n?:number, via:string, slot?:number, cls?:string, pick?:Record<string,string>, turn?:string, order?:string, thp?:number, hp?:number, opts?:any, fresh?:boolean, max?:number,
  *   kind?:string, group?:string, as?:string, pb?:boolean, hpMin?:any, atks?:any, add?:any, hitAdd?:any, ctrl?:string}} o
  */
 export function putSummons(c, o) {
   const x = c.rules.creatures.get(o.creature);
   if (!x) c.no('unknown', 'Такого существа нет в правилах');
   const st = c.st;
-  if (o.fresh) summonsGone(c, [o.via]);
+  // max — столько могут стоять вместе (две пушки артиллериста с 15 уровня): уходит только лишний, самый старый
+  const same = (c.st.sum || []).filter((/** @type {any} */ s) => s.via === o.via);
+  if (o.fresh && (o.max ?? 1) > 1) for (const s of same.slice(0, Math.max(0, same.length + (o.n ?? 1) - /** @type {number} */ (o.max)))) dropOne(c, s.uid, 'gone');
+  else if (o.fresh) summonsGone(c, [o.via]);
   if (o.group) for (const s of [...(st.sum || [])]) if (s.group === o.group) dropOne(c, s.uid, 'gone');
   st.sum = st.sum || [];
   /** @type {any} */
@@ -373,7 +376,7 @@ export function summonCast(c, sum, plan, via, owner, more, meta) {
     return;
   }
   putSummons(c, {
-    ...plan, ...summonMeta(sum), via, slot: meta.slot, cls: meta.cls, turn: sum.turn, order: sum.order, fresh: !sum.keep,
+    ...plan, ...summonMeta(sum), via, slot: meta.slot, cls: meta.cls, turn: sum.turn, order: sum.order, fresh: !sum.keep, max: sum.max !== undefined ? c.num(sum.max, owner, more) : undefined,
     thp: sum.thp !== undefined ? c.num(sum.thp, owner, more) : undefined,
     hp: sum.hp !== undefined ? c.num(sum.hp, owner, more) : undefined,
     ctrl: sum.ctrl !== undefined ? ctrlFor(sum.ctrl, slot) : undefined,
@@ -881,7 +884,7 @@ export function summonTurn(c, cmd) {
 }
 
 /** Отказаться от одной своей атаки действием Атака (Договор цепи, Первичный спутник). @param {Ctx} c */
-function takeAttack(c) {
+export function takeAttack(c) {
   const t = c.st.turn;
   if ((t.used?.atk || 0) > 0) t.used.atk--;
   else {

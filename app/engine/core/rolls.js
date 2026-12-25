@@ -85,6 +85,8 @@ export function rollInfo(sheet, q) {
   const adv = found('adv');
   const dis = found('dis');
   const noadv = found('noadv');
+  // помеха снята («Удача пьяницы»): откуда бы она ни пришла, её нет
+  const nodis = found('nodis').length > 0;
   /** Подсказки: изменения с условием, которое ядро не знает (против очарования, в 5 футах…). */
   const hints = sheet.hints.filter((/** @type {any} */ h) => {
     if (h.roll?.length && !fitsRoll(h, ctx)) return false;
@@ -108,6 +110,7 @@ export function rollInfo(sheet, q) {
     else if (k === 'dis') dis.push({ roll: h.k.slice(4), src: h.src, yes: true });
     else if (k === 'noadv') noadv.push({ roll: h.k.slice(6), src: h.src, yes: true });
   }
+  if (nodis) dis.length = 0;
   const advOn = adv.length > 0 && noadv.length === 0;
   const mode = (advOn ? 1 : 0) - (dis.length ? 1 : 0);
 
@@ -164,6 +167,7 @@ export function rollInfo(sheet, q) {
     mod,
     adv: mode,
     why: { adv, dis, noadv },
+    nodis,
     hints,
     yes: on,
     fail,

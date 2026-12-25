@@ -1,53 +1,11 @@
 // Последняя сверка умений классов и их вариантов (шаг 3а): то, что нашлось и исправлено. Числа из книг, страницы — английских изданий 2014.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makeRules } from '../../engine/format/check.js';
-import { heroPlan } from '../../engine/format/hero.js';
-import { derive } from '../../engine/core/derive.js';
 import { apply } from '../../engine/core/apply.js';
 import { offers } from '../../engine/core/offers.js';
 import { rollInfo } from '../../engine/core/rolls.js';
 import { rules2014 } from '../../rules/2014/index.js';
-import { blankSorcerer } from './helpers.js';
-
-const rules = makeRules(rules2014());
-const D = (/** @type {any} */ h) => /** @type {any} */ (derive(h, rules));
-
-/**
- * Герой класса cls уровня n: характеристики 14, picks раздаются по уровням по порядку, вещи [id, куда надето].
- * @param {string} cls @param {number} n @param {string|null} [sub] @param {{picks?: Record<string, string[]>, items?: any[], score?: any}} [o]
- */
-function hero(cls, n, sub = null, o = {}) {
-  /** @type {any} */
-  const h = blankSorcerer('wild-magic');
-  h.build.race = 'dwarf';
-  h.build.sub = 'hill';
-  h.build.base = { str: 14, dex: 14, con: 14, int: 14, wis: 14, cha: 14, ...(o.score || {}) };
-  h.build.lv = Array.from({ length: n }, () => ({ cls, hp: 'avg', picks: {} }));
-  h.build.lv[0].hp = 'max';
-  if (sub) h.build.lv[/** @type {any} */ (rules.classes.get(cls)).sub.at - 1].sub = sub;
-  const left = structuredClone(o.picks || {});
-  heroPlan(h, rules).slice(1).forEach((/** @type {any[]} */ q, /** @type {number} */ i) => {
-    for (const d of q) if (left[d.id]?.length) h.build.lv[i].picks[d.id] = left[d.id].splice(0, d.n);
-  });
-  h.bag.items = (o.items || []).map(([id, eq], i) => ({ uid: `w${i}`, id, ...(eq ? { eq } : {}) }));
-  h.state.hp.cur = D(h).hp.max;
-  return h;
-}
-/** Команды подряд, отказ — ошибка. vals — что выпадет на костях. @param {any} h @param {any[]} cmds @param {number[]} [vals] */
-function run(h, cmds, vals = []) {
-  let i = 0;
-  let cur = h;
-  for (const cmd of cmds) {
-    const r = /** @type {any} */ (apply(cur, cmd, rules, { src: () => (vals[i++] ?? 1) - 1 }));
-    assert.equal(r.no, undefined, `${cmd.t} ${cmd.act || ''}: ${r.no?.n}`);
-    cur = r.hero;
-  }
-  return cur;
-}
-const FIGHT = [{ t: 'fight.start' }, { t: 'turn.start' }];
-const use = (/** @type {string} */ act, /** @type {any} */ opts = undefined) => ({ t: 'use', act, ...(opts ? { opts } : {}) });
-const row = (/** @type {any} */ h, /** @type {string} */ uid) => D(h).attacks.find((/** @type {any} */ a) => a.uid === uid && a.kind === 'weapon');
+import { D, FIGHT, hero, row, rules, run, use } from './final-kit.js';
 
 test('Рывок (PHB 192): ещё одна скорость, второй Рывок — ещё одна, а не вдвое от удвоенной', () => {
   let h = hero('rogue', 2);

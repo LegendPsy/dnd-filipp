@@ -90,6 +90,9 @@ export {};
  * @property {string[]} [tags]
  * @property {Alter[]} [alter]   как меняются заклинания героя, пока идёт (с end 'cast-dmg'/'cast-save' — только следующее подходящее)
  * @property {{heal?:Num, hook?:string}} [turn]  что случается в начале каждого вашего хода, пока идёт
+ * @property {'one'|'stock'} [rows]  кнопки acts — строки таблицы умения (table): есть только выпавшие (state.act[].opts.rows); one — новая заменяет
+ *                              прежнюю (Всплеск дикости), stock — копятся, нажатая уходит (эликсиры алхимика)
+ * @property {true} [temp]      временные хиты умения пропадают вместе с эффектом (Полное безрассудство)
  * @property {true} [many]      разные варианты pick действуют вместе (карты колоды), а не сменяют друг друга
  * @property {number} [d20]      что «выпало» на к20 ближайшего броска вместо самого броска (вместе с mods fate.<бросок>)
  * @property {{tag:string, n:Num}} [cap]  одновременно не больше n эффектов со словом tag в tags (вливания изобретателя):
@@ -152,6 +155,7 @@ export {};
  * @property {Formula} [mul]                               множитель (ячейка выше)
  * @property {Formula} [thp]                               временные хиты призванного (считает призвавший)
  * @property {Num} [hp]                                    хиты призванного вместо блока существа (зомби «Грибного заражения»: 1)
+ * @property {Formula} [max]                               сколько могут стоять вместе; лишний, самый старый, уходит (две пушки артиллериста)
  * @property {'after-me'|'own-init'|'my-turn'} [turn]      как ходит: сразу после вас (по умолчанию), своя инициатива, в ваш ход
  * @property {boolean} [die]                              существо выбирает кость самого умения (roll): число по порядку в creature
  * @property {'none'|'bonus'|'action'} [order]            чего стоит приказ (без приказа — только Уклонение); по умолчанию none
@@ -183,7 +187,7 @@ export {};
  * @typedef {Object} Do
  * @property {Range} [range]
  * @property {Area|string} [area]
- * @property {{n?:Num, self?:boolean|'only'}} [tgt]
+ * @property {{n?:Num, self?:boolean|'only', half?:true}} [tgt]
  * @property {string} [atk]      dict.ATTACKS
  * @property {Num} [hit]         свой бонус атаки (существо, вещь)
  * @property {number} [reach]
@@ -216,7 +220,8 @@ export {};
  * @typedef {Do & {
  *   id: Id, n?: string, as?: Id, cost: Time, when?: string, at?: number, till?: number,
  *   pay?: Cost[], payAlt?: Cost[], use?: {n:Num, on:Recharge|Recharge[]},
- *   ifOk?: true, needs?: Id, joins?: Id[], ride?: true,
+ *   ifOk?: true, needs?: Id, joins?: Id[], joinsAt?: number, ride?: true,
+ *   first?: 'free'|'only', redo?: {act:Id, pick?:true}, twice?: Id, instead?: 'attack', within?: {by:Id, at?:number, take?:Num}, recolor?: string, thpOwn?: true, cureOne?: true,
  *   if?: If, combo?: boolean, recharge?: number,
  *   multi?: Array<{a:Id, n:Num}>, tags?: string[], fx?: string, note?: string, ab?: string|string[], dc?: number,
  *   next?: true, after?: true, swap?: true, crit?: true, scroll?: number,
@@ -224,8 +229,15 @@ export {};
  * }} Act
  *   ifOk  — кость к броску тратится, только если бросок после неё удался (Самонаводящиеся удары)
  *   needs — только вместе с этим умением к тому же попаданию (Могильные вопли — сразу после Скрытой атаки)
+ *   first — кнопка из eff.acts: free — первый раз без действия, дальше по своей цене; only — один раз за эффект
+ *   redo  — то же умение другой ценой: снова его таблица (pick — строку называет игрок); twice — с этим умением таблицу бросают дважды
+ *   instead — вместо одной атаки действия «Атака»; within — внутри ударов, оплаченных умением by: без цены (take — вместо стольких из них)
+ *   cureOne — из cure снимается что-то одно на выбор (Прикосновение целителя)
+ *   thpOwn — временные хиты умения получает сам герой, а не цели (Теневые щупальца, Зов охоты)
+ *   recolor — весь урон этого попадания становится такого вида (Планарный воин)
  *   ride  — кость заявлена до броска атаки (Финт, Атака с выпадом): к урону той атаки, если она попала, на крите вдвое
- *   joins — тем же бонусным действием, которым в этот ход сделано одно из этих умений (руки и лик астрального тела)
+ *   joins — тем же действием или бонусным, которым в этот ход сделано одно из этих умений (руки и лик астрального тела);
+ *   joinsAt — с этого уровня класса (артиллерист 15: две пушки разом)
  *   till  — до какого уровня владельца умение есть (Божественное вмешательство с броском: до 19)
  *   as    — то же самое дело, что умение с этим id, за другую цену хода («Дикий облик» Круга Луны бонусным действием):
  *           на экране одна плитка, цена выбирается в карточке (core/places.js actsOnce)

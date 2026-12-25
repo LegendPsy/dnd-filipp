@@ -154,7 +154,9 @@ test('ответные удары: цена, повод и сколько раз
 });
 
 test('Провоцированная атака от эха и Притяжение стража: удар той же реакцией', () => {
-  for (const id of ['echo-opportunity', 'perfected-guardian-pull']) assert.deepEqual(actOf(id).grant, { n: 1, only: 'melee-weapon' }, id);
+  // провоцированная — любая рукопашная атака, и безоружный удар (PHB, гл. 9); Притяжение — атака рукопашным оружием
+  assert.deepEqual(actOf('echo-opportunity').grant, { n: 1, only: 'melee' });
+  assert.deepEqual(actOf('perfected-guardian-pull').grant, { n: 1, only: 'melee-weapon' });
 });
 
 // ——— к чему и когда ———

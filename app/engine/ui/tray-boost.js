@@ -177,7 +177,7 @@ export function boostModel(rules, spec) {
   const foeBy = q.kind === 'attack' ? foeSaid(hero, rules, q.attack, spec.cmd.foe) : [];
   const effOf = (/** @type {any} */ i, insp = !!(patch.insp || spec.cmd.insp)) => {
     const up = (i.why.adv.length > 0 && i.why.noadv.length === 0) || said > 0 || insp || foeBy.some((x) => x.d > 0);
-    const down = i.why.dis.length > 0 || said < 0 || foeBy.some((x) => x.d < 0);
+    const down = !i.nodis && (i.why.dis.length > 0 || said < 0 || foeBy.some((x) => x.d < 0));
     return up === down ? 0 : up ? 1 : -1;
   };
   const sig = (/** @type {any} */ i) => `${effOf(i)}|${i.dice.map((/** @type {any} */ d) => d.f).sort().join(',')}|${i.min}|${i.mod}|${i.luck ? 1 : 0}|${i.fate ? 1 : 0}`;
@@ -398,7 +398,7 @@ export function boostModel(rules, spec) {
   // Везунчик — только после броска: ещё один к20 к тому, что выпало.
   const ray = !!spec.cmd.ray;
   const advAny = info.why.adv.length > 0 || said > 0 || !!patch.insp || foeBy.some((x) => x.d > 0);
-  const disAny = info.why.dis.length > 0 || said < 0 || foeBy.some((x) => x.d < 0);
+  const disAny = !info.nodis && (info.why.dis.length > 0 || said < 0 || foeBy.some((x) => x.d < 0));
   let twice = '';
   if (ray) {
     const lucky = (/** @type {BoostItem} */ x) => /^act:lucky/.test(x.key);

@@ -21,6 +21,13 @@ export const leftOf = (left, max) => (max ? `осталось ${left} из ${max
 /** Подпись потраченного запаса: единственное место этих слов. */
 export const SPENT_WORDS = 'потрачено, вернётся после отдыха';
 
+/** То же по записи запаса: не всякий ждёт отдыха. @param {any} r */
+export function spentWords(r) {
+  const on = /** @type {string[]} */ ([]).concat(r?.on || []);
+  if (on.some((x) => ['turn', 'each-turn', 'round'].includes(x))) return 'уже было в этот ход';
+  return on.length && on.every((x) => x === 'rage') ? 'уже было, вернётся с новой Яростью' : SPENT_WORDS;
+}
+
 /** Когда запас вернётся, словами. @param {any} r */
 export function backWords(r) {
   const on = [].concat(r?.on || []);
