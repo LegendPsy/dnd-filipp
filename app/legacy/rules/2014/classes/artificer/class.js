@@ -65,7 +65,7 @@ export const artificer = {
             id: 'artificer-tools', n: 'Инструменты ремесленника', en: 'Tool Proficiencies',
             choose: [{ id: 'artificer-artisan-tool', n: 'Инструменты ремесленника', from: { tools: 'artisan' }, count: 1, multi: 0 }],
         },
-        { id: 'artificer-firearms', n: 'Владение огнестрельным оружием', en: 'Optional Rule: Firearm Proficiency', note: 'только если мастер вводит огнестрельное оружие «Руководства мастера»; такого оружия в данных пока нет' },
+        { id: 'artificer-firearms', n: 'Владение огнестрельным оружием', en: 'Optional Rule: Firearm Proficiency', mods: [{ k: 'prof.weapon.firearm' }], note: 'только если мастер вводит огнестрельное оружие «Руководства мастера»' },
         {
             id: 'infuse-item', n: 'Инфузирование предмета', en: 'Infuse Item',
             choose: [{ id: 'artificer-infusions', n: 'Вливания', from: { grp: 'artificer-infusion' }, total: 'col.infusions', swap: 'level' }],

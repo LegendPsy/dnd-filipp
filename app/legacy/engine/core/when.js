@@ -49,7 +49,7 @@ export function throwRow(row) {
 export function rowCtx(row) {
     if (row.kind === 'spell') {
         return {
-            full: true, atk: new Set(['spell', row.range].filter(Boolean)), weapon: new Set(), spell: true, spellId: row.with,
+            full: true, atk: new Set(['spell', row.range].filter(Boolean)), weapon: new Set(), spell: true, spellId: row.with, with: row.with,
             cls: row.cls, lvl: row.lvl, type: [row.t].flat(),
         };
     }
@@ -144,6 +144,7 @@ const ATK_WORDS = ({
 const PROP_WORDS = ({
     finesse: 'фехтовальное оружие', ammunition: 'стрелковое оружие (лук, арбалет, праща)', thrown: 'метательное оружие',
     heavy: 'тяжёлое оружие', light: 'лёгкое оружие', reach: 'оружие с досягаемостью', 'two-handed': 'двуручное оружие', versatile: 'универсальное оружие',
+    firearm: 'огнестрельное оружие', loading: 'оружие с перезарядкой', reload: 'оружие с магазином', burst: 'оружие со стрельбой очередью',
 });
 const HAS_WORDS = ({
     save: 'заклинание со спасброском', atk: 'заклинание с броском атаки', dmg: 'заклинание с уроном', heal: 'заклинание с лечением', conc: 'заклинание с концентрацией',

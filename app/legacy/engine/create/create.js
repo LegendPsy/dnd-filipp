@@ -2,7 +2,7 @@
 // Исходник: engine/create/create.js
 import * as D from '../format/dict.js';
 import { makeRules, eachFeature } from '../format/check.js';
-import { walkHero, heroPlan, checkHero, castOf, maxSpellLvl, raceLangs, grpFits } from '../format/hero.js';
+import { walkHero, heroPlan, checkHero, castOf, maxSpellLvl, raceLangs, grpFits, offered } from '../format/hero.js';
 import { derive } from '../core/derive.js';
 import { cryptoSource } from '../core/dice.js';
 import { STEPS } from './steps.js';
@@ -57,7 +57,7 @@ export function creator(bundle, opt = {}) {
             return 'Навыки класса';
         return ((_a = choices.get(d.id)) === null || _a === void 0 ? void 0 : _a.c.n) || d.id;
     };
-    const inCamp = (dr, rec, inherit, race) => campAllows(campaignOf(rules, dr.camp), rec, { inherit, race });
+    const inCamp = (dr, rec, inherit, race) => { var _a; return campAllows(campaignOf(rules, dr.camp), rec, { inherit, race, kin: race ? (_a = rules.races.get(race)) === null || _a === void 0 ? void 0 : _a.kin : undefined }); };
     const hasCamps = (((_a = rules.campaigns) === null || _a === void 0 ? void 0 : _a.size) || 0) > 1;
     const allowed = (dr, rec, inherit) => {
         var _a, _b;
@@ -160,10 +160,15 @@ export function creator(bundle, opt = {}) {
         }
         return had;
     };
+    const kitOf = (dr) => {
+        const bg = dr.bg ? rules.backgrounds.get(dr.bg) : null;
+        return (bg === null || bg === void 0 ? void 0 : bg.kit) ? rules.backgrounds.get(dr.gear.pick['gear:kit']) || null : bg;
+    };
+    const kits = (dr) => [...rules.backgrounds.values()].filter((g) => !g.kit && allowed(dr, g));
     const candidates = (dr, d) => {
         const f = d.from;
         if (f.opts)
-            return f.opts.map((o) => ({ id: o.id, n: o.n }));
+            return f.opts.filter((o) => allowed(dr, o)).map((o) => ({ id: o.id, n: o.n }));
         if (f.grp)
             return [...rules.options.values()].filter((o) => o.grp === f.grp && grpFits(f, o.id, dr.cls ? { [dr.cls]: 1 } : {}) && inCamp(dr, o)).map((o) => ({ id: o.id, n: o.n }));
         if (f.skills)
@@ -171,7 +176,7 @@ export function creator(bundle, opt = {}) {
         if (f.langs)
             return (f.langs === 'any' ? Object.keys(D.LANGS) : f.langs).map((s) => ({ id: s, n: D.LANGS[s] || s }));
         if (f.tools) {
-            return [...rules.items.values()]
+            return offered(rules.items)
                 .filter((it) => it.cat === 'tool' && (Array.isArray(f.tools) ? f.tools.includes(it.id) : f.tools === 'any' || it.kind === f.tools))
                 .map((it) => ({ id: it.id, n: it.n }));
         }
@@ -183,7 +188,7 @@ export function creator(bundle, opt = {}) {
                 .map((x) => ({ id: x.id, n: x.n }));
         }
         if (f.creatures)
-            return [...rules.creatures.values()].filter((c) => c.type === f.creatures.type).map((c) => ({ id: c.id, n: c.n }));
+            return offered(rules.creatures).filter((c) => c.type === f.creatures.type).map((c) => ({ id: c.id, n: c.n }));
         if (f.spells) {
             let lvls = Array.isArray(f.spells.lvl) ? f.spells.lvl : [];
             if (f.spells.lvl === 'slot' || f.spells.lvl === 'slot+0') {
@@ -307,7 +312,7 @@ export function creator(bundle, opt = {}) {
         };
     };
     const questions = (dr) => {
-        var _a, _b, _c, _d, _e;
+        var _a, _b, _c, _d, _e, _f, _g, _h, _j;
         const qs = [];
         const push = (q) => qs.push({ done: q.value !== undefined && q.value !== null && q.value !== '', ...q });
         const cls = dr.cls ? rules.classes.get(dr.cls) : null;
@@ -426,7 +431,16 @@ export function creator(bundle, opt = {}) {
                 ],
             });
             if (dr.gear.mode === 'kit') {
-                for (const [src, list] of ([['cls', cls.equip || []], ['bg', (bg === null || bg === void 0 ? void 0 : bg.equip) || []]])) {
+                if (bg === null || bg === void 0 ? void 0 : bg.kit) {
+                    const v = dr.gear.pick['gear:kit'];
+                    const q0 = (_f = quick[dr.cls || '']) === null || _f === void 0 ? void 0 : _f.bg;
+                    const from = kits(dr);
+                    push({
+                        id: 'gear:kit', step: 'gear', kind: 'bg', title: 'Снаряжение какой предыстории', n: 1, value: v,
+                        rec: from.some((g) => g.id === q0) ? q0 : (_h = (_g = from[0]) === null || _g === void 0 ? void 0 : _g.id) !== null && _h !== void 0 ? _h : null, need: true, options: from.map((g) => ({ id: g.id, n: g.n, ok: true })),
+                    });
+                }
+                for (const [src, list] of ([['cls', cls.equip || []], ['bg', ((_j = kitOf(dr)) === null || _j === void 0 ? void 0 : _j.equip) || []]])) {
                     for (const g of gearQuestions(src, list, dr.gear.pick, rules)) {
                         const v = dr.gear.pick[g.id];
                         push({
@@ -493,7 +507,7 @@ export function creator(bundle, opt = {}) {
         return !!rec && !inCamp(dr, rec);
     };
     const prune = (dr) => {
-        var _a;
+        var _a, _b, _c;
         for (let pass = 0; pass < 3; pass++) {
             const { d0, d1 } = dues(dr);
             let changed = false;
@@ -541,9 +555,12 @@ export function creator(bundle, opt = {}) {
                 break;
         }
         const cls = dr.cls ? rules.classes.get(dr.cls) : null;
-        const bg = dr.bg ? rules.backgrounds.get(dr.bg) : null;
         const live = new Set();
-        for (const [src, list] of ([['cls', (cls === null || cls === void 0 ? void 0 : cls.equip) || []], ['bg', (bg === null || bg === void 0 ? void 0 : bg.equip) || []]])) {
+        if (dr.bg && ((_b = rules.backgrounds.get(dr.bg)) === null || _b === void 0 ? void 0 : _b.kit) && kits(dr).some((g) => g.id === dr.gear.pick['gear:kit']))
+            live.add('gear:kit');
+        else
+            delete dr.gear.pick['gear:kit'];
+        for (const [src, list] of ([['cls', (cls === null || cls === void 0 ? void 0 : cls.equip) || []], ['bg', ((_c = kitOf(dr)) === null || _c === void 0 ? void 0 : _c.equip) || []]])) {
             for (const g of gearQuestions(src, list, dr.gear.pick, rules)) {
                 if (dr.gear.pick[g.id] !== undefined && !g.options.some((o) => o.id === String(dr.gear.pick[g.id])))
                     delete dr.gear.pick[g.id];
@@ -681,6 +698,10 @@ export function creator(bundle, opt = {}) {
                         delete dr.gear.pick[id];
                     else
                         dr.gear.pick[id] = String(value);
+                    if (id === 'gear:kit')
+                        for (const k of Object.keys(dr.gear.pick))
+                            if (k.startsWith('gear:bg:'))
+                                delete dr.gear.pick[k];
                     for (const k of Object.keys(dr.gear.pick))
                         if (k.startsWith(id + '.'))
                             delete dr.gear.pick[k];
@@ -760,7 +781,7 @@ export function creator(bundle, opt = {}) {
         }
         const hero = heroOf(dr, true);
         const cls = rules.classes.get((dr.cls));
-        const bg = rules.backgrounds.get((dr.bg));
+        const bg = kitOf(dr);
         const items = [];
         const money = {};
         if (dr.gear.mode === 'gold')

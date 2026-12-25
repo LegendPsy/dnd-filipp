@@ -57,6 +57,7 @@ import { advF3ItemTexts } from './advF-3.js';
 import { advF4ItemTexts } from './advF-4.js';
 import { advF5ItemTexts } from './advF-5.js';
 import { advF6ItemTexts } from './advF-6.js';
+import { lateItemTexts } from './late.js';
 export const itemTexts = {
     ...ringsAItemTexts,
     ...ringsBItemTexts,
@@ -115,5 +116,6 @@ export const itemTexts = {
     ...advF4ItemTexts,
     ...advF5ItemTexts,
     ...advF6ItemTexts,
+    ...lateItemTexts,
 };
 export const itemText = (id) => itemTexts[id];

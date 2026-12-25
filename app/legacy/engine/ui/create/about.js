@@ -1,6 +1,8 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/create/about.js
 import * as D from '../../format/dict.js';
+import { equipName } from '../../create/equip.js';
+import { costShort } from '../words.js';
 import { raceTexts, raceFeatText } from '../../../texts/ru/races/index.js';
 import { backgroundTexts } from '../../../texts/ru/backgrounds/index.js';
 import { featText } from '../../../texts/ru/features/index.js';
@@ -10,6 +12,11 @@ import { charFeatTexts } from '../../../texts/ru/feats/index.js';
 import { itemText } from '../../../texts/ru/items/index.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
 import { campHints, classHints, subHints, optHints } from '../../../texts/ru/create.js';
+function kitWords(g, rules) {
+    const one = (e) => (e.or ? e.or.map((alt) => alt.map((x) => equipName(x, rules)).join(' и ')).join(' или ') : equipName(e, rules));
+    const list = ((g === null || g === void 0 ? void 0 : g.equip) || []).flatMap((e) => (Array.isArray(e) ? e.map(one) : [one(e)]));
+    return `${[...list, costShort(g === null || g === void 0 ? void 0 : g.gold)].filter(Boolean).join('; ')}.`;
+}
 function raceParts(r, top) {
     return ((r === null || r === void 0 ? void 0 : r.feats) || []).map((f) => ({ n: f.n, ...(raceFeatText(top, f.id) || {}) }));
 }
@@ -44,6 +51,8 @@ export function aboutOf(rules, d, q, o) {
     }
     if (q.kind === 'bg') {
         const g = rules.backgrounds.get(o.id);
+        if (q.id === 'gear:kit')
+            return { book: g === null || g === void 0 ? void 0 : g.book, page: g === null || g === void 0 ? void 0 : g.page, s: kitWords(g, rules) };
         const t = backgroundTexts[o.id] || {};
         const parts = [];
         if ((_c = g === null || g === void 0 ? void 0 : g.skills) === null || _c === void 0 ? void 0 : _c.length)
@@ -110,6 +119,8 @@ export function gistOf(rules, d, q, o) {
         case 'race-sub': return asiWords((_d = (_c = rules.races.get(d.race)) === null || _c === void 0 ? void 0 : _c.subs) === null || _d === void 0 ? void 0 : _d.find((x) => x.id === o.id));
         case 'bg': {
             const g = rules.backgrounds.get(o.id);
+            if (q.id === 'gear:kit')
+                return costShort(g === null || g === void 0 ? void 0 : g.gold) || 'без денег';
             return ((g === null || g === void 0 ? void 0 : g.skills) || []).map((k) => { var _a; return ((_a = skillN(k)) === null || _a === void 0 ? void 0 : _a.n) || k; }).join(' · ') || 'навыки на выбор';
         }
         case 'gen': return optHints[`gen:${o.id}`] || '';

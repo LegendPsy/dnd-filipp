@@ -27,7 +27,7 @@ import { modeSwitch } from './modes.js';
 import { workRow } from './rows.js';
 const KIND_OF = ({ 'roll.check': 'check', 'roll.save': 'save', 'roll.init': 'init', 'roll.death': 'death', attack: 'attack', 'hp.damage': 'conc', 'conc.check': 'conc' });
 export function rollQuery(cmd, sheet, rolled, rules) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _o, _p, _q, _r, _s, _t, _u, _v;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _o, _p, _q, _r, _s, _t, _u, _v, _w;
     if ((cmd === null || cmd === void 0 ? void 0 : cmd.t) === 'cast') {
         if (cmd.held || !Array.isArray(rolled))
             return null;
@@ -47,6 +47,11 @@ export function rollQuery(cmd, sheet, rolled, rules) {
         const id = (_p = (_l = (_j = (_h = (_g = (_f = (_e = rules === null || rules === void 0 ? void 0 : rules.acts) === null || _e === void 0 ? void 0 : _e.get) === null || _f === void 0 ? void 0 : _f.call(_e, cmd.act)) === null || _g === void 0 ? void 0 : _g.a) === null || _h === void 0 ? void 0 : _h.spell) !== null && _j !== void 0 ? _j : (_k = cmd.opts) === null || _k === void 0 ? void 0 : _k.scroll) !== null && _l !== void 0 ? _l : (_o = sheet === null || sheet === void 0 ? void 0 : sheet.shot) === null || _o === void 0 ? void 0 : _o.with) !== null && _p !== void 0 ? _p : '';
         return { kind: 'attack', attack: { kind: 'spell', with: id, range: String((_s = (_r = (_q = rules === null || rules === void 0 ? void 0 : rules.spells) === null || _q === void 0 ? void 0 : _q.get) === null || _r === void 0 ? void 0 : _r.call(_q, id)) === null || _s === void 0 ? void 0 : _s.atk).startsWith('melee') ? 'melee' : 'ranged', hit: 0 }, cast: true };
     }
+    if ((cmd === null || cmd === void 0 ? void 0 : cmd.t) === 'use' && !cmd.mode && (rolled === null || rolled === void 0 ? void 0 : rolled.includes('dmg'))) {
+        const by = ((sheet === null || sheet === void 0 ? void 0 : sheet.acts) || []).find((a) => a.id === cmd.act);
+        const mine = ((_t = by === null || by === void 0 ? void 0 : by.src) === null || _t === void 0 ? void 0 : _t.kind) === 'spell' && by.from && sheet.acts.some((a) => a.id === 'mm-empowered');
+        return mine ? { kind: 'sdmg', spell: by.src.id, act: cmd.act } : null;
+    }
     const k = KIND_OF[cmd === null || cmd === void 0 ? void 0 : cmd.t];
     if (!k)
         return null;
@@ -57,7 +62,7 @@ export function rollQuery(cmd, sheet, rolled, rules) {
     if (k === 'conc')
         return { kind: 'conc', yes: ['vs:concentration'] };
     if (k === 'attack') {
-        const a = ((_t = sheet === null || sheet === void 0 ? void 0 : sheet.shot) === null || _t === void 0 ? void 0 : _t.with) === cmd.with ? sheet.shot : ((_u = sheet === null || sheet === void 0 ? void 0 : sheet.attacks) === null || _u === void 0 ? void 0 : _u.find((x) => x.uid === cmd.with)) || ((_v = sheet === null || sheet === void 0 ? void 0 : sheet.attacks) === null || _v === void 0 ? void 0 : _v.find((x) => x.with === cmd.with));
+        const a = ((_u = sheet === null || sheet === void 0 ? void 0 : sheet.shot) === null || _u === void 0 ? void 0 : _u.with) === cmd.with ? sheet.shot : ((_v = sheet === null || sheet === void 0 ? void 0 : sheet.attacks) === null || _v === void 0 ? void 0 : _v.find((x) => x.uid === cmd.with)) || ((_w = sheet === null || sheet === void 0 ? void 0 : sheet.attacks) === null || _w === void 0 ? void 0 : _w.find((x) => x.with === cmd.with));
         if (cmd.mode === 'dmg' || cmd.mode === 'crit')
             return { kind: 'dmg', attack: a };
         if (cmd.mode && cmd.mode !== 'hit')
@@ -535,7 +540,7 @@ function metaItem(rules, base, cur, sh0, r0, id, patch, nope) {
             text: t ? [t.s, t.f].filter(Boolean).filter((v, k, all) => all.indexOf(v) === k).join('\n') : def.note || '',
             osrc: view.src,
             patch,
-            ...((alter === null || alter === void 0 ? void 0 : alter.k) === 'dmg.reroll' && ((_k = r1.out) === null || _k === void 0 ? void 0 : _k.empowered) ? { pick: { max: r1.out.empowered.max, of: cur.id || cur.with } } : {}),
+            ...((alter === null || alter === void 0 ? void 0 : alter.k) === 'dmg.reroll' && ((_k = r1.out) === null || _k === void 0 ? void 0 : _k.empowered) ? { pick: { max: r1.out.empowered.max, of: cur.id || cur.act || cur.with } } : {}),
         }];
 }
 function spellDmgModel(rules, spec, q, sh0) {
@@ -563,6 +568,8 @@ function spellDmgModel(rules, spec, q, sh0) {
     const seen = new Set();
     for (const v of sh0.acts || []) {
         const def = (_j = (_h = (_g = rules.acts) === null || _g === void 0 ? void 0 : _g.get) === null || _h === void 0 ? void 0 : _h.call(_g, v.id)) === null || _j === void 0 ? void 0 : _j.a;
+        if (q.act && v.id !== 'mm-empowered')
+            continue;
         if (seen.has(v.id) || !((def === null || def === void 0 ? void 0 : def.alter) || []).some((a) => DMG_ALTER.has(a.k)))
             continue;
         seen.add(v.id);
@@ -576,7 +583,7 @@ function spellDmgModel(rules, spec, q, sh0) {
         items.push(...metaItem(rules, spec.base, cur, sh0, r0, v.id, meta ? { meta: [key] } : { opts: { with: [v.id] } }, nope));
     }
     const afterInfo = [];
-    if (!r0.no && rolls.length) {
+    if (!r0.no && rolls.length && !q.act) {
         const sh1 = derive(r0.journal.hero, rules);
         for (const o of offers(r0.journal.hero, { t: 'my-dmg', rolls: rolls.map((e) => e.id), spell: q.spell, ...(c0.slot ? { slot: c0.slot } : {}) }, rules).list) {
             if (o.auto || (!o.can && !o.need && ((_l = o.no) === null || _l === void 0 ? void 0 : _l.code) !== 'need') || afterInfo.some((x) => x.n === o.n))

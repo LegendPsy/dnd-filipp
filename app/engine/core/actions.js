@@ -3457,11 +3457,11 @@ export function use(c, cmd, redo = false) {
   // на то же существо второй раз нельзя (Гипнотический взгляд); устояло — эффект не ложится (foes.foeSaves)
   const stood = !!foe && !!raw.sameFoe && foeSaves(c, raw, foe, opts, view?.save?.dc);
   const thpMine = !!raw.thp && (!raw.thpBy || !!view?.thp) && (raw.tgt?.self === 'only' || !!opts.self || !!raw.thpOwn);
-  // поле доспеха заменяет прежние временные хиты, даже если их было больше: меньше брать себе в убыток, спросить
   // урон самой стрелы без броска атаки: нужен лук; если он не в руке, его достают той же атакой
   const asHit = raw.asHit ? asHitOf(raw, sh.attacks) : undefined;
   if (raw.asHit && !asHit) c.no('need-weapon', `«${name}» пускают из лука. Возьмите лук в «Экипировке»`, { go: 'item.wear' });
   const dmgs = /** @type {any[]} */ ([...(asHit?.dmg || []), ...(raw.dmg || [])]);
+  // поле доспеха заменяет прежние временные хиты, даже если их было больше: меньше брать себе в убыток, спросить
   if (thpMine && raw.thpSwap && opts.fresh === undefined && st.hp.temp > c.num(raw.thp, owner)) {
     c.no('need', `«${name}» заменит временные хиты: сейчас ${st.hp.temp}, станет ${c.num(raw.thp, owner)}. Всё равно включить?`, { need: { field: 'fresh', n: 'Временные хиты', from: [true], words: { true: 'Заменить' } } });
   }

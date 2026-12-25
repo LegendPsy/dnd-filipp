@@ -2,7 +2,7 @@
 // Исходник: engine/create/levelup.js
 import * as D from '../format/dict.js';
 import { makeRules } from '../format/check.js';
-import { walkHero, checkHero, castOf, maxSpellLvl, sharedSwap, grpFits } from '../format/hero.js';
+import { walkHero, checkHero, castOf, maxSpellLvl, sharedSwap, grpFits, offered } from '../format/hero.js';
 import { derive } from '../core/derive.js';
 import { grownRoll } from '../core/things.js';
 import { cryptoSource } from '../core/dice.js';
@@ -187,7 +187,7 @@ export function leveler(rules) {
         if (f.langs)
             return (f.langs === 'any' ? Object.keys(D.LANGS) : f.langs).map((s) => ({ id: s, n: D.LANGS[s] || s }));
         if (f.tools) {
-            return [...R.items.values()]
+            return offered(R.items)
                 .filter((it) => it.cat === 'tool' && (Array.isArray(f.tools) ? f.tools.includes(it.id) : f.tools === 'any' || it.kind === f.tools))
                 .map((it) => ({ id: it.id, n: it.n }));
         }
@@ -196,7 +196,7 @@ export function leveler(rules) {
         if (f.feats)
             return [...R.feats.values()].filter((x) => (f.feats === 'any' || f.feats.includes(x.id)) && allowed(hero, x)).map((x) => ({ id: x.id, n: x.n }));
         if (f.creatures)
-            return [...R.creatures.values()].filter((c) => c.type === f.creatures.type).map((c) => ({ id: c.id, n: c.n }));
+            return offered(R.creatures).filter((c) => c.type === f.creatures.type).map((c) => ({ id: c.id, n: c.n }));
         if (f.spells) {
             const sp = f.spells;
             let lvls = Array.isArray(sp.lvl) ? sp.lvl : null;

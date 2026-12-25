@@ -1730,6 +1730,8 @@ function hurtPart(ctx, box, done) {
                 parts.push(defenseWords(ctx.sheet, r.out.def, 'after'));
             else if (((_h = r.out.taken) !== null && _h !== void 0 ? _h : n) < (wd ? wd.rest : n))
                 parts.push('Часть урона поглотили временные хиты.');
+            if (r.out.hardy)
+                parts.push('Неутомимый: облик удержался на 1 хите. Снова так сможет после отдыха.');
             const plain = parts.length === 1;
             const ce = r.out.conc ? logOf(ctx, r.out.conc.roll) : null;
             if (r.out.conc)
@@ -1767,20 +1769,27 @@ function numPart(ctx, box, mode) {
     free.append(hpArt(mode));
     box.append(free);
     const go = deedBtn(mode === 'heal' ? 'Вылечить' : 'Получить временные хиты', () => {
-        var _a;
         const n = Number(inp.value);
         if (!Number.isInteger(n) || n <= 0) {
             out.textContent = 'Впишите число.';
             inp.focus();
             return;
         }
-        const r = ctx.play({ t: mode === 'heal' ? 'hp.heal' : 'hp.temp', n });
-        if (r.no) {
-            out.textContent = r.no.n;
-            return;
-        }
-        ctx.redraw();
-        hpSheet(ctx, mode, { note: mode === 'heal' ? `Вылечено ${(_a = r.out.healed) !== null && _a !== void 0 ? _a : n}. Хиты: ${ctx.sheet.hp.cur} из ${ctx.sheet.hp.max}.` : `Временные хиты: ${ctx.sheet.hp.temp}.` });
+        const send = (cmd) => {
+            var _a, _b;
+            const r = ctx.play(cmd);
+            if ((_a = r.no) === null || _a === void 0 ? void 0 : _a.need) {
+                askNeed(ctx, out, r.no, cmd, send);
+                return;
+            }
+            if (r.no) {
+                out.textContent = r.no.n;
+                return;
+            }
+            ctx.redraw();
+            hpSheet(ctx, mode, { note: mode === 'heal' ? `Вылечено ${(_b = r.out.healed) !== null && _b !== void 0 ? _b : n}. Хиты: ${ctx.sheet.hp.cur} из ${ctx.sheet.hp.max}.` : `Временные хиты: ${ctx.sheet.hp.temp}.` });
+        };
+        send({ t: mode === 'heal' ? 'hp.heal' : 'hp.temp', n });
     });
     const stick = el('div', 'ft-sticky hp-foot');
     stick.append(go, out);
@@ -2241,15 +2250,16 @@ function awayLike(ctx, a) {
     return (ctx.sheet.attacks || []).filter((x) => x.kind === 'weapon' && x.away && x.with === a.with);
 }
 function atkTile(ctx, a) {
-    var _a;
+    var _a, _b;
     const cost = atkCost(ctx, a);
     const lie = a.away ? awayLike(ctx, a).length : 0;
     const rec = a.kind === 'spell' ? ctx.rules.spells.get(a.with) : null;
     const st = rec ? tileOf(ctx, { kind: 'spell', rec, sp: ctx.sheet.spells.find((x) => x.id === a.with) }) : null;
     return ({
-        kind: 'atk', id: a.uid || a.with, lvl: a.kind === 'spell' ? a.lvl || 0 : 0, cost, res: (st === null || st === void 0 ? void 0 : st.res) || null, race: st === null || st === void 0 ? void 0 : st.race,
+        kind: 'atk', id: a.uid || a.with, lvl: a.kind === 'spell' ? a.lvl || 0 : 0, cost,
+        res: (st === null || st === void 0 ? void 0 : st.res) || (a.mag ? { id: 'item-charges', r: (_a = ctx.sheet.charges) === null || _a === void 0 ? void 0 : _a[a.uid] } : null), race: st === null || st === void 0 ? void 0 : st.race,
         pay: (st === null || st === void 0 ? void 0 : st.pay) || [],
-        conc: a.kind === 'spell' && !!((_a = ctx.rules.spells.get(a.with)) === null || _a === void 0 ? void 0 : _a.conc),
+        conc: a.kind === 'spell' && !!((_b = ctx.rules.spells.get(a.with)) === null || _b === void 0 ? void 0 : _b.conc),
         flag: flagFor(ctx, a) || undefined,
         n: atkName(ctx, a),
         gist: a.away ? `лежит${lie > 1 ? ` ${lie} шт.` : ''}: поднять` : a.recharge && !a.recharge.ready ? `ждёт ${a.recharge.at}–6 на к6` : [atkDmg(a) || atkLine(a), rec && storeOnly(ctx, a.with) ? storeFrom(ctx) : ''].filter(Boolean).join(' · '),
@@ -3940,7 +3950,7 @@ export function actSheet(ctx, a, note, done) {
         title: g ? g.n : actN(a), sub: [...new Set([COST_WORDS[a.cost] || '', pw ? '' : actHint(ctx, a)])].filter(Boolean).join(' · '),
         marks: marks.filter((m) => m !== left),
         body: (box) => {
-            var _a, _b, _c, _d;
+            var _a, _b, _c, _d, _e, _f, _g;
             if (note)
                 box.append(el('p', 'ft-note', note));
             if (g) {
@@ -4083,7 +4093,7 @@ export function actSheet(ctx, a, note, done) {
                 host.append(...pw.pay(host, cmd, face, go), out);
                 return;
             }
-            const ask = a.form ? 'Выбрать облик' : pickLabel(need, actN(a)) || grantLabel(ctx, def.grant);
+            const ask = a.form && ((_g = (_f = (_e = def.form) === null || _e === void 0 ? void 0 : _e.from) === null || _f === void 0 ? void 0 : _f.only) === null || _g === void 0 ? void 0 : _g.length) !== 1 ? 'Выбрать облик' : pickLabel(need, actN(a)) || grantLabel(ctx, def.grant);
             host.append(...(ask ? [useBtn(go, { label: ask, mark: spendMarkOf(ctx, a), spent: !!c && !c.r.left, say: spendSay })]
                 : throwOrUse(ctx, () => blowCmd(ctx, a, cmd), go, { mark: () => spendMarkOf(ctx, a), spent: !!c && !c.r.left, say: spendSay })), out);
         },

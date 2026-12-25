@@ -1,5 +1,9 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: rules/2014/races/parts.js
+import { SKILLS } from '../../../engine/format/dict.js';
+import { abPick } from '../feats/parts.js';
+import { weapons as ALL_WEAPONS } from '../../2014/items/weapons.js';
+import { tools as ALL_TOOLS } from '../../2014/items/tools.js';
 export const AB6 = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
 export const except = (...not) => AB6.filter((a) => !not.includes(a));
 export const dark = (p, ft = 60) => ({
@@ -57,4 +61,31 @@ export const flexPlus = (id) => ({ id, n: 'Увеличение характер
 export const sizeChoice = (id) => ({
     id, n: 'Размер',
     from: { opts: [{ id: 'small', n: 'Маленький', en: 'Small' }, { id: 'medium', n: 'Средний', en: 'Medium', mods: [{ k: 'size', v: 1 }] }] },
+});
+export const castBy = (id, spells) => ({ choose: [abPick(id)], spells: spells(`$${id}.ab`) });
+export const alsoSlots = (id, ab, at) => ({ ...once(id, ab, at), slots: true });
+export const feyKin = (p) => ({ id: `${p}-fey-ancestry`, n: 'Наследие фей', en: 'Fey Ancestry', where: ['talk'], mods: [{ k: 'adv.save', if: 'vs:charmed' }] });
+export const strongBuild = (p, n = 'Мощное телосложение') => ({ id: `${p}-powerful-build`, n, en: 'Powerful Build', mods: [{ k: 'carry.mul', v: 2 }] });
+export const claws6 = (id, n, en, t, how, kind) => ({ id, n, en, mods: [{ k: 'unarmed.die', v: 6 }, { k: `unarmed.type.${t}` }], note: `безоружный удар ${how}: ${kind} урон 1к6 + мод. Силы` });
+const MASTER = [
+    ...ALL_WEAPONS.filter((w) => w.book === 'phb' && w.weapon && ['simple', 'martial'].includes(w.weapon.cat)).map((w) => ({ id: w.id, n: w.n, mods: [{ k: `prof.weapon.${w.id}` }] })),
+    ...ALL_TOOLS.filter((t) => t.book === 'phb').map((t) => ({ id: t.id, n: t.n, mods: [{ k: `prof.tool.${t.id}` }] })),
+];
+export const dreamTool = (id, n, times = 1) => ({
+    id, n, cost: 'free', use: { n: times, on: 'long' }, tgt: { self: 'only' },
+    eff: { id, dur: 'special', end: 'rest-long', ...(times > 1 ? { many: true } : {}), ask: 'каким оружием или инструментом?', pick: MASTER },
+    note: `после продолжительного отдыха, до конца следующего: владение ${times > 1 ? 'двумя видами оружия или инструментов, которых у вас нет, по одному за нажатие' : 'одним видом оружия или инструментом'}`,
+});
+export const dreamSkill = (id, n) => ({
+    id, n, cost: 'free', use: { n: 1, on: 'long' }, tgt: { self: 'only' },
+    eff: { id, dur: 'special', end: 'rest-long', ask: 'каким навыком?', pick: Object.entries(SKILLS).map(([s, k]) => ({ id: s, n: k.n, mods: [{ k: `skill.prof.${s}` }] })) },
+    note: 'после продолжительного отдыха, до конца следующего: владение одним навыком на выбор',
+});
+export const PB_DAY = { n: 'pb', on: 'long' };
+export const pickSkills = (id, n, from, count = 1) => ({ id, n, from: { skills: from }, ...(count > 1 ? { count } : {}) });
+export const modernRace = (book, id, p, n, en, page, { feats = [], choose = [], small = false, sizes = false, ...x }) => ({
+    id, n, en, book, page, size: small || sizes ? 'small' : 'medium', type: 'humanoid', speed: { walk: 30 }, langs: ['common'],
+    ...x,
+    feats: [flexPlus(`${p}-asi`), ...feats],
+    choose: [...(sizes ? [sizeChoice(`${p}-size`)] : []), ...choose, anyLang(`${p}-language`)],
 });

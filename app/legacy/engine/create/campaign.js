@@ -14,14 +14,17 @@ export function campaignOf(rules, id) {
     return { id: c.id, books, races: c.races || w.races, raceBooks: c.raceBooks || w.raceBooks };
 }
 export function campAllows(camp, rec, o = {}) {
+    if (rec === null || rec === void 0 ? void 0 : rec.archive)
+        return false;
     if (!camp || !rec)
         return true;
     if (o.race !== undefined) {
-        if (camp.races && !camp.races.includes(o.race))
+        const named = !camp.races || camp.races.includes(o.race);
+        if (!named && !(o.kin || []).some((r) => (camp.races).includes(r)))
             return false;
-        if (camp.races && rec.id === o.race)
+        if (named && camp.races && rec.id === o.race)
             return true;
-        if (camp.raceBooks === 'any')
+        if (named && camp.raceBooks === 'any')
             return true;
     }
     if (camp.books === 'all')

@@ -9,7 +9,7 @@ export const retribution = (act, id) => [
     act(id, 'Взрыв посоха: 21–30 футов', 'free', 'тем, кто дальше 20 и не дальше 30 футов: 4 × заряды', { save: { ab: 'dex', dc: 17, half: true }, dmg: [{ d: '4 * charges', t: 'force' }] }),
     act(id, 'Взрыв посоха: вы сами', 'free', 'к100', { roll: '1d100', table: [[1, 50, 'вас уносит на случайный план, взрыв вас не задел'], [51, 100, 'вы не ушли: урон силовым полем 16 × заряды посоха, без спасброска']] }),
 ];
-export function layer() {
+export function layer(mark = 'v') {
     const BOOK = {};
     const N = {};
     const put = (ids, c) => {
@@ -27,7 +27,7 @@ export function layer() {
     };
     const act = (id, n, cost, note, more = {}) => {
         N[id] = (N[id] || 0) + 1;
-        return { id: `${id}-v${N[id]}`, n, cost, ...more, note };
+        return { id: `${id}-${mark}${N[id]}`, n, cost, ...more, note };
     };
     const add = (ids, n, cost, note, more) => { for (const id of [ids].flat())
         put(id, { acts: [act(id, n, cost, note, more)] }); };

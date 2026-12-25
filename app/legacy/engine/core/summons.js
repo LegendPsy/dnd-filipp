@@ -2,11 +2,13 @@
 // Исходник: engine/core/summons.js
 import * as D from '../format/dict.js';
 import { average } from '../format/formula.js';
+import { offered } from '../format/hero.js';
 import { makeSubst } from './mods.js';
 import { d20Total, durSecs, durText } from './ctx.js';
 import { rollD20 } from './dice.js';
 import { foesOf, foeAdv, foeTags, hurtFoe } from './foes.js';
 import { endAct } from './life.js';
+import { hardy, poolLeft, poolOf } from './being.js';
 const TURN_DEFAULT = 'after-me';
 const ORDER_DEFAULT = 'none';
 const NO_ACT = ['incapacitated', 'paralyzed', 'petrified', 'stunned', 'unconscious'];
@@ -53,6 +55,7 @@ export function propsOf(x) {
             Object.assign(out, t.prop);
     return out;
 }
+const HARDY = 'hardy';
 function ctrlFor(ctrl, slot) {
     if (typeof ctrl === 'string')
         return ctrl;
@@ -71,11 +74,12 @@ export function looseRule(c, via) {
     var _a, _b, _c, _d, _e, _f;
     return (_c = (_b = (_a = c.rules.spells.get(via)) === null || _a === void 0 ? void 0 : _a.summon) === null || _b === void 0 ? void 0 : _b.loose) !== null && _c !== void 0 ? _c : (_f = (_e = (_d = c.rules.acts.get(via)) === null || _d === void 0 ? void 0 : _d.a) === null || _e === void 0 ? void 0 : _e.summon) === null || _f === void 0 ? void 0 : _f.loose;
 }
+export const isSwarm = (x) => x.sub === 'swarm';
 function fromList(c, sum, cap) {
     const big = sum.from.size !== undefined ? SIZE_ORDER.indexOf(sum.from.size) : SIZE_ORDER.length;
     const types = ([]).concat(sum.from.type);
-    return [...c.rules.creatures.values()]
-        .filter((x) => types.includes(x.type) && (sum.from.sub === undefined || x.sub === sum.from.sub) && x.cr !== null && x.cr <= cap && SIZE_ORDER.indexOf(x.size) <= big)
+    return offered(c.rules.creatures)
+        .filter((x) => types.includes(x.type) && (sum.from.sub === undefined ? !isSwarm(x) : x.sub === sum.from.sub) && x.cr !== null && x.cr <= cap && SIZE_ORDER.indexOf(x.size) <= big)
         .map((x) => x.id);
 }
 function crWord(cr) {
@@ -122,7 +126,7 @@ export function summonPlan(c, sum, opts, owner, more, via) {
         c.no('bad-creature', `«${x.n}» этим заклинанием не призвать. Выберите из списка`, { need: { field: 'creature', n: 'Существо', from } });
     }
     const x = rules.creatures.get(id);
-    let n = sum.n !== undefined ? c.num(sum.n, owner, more) : 1;
+    let n = sum.n !== undefined && sum.n !== 'roll' && sum.n !== 'n' ? c.num(sum.n, owner, more) : 1;
     if (rows) {
         const row = rows.find((r) => ([]).concat(r.creature).includes(id));
         n = Math.floor(c.num(row.n, owner, more));
@@ -512,7 +516,7 @@ function dmgList(c, s, v) {
 }
 const WEAPON_DMG = ['blunt', 'pierce', 'slash'];
 export function summonHurt(c, cmd) {
-    var _a;
+    var _a, _b;
     const s = find(c, cmd.uid);
     const x = c.rules.creatures.get(s.id);
     if (x.noHarm)
@@ -553,6 +557,11 @@ export function summonHurt(c, cmd) {
         if (e.ok)
             s.hp.cur = 1;
     }
+    if (s.hp.cur <= 0 && hardy(p, n, (_a = s.uses) === null || _a === void 0 ? void 0 : _a[HARDY])) {
+        s.hp.cur = 1;
+        s.uses = { ...(s.uses || {}), [HARDY]: 1 };
+        c.out.hardy = true;
+    }
     c.emit('summon.hp', { uid: s.uid, n: -n, cur: s.hp.cur, res });
     c.out.taken = n;
     if (p.heat && cmd.melee)
@@ -560,7 +569,7 @@ export function summonHurt(c, cmd) {
     c.dirty();
     if (s.hp.cur <= 0) {
         if (p.burst) {
-            const b = { near: (_a = p.burst.near) !== null && _a !== void 0 ? _a : 5 };
+            const b = { near: (_b = p.burst.near) !== null && _b !== void 0 ? _b : 5 };
             if (p.burst.save) {
                 b.save = p.burst.save.ab;
                 b.dc = p.burst.save.dc === 'spell' ? c.num('spell.dc', ownerOf(s)) : p.burst.save.dc;
@@ -712,6 +721,8 @@ function startOwnTurn(c, s) {
         delete s.ord;
     }
     const x = c.rules.creatures.get(s.id);
+    if (x.legendary)
+        delete s.pool;
     for (const id of [...(s.rc || [])]) {
         const a = actOf(x, id);
         const e = c.dice('1d6', { kind: 'recharge', of: id });
@@ -874,7 +885,7 @@ function familiarOrder(c, s, how) {
 export function summonRide(c, cmd) {
     const s = find(c, cmd.uid);
     const x = c.rules.creatures.get(s.id);
-    if (s.kind !== 'steed' && !x.mount)
+    if (s.kind !== 'steed' && s.kind !== 'mount' && !x.mount)
         c.no('not-steed', `На «${x.n}» верхом не ездят: это не скакун`);
     if (cmd.off) {
         if (!s.ride)
@@ -943,8 +954,9 @@ export function touchBy(c, rec, uid) {
     c.out.by = s.uid;
 }
 function actOf(x, id) {
-    for (const k of ['actions', 'bonus', 'reactions']) {
-        const a = (x[k] || []).find((y) => y.id === id);
+    var _a;
+    for (const list of [x.actions, x.bonus, x.reactions, (_a = x.legendary) === null || _a === void 0 ? void 0 : _a.acts]) {
+        const a = (list || []).find((y) => y.id === id);
         if (a)
             return a;
     }
@@ -960,10 +972,12 @@ function multisWith(c, s, x, id) {
         .map((a) => ({ rec: a, list: a.multi.map((m) => ({ a: m.a, n: Math.floor(numOf(c, s, m.n)) })) }));
 }
 function spendSum(c, s, x, a, o) {
-    var _a;
+    var _a, _b;
     const name = x.n;
     if (s.away)
         c.no('away', `«${name}» спрятан. Сначала позовите его обратно`, { go: 'summon.away' });
+    if (a.cost === 'free' && !o.react)
+        return;
     if ((s.cond || []).some((k) => NO_ACT.includes(k)))
         c.no('incapacitated', `«${name}» сейчас не может действовать. Снимите состояние, когда оно закончится`, { go: 'summon.cond' });
     if (s.ride && !o.react && !(o.basic && ['dash', 'disengage', 'dodge'].includes(a.id))) {
@@ -971,6 +985,8 @@ function spendSum(c, s, x, a, o) {
     }
     if (!c.fight)
         return;
+    if (s.on && ((_a = x.legendary) === null || _a === void 0 ? void 0 : _a.acts.includes(a)))
+        c.no('wait', `Легендарное действие «${name}» делает в конце чужого хода, а сейчас идёт его ход`);
     const u = (s.used = s.used || {});
     const cost = o.react ? 'reaction' : a.cost;
     if (cost === 'auto')
@@ -1010,7 +1026,7 @@ function spendSum(c, s, x, a, o) {
         const done = u.atk || {};
         if (u.action && !u.multi)
             c.no('no-action', `Действие «${name}» уже потрачено`);
-        const m = (_a = ms.find((y) => multiFits(y.list, done, a.id))) !== null && _a !== void 0 ? _a : (u.action ? null : ms[0]);
+        const m = (_b = ms.find((y) => multiFits(y.list, done, a.id))) !== null && _b !== void 0 ? _b : (u.action ? null : ms[0]);
         if (ms.length ? !m : madeAll(done) >= fury)
             c.no('no-action', `Все атаки «${name}» в этом ходу сделаны`);
         if ((m === null || m === void 0 ? void 0 : m.rec.recharge) && !u.action)
@@ -1028,9 +1044,13 @@ export function sumFree(s, a, o) {
     var _a, _b, _c, _d;
     const id = (_a = a.with) !== null && _a !== void 0 ? _a : a.id;
     const atk = a.with !== undefined;
-    if (s.missing || s.away || (s.cond || []).some((k) => NO_ACT.includes(k)))
+    if (s.missing || s.away)
         return false;
     if (a.left !== undefined && a.left <= 0)
+        return false;
+    if (a.stays)
+        return true;
+    if ((s.cond || []).some((k) => NO_ACT.includes(k)))
         return false;
     if (a.recharge && !a.recharge.ready && !(a.recharge.of && o.fight && (((_c = (_b = s.used) === null || _b === void 0 ? void 0 : _b.atk) === null || _c === void 0 ? void 0 : _c[id]) || 0) > 0))
         return false;
@@ -1041,6 +1061,8 @@ export function sumFree(s, a, o) {
         return false;
     if (!o.fight)
         return true;
+    if (a.legend && s.on)
+        return false;
     const u = s.used || {};
     const cost = react ? 'reaction' : (_d = a.cost) !== null && _d !== void 0 ? _d : 'action';
     if (cost === 'auto')
@@ -1068,6 +1090,12 @@ export function sumFree(s, a, o) {
 }
 function payUses(c, s, a) {
     var _a;
+    const p = poolOf(c.rules.creatures.get(s.id), a.id);
+    if (p) {
+        if (poolLeft(s, p) < 1)
+            c.no('spent', `На «${a.n}» очков не хватает: легендарные действия вернутся в начале его хода`);
+        s.pool = (s.pool || 0) + p.cost;
+    }
     if (a.recharge) {
         if ((s.rc || []).includes(a.id))
             c.no('recharge', `«${a.n}» перезаряжается: к6 в начале его хода, на ${a.recharge}–6 снова готово`);
@@ -1090,14 +1118,19 @@ function dmgType(c, s, d, type) {
     }
     return t;
 }
+function dmgParts(a, how) {
+    const own = a.dmg || [];
+    const h = how && (a.onHit || []).find((y) => y.id === how);
+    return !h ? own : h.add ? [...own, ...h.dmg] : [...h.dmg, ...own.slice(1)];
+}
 function rollDmg(c, s, a, o) {
     var _a;
     const sub = substOf(c, s);
     const plus = a.bare ? '' : (s.pb ? ' + pb' : '') + (s.add !== undefined ? ` + (${s.add})` : '') + (s.dmgAdd !== undefined && ((_a = a.atk) === null || _a === void 0 ? void 0 : _a.endsWith('-weapon')) ? ` + ${s.dmgAdd}` : '');
-    return (a.dmg || []).map((d, i) => {
+    return dmgParts(a, o.how).map((d, i) => {
         var _a;
         return c.dice(sub(String(d.d)) + (i === 0 ? plus : ''), {
-            kind: 'dmg', of: a.id, tags: [dmgType(c, s, d, o.type)], owner: ownerOf(s), more: { slot: (_a = s.slot) !== null && _a !== void 0 ? _a : 0 }, crit: o.crit,
+            kind: 'dmg', of: a.id, tags: [dmgType(c, s, d, o.type)], owner: ownerOf(s), more: { slot: (_a = s.slot) !== null && _a !== void 0 ? _a : 0 }, crit: o.crit && !d.apart,
         }).id;
     });
 }
@@ -1140,7 +1173,11 @@ function atkAdv(c, s, x, a, cmd) {
             if (m.k !== 'adv.attack')
                 continue;
             const w = String(m.if || '');
-            if (w === 'ally:near') {
+            if (!w) {
+                adv.push(1);
+                why.push(t.n);
+            }
+            else if (w === 'ally:near') {
                 if (cmd.near === true) {
                     adv.push(1);
                     why.push(`${t.n}: союзник рядом с целью`);
@@ -1175,7 +1212,7 @@ export function summonAttack(c, cmd) {
     const mode = (_a = cmd.mode) !== null && _a !== void 0 ? _a : 'hit';
     const p = propsOf(x);
     if (mode === 'dmg' || mode === 'crit') {
-        const rolls = rollDmg(c, s, a, { crit: mode === 'crit', type: cmd.type });
+        const rolls = rollDmg(c, s, a, { crit: mode === 'crit', type: cmd.type, how: cmd.how });
         const ch = p.charge && (!p.charge.a || p.charge.a.includes(a.id)) ? p.charge : null;
         if (ch && cmd.charge) {
             for (const d of ch.dmg || [])
@@ -1230,6 +1267,12 @@ export function summonAttack(c, cmd) {
         out.charge = (_d = p.charge.feet) !== null && _d !== void 0 ? _d : 20;
     if (p.magicAtk)
         out.magic = true;
+    const hits = (a.onHit || []).filter((y) => !y.adv).map((y) => ({ id: y.id, n: y.n }));
+    if (hits.length)
+        out.hits = hits;
+    const own = how > 0 && (a.onHit || []).find((y) => y.adv);
+    if (own)
+        out.how = own.id;
     c.out.attack = out;
     c.dirty();
 }
@@ -1266,6 +1309,9 @@ export function summonUse(c, cmd) {
     c.emit('use', { act: a.id });
     c.out.use = out;
     c.dirty();
+    const p = basic ? null : poolOf(x, a.id);
+    if ((p === null || p === void 0 ? void 0 : p.end) && poolLeft(s, p) < 1)
+        dropOne(c, s.uid, 'gone');
 }
 export function summonsRecharge(c, when) {
     for (const s of c.st.sum || []) {
@@ -1273,6 +1319,10 @@ export function summonsRecharge(c, when) {
             continue;
         const x = c.rules.creatures.get(s.id);
         for (const id of Object.keys(s.uses)) {
+            if (id === HARDY && (when.includes('short') || when.includes('long'))) {
+                delete s.uses[id];
+                continue;
+            }
             const a = actOf(x, id);
             if ((a === null || a === void 0 ? void 0 : a.use) && ([]).concat(a.use.on).some((w) => when.includes(w)))
                 delete s.uses[id];

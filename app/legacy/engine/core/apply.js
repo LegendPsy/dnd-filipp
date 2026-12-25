@@ -354,6 +354,7 @@ export function rulesOf(rules) {
     return r;
 }
 export function apply(hero, cmd, rulesIn, env = {}) {
+    var _a;
     const rules = rulesOf(rulesIn);
     const bad = checkCommand(cmd);
     if (bad.length)
@@ -371,6 +372,12 @@ export function apply(hero, cmd, rulesIn, env = {}) {
         if (c.acted) {
             const was = new Set((hero.state.act || []).map((a) => a.id));
             life.endOn(c, 'acted', undefined, new Set((c.st.act || []).map((a) => a.id).filter((id) => !was.has(id) || id === cmd.act)));
+        }
+        if (((_a = c.st.turn) === null || _a === void 0 ? void 0 : _a.me) && c.st.turn.used) {
+            if (c.events.some((e) => e.t === 'use' && String(e.act).startsWith('mm-')))
+                c.st.turn.used.meta = true;
+            else if (cmd.t === 'cast')
+                delete c.st.turn.used.meta;
         }
         time.prepTidy(c, cmd);
         life.concTidy(c);

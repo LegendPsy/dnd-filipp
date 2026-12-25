@@ -1,6 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: rules/2014/creatures/spirits.js
 const HALF = (id, a) => ({ id, n: 'Мультиатака', cost: 'action', multi: [{ a, n: 'floor(slot / 2)' }], note: 'атак столько, сколько половина круга заклинания' });
+const STUCK = (id) => ({ id: `${id}-stuck`, n: 'Выброшен из предмета', cost: 'free', dmg: [{ d: '1d10', t: 'force' }], note: 'урон самому духу за каждые 5 футов пути до свободного места: нажмите столько раз и запишите в «Хиты»' });
 const NOTE = 'понимает языки, которые знаете вы; ходит сразу после вас, действует по вашему приказу, иначе только Уклоняется';
 function undead(v) {
     const name = { ghostly: 'Призрачный', putrid: 'Гнилой', skeletal: 'Скелетный' }[v];
@@ -13,7 +14,7 @@ function undead(v) {
     const atk = v === 'ghostly'
         ? { id: `${id}-touch`, n: 'Касание смерти', cost: 'action', atk: 'melee-weapon', hit: 'spell.atk', reach: 5, save: { ab: 'wis', dc: 'spell' }, cond: [{ id: 'frightened' }], dmg: [{ d: '1d8 + 3 + slot', t: 'necro' }], note: 'и спасбросок Мудрости: провал — цель испугана духом до конца своего следующего хода' }
         : v === 'putrid'
-            ? { id: `${id}-claw`, n: 'Гниющий коготь', cost: 'action', atk: 'melee-weapon', hit: 'spell.atk', reach: 5, dmg: [{ d: '1d6 + 3 + slot', t: 'slash' }], note: 'если цель отравлена, она спасается Телосложением (Сл ваших заклинаний) или парализована до конца своего следующего хода' }
+            ? { id: `${id}-claw`, n: 'Гниющий коготь', cost: 'action', atk: 'melee-weapon', hit: 'spell.atk', reach: 5, dmg: [{ d: '1d6 + 3 + slot', t: 'slash' }], save: { ab: 'con', dc: 'spell' }, cond: [{ id: 'paralyzed' }], note: 'спасбросок Телосложения — только если цель отравлена: провал — парализована до конца своего следующего хода' }
             : { id: `${id}-bolt`, n: 'Могильная стрела', cost: 'action', atk: 'ranged-spell', hit: 'spell.atk', range: 150, dmg: [{ d: '2d4 + 3 + slot', t: 'necro' }] };
     return {
         id, n: `Дух нежити (${name})`, en: `Undead Spirit (${v[0].toUpperCase() + v.slice(1)})`, book: 'tce', size: 'medium', type: 'undead', align: 'none',
@@ -22,7 +23,7 @@ function undead(v) {
         ab: { str: 12, dex: 16, con: 15, int: 4, wis: 10, cha: 9 }, imm: ['necro', 'poi'], cimm: ['exhaustion', 'frightened', 'paralyzed', 'poisoned'],
         senses: { darkvision: 60, pp: 10 }, cr: null, pb: 'pb',
         ...(traits.length ? { traits } : {}),
-        actions: [HALF(`${id}-multi`, atk.id), atk],
+        actions: [HALF(`${id}-multi`, atk.id), atk, ...(v === 'ghostly' ? [STUCK(id)] : [])],
         note: NOTE,
     };
 }
@@ -31,10 +32,11 @@ const REAPER = {
     ac: '11 + slot', acNote: 'природный доспех', hp: '40 + 10 * (slot - 4)', hd: '(slot)d8', speed: { walk: 30, fly: 30, hover: true },
     ab: { str: 16, dex: 16, con: 16, int: 16, wis: 16, cha: 16 }, imm: ['necro', 'poi'], cimm: ['charmed', 'exhaustion', 'frightened', 'paralyzed', 'poisoned'],
     senses: { darkvision: 60, pp: 13 }, cr: null, pb: 'pb',
-    traits: [{ id: 'reaper-spirit-passage', n: 'Бестелесное движение', note: 'проходит через существ и предметы, как через трудную местность; закончив ход внутри предмета, выбрасывается в ближайшее свободное место и получает 1к10 силового урона за каждые 5 футов пути' }],
+    traits: [{ id: 'reaper-spirit-hunt', n: 'Охота жнеца', mods: [{ k: 'adv.attack' }], note: 'косой бьёт только преследуемого и всегда с преимуществом' }, { id: 'reaper-spirit-passage', n: 'Бестелесное движение', note: 'проходит через существ и предметы, как через трудную местность; закончив ход внутри предмета, выбрасывается в ближайшее свободное место и получает 1к10 силового урона за каждые 5 футов пути' }],
     actions: [
         HALF('reaper-spirit-multi', 'reaper-spirit-scythe'),
         { id: 'reaper-spirit-scythe', n: 'Коса жнеца', cost: 'action', atk: 'melee-weapon', hit: 'spell.atk', reach: 5, dmg: [{ d: '1d8 + 3 + slot', t: 'necro' }], note: 'только по тому, кого дух преследует; атака с преимуществом' },
+        STUCK('reaper-spirit'),
     ],
     bonus: [
         { id: 'reaper-spirit-haunt', n: 'Преследование', cost: 'bonus', range: 10, save: { ab: 'wis', dc: 'spell' }, cond: [{ id: 'frightened' }], note: 'видимая цель в 10 футах от духа; вы оба знаете, где она, пока она на том же плане; начала ход в 10 футах от духа — спасается или испугана до начала своего следующего хода; длится до смерти цели, ухода духа или нового преследования' },
@@ -81,9 +83,9 @@ function aberrant(v) {
         note: NOTE,
     };
     if (v === 'leaper')
-        out.traits = [{ id: `${id}-regen`, n: 'Исцеление', note: 'в начале своего хода, имея хоть один хит, восстанавливает 5 хитов' }];
+        out.traits = [{ id: `${id}-regen`, n: 'Исцеление', note: 'в начале своего хода, имея хоть один хит, восстанавливает 5 хитов' }], out.actions.push({ id: `${id}-mend`, n: 'Исцеление', cost: 'free', heal: '5', note: 'в начале его хода, если у него есть хоть один хит; запишите ему в «Хиты»' });
     if (v === 'starborn')
-        out.traits = [{ id: `${id}-whisper`, n: 'Шепчущая аура', note: 'в начале каждого хода духа, пока он дееспособен, каждое существо в 5 футах спасается Мудростью (Сл ваших заклинаний) или получает 2к6 психической энергии' }];
+        out.traits = [{ id: `${id}-whisper`, n: 'Шепчущая аура', note: 'в начале каждого хода духа, пока он дееспособен, каждое существо в 5 футах спасается Мудростью (Сл ваших заклинаний) или получает 2к6 психической энергии' }], out.actions.push({ id: `${id}-whispers`, n: 'Шёпот', cost: 'auto', save: { ab: 'wis', dc: 'spell' }, dmg: [{ d: '2d6', t: 'psy' }], note: 'в начале каждого хода духа: каждое существо в 5 футах от него' });
     return out;
 }
 function construct(v) {
@@ -103,7 +105,7 @@ function construct(v) {
     if (v === 'clay')
         out.reactions = [{ id: `${id}-lashing`, n: 'Неистовая тряска', cost: 'reaction', when: 'damage', note: 'получив урон, бьёт «Ударом» случайное существо в 5 футах; если рядом никого нет, проходит до половины скорости к видимому врагу без провоцирования' }];
     if (v === 'metal')
-        out.traits = [{ id: `${id}-heat`, prop: { heat: { d: '1d10', t: 'fire' } }, n: 'Раскалённое тело', note: 'тот, кто коснулся духа или попал по нему ближним ударом из 5 футов, получает 1к10 огня' }];
+        out.traits = [{ id: `${id}-heat`, prop: { heat: { d: '1d10', t: 'fire' } }, n: 'Раскалённое тело', note: 'тот, кто коснулся духа или попал по нему ближним ударом из 5 футов, получает 1к10 огня' }], out.actions.push({ id: `${id}-burn`, n: 'Коснулись духа', cost: 'free', dmg: [{ d: '1d10', t: 'fire' }], note: 'существо коснулось духа или попало по нему ближним ударом из 5 футов' });
     if (v === 'stone')
         out.traits = [{ id: `${id}-lethargy`, n: 'Каменная вялость', note: 'когда видимое духу существо начинает ход в 10 футах, дух может заставить его спастись Мудростью (Сл ваших заклинаний): провал — реакции недоступны, скорость вдвое меньше до начала его следующего хода' }];
     return out;
