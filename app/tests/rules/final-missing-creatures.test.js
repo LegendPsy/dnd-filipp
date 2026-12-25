@@ -118,3 +118,17 @@ test('заклинания: драконница-скакун, растение 
   const mascots = sp('find-familiar').summon.more.find((/** @type {any} */ m) => m.has === 'strixhaven-mascot').creature;
   assert.deepEqual(mascots.map((/** @type {string} */ id) => cr(id).cr <= 1), [true, true, true, true, true]);
 });
+
+test('урон с условием, последствия и легендарные действия новых существ', () => {
+  const all = [...rules.creatures.values()];
+  const act = (/** @type {string} */ id, /** @type {string} */ a) => /** @type {any} */ ([...cr(id).actions, ...(cr(id).bonus || [])].find((x) => x.id === a));
+  assert.deepEqual(act('veteran', 'veteran-longsword').onHit, [{ id: 'two', n: 'двумя руками', dmg: [{ d: '1d10 + 3', t: 'slash' }] }]);
+  assert.deepEqual([act('balor', 'balor-fire-aura-harm').cost, act('horned-devil', 'horned-devil-wound').dmg[0].t], ['free', 'none']);
+  for (const id of ['adult-gold-dragon', 'adult-red-dracolich', 'ancient-blue-dragon', 'ancient-red-dragon', 'solar', 'vampire', 'beholder', 'fate-hag'])
+    assert.equal(cr(id).legendary.n, 3, id);
+  // Слова «двумя руками» у атаки и «легендарные действия» у существа всегда с кнопками.
+  for (const c of /** @type {any[]} */ (all)) {
+    for (const a of c.actions || []) if (a.atk && /двумя руками/.test(a.note || '')) assert.ok(a.onHit, a.id);
+    if ((c.traits || []).some((/** @type {any} */ t) => t.n === 'Легендарные действия')) assert.ok(c.legendary, c.id);
+  }
+});

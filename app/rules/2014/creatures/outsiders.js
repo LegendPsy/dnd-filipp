@@ -95,7 +95,7 @@ export const outsiders = [
     ],
     actions: [
       { id: 'marid-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'marid-trident', n: 2 }] },
-      { id: 'marid-trident', n: 'Трезубец', cost: 'action', atk: 'melee-weapon', hit: 10, reach: 5, dmg: [{ d: '2d6 + 6', t: 'pierce' }], note: 'или метание 20/60 футов; двумя руками 2к8 + 6 колющего' },
+      { id: 'marid-trident', n: 'Трезубец', cost: 'action', atk: 'melee-weapon', hit: 10, reach: 5, dmg: [{ d: '2d6 + 6', t: 'pierce' }], note: 'или метание 20/60 футов; двумя руками 2к8 + 6 колющего', onHit: [{ id: 'two', n: 'двумя руками', dmg: [{ d: '2d8 + 6', t: 'pierce' }] }] },
       { id: 'marid-water-jet', n: 'Струя воды', cost: 'action', save: { ab: 'dex', dc: 16 }, dmg: [{ d: '6d6', t: 'blunt' }], cond: [{ id: 'prone' }], area: { shape: 'line', size: 60 }, note: 'каждый в линии шириной 5 футов спасается Ловкостью Сл 16: провал — урон, и Огромного или меньшего отбрасывает на 20 футов и сбивает с ног; успех — половина урона' },
       ...CAST.marid.actions,
     ],
@@ -133,7 +133,7 @@ export const outsiders = [
     actions: [
       { id: 'cambion-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'cambion-spear', n: 2 }] },
       { id: 'cambion-multi-2', n: 'Мультиатака', cost: 'action', multi: [{ a: 'cambion-fire-ray', n: 2 }] },
-      { id: 'cambion-spear', n: 'Копьё', cost: 'action', atk: 'melee-weapon', hit: 7, reach: 5, dmg: [{ d: '1d6 + 4', t: 'pierce' }, { d: '1d6', t: 'fire' }], note: 'или метание 20/60 футов; двумя руками 1к8 + 4 колющего' },
+      { id: 'cambion-spear', n: 'Копьё', cost: 'action', atk: 'melee-weapon', hit: 7, reach: 5, dmg: [{ d: '1d6 + 4', t: 'pierce' }, { d: '1d6', t: 'fire' }], note: 'или метание 20/60 футов; двумя руками 1к8 + 4 колющего', onHit: [{ id: 'two', n: 'двумя руками', dmg: [{ d: '1d8 + 4', t: 'pierce' }] }] },
       { id: 'cambion-fire-ray', n: 'Огненный луч', cost: 'action', atk: 'ranged-spell', hit: 7, range: 120, dmg: [{ d: '3d6', t: 'fire' }] },
       { id: 'cambion-fiendish-charm', n: 'Дьявольские чары', cost: 'action', save: { ab: 'wis', dc: 14 }, cond: [{ id: 'charmed' }], range: 30, note: 'видимый гуманоид в 30 футах спасается Мудростью Сл 14 или очарован на сутки и слушается приказов; навредили ему или приказ самоубийственный — спасается снова; успех — невосприимчив сутки' },
       ...CAST.cambion.actions,
@@ -194,6 +194,7 @@ export const outsiders = [
       { id: 'balor-longsword', n: 'Длинный меч', cost: 'action', atk: 'melee-weapon', hit: 14, reach: 10, dmg: [{ d: '3d8 + 8', t: 'slash' }, { d: '3d8', t: 'elec' }], note: 'при критическом попадании кости урона бросает трижды' },
       { id: 'balor-whip', n: 'Кнут', cost: 'action', atk: 'melee-weapon', hit: 14, reach: 30, dmg: [{ d: '2d6 + 8', t: 'slash' }, { d: '3d6', t: 'fire' }], save: { ab: 'str', dc: 20 }, note: 'цель спасается Силой Сл 20 или подтянута к балору до 25 футов' },
       { id: 'balor-teleport', n: 'Телепортация', cost: 'action', note: 'переносится до 120 футов в видимое свободное место' },
+      { id: 'balor-fire-aura-harm', n: 'Огненная аура', cost: 'free', dmg: [{ d: '3d6', t: 'fire' }], note: 'в начале каждого его хода всем в 5 футах' },
     ],
   },
   {
@@ -266,9 +267,17 @@ export const outsiders = [
       { id: 'solar-angelic-weapons', n: 'Ангельское оружие', note: 'его атаки оружием магические и наносят ещё 6к8 излучения (уже в уроне)', prop: { magicAtk: true } },
       { id: 'solar-divine-awareness', n: 'Божественное чутьё', note: 'слышит, когда ему лгут' },
       { id: 'solar-magic-res', prop: { magicRes: true }, n: 'Сопротивление магии', note: 'преимущество на спасброски против заклинаний и других магических эффектов' },
-      { id: 'solar-legendary', n: 'Легендарные действия', note: 'три очка на круг, тратит в конце чужого хода, по одному делу за раз: телепортация до 120 футов (1); опаляющая вспышка (2): выбранные существа в 10 футах спасаются Ловкостью Сл 23, провал — 4к6 огня и 4к6 излучения, успех — половина; слепящий взор (3): существо в 30 футах спасается Телосложением Сл 15 или ослеплено, пока не вылечит магия. Очки возвращаются в начале его хода, счёт за вами' },
+      { id: 'solar-legendary', n: 'Легендарные действия', note: 'три очка на круг, тратит в конце чужого хода, по одному делу за раз: телепортация (1), опаляющая вспышка (2), слепящий взор (3). Очки возвращаются в начале его хода' },
       ...CAST.solar.traits,
     ],
+    legendary: {
+      n: 3, pay: { 'solar-searing-burst': 2, 'solar-blinding-gaze': 3 },
+      acts: [
+        { id: 'solar-teleport', n: 'Телепортация', cost: 'auto', note: 'одно очко из трёх: переносится до 120 футов в видимое свободное место' },
+        { id: 'solar-searing-burst', n: 'Опаляющая вспышка', cost: 'auto', save: { ab: 'dex', dc: 23, half: true }, dmg: [{ d: '4d6', t: 'fire' }, { d: '4d6', t: 'rad' }], area: { shape: 'emanation', size: 10 }, note: 'два очка из трёх: выбранные существа в 10 футах спасаются Ловкостью Сл 23, успех — половина' },
+        { id: 'solar-blinding-gaze', n: 'Слепящий взор', cost: 'auto', range: 30, save: { ab: 'con', dc: 15 }, cond: [{ id: 'blinded' }], note: 'все три очка: видимое существо в 30 футах, если видит его, спасается Телосложением Сл 15 или ослеплено, пока слепоту не снимет магия' },
+      ],
+    },
     actions: [
       { id: 'solar-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'solar-greatsword', n: 2 }] },
       { id: 'solar-greatsword', n: 'Двуручный меч', cost: 'action', atk: 'melee-weapon', hit: 15, reach: 5, dmg: [{ d: '4d6 + 8', t: 'slash' }, { d: '6d8', t: 'rad' }] },
@@ -295,6 +304,7 @@ export const outsiders = [
       { id: 'horned-devil-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'horned-devil-fork', n: 2 }, { a: 'horned-devil-tail', n: 1 }], note: 'любую из атак может заменить «Метнуть пламя»' },
       { id: 'horned-devil-fork', n: 'Вилы', cost: 'action', atk: 'melee-weapon', hit: 10, reach: 10, dmg: [{ d: '2d8 + 6', t: 'pierce' }] },
       { id: 'horned-devil-tail', n: 'Хвост', cost: 'action', atk: 'melee-weapon', hit: 10, reach: 10, dmg: [{ d: '1d8 + 6', t: 'pierce' }], save: { ab: 'con', dc: 17 }, note: 'существо, кроме нежити и конструктов, спасается Телосложением Сл 17 или теряет 3к6 хитов в начале каждого своего хода; каждое новое попадание хвостом прибавляет 3к6; остановить — действием Мудрость (Медицина) Сл 12 или магическим лечением' },
+      { id: 'horned-devil-wound', n: 'Адская рана', cost: 'free', dmg: [{ d: '3d6', t: 'none' }], note: 'раненый теряет столько хитов в начале каждого своего хода; каждое новое попадание хвостом прибавляет ещё 3к6' },
       { id: 'horned-devil-hurl-flame', n: 'Метнуть пламя', cost: 'action', atk: 'ranged-spell', hit: 7, range: 150, dmg: [{ d: '4d6', t: 'fire' }], note: 'бесхозный горючий предмет загорается' },
     ],
   },
@@ -313,7 +323,7 @@ export const outsiders = [
       { id: 'erinyes-multi-2', n: 'Мультиатака', cost: 'action', multi: [{ a: 'erinyes-longbow', n: 3 }] },
       { id: 'erinyes-multi-3', n: 'Мультиатака', cost: 'action', multi: [{ a: 'erinyes-longsword', n: 2 }, { a: 'erinyes-longbow', n: 1 }] },
       { id: 'erinyes-multi-4', n: 'Мультиатака', cost: 'action', multi: [{ a: 'erinyes-longsword', n: 1 }, { a: 'erinyes-longbow', n: 2 }] },
-      { id: 'erinyes-longsword', n: 'Длинный меч', cost: 'action', atk: 'melee-weapon', hit: 8, reach: 5, dmg: [{ d: '1d8 + 4', t: 'slash' }, { d: '3d8', t: 'poi' }], note: 'двумя руками 1к10 + 4 рубящего' },
+      { id: 'erinyes-longsword', n: 'Длинный меч', cost: 'action', atk: 'melee-weapon', hit: 8, reach: 5, dmg: [{ d: '1d8 + 4', t: 'slash' }, { d: '3d8', t: 'poi' }], note: 'двумя руками 1к10 + 4 рубящего', onHit: [{ id: 'two', n: 'двумя руками', dmg: [{ d: '1d10 + 4', t: 'slash' }] }] },
       { id: 'erinyes-longbow', n: 'Длинный лук', cost: 'action', atk: 'ranged-weapon', hit: 7, range: 150, dmg: [{ d: '1d8 + 3', t: 'pierce' }, { d: '3d8', t: 'poi' }], save: { ab: 'con', dc: 14 }, cond: [{ id: 'poisoned' }], note: 'дальность 150/600 футов; цель спасается Телосложением Сл 14 или отравлена, пока не вылечит «Малое восстановление» или подобная магия' },
     ],
     reactions: [
@@ -336,6 +346,7 @@ export const outsiders = [
       { id: 'ice-devil-claws', n: 'Когти', cost: 'action', atk: 'melee-weapon', hit: 10, reach: 5, dmg: [{ d: '2d4 + 5', t: 'slash' }, { d: '3d6', t: 'cold' }] },
       { id: 'ice-devil-tail', n: 'Хвост', cost: 'action', atk: 'melee-weapon', hit: 10, reach: 10, dmg: [{ d: '2d6 + 5', t: 'blunt' }, { d: '3d6', t: 'cold' }] },
       { id: 'ice-devil-wall-of-ice', n: 'Стена льда', cost: 'action', recharge: 6, save: { ab: 'dex', dc: 17, half: true }, dmg: [{ d: '10d6', t: 'cold' }], range: 60, note: 'на видимой поверхности в 60 футах, на минуту: 30 футов в длину и 10 в высоту или купол до 20 футов; кого стена вытеснила, спасается Ловкостью Сл 17, успех — половина. Участок 10 футов: КД 5, 30 хитов, боится огня; на месте разбитого морозный воздух: Телосложение Сл 17 или 5к6 холода, успех — половина' },
+      { id: 'ice-devil-frigid-air', n: 'Морозный воздух', cost: 'free', save: { ab: 'con', dc: 17, half: true }, dmg: [{ d: '5d6', t: 'cold' }], note: 'кто прошёл там, где стену разбили: Телосложение Сл 17, успех — половина' },
     ],
   },
   {
@@ -353,6 +364,7 @@ export const outsiders = [
     actions: [
       { id: 'pit-fiend-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'pit-fiend-bite', n: 1 }, { a: 'pit-fiend-claw', n: 1 }, { a: 'pit-fiend-mace', n: 1 }, { a: 'pit-fiend-tail', n: 1 }] },
       { id: 'pit-fiend-bite', n: 'Укус', cost: 'action', atk: 'melee-weapon', hit: 14, reach: 5, dmg: [{ d: '4d6 + 8', t: 'pierce' }], save: { ab: 'con', dc: 21 }, cond: [{ id: 'poisoned' }], note: 'цель спасается Телосложением Сл 21 или отравлена: не лечится и получает 6к6 яда в начале каждого своего хода (повторяет спасбросок в конце своих ходов)' },
+      { id: 'pit-fiend-venom', n: 'Яд исчадия', cost: 'free', dmg: [{ d: '6d6', t: 'poi' }], note: 'в начале каждого хода отравленного укусом; пока отравлен, он не лечится' },
       { id: 'pit-fiend-claw', n: 'Коготь', cost: 'action', atk: 'melee-weapon', hit: 14, reach: 10, dmg: [{ d: '2d8 + 8', t: 'slash' }] },
       { id: 'pit-fiend-mace', n: 'Булава', cost: 'action', atk: 'melee-weapon', hit: 14, reach: 10, dmg: [{ d: '2d6 + 8', t: 'blunt' }, { d: '6d6', t: 'fire' }] },
       { id: 'pit-fiend-tail', n: 'Хвост', cost: 'action', atk: 'melee-weapon', hit: 14, reach: 10, dmg: [{ d: '3d10 + 8', t: 'blunt' }] },
@@ -406,7 +418,7 @@ export const outsiders = [
     actions: [
       { id: 'mezzoloth-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'mezzoloth-claws', n: 1 }, { a: 'mezzoloth-trident', n: 1 }] },
       { id: 'mezzoloth-claws', n: 'Когти', cost: 'action', atk: 'melee-weapon', hit: 7, reach: 5, dmg: [{ d: '2d4 + 4', t: 'slash' }] },
-      { id: 'mezzoloth-trident', n: 'Трезубец', cost: 'action', atk: 'melee-weapon', hit: 7, reach: 5, dmg: [{ d: '1d6 + 4', t: 'pierce' }], note: 'или метание 20/60 футов; двумя клешнями вблизи 1к8 + 4' },
+      { id: 'mezzoloth-trident', n: 'Трезубец', cost: 'action', atk: 'melee-weapon', hit: 7, reach: 5, dmg: [{ d: '1d6 + 4', t: 'pierce' }], note: 'или метание 20/60 футов; двумя клешнями вблизи 1к8 + 4', onHit: [{ id: 'two', n: 'двумя руками', dmg: [{ d: '1d8 + 4', t: 'pierce' }] }] },
       { id: 'mezzoloth-teleport', n: 'Телепортация', cost: 'action', note: 'переносится до 60 футов в видимое свободное место' },
       ...CAST.mezzoloth.actions,
     ],
@@ -427,6 +439,7 @@ export const outsiders = [
       { id: 'nycaloth-multi-2', n: 'Мультиатака', cost: 'action', multi: [{ a: 'nycaloth-greataxe', n: 2 }] },
       { id: 'nycaloth-multi-3', n: 'Мультиатака', cost: 'action', multi: [{ a: 'nycaloth-claw', n: 1 }, { a: 'nycaloth-greataxe', n: 1 }] },
       { id: 'nycaloth-claw', n: 'Коготь', cost: 'action', atk: 'melee-weapon', hit: 9, reach: 5, dmg: [{ d: '2d6 + 5', t: 'slash' }], save: { ab: 'con', dc: 16 }, note: 'существо спасается Телосложением Сл 16 или теряет 2к4 хитов в начале каждого своего хода; каждое новое попадание прибавляет 2к4; остановить — действием Мудрость (Медицина) Сл 13 или магическим лечением' },
+      { id: 'nycaloth-wound', n: 'Рваная рана', cost: 'free', dmg: [{ d: '2d4', t: 'none' }], note: 'раненый теряет столько хитов в начале каждого своего хода; каждое новое попадание прибавляет ещё 2к4' },
       { id: 'nycaloth-greataxe', n: 'Секира', cost: 'action', atk: 'melee-weapon', hit: 9, reach: 5, dmg: [{ d: '2d12 + 5', t: 'slash' }] },
       { id: 'nycaloth-teleport', n: 'Телепортация', cost: 'action', note: 'переносится до 60 футов в видимое свободное место' },
       ...CAST.nycaloth.actions,
@@ -445,7 +458,7 @@ export const outsiders = [
     ],
     actions: [
       { id: 'ultroloth-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'ultroloth-longsword', n: 3 }], note: 'и ещё «Гипнотический взгляд»' },
-      { id: 'ultroloth-longsword', n: 'Длинный меч', cost: 'action', atk: 'melee-weapon', hit: 8, reach: 5, dmg: [{ d: '1d8 + 3', t: 'slash' }], note: 'двумя руками 1к10 + 3 рубящего' },
+      { id: 'ultroloth-longsword', n: 'Длинный меч', cost: 'action', atk: 'melee-weapon', hit: 8, reach: 5, dmg: [{ d: '1d8 + 3', t: 'slash' }], note: 'двумя руками 1к10 + 3 рубящего', onHit: [{ id: 'two', n: 'двумя руками', dmg: [{ d: '1d10 + 3', t: 'slash' }] }] },
       { id: 'ultroloth-hypnotic-gaze', n: 'Гипнотический взгляд', cost: 'action', save: { ab: 'wis', dc: 17 }, cond: [{ id: 'charmed' }, { id: 'stunned' }], range: 30, note: 'видимое существо в 30 футах, которое видит его, спасается Мудростью Сл 17 или очаровано и ошеломлено до конца следующего хода ультролота; успех — невосприимчиво сутки' },
       { id: 'ultroloth-teleport', n: 'Телепортация', cost: 'action', note: 'переносится до 60 футов в видимое свободное место' },
       ...CAST.ultroloth.actions,
@@ -691,7 +704,7 @@ export const outsiders = [
       { id: 'lizard-queen-multi-3', n: 'Мультиатака', cost: 'action', multi: [{ a: 'lizard-queen-trident', n: 2 }] },
       { id: 'lizard-queen-bite', n: 'Укус', cost: 'action', atk: 'melee-weapon', hit: 5, reach: 5, dmg: [{ d: '1d6 + 3', t: 'pierce' }] },
       { id: 'lizard-queen-claws', n: 'Когти', cost: 'action', atk: 'melee-weapon', hit: 5, reach: 5, dmg: [{ d: '1d4 + 3', t: 'slash' }] },
-      { id: 'lizard-queen-trident', n: 'Трезубец', cost: 'action', atk: 'melee-weapon', hit: 5, reach: 5, dmg: [{ d: '1d6 + 3', t: 'pierce' }], note: 'или метание 20/60 футов; двумя руками 1к8 + 3 колющего' },
+      { id: 'lizard-queen-trident', n: 'Трезубец', cost: 'action', atk: 'melee-weapon', hit: 5, reach: 5, dmg: [{ d: '1d6 + 3', t: 'pierce' }], note: 'или метание 20/60 футов; двумя руками 1к8 + 3 колющего', onHit: [{ id: 'two', n: 'двумя руками', dmg: [{ d: '1d8 + 3', t: 'pierce' }] }, { id: 'skewer', n: 'насквозь, раз в ход', add: true, dmg: [{ d: '3d6', t: 'pierce' }] }] },
     ],
   },
   {
@@ -742,8 +755,16 @@ export const outsiders = [
       { id: 'vampire-regeneration', n: 'Регенерация', note: 'в начале своего хода лечится на 20, если хитов больше 0 и он не на солнце и не в текучей воде (плитка «Регенерация»); после излучения или святой воды один ход не лечится' },
       { id: 'vampire-climb', n: 'Паучье лазание', note: 'лазает по стенам и потолку без проверок' },
       { id: 'vampire-vampire-weaknesses', n: 'Слабости вампира', note: 'не входит в жильё без приглашения; кончил ход в текучей воде — 20 кислоты; кол в сердце в месте упокоения парализует; начал ход на солнце — 20 излучения, там атаки и проверки с помехой' },
-      { id: 'vampire-legendary', n: 'Легендарные действия', note: 'три очка на круг, тратит в конце чужого хода, по одному делу за раз: пройти до своей скорости без провоцированных атак (1); безоружный удар (1); укус (2). Очки возвращаются в начале его хода, счёт за вами' },
+      { id: 'vampire-legendary', n: 'Легендарные действия', note: 'три очка на круг, тратит в конце чужого хода, по одному делу за раз: пройти без провоцированных атак (1), безоружный удар (1), укус (2). Очки возвращаются в начале его хода' },
     ],
+    legendary: {
+      n: 3, pay: { 'vampire-bite-legend': 2 },
+      acts: [
+        { id: 'vampire-move', n: 'Скользит', cost: 'auto', note: 'одно очко из трёх: проходит до своей скорости, не провоцируя атак' },
+        { id: 'vampire-strike-legend', n: 'Легендарный удар', cost: 'auto', atk: 'melee-weapon', hit: 9, reach: 5, dmg: [{ d: '1d8 + 4', t: 'blunt' }], note: 'одно очко из трёх; только в своём облике; вместо урона может схватить (вырваться: Сл 18)' },
+        { id: 'vampire-bite-legend', n: 'Легендарный укус', cost: 'auto', atk: 'melee-weapon', hit: 9, reach: 5, dmg: [{ d: '1d6 + 4', t: 'pierce' }, { d: '3d6', t: 'necro' }], note: 'два очка из трёх; условия и последствия как у обычного укуса' },
+      ],
+    },
     actions: [
       { id: 'vampire-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'vampire-unarmed-strike', n: 1 }, { a: 'vampire-bite', n: 1 }], note: 'только в своём облике; укус из двух атак только один' },
       { id: 'vampire-multi-2', n: 'Мультиатака', cost: 'action', multi: [{ a: 'vampire-unarmed-strike', n: 2 }] },
@@ -761,8 +782,14 @@ export const outsiders = [
     ab: { str: 10, dex: 14, con: 18, int: 17, wis: 15, cha: 17 }, saves: { int: 8, wis: 7, cha: 8 }, skills: { perception: 12 }, cimm: ['prone'], senses: { darkvision: 120, pp: 22 }, langs: ['deep', 'undercommon'], cr: 13, xp: 10000,
     traits: [
       { id: 'beholder-antimagic-cone', n: 'Конус антимагии', note: 'центральный глаз гасит магию в конусе 150 футов; в начале каждого своего хода решает, куда смотреть и открыт ли глаз; его собственные лучи там тоже не действуют' },
-      { id: 'beholder-legendary', n: 'Легендарные действия', note: 'три очка на круг, тратит в конце чужого хода, по одному за раз: случайный луч глаза (1). Очки возвращаются в начале его хода, счёт за вами' },
+      { id: 'beholder-legendary', n: 'Легендарные действия', note: 'три очка на круг, тратит в конце чужого хода, по одному делу за раз: случайный луч глаза (1). Очки возвращаются в начале его хода' },
     ],
+    legendary: {
+      n: 3,
+      acts: [
+        { id: 'beholder-ray-legend', n: 'Луч глаза', cost: 'auto', range: 120, note: 'одно очко из трёх: один случайный луч, 1к10 по списку «Лучей глаз»' },
+      ],
+    },
     actions: [
       { id: 'beholder-bite', n: 'Укус', cost: 'action', atk: 'melee-weapon', hit: 5, reach: 5, dmg: [{ d: '4d6', t: 'pierce' }] },
       { id: 'beholder-eye-rays', n: 'Лучи глаз', cost: 'action', range: 120, note: 'три случайных луча (1к10, повторы перебросить) по одной–трём видимым целям в 120 футах, спасбросок Сл 16: 1 — Мудрость, очарован на час; 2 — Телосложение, парализован; 3 — Мудрость, испуган; 4 — Ловкость, замедлен; 5 — Телосложение, 8к8 некротического (успех — половина); 6 — Сила, сдвинут на 30 футов и опутан до начала следующего хода; 7 — Мудрость, спит; 8 — Ловкость, каменеет; 9 — Ловкость, 10к8 силового; 10 — Ловкость, 10к10 некротического. Паралич, испуг, замедление и сон держатся минуту' },
@@ -781,7 +808,7 @@ export const outsiders = [
       { id: 'oni-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'oni-claw', n: 2 }] },
       { id: 'oni-multi-2', n: 'Мультиатака', cost: 'action', multi: [{ a: 'oni-glaive', n: 2 }] },
       { id: 'oni-claw', n: 'Коготь', cost: 'action', atk: 'melee-weapon', hit: 7, reach: 5, dmg: [{ d: '1d8 + 4', t: 'slash' }], note: 'только в своём облике' },
-      { id: 'oni-glaive', n: 'Глефа', cost: 'action', atk: 'melee-weapon', hit: 7, reach: 10, dmg: [{ d: '2d10 + 4', t: 'slash' }], note: 'в Маленьком или Среднем облике 1к10 + 4' },
+      { id: 'oni-glaive', n: 'Глефа', cost: 'action', atk: 'melee-weapon', hit: 7, reach: 10, dmg: [{ d: '2d10 + 4', t: 'slash' }], note: 'в Маленьком или Среднем облике 1к10 + 4', onHit: [{ id: 'small', n: 'в малом облике', dmg: [{ d: '1d10 + 4', t: 'slash' }] }] },
       { id: 'oni-change-shape', n: 'Смена облика', cost: 'action', note: 'принимает облик Маленького или Среднего гуманоида или Большого великана или возвращается в свой; числа те же, глефа меняется вместе с ним' },
       { id: 'oni-regen', n: 'Регенерация', cost: 'auto', heal: '10', note: 'в начале его хода, если хитов больше 0' },
       ...CAST.oni.actions,
@@ -811,8 +838,16 @@ export const outsiders = [
     ab: { str: 27, dex: 10, con: 25, int: 16, wis: 13, cha: 21 }, saves: { dex: 6, con: 13, wis: 7, cha: 11 }, skills: { perception: 13, stealth: 6 }, imm: ['fire'], senses: { blindsight: 60, darkvision: 120, pp: 23 }, langs: ['common', 'draconic'], cr: 17, xp: 18000,
     traits: [
       { id: 'adult-red-dracolich-legend-res', n: 'Легендарное сопротивление', note: '3 раза в день: провалив спасбросок, может считать его успешным (счёт за вами)' },
-      { id: 'adult-red-dracolich-legendary', n: 'Легендарные действия', note: 'три очка на круг, тратит в конце чужого хода, по одному делу за раз: Мудрость (Восприятие) (1); удар хвостом (1); взмах крыльями (2): каждый в 10 футах спасается Ловкостью Сл 22 или получает 2к6 + 8 дробящего и падает ничком, а дракон пролетает половину скорости. Очки возвращаются в начале его хода, счёт за вами' },
+      { id: 'adult-red-dracolich-legendary', n: 'Легендарные действия', note: 'три очка на круг, тратит в конце чужого хода, по одному делу за раз: высмотреть (1), удар хвостом (1), взмах крыльями (2). Очки возвращаются в начале его хода' },
     ],
+    legendary: {
+      n: 3, pay: { 'adult-red-dracolich-wing': 2 },
+      acts: [
+        { id: 'adult-red-dracolich-detect', n: 'Высматривает', cost: 'auto', note: 'одно очко из трёх: проверка Мудрости (Восприятие)' },
+        { id: 'adult-red-dracolich-tail-legend', n: 'Легендарный удар хвостом', cost: 'auto', atk: 'melee-weapon', hit: 14, reach: 15, dmg: [{ d: '2d8 + 8', t: 'blunt' }], note: 'одно очко из трёх' },
+        { id: 'adult-red-dracolich-wing', n: 'Взмах крыльями', cost: 'auto', save: { ab: 'dex', dc: 22 }, dmg: [{ d: '2d6 + 8', t: 'blunt' }], cond: [{ id: 'prone' }], area: { shape: 'emanation', size: 10 }, note: 'два очка из трёх: каждый в 10 футах спасается Ловкостью Сл 22 или получает урон и падает ничком; потом дракон пролетает до половины скорости' },
+      ],
+    },
     actions: [
       { id: 'adult-red-dracolich-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'adult-red-dracolich-bite', n: 1 }, { a: 'adult-red-dracolich-claw', n: 2 }], note: 'перед этим может «Ужасающий облик»' },
       { id: 'adult-red-dracolich-bite', n: 'Укус', cost: 'action', atk: 'melee-weapon', hit: 14, reach: 10, dmg: [{ d: '2d10 + 8', t: 'pierce' }, { d: '2d6', t: 'fire' }] },
@@ -828,8 +863,16 @@ export const outsiders = [
     ab: { str: 29, dex: 10, con: 27, int: 18, wis: 17, cha: 21 }, saves: { dex: 7, con: 15, wis: 10, cha: 12 }, skills: { perception: 17, stealth: 7 }, imm: ['elec'], senses: { blindsight: 60, darkvision: 120, pp: 27 }, langs: ['common', 'draconic'], cr: 23, xp: 50000,
     traits: [
       { id: 'ancient-blue-dragon-legend-res', n: 'Легендарное сопротивление', note: '3 раза в день: провалив спасбросок, может считать его успешным (счёт за вами)' },
-      { id: 'ancient-blue-dragon-legendary', n: 'Легендарные действия', note: 'три очка на круг, тратит в конце чужого хода, по одному делу за раз: Мудрость (Восприятие) (1); удар хвостом (1); взмах крыльями (2): каждый в 15 футах спасается Ловкостью Сл 24 или получает 2к6 + 9 дробящего и падает ничком, а дракон пролетает половину скорости. Очки возвращаются в начале его хода, счёт за вами' },
+      { id: 'ancient-blue-dragon-legendary', n: 'Легендарные действия', note: 'три очка на круг, тратит в конце чужого хода, по одному делу за раз: высмотреть (1), удар хвостом (1), взмах крыльями (2). Очки возвращаются в начале его хода' },
     ],
+    legendary: {
+      n: 3, pay: { 'ancient-blue-dragon-wing': 2 },
+      acts: [
+        { id: 'ancient-blue-dragon-detect', n: 'Высматривает', cost: 'auto', note: 'одно очко из трёх: проверка Мудрости (Восприятие)' },
+        { id: 'ancient-blue-dragon-tail-legend', n: 'Легендарный удар хвостом', cost: 'auto', atk: 'melee-weapon', hit: 16, reach: 20, dmg: [{ d: '2d8 + 9', t: 'blunt' }], note: 'одно очко из трёх' },
+        { id: 'ancient-blue-dragon-wing', n: 'Взмах крыльями', cost: 'auto', save: { ab: 'dex', dc: 24 }, dmg: [{ d: '2d6 + 9', t: 'blunt' }], cond: [{ id: 'prone' }], area: { shape: 'emanation', size: 15 }, note: 'два очка из трёх: каждый в 15 футах спасается Ловкостью Сл 24 или получает урон и падает ничком; потом дракон пролетает до половины скорости' },
+      ],
+    },
     actions: [
       { id: 'ancient-blue-dragon-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'ancient-blue-dragon-bite', n: 1 }, { a: 'ancient-blue-dragon-claw', n: 2 }], note: 'перед этим может «Ужасающий облик»' },
       { id: 'ancient-blue-dragon-bite', n: 'Укус', cost: 'action', atk: 'melee-weapon', hit: 16, reach: 15, dmg: [{ d: '2d10 + 9', t: 'pierce' }, { d: '2d10', t: 'elec' }] },
@@ -845,8 +888,16 @@ export const outsiders = [
     ab: { str: 30, dex: 10, con: 29, int: 18, wis: 15, cha: 23 }, saves: { dex: 7, con: 16, wis: 9, cha: 13 }, skills: { perception: 16, stealth: 7 }, imm: ['fire'], senses: { blindsight: 60, darkvision: 120, pp: 26 }, langs: ['common', 'draconic'], cr: 24, xp: 62000,
     traits: [
       { id: 'ancient-red-dragon-legend-res', n: 'Легендарное сопротивление', note: '3 раза в день: провалив спасбросок, может считать его успешным (счёт за вами)' },
-      { id: 'ancient-red-dragon-legendary', n: 'Легендарные действия', note: 'три очка на круг, тратит в конце чужого хода, по одному делу за раз: Мудрость (Восприятие) (1); удар хвостом (1); взмах крыльями (2): каждый в 15 футах спасается Ловкостью Сл 25 или получает 2к6 + 10 дробящего и падает ничком, а дракон пролетает половину скорости. Очки возвращаются в начале его хода, счёт за вами' },
+      { id: 'ancient-red-dragon-legendary', n: 'Легендарные действия', note: 'три очка на круг, тратит в конце чужого хода, по одному делу за раз: высмотреть (1), удар хвостом (1), взмах крыльями (2). Очки возвращаются в начале его хода' },
     ],
+    legendary: {
+      n: 3, pay: { 'ancient-red-dragon-wing': 2 },
+      acts: [
+        { id: 'ancient-red-dragon-detect', n: 'Высматривает', cost: 'auto', note: 'одно очко из трёх: проверка Мудрости (Восприятие)' },
+        { id: 'ancient-red-dragon-tail-legend', n: 'Легендарный удар хвостом', cost: 'auto', atk: 'melee-weapon', hit: 17, reach: 20, dmg: [{ d: '2d8 + 10', t: 'blunt' }], note: 'одно очко из трёх' },
+        { id: 'ancient-red-dragon-wing', n: 'Взмах крыльями', cost: 'auto', save: { ab: 'dex', dc: 25 }, dmg: [{ d: '2d6 + 10', t: 'blunt' }], cond: [{ id: 'prone' }], area: { shape: 'emanation', size: 15 }, note: 'два очка из трёх: каждый в 15 футах спасается Ловкостью Сл 25 или получает урон и падает ничком; потом дракон пролетает до половины скорости' },
+      ],
+    },
     actions: [
       { id: 'ancient-red-dragon-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'ancient-red-dragon-bite', n: 1 }, { a: 'ancient-red-dragon-claw', n: 2 }], note: 'перед этим может «Ужасающий облик»' },
       { id: 'ancient-red-dragon-bite', n: 'Укус', cost: 'action', atk: 'melee-weapon', hit: 17, reach: 15, dmg: [{ d: '2d10 + 10', t: 'pierce' }, { d: '4d6', t: 'fire' }] },

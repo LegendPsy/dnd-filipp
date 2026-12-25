@@ -95,6 +95,7 @@ export const feyMore = [
       { id: 'cinder-hulk-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'cinder-hulk-slam', n: 2 }] },
       { id: 'cinder-hulk-slam', n: 'Удар', cost: 'action', atk: 'melee-weapon', hit: 8, reach: 5, dmg: [{ d: '2d10 + 5', t: 'blunt' }, { d: '3d6', t: 'fire' }] },
       { id: 'cinder-hulk-wave-of-cinders', n: 'Волна пепла', cost: 'action', recharge: 5, save: { ab: 'dex', dc: 16, half: true }, dmg: [{ d: '7d8', t: 'fire' }], cond: [{ id: 'blinded' }], area: { shape: 'cone', size: 30 }, note: 'каждый в конусе спасается Ловкостью Сл 16: провал — 7к8 огня и слепота до конца своего следующего хода, успех — половина урона' },
+      { id: 'cinder-hulk-cloud', n: 'Облако пепла', cost: 'free', save: { ab: 'con', dc: 16 }, dmg: [{ d: '3d6', t: 'fire' }], note: 'после его смерти, минуту: кто входит в облако впервые за ход или начинает в нём ход, спасается Телосложением Сл 16 или получает урон' },
     ],
   },
   {
@@ -123,6 +124,8 @@ export const feyMore = [
     ],
     actions: [
       { id: 'lightning-hulk-arc-lightning', n: 'Дуга молнии', cost: 'action', atk: 'melee-weapon', hit: 9, reach: 10, dmg: [{ d: '4d8', t: 'elec' }], note: 'или с расстояния до 60 футов; цель без реакций до начала своего следующего хода; молния перескакивает на второе существо в 30 футах от цели: Ловкость Сл 18 или 4к8 электричеством' },
+      { id: 'lightning-hulk-arc-second', n: 'Молния перескочила', cost: 'free', save: { ab: 'dex', dc: 18 }, dmg: [{ d: '4d8', t: 'elec' }], note: 'второе существо в 30 футах от цели спасается Ловкостью Сл 18 или получает урон' },
+      { id: 'lightning-hulk-inside', n: 'Облик молнии', cost: 'free', dmg: [{ d: '2d6', t: 'elec' }], note: 'он вошёл в пространство врага впервые за ход, или враг начал там свой ход' },
     ],
   },
   {
@@ -149,6 +152,7 @@ export const feyMore = [
     ],
     actions: [
       { id: 'mud-hulk-enveloping-slam', n: 'Обволакивающий удар', cost: 'action', atk: 'melee-weapon', hit: 5, reach: 10, dmg: [{ d: '1d12 + 3', t: 'blunt' }], save: { ab: 'str', dc: 13 }, cond: [{ id: 'restrained' }], note: 'цель Большая или меньше спасается Силой Сл 13 или втянута внутрь: не дышит, опутана и получает 1к12 кислоты в начале каждого своего хода; в конце своих ходов повторяет спасбросок, успех — вышла. Держит одну цель, и пока держит, сквозь щели не проходит' },
+      { id: 'mud-hulk-acid', n: 'Кислота внутри', cost: 'free', dmg: [{ d: '1d12', t: 'acid' }], note: 'в начале каждого хода того, кого он втянул' },
       { id: 'mud-hulk-mud-splash', n: 'Грязевой ком', cost: 'action', save: { ab: 'dex', dc: 13, half: true }, dmg: [{ d: '2d6 + 3', t: 'blunt' }], area: { shape: 'sphere', size: 10 }, range: 30, note: 'в точку до 30 футов: каждый в 10 футах от неё спасается Ловкостью Сл 13, успех — половина; там труднопроходимая местность до начала следующего хода громилы' },
     ],
   },
@@ -250,13 +254,22 @@ export const feyMore = [
       { id: 'fate-hag-langs', n: 'Языки', note: 'говорит на всех языках' },
       { id: 'fate-hag-legend-res', n: 'Легендарное сопротивление', note: '2 раза в день: провалив спасбросок, может считать его успешным (счёт за вами)' },
       { id: 'fate-hag-trace', n: 'Проследить нити', note: 'раз в день накладывает «Знание легенд» без материальных компонентов (Мудрость)' },
-      { id: 'fate-hag-legendary', n: 'Легендарные действия', note: 'три очка на круг, тратит в конце чужого хода, по одному делу за раз: перенестись до 30 футов в видимое место (1); спутать нити (1): видимое существо в 60 футах спасается Силой Сл 14 или его скорость 0 до конца его следующего хода; проклятие судьбы (2): существо в 60 футах спасается Мудростью Сл 14 (с помехой, если ранило каргу за последнюю минуту) или минуту бросает проверки, атаки и спасброски с помехой, а за первый провал в ход получает 2к6 силового; кончается после трёх успехов. Очки возвращаются в начале её хода, счёт за вами' },
+      { id: 'fate-hag-legendary', n: 'Легендарные действия', note: 'три очка на круг, тратит в конце чужого хода, по одному делу за раз: перенестись (1), спутать нити (1), проклятие судьбы (2). Очки возвращаются в начале её хода' },
       ...CAST['fate-hag'].traits,
     ],
+    legendary: {
+      n: 3, pay: { 'fate-hag-curse': 2 },
+      acts: [
+        { id: 'fate-hag-shift', n: 'Перенестись', cost: 'auto', note: 'одно очко из трёх: до 30 футов в видимое свободное место' },
+        { id: 'fate-hag-tangle', n: 'Спутать нити', cost: 'auto', range: 60, save: { ab: 'str', dc: 14 }, note: 'одно очко из трёх: видимое существо в 60 футах спасается Силой Сл 14 или его скорость 0 до конца его следующего хода' },
+        { id: 'fate-hag-curse', n: 'Проклятие судьбы', cost: 'auto', range: 60, save: { ab: 'wis', dc: 14 }, note: 'два очка из трёх: существо в 60 футах спасается Мудростью Сл 14 (с помехой, если ранило каргу за последнюю минуту) или минуту бросает проверки, атаки и спасброски с помехой; кончается после трёх успехов' },
+      ],
+    },
     actions: [
       { id: 'fate-hag-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'fate-hag-shears', n: 2 }], note: 'одну атаку может заменить заклинанием' },
       { id: 'fate-hag-shears', n: 'Ножницы', cost: 'action', atk: 'melee-weapon', hit: 6, reach: 5, dmg: [{ d: '1d8 + 4', t: 'force' }], note: 'существо атакует с помехой до конца следующего хода карги' },
       ...CAST['fate-hag'].actions,
+      { id: 'fate-hag-curse-harm', n: 'Проклятие судьбы', cost: 'free', dmg: [{ d: '2d6', t: 'force' }], note: 'проклятый впервые за ход провалил проверку, атаку или спасбросок' },
     ],
   },
   {
@@ -332,7 +345,7 @@ export const feyMore = [
     actions: [
       { id: 'dusk-hag-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'dusk-hag-nightmare-touch', n: 2 }] },
       { id: 'dusk-hag-claws', n: 'Когти', cost: 'action', atk: 'melee-weapon', hit: 5, reach: 5, dmg: [{ d: '1d6 + 2', t: 'slash' }] },
-      { id: 'dusk-hag-nightmare-touch', n: 'Касание кошмара', cost: 'action', atk: 'melee-spell', hit: 7, reach: 5, dmg: [{ d: '4d6 + 4', t: 'psy' }], note: 'цель без сознания получает ещё 3к6 психического и проклята, пока карга жива или проклятие не сняли: после каждого продолжительного отдыха максимум хитов −1к10' },
+      { id: 'dusk-hag-nightmare-touch', n: 'Касание кошмара', cost: 'action', atk: 'melee-spell', hit: 7, reach: 5, dmg: [{ d: '4d6 + 4', t: 'psy' }], note: 'цель без сознания получает ещё 3к6 психического и проклята, пока карга жива или проклятие не сняли: после каждого продолжительного отдыха максимум хитов −1к10', onHit: [{ id: 'asleep', n: 'цель без сознания', add: true, dmg: [{ d: '3d6', t: 'psy' }] }] },
       ...CAST['dusk-hag'].actions,
     ],
     reactions: [
@@ -391,6 +404,8 @@ export const feyMore = [
     actions: [
       { id: 'animated-breath-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'animated-breath-slam', n: 2 }] },
       { id: 'animated-breath-slam', n: 'Удар', cost: 'action', atk: 'melee-weapon', hit: 7, reach: 5, dmg: [{ d: '2d8 + 4', t: 'blunt' }, { d: '2d10', t: '$breath-form.t' }] },
+      { id: 'animated-breath-fire-aura-harm', n: 'Огненная аура', cost: 'free', dmg: [{ d: '1d6', t: 'fire' }], note: 'только огненный: в начале каждого его хода всем в 5 футах, и тому, кто коснулся его или попал вблизи' },
+      { id: 'animated-breath-putrid-aura-harm', n: 'Кислотное тело', cost: 'free', dmg: [{ d: '1d6', t: 'acid' }], note: 'только кислотный и ядовитый: тому, кто коснулся его или попал вблизи' },
     ],
     bonus: [
       { id: 'animated-breath-lightning-burst', n: 'Бросок молнии', cost: 'bonus', dmg: [{ d: '1d6', t: 'elec' }], note: 'только грозовой: переносится до 30 футов в видимое место, и каждому в 5 футах от него 1к6 электричеством' },
@@ -408,7 +423,9 @@ export const feyMore = [
       { id: 'blistercoil-weird-illumination', n: 'Свечение', note: 'яркий свет 30 футов и тусклый ещё 30' },
     ],
     actions: [
-      { id: 'blistercoil-weird-slam', n: 'Удар', cost: 'action', atk: 'melee-weapon', hit: 5, reach: 5, dmg: [{ d: '1d8 + 3', t: 'blunt' }, { d: '2d6', t: 'fire' }], note: 'Большой и крупнее бьёт на 2к8 + 3 дробящего и 4к6 огня' },
+      { id: 'blistercoil-weird-slam', n: 'Удар', cost: 'action', atk: 'melee-weapon', hit: 5, reach: 5, dmg: [{ d: '1d8 + 3', t: 'blunt' }, { d: '2d6', t: 'fire' }], note: 'Большой и крупнее бьёт на 2к8 + 3 дробящего и 4к6 огня', onHit: [{ id: 'big', n: 'Большой и крупнее', add: true, dmg: [{ d: '1d8', t: 'blunt' }, { d: '2d6', t: 'fire' }] }] },
+      { id: 'blistercoil-weird-explode', n: 'Взрыв Громадного', cost: 'free', save: { ab: 'dex', dc: 12, half: true }, area: { shape: 'emanation', size: 30 }, dmg: [{ d: '8d6', t: 'fire' }], note: 'начал ход Громадным: каждый в 30 футах спасается Ловкостью Сл 12, успех — половина, и он снова Средний' },
+      { id: 'blistercoil-weird-burning', n: 'Горит', cost: 'free', dmg: [{ d: '1d10', t: 'fire' }], note: 'он вошёл в пространство врага впервые за ход; потом в начале каждого хода горящего, пока кто-то не потушит действием' },
     ],
   },
   {
@@ -448,6 +465,7 @@ export const feyMore = [
       { id: 'fluxcharger-multi-2', n: 'Мультиатака', cost: 'action', multi: [{ a: 'fluxcharger-arc-lightning', n: 2 }] },
       { id: 'fluxcharger-slam', n: 'Удар', cost: 'action', atk: 'melee-weapon', hit: 7, reach: 10, dmg: [{ d: '2d8 + 4', t: 'blunt' }, { d: '3d6', t: 'fire' }] },
       { id: 'fluxcharger-arc-lightning', n: 'Дуга молнии', cost: 'action', atk: 'ranged-spell', hit: 7, range: 30, dmg: [{ d: '3d10', t: 'elec' }], note: 'молния перескакивает на второе существо в 30 футах от цели: Ловкость Сл 15 или 3к8 электричеством; сам получает 1к10 силового' },
+      { id: 'fluxcharger-arc-second', n: 'Молния перескочила', cost: 'free', save: { ab: 'dex', dc: 15 }, dmg: [{ d: '3d8', t: 'elec' }], note: 'второе существо в 30 футах от цели спасается Ловкостью Сл 15 или получает урон' },
     ],
   },
   {
@@ -460,6 +478,7 @@ export const feyMore = [
     ],
     actions: [
       { id: 'galvanice-weird-slam', n: 'Удар', cost: 'action', atk: 'melee-weapon', hit: 4, reach: 5, dmg: [{ d: '1d6 + 2', t: 'blunt' }, { d: '2d4', t: 'elec' }], save: { ab: 'con', dc: 13 }, note: 'существо спасается Телосложением Сл 13 или без реакций до начала следующего хода вихревика' },
+      { id: 'fluxcharger-arc-self', n: 'Отдача молнии', cost: 'free', dmg: [{ d: '1d10', t: 'force' }], note: 'после «Дуги молнии» столько получает он сам: запишите ему в «Хиты»' },
     ],
   },
   {
@@ -553,7 +572,7 @@ export const feyMore = [
       ...CAST['faerie-pest'].traits,
     ],
     actions: [
-      { id: 'faerie-pest-stingblade', n: 'Жалящий клинок', cost: 'action', atk: 'melee-weapon', hit: 5, reach: 5, dmg: [{ d: '1d6 + 3', t: 'slash' }, { d: '2d4', t: 'poi' }], note: 'атаковала с преимуществом — ещё 1к6 рубящего' },
+      { id: 'faerie-pest-stingblade', n: 'Жалящий клинок', cost: 'action', atk: 'melee-weapon', hit: 5, reach: 5, dmg: [{ d: '1d6 + 3', t: 'slash' }, { d: '2d4', t: 'poi' }], note: 'атаковала с преимуществом — ещё 1к6 рубящего', onHit: [{ id: 'adv', n: 'с преимуществом', add: true, adv: true, dmg: [{ d: '1d6', t: 'slash' }] }] },
       { id: 'faerie-pest-theft-of-nerves', n: 'Кража смелости', cost: 'action', use: { n: 1, on: 'long' }, save: { ab: 'int', dc: 12 }, cond: [{ id: 'frightened' }], area: { shape: 'cone', size: 15 }, note: 'каждый в конусе спасается Интеллектом Сл 12 или испуган минуту (повторяет спасбросок в конце своих ходов)' },
       ...CAST['faerie-pest'].actions,
     ],
@@ -872,7 +891,7 @@ export const feyMore = [
       ...CAST['hobgoblin-devastator'].traits,
     ],
     actions: [
-      { id: 'hobgoblin-devastator-quarterstaff', n: 'Боевой посох', cost: 'action', atk: 'melee-weapon', hit: 3, reach: 5, dmg: [{ d: '1d6 + 1', t: 'blunt' }], note: 'двумя руками 1к8 + 1 дробящего' },
+      { id: 'hobgoblin-devastator-quarterstaff', n: 'Боевой посох', cost: 'action', atk: 'melee-weapon', hit: 3, reach: 5, dmg: [{ d: '1d6 + 1', t: 'blunt' }], note: 'двумя руками 1к8 + 1 дробящего', onHit: [{ id: 'two', n: 'двумя руками', dmg: [{ d: '1d8 + 1', t: 'blunt' }] }] },
       ...CAST['hobgoblin-devastator'].actions,
     ],
   },
@@ -930,8 +949,8 @@ export const feyMore = [
     actions: [
       { id: 'korred-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'korred-greatclub', n: 2 }] },
       { id: 'korred-multi-2', n: 'Мультиатака', cost: 'action', multi: [{ a: 'korred-rock', n: 2 }] },
-      { id: 'korred-greatclub', n: 'Палица', cost: 'action', atk: 'melee-weapon', hit: 9, reach: 5, dmg: [{ d: '3d8 + 6', t: 'blunt' }], note: 'не на земле — только 1к8 + 6' },
-      { id: 'korred-rock', n: 'Камень', cost: 'action', atk: 'ranged-weapon', hit: 9, range: 60, dmg: [{ d: '4d8 + 6', t: 'blunt' }], note: 'дальность 60/120 футов; не на земле — только 2к8 + 6' },
+      { id: 'korred-greatclub', n: 'Палица', cost: 'action', atk: 'melee-weapon', hit: 9, reach: 5, dmg: [{ d: '3d8 + 6', t: 'blunt' }], note: 'не на земле — только 1к8 + 6', onHit: [{ id: 'off', n: 'не стоит на земле', dmg: [{ d: '1d8 + 6', t: 'blunt' }] }] },
+      { id: 'korred-rock', n: 'Камень', cost: 'action', atk: 'ranged-weapon', hit: 9, range: 60, dmg: [{ d: '4d8 + 6', t: 'blunt' }], note: 'дальность 60/120 футов; не на земле — только 2к8 + 6', onHit: [{ id: 'off', n: 'не стоит на земле', dmg: [{ d: '2d8 + 6', t: 'blunt' }] }] },
       ...CAST.korred.actions,
     ],
     bonus: [

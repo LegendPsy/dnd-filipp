@@ -54,6 +54,7 @@ export const beastsMore = [
     actions: [
       { id: 'space-eel-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'space-eel-bite', n: 1 }, { a: 'space-eel-tail-spine', n: 1 }] },
       { id: 'space-eel-bite', n: 'Укус', cost: 'action', atk: 'melee-weapon', hit: 3, reach: 5, dmg: [{ d: '1d6 + 1', t: 'pierce' }], note: 'угорь присасывается: пока держится, не кусает, а в начале каждого своего хода наносит цели 1к6 + 1 колющего; отцепиться сам может бонусным действием, оторвать его — действием' },
+      { id: 'space-eel-drain', n: 'Присосался', cost: 'free', dmg: [{ d: '1d6 + 1', t: 'pierce' }], note: 'в начале каждого его хода, пока держится на цели' },
       { id: 'space-eel-tail-spine', n: 'Хвостовой шип', cost: 'action', atk: 'melee-weapon', hit: 3, reach: 5, dmg: [{ d: '1d4 + 1', t: 'pierce' }], save: { ab: 'con', dc: 10 }, cond: [{ id: 'poisoned' }, { id: 'paralyzed' }], note: 'цель спасается Телосложением Сл 10 или отравлена на минуту и парализована, пока отравлена (повторяет спасбросок в конце своих ходов)' },
     ],
   },
@@ -176,6 +177,7 @@ export const beastsMore = [
       { id: 'bristled-moorbounder-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'bristled-moorbounder-blades', n: 1 }, { a: 'bristled-moorbounder-claws', n: 1 }] },
       { id: 'bristled-moorbounder-blades', n: 'Лезвия', cost: 'action', atk: 'melee-weapon', hit: 6, reach: 5, dmg: [{ d: '2d6 + 4', t: 'slash' }] },
       { id: 'bristled-moorbounder-claws', n: 'Когти', cost: 'action', atk: 'melee-weapon', hit: 6, reach: 5, dmg: [{ d: '4d4 + 4', t: 'slash' }] },
+      { id: 'bristled-moorbounder-hide-harm', n: 'Шкура из лезвий', cost: 'free', dmg: [{ d: '2d4', t: 'pierce' }], note: 'в начале каждого его хода каждому, кто его держит' },
     ],
   },
   {
@@ -430,6 +432,7 @@ export const beastsMore = [
     actions: [
       { id: 'sperm-whale-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'sperm-whale-bite', n: 1 }, { a: 'sperm-whale-tail', n: 1 }] },
       { id: 'sperm-whale-bite', n: 'Укус', cost: 'action', atk: 'melee-weapon', hit: 11, reach: 5, dmg: [{ d: '3d8 + 8', t: 'pierce' }], save: { ab: 'dex', dc: 14 }, note: 'цель Большая или меньше спасается Ловкостью Сл 14 или проглочена: внутри она полностью укрыта от всего снаружи и получает 1к6 кислоты в начале каждого хода кита. Получил изнутри 30 урона за один ход: спасбросок Телосложения Сл 16, провал — все проглоченные выходят и падают ничком в 10 футах' },
+      { id: 'sperm-whale-acid', n: 'Кислота внутри', cost: 'free', dmg: [{ d: '1d6', t: 'acid' }], note: 'в начале каждого хода кита каждому, кого он проглотил' },
       { id: 'sperm-whale-tail', n: 'Хвост', cost: 'action', atk: 'melee-weapon', hit: 11, reach: 15, dmg: [{ d: '3d6 + 8', t: 'blunt' }], note: 'по предмету — 6к6 + 16' },
     ],
   },
@@ -785,6 +788,7 @@ export const beastsMore = [
       { id: 'giant-subterranean-lizard-bite', n: 'Укус', cost: 'action', atk: 'melee-weapon', hit: 7, reach: 5, dmg: [{ d: '2d10 + 5', t: 'pierce' }], cond: [{ id: 'grappled' }, { id: 'restrained' }], note: 'цель схвачена (вырваться: Сл 15) и опутана, пока схвачена; другую цель так же не берёт, пока держит эту' },
       { id: 'giant-subterranean-lizard-tail', n: 'Хвост', cost: 'action', atk: 'melee-weapon', hit: 7, reach: 10, dmg: [{ d: '2d6 + 5', t: 'blunt' }], save: { ab: 'str', dc: 15 }, cond: [{ id: 'prone' }], note: 'не по той цели, которую держит; цель спасается Силой Сл 15 или падает ничком' },
       { id: 'giant-subterranean-lizard-swallow', n: 'Проглатывание', cost: 'action', atk: 'melee-weapon', hit: 7, reach: 5, dmg: [{ d: '2d10 + 5', t: 'pierce' }], cond: [{ id: 'blinded' }, { id: 'restrained' }], note: 'только по Средней или меньшей цели, которую держит: проглочена, захват кончается; внутри ослеплена и опутана, укрыта от всего снаружи и получает 3к6 кислоты в начале каждого хода ящерицы; проглотить может одну' },
+      { id: 'giant-subterranean-lizard-acid', n: 'Кислота внутри', cost: 'free', dmg: [{ d: '3d6', t: 'acid' }], note: 'в начале каждого хода ящерицы тому, кого она проглотила' },
     ],
   },
   {

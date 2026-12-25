@@ -62,7 +62,7 @@ export const itemKin = [
     ],
     actions: [
       { id: 'veteran-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'veteran-longsword', n: 2 }, { a: 'veteran-shortsword', n: 1 }], note: 'если короткий меч обнажён, ещё удар им' },
-      { id: 'veteran-longsword', n: 'Длинный меч', cost: 'action', atk: 'melee-weapon', hit: 5, reach: 5, dmg: [{ d: '1d8 + 3', t: 'slash' }], note: 'двумя руками 1к10 + 3 рубящего' },
+      { id: 'veteran-longsword', n: 'Длинный меч', cost: 'action', atk: 'melee-weapon', hit: 5, reach: 5, dmg: [{ d: '1d8 + 3', t: 'slash' }], note: 'двумя руками 1к10 + 3 рубящего', onHit: [{ id: 'two', n: 'двумя руками', dmg: [{ d: '1d10 + 3', t: 'slash' }] }] },
       { id: 'veteran-shortsword', n: 'Короткий меч', cost: 'action', atk: 'melee-weapon', hit: 5, reach: 5, dmg: [{ d: '1d6 + 3', t: 'pierce' }] },
       { id: 'veteran-heavy-crossbow', n: 'Тяжёлый арбалет', cost: 'action', atk: 'ranged-weapon', hit: 3, range: 100, dmg: [{ d: '1d10 + 1', t: 'pierce' }], note: 'дальность 100/400 футов' },
     ],
@@ -247,7 +247,7 @@ export const itemKin = [
       { id: 'orc-war-chief-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'orc-war-chief-greataxe', n: 2 }] },
       { id: 'orc-war-chief-multi-2', n: 'Мультиатака', cost: 'action', multi: [{ a: 'orc-war-chief-spear', n: 2 }] },
       { id: 'orc-war-chief-greataxe', n: 'Секира', cost: 'action', atk: 'melee-weapon', hit: 6, reach: 5, dmg: [{ d: '1d12 + 4', t: 'slash' }, { d: '1d8', t: 'slash' }] },
-      { id: 'orc-war-chief-spear', n: 'Копьё', cost: 'action', atk: 'melee-weapon', hit: 6, reach: 5, dmg: [{ d: '1d6 + 4', t: 'pierce' }, { d: '1d8', t: 'pierce' }], note: 'или метание 20/60 футов; двумя руками 2к8 + 4 колющего; двумя руками 2к8 + 4 колющего' },
+      { id: 'orc-war-chief-spear', n: 'Копьё', cost: 'action', atk: 'melee-weapon', hit: 6, reach: 5, dmg: [{ d: '1d6 + 4', t: 'pierce' }, { d: '1d8', t: 'pierce' }], note: 'или метание 20/60 футов; двумя руками 2к8 + 4 колющего', onHit: [{ id: 'two', n: 'двумя руками', dmg: [{ d: '2d8 + 4', t: 'pierce' }] }] },
       { id: 'orc-war-chief-battle-cry', n: 'Боевой клич', cost: 'action', use: { n: 1, on: 'long' }, note: 'выбранные существа в 30 футах, которые его слышат, атакуют с преимуществом до начала следующего хода вождя; сам он сразу атакует ещё раз бонусным действием' },
     ],
     bonus: [
@@ -264,7 +264,7 @@ export const itemKin = [
       { id: 'swarm-of-rats-swarm', n: 'Рой', note: 'стоит в пространстве другого существа и проходит всюду, где пролезет крыса; не лечится и не получает временных хитов' },
     ],
     actions: [
-      { id: 'swarm-of-rats-bites', n: 'Укусы', cost: 'action', atk: 'melee-weapon', hit: 2, dmg: [{ d: '2d6', t: 'pierce' }], note: 'только по цели в своём пространстве; хитов осталась половина или меньше — 1к6' },
+      { id: 'swarm-of-rats-bites', n: 'Укусы', cost: 'action', atk: 'melee-weapon', hit: 2, dmg: [{ d: '2d6', t: 'pierce' }], note: 'только по цели в своём пространстве; хитов осталась половина или меньше — 1к6', onHit: [{ id: 'half', n: 'хитов половина или меньше', dmg: [{ d: '1d6', t: 'pierce' }] }] },
     ],
   },
   {
@@ -277,7 +277,7 @@ export const itemKin = [
       { id: 'swarm-of-bats-swarm', n: 'Рой', note: 'стоит в пространстве другого существа и проходит всюду, где пролезет летучая мышь; не лечится и не получает временных хитов' },
     ],
     actions: [
-      { id: 'swarm-of-bats-bites', n: 'Укусы', cost: 'action', atk: 'melee-weapon', hit: 4, dmg: [{ d: '2d4', t: 'pierce' }], note: 'только по существу в своём пространстве; хитов осталась половина или меньше — 1к4' },
+      { id: 'swarm-of-bats-bites', n: 'Укусы', cost: 'action', atk: 'melee-weapon', hit: 4, dmg: [{ d: '2d4', t: 'pierce' }], note: 'только по существу в своём пространстве; хитов осталась половина или меньше — 1к4', onHit: [{ id: 'half', n: 'хитов половина или меньше', dmg: [{ d: '1d4', t: 'pierce' }] }] },
     ],
   },
   {
@@ -434,7 +434,7 @@ export const itemKin = [
       { id: 'fractal-mascot-relative-density', n: 'Относительная плотность', note: 'проходит сквозь существ и предметы, как по труднопроходимой местности; закончил ход внутри предмета — 1к10 силового' },
     ],
     actions: [
-      { id: 'fractal-mascot-quantum-strike', n: 'Квантовый удар', cost: 'action', atk: 'melee-weapon', hit: 3, reach: 5, dmg: [{ d: '1d4 + 1', t: 'force' }], note: 'Средний и крупнее бьёт на 2к4 + 1' },
+      { id: 'fractal-mascot-quantum-strike', n: 'Квантовый удар', cost: 'action', atk: 'melee-weapon', hit: 3, reach: 5, dmg: [{ d: '1d4 + 1', t: 'force' }], note: 'Средний и крупнее бьёт на 2к4 + 1', onHit: [{ id: 'big', n: 'Средний и крупнее', dmg: [{ d: '2d4 + 1', t: 'force' }] }] },
     ],
     bonus: [
       { id: 'fractal-mascot-augment', n: 'Вырасти', cost: 'bonus', note: 'размер на ступень больше, не больше Огромного; Средний и крупнее проходит проверки и спасброски Силы с преимуществом' },
@@ -468,6 +468,7 @@ export const itemKin = [
     actions: [
       { id: 'pest-mascot-bite', n: 'Укус', cost: 'action', atk: 'melee-weapon', hit: 4, reach: 5, dmg: [{ d: '1d4 + 2', t: 'pierce' }] },
       { id: 'pest-mascot-regen', n: 'Регенерация', cost: 'auto', heal: '5', note: 'в начале его хода, если хитов больше 0 и не было урона огнём' },
+      { id: 'pest-mascot-spines', n: 'Колючая шкура', cost: 'free', dmg: [{ d: '1d4', t: 'pierce' }], note: 'в начале каждого его хода тем, кого держит он или кто держит его' },
     ],
   },
   {
@@ -507,8 +508,16 @@ export const itemKin = [
     traits: [
       { id: 'adult-gold-dragon-amphibious', n: 'Амфибия', note: 'дышит и воздухом, и под водой' },
       { id: 'adult-gold-dragon-legend-res', n: 'Легендарное сопротивление', note: '3 раза в день: провалив спасбросок, может считать его успешным (счёт за вами)' },
-      { id: 'adult-gold-dragon-legendary', n: 'Легендарные действия', note: 'три очка на круг, тратит в конце чужого хода, по одному делу за раз: Мудрость (Восприятие) (1); удар хвостом (1); взмах крыльями (2): каждый в 10 футах спасается Ловкостью Сл 22 или получает 2к6 + 8 дробящего и падает ничком, а дракон пролетает половину скорости. Очки возвращаются в начале его хода, счёт за вами' },
+      { id: 'adult-gold-dragon-legendary', n: 'Легендарные действия', note: 'три очка на круг, тратит в конце чужого хода, по одному делу за раз: высмотреть (1), удар хвостом (1), взмах крыльями (2). Очки возвращаются в начале его хода' },
     ],
+    legendary: {
+      n: 3, pay: { 'adult-gold-dragon-wing': 2 },
+      acts: [
+        { id: 'adult-gold-dragon-detect', n: 'Высматривает', cost: 'auto', note: 'одно очко из трёх: проверка Мудрости (Восприятие)' },
+        { id: 'adult-gold-dragon-tail-legend', n: 'Легендарный удар хвостом', cost: 'auto', atk: 'melee-weapon', hit: 14, reach: 15, dmg: [{ d: '2d8 + 8', t: 'blunt' }], note: 'одно очко из трёх' },
+        { id: 'adult-gold-dragon-wing', n: 'Взмах крыльями', cost: 'auto', save: { ab: 'dex', dc: 22 }, dmg: [{ d: '2d6 + 8', t: 'blunt' }], cond: [{ id: 'prone' }], area: { shape: 'emanation', size: 10 }, note: 'два очка из трёх: каждый в 10 футах спасается Ловкостью Сл 22 или получает урон и падает ничком; потом дракон пролетает до половины скорости' },
+      ],
+    },
     actions: [
       { id: 'adult-gold-dragon-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'adult-gold-dragon-bite', n: 1 }, { a: 'adult-gold-dragon-claw', n: 2 }], note: 'перед этим может «Ужасающий облик»' },
       { id: 'adult-gold-dragon-bite', n: 'Укус', cost: 'action', atk: 'melee-weapon', hit: 14, reach: 10, dmg: [{ d: '2d10 + 8', t: 'pierce' }] },
