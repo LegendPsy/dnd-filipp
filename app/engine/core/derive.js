@@ -193,6 +193,18 @@ export function derive(hero, rulesIn, opt = {}) {
     }
   };
 
+  /**
+   * Что вещь даёт и не в руках (rec.near): ключи изменений и id кнопок. Меч Каса на поясе прибавляет к инициативе,
+   * а бьют и колдуют «держа» только из руки. @param {any} x @returns {string[]|undefined}
+   */
+  const nearOf = (x) => (x.rec?.near && !itemOn(x) && itemOn({ ...x, it: { ...x.it, eq: 'main' } }) ? x.rec.near : undefined);
+  /** Кнопки вещи, которые сейчас есть у героя. @param {any} x @returns {any[]} */
+  const itemActs = (x) => {
+    if (itemOn(x)) return x.rec.acts || [];
+    const near = nearOf(x);
+    return near ? (x.rec.acts || []).filter((/** @type {any} */ a) => near.includes(a.id)) : [];
+  };
+
   // ——— действующие эффекты: на ком они ———
   /**
    * Эффект действует на самого героя? По умолчанию — да, если заклинание или умение не нацелено на других
@@ -231,7 +243,7 @@ export function derive(hero, rulesIn, opt = {}) {
     scanActs(o.f.acts, ownerOf(o));
     scanActs(o.f.table?.rows, ownerOf(o)); // строки таблицы на кости (волна): их эффекты на герое ищутся здесь
   }
-  for (const x of items) if (itemOn(x)) scanActs(x.rec?.acts, { kind: 'item', id: x.rec.id, uid: x.it.uid, n: x.rec.n });
+  for (const x of items) scanActs(itemActs(x), { kind: 'item', id: x.rec?.id, uid: x.it.uid, n: x.rec?.n });
   // действия внутри эффекта наложенного заклинания (Рывок «Поспешного отступления»): их свой эффект ищется здесь
   for (const a of st.act || []) {
     if (a.src !== 'spell') continue;
@@ -370,7 +382,7 @@ export function derive(hero, rulesIn, opt = {}) {
   for (let i = 0; i < exh; i++) addMods(exhRec?.steps?.[i], { kind: 'cond', id: 'exhaustion', n: `${D.CONDITIONS.exhaustion} ${exh}` });
   for (const x of items) {
     // часть свойств вещи может работать и без настройки (magic.free: Молот грома, +1 к атаке и урону)
-    const free = !itemOn(x) && x.rec?.magic?.free && itemOn({ ...x, it: { ...x.it, att: true } }) ? x.rec.magic.free : undefined;
+    const free = !itemOn(x) && x.rec?.magic?.free && itemOn({ ...x, it: { ...x.it, att: true } }) ? x.rec.magic.free : nearOf(x);
     if (!free && !itemOn(x)) continue;
     const src = { kind: 'item', id: x.rec.id, uid: x.it.uid, n: x.rec.n };
     for (const m of x.rec.mods || []) {
@@ -1562,11 +1574,12 @@ export function derive(hero, rulesIn, opt = {}) {
   // кнопки ружья (перезарядить, очередь) — на «Бое», только пока оно взято к бою
   for (const a of attacks) if (a.mag && !a.ready) stowed.add(a.uid);
   for (const x of items) {
-    if (!itemOn(x)) {
+    const list = itemActs(x);
+    if (!itemOn(x) && !list.length) {
       if (body0 && !body0.gear) for (const a of x.rec?.acts || []) denied.push({ kind: 'act', id: a.id, why: 'gear' });
       continue;
     }
-    for (const a of x.rec.acts || []) {
+    for (const a of list) {
       if (!kinFits(a, x.it) || barred(a, { kind: 'item', id: x.rec.id })) continue;
       const v = { ...actView(a, { kind: 'item', id: x.rec.id, uid: x.it.uid, n: x.rec.n }), item: x.it.uid, ...(stowed.has(x.it.uid) ? { stow: true } : {}) };
       // заклинание из вещи: имя — имя заклинания, своя Сл и атака вещи (без них — героя)

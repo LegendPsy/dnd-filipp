@@ -13,7 +13,7 @@
  *   go?: 'hit'|'hurt', free?: string, keep?: boolean}} PsiText
  */
 
-const SHORT = 'до короткого отдыха', LONG = 'до долгого отдыха';
+const SHORT = 'до короткого отдыха', LONG = 'до продолжительного отдыха';
 
 /** Силы псионики: ключ — id действия (или заклинания). @type {Record<string, PsiText>} */
 export const psiTexts = {

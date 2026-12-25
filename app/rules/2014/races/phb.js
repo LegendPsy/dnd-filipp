@@ -105,7 +105,7 @@ export const elf = {
     dark('elf'),
     skills('keen-senses', 'Обострённые чувства', 'Keen Senses', ['perception']),
     feyAncestry('elf'),
-    { id: 'trance', n: 'Транс', en: 'Trance', note: 'длинный отдых занимает 4 часа вместо 8' },
+    { id: 'trance', n: 'Транс', en: 'Trance', note: 'продолжительный отдых занимает 4 часа вместо 8' },
   ],
   subs: [
     {

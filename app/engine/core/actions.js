@@ -23,7 +23,7 @@ import { rowCtx, triggersOf, whenFits, fitIf, condsText, foeMods, throwRow, kind
 import { OTHER, foesOf, markOn, pickFoe, foeCtx, foeAdv, hurtFoe, foesPlan, foesApply, markTo, foeSaves, condOn, throughOf } from './foes.js';
 import { allyTargets, healAlly, tempAlly, cureAlly } from './allies.js';
 import { recharge } from './time.js';
-import { lastCharge, itemAdd, itemWear, itemAway, payGold } from './things.js';
+import { lastCharge, itemAdd, itemWear, itemAway, payGold, storeWhy } from './things.js';
 import { retotal, healTo, mineOf, rollMoved, rollsOf, lowDice } from './after.js';
 import { otherRec } from './onme.js';
 import { rageSaw } from './rage.js';
@@ -84,7 +84,7 @@ export function addAct(c, a) {
   if (a.opts?.self === false && !a.opts.allies && !a.conc && (st.act || []).some((/** @type {any} */ x) => x.id === a.id && x.src === a.src && x.opts?.self === true)) return;
   const conds = !!(eff?.cond?.length || eff?.pick?.some((/** @type {any} */ w) => w.cond));
   const before = conds ? new Set(c.sheet().cond) : null;
-  const grew = eff?.grow && (a.src === 'other' || a.opts?.self) ? c.sheet().hp.max : null;
+  const grew = eff?.grow && (a.src === 'other' || a.opts?.self !== false) ? c.sheet().hp.max : null;
   st.act = (st.act || []).filter((/** @type {any} */ x) => !(x.id === a.id && x.src === a.src && !(eff?.many && x.opts?.way !== a.opts?.way)));
   /** @type {any} */
   const x = {};
@@ -1667,8 +1667,8 @@ export function cast(c, cmd) {
     && ((st.turn.used?.atk || 0) > 0 || (st.turn.used?.action || 0) < 1 + (st.turn.used?.extra || 0)) && sh.changes.get('cantrip.attack', {}, sh.hpOk).length) {
     takeAttack(c);
     swapped(st, 'cantrip-attack');
-    st.turn.used.spells = [...(st.turn.used.spells || []), { time, lvl: 0, ...(entry?.cls ? { cls: entry.cls } : {}) }];
-  } else if (!c.viaAct && (via !== 'ritual' || cmd.quick)) c.spend(time, { spell: { lvl: rec.lvl, time, cls: entry?.cls } });
+    st.turn.used.spells = [...(st.turn.used.spells || []), { id: rec.id, time, lvl: 0, ...(entry?.cls ? { cls: entry.cls } : {}) }];
+  } else if (!c.viaAct && (via !== 'ritual' || cmd.quick)) c.spend(time, { spell: { id: rec.id, lvl: rec.lvl, time, cls: entry?.cls } });
 
   // компонент с ценой: вещь должна быть в сумке; золото не списывается (правило мастера и книга),
   // вещь тратится, только если заклинание её расходует
@@ -3700,8 +3700,10 @@ export function use(c, cmd, redo = false) {
   if (raw.hurts) {
     const e = c.dice(raw.hurts.d, { kind: 'dmg', of: raw.id, tags: [raw.hurts.t], owner, more });
     rolls.push(e.id);
-    damage(c, { n: e.total, type: raw.hurts.t });
-    c.out.selfHurt = { n: e.total, roll: e.id, by: raw.id };
+    // half — та же кнопка для удавшегося спасброска героя (жало Скорпионьего доспеха): урона вдвое меньше
+    const n = raw.hurts.half ? Math.floor(e.total / 2) : e.total;
+    damage(c, { n, type: raw.hurts.t });
+    c.out.selfHurt = { n, roll: e.id, by: raw.id };
   }
   // состояние самому герою: вместе с уроном или без него (Облачение камня: вытолкнуло из камня — ошеломлён)
   if (raw.hurts || (view?.from && raw.tgt?.self === 'only')) for (const x of raw.cond || []) condMe(c, { id: x.id, ...(x.dur ? { dur: x.dur } : {}) });
@@ -3755,8 +3757,12 @@ export function use(c, cmd, redo = false) {
     // оружие другого существа: на атаки героя эффект не ложится
     if (onUid === 'other' && r === raw) o2.self = false;
     else if (onUid && r === raw) Object.assign(o2, { uid: onUid, ...(r.eff.att ? { self: true } : {}) });
-    // выпавшее остаётся числом эффекта (кость превосходства к КД); на крите — сама кость, без удвоения
-    if (r.eff.keep && r === raw) o2.n = (c.h.log || []).find((/** @type {any} */ x) => x.id === rolls[0])?.dice?.[0]?.v ?? 0;
+    // выпавшее остаётся числом эффекта (кость превосходства к КД); на крите — сама кость, без удвоения. Не добавка к удару
+    // (карта «Начало»: 2к10 хитов) — весь итог
+    if (r.eff.keep && r === raw) {
+      const e = (c.h.log || []).find((/** @type {any} */ x) => x.id === rolls[0]);
+      o2.n = (raw.dmg ? e?.dice?.[0]?.v : e?.total) ?? 0;
+    }
     // хиты, которыми герой поделился с призванным (Создание гомункула): себе меньше максимум, ему больше хитов и максимум
     if (raw.share && r === raw) {
       o2.n = (c.h.log || []).find((/** @type {any} */ x) => x.id === rolls[0])?.total ?? 0;
@@ -4073,23 +4079,36 @@ function scrollRun(c, raw, plan, view, opts, said) {
 /**
  * Заклинание, сохранённое в вещи (Act.store): записано в вещи (it.sp, item.write) или названо при накладывании (opts.scroll).
  * store.max — самый высокий круг, store.min — самый низкий (0 — заговор); store.lvl — только этого круга (татуировка заклинания).
- * Список классов не важен: вещь накладывает сама (в отличие от свитка).
+ * store.cls — только из списков этих классов (учебники Стриксхейвена); без него список не важен: вещь накладывает сама.
+ * store.again — тот же заговор, который вы наложили в этот ход (Наручи иллюзиониста); вне боя ходов нет — любой ваш.
+ * store.bySlot — вещь даёт знать заклинание, а накладываете вы своей ячейкой: её круг не ниже круга заклинания (Рубин плетения).
  * @param {Ctx} c @param {any} raw @param {any} view @param {any} opts
  */
 function storePlan(c, raw, view, opts) {
   const rules = c.rules;
   const s = raw.store;
   const it = view?.item ? (c.h.bag?.items || []).find((/** @type {any} */ x) => x.uid === view.item) : null;
-  const lo = s.lvl ?? s.min ?? 1;
-  const hi = s.lvl ?? s.max ?? 9;
-  const id = it?.sp ?? opts.scroll;
+  const sh = c.sheet();
+  const said = s.again && c.fight ? (c.st.turn.used?.spells || []).filter((/** @type {any} */ x) => x.lvl === 0 && x.id).map((/** @type {any} */ x) => x.id) : null;
+  if (said && !said.length) c.no('not-now', 'Сначала наложите в этот ход заговор: вещь повторит его');
+  const mine = s.again ? new Set(said ?? sh.spells.map((/** @type {any} */ x) => x.id)) : null;
+  const slots = s.bySlot ? sh.slotsPay.filter((/** @type {any} */ x) => x.left > 0).map((/** @type {any} */ x) => x.lvl) : null;
+  const fits = (/** @type {any} */ x) => !storeWhy(c, s, x) && (!mine || mine.has(x.id)) && (!slots || slots.some((/** @type {number} */ l) => l >= x.lvl));
+  const id = it?.sp ?? opts.scroll ?? (said?.length === 1 ? said[0] : undefined);
   if (id === undefined) {
-    const from = offered(rules.spells).filter((/** @type {any} */ x) => x.lvl >= lo && x.lvl <= hi).map((/** @type {any} */ x) => x.id);
+    const from = offered(rules.spells).filter(fits).map((/** @type {any} */ x) => x.id);
     c.no('need', 'Какое заклинание хранится в вещи?', { need: { field: 'scroll', n: 'Заклинание в вещи', from, words: Object.fromEntries(from.map((/** @type {string} */ x) => [x, rules.spells.get(x)?.n ?? x])), spells: true } });
   }
   const rec = rules.spells.get(id);
   if (!rec) c.no('unknown', 'Такого заклинания нет в правилах');
-  if (rec.lvl < lo || rec.lvl > hi) c.no('bad', lo === hi ? (lo ? `В этой вещи заклинание ${lo} круга` : 'В этой вещи заговор') : `В этой вещи заклинание ${lo}–${hi} круга`);
+  const why = storeWhy(c, s, rec);
+  if (why) c.no('bad', why);
+  if (mine && !mine.has(rec.id)) c.no('bad', said ? `«${rec.n}» вы в этот ход не накладывали: вещь повторяет только наложенный заговор` : 'Вещь повторяет только ваш заговор');
+  if (slots) {
+    const from = slots.filter((/** @type {number} */ l) => l >= rec.lvl);
+    if (opts.slot === undefined && from.length) c.no('need', 'Какой ячейкой?', { need: { field: 'slot', n: 'Круг ячейки', from } });
+    if (opts.slot !== undefined && opts.slot < rec.lvl) c.no('bad', `«${rec.n}» — ${rec.lvl} круг: нужна ячейка не ниже`);
+  }
   return { rec, it };
 }
 
@@ -4126,7 +4145,8 @@ function storeRun(c, raw, plan, view, opts, said) {
       }
     }
   }
-  c.viaAct = { slot: rec.lvl, item: view?.item, ab: raw.ab, dc: raw.dc, atk: raw.hit, scroll: true };
+  // bySlot: заклинание накладывает сам герой ячейкой, которую назвал, и круг у него — круг ячейки
+  c.viaAct = { slot: raw.store.bySlot ? opts.slot : rec.lvl, item: view?.item, ab: raw.ab, dc: raw.dc, atk: raw.hit, scroll: true };
   try {
     cast(c, { t: 'cast', spell: rec.id, opts: ownSpell(opts), ...said });
   } finally {

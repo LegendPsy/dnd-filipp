@@ -105,7 +105,7 @@ export const fiends = [
     traits: [
       NONMAGIC('shadow-demon-nonmagic'),
       TELE('shadow-demon-telepathy'),
-      { id: 'shadow-demon-incorporeal', n: 'Бестелесное движение', note: 'проходит сквозь существ и предметы, как через трудную местность; закончив ход внутри предмета, получает 1к10 силового урона' },
+      { id: 'shadow-demon-incorporeal', n: 'Бестелесное движение', note: 'проходит сквозь существ и предметы, как через трудную местность; закончив ход внутри предмета, получает 1к10 урона силовым полем' },
       { id: 'shadow-demon-light', n: 'Боязнь света', mods: [{ k: 'dis.attack', if: 'light:bright|sun' }, { k: 'dis.skill-perception', if: 'light:bright|sun & sense:sight' }], note: 'при ярком свете помеха на атаки и на Мудрость (Восприятие), если проверка полагается на зрение' },
     ],
     actions: [melee('shadow-demon-claws', 'Когти', 5, [{ d: '2d6 + 3', t: 'psy' }], { onHit: [{ id: 'adv', n: 'с преимуществом', adv: true, dmg: [{ d: '4d6 + 3', t: 'psy' }] }], note: 'если у демона было преимущество на бросок атаки — 4к6 + 3 психической энергии' }),

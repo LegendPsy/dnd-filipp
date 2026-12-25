@@ -124,6 +124,23 @@ export function onClassList(s, list, tce, adds) {
   return !!(s.lists?.includes(list) || (tce && s.listsOpt?.includes(list)) || adds.has(s.id));
 }
 
+/** @type {WeakMap<any, Set<string>>} */
+const TAKEN = new WeakMap();
+/**
+ * Заклинания из волшебных книг, которые служат вашей книгой (Item.holds с кнопкой `book-take`): в такой книге они считаются
+ * заклинаниями волшебника, даже когда в списке класса их нет («Поиск пути» в Архиве астромантии).
+ * @param {any} rules @returns {Set<string>}
+ */
+function takenSpells(rules) {
+  let out = TAKEN.get(rules);
+  if (!out) {
+    out = new Set();
+    for (const i of rules.items.values()) if (i.holds && i.acts?.some((/** @type {any} */ a) => a.hook === 'book-take')) for (const id of i.holds) out.add(id);
+    TAKEN.set(rules, out);
+  }
+  return out;
+}
+
 /**
  * Что предлагать на выбор: все записи раздела, кроме архивных (Base.archive — неофициальное, убранное из выбора).
  * Списки «выберите из всех» брать только так; уже выбранное ищут по id прямо в разделе, архив оно не теряет.
@@ -1534,7 +1551,7 @@ function state(r, hero, rules, w) {
     const fromLevels = new Set(tome ? tome.base : bookOf(w, cid));
     const adds = tome ? new Set() : classAdds(w.owned, cast.list);
     /** @type {(sp: any) => boolean} */
-    const fits = tome ? (sp) => !!sp.ritual && (tome.lists === 'any' || tome.lists.some((/** @type {string} */ l) => onClassList(sp, l, tce, adds))) : (sp) => onClassList(sp, cast.list, tce, adds);
+    const fits = tome ? (sp) => !!sp.ritual && (tome.lists === 'any' || tome.lists.some((/** @type {string} */ l) => onClassList(sp, l, tce, adds))) : (sp) => onClassList(sp, cast.list, tce, adds) || (cid === 'wizard' && takenSpells(rules).has(sp.id));
     // что записано дважды: считаем один раз на список, а не поиском по списку у каждого заклинания (книга бывает в сотни строк)
     /** @type {Set<any>} */
     const once = new Set();

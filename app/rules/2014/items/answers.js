@@ -20,7 +20,7 @@ export const ANSWERS = {};
 /** Счётчик id кнопок. @type {Record<string, number>} */
 const N = {};
 
-/** Раз в день, до рассвета (длинный отдых). */
+/** Раз в день, до рассвета (продолжительный отдых). */
 const DAWN = { n: 1, on: 'dawn' };
 
 /**
@@ -56,7 +56,7 @@ for (const id of ['wakened-scaled-ornament', 'ascendant-scaled-ornament']) {
   for (const [t, n] of Object.entries(BREATH)) add(id, 'Поглотить дыхание', 'reaction', `${n.toLowerCase()}: урона нет, и вы восстанавливаете столько же хитов`, { kin: t, when: 'damage', if: `type:${t}`, use: DAWN, hook: 'void-dmg', back: 'all' });
 }
 add('jesters-mask', 'Чудесный побег', 'reaction', 'по вам попали броском атаки: урона нет, вы телепортируетесь со снаряжением на 30 футов в свободное видимое место', { when: 'hit', use: DAWN, hook: 'void-dmg', tags: ['teleport'] });
-add('ruidium-shield', 'Психическое отражение', 'reaction', 'психический урон вместо вас получает другое видимое существо в 30 футах. После этого ваш спасбросок Харизмы Сл 20: провал — ступень истощения', { when: 'damage', if: 'type:psy', hook: 'void-dmg' });
+add('ruidium-shield', 'Психическое отражение', 'reaction', 'психический урон вместо вас получает другое видимое существо в 30 футах. После этого ваш спасбросок Харизмы Сл 20: провалили — «Порча руидия»', { when: 'damage', if: 'type:psy', hook: 'void-dmg' });
 // любой урон, а не только от попавшей атаки
 patch('shadowfell-brand-tattoo', 'shadowfell-brand-tattoo-m1', { hook: 'half-dmg' });
 

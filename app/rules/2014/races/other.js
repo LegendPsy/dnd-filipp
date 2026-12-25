@@ -122,7 +122,7 @@ export const kalashtar = {
     { id: 'dual-mind', n: 'Двойственность разума', en: 'Dual Mind', mods: [{ k: 'adv.save-wis' }] },
     resist('mental-discipline', 'Ментальная дисциплина', 'Mental Discipline', 'psy'),
     { id: 'mind-link', n: 'Связь разумов', en: 'Mind Link', acts: [{ id: 'mind-link', cost: 'free', range: 'sight', note: 'телепатическая речь с видимым существом на расстоянии до уровень × 10 футов; действием можно позволить ему отвечать вам на 1 час (только одному существу)' }] },
-    { id: 'severed-from-dreams', n: 'Отделённый от снов', en: 'Severed from Dreams', note: 'иммунитет к заклинаниям и эффектам, влияющим на сны («Вещий сон» и т. п.), но не к усыплению' },
+    { id: 'severed-from-dreams', n: 'Отделённый от снов', en: 'Severed from Dreams', note: 'иммунитет к заклинаниям и эффектам, влияющим на сны («Сновидение» и т. п.), но не к усыплению' },
   ],
   choose: [anyLang('kalashtar-language')],
 };

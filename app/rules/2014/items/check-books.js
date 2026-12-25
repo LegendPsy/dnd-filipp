@@ -10,7 +10,7 @@ import { SURGE_ROWS } from '../classes/sorcerer/wild-surge.js';
 /** @type {Record<string, Check>} */
 export const BOOKS = {};
 
-/** Раз в день, до рассвета (длинный отдых). */
+/** Раз в день, до рассвета (продолжительный отдых). */
 const DAWN = { n: 1, on: 'dawn' };
 
 /** Дописать к вещи. @param {string|string[]} ids @param {Check} c */
@@ -41,7 +41,7 @@ const act = (id, n, cost, note, more = {}) => {
 const add = (id, n, cost, note, more) => put(id, { acts: [act(id, n, cost, note, more)] });
 
 /** Поправка готовой кнопки. @param {string} id @param {string} a хвост id кнопки @param {any} p */
-const fix = (id, a, p) => put(id, { act: { [`${id}-${a}`]: p } });
+const fix = (id, a, p) => put(id, { act: { [`${id}-${a}`]: { ...(BOOKS[id]?.act?.[`${id}-${a}`] || {}), ...p } } });
 
 // ——— семьи +1, +2, +3 ———
 
@@ -53,7 +53,8 @@ for (const n of [1, 2, 3]) {
     eff: { dur: '8 h', acts: [{ id: `${tool}-cantrip`, n: 'Заговор инструмента', cost: 'action', ab: 'int', store: { lvl: 0, keep: true, time: true }, note: 'тот заговор, который выбрали: один и тот же все 8 часов' }] },
   });
   add(`plus-${n}-amulet-of-the-devout`, 'Канал без траты', 'free', 'применили «Божественный канал», пока амулет на вас: потраченное использование возвращается', { use: DAWN, hook: 'regain', regain: { res: 'channel-divinity' } });
-  put(`plus-${n}-arcane-grimoire`, { when: 'held', mods: [{ k: 'x.recover_add', v: n }] });
+  // восстановление ячеек у всех трёх одинаково, +1 круг: растут только броски и Сл
+  put(`plus-${n}-arcane-grimoire`, { when: 'held', mods: [{ k: 'x.recover_add', v: 1 }] });
   add(`plus-${n}-bloodwell-vial`, 'Вернуть 5 единиц', 'free', 'вы бросили кость хитов, чтобы восстановить хиты, и флакон при вас: возвращаются 5 единиц чародейства', { use: DAWN, when: 'rest-short', hook: 'regain', regain: { res: 'sorcery-points', n: 5 } });
   fix(`plus-${n}-dragonhide-belt`, 'm1', { roll: '1d(x.martial)', hook: 'regain', regain: { res: 'ki', n: 'roll' }, note: 'бросается кость Боевых искусств: столько очков ци вернулось' });
   put(`plus-${n}-fate-dealers-deck`, { when: 'held', acts: [
@@ -139,7 +140,7 @@ add('azorius-keyrune', 'Глазами орла', 'action', 'орёл в мил�
     ],
   });
 }
-fix('balance-card', 'b1', { range: 30, note: 'видимое существо: провал — урон, а вы восстанавливаете столько же хитов, сколько оно потеряло (впишите в «Хиты»)' });
+fix('balance-card', 'b1', { range: 30, note: 'видимое существо: провал — урон, а вы восстанавливаете столько же хитов', eff: { id: 'balance-card-life', dur: '1 round', end: 'used-up', acts: [{ id: 'balance-card-heal', n: 'Равновесие: забрать хиты', cost: 'free', use: { n: 1, on: 'never' }, drain: 'last', note: 'цель провалила спасбросок: вы восстанавливаете столько хитов, сколько урона выпало' }] } });
 add('baleful-talon', 'Вспышка когтя', 'free', 'попали этим кинжалом, и на к20 выпало 19 или 20. Хиты цели упали до 0 — она рассыпается в прах', { when: 'my-hit', if: 'with:baleful-talon', save: { ab: 'con', dc: 15, half: true }, dmg: [{ d: '6d6', t: 'necro', apart: true }] });
 
 // ——— Б–Г ———
@@ -177,7 +178,7 @@ fix('comet-card', 'b1', { range: 120, area: { shape: 'sphere', size: 20 }, note:
   add(id, 'Полное изгнание', '10 min', 'все исчадия в миле от вас с опасностью ниже 19 уходят на родной план и 100 лет не могут вернуться туда, откуда их изгнали. После этого сразу бросьте «Сбойную матрицу»');
   add(id, 'Сбойная матрица', 'free', 'после «Полного изгнания» и когда ушёл последний заряд. Кто появился, встаёт в случайных свободных местах в 60 футах и вас не слушается', { roll: '1d100', table: [
     [1, 25, 'портал на случайный план, закроется через 5 минут'], [26, 45, '2к4 беса и 2к4 квазита'], [46, 60, '1к8 суккубов или инкубов'], [61, 70, '1к10 шипастых дьяволов и 1к10 врок'],
-    [71, 80, 'арканалот, ночная карга и ракшас'], [81, 85, 'ледяной дьявол и мариллит'], [86, 90, 'балор и пит-фиенд, или, как решит мастер, на 5 минут портал к архидьяволу или владыке демонов'], [91, 100, 'Порча: трость разрушается и становится порталом'],
+    [71, 80, 'арканалот, ночная карга и ракшас'], [81, 85, 'ледяной дьявол и мариллит'], [86, 90, 'балор и исчадие преисподней, или, как решит мастер, на 5 минут портал к архидьяволу или владыке демонов'], [91, 100, 'Порча: трость разрушается и становится порталом'],
   ] });
 }
 add('crown-of-the-wrath-bringer', 'Ярость короны', 'free', 'попали броском атаки по существу: потратьте и бросьте кость хитов', { when: 'my-hit', pay: [{ hd: 1 }], dmg: [{ d: '1d(die)', t: 'psy' }] });
@@ -209,7 +210,9 @@ const ABS = /** @type {[string, string][]} */ ([['str', 'Сила'], ['dex', 'Л
 const dmgCard = (card, n, k, list) => list.map(([t, w]) => ({ id: `${card}-${t}`, n: `${n}: ${w}`, mods: [{ k: `${k}.${t}` }] }));
 const FIVE = /** @type {[string, string][]} */ ([['acid', 'кислота'], ['cold', 'холод'], ['fire', 'огонь'], ['elec', 'электричество'], ['snd', 'звук']]);
 /** Постоянные дары карт. @param {string} id @param {any[]} pick @param {string} [note] */
-const gifts = (id, pick, note = 'карта действует долго: выберите её, и числа героя изменятся. Разные карты действуют вместе') => add(id, 'Что дала карта', 'special', note, { eff: { dur: 'disp', many: true, ask: 'Какая карта?', pick } });
+const gifts = (id, pick, note = 'карта действует долго: выберите её, и числа героя изменятся. Разные карты действуют вместе') => add(id, 'Что дала карта', 'special', note, {
+  eff: { dur: 'disp', many: true, ask: 'Какая карта?', ...(pick.some((w) => w.mods.some((/** @type {any} */ m) => m.k === 'hp.max')) ? { grow: true } : {}), pick },
+});
 /** Заклинание, которое подарила карта. @param {string} id @param {string} spell @param {string} card @param {any} use @param {any} [more] */
 const cardSpell = (id, spell, card, use, more = {}) => cast(id, spell, { ...(use ? { use } : {}), note: card, ...more });
 /** Названия карт по порядку. @param {string} s */
@@ -223,7 +226,7 @@ const cards = (s) => s.split(', ').map((n, i) => [i + 1, i + 1, n]);
     { id: 'cavern', n: 'Пещера: лазание со скоростью ходьбы', mods: [{ k: 'speed.climb', v: 'speed.walk' }] },
     { id: 'celestial', n: 'Небожитель: крылья, полёт 30', mods: [{ k: 'speed.fly', v: 30 }] },
     ...dmgCard('elemental', 'Стихия, иммунитет', 'imm', FIVE),
-    { id: 'giant', n: 'Великан: максимум хитов +20', mods: [{ k: 'hp.max', v: 20 }] },
+    { id: 'giant', n: 'Великан: хиты и максимум +20', mods: [{ k: 'hp.max', v: 20 }] },
     { id: 'lance', n: 'Копьё: все характеристики +1, до 20', mods: ABS.map(([a]) => ({ k: `ab.${a}`, v: 1 })) },
     { id: 'path', n: 'Тропа: скорость +10', mods: [{ k: 'speed.walk.add', v: 10 }] },
     { id: 'shield', n: 'Щит, вы не владеете доспехами: КД 12 + Ловкость', mods: [{ k: 'ac.calc', v: '12 + mod.dex', if: 'armor:none' }] },
@@ -234,7 +237,7 @@ const cards = (s) => s.split(', ').map((n, i) => [i + 1, i + 1, n]);
   cardSpell(id, 'time-stop', 'карта «Мост»: столько раз, сколько выпало на 1к3', { n: 3, on: 'never' });
   cardSpell(id, 'gate', 'карта «Дверь»: столько раз, сколько выпало на 1к4, без материальных компонентов', { n: 4, on: 'never' });
   cardSpell(id, 'speak-with-plants', 'карта «Растение»: без ячейки раз в продолжительный отдых', { n: 1, on: 'long' });
-  cardSpell(id, 'true-resurrection', 'карта «Гробница»: один раз в течение года, без ячейки и материальных компонентов', { n: 1, on: 'never' });
+  cardSpell(id, 'true-resurrection', 'карта «Гробница»: один раз в течение года, без ячейки и материальных компонентов', { n: 1, on: 'never' }, { cost: '1 h' });
 }
 {
   // в «Руководстве мастера» (стр. 162) это колода, из которой тянут; в BMT у каждой карты ещё и своё свойство
@@ -255,7 +258,7 @@ const cards = (s) => s.split(', ').map((n, i) => [i + 1, i + 1, n]);
   const id = 'deck-of-several-things';
   put(id, { when: 'held' });
   add(id, 'Тянуть карту', 'action', 'сначала объявите, сколько карт тянете; каждую берите не позже часа после прошлой, иначе остальные взлетят и сработают разом. Что делает карта — в описании вещи', {
-    roll: '1d22', table: cards('Визирь, Солнце, Луна, Звезда, Комета, Судьба, Трон, Ключ, Рыцарь, Самоцвет, Когти, Пустота, Пламя, Череп, Идиот, Подземелье, Крушение, Эвриала, Плут, Баланс, Дурак, Шут'),
+    roll: '1d22', table: cards('Визирь, Солнце, Луна, Звезда, Комета, Судьба, Трон, Ключ, Рыцарь, Драгоценность, Когти, Пустота, Огонь, Череп, Идиот, Тюрьма, Руины, Эвриала, Плут, Равновесие, Дурак, Шут'),
   });
   gifts(id, [
     ...ABS.map(([a, w]) => ({ id: `star-${a}`, n: `Звезда: ${w} +1, до 24`, mods: [{ k: `ab.${a}`, v: 1 }, { k: `ab.${a}.cap`, v: 24 }] })),
@@ -270,15 +273,17 @@ const cards = (s) => s.split(', ').map((n, i) => [i + 1, i + 1, n]);
   gifts(id, [
     { id: 'champion', n: 'Чемпион: +1 к атаке и урону оружием, 8 часов', mods: [{ k: 'atk.weapon', v: 1 }, { k: 'dmg.weapon', v: 1 }] },
     { id: 'dawn', n: 'Рассвет: бонус мастерства к инициативе, 8 часов', mods: [{ k: 'init', v: 'pb' }] },
-    { id: 'day', n: 'День: +1 к спасброскам до долгого отдыха', mods: [{ k: 'save.all', v: 1 }] },
+    { id: 'day', n: 'День: +1 к спасброскам до продолжительного отдыха', mods: [{ k: 'save.all', v: 1 }] },
     { id: 'night', n: 'Ночь: тёмное зрение 300 футов, 8 часов', mods: [{ k: 'sense.darkvision', v: 300 }] },
     ...dmgCard('chaos', 'Хаос, сопротивление', 'res', FIVE),
     ...dmgCard('order', 'Порядок, сопротивление', 'res', [['force', 'силовое поле'], ['necro', 'некротическая энергия'], ['poi', 'яд'], ['psy', 'психический урон'], ['rad', 'излучение']]),
     ...[['wis', 'Мудрость'], ['int', 'Интеллект'], ['cha', 'Харизма']].map(([a, w]) => ({ id: `student-${a}`, n: `Студент: владение спасброском, ${w}`, mods: [{ k: `save.prof.${a}` }] })),
-    { id: 'dusk', n: 'Сумерки: помеха на инициативу до долгого отдыха', mods: [{ k: 'dis.init' }] },
-    { id: 'monster', n: 'Чудовище: −1к4 к спасброскам до долгого отдыха', mods: [{ k: 'save.all', v: '-1d4' }] },
+    { id: 'dusk', n: 'Сумерки: помеха на инициативу до продолжительного отдыха', mods: [{ k: 'dis.init' }] },
+    { id: 'monster', n: 'Чудовище: −1к4 к спасброскам до продолжительного отдыха', mods: [{ k: 'save.all', v: '-1d4' }] },
     { id: 'mystery', n: 'Тайна: помеха на спасброски Интеллекта, 1 час', mods: [{ k: 'dis.save', if: 'ab:int' }] },
   ], 'карта действует часами или днями, срок назван: выберите её, и числа героя изменятся, а вышел срок — снимите эффект. Разные карты действуют вместе');
+  add(id, 'Карта «Начало»', 'special', 'карта вытянута: хиты и максимум хитов больше на 2к10, максимум на 8 часов', { roll: '2d10', tgt: { n: 1, self: 'only' }, eff: { dur: '8 h', keep: true, grow: true, mods: [{ k: 'hp.max', v: 'n' }] } });
+  add(id, 'Карта «Конец»', 'special', 'карта вытянута: вам 2к10 урона некротической энергией, и максимум хитов меньше на столько же (но не ниже 10) до продолжительного отдыха или «Снятия проклятья»', { hurts: { d: '2d10', t: 'necro' }, eff: { dur: 'disp', end: 'rest-long', keep: true, mods: [{ k: 'hp.max', v: '-n' }] } });
   add(id, 'Карта «Судьба»', 'special', 'карта вытянута: первый раз, когда урон опустил бы вас до 0 хитов, остаётся 1', { eff: { dur: 'disp', acts: [{ id: `${id}-destiny`, n: 'Судьба: остаться на 1 хите', cost: 'free', when: 'zero', use: { n: 1, on: 'never' }, hook: 'relentless', note: 'один раз; потом снимите эффект карты' }] } });
   add(id, 'Карта «Справедливость»', 'special', 'карта вытянута: 8 часов вы уравниваете броски', { eff: { dur: '8 h', acts: [{ id: `${id}-justice`, n: 'Справедливость: без преимущества и помехи', cost: 'reaction', when: 'adv-roll', range: 60, note: 'бросок к20 ваш или существа в 60 футах: преимущество и помеха на него не действуют' }] } });
   cardSpell(id, 'augury', 'карта «Канцлер»: один раз за 8 часов, без материальных компонентов', { n: 1, on: 'never' });
@@ -315,6 +320,7 @@ add('delvers-claws', 'Воззвать к руне', 'action', 'выберите
 }
 fix('devotees-censer', 'm1', { eff: { dur: '1 min', turn: { heal: '1d4' } }, note: 'минуту облако на 10 футов вокруг кистеня: в начале каждого вашего хода вы и все в облаке восстанавливаете по 1к4 хитов. Вам прибавится само' });
 add('dimensional-loop', 'Сложить пространство', 'free', 'выберите видимое место в 60 футах: до конца хода оно будто в 5 футах от вас. Можно шагнуть туда без провоцированных атак, бить туда рукопашной, брать оттуда вещи', { use: DAWN });
+fix('voyager-staff', 'cast-misty-step', { cost: 'action' });
 add('docent', 'Жизнеобеспечение', 'free', 'конец вашего хода с 0 хитов: проверка Медицины самого шара. Итог 10 и больше — вы стабилизированы', { when: 'turn-end', if: 'hp:zero', roll: '1d20 + 6' });
 fix('documancy-satchel', 'cast-comprehend-languages', { note: 'с 3 ранга: действием достаёте свиток, следующим действием читаете его; через 10 минут свиток исчезает' });
 fix('donjon-card', 'b1', { range: 30 });
@@ -410,7 +416,7 @@ add('grasping-whip', 'Подтянуть', 'free', 'попали кнутом п
 }
 {
   const LANGS = [{ k: 'lang.abyssal' }, { k: 'lang.infernal' }];
-  const hit = (/** @type {string} */ id) => ({ id: `${id}-hit`, n: 'Сокрушить', cost: 'free', when: 'my-hit', if: `with:${id}`, dmg: [{ d: '2d6', t: 'blunt' }], roll: '1d6', note: 'по желанию; бросок без вида урона рядом — психический урон, который за это получаете вы сами' });
+  const hit = (/** @type {string} */ id) => ({ id: `${id}-hit`, n: 'Сокрушить', cost: 'free', when: 'my-hit', if: `with:${id}`, dmg: [{ d: '2d6', t: 'blunt' }], hurts: { d: '1d6', t: 'psy' }, note: 'по желанию; за это вы сами получаете 1к6 психического урона: хиты уменьшатся сами' });
   const back = (/** @type {string} */ id) => act(id, 'Вернуть боль', 'reaction', 'с молотом в руках: видимое существо в 30 футах попало по вам атакой и получает столько же психического урона, сколько получили вы', { when: 'hit', use: DAWN, range: 30 });
   const LIE = { k: 'adv.skill-insight', if: 'vs:lie' };
   const BURROW = { k: 'speed.burrow', v: 'speed.walk' };
@@ -430,7 +436,7 @@ keyrune('gruul-keyrune', 'rhinoceros', 'кератоком (числа носо�
   fix(id, 'p1', { note: 'удар о землю: круг рун радиусом 15 футов на минуту. Вышли из круга — +3 нет, снимите эффект; новый круг гасит прежний, убрать его можно бонусным действием', eff: { dur: '1 min', mods: [{ k: 'atk.weapon', v: 3, if: `with:${id}` }, { k: 'dmg.weapon', v: 3, if: `with:${id}` }] } });
 }
 put('harkons-bite', { curse: { lock: ['attune', 'wear'], end: 'spell', note: 'ожерелье не снять, пока его не снимет сам хозяин или на вас не наложат «Снятие проклятья». Надевший или снявший его заражён ликантропией волка-оборотня до рассвета после ближайшего полнолуния; ожерелье ещё на вас — всё сначала' } });
-put('harp-of-gilded-plenty', { mods: [{ k: 'roll.min.check', v: 10, if: 'ab:cha' }] });
+put('harp-of-gilded-plenty', { when: 'carried', mods: [{ k: 'roll.min.check', v: 10, if: 'ab:cha' }] });
 cast('harp-of-gilded-plenty', 'heroes-feast', { cost: '10 min', note: '10 минут игры на арфе; снова не раньше чем через 1к10 + 10 дней' });
 spellbook('heart-weavers-primer', 'p1', 'enchantment', ['antipathy-sympathy', 'charm-person', 'dominate-person', 'enthrall', 'hypnotic-pattern', 'modify-memory', 'suggestion']);
 add('helm-of-perfect-potential', 'Стрела стихийного хаоса', 'bonus', 'видимое существо; вид урона на выбор', { range: 90, save: { ab: 'dex', dc: 20, half: true }, dmg: [{ d: '4d6', t: ['acid', 'cold', 'fire', 'elec', 'snd'] }] });
@@ -476,7 +482,7 @@ add('ioun-stone-language-knowledge', 'Какой язык', 'special', 'язык
 put('jester-card', { when: 'held' });
 add('jesters-mask', 'Вверх тормашками', 'free', 'на к20 выпала 1: считайте, что выпало 20', { when: ['fail-check', 'fail-save', 'miss'], use: DAWN, hook: 'roll-twenty', nat: 1 });
 fix('key-card', 'cast-knock', { use: undefined, pay: [{ charges: 1 }], note: 'само заклинание не издаёт звука' });
-put('key-card', { magic: { charges: { max: 5, on: 'dawn', back: '5' } } });
+put('key-card', { when: 'held', magic: { charges: { max: 5, on: 'dawn', back: '5' } } });
 
 // ——— К–Л ———
 add('khrusor-spear-of-heliod', 'Благословение рассвета', 'special', 'вы почитаете бога солнца, набожность 3 или больше: каждый рассвет 15 временных хитов', { use: DAWN, thp: '15', tgt: { n: 1, self: 'only' } });
@@ -520,12 +526,12 @@ add('lifewell-tattoo', 'Защита жизни', 'auto', 'хиты опусти
 fix('living-loot-satchel', 'b2', { use: { n: 5, on: 'dawn' } });
 put('longbow-of-the-healing-hearth', { weapon: { cat: 'martial', range: 'ranged', d: '1d8', t: 'pierce', props: ['ammunition', 'heavy', 'two-handed'], rng: [150, 600] } });
 fix('longbow-of-the-healing-hearth', 'p1', { use: { n: 1, on: 'turn' }, range: 150 });
-/** Учебник Стриксхейвена: к4 к проверке за заряд и заклинание 1 круга на день. @param {string} id @param {string} skills @param {string} lists */
-const primer = (id, skills, lists) => {
+/** Учебник Стриксхейвена: к4 к проверке за заряд и заклинание 1 круга на день. @param {string} id @param {string} skills @param {string} lists @param {string[]} cls */
+const primer = (id, skills, lists, cls) => {
   fix(id, 'p1', { when: 'check', hook: 'add-to-roll', note: `держа учебник: проверка ${skills}, сразу после броска к20` });
-  add(id, 'Заклинание учебника', 'action', `в конце продолжительного отдыха вы изучили учебник и выбрали заклинание 1 круга из списка ${lists}: до следующего отдыха накладываете его один раз без ячейки, держа учебник`, { use: { n: 1, on: 'long' }, ab: ['int', 'wis', 'cha'], store: { lvl: 1, keep: true, time: true } });
+  add(id, 'Заклинание учебника', 'action', `в конце продолжительного отдыха вы изучили учебник и выбрали заклинание 1 круга из списка ${lists}: до следующего отдыха накладываете его один раз без ячейки, держа учебник`, { use: { n: 1, on: 'long' }, ab: ['int', 'wis', 'cha'], store: { lvl: 1, keep: true, time: true, cls } });
 };
-primer('lorehold-primer', 'Истории или Религии', 'жреца или волшебника');
+primer('lorehold-primer', 'Истории или Религии', 'жреца или волшебника', ['cleric', 'wizard']);
 {
   const id = 'lubas-tarokka-of-souls';
   put(id, { when: 'held', mods: [{ k: 'conc.keep', if: 'school:divination' }] });
@@ -554,6 +560,7 @@ for (const [s, n, devils] of /** @type {[string, number, [string, string][]][]} 
   const id = `mace-of-the-black-crown-${s}`;
   put(id, { mods: [{ k: 'lang.infernal' }, ...(n > 1 ? [{ k: 'res.poi' }] : []), ...(n > 2 ? [{ k: 'res.fire' }, { k: 'ignore.res.fire', if: `with:${id}` }] : [])] });
   if (n > 1) put(id, { acts: [{ id: `${id}-fire`, n: 'Зажечь булаву', cost: 'bonus', eff: { id: `${id}-fire`, dur: 'disp', mods: [{ k: 'dmg.dice.weapon', v: `${n}d6`, t: 'fire', if: `with:${id}` }] }, note: 'горит, пока не скажете слово снова или не выпустите из руки: светит ярко на 40 футов и тускло ещё на 40' }] });
+  else fix(id, 'fire', { note: 'горит, пока не скажете слово снова или не выпустите из руки: светит ярко на 40 футов и тускло ещё на 40' });
   devils.forEach(([c, name], i) => put(id, { acts: [{ id: `${id}-${c}`, n: `Призвать: ${name}`, cost: 'action', ...(i ? { pay: [{ res: `${id}-imp` }] } : { use: DAWN }), summon: { creature: c, turn: 'own-init' }, eff: { dur: '10 min' }, note: 'держа булаву: дьявол дружелюбен к вам и спутникам, слушается слов, через 10 минут возвращается в Девять Преисподних. Один дьявол до рассвета' }] }));
 }
 fix('masque-charm', 'cast-disguise-self', { use: { n: 1, on: 'dusk' }, note: 'раскусить облик: Сл 13. Кончится и раньше, если снять булавку' });
@@ -591,6 +598,7 @@ put('murgaxors-orb', { dropActs: ['murgaxors-orb-cast-suggestion'] });
 // ——— Н–О ———
 fix('needle-of-mending', 'cast-mending', { cost: 'action' });
 fix('nightfall-pearl', 'l1', { cost: '10 min' });
+put('nightfall-pearl', { when: 'carried' });
 add('nimbus-coronet', 'Облачная форма', 'action', 'руна венца: пока вы дееспособны или не закончите сами (действие не нужно)', { use: DAWN, eff: { dur: '1 min', mods: [{ k: 'speed.fly', v: 60 }, ...['blunt', 'pierce', 'slash'].map((t) => ({ k: `res.${t}` }))] } });
 {
   const id = 'obviators-lenses';
@@ -612,7 +620,7 @@ const richComp = (id, gp) => {
   for (const n of [2, 3]) add(id, `Компонент до ${gp * n} зм`, 'free', 'накладываете заклинание, держа вещь: материальный компонент с ценой не нужен', { when: 'cast', pay: [{ charges: n }], alter: [{ k: 'comp', v: `ME${gp * n}` }] });
 };
 richComp('orb-of-skoraeus', 300);
-put('orb-of-skoraeus', { mods: [{ k: 'save.conc', v: 2 }, { k: 'sense.darkvision', v: 120 }] });
+put('orb-of-skoraeus', { mods: [{ k: 'save.conc', v: 2 }, { k: 'sense.devil', v: 120 }] });
 put('orb-of-the-veil', { drop: ['sense.darkvision'], mods: [{ k: 'sense.darkvision.or', v: 60 }] });
 {
   const id = 'orrery-of-the-wanderer';
@@ -662,10 +670,10 @@ prehistoric('carnelian-triceratops', 'triceratops', 'трицератопсом 
 prehistoric('kyanite-pteranodon', 'pteranodon', 'птеранодоном (Средний или меньше может лететь верхом)', '8 h', '8 часов', '7 дней');
 prehistoric('pyrite-plesiosaurus', 'plesiosaurus', 'плезиозавром (можно плыть верхом)', '12 h', '12 часов', '4 дня', { acts: [{ id: 'plesiosaurus-water-breathing', cost: 'action', spell: 'water-breathing', note: 'пока едете на плезиозавре, сколько угодно раз' }] });
 add('prehistoric-figurine-of-wondrous-power-jasper-tyrannosaurus-rex', 'Приказ тираннозавру', 'free', 'на каждый приказ, в том числе вернуться в статуэтку: выпало 1 — он враждебен вам и спутникам, пока не упадёт до 0 хитов', { roll: '1d20' });
-primer('prismari-primer', 'Акробатики или Выступления', 'барда или чародея');
-primer('quandrix-primer', 'Магии или Природы', 'друида или волшебника');
-primer('silverquill-primer', 'Запугивания или Убеждения', 'барда или жреца');
-primer('witherbloom-primer', 'Природы или Выживания', 'друида или волшебника');
+primer('prismari-primer', 'Акробатики или Выступления', 'барда или чародея', ['bard', 'sorcerer']);
+primer('quandrix-primer', 'Магии или Природы', 'друида или волшебника', ['druid', 'wizard']);
+primer('silverquill-primer', 'Запугивания или Убеждения', 'барда или жреца', ['bard', 'cleric']);
+primer('witherbloom-primer', 'Природы или Выживания', 'друида или волшебника', ['druid', 'wizard']);
 spellbook('protective-verses', 'p1', 'abjuration', ['arcane-lock', 'dispel-magic', 'globe-of-invulnerability', 'glyph-of-warding', 'mordenkainens-private-sanctum', 'protection-from-evil-and-good', 'symbol']);
 fix('protective-verses', 'p2', { range: 30 });
 add('protective-verses', 'Запереть книгу', 'action', 'коснитесь обложки: книга заперта, как «Волшебным замком»');
@@ -687,7 +695,7 @@ add('protective-verses', 'Запереть книгу', 'action', 'коснит�
   // осечка наступает, когда к10 + число применений дают 11: десятое применение уже наверняка
   fix(id, 'b1', { use: { n: 10, on: 'long' }, note: 'конус 10 футов. После каждого применения — «Проверка осечки»' });
   add(id, 'Проверка осечки', 'free', 'прибавьте число применений с последнего продолжительного отдыха, считая это: 11 и больше — осечка', { roll: '1d10' });
-  add(id, 'Осечка: урон вам', 'free', 'огонь бьёт по вам: впишите урон через «Меня ранили». До продолжительного отдыха огнемёт не работает', { roll: '4d6' });
+  add(id, 'Осечка: урон вам', 'free', 'урон получаете вы, и до продолжительного отдыха огнемёт не работает', { tgt: { self: 'only' }, hurts: { d: '4d6', t: 'fire' } });
 }
 add('pyxis-of-pandemonium', 'Коснуться на минуту', '1 min', 'вы словно закончили короткий отдых (нажмите его), и на вас «Благословение» до следующего отдыха. Потом спасбросок Мудрости Сл 17 от шёпота: провал — час очарованы сосудом и делаете всё, чтобы его открыть; успех — сутки шёпот не действует', { use: { n: 1, on: 'long' }, eff: { dur: 'disp', end: ['rest-short', 'rest-long'], mods: [{ k: 'atk.all', v: '1d4' }, { k: 'save.all', v: '1d4' }] } });
 add('pyxis-of-pandemonium', 'Открыть сосуд', 'action', 'Сл всех заклинаний сосуда 17. Через минуту он исчезает и через сутки появляется запечатанным в случайном месте этого плана', { roll: '1d8', table: cards('Людоедство: существа в 60 футах — Мудрость Сл 17 или минуту в исступлении, Жёлчная порча: «Вред» по существам в 30 футах, Потоп: «Цунами» в 120 футах, Взгляд медузы: «Окаменение» по существам в 30 футах, Лабиринт: «Лабиринт» по существам в 30 футах, Кошмар: 1к4 теневых демона, Рой: «Нашествие насекомых» радиусом 30 футов, Веселье: «Неудержимая пляска» по существам в 30 футах') });
@@ -715,7 +723,7 @@ add('rotor-of-return', 'Точка возврата', 'action', 'ротор за
 add('rotor-of-return', 'Вернуться к точке', 'bonus', 'телепорт в точку возврата, если до неё не больше 500 футов', { use: DAWN });
 richComp('ruby-weave-gem', 500);
 put('ruby-weave-gem', { when: 'held' });
-add('ruby-weave-gem', 'Заклинание на день', 'action', 'в конце продолжительного отдыха вы выбрали одно заклинание любого класса, круг которого вам доступен: до следующего отдыха вы его знаете и накладываете своими ячейками', { pay: [{ slot: 'any' }], store: { keep: true, time: true } });
+add('ruby-weave-gem', 'Заклинание на день', 'action', 'в конце продолжительного отдыха вы выбрали одно заклинание любого класса, круг которого вам доступен: до следующего отдыха вы его знаете и накладываете своими ячейками', { pay: [{ slot: 'any' }], store: { keep: true, time: true, bySlot: true } });
 for (const st of ['dormant', 'awakened', 'exalted']) {
   const id = `ruins-wake-${st}`, up = st !== 'dormant';
   put(id, { drop: up ? ['dmg.dice.weapon'] : undefined, mods: [{ k: 'weapon.returns' }, { k: 'lang.abyssal' }, { k: 'lang.orc' }, ...(up ? [{ k: 'dmg.dice.weapon', v: '2d8', t: 'pierce' }] : [])] });
@@ -746,17 +754,31 @@ fix('sending-stone', 'l1', { note: 'только после удачной «П�
 add('sending-stone', 'Проверка связи', 'free', 'часть того же действия: успех — «Послание» уходит, провал — связи нет, но камень не потрачен', { check: { skill: 'arcana', dc: 15 } });
 add('sending-stone', 'Слухи', 'special', 'со 2 ранга, когда франшиза начинает крупное задание: успех — до трёх слухов о его участниках; с 3 ранга мастер намекнёт, что в них неточно', { check: { skill: 'history', dc: 15 } });
 fix('sensory-stone', 'b1', { range: 'touch' });
-fix('sensory-stone', 'b3', { use: undefined, pay: [{ item: 1 }], if: 'cond:charmed|frightened', note: 'очарование или испуг с вас кончается: снимите его в «Состояниях». Камень разрушается' });
+fix('sensory-stone', 'b3', { use: undefined, pay: [{ item: 1 }], if: 'cond:charmed|frightened', tgt: { self: 'only' }, cure: ['charmed', 'frightened'], cureOne: true, note: 'очарование или испуг с вас кончается. Камень разрушается' });
 shard('shadowfell-shard', { note: 'к заклинанию применили метамагию, держа или нося осколок: выберите характеристику — у одной цели заклинания до конца вашего следующего хода помеха на её проверки и спасброски' });
 {
   const id = 'shield-of-the-blazing-dreadnought';
   put(id, { dropActs: [`${id}-b2`, `${id}-b3`] });
   fix(id, 'b1', { use: DAWN, note: 'лава течёт по желобам щита минуту', eff: { dur: '1 min', mods: [{ k: 'imm.fire' }], acts: [
-    { id: `${id}-cleanse`, n: 'Очищающий огонь', cost: 'action', range: 30, note: 'видимое существо (можно вы сами) избавляется от одной болезни или состояния на выбор: ослеплено, очаровано, оглохло или отравлено' },
+    { id: `${id}-cleanse`, n: 'Очищающий огонь', cost: 'action', range: 30, tgt: { n: 1, self: true }, cure: ['disease', 'blinded', 'charmed', 'deafened', 'poisoned'], cureOne: true, note: 'видимое существо (можно вы сами) избавляется от одной болезни или состояния на выбор: ослеплено, очаровано, оглохло или отравлено' },
     { id: `${id}-bash`, n: 'Удар щитом', cost: 'free', turnOnce: `${id}-bash`, range: 5, save: { ab: 'str', dc: '8 + pb + mod.str', half: true }, dmg: [{ d: '3d6', t: 'blunt' }, { d: '3d6', t: 'fire' }], note: 'вместо одной атаки действия «Атака», раз в ход. Провал — урон, и цель падает ничком' },
   ] } });
 }
 put('shield-of-the-tortoise', { curse: { lock: ['attune', 'part'], mods: [{ k: 'speed.mul', v: 0.5 }, { k: 'd20.set.init', v: 1 }], note: 'скорость вдвое меньше; на инициативе на к20 всегда считается 1, и изменить инициативу ничем нельзя' } });
+// камень ночной карги: касание лечит любую болезнь; эфирный облик он даёт только карге
+put('heartstone', { when: 'carried' });
+add('heartstone', 'Коснуться камнем', 'action', 'касание камня излечивает любую болезнь. Уходить в эфир он помогает только ночной карге', { range: 'touch', tgt: { n: 1, self: true }, cure: ['disease'] });
+fix('outer-essence-shard-lawful', 'b2', { tgt: { n: 1, self: true }, cure: ['charmed', 'blinded', 'deafened', 'frightened', 'poisoned', 'stunned'], cureOne: true });
+// рог сам снимает с вас испуг
+for (const a of ['a1', 'a2']) fix('war-horn-of-valor', a, { cure: ['frightened'] });
+// где вещь работает: карту показывают, на инструменте играют и в рог трубят из руки; детали планетария и рули — по настройке;
+// сосуды, шары и наборы — при себе (раньше все они считались одеждой)
+put(['ruin-card', 'sage-card', 'skull-card', 'sun-card', 'emerald-pen', 'revelers-concertina', 'siren-song-lyre', 'war-horn-of-valor', 'warriors-passkey',
+  ...['anstruth-harp', 'canaith-mandolin', 'cli-lyre', 'doss-lute', 'fochlucan-bandore', 'mac-fuirmidh-cittern', 'ollamh-harp'].map((x) => `instrument-of-the-bards-${x}`)], { when: 'held' });
+put(['chronolometer', 'dimensional-loop', 'far-gear', 'rotor-of-return', 'timepiece-of-travel', 'wheel-of-stars', 'flying-citadel-helm', 'spelljamming-helm'], { when: 'attuned' });
+put(['pyxis-of-pandemonium', 'documancy-satchel', 'sending-stones', 'voting-kit', 'vox-seeker', 'whisper-jar', 'witchlight-watch', 'orc-stone', 'professor-orb', 'professor-skant'], { when: 'carried' });
+put('iggwilvs-horn', { when: 'held' });
+// в книге у посоха есть имя, а было просто «Посох»
 add('shiftweave', 'Сменить наряд', 'bonus', 'скажите слово: одежда на вас принимает другой из встроенных фасонов (до пяти)');
 add('shrieking-greaves', 'Визг поножей', 'free', 'проклятие: вы начали ход испуганным. Спасаются вы и каждое существо в 10 футах; свой урон впишите через «Меня ранили»', { when: 'turn-start', if: 'cond:frightened', save: { ab: 'con', dc: 15, half: true }, dmg: [{ d: '2d8', t: 'snd' }] });
 for (const [st, dc] of /** @type {[string, number][]} */ ([['dormant', 13], ['awakened', 15], ['exalted', 17]])) {
@@ -822,7 +844,7 @@ add('sword-of-the-paruns', 'Приказ меча', 'free', 'раз в ваш х
 {
   const id = 'teeth-of-dahlver-nar';
   put(id, { when: 'carried', magic: { charges: undefined }, dropActs: ['counterspell', 'create-undead', 'dominate-monster', 'evards-black-tentacles', 'eyebite'].map((s) => `${id}-cast-${s}`) });
-  add(id, 'Вытянуть зуб', 'action', 'держа мешок. Зуб уже был — берите ближайший меньший неиспользованный. В тот же ход посейте его (союзники на 10 минут) или вживите; иначе в конце хода бросьте кость: чётное — существа появились врагами, нечётное — зуб вживился сам', { roll: '1d20', table: cards('Глазастые кошки: 9 кошек, Удивительный день: простолюдин, Золотой век: 10 гоблинов и гоблин-вожак, Убийства на мельничной дороге: 3 зелёные карги, Погибель Мальфегги: королева ящеролюдов и 4 ящеролюда, Тайна конюха: 2 инкуба, Сон осла: единорог, За скалой: 2 мозгоеда, Исчезновения в Хаф-Холлоу: 4 гигантские жабы, Легенды о призраках: гигантский осьминог и маг и призрак, Тысяча смертей: вампир, Кошмары Каггаша: многоглазый ужас, Три моста в небо: 3 они, Когти Драготы: взрослый красный драколич, Пепел веков: дао и джинн и ифрит и марид, Дочери Бела: дьявол преисподней, Почему кричит небо: древний синий дракон, Последний тарраск: тарраск на 1к4 раунда (вам не подчиняется), Зуб Инсендакса: древний красный дракон, Зуб Дальвер-Нара: жрец') });
+  add(id, 'Вытянуть зуб', 'action', 'держа мешок. Зуб уже был — берите ближайший меньший неиспользованный. В тот же ход посейте его (союзники на 10 минут) или вживите; иначе в конце хода бросьте кость: чётное — существа появились врагами, нечётное — зуб вживился сам', { roll: '1d20', table: cards('Глазастые кошки: 9 кошек, Удивительный день: простолюдин, Золотой век: 10 гоблинов и гоблин-вожак, Убийства на мельничной дороге: 3 зелёные карги, Погибель Мальфегги: королева ящеролюдов и 4 ящеролюда, Тайна конюха: 2 инкуба, Сон осла: единорог, За скалой: 2 мозгоеда, Исчезновения в Хаф-Холлоу: 4 гигантские жабы, Легенды о призраках: гигантский осьминог и маг и призрак, Тысяча смертей: вампир, Кошмары Каггаша: многоглазый ужас, Три моста в небо: 3 они, Когти Драготы: взрослый красный драколич, Пепел веков: дао и джинн и ифрит и марид, Дочери Бела: исчадие преисподней, Почему кричит небо: древний синий дракон, Последний тарраск: тарраск на 1к4 раунда (вам не подчиняется), Зуб Инсендакса: древний красный дракон, Зуб Дальвер-Нара: жрец') });
   /** Кнопка вживлённого зуба: видна, только когда выбран этот зуб. */
   const tooth = (way, n, cost, more) => ({ id: `${id}-t${way}${more.spell ? `-${more.spell}` : ''}`, ...(more.spell ? {} : { n }), cost, way: `t${way}`, ...more });
   /** @param {number} n @param {string} what @param {any[]} [mods] */
@@ -837,9 +859,9 @@ add('sword-of-the-paruns', 'Приказ меча', 'free', 'раз в ваш х
     tooth(2, '', 'special', { spell: 'sanctuary', dc: 18, spellDur: '24 h', noConc: true, tgt: { self: 'only' }, note: 'зуб накладывает его на вас в конце каждого продолжительного отдыха' }),
     tooth(3, 'Подставить союзника', 'reaction', { when: 'hit', use: { n: 1, on: ['short', 'long'] }, note: 'по вам попали, союзник в 5 футах: попадание достаётся ему' }),
     tooth(4, 'Призрачные клинки', 'free', { when: 'my-dmg', if: 'target:not-acted', dmg: [{ d: '3d10', t: 'slash' }], note: 'вы ранили цель, которая ещё не ходила в этом бою' }),
-    tooth(5, 'Утро в чешуе', 'special', { note: 'каждый продолжительный отдых: спасбросок Телосложения Сл 15, провал — степень истощения' }),
+    tooth(5, 'Утро в чешуе: провал', 'special', { when: 'rest-long', exh: 1, note: 'в конце каждого продолжительного отдыха спасбросок Телосложения Сл 15. Провалили — нажмите: ступень истощения приложение поставит само' }),
     tooth(6, 'Сладкая улыбка', 'free', { when: 'check', if: 'ab:cha & vs:humanoid', roll: '1d10', hook: 'add-to-roll', note: 'проверка Харизмы против гуманоида; на следующем рассвете он станет вам враждебен' }),
-    tooth(7, 'Рог единорога', 'action', { range: 'touch', use: { n: 3, on: 'dawn' }, tgt: { n: 1, self: true }, heal: '2d8 + 2', note: 'и все болезни и яды на цели кончаются. Ваш новый недостаток: увидев зло в действии, вы обязаны ему противостоять' }),
+    tooth(7, 'Рог единорога', 'action', { range: 'touch', use: { n: 3, on: 'dawn' }, tgt: { n: 1, self: true }, heal: '2d8 + 2', cure: ['disease', 'poisoned'], note: 'все болезни и яды на цели кончаются. Ваш новый недостаток: увидев зло в действии, вы обязаны ему противостоять' }),
     tooth(8, '', 'action', { spell: 'detect-thoughts', note: 'сколько угодно раз, без компонентов; говорить мыслями можно на 120 футов' }),
     tooth(10, '', 'action', { spell: 'evards-black-tentacles', dc: 18, use: DAWN }),
     tooth(11, 'Укус вампира', 'action', { atk: 'melee-weapon', props: ['finesse'], reach: 5, dmg: [{ d: '1d6', t: 'pierce' }], note: 'как безоружный удар, в действии Атака' }),
@@ -847,15 +869,16 @@ add('sword-of-the-paruns', 'Приказ меча', 'free', 'раз в ваш х
     tooth(12, '', 'action', { spell: 'eyebite', use: DAWN, note: 'после каждого продолжительного отдыха бросьте к20: на 20 в 30 футах появляется аберрация и нападает' }),
     tooth(13, '', 'action', { spell: 'detect-magic', note: 'сколько угодно раз. Пока вы настроены меньше чем на 3 предмета, у вас лишняя степень истощения' }),
     tooth(14, '', '1 min', { spell: 'create-undead', use: DAWN, note: 'заодно в 5 милях от вас появляется скелет, зомби или упырь и ищет живых' }),
-    tooth(15, '', 'reaction', { spell: 'counterspell', when: 'see-cast', slot: 9, use: DAWN, note: 'не отменили зубом ни одного заклинания с прошлого продолжительного отдыха — после отдыха максимум хитов меньше на 2к10' }),
+    tooth(15, '', 'reaction', { spell: 'counterspell', when: 'see-cast', slot: 9, use: DAWN, note: 'не отменили зубом ни одного заклинания до конца продолжительного отдыха — нажмите «Плата за бездействие»' }),
+    tooth(15, 'Плата за бездействие', 'special', { id: `${id}-idle`, when: 'rest-long', roll: '2d10', eff: { dur: 'disp', keep: true, mods: [{ k: 'hp.max', v: '-n' }] }, note: 'с прошлого продолжительного отдыха зуб не отменил ни одного заклинания: максимум хитов меньше на 2к10. Опустился до 0 — вы умираете' }),
     tooth(16, '', 'action', { spell: 'dominate-monster', dc: 18, use: DAWN }),
     tooth(18, 'Ярость тарраска', 'free', { when: 'damage', note: 'за один ход вы получили 20 урона или больше: спасбросок Мудрости Сл 18, провал — следующий ход вы в ярости бьёте без оружия того, кто вас ранил' }),
-    tooth(19, 'Огонь дракона', 'action', { area: { shape: 'cone', size: 90 }, save: { ab: 'dex', dc: 24, half: true }, dmg: [{ d: '26d6', t: 'fire' }], note: 'после выдоха у вас две степени истощения: отметьте их' }),
+    tooth(19, 'Огонь дракона', 'action', { area: { shape: 'cone', size: 90 }, save: { ab: 'dex', dc: 24, half: true }, dmg: [{ d: '26d6', t: 'fire' }], exh: 2, note: 'после выдоха у вас две ступени истощения, приложение поставит их само' }),
     tooth(20, 'Помощь богов', 'action', { note: 'опишите, какой помощи просите; что произойдёт, решает мастер. Снова через 7 дней' }),
   ] } });
 }
 add('telescopic-transporter', 'Отправиться к звёздам', '1 h', 'час наведения. Успех — вы и до восьми согласных существ, касаясь телескопа, переноситесь к цели; провал — «Происшествие»', { check: { skill: 'arcana', dc: 17 } });
-add('telescopic-transporter', 'Происшествие', 'free', 'проверка не удалась (мастер может выбрать сам)', { roll: '1d6', table: cards('вы дрейфуете в Астральном море, вы на другом плане, взрыв: 8к6 некротического урона всем в 60 футах; выжившие гуманоиды — как после «Перерождения», рядом существо из Астрального моря, вы на другой планете у ближайшей к цели системы, вы у цели и покрыты безвредной слизью') });
+add('telescopic-transporter', 'Происшествие', 'free', 'проверка не удалась (мастер может выбрать сам)', { roll: '1d6', table: cards('вы дрейфуете в Астральном море, вы на другом плане, взрыв: 8к6 некротического урона всем в 60 футах; выжившие гуманоиды — как после «Реинкарнации», рядом существо из Астрального моря, вы на другой планете у ближайшей к цели системы, вы у цели и покрыты безвредной слизью') });
 for (const [st, dc, psy] of /** @type {[string, number, string][]} */ ([['dormant', 13, ''], ['awakened', 15, '1d6'], ['exalted', 17, '2d6']])) {
   const id = `the-bloody-end-${st}`;
   put(id, { mods: [{ k: 'lang.infernal' }, ...(psy ? [{ k: 'adv.skill-intimidation' }] : [])] });
@@ -956,7 +979,8 @@ shoot('dried-leech', [], 'Попали — пиявка вцепилась: жм
 add('gamblers-blade', 'Поставить на меч', 'special', 'на рассвете выберите прибавку меча: на столько же хуже спасброски от смерти', { use: DAWN, eff: { dur: 'disp', ask: 'Какая прибавка?', pick: [1, 2, 3].map((v) => ({ id: `plus-${v}`, n: `+${v} к атаке и урону, −${v} к спасброскам от смерти`, mods: [{ k: 'atk.weapon', v, if: 'with:gamblers-blade' }, { k: 'dmg.weapon', v, if: 'with:gamblers-blade' }, { k: 'save.death', v: -v }] })) } });
 add('glimmering-moonbow', 'Полупрозрачность', 'bonus', 'держа лук: сопротивление дробящему, колющему и рубящему урону до начала вашего следующего хода', { use: DAWN, eff: { dur: '1 round', end: 'turn-start', mods: ['blunt', 'pierce', 'slash'].map((t) => ({ k: `res.${t}` })) } });
 symbiont('living-armor', 'доспех врос в вас');
-add('living-armor', 'Накормить доспех', 'special', 'сразу после продолжительного отдыха: отдайте половину оставшихся костей хитов, округляя вверх, или отметьте себе степень истощения', { when: 'rest-long', use: DAWN, pay: [{ hd: 'n', min: 1 }] });
+add('living-armor', 'Накормить доспех', 'special', 'сразу после продолжительного отдыха: отдайте половину оставшихся костей хитов, округляя вверх. Не хотите — «Не кормить доспех»', { when: 'rest-long', use: DAWN, pay: [{ hd: 'n', min: 1 }] });
+add('living-armor', 'Не кормить доспех', 'special', 'сразу после продолжительного отдыха, вместо костей хитов: одна ступень истощения', { when: 'rest-long', use: DAWN, exh: 1 });
 put(['mithral-plus-1-armor', 'molten-bronze-skin'], { mods: [{ k: 'stealth.armor' }] });
 put('mithral-plus-1-armor', { mods: [{ k: 'armor.str.none' }] });
 {

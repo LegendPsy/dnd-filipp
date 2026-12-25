@@ -18,12 +18,12 @@
 
 import { retribution } from './check-kit.js';
 
-/** @typedef {{drop?: string[], mods?: any[], act?: Record<string, any>, dropActs?: string[], acts?: any[], when?: string, base?: any, weapon?: any, lb?: number, armor?: any, cat?: string, contains?: any[], charges?: any, holds?: string[], inForm?: true, magic?: any, curse?: any}} Check */
+/** @typedef {{drop?: string[], mods?: any[], act?: Record<string, any>, dropActs?: string[], acts?: any[], when?: string, near?: string[], base?: any, weapon?: any, lb?: number, armor?: any, cat?: string, contains?: any[], charges?: any, holds?: string[], inForm?: true, magic?: any, curse?: any}} Check */
 
 /** @type {Record<string, Check>} */
 export const DMG = {};
 
-/** Раз в день, до рассвета (длинный отдых). */
+/** Раз в день, до рассвета (продолжительный отдых). */
 const DAWN = { n: 1, on: 'dawn' };
 
 /** Дописать к вещи. @param {string|string[]} ids @param {Check} c */
@@ -53,7 +53,7 @@ const act = (id, n, cost, note, more = {}) => {
 const add = (id, n, cost, note, more) => put(id, { acts: [act(id, n, cost, note, more)] });
 
 /** Поправка готовой кнопки. @param {string} id @param {string} a хвост id кнопки @param {any} p */
-const fix = (id, a, p) => put(id, { act: { [`${id}-${a}`]: p } });
+const fix = (id, a, p) => put(id, { act: { [`${id}-${a}`]: { ...(DMG[id]?.act?.[`${id}-${a}`] || {}), ...p } } });
 
 // ——— семьи: одно правило на все похожие вещи ———
 
@@ -173,14 +173,13 @@ fix('book-of-vile-darkness', 'a1', {
 });
 put('book-of-vile-darkness', { when: 'carried', acts: [
   act('book-of-vile-darkness', 'Изучить книгу: что убыло', 'special', 'вместе с прочтением: другая характеристика −2, не ниже 3; отдельно от роста, один раз', { eff: { dur: 'disp', ask: 'какая характеристика убывает?', pick: ABS.map(([a, n]) => ({ id: a, n: `${n} −2`, mods: [{ k: `ab.${a}`, v: -2 }] })) } }),
-  act('book-of-vile-darkness', 'Тёмная речь: урон врагам', 'action', 'после прочтения, книга при себе: каждое не злое существо в 15 футах, которое вас слышит, получает урон. Вам за это 1к12 психической энергией, бросьте кнопкой рядом', { dmg: [{ d: '3d6', t: 'psy' }] }),
-  act('book-of-vile-darkness', 'Тёмная речь: урон вам', 'free', 'цена Тёмной речи: этот урон получаете вы', { dmg: [{ d: '1d12', t: 'psy' }] }),
+  act('book-of-vile-darkness', 'Тёмная речь', 'action', 'после прочтения, книга при себе: каждое не злое существо в 15 футах, которое вас слышит, получает урон. Вам за это 1к12 психической энергией: хиты уменьшатся сами', { dmg: [{ d: '3d6', t: 'psy' }], hurts: { d: '1d12', t: 'psy' } }),
 ] });
 fix('boots-of-levitation', 'cast-levitate', { tgt: { self: 'only' } });
 fix('boots-of-speed', 'b1', {
   use: { n: 10, on: 'long' },
   eff: { dur: '1 min', mods: [{ k: 'speed.mul.walk', v: 2 }, { k: 'dis.attacked', if: 'vs:opportunity' }] },
-  note: 'скорость ходьбы вдвое больше, провоцированные атаки по вам с помехой; щёлкнуть ещё раз бонусным действием — закончить. Одно нажатие — минута; всего 10 минут, потом сапоги молчат до длинного отдыха',
+  note: 'скорость ходьбы вдвое больше, провоцированные атаки по вам с помехой; щёлкнуть ещё раз бонусным действием — закончить. Одно нажатие — минута; всего 10 минут, потом сапоги молчат до продолжительного отдыха',
 });
 put('boots-of-striding-and-springing', { mods: [{ k: 'armor.str.none' }] });
 for (const [id, k] of [['bowl-of-commanding-water-elementals', 'water'], ['brazier-of-commanding-fire-elementals', 'fire'], ['censer-of-controlling-air-elementals', 'air'], ['stone-of-controlling-earth-elementals', 'earth']]) {
@@ -324,7 +323,7 @@ add('glamoured-studded-leather', 'Сменить вид доспеха', 'bonus'
 add('helm-of-telepathy', 'Мысленное послание', 'bonus', 'существу, на котором вы сосредоточены «Обнаружением мыслей»; ответить оно может своим бонусным действием', { if: 'act:detect-thoughts' });
 fix('helm-of-telepathy', 'cast-suggestion', { note: 'только на существо, на котором вы сосредоточены «Обнаружением мыслей» шлема' });
 add('horn-of-blasting', 'Не взорвался ли рог', 'free', 'после каждого применения', { roll: '1d100', table: [[1, 20, 'рог взорвался и уничтожен: вам 10к6 огнём, бросьте кнопкой рядом'], [21, 100, 'рог цел']] });
-add('horn-of-blasting', 'Рог взорвался', 'free', 'урон получаете вы, рог уничтожен', { dmg: [{ d: '10d6', t: 'fire' }] });
+add('horn-of-blasting', 'Рог взорвался', 'free', 'урон получаете вы, рог уничтожен', { tgt: { self: 'only' }, pay: [{ item: 1 }], hurts: { d: '10d6', t: 'fire' } });
 for (const m of ['brass', 'bronze', 'iron', 'silver']) put(`horn-of-valhalla-${m}`, { when: 'held' });
 
 // ——— инструменты бардов: одно правило на семь ———
@@ -538,7 +537,7 @@ put('sun-blade', {
 for (const s of ['call-lightning', 'divine-word', 'finger-of-death']) fix('sword-of-kas', `cast-${s}`, { dc: 18, cost: 'action' });
 put('sword-of-kas', { mods: [{ k: 'init', v: '1d10' }], acts: [
   act('sword-of-kas', 'Бонус атаки в КД', 'free', 'когда действием бьёте этим мечом: часть или весь +3 к броску атаки уходит в КД до начала вашего следующего хода', { if: 'turn:own', eff: { dur: '1 round', end: 'turn-start', ask: 'сколько перенести?', pick: [1, 2, 3].map((n) => ({ id: `ac${n}`, n: `+${n} к КД`, mods: [{ k: 'ac', v: n }, { k: 'atk.weapon', v: -n, if: 'with:sword-of-kas' }] })) } }),
-  act('sword-of-kas', 'Жажда крови', 'free', 'меч обнажён минуту и не испачкан кровью: спасбросок Харизмы Сл 15. Успех — столько урона психической энергией вам. Провал — меч подчиняет вас, как «Подчинение чудовища», пока не получит крови', { roll: '3d6' }),
+  act('sword-of-kas', 'Жажда крови: успех', 'free', 'меч обнажён минуту и не испачкан кровью: спасбросок Харизмы Сл 15. Успех — этот урон психической энергией получаете вы. Провал — меч подчиняет вас, как «Подчинение чудовища», пока не получит крови', { tgt: { self: 'only' }, hurts: { d: '3d6', t: 'psy' } }),
 ] });
 add('tentacle-rod', 'Попали все три щупальца', 'free', 'провал: минуту скорость вдвое меньше, помеха на спасброски Ловкости, нет реакций, а в свой ход либо действие, либо бонусное. Повтор спасброска в конце каждого своего хода', { save: { ab: 'con', dc: 15 } });
 fix('universal-solvent', 'use', { note: 'мгновенно растворяет до квадратного фута клея в пределах досягаемости, в том числе Превосходного клея' });
