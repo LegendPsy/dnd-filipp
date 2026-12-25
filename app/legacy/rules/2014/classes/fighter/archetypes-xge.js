@@ -1,6 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: rules/2014/classes/fighter/archetypes-xge.js
 import { SKILLS } from '../../../../engine/format/dict.js';
+import { otherSave } from '../parts.js';
 const FIGHTER = 'fighter';
 const skillOrLang = (id, skills) => ({
     id, n: 'Навык или язык',
@@ -82,6 +83,7 @@ export const samurai = {
         {
             id: 'elegant-courtier', n: 'Элегантный придворный', en: 'Elegant Courtier',
             mods: [{ k: 'skill.persuasion', v: 'mod.wis' }, { k: 'save.prof.wis' }],
+            choose: [otherSave('elegant-courtier-save')],
             note: 'если спасбросками Мудрости уже владели — Интеллекта или Харизмы',
         },
         { id: 'tireless-spirit', n: 'Неутомимая душа', en: 'Tireless Spirit', mods: [{ k: 'back.fighting-spirit.init-empty', v: 1 }] },
@@ -90,7 +92,7 @@ export const samurai = {
             note: 'вместо преимущества одной атаки — ещё одна атака оружием по той же цели, раз в ход' },
         {
             id: 'strength-before-death', n: 'Стойкость перед смертью', en: 'Strength before Death',
-            acts: [{ id: 'strength-before-death', n: 'Стойкость перед смертью', cost: 'reaction', when: 'zero', use: { n: 1, on: 'long' }, cure: ['unconscious', 'prone'],
+            acts: [{ id: 'strength-before-death', n: 'Стойкость перед смертью', cost: 'reaction', when: 'zero', use: { n: 1, on: 'long' }, hook: 'zero-awake', cure: ['unconscious', 'prone'],
                     eff: { id: 'strength-before-death', dur: '1 round', end: 'turn-end', mods: [{ k: 'zero.awake' }] }, note: 'лишний ход прерывает текущий; урон в нём даёт провалы спасбросков от смерти; после хода с 0 хитов — без сознания' }],
         },
     ],

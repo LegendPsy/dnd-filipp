@@ -8,6 +8,7 @@ import { el } from './tabs/parts.js';
 import { stepBtn, softBtn, deedBtn } from './kit.js';
 import { actName, noLine } from './tabs/fight.js';
 import { modesBlock } from './tabs/character.js';
+import { picksBlock } from './repick.js';
 import { nameNode } from './desc.js';
 import { prepPlan } from '../create/prep.js';
 import { prepSheet } from './prep.js';
@@ -114,7 +115,7 @@ export function restSheet(ctx, note) {
                     again('long', res.no);
                 else
                     ctx.drawer.hide(); }));
-            modesBlock(ctx, box);
+            picksBlock(ctx, box, modesBlock(ctx, box), () => restSheet(ctx, note));
             if (!((_b = ctx.hero.state) === null || _b === void 0 ? void 0 : _b.turn))
                 timeBlock(ctx, box);
         },

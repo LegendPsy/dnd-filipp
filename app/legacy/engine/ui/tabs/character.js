@@ -182,11 +182,12 @@ export const SPEED_TEXT = ({
     climb: 'Лазаете с этой скоростью, без лишней траты движения.',
     burrow: 'Прокапываете ход в земле с этой скоростью.',
 });
-export const SENSES = ({ darkvision: 'Тёмное зрение', blindsight: 'Слепое зрение', tremorsense: 'Чувство вибрации', truesight: 'Истинное зрение' });
+export const SENSES = ({ darkvision: 'Тёмное зрение', blindsight: 'Слепое зрение', tremorsense: 'Чувство вибрации', truesight: 'Истинное зрение', devil: 'Дьявольское зрение' });
 export const SENSE_TEXT = ({
     darkvision: 'Тусклый свет для вас как яркий, а тьма как тусклый свет. Цвета в темноте не различаете, только оттенки серого.',
     blindsight: 'Чувствуете всё вокруг, не глядя: невидимость и темнота не мешают.',
     tremorsense: 'Чувствуете дрожь земли: замечаете всех, кто касается той же поверхности.',
+    devil: 'Темнота вам не мешает, даже магическая: видите в ней как при обычном свете.',
     truesight: 'Видите в любой темноте, видите невидимое, замечаете иллюзии и истинный облик.',
 });
 export const PROF_CAT = ({ light: 'Лёгкие доспехи', medium: 'Средние доспехи', heavy: 'Тяжёлые доспехи', shield: 'Щиты', simple: 'Простое оружие', martial: 'Воинское оружие' });
@@ -262,7 +263,7 @@ export function modesBlock(ctx, box) {
     const w = walkHero(ctx.hero, ctx.rules, new Report());
     const list = w.owned.flatMap((o) => o.f.modes || []);
     if (!list.length)
-        return;
+        return undefined;
     const wrap = el('div', 'rest-kind rest-modes');
     wrap.append(partHead('Выбор после отдыха'));
     const out = el('p', 'drawer-foot');
@@ -293,6 +294,7 @@ export function modesBlock(ctx, box) {
     wrap.append(out);
     draw();
     box.append(wrap);
+    return wrap;
 }
 export const EXH_STEPS = ['помеха на проверки характеристик', 'скорость вдвое меньше', 'помеха на атаки и спасброски', 'максимум хитов вдвое меньше', 'скорость 0', 'смерть'];
 function exhRow(d, now, draw) {

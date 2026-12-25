@@ -237,7 +237,9 @@ export function damage(c, cmd) {
         }
     }
     hurt(c, rest, !!cmd.crit, { type, taken: n });
-    if (st.hp.cur > 0)
+    if (st.wake)
+        st.wake.dmg = n;
+    if (st.hp.cur > 0 || (c.sheet().flags.zeroAwake && !c.sheet().cond.includes('unconscious')))
         concCheck(c, n, cmd);
 }
 export const HALVES = new Set(['half-dmg', 'res-dmg', 'void-dmg']);
@@ -342,6 +344,10 @@ function lessen(c, raw, n, o) {
 const HIT_ASK = {
     'vs:nonmagical': { field: 'magic', ok: (cmd) => cmd.magic === false, n: 'Удар был магическим (волшебное оружие или заклинание)?', name: 'Магический удар' },
     'vs:weapon-attack': { field: 'weapon', ok: (cmd) => cmd.weapon === true, n: 'Это урон от атаки оружием?', name: 'Атака оружием' },
+    'vs:spell': { field: 'spell', ok: (cmd) => cmd.spell === true, n: 'Это урон от заклинания?', name: 'Заклинание' },
+    'vs:ranged': { field: 'ranged', ok: (cmd) => cmd.ranged === true, n: 'Это урон от дальнобойной атаки оружием?', name: 'Дальнобойная атака' },
+    'vs:breath': { field: 'breath', ok: (cmd) => cmd.breath === true, n: 'Это урон от драконьего дыхания?', name: 'Дыхание дракона' },
+    'vs:trap': { field: 'trap', ok: (cmd) => cmd.trap === true, n: 'Это урон от ловушки?', name: 'Ловушка', calm: true },
 };
 function askDefense(c, sh, cmd) {
     const on = new Set();
@@ -354,6 +360,10 @@ function askDefense(c, sh, cmd) {
         let ok = true;
         for (const a of h.ask) {
             const q = (HIT_ASK)[a];
+            if (cmd[q.field] === undefined && q.calm && c.fight) {
+                ok = false;
+                continue;
+            }
             if (cmd[q.field] === undefined)
                 c.no('need', q.n, { need: { field: q.field, n: q.name, from: [true, false] } });
             if (!q.ok(cmd))
@@ -456,6 +466,7 @@ function graveSave(c, view, taken) {
     return !!e.ok;
 }
 function zero(c) {
+    var _a;
     const st = c.st;
     st.death = { ok: 0, fail: 0 };
     if (c.sheet().flags.zeroAwake && !c.sheet().cond.includes('unconscious')) {
@@ -466,7 +477,41 @@ function zero(c) {
         return;
     }
     c.emit('hp.zero');
+    const wake = c.sheet().acts.some((a) => { var _a, _b, _c, _d; return a.ok !== false && AWAKE.has((_b = (_a = c.rules.acts.get(a.id)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.hook) && (!a.res || ((_d = (_c = c.sheet().res[a.res]) === null || _c === void 0 ? void 0 : _c.left) !== null && _d !== void 0 ? _d : 0) > 0); });
+    const was = wake ? { st: structuredClone(Object.fromEntries(WAKE.filter((k) => st[k] !== undefined).map((k) => [k, st[k]]))), eq: Object.fromEntries((((_a = c.h.bag) === null || _a === void 0 ? void 0 : _a.items) || []).filter((x) => x.eq).map((x) => [x.uid, x.eq])), dmg: 0 } : null;
     faint(c);
+    if (was)
+        st.wake = was;
+}
+const AWAKE = new Set(['zero-awake', 'end-infusion']);
+const WAKE = ['conc', 'act', 'sum', 'foes', 'form', 'cond'];
+export function stayAwake(c) {
+    var _a;
+    const st = c.st, was = st.wake;
+    if (!was)
+        return;
+    const lost = !!was.st.conc && !st.conc;
+    const mine = (st.act || []).filter((a) => !(was.st.act || []).some((x) => x.id === a.id));
+    for (const k of WAKE)
+        if (was.st[k] === undefined)
+            delete st[k];
+        else
+            st[k] = was.st[k];
+    if (mine.length)
+        st.act = [...(st.act || []), ...mine];
+    for (const it of ((_a = c.h.bag) === null || _a === void 0 ? void 0 : _a.items) || [])
+        if (was.eq[it.uid] && !it.eq)
+            it.eq = was.eq[it.uid];
+    delete st.wake;
+    c.dirty();
+    c.emit('cond.off', { id: 'unconscious' });
+    if (lost)
+        c.emit('conc.start', { id: st.conc.id });
+    concCheck(c, was.dmg);
+}
+export function wakeTidy(c, cmd) {
+    if (c.st.wake && (c.st.hp.cur > 0 || ['turn.start', 'turn.end', 'roll.death', 'fight.end', 'rest.short', 'rest.long'].includes(cmd.t)))
+        delete c.st.wake;
 }
 function faint(c) {
     const st = c.st;

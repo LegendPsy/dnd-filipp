@@ -2,6 +2,7 @@
 // Исходник: rules/2014/classes/cleric/domains-phb.js
 import { CLERIC, domainSpells, divineStrike, potentSpellcasting } from './parts.js';
 import { CHANNEL } from './class.js';
+import { PROF_WAYS } from '../parts.js';
 import { SKILLS } from '../../../../engine/format/dict.js';
 const WIS_USES = { n: 'max(1, mod.wis)', on: 'long' };
 const HEAVY = [{ k: 'prof.armor.heavy' }];
@@ -22,7 +23,7 @@ export const knowledgeDomain = {
         },
         {
             id: 'knowledge-of-the-ages', n: 'Божественный канал: Знание веков', en: 'Channel Divinity: Knowledge of the Ages',
-            acts: [{ id: 'knowledge-of-the-ages', n: 'Знание веков', cost: 'action', pay: CHANNEL, eff: { dur: '10 min', ask: 'Каким навыком овладеть?', pick: [...Object.entries(SKILLS).map(([s, k]) => ({ id: s, n: k.n, mods: [{ k: `skill.prof.${s}` }] })), { id: 'tool', n: 'Инструмент', mods: [] }] }, note: 'владение выбранным навыком или инструментом на 10 минут; для инструмента прибавьте бонус мастерства сами' }],
+            acts: [{ id: 'knowledge-of-the-ages', n: 'Знание веков', cost: 'action', pay: CHANNEL, eff: { dur: '10 min', ask: 'каким навыком или инструментом овладеть?', pick: PROF_WAYS }, note: 'владение выбранным навыком или инструментом на 10 минут' }],
         },
         {
             id: 'read-thoughts', n: 'Божественный канал: Чтение мыслей', en: 'Channel Divinity: Read Thoughts',

@@ -124,7 +124,7 @@ export const minotaur = {
         },
         {
             id: 'hammering-horns', n: 'Сокрушительные рога', en: 'Hammering Horns',
-            acts: [{ id: 'hammering-horns', cost: 'bonus', when: 'my-hit', if: 'turn:own & atk:melee', range: 5, save: { ab: 'str', dc: '8 + pb + mod.str', full: true }, note: 'сразу после попадания рукопашной атакой действия Атака по существу не больше чем на размер больше вас: оттолкнуть на 10 футов при провале спасброска Силы' }],
+            acts: [{ id: 'hammering-horns', cost: 'bonus', afterAct: 'attack', when: 'my-hit', if: 'turn:own & atk:melee', range: 5, save: { ab: 'str', dc: '8 + pb + mod.str', full: true }, note: 'сразу после попадания рукопашной атакой действия Атака по существу не больше чем на размер больше вас: оттолкнуть на 10 футов при провале спасброска Силы' }],
         },
     ],
     choose: [{ id: 'imposing-presence', n: 'Впечатляющий вид', from: { skills: ['intimidation', 'persuasion'] } }],
