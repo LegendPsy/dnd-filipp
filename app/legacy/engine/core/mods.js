@@ -3,6 +3,7 @@
 import * as D from '../format/dict.js';
 import { evaluate } from '../format/formula.js';
 import { modRule } from '../format/check.js';
+export const chargesOf = (rec) => { var _a, _b; return (_b = (_a = rec === null || rec === void 0 ? void 0 : rec.magic) === null || _a === void 0 ? void 0 : _a.charges) !== null && _b !== void 0 ? _b : rec === null || rec === void 0 ? void 0 : rec.charges; };
 export const ROLL_WORDS = new Set(['weapon', 'atk', 'ab', 'spell', 'cls', 'lvl', 'cantrip', 'school', 'type', 'prof', 'has', 'time', 'pay', 'with', 'magic']);
 export const STATE_WORDS = new Set(['armor', 'shield', 'wield', 'form', 'conc', 'hp', 'cond', 'act', 'mode', 'turn', 'see']);
 const PLACE = /\$([a-z0-9]+(?:-[a-z0-9]+)*)(?:\.([a-z_]+))?/g;

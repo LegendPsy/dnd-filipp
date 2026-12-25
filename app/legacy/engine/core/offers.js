@@ -250,7 +250,7 @@ export function offers(hero, ev, rulesIn) {
 }
 export const AROUND = ['attacked', 'missed-me', 'ally-attacked', 'ally-hit', 'ally-damage', 'see-cast', 'other-roll', 'adv-roll',
     'enemy-leaves', 'enter-reach', 'near-enter', 'start-turn-near', 'end-turn-near', 'near-death', 'kill', 'fall', 'pushed',
-    'save', 'charm-try', 'magic-missile', 'ally-save', 'check-or-save', 'foe-attacks', 'echo-gone', 'enter-flame', 'i-spoke', 'move'];
+    'save', 'charm-try', 'magic-missile', 'ally-save', 'ally-fail', 'check-or-save', 'foe-attacks', 'echo-gone', 'enter-flame', 'i-spoke', 'move'];
 export function moments(hero, rulesIn) {
     var _a, _b, _c, _d, _e;
     const rules = rulesOf(rulesIn);

@@ -1033,6 +1033,8 @@ export function facts(ctx, it, rec) {
         if ((_a = rec.acts) === null || _a === void 0 ? void 0 : _a.length)
             add('Заклинания', rec.acts.filter((a) => a.spell).map((a) => { var _a, _b; return `${(_b = (_a = ctx.rules.spells.get(a.spell)) === null || _a === void 0 ? void 0 : _a.n) !== null && _b !== void 0 ? _b : a.spell} (${actPrice(a)})`; }).join('; '));
     }
+    if ((rec === null || rec === void 0 ? void 0 : rec.charges) && !it.hid)
+        add('Заряды', `${rec.charges.max}, сами не возвращаются`);
     if (((_b = rec === null || rec === void 0 ? void 0 : rec.holds) === null || _b === void 0 ? void 0 : _b.length) && !it.hid)
         add('В книге', rec.holds.map((id) => { var _a, _b; return (_b = (_a = ctx.rules.spells.get(id)) === null || _a === void 0 ? void 0 : _a.n) !== null && _b !== void 0 ? _b : id; }).join(', '));
     if (rec && it.base !== undefined && !rec.weapon && !rec.armor) {

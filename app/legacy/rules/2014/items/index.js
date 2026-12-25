@@ -21,6 +21,8 @@ import { ADV } from './adv.js';
 import { ANSWERS } from './answers.js';
 import { DMG } from './check-dmg.js';
 import { BOOKS } from './check-books.js';
+import { GEAR } from './check-gear.js';
+import { ADVENTURES } from './check-adv.js';
 const withUse = (list) => list.map((it) => {
     if (it.sp && it.acts)
         return it;
@@ -235,7 +237,7 @@ const withCheck = (list, book) => {
             out.acts = acts;
         else
             delete out.acts;
-        for (const k of (['when', 'base', 'weapon', 'lb', 'holds', 'inForm']))
+        for (const k of (['when', 'base', 'cat', 'weapon', 'armor', 'contains', 'charges', 'lb', 'holds', 'inForm']))
             if (f[k] === null)
                 delete out[k];
             else if (f[k] !== undefined)
@@ -281,4 +283,4 @@ const withFoeDice = (list) => list.map((it) => {
     return out;
 });
 export const basicItems = withBox(withUse([...weapons, ...armor, ...gear, ...tools, ...packs]));
-export const items = withFoeDice(withCheck(withCheck(withRolls(withAnswers(withFix(withBox(withAdv(withSpecial(withUse([...weapons, ...armor, ...gear, ...tools, ...packs, ...gearMore, ...treasure, ...withLast(withMore(magicItems)), ...campaignItems]))))))), DMG), BOOKS));
+export const items = withFoeDice([DMG, BOOKS, ADVENTURES, GEAR].reduce(withCheck, withRolls(withAnswers(withFix(withBox(withAdv(withSpecial(withUse([...weapons, ...armor, ...gear, ...tools, ...packs, ...gearMore, ...treasure, ...withLast(withMore(magicItems)), ...campaignItems])))))))));

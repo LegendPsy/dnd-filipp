@@ -1,6 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/core/time.js
 import { actRec, durSecs, durText } from './ctx.js';
+import { chargesOf } from './mods.js';
 import { walkHero, alwaysPrepared } from '../format/hero.js';
 import { Report } from '../format/check.js';
 import { breakConc, endAct, endOn, formOff, healBy, steady, tempBy } from './life.js';
@@ -319,7 +320,7 @@ export function prepTidy(c, cmd) {
         delete c.st.prepOpen;
 }
 export function restLong(c, cmd) {
-    var _a, _b, _c, _d, _e, _f, _g;
+    var _a, _b, _c, _d, _e;
     canRest(c);
     const st = c.st;
     tick(c, 8 * 3600);
@@ -351,7 +352,7 @@ export function restLong(c, cmd) {
     endOn(c, 'rest-long-end');
     recharge(c, ['short', 'long', 'dawn', 'dusk', 'turn', 'each-turn', 'round', 'init', 'rest-short', 'rest-long']);
     for (const it of ((_b = c.h.bag) === null || _b === void 0 ? void 0 : _b.items) || []) {
-        const ch = (_d = (_c = c.rules.items.get(it.id)) === null || _c === void 0 ? void 0 : _c.magic) === null || _d === void 0 ? void 0 : _d.charges;
+        const ch = chargesOf(c.rules.items.get(it.id));
         if (!ch || !it.ch || !ch.on)
             continue;
         const got = ch.back ? c.dice(String(ch.back), { kind: 'charges', of: it.uid }).total : it.ch;
@@ -373,10 +374,10 @@ export function restLong(c, cmd) {
         st.modes = { ...(st.modes || {}), ...cmd.modes };
         if (st.modesOpen)
             st.modesOpen = st.modesOpen.filter((id) => !(id in cmd.modes));
-        if (!((_e = st.modesOpen) === null || _e === void 0 ? void 0 : _e.length))
+        if (!((_c = st.modesOpen) === null || _c === void 0 ? void 0 : _c.length))
             delete st.modesOpen;
     }
-    const pr = (_f = sh.res) === null || _f === void 0 ? void 0 : _f.portent;
+    const pr = (_d = sh.res) === null || _d === void 0 ? void 0 : _d.portent;
     if (pr === null || pr === void 0 ? void 0 : pr.max) {
         const vals = [];
         for (let i = 0; i < pr.max; i++)
@@ -385,7 +386,7 @@ export function restLong(c, cmd) {
         st.act = (st.act || []).filter((a) => a.id !== 'portent-self');
         if (!st.act.length)
             delete st.act;
-        if ((_g = st.res) === null || _g === void 0 ? void 0 : _g.portent) {
+        if ((_e = st.res) === null || _e === void 0 ? void 0 : _e.portent) {
             st.res = { ...st.res };
             delete st.res.portent;
         }
