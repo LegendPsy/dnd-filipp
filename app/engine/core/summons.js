@@ -467,6 +467,9 @@ function dropOne(c, uid, why) {
   const here = new Set((st.sum || []).flatMap((/** @type {any} */ s) => [s.id, s.via]));
   for (const a of [...(st.act || [])]) {
     const need = /(?:^|& )sum:([^ ]+)/.exec(String(c.rules.acts.get(a.id)?.a?.if ?? ''));
+    // заклинание, эффект которого живёт, пока жив созданный (Создание гомункула)
+    const sp = a.src === 'spell' ? c.rules.spells.get(a.id) : undefined;
+    if (sp?.summon && sp.eff?.dur === 'special' && !here.has(a.id) && st.act.includes(a)) { endAct(c, a); continue; }
     if (a.src === 'act' && need && !need[1].split('|').some((v) => here.has(v)) && st.act.includes(a)) endAct(c, a);
   }
 }
@@ -772,7 +775,8 @@ export function hpMaxOf(c, s) {
     }
   }
   // спутник Повелителя зверей: хиты не ниже 4 × уровень следопыта
-  return s.hpMin !== undefined ? Math.max(max, numOf(c, s, s.hpMin)) : max;
+  // plus — хиты, которыми поделился герой (гомункул)
+  return (s.hpMin !== undefined ? Math.max(max, numOf(c, s, s.hpMin)) : max) + (s.plus || 0);
 }
 
 /** summon.heal {uid, n}: вылечить призванного (не выше максимума). @param {Ctx} c @param {any} cmd */

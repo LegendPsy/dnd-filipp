@@ -6,7 +6,7 @@
 import * as D from '../format/dict.js';
 import { actRec, Refuse } from './ctx.js';
 import { addAct, wayOf, spellFormPick, spellFormEnter, advFrom, use } from './actions.js';
-import { summonsAsleep, summonsGone } from './summons.js';
+import { hpMaxOf, summonsAsleep, summonsGone } from './summons.js';
 import { foesEffGone } from './foes.js';
 import { GIFTS, giftName } from './gifts.js';
 import { onMeOk, otherRec } from './onme.js';
@@ -41,6 +41,8 @@ export function breakConc(c, why) {
   for (const a of gone) left[a.id] = a.left;
   summonsGone(c, [conc.id, ...gone.map((/** @type {any} */ a) => a.id)], { early: why !== 'time', left });
   foesEffGone(c, gone);
+  // что держалось на ушедшем (Чувства двойника на Фальшивом двойнике), кончается вместе с ним
+  for (const x of [...st.act]) if (st.act.includes(x) && gone.some((/** @type {any} */ a) => actRec(c.rules, x)?.eff?.with === a.id)) endAct(c, x);
   const over = gone.map((/** @type {any} */ a) => effOver(c, a)).reduce((/** @type {any} */ s, /** @type {any} */ x) => ({ ...s, ...x }), {});
   if (why) c.out.concWhy = why;
   c.dirty();
@@ -314,6 +316,7 @@ export const onlyFromAttack = (raw) => {
  * Урон делится до прибавок и сопротивлений.
  * dex: 'ok'|'fail' — спасбросок Ловкости от эффекта «при успехе половина урона», n — полный урон.
  *   Увёртливость (when half-save, само): успех — 0, провал — половина; без неё: успех — половина, провал — весь.
+ *   Круг силы (okOnly): успех — 0, провал — весь.
  *   Мастер щитов (реакция, со щитом): при успехе 0 — если реакция ещё есть, тратится сама.
  * dodge: true (by — каким умением, если их несколько) — реакцией урон вдвое (hook half-dmg, Невероятное уклонение) или сопротивление ему
  *   (hook res-dmg, Спектральная защита, Растворение в рое), или урона нет совсем (hook void-dmg, татуировки поглощения); тратит и своё использование.
@@ -328,12 +331,17 @@ function halved(c, sh, cmd) {
     if (cmd.dex !== 'ok' && cmd.dex !== 'fail') c.no('bad', 'Отметьте, спасся ли герой: спасбросок Ловкости успешен или провален');
     if (cmd.dodge && cmd.by === undefined) c.no('bad', 'Невероятное уклонение — от атаки, а не от спасброска');
     const half = (/** @type {any} */ raw) => /** @type {string[]} */ ([]).concat(raw.when).includes('half-save');
-    const evade = acts((raw) => half(raw) && raw.cost === 'auto')[0];
+    const evade = acts((raw) => half(raw) && raw.cost === 'auto' && !raw.okOnly)[0];
+    // Круг силы: спасся — урона нет, провалил — весь
+    const calm = acts((raw) => half(raw) && raw.okOnly)[0];
     const shield = acts((raw) => half(raw) && raw.cost === 'reaction')[0];
     const ok = cmd.dex === 'ok';
     if (evade && !sh.cond.includes('incapacitated')) {
       n = ok ? 0 : Math.floor(n / 2);
       c.emit('use', { act: evade.id });
+    } else if (ok && calm) {
+      n = 0;
+      c.emit('use', { act: calm.id });
     } else if (ok && shield && !sh.no.reaction && !c.st.turn?.used?.reaction) {
       c.spend('reaction');
       c.emit('use', { act: shield.id });
@@ -996,13 +1004,24 @@ function effOver(c, a) {
     c.emit('hp.temp', { n: 0 });
   }
   // что остаётся после эффекта (Ускорение: вялость до конца следующего хода): дар из format/gifts.js
-  const tail = ef?.tail && !st.death?.dead && (a.src === 'other' || a.opts?.self) ? /** @type {any} */ (GIFTS)[ef.tail] : undefined;
+  const rec = actRec(c.rules, a);
+  const tail = ef?.tail && !st.death?.dead && (a.src === 'other' || a.opts?.self || rec?.range === 'self' || /** @type {any} */ (GIFTS)[ef.tail].acts) ? /** @type {any} */ (GIFTS)[ef.tail] : undefined;
   if (tail) {
     out.tail = `o-${ef.tail}`;
-    addAct(c, { id: out.tail, src: 'other', gift: ef.tail, n: tail.n, left: tail.dur });
+    addAct(c, {
+      id: out.tail, src: 'other', gift: ef.tail, n: tail.n, left: tail.dur,
+      // кнопки хвоста — кнопки того же заклинания: круг ячейки и класс прежние
+      ...(tail.acts ? { slot: a.slot, opts: { spent: true, ...(a.opts?.cls ? { cls: a.opts.cls } : {}) } } : {}),
+    });
     if (c.dawn) { const x = st.act.find((/** @type {any} */ y) => y.id === out.tail); x.opts = { ...x.opts, r: (st.turn?.round ?? 1) - 1 }; }
   }
   return out;
+}
+
+/** Кончился эффект, который поднимал максимум (Подмога): текущие хиты не выше максимума. @param {Ctx} c @param {any[]} gone */
+function hpFit(c, gone) {
+  const lifts = (/** @type {any} */ e) => [...(e?.mods || []), ...(e?.pick || []).flatMap((/** @type {any} */ w) => w.mods || [])].some((/** @type {any} */ m) => m.k.startsWith('hp.max'));
+  if (c.st.hp && gone.some((a) => lifts(actRec(c.rules, a)?.eff))) c.st.hp.cur = Math.min(c.st.hp.cur, c.sheet().hp.max);
 }
 
 /** Эффект закончился сам (время, событие) или его сняли. @param {Ctx} c @param {any} a запись state.act */
@@ -1015,10 +1034,18 @@ export function endAct(c, a) {
   formGone(c, [a.id]);
   foesEffGone(c, [a]);
   copyOut(c, a.id);
+  // хиты, которыми поделились с призванным, возвращаются (Создание гомункула)
+  const share = c.rules.acts.get(a.id)?.a?.share;
+  for (const s of share ? st.sum || [] : []) {
+    if (s.via !== share || !s.plus) continue;
+    delete s.plus;
+    s.hp.cur = Math.min(s.hp.cur, hpMaxOf(c, s));
+  }
   c.dirty();
   // что держалось на этом эффекте, кончается вместе с ним (Форма зверя, Бешенство — вместе с Яростью)
   for (const x of [...(st.act || [])]) if (st.act.includes(x) && actRec(c.rules, x)?.eff?.with === a.id) endAct(c, x);
   effOver(c, a);
+  hpFit(c, [a]);
   // цена, которая приходит, когда эффект кончился (Бешенство: степень истощения)
   const exh = actRec(c.rules, a)?.eff?.exh;
   if (exh && !st.death?.dead) exhTo(c, (st.exh || 0) + exh);

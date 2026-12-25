@@ -10,11 +10,13 @@
 //   cond                     — включает состояния в «Состояниях»;
 //   go: 'heal' | 'temp'      — мгновенное: впишите хиты в «Меня вылечили» или «Временные».
 // once — эффект гаснет после первого подходящего броска (у кости — всегда, если не сказано once: false).
+// acts — кнопки, которые держит хвост заклинания (id действий того же заклинания); fade — число само уменьшается на 1
+//         за каждый продолжительный отдых и на нуле уходит.
 // spend — игрок тратит сам, когда решит (до или после к20, пока итог не объявлен): лист не включает его сам,
 //         а предлагает в лотке и под броском (core/spend.js). По книге так у Вдохновения барда и подобных.
 // Изменения можно смешивать: mods с dice или nums.
 
-/** @typedef {{n: string, who: string, dur: string, note: string, dice?: number[], nums?: number[], keys?: string[], sign?: -1, once?: boolean, spend?: boolean, mods?: Array<{k: string, v?: number|string, if?: string}>, cond?: Array<{id: string, dur?: string}>, go?: 'heal'|'temp'}} Gift */
+/** @typedef {{n: string, who: string, dur: string, note: string, dice?: number[], nums?: number[], keys?: string[], sign?: -1, once?: boolean, spend?: boolean, mods?: Array<{k: string, v?: number|string, if?: string}>, cond?: Array<{id: string, dur?: string}>, go?: 'heal'|'temp', acts?: string[], fade?: true}} Gift */
 
 const DIE = [6, 8, 10, 12];
 const MOD = [1, 2, 3, 4, 5];
@@ -25,6 +27,11 @@ export const GIFTS = {
   // ——— общее ———
   help: { n: 'Помощь', who: 'любой союзник: действие «Помощь»', dur: '1 round', once: true, mods: [{ k: 'adv.check' }, { k: 'adv.skill' }, { k: 'adv.attack' }], note: 'преимущество на следующую проверку или на первую атаку по цели, которую отвлёк помощник' },
   'haste-tail': { n: 'Вялость после Ускорения', who: 'заклинание «Ускорение» кончилось', dur: 'next-turn-end', mods: [{ k: 'no.move' }, { k: 'no.action' }, { k: 'no.bonus' }], note: 'до конца вашего следующего хода нельзя ни перемещаться, ни совершать действия' },
+
+  'transformation-tail': { n: 'После Боевого преображения', who: 'заклинание «Боевое преображение» кончилось', dur: 'special', acts: ['tensers-transformation-spent'], note: 'сейчас ваш спасбросок Телосложения Сл 15: провал — ступень истощения, успех — просто закончите эту запись' },
+  'blast-tail': { n: 'Шарик взрывается', who: 'заклинание «Замедленный огненный шар» кончилось', dur: '1 round', acts: ['delayed-blast-fireball-blast', 'delayed-blast-fireball-more'], note: 'заклинание кончилось, в том числе с потерей концентрации: шарик взрывается прямо сейчас' },
+  'wish-weakness': { n: 'Слабость после желания', who: 'расплата за «Исполнение желаний»', dur: 'special', mods: [{ k: 'ab.str.max', v: 3 }], note: 'Сила 3, пока не пройдут выпавшие 2к4 дня; день полного покоя сокращает срок на два; прошли — закончите' },
+  'raised-weakness': { n: 'Слабость воскрешённого', who: 'заклинания «Оживление» и «Воскрешение»', dur: 'special', nums: [4, 3, 2, 1], sign: -1, keys: ROLLS, once: false, fade: true, note: 'штраф ко всем атакам, проверкам и спасброскам; каждый продолжительный отдых он сам уменьшается на 1' },
 
   // ——— бард ———
   'bardic-inspiration': { n: 'Вдохновение барда', who: 'бард', dur: '10 min', spend: true, dice: DIE, keys: ROLLS, note: 'кость барда: один раз за 10 минут прибавить к проверке, атаке или спасброску на ваш выбор, можно после броска к20, пока мастер не объявил итог' },

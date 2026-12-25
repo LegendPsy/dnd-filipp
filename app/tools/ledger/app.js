@@ -3,6 +3,7 @@
 // и проверенная раньше запись снова просит сверки (tests/rules/ledger.test.js).
 import { createHash } from 'node:crypto';
 import { featureText, anyText, pickText } from '../../texts/ru/describe.js';
+import { spellTexts } from '../../texts/ru/spells/index.js';
 
 /**
  * @typedef {{key: string, sec: string, kind: string, rec: any, text: any, en: string, book: string, page?: number,
@@ -66,7 +67,7 @@ export const appRows = (R) => {
   /** @param {any} levels @param {string} id */
   const lvlOf = (levels, id) => Number(Object.keys(levels || {}).find((l) => levels[l].includes(id)) || 0) || undefined;
 
-  for (const s of R.spells) add(`spell:${s.id}`, 'spells', 'spell', s, anyText(s.id));
+  for (const s of R.spells) add(`spell:${s.id}`, 'spells', 'spell', s, spellTexts[s.id] || anyText(s.id));
   for (const c of R.classes) {
     const { feats, ...own } = c;
     add(`class:${c.id}`, 'classes', 'class', own, featureText({ id: c.id, kind: 'class' }));
