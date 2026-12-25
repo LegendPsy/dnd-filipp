@@ -8,3 +8,12 @@ export async function openRight(page) {
   // шторка ещё въезжает: нажатие по плитке в этот миг заставило бы браузер проверки прокрутить лист вбок
   await page.waitForTimeout(450);
 }
+
+/** Открыть книгу заклинаний: «Запасы» → «Книга заклинаний» → закладка круга.
+ * @param {import('playwright').Page} page @param {number} [lvl] круг */
+export async function openSpellBook(page, lvl) {
+  await page.locator('.foot-stocks:visible').click();
+  await page.locator('.drawer-layer .p2-st[data-res^="own-book-"]').click();
+  await page.locator('.drawer .bk-open').waitFor();
+  if (lvl) await page.locator('.drawer .bk-tab').nth(lvl - 1).click();
+}

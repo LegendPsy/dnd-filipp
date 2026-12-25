@@ -16,6 +16,7 @@ import { markSheet, markSwitch } from './mark.js';
 import { psiBars, elementField, powerCard } from './power.js';
 import { soulBars, soulOpen } from './souls.js';
 import { astralBars, astralOpen } from './astral.js';
+import { ownBars, ownOpen } from './own.js';
 import { atkName } from '../astral.js';
 import { raysNew } from './rays.js';
 import { rollMeaning } from '../roll-meaning.js';
@@ -618,8 +619,8 @@ function slotBar(ctx) {
  */
 function clsBlock(ctx, l, pools, elements) {
   const s = ctx.sheet;
-  // свои полосы: кости псионики, безделушки души, астральное тело
-  const bars = [...psiBars(ctx), ...soulBars(ctx), ...astralBars(ctx)];
+  // свои полосы: кости псионики, безделушки души, астральное тело, остальные механики (own.js)
+  const bars = [...psiBars(ctx), ...soulBars(ctx), ...astralBars(ctx), ...ownBars(ctx)];
   if (!l.all.length && !elements.items.length && !bars.length) return null;
   const field = el('section', 'ft-cls');
   field.dataset.field = 'cls';
@@ -3977,6 +3978,7 @@ export function actSheet(ctx, a, note, done) {
   // умение-атака (Психический клинок): шторка атаки — к20, «попал / мимо», урон с добавками
   const asRow = a.row && !done ? (ctx.sheet.attacks || []).find((/** @type {any} */ x) => x.kind === 'act' && x.act === a.id) : null;
   if (asRow) { atkSheet(ctx, asRow); return; }
+  if (!done && ownOpen(ctx, a)) return;
   // свои окна: идущая Ярость, умения эха, магическая защита, призыв дрейка
   if (!done && (rageOpen(ctx, a) || echoOpen(ctx, a) || wardOpen(ctx, a) || drakeOpen(ctx, a))) return;
   if (!done) {

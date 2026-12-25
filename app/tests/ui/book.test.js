@@ -1,5 +1,5 @@
 // Книга волшебника и подготовка заклинаний на стенде (волна 1): волшебник 3 уровня (stand/sheet/wizard.js).
-//  — книга в «Инвентаре»: «Переписать заклинание» → выбор → цена кнопкой → заклинание в книге, золото списано;
+//  — книга в «Предметах»: «Открыть книгу» → «Переписать новое» → выбор → цена кнопкой → заклинание в книге, золото списано;
 //  — свиток с заклинанием: «Переписать в книгу» → проверка Магии, свиток уходит при любом исходе;
 //  — долгий отдых: шторка подготовки, отметки до предела, выбранное готово на день.
 import { test, before, after } from 'node:test';
@@ -36,15 +36,18 @@ test('книга: переписать заклинание за золото; �
 
   await page.click(`.b2-it[data-uid="${uidOf('spellbook')}"]`);
   await drawer(page, 'Книга заклинаний');
-  assert.match(await page.locator('.drawer-body').innerText(), /В книге 10 заклинаний/);
-  await page.click('.drawer .go:has-text("Переписать заклинание")');
+  await page.click('.drawer .go-soft:has-text("Открыть книгу")');
+  await page.locator('.drawer .bk-open').waitFor();
+  assert.match(await page.locator('.drawer .drawer-sub').last().innerText(), /^записано 10, /);
+  await page.click('.drawer .use-btn:has-text("Переписать новое")');
   await drawer(page, 'Переписать в книгу');
-  const go = page.locator('.drawer .go').last();
-  assert.equal(await go.isDisabled(), true, 'сначала выбрать');
-  await page.locator('[data-sec="1"] .gr-opt').first().click();
+  const go = page.locator('.drawer .use-btn').last();
+  assert.match(await go.textContent() || '', /Выберите заклинание/, 'сначала выбрать');
+  await page.locator('.bk-copy [data-spell]').first().click();
   assert.match(await go.textContent() || '', /50 зм, 2 часа/);
   await go.click();
-  await drawer(page, 'Переписано');
+  // книга открыта снова, уже с новой записью
+  await page.waitForFunction(() => [...document.querySelectorAll('.drawer .drawer-sub')].some((x) => /^записано 11, /.test(x.textContent || '')));
   await page.screenshot({ path: join(OUT_DIR, 'book-1-copied.png') });
 
   await page.click('.drawer-close');
@@ -57,7 +60,8 @@ test('книга: переписать заклинание за золото; �
   assert.equal(await page.locator(`.b2-it[data-uid="${uidOf('spell-scroll-1st-level')}"]`).count(), 0, 'свиток ушёл');
   await page.click(`.b2-it[data-uid="${uidOf('spellbook')}"]`);
   await drawer(page, 'Книга заклинаний');
-  assert.match(await page.locator('.drawer-body').innerText(), /В книге 1[12] заклинани/);
+  await page.click('.drawer .go-soft:has-text("Открыть книгу")');
+  assert.match(await page.locator('.drawer .drawer-sub').last().innerText(), /^записано 1[12], /);
   assert.deepEqual(errors, []);
   await page.close();
 });

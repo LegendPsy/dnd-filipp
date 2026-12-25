@@ -80,10 +80,10 @@ export const schoolOfDivination = {
       id: 'portent', n: 'Знамение', en: 'Portent',
       res: [{ id: 'portent', n: 'Знамения', max: 'step(clvl, 2:2, 14:3)', on: 'long' }],
       acts: [
-        { id: 'portent-roll', n: 'Бросить знамения', cost: 'free', when: 'rest-long', hook: 'portent', note: 'после продолжительного отдыха; прежние числа пропадают' },
-        { id: 'portent', n: 'Знамение', cost: 'free', when: 'other-roll', turnOnce: 'portent', hook: 'portent', note: 'до броска, раз в ход; бросок атаки, спасбросок или проверка — свои или видимого существа' },
+        { id: 'portent-roll', n: 'Бросить знамения', cost: 'free', spot: 'window', when: 'rest-long', hook: 'portent', note: 'после продолжительного отдыха; прежние числа пропадают' },
+        { id: 'portent', n: 'Знамение', cost: 'free', spot: 'window', when: 'other-roll', turnOnce: 'portent', hook: 'portent', note: 'до броска, раз в ход; бросок атаки, спасбросок или проверка — свои или видимого существа' },
         // своё знамение из левой шторки: выбранное число ждёт следующего своего к20 и встаёт вместо него
-        { id: 'portent-self', n: 'Знамение', cost: 'free', turnOnce: 'portent', hook: 'portent', eff: { dur: 'inst', mods: [{ k: 'fate.d20' }] }, note: 'до своего броска: к20 следующей атаки, проверки или спасброска заменяется выбранным числом знамения' },
+        { id: 'portent-self', n: 'Знамение', cost: 'free', spot: 'bar', turnOnce: 'portent', hook: 'portent', eff: { dur: 'inst', mods: [{ k: 'fate.d20' }] }, note: 'до своего броска: к20 следующей атаки, проверки или спасброска заменяется выбранным числом знамения' },
       ],
     },
     // Прорицание 2 круга и выше ячейкой — вернуть одну потраченную ячейку ниже круга заклинания и не выше 5 круга

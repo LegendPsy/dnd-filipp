@@ -34,7 +34,7 @@
 //  Ничего не мигает, не всплывает и не движется без руки. При «меньше движения» в системе всё встаёт сразу.
 
 import { el, btn, say } from './tabs/parts.js';
-import { magicOf, pips, bookSheet, featSheet } from './magic.js';
+import { magicOf, pips, featSheet } from './magic.js';
 import { openPinned, actLabel } from './tabs/fight.js';
 import { tileOf, tileEl, costSign, COST_WORDS } from './tile.js';
 import { markPlace, wholeWords, shortHint } from './place.js';
@@ -67,7 +67,7 @@ const PET_ICON = { 'pet-own': () => lineIcon('tab-fight'), 'pet-re': () => lineI
  */
 
 /** Подписи лент: короче заголовка раздела там, где заголовок в ленту не входит. */
-const TAB_WORDS = /** @type {Record<string, string>} */ ({ acts: 'Умения', spells: 'Заклинания', book: 'Книга', items: 'Предметы', feats: 'Особенности' });
+const TAB_WORDS = /** @type {Record<string, string>} */ ({ acts: 'Умения', spells: 'Заклинания', items: 'Предметы', feats: 'Особенности' });
 
 /** Откуда особенность, когда имени источника нет или оно не входит в плитку. @type {Record<string, string>} */
 const SRC_KIND = { class: 'класс', common: 'класс', subclass: 'подкласс', race: 'раса', bg: 'предыстория', feat: 'черта', option: 'выбор' };
@@ -223,26 +223,6 @@ export function magicSections(ctx) {
       }),
     }] });
   }
-  // ——— Книга: записано, но не подготовлено; ритуал накладывается прямо из книги. Стоит последней: это справочник
-  // (у волшебника 20 уровня в нём под триста записей), листать его по дороге к предметам и особенностям незачем ———
-  if (m.book.length) {
-    /** @type {Group[]} */
-    const groups = [];
-    /** @param {{rec: any, no?: string}} b */
-    const cell = (b) => shut(b.no, { n: b.rec.n, refs: [`spell:${b.rec.id}`] }, { t: tileOf(h, { kind: 'book', rec: b.rec }), cls: 'm2-bk', tap: () => bookSheet(ctx, b.rec) });
-    // ритуалы — первыми: из всей книги только их можно провести, не готовя, и искать их по кругам среди сотни записей незачем
-    const rits = m.book.filter((b) => b.rec.ritual);
-    const rest = m.book.filter((b) => !b.rec.ritual);
-    if (rits.length) groups.push({ key: 'rituals', head: { n: 'Ритуалы', small: 'без подготовки и ячеек' }, cells: rits.map(cell) });
-    for (const lvl of [...new Set(rest.map((b) => b.rec.lvl))]) {
-      groups.push({
-        key: `b${lvl}`, head: lvl ? { n: 'круг', lvl } : { n: 'Заговоры' },
-        cells: rest.filter((b) => b.rec.lvl === lvl).map(cell),
-      });
-    }
-    out.push({ key: 'book', title: 'Книга заклинаний', tab: TAB_WORDS.book, note: `Записаны, но не подготовлены: ${m.book.length}. Ритуалы можно провести прямо из книги, готовить их не нужно.`, groups });
-  }
-
   return { sections: out, form: m.form };
 }
 

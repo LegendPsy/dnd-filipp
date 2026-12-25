@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { startServer } from '../helpers/server.js';
 import { launch, watchErrors, waitReady, OUT_DIR } from '../helpers/browser.js';
-import { openRight } from '../helpers/magic.js';
+import { openSpellBook } from '../helpers/magic.js';
 import { NOTICE } from '../helpers/notice.js';
 import { PHONES } from '../helpers/phones.js';
 import { WIZARD } from '../../stand/sheet/wizard.js';
@@ -26,7 +26,7 @@ const wizard = (state = {}) => {
   return h;
 };
 
-/** Открыть книгу в правой шторке и нажать запись. @param {any} hero @param {string} spell */
+/** Открыть книгу заклинаний и нажать запись (все первого круга). @param {any} hero @param {string} spell */
 async function openBook(hero, spell) {
   const ctx = await browser.newContext({ ...PHONES[1].options, hasTouch: true });
   await ctx.addInitScript((h) => { /** @type {any} */ (globalThis).APP_STAND_HERO = h; }, hero);
@@ -35,8 +35,10 @@ async function openBook(hero, spell) {
   const errors = watchErrors(page);
   await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
   await waitReady(page);
-  await openRight(page);
-  const row = page.locator(`.m2-bk[data-spell="${spell}"]`);
+  await openSpellBook(page, 1);
+  const row = page.locator(`.drawer .bk-ln[data-spell="${spell}"]`);
+  // толстую книгу листают, пока запись не покажется
+  for (let i = 0; i < 9 && !(await row.count()); i++) await page.locator('.drawer .bk-turn').last().click();
   await row.scrollIntoViewIfNeeded();
   if (process.env.SHOTS && !hero.state.turn) await page.screenshot({ path: join(OUT_DIR, `ritual-book.png`) });
   await row.click();

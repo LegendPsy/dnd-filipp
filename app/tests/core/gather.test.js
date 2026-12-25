@@ -110,9 +110,9 @@ test('rollSources у волшебника 20: постоянные прибав�
   assert.ok(dex.includes('Посох силы') && dex.includes('Кольцо защиты'), dex.join(', '));
   // проверка Ловкости — не спасбросок: Посох силы не касается
   assert.ok(!names({ kind: 'check', ab: 'dex' }).includes('Посох силы'));
-  // Знамение и Везунчик — умения к своему броску
+  // Знамение (решают до броска) и Везунчик — умения к своему броску
   const acts = rollSources(sh, rules, { kind: 'save', ab: 'wis' }).acts.map((/** @type {any} */ a) => a.id);
-  assert.ok(acts.includes('portent') && acts.includes('lucky-roll'), acts.join(', '));
+  assert.ok(acts.includes('portent-self') && acts.includes('lucky-roll'), acts.join(', '));
   // Ускорение подготовлено: преимущество на спасброски Ловкости
   assert.ok(rollSources(sh, rules, { kind: 'save', ab: 'dex' }).spells.some((/** @type {any} */ s) => s.id === 'haste'));
 });

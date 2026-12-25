@@ -130,7 +130,8 @@ export function gem(g, x, y, w, a, hot = 0) {
   g.restore();
 }
 const used = (/** @type {import('./live.js').Shot} */ s) => s.hero.state?.res?.['sorcery-points'] || 0;
-const SLOTS = '.tk-slot, .ft-card[data-act="points-to-slot"], .ft-card[data-act="slot-to-points"]';
+/** Плитка «Чародейство»: обмен в обе стороны живёт в её окне. */
+const SWAP = 'slot-to-points', SLOTS = `.tk-slot, .ft-card[data-act="${SWAP}"]`;
 /** @param {News} n @param {string} act */
 const swap = ({ a, b, cmds }, act) => { const c = cmds.find((x) => x.t === 'use' && x.act === act); return c ? { lvl: c.opts?.slot || 1, n: Math.max(1, Math.min(9, Math.abs(used(b) - used(a)))) } : null; };
 /** Огоньки в узлах детали. @param {ChildNode[]} list */
@@ -157,7 +158,7 @@ export const toSlot = {
     const h = holdParts(app, was, SLOTS);
     return { drop: h.drop, go: () => {
       const S = stage(app, { end: h.drop }), g = S.g;
-      const row = h.list.find((x) => /** @type {HTMLElement} */ (x.n).dataset.lvl === String(lvl)), tile = cardOf(app, 'points-to-slot');
+      const row = h.list.find((x) => /** @type {HTMLElement} */ (x.n).dataset.lvl === String(lvl)), tile = cardOf(app, SWAP);
       const c = tile ? { x: S.at(tile).l + S.at(tile).w - 16, y: S.at(tile).y } : { x: S.w / 2, y: S.h - 90 };
       const to = row ? pipSpot(S, row, lvl) : { x: S.w / 2, y: 170, w: 8 };
       const hub = { x: clamp(to.x, 70, S.w - 70), y: to.y + 96 };
@@ -203,13 +204,10 @@ export const toPoints = {
   when: (n) => swap(n, 'slot-to-points'),
   pre: ({ app }) => oldParts(app, SLOTS),
   post: ({ app }, { lvl, n }, was) => {
-    const num = () => cardOf(app, 'points-to-slot')?.querySelector('.ft-res-n') || null;
-    // сколько стало: читаем с нового листа, пока плитка не придержана прежней
-    const total = parseInt(num()?.textContent || '') || 0;
     const h = holdParts(app, was, SLOTS);
     return { drop: h.drop, go: () => {
       const S = stage(app, { end: h.drop }), g = S.g;
-      const row = h.list.find((x) => /** @type {HTMLElement} */ (x.n).dataset.lvl === String(lvl)), tile = cardOf(app, 'points-to-slot');
+      const row = h.list.find((x) => /** @type {HTMLElement} */ (x.n).dataset.lvl === String(lvl)), tile = cardOf(app, SWAP);
       const to = tile ? { x: S.at(tile).l + S.at(tile).w - 16, y: S.at(tile).y } : { x: S.w / 2, y: S.h - 90 };
       const at = row ? pipSpot(S, row, lvl) : { x: S.w / 2, y: 170, w: 8 };
       const hub = { x: clamp(at.x, 70, S.w - 70), y: at.y + 86 };
@@ -236,16 +234,13 @@ export const toPoints = {
             else if (got <= i) {
               got = i + 1;
               for (const x of h.list) x.turn();
-              const u = num();
-              if (u && total) u.textContent = String(total - n + got);
-              press(S, cardOf(app, 'points-to-slot'), .5);
+              press(S, cardOf(app, SWAP), .5);
               for (let k = 0; k < 6; k++) S.crumb(to.x, to.y, rnd(-110, 110), rnd(-150, 20), { ramp: RAMP.pink, r: rnd(.4, 1), life: rnd(.2, .4) });
             }
           }
         }
         return t < last + 220;
       });
-      S.back(() => { const u = num(); if (u && total) u.textContent = String(total); });
     } };
   },
 };

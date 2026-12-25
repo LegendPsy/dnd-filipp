@@ -374,17 +374,14 @@ export const HOOK_RUN = {
   },
   // Знамение школы Прорицания (PHB 2014): portent-roll — после продолжительного отдыха бросить к20 по числу знамений
   // (ресурс portent: 2, с 14 уровня 3), прежние пропадают; числа лежат в state.dice.portent.
-  // portent — заменить бросок (свой или видимого существа, до броска, раз в ход) одним из чисел: opts.v; число уходит.
+  // portent — отдать число чужому броску (его делает мастер или друг), portent-self — поставить на свой: число (opts.v)
+  // ждёт следующего своего к20. По книге решают ДО броска, раз в ход: брошенный кубик знамение не меняет.
   portent: {
     check(c, a, opts) {
       const r = c.sheet().res.portent;
       if (!r) c.no('none', 'У героя нет знамений');
       if (a.id === 'portent-roll') return;
-      // заменить уже брошенный к20 из журнала (кнопка под броском): бросок должен быть к20
-      if (a.id === 'portent' && opts.roll !== undefined) {
-        const e = (c.h.log || []).find((/** @type {any} */ x) => x.id === opts.roll);
-        if (!e || e.nat === undefined || !e.dice.length) c.no('none', 'Такого броска к20 в журнале нет');
-      }
+      if (opts.roll !== undefined) c.no('late', 'Знамение решают до броска, а этот кубик уже лёг');
       if (a.id === 'portent-self' && (c.st.act || []).some((/** @type {any} */ x) => x.id === 'portent-self')) c.no('once', 'Знамение уже ждёт вашего броска. Сначала бросьте или отмените его');
       const have = c.st.dice?.portent || [];
       if (!have.length) c.no('empty', 'Знамений нет: они появятся после продолжительного отдыха', { go: 'rest.long' });
@@ -408,20 +405,6 @@ export const HOOK_RUN = {
         have.splice(have.indexOf(opts.v), 1);
         st.dice = { ...st.dice, portent: have };
         c.out.v = opts.v;
-        if (a.id === 'portent' && opts.roll !== undefined) {
-          // число знамения встаёт вместо к20 (было — в was); преимущество и помеха уже не важны
-          const log = c.h.log || [];
-          const e = log.find((/** @type {any} */ x) => x.id === opts.roll);
-          e.dice = [{ d: 20, v: opts.v, was: e.nat }];
-          e.adv = 0;
-          e.fate = true;
-          e.re = (e.re || 0) + 1;
-          d20Total(e);
-          c.emitRoll(e, true);
-          concAfterRoll(c, e);
-          c.h.log = [...log];
-          c.out.roll = e.id;
-        }
         // своё знамение: число ждёт следующего своего к20 (эффект «до броска» уже добавлен)
         if (a.id === 'portent-self') st.act = (st.act || []).map((/** @type {any} */ x) => (x.id === 'portent-self' ? { ...x, opts: { ...(x.opts || {}), v: opts.v } } : x));
       }
@@ -795,12 +778,13 @@ export const HOOK_RUN = {
         c.no('need', a.id === 'points-to-slot' ? 'Ячейку какого круга создать?' : 'Какую ячейку превратить в единицы?', { need: { field: 'slot', n: 'Круг ячейки', from } });
       }
       if (a.id === 'points-to-slot' && (opts.slot < 1 || opts.slot > 5)) c.no('bad', 'Создать можно ячейку 1–5 круга');
-      if (a.id === 'slot-to-points' && sp.used < opts.slot) c.no('full', `Единиц чародейства почти полный запас: ячейка ${opts.slot} круга даст больше, чем помещается. Сначала потратьте единицы`);
+      // больше максимума единиц не бывает: лишние пропадают, а при полном запасе менять ячейку не на что
+      if (a.id === 'slot-to-points' && !sp.used) c.no('full', 'Запас единиц чародейства полон. Обменивать ячейки есть смысл, когда часть единиц потрачена');
     },
     run(c, a, opts, paid) {
       const st = c.st;
       if (a.id === 'slot-to-points') {
-        const n = paid.slot;
+        const n = Math.min(paid.slot, st.res['sorcery-points']);
         st.res['sorcery-points'] -= n;
         if (!st.res['sorcery-points']) delete st.res['sorcery-points'];
         c.emit('res.gain', { res: 'sorcery-points', n });
@@ -3102,12 +3086,12 @@ export function inspAdv(c) {
 
 // ——— умение ———
 
-/** Умения, которые меняют уже сделанный бросок (переброс, ещё к20, кость к итогу, успех, 20, знамение). */
-const ROLL_FIX_HOOKS = new Set(['reroll-fail', 'lucky', 'add-to-roll', 'roll-pass', 'roll-twenty', 'portent']);
+/** Умения, которые меняют уже сделанный бросок (переброс, ещё к20, кость к итогу, успех, 20). */
+const ROLL_FIX_HOOKS = new Set(['reroll-fail', 'lucky', 'add-to-roll', 'roll-pass', 'roll-twenty']);
 
 /**
  * Можно ли умением героя менять бросок другого существа (призванного). По книге — только то, что так и написано:
- * «бросок существа, которое вы видите» (Знамение, Подчинение удачи, Космическое знамение, Благословение бога войны —
+ * «бросок существа, которое вы видите» (Подчинение удачи, Космическое знамение, Благословение бога войны —
  * when 'other-roll') или «вы или существо в 30 футах» (Проблеск гениальности — anyRoll). Везунчик, Алмазная душа,
  * Упорный, Удача Тёмного и подобные — только к своему броску.
  * @param {any} raw умение @returns {boolean}
@@ -3210,6 +3194,8 @@ export function use(c, cmd, redo = false) {
   } else if (onDeathRoll(c, raw, opts)) {
     // можно: спасбросок от смерти — тоже спасбросок, а Везунчик и перебросы действием не являются. Меняют только что
     // сделанный бросок, даже если он стал третьим провалом (последствие пересчитается)
+  } else if (raw.id === 'portent-self' && c.st.death && !c.st.death.dead) {
+    // можно: знамение не действие, а спасбросок от смерти такой же спасбросок; решают до броска
   } else alive(c);
   // свиток заклинания: какое заклинание записано и понятно ли оно герою — до оплаты (отказ ничего не стоит)
   const scroll = raw.scroll !== undefined ? scrollPlan(c, raw, view, opts) : null;
