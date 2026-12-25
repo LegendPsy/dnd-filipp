@@ -5,7 +5,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady, closedItself } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 import { scanLook } from '../helpers/sweep.js';
 
@@ -25,9 +25,7 @@ test(`окно свитка без записи: длинный список з�
   await page.fill('.bg-find', 'свиток заклинания (6 круг)');
   await page.click('.bg-pick-r[data-id="spell-scroll-6th-level"]');
   await page.click('.drawer .go.go-soft');
-  await page.waitForFunction(() => /в сумке/.test(document.querySelector('.bg-out')?.textContent || ''));
-  await page.click('.drawer-close');
-  await page.waitForSelector('.drawer-layer[hidden]', { state: 'attached' });
+  await closedItself(page);
   await page.locator('.b2-it', { hasText: 'Свиток заклинания' }).first().click();
   const list = page.locator('.drawer .pk-tray:has(.bg-pick-r)');
   await list.scrollIntoViewIfNeeded();
