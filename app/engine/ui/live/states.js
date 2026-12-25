@@ -24,14 +24,14 @@ import { shot, place } from './shot.js';
 /** @typedef {import('./kit.js').Stage} Stage */
 /** Сцена состояния: шаг по времени; вернуть, сколько длится до имени на кнопке. @typedef {{S: Stage, app: HTMLElement, pane: HTMLElement, sign: () => void, at: {x: number, y: number, l: number, t: number, w: number, h: number}}} Bag */
 
-const SIGN = '.foot-cond, .ft-now';
-const list = (/** @type {import('./live.js').Shot} */ s) => { const c = (s.hero.state?.cond || []).map((/** @type {any} */ x) => x.id); return new Set(c); };
-const head = (/** @type {Bag} */ { S, app }) => { const n = seen(app, '.ch-pic'); return n ? S.at(n) : { x: 70, y: 55, w: 110, h: 96, l: 15, t: 7 }; };
-const wave = (/** @type {number} */ t, /** @type {number} */ a, /** @type {number} */ b) => Math.sin(part(t, a, b) * Math.PI);
+export const SIGN = '.foot-cond, .ft-now';
+export const list = (/** @type {import('./live.js').Shot} */ s) => { const c = (s.hero.state?.cond || []).map((/** @type {any} */ x) => x.id); return new Set(c); };
+export const head = (/** @type {Bag} */ { S, app }) => { const n = seen(app, '.ch-pic'); return n ? S.at(n) : { x: 70, y: 55, w: 110, h: 96, l: 15, t: 7 }; };
+export const wave = (/** @type {number} */ t, /** @type {number} */ a, /** @type {number} */ b) => Math.sin(part(t, a, b) * Math.PI);
 /** Ровная заливка всего листа. @param {Bag} b @param {string} c */
-const wash = ({ S, at }, c) => { S.g.fillStyle = c; S.g.beginPath(); S.g.roundRect(at.l, at.t, at.w, at.h, 18); S.g.fill(); };
+export const wash = ({ S, at }, c) => { S.g.fillStyle = c; S.g.beginPath(); S.g.roundRect(at.l, at.t, at.w, at.h, 18); S.g.fill(); };
 /** Лист картинкой: сам он спрятан, пока её двигают. @param {Bag} b @returns {{cv: HTMLCanvasElement, show: () => void} | null} */
-function asPicture({ S, pane }) {
+export function asPicture({ S, pane }) {
   const s = shot(pane);
   if (!s) return null;
   // значки дорисовываются в картинку через миг: до тех пор живой лист на месте
@@ -40,30 +40,93 @@ function asPicture({ S, pane }) {
   return { cv: s.canvas, show: () => show() };
 }
 
+/**
+ * Веко: дуга, край с ресницами. @param {Bag} b @param {number} q насколько закрыто @param {number} s верхнее −1, нижнее 1
+ */
+export function lid({ S, at }, q, s) {
+  const g = S.g;
+  const y = s < 0 ? mix(at.t - 60, at.t + at.h * .53, q) : mix(at.t + at.h + 60, at.t + at.h * .53, q), bow = 120 * (1 - q * .55) * -s;
+  g.beginPath();
+  g.moveTo(at.l - 4, s < 0 ? at.t - 80 : at.t + at.h + 80);
+  g.lineTo(at.l - 4, y); g.quadraticCurveTo(at.l + at.w / 2, y + bow, at.l + at.w + 4, y); g.lineTo(at.l + at.w + 4, s < 0 ? at.t - 80 : at.t + at.h + 80);
+  g.closePath();
+  const c = g.createLinearGradient(0, y + bow, 0, y + bow + s * 220);
+  c.addColorStop(0, '#3a2c33'); c.addColorStop(.12, '#1d1620'); c.addColorStop(1, '#120e16');
+  g.fillStyle = c; g.fill();
+  g.strokeStyle = '#c9a27a'; g.lineWidth = 2; g.beginPath(); g.moveTo(at.l - 4, y); g.quadraticCurveTo(at.l + at.w / 2, y + bow, at.l + at.w + 4, y); g.stroke();
+  g.strokeStyle = '#0c090f'; g.lineWidth = 3.4; g.lineCap = 'round';
+  for (let i = 1; i < 12; i++) { const f = i / 12, x = mix(at.l, at.l + at.w, f), Y = (1 - f) * (1 - f) * y + 2 * f * (1 - f) * (y + bow) + f * f * y; g.beginPath(); g.moveTo(x, Y); g.quadraticCurveTo(x + (f - .5) * 16, Y - s * 12, x + (f - .5) * 44, Y - s * (s < 0 ? 24 : 13)); g.stroke(); }
+}
+
+/**
+ * Четыре пальца из-за левого края: фаланга, сустав, ноготь.
+ * @param {Bag} b @param {number} l левый край листа @param {number} cy @param {number} grip насколько вышли @param {number} pull как сильно тянут @param {number[]} [slip] насколько соскользнул каждый
+ */
+export function fingers({ S }, l, cy, grip, pull, slip = []) {
+  const g = S.g;
+  for (let i = 0; i < 4; i++) {
+    const L = [92, 112, 106, 80][i], q = clamp(grip * 1.25 - i * .06 - (slip[i] || 0)), y = cy + (i - 1.5) * 47, x = l - 26 + L * q, bend = (1 - pull) * 6;
+    if (q <= 0) continue;
+    g.save();
+    g.lineCap = 'round';
+    const path = () => { g.beginPath(); g.moveTo(l - 60, y + 8 + (i - 1.5) * 6); g.quadraticCurveTo(x - L * .55, y - bend - 5, x, y + (1.5 - i) * 4); };
+    g.shadowColor = 'rgba(6, 4, 9, .8)'; g.shadowBlur = 16; g.shadowOffsetY = 6;
+    g.strokeStyle = '#17111a'; g.lineWidth = 38; path(); g.stroke();
+    g.shadowColor = 'transparent';
+    const c = g.createLinearGradient(0, y - 18, 0, y + 18);
+    c.addColorStop(0, '#c89b78'); c.addColorStop(.55, '#94694f'); c.addColorStop(1, '#5b3d33');
+    g.strokeStyle = c; g.lineWidth = 33; path(); g.stroke();
+    g.strokeStyle = 'rgba(70, 44, 36, .7)'; g.lineWidth = 2;
+    for (const d of [0, 6]) { g.beginPath(); g.arc(x - L * .48 + d, y - 1, 13, -1, 1); g.stroke(); }
+    g.fillStyle = '#ecd2b4'; g.strokeStyle = 'rgba(70, 44, 36, .8)'; g.lineWidth = 1.4;
+    g.beginPath(); g.ellipse(x + 5, y + (1.5 - i) * 4, 9, 8, 0, 0, 6.29); g.fill(); g.stroke();
+    g.restore();
+  }
+}
+
+/** Камень величиной с лист: зерно и трещины рисуются один раз, дальше только показываем. @param {Bag} b */
+export function rockOf({ at }) {
+  const rock = document.createElement('canvas');
+  rock.width = Math.round(at.w); rock.height = Math.round(at.h);
+  const r = /** @type {CanvasRenderingContext2D} */ (rock.getContext('2d'));
+  const bg = r.createLinearGradient(0, 0, rock.width * .5, rock.height);
+  bg.addColorStop(0, '#aaa8a6'); bg.addColorStop(.5, '#85827f'); bg.addColorStop(1, '#66625f');
+  r.fillStyle = bg; r.fillRect(0, 0, rock.width, rock.height);
+  for (let i = 0; i < 1500; i++) { r.fillStyle = Math.random() < .5 ? 'rgba(255, 250, 238, .1)' : 'rgba(20, 16, 18, .14)'; const w = rnd(1, 4.5); r.fillRect(rnd(0, rock.width), rnd(0, rock.height), w, w * rnd(.4, 1)); }
+  for (let i = 0; i < 15; i++) { let x = rnd(0, rock.width), y = rnd(0, rock.height), a = rnd(0, 6.3); const p = new Path2D(); p.moveTo(x, y); for (let k = 0; k < 9; k++) { a += rnd(-.7, .7); x += Math.cos(a) * 17; y += Math.sin(a) * 17; p.lineTo(x, y); } r.strokeStyle = 'rgba(24, 18, 20, .6)'; r.lineWidth = 1.7; r.stroke(p); r.save(); r.translate(1.2, 1.4); r.strokeStyle = 'rgba(255, 248, 232, .25)'; r.lineWidth = 1; r.stroke(p); r.restore(); }
+  return { rock, r };
+}
+
+/** Буквы и рамки листа высечены в камне: тёмная грань, на точку ниже и правее светлая. @param {ReturnType<typeof rockOf>} k @param {HTMLCanvasElement} cv */
+export function carve({ rock, r }, cv) {
+  const cut2 = document.createElement('canvas'); cut2.width = rock.width; cut2.height = rock.height;
+  const q = /** @type {CanvasRenderingContext2D} */ (cut2.getContext('2d')); q.filter = 'grayscale(1) contrast(1.9) brightness(1.25)'; q.drawImage(cv, 0, 0, rock.width, rock.height);
+  r.globalCompositeOperation = 'screen'; r.globalAlpha = .5; r.drawImage(cut2, 1.4, 1.6); r.globalCompositeOperation = 'difference'; r.globalAlpha = .62; r.drawImage(cut2, 0, 0); r.globalAlpha = 1; r.globalCompositeOperation = 'source-over';
+}
+
+/** Верёвка: два витка разного цвета и тень. @param {CanvasRenderingContext2D} g @param {number} x0 @param {number} y0 @param {number} mx @param {number} my @param {number} x1 @param {number} y1 @param {number} [a] */
+export function rope1(g, x0, y0, mx, my, x1, y1, a = 1) {
+  g.save();
+  g.globalAlpha = a;
+  g.lineCap = 'butt';
+  const line = (/** @type {number} */ w, /** @type {string} */ c, /** @type {number[]} */ dash = [], o = 0) => { g.strokeStyle = c; g.lineWidth = w; g.setLineDash(dash); g.lineDashOffset = o; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(mx, my, x1, y1); g.stroke(); };
+  g.shadowColor = 'rgba(6, 4, 9, .75)'; g.shadowBlur = 9; g.shadowOffsetY = 5;
+  line(12, '#1a120f');
+  g.shadowColor = 'transparent';
+  line(9.5, '#a57c4c'); line(9.5, '#d3aa72', [6, 5]); line(3, 'rgba(255, 236, 200, .4)', [4, 7], 3);
+  g.restore();
+}
+
 /** @type {Record<string, (b: Bag) => (t: number, dt: number) => boolean>} */
 const PLAY = {
   blinded(b) {
     const { S, at } = b, g = S.g;
-    const lid = (/** @type {number} */ q, /** @type {number} */ s) => {
-      // веко: дуга, край с ресницами
-      const y = s < 0 ? mix(at.t - 60, at.t + at.h * .53, q) : mix(at.t + at.h + 60, at.t + at.h * .53, q), bow = 120 * (1 - q * .55) * -s;
-      g.beginPath();
-      g.moveTo(at.l - 4, s < 0 ? at.t - 80 : at.t + at.h + 80);
-      g.lineTo(at.l - 4, y); g.quadraticCurveTo(at.l + at.w / 2, y + bow, at.l + at.w + 4, y); g.lineTo(at.l + at.w + 4, s < 0 ? at.t - 80 : at.t + at.h + 80);
-      g.closePath();
-      const c = g.createLinearGradient(0, y + bow, 0, y + bow + s * 220);
-      c.addColorStop(0, '#3a2c33'); c.addColorStop(.12, '#1d1620'); c.addColorStop(1, '#120e16');
-      g.fillStyle = c; g.fill();
-      g.strokeStyle = '#c9a27a'; g.lineWidth = 2; g.beginPath(); g.moveTo(at.l - 4, y); g.quadraticCurveTo(at.l + at.w / 2, y + bow, at.l + at.w + 4, y); g.stroke();
-      g.strokeStyle = '#0c090f'; g.lineWidth = 3.4; g.lineCap = 'round';
-      for (let i = 1; i < 12; i++) { const f = i / 12, x = mix(at.l, at.l + at.w, f), Y = (1 - f) * (1 - f) * y + 2 * f * (1 - f) * (y + bow) + f * f * y; g.beginPath(); g.moveTo(x, Y); g.quadraticCurveTo(x + (f - .5) * 16, Y - s * 12, x + (f - .5) * 44, Y - s * (s < 0 ? 24 : 13)); g.stroke(); }
-    };
     return (t) => {
       const shut = t < 620 ? inn(part(t, 0, 260), 1.7) - .3 * wave(t, 300, 420) - .16 * wave(t, 440, 560) : 1 - both(part(t, 720, 1120));
       const milk = part(t, 620, 720) * (1 - part(t, 980, 1700));
       if (milk > 0) wash(b, `rgba(226, 222, 214, ${(.6 * milk).toFixed(3)})`);
       g.save(); g.beginPath(); g.roundRect(at.l, at.t, at.w, at.h, 18); g.clip();
-      if (shut > .001) { lid(shut, 1); lid(shut, -1); }
+      if (shut > .001) { lid(b, shut, 1); lid(b, shut, -1); }
       g.restore();
       if (t > 1060) b.sign();
       return t < 1720;
@@ -143,31 +206,13 @@ const PLAY = {
     };
   },
   grappled(b) {
-    const { S, pane, at } = b, g = S.g, GRIP = 240, P1 = 300, P2 = 760, GO = 1120, END = 1420, cy = at.t + at.h * .47;
+    const { S, pane, at } = b, GRIP = 240, P1 = 300, P2 = 760, GO = 1120, END = 1420, cy = at.t + at.h * .47;
     S.when(P1, () => {
       S.move(pane, [{ transform: 'none' }, { transform: 'translateX(-30px) rotate(-1.4deg) scaleX(.965)', offset: .16 }, { transform: 'translateX(9px) rotate(.4deg)', offset: .36 }, { transform: 'translateX(4px)', offset: .45 }, { transform: 'translateX(-38px) rotate(-1.9deg) scaleX(.95)', offset: .58 }, { transform: 'translateX(-32px) rotate(-1.5deg) scaleX(.96)', offset: .78 }, { transform: 'translateX(3px)', offset: .92 }, { transform: 'none' }], { duration: END - P1 - 60, easing: 'ease-in-out' });
     });
     return (t) => {
       const in0 = out(part(t, 0, GRIP), 2.2) * (1 - inn(part(t, GO, GO + 200), 2)), p = S.at(pane), yank = part(t, P1, P1 + 90) * (1 - part(t, P1 + 200, P1 + 330)) + part(t, P2, P2 + 100);
-      // четыре пальца из-за левого края: фаланга, сустав, ноготь
-      for (let i = 0; i < 4; i++) {
-        const L = [92, 112, 106, 80][i], q = clamp(in0 * 1.25 - i * .06), y = cy + (i - 1.5) * 47, x = p.l - 26 + L * q, bend = (1 - Math.min(1, yank)) * 6;
-        if (q <= 0) continue;
-        g.save();
-        g.lineCap = 'round';
-        const path = () => { g.beginPath(); g.moveTo(p.l - 60, y + 8 + (i - 1.5) * 6); g.quadraticCurveTo(x - L * .55, y - bend - 5, x, y + (1.5 - i) * 4); };
-        g.shadowColor = 'rgba(6, 4, 9, .8)'; g.shadowBlur = 16; g.shadowOffsetY = 6;
-        g.strokeStyle = '#17111a'; g.lineWidth = 38; path(); g.stroke();
-        g.shadowColor = 'transparent';
-        const c = g.createLinearGradient(0, y - 18, 0, y + 18);
-        c.addColorStop(0, '#c89b78'); c.addColorStop(.55, '#94694f'); c.addColorStop(1, '#5b3d33');
-        g.strokeStyle = c; g.lineWidth = 33; path(); g.stroke();
-        g.strokeStyle = 'rgba(70, 44, 36, .7)'; g.lineWidth = 2;
-        for (const d of [0, 6]) { g.beginPath(); g.arc(x - L * .48 + d, y - 1, 13, -1, 1); g.stroke(); }
-        g.fillStyle = '#ecd2b4'; g.strokeStyle = 'rgba(70, 44, 36, .8)'; g.lineWidth = 1.4;
-        g.beginPath(); g.ellipse(x + 5, y + (1.5 - i) * 4, 9, 8, 0, 0, 6.29); g.fill(); g.stroke();
-        g.restore();
-      }
+      fingers(b, p.l, cy, in0, Math.min(1, yank));
       if (t > GO) b.sign();
       return t < END;
     };
@@ -245,24 +290,13 @@ const PLAY = {
   },
   petrified(b) {
     const { S, pane, at } = b, g = S.g, pic = asPicture(b), RISE = 760, THUD = 820, CRUMB = 1050, END = 1800;
-    // камень: зерно и трещины один раз, дальше только показываем
-    const rock = document.createElement('canvas'), rk = 1;
-    rock.width = Math.round(at.w * rk); rock.height = Math.round(at.h * rk);
-    const r = /** @type {CanvasRenderingContext2D} */ (rock.getContext('2d'));
-    const bg = r.createLinearGradient(0, 0, rock.width * .5, rock.height);
-    bg.addColorStop(0, '#aaa8a6'); bg.addColorStop(.5, '#85827f'); bg.addColorStop(1, '#66625f');
-    r.fillStyle = bg; r.fillRect(0, 0, rock.width, rock.height);
-    for (let i = 0; i < 1500; i++) { r.fillStyle = Math.random() < .5 ? 'rgba(255, 250, 238, .1)' : 'rgba(20, 16, 18, .14)'; const w = rnd(1, 4.5); r.fillRect(rnd(0, rock.width), rnd(0, rock.height), w, w * rnd(.4, 1)); }
-    for (let i = 0; i < 15; i++) { let x = rnd(0, rock.width), y = rnd(0, rock.height), a = rnd(0, 6.3); const p = new Path2D(); p.moveTo(x, y); for (let k = 0; k < 9; k++) { a += rnd(-.7, .7); x += Math.cos(a) * 17; y += Math.sin(a) * 17; p.lineTo(x, y); } r.strokeStyle = 'rgba(24, 18, 20, .6)'; r.lineWidth = 1.7; r.stroke(p); r.save(); r.translate(1.2, 1.4); r.strokeStyle = 'rgba(255, 248, 232, .25)'; r.lineWidth = 1; r.stroke(p); r.restore(); }
+    const { rock, r } = rockOf(b);
     // рельеф листа проступает на камне
     let cut = false;
     const jag = Array.from({ length: 24 }, () => rnd(-15, 15));
     let hit = false;
     return (t) => {
-      if (!cut && t > 45 && pic) { cut = true; // буквы и рамки высечены: тёмная грань, на точку ниже и правее светлая
-        const cut2 = document.createElement('canvas'); cut2.width = rock.width; cut2.height = rock.height;
-        const q = /** @type {CanvasRenderingContext2D} */ (cut2.getContext('2d')); q.filter = 'grayscale(1) contrast(1.9) brightness(1.25)'; q.drawImage(pic.cv, 0, 0, rock.width, rock.height);
-        r.globalCompositeOperation = 'screen'; r.globalAlpha = .5; r.drawImage(cut2, 1.4, 1.6); r.globalCompositeOperation = 'difference'; r.globalAlpha = .62; r.drawImage(cut2, 0, 0); r.globalAlpha = 1; r.globalCompositeOperation = 'source-over'; pic.show(); }
+      if (!cut && t > 45 && pic) { cut = true; carve({ rock, r }, pic.cv); pic.show(); }
       const y = mix(at.t + at.h + 20, at.t - 30, mix(part(t, 60, RISE), both(part(t, 60, RISE)), .5)), drop = t > THUD ? Math.exp(-(t - THUD) / 90) * Math.cos((t - THUD) / 26) * 7 : 0;
       if (t < CRUMB + 400) {
         g.save();
@@ -344,15 +378,7 @@ const PLAY = {
         if (q <= 0 || off >= 1) return;
         const slack = r.s * (1 - part(t, TIGHT - 50, TIGHT + 30)) * 1.7 + (t > TIGHT ? Math.exp(-(t - TIGHT) / 110) * Math.sin((t - TIGHT) / 13 + i) * 9 : 0);
         const ex = mix(r.x0, r.x1, q), ey = mix(r.y0, r.y1, q), mx = (r.x0 + ex) / 2, my = (r.y0 + ey) / 2 + slack * 1.8 + off * 60;
-        g.save();
-        g.globalAlpha = 1 - off;
-        g.lineCap = 'butt';
-        const line = (/** @type {number} */ w, /** @type {string} */ c, /** @type {number[]} */ dash = [], o = 0) => { g.strokeStyle = c; g.lineWidth = w; g.setLineDash(dash); g.lineDashOffset = o; g.beginPath(); g.moveTo(r.x0, r.y0); g.quadraticCurveTo(mx, my, ex, ey); g.stroke(); };
-        g.shadowColor = 'rgba(6, 4, 9, .75)'; g.shadowBlur = 9; g.shadowOffsetY = 5;
-        line(12, '#1a120f');
-        g.shadowColor = 'transparent';
-        line(9.5, '#a57c4c'); line(9.5, '#d3aa72', [6, 5]); line(3, 'rgba(255, 236, 200, .4)', [4, 7], 3);
-        g.restore();
+        rope1(g, r.x0, r.y0, mx, my, ex, ey, 1 - off);
       });
       if (t > GO) b.sign();
       return t < END;
