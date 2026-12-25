@@ -5,7 +5,7 @@
 //     кристалл, он тяжелеет и падает на место. Каждая ячейка своим щелчком.
 //  2. ПОДГОТОВИЛИ. Из-за правого края вытягивают прежние карточки, каждую переворачивают — на обороте новое заклинание, — и
 //     задвигают обратно: край листа от этого вздрагивает.
-//  3. ПЕРЕПИСАЛИ В КНИГУ. Книга выезжает оттуда же и раскрывается, перо выводит имя и знаки, страница закрывается, книга
+//  3. ПЕРЕПИСАЛИ В КНИГУ (со свитка нет: там бросок). Книга выезжает оттуда же и раскрывается, перо выводит имя и знаки, страница закрывается, книга
 //     хлопает и уходит на полку за край.
 
 import { stage, clamp, part, mix, inn, out, both, rnd, RAMP, shove, press, seen, tiles, oldParts, holdParts } from './kit.js';
@@ -125,7 +125,7 @@ export const prepared = {
 /** @type {Effect} */
 export const copied = {
   id: 'spells.book',
-  when: ({ cmds, b }) => { const c = cmds.find((x) => x.t === 'book.copy'); return c && JSON.stringify(b.hero).includes(`"${c.spell}"`) ? { id: c.spell } : null; },
+  when: ({ cmds, b }) => { const c = cmds.find((x) => x.t === 'book.copy' && !x.uid); return c && JSON.stringify(b.hero).includes(`"${c.spell}"`) ? { id: c.spell } : null; },
   post: ({ app, rules }, { id }) => {
     const s = rules.spells?.get?.(id);
     if (!s) return null;
