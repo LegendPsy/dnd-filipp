@@ -99,11 +99,15 @@ test('Звёздная карта: полоса вместо плиток; на�
   await s.tap(GO);
   assert.equal(await s.shown('.drawer'), 0, 'применили, окно закрылось');
   assert.match(await s.text(BAR), /горит Дракон/);
-  // до 10 уровня горящее не меняют, и окно говорит, когда научатся
+  // до 10 уровня другое созвездие зажигают заново: бонусное действие и ещё один Дикий облик, прежнее гаснет (TCE 38)
   await s.tap(BAR);
+  assert.equal(await s.shown(GO), 0, 'это уже горит');
   await s.tap(cell('Чаша'));
-  assert.equal(await s.shown(GO), 0);
-  assert.match(await s.text('.drawer'), /научитесь на 10 уровне/);
+  assert.equal(await s.text(GO), 'Зажечь созвездие «Чаша»');
+  assert.match(await s.text('.drawer'), /ещё один Дикий облик. «Дракон» погаснет/);
+  await s.tap(GO);
+  assert.match(await s.text(BAR), /горит Чаша/);
+  assert.equal((await s.hero()).state.res['wild-shape'], 2);
   await s.done();
 });
 

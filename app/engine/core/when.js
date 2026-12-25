@@ -109,6 +109,26 @@ export function rowCtx(row) {
   return { full: true, atk, weapon: new Set(row.props || []), ab: row.ab, prof: !!row.prof, type: [row.t].flat(), spell: false, magic: !!row.magic, bonus: !!row.bonus, ...(row.item ? { item: row.item } : {}), with: row.with, ...(row.base !== undefined ? { base: row.base } : {}), ...(row.uid !== undefined ? { uid: row.uid } : {}) };
 }
 
+/**
+ * Умение «только к такому броску» (Act.kinds): вид броска (attack, skill) или сам навык и инициатива (Засада: stealth, init).
+ * @param {string[]} kinds @param {any} e бросок журнала
+ */
+export const kindFits = (kinds, e) => kinds.includes(e.kind) || (typeof e.of === 'string' && kinds.includes(e.of));
+
+/**
+ * «Урон, как от попадания» оружием из условия with: (Пронзающая и Ищущая стрелы: броска атаки нет, урон стрелы есть):
+ * атака, чьей стрелой бьют, и её урон частями. Сначала то, что в руке; свободное оружие тоже годится: достать его ничего не стоит.
+ * @param {any} a умение @param {any[]} attacks атаки листа @returns {{row: any, dmg: Array<{d: string, t: any}>} | null}
+ */
+export function asHitOf(a, attacks) {
+  const ids = String(a.if || '').split(' & ').filter((t) => t.startsWith('with:')).flatMap((t) => t.slice(5).split('|'));
+  const fit = attacks.filter((x) => x.kind === 'weapon' && !x.away && (ids.includes(x.with) || ids.includes(x.base)));
+  const row = fit.find((x) => ['main', 'both', 'off'].includes(x.eq)) || fit[0];
+  if (!row) return null;
+  const t = [row.t].flat()[0];
+  return { row, dmg: [{ d: row.dmg, t }, ...(row.extra || []).filter((/** @type {any} */ x) => !String(x.d).startsWith('-')).map((/** @type {any} */ x) => ({ d: x.d, t: x.t || t }))] };
+}
+
 /** Какое поле RollCtx отвечает за слово условия (чтобы понять, знаем ли мы его). */
 const FIELD = /** @type {Record<string, string>} */ ({
   atk: 'atk', weapon: 'weapon', ab: 'ab', spell: 'spell', cls: 'cls', lvl: 'lvl', cantrip: 'lvl', school: 'school',

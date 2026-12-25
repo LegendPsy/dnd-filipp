@@ -662,6 +662,7 @@ export function modeSet(c, cmd) {
   } else if (now !== undefined) c.no('rest', m.set === 'short' ? 'Сменить можно после короткого или долгого отдыха' : 'Сменить можно после долгого отдыха', { go: m.set === 'short' ? 'rest.short' : 'rest.long' });
   c.st.modes = { ...(c.st.modes || {}), [cmd.mode]: cmd.opt };
   c.emit('mode', { mode: cmd.mode, opt: cmd.opt });
+  endOn(c, `mode:${cmd.mode}`); // то, что держалось на прежнем варианте (Лунный свет полнолуния), гаснет
   c.dirty();
 }
 
