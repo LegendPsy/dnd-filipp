@@ -19,6 +19,7 @@ import { isDiceF } from './rolls.js';
 import { otherRec, onMeEff } from './onme.js';
 import { bodyOf, castBody, bodySpell, bodyAct, bodyFeat, bodyMods, bodyShows, lookOf } from './forms.js';
 import { poolLeft, poolOf } from './being.js';
+import { STORED, idleAct } from './artificer.js';
 import { usesOf } from './ready.js';
 import { giftRec } from './gifts.js';
 import { inFlow, paidBy } from './flow.js';
@@ -101,6 +102,9 @@ export function attunedCount(hero, rules) {
   const infused = (hero.state?.act || []).filter((/** @type {any} */ a) => a.src === 'act' && a.opts?.self === true && rules.acts?.get?.(a.id)?.a?.eff?.att).length;
   return items + infused;
 }
+
+/** Оружие модели мистического доспеха (Act.part): вливание в эту часть доспеха ложится на него, а не на оружие в руке. */
+const MODEL_WEAPON = 'arcane-armor/weapon';
 
 /**
  * Вещь бывает нескольких видов (фокусировка из клада цветного, самоцветного или металлического дракона): кнопки чужого
@@ -243,11 +247,14 @@ export function derive(hero, rulesIn, opt = {}) {
   const extraOwn = (eff, a) => {
     // вид урона, выбранный при накладывании: сам или вместе с вариантом (Огненный щит: тёплый — огонь)
     const type = a.opts?.type ?? (eff?.pick && a.opts?.way in D.DAMAGE ? a.opts.way : undefined);
-    return { ...(type ? { type } : {}), ...(a.opts?.n !== undefined ? { paid: a.opts.n } : {}), ...(eff?.weapon ? { onUid: a.opts?.uid ?? heldUid ?? '' } : {}) };
+    return { ...(type ? { type } : {}), ...(a.opts?.n !== undefined ? { paid: a.opts.n } : {}), ...(eff?.weapon ? { onUid: a.opts?.part ? MODEL_WEAPON : a.opts?.uid ?? heldUid ?? '' } : {}) };
   };
   /** @type {Set<string>} */
   const actIds = new Set();
+  /** Эффекты в доспехе или щите, который сейчас не на герое: они есть, но молчат. @type {string[]} */
+  const idle = [];
   for (const a of st.act || []) {
+    if (idleAct(hero, rules, a)) { idle.push(a.id); continue; }
     actIds.add(a.id);
     // эффект, который наложил кто-то другой (Благословение от жреца): всегда на герое, концентрацию держит не он (eff.add)
     if (a.src === 'other') {
@@ -1643,7 +1650,7 @@ export function derive(hero, rulesIn, opt = {}) {
       // у умения-оружия владение есть всегда: «вы владеете» (клинок, рукавица) или простое оружие класса (природное оружие)
       const prof = true;
       /** @param {string} rg @param {string[]} ks @returns {RollCtx} */
-      const ctxOf = (rg, ks) => ({ atk: new Set(['weapon', rg, ...(ks.includes('throw') ? ['throw'] : [])]), weapon: props, ab, prof, type: [t], with: v.id });
+      const ctxOf = (rg, ks) => ({ atk: new Set(['weapon', rg, ...(ks.includes('throw') ? ['throw'] : [])]), weapon: props, ab, prof, type: [t], with: v.id, ...(a.part ? { uid: MODEL_WEAPON } : {}) });
       const ctx = ctxOf(range, []);
       const plus = (/** @type {string} */ k, /** @type {string[]} */ ks, /** @type {RollCtx} */ c) => ks.reduce((s2, x) => s2 + sum(`${k}.${x}`, c), 0);
       row.ab = ab;
@@ -1818,6 +1825,7 @@ export function derive(hero, rulesIn, opt = {}) {
     /** Своё тело, пока герой в чужом: хиты, КД, характеристики, к которым он вернётся. */
     own: home ? { hp: home.hp, ac: home.ac, scores: home.scores, mod: home.mod, speed: home.speed, senses: home.senses } : null,
     problems,
+    idle,
     /** Все действующие изменения: для бросков (rolls.js) и экрана «откуда». */
     changes: bag,
     /** Посчитать величину изменения в этом листе. */
@@ -1853,6 +1861,15 @@ export function derive(hero, rulesIn, opt = {}) {
   // ——— призванные ———
   /** @type {any[]} */
   sheet.sum = (st.sum || []).map((/** @type {any} */ s) => summonSheet(s, rules, varsFor, problems));
+
+  // ——— хранящий предмет пуст (core/artificer.js storeSet): заклинания из него в листе нет ———
+  if (st.store?.off) {
+    const from = (/** @type {any} */ x) => x.by === STORED;
+    const off = new Set(sheet.spells.filter(from).map((/** @type {any} */ x) => x.id));
+    sheet.spells = sheet.spells.filter((/** @type {any} */ x) => !from(x));
+    sheet.attacks = sheet.attacks.filter((/** @type {any} */ a) => a.kind !== 'spell' || !off.has(a.with) || sheet.spells.some((/** @type {any} */ x) => x.id === a.with));
+    for (const [k, r] of Object.entries(sheet.res)) if (/** @type {any} */ (r).src?.id === 'spell-storing-item') delete sheet.res[k];
+  }
   return sheet;
 }
 

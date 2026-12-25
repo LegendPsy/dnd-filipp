@@ -468,11 +468,16 @@ export function summonEnd(c, cmd) {
 
 /** Убрать одного призванного. @param {Ctx} c @param {string} uid @param {string} why */
 function dropOne(c, uid, why) {
-  const st = c.st;
+  const st = c.st, was = (st.sum || []).find((/** @type {any} */ s) => s.uid === uid);
   st.sum = (st.sum || []).filter((/** @type {any} */ s) => s.uid !== uid);
   if (!st.sum.length) delete st.sum;
   c.emit('summon.out', { uid, why });
   c.dirty();
+  // ушёл последний, и умение, которое его держало, кончилось (мистическая пушка)
+  if (was && c.rules.acts.get(was.via)?.a?.summon?.hold && !(st.sum || []).some((/** @type {any} */ s) => s.via === was.via)) {
+    const a = (st.act || []).find((/** @type {any} */ x) => x.src === 'act' && x.id === was.via);
+    if (a) endAct(c, a);
+  }
   // что держится на нём (Аватар эха: смотреть больше неоткуда), кончается, когда ушёл последний такой
   const here = new Set((st.sum || []).flatMap((/** @type {any} */ s) => [s.id, s.via]));
   for (const a of [...(st.act || [])]) {

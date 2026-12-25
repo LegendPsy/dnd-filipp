@@ -149,71 +149,71 @@
 {"k":"option:elemental-discipline/sweeping-cinder-strike","b":"phb","p":81,"ok":"44763c7dbe","m":"ЕЧУТР"}
 {"k":"option:elemental-discipline/water-whip","b":"phb","p":81,"w":["состояние prone только словами"],"ok":"1eb72a5103","m":"ЕЧУТР"}
 {"k":"option:elemental-discipline/wave-of-rolling-earth","b":"phb","p":81,"ok":"411e136873","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/arcane-propulsion-armor","b":"tce","p":20,"ok":"d31cbc0f56","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/armor-of-magical-strength","b":"tce","p":20,"w":["состояние prone только словами","спасбросок str не в данных"],"ok":"97fa554f01","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/boots-of-the-winding-path","b":"tce","p":20,"ok":"f51268cef2","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/enhanced-arcane-focus","b":"tce","p":20,"ok":"83e5c212b4","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/enhanced-defense","b":"tce","p":20,"ok":"96b4a98c5a","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/enhanced-weapon","b":"tce","p":20,"ok":"8c6db581ed","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/helm-of-awareness","b":"tce","p":20,"w":["состояние incapacitated только словами"],"ok":"ecc9b2c004","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/homunculus-servant","b":"tce","p":20,"s":["костей 2d6 из книги нет"],"w":["состояние incapacitated только словами","нет кнопки с ценой bonus"],"ok":"3cea373b53","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/mind-sharpener","b":"tce","p":20,"w":["спасбросок con не в данных"],"ok":"aa038c867d","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/radiant-weapon","b":"tce","p":20,"ok":"923b468143","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/repeating-shot","b":"tce","p":20,"ok":"974819d02b","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/repulsion-shield","b":"tce","p":20,"ok":"048fa481ef","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/resistant-armor","b":"tce","p":20,"ok":"ca5522686f","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/returning-weapon","b":"tce","p":20,"ok":"d9dc63527d","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/spell-refueling-ring","b":"tce","p":20,"ok":"679075945c","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-common","b":"tce","p":20,"pair":0,"ok":"eb8524d696","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-common-2","b":"tce","p":20,"pair":0,"ok":"fdc018f225","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-alchemy-jug","b":"tce","p":20,"alt":["cm"],"s":["в книге есть предел применений, у нас его нет"],"w":["нет кнопки с ценой action"],"ok":"7e807a4463","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-bag-of-holding","b":"tce","p":20,"ok":"132ad97fe5","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-cap-of-water-breathing","b":"tce","p":20,"w":["нет кнопки с ценой action"],"ok":"906fb0dde6","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-goggles-of-night","b":"tce","p":20,"w":["60 фт только словами"],"ok":"9f1fb1a048","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-rope-of-climbing","b":"tce","p":20,"w":["60 фт только словами","50 фт только словами","нет кнопки с ценой action","нет кнопки с ценой bonus"],"ok":"a2a08b0152","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-sending-stones","b":"tce","p":20,"s":["в книге есть предел применений, у нас его нет"],"w":["нет кнопки с ценой action"],"ok":"a9f099b906","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-wand-of-magic-detection","b":"tce","p":20,"s":["в книге есть предел применений, у нас его нет"],"w":["кости 1d3 только словами","нет кнопки с ценой action"],"ok":"4f03626cca","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-wand-of-secrets","b":"tce","p":20,"s":["в книге есть предел применений, у нас его нет"],"w":["кости 1d3 только словами","30 фт только словами"],"ok":"b3fe6b4708","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-boots-of-elvenkind","b":"tce","p":20,"ok":"892d3bde7d","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-cloak-of-elvenkind","b":"tce","p":20,"ok":"9b95190303","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-cloak-of-the-manta-ray","b":"tce","p":20,"w":["60 фт только словами"],"ok":"f7207be58a","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-eyes-of-charming","b":"tce","p":20,"s":["в книге есть предел применений, у нас его нет"],"w":["30 фт только словами","Сл 13 только словами","нет кнопки с ценой action"],"ok":"444b822722","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-gloves-of-thievery","b":"tce","p":20,"w":["состояние invisible только словами"],"ok":"52121cdaae","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-lantern-of-revealing","b":"tce","p":20,"w":["30 фт только словами","состояние invisible только словами","нет кнопки с ценой action"],"ok":"129216347b","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-pipes-of-haunting","b":"tce","p":20,"s":["состояние frightened из книги нет","в книге есть предел применений, у нас его нет"],"w":["кости 1d3 только словами","30 фт только словами","Сл 15 только словами","нет кнопки с ценой action","спасбросок wis не в данных"],"ok":"78d5b1357b","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-ring-of-water-walking","b":"tce","p":20,"ok":"9138ac439a","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-boots-of-striding-and-springing","b":"tce","p":20,"w":["30 фт только словами"],"ok":"6ac88d5268","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-boots-of-the-winterlands","b":"tce","p":20,"ok":"b73bb4ed40","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-bracers-of-archery","b":"tce","p":20,"ok":"4bdc92a755","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-brooch-of-shielding","b":"tce","p":20,"ok":"153f582a3e","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-cloak-of-protection","b":"tce","p":20,"ok":"f0ed6b146f","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-eyes-of-the-eagle","b":"tce","p":20,"ok":"a9e9066c0a","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-gauntlets-of-ogre-power","b":"tce","p":20,"ok":"d5a6ae0e92","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-gloves-of-missile-snaring","b":"tce","p":20,"w":["кости 1d10 только словами","нет кнопки с ценой reaction"],"ok":"f9425a72f2","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-gloves-of-swimming-and-climbing","b":"tce","p":20,"ok":"98d2f42a62","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-hat-of-disguise","b":"tce","p":20,"w":["нет кнопки с ценой action"],"ok":"59e48fe537","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-headband-of-intellect","b":"tce","p":20,"ok":"339db6bede","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-helm-of-telepathy","b":"tce","p":20,"s":["в книге есть предел применений, у нас его нет"],"w":["Сл 13 только словами","нет кнопки с ценой action","нет кнопки с ценой bonus"],"ok":"c989159998","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-medallion-of-thoughts","b":"tce","p":20,"s":["в книге есть предел применений, у нас его нет"],"w":["кости 1d3 только словами","Сл 13 только словами"],"ok":"c606bf5ad1","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-necklace-of-adaptation","b":"tce","p":20,"ok":"515ab01184","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-periapt-of-wound-closure","b":"tce","p":20,"ok":"747ccb530d","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-pipes-of-the-sewers","b":"tce","p":20,"s":["в книге есть предел применений, у нас его нет"],"w":["кости 1d3 только словами","30 фт только словами","нет кнопки с ценой action","нет кнопки с ценой bonus"],"ok":"09d4e9d54e","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-quiver-of-ehlonna","b":"tce","p":20,"ok":"ef238f42fe","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-ring-of-jumping","b":"tce","p":20,"w":["нет кнопки с ценой bonus"],"ok":"1eb72e89e7","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-ring-of-mind-shielding","b":"tce","p":20,"w":["состояние invisible только словами","нет кнопки с ценой action"],"ok":"82ad3d2216","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-slippers-of-spider-climbing","b":"tce","p":20,"ok":"47ddcbf356","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-ventilating-lungs","b":"tce","p":20,"s":["в книге есть предел применений, у нас его нет"],"w":["Сл 15 только словами","нет кнопки с ценой action"],"ok":"c56aa5bb05","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-winged-boots","b":"tce","p":20,"w":["30 фт только словами"],"ok":"096fe3890e","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-amulet-of-health","b":"tce","p":20,"ok":"b183bae42a","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-arcane-propulsion-arm","b":"tce","p":20,"w":["кости 1d8 только словами","60 фт только словами","нет кнопки с ценой action"],"ok":"713b509a8a","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-belt-of-hill-giant-strength","b":"tce","p":20,"ok":"1a9c272cb6","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-boots-of-levitation","b":"tce","p":20,"w":["нет кнопки с ценой action"],"ok":"9871c4f0ae","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-boots-of-speed","b":"tce","p":20,"s":["в книге есть предел применений, у нас его нет"],"w":["нет кнопки с ценой bonus"],"ok":"65ba70e9bb","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-bracers-of-defense","b":"tce","p":20,"ok":"1d6515008f","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-cloak-of-the-bat","b":"tce","p":20,"s":["в книге есть предел применений, у нас его нет"],"w":["40 фт только словами","нет кнопки с ценой action"],"ok":"38ac7a1120","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-dimensional-shackles","b":"tce","p":20,"w":["Сл 30 только словами","состояние incapacitated только словами","нет кнопки с ценой action"],"ok":"010f7e0c45","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-gem-of-seeing","b":"tce","p":20,"s":["в книге есть предел применений, у нас его нет"],"w":["кости 1d3 только словами","120 фт только словами","нет кнопки с ценой action"],"ok":"257d1b5d64","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-horn-of-blasting","b":"tce","p":20,"s":["костей 5d6 из книги нет","костей 10d6 из книги нет"],"w":["30 фт только словами","600 фт только словами","Сл 15 только словами","состояние deafened только словами","нет кнопки с ценой action","спасбросок con не в данных"],"ok":"79beddc137","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-ring-of-free-action","b":"tce","p":20,"w":["состояние paralyzed только словами","состояние restrained только словами"],"ok":"a91b011f1d","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-ring-of-protection","b":"tce","p":20,"ok":"8c96c7f105","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-ring-of-the-ram","b":"tce","p":20,"s":["костей 2d10 из книги нет","в книге есть предел применений, у нас его нет"],"w":["кости 1d3 только словами","60 фт только словами","нет кнопки с ценой action"],"ok":"efba27ffff","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/arcane-propulsion-armor","b":"tce","p":20,"ok":"e354eba2b4","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/armor-of-magical-strength","b":"tce","p":20,"w":["состояние prone только словами","спасбросок str не в данных"],"ok":"70a274f407","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/boots-of-the-winding-path","b":"tce","p":20,"ok":"3e21e77dda","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/enhanced-arcane-focus","b":"tce","p":20,"ok":"04913fd0da","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/enhanced-defense","b":"tce","p":20,"ok":"28c50bda74","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/enhanced-weapon","b":"tce","p":20,"ok":"d1e6e739fb","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/helm-of-awareness","b":"tce","p":20,"w":["состояние incapacitated только словами"],"ok":"0bc6c109dc","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/homunculus-servant","b":"tce","p":20,"s":["костей 2d6 из книги нет"],"w":["состояние incapacitated только словами","нет кнопки с ценой bonus"],"ok":"b3ce9f2aa1","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/mind-sharpener","b":"tce","p":20,"w":["спасбросок con не в данных"],"ok":"9aa75070e8","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/radiant-weapon","b":"tce","p":20,"ok":"de12378e5a","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/repeating-shot","b":"tce","p":20,"ok":"803e957470","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/repulsion-shield","b":"tce","p":20,"ok":"fb5a28a125","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/resistant-armor","b":"tce","p":20,"ok":"4149a85ed2","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/returning-weapon","b":"tce","p":20,"ok":"6082063651","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/spell-refueling-ring","b":"tce","p":20,"ok":"d61b31bd83","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-common","b":"tce","pair":0,"ok":"cb0ca0039d","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-common-2","b":"tce","pair":0,"ok":"cbaf1a7a43","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-alchemy-jug","b":"tce","p":20,"alt":["cm"],"s":["в книге есть предел применений, у нас его нет"],"w":["нет кнопки с ценой action"],"ok":"3289bc69ef","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-bag-of-holding","b":"tce","p":20,"ok":"62a1be9c32","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-cap-of-water-breathing","b":"tce","p":20,"w":["нет кнопки с ценой action"],"ok":"41466b0175","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-goggles-of-night","b":"tce","p":20,"w":["60 фт только словами"],"ok":"21ed944d65","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-rope-of-climbing","b":"tce","p":20,"w":["60 фт только словами","50 фт только словами","нет кнопки с ценой action","нет кнопки с ценой bonus"],"ok":"c9672d805c","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-sending-stones","b":"tce","p":20,"s":["в книге есть предел применений, у нас его нет"],"w":["нет кнопки с ценой action"],"ok":"331127e517","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-wand-of-magic-detection","b":"tce","p":20,"s":["в книге есть предел применений, у нас его нет"],"w":["кости 1d3 только словами","нет кнопки с ценой action"],"ok":"de2c552eca","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-wand-of-secrets","b":"tce","p":20,"s":["в книге есть предел применений, у нас его нет"],"w":["кости 1d3 только словами","30 фт только словами"],"ok":"312d7dc550","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-boots-of-elvenkind","b":"tce","p":20,"ok":"782ec662b7","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-cloak-of-elvenkind","b":"tce","p":20,"ok":"7f5c2c21d8","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-cloak-of-the-manta-ray","b":"tce","p":20,"w":["60 фт только словами"],"ok":"e3909c9277","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-eyes-of-charming","b":"tce","p":20,"s":["в книге есть предел применений, у нас его нет"],"w":["30 фт только словами","Сл 13 только словами","нет кнопки с ценой action"],"ok":"7f50ff367f","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-gloves-of-thievery","b":"tce","p":20,"w":["состояние invisible только словами"],"ok":"f598f4bc7e","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-lantern-of-revealing","b":"tce","p":20,"w":["30 фт только словами","состояние invisible только словами","нет кнопки с ценой action"],"ok":"cc9aed9e5b","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-pipes-of-haunting","b":"tce","p":20,"s":["состояние frightened из книги нет","в книге есть предел применений, у нас его нет"],"w":["кости 1d3 только словами","30 фт только словами","Сл 15 только словами","нет кнопки с ценой action","спасбросок wis не в данных"],"ok":"636e0f517d","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-ring-of-water-walking","b":"tce","p":20,"ok":"854822a16d","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-boots-of-striding-and-springing","b":"tce","p":20,"w":["30 фт только словами"],"ok":"ae49081fd5","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-boots-of-the-winterlands","b":"tce","p":20,"ok":"8827650364","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-bracers-of-archery","b":"tce","p":20,"ok":"5d12ec1499","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-brooch-of-shielding","b":"tce","p":20,"ok":"88c95feea3","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-cloak-of-protection","b":"tce","p":20,"ok":"cb7f9b65f6","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-eyes-of-the-eagle","b":"tce","p":20,"ok":"165456d187","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-gauntlets-of-ogre-power","b":"tce","p":20,"ok":"64fcaba101","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-gloves-of-missile-snaring","b":"tce","p":20,"w":["кости 1d10 только словами","нет кнопки с ценой reaction"],"ok":"aed5c310ba","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-gloves-of-swimming-and-climbing","b":"tce","p":20,"ok":"fb09c79cff","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-hat-of-disguise","b":"tce","p":20,"w":["нет кнопки с ценой action"],"ok":"783165a582","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-headband-of-intellect","b":"tce","p":20,"ok":"d2622e2196","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-helm-of-telepathy","b":"tce","p":20,"s":["в книге есть предел применений, у нас его нет"],"w":["Сл 13 только словами","нет кнопки с ценой action","нет кнопки с ценой bonus"],"ok":"a1ec37e141","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-medallion-of-thoughts","b":"tce","p":20,"s":["в книге есть предел применений, у нас его нет"],"w":["кости 1d3 только словами","Сл 13 только словами"],"ok":"7b81bb959a","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-necklace-of-adaptation","b":"tce","p":20,"ok":"1ad3a18d29","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-periapt-of-wound-closure","b":"tce","p":20,"ok":"a10b88cd60","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-pipes-of-the-sewers","b":"tce","p":20,"s":["в книге есть предел применений, у нас его нет"],"w":["кости 1d3 только словами","30 фт только словами","нет кнопки с ценой action","нет кнопки с ценой bonus"],"ok":"4eaabc9e67","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-quiver-of-ehlonna","b":"tce","p":20,"ok":"35635ed2af","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-ring-of-jumping","b":"tce","p":20,"w":["нет кнопки с ценой bonus"],"ok":"9d2f23cd31","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-ring-of-mind-shielding","b":"tce","p":20,"w":["состояние invisible только словами","нет кнопки с ценой action"],"ok":"269a0d60fb","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-slippers-of-spider-climbing","b":"tce","p":20,"ok":"7151130ff3","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-ventilating-lungs","b":"tce","p":20,"s":["в книге есть предел применений, у нас его нет"],"w":["Сл 15 только словами","нет кнопки с ценой action"],"ok":"ede66c08f4","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-winged-boots","b":"tce","p":20,"w":["30 фт только словами"],"ok":"532fcda057","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-amulet-of-health","b":"tce","p":20,"ok":"476f41ec08","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-arcane-propulsion-arm","b":"tce","p":20,"w":["кости 1d8 только словами","60 фт только словами","нет кнопки с ценой action"],"ok":"961c96f8b2","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-belt-of-hill-giant-strength","b":"tce","p":20,"ok":"73cdac29c4","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-boots-of-levitation","b":"tce","p":20,"w":["нет кнопки с ценой action"],"ok":"a1b2d93a99","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-boots-of-speed","b":"tce","p":20,"s":["в книге есть предел применений, у нас его нет"],"w":["нет кнопки с ценой bonus"],"ok":"3380c7cf99","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-bracers-of-defense","b":"tce","p":20,"ok":"2dd618d45c","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-cloak-of-the-bat","b":"tce","p":20,"s":["в книге есть предел применений, у нас его нет"],"w":["40 фт только словами","нет кнопки с ценой action"],"ok":"b575a67cd0","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-dimensional-shackles","b":"tce","p":20,"w":["Сл 30 только словами","состояние incapacitated только словами","нет кнопки с ценой action"],"ok":"457a856c57","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-gem-of-seeing","b":"tce","p":20,"s":["в книге есть предел применений, у нас его нет"],"w":["кости 1d3 только словами","120 фт только словами","нет кнопки с ценой action"],"ok":"37294703c3","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-horn-of-blasting","b":"tce","p":20,"s":["костей 5d6 из книги нет","костей 10d6 из книги нет"],"w":["30 фт только словами","600 фт только словами","Сл 15 только словами","состояние deafened только словами","нет кнопки с ценой action","спасбросок con не в данных"],"ok":"b2bed961d5","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-ring-of-free-action","b":"tce","p":20,"w":["состояние paralyzed только словами","состояние restrained только словами"],"ok":"f75a82c129","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-ring-of-protection","b":"tce","p":20,"ok":"ae3f35fdd3","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-ring-of-the-ram","b":"tce","p":20,"s":["костей 2d10 из книги нет","в книге есть предел применений, у нас его нет"],"w":["кости 1d3 только словами","60 фт только словами","нет кнопки с ценой action"],"ok":"f961b4804f","m":"ЕЧУТР"}

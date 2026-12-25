@@ -97,14 +97,15 @@ for (const { book, bundle } of EDITIONS) {
         if (b.kensei) heroPlan(h, rules).slice(1).forEach((/** @type {any[]} */ q, /** @type {number} */ i) => { for (const d of q) if (d.id === 'kensei-melee') h.build.lv[i].picks[d.id] = ['kensei-m-rapier']; });
         if (b.wear) h.bag.items = [...(h.bag.items || []), { uid: 'worn', id: b.wear, eq: 'armor' }];
         if (b.magic) h.bag.items = [{ uid: 'blade', id: 'plus-1-weapon', base: 'rapier', eq: 'main' }];
+        if (b.mail) h.bag.items.push({ uid: 'mail', id: 'chain-mail', eq: 'armor' });
         if (b.mode) h = play(journal(h), { t: 'mode.set', mode: b.mode[0], opt: b.mode[1] }, rules, {}).journal.hero;
         if (b.gain) for (const res of b.gain) h.state.res = { ...(h.state.res || {}), [res]: -1 };
         if (b.beast) h = play(journal(h), { t: 'form.enter', creature: 'wolf', via: 'wild-shape' }, rules, {}).journal.hero;
         const where = `${id}, ${L} уровень`;
         let j = journal(h);
-        for (const x of b.before || []) {
+        for (const [x, pick] of (b.before || []).map((/** @type {any} */ v) => [v].flat())) {
           const atk = x === 'tentacle-of-the-deeps';
-          const r = go(j, atk ? { t: 'attack', with: x, mode: 'hit' } : { t: 'use', act: x, opts: {} }, () => 1, (c, f, v) => { c.opts[f] = v; });
+          const r = go(j, atk ? { t: 'attack', with: x, mode: 'hit' } : { t: 'use', act: x, opts: pick ? { pick } : {} }, () => 1, (c, f, v) => { c.opts[f] = v; });
           assert.equal(r.no, undefined, `${where}: ${x}: ${r.no?.n}`);
           j = journal(r.journal.hero);
         }

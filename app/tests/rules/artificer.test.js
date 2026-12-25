@@ -188,7 +188,12 @@ test('Знаток волшебных вещей: настройка 3 → 4 →
 });
 
 test('Бронник: модель доспеха — Страж (рукавицы, поле) или Лазутчик (+5 футов, Скрытность с преимуществом, молниемёт)', () => {
-  const { hero, sh } = at('armorer', 3);
+  const { hero: bare, sh } = at('armorer', 3);
+  assert.equal(apply(bare, { t: 'use', act: 'arcane-armor' }, rules, {}).no?.code, 'need-armor', 'без доспеха на теле нечего делать мистическим');
+  bare.bag.items.push({ uid: 'mail', id: 'chain-mail', eq: 'armor' });
+  const plain = derive(run(bare, [{ t: 'mode.set', mode: 'armor-model', opt: 'guardian' }]).hero, rules);
+  assert.equal(plain.acts.find((/** @type {any} */ a) => a.id === 'thunder-gauntlets')?.ok, false, 'рукавицы только у мистического доспеха');
+  const hero = run(bare, [{ t: 'use', act: 'arcane-armor' }]).hero;
   const off = (/** @type {any} */ s, /** @type {string} */ id) => s.acts.find((/** @type {any} */ a) => a.id === id)?.ok === false;
   const guard = derive(run(hero, [{ t: 'mode.set', mode: 'armor-model', opt: 'guardian' }]).hero, rules);
   assert.ok(!off(guard, 'thunder-gauntlets') && off(guard, 'lightning-launcher'));
@@ -203,18 +208,21 @@ test('Бронник: модель доспеха — Страж (рукавиц
   assert.equal(at('armorer', 9).sh.x.armor_infusions, 2);
 });
 
+/** Вид пушки выбирают, когда ставят. */
+const FLAME = { pick: { 'cannon-kind': 'cannon-flamethrower' } };
+
 test('Артиллерист: пушка раз до отдыха (или за ячейку), выстрелы только пока она стоит; урон 2к8 → 3к8 с 9 уровня', () => {
   const { hero, sh } = at('artillerist', 3);
   const fire = sh.acts.find((/** @type {any} */ a) => a.id === 'cannon-flamethrower');
   assert.equal(fire.ok, false, 'без пушки не стреляет');
-  const r = run(hero, [{ t: 'use', act: 'eldritch-cannon' }]);
+  const r = run(hero, [{ t: 'use', act: 'eldritch-cannon', opts: FLAME }]);
   const sh2 = derive(r.hero, rules);
   assert.notEqual(sh2.acts.find((/** @type {any} */ a) => a.id === 'cannon-flamethrower').ok, false);
   assert.ok(apply(r.hero, { t: 'use', act: 'eldritch-cannon' }, rules, {}).no, 'вторая пушка без ячейки — отказ');
   const f3 = run(r.hero, [{ t: 'use', act: 'cannon-flamethrower' }], [8, 8]);
   assert.equal(f3.events.filter((/** @type {any} */ e) => e.t === 'roll' && e.kind === 'dmg').at(-1).total, 16);
   const nine = at('artillerist', 9);
-  const r9 = run(nine.hero, [{ t: 'use', act: 'eldritch-cannon' }, { t: 'use', act: 'cannon-flamethrower' }], [8, 8, 8]);
+  const r9 = run(nine.hero, [{ t: 'use', act: 'eldritch-cannon', opts: FLAME }, { t: 'use', act: 'cannon-flamethrower' }], [8, 8, 8]);
   assert.equal(r9.events.filter((/** @type {any} */ e) => e.t === 'roll' && e.kind === 'dmg').at(-1).total, 24);
 });
 

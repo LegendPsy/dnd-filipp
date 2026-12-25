@@ -221,22 +221,22 @@ const row = (/** @type {string} */ id, /** @type {any} */ x) => ({ id, dur: '1 m
  * first 'free' — сразу и без действия, потом до конца Ярости бонусным действием; 'only' — один раз за Ярость.
  */
 const WILD_ACTS = [
-  { id: 'barb-surge-1', n: 'Теневые щупальца', cost: 'free', first: 'only', range: 30, save: { ab: 'con', dc: CON_DC }, dmg: [{ d: '1d12', t: 'necro' }], thp: '1d12', thpOwn: true, note: 'любые видимые существа в 30 футах на ваш выбор; вам 1к12 временных хитов' },
-  { id: 'barb-surge-2', n: 'Телепорт', cost: 'bonus', first: 'free', range: 30, note: 'в свободное место, которое видите, в 30 футах; первый раз сразу, потом до конца Ярости бонусным действием в свой ход' },
-  { id: 'barb-surge-3', n: 'Взрывной дух', cost: 'bonus', first: 'free', range: 30, save: { ab: 'dex', dc: CON_DC }, dmg: [{ d: '1d6', t: 'force' }], note: 'дух появляется в 5 футах от видимого существа в 30 футах и в конце хода взрывается: спасбросок у всех в 5 футах от духа; потом до конца Ярости бонусным действием' },
+  { id: 'barb-surge-1', n: 'Теневые щупальца', cost: 'free', spot: 'window', first: 'only', range: 30, save: { ab: 'con', dc: CON_DC }, dmg: [{ d: '1d12', t: 'necro' }], thp: '1d12', thpOwn: true, note: 'любые видимые существа в 30 футах на ваш выбор; вам 1к12 временных хитов' },
+  { id: 'barb-surge-2', n: 'Телепорт', cost: 'bonus', spot: 'window', first: 'free', range: 30, note: 'в свободное место, которое видите, в 30 футах; первый раз сразу, потом до конца Ярости бонусным действием в свой ход' },
+  { id: 'barb-surge-3', n: 'Взрывной дух', cost: 'bonus', spot: 'window', first: 'free', range: 30, save: { ab: 'dex', dc: CON_DC }, dmg: [{ d: '1d6', t: 'force' }], note: 'дух появляется в 5 футах от видимого существа в 30 футах и в конце хода взрывается: спасбросок у всех в 5 футах от духа; потом до конца Ярости бонусным действием' },
   {
-    id: 'barb-surge-4', n: 'Оружие силы', cost: 'free', first: 'only',
+    id: 'barb-surge-4', n: 'Оружие силы', cost: 'free', spot: 'window', first: 'only',
     eff: row('barb-surge-4', { weapon: {}, mods: [{ k: 'weapon.type.force' }, { k: 'weapon.light' }, { k: 'weapon.thrown', v: 20 }, { k: 'weapon.returns' }] }),
     note: 'до конца Ярости одно оружие в руке: урон силовым полем, лёгкое, метательное 20/60, возвращается в руку в конце хода',
   },
   {
-    id: 'barb-surge-5', n: 'Магическое возмездие', cost: 'free', first: 'only',
+    id: 'barb-surge-5', n: 'Магическое возмездие', cost: 'free', spot: 'window', first: 'only',
     eff: row('barb-surge-5', { acts: [{ id: 'barb-surge-5-hit', n: 'Магическое возмездие: удар', cost: 'auto', when: 'hit', dmg: [{ d: '1d6', t: 'force' }], note: 'существо попало по вам атакой: оно получает 1к6 силовым полем' }] }),
     note: 'до конца Ярости каждый, кто попал по вам атакой, получает 1к6 урона силовым полем',
   },
-  { id: 'barb-surge-6', n: 'Защитные огни', cost: 'free', first: 'only', eff: row('barb-surge-6', { mods: [{ k: 'ac', v: 1 }] }), note: 'до конца Ярости +1 к КД вам и союзникам в 10 футах от вас' },
-  { id: 'barb-surge-7', n: 'Цветы и лозы', cost: 'free', first: 'only', eff: row('barb-surge-7', {}), note: 'до конца Ярости земля в 15 футах вокруг вас труднопроходима для врагов' },
-  { id: 'barb-surge-8', n: 'Луч света', cost: 'bonus', first: 'free', range: 30, tgt: { n: 1 }, save: { ab: 'con', dc: CON_DC }, dmg: [{ d: '1d6', t: 'rad' }], cond: [{ id: 'blinded', dur: 'special' }], note: 'другое видимое существо в 30 футах; провал: ещё и ослеплено до начала вашего следующего хода; потом до конца Ярости бонусным действием' },
+  { id: 'barb-surge-6', n: 'Защитные огни', cost: 'free', spot: 'window', first: 'only', eff: row('barb-surge-6', { mods: [{ k: 'ac', v: 1 }] }), note: 'до конца Ярости +1 к КД вам и союзникам в 10 футах от вас' },
+  { id: 'barb-surge-7', n: 'Цветы и лозы', cost: 'free', spot: 'window', first: 'only', eff: row('barb-surge-7', {}), note: 'до конца Ярости земля в 15 футах вокруг вас труднопроходима для врагов' },
+  { id: 'barb-surge-8', n: 'Луч света', cost: 'bonus', spot: 'window', first: 'free', range: 30, tgt: { n: 1 }, save: { ab: 'con', dc: CON_DC }, dmg: [{ d: '1d6', t: 'rad' }], cond: [{ id: 'blinded', dur: 'special' }], note: 'другое видимое существо в 30 футах; провал: ещё и ослеплено до начала вашего следующего хода; потом до конца Ярости бонусным действием' },
 ];
 
 /** @type {any} */
@@ -254,7 +254,7 @@ export const wildMagic = {
       id: 'barbarian-wild-surge', n: 'Всплеск дикости', en: 'Wild Surge',
       // раз за Ярость: новая Ярость — новый бросок; с 14 уровня две кости на выбор
       acts: [{
-        id: SURGE, n: 'Всплеск дикости', cost: 'free', if: RAGING, use: { n: 1, on: 'rage' }, roll: '1d8', twice: 'controlled-surge',
+        id: SURGE, n: 'Всплеск дикости', cost: 'free', spot: 'bar', if: RAGING, use: { n: 1, on: 'rage' }, roll: '1d8', twice: 'controlled-surge',
         table: WILD_ACTS.map((a, i) => [i + 1, i + 1, a.n, a.id]),
         eff: { id: SURGE, dur: '1 min', with: 'rage', rows: 'one', acts: WILD_ACTS },
         note: 'когда впадаете в Ярость; строка таблицы действует до конца Ярости',

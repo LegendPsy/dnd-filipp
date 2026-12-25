@@ -125,3 +125,10 @@ export function pounds(lb) {
 
 /** Список словами: «руки, лик и торс»; w — «или» вместо «и». @param {string[]} l @param {string} [w] */
 export const listWords = (l, w = 'и') => (l.length > 1 ? `${l.slice(0, -1).join(', ')} ${w} ${l[l.length - 1]}` : l[0] || '');
+
+/** Название вещи из сумки: у волшебной вещи на разной основе ещё и основа («Оружие +1: рапира»). @param {any} rules @param {any} it */
+export function itemName(rules, it) {
+  const rec = it.id !== undefined ? rules.items.get(it.id) : undefined, n = rec?.n ?? it.name ?? 'Вещь';
+  const b = it.base !== undefined && rec?.base && (rec.base.of?.length ?? 2) > 1 ? rules.items.get(it.base)?.n : undefined;
+  return b ? `${n}: ${b.toLowerCase()}` : n;
+}

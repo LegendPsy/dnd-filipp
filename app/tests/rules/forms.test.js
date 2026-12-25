@@ -309,7 +309,7 @@ test('облик, который выбирают вместо другого, �
   walk('circle-of-stars', bundle, (/** @type {number} */ lvl, /** @type {any} */ x) => { if (lvl === 10) h = structuredClone(x); }, 'druid');
   const a = go(h, [{ t: 'use', act: 'starry-form-archer' }]);
   const tiles = (/** @type {any} */ x) => Object.values(fightPlaces(x, derive(x, rules), rules)).flatMap((/** @type {any} */ p) => (p?.all || []).map((/** @type {any} */ t) => t.key));
-  assert.ok(!tiles(a).includes('act:starry-form-archer') && tiles(a).includes('act:starry-form-dragon'), 'сменить созвездие можно, принять то же ещё раз — незачем');
+  assert.deepEqual(tiles(a).filter((t) => /act:(starry-form|twinkling)-/.test(t)), [], 'созвездия живут в окне «Звёздная карта»: своих плиток у них нет');
   const b = go(a, [{ t: 'use', act: 'starry-form-dragon' }]);
   assert.deepEqual(b.state.act.map((/** @type {any} */ x) => x.id), ['starry-form-dragon']);
   assert.equal(derive(b, rules).look.key, 'starry-form-dragon');

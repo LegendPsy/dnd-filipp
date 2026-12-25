@@ -31,7 +31,7 @@ async function open(hero, tab = 'fight') {
   await waitReady(page);
   const vis = (/** @type {string} */ s) => page.locator(s).filter({ visible: true }).last();
   const tap = async (/** @type {string} */ s) => { await vis(s).tap(); await page.waitForTimeout(350); };
-  const text = async (/** @type {string} */ s) => (await vis(s).innerText()).replace(/\s+/g, ' ');
+  const text = async (/** @type {string} */ s) => (await vis(s).innerText()).replace(/\u00ad/g, '').replace(/\s+/g, ' ');
   const state = () => page.evaluate(() => /** @type {any} */ (window).APP_SHEET.journal.hero.state);
   const shown = (/** @type {string} */ s) => page.locator(s).filter({ visible: true }).count();
   const narrow = async () => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1

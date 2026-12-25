@@ -62,6 +62,8 @@ export const ANSWER = {
   'ill.on': { how: 'number' },
   'ill.off': { how: 'number' },
   'soul.name': { how: 'number' },
+  'store.set': { how: 'number' },
+  'elixir.give': { how: 'number' },
   'drake.name': { how: 'number' },
   exh: { how: 'number', later: true },
   rest: { how: 'number' },
@@ -113,6 +115,15 @@ export const ANSWER = {
   'onme.pin': { how: 'number' },
   'fight.pick': { how: 'number' },
   'vessel.look': { how: 'number' },
+  // любимый облик: ответ — звезда на плитке зверя и его место в списке, без эффекта
+  'loved.set': { how: 'number' },
+  // руна на вещи: ответ — камень переезжает на плитку вещи в самом окне
+  'rune.set': { how: 'number' },
+  // строка таблицы выбрана (всплеск дикости): ответ — исход на полосе и в окне
+  'row.pick': { how: 'number' },
+  // чужая тень: ответ — запись на «Отыгрыше» и плитка «Чужая тень»
+  'shade.note': { how: 'number' },
+  'shade.drop': { how: 'number' },
   money: { how: 'number' },
   cost: { how: 'number' },
   insp: { how: 'number' },
