@@ -128,6 +128,7 @@ export const schoolOfIllusion = {
         {
             id: 'improved-minor-illusion', n: 'Улучшенная малая иллюзия', en: 'Improved Minor Illusion',
             spells: [{ id: 'minor-illusion', how: 'known' }],
+            choose: [{ id: 'improved-minor-illusion-cantrip', n: 'Другой заговор вместо Малой иллюзии', have: 'spell.minor-illusion', from: { spells: { lists: ['wizard'], lvl: [0] } } }],
             note: 'если «Малая иллюзия» уже выучена — другой заговор волшебника; звук и образ сразу',
         },
         { id: 'malleable-illusions', n: 'Пластичные иллюзии', en: 'Malleable Illusions', acts: [{ id: 'malleable-illusions', n: 'Изменить иллюзию', cost: 'action', note: 'иллюзия длительностью от 1 минуты, которую вы видите: другая, но в пределах заклинания' }] },

@@ -4,7 +4,8 @@ import { ARTIFICER, specialistSpells } from './parts.js';
 const INT1 = 'max(1, mod.int)';
 const SUPPLIES = 'bag:alchemists-supplies';
 const LONG1 = { n: 1, on: 'long' };
-const elixir = (id, n, x, note) => ({ id: `elixir-${id}`, n: `Эликсир: ${n}`, cost: 'action', range: 'touch', tgt: { n: 1, self: true }, ...x, note });
+const otherTool = (id, have) => ({ id, n: 'Другой набор инструментов', have, from: { tools: 'artisan' } });
+const elixir = (id, n, x, note) => ({ id: `elixir-${id}`, n: `Эликсир: ${n}`, cost: 'action', range: 'touch', tgt: { n: 1, self: true }, ...x, thp: 'max(1, 2d6 + mod.int)', thpBy: 'restorative-reagents', note });
 const elixirEff = (id, dur, mods) => ({ eff: { id: `elixir-${id}`, dur, mods } });
 const ELIXIRS = [
     elixir('healing', 'лечение', { heal: '2d4 + mod.int' }, 'выпивший восстанавливает 2к4 + ваш Интеллект хитов'),
@@ -18,7 +19,7 @@ export const alchemist = {
     id: 'alchemist', n: 'Алхимик', en: 'Alchemist', book: 'tce', page: 14, cls: ARTIFICER,
     levels: { 3: ['alchemist-tools', 'alchemist-spells', 'experimental-elixir'], 5: ['alchemical-savant'], 9: ['restorative-reagents'], 15: ['chemical-mastery'] },
     feats: [
-        { id: 'alchemist-tools', n: 'Владение инструментами', en: 'Tool Proficiency', mods: [{ k: 'prof.tool.alchemists-supplies' }], note: 'если уже владеете инструментами алхимика — другой набор инструментов ремесленника на выбор' },
+        { id: 'alchemist-tools', n: 'Владение инструментами', en: 'Tool Proficiency', mods: [{ k: 'prof.tool.alchemists-supplies' }], choose: [otherTool('alchemist-tools-other', 'tool.alchemists-supplies')], note: 'если уже владеете инструментами алхимика — другой набор инструментов ремесленника на выбор' },
         { id: 'alchemist-spells', n: 'Заклинания алхимика', en: 'Alchemist Spells', spells: specialistSpells([['healing-word', 'ray-of-sickness'], ['flaming-sphere', 'melfs-acid-arrow'], ['gaseous-form', 'mass-healing-word'], ['blight', 'death-ward'], ['cloudkill', 'raise-dead']]) },
         {
             id: 'experimental-elixir', n: 'Экспериментальный эликсир', en: 'Experimental Elixir',
@@ -46,8 +47,7 @@ export const alchemist = {
         {
             id: 'restorative-reagents', n: 'Восстанавливающие реагенты', en: 'Restorative Reagents',
             spells: [{ id: 'lesser-restoration', how: 'innate', cls: ARTIFICER, use: { n: INT1, on: 'long' } }],
-            acts: [{ id: 'restorative-reagents', n: 'Восстанавливающие реагенты', cost: 'free', tgt: { n: 1, self: true }, thp: 'max(1, 2d6 + mod.int)', note: 'вместе с каждым вашим эликсиром: выпивший получает временные хиты' }],
-            note: '«Малое восстановление» этим умением — только через инструменты алхимика',
+            note: 'каждый ваш эликсир ещё даёт выпившему временные хиты: они бросаются сами вместе с ним; «Малое восстановление» этим умением — только через инструменты алхимика',
         },
         {
             id: 'chemical-mastery', n: 'Химическое мастерство', en: 'Chemical Mastery',
@@ -66,7 +66,7 @@ export const armorer = {
     id: 'armorer', n: 'Бронник', en: 'Armorer', book: 'tce', page: 15, cls: ARTIFICER,
     levels: { 3: ['armorer-tools', 'armorer-spells', 'arcane-armor', 'armor-model'], 5: ['armorer-extra-attack'], 9: ['armor-modifications'], 15: ['perfected-armor'] },
     feats: [
-        { id: 'armorer-tools', n: 'Владение инструментами', en: 'Tools of the Trade', mods: [{ k: 'prof.armor.heavy' }, { k: 'prof.tool.smiths-tools' }], note: 'если уже владеете инструментами кузнеца — другой набор инструментов ремесленника на выбор' },
+        { id: 'armorer-tools', n: 'Владение инструментами', en: 'Tools of the Trade', mods: [{ k: 'prof.armor.heavy' }, { k: 'prof.tool.smiths-tools' }], choose: [otherTool('armorer-tools-other', 'tool.smiths-tools')], note: 'если уже владеете инструментами кузнеца — другой набор инструментов ремесленника на выбор' },
         { id: 'armorer-spells', n: 'Заклинания бронника', en: 'Armorer Spells', spells: specialistSpells([['magic-missile', 'thunderwave'], ['mirror-image', 'shatter'], ['hypnotic-pattern', 'lightning-bolt'], ['fire-shield', 'greater-invisibility'], ['passwall', 'wall-of-force']]) },
         {
             id: 'arcane-armor', n: 'Мистический доспех', en: 'Arcane Armor',
@@ -111,7 +111,7 @@ export const artillerist = {
     id: 'artillerist', n: 'Артиллерист', en: 'Artillerist', book: 'tce', page: 17, cls: ARTIFICER,
     levels: { 3: ['artillerist-tools', 'artillerist-spells', 'eldritch-cannon'], 5: ['arcane-firearm'], 9: ['explosive-cannon'], 15: ['fortified-position'] },
     feats: [
-        { id: 'artillerist-tools', n: 'Владение инструментами', en: 'Tool Proficiency', mods: [{ k: 'prof.tool.woodcarvers-tools' }], note: 'если уже владеете инструментами резчика по дереву — другой набор инструментов ремесленника на выбор' },
+        { id: 'artillerist-tools', n: 'Владение инструментами', en: 'Tool Proficiency', mods: [{ k: 'prof.tool.woodcarvers-tools' }], choose: [otherTool('artillerist-tools-other', 'tool.woodcarvers-tools')], note: 'если уже владеете инструментами резчика по дереву — другой набор инструментов ремесленника на выбор' },
         { id: 'artillerist-spells', n: 'Заклинания артиллериста', en: 'Artillerist Spells', spells: specialistSpells([['shield', 'thunderwave'], ['scorching-ray', 'shatter'], ['fireball', 'wind-wall'], ['ice-storm', 'wall-of-fire'], ['cone-of-cold', 'wall-of-force']]) },
         {
             id: 'eldritch-cannon', n: 'Мистическая пушка', en: 'Eldritch Cannon',
@@ -139,7 +139,7 @@ export const battleSmith = {
     id: 'battle-smith', n: 'Боевой кузнец', en: 'Battle Smith', book: 'tce', page: 18, cls: ARTIFICER,
     levels: { 3: ['battle-smith-tools', 'battle-ready', 'battle-smith-spells', 'steel-defender'], 5: ['battle-smith-extra-attack'], 9: ['arcane-jolt'], 15: ['improved-defender'] },
     feats: [
-        { id: 'battle-smith-tools', n: 'Владение инструментами', en: 'Tool Proficiency', mods: [{ k: 'prof.tool.smiths-tools' }], note: 'если уже владеете инструментами кузнеца — другой набор инструментов ремесленника на выбор' },
+        { id: 'battle-smith-tools', n: 'Владение инструментами', en: 'Tool Proficiency', mods: [{ k: 'prof.tool.smiths-tools' }], choose: [otherTool('battle-smith-tools-other', 'tool.smiths-tools')], note: 'если уже владеете инструментами кузнеца — другой набор инструментов ремесленника на выбор' },
         {
             id: 'battle-ready', n: 'Боевая готовность', en: 'Battle Ready',
             mods: [{ k: 'prof.weapon.martial' }, { k: 'weapon.ab', v: 'mod.int', if: 'magic' }, { k: 'weapon.ab.ranged', v: 'mod.int', if: 'magic' }],

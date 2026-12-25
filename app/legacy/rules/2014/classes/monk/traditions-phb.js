@@ -8,9 +8,9 @@ export const openHand = {
         {
             id: 'open-hand-technique', n: 'Техники открытой ладони', en: 'Open Hand Technique',
             acts: [
-                { id: 'open-hand-prone', n: 'Открытая ладонь: сбить с ног', cost: 'free', if: 'atk:unarmed & paid:flurry-of-blows', when: 'my-hit', save: { ab: 'dex', dc: KI_DC }, cond: [{ id: 'prone' }], note: 'попадание атакой Шквала ударов' },
-                { id: 'open-hand-push', n: 'Открытая ладонь: оттолкнуть', cost: 'free', if: 'atk:unarmed & paid:flurry-of-blows', when: 'my-hit', save: { ab: 'str', dc: KI_DC }, note: 'попадание атакой Шквала ударов; провал — толкнуть до 15 футов от себя' },
-                { id: 'open-hand-no-reactions', n: 'Открытая ладонь: без реакций', cost: 'free', if: 'atk:unarmed & paid:flurry-of-blows', when: 'my-hit', note: 'попадание атакой Шквала ударов; цель без реакций до конца вашего следующего хода' },
+                { id: 'open-hand-prone', hitOne: 'open-hand', n: 'Открытая ладонь: сбить с ног', cost: 'free', if: 'atk:unarmed & paid:flurry-of-blows', when: 'my-hit', save: { ab: 'dex', dc: KI_DC }, cond: [{ id: 'prone' }], note: 'попадание атакой Шквала ударов' },
+                { id: 'open-hand-push', hitOne: 'open-hand', n: 'Открытая ладонь: оттолкнуть', cost: 'free', if: 'atk:unarmed & paid:flurry-of-blows', when: 'my-hit', save: { ab: 'str', dc: KI_DC }, note: 'попадание атакой Шквала ударов; провал — толкнуть до 15 футов от себя' },
+                { id: 'open-hand-no-reactions', hitOne: 'open-hand', n: 'Открытая ладонь: без реакций', cost: 'free', if: 'atk:unarmed & paid:flurry-of-blows', when: 'my-hit', note: 'попадание атакой Шквала ударов; цель без реакций до конца вашего следующего хода' },
             ],
         },
         {

@@ -1,7 +1,8 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/core/things.js
 import * as D from '../format/dict.js';
-import { walkHero, castOf, maxSpellLvl, onClassList } from '../format/hero.js';
+import { walkHero } from '../format/hero.js';
+import { bookRules } from './book.js';
 import { Report } from '../format/check.js';
 import { cast } from './actions.js';
 import { endOn } from './life.js';
@@ -768,34 +769,32 @@ export function payGold(c, gp) {
     c.emit('money', delta);
 }
 export function bookCopy(c, cmd) {
-    var _a, _b, _c;
+    var _a;
     const scrollIt = cmd.uid !== undefined ? itemOf(c, cmd.uid) : null;
     if (scrollIt && scrollIt.sp !== cmd.spell)
         c.no('bad', 'На этом свитке записано другое заклинание');
     if (scrollIt)
         cmd = { ...cmd, scroll: true };
     const sh = c.sheet();
-    const casters = sh.spellcasting.filter((x) => { var _a; return (_a = sh.book) === null || _a === void 0 ? void 0 : _a[x.cls]; });
-    if (!casters.length)
-        c.no('no-book', 'Книга заклинаний есть только у волшебника');
-    const sc = cmd.cls ? casters.find((x) => x.cls === cmd.cls) : casters[0];
-    if (!sc)
+    const books = bookRules(sh, c.rules, c.h);
+    if (!books.length)
+        c.no('no-book', 'У героя нет книги, в которую переписывают заклинания');
+    const book = cmd.cls ? books.find((x) => x.key === cmd.cls) : books[0];
+    if (!book)
         c.no('no-book', 'У этого класса нет книги заклинаний');
     const rec = c.rules.spells.get(cmd.spell);
     if (!rec)
         c.no('unknown', 'Такого заклинания нет в правилах');
-    const cast = castOf(c.rules, sc.cls, sh.subs[sc.cls]);
-    const tce = ((_b = (_a = c.h.house) === null || _a === void 0 ? void 0 : _a.opt) === null || _b === void 0 ? void 0 : _b.tce) === true;
-    if (!onClassList(rec, cast.list, tce, sc.adds))
-        c.no('not-list', `«${rec.n}» не из списка заклинаний класса: в книгу его не записать`);
+    if (!book.ok(rec))
+        c.no('not-list', book.main ? `«${rec.n}» не из списка заклинаний класса: в книгу его не записать` : rec.ritual ? `«${rec.n}» не из списка класса, который вы выбрали для книги ритуалов` : `«${rec.n}» нельзя наложить ритуалом: в книгу ритуалов его не записать`);
     if (rec.lvl < 1)
         c.no('cantrip', 'Заговоры в книгу не пишут: их знают наизусть. Новый заговор приходит с уровнем');
-    const max = maxSpellLvl(cast, c.rules.classes.get(sc.cls), sh.levels[sc.cls]);
+    const max = book.max;
     if (rec.lvl > max)
         c.no('too-high', `«${rec.n}» ${rec.lvl} круга, а сейчас можно переписать до ${max}. Сохраните свиток до нового уровня`);
-    if (sh.book[sc.cls].includes(rec.id))
+    if (sh.book[book.key].includes(rec.id))
         c.no('have', `«${rec.n}» уже есть в книге`);
-    const half = sh.flags.copyHalf.includes(rec.school);
+    const half = book.half(rec);
     const gp = cmd.free ? 0 : (50 * rec.lvl) / (half ? 2 : 1);
     const h = (2 * rec.lvl) / (half ? 2 : 1);
     if (gp)
@@ -808,7 +807,7 @@ export function bookCopy(c, cmd) {
     }
     if (ok) {
         const st = c.st;
-        st.book = { ...(st.book || {}), [sc.cls]: [...(((_c = st.book) === null || _c === void 0 ? void 0 : _c[sc.cls]) || []), rec.id] };
+        st.book = { ...(st.book || {}), [book.key]: [...(((_a = st.book) === null || _a === void 0 ? void 0 : _a[book.key]) || []), rec.id] };
     }
     c.emit('book.copy', { spell: rec.id, ok, gp, h });
     if (scrollIt)

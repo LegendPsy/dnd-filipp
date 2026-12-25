@@ -4,8 +4,9 @@ import { walkHero, castOf, maxSpellLvl, bookOf, alwaysPrepared, classAdds, onCla
 import { attunedCount } from './derive.js';
 import { endAct } from './life.js';
 import { summonEnd } from './summons.js';
+import { fitPicks } from './repick.js';
 const quiet = ({ add() { }, errs: [] });
-const PARTS = ['slots', 'res', 'hd', 'prep', 'modes', 'modesOpen', 'act', 'conc', 'form', 'sum', 'sumRoll'];
+const PARTS = ['slots', 'res', 'hd', 'prep', 'pick', 'pickOpen', 'modes', 'modesOpen', 'act', 'conc', 'form', 'sum', 'sumRoll'];
 const copy = (v) => (v === undefined ? undefined : structuredClone(v));
 const same = (a, b) => JSON.stringify(a !== null && a !== void 0 ? a : null) === JSON.stringify(b !== null && b !== void 0 ? b : null);
 function ownActs(c, w) {
@@ -135,6 +136,7 @@ function fitAttune(c) {
     }
 }
 export function fitLevel(c, up = false) {
+    fitPicks(c);
     const w = walkHero(c.h, c.rules, quiet);
     fitActs(c, w);
     c.dirty();
