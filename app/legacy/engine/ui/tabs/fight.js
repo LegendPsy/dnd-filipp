@@ -2021,7 +2021,7 @@ export function askNeed(ctx, out, no, cmd, retry) {
         compAsk(ctx, out, no.need, (v) => retry(v === undefined ? cmd : withField(cmd, f, v)));
         return;
     }
-    if (isLongWords(no.need)) {
+    if (no.need.dmg || no.need.spells || isLongWords(no.need)) {
         wordsAsk(ctx, out, no, (v) => retry(withField(cmd, f, v)));
         return;
     }

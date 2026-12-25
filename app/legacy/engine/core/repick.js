@@ -163,7 +163,7 @@ export function pickSet(c, cmd) {
             c.no('none', `«${e.n}»: сейчас выбирать не из чего`);
         const v = opts[field];
         if (v === undefined || !from.includes(v))
-            c.no('need', n, { need: { field, n, from, words: words(f, from), ...(f.spells ? { spells: true } : {}) } });
+            c.no('need', n, { need: { field, n, from, words: words(f, from), ...(f.spells ? { spells: true } : f.dmg ? { dmg: true } : {}) } });
         return (v);
     };
     if (e.kind === 'one') {
