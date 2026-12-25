@@ -412,15 +412,23 @@ export function foeTags(st, id) {
 }
 
 /**
+ * Невидимость цели герою не мешает: видит невидимое далеко (заклинание, истинное зрение) или бьёт невидимого без помехи.
+ * Чутьё на 10 футов сюда не входит: расстояние знает игрок.
+ * @param {any} sh
+ */
+const seesHidden = (sh) => (sh.senses?.invisible ?? 0) >= 60 || (sh.senses?.truesight ?? 0) >= 60 || !!sh.changes?.get('foe.unseen').length;
+
+/**
  * Преимущество и помеха атаки по цели из её состояний (PHB, приложение А): ослеплена, опутана, парализована, окаменела,
  * ошеломлена, без сознания — преимущество; сбита с ног — рукопашной преимущество, дальнобойной помеха; невидима — помеха.
  * Парализованная и бессознательная: попадание с 5 футов — критическое (подсказка, расстояние говорит игрок).
  * Эффекты героя «атаки по цели с преимуществом» (eff.foeAdv: Огонь фей на провалившей спасбросок, Направляющий снаряд
  * после попадания) — тоже здесь; out.used — одноразовые из них (гаснут после этой атаки).
- * @param {any} st @param {string} id @param {any} row строка атаки @param {any} [rules]
+ * Невидимую цель герой может видеть (Видение невидимого, истинное зрение) или бить её без помехи (Дикие чувства): sh.
+ * @param {any} st @param {string} id @param {any} row строка атаки @param {any} [rules] @param {any} [sh] лист героя: что он видит
  * @returns {{adv: number[], why: string[], critNear?: boolean, used?: any[]}}
  */
-export function foeAdv(st, id, row, rules) {
+export function foeAdv(st, id, row, rules, sh) {
   const f = foesOf(st).find((x) => x.id === id);
   /** @type {{adv: number[], why: string[], critNear?: boolean, used?: any[]}} */
   const out = { adv: [], why: [] };
@@ -442,7 +450,7 @@ export function foeAdv(st, id, row, rules) {
       if (row.range === 'ranged') { out.adv.push(-1); out.why.push('цель сбита с ног: дальнобойная атака с помехой'); }
       else { out.adv.push(1); out.why.push('цель сбита с ног: рукопашная атака с преимуществом'); }
     }
-    if (k === 'invisible') { out.adv.push(-1); out.why.push('цель невидима: помеха'); }
+    if (k === 'invisible' && !(sh && seesHidden(sh))) { out.adv.push(-1); out.why.push('цель невидима: помеха'); }
     if ((k === 'paralyzed' || k === 'unconscious') && row.range !== 'ranged') out.critNear = true;
   }
   return out;

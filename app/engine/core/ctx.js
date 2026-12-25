@@ -27,7 +27,7 @@ export class Refuse extends Error {
   /**
    * @param {string} code
    * @param {string} n
-   * @param {{go?: string, need?: {field: string, n: string, from?: any[], words?: Record<string, string>, sum?: number}}} [more]
+   * @param {{go?: string, need?: {field: string, n: string, from?: any[], words?: Record<string, string>, spells?: boolean, sum?: number}}} [more]
    */
   constructor(code, n, more = {}) {
     super(n);
@@ -90,6 +90,8 @@ export class Ctx {
     this._subst = null;
     /** Наложение изнутри умения (палочка, «Дикий спутник») или волны дикой магии (surge): цена уже заплачена. @type {any} */
     this.viaAct = null;
+    /** команда потратила действие или реакцию: конец эффектов end 'acted' */
+    this.acted = false;
     /** команда нанесла урон или вынудила к спасброску: конец эффектов end 'harm' */
     this.harm = false;
     // идёт самое начало хода героя: «следующий ход» того, что сейчас кончается, — этот
@@ -139,7 +141,7 @@ export class Ctx {
 
   /**
    * Отказ. @param {string} code @param {string} n что сделать
-   * @param {{go?: string, need?: {field: string, n: string, from?: any[], words?: Record<string, string>, sum?: number}}} [more]
+   * @param {{go?: string, need?: {field: string, n: string, from?: any[], words?: Record<string, string>, spells?: boolean, sum?: number}}} [more]
    * @returns {never}
    */
   no(code, n, more) {
@@ -474,6 +476,7 @@ export class Ctx {
       u.reaction = 1;
     }
     if (o.spell && t.me) u.spells = [...(u.spells || []), { time: o.spell.time, lvl: o.spell.lvl, ...(o.spell.cls ? { cls: o.spell.cls } : {}) }];
+    if (time === 'action' || time === 'reaction') this.acted = true;
     this.emit('cost', { what: time });
   }
 }

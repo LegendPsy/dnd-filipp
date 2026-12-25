@@ -269,6 +269,12 @@ export function offers(hero, ev, rulesIn) {
     list.push(o);
   }
 
+  // на эту атаку приём уже взят (Точная атака, Финт): второй к ней не предлагается
+  const oneUsed = ev.t === 'my-hit' ? [...(evRoll?.one || []), ...(hero.state.ride && row && hero.state.ride.with === (row.uid || row.with) ? [hero.state.ride.by] : [])].map((id) => rules.acts.get(id)?.a?.hitOne) : [];
+  for (let i = list.length - 1; i >= 0 && oneUsed.length; i--) {
+    const one = rules.acts.get(list[i].id)?.a?.hitOne;
+    if (one && oneUsed.includes(one)) list.splice(i, 1);
+  }
   // «сразу после Скрытой атаки» (Могильные вопли): к этой атаке Скрытая не подходит — и это не к месту
   for (let i = list.length - 1; i >= 0; i--) {
     const by = rules.acts.get(list[i].id)?.a?.needs;
@@ -417,7 +423,7 @@ export function hitPlan(hero, q, rulesIn) {
     const ctx = { ...rowCtx(row), ...foeCtx(base.st, foe) };
     const range = row.range;
     const advKeys = ['adv.d20', 'adv.attack', ...(range ? [`adv.attack-${range}`] : [])];
-    const fa = foeAdv(base.st, foe, row, rules);
+    const fa = foeAdv(base.st, foe, row, rules, sh);
     const a = [...fa.adv];
     why.push(...fa.why);
     for (const h of foeMods(sh, advKeys, ctx)) { a.push(1); why.push(`${h.src.n || nameOfSrc(rules, h.src.id)}: преимущество`); }

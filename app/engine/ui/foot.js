@@ -15,6 +15,7 @@ import { inspStar } from './insp.js';
 import { moonSign } from './moon-sign.js';
 import { nowSheet } from './now.js';
 import { restSheet } from './rest.js';
+import { pickState } from './repick.js';
 import { stocksSheet } from './tabs/character2.js';
 import { othersSheet } from './tabs/fight.js';
 
@@ -49,7 +50,7 @@ export function stocksBtn(ctx) {
 
 /** «Отдых»: луна без слов. После отдыха ничего не спрашиваем, а знаком на ней говорим: выбор ещё открыт. @param {any} ctx */
 export function restMoon(ctx) {
-  const st = ctx.hero.state || {}, open = st.prepOpen ? 'можно сменить заклинания на день' : st.modesOpen?.length ? 'можно сменить выбор' : '';
+  const st = ctx.hero.state || {}, picks = pickState(ctx), open = picks === 'none' ? 'есть несделанный выбор' : st.prepOpen ? 'можно сменить заклинания на день' : st.modesOpen?.length || picks === 'open' ? 'можно сменить выбор' : '';
   const b = btn('rest-moon', () => restSheet(ctx));
   b.setAttribute('aria-label', 'Отдых' + (open ? `: ${open}` : ''));
   b.append(moonSign());

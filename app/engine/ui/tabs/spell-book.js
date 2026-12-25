@@ -3,7 +3,7 @@
 // листают пальцем или стрелками, страницы одного роста, сверху поиск; у тонкой ни стрелок, ни поиска нет.
 // Книга ритуалов («Книга древних секретов» колдуна) открывается тем же окном: готовить её не нужно, на страницах всё подряд.
 // Что переписать и почём, считает ui/book.js, запись делает ядро (book.copy).
-import { castOf, maxSpellLvl } from '../../format/hero.js';
+import { bookRule } from '../../core/book.js';
 import { fromTo } from '../nums.js';
 import { findBox } from '../fields.js';
 import { pickRow } from '../rows.js';
@@ -11,7 +11,7 @@ import { bookSheet } from '../magic.js';
 import { prepSheet } from '../prep.js';
 import { setPicked } from '../picks.js';
 import { roman } from '../words.js';
-import { bookClasses, copyable, costOf, hasQuill } from '../book.js';
+import { copyable, costOf, hasQuill } from '../book.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
 import { openPinned } from './fight.js';
 import { el, btn, useBtn, softBtn, svg, p, note, foot, head, win, go, row, rows, pips, acts, actOf, lvlOf, relabel } from './own-kit.js';
@@ -30,9 +30,11 @@ export function booksOf(ctx) {
   const s = ctx.sheet;
   return s.body && !s.shows.spells ? [] : Object.keys(s.book || {});
 }
-const isMain = (/** @type {any} */ ctx, /** @type {string} */ cls) => bookClasses(ctx).some((/** @type {any} */ sc) => sc.cls === cls);
+/** @param {any} ctx @param {string} cls */
+const ruleOf = (ctx, cls) => bookRule(ctx.sheet, ctx.rules, ctx.hero, cls);
+const isMain = (/** @type {any} */ ctx, /** @type {string} */ cls) => !ctx.sheet.tomes?.[cls];
 /** Как книга зовётся. @param {any} ctx @param {string} cls */
-export const bookWords = (ctx, cls) => ({ n: isMain(ctx, cls) ? 'Книга заклинаний' : ctx.rules.options.get(TOME)?.n || 'Книга ритуалов' });
+export const bookWords = (ctx, cls) => ({ n: isMain(ctx, cls) ? 'Книга заклинаний' : cls === 'ritual-caster' ? 'Книга ритуалов' : ctx.rules.options.get(TOME)?.n || 'Книга ритуалов' });
 export const bookPic = () => svg('ow-ic', '0 0 24 24', '<path d="M12 6C9 4 6 3.5 2.5 4v14.5C6 18 9 18.5 12 20.5 15 18.5 18 18 21.5 18.5V4C18 3.5 15 4 12 6z"/><path d="M12 6v14.5M5 8c1.7 0 3 .3 4.5 1M5 11.5c1.7 0 3 .3 4.5 1M19 8c-1.7 0-3 .3-4.5 1M19 11.5c-1.7 0-3 .3-4.5 1"/>');
 
 /** Закладки кругов. @param {number} max @param {(lvl: number) => void} tap @returns {{el: HTMLElement, mark: (lvl: number | null) => void}} */
@@ -56,7 +58,7 @@ export function spellBook(ctx, cls = booksOf(ctx)[0]) {
   const main = isMain(ctx, cls), title = bookWords(ctx, cls).n;
   const recs = ctx.sheet.book[cls].map((/** @type {string} */ id) => ctx.rules.spells.get(id)).filter(Boolean);
   const sc = ctx.sheet.spellcasting.find((/** @type {any} */ x) => x.cls === cls);
-  const max = main ? maxSpellLvl(castOf(ctx.rules, cls, ctx.sheet.subs?.[cls]), ctx.rules.classes.get(cls), lvlOf(ctx, cls)) : Math.max(1, ...recs.map((/** @type {any} */ s) => s.lvl));
+  const max = ruleOf(ctx, cls)?.max || 1;
   const prep = new Set(main ? (ctx.sheet.spells || []).filter((/** @type {any} */ s) => s.cls === cls).map((/** @type {any} */ s) => s.id) : []);
   // где книгу оставили раскрытой, помнит экран
   const at = (ctx.ui.book ||= {})[cls] ||= { lvl: 1, turn: 0 };
@@ -170,7 +172,11 @@ export function spellBook(ctx, cls = booksOf(ctx)[0]) {
       show();
     };
     if (page.isConnected && page.clientWidth) start(); else requestAnimationFrame(start);
-    if (!main) { top.append(foot('Наложить можно только ритуалом: это на 10 минут дольше, зато без ячейки.')); return; }
+    if (!main) {
+      top.append(useBtn(() => copyPage(ctx, cls, c), { label: 'Переписать новое' }),
+        foot('Наложить можно только ритуалом: это на 10 минут дольше, зато без ячейки. Переписать найденный ритуал стоит 50 золотых и 2 часа за каждый круг.'));
+      return;
+    }
     const deeds = AWAKE.filter((x) => actOf(ctx, x)), mc = ctx.sheet.res?.['manifest-mind-cast'];
     if (deeds.length) box.append(head('Пробуждённая книга'), acts(ctx, 'own.book', deeds));
     if (mc) box.append(row('Колдовать с места разума', pips('manifest-mind-cast', mc), `Осталось ${mc.left} из ${mc.max}. Отмечают в окне самого заклинания, когда разум книги рядом.`));
@@ -190,8 +196,8 @@ function prepLater(ctx) {
 
 /** Переписать новое: круг закладкой или имя в поиске, отметили, одна кнопка внизу с ценой. @param {any} ctx @param {string} cls @param {number} lvl */
 function copyPage(ctx, cls, lvl) {
-  const sc = ctx.sheet.spellcasting.find((/** @type {any} */ x) => x.cls === cls), can = copyable(ctx, sc), gold = ctx.hero.bag?.money?.gp ?? 0;
-  const max = maxSpellLvl(castOf(ctx.rules, cls, ctx.sheet.subs?.[cls]), ctx.rules.classes.get(cls), lvlOf(ctx, cls));
+  const can = copyable(ctx, cls), gold = ctx.hero.bag?.money?.gp ?? 0;
+  const max = ruleOf(ctx, cls)?.max || 1;
   win(ctx, 'Переписать в книгу', `у вас ${gold} золотых`, (box, top, out) => {
     /** @type {any} */
     let pick = null;
@@ -210,7 +216,7 @@ function copyPage(ctx, cls, lvl) {
       pay.replaceChildren();
       b.disabled = false;
       if (!pick) { relabel(b, 'Выберите заклинание'); return; }
-      const k = costOf(ctx, pick), poor = !free && gold < k.gp, m = fromTo({ n: '', sign: el('i', 'ow-coin'), kind: 'pool' });
+      const k = costOf(ctx, pick, cls), poor = !free && gold < k.gp, m = fromTo({ n: '', sign: el('i', 'ow-coin'), kind: 'pool' });
       m.set('Золотые', gold, free ? gold : Math.max(0, gold - k.gp), gold);
       setPicked(gift, free);
       pay.append(gift, m.el);
@@ -220,7 +226,7 @@ function copyPage(ctx, cls, lvl) {
     const draw = () => {
       const f = can.filter((s) => (q ? s.n.toLowerCase().includes(q) : s.lvl === c));
       list.replaceChildren(rows(f.map((s) => {
-        const x = row(s.n, `${costOf(ctx, s).gp} зм`, /** @type {any} */ (spellTexts)[s.id]?.s || '', () => { pick = pick === s ? null : s; draw(); }, pick === s ? 'is-on' : '');
+        const x = row(s.n, `${costOf(ctx, s, cls).gp} зм`, /** @type {any} */ (spellTexts)[s.id]?.s || '', () => { pick = pick === s ? null : s; draw(); }, pick === s ? 'is-on' : '');
         x.dataset.spell = s.id;
         x.setAttribute('aria-pressed', String(pick === s));
         return x;
