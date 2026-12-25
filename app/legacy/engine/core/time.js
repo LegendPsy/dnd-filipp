@@ -7,6 +7,7 @@ import { Report } from '../format/check.js';
 import { breakConc, endAct, endOn, formOff, healBy, steady, tempBy } from './life.js';
 import { surgeTurn } from './surge.js';
 import { GIFTS, giftName } from './gifts.js';
+import { openPicks } from './repick.js';
 import { rageFightEnd, rageTurnEnd } from './rage.js';
 import { foesAfterFight, foesForget } from './foes.js';
 import { PACT_RES } from './derive.js';
@@ -335,12 +336,14 @@ export function prepSet(c, cmd) {
     c.dirty();
 }
 export function prepTidy(c, cmd) {
-    if (!c.st.prepOpen)
+    if (!c.st.prepOpen && !c.st.pickOpen)
         return;
     const spent = cmd.t !== 'slot.set' && cmd.t !== 'res.set'
         && c.events.some((e) => e.t === 'slot.spend' || (e.t === 'res.spend' && e.res === PACT_RES));
-    if (spent || DAY_BEGINS.includes(cmd.t))
+    if (spent || DAY_BEGINS.includes(cmd.t)) {
         delete c.st.prepOpen;
+        delete c.st.pickOpen;
+    }
 }
 export function restLong(c, cmd) {
     var _a, _b, _c, _d, _e;
@@ -406,6 +409,7 @@ export function restLong(c, cmd) {
     if (sh.spellcasting.some((x) => x.prep))
         st.prepOpen = true;
     openModes(c, ['short', 'long']);
+    openPicks(c);
     if (cmd.modes) {
         st.modes = { ...(st.modes || {}), ...cmd.modes };
         if (st.modesOpen)

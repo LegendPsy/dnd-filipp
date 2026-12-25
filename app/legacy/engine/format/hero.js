@@ -60,6 +60,22 @@ export function bookOf(w, cls, state) {
         out.add(id);
     return [...out];
 }
+export function tomesOf(w) {
+    var _a;
+    const out = {};
+    const all = Object.values(w.levels).reduce((a, x) => a + x, 0);
+    for (const o of w.owned) {
+        const t = o.f.copies;
+        if (!t)
+            continue;
+        const lvl = t.by === 'lvl' ? all : (_a = w.levels[t.key]) !== null && _a !== void 0 ? _a : 0;
+        out[t.key] = {
+            max: Math.min(9, Math.floor((lvl + 1) / 2)), lists: t.lists, f: o.f, ...(t.ab ? { ab: t.ab } : {}),
+            base: (o.f.choose || []).flatMap((ch) => { var _a; return (((_a = ch.from) === null || _a === void 0 ? void 0 : _a.spells) ? w.picked.get(ch.id) || [] : []); }),
+        };
+    }
+    return out;
+}
 export function classAdds(owned, list) {
     const out = new Set();
     for (const o of owned)
@@ -138,11 +154,11 @@ export function walkHero(hero, rules, r) {
 const WALKS_KEEP = 32;
 const walks = new WeakMap();
 function walkKey(hero) {
-    var _a;
+    var _a, _b;
     try {
-        return keyPart(hero.build) + keyPart(hero.house) + keyPart(hero.books) + keyPart((_a = hero.state) === null || _a === void 0 ? void 0 : _a.book);
+        return keyPart(hero.build) + keyPart(hero.house) + keyPart(hero.books) + keyPart((_a = hero.state) === null || _a === void 0 ? void 0 : _a.book) + keyPart((_b = hero.state) === null || _b === void 0 ? void 0 : _b.pick);
     }
-    catch (_b) {
+    catch (_c) {
         return null;
     }
 }
@@ -296,9 +312,51 @@ function walkRaw(hero, rules, r) {
             return null;
         }
     };
-    const dueCount = (c, k, k0, appears, cls) => {
+    const dayPick = (id) => {
+        var _a, _b, _c, _d;
+        const v = (_b = (_a = hero.state) === null || _a === void 0 ? void 0 : _a.pick) === null || _b === void 0 ? void 0 : _b[id];
+        if (v === undefined)
+            return undefined;
+        const ways = [].concat((_d = (_c = rules.choices.get(id)) === null || _c === void 0 ? void 0 : _c.c.swap) !== null && _d !== void 0 ? _d : []);
+        return ways.includes(('long')) || ways.includes(('act')) ? v : undefined;
+    };
+    const dayMax = (cls) => {
+        var _a;
+        const list = Array.isArray(b.lv) ? b.lv : [];
+        const k = list.filter((e) => (e === null || e === void 0 ? void 0 : e.cls) === cls).length;
+        const own = (_a = list.find((e) => (e === null || e === void 0 ? void 0 : e.cls) === cls && e.sub)) === null || _a === void 0 ? void 0 : _a.sub;
+        return maxSpellLvl(castOf(rules, cls || '', own), cls ? rules.classes.get(cls) : null, k);
+    };
+    const laterBook = () => (Array.isArray(b.lv) ? b.lv : []).flatMap((e) => Object.entries(isObj(e === null || e === void 0 ? void 0 : e.picks) ? e.picks : {}).flatMap(([id, v]) => { var _a; return (((_a = rules.choices.get(id)) === null || _a === void 0 ? void 0 : _a.c.how) === 'book' ? [].concat((v)) : []); }));
+    const already = (have, f) => {
+        var _a, _b, _c, _d, _e, _f, _g, _h, _j;
+        const [kind, what] = have.split('.');
+        const others = owned.filter((o) => o.f !== f);
+        const mod = (k) => others.some((o) => (o.f.mods || []).some((m) => m.k === k && !m.if));
+        const chose = (from) => [...picked].some(([id, l]) => { var _a, _b; return l.includes(what) && (((_b = (_a = rules.choices.get(id)) === null || _a === void 0 ? void 0 : _a.c.from) === null || _b === void 0 ? void 0 : _b[from]) || (from === 'skills' && id.endsWith('-skills'))); });
+        if (kind === 'skill')
+            return skillSrc.includes(what) || mod(`skill.prof.${what}`) || !!(isObj(b.picks) && [].concat((_a = b.picks['dup-skill']) !== null && _a !== void 0 ? _a : []).includes((what)));
+        if (kind === 'tool')
+            return mod(`prof.tool.${what}`) || chose('tools') || !!((_c = (_b = rules.backgrounds.get(b.bg)) === null || _b === void 0 ? void 0 : _b.tools) === null || _c === void 0 ? void 0 : _c.includes(what)) || classTools().includes(what);
+        if (kind === 'lang')
+            return mod(`lang.${what}`) || chose('langs') || raceLangs(race, sub).includes(what) || !!((_f = (_e = (_d = rules.backgrounds.get(b.bg)) === null || _d === void 0 ? void 0 : _d.langs) === null || _e === void 0 ? void 0 : _e.includes) === null || _f === void 0 ? void 0 : _f.call(_e, what));
+        if (kind === 'save') {
+            const first = rules.classes.get((_h = (_g = b.lv) === null || _g === void 0 ? void 0 : _g[0]) === null || _h === void 0 ? void 0 : _h.cls);
+            return !!((_j = first === null || first === void 0 ? void 0 : first.saves) === null || _j === void 0 ? void 0 : _j.includes(what)) || mod(`save.prof.${what}`)
+                || others.some((o) => (o.f.mods || []).some((m) => { var _a, _b; const x = (_a = /^save\.prof\.\$(.+)$/.exec(m.k)) === null || _a === void 0 ? void 0 : _a[1]; return x && !!((_b = picked.get(x)) === null || _b === void 0 ? void 0 : _b.includes(what)); }));
+        }
+        return [...picked.values()].some((l) => l.includes(what)) || others.some((o) => (o.f.spells || []).some((g) => g.id === what && g.how !== 'list' && g.how !== 'book'));
+    };
+    const classTools = () => Object.keys(levels).flatMap((id) => {
+        var _a, _b, _c, _d, _e;
+        const c = rules.classes.get(id);
+        return (id === ((_b = (_a = b.lv) === null || _a === void 0 ? void 0 : _a[0]) === null || _b === void 0 ? void 0 : _b.cls) ? (_c = c === null || c === void 0 ? void 0 : c.prof) === null || _c === void 0 ? void 0 : _c.tools : (_e = (_d = c === null || c === void 0 ? void 0 : c.multi) === null || _d === void 0 ? void 0 : _d.prof) === null || _e === void 0 ? void 0 : _e.tools) || [];
+    });
+    const dueCount = (c, k, k0, appears, cls, f = null) => {
         var _a, _b, _c, _d, _e, _f;
         if (c.opt && !opt(c.opt))
+            return 0;
+        if (c.have && k === k0 && !already(c.have, f))
             return 0;
         if (k < k0)
             return 0;
@@ -501,14 +559,14 @@ function walkRaw(hero, rules, r) {
             if (Array.isArray(lv) && !lv.includes(s.lvl))
                 return bad(`— круг ${s.lvl}, а нужен ${lv.join(' или ')}`);
             if (lv === 'slot' || lv === 'slot+0') {
-                const max = maxSpellLvl(castOf(rules, d.cls || '', d.cls ? subs[d.cls] : undefined), d.cls ? rules.classes.get(d.cls) : null, d.k);
+                const max = d.day ? dayMax(d.cls) : maxSpellLvl(castOf(rules, d.cls || '', d.cls ? subs[d.cls] : undefined), d.cls ? rules.classes.get(d.cls) : null, d.k);
                 const low = lv === 'slot+0' ? 0 : 1;
                 if (s.lvl < low || s.lvl > max)
                     return bad(`— круг ${s.lvl}, а сейчас доступны ${low ? '' : 'заговоры и '}круги 1–${max}`);
             }
             if (f.spells.school && !f.spells.school.includes(s.school))
                 return bad('— не той школы');
-            if (f.spells.book && !bookOf({ owned, picked, levels }, d.cls || '', hero.state).includes(x))
+            if (f.spells.book && !bookOf({ owned, picked, levels }, d.cls || '', hero.state).includes(x) && !(d.day && laterBook().includes(x)))
                 return bad('— нет в книге заклинаний');
             return s;
         }
@@ -602,7 +660,17 @@ function walkRaw(hero, rules, r) {
         for (let qi = 0; qi < queue.length; qi++) {
             const d = queue[qi];
             used.add(d.id);
-            const recs = answer(`${path}.${d.id}`, d, picks === null || picks === void 0 ? void 0 : picks[d.id]);
+            let a = picks === null || picks === void 0 ? void 0 : picks[d.id];
+            const today = dayPick(d.id);
+            if (today !== undefined && a !== undefined) {
+                for (const o of d.from.opts || [])
+                    if ([].concat(a).includes((o.id)))
+                        for (const c of o.choose || [])
+                            used.add(c.id);
+            }
+            if (today !== undefined)
+                a = today;
+            const recs = answer(today !== undefined ? `state.pick.${d.id}` : `${path}.${d.id}`, today !== undefined ? { ...d, day: true } : d, a);
             for (const rec of recs) {
                 if (!(rec === null || rec === void 0 ? void 0 : rec.id) || rec.school !== undefined || rec.cr !== undefined)
                     continue;
@@ -742,7 +810,7 @@ function walkRaw(hero, rules, r) {
         }
         else if (e.sub !== undefined)
             r.add(path + '.sub', `${cls.sub.n} выбирают на ${cls.sub.at} уровне класса, а это ${k}`);
-        const q = [];
+        const q = [], acted = [];
         if (k === 1) {
             const n = i === 0 ? cls.skills.n : (_f = (_e = cls.multi) === null || _e === void 0 ? void 0 : _e.skills) !== null && _f !== void 0 ? _f : 0;
             if (n)
@@ -759,8 +827,12 @@ function walkRaw(hero, rules, r) {
                 if (k0 === k)
                     owned.push({ f, kind: src === cls ? (rules.common.get(f.id) === f ? 'common' : 'class') : 'subclass', id: f.id, cls: e.cls, k0 });
                 for (const c of f.choose || []) {
-                    const n = dueCount(c, k, k0, appears, e.cls);
-                    if (n > 0)
+                    const n = dueCount(c, k, k0, appears, e.cls, f);
+                    if (c.swap === 'act') {
+                        if (n > 0)
+                            acted.push({ id: c.id, n, from: c.from, cls: e.cls, k });
+                    }
+                    else if (n > 0)
                         q.push({ id: c.id, n, from: c.from, cls: e.cls, k, asi: !!c.from.asi });
                 }
             }
@@ -787,6 +859,11 @@ function walkRaw(hero, rules, r) {
         }
         const picks = isObj(e.picks) ? e.picks : {};
         const used = resolve(path + '.picks', q, picks, { cls: e.cls, k, kind: 'level' });
+        for (const d of acted) {
+            used.add(d.id);
+            if (dayPick(d.id) !== undefined)
+                answer(`state.pick.${d.id}`, { ...d, day: true }, dayPick(d.id));
+        }
         plan.push(q);
         const swapped = new Set();
         for (const [j, sw] of (Array.isArray(e.swap) ? e.swap : []).entries()) {
@@ -1120,10 +1197,12 @@ function effActSpells(rules) {
     return list;
 }
 function state(r, hero, rules, w) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _0, _1, _2, _3;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _0, _1, _2, _3, _4, _5;
     const s = hero.state;
-    if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'act', 'death', 'insp', 'form', 'sum', 'sumRoll', 'turn', 'prep', 'prepOpen', 'modes', 'modesOpen', 'surge', 'ride', 'emp', 'book', 'dice', 'foes', 'rays', 'blow', 'shot', 'hue', 'wait', 'allies', 'ills', 'souls', 'met']))
+    if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'act', 'death', 'insp', 'form', 'sum', 'sumRoll', 'turn', 'prep', 'prepOpen', 'pick', 'pickOpen', 'modes', 'modesOpen', 'surge', 'ride', 'emp', 'book', 'dice', 'foes', 'rays', 'blow', 'shot', 'hue', 'wait', 'allies', 'ills', 'souls', 'met', 'wake']))
         return;
+    if (s.wake !== undefined && !(isObj(s.wake) && isObj(s.wake.st) && isObj(s.wake.eq) && isInt(s.wake.dmg)))
+        r.add('state.wake', 'ждал {st, eq, dmg}');
     if (s.met !== undefined && (!isObj(s.met) || Object.values(s.met).some((v) => !Array.isArray(v) || !v.length || v.some((x) => typeof x !== 'string' || !x))))
         r.add('state.met', 'ждал {умение: [имена целей]}');
     for (const [k, v] of Object.entries(s.dice || {}))
@@ -1212,6 +1291,16 @@ function state(r, hero, rules, w) {
     }
     if (s.prepOpen !== undefined && s.prepOpen !== true)
         r.add('state.prepOpen', 'ждал true: подготовку ещё можно сменить');
+    if (s.pick !== undefined) {
+        if (!isObj(s.pick))
+            r.add('state.pick', 'ждал {выбор: ответ}');
+        else
+            for (const id of Object.keys(s.pick))
+                if (![].concat((_p = (_o = rules.choices.get(id)) === null || _o === void 0 ? void 0 : _o.c.swap) !== null && _p !== void 0 ? _p : []).some((x) => x === 'long' || x === 'act') || !w.picked.has(id))
+                    r.add(`state.pick.${id}`, 'такого выбора после отдыха у героя нет');
+    }
+    if (s.pickOpen !== undefined && !(Array.isArray(s.pickOpen) && s.pickOpen.every((id) => rules.choices.has(id))))
+        r.add('state.pickOpen', 'ждал список выборов');
     if (s.modesOpen !== undefined && !(Array.isArray(s.modesOpen) && s.modesOpen.every((id) => modes.has(id))))
         r.add('state.modesOpen', 'ждал список режимов героя');
     for (const [id, v] of Object.entries(s.modes || {})) {
@@ -1269,7 +1358,7 @@ function state(r, hero, rules, w) {
         const y = s.rays;
         if (!y || typeof y !== 'object' || typeof y.spell !== 'string' || !Number.isInteger(y.left) || !Number.isInteger(y.n) || y.left < 1 || y.left > y.n)
             r.add('state.rays', 'ждал {spell, left, n}: лучи заклинания, которые ещё не бросили');
-        else if (rules && !((_p = (_o = rules.spells) === null || _o === void 0 ? void 0 : _o.get) === null || _p === void 0 ? void 0 : _p.call(_o, y.spell)))
+        else if (rules && !((_r = (_q = rules.spells) === null || _q === void 0 ? void 0 : _q.get) === null || _r === void 0 ? void 0 : _r.call(_q, y.spell)))
             r.add('state.rays.spell', `заклинания «${y.spell}» нет в правилах`);
     }
     if (s.foes !== undefined) {
@@ -1336,13 +1425,13 @@ function state(r, hero, rules, w) {
         }
     }
     for (const [j, a] of (s.act || []).entries()) {
-        if (((_q = a === null || a === void 0 ? void 0 : a.opts) === null || _q === void 0 ? void 0 : _q.foe) !== undefined && !foeIds.has(a.opts.foe))
+        if (((_s = a === null || a === void 0 ? void 0 : a.opts) === null || _s === void 0 ? void 0 : _s.foe) !== undefined && !foeIds.has(a.opts.foe))
             r.add(`state.act[${j}].opts.foe`, `цели «${a.opts.foe}» нет в state.foes`);
-        if (((_r = a === null || a === void 0 ? void 0 : a.opts) === null || _r === void 0 ? void 0 : _r.foes) !== undefined && !(Array.isArray(a.opts.foes) && a.opts.foes.every((x) => typeof x === 'string' && /^f[1-9][0-9]*$/.test(x))))
+        if (((_t = a === null || a === void 0 ? void 0 : a.opts) === null || _t === void 0 ? void 0 : _t.foes) !== undefined && !(Array.isArray(a.opts.foes) && a.opts.foes.every((x) => typeof x === 'string' && /^f[1-9][0-9]*$/.test(x))))
             r.add(`state.act[${j}].opts.foes`, 'цели эффекта: f1, f2 …');
-        if (((_s = a === null || a === void 0 ? void 0 : a.opts) === null || _s === void 0 ? void 0 : _s.fcond) !== undefined && !(Array.isArray(a.opts.fcond) && a.opts.fcond.every((x) => x in D.CONDITIONS)))
+        if (((_u = a === null || a === void 0 ? void 0 : a.opts) === null || _u === void 0 ? void 0 : _u.fcond) !== undefined && !(Array.isArray(a.opts.fcond) && a.opts.fcond.every((x) => x in D.CONDITIONS)))
             r.add(`state.act[${j}].opts.fcond`, 'состояния эффекта на целях');
-        if (((_t = a === null || a === void 0 ? void 0 : a.opts) === null || _t === void 0 ? void 0 : _t.allies) !== undefined && !(Array.isArray(a.opts.allies) && a.opts.allies.every((x) => allyIds.has(x))))
+        if (((_v = a === null || a === void 0 ? void 0 : a.opts) === null || _v === void 0 ? void 0 : _v.allies) !== undefined && !(Array.isArray(a.opts.allies) && a.opts.allies.every((x) => allyIds.has(x))))
             r.add(`state.act[${j}].opts.allies`, 'союзники эффекта — из state.allies');
     }
     let concActs = 0;
@@ -1385,7 +1474,7 @@ function state(r, hero, rules, w) {
             r.add(p, "src: 'spell', 'act', 'item', 'basic' или 'other'");
         if (a.conc) {
             concActs++;
-            if (((_u = s.conc) === null || _u === void 0 ? void 0 : _u.id) !== a.id)
+            if (((_w = s.conc) === null || _w === void 0 ? void 0 : _w.id) !== a.id)
                 r.add(p, 'эффект с концентрацией, а state.conc о другом');
         }
     }
@@ -1400,7 +1489,7 @@ function state(r, hero, rules, w) {
     if (s.insp !== undefined)
         count('state.insp', s.insp);
     if (s.surge != null && shape(r, 'state.surge', s.surge, ['table', 'rolls'], ['again', 'due'])) {
-        const t = (_v = rules.tables.get(s.surge.table)) === null || _v === void 0 ? void 0 : _v.t;
+        const t = (_x = rules.tables.get(s.surge.table)) === null || _x === void 0 ? void 0 : _x.t;
         if (!t)
             r.add('state.surge.table', `таблицы «${s.surge.table}» нет`);
         if (!Array.isArray(s.surge.rolls) || (!s.surge.rolls.length && s.surge.due !== true) || s.surge.rolls.length > 2 || !s.surge.rolls.every((v) => { var _a; return isInt(v) && v >= 1 && v <= ((_a = t === null || t === void 0 ? void 0 : t.die) !== null && _a !== void 0 ? _a : 100); })) {
@@ -1459,7 +1548,7 @@ function state(r, hero, rules, w) {
         uids.add(x.uid);
         if (!rules.creatures.has(x.id))
             r.add(p, `существа «${x.id}» нет`);
-        if (!acts.has(x.via) && !rules.spells.has(x.via) && !['item', 'spell'].includes((_y = (_x = (_w = rules.acts) === null || _w === void 0 ? void 0 : _w.get(x.via)) === null || _x === void 0 ? void 0 : _x.owner) === null || _y === void 0 ? void 0 : _y.kind))
+        if (!acts.has(x.via) && !rules.spells.has(x.via) && !['item', 'spell'].includes((_0 = (_z = (_y = rules.acts) === null || _y === void 0 ? void 0 : _y.get(x.via)) === null || _z === void 0 ? void 0 : _z.owner) === null || _0 === void 0 ? void 0 : _0.kind))
             r.add(p + '.via', `«${x.via}» — у героя нет такого умения или заклинания`);
         if (x.left !== undefined && !/^\d+ (round|min|h)$/.test(String(x.left)))
             r.add(p + '.left', 'срок: «3 round», «10 min», «1 h»');
@@ -1476,25 +1565,28 @@ function state(r, hero, rules, w) {
     }
     if (s.turn != null && shape(r, 'state.turn', s.turn, ['round'], ['init', 'used', 'me', 'surp', 'second', 'was', 'fury']) && !(isInt(s.turn.round) && s.turn.round >= 0))
         r.add('state.turn.round', 'раунд с 0');
-    const fury = (_z = s.turn) === null || _z === void 0 ? void 0 : _z.fury;
+    const fury = (_1 = s.turn) === null || _1 === void 0 ? void 0 : _1.fury;
     if (fury !== undefined && !(isObj(fury) && Object.keys(fury).length && Object.keys(fury).every((k) => k === 'atk' || k === 'hurt') && (fury.atk === undefined || typeof fury.atk === 'string') && (fury.hurt === undefined || fury.hurt === true)))
         r.add('state.turn.fury', 'ждал {atk?, hurt?}');
+    const tomes = s.book ? tomesOf(w) : {};
     for (const [cid, list] of Object.entries(s.book || {})) {
         const p = `state.book.${cid}`;
         const k = w.levels[cid];
         const cast = castOf(rules, cid, w.subs[cid]);
-        if (!k || (cast === null || cast === void 0 ? void 0 : cast.kind) !== 'book') {
-            r.add(p, `«${cid}» — у героя нет класса с книгой заклинаний`);
+        const tome = tomes[cid];
+        if (!tome && (!k || (cast === null || cast === void 0 ? void 0 : cast.kind) !== 'book')) {
+            r.add(p, `«${cid}» — у героя нет книги заклинаний`);
             continue;
         }
         if (!Array.isArray(list)) {
             r.add(p, 'ждал список заклинаний');
             continue;
         }
-        const max = maxSpellLvl(cast, rules.classes.get(cid), k);
-        const tce = ((_1 = (_0 = hero.house) === null || _0 === void 0 ? void 0 : _0.opt) === null || _1 === void 0 ? void 0 : _1.tce) === true;
-        const fromLevels = new Set(bookOf(w, cid));
-        const adds = classAdds(w.owned, cast.list);
+        const max = tome ? tome.max : maxSpellLvl(cast, rules.classes.get(cid), k);
+        const tce = ((_3 = (_2 = hero.house) === null || _2 === void 0 ? void 0 : _2.opt) === null || _3 === void 0 ? void 0 : _3.tce) === true;
+        const fromLevels = new Set(tome ? tome.base : bookOf(w, cid));
+        const adds = tome ? new Set() : classAdds(w.owned, cast.list);
+        const fits = tome ? (sp) => !!sp.ritual && (tome.lists === 'any' || tome.lists.some((l) => onClassList(sp, l, tce, adds))) : (sp) => onClassList(sp, cast.list, tce, adds);
         const once = new Set();
         const twice = new Set();
         for (const id of list)
@@ -1504,8 +1596,8 @@ function state(r, hero, rules, w) {
             const sp = rules.spells.get(id);
             if (!sp)
                 r.add(p, `заклинания «${id}» нет`);
-            else if (!onClassList(sp, cast.list, tce, adds))
-                r.add(p, `«${id}» нет в списке «${cast.list}»`);
+            else if (!fits(sp))
+                r.add(p, tome ? `«${id}» — не ритуал из списков этой книги` : `«${id}» нет в списке «${cast.list}»`);
             else if (sp.lvl < 1 || sp.lvl > max)
                 r.add(p, `«${id}» ${sp.lvl} круга, а переписать можно 1–${max}`);
             if (twice.has(id) || fromLevels.has(id))
@@ -1526,7 +1618,7 @@ function state(r, hero, rules, w) {
             continue;
         }
         const max = maxSpellLvl(cast, cls, k);
-        const tce = ((_3 = (_2 = hero.house) === null || _2 === void 0 ? void 0 : _2.opt) === null || _3 === void 0 ? void 0 : _3.tce) === true;
+        const tce = ((_5 = (_4 = hero.house) === null || _4 === void 0 ? void 0 : _4.opt) === null || _5 === void 0 ? void 0 : _5.tce) === true;
         const book = cast.kind === 'book' ? new Set(bookOf(w, cid, s)) : null;
         const adds = classAdds(w.owned, cast.list);
         for (const id of list) {

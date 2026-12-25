@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tabs/spell-book.js
-import { castOf, maxSpellLvl } from '../../format/hero.js';
+import { bookRule } from '../../core/book.js';
 import { fromTo } from '../nums.js';
 import { findBox } from '../fields.js';
 import { pickRow } from '../rows.js';
@@ -8,7 +8,7 @@ import { bookSheet } from '../magic.js';
 import { prepSheet } from '../prep.js';
 import { setPicked } from '../picks.js';
 import { roman } from '../words.js';
-import { bookClasses, copyable, costOf, hasQuill } from '../book.js';
+import { copyable, costOf, hasQuill } from '../book.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
 import { openPinned } from './fight.js';
 import { el, btn, useBtn, softBtn, svg, p, note, foot, head, win, go, row, rows, pips, acts, actOf, lvlOf, relabel } from './own-kit.js';
@@ -20,8 +20,9 @@ export function booksOf(ctx) {
     const s = ctx.sheet;
     return s.body && !s.shows.spells ? [] : Object.keys(s.book || {});
 }
-const isMain = (ctx, cls) => bookClasses(ctx).some((sc) => sc.cls === cls);
-export const bookWords = (ctx, cls) => { var _a; return ({ n: isMain(ctx, cls) ? 'Книга заклинаний' : ((_a = ctx.rules.options.get(TOME)) === null || _a === void 0 ? void 0 : _a.n) || 'Книга ритуалов' }); };
+const ruleOf = (ctx, cls) => bookRule(ctx.sheet, ctx.rules, ctx.hero, cls);
+const isMain = (ctx, cls) => { var _a; return !((_a = ctx.sheet.tomes) === null || _a === void 0 ? void 0 : _a[cls]); };
+export const bookWords = (ctx, cls) => { var _a; return ({ n: isMain(ctx, cls) ? 'Книга заклинаний' : cls === 'ritual-caster' ? 'Книга ритуалов' : ((_a = ctx.rules.options.get(TOME)) === null || _a === void 0 ? void 0 : _a.n) || 'Книга ритуалов' }); };
 export const bookPic = () => svg('ow-ic', '0 0 24 24', '<path d="M12 6C9 4 6 3.5 2.5 4v14.5C6 18 9 18.5 12 20.5 15 18.5 18 18 21.5 18.5V4C18 3.5 15 4 12 6z"/><path d="M12 6v14.5M5 8c1.7 0 3 .3 4.5 1M5 11.5c1.7 0 3 .3 4.5 1M19 8c-1.7 0-3 .3-4.5 1M19 11.5c-1.7 0-3 .3-4.5 1"/>');
 function circles(max, tap) {
     const t = el('div', 'bk-tabs');
@@ -41,7 +42,7 @@ export function spellBook(ctx, cls = booksOf(ctx)[0]) {
     const main = isMain(ctx, cls), title = bookWords(ctx, cls).n;
     const recs = ctx.sheet.book[cls].map((id) => ctx.rules.spells.get(id)).filter(Boolean);
     const sc = ctx.sheet.spellcasting.find((x) => x.cls === cls);
-    const max = main ? maxSpellLvl(castOf(ctx.rules, cls, (_a = ctx.sheet.subs) === null || _a === void 0 ? void 0 : _a[cls]), ctx.rules.classes.get(cls), lvlOf(ctx, cls)) : Math.max(1, ...recs.map((s) => s.lvl));
+    const max = ((_a = ruleOf(ctx, cls)) === null || _a === void 0 ? void 0 : _a.max) || 1;
     const prep = new Set(main ? (ctx.sheet.spells || []).filter((s) => s.cls === cls).map((s) => s.id) : []);
     const at = (_g = ((_f = ctx.ui).book || (_f.book = {})))[cls] || (_g[cls] = { lvl: 1, turn: 0 });
     win(ctx, title, main ? `записано ${recs.length}, подготовлено ${(_c = (_b = sc === null || sc === void 0 ? void 0 : sc.prep) === null || _b === void 0 ? void 0 : _b.have) !== null && _c !== void 0 ? _c : 0} из ${(_e = (_d = sc === null || sc === void 0 ? void 0 : sc.prep) === null || _d === void 0 ? void 0 : _d.max) !== null && _e !== void 0 ? _e : 0}` : `записано ${recs.length}, готовить не нужно`, (box, top) => {
@@ -168,7 +169,7 @@ export function spellBook(ctx, cls = booksOf(ctx)[0]) {
         else
             requestAnimationFrame(start);
         if (!main) {
-            top.append(foot('Наложить можно только ритуалом: это на 10 минут дольше, зато без ячейки.'));
+            top.append(useBtn(() => copyPage(ctx, cls, c), { label: 'Переписать новое' }), foot('Наложить можно только ритуалом: это на 10 минут дольше, зато без ячейки. Переписать найденный ритуал стоит 50 золотых и 2 часа за каждый круг.'));
             return;
         }
         const deeds = AWAKE.filter((x) => actOf(ctx, x)), mc = (_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a['manifest-mind-cast'];
@@ -187,8 +188,8 @@ function prepLater(ctx) {
 }
 function copyPage(ctx, cls, lvl) {
     var _a, _b, _c, _d;
-    const sc = ctx.sheet.spellcasting.find((x) => x.cls === cls), can = copyable(ctx, sc), gold = (_c = (_b = (_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.money) === null || _b === void 0 ? void 0 : _b.gp) !== null && _c !== void 0 ? _c : 0;
-    const max = maxSpellLvl(castOf(ctx.rules, cls, (_d = ctx.sheet.subs) === null || _d === void 0 ? void 0 : _d[cls]), ctx.rules.classes.get(cls), lvlOf(ctx, cls));
+    const can = copyable(ctx, cls), gold = (_c = (_b = (_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.money) === null || _b === void 0 ? void 0 : _b.gp) !== null && _c !== void 0 ? _c : 0;
+    const max = ((_d = ruleOf(ctx, cls)) === null || _d === void 0 ? void 0 : _d.max) || 1;
     win(ctx, 'Переписать в книгу', `у вас ${gold} золотых`, (box, top, out) => {
         let pick = null;
         let c = lvl, q = '', free = false;
@@ -212,7 +213,7 @@ function copyPage(ctx, cls, lvl) {
                 relabel(b, 'Выберите заклинание');
                 return;
             }
-            const k = costOf(ctx, pick), poor = !free && gold < k.gp, m = fromTo({ n: '', sign: el('i', 'ow-coin'), kind: 'pool' });
+            const k = costOf(ctx, pick, cls), poor = !free && gold < k.gp, m = fromTo({ n: '', sign: el('i', 'ow-coin'), kind: 'pool' });
             m.set('Золотые', gold, free ? gold : Math.max(0, gold - k.gp), gold);
             setPicked(gift, free);
             pay.append(gift, m.el);
@@ -223,7 +224,7 @@ function copyPage(ctx, cls, lvl) {
             const f = can.filter((s) => (q ? s.n.toLowerCase().includes(q) : s.lvl === c));
             list.replaceChildren(rows(f.map((s) => {
                 var _a;
-                const x = row(s.n, `${costOf(ctx, s).gp} зм`, ((_a = (spellTexts)[s.id]) === null || _a === void 0 ? void 0 : _a.s) || '', () => { pick = pick === s ? null : s; draw(); }, pick === s ? 'is-on' : '');
+                const x = row(s.n, `${costOf(ctx, s, cls).gp} зм`, ((_a = (spellTexts)[s.id]) === null || _a === void 0 ? void 0 : _a.s) || '', () => { pick = pick === s ? null : s; draw(); }, pick === s ? 'is-on' : '');
                 x.dataset.spell = s.id;
                 x.setAttribute('aria-pressed', String(pick === s));
                 return x;

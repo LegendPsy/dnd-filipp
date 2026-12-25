@@ -26,7 +26,7 @@ export const AFTER_ROLL = new Set(['add-to-roll', 'lucky', 'roll-pass', 'roll-tw
 const OWN_ATTACK = (t) => t === 'my-hit' || t === 'attack' || t === 'miss';
 export const AFTER_ROLLED = (t) => t === 'my-dmg' || t === 'my-heal';
 export function offers(hero, ev, rulesIn) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p;
     const rules = rulesOf(rulesIn);
     const base = new Ctx(hero, rules, { src: () => 0 });
     const sh = base.sheet();
@@ -220,15 +220,21 @@ export function offers(hero, ev, rulesIn) {
         o.cmd = cmd;
         list.push(o);
     }
+    const oneUsed = ev.t === 'my-hit' ? [...((evRoll === null || evRoll === void 0 ? void 0 : evRoll.one) || []), ...(hero.state.ride && row && hero.state.ride.with === (row.uid || row.with) ? [hero.state.ride.by] : [])].map((id) => { var _a, _b; return (_b = (_a = rules.acts.get(id)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.hitOne; }) : [];
+    for (let i = list.length - 1; i >= 0 && oneUsed.length; i--) {
+        const one = (_l = (_k = rules.acts.get(list[i].id)) === null || _k === void 0 ? void 0 : _k.a) === null || _l === void 0 ? void 0 : _l.hitOne;
+        if (one && oneUsed.includes(one))
+            list.splice(i, 1);
+    }
     for (let i = list.length - 1; i >= 0; i--) {
-        const by = (_l = (_k = rules.acts.get(list[i].id)) === null || _k === void 0 ? void 0 : _k.a) === null || _l === void 0 ? void 0 : _l.needs;
+        const by = (_o = (_m = rules.acts.get(list[i].id)) === null || _m === void 0 ? void 0 : _m.a) === null || _o === void 0 ? void 0 : _o.needs;
         if (by && !list.some((x) => x.id === by && x.can))
             list.splice(i, 1);
     }
     if ((evRoll === null || evRoll === void 0 ? void 0 : evRoll.kind) === 'attack' && evRoll.fumble && (ev.t === 'attack' || ev.t === 'miss')) {
         for (let i = list.length - 1; i >= 0; i--) {
             const o = list[i];
-            const raw = o.kind === 'act' ? (_m = rules.acts.get(o.id)) === null || _m === void 0 ? void 0 : _m.a : undefined;
+            const raw = o.kind === 'act' ? (_p = rules.acts.get(o.id)) === null || _p === void 0 ? void 0 : _p.a : undefined;
             const adds = o.kind === 'spend' || (raw === null || raw === void 0 ? void 0 : raw.hook) === 'add-to-roll' || (ev.t === 'attack' && (raw === null || raw === void 0 ? void 0 : raw.hook) !== 'lucky');
             if (adds && !o.auto)
                 list.splice(i, 1);
@@ -337,7 +343,7 @@ export function hitPlan(hero, q, rulesIn) {
         const ctx = { ...rowCtx(row), ...foeCtx(base.st, foe) };
         const range = row.range;
         const advKeys = ['adv.d20', 'adv.attack', ...(range ? [`adv.attack-${range}`] : [])];
-        const fa = foeAdv(base.st, foe, row, rules);
+        const fa = foeAdv(base.st, foe, row, rules, sh);
         const a = [...fa.adv];
         why.push(...fa.why);
         for (const h of foeMods(sh, advKeys, ctx)) {
