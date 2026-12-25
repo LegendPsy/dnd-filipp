@@ -4,6 +4,7 @@ const PAY = [{ res: 'arcane-shot' }, { res: 'arcane-shot-turn' }];
 const DC = '8 + pb + mod.int';
 const BIG = '(step(lvl.fighter, 3:2, 18:4))d6';
 const SMALL = '(step(lvl.fighter, 3:1, 18:2))d6';
+const NO_ROLL = { when: 'attack', cost: 'action', instead: 'attack', asHit: true };
 const shot = (id, n, en, act) => ({
     id, n, en, book: 'xge', page: 29, grp: 'arcane-shot',
     acts: [{ id: `shot-${id}`, n, cost: 'free', spot: 'bar', when: 'my-hit', if: 'with:shortbow|longbow & turn:own', pay: PAY, ...act }],
@@ -27,10 +28,10 @@ export const arcaneShots = [
         note: 'скорость цели −10 футов; двигаясь, она ранится о колючки; 1 минута или до снятия проверкой Силы (Атлетика) против Сл выстрела',
     }),
     shot('piercing-arrow', 'Пронзающая стрела', 'Piercing Arrow', {
-        when: 'attack', area: { shape: 'line', size: 30 }, save: { ab: 'dex', dc: DC, half: true }, dmg: [{ d: SMALL, t: 'pierce' }], note: 'без броска атаки; плюс урон самой стрелы; проходит сквозь предметы и укрытия',
+        ...NO_ROLL, area: { shape: 'line', size: 30 }, save: { ab: 'dex', dc: DC, half: true }, dmg: [{ d: SMALL, t: 'pierce' }], note: 'вместо одной атаки, без броска к20: урон самой стрелы и ещё к6; проходит сквозь предметы и укрытия',
     }),
     shot('seeking-arrow', 'Ищущая стрела', 'Seeking Arrow', {
-        when: 'attack', save: { ab: 'dex', dc: DC, half: true }, dmg: [{ d: SMALL, t: 'force' }], note: 'без броска атаки; плюс урон самой стрелы; при провале узнаёте, где цель',
+        ...NO_ROLL, save: { ab: 'dex', dc: DC, half: true }, dmg: [{ d: SMALL, t: 'force' }], note: 'вместо одной атаки, без броска к20: урон самой стрелы и ещё к6; при провале узнаёте, где цель',
     }),
     shot('shadow-arrow', 'Теневая стрела', 'Shadow Arrow', {
         dmg: [{ d: BIG, t: 'psy' }], save: { ab: 'wis', dc: DC, full: true }, note: 'провал — до начала вашего следующего хода не видит дальше 5 футов',

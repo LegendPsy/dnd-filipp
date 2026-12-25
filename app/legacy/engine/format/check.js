@@ -989,7 +989,7 @@ function doPart(r, path, o, ctx) {
     if (o.hook !== undefined)
         oneOf(r, path + '.hook', o.hook, D.HOOKS, 'особая механика (dict.HOOKS)');
 }
-const ACT_FIELDS = ['id', 'part', 'noCrit', 'kin', 'kins', 'reload', 'thpBy', 'pick', 'pickMax', 'hitOne', 'onHit', 'reform', 'okOnly', 'share', 'held', 'n', 'bare', 'as', 'spot', 'cost', 'when', 'at', 'pay', 'payAlt', 'ifOk', 'needs', 'joins', 'joinsAt', 'ride', 'use', 'if', 'sameFoe', 'afterAct', 'renews', 'ends', 'combo', 'advReroll', 'recharge', 'multi', 'till', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'exh', 'turnOnce', 'table', 'noConc', 'spellDur', 'formKind', 'way', 'nat', 'to', 'drainT', 'set', 'anyRoll', 'kinds', 'upTo', 'critAt', 'back', 'less', 'regain', 'swapPrep', 'give', 'drain', 'first', 'redo', 'twice', 'instead', 'within', 'recolor', 'thpOwn', 'cureOne', 'hurts', 'reway', 'bearer', ...DO_FIELDS, ...ATK_ROW_FIELDS];
+const ACT_FIELDS = ['id', 'part', 'noCrit', 'kin', 'kins', 'reload', 'thpBy', 'pick', 'pickMax', 'hitOne', 'onHit', 'reform', 'okOnly', 'share', 'held', 'n', 'bare', 'as', 'spot', 'cost', 'when', 'at', 'pay', 'payAlt', 'ifOk', 'needs', 'joins', 'joinsAt', 'ride', 'use', 'if', 'sameFoe', 'afterAct', 'renews', 'ends', 'combo', 'advReroll', 'recharge', 'multi', 'till', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'exh', 'turnOnce', 'table', 'noConc', 'spellDur', 'formKind', 'way', 'nat', 'to', 'drainT', 'set', 'anyRoll', 'kinds', 'upTo', 'critAt', 'back', 'less', 'regain', 'swapPrep', 'give', 'drain', 'first', 'redo', 'twice', 'instead', 'within', 'recolor', 'thpOwn', 'cureOne', 'hurts', 'reway', 'bearer', 'asHit', 'thpSwap', ...DO_FIELDS, ...ATK_ROW_FIELDS];
 export const GRANT_ONLY = ['unarmed', 'weapon', 'melee', 'melee-weapon', 'ranged-weapon', 'thrown', 'monk'];
 function act(r, path, a, ctx) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m;
@@ -1117,8 +1117,14 @@ function act(r, path, a, ctx) {
         ctx.later(() => { if (!ctx.rules.features.get(a.twice))
             r.add(path + '.twice', `умения «${a.twice}» нет`); });
     }
-    if (a.instead !== undefined && !(a.instead === 'attack' && a.cost === 'action'))
-        r.add(path + '.instead', "только 'attack' при cost 'action'");
+    if (a.instead !== undefined && !(a.instead === 'attack' && ['action', 'bonus'].includes(a.cost)))
+        r.add(path + '.instead', "только 'attack' при cost 'action' или 'bonus'");
+    if (a.asHit !== undefined && !(a.asHit === true && a.dmg && /\bwith:/.test(String(a.if))))
+        r.add(path + '.asHit', 'только true, вместе с dmg и условием with:');
+    if (a.thpSwap !== undefined && !(a.thpSwap === true && a.thp !== undefined))
+        r.add(path + '.thpSwap', 'только true и вместе с thp');
+    if (a.kinds !== undefined && !(Array.isArray(a.kinds) && a.kinds.length && a.kinds.every((k) => ['attack', 'check', 'skill', 'save', 'init'].includes(k) || k in D.SKILLS)))
+        r.add(path + '.kinds', 'attack, check, skill, save, init или навыки');
     if (a.within !== undefined && shape(r, path + '.within', a.within, ['by'], ['at', 'take'])) {
         if (a.within.at !== undefined && !(isInt(a.within.at) && a.within.at >= 1 && a.within.at <= 20))
             r.add(path + '.within.at', 'уровень 1–20');

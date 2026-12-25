@@ -37,16 +37,16 @@ export function starSheet(ctx, o = {}) {
     win(ctx, 'Звёздная карта', now ? `горит ${ST[now].n}` : 'какое созвездие зажечь', (box, top, out) => {
         var _a;
         const say = el('div', 'ow-stack'), pay = el('div'), f = foot('');
-        const b = useBtn(() => go(ctx, out, { t: 'use', act: now ? `twinkling-${k}` : `${FORM}-${k}` }, { again }));
+        const b = useBtn(() => go(ctx, out, { t: 'use', act: now && swap ? `twinkling-${k}` : `${FORM}-${k}` }, { again }));
         const draw = () => {
             const c = ST[k], here = k === now;
             say.replaceChildren(keep(`${c.n}: ${low(c.s)}`, up ? `${c.t} ${c.up}` : c.t, here), ...(here && k === 'archer' ? [acts(ctx, 'own.star-arrow', ['starry-archer-shot'])] : []));
-            b.hidden = here || (!!now && !swap);
-            relabel(b, `${now ? 'Сменить на' : 'Зажечь'} созвездие «${c.n}»`);
-            pay.replaceChildren(...(now ? [] : [meter(ctx, 'wild-shape', -1, 'Дикий облик')]));
+            b.hidden = here;
+            relabel(b, `${now && swap ? 'Сменить на' : 'Зажечь'} созвездие «${c.n}»`);
+            pay.replaceChildren(...(here || swap && now ? [] : [meter(ctx, 'wild-shape', -1, 'Дикий облик')]));
             f.textContent = here ? 'Держится 10 минут. Погасить раньше можно знаком под сердцем.'
                 : !now ? 'Бонусное действие, на 10 минут. Тратит один Дикий облик, но тело остаётся вашим.'
-                    : swap ? 'В начале своего хода, даром.' : 'Сейчас горит другое. Менять созвездие на ходу вы научитесь на 10 уровне.';
+                    : swap ? 'В начале своего хода, даром.' : `Бонусное действие и ещё один Дикий облик. «${ST[now].n}» погаснет, новое горит 10 минут.`;
         };
         box.append(pickGrid(Object.keys(ST).map((x) => ({ v: x, pic: starPic(x, x === now), n: ST[x].n, s: x === now ? 'горит' : ST[x].s })), k, (v) => { k = v; draw(); }, { cls: 'is-star', label: 'Созвездие' }), say);
         if (hasFeat(ctx, OMEN))

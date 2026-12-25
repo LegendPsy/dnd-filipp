@@ -12,6 +12,7 @@ import { STORED, idleAct } from './artificer.js';
 import { usesOf } from './ready.js';
 import { giftRec } from './gifts.js';
 import { inFlow, paidBy } from './flow.js';
+import { asHitOf } from './when.js';
 import { ModBag, chargesOf, toEntry, splitIf, makeSubst, valueOf, parseToken, fitsRoll } from './mods.js';
 export const abMod = (score) => Math.floor((score - 10) / 2);
 export const PACT_RES = 'pact-slots';
@@ -1326,7 +1327,7 @@ export function derive(hero, rulesIn, opt = {}) {
     const attacksPerAction = Math.max(1, (_122 = most('attacks')) !== null && _122 !== void 0 ? _122 : 1);
     const acts = [];
     const actView = (a, ow) => {
-        var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r;
+        var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s;
         const out = ({ id: a.id, n: (_a = a.n) !== null && _a !== void 0 ? _a : (_c = (_b = rules.acts.get(a.id)) === null || _b === void 0 ? void 0 : _b.a) === null || _c === void 0 ? void 0 : _c.n, cost: a.cost, when: a.when, src: ow, hook: a.hook });
         const paySlot = (a.pay || []).find((p) => p.slot !== undefined);
         if (paySlot) {
@@ -1373,15 +1374,17 @@ export function derive(hero, rulesIn, opt = {}) {
         const byN = (f) => typeof f === 'string' && /\bn\b/.test(f) && (a.pay || []).some((p) => p.n === 'n' || p.charges === 'n' || p.hd === 'n');
         if (a.dmg)
             out.dmg = a.dmg.map((d) => ({ d: byN(d.d) ? d.d : dice(d.d, ow), t: Array.isArray(d.t) ? (ow.type && d.t.includes(ow.type) ? ow.type : d.t) : subst(d.t) }));
+        if (a.asHit)
+            out.dmg = [...(((_q = asHitOf(a, attacks)) === null || _q === void 0 ? void 0 : _q.dmg) || []), ...(out.dmg || [])];
         if (a.heal)
             out.heal = byN(a.heal) ? a.heal : dice(a.heal, ow);
-        if (a.thp && (!a.thpBy || ((_q = sctx.own) === null || _q === void 0 ? void 0 : _q.has(a.thpBy))))
+        if (a.thp && (!a.thpBy || ((_r = sctx.own) === null || _r === void 0 ? void 0 : _r.has(a.thpBy))))
             out.thp = byN(a.thp) ? a.thp : dice(a.thp, ow);
         if (a.roll) {
             try {
                 out.roll = diceText(toDice(subst(a.roll), varsFor(ow)));
             }
-            catch (_s) {
+            catch (_t) {
                 out.roll = null;
             }
         }
@@ -1391,7 +1394,7 @@ export function derive(hero, rulesIn, opt = {}) {
             out.range = a.range;
         if (a.form) {
             const f = a.form;
-            out.form = { kind: f.kind, type: (_r = f.from) === null || _r === void 0 ? void 0 : _r.type, cr: calc(f.cr, ow), swim: f.swim !== undefined ? !!calc(f.swim, ow) : undefined, fly: f.fly !== undefined ? !!calc(f.fly, ow) : undefined, hours: f.hours !== undefined ? calc(f.hours, ow) : undefined };
+            out.form = { kind: f.kind, type: (_s = f.from) === null || _s === void 0 ? void 0 : _s.type, cr: calc(f.cr, ow), swim: f.swim !== undefined ? !!calc(f.swim, ow) : undefined, fly: f.fly !== undefined ? !!calc(f.fly, ow) : undefined, hours: f.hours !== undefined ? calc(f.hours, ow) : undefined };
         }
         if (a.spell)
             out.spell = a.spell;

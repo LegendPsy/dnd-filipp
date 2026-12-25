@@ -1,19 +1,21 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: rules/2014/classes/artificer/specialists.js
 import { ARTIFICER, specialistSpells } from './parts.js';
+import { level2 } from '../../spells/level2.js';
 const INT1 = 'max(1, mod.int)';
 const SUPPLIES = 'bag:alchemists-supplies';
 const LONG1 = { n: 1, on: 'long' };
 const otherTool = (id, have) => ({ id, n: 'Другой набор инструментов', have, from: { tools: 'artisan' } });
 const elixir = (id, n, x, note) => ({ id: `elixir-${id}`, n: `Эликсир: ${n}`, spot: 'window', cost: 'action', range: 'touch', tgt: { n: 1, self: true }, ...x, thp: 'max(1, 2d6 + mod.int)', thpBy: 'restorative-reagents', note });
 const elixirEff = (id, dur, mods) => ({ eff: { id: `elixir-${id}`, dur, mods } });
+const SHAPES = level2.find((s) => s.id === 'alter-self').eff.pick;
 const ELIXIRS = [
     elixir('healing', 'лечение', { heal: '2d4 + mod.int' }, 'выпивший восстанавливает 2к4 + ваш Интеллект хитов'),
     elixir('swiftness', 'быстрота', elixirEff('swiftness', '1 h', [{ k: 'speed.walk.add', v: 10 }]), 'скорость ходьбы выпившего +10 футов на час'),
     elixir('resilience', 'стойкость', elixirEff('resilience', '10 min', [{ k: 'ac', v: 1 }]), 'выпившему +1 к КД на 10 минут'),
     elixir('boldness', 'смелость', elixirEff('boldness', '1 min', [{ k: 'atk.all', v: '1d4' }, { k: 'save.all', v: '1d4' }]), 'минуту выпивший прибавляет 1к4 к каждой атаке и спасброску'),
     elixir('flight', 'полёт', elixirEff('flight', '10 min', [{ k: 'speed.fly', v: 10 }]), 'скорость полёта выпившего 10 футов на 10 минут'),
-    elixir('transformation', 'превращение', elixirEff('transformation', '10 min', []), 'на 10 минут тело выпившего меняется, как от «Смены обличья»; вариант выбирает он'),
+    elixir('transformation', 'превращение', { eff: { id: 'elixir-transformation', dur: '10 min', pick: SHAPES, acts: [{ id: 'elixir-transformation-again', n: 'Сменить облик', cost: 'action', reway: true, bearer: true, note: 'другой из трёх вариантов вместо нынешнего' }] } }, 'на 10 минут тело выпившего меняется, как от «Смены обличья»; вариант выбирает он'),
 ];
 export const alchemist = {
     id: 'alchemist', n: 'Алхимик', en: 'Alchemist', book: 'tce', page: 14, cls: ARTIFICER,
@@ -83,7 +85,7 @@ export const armorer = {
             ],
             acts: [
                 { id: 'thunder-gauntlets', n: 'Громовые перчатки', part: 'weapon', cost: 'action', if: GUARDIAN, atk: 'melee-weapon', reach: 5, hit: 'pb + mod.int', dmg: [{ d: '1d8 + mod.int', t: 'snd' }], note: 'рука ничего не держит; попавший до начала вашего следующего хода атакует с помехой всех, кроме вас; можно и как атака действия Атака' },
-                { id: 'defensive-field', n: 'Защитное поле', cost: 'bonus', if: GUARDIAN, pay: [{ res: 'defensive-field' }], tgt: { self: 'only' }, thp: 'clvl', note: 'пропадают, если снимете доспех' },
+                { id: 'defensive-field', n: 'Защитное поле', cost: 'bonus', if: GUARDIAN, pay: [{ res: 'defensive-field' }], tgt: { self: 'only' }, thp: 'clvl', thpSwap: true, note: 'заменяют прежние временные хиты; пропадают, если снимете доспех' },
                 { id: 'lightning-launcher', n: 'Метатель молний', part: 'weapon', cost: 'action', if: INFILTRATOR, atk: 'ranged-weapon', range: 90, hit: 'pb + mod.int', dmg: [{ d: '1d6 + mod.int', t: 'elec' }], note: 'дальность 90/300; можно и как атака действия Атака' },
                 { id: 'lightning-launcher-extra', n: 'Метатель молний: ещё разряд', cost: 'free', when: 'my-hit', if: `${INFILTRATOR} & turn:own & with:lightning-launcher`, turnOnce: 'lightning-launcher-extra', dmg: [{ d: '1d6', t: 'elec' }], note: 'раз в свой ход, когда попали молниемётом' },
             ],

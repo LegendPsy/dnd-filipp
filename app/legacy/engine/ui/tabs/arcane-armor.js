@@ -11,7 +11,7 @@ const AM = {
     guardian: { n: 'Страж', s: 'впереди, прикрывает своих', w: 'thunder-gauntlets' },
     infiltrator: { n: 'Лазутчик', s: 'быстрый и тихий, бьёт издали', w: 'lightning-launcher' },
 };
-const suit = (k, on, cls = '') => svg('ow-suit' + (on ? ' is-on' : '') + (cls ? ' ' + cls : ''), '0 0 72 92', k === 'guardian'
+export const suit = (k, on, cls = '') => svg('ow-suit' + (on ? ' is-on' : '') + (cls ? ' ' + cls : ''), '0 0 72 92', k === 'guardian'
     ? '<path class="b" d="M26 12c0-7 20-7 20 0v10H26z"/><path class="b" d="M12 28l12-5h24l12 5 2 20-9 2v20H19V50l-9-2z"/><path class="b" d="M22 70h12v18H20zM38 70h12l2 18H38z"/><path class="f" d="M6 44h11v13H6zM55 44h11v13H55z"/><path class="l" d="M30 14h12M36 28v26M26 38h20"/>'
     : '<path class="b" d="M29 12c0-8 14-8 14 0v9H29z"/><path class="b" d="M20 27l9-4h14l9 4 2 22-6 1-2-9v25H26V41l-2 9-6-1z"/><path class="b" d="M27 66h8l-1 22h-7zM37 66h8v22h-7z"/><path class="f" d="M50 25h15v7H54z"/><path class="l" d="M32 13h8M36 32l-4 6h8l-4 6"/><path class="f" d="M65 26.500h5"/>');
 const model = (ctx) => { var _a, _b; return (_b = (_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.modes) === null || _b === void 0 ? void 0 : _b[MODE]; };
