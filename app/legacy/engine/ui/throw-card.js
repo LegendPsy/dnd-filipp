@@ -84,7 +84,7 @@ export function throwCard(ctx, o) {
         if ((_a = x === null || x === void 0 ? void 0 : x.drop) === null || _a === void 0 ? void 0 : _a.length)
             on = on.filter((it) => !x.drop.includes(it.key));
         for (const id of (x === null || x === void 0 ? void 0 : x.end) || [])
-            ctx.play({ t: 'act.end', id });
+            ctx.stay('сменили режим, бросок впереди', () => ctx.play({ t: 'act.end', id }));
         if (o.adv)
             o.adv.set(v);
         else

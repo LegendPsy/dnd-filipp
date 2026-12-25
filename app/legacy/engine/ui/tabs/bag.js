@@ -1,5 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tabs/bag.js
+import { LEAVE } from '../leave.js';
 import { resPipsEl, leftOf } from '../res.js';
 import { scrollToBook } from '../book.js';
 import { bookOnItem } from './spell-book.js';
@@ -124,7 +125,7 @@ export function holdPinItem(b, ctx, uid, draw) {
 export function handSheet(ctx) {
     var _a;
     ctx.drawer.show({
-        title: 'Под рукой',
+        title: 'Под рукой', stay: 'вещи закрепляют подряд',
         sub: `закреплено ${(((_a = ctx.hero.prefs) === null || _a === void 0 ? void 0 : _a.pins) || []).length} из 6`,
         body: (box) => {
             var _a, _b;
@@ -320,7 +321,7 @@ export function compSheet(ctx) {
 }
 function missSheet(ctx, rec, done) {
     ctx.drawer.push({
-        title: rec.n, sub: compWords(rec),
+        title: rec.n, sub: compWords(rec), stay: { 'item.add': 'компоненты собирают подряд, по списку' },
         body: (box) => {
             const plan = compPlan(ctx, rec);
             say(box, rec.mat.eat ? 'Заклинание его расходует: после наложения нужен новый.' : 'Заклинание его не тратит: он остаётся у вас.');
@@ -1193,7 +1194,7 @@ function priceSheet(ctx, uid, said) {
     const n = (_b = it.n) !== null && _b !== void 0 ? _b : 1, each = n > 1 ? ' за штуку' : '';
     const show = (t) => priceSheet(ctx, uid, t);
     ctx.drawer.show({
-        title: 'Цена и продажа', sub: nameOf(ctx, it) + (n > 1 ? ` · ${num(n)} шт.` : ''),
+        title: 'Цена и продажа', stay: { 'item.n': LEAVE, 'money.add': LEAVE }, sub: nameOf(ctx, it) + (n > 1 ? ` · ${num(n)} шт.` : ''),
         body: (box) => {
             var _a;
             const out = el('p', 'drawer-foot bg-out', said || '');

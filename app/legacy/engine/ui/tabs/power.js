@@ -1,5 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tabs/power.js
+import { LEAVE } from '../leave.js';
 import { el, useBtn, sayMarked } from './parts.js';
 import { stepBtn, softBtn, moreBtn, stripBar } from '../kit.js';
 import { stepRow } from '../fields.js';
@@ -45,7 +46,7 @@ export function psiSheet(ctx, id, again) {
     const back = (ctx.sheet.acts || []).find((a) => { var _a, _b; return PSI_BACK.includes(a.id) && ((_a = a.src) === null || _a === void 0 ? void 0 : _a.cls) === ((_b = r.src) === null || _b === void 0 ? void 0 : _b.cls); });
     const spells = (ctx.sheet.spells || []).filter((s) => { var _a; return ((_a = psiOf(ctx, s)) === null || _a === void 0 ? void 0 : _a.pool) === id && s.from !== undefined && s.res; });
     ctx.drawer[again ? 'show' : 'push']({
-        title: psiName(ctx, id), sub: 'кости и все ваши силы',
+        title: psiName(ctx, id), stay: { 'die.back': LEAVE }, sub: 'кости и все ваши силы',
         body: (box) => {
             var _a;
             const top = actsOf(box), out = el('p', 'drawer-foot');

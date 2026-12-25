@@ -8,6 +8,7 @@ import { tileEl, tileOf, wayTile } from './tile.js';
 import { pickList, optionPicker, setPicked, tray, settle } from './picks.js';
 import { num, roman } from './words.js';
 import { stepRow, stepLine } from './fields.js';
+const FOUND = 'компонент нашёлся, заклинание ещё впереди';
 export function compAsk(ctx, out, need, go) {
     var _a;
     const rec = ctx.rules.spells.get(need.spell);
@@ -44,11 +45,11 @@ export function compAsk(ctx, out, need, go) {
     };
     if (!fit.length) {
         const plan = compPlan(ctx, rec);
-        way(`Купить за ${num(rec.mat.gp)} зм`, plan ? 'золото спишется, вещь ляжет в сумку' : 'денег не хватает', () => run(() => { if (buyComp(ctx, rec)) {
+        way(`Купить за ${num(rec.mat.gp)} зм`, plan ? 'золото спишется, вещь ляжет в сумку' : 'денег не хватает', () => run(() => { if (ctx.stay(FOUND, () => buyComp(ctx, rec))) {
             ctx.redraw();
             go();
         } }), 'buy').disabled = !plan;
-        way('Уже есть', 'положить в сумку', () => run(() => { if (putComp(ctx, rec)) {
+        way('Уже есть', 'положить в сумку', () => run(() => { if (ctx.stay(FOUND, () => putComp(ctx, rec))) {
             ctx.redraw();
             go();
         } }), 'put');

@@ -1,5 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/insp.js
+import { LEAVE } from './leave.js';
 import { SKILLS, ABILITY_NAMES } from '../format/dict.js';
 import { settle } from './picks.js';
 import { btn, el, say, useBtn } from './tabs/parts.js';
@@ -77,7 +78,7 @@ export function inspSheet(ctx) {
 function pickRoll(ctx) {
     const log = [...(ctx.hero.log || [])].reverse().filter((e) => { var _a; return ((_a = e.dice) === null || _a === void 0 ? void 0 : _a.length) && e.kind !== 'hd' && e.kind !== 'lvhp'; }).slice(0, 6);
     ctx.drawer.push({
-        title: 'Какой бросок', sub: 'переброс за вдохновение',
+        title: 'Какой бросок', stay: { reroll: LEAVE }, sub: 'переброс за вдохновение',
         body: (box) => {
             if (!log.length) {
                 say(box, 'Бросков пока не было: бросьте, потом возвращайтесь сюда.');
@@ -98,7 +99,7 @@ function pickDie(ctx, e) {
     if (e.nat !== undefined || live.length === 1)
         return doReroll(ctx, e, e.nat !== undefined ? undefined : live[0].i);
     ctx.drawer.push({
-        title: 'Какой кубик', sub: rollName(ctx, e),
+        title: 'Какой кубик', stay: { reroll: LEAVE }, sub: rollName(ctx, e),
         body: (box) => {
             const list = el('div', 'pk-tray');
             for (const { d, i } of live)

@@ -111,7 +111,7 @@ export function infuseOne(ctx, o, part) {
             sayMarked(box, t.up);
         if (used) {
             const gone = deed.eff.gives ? 'Убрать: вещь исчезнет' : o.id === HOMUNCULUS ? 'Убрать: гомункул исчезнет' : 'Убрать из вещи';
-            top.append(useBtn(() => go(ctx, out, { t: 'act.end', id: aid }, { stay: () => infuseSheet(ctx) }), { label: gone }), foot('Место освободится сразу.'));
+            top.append(useBtn(() => go(ctx, out, { t: 'act.end', id: aid }, { why: 'место освободили под другое вливание', stay: () => infuseSheet(ctx) }), { label: gone }), foot('Место освободится сразу.'));
             return;
         }
         const on = deed.eff.on, all = on ? seats(ctx.hero, ctx.rules, ctx.sheet, on) : [], solo = made(o), suitUid = (_a = wornArmor(ctx.hero)) === null || _a === void 0 ? void 0 : _a.uid;
@@ -123,7 +123,7 @@ export function infuseOne(ctx, o, part) {
                 out.textContent = 'Сначала отметьте вещь.';
                 return;
             }
-            go(ctx, out, { t: 'use', act: aid, ...(pick ? { opts: { uid: pick } } : {}) }, { stay: () => infuseSheet(ctx), again: () => infuseOne(ctx, o, part) });
+            go(ctx, out, { t: 'use', act: aid, ...(pick ? { opts: { uid: pick } } : {}) }, { why: 'вливают подряд, в несколько вещей', stay: () => infuseSheet(ctx), again: () => infuseOne(ctx, o, part) });
         });
         const word = () => {
             const s = all.find((x) => x.key === pick);

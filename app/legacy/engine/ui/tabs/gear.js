@@ -340,7 +340,6 @@ export function placeSheet(ctx, card) {
                         return false;
                     }
                     ctx.redraw();
-                    show();
                     return true;
                 };
                 const gone = takeNote(undefined, here.map((x) => x.uid));
@@ -452,7 +451,7 @@ export function battleList(ctx) {
 }
 export function readySheet(ctx) {
     const show = () => ctx.drawer.show({
-        title: 'К бою', sub: `отмечено ${battleList(ctx).filter((x) => x.on).length}`,
+        title: 'К бою', stay: 'вещи отмечают подряд', sub: `отмечено ${battleList(ctx).filter((x) => x.on).length}`,
         body: (box) => {
             const list = battleList(ctx);
             const out = el('p', 'drawer-foot gr-out');

@@ -36,6 +36,7 @@ import { mountTabOrder } from './tab-order.js';
 import { turnOver } from './turn-over.js';
 import { bodyThings } from './form.js';
 import { mountBar2, flipBody, flipRev } from './tabbar2.js';
+import { leaveAfter, LEAVE } from './leave.js';
 import { mountLive } from './live/live.js';
 import { EFFECTS } from './live/index.js';
 const things = (id, mount) => (pane, ctx) => {
@@ -95,7 +96,7 @@ export function mountSheet(root, opts) {
         done: () => {
             memo = null;
             if (usedCard && !cardWaits())
-                drawer.hide();
+                leaveAll();
             usedCard = false;
         },
         boost: {
@@ -169,17 +170,28 @@ export function mountSheet(root, opts) {
     const USE_CMDS = new Set(['cast', 'use', 'attack', 'summon.attack', 'summon.use', 'surge', 'surge.pick']);
     let usedCard = false;
     let diceN = 0;
+    let noN = 0;
+    let holdWhy = '';
     const cardWaits = (flow) => {
+        var _a;
         const card = app.querySelector('.drawer-layer .drawer.is-in');
-        return !!app.querySelector('.app-notice:not(.is-off)') || !!(card === null || card === void 0 ? void 0 : card.querySelector('[data-more]')) || (!!flow && !!(card === null || card === void 0 ? void 0 : card.contains(flow)) && flow.hasAttribute('data-pend'));
+        return !!app.querySelector('.app-notice:not(.is-off)') || !!((_a = drawer.sec) === null || _a === void 0 ? void 0 : _a.querySelector('[data-more]')) || (!!flow && !!(card === null || card === void 0 ? void 0 : card.contains(flow)) && flow.hasAttribute('data-pend'));
+    };
+    const leaveAll = () => {
+        drawer.hide();
+        magic.close();
     };
     const closeUsed = () => {
         const flow = app.querySelector('.drawer-layer .drawer.is-in [data-use-flow]');
-        const n = diceN;
+        const n = diceN, no = noN, was = new Set(drawer.pages);
         queueMicrotask(() => {
-            if (n !== diceN || !drawer.open || (roll2 === null || roll2 === void 0 ? void 0 : roll2.isOpen) || cardWaits(flow))
+            var _a;
+            if (n !== diceN || no !== noN || (roll2 === null || roll2 === void 0 ? void 0 : roll2.isOpen) || cardWaits(flow))
                 return;
-            drawer.hide();
+            const [now] = drawer.pages.slice(-1);
+            if (now && !was.has(now) && !((_a = now.spec) === null || _a === void 0 ? void 0 : _a.end))
+                return;
+            leaveAll();
         });
     };
     const useFlowNow = () => {
@@ -195,10 +207,12 @@ export function mountSheet(root, opts) {
     const useSpecOf = (flow) => ({ flow, ...(useInfo.get(flow)), undo: useUndo, done: useDone });
     drawer.watch((what) => {
         roll2 === null || roll2 === void 0 ? void 0 : roll2.endUse();
-        if (what === 'hide') {
-            useRun = null;
-            usedCard = false;
-        }
+        if (what !== 'hide')
+            return;
+        useRun = null;
+        if (usedCard)
+            magic.close();
+        usedCard = false;
     });
     const tabBtns = {};
     const face = {};
@@ -354,7 +368,7 @@ export function mountSheet(root, opts) {
             const stepsBefore = steps;
             const same = !!memo && !noMemo;
             const flowEl = useFlowNow();
-            const fromCard = (USE_CMDS.has(cmd.t) || cmd.t === 'summon.add') && drawer.open && !(roll2 === null || roll2 === void 0 ? void 0 : roll2.isOpen);
+            const card = drawer.open && !(roll2 === null || roll2 === void 0 ? void 0 : roll2.isOpen) ? drawer.spec : null;
             const cont = (roll2 === null || roll2 === void 0 ? void 0 : roll2.isOpen) && sess ? sess : null;
             const adv0 = adv;
             const ord0 = cont ? cont.ord : new Map();
@@ -365,9 +379,11 @@ export function mountSheet(root, opts) {
                     useRun = { flow: flowEl, base: before, steps: stepsBefore, adv0 };
                 if (hasDice(r.events))
                     diceN++;
-                if (fromCard) {
-                    usedCard = true;
-                    if (!hasDice(r.events) && !/attack$/.test(cmd.t))
+                const leave = card ? leaveAfter(cmd, r, hasDice(r.events), card, holdWhy) : 'окна нет';
+                if (leave === LEAVE) {
+                    if (hasDice(r.events))
+                        usedCard = true;
+                    else
                         closeUsed();
                 }
                 j = r.journal;
@@ -409,13 +425,25 @@ export function mountSheet(root, opts) {
                     win.show(r.events || [], spec, cancelRoll, same && hasDice(r.events), flowEl && (useRun === null || useRun === void 0 ? void 0 : useRun.flow) === flowEl && hasDice(r.events) ? useSpecOf(flowEl) : undefined);
                     moreByDefault(r.events || []);
                 }
-                app.dispatchEvent(new CustomEvent('app-played', { detail: { cmd } }));
+                app.dispatchEvent(new CustomEvent('app-played', { detail: { cmd, leave } }));
             }
             else {
+                noN++;
                 app.dispatchEvent(new CustomEvent('app-refused', { bubbles: true, detail: { cmd, no: r.no } }));
             }
             return r;
         },
+        stay(why, fn) {
+            const was = holdWhy;
+            holdWhy = why;
+            try {
+                return fn();
+            }
+            finally {
+                holdWhy = was;
+            }
+        },
+        leave: () => leaveAll(),
         peek(cmds, on = []) {
             var _a;
             const r = peekFrom(j, cmds, on);
@@ -444,8 +472,7 @@ export function mountSheet(root, opts) {
                 return;
             memo = null;
             roll2.endUse();
-            useRun = null;
-            drawer.hide();
+            useDone();
         },
         trayAsk: (list) => rollWin().ask(list),
         trayNames: (map) => { if (roll2 === null || roll2 === void 0 ? void 0 : roll2.isOpen)
@@ -840,6 +867,7 @@ export function mountSheet(root, opts) {
         const s = sess;
         useRun = null;
         sess = null;
+        usedCard = false;
         pending = null;
         if (u) {
             memo = s ? memoOf(s) : null;
@@ -862,7 +890,7 @@ export function mountSheet(root, opts) {
     }
     function useDone() {
         useRun = null;
-        drawer.hide();
+        leaveAll();
     }
     function backRoll() {
         var _a, _b;
@@ -871,6 +899,7 @@ export function mountSheet(root, opts) {
         pending = null;
         if (!s)
             return;
+        usedCard = false;
         memo = memoOf(s);
         j = s.base;
         steps = s.steps;
@@ -892,6 +921,7 @@ export function mountSheet(root, opts) {
         pending = null;
         if (!p || j !== p.after)
             return;
+        usedCard = false;
         if (sess) {
             for (const n of p.made || [])
                 sess.facts.delete(n);

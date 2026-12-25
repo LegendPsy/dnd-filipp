@@ -5,6 +5,7 @@ import { castOf, onClassList } from '../../format/hero.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
 import { storeIt, storeName, storing } from '../own.js';
 import { apply } from '../../core/apply.js';
+import { LEAVE } from '../leave.js';
 import { findBox } from '../fields.js';
 import { modeSwitch } from '../modes.js';
 import { leftOf } from '../res.js';
@@ -57,7 +58,7 @@ export function storeSheet(ctx) {
             row('Сменить или снять', '', 'Другое заклинание, другая вещь или пустая вещь. После долгого отдыха.', () => storeSet(ctx))]));
         top.append(b, f);
         draw();
-    });
+    }, { stay: { 'res.set': LEAVE } });
 }
 function storeSet(ctx) {
     var _a, _b, _c, _d, _e;

@@ -8,6 +8,7 @@ import { condTile, deedBtn, softBtn, stepBtn } from '../kit.js';
 import { illsSheet } from './ills.js';
 import { stockWindow, resFixes } from '../fix.js';
 import { dmgMark, condMark, linkDesc } from '../marks.js';
+import { morePicks, MORE_PICKS } from '../repick.js';
 import { walkHero } from '../../format/hero.js';
 import { Report } from '../../format/check.js';
 import { onName, fromLine, nameTag } from '../desc.js';
@@ -282,7 +283,7 @@ export function modesBlock(ctx, box) {
                 : open ? `Можно выбрать заново (меняется ${when}).` : `Меняется ${when}${m.change ? ` или умением «${m.change.n}»` : ''}.`);
             part.append(modeSwitch(m.opts.map((o) => ({ v: o.id, n: o.n })), now, (id) => {
                 var _a;
-                const r = ctx.play({ t: 'mode.set', mode: m.id, opt: id });
+                const r = morePicks(ctx, m.id) ? ctx.stay(MORE_PICKS, () => ctx.play({ t: 'mode.set', mode: m.id, opt: id })) : ctx.play({ t: 'mode.set', mode: m.id, opt: id });
                 out.textContent = r.no ? r.no.n : `${m.n}: ${(_a = m.opts.find((o) => o.id === id)) === null || _a === void 0 ? void 0 : _a.n}.`;
                 if (!r.no)
                     ctx.redraw();

@@ -1,5 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tabs/fight.js
+import { moreMark } from '../leave.js';
 import { moveCost } from '../../core/foes.js';
 import { OTHER } from '../../core/foes.js';
 import { VESSEL } from '../../core/vessel.js';
@@ -793,12 +794,16 @@ function turnSheet(ctx, note, after) {
         title: ts ? (ts.round ? `Раунд ${ts.round}` : 'Бой начался') : 'Бой',
         sub: ts ? [ts.me ? 'ваш ход' : 'ходят другие', ts.init !== undefined ? `инициатива ${ts.init}` : ''].filter(Boolean).join(' · ') : 'бой не идёт',
         body: (box) => {
-            if (typeof note === 'function')
+            if (typeof note === 'function') {
                 note(box);
+                const m = el('i');
+                m.hidden = true;
+                box.append(moreMark(m, 'волну хода доигрывают здесь'));
+            }
             else if (note)
                 box.append(el('p', 'ft-note', note));
             if ((ts === null || ts === void 0 ? void 0 : ts.me) && after) {
-                box.append(el('h3', 'ft-h3', 'В начале хода можно'));
+                box.append(moreMark(el('h3', 'ft-h3', 'В начале хода можно'), 'в начале хода есть что сделать'));
                 offerTiles(ctx, box, after);
             }
             const go = (label, cmds, after, make = deedBtn) => {
@@ -968,6 +973,7 @@ function foeChip(ctx, f, on) {
         if (!on && !f.down) {
             ctx.ui.foe = f.id;
             ctx.redraw();
+            ctx.leave();
             return;
         }
         foeSheet(ctx, f.id);
@@ -1477,7 +1483,7 @@ export function hpSheet(ctx, mode, st = {}) {
             if (st.after) {
                 const list = st.after.list.filter((o) => o.can);
                 if (list.length) {
-                    box.append(el('h3', 'ft-h3', st.after.title || 'Можно сейчас'));
+                    box.append(moreMark(el('h3', 'ft-h3', st.after.title || 'Можно сейчас'), 'на урон можно ответить'));
                     offerTiles(ctx, box, list);
                 }
             }
@@ -2154,7 +2160,7 @@ function pickWord(ctx, id, v) {
 export function noLine(ctx, out, no, again) {
     var _a;
     out.replaceChildren(el('span', '', no.n));
-    const step = (cmd) => { const r = ctx.play(cmd); ctx.redraw(); if (r.no)
+    const step = (cmd) => { const r = ctx.stay('помеху убрали, а само дело ещё впереди', () => ctx.play(cmd)); ctx.redraw(); if (r.no)
         noLine(ctx, out, r.no, again);
     else
         again(); };
@@ -3948,7 +3954,7 @@ export function actSheet(ctx, a, note, done, me) {
         return v;
     };
     ctx.drawer.push({
-        title: g ? g.n : actN(a), sub: [...new Set([COST_WORDS[a.cost] || '', pw ? '' : actHint(ctx, a)])].filter(Boolean).join(' · '),
+        end: !!done, title: g ? g.n : actN(a), sub: [...new Set([COST_WORDS[a.cost] || '', pw ? '' : actHint(ctx, a)])].filter(Boolean).join(' · '),
         marks: marks.filter((m) => m !== left),
         body: (box) => {
             var _a, _b, _c, _d, _e, _f, _g;

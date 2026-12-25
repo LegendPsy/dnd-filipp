@@ -39,26 +39,17 @@ export function softBtn(n, fn, cls) {
         b.dataset.stay = '';
     return b;
 }
-export function win(ctx, title, sub, body) {
-    ctx.drawer.push({ title, sub, body: (box) => {
+export function win(ctx, title, sub, body, spec) {
+    ctx.drawer.push({ ...spec, title, sub, body: (box) => {
             const out = el('p', 'drawer-foot'), top = actsOf(box);
             out.setAttribute('aria-live', 'polite');
             body(box, top, out);
             top.append(out);
         } });
 }
-function holdOpen() {
-    for (const c of document.querySelectorAll('.drawer-layer .drawer')) {
-        const m = el('i');
-        m.dataset.more = '';
-        m.hidden = true;
-        c.append(m);
-        setTimeout(() => m.remove(), 60);
-    }
-}
 export function go(ctx, out, cmd, o = {}) {
-    var _a;
-    const r = ctx.play(cmd);
+    var _a, _b;
+    const r = o.stay ? ctx.stay(o.why || 'шаг не последний', () => ctx.play(cmd)) : ctx.play(cmd);
     if (r.no) {
         if (r.no.need)
             askNeed(ctx, out, r.no, cmd, (c) => go(ctx, out, c, o));
@@ -68,12 +59,7 @@ export function go(ctx, out, cmd, o = {}) {
     }
     (_a = o.done) === null || _a === void 0 ? void 0 : _a.call(o, r);
     ctx.redraw();
-    if (o.stay) {
-        o.stay(r);
-        holdOpen();
-    }
-    else if (!(r.events || []).some((e) => e.t === 'roll'))
-        ctx.drawer.hide();
+    (_b = o.stay) === null || _b === void 0 ? void 0 : _b.call(o, r);
     return r;
 }
 export function pickGrid(cells, now, set, o = {}) {

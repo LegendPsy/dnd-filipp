@@ -25,7 +25,6 @@ import { sumPick } from './summon2.js';
 import { SENSES, SENSE_TEXT } from './character.js';
 import { numTile, addFact, factBox } from '../nums.js';
 import { linkBtn } from '../buttons.js';
-import { isEcho } from './echo.js';
 import { drakeN, drakeOpen, isDrake } from './drake.js';
 const TURN_WORDS = {
     'after-me': 'ходит сразу после вас',
@@ -135,8 +134,8 @@ export function sumPlay(ctx, out, cmd, done, again) {
                 return;
             }
             const HERE = {
-                'summon.order': ['Отдать приказ', () => sumPlay(ctx, out, { t: 'summon.order', uid: cmd.uid }, () => again(), again)],
-                'summon.turn': ['Его ход', () => sumPlay(ctx, out, { t: 'summon.turn', uid: cmd.uid }, () => again(), again)],
+                'summon.order': ['Отдать приказ', () => ctx.stay('приказ отдан, а само дело ещё впереди', () => sumPlay(ctx, out, { t: 'summon.order', uid: cmd.uid }, () => again(), again))],
+                'summon.turn': ['Его ход', () => ctx.stay('его ход начат, а само дело ещё впереди', () => sumPlay(ctx, out, { t: 'summon.turn', uid: cmd.uid }, () => again(), again))],
                 'summon.cond': ['Открыть «Состояния»', () => sumSheet(ctx, cmd.uid, { mode: 'cond' })],
                 'summon.attack': ['Открыть атаки', () => sumSheet(ctx, cmd.uid, { mode: 'act' })],
             };
@@ -615,7 +614,7 @@ export function callSheet(ctx, x) {
         callActSheet(ctx, x.act);
 }
 function afterCall(ctx, r, name) {
-    var _a, _b, _c, _d, _e, _f;
+    var _a, _b, _c, _d;
     if ((_a = r.out) === null || _a === void 0 ? void 0 : _a.renewed) {
         const left = ((_b = r.out.renewLeft) === null || _b === void 0 ? void 0 : _b.length) || 0;
         const uid0 = r.out.renewed[0];
@@ -626,14 +625,10 @@ function afterCall(ctx, r, name) {
         }
     }
     const uid = (_d = (_c = r.out) === null || _c === void 0 ? void 0 : _c.uids) === null || _d === void 0 ? void 0 : _d[0];
-    const n = ((_f = (_e = r.out) === null || _e === void 0 ? void 0 : _e.uids) === null || _f === void 0 ? void 0 : _f.length) || 0;
-    if (uid && (ctx.sheet.sum || []).some((y) => y.uid === uid && isEcho(y))) {
+    if (uid) {
         sumPick(ctx, uid, '');
         ctx.go('summon');
-        return;
     }
-    if (uid)
-        sumSheet(ctx, uid, { note: `${name}: ${n > 1 ? `пришли ${n}, у каждого свои хиты` : 'пришёл'}.` });
     else
         ctx.drawer.hide();
 }

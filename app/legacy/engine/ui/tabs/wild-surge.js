@@ -1,6 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tabs/wild-surge.js
 import { stripBar } from '../kit.js';
+import { moreMark } from '../leave.js';
 import { anchorNext } from '../cards.js';
 import { signPart } from '../surge-result.js';
 import { throwOrUse } from '../throw-card.js';
@@ -49,14 +50,14 @@ export function surgeSheet(ctx) {
                 return;
             }
             const twice = hasFeat(ctx, 'controlled-surge'), cmd = { t: 'use', act: SURGE };
-            box.append(p('Вместе с яростью вырывается дикая магия. Что именно, решит кубик к8.' + (twice ? ' Бросаете дважды и берёте один исход.' : '')), note('Один из восьми исходов: щупальца, перенос, взрывной дух, сильное оружие, ответный удар, огни, лозы или луч.'));
-            top.append(...throwOrUse(ctx, () => cmd, () => go(ctx, out, cmd, { stay: next }), { label: 'Бросить к8' }));
+            box.append(moreMark(p('Вместе с яростью вырывается дикая магия. Что именно, решит кубик к8.' + (twice ? ' Бросаете дважды и берёте один исход.' : '')), 'всплеск ещё не брошен'), note('Один из восьми исходов: щупальца, перенос, взрывной дух, сильное оружие, ответный удар, огни, лозы или луч.'));
+            top.append(...throwOrUse(ctx, () => cmd, () => go(ctx, out, cmd, { stay: next, why: 'всплеск доигрывают по шагам' }), { label: 'Бросить к8' }));
             return;
         }
         if (l.length > 1) {
             let at = '';
             const b = useBtn(() => { if (at)
-                go(ctx, out, { t: 'row.pick', act: SURGE, row: at }, { stay: next });
+                go(ctx, out, { t: 'row.pick', act: SURGE, row: at }, { stay: next, why: 'всплеск доигрывают по шагам' });
             else
                 out.textContent = 'Сначала отметьте исход.'; }, { label: 'Выберите исход' });
             const bs = l.map((id) => {
@@ -71,7 +72,7 @@ export function surgeSheet(ctx) {
                 x.setAttribute('aria-pressed', 'false');
                 return x;
             });
-            box.append(p(l.length > 2 ? 'Выпало одно и то же дважды: берите любой исход.' : 'Выпало два исхода. Какой берёте?'), rows(bs));
+            box.append(moreMark(p(l.length > 2 ? 'Выпало одно и то же дважды: берите любой исход.' : 'Выпало два исхода. Какой берёте?'), 'из двух исходов берут один'), rows(bs));
             top.append(b);
             return;
         }

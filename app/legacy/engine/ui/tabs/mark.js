@@ -31,7 +31,7 @@ export function markSheet(ctx, m) {
     const spell = m.src === 'spell', rec = actRec(ctx.rules, m), f = foeOf(ctx, m), ref = `${spell ? 'spell' : 'act'}:${m.id}`;
     const text = spell ? spellTexts[m.id] : actText(rec || m.id);
     ctx.drawer.push({
-        title: (rec === null || rec === void 0 ? void 0 : rec.n) || m.id, sub: m.conc ? 'метка стоит · концентрация' : 'метка стоит',
+        title: (rec === null || rec === void 0 ? void 0 : rec.n) || m.id, stay: { 'foe.name': 'имя записывается само, когда из поля ушли' }, sub: m.conc ? 'метка стоит · концентрация' : 'метка стоит',
         body: (box) => {
             var _a;
             const out = el('div', 'ft-note');
