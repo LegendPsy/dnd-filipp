@@ -140,13 +140,13 @@ export const sunSoul = {
       id: 'radiant-sun-bolt', n: 'Луч сияющего солнца', en: 'Radiant Sun Bolt',
       acts: [
         { id: 'radiant-sun-bolt', n: 'Луч сияющего солнца', cost: 'action', ...SUN_BOLT, note: 'одна из атак действия Атака' },
-        { id: 'radiant-sun-bolt-bonus', n: 'Два луча сияющего солнца', cost: 'bonus', if: 'turn:own', follows: 'radiant-sun-bolt', pay: ki(1), rep: 2, ...SUN_BOLT, note: 'если в этот ход действием Атака уже был луч' },
+        { id: 'radiant-sun-bolt-bonus', n: 'Два луча сияющего солнца', cost: 'bonus', afterAct: 'attack', if: 'turn:own', follows: 'radiant-sun-bolt', pay: ki(1), rep: 2, ...SUN_BOLT, note: 'если в этот ход действием Атака уже был луч' },
       ],
     },
     {
       // Сразу после действия Атака — 2 ци: «Огненные ладони» бонусным действием; ещё ци — круг выше; всего не больше половины уровня монаха.
       id: 'searing-arc-strike', n: 'Удар пылающей дуги', en: 'Searing Arc Strike',
-      acts: [{ id: 'searing-arc-strike', n: 'Удар пылающей дуги', cost: 'bonus', if: 'turn:own', pay: kiN(2, 'clvl / 2'), spell: 'burning-hands', ab: 'wis', slot: 'n - 1', note: 'сразу после действия Атака; каждое ци сверх 2 — круг на 1 выше' }],
+      acts: [{ id: 'searing-arc-strike', n: 'Удар пылающей дуги', cost: 'bonus', afterAct: 'attack', if: 'turn:own', pay: kiN(2, 'clvl / 2'), spell: 'burning-hands', ab: 'wis', slot: 'n - 1', note: 'сразу после действия Атака; каждое ци сверх 2 — круг на 1 выше' }],
     },
     {
       // Действием сфера радиусом 20 футов в точке до 150 футов: спасбросок Телосложения или 2к6 излучения; за каждое ци (до 3) ещё 2к6.

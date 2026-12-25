@@ -18,6 +18,7 @@ export const purpleDragonKnight = {
       // владение Убеждением (если уже есть — Уход за животными, Проницательность, Запугивание или Выступление); Убеждение с двойным бонусом мастерства
       id: 'royal-envoy', n: 'Посланник короны', en: 'Royal Envoy',
       mods: [{ k: 'skill.prof.persuasion' }, { k: 'skill.exp.persuasion' }],
+      choose: [{ id: 'royal-envoy-skill', n: 'Другой навык вместо Убеждения', have: 'skill.persuasion', from: { skills: ['animals', 'insight', 'intimidation', 'performance'] } }],
       note: 'если Убеждением уже владел — владение одним из: Уход за животными, Проницательность, Запугивание, Выступление',
     },
     {

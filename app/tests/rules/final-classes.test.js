@@ -104,7 +104,7 @@ test('копия волшебной вещи (TCE 22): вещь появляет
   assert.equal(r.bag.items.length, 2);
   r = run(r, [use('infuse-enhanced-defense', { self: true })]);
   assert.deepEqual(r.bag.items.map((/** @type {any} */ x) => x.id), ['goggles-of-night'], 'на 2 уровне две вещи: самая старая копия исчезла');
-  for (const o of rules2014().options.filter((/** @type {any} */ x) => x.id.startsWith('replicate-'))) {
+  for (const o of rules2014().options.filter((/** @type {any} */ x) => x.id.startsWith('replicate-') && !x.id.startsWith('replicate-common'))) {
     const it = /** @type {any} */ (rules.items.get(o.acts[0].eff.gives));
     assert.ok(it, o.id);
     assert.equal(!!it.magic?.attune, /нужна настройка/.test(o.note), `${o.id}: настройка`);

@@ -312,7 +312,7 @@ test('вливания: уровень, настройка, вещь и заря
 });
 
 test('вливания: копии волшебных вещей — 51 вещь, таблицы по уровням 2/6/10/14 и настройка как в книге', () => {
-  const rep = rules2014().options.filter((/** @type {any} */ o) => o.grp === 'artificer-infusion' && o.id.startsWith('replicate-'));
+  const rep = rules2014().options.filter((/** @type {any} */ o) => o.grp === 'artificer-infusion' && o.id.startsWith('replicate-') && !o.id.startsWith('replicate-common'));
   const by = /** @type {Record<number, number>} */ ({});
   for (const o of rep) by[o.lvl ?? 2] = (by[o.lvl ?? 2] || 0) + 1;
   assert.deepEqual(by, { 2: 8, 6: 8, 10: 22, 14: 13 });

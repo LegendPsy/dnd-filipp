@@ -26,6 +26,7 @@ import * as souls from './souls.js';
 import { drakeName } from './drake.js';
 import * as things from './things.js';
 import * as surge from './surge.js';
+import { pickSet } from './repick.js';
 import * as foes from './foes.js';
 import * as allies from './allies.js';
 import * as sum from './summons.js';
@@ -294,6 +295,7 @@ const RUN = {
   'house.set': things.houseSet,
   'mode.set': things.modeSet,
   'prep.set': time.prepSet,
+  'pick.set': pickSet,
   'who.about': things.whoAbout,
   'who.set': things.whoSet,
   'note.set': things.noteSet,
@@ -352,8 +354,14 @@ export function apply(hero, cmd, rulesIn, env = {}) {
     run(c, cmd);
     // нанёс урон или вынудил к спасброску (Психическая завеса спадает); удары призванных — не герой
     if (c.harm && !cmd.t.startsWith('sum')) life.endOn(c, 'harm');
+    // потратил действие или реакцию (Единство с тенями спадает); само это умение только начинается
+    if (c.acted) {
+      const was = new Set((hero.state.act || []).map((/** @type {any} */ a) => a.id));
+      life.endOn(c, 'acted', undefined, new Set((c.st.act || []).map((/** @type {any} */ a) => a.id).filter((/** @type {string} */ id) => !was.has(id) || id === cmd.act)));
+    }
     time.prepTidy(c, cmd);
     life.concTidy(c);
+    life.wakeTidy(c, cmd);
     foes.foesTidy(c, hero.state);
     things.itemResTidy(c, hero);
   } catch (err) {

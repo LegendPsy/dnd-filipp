@@ -101,7 +101,7 @@ export const isLongWords = (need) => (need?.from || []).length > NUMS && !!need.
 export function wordsAsk(ctx, out, no, go) {
   /** @type {any} */
   let card = null;
-  const body = optionPicker(ctx, 'ask.words', no.need.from.map((/** @type {string} */ v) => ({ id: v, n: no.need.words[v] ?? v })), [], (v) => { if (card) card.run(() => go(v)); else go(v); });
+  const body = optionPicker(ctx, 'ask.words', no.need.from.map((/** @type {string} */ v) => ({ id: v, n: no.need.words[v] ?? v, ...(no.need.spells ? { lvl: ctx.rules.spells.get(v)?.lvl ?? 0 } : {}) })), [], (v) => { if (card) card.run(() => go(v)); else go(v); });
   out.replaceChildren();
   if (out.isConnected && out.closest('.drawer-layer, .side-layer, .r2-layer, .app-notice')) card = notice(out, { title: no.n, body });
   else out.append(el('b', '', no.n), body);

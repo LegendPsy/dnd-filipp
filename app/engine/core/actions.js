@@ -13,7 +13,7 @@ import { Report } from '../format/check.js';
 import { slotOwn, ritualOf, quickRitual, longCast, QUICK_RITUAL } from './ritual.js';
 import { actRec, condWhy, d20Total, durSecs, durText } from './ctx.js';
 import { PACT_RES, attunedCount, inspReroll } from './derive.js';
-import { bodyResOff, breakConc, concAfterRoll, copyOut, condAfter, condOff, condOn as condMe, cureList, illOff, damage, endAct, endOn, exhTo, formOff, healBy, lessAlone, rooted, tempBy } from './life.js';
+import { bodyResOff, breakConc, concAfterRoll, copyOut, condAfter, condOff, condOn as condMe, cureList, illOff, damage, endAct, endOn, exhTo, formOff, healBy, lessAlone, rooted, stayAwake, tempBy } from './life.js';
 import { BODY_GO, bodyBasic, bodySpell, bodyWords } from './forms.js';
 import { summonPlan, summonCast, takeAttack, touchBy, isSwarm } from './summons.js';
 import { rollDie } from './dice.js';
@@ -26,6 +26,7 @@ import { lastCharge, itemAdd, itemWear, itemAway, payGold } from './things.js';
 import { retotal, healTo, mineOf, rollMoved, rollsOf, lowDice } from './after.js';
 import { otherRec } from './onme.js';
 import { rageSaw } from './rage.js';
+import { actPick } from './repick.js';
 import { wardCheck, wardOnCast, wardTakes } from './ward.js';
 import { drakeStrike } from './drake.js';
 import { SOULS, soulCheck, soulDrop, soulTake } from './souls.js';
@@ -131,6 +132,9 @@ function capEff(c, r, owner, more) {
   const same = () => (c.st.act || []).filter((/** @type {any} */ a) => a.id !== r.id && (actRec(c.rules, a)?.eff?.tags || []).includes(tag));
   for (let list = same(); list.length && list.length >= max; list = same()) endAct(c, list[0]);
 }
+
+/** Действующие вливания изобретателя. @param {Ctx} c */
+const infusionsOn = (c) => (c.st.act || []).filter((/** @type {any} */ a) => (actRec(c.rules, a)?.eff?.tags || []).includes('infusion'));
 
 /** Начать концентрацию (прежняя прерывается). @param {Ctx} c @param {string} id @param {number} [slot] */
 function startConc(c, id, slot) {
@@ -682,6 +686,33 @@ export const HOOK_RUN = {
       c.dirty();
     },
   },
+  // потеря сознания отложена (Стойкость перед смертью): как будто герой и не падал
+  'zero-awake': {
+    run(c) { stayAwake(c); },
+  },
+  // Душа изобретения: реакцией закончить одно своё вливание, и вместо 0 хитов остаётся 1
+  'end-infusion': {
+    check(c, a, opts) {
+      const list = infusionsOn(c);
+      if (!list.length) c.no('none', 'Нет ни одного действующего вливания: заканчивать нечего');
+      const ids = list.map((/** @type {any} */ x) => x.id);
+      if (list.length > 1 && !ids.includes(opts.end)) c.no('need', 'Какое вливание закончить?', { need: { field: 'end', n: 'Вливание', from: ids, words: Object.fromEntries(ids.map((/** @type {string} */ id) => [id, String(c.rules.acts.get(id)?.a?.n ?? id).replace(/^Вливание: /, '')])) } });
+    },
+    run(c, a, opts) {
+      stayAwake(c);
+      const list = infusionsOn(c);
+      endAct(c, list.find((/** @type {any} */ x) => x.id === opts.end) || list[0]);
+    },
+  },
+  // выбор делает само умение (Спиритический сеанс): заклинание ваше до следующего продолжительного отдыха
+  'pick-spell': {
+    check(c, a, opts) { actPick(c, a, opts); },
+    run(c, a, opts) {
+      c.st.pick = { ...(c.st.pick || {}), [a.pick]: opts.v };
+      c.emit('pick', { c: a.pick, v: opts.v });
+      c.dirty();
+    },
+  },
   // найденная книга заклинаний служит вашей: записанное в ней (holds) по вашим кругам — в вашей книге
   'book-take': {
     check(c, a) {
@@ -851,6 +882,8 @@ export const HOOK_RUN = {
       // умение «только к такой-то атаке» (if with:…: Самонаводящиеся удары — к Психическому клинку): бросок другой атаки не подходит
       const only = String(a.if || '').split(' & ').map((t) => t.trim()).filter((t) => t.startsWith('with:')).flatMap((t) => t.slice(5).split('|'));
       if (only.length && e.kind === 'attack' && !only.includes(e.of)) c.no('not-this', `«${a.n || a.id}» — только к атаке «${only.map((id) => c.sheet().acts.find((/** @type {any} */ x) => x.id === id)?.n || c.rules.acts.get(id)?.a?.n || id).join('» или «')}»`);
+      const same = a.hitOne && [...(e.one || []), ...(c.st.ride && c.st.ride.with === e.of ? [c.st.ride.by] : [])].map((id) => c.rules.acts.get(id)?.a).find((x) => x?.hitOne === a.hitOne);
+      if (same) c.no('combo', `На одну атаку берут что-то одно: «${same.n}» или «${a.n}»`);
       if (!fits) c.no('not-this', when.includes('fail-save') ? 'Это умение — к проваленному спасброску или промаху атакой' : 'Это умение к такому броску не подходит');
     },
     run(c, a, opts) {
@@ -860,6 +893,8 @@ export const HOOK_RUN = {
       const e = log.find((/** @type {any} */ x) => x.id === opts.roll);
       e.mod += (opts.sign === -1 ? -1 : 1) * die.total;
       e.re = (e.re || 0) + 1;
+      // на эту атаку приём уже взят (hitOne): к попаданию второй не добавить
+      if (a.hitOne) e.one = [...(e.one || []), a.id];
       d20Total(e);
       // кость тратится, только если помогла (Самонаводящиеся удары): бросок помнит, что вернуть, если не вышло
       if (a.ifOk) {
@@ -1177,11 +1212,11 @@ function afterKind(a) {
 
 /**
  * Вариант эффекта на выбор (eff.pick: Улучшение характеристики — какая характеристика). Не выбран — отказ need.
- * Навык, которым герой уже владеет, не предлагается: владение на время ему ничего не даст.
+ * Навык или инструмент, которым герой уже владеет, не предлагается: владение на время ему ничего не даст.
  * @param {Ctx} c @param {any} rec заклинание или умение с eff.pick @param {any} way
  */
 export function wayOf(c, rec, way) {
-  const has = (/** @type {any} */ w) => w.mods?.length > 0 && w.mods.every((/** @type {any} */ m) => m.k.startsWith('skill.prof.') && c.sheet().skills[m.k.slice(11)]?.prof);
+  const has = (/** @type {any} */ w) => w.mods?.length > 0 && w.mods.every((/** @type {any} */ m) => (m.k.startsWith('skill.prof.') && c.sheet().skills[m.k.slice(11)]?.prof) || (m.k.startsWith('prof.tool.') && c.sheet().prof?.tools?.includes(m.k.slice(10))));
   const list = rec.eff.pick.filter((/** @type {any} */ w) => !has(w));
   if (!list.some((/** @type {any} */ w) => w.id === way)) {
     c.no('need', `«${rec.n}»: ${rec.eff.ask || 'какой вариант?'}`, { need: { field: 'way', n: 'Вариант', from: list.map((/** @type {any} */ w) => w.id), words: Object.fromEntries(list.map((/** @type {any} */ w) => [w.id, w.n])) } });
@@ -2550,14 +2585,16 @@ export function attack(c, cmd) {
         c.spend('bonus');
       } else if (!t.me) c.spend('reaction');
       else {
-        if ((t.used?.atk || 0) > 0) {
+        // лишняя атака Жаждущего клинка — только тем же оружием
+        if ((t.used?.atk || 0) > 0 && (!t.used.per || t.used.per === row.uid)) {
           // «перезарядка» и сеть: из одного действия — один выстрел, сколько бы атак ни было (PHB гл. 5)
           if (row.one && (t.used.one || []).includes(row.uid)) c.no('loading', `«${row.n}» ${row.one === 'net' ? 'бросают один раз за действие' : 'стреляет один раз за действие: его надо перезарядить'}. Оставшуюся атаку сделайте другим оружием`, { go: 'attack' });
           t.used.atk--;
         } else {
           c.spend('action');
-          const per = form ? Math.max(multiCount(c, form), sh.attacksPerAction) : sh.attacksPerAction;
+          const per = form ? Math.max(multiCount(c, form), sh.attacksPerAction) : row.per ?? sh.attacksPerAction;
           st.turn.used.atk = per - 1;
+          if (!form && row.per) st.turn.used.per = row.uid; else delete st.turn.used.per;
           delete st.turn.used.one;
         }
         if (row.one) st.turn.used.one = [...(st.turn.used.one || []), row.uid];
@@ -2805,6 +2842,13 @@ function afterHit(c, row, crit, ids, add = [], foe, ev = 'my-hit') {
     if (picked.some((p) => p.act === a.act)) c.no('combo', 'Одну и ту же добавку дважды к одному попаданию не берут');
     picked.push({ act: a.act, opts: a.opts });
   }
+  // одно из семьи на одну атаку (приёмы Мастера боевых искусств, техники Открытой ладони): считаются и те, что уже
+  // потрачены на этот бросок (Точная атака) или заявлены до него (Финт, Атака с выпадом)
+  const at = [...(c.h.log || [])].reverse().find((/** @type {any} */ x) => x.kind === 'attack');
+  const before = [...(at?.one || []), ...(c.st.ride && c.st.ride.with === (row.uid || row.with) ? [c.st.ride.by] : [])];
+  const oneOf = [...before, ...picked.map((x) => x.act)].map((id) => c.rules.acts.get(id)?.a).filter((x) => x?.hitOne);
+  const pair = oneOf.find((x, i) => oneOf.findIndex((y) => y.hitOne === x.hitOne) < i);
+  if (pair) c.no('combo', `На одну атаку берут что-то одно: «${oneOf.find((x) => x.hitOne === pair.hitOne)?.n}» или «${pair.n}»`);
   // само: умения «после попадания» без решения игрока, если условие известно и подходит
   for (const view of sh.acts) {
     const raw = c.rules.acts.get(view.id)?.a;
@@ -3107,7 +3151,7 @@ export function foeSides(c, row, foe) {
   const crit = foeMods(sh, ['crit.range'], fctx).map((/** @type {any} */ x) => sh.valueOf(x));
   if (crit.length) q = { ...row, crit: Math.min(row.crit ?? 20, ...crit) };
   // состояния цели (Поле боя): сбита с ног, опутана, невидима — преимущество или помеха сами
-  const fa = foeAdv(st, foe, row, c.rules);
+  const fa = foeAdv(st, foe, row, c.rules, sh);
   adv.push(...fa.adv);
   if (fa.why.length) c.out.foeAdv = fa.why;
   fa.adv.forEach((d, i) => advBy.push({ d, n: (fa.why[i] || 'состояние цели').replace(/: (преимущество|помеха)$/, '') }));
@@ -3485,7 +3529,7 @@ export function use(c, cmd, redo = false) {
     if (uAllies.length) c.out.allyHeal = uAllies.map((id) => ({ ally: id, n: healAlly(c, id, e.total) }));
     healTo(e, selfHeal ? c.out.healed ?? 0 : undefined, c.out.allyHeal);
   }
-  if (raw.thp) {
+  if (raw.thp && (!raw.thpBy || view?.thp)) {
     const e = c.dice(raw.thp, { kind: 'thp', of: raw.id, owner, more });
     rolls.push(e.id);
     // thpOwn — временные хиты берёт сам герой, хотя умение бьёт других или зовёт союзников (Теневые щупальца, Зов охоты)
@@ -3789,7 +3833,7 @@ function scrollPlan(c, raw, view, opts) {
   const id = it?.sp ?? opts.scroll;
   if (id === undefined) {
     const from = [...rules.spells.values()].filter((/** @type {any} */ s) => s.lvl === raw.scroll).map((/** @type {any} */ s) => s.id);
-    c.no('need', 'Какое заклинание записано на свитке?', { need: { field: 'scroll', n: 'Заклинание на свитке', from } });
+    c.no('need', 'Какое заклинание записано на свитке?', { need: { field: 'scroll', n: 'Заклинание на свитке', from, words: Object.fromEntries(from.map((/** @type {string} */ x) => [x, rules.spells.get(x)?.n ?? x])), spells: true } });
   }
   const rec = rules.spells.get(id);
   if (!rec || rec.lvl !== raw.scroll) c.no('bad', raw.scroll ? `На этом свитке заклинание ${raw.scroll} круга` : 'На этом свитке заговор');
@@ -3846,7 +3890,7 @@ function storePlan(c, raw, view, opts) {
   const id = it?.sp ?? opts.scroll;
   if (id === undefined) {
     const from = [...rules.spells.values()].filter((/** @type {any} */ x) => x.lvl >= lo && x.lvl <= hi).map((/** @type {any} */ x) => x.id);
-    c.no('need', 'Какое заклинание хранится в вещи?', { need: { field: 'scroll', n: 'Заклинание в вещи', from } });
+    c.no('need', 'Какое заклинание хранится в вещи?', { need: { field: 'scroll', n: 'Заклинание в вещи', from, words: Object.fromEntries(from.map((/** @type {string} */ x) => [x, rules.spells.get(x)?.n ?? x])), spells: true } });
   }
   const rec = rules.spells.get(id);
   if (!rec) c.no('unknown', 'Такого заклинания нет в правилах');
