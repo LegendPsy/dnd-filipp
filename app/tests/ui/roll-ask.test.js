@@ -2,7 +2,7 @@
 // отмечено мимо… у меня не спрашивали, попал я или не попал… я не могу перейти к урону»; «там, где я сам бросаю, уже
 // отображается результат, хотя я ещё даже не бросил»; «кнопка «Мастер попросил кинуть 20-ку» не работает»).
 //  — «Бросаю сам»: пока кубик в руке, итога нет нигде: ни под кубиком, ни в панели, ни на листе под окном;
-//  — «Палящий луч» от броска до волны дикой магии: ответ по каждому лучу, урон, к20 мастера, к100 таблицы — одно окно;
+//  — «Палящий луч» всеми лучами вместе: ответ по каждому лучу, урон одним броском — одно окно;
 //  — «Снаряд хаоса»: вид урона виден только после броска, дубль даёт ещё одну атаку;
 //  — вещи с броском атаки (флакон, масло без кубиков, свиток): сначала «Попал или мимо», потом урон;
 //  — короткий отдых: кости хитов бросаются там же, где отдых.
@@ -25,7 +25,7 @@ const lands = (page) => page.evaluate(() => /** @type {any} */ (window).APP_ROLL
 /** Кубики ядра по заказу (номер грани с нуля), потом 11, 12, 13… @param {import('playwright').Page} page @param {number[]} v */
 const feed = (page, v) => page.evaluate((v) => { /** @type {any} */ (window).FEED = v; }, v);
 /** @param {import('playwright').Page} page */
-const foot = (page) => page.locator('.r2-foot .r2-btn').allInnerTexts();
+const foot = (page) => page.locator('.r2-foot .go').filter({ visible: true }).allInnerTexts();
 /** @param {import('playwright').Page} page @param {string|RegExp} t */
 const press = (page, t) => page.locator('.r2-foot .r2-btn', { hasText: t }).first().click();
 /** @param {import('playwright').Page} page */
@@ -35,7 +35,6 @@ const result = (page) => page.locator('.r2-res').innerText();
 async function open(roll, o = {}) {
   const ctx = await browser.newContext({ ...SE.options, hasTouch: true });
   await ctx.addInitScript(() => {
-    /** @type {any} */ (globalThis).RAYS_TOGETHER = true;
     let k = 0;
     const real = crypto.getRandomValues.bind(crypto);
     crypto.getRandomValues = (/** @type {any} */ a) => {
@@ -94,7 +93,8 @@ async function rolls(page, roll, what, act) {
       const t = /** @type {any} */ (window).APP_TRAY;
       return t?.holding && t.dice.some((/** @type {any} */ d) => d.state === 'hand') && !t.dice.some((/** @type {any} */ d) => d.state === 'in');
     });
-    assert.deepEqual(await foot(page), ['Отменить бросок'], `${what}: до броска внизу только отмена`);
+    assert.deepEqual(await foot(page), [], `${what}: до броска внизу нажимать нечего`);
+    assert.equal(await page.locator('.r2-panel:not(.r3-ghost) .r2-x').isVisible(), true, `${what}: × снимает бросок`);
     assert.equal(await page.locator('.r2-dock button').filter({ visible: true }).count(), 0, `${what}: до броска в панели нечего отвечать`);
     assert.equal(await page.locator('.r2-res.is-shown').count(), 0, `${what}: до броска итога под кубиком нет`);
     const spoil = (await readable(page)).filter((t) => /^мимо|попал|промах|крит|назовите|→|выпало|^урон \d|^луч \d|всего/i.test(t));
@@ -111,26 +111,21 @@ async function rolls(page, roll, what, act) {
 for (const roll of /** @type {('auto'|'self')[]} */ (['auto', 'self'])) {
   const mode = roll === 'auto' ? '«Сразу результат»' : '«Бросаю сам»';
 
-  test(`${mode}: «Палящий луч» — ответ по каждому лучу, урон, к20 мастера и к100 таблицы в одном окне`, async () => {
+  test(`${mode}: «Палящий луч» — все вместе: ответ по каждому лучу, урон одним броском, в одном окне`, async () => {
     const { ctx, page, errors } = await open(roll);
     await page.locator('.ft-fields .ft-card[data-atk="scorching-ray"]').click();
-    await page.locator('.drawer .ft-flow .use-btn').click();
-    await rolls(page, roll, 'лучи', () => page.locator('.slot-tile[data-lvl="2"]').click());
-    assert.equal(await page.locator('.r2-dock .ft-ray .mode-sw-b.is-on').count(), 0, 'заранее не отмечено ничего');
-    assert.deepEqual(await foot(page), ['Попали все', 'Все мимо']);
-    for (const [k, hit] of [[1, 1], [2, 0], [3, 1]]) await page.locator(`.r2-dock [data-ray="${k}"] [data-hit="${hit}"]`).click();
+    await rolls(page, roll, 'лучи', () => page.locator('.drawer .r3-all').click());
+    assert.equal(await page.locator('.r2-track').innerText().then((t) => /попал|мимо/i.test(t)), false, 'заранее не отмечено ничего');
+    // карточка всегда про один луч; «все сразу» отдельной строкой, рядом с ответом про этот луч
+    assert.deepEqual(await foot(page), ['Попал', 'Мимо']);
+    assert.deepEqual(await page.locator('.r2-dock .go').filter({ visible: true }).allInnerTexts(), ['Попали все', 'Все мимо']);
+    for (const t of ['Попал', 'Мимо', 'Попал']) { await press(page, new RegExp(`^${t}$`)); await page.waitForTimeout(400); }
     await rolls(page, roll, 'урон', () => press(page, 'Бросить урон'));
     assert.match(await result(page), /Назовите урон мастеру/);
     assert.match(await page.locator('.r2-dock .ray-sum').innerText(), /Луч 2\s*мимо/);
     assert.match(await page.locator('.r2-field').innerText(), /Луч 1[\s\S]*Луч 3/);
-    // мастер попросил к20: выпала 1 — тут же к100 по таблице
-    await feed(page, [0, 41]);
-    await rolls(page, roll, 'к20 мастера', () => page.locator('.r2-dock .sg-go').click());
-    await rolls(page, roll, 'к100 таблицы', () => press(page, /к100/));
-    assert.match(await page.locator('.r2-layer').innerText(), /42/);
-    // итог исхода 41–42 в том же окне: название, что учтено; усиливать уже нечего — зона над ним убрана
-    assert.match(await page.locator('.r2-dock .sgn[data-row="surge-41"]').innerText(), /Уже учтено[\s\S]*Недееспособны/);
-    assert.equal(await page.locator('.r2-zone').isVisible(), false);
+    // волна дикой магии в чужой бросок не заходит (Алексей 2026-12-25): её плитка в «Запасах»
+    assert.equal(await page.locator('.r2-layer .sg-own, .r2-layer .sg-go').count(), 0);
     await press(page, 'Готово');
     await page.waitForFunction(() => /** @type {HTMLElement} */ (document.querySelector('.r2-layer')).hidden);
     assert.deepEqual(errors, []);
@@ -156,15 +151,16 @@ for (const roll of /** @type {('auto'|'self')[]} */ (['auto', 'self'])) {
 test('флакон кислоты: сначала атака и вопрос, урона до «Попал» нет; крит бросает кости дважды', async () => {
   const { ctx, page, errors } = await open('self', { tab: 'bag', hero: holding({ id: 'acid-vial', n: 2 }) });
   await page.locator('.b2-it').first().click();
+  assert.equal(await page.locator('.drawer .r3-pre', { hasText: 'Мастер сказал' }).count(), 1, 'к броску можно взять преимущество');
   await feed(page, [19]);
   await rolls(page, 'self', 'бросок флакона', () => page.locator('.drawer .use-btn').first().click());
   assert.match(await page.locator('.r2-track').innerText(), /Попадание[\s\S]*Урон/);
-  assert.equal(await page.locator('.r2-zone', { hasText: 'Мастер сказал' }).count(), 1, 'к броску можно взять преимущество');
   assert.deepEqual(await foot(page), ['Бросить урон крита']);
   await rolls(page, 'self', 'урон флакона', () => press(page, 'Бросить урон крита'));
   assert.equal(await page.evaluate(() => /** @type {any} */ (window).APP_TRAY.dice.length), 4, '2к6 крита = четыре кубика');
   await press(page, 'Готово');
-  await page.locator('.drawer .use-btn').first().waitFor();
+  // применили — закрылась и шторка вещи (Алексей 2026-12-23)
+  await page.locator('.drawer-layer').waitFor({ state: 'hidden' });
   assert.deepEqual(errors, []);
   await ctx.close();
 });
@@ -219,7 +215,7 @@ test('короткий отдых: кости хитов бросаются в �
   assert.ok(box.width >= 44 && box.height >= 44, 'кнопка «+» не меньше 44 точек');
   await go.click();
   await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY?.holding);
-  await press(page, 'Отменить бросок');
+  await page.locator('.r2-panel:not(.r3-ghost) .r2-x').click();
   await page.waitForFunction(() => /** @type {HTMLElement} */ (document.querySelector('.r2-layer')).hidden);
   assert.equal(await hp(), 5, 'бросок отменён — хиты прежние');
   if (!(await go.count())) await rest();

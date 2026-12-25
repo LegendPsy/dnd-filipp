@@ -31,7 +31,7 @@ test(`зелье лечения пьётся кнопкой и уходит из
   await page.waitForSelector('.b2');
   await addItem(page, 'зелье лечения', 'potion-of-healing');
   await page.click('.b2-it >> text=Зелье лечения');
-  await page.click('.drawer-acts .go[data-act="potion-of-healing-use"]');
+  await page.click('.drawer-acts [data-act="potion-of-healing-use"] .r3-go');
   await page.waitForSelector('.drawer-body');
   assert.match(await page.textContent('.drawer-body') || '', /Вы восстановили \d+/);
   assert.equal(await page.locator('.b2-it >> text=Зелье лечения').count(), 0);

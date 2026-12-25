@@ -1,5 +1,6 @@
 // Волна дикой магии на стенде: тестовый чародей «Дикой магии», кубики по заказу (FEED).
-//  — «Поток хаоса» на «Персонаже» открывает шторку волны; «Мастер попросил к20» → итог броска словами;
+//  — своя плитка в «Запасах» (Алексей 2026-12-25: «засунем это в запасы»), своя карточка: «Бросить 1к20», «Сразу 1к100»;
+//  — после заклинания к20 начинает игрок, вопрос или сам кубик: выбор стоит на той же карточке;
 //  — итог исхода (Алексей 2026-12-24: «описание, что вообще выпало, что это значит, что происходит и последствия»):
 //    название, срок, что произошло, «Уже учтено» с числами, «Сделайте сами», «Решает мастер»;
 //  — два исхода («Контролируемый хаос») и «сколько существ»: вопрос сразу, кнопки названы исходами;
@@ -45,8 +46,8 @@ async function open(state = {}, tab = 'char') {
 }
 /** @param {import('playwright').Page} page @param {number[]} v выпавшее, с единицы */
 const feed = (page, v) => page.evaluate((x) => { /** @type {any} */ (window).FEED = x; }, v.map((n) => n - 1));
-/** @param {import('playwright').Page} page */
-const sheet = async (page) => { await page.click('.foot-stocks'); await page.click('.drawer-layer .p2-st[data-res="tides-of-chaos"]'); await page.locator('.drawer-title', { hasText: 'Волна дикой магии' }).waitFor(); };
+/** Карточка волны из «Запасов». @param {import('playwright').Page} page */
+const sheet = async (page) => { await page.click('.foot-stocks'); await page.click('.drawer-layer .p2-st[data-res="own-surge"]'); await page.locator('.drawer-title', { hasText: 'Волна дикой магии' }).waitFor(); await page.locator('.drawer .sg-own').waitFor(); };
 /** Строки «было → стало». @param {import('playwright').Page} page */
 const nums = (page) => page.locator('.drawer .sgn-n').evaluateAll((l) => l.map((x) => (x.textContent || '').replace(/\s+/g, ' ')));
 const SPENT = { 'tides-of-chaos': 1 };
@@ -54,11 +55,15 @@ const SPENT = { 'tides-of-chaos': 1 };
 test('волна: к20 по просьбе мастера, на «1» — к100 и итог исхода с числами', async () => {
   const { ctx, page, errors } = await open({ res: SPENT });
   await sheet(page);
-  await feed(page, [7, 1, 52]);
-  await page.click('.drawer .go:has-text("Мастер попросил к20")');
-  await page.locator('.drawer .gr-note', { hasText: 'к20: 7. Волны нет.' }).waitFor();
-  await page.click('.drawer .go:has-text("Мастер снова попросил к20")');
-  await page.click('.drawer .go:has-text("Бросить к100")');
+  assert.deepEqual(await page.locator('.drawer .r3-row button').allInnerTexts(), ['Бросить 1к20', 'Сразу 1к100']);
+  await feed(page, [7]);
+  await page.click('.drawer .r3-go');
+  await page.locator('.drawer .ft-note', { hasText: 'к20: 7. Волны нет.' }).waitFor();
+  await feed(page, [1]);
+  await page.click('.drawer .r3-go');
+  await page.locator('.drawer .ft-note', { hasText: 'Единица: случается волна дикой магии' }).waitFor();
+  await feed(page, [52]);
+  await page.click('.drawer .go:has-text("Бросить 1к100")');
   await page.locator('.drawer .sgn[data-row="surge-51"]').waitFor();
   assert.equal(await page.locator('.drawer .sgn-t').innerText(), 'Призрачный щит');
   assert.match(await page.locator('.drawer .sgn-d').innerText(), /1 минута/);
@@ -76,7 +81,7 @@ test('волна: сколько существ — вопрос сразу; я�
   const { ctx, page, errors } = await open({ res: SPENT, hp: { cur: 5, temp: 0 }, slots: { used: { 1: 2 } } });
   await sheet(page);
   await feed(page, [83, 6]);
-  await page.click('.drawer .go:has-text("Мастер вернул «Поток хаоса»")');
+  await page.click('.drawer .r3-all');
   await page.locator('.drawer .sgn-q', { hasText: 'Сколько существ' }).waitFor();
   await page.click('.drawer .k-step[aria-label="Меньше на 1"]');
   assert.equal(await page.locator('.drawer .go', { hasText: 'Рядом никого' }).count(), 1);
@@ -91,7 +96,7 @@ test('волна: сколько существ — вопрос сразу; я�
   const two = await open({ res: SPENT, slots: { used: { 1: 2 } } });
   await sheet(two.page);
   await feed(two.page, [59]);
-  await two.page.click('.drawer .go:has-text("Мастер вернул «Поток хаоса»")');
+  await two.page.click('.drawer .r3-all');
   await two.page.locator('.drawer .sgn[data-row="surge-59"]').waitFor();
   assert.equal((await nums(two.page))[0], 'Ячейки I круга2→3');
   await two.ctx.close();
@@ -132,8 +137,7 @@ test('«Спасброски с помехой» напоминает о себ�
 
   const two = await open({ act: [minute('surge-21')] }, 'fight');
   await two.page.locator('.ft-card[data-atk="fireball"]').first().click();
-  await two.page.locator('.drawer .ft-flow .use-btn').click();
-  await two.page.locator('.slot-tile[data-lvl="3"]').click();
+  await two.page.locator('.drawer .r3-go').click();
   await two.page.locator('.drawer .ft-note', { hasText: 'спасбросок от этого заклинания с помехой' }).waitFor();
   assert.deepEqual(two.errors, []);
   await two.ctx.close();

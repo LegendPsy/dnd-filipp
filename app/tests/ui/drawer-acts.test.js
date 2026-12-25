@@ -16,7 +16,8 @@ after(async () => { await browser?.close(); await server?.close(); });
 const CASES = /** @type {[string, string, string, string][]} */ ([
   // одна кнопка использования на всё приложение (Алексей 2026-12-20): .use-btn, круги — во всплывающем окошке
   ['berserk', 'fight', 'Ярость', '.use-btn'],
-  ['', 'fight', 'Снаряд хаоса', '.tk-cast > .use-btn'],
+  ['', 'fight', 'Снаряд хаоса', '.r3-go'],
+  ['', 'fight', 'Щит', '.tk-cast > .use-btn'],
   ['hoard', 'fight', 'Посох силы', '.use-btn'],
   ['hoard', 'bag', 'Зелье лечения', '.use-btn'],
 ]);
@@ -51,6 +52,7 @@ for (const ph of PHONES) {
           inView: before ? before.bottom <= innerHeight : false,
           still: before && afterTop !== undefined ? Math.abs(afterTop - before.top) < 1 : false,
           scrolls: body.scrollHeight > body.clientHeight, left,
+          adv: [...d.querySelectorAll('button')].filter((b) => b.textContent === 'Преимущество').length,
         };
       }, sel);
       assert.ok(r.has, `${r.title}: кнопка ${sel} в полосе действий`);
@@ -59,6 +61,7 @@ for (const ph of PHONES) {
       assert.ok(r.inView, `${r.title}: кнопка видна без прокрутки`);
       assert.ok(r.still, `${r.title}: кнопка не уехала, когда текст долистали`);
       assert.equal(r.left, 0, `${r.title}: в тексте не осталось второй кнопки`);
+      assert.ok(r.adv <= 1, `${r.title}: переключатель «Помеха | Преимущество» на карточке один (${r.adv})`);
     }
     // описание, открытое из окна выбора «Действием на «Бое»» (снимок Алексея 2026-12-20, «Охраняющая связь»)
     await page.goto(`${server.appUrl}stand/sheet/?tab=fight&hero=art20`);

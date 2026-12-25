@@ -77,7 +77,9 @@ test('Знамение в карточке удара: сказано, что 17
   await s.tap(GO);
   await s.tap('.sheet-pane .ft-card:has-text("Боевой посох")');
   const t = await s.text('.drawer');
-  assert.match(t, /17 вместо кубика на попадание/);
+  // кубик не полетит: кнопка броска так и говорит (2026-12-25)
+  assert.match(await s.text('.drawer .r3-go'), /Поставить 17\s\+\s2/);
+  assert.match(t, /число знамения вместо к20/);
   assert.doesNotMatch(t, /помеха на следующую/);
   await s.done();
 });

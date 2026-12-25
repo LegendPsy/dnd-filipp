@@ -1,0 +1,150 @@
+/* «Лист — это стол, карточка — в руке» (roll2.js, throw-card.js). Всё своё живёт под .r3; остальное то же, что у .r2-*. */
+
+/* ── стол: лист виден весь, пока бросают, он только темнее; кубик, под ним число, одним столбцом ── */
+.r3 .r2-veil { background: rgb(12, 9, 18); opacity: 0; transition: opacity .22s ease; }
+.r3.is-open .r2-veil { opacity: .84; }
+.r3.is-open:has(.r2-stage.is-rows) .r2-veil { opacity: .88; }
+.r3.is-open.is-idle:not(.has-lying) .r2-veil { opacity: .55; }
+.r3 .r2-ui { opacity: 1; transition: none; isolation: isolate; }
+.r3 .r2-pool { width: 230px; height: 230px; background: radial-gradient(closest-side, rgba(255, 238, 208, .13), rgba(255, 238, 208, .05) 55%, transparent); transition: opacity .3s ease; }
+.r3.is-idle:not(.has-lying) .r2-pool { opacity: 0; }
+.r3 .r2-stage { position: absolute; left: 0; right: 0; top: 0; height: 60%; box-sizing: border-box; justify-content: center; padding: calc(10px + env(safe-area-inset-top)) 12px 6px; }
+.r3.is-idle:not(.has-lying) .r2-stage { visibility: hidden; }
+.r3 .r2-field { height: auto; min-height: 84px; }
+.r3 .r2-res { min-height: 102px; gap: 0; margin-top: 6px; }
+.r3 .r2-stage.is-rows .r2-res { min-height: 52px; }
+.r3 .r2-line { flex-direction: column; gap: 4px; min-height: 0; }
+.r3 .r2-total { font-size: clamp(40px, 12vw, 48px); line-height: .9; letter-spacing: -.01em; }
+.r3 .r2-stage.is-rows .r2-line { flex-direction: row; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.r3 .r2-stage.is-rows .r2-total { font-size: 36px; }
+.r3 .r2-mean { max-width: 44ch; text-align: center; font-size: 13px; }
+.r3 .r2-row { gap: 10px; }
+.r3 .r2-row .r2-v { font-size: 24px; }
+.r3 .r2-row-n { font-size: 13px; }
+.r3 .r2-row-m { font-size: 13px; }
+.r3 .r2-row-d { font-size: 12px; }
+/* карточка уезжает за нижний край: слой не прокручивается к ней сам */
+.r3.r2-layer { overflow: clip; }
+.r3 .r2-sum { min-height: 44px; margin-top: -6px; font-size: 12.5px; }
+.r3 .r2-sum-d { font-size: 12px; }
+.r3 .r2-sum :is(.r2-sum-l, .r2-sum-d) { text-align: center; text-wrap: balance; }
+.r3.is-tight .r2-sum { opacity: 0; }
+/* число вышло из-под лёгшего кубика: одно движение, без отскока */
+.r3 .r2-res.is-shown .r2-line { animation: r3-num .2s cubic-bezier(.2, .8, .3, 1); }
+.r3 .r2-res.is-shown .r2-sum { animation: r3-say .22s ease .08s backwards; }
+@keyframes r3-num { from { transform: translateY(-28px) scale(.5); opacity: 0; } 45% { opacity: 1; } }
+@keyframes r3-say { from { opacity: 0; } }
+
+.sheet.has-roll3 > .drawer-layer { visibility: hidden; }
+
+/* ── карточка в руке: та же пластина, что у описаний, её низ уходит за край экрана ── */
+.r3 .r3-card {
+  --r2-zone: 0px;
+  position: absolute; left: 8px; right: 8px; bottom: 0; min-height: 0; max-height: var(--r3-max, 62%); margin: 0; padding: 14px 14px calc(14px + env(safe-area-inset-bottom)); box-sizing: border-box;
+  background: none; border: 0; box-shadow: none; gap: 14px; will-change: transform;
+}
+.r3.is-idle:not(.has-lying) .r3-card { max-height: calc(100% - 24px); }
+.r3-plate {
+  position: absolute; left: 0; right: 0; top: 0; height: 200vh; z-index: -1; box-sizing: border-box;
+  border: var(--frame-strong); border-radius: 18px; background: linear-gradient(rgb(38, 34, 48), rgb(26, 23, 33) 60vh);
+  box-shadow: 0 -10px 30px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(243, 217, 164, .16);
+}
+.r3 .r3-card { isolation: isolate; }
+.r3 .r3-card > * { max-width: 560px; width: 100%; margin-inline: auto; }
+.r3 .r3-plate { max-width: none; }
+.r3 .r2-head { min-height: 44px; justify-content: space-between; gap: 10px; }
+.r3 .r2-title { flex: 1 1 auto; padding: 0; text-align: left; font: 700 19px/1.15 var(--f-win-text, var(--f-text)); }
+.r3 .r2-x { flex: none; margin: -4px -8px -4px 0; }
+.r3.is-fold:not(.is-hold) .r2-x, .r3.is-fold .r2-hist { visibility: hidden; }
+.r3 .r2-zone.tray-zone { flex: 0 1 auto; padding: 0; overflow: hidden auto; }
+.r3 .r2-zone:empty { display: none; }
+.r3 .r2-dock { flex: none; padding: 0; max-height: none; }
+.r3 .r2-foot { height: auto; min-height: 44px; padding: 0; max-width: 560px; }
+.r3 .r2-foot .r2-btn { min-height: 52px; }
+.r3.is-fold > .r2-ui > .r3-card:not(.r3-ghost) > :is(.r2-zone, .r2-dock, .r2-foot) { visibility: hidden; }
+.r3-ghost { position: absolute !important; right: auto !important; bottom: auto !important; margin: 0 !important; max-height: none !important; pointer-events: none; transition: none !important; clip-path: none !important; will-change: transform; }
+/* раскрыто описание умения: решают про него, другой главной кнопки рядом нет */
+.r3 .r2-zone.is-desc ~ .r2-foot, .r3-pre.is-desc ~ .r3-row { display: none; }
+.r3 .r2-zone.is-desc { flex: 0 1 auto; }
+
+/* дорожка шагов: число шага стоит в самом кружке */
+.r3 .r2-tile { flex: 1 1 150px; min-width: min(134px, 33vw); max-width: 200px; }
+.r3 .r2-track { flex: 1 0 146px; min-width: 146px; max-width: 200px; padding: 0 22px 16px 34px; }
+.r3 .r2-track.is-many { flex: 0 1 auto; min-width: 138px; padding-inline: 18px 16px; }
+.r3 .r2-track.is-rays { flex: 0 0 auto; min-width: 120px; padding-inline: 8px; }
+.r3 .r2-track.is-rays .st-seg { flex: 0 0 10px; }
+.r3 .r2-track.is-rays .st-node { width: 30px; height: 30px; }
+.r3 .st-node.is-num { width: 34px; height: 34px; }
+.r3 .st-node.is-num .ray-num { font-size: 16px; }
+
+/* ── кнопка броска говорит, что полетит ── */
+html:root body .r3-go { min-height: 48px; }
+.r3-go .use-btn-t { display: flex; flex-direction: column; align-items: center; gap: 1px; font-size: 17px; white-space: nowrap; }
+.r3-go .use-btn-t small { font: 500 12px/1.1 var(--f-win-text, var(--f-text)); opacity: .85; }
+
+/* ── низ карточки до броска ── */
+.r3-pre.tray-zone { position: static; display: flex; flex-direction: column; height: auto; max-height: none; padding: 0; margin: 0; background: none; border: 0; overflow: visible; }
+.r3-pre[hidden] { display: none; }
+.r3-pre .tb-mode-l:first-child { display: none; }
+.r3-pre .tb-calm { display: none; }
+.r3-used { margin: 0; text-align: center; font-size: 14px; color: var(--c-ink-soft); }
+.r3-row { display: flex; gap: 8px; margin-top: 8px; }
+/* кнопка дела видна всегда, у броска и у раскрытого умения: на невысоком телефоне листается то, что над ней */
+html:root .drawer-acts:has(.r3-row) { max-height: 62vh; max-height: 62svh; }
+.drawer-acts :is(.r3-row, .r3-pre .tb-desc-go) { position: sticky; bottom: 0; z-index: 1; margin: 2px -2px 0; padding: 6px 2px 2px; background: linear-gradient(transparent, var(--r3-under, rgb(28, 25, 36)) 7px); }
+html:root body .r3-row > .go { flex: 1 1 auto; width: auto; margin: 0; }
+html:root body .r3-row > .r3-all { flex: 0 0 auto; padding-inline: 14px; }
+html:root body .r3 .r2-foot > .r3-go.r3-go { flex: 1 1 auto; }
+/* способов бывает девять (круги III–IX, посох, свой запас): все на виду, рядами, за край ничего не прячется */
+.r3-ways { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+/* метамагия на карточке: название с ценой бывает в три строки, до краёв желобка остаётся воздух */
+.drawer-acts .app-notice-pre .mode-sw-b { padding-block: 7px; }
+html:root body .r3-ways > .slot-tile { flex: 1 1 74px; min-width: min-content; }
+@media (prefers-reduced-motion: reduce) { .r3 .r2-res.is-shown :is(.r2-line, .r2-sum) { animation: none; } }
+
+/* кубики лежат: сколько и чего брошено, уже сказано под числом */
+.r3 .r2-zone .tb-dmg, .r3-pre .tb-dmg { display: none; }
+.r3.is-idle .r2-zone .tb-calm:not(.ray-kept) { display: none; }
+.r3 .r2-row.is-ray .r2-row-d { display: none; }
+.r3 .r2-zone.is-landed .tb-mode-l { margin-top: 0; }
+.r3-forgot { display: flex; justify-content: center; }
+.r3-forgot > .mode-sw, .r3-forgot > :not(.r3-forgot-b) { flex: 1 1 auto; }
+.r3-forgot-b { min-height: 44px; font-size: 14px; opacity: .8; }
+.r3 .r2-zone > * + * { margin-top: 12px; }
+
+.r3.is-idle .r2-zone .tb-later, .r3.is-idle .r2-zone > .tb-mode-l:first-child { display: none; }
+.r3-next { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid rgba(241, 228, 200, .18); }
+.r3-next > b { font: 600 14px/1.2 var(--f-win-text, var(--f-text)); color: #fbf1dc; }
+/* места внизу хватает: ответ про каждый луч во всю ширину карточки */
+.r3 .r2-dock .ft-rays { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
+.r3 .r2-row.is-ray .r2-row-m { display: none; }
+/* читают про умение: остальное про шаг подождёт под описанием */
+.r3 .r2-zone.is-desc ~ .r2-dock { display: none; }
+/* ── лучи вместе: карточка про один луч; остальные видны наверху вместе со своим ответом ── */
+.r3 .r2-row.is-ray.is-lost .r2-row-t { opacity: .5; }
+.r3 .ray-word { margin-left: 6px; font-weight: 700; color: #f3d9a4; }
+.r3 .r2-zone .ray-say { margin: 0; text-align: left; font: 700 16px/1.2 var(--f-win-text, var(--f-text)); color: #fbf1dc; }
+.r3 .r2-zone .ray-back { margin: 0; text-align: center; text-wrap: balance; font: 400 14px/1.3 var(--f-win-text, var(--f-text)); color: #f1e4c8; opacity: .85; }
+.r3 .r2-dock .r3-rest { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+html:root body .r3 .r2-dock .r3-rest > button.go.go-soft { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin: 0; padding-inline: 4px; font-size: 14px; white-space: nowrap; }
+.r3 .r3-card.is-each { gap: 10px; padding-top: 12px; }
+.r3 .is-each .r2-zone > * + * { margin-top: 8px; }
+.r3 .is-each .r2-dock .ft-flow > :first-child { margin-top: 0; }
+.r3 .is-each .r2-dock .mode-sw-t { display: none; }
+.r3 .is-each.no-rest .r3-rest { display: none; }
+.r3 .r2-stage.is-rows:has(.r2-row.is-ray) .r2-res { min-height: 0; }
+.r3 .r2-track.is-four { min-width: 0; padding-inline: 4px; }
+.r3 .r2-track.is-four .st-seg { flex-basis: 8px; }
+.r3 .r2-track.is-four .st-node { width: 26px; height: 26px; }
+.r3 .r2-track.is-four .st-node:not(.is-now) > .st-n { visibility: hidden !important; }
+.r3 .r2-track.is-lots { flex: 1 1 auto; min-width: 0; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.r3 .ray-of { font: 700 18px/1.1 var(--f-num, var(--f-text)); color: #fbf1dc; white-space: nowrap; }
+.r3 .ray-of-t { order: -1; font: 500 12px/1.2 var(--f-win-text, var(--f-text)); color: #cfc3ad; }
+@media (max-width: 374px) { .r3 .r2-track.is-four .st-seg { flex-basis: 3px; } .r3 .r2-track.is-four .st-node { width: 24px; height: 24px; } }
+.r3 .r2-row.is-mini .r2-row-d { display: none; }
+.r3 .r2-row.is-mini .r2-row-h { display: grid; justify-items: start; gap: 0; }
+
+/* кубик летит сам (волна после заклинания): карточки в руке нет, лист остаётся виден */
+.r3.is-solo > .r2-ui > .r3-card { visibility: hidden; }
+.r3.is-solo.is-open .r2-veil { opacity: .6; }
+.r3:has(.r2-dock .sg-own) .r2-zone > .tb-calm { display: none; }
