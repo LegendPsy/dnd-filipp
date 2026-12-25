@@ -15,7 +15,7 @@ const wild = (rows) => () => {
   return h;
 };
 const shelf = (/** @type {string[]} */ ...rows) => () => shelfHero(6, [...rows, 'elixir-healing']), three = shelf('elixir-flight', 'elixir-swiftness');
-const drink = (/** @type {string} */ id) => use(id, { opts: { self: true } }), give = (o = {}) => ({ t: 'elixir.give', row: 'elixir-flight', ...o });
+const drink = (/** @type {string} */ id, o = {}) => use(id, { opts: { self: true, ...o } }), give = (o = {}) => ({ t: 'elixir.give', row: 'elixir-flight', ...o });
 const cannon = (/** @type {string} */ k, o = {}) => use('eldritch-cannon', { opts: { pick: { 'cannon-kind': `cannon-${k}` }, ...o } });
 const caught = use('mantle-of-whispers-capture', { opts: { name: 'Капитан стражи' } }), blade = use('infuse-enhanced-weapon', { opts: { uid: 'i0' } }), web = { t: 'store.set', spell: 'web', uid: 'i0' };
 
@@ -48,7 +48,7 @@ export const OWN = [
   ['maker.copy', forge, 'bag', [], [use('infuse-replicate-bag-of-holding')]],
   ['maker.store', store, 'fight', [], [web]],
   ['maker.unstore', store, 'fight', [web], [{ t: 'store.set' }]],
-  ...['swiftness', 'resilience', 'boldness', 'flight', 'transformation'].map((x) => /** @type {import('./live.js').Play} */ (['potion.drink', shelf(`elixir-${x}`), 'fight', [], [drink(`elixir-${x}`)]])),
+  ...['swiftness', 'resilience', 'boldness', 'flight', 'transformation'].map((x) => /** @type {import('./live.js').Play} */ (['potion.drink', shelf(`elixir-${x}`), 'fight', [], [drink(`elixir-${x}`, x === 'transformation' ? { way: 'look' } : {})]])),
   ['potion.treat', three, 'fight', [], [use('elixir-flight', { opts: { self: false } })]],
   ['potion.give', three, 'fight', [], [give()]],
   ['potion.back', three, 'fight', [give()], [give({ back: true })]],
