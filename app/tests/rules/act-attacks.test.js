@@ -70,6 +70,12 @@ const BOOK = {
   'unwavering-strike': { grant: 'melee-weapon', n: 1, adv: true, dmg: true },
   // Рыцарь эха (EGW): в действии Атака ещё одна рукопашная атака с места эха
   'unleash-incarnation': { grant: 'melee', n: 1 },
+  // Тигр (SCAG): после прыжка на 20 футов бонусным действием ещё рукопашная атака оружием; Самурай (XGE): вместо преимущества ещё атака по той же цели
+  'tiger-pounce': { grant: 'melee-weapon', n: 1 }, 'rapid-strike': { grant: 'weapon', n: 1 },
+  // Кавалерист (XGE), 18 уровень: провоцированная атака в чужой ход особой реакцией; Странник горизонта (XGE): третья атака по третьему существу
+  'vigilant-defender': { grant: 'melee', n: 1 }, 'distant-strike': { grant: 'weapon', n: 1 },
+  // Пьяный мастер (XGE): в Шквале ещё до трёх безоружных ударов; Астральное тело (TCE): третий удар астральными руками
+  'intoxicated-frenzy': { grant: 'unarmed', n: 3 }, 'astral-barrage': { grant: 'unarmed', n: 1 },
   // Домен войны (PHB): одна атака оружием бонусным действием
   'war-priest': { grant: 'weapon', n: 1 },
   // Душа мщения (PHB): рукопашная атака оружием по цели Клятвы вражды
@@ -87,7 +93,7 @@ const BOOK = {
   'man-quick-toss': { grant: 'thrown', n: 1, dmg: true },
 
   // Эхо воина (EGW): провоцированная атака от эха; Страж (TCE): удар той же реакцией, что притянула
-  'echo-opportunity': { grant: 'melee-weapon', n: 1 }, 'perfected-guardian-pull': { grant: 'melee-weapon', n: 1 },
+  'echo-opportunity': { grant: 'melee', n: 1 }, 'perfected-guardian-pull': { grant: 'melee-weapon', n: 1 },
   // вещи, которые отвечают ударом (DMG, EGW, TCE, MOT, CoA): реакция платит за атаку этой вещью
   ...Object.fromEntries(['answerer', 'back-talker', 'concluder', 'last-quip', 'rebutter', 'replier', 'retorter', 'scather', 'squelcher'].map((s) => [`sword-of-answering-${s}-a1`, { grant: `with:sword-of-answering-${s}`, n: 1, adv: true }])),
   'ruins-wake-dormant-a1': { grant: 'with:ruins-wake-dormant', n: 1, adv: true }, 'ruins-wake-awakened-r1': { grant: 'with:ruins-wake-awakened', n: 1, adv: true }, 'ruins-wake-exalted-r1': { grant: 'with:ruins-wake-exalted', n: 1, adv: true },

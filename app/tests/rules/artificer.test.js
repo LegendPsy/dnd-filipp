@@ -231,9 +231,9 @@ test('Боевой кузнец: воинское оружие, Интеллек
 });
 
 test('Алхимик: эликсир по таблице к6, Химическое мастерство — сопротивления, иммунитет к отравлению, два заклинания раз в день', () => {
-  const t = /** @type {any} */ (rules.tables.get('experimental-elixir')).t;
-  assert.equal(t.die, 6);
-  assert.deepEqual(t.rows.map((/** @type {any} */ r) => r.lo), [1, 2, 3, 4, 5, 6]);
+  const t = /** @type {any} */ (rules.acts.get('experimental-elixir')).a;
+  assert.equal(t.roll, '1d6');
+  assert.deepEqual(t.table.map((/** @type {any} */ r) => r[3]), ['healing', 'swiftness', 'resilience', 'boldness', 'flight', 'transformation'].map((k) => `elixir-${k}`));
   const { sh } = at('alchemist', 15);
   assert.ok(sh.defense.res.includes('acid') && sh.defense.res.includes('poi'));
   assert.ok(sh.defense.cimm.includes('poisoned'));

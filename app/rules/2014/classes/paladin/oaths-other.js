@@ -67,12 +67,12 @@ export const crown = {
     {
       // Бонусным действием за канал: выбранные существа в 30 футах, что слышат вас и у кого не больше половины хитов, — 1к6 + Харизма (не меньше 1).
       id: 'turn-the-tide', n: 'Божественный канал: Переломить ход', en: 'Channel Divinity: Turn the Tide',
-      acts: [{ id: 'turn-the-tide', n: 'Переломить ход', cost: 'bonus', pay: CHANNEL, area: { shape: 'emanation', size: 30 }, tgt: { self: true }, heal: '1d6 + max(1, mod.cha)', note: 'только тем, у кого не больше половины хитов' }],
+      acts: [{ id: 'turn-the-tide', n: 'Переломить ход', cost: 'bonus', pay: CHANNEL, area: { shape: 'emanation', size: 30 }, tgt: { self: true, half: true }, heal: '1d6 + max(1, mod.cha)', note: 'выбранным существам в 30 футах, которые слышат вас; только тем, у кого не больше половины хитов' }],
     },
     {
       // Реакцией: существо в 5 футах получает урон — вместо него получаете вы; этот урон нельзя уменьшить или предотвратить.
       id: 'divine-allegiance', n: 'Божественная верность', en: 'Divine Allegiance',
-      acts: [{ id: 'divine-allegiance', n: 'Божественная верность', cost: 'reaction', when: 'ally-damage', range: 5, note: 'урон существа в 5 футах получаете вы, его нельзя уменьшить или предотвратить' }],
+      acts: [{ id: 'divine-allegiance', n: 'Божественная верность', cost: 'reaction', when: 'ally-damage', range: 5, note: 'весь урон существа в 5 футах получаете вы: впишите его в «Меня ранили» без вида урона, уменьшить или предотвратить его нельзя' }],
     },
     { id: 'unyielding-spirit', n: 'Непреклонный дух', en: 'Unyielding Spirit', mods: [{ k: 'adv.save', if: 'vs:paralyzed' }, { k: 'adv.save', if: 'vs:stunned' }] },
     {
@@ -102,10 +102,10 @@ export const conquest = {
       acts: [{ id: 'conquest-guided-strike', n: 'Направленный удар', cost: 'free', when: ['attack', 'miss'], pay: CHANNEL, roll: '10', hook: 'add-to-roll', note: '+10 к своему броску атаки после броска, пока не ясен итог' }],
     },
     {
-      // Пока вы не недееспособны, аура 10 футов (с 18 уровня — 30), не сквозь укрытие: испуганный вами в ней — скорость 0,
+      // Пока вы не недееспособны, аура 10 футов (с 18 уровня — 30), не за полное укрытие: испуганный вами в ней — скорость 0,
       // начинает там ход — психическая энергия, равная половине уровня паладина.
       id: 'aura-of-conquest', n: 'Аура покорения', en: 'Aura of Conquest',
-      acts: [{ id: 'aura-of-conquest', n: 'Аура покорения', cost: 'free', when: 'turn-start', if: '!cond:incapacitated', dmg: [{ d: 'clvl / 2', t: 'psy' }], note: 'испуганному вами существу, которое начинает ход в ауре (x.aura, футов, не сквозь укрытие); его скорость там 0' }],
+      acts: [{ id: 'aura-of-conquest', n: 'Аура покорения', cost: 'free', when: 'turn-start', if: '!cond:incapacitated', dmg: [{ d: 'clvl / 2', t: 'psy' }], note: 'испуганному вами существу, которое начинает ход в ауре (10 футов, с 18 уровня 30; не за полным укрытием); его скорость там 0' }],
     },
     {
       // Существо попало по вам атакой — получает психическую энергию, равную модификатору Харизмы (не меньше 1), если вы не недееспособны.
@@ -136,17 +136,17 @@ export const redemption = {
       // Реакцией за канал: атакующий в 30 футах только что нанёс урон атакой не вам — спасбросок Мудрости;
       // провал — излучение, равное нанесённому урону; успех — половина.
       id: 'rebuke-the-violent', n: 'Божественный канал: Упрёк жестоким', en: 'Channel Divinity: Rebuke the Violent',
-      acts: [{ id: 'rebuke-the-violent', n: 'Упрёк жестоким', cost: 'reaction', when: 'ally-damage', pay: CHANNEL, range: 30, tgt: { n: 1 }, save: { ab: 'wis', half: true }, note: 'атакующий в 30 футах сразу после урона атакой по другому существу (не вам); провал — излучение, сколько он нанёс, успех — половина' }],
+      acts: [{ id: 'rebuke-the-violent', n: 'Упрёк жестоким', cost: 'reaction', when: 'ally-damage', pay: CHANNEL, range: 30, tgt: { n: 1 }, save: { ab: 'wis', half: true }, note: 'атакующий в 30 футах сразу после урона атакой по другому существу (не вам); провал — урон излучением, сколько он нанёс той атакой, успех — половина; число скажет мастер' }],
     },
     {
       // Реакцией: существо в 10 футах (с 18 уровня — в 30) получает урон — получаете его вы; другие эффекты урона не переходят, уменьшить нельзя.
       id: 'aura-of-the-guardian', n: 'Аура стража', en: 'Aura of the Guardian',
-      acts: [{ id: 'aura-of-the-guardian', n: 'Аура стража', cost: 'reaction', when: 'ally-damage', note: 'существо в радиусе ауры (x.aura, футов); переходит только урон, его нельзя уменьшить' }],
+      acts: [{ id: 'aura-of-the-guardian', n: 'Аура стража', cost: 'reaction', when: 'ally-damage', note: 'существо в 10 футах (с 18 уровня в 30); переходит только урон: впишите его в «Меня ранили» без вида урона, уменьшить или предотвратить его нельзя' }],
     },
     {
       // Кончаете ход в бою с хитами меньше половины и не недееспособны — восстанавливаете 1к6 + половину уровня паладина.
       id: 'protective-spirit', n: 'Защищающий дух', en: 'Protective Spirit',
-      acts: [{ id: 'protective-spirit', n: 'Защищающий дух', cost: 'free', when: 'turn-end', if: 'hp:half', tgt: { self: 'only' }, heal: '1d6 + clvl / 2', note: 'в бою, хитов меньше половины, вы не недееспособны' }],
+      acts: [{ id: 'protective-spirit', n: 'Защищающий дух', cost: 'free', when: 'turn-end', if: 'hp:under & !cond:incapacitated', tgt: { self: 'only' }, heal: '1d6 + clvl / 2', note: 'в бою, хитов меньше половины, вы не недееспособны' }],
     },
     {
       // Сопротивление всему урону от других существ; попавший по вам атакой получает излучение — половину урона, что вы получили.

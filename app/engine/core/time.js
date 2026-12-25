@@ -197,6 +197,13 @@ export function turnStart(c, cmd = {}) {
     }
     if (t.hook === 'wild-surge') surgeTurn(c);
   }
+  // умения, которые сами лечат в начале хода (Уцелевший Чемпиона: хитов не больше половины и не 0)
+  for (const v of (st.hp.cur ?? 1) > 0 && !st.death?.dead ? c.sheet().acts : []) {
+    const a = c.rules.acts.get(v.id)?.a;
+    if (a?.cost !== 'auto' || a.when !== 'turn-start' || a.tgt?.self !== 'only' || !a.heal || v.ok === false) continue;
+    const sh = c.sheet();
+    healBy(c, c.dice(a.heal, { kind: 'heal', of: a.id, owner: { cls: v.src?.cls }, ...(sh.healMax ? { max: true } : {}) }).total);
+  }
   // медальон затягивающихся ран: умирая, в начале хода герой стабилизируется сам
   if ((st.hp.cur ?? 1) <= 0 && !st.form && !st.death?.dead && !st.death?.stable && c.sheet().flags.autoStable) {
     steady(c);
@@ -299,6 +306,7 @@ export function restShort(c, cmd) {
     c.dirty();
   }
   endOn(c, 'rest-end');
+  endOn(c, 'rest-short');
   recharge(c, ['short', 'rest-short']);
   openModes(c, ['short']);
   c.emit('rest', { kind: 'short' });
@@ -393,6 +401,7 @@ export function restLong(c, cmd) {
   // ресурсы: всё, что возвращается отдыхом, рассветом, закатом или ходом
   endOn(c, 'rest-end');
   endOn(c, 'rest-long-end');
+  endOn(c, 'rest-long');
   recharge(c, ['short', 'long', 'dawn', 'dusk', 'turn', 'each-turn', 'round', 'init', 'rest-short', 'rest-long']);
   // заряды вещей: на рассвете по формуле вещи. Вещь без правила возврата (on) отдыхом заряды не получает:
   // одноразовые запасы, возврат «через 24 часа после последнего» или «в узле стихии» лист не считает.

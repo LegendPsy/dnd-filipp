@@ -50,6 +50,7 @@ const TOTEM_SPIRIT = [
   {
     id: 'totem-spirit-eagle', n: 'Орёл',
     acts: [{ id: 'eagle-dash', n: 'Рывок орла', cost: 'bonus', if: `${RAGING} & ${NO_HEAVY}`, eff: { id: 'eagle-dash', dur: 'special', end: 'turn-end', mods: [{ k: 'speed.dash', v: 1 }] } }],
+    mods: [{ k: 'dis.attacked', if: `${RAGING} & ${NO_HEAVY} & vs:opportunity` }],
     note: 'в Ярости без тяжёлого доспеха: провоцированные атаки по вам с помехой, Рывок — бонусным действием',
   },
   { id: 'totem-spirit-elk', n: 'Лось', book: 'scag', mods: [{ k: 'speed.walk.add', v: 15, if: `${RAGING} & ${NO_HEAVY}` }] },
@@ -83,7 +84,7 @@ const ATTUNEMENT = [
   },
   {
     id: 'attunement-tiger', n: 'Тигр', book: 'scag',
-    acts: [{ id: 'tiger-pounce', n: 'Прыжок тигра', cost: 'bonus', if: RAGING, note: 'сразу после 20 футов по прямой к Большой или меньшей цели и рукопашной атаки оружием по ней — ещё одна такая атака' }],
+    acts: [{ id: 'tiger-pounce', n: 'Прыжок тигра', cost: 'bonus', if: RAGING, grant: { n: 1, only: 'melee-weapon' }, note: 'сразу после 20 футов по прямой к Большой или меньшей цели и рукопашной атаки оружием по ней — ещё одна такая атака' }],
   },
   {
     id: 'attunement-wolf', n: 'Волк',

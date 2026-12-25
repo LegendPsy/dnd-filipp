@@ -59,7 +59,7 @@ export const horizonWalker = {
       // Бонусным действием выбрать видимое существо в 30 футах: следующее попадание по нему в этот ход оружием — весь урон силовым полем
       // и ещё 1к8 силовым полем; с 11 уровня 2к8.
       id: 'planar-warrior', n: 'Планарный воин', en: 'Planar Warrior',
-      acts: [{ id: 'planar-warrior', n: 'Планарный воин', cost: 'bonus', if: 'turn:own', range: 30, tgt: { n: 1 }, eff: { id: 'planar-warrior', dur: '1 round', end: 'turn-end', foe: {}, acts: [{ id: 'planar-warrior-hit', n: 'Планарный воин: попадание', cost: 'free', when: 'my-hit', if: 'foe:planar-warrior & atk:weapon', dmg: [{ d: '(step(clvl, 3:1, 11:2))d8', t: 'force' }], next: true, note: 'весь урон этой атаки — силовым полем' }] }, note: 'следующее попадание по цели атакой оружием в этот ход: весь урон атаки — силовым полем, и ещё 1к8 (с 11 уровня 2к8)' }],
+      acts: [{ id: 'planar-warrior', n: 'Планарный воин', cost: 'bonus', if: 'turn:own', range: 30, tgt: { n: 1 }, eff: { id: 'planar-warrior', dur: '1 round', end: 'turn-end', foe: {}, acts: [{ id: 'planar-warrior-hit', n: 'Планарный воин: попадание', cost: 'free', when: 'my-hit', if: 'foe:planar-warrior & atk:weapon', dmg: [{ d: '(step(clvl, 3:1, 11:2))d8', t: 'force' }], recolor: 'force', next: true, note: 'весь урон этой атаки становится силовым полем' }] }, note: 'следующее попадание по цели атакой оружием в этот ход: весь урон атаки — силовым полем, и ещё 1к8 (с 11 уровня 2к8)' }],
     },
     {
       // Бонусным действием «Эфирность» без ячейки, но только до конца хода. Раз до короткого отдыха.
@@ -67,7 +67,11 @@ export const horizonWalker = {
       acts: [{ id: 'ethereal-step', n: 'Эфирный шаг', cost: 'bonus', use: SHORT, spell: 'etherealness', spellDur: '1 round', note: 'без ячейки; заклинание кончается в конце этого хода' }],
     },
     // Действием Атака: перед каждой атакой телепорт до 10 футов в видимое свободное место; атаковали двух разных существ — ещё атака по третьему.
-    { id: 'distant-strike', n: 'Далёкий удар', en: 'Distant Strike', note: 'действием Атака: перед каждой атакой телепорт до 10 футов в видимое место; атаковали двух разных — ещё одна атака по третьему существу' },
+    {
+      id: 'distant-strike', n: 'Далёкий удар', en: 'Distant Strike',
+      acts: [{ id: 'distant-strike', n: 'Далёкий удар: ещё атака', cost: 'free', if: 'turn:own', use: { n: 1, on: 'turn' }, grant: { n: 1, only: 'weapon' }, note: 'если действием Атака вы атаковали двух разных существ — ещё одна атака по третьему; перед каждой атакой телепорт до 10 футов' }],
+      note: 'действием Атака: перед каждой атакой телепорт до 10 футов в видимое место; атаковали двух разных — ещё одна атака по третьему существу',
+    },
     {
       // Получили урон от атаки — реакцией сопротивление всему урону этой атаки в этот ход.
       id: 'spectral-defense', n: 'Спектральная защита', en: 'Spectral Defense',
@@ -100,7 +104,10 @@ export const monsterSlayer = {
     {
       // Цель Добычи убийцы заставила делать спасбросок или вы вырываетесь из её захвата — +1к6 к броску.
       id: 'supernatural-defense', n: 'Сверхъестественная защита', en: 'Supernatural Defense',
-      acts: [{ id: 'supernatural-defense', n: 'Сверхъестественная защита', hook: 'add-to-roll', cost: 'free', when: 'save', if: 'act:slayers-prey & foe:slayers-prey', roll: '1d6', note: 'прибавить к каждому спасброску, который заставляет делать цель Добычи убийцы, и к проверке, чтобы вырваться из её захвата' }],
+      acts: [
+        { id: 'supernatural-defense', n: 'Сверхъестественная защита', hook: 'add-to-roll', cost: 'free', when: 'save', if: 'act:slayers-prey & foe:slayers-prey', roll: '1d6', note: 'прибавить к каждому спасброску, который заставляет делать цель Добычи убийцы' },
+        { id: 'supernatural-defense-escape', n: 'Сверхъестественная защита: захват', hook: 'add-to-roll', cost: 'free', when: 'check', if: 'act:slayers-prey & foe:slayers-prey & cond:grappled', roll: '1d6', note: 'прибавить к проверке, чтобы вырваться из захвата цели Добычи убийцы' },
+      ],
     },
     {
       // Видите, как существо в 60 футах накладывает заклинание или телепортируется, — реакцией спасбросок Мудрости;
@@ -261,7 +268,7 @@ export const drakewarden = {
       // Укус дракончика ещё +1к6 (всего +2к6), дракончик Большой и летает с вами верхом. Вы или он получили урон в 30 футах друг от друга —
       // реакцией сопротивление этому урону себе или ему. Раз — бонус мастерства.
       id: 'perfected-bond', n: 'Превосходная связь', en: 'Perfected Bond',
-      acts: [{ id: 'reflexive-resistance', n: 'Рефлективное сопротивление', cost: 'reaction', when: ['damage', 'ally-damage'], hook: 'res-dmg', use: PB_LONG, note: 'вам или дракончику, если вы в 30 футах друг от друга: сопротивление этому урону' }],
+      acts: [{ id: 'reflexive-resistance', n: 'Рефлективное сопротивление', cost: 'reaction', when: ['damage', 'ally-damage'], if: 'sum:drake-companion', hook: 'res-dmg', use: PB_LONG, note: 'вам или дракончику, если вы в 30 футах друг от друга: сопротивление этому урону' }],
       note: 'укус дракончика +2к6 урона его сущности; дракончик Большой; верхом может летать',
     },
   ],

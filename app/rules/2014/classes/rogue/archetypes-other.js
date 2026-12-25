@@ -94,8 +94,8 @@ export const scout = {
     {
       // Скорость ходьбы +10; есть скорость лазания или плавания — и им +10.
       id: 'superior-mobility', n: 'Превосходная мобильность', en: 'Superior Mobility',
-      mods: [{ k: 'speed.walk.add', v: 10 }],
-      note: 'если есть скорость лазания или плавания — им тоже +10',
+      mods: [{ k: 'speed.walk.add', v: 10 }, { k: 'speed.climb.add', v: 10 }, { k: 'speed.swim.add', v: 10 }],
+      note: 'скорости лазания и плавания тоже +10, если они у вас есть',
     },
     {
       // Преимущество на инициативу; первое существо, по которому вы попали в первом раунде, — до начала вашего хода атаки по нему
@@ -138,7 +138,7 @@ export const swashbuckler = {
     {
       // Бонусным действием — преимущество на следующую проверку Ловкости (Акробатика) или Силы (Атлетика) в этот ход.
       id: 'elegant-maneuver', n: 'Элегантный манёвр', en: 'Elegant Maneuver',
-      acts: [{ id: 'elegant-maneuver', n: 'Элегантный манёвр', cost: 'bonus', check: { skill: ['acrobatics', 'athletics'] }, eff: { id: 'elegant-maneuver', dur: 'special', end: 'turn-end', mods: [{ k: 'adv.skill-acrobatics' }, { k: 'adv.skill-athletics' }] }, note: 'только на следующую такую проверку' }],
+      acts: [{ id: 'elegant-maneuver', n: 'Элегантный манёвр', cost: 'bonus', check: { skill: ['acrobatics', 'athletics'] }, eff: { id: 'elegant-maneuver', dur: 'special', end: 'turn-end', once: true, mods: [{ k: 'adv.skill-acrobatics' }, { k: 'adv.skill-athletics' }] }, note: 'только на следующую такую проверку' }],
     },
     {
       // Промахнулись атакой — перебросить с преимуществом; раз до короткого или продолжительного отдыха.

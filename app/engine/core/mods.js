@@ -23,7 +23,7 @@ export const chargesOf = (rec) => rec?.magic?.charges ?? rec?.charges;
 /** Слова условий, которые зависят от конкретного броска. */
 export const ROLL_WORDS = new Set(['weapon', 'atk', 'ab', 'spell', 'cls', 'lvl', 'cantrip', 'school', 'type', 'prof', 'has', 'time', 'pay', 'with', 'magic', 'bonus', 'skill']);
 /** Слова условий, которые ядро знает о герое прямо сейчас. */
-export const STATE_WORDS = new Set(['armor', 'shield', 'wield', 'form', 'conc', 'hp', 'cond', 'act', 'mode', 'turn', 'see']);
+export const STATE_WORDS = new Set(['armor', 'shield', 'wield', 'form', 'conc', 'hp', 'cond', 'act', 'mode', 'turn', 'see', 'paid']);
 
 const PLACE = /\$([a-z0-9]+(?:-[a-z0-9]+)*)(?:\.([a-z_]+))?/g;
 
@@ -128,6 +128,8 @@ export function parseToken(raw) {
  * @property {Set<string>} act       id действующих эффектов
  * @property {Set<string>} [sum]     кто призван и рядом: вид существа и чем призван
  * @property {Set<string>} [have]    запасы, которые копят, где есть хоть один
+ * @property {Set<string>} [bag]     вещи, которые герой носит с собой
+ * @property {Set<string>} [paid]    умения, чьими уже оплаченными ударами герой бьёт в этот ход (Шквал ударов); вне боя не знаем
  * @property {Record<string,string>} modes
  * @property {string|undefined} turn  own | other | не знаем
  * @property {Set<string>} [see]     состояния, источник которых в поле зрения
@@ -155,7 +157,9 @@ export function stateToken(t, s) {
     case 'cond': ok = t.vals.some((v) => s.cond.has(v)); break;
     case 'act': ok = t.vals.some((v) => s.act.has(v)); break;
     case 'sum': ok = t.vals.some((v) => !!s.sum?.has(v)); break;
+    case 'paid': ok = s.paid ? t.vals.some((v) => !!s.paid?.has(v)) : undefined; break;
     case 'have': ok = t.vals.some((v) => !!s.have?.has(v)); break;
+    case 'bag': ok = t.vals.some((v) => !!s.bag?.has(v)); break;
     case 'mode': ok = t.vals.some((v) => {
       const [m, o] = v.split('=');
       return o === undefined ? m in s.modes : s.modes[m] === o;

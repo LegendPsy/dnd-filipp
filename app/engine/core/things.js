@@ -374,7 +374,8 @@ export function itemAway(c, uid) {
  * Кто может настроиться на вещь (DMG, «Настройка»; magic.by). Кто — любой из списков: класс (cls), заклинатель (caster),
  * раса или её разновидность (race: dwarf, gnome-mark-of-scribing), вид существа (type), предыстория (bg), владение навыком
  * (skill), язык (lang), Интеллект не ниже (int). И вместе с этим — все «и»: мировоззрение (align: коды dict.ALIGNMENTS),
- * размер (size). Мировоззрение, которое герой не записал, не мешает: его знает только игрок.
+ * размер (size). «Использование магических предметов» вора и «Учёный по магическим предметам» изобретателя (x.anyitem)
+ * снимают требования класса, расы и уровня. Мировоззрение, которое герой не записал, не мешает: его знает только игрок.
  * @param {Ctx} c @param {any} by @returns {boolean}
  */
 export function attuneFits(c, by) {
@@ -394,7 +395,7 @@ export function attuneFits(c, by) {
     by.int !== undefined && (sh.scores?.int ?? 0) >= by.int,
   ];
   const asked = ['cls', 'caster', 'race', 'type', 'bg', 'skill', 'lang', 'int'].some((k) => by[k] !== undefined);
-  if (asked && !who.some(Boolean)) return false;
+  if (asked && !who.some(Boolean) && !(sh.x?.anyitem && (by.cls || by.caster || by.race || by.type))) return false;
   const al = h.who?.align;
   if (by.align && al && al !== 'any' && !by.align.includes(al)) return false;
   if (by.size && !by.size.includes(race?.size ?? 'medium')) return false;

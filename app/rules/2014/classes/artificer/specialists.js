@@ -7,17 +7,21 @@ import { ARTIFICER, specialistSpells } from './parts.js';
 
 /** Интеллект, не меньше 1 (Реставрирующие реагенты, Магическая встряска). */
 const INT1 = 'max(1, mod.int)';
+/** Инструменты алхимика с собой. */
+const SUPPLIES = 'bag:alchemists-supplies';
 /** Раз до продолжительного отдыха. */
 const LONG1 = { n: 1, on: 'long' };
 
-/** Таблица «Экспериментальный эликсир» (к6): что получает выпивший. */
-const ELIXIR_ROWS = [
-  { lo: 1, hi: 1, id: 'elixir-healing', n: 'Лечение', cost: 'auto', heal: '2d4 + mod.int', note: 'выпивший восстанавливает 2к4 + Интеллект изобретателя хитов' },
-  { lo: 2, hi: 2, id: 'elixir-swiftness', n: 'Быстрота', cost: 'auto', eff: { id: 'elixir-swiftness', dur: '1 h', mods: [{ k: 'speed.walk.add', v: 10 }] }, note: 'скорость ходьбы выпившего +10 футов на час' },
-  { lo: 3, hi: 3, id: 'elixir-resilience', n: 'Стойкость', cost: 'auto', eff: { id: 'elixir-resilience', dur: '10 min', mods: [{ k: 'ac', v: 1 }] }, note: '+1 к КД на 10 минут' },
-  { lo: 4, hi: 4, id: 'elixir-boldness', n: 'Смелость', cost: 'auto', eff: { id: 'elixir-boldness', dur: '1 min', mods: [{ k: 'atk.all', v: '1d4' }, { k: 'save.all', v: '1d4' }] }, note: 'минуту +1к4 ко всем броскам атаки и спасброскам' },
-  { lo: 5, hi: 5, id: 'elixir-flight', n: 'Полёт', cost: 'auto', eff: { id: 'elixir-flight', dur: '10 min', mods: [{ k: 'speed.fly', v: 10 }] }, note: 'скорость полёта 10 футов на 10 минут' },
-  { lo: 6, hi: 6, id: 'elixir-transformation', n: 'Превращение', cost: 'auto', note: 'тело меняется, как от «Смены обличья» (выбирает выпивший), на 10 минут' },
+/** Таблица «Экспериментальный эликсир» (к6): что можно выпить. Пока эликсир в запасе, у него своя кнопка; выпили — ушла. */
+const elixir = (/** @type {string} */ id, /** @type {string} */ n, /** @type {any} */ x, /** @type {string} */ note) => ({ id: `elixir-${id}`, n: `Эликсир: ${n}`, cost: 'action', range: 'touch', tgt: { n: 1, self: true }, ...x, note });
+const elixirEff = (/** @type {string} */ id, /** @type {string} */ dur, /** @type {any[]} */ mods) => ({ eff: { id: `elixir-${id}`, dur, mods } });
+const ELIXIRS = [
+  elixir('healing', 'лечение', { heal: '2d4 + mod.int' }, 'выпивший восстанавливает 2к4 + ваш Интеллект хитов'),
+  elixir('swiftness', 'быстрота', elixirEff('swiftness', '1 h', [{ k: 'speed.walk.add', v: 10 }]), 'скорость ходьбы выпившего +10 футов на час'),
+  elixir('resilience', 'стойкость', elixirEff('resilience', '10 min', [{ k: 'ac', v: 1 }]), 'выпившему +1 к КД на 10 минут'),
+  elixir('boldness', 'смелость', elixirEff('boldness', '1 min', [{ k: 'atk.all', v: '1d4' }, { k: 'save.all', v: '1d4' }]), 'минуту выпивший прибавляет 1к4 к каждой атаке и спасброску'),
+  elixir('flight', 'полёт', elixirEff('flight', '10 min', [{ k: 'speed.fly', v: 10 }]), 'скорость полёта выпившего 10 футов на 10 минут'),
+  elixir('transformation', 'превращение', elixirEff('transformation', '10 min', []), 'на 10 минут тело выпившего меняется, как от «Смены обличья»; вариант выбирает он'),
 ];
 
 /** @type {any} */
@@ -31,10 +35,14 @@ export const alchemist = {
       // После продолжительного отдыха эликсир в пустой фляге (нужны инструменты алхимика при себе): к6 по таблице; с 6 уровня два, с 15 — три,
       // каждый бросается отдельно. Ещё — действием за ячейку 1 круга и выше, тогда эффект выбираете. Держится, пока не выпит или до конца следующего продолжительного отдыха.
       id: 'experimental-elixir', n: 'Экспериментальный эликсир', en: 'Experimental Elixir',
-      table: { id: 'experimental-elixir', n: 'Экспериментальный эликсир', die: 6, rows: ELIXIR_ROWS },
       acts: [
-        { id: 'experimental-elixir', n: 'Экспериментальный эликсир', cost: 'free', when: 'rest-long', roll: '1d6', note: 'эликсиров после отдыха: 1, с 6 уровня 2, с 15 уровня 3 — каждый бросается отдельно; нужна пустая фляга' },
-        { id: 'experimental-elixir-slot', n: 'Эликсир за ячейку', cost: 'action', pay: [{ slot: 1 }], note: 'эффект выбираете по таблице; нужна пустая фляга' },
+        {
+          id: 'experimental-elixir', n: 'Экспериментальный эликсир', cost: 'free', roll: '1d6', use: { n: 'step(clvl, 3:1, 6:2, 15:3)', on: 'long' },
+          table: ELIXIRS.map((x, k) => [k + 1, k + 1, x.n, x.id]),
+          eff: { id: 'experimental-elixir', dur: 'special', end: 'rest-long', rows: 'stock', acts: ELIXIRS },
+          note: 'после продолжительного отдыха: каждый эликсир бросается отдельно; нужны инструменты алхимика и пустая фляга',
+        },
+        { id: 'experimental-elixir-slot', n: 'Эликсир за ячейку', cost: 'action', pay: [{ slot: 1 }], redo: { act: 'experimental-elixir', pick: true }, note: 'эффект выбираете сами; нужна пустая фляга' },
       ],
       note: 'выпить или влить недееспособному — действием; эликсир держится до конца вашего следующего продолжительного отдыха',
     },
@@ -42,8 +50,11 @@ export const alchemist = {
       // Заклинание через инструменты алхимика: + Интеллект (не меньше 1) к одному броску лечения или урона кислотой, огнём, некротической энергией или ядом.
       id: 'alchemical-savant', n: 'Учёный алхимик', en: 'Alchemical Savant',
       mods: [
-        { k: 'heal.spell', v: INT1, if: 'item:alchemist', once: 'cast' },
-        { k: 'dmg.spell', v: INT1, if: 'item:alchemist & type:acid|fire|necro|poi', once: 'cast' },
+        // инструменты алхимика при себе — заклинания изобретателя идут через них; нет — спросит лоток
+        { k: 'heal.spell', v: INT1, if: `${SUPPLIES} & cls:artificer`, once: 'cast' },
+        { k: 'dmg.spell', v: INT1, if: `${SUPPLIES} & cls:artificer & type:acid|fire|necro|poi`, once: 'cast' },
+        { k: 'heal.spell', v: INT1, if: `!${SUPPLIES} & item:alchemist`, once: 'cast' },
+        { k: 'dmg.spell', v: INT1, if: `!${SUPPLIES} & item:alchemist & type:acid|fire|necro|poi`, once: 'cast' },
       ],
       note: 'только к одному броску заклинания: лечению или урону',
     },
@@ -52,7 +63,7 @@ export const alchemist = {
       // через инструменты алхимика, Интеллект раз (не меньше 1) до продолжительного отдыха.
       id: 'restorative-reagents', n: 'Восстанавливающие реагенты', en: 'Restorative Reagents',
       spells: [{ id: 'lesser-restoration', how: 'innate', cls: ARTIFICER, use: { n: INT1, on: 'long' } }],
-      acts: [{ id: 'restorative-reagents', n: 'Восстанавливающие реагенты', cost: 'free', tgt: { n: 1, self: true }, thp: '2d6 + mod.int', note: 'выпивший ваш эликсир получает временные хиты (не меньше 1)' }],
+      acts: [{ id: 'restorative-reagents', n: 'Восстанавливающие реагенты', cost: 'free', tgt: { n: 1, self: true }, thp: 'max(1, 2d6 + mod.int)', note: 'вместе с каждым вашим эликсиром: выпивший получает временные хиты' }],
       note: '«Малое восстановление» этим умением — только через инструменты алхимика',
     },
     {
@@ -84,7 +95,7 @@ export const armorer = {
       // Действием с инструментами кузнеца в руке надетый доспех становится магическим: без требования Силы, фокусировка заклинаний изобретателя,
       // не снять против воли, закрывает всё тело (шлем — бонусным действием), заменяет конечности; снять или надеть — действием.
       id: 'arcane-armor', n: 'Мистический доспех', en: 'Arcane Armor',
-      acts: [{ id: 'arcane-armor', n: 'Мистический доспех', cost: 'action', range: 'self', eff: { id: 'arcane-armor', dur: 'disp' }, note: 'нужны инструменты кузнеца в руке; доспех остаётся магическим, пока не наденете другой или не умрёте' }],
+      acts: [{ id: 'arcane-armor', n: 'Мистический доспех', cost: 'action', range: 'self', eff: { id: 'arcane-armor', dur: 'disp', mods: [{ k: 'armor.str.none' }] }, note: 'нужны инструменты кузнеца в руке; доспех остаётся магическим, пока не наденете другой или не умрёте' }],
       note: 'без требования Силы; фокусировка заклинаний изобретателя; не снимается против воли; шлем убрать или выдвинуть — бонусным действием; снять или надеть — действием',
     },
     {
@@ -123,7 +134,7 @@ export const armorer = {
       id: 'perfected-armor', n: 'Идеальная броня', en: 'Perfected Armor',
       acts: [
         { id: 'perfected-guardian-pull', n: 'Притяжение стража', cost: 'reaction', when: 'end-turn-near', if: GUARDIAN, use: { n: 'pb', on: 'long' }, range: 30, tgt: { n: 1 }, save: { ab: 'str' }, grant: { n: 1, only: 'melee-weapon' }, note: 'существо Огромное и меньше; провал — притянуть до 25 футов; оказалось в 5 футах — рукопашная атака оружием этой же реакцией' },
-        { id: 'perfected-infiltrator-glimmer', n: 'Мерцание лазутчика', cost: 'free', when: 'my-hit', if: INFILTRATOR, dmg: [{ d: '1d6', t: 'elec' }], note: 'получивший урон молниемёта до начала вашего хода светится: помеха на атаки по вам, следующая атака по нему с преимуществом, при попадании ею ещё 1к6 электричеством' },
+        { id: 'perfected-infiltrator-glimmer', n: 'Мерцание лазутчика', cost: 'free', when: 'my-hit', if: `${INFILTRATOR} & with:lightning-launcher`, tgt: { n: 1 }, eff: { id: 'perfected-infiltrator-glimmer', dur: '1 round', end: 'turn-start', foe: {}, foeAdv: true, once: true, acts: [{ id: 'perfected-infiltrator-glimmer-hit', n: 'Мерцание: ещё разряд', cost: 'free', when: 'my-hit', if: 'foe:perfected-infiltrator-glimmer', next: true, dmg: [{ d: '1d6', t: 'elec' }], note: 'следующая атака по светящемуся: ещё 1к6 электричеством' }] }, note: 'до начала вашего хода цель светится: по вам она атакует с помехой, следующая атака по ней (ваша или союзника) с преимуществом и при попадании ещё 1к6 электричеством' },
       ],
     },
   ],
@@ -133,6 +144,8 @@ export const armorer = {
 const CANNON_DIE = '(step(clvl, 3:2, 9:3))d8';
 /** Пока стоит пушка. */
 const CANNON = 'act:eldritch-cannon';
+/** С 15 уровня обе пушки стреляют одним бонусным действием. */
+const BOTH = { joins: ['cannon-flamethrower', 'cannon-force-ballista', 'cannon-protector'], joinsAt: 15 };
 
 /** @type {any} */
 export const artillerist = {
@@ -147,10 +160,10 @@ export const artillerist = {
       // Бонусным действием (вы в 60 футах) — выстрел и шаг до 15 футов, если у пушки ноги.
       id: 'eldritch-cannon', n: 'Мистическая пушка', en: 'Eldritch Cannon',
       acts: [
-        { id: 'eldritch-cannon', n: 'Создать мистическую пушку', cost: 'action', use: LONG1, payAlt: [{ slot: 1 }], range: 5, eff: { id: 'eldritch-cannon', dur: '1 h' }, summon: { creature: 'eldritch-cannon', turn: 'my-turn' }, note: 'вид пушки — огнемёт, силовая баллиста или защитник; КД 18, хиты 5 × уровень изобретателя; одна пушка (с 15 уровня две); убрать — действием; «Починка» лечит ей 2к6' },
-        { id: 'cannon-flamethrower', n: 'Пушка: огнемёт', cost: 'bonus', if: CANNON, area: { shape: 'cone', size: 15 }, save: { ab: 'dex', half: true }, dmg: [{ d: CANNON_DIE, t: 'fire' }], note: 'конус от пушки; горючие бесхозные предметы загораются; вы в 60 футах от пушки' },
-        { id: 'cannon-force-ballista', n: 'Пушка: силовая баллиста', cost: 'bonus', if: CANNON, atk: 'ranged-spell', range: 120, tgt: { n: 1 }, dmg: [{ d: CANNON_DIE, t: 'force' }], note: 'дальность — от пушки; попавшее существо отлетает от пушки на 5 футов' },
-        { id: 'cannon-protector', n: 'Пушка: защитник', cost: 'bonus', if: CANNON, area: { shape: 'emanation', size: 10 }, thp: '1d8 + max(1, mod.int)', note: 'пушке и выбранным существам в 10 футах от неё' },
+        { id: 'eldritch-cannon', n: 'Создать мистическую пушку', cost: 'action', joins: ['eldritch-cannon'], joinsAt: 15, use: LONG1, payAlt: [{ slot: 1 }], range: 5, eff: { id: 'eldritch-cannon', dur: '1 h' }, summon: { creature: 'eldritch-cannon', turn: 'my-turn', max: 'step(clvl, 3:1, 15:2)' }, note: 'вид пушки — огнемёт, силовая баллиста или защитник; КД 18, хиты 5 × уровень изобретателя; одна пушка (с 15 уровня две); убрать — действием; «Починка» лечит ей 2к6' },
+        { id: 'cannon-flamethrower', n: 'Пушка: огнемёт', cost: 'bonus', ...BOTH, if: CANNON, area: { shape: 'cone', size: 15 }, save: { ab: 'dex', half: true }, dmg: [{ d: CANNON_DIE, t: 'fire' }], note: 'конус от пушки; горючие бесхозные предметы загораются; вы в 60 футах от пушки' },
+        { id: 'cannon-force-ballista', n: 'Пушка: силовая баллиста', cost: 'bonus', ...BOTH, if: CANNON, atk: 'ranged-spell', range: 120, tgt: { n: 1 }, dmg: [{ d: CANNON_DIE, t: 'force' }], note: 'дальность — от пушки; попавшее существо отлетает от пушки на 5 футов' },
+        { id: 'cannon-protector', n: 'Пушка: защитник', cost: 'bonus', ...BOTH, if: CANNON, area: { shape: 'emanation', size: 10 }, thp: '1d8 + max(1, mod.int)', note: 'пушке и выбранным существам в 10 футах от неё' },
       ],
     },
     {
@@ -166,7 +179,7 @@ export const artillerist = {
       acts: [{ id: 'cannon-detonate', n: 'Взорвать пушку', cost: 'action', if: CANNON, area: { shape: 'sphere', size: 20 }, save: { ab: 'dex', half: true }, dmg: [{ d: '3d8', t: 'force' }], note: 'пушка уничтожается; вы в 60 футах от неё' }],
     },
     // Вы и союзники в 10 футах от пушки — в укрытии на половину; две пушки сразу (одним действием, не одной ячейкой), обе стреляют одним бонусным действием.
-    { id: 'fortified-position', n: 'Укреплённая позиция', en: 'Fortified Position', note: 'в 10 футах от вашей пушки вы и союзники в укрытии на половину (+2 к КД и спасброскам Ловкости); пушек может быть две, создаются одним действием, стреляют одним бонусным действием' },
+    { id: 'fortified-position', n: 'Укреплённая позиция', en: 'Fortified Position', note: 'в 10 футах от вашей пушки вы и союзники в укрытии наполовину: включите его в «Общих действиях»; пушек может быть две, создаются одним действием, стреляют одним бонусным действием' },
   ],
 };
 
@@ -209,7 +222,11 @@ export const battleSmith = {
       ],
     },
     // Разряд — 4к6 (уже в формуле); защитник +2 к КД; его «Отражение атаки» наносит атакующему 1к4 + Интеллект силовым полем.
-    { id: 'improved-defender', n: 'Улучшенный защитник', en: 'Improved Defender', note: 'стальной защитник +2 к КД; его «Отражение атаки» наносит атакующему 1к4 + ваш Интеллект силовым полем; разряд 4к6 уже посчитан' },
+    {
+      id: 'improved-defender', n: 'Улучшенный защитник', en: 'Improved Defender',
+      acts: [{ id: 'improved-defender-deflect', n: 'Отвести атаку: ответный урон', cost: 'free', when: 'ally-attacked', if: 'sum:steel-defender', dmg: [{ d: '1d4 + mod.int', t: 'force' }], note: 'защитник отвёл атаку: атакующий получает урон силовым полем' }],
+      note: 'стальной защитник +2 к КД; его «Отражение атаки» наносит атакующему 1к4 + ваш Интеллект силовым полем; разряд 4к6 уже посчитан',
+    },
   ],
 };
 

@@ -93,6 +93,8 @@ for (const { book, bundle } of EDITIONS) {
         const m = mods(base, b.cls, L);
         let h = make(b.cls, L, b.sub, base, optOf.get(actId) ?? actId);
         if (b.bow) h.bag.items = [{ uid: 'blade', id: 'shortbow', eq: 'both' }, { uid: 'arrows', id: 'arrow', n: 20 }];
+        // только выбранным оружием кэнсэя: рапира — его выбор
+        if (b.kensei) heroPlan(h, rules).slice(1).forEach((/** @type {any[]} */ q, /** @type {number} */ i) => { for (const d of q) if (d.id === 'kensei-melee') h.build.lv[i].picks[d.id] = ['kensei-m-rapier']; });
         if (b.magic) h.bag.items = [{ uid: 'blade', id: 'plus-1-weapon', base: 'rapier', eq: 'main' }];
         if (b.mode) h = play(journal(h), { t: 'mode.set', mode: b.mode[0], opt: b.mode[1] }, rules, {}).journal.hero;
         if (b.gain) for (const res of b.gain) h.state.res = { ...(h.state.res || {}), [res]: -1 };
