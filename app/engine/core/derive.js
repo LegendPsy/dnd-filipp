@@ -136,8 +136,10 @@ export function derive(hero, rulesIn, opt = {}) {
   // ——— вещи: что надето и что в руках ———
   /** @param {any} it */
   const itemRec = (it) => {
-    const rec = it.id !== undefined ? rules.items.get(it.id) : undefined;
+    const own = it.id !== undefined ? rules.items.get(it.id) : undefined;
     const base = it.base !== undefined ? rules.items.get(it.base) : undefined;
+    // «Оружие +1: револьвер»: магазин и его кнопки остаются от основы
+    const rec = own && base?.charges ? { ...own, ...(chargesOf(own) ? {} : { charges: base.charges }), acts: [...(own.acts || []), ...(base.acts || [])] } : own;
     return { rec, base, armor: rec?.armor ?? base?.armor, weapon: rec?.weapon ?? base?.weapon, cat: rec?.cat ?? base?.cat };
   };
   const items = (hero.bag?.items || []).map((/** @type {any} */ it) => ({ it, ...itemRec(it) }));
@@ -325,7 +327,8 @@ export function derive(hero, rulesIn, opt = {}) {
     turn: opt.turn ?? (st.turn ? (st.turn.me ? 'own' : 'other') : undefined),
     see,
     own: new Set(owned.map((/** @type {any} */ o) => o.f.id)),
-    gear: new Set(items.filter(itemOn).map((/** @type {any} */ x) => x.rec.id)),
+    // и основа: шипастый доспех +1 — тоже шипастый доспех
+    gear: new Set(items.filter(itemOn).flatMap((/** @type {any} */ x) => [x.rec.id, x.it.base].filter(Boolean))),
     race: new Set([b.race, b.sub ? `${b.race}-${b.sub}` : ''].filter(Boolean)),
   };
 
@@ -648,7 +651,10 @@ export function derive(hero, rulesIn, opt = {}) {
   const weaponProf = (x) => {
     const id = x.it.base ?? x.it.id;
     // посох бьёт как боевой посох (И9): владение боевым посохом годится
-    return !!flag('weapon.prof', { uid: x.it.uid }) || profWeapon.has(x.weapon.cat) || profWeapon.has(id) || profWeapon.has(x.it.id) || (x.rec?.cat === 'staff' && profWeapon.has('quarterstaff'))
+    // огнестрельным владеют отдельно: ни простое, ни воинское владение его не даёт (DMG, «Огнестрельное оружие»)
+    return !!flag('weapon.prof', { uid: x.it.uid }) || profWeapon.has((x.weapon.props || []).includes('firearm') ? 'firearm' : x.weapon.cat) || profWeapon.has(id) || profWeapon.has(x.it.id) || (x.rec?.cat === 'staff' && profWeapon.has('quarterstaff'))
+      // мастер решил, что огнестрельное в его мире привычно («Правила мастера»)
+      || ((x.weapon.props || []).includes('firearm') && hero.house?.opt?.firearms === true && profWeapon.has('martial'))
       // солнечным клинком владеют и те, кто владеет коротким мечом
       || (x.rec?.base?.prof || []).some((/** @type {string} */ w) => profWeapon.has(w));
   };
@@ -1306,6 +1312,8 @@ export function derive(hero, rulesIn, opt = {}) {
       ...(offWhy ? { twfNo: offWhy } : {}),
       ...(offNoMod ? { offNoMod: true } : {}),
       // один выстрел за действие, бонусное действие или реакцию: «перезарядка» и сеть
+      // патроны в магазине: выстрел тратит один, пустой магазин стрелять не даст (DMG, «Боекомплект»)
+      ...(props.has('reload') && charges[x.it.uid] ? { mag: { left: charges[x.it.uid].left, max: charges[x.it.uid].max } } : {}),
       ...(props.has('loading') && !flag('loading.none', ctx) ? { one: 'loading' } : ctx.with === 'net' || ctx.base === 'net' ? { one: 'net' } : {}),
       reach: range === 'melee' ? (props.has('reach') ? 10 : 5) + sum('reach') : undefined, rng,
       // крит с меньшего числа может дать само оружие (Меч Каса: 19–20) — только этой атакой
@@ -1492,6 +1500,8 @@ export function derive(hero, rulesIn, opt = {}) {
     acts.push(v);
   }
   const stowed = new Set(usesOf(hero, rules).filter((x) => !x.on).map((x) => x.it.uid));
+  // кнопки ружья (перезарядить, очередь) — на «Бое», только пока оно взято к бою
+  for (const a of attacks) if (a.mag && !a.ready) stowed.add(a.uid);
   for (const x of items) {
     if (!itemOn(x)) {
       if (body0 && !body0.gear) for (const a of x.rec?.acts || []) denied.push({ kind: 'act', id: a.id, why: 'gear' });
@@ -1646,9 +1656,12 @@ export function derive(hero, rulesIn, opt = {}) {
   const DMG = Object.keys(D.DAMAGE);
   /** @param {string} pre */
   const dmgFlags = (pre) => (flag(`${pre}.all`) ? [...DMG] : DMG.filter((t) => flag(`${pre}.${t}`)));
+  // «сопротивление, а если оно уже есть — иммунитет» (res.<вид>.or, маски драконов)
+  const orRes = DMG.filter((t) => flag(`res.${t}.or`));
+  const plainRes = dmgFlags('res');
   const defense = {
-    res: dmgFlags('res'),
-    imm: DMG.filter((t) => flag(`imm.${t}`)),
+    res: DMG.filter((t) => plainRes.includes(t) || orRes.includes(t)),
+    imm: DMG.filter((t) => flag(`imm.${t}`) || (orRes.includes(t) && plainRes.includes(t))),
     vuln: dmgFlags('vuln'),
     cimm: Object.keys(D.CONDITIONS).filter((c) => flag(`cimm.${c}`)),
     immune: Object.keys(D.TAGS).filter((t) => flag(`immune.${t}`)),
@@ -1661,7 +1674,8 @@ export function derive(hero, rulesIn, opt = {}) {
   // cimm — иммунитет к состоянию: окно «Состояния» называет, откуда он (Алексей 2026-12-19)
   for (const pre of ['res', 'imm', 'vuln', 'cimm']) {
     for (const t of /** @type {string[]} */ (/** @type {any} */ (defense)[pre])) {
-      const es = [...bag.get(`${pre}.${t}`, undefined, hpOk), ...(pre === 'imm' || pre === 'cimm' ? [] : bag.get(`${pre}.all`, undefined, hpOk))];
+      const es = [...bag.get(`${pre}.${t}`, undefined, hpOk), ...(pre === 'imm' || pre === 'cimm' ? [] : bag.get(`${pre}.all`, undefined, hpOk)),
+        ...(pre === 'res' || pre === 'imm' ? bag.get(`res.${t}.or`, undefined, hpOk) : [])];
       const names = es.map((e) => e.src?.n || e.src?.id).filter(Boolean);
       defense.from[`${pre}.${t}`] = [...new Set(names)];
       /** @type {Map<string, Owner>} */
@@ -1936,7 +1950,7 @@ function summonSheet(s, rules, varsFor, problems) {
     // острые чувства: на что опирается проверка Восприятия с преимуществом (нюх, слух, зрение)
     keen: [...new Set((x.traits || []).flatMap((/** @type {any} */ t) => (t.mods || []).filter((/** @type {any} */ m) => m.k === 'adv.skill-perception')
       .flatMap((/** @type {any} */ m) => /^sense:(.+)$/.exec(m.if || '')?.[1]?.split('|') || [])))],
-    mount: !!x.mount, noCheck: !!x.noCheck,
+    mount: !!x.mount || s.kind === 'mount', noCheck: !!x.noCheck,
     res: list(x.res), imm: list(x.imm), vuln: list(x.vuln), cimm: x.cimm || [],
     cond: s.cond || [],
     traits: (x.traits || []).map((/** @type {any} */ t) => ({ id: t.id, n: t.n, note: t.note, ...(t.prop ? { prop: Object.keys(t.prop)[0] } : {}) })),

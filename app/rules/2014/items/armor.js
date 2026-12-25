@@ -11,6 +11,7 @@ export const armor = [
   { id: 'scale-mail', n: 'Чешуйчатый доспех', en: 'Scale Mail', book: 'phb', cat: 'armor', cost: '50 gp', lb: 45, armor: { cat: 'medium', ac: 14, dex: 2, stealth: 'dis', metal: true } },
   { id: 'breastplate', n: 'Кираса', en: 'Breastplate', book: 'phb', cat: 'armor', cost: '400 gp', lb: 20, armor: { cat: 'medium', ac: 14, dex: 2, metal: true } },
   { id: 'half-plate', n: 'Полулаты', en: 'Half Plate', book: 'phb', cat: 'armor', cost: '750 gp', lb: 40, armor: { cat: 'medium', ac: 15, dex: 2, stealth: 'dis', metal: true } },
+  { id: 'spiked-armor', n: 'Шипастый доспех', en: 'Spiked Armor', book: 'scag', page: 121, cat: 'armor', cost: '75 gp', lb: 45, armor: { cat: 'medium', ac: 14, dex: 2, stealth: 'dis', metal: true } },
   { id: 'ring-mail', n: 'Колечный доспех', en: 'Ring Mail', book: 'phb', cat: 'armor', cost: '30 gp', lb: 40, armor: { cat: 'heavy', ac: 14, stealth: 'dis', metal: true } },
   { id: 'chain-mail', n: 'Кольчуга', en: 'Chain Mail', book: 'phb', cat: 'armor', cost: '75 gp', lb: 55, armor: { cat: 'heavy', ac: 16, str: 13, stealth: 'dis', metal: true } },
   { id: 'splint-armor', n: 'Наборный доспех', en: 'Splint', book: 'phb', cat: 'armor', cost: '200 gp', lb: 60, armor: { cat: 'heavy', ac: 17, str: 15, stealth: 'dis', metal: true } },

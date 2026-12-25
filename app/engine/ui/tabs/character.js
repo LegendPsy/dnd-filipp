@@ -243,7 +243,7 @@ export const SENSE_TEXT = /** @type {Record<string, string>} */ ({
 });
 
 /** Категории владений словами. */
-export const PROF_CAT = /** @type {Record<string, string>} */ ({ light: 'Лёгкие доспехи', medium: 'Средние доспехи', heavy: 'Тяжёлые доспехи', shield: 'Щиты', simple: 'Простое оружие', martial: 'Воинское оружие' });
+export const PROF_CAT = /** @type {Record<string, string>} */ ({ light: 'Лёгкие доспехи', medium: 'Средние доспехи', heavy: 'Тяжёлые доспехи', shield: 'Щиты', simple: 'Простое оружие', martial: 'Воинское оружие', firearm: 'Огнестрельное оружие' });
 
 /**
  * Владения по группам: инструменты, оружие, доспехи (имена словами) и что значит владеть. Один список на оба вида вкладки.

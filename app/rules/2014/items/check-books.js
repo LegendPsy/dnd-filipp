@@ -538,7 +538,7 @@ primer('lorehold-primer', 'Истории или Религии', 'жреца и
   add(id, 'На мне горе', 'special', 'душа вырвалась: пока её не уничтожат, у вас помеха', { eff: { dur: 'disp', mods: [{ k: 'dis.attack' }, { k: 'dis.check' }, { k: 'dis.save' }] } });
 }
 // мушкет без боеприпасов и без перезарядки, бьёт излучением
-put('lucent-destroyer', { weapon: { cat: 'martial', range: 'ranged', d: '1d12', t: 'rad', props: ['ammunition', 'two-handed'], rng: [40, 120] } });
+put('lucent-destroyer', { weapon: { cat: 'martial', range: 'ranged', d: '1d12', t: 'rad', props: ['ammunition', 'firearm', 'two-handed'], rng: [40, 120] } });
 fix('luxon-beacon', 'l1', { cost: '1 min', note: 'коснуться маяка и сосредоточиться: 8 часов рядом с вами частица. Одна частица за раз', eff: { dur: '8 h', acts: [
   { id: 'luxon-beacon-roll', n: 'Частица: ещё один к20', cost: 'free', when: ['fail-check', 'fail-save', 'attack'], pay: [{ res: 'luxon-beacon-bead' }], hook: 'lucky', note: 'ещё один к20 к своей атаке, проверке или спасброску: выбираете, какой взять. Частица тратится' },
   { id: 'luxon-beacon-bead', n: 'Частица: атака по вам', cost: 'free', when: 'attacked', use: { n: 1, on: 'never' }, roll: '1d20', hook: 'add-to-roll', note: 'бросьте к20 и скажите мастеру, какой из двух взять: ваш или атакующего. Частица тратится' },
@@ -868,11 +868,11 @@ for (const [st, dc, psy] of /** @type {[string, number, string][]} */ ([['dorman
 }
 put('throne-card', { dropActs: ['throne-card-cast-command'] });
 fix('throne-card', 'a1', { note: 'минуту преимущество на Запугивание и Убеждение, и эту же минуту картой можно накладывать «Приказ»', eff: { dur: '1 min', mods: [{ k: 'adv.skill-intimidation' }, { k: 'adv.skill-persuasion' }], acts: [{ id: 'throne-card-command', cost: 'action', spell: 'command', dc: 17, note: 'пока держится эта минута' }] } });
-put('thunderbuss', { weapon: { cat: 'martial', range: 'ranged', d: '1d10', t: 'snd', props: ['ammunition'], rng: [30, 90] } });
+put('thunderbuss', { weapon: { cat: 'martial', range: 'ranged', d: '1d10', t: 'snd', props: ['ammunition', 'firearm'], rng: [30, 90] } });
 add('thunderbuss', 'Руна бури', 'bonus', 'шар энергии взрывается в видимой точке. Провал — ещё и без реакций до конца вашего следующего хода', { use: DAWN, range: 30, area: { shape: 'sphere', size: 10 }, save: { ab: 'con', dc: 14, half: true }, dmg: [{ d: '3d6', t: 'snd' }] });
 fix('timepiece-of-travel', 'cast-longstrider', { tgt: { self: 'only' }, note: 'на себя, сколько угодно раз' });
 add('timepiece-of-travel', 'Пошаговый маршрут', 'free', 'назовите место в 10 милях, известное кому-то в 10 милях от него (хотя бы вам): голос, слышный только вам, ведёт безопасным прямым путём. Об опасных существах, врагах, ловушках и запертых дверях он не знает', { use: DAWN });
-put('topaz-annihilator', { base: null, when: 'carried', weapon: { cat: 'martial', range: 'ranged', d: '2d6', t: 'necro', props: ['ammunition', 'two-handed'], rng: [100, 300] } });
+put('topaz-annihilator', { base: null, when: 'carried', weapon: { cat: 'martial', range: 'ranged', d: '2d6', t: 'necro', props: ['ammunition', 'firearm', 'two-handed'], rng: [100, 300] } });
 add('two-birds-sling', 'Рикошет', 'free', 'попали этой пращой: ещё одна дальнобойная атака по второй цели в 10 футах от первой', { when: 'my-hit', if: 'with:two-birds-sling', grant: { n: 1, only: 'with:two-birds-sling' } });
 shoot('unbreakable-arrow', [{ k: 'atk.magic' }], 'Она не ломается: после боя подберите её', undefined, { pay: undefined });
 fix('uncommon-glamerweave', 'b2', { when: 'check', hook: 'add-to-roll' });

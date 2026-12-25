@@ -420,7 +420,7 @@ function mod(r, path, m, ctx) {
     } else {
       num(r, path + '.v', m.v, ctx);
     }
-    if (slots.weapon && !['simple', 'martial'].includes(slots.weapon)) ctx.needItem(r, path, slots.weapon, 'weapon');
+    if (slots.weapon && !['simple', 'martial', 'firearm'].includes(slots.weapon)) ctx.needItem(r, path, slots.weapon, 'weapon');
     if (slots.tool) ctx.needItem(r, path, slots.tool, 'tool');
     if (slots.tag && !(slots.tag in D.TAGS)) r.add(path, `слова «${slots.tag}» нет в dict.TAGS`);
     if (slots.choice) ctx.later(() => { if (!ctx.rules.choices.has(slots.choice)) r.add(path, `выбора «${slots.choice}» нет`); });
@@ -808,7 +808,7 @@ function doPart(r, path, o, ctx) {
   if (o.hook !== undefined) oneOf(r, path + '.hook', o.hook, D.HOOKS, 'особая механика (dict.HOOKS)');
 }
 
-const ACT_FIELDS = ['id', 'reform', 'okOnly', 'share', 'held', 'n', 'bare', 'as', 'spot', 'cost', 'when', 'at', 'pay', 'payAlt', 'ifOk', 'needs', 'joins', 'joinsAt', 'ride', 'use', 'if', 'sameFoe', 'afterAct', 'renews', 'ends', 'combo', 'advReroll', 'recharge', 'multi', 'till', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'exh', 'turnOnce', 'table', 'noConc', 'spellDur', 'formKind', 'way', 'nat', 'to', 'drainT', 'set', 'anyRoll', 'kinds', 'upTo', 'critAt', 'back', 'less', 'regain', 'swapPrep', 'give', 'drain', 'first', 'redo', 'twice', 'instead', 'within', 'recolor', 'thpOwn', 'cureOne', 'hurts', 'reway', 'bearer', ...DO_FIELDS, ...ATK_ROW_FIELDS];
+const ACT_FIELDS = ['id', 'reform', 'okOnly', 'share', 'held', 'n', 'bare', 'as', 'spot', 'cost', 'when', 'at', 'pay', 'payAlt', 'ifOk', 'needs', 'joins', 'joinsAt', 'ride', 'use', 'if', 'sameFoe', 'afterAct', 'renews', 'ends', 'combo', 'advReroll', 'recharge', 'multi', 'till', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'reload', 'then', 'check', 'crit', 'healMin', 'exh', 'turnOnce', 'table', 'noConc', 'spellDur', 'formKind', 'way', 'nat', 'to', 'drainT', 'set', 'anyRoll', 'kinds', 'upTo', 'critAt', 'back', 'less', 'regain', 'swapPrep', 'give', 'drain', 'first', 'redo', 'twice', 'instead', 'within', 'recolor', 'thpOwn', 'cureOne', 'hurts', 'reway', 'bearer', ...DO_FIELDS, ...ATK_ROW_FIELDS];
 /** Что разрешает grant: какие атаки идут без своей цены хода (уже оплачены умением); thrown — метательным оружием (Быстрый бросок). */
 export const GRANT_ONLY = ['unarmed', 'weapon', 'melee', 'melee-weapon', 'ranged-weapon', 'thrown', 'monk'];
 
@@ -824,6 +824,11 @@ function act(r, path, a, ctx) {
     if (!Array.isArray(a.give.from) || !a.give.from.length || Object.keys(a.give).some((k) => !['from', 'n', 'ask'].includes(k))) r.add(path + '.give', '{from: [id вещей], n, ask}');
     else if (a.give.n !== undefined && !(isInt(a.give.n) && a.give.n > 0) && !/^\d*d\d+$/.test(String(a.give.n))) r.add(path + '.give.n', "сколько штук: целое от 1 или кость вида '1d4'");
     else for (const id of a.give.from) ctx.later(() => { if (!ctx.rules.items.get(id)) r.add(path + '.give.from', `вещи «${id}» нет`); });
+  }
+  if ((a.hook === 'reload') !== !!a.reload) r.add(path + '.reload', "только вместе с hook 'reload': чем заряжают");
+  if (a.reload && shape(r, path + '.reload', a.reload, ['from'], ['full'])) {
+    ctx.needItem(r, path + '.reload.from', a.reload.from, 'ammo');
+    if (a.reload.full !== undefined && a.reload.full !== true) r.add(path + '.reload.full', 'true: одна штука наполняет весь магазин');
   }
   if ((a.hook === 'swap-prep') !== !!a.swapPrep) r.add(path + '.swapPrep', "только вместе с hook 'swap-prep'");
   if (a.swapPrep && (typeof a.swapPrep.cls !== 'string' || (a.swapPrep.school !== undefined && !(a.swapPrep.school in D.SCHOOLS)))) r.add(path + '.swapPrep', '{cls, school}');

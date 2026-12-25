@@ -120,70 +120,6 @@
 {"kind":"creature","en":"Crow","b":"wdmm","p":302,"st":"add","why":"зверь для обликов и призыва"}
 {"kind":"creature","en":"Giant Flying Spider","b":"wdmm","p":150,"st":"add","why":"зверь для обликов и призыва"}
 {"kind":"creature","en":"Space Hamster","b":"wdmm","p":251,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"item","en":"Antimatter Rifle","b":"dmg","p":268,"st":"add"}
-{"kind":"item","en":"Automatic Pistol","b":"dmg","p":268,"st":"add"}
-{"kind":"item","en":"Automatic Rifle","b":"dmg","p":268,"st":"add"}
-{"kind":"item","en":"Energy Cell","b":"dmg","p":268,"st":"add"}
-{"kind":"item","en":"Hunting Rifle","b":"dmg","p":268,"st":"add"}
-{"kind":"item","en":"Laser Pistol","b":"dmg","p":268,"st":"add"}
-{"kind":"item","en":"Laser Rifle","b":"dmg","p":268,"st":"add"}
-{"kind":"item","en":"Modern Bullet","b":"dmg","p":268,"st":"add"}
-{"kind":"item","en":"Modern Bullets (10)","b":"dmg","p":268,"st":"add"}
-{"kind":"item","en":"Musket","b":"dmg","p":268,"st":"add"}
-{"kind":"item","en":"Pistol","b":"dmg","p":268,"st":"add"}
-{"kind":"item","en":"Renaissance Bullet","b":"dmg","p":268,"st":"add"}
-{"kind":"item","en":"Renaissance Bullets (10)","b":"dmg","p":268,"st":"add"}
-{"kind":"item","en":"Revolver","b":"dmg","p":268,"st":"add"}
-{"kind":"item","en":"Shotgun","b":"dmg","p":268,"st":"add"}
-{"kind":"item","en":"Moorbounder","b":"egw","p":132,"st":"add"}
-{"kind":"item","en":"Helm of Disjunction","b":"hat-lmi","st":"add"}
-{"kind":"item","en":"Hither-Thither Staff","b":"hat-lmi","st":"add"}
-{"kind":"item","en":"Horn of Beckoning Death","b":"hat-lmi","st":"add"}
-{"kind":"item","en":"Red Wizard Blade","b":"hat-lmi","st":"add"}
-{"kind":"item","en":"Tablet of Reawakening","b":"hat-lmi","st":"add"}
-{"kind":"item","en":"Axe Beak","b":"idrotf","p":20,"st":"add"}
-{"kind":"item","en":"Dogsled","b":"idrotf","p":20,"st":"add"}
-{"kind":"item","en":"Sled Dog","b":"idrotf","p":20,"st":"add"}
-{"kind":"item","en":"Nightbringer","b":"mcv2dc","p":14,"st":"add"}
-{"kind":"item","en":"Chroapicosoa Fruit","b":"mismv2","st":"add"}
-{"kind":"item","en":"Ball Bearing","b":"phb","p":151,"st":"add"}
-{"kind":"item","en":"Caltrop","b":"phb","p":151,"st":"add"}
-{"kind":"item","en":"Camel","b":"phb","p":157,"st":"add"}
-{"kind":"item","en":"Carriage","b":"phb","p":157,"st":"add"}
-{"kind":"item","en":"Cart","b":"phb","p":157,"st":"add"}
-{"kind":"item","en":"Chariot","b":"phb","p":157,"st":"add"}
-{"kind":"item","en":"Crossbow Bolt","b":"phb","p":150,"st":"add"}
-{"kind":"item","en":"Donkey","b":"phb","p":157,"st":"add"}
-{"kind":"item","en":"Draft Horse","b":"phb","p":157,"st":"add"}
-{"kind":"item","en":"Electrum (ep)","b":"phb","p":143,"st":"add"}
-{"kind":"item","en":"Elephant","b":"phb","p":157,"st":"add"}
-{"kind":"item","en":"Iron Spike","b":"phb","p":150,"st":"add"}
-{"kind":"item","en":"Mastiff","b":"phb","p":157,"st":"add"}
-{"kind":"item","en":"Mule","b":"phb","p":157,"st":"add"}
-{"kind":"item","en":"Pitcher","b":"phb","p":153,"st":"add"}
-{"kind":"item","en":"Pony","b":"phb","p":157,"st":"add"}
-{"kind":"item","en":"Riding Horse","b":"phb","p":157,"st":"add"}
-{"kind":"item","en":"Sled","b":"phb","p":157,"st":"add"}
-{"kind":"item","en":"Stabling (per day)","b":"phb","p":157,"st":"add"}
-{"kind":"item","en":"Tankard","b":"phb","p":153,"st":"add"}
-{"kind":"item","en":"Wagon","b":"phb","p":157,"st":"add"}
-{"kind":"item","en":"Warhorse","b":"phb","p":157,"st":"add"}
-{"kind":"item","en":"Blue Dragon Mask","b":"rotos","p":4,"st":"add"}
-{"kind":"item","en":"Green Dragon Mask","b":"rotos","p":4,"st":"add"}
-{"kind":"item","en":"Red Dragon Mask","b":"rotos","p":4,"st":"add"}
-{"kind":"item","en":"White Dragon Mask","b":"rotos","p":4,"st":"add"}
-{"kind":"item","en":"Birdpipes","b":"scag","p":124,"st":"add"}
-{"kind":"item","en":"Glaur","b":"scag","p":124,"st":"add"}
-{"kind":"item","en":"Hand Drum","b":"scag","p":124,"st":"add"}
-{"kind":"item","en":"Longhorn","b":"scag","p":124,"st":"add"}
-{"kind":"item","en":"Songhorn","b":"scag","p":124,"st":"add"}
-{"kind":"item","en":"Spiked Armor","b":"scag","p":121,"st":"add"}
-{"kind":"item","en":"Tantan","b":"scag","p":124,"st":"add"}
-{"kind":"item","en":"Thelarr","b":"scag","p":124,"st":"add"}
-{"kind":"item","en":"Tocken","b":"scag","p":124,"st":"add"}
-{"kind":"item","en":"Wargong","b":"scag","p":124,"st":"add"}
-{"kind":"item","en":"Yarting","b":"scag","p":124,"st":"add"}
-{"kind":"item","en":"Zulkoon","b":"scag","p":124,"st":"add"}
 {"kind":"option","en":"Elemental Attunement","b":"phb","p":81,"st":"add"}
 {"kind":"option","en":"Replicate Magic Item","b":"tce","p":22,"st":"add"}
 {"kind":"race","en":"Astral Elf","b":"aag","p":10,"st":"add"}
@@ -344,32 +280,6 @@
 {"kind":"creature","en":"Detached Shadow","b":"wbtw","p":213,"st":"ask","why":"подходит под призыв фей и элементалей"}
 {"kind":"creature","en":"Big Xorn","b":"wdmm","p":51,"st":"ask","why":"подходит под призыв фей и элементалей"}
 {"kind":"creature","en":"Poison Weird","b":"wdmm","p":127,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"item","en":"Trinket","b":"ai","p":222,"st":"ask","why":"таблица безделушек"}
-{"kind":"item","en":"Giant Trinket","b":"bgg","p":16,"st":"ask","why":"таблица безделушек"}
-{"kind":"item","en":"Goose Egg Trinket","b":"bgg","p":150,"st":"ask","why":"таблица безделушек"}
-{"kind":"item","en":"Secondhand Steal Trinket","b":"bmt","p":108,"st":"ask","why":"таблица безделушек"}
-{"kind":"item","en":"Trinket","b":"eet","p":1,"st":"ask","why":"таблица безделушек"}
-{"kind":"item","en":"Aerenal Trinket","b":"erlw","p":134,"st":"ask","why":"таблица безделушек"}
-{"kind":"item","en":"Argonnessen Trinket","b":"erlw","p":134,"st":"ask","why":"таблица безделушек"}
-{"kind":"item","en":"Frostfell and Everice Trinket","b":"erlw","p":136,"st":"ask","why":"таблица безделушек"}
-{"kind":"item","en":"Khyber Trinket","b":"erlw","p":135,"st":"ask","why":"таблица безделушек"}
-{"kind":"item","en":"Mournland Trinket","b":"erlw","p":222,"st":"ask","why":"таблица безделушек"}
-{"kind":"item","en":"Sarlona Trinket","b":"erlw","p":138,"st":"ask","why":"таблица безделушек"}
-{"kind":"item","en":"Xen'drik Trinket","b":"erlw","p":140,"st":"ask","why":"таблица безделушек"}
-{"kind":"item","en":"Icewind Dale Trinket","b":"idrotf","p":263,"st":"ask","why":"таблица безделушек"}
-{"kind":"item","en":"Barrier Peaks Trinket","b":"llk","p":7,"st":"ask","why":"таблица безделушек"}
-{"kind":"item","en":"Elven Trinket","b":"mtf","p":64,"st":"ask","why":"таблица безделушек"}
-{"kind":"item","en":"Trinket","b":"phb","p":159,"st":"ask","why":"таблица безделушек"}
-{"kind":"item","en":"Spaceship Trinket","b":"qftis","p":161,"st":"ask","why":"таблица безделушек"}
-{"kind":"item","en":"Gate Warden Trinket","b":"sato","p":7,"st":"ask","why":"таблица безделушек"}
-{"kind":"item","en":"Planar Philosopher Trinket","b":"sato","p":8,"st":"ask","why":"таблица безделушек"}
-{"kind":"item","en":"Lorehold Trinket","b":"scc","p":31,"st":"ask","why":"таблица безделушек"}
-{"kind":"item","en":"Prismari Trinket","b":"scc","p":32,"st":"ask","why":"таблица безделушек"}
-{"kind":"item","en":"Quandrix Trinket","b":"scc","p":33,"st":"ask","why":"таблица безделушек"}
-{"kind":"item","en":"Silverquill Trinket","b":"scc","p":35,"st":"ask","why":"таблица безделушек"}
-{"kind":"item","en":"Witherbloom Trinket","b":"scc","p":36,"st":"ask","why":"таблица безделушек"}
-{"kind":"item","en":"Horror Trinket","b":"vrgr","p":36,"st":"ask","why":"таблица безделушек"}
-{"kind":"item","en":"Feywild Trinket","b":"wbtw","p":7,"st":"ask","why":"таблица безделушек"}
 {"kind":"subclassFeature","en":"Oathbreaker: Channel Divinity (3)","b":"dmg","p":97,"st":"ask","why":"проверить, учтено ли внутри другого умения"}
 {"kind":"subclassFeature","en":"Ancients: Channel Divinity (3)","b":"phb","p":86,"st":"ask","why":"проверить, учтено ли внутри другого умения"}
 {"kind":"subclassFeature","en":"Ancients: Tenets of the Ancients (3)","b":"phb","p":86,"st":"ask","why":"проверить, учтено ли внутри другого умения"}
@@ -455,10 +365,20 @@
 {"kind":"item","en":"Galley","b":"dmg","p":119,"st":"no","why":"корабль ведёт мастер"}
 {"kind":"item","en":"Keelboat","b":"dmg","p":119,"st":"no","why":"корабль ведёт мастер"}
 {"kind":"item","en":"Longship","b":"dmg","p":119,"st":"no","why":"корабль ведёт мастер"}
+{"kind":"item","en":"Renaissance Bullet","b":"dmg","p":268,"st":"no","why":"одна штука из пачки, пачка внесена"}
 {"kind":"item","en":"Rowboat","b":"dmg","p":119,"st":"no","why":"корабль ведёт мастер"}
 {"kind":"item","en":"Sailing Ship","b":"dmg","p":119,"st":"no","why":"корабль ведёт мастер"}
 {"kind":"item","en":"Warship","b":"dmg","p":119,"st":"no","why":"корабль ведёт мастер"}
 {"kind":"item","en":"Skyship","b":"egw","p":72,"st":"no","why":"корабль ведёт мастер"}
+{"kind":"item","en":"Chroapicosoa Fruit","b":"mismv2","st":"no","why":"сетевой выпуск 2026 года по правилам 2024"}
+{"kind":"item","en":"Ball Bearing","b":"phb","p":151,"st":"no","why":"одна штука из пачки, пачка внесена"}
+{"kind":"item","en":"Caltrop","b":"phb","p":151,"st":"no","why":"одна штука из пачки, пачка внесена"}
+{"kind":"item","en":"Crossbow Bolt","b":"phb","p":150,"st":"no","why":"одна штука из пачки, пачка внесена"}
+{"kind":"item","en":"Electrum (ep)","b":"phb","p":143,"st":"no","why":"монета: она есть в кошельке"}
+{"kind":"item","en":"Iron Spike","b":"phb","p":150,"st":"no","why":"одна штука из пачки, пачка внесена"}
+{"kind":"item","en":"Pitcher","b":"phb","p":153,"st":"no","why":"есть вещью «Кувшин или графин»"}
+{"kind":"item","en":"Stabling (per day)","b":"phb","p":157,"st":"no","why":"услуга, а не вещь"}
+{"kind":"item","en":"Tankard","b":"phb","p":153,"st":"no","why":"есть вещью «Фляга или большая кружка»"}
 {"kind":"item","en":"Amulet of dinosaur feathers (Sun Empire)","b":"psx","p":24,"st":"no","why":"мир карточной игры, не миры D&D"}
 {"kind":"item","en":"Bejeweled ivory drinking horn with gold inlay (Brazen Coalition)","b":"psx","p":25,"st":"no","why":"мир карточной игры, не миры D&D"}
 {"kind":"item","en":"Bronze spyglass (Brazen Coalition)","b":"psx","p":24,"st":"no","why":"мир карточной игры, не миры D&D"}

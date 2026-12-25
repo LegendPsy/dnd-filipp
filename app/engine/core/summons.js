@@ -968,7 +968,7 @@ export function summonRide(c, cmd) {
   const s = find(c, cmd.uid);
   const x = c.rules.creatures.get(s.id);
   // скакун или существо, которое возит хозяина (mount: дрейк с 7 уровня)
-  if (s.kind !== 'steed' && !x.mount) c.no('not-steed', `На «${x.n}» верхом не ездят: это не скакун`);
+  if (s.kind !== 'steed' && s.kind !== 'mount' && !x.mount) c.no('not-steed', `На «${x.n}» верхом не ездят: это не скакун`);
   if (cmd.off) {
     if (!s.ride) c.no('already', 'Вы и так не верхом');
     delete s.ride;

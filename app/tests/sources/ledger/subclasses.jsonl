@@ -584,10 +584,10 @@
 {"k":"sub:totem-warrior/spirit-walker","b":"phb","p":50,"ok":"0abbbd0d90","m":"ЕЧУТР"}
 {"k":"sub:totem-warrior/totemic-attunement","b":"phb","p":50,"w":["состояние frightened только словами"],"ok":"aa35a0c07e","m":"ЕЧУТР"}
 {"k":"sub:battlerager","b":"scag","p":121,"ok":"af58740c9d","m":"ЕЧУТР"}
-{"k":"sub:battlerager/battlerager-armor","b":"scag","p":121,"w":["нет кнопки с ценой action"],"ok":"fa00339cca","m":"ЕЧУТР"}
+{"k":"sub:battlerager/battlerager-armor","b":"scag","p":121,"w":["нет кнопки с ценой action"],"ok":"3d6d26ed7c","m":"ЕЧУТР"}
 {"k":"sub:battlerager/reckless-abandon","b":"scag","p":121,"ok":"ba5f832469","m":"ЕЧУТР"}
 {"k":"sub:battlerager/battlerager-charge","b":"scag","p":121,"ok":"23f9e21e30","m":"ЕЧУТР"}
-{"k":"sub:battlerager/spiked-retribution","b":"scag","p":121,"ok":"a2534d90b5","m":"ЕЧУТР"}
+{"k":"sub:battlerager/spiked-retribution","b":"scag","p":121,"ok":"715a7d3e13","m":"ЕЧУТР"}
 {"k":"sub:ancestral-guardian","b":"xge","p":9,"ok":"aba4c60c06","m":"ЕЧУТР"}
 {"k":"sub:ancestral-guardian/ancestral-protectors","b":"xge","p":9,"ok":"bf8921a2f3","m":"ЕЧУТР"}
 {"k":"sub:ancestral-guardian/spirit-shield","b":"xge","p":9,"ok":"a3d32bb101","m":"ЕЧУТР"}

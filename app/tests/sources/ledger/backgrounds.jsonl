@@ -20,14 +20,14 @@
 {"k":"bg:urban-bounty-hunter","b":"scag","p":153,"ok":"3999210ed0","m":"ЕЧУТР"}
 {"k":"bg:city-watch","b":"scag","p":145,"ok":"2c2bc29d83","m":"ЕЧУТР"}
 {"k":"bg:city-watch-investigator","b":"scag","p":35,"ok":"877f2592b9","m":"ЕЧУТР"}
-{"k":"bg:far-traveler","b":"scag","p":148,"ok":"e2b21ad6c7","m":"ЕЧУТР"}
-{"k":"bg:waterdhavian-noble","b":"scag","p":154,"s":["преимущество или помеха из книги нигде"],"ok":"194bd00fda","m":"ЕЧУТР"}
+{"k":"bg:far-traveler","b":"scag","p":148,"ok":"e307b5e168","m":"ЕЧУТР"}
+{"k":"bg:waterdhavian-noble","b":"scag","p":154,"s":["преимущество или помеха из книги нигде"],"ok":"48c2b27d7b","m":"ЕЧУТР"}
 {"k":"bg:clan-crafter","b":"scag","p":145,"s":["языков в книге 1, у нас нет","деньги: у нас 5 gp, в книге 15 зм"],"ok":"231d982aa7","m":"ЕЧУТР"}
-{"k":"bg:inheritor","b":"scag","p":150,"s":["кости 1d8 есть в описании, в книге нет"],"ok":"fda6a47bab","m":"ЕЧУТР"}
+{"k":"bg:inheritor","b":"scag","p":150,"s":["кости 1d8 есть в описании, в книге нет"],"ok":"bddfda03d5","m":"ЕЧУТР"}
 {"k":"bg:faction-agent","b":"scag","p":147,"ok":"4e55694b74","m":"ЕЧУТР"}
 {"k":"bg:courtier","b":"scag","p":146,"ok":"d3707e5d9a","m":"ЕЧУТР"}
-{"k":"bg:knight-of-the-order","b":"scag","p":151,"ok":"f725ada164","m":"ЕЧУТР"}
-{"k":"bg:uthgardt-tribe-member","b":"scag","p":153,"ok":"27d1409569","m":"ЕЧУТР"}
+{"k":"bg:knight-of-the-order","b":"scag","p":151,"ok":"a5ae5e7222","m":"ЕЧУТР"}
+{"k":"bg:uthgardt-tribe-member","b":"scag","p":153,"ok":"d349ebf0b2","m":"ЕЧУТР"}
 {"k":"bg:cloistered-scholar","b":"scag","p":146,"ok":"314367cc84","m":"ЕЧУТР"}
 {"k":"bg:azorius-functionary","b":"ggr","p":33,"ok":"3258fd4a1f","m":"ЕЧУТР"}
 {"k":"bg:boros-legionnaire","b":"ggr","p":40,"ok":"24a8008a74","m":"ЕЧУТР"}
@@ -37,7 +37,7 @@
 {"k":"bg:izzet-engineer","b":"ggr","p":66,"ok":"ec7b01e458","m":"ЕЧУТР"}
 {"k":"bg:orzhov-representative","b":"ggr","p":72,"ok":"e00e257392","m":"ЕЧУТР"}
 {"k":"bg:rakdos-cultist","b":"ggr","p":79,"s":["костей 1d8 из книги нет"],"ok":"8e2ea626e7","m":"ЕЧУТР"}
-{"k":"bg:selesnya-initiate","b":"ggr","p":86,"ok":"7ea8430375","m":"ЕЧУТР"}
+{"k":"bg:selesnya-initiate","b":"ggr","p":86,"ok":"b07d592c1c","m":"ЕЧУТР"}
 {"k":"bg:simic-scientist","b":"ggr","p":93,"s":["костей 1d6 из книги нет"],"ok":"ee432c44e0","m":"ЕЧУТР"}
 {"k":"bg:gambler","b":"ai","p":49,"ok":"7c8c08f431","m":"ЕЧУТР"}
 {"k":"bg:plaintiff","b":"ai","p":50,"ok":"ad47e5c7f7","m":"ЕЧУТР"}
@@ -62,7 +62,7 @@
 {"k":"bg:rune-carver","b":"bgg","p":12,"ok":"dd99af847a","m":"ЕЧУТР"}
 {"k":"bg:rewarded","b":"bmt","p":57,"ok":"f6d0f5205e","m":"ЕЧУТР"}
 {"k":"bg:ruined","b":"bmt","p":58,"ok":"730a181ee2","m":"ЕЧУТР"}
-{"k":"bg:house-agent","b":"erlw","p":53,"ok":"7062c70d4f","m":"ЕЧУТР"}
+{"k":"bg:house-agent","b":"erlw","p":53,"ok":"1a4c98903c","m":"ЕЧУТР"}
 {"k":"bg:volstrucker-agent","b":"egw","p":202,"ok":"b9350e2a59","m":"ЕЧУТР"}
 {"k":"bg:grinner","b":"egw","p":200,"ok":"2d316ea4d4","m":"ЕЧУТР"}
 {"k":"bg:athlete","b":"mot","p":31,"ok":"dbfcf3e0e9","m":"ЕЧУТР"}
@@ -81,9 +81,9 @@
 {"k":"bg:witherbloom-student","b":"scc","p":36,"s":["костей 1d6 из книги нет"],"ok":"f9451f7c14","m":"ЕЧУТР"}
 {"k":"bg:quandrix-student","b":"scc","p":33,"s":["костей 1d6 из книги нет"],"ok":"5a0495f726","m":"ЕЧУТР"}
 {"k":"bg:lorehold-student","b":"scc","p":31,"s":["костей 1d6 из книги нет"],"ok":"a03bf30a73","m":"ЕЧУТР"}
-{"k":"bg:prismari-student","b":"scc","p":32,"s":["костей 1d6 из книги нет"],"ok":"635d3f16d9","m":"ЕЧУТР"}
+{"k":"bg:prismari-student","b":"scc","p":32,"s":["костей 1d6 из книги нет"],"ok":"d93c75f801","m":"ЕЧУТР"}
 {"k":"bg:silverquill-student","b":"scc","p":35,"s":["костей 1d6 из книги нет"],"ok":"6aee0e6988","m":"ЕЧУТР"}
 {"k":"bg:anthropologist","b":"toa","p":191,"ok":"b53381c2cd","m":"ЕЧУТР"}
 {"k":"bg:archaeologist","b":"toa","p":192,"ok":"3db87b6f60","m":"ЕЧУТР"}
-{"k":"bg:witchlight-hand","b":"wbw","p":11,"s":["костей 1d8 из книги нет"],"ok":"5c716fa002","m":"ЕЧУТР"}
+{"k":"bg:witchlight-hand","b":"wbw","p":11,"s":["костей 1d8 из книги нет"],"ok":"b6ce46771e","m":"ЕЧУТР"}
 {"k":"bg:feylost","b":"wbw","p":9,"ok":"6122337220","m":"ЕЧУТР"}

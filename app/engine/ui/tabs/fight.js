@@ -2328,7 +2328,9 @@ function atkTile(ctx, a) {
   const rec = a.kind === 'spell' ? ctx.rules.spells.get(a.with) : null;
   const st = rec ? tileOf(ctx, { kind: 'spell', rec, sp: ctx.sheet.spells.find((/** @type {any} */ x) => x.id === a.with) }) : null;
   return /** @type {any} */ ({
-    kind: 'atk', id: a.uid || a.with, lvl: a.kind === 'spell' ? a.lvl || 0 : 0, cost, res: st?.res || null, race: st?.race,
+    kind: 'atk', id: a.uid || a.with, lvl: a.kind === 'spell' ? a.lvl || 0 : 0, cost,
+    // выстрелы в магазине: те же заряды, что на плитке самой вещи
+    res: st?.res || (a.mag ? { id: 'item-charges', r: ctx.sheet.charges?.[a.uid] } : null), race: st?.race,
     pay: st?.pay || [],
     conc: a.kind === 'spell' && !!ctx.rules.spells.get(a.with)?.conc,
     // на враге стоит метка, и этому удару она помогает: флажок, как на самой метке

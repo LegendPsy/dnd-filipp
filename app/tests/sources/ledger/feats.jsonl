@@ -33,7 +33,7 @@
 {"k":"feat:sentinel","b":"phb","p":169,"s":["преимущество или помеха из книги нигде"],"ok":"835ebcf0b6","m":"ЕЧУТР"}
 {"k":"feat:sharpshooter","b":"phb","p":170,"ok":"a65d122a75","m":"ЕЧУТР"}
 {"k":"feat:shield-master","b":"phb","p":170,"w":["состояние incapacitated только словами"],"ok":"450e9d165c","m":"ЕЧУТР"}
-{"k":"feat:skilled","b":"phb","p":170,"s":["кости 1d3 есть в описании, в книге нет"],"ok":"befb579484","m":"ЕЧУТР"}
+{"k":"feat:skilled","b":"phb","p":170,"s":["кости 1d3 есть в описании, в книге нет"],"ok":"990b9f509e","m":"ЕЧУТР"}
 {"k":"feat:skulker","b":"phb","p":170,"ok":"74a2caaa18","m":"ЕЧУТР"}
 {"k":"feat:spell-sniper","b":"phb","p":170,"s":["кости 1d8 есть в описании, в книге нет","кости 1d6 есть в описании, в книге нет"],"ok":"3f0bafed8c","m":"ЕЧУТР"}
 {"k":"feat:tavern-brawler","b":"phb","p":170,"w":["кости 1d4 только словами"],"ok":"2aac6a5d6a","m":"ЕЧУТР"}
@@ -61,7 +61,7 @@
 {"k":"feat:eldritch-adept","b":"tce","p":79,"ok":"78d9460b5e","m":"ЕЧУТР"}
 {"k":"feat:fey-touched","b":"tce","p":79,"ok":"5c6660d16e","m":"ЕЧУТР"}
 {"k":"feat:fighting-initiate","b":"tce","p":80,"ok":"df35e80afb","m":"ЕЧУТР"}
-{"k":"feat:gunner","b":"tce","p":80,"ok":"ffdee3dfe0","m":"ЕЧУТР"}
+{"k":"feat:gunner","b":"tce","p":80,"ok":"d9f2f0ab83","m":"ЕЧУТР"}
 {"k":"feat:metamagic-adept","b":"tce","p":80,"ok":"e7cda51f10","m":"ЕЧУТР"}
 {"k":"feat:piercer","b":"tce","p":80,"s":["в книге есть предел применений, у нас его нет"],"w":["раз за ход"],"ok":"2d66814e00","m":"ЕЧУТР"}
 {"k":"feat:poisoner","b":"tce","p":80,"ok":"3a1f7e4ddf","m":"ЕЧУТР"}

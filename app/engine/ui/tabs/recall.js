@@ -93,6 +93,11 @@ export function recallPlan(ctx, x) {
     return { say: 'Скакун исчезнет.', ways: [{ n: 'Отозвать', cost: 'action', cmd: { t: 'summon.end', uid, act: true }, hint: same, done: `${x.name}: отозван.` }] };
   }
 
+  // купленный скакун никуда не исчезает: он остаётся вещью героя, с листа существ его только убирают
+  if (s.kind === 'mount') {
+    return { say: 'Он остаётся вашим и ждёт в стороне.', ways: [{ n: 'Увести', cmd: { t: 'summon.end', uid }, hint: `Чтобы снова вывести, откройте его в сумке. Придёт с полными хитами.`, done: `${x.name}: уведён.` }] };
+  }
+
   // цену отзыва называет само правило призыва (эхо — бонусное действие)
   const out = ctx.rules.acts.get(s.via)?.a?.summon?.out;
   const again = `Чтобы призвать снова, примените ${by} ещё раз.`;

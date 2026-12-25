@@ -164,7 +164,7 @@ function gistOf(ctx, it) {
   if (rec?.box) {
     const b = loadOf(ctx.hero, ctx.rules).boxes[it.uid];
     if (b && (b.n || b.lb)) return b.capN !== undefined ? `внутри ${num(b.n)} из ${num(b.capN)}` : `внутри ${num(b.n)} ${plural(b.n, 'вещь', 'вещи', 'вещей')}`;
-    return 'вместилище';
+    return rec.cat === 'mount' ? 'везёт поклажу' : 'вместилище';
   }
   if (rec?.cat === 'scroll' && it.sp !== undefined) return ['свиток', /\(([^)]+)\)/.exec(rec.n)?.[1] || ''].filter(Boolean).join(' · ');
   const given = [whatGives(ctx.rules, rec, it.base), doWords(ctx.rules, rec)].filter(Boolean).join(' · ');
