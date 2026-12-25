@@ -5,8 +5,15 @@ import { beastOn, beastOff, starsOn } from './form.js';
 import { summonOn, summonOff, echoOn } from './summon.js';
 import { hurt, heal, temp, zero, rise } from './body.js';
 import { condOn, sleep } from './states.js';
+import { condOff, wake } from './free.js';
+import { basic } from './basic.js';
+import { stable, dead, revive, illOn, illOff } from './life.js';
+import { rageOff, laidOff, actOff, wardHit, tempHit } from './over.js';
 import { chaos, toSlot, toPoints, wardOn, vesselIn, vesselOut, rageOn } from './magic.js';
 import { money, found, worn, gone, attuned } from './things.js';
+import { unpacked, studied, sold, scribed, putIn, takeOut, cursed, uncursed, unattuned, spent, chargeUse, chargeBack } from './goods.js';
+import { slotBack, prepared, copied } from './spells.js';
+import { palHurt, palHeal, palDown, rideOn, rideOff, awayOn, awayOff } from './pals.js';
 import { focusOn, focusOff, laid, back } from './ties.js';
 
-export const EFFECTS = [restLong, restShort, beastOn, beastOff, starsOn, vesselIn, vesselOut, summonOn, echoOn, summonOff, chaos, toSlot, toPoints, wardOn, rageOn, fightOn, fightOff, zero, rise, sleep, condOn, hurt, heal, temp, laid, attuned, worn, found, gone, money, focusOn, focusOff, back];
+export const EFFECTS = [restLong, restShort, beastOn, beastOff, starsOn, vesselIn, vesselOut, summonOn, echoOn, summonOff, chaos, toSlot, toPoints, wardOn, rageOn, fightOn, fightOff, dead, revive, zero, rise, stable, sleep, wake, condOff, condOn, wardHit, hurt, heal, temp, tempHit, illOn, illOff, rageOff, laid, basic, slotBack, prepared, copied, palDown, palHurt, palHeal, rideOn, rideOff, awayOn, awayOff, unpacked, studied, sold, scribed, putIn, takeOut, cursed, uncursed, unattuned, spent, attuned, worn, found, gone, money, focusOn, focusOff, laidOff, actOff, chargeUse, chargeBack, back];

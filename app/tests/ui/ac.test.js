@@ -7,7 +7,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady, OUT_DIR } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady, still, OUT_DIR } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
@@ -49,6 +49,7 @@ test('щит КД: список того, что поднимает КД, укр
   await page.click('.drawer .use-btn');
   // применили — закрылось всё, через что шли (Алексей 2026-12-23); новое число видно на щите, а в окне — отметка
   await page.locator('.drawer-layer').waitFor({ state: 'hidden' });
+  await still(page);
   assert.match(await page.locator('.vit-ac').textContent() || '', /14/);
   await page.click('.vit-ac');
   await drawer(page, 'Класс доспеха');
@@ -57,7 +58,13 @@ test('щит КД: список того, что поднимает КД, укр
   await page.screenshot({ path: join(OUT_DIR, 'ac-cover-on.png') });
   await page.click('.drawer .ac-on .go');
   await drawer(page, 'Класс доспеха');
+  // стена уходит, когда окно закроют: тогда и щит покажет 12
+  await page.click('.drawer-close');
+  await page.locator('.drawer-layer').waitFor({ state: 'hidden' });
+  await still(page);
   assert.match(await page.locator('.vit-ac').textContent() || '', /12/);
+  await page.click('.vit-ac');
+  await drawer(page, 'Класс доспеха');
 
   await page.click('.drawer .ac-up[data-up="spell:shield"] button');
   await drawer(page, 'Щит');

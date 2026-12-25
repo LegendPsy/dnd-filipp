@@ -6,7 +6,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady, OUT_DIR } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady, still, OUT_DIR } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 import { payPlan } from '../../engine/ui/tabs/bag.js';
 
@@ -106,9 +106,10 @@ test('инвентарь: шторка вещи, число, набор, пок�
   await page.click('.it-care-f');
   await page.click('.bg-count .k-step:first-of-type');
   await page.waitForFunction(() => document.querySelector('.bg-count .step-v')?.textContent === '10');
-  assert.equal((await page.textContent('.b2-it[data-uid="t2"] .tk-q'))?.replace(/\D/g, ''), '10');
   await page.click('.drawer-close');
   await page.waitForSelector('.drawer-layer[hidden]', { state: 'attached' });
+  await still(page);
+  assert.equal((await page.textContent('.b2-it[data-uid="t2"] .tk-q'))?.replace(/\D/g, ''), '10');
 
   // набор путешественника: разобрать на вещи
   await page.click('.b2-it[data-uid="t5"]');

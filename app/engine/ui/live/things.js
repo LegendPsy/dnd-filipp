@@ -18,11 +18,11 @@ import { shot } from './shot.js';
 /** @typedef {ReturnType<typeof holdParts>['list'][number]} Part */
 /** @typedef {{x: number, y: number}} Dot */
 
-const items = (/** @type {any} */ hero) => /** @type {any[]} */ (hero.bag?.items || []);
-const card = (/** @type {HTMLElement} */ app, /** @type {string} */ uid) => seen(app, `.sheet-pane .ft-card[data-uid="${uid}"]`);
+export const items = (/** @type {any} */ hero) => /** @type {any[]} */ (hero.bag?.items || []);
+export const card = (/** @type {HTMLElement} */ app, /** @type {string} */ uid) => seen(app, `.sheet-pane .ft-card[data-uid="${uid}"]`);
 const byClass = (/** @type {Part[]} */ list, /** @type {string} */ c) => list.find((x) => x.n.classList.contains(c));
 /** Вес вещи, фунты. @param {any} rules @param {any} it */
-const lb = (rules, it) => { const r = rules.items?.[it.id] || {}; return (r.lb ?? r.w ?? r.weight ?? 1) * (it.n || 1); };
+export const lb = (rules, it) => { const r = rules.items?.[it.id] || {}; return (r.lb ?? r.w ?? r.weight ?? 1) * (it.n || 1); };
 
 // ——— пластина защиты ———
 
@@ -47,7 +47,7 @@ function plate(g, x, y, w, turn, a = 1) {
  * Пластина садится на щит КД (или отваливается от него). Шаг зовут каждый кадр.
  * @param {Stage} S @param {Part | undefined} part0 @param {boolean} up @param {number} at когда вылетает @param {() => Dot} from
  */
-function guard(S, part0, up, at, from) {
+export function guard(S, part0, up, at, from) {
   const badge = seen(S.app, '.vit-ac');
   if (!part0 || !badge) return { end: 0, step: () => {} };
   const HIT = at + (up ? 330 : 40), b = S.at(badge), a0 = from();
@@ -78,7 +78,7 @@ function guard(S, part0, up, at, from) {
 }
 
 /** Плитки, что переехали, едут на новое место сами. @param {Stage} S @param {Record<string, Dot>} was @param {string[]} skip @param {number} delay */
-function slide(S, was, skip, delay) {
+export function slide(S, was, skip, delay) {
   for (const n of /** @type {HTMLElement[]} */ ([...S.app.querySelectorAll('.sheet-pane .ft-card[data-uid]')])) {
     const uid = n.dataset.uid || '', o = was[uid];
     if (!o || skip.includes(uid) || !n.getClientRects().length) continue;
@@ -88,7 +88,7 @@ function slide(S, was, skip, delay) {
   }
 }
 /** Где стоят вещи сейчас. @param {HTMLElement} app */
-function spots(app) {
+export function spots(app) {
   const o = app.getBoundingClientRect();
   /** @type {Record<string, Dot>} */
   const m = {};
@@ -99,7 +99,7 @@ function spots(app) {
  * Вещь летит дугой и падает на своё место.
  * @param {Stage} S @param {HTMLElement} n @param {Dot} from @param {number} at @param {number} k вес удара @param {() => void} land
  */
-function drop(S, n, from, at, k, land) {
+export function drop(S, n, from, at, k, land) {
   // летит её снимок: сама плитка лежит в прокрутке полки, и край полки срезал бы её на лету
   const p = S.at(n), pic = shot(n), show = S.hide(n), HIT = at + 300 + 40 * k, turn = from.x > p.x ? .16 : -.16, up = Math.min(p.y, from.y) - 46 - 20 * k;
   const fly = (/** @type {number} */ t) => {
@@ -201,7 +201,7 @@ const pileEl = (tile, k) => tile.querySelector(`.bg-cn-${k} .bg-cn-ic`) || tile.
 
 // ——— вещи ———
 
-const PARTS = '.b2-load, .vit-ac';
+export const PARTS = '.b2-load, .vit-ac';
 
 /** Нашли: вещи стало больше. @type {import('./live.js').Effect} */
 export const found = {

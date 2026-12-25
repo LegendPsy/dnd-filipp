@@ -124,6 +124,44 @@ export const focusOff = {
     },
 };
 const others = (s) => { var _a; return (((_a = s.hero.state) === null || _a === void 0 ? void 0 : _a.act) || []).filter((x) => x.src === 'other'); };
+export function ring(g, foe, x, y, w, a, spin) {
+    const N = foe ? 22 : 26, tall = w * .3;
+    for (const near of [false, true]) {
+        g.globalAlpha = a * (near ? 1 : .42);
+        for (const [lw, col] of (foe ? [[5, '#120d15'], [2.8, '#a8434a']] : [[5, 'rgba(18, 13, 21, .7)'], [2.6, '#f6dca3']])) {
+            g.strokeStyle = col;
+            g.lineWidth = lw;
+            g.beginPath();
+            g.ellipse(x, y, w, tall, 0, near ? 0 : Math.PI, near ? Math.PI : Math.PI * 2);
+            g.stroke();
+        }
+        for (let i = 0; i < N; i++) {
+            const f = i / N * 6.283 + spin, s = Math.sin(f);
+            if (s >= 0 !== near)
+                continue;
+            const X = x + Math.cos(f) * w, Y = y + s * tall, r = (w / 11) * (.75 + .25 * s) + 1.5;
+            g.beginPath();
+            if (foe) {
+                const ux = -Math.cos(f), uy = -s * .4;
+                g.moveTo(X - uy * r * .55, Y + ux * r * .55);
+                g.lineTo(X + ux * r * 2.2, Y + uy * r * 2.2);
+                g.lineTo(X + uy * r * .55, Y - ux * r * .55);
+            }
+            else {
+                g.moveTo(X - r * .5, Y);
+                g.lineTo(X, Y - r * (i % 2 ? 1.5 : 2.6));
+                g.lineTo(X + r * .5, Y);
+            }
+            g.closePath();
+            g.strokeStyle = '#120d15';
+            g.lineWidth = 1.6;
+            g.stroke();
+            g.fillStyle = foe ? (i % 2 ? '#c25a5a' : '#8b323d') : i % 2 ? '#cf9a48' : '#fff6d8';
+            g.fill();
+        }
+    }
+    g.globalAlpha = 1;
+}
 export const laid = {
     id: 'ties.laid',
     when: ({ a, b, rules }) => { const was = new Set(others(a).map((x) => x.id)), x = others(b).find((y) => !was.has(y.id)); return x ? { foe: !!x.spell && onMeGroup({ ...rules.spells[x.spell], id: x.spell }, false) === 'foe' } : null; },
@@ -134,44 +172,6 @@ export const laid = {
                 const S = stage(app, { end: h.drop }), g = S.g, pic = seen(app, '.ch-pic'), p = pic ? S.at(pic) : { x: 70, y: 50, w: 100, h: 90, l: 20, t: 5 };
                 const HIT = foe ? 400 : 460, GO = HIT + 190, LAND = GO + 230, END = LAND + 320, W = p.w * .56, n0 = seen(app, NOW), to = n0 ? S.at(n0) : { x: p.x, y: p.y + 60 };
                 let hit = false, land = false;
-                const ring = (x, y, w, a, spin) => {
-                    const N = foe ? 22 : 26, tall = w * .3;
-                    for (const near of [false, true]) {
-                        g.globalAlpha = a * (near ? 1 : .42);
-                        for (const [lw, col] of (foe ? [[5, '#120d15'], [2.8, '#a8434a']] : [[5, 'rgba(18, 13, 21, .7)'], [2.6, '#f6dca3']])) {
-                            g.strokeStyle = col;
-                            g.lineWidth = lw;
-                            g.beginPath();
-                            g.ellipse(x, y, w, tall, 0, near ? 0 : Math.PI, near ? Math.PI : Math.PI * 2);
-                            g.stroke();
-                        }
-                        for (let i = 0; i < N; i++) {
-                            const f = i / N * 6.283 + spin, s = Math.sin(f);
-                            if (s >= 0 !== near)
-                                continue;
-                            const X = x + Math.cos(f) * w, Y = y + s * tall, r = (w / 11) * (.75 + .25 * s) + 1.5;
-                            g.beginPath();
-                            if (foe) {
-                                const ux = -Math.cos(f), uy = -s * .4;
-                                g.moveTo(X - uy * r * .55, Y + ux * r * .55);
-                                g.lineTo(X + ux * r * 2.2, Y + uy * r * 2.2);
-                                g.lineTo(X + uy * r * .55, Y - ux * r * .55);
-                            }
-                            else {
-                                g.moveTo(X - r * .5, Y);
-                                g.lineTo(X, Y - r * (i % 2 ? 1.5 : 2.6));
-                                g.lineTo(X + r * .5, Y);
-                            }
-                            g.closePath();
-                            g.strokeStyle = '#120d15';
-                            g.lineWidth = 1.6;
-                            g.stroke();
-                            g.fillStyle = foe ? (i % 2 ? '#c25a5a' : '#8b323d') : i % 2 ? '#cf9a48' : '#fff6d8';
-                            g.fill();
-                        }
-                    }
-                    g.globalAlpha = 1;
-                };
                 S.run((t) => {
                     if (!hit && t >= HIT) {
                         hit = true;
@@ -192,12 +192,12 @@ export const laid = {
                     if (t < LAND) {
                         if (foe) {
                             const q = inn(part(t, 0, HIT), 2.2);
-                            ring(mix(p.x, to.x, go), mix(p.y + 4, to.y, go), mix(mix(p.w * 1.7, W, q), 16, go), part(t, 0, 120), t / 300 * (1 - q) + go * 3);
+                            ring(g, foe, mix(p.x, to.x, go), mix(p.y + 4, to.y, go), mix(mix(p.w * 1.7, W, q), 16, go), part(t, 0, 120), t / 300 * (1 - q) + go * 3);
                         }
                         else {
                             const q = 1 - (1 - part(t, 0, HIT)) ** 1.6;
                             S.light(p.x, p.y, 100, .5 * part(t, HIT - 120, HIT) * (1 - part(t, HIT, HIT + 300)));
-                            ring(mix(p.x, to.x, go), mix(mix(-60, p.y - p.h * .12, q), to.y, go) - Math.sin(go * Math.PI) * 26, mix(W, 14, go), part(t, 0, 120), t / 420);
+                            ring(g, foe, mix(p.x, to.x, go), mix(mix(-60, p.y - p.h * .12, q), to.y, go) - Math.sin(go * Math.PI) * 26, mix(W, 14, go), part(t, 0, 120), t / 420);
                         }
                     }
                     if (!land && t >= LAND) {
