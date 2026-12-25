@@ -94,7 +94,8 @@ test('«меньше движения»: эффекта нет, лист сра�
   await ctx.close();
 });
 
-test('в открытой шторке плитка меняется сразу, эффект на листе ждёт, пока шторку закроют', async () => {
+// Алексей 2026-12-25: включили в шторке — эффект влетает в её плитку; на листе второй раз не играет (live/panel.js)
+test('в открытой шторке эффект играет в её плитке, а на листе второй раз не повторяется', async () => {
   const { ctx, page, errors } = await openAt(browser, server, sorc(), 'fight');
   await page.evaluate(() => /** @type {any} */ (window).APP_SHEET.side.open());
   await page.locator('.side-layer.is-open').waitFor();
@@ -104,12 +105,13 @@ test('в открытой шторке плитка меняется сразу,
   await pill.click();
   await page.locator('.si-do').click();
   await page.locator('.drawer-layer').waitFor({ state: 'hidden' });
-  await page.waitForTimeout(300);
+  await page.locator('.live-fx.is-panel').waitFor({ state: 'attached' });
   assert.equal(await pill.count(), 1, 'плитка одна, прежней рядом нет');
-  assert.match(String(await pill.getAttribute('class')), /is-armed/, 'горит сразу');
-  assert.equal(await page.locator('.live-fx').count(), 0, 'под шторкой эффект не играет');
+  await page.locator('.live-fx').waitFor({ state: 'detached' });
+  assert.match(String(await pill.getAttribute('class')), /is-armed/, 'горит');
   await page.evaluate(() => /** @type {any} */ (window).APP_SHEET.side.close());
-  await page.locator('.live-fx').waitFor({ state: 'attached' });
+  await page.waitForTimeout(700);
+  assert.equal(await page.locator('.live-fx').count(), 0, 'на листе то же самое второй раз не играет');
   await still(page);
   assert.match(await page.locator('.ft-now').innerText(), /Поток хаоса/);
   assert.deepEqual(errors, []);
