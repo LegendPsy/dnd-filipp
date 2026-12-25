@@ -1,7 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: rules/2014/options/infusions.js
 import { INFUSED_MAX, ALVL } from '../classes/artificer/parts.js';
-import { items } from '../items/index.js';
+import { items } from '../../2014/items/index.js';
 const PLUS = `step(${ALVL}, 1:1, 10:2)`;
 const inf = (id, n, en, body) => ({ id, n, en, book: 'tce', page: 20, grp: 'artificer-infusion', ...body });
 const infuse = (id, n, mods, what, eff = {}) => ({

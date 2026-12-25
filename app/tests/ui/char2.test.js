@@ -172,8 +172,7 @@ test('всё не вошло: листается только верх, нижн
     const cells = page.locator('.drawer-layer .p2-stocks .p2-st');
     await cells.first().waitFor();
     const ids = await cells.evaluateAll((xs) => xs.map((x) => /** @type {HTMLElement} */ (x).dataset.res));
-    // первыми стоят двери в окна своих механик (мастерская изобретателя), за ними кости хитов
-    assert.deepEqual([ids.find((x) => !x?.startsWith('own-')), ids.filter((x) => x?.startsWith('hd')).length], ['hd', 1], `${ph.name}: ${ids}`);
+    assert.deepEqual([ids[0], ids.filter((x) => x?.startsWith('hd')).length], ['hd', 1], `${ph.name}: ${ids}`);
     await page.locator('.drawer-layer .p2-stocks .p2-st[data-res="hd"]').first().tap();
     await page.locator('.drawer-layer .p2-st[data-res="hd8"]:visible').waitFor();
     assert.equal(await page.locator('.drawer-layer .p2-st[data-res="hd10"]:visible').count(), 1, 'кость следопыта своя');
