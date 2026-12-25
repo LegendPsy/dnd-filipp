@@ -162,6 +162,7 @@ const HEFT = {
  * @property {{b: number[], i: number[], tb: number[], ti: number[], on: boolean}|null} [col]  свой цвет кубика и цифр (tone): сейчас и к чему идёт
  * @property {number} [vs]            во сколько раз кубик пока виден крупнее или мельче своего размера (scale): идёт к 1
  * @property {number} [ink]  сколько краски на цифрах, 0…1; нет — вся (ждёт пальца в руке: 0)
+ * @property {{t: number, a: number, v: number, top: number, turn: number, f: number}} [run]  убегает с листа (scatter)
  */
 
 /** @typedef {{t: number, dur: number, x0: number, y0: number, x1: number, y1: number, z0: number, lift: number, M0: Float64Array, ax: number, ay: number, done: () => void}} Move3 */
@@ -626,6 +627,69 @@ export function createTray3d(canvas, opts = {}) {
     // Лежащие кубики спят, кадры не идут. Без этой строки рука за ними не приходила: окно закрывали, стекло таяло,
     // а кубики висели на прежних местах поверх листа (Алексей 2026-12-23: «как будто что-то зависло»).
     wake();
+  }
+
+  /**
+   * Окно закрыли: кубики разбегаются, как жуки из-под камня (просьба Алексея 2026-12-25).
+   * Сценарий. Причина: окно ушло, держать их нечему. Носитель и материал: тот же тяжёлый кубик, он катится по листу
+   * гранями, не скользит: поворот ровно по пройденному пути, нижний угол всегда на листе, поэтому он переваливается.
+   * Каждый срывается в свой миг и в свою сторону, петляет на ходу, соседа обходит. Последствие и возврат: укатился за край экрана.
+   */
+  function scatter() {
+    const run = dice.filter((d) => d.state === 'rest' || d.state === 'move');
+    if (!run.length) return;
+    const cx = run.reduce((s, d) => s + d.x, 0) / run.length;
+    const cy = run.reduce((s, d) => s + d.y, 0) / run.length;
+    // порядок сторон по кругу такой же, как у самих кубиков: пути почти не пересекаются
+    const order = run.slice().sort((a, b) => Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx));
+    const base = run.length > 1 ? Math.atan2(order[0].y - cy, order[0].x - cx) : rand() * Math.PI * 2;
+    order.forEach((d, i) => {
+      const m = d.mv;
+      d.mv = null;
+      d.state = 'out';
+      d.out = null;
+      d.run = {
+        t: -rand() * 0.09,
+        a: base + ((i + (rand() - 0.5) * 0.9) * Math.PI * 2) / run.length,
+        v: 0,
+        top: 800 + 500 * rand(),
+        turn: (rand() < 0.5 ? -1 : 1) * (0.5 + 0.5 * rand()),
+        f: 15 + 9 * rand(),
+      };
+      m?.done();
+    });
+    wake();
+  }
+
+  /** @param {Die3} d @param {number} dt */
+  function stepRun(d, dt) {
+    const o = /** @type {NonNullable<Die3['run']>} */ (d.run);
+    o.t += dt;
+    if (o.t < 0) return;
+    // рывок с места, дальше бег; петляет всё шире свои полшага вправо-влево
+    o.v += (o.top - o.v) * (1 - Math.exp(-dt * 11));
+    const a = o.a + Math.sin(o.t * o.f) * o.turn;
+    let vx = Math.cos(a) * o.v;
+    let vy = Math.sin(a) * o.v;
+    for (const b of dice) {
+      if (b === d || !b.run) continue;
+      const dx = d.x - b.x;
+      const dy = d.y - b.y;
+      const l = Math.hypot(dx, dy) || 1;
+      const deep = (d.r + b.r) * 0.95 - l;
+      if (deep > 0) {
+        vx += (dx / l) * deep * 22;
+        vy += (dy / l) * deep * 22;
+      }
+    }
+    d.x += vx * dt;
+    d.y += vy * dt;
+    const sp = Math.hypot(vx, vy);
+    if (sp > 1) d.M = matMul(axisAngle(-vy / sp, vx / sp, 0, (sp * dt) / (d.r * 0.85)), d.M);
+    // нижний угол стоит на листе
+    let low = 0;
+    for (const v of d.shape.v) low = Math.max(low, -(d.M[6] * v[0] + d.M[7] * v[1] + d.M[8] * v[2]));
+    d.z = low * d.r;
   }
 
   /**
@@ -1706,6 +1770,9 @@ export function createTray3d(canvas, opts = {}) {
           d.hand = { tx: o.x1, ty: o.y1, vx: 0, vy: 0, vz: 0, w: [0, 0, 0] };
         }
         moving = true;
+      } else if (d.state === 'out' && d.run) {
+        for (let left = dt; left > 1e-6; left -= 1 / 120) stepRun(d, Math.min(left, 1 / 120));
+        moving = true;
       } else if (d.state === 'out' && d.out) {
         const o = d.out;
         o.t += dt / (o.dur ?? 0.42);
@@ -1719,7 +1786,7 @@ export function createTray3d(canvas, opts = {}) {
         moving = true;
       }
     }
-    dice = dice.filter((d) => !(d.state === 'out' && d.out && d.out.t >= 1));
+    dice = dice.filter((d) => !(d.state === 'out' && (d.run ? Math.max(-d.x, d.x - W, -d.y, d.y - Hh) > d.r * 2.2 : d.out && d.out.t >= 1)));
     // цвет кубика идёт к своему тону (tone) ровно, без мигания; размер — к своему (scale)
     for (const d of dice) {
       if (d.ink) {
@@ -2182,6 +2249,7 @@ export function createTray3d(canvas, opts = {}) {
     throw: throwDice,
     hold,
     gather,
+    scatter,
     place,
     toss,
     /** потолок размера кубика (много строк урона на листе); Infinity — снять @param {number} v */
