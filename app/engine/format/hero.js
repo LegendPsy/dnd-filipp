@@ -1104,7 +1104,7 @@ const effActs = new WeakMap();
 function effActSpells(rules) {
   let list = effActs.get(rules);
   if (!list) {
-    list = [...rules.spells.values()].filter((sp) => sp.eff?.acts?.some((/** @type {any} */ x) => x.eff));
+    list = [...rules.spells.values()].filter((sp) => sp.eff?.acts?.some((/** @type {any} */ x) => x.eff || x.use));
     effActs.set(rules, list);
   }
   return list;
@@ -1123,7 +1123,8 @@ function state(r, hero, rules, w) {
   for (const [k, v] of Object.entries(s.dice || {})) if (!Array.isArray(v) || !v.every((x) => isInt(x) && x >= 1 && x <= 20)) r.add(`state.dice.${k}`, 'ждал список чисел 1–20');
   /** @param {string} p @param {any} hp */
   const hpOk = (p, hp) => {
-    if (shape(r, p, hp, ['cur', 'temp'], []) && !(isInt(hp.cur) && hp.cur >= 0 && isInt(hp.temp) && hp.temp >= 0)) r.add(p, 'хиты: целые не меньше 0');
+    // from — от какого эффекта временные хиты (Героизм): с его концом они пропадают
+    if (shape(r, p, hp, ['cur', 'temp'], ['from']) && !(isInt(hp.cur) && hp.cur >= 0 && isInt(hp.temp) && hp.temp >= 0)) r.add(p, 'хиты: целые не меньше 0');
   };
   hpOk('state.hp', s.hp);
   /** @param {string} p @param {any} v */

@@ -329,7 +329,7 @@ test('Огонь фей: атаки героя по провалившей це�
 test('данные: у эффектов с «один раз» и «до броска» есть изменения бросков; варианты на выбор — с изменениями или состоянием', () => {
   for (const [id, s] of rules.spells) {
     if (s.eff?.once && !s.eff.foeAdv) assert.ok((s.eff.mods || []).length, `${id}: once без изменений`);
-    for (const w of s.eff?.pick || []) assert.ok(w.mods || w.cond || w.note, `${id}.${w.id}: пустой вариант`);
+    for (const w of s.eff?.pick || []) assert.ok(w.mods || w.cond || w.note || w.to || w.off || w.dur, `${id}.${w.id}: пустой вариант`);
   }
 });
 

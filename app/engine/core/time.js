@@ -180,7 +180,10 @@ export function turnStart(c, cmd = {}) {
   st.turn = { ...st.turn, round: st.turn.round + 1, me: true, used: {}, ...was };
   if (st.turn.surp) c.out.surp = true; // застигнут врасплох: этот ход пропускается
   c.emit('turn', { phase: 'start', round: st.turn.round });
+  // кончилось в самом начале хода: «следующий ход» цели — этот, вялость после Ускорения уйдёт в его конце
+  c.dawn = true;
   if (st.turn.round > 1) tick(c, 6);
+  c.dawn = false;
   endOn(c, 'turn-start');
   recharge(c, ['turn', 'each-turn', 'round']);
   // Вихрь и подобное в чужом теле: к6 в начале своего хода, на 4–6 (или как у действия) снова готово
@@ -198,7 +201,7 @@ export function turnStart(c, cmd = {}) {
     if (!t || !(st.act || []).includes(a)) continue;
     // временные хиты каждый ход (Героизм): не складываются, остаётся большее. Своё заклинание на другом героя не касается
     if (t.thp !== undefined && (a.src === 'other' || a.opts?.self) && !st.death?.dead) {
-      tempBy(c, c.num(t.thp, { kind: 'spell', id: a.id, cls: a.opts?.cls }, { slot: a.slot }));
+      tempBy(c, c.num(t.thp, { kind: 'spell', id: a.id, cls: a.opts?.cls }, { slot: a.slot }), eff.temp ? a.id : undefined);
     }
     if (t.heal !== undefined) {
       const e = c.dice(String(t.heal), { kind: 'heal', of: a.id, ...(c.sheet().healMax ? { max: true } : {}) });

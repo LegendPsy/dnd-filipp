@@ -98,7 +98,7 @@ test('Пылающие стрелы: стрелы и болты, а не пул�
 // ——— когда бросается урон ———
 
 /** Урон или лечение наступают ПОТОМ (своим действием, от призванного, от ловушки): при накладывании не бросается ничего. */
-const NOT_NOW = ['flaming-sphere', 'dust-devil', 'guardian-of-faith', 'mordenkainens-faithful-hound', 'healing-spirit', 'bigbys-hand',
+const NOT_NOW = ['melfs-minute-meteors', 'produce-flame', 'flaming-sphere', 'dust-devil', 'guardian-of-faith', 'mordenkainens-faithful-hound', 'healing-spirit', 'bigbys-hand',
   'flame-blade', 'shadow-blade', 'zephyr-strike', 'dragons-breath', 'cordon-of-arrows', 'tashas-caustic-brew', 'ashardalons-stride', 'aura-of-vitality',
   'spirit-shroud', 'hunger-of-hadar', 'fire-shield', 'phantasmal-killer', 'weird', 'guardian-of-nature', 'wrath-of-nature', 'delayed-blast-fireball',
   'investiture-of-flame', 'investiture-of-ice', 'investiture-of-stone', 'investiture-of-wind', 'crown-of-stars', 'illusory-dragon',
@@ -240,8 +240,10 @@ test('каждое действие каждого заклинания нажи
   let n = 0;
   for (const s of /** @type {any[]} */ ([...rules.spells.values()])) {
     if (!s.eff?.acts || ['booming-blade', 'green-flame-blade', 'magic-stone', 'glyph-of-warding', 'snare', 'wind-walk'].includes(s.id)) continue;
-    const c = go(inFight(), { t: 'cast', spell: s.id, slot: s.lvl || undefined });
-    const h = nextTurn(c.hero);
+    // дольше действия в бою не наложить (Благосклонность судьбы: минута)
+    const calm = !['action', 'bonus', 'reaction'].includes(s.time);
+    const c = go(calm ? structuredClone(hero) : inFight(), { t: 'cast', spell: s.id, slot: s.lvl || undefined });
+    const h = calm ? c.hero : nextTurn(c.hero);
     const sh = derive(h, rules);
     for (const a of s.eff.acts) {
       if (a.next || a.cost === 'auto' || a.atk === 'melee-weapon' || !sh.acts.some((/** @type {any} */ x) => x.id === a.id)) continue;
