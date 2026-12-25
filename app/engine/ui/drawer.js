@@ -458,6 +458,8 @@ export function createDrawer(host) {
      * @param {((what: 'show'|'push'|'back'|'hide') => void) | null} fn
      */
     watch(fn) { watcher = fn; },
+    /** Лист под карточкой нарисован заново: свет остаётся только на том, что стоит на прежнем месте (cards.js). */
+    relight() { if (open && card.el && !card.el.isConnected) spotAnchor(layer, card); },
     /** Перейти к карточке стопки (0 — самая нижняя), всё над ней снять. @param {number} i */
     goTo(i) { if (i >= 0 && i < pages.length - 1) goTo(i); },
     /** Привязать к листу: справка по названиям берёт из него правила. @param {any} ctx */

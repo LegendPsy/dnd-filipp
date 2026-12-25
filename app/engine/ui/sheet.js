@@ -748,6 +748,7 @@ export function mountSheet(root, opts) {
     }
     level?.refresh();
     fx?.after();
+    drawer.relight();
   }
 
   /** «Герои»: на главную и удаление героя (удаляет только второе нажатие). */
