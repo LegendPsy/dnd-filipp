@@ -34,7 +34,7 @@ import { PROPS, dice } from './bag.js';
 import { el, btn, useBtn, say, sayMarked, modeRow, rerollOffer, soft, warnNote, scrollNear } from './parts.js';
 import { castFlow, castWords, spellCost, spendMarkOf } from './charges.js';
 import { formNow, creatureChooser, creatureSheet, enterSheet, leaveSheet, multiCap } from '../form.js';
-import { compAsk, numAsk, slotsAsk, isLongNum } from '../asks.js';
+import { compAsk, numAsk, slotsAsk, isLongNum, wordsAsk, isLongWords } from '../asks.js';
 import { modeSwitch, manySwitch, modeShow } from '../modes.js';
 import { dressFacts } from '../cards.js';
 import { tipRow } from '../tips.js';
@@ -1975,6 +1975,10 @@ export function askNeed(ctx, out, no, cmd, retry) {
     }
     if (f === 'comp') {
         compAsk(ctx, out, no.need, (v) => retry(v === undefined ? cmd : withField(cmd, f, v)));
+        return;
+    }
+    if (isLongWords(no.need)) {
+        wordsAsk(ctx, out, no, (v) => retry(withField(cmd, f, v)));
         return;
     }
     if (isLongNum(no.need)) {

@@ -93,7 +93,7 @@ export function rollInfo(sheet, q) {
             fail = !!((_c = sheet.saves[q.ab || '']) === null || _c === void 0 ? void 0 : _c.fail);
             break;
         case 'conc':
-            mod = sheet.saves.con.v;
+            mod = sheet.saves.con.v + concPlus(sheet, ctx);
             fail = !!sheet.saves.con.fail;
             break;
         case 'death':
@@ -271,6 +271,9 @@ function profOf(sheet, q) {
     if (q.kind === 'attack')
         return !!((_d = q.attack) === null || _d === void 0 ? void 0 : _d.prof);
     return false;
+}
+export function concPlus(sheet, ctx = { ab: 'con' }) {
+    return sheet.changes.get('save.conc', ctx, sheet.hpOk).reduce((s, e) => (isDiceF(e.v) ? s : s + sheet.valueOf(e)), 0);
 }
 function sumKey(sheet, k, ctx) {
     return sheet.changes.get(k, ctx, sheet.hpOk).reduce((s, e) => s + sheet.valueOf(e), 0);

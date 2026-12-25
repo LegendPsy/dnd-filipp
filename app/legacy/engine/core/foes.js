@@ -186,7 +186,7 @@ export function hurtFoe(c, id, by, o = {}) {
     return out;
 }
 export function hurtSum(f, by, o = {}) {
-    var _a, _b, _c;
+    var _a, _b, _c, _e, _f, _g;
     let n = 0;
     const why = [];
     for (const [t, v0] of Object.entries(by)) {
@@ -199,13 +199,15 @@ export function hurtSum(f, by, o = {}) {
             v = 0;
         }
         else {
-            if ((_b = f.res) === null || _b === void 0 ? void 0 : _b.includes(t)) {
-                v = Math.floor(v / 2);
+            const thru = ((_b = o.thru) === null || _b === void 0 ? void 0 : _b.includes(t)) ? v : Math.min(v, Math.floor((((_c = o.through) === null || _c === void 0 ? void 0 : _c[t]) || 0) / (o.half ? 2 : 1)));
+            if (((_e = f.res) === null || _e === void 0 ? void 0 : _e.includes(t)) && thru < v) {
+                v = thru + Math.floor((v - thru) / 2);
                 why.push(`сопротивление: ${D.DAMAGE[(t)].toLowerCase()}`);
             }
-            if ((_c = f.vul) === null || _c === void 0 ? void 0 : _c.includes(t)) {
+            if (((_f = f.vul) === null || _f === void 0 ? void 0 : _f.includes(t)) || o.vul) {
+                if (v)
+                    why.push(`уязвимость: ${((_g = D.DAMAGE[(t)]) !== null && _g !== void 0 ? _g : 'весь урон').toLowerCase()}`);
                 v *= 2;
-                why.push(`уязвимость: ${D.DAMAGE[(t)].toLowerCase()}`);
             }
         }
         n += v;
@@ -428,6 +430,7 @@ export function markOn(c, id, foe, o2) {
 }
 export function foesAfterFight(c) {
     const st = c.st;
+    foesForget(c, 'fight');
     if (!st.foes)
         return;
     const held = new Set(Object.values(marksOf(st)));
@@ -448,6 +451,62 @@ export function foesTidy(c, before) {
     if (!st.foes.length)
         delete st.foes;
 }
+const plainName = (n) => new RegExp(`^${BASE} \\d+$`).test(n);
+export function foeSaves(c, raw, foe, opts, dc) {
+    var _a, _b, _c, _e, _f;
+    const st = c.st;
+    const f = foeGet(c, foe);
+    if ((_b = (_a = st.met) === null || _a === void 0 ? void 0 : _a[raw.id]) === null || _b === void 0 ? void 0 : _b.includes(f.n)) {
+        c.no('met', `«${f.n}»: на это существо «${raw.n}» больше не действует${raw.sameFoe === 'ever' ? '' : ' до вашего продолжительного отдыха'}. Выберите другую цель`, { go: 'foe' });
+    }
+    const said = (_c = opts.saves) === null || _c === void 0 ? void 0 : _c[foe];
+    if (said !== 'ok' && said !== 'fail') {
+        c.no('need', `«${f.n}»: спасбросок ${(_e = GEN[raw.save.ab]) !== null && _e !== void 0 ? _e : raw.save.ab}${dc ? ` Сл ${dc}` : ''}. Спаслась?`, { need: { field: `saves.${foe}`, n: f.n, from: ['fail', 'ok'] } });
+    }
+    if (raw.sameFoe === 'use' || said === 'ok')
+        st.met = { ...(st.met || {}), [raw.id]: [...(((_f = st.met) === null || _f === void 0 ? void 0 : _f[raw.id]) || []), f.n] };
+    if (said === 'ok')
+        c.out.stood = foe;
+    return said === 'ok';
+}
+export function condOn(c, raw, foe, o2) {
+    const conds = (raw.cond || []).map((x) => x.id).filter((k) => k in D.CONDITIONS);
+    if (!conds.length)
+        return;
+    c.st.foes = foesOf(c.st).map((f) => (f.id === foe ? { ...f, cond: [...new Set([...(f.cond || []), ...conds])] } : f));
+    for (const k of conds)
+        c.emit('foe.cond', { foe, id: k, on: true });
+    Object.assign(o2, { foes: [foe], fcond: conds });
+}
+export function foesForget(c, after) {
+    var _a, _b;
+    if (!c.st.met)
+        return;
+    const left = {};
+    for (const [id, list] of Object.entries(c.st.met)) {
+        if (after === 'long' && ((_b = (_a = c.rules.acts.get(id)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.sameFoe) !== 'ever')
+            continue;
+        const keep = (list).filter((n) => !plainName(n));
+        if (keep.length)
+            left[id] = keep;
+    }
+    if (Object.keys(left).length)
+        c.st.met = left;
+    else
+        delete c.st.met;
+}
+export function throughOf(sh, rolls, ctx, own) {
+    var _a, _b, _c;
+    const out = {};
+    for (const e of rolls) {
+        const t = (_b = (_a = e === null || e === void 0 ? void 0 : e.tags) === null || _a === void 0 ? void 0 : _a[0]) !== null && _b !== void 0 ? _b : own;
+        if (!t || !sh.changes.get(`ignore.res.${t}`, { ...ctx, type: [t], with: (_c = e.of) !== null && _c !== void 0 ? _c : ctx.with }, sh.hpOk).length)
+            continue;
+        out[t] = (out[t] || 0) + e.total;
+    }
+    return out;
+}
+const GEN = { str: 'Силы', dex: 'Ловкости', con: 'Телосложения', int: 'Интеллекта', wis: 'Мудрости', cha: 'Харизмы' };
 export function foesPlan(c, rec, opts, cap, dc) {
     var _a, _b, _c;
     if (opts.foes === undefined)
@@ -463,17 +522,16 @@ export function foesPlan(c, rec, opts, cap, dc) {
         foeGet(c, id);
     if (ids.length > cap)
         c.no('too-many', `Целей у «${rec.n}» не больше ${cap}. Уберите лишние`);
-    const GEN = { str: 'Силы', dex: 'Ловкости', con: 'Телосложения', int: 'Интеллекта', wis: 'Мудрости', cha: 'Харизмы' };
     for (const id of ids) {
         const v = (_b = opts.saves) === null || _b === void 0 ? void 0 : _b[id];
         if (v !== 'ok' && v !== 'fail') {
             const f = (foesOf(c.st).find((x) => x.id === id));
-            c.no('need', `«${f.n}»: спасбросок ${(_c = GEN[(rec.save.ab)]) !== null && _c !== void 0 ? _c : rec.save.ab}${dc ? ` Сл ${dc}` : ''}. Спаслась?`, { need: { field: `saves.${id}`, n: f.n, from: ['fail', 'ok'] } });
+            c.no('need', `«${f.n}»: спасбросок ${(_c = GEN[rec.save.ab]) !== null && _c !== void 0 ? _c : rec.save.ab}${dc ? ` Сл ${dc}` : ''}. Спаслась?`, { need: { field: `saves.${id}`, n: f.n, from: ['fail', 'ok'] } });
         }
     }
     return { ids, fail: ids.filter((id) => opts.saves[id] === 'fail'), ok: ids.filter((id) => opts.saves[id] === 'ok') };
 }
-export function foesApply(c, rec, plan, rolls) {
+export function foesApply(c, rec, plan, rolls, ctx = {}) {
     var _a, _b;
     const by = {};
     for (const id of rolls) {
@@ -483,6 +541,8 @@ export function foesApply(c, rec, plan, rolls) {
         const t = (_b = (_a = e.tags) === null || _a === void 0 ? void 0 : _a[0]) !== null && _b !== void 0 ? _b : 'none';
         by[t] = (by[t] || 0) + e.total;
     }
+    const through = throughOf(c.sheet(), (c.h.log || []).filter((x) => x.kind === 'dmg' && rolls.includes(x.id)), ctx);
+    const thru = Object.keys(through);
     const hits = [];
     if (Object.keys(by).length) {
         const to = [];
@@ -491,8 +551,8 @@ export function foesApply(c, rec, plan, rolls) {
             if (ok && !rec.save.half)
                 continue;
             delete c.out.hurt;
-            hits.push(hurtFoe(c, id, by, { half: ok }));
-            to.push({ id, ...(ok ? { half: true } : {}) });
+            hits.push(hurtFoe(c, id, by, { half: ok, through }));
+            to.push({ id, ...(ok ? { half: true } : {}), ...(thru.length ? { thru } : {}) });
         }
         delete c.out.hurt;
         markTo(c, rolls, to);

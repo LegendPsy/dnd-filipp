@@ -24,7 +24,7 @@ export const deathDomain = {
             id: 'touch-of-death', n: 'Божественный канал: Касание смерти', en: 'Channel Divinity: Touch of Death',
             acts: [{ id: 'touch-of-death', n: 'Касание смерти', cost: 'free', if: 'atk:melee', when: 'my-hit', pay: CHANNEL, dmg: [{ d: '5 + 2 * clvl', t: 'necro' }], note: 'после попадания рукопашной атакой' }],
         },
-        { id: 'inescapable-destruction', n: 'Неотвратимое разрушение', en: 'Inescapable Destruction', mods: [{ k: 'ignore.res.necro' }] },
+        { id: 'inescapable-destruction', n: 'Неотвратимое разрушение', en: 'Inescapable Destruction', mods: [{ k: 'ignore.res.necro', if: 'spell & cls:cleric' }, { k: 'ignore.res.necro', if: 'with:touch-of-death' }] },
         divineStrike('death', 'necro'),
         { id: 'improved-reaper', n: 'Улучшенный жнец', en: 'Improved Reaper', mods: [{ k: 'spell.two', if: 'school:necromancy & lvl:1 & !lvl:6' }], note: 'заклинание некромантии 1–5 круга на одно существо — на двух в 5 футах друг от друга; расходуемый компонент — на каждую цель' },
     ],
@@ -42,7 +42,10 @@ export const arcanaDomain = {
             id: 'arcane-abjuration', n: 'Божественный канал: Магическое отречение', en: 'Channel Divinity: Arcane Abjuration',
             acts: [{ id: 'arcane-abjuration', n: 'Магическое отречение', cost: 'action', pay: CHANNEL, range: 30, tgt: { n: 1 }, save: { ab: 'wis' }, eff: { dur: '1 min' }, note: 'небожитель, элементаль, фея или исчадие, которое видит или слышит вас; провал — отпугнуто на минуту или до урона; с 5 уровня — изгнано на 1 минуту без концентрации, если оно не на родном плане и ПО не выше порога Уничтожения нежити' }],
         },
-        { id: 'spell-breaker', n: 'Разрушитель заклинаний', en: 'Spell Breaker', note: 'лечение союзника заклинанием 1 круга и выше — окончить на нём одно заклинание круга не выше потраченной ячейки' },
+        {
+            id: 'spell-breaker', n: 'Разрушитель заклинаний', en: 'Spell Breaker',
+            acts: [{ id: 'spell-breaker', n: 'Разрушитель заклинаний', cost: 'free', when: 'my-heal', if: 'lvl:1', note: 'вылечили союзника заклинанием 1 круга и выше: окончите на нём одно заклинание на ваш выбор, круга не выше потраченной ячейки' }],
+        },
         potentSpellcasting('arcana'),
         {
             id: 'arcane-mastery', n: 'Магическое мастерство', en: 'Arcane Mastery',
@@ -58,7 +61,10 @@ export const forgeDomain = {
         { id: 'forge-bonus-proficiencies', n: 'Дополнительные владения', en: 'Bonus Proficiencies', mods: [...HEAVY, { k: 'prof.tool.smiths-tools' }] },
         {
             id: 'blessing-of-the-forge', n: 'Благословение кузни', en: 'Blessing of the Forge',
-            acts: [{ id: 'blessing-of-the-forge', n: 'Благословение кузни', cost: 'free', when: 'rest-long', use: { n: 1, on: 'long' }, range: 'touch', note: 'немагический доспех (+1 к КД) или оружие (+1 к атаке и урону) до конца следующего продолжительного отдыха' }],
+            acts: [
+                { id: 'blessing-of-the-forge', n: 'Благословение кузни: оружие', cost: 'free', use: { n: 1, on: 'long' }, range: 'touch', eff: { dur: 'special', end: 'rest-long', weapon: { not: 'magic', other: true }, mods: [{ k: 'atk.weapon', v: 1 }, { k: 'dmg.weapon', v: 1 }, { k: 'atk.magic' }] }, note: 'в конце продолжительного отдыха: немагическое оружие получает +1 к атаке и урону до конца следующего продолжительного отдыха' },
+                { id: 'blessing-of-the-forge-armor', n: 'Благословение кузни: доспех', cost: 'free', pay: [{ res: 'blessing-of-the-forge' }], range: 'touch', tgt: { n: 1, self: true }, eff: { dur: 'special', end: 'rest-long', mods: [{ k: 'ac', v: 1, if: 'armor:light|medium|heavy' }] }, note: 'в конце продолжительного отдыха, вместо оружия: немагический доспех получает +1 к КД до конца следующего продолжительного отдыха' },
+            ],
         },
         {
             id: 'artisans-blessing', n: 'Божественный канал: Благословение ремесленника', en: "Channel Divinity: Artisan's Blessing",
@@ -89,7 +95,7 @@ export const graveDomain = {
         },
         {
             id: 'path-to-the-grave', n: 'Божественный канал: Путь в могилу', en: 'Channel Divinity: Path to the Grave',
-            acts: [{ id: 'path-to-the-grave', n: 'Путь в могилу', cost: 'action', pay: CHANNEL, range: 30, tgt: { n: 1 }, eff: { dur: 'next-turn-end' }, note: 'следующая попавшая по цели атака: уязвимость ко всему её урону; проклятие снимается' }],
+            acts: [{ id: 'path-to-the-grave', n: 'Путь в могилу', cost: 'action', pay: CHANNEL, range: 30, tgt: { n: 1 }, eff: { dur: 'next-turn-end', foe: { vul: true } }, note: 'следующая попавшая по цели атака: уязвимость ко всему её урону; проклятие снимается' }],
         },
         {
             id: 'sentinel-at-deaths-door', n: 'Страж у врат смерти', en: "Sentinel at Death's Door",
@@ -98,7 +104,7 @@ export const graveDomain = {
         potentSpellcasting('grave'),
         {
             id: 'keeper-of-souls', n: 'Хранитель душ', en: 'Keeper of Souls',
-            acts: [{ id: 'keeper-of-souls', n: 'Хранитель душ', cost: 'free', use: { n: 1, on: 'round' }, range: 60, note: 'видимый враг в 60 футах умер — вы или существо на выбор в 60 футах восстанавливает хиты по числу его Костей хитов; если вы не недееспособны; снова — с начала вашего следующего хода' }],
+            acts: [{ id: 'keeper-of-souls', n: 'Хранитель душ', cost: 'free', use: { n: 1, on: 'round' }, range: 60, tgt: { n: 1, self: true }, upTo: { n: 40, ask: 'Сколько Костей хитов у погибшего врага?' }, heal: 'n', note: 'видимый враг в 60 футах умер — вы или существо на выбор в 60 футах восстанавливает хиты по числу его Костей хитов; если вы не недееспособны; снова — с начала вашего следующего хода' }],
         },
     ],
 };
@@ -123,7 +129,7 @@ export const orderDomain = {
         divineStrike('order', 'psy'),
         {
             id: 'orders-wrath', n: 'Гнев порядка', en: "Order's Wrath",
-            acts: [{ id: 'orders-wrath', n: 'Гнев порядка', cost: 'free', when: 'my-hit', if: 'turn:own & atk:weapon', use: { n: 1, on: 'turn' }, eff: { id: 'orders-wrath', dur: '1 round', end: 'turn-start', acts: [{ id: 'orders-wrath-ally', n: 'Гнев порядка: удар союзника', cost: 'free', dmg: [{ d: '2d8', t: 'psy' }], note: 'первый союзник, попавший атакой по проклятой цели; потом снимите проклятие' }] }, note: 'после урона Божественным ударом в свой ход цель проклята до начала вашего следующего хода: следующий союзник, попавший по ней атакой, наносит +2к8; проклятие снимается' }],
+            acts: [{ id: 'orders-wrath', n: 'Гнев порядка', cost: 'free', when: 'my-hit', if: 'turn:own & atk:weapon', needs: 'order-divine-strike', use: { n: 1, on: 'turn' }, eff: { id: 'orders-wrath', dur: '1 round', end: 'turn-start', acts: [{ id: 'orders-wrath-ally', n: 'Гнев порядка: удар союзника', cost: 'free', dmg: [{ d: '2d8', t: 'psy' }], note: 'первый союзник, попавший атакой по проклятой цели; потом снимите проклятие' }] }, note: 'после урона Божественным ударом в свой ход цель проклята до начала вашего следующего хода: следующий союзник, попавший по ней атакой, наносит +2к8; проклятие снимается' }],
         },
     ],
 };
@@ -135,7 +141,7 @@ export const peaceDomain = {
         { id: 'implement-of-peace', n: 'Орудие мира', en: 'Implement of Peace', choose: [skillPick('peace-skill', ['insight', 'performance', 'persuasion'])] },
         {
             id: 'emboldening-bond', n: 'Ободряющая связь', en: 'Emboldening Bond',
-            acts: [{ id: 'emboldening-bond', n: 'Ободряющая связь', cost: 'action', use: PB_USES, range: 30, tgt: { n: 'pb' }, eff: { dur: '10 min' }, note: 'связанный в 30 футах от другого связанного: раз в ход +1к4 к атаке, проверке или спасброску' }],
+            acts: [{ id: 'emboldening-bond', n: 'Ободряющая связь', cost: 'action', use: PB_USES, range: 30, tgt: { n: 'pb', self: true }, eff: { dur: '10 min', spend: true, mods: ['atk', 'check', 'save'].map((k) => ({ k: `${k}.all`, v: '1d4' })) }, note: 'связанный в 30 футах от другого связанного: раз в ход +1к4 к атаке, проверке или спасброску' }],
         },
         {
             id: 'balm-of-peace', n: 'Божественный канал: Бальзам мира', en: 'Channel Divinity: Balm of Peace',
@@ -161,11 +167,11 @@ export const twilightDomain = {
         },
         {
             id: 'vigilant-blessing', n: 'Бдительное благословение', en: 'Vigilant Blessing',
-            acts: [{ id: 'vigilant-blessing', n: 'Бдительное благословение', cost: 'action', range: 'touch', tgt: { n: 1 }, note: 'преимущество на следующий бросок инициативы; кончается при броске или при новом благословении' }],
+            acts: [{ id: 'vigilant-blessing', n: 'Бдительное благословение', cost: 'action', range: 'touch', tgt: { n: 1, self: true }, eff: { dur: 'special', once: true, mods: [{ k: 'adv.init' }] }, note: 'преимущество на следующий бросок инициативы; кончается при броске или при новом благословении' }],
         },
         {
             id: 'twilight-sanctuary', n: 'Божественный канал: Сумеречное святилище', en: 'Channel Divinity: Twilight Sanctuary',
-            acts: [{ id: 'twilight-sanctuary', n: 'Сумеречное святилище', cost: 'action', pay: CHANNEL, range: 'self', area: { shape: 'emanation', size: 30 }, eff: { id: 'twilight-sanctuary', dur: '1 min', end: 'incapacitated', acts: [{ id: 'twilight-sanctuary-hp', n: 'Святилище: временные хиты', cost: 'free', thp: '1d6 + clvl', note: 'вам или другому выбранному существу, которое закончило ход в сфере; вместо хитов — конец очарования или испуга' }] }, note: 'каждое выбранное существо, заканчивая ход в сфере: временные хиты или конец очарования или испуга; тусклый свет' }],
+            acts: [{ id: 'twilight-sanctuary', n: 'Сумеречное святилище', cost: 'action', pay: CHANNEL, range: 'self', area: { shape: 'emanation', size: 30 }, eff: { id: 'twilight-sanctuary', dur: '1 min', end: 'incapacitated', acts: [{ id: 'twilight-sanctuary-hp', n: 'Святилище: временные хиты', cost: 'free', thp: '1d6 + clvl', note: 'вам или другому выбранному существу, которое закончило ход в сфере; вместо хитов — конец очарования или испуга' }, { id: 'twilight-sanctuary-cure', n: 'Святилище: снять страх или чары', cost: 'free', cure: ['charmed', 'frightened'], cureOne: true, note: 'вам или другому выбранному существу, которое закончило ход в сфере, вместо временных хитов: кончается один эффект, от которого оно очаровано или испугано' }] }, note: 'каждое выбранное существо, заканчивая ход в сфере: временные хиты или конец очарования или испуга; тусклый свет' }],
         },
         {
             id: 'steps-of-night', n: 'Шаги ночи', en: 'Steps of Night',

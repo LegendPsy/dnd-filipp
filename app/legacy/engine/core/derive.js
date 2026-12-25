@@ -668,11 +668,13 @@ export function derive(hero, rulesIn, opt = {}) {
         if (hd[k])
             hd[k].used = v;
     hpMaxNow = hpBase;
-    const hpAdd = bag.get('hp.max').filter((e) => !e.hp.length).reduce((s, e) => s + val(e), 0);
-    hpMaxNow = Math.max(1, Math.floor((hpBase + hpAdd) * bag.get('hp.max.mul').filter((e) => !e.hp.length).reduce((s, e) => s * val(e), 1)));
+    const hpKeep = bag.get('hp.max.keep').length > 0;
+    const hpAdd = bag.get('hp.max').filter((e) => !e.hp.length).reduce((s, e) => s + (hpKeep ? Math.max(0, val(e)) : val(e)), 0);
+    const hpMul = bag.get('hp.max.mul').filter((e) => !e.hp.length && !(hpKeep && val(e) < 1));
+    hpMaxNow = Math.max(1, Math.floor((hpBase + hpAdd) * hpMul.reduce((s, e) => s * val(e), 1)));
     const home = body0 ? derive({ ...hero, state: { ...st, form: undefined } }, rules, opt) : null;
     const hp = home ? home.hp : { max: hpMaxNow, cur: (_39 = (_38 = st.hp) === null || _38 === void 0 ? void 0 : _38.cur) !== null && _39 !== void 0 ? _39 : hpMaxNow, temp: (_41 = (_40 = st.hp) === null || _40 === void 0 ? void 0 : _40.temp) !== null && _41 !== void 0 ? _41 : 0 };
-    const less = bag.get('hp.max.mul').filter((e) => { var _a; return !e.hp.length && ((_a = e.src) === null || _a === void 0 ? void 0 : _a.kind) === 'cond'; }).reduce((s, e) => s * val(e), 1);
+    const less = hpMul.filter((e) => { var _a; return ((_a = e.src) === null || _a === void 0 ? void 0 : _a.kind) === 'cond'; }).reduce((s, e) => s * val(e), 1);
     const formHp = body0 ? Math.max(1, Math.floor(((_42 = body0.c.hpAvg) !== null && _42 !== void 0 ? _42 : avgOf(body0.c.hp, varsFor({ kind: 'creature', id: body0.c.id }))) * less)) : 0;
     if (body0)
         hpMaxNow = formHp;
@@ -931,6 +933,10 @@ export function derive(hero, rulesIn, opt = {}) {
                 info.ritual = g.ritual;
             if (g.self)
                 info.self = true;
+            if (g.cr !== undefined)
+                info.cr = g.cr;
+            if (g.ends)
+                info.ends = g.ends;
             if (g.time)
                 info.time = g.time;
             if (g.range)
@@ -1403,7 +1409,7 @@ export function derive(hero, rulesIn, opt = {}) {
             if (e.eff.rows && !((_121 = (_120 = e.a.opts) === null || _120 === void 0 ? void 0 : _120.rows) === null || _121 === void 0 ? void 0 : _121.includes(a.id)))
                 continue;
             const did = !!((_123 = (_122 = e.a.opts) === null || _122 === void 0 ? void 0 : _122.did) === null || _123 === void 0 ? void 0 : _123.includes(a.id));
-            if (a.first === 'only' && did)
+            if (a.first === 'only' && did && !a.atk)
                 continue;
             if ((a.next && spent) || (a.after && !spent))
                 continue;
@@ -1413,7 +1419,7 @@ export function derive(hero, rulesIn, opt = {}) {
                 addRes(a.id, a.use.n, a.use.on, e.owner, undefined, a.n);
             const box = ((_124 = a.pay) === null || _124 === void 0 ? void 0 : _124.some((p) => p.charges !== undefined || p.item !== undefined)) && items.some((x) => x.it.uid === e.owner.uid) ? { item: e.owner.uid } : {};
             if (!acts.some((x) => x.id === a.id))
-                acts.push({ ...actView(a, e.owner), from: e.a.id, ...box, ...(a.first === 'free' && !did ? { cost: 'free' } : {}) });
+                acts.push({ ...actView(a, e.owner), from: e.a.id, ...box, ...(a.first === 'free' && !did ? { cost: 'free' } : {}), ...(a.first === 'only' && did ? { told: true } : {}) });
         }
     }
     for (const e of castEff) {

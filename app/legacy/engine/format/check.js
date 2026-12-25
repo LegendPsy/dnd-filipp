@@ -528,8 +528,10 @@ function costs(r, path, list, ctx) {
     list.forEach((c, i) => cost(r, `${path}[${i}]`, c, ctx));
 }
 function uses(r, path, u, ctx) {
-    if (!shape(r, path, u, ['n', 'on'], ['cast']))
+    if (!shape(r, path, u, ['n', 'on'], ['cast', 'rests']))
         return;
+    if (u.rests !== undefined && !(u.on === 'long' && /^\d*d\d+$/.test(u.rests)))
+        r.add(path + '.rests', "кость вида '1d4' и только при on: 'long'");
     if (u.cast !== undefined)
         cond(r, path + '.cast', u.cast, ctx);
     num(r, path + '.n', u.n, ctx, { dice: false });
@@ -544,8 +546,8 @@ function effect(r, path, e, ctx) {
             oneOf(r, path + '.weapon.prop', e.weapon.prop, D.WEAPON_PROPS, 'свойство оружия');
         if (e.weapon.as !== undefined)
             oneOf(r, path + '.weapon.as', e.weapon.as, (D.IF.item.values), 'слово item:');
-        if (e.weapon.not !== undefined && !['magic', 'bonus'].includes(e.weapon.not))
-            r.add(path + '.weapon.not', "только 'magic' или 'bonus'");
+        if (e.weapon.not !== undefined && !['magic', 'bonus', 'two-handed'].includes(e.weapon.not))
+            r.add(path + '.weapon.not', "только 'magic', 'bonus' или 'two-handed'");
         if (e.weapon.mine !== undefined && e.weapon.mine !== 'monk.weapon')
             r.add(path + '.weapon.mine', "только 'monk.weapon' (оружие кэнсэя)");
         if (e.weapon.other !== undefined && e.weapon.other !== true)
@@ -653,11 +655,13 @@ function effect(r, path, e, ctx) {
     }
     if (e.quit !== undefined && !['bonus', 'action'].includes(e.quit))
         r.add(path + '.quit', "ждал 'bonus' или 'action'");
-    if (e.foe !== undefined && shape(r, path + '.foe', e.foe, [], ['move', 'at', 'end'])) {
+    if (e.foe !== undefined && shape(r, path + '.foe', e.foe, [], ['move', 'at', 'end', 'vul'])) {
         if (e.foe.move !== undefined)
             oneOf(r, path + '.foe.move', e.foe.move, D.TIMES, 'цена хода');
         if (e.foe.at !== undefined && !(isInt(e.foe.at) && e.foe.move !== undefined))
             r.add(path + '.foe.at', 'уровень, вместе с move');
+        if (e.foe.vul !== undefined && e.foe.vul !== true)
+            r.add(path + '.foe.vul', 'только true');
         if (e.foe.end !== undefined && e.foe.end !== 'down')
             r.add(path + '.foe.end', "только 'down'");
     }
@@ -814,7 +818,7 @@ function doPart(r, path, o, ctx) {
     }
     if (o.eff !== undefined)
         effect(r, path + '.eff', o.eff, ctx);
-    if (o.summon !== undefined && shape(r, path + '.summon', o.summon, [], ['creature', 'from', 'table', 'n', 'mul', 'thp', 'hp', 'max', 'tags', 'turn', 'order', 'kind', 'group', 'as', 'more', 'pb', 'hpMin', 'atks', 'roll', 'die', 'loose', 'by', 'renew', 'keep', 'ctrl', 'add', 'hitAdd', 'out', 'awake'])) {
+    if (o.summon !== undefined && shape(r, path + '.summon', o.summon, [], ['creature', 'from', 'table', 'n', 'mul', 'thp', 'hp', 'max', 'tags', 'turn', 'order', 'kind', 'group', 'as', 'more', 'pb', 'hpMin', 'atks', 'roll', 'die', 'loose', 'like', 'by', 'renew', 'keep', 'ctrl', 'add', 'hitAdd', 'out', 'awake'])) {
         const s = o.summon;
         if (s.kind !== undefined)
             oneOf(r, path + '.summon.kind', s.kind, D.SUMMON_KINDS, 'вид призванного');
@@ -909,6 +913,8 @@ function doPart(r, path, o, ctx) {
             num(r, path + '.summon.thp', s.thp, ctx);
         if (s.hp !== undefined)
             num(r, path + '.summon.hp', s.hp, ctx, { dice: false });
+        if (s.like !== undefined)
+            ctx.needSpell(r, path + '.summon.like', s.like);
         tags(r, path + '.summon', s.tags);
     }
     if (o.form !== undefined && shape(r, path + '.form', o.form, ['kind', 'from', 'cr'], ['fly', 'swim', 'hours'])) {
@@ -942,10 +948,10 @@ function doPart(r, path, o, ctx) {
     if (o.hook !== undefined)
         oneOf(r, path + '.hook', o.hook, D.HOOKS, 'особая механика (dict.HOOKS)');
 }
-const ACT_FIELDS = ['id', 'held', 'n', 'bare', 'as', 'cost', 'when', 'at', 'pay', 'payAlt', 'ifOk', 'needs', 'joins', 'joinsAt', 'ride', 'use', 'if', 'combo', 'advReroll', 'recharge', 'multi', 'till', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'exh', 'turnOnce', 'table', 'noConc', 'spellDur', 'formKind', 'way', 'nat', 'to', 'drainT', 'set', 'anyRoll', 'kinds', 'upTo', 'critAt', 'back', 'less', 'regain', 'swapPrep', 'give', 'drain', 'first', 'redo', 'twice', 'instead', 'within', 'recolor', 'thpOwn', 'cureOne', ...DO_FIELDS, ...ATK_ROW_FIELDS];
+const ACT_FIELDS = ['id', 'held', 'n', 'bare', 'as', 'cost', 'when', 'at', 'pay', 'payAlt', 'ifOk', 'needs', 'joins', 'joinsAt', 'ride', 'use', 'if', 'sameFoe', 'afterAct', 'renews', 'ends', 'combo', 'advReroll', 'recharge', 'multi', 'till', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'exh', 'turnOnce', 'table', 'noConc', 'spellDur', 'formKind', 'way', 'nat', 'to', 'drainT', 'set', 'anyRoll', 'kinds', 'upTo', 'critAt', 'back', 'less', 'regain', 'swapPrep', 'give', 'drain', 'first', 'redo', 'twice', 'instead', 'within', 'recolor', 'thpOwn', 'cureOne', ...DO_FIELDS, ...ATK_ROW_FIELDS];
 export const GRANT_ONLY = ['unarmed', 'weapon', 'melee', 'melee-weapon', 'ranged-weapon', 'thrown', 'monk'];
 function act(r, path, a, ctx) {
-    var _a, _b, _c, _d, _e;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j;
     if (!shape(r, path, a, ['id', 'cost'], ACT_FIELDS))
         return;
     if (a.held !== undefined && (!Array.isArray(a.held) || !a.held.length || !String(a.atk).endsWith('-weapon')))
@@ -1040,6 +1046,15 @@ function act(r, path, a, ctx) {
     }
     if (a.cureOne !== undefined && !(a.cureOne === true && a.cure))
         r.add(path + '.cureOne', 'только true и вместе с cure');
+    if (a.sameFoe !== undefined && !(['use', 'save', 'ever'].includes(a.sameFoe) && a.save))
+        r.add(path + '.sameFoe', "'use', 'save' или 'ever' вместе с save");
+    if (a.renews !== undefined && a.renews !== true)
+        r.add(path + '.renews', 'только true, у действия эффекта');
+    if (a.ends !== undefined)
+        ctx.later(() => { var _a, _b; if (!((_b = (_a = ctx.rules.acts.get(a.ends)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.eff))
+            r.add(path + '.ends', `умения с эффектом «${a.ends}» нет`); });
+    if (a.afterAct !== undefined && !(['attack', 'spell'].includes(a.afterAct) && a.cost === 'bonus'))
+        r.add(path + '.afterAct', "'attack' или 'spell' у бонусного действия");
     if (a.thpOwn !== undefined && !(a.thpOwn === true && a.thp !== undefined))
         r.add(path + '.thpOwn', 'только true и вместе с thp');
     if (a.recolor !== undefined) {
@@ -1144,7 +1159,7 @@ function act(r, path, a, ctx) {
     if (a.recharge !== undefined && !(isInt(a.recharge) && a.recharge >= 2 && a.recharge <= 6))
         r.add(path + '.recharge', 'перезарядка: 2–6');
     if (a.table !== undefined) {
-        const top = /^1d(\d+)$/.exec(String((_c = a.roll) !== null && _c !== void 0 ? _c : ''));
+        const top = a.roll === '1d(die)' && a.pay ? ['', '12'] : /^1d(\d+)$/.exec(String((_c = a.roll) !== null && _c !== void 0 ? _c : ''));
         if (!top)
             r.add(path + '.table', 'таблица — только вместе с roll одной костью (1d100, 1d12…)');
         else if (!Array.isArray(a.table) || !a.table.length)
@@ -1202,8 +1217,8 @@ function act(r, path, a, ctx) {
         r.add(path + '.swap', 'swap — только у заряда next');
     if (a.upTo !== undefined && shape(r, path + '.upTo', a.upTo, ['n', 'ask'], [])) {
         num(r, path + '.upTo.n', a.upTo.n, ctx);
-        if (a.upTo.n === 0 || typeof a.upTo.ask !== 'string' || (a.roll !== 'n' && !/\bn\b/.test(String((_e = a.thp) !== null && _e !== void 0 ? _e : ''))))
-            r.add(path + '.upTo', "n — сколько можно назвать, ask — вопрос, и roll: 'n' или thp от n");
+        if (a.upTo.n === 0 || typeof a.upTo.ask !== 'string' || (a.roll !== 'n' && !/\bn\b/.test(String((_j = (_f = (_e = a.thp) !== null && _e !== void 0 ? _e : a.heal) !== null && _f !== void 0 ? _f : (_h = (_g = a.dmg) === null || _g === void 0 ? void 0 : _g[0]) === null || _h === void 0 ? void 0 : _h.d) !== null && _j !== void 0 ? _j : ''))))
+            r.add(path + '.upTo', "n — сколько можно назвать, ask — вопрос, и roll: 'n' или thp, heal, dmg от n");
     }
     tags(r, path, a.tags);
     doPart(r, path, a, ctx);
@@ -1214,8 +1229,13 @@ function actList(r, path, list, ctx) {
     list.forEach((a, i) => act(r, `${path}[${i}]`, a, ctx));
 }
 function grant(r, path, g, ctx) {
-    if (!shape(r, path, g, ['id', 'how'], ['at', 'cls', 'ab', 'slot', 'use', 'payAlt', 'swap', 'if', 'alter', 'pact', 'ritual', 'slots', 'self', 'time', 'range']))
+    if (!shape(r, path, g, ['id', 'how'], ['at', 'cls', 'ab', 'slot', 'use', 'payAlt', 'swap', 'if', 'alter', 'pact', 'ritual', 'slots', 'self', 'time', 'range', 'cr', 'ends']))
         return;
+    if (g.cr !== undefined && !(typeof g.cr === 'number' && g.cr >= 0))
+        r.add(path + '.cr', 'показатель опасности числом');
+    if (g.ends !== undefined)
+        ctx.later(() => { var _a, _b; if (!((_b = (_a = ctx.rules.acts.get(g.ends)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.eff))
+            r.add(path + '.ends', `умения с эффектом «${g.ends}» нет`); });
     ctx.needSpell(r, path + '.id', g.id);
     if (g.time !== undefined)
         oneOf(r, path + '.time', g.time, D.TIMES, 'время');
@@ -1660,8 +1680,8 @@ class Ctx {
             const a = (_a = this.rules.acts.get(id)) === null || _a === void 0 ? void 0 : _a.a;
             if (!a)
                 r.add(path, `вещи «${id}» нет`);
-            else if (!a.atk)
-                r.add(path, `«${id}» — умение без атаки, им не бьют`);
+            else if (!a.atk && !a.dmg)
+                r.add(path, `«${id}» — умение без атаки и без урона, им не бьют`);
         });
     }
     needClass(r, path, id) {

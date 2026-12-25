@@ -10,7 +10,7 @@ export const archfey = {
         { id: 'archfey-spells', n: 'Расширенный список заклинаний', en: 'Expanded Spell List', spells: expandedList([['faerie-fire', 'sleep'], ['calm-emotions', 'phantasmal-force'], ['blink', 'plant-growth'], ['dominate-beast', 'greater-invisibility'], ['dominate-person', 'seeming']]) },
         {
             id: 'fey-presence', n: 'Фейское присутствие', en: 'Fey Presence',
-            acts: [{ id: 'fey-presence', n: 'Фейское присутствие', cost: 'action', use: SHORT, area: { shape: 'cube', size: 10 }, save: { ab: 'wis' }, note: 'провалившие очарованы или испуганы вами (на выбор) до конца вашего следующего хода' }],
+            acts: [{ id: 'fey-presence', n: 'Фейское присутствие', cost: 'action', use: SHORT, area: { shape: 'cube', size: 10 }, save: { ab: 'wis' }, eff: { dur: 'next-turn-end', them: true, ask: 'Что с провалившими?', pick: [{ id: 'charmed', n: 'Очарованы' }, { id: 'frightened', n: 'Испуганы' }] }, note: 'провалившие очарованы или испуганы вами (одно для всех, на ваш выбор) до конца вашего следующего хода' }],
         },
         {
             id: 'misty-escape', n: 'Туманный побег', en: 'Misty Escape',
@@ -19,11 +19,11 @@ export const archfey = {
         {
             id: 'beguiling-defenses', n: 'Чарующая защита', en: 'Beguiling Defenses',
             mods: [{ k: 'cimm.charmed' }],
-            acts: [{ id: 'beguiling-defenses', n: 'Вернуть очарование', cost: 'reaction', when: 'charm-try', save: { ab: 'wis' }, note: 'существо пытается вас очаровать: при провале оно очаровано вами на минуту или пока не получит урон' }],
+            acts: [{ id: 'beguiling-defenses', n: 'Вернуть очарование', cost: 'reaction', when: 'charm-try', save: { ab: 'wis' }, cond: [{ id: 'charmed', dur: '1 min' }], note: 'существо пытается вас очаровать: при провале оно очаровано вами на минуту или пока не получит урон' }],
         },
         {
             id: 'dark-delirium', n: 'Тёмное исступление', en: 'Dark Delirium',
-            acts: [{ id: 'dark-delirium', n: 'Тёмное исступление', cost: 'action', use: SHORT, range: 60, tgt: { n: 1 }, save: { ab: 'wis' }, eff: { id: 'dark-delirium', dur: '1 min', conc: true }, note: 'провал: очаровано или испугано (на выбор), видит и слышит только себя, вас и иллюзию туманного мира; кончается от урона' }],
+            acts: [{ id: 'dark-delirium', n: 'Тёмное исступление', cost: 'action', use: SHORT, range: 60, tgt: { n: 1 }, save: { ab: 'wis' }, eff: { id: 'dark-delirium', dur: '1 min', conc: true, them: true, ask: 'Что с провалившим?', pick: [{ id: 'charmed', n: 'Очаровано' }, { id: 'frightened', n: 'Испугано' }] }, note: 'провал: очаровано или испугано вами, видит и слышит только себя, вас и иллюзию туманного мира; кончается от урона' }],
         },
     ],
 };
@@ -60,16 +60,17 @@ export const greatOldOne = {
         { id: 'awakened-mind', n: 'Пробуждённый разум', en: 'Awakened Mind', where: ['talk'], note: 'телепатически говорите с видимым существом в 30 футах; оно должно знать хоть один язык' },
         {
             id: 'entropic-ward', n: 'Энтропийная защита', en: 'Entropic Ward',
-            acts: [{ id: 'entropic-ward', n: 'Энтропийная защита', cost: 'reaction', when: 'attacked', use: SHORT, note: 'помеха на эту атаку; промах — ваша следующая атака по атакующему до конца вашего следующего хода с преимуществом' }],
+            acts: [{ id: 'entropic-ward', n: 'Энтропийная защита', cost: 'reaction', when: 'attacked', use: SHORT, eff: { dur: 'next-turn-end', acts: [{ id: 'entropic-ward-strike', n: 'Он промахнулся: преимущество', cost: 'free', first: 'only', eff: { id: 'entropic-ward-strike', dur: 'next-turn-end', foe: {}, foeAdv: true, once: true }, note: 'ваша следующая атака по этому существу до конца вашего следующего хода — с преимуществом' }] }, note: 'помеха на эту атаку; промах — ваша следующая атака по атакующему до конца вашего следующего хода с преимуществом' }],
         },
         {
             id: 'thought-shield', n: 'Щит мыслей', en: 'Thought Shield',
             mods: [{ k: 'res.psy' }],
+            acts: [{ id: 'thought-shield', n: 'Щит мыслей: ответный урон', cost: 'free', when: 'damage', if: 'type:psy', upTo: { n: 100, ask: 'Сколько урона психической энергией вы получили?' }, dmg: [{ d: 'n', t: 'psy' }], note: 'нанёсший вам урон психической энергией получает столько же, сколько вы' }],
             note: 'мысли не читаются телепатией и иначе без вашего разрешения; кто наносит вам урон психической энергией, получает столько же, сколько вы',
         },
         {
             id: 'create-thrall', n: 'Создание раба', en: 'Create Thrall',
-            acts: [{ id: 'create-thrall', n: 'Создание раба', cost: 'action', range: 'touch', tgt: { n: 1 }, note: 'недееспособный гуманоид очарован вами до Снятия проклятия, снятия очарования или нового раба; телепатия с ним на том же плане' }],
+            acts: [{ id: 'create-thrall', n: 'Создание раба', cost: 'action', range: 'touch', tgt: { n: 1 }, cond: [{ id: 'charmed' }], eff: { dur: 'special', foe: {} }, note: 'недееспособный гуманоид очарован вами до Снятия проклятия, снятия очарования или нового раба; телепатия с ним на том же плане' }],
         },
     ],
 };

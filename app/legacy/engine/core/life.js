@@ -8,6 +8,7 @@ import { foesEffGone } from './foes.js';
 import { GIFTS, giftName } from './gifts.js';
 import { onMeOk, otherRec } from './onme.js';
 import { fitIf } from './when.js';
+import { concPlus } from './rolls.js';
 import { rageSaw } from './rage.js';
 import { wardTakes } from './ward.js';
 export function breakConc(c, why) {
@@ -74,7 +75,7 @@ function concRoll(c, dc, cmd = {}) {
     const sh = c.sheet();
     const form = sh.form && !sh.form.missing ? sh.form : null;
     const { adv, advBy } = advFrom(c, cmd);
-    const e = c.d20({ kind: 'conc' }, { dc, adv, advBy, of: st.conc.id, mod: form ? form.saves.con.v : undefined, yes: ['vs:concentration', ...(cmd.yes || [])] });
+    const e = c.d20({ kind: 'conc' }, { dc, adv, advBy, of: st.conc.id, mod: form ? form.saves.con.v + concPlus(c.sheet()) : undefined, yes: ['vs:concentration', ...(cmd.yes || [])] });
     c.emit('conc.check', { dc, ok: !!e.ok });
     if (!e.ok)
         e.then = { k: 'conc', lost: breakConc(c, 'damage') };
