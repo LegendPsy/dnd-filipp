@@ -116,7 +116,7 @@ export function altOpen(sh, raw, cls) {
             return !!r && (r.free || r.left >= (typeof p.n === 'number' ? p.n : 1));
         }
         if (p.slot !== undefined)
-            return sh.slots.some((s) => s.left > 0 && (p.slot === 'any' || s.lvl >= p.slot));
+            return (p.own ? sh.slots : sh.slotsPay).some((s) => s.left > 0 && (p.slot === 'any' || s.lvl >= p.slot));
         return true;
     });
 }

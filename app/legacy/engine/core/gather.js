@@ -152,7 +152,7 @@ export function rollSources(sh, rules, q) {
     return { keys, always, ifs, acts, spells };
 }
 export function spendsOf(sh, rules, a) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
     const def = (_c = (_b = (_a = rules === null || rules === void 0 ? void 0 : rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a;
     const list = a.pay || (def === null || def === void 0 ? void 0 : def.pay) || [];
     const res = (sh === null || sh === void 0 ? void 0 : sh.res) || {};
@@ -169,16 +169,16 @@ export function spendsOf(sh, rules, a) {
         }
         else if (p.slot !== undefined) {
             const min = p.slot === 'any' ? 1 : Number(p.slot) || 1;
-            out.push({ k: 'slot', min, ok: ((sh === null || sh === void 0 ? void 0 : sh.slots) || []).some((s) => s.lvl >= min && s.left > 0) });
+            out.push({ k: 'slot', min, ok: ((p.own ? sh === null || sh === void 0 ? void 0 : sh.slots : (_g = sh === null || sh === void 0 ? void 0 : sh.slotsPay) !== null && _g !== void 0 ? _g : sh === null || sh === void 0 ? void 0 : sh.slots) || []).some((s) => s.lvl >= min && s.left > 0) });
         }
         else if (p.hd !== undefined)
             out.push({ k: 'hd', n: Number(p.hd) || 1 });
         else if (p.charges !== undefined)
-            out.push({ k: 'charges', n: num(p.charges, 1), left: a.item ? (_j = (_h = (_g = sh === null || sh === void 0 ? void 0 : sh.charges) === null || _g === void 0 ? void 0 : _g[a.item]) === null || _h === void 0 ? void 0 : _h.left) !== null && _j !== void 0 ? _j : null : null });
+            out.push({ k: 'charges', n: num(p.charges, 1), left: a.item ? (_k = (_j = (_h = sh === null || sh === void 0 ? void 0 : sh.charges) === null || _h === void 0 ? void 0 : _h[a.item]) === null || _j === void 0 ? void 0 : _j.left) !== null && _k !== void 0 ? _k : null : null });
         else if (p.hp !== undefined)
             out.push({ k: 'hp' });
         else if (p.item !== undefined)
-            out.push({ k: 'item', n: (_k = num(p.item, 1)) !== null && _k !== void 0 ? _k : 1 });
+            out.push({ k: 'item', n: (_l = num(p.item, 1)) !== null && _l !== void 0 ? _l : 1 });
         else if (p.gp !== undefined)
             out.push({ k: 'gold', n: p.gp });
     }

@@ -470,7 +470,7 @@ function mods(r, path, list, ctx) {
     list.forEach((m, i) => mod(r, `${path}[${i}]`, m, ctx));
 }
 function cost(r, path, c, ctx) {
-    if (!shape(r, path, c, [], ['res', 'slot', 'hp', 'hd', 'charges', 'item', 'gp', 'n', 'min', 'max', 'at', 'soft', 'step', 'also', 'keep', 'gain']))
+    if (!shape(r, path, c, [], ['res', 'slot', 'own', 'hp', 'hd', 'charges', 'item', 'gp', 'n', 'min', 'max', 'at', 'soft', 'step', 'also', 'keep', 'gain']))
         return;
     const kinds = ['res', 'slot', 'hp', 'hd', 'charges', 'item', 'gp'].filter((k) => c[k] !== undefined);
     if (kinds.length !== 1)
@@ -496,6 +496,8 @@ function cost(r, path, c, ctx) {
             num(r, `${path}.${k}`, c[k], ctx);
     if (c.hd !== undefined && c.hd !== 'n' && !(isInt(c.hd) && c.hd > 0))
         r.add(path, "кости хитов числом или 'n': сколько решит игрок");
+    if (c.own !== undefined && !(c.own === true && c.slot !== undefined))
+        r.add(path + '.own', 'только true и только у ячейки');
     if (c.soft !== undefined && !(c.soft === true && c.res !== undefined))
         r.add(path + '.soft', 'только true и только у ресурса');
     if (c.keep !== undefined && !(c.keep === true && typeof c.res === 'string'))
@@ -991,7 +993,7 @@ function doPart(r, path, o, ctx) {
     if (o.hook !== undefined)
         oneOf(r, path + '.hook', o.hook, D.HOOKS, 'особая механика (dict.HOOKS)');
 }
-const ACT_FIELDS = ['id', 'healHalf', 'part', 'noCrit', 'kin', 'kins', 'reload', 'thpBy', 'pick', 'pickMax', 'hitOne', 'onHit', 'reform', 'okOnly', 'share', 'held', 'n', 'bare', 'as', 'spot', 'cost', 'when', 'at', 'pay', 'payAlt', 'ifOk', 'needs', 'joins', 'joinsAt', 'ride', 'use', 'if', 'sameFoe', 'afterAct', 'renews', 'ends', 'combo', 'advReroll', 'recharge', 'multi', 'till', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'exh', 'turnOnce', 'table', 'noConc', 'spellDur', 'formKind', 'way', 'nat', 'to', 'drainT', 'set', 'anyRoll', 'kinds', 'upTo', 'critAt', 'back', 'less', 'regain', 'swapPrep', 'give', 'drain', 'first', 'redo', 'twice', 'instead', 'within', 'recolor', 'thpOwn', 'cureOne', 'hurts', 'reway', 'bearer', 'asHit', 'thpSwap', ...DO_FIELDS, ...ATK_ROW_FIELDS];
+const ACT_FIELDS = ['id', 'healHalf', 'part', 'noCrit', 'kin', 'kins', 'reload', 'thpBy', 'pick', 'pickMax', 'hitOne', 'onHit', 'reform', 'okOnly', 'share', 'held', 'n', 'bare', 'as', 'spot', 'cost', 'when', 'at', 'pay', 'payAlt', 'ifOk', 'needs', 'joins', 'joinsAt', 'ride', 'use', 'if', 'sameFoe', 'afterAny', 'afterAct', 'renews', 'ends', 'combo', 'advReroll', 'recharge', 'multi', 'till', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'exh', 'turnOnce', 'table', 'noConc', 'spellDur', 'formKind', 'way', 'nat', 'to', 'drainT', 'set', 'anyRoll', 'kinds', 'upTo', 'critAt', 'back', 'less', 'regain', 'swapPrep', 'give', 'drain', 'first', 'redo', 'twice', 'instead', 'within', 'recolor', 'thpOwn', 'cureOne', 'hurts', 'reway', 'bearer', 'asHit', 'thpSwap', ...DO_FIELDS, ...ATK_ROW_FIELDS];
 export const GRANT_ONLY = ['unarmed', 'weapon', 'melee', 'melee-weapon', 'ranged-weapon', 'thrown', 'monk'];
 function act(r, path, a, ctx) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m;
@@ -1146,8 +1148,10 @@ function act(r, path, a, ctx) {
     if (a.ends !== undefined)
         ctx.later(() => { var _a, _b, _c; if (!((_b = (_a = ctx.rules.acts.get(a.ends)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.eff) && !((_c = ctx.rules.spells.get(a.ends)) === null || _c === void 0 ? void 0 : _c.eff))
             r.add(path + '.ends', `умения с эффектом «${a.ends}» нет`); });
-    if (a.afterAct !== undefined && a.afterAct !== 'meta' && !(['attack', 'spell'].includes(a.afterAct) && a.cost === 'bonus') && !(['attack', 'attack-unarmed'].includes(a.afterAct) && a.cost === 'free' && a.grant))
-        r.add(path + '.afterAct', "'attack' или 'spell' у бонусного действия, 'attack' или 'attack-unarmed' у бесплатного с grant (ещё один удар в действии «Атака»), 'meta' у любого");
+    if (a.afterAct !== undefined && a.afterAct !== 'meta' && !(['attack', 'spell', 'cantrip'].includes(a.afterAct) && a.cost === 'bonus') && !(['attack', 'attack-unarmed'].includes(a.afterAct) && a.cost === 'free' && a.grant))
+        r.add(path + '.afterAct', "'attack', 'spell' или 'cantrip' у бонусного действия, 'attack' или 'attack-unarmed' у бесплатного с grant (ещё один удар в действии «Атака»), 'meta' у любого");
+    if (a.afterAny !== undefined && !(isInt(a.afterAny) && a.afterAny >= 1 && a.afterAny <= 20 && a.afterAct === 'cantrip'))
+        r.add(path + '.afterAny', "уровень 1–20 вместе с afterAct 'cantrip'");
     if (a.thpBy !== undefined) {
         if (typeof a.thpBy !== 'string')
             r.add(path + '.thpBy', 'умение, которое добавляет временные хиты');

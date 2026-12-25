@@ -12,7 +12,7 @@ export const gloomStalker = {
         {
             id: 'dread-ambusher', n: 'Угроза из засады', en: 'Dread Ambusher',
             mods: [{ k: 'init', v: 'mod.wis' }],
-            acts: [{ id: 'dread-ambusher', n: 'Угроза из засады', cost: 'free', when: 'turn-start', use: { n: 1, on: 'init' }, range: 'self', eff: { id: 'dread-ambusher', dur: '1 round', end: 'turn-end', mods: [{ k: 'speed.walk.add', v: 10 }] }, grant: { n: 1, only: 'weapon', dmg: [{ d: '1d8', t: 'weapon' }] }, note: 'только первый ход боя; в действии Атака — ещё одна атака оружием, при попадании ей +1к8 урона вида оружия; скорость — до конца хода' }],
+            acts: [{ id: 'dread-ambusher', n: 'Угроза из засады', cost: 'free', when: 'turn-start', if: 'turn:first', use: { n: 1, on: 'init' }, range: 'self', eff: { id: 'dread-ambusher', dur: '1 round', end: 'turn-end', mods: [{ k: 'speed.walk.add', v: 10 }] }, grant: { n: 1, only: 'weapon', dmg: [{ d: '1d8', t: 'weapon' }] }, note: 'только первый ход боя; в действии Атака — ещё одна атака оружием, при попадании ей +1к8 урона вида оружия; скорость — до конца хода' }],
         },
         {
             id: 'umbral-sight', n: 'Теневой взор', en: 'Umbral Sight',

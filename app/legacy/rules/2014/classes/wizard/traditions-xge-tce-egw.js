@@ -48,7 +48,7 @@ export const bladesinging = {
             acts: [{
                     id: 'bladesong', n: 'Песнь клинка', cost: 'bonus', use: { n: 'pb', on: 'long' }, if: SONG,
                     eff: {
-                        id: 'bladesong', dur: '1 min', end: 'incapacitated',
+                        id: 'bladesong', dur: '1 min', end: ['incapacitated', 'don-bulk', 'attack-two-hands'],
                         mods: [
                             { k: 'ac', v: 'max(1, mod.int)', if: SONG },
                             { k: 'speed.walk.add', v: 10, if: SONG },

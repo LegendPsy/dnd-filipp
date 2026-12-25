@@ -1712,37 +1712,37 @@ function hurtPart(ctx, box, done) {
         ctx.redraw();
         shown(r);
         function shown(r) {
-            var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
+            var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m;
             const sh = ctx.sheet;
             const wd = r.out.ward;
             const parts = [!(wd === null || wd === void 0 ? void 0 : wd.took) ? `Получено ${(_a = r.out.taken) !== null && _a !== void 0 ? _a : n}.` : r.out.taken ? `Защита приняла ${wd.took}, вам досталось ${r.out.taken}.` : `Защита приняла весь урон: ${wd.took}.`];
             for (const x of r.out.less || []) {
-                const name = ((_b = rawOf(x.act)) === null || _b === void 0 ? void 0 : _b.n) || ((_c = sh.acts.find((a) => a.id === x.act)) === null || _c === void 0 ? void 0 : _c.n) || '';
+                const name = x.n || ((_b = rawOf(x.act)) === null || _b === void 0 ? void 0 : _b.n) || ((_c = sh.acts.find((a) => a.id === x.act)) === null || _c === void 0 ? void 0 : _c.n) || '';
                 parts.push(x.cut >= x.from ? `«${name}»: урон снят целиком.` : `«${name}»: урон меньше на ${x.cut}.`);
             }
-            if (r.out.less) {
+            if (((_d = r.out.less) === null || _d === void 0 ? void 0 : _d.some((x) => x.act)) || (r.out.less && !dodge && !dex)) {
                 if (r.out.def)
                     parts.push(defenseWords(ctx.sheet, r.out.def, 'after'));
             }
-            else if (dodge && ((_d = rawOf(dodge)) === null || _d === void 0 ? void 0 : _d.hook) === 'void-dmg')
-                parts.push(`${(_e = rawOf(dodge)) === null || _e === void 0 ? void 0 : _e.n}: урона нет.${r.out.healed ? ` Хитов вернулось: ${r.out.healed}.` : ''}`);
+            else if (dodge && ((_e = rawOf(dodge)) === null || _e === void 0 ? void 0 : _e.hook) === 'void-dmg')
+                parts.push(`${(_f = rawOf(dodge)) === null || _f === void 0 ? void 0 : _f.n}: урона нет.${r.out.healed ? ` Хитов вернулось: ${r.out.healed}.` : ''}`);
             else if (dodge)
-                parts.push(`${(_f = rawOf(dodge)) === null || _f === void 0 ? void 0 : _f.n}: урон вдвое.`);
+                parts.push(`${(_g = rawOf(dodge)) === null || _g === void 0 ? void 0 : _g.n}: урон вдвое.`);
             else if (dex) {
-                if (((_g = r.out.taken) !== null && _g !== void 0 ? _g : n) === 0)
+                if (((_h = r.out.taken) !== null && _h !== void 0 ? _h : n) === 0)
                     parts.push('Спасбросок удался: урона нет.');
             }
             else if (r.out.def)
                 parts.push(defenseWords(ctx.sheet, r.out.def, 'after'));
-            else if (((_h = r.out.taken) !== null && _h !== void 0 ? _h : n) < (wd ? wd.rest : n))
+            else if (((_j = r.out.taken) !== null && _j !== void 0 ? _j : n) < (wd ? wd.rest : n))
                 parts.push('Часть урона поглотили временные хиты.');
             if (r.out.hardy)
                 parts.push('Неутомимый: облик удержался на 1 хите. Снова так сможет после отдыха.');
             const plain = parts.length === 1;
             const ce = r.out.conc ? logOf(ctx, r.out.conc.roll) : null;
             if (r.out.conc)
-                parts.push((ce ? ce.ok : r.out.conc.ok) ? `Концентрация удержана (спасбросок ${(_j = ce === null || ce === void 0 ? void 0 : ce.total) !== null && _j !== void 0 ? _j : ''}, нужно ${r.out.conc.dc}).` : `Концентрация прервана (спасбросок ${(_k = ce === null || ce === void 0 ? void 0 : ce.total) !== null && _k !== void 0 ? _k : ''}, нужно ${r.out.conc.dc}).`);
-            const after = offers(ctx.hero, { t: 'damage', n: (_l = r.out.taken) !== null && _l !== void 0 ? _l : n, ...(type ? { type } : {}) }, ctx.rules);
+                parts.push((ce ? ce.ok : r.out.conc.ok) ? `Концентрация удержана (спасбросок ${(_k = ce === null || ce === void 0 ? void 0 : ce.total) !== null && _k !== void 0 ? _k : ''}, нужно ${r.out.conc.dc}).` : `Концентрация прервана (спасбросок ${(_l = ce === null || ce === void 0 ? void 0 : ce.total) !== null && _l !== void 0 ? _l : ''}, нужно ${r.out.conc.dc}).`);
+            const after = offers(ctx.hero, { t: 'damage', n: (_m = r.out.taken) !== null && _m !== void 0 ? _m : n, ...(type ? { type } : {}) }, ctx.rules);
             after.list = after.list.filter((o) => !halves(o.id));
             if (sh.hp.cur <= 0)
                 after.list.push(...offers(ctx.hero, { t: 'zero' }, ctx.rules).list.filter((o) => !o.auto));

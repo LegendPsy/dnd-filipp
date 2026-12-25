@@ -9,6 +9,7 @@ import { foesEffGone } from './foes.js';
 import { GIFTS, giftName } from './gifts.js';
 import { onMeOk, otherRec } from './onme.js';
 import { fitIf } from './when.js';
+import { fitsRoll } from './mods.js';
 import { concPlus } from './rolls.js';
 import { rageSaw } from './rage.js';
 import { wardTakes } from './ward.js';
@@ -157,9 +158,14 @@ export function damage(c, cmd) {
     let n = halved(c, sh, cmd);
     const ward = c.voidHit ? 0 : wardTakes(c, n);
     n -= ward;
-    const plus = sh.changes.get('dmg.taken', ctx, sh.hpOk).reduce((s, e) => s + sh.valueOf(e), 0);
-    if (n > 0 && plus)
+    const taken = [...sh.changes.get('dmg.taken', ctx, sh.hpOk), ...askTaken(c, sh, cmd, ctx)];
+    const plus = taken.reduce((s, e) => s + sh.valueOf(e), 0);
+    if (n > 0 && plus) {
+        const from = n;
         n = Math.max(0, n + plus);
+        if (n < from)
+            c.out.less = [...(c.out.less || []), { n: taken.map((e) => { var _a; return (_a = e.src) === null || _a === void 0 ? void 0 : _a.n; }).filter(Boolean).join(', '), v: -plus, cut: from - n, from }];
+    }
     let res;
     const resHit = c.resHit;
     c.resHit = false;
@@ -361,24 +367,30 @@ function askDefense(c, sh, cmd) {
         const m = /^(res|imm|vuln)\.(.+)$/.exec(h.k);
         if (!m || (m[2] !== cmd.type && !(m[2] === 'all' && m[1] !== 'imm')))
             continue;
-        if (!h.ask.every((a) => a in HIT_ASK))
-            continue;
-        let ok = true;
-        for (const a of h.ask) {
-            const q = (HIT_ASK)[a];
-            if (cmd[q.field] === undefined && q.calm && c.fight) {
-                ok = false;
-                continue;
-            }
-            if (cmd[q.field] === undefined)
-                c.no('need', q.n, { need: { field: q.field, n: q.name, from: [true, false] } });
-            if (!q.ok(cmd))
-                ok = false;
-        }
-        if (ok)
+        if (hitFits(c, h, cmd))
             on.add(m[1]);
     }
     return on;
+}
+function hitFits(c, h, cmd) {
+    if (!h.ask.every((a) => a in HIT_ASK))
+        return false;
+    let ok = true;
+    for (const a of h.ask) {
+        const q = (HIT_ASK)[a];
+        if (cmd[q.field] === undefined && q.calm && c.fight) {
+            ok = false;
+            continue;
+        }
+        if (cmd[q.field] === undefined)
+            c.no('need', q.n, { need: { field: q.field, n: q.name, from: [true, false] } });
+        if (!q.ok(cmd))
+            ok = false;
+    }
+    return ok;
+}
+function askTaken(c, sh, cmd, ctx) {
+    return sh.hints.filter((h) => h.k === 'dmg.taken' && h.ask.length && fitsRoll(h, ctx) && hitFits(c, h, cmd));
 }
 function hurt(c, n, crit, hit = {}) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m;

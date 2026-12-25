@@ -47,7 +47,7 @@ export function cannonFields(ctx, s) {
 export function gunSheet(ctx) {
     var _a, _b;
     const max = lvlOf(ctx, 'artificer') >= 15 ? 2 : 1, here = guns(ctx), room = Math.max(0, max - here.length);
-    const free = (((_b = (_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a[CANNON]) === null || _b === void 0 ? void 0 : _b.left) || 0) > 0, slots = (ctx.sheet.slots || []).flatMap((y) => Array(y.left || 0).fill(y.lvl)).sort((a, b) => a - b);
+    const free = (((_b = (_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a[CANNON]) === null || _b === void 0 ? void 0 : _b.left) || 0) > 0, slots = (ctx.sheet.slotsPay || []).flatMap((y) => Array(y.left || 0).fill(y.lvl)).sort((a, b) => a - b);
     const pays = [...(free ? [0] : []), ...slots].slice(0, room);
     const want = pays.map(() => null);
     win(ctx, 'Поставить пушку', 'действие', (box, top, out) => {

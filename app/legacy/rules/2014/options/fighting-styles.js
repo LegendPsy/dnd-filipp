@@ -5,7 +5,7 @@ const style = (id, n, en, body, more = {}) => {
     return { id, n, en, book, page, grp: 'fighting-style', ...(book === 'phb' ? { srd: true } : { opt: 'tce' }), ...body };
 };
 export const fightingStyles = [
-    style('archery', 'Стрельба', 'Archery', { mods: [{ k: 'atk.ranged-weapon', v: 2, if: '!atk:throw' }] }),
+    style('archery', 'Стрельба', 'Archery', { mods: [{ k: 'atk.ranged-weapon', v: 2, if: '!atk:throw & !with:deflect-missiles-throw' }] }),
     style('defense', 'Оборона', 'Defense', { mods: [{ k: 'ac', v: 1, if: 'armor:any' }] }),
     style('dueling', 'Дуэлянт', 'Dueling', { mods: [{ k: 'dmg.melee-weapon', v: 2, if: 'wield:one & !atk:unarmed' }, { k: 'dmg.ranged-weapon', v: 2, if: 'wield:one & atk:throw' }] }),
     style('great-weapon-fighting', 'Сражение большим оружием', 'Great Weapon Fighting', {

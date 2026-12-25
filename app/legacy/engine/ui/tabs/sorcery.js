@@ -26,7 +26,7 @@ function scales(give, get) {
     return box;
 }
 export function sorcerySheet(ctx, o = {}) {
-    const r = ctx.sheet.res[SP], slots = (ctx.sheet.slots || []);
+    const r = ctx.sheet.res[SP], slots = (ctx.sheet.slots || []), pays = (ctx.sheet.slotsPay || []);
     if (o.way)
         ctx.ui.sorcery = o.way;
     const again = () => sorcerySheet(ctx, { fix: o.fix });
@@ -52,7 +52,7 @@ export function sorcerySheet(ctx, o = {}) {
             stock.replaceChildren(h, all);
             const cell = lvl ? slotMark(lvl, 1, () => '', 'is-load') : null, coin = n ? stars(r, n, (i) => (pt && i >= fit ? 'is-spent' : ''), 'is-load') : null;
             pan.replaceChildren(scales(pt ? cell : coin, pt ? coin : cell));
-            const list = (pt ? slots.filter((x) => x.max || x.left) : Object.keys(POINTS_FOR_SLOT).map((l) => slots.find((x) => x.lvl === Number(l)) || { lvl: Number(l), max: 0, left: 0 })).map((x) => {
+            const list = (pt ? pays.filter((x) => x.max || x.left) : Object.keys(POINTS_FOR_SLOT).map((l) => slots.find((x) => x.lvl === Number(l)) || { lvl: Number(l), max: 0, left: 0 })).map((x) => {
                 const on = x.lvl === lvl, price = pt ? x.lvl : POINTS_FOR_SLOT[x.lvl], count = Math.max(x.max, x.left) + (!pt && on && x.left >= x.max ? 1 : 0);
                 const mark = slotMark(x.lvl, count, (i) => (i < x.left ? (pt && on && i === x.left - 1 ? 'is-go' : '') : !pt && on && i === x.left ? 'is-new' : 'is-spent'));
                 const pr = el('span', 'ow-pr', String(price));

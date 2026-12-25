@@ -49,6 +49,7 @@ export function parseToken(raw) {
     return { neg, key, val, vals: val === undefined ? [] : val.split('|') };
 }
 export function stateToken(t, s) {
+    var _a;
     let ok;
     switch (t.key) {
         case 'armor':
@@ -91,7 +92,7 @@ export function stateToken(t, s) {
             });
             break;
         case 'turn':
-            ok = s.turn === undefined ? undefined : t.vals.includes(s.turn);
+            ok = s.turn === undefined ? undefined : t.vals.includes(s.turn) || (t.vals.includes('first') && s.turn === 'own' && ((_a = s.round) !== null && _a !== void 0 ? _a : 1) <= 1);
             break;
         case 'see':
             ok = t.vals.some((v) => { var _a; return !!((_a = s.see) === null || _a === void 0 ? void 0 : _a.has(v)); });

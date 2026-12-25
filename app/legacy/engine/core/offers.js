@@ -65,7 +65,7 @@ export function offers(hero, ev, rulesIn) {
         if (castRec.save)
             trig.add('cast-save');
     }
-    const free = (min) => sh.slots.filter((s) => s.lvl >= min && s.left > 0).map((s) => s.lvl);
+    const free = (min, from = sh.slots) => from.filter((s) => s.lvl >= min && s.left > 0).map((s) => s.lvl);
     const list = [];
     const dry = (fn) => {
         const c = new Ctx(hero, rules, { src: () => 0 });
@@ -142,7 +142,7 @@ export function offers(hero, ev, rulesIn) {
             Object.assign(opts, afterOpts(raw, ev, rolled));
         const paySlot = (raw.pay || []).find((p) => p.slot !== undefined);
         if (paySlot) {
-            const sl = free(paySlot.slot === 'any' ? 1 : paySlot.slot);
+            const sl = free(paySlot.slot === 'any' ? 1 : paySlot.slot, paySlot.own ? sh.slots : sh.slotsPay);
             o.slots = sl;
             if (sl.length)
                 opts.slot = sl[0];

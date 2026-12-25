@@ -81,7 +81,7 @@ export function elixSheet(ctx, o = {}) {
     });
 }
 function brew(ctx, o) {
-    const slots = (ctx.sheet.slots || []).filter((s) => s.max);
+    const slots = (ctx.sheet.slotsPay || []).filter((s) => s.max);
     win(ctx, 'Сварить нужный', 'действие и ячейка', (box, top, out) => {
         var _a;
         let id = '', slot = (_a = slots.filter((s) => s.left)[0]) === null || _a === void 0 ? void 0 : _a.lvl;

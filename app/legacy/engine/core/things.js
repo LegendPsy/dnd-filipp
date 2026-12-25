@@ -222,7 +222,7 @@ export function itemUnpack(c, cmd) {
 const HANDS = { main: ['main', 'both'], off: ['off', 'both', 'shield'], shield: ['off', 'both', 'shield'], both: ['main', 'off', 'both', 'shield'] };
 const clash = (slot) => { var _a; return (_a = HANDS[slot]) !== null && _a !== void 0 ? _a : (slot === 'worn' ? [] : [slot]); };
 export function itemWear(c, cmd) {
-    var _a, _b, _c;
+    var _a, _b, _c, _d;
     const it = itemOf(c, cmd.uid);
     readyInit(c);
     if (!D.EQ_SLOTS.includes(cmd.slot))
@@ -272,7 +272,9 @@ export function itemWear(c, cmd) {
     c.emit('item.on', { uid: it.uid, slot: cmd.slot });
     if (cmd.slot === 'armor')
         endOn(c, 'don-armor');
-    if (((_c = curseOf(rec)) === null || _c === void 0 ? void 0 : _c.on) === 'wear' && !it.hid)
+    if (cmd.slot === 'shield' || (cmd.slot === 'armor' && ['medium', 'heavy'].includes((_c = rec === null || rec === void 0 ? void 0 : rec.armor) === null || _c === void 0 ? void 0 : _c.cat)))
+        endOn(c, 'don-bulk');
+    if (((_d = curseOf(rec)) === null || _d === void 0 ? void 0 : _d.on) === 'wear' && !it.hid)
         curseOn(c, it);
     c.dirty();
 }

@@ -357,6 +357,8 @@ function walkRaw(hero, rules, r) {
         var _a, _b, _c, _d, _e, _f;
         if (c.opt && !opt(c.opt))
             return 0;
+        if ((f === null || f === void 0 ? void 0 : f.opt) && !opt(f.opt))
+            return 0;
         if (c.have && k === k0 && !already(c.have, f))
             return 0;
         if (k < k0)

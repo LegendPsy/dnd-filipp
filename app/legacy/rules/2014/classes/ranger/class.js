@@ -132,7 +132,7 @@ export const ranger = {
                         opts: [
                             {
                                 id: 'primeval-awareness', n: 'Первозданная осведомлённость', en: 'Primeval Awareness',
-                                acts: [{ id: 'primeval-awareness', n: 'Первозданная осведомлённость', cost: 'action', pay: [{ slot: 1 }], range: 'self', note: 'минута за каждый круг ячейки; в миле (в избранной местности — в 6 милях): есть ли аберрации, небожители, драконы, элементали, феи, исчадия, нежить; ни где, ни сколько' }],
+                                acts: [{ id: 'primeval-awareness', n: 'Первозданная осведомлённость', cost: 'action', pay: [{ slot: 1, own: true }], range: 'self', note: 'минута за каждый круг ячейки; в миле (в избранной местности — в 6 милях): есть ли аберрации, небожители, драконы, элементали, феи, исчадия, нежить; ни где, ни сколько' }],
                             },
                             {
                                 id: 'primal-awareness', n: 'Изначальная осведомлённость', en: 'Primal Awareness', book: 'tce', opt: 'tce',
