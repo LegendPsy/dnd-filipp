@@ -153,8 +153,10 @@ export function mountWide(app, ctx, o) {
     }
     const roomy = M === 'desk' && app.clientWidth >= ROOMY;
     // «Персонаж» с «Отыгрышем» на обычном мониторе лежат одной страницей, на «Вещах» место бросков у второй страницы
-    const other = NEXT[t.id] && !(t.id === 'char' && M === 'desk' && !roomy) ? NEXT[t.id] : '';
-    const rolls = M === 'desk' ? t.id !== 'bag' || roomy : !other;
+    // вещи слились с телом облика: сумки нет, об этом уже сказано на первой странице
+    const melted = t.id === 'bag' && ctx.sheet.form && !ctx.sheet.shows.gear && !ctx.sheet.shows.worn;
+    const other = NEXT[t.id] && !melted && !(t.id === 'char' && M === 'desk' && !roomy) ? NEXT[t.id] : '';
+    const rolls = M === 'desk' ? t.id !== 'bag' || roomy || melted : !other;
     app.dataset.rolls = rolls ? '1' : '0';
     app.dataset.two = other ? '1' : '0';
     p2.replaceChildren();
@@ -163,7 +165,14 @@ export function mountWide(app, ctx, o) {
     // шапка героя: на компьютере над бросками, иначе на первой странице
     const apart = M === 'desk' && rolls;
     hero.hidden = !apart;
-    if (apart) hero.append(heroTop(ctx, { ...by('char').top?.(ctx), ...t.top?.(ctx), plus: true }));
+    if (apart) {
+      hero.append(heroTop(ctx, { ...by('char').top?.(ctx), ...t.top?.(ctx), plus: true }));
+      // в облике шапка выше: под хитами зверя ещё свои
+      hero.style.height = 'auto';
+      const h = hero.offsetHeight;
+      hero.style.height = '';
+      if (h > 116) app.style.setProperty('--hero-h', `${h}px`); else app.style.removeProperty('--hero-h');
+    }
     ctx.ui.onHero = null;
     if (t.id === 'bag') page(pane, by('gear'), !apart);
     else page(pane, t, !apart || !!t.head);

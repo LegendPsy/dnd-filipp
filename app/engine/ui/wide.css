@@ -34,10 +34,10 @@ html:root .sheet[data-wide] .tabbar .tab.tab .tab-n { font-size: 12px; line-heig
 html:root .sheet[data-wide] .tabbar .tab.tab .tab-n::after { display: none; }
 
 /* ── компьютер: герой и броски | дело | рука ── */
-.sheet[data-wide='desk'] { --x0: 78px; --lw: clamp(316px, 23vw, 372px); --hw: clamp(360px, 27vw, 460px); --hb: var(--g); --hero-h: 116px; }
+.sheet[data-wide='desk'] { --x0: 78px; --lw: clamp(316px, 23vw, 372px); --hw: clamp(360px, 27vw, 460px); --hb: var(--g); }
 .sheet[data-wide='desk'] { --hx: calc(100% - var(--hw) - var(--g)); }
-.sheet[data-wide='desk'] > .w-hero { display: block; left: calc(var(--x0) + var(--g)); width: var(--lw); top: var(--g); height: var(--hero-h); padding: 8px 14px 0; border-radius: 18px 18px 0 0; background: var(--panel-bg); box-shadow: inset 0 0 0 1px rgba(239, 231, 216, .12); }
-.sheet[data-wide='desk'] > .side-layer.is-docked { left: calc(var(--x0) + var(--g)); width: var(--lw); top: calc(var(--g) + var(--hero-h) - 1px); bottom: var(--g); right: auto; }
+.sheet[data-wide='desk'] > .w-hero { display: block; left: calc(var(--x0) + var(--g)); width: var(--lw); top: var(--g); height: var(--hero-h, 116px); padding: 8px 14px 0; border-radius: 18px 18px 0 0; background: var(--panel-bg); box-shadow: inset 0 0 0 1px rgba(239, 231, 216, .12); }
+.sheet[data-wide='desk'] > .side-layer.is-docked { left: calc(var(--x0) + var(--g)); width: var(--lw); top: calc(var(--g) + var(--hero-h, 116px) - 1px); bottom: var(--g); right: auto; }
 .sheet[data-wide='desk'] > .sheet-pane { left: calc(var(--x0) + var(--g) * 2 + var(--lw)); right: calc(var(--hw) + var(--g) * 2); top: var(--g); bottom: var(--g); }
 .sheet[data-wide='desk'][data-rolls='0'] { --cw: calc(100% - var(--x0) - var(--hw) - var(--g) * 4); }
 .sheet[data-wide='desk'][data-rolls='0'] > .sheet-pane { left: calc(var(--x0) + var(--g)); width: calc(var(--cw) / 2); right: auto; }
