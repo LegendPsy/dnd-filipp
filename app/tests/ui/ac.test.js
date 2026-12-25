@@ -58,7 +58,13 @@ test('щит КД: список того, что поднимает КД, укр
   await page.screenshot({ path: join(OUT_DIR, 'ac-cover-on.png') });
   await page.click('.drawer .ac-on .go');
   await drawer(page, 'Класс доспеха');
+  // стена уходит, когда окно закроют: тогда и щит покажет 12
+  await page.click('.drawer-close');
+  await page.locator('.drawer-layer').waitFor({ state: 'hidden' });
+  await still(page);
   assert.match(await page.locator('.vit-ac').textContent() || '', /12/);
+  await page.click('.vit-ac');
+  await drawer(page, 'Класс доспеха');
 
   await page.click('.drawer .ac-up[data-up="spell:shield"] button');
   await drawer(page, 'Щит');
