@@ -64,7 +64,7 @@ const BOOK = {
   // ——— оплаченные атаки тем, что в руках ———
   'martial-arts-strike': { grant: 'unarmed', n: 1 }, 'flurry-of-blows': { grant: 'unarmed', n: 2 },
   // Атака, наделённая ци (TCE): безоружный удар или оружие монаха бонусным действием
-  'ki-fueled-attack': { grant: 'melee', n: 1 },
+  'ki-fueled-attack': { grant: 'monk', n: 1 },
   'war-magic': { grant: 'weapon', n: 1 }, 'battle-magic': { grant: 'weapon', n: 1 }, 'telekinetic-master-attack': { grant: 'weapon', n: 1 },
   // Кавалерист (XGE), Удар по метке: рукопашная атака оружием с преимуществом, + половина уровня воина к урону
   'unwavering-strike': { grant: 'melee-weapon', n: 1, adv: true, dmg: true },

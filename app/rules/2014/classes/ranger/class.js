@@ -51,7 +51,7 @@ export const ranger = {
     { or: [[{ id: 'scale-mail' }], [{ id: 'leather-armor' }]] },
     { or: [[{ id: 'shortsword', n: 2 }], [{ any: 'simple-melee', n: 2 }]] },
     { or: [[{ id: 'dungeoneers-pack' }], [{ id: 'explorers-pack' }]] },
-    { id: 'longbow' }, { id: 'quiver' }, { id: 'arrow' },
+    { id: 'longbow' }, { id: 'quiver' }, { id: 'arrow', n: 20 },
   ],
   // вместо снаряжения класса и предыстории
   gold: '5d4 * 10',
@@ -133,7 +133,7 @@ export const ranger = {
                 { k: 'speed.climb', v: 'speed.walk', at: 6 },
                 { k: 'speed.swim', v: 'speed.walk', at: 6 },
               ],
-              acts: [{ id: 'tireless', n: 'Неутомимый', cost: 'action', at: 10, use: { n: 'pb', on: 'long' }, tgt: { self: 'only' }, thp: '1d8 + mod.wis', note: 'не меньше 1 временного хита; ещё: после короткого отдыха истощение на одну степень меньше' }],
+              acts: [{ id: 'tireless', n: 'Неутомимый', cost: 'action', at: 10, use: { n: 'pb', on: 'long' }, tgt: { self: 'only' }, thp: 'max(1, 1d8 + mod.wis)', note: 'ещё: после короткого отдыха истощение на одну степень меньше' }],
               choose: [
                 expertise('deft-explorer-canny'),
                 { id: 'deft-explorer-langs', n: 'Два языка', from: { langs: 'any' }, count: 2 },

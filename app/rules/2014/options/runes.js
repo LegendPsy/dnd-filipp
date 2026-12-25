@@ -26,7 +26,8 @@ export const runes = [
   // в начале каждого её хода 2к6 огня; повторяет спасбросок в конце хода
   rune('fire-rune', 'Руна огня', 'Fire Rune', {
     acts: [{
-      id: 'fire-rune', n: 'Пробудить руну огня', cost: 'free', when: 'my-hit', if: 'atk:weapon', use: USE, dmg: [{ d: '2d6', t: 'fire' }], save: { ab: 'str', dc: DC, full: true }, cond: [{ id: 'restrained', dur: '1 min' }],
+      id: 'fire-rune', n: 'Пробудить руну огня', cost: 'free', when: 'my-hit', if: 'atk:weapon & !atk:unarmed', use: USE, dmg: [{ d: '2d6', t: 'fire' }], save: { ab: 'str', dc: DC, full: true }, cond: [{ id: 'restrained', dur: '1 min' }],
+      eff: { id: 'fire-rune', dur: '1 min', acts: [{ id: 'fire-rune-burn', n: 'Огненные оковы', cost: 'free', dmg: [{ d: '2d6', t: 'fire' }], note: 'в начале каждого хода опутанной цели; освободилась — закончите эффект' }] },
       note: 'провал — опутана на минуту: в начале каждого своего хода получает 2к6 огня; спасбросок в конце хода',
     }],
     mods: tools.map((t) => ({ k: `tool.exp.${t.id}` })),
@@ -50,17 +51,18 @@ export const runes = [
   }),
   // холм (с 7 уровня): преимущество на спасброски от отравления, сопротивление яду; бонусным действием на минуту сопротивление дробящему, колющему, рубящему
   rune('hill-rune', 'Руна холма', 'Hill Rune', {
+    lvl: 7,
     mods: [{ k: 'adv.save', if: 'vs:poison' }, { k: 'res.poi' }],
     acts: [{ id: 'hill-rune', n: 'Пробудить руну холма', cost: 'bonus', use: USE, eff: { id: 'hill-rune', dur: '1 min', mods: [{ k: 'res.blunt' }, { k: 'res.pierce' }, { k: 'res.slash' }] } }],
-    note: 'выучить можно с 7 уровня воина',
   }),
   // буря (с 7 уровня): преимущество на Магию, нельзя застать врасплох; бонусным действием на минуту — реакцией преимущество или помеха любому броску в 60 футах
   rune('storm-rune', 'Руна бури', 'Storm Rune', {
+    lvl: 7,
     mods: [{ k: 'adv.skill-arcana' }],
     acts: [{ id: 'storm-rune', n: 'Пробудить руну бури', cost: 'bonus', use: USE, eff: {
       id: 'storm-rune', dur: '1 min', end: 'incapacitated',
       acts: [{ id: 'storm-rune-fate', n: 'Предвидение бури', cost: 'reaction', when: ['other-roll', 'check-or-save', 'attacked'], range: 60, note: 'до броска атаки, спасброска или проверки, вашей или существа, которое видите: этот бросок с преимуществом или с помехой' }],
     }, note: 'пока длится: реакцией бросок атаки, спасбросок или проверка ваша или видимого существа в 60 футах — с преимуществом или помехой' }],
-    note: 'выучить можно с 7 уровня воина; пока не недееспособен, вас нельзя застать врасплох',
+    note: 'пока не недееспособен, вас нельзя застать врасплох',
   }),
 ];

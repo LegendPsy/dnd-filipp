@@ -192,7 +192,7 @@ export function turnStart(c, cmd = {}) {
       tempBy(c, c.num(t.thp, { kind: 'spell', id: a.id, cls: a.opts?.cls }, { slot: a.slot }));
     }
     if (t.heal !== undefined) {
-      const e = c.dice(String(t.heal), { kind: 'heal', of: a.id });
+      const e = c.dice(String(t.heal), { kind: 'heal', of: a.id, ...(c.sheet().healMax ? { max: true } : {}) });
       healBy(c, e.total);
     }
     if (t.hook === 'wild-surge') surgeTurn(c);

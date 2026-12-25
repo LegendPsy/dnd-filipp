@@ -141,13 +141,15 @@ test('вливания: больше столбца «Вещи с вливани
   const ac0 = sh.ac;
   let r = run(hero, [{ t: 'use', act: 'infuse-enhanced-defense', opts: { self: true } }]);
   assert.equal(derive(r.hero, rules).ac, ac0 + 1, 'доспех с вливанием: +1 к КД');
-  r = run(r.hero, [{ t: 'use', act: 'infuse-enhanced-weapon', opts: { self: true } }, { t: 'use', act: 'infuse-enhanced-arcane-focus', opts: { self: true } }]);
+  r.hero.bag.items.push({ uid: 'wpn', id: 'quarterstaff', eq: 'main' });
+  const plain = derive(r.hero, rules).attacks.find((/** @type {any} */ a) => a.uid === 'wpn');
+  r = run(r.hero, [{ t: 'use', act: 'infuse-enhanced-weapon', opts: { uid: 'wpn' } }, { t: 'use', act: 'infuse-enhanced-arcane-focus', opts: { self: true } }]);
   const left = (r.hero.state.act || []).map((/** @type {any} */ a) => a.id).filter((/** @type {string} */ id) => id.startsWith('infuse-'));
   assert.deepEqual(left, ['infuse-enhanced-weapon', 'infuse-enhanced-arcane-focus'], 'на 2 уровне две вещи: защита снялась первой');
   assert.equal(derive(r.hero, rules).ac, ac0);
-  // атака вещью с вливанием — условие, которое экран спрашивает (молча не прибавляется)
-  const hints = derive(r.hero, rules).hints.filter((/** @type {any} */ h) => h.k === 'atk.weapon');
-  assert.ok(hints.some((/** @type {any} */ h) => /item:infused/.test(h.if)), 'атака оружием с вливанием — подсказка item:infused');
+  // прибавка ложится сама и только на оружие с вливанием
+  const inf = derive(r.hero, rules).attacks.find((/** @type {any} */ a) => a.uid === 'wpn');
+  assert.deepEqual([inf.hit - plain.hit, inf.magic], [1, true], 'оружие с вливанием: +1 к атаке, волшебное');
   const ten = withInfusions('alchemist', 10, list);
   const r10 = run(ten.hero, [{ t: 'use', act: 'infuse-enhanced-defense', opts: { self: true } }]);
   assert.equal(derive(r10.hero, rules).ac, ten.sh.ac + 2, 'с 10 уровня +2');

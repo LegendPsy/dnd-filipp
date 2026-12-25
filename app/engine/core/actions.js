@@ -13,7 +13,7 @@ import { Report } from '../format/check.js';
 import { slotOwn, ritualOf, quickRitual, longCast, QUICK_RITUAL } from './ritual.js';
 import { actRec, condWhy, d20Total, durSecs, durText } from './ctx.js';
 import { PACT_RES, attunedCount, inspReroll } from './derive.js';
-import { bodyResOff, breakConc, concAfterRoll, condAfter, condOff, cureList, illOff, damage, endAct, endOn, exhTo, formOff, healBy, lessAlone, rooted, tempBy } from './life.js';
+import { bodyResOff, breakConc, concAfterRoll, copyOut, condAfter, condOff, cureList, illOff, damage, endAct, endOn, exhTo, formOff, healBy, lessAlone, rooted, tempBy } from './life.js';
 import { BODY_GO, bodyBasic, bodySpell, bodyWords } from './forms.js';
 import { summonPlan, summonCast, touchBy } from './summons.js';
 import { rollDie } from './dice.js';
@@ -23,7 +23,7 @@ import { OTHER, foesOf, markOn, pickFoe, foeCtx, foeAdv, hurtFoe, foesPlan, foes
 import { allyTargets, healAlly, tempAlly, cureAlly } from './allies.js';
 import { recharge } from './time.js';
 import { lastCharge, itemAdd, itemWear, itemAway } from './things.js';
-import { retotal, healTo, rollMoved, rollsOf, lowDice } from './after.js';
+import { retotal, healTo, mineOf, rollMoved, rollsOf, lowDice } from './after.js';
 import { otherRec } from './onme.js';
 import { rageSaw } from './rage.js';
 import { wardCheck, wardOnCast, wardTakes } from './ward.js';
@@ -1686,9 +1686,9 @@ export function cast(c, cmd) {
     // прибавка костью (лунный серп: +1к4) бросается вместе с лечением, числом — прибавляется к итогу
     const die = (/** @type {any} */ x) => DICE_V.test(String(x.v ?? ''));
     const sum = (/** @type {string} */ k) => sh.changes.get(k, hctx, sh.hpOk).reduce((/** @type {number} */ s, /** @type {any} */ x) => s + (die(x) ? 0 : x.v === undefined ? 1 : c.num(x.v, owner, { slot })), 0);
-    const e = c.dice([rec.heal, ...sh.changes.get('heal.spell', hctx, sh.hpOk).filter(die).map((/** @type {any} */ x) => x.v)].join(' + '), { kind: 'heal', of: rec.id, owner, more: { slot }, plus: sum('heal.spell') || undefined, max: sh.changes.get('heal.max', hctx, sh.hpOk).length > 0 || undefined });
+    const e = c.dice([rec.heal, ...sh.changes.get('heal.spell', hctx, sh.hpOk).filter(die).map((/** @type {any} */ x) => x.v)].join(' + '), { kind: 'heal', of: rec.id, owner, more: { slot }, plus: sum('heal.spell') || undefined, max: sh.changes.get('heal.max', hctx, sh.hpOk).length > 0 || (sh.healMax && opts.self && !allies.length) || undefined });
     rolls.push(e.id);
-    if (opts.self) healBy(c, e.total);
+    if (opts.self) healBy(c, mineOf(sh, e));
     if (allies.length) c.out.allyHeal = allies.map((id) => ({ ally: id, n: healAlly(c, id, e.total) }));
     healTo(e, opts.self ? c.out.healed ?? 0 : undefined, c.out.allyHeal);
     const back = sum('heal.back');
@@ -1940,6 +1940,7 @@ function weaponPick(c, rec, opts, field) {
     const base = [x.id, x.base, ...(Array.isArray(of) && of.length === 1 ? of : [])];
     if (!it?.weapon && !base.some((/** @type {any} */ id) => c.rules.items.get(id)?.weapon)) return false;
     if (w.only && !base.some((/** @type {any} */ id) => w.only.includes(id))) return false;
+    if (w.prop && ![it, ...base.map((/** @type {any} */ id) => c.rules.items.get(id))].some((/** @type {any} */ y) => (y?.weapon?.props || []).includes(w.prop))) return false;
     if (w.not === 'bonus' && (it?.mods || []).some((/** @type {any} */ m) => m.k === 'atk.weapon' || m.k === 'dmg.weapon')) return false;
     return !(w.not === 'magic' && it?.magic);
   });
@@ -1952,6 +1953,20 @@ function weaponPick(c, rec, opts, field) {
   const kind = w.not === 'magic' ? 'обычное (не волшебное) оружие' : 'оружие';
   c.no('need', uids.length ? `«${rec.n}» ложится на одно ${kind}. На какое?` : `«${rec.n}» ложится на ${kind}, а в руках у вас такого нет. Возьмите его в «Экипировке» или выберите оружие другого существа`,
     { need: { field, n: 'Оружие', from: [...uids, 'other'], words: { ...weaponWords(c, list), other: 'Оружие другого существа' } } });
+}
+
+/**
+ * Вливание «Копия волшебной вещи» (eff.gives): вещь появляется в сумке и пропадает вместе с эффектом (life.copyOut).
+ * Нужна настройка — в момент вливания герой настроен сразу, если место есть (TCE, «Вливание»). Прежняя копия исчезает.
+ * @param {Ctx} c @param {any} rec
+ */
+function copyIn(c, rec) {
+  copyOut(c, rec.id);
+  itemAdd(c, { id: rec.eff.gives });
+  const it = c.h.bag.items.find((/** @type {any} */ x) => x.uid === c.out.uid);
+  it.via = rec.id;
+  if (c.rules.items.get(it.id)?.magic?.attune && attunedCount(c.h, c.rules) < Math.max(3, c.sheet().x?.attune ?? 0)) it.att = true;
+  c.dirty();
 }
 
 /** Имена оружия для вопроса. @param {Ctx} c @param {any[]} list @returns {Record<string, string>} */
@@ -2860,6 +2875,8 @@ function dieOf(row) {
 export function grantFits(only, row) {
   // удар без оружия — тоже рукопашная атака оружием (PHB 2014, гл. 9, с исправлениями): Ответный удар кулаком можно
   if (only === 'unarmed') return row.kind === 'unarmed';
+  // безоружный удар или оружие монаха, и дальнобойное, если оно выбрано (Атака, наделённая ци)
+  if (only === 'monk') return row.kind === 'unarmed' || (row.kind === 'weapon' && !!row.monk);
   // только этим оружием («Эксперт в арбалетах»: ручной арбалет), и волшебным на его основе
   if (only.startsWith('with:')) return row.kind === 'weapon' && !row.thrown && only.slice(5).split('|').some((x) => x === row.with || x === row.base);
   if (only === 'weapon') return row.kind === 'weapon' || row.kind === 'unarmed';
@@ -3137,7 +3154,7 @@ export function use(c, cmd) {
   const who = raw.eff?.guests ? guestsOf(c, raw, opts.who) : undefined;
   const uAllies = allyTargets(c, opts, raw, tgtCap(c, raw, owner, {}));
   // умение ложится на одно оружие в руке (Священное оружие, Заострённый клинок) или с вариантом на выбор (Аспект вирма)
-  const onUid = raw.eff?.weapon ? weaponPick(c, raw, opts, 'uid') : undefined;
+  const onUid = !raw.eff?.weapon ? undefined : raw.eff.weapon.other && opts.self === false ? 'other' : weaponPick(c, raw, opts, 'uid');
   if (raw.eff?.weapon && !onUid) c.no('need-weapon', `«${name}» ложится на оружие в руке${raw.eff.weapon.not === 'bonus' ? ' без своей прибавки к атаке' : ''}. Возьмите его в «Экипировке»`, { go: 'item.wear' });
   const way = raw.eff?.pick ? wayOf(c, { n: name, eff: raw.eff }, opts.way) : undefined;
   // эффект на выбранную цель, которой по описанию может быть и сам герой (Воля смотрителя, вливания): на себя или нет
@@ -3244,12 +3261,13 @@ export function use(c, cmd) {
     if (byStep) st.blow = { act: raw.id, n: atkN, more, ...(typeof (opts.type ?? pool?.opts?.type) === 'string' ? { type: opts.type ?? pool.opts.type } : {}) };
   }
   if (raw.heal) {
-    const e = c.dice(raw.heal, { kind: 'heal', of: raw.id, owner, more });
+    const onlyMe = (raw.tgt?.self === 'only' || !!opts.self) && !uAllies.length;
+    const e = c.dice(raw.heal, { kind: 'heal', of: raw.id, owner, more, ...(sh.healMax && onlyMe ? { max: true } : {}) });
     // «не меньше N» (Вызов смерти: 1к8 + Телосложение, минимум 1): кости бросает ядро, предел — после броска
     if (raw.healMin !== undefined && e.total < raw.healMin) e.total = raw.healMin;
     rolls.push(e.id);
     const selfHeal = raw.tgt?.self === 'only' || !!opts.self;
-    if (selfHeal) healBy(c, e.total);
+    if (selfHeal) healBy(c, mineOf(sh, e));
     if (uAllies.length) c.out.allyHeal = uAllies.map((id) => ({ ally: id, n: healAlly(c, id, e.total) }));
     healTo(e, selfHeal ? c.out.healed ?? 0 : undefined, c.out.allyHeal);
   }
@@ -3307,7 +3325,7 @@ export function use(c, cmd) {
     // кнопки, которые даёт эффект, со своим счётом на один раз («выдохнуть три раза» зелья огненного дыхания): новый эффект — счёт заново
     for (const a of r.eff.acts || []) if (a.use?.on === 'never' && c.st.res?.[a.id]) { c.st.res = { ...c.st.res }; delete c.st.res[a.id]; }
     // вещь с вливанием, которой нужна настройка, на себе: место настройки должно быть свободно (TCE, «Вливание»)
-    if (r.eff.att && opts.self === true && !(c.st.act || []).some((/** @type {any} */ a) => a.id === r.id && a.opts?.self === true)) {
+    if (r.eff.att && (opts.self === true || (onUid && onUid !== 'other')) && !(c.st.act || []).some((/** @type {any} */ a) => a.id === r.id && a.opts?.self === true)) {
       const max = Math.max(3, c.sheet().x?.attune ?? 0);
       if (attunedCount(c.h, c.rules) >= max) c.no('three', `Настроено уже ${max} вещей: этой вещи нужна настройка. Снимите настройку с одной вещи или отдайте эту вещь союзнику`, { go: 'bag' });
     }
@@ -3317,7 +3335,12 @@ export function use(c, cmd) {
     if (opts.self !== undefined) o2.self = !!opts.self;
     // запас эффекта, оплаченный игроком (кости щита «Бастиона закона»)
     if (paid.n !== undefined && r === raw) o2.n = paid.n;
-    if (onUid && r === raw) o2.uid = onUid;
+    // оружие другого существа: на атаки героя эффект не ложится
+    if (onUid === 'other' && r === raw) o2.self = false;
+    else if (onUid && r === raw) Object.assign(o2, { uid: onUid, ...(r.eff.att ? { self: true } : {}) });
+    // выпавшее остаётся числом эффекта (кость превосходства к КД); на крите — сама кость, без удвоения
+    if (r.eff.keep && r === raw) o2.n = (c.h.log || []).find((/** @type {any} */ x) => x.id === rolls[0])?.dice?.[0]?.v ?? 0;
+    if (r.eff.gives) copyIn(c, r);
     if (way !== undefined && r === raw) o2.way = way;
     if (pickT && r === raw) o2.type = opts.type;
     if (rideOpts && r === raw) o2.ride = rideOpts;

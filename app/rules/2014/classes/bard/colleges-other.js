@@ -65,7 +65,7 @@ export const swords = {
       acts: [
         { id: 'blade-flourish', n: 'Росчерк клинка', cost: 'free', if: 'turn:own', eff: { id: 'blade-flourish', dur: '1 round', end: 'turn-end', mods: [{ k: 'speed.walk.add', v: 10 }] }, note: 'когда в свой ход совершаете действие Атака' },
         // урон +кость и КД +выпавшее до начала вашего следующего хода
-        { id: 'defensive-flourish', n: 'Защитный росчерк', cost: 'free', when: 'my-hit', if: 'turn:own & atk:weapon', pay: [...BI, ONE_FLOURISH], dmg: [{ d: '1d(die)', t: 'weapon' }], note: `${FLOURISH_NOTE}; выпавшее и к КД до начала вашего следующего хода` },
+        { id: 'defensive-flourish', n: 'Защитный росчерк', cost: 'free', when: 'my-hit', if: 'turn:own & atk:weapon', pay: [...BI, ONE_FLOURISH], dmg: [{ d: '1d(die)', t: 'weapon' }], eff: { id: 'defensive-flourish', dur: '1 round', end: 'turn-start', keep: true, mods: [{ k: 'ac', v: 'n' }] }, note: `${FLOURISH_NOTE}; выпавшее и к КД до начала вашего следующего хода` },
         // урон +кость цели и любому видимому существу в 5 футах от вас
         { id: 'slashing-flourish', n: 'Режущий росчерк', cost: 'free', when: 'my-hit', if: 'turn:own & atk:weapon', pay: [...BI, ONE_FLOURISH], dmg: [{ d: '1d(die)', t: 'weapon' }], note: `${FLOURISH_NOTE}; столько же урона и другим выбранным существам в 5 футах от вас` },
         // урон +кость; толкнуть цель на 5 + выпавшее футов, реакцией подойти к ней на ходьбу
@@ -77,7 +77,7 @@ export const swords = {
       // Росчерк можно делать к6 вместо траты вдохновения.
       id: 'masters-flourish', n: 'Мастерский росчерк', en: "Master's Flourish",
       acts: [
-        { id: 'masters-defensive-flourish', n: 'Защитный росчерк (к6)', cost: 'free', when: 'my-hit', if: 'turn:own & atk:weapon', pay: [ONE_FLOURISH], dmg: [{ d: '1d6', t: 'weapon' }], note: `${FLOURISH_NOTE}; без траты вдохновения; выпавшее и к КД до начала вашего следующего хода` },
+        { id: 'masters-defensive-flourish', n: 'Защитный росчерк (к6)', cost: 'free', when: 'my-hit', if: 'turn:own & atk:weapon', pay: [ONE_FLOURISH], dmg: [{ d: '1d6', t: 'weapon' }], eff: { id: 'masters-defensive-flourish', dur: '1 round', end: 'turn-start', keep: true, mods: [{ k: 'ac', v: 'n' }] }, note: `${FLOURISH_NOTE}; без траты вдохновения; выпавшее и к КД до начала вашего следующего хода` },
         { id: 'masters-slashing-flourish', n: 'Режущий росчерк (к6)', cost: 'free', when: 'my-hit', if: 'turn:own & atk:weapon', pay: [ONE_FLOURISH], dmg: [{ d: '1d6', t: 'weapon' }], note: `${FLOURISH_NOTE}; без траты вдохновения; столько же урона другим выбранным существам в 5 футах от вас` },
         { id: 'masters-mobile-flourish', n: 'Подвижный росчерк (к6)', cost: 'free', when: 'my-hit', if: 'turn:own & atk:weapon', pay: [ONE_FLOURISH], dmg: [{ d: '1d6', t: 'weapon' }], note: `${FLOURISH_NOTE}; без траты вдохновения; толкнуть на 5 футов + выпавшее, реакцией подойти` },
       ],

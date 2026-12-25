@@ -36,7 +36,7 @@ export const rogue = {
   multi: { need: { score: { dex: 13 } }, prof: { armor: ['light'], tools: ['thieves-tools'] }, skills: 1 },
   equip: [
     { or: [[{ id: 'rapier' }], [{ id: 'shortsword' }]] },
-    { or: [[{ id: 'shortbow' }, { id: 'quiver' }, { id: 'arrow' }], [{ id: 'shortsword' }]] },
+    { or: [[{ id: 'shortbow' }, { id: 'quiver' }, { id: 'arrow', n: 20 }], [{ id: 'shortsword' }]] },
     { or: [[{ id: 'burglars-pack' }], [{ id: 'dungeoneers-pack' }], [{ id: 'explorers-pack' }]] },
     { id: 'leather-armor' }, { id: 'dagger', n: 2 }, { id: 'thieves-tools' },
   ],
@@ -86,8 +86,8 @@ export const rogue = {
       // Бонусным действием в каждый свой ход в бою — только Рывок, Отход или Засада.
       id: 'cunning-action', n: 'Хитрое действие', en: 'Cunning Action',
       acts: [
-        { id: 'cunning-dash', n: 'Рывок', cost: 'bonus', eff: { id: 'cunning-dash', dur: 'special', end: 'turn-end', mods: [{ k: 'speed.walk.add', v: 'speed.walk' }] }, note: 'в этот ход перемещения ещё на вашу скорость' },
-        { id: 'cunning-disengage', n: 'Отход', cost: 'bonus', note: 'до конца хода ваше перемещение не провоцирует атак' },
+        { id: 'cunning-dash', n: 'Рывок', cost: 'bonus', eff: { id: 'cunning-dash', dur: 'special', end: 'turn-end', mods: [{ k: 'speed.dash', v: 1 }] }, note: 'в этот ход перемещения ещё на вашу скорость' },
+        { id: 'cunning-disengage', n: 'Отход', cost: 'bonus', eff: { id: 'cunning-disengage', dur: 'special', end: 'turn-end' }, note: 'до конца хода ваше перемещение не провоцирует атак' },
         { id: 'cunning-hide', n: 'Засада', cost: 'bonus', note: 'проверка Ловкости (Скрытность), чтобы спрятаться' },
       ],
     },

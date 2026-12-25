@@ -378,7 +378,7 @@ function cond(r, path, v, ctx) {
           else if (!m.m.opts?.some((/** @type {any} */ o) => o.id === opt)) r.add(path, `у режима «${mid}» нет варианта «${opt}»`);
         }
         if (key === 'cls' && !val.split('|').every((x) => x in D.CLASS_IDS)) r.add(path, `класса «${val}» нет`);
-        if (key === 'sum') for (const id of val.split('|')) ctx.later(() => { if (!ctx.rules.creatures.get(id) && !ctx.rules.acts.get(id)?.a?.summon) r.add(path, `призванного «${id}» нет`); });
+        if (key === 'sum') for (const id of val.split('|')) ctx.later(() => { if (!ctx.rules.creatures.get(id) && !ctx.rules.acts.get(id)?.a?.summon && !ctx.rules.spells.get(id)?.summon) r.add(path, `призванного «${id}» нет`); });
         if (key === 'with') for (const id of val.split('|')) ctx.needWith(r, path, id);
         continue;
       }
@@ -501,15 +501,22 @@ function uses(r, path, u, ctx) {
 
 /** @param {Report} r @param {string} path @param {any} e @param {Ctx} ctx */
 function effect(r, path, e, ctx) {
-  if (!shape(r, path, e, [], ['id', 'dur', 'rolled', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'alter', 'turn', 'cap', 'foe', 'durUp', 'stay', 'once', 'spend', 'pick', 'ask', 'them', 'foeAdv', 'hit', 'att', 'weapon', 'types', 'with', 'exh', 'from', 'condEnd', 'guests', 'over', 'quit', 'd20', 'many'])) return;
+  if (!shape(r, path, e, [], ['id', 'dur', 'rolled', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'alter', 'turn', 'cap', 'foe', 'durUp', 'stay', 'once', 'spend', 'pick', 'ask', 'them', 'foeAdv', 'hit', 'att', 'weapon', 'types', 'with', 'exh', 'from', 'condEnd', 'guests', 'over', 'quit', 'd20', 'many', 'keep', 'gives'])) return;
   // эффект на одном оружии: not 'magic' — только обычное, 'bonus' — без своей прибавки к атаке и урону, only — какое, other — можно и чужое
-  if (e.weapon !== undefined && shape(r, path + '.weapon', e.weapon, [], ['not', 'only', 'other'])) {
+  if (e.weapon !== undefined && shape(r, path + '.weapon', e.weapon, [], ['not', 'only', 'other', 'prop', 'as'])) {
+    // prop — только оружие с этим свойством (вливания); as — каким словом item: отмечено это оружие (pact — оружие договора)
+    if (e.weapon.prop !== undefined) oneOf(r, path + '.weapon.prop', e.weapon.prop, D.WEAPON_PROPS, 'свойство оружия');
+    if (e.weapon.as !== undefined) oneOf(r, path + '.weapon.as', e.weapon.as, /** @type {string[]} */ (D.IF.item.values), 'слово item:');
     if (e.weapon.not !== undefined && !['magic', 'bonus'].includes(e.weapon.not)) r.add(path + '.weapon.not', "только 'magic' или 'bonus'");
     if (e.weapon.other !== undefined && e.weapon.other !== true) r.add(path + '.weapon.other', 'только true');
     for (const id of e.weapon.only || []) ctx.later(() => { if (!ctx.rules.items.get(id)?.weapon) r.add(path + '.weapon.only', `оружия «${id}» нет`); });
   }
   // вид урона, который выбирают при накладывании на всё заклинание
   if (e.types !== undefined) for (const t of e.types) oneOf(r, path + '.types', t, D.DAMAGE, 'вид урона');
+  // keep — выпавшее у самого умения остаётся числом эффекта (n в формулах): кость превосходства к КД
+  if (e.keep !== undefined && e.keep !== true) r.add(path + '.keep', 'только true');
+  // gives — пока эффект держится, у героя есть эта вещь (вливание «Копия волшебной вещи»)
+  if (e.gives !== undefined) ctx.needItem(r, path + '.gives', e.gives);
   if (e.from !== undefined && e.from !== 'next-turn') r.add(path + '.from', "только 'next-turn'");
   if (e.many !== undefined && !(e.many === true && e.pick)) r.add(path + '.many', 'только true и только вместе с pick');
   if (e.d20 !== undefined && !(isInt(e.d20) && e.d20 >= 1 && e.d20 <= 20 && (e.mods || []).some((/** @type {any} */ m) => String(m.k).startsWith('fate.')))) r.add(path + '.d20', 'число 1–20 вместо к20, вместе с изменением fate.<бросок>');
@@ -779,7 +786,7 @@ function doPart(r, path, o, ctx) {
 
 const ACT_FIELDS = ['id', 'held', 'n', 'bare', 'as', 'cost', 'when', 'at', 'pay', 'payAlt', 'ifOk', 'needs', 'joins', 'ride', 'use', 'if', 'combo', 'advReroll', 'recharge', 'multi', 'till', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'exh', 'turnOnce', 'table', 'noConc', 'spellDur', 'formKind', 'way', 'nat', 'to', 'drainT', 'set', 'anyRoll', 'kinds', 'upTo', 'critAt', 'back', 'less', 'regain', 'swapPrep', 'give', 'drain', ...DO_FIELDS, ...ATK_ROW_FIELDS];
 /** Что разрешает grant: какие атаки идут без своей цены хода (уже оплачены умением); thrown — метательным оружием (Быстрый бросок). */
-export const GRANT_ONLY = ['unarmed', 'weapon', 'melee', 'melee-weapon', 'ranged-weapon', 'thrown'];
+export const GRANT_ONLY = ['unarmed', 'weapon', 'melee', 'melee-weapon', 'ranged-weapon', 'thrown', 'monk'];
 
 /** @param {Report} r @param {string} path @param {any} a @param {Ctx} ctx */
 function act(r, path, a, ctx) {

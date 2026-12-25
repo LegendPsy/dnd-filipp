@@ -36,7 +36,7 @@ export const invocations = [
   // ——— «Книга игрока» ———
   phb('agonizing-blast', 'Мучительный взрыв', 'Agonizing Blast', { pre: BLAST, mods: [{ k: 'dmg.spell', v: 'mod.cha', if: 'spell:eldritch-blast' }], note: 'модификатор Харизмы к урону каждого попавшего луча' }),
   phb('armor-of-shadows', 'Доспех теней', 'Armor of Shadows', { spells: [{ ...atWill('mage-armor'), self: true }], note: 'Доспех мага на себя по желанию, без ячейки и материальных компонентов' }),
-  phb('ascendant-step', 'Восходящий шаг', 'Ascendant Step', { lvl: 9, spells: [atWill('levitate')], note: 'Левитация на себя по желанию, без ячейки и материальных компонентов' }),
+  phb('ascendant-step', 'Восходящий шаг', 'Ascendant Step', { lvl: 9, spells: [{ ...atWill('levitate'), self: true }], note: 'Левитация на себя по желанию, без ячейки и материальных компонентов' }),
   phb('beast-speech', 'Звериная речь', 'Beast Speech', { spells: [atWill('speak-with-animals')] }),
   phb('beguiling-influence', 'Чарующее влияние', 'Beguiling Influence', { mods: [{ k: 'skill.prof.deception' }, { k: 'skill.prof.persuasion' }] }),
   phb('bewitching-whispers', 'Колдовской шёпот', 'Bewitching Whispers', { lvl: 7, spells: [onceBySlot('compulsion')] }),
@@ -56,9 +56,9 @@ export const invocations = [
   phb('eldritch-sight', 'Таинственное зрение', 'Eldritch Sight', { spells: [atWill('detect-magic')] }),
   phb('eldritch-spear', 'Таинственное копьё', 'Eldritch Spear', { pre: BLAST, mods: [{ k: 'spell.range', v: 300, if: 'spell:eldritch-blast' }], note: 'дальность Мистического заряда 300 футов' }),
   phb('eyes-of-the-rune-keeper', 'Глаза хранителя рун', 'Eyes of the Rune Keeper', { note: 'вы читаете любые письмена' }),
-  phb('fiendish-vigor', 'Дьявольская живучесть', 'Fiendish Vigor', { spells: [atWill('false-life')], note: 'Псевдожизнь на себя по желанию как заклинание 1 круга, без ячейки и материальных компонентов' }),
+  phb('fiendish-vigor', 'Дьявольская живучесть', 'Fiendish Vigor', { spells: [{ ...atWill('false-life'), self: true }], note: 'Псевдожизнь на себя по желанию как заклинание 1 круга, без ячейки и материальных компонентов' }),
   phb('gaze-of-two-minds', 'Взгляд двух разумов', 'Gaze of Two Minds', {
-    acts: [{ id: 'gaze-of-two-minds', n: 'Взгляд двух разумов', cost: 'action', range: 'touch', tgt: { n: 1 }, note: 'согласный гуманоид: до конца вашего следующего хода вы воспринимаете его чувствами, сами ослеплены и оглохли; действием в следующие ходы — продлить' }],
+    acts: [{ id: 'gaze-of-two-minds', n: 'Взгляд двух разумов', cost: 'action', range: 'touch', eff: { id: 'gaze-of-two-minds', dur: 'next-turn-end', cond: ['blinded', 'deafened'] }, note: 'согласный гуманоид: до конца вашего следующего хода вы воспринимаете его чувствами, сами ослеплены и оглохли; действием в следующие ходы — продлить' }],
   }),
   phb('lifedrinker', 'Пожиратель жизни', 'Lifedrinker', {
     lvl: 12, pre: BLADE,
@@ -73,7 +73,7 @@ export const invocations = [
     lvl: 5,
     acts: [{ id: 'one-with-shadows', n: 'Единство с тенями', cost: 'action', eff: { id: 'one-with-shadows', dur: 'special', cond: ['invisible'] }, note: 'только в тусклом свете или темноте; невидимы, пока не переместитесь и не совершите действие или реакцию' }],
   }),
-  phb('otherworldly-leap', 'Потусторонний прыжок', 'Otherworldly Leap', { lvl: 9, spells: [atWill('jump')], note: 'Прыжок на себя по желанию, без ячейки и материальных компонентов' }),
+  phb('otherworldly-leap', 'Потусторонний прыжок', 'Otherworldly Leap', { lvl: 9, spells: [{ ...atWill('jump'), self: true }], note: 'Прыжок на себя по желанию, без ячейки и материальных компонентов' }),
   phb('repelling-blast', 'Отталкивающий взрыв', 'Repelling Blast', { pre: BLAST, note: 'попавший луч Мистического заряда может оттолкнуть существо на 10 футов по прямой от вас' }),
   phb('sculptor-of-flesh', 'Скульптор плоти', 'Sculptor of Flesh', { lvl: 7, spells: [onceBySlot('polymorph')] }),
   phb('sign-of-ill-omen', 'Знак дурного предзнаменования', 'Sign of Ill Omen', { lvl: 5, spells: [onceBySlot('bestow-curse')] }),
@@ -92,8 +92,13 @@ export const invocations = [
     lvl: 5,
     acts: [{
       id: 'cloak-of-flies', n: 'Плащ из мух', cost: 'bonus', use: { n: 1, on: 'short' },
-      eff: { id: 'cloak-of-flies', dur: 'special', mods: [{ k: 'adv.skill-intimidation' }, { k: 'dis.check', if: 'ab:cha' }] },
-      note: 'аура 5 футов вокруг вас (не сквозь укрытие); существо, начинающее ход в ауре, получает урон ядом, равный модификатору Харизмы (не меньше 0); помеха — на остальные проверки Харизмы; кончается, если недееспособны или отпустили бонусным действием',
+      eff: {
+        id: 'cloak-of-flies', dur: 'special', end: 'incapacitated', quit: 'bonus',
+        // помеха — на все проверки Харизмы, кроме Запугивания
+        mods: [{ k: 'adv.skill-intimidation' }, { k: 'dis.check-cha', if: '!skill:intimidation' }],
+        acts: [{ id: 'cloak-of-flies-poison', n: 'Рой мух жалит', cost: 'free', when: 'start-turn-near', range: 5, dmg: [{ d: 'max(0, mod.cha)', t: 'poi' }], note: 'любое другое существо, которое начинает ход в 5 футах от вас' }],
+      },
+      note: 'аура 5 футов вокруг вас (не сквозь полное укрытие): кто начинает в ней ход, получает урон ядом; прекратить — бонусным действием',
     }],
   }),
   xge('eldritch-smite', 'Таинственная кара', 'Eldritch Smite', {
@@ -108,7 +113,7 @@ export const invocations = [
     lvl: 5, mods: [{ k: 'breathe.water' }, { k: 'speed.swim', v: 'speed.walk' }], spells: [onceFree('water-breathing')],
   }),
   xge('gift-of-the-ever-living-ones', 'Дар вечноживущих', 'Gift of the Ever-Living Ones', {
-    pre: CHAIN, mods: [{ k: 'heal.max', if: 'near:100' }], note: 'пока фамильяр в 100 футах, кости вашего лечения считаются наибольшими',
+    pre: CHAIN, mods: [{ k: 'heal.mine.max', if: 'sum:find-familiar' }], note: 'пока ваш фамильяр в 100 футах, любые кости, которые лечат вас, считаются наибольшими; лист считает, что призванный фамильяр рядом',
   }),
   xge('grasp-of-hadar', 'Хватка Хадара', 'Grasp of Hadar', { pre: BLAST, note: 'раз в свой ход попавший луч Мистического заряда притягивает существо на 10 футов к вам по прямой' }),
   xge('improved-pact-weapon', 'Улучшенное оружие договора', 'Improved Pact Weapon', {
@@ -132,7 +137,7 @@ export const invocations = [
       note: 'временные хиты принимают урон, вызвавший реакцию; лёд тает в конце вашего следующего хода, с ним уходят уязвимость, неподвижность, недееспособность и остаток временных хитов',
     }],
   }),
-  xge('tricksters-escape', 'Побег обманщика', "Trickster's Escape", { lvl: 7, spells: [onceFree('freedom-of-movement')], note: 'только на себя' }),
+  xge('tricksters-escape', 'Побег обманщика', "Trickster's Escape", { lvl: 7, spells: [{ ...onceFree('freedom-of-movement'), self: true }], note: 'только на себя' }),
 
   // ——— «Котёл Таши» (необязательные умения класса) ———
   tce('bond-of-the-talisman', 'Связь талисмана', 'Bond of the Talisman', {
@@ -145,7 +150,9 @@ export const invocations = [
     note: 'Послание без ячейки и материальных компонентов, только тем, чьи имена на странице Книги теней (имён столько, каков бонус мастерства); послание пишется на странице',
   }),
   tce('gift-of-the-protectors', 'Дар защитников', 'Gift of the Protectors', {
-    lvl: 9, pre: TOME, note: 'имена на странице Книги теней (столько, каков бонус мастерства): первый из них, чьи хиты упали до 0 без мгновенной смерти, остаётся с 1 хитом; снова — после вашего продолжительного отдыха',
+    lvl: 9, pre: TOME,
+    acts: [{ id: 'gift-of-the-protectors', n: 'Дар защитников', cost: 'free', when: ['zero', 'ally-damage'], tgt: { n: 1, self: true }, use: { n: 1, on: 'long' }, heal: '1', note: 'существо, чьё имя на странице Книги теней, упало до 0 хитов, но не погибло сразу: у него 1 хит' }],
+    note: 'имена на странице Книги теней (столько, каков бонус мастерства): первый из них, чьи хиты упали до 0 без мгновенной смерти, остаётся с 1 хитом; снова — после вашего продолжительного отдыха',
   }),
   tce('investment-of-the-chain-master', 'Наделение повелителя цепи', 'Investment of the Chain Master', {
     pre: CHAIN,
