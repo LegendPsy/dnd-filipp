@@ -18,7 +18,7 @@ import { el, btn, useBtn, softBtn, svg, p, note, foot, head, win, go, row, rows,
 
 /** Сколько точек строк ложится на страницу толстой книги. */
 const PAGE_H = 322;
-/** Больше стольких заклинаний круга на один разворот не лягут: книга толстая. */
+/** Больше стольких заклинаний в круге: книга толстая, в ней ищут по названию. */
 const THICK = 12;
 /** Умения «Пробуждённой книги» (Орден писцов): живут в этом окне (Act.spot). */
 const AWAKE = ['manifest-mind', 'awakened-ritual', 'wizardly-quill', 'master-scrivener', 'one-with-the-word'];
@@ -119,7 +119,8 @@ export function spellBook(ctx, cls = booksOf(ctx)[0]) {
       }
       return out;
     };
-    const found = () => recs.filter((/** @type {any} */ s) => (q ? s.n.toLowerCase().includes(q) : s.lvl === c)).sort((/** @type {any} */ a, /** @type {any} */ b) => a.n.localeCompare(b.n, 'ru'));
+    /** Записи круга, а во время поиска всё найденное. @param {number} [lvl] */
+    const found = (lvl = c) => recs.filter((/** @type {any} */ s) => (q ? s.n.toLowerCase().includes(q) : s.lvl === lvl)).sort((/** @type {any} */ a, /** @type {any} */ b) => a.n.localeCompare(b.n, 'ru'));
     /** @param {HTMLElement} box1 @param {Page} x */
     const fill = (box1, x) => box1.replaceChildren(...(x.h ? [el('h4', '', x.h)] : []), ...(x.list.length ? x.list.map(line) : x.none ? [el('p', 'bk-no', x.none)] : []));
     const show = () => {
@@ -153,14 +154,22 @@ export function spellBook(ctx, cls = booksOf(ctx)[0]) {
       from = null;
       if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) flip(dx < 0 ? 1 : -1);
     }, { passive: true });
-    const thick = Array.from({ length: max }, (_x, k) => recs.filter((/** @type {any} */ s) => s.lvl === k + 1).length).some((n) => n > THICK);
+    const circle = Array.from({ length: max }, (_x, k) => k + 1), thick = circle.some((n) => found(n).length > THICK);
     const find = thick ? findBox('Найти в книге', (t) => { q = t.trim().toLowerCase(); turn = 0; show(); }) : null;
     const tabs = circles(max, (lvl) => { c = lvl; turn = 0; q = ''; if (find) find.inp.value = ''; show(); });
     book.append(tabs.el, page);
-    if (find) { book.classList.add('is-thick'); book.append(nav); box.append(find.el); }
+    if (find) box.append(find.el);
     box.append(book);
     // страницу меряют, когда она уже на экране
-    if (page.isConnected && page.clientWidth) show(); else requestAnimationFrame(show);
+    const start = () => {
+      // не поместился хоть один круг: страницы одного роста и стрелки
+      if (thick || circle.some((n) => spreads(found(n)).length > 1)) { book.classList.add('is-thick'); book.append(nav); }
+      // только что переписали: открыть на том развороте, где оно записано
+      if (at.to) turn = Math.max(0, spreads(found()).findIndex((x) => [...x.l.list, ...x.r.list].some((/** @type {any} */ s) => s.id === at.to)));
+      delete at.to;
+      show();
+    };
+    if (page.isConnected && page.clientWidth) start(); else requestAnimationFrame(start);
     if (!main) { top.append(foot('Наложить можно только ритуалом: это на 10 минут дольше, зато без ячейки.')); return; }
     const deeds = AWAKE.filter((x) => actOf(ctx, x)), mc = ctx.sheet.res?.['manifest-mind-cast'];
     if (deeds.length) box.append(head('Пробуждённая книга'), acts(ctx, 'own.book', deeds));
@@ -191,7 +200,7 @@ function copyPage(ctx, cls, lvl) {
     const b = useBtn(() => {
       if (!pick) { out.textContent = 'Сначала отметьте заклинание.'; return; }
       go(ctx, out, { t: 'book.copy', spell: pick.id, cls, ...(free ? { free: true } : {}) }, { stay: () => {
-        ctx.ui.book[cls] = { lvl: pick.lvl, turn: 0 };
+        ctx.ui.book[cls] = { lvl: pick.lvl, turn: 0, to: pick.id };
         ctx.drawer.back();
         spellBook(ctx, cls);
       } });

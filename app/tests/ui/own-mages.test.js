@@ -191,6 +191,22 @@ test('Книга: тонкая без поиска, толстая листае�
   assert.deepEqual(await s.page.locator('.drawer .bk-page.is-l .bk-ln').evaluateAll((x) => x.map((e) => /** @type {HTMLElement} */ (e).dataset.spell)), ['magic-missile', 'shield']);
   await s.done();
 
+  // средняя: круг не вошёл в разворот, поиска ещё нет, а стрелки есть, и ни одна запись не потерялась
+  const h = omenHero(), all = ['alarm', 'burning-hands', 'detect-magic', 'disguise-self', 'feather-fall', 'find-familiar', 'identify', 'mage-armor', 'magic-missile', 'shield', 'sleep'];
+  h.state.book.wizard = all;
+  const m = await open(h);
+  await openSpellBook(m.page, 1);
+  assert.equal(await m.page.locator('.drawer .fld-q').count(), 0);
+  /** @type {string[]} */
+  const got = [];
+  for (let i = 0; i < 9; i++) {
+    got.push(...await m.page.locator('.drawer .bk-page:not(.is-probe) .bk-ln').evaluateAll((x) => x.map((e) => String(/** @type {HTMLElement} */ (e).dataset.spell))));
+    if (!/разворот/.test(await m.text('.drawer .bk-nav')) || got.length >= all.length) break;
+    await m.tap('.drawer .bk-turn >> nth=-1');
+  }
+  assert.deepEqual([...got].sort(), all);
+  await m.done();
+
   const t = await open(WIZ20);
   await openSpellBook(t.page, 1);
   await t.narrow();

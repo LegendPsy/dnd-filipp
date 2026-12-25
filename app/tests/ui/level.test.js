@@ -393,11 +393,13 @@ test('волшебник сам переписал заклинание в кн�
   // закрыл окно и в приключении переписал в книгу то, что уже выбрал
   await openTab(page, 'bag');
   await page.locator('.b2-it', { hasText: 'Книга заклинаний' }).first().click();
-  await page.locator('.drawer .go', { hasText: 'Переписать заклинание' }).click();
+  await page.locator('.drawer .go-soft', { hasText: 'Открыть книгу' }).click();
+  await page.locator('.drawer .use-btn', { hasText: 'Переписать новое' }).click();
   await page.locator('.drawer-title', { hasText: 'Переписать в книгу' }).waitFor();
-  await page.locator(`.drawer .gr-opt[data-id="${one}"]`).click();
-  await page.locator('.drawer .go').last().click();
-  await page.locator('.drawer-title', { hasText: 'Переписано' }).waitFor();
+  await page.locator(`.drawer .bk-copy [data-spell="${one}"]`).click();
+  await page.locator('.drawer .use-btn', { hasText: 'Переписать: ' }).click();
+  // книга открылась снова на том развороте, где лежит переписанное
+  await page.locator(`.drawer .bk-ln[data-spell="${one}"]`).waitFor();
   await page.locator('.drawer-close').click();
   assert.deepEqual((await heroNow(page)).state.book, { wizard: [one] });
   await openTab(page, 'char');
