@@ -28,7 +28,13 @@ export function onMeBtn(ctx, done = () => { }) {
     return footBtn('foot-onme', lineIcon('act-on-me'), 'Де/бафф', () => othersSheet(ctx, done));
 }
 export function stocksBtn(ctx) {
-    return footBtn('foot-stocks', lineIcon('stocks'), 'Запасы', () => stocksSheet(ctx));
+    var _a;
+    const b = footBtn('foot-stocks', lineIcon('stocks'), 'Запасы', () => stocksSheet(ctx));
+    if ((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.surge) {
+        b.append(infoEl({ must: true, in: true }));
+        b.setAttribute('aria-label', 'Запасы: волна дикой магии ждёт броска');
+    }
+    return b;
 }
 export function restMoon(ctx) {
     var _a;

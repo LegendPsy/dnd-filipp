@@ -311,8 +311,10 @@ export function createTray3d(canvas, opts = {}) {
         var _a, _b;
         return clamp(W * ((_a = opts.size) !== null && _a !== void 0 ? _a : 0.125), 28, (_b = opts.sizeMax) !== null && _b !== void 0 ? _b : 52);
     }
+    let capR = Infinity;
+    const many = opts.many || [0.84, 0.72, 0.62, 0.52];
     function baseR(count) {
-        return r0() * (count <= 1 ? 1 : count <= 3 ? 0.84 : count <= 6 ? 0.72 : count <= 10 ? 0.62 : 0.52);
+        return Math.min(capR, r0() * (count <= 1 ? 1 : count <= 3 ? many[0] : count <= 6 ? many[1] : count <= 10 ? many[2] : many[3]));
     }
     const edgeY = () => Hh;
     function randomQuat() {
@@ -579,7 +581,53 @@ export function createTray3d(canvas, opts = {}) {
         wake();
         return { done };
     }
-    function aimed(group, to, seen) {
+    function aimed(group, to, seen, power = 0) {
+        const t0 = performance.now();
+        let b = aimOnce(group, to, seen, power);
+        const free = !obstaclesFor(group).length;
+        const far = free ? 60 : 1;
+        const cost = (c) => c.err * (free ? 0.8 : 4) + c.time * 160;
+        const good = () => b.err < far && b.time < (group.length > 1 ? 1.7 : 1.4) * (1 + power * 0.6);
+        for (let n = 0; opts.hit && n < 9 && !good() && performance.now() - t0 < 24; n++) {
+            const c = aimOnce(group, to, seen, power);
+            if (cost(c) < cost(b))
+                b = c;
+        }
+        if (opts.hit && free)
+            nudge(b, to);
+        group.forEach((d, i) => {
+            d.init = b.inits[i];
+            d.hand = null;
+            d.out = null;
+        });
+        const fl = start(group, ({ work: () => true, plan: b.P }), true, true);
+        flights[flights.length - 1].t = -b.pre;
+        return fl;
+    }
+    function nudge(b, to) {
+        const [tx, ty] = screenToWorld(to.sx, to.sy, 0);
+        const keep = (v, m) => v - clamp(v, -m, m);
+        const dx = -keep(b.mx - tx, Math.min(to.rx * 0.5, 10));
+        const dy = -keep(b.my - ty, Math.min(to.ry * 0.5, 6));
+        if (!dx && !dy)
+            return;
+        const sim = b.P.sim;
+        const touch = sim.impacts.find((i) => i.kind === 'table');
+        const t1 = Math.max(0.1, touch ? touch.t : 0.3);
+        for (const r of sim.rec) {
+            for (let k = 0; k < r.length; k += 7) {
+                const u = Math.min(1, k / 7 / FPS / t1);
+                r[k] += dx * u;
+                r[k + 1] += dy * u;
+            }
+        }
+        for (const i of sim.impacts)
+            if (i.t >= t1) {
+                i.x += dx;
+                i.y += dy;
+            }
+    }
+    function aimOnce(group, to, seen, power) {
         const [tx0, ty0] = screenToWorld(to.sx, to.sy, 0);
         const rMax = group.reduce((m, d) => Math.max(m, d.r), 0);
         const tx = clamp(tx0, A.x0 + rMax, A.x1 - rMax);
@@ -596,8 +644,8 @@ export function createTray3d(canvas, opts = {}) {
         const ay = clamp(ty + (rand() - 0.5) * to.ry * 0.5, A.y0 + rMax, A.y1 - rMax);
         const a0 = Math.atan2(ay - gy, ax - gx);
         const dist = Math.hypot(ax - gx, ay - gy);
-        const lift = clamp(dist * 0.2, rMax * 0.9, 150) * (0.85 + 0.3 * rand());
-        const tumble = 13 + 8 * rand();
+        const lift = clamp(dist * 0.2, rMax * 0.9, 150) * (0.85 + 0.3 * rand()) * (1 + power * 1.1);
+        const tumble = (13 + 8 * rand()) * (1 + power * 0.7) * clamp(50 / rMax, 0.55, 1);
         const ks = group.map(() => 0.93 + 0.14 * rand());
         const axes = group.map(() => {
             const e = [rand() - 0.5, rand() - 0.5, rand() - 0.5];
@@ -652,7 +700,7 @@ export function createTray3d(canvas, opts = {}) {
         let rot = 0;
         let path = dist;
         let best = null;
-        for (let k = 0; k < 6; k++) {
+        for (let k = 0; k < (opts.hit ? 5 : 6); k++) {
             const c = tryOne(rot, path);
             const score = c.err * 4 + c.time * 160;
             if (!best || score < best.score)
@@ -669,15 +717,7 @@ export function createTray3d(canvas, opts = {}) {
             rot += da;
             path = clamp(path * clamp(dist / el, 0.55, 1.8), rMax, 2400);
         }
-        const b = (best);
-        group.forEach((d, i) => {
-            d.init = b.inits[i];
-            d.hand = null;
-            d.out = null;
-        });
-        const fl = start(group, ({ work: () => true, plan: b.P }), true, true);
-        flights[flights.length - 1].t = -b.pre;
-        return fl;
+        return (best);
     }
     function toss(o) {
         if (!o.keep)
@@ -706,7 +746,7 @@ export function createTray3d(canvas, opts = {}) {
             return d;
         });
         dice.push(...made);
-        return aimed(made, o.to, false);
+        return aimed(made, o.to, false, o.power || 0);
     }
     function drop(list) {
         for (const d of list) {
@@ -1191,7 +1231,7 @@ export function createTray3d(canvas, opts = {}) {
         (_a = opts.jolt) === null || _a === void 0 ? void 0 : _a.call(opts, 0, 0, 0);
     }
     function step(dt, slice) {
-        var _a, _b;
+        var _a, _b, _c;
         clockMs += dt * 1000;
         let moving = false;
         for (const fl of flights.slice()) {
@@ -1212,7 +1252,7 @@ export function createTray3d(canvas, opts = {}) {
                 fl.plan = fl.planner.plan;
             }
             const p = (fl.plan);
-            fl.t += dt;
+            fl.t += dt * ((_a = opts.speed) !== null && _a !== void 0 ? _a : 1);
             const imps = p.sim.impacts;
             while (fl.imp < imps.length && imps[fl.imp].t <= fl.t) {
                 const im = imps[fl.imp++];
@@ -1273,7 +1313,7 @@ export function createTray3d(canvas, opts = {}) {
             }
             else if (d.state === 'in' && d.out) {
                 const o = d.out;
-                o.t += dt / ((_a = o.dur) !== null && _a !== void 0 ? _a : 0.4);
+                o.t += dt / ((_b = o.dur) !== null && _b !== void 0 ? _b : 0.4);
                 const t = Math.min(1, o.t);
                 const e = t * t * (3 - 2 * t);
                 d.x = o.x0 + (o.x1 - o.x0) * e;
@@ -1289,7 +1329,7 @@ export function createTray3d(canvas, opts = {}) {
             }
             else if (d.state === 'out' && d.out) {
                 const o = d.out;
-                o.t += dt / ((_b = o.dur) !== null && _b !== void 0 ? _b : 0.42);
+                o.t += dt / ((_c = o.dur) !== null && _c !== void 0 ? _c : 0.42);
                 const t = Math.min(1, o.t);
                 const e = t * t * (3 - 2 * t);
                 d.x = o.x0 + (o.x1 - o.x0) * e;
@@ -1335,12 +1375,16 @@ export function createTray3d(canvas, opts = {}) {
     const dust = new Float32Array(DUST_MAX * DS);
     let dustN = 0;
     function landed(fl, im) {
-        var _a;
+        var _a, _b, _c;
         const d = fl.dice[im.die];
         if (!d || d.fl !== fl)
             return;
         const j = im.j;
-        const hf = (_a = HEFT[d.shape.id]) !== null && _a !== void 0 ? _a : { shake: 0, dust: 0 };
+        if (opts.hit && j > 260) {
+            const [hx, hy] = worldToScreen([d.x, d.y, 0]);
+            opts.hit(hx, hy, clamp((j - 200) / 1300, 0, 1) * (0.35 + 0.65 * ((_b = (_a = HEFT[d.shape.id]) === null || _a === void 0 ? void 0 : _a.shake) !== null && _b !== void 0 ? _b : 0)) * Math.min(1.15, d.r / 44));
+        }
+        const hf = (_c = HEFT[d.shape.id]) !== null && _c !== void 0 ? _c : { shake: 0, dust: 0 };
         const heft = hf.dust;
         const k = clamp((j - 150) / 1400, 0, 1);
         if (k > 0 && hf.shake > 0) {
@@ -1727,6 +1771,7 @@ export function createTray3d(canvas, opts = {}) {
         gather,
         place,
         toss,
+        cap(v) { capR = v; },
         drop,
         tone,
         scale,

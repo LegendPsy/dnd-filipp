@@ -23,7 +23,8 @@ import { mountCharacter2 } from './tabs/character2.js';
 import { mountTalk2 } from './tabs/talk2.js';
 import { mountBag2 } from './tabs/bag2.js';
 import { mountGear2 } from './tabs/gear2.js';
-import { mountFight, toggleFight, fightTop } from './tabs/fight.js';
+import { mountFight, toggleFight, fightTop, surgeOpen } from './tabs/fight.js';
+import { surgeWay } from './surge-way.js';
 import { heroTop, settingsSheet } from './tabs/top.js';
 import { helpTop } from './tabs/help.js';
 import { mountSummon2, summonHead } from './tabs/summon2.js';
@@ -124,6 +125,9 @@ export function mountSheet(root, opts) {
                 draw(); }));
     }
     let roll2 = null;
+    addEventListener('pointerdown', () => { finger = true; }, true);
+    for (const t of ['pointerup', 'pointercancel'])
+        addEventListener(t, () => { finger = false; }, true);
     const rollWin = () => (roll2 || (roll2 = mountRoll2(app, { ...rollOpts, rules, name: rollTitle, quiet })));
     if (!((globalThis).APP_TRAY_OFF)) {
         const idle = (f) => ('requestIdleCallback' in globalThis ? requestIdleCallback(f, { timeout: 2000 }) : setTimeout(f, 300));
@@ -138,7 +142,31 @@ export function mountSheet(root, opts) {
     const useInfo = new WeakMap();
     let useLast = null;
     let useRun = null;
-    const USE_CMDS = new Set(['cast', 'use', 'attack', 'summon.attack', 'summon.use']);
+    let surgeOf = null;
+    const castKey = (c) => `${c.t}:${c.spell || c.id || ''}`;
+    let finger = false;
+    const surgeWatch = () => {
+        var _a;
+        if (!surgeOf)
+            return;
+        const w = surgeOf;
+        if (steps.filter((c) => castKey(c) === w.k).length < w.n) {
+            surgeOf = null;
+            return;
+        }
+        if (finger || (roll2 === null || roll2 === void 0 ? void 0 : roll2.isOpen) || drawer.open || app.querySelector('.app-notice:not(.is-off), .drawer-layer .drawer.is-in')) {
+            setTimeout(surgeWatch, 160);
+            return;
+        }
+        surgeOf = null;
+        if (surgeWay() === 'ask' || ((_a = j.hero.state) === null || _a === void 0 ? void 0 : _a.surge)) {
+            surgeOpen(ctx, true);
+            return;
+        }
+        rollWin().alone(() => ctx.play({ t: 'surge', how: 'd20', step: true }), () => { var _a, _b; draw(); if ((_b = (_a = j.hero.state) === null || _a === void 0 ? void 0 : _a.surge) === null || _b === void 0 ? void 0 : _b.due)
+            surgeOpen(ctx, false); });
+    };
+    const USE_CMDS = new Set(['cast', 'use', 'attack', 'summon.attack', 'summon.use', 'surge', 'surge.pick']);
     let usedCard = false;
     let diceN = 0;
     const cardWaits = (flow) => {
@@ -289,6 +317,30 @@ export function mountSheet(root, opts) {
         adv = v;
         modeRefresh(document);
     };
+    function peekFrom(from, cmds, on) {
+        let jj = from;
+        const now = Date.now();
+        for (const c of cmds.slice(0, -1)) {
+            const r = play(jj, c, rules, { now });
+            if (r.no)
+                return { no: r.no };
+            jj = r.journal;
+        }
+        const base = jj;
+        for (const p of on.flatMap((x) => x.pre || [])) {
+            const r = play(jj, p, rules, { now });
+            if (r.no)
+                return { no: r.no };
+            jj = r.journal;
+        }
+        const last = cmds[cmds.length - 1];
+        const r = play(jj, withOn(last, on), rules, { now });
+        if (r.no)
+            return { no: r.no };
+        const kinds = (r.events || []).filter((e) => e.t === 'roll').map((e) => e.kind);
+        const spec = rollQuery(last, derive(r.journal.hero, rules), kinds, rules) ? { cmd: last, base, on, rolled: kinds } : null;
+        return { events: r.events || [], spec };
+    }
     const ctx = {
         get sheet() { return sheet; },
         get hero() { return j.hero; },
@@ -297,7 +349,7 @@ export function mountSheet(root, opts) {
         drawer,
         setAdv(v) { adv = v; draw(); },
         play(cmd, onRedo) {
-            var _a, _b;
+            var _a, _b, _c, _d;
             const before = j;
             const stepsBefore = steps;
             const same = !!memo && !noMemo;
@@ -325,7 +377,12 @@ export function mountSheet(root, opts) {
                     steps = [...steps, cmd].slice(-j.past.length);
                 sheet = derive(j.hero, rules);
                 live.did(cmd);
-                (_a = opts.onStep) === null || _a === void 0 ? void 0 : _a.call(opts, j);
+                if (((_b = (_a = r.out) === null || _a === void 0 ? void 0 : _a.cast) === null || _b === void 0 ? void 0 : _b.surgeAsk) && surgeWay() !== 'self') {
+                    const k = castKey(cmd);
+                    surgeOf = { k, n: steps.filter((c) => castKey(c) === k).length };
+                    setTimeout(surgeWatch, 420);
+                }
+                (_c = opts.onStep) === null || _c === void 0 ? void 0 : _c.call(opts, j);
                 party === null || party === void 0 ? void 0 : party.touch();
                 magic === null || magic === void 0 ? void 0 : magic.refresh();
                 const win = rollWin();
@@ -334,7 +391,7 @@ export function mountSheet(root, opts) {
                         pending.after = j;
                     if (sess)
                         sess.ord = factsPut(sess, r.events, sess.ord, true).ord;
-                    (_b = pending === null || pending === void 0 ? void 0 : pending.onRedo) === null || _b === void 0 ? void 0 : _b.call(pending, { ...r, events: (r.events || []).filter((e) => e.t !== 'roll' || e.re) });
+                    (_d = pending === null || pending === void 0 ? void 0 : pending.onRedo) === null || _d === void 0 ? void 0 : _d.call(pending, { ...r, events: (r.events || []).filter((e) => e.t !== 'roll' || e.re) });
                 }
                 else if (cmd.t !== 'undo') {
                     const kinds = (r.events || []).filter((e) => e.t === 'roll').map((e) => e.kind);
@@ -342,7 +399,7 @@ export function mountSheet(root, opts) {
                     pending = { base: before, steps: stepsBefore, after: j, onRedo, ord0, made: [], adv0 };
                     if (hasDice(r.events) && !win.isOpen)
                         sess = { base: before, steps: stepsBefore, onRedo, facts: new Map(), ord: new Map(), ids: new Map(), adv0 };
-                    if (adv && cmd.adv !== undefined && (r.events || []).some((e) => { var _a; return e.t === 'roll' && !e.re && ((_a = e.dice) === null || _a === void 0 ? void 0 : _a.some((d) => d.d === 20)); }))
+                    if (adv && (cmd.adv !== undefined || cmd.near) && (r.events || []).some((e) => { var _a; return e.t === 'roll' && !e.re && ((_a = e.dice) === null || _a === void 0 ? void 0 : _a.some((d) => d.d === 20)); }))
                         advAuto(0);
                     if (hasDice(r.events) && sess) {
                         const put = factsPut(sess, r.events, ord0, true);
@@ -359,6 +416,26 @@ export function mountSheet(root, opts) {
             }
             return r;
         },
+        peek(cmds, on = []) {
+            var _a;
+            const r = peekFrom(j, cmds, on);
+            if (!r.no)
+                return r;
+            const st = j.hero.state;
+            if (!(st === null || st === void 0 ? void 0 : st.turn) && !((_a = st === null || st === void 0 ? void 0 : st.sum) === null || _a === void 0 ? void 0 : _a.length))
+                return r;
+            const calm = { ...j, hero: { ...j.hero, state: { ...st, turn: undefined, ...(st.sum ? { sum: st.sum.map((x) => ({ ...x, used: undefined })) } : {}) } } };
+            const free = peekFrom(calm, cmds, on);
+            return free.no ? r : free;
+        },
+        throwFrom(from, on, k, fire) {
+            const w = rollWin();
+            const sec = from.closest('.drawer, .r3-card');
+            w.arm(sec ? { node: (sec.cloneNode(true)), rect: sec.getBoundingClientRect() } : null);
+            fire();
+            w.fire(on, k);
+        },
+        throwAll: () => rollWin().together(),
         useFlow(flow, info) { useInfo.set(flow, info); flow.dataset.useFlow = '1'; useLast = flow; },
         useDock: () => (roll2 === null || roll2 === void 0 ? void 0 : roll2.useDock()) || null,
         useOn: () => !((globalThis).APP_TRAY_OFF),
