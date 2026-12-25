@@ -35,6 +35,8 @@ import { mountTabOrder } from './tab-order.js';
 import { turnOver } from './turn-over.js';
 import { bodyThings } from './form.js';
 import { mountBar2, flipBody, flipRev } from './tabbar2.js';
+import { mountLive } from './live/live.js';
+import { EFFECTS } from './live/index.js';
 const things = (id, mount) => (pane, ctx) => {
     const say = bodyThings(ctx, id);
     if (say)
@@ -322,6 +324,7 @@ export function mountSheet(root, opts) {
                 else
                     steps = [...steps, cmd].slice(-j.past.length);
                 sheet = derive(j.hero, rules);
+                live.did(cmd);
                 (_a = opts.onStep) === null || _a === void 0 ? void 0 : _a.call(opts, j);
                 party === null || party === void 0 ? void 0 : party.touch();
                 magic === null || magic === void 0 ? void 0 : magic.refresh();
@@ -457,8 +460,10 @@ export function mountSheet(root, opts) {
         const t = TABS.find((x) => x.id === tab);
         return t && shownTab(t, inFight) ? tab : 'fight';
     }
-    const over = turnOver(pane, () => !(roll2 === null || roll2 === void 0 ? void 0 : roll2.isOpen)
-        && !app.querySelector(':is(.drawer-layer, .side-layer, .mg-layer, .party-layer):not([hidden]), .app-notice:not(.is-off)'));
+    const free = () => !(roll2 === null || roll2 === void 0 ? void 0 : roll2.isOpen)
+        && !app.querySelector(':is(.drawer-layer, .side-layer, .mg-layer, .party-layer):not([hidden]), .app-notice:not(.is-off)');
+    const over = turnOver(pane, free);
+    const live = mountLive(app, { free, rules, effects: EFFECTS });
     let lookShown;
     let shownSet = '';
     function draw() {
@@ -470,7 +475,8 @@ export function mountSheet(root, opts) {
         }
         late = false;
         const look = ((_a = sheet.look) === null || _a === void 0 ? void 0 : _a.key) || '';
-        const turn = lookShown !== undefined && lookShown !== look ? over.take(look ? 1 : -1) : null;
+        const fx = live.take({ hero: j.hero, sheet, tab: tabNow() });
+        const turn = lookShown !== undefined && lookShown !== look && !(fx === null || fx === void 0 ? void 0 : fx.look) ? over.take(look ? 1 : -1) : null;
         if (!turn)
             over.settle();
         lookShown = look;
@@ -530,14 +536,15 @@ export function mountSheet(root, opts) {
             t.mount(pane, ctx);
         else
             drawSoon(pane, t.n);
-        if (turn) {
+        if (turn || (fx === null || fx === void 0 ? void 0 : fx.look)) {
             drawer.hide();
             side.close();
             magic.close();
             party.close();
-            turn();
+            turn === null || turn === void 0 ? void 0 : turn();
         }
         level === null || level === void 0 ? void 0 : level.refresh();
+        fx === null || fx === void 0 ? void 0 : fx.after();
     }
     let pending = null;
     let memo = null;
@@ -915,7 +922,7 @@ export function mountSheet(root, opts) {
         return b;
     }
     draw();
-    return { redraw: draw, side, party, magic, tabOrder, get journal() { return j; } };
+    return { redraw: draw, side, party, magic, tabOrder, ctx, get journal() { return j; } };
 }
 function drawHead(head, hero, sheet, rules, onLevel) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
