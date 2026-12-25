@@ -4,7 +4,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady, OUT_DIR } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady, OUT_DIR, still } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
@@ -71,6 +71,7 @@ test('«Состояния» с «Боя»: мастер сказал «испу
   await page.tap('.cond-tile[data-cond="frightened"]');
   await page.tap('.cond-apply');
   await page.waitForSelector('.drawer-layer', { state: 'hidden' });
+  await still(page);
   assert.match((await page.locator('.foot-cond').innerText()).replace(/\u00AD/g, ''), /Испуганный/);
   assert.equal(await page.locator('.foot-cond.has-on').count(), 1);
   await page.screenshot({ path: join(OUT_DIR, 'fight-foot-cond.png') });

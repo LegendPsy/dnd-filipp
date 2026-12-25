@@ -6,7 +6,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady, still } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 import { scanTouch, SCAN } from '../helpers/touch.js';
 import { scanLook } from '../helpers/sweep.js';
@@ -121,6 +121,8 @@ test('«Надеть»: примерка равна тому, что вышло;
   assert.equal(await ac(), was, 'отметили, но ещё не надели');
   await page.locator('.pk-go').tap();
   await page.waitForTimeout(300);
+  if (await page.locator('.drawer-layer.is-open').count()) await page.locator('.drawer-close').first().tap();
+  await still(page);
   assert.equal(await ac(), Number(m[2]));
   assert.deepEqual(await page.$$eval('[data-sec="worn"] .b2-it', (xs) => xs.map((x) => /** @type {HTMLElement} */ (x).dataset.uid)), ['a']);
   assert.match(await page.locator('[data-sec="worn"] .b2-it').innerText(), /помеха Скрытности/, 'чем доспех мешает, видно сразу');
@@ -147,6 +149,8 @@ test('настройка: занятое, ждущее и свободное м�
   assert.match((await page.locator('.it-try').innerText()).replace(/\s+/g, ' '), /С настройкой: КД \d+ → \d+/);
   await page.locator('.drawer .it-wear', { hasText: 'Настроиться' }).tap();
   await page.waitForTimeout(300);
+  if (await page.locator('.drawer-layer.is-open').count()) await page.locator('.drawer-close').first().tap();
+  await still(page);
   assert.equal(await lit(), 2);
   assert.deepEqual(errors, []);
   await ctx.close();

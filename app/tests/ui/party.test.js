@@ -6,7 +6,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady, OUT_DIR } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady, OUT_DIR, still } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
@@ -94,6 +94,7 @@ test('партия: казна — монеты из своего кошельк
   // кошелёк героя похудел на одну золотую (лист под шторкой перерисован)
   await swipe(page, 60, 300);
   await page.waitForTimeout(350);
+  await still(page);
   assert.equal(await gold(), before - 1);
   // «Нашли или потратили»: только казна
   await swipe(page, 380, 120);
@@ -104,6 +105,7 @@ test('партия: казна — монеты из своего кошельк
   await page.locator('.drawer-close').click();
   await swipe(page, 60, 300);
   await page.waitForTimeout(350);
+  await still(page);
   assert.equal(await gold(), before - 1);
   const log = await page.evaluate(() => /** @type {any} */ (window).partyServer.parties.get('K7M4PX').log.slice(0, 2).map((/** @type {any} */ l) => l.what));
   assert.deepEqual(log, ['партия нашла 10 золотых', '1 золотая — из своего кошелька в казну']);

@@ -47,7 +47,7 @@ const tint = (r, q) => (r.find(([to]) => q <= to) || r[r.length - 1])[1];
  * @typedef {{x: number, y: number, vx: number, vy: number, r: number, t: number, life: number, ramp: Ramp, fall: number, drag: number, len: number, die?: (c: Crumb) => void}} Crumb
  */
 
-/** Сцена, что идёт сейчас. @type {{end: () => void} | null} */
+/** Сцена, что идёт сейчас. @type {{end: () => void, back: (f: () => void) => void} | null} */
 let cur = null;
 
 /**
@@ -194,6 +194,8 @@ export function stage(app, o = {}) {
   cur = S;
   return S;
 }
+/** Сцена, что идёт сейчас: к её концу можно привязать своё (back). */
+export const playing = () => cur;
 /** @typedef {ReturnType<typeof stage>} Stage */
 
 /** Плитки и кнопки листа, которые отзываются на удар. */

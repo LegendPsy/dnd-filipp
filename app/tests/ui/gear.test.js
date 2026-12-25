@@ -6,7 +6,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady, OUT_DIR, openTab } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady, OUT_DIR, openTab, still } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
@@ -104,6 +104,7 @@ test('экипировка: руки, щит, доспех через ядро',
   await page.click('.pk-go');
   await page.waitForSelector(`.gr-held[data-uid="${uid}"]`);
   await close(page);
+  await still(page);
   assert.equal(await ac(), ac0 + 2, 'щит на шапке героя: +2');
   await page.screenshot({ path: join(OUT_DIR, 'gear-after.png') });
 

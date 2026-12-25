@@ -198,6 +198,9 @@ export const toPoints = {
   when: (n) => swap(n, 'slot-to-points'),
   pre: ({ app }) => oldParts(app, SLOTS),
   post: ({ app }, { lvl, n }, was) => {
+    const num = () => cardOf(app, 'points-to-slot')?.querySelector('.ft-res-n') || null;
+    // сколько стало: читаем с нового листа, пока плитка не придержана прежней
+    const total = parseInt(num()?.textContent || '') || 0;
     const h = holdParts(app, was, SLOTS);
     return { drop: h.drop, go: () => {
       const S = stage(app, { end: h.drop }), g = S.g;
@@ -206,8 +209,6 @@ export const toPoints = {
       const at = row ? pipSpot(S, row.n, row.old, lvl) : { x: S.w / 2, y: 170, w: 8 };
       const hub = { x: clamp(at.x, 70, S.w - 70), y: at.y + 86 };
       const POP = 240, CRACK = 400, GAP = 95, FLY = 420, last = CRACK + (n - 1) * GAP + FLY;
-      const num = () => cardOf(app, 'points-to-slot')?.querySelector('.ft-res-n') || null;
-      const total = parseInt(num()?.textContent || '') || 0;
       S.when(10, () => { row?.turn(); press(S, seen(app, `.tk-slot[data-lvl="${lvl}"]`), .7); });
       let broke = false, got = 0;
       const dir = Array.from({ length: n }, (_, i) => -Math.PI / 2 + (n > 1 ? (i / (n - 1) - .5) * 2.4 : 0));

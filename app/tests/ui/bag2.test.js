@@ -6,7 +6,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady, still } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 import { scanTouch, SCAN } from '../helpers/touch.js';
 import { scanLook } from '../helpers/sweep.js';
@@ -197,17 +197,22 @@ test('карточка: надеть, примерка совпадает с т�
   await page.waitForTimeout(200);
   assert.equal(await page.locator('.b2-it[data-uid="a"].is-worn').count(), 1);
   assert.equal(await page.locator('.b2-it[data-uid="d"].is-worn').count(), 0, 'прежний доспех в сумке');
-  const now = await ac();
-  if (now) assert.equal(now, said);
+  // щит в шапке сменится, когда окно закроют: лист показывает, как доспех надели
   await page.locator('.drawer-close').first().tap();
   await page.waitForTimeout(400);
+  await still(page);
+  const now = await ac();
+  if (now) assert.equal(now, said);
   await tap('c');
   await page.waitForTimeout(350);
   assert.match((await page.locator('.it-try').innerText()).replace(/\s+/g, ' '), /КД 16 → 17/);
   await page.getByRole('button', { name: 'Настроиться' }).tap();
   await page.waitForTimeout(200);
-  assert.equal(await page.locator('.b2-it[data-uid="c"] .tk-mk-att.is-on').count(), 1);
   assert.equal(await page.locator('.it-untune').count(), 1);
+  await page.locator('.drawer-close').first().tap();
+  await page.waitForTimeout(400);
+  await still(page);
+  assert.equal(await page.locator('.b2-it[data-uid="c"] .tk-mk-att.is-on').count(), 1);
   assert.deepEqual(errors, []);
   await ctx.close();
 });

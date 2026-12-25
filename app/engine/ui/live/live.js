@@ -6,9 +6,10 @@
 //  1. take() — до перерисовки: что случилось (when) и что запомнить со старого листа (pre).
 //  2. вернувшаяся функция — после неё: новый лист придерживает прежний вид там, где сейчас всё случится (post).
 //  3. окна закрылись (free) — эффект идёт (go). Новое событие или нажатие убирает недоигранное сразу.
+// Пока эффект ждёт или идёт, на листе стоит data-live с его именем (по нему ждут проверки: tests/helpers/browser.js still).
 // «Отменить» ничего из этого не играет, у него свой эффект.
 
-import { can } from './kit.js';
+import { can, playing } from './kit.js';
 
 /**
  * @typedef {{hero: any, sheet: any, tab: string}} Shot лист в один миг
@@ -34,7 +35,7 @@ export function mountLive(app, { free, rules, effects }) {
 
   /** Вернуть прежний вид на лист заново. @param {Wait} w */
   const hold = (w) => { w.act?.drop?.(); w.act = w.e.post(w.n, w.d, w.was); };
-  const drop = () => { wait?.act?.drop?.(); wait = null; };
+  const drop = () => { wait?.act?.drop?.(); wait = null; delete app.dataset.live; };
   /** @param {Wait} w */
   const start = (w) => {
     let clear = 0, first = true;
@@ -47,6 +48,9 @@ export function mountLive(app, { free, rules, effects }) {
       if (clear < 2) { requestAnimationFrame(tick); return; }
       wait = null;
       w.act?.go();
+      const done = () => { if (!wait) delete app.dataset.live; };
+      const S = playing();
+      if (S) S.back(done); else done();
     };
     requestAnimationFrame(tick);
   };
@@ -80,7 +84,7 @@ export function mountLive(app, { free, rules, effects }) {
         const sum = e.more && prev?.e === e && e.when({ ...n, a: prev.n.a });
         if (sum) n.a = /** @type {Wait} */ (prev).n.a;
         const d = sum || d0, was = sum ? /** @type {Wait} */ (prev).was : e.pre?.(n, d);
-        return { look: !!e.look, id: e.id, after: () => { const act = e.post(n, d, was); if (!act) return; wait = { e, n, d, was, act }; start(wait); } };
+        return { look: !!e.look, id: e.id, after: () => { const act = e.post(n, d, was); if (!act) return; wait = { e, n, d, was, act }; app.dataset.live = e.id; start(wait); } };
       }
       return null;
     },

@@ -166,8 +166,18 @@ export async function beShape(page, creature, o = {}) {
   await turned(page);
 }
 
+/**
+ * Лист успокоился: живой эффект (engine/ui/live/) доиграл. Пока он ждёт или идёт, лист держит прежний вид того, что сейчас
+ * сменится, поэтому числа и плитки после события смотрим после still. Ждёт и закрытия окон: открытое окно надо закрыть самим.
+ * @param {import('playwright').Page} page
+ */
+export async function still(page) {
+  await page.waitForFunction(() => !document.querySelector('.sheet[data-live], .live-fx'));
+}
+
 /** Лист перевернулся и лежит: старой стороны нет, окна закрыты. @param {import('playwright').Page} page */
 export async function turned(page) {
+  await still(page);
   await page.waitForFunction(() => !document.querySelector('.is-old-side') && !(/** @type {HTMLElement} */ (document.querySelector('.sheet-pane')).dataset.turn));
 }
 
