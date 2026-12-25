@@ -423,7 +423,9 @@ export function stocksSheet(ctx) {
     title: 'Запасы', sub: 'кости хитов и умения героя',
     body: (box) => {
       const grid = el('div', 'p2-grid p2-stocks');
-      for (const r of [...ownStocks(ctx), ...stockList(ctx), ...(foes ? [foes] : [])]) grid.append(stockCell(r, () => r.open(deep)));
+      // кости хитов есть у каждого и стоят первыми всегда, за ними то, что читают и раскладывают вне боя
+      const list = stockList(ctx), hd = list.filter((r) => /^hd/.test(r.id));
+      for (const r of [...hd, ...ownStocks(ctx), ...list.filter((r) => !hd.includes(r)), ...(foes ? [foes] : [])]) grid.append(stockCell(r, () => r.open(deep)));
       box.append(grid);
       fitStockNames(grid);
     },
